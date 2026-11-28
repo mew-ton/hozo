@@ -1,7 +1,9 @@
-# go-sqlite 自身の要求（docs/plugin-go-sqlite.md「go-sqlite 自身の要求」）。このディレクトリを、一つの Hozo のプロジェクトにする
+# go-sqlite 自身の要求（spec/go-sqlite.hozo）。このディレクトリを、一つの Hozo のプロジェクトにする
 [hozo]
-sources     = ["spec/**/*.hozo"]
-plugin_dirs = [".."]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = [".."]
+# 語彙 db の、言語にも保存先にも依らない約束（plugins/db/spec/db.hozo の hozo.db.Storage）を読む
+vocabularies = ["db"]
 
 # Go のモジュールのパスに、このディレクトリまでのパスを足したもの（モジュールは、リポジトリのルートの go.mod）
 [options.go]
@@ -14,4 +16,4 @@ transpilers = ["go", "go-design"]
 out         = "internal/spec"
 
 [emit.options.go-design]
-requirements = ["hozo.gosqlite.Requirement"]
+requirements = ["hozo.gosqlite.Requirement", "hozo.db.Storage"]

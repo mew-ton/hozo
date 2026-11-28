@@ -1,6 +1,6 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: 「トランザクション」（docs/plugin-go-sqlite.md）を、
+// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction（plugins/go-sqlite/spec/go-sqlite.hozo）を、
 // 本物の SQLite の上で確かめる: 確定と取り消し、戻り値のある op、葉の op、入れ子、同じ db の上の二つの名前空間、別の db、panic、
-// 始められないとき、別の ctx、継ぎ目を宣言したトランスパイラが二つの単位。plugins/go-sqlite の TestBehavior が、基底の出力と
+// 始められないとき、別の ctx、継ぎ目を宣言したトランスパイラが二つの単位。plugins/go-sqlite の要求のテスト（requirements_test.go の behave）が、基底の出力と
 // go-sqlite の出力を置いたモジュールのルートに置いて走らせる。
 //
 // データベースの接続は一つだけにする（SetMaxOpenConns(1)）: トランザクションの外で実行した文は、トランザクションが終わるまで待つ

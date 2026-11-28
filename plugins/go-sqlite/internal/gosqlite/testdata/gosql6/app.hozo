@@ -1,4 +1,4 @@
-// GOSQL-6（docs/plugin-go-sqlite.md「マニフェスト」）: go-sqlite にオプションはない。
+// GOSQL-6（plugins/go-sqlite/hozo-plugin.toml）: go-sqlite にオプションはない。
 
 namespace app {
   model Row { @db.key @db.text id: string; }

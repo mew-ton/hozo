@@ -9,21 +9,21 @@ import (
 	"github.com/mew-ton/hozo/plugin/golang"
 )
 
-// このファイルは docs/plugin-go-sqlite.md「表」「しまい方」: 表の状態と、表の model の列（しまい方、値がなくてよいか、制約）と、
+// このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Tables、Requirement.Storing: 表の状態と、表の model の列（しまい方、値がなくてよいか、制約）と、
 // Schema の SQL。どの状態が表で、どのフィールドが列か、キーと参照は、語彙の読み解き（plugin/dbvocab。docs/plugin-db.md「表」
 // 「キーと参照」）が決める。しまい方は、ここが読む: 型からは当てず、フィールドのデコレータが言い、型は、それに合うかを確かめるのに
 // だけ使う（GOSQL-3、GOSQL-16、GOSQL-17）。
 
-// storage は、しまい方一つ（docs/plugin-go-sqlite.md「しまい方」の表の行）。
+// storage は、しまい方一つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing の表の行）。
 type storage struct {
 	decorator string // デコレータの FQN
-	helper    string // しまい方の補助の名前（「補助」）
+	helper    string // しまい方の補助の名前（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Helpers）
 	sqlType   string // SQLite の列の型
 	fits      string // 合うフィールドの型（診断のメッセージ用）
 	classes   []string
 }
 
-// storages は、しまい方のすべて（「しまい方」の表の順。補助を出す順でもある）。classes は、合うフィールドの型の種類（typeClass）。
+// storages は、しまい方のすべて（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing の表の順。補助を出す順でもある）。classes は、合うフィールドの型の種類（typeClass）。
 var storages = []*storage{
 	{decorator: "db.text", helper: "dbText", sqlType: "TEXT", fits: "string", classes: []string{"string"}},
 	{decorator: "db.int", helper: "dbInt", sqlType: "INTEGER", fits: "int、duration", classes: []string{"int", "duration"}},
@@ -170,7 +170,7 @@ func storageNames(list []*storage) string {
 	return strings.Join(names, " / ")
 }
 
-// fits は、しまい方 s が、種類 class の型に合うか（docs/plugin-go-sqlite.md「しまい方」の表）。
+// fits は、しまい方 s が、種類 class の型に合うか（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing の表）。
 func fits(s *storage, class string) bool {
 	for _, c := range s.classes {
 		if c == class {
@@ -264,7 +264,7 @@ func columnList(m *model) string {
 	return strings.Join(names, ", ")
 }
 
-// hasRefs は、表の列のどれかが、外部キー（@db.ref。REFERENCES）を持つか（docs/plugin-go-sqlite.md「表」）。
+// hasRefs は、表の列のどれかが、外部キー（@db.ref。REFERENCES）を持つか（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Tables）。
 func (e *emitter) hasRefs() bool {
 	for _, t := range e.tables {
 		for _, c := range t.model.cols {
@@ -276,7 +276,7 @@ func (e *emitter) hasRefs() bool {
 	return false
 }
 
-// schema は Schema の SQL: 表の状態ごとの CREATE TABLE IF NOT EXISTS（docs/plugin-go-sqlite.md「表」）。列の定義は
+// schema は Schema の SQL: 表の状態ごとの CREATE TABLE IF NOT EXISTS（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Tables）。列の定義は
 // `"<名前>" <型>[ NOT NULL][ PRIMARY KEY][ UNIQUE][ REFERENCES …]`。NOT NULL は、フィールドの型が省略可能でない、すべての列に付ける。
 func (e *emitter) schema() string {
 	var b strings.Builder

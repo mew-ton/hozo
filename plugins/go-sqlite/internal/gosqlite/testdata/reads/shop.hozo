@@ -1,4 +1,4 @@
-// docs/plugin-go-sqlite.md「read の中身」「列と引数の型」「メソッドの形とコメント」の各行。
+// plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Reads、Requirement.Conditions、Requirement.Comments の各行。
 // 各 read の上のコメントが、その read が確かめる行。表は、宣言の reads の状態で、列は、引数の名前。
 // どの read も db の語彙のデコレータを持つ（どの型も、基底の単位を満たす）。
 

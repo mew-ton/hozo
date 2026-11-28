@@ -1,4 +1,4 @@
-// GOSQL-27（docs/plugin-go-sqlite.md「read の中身」）: @db.latest の列のしまい方が、@db.datetime / @db.int / @db.float のどれでもない。
+// GOSQL-27（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Reads）: @db.latest の列のしまい方が、@db.datetime / @db.int / @db.float のどれでもない。
 // 位置は read。
 
 namespace app {

@@ -17,7 +17,7 @@ import (
 	"github.com/mew-ton/hozo/plugin"
 )
 
-// Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。docs/plugin-db.md「マニフェスト」）。
+// Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。plugins/db/hozo-plugin.toml）。
 const Namespace = "db"
 
 // 語彙のデコレータの FQN（docs/vocab.md「`db` の語彙」）。

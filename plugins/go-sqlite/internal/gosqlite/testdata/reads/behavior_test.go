@@ -1,6 +1,6 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: 「read の中身」の各行（@db.find、
-// @db.list、二つ以上の引数、@db.where、@db.latest）と、「列と引数の型」の、合う行の表（docs/plugin-go-sqlite.md）を、本物の
-// SQLite の上で確かめる。plugins/go-sqlite の TestBehavior が、基底の出力と go-sqlite の出力を置いたモジュールのルートに置いて走らせる。
+// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Reads の各行（@db.find、
+// @db.list、二つ以上の引数、@db.where、@db.latest）と、合う行（plugins/db/spec/db.hozo の Storage.Match）を、本物の
+// SQLite の上で確かめる。plugins/go-sqlite の要求のテスト（requirements_test.go の behave）が、基底の出力と go-sqlite の出力を置いたモジュールのルートに置いて走らせる。
 package behavior
 
 import (
@@ -177,7 +177,7 @@ func TestList(t *testing.T) {
 	wantIDs(t, "ItemsOf(pen, 1, true)", got, err)
 }
 
-// TestColumnAndParam は「列と引数の型」の、合う行の表: T? の列に T の引数なら、値のない行は、どの値にも合わない。
+// TestColumnAndParam は、合う行（plugins/db/spec/db.hozo の Storage.Match）: T? の列に T の引数なら、値のない行は、どの値にも合わない。
 // T? の列に T? の引数なら、引数に値がなければ、値のない行。
 func TestColumnAndParam(t *testing.T) {
 	tb, ctx := open(t)

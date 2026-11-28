@@ -21,7 +21,7 @@
 |---|---|---|
 | 検査 | 仕様の中のつながりを、検査器が確かめる | `check.md`「計算」「診断」 |
 | 枠 | コードの形（型、関数の形、実装を受け取る口）になる。欠ければ、コンパイルエラー | `plugins/go/spec/go.hozo` の `Requirement.Types`、`Requirement.Ports` |
-| 作られる | 中身ごと、仕様から作られる。人は、書かない | `plugins/go/spec/go.hozo` の `Requirement.Wiring`、`plugin-go-sqlite.md`、`plugins/go-http/spec/go-http.hozo` |
+| 作られる | 中身ごと、仕様から作られる。人は、書かない | `plugins/go/spec/go.hozo` の `Requirement.Wiring`、`plugins/go-sqlite/spec/go-sqlite.hozo`、`plugins/go-http/spec/go-http.hozo` |
 | テスト | 破られたら落ちるテストを、仕様から作れる。**作っているのは、テストの口と、例外の出どころごとのテスト。行の遷移の保証は、まだない** | `requirements.md`「ハーネス」 |
 | テストの規約 | 仕様から、書かなければならないテストが、決まる。Hozo が担保するのは、必要なテストケースが、用意されていて、走っていること。通ったかは、テストの実行の結果が言う（「テストの規約」の「担保すること」）。テストの中身は、作れるなら、作り、作れない分だけ、人か AI が書く。人が責任を持つのは、人か AI が書いた分（「テストの規約」） | 「テストの規約」 |
 | なし | 仕様に書けるが、何も縛らない（印だけ。または、その語彙のプラグインが、ない） | — |
@@ -273,7 +273,7 @@
 | クラス図 | クラス、属性、関連 | `model`、フィールド、フィールドの型 | — | 枠（型） |
 | クラス図 | 値の制約 | `@valid.*` | — | 作られる（`plugin-go-valid.md`） |
 | クラス図 | 操作（メソッド） | —（op は、名前空間のもの） | — | — |
-| ER 図、テーブル定義 | 表、列、主キー、一意 | 状態（`state`）、`model`、`@db.table`、`@db.key`、`@db.unique` | — | 作られる（`plugin-go-sqlite.md`「表」） |
+| ER 図、テーブル定義 | 表、列、主キー、一意 | 状態（`state`）、`model`、`@db.table`、`@db.key`、`@db.unique` | — | 作られる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Tables`） |
 | ER 図 | 表の間の関連 | `@db.ref`（識別子の型だけでは、関連と言えない） | — | — |
 | CRUD 表 | 作る、変える、消す | 効果と、その宛先 | 効果 | 検査（状態の持ち主）。`@db.*` があれば、作られる |
 | CRUD 表 | 読む | `read` と、その宛先 | read | 同上 |
@@ -719,7 +719,7 @@ classify Standing of Payment {
 }
 ```
 
-判定の語彙を使ったときに、今の語彙 `db` と、変わること（案。`plugin-db.md`「効果」と `plugin-go-sqlite.md`「効果の中身」が、今の決まりの持ち主）:
+判定の語彙を使ったときに、今の語彙 `db` と、変わること（案。`docs/plugin-db.md`「効果」と `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Effects`が、今の決まりの持ち主）:
 
 | こと | 今 | 判定の語彙を使うと |
 |---|---|---|
@@ -791,7 +791,7 @@ classify Standing of Payment {
 
 | 部品 | 描くと、仕様に反映されるもの | ハーネス |
 |---|---|---|
-| エンティティ（表） | 状態（並びの形）と `@db.table`、その要素の `model` | 作られる（表。`plugin-go-sqlite.md`「表」） |
+| エンティティ（表） | 状態（並びの形）と `@db.table`、その要素の `model` | 作られる（表。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Tables`） |
 | 属性（列） | その `model` のフィールド | 作られる（列） |
 | 主キー | フィールドの `@db.key` | 作られる（`PRIMARY KEY`）。検査（キーで引く `read` が、一行に決まること） |
 | 一意（代わりのキー） | フィールドの `@db.unique` | 作られる（`UNIQUE`） |

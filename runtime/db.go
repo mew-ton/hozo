@@ -2,7 +2,7 @@ package runtime
 
 import "database/sql"
 
-// DBTxKey は、ctx が運ぶ DB のトランザクション（*sql.Tx）の鍵（docs/plugin-go-sqlite.md「トランザクション」）。DB ごとに一つ。
+// DBTxKey は、ctx が運ぶ DB のトランザクション（*sql.Tx）の鍵（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）。DB ごとに一つ。
 // @db.transaction の継ぎ目の実装が `context.WithValue(ctx, runtime.DBTxKey{DB: db}, tx)` で置き、文を実行するところが
 // `ctx.Value(runtime.DBTxKey{DB: db}).(*sql.Tx)` で引く。
 //

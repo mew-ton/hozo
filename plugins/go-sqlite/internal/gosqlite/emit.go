@@ -35,7 +35,7 @@ const (
 	decoratorTransaction = dbvocab.Transaction
 )
 
-// Emit は、要求の View の出力 (U, N) の db.go を作る（docs/plugin-go-sqlite.md）。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
+// Emit は、要求の View の出力 (U, N) の db.go を作る（plugins/go-sqlite/spec/go-sqlite.hozo）。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
 // 診断があれば、ファイルは返さない。誤り（error）を返すのは、利用者の仕様の誤りではないとき（View が欠けている、生成したコードを
 // 整形できない、型の置き場がない）で、プラグインは終了コード 1 で終わる。
 func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
@@ -77,7 +77,7 @@ func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 				s.Op, s.Decorator, view.Viewer, FileName)
 		}
 		if len(e.errs) == 0 {
-			// ファイルを出さず、warning を一つ（docs/plugin-go-sqlite.md「出力」）
+			// ファイルを出さず、warning を一つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Output）
 			return &plugin.EmitResponse{Warnings: []plugin.Warning{{
 				At: view.Viewer, Message: fmt.Sprintf("名前空間 %s に @db.table の付いた状態がないので、%s を出していない", view.Viewer, FileName),
 			}}}, nil
@@ -154,7 +154,7 @@ func (e *emitter) prepare() {
 	e.reads, e.effects = map[string]*read{}, map[string]*effect{}
 }
 
-// collectSeams は、このトランスパイラが中身を出す継ぎ目（docs/plugin-go-sqlite.md「トランザクション」の「対象」）: 基底の Seams の
+// collectSeams は、このトランスパイラが中身を出す継ぎ目（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction の「対象」）: 基底の Seams の
 // メソッド（golang.ShapeOf(view).Seams）のうち、宣言したトランスパイラが go-sqlite のもの（マニフェストが宣言する継ぎ目は
 // @db.transaction だけ）。並びは、基底のまま。
 func (e *emitter) collectSeams() {

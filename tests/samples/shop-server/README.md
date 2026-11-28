@@ -40,7 +40,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 | 言語: 引数を持つ `read` と `effect` の宣言、配線からの呼び出し。葉の op が `reads` / `effects` を書けないこと | `store.hozo` の五つの `read` と五つの効果と、それを呼ぶ九つの配線 | `docs/grammar.md`「exception / effect / read」「配線」、`docs/check.md`「状態に触れるもの」 |
 | 語彙 `db`: 引数のない `table` / `find` / `list` / `insert` / `delete`、`latest`、`transaction` | `store.hozo` の四つの状態、五つの `read`、五つの効果、`placeOrder` | `docs/vocab.md`「`db` の語彙」 |
 | 基底 `go`: `read` と効果が、状態の単位のメソッド。配線がそれを呼ぶ。`SharedState` がない | `gen/store` と `gen/storemem` の `states.go`、`ops.go`、`wiring.go` | `plugins/go/spec/go.hozo` の `Requirement.Ports` の「op の置き場」、`Requirement.Ports` の「状態の単位」、`Requirement.Wiring` の「呼び出し」 |
-| `go-sqlite`: `read` と効果の中身を、宣言から作る。`@db.transaction` の継ぎ目（マニフェストの `seams`）と、その実装 | `gen/store/db.go`、`gen/store/ops.go` の `Seams` | `docs/plugin-go-sqlite.md`「read の中身」「効果の中身」「トランザクション」 |
+| `go-sqlite`: `read` と効果の中身を、宣言から作る。`@db.transaction` の継ぎ目（マニフェストの `seams`）と、その実装 | `gen/store/db.go`、`gen/store/ops.go` の `Seams` | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Reads`、`Requirement.Effects`、`Requirement.Transaction` |
 | `go-http`: 例外の値を、引数の名前をキーにしたオブジェクトで返す | `gen/server/http.go` の `httpThrown`（この仕様の例外は、どれも引数を持たないので、応答は変わらない） | `plugins/http/spec/http.hozo` の `Wire.Failure` |
 | 文書の版（`docs/ir.md`「版」） | `plugins/go-ratelimit/hozo-plugin.toml` の `protocol`。hozoc と、リポジトリのプラグインのマニフェストと、一緒に上げる | `docs/ir.md`「版」 |
 
@@ -101,7 +101,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 | `plugins/go-ratelimit/hozo-plugin.toml`、`plugins/go-ratelimit/testdata/**/views.json`、`testdata/seams/plugins/tracer/hozo-plugin.toml` | `protocol` と `View` の版が `"0.9"`（`Effect.row`、`Classify.absent`、`CaseTyping.by` の `none` が足された） | `docs/ir.md`「版」 |
 
 - 仕様（`.hozo`）は、変えていない: このサンプルには、表の一行が進む段階（注文や支払いの状態）がなく、効果は、どれも `as` を書かない `post` / `put` / `delete`。
-- 期待する出力（`gen/**`）と、人が書いたもの（`app/**`）も、変えていない: `plugins/go/spec/go.hozo` と `docs/plugin-go-sqlite.md` で変わったのは、行の遷移を持つ効果のコメントと、ない側のケースを持つ、述語で決まる分類の判定関数で、このサンプルは、どちらも持たない（四つの分類は、どれも型で決まり、基底は何も出さない。その値がない側の `as else` のケースは、IR では `absent` に入るが、出力は変わらない）。
+- 期待する出力（`gen/**`）と、人が書いたもの（`app/**`）も、変えていない: `plugins/go/spec/go.hozo` と `plugins/go-sqlite/spec/go-sqlite.hozo` で変わったのは、行の遷移を持つ効果のコメントと、ない側のケースを持つ、述語で決まる分類の判定関数で、このサンプルは、どちらも持たない（四つの分類は、どれも型で決まり、基底は何も出さない。その値がない側の `as else` のケースは、IR では `absent` に入るが、出力は変わらない）。
 - `TestSamples` は、`check`、`files`、`go` と、六つの `transpilers/*` が、飛ばしも、代役もなく通る: `gen/**` は、`hozoc build` の出力と、バイト単位で同じ。
 
 ### R6 で変えたこと
@@ -139,11 +139,11 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 | `gen/store/states.go`、`gen/storemem/states.go` | `CreateUser` のコメントに、`throws type.EmailTaken`。メソッドの形は、同じ | `plugins/go/spec/go.hozo` の `Requirement.Comments` の「状態の単位のメソッド」 |
 | `gen/store/ops.go`、`gen/store/wiring.go`、`gen/storemem/ops.go`、`gen/storemem/wiring.go` | `AddUser` のコメントに、`Throws: type.EmailTaken`。本体は、同じ（効果の失敗を、そのまま返す） | `plugins/go/spec/go.hozo` の `Requirement.Comments` |
 | `gen/store/types.go`、`gen/storemem/types.go` | 効果の定数のコメント（説明を変えた分） | — |
-| `gen/store/db.go` | `CreateUser` が、`dbExec` を `dbConflict(…, pkgtype.EmailTaken{})` で包む。補助 `dbConflict` と、`strings` の import | `docs/plugin-go-sqlite.md`「効果の中身」「補助」「メソッドの形とコメント」 |
+| `gen/store/db.go` | `CreateUser` が、`dbExec` を `dbConflict(…, pkgtype.EmailTaken{})` で包む。補助 `dbConflict` と、`strings` の import | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Effects`、`Requirement.Helpers`、`Requirement.Comments` |
 | `app/memstore/memstore.go`、`app/storetest/storetest.go` | 人が書いた `CreateUser` も、同じ鍵か、同じ email で、`type.EmailTaken` を返す。二つの実装に共通のテストが、それを確かめる（前は、「どのエラーかは決まっていない」） | 「人が書いたもの」 |
 
 - 表 `users` の一意の制約は、前から、ある（`id` の `@db.key` と、`email` の `@db.unique`）。DDL は、変えていない。
-- `@db.conflict` が当たるのは、その表の、どの一意の制約でも（キーを含む）。なので、同じ識別子の二人めも、`type.EmailTaken` になる。制約ごとに例外を分けるなら、その効果は、人が書く（`docs/plugin-go-sqlite.md`「効果の中身」）。
+- `@db.conflict` が当たるのは、その表の、どの一意の制約でも（キーを含む）。なので、同じ識別子の二人めも、`type.EmailTaken` になる。制約ごとに例外を分けるなら、その効果は、人が書く（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Effects`）。
 
 ### 日時の型で変えたこと
 
@@ -154,7 +154,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 | `type.hozo`、`server.hozo`、`store.hozo` ほか | 型の名前の書き換え: `Time` を `datetime` に。しまい方の `@db.time` を `@db.datetime` に | `docs/grammar.md`「型」、`docs/vocab.md`「`db` の表と、しまい方」 |
 | `type.hozo` | `Order` に、省略可能なフィールドを二つ: `@db.date deliverOn: date?`、`@db.time deliverFrom: time?`。`date` と `time` の Go の形を、確かめるための、いちばん小さな追加（どの op も、まだ、値を入れない） | `docs/grammar.md`「型」 |
 | `gen/type/types.go` | `Order` の `DeliverOn *runtime.Date` と `DeliverFrom *runtime.TimeOfDay` | `plugins/go/spec/go.hozo` の `Requirement.Types`、パッケージ `runtime` の説明（`runtime/doc.go`） |
-| `gen/store/db.go` | 表 `orders` の二つの列（`TEXT`。`NOT NULL` なし）。`SELECT` と `INSERT` の列の並び。`dbArgsOrder` と `dbScanOrder` の `dbDate(…, dbNullable)` と `dbTime(…, dbNullable)`。補助の名前 `dbTime` を `dbDatetime` に（`dbDatetimeLayout`）。補助 `dbDate` と、新しい `dbTime` | `docs/plugin-go-sqlite.md`「しまい方」「補助」 |
+| `gen/store/db.go` | 表 `orders` の二つの列（`TEXT`。`NOT NULL` なし）。`SELECT` と `INSERT` の列の並び。`dbArgsOrder` と `dbScanOrder` の `dbDate(…, dbNullable)` と `dbTime(…, dbNullable)`。補助の名前 `dbTime` を `dbDatetime` に（`dbDatetimeLayout`）。補助 `dbDate` と、新しい `dbTime` | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`、`Requirement.Helpers` |
 | `app/onsqlite/store_test.go` | 二つの列が、値がなければ `NULL`、あれば、決まった形の文字列で、読み戻すと、同じ値になること | 「人が書いたもの」 |
 
 この節の細部は、決定 D599 が決めた。
@@ -541,7 +541,7 @@ func (s RateSeams) <Op>RateLimited(<op の形の引数>, body func(<op の形の
 - 入力の `View`（`testdata/<名前>/views.json`）は、リポジトリの `tests/pluginviews_test.go` が置く（`../README.md`「置き方」）。仕様を変えたら、リポジトリのルートで `go test ./tests -run TestPluginViewFixtures -update`、その後に、このディレクトリで `GOTOOLCHAIN=local go test ./plugins/go-ratelimit -update`。
 - `testdata/seams/app.hozo` の、状態に触れる op（`add`、`lookup`）は、`read`（`itemById`）と効果（`addItem`）を呼ぶ配線（「R4 で、まだないもの」）。`testdata/seams/behavior_test.go` の、状態の単位の見立て `items` は、単位 `shop.ItemsState` のメソッド（形で決まる `IsEmpty` と `Get`、`ItemById`、`AddItem`）を、すべて自分で書く。葉の見立て `leaves` も同じで、どちらも、生成したインターフェースを埋め込まない: メソッドが足りないか、名前が違えば、`New` に渡すところでコンパイルできない（埋め込んでいた間は、名前の違うメソッドが、実行のときの nil の呼び出しになっていた）。ゴールデン（`expected/`）は、R4 で変わっていない: `add` と `lookup` の op の形は、同じ。
 
-本体の側に要るもの（マニフェストの `seams` と `requires`、`View.config.seams`、基底 `go` の二層と `Seams`）は、できている（「まだないもの」）。継ぎ目を宣言する二つ目の例は、リポジトリの `go-sqlite` の `@db.transaction`（`docs/plugin-go-sqlite.md`「トランザクション」）。
+本体の側に要るもの（マニフェストの `seams` と `requires`、`View.config.seams`、基底 `go` の二層と `Seams`）は、できている（「まだないもの」）。継ぎ目を宣言する二つ目の例は、リポジトリの `go-sqlite` の `@db.transaction`（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）。
 
 ## ファイルの出どころ
 
@@ -654,7 +654,7 @@ GOTOOLCHAIN=local go run ./app/cmd/shop-sqlite   # http://localhost:8080。ユ�
 
 ## `go-sqlite` が従う規則
 
-持ち主は `docs/plugin-go-sqlite.md`。出すファイルは `db.go` 一つ（入口のパッケージ）。
+持ち主は `plugins/go-sqlite/spec/go-sqlite.hozo`。出すファイルは `db.go` 一つ（入口のパッケージ）。
 
 - **五つの `read` と五つの効果は、どれも `db` の語彙のデコレータを持つ**（同「read の中身」「効果の中身」）: `read` は、`@db.find` が四つ（`userByEmail`、`userById`、`sessionByToken`、`latestOrderOf`）、`@db.list` が一つ（`ordersOfUser`）。効果は、`@db.insert` が四つ、`@db.delete` が一つ（`deleteSession`）。表は、宣言の `reads` の状態か、効果の宛先の状態で、列は、引数の名前（`email`、`id`、`token`、`userId`）。形で決まる問い合わせは、四つの状態に `IsEmpty` と `Get` で八つ。四つの型（`UsersTable`、`SessionsTable`、`OrdersTable`、`NotificationsTable`）は、合わせて十八のメソッドを持ち、どれも基底の口（四つの状態の単位）を満たす。op の中身は出さない（基底の配線が、これらのメソッドを呼ぶ）。
 - **`@db.find` が一行に決まる理由は、三通り**（同「read の中身」）: `userById` と `sessionByToken` は、引数がキー（`@db.key`）。`userByEmail` は、引数が一意の列（`@db.unique`）。`latestOrderOf` は、引数（`userId`）では決まらず、`@db.latest("placedAt")` が、いちばん新しい一行に決める（`ORDER BY "placedAt" DESC, rowid DESC LIMIT 1`）。
@@ -991,7 +991,7 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 
 - **N87 列を渡す引数の名前を `by` にできなかった**。決定の書き方は `find(table: any state, by: string)` だったが、`by` は予約語（`match … by`）で、デコレータの引数の名前（`Ident`）に書けない。→ `column` にした（`docs/vocab.md`「`db` の読み書きのデコレータ」）。位置で渡すので、仕様の書き方（`@db.find(users, "email")`）は変わらない。
 - **N88 `@db.find` の列は、一行に決まる列でなければならない**（GOSQL-13）。決定が並べた整合の検査にはなかった。足さなければ、一意でない列を名指しした `find` が、合う行のうちのどれか一つを黙って返す。前の規則の「対応した列のどれかが `@db.key` か `@db.unique`」を、検査として残した形。
-- **N89 `T?` の列と `T?` の引数で、値がないときの意味**。決定 96 は「型が等しければよい」までで、値のない引数が何に合うかは言っていない。→ 等しい型どうしの比較として、値のない行に合う、と決めた（`"c" IS ?n`。`docs/plugin-go-sqlite.md`「列と引数の型」）。この仕様には、省略可能な列がないので、期待する出力には現れない。
+- **N89 `T?` の列と `T?` の引数で、値がないときの意味**。決定 96 は「型が等しければよい」までで、値のない引数が何に合うかは言っていない。→ 等しい型どうしの比較として、値のない行に合う、と決めた（`"c" IS ?n`。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Conditions`）。この仕様には、省略可能な列がないので、期待する出力には現れない。
 - **N90 配送に失敗したときに、通知の記録が残るようになった**。前は、`mailer.send` の後で `store.addNotification` を呼んでいたので、配送に失敗すれば記録は残らなかった。二つの書き込みを一つの op にまとめるには、記録を配送の前に置くしかない（配送は別の名前空間の op で、トランザクションに入らない）。記録が「送った通知」ではなく「送るべき通知」になり、送れたかどうかは、どこにも残らない（`app/handlertest/handlertest.go:227-238`）。配送の前に注文だけを書き、配送の後で通知を書く形に戻すなら、二つの効果を一つの op にする理由がなくなる。
 - **N91 メモリの上の実装では、「一体」を人が守る**（`app/memstore/memstore.go` の `Shared.PlaceOrder`）。`gen/storemem` の単位には `@db.effects` を読むトランスパイラがいないので、「一つのトランザクション」は、デコレータの説明のコメントにしかない。二つ目の効果だけが失敗する場合（SQLite では外部キーの違反で起こせる。`TestPlaceOrderIsOneTransaction`）は、メモリの上では起こせないので、二つの実装が共に走らせるテスト（`storetest` の `placeOrder`）は、一つ目が失敗する場合だけを確かめる。N42 と同じ: 状態の単位のインターフェースが保証するのは、メソッドの形まで。
 - **N92 トークンがない場合を仕様に書くと、配線が一つ増える**。アームに書けるのは呼び出し一つ（N1）なので、「トークンがあれば、セッションを引いて、分ける」は、`authenticate` のアームから呼ぶ別の配線 `sessionOf` になった（`server.hozo:95-103`）。分類 `Credential` は、`by nullable` と同じ判定で、場合に名前を付けただけ（N4 と同じ）。
