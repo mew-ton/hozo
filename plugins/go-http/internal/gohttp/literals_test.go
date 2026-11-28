@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// TestLiteralTables は docs/plugin-go-http.md「補助」の「union の読み書き」の、二つの表: httpUnions の、リテラルの型のアーム
+// TestLiteralTables は plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の「union の読み書き」の、二つの表: httpUnions の、リテラルの型のアーム
 // （value だけ）と、印で見分ける union の model のアーム（tag と value。包む型は wrap）、決め手で見分けるアーム（keys）。
 // httpConsts の、リテラルの型のフィールドを持つ model（at は、その前にある、Go の項目の数）。入力は testdata/literals で、
 // 期待は、文書から、手で書いた。二つの http.go（定義のパッケージと、テストのパッケージ）が、同じ表を持つ。

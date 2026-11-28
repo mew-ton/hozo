@@ -3,8 +3,6 @@ package gohttp
 import (
 	"bytes"
 	"errors"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugin"
 )
 
-// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる docs/plugin-go-http.md の見出し。
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-http/spec/go-http.hozo の見出し。
 // behavior は、生成したコードを動かすテスト testdata/<名前>/behavior_test.go を持つもの。
 var goldenFixtures = []struct {
 	name     string
@@ -31,10 +29,10 @@ var goldenFixtures = []struct {
 	{name: "cases", covers: "「インテグレーションテストの口」のうち、routes が使わない場合: 結果の名前が当たるとき、never を返す op、Given・Request・Then と当たる引数の名前、基底が、テストのパッケージを作らない出力"},
 }
 
-// TestGolden は、入力ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を通した形で
+// goldens は、入力ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を通した形で
 // あること、同じ View から同じバイト列を返すこと、依存するトランスパイラ（基底 go と go-valid）の出力と合わせてコンパイルできる
 // （一時のモジュールで go vet を通る）ことを確かめる。
-func TestGolden(t *testing.T) {
+func goldens(t *testing.T) {
 	for _, fx := range goldenFixtures {
 		t.Run(fx.name, func(t *testing.T) {
 			t.Parallel()
@@ -57,38 +55,10 @@ func TestGolden(t *testing.T) {
 	}
 }
 
-// TestBehavior は、生成したコードを一時のモジュールで実際に動かす（docs/testing.md「単体テスト」）: 入力の behavior_test.go を、
-// 依存するトランスパイラの出力と go-http の出力を書いたモジュールのルートに置いて、go test を走らせる。確かめることは、
-// それぞれのファイルの頭。
-func TestBehavior(t *testing.T) {
-	for _, fx := range goldenFixtures {
-		if !fx.behavior {
-			continue
-		}
-		t.Run(fx.name, func(t *testing.T) {
-			t.Parallel()
-			root, files := emitFixture(t, fx.name)
-			compose(t, root, loadViews(t, fx.name), files)
-			test, err := os.ReadFile(filepath.Join("testdata", fx.name, "behavior_test.go"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			writeFile(t, filepath.Join(root, "behavior_test.go"), string(test))
-			out, err := runGo(t, root, "test", "-count=1", "-v", ".")
-			if err != nil {
-				t.Fatalf("生成したコードのテストが落ちた: %v\n%s", err, out)
-			}
-			if !strings.Contains(out, "--- PASS: Test") {
-				t.Fatalf("生成したコードのテストが一つも走らなかった:\n%s", out)
-			}
-		})
-	}
-}
-
-// TestPlacement は「出力」と「インテグレーションテストの口」の置き場と、公開の名前: http.go は、N の入口のパッケージに一つ（内部の op を
+// placement は「出力」と「インテグレーションテストの口」の置き場と、公開の名前: http.go は、N の入口のパッケージに一つ（内部の op を
 // 持つ名前空間でも、内側のパッケージではない）と、N のテストのパッケージに一つ。入口のパッケージの公開の名前は HandlerOption、WithInternalError、NewHandler の三つ（publicNames）。
 // テストのパッケージの公開の名前は、<Op>HTTPCases、<Op>HTTPCase、HTTPCases、RunHTTP。非公開の名前は、どちらも http で始まる。
-func TestPlacement(t *testing.T) {
+func placement(t *testing.T) {
 	_, files := emitFixture(t, "routes")
 	want := map[string]string{
 		"gen/api/http.go":               "package api\n",
@@ -163,8 +133,8 @@ func declaredHelpers(content string) []string {
 	return names
 }
 
-// TestHelpers は「補助」: 使うものだけを、決まった順で出す。どれを出すかは、経路の入力のデコレータと、単位のオプションだけで決まる。
-func TestHelpers(t *testing.T) {
+// helpers は「補助」: 使うものだけを、決まった順で出す。どれを出すかは、経路の入力のデコレータと、単位のオプションだけで決まる。
+func helpers(t *testing.T) {
 	_, files := emitFixture(t, "routes")
 	for p, want := range map[string][]string{
 		// validate = false: 制約の検査の補助（httpPlace、httpValidate）はない。六つのデコレータを、すべて使う
@@ -245,12 +215,12 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// TestUniform は、型に依らない形の確かめ（docs/testing.md「単体テスト」、docs/requirements.md「出力を推論しない」）: 入力 uniforma と
+// uniform は、型に依らない形の確かめ（docs/testing.md「単体テスト」、docs/requirements.md「出力を推論しない」）: 入力 uniforma と
 // uniformb は、同じ名前のフィールドと op に、同じデコレータを書き、型だけを変えてある（核の型と scalar、省略可能とそうでないもの、
 // 引数を持つ例外（一つと、二つ以上。省略可能な引数）と持たない例外、戻り値のある op と省略可能な戻り値の op、配列と record の結果）。
 // 二つの http.go は、フィールドごと・op ごと・例外ごとの行だけでなく、ファイルの全体が、同じテキストになる。違いが実行時に出ることは、
 // behavior_test.go が確かめる。
-func TestUniform(t *testing.T) {
+func uniform(t *testing.T) {
 	_, a := emitFixture(t, "uniforma")
 	_, b := emitFixture(t, "uniformb")
 	const testMap = "gen/app/apptest/hozo-tests.go-http.json"
@@ -302,11 +272,11 @@ func TestUniform(t *testing.T) {
 	}
 }
 
-// TestThrown は「補助」の httpWriteError と httpThrown、「通信の形」の「失敗の応答」: 例外ごとの行は、@http.status を持つ例外を、最初に
+// thrown は「補助」の httpWriteError と httpThrown、「通信の形」の「失敗の応答」: 例外ごとの行は、@http.status を持つ例外を、最初に
 // 現れた順（op の宣言順、その中は exceptions の順）に、例外の型とステータスだけで書く。引数の数も、名前も、型も、行に現れない。
 // 例外の値を応答にするところ（補助 httpThrown）は、どの出力でも同じテキストで、例外の値そのものを JSON にする（引数の名前を
 // キーにしたオブジェクト。フィールドを名指ししない）。@http.status を持たない例外は、引数を持っていても、行を持たない。
-func TestThrown(t *testing.T) {
+func thrown(t *testing.T) {
 	_, files := emitFixture(t, "routes")
 	api := files["gen/api/http.go"]
 	start, end := strings.Index(api, "func httpWriteError("), strings.Index(api, "// httpThrown は")
@@ -355,8 +325,8 @@ func TestThrown(t *testing.T) {
 	}
 }
 
-// TestLines は「入力の読み方」の二つの表: フィールドごとの一行が、デコレータと、その引数（か、フィールドの名前）だけで決まること。
-func TestLines(t *testing.T) {
+// handlerLines は「入力の読み方」の二つの表: フィールドごとの一行が、デコレータと、その引数（か、フィールドの名前）だけで決まること。
+func handlerLines(t *testing.T) {
 	_, files := emitFixture(t, "routes")
 	api := files["gen/api/http.go"]
 	for _, line := range []string{
@@ -413,8 +383,8 @@ func TestLines(t *testing.T) {
 	}
 }
 
-// TestNoRoutes は「対象」: 経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
-func TestNoRoutes(t *testing.T) {
+// noRoutes は「対象」: 経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
+func noRoutes(t *testing.T) {
 	root := newRoot(t)
 	files, diags, warnings := emitViews(t, root, loadViews(t, "noroutes"))
 	if len(files) != 0 || len(diags) != 0 || len(warnings) != 1 {
@@ -432,9 +402,9 @@ func TestNoRoutes(t *testing.T) {
 	}
 }
 
-// TestUnitTargets は「対象」: 経路の op は、単位の対象の op（View.files にあるファイルの op。docs/config.md「in」）だけ。
+// unitTargets は「対象」: 経路の op は、単位の対象の op（View.files にあるファイルの op。docs/config.md「in」）だけ。
 // 単位の対象でない op は、@http.get が付いていても、経路にならない。
-func TestUnitTargets(t *testing.T) {
+func unitTargets(t *testing.T) {
 	var bare *ir.View
 	for _, v := range loadViews(t, "routes") {
 		if v.Viewer == "bare" {
@@ -532,9 +502,9 @@ func TestDiagnosticPositions(t *testing.T) {
 	}
 }
 
-// TestValidateHome は GOHTTP-11 の条件: 診断を返すのは、validate = true の単位の出力だけ。同じ名前空間を validate = false で出力する
+// validateHome は GOHTTP-11 の条件: 診断を返すのは、validate = true の単位の出力だけ。同じ名前空間を validate = false で出力する
 // 単位は、制約を確かめないので、診断なしにファイルを返す。置き場は View だけから求まるので、module がなくても返す。
-func TestValidateHome(t *testing.T) {
+func validateHome(t *testing.T) {
 	views := loadViews(t, "gohttp11")
 	files, diags, _ := emitViews(t, newRoot(t), views)
 	if files["gen/loose/http.go"] == "" || files["gen/loose/apptest/http.go"] == "" || files["gen/loose/apptest/hozo-tests.go-http.json"] == "" || len(files) != 3 {
@@ -556,9 +526,9 @@ func TestValidateHome(t *testing.T) {
 	}
 }
 
-// TestOptionValidate は「オプション」: validate は真偽値で、既定は false。true のときだけ、入力を持つすべての経路に、制約の検査を出す
+// optionValidate は「オプション」: validate は真偽値で、既定は false。true のときだけ、入力を持つすべての経路に、制約の検査を出す
 // （入力が Validate を持つかどうかでは、変えない）。
-func TestOptionValidate(t *testing.T) {
+func optionValidate(t *testing.T) {
 	var strict *ir.View
 	for _, v := range loadViews(t, "routes") {
 		if v.Viewer == "strict" {

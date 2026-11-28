@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/ir"
 )
 
-// このファイルは docs/plugin-go-http.md「インテグレーションテストの口」のテスト: テストのパッケージの http.go の中身（必要なケース、
+// このファイルは plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort のテスト: テストのパッケージの http.go の中身（必要なケース、
 // 要求の組み立て、補助）と、生成した口を、一時のモジュールで動かしたときの振る舞い。ゴールデンとの比較と、コンパイルできることは、
 // TestGolden（入口のパッケージの http.go と、同じ入力）。
 
@@ -30,11 +30,11 @@ func caseMethods(t *testing.T, content, name string) []string {
 	return names
 }
 
-// TestHTTPCaseResults は「必要なケース」: 口のメソッド（人か AI が書くケース）は、正常、op を呼ぶ前の失敗（入力が、本文の
+// httpCaseResults は「必要なケース」: 口のメソッド（人か AI が書くケース）は、正常、op を呼ぶ前の失敗（入力が、本文の
 // デコレータか、@http.required の付いたフィールドを持つ op だけ）、Hozo が作れない、例外の出どころ。Hozo が作れる出どころ（葉の op が
 // 投げる例外は、その葉のにせものが投げる）は、口になく、テストの対応表に、<op>/<例外の名前>/<出どころ> で載る。例外の名前は、
 // その op の中で当たれば、名前空間を前に付ける。まとめの HTTPCases は、入口ごとに、メソッド一つ（宣言順。経路を二つ持つ op も、一つ）。
-func TestHTTPCaseResults(t *testing.T) {
+func httpCaseResults(t *testing.T) {
 	_, routes := emitFixture(t, "routes")
 	_, cases := emitFixture(t, "cases")
 	for _, tt := range []struct {
@@ -95,9 +95,9 @@ func TestHTTPCaseResults(t *testing.T) {
 	}
 }
 
-// TestHTTPCaseLines は「口の形」と「要求の組み立て」: フィールドごとの一行が、デコレータと、その引数（か、フィールドの名前）だけで
+// httpCaseLines は「口の形」と「request の組み立て」: フィールドごとの一行が、デコレータと、その引数（か、フィールドの名前）だけで
 // 決まること（@http.required と @http.default は、行を変えない）。結果ごとの確かめの一行。
-func TestHTTPCaseLines(t *testing.T) {
+func httpCaseLines(t *testing.T) {
 	_, files := emitFixture(t, "routes")
 	api := files["gen/api/apitest/http.go"]
 	for _, line := range []string{
@@ -161,9 +161,9 @@ func testHelperNames(content string) []string {
 	return names
 }
 
-// TestHTTPCaseHelpers は「テストの補助」: 決まった順で、使うものだけを出す。どれを出すかは、入口の入力のデコレータと、結果の種類だけで決まる。
+// httpCaseHelpers は「テストの補助」: 決まった順で、使うものだけを出す。どれを出すかは、入口の入力のデコレータと、結果の種類だけで決まる。
 // 補助のテキストは、どの出力でも同じ。
-func TestHTTPCaseHelpers(t *testing.T) {
+func httpCaseHelpers(t *testing.T) {
 	_, routes := emitFixture(t, "routes")
 	_, cases := emitFixture(t, "cases")
 	for _, tt := range []struct {
@@ -222,10 +222,10 @@ func TestHTTPCaseHelpers(t *testing.T) {
 	}
 }
 
-// TestHTTPCasesWithoutBaseTests は「置き場と名前」: 基底が、単体テストの口を出さない出力（葉の op も、判定の口を出す分類もない）でも、
+// httpCasesWithoutBaseTests は「置き場と名前」: 基底が、単体テストの口を出さない出力（葉の op も、判定の口を出す分類もない）でも、
 // テストのパッケージに http.go を出す。RunHTTP は、本物を通す、別の名前空間の出力の葉（otherLeaves）を、受け取る。
 // 経路の op が一つもなければ、どちらの http.go も出さない（TestNoRoutes）。
-func TestHTTPCasesWithoutBaseTests(t *testing.T) {
+func httpCasesWithoutBaseTests(t *testing.T) {
 	_, files := emitFixture(t, "cases")
 	content := files["gen/wired/wiredtest/http.go"]
 	if !strings.Contains(content, "\npackage wiredtest\n") || !strings.Contains(content, "func RunHTTP(t *testing.T, otherLeaves other.Leaves, c HTTPCases) {") ||
@@ -234,9 +234,9 @@ func TestHTTPCasesWithoutBaseTests(t *testing.T) {
 	}
 }
 
-// TestHTTPCasesWithoutFakes は「口の形」の「Fakes を使わない形」: N の出力の New が、引数を取らなければ（にせものにするものがない）、
+// httpCasesWithoutFakes は「口の形」の「Fakes を使わない形」: N の出力の New が、引数を取らなければ（にせものにするものがない）、
 // <Op>HTTPCase に Given がなく、Then は、にせものを取らず、RunHTTP は、t と c だけを取る。ハンドラは、New() の上。
-func TestHTTPCasesWithoutFakes(t *testing.T) {
+func httpCasesWithoutFakes(t *testing.T) {
 	_, files := emitFixture(t, "cases")
 	content := files["gen/plain/plaintest/http.go"]
 	for _, line := range []string{
@@ -276,10 +276,10 @@ func writeRoutes(t *testing.T, tests ...string) string {
 	return root
 }
 
-// TestHTTPCases は、生成した口を、一時のモジュールで、同じ入力のハンドラに当てて走らせる（testdata/routes/httpcases_test.go。確かめる
+// httpCases は、生成した口を、一時のモジュールで、同じ入力のハンドラに当てて走らせる（testdata/routes/httpcases_test.go。確かめる
 // ことは、そのファイルの頭）: すべてのケースを満たす型を RunHTTP に渡せば、通る。テストの名前（ラベル）は、<op の FQN>/<結果>で、経路を
 // 二つ持つ op は、その下に、経路ごとの段（docs/ide-chain.md「テストの規約」）。
-func TestHTTPCases(t *testing.T) {
+func httpCases(t *testing.T) {
 	t.Parallel()
 	root := writeRoutes(t, "behavior_test.go", "httpcases_test.go")
 	out, err := runGo(t, root, "test", "-count=1", "-v", "-run", "^(TestHTTPCases|TestStrictHTTPCases|TestBareHTTPCases)$", ".")
@@ -308,10 +308,10 @@ func TestHTTPCases(t *testing.T) {
 	}
 }
 
-// TestHTTPMadeCases は「必要なケース」の、Hozo が作るケース: 述語で決まる分類の match の、throw のアーム（判定のにせものが、そのケースだと
+// httpMadeCases は「必要なケース」の、Hozo が作るケース: 述語で決まる分類の match の、throw のアーム（判定のにせものが、そのケースだと
 // 言う）と、effect fn が投げる例外（状態の単位のにせものが、投げる）のケースが、口になく、正常のケースから作られ、一時のモジュールで、
 // 走って、通る（testdata/routes/flowcases_test.go）。作られるケースの中身は、ここに、手で書いたもの。
-func TestHTTPMadeCases(t *testing.T) {
+func httpMadeCases(t *testing.T) {
 	t.Parallel()
 	_, files := emitFixture(t, "routes")
 	content := files["gen/flow/flowtest/http.go"]
@@ -440,9 +440,9 @@ func TestHTTPMadeCases(t *testing.T) {
 	}
 }
 
-// TestBlockedComposition は「置き場と名前」: N の出力の、テストの中の組み立てを、作れない（呼ぶ先の名前空間を、同じ基底の単位が、二つ
+// blockedComposition は「置き場と名前」: N の出力の、テストの中の組み立てを、作れない（呼ぶ先の名前空間を、同じ基底の単位が、二つ
 // 出力する）とき、ハンドラは出すが、テストのパッケージの http.go と、対応表は、出さず、warning を一つ返す。
-func TestBlockedComposition(t *testing.T) {
+func blockedComposition(t *testing.T) {
 	root := newRoot(t)
 	var app *ir.View
 	for _, v := range loadViews(t, "blocked") {
@@ -474,9 +474,9 @@ func TestBlockedComposition(t *testing.T) {
 	}
 }
 
-// TestHTTPMismatch は、走らせる側の、結果の見分け（「必要なケース」の表の「走らせる側が確かめること」）: 応答が、そのケースのものでなければ、
+// httpMismatch は、走らせる側の、結果の見分け（「必要なケース」の表の「走らせる側が確かめること」）: 応答が、そのケースのものでなければ、
 // そのテストは落ち、Then は呼ばれない（testdata/routes/httpmismatch_test.go）。差し替えていないケースは、通る。
-func TestHTTPMismatch(t *testing.T) {
+func httpMismatch(t *testing.T) {
 	t.Parallel()
 	root := writeRoutes(t, "behavior_test.go", "httpcases_test.go", "httpmismatch_test.go")
 	out, err := runGo(t, root, "test", "-count=1", "-v", "-run", "^TestHTTPMismatch$", ".")
@@ -576,12 +576,12 @@ func Run(t *testing.T) {
 	return b.String()
 }
 
-// TestIncompleteHTTPCasesDoNotCompile は、インテグレーションテストのケースの漏れが、コンパイルエラーになること（「口の形」「必要なケース」。
+// incompleteHTTPCasesDoNotCompile は、インテグレーションテストのケースの漏れが、コンパイルエラーになること（「口の形」「必要なケース」。
 // CLAUDE.md「実装の漏れは、コンパイルエラーにする」）: 入口を一つ欠いた HTTPCases、人か AI が書くケース（正常、op を呼ぶ前の失敗）を一つ欠いた
 // <Op>HTTPCases は、走らせる関数に渡すところで、コンパイルできない。Hozo が作る、例外のケース（葉が投げる bare.Unknown、type.NotFound など）は、
 // 口にないので、書かなくても、コンパイルできる。作れない出どころのケースが、口に出ることは、サンプル shop-server の
 // TestIncompleteHTTPCasesAreRejected が、確かめる。
-func TestIncompleteHTTPCasesDoNotCompile(t *testing.T) {
+func incompleteHTTPCasesDoNotCompile(t *testing.T) {
 	t.Parallel()
 	root := writeRoutes(t)
 	impl := filepath.Join(root, "impl", "impl.go")
@@ -611,9 +611,9 @@ func TestIncompleteHTTPCasesDoNotCompile(t *testing.T) {
 	}
 }
 
-// TestHTTPCaseDir は GOHTTP-21 の条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO-4 を返すので、重ねて返さない。
+// httpCaseDir は GOHTTP-21 の条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO-4 を返すので、重ねて返さない。
 // 置き場が要るので、module がないときも、返さない（基底が GO-8 を返す）。
-func TestHTTPCaseDir(t *testing.T) {
+func httpCaseDir(t *testing.T) {
 	views := loadViews(t, "gohttp21")
 	_, diags, _ := emitViews(t, newRoot(t), views)
 	if len(diags) != 1 || diags[0].Code != codeHTTPTestDir || diags[0].At != "n.first" {

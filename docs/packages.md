@@ -42,8 +42,8 @@ plugins/<name>/        プラグイン。一つのディレクトリが、一つ
 plugins/go/            Go の基底のプラグイン（main。中身は internal/gobase/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go.hozo: go 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ gobasetest の、要求のテストの入れ物の口）
 plugins/go-valid/      go-valid プラグイン（main。中身は internal/govalid/）
 plugins/go-sqlite/     go-sqlite プラグイン（main。中身は internal/gosqlite/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-sqlite.hozo: go-sqlite 自身の要求）で、internal/spec/ はその生成物
-plugins/go-http/       go-http プラグイン（main。中身は internal/gohttp/）。それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-http.hozo: go-http 自身の要求。spec/runtime.hozo は補助の設計）で、internal/spec/ はその生成物（テストのパッケージ gohttptest の、要求のテストの入れ物の口。docs/plugin-go-http.md「go-http 自身の要求」）
-plugins/http/          語彙のプラグイン http（main。中身は、公開のライブラリ plugin/httpvocab）
+plugins/go-http/       go-http プラグイン（main。中身は internal/gohttp/）。それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-http.hozo: go-http 自身の要求。spec/runtime.hozo は補助の設計）で、internal/spec/ はその生成物（テストのパッケージ gohttptest の、要求のテストの入れ物の口）
+plugins/http/          語彙のプラグイン http（main。中身は、公開のライブラリ plugin/httpvocab）と、それが配る仕様 spec/http.hozo（語彙 http の、言語に依らない約束。読むのは、設定の vocabularies に http と書いたプロジェクト）
 plugins/valid/         語彙のプラグイン valid（main。中身は、公開のライブラリ plugin/validvocab）
 plugins/db/            語彙のプラグイン db（main。中身は、公開のライブラリ plugin/dbvocab）
 plugins/go-cli/        go-cli プラグイン（main。中身は internal/gocli/）と、その語彙 cli.hozo。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-cli.hozo: go-cli 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ goclitest の、要求のテストの入れ物の口）
@@ -428,7 +428,7 @@ func (p *CoverProfile) Lines(name string) (lines [][2]int, measured bool)   // <
 
 ### `plugin/httpvocab`（公開）
 
-`docs/plugin-http.md`「対象」「通信の形」の「union」「診断」の写し: 標準の語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`docs/plugin-http.md`「対象」「診断」と、`plugins/http/spec/http.hozo` の `Wire.Union` の写し: 標準の語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "http"                               // この語彙の名前空間
@@ -766,8 +766,8 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `plugin
 | `plugins/go` | `plugins/go/spec/go.hozo` | `internal/gobase`: 形は `plugin/golang` で求め、ファイルのテキストを作る。GO-* |
 | `plugins/go-valid` | `docs/plugin-go-valid.md` | `internal/govalid`: `validate.go`。GOVALID-* |
 | `plugins/go-sqlite` | `docs/plugin-go-sqlite.md` | `internal/gosqlite`: `db.go`。表、列、`read` と効果は、`plugin/dbvocab` の `ReadNamespace` で読む。GOSQL-* |
-| `plugins/go-http` | `docs/plugin-go-http.md` | `internal/gohttp`: 入口のパッケージの `http.go` と、テストのパッケージの `http.go`。GOHTTP-* |
-| `plugins/http` | `docs/plugin-http.md` | 語彙のプラグイン: `main` が `plugin.Main(plugin.ReadOnly(…))` を呼び、`plugin/httpvocab` の `Check` の診断を返す。HTTP-* |
+| `plugins/go-http` | `plugins/go-http/spec/go-http.hozo` | `internal/gohttp`: 入口のパッケージの `http.go` と、テストのパッケージの `http.go`。GOHTTP-* |
+| `plugins/http` | `docs/plugin-http.md`、`plugins/http/spec/http.hozo`（通信の上の形） | 語彙のプラグイン: `main` が `plugin.Main(plugin.ReadOnly(…))` を呼び、`plugin/httpvocab` の `Check` の診断を返す。HTTP-* |
 | `plugins/valid` | `docs/plugin-valid.md` | 語彙のプラグイン: 同じ形で、`plugin/validvocab` の `Check` の診断を返す。VALID-* |
 | `plugins/db` | `docs/plugin-db.md` | 語彙のプラグイン: 同じ形で、`plugin/dbvocab` の `Check` の診断を返す。DB-* |
 | `plugins/go-cli` | `plugins/go-cli/spec/go-cli.hozo`、`docs/plugin-go-cli.md`（受け付けない書き方と診断） | `internal/gocli`: `cli/cli.go`。CLI-* |
@@ -783,7 +783,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `plugin
 | `plugins/go/spec/go.hozo`（go 自身の要求。`plugins/go/hozo.toml` のプロジェクト。決定 D814） | `plugins/go/internal/spec/**` | 同じ |
 | `plugins/go-cli/spec/go-cli.hozo`（go-cli 自身の要求。`plugins/go-cli/hozo.toml` のプロジェクト。決定 D811） | `plugins/go-cli/internal/spec/**` | 同じ |
 | `plugins/go-design/spec/go-design.hozo`（go-design 自身の要求。`plugins/go-design/hozo.toml` のプロジェクト。決定 D813） | `plugins/go-design/internal/spec/**` | 同じ |
-| `plugins/go-http/spec/go-http.hozo`（go-http 自身の要求。`plugins/go-http/hozo.toml` のプロジェクト。`docs/plugin-go-http.md`「go-http 自身の要求」） | `plugins/go-http/internal/spec/**` | 同じ |
+| `plugins/go-http/spec/go-http.hozo`（go-http 自身の要求）と `plugins/http/spec/http.hozo`（語彙 http の約束。`plugins/go-http/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 D816） | `plugins/go-http/internal/spec/**` | 同じ |
 | `plugins/go-sqlite/spec/go-sqlite.hozo`（go-sqlite 自身の要求。`plugins/go-sqlite/hozo.toml` のプロジェクト。`docs/plugin-go-sqlite.md`「go-sqlite 自身の要求」） | `plugins/go-sqlite/internal/spec/**` | 同じ |
 | `plugins/` の下の `testdata/<名前>/` の `hozo.toml` と `.hozo` | `testdata/<名前>/views.json`（プラグインの単体テストの入力の `View`） | `tests/pluginviews_test.go` の `TestPluginViewFixtures`（`go test ./tests -run TestPluginViewFixtures -update`。遅れていれば、このテストが落ちる。`docs/testing.md`「単体テスト」） |
 

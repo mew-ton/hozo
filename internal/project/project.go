@@ -192,7 +192,7 @@ func LoadWith(opts Options) *Project {
 		add(s.path, s.content)
 	}
 	vocab.AddTo(add)
-	for _, pl := range p.usedPlugins() {
+	for _, pl := range p.vocabularyPlugins() {
 		if len(pl.Manifest.Vocabulary) == 0 {
 			continue
 		}
@@ -257,6 +257,36 @@ func (p *Project) checkUnits() []check.Unit {
 // ManifestPath はプラグイン pl のマニフェストのパス（診断の File に使う形: ルートからの相対パス）。
 func (p *Project) ManifestPath(pl *hostplugin.Plugin) string {
 	return p.relPath(pl.ManifestPath())
+}
+
+// vocabularyPlugins は、語彙を読むプラグイン（docs/vocab.md「読み込み」）: 使うプラグインと、設定の [hozo].vocabularies に名前を書いた
+// プラグイン（入っているもの。なければ CFG-27 は resolveUnits が返す）。名前の辞書順で、同じプラグインは一度だけ。
+func (p *Project) vocabularyPlugins() []*hostplugin.Plugin {
+	out := p.usedPlugins()
+	seen := map[*hostplugin.Plugin]bool{}
+	for _, pl := range out {
+		seen[pl] = true
+	}
+	if p.Config != nil {
+		for _, name := range p.Config.Hozo.Vocabularies {
+			if pl := p.pluginNamed(name); pl != nil && pl.Manifest != nil && !seen[pl] {
+				seen[pl] = true
+				out = append(out, pl)
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+// pluginNamed は、入っているプラグインのうち、名前が name のもの（探した順で、最初のもの）。なければ nil。
+func (p *Project) pluginNamed(name string) *hostplugin.Plugin {
+	for _, pl := range p.Plugins {
+		if pl.Name == name {
+			return pl
+		}
+	}
+	return nil
 }
 
 // usedPlugins は使うプラグイン（docs/plugin-protocol.md「探索」: どれかの単位の transpilers に書かれたトランスパイラを
@@ -433,8 +463,17 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 		}
 		p.Units[i] = u
 	}
-	// MAN-2 は使うプラグインにだけ
-	for _, pl := range p.usedPlugins() {
+	// CFG-27: 設定の vocabularies の名前のプラグインが、入っていない、または、語彙を配らない
+	for _, name := range p.Config.Hozo.Vocabularies {
+		switch pl := p.pluginNamed(name); {
+		case pl == nil:
+			errorf("CFG-27", "hozo.vocabularies の %s という名前のプラグインが、入っていない", name)
+		case pl.Manifest == nil || len(pl.Manifest.Vocabulary) == 0:
+			errorf("CFG-27", "hozo.vocabularies の %s は、語彙を配らないプラグイン（マニフェストに vocabulary がない）", name)
+		}
+	}
+	// MAN-2 は、使うプラグインと、語彙を読むプラグインにだけ
+	for _, pl := range p.vocabularyPlugins() {
 		diags = append(diags, pl.Mismatch...)
 	}
 	return diags

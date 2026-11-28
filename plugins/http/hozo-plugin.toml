@@ -1,8 +1,15 @@
-# 語彙のプラグイン http（docs/plugin-http.md「マニフェスト」）: 標準の語彙 http の、言語に依らない決まりを確かめる。
-# トランスパイラも、語彙の宣言も、持たない（宣言は、hozoc に同梱の vocab/http.hozo）
+# 語彙のプラグイン http のマニフェスト（決定 D816。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 標準の語彙 http の、言語に依らない決まりを確かめる。トランスパイラは、提供しない: ファイルを出さず、単位の transpilers に書く名前を
+# 持たない。
 name     = "http"
 wasm     = "plugin.wasm"
 protocol = "0.27"
 
+# 語彙 http の、言語に依らない約束（通信の形）の仕様。設定の [hozo].vocabularies に http と書いたプロジェクトだけが、読む
+# （docs/vocab.md「読み込み」）。語彙の宣言（デコレータ、例外、model）は、ここにはない: hozoc に同梱の vocab/http.hozo
+vocabulary = ["spec/http.hozo"]
+
+# 読み解くのは、標準の語彙 http。頼まれるのは、仕様のどこかに http のデコレータが付いているとき（docs/plugin-protocol.md
+# 「語彙のプラグイン」）。出力の単位は、要らない
 [read]
 namespaces = ["http"]

@@ -1138,7 +1138,7 @@ namespace hozo.diagnostics {
     CFG_6;
 
     /**
-     * CFG-7: 知らないキー（`hozo` と `emit` 以外のトップレベルのキーを含む）、値の型違い（`options` がテーブルのテーブルでない、オプションの値が日時、を含む）、TOML の構文エラー、一つの単位の `transpilers` に同じ名前が二度ある、単位の `out` がルートの下のディレクトリでない（絶対パス、ルートの外、ルートそのもの。`docs/config.md`「形」）。`--config` か `HOZO_CONFIG` で指定されたファイルが読めないとき（`docs/config.md`「置き場と探し方」）と、設定なしで `hozoc build` したとき（`internal/app`（パッケージ `app` の説明））も CFG-7
+     * CFG-7: 知らないキー（`hozo` と `emit` 以外のトップレベルのキーを含む）、値の型違い（`options` がテーブルのテーブルでない、オプションの値が日時、を含む）、TOML の構文エラー、一つの単位の `transpilers` に同じ名前が二度ある、`[hozo].vocabularies` に同じ名前が二度ある、単位の `out` がルートの下のディレクトリでない（絶対パス、ルートの外、ルートそのもの。`docs/config.md`「形」）。`--config` か `HOZO_CONFIG` で指定されたファイルが読めないとき（`docs/config.md`「置き場と探し方」）と、設定なしで `hozoc build` したとき（`internal/app`（パッケージ `app` の説明））も CFG-7
      */
     @severity(Severity.Error)
     @checkedBy(hozo.compiler.verify)
@@ -1249,6 +1249,14 @@ namespace hozo.diagnostics {
     @severity(Severity.Error)
     @checkedBy(hozo.compiler.verify)
     CFG_25;
+
+    /**
+     * CFG-27: 設定の `[hozo].vocabularies` に書いた名前のプラグインが、入っていない、または、そのマニフェストが `vocabulary` を一つも持たない（`docs/vocab.md`「読み込み」）。名前ごとに一つ。位置は `hozo.toml`
+     */
+    @severity(Severity.Error)
+    @adr.decided(hozo.decisions.Decision800.D815)
+    @checkedBy(hozo.compiler.verify)
+    CFG_27;
 
     /**
      * CFG-26: 本体のない、`@hint` でないデコレータを、設定のどの単位のトランスパイラも解釈しなければ、付けた所に warning

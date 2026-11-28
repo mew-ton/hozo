@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugin/httpvocab"
 )
 
-// このファイルは、通信に出る union（docs/plugin-http.md「通信の形」の「union」）の、Go の読み書き: 二つの http.go に出す、表 httpUnions と、
+// このファイルは、通信に出る union（plugins/http/spec/http.hozo の Wire.Union）の、Go の読み書き: 二つの http.go に出す、表 httpUnions と、
 // 読み書きの補助。どの union が、通信に出せるか（HTTP-5）と、アームの決め手を求めるのは、plugin/httpvocab。
 
 // wireUnion は、経路の op の、本文、結果、例外の引数の型の中に現れた、通信に出せる union（arms）一つ。
@@ -101,7 +101,7 @@ type wireScalar struct {
 	core ir.CoreName
 }
 
-// codec は、union の読み書きの補助（httpMarshal、httpUnmarshal と、三つの表）を出すか（docs/plugin-go-http.md「補助」の
+// codec は、union の読み書きの補助（httpMarshal、httpUnmarshal と、三つの表）を出すか（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の
 // 「union の読み書き」）: 通信に出る型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar があるとき。
 func (g *generator) codec() bool {
 	return len(g.unions) > 0 || len(g.consts) > 0 || len(g.scalars) > 0
@@ -185,7 +185,7 @@ func (g *generator) timeCore(s *ir.Scalar) (ir.CoreName, bool) {
 	}
 }
 
-// unionTable は、表 httpUnions、表 httpConsts、表 httpScalars（docs/plugin-go-http.md「補助」の「union の読み書き」）。im は、
+// unionTable は、表 httpUnions、表 httpConsts、表 httpScalars（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の「union の読み書き」）。im は、
 // このファイルの import（名前空間のパッケージの修飾と、日時の核の型の Go の型の import を記録する）。reflect の名前は、決まった名前（helperPackages）。
 func (g *generator) unionTable(im *golang.Imports) string {
 	qualifier := im.Qualifier
@@ -254,7 +254,7 @@ func withUnions(h helper) helper {
 	return helper{text: text, imports: h.imports}
 }
 
-// helperUnionCodec は、union の読み書きの補助（docs/plugin-go-http.md「補助」の「union の読み書き」）。表 httpUnions の後ろに出す。
+// helperUnionCodec は、union の読み書きの補助（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の「union の読み書き」）。表 httpUnions の後ろに出す。
 var helperUnionCodec = helper{imports: []string{"bytes", "encoding/json", "errors", "fmt", "reflect", "strings"}, text: `// httpArm は、通信に出る union のアーム一つ: 値として持つ Go の型と、見分け方。keys は、決め手（そのアームだけが持つ、
 // 省略可能でないフィールドの、JSON のキー）。tag と value は、印のキーと、そのアームの印の JSON。tag がなく、value だけなら、
 // リテラルの型のアームで、value は、その値の JSON。wrap は、包む型（中身は、フィールド Value）。

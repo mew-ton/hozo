@@ -279,7 +279,7 @@ func (s DbSeams) PlaceOrderDbTransaction(ctx context.Context, order pkgtype.Orde
 ```
 
 - **対象**は、基底の `Seams` のメソッドのうち、このトランスパイラが宣言した継ぎ目のもの（`plugin/golang` の `ShapeOf(view).Seams` のうち、`Transpiler` が `go-sqlite` のもの）。一つもなければ、`DbSeams` も `dbTransaction` も出さない。メソッドは、対象の並びのまま、基底と同じ名前と形（`SeamMethod`、`SeamSignature`）。
-- **メソッドの本体は、二つの形**。呼ぶ相手（`body`）の形を写したもので、することは同じ（`docs/plugin-go-http.md`「出力」の 4 と同じ理由）。op の引数と戻り値の型で、ほかに変わるところはない。
+- **メソッドの本体は、二つの形**。呼ぶ相手（`body`）の形を写したもので、することは同じ（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の 4 と同じ理由）。op の引数と戻り値の型で、ほかに変わるところはない。
 
 | op の形 | 本体 |
 |---|---|
@@ -425,7 +425,7 @@ func dbScanOrder(r dbRow) (pkgtype.Order, error) {
 - **値がないこと（`NULL`）は、`dbCol` が、実行時に、渡された Go の値と `dbNullable` を見て決める**（`reflect`）。
   - 書くとき: 値のないポインタは `NULL`（省略可能なフィールドの、値のない値。列と比べる、値のない引数）。`dbNullable` の列では、値のないスライスとマップ（`T[]?` と、省略可能な、インデックスの model の `nil`）も `NULL` で、`@db.json` でも、JSON の `null` という文字列にはしない。`dbNullable` のない列の、値のないスライスとマップは、しまい方のまま書く（`@db.json` なら、`encoding/json` が出す文字列 `null`）。
   - 読むとき: `NULL` を読めるのは、`dbNullable` の列だけで、読む先は、値がない（`nil`）。ほかの列に `NULL` があれば、エラー（その列は `NOT NULL` なので、`Schema` で作った表では起きない）。値があれば、読む先がポインタなら、置く先を作って読む。
-- しまい方の補助に、合わない型の値が渡ることは、GOSQL-17 と、語彙のプラグイン `db` の DB-15 が先に断るので、ない（そのときの振る舞いは、決めない）。型の食い違いをコンパイルエラーにする形（型引数）にしないのは、省略可能な値と、そうでない値を、一つの関数で、型を書かずに受け取れないため（`docs/plugin-go-http.md`「補助」の末尾と同じ理由）。
+- しまい方の補助に、合わない型の値が渡ることは、GOSQL-17 と、語彙のプラグイン `db` の DB-15 が先に断るので、ない（そのときの振る舞いは、決めない）。型の食い違いをコンパイルエラーにする形（型引数）にしないのは、省略可能な値と、そうでない値を、一つの関数で、型を書かずに受け取れないため（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助」の末尾と同じ理由）。
 - 補助の中身は、サンプルの `gen/store/db.go` の通り（`dbInt`、`dbFloat`、`dbBool` は、サンプルが使わないので、`go-sqlite` の単体テストのゴールデンが固定する。`docs/testing.md`「単体テスト」）。
 
 メソッドの引数の名前は、基底と同じ規則で仕様の引数名から作る。このファイルが使う名前（表のメソッドのレシーバ `t`、継ぎ目のメソッドのレシーバ `s`、`ctx`、`args`、`err`、import するパッケージの名前、このファイルの非公開の名前）と当たれば、末尾に `_` を付ける。`dbArgs<Model>` と `dbScan<Model>` の中の局所の名前（`row`、`r`、`err`）と、継ぎ目のメソッドの中の局所の名前（レシーバ `s`、`ctx`、`err`、`body`）は、import するパッケージの名前と当たれば、当たらなくなるまで末尾に `_` を付ける（その名前のパッケージの型を、本体が書けなくなるため: 継ぎ目のメソッドの本体は、関数リテラルに、op の戻り値の型を書く。`plugins/go/spec/go.hozo` の `Requirement.Layout` の「パッケージと import パス」の「import の名前」の、相乗りの側の決まり）。継ぎ目のメソッドでは、引数の局所の名前とも当たらないようにする（名前空間 `s` の型を返し、引数 `s` を持つ op なら、引数が `s_`、レシーバが `s__`）。基底の `Seams` のメソッドとは、引数の名前だけが違い、形（型の並び）は同じ。`<Model>` は model の Go の型の名前で、別の名前空間の同じ名前の model と当たれば、後の方に `2`、`3`、… を付ける。
@@ -536,7 +536,7 @@ func dbConflict(err, conflict error) error {
 
 ## go-sqlite 自身の要求
 
-go-sqlite の出力の振る舞いのうち、テストで確かめ続けるものは、要求として、仕様 `plugins/go-sqlite/spec/go-sqlite.hozo`（名前空間 `hozo.gosqlite`）に書く。形は go-http と同じ（`docs/plugin-go-http.md`「go-http 自身の要求」）: `plugins/go-sqlite` は、自分の `hozo.toml` を持つ一つの Hozo のプロジェクトで（`module` は `github.com/mew-ton/hozo/plugins/go-sqlite`）、要求ごとの、テストの入れ物の口（`plugins/go-sqlite/internal/spec/gosqlitetest` の `Requirements` と `RunRequirements`）は go-design が作り、`plugins/go-sqlite/internal/gosqlite/requirements_test.go` の `TestRequirements` が満たす。go-sqlite を使う人は、これらのテストを書かない。仕様は、この文書の写し。
+go-sqlite の出力の振る舞いのうち、テストで確かめ続けるものは、要求として、仕様 `plugins/go-sqlite/spec/go-sqlite.hozo`（名前空間 `hozo.gosqlite`）に書く。形は go-http と同じ（`plugins/go-http/spec/go-http.hozo`）: `plugins/go-sqlite` は、自分の `hozo.toml` を持つ一つの Hozo のプロジェクトで（`module` は `github.com/mew-ton/hozo/plugins/go-sqlite`）、要求ごとの、テストの入れ物の口（`plugins/go-sqlite/internal/spec/gosqlitetest` の `Requirements` と `RunRequirements`）は go-design が作り、`plugins/go-sqlite/internal/gosqlite/requirements_test.go` の `TestRequirements` が満たす。go-sqlite を使う人は、これらのテストを書かない。仕様は、この文書の写し。
 
 | 要求（`hozo.gosqlite.Requirement` のケース） | 振る舞いの持ち主 |
 |---|---|

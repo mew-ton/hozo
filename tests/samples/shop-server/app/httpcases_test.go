@@ -14,7 +14,7 @@ import (
 	pkgtype "example.com/shop-server/gen/type"
 )
 
-// このファイルは、HTTP の入口の、インテグレーションテスト（docs/plugin-go-http.md「インテグレーションテストの口」）。
+// このファイルは、HTTP の入口の、インテグレーションテスト（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort）。
 // go-http が出した口（servertest.HTTPCases）を満たす型を書き、servertest.RunHTTP に渡す。流れの組み立て（にせものの上の、
 // server と store の配線）、要求の組み立て、送ること、結果の見分け（ステータスと、本文の形）は、生成したコードが持つ。
 // ここに書くのは、入力の値と、流れの端が返す値（Given）と、足りない確かめ（Then）だけ。DB は、要らない。

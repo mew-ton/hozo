@@ -1,0 +1,6 @@
+/** fixture の語彙: 設定の vocabularies に words と書いたプロジェクトだけが、読む */
+namespace words {
+  /** 印 */
+  @hint
+  decorator mark for model;
+}

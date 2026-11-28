@@ -1,0 +1,10 @@
+# vocabularies に、同じ名前 words が二度ある → CFG-7（語彙は、一度だけ読む）
+# ERROR: CFG-7
+[hozo]
+plugin_dirs  = ["plugins"]
+vocabularies = ["words", "words"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"

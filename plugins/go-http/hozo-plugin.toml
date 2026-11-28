@@ -1,13 +1,21 @@
+# go-http のマニフェスト（決定 D719、D816。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-http"
 wasm     = "plugin.wasm"
 protocol = "0.27"
 
-# 提供するトランスパイラは一つ。Go の基底 go と、検証の go-valid に相乗りする（docs/plugin-go-http.md「マニフェスト」）
+# 提供するトランスパイラは一つ。Go の基底 go と、検証の go-valid に相乗りする。語彙は提供しない
 [[transpiler]]
 name     = "go-http"
 language = "go"
+# go-valid への依存は、オプションによらない（docs/config.md「基底と相乗り」）: validate = false でも、単位の transpilers に go-valid が要る
 requires = ["go", "go-valid"]
+# http の語彙のプラグインが、要る（docs/plugin-protocol.md「語彙のプラグイン」）: このトランスパイラは、http の語彙の使い方の検査
+# （HTTP-*。docs/plugin-http.md「診断」）を、自分では返さない。語彙のプラグインが入っていなければ CFG-25
 requires_vocabulary = ["http"]
+# 読むのは、標準の語彙 http の十一のデコレータ: op の http.get / http.post、フィールドの http.header / http.query / http.body（項目の形）と
+# http.headerObj / http.queryObj / http.bodyObj（全体の形）、http.required と http.default（項目がないときの扱い）、例外の http.status。
+# http.retry は、書かない（読まない。印）。http.badRequest も、まだ書かない（plugins/go-http/spec/go-http.hozo の Requirement.Output の
+# 「補助の設計」）: 経路の op が、それを持つ例外を投げれば、今は、http.status を持たない例外と同じに、500 になる
 interprets = [
   "http.get", "http.post", "http.status", "http.header",
   "http.query", "http.body", "http.headerObj", "http.queryObj",

@@ -1,0 +1,4 @@
+// CFG-7（docs/vocab.md「読み込み」）: 設定の vocabularies に、同じ名前が二度ある（ng_9.toml）
+namespace a {
+  model M { x: string; }
+}

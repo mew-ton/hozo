@@ -12,7 +12,7 @@ import (
 	"github.com/mew-ton/hozo/plugin/golang"
 )
 
-// このファイルは、テストのパッケージの http.go（docs/plugin-go-http.md「インテグレーションテストの口」）: 経路の op ごとの、結果ごとの
+// このファイルは、テストのパッケージの http.go（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort）: 経路の op ごとの、結果ごとの
 // インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数。検査（emit.go、inputs.go）を通った入力だけを描く。
 // 期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/server/servertest/http.go。
 //
@@ -22,7 +22,7 @@ import (
 // TestFileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。
 const TestFileName = "http.go"
 
-// テストのパッケージに足す、決まった公開の名前（docs/plugin-go-http.md「インテグレーションテストの口」の「置き場と名前」）。
+// テストのパッケージに足す、決まった公開の名前（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「置き場と名前」）。
 const (
 	casesName = "HTTPCases" // 入口のケースのまとめ。入口ごとの口は <Op>HTTPCases、ケース一つは <Op>HTTPCase
 	runName   = "RunHTTP"   // 走らせる関数
@@ -127,7 +127,7 @@ func (g *generator) entries(routes []route) []entry {
 	return out
 }
 
-// tests は、入口 e のテストを決める（docs/plugin-go-http.md「インテグレーションテストの口」の「必要なケース」）: 正常（never を返す op には、
+// tests は、入口 e のテストを決める（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「必要なケース」）: 正常（never を返す op には、
 // ない）。op を呼ぶ前の失敗（入力が、本文のデコレータのフィールドか、@http.required の付いたフィールドを、一つでも持つ op だけ。
 // 型は見ない）。op が投げうる例外（Op.signature.exceptions の順。デコレータが運ぶ例外を含む）の、出どころごと（golang.ThrowSources）。
 // 例外の名前は、宣言の名前。その op の中で名前が当たるもの（別の名前空間の、同じ名前の例外。例外 OK、BadRequest）は、名前空間の
@@ -368,7 +368,7 @@ func (f *testFile) draw(entries []entry) string {
 	return b.String()
 }
 
-// cases は、入口一つの口（docs/plugin-go-http.md「インテグレーションテストの口」の「口の形」）: 人か AI が書くケースごとのメソッドを持つ
+// cases は、入口一つの口（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「口の形」）: 人か AI が書くケースごとのメソッドを持つ
 // <Op>HTTPCases と、ケース一つの <Op>HTTPCase。
 func (f *testFile) cases(e *entry) string {
 	m := e.method()
@@ -490,7 +490,7 @@ func (f *testFile) run(entries []entry) string {
 		m := e.method()
 		single := len(e.routes) == 1
 		fmt.Fprintf(&b, "t.Run(%s, func(t *%s.T) {\ncases := c.%s()\n", strconv.Quote(e.op.Name), testing, m)
-		// 組み立てと、要求の組み立て（同「要求の組み立て」）: フィールドごとに、デコレータと、その引数（か、フィールドの名前）だけで決まる一行
+		// 組み立てと、要求の組み立て（同「request の組み立て」）: フィールドごとに、デコレータと、その引数（か、フィールドの名前）だけで決まる一行
 		args, call := "k "+m+"HTTPCase", "httpCall{method: "+strconv.Quote(e.routes[0].method)+", path: "+strconv.Quote(e.routes[0].path)+"}"
 		if !single {
 			args, call = "method, path string, "+args, "httpCall{method: method, path: path}"

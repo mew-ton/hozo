@@ -1,5 +1,5 @@
 // Command go-http は、http の語彙（docs/vocab.md「同梱する語彙」）の付いた op を net/http のハンドラにするプラグイン
-// （docs/plugin-go-http.md）。トランスパイラ go-http を提供し、Go の基底 go と、検証の go-valid に相乗りする。中身は internal/gohttp。
+// （plugins/go-http/spec/go-http.hozo）。トランスパイラ go-http を提供し、Go の基底 go と、検証の go-valid に相乗りする。中身は internal/gohttp。
 package main
 
 import (

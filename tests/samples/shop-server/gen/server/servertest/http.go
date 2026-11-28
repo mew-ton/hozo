@@ -645,7 +645,7 @@ func RunHTTP(t *testing.T, leaves server.Leaves, c HTTPCases) {
 	})
 }
 
-// httpCall は、送る要求一つ。入口の入力から、通信の上の形（docs/plugin-go-http.md「通信の形」の「要求」）で組み立てる。
+// httpCall は、送る要求一つ。入口の入力から、通信の上の形（plugins/http/spec/http.hozo の Wire.Request）で組み立てる。
 type httpCall struct {
 	method, path string
 	headers      http.Header
@@ -764,7 +764,7 @@ func httpText(v any) (string, bool) {
 	return x.String(), true
 }
 
-// httpWantResult は、応答 res が、成功の応答（docs/plugin-go-http.md「通信の形」の「成功の応答」）であることを確かめ、返った値を dst に読む。
+// httpWantResult は、応答 res が、成功の応答（plugins/http/spec/http.hozo の Wire.Success）であることを確かめ、返った値を dst に読む。
 // 返す値がない（dst が nil: 値を返さない op。dst の指す先がポインタ: 省略可能な結果）なら、204 で本文なし。
 // あれば、200 と、dst に読める JSON（null は、値ではない）。
 func httpWantResult(t *testing.T, res *httptest.ResponseRecorder, dst any) {
@@ -787,7 +787,7 @@ func httpWantResult(t *testing.T, res *httptest.ResponseRecorder, dst any) {
 	}
 }
 
-// httpWantBadRequest は、応答 res が、op を呼ぶ前の失敗（docs/plugin-go-http.md「通信の形」の「op を呼ぶ前の失敗」）であることを確かめる:
+// httpWantBadRequest は、応答 res が、op を呼ぶ前の失敗（plugins/http/spec/http.hozo の Wire.BeforeOp）であることを確かめる:
 // 400、error が http.BadRequest、value に、message（空でない）と、violations（配列）。
 func httpWantBadRequest(t *testing.T, res *httptest.ResponseRecorder) {
 	t.Helper()
@@ -829,7 +829,7 @@ func httpWantInternal(t *testing.T, res *httptest.ResponseRecorder) {
 	}
 }
 
-// httpWantFailure は、応答 res が、ステータス status の、失敗の応答（docs/plugin-go-http.md「通信の形」の「失敗の応答」）で、error が name で
+// httpWantFailure は、応答 res が、ステータス status の、失敗の応答（plugins/http/spec/http.hozo の Wire.Failure）で、error が name で
 // あることを確かめ、value を返す（なければ nil）。
 func httpWantFailure(t *testing.T, res *httptest.ResponseRecorder, status int, name string) json.RawMessage {
 	t.Helper()

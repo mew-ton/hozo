@@ -1,0 +1,8 @@
+[hozo]
+plugin_dirs  = ["plugins"]
+vocabularies = ["words"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"
