@@ -1,14 +1,18 @@
+# go-valid のマニフェスト（決定 D712、D719、D818。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-valid"
 wasm     = "plugin.wasm"
 protocol = "0.27"
 
-# 提供するトランスパイラは一つ。Go の基底 go に相乗りする（docs/plugin-go-valid.md「マニフェスト」）
+# 提供するトランスパイラは一つ。Go の基底 go に相乗りする。語彙は提供しない。オプションはない（[emit.options.go-valid] にキーがあれば GOVALID-7）
 [[transpiler]]
 name     = "go-valid"
 language = "go"
 requires = ["go"]
-# 制約の使い方の検査（VALID-*）を通った仕様だけを、受け取る（docs/plugin-go-valid.md「マニフェスト」）
+# 語彙のプラグイン valid が、要る（docs/plugin-protocol.md「語彙のプラグイン」）: このトランスパイラは、制約の使い方の検査（VALID-*。
+# docs/plugin-valid.md「診断」）を通った仕様だけを、受け取る。語彙のプラグインが入っていなければ CFG-25。go-valid を requires に書く相乗り
+# （go-http、go-cli）は、自分では書かない: 単位に go-valid が並ぶ（CFG-19）ので、同じ CFG-25 が掛かる
 requires_vocabulary = ["valid"]
+# 読むのは、標準の語彙 valid の五つの制約
 interprets = [
   "valid.min", "valid.max", "valid.length", "valid.pattern",
   "valid.format",

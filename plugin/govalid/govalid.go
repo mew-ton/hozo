@@ -1,8 +1,8 @@
-// Package govalid は、検証のトランスパイラ go-valid（docs/plugin-go-valid.md）の形の規則の写し。go-valid と、Validate を呼ぶ相乗り
+// Package govalid は、検証のトランスパイラ go-valid（plugins/go-valid/spec/go-valid.hozo）の形の規則の写し。go-valid と、Validate を呼ぶ相乗り
 // （go-http、go-cli）が共有する: 呼ぶ側は、go-valid の出力を見ずに、ここの関数で、どの型が Validate を持つかを求める
 // （docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
-// 規則の持ち主は docs/plugin-go-valid.md「Validate を持つ型」で、API の形は docs/packages.md「`plugin/govalid`（公開）」。
+// 規則の持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate で、API の形は docs/packages.md「`plugin/govalid`（公開）」。
 package govalid
 
 import (
@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugin/validvocab"
 )
 
-// HasValidate は、宣言 typeFQN（scalar か model）が Validate を持つか（docs/plugin-go-valid.md「Validate を持つ型」）。
+// HasValidate は、宣言 typeFQN（scalar か model）が Validate を持つか（plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate）。
 // 仕様だけから決まり、設定によらない。次のどれかに当たるものが持ち、当たるものがなくなるまで繰り返して決める
 // （互いを参照する model があってもよい）:
 //
@@ -126,7 +126,7 @@ func constrained(decorators []ir.Application) bool {
 }
 
 // Through は、フィールドの型を、optional、array と、インデックスの model の値を通して見た型（`T?`、`T[]`、
-// `model Items { [name: string]: T; }` の Items から T。docs/plugin-go-valid.md「Validate を持つ型」の 4）。
+// `model Items { [name: string]: T; }` の Items から T。plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の 4）。
 // インデックスの model だけを辿って、同じ model に戻ったら（値を持たない循環）、その ref を返す。
 func Through(p *ir.Program, t ir.Type) ir.Type {
 	seen := map[string]bool{}
@@ -160,7 +160,7 @@ func viewSynthesized(m *ir.Model, decls map[string]ir.Decl) bool {
 	return isOp
 }
 
-// Transpiler は、Validate を出すトランスパイラの名前（docs/plugin-go-valid.md「マニフェスト」）。
+// Transpiler は、Validate を出すトランスパイラの名前（plugins/go-valid/hozo-plugin.toml）。
 const Transpiler = "go-valid"
 
 // Unlisted は、view の単位から見た、名前空間 namespace の型の置き場（docs/config.md「型の置き場」）の単位が、transpilers に

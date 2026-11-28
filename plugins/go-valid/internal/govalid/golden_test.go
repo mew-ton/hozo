@@ -3,8 +3,7 @@ package govalid
 import (
 	"bytes"
 	"errors"
-	"os"
-	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,23 +14,31 @@ import (
 	"github.com/mew-ton/hozo/plugin/validvocab"
 )
 
-// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる docs/plugin-go-valid.md の見出し。
-// behavior は、生成したコードを動かすテスト testdata/<名前>/behavior_test.go を持つもの。
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる、要求のケース（plugins/go-valid/spec/go-valid.hozo の
+// hozo.govalid.Requirement）。req は、その入力が確かめる、主なケース。also は、同じ入力のゴールデンが確かめる、ほかのケース。
+// behavior は、生成したコードを動かすテスト testdata/<名前>/behavior_test.go を持つもの（走らせるのは、要求ごとの behave。
+// requirements_test.go の behaviorTests）。
 var goldenFixtures = []struct {
 	name     string
+	req      string
+	also     []string
 	covers   string
 	behavior bool
 }{
-	{name: "constraints", covers: "「制約」の表の各行、「scalar」「model」（省略可能、array、record）、「出力」の置き場と補助の関数、「Validate を持つ型」（その場で書いた model、union と exception）", behavior: true},
-	{name: "locals", covers: "元の scalar のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の import の名前）"},
+	{name: "constraints", req: "Output", also: []string{"Conditions"}, covers: "制約の条件の表の各行、scalar と model の Validate（省略可能、array、record）、置き場と補助の関数、Validate を持つ型（その場で書いた model、union と exception）", behavior: true},
+	{name: "locals", req: "Output", covers: "元の scalar のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の import の名前）"},
 }
 
-// TestGolden は、入力ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を通した形で
-// あること、同じ View から同じバイト列を返すこと、基底 go の出力と合わせてコンパイルできる（一時のモジュールで go vet を通る）
-// ことを確かめる。
-func TestGolden(t *testing.T) {
+// golden は、要求のケース req の入力（goldenFixtures の req と also）ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で
+// 同じこと、go/format を通した形であること、同じ View から同じバイト列を返すこと、基底 go の出力と合わせてコンパイルできる（一時の
+// モジュールで go vet を通る）ことを確かめる。
+func golden(t *testing.T, req string) {
+	t.Helper()
 	for _, fx := range goldenFixtures {
-		t.Run(fx.name, func(t *testing.T) {
+		if fx.req != req && !slices.Contains(fx.also, req) {
+			continue
+		}
+		t.Run("golden/"+fx.name, func(t *testing.T) {
 			t.Parallel()
 			views := loadViews(t, fx.name)
 			root, files := emitFixture(t, fx.name)
@@ -52,36 +59,9 @@ func TestGolden(t *testing.T) {
 	}
 }
 
-// TestBehavior は、生成したコードを一時のモジュールで実際に動かす（docs/testing.md「単体テスト」）: 入力の behavior_test.go を、
-// 基底 go の出力と go-valid の出力を書いたモジュールのルートに置いて、go test を走らせる。確かめることは、それぞれのファイルの頭。
-func TestBehavior(t *testing.T) {
-	for _, fx := range goldenFixtures {
-		if !fx.behavior {
-			continue
-		}
-		t.Run(fx.name, func(t *testing.T) {
-			t.Parallel()
-			root, files := emitFixture(t, fx.name)
-			compose(t, root, loadViews(t, fx.name), files)
-			test, err := os.ReadFile(filepath.Join("testdata", fx.name, "behavior_test.go"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			writeFile(t, filepath.Join(root, "behavior_test.go"), string(test))
-			out, err := runGo(t, root, "test", "-count=1", "-v", ".")
-			if err != nil {
-				t.Fatalf("生成したコードのテストが落ちた: %v\n%s", err, out)
-			}
-			if !strings.Contains(out, "--- PASS: Test") {
-				t.Fatalf("生成したコードのテストが一つも走らなかった:\n%s", out)
-			}
-		})
-	}
-}
-
-// TestPlacement は「出力」の置き場: validate.go は、N の、型のパッケージに一つ（plugins/go/spec/go.hozo の Requirement.Layout の「型のパッケージ」）。関数を持つ
+// placement はplugins/go-valid/spec/go-valid.hozo の Requirement.Output の置き場: validate.go は、N の、型のパッケージに一つ（plugins/go/spec/go.hozo の Requirement.Layout の「型のパッケージ」）。関数を持つ
 // 名前空間では <Dir>/types/（パッケージ types）、持たない名前空間では入口と同じパッケージ。
-func TestPlacement(t *testing.T) {
+func placement(t *testing.T) {
 	_, files := emitFixture(t, "constraints")
 	want := map[string]string{
 		"gen/type/validate.go":        "package pkgtype\n",
@@ -98,10 +78,10 @@ func TestPlacement(t *testing.T) {
 	}
 }
 
-// TestTargets は「Validate を持つ型」: メソッドを出すのは、N の scalar と model だけ。その場で書いた model（union のアームの
+// targets はplugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate: メソッドを出すのは、N の scalar と model だけ。その場で書いた model（union のアームの
 // `{ … }`）は、普通の model として数える。union と exception には出さない: 例外は、引数の型が Validate を持つ型でも（scalar、model、
 // 別の名前空間の型、包まれた型）、持たない（例外の値を確かめる者は、いない）。
-func TestTargets(t *testing.T) {
+func targets(t *testing.T) {
 	_, files := emitFixture(t, "constraints")
 	content := files["gen/app/validate.go"]
 	var view *ir.View
@@ -138,7 +118,7 @@ func TestTargets(t *testing.T) {
 		}
 	}
 	// メソッドのレシーバは、Validate を持つ N の scalar と model と、union の、包む型のアームのうち、アームの型が Validate を持つ型への
-	// ref のもの（「出力」）の、ちょうどすべて（宣言順。包む型は、union の位置に、アームの順）
+	// ref のもの（plugins/go-valid/spec/go-valid.hozo の Requirement.Output）の、ちょうどすべて（宣言順。包む型は、union の位置に、アームの順）
 	var want, got []string
 	for _, d := range view.Program.Namespace("app").Decls {
 		switch x := d.(type) {
@@ -169,8 +149,8 @@ func TestTargets(t *testing.T) {
 	}
 }
 
-// TestNone は「出力」: Validate を持つ型が N に一つもなければ、何も出さない（診断も warning もない）。
-func TestNone(t *testing.T) {
+// none はplugins/go-valid/spec/go-valid.hozo の Requirement.Output: Validate を持つ型が N に一つもなければ、何も出さない（診断も warning もない）。
+func none(t *testing.T) {
 	root := newRoot(t)
 	files, diags := emitViews(t, root, loadViews(t, "none"))
 	if len(files) != 0 || len(diags) != 0 {
@@ -281,7 +261,7 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec は「診断」: 制約の使い方の誤り（VALID-*。docs/plugin-valid.md「診断」）は、語彙のプラグイン valid が、先に断る。
+// TestUncheckedSpec はdocs/plugin-go-valid.md「診断」: 制約の使い方の誤り（VALID-*。docs/plugin-valid.md「診断」）は、語彙のプラグイン valid が、先に断る。
 // その検査を通っていない仕様（ここでは、scalar と、model のフィールドに、min も max もない @valid.length を足した View: VALID-1 か VALID-2）を
 // 受け取ったら、go-valid は、診断にせず、error で終わる（hozoc からは hozo.compiler.Crashed）。
 func TestUncheckedSpec(t *testing.T) {
@@ -363,9 +343,9 @@ func TestHandler(t *testing.T) {
 	}
 }
 
-// TestArrayCountAndUnionText は、配列のフィールドの length と、union のアームの検証の、出力のテキスト（docs/plugin-go-valid.md
-// 「model」の表、「出力」の、包む型の Validate）を、文書から手で書いたものと比べる。
-func TestArrayCountAndUnionText(t *testing.T) {
+// arrayCountAndUnionText は、配列のフィールドの length と、union のアームの検証の、出力のテキスト（plugins/go-valid/spec/go-valid.hozo の Requirement.Models
+// の表、plugins/go-valid/spec/go-valid.hozo の Requirement.Output の、包む型の Validate）を、文書から手で書いたものと比べる。
+func arrayCountAndUnionText(t *testing.T) {
 	_, files := emitFixture(t, "constraints")
 	got := files["gen/app/validate.go"]
 	for _, want := range []string{

@@ -1,0 +1,12 @@
+{
+  "tests": [
+    {"name": "hozo.govalid.Requirement.HasValidate", "file": "internal/spec/govalidtest/design.go", "lines": [175, 175]},
+    {"name": "hozo.govalid.Requirement.Output", "file": "internal/spec/govalidtest/design.go", "lines": [178, 178]},
+    {"name": "hozo.govalid.Requirement.Scalars", "file": "internal/spec/govalidtest/design.go", "lines": [181, 181]},
+    {"name": "hozo.govalid.Requirement.Models", "file": "internal/spec/govalidtest/design.go", "lines": [184, 184]},
+    {"name": "hozo.govalid.Requirement.Conditions", "file": "internal/spec/govalidtest/design.go", "lines": [187, 187]},
+    {"name": "hozo.govalid.Requirement.Violations", "file": "internal/spec/govalidtest/design.go", "lines": [190, 190]},
+    {"name": "hozo.valid.Constraint.Passes", "file": "internal/spec/govalidtest/design.go", "lines": [193, 193]},
+    {"name": "hozo.valid.Constraint.Formats", "file": "internal/spec/govalidtest/design.go", "lines": [196, 196]}
+  ]
+}

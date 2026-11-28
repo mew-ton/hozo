@@ -16,6 +16,6 @@
 // db のデコレータを付けていない read と効果の中身は出さず、人が書き足す（足りなければコンパイルエラーになる。Requirement.StateTypes）。
 // しまい方だけは、型から当てない: 同じ型を、いくつものしまい方でしまえる（Requirement.Storing）。
 //
-// 制約（valid の語彙）は確かめない（go-valid に依存しない）。足す前に確かめるかどうかは、境界を持つ相乗りの仕事（docs/plugin-go-valid.md
-// 「この文書が決めること」）。
+// 制約（valid の語彙）は確かめない（go-valid に依存しない）。足す前に確かめるかどうかは、境界を持つ相乗りの仕事（plugins/go-valid/spec/go-valid.hozo の
+// 名前空間 hozo.govalid の説明）。
 package gosqlite

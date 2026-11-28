@@ -271,7 +271,7 @@
 | ステートマシン図 | 条件（ガード） | — | — | 書けない |
 | 状態遷移表 | ます | 効果の、行の遷移。空きは、「その向きは、ない」 | 効果 | 遷移に同じ |
 | クラス図 | クラス、属性、関連 | `model`、フィールド、フィールドの型 | — | 枠（型） |
-| クラス図 | 値の制約 | `@valid.*` | — | 作られる（`plugin-go-valid.md`） |
+| クラス図 | 値の制約 | `@valid.*` | — | 作られる（`plugins/go-valid/spec/go-valid.hozo`） |
 | クラス図 | 操作（メソッド） | —（op は、名前空間のもの） | — | — |
 | ER 図、テーブル定義 | 表、列、主キー、一意 | 状態（`state`）、`model`、`@db.table`、`@db.key`、`@db.unique` | — | 作られる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Tables`） |
 | ER 図 | 表の間の関連 | `@db.ref`（識別子の型だけでは、関連と言えない） | — | — |
@@ -767,7 +767,7 @@ classify Standing of Payment {
 | クラス | `model` | 枠（型） |
 | 属性 | フィールドと、その型（なくてもよい値は `?`、並びは `[]`） | 枠（型） |
 | 関連と、多重度 | 別の `model` を型に持つフィールド。多重度は、`?` と `[]` | 枠（型） |
-| 属性の制約 | 名前のある値の型（`scalar`）に付く `@valid.*`（案） | 作られる（`plugin-go-valid.md`） |
+| 属性の制約 | 名前のある値の型（`scalar`）に付く `@valid.*`（案） | 作られる（`plugins/go-valid/spec/go-valid.hozo`） |
 
 支えない部品と、その理由:
 

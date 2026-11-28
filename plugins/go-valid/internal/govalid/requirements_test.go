@@ -1,0 +1,125 @@
+package govalid
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/mew-ton/hozo/plugins/go-valid/internal/spec/govalidtest"
+)
+
+// TestRequirements は、go-valid の要求を、仕様から作った口（govalidtest.RunRequirements）で走らせる: go-valid 自身の要求
+// （plugins/go-valid/spec/go-valid.hozo の hozo.govalid.Requirement）と、語彙 valid の、言語に依らない約束（plugins/valid/spec/valid.hozo の
+// hozo.valid.Constraint）の、ケースごとに一つ。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
+func TestRequirements(t *testing.T) {
+	govalidtest.RunRequirements(t, requirements{})
+}
+
+// requirements は、要求ごとの、テストの入れ物。生成したコードの形は、ケースの入力のゴールデン（golden）と golden_test.go の関数で、
+// 振る舞いは、入力の behavior_test.go のテスト（behaviorTests）で確かめる。
+type requirements struct{}
+
+// ---- go-valid 自身の要求（hozo.govalid.Requirement）
+
+func (requirements) HasValidate(t *testing.T) {
+	t.Run("targets", targets)
+	behave(t, "constraints", "TestNoValidate", "TestUnionArms")
+}
+
+func (requirements) Output(t *testing.T) {
+	golden(t, "Output")
+	t.Run("placement", placement)
+	t.Run("none", none)
+	behave(t, "constraints", "TestEntryAlias")
+}
+
+func (requirements) Scalars(t *testing.T) { behave(t, "constraints", "TestScalarBase") }
+
+func (requirements) Models(t *testing.T) {
+	t.Run("arrayCountAndUnionText", arrayCountAndUnionText)
+	behave(t, "constraints", "TestOptional", "TestArray", "TestRecord")
+}
+
+func (requirements) Conditions(t *testing.T) { golden(t, "Conditions") }
+
+func (requirements) Violations(t *testing.T) { behave(t, "constraints", "TestModel") }
+
+// ---- 語彙 valid の、言語に依らない約束（hozo.valid.Constraint）
+
+func (requirements) Passes(t *testing.T) {
+	behave(t, "constraints", "TestScalarConstraints", "TestArrayCount")
+}
+
+// 形式は、TestScalarConstraints の format の部分が確かめる。
+func (requirements) Formats(t *testing.T) { behave(t, "constraints", "TestScalarConstraints") }
+
+// behaviorTests は、要求が走らせる、入力ごとの behavior_test.go のテスト。TestEveryBehaviorIsRequired が、入力の
+// behavior_test.go のテストと、ちょうど同じであることを確かめる。
+var behaviorTests = map[string][]string{
+	"constraints": {"TestArray", "TestArrayCount", "TestEntryAlias", "TestModel", "TestNoValidate", "TestOptional", "TestRecord", "TestScalarBase",
+		"TestScalarConstraints", "TestUnionArms"},
+}
+
+// TestEveryBehaviorIsRequired は、入力の behavior_test.go のテストが、どれも、どれかの要求から走ること（behaviorTests）:
+// 要求に結ばないテストを足せば、ここで落ちる。
+func TestEveryBehaviorIsRequired(t *testing.T) {
+	re := regexp.MustCompile(`(?m)^func (Test\w+)\(t \*testing\.T\)`)
+	for _, fx := range goldenFixtures {
+		if !fx.behavior {
+			continue
+		}
+		src, err := os.ReadFile(filepath.Join("testdata", fx.name, "behavior_test.go"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, m := range re.FindAllStringSubmatch(string(src), -1) {
+			got = append(got, m[1])
+		}
+		sort.Strings(got)
+		if want := behaviorTests[fx.name]; strings.Join(got, " ") != strings.Join(want, " ") {
+			t.Errorf("testdata/%s/behavior_test.go のテスト = %v、要求が走らせるもの = %v", fx.name, got, want)
+		}
+	}
+}
+
+// TestEveryFixtureIsRequired は、入力（goldenFixtures）の req と also が、どれも、要求のケースであること: ケースでない名前の入力は、
+// どの要求からも走らない。
+func TestEveryFixtureIsRequired(t *testing.T) {
+	cases := map[string]bool{"HasValidate": true, "Output": true, "Scalars": true, "Models": true, "Conditions": true, "Violations": true}
+	for _, fx := range goldenFixtures {
+		for _, req := range append([]string{fx.req}, fx.also...) {
+			if !cases[req] {
+				t.Errorf("入力 %s の %q は、要求のケースでない", fx.name, req)
+			}
+		}
+	}
+}
+
+// behave は、入力 name の出力（基底 go の出力と合わせたもの）を、一時のモジュールに置き、testdata/<name>/behavior_test.go の
+// テスト tests だけを走らせる。
+func behave(t *testing.T, name string, tests ...string) {
+	t.Helper()
+	t.Run(name, func(t *testing.T) {
+		t.Parallel()
+		root, files := emitFixture(t, name)
+		compose(t, root, loadViews(t, name), files)
+		src, err := os.ReadFile(filepath.Join("testdata", name, "behavior_test.go"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(root, "behavior_test.go"), string(src))
+		out, err := runGo(t, root, "test", "-count=1", "-v", "-run", "^("+strings.Join(tests, "|")+")$", ".")
+		if err != nil {
+			t.Fatalf("%s の %v が落ちた: %v\n%s", name, tests, err, out)
+		}
+		for _, test := range tests {
+			if !strings.Contains(out, "--- PASS: "+test+" ") {
+				t.Errorf("%s の %s が走らなかった:\n%s", name, test, out)
+			}
+		}
+	})
+}

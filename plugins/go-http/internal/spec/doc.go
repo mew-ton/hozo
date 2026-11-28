@@ -3,7 +3,7 @@
 // Package gohttp は go-http が、生成したコードについて、満たし続けること。
 //
 // go-http は、http の語彙（vocab/http.hozo）の付いた op を、net/http のハンドラにする。Go の基底 go（plugins/go/spec/go.hozo）と、検証の
-// go-valid（docs/plugin-go-valid.md）に相乗りする。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/server/http.go
+// go-valid（plugins/go-valid/spec/go-valid.hozo）に相乗りする。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/server/http.go
 // （ハンドラ）と gen/server/servertest/http.go（インテグレーションテストの口）。
 //
 // デコレータが出すコードは、型に依らない（docs/requirements.md「出力を推論しない」）: 経路ごと、フィールドごとに出すコードは、デコレータの

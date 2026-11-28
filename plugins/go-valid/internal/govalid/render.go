@@ -12,9 +12,9 @@ import (
 	"github.com/mew-ton/hozo/plugin/validvocab"
 )
 
-// このファイルは validate.go のテキスト（docs/plugin-go-valid.md「出力」「scalar」「model」）。検査（emit.go）を通った入力だけを描く。
+// このファイルは validate.go のテキスト（plugins/go-valid/spec/go-valid.hozo の Requirement.Output、Requirement.Scalars、Requirement.Models）。検査（emit.go）を通った入力だけを描く。
 
-// runtimePath は、生成したコードが import する runtime パッケージ（docs/plugin-go-valid.md「runtime」）。
+// runtimePath は、生成したコードが import する runtime パッケージ（plugins/go-valid/spec/go-valid.hozo の Requirement.Violations）。
 const runtimePath = "github.com/mew-ton/hozo/runtime"
 
 // 生成したコードの、パッケージに足す非公開の名前（前置きは valid。plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。
@@ -130,7 +130,7 @@ func (f *file) close(violations string) string {
 	return fmt.Sprintf("if len(%s) == 0 {\nreturn nil\n}\nreturn &%s.ValidationError{Violations: %s}\n}\n\n", violations, f.runtime(), violations)
 }
 
-// scalar は、scalar s の Validate（docs/plugin-go-valid.md「scalar」）: 元の scalar が Validate を持つなら、まずそれ。
+// scalar は、scalar s の Validate（plugins/go-valid/spec/go-valid.hozo の Requirement.Scalars）: 元の scalar が Validate を持つなら、まずそれ。
 // 次に、自分に付いた制約を、書かれた順に。Path は ""。
 func (f *file) scalar(s *ir.Scalar) string {
 	name := f.typeName(s.Name)
@@ -151,7 +151,7 @@ func (f *file) scalar(s *ir.Scalar) string {
 	return b.String()
 }
 
-// wrapper は、union u のアーム a を包む型の Validate（docs/plugin-go-valid.md「出力」）: 中身の Validate を、そのまま返す。
+// wrapper は、union u のアーム a を包む型の Validate（plugins/go-valid/spec/go-valid.hozo の Requirement.Output）: 中身の Validate を、そのまま返す。
 func (f *file) wrapper(u *ir.Union, a *ir.UnionArm) string {
 	v := f.local("v")
 	return fmt.Sprintf("// %s は union %s のアーム %s（%s）の制約を確かめる。違反がなければ nil。\nfunc (%s %s) %s() error {\nreturn %s.Value.%s()\n}\n\n",
@@ -164,7 +164,7 @@ func (f *file) violation(c constraint, value, path, violations string) string {
 		c.condition(value, f), violations, violations, f.runtime(), path, strconv.Quote(c.Name))
 }
 
-// model は、model m の Validate（docs/plugin-go-valid.md「model」）: フィールドの順に、フィールドの型の Validate と、
+// model は、model m の Validate（plugins/go-valid/spec/go-valid.hozo の Requirement.Models）: フィールドの順に、フィールドの型の Validate と、
 // フィールドに付いた制約。どちらもないフィールドは飛ばす。
 func (f *file) model(m *ir.Model) string {
 	name := f.typeName(m.Name)
@@ -185,7 +185,7 @@ func (f *file) model(m *ir.Model) string {
 	return b.String()
 }
 
-// value は、値一つの検査（docs/plugin-go-valid.md「model」の 1 と 2、包まれた型の表）: expr はその値の Go の式、path は違反の
+// value は、値一つの検査（plugins/go-valid/spec/go-valid.hozo の Requirement.Models の 1 と 2、包まれた型の表）: expr はその値の Go の式、path は違反の
 // Path、t は型、cons は、その値に付いた制約（フィールドそのものの値だけが持つ）。depth は、配列とインデックスの model の入れ子の深さ
 // （i0、x0、k0 の番号）。violations は、違反を集める変数の名前。確かめるものがなければ ""。
 func (f *file) value(expr string, path pathExpr, t ir.Type, cons []constraint, depth int, violations string) string {
@@ -216,7 +216,7 @@ func (f *file) value(expr string, path pathExpr, t ir.Type, cons []constraint, d
 		}
 		return b.String()
 	case ir.RefType:
-		// インデックスの model: キーの辞書順に、値を回す（docs/plugin-go-valid.md「model」の表）
+		// インデックスの model: キーの辞書順に、値を回す（plugins/go-valid/spec/go-valid.hozo の Requirement.Models の表）
 		if idx := f.g.p.IndexOf(x); idx != nil {
 			if !f.g.checked(f.g.through(idx.Value)) {
 				return ""
@@ -229,7 +229,7 @@ func (f *file) value(expr string, path pathExpr, t ir.Type, cons []constraint, d
 	}
 	var b strings.Builder
 	if f.g.unionValidated(t) {
-		// 値が当たっているアームの値が、Validate を持てば、呼ぶ（docs/plugin-go-valid.md「model」の表の union の行）
+		// 値が当たっているアームの値が、Validate を持てば、呼ぶ（plugins/go-valid/spec/go-valid.hozo の Requirement.Models の表の union の行）
 		f.usesAppend = true
 		u := f.local("u" + strconv.Itoa(depth))
 		fmt.Fprintf(&b, "if %s, ok := %s.(interface{ %s() error }); ok {\n%s = %s(%s, %s, %s.%s())\n}\n", u, expr, method, violations, helperAppend, violations, path.render(), u, method)
@@ -288,7 +288,7 @@ func (p pathExpr) render() string {
 	return strings.Join(parts, " + ")
 }
 
-// appendHelper は、補助の関数 validAppend（docs/plugin-go-valid.md「runtime」）。
+// appendHelper は、補助の関数 validAppend（plugins/go-valid/spec/go-valid.hozo の Requirement.Violations）。
 func (f *file) appendHelper() string {
 	rt, errs := f.runtime(), f.im.Add("errors", "errors")
 	return fmt.Sprintf(`// %[1]s は err が *%[2]s.ValidationError なら、その違反の Path に path を前置して dst に足す。
@@ -313,7 +313,7 @@ func %[1]s(dst []%[2]s.Violation, path string, err error) []%[2]s.Violation {
 `, helperAppend, rt, errs)
 }
 
-// keysHelper は、補助の関数 validKeys: インデックスの model のキーを辞書順に並べる（docs/plugin-go-valid.md「model」の表）。
+// keysHelper は、補助の関数 validKeys: インデックスの model のキーを辞書順に並べる（plugins/go-valid/spec/go-valid.hozo の Requirement.Models の表）。
 func (f *file) keysHelper() string {
 	return fmt.Sprintf(`// %[1]s は m のキーを、辞書順に並べて返す。
 func %[1]s[K ~string, V any](m map[K]V) []K {

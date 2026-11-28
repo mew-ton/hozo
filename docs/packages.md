@@ -40,11 +40,11 @@ internal/gen/hozo/cli/         spec/cli.hozo からの生成物（名前空間 h
 internal/tools/        生成の道具: irschema/ と tmgrammar/（go generate）、selfgen/（make generate）
 plugins/<name>/        プラグイン。一つのディレクトリが、一つの WASM（main パッケージをビルドした plugin.wasm。リポジトリには入れない）と hozo-plugin.toml（提供するトランスパイラの一覧を持つ）
 plugins/go/            Go の基底のプラグイン（main。中身は internal/gobase/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go.hozo: go 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ gobasetest の、要求のテストの入れ物の口）
-plugins/go-valid/      go-valid プラグイン（main。中身は internal/govalid/）
+plugins/go-valid/      go-valid プラグイン（main。中身は internal/govalid/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-valid.hozo: go-valid 自身の要求）で、internal/spec/ はその生成物
 plugins/go-sqlite/     go-sqlite プラグイン（main。中身は internal/gosqlite/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-sqlite.hozo: go-sqlite 自身の要求）で、internal/spec/ はその生成物
 plugins/go-http/       go-http プラグイン（main。中身は internal/gohttp/）。それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-http.hozo: go-http 自身の要求。spec/runtime.hozo は補助の設計）で、internal/spec/ はその生成物（テストのパッケージ gohttptest の、要求のテストの入れ物の口）
 plugins/http/          語彙のプラグイン http（main。中身は、公開のライブラリ plugin/httpvocab）と、それが配る仕様 spec/http.hozo（語彙 http の、言語に依らない約束。読むのは、設定の vocabularies に http と書いたプロジェクト）
-plugins/valid/         語彙のプラグイン valid（main。中身は、公開のライブラリ plugin/validvocab）
+plugins/valid/         語彙のプラグイン valid（main。中身は、公開のライブラリ plugin/validvocab）と、それが配る仕様 spec/valid.hozo（語彙 valid の、言語に依らない約束。読むのは、設定の vocabularies に valid と書いたプロジェクト）
 plugins/db/            語彙のプラグイン db（main。中身は、公開のライブラリ plugin/dbvocab）と、それが配る仕様 spec/db.hozo（語彙 db の、言語にも保存先にも依らない約束。読むのは、設定の vocabularies に db と書いたプロジェクト）
 plugins/go-cli/        go-cli プラグイン（main。中身は internal/gocli/）と、その語彙 cli.hozo。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-cli.hozo: go-cli 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ goclitest の、要求のテストの入れ物の口）
 plugins/go-design/     go-design プラグイン（main。中身は internal/godesign/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-design.hozo: go-design 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ godesigntest の、要求のテストの入れ物の口。作るのは、go-design 自身）
@@ -116,6 +116,8 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `plugins/go/internal/spec/gobasetest` | — |
 | `plugins/go-valid` | `plugin`、`plugins/go-valid/internal/govalid` |
 | `plugins/go-valid/internal/govalid` | `ir`、`plugin`、`plugin/golang`、`plugin/govalid`、`plugin/validvocab` |
+| `plugins/go-valid/internal/spec` | — |
+| `plugins/go-valid/internal/spec/govalidtest` | — |
 | `plugins/go-sqlite` | `plugin`、`plugins/go-sqlite/internal/gosqlite` |
 | `plugins/go-sqlite/internal/gosqlite` | `ir`、`plugin`、`plugin/dbvocab`、`plugin/golang` |
 | `plugins/go-sqlite/internal/spec` | — |
@@ -457,7 +459,7 @@ type ExceptionStatus struct { Exception *ir.Exception; Code int64 }
 
 ### `plugin/validvocab`（公開）
 
-`docs/plugin-valid.md`「制約」「形式」「値一つを確かめる」「診断」の写し: 標準の語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugin/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.Formats`、`docs/plugin-valid.md`「値一つを確かめる」「診断」の写し: 標準の語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugin/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "valid"                              // この語彙の名前空間
@@ -519,7 +521,7 @@ func LiteralText(lit ir.Literal) string                // リテラルの、仕�
 
 ### `plugin/govalid`（公開）
 
-`docs/plugin-go-valid.md`「Validate を持つ型」の規則の写し。`go-valid` と、`Validate` を呼ぶ相乗り（`go-http`、`go-cli`）が共有する。どのデコレータが `@valid.*` かは、`plugin/validvocab` の `Applied`。
+`plugins/go-valid/spec/go-valid.hozo` の `Requirement.HasValidate` の規則の写し。`go-valid` と、`Validate` を呼ぶ相乗り（`go-http`、`go-cli`）が共有する。どのデコレータが `@valid.*` かは、`plugin/validvocab` の `Applied`。
 
 ```go
 func HasValidate(p *ir.Program, typeFQN string) bool   // その scalar か model が Validate を持つか。仕様だけで決まる
@@ -529,11 +531,11 @@ func Unlisted(view *ir.View, namespace string) (unit int, ok bool)   // view の
                                                        // その単位が何番目の [[emit]] かと true。並べていれば、または置き場がなければ、0 と false
 ```
 
-- `Unlisted` は、別の名前空間の型の `Validate` を呼べるかを見る、ただ一つの写し（`docs/plugin-go-valid.md`「出力」）: `Validate` は型の定義のパッケージにしか書けないので、呼ぶコードは、その型の置き場（`docs/config.md`「型の置き場」）の単位が `go-valid` を並べているときにだけコンパイルできる。`go-valid` の GOVALID-3、`go-http` の GOHTTP-11、`go-cli` の CLI-9 が、これで確かめる。置き場は `View.namespaces` と `View.config` だけから求まる。
+- `Unlisted` は、別の名前空間の型の `Validate` を呼べるかを見る、ただ一つの写し（`plugins/go-valid/spec/go-valid.hozo` の `Requirement.Output`）: `Validate` は型の定義のパッケージにしか書けないので、呼ぶコードは、その型の置き場（`docs/config.md`「型の置き場」）の単位が `go-valid` を並べているときにだけコンパイルできる。`go-valid` の GOVALID-3、`go-http` の GOHTTP-11、`go-cli` の CLI-9 が、これで確かめる。置き場は `View.namespaces` と `View.config` だけから求まる。
 
 ### `runtime`（公開）
 
-パッケージ `runtime` の説明（`runtime/doc.go`）と `docs/plugin-go-valid.md`「runtime」、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`。`MissingError` はなくした。公開の名前はここに並べたものがすべて。
+パッケージ `runtime` の説明（`runtime/doc.go`）と `plugins/go-valid/spec/go-valid.hozo` の `Requirement.Violations`、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`。`MissingError` はなくした。公開の名前はここに並べたものがすべて。
 
 ```go
 type Effect string                                // 効果の名前（FQN）
@@ -542,7 +544,7 @@ type ClassificationError struct { Classify string; Hits []string }   // 分類�
 type CaseError struct { Effect, Param, Classify string; Want []string; Got string }   // 効果の入口の確かめの失敗（仕様の例外ではない）。Error() を持つ
 type Violation struct { Path, Constraint string } // 制約への違反一つ。String() を持つ（go-valid）
 type ValidationError struct { Violations []Violation }   // Validate が返す誤り。Error() を持つ（go-valid）
-func CheckFormat(name, v string) bool             // valid.format(name) の四つの形式（docs/plugin-valid.md「形式」）の、Go の実装
+func CheckFormat(name, v string) bool             // valid.format(name) の四つの形式（`plugins/valid/spec/valid.hozo` の `Constraint.Formats`）の、Go の実装
 type DBTxKey struct { DB *sql.DB }                // ctx が運ぶ DB のトランザクション（*sql.Tx）の鍵。DB ごとに一つ（go-sqlite）
 ```
 
@@ -764,11 +766,11 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `plugin
 | プラグイン | 文書 | 中身 |
 |---|---|---|
 | `plugins/go` | `plugins/go/spec/go.hozo` | `internal/gobase`: 形は `plugin/golang` で求め、ファイルのテキストを作る。GO-* |
-| `plugins/go-valid` | `docs/plugin-go-valid.md` | `internal/govalid`: `validate.go`。GOVALID-* |
+| `plugins/go-valid` | `plugins/go-valid/spec/go-valid.hozo` | `internal/govalid`: `validate.go`。GOVALID-* |
 | `plugins/go-sqlite` | `plugins/go-sqlite/spec/go-sqlite.hozo` | `internal/gosqlite`: `db.go`。表、列、`read` と効果は、`plugin/dbvocab` の `ReadNamespace` で読む。GOSQL-* |
 | `plugins/go-http` | `plugins/go-http/spec/go-http.hozo` | `internal/gohttp`: 入口のパッケージの `http.go` と、テストのパッケージの `http.go`。GOHTTP-* |
 | `plugins/http` | `docs/plugin-http.md`、`plugins/http/spec/http.hozo`（通信の上の形） | 語彙のプラグイン: `main` が `plugin.Main(plugin.ReadOnly(…))` を呼び、`plugin/httpvocab` の `Check` の診断を返す。HTTP-* |
-| `plugins/valid` | `docs/plugin-valid.md` | 語彙のプラグイン: 同じ形で、`plugin/validvocab` の `Check` の診断を返す。VALID-* |
+| `plugins/valid` | `docs/plugin-valid.md`、`plugins/valid/spec/valid.hozo`（制約の意味） | 語彙のプラグイン: 同じ形で、`plugin/validvocab` の `Check` の診断を返す。VALID-* |
 | `plugins/db` | `docs/plugin-db.md`、`plugins/db/spec/db.hozo`（保存の上の約束） | 語彙のプラグイン: 同じ形で、`plugin/dbvocab` の `Check` の診断を返す。DB-* |
 | `plugins/go-cli` | `plugins/go-cli/spec/go-cli.hozo`、`docs/plugin-go-cli.md`（受け付けない書き方と診断） | `internal/gocli`: `cli/cli.go`。CLI-* |
 | `plugins/go-design` | `plugins/go-design/spec/go-design.hozo`、`docs/plugin-go-design.md`（受け付けない書き方） | `internal/godesign`: テストのパッケージの `design.go`。GODESIGN-* |

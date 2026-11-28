@@ -22,7 +22,7 @@ import (
 // コマンドごと、フィールドごと、例外ごとに出すテキストは、名前と、デコレータの引数と、説明だけから作る（どの型でも同じ形）。型で変わる
 // 振る舞いは、補助（helpers）の中にあり、実行時に決める（docs/requirements.md「出力を推論しない」）。
 
-// runtimePath は、生成したコードが import する runtime パッケージ（*runtime.ValidationError。docs/plugin-go-valid.md「runtime」）。
+// runtimePath は、生成したコードが import する runtime パッケージ（*runtime.ValidationError。plugins/go-valid/spec/go-valid.hozo の Requirement.Violations）。
 const runtimePath = "github.com/mew-ton/hozo/runtime"
 
 // file は、描いている途中の cli.go。

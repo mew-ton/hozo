@@ -7,7 +7,7 @@ namespace hozo.diagnostics {
     // docs/plugin-valid.md「診断」が説明する規則
 
     /**
-     * VALID-1: 制約が、付けた先に合わない（`docs/plugin-valid.md`「制約」の表の「付けられる先」）: `min` / `max` の先の元の型が `int` でも `float` でもない、`length` / `pattern` / `format` の先の元の型が `string` でない、配列のフィールドに `length` のほかの制約が付いている、インデックスの model を型に持つフィールドに制約が付いている
+     * VALID-1: 制約が、付けた先に合わない（docs/plugin-valid.md「制約」の表の「付けられる先」）: `min` / `max` の先の元の型が `int` でも `float` でもない、`length` / `pattern` / `format` の先の元の型が `string` でない、配列のフィールドに `length` のほかの制約が付いている、インデックスの model を型に持つフィールドに制約が付いている
      */
     @severity(Severity.Error)
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -26,7 +26,7 @@ namespace hozo.diagnostics {
     VALID_3;
 
     /**
-     * VALID-4: `format` の `name` が、`docs/plugin-valid.md`「形式」の四つのどれでもない。メッセージに、名前と、四つの名前を示す
+     * VALID-4: `format` の `name` が、plugins/valid/spec/valid.hozo の Constraint.Formats の四つのどれでもない。メッセージに、名前と、四つの名前を示す
      */
     @severity(Severity.Error)
     VALID_4;

@@ -1,8 +1,15 @@
-# 語彙のプラグイン valid（docs/plugin-valid.md「マニフェスト」）: 標準の語彙 valid の、言語に依らない決まりを確かめる。
-# トランスパイラも、語彙の宣言も、持たない（宣言は、hozoc に同梱の vocab/valid.hozo）
+# 語彙のプラグイン valid のマニフェスト（決定 D818。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 標準の語彙 valid の、言語に依らない決まり（docs/plugin-valid.md）を確かめる。トランスパイラは、提供しない: ファイルを出さず、
+# 単位の transpilers に書く名前を持たない。
 name     = "valid"
 wasm     = "plugin.wasm"
 protocol = "0.27"
 
+# 語彙 valid の、言語に依らない約束（制約の意味）の仕様。設定の [hozo].vocabularies に valid と書いたプロジェクトだけが、読む
+# （docs/vocab.md「読み込み」）。語彙の宣言（デコレータ）は、ここにはない: hozoc に同梱の vocab/valid.hozo
+vocabulary = ["spec/valid.hozo"]
+
+# 読み解くのは、標準の語彙 valid。頼まれるのは、仕様のどこかに valid のデコレータが付いているとき（docs/plugin-protocol.md
+# 「語彙のプラグイン」）。出力の単位は、要らない
 [read]
 namespaces = ["valid"]

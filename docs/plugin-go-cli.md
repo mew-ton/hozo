@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-トランスパイラ `go-cli`（プラグインは `plugins/go-cli/`）が受け付けない書き方。`go-cli` は、語彙 `cli` を Go の CLI の骨組みにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）と、検証の `go-valid`（`docs/plugin-go-valid.md`）に相乗りする。hozoc 自身の骨組みも、これで生成する（`docs/requirements.md`「自己展開」）。
+トランスパイラ `go-cli`（プラグインは `plugins/go-cli/`）が受け付けない書き方。`go-cli` は、語彙 `cli` を Go の CLI の骨組みにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）と、検証の `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）に相乗りする。hozoc 自身の骨組みも、これで生成する（`docs/requirements.md`「自己展開」）。
 
 ほかのことの持ち主は、プラグインのファイル（決定 D811）:
 
@@ -27,7 +27,7 @@
 - 同じフラグの名前（`@cli.flag` の引数。省いていれば、フィールドの名前）、同じ `@cli.command` の名前が二つあれば CLI-5。
 - 型についての決まり（CLI-3、CLI-4、CLI-11、CLI-13）は、書いたものの整合の検査で、出力を変えない（どの型でも、同じ補助の呼び出しになる。`plugins/go-cli/spec/go-cli.hozo` の `Requirement.CommandFunctions`）。
 
-- 入力の model が**別の名前空間 M のもの**で、`Validate` を持つ型（`govalid.HasValidate`。`docs/plugin-go-valid.md`「Validate を持つ型」）なら、M の型の置き場（`docs/config.md`「型の置き場」）の単位も `transpilers` に `go-valid` を並べていなければならない。並べていなければ CLI-9（その入力が、確かめられないまま op に渡るのを、先に報告する。`go-http` の GOHTTP-11 と同じ。`plugins/go-http/spec/go-http.hozo` の `Requirement.Validation`。確かめ方は `govalid.Unlisted`）。N の model は、自分の単位が `go-valid` を並べている（CFG-19）。
+- 入力の model が**別の名前空間 M のもの**で、`Validate` を持つ型（`govalid.HasValidate`。`plugins/go-valid/spec/go-valid.hozo` の `Requirement.HasValidate`）なら、M の型の置き場（`docs/config.md`「型の置き場」）の単位も `transpilers` に `go-valid` を並べていなければならない。並べていなければ CLI-9（その入力が、確かめられないまま op に渡るのを、先に報告する。`go-http` の GOHTTP-11 と同じ。`plugins/go-http/spec/go-http.hozo` の `Requirement.Validation`。確かめ方は `govalid.Unlisted`）。N の model は、自分の単位が `go-valid` を並べている（CFG-19）。
 
 CLI-* は emit の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（`docs/plugin-protocol.md`「起動」「emit」）ので、どれも error の診断になる。
 
