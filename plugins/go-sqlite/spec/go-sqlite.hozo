@@ -7,6 +7,7 @@
 // Requirements と RunRequirements）を作る: ここの hozo.gosqlite.Requirement と、語彙 db の約束 hozo.db.Storage（設定の vocabularies で読む）の、
 // ケースごとに一つ。満たすのは、go-sqlite の単体テスト（plugins/go-sqlite/internal/gosqlite/requirements_test.go）。go-sqlite を使う人は、
 // これらのテストを書かない。振る舞いを足すか変えるときは、先に、ここのケースを直す。
+// ケースの説明が、ファイルの名前なしに Requirement.<ケース> と書けば、このファイルのケース。Go の基底のケースは、plugins/go/spec/go.hozo を前に書く。
 
 /**
  * go-sqlite が、生成したコードについて、満たし続けること。
