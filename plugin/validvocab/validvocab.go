@@ -19,7 +19,7 @@ import (
 	"github.com/mew-ton/hozo/plugin"
 )
 
-// Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。docs/plugin-valid.md「マニフェスト」）。
+// Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。plugins/valid/hozo-plugin.toml）。
 const Namespace = "valid"
 
 // 標準の制約（デコレータの FQN。docs/plugin-valid.md「対象」）。
@@ -56,10 +56,10 @@ func Applied(decorator string) bool {
 	return ok && name != "" && !strings.Contains(name, ".")
 }
 
-// formats は、format の name（docs/plugin-valid.md「形式」の四つ）。
+// formats は、format の name（plugins/valid/spec/valid.hozo の Constraint.Formats の四つ）。
 var formats = []string{"email", "uri", "uuid", "date-time"}
 
-// Formats は、format の name として書ける名前（docs/plugin-valid.md「形式」の表の順）。
+// Formats は、format の name として書ける名前（plugins/valid/spec/valid.hozo の Constraint.Formats の表の順）。
 func Formats() []string { return append([]string(nil), formats...) }
 
 func knownFormat(name string) bool {

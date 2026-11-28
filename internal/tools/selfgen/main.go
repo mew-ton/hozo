@@ -55,9 +55,9 @@ var (
 	users = []string{"./internal/gen/...", "./internal/app/...", "./cmd/hozoc"}
 
 	// pluginProjects は、プラグインのプロジェクト（plugins/ の下の名前。plugins/go-http/spec/go-http.hozo、
-	// plugins/go-sqlite/spec/go-sqlite.hozo、plugins/go/spec/go.hozo、plugins/go-cli/spec/go-cli.hozo、plugins/go-design/spec/go-design.hozo）。置き場は plugins/<名前>/internal/spec で、置き換えたつもりでビルドするのは
+	// plugins/go-sqlite/spec/go-sqlite.hozo、plugins/go-valid/spec/go-valid.hozo、plugins/go/spec/go.hozo、plugins/go-cli/spec/go-cli.hozo、plugins/go-design/spec/go-design.hozo）。置き場は plugins/<名前>/internal/spec で、置き換えたつもりでビルドするのは
 	// plugins/<名前>/... 。
-	pluginProjects = []string{"go", "go-cli", "go-design", "go-http", "go-sqlite"}
+	pluginProjects = []string{"go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid"}
 )
 
 func main() {

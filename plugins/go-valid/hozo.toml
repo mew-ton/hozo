@@ -1,0 +1,19 @@
+# go-valid 自身の要求（spec/go-valid.hozo）。このディレクトリを、一つの Hozo のプロジェクトにする
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = [".."]
+# 語彙 valid の、言語に依らない約束（plugins/valid/spec/valid.hozo の hozo.valid.Constraint）を読む
+vocabularies = ["valid"]
+
+# Go のモジュールのパスに、このディレクトリまでのパスを足したもの（モジュールは、リポジトリのルートの go.mod）
+[options.go]
+module = "github.com/mew-ton/hozo/plugins/go-valid"
+
+# 要求ごとの、テストの入れ物の口は go-design
+[[emit]]
+namespace   = "hozo.govalid"
+transpilers = ["go", "go-design"]
+out         = "internal/spec"
+
+[emit.options.go-design]
+requirements = ["hozo.govalid.Requirement", "hozo.valid.Constraint"]

@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/ir"
 )
 
-// このファイルは docs/plugin-go-valid.md「Validate を持つ型」の規則の各行を、手で組み立てた小さな IR で確かめる
+// このファイルは plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の規則の各行を、手で組み立てた小さな IR で確かめる
 // （docs/testing.md「単体テスト」の `plugin/govalid`）。
 
 func decl(fqn string, decorators ...string) ir.DeclBase {
@@ -148,7 +148,7 @@ func TestHasValidateExtends(t *testing.T) {
 	}
 }
 
-// docs/plugin-go-valid.md「出力」の GOVALID-3 と、それを前提にする相乗り（GOHTTP-11、CLI-9）が共有する規則: 別の名前空間の型の
+// plugins/go-valid/spec/go-valid.hozo の Requirement.Output の GOVALID-3 と、それを前提にする相乗り（GOHTTP-11、CLI-9）が共有する規則: 別の名前空間の型の
 // Validate を呼べるのは、その名前空間の型の置き場（docs/config.md「型の置き場」）の単位が go-valid を並べているときだけ。
 func TestUnlisted(t *testing.T) {
 	conf := func(index int, base string, transpilers ...string) ir.NamespaceConfig {

@@ -146,7 +146,7 @@ namespace hozo.gobase {
      *
      * | トランスパイラ | ファイル | 置くパッケージ | 非公開の名前の前置き | 文書 |
      * |---|---|---|---|---|
-     * | `go-valid` | `validate.go` | 型 | `valid` | `docs/plugin-go-valid.md` |
+     * | `go-valid` | `validate.go` | 型 | `valid` | `plugins/go-valid/spec/go-valid.hozo` |
      * | `go-sqlite` | `db.go` | 入口 | `db` | `plugins/go-sqlite/spec/go-sqlite.hozo` |
      * | `go-http` | `http.go` | 入口 | `http` | plugins/go-http/spec/go-http.hozo |
      * | `go-http` | `http.go` | テスト | `http` | plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort |

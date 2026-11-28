@@ -274,7 +274,7 @@ UI が変えるのは、文面と同じ IR（`docs/ir.md`「この文書が決�
 | エディタの対応 | シンタックスハイライトの文法と、`hozoc lsp` に接続する薄いクライアント。最初は VS Code | この文書の「シンタックスハイライト」 |
 | IDE | エンジニアでない人が、プロジェクトを開いて、仕様を読み、直し、AI に頼み、ハーネスの状況を見る道具（決定 D186）。手元のアプリで、殻は Tauri 2、裏方は `hozoc`（同 187、188）。**まだない** | `docs/tools.md`「道具」「作る順」 |
 | MCP サーバー | `hozoc mcp`。AI が仕様を扱うための口（検査、宣言を引く、足りない宣言を足す、枠を出す、言語の手引き）。**まだない** | `docs/tools.md`「道具」「操作」 |
-| プラグイン | 展開・取り込みのプログラム。「標準入出力で JSON をやり取りする実行ファイル」（§4.6）から、形を変えた: モノレポの中で、一つずつ、別の main パッケージとして作り、WASM にビルドしたものを、hozoc が、サンドボックスの中で動かす（`docs/plugin-protocol.md`「起動」）。プラグインはトランスパイラ（`hozo.toml` の単位が名前で選ぶ変換）を提供し、トランスパイラは自分のファイルを返す（`docs/plugin-protocol.md`）。トランスパイラは、言語ごとの基底と、それに相乗りするものに分かれる（`docs/config.md`「基底と相乗り」）。Go は、基底 `go`（`plugins/go/spec/go.hozo`）と、相乗りの `go-valid`（`docs/plugin-go-valid.md`）、`go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`）、`go-http`（`plugins/go-http/spec/go-http.hozo`）、`go-cli`（`docs/plugin-go-cli.md`） | §4.3、§4.6 |
+| プラグイン | 展開・取り込みのプログラム。「標準入出力で JSON をやり取りする実行ファイル」（§4.6）から、形を変えた: モノレポの中で、一つずつ、別の main パッケージとして作り、WASM にビルドしたものを、hozoc が、サンドボックスの中で動かす（`docs/plugin-protocol.md`「起動」）。プラグインはトランスパイラ（`hozo.toml` の単位が名前で選ぶ変換）を提供し、トランスパイラは自分のファイルを返す（`docs/plugin-protocol.md`）。トランスパイラは、言語ごとの基底と、それに相乗りするものに分かれる（`docs/config.md`「基底と相乗り」）。Go は、基底 `go`（`plugins/go/spec/go.hozo`）と、相乗りの `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）、`go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`）、`go-http`（`plugins/go-http/spec/go-http.hozo`）、`go-cli`（`docs/plugin-go-cli.md`） | §4.3、§4.6 |
 | 標準の語彙 | `valid` などの語彙の `.hozo` | §4.2、§6.5 |
 | プラグイン SDK | プラグインが IR を受け取り、ファイルと warning と error を返すための型と読み書き。Go（`ir`、`plugin`）。TS の SDK は、外した（決定 D415） | この文書の「プラグインの書き方」 |
 | 生成したコードと Go のプラグインが使う公開のパッケージ | `runtime`（生成した Go のコードが import する型）、`plugin/golang`（Go の基底の形の規則。基底と相乗りが共有する）、`plugin/govalid`（`go-valid` の形の規則） | パッケージ `runtime` の説明（`runtime/doc.go`）、`Requirement.Layout` の「相乗りのファイル」、`docs/packages.md`「`plugin/golang`（公開）」 |
@@ -411,7 +411,7 @@ IR の構造と JSON の形は `docs/ir.md` が持ち主。Go の `ir` パッケ
 - 言語が形から決めている約束（状態の形ごとの組み込みの分類と、形で決まる問い合わせと命令。`docs/check.md`「状態の形」）を出力にするのは、デコレータが言うことではない。型そのものを出す基底（`plugins/go/spec/go.hozo` の `Requirement.Types`）も同じ。
 - 相乗りが、基底の出したものを名指しする（op のメソッドを呼ぶ、型の名前を書く）のは、型で出力を決めることではない。名前と形は、基底の規則の写し（`docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）から求める。
 
-当てはめたプラグイン: op を包む側は `go-http`（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output`）、`go-cli`（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.CommandFunctions`）、`go-sqlite` の `@db.transaction`（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）と、継ぎ目の中身を出す相乗り。宣言から作る側は `go-sqlite` の表と `read` と効果（同「表」「read の中身」「効果の中身」）、`go-valid`（`docs/plugin-go-valid.md`「Validate を持つ型」: `Validate` を持つ型を、型の構造から決める）、基底 `go`（`plugins/go/spec/go.hozo`）。
+当てはめたプラグイン: op を包む側は `go-http`（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output`）、`go-cli`（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.CommandFunctions`）、`go-sqlite` の `@db.transaction`（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）と、継ぎ目の中身を出す相乗り。宣言から作る側は `go-sqlite` の表と `read` と効果（同「表」「read の中身」「効果の中身」）、`go-valid`（`plugins/go-valid/spec/go-valid.hozo` の `Requirement.HasValidate`: `Validate` を持つ型を、型の構造から決める）、基底 `go`（`plugins/go/spec/go.hozo`）。
 
 ### op の中身に立ち入らない
 
@@ -507,7 +507,7 @@ R2 の成果物:
 | 設定: `[emit.options]`、プロジェクト全体の `[options]`（CFG-24）、基底と相乗り（CFG-19〜CFG-21）、型の置き場（CFG-22）、継ぎ目（CFG-23）、語彙の名前空間の単位 | `docs/config.md` |
 | プロトコル: 版 0.4（`requires`、`seams`、`View.config` の `index` / `base` / `options` / `seams`、`select` の廃止） | `docs/plugin-protocol.md`、`docs/ir.md`「その名前空間から見た IR」 |
 | 公開の SDK: `plugin`（`Options`）、`plugin/golang`（形の規則）、`plugin/govalid` | `docs/packages.md` |
-| プラグイン `plugins/go`、`plugins/go-valid`、`plugins/go-sqlite`、`plugins/go-http`、`plugins/go-cli`（作り直し） | `plugins/go/spec/go.hozo`、`docs/plugin-go-valid.md`、`plugins/go-sqlite/spec/go-sqlite.hozo`、`plugins/go-http/spec/go-http.hozo`、`docs/plugin-http.md`、`docs/plugin-valid.md`、`docs/plugin-db.md`、`docs/plugin-go-cli.md` |
+| プラグイン `plugins/go`、`plugins/go-valid`、`plugins/go-sqlite`、`plugins/go-http`、`plugins/go-cli`（作り直し） | `plugins/go/spec/go.hozo`、`plugins/go-valid/spec/go-valid.hozo`、`plugins/go-sqlite/spec/go-sqlite.hozo`、`plugins/go-http/spec/go-http.hozo`、`docs/plugin-http.md`、`docs/plugin-valid.md`、`docs/plugin-db.md`、`docs/plugin-go-cli.md` |
 | `emit` の手順（本体は出力を作らない）、`spec/cli.hozo` と `hozo.toml`、`internal/app` | `docs/cli.md` |
 | 語彙: `http.BadRequest` | `docs/vocab.md`「同梱する語彙」 |
 | テスト: サンプルのサブテスト、コーパスのゴールデンの作り直し、`select` のコーパスと `pick` の削除 | `docs/testing.md`、`tests/samples/README.md` |
@@ -652,7 +652,7 @@ Go にした理由は「プラグインの書き方」に依る。設計書の�
 | 語彙の宣言の読み込み元 | なし | `docs/vocab.md` |
 | プラグインの探索、マニフェストの追加項目（トランスパイラの一覧を含む）、語彙に固有の検査 | §4.6 に形だけ | `docs/plugin-protocol.md` |
 | 言語ごとの出力の担い手と形 | §4.3 に方針 | 担い手は、言語ごとの基底のトランスパイラ（`docs/config.md`「基底と相乗り」）。本体は言語を知らない。Go の形は `plugins/go/spec/go.hozo`。TS は段階 5 |
-| 語彙ごとの出力（検証、HTTP、DB） | §4.2、§4.3 に方針 | `docs/plugin-go-valid.md`、`docs/plugin-valid.md`（制約の意味）、`plugins/go-http/spec/go-http.hozo`、`docs/plugin-http.md`（HTTP の通信の形）、`plugins/go-sqlite/spec/go-sqlite.hozo`、`docs/plugin-db.md`（表と、`read` と効果の決まり） |
+| 語彙ごとの出力（検証、HTTP、DB） | §4.2、§4.3 に方針 | `plugins/go-valid/spec/go-valid.hozo`、`docs/plugin-valid.md`（制約の意味）、`plugins/go-http/spec/go-http.hozo`、`docs/plugin-http.md`（HTTP の通信の形）、`plugins/go-sqlite/spec/go-sqlite.hozo`、`docs/plugin-db.md`（表と、`read` と効果の決まり） |
 | `cli` の語彙の意味 | `examples/hozoc.hozo` | `docs/plugin-go-cli.md` |
 | 診断の形と終了コード | `examples/hozoc.hozo` に一部 | `docs/diagnostics.md` |
 | hozoc の振る舞いと `spec/cli.hozo` | `examples/hozoc.hozo` | `docs/cli.md` |

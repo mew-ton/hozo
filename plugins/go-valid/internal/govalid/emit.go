@@ -30,7 +30,7 @@ const vocabulary = "valid"
 // method は、このトランスパイラが型に足すメソッドの名前。
 const method = "Validate"
 
-// Emit は、要求の View の出力 (U, N) の validate.go を作る（docs/plugin-go-valid.md「出力」）。読むのは、要求だけ
+// Emit は、要求の View の出力 (U, N) の validate.go を作る（plugins/go-valid/spec/go-valid.hozo の Requirement.Output）。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。`Validate` を持つ型が N に一つもなければ、何も返さない。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *plugin.EmitRequest) ([]plugin.File, []plugin.Diagnostic, error) {
@@ -130,7 +130,7 @@ func (g *generator) prepare() {
 	}
 }
 
-// validated は、宣言 fqn が Validate を持つか（govalid.HasValidate。docs/plugin-go-valid.md「Validate を持つ型」）。
+// validated は、宣言 fqn が Validate を持つか（govalid.HasValidate。plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate）。
 func (g *generator) validated(fqn string) bool {
 	v, ok := g.has[fqn]
 	if !ok {
@@ -158,7 +158,7 @@ func (g *generator) checked(t ir.Type) bool {
 }
 
 // through は、フィールドの型を、optional、array と、インデックスの model の値を通して見た型
-// （docs/plugin-go-valid.md「Validate を持つ型」の 4）。
+// （plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の 4）。
 func (g *generator) through(t ir.Type) ir.Type { return govalid.Through(g.p, t) }
 
 // target は、Validate を出す型一つ: N の scalar か model か、union のアームを包む型（union と、そのアーム）。
@@ -276,7 +276,7 @@ func (g *generator) fieldConstraints(m *ir.Model, f *ir.Field) []constraint {
 	return wrap(cons)
 }
 
-// checkUnion は、model at のフィールド（subject）の型の union u の診断（docs/plugin-go-valid.md「Validate を持つ型」の、
+// checkUnion は、model at のフィールド（subject）の型の union u の診断（plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の、
 // union のアームの検証）: アームの型が、Validate を持つ型への ref なら、その型の置き場（GOVALID-3。包む型の Validate は、
 // union を宣言した名前空間の、定義のパッケージに出るので、その単位も）。確かめる形のないアームは GOVALID-4。
 func (g *generator) checkUnion(u *ir.Union, at, subject string) {
@@ -318,7 +318,7 @@ func (g *generator) validatedIn(t ir.Type, visited map[string]bool) (string, boo
 	return "", false
 }
 
-// wrappedArms は、N の union u の、包む型のアームのうち、Validate を出すもの（docs/plugin-go-valid.md「出力」）: アームの型が、
+// wrappedArms は、N の union u の、包む型のアームのうち、Validate を出すもの（plugins/go-valid/spec/go-valid.hozo の Requirement.Output）: アームの型が、
 // Validate を持つ型への ref で、アームの値が、包む型（u と同じ名前空間の model でない。plugins/go/spec/go.hozo の Requirement.Types の「union」）。
 func (g *generator) wrappedArms(u *ir.Union) []*ir.UnionArm {
 	var out []*ir.UnionArm
@@ -337,7 +337,7 @@ func (g *generator) wrappedArms(u *ir.Union) []*ir.UnionArm {
 }
 
 // unionValidated は、型 t が、union（arms）への ref で、そのアームの型のどれかが、Validate を持つ型への ref か
-// （docs/plugin-go-valid.md「Validate を持つ型」の 5）。
+// （plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の 5）。
 func (g *generator) unionValidated(t ir.Type) bool {
 	r, ok := t.(ir.RefType)
 	if !ok {

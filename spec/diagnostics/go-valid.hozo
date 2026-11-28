@@ -2,7 +2,7 @@
 // ケースの名前は、ID の - を _ に替えたもの。もとの綴りは、説明の頭に書く。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
-  /** トランスパイラ go-valid が返す診断（docs/plugin-go-valid.md） */
+  /** トランスパイラ go-valid が返す診断（plugins/go-valid/spec/go-valid.hozo） */
   classify GoValid of never {
     // docs/plugin-go-valid.md「診断」が説明する規則
 
@@ -13,7 +13,7 @@ namespace hozo.diagnostics {
     GOVALID_3;
 
     /**
-     * GOVALID-4: フィールドの型が union で、そのアームの型が、`ref` でないか、インデックスの model か、別の union への `ref` で、その中に `Validate` を持つ型がある（`docs/plugin-go-valid.md`「Validate を持つ型」。確かめる形が、まだない）。位置は model
+     * GOVALID-4: フィールドの型が union で、そのアームの型が、`ref` でないか、インデックスの model か、別の union への `ref` で、その中に `Validate` を持つ型がある（plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate。確かめる形が、まだない）。位置は model
      */
     @severity(Severity.Error)
     GOVALID_4;
@@ -42,7 +42,7 @@ namespace hozo.diagnostics {
     /**
      * GOVALID-1: 欠番。`go-valid` が返していた、`valid` の制約の使い方の検査。言語に依らないので、語彙のプラグイン `valid` に移した（決定 D410）ときになくなった。行き先（VALID-1〜VALID-4）の対応は、持ち主の文書
      *
-     * 経緯のある所: `docs/plugin-go-valid.md`「診断」の「欠番」
+     * 経緯のある所: docs/plugin-go-valid.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -51,7 +51,7 @@ namespace hozo.diagnostics {
     /**
      * GOVALID-2: 欠番。フィールドの既定値が、その型かフィールドの制約に合わないこと。フィールドの既定値を言語からなくした（決定 S24）ときになくなった
      *
-     * 経緯のある所: `docs/plugin-go-valid.md`「診断」
+     * 経緯のある所: docs/plugin-go-valid.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.DecisionS.S24)

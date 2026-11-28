@@ -17,7 +17,7 @@ type Exception interface {
 	HozoException() string
 }
 
-// Violation は valid.* の制約への違反が一つ（docs/plugin-go-valid.md「runtime」）。
+// Violation は valid.* の制約への違反が一つ（plugins/go-valid/spec/go-valid.hozo の Requirement.Violations）。
 // Path は違反したフィールドへの道（scalar 自身なら ""、model なら "body.email" や "items[2].id"）、
 // Constraint は制約の名前（"min"、"length"、"pattern"、"format"、ユーザーが足した制約の名前）。
 type Violation struct {
@@ -33,7 +33,7 @@ func (v Violation) String() string {
 }
 
 // ValidationError は Validate が返す誤り。Violations は検査した順で、空にはならない
-// （違反がなければ Validate は nil を返す。docs/plugin-go-valid.md「runtime」）。
+// （違反がなければ Validate は nil を返す。plugins/go-valid/spec/go-valid.hozo の Requirement.Violations）。
 type ValidationError struct {
 	Violations []Violation
 }

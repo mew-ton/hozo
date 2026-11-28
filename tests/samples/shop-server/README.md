@@ -116,7 +116,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 | `store.hozo` | `recordNotice`: 通知の記録を、一つ足す op（効果 `notifyUser` を呼ぶだけの配線） | — |
 | `gen/server/inner/wiring.go` | `// match (<対象> by <分類>)` の一行に、丸括弧。`GetMyPage` と `ResendNotices` の本体: 空の `val` は `var` の一行ずつ。`disjoint` は、`// disjoint` の一行と、一つの Go のブロックで、直列。`disjoint for` は、`// disjoint` の一行と `for`。集める文は `append` | `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「文」、`Requirement.Wiring` の「match」 |
 | `gen/server/inner/ops.go`、`gen/server/ops.go`、`gen/server/inner/types.go`、`gen/server/types.go` | 足した op と model の分（`Ops`、`Leaves`、`StoreOps`、葉を呼ぶメソッド、型と、その別名） | `plugins/go/spec/go.hozo` の `Requirement.Ports`、`Requirement.Types` |
-| `gen/server/inner/validate.go` | `MyPage` の `Validate`（`user` と、省略可能な `latest`） | `docs/plugin-go-valid.md`「Validate を持つ型」「model」 |
+| `gen/server/inner/validate.go` | `MyPage` の `Validate`（`user` と、省略可能な `latest`） | `plugins/go-valid/spec/go-valid.hozo` の `Requirement.HasValidate`、`Requirement.Models` |
 | `gen/server/http.go` | 二つの経路（`GET /me/page`、`POST /orders/notices`） | `plugins/go-http/spec/go-http.hozo` |
 | `gen/store/ops.go`、`gen/store/wiring.go`、`gen/storemem/ops.go`、`gen/storemem/wiring.go` | `RecordNotice` | `plugins/go/spec/go.hozo` の `Requirement.Wiring` |
 | `app/leaves.go`、`app/server_test.go`、`app/both_test.go` | 葉 `Summarize`、`MyPage` の本体。`getMyPage` と `resendNotices` のテスト（集まる順、注文がないとき、アームの中の例外で止まること、繰り返しが、失敗した回で止まり、前の回の記録が残ること）。メソッドの一覧 | 「人が書いたもの」 |
@@ -646,7 +646,7 @@ GOTOOLCHAIN=local go run ./app/cmd/shop-sqlite   # http://localhost:8080。ユ�
 
 ## `go-valid` が従う規則
 
-持ち主は `docs/plugin-go-valid.md`。出すファイルは `validate.go` 一つ（定義のパッケージ: `gen/type/` と、`gen/server/inner/`）。
+持ち主は `plugins/go-valid/spec/go-valid.hozo`。出すファイルは `validate.go` 一つ（定義のパッケージ: `gen/type/` と、`gen/server/inner/`）。
 
 - この仕様で `Validate` を持つ型（同「Validate を持つ型」）: `type` の `Email`、`Password`、`User`、`PublicUser`、`OrderLine`、`Order`。`server` の `Credentials`、`LoginInput`、`LoginOk`、`PlaceOrderInput`（`AuthInput` と `GetOrdersInput` にはない）。
 - `server` の `Validate` は `type` の型のメソッドを呼ぶので、`type` の単位も `go-valid` を並べている（同「出力」の GOVALID-3）。

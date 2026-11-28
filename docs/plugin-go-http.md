@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-トランスパイラ `go-http`（プラグインは `plugins/go-http/`）が、どの op をハンドラにし、何を受け付けないか（「対象」）と、診断の補足（「診断」）。`go-http` は、`http` の語彙の付いた op を、`net/http` のハンドラにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）と、検証の `go-valid`（`docs/plugin-go-valid.md`）に相乗りする。
+トランスパイラ `go-http`（プラグインは `plugins/go-http/`）が、どの op をハンドラにし、何を受け付けないか（「対象」）と、診断の補足（「診断」）。`go-http` は、`http` の語彙の付いた op を、`net/http` のハンドラにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）と、検証の `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）に相乗りする。
 
 ほかのことの持ち主（決定 D816）:
 

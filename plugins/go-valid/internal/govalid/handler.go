@@ -1,4 +1,4 @@
-// Package govalid は、検証のトランスパイラ go-valid の中身（docs/plugin-go-valid.md）。
+// Package govalid は、検証のトランスパイラ go-valid の中身（plugins/go-valid/spec/go-valid.hozo）。
 //
 // Handler が plugin.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、N の定義のパッケージの
 // validate.go を作る: `Validate` を持つ scalar と model ごとに、制約（`@valid.*`）を確かめるメソッド一つ。
@@ -12,7 +12,7 @@ import (
 	"github.com/mew-ton/hozo/plugin"
 )
 
-// TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（docs/plugin-go-valid.md「マニフェスト」）。
+// TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（plugins/go-valid/hozo-plugin.toml）。
 const TranspilerName = "go-valid"
 
 // Handler は go-valid の plugin.Handler。emit と、emit と同じ検査で答える check を実装する。
@@ -21,7 +21,7 @@ type Handler struct {
 
 var _ plugin.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の validate.go を作る（docs/plugin-go-valid.md「出力」）。診断（GOVALID-*）があれば Files は
+// Emit は View.viewer の名前空間の validate.go を作る（plugins/go-valid/spec/go-valid.hozo の Requirement.Output）。診断（GOVALID-*）があれば Files は
 // 空で、Errors にそれを入れる。`Validate` を持つ型がなければ、何も返さない（warning もない）。
 // 要求の transpiler が [TranspilerName] でなければ plugin.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {

@@ -1,0 +1,50 @@
+// 語彙 valid の、言語に依らない約束（決定 D807、D815、D818）。名前空間 hozo.valid。**持ち主は、このファイル**: 語彙のプラグイン valid が、
+// マニフェストの vocabulary で配り、設定の [hozo].vocabularies に valid と書いたプロジェクトが読む（docs/vocab.md「読み込み」）。
+// 語彙 valid を実装するトランスパイラ（Go は go-valid）のプロジェクトが、これを読み、要求ごとの、テストの入れ物の口を作って、満たす。
+// 語彙の宣言（デコレータ）は、hozoc に同梱の vocab/valid.hozo。制約を何に付けられるかと、書いたものの整合の検査は docs/plugin-valid.md。
+
+/** 語彙 valid の、言語に依らない約束 */
+namespace hozo.valid {
+  /**
+   * 制約の意味: 標準の制約（`@valid.min`、`@valid.max`、`@valid.length`、`@valid.pattern`、`@valid.format`）が、どの値を通すかは、この分類の
+   * ケースが言うとおりでなければならない。制約を確かめるコードを出すトランスパイラ（Go は go-valid: plugins/go-valid/spec/go-valid.hozo）は、
+   * どれも、これに合わせる。その言語での書き方（確かめる関数の形）は、そのトランスパイラの仕様が決める。
+   */
+  classify Constraint of never {
+    /**
+     * 通す値と、違反の名前。
+     *
+     * | 制約 | 付けた先 | 通す値 | 違反の名前 |
+     * |---|---|---|---|
+     * | `min(value)` | 元の型が `int` か `float` | `value` 以上 | `min` |
+     * | `max(value)` | 元の型が `int` か `float` | `value` 以下 | `max` |
+     * | `length(min?, max?)` | 元の型が `string` | 文字の数（Unicode の符号位置の数）が、`min` 以上、`max` 以下。書かなかった側は、限らない | `length` |
+     * | `length(min?, max?)` | 型が配列（`T[]`、`T[]?`）のフィールド | **要素の数**が、`min` 以上、`max` 以下 | `count` |
+     * | `pattern(regex)` | 元の型が `string` | 正規表現 `regex` が、値のどこかに当たる（値の全体に当てるなら、`^` と `$` を書く） | `pattern` |
+     * | `format(name)` | 元の型が `string` | 名前 `name` の形式（Constraint.Formats）の文字列 | `format` |
+     *
+     * 「元の型」と、制約を付けられる先の検査（VALID-1、VALID-2、VALID-3）の持ち主は `docs/plugin-valid.md`「制約」。
+     *
+     * - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `hozo.http.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
+     * - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`docs/plugin-valid.md`「制約」）。
+     * - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
+     * - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。
+     * - 一つの先に付けた制約は、値が、すべてを通らなければならない。
+     *
+     * このケースの細部は、決定 D400、D401、D552 が決めた。
+     */
+    Passes;
+
+    /**
+     * 形式。`format(name)` の `name` は、次の四つ（ほかの名前は VALID-4）。
+     *
+     * | `name` | 通す文字列 |
+     * |---|---|
+     * | `email` | `local@domain`。`local` は、RFC 5322 の dot-atom（atext を `.` でつないだもの。先頭、末尾、連続の `.` は不可）で、64 文字以内。`domain` は、`.` でつないだ、二つ以上のラベル（英数字とハイフン。先頭と末尾のハイフンは不可。各 63 文字以内、全体で 253 文字以内）。引用した `local`（`"a b"@x.y`）と、アドレスリテラル（`@[1.2.3.4]`）は、通さない |
+     * | `uri` | RFC 3986 の絶対 URI。scheme を持ち、ASCII の可視文字だけ。相対参照（`/a/b`）は、通さない |
+     * | `uuid` | RFC 4122 の文字列の形（8-4-4-4-12 の 16 進。大文字と小文字は、問わない）。版は、確かめない |
+     * | `date-time` | RFC 3339 の date-time。`T` と `Z` は、小文字でもよい。閏秒（秒が 60）も通す。時刻帯は必須（`2024-01-02T03:04:05` は、通さない） |
+     */
+    Formats;
+  }
+}

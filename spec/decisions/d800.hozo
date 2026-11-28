@@ -376,5 +376,31 @@ namespace hozo.decisions {
      */
     @adr.proposed
     D817;
+
+    /**
+     * valid の持ち主を、文書 docs/plugin-valid.md と docs/plugin-go-valid.md から、プラグインのファイルに移した（D807、D810。形は D816、D817 と
+     * 同じ）。語彙 valid の、言語に依らない約束（制約の意味）は、語彙のプラグイン valid が配る仕様 plugins/valid/spec/valid.hozo の分類
+     * hozo.valid.Constraint のケース（マニフェストの vocabulary に書く）。ケースは二つ: Passes（制約ごとの、通す値と、違反の名前）と、Formats
+     * （format の四つの形式）。go-valid は、自分の仕様を持つ、一つの Hozo のプロジェクトにした（plugins/go-valid/hozo.toml）。go-valid が出す
+     * Go のコードの形と振る舞い（Validate を持つ型、出力するファイル、scalar と model の Validate、制約の条件の Go の式、違反の形）は、仕様
+     * plugins/go-valid/spec/go-valid.hozo の要求 hozo.govalid.Requirement のケース。go-valid のプロジェクトは、設定の vocabularies に valid と
+     * 書いて（D815）、hozo.valid.Constraint を読み、go-design が、二つの分類のケースごとに、テストの入れ物の口を作る。満たすのは、go-valid の
+     * 単体テスト。マニフェストの持ち主は、それぞれの hozo-plugin.toml。
+     * docs/plugin-valid.md には、制約を何に付けられるか、値一つを制約で確かめる方法、診断の補足を残した。docs/plugin-go-valid.md には、
+     * Validate を呼ぶ相乗りが守ること（ほかの相乗りとの約束）と、診断の補足を残した。
+     *
+     * @adr.context docs/plugin-valid.md「制約」の表は、一つの表に、書いたものの整合の検査（付けられる先）と、確かめるコードが振る舞いで
+     * 満たす約束（通す値、違反の名前）を、並べていた。
+     * @adr.consequence 表を、二つに分けた: 付けられる先は文書に、通す値と違反の名前は約束に。約束の表は、どの先に付けたときの値かを
+     * 言うために、付けた先の列を持つ（検査の持ち主は、文書のまま）。語彙 valid を実装する、別の言語のトランスパイラも、同じ分類
+     * hozo.valid.Constraint を読んで、同じ要求を満たす形にできる。プラグイン自身の要求を持たない Go のプラグインは、なくなった。
+     * ほかの相乗りとの約束は、go-valid の出力の振る舞いではなく、呼ぶ側の相乗りが守ることなので、要求のケースにしていない。
+     * 形式の、Go の実装（runtime.CheckFormat）の単体テストは、パッケージ runtime にあり、約束の Formats を満たすのは、go-valid の、
+     * 生成したコードを動かすテスト（四つの形式の、通さない値を一つずつ）。
+     * @adr.alternative 表を分けずに、文書に残す: 通す値は、確かめるコードの約束なのに、テストに結ばれない
+     * @adr.alternative 表を分けずに、約束に移す: 付けられる先の検査（VALID-1）の決まりが、トランスパイラの満たす要求に混ざる
+     */
+    @adr.proposed
+    D818;
   }
 }
