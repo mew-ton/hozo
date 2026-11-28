@@ -1,4 +1,4 @@
-// Package gohttp は、HTTP のサーバーのトランスパイラ go-http の中身（docs/plugin-go-http.md）。
+// Package gohttp は、HTTP のサーバーのトランスパイラ go-http の中身（plugins/go-http/spec/go-http.hozo）。
 //
 // Handler が plugin.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、N の入口のパッケージの http.go を
 // 作る: `@http.get` / `@http.post` の付いた op ごとに経路を一つ持つ、net/http のハンドラ。置き場と名前は公開の SDK
@@ -17,7 +17,7 @@ import (
 	"github.com/mew-ton/hozo/plugin"
 )
 
-// TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（docs/plugin-go-http.md「マニフェスト」）。
+// TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（plugins/go-http/hozo-plugin.toml）。
 const TranspilerName = "go-http"
 
 // Handler は go-http の plugin.Handler。emit と、emit と同じ検査で答える check を実装する。
@@ -26,7 +26,7 @@ type Handler struct {
 
 var _ plugin.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の http.go を作る（docs/plugin-go-http.md「出力」）。診断（GOHTTP-*）があれば Files は空で、
+// Emit は View.viewer の名前空間の http.go を作る（plugins/go-http/spec/go-http.hozo の Requirement.Output）。診断（GOHTTP-*）があれば Files は空で、
 // Errors にそれを入れる。経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 要求の transpiler が [TranspilerName] でなければ plugin.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {

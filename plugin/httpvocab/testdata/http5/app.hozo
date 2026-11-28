@@ -1,4 +1,4 @@
-// HTTP-5: 位置は op。通信に出せない union（docs/plugin-http.md「通信の形」の「union」の三つの条件）。
+// HTTP-5: 位置は op。通信に出せない union（plugins/http/spec/http.hozo の Wire.Unionの三つの条件）。
 namespace app {
   model Card { n: int; }
   // アームの型が、model でも、リテラルの型でもない

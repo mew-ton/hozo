@@ -927,7 +927,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 - **差し替え**は、流れの一部を、テストが、言ったとおりに振る舞うものに、置き換えること（Go では、にせもの: `plugins/go/spec/go.hozo` の `Requirement.Fakes`）。
 - **本体が決めないこと**は、二つ: 差し替えを、その言語で、できるか。入口を、どう呼ぶか。プラグインが決める（Go は `plugins/go/spec/go.hozo` の `Requirement.Fakes` の「求めるケースを、にせものに当てる」）。
 - **起こりうる結果**は、正常（`Entry.normal`: op が、`never` を返さなければ、ある。ケースは、一つ）と、例外（入口の `Op.signature.exceptions`。どれも、`Entry.sources` に、一つ以上の出どころを持つ）。
-- **入口の層が断る結果は、求めない。** 入口の語彙のプラグインだけが知る（`docs/plugin-go-http.md`「必要なケース」の `BadRequest`）。
+- **入口の層が断る結果は、求めない。** 入口の語彙のプラグインだけが知る（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「必要なケース」の `BadRequest`）。
 - この計算は、診断を出さない。
 
 この節の細部は、決定 D668、D687、D688、D689、D690、D691 が決めた。
@@ -978,7 +978,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 - **入口まで伝わらない例外は、出どころに数えない。** 出どころから入口までの、どれかの op の `Op.signature.exceptions` にない例外（デコレータの `catches` が受けるもの）。
 - **`boundary` は、別の名前空間から呼ぶ op なら、流れの端でなくても、数える。** その op を、差し替えられるかは、プラグインが決める。
 - **葉の op が、節に書いた例外を、その op に付いた、本体のないデコレータも投げるなら**、`decorator` の出どころだけを数える（`leaf` には、数えない）。
-- **出どころの名前**（`EntrySource.label`）は、テストの名前の一部になる（`docs/plugin-go-http.md`「必要なケース」）:
+- **出どころの名前**（`EntrySource.label`）は、テストの名前の一部になる（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「必要なケース」）:
 
 | 種類 | 名前 |
 |---|---|

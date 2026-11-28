@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugin/httpvocab"
 )
 
-// このファイルは、入力の model のフィールドの読み方（docs/plugin-go-http.md「入力の読み方」）。読み解くのは、語彙のプラグインと同じ
+// このファイルは、入力の model のフィールドの読み方（plugins/go-http/spec/go-http.hozo の Requirement.Output の「入力の読み方」）。読み解くのは、語彙のプラグインと同じ
 // ライブラリ plugin/httpvocab（docs/plugin-http.md「対象」）で、ここは、その結果を、出力を作る形に写すだけ。
 // input は、デコレータの引数（と、フィールドの名前）だけを運び、出力は、そこからだけ作る（docs/requirements.md「出力を推論しない」）。
 

@@ -1,5 +1,5 @@
 // 入力 routes の、インテグレーションテストの口（テストのパッケージの http.go）を動かす（plugins/go-http の TestHTTPCases が、behavior_test.go と
-// 同じモジュールのルートに置いて走らせる）。確かめること（docs/plugin-go-http.md「インテグレーションテストの口」）:
+// 同じモジュールのルートに置いて走らせる）。確かめること（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort）:
 //
 //   - 「口の形」: すべての入口の、人が書くケース（正常と、op を呼ぶ前の失敗）を満たす型を RunHTTP に渡せば、通る。テストの名前は
 //     <op の FQN>/<結果>。例外のケースは、Hozo が作る（葉のにせものが、投げる）: <op の FQN>/<例外の名前>/<出どころ>。

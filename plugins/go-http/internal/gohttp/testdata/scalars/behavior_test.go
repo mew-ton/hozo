@@ -1,6 +1,6 @@
 // 入力 scalars の出力を動かす（plugins/go-http の TestBehavior と、要求のテスト TestRequirements の ScalarJSON が、基底 go・
 // go-valid・go-http の出力を書いたモジュールのルートに置いて走らせる）。確かめること（要求 hozo.gohttp.Requirement.ScalarJSON。
-// 持ち主は docs/plugin-go-http.md「補助」の「union の読み書き」、docs/plugin-http.md「値の JSON」）:
+// 持ち主は plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の「union の読み書き」、plugins/http/spec/http.hozo の Wire.ValueJSON）:
 //
 //   - 元が日時の核の型の scalar（一段の Stamp、二段の Moment、date の Day、time の Clock）の値は、通信の上では、元の型の JSON。
 //     request body を読むとき、結果を書くとき、例外の値を書くとき、省略可能と配列の中でも。

@@ -23,7 +23,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 | 語彙 `http` の `required` と `default`（項目がないときの扱い）。言語から、フィールドの既定値がなくなる | `server.hozo` の `@http.required @http.body lines`、`@http.query @http.default(1) page: int`（前は `page: int = 1`） | `docs/vocab.md`「`http` の語彙」、`docs/grammar.md`「model」 |
 | 語彙 `db` の `nullable`（値を持たなくてよい列） | 使っていない（表の model に、省略可能なフィールドがない）。`gen/store/db.go` の補助が、それを受け取る形（`dbOption`）になっているだけ | `docs/vocab.md`「`db` の表と、しまい方」 |
 | `go-sqlite`: デコレータの引数だけから中身を出す。複数の効果は一つのトランザクション。`SharedTable`。列ごとのコードは、型に依らず、しまい方の補助の呼び出し | `gen/store/db.go` | `docs/plugin-go-sqlite.md`「op の中身」「トランザクション」「状態をまたぐ単位の型」「しまい方」「補助」 |
-| `go-http`: フィールドごと・経路ごとのコードは、型に依らず、同じ補助の呼び出し。項目がないときの扱いは、デコレータが足す引数（`httpRequired`、`httpDefault(1)`）で決まる。成功の応答は、実行時に、返す値で決める | `gen/server/http.go` | `docs/plugin-go-http.md`「出力」「入力の読み方」「補助」 |
+| `go-http`: フィールドごと・経路ごとのコードは、型に依らず、同じ補助の呼び出し。項目がないときの扱いは、デコレータが足す引数（`httpRequired`、`httpDefault(1)`）で決まる。成功の応答は、実行時に、返す値で決める | `gen/server/http.go` | `plugins/go-http/spec/go-http.hozo` の `Requirement.Output`、`Requirement.Output` の「入力の読み方」、`Requirement.Output` の「補助」 |
 | 版 0.5 | `plugins/go-ratelimit/hozo-plugin.toml` の `protocol` は `"0.5"`。hozoc と、リポジトリのプラグインのマニフェストと、一緒に上げた | `docs/ir.md`「版」 |
 
 **この表のどれにも、実装がある**（版 0.5 の hozoc。`docs/requirements.md`「作り直しの段階」の R3）。`TestSamples` のサブテストは、最後の形で書いてあり、足りないものがあれば、名指しして飛ばす（`../README.md`「飛ばす条件」「移行の間」）。R4 の書き方を入れる前のこのサンプルでは、`check`、`files`、`go`（このモジュールの `go vet` と `go test`）と、六つの `transpilers/*` が、飛ばしも、代役もなく、すべて通っていた。今の状態は、この節の「R4 で、まだないもの」。`sample.json` に、保留を書くところはない。
@@ -41,7 +41,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 | 語彙 `db`: 引数のない `table` / `find` / `list` / `insert` / `delete`、`latest`、`transaction` | `store.hozo` の四つの状態、五つの `read`、五つの効果、`placeOrder` | `docs/vocab.md`「`db` の語彙」 |
 | 基底 `go`: `read` と効果が、状態の単位のメソッド。配線がそれを呼ぶ。`SharedState` がない | `gen/store` と `gen/storemem` の `states.go`、`ops.go`、`wiring.go` | `plugins/go/spec/go.hozo` の `Requirement.Ports` の「op の置き場」、`Requirement.Ports` の「状態の単位」、`Requirement.Wiring` の「呼び出し」 |
 | `go-sqlite`: `read` と効果の中身を、宣言から作る。`@db.transaction` の継ぎ目（マニフェストの `seams`）と、その実装 | `gen/store/db.go`、`gen/store/ops.go` の `Seams` | `docs/plugin-go-sqlite.md`「read の中身」「効果の中身」「トランザクション」 |
-| `go-http`: 例外の値を、引数の名前をキーにしたオブジェクトで返す | `gen/server/http.go` の `httpThrown`（この仕様の例外は、どれも引数を持たないので、応答は変わらない） | `docs/plugin-go-http.md`「失敗の応答」 |
+| `go-http`: 例外の値を、引数の名前をキーにしたオブジェクトで返す | `gen/server/http.go` の `httpThrown`（この仕様の例外は、どれも引数を持たないので、応答は変わらない） | `plugins/http/spec/http.hozo` の `Wire.Failure` |
 | 文書の版（`docs/ir.md`「版」） | `plugins/go-ratelimit/hozo-plugin.toml` の `protocol`。hozoc と、リポジトリのプラグインのマニフェストと、一緒に上げる | `docs/ir.md`「版」 |
 
 - **表のどの行にも、このサンプルが使う分の実装が入った**（版 0.6 の hozoc と、基底 `go`、`go-valid`、`go-sqlite`、`go-http`、サンプルの中の `go-ratelimit`）。このサンプルの `TestSamples` は、`check`、`files`、`go` と、六つの `transpilers/*` が、飛ばしも、代役もなく通る。実装が入るまでの間に、どのサブテストが通らなかったかの記録と、段階の全体の持ち主は、`../README.md`「移行の間」と、`docs/requirements.md`「作り直しの段階」の R4 の行。
@@ -117,7 +117,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 | `gen/server/inner/wiring.go` | `// match (<対象> by <分類>)` の一行に、丸括弧。`GetMyPage` と `ResendNotices` の本体: 空の `val` は `var` の一行ずつ。`disjoint` は、`// disjoint` の一行と、一つの Go のブロックで、直列。`disjoint for` は、`// disjoint` の一行と `for`。集める文は `append` | `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「文」、`Requirement.Wiring` の「match」 |
 | `gen/server/inner/ops.go`、`gen/server/ops.go`、`gen/server/inner/types.go`、`gen/server/types.go` | 足した op と model の分（`Ops`、`Leaves`、`StoreOps`、葉を呼ぶメソッド、型と、その別名） | `plugins/go/spec/go.hozo` の `Requirement.Ports`、`Requirement.Types` |
 | `gen/server/inner/validate.go` | `MyPage` の `Validate`（`user` と、省略可能な `latest`） | `docs/plugin-go-valid.md`「Validate を持つ型」「model」 |
-| `gen/server/http.go` | 二つの経路（`GET /me/page`、`POST /orders/notices`） | `docs/plugin-go-http.md` |
+| `gen/server/http.go` | 二つの経路（`GET /me/page`、`POST /orders/notices`） | `plugins/go-http/spec/go-http.hozo` |
 | `gen/store/ops.go`、`gen/store/wiring.go`、`gen/storemem/ops.go`、`gen/storemem/wiring.go` | `RecordNotice` | `plugins/go/spec/go.hozo` の `Requirement.Wiring` |
 | `app/leaves.go`、`app/server_test.go`、`app/both_test.go` | 葉 `Summarize`、`MyPage` の本体。`getMyPage` と `resendNotices` のテスト（集まる順、注文がないとき、アームの中の例外で止まること、繰り返しが、失敗した回で止まり、前の回の記録が残ること）。メソッドの一覧 | 「人が書いたもの」 |
 
@@ -165,7 +165,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
-| `gen/server/http.go` | 補助 `httpWriteResult` のコメントの一行（「値のない record」を、「値のない、インデックスの model（nil のマップ）」に） | `docs/plugin-go-http.md`「補助」 |
+| `gen/server/http.go` | 補助 `httpWriteResult` のコメントの一行（「値のない record」を、「値のない、インデックスの model（nil のマップ）」に） | `plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助」 |
 
 ### 単体テストの口で変えたこと
 
@@ -186,13 +186,13 @@ R6 の、プラグインの部分の、段 3（`docs/requirements.md`「R6 の�
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
-| `gen/server/servertest/http.go` | 足した: 八つの入口の、`<Op>HTTPCases` と `<Op>HTTPCase`、まとめの `HTTPCases`、走らせる `RunHTTP`、補助 | `docs/plugin-go-http.md`「インテグレーションテストの口」 |
+| `gen/server/servertest/http.go` | 足した: 八つの入口の、`<Op>HTTPCases` と `<Op>HTTPCase`、まとめの `HTTPCases`、走らせる `RunHTTP`、補助 | `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` |
 | `sample.json`、`gen/server/.hozoc-outputs.json` | 上のファイルを、`go-http` のファイルと、`gen/server` の記録に足した | `../README.md`「sample.json」 |
 | `app/handlertest/httpcases.go` | 足した: 口を満たす型 `HTTPCases` と、`RunCases`、`RunIncomplete`（「人が書いたもの」） | — |
 | `app/onmem/compose_test.go`、`app/onsqlite/compose_test.go` | 足した: `TestHTTPCases`、`TestIncompleteHTTPCasesAreRejected` | — |
 
 - **ほかの `gen/` のファイルは、変わらない。** 入口のパッケージの `gen/server/http.go` も、同じ。
-- 入口ごとの結果（`docs/plugin-go-http.md`「インテグレーションテストの口」の「必要なケース」）:
+- 入口ごとの結果（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「必要なケース」）:
 
 | 入口 | 結果 |
 |---|---|
@@ -241,7 +241,7 @@ R6 の、プラグインの部分の、段 4（`docs/requirements.md`「R6 の�
 | 足した、変えたもの | 中身 | 文書 |
 |---|---|---|
 | `gen/server/servertest/hozo-tests.go.json` | 基底 `go` の、テストの対応表: `RunLeaves` の、11 のテスト（`server.checkPassword/OK` など）と、`leaves.go` の行 | `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」 |
-| `gen/server/servertest/hozo-tests.go-http.json` | `go-http` の、テストの対応表: `RunHTTP` の、21 のテスト（`server.login/OK` など）と、テストのパッケージの `http.go` の行 | `docs/plugin-go-http.md`「インテグレーションテストの口」の「置き場と名前」 |
+| `gen/server/servertest/hozo-tests.go-http.json` | `go-http` の、テストの対応表: `RunHTTP` の、21 のテスト（`server.login/OK` など）と、テストのパッケージの `http.go` の行 | `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「置き場と名前」 |
 | `gen/flows/flowstest/hozo-tests.go-design.json` | `go-design` の、テストの対応表: `RunFlows` の `flows.signInAndOrder` と、`RunRequirements` の `design.Requirement.PRD_001`、`PRD_002` と、`design.go` の行 | `plugins/go-design/spec/go-design.hozo` の `Requirement.Output` |
 | `gen/flows/flowstest/design.go` | `RunRequirements` が、要求の入れ物を、その場の関数で包んで呼ぶ形にした（`t.Run("design.Requirement.PRD_001", func(t *testing.T) { c.PRD_001(t) })`。行は、三つに分かれる）。`RunRequirements` の中に、要求ごとの行を持つため | `plugins/go-design/spec/go-design.hozo` の `Requirement.RequirementPort` |
 | `gen/server/.hozoc-outputs.json`、`gen/flows/.hozoc-outputs.json`、`sample.json` | 三つの対応表を、出力先ごとの記録と、トランスパイラの `files` に足した。`sample.json` に、`tests`（`skip` と `missing`）を足した | `../README.md`「sample.json」 |
@@ -325,7 +325,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### インテグレーションテストの作り直しで変えたこと
 
-決定 D382〜D391。`go-http` の口が、にせものの上に、流れを組み立て、例外のケースを、出どころごとに、作れる限り、作る（`docs/plugin-go-http.md`「インテグレーションテストの口」）。
+決定 D382〜D391。`go-http` の口が、にせものの上に、流れを組み立て、例外のケースを、出どころごとに、作れる限り、作る（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`）。
 
 | ファイル | 変えたこと |
 |---|---|
@@ -472,7 +472,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 12. **表は `@db.table` で言う**（決定 104）: 四つの状態の `@db` を `@db.table(type.<要素の model>)` にした（`store.hozo:9-19`）。状態の型に書いてある model を、デコレータの引数でもう一度書く: 表の列を決めるのは、デコレータの引数だけ。
 13. **列のしまい方を、フィールドに書く**（決定 105）: 四つの表の model の十五のフィールドに、`@db.text`（十）、`@db.datetime`（二: `expiresAt`、`placedAt`）、`@db.date`（一: `deliverOn`）、`@db.time`（一: `deliverFrom`）、`@db.json`（一: `lines`）を付けた（`type.hozo`）。`@db.key` / `@db.unique` / `@db.ref` は、そのまま並べて書く。表にならない `OrderLine` には付けない（`lines` の列の中の JSON）。
 14. **要求のどこから読むか**（決定 107）: `LoginInput` の `@http.body body: Credentials` を `@http.bodyObj` にした（本文が、その model そのもの。通信の形は変わらない）。`PlaceOrderInput` の `@http.body lines: type.OrderLine[]` は、書き方はそのままで、意味が変わった: 項目の形なので、**本文は、配列そのものから、`{"lines":[…]}` に変わった**（違反の場所は `body[1].quantity` から `body.lines[1].quantity` に）。配列そのものを本文にする書き方は、なくなった（全体の形は、model だけ）。`@http.header(name: "Authorization")` は、名前を位置で渡す `@http.header("Authorization")` に書き直した（意味は同じ）。`@http.query page` は、名前を省いた項目の形（名前は、フィールドの名前 `page`）で、書き方も意味も変わらない（`server.hozo:15-38`）。
-15. **省略可能な戻り値の経路を足した**（決定 108）: `@http.get("/orders/latest") export fn getLatestOrder(in: AuthInput): type.Order?` と、人が書く葉 `latestOf(orders: type.Order[]): type.Order?`（`server.hozo:146-157`）。注文がなければ 204 で本文なし、あれば 200 と、その注文。成功の応答を、op の型でなく、実行時の値で決めること（`docs/plugin-http.md`「通信の形」の「成功の応答」）を、期待する出力とテストで確かめるためだけに足した。
+15. **省略可能な戻り値の経路を足した**（決定 108）: `@http.get("/orders/latest") export fn getLatestOrder(in: AuthInput): type.Order?` と、人が書く葉 `latestOf(orders: type.Order[]): type.Order?`（`server.hozo:146-157`）。注文がなければ 204 で本文なし、あれば 200 と、その注文。成功の応答を、op の型でなく、実行時の値で決めること（`plugins/http/spec/http.hozo` の `Wire.Success`）を、期待する出力とテストで確かめるためだけに足した。
 16. **なければ誤りの項目に、`@http.required` を付けた**（決定 114）: `PlaceOrderInput` の `@http.required @http.body lines: type.OrderLine[]`（`server.hozo:37`）。**振る舞いが一つ変わった**: `lines` のない `POST /orders`（本文が `{}`、または、ほかのキーだけ）は、前は、空の注文を作って 200 を返していた（本文の項目は、なくても誤りにしなかった）。今は、op を呼ばずに 400 `body lines: missing`。付けたのは、この一つ。ほかの項目の形のフィールド（三つの入力の `token` と、`page`）は、前も、なくても誤りにならなかった（`token` は省略可能で、`page` は既定値を持っていた）ので、付けていない。`LoginInput` の `body` は全体の形なので、付けられない（GOHTTP-14）。
 17. **既定値を、型の宣言から、境界のデコレータに移した**（決定 S24、115）: `GetOrdersInput` の `@http.query page: int = 1` を `@http.query @http.default(1) page: int` にした（`server.hozo:31`）。`page` のない `GET /orders` が 1 ページ目であることは、変わらない。変わったのは、1 を入れる者: 前は、基底の `NewGetOrdersInput()`（型を作る誰もが入れる）、今は、要求を読むハンドラ（`req.query("page", &in.Page, httpDefault(1))`）。`server.GetOrdersInput{}` を自分で作るコード（op を直に呼ぶテストなど）の `Page` は、0 になる。この仕様のほかのフィールドに、既定値はなかった。
 
@@ -564,7 +564,7 @@ func (s RateSeams) <Op>RateLimited(<op の形の引数>, body func(<op の形の
 | `gen/server/types/validate.go` | `go-valid`（型にメソッドを足すので、型のパッケージ） |
 | `gen/server/doc.go` `types.go` `ops.go` | `go`（入口のパッケージ: 内側の再公開と、`export` の op だけの `Ops`） |
 | `gen/server/http.go` | `go-http`（入口のパッケージ） |
-| `gen/server/servertest/http.go` `hozo-tests.go-http.json` | `go-http`（テストのパッケージ: 八つの入口の、インテグレーションテストの口と、その、テストの対応表。`docs/plugin-go-http.md`「インテグレーションテストの口」） |
+| `gen/server/servertest/http.go` `hozo-tests.go-http.json` | `go-http`（テストのパッケージ: 八つの入口の、インテグレーションテストの口と、その、テストの対応表。`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`） |
 | `gen/server/ratelimit.go` | `go-ratelimit`（入口のパッケージ） |
 | `gen/server/servertest/doc.go` `leaves.go` `hozo-tests.go.json` | `go`（テストのパッケージ: `server` の葉の op の、単体テストの口と、その、テストの対応表。`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`。`type`、`rate`、`http` は、葉の op も、述語で決まる値の分類も、にせものにするものも持たないので、テストのパッケージを持たない） |
 | `gen/http/doc.go` `types.go` | `go` |
@@ -667,7 +667,7 @@ GOTOOLCHAIN=local go run ./app/cmd/shop-sqlite   # http://localhost:8080。ユ�
 
 ## `go-http` が従う規則
 
-持ち主は `docs/plugin-go-http.md`。出すファイルは、入口のパッケージの `http.go`（この見出し）と、テストのパッケージの `http.go`（インテグレーションテストの口。「インテグレーションテストの口で変えたこと」）。**通信の上の形（要求と応答の JSON）の持ち主も、その文書の「通信の形」**で、`app/handlertest` が文字列のまま比べている JSON は、その実物。
+持ち主は `plugins/go-http/spec/go-http.hozo`。出すファイルは、入口のパッケージの `http.go`（この見出し）と、テストのパッケージの `http.go`（インテグレーションテストの口。「インテグレーションテストの口で変えたこと」）。**通信の上の形（要求と応答の JSON）の持ち主も、その文書の「通信の形」**で、`app/handlertest` が文字列のまま比べている JSON は、その実物。
 
 - この仕様では、`@http.*` の付いた op と、`server` の `export` を付けた op が、同じ六つ。`NewHandler` が受け取る `Ops` は、ハンドラが呼ぶ op ちょうど。
 - **六つのハンドラは、同じ形**（同「出力」）: `var in <Model>`、`req := httpRequest{r: r}`、フィールドごとの一行、`req.ok`、`httpValidate`、op の呼び出し、`httpWriteResult`（`gen/server/http.go:31-144`）。フィールドの読み方は四通りで、どれもデコレータとその引数だけで決まる: `req.bodyObj(&in.Body)`（`@http.bodyObj`）、`req.header("Authorization", &in.Token)`（`@http.header("Authorization")`）、`req.query("page", &in.Page, httpDefault(1))`（名前を省いた `@http.query` と、`@http.default(1)`）、`req.body("lines", &in.Lines, httpRequired)`（名前を省いた `@http.body` と、`@http.required`）。

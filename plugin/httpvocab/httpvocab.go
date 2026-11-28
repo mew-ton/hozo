@@ -19,7 +19,7 @@ import (
 	"github.com/mew-ton/hozo/plugin/validvocab"
 )
 
-// Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。docs/plugin-http.md「マニフェスト」）。
+// Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。plugins/http/hozo-plugin.toml）。
 const Namespace = "http"
 
 // 読むデコレータの FQN。@http.retry は読まない（印）。
@@ -35,7 +35,7 @@ const (
 	Required  = "http.required"
 	Default   = "http.default"
 	Status    = "http.status"
-	// BadRequestAs は、例外を、op を呼ぶ前の失敗と同じ形（http.BadRequest）で返す印（docs/plugin-http.md「失敗の応答」）。
+	// BadRequestAs は、例外を、op を呼ぶ前の失敗と同じ形（http.BadRequest）で返す印（plugins/http/spec/http.hozo の Wire.Failure）。
 	BadRequestAs = "http.badRequest"
 )
 
@@ -71,7 +71,7 @@ const (
 	InBody
 )
 
-// Word は、場所の、通信の上の名前（docs/plugin-http.md「通信の形」の「op を呼ぶ前の失敗」の、違反の path の先頭）。
+// Word は、場所の、通信の上の名前（plugins/http/spec/http.hozo の Wire.BeforeOpの、違反の path の先頭）。
 func (p Place) Word() string {
 	return [...]string{"", "header", "query", "body"}[p]
 }
@@ -135,7 +135,7 @@ func (r *Route) HasBody() bool {
 	return false
 }
 
-// Union は、通信に出せる union（docs/plugin-http.md「通信の形」の「union」）一つ。
+// Union は、通信に出せる union（plugins/http/spec/http.hozo の Wire.Union）一つ。
 type Union struct {
 	Decl *ir.Union
 	Arms []Arm
@@ -192,7 +192,7 @@ func NewReader(p *ir.Program) *Reader {
 	return &Reader{p: p, read: map[string][]Input{}, unionOf: map[string]*wireUnion{}, constOf: map[string]bool{}, seen: map[string]bool{}}
 }
 
-// Check は、仕様 p の、すべての名前空間の経路を読み解いて、診断（HTTP-*）を返す（docs/plugin-http.md「対象」「診断」）。
+// Check は、仕様 p の、すべての名前空間の経路を読み解いて、診断（HTTP-*）を返す（docs/plugin-http.md「対象」、docs/plugin-http.md「診断」）。
 // 並びは、名前空間の IR の順、その中は op の宣言順。
 func Check(p *ir.Program) []plugin.Diagnostic {
 	r := NewReader(p)
@@ -270,10 +270,10 @@ func (r *Reader) Errors() []plugin.Diagnostic { return r.errs }
 func (r *Reader) Unions() []*Union { return r.unions }
 
 // LiteralModels は、Routes が見た経路の、本文、結果、@http.status を持つ例外の引数の型の中の、リテラルの型のフィールドを持つ
-// model（最初に現れた順。union と同じ辿り方）。通信の上では、そのフィールドも、キーと値を持つ（docs/plugin-http.md「通信の形」）。
+// model（最初に現れた順。union と同じ辿り方）。通信の上では、そのフィールドも、キーと値を持つ（plugins/http/spec/http.hozo の分類 hozo.http.Wire）。
 func (r *Reader) LiteralModels() []*ir.Model { return r.consts }
 
-// LiteralJSON は、リテラル lit の JSON（docs/plugin-http.md「通信の形」の表の、リテラルの型の行）。
+// LiteralJSON は、リテラル lit の JSON（plugins/http/spec/http.hozo の分類 hozo.http.Wireの表の、リテラルの型の行）。
 func LiteralJSON(lit ir.Literal) string {
 	var v any
 	switch x := lit.(type) {
@@ -761,7 +761,7 @@ func (r *Reader) checkJSON(op *ir.Op, t ir.Type, what string) {
 	r.constsIn(t, map[string]bool{})
 	for _, u := range r.unionsIn(t, map[string]bool{}) {
 		if u.problem != "" {
-			r.errorf(CodeJSON, op.Name, "経路の op %s の%s %s が、通信に出せない union %s を中に持つ: %s（通信に出せる union の条件は、docs/plugin-http.md「通信の形」の「union」）",
+			r.errorf(CodeJSON, op.Name, "経路の op %s の%s %s が、通信に出せない union %s を中に持つ: %s（通信に出せる union の条件は、plugins/http/spec/http.hozo の Wire.Union）",
 				op.Name, what, display(t), u.decl.Name, u.problem)
 		}
 	}
@@ -842,7 +842,7 @@ func (r *Reader) constsIn(t ir.Type, visited map[string]bool) {
 	}
 }
 
-// wireUnion は、union u を、通信に出せるか調べた結果（一度だけ調べる。docs/plugin-http.md「通信の形」の「union」の三つの条件）。
+// wireUnion は、union u を、通信に出せるか調べた結果（一度だけ調べる。plugins/http/spec/http.hozo の Wire.Unionの三つの条件）。
 // 出せる union は、r.unions に足す。
 func (r *Reader) wireUnion(u *ir.Union) *wireUnion {
 	if w, ok := r.unionOf[u.Name]; ok {
@@ -922,7 +922,7 @@ func literalField(m *ir.Model, name string) ir.Literal {
 	return nil
 }
 
-// tagOf は、model のアーム（models の、nil でないもの）の印（docs/plugin-http.md「通信の形」の「union」）: すべてが持つ、同じ名前の、
+// tagOf は、model のアーム（models の、nil でないもの）の印（plugins/http/spec/http.hozo の Wire.Union）: すべてが持つ、同じ名前の、
 // リテラルの型のフィールドで、JSON の値が、アームごとに違うもの。最初の model の、フィールドの順で、最初のもの。なければ ""。
 func tagOf(models []*ir.Model) string {
 	var arms []*ir.Model

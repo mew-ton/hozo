@@ -1,4 +1,4 @@
-// docs/plugin-go-http.md「通信の形」の「union」: 印を書かず、アームの値を、そのまま書く。読む側は、決め手のキーで、アームを決める。
+// plugins/http/spec/http.hozo の Wire.Union: 印を書かず、アームの値を、そのまま書く。読む側は、決め手のキーで、アームを決める。
 
 /** 別の名前空間の model（union のアームにすると、包む型になる） */
 namespace shape {

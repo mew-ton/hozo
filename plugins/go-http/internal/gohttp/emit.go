@@ -27,7 +27,7 @@ const (
 // テストのパッケージに出すファイルの名前は TestFileName（testfile.go）。
 const FileName = "http.go"
 
-// handlerName、optionName、internalName は、このトランスパイラが入口のパッケージに足す公開の名前（docs/plugin-go-http.md「出力」）。
+// handlerName、optionName、internalName は、このトランスパイラが入口のパッケージに足す公開の名前（plugins/go-http/spec/go-http.hozo の Requirement.Output）。
 const (
 	handlerName  = "NewHandler"
 	optionName   = "HandlerOption"
@@ -37,7 +37,7 @@ const (
 // publicNames は、入口のパッケージに足す公開の名前（GOHTTP-10 が見る）。
 var publicNames = map[string]string{handlerName: "関数", optionName: "型", internalName: "関数"}
 
-// 読む語彙（標準の http。docs/plugin-go-http.md「マニフェスト」）のデコレータの FQN。持ち主は plugin/httpvocab。
+// 読む語彙（標準の http。plugins/go-http/hozo-plugin.toml）のデコレータの FQN。持ち主は plugin/httpvocab。
 const (
 	httpGet       = httpvocab.Get
 	httpPost      = httpvocab.Post
@@ -50,7 +50,7 @@ const (
 	httpStatus    = httpvocab.Status
 )
 
-// options は [emit.options.go-http]（docs/plugin-go-http.md「オプション」）。
+// options は [emit.options.go-http]（plugins/go-http/spec/go-http.hozo の Requirement.Options）。
 type options struct {
 	// Validate が true なら、入力を読んだ後、op を呼ぶ前に、入力の制約（@valid.*）を確かめる。
 	Validate bool `json:"validate"`
@@ -76,7 +76,7 @@ type Output struct {
 	Errors   []plugin.Diagnostic
 }
 
-// Emit は、要求の View の出力 (U, N) の、入口のパッケージの http.go（docs/plugin-go-http.md「出力」）と、テストのパッケージの http.go
+// Emit は、要求の View の出力 (U, N) の、入口のパッケージの http.go（plugins/go-http/spec/go-http.hozo の Requirement.Output）と、テストのパッケージの http.go
 // （同「インテグレーションテストの口」）を作る。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
@@ -133,7 +133,7 @@ func Emit(req *plugin.EmitRequest) (*Output, error) {
 		return nil, err
 	}
 	if g.kit.Blocked != "" {
-		// テストの中の組み立てを、作れない: 口を出さない（docs/plugin-go-http.md「インテグレーションテストの口」の「置き場と名前」）
+		// テストの中の組み立てを、作れない: 口を出さない（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「置き場と名前」）
 		return &Output{Files: []plugin.File{{Path: path.Join(layout.Dir, FileName), Content: content}},
 			Warnings: []plugin.Warning{{At: view.Viewer,
 				Message: fmt.Sprintf("名前空間 %s の、テストの中の組み立てを作れないので、インテグレーションテストの口（%s/%s）を出さない: %s", view.Viewer, layout.TestName, TestFileName, g.kit.Blocked)}}}, nil
@@ -143,7 +143,7 @@ func Emit(req *plugin.EmitRequest) (*Output, error) {
 		return nil, err
 	}
 	testFile := plugin.File{Path: path.Join(layout.TestDir, TestFileName), Content: test}
-	// テストの対応表（docs/plugin-go-http.md「インテグレーションテストの口」の「置き場と名前」）: 出したテキストから作る
+	// テストの対応表（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「置き場と名前」）: 出したテキストから作る
 	tests, err := golang.TestMap(testFile.Path, testFile.Content)
 	if err != nil {
 		return nil, fmt.Errorf("テストの対応表を作れない（生成器の不具合）: %w", err)
@@ -270,7 +270,7 @@ func (g *generator) check() ([]route, error) {
 // なら、M の型の置き場（docs/config.md「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない（Validate は、
 // 型の定義のパッケージにしか書けない）。並べていなくても、生成したコードはコンパイルできる（補助 httpValidate は、入力が Validate を
 // 持つかを実行時に見る）が、確かめると書いた入力が、確かめられないまま op に渡る。書いたものの食い違いなので、error にする
-// （docs/plugin-go-http.md「制約の検査」）。型（Validate を持つか）を使うのは、この整合の検査だけで、出力は変えない。
+// （plugins/go-http/spec/go-http.hozo の Requirement.Validation）。型（Validate を持つか）を使うのは、この整合の検査だけで、出力は変えない。
 // N の model は、自分の単位が go-valid を並べている（CFG-19）。置き場は、View だけから求まる（govalid.Unlisted）。
 func (g *generator) checkValidateHome(op *ir.Op, m *ir.Model) {
 	ns := g.declNS[m.Name]
@@ -323,7 +323,7 @@ func argLiteral(app *ir.Application, param string) (ir.Literal, bool) {
 }
 
 // statuses は、経路 routes の op のどれかが投げうる例外（Op.signature.exceptions）のうち、@http.status を持つもの。
-// 最初に現れた順（op の宣言順、その中は exceptions の順。docs/plugin-go-http.md「補助」）。求めるのは httpvocab.Statuses。
+// 最初に現れた順（op の宣言順、その中は exceptions の順。plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」）。求めるのは httpvocab.Statuses。
 func (g *generator) statuses(routes []route) []status {
 	read := make([]httpvocab.Route, len(routes))
 	for i := range routes {
@@ -373,7 +373,7 @@ func isArray(t ir.Type) bool {
 	return ok
 }
 
-// options は [emit.options.go-http]（docs/plugin-go-http.md「オプション」）を読む。GOHTTP-9 を集める: 知らないキーと、型の違う値
+// options は [emit.options.go-http]（plugins/go-http/spec/go-http.hozo の Requirement.Options）を読む。GOHTTP-9 を集める: 知らないキーと、型の違う値
 // （maxBodyBytes では、正の整数でない値も）。型の違うキーは、ないものとして（既定で）読む。
 func (g *generator) options(req *plugin.EmitRequest) options {
 	var opts options

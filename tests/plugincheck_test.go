@@ -182,7 +182,7 @@ func wantVocabularyDiagnostics(t *testing.T, out, code string, lines []string) {
 
 // TestVocabularyDiagnosticsWithoutUnits は、語彙のプラグインが、出力の単位がなくても、働くこと（docs/plugin-protocol.md
 // 「語彙のプラグイン」、決定 D410）: 単位を一つも持たない設定の仕様が、通信に出せない union を、経路に
-// 使っていれば（HTTP-5。docs/plugin-http.md「通信の形」の「union」）、hozoc build --no-emit が、本物の語彙のプラグイン http の診断を、
+// 使っていれば（HTTP-5。plugins/http/spec/http.hozo の Wire.Union）、hozoc build --no-emit が、本物の語彙のプラグイン http の診断を、
 // 位置と一緒に出して、0 でない終了コードで終わる。
 func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
 	root, lines := vocabularyProject(t, "httpvocab", "http5", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\n")

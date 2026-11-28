@@ -321,5 +321,29 @@ namespace hozo.decisions {
      */
     @adr.proposed
     D815;
+
+    /**
+     * http の持ち主を、文書 docs/plugin-http.md と docs/plugin-go-http.md から、プラグインのファイルに移した（D807、D810）。
+     * 語彙 http の、言語に依らない約束（通信の上の形: request と応答の形）は、語彙のプラグイン http が配る仕様
+     * plugins/http/spec/http.hozo の分類 hozo.http.Wire のケース（マニフェストの vocabulary に書く）。go-http が出す Go のコードの形と
+     * 振る舞い（オプション、出力、制約の検査、インテグレーションテストの口）は、go-http 自身の仕様 plugins/go-http/spec/go-http.hozo の
+     * 要求 hozo.gohttp.Requirement のケース（文書の写しだった五つのケースは、そのまま残し、決まりの全文のあるケースを名指しする）。
+     * go-http のプロジェクトは、設定の vocabularies に http と書いて（D815）、hozo.http.Wire を読み、go-design が、二つの分類の
+     * ケースごとに、テストの入れ物の口を作る。満たすのは、go-http の単体テスト。マニフェストの持ち主は、それぞれの hozo-plugin.toml。
+     * 二つの文書に残したのは、対象（どの op が経路か、何を受け付けないか）と、診断の補足だけ。
+     *
+     * @adr.context 通信の上の形は、言語に依らない約束で、サーバーを出すトランスパイラも、クライアントを出すトランスパイラも、これに
+     * 合わせる。持ち主は docs/plugin-http.md で、確かめていたのは、go-http の、生成したコードを動かすテストだった。
+     * @adr.consequence 語彙 http を実装する、別の言語のトランスパイラも、同じ分類 hozo.http.Wire を読んで、同じ要求を満たす形にできる。
+     * 生成したコードを動かすテスト（入力の behavior_test.go）は、どれも、どれかの要求から走る（TestEveryBehaviorIsRequired）。
+     * go-http が出す、テストの補助のコメントの名指しが、分類 hozo.http.Wire のケースを指す形に変わる（ゴールデンと、サンプルの
+     * 期待する出力を、同じ文言に直した）。同梱の語彙のファイル vocab/http.hozo と、その意味（docs/vocab.md「`http` の語彙」）は、
+     * 動かしていない（標準の語彙のまとまりで移す）。
+     * @adr.alternative 通信の上の形も、go-http の仕様に置く: 言語に依らない約束が、Go のプラグインの持ち物になり、別の言語の実装を
+     *   足すときに、置き直しが要る
+     * @adr.alternative 通信の上の形を、ルートの仕様（spec/）に置く: プラグインのことを、ルートに集めることになる
+     */
+    @adr.proposed
+    D816;
   }
 }

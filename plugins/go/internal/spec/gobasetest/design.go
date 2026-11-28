@@ -113,23 +113,23 @@ type Requirements interface {
 	//
 	// 分けた出力の入口のファイルは、内側の同じ名前のファイルの再公開: `doc.go`（N のパッケージのコメント）、`types.go`、`ops.go`（入口の `Ops`、`Leaves` と `<Ns>Ops` と `Seams` の別名、`New`）、`states.go`、`classify.go`。`wiring.go` はない。内側のファイルに再公開するものがなければ、入口のファイルも作らない。
 	//
-	// テストのパッケージ（Requirement.UnitTestPortの「テストのパッケージ」）のファイルは、`doc.go`（パッケージのコメント）、`leaves.go`（葉の op の口）、`classify.go`（分類の判定の口）、`fakes.go`（にせものと、テストの中の組み立て。Requirement.Fakes）、`hozo-tests.go.json`（テストの対応表。Go のファイルではないので、先頭の行も、整形もない。Requirement.UnitTestPort の「テストの対応表」）。中身がなければ作らず、`leaves.go` も `classify.go` も `fakes.go` もなければ、パッケージそのものを作らない。
+	// テストのパッケージ（Requirement.UnitTestPort の「テストのパッケージ」）のファイルは、`doc.go`（パッケージのコメント）、`leaves.go`（葉の op の口）、`classify.go`（分類の判定の口）、`fakes.go`（にせものと、テストの中の組み立て。Requirement.Fakes）、`hozo-tests.go.json`（テストの対応表。Go のファイルではないので、先頭の行も、整形もない。Requirement.UnitTestPort の「テストの対応表」）。中身がなければ作らず、`leaves.go` も `classify.go` も `fakes.go` もなければ、パッケージそのものを作らない。
 	//
 	// ### 相乗りのファイル
 	//
 	// `go` に相乗りするトランスパイラの決まり。どれも、プラグインどうしで当たらないようにするためのもの。
 	//
 	// - ファイルは、**入口のパッケージ**（`<Dir(U, N)>/`）に、プラグインごとに決めた名前のファイル一つで置く。型にメソッドを足すもの（`go-valid` の `Validate`）だけは、Go がメソッドを、型を定義したパッケージにしか書かせないので、**型のパッケージ**（「型のパッケージ」。関数を持たない名前空間では、入口のパッケージ）に置く。自分のパッケージを持つもの（`go-cli`）は、`<Dir(U, N)>/` の下の、プラグインごとに決めたディレクトリに置く。
-	// - 基底のファイル名（`doc.go`、`types.go`、`ops.go`、`states.go`、`classify.go`、`wiring.go`）と、ディレクトリ名 `inner`、`types` は使わない。テストのパッケージ（Requirement.UnitTestPortの「テストのパッケージ」）の中では、基底のファイル名 `doc.go`、`leaves.go`、`classify.go`、`fakes.go`、`hozo-tests.go.json` を使わない。
+	// - 基底のファイル名（`doc.go`、`types.go`、`ops.go`、`states.go`、`classify.go`、`wiring.go`）と、ディレクトリ名 `inner`、`types` は使わない。テストのパッケージ（Requirement.UnitTestPort の「テストのパッケージ」）の中では、基底のファイル名 `doc.go`、`leaves.go`、`classify.go`、`fakes.go`、`hozo-tests.go.json` を使わない。
 	// - パッケージに足す非公開の名前には、プラグインごとの前置きを付ける。公開の名前は、プラグインの文書に並べる。
-	// - **テストのコード**（`testing` を import するコード。自分の層を通すテストを受け取る口と、それを走らせる関数）は、入口にも、定義のパッケージにも置かず、N の**テストのパッケージ**（Requirement.UnitTestPortの「テストのパッケージ」）に、プラグインごとに決めた名前のファイル一つで置く。ファイルの決まり（N の入口のパッケージを、いつも名前を書いて import する。import の名前に使わない識別子を、`Imports.Reserve` に渡す。失敗の文面は英語）は、基底のファイルと同じで、非公開の名前の前置きも、同じものを使う。基底が、そのパッケージを作らない出力でも、置いてよい（`doc.go` は、基底が、口か、にせものを出すときにだけ、ある）。テストのパッケージの、基底の公開の名前の一覧は、`golang.PublicTestNames`（`docs/packages.md`「`plugin/golang`（公開）」）で求め、当たれば、自分の診断で報告する。
+	// - **テストのコード**（`testing` を import するコード。自分の層を通すテストを受け取る口と、それを走らせる関数）は、入口にも、定義のパッケージにも置かず、N の**テストのパッケージ**（Requirement.UnitTestPort の「テストのパッケージ」）に、プラグインごとに決めた名前のファイル一つで置く。ファイルの決まり（N の入口のパッケージを、いつも名前を書いて import する。import の名前に使わない識別子を、`Imports.Reserve` に渡す。失敗の文面は英語）は、基底のファイルと同じで、非公開の名前の前置きも、同じものを使う。基底が、そのパッケージを作らない出力でも、置いてよい（`doc.go` は、基底が、口か、にせものを出すときにだけ、ある）。テストのパッケージの、基底の公開の名前の一覧は、`golang.PublicTestNames`（`docs/packages.md`「`plugin/golang`（公開）」）で求め、当たれば、自分の診断で報告する。
 	//
 	// | トランスパイラ | ファイル | 置くパッケージ | 非公開の名前の前置き | 文書 |
 	// |---|---|---|---|---|
 	// | `go-valid` | `validate.go` | 型 | `valid` | `docs/plugin-go-valid.md` |
 	// | `go-sqlite` | `db.go` | 入口 | `db` | `docs/plugin-go-sqlite.md` |
-	// | `go-http` | `http.go` | 入口 | `http` | `docs/plugin-go-http.md` |
-	// | `go-http` | `http.go` | テスト | `http` | `docs/plugin-go-http.md`「インテグレーションテストの口」 |
+	// | `go-http` | `http.go` | 入口 | `http` | plugins/go-http/spec/go-http.hozo |
+	// | `go-http` | `http.go` | テスト | `http` | plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort |
 	// | `go-cli` | `cli/cli.go`（パッケージ `cli`） | 自分のパッケージ | — | `docs/plugin-go-cli.md` |
 	// | `go-design` | `design.go` | テスト | `design` | `plugins/go-design/spec/go-design.hozo` の `Requirement.Output` |
 	//
@@ -203,9 +203,9 @@ type Requirements interface {
 	// - フィールドは `Model.fields` の順。フィールドの説明は、フィールドの前の行のコメント。
 	// - **継承した model**（`Model.extends`）は、元の model とは別の、普通の構造体。フィールドは展開済みの `fields`（なくしたフィールドは、もうない）。元の model から写す関数は出さない。コメントに継承の一行を足す（Requirement.Comments）。
 	// - union のアームの合成 model には、union のマーカーメソッドを足す（「union」）。
-	// - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.Wiring の「値」。JSON などの、外の形に、その値を読み書きするのは、その形を持つ相乗り（`go-http` は `docs/plugin-go-http.md`「補助」の「union の読み書き」）。
+	// - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.Wiring の「値」。JSON などの、外の形に、その値を読み書きするのは、その形を持つ相乗り（`go-http` は plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の「union の読み書き」）。
 	// - **インデックスの model**（`Model.index`。`docs/types.md`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。値のないマップ（`nil`）は、空の構造と同じに扱う。
-	// - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 S24）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（`docs/plugin-go-http.md`「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.Arguments`）。
+	// - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 S24）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（plugins/go-http/spec/go-http.hozo の Requirement.Output の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.Arguments`）。
 	//
 	// この節の細部は、決定 D777 が決めた。
 	//
@@ -272,7 +272,7 @@ type Requirements interface {
 	// const EffectCreateUser runtime.Effect = "store.createUser"
 	// ```
 	//
-	// 効果ごとに、この定数一つ。効果を行うメソッドは、定数とは別に、宛先の単位に出す（Requirement.Ports の「状態の単位」）。宛先が分類の遷移（`Effect.target` が `transition`）の効果は、コメントの末尾に一行足す: `// effects <宛先の FQN> as <前> -> <後>`（ケースの集合は `any` か `A, B`）。行の遷移を持つ効果（`Effect.row`。`docs/check.md`「行の遷移」）は、コメントの末尾に一行足す: `// [<絞り込んだ引数の表示>、]effects <状態の FQN>.<post / put / delete> <行の遷移の表示>`（表示の形はRequirement.Commentsの「行の遷移の表示」「絞り込んだ引数の表示」）。
+	// 効果ごとに、この定数一つ。効果を行うメソッドは、定数とは別に、宛先の単位に出す（Requirement.Ports の「状態の単位」）。宛先が分類の遷移（`Effect.target` が `transition`）の効果は、コメントの末尾に一行足す: `// effects <宛先の FQN> as <前> -> <後>`（ケースの集合は `any` か `A, B`）。行の遷移を持つ効果（`Effect.row`。`docs/check.md`「行の遷移」）は、コメントの末尾に一行足す: `// [<絞り込んだ引数の表示>、]effects <状態の FQN>.<post / put / delete> <行の遷移の表示>`（表示の形はRequirement.Comments の「行の遷移の表示」「絞り込んだ引数の表示」）。
 	//
 	// ```go
 	// // EffectStartProduction は作り始める
@@ -411,8 +411,8 @@ type Requirements interface {
 	// - 生成した配線が呼ぶ形で決まる問い合わせは `Get` だけ（Requirement.Wiring の「状態の参照」）。`IsEmpty` は、テストと人のコードのためのもの。
 	// - **形で決まる命令を、呼ばれているものだけにする**のは、実装する者に、誰も呼ばない操作を書かせないため（別の名前空間の口 `<M>Ops` と同じ決め方）。問い合わせと違って、テストが効果の結果を見るのには要らない。配線の本体を書き換えて、直に呼ぶ操作が増えれば、単位のメソッドが増え、実装は、渡すところでコンパイルできなくなる。
 	// - **`read` と効果を、呼ばれていなくても出す**のは、宣言が、その状態にできることの約束だから（`docs/check.md`「read と効果」）。`read` の引数と結果の型、効果の引数は、宣言に書かれたままで、基底は、宛先の状態の型と照らさない（照らすのは、デコレータを読む相乗り）。
-	// - **例外を投げる効果**（`Effect.throws`。`docs/check.md`「read と効果」）も、宛先の単位のメソッドで、形は、ほかの効果と同じ。実装は、例外を、`error` として、値で返す（Requirement.Types の「exception」）。配線は、ほかの呼び出しの失敗と同じに、そのまま返す（Requirement.Wiring の「呼び出し」）。基底が `throws` から出すのは、単位のメソッドのコメントだけ（Requirement.Commentsの「状態の単位のメソッド」）。
-	// - **行の遷移を持つ効果**（`Effect.row`）も、宛先の単位のメソッドで、形は、ほかの効果と同じ（引数は `Effect.params` の並びのまま。行の引数も、ただの引数）。基底が行の遷移から出すのは、コメントだけ: 効果の定数の一行（Requirement.Types の「effect」）と、単位のメソッドのコメントの宛先（Requirement.Commentsの「状態の単位のメソッド」）。**出さないもの**: 効果の後で、行が、言ったケースにあるかを確かめるコード、遷移の表。メソッドの中身が、宣言のとおりに行を変えることは、実装する者（相乗りか、人）が担う。
+	// - **例外を投げる効果**（`Effect.throws`。`docs/check.md`「read と効果」）も、宛先の単位のメソッドで、形は、ほかの効果と同じ。実装は、例外を、`error` として、値で返す（Requirement.Types の「exception」）。配線は、ほかの呼び出しの失敗と同じに、そのまま返す（Requirement.Wiring の「呼び出し」）。基底が `throws` から出すのは、単位のメソッドのコメントだけ（Requirement.Comments の「状態の単位のメソッド」）。
+	// - **行の遷移を持つ効果**（`Effect.row`）も、宛先の単位のメソッドで、形は、ほかの効果と同じ（引数は `Effect.params` の並びのまま。行の引数も、ただの引数）。基底が行の遷移から出すのは、コメントだけ: 効果の定数の一行（Requirement.Types の「effect」）と、単位のメソッドのコメントの宛先（Requirement.Comments の「状態の単位のメソッド」）。**出さないもの**: 効果の後で、行が、言ったケースにあるかを確かめるコード、遷移の表。メソッドの中身が、宣言のとおりに行を変えることは、実装する者（相乗りか、人）が担う。
 	// - **絞り込んだ引数を持つ効果**は、入口で、引数のケースを確かめる（「効果の入口の確かめ」）。単位のインターフェースの形は、変わらない。
 	// - **述語で決まる状態の分類** C も、同じ形の単位 `<C>State` を持つ。メソッドは、ケースごとの述語（宣言順。どのケースも持つ: Requirement.Wiring の「分類」。`<ケース名>(ctx context.Context) (bool, error)`）、命令（その分類の遷移を宛先にする効果。宣言順）。型で決まる状態の分類は、単位を持たない。
 	// - 二つの基底の状態にまたがるものは、ない: `read` の宛先は基底の状態一つ（`docs/check.md`「read の宛先」）、効果の宛先は一つの状態の一つの変化（同「効果の宛先」）。二つの状態を一緒に変える処理は、二つの効果を呼ぶ配線で書く。
@@ -479,7 +479,7 @@ type Requirements interface {
 	// ```
 	//
 	// - 単位の対象の配線が呼ぶ別の名前空間 M ごとに一つ、インターフェース `<M>Ops`。メソッドは、M の op のうち、**単位の対象の配線が呼ぶものだけ**。並びは M の宣言順。
-	// - メソッドの形は、相手の op の宣言からRequirement.OpShapeで決める（引数は相手の `Op.params` のまま）。相手の出力の `Ops`（`export` の op をすべて持つ。呼べるのは `export` の op だけ。NS-5）が、型を共有していれば、そのまま満たす: `store.New(…)` の戻り値を、`server.New` の引数 `store` に渡せる。足りない op はコンパイルエラーになる。
+	// - メソッドの形は、相手の op の宣言からRequirement.OpShape で決める（引数は相手の `Op.params` のまま）。相手の出力の `Ops`（`export` の op をすべて持つ。呼べるのは `export` の op だけ。NS-5）が、型を共有していれば、そのまま満たす: `store.New(…)` の戻り値を、`server.New` の引数 `store` に渡せる。足りない op はコンパイルエラーになる。
 	// - 相手が出力を持たない名前空間（単位を置かない、人の操作や外部の仕組み）でも同じで、人かテストが、このインターフェースを満たす型を書く。
 	// - 相手の op そのものは import しない。import するのは、引数と戻り値の型だけ。
 	//
@@ -738,8 +738,8 @@ type Requirements interface {
 	// ```
 	//
 	// - **`try` のブロック**は、`func(ctx context.Context) error { … }(ctx)`: 基底が出すほかの関数と同じに、`ctx` を取り、`error` を返す（Requirement.OpShape）。中の文は、「文」の表のまま。違いは、失敗の扱いが、`return err`（関数の戻り値は `error` だけ）になることと、最後に `return nil` を置くこと。外の `val` に値を入れる文は、外の変数に、そのまま入れる（関数は、外の変数を、捕まえる）。
-	// - **受けた失敗の変数**は `caught`（メソッドの中の名前と当たれば、Requirement.Namesの規則で、末尾に `_`）。
-	// - **受けるのは、仕様の例外だけ**: `var e runtime.Exception` と `errors.As(caught, &e)`（パッケージ runtime の説明（runtime/doc.go）の `Exception`）。当たらなければ（仕様にない失敗）、`return <零値>, caught` で、そのまま返す。変数の名前は、仕様の `e` を、Requirement.Namesの規則で直したもの。
+	// - **受けた失敗の変数**は `caught`（メソッドの中の名前と当たれば、Requirement.Names の規則で、末尾に `_`）。
+	// - **受けるのは、仕様の例外だけ**: `var e runtime.Exception` と `errors.As(caught, &e)`（パッケージ runtime の説明（runtime/doc.go）の `Exception`）。当たらなければ（仕様にない失敗）、`return <零値>, caught` で、そのまま返す。変数の名前は、仕様の `e` を、Requirement.Names の規則で直したもの。
 	// - **`catch` のブロックの文**は、「文」の表のまま。`throw e` は `return <零値>, caught`（受けた失敗を、包み直さずに返す）。`throw 例外` の文は `return <零値>, <例外の値>`（「match」の `throw` と同じ値）。
 	// - **受けた例外の `match (e by C)`**（`catch (e by C) { … }` も、同じ IR）は、`// match (e by <分類>)` の一行と、型の `switch`。アームは、書いた順で、アームごとに、`case` 一つ: そのアームが受けるケースの例外（`Classify.cases[].exceptions`）の型を、分類の宣言の順に並べ、後ろに、ケースの名前のコメントを付ける。残りのケース（`rest`）を受けるアームは `default`。残りのケースがない分類では、`default` は `return <零値>, caught`（どのケースにも当たらない、仕様の例外は、MATCH-10 を通った仕様では、実装が、仕様にない例外を返したときにしか、来ない。そのまま返す）。アームの本体は、「match」の、文の `match` のアームと同じ（呼び出しは、失敗の扱いつき。`none` は、何も書かない）。
 	//
@@ -816,7 +816,7 @@ type Requirements interface {
 	// - **二つに分ける形**（`if`）は、アームを書いた順によらず、値のある場合（絞り込みが `literal` なら、真の側）を `if` の枝にする。`return match` では、`else` を書かず、もう一方をそのまま後ろに続ける（どの枝も `return` で終わる）。それ以外では `if … { … } else { … }`。枝の中身がないとき（文の `match` の `none` のアーム）は、その枝を書かない（`if` の枝がなければ、条件を逆にして `if <対象> == nil` / `if len(<対象>) == 0` / `if !<対象>` にする）。分類の誤りの枝も、もう一方の枝として、同じに置く（`return match` なら後ろに続け、それ以外なら `else` の枝。中身がなくなることはない）。一つのアームが両方のケースを受けていれば（`Empty, HasItems => f();`）、分けずに、そのアームの本体だけを書く。
 	// - **三つに分ける形**（絞り込みが `literal` で、対象の型が `boolean?`）は、式のない `switch`。三つの側を、真、偽、値がない、の順に見て、同じアームが受ける側（ケースのない側どうしは、分類の誤りの枝）を、一つの節にまとめる。節の並びは、まとめた側の、最初のものの順。**最後の節は `default:`**。ほかの節は `case <条件>:` で、条件は、まとめた側で決まる: 真だけなら `<対象> != nil && *<対象>`、偽だけなら `<対象> != nil && !*<対象>`、真と偽なら `<対象> != nil`、真と値がないなら `<対象> == nil || *<対象>`。三つの側を、一つのアームが受けていれば、分けずに、そのアームの本体だけを書く。節の頭のコメントは、二つに分ける形の枝と同じ（`// <ケース名>: <対象> は <型>`）。どの節も関数を抜けるとき（`return match` を含む）は、後ろに何も置かない（`default:` があるので、Go は、関数の終わりの `return` を求めない）。
 	// - **`switch` の形**は、アームごとに `case` を一つ。並びは、アームが受ける最初のケース（`MatchArm.cases` の先頭）の、分類の宣言での順。複数のケースを受けるアームは `case A, B:`。述語で決まる分類の `switch k<n>` は `default:` の節を持たず、どの節も関数を抜けるとき（`return match` と、すべてのアームが `throw` か「返らない」呼び出しの `match`）は、後ろに `return <零値>, &runtime.ClassificationError{Classify: "<分類の FQN>"}` を置く（判定関数が先に同じ誤りを返すので、ここには来ない。Go が、関数の終わりの `return` を求めるため）。型の `switch` は、`default:` の節（分類の誤りの枝）が関数を抜けるので、後ろには何も置かない。
-	// - それぞれの枝（`if` の枝、後ろに続く部分、`else` の枝）の頭に、ケースの名前をコメントで書く: `// <ケース名>`（複数なら `, ` でつなぐ。残りのケースは、ほかのケースと同じく、その名前。`else` のアームは、受けるケースの名前）。対象が絞り込まれるアームは `// <ケース名>: <対象> は <型>`（型の書き方はRequirement.Commentsの「型の表示」）。絞り込まれるアームとは、`narrowed` の型の表示が、外での型の表示と違うアーム: ケースで絞っただけで、もとの型が同じアーム（`case` の `of` が、外と同じ）は、Go の型が変わらないので、数えない。`switch` の節には書かない（`case` が名前を持つ）。
+	// - それぞれの枝（`if` の枝、後ろに続く部分、`else` の枝）の頭に、ケースの名前をコメントで書く: `// <ケース名>`（複数なら `, ` でつなぐ。残りのケースは、ほかのケースと同じく、その名前。`else` のアームは、受けるケースの名前）。対象が絞り込まれるアームは `// <ケース名>: <対象> は <型>`（型の書き方はRequirement.Comments の「型の表示」）。絞り込まれるアームとは、`narrowed` の型の表示が、外での型の表示と違うアーム: ケースで絞っただけで、もとの型が同じアーム（`case` の `of` が、外と同じ）は、Go の型が変わらないので、数えない。`switch` の節には書かない（`case` が名前を持つ）。
 	//
 	// **絞り込んだ値**（アームの中で、対象と同じ `Atom` を値として使う位置の式。フィールドを読むだけなら、Go がポインタを辿るので、元の式のまま）:
 	//
@@ -939,7 +939,7 @@ type Requirements interface {
 	//
 	// **継ぎ目を持つ op** は、N の単位の対象の op のうち、単位の継ぎ目（`View.config.seams` のキー）にあるデコレータが付いたもの。付いているかは `Op.decorators` の `Application.decorator` で見る（名前付きデコレータは展開済み）。葉か配線か、`export` の有無にはよらない。単位の対象でない op（本体のない op として出すもの。Requirement.Targets）と、op 以外の宣言への適用は、継ぎ目を持たない。
 	//
-	// 継ぎ目を持つ op は、**二層**で出す: op の**中身**と、継ぎ目に制御を渡す**外側**。継ぎ目は、インターフェース `Seams` のメソッドで、実装は `New` の位置引数で受け取る（Requirement.Portsと同じ作法）。
+	// 継ぎ目を持つ op は、**二層**で出す: op の**中身**と、継ぎ目に制御を渡す**外側**。継ぎ目は、インターフェース `Seams` のメソッドで、実装は `New` の位置引数で受け取る（Requirement.Ports と同じ作法）。
 	//
 	// ```go
 	// // ops.go
@@ -978,11 +978,11 @@ type Requirements interface {
 	//
 	// | op の置き場 | 中身 | 外側が渡す式 |
 	// |---|---|---|
-	// | 1（配線） | `wiring.go` の、`ops` のメソッド `<op>Body`。本体はRequirement.Wiringの規則のまま | `o.<op>Body` |
+	// | 1（配線） | `wiring.go` の、`ops` のメソッド `<op>Body`。本体はRequirement.Wiring の規則のまま | `o.<op>Body` |
 	// | 2（`never` を返す op） | `ops.go` の、外側のすぐ後ろの、`ops` のメソッド `<op>Body`: `return <例外の型>{}` | `o.<op>Body` |
 	// | 3（葉） | `Leaves` のメソッド。**名前は op 名のまま** | `o.leaves.<Op>`（メソッドの値） |
 	//
-	// - **中身の名前**（`<op>Body`: op 名の先頭を小文字にして `Body` を付けた、非公開の名前）を持つのは、基底が中身を出す op（配線と、`never` を返す op）だけ。形（引数と戻り値）は op の形のまま。どのインターフェースにも現れない。当たる名前はRequirement.Namesの GO-2。
+	// - **中身の名前**（`<op>Body`: op 名の先頭を小文字にして `Body` を付けた、非公開の名前）を持つのは、基底が中身を出す op（配線と、`never` を返す op）だけ。形（引数と戻り値）は op の形のまま。どのインターフェースにも現れない。当たる名前はRequirement.Names の GO-2。
 	// - **葉の実装のメソッドに、中身の名前を付けない**のは、口（`Leaves`）の形を、継ぎ目の有無で変えないため。継ぎ目は、単位にどのトランスパイラを並べたかで決まり、同じ名前空間でも単位ごとに違いうる。口の名前がそれで変われば、人の実装が、関係のないトランスパイラの宣言で壊れる。口のメソッドを直に呼べば継ぎ目を通らないが、それは実装を呼ぶことで、op を呼ぶことではない。op を呼ぶのは、`Ops` のメソッド（外側）。
 	// - 継ぎ目が掛かるのは op だけで、`read` と効果には掛からない（「継ぎ目を持つ op」は op）。配線の中身が呼ぶ `read` と効果は、状態の単位のメソッドを、そのまま呼ぶ。
 	// - 継ぎ目を持つ配線の中から、別の op を呼ぶ書き方は変わらない（Requirement.Wiring の「呼び出し」）。継ぎ目を持つ op を、同じ名前空間の配線から呼ぶと（`o.<Op>(…)`）、外側を通る。
@@ -1000,7 +1000,7 @@ type Requirements interface {
 	// | 戻り値 | op の形の戻り値 |
 	//
 	// - 継ぎ目のメソッドも `body` も、op と同じに、いつも `ctx` を取り、`error` を返す（Requirement.OpShape）。
-	// - `body` の関数の型には、引数の名前も書く（op の引数の局所の名前）。`body` という名前が op の引数の局所の名前と当たれば、当たらなくなるまで、`body` の方の末尾に `_` を足す（Requirement.Namesの、生成したコードが作る名前の規則）。
+	// - `body` の関数の型には、引数の名前も書く（op の引数の局所の名前）。`body` という名前が op の引数の局所の名前と当たれば、当たらなくなるまで、`body` の方の末尾に `_` を足す（Requirement.Names の、生成したコードが作る名前の規則）。
 	// - 基底は、デコレータの引数（`Application.args`）を継ぎ目に渡さない。中身を出すトランスパイラが `View` から読んで、自分のコードに書く。
 	//
 	// ### 外側
@@ -1094,15 +1094,15 @@ type Requirements interface {
 	//
 	// ```
 	//
-	// - **外側のメソッド**は、適用ごとに一つ。名前は、継ぎ目のメソッドの名前（Requirement.Seams の「Seams」）の、先頭を小文字にしたもの（op `getMe` と `server.audited` → `getMeServerAudited`）。非公開で、形（引数と戻り値）は、op の形のまま。置き場は `wiring.go`: 配線の op なら、その op の中身のメソッドの、すぐ後ろ。そのほかの op（葉、`never` を返す op）なら、op の宣言順の、その位置。当たる名前はRequirement.Namesの GO-2。
-	// - **本体は、Requirement.Wiringの規則で書く。** 本体の中の名前は、op の配線が書いたのと、同じ式になる: 同じ名前空間の op は `o.<Op>(…)`、別の名前空間の op は `o.<名前空間の引数名>.<Op>(…)`（Requirement.Ports の「別の名前空間の op」の口に、その op が並ぶ）、`read` と効果は、状態の単位のメソッド。
+	// - **外側のメソッド**は、適用ごとに一つ。名前は、継ぎ目のメソッドの名前（Requirement.Seams の「Seams」）の、先頭を小文字にしたもの（op `getMe` と `server.audited` → `getMeServerAudited`）。非公開で、形（引数と戻り値）は、op の形のまま。置き場は `wiring.go`: 配線の op なら、その op の中身のメソッドの、すぐ後ろ。そのほかの op（葉、`never` を返す op）なら、op の宣言順の、その位置。当たる名前はRequirement.Names の GO-2。
+	// - **本体は、Requirement.Wiring の規則で書く。** 本体の中の名前は、op の配線が書いたのと、同じ式になる: 同じ名前空間の op は `o.<Op>(…)`、別の名前空間の op は `o.<名前空間の引数名>.<Op>(…)`（Requirement.Ports の「別の名前空間の op」の口に、その op が並ぶ）、`read` と効果は、状態の単位のメソッド。
 	// - **包んだ関数の呼び出し（仕様の `next()`。`docs/grammar.md`「デコレータの本体」）は、内側を、op の引数のまま呼ぶ式**になる: 内側が、op の中身なら `o.<op>Body(ctx, …)`（葉なら `o.leaves.<Op>(ctx, …)`）、本体のある別のデコレータなら、その外側のメソッド、継ぎ目なら `o.seams.<継ぎ目>(ctx, …, <その内側>)`。
 	// - **op が値を返すとき**、包んだ関数の呼び出し の結果を、そのまま返す: 包んだ関数の呼び出し が、本体の最後の文（か、最後の文の `match` のアーム）なら `return <内側の呼び出し>`。後ろに文が続くなら、結果を `result` に受けて、最後に `return result, nil`。値を返さない op では、包んだ関数の呼び出し は、ふつうの、値のない呼び出しと同じ。
 	// - **包んだ関数の呼び出しのアームを持つ `match` の後ろに、文が続くとき**も、同じ: 値を返す op では、`var result <型>` を置き、包んだ関数の呼び出し のアームが `result` に入れ（内側が失敗すれば、その場で、失敗を返す）、`throw` のアームは、その場で、失敗を返し、最後に `return result, nil`。
 	// - **`never` を返す op** では、包んだ関数の呼び出し は、「返らない」呼び出しと同じ（Requirement.Wiring の「文」）: `return <内側の呼び出し>`（op の形は、`error` だけを返す）。後ろに文を持つデコレータは、付けられない（`docs/check.md`「デコレータ」の DEC-25）。
 	// - **デコレータの、値の引数**は、適用に書いたリテラルを、Requirement.Wiring の「値」の規則で、その場に書く。渡されていない省略可能な引数は `nil`。
-	// - **中身の名前**（`<op>Body`）は、継ぎ目を持つ op と同じに、基底が中身を出す op（配線と、`never` を返す op）が、包むデコレータを一つでも持てば、付く（Requirement.Seamsの「中身」）。
-	// - **コメントの言い方**: 包むものに、本体のあるデコレータが一つでもあれば、外側と中身のコメントは、Requirement.Seamsの代わりにRequirement.Decoratorsと言う（`Logout は、デコレータ（@server.audited）を通して、中身（o.logoutBody）を呼ぶ。`、`logoutBody は op server.logout の中身（配線の本体）。外側の Logout が、デコレータを通して呼ぶ。`）。
+	// - **中身の名前**（`<op>Body`）は、継ぎ目を持つ op と同じに、基底が中身を出す op（配線と、`never` を返す op）が、包むデコレータを一つでも持てば、付く（Requirement.Seams の「中身」）。
+	// - **コメントの言い方**: 包むものに、本体のあるデコレータが一つでもあれば、外側と中身のコメントは、Requirement.Seams の代わりにRequirement.Decorators と言う（`Logout は、デコレータ（@server.audited）を通して、中身（o.logoutBody）を呼ぶ。`、`logoutBody は op server.logout の中身（配線の本体）。外側の Logout が、デコレータを通して呼ぶ。`）。
 	// - **継ぎ目と重ねたとき**は、書かれた順に、外から内へ、入れ子にする（Requirement.Seams の「外側」）。op の公開のメソッドは、いちばん外の層を呼ぶ: 継ぎ目なら `o.seams.<継ぎ目>(ctx, …, <内側>)`、本体のあるデコレータなら、その外側のメソッド。
 	// - **単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言していれば GO-7。** 包み方が、仕様にあるのに、プラグインも包もうとしている。基底は、本体から外側を作り、継ぎ目の口は、出さない。
 	// - **テストのにせもの**（Requirement.Fakes）と、インテグレーションテスト（`docs/ide-chain.md`「インテグレーションテストの作り直し」の「継ぎ目に置くもの」）では、本体のあるデコレータは、本物を通す: 外側は、op の一部で、にせものにする口が、ない。
@@ -1127,8 +1127,8 @@ type Requirements interface {
 	// - 口は、**テストのパッケージ**に置く: ディレクトリは `<Dir(U, N)>/<N のパッケージ名>test/`、パッケージ名は `<N のパッケージ名>test`（`gen/server/servertest`、パッケージ `servertest`）。`testing` を import するので、アプリのコード（入口と、定義のパッケージ）とは、分ける。人のテスト（`out` の外に置く）が、import する。
 	// - テストのパッケージは、N の**入口のパッケージ**を import する（N の型、`Leaves`、`<C>Cases`、`Classify<C>` は、どれも、入口にある）。内側のパッケージは、import しない。
 	// - **別の名前空間 M の型**も、テストのパッケージのファイルは、M の型の置き場の、**入口のパッケージ**から書く（型のパッケージからでは、ない: Requirement.Layout の「パッケージと import パス」の、別の名前空間の型の決まりの、ただ一つの例外）。入口は、型のすべての別名を持ち、通す出力の `Leaves` と `Ops` も、同じ import で書ける。
-	// - ファイルは、`doc.go`、`leaves.go`（葉の op が、一つでもあるとき）、`classify.go`（述語で決まる値の分類か op の分類が、N に、一つでもあるとき）、`seams.go`（「デコレータのテストの口」の対象が、一つでもあるとき）、`fakes.go`（Requirement.Fakesの「出すとき」）。四つとも、なければ、パッケージを作らない。`doc.go` のコメントは、`// Package <名前> は、名前空間 <N> の、テストのためのもの: 単体テストの口と、にせもの（docs/plugin-go.md「単体テストの口」「テストのにせもの」）。`
-	// - import の名前の決まり（Requirement.Layout の「パッケージと import パス」の「import の名前」）は、同じ。違うのは二つ。（1）N の入口のパッケージは、名前が、import パスの最後の要素と同じでも、**いつも、名前を書いて** import する（`server "example.com/shop-server/gen/server"`）: 出力先のディレクトリの名前で、ファイルの中身が変わらないようにする（Requirement.Determinismの、同じ名前空間の二つの単位）。（2）import の名前に使わないのは、テストのパッケージの関数の本体が、決まった名前で使う識別子: `t`、`c`、`x`、`k`、`cases`、`leaves`、`got`、`err`、`want`、`kind`、`none`（と、どのファイルでも使わない `ops`、`ptr`）。`fakes.go` では、`f`、`o`、`ctx`、`k`（Requirement.Fakes）。
+	// - ファイルは、`doc.go`、`leaves.go`（葉の op が、一つでもあるとき）、`classify.go`（述語で決まる値の分類か op の分類が、N に、一つでもあるとき）、`seams.go`（「デコレータのテストの口」の対象が、一つでもあるとき）、`fakes.go`（Requirement.Fakes の「出すとき」）。四つとも、なければ、パッケージを作らない。`doc.go` のコメントは、`// Package <名前> は、名前空間 <N> の、テストのためのもの: 単体テストの口と、にせもの（docs/plugin-go.md「単体テストの口」「テストのにせもの」）。`
+	// - import の名前の決まり（Requirement.Layout の「パッケージと import パス」の「import の名前」）は、同じ。違うのは二つ。（1）N の入口のパッケージは、名前が、import パスの最後の要素と同じでも、**いつも、名前を書いて** import する（`server "example.com/shop-server/gen/server"`）: 出力先のディレクトリの名前で、ファイルの中身が変わらないようにする（Requirement.Determinism の、同じ名前空間の二つの単位）。（2）import の名前に使わないのは、テストのパッケージの関数の本体が、決まった名前で使う識別子: `t`、`c`、`x`、`k`、`cases`、`leaves`、`got`、`err`、`want`、`kind`、`none`（と、どのファイルでも使わない `ops`、`ptr`）。`fakes.go` では、`f`、`o`、`ctx`、`k`（Requirement.Fakes）。
 	// - テストのパッケージの、公開の名前どうしが当たれば、GO-2（op `leaf` の `LeafCases` と、まとめの `LeafCases` など）。同じ単位が、子の名前空間 `N.<N のパッケージ名>test` を出力するなら、GO-4。基底の公開の名前の一覧は、`golang.PublicTestNames`（`docs/packages.md`「`plugin/golang`（公開）」）。相乗りが、このパッケージに足すファイルの決まりは、Requirement.Layout の「相乗りのファイル」。
 	// - 失敗の文面（`t.Fatalf`）は、`runtime` の誤りと同じに、英語で書く。
 	//
@@ -1371,7 +1371,7 @@ type Requirements interface {
 	// - **結果**は、正常（`OK`）と、デコレータの宣言の `throws` の例外ごと（書かれた順。同じ例外は、一度だけ）。名前の決まりは、葉の op の結果と同じ（「葉の op」: 例外の宣言の名前。当たれば、名前空間のセグメントを前に付ける）。`throws` に、デコレータの引数の名前で書いた例外（`throws error`）は、結果にしない（`docs/open.md`「Hozo の側の改善する点」）。`catches` の節も、結果にしない: 受ける例外ごとのテストは、口のメソッドなしに、`RunSeams` が作る（「受けるケース」）。`throws` を持たず、`catches` だけのデコレータの結果は、`OK` だけ。
 	// - **`<D>Case` のフィールドは、`Seams` 一つ**: その結果になる状態の、継ぎ目の実装を返す関数。型は、N の `Seams`（単位の継ぎ目の、すべてのメソッドを持つ）。
 	// - **`SeamCases`** は、対象のデコレータごとに、メソッド一つ（名前は `<D>`）。**`RunSeams`** の引数は、`t` と `c SeamCases` だけ。
-	// - **走らせる単位は、`Seams` のメソッドごと**（付けた op と、デコレータの組）。テストの名前は、`<op の FQN>@<デコレータの FQN>/<結果>`（インテグレーションテストの、出どころの書き方と、同じ。`docs/plugin-go-http.md`「インテグレーションテストの口」）。対応表（「テストの対応表」）に、この名前で載る。
+	// - **走らせる単位は、`Seams` のメソッドごと**（付けた op と、デコレータの組）。テストの名前は、`<op の FQN>@<デコレータの FQN>/<結果>`（インテグレーションテストの、出どころの書き方と、同じ。plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort）。対応表（「テストの対応表」）に、この名前で載る。
 	// - **継ぎ目に渡すもの**: `context.Background()`、op の引数ごとの零値（Requirement.Wiring の「値」）、にせものの中身。にせものの中身は、呼ばれた回数（`calls`）を数え、零値と `nil` を返す関数リテラルで、形は、`Seams` のメソッドの `body` の型。
 	// - **確かめること**は、結果と、その `throws` の節の関係で決まる。
 	//
@@ -1489,7 +1489,7 @@ type Requirements interface {
 	UnitTestPort(t *testing.T)
 	// Fakes は、要求 hozo.gobase.Requirement.Fakes: テストのにせもの。
 	//
-	// 基底は、出力ごとに、実装を受け取る口（Requirement.Ports）のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 D384、D385、D390、D391）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: `docs/plugin-go-http.md`「インテグレーションテストの口」）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/store/storetest/fakes.go` と `gen/server/servertest/fakes.go`。
+	// 基底は、出力ごとに、実装を受け取る口（Requirement.Ports）のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 D384、D385、D390、D391）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/store/storetest/fakes.go` と `gen/server/servertest/fakes.go`。
 	//
 	// ```go
 	// f := new(servertest.Fakes)                           // 零値のまま、使える
@@ -1504,7 +1504,7 @@ type Requirements interface {
 	//
 	// ### 出すとき
 	//
-	// - ファイルは、テストのパッケージ（Requirement.UnitTestPortの「テストのパッケージ」）の `fakes.go`。テストの対応表（Requirement.UnitTestPort の「テストの対応表」）には、載らない（テストではない）。import の名前に使わない識別子は、`f`、`o`、`ctx`、`k`（本体が、決まった名前で使う）。口を満たす型のメソッドの、引数の局所の名前は、`o`、`ctx` と、このファイルの import の名前を避ける（Requirement.Namesの「局所の名前」）。
+	// - ファイルは、テストのパッケージ（Requirement.UnitTestPort の「テストのパッケージ」）の `fakes.go`。テストの対応表（Requirement.UnitTestPort の「テストの対応表」）には、載らない（テストではない）。import の名前に使わない識別子は、`f`、`o`、`ctx`、`k`（本体が、決まった名前で使う）。口を満たす型のメソッドの、引数の局所の名前は、`o`、`ctx` と、このファイルの import の名前を避ける（Requirement.Names の「局所の名前」）。
 	// - **出すのは、`New` が、引数を一つでも取り、テストの中の組み立てを、作れる出力**。`New` が引数を取らない出力には、にせものにするものがない（使う側は、`New()` を、そのまま呼ぶ）。op が一つもない出力（`New` がない: Requirement.Layout の「ファイル」）にも、出さない。
 	// - **組み立てを作れない出力**（下の「別の名前空間」の表の、最後の行に当たる別の名前空間を、一つでも持つ出力）には、`fakes.go` を出さない。診断も、出さない: 設定は、正しい。その出力の組み立てを要るプラグインが、自分の診断で、報告する（`golang.TestKitOf` の `Blocked`。`docs/packages.md`「`plugin/golang`（公開）」）。
 	//
@@ -1614,11 +1614,11 @@ type Requirements interface {
 	// - **`NewOps` のコメント**は、例の二行。二行目の括弧の中は、人が書いたものの引数の名前を、「、」でつないだもの。人が書いたものを取らなければ、一行目だけ。
 	// - **戻り値は、入口の `Ops`**（`export` の op だけ）。内部の op を、にせものの上で呼ぶ道は、出さない。
 	// - `NewOps` は、何度呼んでもよく、`f` を書き換えない。同じ `f` に、二度、組み立てれば、二つの `Ops` が、同じにせものを使う。
-	// - テストのパッケージの、公開の名前（`Fakes`、`NewOps`、にせものの型）が、ほかの公開の名前と当たれば、GO-2（Requirement.UnitTestPortの「テストのパッケージ」）。
+	// - テストのパッケージの、公開の名前（`Fakes`、`NewOps`、にせものの型）が、ほかの公開の名前と当たれば、GO-2（Requirement.UnitTestPort の「テストのパッケージ」）。
 	//
 	// ### 求めるケースを、にせものに当てる
 	//
-	// 本体が求めたケース（`View.entries`。`docs/check.md`「入口ごとの、求めるケース」）の、差し替えに言うこと（`EntryStep`）を、`Fakes` の、にせものに言うことに直す（`golang.ThrowSources`、`golang.CaughtSources`。`docs/packages.md`「`plugin/golang`（公開）」）。出どころを求める計算は、ここでは、しない。使うのは、入口のデコレータのプラグイン（`docs/plugin-go-http.md`「必要なケース」）。
+	// 本体が求めたケース（`View.entries`。`docs/check.md`「入口ごとの、求めるケース」）の、差し替えに言うこと（`EntryStep`）を、`Fakes` の、にせものに言うことに直す（`golang.ThrowSources`、`golang.CaughtSources`。`docs/packages.md`「`plugin/golang`（公開）」）。出どころを求める計算は、ここでは、しない。使うのは、入口のデコレータのプラグイン（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「必要なケース」）。
 	//
 	// | `EntryStep` の `kind`（と `verb`） | 言う先（`Fakes` からの、フィールドの道） | 言うこと |
 	// |---|---|---|
@@ -1633,7 +1633,7 @@ type Requirements interface {
 	// - **`via`** の名前空間は、順に、その名前空間を通す出力の `Fakes`（フィールド `<M>`）へ進み、言う先の道の前に付く（`Store.Sessions.SessionByToken`）。
 	// - **Hozo が作れる**（`ThrowSource.Made`）のは、本体が、入れると言い（`EntrySource.why` が空）、`steps` のどれも、表で、言う先が見つかる出どころ。
 	// - **言う先が見つからないのは**: `op` の名前空間を、本物で通している（「別の名前空間」）。`decorator` の継ぎ目が、この単位にない（そのデコレータを読むプラグインが、単位にない: Requirement.Seams）。`via` の先の出力が、`fakes.go` を持たない。作れない理由は、`ThrowSource.Why`（日本語の句）。
-	// - **口のメソッドの名前の、出どころの部分**（`ThrowSource.Ident`）の持ち主は、`docs/plugin-go-http.md`「必要なケース」。
+	// - **口のメソッドの名前の、出どころの部分**（`ThrowSource.Ident`）の持ち主は、plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「必要なケース」。
 	// 指している設計: なし
 	Fakes(t *testing.T)
 	// Comments は、要求 hozo.gobase.Requirement.Comments: コメント。

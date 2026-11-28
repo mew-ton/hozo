@@ -1,5 +1,5 @@
 // 入力 routes の出力を動かす（plugins/go-http の TestBehavior が、基底 go・go-valid・go-http の出力を書いたモジュールのルートに
-// 置いて走らせる）。確かめること（docs/plugin-go-http.md）:
+// 置いて走らせる）。確かめること（plugins/go-http/spec/go-http.hozo）:
 //
 //   - 「入力の読み方」と「通信の形」の「要求」: 三つの場所（ヘッダ、クエリ、本文）の、項目の形（名前を書いたものと、省いたもの）と、
 //     全体の形。項目がないときの三つの扱い（@http.required は 400、@http.default はその値、どちらもなければ零値）を、三つの場所で。
@@ -150,7 +150,7 @@ func expectEmpty(t *testing.T, got response) {
 	}
 }
 
-// badRequest は、読めない要求の本文（docs/plugin-go-http.md「op を呼ぶ前の失敗」）。
+// badRequest は、読めない要求の本文（plugins/http/spec/http.hozo の Wire.BeforeOp）。
 func badRequest(message string) string {
 	return `{"error":"http.BadRequest","value":{"message":"` + message + `","violations":[]}}`
 }
@@ -572,7 +572,7 @@ func (l *strictLeaves) Now(ctx context.Context) (string, error) {
 	return "now", nil
 }
 
-// invalid は、制約に合わない入力の本文（docs/plugin-go-http.md「op を呼ぶ前の失敗」）。violations は、path と constraint を交互に。
+// invalid は、制約に合わない入力の本文（plugins/http/spec/http.hozo の Wire.BeforeOp）。violations は、path と constraint を交互に。
 func invalid(violations ...string) string {
 	var parts []string
 	for i := 0; i+1 < len(violations); i += 2 {

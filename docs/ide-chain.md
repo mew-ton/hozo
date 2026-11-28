@@ -21,7 +21,7 @@
 |---|---|---|
 | 検査 | 仕様の中のつながりを、検査器が確かめる | `check.md`「計算」「診断」 |
 | 枠 | コードの形（型、関数の形、実装を受け取る口）になる。欠ければ、コンパイルエラー | `plugins/go/spec/go.hozo` の `Requirement.Types`、`Requirement.Ports` |
-| 作られる | 中身ごと、仕様から作られる。人は、書かない | `plugins/go/spec/go.hozo` の `Requirement.Wiring`、`plugin-go-sqlite.md`、`plugin-go-http.md` |
+| 作られる | 中身ごと、仕様から作られる。人は、書かない | `plugins/go/spec/go.hozo` の `Requirement.Wiring`、`plugin-go-sqlite.md`、`plugins/go-http/spec/go-http.hozo` |
 | テスト | 破られたら落ちるテストを、仕様から作れる。**作っているのは、テストの口と、例外の出どころごとのテスト。行の遷移の保証は、まだない** | `requirements.md`「ハーネス」 |
 | テストの規約 | 仕様から、書かなければならないテストが、決まる。Hozo が担保するのは、必要なテストケースが、用意されていて、走っていること。通ったかは、テストの実行の結果が言う（「テストの規約」の「担保すること」）。テストの中身は、作れるなら、作り、作れない分だけ、人か AI が書く。人が責任を持つのは、人か AI が書いた分（「テストの規約」） | 「テストの規約」 |
 | なし | 仕様に書けるが、何も縛らない（印だけ。または、その語彙のプラグインが、ない） | — |
@@ -62,7 +62,7 @@
 
 ラベルと、見込み（同 245、367、375）:
 
-- **ラベルは、テストの名前。** 書かなければならないテストと、テストコードを、名前で結ぶ。E2E テストのラベルは、フローの名前（下の「E2E テスト」）。要求のテストのラベルは、要求の名前（下の「要求のテスト」）。どちらも、Go の形は `plugin-go-design.md`。単体テストのラベルは、`<op の FQN>/<結果>` と、`<分類の FQN>/<ケース>`（Go の形は `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`）。インテグレーションテストのラベルも、`<op の FQN>/<結果>`（HTTP の入口の形は `plugin-go-http.md`「インテグレーションテストの口」）。
+- **ラベルは、テストの名前。** 書かなければならないテストと、テストコードを、名前で結ぶ。E2E テストのラベルは、フローの名前（下の「E2E テスト」）。要求のテストのラベルは、要求の名前（下の「要求のテスト」）。どちらも、Go の形は `plugin-go-design.md`。単体テストのラベルは、`<op の FQN>/<結果>` と、`<分類の FQN>/<ケース>`（Go の形は `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`）。インテグレーションテストのラベルも、`<op の FQN>/<結果>`（HTTP の入口の形は `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`）。
 - **ラベルから、対応するコードへ、飛べる。**
 - **テストカバレッジで、確かめられる。** 求めるテストが、走ったかを、カバレッジと突き合わせる（下の「担保すること」の二つ目）。
 - **テストコードは、実装がある前提で、書ける。** op から、コードの枠が作れるので、テストコードは、中身がなくても、枠に対して書ける。
@@ -107,11 +107,11 @@
 - **人か AI が書くのは、入力の値、流れの端が返す値（`Given`）、足りない確かめ（`Then`）。** 呼び方、結果の見分け、通信の形、組み立ては、書かない。書くケースは、正常と、入口の層が断る結果と、Hozo が作れない例外のケースだけ。
 - **入口のデコレータを持つプラグインが、その層のテストを足す**: HTTP なら `go-http`。CLI の入口（`go-cli`）には、まだ、ない（`open.md`「Hozo の側の改善する点」）。
 
-`go-http` が出す口の形（口の置き場、`<Op>HTTPCases` と `<Op>HTTPCase`、まとめの `HTTPCases`、走らせる `RunHTTP`、テストの名前、要求の組み立て）の持ち主は、`plugin-go-http.md`「インテグレーションテストの口」。にせものと、組み立て（`Fakes`、`NewOps`）の、Go での形の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.Fakes`。
+`go-http` が出す口の形（口の置き場、`<Op>HTTPCases` と `<Op>HTTPCase`、まとめの `HTTPCases`、走らせる `RunHTTP`、テストの名前、要求の組み立て）の持ち主は、`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`。にせものと、組み立て（`Fakes`、`NewOps`）の、Go での形の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.Fakes`。
 
 ### インテグレーションテストの作り直し
 
-決定 D382〜D386、D389〜D391。Go では、基底 `go` のにせもの（`plugins/go/spec/go.hozo` の `Requirement.Fakes`）と、`go-http` の口（`plugin-go-http.md`「インテグレーションテストの口」）が、この決まりを、形にしている。
+決定 D382〜D386、D389〜D391。Go では、基底 `go` のにせもの（`plugins/go/spec/go.hozo` の `Requirement.Fakes`）と、`go-http` の口（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`）が、この決まりを、形にしている。
 
 **対象**（同 383）:
 
@@ -289,8 +289,8 @@
 | コンポーネント図（いちばん外の見え方。C4 のコンテキスト図） | こちらと、外の境 | — | — | 書けない |
 | 外部インタフェース一覧（「外部インタフェース一覧、バッチ一覧、エラー一覧」） | 行（外の仕組みへの呼び出し） | 外の仕組みの op と、`@http.*` | op | 枠 |
 | バッチ一覧 | 行（時刻で動く処理） | サンプルの語彙 `@clock.tick` の付いた op | op | なし（その語彙のプラグインが、ない） |
-| エラー一覧 | 行（例外） | 例外（`exception`）の宣言。応答は、`@http.status` | — | 枠（型）。応答は、作られる（`plugin-go-http.md`） |
-| API の設計 | 経路、入力 | `@http.get`、`@http.post`、`@http.body` など | op | 作られる（ハンドラ。`plugin-go-http.md`「出力」） |
+| エラー一覧 | 行（例外） | 例外（`exception`）の宣言。応答は、`@http.status` | — | 枠（型）。応答は、作られる（`plugins/go-http/spec/go-http.hozo`） |
+| API の設計 | 経路、入力 | `@http.get`、`@http.post`、`@http.body` など | op | 作られる（ハンドラ。`plugins/go-http/spec/go-http.hozo` の `Requirement.Output`） |
 
 ### 画面
 

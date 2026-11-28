@@ -1,4 +1,4 @@
-// docs/plugin-go-http.md「インテグレーションテストの口」の、入力 routes が使わない場合。
+// plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の、入力 routes が使わない場合。
 
 namespace other {
   /** 別の名前空間の、同じ名前の例外（ステータスを持たない） */
