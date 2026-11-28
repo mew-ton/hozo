@@ -327,7 +327,7 @@ namespace flows {
 
 | 語彙 | 実装 |
 |---|---|
-| `valid`（言語に依らない決まり: 制約の意味、使い方の検査） | 語彙のプラグイン `valid`（`docs/plugin-valid.md`） |
+| `valid`（言語に依らない決まり: 制約の意味、使い方の検査） | 語彙のプラグイン `valid`（制約の意味は `plugins/valid/spec/valid.hozo`、使い方の検査は `docs/plugin-valid.md`） |
 | `valid` の標準の制約（確かめる関数） | `go-valid`（`plugins/go-valid/spec/go-valid.hozo`） |
 | `cli`（go-cli の語彙） | `plugins/go-cli/`（`docs/plugin-go-cli.md`） |
 | `fs` | 語彙を実装するプラグインはない。`@fs.files` は読むトランスパイラがなく、印のまま（`plugins/go/spec/go.hozo` の `Requirement.Decorators`）。解釈するトランスパイラがないので、単位の対象に書けば、CFG-26 の warning が出る（hozoc 自身の仕様で、二か所。「解釈されなくてよいデコレータ」） |

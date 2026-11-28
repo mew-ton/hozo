@@ -652,7 +652,7 @@ Go にした理由は「プラグインの書き方」に依る。設計書の�
 | 語彙の宣言の読み込み元 | なし | `docs/vocab.md` |
 | プラグインの探索、マニフェストの追加項目（トランスパイラの一覧を含む）、語彙に固有の検査 | §4.6 に形だけ | `docs/plugin-protocol.md` |
 | 言語ごとの出力の担い手と形 | §4.3 に方針 | 担い手は、言語ごとの基底のトランスパイラ（`docs/config.md`「基底と相乗り」）。本体は言語を知らない。Go の形は `plugins/go/spec/go.hozo`。TS は段階 5 |
-| 語彙ごとの出力（検証、HTTP、DB） | §4.2、§4.3 に方針 | `plugins/go-valid/spec/go-valid.hozo`、`docs/plugin-valid.md`（制約の意味）、`plugins/go-http/spec/go-http.hozo`、`docs/plugin-http.md`（HTTP の通信の形）、`plugins/go-sqlite/spec/go-sqlite.hozo`、`docs/plugin-db.md`（表と、`read` と効果の決まり） |
+| 語彙ごとの出力（検証、HTTP、DB） | §4.2、§4.3 に方針 | `plugins/go-valid/spec/go-valid.hozo`、`plugins/valid/spec/valid.hozo`（制約の意味）、`docs/plugin-valid.md`（制約を付けられる先）、`plugins/go-http/spec/go-http.hozo`、`docs/plugin-http.md`（HTTP の通信の形）、`plugins/go-sqlite/spec/go-sqlite.hozo`、`docs/plugin-db.md`（表と、`read` と効果の決まり） |
 | `cli` の語彙の意味 | `examples/hozoc.hozo` | `docs/plugin-go-cli.md` |
 | 診断の形と終了コード | `examples/hozoc.hozo` に一部 | `docs/diagnostics.md` |
 | hozoc の振る舞いと `spec/cli.hozo` | `examples/hozoc.hozo` | `docs/cli.md` |
