@@ -1,0 +1,6 @@
+// CFG-27（docs/vocab.md「読み込み」）: 設定の vocabularies に書いたプラグイン words の語彙を、読む（ok_1.toml）。
+// words は、トランスパイラを持たないので、単位の transpilers には、書けない
+namespace a {
+  @words.mark
+  model M { x: string; }
+}

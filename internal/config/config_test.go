@@ -58,7 +58,7 @@ func TestLoadExample(t *testing.T) {
 	if cfg.Root != filepath.Dir(p) || cfg.Path != p {
 		t.Errorf("Root=%q Path=%q", cfg.Root, cfg.Path)
 	}
-	wantHozo := HozoTable{Sources: []string{"**/*.hozo"}, PluginDirs: []string{"plugins"}, MaxBindings: 5}
+	wantHozo := HozoTable{Sources: []string{"**/*.hozo"}, PluginDirs: []string{"plugins"}, Vocabularies: []string{}, MaxBindings: 5}
 	if !reflect.DeepEqual(cfg.Hozo, wantHozo) {
 		t.Errorf("Hozo = %+v, want %+v", cfg.Hozo, wantHozo)
 	}

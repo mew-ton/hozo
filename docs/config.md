@@ -17,6 +17,7 @@ hozoc 本体は、特定の言語を知らない。どの言語のコードも�
 [hozo]                              # 全体の設定。省略できる
 sources      = ["**/*.hozo"]        # ルートからの glob。既定はこの一つ。各単位の out の下と、plugin_dirs の下は常に除く（隠しディレクトリは除かない）
 plugin_dirs  = ["plugins"]          # プラグインを探すディレクトリ（docs/plugin-protocol.md「探索」）。ルートからの相対パス。既定は []
+vocabularies = ["acme"]             # 語彙を読むプラグインの名前（docs/vocab.md「読み込み」）。既定は []
 max_bindings = 5                    # WIRE-6 の閾値（docs/check.md「配線」）。既定はそこに書いた値
 
 [options.go]                        # トランスパイラ go への、プロジェクト全体のオプション（「オプション」）

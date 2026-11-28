@@ -46,9 +46,11 @@ type Config struct {
 
 // HozoTable は [hozo] テーブル（docs/config.md「形」）。
 type HozoTable struct {
-	Sources     []string // ルートからの glob。既定は DefaultSources
-	PluginDirs  []string // プラグインを探すディレクトリ。ルートからの相対パス。既定は []
-	MaxBindings int      // WIRE-6 の閾値。既定は DefaultMaxBindings
+	Sources    []string // ルートからの glob。既定は DefaultSources
+	PluginDirs []string // プラグインを探すディレクトリ。ルートからの相対パス。既定は []
+	// Vocabularies は、語彙を読むプラグインの名前（docs/vocab.md「読み込み」）。既定は []。同じ名前は、二度ない（CFG-7）。
+	Vocabularies []string
+	MaxBindings  int // WIRE-6 の閾値。既定は DefaultMaxBindings
 }
 
 // Unit は出力の単位一つ（docs/config.md「単位」）: どのファイルを、どの名前空間から見て、どのトランスパイラで、どこへ書き出すか。
@@ -79,7 +81,7 @@ func (u *Unit) Label() string {
 func Default(root string) *Config {
 	return &Config{
 		Root:    root,
-		Hozo:    HozoTable{Sources: append([]string(nil), DefaultSources...), PluginDirs: []string{}, MaxBindings: DefaultMaxBindings},
+		Hozo:    HozoTable{Sources: append([]string(nil), DefaultSources...), PluginDirs: []string{}, Vocabularies: []string{}, MaxBindings: DefaultMaxBindings},
 		Options: map[string]map[string]any{},
 	}
 }
@@ -329,6 +331,18 @@ func (l *loader) loadHozo(t map[string]any) {
 		case "plugin_dirs":
 			if v, ok := l.stringList("hozo."+key, value); ok {
 				l.cfg.Hozo.PluginDirs = v
+			}
+		case "vocabularies":
+			if v, ok := l.stringList("hozo."+key, value); ok {
+				seen := map[string]bool{}
+				for _, name := range v {
+					if seen[name] {
+						l.errorf("CFG-7", "hozo.vocabularies に、同じ名前 %s が二度ある", name)
+						continue
+					}
+					seen[name] = true
+					l.cfg.Hozo.Vocabularies = append(l.cfg.Hozo.Vocabularies, name)
+				}
 			}
 		case "max_bindings":
 			n, ok := value.(int64)
