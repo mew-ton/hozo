@@ -2,7 +2,7 @@ package gosqlite
 
 import "strings"
 
-// このファイルは db.go の末尾の補助（docs/plugin-go-sqlite.md「補助」）。列ごと、メソッドごとに出すコードは同じ形で、値で変わること
+// このファイルは db.go の末尾の補助（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Helpers）。列ごと、メソッドごとに出すコードは同じ形で、値で変わること
 // （値がなければ NULL、列の値への変え方と、その逆）と、文を実行する先（トランザクションか、db か）は、ここにある共通のコードが、
 // 実行時に決める。テキストは、サンプル tests/samples/shop-server の gen/store/db.go の通り（dbInt、dbFloat、dbBool は、サンプルが
 // 使わないので、単体テストのゴールデンが固定する）。
@@ -15,7 +15,7 @@ type helperText struct {
 	text    string
 }
 
-// helperTexts は、補助のすべて（「補助」の表の順。使うものだけを、この順で出す）。dbOption、dbNullable、dbCol は、一緒に、いつも出す。
+// helperTexts は、補助のすべて（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Helpers の表の順。使うものだけを、この順で出す）。dbOption、dbNullable、dbCol は、一緒に、いつも出す。
 var helperTexts = []helperText{
 	{name: helperRow, names: []string{helperRow}, text: `// dbRow は *sql.Row と *sql.Rows が共に持つ読み出し。
 type dbRow interface {
@@ -322,7 +322,7 @@ func dbList[R any](ctx context.Context, db *sql.DB, scan func(dbRow) (R, error),
 `},
 }
 
-// helpers は補助（docs/plugin-go-sqlite.md「補助」の表の順）。使ったものだけを出す。dbOption、dbNullable、dbCol は、いつも出す。
+// helpers は補助（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Helpers の表の順）。使ったものだけを出す。dbOption、dbNullable、dbCol は、いつも出す。
 // dbString は、それを使うしまい方の補助（dbText、dbDatetime、dbDate、dbTime、dbJSON）を出すときに出す。
 func (f *fileGen) helpers() {
 	f.used[helperCol] = true

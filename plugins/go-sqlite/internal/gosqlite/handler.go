@@ -1,4 +1,4 @@
-// Package gosqlite は go-sqlite プラグインの中身（docs/plugin-go-sqlite.md）。
+// Package gosqlite は go-sqlite プラグインの中身（plugins/go-sqlite/spec/go-sqlite.hozo）。
 //
 // Handler が plugin.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、N の入口のパッケージの db.go を
 // 作る: @db.table の付いた状態（表の状態）ごとの表（Schema、CreateTables）と、基底 go の状態の単位（<状態>State）を満たす型
@@ -15,7 +15,7 @@ import (
 	"github.com/mew-ton/hozo/plugin"
 )
 
-// TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（docs/plugin-go-sqlite.md「マニフェスト」）。
+// TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（plugins/go-sqlite/hozo-plugin.toml）。
 const TranspilerName = "go-sqlite"
 
 // FileName は、このトランスパイラが、入口のパッケージに置くファイルの名前（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。
@@ -27,7 +27,7 @@ type Handler struct {
 
 var _ plugin.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の db.go を作る（docs/plugin-go-sqlite.md）。診断（GOSQL-*）があれば Files は空で、Errors に
+// Emit は View.viewer の名前空間の db.go を作る（plugins/go-sqlite/spec/go-sqlite.hozo）。診断（GOSQL-*）があれば Files は空で、Errors に
 // それを入れる。要求の transpiler が [TranspilerName] でなければ plugin.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 	if req == nil || req.View == nil {

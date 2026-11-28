@@ -109,7 +109,7 @@
 | 名前を、仕様の全体で、一括で変える操作（宣言と、それを指すすべての場所。ノートのファイルも） | ノート（決定 D204）。エディタの、名前の変更 | `ide-screens.md`「図形と要素の結び付き」 |
 | 効果の入口の確かめの、残りの細部（決定 D371、D372）: 書くたびの費用。`post` の、入る行のケースと、`delete` を、確かめるか。確かめが効くことを見るテストを、誰が、どう出すか | 効果の validator、ステートマシン図 | `ide-chain.md`「ステートマシン図」 |
 | 配線の op を、手で書く道（決定 D283、D287、D289〜D291、D293）。`generated` と `slot` の仕組みは、後で、考え直す（同 326）。考え直すときの課題: `slot` を戻すときの、突き合わせの決まり（同じ行が、何度も出るとき。決められないときの、エラーの形）。`slot` の中のコードが要る import を、作ったファイルに、どう足すか。`emit` が、既にあるファイルから、`slot` の中を読んで、残す仕組み。ファイルの頭の `DO NOT EDIT` と、`slot` の手直しの、折り合い。仕様が変わって、`slot` の中が、合わなくなったときの、知らせ方。出力の記録と、生成物の一致の確かめとの、関係。`slot` を戻す手がかりを、行の並び（290）ではなく、仕様の名前（分かれ道のケースの名前など）に結ぶか。「手で書いた」を言う単位（op か、分かれ道のケースか）と、ハーネスの段を出す単位（別のセッションのレビュー）。流れのテストの、作り方（呼ぶ先の差し替え、呼ぶ順、渡す値、分かれ道、例外）。流れのテストが、まだない間、手で書く道を、開けるか。「手で書いた」という事実の、置き場: 決め手は、コードの `slot` の対（287）。それに加えて、仕様か設定でも宣言するか（別のセッションのレビュー。手で書いた op は、ハーネスの段が変わるので、その事実を、IDE と、ハーネスのプレビューが、知る必要がある。コメントは、AI の書き直しで、消えたり、写ったりしうる） | 実際のコードの、細かい手直し | `requirements.md`「もとの考えと、Hozo が守るもの」、`plugins/go/spec/go.hozo` の `Requirement.Wiring` |
-| 判定の語彙（ケースの判定を、どう作るかを言う語彙。選べる。決定 D280〜D282）の、形。R6 には、入れない、と決めた（同 372）: 要件としてだけ残す。決めるときの点: 汎用の語彙の名前と、デコレータの形。条件は、対象の一つの項目が、一つの値に等しい、だけにするか。引数で、対象の項目を指すこと。ケースの値が、重ならないことの、確かめ。基底のプラグインと、DB のプラグインが、同じデコレータを読むこと。行の遷移を持つ効果を、作ること（DB-17 を、外す） | ステートマシン図 | `ide-chain.md`「ステートマシン図」、`plugin-go-sqlite.md`「効果の中身」 |
+| 判定の語彙（ケースの判定を、どう作るかを言う語彙。選べる。決定 D280〜D282）の、形。R6 には、入れない、と決めた（同 372）: 要件としてだけ残す。決めるときの点: 汎用の語彙の名前と、デコレータの形。条件は、対象の一つの項目が、一つの値に等しい、だけにするか。引数で、対象の項目を指すこと。ケースの値が、重ならないことの、確かめ。基底のプラグインと、DB のプラグインが、同じデコレータを読むこと。行の遷移を持つ効果を、作ること（DB-17 を、外す） | ステートマシン図 | `ide-chain.md`「ステートマシン図」、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Effects` |
 | R6（決定 D279、D333）の、言語の部分: 文書、サンプル、実装が、入った（同 334〜345）。残るのは、終わったと言える条件を、利用者が確かめること（案のまま。利用者に見せたのは、要点） | `requirements.md`「R6 の、言語の部分」 | `requirements.md`「作り直しの段階」 |
 | R6 の、プラグインの部分: 設計は、決まり（決定 D364〜D367、D371〜D377）、終わったと言える条件を、利用者が確かめた（同 378）。四つの段（条件と、標準の語彙。基底 `go`。`go-http`。テストのプラグイン `go-design` と、サンプル）が、すべて、入った。条件の一つずつを、どこが満たしているかは、持ち主の「条件を満たしている所」。残るのは、段 2〜段 4 の、聞かずに決めた細部（`spec/decisions/` の、`@adr.proposed` の決定）を、利用者が確かめること | `requirements.md`「R6 の、プラグインの部分」 | `requirements.md`「作り直しの段階」 |
 | 配線の、値の流れを、図で、どう扱うか: 値の流れの線（決定 D324）を、図で、いつも見せるか。図の、値の流れの線から、`val` の宣言と、入れる所を、導く決まり。`disjoint` の検査が見るのは、明示された例外（`throws`）で、仕様の例外でない失敗は、検査が知れないこと（同 325 で、扱いは、同じにした） | アクティビティ図（決定 D229、D322） | `ide-chain.md`「アクティビティ図」 |
@@ -148,7 +148,7 @@
 | **同じ名前空間の、二つのブロックに、違う説明のコメントを書いたときの扱いが、文書に、ない**（どちらが残るか。error にするか）。`namespace` へのデコレータと、同じ根（同 516 の条件 4） | 判断 | `grammar.md`「namespace」、`ir.md`「正規化」 |
 | **`namespace` への、デコレータの、書き方と、error の条件**（方針と、守る条件は、決まった: 決定 D516）。名前空間そのものを、一か所で宣言する書き方が、今は、ない。材料: 中身を持たない宣言（`namespace hozo.cli;`）を足す形。残る点: 定義を書かない、今の仕様の扱い。定義と、中身が、別のファイルに離れること | 判断（慎重に） | `grammar.md`「namespace」 |
 | 行の遷移の、後のケース（中身が、行を、宣言した向きにだけ動かすこと）を、何が確かめるか。`ide-chain.md`「対応」の、ステートマシン図の遷移の行は、「テスト（中身が、宣言した向きにだけ変える）」と言うが、決定 D371 は、動いているときの確かめを、入口での、前のケースの確かめに、置き換えた。後のケースの確かめの置き場は、どの文書にも、ない（外からの指摘） | 判断 | `ide-chain.md`「ステートマシン図」、`check.md`「行の遷移」 |
-| 値の JSON の形を、Go の型（`encoding/json`）に任せている所が、まだ二つある（`requirements.md`「型の仕組みは、出力先の語彙を持たない」に照らすと、形は、語彙の決まりが持ち、トランスパイラが合わせる）。日時の核の型の `scalar`（`type Stamp time.Time`、`type Day runtime.Date`）は、Go では、元の型の JSON の読み書きを引き継がないので、そこで形が崩れる。`go-http` は、通信の形に合わせた（決定 D802）。残り: `go-cli` の `JSONPresenter` の出力（形の持ち主が、語彙にない）と、`go-sqlite` の `@db.json` の列の中の値（`plugin-go-sqlite.md`「しまい方」が「`encoding/json` が、Go の型から決める」と書いている） | 設計 | `plugins/go-cli/spec/go-cli.hozo` の `Requirement.Run`、`plugin-go-sqlite.md`「しまい方」 |
+| 値の JSON の形を、Go の型（`encoding/json`）に任せている所が、まだ二つある（`requirements.md`「型の仕組みは、出力先の語彙を持たない」に照らすと、形は、語彙の決まりが持ち、トランスパイラが合わせる）。日時の核の型の `scalar`（`type Stamp time.Time`、`type Day runtime.Date`）は、Go では、元の型の JSON の読み書きを引き継がないので、そこで形が崩れる。`go-http` は、通信の形に合わせた（決定 D802）。残り: `go-cli` の `JSONPresenter` の出力（形の持ち主が、語彙にない）と、`go-sqlite` の `@db.json` の列の中の値（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`が「`encoding/json` が、Go の型から決める」と書いている） | 設計 | `plugins/go-cli/spec/go-cli.hozo` の `Requirement.Run`、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` |
 | 行の並びを受け取る効果に、行の遷移を書けるようにするか | 判断 | `tests/samples/order-app/README.md`「利用者への問い」の Q1、「分かったこと」の F50 |
 | 一つの効果が、二つの分類について言えるようにするか | 判断 | 同 Q1、F52 |
 | 後のケースが、引数の値で決まる遷移（今は、行の引数を絞り込まない `as else`） | 設計 | 同「分かったこと」の F53 |
@@ -179,7 +179,7 @@
 | 補助の設計（`plugins/go-http/spec/runtime.hozo`。`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助の設計」）で、書けなかった所: (1) バイト列や、中身を見ない値（JSON の値そのもの）を表す型が、核の型にない。`RawBody` と `ItemJSON` は、文字列で写した。(2) 葉の op は、どれも `ctx` を取り、`error` を返す形になる（`plugins/go/spec/go.hozo` の `Requirement.OpShape`）ので、補助の呼び出しが、今より重くなる | 設計 | `plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助の設計」 |
 | `sources` と `in` の glob が、シンボリックリンクをたどるか（`config.md` に書いていない）。今の実装は、たどらない: シンボリックリンクのディレクトリの下のファイルは、glob に合わない（決まったパスなら、読める）。自己生成は、プラグインのプロジェクトの `spec/` を、シンボリックリンクでなく、複製して足す（`packages.md`「自己生成の手順」） | 設計 | `config.md`「単位」 |
 | `@http.badRequest`（`plugins/http/spec/http.hozo` の `Wire.Failure`）を、`go-http` が、まだ読まない。経路の op が、それを持つ例外を投げると、500 になる（読むトランスパイラがないので、CFG-26 の warning が出る）。`plugins/go-http/spec/runtime.hozo` の補助を生成する段で、`httpWriteError` が読む | 実装 | `plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助の設計」 |
-| 生成したコードが使う共通の補助（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助」、`plugin-go-sqlite.md`「補助」）を、出力ごとに写さず、プラグインが足して、生成したコードが使う形を、プラグインシステムが支えるか。go-http の、補助のテキストの文字列の置き換え（union の読み書き）も、そこで、なくす | 設計 | #183 |
+| 生成したコードが使う共通の補助（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助」、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Helpers`）を、出力ごとに写さず、プラグインが足して、生成したコードが使う形を、プラグインシステムが支えるか。go-http の、補助のテキストの文字列の置き換え（union の読み書き）も、そこで、なくす | 設計 | #183 |
 | 出力先の言語の中だけの型の表し方（Go の中で `time.Time` そのものを使う、など）を書く、言語ごとの語彙のデコレータ（`docs/requirements.md`「型の仕組みは、出力先の語彙を持たない」）。要る例が出たら、語彙と、そのデコレータを決める | 設計（要る例を待つ） | `requirements.md`「型の仕組みは、出力先の語彙を持たない」 |
 | **イベントストーミングの語彙 `prd.eventstorming.event` が、まだ、ない**（同 500。決めただけ）。README の折りたたみは、この綴りで書いてあり、語彙に入るまで、`hozoc` に、通らない | 実装（#134 と一緒） | `vocab.md`「設計の図の語彙」 |
 | **`prd.actor`（担い手の種類）が、手法を、またいでいる。** ユースケース図の語彙だが、業務フロー図のレーンと、イベントストーミングの担い手も、これを読む（`ide-chain.md`「対応」）。決定 D500（手法ごとに、名前空間を、一つ。同居させない）に、合っていない。分けるか、担い手を、手法をまたぐものとして、決まりの外に置くか | 判断 | `vocab.md`「設計の図の語彙」 |
@@ -189,13 +189,13 @@
 | TS の基底が、テストの対応表を出し、`coverage` を読むこと（vitest などの、カバレッジの形）。TS の基底そのものが、まだない（`requirements.md`「段階」の 5）。SDK（`sdk/ts`）は、型と、direction を持っている | 設計 | `plugin-protocol.md`「coverage」 |
 | 基底が、`disjoint` を、並列に出す形を足すとき: 既定を直列にし、並列は、オプションで選ぶ形にするか。選んだとき、検査が確かめない二点が、人の責任になることを、オプションの説明に書くか（今の基底 `go` は、直列にだけ出し、オプションを持たない） | 判断 | `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「文」 |
 | 行のケースを変える効果の中身を、`db` の語彙で言えるようにするか（今は DB-17 で、人が書く） | 判断 | この文書「段階を変える書き換え」 |
-| 行を受け取る `@db.delete`（キーが、引数の行と同じ行を消す） | 判断 | `plugin-db.md`「効果」の「未決: 行を受け取る `@db.delete`」 |
-| 引数のない `@db.delete`（今は DB-16） | 判断 | `plugin-db.md`「効果」の「未決: 引数のない `@db.delete`」 |
-| `go-sqlite` が出すメソッドのコメント「行の遷移（<絞り込んだ引数の表示>、<行の遷移の表示>）は、確かめない。」を、直すか: 絞り込んだ引数（効果の前のケース）は、基底が、入口で確かめるようになった（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「効果の入口の確かめ」） | 判断 | `plugin-go-sqlite.md`「効果の中身」（「生成するメソッドのコメントは…」の項） |
+| 行を受け取る `@db.delete`（キーが、引数の行と同じ行を消す） | 判断 | `docs/plugin-db.md`「効果」の「未決: 行を受け取る `@db.delete`」 |
+| 引数のない `@db.delete`（今は DB-16） | 判断 | `docs/plugin-db.md`「効果」の「未決: 引数のない `@db.delete`」 |
+| `go-sqlite` が出すメソッドのコメント「行の遷移（<絞り込んだ引数の表示>、<行の遷移の表示>）は、確かめない。」を、直すか: 絞り込んだ引数（効果の前のケース）は、基底が、入口で確かめるようになった（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「効果の入口の確かめ」） | 判断 | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Effects`（「生成するメソッドのコメントは…」の項） |
 | 出力に、Hozo の概念の名前を出さない方針（決定 D288。見込み）: 当たる名前、代わりの形、今の Go の基底を、いつ直すか | 判断 | この文書「出力のコードに出る、Hozo の概念の名前」 |
-| 一行だけの表（`nullable` と `single` の状態の `@db.table`。今は DB-2） | 設計 | `plugin-db.md`「表」 |
-| union の、列での形（今は GOSQL-3）。JSON での形は、決まった（決定 D399: 印を書かず、構造で見分ける）。同じ決まり（アームごとの決め手）を、列にも当てるか。アームが model でない union（scalar、配列）を、通信に出せるようにするか | 設計 | `plugin-go-sqlite.md`「しまい方」、`plugins/http/spec/http.hozo` の `Wire.Union` |
-| 入れ子の値（model、配列、union）を、関係の形（子の表、列に開く）でしまう語彙が、ない。今、書けるのは `@db.json` だけで、中を条件にして引けない（DB-4）。`@db.json` が、構造の設計の不備の、暫定の回避になりうる（利用者の指摘。決定 D431） | 設計 | `vocab.md`「`db` の表と、しまい方」、`plugin-go-sqlite.md`「しまい方」 |
+| 一行だけの表（`nullable` と `single` の状態の `@db.table`。今は DB-2） | 設計 | `docs/plugin-db.md`「表」 |
+| union の、列での形（今は GOSQL-3）。JSON での形は、決まった（決定 D399: 印を書かず、構造で見分ける）。同じ決まり（アームごとの決め手）を、列にも当てるか。アームが model でない union（scalar、配列）を、通信に出せるようにするか | 設計 | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`、`plugins/http/spec/http.hozo` の `Wire.Union` |
+| 入れ子の値（model、配列、union）を、関係の形（子の表、列に開く）でしまう語彙が、ない。今、書けるのは `@db.json` だけで、中を条件にして引けない（DB-4）。`@db.json` が、構造の設計の不備の、暫定の回避になりうる（利用者の指摘。決定 D431） | 設計 | `vocab.md`「`db` の表と、しまい方」、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` |
 | パスの中の値を、入力のフィールドに結ぶ語彙（今は HTTP-7） | 設計 | `docs/plugin-http.md`「対象」 |
 | 入口のデコレータ（`@http.*`）の付かない `export` の op に、入口のテストの口を出すか。今は、出ない: インテグレーションテストを作るのは、入口のデコレータを読むプラグイン（決定 D374）で、基底は、配線の op には、口を出さない（同 375）。`shop-server` の `store` の `export` の op は、どの口も持たない | 判断 | `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「必要なケース」 |
 | インテグレーションテストで、ケースごとに、状態を新しくする道（今の `RunHTTP` は、ハンドラ一つを、すべてのケースで使う）。`Then` に、例外が運ぶ値を、読んで渡すか（今は、`res` の本文から、人が読む） | 判断（使ってみてから） | `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「口の形」 |
@@ -226,16 +226,16 @@
 | プラグインの起動と、信頼の、残り。サンドボックスは、入った（決定 D413、D414、D426。`plugin-protocol.md`「起動」「信頼の前提」: プラグインに見えるのは、要求だけ）。残り: 言語サーバーの既定を、許す、に変えるか（同 412 は、プラグインが、利用者と同じ権限で動いていた間の形。同 426 が、段 4 では、変えないと決めた。VS Code 拡張の、信頼されたワークスペースの縛りも、同じ）。プラグインが使う、時間とメモリの上限（置いていない: 終わらないプラグインと、メモリを使い切るプラグインは、hozoc を止められる。言語サーバーは、中身が変われば、止める）。語彙のプラグイン（同 410）は、単位がなくても働くので、起動するきっかけが、広がる | 設計 | `plugin-protocol.md`「信頼の前提」、`lsp.md`「プラグインの診断」の「許し」 |
 | CFG-26（解釈するトランスパイラがいないデコレータ）を、付けた所ごとに出すと、基底だけの設定では、数が多い（コーパス `design` で 64）。デコレータごとに一度にまとめるか、設定で消せるようにするか | 判断 | `config.md`「解釈するトランスパイラ」 |
 | マニフェストの `interprets` は、プラグインの申告で、hozoc は、書いたとおりに解釈しているかを、確かめない。申告と実装の食い違い（読んでいるのに、書いていない。その逆）を、プラグインのテストで確かめる道 | 設計 | `plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」 |
-| リテラルの型（決定 D482、D483）の、出力する側の形の、残り。基底 `go` は、model のフィールドの型、union のアームの型、分類のケースの `as`（`boolean?` の三つに分ける形を含む）を、出せる（`plugins/go/spec/go.hozo` の `Requirement.Types` の、リテラルの型の行）。通信の上の形と、`go-http` の読み書きも、入った（`plugins/http/spec/http.hozo` の分類 `hozo.http.Wire`、`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助」の「union の読み書き」）。決めること: **本文の項目（`@http.body`）の、リテラルの型そのもののフィールド**（今は、HTTP-16 で断る）と、ヘッダとクエリの、リテラルの型と、値の集まりの union（今は、HTTP-4 で断る）。**`go-sqlite` のしまい方**（今は、GOSQL-17、GOSQL-34、GOSQL-3 で断る。値の集まりの union を、`@db.text` / `@db.int` にしまう形。`@db.json` の中の、リテラルの型のフィールド）。**`go-cli` の、フラグと引数の型**（今は、CLI-3 で断る。値の集まりの union を、フラグの値にする形と、合わない値を、使い方の誤り（終了コード 64）にすること。`spec/cli.hozo` の `OutputFormat` を、値の集まりにできる）。**基底 `go` が、まだ断る位置**（GO-9: op・`read`・効果・デコレータの引数と戻り値、例外の引数、状態の型、`optional` と `array` の中、インデックスの model のキーと値、`literal` の絞り込みを持つ状態の分類）の Go の形 | 設計と実装 | `docs/plugin-go.md`「診断」の GO-9、`docs/plugin-http.md`「対象」、`plugin-go-sqlite.md`「しまい方」、`plugin-go-cli.md`「対象」 |
+| リテラルの型（決定 D482、D483）の、出力する側の形の、残り。基底 `go` は、model のフィールドの型、union のアームの型、分類のケースの `as`（`boolean?` の三つに分ける形を含む）を、出せる（`plugins/go/spec/go.hozo` の `Requirement.Types` の、リテラルの型の行）。通信の上の形と、`go-http` の読み書きも、入った（`plugins/http/spec/http.hozo` の分類 `hozo.http.Wire`、`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助」の「union の読み書き」）。決めること: **本文の項目（`@http.body`）の、リテラルの型そのもののフィールド**（今は、HTTP-16 で断る）と、ヘッダとクエリの、リテラルの型と、値の集まりの union（今は、HTTP-4 で断る）。**`go-sqlite` のしまい方**（今は、GOSQL-17、GOSQL-34、GOSQL-3 で断る。値の集まりの union を、`@db.text` / `@db.int` にしまう形。`@db.json` の中の、リテラルの型のフィールド）。**`go-cli` の、フラグと引数の型**（今は、CLI-3 で断る。値の集まりの union を、フラグの値にする形と、合わない値を、使い方の誤り（終了コード 64）にすること。`spec/cli.hozo` の `OutputFormat` を、値の集まりにできる）。**基底 `go` が、まだ断る位置**（GO-9: op・`read`・効果・デコレータの引数と戻り値、例外の引数、状態の型、`optional` と `array` の中、インデックスの model のキーと値、`literal` の絞り込みを持つ状態の分類）の Go の形 | 設計と実装 | `docs/plugin-go.md`「診断」の GO-9、`docs/plugin-http.md`「対象」、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`、`plugin-go-cli.md`「対象」 |
 
 ## サンプルと、hozoc 自身の仕様
 
 | 点 | 要るもの | 持ち主 |
 |---|---|---|
 | サンプル `order-app` の、作るものの問い（分けて送ること、上限を超えた送料） | 判断 | `tests/samples/order-app/README.md`「利用者への問い」の Q3、Q8 |
-| プラグイン自身の要求（`plugins/go-http/spec/go-http.hozo`、`plugin-go-sqlite.md`「go-sqlite 自身の要求」）に入っているのは、#164 で直した振る舞いだけ。残りの振る舞いを要求に移し、持ち主（今は文書）を決め、ほかのプラグインに広げるか。一部だけが仕様にある形は、早く片づける | 作業、判断 | #184 |
+| プラグイン自身の要求を、まだ持たないプラグインは、go-valid（「持ち主を仕様へ移す作業」の「残り」）。go-http と go-sqlite は、振る舞いのすべてを、自分の仕様の要求に移した（決定 D816、D817） | 作業 | #184 |
 | プラグイン自身の要求（`hozo.gohttp.Requirement`、`hozo.gosqlite.Requirement`）を結ぶ宣言が、仕様にない。振る舞いを決める宣言は、仕様の外（文書と、語彙の宣言）にあるので、go-design が、要求ごとに「指している設計: なし」の warning を返す。要求を、語彙の宣言（`vocab/http.hozo`、`vocab/db.hozo`）などの本物の宣言に結べる形を考えるか | 設計 | `plugins/go-http/spec/go-http.hozo` の頭のコメント |
-| プラグインのプロジェクト（`plugins/go`、`plugins/go-cli`、`plugins/go-design`、`plugins/go-http`、`plugins/go-sqlite`。決定 D795、D799、D811、D813、D814）は、Go のモジュールのルート（リポジトリのルートの `go.mod`）の下にある。`plugins/go/spec/go.hozo` の `Requirement.Layout` の「パッケージと import パス」は、モジュールのルートを、プロジェクトのルート（`hozo.toml` のあるディレクトリ）とし、`go.mod` を、そこに置くと言う。今は、`[options.go]` の `module` に、このディレクトリまでのパスを足して、import パスを合わせている。プロジェクトが、モジュールの下のディレクトリにあることを、決まりとして認めるか | 判断 | `plugins/go-http/spec/go-http.hozo`、`plugin-go-sqlite.md`「go-sqlite 自身の要求」、`plugins/go/spec/go.hozo` の `Requirement.Layout` の「パッケージと import パス」 |
+| プラグインのプロジェクト（`plugins/go`、`plugins/go-cli`、`plugins/go-design`、`plugins/go-http`、`plugins/go-sqlite`。決定 D795、D799、D811、D813、D814）は、Go のモジュールのルート（リポジトリのルートの `go.mod`）の下にある。`plugins/go/spec/go.hozo` の `Requirement.Layout` の「パッケージと import パス」は、モジュールのルートを、プロジェクトのルート（`hozo.toml` のあるディレクトリ）とし、`go.mod` を、そこに置くと言う。今は、`[options.go]` の `module` に、このディレクトリまでのパスを足して、import パスを合わせている。プロジェクトが、モジュールの下のディレクトリにあることを、決まりとして認めるか | 判断 | `plugins/go-http/spec/go-http.hozo`、`plugins/go-sqlite/spec/go-sqlite.hozo`、`plugins/go/spec/go.hozo` の `Requirement.Layout` の「パッケージと import パス」 |
 | サンプル `shop-server` に、引数を持つ例外を足すか | 判断 | この文書「`shop-server` の、引数を持つ例外」 |
 | 同じ名前空間を、二つの単位に出した出力が、コンパイルできて、一つの `server` の下で動くことを、確かめるサンプルが、なくなった（`shop-server` の、メモリ版の `store` を、なくしたため: 決定 D388）。設定と、出力の形は、`tests/corpus/units`、`internal/app` の `TestEmitUnits`、`plugins/go/internal/gobase/testdata/seams` が、今も確かめる。二つとも、テストの対象にする決まり（同 387）の当てはめを作るときに、動く例が、また要る | 判断 | `tests/samples/shop-server/README.md`「メモリ版の `store` をなくしたこと」 |
 | サンプル `order-app` の `@pact.promise`（op に付けた、約束の文。264 より前の形）を、要求のケース（`classify … of never`）と `@prd.ref` に、書き直すか。書き直すと、要求のテストの入れ物（決定 D377）が、要求の数だけ、要るようになる | 判断 | `ide-chain.md`「要求トレーサビリティマトリクス」 |
@@ -325,7 +325,7 @@
 
 ### 段階を変える書き換え
 
-行のケースを変える `put` の効果に `@db.update` を付けると、何も変わらない: 行の引数の型（`Order on Stage.Accepted`）は、前のケースにある行を渡すことを求め、`@db.update` は、渡した行の全体を書く。今は、それを DB-17 にして、効果の中身を人が書く（`plugin-db.md`「効果」、決定 D170）。サンプル `order-app` では、`db` のデコレータを付けた効果が、15 から 9 に減った（`tests/samples/order-app/README.md`「分かったこと」の F51）。
+行のケースを変える `put` の効果に `@db.update` を付けると、何も変わらない: 行の引数の型（`Order on Stage.Accepted`）は、前のケースにある行を渡すことを求め、`@db.update` は、渡した行の全体を書く。今は、それを DB-17 にして、効果の中身を人が書く（`docs/plugin-db.md`「効果」、決定 D170）。サンプル `order-app` では、`db` のデコレータを付けた効果が、15 から 9 に減った（`tests/samples/order-app/README.md`「分かったこと」の F51）。
 
 - **A: 今のまま。** 人が書く。
 - **B: 「どの列を、どの引数で書き換えるか」を言う語彙を足す。** 行はキーで選び、書いた列だけを書き換える。
@@ -401,12 +401,14 @@ classify Gathered of Shipment { Complete; Awaiting: not Complete; }
 - go-design（決定 D813）: 口の形と振る舞いは `plugins/go-design/spec/go-design.hozo`、マニフェストは `plugins/go-design/hozo-plugin.toml`。`plugin-go-design.md` に残したのは、受け付けない書き方（フローの op の決まり）。
 - Go の基底 go（決定 D814）: 出すものの形と振る舞いは `plugins/go/spec/go.hozo`、マニフェストは `plugins/go/hozo-plugin.toml`、パッケージ `runtime` は、その説明（`runtime/doc.go`）。`plugin-go.md` に残したのは、診断の補足と、形を変えてきた経緯。
 - http（決定 D815、D816）: 通信の上の形（言語に依らない約束）は `plugins/http/spec/http.hozo` の `hozo.http.Wire`、go-http が出すコードの形と振る舞いは `plugins/go-http/spec/go-http.hozo`、マニフェストは、それぞれの `hozo-plugin.toml`。`plugin-http.md` と `plugin-go-http.md` に残したのは、対象（受け付けない書き方）と、診断の補足。
+- db（決定 D817）: 保存の上の約束（言語にも保存先にも依らない約束）は `plugins/db/spec/db.hozo` の `hozo.db.Storage`、go-sqlite が出すコードの形と振る舞いは `plugins/go-sqlite/spec/go-sqlite.hozo`、マニフェストは、それぞれの `hozo-plugin.toml`。`plugin-db.md` に残したのは、`db` の語彙の使い方の決まり（受け付けない書き方）と、診断の補足。`plugin-go-sqlite.md` に残したのは、診断の補足。
 - 検査の規則と診断（決定 D812）: ID、条件、重さ、欠番は、`spec/diagnostics.hozo` と `spec/diagnostics/` の、名前空間 `hozo.diagnostics` の分類のケース。文書に残したのは、規則の背景と、手続きの全体と、なくした規則の経緯。
 
 残り（持ち主が、まだ文書のもの）:
 
 - `plugin-protocol.md`（`spec/plugin.hozo` は写し）、`ir.md`（`spec/ir.hozo` は写し）、`lsp.md` と `editors.md`（`spec/lsp.hozo` は写し）、`tools.md` と `ide-screens.md`（`spec/ide.hozo` は写し）。
-- db と valid の語彙のプラグインと、go-sqlite、go-valid の文書（`plugin-db.md`、`plugin-valid.md`、`plugin-go-sqlite.md`、`plugin-go-valid.md`）。go-sqlite の要求（`plugins/go-sqlite/spec/go-sqlite.hozo`）は、まだ写し。形は、http（決定 D816）と同じにする: 語彙の約束は、語彙のプラグインが配る仕様に置き、Go のプラグインのプロジェクトが、設定の `vocabularies` で読んで、満たす。
+- valid の語彙のプラグインと、go-valid の文書（`plugin-valid.md`、`plugin-go-valid.md`）。go-valid は、まだ、自分の仕様を持たない。形は、http と db（決定 D816、D817）と同じにする: 語彙の約束は、語彙のプラグインが配る仕様に置き、Go のプラグインのプロジェクトが、設定の `vocabularies` で読んで、満たす。
+- `db` の `read` と効果のデコレータの意味（`vocab.md`「`db` の read と効果」の、`transaction` のほかの行）。保存先に出すトランスパイラが満たす約束として、`plugins/db/spec/db.hozo` の `hozo.db.Storage` のケースにするかは、標準の語彙のまとまりで決める。
 - 標準の語彙のファイル（`vocab/`）。今は、`vocab.md` が持ち主で、ファイルは写し（`testing.md`「コーパス」の `TestDocsEmbedVocabulary`）。
 
 決めていないこと:

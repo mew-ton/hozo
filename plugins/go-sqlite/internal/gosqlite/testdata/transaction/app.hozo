@@ -1,4 +1,4 @@
-// docs/plugin-go-sqlite.md「トランザクション」: @db.transaction の付いた op の継ぎ目の実装 DbSeams。
+// plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction: @db.transaction の付いた op の継ぎ目の実装 DbSeams。
 // 継ぎ目のメソッドの本体は、戻り値の有無の二つの形だけで、op の引数と戻り値の型のほかは、同じテキスト（plugins/go-sqlite の
 // TestSeamsUniform）。入れ子と、同じ db の上の二つの名前空間（bank と audit）は、振る舞いのテストで確かめる。
 

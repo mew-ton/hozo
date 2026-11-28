@@ -1,17 +1,23 @@
+# go-sqlite のマニフェスト（決定 D719、D817。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-sqlite"
 wasm     = "plugin.wasm"
 protocol = "0.27"
 
-# 提供するトランスパイラは一つ。Go の基底 go に相乗りする（docs/plugin-go-sqlite.md「マニフェスト」）。
-# 読む語彙は db（標準の語彙。docs/vocab.md「同梱する語彙」）で、語彙は提供しない
+# 提供するトランスパイラは一つ。Go の基底 go に相乗りする。語彙は提供しない。オプションはない（[emit.options.go-sqlite] にキーがあれば GOSQL-6）
 [[transpiler]]
 name     = "go-sqlite"
 language = "go"
 requires = ["go"]
-# @db.transaction は継ぎ目: 基底が、付いた op を二層で出し、このトランスパイラが、その中身（DbSeams）を出す（同「トランザクション」）
+# @db.transaction は継ぎ目（docs/config.md「継ぎ目」）: このトランスパイラを並べた単位では、基底が、付いた op を二層で出し、継ぎ目の口
+# （Seams のメソッド）を出す。中身（DbSeams）は、このトランスパイラが出す（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）。
+# 並べていない単位では、@db.transaction は印で、何も起きない（同「継ぎ目」の「読む者がなければ、何も出ない」）
 seams    = ["db.transaction"]
-# db の語彙の検査（DB-*）を通った仕様だけを、受け取る（同「マニフェスト」）
+# 語彙のプラグイン db が、要る（docs/plugin-protocol.md「語彙のプラグイン」）: このトランスパイラは、db の語彙の検査（DB-*。
+# docs/plugin-db.md「診断」）を通った仕様だけを、受け取る。語彙のプラグインが入っていなければ CFG-25
 requires_vocabulary = ["db"]
+# 読むのは、標準の語彙 db の二十のデコレータ: 状態の db.table、フィールドの、しまい方（db.text / db.int / db.float / db.bool /
+# db.datetime / db.date / db.time / db.json）と db.key / db.unique / db.ref、read の db.find / db.list / db.where / db.latest、
+# 効果の db.insert / db.update / db.delete / db.conflict。db.transaction は、seams に書いたので、書かない（継ぎ目は、解釈するものに数える）
 interprets = [
   "db.table", "db.text", "db.int", "db.float",
   "db.bool", "db.datetime", "db.date", "db.time",

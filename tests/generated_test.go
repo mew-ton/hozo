@@ -94,7 +94,7 @@ func TestGeneratedUpToDate(t *testing.T) {
 }
 
 // pluginProjects は、プラグインのプロジェクト（plugins/<名前>/hozo.toml。internal/tools/selfgen の pluginProjects と同じ）。
-// 置き場は plugins/<名前>/internal/spec（plugins/go-http/spec/go-http.hozo、docs/plugin-go-sqlite.md「go-sqlite 自身の要求」、plugins/go/spec/go.hozo、plugins/go-cli/spec/go-cli.hozo、plugins/go-design/spec/go-design.hozo）。
+// 置き場は plugins/<名前>/internal/spec（plugins/go-http/spec/go-http.hozo、plugins/go-sqlite/spec/go-sqlite.hozo、plugins/go/spec/go.hozo、plugins/go-cli/spec/go-cli.hozo、plugins/go-design/spec/go-design.hozo）。
 var pluginProjects = []string{"go", "go-cli", "go-design", "go-http", "go-sqlite"}
 
 // TestGeneratedPluginSpecsUpToDate は、プラグインのプロジェクトごとに、コミットされた plugins/<名前>/internal/spec/** が、

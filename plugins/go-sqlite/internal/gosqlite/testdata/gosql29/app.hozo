@@ -1,4 +1,4 @@
-// GOSQL-29（docs/plugin-go-sqlite.md「出力」）: N の単位の対象の op に @db.transaction が付いているのに、N に表の状態が一つもない
+// GOSQL-29（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Output）: N の単位の対象の op に @db.transaction が付いているのに、N に表の状態が一つもない
 // （基底は、その op を二層で出すが、継ぎ目の実装 DbSeams を出すファイルがない）。位置は op。warning は出さない。
 
 namespace app {

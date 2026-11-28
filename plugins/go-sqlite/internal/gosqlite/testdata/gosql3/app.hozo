@@ -1,4 +1,4 @@
-// GOSQL-3（docs/plugin-go-sqlite.md「しまい方」）: 表の model に、どのしまい方でも列にできない型のフィールドがある
+// GOSQL-3（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing）: 表の model に、どのしまい方でも列にできない型のフィールドがある
 // （union と、union を中に持つ array / model。model は、インデックスの model を含む）。位置は model。フィールドごとに一つ。同じ model の表の状態が二つあっても、一度だけ。
 
 namespace app {

@@ -1,4 +1,4 @@
-// GOSQL-34: 位置は model。リテラルの型のフィールドを持つ model を中に持つ型のフィールド（docs/plugin-go-sqlite.md「しまい方」）。
+// GOSQL-34: 位置は model。リテラルの型のフィールドを持つ model を中に持つ型のフィールド（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing）。
 namespace app {
   model Inner { kind: "inner"; n: int; }
   model Outer { inner: Inner; }

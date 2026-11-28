@@ -1,4 +1,4 @@
-// docs/plugin-go-sqlite.md「状態ごとの型」: db の語彙のデコレータを付けていない read と効果があるとき、その型は、そのメソッドを
+// plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.StateTypes: db の語彙のデコレータを付けていない read と効果があるとき、その型は、そのメソッドを
 // 持たず、var _ を出さない（人が、型を埋め込んで書き足す。足りなければ、基底の New に渡す行がコンパイルできない）。warning も出さない。
 // 表の状態でない状態の単位と、述語で決まる状態の分類の単位の型は、出さない。
 

@@ -147,7 +147,7 @@ namespace hozo.gobase {
      * | トランスパイラ | ファイル | 置くパッケージ | 非公開の名前の前置き | 文書 |
      * |---|---|---|---|---|
      * | `go-valid` | `validate.go` | 型 | `valid` | `docs/plugin-go-valid.md` |
-     * | `go-sqlite` | `db.go` | 入口 | `db` | `docs/plugin-go-sqlite.md` |
+     * | `go-sqlite` | `db.go` | 入口 | `db` | `plugins/go-sqlite/spec/go-sqlite.hozo` |
      * | `go-http` | `http.go` | 入口 | `http` | plugins/go-http/spec/go-http.hozo |
      * | `go-http` | `http.go` | テスト | `http` | plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort |
      * | `go-cli` | `cli/cli.go`（パッケージ `cli`） | 自分のパッケージ | — | `docs/plugin-go-cli.md` |
@@ -319,7 +319,7 @@ namespace hozo.gobase {
      *
      * - **基底は、どの関数に `ctx` と `error` が要るかを判定しない**（原則の持ち主は `docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.Ports の「状態の単位」）、分類の述語と判定関数（Requirement.Wiring の「分類」）、継ぎ目のメソッドとその `body`（Requirement.Seams の「Seams」）。
      * - 仕様の宣言を写したものでない関数は、Go がその形を決めているので、この形にしない: `New`（Requirement.Ports の「New」）、補助 `ptr`（Requirement.Wiring の「値」）、union のマーカーメソッド（Requirement.Types の「union」）、例外の `Error()` と `HozoException()`（Requirement.Types の「exception」）、テストのパッケージの関数とインターフェース（`testing` が形を決める。Requirement.UnitTestPort）。
-     * - `ctx` は、中断と期限を伝えるための、標準の `context.Context`（Go の作法）。自前のコンテキスト型は作らず、基底は、値を載せて引数の代わりにすることには使わない。生成したコードは、受け取った `ctx` を、呼ぶ先にそのまま渡す（継ぎ目の実装が、`body` に渡す `ctx` に、呼び出しの間だけのものを載せることはある: `docs/plugin-go-sqlite.md`「トランザクション」）。
+     * - `ctx` は、中断と期限を伝えるための、標準の `context.Context`（Go の作法）。自前のコンテキスト型は作らず、基底は、値を載せて引数の代わりにすることには使わない。生成したコードは、受け取った `ctx` を、呼ぶ先にそのまま渡す（継ぎ目の実装が、`body` に渡す `ctx` に、呼び出しの間だけのものを載せることはある: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）。
      * - 純粋さ（`docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない: 関数の形にも、コメントにも使わない。
      * - `throws` を持たない op の実装も、`error` を返せる。仕様の例外でない `error`（中断、入出力の失敗）は、配線がそのまま呼び出し元へ返す（Requirement.Wiring の「呼び出し」の「失敗の扱い」）。
      * - **`never` を返す op** は、値を返さず `error` だけを返す（`Unauthorized(ctx context.Context) error`）。中身は基底が出す（Requirement.Ports の「op の置き場」）。
@@ -434,7 +434,7 @@ namespace hozo.gobase {
      * - **絞り込んだ引数を持つ効果**は、入口で、引数のケースを確かめる（「効果の入口の確かめ」）。単位のインターフェースの形は、変わらない。
      * - **述語で決まる状態の分類** C も、同じ形の単位 `<C>State` を持つ。メソッドは、ケースごとの述語（宣言順。どのケースも持つ: Requirement.Wiring の「分類」。`<ケース名>(ctx context.Context) (bool, error)`）、命令（その分類の遷移を宛先にする効果。宣言順）。型で決まる状態の分類は、単位を持たない。
      * - 二つの基底の状態にまたがるものは、ない: `read` の宛先は基底の状態一つ（`docs/check.md`「read の宛先」）、効果の宛先は一つの状態の一つの変化（同「効果の宛先」）。二つの状態を一緒に変える処理は、二つの効果を呼ぶ配線で書く。
-     * - 単位のメソッドの実装は、その `read` か効果のデコレータを読む相乗りが出すか（`docs/plugin-go-sqlite.md`「状態ごとの型」）、人が書く。デコレータのない `read` と効果、形で決まる命令のうち、相乗りが出さなかったものは、人が、相乗りの型を埋め込んで書き足す。
+     * - 単位のメソッドの実装は、その `read` か効果のデコレータを読む相乗りが出すか（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.StateTypes）、人が書く。デコレータのない `read` と効果、形で決まる命令のうち、相乗りが出さなかったものは、人が、相乗りの型を埋め込んで書き足す。
      *
      * この節の細部は、決定 D606 が決めた。
      *

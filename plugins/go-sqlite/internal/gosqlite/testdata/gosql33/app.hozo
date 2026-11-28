@@ -1,4 +1,4 @@
-// GOSQL-33（docs/plugin-go-sqlite.md「効果の中身」）: @db.insert / @db.update / @db.delete を付けた効果の throws に、@db.conflict が
+// GOSQL-33（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Effects）: @db.insert / @db.update / @db.delete を付けた効果の throws に、@db.conflict が
 // 名指ししていない例外がある（このトランスパイラは、それを投げるコードを出せない）。位置は効果。
 
 namespace app {

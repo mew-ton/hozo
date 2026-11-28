@@ -1,9 +1,9 @@
 package gosqlite
 
 import (
-	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,29 +11,37 @@ import (
 	"github.com/mew-ton/hozo/plugin"
 )
 
-// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる docs/plugin-go-sqlite.md の見出し。
-// behavior は、生成したコードを本物の SQLite の上で動かすテスト testdata/<名前>/behavior_test.go を持つもの。
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる、要求のケース（plugins/go-sqlite/spec/go-sqlite.hozo の
+// hozo.gosqlite.Requirement）。req は、その入力が確かめる、主なケース。also は、同じ入力のゴールデンが確かめる、ほかのケース。
+// behavior は、生成したコードを本物の SQLite の上で動かすテスト testdata/<名前>/behavior_test.go を持つもの（走らせるのは、要求ごとの
+// behave。requirements_test.go の behaviorTests）。
 var goldenFixtures = []struct {
 	name     string
+	req      string
+	also     []string
 	covers   string
 	behavior bool
 }{
-	{name: "columns", covers: "「しまい方」の表の各行（六つのしまい方。核の型と scalar）、省略可能なフィールドの列（しまい方ごと）、「表」の制約（複数の @db.key、@db.unique、@db.ref）", behavior: true},
-	{name: "reads", covers: "「read の中身」の各行（@db.find、@db.list、@db.where、@db.latest と、その組み合わせ。二つ以上の引数）、「列と引数の型」、「メソッドの形とコメント」の read の句", behavior: true},
-	{name: "effects", covers: "「効果の中身」の表の各行（@db.insert、@db.update、一つと二つ以上の列の @db.delete）と、@db.conflict（補助 dbConflict）、「状態ごとの型」の、形で決まる命令 Post", behavior: true},
-	{name: "transaction", covers: "「トランザクション」（継ぎ目のメソッドの二つの形、確定と取り消し、入れ子、同じ db の上の二つの名前空間、var _ Seams を出すとき）", behavior: true},
-	{name: "partial", covers: "「状態ごとの型」の、デコレータを付けていない read と効果があるとき（var _ を出さない、付けていないものの句、warning を出さない。人が埋め込んで書き足し、Conn を通す）と、型を出さない単位", behavior: true},
-	{name: "rows", covers: "「効果の中身」の、行の遷移を持つ効果（SQL は変わらない。コメントの「確かめない」の一文）と、デコレータを付けられない行の遷移の効果（人が書き足す）", behavior: true},
-	{name: "names", covers: "「補助」の、当たる名前（引数、同じ名前の model、局所の名前と同じ名前のパッケージ）と、内側のフォルダを持つ出力", behavior: true},
-	{name: "minimal", covers: "「補助」の、使うものだけを出すこと（read も効果も持たない表。出る補助と import が、いちばん少ない）"},
+	{name: "columns", req: "Storing", also: []string{"Tables"}, covers: "しまい方の表の各行（六つのしまい方。核の型と scalar）、省略可能なフィールドの列（しまい方ごと）、表の制約（複数の @db.key、@db.unique、@db.ref）", behavior: true},
+	{name: "reads", req: "Reads", also: []string{"Conditions", "Comments"}, covers: "read のデコレータの各行（@db.find、@db.list、@db.where、@db.latest と、その組み合わせ。二つ以上の引数）、条件の SQL、read の句", behavior: true},
+	{name: "effects", req: "Effects", also: []string{"Comments"}, covers: "効果のデコレータの各行（@db.insert、@db.update、一つと二つ以上の列の @db.delete）と、@db.conflict（補助 dbConflict）、形で決まる命令 Post、効果の句", behavior: true},
+	{name: "transaction", req: "Transaction", covers: "継ぎ目のメソッドの二つの形、確定と取り消し、入れ子、同じ db の上の二つの名前空間、var _ Seams を出すとき", behavior: true},
+	{name: "partial", req: "StateTypes", covers: "デコレータを付けていない read と効果があるとき（var _ を出さない、付けていないものの句、warning を出さない。人が埋め込んで書き足し、Conn を通す）と、型を出さない単位", behavior: true},
+	{name: "rows", req: "Effects", covers: "行の遷移を持つ効果（SQL は変わらない。コメントの「確かめない」の一文）と、デコレータを付けられない行の遷移の効果（人が書き足す）", behavior: true},
+	{name: "names", req: "Helpers", covers: "当たる名前（引数、同じ名前の model、局所の名前と同じ名前のパッケージ）と、内側のフォルダを持つ出力", behavior: true},
+	{name: "minimal", req: "Helpers", also: []string{"Output"}, covers: "使うものだけを出すこと（read も効果も持たない表。出る補助と import が、いちばん少ない）"},
 }
 
-// TestGolden は、入力ごとに、出力（db.go と warning）がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を
-// 通した形であること、同じ View から同じバイト列を返すこと（docs/plugin-protocol.md「emit」の決定性）、生成したコードが、基底の
-// 出力と合わせてコンパイルできる（一時のモジュールで go vet を通る）ことを確かめる。
-func TestGolden(t *testing.T) {
+// golden は、要求のケース req の入力（goldenFixtures の req と also）ごとに、出力（db.go と warning）がゴールデン testdata/<名前>/expected/ と
+// バイト単位で同じこと、go/format を通した形であること、同じ View から同じバイト列を返すこと（docs/plugin-protocol.md「emit」の決定性）、
+// 生成したコードが、基底の出力と合わせてコンパイルできる（一時のモジュールで go vet を通る）ことを確かめる。
+func golden(t *testing.T, req string) {
+	t.Helper()
 	for _, fx := range goldenFixtures {
-		t.Run(fx.name, func(t *testing.T) {
+		if fx.req != req && !slices.Contains(fx.also, req) {
+			continue
+		}
+		t.Run("golden/"+fx.name, func(t *testing.T) {
 			t.Parallel()
 			root, res := emitFixture(t, fx.name)
 			if len(res.files) == 0 {
@@ -67,40 +75,11 @@ func TestGolden(t *testing.T) {
 	}
 }
 
-// TestBehavior は、生成したコードを、一時のモジュールで、本物の SQLite の上で動かす（docs/testing.md「単体テスト」）: 入力の
-// behavior_test.go を、基底の出力と go-sqlite の出力を置いたモジュールのルートに置いて、go test を走らせる。ドライバは、
-// サンプル shop-server と同じもの（addDriver）。確かめることは、それぞれのファイルの頭。
-func TestBehavior(t *testing.T) {
-	for _, fx := range goldenFixtures {
-		if !fx.behavior {
-			continue
-		}
-		t.Run(fx.name, func(t *testing.T) {
-			t.Parallel()
-			root, res := emitFixture(t, fx.name)
-			addDriver(t, root)
-			writeProject(t, root, fx.name, res.files)
-			test, err := os.ReadFile(filepath.Join("testdata", fx.name, "behavior_test.go"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			writeFile(t, filepath.Join(root, "behavior_test.go"), string(test))
-			out, err := runGo(t, root, "test", "-count=1", "-v", ".")
-			if err != nil {
-				t.Fatalf("生成したコードのテストが落ちた: %v\n%s", err, out)
-			}
-			if !strings.Contains(out, "--- PASS: Test") {
-				t.Fatalf("生成したコードのテストが一つも走らなかった:\n%s", out)
-			}
-		})
-	}
-}
-
-// TestSeamsUniform は「型に依らない形の確かめ」（docs/testing.md「単体テスト」、docs/requirements.md「出力を推論しない」の、op を包む側）:
+// seamsUniform は「型に依らない形の確かめ」（docs/testing.md「単体テスト」、docs/requirements.md「出力を推論しない」の、op を包む側）:
 // @db.transaction の継ぎ目のメソッドは、op のデコレータの分なので、op の中身にも、型にも依らない。入力 transaction の bank の継ぎ目の
 // メソッド（引数と戻り値の型が、どれも違う: model、省略可能な model、配列、scalar、省略可能な値、別の名前空間の model。配線と葉）は、
 // 名前と、基底の形の写しである引数と戻り値の型のほかは、同じテキスト。本体の形は、戻り値の有無の二つだけ。
-func TestSeamsUniform(t *testing.T) {
+func seamsUniform(t *testing.T) {
 	_, res := emitFixture(t, "transaction")
 	src, ok := res.files["gen/bank/db.go"]
 	if !ok {
@@ -150,10 +129,10 @@ func TestSeamsUniform(t *testing.T) {
 	}
 }
 
-// TestIncomplete は、db の語彙のデコレータを付けていない read か効果のある型が、基底の単位を満たさないこと（docs/plugin-go-sqlite.md
-// 「状態ごとの型」: 足りなければコンパイルエラーになる。warning は出さない）: 入力 partial の BooksTable（read newestBooks、countBooks と
+// incomplete は、db の語彙のデコレータを付けていない read か効果のある型が、基底の単位を満たさないこと（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.StateTypes
+// : 足りなければコンパイルエラーになる。warning は出さない）: 入力 partial の BooksTable（read newestBooks、countBooks と
 // 効果 retitle、clearBooks を持たない）を lib.BooksState の位置に置いたファイルは、コンパイルできない。すべてを持つ StampsTable は、通る。
-func TestIncomplete(t *testing.T) {
+func incomplete(t *testing.T) {
 	root, res := emitFixture(t, "partial")
 	writeProject(t, root, "partial", res.files)
 	probe := func(unit, impl string) string {
@@ -177,8 +156,8 @@ func TestIncomplete(t *testing.T) {
 	}
 }
 
-// TestNoTables は、表の状態が一つもない名前空間（docs/plugin-go-sqlite.md「出力」）: ファイルを出さず、warning を一つ返す。
-func TestNoTables(t *testing.T) {
+// noTables は、表の状態が一つもない名前空間（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Output）: ファイルを出さず、warning を一つ返す。
+func noTables(t *testing.T) {
 	res := emitViews(t, newRoot(t), ours(t, loadViews(t, "none")))
 	if len(res.files) != 0 || len(res.errors) != 0 {
 		t.Fatalf("files=%v errors=%v, want どちらも空", sortedPaths(res.files), res.errors)
@@ -189,9 +168,9 @@ func TestNoTables(t *testing.T) {
 	compareTree(t, "none", map[string]string{"warnings.txt": warningsText(res.warnings)})
 }
 
-// TestOtherDir は、同じ名前空間を別の out に出力しても、ファイルの中身が、パスを除いて同じこと（db.go は、自分のパッケージの
+// otherDir は、同じ名前空間を別の out に出力しても、ファイルの中身が、パスを除いて同じこと（db.go は、自分のパッケージの
 // import パスを書かない）。
-func TestOtherDir(t *testing.T) {
+func otherDir(t *testing.T) {
 	view := ours(t, loadViews(t, "reads"))[0]
 	root := newRoot(t)
 	first := emitViews(t, root, []*ir.View{view})
@@ -258,7 +237,7 @@ func TestDiagnosedOutputsOnly(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec は「診断」: db の語彙の、書いたものの整合の検査（DB-*。docs/plugin-db.md「診断」）は、語彙のプラグイン db が、
+// TestUncheckedSpec はdocs/plugin-go-sqlite.md「診断」: db の語彙の、書いたものの整合の検査（DB-*。docs/plugin-db.md「診断」）は、語彙のプラグイン db が、
 // 先に断る。その検査を通っていない仕様（ここでは、表の状態の形を single に変えた View: DB-2。read の結果の型を変えた
 // View: DB-6）を受け取ったら、go-sqlite は、診断にせず、error で終わる
 // （hozoc からは hozo.compiler.Crashed）。

@@ -345,5 +345,36 @@ namespace hozo.decisions {
      */
     @adr.proposed
     D816;
+
+    /**
+     * db の持ち主を、文書 docs/plugin-db.md と docs/plugin-go-sqlite.md から、プラグインのファイルに移した（D807、D810。形は D816 と同じ）。
+     * 語彙 db の、言語にも保存先にも依らない約束（保存の上の約束）は、語彙のプラグイン db が配る仕様 plugins/db/spec/db.hozo の分類
+     * hozo.db.Storage のケース（マニフェストの vocabulary に書く）。ケースは二つ: Match（条件に合う行。docs/plugin-db.md「列と引数の型」の、
+     * 合う行の表だったもの）と、Atomic（db.transaction の op の約束。docs/vocab.md「`db` の read と効果」の transaction の、D800 の約束だった
+     * もの）。go-sqlite が出す Go のコードの形と振る舞い（出力するファイル、表、しまい方、状態ごとの型、read と効果の中身、条件の SQL、
+     * トランザクション、補助、コメント）は、go-sqlite 自身の仕様 plugins/go-sqlite/spec/go-sqlite.hozo の要求 hozo.gosqlite.Requirement の
+     * ケース（文書の写しだった二つのケース ForeignKeysOn と NestedRollback は、そのまま残し、決まりの全文のあるケースを名指しする）。
+     * go-sqlite のプロジェクトは、設定の vocabularies に db と書いて（D815）、hozo.db.Storage を読み、go-design が、二つの分類のケースごとに、
+     * テストの入れ物の口を作る。満たすのは、go-sqlite の単体テスト。マニフェストの持ち主は、それぞれの hozo-plugin.toml。
+     * docs/plugin-db.md には、db の語彙の使い方の決まり（どの状態が表か、read と効果のデコレータが、宣言の何と合うか）と、診断の補足を
+     * 残した。docs/plugin-go-sqlite.md に残したのは、診断の補足だけ。
+     *
+     * @adr.context docs/plugin-db.md は、ほとんどが、書いたものの整合の検査（DB-*）の決まりで、http の「対象」に当たる。保存先に出す
+     * トランスパイラが、振る舞いで満たす約束は、合う行の表と、transaction の約束の二つだけだった。合う行の表は、二つの文書に、同じものが
+     * あった。
+     * @adr.consequence 語彙 db を、別の保存先か言語に出すトランスパイラも、同じ分類 hozo.db.Storage を読んで、同じ要求を満たす形にできる。
+     * 生成したコードを動かすテスト（入力の behavior_test.go）は、どれも、どれかの要求から走る（TestEveryBehaviorIsRequired）。入力は、
+     * どれも、要求のケースを持つ（TestEveryFixtureIsRequired）。read と効果のデコレータの意味（docs/vocab.md「`db` の read と効果」の、
+     * transaction のほかの行）と、同梱の語彙のファイル vocab/db.hozo は、動かしていない（標準の語彙のまとまりで移す）。
+     * 仕様の説明に、行頭がデコレータの名前だけの行を書けないので、宣言の例は、一行のコードで書いた。go-sqlite の文書にあった、
+     * トランザクションの鍵の経緯（これまでの形から変えたこと）は、D144 が持つので、移していない。
+     * @adr.alternative 語彙 db の約束の仕様を作らない（文書に、約束がないので）: transaction の約束と、合う行は、保存先によらないのに、
+     *   go-sqlite の持ち物になる
+     * @adr.alternative read と効果のデコレータの意味（find、list、where、latest、insert、update、delete、conflict）も、いま hozo.db.Storage の
+     *   ケースにする: 持ち主が docs/vocab.md で、標準の語彙のまとまりと重なる
+     * @adr.alternative 約束の Atomic を、go-sqlite の要求と同じ名前 Transaction にする: 口のメソッドの名前が当たる（GODESIGN-6）
+     */
+    @adr.proposed
+    D817;
   }
 }

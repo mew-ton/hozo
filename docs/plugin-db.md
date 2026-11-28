@@ -2,24 +2,15 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `db`（`docs/plugin-protocol.md`「語彙のプラグイン」）が持つ、`db` の語彙の、**言語にも、保存先の製品にも依らない決まり**: どの状態が表で、どのフィールドが列か（「表」「キーと参照」）、`read` と効果のデコレータが、宣言の何と合っていなければならないか（「read」「効果」「列と引数の型」）、書いたものの整合の検査（「診断」の DB-*）。プラグインは `plugins/db/`。決まりを読み解くコードは、Go のライブラリ `plugin/dbvocab`（`docs/packages.md`「`plugin/dbvocab`（公開）」）で、このプラグインと、`db` の語彙を SQLite と Go に出す `go-sqlite`（`docs/plugin-go-sqlite.md`）が、同じものを使う。
+語彙のプラグイン `db`（`docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/db/`）が持つ、`db` の語彙の、**言語にも、保存先の製品にも依らない決まり**: どの状態が表で、どのフィールドが列か（「対象」「表」「キーと参照」）、`read` と効果のデコレータが、宣言の何と合っていなければならないか（「read」「効果」「列と引数の型」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugin/dbvocab`（`docs/packages.md`「`plugin/dbvocab`（公開）」）で、このプラグインと、`db` の語彙を SQLite と Go に出す `go-sqlite` が、同じものを使う。
 
-語彙の宣言（デコレータの一覧と、その意味）の持ち主は `docs/vocab.md`「`db` の語彙」。ある保存先と言語への出し方（列の型、SQL、メソッドの形）は、そのトランスパイラの文書が持つ（SQLite と Go は `docs/plugin-go-sqlite.md`）。
+ほかのことの持ち主（決定 D817）:
 
-## マニフェスト
-
-```toml
-name     = "db"
-wasm     = "plugin.wasm"
-protocol = "0.27"
-
-[read]
-namespaces = ["db"]
-```
-
-- 読み解くのは、標準の語彙 `db`（`vocab/db.hozo`。hozoc に同梱）。このプラグインは、語彙の宣言（`.hozo`）を持たない。
-- トランスパイラは、提供しない: ファイルを出さず、単位の `transpilers` に書く名前を持たない。
-- 頼まれるのは、仕様のどこかに `db` のデコレータが付いているとき（`docs/plugin-protocol.md`「語彙のプラグイン」）。出力の単位は、要らない。
+- 保存の上の約束（条件に合う行、トランザクション。言語にも保存先にも依らない約束）: `plugins/db/spec/db.hozo` の分類 `hozo.db.Storage`。
+- マニフェスト: `plugins/db/hozo-plugin.toml`。
+- 語彙の宣言（デコレータの一覧と、その意味）: `docs/vocab.md`「`db` の語彙」。
+- 診断（DB-*）の ID と条件と重さ: `spec/diagnostics/db.hozo`（「診断」）。
+- ある保存先と言語への出し方（列の型、SQL、メソッドの形）: そのトランスパイラ（SQLite と Go は `plugins/go-sqlite/spec/go-sqlite.hozo`）。
 
 ## 対象
 
@@ -27,7 +18,7 @@ namespaces = ["db"]
 
 - **表の状態**は、N に宣言した、`@db.table` の付いた状態。
 - **`read` と効果**は、N に宣言したもののうち、`db` のデコレータの付いたもの。`read` の `reads` の状態も、効果の宛先の状態も、N の状態（`docs/check.md`「read の宛先」「効果の宛先」）。付いていない `read` と効果は、見ない（中身は、人が書く）。
-- **`@db.transaction`**（op に付ける）は、このプラグインは、確かめない: op の中身を決めないデコレータで、書いたものどうしの整合が、ない。どこまでがトランザクションに入るかは、語彙を出すトランスパイラが決める（`docs/plugin-go-sqlite.md`「トランザクション」）。
+- **`@db.transaction`**（op に付ける）は、このプラグインは、確かめない: op の中身を決めないデコレータで、書いたものどうしの整合が、ない。どこまでがトランザクションに入るかは、語彙を出すトランスパイラが決める（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）。
 - **しまい方のデコレータ**（`@db.text` など）は、このプラグインは、確かめない（「しまい方」）。
 - 表の model でない model のフィールドに付いた `@db.key`、`@db.unique`、`@db.ref` は、読まない（確かめない）。
 - `db` のデコレータを、付けられない宣言に付けたとき（`@db.find` を op に、など）は、hozoc が先に DEC-1 を返す（`docs/check.md`「デコレータ」）。
@@ -44,7 +35,7 @@ namespaces = ["db"]
 
 ## しまい方
 
-**このプラグインは、しまい方のデコレータ（`@db.text` / `@db.int` / `@db.float` / `@db.bool` / `@db.datetime` / `@db.date` / `@db.time` / `@db.json`。意味の持ち主は `docs/vocab.md`「`db` の表と、しまい方」）を、読まない。** 表の model のフィールドが、しまい方を持つか、それが型に合うかは、その表を、保存先に出すトランスパイラが確かめる（`docs/plugin-go-sqlite.md`「しまい方」の GOSQL-3、GOSQL-16、GOSQL-17、GOSQL-27）。
+**このプラグインは、しまい方のデコレータ（`@db.text` / `@db.int` / `@db.float` / `@db.bool` / `@db.datetime` / `@db.date` / `@db.time` / `@db.json`。意味の持ち主は `docs/vocab.md`「`db` の表と、しまい方」）を、読まない。** 表の model のフィールドが、しまい方を持つか、それが型に合うかは、その表を、保存先に出すトランスパイラが確かめる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` の GOSQL-3、GOSQL-16、GOSQL-17、GOSQL-27）。
 
 - 理由: しまい方は、列を、保存先に、どうしまうかで、表を出すときに、要る。設計だけの段階の仕様（出力の単位がない名前空間）は、表、キー、参照、引き方までを言い、しまい方を、まだ言わない（サンプル `tests/samples/order-app` の `domain/`）。このプラグインが、しまい方を求めると、その段階の仕様が、通らない。
 - 線の引き方: このプラグインが、単位に依らず求めるのは、論理の決まり（表、キー、参照、`read` と効果の条件）。物理の決まり（列へのしまい方）は、保存先を出すトランスパイラが求める（決定 D431）。
@@ -73,7 +64,7 @@ namespaces = ["db"]
 | `@db.find` | `@db.list` と一緒には付けられない（DB-12）。一行に決まらなければ DB-9 |
 | `@db.list` | `@db.find` と一緒には付けられない（DB-12） |
 | `@db.where("c", v)`（何度でも） | `@db.find` か `@db.list` の付いた `read` にだけ（DB-13）。c は M のフィールドの名前（DB-4）。v は、列 c の型に渡せる（DB-15） |
-| `@db.latest("c")` | `@db.find` か `@db.list` の付いた `read` にだけ（DB-13）。c は M のフィールドの名前（DB-4）。c のしまい方が、新しい順に並べられるものかは、トランスパイラが確かめる（`docs/plugin-go-sqlite.md`「read の中身」の GOSQL-27） |
+| `@db.latest("c")` | `@db.find` か `@db.list` の付いた `read` にだけ（DB-13）。c は M のフィールドの名前（DB-4）。c のしまい方が、新しい順に並べられるものかは、トランスパイラが確かめる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Reads` の GOSQL-27） |
 
 - **条件**は、引数（宣言の順）の後ろに、`@db.where`（書いた順）を並べたもの。一つの列を、二つの条件に書けない（引数と `@db.where`、二つの `@db.where`）。書いていれば DB-14。
 - **`@db.find` は、一行に決まる**ものでなければならない。次のどれかを満たさなければ DB-9:
@@ -108,16 +99,11 @@ namespaces = ["db"]
 
 **引数の型は、列の型（M のそのフィールドの型）と等しくなければならない。列の型が union なら、引数は、その一部でよい。** `T?` は「T」と「値がない」の union と数える。向きは一方だけで、列より広い引数は DB-5。
 
-| 列の型 | 引数の型 | 合う行 |
-|---|---|---|
-| `T` | `T` | 列の値が、引数と同じ行 |
-| `T?` | `T` | 同じ。値のない行は、どの値にも合わない |
-| `T?` | `T?` | 引数に値があれば、同じ。値がなければ、値のない行 |
-| `T` | `T?` | —（DB-5。列より広い） |
+条件に合う行（引数に値がないときを含む）の持ち主は、`plugins/db/spec/db.hozo` の `Storage.Match`。
 
 - 「等しい」は `docs/types.md`「等しい」。scalar は名前で比べる（`type.Token` の列に `string` の引数は渡せない）。
-- 今、列にできる union は `T?` だけ（アームを持つ union の列を、しまえるトランスパイラは、ない。`docs/plugin-go-sqlite.md`「しまい方」の GOSQL-3）。
-- この規則は、書いたものの整合の検査で、出力を変えない（条件の出し方は、トランスパイラの文書: `docs/plugin-go-sqlite.md`「列と引数の型」）。
+- 今、列にできる union は `T?` だけ（アームを持つ union の列を、しまえるトランスパイラは、ない。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` の GOSQL-3）。
+- この規則は、書いたものの整合の検査で、出力を変えない（条件の出し方は、トランスパイラの仕様: `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Conditions`）。
 
 ## 診断
 

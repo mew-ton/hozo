@@ -121,13 +121,13 @@ namespace db {
 }
 ```
 
-- **`vocab/db.hozo` のファイルは、この全文と、バイト単位で同じ**（`tests/parse_test.go` の `TestDocsEmbedVocabulary` が確かめる。`docs/testing.md`「コーパス」）。言語（`read` と効果の宣言と引数、デコレータの対象 `read` と `effect`、核の印 `@repeatable`、予約語のデコレータ名）は hozoc が読む（`docs/grammar.md`「exception / effect / read」「decorator の宣言」）。語彙の、言語にも保存先にも依らない決まりの持ち主は `docs/plugin-db.md`。語彙を読んで出力にするのは `go-sqlite`（`docs/plugin-go-sqlite.md`）。
+- **`vocab/db.hozo` のファイルは、この全文と、バイト単位で同じ**（`tests/parse_test.go` の `TestDocsEmbedVocabulary` が確かめる。`docs/testing.md`「コーパス」）。言語（`read` と効果の宣言と引数、デコレータの対象 `read` と `effect`、核の印 `@repeatable`、予約語のデコレータ名）は hozoc が読む（`docs/grammar.md`「exception / effect / read」「decorator の宣言」）。語彙の、言語にも保存先にも依らない決まりの持ち主は `docs/plugin-db.md`。語彙を読んで出力にするのは `go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`）。
 - `int`、`float`、`list` は予約語、`delete` は文脈キーワードだが、デコレータの名前には書ける（`docs/grammar.md`「識別子」の `DecoratorName`）。
 - hozoc が確かめるのは、付ける対象（`for`）と、引数の種類と型（`docs/types.md`「デコレータの引数」）と、`@repeatable` のないデコレータを一つの宣言に二度付けていないこと（DEC-13）だけ。書いたものどうしの整合（表は `@db.table` の状態か、列はあるか、型は合うか）は、語彙のプラグイン `db` が確かめる（`docs/plugin-db.md`「診断」の DB-*）。
 
 ### `db` の表と、しまい方
 
-表の model のフィールドに書くデコレータ（決定 D105、D134）。表、キー、参照の整合の検査の持ち主は `docs/plugin-db.md`「表」「キーと参照」。しまい方の検査と、何を出すかの持ち主は `docs/plugin-go-sqlite.md`「表」「しまい方」。
+表の model のフィールドに書くデコレータ（決定 D105、D134）。表、キー、参照の整合の検査の持ち主は `docs/plugin-db.md`「表」「キーと参照」。しまい方の検査と、何を出すかの持ち主は `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Tables`、`Requirement.Storing`。
 
 - **表**は、状態に `@db.table` を付けて言う（`@db.table state orders: list<type.Order>;`）。引数はない: 表の行の model（**表の model**）は、状態の要素の型（`docs/ir.md`「state / exception / effect」の `State.element`）。出典のグローバルのデコレータ `db`（`@db state …`）は、名前空間 `db` の中の `table` にした。
 - **しまい方**（`text` / `int` / `float` / `bool` / `datetime` / `date` / `time` / `json`）は、フィールドを列にどうしまうかの種類で、保存先の製品に依らない名前。保存先に出す表の model のフィールドは、どれか一つを、ちょうど一つ持つ（確かめるのは、表を出すトランスパイラ。設計だけの段階の仕様は、まだ書かなくてよい: `docs/plugin-db.md`「しまい方」）。**しまい方は、フィールドの型からは当てない**: `string` のフィールドでも `@db.text` を書く（同じ型を、文字列でも JSON でもしまえる。どれにするかは、書いた人が決める）。型は、種類に合うかの検査にだけ使う。同じ種類の中で、型によって変え方が分かれるようになったら、種類を足す。
@@ -136,7 +136,7 @@ namespace db {
 
 ### `db` の read と効果
 
-`read` と効果の宣言（`docs/check.md`「read と効果」）に付けて、その中身を言うデコレータと、op に付ける `transaction`（決定 D135〜D138）。付けた宣言の中身は、語彙を読むトランスパイラが出し、付けていない宣言の中身は、人が書く。整合の検査の持ち主は `docs/plugin-db.md`「read」「効果」「列と引数の型」、何を出すかの持ち主は `docs/plugin-go-sqlite.md`「read の中身」「効果の中身」「トランザクション」。
+`read` と効果の宣言（`docs/check.md`「read と効果」）に付けて、その中身を言うデコレータと、op に付ける `transaction`（決定 D135〜D138）。付けた宣言の中身は、語彙を読むトランスパイラが出し、付けていない宣言の中身は、人が書く。整合の検査の持ち主は `docs/plugin-db.md`「read」「効果」「列と引数の型」、何を出すかの持ち主は `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Reads`、`Requirement.Effects`、`Requirement.Transaction`。
 
 ```ts
 /** email が同じユーザー */
@@ -161,7 +161,7 @@ effect fn deleteSession(token: type.Token): effects sessions.delete;
 - **`find`** は、一行に決まるものでなければならない（決まるかどうかの確かめ方は `docs/plugin-db.md`「read」）。
 - **`insert`** は宛先が `<状態>.post`、**`update`** は `<状態>.put`、**`delete`** は `<状態>.delete` の効果に付ける。`insert` と `update` の効果の引数は、表の model の行一つ。
 - **`conflict`** は、`insert` か `update` の効果に足す（決定 D353）。その効果が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、名指しした例外を投げる（`@db.insert @db.conflict(EmailTaken) effect fn createUser(user: User): throws EmailTaken effects users.post;`）。例外は、効果ごとに一つで、その効果の `throws` にあり、引数を持たないもの。引数を持つ例外を投げる効果と、制約ごとに例外を分ける効果は、デコレータを付けずに、人が書く。
-- **`transaction`** は、op に付ける。その op が DB にすることが、一つのトランザクションで起きる。op のデコレータなので、op の中身は決めず、中身の前後に処理を足すだけ（継ぎ目。`docs/config.md`「継ぎ目」）。**約束は、呼ばれ方によらない**（決定 D800）: その op が失敗すれば、その op が DB にしたことは、どれも残らない。`transaction` の op の中から、別の `transaction` の op を呼んでも（入れ子）、同じ: 内側が失敗すれば、内側がしたことだけが消え、その失敗を外側が受けて（`catches … recovers`）成功すれば、外側の残りは確定する。確定するのは、いちばん外側の op が成功したとき。どこまでがトランザクションに入るかと、それをどう実現するか（SQLite では、入れ子の内側を SAVEPOINT にする）は、語彙を読むトランスパイラが決める（`docs/plugin-go-sqlite.md`「トランザクション」）。
+- **`transaction`** は、op に付ける。その op が DB にすることが、一つのトランザクションで起きる。op のデコレータなので、op の中身は決めず、中身の前後に処理を足すだけ（継ぎ目。`docs/config.md`「継ぎ目」）。約束（その op が失敗すれば、何も残らない。入れ子でも、同じ）の持ち主は、`plugins/db/spec/db.hozo` の `Storage.Atomic`。どこまでがトランザクションに入るかと、それをどう実現するかは、語彙を読むトランスパイラが決める（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）。
 - 等しいかどうかでない比較、件数と位置、二つ以上の列での並べ方は、この語彙では言えない。その `read` か効果には `db` のデコレータを付けず、人が書く。
 
 ### `http` の語彙
@@ -333,7 +333,7 @@ namespace flows {
 | `fs` | 語彙を実装するプラグインはない。`@fs.files` は読むトランスパイラがなく、印のまま（`plugins/go/spec/go.hozo` の `Requirement.Decorators`）。解釈するトランスパイラがないので、単位の対象に書けば、CFG-26 の warning が出る（hozoc 自身の仕様で、二か所。「解釈されなくてよいデコレータ」） |
 | `http`（言語に依らない決まり: 経路、通信の上の形、使い方の検査） | 語彙のプラグイン `http`（`docs/plugin-http.md`） |
 | `http`（サーバー） | `go-http`（`plugins/go-http/spec/go-http.hozo`） |
-| `db` | `go-sqlite`（`docs/plugin-go-sqlite.md`） |
+| `db` | `go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`） |
 | `http`（クライアント）/ `browser.localStorage` / `browser.page` | 段階 5 のプラグイン |
 | `prd.usecase` / `prd.business` / `prd` | `go-design`（`docs/plugin-go-design.md`）: `prd.business.flow` の op に、E2E テストの口。`prd.usecase.of` は、フローが呼べる op の印。`prd.ref` は、要求を指している設計の一覧（要求ごとの、テストの入れ物の口のコメントと、どこからも指されていない要求の warning）。`go-design` を並べない単位では、印のまま |
 | `prd.actor` | まだ、ない。読むトランスパイラがなく、印のまま（`@hint` を持つので、CFG-26 は出ない。「解釈されなくてよいデコレータ」） |
