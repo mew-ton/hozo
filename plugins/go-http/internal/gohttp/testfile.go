@@ -490,7 +490,7 @@ func (f *testFile) run(entries []entry) string {
 		m := e.method()
 		single := len(e.routes) == 1
 		fmt.Fprintf(&b, "t.Run(%s, func(t *%s.T) {\ncases := c.%s()\n", strconv.Quote(e.op.Name), testing, m)
-		// 組み立てと、要求の組み立て（同「要求の組み立て」）: フィールドごとに、デコレータと、その引数（か、フィールドの名前）だけで決まる一行
+		// 組み立てと、要求の組み立て（同「request の組み立て」）: フィールドごとに、デコレータと、その引数（か、フィールドの名前）だけで決まる一行
 		args, call := "k "+m+"HTTPCase", "httpCall{method: "+strconv.Quote(e.routes[0].method)+", path: "+strconv.Quote(e.routes[0].path)+"}"
 		if !single {
 			args, call = "method, path string, "+args, "httpCall{method: method, path: path}"

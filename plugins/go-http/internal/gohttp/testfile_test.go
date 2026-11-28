@@ -95,7 +95,7 @@ func httpCaseResults(t *testing.T) {
 	}
 }
 
-// httpCaseLines は「口の形」と「要求の組み立て」: フィールドごとの一行が、デコレータと、その引数（か、フィールドの名前）だけで
+// httpCaseLines は「口の形」と「request の組み立て」: フィールドごとの一行が、デコレータと、その引数（か、フィールドの名前）だけで
 // 決まること（@http.required と @http.default は、行を変えない）。結果ごとの確かめの一行。
 func httpCaseLines(t *testing.T) {
 	_, files := emitFixture(t, "routes")

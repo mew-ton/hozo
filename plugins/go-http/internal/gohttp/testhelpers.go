@@ -27,7 +27,7 @@ type httpItem struct {
 }
 
 `}
-	// httpCall のメソッド: 「要求の組み立て」の表の一行
+	// httpCall のメソッド: 「request の組み立て」の表の一行
 	testHelperHeader = helper{imports: []string{"net/http"}, text: `// header は、ヘッダの項目一つ（@http.header）。値がない（省略可能で、ない）なら、送らない。
 func (c *httpCall) header(name string, v any) {
 	if text, ok := httpText(v); ok {
