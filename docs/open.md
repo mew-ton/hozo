@@ -406,7 +406,10 @@ classify Gathered of Shipment { Complete; Awaiting: not Complete; }
 
 残り（持ち主が、まだ文書のもの）:
 
-- `plugin-protocol.md`（`spec/plugin.hozo` は写し）、`ir.md`（`spec/ir.hozo` は写し）、`editors.md`、言語サーバーの入口の op と、やり取りの形（`spec/lsp.hozo` の `hozo.lsp`、`hozo.operation`、`hozo.editor` は、Go の型 `internal/lsp/protocol` と、`tools.md`「操作」の写し）、`tools.md` と `ide-screens.md`（`spec/ide.hozo` は写し）。
+- `plugin-protocol.md`（`spec/plugin.hozo` は写し）、`ir.md`（`spec/ir.hozo` は写し）: 移すのは、`.hozo` から、Go の型と JSON Schema を生成できるようになったとき（決定 D489、D826）。
+- 言語サーバーの入口の op と、やり取りの形（`spec/lsp.hozo` の `hozo.lsp`、`hozo.operation`、`hozo.editor` は、Go の型 `internal/lsp/protocol` と、`tools.md`「操作」の写し）: 同じ条件。
+- `editors.md`（VS Code 拡張と、TextMate の文法）: 確かめているのは、Node のテスト（`editors/vscode/test/`）。要求とテストを結ぶ口（go-design）は、Go のテストにしか出せない。
+- `tools.md` と `ide-screens.md`（`spec/ide.hozo` は写し）: IDE と MCP サーバーは、実装が、まだ、ない。文書も、設計の案の段階（`tools.md`「IDE の設計の段階」）。
 
 決めていないこと:
 
