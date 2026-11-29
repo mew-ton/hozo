@@ -360,7 +360,7 @@ func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string][]string{
 		"cli1":  {"app.two", "app.core", "app.named", "app.optional", "app.many"},
 		"cli2":  {"app.In", "app.In", "app.In", "app.In"},
-		"cli3":  {"app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In"},
+		"cli3":  {"app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In"},
 		"cli4":  {"app.Early", "app.Twice", "app.Order"},
 		"cli5":  {"app.In", "app.again", "app.third", "app.Implied"},
 		"cli6":  {"app.hidden", "app.also"},

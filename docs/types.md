@@ -46,7 +46,15 @@
   | 値の分類の対象 | `classify C of unknown { … }`、`classify C of unknown? { … }` |
   | union（`arms`）のアームの型 | `union U { A: unknown; B: string; }` |
 
-- 語彙が、値の中身を読む位置（文字列から読む項目、列のしまい方、制約）に書けるかは、その語彙が決める（`docs/plugin-http.md`、`docs/plugin-db.md`、`docs/plugin-valid.md`、`docs/plugin-go-cli.md`）。
+- 語彙が、値の中身を読む位置に書けるかは、その語彙と、それを実装するプラグインが決める。
+
+  | 位置 | 今 | 持ち主 |
+  |---|---|---|
+  | request body と、結果の JSON | 書ける | `plugins/http/spec/http.hozo` の `Wire.ValueJSON` |
+  | ヘッダ、クエリ | 書けない（HTTP-4） | `docs/plugin-http.md`「対象」 |
+  | 表の列 | `@db.json` だけ（ほかは GOSQL-17） | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` |
+  | 制約（`@valid.*`） | 付けられない（VALID-1） | `docs/plugin-valid.md`「制約」 |
+  | コマンドラインの引数 | 書けない（CLI-3） | `docs/plugin-go-cli.md`「対象」 |
 - その言語の型に写すのは、基底（Go は `plugins/go/spec/go.hozo` の `Requirement.Types`）。
 
 この節の細部は、決定 D824 が決めた。
