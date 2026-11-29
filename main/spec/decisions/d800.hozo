@@ -321,8 +321,9 @@ namespace hozo.decisions {
      *   語彙を使うすべてのプロジェクトに、約束の全文が読み込まれ、プラグインに渡す IR にも、毎回入る
      * @adr.alternative 入っているプラグインの vocabulary を、設定に書かなくても、すべて読む: 入れただけで、使っていないプラグインの宣言が、
      *   プロジェクトの名前に加わる
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.proposed
+    @adr.accepted
     D815;
 
     /**
@@ -443,9 +444,10 @@ namespace hozo.decisions {
      *   どの語彙のものでもない名前空間 contracts ができ、語彙のプラグインが配るものが、自分の名前空間の下に収まらない
      * @adr.alternative 約束を、単位の対象から外すことを、語彙を実装するプラグイン（go-http など）のマニフェストに書く: 出力するのは基底で、
      *   実装するトランスパイラを並べていない単位（http の型の置き場の単位）には、効かない
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D815)
-    @adr.proposed
+    @adr.accepted
     D819;
 
     /**
@@ -470,9 +472,10 @@ namespace hozo.decisions {
      *   プラグインを足しただけで、指す相手が変わりうる
      * @adr.alternative requires に書くのは、いつも、プラグインの名前にする（トランスパイラの名前は、書かない）: 一つのプラグインが、
      *   二つ以上のトランスパイラを提供するとき、どれが単位に要るのかを決める規則が、別に要る
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D819)
-    @adr.proposed
+    @adr.accepted
     D820;
 
     /**
@@ -501,9 +504,10 @@ namespace hozo.decisions {
      * @adr.alternative 語彙 prd を、それを実装するプラグイン go-design が持つ（語彙 cli を、go-cli が持つのと同じ形）: 設計の図の語彙は、Go
      *   に限らない。別の言語のテストを出すプラグインができたとき、置き直しになる
      * @adr.alternative 語彙 prd、browser、fs は、hozoc が同梱し続ける: 語彙の持ち主の形が、hozoc と、語彙のプラグインの、二つに分かれる
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(Decision300.D364)
-    @adr.proposed
+    @adr.accepted
     D821;
 
     /**
@@ -521,9 +525,10 @@ namespace hozo.decisions {
      * 値が同じ行の順と、値のない行の順。update と delete で、当たる行がないとき）は、この決定では、約束に入れない（後に、D823 が入れる）。
      * @adr.alternative read と効果のデコレータの意味を、語彙のファイルの解説（散文）にだけ置く: 保存先によらない意味が、テストに結ばれない
      * @adr.alternative go-sqlite の仕様だけが言っている細部も、同時に、約束に入れる: 保存先によらない、と言い切る根拠が、このときは、まだない
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D817)
-    @adr.proposed
+    @adr.accepted
     D822;
 
     /**
@@ -538,9 +543,10 @@ namespace hozo.decisions {
      * @adr.alternative 「当たる行がなければ、何もしない」だけを約束にし、latest の行の順は、保存先ごとに決めてよいとする: 値のない行の順が、
      *   保存先ごとに違ってよいことになり、同じ仕様の結果が、保存先で変わる
      * @adr.alternative どちらも約束にせず、保存先のトランスパイラごとに決めてよいとする: 同じ仕様の振る舞いが、保存先で変わる
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D822)
-    @adr.proposed
+    @adr.accepted
     D823;
 
     /**
@@ -565,9 +571,10 @@ namespace hozo.decisions {
      *   載せられず、D520 の使い道が、書けない
      * @adr.alternative T? の値も、unknown の位置に渡せるようにする: 値がないことを、unknown の中に隠すことになり、? が言う「ないことがある」が、
      *   型から読めなくなる
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision500.D520)
-    @adr.proposed
+    @adr.accepted
     D824;
 
     /**
@@ -604,9 +611,10 @@ namespace hozo.decisions {
      * @adr.alternative .hozo から JSON Schema を作り、手で書いた Go の型から作った JSON Schema と、CI で突き合わせて、合っていれば、.hozo
      *   を持ち主にする: プラグインを書く人に配る前から、仕組みが増える。生成に進むときに、突き合わせの道具と、Go の型から JSON Schema
      *   を作る道具を、捨てることになる
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision400.D489)
-    @adr.proposed
+    @adr.accepted
     D826;
 
     /**
@@ -625,9 +633,10 @@ namespace hozo.decisions {
      * 要らなくなる。基底 go 自身が ir を使うので、生成物がないと、生成器がビルドできない: 本体の自己生成（make generate）と同じ形で、扱う。
      * @adr.alternative IR 専用の生成器を作り、手で書いていた ir と同じ形の Go を出す: 使う側は直さなくて済むが、同じ .hozo から Go
      *   を出す仕組みが二つになり、ほかの言語の SDK にも、言語ごとに、専用の道具が要る
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision400.D489)
-    @adr.proposed
+    @adr.accepted
     D827;
 
     /**
@@ -649,9 +658,10 @@ namespace hozo.decisions {
      *   のトランスパイラを並べることになる
      * @adr.alternative 基底 go が、model をアームに持つ union を、受け付けない: IR（union のかたまり）が書けず、すでにある仕様とサンプルの
      *   union も、通らなくなる。同じ仕様が、出す先の言語で、書けたり、書けなかったりする
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.proposed
+    @adr.accepted
     D828;
 
     /**
@@ -671,9 +681,10 @@ namespace hozo.decisions {
      *   ただし、IR の JSON を読み書きできることは、Go だけの決まりではない
      * @adr.alternative 語彙 json を作り、値の JSON の形だけを、そこに置く: JSON の一件のための置き場になり、基底が満たす、ほかの約束の行き先が、
      *   ない
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D828)
-    @adr.proposed
+    @adr.accepted
     D829;
 
     /**
@@ -691,9 +702,10 @@ namespace hozo.decisions {
      *   を読むには、相手の表を参照する仕組みが、別に要る
      * @adr.alternative 表も、共通の処理も持たず、型ごとに、専用の読み書きの関数を生成する: 実行時に型を調べないが、
      *   生成するコードがいちばん多く、union を入れ物（配列、省略可能、インデックスの model）の中に持つ形ごとに、出し方を決める必要がある
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D828)
-    @adr.proposed
+    @adr.accepted
     D830;
 
     /**
@@ -713,9 +725,10 @@ namespace hozo.decisions {
      * @adr.alternative IR と、やり取りの形の仕様を、本体の仕様（main/spec/）に置き、プラグインのプロジェクトへ配る口を、後で作る:
      *   口の形の置き場が、呼ぶ側（本体）の中に残る
      * @adr.alternative IR を配るためだけの、別の語彙のプラグインを作る: 口の設計の置き場が、language と、二つに分かれる
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.proposed
+    @adr.accepted
     D831;
 
     /**
@@ -732,9 +745,10 @@ namespace hozo.decisions {
      *   すべての言語の基底が持つ決まりが、この一つの型のために増える
      * @adr.alternative CaseSet の JSON は、文字列か配列の形にし、ir が、この型だけ、手で書いた読み書きを持つ: ir は基底 go
      *   の出力そのもの（D827）、に、例外が一つ残る
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.proposed
+    @adr.accepted
     D832;
 
     /**
@@ -751,9 +765,10 @@ namespace hozo.decisions {
      * @adr.alternative 生成した型を使うが、Program の宣言の列には、ポインタを入れる: 直す所は少ないが、「宣言は、ポインタで入れる」が、
      *   仕様にもコンパイラにも現れない、手書きの約束として残り、JSON を読んだ後に、値をポインタへ直す処理が、ir に要る
      * @adr.alternative ir は、手で書いた型を使い続け、生成した型は、JSON の読み書きにだけ使う: 同じ形の型が、二組になり、間の変換を、手で持つ
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.proposed
+    @adr.accepted
     D833;
 
     /**
@@ -769,9 +784,10 @@ namespace hozo.decisions {
      *   作り直すことになる
      * @adr.alternative 言語の基底への約束（Base.JSON）を、「空の配列は [] だけ」に絞る: すべての言語の基底を縛る。要るのは、IR を書く、基底 go
      *   だけ
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D828)
-    @adr.proposed
+    @adr.accepted
     D834;
 
     /**
@@ -791,9 +807,10 @@ namespace hozo.decisions {
      *   読みにくくなる
      * @adr.alternative 基底 go が、値の名前と文字列も出す: 基底の出力の形（すべての利用者の、生成物）を変える。要るかどうかは、
      *   ほかの利用者を見てから、決める
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.proposed
+    @adr.accepted
     D835;
 
     /**
@@ -809,9 +826,10 @@ namespace hozo.decisions {
      * @adr.alternative 共通の項目を、継承（extends DeclBase）で書き、JSON の項目の順が変わるのを受け入れる: JSON の意味は同じだが、
      *   ゴールデンの差分が、形の変更と区別できない
      * @adr.alternative View を、仕様に書かず、手で書いた Go の型にする: View の JSON の読み書きを、ir が、手で持つことになる
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.proposed
+    @adr.accepted
     D836;
 
     /**
@@ -835,9 +853,10 @@ namespace hozo.decisions {
      * @adr.alternative 型の名前を、手で書いていた SDK の名前（要求の全体が EmitBatch、一回分の頼みが EmitRequest）に合わせて、仕様の model
      *   の名前の方を変える: プラグインのコードは変わらないが、仕様の名前が、文書（plugin-protocol.md）の言い方（emit の要求、emit の応答）から、
      *   ずれる
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D831)
-    @adr.proposed
+    @adr.accepted
     D837;
 
     /**
@@ -876,9 +895,10 @@ namespace hozo.decisions {
      *   別の言語の基底ができたとき、同じ仕様の型が、言語ごとのプラグインに散らばる
      * @adr.alternative Go でプラグインを書くための層を、どのプラグインの下でもない場所（リポジトリのルートの sdk/go/）に置く: 口の仕様と、
      *   その実装の入り口が、別の場所になる
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D831)
-    @adr.proposed
+    @adr.accepted
     D838;
 
     /**
@@ -921,9 +941,10 @@ namespace hozo.decisions {
      * @adr.alternative ルートに go.work を置く: require に書いていないモジュールも見えて、ビルドが通るので、単体でビルドできることを、
      *   ふだんのビルドが隠す
      * @adr.alternative go.mod に replace を書かず、go.work だけで解く: go mod tidy が動かず、単体でのビルドも、できない
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D838)
-    @adr.proposed
+    @adr.accepted
     D839;
 
     /**
@@ -953,9 +974,10 @@ namespace hozo.decisions {
      *   を通すので、遅くなる
      * @adr.alternative 写しを、コミットし続け、写しを作るテストを、本体のテスト（main/tests/）に置く: 本体のテストが、プラグインの testdata/
      *   に書き込む
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D839)
-    @adr.proposed
+    @adr.accepted
     D840;
 
     /**
@@ -975,9 +997,10 @@ namespace hozo.decisions {
      * @adr.alternative 補助に、hozoc を、テストのコードの中で走らせる口を足す: 補助が外へ出すものが、プラグインのテストに要らない所まで、
      *   広がり、出力を、利用者と同じ道で確かめなくなる
      * @adr.alternative サンプルのテストを、本体のモジュール（main/tests/）に置く: 本体のテストが、プラグインの出力を確かめることになる
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D840)
-    @adr.proposed
+    @adr.accepted
     D841;
 
     /**
@@ -1002,9 +1025,10 @@ namespace hozo.decisions {
      *   構文や型の規則は、プラグインからは、見えない（プラグインが見るのは、IR だけ）
      * @adr.alternative 言語の決まりの文書を、どのモジュールの下でもない、ルートの docs/ に置く: いちばん大きい五つの文書について、持ち主が、
      *   置き場から読めない
+     * @adr.said １（「書き直した文で、この 24 個（D815、D819〜D824、D826〜D842）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D839)
-    @adr.proposed
+    @adr.accepted
     D842;
 
     /**
