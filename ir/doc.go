@@ -11,7 +11,7 @@
 // docs/ir.md「JSON」の通り。フィールド名は lowerCamelCase、判別付きユニオン
 // （[Type]、[ParamType]、[Statement]、[Expr]、[Atom]、[ArgValue]、[Literal]、[Decl]、[ArmBody]）
 // は kind で分ける。省略可能なフィールドは値がなければキーごと省き、null は出さない
-// （例外は docs/ir.md「op」の returns と body で、null が void と葉を表す）。
+// （docs/ir.md「op」の returns は void なら、body は葉なら、省く）。
 // 空の列は [] で出す。Go の nil の列と空の列は区別せず、どちらも [] になり、
 // [] を読むと nil になる。duration は整数のナノ秒。
 //

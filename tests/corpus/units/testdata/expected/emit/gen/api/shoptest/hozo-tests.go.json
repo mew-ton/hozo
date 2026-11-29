@@ -1,6 +1,6 @@
 {
   "tests": [
-    {"name": "shop.issue/OK", "file": "gen/api/shoptest/leaves.go", "lines": [51, 58]},
-    {"name": "shop.nightly/OK", "file": "gen/api/shoptest/leaves.go", "lines": [64, 71]}
+    {"name": "shop.issue/OK", "file": "gen/api/shoptest/leaves.go", "lines": {"start": 51, "end": 58}},
+    {"name": "shop.nightly/OK", "file": "gen/api/shoptest/leaves.go", "lines": {"start": 64, "end": 71}}
   ]
 }

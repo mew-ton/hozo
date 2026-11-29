@@ -1,10 +1,10 @@
 {
   "tests": [
-    {"name": "gate.ticket/OK", "file": "gen/gate/gatetest/leaves.go", "lines": [78, 85]},
-    {"name": "gate.note/OK", "file": "gen/gate/gatetest/leaves.go", "lines": [91, 98]},
-    {"name": "gate.local/OK", "file": "gen/gate/gatetest/leaves.go", "lines": [104, 111]},
-    {"name": "gate.peek/OK", "file": "gen/gate/gatetest/leaves.go", "lines": [117, 124]},
-    {"name": "gate.Gate/Open", "file": "gen/gate/gatetest/classify.go", "lines": [26, 32]},
-    {"name": "gate.Gate/Shut", "file": "gen/gate/gatetest/classify.go", "lines": [35, 41]}
+    {"name": "gate.ticket/OK", "file": "gen/gate/gatetest/leaves.go", "lines": {"start": 78, "end": 85}},
+    {"name": "gate.note/OK", "file": "gen/gate/gatetest/leaves.go", "lines": {"start": 91, "end": 98}},
+    {"name": "gate.local/OK", "file": "gen/gate/gatetest/leaves.go", "lines": {"start": 104, "end": 111}},
+    {"name": "gate.peek/OK", "file": "gen/gate/gatetest/leaves.go", "lines": {"start": 117, "end": 124}},
+    {"name": "gate.Gate/Open", "file": "gen/gate/gatetest/classify.go", "lines": {"start": 26, "end": 32}},
+    {"name": "gate.Gate/Shut", "file": "gen/gate/gatetest/classify.go", "lines": {"start": 35, "end": 41}}
   ]
 }

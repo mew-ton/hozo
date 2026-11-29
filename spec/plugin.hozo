@@ -6,7 +6,7 @@
 // TranspilerResult、OutputResult、EmitResponse、空の Spec と OutputView、例外 Crashed と MalformedOutput）。hozoc の葉の op runEmit の
 // 引数と戻り値で、生成物が使っている。ここの model と、重なっている（どちらに寄せるかは、決めていない: docs/open.md）。
 //
-// 書けなかった所の持ち主は docs/open.md「サンプルと、hozoc 自身の仕様」（下の「穴 17」などは、その番号。14〜16 は spec/ir.hozo の頭）:
+// 書けなかった所の持ち主は docs/open.md「サンプルと、hozoc 自身の仕様」（下の「穴 17」などは、その番号。15 は spec/ir.hozo の頭）:
 //   穴 17: 頼みごとの名前 read を、op の名前に書けない（read は予約語）。readVocabulary にした
 //   穴 18: やり取りの運び方（WASM の標準入力に JSON の要求、標準出力に JSON の応答、終了コード）を言う語彙が、ない
 //   穴 19: ファイルの形（TOML のマニフェスト）と、省いたときの値を言う語彙が、ない
@@ -129,8 +129,10 @@ namespace hozo.plugin {
     outputs: hozo.ir.NamespaceConfig[];
   }
   model CoverageResponse { recognized: boolean; files: CoveredFile[]; }
-  /** lines は、実行された所の、行の範囲の並び。範囲は、[始まりの行, 終わりの行]（穴 16: 決まった長さの組を、書けない） */
-  model CoveredFile { path: string; lines: int[][]; }
+  /** lines は、実行された所の、行の範囲の並び */
+  model CoveredFile { path: string; lines: LineRange[]; }
+  /** 行の範囲。start は始まりの行、end は終わりの行（1 始まりで、両端を含む。start ≦ end） */
+  model LineRange { start: int; end: int; }
 
   // ---- import（形だけ。詳細は、後の段階） ----
 
@@ -145,8 +147,7 @@ namespace hozo.plugin {
   // ---- テストの対応表（emit の応答の files に入る、hozo-tests.<トランスパイラの名前>.json の中身） ----
 
   model TestMap { tests: RequiredTest[]; }
-  /** lines は、[始まりの行, 終わりの行]（穴 16） */
-  model RequiredTest { name: string; file: string; lines: int[]; }
+  model RequiredTest { name: string; file: string; lines: LineRange; }
 
   // ---- 頼みごと（プラグインが実装する口） ----
   //

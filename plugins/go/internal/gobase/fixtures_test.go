@@ -271,7 +271,7 @@ func scanTestRuns(t *testing.T, file, src string) []plugin.TestEntry {
 			for _, s := range stack {
 				names = append(names, s.name)
 			}
-			out = append(out, plugin.TestEntry{Name: strings.Join(append(names, r.name), "/"), File: file, Lines: [2]int{r.start + 1, i}})
+			out = append(out, plugin.TestEntry{Name: strings.Join(append(names, r.name), "/"), File: file, Lines: plugin.LineRange{Start: r.start + 1, End: i}})
 		}
 	}
 	if len(stack) > 0 {

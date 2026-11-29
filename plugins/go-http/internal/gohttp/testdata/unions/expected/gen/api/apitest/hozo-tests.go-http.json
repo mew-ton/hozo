@@ -1,11 +1,11 @@
 {
   "tests": [
-    {"name": "api.putFigure/OK", "file": "gen/api/apitest/http.go", "lines": [122, 128]},
-    {"name": "api.putFigure/BadRequest", "file": "gen/api/apitest/http.go", "lines": [131, 137]},
-    {"name": "api.putDrawing/OK", "file": "gen/api/apitest/http.go", "lines": [155, 161]},
-    {"name": "api.putDrawing/BadRequest", "file": "gen/api/apitest/http.go", "lines": [164, 170]},
-    {"name": "api.figures/OK", "file": "gen/api/apitest/http.go", "lines": [187, 193]},
-    {"name": "api.clash/OK", "file": "gen/api/apitest/http.go", "lines": [210, 216]},
-    {"name": "api.clash/Clash/api.clash", "file": "gen/api/apitest/http.go", "lines": [220, 224]}
+    {"name": "api.putFigure/OK", "file": "gen/api/apitest/http.go", "lines": {"start": 122, "end": 128}},
+    {"name": "api.putFigure/BadRequest", "file": "gen/api/apitest/http.go", "lines": {"start": 131, "end": 137}},
+    {"name": "api.putDrawing/OK", "file": "gen/api/apitest/http.go", "lines": {"start": 155, "end": 161}},
+    {"name": "api.putDrawing/BadRequest", "file": "gen/api/apitest/http.go", "lines": {"start": 164, "end": 170}},
+    {"name": "api.figures/OK", "file": "gen/api/apitest/http.go", "lines": {"start": 187, "end": 193}},
+    {"name": "api.clash/OK", "file": "gen/api/apitest/http.go", "lines": {"start": 210, "end": 216}},
+    {"name": "api.clash/Clash/api.clash", "file": "gen/api/apitest/http.go", "lines": {"start": 220, "end": 224}}
   ]
 }

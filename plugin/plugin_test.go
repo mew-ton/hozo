@@ -427,13 +427,13 @@ func TestCoverage(t *testing.T) {
 		if r.Coverage.Path != "/p/cover.out" || r.Coverage.Content != "mode: set\n" || len(r.Files) != 2 || r.Files[0] != "gen/a.go" {
 			t.Errorf("request = %+v", r)
 		}
-		return &CoverageResponse{Recognized: true, Files: []CoveredFile{{Path: "gen/a.go", Lines: [][2]int{{3, 5}}}, {Path: "gen/b.go"}}}, nil
+		return &CoverageResponse{Recognized: true, Files: []CoveredFile{{Path: "gen/a.go", Lines: []LineRange{{Start: 3, End: 5}}}, {Path: "gen/b.go"}}}, nil
 	}}
 	code, out, _ := run(t, h, fmt.Sprintf(`{"protocol":%q,"direction":"coverage","coverage":{"path":"/p/cover.out","content":"mode: set\n"},"files":["gen/a.go","gen/b.go"]}`, ir.Version))
 	if code != 0 {
 		t.Fatalf("code = %d", code)
 	}
-	want := `{"recognized":true,"files":[{"path":"gen/a.go","lines":[[3,5]]},{"path":"gen/b.go","lines":[]}]}` + "\n"
+	want := `{"recognized":true,"files":[{"path":"gen/a.go","lines":[{"start":3,"end":5}]},{"path":"gen/b.go","lines":[]}]}` + "\n"
 	if out != want {
 		t.Errorf("response:\n got %s\nwant %s", out, want)
 	}
@@ -449,16 +449,16 @@ func TestCoverage(t *testing.T) {
 // テストの対応表のファイル（docs/plugin-protocol.md「テストの対応表」、plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」の並びと字下げ）。
 func TestTestMapFile(t *testing.T) {
 	f := TestMapFile("gen/server/servertest", "go-http", []TestEntry{
-		{Name: "server.login/OK", File: "gen/server/servertest/http.go", Lines: [2]int{216, 222}},
-		{Name: `server.search/OK/GET /search?q=<a>&"b"`, File: "gen/server/servertest/http.go", Lines: [2]int{230, 230}},
+		{Name: "server.login/OK", File: "gen/server/servertest/http.go", Lines: LineRange{Start: 216, End: 222}},
+		{Name: `server.search/OK/GET /search?q=<a>&"b"`, File: "gen/server/servertest/http.go", Lines: LineRange{Start: 230, End: 230}},
 	})
 	if f.Path != "gen/server/servertest/hozo-tests.go-http.json" {
 		t.Errorf("path = %q", f.Path)
 	}
 	want := `{
   "tests": [
-    {"name": "server.login/OK", "file": "gen/server/servertest/http.go", "lines": [216, 222]},
-    {"name": "server.search/OK/GET /search?q=<a>&\"b\"", "file": "gen/server/servertest/http.go", "lines": [230, 230]}
+    {"name": "server.login/OK", "file": "gen/server/servertest/http.go", "lines": {"start": 216, "end": 222}},
+    {"name": "server.search/OK/GET /search?q=<a>&\"b\"", "file": "gen/server/servertest/http.go", "lines": {"start": 230, "end": 230}}
   ]
 }
 `
@@ -467,7 +467,7 @@ func TestTestMapFile(t *testing.T) {
 	}
 	var m TestMap
 	decode(t, f.Content, &m)
-	if len(m.Tests) != 2 || m.Tests[1].Name != `server.search/OK/GET /search?q=<a>&"b"` || m.Tests[0].Lines != [2]int{216, 222} {
+	if len(m.Tests) != 2 || m.Tests[1].Name != `server.search/OK/GET /search?q=<a>&"b"` || m.Tests[0].Lines != (LineRange{Start: 216, End: 222}) {
 		t.Errorf("round trip = %+v", m)
 	}
 

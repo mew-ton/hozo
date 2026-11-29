@@ -1,12 +1,12 @@
 {
   "tests": [
-    {"name": "hozo.govalid.Requirement.HasValidate", "file": "internal/spec/govalidtest/design.go", "lines": [175, 175]},
-    {"name": "hozo.govalid.Requirement.Output", "file": "internal/spec/govalidtest/design.go", "lines": [178, 178]},
-    {"name": "hozo.govalid.Requirement.Scalars", "file": "internal/spec/govalidtest/design.go", "lines": [181, 181]},
-    {"name": "hozo.govalid.Requirement.Models", "file": "internal/spec/govalidtest/design.go", "lines": [184, 184]},
-    {"name": "hozo.govalid.Requirement.Conditions", "file": "internal/spec/govalidtest/design.go", "lines": [187, 187]},
-    {"name": "hozo.govalid.Requirement.Violations", "file": "internal/spec/govalidtest/design.go", "lines": [190, 190]},
-    {"name": "valid.contracts.Constraint.Passes", "file": "internal/spec/govalidtest/design.go", "lines": [193, 193]},
-    {"name": "valid.contracts.Constraint.Formats", "file": "internal/spec/govalidtest/design.go", "lines": [196, 196]}
+    {"name": "hozo.govalid.Requirement.HasValidate", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 175, "end": 175}},
+    {"name": "hozo.govalid.Requirement.Output", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 178, "end": 178}},
+    {"name": "hozo.govalid.Requirement.Scalars", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 181, "end": 181}},
+    {"name": "hozo.govalid.Requirement.Models", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 184, "end": 184}},
+    {"name": "hozo.govalid.Requirement.Conditions", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 187, "end": 187}},
+    {"name": "hozo.govalid.Requirement.Violations", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 190, "end": 190}},
+    {"name": "valid.contracts.Constraint.Passes", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 193, "end": 193}},
+    {"name": "valid.contracts.Constraint.Formats", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 196, "end": 196}}
   ]
 }

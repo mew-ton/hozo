@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "context.info/OK", "file": "gen/context/contexttest/leaves.go", "lines": [36, 43]}
+    {"name": "context.info/OK", "file": "gen/context/contexttest/leaves.go", "lines": {"start": 36, "end": 43}}
   ]
 }

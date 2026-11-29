@@ -1,12 +1,12 @@
 {
   "tests": [
-    {"name": "shop.add/OK", "file": "gen/plain/shoptest/leaves.go", "lines": [134, 141]},
-    {"name": "shop.count/OK", "file": "gen/plain/shoptest/leaves.go", "lines": [147, 154]},
-    {"name": "shop.summary/OK", "file": "gen/plain/shoptest/leaves.go", "lines": [160, 167]},
-    {"name": "shop.notify/OK", "file": "gen/plain/shoptest/leaves.go", "lines": [173, 180]},
-    {"name": "shop.lookup/OK", "file": "gen/plain/shoptest/leaves.go", "lines": [186, 193]},
-    {"name": "shop.audit/OK", "file": "gen/plain/shoptest/leaves.go", "lines": [199, 206]},
-    {"name": "shop.post/OK", "file": "gen/plain/shoptest/leaves.go", "lines": [212, 219]},
-    {"name": "shop.plain/OK", "file": "gen/plain/shoptest/leaves.go", "lines": [225, 232]}
+    {"name": "shop.add/OK", "file": "gen/plain/shoptest/leaves.go", "lines": {"start": 134, "end": 141}},
+    {"name": "shop.count/OK", "file": "gen/plain/shoptest/leaves.go", "lines": {"start": 147, "end": 154}},
+    {"name": "shop.summary/OK", "file": "gen/plain/shoptest/leaves.go", "lines": {"start": 160, "end": 167}},
+    {"name": "shop.notify/OK", "file": "gen/plain/shoptest/leaves.go", "lines": {"start": 173, "end": 180}},
+    {"name": "shop.lookup/OK", "file": "gen/plain/shoptest/leaves.go", "lines": {"start": 186, "end": 193}},
+    {"name": "shop.audit/OK", "file": "gen/plain/shoptest/leaves.go", "lines": {"start": 199, "end": 206}},
+    {"name": "shop.post/OK", "file": "gen/plain/shoptest/leaves.go", "lines": {"start": 212, "end": 219}},
+    {"name": "shop.plain/OK", "file": "gen/plain/shoptest/leaves.go", "lines": {"start": 225, "end": 232}}
   ]
 }

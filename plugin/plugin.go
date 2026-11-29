@@ -278,11 +278,17 @@ type CoverageResponse struct {
 	Files      []CoveredFile `json:"files"`
 }
 
-// CoveredFile は、測られていたファイル一つの、実行された所の行の範囲（始まりの行、終わりの行。1 始まりで両端を含む）。
-// 一度も実行されていなければ Lines は空。
+// CoveredFile は、測られていたファイル一つの、実行された所の行の範囲。一度も実行されていなければ Lines は空。
 type CoveredFile struct {
-	Path  string   `json:"path"`
-	Lines [][2]int `json:"lines"`
+	Path  string      `json:"path"`
+	Lines []LineRange `json:"lines"`
+}
+
+// LineRange は行の範囲（docs/plugin-protocol.md「coverage」「テストの対応表」の lines。決定 D505）: Start は始まりの行、
+// End は終わりの行（1 始まりで両端を含む。Start ≦ End）。
+type LineRange struct {
+	Start int `json:"start"`
+	End   int `json:"end"`
 }
 
 // File は書き出す（または取り込む）ファイル。Path はプロジェクトのルートからの相対パス（docs/plugin-protocol.md「emit」）。
@@ -423,7 +429,7 @@ func Run(h Handler, in io.Reader, out, errOut io.Writer) int {
 		}
 		for i := range r.Files {
 			if r.Files[i].Lines == nil {
-				r.Files[i].Lines = [][2]int{}
+				r.Files[i].Lines = []LineRange{}
 			}
 		}
 		resp = r

@@ -2,7 +2,7 @@
 # a.wrap は、解釈する。起動しない
 name     = "goplug"
 wasm     = "plugin.wasm"
-protocol = "0.27"
+protocol = "0.28"
 
 [[transpiler]]
 name        = "goplug"

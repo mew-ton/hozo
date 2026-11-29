@@ -72,7 +72,7 @@ func coverageShape(data []byte) error {
 	if json.Unmarshal(raw, &recognized) != nil {
 		return errors.New("recognized が真偽値でない")
 	}
-	// files: 必須。要素は { path, lines }。lines は、1 以上の整数二つ（始まり ≦ 終わり）の配列の配列
+	// files: 必須。要素は { path, lines }。lines は、行の範囲（start と end。1 以上の整数で、始まり ≦ 終わり）の配列
 	return eachElement(top, "files", true, func(el map[string]json.RawMessage, where string) error {
 		if err := requireString(el, "path", where); err != nil {
 			return err
@@ -87,21 +87,22 @@ func coverageShape(data []byte) error {
 		}
 		for i, r := range ranges {
 			if !isLineRange(r) {
-				return fmt.Errorf("%s の lines[%d] が、1 以上の整数二つ（始まり ≦ 終わり）の配列でない", where, i)
+				return fmt.Errorf("%s の lines[%d] が、1 以上の整数の start と end（始まり ≦ 終わり）を持つオブジェクトでない", where, i)
 			}
 		}
 		return nil
 	})
 }
 
-// isLineRange は raw が、1 以上の整数二つ（始まり ≦ 終わり）の JSON の配列か。文字列に書いた数（"1"）は、整数ではない。
+// isLineRange は raw が、行の範囲（{ "start": 始まり, "end": 終わり }。どちらも 1 以上の整数で、始まり ≦ 終わり）か。
+// 文字列に書いた数（"1"）は、整数ではない。
 func isLineRange(raw json.RawMessage) bool {
-	var pair []json.RawMessage
-	if isNull(raw) || json.Unmarshal(raw, &pair) != nil || len(pair) != 2 {
+	var obj map[string]json.RawMessage
+	if isNull(raw) || json.Unmarshal(raw, &obj) != nil {
 		return false
 	}
-	start, err1 := strconv.ParseInt(string(bytes.TrimSpace(pair[0])), 10, 32)
-	end, err2 := strconv.ParseInt(string(bytes.TrimSpace(pair[1])), 10, 32)
+	start, err1 := strconv.ParseInt(string(bytes.TrimSpace(obj["start"])), 10, 32)
+	end, err2 := strconv.ParseInt(string(bytes.TrimSpace(obj["end"])), 10, 32)
 	return err1 == nil && err2 == nil && start >= 1 && start <= end
 }
 

@@ -835,8 +835,8 @@ type Op struct {
 	// Exported は `export` が付いているか（docs/check.md「export」）。
 	Exported bool      `json:"exported"`
 	Params   []OpParam `json:"params"`
-	// Returns は戻り値の型。nil は void（JSON では null）。決して返さない op は [NeverType]。
-	Returns Type `json:"returns"`
+	// Returns は戻り値の型。nil は void（JSON ではキーを省く）。決して返さない op は [NeverType]。
+	Returns Type `json:"returns,omitempty"`
 	// Effects は書かれた effects（書かれた順。ユニオンは展開済み）。配線で省略していれば空。
 	// デコレータが運ぶものは含まない。
 	Effects []EffectRef `json:"effects"`
@@ -848,8 +848,8 @@ type Op struct {
 	Carried Carried `json:"carried"`
 	// Throws は書かれた throws。
 	Throws []ThrowsClause `json:"throws"`
-	// Body は配線。nil は葉（JSON では null）。
-	Body *Wiring `json:"body"`
+	// Body は配線。nil は葉（JSON ではキーを省く）。
+	Body *Wiring `json:"body,omitempty"`
 	// Signature は計算結果。自分の名前空間から見た関数の型（docs/check.md「計算」）。
 	Signature Signature `json:"signature"`
 }

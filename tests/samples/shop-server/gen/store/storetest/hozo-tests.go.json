@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "store.placeOrder@db.transaction/OK", "file": "gen/store/storetest/seams.go", "lines": [38, 49]}
+    {"name": "store.placeOrder@db.transaction/OK", "file": "gen/store/storetest/seams.go", "lines": {"start": 38, "end": 49}}
   ]
 }

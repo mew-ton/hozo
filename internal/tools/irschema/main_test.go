@@ -265,11 +265,11 @@ func TestNegative(t *testing.T) {
 		{"emit batch response no results", "EmitBatchResponse", `{"outputs":[{}]}`, false},
 		{"emit batch response bad result", "EmitBatchResponse", `{"outputs":[{"results":[{"files":[]}]}]}`, false},
 		{"emit output no view", "EmitOutput", `{"transpilers":["go"]}`, false},
-		{"emit batch wrong protocol", "EmitBatch", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.27","namespaces":{},"program":{"version":"0.27","namespaces":[],"binds":[]}},"outputs":[]}`, false},
-		{"emit batch", "EmitBatch", `{"protocol":"0.27","direction":"emit","spec":{"version":"0.27","namespaces":{},"program":{"version":"0.27","namespaces":[],"binds":[]}},"outputs":[]}`, true},
-		{"emit batch wrong direction", "EmitBatch", `{"protocol":"0.27","direction":"check","spec":{"version":"0.27","namespaces":{},"program":{"version":"0.27","namespaces":[],"binds":[]}},"outputs":[]}`, false},
-		{"import request", "ImportRequest", `{"protocol":"0.27","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
-		{"import request wrong direction", "ImportRequest", `{"protocol":"0.27","direction":"emit","format":"openapi","files":[]}`, false},
+		{"emit batch wrong protocol", "EmitBatch", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.28","namespaces":{},"program":{"version":"0.28","namespaces":[],"binds":[]}},"outputs":[]}`, false},
+		{"emit batch", "EmitBatch", `{"protocol":"0.28","direction":"emit","spec":{"version":"0.28","namespaces":{},"program":{"version":"0.28","namespaces":[],"binds":[]}},"outputs":[]}`, true},
+		{"emit batch wrong direction", "EmitBatch", `{"protocol":"0.28","direction":"check","spec":{"version":"0.28","namespaces":{},"program":{"version":"0.28","namespaces":[],"binds":[]}},"outputs":[]}`, false},
+		{"import request", "ImportRequest", `{"protocol":"0.28","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
+		{"import request wrong direction", "ImportRequest", `{"protocol":"0.28","direction":"emit","format":"openapi","files":[]}`, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -316,8 +316,9 @@ func TestNegativeMutations(t *testing.T) {
 		{"program with other version", func() any { p := program(); p["version"] = "0.1"; return p }},
 		{"program with extra key", func() any { p := program(); p["extra"] = 1; return p }},
 		{"program binds null", func() any { p := program(); p["binds"] = nil; return p }},
-		{"op without returns", func() any { p := program(); delete(firstDecl(p, "op"), "returns"); return p }},
-		{"op without body", func() any { p := program(); delete(firstDecl(p, "op"), "body"); return p }},
+		// null は出さない（docs/ir.md「JSON」、決定 D503）: void の returns と、葉の body は、キーごと省く
+		{"op returns null", func() any { p := program(); firstDecl(p, "op")["returns"] = nil; return p }},
+		{"op body null", func() any { p := program(); firstDecl(p, "op")["body"] = nil; return p }},
 		{"op body as string", func() any { p := program(); firstDecl(p, "op")["body"] = "leaf"; return p }},
 		{"op without signature", func() any { p := program(); delete(firstDecl(p, "op"), "signature"); return p }},
 		// フィールドの既定値は版 0.5 でなくした（docs/ir.md「版」）: default は知らないキー

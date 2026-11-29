@@ -838,7 +838,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.27"
+          "const": "0.28"
         }
       },
       "required": [
@@ -876,12 +876,7 @@
       "properties": {
         "lines": {
           "items": {
-            "items": {
-              "type": "integer"
-            },
-            "maxItems": 2,
-            "minItems": 2,
-            "type": "array"
+            "$ref": "#/$defs/LineRange"
           },
           "type": "array"
         },
@@ -1395,7 +1390,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.27"
+          "const": "0.28"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -1821,7 +1816,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.27"
+          "const": "0.28"
         }
       },
       "required": [
@@ -1865,6 +1860,22 @@
       "required": [
         "kind",
         "value"
+      ],
+      "type": "object"
+    },
+    "LineRange": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "type": "integer"
+        },
+        "start": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
       ],
       "type": "object"
     },
@@ -2373,17 +2384,10 @@
     },
     "Op": {
       "additionalProperties": false,
-      "description": "op 宣言（docs/ir.md「op」）。returns の null は void、never は決して返さない op。body の null は葉。",
+      "description": "op 宣言（docs/ir.md「op」）。returns がないのは void、never は決して返さない op。body がないのは葉。",
       "properties": {
         "body": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/Wiring"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Wiring"
         },
         "carried": {
           "$ref": "#/$defs/Carried"
@@ -2425,14 +2429,7 @@
           "type": "array"
         },
         "returns": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/Type"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Type"
         },
         "signature": {
           "$ref": "#/$defs/Signature"
@@ -2454,12 +2451,10 @@
         "span",
         "exported",
         "params",
-        "returns",
         "effects",
         "reads",
         "carried",
         "throws",
-        "body",
         "signature"
       ],
       "type": "object"
@@ -2720,7 +2715,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.27"
+          "const": "0.28"
         }
       },
       "required": [
@@ -3285,12 +3280,7 @@
           "type": "string"
         },
         "lines": {
-          "items": {
-            "type": "integer"
-          },
-          "maxItems": 2,
-          "minItems": 2,
-          "type": "array"
+          "$ref": "#/$defs/LineRange"
         },
         "name": {
           "type": "string"
@@ -3448,7 +3438,7 @@
       "type": "object"
     },
     "Type": {
-      "description": "型（docs/ir.md「型」）。void は型ではなく Op.returns が null であること。never は Op.returns にだけ現れる。",
+      "description": "型（docs/ir.md「型」）。void は型ではなく Op.returns がないこと。never は Op.returns にだけ現れる。",
       "oneOf": [
         {
           "$ref": "#/$defs/CoreType"
@@ -3718,7 +3708,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.27"
+          "const": "0.28"
         },
         "viewer": {
           "type": "string"

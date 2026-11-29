@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "wired.value/OK", "file": "gen/wired/wiredtest/http.go", "lines": [58, 64]}
+    {"name": "wired.value/OK", "file": "gen/wired/wiredtest/http.go", "lines": {"start": 58, "end": 64}}
   ]
 }

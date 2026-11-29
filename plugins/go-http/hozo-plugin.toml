@@ -1,7 +1,7 @@
 # go-http のマニフェスト（決定 D719、D816。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-http"
 wasm     = "plugin.wasm"
-protocol = "0.27"
+protocol = "0.28"
 
 # 提供するトランスパイラは一つ。Go の基底 go と、検証の go-valid に相乗りする。語彙は提供しない
 [[transpiler]]

@@ -6,11 +6,8 @@
 // 決まった値を持つ項目（印 kind: "core" など）と、決まった値の集まり（列挙）は、リテラルの型で書いてある
 // （決定 D482。前は、書けなかった所の 12 と 13 で、コメントと、scalar と @valid.pattern だった）。
 // 列挙は、リテラルの型をアームに持つ、名前の付いた union。印で見分ける union は、アームの model が、kind の項目を持つ。
-// 書けなかった所の持ち主は docs/open.md「サンプルと、hozoc 自身の仕様」（下の「穴 14」などは、その番号）:
-//   穴 14: 「項目は、いつもあり、値が null」（Op.returns、Op.body）と、「項目がない」を、分けて書けない。コメントにした
+// 書けなかった所の持ち主は docs/open.md「サンプルと、hozoc 自身の仕様」（下の「穴 15」は、その番号）:
 //   穴 15: 形の決まっていない値（設定のオプション: unknown）を、書けない。コメントにした
-//   穴 16: 決まった長さの組（[始まり, 終わり]）を、書けない
-//   穴 20: インデックスの model の、キーの名前に、予約語を書けない（namespace、op、decorator）。fqn にした
 // どこまで写したか: 構造（宣言、型、配線、その名前空間から見た IR）の、すべての型と、union のすべてのアーム。
 // 項目の説明は、持ち主（docs/ir.md）にあり、ここには、写していない。
 
@@ -83,7 +80,7 @@ namespace hozo.ir {
   // ---- Program ----
 
   model Program {
-    /** この文書の版（今は "0.27"） */
+    /** この文書の版（今は "0.28"） */
     version: string;
     namespaces: Namespace[];
     binds: Bind[];
@@ -309,12 +306,14 @@ namespace hozo.ir {
     kind: "op";
     exported: boolean;
     params: OpParam[];
-    // returns: Type | null;   null は void（穴 14: 項目は、いつもあり、値が null）
+    /** ないのは void */
+    returns: Type?;
     effects: EffectRef[];
     reads: ReadRef[];
     carried: Carried;
     throws: ThrowsClause[];
-    // body: Wiring | null;    null は葉（穴 14）
+    /** ないのは葉 */
+    body: Wiring?;
     signature: Signature;
   }
   model OpParam { name: string; type: Type; span: Span; }
@@ -495,7 +494,7 @@ namespace hozo.ir {
   }
 
   /** 名前空間の FQN から、その名前空間を出力する単位ごとの設定 */
-  model NamespaceConfigs { [fqn: string]: NamespaceConfig[]; }
+  model NamespaceConfigs { [namespace: string]: NamespaceConfig[]; }
 
   /** 出力（単位と名前空間の組）ごとの部分 */
   model OutputView {
@@ -508,7 +507,7 @@ namespace hozo.ir {
   }
 
   /** op の FQN から、viewer から見た関数の型 */
-  model ViewedSignatures { [fqn: string]: ViewedSignature; }
+  model ViewedSignatures { [op: string]: ViewedSignature; }
 
   model ViewedSignature extends Signature {
     params: OpParam[];
@@ -529,7 +528,7 @@ namespace hozo.ir {
   }
 
   /** 継ぎ目を持つデコレータの FQN から、その中身を出すトランスパイラの名前 */
-  model Seams { [fqn: string]: string; }
+  model Seams { [decorator: string]: string; }
 
   model Entry {
     op: Fqn;

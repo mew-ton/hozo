@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "gate.sorted/OK", "file": "gen/gate/gatetest/http.go", "lines": [58, 64]}
+    {"name": "gate.sorted/OK", "file": "gen/gate/gatetest/http.go", "lines": {"start": 58, "end": 64}}
   ]
 }

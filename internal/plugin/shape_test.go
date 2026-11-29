@@ -119,7 +119,7 @@ func TestOtherShapesUnchecked(t *testing.T) {
 func TestCoverageShape(t *testing.T) {
 	ok := []string{
 		`{"recognized":false,"files":[]}`,
-		`{"recognized":true,"files":[{"path":"gen/a.go","lines":[[1,1],[3,9]],"extra":1},{"path":"gen/b.go","lines":[]}],"extra":true}`,
+		`{"recognized":true,"files":[{"path":"gen/a.go","lines":[{"start":1,"end":1},{"start":3,"end":9,"extra":1}],"extra":1},{"path":"gen/b.go","lines":[]}],"extra":true}`,
 	}
 	for _, in := range ok {
 		if err := checkShape([]byte(in), &sdk.CoverageResponse{}); err != nil {
@@ -127,24 +127,27 @@ func TestCoverageShape(t *testing.T) {
 		}
 	}
 	ng := map[string]string{
-		`[]`:                                                                  "応答がオブジェクトでない",
-		`{"files":[]}`:                                                        "recognized がない",
-		`{"recognized":null,"files":[]}`:                                      "recognized がない",
-		`{"recognized":"yes","files":[]}`:                                     "recognized が真偽値でない",
-		`{"recognized":true}`:                                                 "files がない",
-		`{"recognized":true,"files":{}}`:                                      "files が配列でない",
-		`{"recognized":true,"files":["a"]}`:                                   "files[0] がオブジェクトでない",
-		`{"recognized":true,"files":[{"lines":[]}]}`:                          "files[0] に path がない",
-		`{"recognized":true,"files":[{"path":"a.go"}]}`:                       "files[0] に lines がない",
-		`{"recognized":true,"files":[{"path":"a.go","lines":null}]}`:          "files[0] に lines がない",
-		`{"recognized":true,"files":[{"path":"a.go","lines":{}}]}`:            "files[0] の lines が配列でない",
-		`{"recognized":true,"files":[{"path":"a.go","lines":[1,2]}]}`:         "files[0] の lines[0] が",
-		`{"recognized":true,"files":[{"path":"a.go","lines":[[1]]}]}`:         "files[0] の lines[0] が",
-		`{"recognized":true,"files":[{"path":"a.go","lines":[[1,2,3]]}]}`:     "files[0] の lines[0] が",
-		`{"recognized":true,"files":[{"path":"a.go","lines":[[1,2],[0,1]]}]}`: "files[0] の lines[1] が",
-		`{"recognized":true,"files":[{"path":"a.go","lines":[[3,2]]}]}`:       "files[0] の lines[0] が",
-		`{"recognized":true,"files":[{"path":"a.go","lines":[[1.5,2]]}]}`:     "files[0] の lines[0] が",
-		`{"recognized":true,"files":[{"path":"a.go","lines":[["1","2"]]}]}`:   "files[0] の lines[0] が",
+		`[]`:                                                                             "応答がオブジェクトでない",
+		`{"files":[]}`:                                                                   "recognized がない",
+		`{"recognized":null,"files":[]}`:                                                 "recognized がない",
+		`{"recognized":"yes","files":[]}`:                                                "recognized が真偽値でない",
+		`{"recognized":true}`:                                                            "files がない",
+		`{"recognized":true,"files":{}}`:                                                 "files が配列でない",
+		`{"recognized":true,"files":["a"]}`:                                              "files[0] がオブジェクトでない",
+		`{"recognized":true,"files":[{"lines":[]}]}`:                                     "files[0] に path がない",
+		`{"recognized":true,"files":[{"path":"a.go"}]}`:                                  "files[0] に lines がない",
+		`{"recognized":true,"files":[{"path":"a.go","lines":null}]}`:                     "files[0] に lines がない",
+		`{"recognized":true,"files":[{"path":"a.go","lines":{}}]}`:                       "files[0] の lines が配列でない",
+		`{"recognized":true,"files":[{"path":"a.go","lines":[[1,2]]}]}`:                  "files[0] の lines[0] が",
+		`{"recognized":true,"files":[{"path":"a.go","lines":[{"start":1}]}]}`:            "files[0] の lines[0] が",
+		`{"recognized":true,"files":[{"path":"a.go","lines":[null]}]}`:                   "files[0] の lines[0] が",
+		`{"recognized":true,"files":[{"path":"a.go","lines":[1,2]}]}`:                    "files[0] の lines[0] が",
+		`{"recognized":true,"files":[{"path":"a.go","lines":[{"end":1}]}]}`:              "files[0] の lines[0] が",
+		`{"recognized":true,"files":[{"path":"a.go","lines":[{"start":1,"end":null}]}]}`: "files[0] の lines[0] が",
+		`{"recognized":true,"files":[{"path":"a.go","lines":[{"start":1,"end":2},{"start":0,"end":1}]}]}`: "files[0] の lines[1] が",
+		`{"recognized":true,"files":[{"path":"a.go","lines":[{"start":3,"end":2}]}]}`:                     "files[0] の lines[0] が",
+		`{"recognized":true,"files":[{"path":"a.go","lines":[{"start":1.5,"end":2}]}]}`:                   "files[0] の lines[0] が",
+		`{"recognized":true,"files":[{"path":"a.go","lines":[{"start":"1","end":"2"}]}]}`:                 "files[0] の lines[0] が",
 	}
 	for in, want := range ng {
 		err := checkShape([]byte(in), &sdk.CoverageResponse{})

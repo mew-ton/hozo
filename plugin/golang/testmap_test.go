@@ -60,11 +60,11 @@ func helper(t *testing.T) {
 	}
 	file := "gen/x/xtest/leaves.go"
 	want := []plugin.TestEntry{
-		{Name: "x.one/OK", File: file, Lines: [2]int{9, 10}},
-		{Name: "x.one/NotFound", File: file, Lines: [2]int{13, 16}},
-		{Name: "x.two/OK/GET /a b", File: file, Lines: [2]int{25, 25}},
-		{Name: "x.two/OK/POST /a", File: file, Lines: [2]int{28, 28}},
-		{Name: "flat.A", File: file, Lines: [2]int{36, 36}},
+		{Name: "x.one/OK", File: file, Lines: plugin.LineRange{Start: 9, End: 10}},
+		{Name: "x.one/NotFound", File: file, Lines: plugin.LineRange{Start: 13, End: 16}},
+		{Name: "x.two/OK/GET /a b", File: file, Lines: plugin.LineRange{Start: 25, End: 25}},
+		{Name: "x.two/OK/POST /a", File: file, Lines: plugin.LineRange{Start: 28, End: 28}},
+		{Name: "flat.A", File: file, Lines: plugin.LineRange{Start: 36, End: 36}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("TestMap:\n got %+v\nwant %+v", got, want)
@@ -112,7 +112,7 @@ func TestReadCoverProfile(t *testing.T) {
 			t.Fatalf("mode %s: recognized = %v, err = %v", mode, recognized, err)
 		}
 		lines, measured := p.Lines("example.com/m/gen/x/xtest/leaves.go")
-		if want := [][2]int{{5, 6}, {6, 8}, {12, 12}}; !measured || !reflect.DeepEqual(lines, want) {
+		if want := []plugin.LineRange{{Start: 5, End: 6}, {Start: 6, End: 8}, {Start: 12, End: 12}}; !measured || !reflect.DeepEqual(lines, want) {
 			t.Errorf("mode %s: lines = %v, measured = %v; want %v", mode, lines, measured, want)
 		}
 		// 測ったが、どの行も実行されていない: 空の列（nil ではない）

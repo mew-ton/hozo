@@ -44,8 +44,8 @@ func coverageLines(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := &plugin.CoverageResponse{Recognized: true, Files: []plugin.CoveredFile{
-		{Path: "gen/server/servertest/http.go", Lines: [][2]int{}}, // 測ったが、どの行も実行されていない
-		{Path: "gen/server/servertest/leaves.go", Lines: [][2]int{{156, 157}, {157, 159}, {159, 162}}},
+		{Path: "gen/server/servertest/http.go", Lines: []plugin.LineRange{}}, // 測ったが、どの行も実行されていない
+		{Path: "gen/server/servertest/leaves.go", Lines: []plugin.LineRange{{Start: 156, End: 157}, {Start: 157, End: 159}, {Start: 159, End: 162}}},
 		// gen/flows/flowstest/design.go は、カバレッジに行がない: 測られていない
 	}}
 	if !reflect.DeepEqual(got, want) {
