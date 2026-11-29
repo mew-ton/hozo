@@ -11,6 +11,7 @@ Makefile               build / generate（「自己生成の手順」）/ vet / 
 main/                  hozoc 本体。Go のモジュール github.com/mew-ton/hozo/main で、Hozo のプロジェクト（main/hozo.toml）
 main/hozo.toml         hozoc 自身の設定（docs/cli.md）
 main/spec/             hozoc 自身の仕様（cli.hozo。docs/cli.md）と、設計だけのファイル、決定の記録（decisions/。docs/README.md）
+main/hozotest/         プラグインの統合テストの補助（外へ出す。本体が外へ出す、ただ一つのパッケージ）: 小さなプロジェクトを解析して、hozoc がプラグインに渡すのと同じ入力を返す
 main/tests/            本体のテスト（パッケージ tests。テストのファイルだけ。docs/testing.md「テストの置き場」）。rules/ と corpus/ は、その入力
 main/tests/corpus/view/plugins/view-dump/   テスト用のプラグイン（main パッケージ。docs/testing.md「コーパス」）
 main/cmd/hozoc/             CLI の main。app.App の Ops()（実装を compiler.New に渡したもの）と app.Presenter を、生成した cli.Main に渡すだけ
@@ -84,7 +85,7 @@ docs/                  設計文書
 
 - **モジュールが、リポジトリの別のモジュールを使うときは、自分の `go.mod` に、`require`（版は `v0.0.0`）と、相対パスの `replace` を書く。** `replace` は、間接に使うモジュールの分も要る（Go は、依存先の `replace` を読まない）。`require` と `replace` が合っていることは `tests/deps_test.go` が確かめる。足りない行は `make tidy` が教える。
 - **`go.work` は、置かない**（`.gitignore` に入れてある。`Makefile` は `GOWORK=off` で走る）。`go.work` があると、`require` に書いていないモジュールも見えて、ビルドが通る: モジュールが、自分の `go.mod` だけでビルドできることを、ふだんのビルドが隠す。
-- **プラグインのモジュールが `require` してよいのは、マニフェストの `requires` に書いたプラグインと、`plugins/language` と、`plugins/go/runtime`**（「依存の向き」の、プラグインの規則と同じ線引き）。Go のビルドが、`require` にないモジュールの import を止める。
+- **プラグインのモジュールが `require` してよいのは、マニフェストの `requires` に書いたプラグインと、`plugins/language` と、`plugins/go/runtime` と、テストの補助のための、本体（`main`）**（「依存の向き」の、プラグインの規則と同じ線引き）。Go のビルドが、`require` にないモジュールの import を止める。
 - **`plugins/go/runtime` が、プラグイン `go` と別のモジュールである理由**: 使うのは、生成した Go のコード（利用者のアプリと、`plugins/language` の生成した型）で、依存は標準ライブラリだけ。`go` のモジュールの中にあると、`language` と `go` のモジュールが互いを `require` し、利用者のアプリの依存に、トランスパイラの全部が現れる。
 - **`replace` は、このリポジトリの中でだけ効く**。外の利用者がモジュールを取るには、モジュールごとの版のタグが要る（`docs/open.md` の「モジュールの版」の行）。
 
@@ -170,13 +171,14 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `main/tests/corpus/view/plugins/view-dump` | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | `plugins/language/schema` | — |
 | `main/tests` | — |
+| `main/hozotest` | `main/internal/diag`、`main/internal/project`、`plugins/language/go/ir` |
 | `tests` | — |
 | `plugins/language/go/plugin` | `plugins/language/go/plugin/types` |
 
-- **本体の中（`main/internal/`）は、`main/` の下からだけ使う。** Go が確かめる（`internal` の仕組み）。例外は、ない: リポジトリのルートの `tests` は、別のモジュールで、本体を使うときは、`hozoc` の実行ファイルを通す（`docs/testing.md`「テストの置き場」）。
+- **本体の中（`main/internal/`）は、`main/` の下からだけ使う。** Go が確かめる（`internal` の仕組み）。例外は、ない（外へ出す `main/hozotest` は、`main/` の下）: リポジトリのルートの `tests` は、別のモジュールで、本体を使うときは、`hozoc` の実行ファイルを通す（`docs/testing.md`「テストの置き場」）。
 - **プラグインが外へ出すパッケージは、`plugins/<名前>/` の下の、`internal/` の外に置いたもの**（決定 D838）。`internal/` の下は、Go が、外から見えなくする。今、外へ出しているのは、上の「ディレクトリ」が「外へ出す」と書いたパッケージ: `plugins/language/go/` の下（`ir`、`plugin`、`sdk`、`languagevocab`）、`plugins/go/golang`、`plugins/go/runtime`、`plugins/go-valid/govalid`、`plugins/http/httpvocab`、`plugins/valid/validvocab`、`plugins/db/dbvocab`。
 - **プラグインが、別のプラグインの、外へ出したパッケージを import してよいのは、マニフェストの `requires` に、そのプラグインを書いたとき**。相乗りが基底やほかの相乗りの形を知るのは、これを通してだけ（`docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。`requires` に書かずに見てよいのは、二つ: `plugins/language/go/` の下（`language` は、口の持ち主）と、`plugins/go/runtime`（基底 `go` が出した Go のコードが使うライブラリ）。テスト用のプラグインも同じ。今の例外（`requires` に書かずに見ている所）は、`docs/open.md` の「依存の向き」の行。
-- プラグインも、プラグインが外へ出すパッケージも、本体（`main/`）を import しない。
+- **プラグインも、プラグインが外へ出すパッケージも、本体（`main/`）を import しない。例外は、一つ: テストのファイルは、テストの補助 `main/hozotest` を import してよい**（決定 D840。`docs/testing.md`「プラグインの統合テスト」）。そのために、プラグインの `go.mod` は、本体を `require` する（プラグインのビルドには、入らない）。`plugins/language` と `plugins/go/runtime` は、できない: 本体が、この二つを `require` するので、輪になる。
 - **hozoc 本体（`main/cmd/hozoc` と `main/internal/` のパッケージ。生成物 `main/internal/gen/` を除く）は、特定の言語の出力のコードを持たない。** `plugins/` の下で、本体が import してよいのは、`plugins/language/go/` の下（口の形と、その Go の型）だけ: `plugins/go/golang`、`plugins/go-valid/govalid` など、ほかは import しない（言語を知るのはプラグインだけ。`docs/plugin-protocol.md`「この文書が決めること」）。語彙ごとの決まりも、持たない: `plugins/http/httpvocab`、`plugins/valid/validvocab` を import しない（語彙の決まりを知るのは、語彙のプラグインと、その語彙を出すトランスパイラだけ。同「語彙のプラグイン」）。`plugins/go/runtime` を import するのは、生成物だけ。
 - 解析（`main/internal/project`）は、プラグインの `emit` を起動しない。応答のファイルを集めて書き出すのは `main/internal/app`。言語サーバーは `main/internal/project` までで、プラグインの起動（`emit`）を行わない。
 - `main/internal/sema` は設定（`main/internal/config`）に依存しない。設定に関わる検査は `main/internal/config`、`main/internal/check`、`main/internal/project` が行う（「`main/internal/config`」）。
@@ -622,6 +624,26 @@ func RegisterJSONScalar(scalar, base reflect.Type)
 - `DBTxKey` は、`go-sqlite` の出力（`db.go`）が、`@db.transaction` のトランザクションを `ctx` に置き、引くときの鍵: `context.WithValue(ctx, runtime.DBTxKey{DB: db}, tx)` と `ctx.Value(runtime.DBTxKey{DB: db}).(*sql.Tx)`。型を、出力のパッケージごとでなく、ここに一つ置くのは、同じ `*sql.DB` を使う、すべての名前空間の出力が、同じ鍵でトランザクションを見つけるため（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction` の「鍵を `runtime` に置く理由」）。関数は持たない: 始め方と終わり方は、`go-sqlite` の出力の補助（`dbTransaction`、`Conn`）にある。
 - 依存は、標準ライブラリだけ（「依存の向き」の表の `plugins/go/runtime` は「—」）。`DBTxKey` のために `database/sql` を import する。ドライバは import しない。
 
+### `main/hozotest`（外へ出す）
+
+プラグインの統合テストの補助（決定 D840。使い方は `docs/testing.md`「プラグインの統合テスト」）。小さなプロジェクトを、hozoc と同じに解析して、hozoc がプラグインに渡すのと同じ入力を返す。プラグインは、起動しない。本体が外へ出す、ただ一つのパッケージで、import してよいのは、テストのファイルだけ（「依存の向き」）。
+
+```go
+type Options struct {
+    PluginDirs   []string // hozo.toml の plugin_dirs のほかに、プラグインを探すディレクトリ（HOZO_PLUGIN_PATH と同じ）
+    Vocabularies []string // Spec が足す設定の [hozo].vocabularies
+}
+
+// dir のプロジェクト（hozo.toml と .hozo）の、View の列。単位の順、その中は名前空間の辞書順
+func Views(t testing.TB, dir string, opts Options) []*ir.View
+// dir の直下の .hozo を、単位のないプロジェクトとして読んだ、仕様。dir の hozo.toml は、読まない
+func Spec(t testing.TB, dir string, opts Options) *ir.Spec
+```
+
+- 仕様が検査を通らなければ、テストを落とす（`View` が一つもないときも）。
+- プラグインを探すのは、プロジェクトの `plugin_dirs` と、`PluginDirs` だけ。ホームと、環境変数は、見ない（`docs/testing.md`「環境からの独立」）。
+- 形は、約束しない（上の、外へ出すパッケージの決まりと同じ）。
+
 ### `main/internal/source`
 
 ファイルの集合と位置。
@@ -861,7 +883,6 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | `plugins/go-design/spec/go-design.hozo`（go-design 自身の要求。`plugins/go-design/hozo.toml` のプロジェクト。決定 D813） | `plugins/go-design/internal/spec/**` | 同じ |
 | `plugins/go-http/spec/go-http.hozo`（go-http 自身の要求）と `plugins/http/spec/http.hozo`（語彙 http の約束。`plugins/go-http/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 D816） | `plugins/go-http/internal/spec/**` | 同じ |
 | `plugins/go-sqlite/spec/go-sqlite.hozo`（go-sqlite 自身の要求）と `plugins/db/spec/db.hozo`（語彙 db の約束。`plugins/go-sqlite/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 D817） | `plugins/go-sqlite/internal/spec/**` | 同じ |
-| `plugins/` の下の `testdata/<名前>/` の `hozo.toml` と `.hozo` | `testdata/<名前>/views.json`（プラグインの単体テストの入力の `View`） | `main/tests/pluginviews_test.go` の `TestPluginViewFixtures`（`cd main && go test ./tests -run TestPluginViewFixtures -update`。遅れていれば、このテストが落ちる。`docs/testing.md`「単体テスト」） |
 
 生成物はコミットする。CI で生成し直して差分がないことを確かめる（`docs/testing.md`「生成物の一致」）。
 

@@ -1,0 +1,63 @@
+package hozotest_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/mew-ton/hozo/main/hozotest"
+)
+
+// repoPlugins は、リポジトリの plugins/（main/hozotest/ からの相対パス）。
+var repoPlugins = filepath.Join("..", "..", "plugins")
+
+// TestViews は、Views が、単位の順、その中は名前空間の辞書順に、単位が出力する名前空間ごとの View を返すこと
+// （コーパス units: 四つの単位。main/tests/corpus/units/hozo.toml）。
+func TestViews(t *testing.T) {
+	views := hozotest.Views(t, filepath.Join("..", "tests", "corpus", "units"), hozotest.Options{PluginDirs: []string{repoPlugins}})
+	var got []string
+	for _, v := range views {
+		got = append(got, v.Viewer)
+		if v.Config.Base != "go" {
+			t.Errorf("%s: config.base = %q, want go", v.Viewer, v.Config.Base)
+		}
+	}
+	index := 0
+	for i, v := range views {
+		if int(v.Config.Index) < index {
+			t.Errorf("%d 番目の View（%s）の単位の番号 %d が、前より小さい: %v", i, v.Viewer, v.Config.Index, got)
+		}
+		if i > 0 && v.Config.Index == views[i-1].Config.Index && v.Viewer < views[i-1].Viewer {
+			t.Errorf("同じ単位の中の View が、名前空間の辞書順でない: %v", got)
+		}
+		index = int(v.Config.Index)
+	}
+	if len(views) < 4 {
+		t.Errorf("View が %d 個（%v）。単位は四つ", len(views), got)
+	}
+}
+
+// TestSpec は、Spec が、ディレクトリの直下の .hozo を、単位のないプロジェクトとして読み、語彙のプラグインの語彙を使えること。単位が
+// ないので、spec の namespaces は、空（docs/plugin-protocol.md「read」）。ディレクトリの hozo.toml は、読まない。
+func TestSpec(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("app.hozo", "namespace app {\n  model Item {\n    @valid.min(1) count: int;\n  }\n}\n")
+	write("hozo.toml", "これは、読まれない\n")
+	spec := hozotest.Spec(t, dir, hozotest.Options{PluginDirs: []string{repoPlugins}, Vocabularies: []string{"valid"}})
+	if len(spec.Namespaces) != 0 {
+		t.Errorf("単位のない仕様の spec.namespaces が、空でない: %v", spec.Namespaces)
+	}
+	names := map[string]bool{}
+	for _, ns := range spec.Program.Namespaces {
+		names[ns.Name] = true
+	}
+	if !names["app"] || !names["valid"] {
+		t.Errorf("spec の名前空間 = %v。app と、語彙 valid が、要る", names)
+	}
+}

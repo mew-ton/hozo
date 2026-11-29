@@ -91,7 +91,7 @@ func golden(t *testing.T, name string, compile bool) {
 	}
 }
 
-// behave は、生成したコードを一時のモジュールで実際に動かす（docs/testing.md「単体テスト」）: 入力 name の
+// behave は、生成したコードを一時のモジュールで実際に動かす（docs/testing.md「プラグインの統合テスト」）: 入力 name の
 // behavior_test.go を、生成したコードのモジュールのルートに置いて、go test を走らせる。確かめることは、それぞれのファイルの頭。
 func behave(t *testing.T, name string) { t.Helper(); behaveOnly(t, name, "") }
 

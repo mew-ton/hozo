@@ -13,20 +13,20 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/hozotest"
+
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは go-ratelimit の単体テスト（../../README.md「サンプルの中のプラグイン」の「出力の規則」の各行）。期待する出力との
+// このファイルは go-ratelimit の統合テスト（../../README.md「サンプルの中のプラグイン」の「出力の規則」の各行）。期待する出力との
 // バイト単位の比較（ブラックボックスのテスト）は、リポジトリの TestSamples の transpilers/go-ratelimit が、サンプルの
 // gen/server/ratelimit.go で行う。ここは、サンプルが使わない場合を、小さな入力とゴールデンで確かめる。
 //
-// 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。プラグインは .hozo を自分では解析しない: hozoc が
-// トランスパイラに渡すのと同じ View を、リポジトリの main/tests/pluginviews_test.go の TestPluginViewFixtures が
-// testdata/<名前>/views.json に置き、ここではそれを読む（docs/testing.md「単体テスト」）。期待する出力は
-// testdata/<名前>/expected/。仕様を変えたら、リポジトリのルートで `cd main && go test ./tests -run TestPluginViewFixtures -update`、
-// その後に、このディレクトリで `GOTOOLCHAIN=local go test . -update`。
+// 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。プラグインは .hozo を自分では解析しない: 本体の、テストの補助
+// （main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（docs/testing.md「プラグインの統合テスト」）。
+// 期待する出力は testdata/<名前>/expected/。置き直すのは、このディレクトリで `GOTOOLCHAIN=local go test . -update`。
 //
 // ゴールデンとの比較は、基底を起動せず、View だけを入力にする。生成したコードをコンパイルして動かすテストだけは、基底の
 // ファイルも要る（ratelimit.go は、基底の型と Seams を使う）ので、基底のプラグインをビルドして、同じ View から出させる。
@@ -90,21 +90,13 @@ func writeFile(t *testing.T, path, content string) {
 	}
 }
 
-// loadViews は、入力 name の View の列（単位の順、その中は名前空間の辞書順）を読む。
+// loadViews は、入力 name（testdata/<name>/ の hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列（単位の順、
+// その中は名前空間の辞書順）を返す（docs/testing.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/（基底 go。runtime の
+// モジュールの置き場 plugins/go/runtime から、二つ上）と、このサンプルの plugins/（go-ratelimit 自身）から探す。
 func loadViews(t *testing.T, name string) []*ir.View {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", name, "views.json"))
-	if err != nil {
-		t.Fatalf("%v（リポジトリのルートで `cd main && go test ./tests -run TestPluginViewFixtures -update` で作る）", err)
-	}
-	var views []*ir.View
-	if err := ir.Unmarshal(data, &views); err != nil {
-		t.Fatalf("testdata/%s/views.json を読めない: %v", name, err)
-	}
-	if len(views) == 0 {
-		t.Fatalf("testdata/%s/views.json に View がない", name)
-	}
-	return views
+	repoPlugins := filepath.Dir(filepath.Dir(runtimeDir(t)))
+	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{repoPlugins, ".."}})
 }
 
 // ours は、views のうち、単位に go-ratelimit を書いた出力の View（hozoc が go-ratelimit を起動するもの）。

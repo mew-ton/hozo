@@ -63,7 +63,7 @@ func TestPluginDiagnosticsAtCheck(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, out)
 	}
-	// プラグインの単体テストが待つ診断（コード、位置の宣言、文面）が、すべて、位置（ファイル、行、列）と一緒に出る
+	// プラグインの統合テストが待つ診断（コード、位置の宣言、文面）が、すべて、位置（ファイル、行、列）と一緒に出る
 	located := regexp.MustCompile(`(?m)^app\.hozo:\d+:\d+: error\[GOHTTP-16\]: `)
 	if got := len(located.FindAllString(out, -1)); got != len(lines) {
 		t.Errorf("位置の付いた GOHTTP-16 が %d 件（期待は %d 件）\n%s", got, len(lines), out)

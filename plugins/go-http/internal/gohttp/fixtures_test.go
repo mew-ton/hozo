@@ -15,18 +15,19 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/hozotest"
+
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、単体テストの入力と、ゴールデンの比べ方（docs/testing.md「単体テスト」の `plugins/go-http`）。
+// このファイルは、統合テストの入力と、ゴールデンの比べ方（docs/testing.md「プラグインの統合テスト」の `plugins/go-http`）。
 //
-// 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは internal/ を import できない
-// （docs/packages.md「依存の向き」）ので、.hozo を自分では解析しない: hozoc がトランスパイラに渡すのと同じ View を、
-// main/tests/pluginviews_test.go の TestPluginViewFixtures が testdata/<名前>/views.json に置き、ここではそれを読む。
-// 期待する出力は testdata/<名前>/expected/（プロジェクトのルートからの相対パスの木）。仕様を変えたら
-// `cd main && go test ./tests -run TestPluginViewFixtures -update`、その後に `cd plugins/go-http && go test ./... -update`。
+// 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない:
+// 本体の、テストの補助（main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。
+// 期待する出力は testdata/<名前>/expected/（プロジェクトのルートからの相対パスの木）。置き直すのは
+// `cd plugins/go-http && go test ./... -update`。
 //
 // go-http の出力は、View だけから作る（基底と go-valid の応答を受け取らない。docs/plugin-protocol.md「起動」）。出力がコンパイル
 // できることと、振る舞いを確かめるときだけ、基底 go と go-valid の実行ファイルを、hozoc と同じに（標準入出力の JSON で）起動し、
@@ -66,21 +67,11 @@ func writeFile(t *testing.T, path, content string) {
 	}
 }
 
-// loadViews は、入力 name の View の列（単位の順、その中は名前空間の辞書順）を読む。
+// loadViews は、入力 name（testdata/<name>/ の hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列（単位の順、
+// その中は名前空間の辞書順）を返す（docs/testing.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/ から探す。
 func loadViews(t *testing.T, name string) []*ir.View {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", name, "views.json"))
-	if err != nil {
-		t.Fatalf("%v（`cd main && go test ./tests -run TestPluginViewFixtures -update` で作る）", err)
-	}
-	var views []*ir.View
-	if err := ir.Unmarshal(data, &views); err != nil {
-		t.Fatalf("testdata/%s/views.json を読めない: %v", name, err)
-	}
-	if len(views) == 0 {
-		t.Fatalf("testdata/%s/views.json に View がない", name)
-	}
-	return views
+	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})
 }
 
 // request は、hozoc がトランスパイラ transpiler に送る emit の要求（docs/plugin-protocol.md「emit」）。
