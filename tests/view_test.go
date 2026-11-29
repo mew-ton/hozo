@@ -68,10 +68,10 @@ func TestViewFromEntry(t *testing.T) {
 	p, v := loadViewCorpus(t)
 	prog := &v.Program
 
-	t.Run("packages.md plugin（公開）/OpsWith", func(t *testing.T) {
+	t.Run("packages.md sdk/OpsWith", func(t *testing.T) {
 		// viewer の op のうち @t.entry が付いたもの。配線（openUser）と、ignores を持つ void の配線（signOut）
 		expect(t, "@t.entry の付いた op", entryOps(v), []string{"web.openUser", "web.signOut"})
-		// SDK の OpsWith（docs/packages.md「`plugin`（公開）」）も同じものを返す。相乗りは、これで自分の対象を探す
+		// SDK の OpsWith（docs/packages.md「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」）も同じものを返す。相乗りは、これで自分の対象を探す
 		expect(t, "plugin.OpsWith", sdk.OpsWith(v, entryDecorator), []string{"web.openUser", "web.signOut"})
 	})
 

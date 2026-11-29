@@ -4,7 +4,7 @@
 // ビルドしたものを、サンドボックスの中で動かす（docs/plugin-protocol.md「起動」）。
 // JSON の形は docs/plugin-protocol.md「要求と応答」。要求と応答の型（types/）と、頼みごとの口（ops.go の Leaves）は、仕様
 // plugins/language/spec/plugin.hozo から、基底 go が出したもの。このファイルは、手で書いた SDK: プラグインが書く口（Handler）と、Run。
-// 起動・終了コード・標準出力の読み方は同「起動」。API の形は docs/packages.md「`plugin`（公開）」。
+// 起動・終了コード・標準出力の読み方は同「起動」。API の形は docs/packages.md「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」。
 // プラグインの main は `os.Exit(plugin.Main(handler{}))` と書く。
 package sdk
 

@@ -276,7 +276,7 @@ UI が変えるのは、文面と同じ IR（`docs/ir.md`「この文書が決�
 | MCP サーバー | `hozoc mcp`。AI が仕様を扱うための口（検査、宣言を引く、足りない宣言を足す、枠を出す、言語の手引き）。**まだない** | `docs/tools.md`「道具」「操作」 |
 | プラグイン | 展開・取り込みのプログラム。「標準入出力で JSON をやり取りする実行ファイル」（§4.6）から、形を変えた: モノレポの中で、一つずつ、別の main パッケージとして作り、WASM にビルドしたものを、hozoc が、サンドボックスの中で動かす（`docs/plugin-protocol.md`「起動」）。プラグインはトランスパイラ（`hozo.toml` の単位が名前で選ぶ変換）を提供し、トランスパイラは自分のファイルを返す（`docs/plugin-protocol.md`）。トランスパイラは、言語ごとの基底と、それに相乗りするものに分かれる（`docs/config.md`「基底と相乗り」）。Go は、基底 `go`（`plugins/go/spec/go.hozo`）と、相乗りの `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）、`go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`）、`go-http`（`plugins/go-http/spec/go-http.hozo`）、`go-cli`（`docs/plugin-go-cli.md`） | §4.3、§4.6 |
 | 標準の語彙 | `valid` などの語彙の `.hozo` | §4.2、§6.5 |
-| プラグイン SDK | プラグインが IR を受け取り、ファイルと warning と error を返すための型と読み書き。Go（`ir`、`plugin`）。TS の SDK は、外した（決定 D415） | この文書の「プラグインの書き方」 |
+| プラグイン SDK | プラグインが IR を受け取り、ファイルと warning と error を返すための型と読み書き。Go（`plugins/language/go/` の下の `ir`、`plugin`、`sdk`）。TS の SDK は、外した（決定 D415） | この文書の「プラグインの書き方」 |
 | 生成したコードと Go のプラグインが使う公開のパッケージ | `plugins/go/runtime`（生成した Go のコードが import する型）、`plugins/go/golang`（Go の基底の形の規則。基底と相乗りが共有する）、`plugins/go-valid/govalid`（`go-valid` の形の規則） | パッケージ `runtime` の説明（`plugins/go/runtime/doc.go`）、`Requirement.Layout` の「相乗りのファイル」、`docs/packages.md`「`plugins/go/golang`（外へ出す）」 |
 
 ## 自己展開
@@ -506,7 +506,7 @@ R2 の成果物:
 |---|---|
 | 設定: `[emit.options]`、プロジェクト全体の `[options]`（CFG-24）、基底と相乗り（CFG-19〜CFG-21）、型の置き場（CFG-22）、継ぎ目（CFG-23）、語彙の名前空間の単位 | `docs/config.md` |
 | プロトコル: 版 0.4（`requires`、`seams`、`View.config` の `index` / `base` / `options` / `seams`、`select` の廃止） | `docs/plugin-protocol.md`、`docs/ir.md`「その名前空間から見た IR」 |
-| 公開の SDK: `plugin`（`Options`）、`plugins/go/golang`（形の規則）、`plugins/go-valid/govalid` | `docs/packages.md` |
+| 外へ出すパッケージ: `plugins/language/go/sdk`（`Options`）、`plugins/go/golang`（形の規則）、`plugins/go-valid/govalid` | `docs/packages.md` |
 | プラグイン `plugins/go`、`plugins/go-valid`、`plugins/go-sqlite`、`plugins/go-http`、`plugins/go-cli`（作り直し） | `plugins/go/spec/go.hozo`、`plugins/go-valid/spec/go-valid.hozo`、`plugins/go-sqlite/spec/go-sqlite.hozo`、`plugins/go-http/spec/go-http.hozo`、`docs/plugin-http.md`、`docs/plugin-valid.md`、`docs/plugin-db.md`、`docs/plugin-go-cli.md` |
 | `emit` の手順（本体は出力を作らない）、`spec/cli.hozo` と `hozo.toml`、`internal/app` | `docs/cli.md` |
 | 語彙: `http.BadRequest` | `plugins/http/spec/http.hozo` |

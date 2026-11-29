@@ -16,13 +16,13 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 |---|---|---|
 | [`requirements.md`](requirements.md) | 価値と、そこから導く要件、作るもの、段階、自己展開、品質の要件、検査の規則の ID | — |
 | [`grammar.md`](grammar.md) | 字句と構文（EBNF） | `internal/syntax` |
-| [`ir.md`](ir.md) | IR の構造、正規化、JSON、その名前空間から見た IR | `ir`、`internal/sema` |
+| [`ir.md`](ir.md) | IR の構造、正規化、JSON、その名前空間から見た IR | `plugins/language/go/ir`、`internal/sema` |
 | [`resolve.md`](resolve.md) | 名前の解決 | `internal/sema` |
 | [`types.md`](types.md) | 型の互換、形の書き方、継承した model、インデックスの model、絞り込み、式の型 | `internal/sema` |
 | [`check.md`](check.md) | 状態の形、分類、`export` などの op の規則、例外・効果・読む状態・純粋さ・`bind` の計算と、規則ごとの検査 | `internal/check` |
 | [`config.md`](config.md) | `hozo.toml`: 単位、基底と相乗り、オプション、継ぎ目、型の置き場 | `internal/config`、`internal/project`、`internal/check` |
 | [`vocab.md`](vocab.md) | 語彙のファイルの読み込み方と、語彙のプラグインが配る語彙の一覧。語彙の宣言と解説の持ち主は、語彙のプラグインのファイル（`plugins/<プラグイン>/spec/`）。hozoc が同梱する語彙は、ない | `internal/vocab`、`plugins/` の語彙のプラグイン |
-| [`plugin-protocol.md`](plugin-protocol.md) | マニフェスト（基底と相乗りの `requires`、継ぎ目の `seams`）、探索、JSON のやり取り、相乗りが基底の形を知る方法 | `internal/plugin`、`plugin` |
+| [`plugin-protocol.md`](plugin-protocol.md) | マニフェスト（基底と相乗りの `requires`、継ぎ目の `seams`）、探索、JSON のやり取り、相乗りが基底の形を知る方法 | `internal/plugin`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | [`plugin-go.md`](plugin-go.md) | Go の基底のトランスパイラ `go` の、持ち主の一覧と、診断の補足。語彙によらずに決まる Go の出力（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目）の持ち主は、`plugins/go/spec/go.hozo` | `plugins/go`、`plugins/go/golang`、`runtime` |
 | [`plugin-valid.md`](plugin-valid.md) | 語彙のプラグイン `valid`: `valid` の語彙の、制約を何に付けられるかと、使い方の検査（VALID-*）。制約が、どの値を通すか（言語に依らない約束）の持ち主は、`plugins/valid/spec/valid.hozo` | `plugins/valid`、`plugins/valid/validvocab` |
 | [`plugin-go-valid.md`](plugin-go-valid.md) | `valid` の制約を確かめる関数を出す相乗り `go-valid` の、ほかの相乗りとの約束と、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-valid/spec/go-valid.hozo` | `plugins/go-valid`、`plugins/go-valid/govalid`、`runtime` |

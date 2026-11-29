@@ -14,7 +14,7 @@ var declPointer = regexp.MustCompile(`\.\(\*ir\.(Model|Scalar|Union|State|Except
 
 // TestNoDeclPointerAssertions は、IR の宣言（union ir.Decl のアーム）を、ポインタの型で取り出す書き方が、ないこと。Program の宣言は、
 // 値（決定 D833）で、ポインタも ir.Decl を満たすので、d.(*ir.Op) は、コンパイルは通るが、決して当たらない。取り出すのは、
-// ir.As[ir.Op](d) か、d.(ir.Op)（docs/packages.md「`ir`（公開）」）。
+// ir.As[ir.Op](d) か、d.(ir.Op)（docs/packages.md「`plugins/language/go/ir`（外へ出す）」）。
 //
 // internal/sema は、除く: 解析の途中の宣言（building）を、ポインタで持ち、Program に入れるときに値にする（internal/sema/table.go の
 // frozen）。そこでの断言は、ir.Decl ではなく、building からのもの。

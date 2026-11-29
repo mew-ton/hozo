@@ -95,7 +95,7 @@ CI で `go generate ./...` と `make generate`（自己生成。`docs/packages.m
 - 機械の言葉に直したものを、覚える置き場: 言った場所の、WASM の内容のディレクトリに置かれること。置き場を作れなくても、動くこと。
 - 置き場の大きさの上限（`docs/plugin-protocol.md`「起動」）: 上限を超えたら、最後に使った時刻の古いものから消え、上限の内に戻ること。その実行が使ったものは、上限を超えたままでも、消えないこと。上限の内なら、何も消えないこと。テストは、上限の値を、小さく差し替える（`internal/plugin` の `TestRunCacheLimit`）。
 
-SDK（Go の `plugin`）が、要求ごとに返す終了コードは、表（`plugins/language/go/sdk/testdata/request_head.json`）を読んで確かめる。`plugins/` のプラグインは、サンプル（「トランスパイラのテスト」）、それぞれの単体テスト（「単体テスト」）、生成物の遅れの検査（「生成物の一致」。`go`、`go-valid`、`go-cli`）で確かめる。
+SDK（`plugins/language/go/sdk`）が、要求ごとに返す終了コードは、表（`plugins/language/go/sdk/testdata/request_head.json`）を読んで確かめる。`plugins/` のプラグインは、サンプル（「トランスパイラのテスト」）、それぞれの単体テスト（「単体テスト」）、生成物の遅れの検査（「生成物の一致」。`go`、`go-valid`、`go-cli`）で確かめる。
 
 ## プラグインの WASM
 

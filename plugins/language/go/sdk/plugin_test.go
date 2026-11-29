@@ -205,7 +205,7 @@ func TestRunIgnoresUnknownFields(t *testing.T) {
 	}
 }
 
-// docs/packages.md「`plugin`（公開）」の Options: req.View.Config.Options[req.Transpiler] を、json タグで結んだ構造体に読む。
+// docs/packages.md「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」の Options: req.View.Config.Options[req.Transpiler] を、json タグで結んだ構造体に読む。
 // 書かれていなければ into はそのまま。戻り値は into にないキー（辞書順）。型の違う値は error。
 func TestOptions(t *testing.T) {
 	type opts struct {
@@ -265,14 +265,14 @@ func TestOptions(t *testing.T) {
 	})
 }
 
-// Version は、このリポジトリのプラグインの版（docs/packages.md「`plugin`（公開）」）。生成したファイルのヘッダに書く。
+// Version は、このリポジトリのプラグインの版（docs/packages.md「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」）。生成したファイルのヘッダに書く。
 func TestVersion(t *testing.T) {
 	if Version != "0.0.0-dev" {
 		t.Errorf("Version = %q", Version)
 	}
 }
 
-// docs/packages.md「`plugin`（公開）」の OpsWith: viewer の op のうち、単位の対象（span.file が View.files にある）で、
+// docs/packages.md「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」の OpsWith: viewer の op のうち、単位の対象（span.file が View.files にある）で、
 // そのデコレータが付いたもの（via も見る）を宣言の順で。
 func TestOpsWith(t *testing.T) {
 	app := func(decorator, via string) ir.Application {
