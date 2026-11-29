@@ -539,7 +539,14 @@ func testPluginCheckExit(t *testing.T) {
 	p.allowed(c)
 	p.open(c, pluginSpec)
 	p.waitCalls(1)
-	c.shutdown() // exit の後、waitTimeout までに、Serve が戻らなければ、失敗
+	// shutdown を挟まずに、exit を送る: shutdown は、走っている check を、やめさせるので、exit が届く前に、check が止まり終えて
+	// いることがある（そのときは、待つものがなく、待ちきれなかった、とは言わない）。exit だけなら、終わるときに、check は、必ず走っている
+	c.notify(protocol.MethodExit, nil)
+	select {
+	case <-c.done:
+	case <-time.After(waitTimeout):
+		t.Fatal("exit の後に Serve が戻らない")
+	}
 	if !strings.Contains(c.logBuf.String(), "待ちきれなかった") {
 		t.Errorf("待つのをやめたことが、ログにない:\n%s", c.logBuf.String())
 	}
