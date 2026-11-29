@@ -18,10 +18,10 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 |---|---|---|
 | 言語: 効果の宣言に付けるデコレータ、予約語の名前のデコレータ、デコレータが運ぶ `reads` / `effects`、残りの引数 | `store.hozo` の `@db.insert(users) effect createUser …`、`@db.list(orders, "userId")`、`@db.effects(createOrder, notifyUser)` | `docs/grammar.md`「decorator の宣言」、`docs/check.md`「デコレータが運ぶ reads と effects」 |
 | 語彙 `db` の `find` / `list` / `insert` / `update` / `delete` / `effects` | `store.hozo` の八つの op と五つの効果 | `docs/vocab.md`「`db` の読み書きのデコレータ」 |
-| 語彙 `db` の `table` と、しまい方（`text` / `time` / `json` など） | `store.hozo` の四つの状態の `@db.table(type.<Model>)`、`type.hozo` の四つの表の model のフィールド | `docs/vocab.md`「`db` の表と、しまい方」 |
-| 語彙 `http` の、名前を省ける `header` / `query` / `body` と、`headerObj` / `queryObj` / `bodyObj` | `server.hozo` の `@http.bodyObj body`、`@http.query page`、`@http.body lines` | `docs/vocab.md`「`http` の語彙」 |
-| 語彙 `http` の `required` と `default`（項目がないときの扱い）。言語から、フィールドの既定値がなくなる | `server.hozo` の `@http.required @http.body lines`、`@http.query @http.default(1) page: int`（前は `page: int = 1`） | `docs/vocab.md`「`http` の語彙」、`docs/grammar.md`「model」 |
-| 語彙 `db` の `nullable`（値を持たなくてよい列） | 使っていない（表の model に、省略可能なフィールドがない）。`gen/store/db.go` の補助が、それを受け取る形（`dbOption`）になっているだけ | `docs/vocab.md`「`db` の表と、しまい方」 |
+| 語彙 `db` の `table` と、しまい方（`text` / `time` / `json` など） | `store.hozo` の四つの状態の `@db.table(type.<Model>)`、`type.hozo` の四つの表の model のフィールド | `plugins/db/spec/db.hozo`「表と、しまい方」 |
+| 語彙 `http` の、名前を省ける `header` / `query` / `body` と、`headerObj` / `queryObj` / `bodyObj` | `server.hozo` の `@http.bodyObj body`、`@http.query page`、`@http.body lines` | `plugins/http/spec/http.hozo` |
+| 語彙 `http` の `required` と `default`（項目がないときの扱い）。言語から、フィールドの既定値がなくなる | `server.hozo` の `@http.required @http.body lines`、`@http.query @http.default(1) page: int`（前は `page: int = 1`） | `plugins/http/spec/http.hozo`、`docs/grammar.md`「model」 |
+| 語彙 `db` の `nullable`（値を持たなくてよい列） | 使っていない（表の model に、省略可能なフィールドがない）。`gen/store/db.go` の補助が、それを受け取る形（`dbOption`）になっているだけ | `plugins/db/spec/db.hozo`「表と、しまい方」 |
 | `go-sqlite`: デコレータの引数だけから中身を出す。複数の効果は一つのトランザクション。`SharedTable`。列ごとのコードは、型に依らず、しまい方の補助の呼び出し | `gen/store/db.go` | `docs/plugin-go-sqlite.md`「op の中身」「トランザクション」「状態をまたぐ単位の型」「しまい方」「補助」 |
 | `go-http`: フィールドごと・経路ごとのコードは、型に依らず、同じ補助の呼び出し。項目がないときの扱いは、デコレータが足す引数（`httpRequired`、`httpDefault(1)`）で決まる。成功の応答は、実行時に、返す値で決める | `gen/server/http.go` | `plugins/go-http/spec/go-http.hozo` の `Requirement.Output`、`Requirement.Output` の「入力の読み方」、`Requirement.Output` の「補助」 |
 | 版 0.5 | `plugins/go-ratelimit/hozo-plugin.toml` の `protocol` は `"0.5"`。hozoc と、リポジトリのプラグインのマニフェストと、一緒に上げた | `docs/ir.md`「版」 |
@@ -38,7 +38,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 |---|---|---|
 | 言語: `throws` / `catches` / `effects` / `reads` の節の区切りの `,` | `server.hozo` の `placeOrder` の `throws type.Unauthorized, type.NotificationFailed`（この仕様で、節に二つ以上を並べているのは、ここだけ） | `docs/grammar.md`「op」「decorator の宣言」 |
 | 言語: 引数を持つ `read` と `effect` の宣言、配線からの呼び出し。葉の op が `reads` / `effects` を書けないこと | `store.hozo` の五つの `read` と五つの効果と、それを呼ぶ九つの配線 | `docs/grammar.md`「exception / effect / read」「配線」、`docs/check.md`「状態に触れるもの」 |
-| 語彙 `db`: 引数のない `table` / `find` / `list` / `insert` / `delete`、`latest`、`transaction` | `store.hozo` の四つの状態、五つの `read`、五つの効果、`placeOrder` | `docs/vocab.md`「`db` の語彙」 |
+| 語彙 `db`: 引数のない `table` / `find` / `list` / `insert` / `delete`、`latest`、`transaction` | `store.hozo` の四つの状態、五つの `read`、五つの効果、`placeOrder` | `plugins/db/spec/db.hozo` |
 | 基底 `go`: `read` と効果が、状態の単位のメソッド。配線がそれを呼ぶ。`SharedState` がない | `gen/store` と `gen/storemem` の `states.go`、`ops.go`、`wiring.go` | `plugins/go/spec/go.hozo` の `Requirement.Ports` の「op の置き場」、`Requirement.Ports` の「状態の単位」、`Requirement.Wiring` の「呼び出し」 |
 | `go-sqlite`: `read` と効果の中身を、宣言から作る。`@db.transaction` の継ぎ目（マニフェストの `seams`）と、その実装 | `gen/store/db.go`、`gen/store/ops.go` の `Seams` | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Reads`、`Requirement.Effects`、`Requirement.Transaction` |
 | `go-http`: 例外の値を、引数の名前をキーにしたオブジェクトで返す | `gen/server/http.go` の `httpThrown`（この仕様の例外は、どれも引数を持たないので、応答は変わらない） | `plugins/http/spec/http.hozo` の `Wire.Failure` |
@@ -134,7 +134,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
 | `type.hozo` | 例外 `EmailTaken`。`@http.status` は、付けない（投げる `store.addUser` は、HTTP の入口から呼ばれない） | `docs/grammar.md`「exception / effect / read」 |
-| `store.hozo` | 効果 `createUser` に、`@db.conflict(type.EmailTaken)` と、`throws type.EmailTaken`。それを呼ぶ配線 `addUser` の `throws` に、同じ例外 | `docs/check.md`「read と効果」、`docs/vocab.md`「`db` の read と効果」 |
+| `store.hozo` | 効果 `createUser` に、`@db.conflict(type.EmailTaken)` と、`throws type.EmailTaken`。それを呼ぶ配線 `addUser` の `throws` に、同じ例外 | `docs/check.md`「read と効果」、`plugins/db/spec/db.hozo`「read と効果」 |
 | `gen/type/types.go` | 例外の型 `EmailTaken` | `plugins/go/spec/go.hozo` の `Requirement.Types` の「exception」 |
 | `gen/store/states.go`、`gen/storemem/states.go` | `CreateUser` のコメントに、`throws type.EmailTaken`。メソッドの形は、同じ | `plugins/go/spec/go.hozo` の `Requirement.Comments` の「状態の単位のメソッド」 |
 | `gen/store/ops.go`、`gen/store/wiring.go`、`gen/storemem/ops.go`、`gen/storemem/wiring.go` | `AddUser` のコメントに、`Throws: type.EmailTaken`。本体は、同じ（効果の失敗を、そのまま返す） | `plugins/go/spec/go.hozo` の `Requirement.Comments` |
@@ -151,7 +151,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
-| `type.hozo`、`server.hozo`、`store.hozo` ほか | 型の名前の書き換え: `Time` を `datetime` に。しまい方の `@db.time` を `@db.datetime` に | `docs/grammar.md`「型」、`docs/vocab.md`「`db` の表と、しまい方」 |
+| `type.hozo`、`server.hozo`、`store.hozo` ほか | 型の名前の書き換え: `Time` を `datetime` に。しまい方の `@db.time` を `@db.datetime` に | `docs/grammar.md`「型」、`plugins/db/spec/db.hozo`「表と、しまい方」 |
 | `type.hozo` | `Order` に、省略可能なフィールドを二つ: `@db.date deliverOn: date?`、`@db.time deliverFrom: time?`。`date` と `time` の Go の形を、確かめるための、いちばん小さな追加（どの op も、まだ、値を入れない） | `docs/grammar.md`「型」 |
 | `gen/type/types.go` | `Order` の `DeliverOn *runtime.Date` と `DeliverFrom *runtime.TimeOfDay` | `plugins/go/spec/go.hozo` の `Requirement.Types`、パッケージ `runtime` の説明（`runtime/doc.go`） |
 | `gen/store/db.go` | 表 `orders` の二つの列（`TEXT`。`NOT NULL` なし）。`SELECT` と `INSERT` の列の並び。`dbArgsOrder` と `dbScanOrder` の `dbDate(…, dbNullable)` と `dbTime(…, dbNullable)`。補助の名前 `dbTime` を `dbDatetime` に（`dbDatetimeLayout`）。補助 `dbDate` と、新しい `dbTime` | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`、`Requirement.Helpers` |
@@ -711,7 +711,7 @@ v1 の規則から変えたのは三つ: `r.Context()` を渡す（P29）、制�
 - **`app/onsqlite/store_test.go`**: `go-sqlite` だけの事実。
   - **`placeOrder` は一つのトランザクション**（`TestPlaceOrderIsOneTransaction`）: 二つ目の効果（通知の行。`userId` が、いないユーザーで、外部キーの違反）が失敗すれば、一つ目の効果（注文の行）も取り消され、その後も続けて足せる。接続を一つに限ってあるので、二つの効果がトランザクションの外の接続を使えば、テストは戻ってこない。
   - **それを守っているのは、継ぎ目**（`TestTransactionIsTheSeam`）: 同じ表の型の上で、継ぎ目だけを素通しに替えると、二つ目の効果が失敗しても、注文の行が残る。
-  - **入れ子は、外側の中で行う**（`TestNestedTransactionInsideOuter`）: 継ぎ目の中から、もう一度継ぎ目を通っても、新しいトランザクションは始まらず（内側は SAVEPOINT。`docs/vocab.md`「`db` の read と効果」の `transaction`）、外側が失敗すれば、内側のしたことも残らない。
+  - **入れ子は、外側の中で行う**（`TestNestedTransactionInsideOuter`）: 継ぎ目の中から、もう一度継ぎ目を通っても、新しいトランザクションは始まらず（内側は SAVEPOINT。`plugins/db/spec/db.hozo`「read と効果」の `transaction`）、外側が失敗すれば、内側のしたことも残らない。
   - `CreateTables` は中断された `ctx` では表を作らず、二度呼んでも足した行が残る。プラグインの型に足りないメソッドを、人が埋め込みで書き足せ、`store.Conn` を通せば、そのメソッドもトランザクションに入る（`TestHumanCompletesPluginType`。足りないままの型が `store.UsersState` を満たさないことは、リフレクションで確かめる）。`datetime` と配列の列の形、`REFERENCES`。
   - **状態の単位は、状態ごとに、別の実装から取れる**（`TestStatesFromTwoImplementations`）: `users`、`sessions`、`orders` は `go-sqlite` の型、`notifications` は、テストの中に人が書いた、メモリの上の型（`memNotifications`）。`store.New` は、状態ごとのインターフェースを満たす値を受け取るだけで、どの実装かを知らない。`@db.transaction` の継ぎ目が取り消せるのは、同じ `db` の上の `go-sqlite` の型がしたことだけで、メモリの上の単位がしたことは、入らない。
 - **`app/server_test.go`**: `server` だけ（`store` のどの出力も使わず、`server.StoreOps` を満たす型をテストが書く）。
@@ -1002,7 +1002,7 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 
 #### 型に依らない出力（決定 103〜113）
 
-- **N97 表の model を言う引数の名前を `model` にできなかった**。`model` は予約語で、デコレータの引数の名前（`Ident`）に書けない（N87 と同じ）。→ `element` にした（`docs/vocab.md`「`db` の表と、しまい方」）。位置で渡すので、仕様の書き方（`@db.table(type.Order)`）は変わらない。
+- **N97 表の model を言う引数の名前を `model` にできなかった**。`model` は予約語で、デコレータの引数の名前（`Ident`）に書けない（N87 と同じ）。→ `element` にした（`plugins/db/spec/db.hozo`「表と、しまい方」）。位置で渡すので、仕様の書き方（`@db.table(type.Order)`）は変わらない。
 - **N98 しまい方の名前のうち、`int` と `float` は予約語**。デコレータの名前には書ける（決定 98 の、予約語のデコレータ名）が、今の hozoc は、まだ読めない（「まだないもの」）。この仕様は `@db.text`、`@db.datetime`、`@db.json` しか使わないので、予約語の名前のしまい方は、期待する出力に現れない。
 - **N99 配列そのものを、本文にできなくなった**。全体の形（`@http.bodyObj`）は model だけなので、`@http.body lines: type.OrderLine[]` は、キー `lines` のオブジェクトになる（「下書きから変えたこと」の 14）。配列や文字列一つを本文そのものにする API は、今の語彙では書けない。
 - **N100 省略可能なものと、そうでないものを、一つの型引数の関数では受け取れない**。`*pkgtype.Token`（省略可能）と `pkgtype.Token` を同じ補助に渡す形を、Go の型引数と制約では書けなかった（`P interface{ *T | **T }` という制約は書けるが、呼び出しから T を推論できず、行ごとに型を書くことになる。その型は、フィールドの型）。→ 読む先を `any` で受け取り、実行時に `reflect` で見る形にした（`gen/server/http.go` の `httpRequest.text`、`gen/store/db.go` の `dbCol`）。受け付けない型を渡すことが、コンパイルエラーにならない。防ぐのは、整合の検査（HTTP-4、GOSQL-17）。例外（`httpThrown[E]`）は、型引数で書けた。

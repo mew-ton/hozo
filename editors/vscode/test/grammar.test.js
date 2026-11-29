@@ -242,8 +242,8 @@ test('デコレータと、核の印', () => {
   assertScope(s, '@validated', '@validated', 'entity.name.function.decorator.hozo');
   assertScope(s, '@db.key    id: UserId;', '@db.key', 'entity.name.function.decorator.hozo');
   const h = linesOf(files.http);
-  assertScope(h, '@entry', '@entry', 'storage.modifier.hozo');
-  assertNoScope(h, '@entry', '@entry', 'entity.name.function.decorator.hozo');
+  assertScope(h, '  @entry', '@entry', 'storage.modifier.hozo');
+  assertNoScope(h, '  @entry', '@entry', 'entity.name.function.decorator.hozo');
   // outer は、節 outer throws の頭でだけ、文脈キーワード
   assertScope(h, 'decorator fn get(path: string): outer throws', 'outer', 'keyword.other.hozo');
   assertScope(h, 'decorator fn get(path: string): outer throws', 'throws', 'keyword.control.hozo');
@@ -631,8 +631,8 @@ test('read の宣言、@repeatable、引数を持つ例外、直に呼ぶ組み�
   assertScope(api, '@db.where("revoked", false)', 'false', 'constant.language.hozo');
   // 対象 read と、核の印 @repeatable（デコレータではない）
   const d = linesOf(files.db);
-  assertScope(d, '@repeatable', '@repeatable', 'storage.modifier.hozo');
-  assertNoScope(d, '@repeatable', '@repeatable', 'entity.name.function.decorator.hozo');
+  assertScope(d, '  @repeatable', '@repeatable', 'storage.modifier.hozo');
+  assertNoScope(d, '  @repeatable', '@repeatable', 'entity.name.function.decorator.hozo');
   assertScope(d, 'decorator find for read;', 'read', 'keyword.declaration.hozo');
   assertScope(d, 'decorator find for read;', 'find', 'entity.name.function.hozo');
   const marks = tokensOf('@repeatable @entry decorator tag(name: string) for read, effect, exception;');

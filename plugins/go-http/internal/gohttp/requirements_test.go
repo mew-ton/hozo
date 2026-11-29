@@ -13,7 +13,7 @@ import (
 
 // TestRequirements は、go-http の要求を、仕様から作った口（gohttptest.RunRequirements）で走らせる: go-http 自身の要求
 // （plugins/go-http/spec/go-http.hozo の hozo.gohttp.Requirement）と、語彙 http の、言語に依らない約束（plugins/http/spec/http.hozo の
-// hozo.http.Wire）の、ケースごとに一つ。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
+// contracts.http.Wire）の、ケースごとに一つ。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
 func TestRequirements(t *testing.T) {
 	gohttptest.RunRequirements(t, requirements{})
 }
@@ -66,7 +66,7 @@ func (requirements) FiniteFloat(t *testing.T)       { behave(t, "routes", "TestF
 func (requirements) InternalErrorHook(t *testing.T) { behave(t, "routes", "TestInternalErrorHook") }
 func (requirements) ScalarJSON(t *testing.T)        { behave(t, "scalars", "TestScalarJSON") }
 
-// ---- 語彙 http の、言語に依らない約束（hozo.http.Wire）
+// ---- 語彙 http の、言語に依らない約束（contracts.http.Wire）
 
 func (requirements) Request(t *testing.T) {
 	behave(t, "routes", "TestNoInput", "TestRouting", "TestHeadersAndBodies", "TestQuery", "TestWholeForms")

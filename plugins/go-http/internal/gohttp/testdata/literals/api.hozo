@@ -1,4 +1,4 @@
-// plugins/http/spec/http.hozo の分類 hozo.http.Wireの、リテラルの型の行と「union」: リテラルの型のフィールドは、そのリテラルの JSON。リテラルの型の
+// plugins/http/spec/http.hozo の分類 contracts.http.Wireの、リテラルの型の行と「union」: リテラルの型のフィールドは、そのリテラルの JSON。リテラルの型の
 // アームは、値そのもので、印を持つ union の model のアームは、印の値で、見分ける。
 
 /** 別の名前空間の model（union のアームにすると、包む型になる） */

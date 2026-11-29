@@ -6,9 +6,9 @@
 
 ほかのことの持ち主（決定 D817）:
 
-- 保存の上の約束（条件に合う行、トランザクション。言語にも保存先にも依らない約束）: `plugins/db/spec/db.hozo` の分類 `hozo.db.Storage`。
+- 保存の上の約束（条件に合う行、トランザクション。言語にも保存先にも依らない約束）: `plugins/db/spec/db.hozo` の分類 `contracts.db.Storage`。
 - マニフェスト: `plugins/db/hozo-plugin.toml`。
-- 語彙の宣言（デコレータの一覧と、その意味）: `docs/vocab.md`「`db` の語彙」。
+- 語彙の宣言（デコレータの一覧と、その意味）: `plugins/db/spec/db.hozo`。
 - 診断（DB-*）の ID と条件と重さ: `spec/diagnostics/db.hozo`（「診断」）。
 - ある保存先と言語への出し方（列の型、SQL、メソッドの形）: そのトランスパイラ（SQLite と Go は `plugins/go-sqlite/spec/go-sqlite.hozo`）。
 
@@ -29,27 +29,27 @@
 
 - 表の状態ごとに、表一つ。**表の model** M は、状態の要素の型（`State.element`。`@db.table state orders: list<type.Order>;` なら `type.Order`）で、列は、M のフィールド（フィールドごとに列一つ。名前は、フィールドの名前）。要素の型が、model でないか、インデックスの model（フィールドを持たない。`docs/types.md`「インデックスの model」）なら DB-1。
 - 表の状態の形は `list` だけ。`nullable` と `single` の状態に `@db.table` が付いていれば DB-2（一行だけの表の形を、まだ決めていない）。
-- 列が、値を持たなくてよいかは、フィールドの型の `?`（`docs/vocab.md`「`db` の表と、しまい方」）。
+- 列が、値を持たなくてよいかは、フィールドの型の `?`（`plugins/db/spec/db.hozo`「表と、しまい方」）。
 
 この節の細部は、決定 D602 が決めた。
 
 ## しまい方
 
-**このプラグインは、しまい方のデコレータ（`@db.text` / `@db.int` / `@db.float` / `@db.bool` / `@db.datetime` / `@db.date` / `@db.time` / `@db.json`。意味の持ち主は `docs/vocab.md`「`db` の表と、しまい方」）を、読まない。** 表の model のフィールドが、しまい方を持つか、それが型に合うかは、その表を、保存先に出すトランスパイラが確かめる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` の GOSQL-3、GOSQL-16、GOSQL-17、GOSQL-27）。
+**このプラグインは、しまい方のデコレータ（`@db.text` / `@db.int` / `@db.float` / `@db.bool` / `@db.datetime` / `@db.date` / `@db.time` / `@db.json`。意味の持ち主は `plugins/db/spec/db.hozo`「表と、しまい方」）を、読まない。** 表の model のフィールドが、しまい方を持つか、それが型に合うかは、その表を、保存先に出すトランスパイラが確かめる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` の GOSQL-3、GOSQL-16、GOSQL-17、GOSQL-27）。
 
 - 理由: しまい方は、列を、保存先に、どうしまうかで、表を出すときに、要る。設計だけの段階の仕様（出力の単位がない名前空間）は、表、キー、参照、引き方までを言い、しまい方を、まだ言わない（サンプル `tests/samples/order-app` の `domain/`）。このプラグインが、しまい方を求めると、その段階の仕様が、通らない。
 - 線の引き方: このプラグインが、単位に依らず求めるのは、論理の決まり（表、キー、参照、`read` と効果の条件）。物理の決まり（列へのしまい方）は、保存先を出すトランスパイラが求める（決定 D431）。
 
 ## キーと参照
 
-- `@db.key` は、行を一つに決める列（の組）。`@db.unique` は、その列だけで行が一つに決まる列（意味の持ち主は `docs/vocab.md`「`db` の表と、しまい方」）。
+- `@db.key` は、行を一つに決める列（の組）。`@db.unique` は、その列だけで行が一つに決まる列（意味の持ち主は `plugins/db/spec/db.hozo`「表と、しまい方」）。
 - **`@db.ref(M2)` の指す先**は、要素の型が M2 の表の状態が N に**ちょうど一つ**あり、M2 が `@db.key` をちょうど一つ持つとき、その表の、その列。そうでなければ DB-11（指す先の表か列が、一つに決まらない）。黙って参照を省くことはしない: 仕様に書いた参照が、気づかないうちに表から消える。
 
 ## read
 
 `@db.find` か `@db.list` を付けた `read` は、宣言の全体が、引くものを言う。以下、宣言の `reads` の状態を T、その表の model を M とする。
 
-**宣言から読むもの**（デコレータは、これをもう一度言わない。`docs/vocab.md`「`db` の read と効果」）:
+**宣言から読むもの**（デコレータは、これをもう一度言わない。`plugins/db/spec/db.hozo`「read と効果」）:
 
 | 宣言の部分 | 読むこと | 合わなければ |
 |---|---|---|
@@ -87,8 +87,8 @@
 - T は、N の表の状態（DB-3）。**宛先は、組み込みの効果でなければならない**: 分類の遷移を宛先にする効果（`effect fn e(): effects Checkout as Shopping -> Ordered;`）に、この三つのどれかが付いていれば DB-7（一つの遷移が、どの表に何をするかは、宣言からは決まらない）。その効果は、人が書く。
 - 効果は、三つのうち、高々一つを持つ（二つ以上なら DB-8）。
 - **未決: 引数のない `@db.delete`**。「引数がなければ、すべての行」は、`@db.list` では決めたが、消す方では決めていない（書き忘れた引数が、表を空にする）。決まるまで DB-16。
-- **`@db.conflict(E)`** は、`@db.insert` か `@db.update` と一緒に付ける（`docs/vocab.md`「`db` の read と効果」）。どちらも持たない効果に付いていれば DB-18。E は、その効果の `throws` にあり、引数を持たない例外（どちらかが違えば DB-19）。
-- **`@db.update` は、行の遷移（`Effect.row`。`docs/check.md`「行の遷移」）の後のケースが、行の引数の型の言う、前のケースの並びにないとき、付けられない**（DB-17）: `effect fn start(order: Order on Stage.Accepted): effects orders.put as Stage.InProduction;` に渡る行は、`Accepted` にあると分かっている行。`@db.update` は、その行を、そのまま書く（`docs/vocab.md`「`db` の read と効果」）ので、書いた後の行も `Accepted` のままで、宣言した `InProduction` にならない。行を `InProduction` にする書き方（どの列を、何に変えるか）は、宣言から決まらないので、その効果は、人が書く。付けられるのは、行の引数を、その分類で絞り込んでいない形（`effect fn forceShip(order: Order): effects orders.put as Stage.Shipped;`）、後のケースが、前のケースの並びにある形、`as else` の形。
+- **`@db.conflict(E)`** は、`@db.insert` か `@db.update` と一緒に付ける（`plugins/db/spec/db.hozo`「read と効果」）。どちらも持たない効果に付いていれば DB-18。E は、その効果の `throws` にあり、引数を持たない例外（どちらかが違えば DB-19）。
+- **`@db.update` は、行の遷移（`Effect.row`。`docs/check.md`「行の遷移」）の後のケースが、行の引数の型の言う、前のケースの並びにないとき、付けられない**（DB-17）: `effect fn start(order: Order on Stage.Accepted): effects orders.put as Stage.InProduction;` に渡る行は、`Accepted` にあると分かっている行。`@db.update` は、その行を、そのまま書く（`plugins/db/spec/db.hozo`「read と効果」）ので、書いた後の行も `Accepted` のままで、宣言した `InProduction` にならない。行を `InProduction` にする書き方（どの列を、何に変えるか）は、宣言から決まらないので、その効果は、人が書く。付けられるのは、行の引数を、その分類で絞り込んでいない形（`effect fn forceShip(order: Order): effects orders.put as Stage.Shipped;`）、後のケースが、前のケースの並びにある形、`as else` の形。
 - **`@db.delete` は、行の遷移を持つ効果に、付けられない**: 行の遷移を持つ効果は、行を引数に取る（STATE-7）。`@db.delete` の引数は、列の条件で、行の引数の名前の列は、ない（DB-4）。**未決: 行を受け取る `@db.delete`**（キーが、引数の行と同じ行を消す）。決まるまで、今の規則のまま。
 
 この節の細部は、決定 D623 が決めた。

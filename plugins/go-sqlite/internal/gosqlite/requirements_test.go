@@ -13,7 +13,7 @@ import (
 
 // TestRequirements は、go-sqlite の要求を、仕様から作った口（gosqlitetest.RunRequirements）で走らせる: go-sqlite 自身の要求
 // （plugins/go-sqlite/spec/go-sqlite.hozo の hozo.gosqlite.Requirement）と、語彙 db の、言語にも保存先にも依らない約束
-// （plugins/db/spec/db.hozo の hozo.db.Storage）の、ケースごとに一つ。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
+// （plugins/db/spec/db.hozo の contracts.db.Storage）の、ケースごとに一つ。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
 func TestRequirements(t *testing.T) {
 	gosqlitetest.RunRequirements(t, requirements{})
 }
@@ -80,7 +80,7 @@ func (requirements) Comments(t *testing.T) { golden(t, "Comments") }
 func (requirements) ForeignKeysOn(t *testing.T)  { behave(t, "columns", "TestForeignKeysOn") }
 func (requirements) NestedRollback(t *testing.T) { behave(t, "transaction", "TestNestedRollback") }
 
-// ---- 語彙 db の、言語にも保存先にも依らない約束（hozo.db.Storage）
+// ---- 語彙 db の、言語にも保存先にも依らない約束（contracts.db.Storage）
 
 func (requirements) Match(t *testing.T) {
 	behave(t, "reads", "TestColumnAndParam")

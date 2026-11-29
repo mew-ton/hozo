@@ -6,9 +6,9 @@
 
 ほかのことの持ち主（決定 D816）:
 
-- 通信の上の形（request と応答の形。言語に依らない約束）: `plugins/http/spec/http.hozo` の分類 `hozo.http.Wire`。
+- 通信の上の形（request と応答の形。言語に依らない約束）: `plugins/http/spec/http.hozo` の分類 `contracts.http.Wire`。
 - マニフェスト: `plugins/http/hozo-plugin.toml`。
-- 語彙の宣言（デコレータ、例外、model）と、その意味: `docs/vocab.md`「同梱する語彙」「`http` の語彙」。
+- 語彙の宣言（デコレータ、例外、model）と、その意味: `plugins/http/spec/http.hozo`。
 - 診断（HTTP-*）の ID と条件と重さ: `spec/diagnostics/http.hozo`（「診断」）。
 - ある言語への出し方（ハンドラ、テストの口）: その言語のトランスパイラ（Go は `plugins/go-http/spec/go-http.hozo`）。
 
@@ -20,10 +20,10 @@
 
 - **経路の op は `export` が付いていなければならない。** 経路の op は、名前空間の外からの呼び出しが届く入口。付いていなければ HTTP-1。黙ってその経路を飛ばすことはしない（仕様に書いた経路が、気づかないうちにサーバーから消える）。`@http.*` が付いていれば `export` と見なすこともしない（語彙のデコレータが、本体の検査の結果を変えることになる）。
 - 経路の op の引数は、0 個か、model 一つ（**入力の model**）。それ以外は HTTP-2。インデックスの model（`docs/types.md`「インデックスの model」）は、フィールドを持たないので、入力の model にできない（HTTP-2）。
-- 入力の model の各フィールドは、要求のどこから読むかを言う六つのデコレータのどれかを、**ちょうど一つ**持つ。そうでなければ HTTP-3。六つは、三つの場所（ヘッダ、クエリ、本文）ごとの、**項目の形**（`@http.header` / `@http.query` / `@http.body`）と、**全体の形**（`@http.headerObj` / `@http.queryObj` / `@http.bodyObj`）。意味の持ち主は `docs/vocab.md`「`http` の語彙」で、そこが言う二つの決まりを、このプラグインが確かめる:
+- 入力の model の各フィールドは、要求のどこから読むかを言う六つのデコレータのどれかを、**ちょうど一つ**持つ。そうでなければ HTTP-3。六つは、三つの場所（ヘッダ、クエリ、本文）ごとの、**項目の形**（`@http.header` / `@http.query` / `@http.body`）と、**全体の形**（`@http.headerObj` / `@http.queryObj` / `@http.bodyObj`）。意味の持ち主は `plugins/http/spec/http.hozo`で、そこが言う二つの決まりを、このプラグインが確かめる:
   - 全体の形は、型が、フィールドを持つ model のフィールドにだけ付けられる（省略可能な model、配列、インデックスの model には、付けられない）。そうでなければ HTTP-9。
   - 全体の形は、一つの場所に高々一つで、同じ場所の項目の形とは一緒に書けない（`@http.bodyObj` と `@http.body` を、一つの入力の model に書けない）。そうでなければ HTTP-10。
-- **要求に項目がないときの扱い**を言う二つのデコレータ（`@http.required`、`@http.default`。意味の持ち主は `docs/vocab.md`「`http` の語彙」）について、このプラグインが確かめる決まりは四つ:
+- **要求に項目がないときの扱い**を言う二つのデコレータ（`@http.required`、`@http.default`。意味の持ち主は `plugins/http/spec/http.hozo`）について、このプラグインが確かめる決まりは四つ:
   - 二つのデコレータを付けられるのは、項目の形（`@http.header` / `@http.query` / `@http.body`）を持つフィールドだけ。そうでなければ HTTP-11。全体の形のフィールドにも、全体の形で受け取る model の中のフィールドにも、付けられない: 全体の形の中の項目は、なければ、いつも零値のまま（扱いを言いたい項目は、項目の形で書く）。
   - 省略可能なフィールド（`T?`）には、どちらも付けられない。付いていれば HTTP-12。型は「なくてよい」と言っている: なければ誤りにするなら、また、なければ値を入れるなら、省略可能にしない。
   - 一つのフィールドに、両方は付けられない。付いていれば HTTP-13。

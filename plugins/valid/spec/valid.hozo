@@ -5,6 +5,10 @@
 //     プロジェクトが、要求ごとの、テストの入れ物の口を作って、満たす。語彙を使うだけの仕様は、使わない。
 // 実装するプラグインの仕様（plugins/go-valid/spec/go-valid.hozo）は、ここの意味の上に、その言語での具体の意味を重ねる。
 // 制約を何に付けられるかと、書いたものの整合の検査は docs/plugin-valid.md。
+//
+// ## length が数えるもの
+//
+// - `valid.length` は、付けた先で、数えるものが変わる: 文字列（scalar か、フィールド）なら、文字の数。配列のフィールドなら、要素の数。配列の要素に掛けるなら、要素の型（scalar）に付ける。意味の持ち主は `docs/plugin-valid.md`「制約」（決定 D400、D401）。
 
 namespace valid {
   decorator min(value: int | float) for scalar, field;
@@ -40,7 +44,7 @@ namespace contracts.valid {
      *
      * 「元の型」と、制約を付けられる先の検査（VALID-1、VALID-2、VALID-3）の持ち主は `docs/plugin-valid.md`「制約」。
      *
-     * - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `hozo.http.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
+     * - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `contracts.http.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
      * - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`docs/plugin-valid.md`「制約」）。
      * - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
      * - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。

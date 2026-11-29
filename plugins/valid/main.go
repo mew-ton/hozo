@@ -1,4 +1,4 @@
-// Command valid は、標準の語彙 valid（docs/vocab.md「同梱する語彙」）の、語彙のプラグイン（docs/plugin-valid.md）: 仕様を受け取り、
+// Command valid は、語彙 valid（plugins/valid/spec/valid.hozo）の、語彙のプラグイン（docs/plugin-valid.md）: 仕様を受け取り、
 // その語彙の、言語に依らない決まりの診断（VALID-*）を返す。読み解きの中身は、公開のライブラリ plugin/validvocab
 // （valid の制約を読む、ほかのプラグインと、同じもの）。
 package main

@@ -1,5 +1,5 @@
 // 入力 literals の出力を動かす（plugins/go-http の TestBehavior が、基底 go・go-valid・go-http の出力を書いたモジュールのルートに置いて
-// 走らせる）。確かめること（plugins/http/spec/http.hozo の分類 hozo.http.Wireの、リテラルの型の行と「union」）:
+// 走らせる）。確かめること（plugins/http/spec/http.hozo の分類 contracts.http.Wireの、リテラルの型の行と「union」）:
 //
 //   - リテラルの型のフィールドは、そのリテラルの JSON を、仕様のフィールドの順の位置に書く。読む側は、キーがないか、値が違えば、
 //     400 `body: invalid JSON` で、op を呼ばない（数は、数として比べる）。

@@ -14249,11 +14249,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 11,
+                "line": 61,
                 "col": 3
               },
               "end": {
-                "line": 11,
+                "line": 61,
                 "col": 29
               }
             },
@@ -14286,11 +14286,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 14,
+                "line": 64,
                 "col": 3
               },
               "end": {
-                "line": 14,
+                "line": 64,
                 "col": 28
               }
             },
@@ -14323,11 +14323,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 16,
+                "line": 66,
                 "col": 3
               },
               "end": {
-                "line": 16,
+                "line": 66,
                 "col": 27
               }
             },
@@ -14360,11 +14360,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 18,
+                "line": 68,
                 "col": 3
               },
               "end": {
-                "line": 18,
+                "line": 68,
                 "col": 29
               }
             },
@@ -14397,11 +14397,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 20,
+                "line": 70,
                 "col": 3
               },
               "end": {
-                "line": 20,
+                "line": 70,
                 "col": 28
               }
             },
@@ -14434,11 +14434,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 22,
+                "line": 72,
                 "col": 3
               },
               "end": {
-                "line": 22,
+                "line": 72,
                 "col": 32
               }
             },
@@ -14471,11 +14471,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 24,
+                "line": 74,
                 "col": 3
               },
               "end": {
-                "line": 24,
+                "line": 74,
                 "col": 28
               }
             },
@@ -14508,11 +14508,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 26,
+                "line": 76,
                 "col": 3
               },
               "end": {
-                "line": 26,
+                "line": 76,
                 "col": 28
               }
             },
@@ -14545,11 +14545,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 28,
+                "line": 78,
                 "col": 3
               },
               "end": {
-                "line": 28,
+                "line": 78,
                 "col": 28
               }
             },
@@ -14575,11 +14575,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 30,
+                "line": 80,
                 "col": 3
               },
               "end": {
-                "line": 30,
+                "line": 80,
                 "col": 27
               }
             },
@@ -14605,11 +14605,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 31,
+                "line": 81,
                 "col": 3
               },
               "end": {
-                "line": 31,
+                "line": 81,
                 "col": 30
               }
             },
@@ -14642,11 +14642,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 33,
+                "line": 83,
                 "col": 3
               },
               "end": {
-                "line": 33,
+                "line": 83,
                 "col": 46
               }
             },
@@ -14689,11 +14689,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 36,
+                "line": 86,
                 "col": 3
               },
               "end": {
-                "line": 36,
+                "line": 86,
                 "col": 27
               }
             },
@@ -14726,11 +14726,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 38,
+                "line": 88,
                 "col": 3
               },
               "end": {
-                "line": 38,
+                "line": 88,
                 "col": 27
               }
             },
@@ -14763,11 +14763,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 40,
+                "line": 90,
                 "col": 3
               },
               "end": {
-                "line": 41,
+                "line": 91,
                 "col": 83
               }
             },
@@ -14841,11 +14841,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 43,
+                "line": 93,
                 "col": 3
               },
               "end": {
-                "line": 43,
+                "line": 93,
                 "col": 45
               }
             },
@@ -14893,11 +14893,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 46,
+                "line": 96,
                 "col": 3
               },
               "end": {
-                "line": 46,
+                "line": 96,
                 "col": 31
               }
             },
@@ -14930,11 +14930,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 48,
+                "line": 98,
                 "col": 3
               },
               "end": {
-                "line": 48,
+                "line": 98,
                 "col": 31
               }
             },
@@ -14967,11 +14967,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 50,
+                "line": 100,
                 "col": 3
               },
               "end": {
-                "line": 50,
+                "line": 100,
                 "col": 31
               }
             },
@@ -15004,11 +15004,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 52,
+                "line": 102,
                 "col": 3
               },
               "end": {
-                "line": 52,
+                "line": 102,
                 "col": 55
               }
             },
@@ -15051,11 +15051,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 55,
+                "line": 105,
                 "col": 3
               },
               "end": {
-                "line": 55,
+                "line": 105,
                 "col": 30
               }
             },
@@ -15100,11 +15100,11 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 65,
+                "line": 115,
                 "col": 3
               },
               "end": {
-                "line": 95,
+                "line": 145,
                 "col": 4
               }
             },
@@ -15129,11 +15129,11 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 81,
+                    "line": 131,
                     "col": 5
                   },
                   "end": {
-                    "line": 81,
+                    "line": 131,
                     "col": 11
                   }
                 }
@@ -15152,11 +15152,11 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 94,
+                    "line": 144,
                     "col": 5
                   },
                   "end": {
-                    "line": 94,
+                    "line": 144,
                     "col": 12
                   }
                 }
@@ -15183,11 +15183,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 11,
+                "line": 40,
                 "col": 3
               },
               "end": {
-                "line": 11,
+                "line": 40,
                 "col": 25
               }
             },
@@ -15207,11 +15207,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 13,
+                "line": 42,
                 "col": 3
               },
               "end": {
-                "line": 13,
+                "line": 42,
                 "col": 26
               }
             },
@@ -15231,11 +15231,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 16,
+                "line": 45,
                 "col": 3
               },
               "end": {
-                "line": 16,
+                "line": 45,
                 "col": 56
               }
             },
@@ -15250,11 +15250,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 16,
+                    "line": 45,
                     "col": 21
                   },
                   "end": {
-                    "line": 16,
+                    "line": 45,
                     "col": 34
                   }
                 }
@@ -15269,11 +15269,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 16,
+                    "line": 45,
                     "col": 35
                   },
                   "end": {
-                    "line": 16,
+                    "line": 45,
                     "col": 54
                   }
                 }
@@ -15294,11 +15294,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 18,
+                "line": 47,
                 "col": 3
               },
               "end": {
-                "line": 18,
+                "line": 47,
                 "col": 66
               }
             },
@@ -15312,11 +15312,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 18,
+                    "line": 47,
                     "col": 24
                   },
                   "end": {
-                    "line": 18,
+                    "line": 47,
                     "col": 39
                   }
                 }
@@ -15333,11 +15333,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 18,
+                    "line": 47,
                     "col": 41
                   },
                   "end": {
-                    "line": 18,
+                    "line": 47,
                     "col": 64
                   }
                 }
@@ -15351,11 +15351,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 20,
+                "line": 49,
                 "col": 3
               },
               "end": {
-                "line": 21,
+                "line": 50,
                 "col": 74
               }
             },
@@ -15404,11 +15404,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 22,
+                "line": 51,
                 "col": 3
               },
               "end": {
-                "line": 23,
+                "line": 52,
                 "col": 75
               }
             },
@@ -15457,11 +15457,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 25,
+                "line": 54,
                 "col": 3
               },
               "end": {
-                "line": 25,
+                "line": 54,
                 "col": 45
               }
             },
@@ -15509,11 +15509,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 27,
+                "line": 56,
                 "col": 3
               },
               "end": {
-                "line": 27,
+                "line": 56,
                 "col": 66
               }
             },
@@ -15575,11 +15575,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 30,
+                "line": 59,
                 "col": 3
               },
               "end": {
-                "line": 30,
+                "line": 59,
                 "col": 45
               }
             },
@@ -15627,11 +15627,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 32,
+                "line": 61,
                 "col": 3
               },
               "end": {
-                "line": 32,
+                "line": 61,
                 "col": 44
               }
             },
@@ -15679,11 +15679,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 34,
+                "line": 63,
                 "col": 3
               },
               "end": {
-                "line": 34,
+                "line": 63,
                 "col": 43
               }
             },
@@ -15731,11 +15731,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 37,
+                "line": 66,
                 "col": 3
               },
               "end": {
-                "line": 37,
+                "line": 66,
                 "col": 33
               }
             },
@@ -15768,11 +15768,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 39,
+                "line": 68,
                 "col": 3
               },
               "end": {
-                "line": 39,
+                "line": 68,
                 "col": 32
               }
             },
@@ -15805,11 +15805,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 41,
+                "line": 70,
                 "col": 3
               },
               "end": {
-                "line": 41,
+                "line": 70,
                 "col": 31
               }
             },
@@ -15842,11 +15842,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 44,
+                "line": 73,
                 "col": 3
               },
               "end": {
-                "line": 44,
+                "line": 73,
                 "col": 32
               }
             },
@@ -15879,11 +15879,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 46,
+                "line": 75,
                 "col": 3
               },
               "end": {
-                "line": 46,
+                "line": 75,
                 "col": 81
               }
             },
@@ -15940,11 +15940,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 48,
+                "line": 77,
                 "col": 3
               },
               "end": {
-                "line": 48,
+                "line": 77,
                 "col": 34
               }
             },
@@ -16004,11 +16004,11 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 58,
+                "line": 87,
                 "col": 3
               },
               "end": {
-                "line": 192,
+                "line": 221,
                 "col": 4
               }
             },
@@ -16023,7 +16023,7 @@
                 "name": "Request",
                 "description": {
                   "summary": "request。",
-                  "body": "request。\n\n| 部分 | 形 |\n|---|---|\n| メソッドとパス | `@http.get(path)` は `GET \u003cpath\u003e`、`@http.post(path)` は `POST \u003cpath\u003e` |\n| `@http.header` のフィールド | ヘッダ `\u003c名前\u003e`。値は、フィールドの値の文字列そのまま（数は、クエリの行と同じ形）。値がない（省略可能で、ない）なら、ヘッダを送らない。空の文字列のヘッダは、ないものとして読まれる |\n| `@http.query` のフィールド | クエリの `\u003c名前\u003e=\u003c値\u003e`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 D796）、`boolean` は `true` / `false`。値がないなら、送らない |\n| `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `\u003c名前\u003e` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |\n| `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |\n| `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.ValueJSON）。フィールドの名前では包まない。`Content-Type: application/json` |\n\n`\u003c名前\u003e` は、デコレータの引数。省いていれば、フィールドの名前（`docs/vocab.md`「`http` の語彙」）。\n\n**request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**\n\n`@http.body` の項目の値が `null`（`{\"lines\": null}`）なら、その項目を送らなかったものと読む（決定 D794）。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.ValueJSON のとおり。\n\n| フィールド | 項目を送らないと |\n|---|---|\n| `@http.required` | op は呼ばれず、400（Wire.BeforeOp）。呼ぶ側は、必ず送る |\n| `@http.default(v)` | サーバーが、v として読む。呼ぶ側は、v でよければ、送らなくてよい |\n| どちらもない | サーバーは、零値として読む（省略可能なフィールドは、値がない） |\n\n値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。",
+                  "body": "request。\n\n| 部分 | 形 |\n|---|---|\n| メソッドとパス | `@http.get(path)` は `GET \u003cpath\u003e`、`@http.post(path)` は `POST \u003cpath\u003e` |\n| `@http.header` のフィールド | ヘッダ `\u003c名前\u003e`。値は、フィールドの値の文字列そのまま（数は、クエリの行と同じ形）。値がない（省略可能で、ない）なら、ヘッダを送らない。空の文字列のヘッダは、ないものとして読まれる |\n| `@http.query` のフィールド | クエリの `\u003c名前\u003e=\u003c値\u003e`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 D796）、`boolean` は `true` / `false`。値がないなら、送らない |\n| `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `\u003c名前\u003e` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |\n| `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |\n| `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.ValueJSON）。フィールドの名前では包まない。`Content-Type: application/json` |\n\n`\u003c名前\u003e` は、デコレータの引数。省いていれば、フィールドの名前（plugins/http/spec/http.hozo）。\n\n**request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**\n\n`@http.body` の項目の値が `null`（`{\"lines\": null}`）なら、その項目を送らなかったものと読む（決定 D794）。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.ValueJSON のとおり。\n\n| フィールド | 項目を送らないと |\n|---|---|\n| `@http.required` | op は呼ばれず、400（Wire.BeforeOp）。呼ぶ側は、必ず送る |\n| `@http.default(v)` | サーバーが、v として読む。呼ぶ側は、v でよければ、送らなくてよい |\n| どちらもない | サーバーは、零値として読む（省略可能なフィールドは、値がない） |\n\n値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -16033,11 +16033,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 85,
+                    "line": 114,
                     "col": 5
                   },
                   "end": {
-                    "line": 85,
+                    "line": 114,
                     "col": 13
                   }
                 }
@@ -16056,11 +16056,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 110,
+                    "line": 139,
                     "col": 5
                   },
                   "end": {
-                    "line": 110,
+                    "line": 139,
                     "col": 15
                   }
                 }
@@ -16079,11 +16079,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 136,
+                    "line": 165,
                     "col": 5
                   },
                   "end": {
-                    "line": 136,
+                    "line": 165,
                     "col": 11
                   }
                 }
@@ -16102,11 +16102,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 149,
+                    "line": 178,
                     "col": 5
                   },
                   "end": {
-                    "line": 149,
+                    "line": 178,
                     "col": 13
                   }
                 }
@@ -16125,11 +16125,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 174,
+                    "line": 203,
                     "col": 5
                   },
                   "end": {
-                    "line": 174,
+                    "line": 203,
                     "col": 13
                   }
                 }
@@ -16138,7 +16138,7 @@
                 "name": "BeforeOp",
                 "description": {
                   "summary": "op を呼ぶ前の失敗。",
-                  "body": "op を呼ぶ前の失敗。\n\nop を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`（`docs/vocab.md`「同梱する語彙」）で伝える。`value` は、その二つの引数: `{\"message\": string, \"violations\": [{\"path\": string, \"constraint\": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。\n\n| 場合 | `message` | `violations` |\n|---|---|---|\n| request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `\u003c場所\u003e: \u003c理由\u003e` の決まった文言: `body: invalid JSON`、`query \u003c名前\u003e: invalid int`（`float`、`boolean`）、`\u003c場所\u003e \u003c名前\u003e: missing`（場所は `header`、`query`、`body`） | `[]` |\n| request body が、サーバーの上限より大きい（ステータスは 413） | `body: too large` | `[]` |\n| 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http` では `validate = true`: plugins/go-http/spec/go-http.hozo の Requirement.Validation） | `invalid input` | 違反の一覧。確かめた順 |\n\n- 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `header.\u003c名前\u003e`、`query.\u003c名前\u003e`、`body.\u003c名前\u003e`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。\n- **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http` は、オプション `maxBodyBytes`: plugins/go-http/spec/go-http.hozo の Requirement.Options）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。\n- 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。",
+                  "body": "op を呼ぶ前の失敗。\n\nop を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`で伝える。`value` は、その二つの引数: `{\"message\": string, \"violations\": [{\"path\": string, \"constraint\": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。\n\n| 場合 | `message` | `violations` |\n|---|---|---|\n| request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `\u003c場所\u003e: \u003c理由\u003e` の決まった文言: `body: invalid JSON`、`query \u003c名前\u003e: invalid int`（`float`、`boolean`）、`\u003c場所\u003e \u003c名前\u003e: missing`（場所は `header`、`query`、`body`） | `[]` |\n| request body が、サーバーの上限より大きい（ステータスは 413） | `body: too large` | `[]` |\n| 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http` では `validate = true`: plugins/go-http/spec/go-http.hozo の Requirement.Validation） | `invalid input` | 違反の一覧。確かめた順 |\n\n- 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `header.\u003c名前\u003e`、`query.\u003c名前\u003e`、`body.\u003c名前\u003e`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。\n- **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http` は、オプション `maxBodyBytes`: plugins/go-http/spec/go-http.hozo の Requirement.Options）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。\n- 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -16148,11 +16148,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 191,
+                    "line": 220,
                     "col": 5
                   },
                   "end": {
-                    "line": 191,
+                    "line": 220,
                     "col": 14
                   }
                 }

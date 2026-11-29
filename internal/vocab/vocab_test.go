@@ -44,7 +44,7 @@ func TestFiles(t *testing.T) {
 		if regexp.MustCompile(`\w\?:`).MatchString(s) {
 			t.Errorf("%s: uses x?: T", f.Path)
 		}
-		// グローバルのデコレータ db（`@db state …`）は、db.table に替えた（docs/vocab.md「`db` の表と、しまい方」）
+		// グローバルのデコレータ db（`@db state …`）は、db.table に替えた（plugins/db/spec/db.hozo「表と、しまい方」）
 		if regexp.MustCompile(`(?m)^decorator db\b`).MatchString(s) {
 			t.Errorf("%s: declares the global decorator db", f.Path)
 		}

@@ -1,4 +1,4 @@
-// Package httpvocab は、標準の語彙 http（docs/vocab.md「`http` の語彙」）の、言語に依らない読み解き（docs/plugin-http.md）。
+// Package httpvocab は、標準の語彙 http（plugins/http/spec/http.hozo）の、言語に依らない読み解き（docs/plugin-http.md）。
 //
 // 仕様（ir.Program）から、経路、入力の model のフィールドの読み方、通信に出る union を求め、書いたものの整合の検査（HTTP-*。
 // 同「診断」）を返す。読むのは、仕様だけ: 単位にも、言語にも、依らない。
@@ -270,10 +270,10 @@ func (r *Reader) Errors() []plugin.Diagnostic { return r.errs }
 func (r *Reader) Unions() []*Union { return r.unions }
 
 // LiteralModels は、Routes が見た経路の、本文、結果、@http.status を持つ例外の引数の型の中の、リテラルの型のフィールドを持つ
-// model（最初に現れた順。union と同じ辿り方）。通信の上では、そのフィールドも、キーと値を持つ（plugins/http/spec/http.hozo の分類 hozo.http.Wire）。
+// model（最初に現れた順。union と同じ辿り方）。通信の上では、そのフィールドも、キーと値を持つ（plugins/http/spec/http.hozo の分類 contracts.http.Wire）。
 func (r *Reader) LiteralModels() []*ir.Model { return r.consts }
 
-// LiteralJSON は、リテラル lit の JSON（plugins/http/spec/http.hozo の分類 hozo.http.Wireの表の、リテラルの型の行）。
+// LiteralJSON は、リテラル lit の JSON（plugins/http/spec/http.hozo の分類 contracts.http.Wireの表の、リテラルの型の行）。
 func LiteralJSON(lit ir.Literal) string {
 	var v any
 	switch x := lit.(type) {
