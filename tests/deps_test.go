@@ -228,6 +228,11 @@ func TestDependencyRules(t *testing.T) {
 						t.Errorf("プラグイン %s のパッケージ %s が、requires に書いていないプラグイン %s のパッケージ %s を import している", own, pkg, other, dep)
 					}
 				}
+				// 本体の外（プラグインと、その外へ出すパッケージ）が、本体を見てよいのは、テストのファイルから、テストの補助 main/hozotest だけ
+				// （本体の中 main/internal は、Go が止める。ここで見るのは、テストでないファイルと、main/hozotest のほかの、外へ出たパッケージ）
+				if !strings.HasPrefix(pkg, "main/") && strings.HasPrefix(dep, "main/") && !(tests && dep == "main/hozotest") {
+					t.Errorf("%s が %s を import している（本体の外が見てよいのは、テストのファイルから main/hozotest だけ）", pkg, dep)
+				}
 				// 本体が見てよいプラグインのパッケージは、language が外へ出すもの（口の形と、その Go の型）だけ: 特定の言語の出力のコードも、
 				// 語彙ごとの決まりも、持たない
 				if host && strings.HasPrefix(dep, "plugins/") && !strings.HasPrefix(dep, "plugins/language/go/") {
@@ -240,7 +245,8 @@ func TestDependencyRules(t *testing.T) {
 
 // TestModuleRequires は、Go のモジュールの go.mod が、決まりのとおりであること（docs/packages.md「モジュール」）: このリポジトリの
 // モジュールを require したら、同じ go.mod の replace が、リポジトリの中の、その置き場を、相対パスで指す。プラグインのモジュールが
-// require してよいのは、マニフェストの requires に書いたプラグインと、language と、plugins/go/runtime（TestDependencyRules と同じ線引き）。
+// require してよいのは、マニフェストの requires に書いたプラグインと、language と、plugins/go/runtime（TestDependencyRules と同じ線引き）と、
+// テストの補助のための、本体（main）。
 func TestModuleRequires(t *testing.T) {
 	requires := pluginRequires(t)
 	mods := modules(t)
@@ -264,6 +270,13 @@ func TestModuleRequires(t *testing.T) {
 			}
 			own, isPlugin := pluginOf(dir)
 			other, _ := pluginOf(dep)
+			if dep == "main" {
+				// 本体は、テストの補助（main/hozotest）のためだけに require する。language と runtime は、本体が require するので、できない（輪になる）
+				if dir == "plugins/language" || dir == "plugins/go/runtime" {
+					t.Errorf("%s/go.mod が、本体（main）を require している（本体が、このモジュールを require するので、輪になる）", dir)
+				}
+				continue
+			}
 			if isPlugin && !indirect && other != own && other != "language" && dep != "plugins/go/runtime" && !requires[own][other] && !knownUnrequired[own+" -> "+other] {
 				t.Errorf("プラグイン %s の go.mod が、マニフェストの requires に書いていないプラグイン %s のモジュールを require している", own, other)
 			}

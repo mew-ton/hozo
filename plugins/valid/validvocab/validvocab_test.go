@@ -9,16 +9,17 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/hozotest"
+
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
 // このファイルは、valid の語彙の、書いたものの整合の検査（docs/plugin-valid.md「診断」の VALID-1〜VALID-4）と、制約の読み方
-// （同「制約」）の単体テスト（docs/testing.md「単体テスト」の `plugins/valid/validvocab`）。
+// （同「制約」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/valid/validvocab`）。
 //
-// 入力は testdata/<名前>/ の .hozo。このパッケージは internal/ を import できない（docs/packages.md「依存の向き」）ので、
-// .hozo を自分では解析しない: hozoc が語彙のプラグインに渡すのと同じ仕様（docs/plugin-protocol.md「read」の spec）を、
-// main/tests/pluginviews_test.go の TestPluginSpecFixtures が testdata/<名前>/spec.json に置き、ここではそれを読む。
+// 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
+// （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。返した順）。
 
 // program は、名前空間を order の順に持つ仕様。
@@ -30,24 +31,18 @@ func program(namespaces map[string][]ir.Decl, order ...string) *ir.Program {
 	return p
 }
 
-// loadSpec は、入力 name の仕様（testdata/<name>/spec.json）。
+// loadSpec は、入力 name（testdata/<name>/ の .hozo）を、単位のないプロジェクトとして解析して、hozoc が語彙のプラグインに渡すのと同じ
+// 仕様を返す（docs/testing.md「プラグインの統合テスト」）。語彙は、リポジトリの plugins/ の、語彙のプラグインのもの。
 func loadSpec(t *testing.T, name string) *ir.Spec {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", name, "spec.json"))
-	if err != nil {
-		t.Fatalf("%v（cd main && go test ./tests -run TestPluginSpecFixtures -update で作る）", err)
-	}
-	var spec ir.Spec
-	if err := ir.Unmarshal(data, &spec); err != nil {
-		t.Fatal(err)
-	}
+	spec := hozotest.Spec(t, filepath.Join("testdata", name), hozotest.Options{
+		PluginDirs:   []string{filepath.Join("..", "..")},
+		Vocabularies: []string{"browser", "db", "design", "fs", "http", "valid"},
+	})
 	if len(spec.Program.Namespaces) == 0 {
-		t.Fatalf("testdata/%s/spec.json に program がない", name)
+		t.Fatalf("testdata/%s の仕様に、名前空間がない", name)
 	}
-	if name == "clean" {
-		addCustom(t, &spec.Program)
-	}
-	return &spec
+	return spec
 }
 
 // addCustom は、入力 clean の IR に、標準でない valid の制約 @valid.checkDigit を足す: scalar app.Jan と、app.Form / app.More の

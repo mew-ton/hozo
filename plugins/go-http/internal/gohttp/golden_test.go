@@ -21,7 +21,7 @@ var goldenFixtures = []struct {
 }{
 	{name: "routes", covers: "「出力」のハンドラの中の 1〜5、「入力の読み方」の二つの表の各行（三つの場所の二つの形、名前を書いた項目と省いた項目、項目がないときの三つの扱い）、「補助」（使うものだけ）、「通信の形」、「制約の検査」", behavior: true},
 	{name: "locals", covers: "名前空間のパッケージの名前が、NewHandler とハンドラの中の局所の名前や、標準ライブラリのパッケージの名前と当たるとき（「出力」。plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の import の名前）"},
-	{name: "uniforma", covers: "型に依らない形の確かめ（docs/testing.md「単体テスト」）の一つ目: 核の型、省略可能でないフィールド、引数のない例外、戻り値のある op"},
+	{name: "uniforma", covers: "型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」）の一つ目: 核の型、省略可能でないフィールド、引数のない例外、戻り値のある op"},
 	{name: "uniformb", covers: "同、二つ目: scalar、省略可能なフィールド、引数を持つ例外（一つと、二つ以上。省略可能な引数）、省略可能な戻り値の op。uniforma と同じテキストになる（TestUniform）"},
 	{name: "unions", covers: "「通信の形」の「union」（印を書かない。決め手のキーで、アームを決める。包む型は、その Value）と、「補助」の「union の読み書き」（二つの http.go の補助が、パッケージ runtime の読み書きを使う）", behavior: true},
 	{name: "literals", covers: "「補助」の「union の読み書き」の、リテラルの型: リテラルの型のフィールドを持つ model、リテラルの型のアームと、印で見分ける union。合わない値と、決められないアームは 400", behavior: true},
@@ -217,7 +217,7 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// uniform は、型に依らない形の確かめ（docs/testing.md「単体テスト」、docs/requirements.md「出力を推論しない」）: 入力 uniforma と
+// uniform は、型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」、docs/requirements.md「出力を推論しない」）: 入力 uniforma と
 // uniformb は、同じ名前のフィールドと op に、同じデコレータを書き、型だけを変えてある（核の型と scalar、省略可能とそうでないもの、
 // 引数を持つ例外（一つと、二つ以上。省略可能な引数）と持たない例外、戻り値のある op と省略可能な戻り値の op、配列と record の結果）。
 // 二つの http.go は、フィールドごと・op ごと・例外ごとの行だけでなく、ファイルの全体が、同じテキストになる。違いが実行時に出ることは、

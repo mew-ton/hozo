@@ -13,18 +13,19 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/hozotest"
+
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、単体テストの入力と、ゴールデンの比べ方（docs/testing.md「単体テスト」の `plugins/go-sqlite`）。
+// このファイルは、統合テストの入力と、ゴールデンの比べ方（docs/testing.md「プラグインの統合テスト」の `plugins/go-sqlite`）。
 //
-// 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは internal/ を import できない
-// （docs/packages.md「依存の向き」）ので、.hozo を自分では解析しない: hozoc がトランスパイラに渡すのと同じ View を、
-// main/tests/pluginviews_test.go の TestPluginViewFixtures が testdata/<名前>/views.json に置き、ここではそれを読む。
+// 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない:
+// 本体の、テストの補助（main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。
 // 期待する出力は testdata/<名前>/expected/（プロジェクトのルートからの相対パスの木と、warning の warnings.txt、
-// 診断の errors.txt）。仕様を変えたら `cd main && go test ./tests -run TestPluginViewFixtures -update`、その後に
+// 診断の errors.txt）。置き直すのは
 // `cd plugins/go-sqlite && go test ./... -update`。
 //
 // ゴールデンとの比較は、基底を起動せず、View だけを入力にする（基底の応答に依らないことの確かめ）。生成したコードを
@@ -95,21 +96,11 @@ func writeFile(t *testing.T, path, content string) {
 	}
 }
 
-// loadViews は、入力 name の View の列（単位の順、その中は名前空間の辞書順）を読む。
+// loadViews は、入力 name（testdata/<name>/ の hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列（単位の順、
+// その中は名前空間の辞書順）を返す（docs/testing.md「プラグインの統合テスト」）。プラグインは、リポジトリの plugins/ から探す。
 func loadViews(t *testing.T, name string) []*ir.View {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", name, "views.json"))
-	if err != nil {
-		t.Fatalf("%v（`cd main && go test ./tests -run TestPluginViewFixtures -update` で作る）", err)
-	}
-	var views []*ir.View
-	if err := ir.Unmarshal(data, &views); err != nil {
-		t.Fatalf("testdata/%s/views.json を読めない: %v", name, err)
-	}
-	if len(views) == 0 {
-		t.Fatalf("testdata/%s/views.json に View がない", name)
-	}
-	return views
+	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})
 }
 
 // ours は、views のうち、単位に go-sqlite を書いた出力の View（hozoc が go-sqlite を起動するもの）。
