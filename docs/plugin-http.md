@@ -43,7 +43,7 @@
   - 一つの例外に、`@http.status` と `@http.badRequest` の両方は付けられない。付いていれば HTTP-17。
   - `@http.badRequest` の n は、400 から 499 まで。そうでなければ HTTP-18。
   - `@http.badRequest` の m の中の `{<名前>}` は、その例外の、型が `string`（scalar は元の核の型で見る）の引数を、名前で指さなければならない。指していない名前、型が `string` でない引数、閉じていない `{` か、開いていない `}` は HTTP-19。
-- **JSON にできる型**: 核の型、scalar、リテラルの型、model（インデックスの model を含む）、`optional`、`array`、通信に出せる union（`plugins/http/spec/http.hozo` の `Wire.Union`）と、それらの組み合わせ。通信に出せない union（`arms`）と、それを中に持つ型は、本文（`@http.body`、`@http.bodyObj`）、結果、`@http.status` を持つ例外の引数の型のどこに現れても HTTP-5。
+- **JSON にできる型**: 核の型、scalar、リテラルの型、model（インデックスの model を含む）、`optional`、`array`、通信に出せる union（`plugins/language/spec/language.hozo` の `Base.UnionJSON`）と、それらの組み合わせ。通信に出せない union（`arms`）と、それを中に持つ型は、本文（`@http.body`、`@http.bodyObj`）、結果、`@http.status` を持つ例外の引数の型のどこに現れても HTTP-5。
 - **本文の項目（`@http.body`）のフィールドの型が、リテラルの型そのもの**なら HTTP-16: 入力の model の、項目を、リテラルの型で読む形を、まだ決めていない（`docs/open.md`「語彙とプラグイン」）。リテラルの型のフィールドを持つ model を、本文の全体（`@http.bodyObj`）か、項目の型にすることは、できる。ヘッダとクエリのフィールドの型が、リテラルの型なら、HTTP-4。
 - **入力の model の検査は、model ごとに一度。** 二つの経路の op が、同じ model を入力にしていても、その model の診断（HTTP-3、HTTP-4、HTTP-9〜HTTP-15）は、一度だけ返す。
 

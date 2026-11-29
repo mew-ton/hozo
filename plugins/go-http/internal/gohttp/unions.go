@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugin/httpvocab"
 )
 
-// このファイルは、通信に出る union（plugins/http/spec/http.hozo の Wire.Union）の、Go の読み書き: 二つの http.go に出す、表 httpUnions と、
+// このファイルは、通信に出る union（plugins/language/spec/language.hozo の Base.UnionJSON）の、Go の読み書き: 二つの http.go に出す、表 httpUnions と、
 // 読み書きの補助。どの union が、通信に出せるか（HTTP-5）と、アームの決め手を求めるのは、plugin/httpvocab。
 
 // wireUnion は、経路の op の、本文、結果、例外の引数の型の中に現れた、通信に出せる union（arms）一つ。

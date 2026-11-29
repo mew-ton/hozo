@@ -1,5 +1,5 @@
 // 入力 unions の出力を動かす（plugins/go-http の TestBehavior が、基底 go・go-valid・go-http の出力を書いたモジュールのルートに置いて
-// 走らせる）。確かめること（plugins/http/spec/http.hozo の Wire.Union）:
+// 走らせる）。確かめること（plugins/language/spec/language.hozo の Base.UnionJSON）:
 //
 //   - union は、アームの値の JSON、そのまま（どのアームかを言うキーは、ない）。包む型（別の名前空間の model のアーム）は、その中身。
 //   - 読む側は、決め手のキーで、アームを決める。読んだ値を書けば、同じ JSON に戻る（往復）。

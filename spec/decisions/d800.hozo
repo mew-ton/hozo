@@ -634,9 +634,8 @@ namespace hozo.decisions {
      * 補う仕組みは、HTTP に固有のものではなく、Go の型の形（基底が決めたもの）から出る。IR を、基底の出力にする（D827）と、
      * IR の、ほぼすべての値（宣言、型、文、式）が、この仕組みを通る。
      * @adr.consequence 基底を並べた単位は、ほかのトランスパイラなしで、union を持つ型を、JSON で読み書きできる（IR の単位に、
-     * HTTP のトランスパイラを並べなくてよい）。仕組みが、何を出し、どう読み書きするかの持ち主は、基底の要求
-     * （plugins/go/spec/go.hozo）。JSON の上の形の決まりは、動かさない: HTTP の本文は、語彙 http の約束（Wire.ValueJSON、Wire.Union）、
-     * IR は、IR 自身。基底の仕組みは、それらを満たすための道具で、新しい決まりを作らない（語彙のプラグイン json は、足さない）。
+     * HTTP のトランスパイラを並べなくてよい）。Go で、何を出すかの持ち主は、基底の要求（plugins/go/spec/go.hozo）。
+     * どの言語の基底も満たす、JSON の上の形の約束の置き場は、D829。
      * @adr.alternative 仕組みを、go-http から切り出して、別のトランスパイラ（go-json）にする: 基底が決めた型の形を、補うだけの
      *   トランスパイラが、一つ増える。基底だけの単位では、union を持つ型を、JSON で読めないまま
      * @adr.alternative IR の単位に、go-http を並べる: 経路を一つも持たない名前空間に、HTTP のトランスパイラを並べることになる
@@ -646,5 +645,27 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision800.D827)
     @adr.proposed
     D828;
+
+    /**
+     * 言語の基底のトランスパイラが、どの言語でも満たす約束の置き場を、作る: 語彙のプラグイン language が配る、名前空間
+     * language.contracts の分類 Base。語彙の約束（<語彙>.contracts）と同じ仕組みで、満たす者のプロジェクトが、テストを結ぶ。
+     * language は、デコレータを持たず、約束だけを配る。最初に入れるのは、値の JSON の形（Base.JSON）と、union の JSON の形と、
+     * 読むときのアームの決め方（Base.UnionJSON）: 語彙 http の約束（Wire.ValueJSON、Wire.Union）から、移す。Wire の二つのケースは、
+     * Base を名指しし、HTTP が足す分（読めない本文は body: invalid JSON、通信に出せない union は HTTP-5）だけを持つ。
+     *
+     * @adr.context 言語に依らない約束の置き場は、語彙にはあった（http.contracts など）が、基底には、なかった。基底が満たすことは、
+     * その基底の仕様（Go は plugins/go/spec/go.hozo）にしか書けず、別の言語の基底に、同じことを求める場所が、なかった。
+     * 値を JSON で読み書きできることは、基底が ir を出す道具になる（D827、D828）と、どの言語の基底にも求めること。
+     * @adr.consequence 基底 go に、JSON の読み書きを移す（D828）までの間、Go で Base を満たしているのは、go-http（そのテストを、
+     * Base に結ぶ）。移した後は、基底 go のテストを結ぶ。文書に散っている、基底に共通の約束（docs/config.md「基底と相乗り」など）を
+     * Base に寄せるのは、後。
+     * @adr.alternative Go の基底の仕様にだけ書く: 二つ目の言語の基底を作るまで、困らない。ただし、IR の JSON を読み書きできることは、
+     *   Go だけの決まりではない
+     * @adr.alternative 語彙 json を作り、値の JSON の形だけを置く: JSON の一件のための置き場になり、基底が満たす、ほかの約束の
+     *   行き先が、ない
+     */
+    @adr.amends(hozo.decisions.Decision800.D828)
+    @adr.proposed
+    D829;
   }
 }
