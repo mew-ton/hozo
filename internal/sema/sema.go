@@ -186,9 +186,11 @@ func (a *analyzer) result() *Result {
 		n := ir.Namespace{Name: ns.fqn, Description: ns.description}
 		for _, s := range ns.order {
 			if s.decl != nil {
-				n.Decls = append(n.Decls, s.decl)
+				n.Decls = append(n.Decls, frozen(s.decl))
 			}
-			n.Decls = append(n.Decls, s.synthesized...)
+			for _, m := range s.synthesized {
+				n.Decls = append(n.Decls, frozen(m))
+			}
 		}
 		p.Namespaces = append(p.Namespaces, n)
 	}

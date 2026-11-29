@@ -153,9 +153,11 @@ namespace language.ir {
     Op: Op;
   }
 
-  /** すべての宣言に共通の部分（docs/ir.md「Program」の DeclBase） */
+  /**
+   * すべての宣言に共通の部分（docs/ir.md「Program」の DeclBase）。宣言の種類ごとの model は、印 kind の後に、この四つの項目を、
+   * この順で、自分で並べる（継承 extends では、書かない: JSON の項目の順が、kind を先頭にした、今の順でなくなる）
+   */
   model DeclBase {
-    // 印 kind（"model"、"scalar"、…）は、宣言の種類ごとの model が、決まった値の項目として持つ
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
@@ -236,8 +238,15 @@ namespace language.ir {
   // ---- model / scalar / union ----
 
   /** model 宣言（docs/ir.md「model / scalar / union」の Model） */
-  model Model extends DeclBase {
+  model Model {
     kind: "model";
+    name: string;
+    /** 宣言の直前の DocComment */
+    description: Doc?;
+    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    decorators: Application[];
+    /** 宣言の位置 */
+    span: Span;
     /** フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（docs/types.md「継承した model」の「フィールド」）。インデックスの model なら空 */
     fields: Field[];
     /** インデックスの model のインデックス（`model Attrs { [name: string]: string[]; }`。docs/types.md「インデックスの model」）。ふつうの model なら、ない */
@@ -279,15 +288,29 @@ namespace language.ir {
   }
 
   /** scalar 宣言（docs/ir.md「model / scalar / union」の Scalar） */
-  model Scalar extends DeclBase {
+  model Scalar {
     kind: "scalar";
+    name: string;
+    /** 宣言の直前の DocComment */
+    description: Doc?;
+    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    decorators: Application[];
+    /** 宣言の位置 */
+    span: Span;
     /** core か、別の scalar への ref */
     base: Type;
   }
 
   /** union 宣言（docs/ir.md「model / scalar / union」の Union）。arms と members はどちらも常に JSON に出し、使わない方は [] */
-  model Union extends DeclBase {
+  model Union {
     kind: "union";
+    name: string;
+    /** 宣言の直前の DocComment */
+    description: Doc?;
+    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    decorators: Application[];
+    /** 宣言の位置 */
+    span: Span;
     variant: UnionVariant;
     /** variant が arms のときのアーム */
     arms: UnionArm[];
@@ -307,8 +330,15 @@ namespace language.ir {
   // ---- state / exception / effect / read ----
 
   /** state 宣言（docs/ir.md「state / exception / effect」の State） */
-  model State extends DeclBase {
+  model State {
     kind: "state";
+    name: string;
+    /** 宣言の直前の DocComment */
+    description: Doc?;
+    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    decorators: Application[];
+    /** 宣言の位置 */
+    span: Span;
     /** 状態の型。配線が名前で参照したときの値の型（docs/types.md「形の書き方」） */
     type: Type;
     /** 列数の範囲。type の最も外側から決まる */
@@ -318,15 +348,29 @@ namespace language.ir {
   }
 
   /** exception 宣言（docs/ir.md「state / exception / effect」の Exception） */
-  model Exception extends DeclBase {
+  model Exception {
     kind: "exception";
+    name: string;
+    /** 宣言の直前の DocComment */
+    description: Doc?;
+    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    decorators: Application[];
+    /** 宣言の位置 */
+    span: Span;
     /** 例外が運ぶ値（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []） */
     params: OpParam[];
   }
 
   /** effect 宣言（docs/ir.md「state / exception / effect」の Effect） */
-  model Effect extends DeclBase {
+  model Effect {
     kind: "effect";
+    name: string;
+    /** 宣言の直前の DocComment */
+    description: Doc?;
+    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    decorators: Application[];
+    /** 宣言の位置 */
+    span: Span;
     /** 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []） */
     params: OpParam[];
     /** この効果が投げうる例外の FQN（`: throws E effects …`。docs/check.md「read と効果」）。ユニオンは展開済み。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない */
@@ -384,8 +428,15 @@ namespace language.ir {
   }
 
   /** read 宣言（docs/ir.md「read」）。状態を読むことに付けた名前 */
-  model Read extends DeclBase {
+  model Read {
     kind: "read";
+    name: string;
+    /** 宣言の直前の DocComment */
+    description: Doc?;
+    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    decorators: Application[];
+    /** 宣言の位置 */
+    span: Span;
     /** 読むときに受け取る値。なければ空（JSON では []） */
     params: OpParam[];
     /** 結果の型。NeverType には、ならない */
@@ -397,8 +448,15 @@ namespace language.ir {
   // ---- classify ----
 
   /** classify 宣言（docs/ir.md「classify」） */
-  model Classify extends DeclBase {
+  model Classify {
     kind: "classify";
+    name: string;
+    /** 宣言の直前の DocComment */
+    description: Doc?;
+    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    decorators: Application[];
+    /** 宣言の位置 */
+    span: Span;
     /** 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject） */
     subject: ClassifySubject;
     /** 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（docs/check.md「閉じた分類」） */
@@ -466,8 +524,15 @@ namespace language.ir {
    * decorator 宣言（docs/ir.md「decorator」）。
    * alias を持つ宣言は params / targets / throws / outerThrows / catches / reads / effects を持たず（JSON では []）、alias の target（汎用デコレータ）のものを使う
    */
-  model Decorator extends DeclBase {
+  model Decorator {
     kind: "decorator";
+    name: string;
+    /** 宣言の直前の DocComment */
+    description: Doc?;
+    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    decorators: Application[];
+    /** 宣言の位置 */
+    span: Span;
     params: Param[];
     /**
      * 関数に付けるデコレータ（`decorator fn`。docs/grammar.md「decorator の宣言」）か。真なら targets は ["op"]。
@@ -575,8 +640,15 @@ namespace language.ir {
   // ---- op ----
 
   /** op 宣言（docs/ir.md「op」） */
-  model Op extends DeclBase {
+  model Op {
     kind: "op";
+    name: string;
+    /** 宣言の直前の DocComment */
+    description: Doc?;
+    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    decorators: Application[];
+    /** 宣言の位置 */
+    span: Span;
     /** `export` が付いているか（docs/check.md「export」） */
     exported: boolean;
     params: OpParam[];
@@ -1032,7 +1104,40 @@ namespace language.ir {
 
   // ---- その名前空間から見た IR（まとめた形） ----
 
-  /** 出力に依らない部分。要求に、一度だけ */
+  /**
+   * その名前空間から見た IR（docs/ir.md「その名前空間から見た IR」の View）。Program 全体に「見る側」の情報を足したもの。
+   * 単位（docs/config.md「単位」）と、その単位が出力する名前空間の組ごとに一つ。プラグインへの要求には、まとめた形（Spec と OutputView）で入る
+   */
+  model View {
+    /** IR の版 */
+    version: string;
+    /** 見る側の名前空間の FQN */
+    viewer: string;
+    /** この View の単位での viewer の設定 */
+    config: NamespaceConfig;
+    /**
+     * この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（docs/config.md「in」）。
+     * Span の file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。in を省いた単位なら、読み込んだすべてのファイル。
+     * viewer の宣言のうち、Span の file がここにあるものが、単位の対象の宣言
+     */
+    files: string[];
+    /**
+     * 出力のあるすべての名前空間（viewer を含む）。キーは FQN。JSON ではキーを辞書順に出す。値は、その名前空間を出力する単位ごとの設定（設定の順）。
+     * トランスパイラが別の名前空間（と別の単位）の言語と出力先を知るため
+     */
+    namespaces: NamespaceConfigs;
+    /** 全体そのまま（各 op の signature は op 自身の名前空間から見たもの）。ただし ops の params が合成する model を、viewer の Namespace の decls の末尾に足してある */
+    program: Program;
+    /**
+     * viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）。
+     * op の宣言順。入口がなければ空（JSON では []）
+     */
+    entries: Entry[];
+    /** op の FQN から、viewer から見た関数の型。すべての op について。JSON ではキーを FQN の辞書順に出す */
+    ops: ViewedSignatures;
+  }
+
+  /** View の、出力に依らない部分（docs/ir.md「まとめた形」の Spec）。要求に、一度だけ */
   model Spec {
     /** IR の版 */
     version: string;
@@ -1048,7 +1153,7 @@ namespace language.ir {
   /** 名前空間の FQN から、その名前空間を出力する単位ごとの設定 */
   model NamespaceConfigs { [namespace: string]: NamespaceConfig[]; }
 
-  /** 出力（単位と名前空間の組）ごとの部分 */
+  /** View の、出力（単位と名前空間の組）ごとの部分（docs/ir.md「まとめた形」の OutputView） */
   model OutputView {
     /** 見る側の名前空間の FQN */
     viewer: string;

@@ -740,7 +740,7 @@ func typesString(ts []ir.Type) string {
 // --- デコレータの宣言（docs/ir.md「decorator」） ---
 
 // lowerDecoratorDecl は decorator の宣言。名前付き（別名）なら Alias だけを持つ。
-func (a *analyzer) lowerDecoratorDecl(s *symbol, d *ast.DecoratorDecl, sc *scope) ir.Decl {
+func (a *analyzer) lowerDecoratorDecl(s *symbol, d *ast.DecoratorDecl, sc *scope) building {
 	dec := &ir.Decorator{Entry: d.Entry, Hint: d.Hint, Repeatable: d.Repeatable, Fn: d.Fn}
 	if d.Alias != nil {
 		dec.DeclBase = a.base(s, d.Doc, d.Span, docContext{})

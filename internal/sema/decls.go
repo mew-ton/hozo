@@ -32,7 +32,7 @@ func (a *analyzer) lowerAll() {
 
 // lower は宣言を IR に下ろす。済んでいればその結果を返す。下ろしている途中（循環）なら nil を返し、
 // 呼び手がそれぞれの規則（TYPE-9 / UNION-1）で報告する。
-func (a *analyzer) lower(s *symbol) ir.Decl {
+func (a *analyzer) lower(s *symbol) building {
 	switch s.state {
 	case lowered:
 		return s.decl
@@ -82,7 +82,7 @@ func (a *analyzer) base(s *symbol, doc *ast.DocComment, span source.Span, dctx d
 
 // lowerModel は model（docs/ir.md「model / scalar / union」）。本体の Field を下ろす。継承した model の展開と
 // Override は finalizeModels で行う（元の model のフィールドのデコレータが下りてから写すため）。
-func (a *analyzer) lowerModel(s *symbol, d *ast.ModelDecl, sc *scope) ir.Decl {
+func (a *analyzer) lowerModel(s *symbol, d *ast.ModelDecl, sc *scope) building {
 	m := &ir.Model{DeclBase: a.base(s, d.Doc, d.Span, docContext{})}
 	a.models[s.fqn] = m
 	a.fields[s.fqn] = map[string]source.Span{}
@@ -154,7 +154,7 @@ func (a *analyzer) checkLiteralRange(l *ast.Literal) {
 // --- scalar ---
 
 // lowerScalar は scalar。TYPE-9（docs/types.md「診断」）: extends の先が核の型でも scalar でもない、または継承が循環している。
-func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) ir.Decl {
+func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building {
 	sl := &ir.Scalar{DeclBase: a.base(s, d.Doc, d.Span, docContext{})}
 	a.addSite(d.Decorators, siteScalar, sc, &sl.DeclBase.Decorators)
 	switch t := d.Base.(type) {
@@ -181,7 +181,7 @@ func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) ir.Decl 
 // --- union ---
 
 // lowerUnion は union。アームの列なら arms、参照の列なら set（メンバーのユニオンは展開）。UNION-1 は混在と重複。
-func (a *analyzer) lowerUnion(s *symbol, d *ast.UnionDecl, sc *scope) ir.Decl {
+func (a *analyzer) lowerUnion(s *symbol, d *ast.UnionDecl, sc *scope) building {
 	u := &ir.Union{DeclBase: a.base(s, d.Doc, d.Span, docContext{}), Variant: s.unionVariant}
 	a.addSite(d.Decorators, siteUnion, sc, &u.DeclBase.Decorators)
 	a.checkUnionMixed(s, d)
@@ -335,7 +335,7 @@ func (a *analyzer) expandSet(r resolved, want declKind, span source.Span) []stri
 // --- state / exception / effect ---
 
 // lowerState は state。型は宣言に書いた型で、形と要素はその最も外側から決まる（docs/check.md「状態の形」）。
-func (a *analyzer) lowerState(s *symbol, d *ast.StateDecl, sc *scope) ir.Decl {
+func (a *analyzer) lowerState(s *symbol, d *ast.StateDecl, sc *scope) building {
 	st := &ir.State{DeclBase: a.base(s, d.Doc, d.Span, docContext{})}
 	a.addSite(d.Decorators, siteState, sc, &st.DeclBase.Decorators)
 	st.Shape = ir.StateSingle
@@ -380,7 +380,7 @@ func (a *analyzer) lowerDeclParams(params []*ast.OpParam, sc *scope) []ir.OpPara
 }
 
 // lowerException は exception（docs/ir.md「state / exception / effect」）。引数は例外が運ぶ値。
-func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) ir.Decl {
+func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) building {
 	e := &ir.Exception{DeclBase: a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})}
 	a.addSite(d.Decorators, siteException, sc, &e.DeclBase.Decorators)
 	e.Params = a.lowerDeclParams(d.Params, sc)
@@ -390,7 +390,7 @@ func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) ir
 // lowerEffect は effect。宛先は一つだけで、基底の状態の組み込みの効果か、分類の遷移（docs/check.md「状態の形」の
 // 「効果の宛先」）。宛先が決まらなければ Target は nil のまま。引数は効果が受け取る値で、検査器は宛先の状態の型と
 // 照らさない（docs/check.md「read と効果」）。
-func (a *analyzer) lowerEffect(s *symbol, d *ast.EffectDecl, sc *scope) ir.Decl {
+func (a *analyzer) lowerEffect(s *symbol, d *ast.EffectDecl, sc *scope) building {
 	e := &ir.Effect{DeclBase: a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})}
 	a.addSite(d.Decorators, siteEffect, sc, &e.DeclBase.Decorators)
 	e.Params = a.lowerDeclParams(d.Params, sc)
@@ -643,7 +643,7 @@ func (a *analyzer) checkSTATE8(s *symbol, op ir.Operation, r *ast.RowClause, aft
 // lowerRead は read（docs/ir.md「read」）。宛先は現在の名前空間の基底の状態一つ（docs/check.md「read の宛先」）。
 // 別の名前空間の状態なら RES-5、状態でなければ（状態の分類を含む）RES-4。宛先が決まらなければ State は空のまま。
 // 引数と結果の型は、書かれたままの約束で、宛先の状態の型とは照らさない（同「read と効果」）。
-func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) ir.Decl {
+func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) building {
 	rd := &ir.Read{DeclBase: a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})}
 	a.addSite(d.Decorators, siteRead, sc, &rd.DeclBase.Decorators)
 	rd.Params = a.lowerDeclParams(d.Params, sc)
@@ -813,7 +813,7 @@ func operationOf(op ast.StateOp) ir.Operation {
 // lowerClassify は classify。CLS-1（ケース名の重複、残りのケース `対象 as else` が二つ以上、`as none` が二つ以上）、
 // CLS-2（ケースがない）、ケースの `対象 as T`（CLS-5 / CLS-6）、残りのケース（CLS-7）、ない側のケース（CLS-8）、
 // ケースの判定（decidedBy。docs/check.md「ケースの判定」「残りのケース」「ない側のケース」）。
-func (a *analyzer) lowerClassify(s *symbol, d *ast.ClassifyDecl, sc *scope) ir.Decl {
+func (a *analyzer) lowerClassify(s *symbol, d *ast.ClassifyDecl, sc *scope) building {
 	c := &ir.Classify{DeclBase: a.base(s, d.Doc, d.Span, docContext{})}
 	a.addSite(d.Decorators, siteClassify, sc, &c.DeclBase.Decorators)
 	excSeen := map[string]string{}
@@ -1552,7 +1552,7 @@ func (a *analyzer) subjectKindOf(t ast.Type, sc *scope) (subjectKind, *symbol) {
 // --- op ---
 
 // lowerOp は op。配線の本体は lowerWirings で下ろす。Signature は零値のまま（internal/check が埋める）。
-func (a *analyzer) lowerOp(s *symbol, d *ast.OpDecl, sc *scope) ir.Decl {
+func (a *analyzer) lowerOp(s *symbol, d *ast.OpDecl, sc *scope) building {
 	params := map[string]*opParamInfo{}
 	op := &ir.Op{DeclBase: ir.DeclBase{Name: s.fqn, Span: a.irSpan(d.Span)}}
 	for _, p := range d.Params {

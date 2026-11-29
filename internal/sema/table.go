@@ -66,9 +66,9 @@ type symbol struct {
 	unionVariant ir.UnionVariant
 
 	state lowerState
-	decl  ir.Decl
+	decl  building
 	// synthesized はこの宣言が合成した model（docs/ir.md「正規化」）。Program ではこの宣言の直後に置く。
-	synthesized []ir.Decl
+	synthesized []building
 	// derivedDone は `is X omit` の展開が済んだか（finalizeDerived）。
 	derivedDone bool
 }
@@ -307,3 +307,10 @@ func qualify(ns, name string) string {
 	}
 	return ns + "." + name
 }
+
+// building は、解析の途中の宣言。組み立てている間は、ポインタ（*ir.Model など）で持って、後から書き込む。Program に入れるとき
+// （result）に、値にする（frozen）: Program の宣言は、値（plugins/language/spec/ir.hozo の union Decl のアーム）。
+type building = any
+
+// frozen は、組み立て終えた宣言 b を、Program に入れる値にする。
+func frozen(b building) ir.Decl { return b.(ir.Decl) }
