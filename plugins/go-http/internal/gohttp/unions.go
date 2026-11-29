@@ -1,99 +1,14 @@
 package gohttp
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
-	"github.com/mew-ton/hozo/plugin/httpvocab"
 )
 
 // このファイルは、通信に出る型の中に、union、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar が、あるかを求める:
 // あれば、補助の JSON の読み書きを、基底の型の値の読み書き（パッケージ runtime。plugins/go/spec/go.hozo の Requirement.JSONTables）に替える。
 // どの union が、通信に出せるか（HTTP-5）を求めるのは、plugin/httpvocab。
-
-// wireUnion は、経路の op の、本文、結果、例外の引数の型の中に現れた、通信に出せる union（arms）一つ。
-type wireUnion struct {
-	decl *ir.Union
-	arms []wireArm
-}
-
-// wireArm は、通信に出る union のアーム一つ。
-type wireArm struct {
-	name string
-	// goName は、アームの値の Go の型の名前（修飾なし。union を宣言した名前空間の、定義のパッケージの名前）: その名前空間の model なら、
-	// その構造体。それ以外は、包む型 <Union><アーム名>（plugins/go/spec/go.hozo の Requirement.Types の「union」）。
-	goName  string
-	wrapped bool
-	// keys は、決め手（httpvocab.Arm.Keys）。
-	keys []string
-	// tag は、印のキー（httpvocab.Union.Tag。印を持つ union の、model のアーム）。value は、その印の JSON。
-	// リテラルの型のアーム（literal）では、tag は空で、value は、そのリテラルの JSON。
-	tag, value string
-	literal    bool
-}
-
-// wireConst は、通信に出る、リテラルの型のフィールドを持つ model 一つと、そのフィールドの並び（フィールドの順）。
-type wireConst struct {
-	decl   *ir.Model
-	fields []constField
-}
-
-// constField は、リテラルの型のフィールド一つ: JSON のキー、値の JSON、その前にある Go の項目の数。
-type constField struct {
-	at         int
-	key, value string
-}
-
-// wireUnions は、httpvocab が読み解いた、通信に出せる union（最初に現れた順）に、Go の型の名前を足して、g.unions に置く。
-func (g *generator) wireUnions(unions []*httpvocab.Union) {
-	for _, u := range unions {
-		ns := g.declNS[u.Decl.Name]
-		w := &wireUnion{decl: u.Decl}
-		for _, a := range u.Arms {
-			arm := wireArm{name: a.Name, keys: a.Keys}
-			switch {
-			case a.Literal != nil:
-				// リテラルの型のアーム: 値を持たない、包む型（plugins/go/spec/go.hozo の Requirement.Types の「union」）
-				arm.goName, arm.literal, arm.value = golang.TypeName(u.Decl.Name, ns)+golang.Capitalize(a.Name), true, httpvocab.LiteralJSON(a.Literal)
-			case g.declNS[a.Model.Name] == ns:
-				arm.goName = golang.TypeName(a.Model.Name, ns)
-			default:
-				arm.goName, arm.wrapped = golang.TypeName(u.Decl.Name, ns)+golang.Capitalize(a.Name), true
-			}
-			if a.TagValue != nil {
-				arm.tag, arm.value = u.Tag, httpvocab.LiteralJSON(a.TagValue)
-			}
-			w.arms = append(w.arms, arm)
-		}
-		g.unions = append(g.unions, w)
-	}
-}
-
-// wireConsts は、httpvocab が集めた、通信に出る、リテラルの型のフィールドを持つ model（最初に現れた順）を、g.consts に置く。
-func (g *generator) wireConsts(models []*ir.Model) {
-	for _, m := range models {
-		c := &wireConst{decl: m}
-		stored := 0
-		for _, f := range m.Fields {
-			if lt, ok := f.Type.(ir.LiteralType); ok {
-				c.fields = append(c.fields, constField{at: stored, key: f.Name, value: httpvocab.LiteralJSON(lt.Literal)})
-				continue
-			}
-			stored++
-		}
-		g.consts = append(g.consts, c)
-	}
-}
-
-// rawString は、文字列 s の、Go の文字列リテラル: バッククォートを含まなければ、生の文字列リテラル。
-func rawString(s string) string {
-	if strings.Contains(s, "`") {
-		return strconv.Quote(s)
-	}
-	return "`" + s + "`"
-}
 
 // wireScalar は、通信に出る、元が日時の核の型（datetime、date、time）の scalar 一つと、その元の核の型。
 type wireScalar struct {
@@ -104,7 +19,7 @@ type wireScalar struct {
 // codec は、補助の JSON の読み書きを、パッケージ runtime のもの（UnmarshalJSON、MarshalJSON）に替えるか（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の
 // 「union の読み書き」）: 通信に出る型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar があるとき。
 func (g *generator) codec() bool {
-	return len(g.unions) > 0 || len(g.consts) > 0 || len(g.scalars) > 0
+	return g.unions || g.consts || len(g.scalars) > 0
 }
 
 // wireScalars は、経路 routes の、本文（@http.body、@http.bodyObj のフィールド）、結果、@http.status を持つ例外の引数の型の中の、

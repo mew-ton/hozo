@@ -168,10 +168,8 @@ type generator struct {
 	declNS map[string]string // 宣言の FQN → 宣言した名前空間
 	files  map[string]bool   // 単位の対象のファイル（View.files）
 
-	// unions は、通信に出る union（最初に現れた順。unions.go）。
-	unions []*wireUnion
-	// consts は、通信に出る、リテラルの型のフィールドを持つ model（最初に現れた順。unions.go）。
-	consts []*wireConst
+	// unions は、通信に出る型の中に、union があるか。consts は、リテラルの型のフィールドを持つ model があるか（unions.go の codec）。
+	unions, consts bool
 	// scalars は、通信に出る、元が日時の核の型の scalar（最初に現れた順。unions.go の wireScalars）。
 	scalars []wireScalar
 
@@ -257,8 +255,7 @@ func (g *generator) check() ([]route, error) {
 		// GOHTTP-16
 		g.checkResult(r.Op)
 	}
-	g.wireUnions(reader.Unions())
-	g.wireConsts(reader.LiteralModels())
+	g.unions, g.consts = len(reader.Unions()) > 0, len(reader.LiteralModels()) > 0
 	g.wireScalars(routes)
 	if len(routes) > 0 {
 		g.checkName()
