@@ -1,4 +1,4 @@
-// DEC-7: 設計の図の語彙（docs/vocab.md「設計の図の語彙」）の引数に、対象のある分類のケースを渡した
+// DEC-7: 設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）の引数に、対象のある分類のケースを渡した
 namespace a {
   model Order { id: string; }
   classify Size of Order { Small; Large; }

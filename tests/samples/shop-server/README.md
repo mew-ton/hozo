@@ -210,10 +210,10 @@ R6 の、プラグインの部分の、段 4（`docs/requirements.md`「R6 の�
 
 | 足したもの | 中身 | 文書 |
 |---|---|---|
-| `design.hozo` | 名前空間 `design`（単位を置かない）: 担い手の分類 `Actor`（`@prd.actor.human Customer`）と、要求の分類 `Requirement`（`PRD_001`、`PRD_002`）。どちらも、対象のない分類 | `docs/vocab.md`「設計の図の語彙」、`docs/check.md`「分類」の「対象のない分類」 |
+| `design.hozo` | 名前空間 `design`（単位を置かない）: 担い手の分類 `Actor`（`@prd.actor.human Customer`）と、要求の分類 `Requirement`（`PRD_001`、`PRD_002`）。どちらも、対象のない分類 | `plugins/design/spec/prd.hozo`「設計の図の語彙」、`docs/check.md`「分類」の「対象のない分類」 |
 | `client.hozo` | 名前空間 `client`: 操作の op（ユースケース）三つ（`signIn`、`order`、`viewOrders`。どれも `@prd.usecase.of(design.Actor.Customer)` と `export`）。どれも、機能入口の op（`server.login`、`server.placeOrder`、`server.getOrders`）を、一つ呼ぶ配線 | `docs/ide-chain.md`「ユースケース図」 |
 | `flows.hozo` | 名前空間 `flows`: フロー `signInAndOrder`（`@prd.business.flow` と `export`）と、その結果の model `Ordered`。三つの操作の op を、順に呼ぶ配線 | `docs/ide-chain.md`「業務フロー図」 |
-| `server.hozo` | `@prd.ref` を、三つの op に付けた: `authenticate`（`PRD_001`）、`getOrders`（`PRD_002`）、`placeOrder`（`PRD_001` と `PRD_002`）。op の宣言と配線は、変えていない | `docs/vocab.md`「設計の図の語彙」 |
+| `server.hozo` | `@prd.ref` を、三つの op に付けた: `authenticate`（`PRD_001`）、`getOrders`（`PRD_002`）、`placeOrder`（`PRD_001` と `PRD_002`）。op の宣言と配線は、変えていない | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
 | `hozo.toml` | 単位を三つ足した（6: `http`、7: `client`、8: `flows`）。単位 8 に、`[emit.options.go-design]` の `requirements = ["design.Requirement"]` | `plugins/go-design/spec/go-design.hozo` の `Requirement.RequirementPort` |
 | `gen/http/doc.go`、`types.go` | 標準の語彙 `http` の型（例外三つと、model `Violation`） | `plugins/go/spec/go.hozo` の `Requirement.Types` |
 | `gen/client/doc.go`、`ops.go`、`wiring.go` | 操作の op の `Ops`、`server` の口 `ServerOps`、`New`、三つの配線の本体 | `plugins/go/spec/go.hozo` の `Requirement.Ports`、`Requirement.Wiring` |

@@ -3063,7 +3063,7 @@
     },
     "Span": {
       "additionalProperties": false,
-      "description": "宣言や文の位置（docs/ir.md「Program」）。file はユーザーのファイルの相対パスか hozo:vocab/... か hozo:plugin/...。",
+      "description": "宣言や文の位置（docs/ir.md「Program」）。file はユーザーのファイルの相対パスか hozo:plugin/...。",
       "properties": {
         "end": {
           "$ref": "#/$defs/Pos"

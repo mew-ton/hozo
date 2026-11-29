@@ -22,7 +22,7 @@ func TestSort(t *testing.T) {
 	fs := source.NewFileSet()
 	b := fs.Add("b.hozo", []byte("0123456789"))
 	a := fs.Add("a.hozo", []byte("0123456789"))
-	v := fs.Add("hozo:vocab/valid.hozo", []byte("0123456789"))
+	v := fs.Add("hozo:plugin/valid/spec/valid.hozo", []byte("0123456789"))
 	diags := []Diagnostic{
 		{Code: "Z", Message: "vocab", Span: span(v, 0, 1)},
 		{Code: "B", Message: "b at 5", Span: span(b, 5, 6)},
@@ -68,8 +68,8 @@ func TestPathOrder(t *testing.T) {
 		neg  bool
 	}{
 		{"a.hozo", "b.hozo", true},
-		{"z.hozo", "hozo:vocab/a.hozo", true},
-		{"hozo:vocab/b.hozo", "hozo:vocab/a.hozo", false},
+		{"z.hozo", "hozo:plugin/a/spec/a.hozo", true},
+		{"hozo:plugin/b/spec/b.hozo", "hozo:plugin/a/spec/a.hozo", false},
 	}
 	for _, tt := range tests {
 		got := PathOrder(tt.a, tt.b)

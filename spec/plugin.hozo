@@ -17,12 +17,12 @@
 namespace hozo.plugin {
   // ---- マニフェスト hozo-plugin.toml（穴 19: TOML の形と、省いたときの値は、言えない） ----
 
-  /** マニフェスト。省ける鍵（vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（docs/plugin-protocol.md「マニフェスト」） */
+  /** マニフェスト。省ける鍵（wasm、vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（docs/plugin-protocol.md「マニフェスト」） */
   model Manifest {
     /** プラグインの名前 */
     name: string;
-    /** プラグインの本体（WASM）。マニフェストのディレクトリからの、相対パス */
-    wasm: string;
+    /** プラグインの本体（WASM）。マニフェストのディレクトリからの、相対パス。起動される口（transpiler、read、import）を持たなければ、省ける */
+    wasm: string?;
     /** このプラグインが話す、IR の版 */
     protocol: string;
     /** このプラグインが提供する語彙のファイル。マニフェストからの、相対パス */

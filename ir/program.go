@@ -129,9 +129,8 @@ func (n *Namespace) UnmarshalJSON(data []byte) error { return unmarshalStruct(da
 
 // Span は宣言や文の位置（docs/ir.md「Program」の Span）。
 type Span struct {
-	// File は三つの形のどれか: ユーザーのファイルは hozo.toml からの相対パス、
-	// 標準の語彙は "hozo:vocab/<名前>.hozo"、
-	// プラグインの語彙は "hozo:plugin/<プラグイン名>/<マニフェストからの相対パス>"。
+	// File は二つの形のどちらか: ユーザーのファイルは hozo.toml からの相対パス、
+	// 語彙のファイル（プラグインの語彙）は "hozo:plugin/<プラグイン名>/<マニフェストからの相対パス>"。
 	File  string `json:"file"`
 	Start Pos    `json:"start"`
 	End   Pos    `json:"end"`

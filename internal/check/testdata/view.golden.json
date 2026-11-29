@@ -16,7 +16,7 @@
   "files": [
     "client.hozo",
     "server.hozo",
-    "hozo:vocab/http.hozo"
+    "hozo:plugin/http/spec/http.hozo"
   ],
   "namespaces": {
     "client": [
@@ -78,7 +78,7 @@
             "name": "http.ServerError",
             "decorators": [],
             "span": {
-              "file": "hozo:vocab/http.hozo",
+              "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
                 "line": 1015,
                 "col": 1
@@ -95,7 +95,7 @@
             "name": "http.NetworkError",
             "decorators": [],
             "span": {
-              "file": "hozo:vocab/http.hozo",
+              "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
                 "line": 1016,
                 "col": 1
@@ -112,7 +112,7 @@
             "name": "http.post",
             "decorators": [],
             "span": {
-              "file": "hozo:vocab/http.hozo",
+              "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
                 "line": 1013,
                 "col": 1
@@ -165,7 +165,7 @@
             "name": "http.get",
             "decorators": [],
             "span": {
-              "file": "hozo:vocab/http.hozo",
+              "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
                 "line": 1014,
                 "col": 1
@@ -407,7 +407,7 @@
                   }
                 ],
                 "span": {
-                  "file": "hozo:vocab/http.hozo",
+                  "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
                     "line": 1004,
                     "col": 1

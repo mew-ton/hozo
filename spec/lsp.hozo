@@ -150,7 +150,7 @@ namespace hozo.operation {
   export fn outline(in: Workspace, file: hozo.compiler.Path): Symbol[];
 
   /**
-   * 語彙のファイル（hozoc に同梱したものと、プラグインが持ってくるもの。場所は hozo: の形）の内容を引く
+   * 語彙のファイル（プラグインが持ってくるもの。場所は hozo: の形）の内容を引く
    * （docs/lsp.md「プロジェクト」の hozo/vocabulary）。定義へ移った先が、語彙の宣言のとき、エディタが、これで開く。
    *
    * @param in プロジェクト

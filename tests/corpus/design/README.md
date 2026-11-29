@@ -8,7 +8,7 @@
 | `server.hozo` | `namespace server` の例すべてと、§6.5 の制約 `checkDigit`（`server` に宣言した。下の表の 10） |
 | `client.hozo` | `namespace client` の例すべて |
 
-設計書の言葉とドキュメンテーションコメントはそのまま写した。各ブロックの上の `// §n.m` が出典、`// 追加:` が設計書にない宣言。標準の語彙（`http` / `db` / `browser`（`browser.page` と `browser.localStorage`）/ `valid`。§4.2 の `page` と、グローバルの `localStorage` は、`browser` の下に置いた: 下の表の 24）は hozoc が同梱する（`docs/vocab.md`）ので、ここには写していない。
+設計書の言葉とドキュメンテーションコメントはそのまま写した。各ブロックの上の `// §n.m` が出典、`// 追加:` が設計書にない宣言。語彙（`http` / `db` / `browser`（`browser.page` と `browser.localStorage`）/ `valid`。§4.2 の `page` と、グローバルの `localStorage` は、`browser` の下に置いた: 下の表の 24）は、語彙のプラグインが配る（`docs/vocab.md`「語彙のプラグインが配る語彙」。`hozo.toml` の `vocabularies`）ので、ここには写していない。
 
 `docs/testing.md`「コーパス」は一覧の置き場を `tests/corpus/README.md` としているが、コーパスごとに分けるためこのディレクトリに置いた。
 
@@ -41,7 +41,7 @@
 | 21 | §5〜§11 の `effect createSession on sessions.post;`（引数なし）、§6.1 `exception ClientError: Violations;` | `effect fn createSession(login: LoginOk): effects sessions.post;`、引数のない効果は `effect fn transitionToLogin(): effects location.put;`、`exception ClientError(value: Violations);` | 効果と例外は、op と同じ形の引数を持つ（`docs/grammar.md`「exception / effect / read」）。効果の括弧は省けず、例外の値は引数で書く。写したままだと SYNTAX |
 | 22 | §7.1、§8、§10.2、§11.1 の `throws A \| B`、`catches A \| B` | `throws A, B`、`catches A, B` | op とデコレータの宣言の節の並びは `,` で区切る（`docs/grammar.md`「op」「decorator の宣言」）。`\|` は型のユニオンと `union`、デコレータの対象に残る。写したままだと SYNTAX |
 | 23 | §10.1 `classify CampaignKind of server.Item { Spring; Summer; default; }`、`condition WarrantyAvailable of server.Item;` | `default;` は、名前のあるケース `NoCampaign;` に。`condition` は `classify WarrantyAvailable of server.Item { Available; Unavailable; }` に | 分類は閉じている: ケースは、どれも名前を持ち、名前のないケース `default` と `condition` の宣言は書けない（決定 S29、`docs/check.md`「閉じた分類」、`docs/grammar.md`「classify」）。写したままだと SYNTAX |
-| 24 | §4.5、§5.2〜§11 の、ブラウザの側のアプリの名前空間 `namespace browser { … }`。語彙の `@page.*`、`page.Route`、グローバルの `@localStorage` | アプリの名前空間は `namespace client`（ファイルは `client.hozo`、単位は `namespace = "client"`）。語彙は `@browser.page.*`、`browser.page.Route`、`@browser.localStorage` | 標準の語彙が、名前空間 `browser`（と `browser.page`）を持つ（`docs/vocab.md`「同梱する語彙」、決定 D455、D462）。語彙の名前空間には、仕様から、宣言を足せない（RES-8）ので、アプリの名前空間は、別の名前にした。サンプル `shop-server` の、同じ役割の名前空間の名前（`client`）に、そろえた |
+| 24 | §4.5、§5.2〜§11 の、ブラウザの側のアプリの名前空間 `namespace browser { … }`。語彙の `@page.*`、`page.Route`、グローバルの `@localStorage` | アプリの名前空間は `namespace client`（ファイルは `client.hozo`、単位は `namespace = "client"`）。語彙は `@browser.page.*`、`browser.page.Route`、`@browser.localStorage` | 標準の語彙が、名前空間 `browser`（と `browser.page`）を持つ（`docs/vocab.md`「語彙のプラグインが配る語彙」、決定 D455、D462）。語彙の名前空間には、仕様から、宣言を足せない（RES-8）ので、アプリの名前空間は、別の名前にした。サンプル `shop-server` の、同じ役割の名前空間の名前（`client`）に、そろえた |
 
 ## 追加した宣言
 
