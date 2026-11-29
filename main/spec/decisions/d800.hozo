@@ -856,9 +856,10 @@ namespace hozo.decisions {
      * @adr.alternative 生成した Go の型を、基底 go の下に置く: Go で書かれた本体が、言語の基底のプラグインの中を見ることになり、別の言語の
      *   基底ができたとき、同じ仕様の型が、言語ごとのプラグインに散らばる
      * @adr.alternative Go でプラグインを書くための層を、プラグインの外（sdk/go/）に置く: 口の仕様と、その実装の入り口が、別の場所になる
+     * @adr.said １（「D838〜D842 を認めますか」という問いの、選択肢「五つとも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D831)
-    @adr.proposed
+    @adr.accepted
     D838;
 
     /**
@@ -898,9 +899,10 @@ namespace hozo.decisions {
      * @adr.alternative ルートに go.work を置く: require に書いていないモジュールも見えて、ビルドが通るので、単体でビルドできることを、
      *   ふだんのビルドが隠す
      * @adr.alternative go.mod に replace を書かず、go.work だけで解く: go mod tidy が動かず、単体でのビルドも、できない
+     * @adr.said １（「D838〜D842 を認めますか」という問いの、選択肢「五つとも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D838)
-    @adr.proposed
+    @adr.accepted
     D839;
 
     /**
@@ -927,9 +929,10 @@ namespace hozo.decisions {
      * @adr.alternative プラグインのテストが、hozoc の実行ファイルを走らせる: 確かめる範囲が、本体とプラグインの全部（E2E）に広がり、
      *   WASM を通すので、遅くなる
      * @adr.alternative 写しを作るテストを、本体のテストに残す: 本体のテストが、プラグインの testdata/ に書き込む形が、残る
+     * @adr.said １（「D838〜D842 を認めますか」という問いの、選択肢「五つとも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D839)
-    @adr.proposed
+    @adr.accepted
     D840;
 
     /**
@@ -949,9 +952,10 @@ namespace hozo.decisions {
      * @adr.alternative 補助に、hozoc を、テストのコードの中で走らせる口を足す: 補助が外へ出すものが、プラグインのテストに要らない所まで、
      *   広がり、出力を、利用者と同じ道で確かめなくなる
      * @adr.alternative サンプルのテストを、本体のテストに残す: 本体のテストが、プラグインの出力を確かめる形が、残る
+     * @adr.said １（「D838〜D842 を認めますか」という問いの、選択肢「五つとも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D840)
-    @adr.proposed
+    @adr.accepted
     D841;
 
     /**
@@ -975,9 +979,10 @@ namespace hozo.decisions {
      * @adr.alternative 言語の決まりを、plugins/language/docs/ に置く: language が持つのは、本体とプラグインの間の約束で、構文や型の規則は、
      *   プラグインからは、見えない（プラグインが見るのは、IR だけ）
      * @adr.alternative 言語の決まりを、ルートの docs/ に残す: いちばん大きい五つの文書について、持ち主が、置き場から読めないままになる
+     * @adr.said １（「D838〜D842 を認めますか」という問いの、選択肢「五つとも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D839)
-    @adr.proposed
+    @adr.accepted
     D842;
   }
 }
