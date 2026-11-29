@@ -12,7 +12,7 @@ import (
 
 // viewEntries は、View v の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（op の宣言順）。
 func viewEntries(v *ir.View) []ir.Entry {
-	if v == nil || v.Program == nil {
+	if v == nil {
 		return nil
 	}
 	ns := v.Program.Namespace(v.Viewer)
@@ -22,8 +22,8 @@ func viewEntries(v *ir.View) []ir.Entry {
 	in := fileSet(v.Files)
 	var out []ir.Entry
 	for _, d := range ns.Decls {
-		o, ok := d.(*ir.Op)
-		if !ok || !in(o) || !isEntry(v.Program, o) {
+		o, ok := ir.As[ir.Op](d)
+		if !ok || !in(o) || !isEntry(&v.Program, o) {
 			continue
 		}
 		out = append(out, entryOf(v, o))
@@ -43,7 +43,7 @@ func fileSet(files []string) func(*ir.Op) bool {
 // isEntry は、op o が、入口のデコレータ（@entry）を、一つでも持つか。
 func isEntry(p *ir.Program, o *ir.Op) bool {
 	for i := range o.Decorators {
-		if dec, ok := p.Lookup(o.Decorators[i].Decorator).(*ir.Decorator); ok && dec.Entry {
+		if dec, ok := ir.As[ir.Decorator](p.Lookup(o.Decorators[i].Decorator)); ok && dec.Entry {
 			return true
 		}
 	}
@@ -52,13 +52,13 @@ func isEntry(p *ir.Program, o *ir.Op) bool {
 
 // entryOf は、入口 root の、求めるケース。
 func entryOf(v *ir.View, root *ir.Op) ir.Entry {
-	p := v.Program
+	p := &v.Program
 	w := &entryWalker{v: v, p: p, root: root, declNS: map[string]string{}, index: map[string]int{}, caughtIndex: map[string]bool{}, stack: map[string]bool{}}
 	for i := range p.Namespaces {
 		for _, d := range p.Namespaces[i].Decls {
 			if d != nil {
-				if _, dup := w.declNS[d.Common().Name]; !dup {
-					w.declNS[d.Common().Name] = p.Namespaces[i].Name
+				if _, dup := w.declNS[ir.Base(d).Name]; !dup {
+					w.declNS[ir.Base(d).Name] = p.Namespaces[i].Name
 				}
 			}
 		}
@@ -179,7 +179,7 @@ type caughtEntries struct {
 func (w *entryWalker) through(u entryUnit, m string) (cfg *ir.NamespaceConfig, n int) {
 	list := w.v.Namespaces[m]
 	for i := range list {
-		if list[i].Index == u.cfg.Index {
+		if int(list[i].Index) == int(u.cfg.Index) {
 			return &list[i], 1
 		}
 	}
@@ -198,7 +198,7 @@ func (w *entryWalker) through(u entryUnit, m string) (cfg *ir.NamespaceConfig, n
 // enterNS は、出力 u から、別の名前空間 m の、通す出力へ入った entryUnit。
 func (w *entryWalker) enterNS(u entryUnit, m string, cfg *ir.NamespaceConfig) entryUnit {
 	in := func(*ir.Op) bool { return true }
-	if cfg.Index == w.v.Config.Index {
+	if int(cfg.Index) == int(w.v.Config.Index) {
 		in = fileSet(w.v.Files)
 	}
 	return entryUnit{ns: m, cfg: *cfg, in: in, via: append(append([]string(nil), u.via...), m)}
@@ -313,7 +313,7 @@ func (w *entryWalker) add(fr *entryFrame, s ir.EntrySource, c entryCond, own []i
 
 // op は、出力 u の中で、op fqn が呼ばれたときの、出どころを足す。caller は、呼んだ側（入口なら nil）。
 func (w *entryWalker) op(caller *entryFrame, u entryUnit, fqn string, call *ir.Call, c entryCond) {
-	o, _ := w.p.Lookup(fqn).(*ir.Op)
+	o, _ := ir.As[ir.Op](w.p.Lookup(fqn))
 	if o == nil {
 		return
 	}
@@ -343,7 +343,7 @@ func (w *entryWalker) op(caller *entryFrame, u entryUnit, fqn string, call *ir.C
 // 差し替える相手は、その op（流れの端として、にせものにできる言語では、そのにせものが、投げる）。
 func (w *entryWalker) boundary(caller *entryFrame, u entryUnit, o *ir.Op, c entryCond) {
 	for i := range o.Decorators {
-		dec, _ := w.p.Lookup(o.Decorators[i].Decorator).(*ir.Decorator)
+		dec, _ := ir.As[ir.Decorator](w.p.Lookup(o.Decorators[i].Decorator))
 		if dec == nil {
 			continue
 		}
@@ -373,7 +373,7 @@ func (w *entryWalker) layers(u entryUnit, o *ir.Op) []entryLayer {
 	var out []entryLayer
 	seen := map[string]bool{}
 	for i := range o.Decorators {
-		dec, _ := w.p.Lookup(o.Decorators[i].Decorator).(*ir.Decorator)
+		dec, _ := ir.As[ir.Decorator](w.p.Lookup(o.Decorators[i].Decorator))
 		if dec == nil || seen[dec.Name] {
 			continue
 		}
@@ -467,8 +467,8 @@ func (w *entryWalker) stmts(fr *entryFrame, list []ir.Statement, c entryCond) {
 		case ir.TryStmt:
 			w.try(fr, &s, c)
 		case ir.ThrowStmt:
-			if s.Throw.Caught != "" {
-				w.rethrow(fr, s.Throw.Caught, nil, "")
+			if s.Throw.Caught != nil {
+				w.rethrow(fr, ir.Val(s.Throw.Caught), nil, "")
 			} else {
 				w.thrown(fr, &s.Throw, nil, c)
 			}
@@ -528,7 +528,7 @@ func (w *entryWalker) call(fr *entryFrame, call *ir.Call, c entryCond) {
 		if !ok {
 			return
 		}
-		eff, _ := w.p.Lookup(named.Effect).(*ir.Effect)
+		eff, _ := ir.As[ir.Effect](w.p.Lookup(named.Effect))
 		if eff == nil {
 			return
 		}
@@ -552,7 +552,7 @@ func (w *entryWalker) held(fr *entryFrame, name string) []heldEntry {
 func (w *entryWalker) match(fr *entryFrame, m *ir.Match, c entryCond) {
 	if cs, caught := m.Subject.(ir.CaughtSubject); caught {
 		// 受けた例外の match: アームは、そのアームが受けるケースの例外だけを、受ける
-		cl, _ := w.p.Lookup(m.Classify).(*ir.Classify)
+		cl, _ := ir.As[ir.Classify](w.p.Lookup(m.Classify))
 		held := w.held(fr, cs.Name)
 		for i := range m.Arms {
 			arm := &m.Arms[i]
@@ -566,10 +566,10 @@ func (w *entryWalker) match(fr *entryFrame, m *ir.Match, c entryCond) {
 			switch body := arm.Body.(type) {
 			case ir.ThrowBody:
 				switch {
-				case body.Caught == cs.Name:
-					w.rethrow(fr, body.Caught, keep, "")
-				case body.Caught != "":
-					w.rethrow(fr, body.Caught, nil, "")
+				case ir.Val(body.Caught) == cs.Name:
+					w.rethrow(fr, ir.Val(body.Caught), keep, "")
+				case body.Caught != nil:
+					w.rethrow(fr, ir.Val(body.Caught), nil, "")
 				default:
 					w.thrown(fr, &body, arm.Cases, w.catchCond(held, keep))
 				}
@@ -597,9 +597,9 @@ func (w *entryWalker) match(fr *entryFrame, m *ir.Match, c entryCond) {
 		arm := &m.Arms[i]
 		switch body := arm.Body.(type) {
 		case ir.ThrowBody:
-			if body.Caught != "" {
+			if body.Caught != nil {
 				// catch のブロックの中の、ほかの match のアームの throw e: そのアームに入る用意は、作らない
-				w.rethrow(fr, body.Caught, nil, "例外を受けた後の道の、match のアームにある")
+				w.rethrow(fr, ir.Val(body.Caught), nil, "例外を受けた後の道の、match のアームにある")
 				continue
 			}
 			steps, why := w.enter(fr, m, arm)
@@ -628,7 +628,7 @@ func (w *entryWalker) enter(fr *entryFrame, m *ir.Match, arm *ir.MatchArm) ([]ir
 	if len(arm.Cases) == 0 {
 		return nil, "アームが、ケースを受けない"
 	}
-	cl, _ := w.p.Lookup(m.Classify).(*ir.Classify)
+	cl, _ := ir.As[ir.Classify](w.p.Lookup(m.Classify))
 	none := ""
 	switch {
 	case m.Builtin():
@@ -636,7 +636,7 @@ func (w *entryWalker) enter(fr *entryFrame, m *ir.Match, arm *ir.MatchArm) ([]ir
 	case cl == nil:
 		return nil, "分類 " + m.Classify + " が、見つからない"
 	default:
-		none = cl.Absent
+		none = ir.Val(cl.Absent)
 	}
 	if len(arm.Cases) == 1 && arm.Cases[0] == none && none != "" {
 		// 値がない（か、空）ことで、入るアーム: 値の出どころを辿る
@@ -644,12 +644,12 @@ func (w *entryWalker) enter(fr *entryFrame, m *ir.Match, arm *ir.MatchArm) ([]ir
 			return w.none(fr, m.SubjectAtom(), 0)
 		}
 	}
-	if m.Builtin() || cl.DecidedBy != ir.DecidedByPredicate {
+	if m.Builtin() || cl.DecidedBy != ir.DecidedPredicate {
 		return nil, "値で決まり、入るのに、値が要るアーム（" + strings.Join(arm.Cases, "、") + "）"
 	}
 	want := ""
 	for _, k := range arm.Cases {
-		if k != cl.Absent {
+		if k != ir.Val(cl.Absent) {
 			want = k
 			break
 		}
@@ -743,7 +743,7 @@ func (w *entryWalker) noneExpr(fr *entryFrame, e ir.Expr, depth int) ([]ir.Entry
 	case ir.CallExpr:
 		switch callee := x.Call.Callee.(type) {
 		case ir.ReadCallee:
-			r, _ := w.p.Lookup(callee.Read).(*ir.Read)
+			r, _ := ir.As[ir.Read](w.p.Lookup(callee.Read))
 			if r == nil || !noneable(r.Returns) {
 				return nil, "read " + callee.Read + " が、「ない」を返せない"
 			}
@@ -757,7 +757,7 @@ func (w *entryWalker) noneExpr(fr *entryFrame, e ir.Expr, depth int) ([]ir.Entry
 
 // noneOp は、fr の配線が呼ぶ op fqn の戻り値を、「ない」にする方法。
 func (w *entryWalker) noneOp(fr *entryFrame, fqn string, call *ir.Call, depth int) ([]ir.EntryStep, string) {
-	o, _ := w.p.Lookup(fqn).(*ir.Op)
+	o, _ := ir.As[ir.Op](w.p.Lookup(fqn))
 	if o == nil || !noneable(o.Returns) {
 		return nil, "op " + fqn + " が、「ない」を返せない"
 	}

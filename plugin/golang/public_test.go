@@ -13,32 +13,32 @@ func TestPublicNames(t *testing.T) {
 	// model から出す名前は、構造体の型だけ（値を作る関数 New<Model> は出さない。plugins/go/spec/go.hozo の Requirement.Types の「model」）
 	page := model("shop.Page", field("size", ir.Int()))
 	synthesized := model("shop.leaf$in")
-	synthesized.SynthesizedFrom = "shop.leaf"
+	synthesized.SynthesizedFrom = ir.Opt("shop.leaf")
 	arm := model("shop.Shape.Circle") // その場で書いたアームの model（op からの合成ではない）
-	arm.SynthesizedFrom = "shop.Shape"
+	arm.SynthesizedFrom = ir.Opt("shop.Shape")
 	set := union("shop.Errors")
 	set.Variant = ir.UnionSet
 	// 分類の定数は、宣言したケースの数だけ（plugins/go/spec/go.hozo の Requirement.Wiring の「分類」。<C>Default はない）
-	kind := classify("shop.Kind", ir.TypeSubject{Type: ir.String()}, ir.DecidedByPredicate, "Big", "Small")
-	sync := classify("shop.Sync", ir.StatesSubject{States: []string{"shop.items"}}, ir.DecidedByPredicate, "UpToDate", "OutOfDate")
+	kind := classify("shop.Kind", ir.TypeSubject{Type: ir.String()}, ir.DecidedPredicate, "Big", "Small")
+	sync := classify("shop.Sync", ir.StatesSubject{States: []string{"shop.items"}}, ir.DecidedPredicate, "UpToDate", "OutOfDate")
 	v := viewOf("shop",
 		namespace("shop",
-			model("shop.Item"), page, synthesized, arm,
-			scalar("shop.Sku", ir.String()),
-			exception("shop.Missing"),
-			union("shop.Shape", ir.UnionArm{Name: "Circle", Type: ir.Ref("shop.Shape.Circle")}, ir.UnionArm{Name: "text", Type: ir.String()},
+			*model("shop.Item"), *page, *synthesized, *arm,
+			*scalar("shop.Sku", ir.String()),
+			*exception("shop.Missing"),
+			*union("shop.Shape", ir.UnionArm{Name: "Circle", Type: ir.Ref("shop.Shape.Circle")}, ir.UnionArm{Name: "text", Type: ir.String()},
 				ir.UnionArm{Name: "Far", Type: ir.Ref("other.Far")}),
-			set,
-			effect("shop.addItem", nil),
-			kind, sync,
-			classify("shop.Present", ir.TypeSubject{Type: ir.Optional(ir.String())}, ir.DecidedByType, "Some"),
-			state("shop.items", ir.Array(ir.Ref("shop.Item"))), state("shop.token", ir.Optional(ir.String())),
-			op("shop.leaf", nil),
-			with(op("shop.both", nil), decorated("x.rd"), carryingReads("shop.items", "shop.token")), // 二つの状態を読む葉も Leaves（SharedState はない）
-			read("shop.itemBySku", "shop.items", ir.Optional(ir.Ref("shop.Item"))),                   // read は、状態の単位のメソッド。公開の名前を足さない
-			with(op("shop.wire", nil), wired(call("other.run")), decorated("rate.limited")),
+			*set,
+			*effect("shop.addItem", nil),
+			*kind, *sync,
+			*classify("shop.Present", ir.TypeSubject{Type: ir.Optional(ir.String())}, ir.DecidedType, "Some"),
+			*state("shop.items", ir.Array(ir.Ref("shop.Item"))), *state("shop.token", ir.Optional(ir.String())),
+			*op("shop.leaf", nil),
+			*with(op("shop.both", nil), decorated("x.rd"), carryingReads("shop.items", "shop.token")), // 二つの状態を読む葉も Leaves（SharedState はない）
+			*read("shop.itemBySku", "shop.items", ir.Optional(ir.Ref("shop.Item"))),                   // read は、状態の単位のメソッド。公開の名前を足さない
+			*with(op("shop.wire", nil), wired(call("other.run")), decorated("rate.limited")),
 		),
-		namespace("other", model("other.Far"), with(op("other.run", nil), decorated("t.mark"))),
+		namespace("other", *model("other.Far"), *with(op("other.run", nil), decorated("t.mark"))),
 	)
 	v.Config.Seams = map[string]string{"rate.limited": "go-ratelimit"}
 	type row struct {
@@ -89,7 +89,7 @@ func TestPublicNames(t *testing.T) {
 		}
 	}
 	// 型だけの名前空間（op を持たない）: Ops も New もない
-	for _, n := range PublicNames(viewOf("type", namespace("type", model("type.User")))) {
+	for _, n := range PublicNames(viewOf("type", namespace("type", *model("type.User")))) {
 		if n.Kind != PublicType {
 			t.Errorf("型だけの名前空間に %+v", n)
 		}
@@ -100,15 +100,15 @@ func TestPublicNames(t *testing.T) {
 // 並びは、まとめの LeafCases と RunLeaves、葉ごとの <Op>Cases と <Op>Case、判定の口を出す分類ごとの <C>Examples と Run<C>、
 // fakes.go の名前（にせものの型を New の引数の順に、Fakes、NewOps）。
 func TestPublicTestNames(t *testing.T) {
-	kind := classify("shop.Kind", ir.TypeSubject{Type: ir.String()}, ir.DecidedByPredicate, "Big", "Small")
-	sync := classify("shop.Sync", ir.StatesSubject{States: []string{"shop.items"}}, ir.DecidedByPredicate, "UpToDate", "OutOfDate")
+	kind := classify("shop.Kind", ir.TypeSubject{Type: ir.String()}, ir.DecidedPredicate, "Big", "Small")
+	sync := classify("shop.Sync", ir.StatesSubject{States: []string{"shop.items"}}, ir.DecidedPredicate, "UpToDate", "OutOfDate")
 	v := viewOf("shop",
 		namespace("shop",
-			kind, sync,
-			classify("shop.Present", ir.TypeSubject{Type: ir.Optional(ir.String())}, ir.DecidedByType, "Some"),
-			state("shop.items", ir.Array(ir.String())),
-			op("shop.leaf", nil),
-			with(op("shop.wire", nil), wired(call("shop.leaf"))),
+			*kind, *sync,
+			*classify("shop.Present", ir.TypeSubject{Type: ir.Optional(ir.String())}, ir.DecidedType, "Some"),
+			*state("shop.items", ir.Array(ir.String())),
+			*op("shop.leaf", nil),
+			*with(op("shop.wire", nil), wired(call("shop.leaf"))),
 		),
 	)
 	want := []TestName{
@@ -135,14 +135,14 @@ func TestPublicTestNames(t *testing.T) {
 		}
 	}
 	// 単位のない別の名前空間を呼ぶだけの出力は、その口のにせものと、Fakes、NewOps を持つ
-	external := PublicTestNames(viewOf("shop", namespace("shop", with(op("shop.wire", nil), wired(call("other.run")))),
-		namespace("other", op("other.run", nil))))
+	external := PublicTestNames(viewOf("shop", namespace("shop", *with(op("shop.wire", nil), wired(call("other.run")))),
+		namespace("other", *op("other.run", nil))))
 	if len(external) != 3 || external[0] != (TestName{"OtherOpsFake", "", "別の名前空間 other の口のにせもの OtherOpsFake"}) ||
 		external[1].Name != "Fakes" || external[2].Name != "NewOps" {
 		t.Errorf("別の名前空間を呼ぶだけの出力に %+v", external)
 	}
 	// 口も、にせものも、ない出力（New が、引数を取らない。基底が、テストのパッケージを作らない出力）では、空
-	if got := PublicTestNames(viewOf("shop", namespace("shop", model("shop.Item")))); len(got) != 0 {
+	if got := PublicTestNames(viewOf("shop", namespace("shop", *model("shop.Item")))); len(got) != 0 {
 		t.Errorf("口のない出力に %+v", got)
 	}
 }

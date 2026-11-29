@@ -57,7 +57,7 @@ type PublicName struct {
 // 当たる名前も、そのまま二つ返す（当たっているかを見るのは呼ぶ側）。View が見る側のために合成した model、`set` の union、
 // 型で決まる分類は、Go の名前にならないので、入らない。
 func PublicNames(view *ir.View) []PublicName {
-	p := view.Program
+	p := &view.Program
 	if p == nil {
 		return nil
 	}
@@ -71,8 +71,8 @@ func PublicNames(view *ir.View) []PublicName {
 			if d == nil {
 				continue
 			}
-			if _, dup := declNS[d.Common().Name]; !dup {
-				declNS[d.Common().Name] = p.Namespaces[i].Name
+			if _, dup := declNS[ir.Base(d).Name]; !dup {
+				declNS[ir.Base(d).Name] = p.Namespaces[i].Name
 			}
 		}
 	}
@@ -85,19 +85,19 @@ func PublicNames(view *ir.View) []PublicName {
 		if d == nil {
 			continue
 		}
-		name := d.Common().Name
+		name := ir.Base(d).Name
 		switch x := d.(type) {
-		case *ir.Model:
-			if x.SynthesizedFrom != "" {
-				if _, fromOp := p.Lookup(x.SynthesizedFrom).(*ir.Op); fromOp {
+		case ir.Model:
+			if x.SynthesizedFrom != nil {
+				if _, fromOp := ir.As[ir.Op](p.Lookup(ir.Val(x.SynthesizedFrom))); fromOp {
 					continue // View が見る側のために合成した model は、基底が出さない（plugins/go/spec/go.hozo の Requirement.Targets）
 				}
 			}
 			// model から出す名前は、構造体の型だけ（plugins/go/spec/go.hozo の Requirement.Types の「model」: 値を作る関数は出さない）
 			add(typeName(name), PublicType, name, "", "model "+name)
-		case *ir.Scalar, *ir.Exception:
-			add(typeName(name), PublicType, name, "", d.Kind()+" "+name)
-		case *ir.Union:
+		case ir.Scalar, ir.Exception:
+			add(typeName(name), PublicType, name, "", ir.KindOf(d)+" "+name)
+		case ir.Union:
 			if x.Variant != ir.UnionArms {
 				continue
 			}
@@ -105,16 +105,16 @@ func PublicNames(view *ir.View) []PublicName {
 			for _, a := range x.Arms {
 				// アームの型が、union を宣言した名前空間の model への ref でなければ、包む型 <Union><アーム名>（同「union」）
 				if r, ok := a.Type.(ir.RefType); ok {
-					if m, isModel := p.Lookup(r.Target).(*ir.Model); isModel && declNS[m.Name] == declNS[name] {
+					if m, isModel := ir.As[ir.Model](p.Lookup(r.Target)); isModel && declNS[m.Name] == declNS[name] {
 						continue
 					}
 				}
 				add(typeName(name)+Capitalize(a.Name), PublicArm, name, a.Name, "union "+name+" のアーム "+a.Name+" を包む型")
 			}
-		case *ir.Effect:
+		case ir.Effect:
 			add(EffectConst(name), PublicEffect, name, "", "effect "+name)
-		case *ir.Classify:
-			if x.DecidedBy != ir.DecidedByPredicate {
+		case ir.Classify:
+			if x.DecidedBy != ir.DecidedPredicate {
 				continue
 			}
 			typ := typeName(name)
@@ -166,7 +166,7 @@ type TestName struct {
 // 口も、にせものも、ない出力（基底が、テストのパッケージを作らない出力）では、空。当たる名前も、そのまま二つ返す（当たっているかを
 // 見るのは呼ぶ側: 基底は GO-2、このパッケージにファイルを足す相乗りは、自分の診断。同「相乗りのファイル」）。
 func PublicTestNames(view *ir.View) []TestName {
-	p := view.Program
+	p := &view.Program
 	if p == nil {
 		return nil
 	}
@@ -188,8 +188,8 @@ func PublicTestNames(view *ir.View) []TestName {
 			TestName{Name: m + "Case", Decl: fqn, What: "op " + fqn + " のケース " + m + "Case"})
 	}
 	for _, d := range ns.Decls {
-		c, ok := d.(*ir.Classify)
-		if !ok || c.DecidedBy != ir.DecidedByPredicate {
+		c, ok := ir.As[ir.Classify](d)
+		if !ok || c.DecidedBy != ir.DecidedPredicate {
 			continue
 		}
 		if _, isState := c.SubjectStates(); isState {

@@ -53,8 +53,8 @@ func (e *emitter) uses(nsName string, inUnit func(*ir.Op) bool, typesOnly bool) 
 	}
 	for _, d := range ns.Decls {
 		switch x := d.(type) {
-		case *ir.Model: // 1
-			if !e.typeDeclOf(x) {
+		case ir.Model: // 1
+			if !e.typeDeclOf(&x) {
 				continue
 			}
 			for _, f := range x.Fields {
@@ -64,17 +64,17 @@ func (e *emitter) uses(nsName string, inUnit func(*ir.Op) bool, typesOnly bool) 
 				typ(x.Index.Key)
 				typ(x.Index.Value)
 			}
-		case *ir.Scalar:
+		case ir.Scalar:
 			typ(x.Base)
-		case *ir.Union:
+		case ir.Union:
 			for _, a := range x.Arms {
 				typ(a.Type)
 			}
-		case *ir.Exception:
+		case ir.Exception:
 			for _, p := range x.Params {
 				typ(p.Type)
 			}
-		case *ir.Classify:
+		case ir.Classify:
 			// 値の分類・op の分類は、型のパッケージに置く（状態の分類の対象は、型でない）
 			typ(x.SubjectType())
 			for _, cs := range x.Cases {
@@ -88,25 +88,25 @@ func (e *emitter) uses(nsName string, inUnit func(*ir.Op) bool, typesOnly bool) 
 			continue
 		}
 		switch x := d.(type) {
-		case *ir.State: // 2
+		case ir.State: // 2
 			typ(x.Type)
-		case *ir.Read:
+		case ir.Read:
 			for _, p := range x.Params {
 				typ(p.Type)
 			}
 			typ(x.Returns)
-		case *ir.Effect:
+		case ir.Effect:
 			for _, p := range x.Params {
 				typ(p.Type)
 				if c, _, ok := golang.PredicateNarrowing(e.p, p.Type); ok { // 6
 					decl(c)
 				}
 			}
-		case *ir.Op:
-			if !inUnit(x) {
+		case ir.Op:
+			if !inUnit(&x) {
 				continue
 			}
-			signature(x) // 3
+			signature(&x) // 3
 			for _, ex := range x.Signature.Exceptions {
 				decl(ex)
 			}
@@ -122,7 +122,7 @@ func (e *emitter) uses(nsName string, inUnit func(*ir.Op) bool, typesOnly bool) 
 					}
 				})
 				eachMatchIn(st, func(m *ir.Match) { // 5
-					if cl, ok := e.lookup(m.Classify).(*ir.Classify); ok && cl.DecidedBy == ir.DecidedByPredicate {
+					if cl, ok := ir.As[ir.Classify](e.lookup(m.Classify)); ok && cl.DecidedBy == ir.DecidedPredicate {
 						decl(cl.Name)
 					}
 				})
@@ -139,7 +139,7 @@ func (e *emitter) uses(nsName string, inUnit func(*ir.Op) bool, typesOnly bool) 
 
 // typeDeclOf は、model m が、見る側のために合成したものでないか。
 func (e *emitter) typeDeclOf(m *ir.Model) bool {
-	return m.SynthesizedFrom == "" || e.op(m.SynthesizedFrom) == nil
+	return m.SynthesizedFrom == nil || e.op(ir.Val(m.SynthesizedFrom)) == nil
 }
 
 func eachCallIn(st ir.Statement, fn func(c *ir.Call)) {
@@ -173,13 +173,13 @@ func eachMatchIn(st ir.Statement, fn func(m *ir.Match)) {
 func (e *emitter) home(index int, m string) (outputKey, bool) {
 	list := e.view.Namespaces[m]
 	for _, c := range list {
-		if c.Index == index {
-			return outputKey{c.Index, m}, true
+		if int(c.Index) == index {
+			return outputKey{int(c.Index), m}, true
 		}
 	}
 	for _, c := range list {
 		if c.Base == e.view.Config.Base {
-			return outputKey{c.Index, m}, true
+			return outputKey{int(c.Index), m}, true
 		}
 	}
 	return outputKey{}, false
@@ -189,7 +189,7 @@ func (e *emitter) home(index int, m string) (outputKey, bool) {
 // View にないので、その名前空間のすべての op を単位の対象として求める（in で絞った単位では、実際より多く数えることがある）。
 func (e *emitter) edges(k outputKey) []outputKey {
 	inUnit := func(*ir.Op) bool { return true }
-	if k.index == e.view.Config.Index {
+	if k.index == int(e.view.Config.Index) {
 		inUnit = e.inUnit
 	}
 	var out []outputKey
@@ -204,7 +204,7 @@ func (e *emitter) edges(k outputKey) []outputKey {
 // checkImportCycle は GO-3: この出力が、import を辿って自分に戻る。輪に入る出力を、単位と名前空間でメッセージに示す。位置なし。
 // 輪に入る出力ごとに（その出力の起動で）出る。
 func (e *emitter) checkImportCycle() {
-	self := outputKey{e.view.Config.Index, e.view.Viewer}
+	self := outputKey{int(e.view.Config.Index), e.view.Viewer}
 	// self から、self に戻る道を、幅優先で探す（最も短い輪を示す）
 	prev := map[outputKey]outputKey{}
 	queue := []outputKey{self}

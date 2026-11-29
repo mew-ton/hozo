@@ -74,7 +74,7 @@ func (e *emitter) opMethod(f *fileGen, o *ir.Op, reserved map[string]bool) fakeM
 func (e *emitter) unitMethods(f *fileGen, u golang.StateUnit, reserved map[string]bool) []fakeMethod {
 	ctx := "ctx " + f.im.Add("context", "context") + ".Context"
 	var out []fakeMethod
-	if st, ok := e.lookup(u.FQN).(*ir.State); ok {
+	if st, ok := ir.As[ir.State](e.lookup(u.FQN)); ok {
 		if st.Shape != ir.StateSingle {
 			out = append(out, fakeMethod{name: "IsEmpty", returns: "bool", sig: "IsEmpty(" + ctx + ") (bool, error)"})
 		}
@@ -297,7 +297,7 @@ func (e *emitter) genTestFakes() *fileGen {
 
 // genCasesFake は、分類の述語のにせもの（plugins/go/spec/go.hozo の Requirement.Fakes の <C>CasesFake）: メソッド Is と、本物を包む、口を満たす型。
 func (e *emitter) genCasesFake(f *fileGen, p golang.KitParam) {
-	c, _ := e.lookup(p.FQN).(*ir.Classify)
+	c, _ := ir.As[ir.Classify](e.lookup(p.FQN))
 	q := f.im.Qualifier(e.declNS[p.FQN])
 	name := e.typeName(p.FQN)
 	iface := q + name + "Cases"
@@ -312,7 +312,7 @@ func (e *emitter) genCasesFake(f *fileGen, p golang.KitParam) {
 	f.printf("var _ %s = %s{}\n\n", iface, private)
 	subject := f.goType(c.SubjectType())
 	for _, cs := range c.Cases {
-		if cs.Name == c.Absent {
+		if cs.Name == ir.Val(c.Absent) {
 			continue
 		}
 		m := golang.Capitalize(cs.Name)

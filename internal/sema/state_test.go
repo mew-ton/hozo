@@ -101,11 +101,11 @@ func TestStateShapes(t *testing.T) {
 	for name, want := range map[string]ir.StateShape{
 		"shop.carts": ir.StateList, "shop.token": ir.StateNullable, "shop.clock": ir.StateSingle,
 	} {
-		if got := p.Lookup(name).(*ir.State).Shape; got != want {
+		if got := ir.Must[ir.State](p.Lookup(name)).Shape; got != want {
 			t.Errorf("%s の形 = %s, want %s", name, got, want)
 		}
 	}
-	jsonEq(t, "nullable の要素は中身の型", p.Lookup("shop.token").(*ir.State).Element, ir.Ref("shop.Token"))
+	jsonEq(t, "nullable の要素は中身の型", ir.Must[ir.State](p.Lookup("shop.token")).Element, ir.Ref("shop.Token"))
 }
 
 // TestStateElementOptional は STATE-3 のときの IR: 当たるのは list の状態だけで、list<T> として載る
@@ -120,7 +120,7 @@ namespace a {
   state rows: list<string>?;
 }`}, false)
 	for _, name := range []string{"a.tokens", "a.marks"} {
-		st := res.Program.Lookup(name).(*ir.State)
+		st := ir.Must[ir.State](res.Program.Lookup(name))
 		if st.Shape != ir.StateList {
 			t.Errorf("%s: shape = %s", name, st.Shape)
 		}
@@ -128,7 +128,7 @@ namespace a {
 		jsonEq(t, name+" の element", st.Element, ir.String())
 	}
 	for _, name := range []string{"a.token", "a.other"} {
-		st := res.Program.Lookup(name).(*ir.State)
+		st := ir.Must[ir.State](res.Program.Lookup(name))
 		if st.Shape != ir.StateNullable {
 			t.Errorf("%s: shape = %s", name, st.Shape)
 		}
@@ -136,22 +136,22 @@ namespace a {
 		jsonEq(t, name+" の element", st.Element, ir.String())
 	}
 	// 形を決めるのは最も外側だけ: T[]? は nullable（要素は T[]）
-	rows := res.Program.Lookup("a.rows").(*ir.State)
+	rows := ir.Must[ir.State](res.Program.Lookup("a.rows"))
 	jsonEq(t, "rows", []any{rows.Shape, rows.Element}, []any{ir.StateNullable, ir.Array(ir.String())})
 }
 
 // TestClassifySubject は docs/ir.md「classify」の subject: 型一つなら type、状態なら states（書かれた順）。
 func TestClassifySubject(t *testing.T) {
 	p := analyzeState(t)
-	jsonEq(t, "値の分類", p.Lookup("shop.LineKind").(*ir.Classify).Subject, ir.TypeSubject{Type: ir.Ref("shop.Line")})
-	checkout := p.Lookup("shop.Checkout").(*ir.Classify)
+	jsonEq(t, "値の分類", ir.Must[ir.Classify](p.Lookup("shop.LineKind")).Subject, ir.TypeSubject{Type: ir.Ref("shop.Line")})
+	checkout := ir.Must[ir.Classify](p.Lookup("shop.Checkout"))
 	jsonEq(t, "状態の分類", checkout.Subject, ir.StatesSubject{States: []string{"shop.carts", "shop.orders"}})
 	if len(checkout.Cases) != 3 || checkout.Cases[2].Name != "Idle" {
 		t.Errorf("Checkout = %+v", checkout)
 	}
-	cond := p.Lookup("shop.LoggedIn").(*ir.Classify)
+	cond := ir.Must[ir.Classify](p.Lookup("shop.LoggedIn"))
 	jsonEq(t, "二つに分かれる状態の分類", cond.Subject, ir.StatesSubject{States: []string{"shop.token"}})
-	if len(cond.Cases) != 2 || cond.Cases[0].Name != "LoggedIn" || cond.Cases[1].Name != "LoggedOut" || cond.DecidedBy != ir.DecidedByPredicate {
+	if len(cond.Cases) != 2 || cond.Cases[0].Name != "LoggedIn" || cond.Cases[1].Name != "LoggedOut" || cond.DecidedBy != ir.DecidedPredicate {
 		t.Errorf("LoggedIn = %+v", cond)
 	}
 }
@@ -165,7 +165,7 @@ namespace a {
   classify C of y, x { A; }
 }`}, false)
 	noErrors(t, res, fs)
-	jsonEq(t, "states", res.Program.Lookup("a.C").(*ir.Classify).Subject, ir.StatesSubject{States: []string{"a.y", "a.x"}})
+	jsonEq(t, "states", ir.Must[ir.Classify](res.Program.Lookup("a.C")).Subject, ir.StatesSubject{States: []string{"a.y", "a.x"}})
 	hasRef(t, res, fs, "a.hozo:5:17 decl a.y")
 	hasRef(t, res, fs, "a.hozo:5:20 decl a.x")
 }
@@ -185,10 +185,10 @@ namespace a {
     match(by Twice){ A => f(); };
   }
 }`}, false)
-	if s := res.Program.Lookup("a.Mixed").(*ir.Classify).Subject; s != nil {
+	if s := ir.Must[ir.Classify](res.Program.Lookup("a.Mixed")).Subject; s != nil {
 		t.Errorf("Mixed の subject = %#v", s)
 	}
-	jsonEq(t, "Twice", res.Program.Lookup("a.Twice").(*ir.Classify).Subject, ir.StatesSubject{States: []string{"a.x"}})
+	jsonEq(t, "Twice", ir.Must[ir.Classify](res.Program.Lookup("a.Twice")).Subject, ir.StatesSubject{States: []string{"a.x"}})
 }
 
 // TestEffectTargets は docs/ir.md「state / exception / effect」の Effect.target と、docs/check.md「状態の形」の
@@ -215,7 +215,7 @@ func TestEffectTargets(t *testing.T) {
 		{"shop.login", ir.TransitionTarget{Of: "shop.token", From: ir.Cases("None"), To: ir.Cases("Some")}, []string{"shop.token"}},
 	}
 	for _, tt := range tests {
-		e := p.Lookup(tt.name).(*ir.Effect)
+		e := ir.Must[ir.Effect](p.Lookup(tt.name))
 		if !reflect.DeepEqual(e.Target, tt.target) {
 			t.Errorf("%s の target = %#v, want %#v", tt.name, e.Target, tt.target)
 		}
@@ -300,13 +300,13 @@ namespace a {
   effect fn badCase(): effects items as Empty -> Full;      // ERROR: STATE-4
 }`}, false)
 	for _, name := range []string{"a.onSingle", "a.value", "a.unknown"} {
-		e := res.Program.Lookup(name).(*ir.Effect)
+		e := ir.Must[ir.Effect](res.Program.Lookup(name))
 		if e.Target != nil || e.Writes != nil {
 			t.Errorf("%s: target = %#v, writes = %v", name, e.Target, e.Writes)
 		}
 	}
 	// ケースの誤りでは、宛先は書かれたまま残る
-	bad := res.Program.Lookup("a.badCase").(*ir.Effect)
+	bad := ir.Must[ir.Effect](res.Program.Lookup("a.badCase"))
 	jsonEq(t, "badCase", bad.Target, ir.TransitionTarget{Of: "a.items", From: ir.Cases("Empty"), To: ir.Cases("Full")})
 	jsonEq(t, "badCase の writes", bad.Writes, []string{"a.items"})
 }
@@ -315,7 +315,7 @@ namespace a {
 // 状態を名前で書いた対象は、value の atom が state。
 func TestMatchSubjects(t *testing.T) {
 	p := analyzeState(t)
-	stmts := p.Lookup("shop.view").(*ir.Op).Body.Statements
+	stmts := ir.Must[ir.Op](p.Lookup("shop.view")).Body.Statements
 
 	byList := stmts[0].(ir.MatchStmt).Match
 	jsonEq(t, "by list の subject", byList.Subject, ir.ValueSubject{Atom: ir.StateAtom{State: "shop.carts", Span: byList.Subject.(ir.ValueSubject).Atom.(ir.StateAtom).Span}})
@@ -464,9 +464,9 @@ namespace a {
   @nav(leave)                          // ERROR: DEC-7
   fn ng(): void;
 }`}, false)
-	nav := res.Program.Lookup("a.nav").(*ir.Decorator)
+	nav := ir.Must[ir.Decorator](res.Program.Lookup("a.nav"))
 	jsonEq(t, "on", nav.Params[0].Type, ir.AnyParam{Of: ir.AnyEffect, On: &ir.EffectOn{State: "a.location", Operation: ir.OpPut}})
-	jsonEq(t, "引数", res.Program.Lookup("a.ok").(*ir.Op).Decorators[0].Args[0].Value, ir.RefValue{Target: "a.go"})
+	jsonEq(t, "引数", ir.Must[ir.Op](res.Program.Lookup("a.ok")).Decorators[0].Args[0].Value, ir.RefValue{Target: "a.go"})
 }
 
 // TestMatchStateClassifyWithSubject は「状態の分類なのに対象がある」（MATCH-7）のとき、対象に書いた束縛を使ったことにして
@@ -485,7 +485,7 @@ namespace a {
   }
 }`}, false)
 	// 対象は分類の宣言が持つ形で IR に載る
-	m := res.Program.Lookup("a.g").(*ir.Op).Body.Statements[1].(ir.MatchStmt).Match
+	m := ir.Must[ir.Op](res.Program.Lookup("a.g")).Body.Statements[1].(ir.MatchStmt).Match
 	jsonEq(t, "subject", m.Subject, ir.ClassifyOwnedSubject{})
 	if m.Classify != "a.Stock" {
 		t.Errorf("classify = %q", m.Classify)
@@ -503,7 +503,7 @@ namespace a {
   classify Qualified of carts, b.nothing { A; }  // ERROR: RES-1
 }`}, false)
 	for _, name := range []string{"a.One", "a.Two", "a.Qualified"} {
-		if s := res.Program.Lookup(name).(*ir.Classify).Subject; s != nil {
+		if s := ir.Must[ir.Classify](res.Program.Lookup(name)).Subject; s != nil {
 			t.Errorf("%s の subject = %#v, want nil", name, s)
 		}
 	}

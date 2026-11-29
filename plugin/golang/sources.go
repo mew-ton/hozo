@@ -59,7 +59,7 @@ func ThrowSources(view *ir.View, kit *TestKit, entry string) []ThrowSource {
 	if e == nil {
 		return nil
 	}
-	return mapSources(view.Program, kit, e.Sources)
+	return mapSources(&view.Program, kit, e.Sources)
 }
 
 // CaughtSources は、view の出力の入口 entry の、受ける道（View.entries の、その入口の caught の順）。
@@ -68,11 +68,11 @@ func CaughtSources(view *ir.View, kit *TestKit, entry string) []ThrowSource {
 	if e == nil {
 		return nil
 	}
-	return mapSources(view.Program, kit, e.Caught)
+	return mapSources(&view.Program, kit, e.Caught)
 }
 
 func entryOf(view *ir.View, kit *TestKit, entry string) *ir.Entry {
-	if view == nil || view.Program == nil || kit == nil {
+	if view == nil || kit == nil {
 		return nil
 	}
 	return view.Entry(entry)
@@ -168,7 +168,7 @@ func fakeSteps(p *ir.Program, kit *TestKit, steps []ir.EntryStep) ([]FakeStep, s
 			}
 			out = append(out, FakeStep{Path: at(seams.Field, SeamMethod(st.Name, st.Decorator)), Verb: verb, Exception: st.Exception})
 		case ir.StepClassify:
-			cl, _ := p.Lookup(st.Name).(*ir.Classify)
+			cl, _ := ir.As[ir.Classify](p.Lookup(st.Name))
 			if cl == nil {
 				return nil, "分類 " + st.Name + " が、見つからない"
 			}
@@ -179,7 +179,7 @@ func fakeSteps(p *ir.Program, kit *TestKit, steps []ir.EntryStep) ([]FakeStep, s
 					return nil, "分類 " + st.Name + " の単位が、この出力にない"
 				}
 				for _, c := range cl.Cases {
-					if c.Name == cl.Absent {
+					if c.Name == ir.Val(cl.Absent) {
 						continue
 					}
 					out = append(out, FakeStep{Path: at(unit.Field, Capitalize(c.Name)), Verb: StepReturnsBool, Bool: c.Name == st.Case})
@@ -192,7 +192,7 @@ func fakeSteps(p *ir.Program, kit *TestKit, steps []ir.EntryStep) ([]FakeStep, s
 			}
 			out = append(out, FakeStep{Path: at(pred.Field), Verb: StepIs, Classify: st.Name, Case: st.Case})
 		default:
-			return nil, "差し替える相手の種類 " + string(st.Kind) + " を、知らない"
+			return nil, "差し替える相手の種類 " + ir.Text(st.Kind) + " を、知らない"
 		}
 	}
 	return out, ""

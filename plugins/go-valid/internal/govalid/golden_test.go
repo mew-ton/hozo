@@ -91,20 +91,20 @@ func targets(t *testing.T) {
 		}
 	}
 	// 入力が、確かめたい形を持っていること: 引数の型が Validate を持つ例外と、その場で書いた model
-	rejected, ok := view.Program.Lookup("app.Rejected").(*ir.Exception)
+	rejected, ok := ir.As[ir.Exception](view.Program.Lookup("app.Rejected"))
 	if !ok || len(rejected.Params) < 2 {
 		t.Fatalf("入力に、引数を二つ以上持つ例外 app.Rejected がない")
 	}
 	validated := 0
 	for _, p := range rejected.Params {
-		if r, isRef := govalid.Through(view.Program, p.Type).(ir.RefType); isRef && govalid.HasValidate(view.Program, r.Target) {
+		if r, isRef := govalid.Through(&view.Program, p.Type).(ir.RefType); isRef && govalid.HasValidate(&view.Program, r.Target) {
 			validated++
 		}
 	}
 	if validated < 2 {
 		t.Errorf("例外 app.Rejected の引数のうち、型が Validate を持つものが %d 個（二つ以上のはず）", validated)
 	}
-	if m, ok := view.Program.Lookup("app.Outcome.Failed").(*ir.Model); !ok || m.SynthesizedFrom != "app.Outcome" {
+	if m, ok := ir.As[ir.Model](view.Program.Lookup("app.Outcome.Failed")); !ok || ir.Val(m.SynthesizedFrom) != "app.Outcome" {
 		t.Fatalf("入力に、union app.Outcome のアームの、その場で書いた model がない")
 	}
 	for _, want := range []string{"func (m OutcomeFailed) Validate() error {", "func (m Item) Validate() error {", "func (v Percent) Validate() error {"} {
@@ -122,17 +122,17 @@ func targets(t *testing.T) {
 	var want, got []string
 	for _, d := range view.Program.Namespace("app").Decls {
 		switch x := d.(type) {
-		case *ir.Scalar, *ir.Model:
-			if govalid.HasValidate(view.Program, d.Common().Name) {
-				want = append(want, golang.TypeName(d.Common().Name, "app"))
+		case ir.Scalar, ir.Model:
+			if govalid.HasValidate(&view.Program, ir.Base(d).Name) {
+				want = append(want, golang.TypeName(ir.Base(d).Name, "app"))
 			}
-		case *ir.Union:
+		case ir.Union:
 			for _, a := range x.Arms {
 				r, isRef := a.Type.(ir.RefType)
-				if !isRef || !govalid.HasValidate(view.Program, r.Target) {
+				if !isRef || !govalid.HasValidate(&view.Program, r.Target) {
 					continue
 				}
-				if _, isModel := view.Program.Lookup(r.Target).(*ir.Model); isModel && strings.HasPrefix(r.Target, "app.") {
+				if _, isModel := ir.As[ir.Model](view.Program.Lookup(r.Target)); isModel && strings.HasPrefix(r.Target, "app.") {
 					continue // N の model のアームは、包まない
 				}
 				want = append(want, golang.TypeName(x.Name, "app")+golang.Capitalize(a.Name))
@@ -271,12 +271,12 @@ func TestUncheckedSpec(t *testing.T) {
 		broken := false
 		for _, d := range view.Program.Namespace(view.Viewer).Decls {
 			switch x := d.(type) {
-			case *ir.Scalar:
+			case ir.Scalar:
 				if kind == "scalar" && !broken {
 					x.Decorators, broken = append(x.Decorators, bare), true
 				}
-			case *ir.Model:
-				if kind == "field" && !broken && len(x.Fields) > 0 && x.SynthesizedFrom == "" {
+			case ir.Model:
+				if kind == "field" && !broken && len(x.Fields) > 0 && x.SynthesizedFrom == nil {
 					x.Fields[0].Decorators, broken = append(x.Fields[0].Decorators, bare), true
 				}
 			}
@@ -297,7 +297,7 @@ func TestBrokenView(t *testing.T) {
 	view := loadViews(t, "constraints")[0]
 	for name, v := range map[string]*ir.View{
 		"Program がない":          {Version: ir.Version, Viewer: "type", Config: view.Config},
-		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: view.Program},
+		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: *(&view.Program)},
 	} {
 		files, diags, err := Emit(request(v, TranspilerName))
 		if err == nil || len(files) != 0 || len(diags) != 0 {

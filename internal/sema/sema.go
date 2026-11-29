@@ -230,7 +230,7 @@ func (a *analyzer) irSpan(s source.Span) ir.Span {
 	}
 }
 
-func irPos(p source.Pos) ir.Pos { return ir.Pos{Line: p.Line, Col: p.Col} }
+func irPos(p source.Pos) ir.Pos { return ir.Pos{Line: int64(p.Line), Col: int64(p.Col)} }
 
 // isVocab は語彙のファイル（Span.file が "hozo:" で始まる。docs/ir.md「Program」）かどうか。
 func (a *analyzer) isVocab(f source.FileID) bool {

@@ -18,7 +18,7 @@ var lineCounter int
 // sp は宣言ごとに違う位置。file は名前空間の名前から決める（語彙は hozo: の形）。
 func sp(fqn string) ir.Span {
 	lineCounter++
-	return ir.Span{File: fileOf(fqn), Start: ir.Pos{Line: lineCounter, Col: 1}, End: ir.Pos{Line: lineCounter, Col: 10}}
+	return ir.Span{File: fileOf(fqn), Start: ir.Pos{Line: int64(lineCounter), Col: 1}, End: ir.Pos{Line: int64(lineCounter), Col: 10}}
 }
 
 func fileOf(fqn string) string {
@@ -37,18 +37,18 @@ func fileOf(fqn string) string {
 }
 
 func exc(fqn string) *ir.Exception {
-	return &ir.Exception{DeclBase: ir.DeclBase{Name: fqn, Span: sp(fqn)}}
+	return &ir.Exception{Name: fqn, Span: sp(fqn)}
 }
 
 // eff は基底の状態の組み込みの効果（`effect fn e(): effects s.op`）。書き込むのはその状態。
 func eff(fqn, state string, op ir.Operation) *ir.Effect {
-	return &ir.Effect{DeclBase: ir.DeclBase{Name: fqn, Span: sp(fqn)},
+	return &ir.Effect{Name: fqn, Span: sp(fqn),
 		Target: ir.BuiltinTarget{State: state, Operation: op}, Writes: []string{state}}
 }
 
 // transition は分類の遷移の効果（`effect fn e(): effects X as from -> to`）。writes は書き込む基底の状態。
 func transition(fqn, of string, from, to ir.CaseSet, writes ...string) *ir.Effect {
-	return &ir.Effect{DeclBase: ir.DeclBase{Name: fqn, Span: sp(fqn)},
+	return &ir.Effect{Name: fqn, Span: sp(fqn),
 		Target: ir.TransitionTarget{Of: of, From: from, To: to}, Writes: writes}
 }
 
@@ -61,15 +61,15 @@ func state(fqn string, shape ir.StateShape, elem ir.Type) *ir.State {
 	case ir.StateNullable:
 		t = ir.Optional(elem)
 	}
-	return &ir.State{DeclBase: ir.DeclBase{Name: fqn, Span: sp(fqn)}, Type: t, Shape: shape, Element: elem}
+	return &ir.State{Name: fqn, Span: sp(fqn), Type: t, Shape: shape, Element: elem}
 }
 
 func scalar(fqn string, base ir.Type) *ir.Scalar {
-	return &ir.Scalar{DeclBase: ir.DeclBase{Name: fqn, Span: sp(fqn)}, Base: base}
+	return &ir.Scalar{Name: fqn, Span: sp(fqn), Base: base}
 }
 
 func model(fqn string, fields ...ir.Field) *ir.Model {
-	m := &ir.Model{DeclBase: ir.DeclBase{Name: fqn, Span: sp(fqn)}}
+	m := &ir.Model{Name: fqn, Span: sp(fqn)}
 	for _, f := range fields {
 		f.Span = sp(fqn + "." + f.Name)
 		m.Fields = append(m.Fields, f)
@@ -86,7 +86,7 @@ func param(name string, t ir.Type) ir.OpParam {
 // leaf は葉の op。effects / throws / decorators は返した値に足す。別の名前空間から呼ぶテストが多いので、
 // export を付けた op として作る。内部の op は internal で作る。
 func leaf(fqn string, returns ir.Type, params ...ir.OpParam) *ir.Op {
-	return &ir.Op{DeclBase: ir.DeclBase{Name: fqn, Span: sp(fqn)}, Exported: true, Params: params, Returns: returns}
+	return &ir.Op{Name: fqn, Span: sp(fqn), Exported: true, Params: params, Returns: returns}
 }
 
 // internal は o を、export のない op（内部の op。docs/check.md「export」）にする。
@@ -119,11 +119,11 @@ func prevents() ir.Relation { return ir.Relation{Kind: ir.Prevents} }
 func keeps() ir.Relation { return ir.Relation{Kind: ir.Keeps} }
 
 func decorator(fqn string, params ...ir.Param) *ir.Decorator {
-	return &ir.Decorator{DeclBase: ir.DeclBase{Name: fqn, Span: sp(fqn)}, Params: params, Targets: []ir.DecoratorTarget{ir.TargetOp}}
+	return &ir.Decorator{Name: fqn, Span: sp(fqn), Params: params, Targets: []ir.DecoratorTarget{ir.TargetOp}}
 }
 
 func catches(mode ir.CatchMode, halts string, exceptions ...string) ir.CatchesClause {
-	return ir.CatchesClause{Exceptions: exceptions, Mode: mode, Halts: halts}
+	return ir.CatchesClause{Exceptions: exceptions, Mode: mode, Halts: ir.Opt(halts)}
 }
 
 func app(fqn string, args ...ir.Arg) ir.Application {
@@ -185,7 +185,7 @@ func matchConst(name, classify string, arms ...ir.MatchArm) ir.Statement {
 
 // matchState は状態を名前で書いた、標準の分類での match の文（`match(s by list){ ... };`）。
 func matchState(state string, shape ir.StateShape, arms ...ir.MatchArm) ir.Statement {
-	return ir.MatchStmt{Match: ir.Match{Subject: ir.ValueSubject{Atom: stateAtom(state)}, Classify: string(shape), Arms: arms}}
+	return ir.MatchStmt{Match: ir.Match{Subject: ir.ValueSubject{Atom: stateAtom(state)}, Classify: ir.Text(shape), Arms: arms}}
 }
 
 // throwArm はアームの本体が `throw E` のアーム。
@@ -231,7 +231,7 @@ func allFiles(p *ir.Program) []string {
 	var user, vocab []string
 	for i := range p.Namespaces {
 		for _, d := range p.Namespaces[i].Decls {
-			f := d.Common().Span.File
+			f := ir.Base(d).Span.File
 			if seen[f] {
 				continue
 			}
@@ -279,7 +279,7 @@ func httpVocab() ir.Namespace {
 	get := decorator("http.get", ir.Param{Name: "path", Type: ir.TypeParam{Types: []ir.Type{ir.String()}}})
 	get.Entry = true
 	get.OuterThrows = []ir.ThrowsClause{{Exceptions: []string{"http.ServerError", "http.NetworkError"}}}
-	return namespace("http", exc("http.ServerError"), exc("http.NetworkError"), post, get)
+	return namespace("http", *exc("http.ServerError"), *exc("http.NetworkError"), *post, *get)
 }
 
 // locatorFor は テストの Span を直す Locator。テストで使うファイル名ごとに十分な行数の中身を持つ FileSet を作る。
@@ -294,7 +294,7 @@ func locatorFor() Locator {
 
 func sigOf(t *testing.T, p *ir.Program, fqn string) ir.Signature {
 	t.Helper()
-	o, ok := p.Lookup(fqn).(*ir.Op)
+	o, ok := ir.As[ir.Op](p.Lookup(fqn))
 	if !ok {
 		t.Fatalf("%s is not an op", fqn)
 	}
@@ -327,7 +327,7 @@ func relOf(t *testing.T, sig ir.Signature, x string, e any) ir.EffectState {
 		}
 	}
 	t.Fatalf("no relation (%s, %s) in %v", x, e, sig.Relations)
-	return ""
+	return nil
 }
 
 func succOf(t *testing.T, sig ir.Signature, e any) ir.EffectState {
@@ -338,7 +338,7 @@ func succOf(t *testing.T, sig ir.Signature, e any) ir.EffectState {
 		}
 	}
 	t.Fatalf("no success effect %s in %v", e, sig.SuccessEffects)
-	return ""
+	return nil
 }
 
 func wantStrings(t *testing.T, what string, got, want []string) {
@@ -402,7 +402,7 @@ func messages(diags []diag.Diagnostic) string {
 func effectNames(effects []ir.EffectRef) []string {
 	out := make([]string, len(effects))
 	for i, e := range effects {
-		out[i] = e.String()
+		out[i] = ir.Text(e)
 	}
 	return out
 }

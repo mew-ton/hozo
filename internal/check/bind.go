@@ -240,7 +240,7 @@ func checkBind5(ix *index, t *bindTable, o *ir.Op, r *reporter) {
 // post / put、single の put）なら状態の要素の型の引数一つ。呼び出し先が引けなければ ok は false。
 func (ix *index) calleeParams(throw string, call *ir.Call) (params []ir.OpParam, what string, ok bool) {
 	if throw != "" {
-		if e, isException := ix.decls[throw].(*ir.Exception); isException {
+		if e, isException := ir.As[ir.Exception](ix.decls[throw]); isException {
 			return e.Params, "throw " + throw + " の引数", true
 		}
 		return nil, "", false
@@ -251,7 +251,7 @@ func (ix *index) calleeParams(throw string, call *ir.Call) (params []ir.OpParam,
 			return o.Params, o.Name + " の呼び出し", true
 		}
 	case ir.ReadCallee:
-		if rd, isRead := ix.decls[callee.Read].(*ir.Read); isRead {
+		if rd, isRead := ir.As[ir.Read](ix.decls[callee.Read]); isRead {
 			return rd.Params, "read " + rd.Name + " の呼び出し", true
 		}
 	case ir.EffectCallee:

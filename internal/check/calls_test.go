@@ -37,14 +37,14 @@ func callsProgram(ops ...ir.Decl) *ir.Program {
 	check := leaf("store.check", nil)
 	check.Throws = []ir.ThrowsClause{throws([]string{"store.Plain"})}
 	decls := []ir.Decl{
-		model("store.User", field("email", ir.String())),
-		state("store.users", ir.StateList, user),
-		state("store.token", ir.StateNullable, ir.String()),
-		state("store.title", ir.StateSingle, ir.String()),
-		create, byEmail, limit, exc("store.Plain"),
-		&ir.Classify{DeclBase: ir.DeclBase{Name: "store.K", Span: sp("store.K")}, Subject: ir.TypeSubject{Type: ir.String()},
-			Cases: []ir.ClassifyCase{{Name: "A"}, {Name: "B"}}, DecidedBy: ir.DecidedByPredicate},
-		check,
+		*model("store.User", field("email", ir.String())),
+		*state("store.users", ir.StateList, user),
+		*state("store.token", ir.StateNullable, ir.String()),
+		*state("store.title", ir.StateSingle, ir.String()),
+		*create, *byEmail, *limit, *exc("store.Plain"),
+		ir.Classify{Name: "store.K", Span: sp("store.K"), Subject: ir.TypeSubject{Type: ir.String()},
+			Cases: []ir.ClassifyCase{{Name: "A"}, {Name: "B"}}, DecidedBy: ir.DecidedPredicate},
+		*check,
 	}
 	return program(nil, namespace("store", append(decls, ops...)...))
 }
@@ -62,7 +62,7 @@ func TestSigStep0Calls(t *testing.T) {
 		cs(directCall("store.token", ir.OpDelete)),
 	)
 	w.Throws = []ir.ThrowsClause{throws([]string{"store.Plain"})}
-	p := callsProgram(w)
+	p := callsProgram(*w)
 	wantCodes(t, Check(p, cfgFor("store")))
 	sig := sigOf(t, p, "store.register")
 	wantStrings(t, "E（read と効果は例外を持たない）", sig.Exceptions, []string{"store.Plain"})
@@ -91,7 +91,7 @@ func TestPureWithCalls(t *testing.T) {
 	onlyEffect := wire("store.add", nil, nil, cs(effectCall("store.createUser", carg("user", nameAtom("u")))))
 	onlyDirect := wire("store.rename", nil, nil, cs(directCall("store.title", ir.OpPut, carg(ir.DirectEffectParam, nameAtom("t")))))
 	viaOp := wire("store.outer", nil, nil, cs(call("store.add")))
-	p := callsProgram(onlyRead, onlyEffect, onlyDirect, viaOp, leaf("store.plain", nil))
+	p := callsProgram(*onlyRead, *onlyEffect, *onlyDirect, *viaOp, *leaf("store.plain", nil))
 	Compute(p)
 	for name, want := range map[string]bool{"store.find": false, "store.add": false, "store.rename": false, "store.outer": false, "store.plain": true, "store.check": true} {
 		if got := sigOf(t, p, name).Pure; got != want {
@@ -112,7 +112,7 @@ func TestThrowArgsReads(t *testing.T) {
 	th.Body = body
 	w := wire("store.guard", nil, nil, matchStmt("store.K", th, arm(nil)))
 	w.Throws = []ir.ThrowsClause{throws([]string{"store.LimitExceeded"})}
-	p := callsProgram(w)
+	p := callsProgram(*w)
 	Compute(p)
 	sig := sigOf(t, p, "store.guard")
 	wantStrings(t, "E", sig.Exceptions, []string{"store.LimitExceeded"})
@@ -141,7 +141,7 @@ func TestBind4Callees(t *testing.T) {
 	)
 	w.Throws = []ir.ThrowsClause{throws([]string{"store.LimitExceeded", "store.Plain"})}
 	// bind token は string の位置に当たるが、read の引数は埋めない
-	p := callsProgram(w)
+	p := callsProgram(*w)
 	p.Binds = []ir.Bind{bind("store", "store.token", "store", false)}
 	b4 := withCode(Check(p, cfgFor("store")), "BIND-4")
 	want := []string{"email", "user", "user.email", "value", "value", "value", "wait"}
@@ -157,7 +157,7 @@ func TestBind4Callees(t *testing.T) {
 		wantStrings(t, sprintf("BIND-4 #%d missing", i), got, []string{want[i]})
 	}
 	// op でない呼び出し先の Call.bound は、いつも空
-	for _, st := range p.Lookup("store.w").(*ir.Op).Body.Statements {
+	for _, st := range ir.Must[ir.Op](p.Lookup("store.w")).Body.Statements {
 		if c, ok := st.(ir.ValStmt); ok {
 			if b := c.Expr.(ir.CallExpr).Call.Bound; len(b) != 0 {
 				t.Errorf("read の呼び出しの bound = %v", b)

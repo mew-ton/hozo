@@ -153,7 +153,7 @@ func fileOf(fqn string) string {
 
 // conf は単位 index での名前空間の設定（基底は go、out と dir は dir）。
 func conf(index int, dir string) ir.NamespaceConfig {
-	return ir.NamespaceConfig{Index: index, Language: "go", Base: "go", Out: dir, Dir: dir, Transpilers: []string{"go"},
+	return ir.NamespaceConfig{Index: int64(index), Language: "go", Base: "go", Out: dir, Dir: dir, Transpilers: []string{"go"},
 		Options: map[string]map[string]any{"go": {"module": "example.com/app"}}, Seams: map[string]string{}}
 }
 
@@ -165,13 +165,13 @@ func viewOf(viewer string, nss ...ir.Namespace) *ir.View {
 	var files []string
 	for _, ns := range nss {
 		for _, d := range ns.Decls {
-			if f := d.Common().Span.File; !seen[f] {
+			if f := ir.Base(d).Span.File; !seen[f] {
 				seen[f] = true
 				files = append(files, f)
 			}
 		}
 	}
 	c := conf(1, "gen/"+viewer)
-	return &ir.View{Version: ir.Version, Viewer: viewer, Config: c, Files: files, Program: p,
+	return &ir.View{Version: ir.Version, Viewer: viewer, Config: c, Files: files, Program: *(p),
 		Namespaces: map[string][]ir.NamespaceConfig{viewer: {c}}}
 }

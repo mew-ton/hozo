@@ -16,7 +16,7 @@ type reader struct{}
 // Read は、仕様の、すべての名前空間の scalar と model のフィールドに付いた制約を読み解いて、診断を返す
 // （docs/plugin-valid.md「対象」「診断」）。warning は、返さない。
 func (reader) Read(req *plugin.ReadRequest) (*plugin.ReadResponse, error) {
-	return &plugin.ReadResponse{Errors: validvocab.Check(req.Spec.Program)}, nil
+	return &plugin.ReadResponse{Errors: validvocab.Check(&req.Spec.Program)}, nil
 }
 
 func main() {

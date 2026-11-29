@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/mew-ton/hozo/internal/diag"
@@ -313,4 +314,28 @@ func qualify(ns, name string) string {
 type building = any
 
 // frozen は、組み立て終えた宣言 b を、Program に入れる値にする。
-func frozen(b building) ir.Decl { return b.(ir.Decl) }
+func frozen(b building) ir.Decl {
+	switch x := b.(type) {
+	case *ir.Model:
+		return *x
+	case *ir.Scalar:
+		return *x
+	case *ir.Union:
+		return *x
+	case *ir.State:
+		return *x
+	case *ir.Exception:
+		return *x
+	case *ir.Effect:
+		return *x
+	case *ir.Read:
+		return *x
+	case *ir.Classify:
+		return *x
+	case *ir.Decorator:
+		return *x
+	case *ir.Op:
+		return *x
+	}
+	panic(fmt.Sprintf("sema: 組み立てた宣言でない値 %T", b))
+}

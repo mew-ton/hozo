@@ -216,7 +216,7 @@ func splitRoundTrip(t *testing.T, v *ir.View, want []byte) {
 	if bytes.Contains(specJSON, []byte(`$`+`"`)) && bytes.Contains(specJSON, []byte(`"name":"`+v.Viewer+`.`)) {
 		for i := range spec.Program.Namespaces {
 			for _, d := range spec.Program.Namespaces[i].Decls {
-				if m, ok := d.(*ir.Model); ok && m.SynthesizedFrom != "" && strings.Contains(m.Name, "$") {
+				if m, ok := ir.As[ir.Model](d); ok && m.SynthesizedFrom != nil && strings.Contains(m.Name, "$") {
 					t.Errorf("%s: Spec の Program に、合成した model %s が残っている", v.Viewer, m.Name)
 				}
 			}

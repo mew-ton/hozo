@@ -188,7 +188,7 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 		}
 		for i := range p.Namespaces {
 			for _, d := range p.Namespaces[i].Decls {
-				if x, ok := d.(*ir.Exception); ok {
+				if x, ok := ir.As[ir.Exception](d); ok {
 					r.checkExceptionShape(x)
 				}
 			}
@@ -274,7 +274,7 @@ func display(t ir.Type) string {
 	if t == nil {
 		return ""
 	}
-	return t.String()
+	return ir.Text(t)
 }
 
 // Routes は、名前空間 namespace の op のうち、target が真のもの（nil なら、すべて）を宣言順に見て、経路を返し、診断を集める
@@ -287,7 +287,7 @@ func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 	var routes []Route
 	taken := map[string]string{} // "<メソッド> <パス>" → 先に使った op
 	for _, d := range ns.Decls {
-		op, ok := d.(*ir.Op)
+		op, ok := ir.As[ir.Op](d)
 		if !ok || target != nil && !target(op) {
 			continue
 		}
@@ -311,7 +311,7 @@ func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 		case 0:
 		case 1:
 			if ref, isRef := op.Params[0].Type.(ir.RefType); isRef {
-				model, _ = r.p.Lookup(ref.Target).(*ir.Model)
+				model, _ = ir.As[ir.Model](r.p.Lookup(ref.Target))
 			}
 			if model != nil && model.Index != nil {
 				model = nil // インデックスの model は、フィールドを持たないので、入力の model にできない
@@ -389,7 +389,7 @@ func Statuses(p *ir.Program, routes []Route) []ExceptionStatus {
 				continue
 			}
 			seen[fqn] = true
-			x, ok := p.Lookup(fqn).(*ir.Exception)
+			x, ok := ir.As[ir.Exception](p.Lookup(fqn))
 			if !ok {
 				continue
 			}
@@ -434,16 +434,16 @@ func (r *Reader) coreOf(t ir.Type) (ir.CoreName, bool) {
 		case ir.CoreType:
 			return x.Name, true
 		case ir.RefType:
-			s, ok := r.p.Lookup(x.Target).(*ir.Scalar)
+			s, ok := ir.As[ir.Scalar](r.p.Lookup(x.Target))
 			if !ok {
-				return "", false
+				return nil, false
 			}
 			t = s.Base
 		default:
-			return "", false
+			return nil, false
 		}
 	}
-	return "", false
+	return nil, false
 }
 
 // inputs は、入力の model m のフィールドの読み方（フィールドの順）。model ごとに一度だけ調べ、診断も一度だけ返す。
@@ -519,7 +519,7 @@ func (r *Reader) wholeModel(t ir.Type) *ir.Model {
 	if !ok {
 		return nil
 	}
-	m, _ := r.p.Lookup(ref.Target).(*ir.Model)
+	m, _ := ir.As[ir.Model](r.p.Lookup(ref.Target))
 	if m != nil && m.Index != nil {
 		// インデックスの model は、フィールドを持たないので、全体の形にできない（docs/plugin-http.md「対象」）
 		return nil
@@ -629,7 +629,7 @@ func (r *Reader) checkDefault(m *ir.Model, f *ir.Field, lit ir.Literal) {
 	// HTTP-14
 	if !r.assignable(lit, f.Type) {
 		r.errorf(CodeDefault, m.Name, "model %s のフィールド %s の @%s のリテラル %s（%s）は、型 %s に渡せない",
-			m.Name, f.Name, Default, literalDisplay(lit), lit.Kind(), display(f.Type))
+			m.Name, f.Name, Default, literalDisplay(lit), ir.KindOf(lit), display(f.Type))
 		return
 	}
 	// HTTP-15
@@ -685,7 +685,7 @@ func literalDisplay(lit ir.Literal) string {
 	case ir.BooleanLiteral:
 		return strconv.FormatBool(x.Value)
 	case ir.DurationLiteral:
-		return x.Value.String()
+		return x.Duration().String()
 	}
 	return "nil"
 }
@@ -718,16 +718,16 @@ func (r *Reader) unionsIn(t ir.Type, visited map[string]bool) []*wireUnion {
 		}
 		visited[x.Target] = true
 		switch d := r.p.Lookup(x.Target).(type) {
-		case *ir.Union:
+		case ir.Union:
 			if d.Variant != ir.UnionArms {
 				return nil
 			}
-			out := []*wireUnion{r.wireUnion(d)}
+			out := []*wireUnion{r.wireUnion(&d)}
 			for _, a := range d.Arms {
 				out = append(out, r.unionsIn(a.Type, visited)...)
 			}
 			return out
-		case *ir.Model:
+		case ir.Model:
 			var out []*wireUnion
 			for _, f := range d.Fields {
 				out = append(out, r.unionsIn(f.Type, visited)...)
@@ -757,15 +757,15 @@ func (r *Reader) constsIn(t ir.Type, visited map[string]bool) {
 		}
 		visited[x.Target] = true
 		switch d := r.p.Lookup(x.Target).(type) {
-		case *ir.Union:
+		case ir.Union:
 			for _, a := range d.Arms {
 				r.constsIn(a.Type, visited)
 			}
-		case *ir.Model:
+		case ir.Model:
 			for _, f := range d.Fields {
 				if _, direct := f.Type.(ir.LiteralType); direct && !r.constOf[d.Name] {
 					r.constOf[d.Name] = true
-					r.consts = append(r.consts, d)
+					r.consts = append(r.consts, &d)
 				}
 			}
 			for _, f := range d.Fields {

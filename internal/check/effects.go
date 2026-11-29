@@ -64,7 +64,7 @@ func checkState2(ix *index, o *ir.Op, ns string, r *reporter) {
 			if cl.Mode != ir.Halts {
 				continue
 			}
-			for _, h := range subst(cl.Halts) {
+			for _, h := range subst(ir.Val(cl.Halts)) {
 				if ix.effect(h) != nil && ix.namespaceOf(h) != ns {
 					r.errorAt("STATE-2", app.Span, sprintf("@%s は効果 %s を起こすが、%s は名前空間 %s の持ち主ではない", shortName(app.Decorator), h, o.Name, ix.namespaceOf(h)))
 				}

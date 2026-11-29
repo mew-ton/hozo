@@ -45,7 +45,7 @@ const (
 func Emit(req *plugin.EmitRequest, stderr io.Writer) ([]plugin.File, []plugin.Diagnostic) {
 	view := req.View
 	e := &emitter{view: view, stderr: stderr}
-	if view.Program == nil || view.Program.Namespace(view.Viewer) == nil {
+	if view.Program.Namespace(view.Viewer) == nil {
 		e.errorf(codeInternal, "", "View に、名前空間 %s の Program がない", view.Viewer)
 		return nil, e.errs
 	}
@@ -58,13 +58,13 @@ func Emit(req *plugin.EmitRequest, stderr io.Writer) ([]plugin.File, []plugin.Di
 		e.errorf(codeOption, "", "トランスパイラ go へのオプションを読めない: %v", err)
 	}
 	for _, key := range unknown {
-		e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ go へのオプションに、知らないキー %s がある（あるのは module）", view.Config.Index, key)
+		e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ go へのオプションに、知らないキー %s がある（あるのは module）", int(view.Config.Index), key)
 	}
 	// GO-8
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
-			e.errorf(codeNoModule, "", "名前空間 %s の出力（%d 番目の [[emit]]）に、Go のモジュールの名前がない: hozo.toml の [options.go] に、module = \"<go.mod の module と同じ名前>\" を書く（%v）", view.Viewer, view.Config.Index, err)
+			e.errorf(codeNoModule, "", "名前空間 %s の出力（%d 番目の [[emit]]）に、Go のモジュールの名前がない: hozo.toml の [options.go] に、module = \"<go.mod の module と同じ名前>\" を書く（%v）", view.Viewer, int(view.Config.Index), err)
 		} else {
 			e.errorf(codeInternal, "", "名前空間 %s の出力先 %q の import パスを求められない: %v", view.Viewer, view.Config.Dir, err)
 		}
@@ -145,7 +145,7 @@ func (e *emitter) errorf(code, at, format string, args ...any) {
 
 // prepare は、View から、生成の間ずっと使う表を作る。
 func (e *emitter) prepare() {
-	e.p = e.view.Program
+	e.p = &e.view.Program
 	e.ns = e.p.Namespace(e.view.Viewer)
 	e.shape = golang.ShapeOf(e.view)
 	e.declNS = map[string]string{}
@@ -154,8 +154,8 @@ func (e *emitter) prepare() {
 			if d == nil {
 				continue
 			}
-			if _, dup := e.declNS[d.Common().Name]; !dup {
-				e.declNS[d.Common().Name] = e.p.Namespaces[i].Name
+			if _, dup := e.declNS[ir.Base(d).Name]; !dup {
+				e.declNS[ir.Base(d).Name] = e.p.Namespaces[i].Name
 			}
 		}
 	}
@@ -178,9 +178,9 @@ func (e *emitter) prepare() {
 	// IR には来ない（read の宛先も、効果の宛先も、宣言した名前空間の状態）
 	for _, d := range e.ns.Decls {
 		switch d.(type) {
-		case *ir.Read, *ir.Effect:
-			if _, placed := e.unitOf[d.Common().Name]; !placed {
-				e.errorf(codeInternal, d.Common().Name, "%s %s の宛先の状態の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", d.Kind(), d.Common().Name, e.view.Viewer)
+		case ir.Read, ir.Effect:
+			if _, placed := e.unitOf[ir.Base(d).Name]; !placed {
+				e.errorf(codeInternal, ir.Base(d).Name, "%s %s の宛先の状態の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", ir.KindOf(d), ir.Base(d).Name, e.view.Viewer)
 			}
 		}
 	}
@@ -210,7 +210,7 @@ func (e *emitter) prepare() {
 	}
 	sort.Strings(seamed)
 	for _, fqn := range seamed {
-		if d, ok := e.lookup(fqn).(*ir.Decorator); ok && d.Body != nil {
+		if d, ok := ir.As[ir.Decorator](e.lookup(fqn)); ok && d.Body != nil {
 			e.errorf(codeSeamOnBody, fqn, "デコレータ %s は、本体を持つ（包み方が、仕様にある）のに、トランスパイラ %s が、継ぎ目を宣言している。本体をなくすか、継ぎ目の宣言をやめる", fqn, e.view.Config.Seams[fqn])
 		}
 	}
@@ -226,19 +226,19 @@ func (e *emitter) lookup(fqn string) ir.Decl { return e.p.Lookup(fqn) }
 
 // op は FQN の op。op でなければ nil。
 func (e *emitter) op(fqn string) *ir.Op {
-	o, _ := e.lookup(fqn).(*ir.Op)
+	o, _ := ir.As[ir.Op](e.lookup(fqn))
 	return o
 }
 
 // read は FQN の read。read でなければ nil。
 func (e *emitter) read(fqn string) *ir.Read {
-	r, _ := e.lookup(fqn).(*ir.Read)
+	r, _ := ir.As[ir.Read](e.lookup(fqn))
 	return r
 }
 
 // effect は FQN の効果。効果でなければ nil。
 func (e *emitter) effect(fqn string) *ir.Effect {
-	x, _ := e.lookup(fqn).(*ir.Effect)
+	x, _ := ir.As[ir.Effect](e.lookup(fqn))
 	return x
 }
 
@@ -270,9 +270,9 @@ func (e *emitter) checkInnerDir() {
 		// 型のパッケージ types と、子の名前空間 N.types（plugins/go/spec/go.hozo の Requirement.Layout の「型のパッケージ」）
 		child := e.view.Viewer + ".types"
 		for _, c := range e.view.Namespaces[child] {
-			if c.Index == e.view.Config.Index {
+			if int(c.Index) == int(e.view.Config.Index) {
 				e.errorf(codeInnerDir, "", "名前空間 %s は関数を持つので、型を、型のパッケージのフォルダ %s に置くが、同じ単位（%d 番目の [[emit]]）が出力する子の名前空間 %s の出力先と重なる",
-					e.view.Viewer, e.layout.TypesDir, c.Index, child)
+					e.view.Viewer, e.layout.TypesDir, int(c.Index), child)
 				break
 			}
 		}
@@ -282,7 +282,7 @@ func (e *emitter) checkInnerDir() {
 	}
 	child := e.view.Viewer + ".inner"
 	for _, c := range e.view.Namespaces[child] {
-		if c.Index != e.view.Config.Index {
+		if int(c.Index) != int(e.view.Config.Index) {
 			continue
 		}
 		at := ""
@@ -293,7 +293,7 @@ func (e *emitter) checkInnerDir() {
 			}
 		}
 		e.errorf(codeInnerDir, at, "名前空間 %s は内部の op を持つので、定義を内側のフォルダ %s に置くが、同じ単位（%d 番目の [[emit]]）が出力する子の名前空間 %s の出力先と重なる",
-			e.view.Viewer, e.layout.DefDir, c.Index, child)
+			e.view.Viewer, e.layout.DefDir, int(c.Index), child)
 		return
 	}
 }

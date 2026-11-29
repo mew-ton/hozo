@@ -10,14 +10,14 @@ import (
 func typesView() *ir.View {
 	v := viewOf("server",
 		namespace("server",
-			model("server.User"), scalar("server.Email", ir.String()), scalar("server.Count", ir.Int()),
-			scalar("server.When", ir.Datetime()), scalar("server.Alias", ir.Ref("server.Email")), scalar("server.Flag", ir.Boolean()),
-			union("server.Page", ir.UnionArm{Name: "Ready", Type: ir.Ref("server.Page.Ready")}),
-			model("server.Page.Ready"),
+			*model("server.User"), *scalar("server.Email", ir.String()), *scalar("server.Count", ir.Int()),
+			*scalar("server.When", ir.Datetime()), *scalar("server.Alias", ir.Ref("server.Email")), *scalar("server.Flag", ir.Boolean()),
+			*union("server.Page", ir.UnionArm{Name: "Ready", Type: ir.Ref("server.Page.Ready")}),
+			*model("server.Page.Ready"),
 			// インデックスの model: Go では、名前付きのマップの型（nil が「なし」）
-			&ir.Model{DeclBase: ir.DeclBase{Name: "server.Counts"}, Fields: []ir.Field{}, Index: &ir.ModelIndex{Name: "name", Key: ir.String(), Value: ir.Int()}},
+			ir.Model{Name: "server.Counts", Fields: []ir.Field{}, Index: &ir.ModelIndex{Name: "name", Key: ir.String(), Value: ir.Int()}},
 		),
-		namespace("type", model("type.Session"), scalar("type.Token", ir.String()), union("type.Shape")),
+		namespace("type", *model("type.Session"), *scalar("type.Token", ir.String()), *union("type.Shape")),
 	)
 	v.Namespaces["type"] = []ir.NamespaceConfig{conf(2, "gen/type")}
 	return v
@@ -85,7 +85,7 @@ func TestGoType(t *testing.T) {
 }
 
 func TestIsNillable(t *testing.T) {
-	p := typesView().Program
+	p := &typesView().Program
 	for _, tt := range []struct {
 		t    ir.Type
 		want bool
@@ -139,10 +139,10 @@ func TestRowDisplay(t *testing.T) {
 		e    *ir.Effect
 		want string
 	}{
-		{effect(ir.OpPost, &ir.RowTransition{Param: "order", Classify: "shop.Stage", To: "Accepted"}), "as shop.Stage.Accepted"},
-		{effect(ir.OpPut, &ir.RowTransition{Param: "order", Classify: "shop.Stage", To: "InProduction"}), "as shop.Stage.InProduction"},
+		{effect(ir.OpPost, &ir.RowTransition{Param: "order", Classify: ir.Opt("shop.Stage"), To: ir.Opt("Accepted")}), "as shop.Stage.Accepted"},
+		{effect(ir.OpPut, &ir.RowTransition{Param: "order", Classify: ir.Opt("shop.Stage"), To: ir.Opt("InProduction")}), "as shop.Stage.InProduction"},
 		{effect(ir.OpPut, &ir.RowTransition{Param: "order"}), "as else"},
-		{effect(ir.OpDelete, &ir.RowTransition{Param: "order", Classify: "shop.Life", To: "Absent"}), "as shop.Life.Absent"},
+		{effect(ir.OpDelete, &ir.RowTransition{Param: "order", Classify: ir.Opt("shop.Life"), To: ir.Opt("Absent")}), "as shop.Life.Absent"},
 		// 行の遷移を持たない効果と、宛先が組み込みの効果でない効果は ""
 		{effect(ir.OpPut, nil), ""},
 		{&ir.Effect{Target: ir.TransitionTarget{Of: "shop.Checkout"}, Row: &ir.RowTransition{Param: "order"}}, ""},

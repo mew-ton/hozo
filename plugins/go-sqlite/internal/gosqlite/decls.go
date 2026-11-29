@@ -65,7 +65,7 @@ func conditions(t *table, conds []dbvocab.Condition) []condition {
 // 付けていない read には、何も出さない（warning も出さない）。
 func (e *emitter) collectReads() {
 	for _, d := range e.ns.Decls {
-		decl, ok := d.(*ir.Read)
+		decl, ok := ir.As[ir.Read](d)
 		if !ok {
 			continue
 		}
@@ -118,7 +118,7 @@ func goLiteral(lit ir.Literal, c *column) string {
 // @db.conflict が名指ししていない例外がある（このトランスパイラは、それを投げるコードを出せない。位置は効果）。
 func (e *emitter) collectEffects() {
 	for _, d := range e.ns.Decls {
-		decl, ok := d.(*ir.Effect)
+		decl, ok := ir.As[ir.Effect](d)
 		if !ok {
 			continue
 		}

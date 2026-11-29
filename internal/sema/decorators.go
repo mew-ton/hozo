@@ -60,7 +60,7 @@ func (k siteKind) target() (ir.DecoratorTarget, bool) {
 	case siteCase:
 		return ir.TargetCase, true
 	}
-	return "", false
+	return nil, false
 }
 
 // appSite はデコレータの適用を下ろす場所。宣言の表がそろってから（lowerApplications）下ろす。
@@ -143,7 +143,7 @@ func (a *analyzer) carry(site *opSite, app ir.Application, d *ast.Decorator) {
 				continue
 			}
 			op.Carried.Reads = append(op.Carried.Reads, read)
-			if rs := a.syms[read.String()]; rs != nil && rs.ns != site.sym.ns {
+			if rs := a.syms[ir.Text(read)]; rs != nil && rs.ns != site.sym.ns {
 				a.errorf("READS-1", d.Span, "op %s に、デコレータ %s が別の名前空間の%sを reads として運んでいる（デコレータの処理が読めるのは、付いた op の名前空間 %s の状態だけ。別の名前空間の状態は、その名前空間の op を通して読む）", name, dec.Name, readRefText(read), nsName(site.sym.ns))
 			}
 		}
@@ -268,7 +268,7 @@ func (a *analyzer) lowerApplication(d *ast.Decorator, site *appSite) (ir.Applica
 		if !ok {
 			return ir.Application{}, false
 		}
-		app.Decorator, app.Via = generic.Name, dec.Name
+		app.Decorator, app.Via = generic.Name, ir.Opt(dec.Name)
 		app.Args = append([]ir.Arg{}, dec.Alias.Args...)
 		if len(d.Args) > 0 {
 			a.errorf("DEC-11", d.Span, "名前付きデコレータ %s は引数を固定しているので、引数を渡せない", dec.Name)
@@ -291,7 +291,7 @@ func takesOneString(dec *ir.Decorator) bool {
 		return false
 	}
 	core, ok := pt.Types[0].(ir.CoreType)
-	return ok && core.Name == "string"
+	return ok && core.Name == ir.CoreString
 }
 
 // aliasTarget は名前付きデコレータの汎用デコレータ。別名の別名（DEC-12）なら ok は false。
@@ -332,8 +332,8 @@ func (a *analyzer) checkDEC1(dec *ir.Decorator, site *appSite, d *ast.Decorator)
 // caseKindString は、分類のケースの絞りを、もとの形（case of …）で書く（docs/grammar.md「decorator の宣言」）。
 func caseKindString(k ir.CaseKind) string {
 	switch {
-	case k.Classify != "":
-		return "case of " + k.Classify
+	case k.Classify != nil:
+		return "case of " + ir.Val(k.Classify)
 	case k.Subject != nil:
 		return "case of " + typeName(k.Subject)
 	}
@@ -345,7 +345,7 @@ func targetsString(dec *ir.Decorator) string {
 	cases := 0
 	for _, t := range dec.Targets {
 		if t != ir.TargetCase || cases >= len(dec.CaseTargets) {
-			names = append(names, string(t))
+			names = append(names, ir.Text(t))
 			continue
 		}
 		// 宣言の書き方（docs/grammar.md「decorator の宣言」の CaseKind）
@@ -743,8 +743,9 @@ func typesString(ts []ir.Type) string {
 func (a *analyzer) lowerDecoratorDecl(s *symbol, d *ast.DecoratorDecl, sc *scope) building {
 	dec := &ir.Decorator{Entry: d.Entry, Hint: d.Hint, Repeatable: d.Repeatable, Fn: d.Fn}
 	if d.Alias != nil {
-		dec.DeclBase = a.base(s, d.Doc, d.Span, docContext{})
-		a.addSite(d.Decorators, siteDecorator, sc, &dec.DeclBase.Decorators)
+		b := a.base(s, d.Doc, d.Span, docContext{})
+		dec.Name, dec.Description, dec.Decorators, dec.Span = b.Name, b.Description, b.Decorators, b.Span
+		a.addSite(d.Decorators, siteDecorator, sc, &dec.Decorators)
 		dec.Alias = a.lowerAlias(s, d.Alias, sc)
 		return dec
 	}
@@ -758,8 +759,9 @@ func (a *analyzer) lowerDecoratorDecl(s *symbol, d *ast.DecoratorDecl, sc *scope
 		params.types[p.Name.Name] = param.Type
 		dec.Params = append(dec.Params, param)
 	}
-	dec.DeclBase = a.base(s, d.Doc, d.Span, docContext{params: setOf(params.params), hasParams: true})
-	a.addSite(d.Decorators, siteDecorator, sc, &dec.DeclBase.Decorators)
+	b := a.base(s, d.Doc, d.Span, docContext{params: setOf(params.params), hasParams: true})
+	dec.Name, dec.Description, dec.Decorators, dec.Span = b.Name, b.Description, b.Decorators, b.Span
+	a.addSite(d.Decorators, siteDecorator, sc, &dec.Decorators)
 	dec.Targets = lowerTargets(d.For)
 	if d.Fn {
 		dec.Targets = []ir.DecoratorTarget{ir.TargetOp}
@@ -930,7 +932,7 @@ func (a *analyzer) lowerCaseKind(k *ast.CaseKind, sc *scope) ir.CaseKind {
 				return out
 			}
 			if r.sym.kind == kindClassify {
-				out.Classify = r.sym.fqn
+				out.Classify = ir.Opt(r.sym.fqn)
 				return out
 			}
 			out.Subject = ir.Ref(r.sym.fqn)
@@ -952,7 +954,7 @@ func (a *analyzer) lowerAnyType(t *ast.AnyType, sc *scope) ir.ParamType {
 		}
 		return ir.AnyParam{Of: ir.AnyClassifyCase, Case: &k}
 	}
-	ap := ir.AnyParam{Of: ir.AnyOf(t.Kind.String())}
+	ap := ir.AnyParam{Of: ir.MustParse[ir.AnyOf](t.Kind.String())}
 	if t.On != nil {
 		if r, ok := a.resolve(t.On.State, sc, acState); ok {
 			ap.On = &ir.EffectOn{State: r.sym.fqn, Operation: operationOf(t.On.Op)}
@@ -973,7 +975,7 @@ func lowerTargets(for_ []*ast.Target) []ir.DecoratorTarget {
 				out = append(out, ir.TargetCase)
 				continue
 			}
-			out = append(out, ir.DecoratorTarget(t.Kind.String()))
+			out = append(out, ir.MustParse[ir.DecoratorTarget](t.Kind.String()))
 		}
 	}
 	return out
@@ -981,15 +983,15 @@ func lowerTargets(for_ []*ast.Target) []ir.DecoratorTarget {
 
 // lowerCatches は catches の一節。halts の効果は effect か any effect の引数。
 func (a *analyzer) lowerCatches(c *ast.CatchesClause, sc *scope) ir.CatchesClause {
-	cc := ir.CatchesClause{Exceptions: a.lowerExceptionRefs(c.Exceptions, sc), Mode: ir.CatchMode(c.Outcome.String())}
+	cc := ir.CatchesClause{Exceptions: a.lowerExceptionRefs(c.Exceptions, sc), Mode: ir.MustParse[ir.CatchMode](c.Outcome.String())}
 	if c.Outcome == ast.Halts && c.Halts != nil {
 		if r, ok := a.resolve(*c.Halts, sc, acHaltsPos); ok {
 			if r.kind == rDecoParam {
 				if a.checkAnyParam(sc, r.name, ir.AnyEffect, c.Halts.Span) {
-					cc.Halts = "$param:" + r.name
+					cc.Halts = ir.Opt("$param:" + r.name)
 				}
 			} else {
-				cc.Halts = r.sym.fqn
+				cc.Halts = ir.Opt(r.sym.fqn)
 			}
 		}
 	}

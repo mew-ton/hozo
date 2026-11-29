@@ -118,7 +118,7 @@ func pureOpsHaveTheSameShape(t *testing.T) {
 			for _, v := range views {
 				for i := range v.Program.Namespaces {
 					for _, d := range v.Program.Namespaces[i].Decls {
-						if o, ok := d.(*ir.Op); ok {
+						if o, ok := ir.As[ir.Op](d); ok {
 							o.Signature.Pure = pure
 							ops++
 						}

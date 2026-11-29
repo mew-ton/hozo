@@ -257,7 +257,7 @@ func TestInternal(t *testing.T) {
 	view := loadViews(t, "statements")[0]
 	for name, v := range map[string]*ir.View{
 		"Program がない":          {Version: ir.Version, Viewer: "app", Config: view.Config},
-		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: view.Program},
+		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: *(&view.Program)},
 	} {
 		files, diags := Emit(request(v), nil)
 		if len(files) != 0 || len(diags) != 1 || diags[0].Code != codeInternal {

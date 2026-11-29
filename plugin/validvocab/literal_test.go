@@ -25,7 +25,7 @@ func dec(v float64) ir.Literal { return ir.FloatLiteral{Value: v} }
 
 // constrainedScalar は、制約の付いた scalar。
 func constrainedScalar(fqn string, base ir.Type, apps ...ir.Application) *ir.Scalar {
-	return &ir.Scalar{DeclBase: ir.DeclBase{Name: fqn, Decorators: apps}, Base: base}
+	return &ir.Scalar{Name: fqn, Decorators: apps, Base: base}
 }
 
 // constrainedField は、制約の付いたフィールド。
@@ -36,14 +36,14 @@ func constrainedField(name string, t ir.Type, apps ...ir.Application) *ir.Field 
 func TestCheckLiteral(t *testing.T) {
 	p := program(map[string][]ir.Decl{
 		"type": {
-			constrainedScalar("type.Page", ir.Int(), app("valid.min", "value", num(1))),
-			constrainedScalar("type.SmallPage", ir.Ref("type.Page"), app("valid.max", "value", num(10))),
-			constrainedScalar("type.Ratio", ir.Float(), app("valid.min", "value", dec(0)), app("valid.max", "value", dec(1))),
-			constrainedScalar("type.Name", ir.String(), app("valid.length", "min", num(1), "max", num(3))),
-			constrainedScalar("type.Email", ir.String(), app("valid.format", "name", str("email"))),
-			constrainedScalar("type.Plain", ir.String()),
+			*constrainedScalar("type.Page", ir.Int(), app("valid.min", "value", num(1))),
+			*constrainedScalar("type.SmallPage", ir.Ref("type.Page"), app("valid.max", "value", num(10))),
+			*constrainedScalar("type.Ratio", ir.Float(), app("valid.min", "value", dec(0)), app("valid.max", "value", dec(1))),
+			*constrainedScalar("type.Name", ir.String(), app("valid.length", "min", num(1), "max", num(3))),
+			*constrainedScalar("type.Email", ir.String(), app("valid.format", "name", str("email"))),
+			*constrainedScalar("type.Plain", ir.String()),
 			// 標準でない valid の制約は、中身を人が書く: ここでは確かめない
-			constrainedScalar("type.Code", ir.String(), app("valid.checkDigit")),
+			*constrainedScalar("type.Code", ir.String(), app("valid.checkDigit")),
 		},
 	}, "type")
 	fieldMin := app("valid.min", "value", num(5))
@@ -112,7 +112,7 @@ func TestCheckLiteral(t *testing.T) {
 		t.Errorf("フィールドがなければ、何も返さない: %+v", got)
 	}
 	// 自分を元に持つ scalar（hozoc の検査が通さないもの）でも、止まる
-	loop := program(map[string][]ir.Decl{"x": {constrainedScalar("x.A", ir.Ref("x.A"), fieldMin)}}, "x")
+	loop := program(map[string][]ir.Decl{"x": {*constrainedScalar("x.A", ir.Ref("x.A"), fieldMin)}}, "x")
 	if got := CheckLiteral(loop, constrainedField("f", ir.Ref("x.A")), num(0)); len(got) != 1 {
 		t.Errorf("自分を元に持つ scalar: %+v", got)
 	}

@@ -31,13 +31,13 @@ func entryLines(t *testing.T, src, entry string, units ...string) []string {
 		return []string{"blocked " + e.Blocked}
 	}
 	line := func(s ir.EntrySource) string {
-		out := s.Exception + " " + string(s.Kind) + " " + s.Label
+		out := s.Exception + " " + ir.Text(s.Kind) + " " + s.Label
 		if s.Why != "" {
 			return out + " human"
 		}
 		out += " made"
 		for _, st := range s.Steps {
-			at := string(st.Kind) + " " + st.Name
+			at := ir.Text(st.Kind) + " " + st.Name
 			if st.Decorator != "" {
 				at += "@" + st.Decorator
 			}

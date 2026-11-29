@@ -181,7 +181,7 @@ func (c *computer) checkArmPair(a, b *armInfo, first bool, at ir.Span, loopVar s
 func joinEffects(es []ir.EffectRef) string {
 	names := make([]string, len(es))
 	for i, e := range es {
-		names[i] = e.String()
+		names[i] = ir.Text(e)
 	}
 	return strings.Join(names, ", ")
 }
@@ -302,5 +302,5 @@ func sameAtom(x, y ir.Atom) bool {
 
 // sameType は、二つの型が等しいか（docs/types.md「等しい」）。型は、正規化した後なので、表示の文字列で比べる。
 func sameType(a, b ir.Type) bool {
-	return a != nil && b != nil && a.String() == b.String()
+	return a != nil && b != nil && ir.Text(a) == ir.Text(b)
 }

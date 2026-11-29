@@ -81,7 +81,7 @@ func TestEmit(t *testing.T) {
 		if r.Protocol != ir.Version || r.Direction != "emit" || r.Transpiler != "go-cli" {
 			t.Errorf("request header = %q %q %q", r.Protocol, r.Direction, r.Transpiler)
 		}
-		if r.View == nil || r.View.Viewer != "cli" || r.View.Version != ir.Version || r.View.Program == nil {
+		if r.View == nil || r.View.Viewer != "cli" || r.View.Version != ir.Version {
 			t.Errorf("view not decoded: %+v", r.View)
 		}
 		return &EmitResponse{Files: []File{{Path: "cli/cli.go", Content: "package cli\n"}}}, nil
@@ -126,7 +126,7 @@ func TestRunEmitBatch(t *testing.T) {
 			decls = len(ns.Decls)
 		}
 		calls = append(calls, fmt.Sprintf("%s@%s dir=%s a.decls=%d", r.Transpiler, r.View.Viewer, r.View.Config.Dir, decls))
-		programs = append(programs, r.View.Program)
+		programs = append(programs, &r.View.Program)
 		if r.View.Version != ir.Version || len(r.View.Namespaces) != 2 || len(r.View.Files) != 1 {
 			t.Errorf("View が、spec と view を合わせたものでない: %+v", r.View)
 		}
@@ -183,7 +183,7 @@ func TestRunIgnoresUnknownFields(t *testing.T) {
 			ir.Version, extra, ir.Version, config, ir.Version, decl(extra), extra, extra, extra, config, extra, extra)
 	}
 	h := &fake{emit: func(r *EmitRequest) (*EmitResponse, error) {
-		m, _ := r.View.Program.Lookup("a.M").(*ir.Model)
+		m, _ := ir.As[ir.Model](r.View.Program.Lookup("a.M"))
 		if m == nil || len(m.Fields) != 1 || m.Fields[0].Name != "id" || r.View.Config.Dir != "gen/a" || len(r.View.Namespaces["a"]) != 1 {
 			return nil, fmt.Errorf("View を読めていない: %+v", r.View)
 		}
@@ -274,23 +274,25 @@ func TestVersion(t *testing.T) {
 // docs/packages.md「`plugin`（公開）」の OpsWith: viewer の op のうち、単位の対象（span.file が View.files にある）で、
 // そのデコレータが付いたもの（via も見る）を宣言の順で。
 func TestOpsWith(t *testing.T) {
-	app := func(decorator, via string) ir.Application { return ir.Application{Decorator: decorator, Via: via} }
+	app := func(decorator, via string) ir.Application {
+		return ir.Application{Decorator: decorator, Via: ir.Opt(via)}
+	}
 	opIn := func(file, name string, apps ...ir.Application) *ir.Op {
-		return &ir.Op{DeclBase: ir.DeclBase{Name: name, Decorators: apps, Span: ir.Span{File: file}}}
+		return &ir.Op{Name: name, Decorators: apps, Span: ir.Span{File: file}}
 	}
 	op := func(name string, apps ...ir.Application) *ir.Op { return opIn("web.hozo", name, apps...) }
-	view := &ir.View{Viewer: "web", Files: []string{"api.hozo", "web.hozo"}, Program: &ir.Program{Namespaces: []ir.Namespace{
+	view := &ir.View{Viewer: "web", Files: []string{"api.hozo", "web.hozo"}, Program: *(&ir.Program{Namespaces: []ir.Namespace{
 		{Name: "web", Decls: []ir.Decl{
-			op("web.open", app("t.entry", "")),
-			op("web.plain"),
-			&ir.Model{DeclBase: ir.DeclBase{Name: "web.M", Decorators: []ir.Application{app("t.entry", "")}, Span: ir.Span{File: "web.hozo"}}},
-			op("web.viaNamed", app("browser.page.route", "t.entry")),
+			*op("web.open", app("t.entry", "")),
+			*op("web.plain"),
+			ir.Model{Name: "web.M", Decorators: []ir.Application{app("t.entry", "")}, Span: ir.Span{File: "web.hozo"}},
+			*op("web.viaNamed", app("browser.page.route", "t.entry")),
 			// in の外（batch.hozo）で宣言された op は、デコレータが付いていても返さない
-			opIn("batch.hozo", "web.nightly", app("t.entry", "")),
-			op("web.both", app("t.entry", ""), app("t.other", "")),
+			*opIn("batch.hozo", "web.nightly", app("t.entry", "")),
+			*op("web.both", app("t.entry", ""), app("t.other", "")),
 		}},
-		{Name: "api", Decls: []ir.Decl{opIn("api.hozo", "api.open", app("t.entry", ""))}},
-	}}}
+		{Name: "api", Decls: []ir.Decl{*opIn("api.hozo", "api.open", app("t.entry", ""))}},
+	}})}
 	if !view.InUnit("web.open") || view.InUnit("web.nightly") || view.InUnit("api.open") {
 		t.Errorf("InUnit: open=%v nightly=%v api.open=%v", view.InUnit("web.open"), view.InUnit("web.nightly"), view.InUnit("api.open"))
 	}

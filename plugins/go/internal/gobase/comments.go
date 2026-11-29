@@ -81,7 +81,7 @@ func opFacts(o *ir.Op, sig *ir.Signature) []string {
 	if len(sig.Effects) > 0 {
 		effects := make([]string, len(sig.Effects))
 		for i, fx := range sig.Effects {
-			effects[i] = fx.String() // 宣言は FQN、直に書いた効果は <状態の FQN>.<操作>
+			effects[i] = ir.Text(fx) // 宣言は FQN、直に書いた効果は <状態の FQN>.<操作>
 		}
 		facts = append(facts, "Effects: "+strings.Join(effects, ", "))
 	}
@@ -109,17 +109,19 @@ func depComment(o *ir.Op, viewed *ir.ViewedSignature) string {
 	}
 	sig := &o.Signature
 	if viewed != nil {
-		sig = &viewed.Signature
+		vs := viewed.Signature()
+		sig = &vs
 	}
 	return comment(strings.Join(append([]string{first}, opFacts(o, sig)...), "\n\n"))
 }
 
 // caseSet は遷移のケースの集合の書き方: `any` か `A, B`。
 func caseSet(s ir.CaseSet) string {
-	if s.Any {
+	names, any := ir.CaseNames(s)
+	if any {
 		return "any"
 	}
-	return strings.Join(s.Cases, ", ")
+	return strings.Join(names, ", ")
 }
 
 // effectTarget は、効果の宛先の書き方（状態の単位の命令のコメント、effect の定数のコメント）: 組み込みの効果なら
@@ -129,9 +131,9 @@ func effectTarget(e *ir.Effect) string {
 	switch t := e.Target.(type) {
 	case ir.BuiltinTarget:
 		if row := golang.RowDisplay(e); row != "" {
-			return t.State + "." + string(t.Operation) + " " + row
+			return t.State + "." + ir.Text(t.Operation) + " " + row
 		}
-		return t.State + "." + string(t.Operation)
+		return t.State + "." + ir.Text(t.Operation)
 	case ir.TransitionTarget:
 		return t.Of + " as " + caseSet(t.From) + " -> " + caseSet(t.To)
 	}

@@ -51,7 +51,7 @@ func specDiagnostics(t *testing.T) []specDiagnostic {
 				continue
 			}
 			for _, d := range ns.Decls {
-				c, ok := d.(*ir.Classify)
+				c, ok := ir.As[ir.Classify](d)
 				class := ""
 				if ok {
 					class = strings.TrimPrefix(c.Name, diagnosticsNamespace+".")

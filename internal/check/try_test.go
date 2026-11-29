@@ -173,7 +173,7 @@ func TestSigTry(t *testing.T) {
 func TestTryIR(t *testing.T) {
 	p, _ := compileText(t, trySpec, "a")
 	body := func(fqn string) ir.TryStmt {
-		o, _ := p.Lookup(fqn).(*ir.Op)
+		o, _ := ir.As[ir.Op](p.Lookup(fqn))
 		if o == nil || o.Body == nil {
 			t.Fatalf("%s がない", fqn)
 		}
@@ -192,10 +192,10 @@ func TestTryIR(t *testing.T) {
 	if !re.Catch.Never || len(re.Catch.Body) != 2 {
 		t.Fatalf("rethrow の catch = %+v", re.Catch)
 	}
-	if th, ok := re.Catch.Body[1].(ir.ThrowStmt); !ok || th.Throw.Caught != "e" || th.Throw.Exception != "" {
+	if th, ok := re.Catch.Body[1].(ir.ThrowStmt); !ok || ir.Val(th.Throw.Caught) != "e" || th.Throw.Exception != "" {
 		t.Errorf("rethrow の最後の文 = %+v（期待は throw e）", re.Catch.Body[1])
 	}
-	if th, ok := body("a.replace").Catch.Body[0].(ir.ThrowStmt); !ok || th.Throw.Exception != "a.Z" || th.Throw.Caught != "" {
+	if th, ok := body("a.replace").Catch.Body[0].(ir.ThrowStmt); !ok || th.Throw.Exception != "a.Z" || th.Throw.Caught != nil {
 		t.Errorf("replace の catch の文が、throw a.Z でない")
 	}
 	// catch (e by C) { … } は、match (e by C) { … } の文一つ
@@ -210,12 +210,12 @@ func TestTryIR(t *testing.T) {
 	if s, isCaught := ms.Match.Subject.(ir.CaughtSubject); !isCaught || s.Name != "e" || ms.Match.Classify != "a.Failure" || len(ms.Match.Arms) != 2 {
 		t.Errorf("classified の match = %+v", ms.Match)
 	}
-	if th, isThrow := ms.Match.Arms[1].Body.(ir.ThrowBody); !isThrow || th.Caught != "e" {
+	if th, isThrow := ms.Match.Arms[1].Body.(ir.ThrowBody); !isThrow || ir.Val(th.Caught) != "e" {
 		t.Errorf("Hard のアームが throw e でない: %+v", ms.Match.Arms[1].Body)
 	}
 	// 例外の分類
-	c, _ := p.Lookup("a.Failure").(*ir.Classify)
-	if c == nil || !c.IsExceptionClass() || c.DecidedBy != ir.DecidedByType || len(c.Cases) != 2 {
+	c, _ := ir.As[ir.Classify](p.Lookup("a.Failure"))
+	if c == nil || !c.IsExceptionClass() || c.DecidedBy != ir.DecidedType || len(c.Cases) != 2 {
 		t.Fatalf("a.Failure = %+v", c)
 	}
 	wantStrings(t, "Soft.exceptions", c.Cases[0].Exceptions, []string{"a.X"})

@@ -88,7 +88,7 @@ func typeName(t ir.Type) string {
 	if t == nil {
 		return "void"
 	}
-	return t.String()
+	return ir.Text(t)
 }
 
 // exprName は診断に出す式の型の名前。
@@ -133,7 +133,7 @@ func (a *analyzer) lowerLiteral(l *ast.Literal) ir.Literal {
 	case ast.BoolLit:
 		return ir.BooleanLiteral{Value: l.Bool}
 	case ast.DurationLit:
-		return ir.DurationLiteral{Value: durationOf(l.Duration)}
+		return ir.DurationLiteral{Value: int64(durationOf(l.Duration))}
 	}
 	return nil
 }
@@ -146,7 +146,7 @@ func (a *analyzer) lowerType(t ast.Type, sc *scope) (ir.Type, bool) {
 	case nil:
 		return nil, false
 	case *ast.CoreType:
-		return ir.CoreType{Name: ir.CoreName(t.Name)}, true
+		return ir.CoreType{Name: ir.MustParse[ir.CoreName](t.Name)}, true
 	case *ast.LiteralType:
 		lit := a.lowerLiteral(t.Lit)
 		if lit == nil {

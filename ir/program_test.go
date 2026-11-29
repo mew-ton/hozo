@@ -5,14 +5,14 @@ import "testing"
 func TestLookup(t *testing.T) {
 	p := sampleProgram()
 	d := p.Lookup("server.User")
-	m, ok := d.(*Model)
+	m, ok := As[Model](d)
 	if !ok {
 		t.Fatalf("Lookup(server.User) = %T, want *Model", d)
 	}
-	if m.Common().Name != "server.User" || m.Kind() != "model" || len(m.Fields) != 6 {
+	if Base(*m).Name != "server.User" || m.Kind() != "model" || len(m.Fields) != 6 {
 		t.Errorf("unexpected model: %+v", m)
 	}
-	if s, ok := p.Lookup("db").(*State); !ok || s.Shape != StateList {
+	if s, ok := As[State](p.Lookup("db")); !ok || s.Shape != StateList {
 		t.Errorf("Lookup(db) = %#v", p.Lookup("db"))
 	}
 	if p.Lookup("server.nothing") != nil {
@@ -22,10 +22,10 @@ func TestLookup(t *testing.T) {
 		t.Error("Lookup must match the FQN, not the short name")
 	}
 	// 戻り値は Program の要素を指すので、書き換えが反映する。
-	if op, ok := p.Lookup("server.notify").(*Op); ok {
+	if op, ok := As[Op](p.Lookup("server.notify")); ok {
 		op.Signature.Effects = NamedEffects("x")
 	}
-	if got := p.Lookup("server.notify").(*Op).Signature.Effects; len(got) != 1 || got[0] != (NamedEffect{Effect: "x"}) {
+	if got := Must[Op](p.Lookup("server.notify")).Signature.Effects; len(got) != 1 || got[0] != (NamedEffect{Effect: "x"}) {
 		t.Error("Lookup must return a pointer into the program")
 	}
 	var nilP *Program

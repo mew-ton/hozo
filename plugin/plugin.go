@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/runtime"
 )
 
 // Handler は、トランスパイラを提供するプラグインが実装する三つの方向（direction）。語彙のプラグインの方向は [Reader]。
@@ -218,7 +219,7 @@ func Options(req *EmitRequest, into any) ([]string, error) {
 // 一つもなければ空の列（nil ではない）。
 func OpsWith(view *ir.View, decorator string) []string {
 	out := []string{}
-	if view == nil || view.Program == nil {
+	if view == nil {
 		return out
 	}
 	ns := view.Program.Namespace(view.Viewer)
@@ -230,12 +231,12 @@ func OpsWith(view *ir.View, decorator string) []string {
 		files[f] = true
 	}
 	for _, d := range ns.Decls {
-		op, ok := d.(*ir.Op)
+		op, ok := ir.As[ir.Op](d)
 		if !ok || !files[op.Span.File] {
 			continue
 		}
 		for _, app := range op.Decorators {
-			if app.Decorator == decorator || app.Via == decorator {
+			if app.Decorator == decorator || ir.Val(app.Via) == decorator {
 				out = append(out, op.Name)
 				break
 			}
@@ -361,7 +362,7 @@ func Run(h Handler, in io.Reader, out, errOut io.Writer) int {
 		// 知らない項目は、どの階層でも、読まずに無視する（encoding/json と ir の読み方が、そうなっている。
 		// docs/plugin-protocol.md「要求と応答」）
 		var req EmitBatch
-		if err := json.Unmarshal(raw, &req); err != nil {
+		if err := runtime.UnmarshalJSON(raw, &req); err != nil {
 			return fail(errOut, fmt.Errorf("decode emit request: %w", err))
 		}
 		r, err := emitBatch(h, &req)
@@ -375,7 +376,7 @@ func Run(h Handler, in io.Reader, out, errOut io.Writer) int {
 			return refuse(out, errOut, "unsupported", fmt.Sprintf("direction %q is not supported", head.Direction))
 		}
 		var req ReadRequest
-		if err := json.Unmarshal(raw, &req); err != nil {
+		if err := runtime.UnmarshalJSON(raw, &req); err != nil {
 			return fail(errOut, fmt.Errorf("decode read request: %w", err))
 		}
 		if req.Spec == nil {
@@ -398,7 +399,7 @@ func Run(h Handler, in io.Reader, out, errOut io.Writer) int {
 		resp = &one
 	case "import":
 		var req ImportRequest
-		if err := json.Unmarshal(raw, &req); err != nil {
+		if err := runtime.UnmarshalJSON(raw, &req); err != nil {
 			return fail(errOut, fmt.Errorf("decode import request: %w", err))
 		}
 		r, err := h.Import(&req)
@@ -414,7 +415,7 @@ func Run(h Handler, in io.Reader, out, errOut io.Writer) int {
 		resp = r
 	case "coverage":
 		var req CoverageRequest
-		if err := json.Unmarshal(raw, &req); err != nil {
+		if err := runtime.UnmarshalJSON(raw, &req); err != nil {
 			return fail(errOut, fmt.Errorf("decode coverage request: %w", err))
 		}
 		r, err := h.Coverage(&req)

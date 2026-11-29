@@ -86,9 +86,9 @@ func IsNillable(t ir.Type, p *ir.Program) bool {
 			return false
 		}
 		switch d := p.Lookup(x.Target).(type) {
-		case *ir.Union:
+		case ir.Union:
 			return d.Variant == ir.UnionArms
-		case *ir.Model:
+		case ir.Model:
 			return d.Index != nil
 		}
 		return false
@@ -116,13 +116,13 @@ func Zero(t ir.Type, imports *Imports) string {
 		return coreZero(core, GoType(core, imports))
 	case ir.RefType:
 		switch d := imports.program().Lookup(x.Target).(type) {
-		case *ir.Union:
+		case ir.Union:
 			return "nil"
-		case *ir.Model:
+		case ir.Model:
 			if d.Index != nil {
 				return "nil"
 			}
-		case *ir.Scalar:
+		case ir.Scalar:
 			// 元の型を核の型まで辿る（scalar の元は、核の型か、別の scalar）
 			base := d.Base
 			for depth := 0; depth < 32; depth++ {
@@ -130,7 +130,7 @@ func Zero(t ir.Type, imports *Imports) string {
 				if !isRef {
 					break
 				}
-				next, isScalar := imports.program().Lookup(r.Target).(*ir.Scalar)
+				next, isScalar := ir.As[ir.Scalar](imports.program().Lookup(r.Target))
 				if !isScalar {
 					break
 				}
@@ -167,10 +167,10 @@ func RowDisplay(e *ir.Effect) string {
 	if _, ok := e.Target.(ir.BuiltinTarget); !ok || e.Row == nil {
 		return ""
 	}
-	if e.Row.To == "" {
+	if e.Row.To == nil {
 		return "as else"
 	}
-	return "as " + e.Row.Classify + "." + e.Row.To
+	return "as " + ir.Val(e.Row.Classify) + "." + ir.Val(e.Row.To)
 }
 
 // NarrowedParamsDisplay は、コメントの中の、絞り込んだ引数の書き方（plugins/go/spec/go.hozo の Requirement.Comments の「絞り込んだ引数の表示」）:
@@ -199,7 +199,7 @@ func TypeDisplay(t ir.Type) string {
 	case nil:
 		return ""
 	case ir.CoreType:
-		return string(x.Name)
+		return ir.Text(x.Name)
 	case ir.RefType:
 		return x.Target
 	case ir.OptionalType:

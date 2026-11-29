@@ -68,20 +68,20 @@ func analyzeClosed(t *testing.T) *ir.Program {
 func TestClosedDecidedBy(t *testing.T) {
 	p := analyzeClosed(t)
 	for name, want := range map[string]ir.DecidedBy{
-		"a.Arrival": ir.DecidedByType,      // presence で、残りのケースがない
-		"a.Part":    ir.DecidedByType,      // variant で、すべてのアームを覆わず、残りのケースもない
-		"a.Whole":   ir.DecidedByType,      // variant で、すべてのアームを覆う
-		"a.F":       ir.DecidedByType,      // presence と、残りのケース
-		"a.Held":    ir.DecidedByType,      // 対象の状態が一つの状態の分類
-		"a.K":       ir.DecidedByPredicate, // as を持たないケース
-		"a.Valid":   ir.DecidedByPredicate, // 述語の要る絞り込み
+		"a.Arrival": ir.DecidedType,      // presence で、残りのケースがない
+		"a.Part":    ir.DecidedType,      // variant で、すべてのアームを覆わず、残りのケースもない
+		"a.Whole":   ir.DecidedType,      // variant で、すべてのアームを覆う
+		"a.F":       ir.DecidedType,      // presence と、残りのケース
+		"a.Held":    ir.DecidedType,      // 対象の状態が一つの状態の分類
+		"a.K":       ir.DecidedPredicate, // as を持たないケース
+		"a.Valid":   ir.DecidedPredicate, // 述語の要る絞り込み
 	} {
-		c := p.Lookup(name).(*ir.Classify)
+		c := ir.Must[ir.Classify](p.Lookup(name))
 		if c.DecidedBy != want {
 			t.Errorf("%s: decidedBy = %s、期待は %s", name, c.DecidedBy, want)
 		}
 	}
-	if c := p.Lookup("a.Arrival").(*ir.Classify); len(c.Cases) != 1 || c.ElseCase() != nil {
+	if c := ir.Must[ir.Classify](p.Lookup("a.Arrival")); len(c.Cases) != 1 || c.ElseCase() != nil {
 		t.Errorf("a.Arrival: cases = %d、ElseCase = %v", len(c.Cases), c.ElseCase())
 	}
 }
@@ -89,7 +89,7 @@ func TestClosedDecidedBy(t *testing.T) {
 // TestElseArm は、else のアームの IR と、その中の対象の型。
 func TestElseArm(t *testing.T) {
 	p := analyzeClosed(t)
-	stmts := p.Lookup("a.wire").(*ir.Op).Body.Statements
+	stmts := ir.Must[ir.Op](p.Lookup("a.wire")).Body.Statements
 	type arm struct {
 		cases    []string
 		isElse   bool
@@ -100,7 +100,7 @@ func TestElseArm(t *testing.T) {
 		for _, a := range stmts[i].(ir.MatchStmt).Match.Arms {
 			x := arm{cases: a.Cases, isElse: a.Else}
 			for _, n := range a.Narrowed {
-				x.narrowed = append(x.narrowed, n.State+":"+n.Type.String())
+				x.narrowed = append(x.narrowed, ir.Val(n.State)+":"+ir.Text(n.Type))
 			}
 			out = append(out, x)
 		}

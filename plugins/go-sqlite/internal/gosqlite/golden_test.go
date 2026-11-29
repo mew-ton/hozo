@@ -245,7 +245,7 @@ func TestUncheckedSpec(t *testing.T) {
 	for name, breakIt := range map[string]func(ns *ir.Namespace, _ *ir.Program) bool{
 		"DB-2": func(ns *ir.Namespace, _ *ir.Program) bool {
 			for _, d := range ns.Decls {
-				if st, ok := d.(*ir.State); ok && len(st.Decorators) > 0 {
+				if st, ok := ir.As[ir.State](d); ok && len(st.Decorators) > 0 {
 					st.Shape = ir.StateSingle
 					return true
 				}
@@ -254,7 +254,7 @@ func TestUncheckedSpec(t *testing.T) {
 		},
 		"DB-6": func(ns *ir.Namespace, _ *ir.Program) bool {
 			for _, d := range ns.Decls {
-				if r, ok := d.(*ir.Read); ok && len(r.Decorators) > 0 {
+				if r, ok := ir.As[ir.Read](d); ok && len(r.Decorators) > 0 {
 					r.Returns = ir.String()
 					return true
 				}
@@ -263,7 +263,7 @@ func TestUncheckedSpec(t *testing.T) {
 		},
 	} {
 		view := ours(t, loadViews(t, "reads"))[0]
-		if !breakIt(view.Program.Namespace(view.Viewer), view.Program) {
+		if !breakIt(view.Program.Namespace(view.Viewer), &view.Program) {
 			t.Fatalf("%s: 入力 reads の名前空間 %s に、変えるものがない", name, view.Viewer)
 		}
 		resp, err := Emit(request(view))
@@ -288,7 +288,7 @@ func TestMalformedView(t *testing.T) {
 	view := ours(t, loadViews(t, "reads"))[0]
 	for name, v := range map[string]*ir.View{
 		"Program がない":          {Version: ir.Version, Viewer: "shop", Config: view.Config},
-		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: view.Program},
+		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: *(&view.Program)},
 	} {
 		if resp, err := Emit(request(v)); err == nil {
 			t.Errorf("%s: 誤りを返さない（応答 %+v）", name, resp)

@@ -251,7 +251,7 @@ func unitTestSplitOutput(t *testing.T) {
 	for _, v := range views {
 		for i := range v.Program.Namespaces {
 			for _, d := range v.Program.Namespaces[i].Decls {
-				if o, ok := d.(*ir.Op); ok && o.Name == "app.log" {
+				if o, ok := ir.As[ir.Op](d); ok && o.Name == "app.log" {
 					o.Exported = false
 					internal++
 				}

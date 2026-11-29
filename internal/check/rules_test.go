@@ -26,14 +26,14 @@ func TestWrittenThrows(t *testing.T) {
 	t.Run("節に書いていない例外も、E に入る。書いた例外は、足される", func(t *testing.T) {
 		w := wire("server.w", nil, nil, cs(call("server.a")), cs(call("server.b")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.W"})}
-		p := serverWith(a, b, w)
+		p := serverWith(*a, *b, *w)
 		wantCodes(t, Checker{Locate: locatorFor()}.Check(p, cfgFor("server")))
 		wantStrings(t, "w.E", sigOf(t, p, "server.w").Exceptions, []string{"server.X", "server.Y", "server.Z", "server.W"})
 	})
 	t.Run("節を書かない配線", func(t *testing.T) {
 		w := wire("server.w", nil, nil, cs(call("server.a")), cs(call("server.b")))
 		outer := wire("server.outer", nil, nil, cs(call("server.w")))
-		p := serverWith(a, b, w, outer)
+		p := serverWith(*a, *b, *w, *outer)
 		wantCodes(t, Check(p, cfgFor("server")))
 		wantStrings(t, "w.E", sigOf(t, p, "server.w").Exceptions, []string{"server.X", "server.Y", "server.Z"})
 		wantStrings(t, "outer.E", sigOf(t, p, "server.outer").Exceptions, []string{"server.X", "server.Y", "server.Z"})
@@ -42,7 +42,7 @@ func TestWrittenThrows(t *testing.T) {
 		w := wire("server.w", nil, nil, cs(call("server.a")))
 		outer := wire("server.outer", nil, nil, cs(call("server.w")))
 		outer.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
-		p := serverWith(a, w, outer)
+		p := serverWith(*a, *w, *outer)
 		wantCodes(t, Check(p, cfgFor("server")))
 		wantStrings(t, "outer.E", sigOf(t, p, "server.outer").Exceptions, []string{"server.X", "server.Y"})
 	})
@@ -50,7 +50,7 @@ func TestWrittenThrows(t *testing.T) {
 		w := wire("server.w", nil, nil, cs(call("server.a")), cs(call("server.b")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.X", "server.Z"})}
 		w.Decorators = []ir.Application{app("server.throwZ"), app("server.catchY")}
-		p := serverWith(a, b, catchY, throwZ, w)
+		p := serverWith(*a, *b, *catchY, *throwZ, *w)
 		wantCodes(t, Check(p, cfgFor("server")))
 		wantStrings(t, "E", sigOf(t, p, "server.w").Exceptions, []string{"server.X", "server.Z"})
 	})
@@ -59,14 +59,14 @@ func TestWrittenThrows(t *testing.T) {
 		w := wire("server.w", nil, nil, cs(call("server.a")), cs(call("server.b")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 		w.Decorators = []ir.Application{app("server.throwZ"), app("server.catchY")}
-		p := serverWith(a, b, catchY, throwZ, w)
+		p := serverWith(*a, *b, *catchY, *throwZ, *w)
 		wantCodes(t, Check(p, cfgFor("server")))
 		wantStrings(t, "E", sigOf(t, p, "server.w").Exceptions, []string{"server.X", "server.Z"})
 	})
 	t.Run("over-declared is allowed (THROWS-4)", func(t *testing.T) {
 		w := wire("server.w", nil, nil, cs(call("server.a")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.X", "server.Y", "server.W"})}
-		p := serverWith(a, w)
+		p := serverWith(*a, *w)
 		wantCodes(t, Check(p, cfgFor("server")))
 		wantStrings(t, "E", sigOf(t, p, "server.w").Exceptions, []string{"server.X", "server.Y", "server.W"})
 	})
@@ -76,12 +76,12 @@ func TestWrittenThrows(t *testing.T) {
 func TestRel2(t *testing.T) {
 	o := leaf("server.o", nil)
 	o.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
-	wantOneCode(t, Check(serverWith(o), cfgFor("server")), "REL-2")
+	wantOneCode(t, Check(serverWith(*o), cfgFor("server")), "REL-2")
 	o.Effects = ir.NamedEffects("server.e1")
-	wantNoCode(t, Check(serverWith(o), cfgFor("server")), "REL-2")
+	wantNoCode(t, Check(serverWith(*o), cfgFor("server")), "REL-2")
 	d := decorator("server.d")
 	d.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
-	wantNoCode(t, Check(serverWith(d), cfgFor("server")), "REL-2")
+	wantNoCode(t, Check(serverWith(*d), cfgFor("server")), "REL-2")
 }
 
 // TestRel4 は REL-4: 配線の throws に書いた prevents / keeps が計算と食い違う。目的語は常にすべての効果。
@@ -101,7 +101,7 @@ func TestRel4(t *testing.T) {
 		}
 		w := wire("server.w", nil, nil, stmts...)
 		w.Throws = []ir.ThrowsClause{cl}
-		return serverWith(a, b, k, w)
+		return serverWith(*a, *b, *k, *w)
 	}
 	// a; b の計算: rel(X, e1) = kept（上の行）、rel(X, e2) = prevented（b の宣言）。どちらを書いても片方が食い違う
 	d := wantOneCode(t, Check(mk(throws([]string{"server.X"}, prevents()), "server.a", "server.b"), cfgFor("server")), "REL-4")
@@ -131,7 +131,7 @@ func TestWrittenEffects(t *testing.T) {
 	a.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
 	w := wire("server.w", nil, nil, cs(call("server.a")))
 	w.Effects = ir.NamedEffects("server.e2", "server.e3")
-	p := serverWith(a, w)
+	p := serverWith(*a, *w)
 	// 書いた e2 は、本体が行き着く。e3 は、どこも行わないので、EFF-4 が、e3 に一つ
 	if d := wantOneCode(t, Check(p, cfgFor("server")), "EFF-4"); d.Severity != diag.Warning || !strings.Contains(d.Message, "server.e3") || strings.Contains(d.Message, "server.e2") {
 		t.Errorf("EFF-4 = %s %q", d.Severity, d.Message)
@@ -150,7 +150,7 @@ func TestWrittenEffects(t *testing.T) {
 	}
 	// 関係を付けて書けば、足した効果の rel は、書いたとおり（REL-4 にも当たらない: 本体の e1、e2 も prevented）
 	w.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
-	p = serverWith(a, w)
+	p = serverWith(*a, *w)
 	wantCodes(t, Check(p, cfgFor("server")), "EFF-4")
 	if got := relOf(t, sigOf(t, p, "server.w"), "server.X", "server.e3"); got != ir.Prevented {
 		t.Errorf("rel(X, e3) = %s, want prevented（書いた prevents）", got)
@@ -158,14 +158,14 @@ func TestWrittenEffects(t *testing.T) {
 	// 呼び出し元へも、伝わる。呼び出し元が、それを書いても、呼ぶ先のものなので、EFF-4 は、書いた w にだけ
 	outer := wire("server.outer", nil, nil, cs(call("server.w")))
 	outer.Effects = ir.NamedEffects("server.e3")
-	p = serverWith(a, w, outer)
+	p = serverWith(*a, *w, *outer)
 	if d := wantOneCode(t, Check(p, cfgFor("server")), "EFF-4"); !strings.Contains(d.Message, "server.w ") {
 		t.Errorf("EFF-4 は、書いた op に出る: %q", d.Message)
 	}
 	wantStrings(t, "outer.F", effectNames(sigOf(t, p, "server.outer").Effects), []string{"server.e1", "server.e2", "server.e3"})
 	// 節を書かなければ、本体の分だけ
 	w.Effects, w.Throws = nil, nil
-	p = serverWith(a, w)
+	p = serverWith(*a, *w)
 	wantCodes(t, Check(p, cfgFor("server")))
 	wantStrings(t, "F（節なし）", effectNames(sigOf(t, p, "server.w").Effects), []string{"server.e1", "server.e2"})
 	// halts の効果は、デコレータが足す: 節に書いていなくてよい
@@ -174,7 +174,7 @@ func TestWrittenEffects(t *testing.T) {
 	w2 := wire("server.w2", nil, nil, cs(call("server.a")))
 	w2.Decorators = []ir.Application{app("server.halt")}
 	w2.Effects = ir.NamedEffects("server.e1", "server.e2")
-	p = serverWith(a, h, w2)
+	p = serverWith(*a, *h, *w2)
 	wantCodes(t, Check(p, cfgFor("server")))
 	wantStrings(t, "F（halts）", effectNames(sigOf(t, p, "server.w2").Effects), []string{"server.e1", "server.e2", "server.h"})
 }
@@ -198,7 +198,7 @@ func TestState2(t *testing.T) {
 	// 伝播した効果は別の名前空間の配線に現れてよい
 	wiring := wire("client.w", nil, nil, cs(call("server.l")))
 	wiring.Effects = ir.NamedEffects("server.e1")
-	p := program(nil, namespace("server", append(serverBase(), own, h, ok)...), namespace("client", foreign, decorated, wiring))
+	p := program(nil, namespace("server", append(serverBase(), *own, *h, *ok)...), namespace("client", *foreign, *decorated, *wiring))
 	diags := Check(p, cfgFor("server", "client"))
 	s2 := withCode(diags, "STATE-2")
 	if len(s2) != 1 {
@@ -225,7 +225,7 @@ func TestDec6(t *testing.T) {
 	fallback := decorator("server.fallback")
 	fallback.Catches = []ir.CatchesClause{catches(ir.Recovers, "", "server.X")}
 	fallback.Throws = []ir.ThrowsClause{throws([]string{"server.Y"})}
-	diags := Check(serverWith(same, ext, extOK, alias, fallback), cfgFor("server"))
+	diags := Check(serverWith(*same, *ext, *extOK, *alias, *fallback), cfgFor("server"))
 	wantCodes(t, diags, "DEC-6")
 }
 
@@ -236,10 +236,10 @@ func TestWire6(t *testing.T) {
 	w := wire("server.w", nil, nil, stmts...)
 	cfg := cfgFor("server")
 	cfg.Hozo.MaxBindings = 2
-	wantOneCode(t, Check(serverWith(a, w), cfg), "WIRE-6")
+	wantOneCode(t, Check(serverWith(*a, *w), cfg), "WIRE-6")
 	cfg.Hozo.MaxBindings = 3
-	wantNoCode(t, Check(serverWith(a, w), cfg), "WIRE-6")
-	wantNoCode(t, Check(serverWith(a, w), nil), "WIRE-6") // 既定の 5
+	wantNoCode(t, Check(serverWith(*a, *w), cfg), "WIRE-6")
+	wantNoCode(t, Check(serverWith(*a, *w), nil), "WIRE-6") // 既定の 5
 }
 
 // TestDoc1Throws は DOC-1: @throws の例外が Signature.exceptions にない。
@@ -247,9 +247,9 @@ func TestDoc1Throws(t *testing.T) {
 	o := leaf("server.o", nil)
 	o.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 	o.Description = &ir.Doc{Summary: "s", Body: "s", Throws: []ir.DocThrows{{Exception: "server.X", Text: "x"}}}
-	wantNoCode(t, Check(serverWith(o), cfgFor("server")), "DOC-1")
+	wantNoCode(t, Check(serverWith(*o), cfgFor("server")), "DOC-1")
 	o.Description.Throws = append(o.Description.Throws, ir.DocThrows{Exception: "server.Y", Text: "y"})
-	d := wantOneCode(t, Check(serverWith(o), cfgFor("server")), "DOC-1")
+	d := wantOneCode(t, Check(serverWith(*o), cfgFor("server")), "DOC-1")
 	if !strings.Contains(d.Message, "server.Y") {
 		t.Errorf("DOC-1 message = %q", d.Message)
 	}
@@ -259,9 +259,9 @@ func TestDoc1Throws(t *testing.T) {
 // 出力しないだけで、state や op を持っていても診断は出ない。語彙も対象外。
 func TestCfg13(t *testing.T) {
 	// 単位の対象でない名前空間は、state や op を持っていても診断なし（対象の名前空間と並んでいても、単位が一つもなくても）
-	mixed := program(nil, namespace("", leaf("g", nil)), httpVocab(), namespace("server", leaf("server.o", nil)),
-		namespace("server.admin", leaf("server.admin.o", nil)), namespace("types", model("types.M")),
-		namespace("actor", state("actor.s", ir.StateList, ir.String()), leaf("actor.o", nil)))
+	mixed := program(nil, namespace("", *leaf("g", nil)), httpVocab(), namespace("server", *leaf("server.o", nil)),
+		namespace("server.admin", *leaf("server.admin.o", nil)), namespace("types", *model("types.M")),
+		namespace("actor", *state("actor.s", ir.StateList, ir.String()), *leaf("actor.o", nil)))
 	wantCodes(t, Check(mixed, cfgFor("server")))
 	wantCodes(t, Check(mixed, config.Default("/root")))
 	// 同じ名前空間の単位が二つあっても、子孫を名指しする単位があっても同じ
@@ -273,8 +273,8 @@ func TestCfg13(t *testing.T) {
 func TestCfg10(t *testing.T) {
 	p := program(nil,
 		httpVocab(),
-		namespace("server.admin", leaf("server.admin.o", nil)),
-		namespace("types", model("types.M")),
+		namespace("server.admin", *leaf("server.admin.o", nil)),
+		namespace("types", *model("types.M")),
 	)
 	cfg := cfgFor("http", "server", "server.admin", "types", "nowhere", "nowhere")
 	cfg.Path = "/root/hozo.toml"
@@ -295,21 +295,21 @@ func TestCfg22(t *testing.T) {
 	const T = "types.T"
 	ref := ir.Ref(T)
 	types := func() ir.Namespace {
-		return namespace("types", model(T), exc("types.E"), &ir.Classify{DeclBase: ir.DeclBase{Name: "types.K", Span: sp("types.K")},
-			Subject: ir.TypeSubject{Type: ir.String()}, DecidedBy: ir.DecidedByPredicate, Cases: []ir.ClassifyCase{{Name: "A"}}},
-			&ir.Classify{DeclBase: ir.DeclBase{Name: "types.ByType", Span: sp("types.ByType")},
-				Subject: ir.TypeSubject{Type: ir.Optional(ir.String())}, DecidedBy: ir.DecidedByType, Cases: []ir.ClassifyCase{{Name: "A"}}})
+		return namespace("types", *model(T), *exc("types.E"), ir.Classify{Name: "types.K", Span: sp("types.K"),
+			Subject: ir.TypeSubject{Type: ir.String()}, DecidedBy: ir.DecidedPredicate, Cases: []ir.ClassifyCase{{Name: "A"}}},
+			ir.Classify{Name: "types.ByType", Span: sp("types.ByType"),
+				Subject: ir.TypeSubject{Type: ir.Optional(ir.String())}, DecidedBy: ir.DecidedType, Cases: []ir.ClassifyCase{{Name: "A"}}})
 	}
 	// on は、絞り込んだ型 string on <分類>.A
 	on := func(classify string) ir.Type {
 		return ir.CaseType{Classify: classify, Cases: []string{"A"}, Of: ir.String()}
 	}
 	effectOf := func(t ir.Type) ir.Decl {
-		return &ir.Effect{DeclBase: ir.DeclBase{Name: "server.e", Span: sp("server.e")}, Params: []ir.OpParam{param("row", t)}}
+		return ir.Effect{Name: "server.e", Span: sp("server.e"), Params: []ir.OpParam{param("row", t)}}
 	}
 	classifyOf := func(fqn string, subject ir.ClassifySubject, as ...ir.CaseTyping) *ir.Classify {
-		return &ir.Classify{DeclBase: ir.DeclBase{Name: fqn, Span: sp(fqn)}, Subject: subject,
-			Cases: []ir.ClassifyCase{{Name: "A", As: as}}, DecidedBy: ir.DecidedByPredicate}
+		return &ir.Classify{Name: fqn, Span: sp(fqn), Subject: subject,
+			Cases: []ir.ClassifyCase{{Name: "A", As: as}}, DecidedBy: ir.DecidedPredicate}
 	}
 	withThrows := func(o *ir.Op, x string) *ir.Op {
 		o.Throws = []ir.ThrowsClause{throws([]string{x})}
@@ -325,31 +325,31 @@ func TestCfg22(t *testing.T) {
 		want  bool // CFG-22 が出るか
 	}{
 		// 1: N のすべての model / scalar / union / exception
-		{"フィールドの型", []ir.Decl{model("server.M", field("f", ref))}, true},
-		{"型の中の型（array、optional）は辿る", []ir.Decl{model("server.M", field("f", ir.Array(ir.Optional(ref))))}, true},
-		{"インデックスの値の型", []ir.Decl{&ir.Model{DeclBase: ir.DeclBase{Name: "server.I", Span: sp("server.I")}, Index: &ir.ModelIndex{Name: "name", Key: ir.String(), Value: ir.Array(ref)}}}, true},
-		{"インデックスのキーの型", []ir.Decl{&ir.Model{DeclBase: ir.DeclBase{Name: "server.K", Span: sp("server.K")}, Index: &ir.ModelIndex{Name: "name", Key: ir.Ref("types.T"), Value: ir.String()}}}, true},
-		{"scalar の元の型", []ir.Decl{scalar("server.S", ir.Ref("types.T"))}, true},
-		{"union のアームの型", []ir.Decl{&ir.Union{DeclBase: ir.DeclBase{Name: "server.U", Span: sp("server.U")}, Variant: ir.UnionArms,
+		{"フィールドの型", []ir.Decl{*model("server.M", field("f", ref))}, true},
+		{"型の中の型（array、optional）は辿る", []ir.Decl{*model("server.M", field("f", ir.Array(ir.Optional(ref))))}, true},
+		{"インデックスの値の型", []ir.Decl{ir.Model{Name: "server.I", Span: sp("server.I"), Index: &ir.ModelIndex{Name: "name", Key: ir.String(), Value: ir.Array(ref)}}}, true},
+		{"インデックスのキーの型", []ir.Decl{ir.Model{Name: "server.K", Span: sp("server.K"), Index: &ir.ModelIndex{Name: "name", Key: ir.Ref("types.T"), Value: ir.String()}}}, true},
+		{"scalar の元の型", []ir.Decl{*scalar("server.S", ir.Ref("types.T"))}, true},
+		{"union のアームの型", []ir.Decl{ir.Union{Name: "server.U", Span: sp("server.U"), Variant: ir.UnionArms,
 			Arms: []ir.UnionArm{{Name: "A", Type: ref}}}}, true},
-		{"例外の引数の型", []ir.Decl{&ir.Exception{DeclBase: ir.DeclBase{Name: "server.X", Span: sp("server.X")}, Params: []ir.OpParam{param("value", ref)}}}, true},
+		{"例外の引数の型", []ir.Decl{ir.Exception{Name: "server.X", Span: sp("server.X"), Params: []ir.OpParam{param("value", ref)}}}, true},
 		// 2: N のすべての状態、分類、read、効果
-		{"read の引数の型", []ir.Decl{&ir.Read{DeclBase: ir.DeclBase{Name: "server.r", Span: sp("server.r")}, Params: []ir.OpParam{param("key", ref)}, Returns: ir.String()}}, true},
-		{"read の結果の型", []ir.Decl{&ir.Read{DeclBase: ir.DeclBase{Name: "server.r", Span: sp("server.r")}, Returns: ir.Optional(ref)}}, true},
-		{"効果の引数の型", []ir.Decl{&ir.Effect{DeclBase: ir.DeclBase{Name: "server.e", Span: sp("server.e")}, Params: []ir.OpParam{param("row", ref)}}}, true},
-		{"状態の型", []ir.Decl{state("server.s", ir.StateList, ref)}, true},
-		{"分類の対象の型", []ir.Decl{classifyOf("server.C", ir.TypeSubject{Type: ref})}, true},
-		{"ケースの as の型", []ir.Decl{classifyOf("server.C", ir.TypeSubject{Type: ir.String()}, ir.CaseTyping{Type: ref, By: ir.NarrowByPredicate})}, true},
+		{"read の引数の型", []ir.Decl{ir.Read{Name: "server.r", Span: sp("server.r"), Params: []ir.OpParam{param("key", ref)}, Returns: ir.String()}}, true},
+		{"read の結果の型", []ir.Decl{ir.Read{Name: "server.r", Span: sp("server.r"), Returns: ir.Optional(ref)}}, true},
+		{"効果の引数の型", []ir.Decl{ir.Effect{Name: "server.e", Span: sp("server.e"), Params: []ir.OpParam{param("row", ref)}}}, true},
+		{"状態の型", []ir.Decl{*state("server.s", ir.StateList, ref)}, true},
+		{"分類の対象の型", []ir.Decl{*classifyOf("server.C", ir.TypeSubject{Type: ref})}, true},
+		{"ケースの as の型", []ir.Decl{*classifyOf("server.C", ir.TypeSubject{Type: ir.String()}, ir.CaseTyping{Type: ref, By: ir.NarrowPredicate})}, true},
 		// 3: 単位の対象の op
-		{"op の引数の型", []ir.Decl{leaf("server.o", nil, param("p", ref))}, true},
-		{"op の戻り値の型", []ir.Decl{leaf("server.o", ref)}, true},
-		{"op の signature の例外", []ir.Decl{withThrows(leaf("server.o", nil), "types.E")}, true},
-		{"単位の対象でない op は数えない", []ir.Decl{leaf("server.keep", nil), outOfUnit(leaf("server.o", ref))}, false},
+		{"op の引数の型", []ir.Decl{*leaf("server.o", nil, param("p", ref))}, true},
+		{"op の戻り値の型", []ir.Decl{*leaf("server.o", ref)}, true},
+		{"op の signature の例外", []ir.Decl{*withThrows(leaf("server.o", nil), "types.E")}, true},
+		{"単位の対象でない op は数えない", []ir.Decl{*leaf("server.keep", nil), *outOfUnit(leaf("server.o", ref))}, false},
 		// 4: 単位の対象の配線が呼ぶ op
-		{"配線が呼ぶ、単位の対象でない op の型", []ir.Decl{outOfUnit(leaf("server.o", ref)), wire("server.w", nil, nil, cs(call("server.o")))}, true},
-		{"配線が呼ぶ、別の名前空間の op の型", []ir.Decl{wire("server.w", nil, nil, cs(call("other.o")))}, true},
+		{"配線が呼ぶ、単位の対象でない op の型", []ir.Decl{*outOfUnit(leaf("server.o", ref)), *wire("server.w", nil, nil, cs(call("server.o")))}, true},
+		{"配線が呼ぶ、別の名前空間の op の型", []ir.Decl{*wire("server.w", nil, nil, cs(call("other.o")))}, true},
 		// 5: 単位の対象の配線の match
-		{"述語で決まる、別の名前空間の分類", []ir.Decl{wire("server.w", nil, []ir.OpParam{param("v", ir.String())},
+		{"述語で決まる、別の名前空間の分類", []ir.Decl{*wire("server.w", nil, []ir.OpParam{param("v", ir.String())},
 			ir.MatchStmt{Match: ir.Match{Subject: ir.ValueSubject{Atom: nameAtom("v")}, Classify: "types.K",
 				Arms: []ir.MatchArm{{Cases: []string{"A"}, Body: ir.NoneBody{}}}}})}, true},
 		// 6: N の効果の引数の、絞り込みの分類
@@ -357,24 +357,24 @@ func TestCfg22(t *testing.T) {
 		{"効果の引数を絞り込む、型で決まる分類は数えない", []ir.Decl{effectOf(on("types.ByType"))}, false},
 		{"効果の引数の、並びの中の絞り込みは数えない", []ir.Decl{effectOf(ir.Array(on("types.K")))}, false},
 		// 7: 単位の対象の、本体のない op の戻り値の、絞り込みの分類
-		{"本体のない op の戻り値を絞り込む、述語で決まる、別の名前空間の分類", []ir.Decl{leaf("server.o", on("types.K"))}, true},
-		{"本体のない op の引数の絞り込みは数えない", []ir.Decl{leaf("server.o", nil, param("p", on("types.K")))}, false},
-		{"配線の戻り値の絞り込みは数えない", []ir.Decl{wire("server.w", on("types.K"), []ir.OpParam{param("v", on("types.K"))}, retAtom(nameAtom("v")))}, false},
-		{"単位の対象でない、本体のない op の戻り値の絞り込みは数えない", []ir.Decl{leaf("server.keep", nil), outOfUnit(leaf("server.o", on("types.K")))}, false},
+		{"本体のない op の戻り値を絞り込む、述語で決まる、別の名前空間の分類", []ir.Decl{*leaf("server.o", on("types.K"))}, true},
+		{"本体のない op の引数の絞り込みは数えない", []ir.Decl{*leaf("server.o", nil, param("p", on("types.K")))}, false},
+		{"配線の戻り値の絞り込みは数えない", []ir.Decl{*wire("server.w", on("types.K"), []ir.OpParam{param("v", on("types.K"))}, retAtom(nameAtom("v")))}, false},
+		{"単位の対象でない、本体のない op の戻り値の絞り込みは数えない", []ir.Decl{*leaf("server.keep", nil), *outOfUnit(leaf("server.o", on("types.K")))}, false},
 		// 数えないもの
 		{"デコレータの適用とその引数", []ir.Decl{func() ir.Decl {
 			o := leaf("server.o", nil)
 			o.Decorators = []ir.Application{app("types.dec", refArg("x", "types.E"))}
-			return o
+			return *o
 		}()}, false},
-		{"別の名前空間の op そのもの（型を持たない）", []ir.Decl{wire("server.w", nil, nil, cs(call("other.plain")))}, false},
-		{"同じ名前空間の宣言", []ir.Decl{model("server.A"), model("server.M", field("f", ir.Ref("server.A")))}, false},
+		{"別の名前空間の op そのもの（型を持たない）", []ir.Decl{*wire("server.w", nil, nil, cs(call("other.plain")))}, false},
+		{"同じ名前空間の宣言", []ir.Decl{*model("server.A"), *model("server.M", field("f", ir.Ref("server.A")))}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			lineCounter = 2000
 			p := program(nil, namespace("server", c.decls...), types(),
-				namespace("other", leaf("other.o", ref), leaf("other.plain", nil)))
+				namespace("other", *leaf("other.o", ref), *leaf("other.plain", nil)))
 			Compute(p)
 			cfg := cfgFor("server")
 			cfg.Path = "/root/hozo.toml"
@@ -404,10 +404,10 @@ func TestCfg22(t *testing.T) {
 func TestCfg22Units(t *testing.T) {
 	lineCounter = 3000
 	p := program(nil,
-		namespace("server", model("server.M", field("a", ir.Ref("shop.types.T")), field("b", ir.Ref("shop.types.T")), field("c", ir.Ref("lib.L")))),
-		namespace("server.admin", model("server.admin.M", field("a", ir.Ref("shop.types.T")))),
-		namespace("shop.types", model("shop.types.T")),
-		namespace("lib", model("lib.L")),
+		namespace("server", *model("server.M", field("a", ir.Ref("shop.types.T")), field("b", ir.Ref("shop.types.T")), field("c", ir.Ref("lib.L")))),
+		namespace("server.admin", *model("server.admin.M", field("a", ir.Ref("shop.types.T")))),
+		namespace("shop.types", *model("shop.types.T")),
+		namespace("lib", *model("lib.L")),
 	)
 	files := []string{"server.hozo", "shop.hozo", "lib.hozo"}
 	unit := Unit{Language: "go", Base: "go", Files: files}
@@ -434,13 +434,13 @@ func TestCfg6(t *testing.T) {
 	m := model("server.M", field("f", ir.String()))
 	m.Fields[0].Decorators = []ir.Application{app("valid.min")}
 	o := leaf("server.o", nil)
-	o.Decorators = []ir.Application{app("http.get"), {Decorator: "client.redirectOn", Via: "client.redirectToLogin", Span: sp("@via")}}
+	o.Decorators = []ir.Application{app("http.get"), {Decorator: "client.redirectOn", Via: ir.Opt("client.redirectToLogin"), Span: sp("@via")}}
 	batch := leaf("server.batch", nil)
 	batch.Decorators = []ir.Application{app("http.get")}
 	batch.Span.File = "batch.hozo"
 	other := leaf("client.o", nil)
 	other.Decorators = []ir.Application{app("http.get")}
-	p := program(nil, namespace("server", m, o, batch), namespace("client", other))
+	p := program(nil, namespace("server", *m, *o, *batch), namespace("client", *other))
 	unsupported := []string{"http.get", "valid.min", "client.redirectToLogin"}
 	// files が nil なら名前空間のすべての宣言
 	diags := CheckUnsupported(p, "server", nil, unsupported)
@@ -492,7 +492,7 @@ func TestFileSetLocator(t *testing.T) {
 	// Checker に渡すと Span が付き、File は空
 	o := leaf("server.o", nil)
 	o.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
-	d := wantOneCode(t, Checker{Locate: locatorFor()}.Check(serverWith(o), cfgFor("server")), "REL-2")
+	d := wantOneCode(t, Checker{Locate: locatorFor()}.Check(serverWith(*o), cfgFor("server")), "REL-2")
 	if d.Span == nil || d.File != "" {
 		t.Errorf("with locator: span=%v file=%q", d.Span, d.File)
 	}

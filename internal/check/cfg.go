@@ -48,20 +48,20 @@ func checkUnsupported(ix *index, nsName string, files []string, unsupported []st
 			app := &apps[ai]
 			name := app.Decorator
 			if !contains(unsupported, name) {
-				if app.Via == "" || !contains(unsupported, app.Via) {
+				if app.Via == nil || !contains(unsupported, ir.Val(app.Via)) {
 					continue
 				}
-				name = app.Via
+				name = ir.Val(app.Via)
 			}
 			r.warnAt("CFG-6", app.Span, sprintf("@%s は名前空間 %s の単位のトランスパイラが対応していない（%s）", shortName(name), nsName, target))
 		}
 	}
 	for _, d := range ns.Decls {
-		if d == nil || files != nil && !contains(files, d.Common().Span.File) {
+		if d == nil || files != nil && !contains(files, ir.Base(d).Span.File) {
 			continue
 		}
-		report(d.Common().Decorators, d.Common().Name)
-		if m, ok := d.(*ir.Model); ok {
+		report(ir.Base(d).Decorators, ir.Base(d).Name)
+		if m, ok := ir.As[ir.Model](d); ok {
 			for _, f := range m.Fields {
 				report(f.Decorators, m.Name+"."+f.Name)
 			}
@@ -81,7 +81,7 @@ func checkUninterpreted(ix *index, nsName string, files []string, interpreted ma
 	report := func(apps []ir.Application) {
 		for ai := range apps {
 			app := &apps[ai]
-			if interpreted[app.Decorator] || app.Via != "" && interpreted[app.Via] {
+			if interpreted[app.Decorator] || app.Via != nil && interpreted[ir.Val(app.Via)] {
 				continue
 			}
 			dec, _ := ix.decorator(app.Decorator)
@@ -89,8 +89,8 @@ func checkUninterpreted(ix *index, nsName string, files []string, interpreted ma
 				continue
 			}
 			name := app.Decorator
-			if app.Via != "" {
-				name = app.Via
+			if app.Via != nil {
+				name = ir.Val(app.Via)
 			}
 			// 消す道（docs/config.md「解釈するトランスパイラ」）: 本体を書けるのは decorator fn だけ。@hint を付けられないのは、
 			// 節か @entry を持つ宣言（DEC-26）
@@ -106,16 +106,16 @@ func checkUninterpreted(ix *index, nsName string, files []string, interpreted ma
 		}
 	}
 	for _, d := range ns.Decls {
-		if d == nil || files != nil && !contains(files, d.Common().Span.File) {
+		if d == nil || files != nil && !contains(files, ir.Base(d).Span.File) {
 			continue
 		}
-		report(d.Common().Decorators)
+		report(ir.Base(d).Decorators)
 		switch x := d.(type) {
-		case *ir.Model:
+		case ir.Model:
 			for i := range x.Fields {
 				report(x.Fields[i].Decorators)
 			}
-		case *ir.Classify:
+		case ir.Classify:
 			for i := range x.Cases {
 				report(x.Cases[i].Decorators)
 			}

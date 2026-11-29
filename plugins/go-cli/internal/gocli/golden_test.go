@@ -417,7 +417,7 @@ func TestBrokenView(t *testing.T) {
 	view := loadViews(t, "commands")[0]
 	for name, v := range map[string]*ir.View{
 		"Program がない":          {Version: ir.Version, Viewer: "tool", Config: view.Config},
-		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: view.Program},
+		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: *(&view.Program)},
 	} {
 		out, err := Emit(request(v, TranspilerName))
 		if err == nil || out != nil {

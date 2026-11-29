@@ -53,14 +53,14 @@ type Output struct {
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *plugin.EmitRequest) (*Output, error) {
 	view := req.View
-	if view == nil || view.Program == nil || view.Program.Namespace(view.Viewer) == nil {
+	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
 		if view != nil {
 			viewer = view.Viewer
 		}
 		return nil, fmt.Errorf("View に、名前空間 %s の Program がない", viewer)
 	}
-	g := &generator{view: view, p: view.Program, ns: view.Program.Namespace(view.Viewer)}
+	g := &generator{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	g.prepare()
 
 	// GODESIGN-5
@@ -148,7 +148,7 @@ func (g *generator) prepare() {
 }
 
 // has は、宣言 d に、デコレータ decorator が付いているか。
-func has(d *ir.DeclBase, decorator string) bool {
+func has(d ir.DeclBase, decorator string) bool {
 	for i := range d.Decorators {
 		if d.Decorators[i].Decorator == decorator {
 			return true
@@ -187,8 +187,8 @@ func (f *flow) fields() []string {
 func (g *generator) flows() []flow {
 	var flows []flow
 	for _, d := range g.ns.Decls {
-		op, ok := d.(*ir.Op)
-		if !ok || !g.files[op.Span.File] || !has(op.Common(), businessFlow) {
+		op, ok := ir.As[ir.Op](d)
+		if !ok || !g.files[op.Span.File] || !has(ir.Base(*op), businessFlow) {
 			continue
 		}
 		flows = append(flows, flow{op: op})
@@ -213,7 +213,7 @@ func (g *generator) flows() []flow {
 	}
 	// GODESIGN-4: N の op のすべて（単位の対象でないものも）
 	for _, d := range g.ns.Decls {
-		if op, ok := d.(*ir.Op); ok && has(op.Common(), usecaseOf) {
+		if op, ok := ir.As[ir.Op](d); ok && has(ir.Base(*op), usecaseOf) {
 			g.errorf(codeFlowHome, op.Name, "op %s に @%s が付いているが、名前空間 %s は、フロー（%s）を持つ（操作の op は、フローとは、別の名前空間に置く）",
 				op.Name, usecaseOf, g.view.Viewer, flows[0].op.Name)
 		}
@@ -227,7 +227,7 @@ func (g *generator) checkCalls(op *ir.Op) {
 	check := func(call ir.Call) {
 		switch c := call.Callee.(type) {
 		case ir.OpCallee:
-			if callee, ok := g.p.Lookup(c.Op).(*ir.Op); ok && has(callee.Common(), usecaseOf) {
+			if callee, ok := ir.As[ir.Op](g.p.Lookup(c.Op)); ok && has(ir.Base(*callee), usecaseOf) {
 				return
 			}
 			g.errorf(codeFlowCalls, op.Name, "フローの op %s が、op %s を呼ぶが、@%s が付いていない（フローが呼べるのは、操作の op だけ）", op.Name, c.Op, usecaseOf)
@@ -276,7 +276,7 @@ type requirement struct {
 // （plugins/go-design/spec/go-design.hozo の Requirement.RequirementPort）。GODESIGN-5 を集める。
 func (g *generator) requirementClasses(req *plugin.EmitRequest) []class {
 	var opts options
-	index := g.view.Config.Index
+	index := int(g.view.Config.Index)
 	unknown, err := plugin.Options(req, &opts)
 	if err != nil {
 		// オプションは requirements だけなので、型の違う値は、その値
@@ -296,7 +296,7 @@ func (g *generator) requirementClasses(req *plugin.EmitRequest) []class {
 			continue
 		}
 		listed[fqn] = true
-		c, ok := g.p.Lookup(fqn).(*ir.Classify)
+		c, ok := ir.As[ir.Classify](g.p.Lookup(fqn))
 		switch {
 		case g.p.Lookup(fqn) == nil:
 			g.errorf(codeOption, "", "%d 番目の [[emit]] の [emit.options.%s] の requirements の %s という宣言がない（書くのは、要求の分類の FQN）", index, TranspilerName, fqn)
@@ -334,7 +334,7 @@ func (g *generator) designs() map[string][]string {
 			if d == nil {
 				continue
 			}
-			base := d.Common()
+			base := ir.Base(d)
 			pointed := map[string]bool{}
 			for i := range base.Decorators {
 				app := &base.Decorators[i]
@@ -466,7 +466,7 @@ func (g *generator) checkTestDir(flows []flow, classes []class) {
 	}
 	child := g.view.Viewer + "." + g.layout.TestName
 	for _, c := range g.view.Namespaces[child] {
-		if c.Index != g.view.Config.Index {
+		if int(c.Index) != int(g.view.Config.Index) {
 			continue
 		}
 		var at string
@@ -476,7 +476,7 @@ func (g *generator) checkTestDir(flows []flow, classes []class) {
 			at = classes[0].decl.Name
 		}
 		g.errorf(codeTestDir, at, "名前空間 %s は、E2E テストの口と、要求の入れ物の口を、テストのパッケージ %s に置くが、同じ単位（%d 番目の [[emit]]）が出力する子の名前空間 %s の出力先と重なる",
-			g.view.Viewer, g.layout.TestDir, c.Index, child)
+			g.view.Viewer, g.layout.TestDir, int(c.Index), child)
 		return
 	}
 }

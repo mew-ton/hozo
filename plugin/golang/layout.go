@@ -52,7 +52,7 @@ func LayoutOf(view *ir.View) (*Layout, error) {
 	for _, o := range ShapeOf(view).Ops {
 		hasInner = hasInner || !o.Exported
 	}
-	return layout(view.Viewer, view.Config, hasInner, HasFuncs(view.Program, view.Viewer))
+	return layout(view.Viewer, view.Config, hasInner, HasFuncs(&view.Program, view.Viewer))
 }
 
 // HasFuncs は、名前空間 namespace が、関数を持つか（plugins/go/spec/go.hozo の Requirement.Layout の「型のパッケージ」）: op、read、効果、状態の宣言を、一つでも
@@ -67,7 +67,7 @@ func HasFuncs(p *ir.Program, namespace string) bool {
 	}
 	for _, d := range ns.Decls {
 		switch d.(type) {
-		case *ir.Op, *ir.Read, *ir.Effect, *ir.State:
+		case ir.Op, ir.Read, ir.Effect, ir.State:
 			return true
 		}
 	}
@@ -89,7 +89,7 @@ func HomeOf(view *ir.View, namespace string) (*Layout, bool, error) {
 	var home *ir.NamespaceConfig
 	list := view.Namespaces[namespace]
 	for i := range list {
-		if list[i].Index == view.Config.Index {
+		if int(list[i].Index) == int(view.Config.Index) {
 			home = &list[i]
 			break
 		}
@@ -103,14 +103,14 @@ func HomeOf(view *ir.View, namespace string) (*Layout, bool, error) {
 		return nil, false, nil
 	}
 	inUnit := func(*ir.Op) bool { return true }
-	if home.Index == view.Config.Index {
+	if int(home.Index) == int(view.Config.Index) {
 		inUnit = fileSet(view.Files)
 	}
 	hasInner := false
-	for _, o := range shapeOf(view.Program, namespace, inUnit, home.Seams).Ops {
+	for _, o := range shapeOf(&view.Program, namespace, inUnit, home.Seams).Ops {
 		hasInner = hasInner || !o.Exported
 	}
-	l, err := layout(namespace, *home, hasInner, HasFuncs(view.Program, namespace))
+	l, err := layout(namespace, *home, hasInner, HasFuncs(&view.Program, namespace))
 	return l, err == nil, err
 }
 

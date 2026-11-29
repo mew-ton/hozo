@@ -519,7 +519,7 @@ func stateOperation(name string) (ir.Operation, bool) {
 	case "delete":
 		return ir.OpDelete, true
 	}
-	return "", false
+	return nil, false
 }
 
 // --- RES-1 の候補（docs/resolve.md「診断」） ---

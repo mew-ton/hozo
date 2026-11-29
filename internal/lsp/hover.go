@@ -73,16 +73,16 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 			return b.String(), true
 		}
 		code(r.head(d))
-		body(d.Common().Description)
+		body(ir.Base(d).Description)
 		switch d := d.(type) {
-		case *ir.Op:
-			b.WriteString(r.signature(d))
-		case *ir.Decorator:
+		case ir.Op:
+			b.WriteString(r.signature(&d))
+		case ir.Decorator:
 			if d.Alias != nil {
 				// 4: 名前付きデコレータは、汎用デコレータの宣言の 1〜2 と固定した引数
-				if g, ok := r.prog.Lookup(d.Alias.Target).(*ir.Decorator); ok {
+				if g, ok := ir.As[ir.Decorator](r.prog.Lookup(d.Alias.Target)); ok {
 					b.WriteString("\n")
-					code(r.head(g))
+					code(r.head(*g))
 					body(g.Description)
 				}
 				if len(d.Alias.Args) > 0 {
@@ -95,56 +95,56 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 		}
 		return b.String(), true
 	case sema.TargetField:
-		m, ok := r.prog.Lookup(t.Decl).(*ir.Model)
+		m, ok := ir.As[ir.Model](r.prog.Lookup(t.Decl))
 		if !ok {
 			return "", false
 		}
 		for _, f := range m.Fields {
 			if f.Name == t.Name {
-				code(r.head(m), "  "+r.field(f))
+				code(r.head(*m), "  "+r.field(f))
 				body(f.Description)
 				return b.String(), true
 			}
 		}
 	case sema.TargetArm:
-		u, ok := r.prog.Lookup(t.Decl).(*ir.Union)
+		u, ok := ir.As[ir.Union](r.prog.Lookup(t.Decl))
 		if !ok {
 			return "", false
 		}
 		for _, a := range u.Arms {
 			if a.Name == t.Name {
-				code(r.head(u), "  "+a.Name+": "+r.typ(a.Type))
+				code(r.head(*u), "  "+a.Name+": "+r.typ(a.Type))
 				body(a.Description)
 				return b.String(), true
 			}
 		}
 	case sema.TargetCase:
-		c, ok := r.prog.Lookup(t.Decl).(*ir.Classify)
+		c, ok := ir.As[ir.Classify](r.prog.Lookup(t.Decl))
 		if !ok {
 			return "", false
 		}
 		for _, cs := range c.Cases {
 			if cs.Name == t.Name {
-				code(r.head(c), "  "+r.caseLine(c, cs))
+				code(r.head(*c), "  "+r.caseLine(c, cs))
 				body(cs.Description)
 				return b.String(), true
 			}
 		}
 	case sema.TargetDecoratorParam:
-		d, ok := r.prog.Lookup(t.Decl).(*ir.Decorator)
+		d, ok := ir.As[ir.Decorator](r.prog.Lookup(t.Decl))
 		if !ok {
 			return "", false
 		}
 		for _, p := range d.Params {
 			if p.Name == t.Name {
-				code(r.head(d), "  "+r.param(p))
+				code(r.head(*d), "  "+r.param(p))
 				r.paramDoc(&b, d.Description, p.Name)
 				return b.String(), true
 			}
 		}
 		if d.Body != nil {
 			// Decorator.params にない名前は、包んだ関数の引数（IR には、渡らない。spec/lsp.hozo の Requirement.Hover）
-			code(r.head(d), "  "+t.Name+": fn")
+			code(r.head(*d), "  "+t.Name+": fn")
 			return b.String(), true
 		}
 	case sema.TargetOpParam:
@@ -152,13 +152,13 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 		owner := r.prog.Lookup(t.Decl)
 		var params []ir.OpParam
 		switch d := owner.(type) {
-		case *ir.Op:
+		case ir.Op:
 			params = d.Params
-		case *ir.Exception:
+		case ir.Exception:
 			params = d.Params
-		case *ir.Effect:
+		case ir.Effect:
 			params = d.Params
-		case *ir.Read:
+		case ir.Read:
 			params = d.Params
 		default:
 			return "", false
@@ -166,12 +166,12 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 		for _, p := range params {
 			if p.Name == t.Name {
 				code(r.head(owner), "  "+p.Name+": "+r.typ(p.Type))
-				r.paramDoc(&b, owner.Common().Description, p.Name)
+				r.paramDoc(&b, ir.Base(owner).Description, p.Name)
 				return b.String(), true
 			}
 		}
 	case sema.TargetBinding:
-		op, ok := r.prog.Lookup(t.Decl).(*ir.Op)
+		op, ok := ir.As[ir.Op](r.prog.Lookup(t.Decl))
 		if !ok || op.Body == nil {
 			return "", false
 		}
@@ -193,7 +193,7 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 				if c.Expr != nil {
 					line += " = " + r.expr(c.Expr)
 				}
-				code(r.head(op), line)
+				code(r.head(*op), line)
 			case ir.ForStmt:
 				if c.Var != t.Name {
 					return
@@ -203,14 +203,14 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 				if c.VarType != nil {
 					line += ": " + r.typ(c.VarType)
 				}
-				code(r.head(op), line+" of …)")
+				code(r.head(*op), line+" of …)")
 			case ir.TryStmt:
 				// catch が受けた例外の名前（spec/lsp.hozo の Requirement.Definition）
 				if c.Catch.Name != t.Name {
 					return
 				}
 				found = true
-				code(r.head(op), "  catch ("+c.Catch.Name+")")
+				code(r.head(*op), "  catch ("+c.Catch.Name+")")
 			}
 		})
 		if found {
@@ -316,9 +316,9 @@ func (r *renderer) rel(fqn string) string {
 
 // head は spec/lsp.hozo の Requirement.Hover の 1: Hozo の構文で書いた宣言の見出し。
 func (r *renderer) head(d ir.Decl) string {
-	name := r.rel(d.Common().Name)
+	name := r.rel(ir.Base(d).Name)
 	switch d := d.(type) {
-	case *ir.Model:
+	case ir.Model:
 		s := "model " + name
 		if d.Extends != nil {
 			s += " extends " + r.rel(d.Extends.Base)
@@ -328,22 +328,22 @@ func (r *renderer) head(d ir.Decl) string {
 			s += " { [" + d.Index.Name + ": " + r.typ(d.Index.Key) + "]: " + r.typ(d.Index.Value) + " }"
 		}
 		return s
-	case *ir.Scalar:
+	case ir.Scalar:
 		return "scalar " + name + " extends " + r.typ(d.Base)
-	case *ir.Union:
+	case ir.Union:
 		return "union " + name
-	case *ir.State:
+	case ir.State:
 		// 状態の見出しだけは、形の語で書く（spec/lsp.hozo の Requirement.Hover）
-		return "state " + name + ": " + string(d.Shape) + "<" + r.typ(d.Element) + ">"
-	case *ir.Exception:
+		return "state " + name + ": " + ir.Text(d.Shape) + "<" + r.typ(d.Element) + ">"
+	case ir.Exception:
 		// 引数のない例外は括弧を書かない（docs/grammar.md「exception / effect / read」）
 		if len(d.Params) == 0 {
 			return "exception " + name
 		}
 		return "exception " + name + r.params(d.Params)
-	case *ir.Effect:
-		return "effect fn " + name + r.params(d.Params) + r.effectTarget(d) + r.rowTransition(d)
-	case *ir.Read:
+	case ir.Effect:
+		return "effect fn " + name + r.params(d.Params) + r.effectTarget(&d) + r.rowTransition(&d)
+	case ir.Read:
 		// 「)」の後ろは、「:」で始める、関数の型: 戻り値と、reads の節（docs/grammar.md「関数の宣言」）
 		s := "read fn " + name + r.params(d.Params)
 		var parts []string
@@ -357,11 +357,11 @@ func (r *renderer) head(d ir.Decl) string {
 			s += ": " + strings.Join(parts, " ")
 		}
 		return s
-	case *ir.Classify:
+	case ir.Classify:
 		return "classify " + name + " of " + r.classifySubject(d.Subject)
-	case *ir.Decorator:
-		return r.decoratorHead(name, d)
-	case *ir.Op:
+	case ir.Decorator:
+		return r.decoratorHead(name, &d)
+	case ir.Op:
 		s := "fn " + name + r.params(d.Params)
 		if d.Exported {
 			s = "export " + s
@@ -431,7 +431,7 @@ func (r *renderer) decoratorHead(name string, d *ir.Decorator) string {
 				cases++
 				continue
 			}
-			ts = append(ts, string(t))
+			ts = append(ts, ir.Text(t))
 		}
 		b.WriteString(" for " + strings.Join(ts, ", "))
 	}
@@ -448,16 +448,16 @@ func (r *renderer) decoratorClauses(d *ir.Decorator) string {
 		b.WriteString(" outer " + r.throwsClause(c))
 	}
 	for _, c := range d.Catches {
-		b.WriteString(" catches " + r.rels(c.Exceptions) + " " + string(c.Mode))
-		if c.Mode == ir.Halts && c.Halts != "" {
-			b.WriteString(" " + r.rel(c.Halts))
+		b.WriteString(" catches " + r.rels(c.Exceptions) + " " + ir.Text(c.Mode))
+		if c.Mode == ir.Halts && c.Halts != nil {
+			b.WriteString(" " + r.rel(ir.Val(c.Halts)))
 		}
 	}
 	// デコレータが op に運ぶ reads / effects の節（docs/grammar.md「decorator の宣言」）。要素と区切りは op の節と同じ
 	if len(d.Reads) > 0 {
 		var reads []string
 		for _, rd := range d.Reads {
-			reads = append(reads, r.rel(rd.String()))
+			reads = append(reads, r.rel(ir.Text(rd)))
 		}
 		b.WriteString(" reads " + strings.Join(reads, ", "))
 	}
@@ -475,9 +475,9 @@ func (r *renderer) decoratorClauses(d *ir.Decorator) string {
 // 名前空間から見た名前。直に書いた効果は `状態.操作`。
 func (r *renderer) effectRef(e ir.EffectRef) string {
 	if d, ok := e.(ir.DirectEffect); ok {
-		return r.rel(d.State) + "." + string(d.Operation)
+		return r.rel(d.State) + "." + ir.Text(d.Operation)
 	}
-	return r.rel(e.String())
+	return r.rel(ir.Text(e))
 }
 
 // param はデコレータの引数の宣言。残りの引数は `...名前: 型`（docs/grammar.md「decorator の宣言」の RestParam）。
@@ -493,7 +493,7 @@ func (r *renderer) param(p ir.Param) string {
 func (r *renderer) throwsClause(c ir.ThrowsClause) string {
 	s := "throws " + r.rels(c.Exceptions)
 	for _, rel := range c.Relations {
-		s += " " + string(rel.Kind) + " effects"
+		s += " " + ir.Text(rel.Kind) + " effects"
 	}
 	return s
 }
@@ -501,8 +501,8 @@ func (r *renderer) throwsClause(c ir.ThrowsClause) string {
 // caseKind は、デコレータの宣言の、分類のケース（docs/grammar.md「decorator の宣言」の CaseKind）。もとの形（case of …）で書く。
 func (r *renderer) caseKind(k ir.CaseKind) string {
 	switch {
-	case k.Classify != "":
-		return "case of " + r.rel(k.Classify)
+	case k.Classify != nil:
+		return "case of " + r.rel(ir.Val(k.Classify))
 	case k.Subject != nil:
 		return "case of " + r.typ(k.Subject)
 	}
@@ -534,12 +534,12 @@ func (r *renderer) paramType(p ir.Param) string {
 		}
 		s = strings.Join(ts, " | ")
 	case ir.AnyParam:
-		s = "any " + string(t.Of)
+		s = "any " + ir.Text(t.Of)
 		if t.Case != nil {
 			s = "any " + r.caseKind(*t.Case)
 		}
 		if t.On != nil {
-			s += " on " + r.rel(t.On.State) + "." + string(t.On.Operation)
+			s += " on " + r.rel(t.On.State) + "." + ir.Text(t.On.Operation)
 		}
 	default:
 		s = "?"
@@ -556,7 +556,7 @@ func (r *renderer) typ(t ir.Type) string {
 	case nil:
 		return "void"
 	case ir.CoreType:
-		return string(t.Name)
+		return ir.Text(t.Name)
 	case ir.RefType:
 		return r.rel(t.Target)
 	case ir.OptionalType:
@@ -583,7 +583,7 @@ func (r *renderer) typ(t ir.Type) string {
 	case ir.NeverType:
 		return "never"
 	}
-	return t.String()
+	return ir.Text(t)
 }
 
 // caseLine は分類のケースを Hozo の構文で書く。as を持つケースなら `Registered: findUser as type.User`、残りのケースなら
@@ -592,7 +592,7 @@ func (r *renderer) typ(t ir.Type) string {
 func (r *renderer) caseLine(c *ir.Classify, cs ir.ClassifyCase) string {
 	if c.IsExceptionClass() {
 		// 例外の分類のケース: `K: any exception as E1 | E2`、`R: any exception as else`
-		if cs.Rest {
+		if cs.Rest != nil && *cs.Rest {
 			return cs.Name + ": any exception as else"
 		}
 		names := make([]string, len(cs.Exceptions))
@@ -613,11 +613,11 @@ func (r *renderer) caseLine(c *ir.Classify, cs ir.ClassifyCase) string {
 		case ir.OpSubject:
 			subject = r.rel(s.Op)
 		case ir.StatesSubject:
-			subject = r.rel(as.State)
+			subject = r.rel(ir.Val(as.State))
 		}
-		if as.By == ir.NarrowByElse || as.By == ir.NarrowByNone {
+		if as.By == ir.NarrowElse || as.By == ir.NarrowNone {
 			// 残りのケースと、ない側のケースは、型を書いていない（as.Type は、そのケースでの対象の型）
-			parts = append(parts, subject+" as "+string(as.By))
+			parts = append(parts, subject+" as "+ir.Text(as.By))
 			continue
 		}
 		parts = append(parts, subject+" as "+r.typ(as.Type))
@@ -663,7 +663,7 @@ func (r *renderer) effectTarget(e *ir.Effect) string {
 	}
 	switch t := e.Target.(type) {
 	case ir.BuiltinTarget:
-		return head + "effects " + r.rel(t.State) + "." + string(t.Operation)
+		return head + "effects " + r.rel(t.State) + "." + ir.Text(t.Operation)
 	case ir.TransitionTarget:
 		return head + "effects " + r.rel(t.Of) + " as " + caseSet(t.From) + " -> " + caseSet(t.To)
 	}
@@ -677,17 +677,18 @@ func (r *renderer) rowTransition(e *ir.Effect) string {
 	if _, ok := e.Target.(ir.BuiltinTarget); !ok || e.Row == nil {
 		return ""
 	}
-	if e.Row.To == "" {
+	if e.Row.To == nil {
 		return " as else"
 	}
-	return " as " + r.rel(e.Row.Classify) + "." + e.Row.To
+	return " as " + r.rel(ir.Val(e.Row.Classify)) + "." + ir.Val(e.Row.To)
 }
 
 func caseSet(c ir.CaseSet) string {
-	if c.Any {
+	names, any := ir.CaseNames(c)
+	if any {
 		return "any"
 	}
-	return strings.Join(c.Cases, ", ")
+	return strings.Join(names, ", ")
 }
 
 // classifySubject は分類の対象を Hozo の構文で書く（`classify WarrantyKind of server.Item`、
@@ -794,7 +795,7 @@ func literal(l ir.Literal) string {
 	case ir.BooleanLiteral:
 		return strconv.FormatBool(l.Value)
 	case ir.DurationLiteral:
-		return duration(l.Value)
+		return duration(l.Duration())
 	}
 	return "?"
 }

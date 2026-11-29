@@ -104,14 +104,14 @@ func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.Vie
 func namespaceConfig(cfg *config.Config, i int, name string, u Unit) ir.NamespaceConfig {
 	cu := &cfg.Units[i]
 	conf := ir.NamespaceConfig{
-		Index:       cu.Index,
+		Index:       int64(cu.Index),
 		Language:    u.Language,
 		Base:        u.Base,
 		Out:         cu.Out,
 		Dir:         cfg.Dir(i, name),
 		Transpilers: append([]string{}, cu.Transpilers...),
-		Options:     map[string]map[string]any{},
-		Seams:       map[string]string{},
+		Options:     ir.TranspilerOptions{},
+		Seams:       ir.Seams{},
 	}
 	for k, v := range cu.Options {
 		conf.Options[k] = v
@@ -125,7 +125,7 @@ func namespaceConfig(cfg *config.Config, i int, name string, u Unit) ir.Namespac
 // declaredIn は、名前空間 ns が files のファイルに宣言を一つでも持つか。
 func declaredIn(ns *ir.Namespace, files []string) bool {
 	for _, d := range ns.Decls {
-		if d != nil && contains(files, d.Common().Span.File) {
+		if d != nil && contains(files, ir.Base(d).Span.File) {
 			return true
 		}
 	}
@@ -138,11 +138,13 @@ func (c *computer) view(viewer string) *ir.View {
 	v := &ir.View{
 		Version: ir.Version,
 		Viewer:  viewer,
-		Ops:     map[string]*ir.ViewedSignature{},
+		Ops:     ir.ViewedSignatures{},
 	}
 	var synthesized []ir.Decl
 	for _, o := range ix.ops {
-		vs := &ir.ViewedSignature{Signature: c.signature(o, viewer)}
+		sig := c.signature(o, viewer)
+		vs := ir.ViewedSignature{Exceptions: sig.Exceptions, Effects: sig.Effects, Relations: sig.Relations, SuccessEffects: sig.SuccessEffects,
+			Reads: sig.Reads, Pure: sig.Pure}
 		for bi, b := range ix.p.Binds {
 			if b.Namespace != viewer {
 				continue
@@ -161,7 +163,7 @@ func (c *computer) view(viewer string) *ir.View {
 	if ns := prog.Namespace(viewer); ns != nil && len(synthesized) > 0 {
 		ns.Decls = append(append([]ir.Decl(nil), ns.Decls...), synthesized...)
 	}
-	v.Program = &prog
+	v.Program = prog
 	return v
 }
 
@@ -196,11 +198,12 @@ func (c *computer) synthesize(viewer string, o *ir.Op, path []string, typ ir.Typ
 	defer delete(visiting, m.Name)
 	name := viewer + "." + shortName(o.Name) + "$" + strings.Join(path, "$")
 	synth := &ir.Model{
-		DeclBase:        ir.DeclBase{Name: name, Span: span},
-		SynthesizedFrom: o.Name,
+		Name: name, Span: span,
+		SynthesizedFrom: ir.Opt(o.Name),
 		Fields:          []ir.Field{},
 	}
-	synthesized = append(synthesized, synth) // 親を先に、入れ子の model をその後に並べる
+	at := len(synthesized)
+	synthesized = append(synthesized, ir.Model{}) // 親を先に、入れ子の model をその後に並べる（中身は、組み立て終えてから、置く）
 	for _, f := range m.Fields {
 		fpath := append(append([]string(nil), path...), f.Name)
 		if hasPath(bound, fpath) {
@@ -210,6 +213,7 @@ func (c *computer) synthesize(viewer string, o *ir.Op, path []string, typ ir.Typ
 		g.Type, synthesized = c.synthesize(viewer, o, fpath, f.Type, f.Span, bound, synthesized, visiting)
 		synth.Fields = append(synth.Fields, g)
 	}
+	synthesized[at] = *synth
 	var out ir.Type = ir.Ref(name)
 	if isOptional(typ) {
 		out = ir.Optional(out)

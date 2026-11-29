@@ -40,14 +40,14 @@ const (
 // 整形できない、型の置き場がない）で、プラグインは終了コード 1 で終わる。
 func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 	view := req.View
-	if view == nil || view.Program == nil || view.Program.Namespace(view.Viewer) == nil {
+	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
 		if view != nil {
 			viewer = view.Viewer
 		}
 		return nil, fmt.Errorf("emit: View に、名前空間 %q の Program がない", viewer)
 	}
-	e := &emitter{view: view, p: view.Program, ns: view.Program.Namespace(view.Viewer)}
+	e := &emitter{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	e.prepare()
 
 	// GOSQL-6: オプションはない
@@ -57,7 +57,7 @@ func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 		e.errorf(codeSQLOption, "", "[emit.options.go-sqlite] を読めない: %v", err)
 	}
 	for _, key := range unknown {
-		e.errorf(codeSQLOption, "", "%d 番目の [[emit]] の [emit.options.go-sqlite] に、知らないキー %s がある（go-sqlite にオプションはない）", view.Config.Index, key)
+		e.errorf(codeSQLOption, "", "%d 番目の [[emit]] の [emit.options.go-sqlite] に、知らないキー %s がある（go-sqlite にオプションはない）", int(view.Config.Index), key)
 	}
 
 	// db の語彙の、書いたものの整合の検査（DB-*。docs/plugin-db.md「診断」）は、語彙のプラグイン db が、先に断る。その検査を
@@ -145,8 +145,8 @@ func (e *emitter) prepare() {
 			if d == nil {
 				continue
 			}
-			if _, dup := e.declNS[d.Common().Name]; !dup {
-				e.declNS[d.Common().Name] = e.p.Namespaces[i].Name
+			if _, dup := e.declNS[ir.Base(d).Name]; !dup {
+				e.declNS[ir.Base(d).Name] = e.p.Namespaces[i].Name
 			}
 		}
 	}

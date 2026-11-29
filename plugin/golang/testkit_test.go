@@ -12,14 +12,14 @@ import (
 func kitView() *ir.View {
 	return viewOf("app",
 		namespace("app",
-			op("app.leaf", nil),
-			with(op("app.wire", nil), wired(call("app.leaf"), call("store.find"), call("mailer.send"))),
+			*op("app.leaf", nil),
+			*with(op("app.wire", nil), wired(call("app.leaf"), call("store.find"), call("mailer.send"))),
 		),
 		namespace("store",
-			op("store.pick", nil),
-			with(op("store.find", nil), wired(call("store.pick"))),
+			*op("store.pick", nil),
+			*with(op("store.find", nil), wired(call("store.pick"))),
 		),
-		namespace("mailer", op("mailer.send", nil)),
+		namespace("mailer", *op("mailer.send", nil)),
 	)
 }
 
@@ -71,8 +71,8 @@ func TestTestKitDeps(t *testing.T) {
 	v = kitView()
 	v.Namespaces["store"] = []ir.NamespaceConfig{conf(2, "gen/store")}
 	served := &ir.Decorator{DeclBase: base("store.served", "store.hozo"), Fn: true, Entry: true, Targets: []ir.DecoratorTarget{ir.TargetOp}}
-	v.Program.Namespaces[1].Decls = append(v.Program.Namespaces[1].Decls, served)
-	find := v.Program.Lookup("store.find").(*ir.Op)
+	v.Program.Namespaces[1].Decls = append(v.Program.Namespaces[1].Decls, *served)
+	find := ir.Must[ir.Op](v.Program.Lookup("store.find"))
 	find.Decorators = append(find.Decorators, ir.Application{Decorator: "store.served"})
 	k, err = TestKitOf(v)
 	if err != nil || k.Blocked != "" {
@@ -85,7 +85,7 @@ func TestTestKitDeps(t *testing.T) {
 		t.Errorf("Reals = %+v", k.Reals)
 	}
 	// 入口でない op も呼ぶなら、本物で通す
-	wire := v.Program.Lookup("app.wire").(*ir.Op)
+	wire := ir.Must[ir.Op](v.Program.Lookup("app.wire"))
 	wire.Body.Statements = append(wire.Body.Statements, call("store.pick"))
 	if k, _ = TestKitOf(v); k.Params[2].Kind != KitUnit {
 		t.Errorf("入口でない op も呼ぶ名前空間を、通していない: %+v", k.Params[2])
@@ -115,21 +115,21 @@ func TestTestKitDeps(t *testing.T) {
 // 名前空間どうしが、輪になって呼び合えば、組み立てを作れない。op が一つもない出力と、New が引数を取らない出力は、fakes.go を持たない。
 func TestTestKitBlockedAndEmpty(t *testing.T) {
 	v := viewOf("a",
-		namespace("a", with(op("a.run", nil), wired(call("b.run")))),
-		namespace("b", with(op("b.run", nil), wired(call("a.run")))),
+		namespace("a", *with(op("a.run", nil), wired(call("b.run")))),
+		namespace("b", *with(op("b.run", nil), wired(call("a.run")))),
 	)
 	v.Namespaces["b"] = []ir.NamespaceConfig{conf(2, "gen/b")}
 	if k, _ := TestKitOf(v); k.Blocked == "" || k.HasFakes() {
 		t.Errorf("輪になって呼び合う名前空間: Blocked = %q", k.Blocked)
 	}
 	// 状態だけの名前空間（op がない: New がない）
-	if k, _ := TestKitOf(viewOf("s", namespace("s", state("s.items", ir.Array(ir.String()))))); k.HasFakes() {
+	if k, _ := TestKitOf(viewOf("s", namespace("s", *state("s.items", ir.Array(ir.String()))))); k.HasFakes() {
 		t.Errorf("op のない出力が、fakes.go を持つ")
 	}
 	// 引数を取らない New の出力を通す、別の名前空間は、Fakes にフィールドを持たない
 	v = viewOf("a",
-		namespace("a", with(op("a.run", nil), wired(call("b.run")))),
-		namespace("b", with(op("b.run", nil), wired())),
+		namespace("a", *with(op("a.run", nil), wired(call("b.run")))),
+		namespace("b", *with(op("b.run", nil), wired())),
 	)
 	v.Namespaces["b"] = []ir.NamespaceConfig{conf(2, "gen/b")}
 	k, _ := TestKitOf(v)

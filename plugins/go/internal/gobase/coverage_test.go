@@ -15,7 +15,7 @@ import (
 
 // coverOutput は、カバレッジの要求の outputs の一つ: 出力先 dir の、モジュール module の出力の設定。
 func coverOutput(index int, dir, module string) ir.NamespaceConfig {
-	c := ir.NamespaceConfig{Index: index, Language: "go", Base: "go", Out: dir, Dir: dir, Transpilers: []string{"go"},
+	c := ir.NamespaceConfig{Index: int64(index), Language: "go", Base: "go", Out: dir, Dir: dir, Transpilers: []string{"go"},
 		Options: map[string]map[string]any{}, Seams: map[string]string{}}
 	if module != "" {
 		c.Options["go"] = map[string]any{"module": module}

@@ -31,7 +31,7 @@ func HasValidate(p *ir.Program, typeFQN string) bool {
 		return false
 	}
 	switch p.Lookup(typeFQN).(type) {
-	case *ir.Scalar, *ir.Model:
+	case ir.Scalar, ir.Model:
 		return validated(p)[typeFQN]
 	}
 	return false
@@ -39,7 +39,7 @@ func HasValidate(p *ir.Program, typeFQN string) bool {
 
 // armValidated は、宣言 d が union（arms）で、そのアームの型のどれかが、Validate を持つ型（has）への ref か。
 func armValidated(d ir.Decl, has map[string]bool) bool {
-	u, ok := d.(*ir.Union)
+	u, ok := ir.As[ir.Union](d)
 	if !ok || u.Variant != ir.UnionArms {
 		return false
 	}
@@ -60,10 +60,10 @@ func validated(p *ir.Program) map[string]bool {
 			if d == nil {
 				continue
 			}
-			if _, dup := decls[d.Common().Name]; dup {
+			if _, dup := decls[ir.Base(d).Name]; dup {
 				continue
 			}
-			decls[d.Common().Name] = d
+			decls[ir.Base(d).Name] = d
 			order = append(order, d)
 		}
 	}
@@ -71,10 +71,10 @@ func validated(p *ir.Program) map[string]bool {
 	// 1 と 3: 自分に付いた制約で決まるもの
 	for _, d := range order {
 		switch x := d.(type) {
-		case *ir.Scalar:
+		case ir.Scalar:
 			has[x.Name] = constrained(x.Decorators)
-		case *ir.Model:
-			if viewSynthesized(x, decls) {
+		case ir.Model:
+			if viewSynthesized(&x, decls) {
 				continue
 			}
 			for _, f := range x.Fields {
@@ -86,17 +86,17 @@ func validated(p *ir.Program) map[string]bool {
 	for changed := true; changed; {
 		changed = false
 		for _, d := range order {
-			name := d.Common().Name
+			name := ir.Base(d).Name
 			if has[name] {
 				continue
 			}
 			switch x := d.(type) {
-			case *ir.Scalar:
+			case ir.Scalar:
 				if r, ok := x.Base.(ir.RefType); ok && has[r.Target] {
 					has[name], changed = true, true
 				}
-			case *ir.Model:
-				if viewSynthesized(x, decls) {
+			case ir.Model:
+				if viewSynthesized(&x, decls) {
 					continue
 				}
 				for _, f := range x.Fields {
@@ -153,10 +153,10 @@ func Through(p *ir.Program, t ir.Type) ir.Type {
 
 // viewSynthesized は、m が、View が見る側のために合成した model か（synthesizedFrom が op の FQN）。
 func viewSynthesized(m *ir.Model, decls map[string]ir.Decl) bool {
-	if m.SynthesizedFrom == "" {
+	if m.SynthesizedFrom == nil {
 		return false
 	}
-	_, isOp := decls[m.SynthesizedFrom].(*ir.Op)
+	_, isOp := ir.As[ir.Op](decls[ir.Val(m.SynthesizedFrom)])
 	return isOp
 }
 
@@ -180,7 +180,7 @@ func Unlisted(view *ir.View, namespace string) (unit int, ok bool) {
 		home = nil
 		list := view.Namespaces[namespace]
 		for i := range list {
-			if list[i].Index == view.Config.Index {
+			if int(list[i].Index) == int(view.Config.Index) {
 				home = &list[i]
 				break
 			}
@@ -199,5 +199,5 @@ func Unlisted(view *ir.View, namespace string) (unit int, ok bool) {
 			return 0, false
 		}
 	}
-	return home.Index, true
+	return int(home.Index), true
 }

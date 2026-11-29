@@ -293,7 +293,7 @@ func display(t ir.Type) string {
 	if t == nil {
 		return ""
 	}
-	return t.String()
+	return ir.Text(t)
 }
 
 // tables は、N の @db.table の付いた状態から、表の状態と、表の model を作る（docs/plugin-db.md「表」）。形が list でなければ DB-2、
@@ -302,7 +302,7 @@ func (r *Reading) tables(ns *ir.Namespace) {
 	// perModel は、model の FQN → それを要素に持つ、@db.table の付いた N の状態の数（診断を返したものを含む。DB-11 が重ねて出ないように）
 	perModel := map[string]int{}
 	for _, d := range ns.Decls {
-		st, ok := d.(*ir.State)
+		st, ok := ir.As[ir.State](d)
 		if !ok || len(applications(st.Decorators, Table)) == 0 {
 			continue
 		}
@@ -310,7 +310,7 @@ func (r *Reading) tables(ns *ir.Namespace) {
 		r.marked[st.Name] = true
 		var decl *ir.Model
 		if ref, isRef := st.Element.(ir.RefType); isRef {
-			decl, _ = r.p.Lookup(ref.Target).(*ir.Model)
+			decl, _ = ir.As[ir.Model](r.p.Lookup(ref.Target))
 		}
 		if decl != nil {
 			perModel[decl.Name]++
@@ -378,15 +378,15 @@ func ClassOf(p *ir.Program, t ir.Type) string {
 			t = x.Of
 			continue
 		case ir.CoreType:
-			return string(x.Name)
+			return ir.Text(x.Name)
 		case ir.ArrayType:
 			return "array"
 		case ir.RefType:
 			switch d := p.Lookup(x.Target).(type) {
-			case *ir.Scalar:
+			case ir.Scalar:
 				t = d.Base
 				continue
-			case *ir.Model:
+			case ir.Model:
 				return "model"
 			}
 		}
@@ -481,7 +481,7 @@ func (r *Reading) paramConditions(t *TableState, params []ir.OpParam, what, at s
 // 言うことを確かめる（docs/plugin-db.md「read」）。どの診断も、位置は read。付けていない read は、見ない。
 func (r *Reading) reads(ns *ir.Namespace) {
 	for _, d := range ns.Decls {
-		decl, ok := d.(*ir.Read)
+		decl, ok := ir.As[ir.Read](d)
 		if !ok {
 			continue
 		}
@@ -665,7 +665,7 @@ func LiteralText(lit ir.Literal) string {
 	case ir.BooleanLiteral:
 		return strconv.FormatBool(l.Value)
 	case ir.DurationLiteral:
-		return l.Value.String()
+		return l.Duration().String()
 	}
 	return "?"
 }
@@ -674,7 +674,7 @@ func LiteralText(lit ir.Literal) string {
 // 宣言とデコレータの言うことを確かめる（docs/plugin-db.md「効果」）。どの診断も、位置は効果。
 func (r *Reading) effects(ns *ir.Namespace) {
 	for _, d := range ns.Decls {
-		decl, ok := d.(*ir.Effect)
+		decl, ok := ir.As[ir.Effect](d)
 		if !ok {
 			continue
 		}
@@ -740,10 +740,10 @@ func (r *Reading) effects(ns *ir.Namespace) {
 		}
 		// DB-17: @db.update は、渡った行を、そのまま書く。渡る行は、行の引数の型が言う、前のケースにあるので、後のケースが
 		// 前のケースの並びになければ、書いた後の行は、宣言した後のケースにならない
-		if row := decl.Row; x.Kind == Update && row != nil && row.To != "" {
-			if from, ok := rowParamCases(decl); ok && !contains(from, row.To) {
+		if row := decl.Row; x.Kind == Update && row != nil && row.To != nil {
+			if from, ok := rowParamCases(decl); ok && !contains(from, ir.Val(row.To)) {
 				r.errorf(CodeRow, fqn, "効果 %s の @db.update が、行の遷移（%s、%s）と合わない: 渡る行は、前のケースにあり、@db.update は、その行を、そのまま書くので、書いた後の行は %s.%s にならない（行をそのケースにする書き方は、宣言から決まらない。この効果は、デコレータを付けずに、人が書く）",
-					fqn, narrowedParams(decl), "as "+row.Classify+"."+row.To, row.Classify, row.To)
+					fqn, narrowedParams(decl), "as "+ir.Val(row.Classify)+"."+ir.Val(row.To), ir.Val(row.Classify), ir.Val(row.To))
 			}
 		}
 		x.OK = len(r.Errors) == before
@@ -765,7 +765,7 @@ func rowParamCases(decl *ir.Effect) ([]string, bool) {
 		if p.Name != decl.Row.Param {
 			continue
 		}
-		if c, ok := p.Type.(ir.CaseType); ok && c.Classify == decl.Row.Classify {
+		if c, ok := p.Type.(ir.CaseType); ok && c.Classify == ir.Val(decl.Row.Classify) {
 			return c.Cases, true
 		}
 	}
@@ -798,7 +798,7 @@ func (r *Reading) conflict(x *EffectDecl, conflicts []ir.Application) {
 	}
 	fqn := x.Decl.Name
 	for _, exc := range refsArg(conflicts[0], "error") {
-		decl, _ := r.p.Lookup(exc).(*ir.Exception)
+		decl, _ := ir.As[ir.Exception](r.p.Lookup(exc))
 		switch {
 		case !contains(x.Decl.Throws, exc):
 			r.errorf(CodeConflictExc, fqn, "効果 %s の @db.conflict の例外 %s が、その効果の throws にない（effect fn %s(…): throws %s effects … と書く）", fqn, exc, short(fqn), short(exc))

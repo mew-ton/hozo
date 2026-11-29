@@ -83,7 +83,7 @@ func TestDiagnostics(t *testing.T) {
 	for _, fx := range diagnosticFixtures {
 		t.Run(fx.name, func(t *testing.T) {
 			spec := loadSpec(t, fx.name)
-			diags := Check(spec.Program)
+			diags := Check(&spec.Program)
 			if len(diags) == 0 {
 				t.Fatal("診断がない")
 			}
@@ -102,7 +102,7 @@ func TestDiagnostics(t *testing.T) {
 			if b.String() != string(want) {
 				t.Errorf("%s と違う:\n--- 期待\n%s--- 実際\n%s", path, want, b.String())
 			}
-			if again := Check(loadSpec(t, fx.name).Program); !sameDiagnostics(diags, again) {
+			if again := Check(&loadSpec(t, fx.name).Program); !sameDiagnostics(diags, again) {
 				t.Error("二度目の検査で、診断が変わった")
 			}
 		})
@@ -147,7 +147,7 @@ func TestDiagnosticPositions(t *testing.T) {
 		"http19": {"app.Unknown", "app.Open", "app.Close"},
 	} {
 		got := map[string]bool{}
-		for _, d := range Check(loadSpec(t, name).Program) {
+		for _, d := range Check(&loadSpec(t, name).Program) {
 			got[d.At] = true
 		}
 		if len(got) != len(want) {
@@ -165,10 +165,10 @@ func TestDiagnosticPositions(t *testing.T) {
 // target で絞れば、絞った op だけが、経路になる（トランスパイラが、自分の出力の op だけを読むときの形）。
 func TestRoutesByNamespace(t *testing.T) {
 	spec := loadSpec(t, "namespaces")
-	if diags := Check(spec.Program); len(diags) != 0 {
+	if diags := Check(&spec.Program); len(diags) != 0 {
 		t.Fatalf("別の名前空間の、同じ経路が、診断になった: %+v", diags)
 	}
-	r := NewReader(spec.Program)
+	r := NewReader(&spec.Program)
 	a, b := r.Routes("a", nil), r.Routes("b", nil)
 	if len(a) != 2 || len(b) != 1 || a[0].Method != "GET" || a[0].Path != "/items" || b[0].Path != "/items" {
 		t.Fatalf("経路 a = %+v, b = %+v", a, b)
@@ -176,11 +176,11 @@ func TestRoutesByNamespace(t *testing.T) {
 	if a[1].Model == nil || len(a[1].Inputs) != 1 || a[1].Inputs[0].Location() != "body.name" || !a[1].Inputs[0].Required || !a[1].HasBody() {
 		t.Errorf("入力の読み方 = %+v", a[1].Inputs)
 	}
-	only := NewReader(spec.Program).Routes("a", func(op *ir.Op) bool { return op.Name == "a.put" })
+	only := NewReader(&spec.Program).Routes("a", func(op *ir.Op) bool { return op.Name == "a.put" })
 	if len(only) != 1 || only[0].Op.Name != "a.put" {
 		t.Errorf("絞った経路 = %+v", only)
 	}
-	if got := NewReader(spec.Program).Routes("nowhere", nil); got != nil {
+	if got := NewReader(&spec.Program).Routes("nowhere", nil); got != nil {
 		t.Errorf("ない名前空間の経路 = %+v", got)
 	}
 }
@@ -189,7 +189,7 @@ func TestRoutesByNamespace(t *testing.T) {
 // 印を持つ union の model のアームは、印の値。印を持たない union の model のアームは、決め手）と、通信に出る、リテラルの型の
 // フィールドを持つ model（LiteralModels。最初に現れた順）。期待は、文書から、手で書いた。入力は http5（通信に出せる union も持つ）。
 func TestWireUnions(t *testing.T) {
-	r := NewReader(loadSpec(t, "http5").Program)
+	r := NewReader(&loadSpec(t, "http5").Program)
 	r.Routes("app", nil)
 	got := map[string]string{}
 	for _, u := range r.Unions() {

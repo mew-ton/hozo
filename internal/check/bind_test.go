@@ -11,23 +11,23 @@ import (
 // server.* に bind する。
 func bindFixture(serverOps []ir.Decl, browserOps []ir.Decl, binds ...ir.Bind) *ir.Program {
 	server := []ir.Decl{
-		scalar("server.Token", ir.String()),
-		model("server.Body", field("email", ir.String())),
-		model("server.LoginInput", field("token", ir.Optional(ir.Ref("server.Token"))), field("body", ir.Ref("server.Body"))),
-		model("server.StrictInput", field("token", ir.Ref("server.Token"))),
-		model("server.Node", field("next", ir.Optional(ir.Ref("server.Node"))), field("token", ir.Optional(ir.Ref("server.Token")))),
+		*scalar("server.Token", ir.String()),
+		*model("server.Body", field("email", ir.String())),
+		*model("server.LoginInput", field("token", ir.Optional(ir.Ref("server.Token"))), field("body", ir.Ref("server.Body"))),
+		*model("server.StrictInput", field("token", ir.Ref("server.Token"))),
+		*model("server.Node", field("next", ir.Optional(ir.Ref("server.Node"))), field("token", ir.Optional(ir.Ref("server.Token")))),
 		// インデックスの model: 値の型が τ でも、その先は辿らない
-		&ir.Model{DeclBase: ir.DeclBase{Name: "server.Tokens"}, Fields: []ir.Field{}, Index: &ir.ModelIndex{Name: "name", Key: ir.String(), Value: ir.Ref("server.Token")}},
+		ir.Model{Name: "server.Tokens", Fields: []ir.Field{}, Index: &ir.ModelIndex{Name: "name", Key: ir.String(), Value: ir.Ref("server.Token")}},
 	}
 	client := []ir.Decl{
-		state("client.token", ir.StateNullable, ir.Ref("server.Token")),
-		state("client.token2", ir.StateNullable, ir.Ref("server.Token")),
-		state("client.tokens", ir.StateList, ir.Ref("server.Token")),
-		state("client.session", ir.StateSingle, ir.Ref("server.Token")),
+		*state("client.token", ir.StateNullable, ir.Ref("server.Token")),
+		*state("client.token2", ir.StateNullable, ir.Ref("server.Token")),
+		*state("client.tokens", ir.StateList, ir.Ref("server.Token")),
+		*state("client.session", ir.StateSingle, ir.Ref("server.Token")),
 	}
 	return program(binds,
 		namespace("server", append(server, serverOps...)...),
-		namespace("server.admin", leaf("server.admin.x", nil, param("t", ir.Optional(ir.Ref("server.Token"))))),
+		namespace("server.admin", *leaf("server.admin.x", nil, param("t", ir.Optional(ir.Ref("server.Token"))))),
 		namespace("client", append(client, browserOps...)...))
 }
 
@@ -55,12 +55,12 @@ func wantPaths(t *testing.T, what string, got [][]string, want ...string) {
 // `*` は直下だけ、`**` は子孫も。
 func TestBindPositions(t *testing.T) {
 	ops := []ir.Decl{
-		leaf("server.none", nil, param("n", ir.Int())),
-		leaf("server.login", nil, param("in", ir.Ref("server.LoginInput"))),
-		leaf("server.two", nil, param("a", ir.Ref("server.Token")), param("b", ir.Optional(ir.Ref("server.Token")))),
-		leaf("server.list", nil, param("l", ir.Array(ir.Ref("server.Token"))), param("r", ir.Ref("server.Tokens"))),
-		leaf("server.node", nil, param("n", ir.Ref("server.Node"))),
-		leaf("server.opt", nil, param("in", ir.Optional(ir.Ref("server.LoginInput")))),
+		*leaf("server.none", nil, param("n", ir.Int())),
+		*leaf("server.login", nil, param("in", ir.Ref("server.LoginInput"))),
+		*leaf("server.two", nil, param("a", ir.Ref("server.Token")), param("b", ir.Optional(ir.Ref("server.Token")))),
+		*leaf("server.list", nil, param("l", ir.Array(ir.Ref("server.Token"))), param("r", ir.Ref("server.Tokens"))),
+		*leaf("server.node", nil, param("n", ir.Ref("server.Node"))),
+		*leaf("server.opt", nil, param("in", ir.Optional(ir.Ref("server.LoginInput")))),
 	}
 	p := bindFixture(ops, nil, bind("client", "client.token", "server", false), bind("client", "client.token", "server", true))
 	wantPaths(t, "none", positionsOf(t, p, 0, "server.none"))
@@ -77,9 +77,9 @@ func TestBindPositions(t *testing.T) {
 // 位置は型が τ か optional(τ) のところ。list は位置を持たない（BIND-6）。
 func TestBindShapes(t *testing.T) {
 	ops := []ir.Decl{
-		leaf("server.login", nil, param("in", ir.Ref("server.LoginInput"))),
-		leaf("server.strict", nil, param("in", ir.Ref("server.StrictInput"))),
-		leaf("server.two", nil, param("a", ir.Ref("server.Token")), param("b", ir.Optional(ir.Ref("server.Token")))),
+		*leaf("server.login", nil, param("in", ir.Ref("server.LoginInput"))),
+		*leaf("server.strict", nil, param("in", ir.Ref("server.StrictInput"))),
+		*leaf("server.two", nil, param("a", ir.Ref("server.Token")), param("b", ir.Optional(ir.Ref("server.Token")))),
 	}
 	p := bindFixture(ops, nil,
 		bind("client", "client.token", "server", false),   // nullable
@@ -99,9 +99,9 @@ func TestBindShapes(t *testing.T) {
 // TestBindRules は BIND-1 / BIND-2 / BIND-5 / BIND-6 と、それぞれの通る例。
 func TestBindRules(t *testing.T) {
 	ops := []ir.Decl{
-		leaf("server.login", nil, param("in", ir.Ref("server.LoginInput"))),
-		leaf("server.two", nil, param("a", ir.Ref("server.Token")), param("b", ir.Ref("server.Token"))),
-		leaf("server.strict", nil, param("in", ir.Ref("server.StrictInput"))),
+		*leaf("server.login", nil, param("in", ir.Ref("server.LoginInput"))),
+		*leaf("server.two", nil, param("a", ir.Ref("server.Token")), param("b", ir.Ref("server.Token"))),
+		*leaf("server.strict", nil, param("in", ir.Ref("server.StrictInput"))),
 	}
 	t.Run("ok", func(t *testing.T) {
 		p := bindFixture([]ir.Decl{ops[0]}, nil, bind("client", "client.token", "server", false))
@@ -167,9 +167,9 @@ func TestCallBound(t *testing.T) {
 		cs(call("server.login")),
 		cs(call("server.two", carg("a", nameAtom("t")))),
 	)
-	p := bindFixture([]ir.Decl{login, two}, []ir.Decl{w}, bind("client", "client.token", "server", false))
+	p := bindFixture([]ir.Decl{*login, *two}, []ir.Decl{*w}, bind("client", "client.token", "server", false))
 	Compute(p)
-	rows := rowsOf(p.Lookup("client.w").(*ir.Op).Body)
+	rows := rowsOf(ir.Must[ir.Op](p.Lookup("client.w")).Body)
 	bound := func(i int) []ir.BoundPosition { return rows[i].calls[0].call.Bound }
 	wantBound := func(i int, want ...string) {
 		t.Helper()
@@ -188,9 +188,9 @@ func TestCallBound(t *testing.T) {
 
 	// 別の名前空間（server の中）からの呼び出しには client の bind は効かない
 	inner := wire("server.inner", nil, nil, cs(call("server.login", carg("in", rec()))))
-	p2 := bindFixture([]ir.Decl{login, inner}, nil, bind("client", "client.token", "server", false))
+	p2 := bindFixture([]ir.Decl{*login, *inner}, nil, bind("client", "client.token", "server", false))
 	Compute(p2)
-	if b := rowsOf(p2.Lookup("server.inner").(*ir.Op).Body)[0].calls[0].call.Bound; len(b) != 0 {
+	if b := rowsOf(ir.Must[ir.Op](p2.Lookup("server.inner")).Body)[0].calls[0].call.Bound; len(b) != 0 {
 		t.Errorf("server.inner bound = %v, want none", b)
 	}
 }
@@ -211,7 +211,7 @@ func TestBind4(t *testing.T) {
 		cs(call("server.deep", carg("in", rec(rf("inner", rec(rf("email", nameAtom("x")))))))), // ok
 		cs(call("server.login", carg("in", rec(rf("body", nameAtom("b")))))),                   // name は中身が分からないので ok
 	)
-	p := bindFixture([]ir.Decl{login, tok, deep, outer, inner}, []ir.Decl{w}, bind("client", "client.token", "server", false))
+	p := bindFixture([]ir.Decl{*login, *tok, *deep, *outer, *inner}, []ir.Decl{*w}, bind("client", "client.token", "server", false))
 	diags := Check(p, cfgFor("server", "client"))
 	b4 := withCode(diags, "BIND-4")
 	if len(b4) != 4 {

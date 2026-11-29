@@ -807,13 +807,13 @@ func (p *Project) readers() []*hostplugin.Plugin {
 			if d == nil {
 				continue
 			}
-			note(d.Common().Decorators)
+			note(ir.Base(d).Decorators)
 			switch x := d.(type) {
-			case *ir.Model:
+			case ir.Model:
 				for j := range x.Fields {
 					note(x.Fields[j].Decorators)
 				}
-			case *ir.Classify:
+			case ir.Classify:
 				for j := range x.Cases {
 					note(x.Cases[j].Decorators)
 				}
@@ -851,7 +851,7 @@ func (p *Project) Spec() *ir.Spec {
 	}
 	spec := &ir.Spec{Namespaces: map[string][]ir.NamespaceConfig{}}
 	if p.Sema != nil {
-		spec.Program = p.Sema.Program
+		spec.Program = *(p.Sema.Program)
 	}
 	return spec
 }
@@ -1034,10 +1034,10 @@ func (p *Project) Locate(at string) (*source.Span, string) {
 	}
 	if p.Sema != nil && p.Sema.Program != nil {
 		if d := p.Sema.Program.Lookup(at); d != nil {
-			if s, ok := check.FileSetLocator(p.Files)(d.Common().Span); ok {
+			if s, ok := check.FileSetLocator(p.Files)(ir.Base(d).Span); ok {
 				return &s, ""
 			}
-			return nil, d.Common().Span.File
+			return nil, ir.Base(d).Span.File
 		}
 	}
 	if file, line, col, ok := splitFileLineCol(at); ok {

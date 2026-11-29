@@ -83,10 +83,11 @@ func (a *analyzer) base(s *symbol, doc *ast.DocComment, span source.Span, dctx d
 // lowerModel は model（docs/ir.md「model / scalar / union」）。本体の Field を下ろす。継承した model の展開と
 // Override は finalizeModels で行う（元の model のフィールドのデコレータが下りてから写すため）。
 func (a *analyzer) lowerModel(s *symbol, d *ast.ModelDecl, sc *scope) building {
-	m := &ir.Model{DeclBase: a.base(s, d.Doc, d.Span, docContext{})}
+	b := a.base(s, d.Doc, d.Span, docContext{})
+	m := &ir.Model{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
 	a.models[s.fqn] = m
 	a.fields[s.fqn] = map[string]source.Span{}
-	a.addSite(d.Decorators, siteModel, sc, &m.DeclBase.Decorators)
+	a.addSite(d.Decorators, siteModel, sc, &m.Decorators)
 	if d.Body != nil {
 		m.Fields = a.lowerFields(d.Body.Fields, s.fqn, sc)
 		m.Index = a.lowerIndex(d.Body.Index, sc)
@@ -155,11 +156,12 @@ func (a *analyzer) checkLiteralRange(l *ast.Literal) {
 
 // lowerScalar は scalar。TYPE-9（docs/types.md「診断」）: extends の先が核の型でも scalar でもない、または継承が循環している。
 func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building {
-	sl := &ir.Scalar{DeclBase: a.base(s, d.Doc, d.Span, docContext{})}
-	a.addSite(d.Decorators, siteScalar, sc, &sl.DeclBase.Decorators)
+	b := a.base(s, d.Doc, d.Span, docContext{})
+	sl := &ir.Scalar{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	a.addSite(d.Decorators, siteScalar, sc, &sl.Decorators)
 	switch t := d.Base.(type) {
 	case *ast.CoreType:
-		sl.Base = ir.CoreType{Name: ir.CoreName(t.Name)}
+		sl.Base = ir.CoreType{Name: ir.MustParse[ir.CoreName](t.Name)}
 		if isUnknown(sl.Base) {
 			a.errorf("TYPE-21", t.Span, "scalar %s の元に、unknown は書けない（形を知らない値は、値の型にできない）", s.fqn)
 		}
@@ -182,8 +184,9 @@ func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building
 
 // lowerUnion は union。アームの列なら arms、参照の列なら set（メンバーのユニオンは展開）。UNION-1 は混在と重複。
 func (a *analyzer) lowerUnion(s *symbol, d *ast.UnionDecl, sc *scope) building {
-	u := &ir.Union{DeclBase: a.base(s, d.Doc, d.Span, docContext{}), Variant: s.unionVariant}
-	a.addSite(d.Decorators, siteUnion, sc, &u.DeclBase.Decorators)
+	b := a.base(s, d.Doc, d.Span, docContext{})
+	u := &ir.Union{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Variant: s.unionVariant}
+	a.addSite(d.Decorators, siteUnion, sc, &u.Decorators)
 	a.checkUnionMixed(s, d)
 	if u.Variant == ir.UnionArms {
 		u.Arms = a.lowerArms(s, d, sc)
@@ -250,8 +253,8 @@ func (a *analyzer) lowerArms(s *symbol, d *ast.UnionDecl, sc *scope) []ir.UnionA
 func (a *analyzer) synthesize(owner *symbol, name string, body *ast.ModelBody, sc *scope) string {
 	fqn := owner.fqn + "." + name
 	m := &ir.Model{
-		DeclBase:        ir.DeclBase{Name: fqn, Span: a.irSpan(body.Span)},
-		SynthesizedFrom: owner.fqn,
+		Name: fqn, Span: a.irSpan(body.Span),
+		SynthesizedFrom: ir.Opt(owner.fqn),
 	}
 	a.models[fqn] = m
 	a.fields[fqn] = map[string]source.Span{}
@@ -336,8 +339,9 @@ func (a *analyzer) expandSet(r resolved, want declKind, span source.Span) []stri
 
 // lowerState は state。型は宣言に書いた型で、形と要素はその最も外側から決まる（docs/check.md「状態の形」）。
 func (a *analyzer) lowerState(s *symbol, d *ast.StateDecl, sc *scope) building {
-	st := &ir.State{DeclBase: a.base(s, d.Doc, d.Span, docContext{})}
-	a.addSite(d.Decorators, siteState, sc, &st.DeclBase.Decorators)
+	b := a.base(s, d.Doc, d.Span, docContext{})
+	st := &ir.State{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	a.addSite(d.Decorators, siteState, sc, &st.Decorators)
 	st.Shape = ir.StateSingle
 	if t, ok := a.lowerType(d.Type, sc); ok {
 		st.Type = a.checkSTATE3(s, d, t)
@@ -381,8 +385,9 @@ func (a *analyzer) lowerDeclParams(params []*ast.OpParam, sc *scope) []ir.OpPara
 
 // lowerException は exception（docs/ir.md「state / exception / effect」）。引数は例外が運ぶ値。
 func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) building {
-	e := &ir.Exception{DeclBase: a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})}
-	a.addSite(d.Decorators, siteException, sc, &e.DeclBase.Decorators)
+	b := a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})
+	e := &ir.Exception{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	a.addSite(d.Decorators, siteException, sc, &e.Decorators)
 	e.Params = a.lowerDeclParams(d.Params, sc)
 	return e
 }
@@ -391,8 +396,9 @@ func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) bu
 // 「効果の宛先」）。宛先が決まらなければ Target は nil のまま。引数は効果が受け取る値で、検査器は宛先の状態の型と
 // 照らさない（docs/check.md「read と効果」）。
 func (a *analyzer) lowerEffect(s *symbol, d *ast.EffectDecl, sc *scope) building {
-	e := &ir.Effect{DeclBase: a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})}
-	a.addSite(d.Decorators, siteEffect, sc, &e.DeclBase.Decorators)
+	b := a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})
+	e := &ir.Effect{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	a.addSite(d.Decorators, siteEffect, sc, &e.Decorators)
 	e.Params = a.lowerDeclParams(d.Params, sc)
 	// TYPE-18: 効果が返せるのは void だけ。戻り値は、省くか、void と書く（docs/grammar.md「関数の宣言」）
 	if d.Return != nil && !d.Return.Void {
@@ -535,8 +541,8 @@ func (a *analyzer) lowerRow(s *symbol, e *ir.Effect, r *ast.RowClause, sc *scope
 	}
 	row := &ir.RowTransition{Param: rows[0].Name}
 	if after != nil {
-		row.Classify = after.classify.Name
-		row.To = after.name
+		row.Classify = ir.Opt(after.classify.Name)
+		row.To = ir.Opt(after.name)
 	}
 	e.Row = row
 }
@@ -589,7 +595,7 @@ func (a *analyzer) checkRowParam(s *symbol, e *ir.Effect, d *ast.EffectDecl) boo
 		return true
 	}
 	c, isClassify := a.lower(sym).(*ir.Classify)
-	if !isClassify || c.Absent == "" || !contains(ct.Cases, c.Absent) {
+	if !isClassify || c.Absent == nil || !contains(ct.Cases, ir.Val(c.Absent)) {
 		return true
 	}
 	span := d.Span
@@ -599,7 +605,7 @@ func (a *analyzer) checkRowParam(s *symbol, e *ir.Effect, d *ast.EffectDecl) boo
 		}
 	}
 	a.errorf("STATE-8", span, "effect %s の行の引数 %s の型 %s は、ない側のケース %s を含む（%s は、ある行を受け取る。docs/check.md「行の遷移」の「操作ごとに書ける形」）",
-		s.fqn, rows[0].Name, typeName(rows[0].Type), c.Absent, op)
+		s.fqn, rows[0].Name, typeName(rows[0].Type), ir.Val(c.Absent), op)
 	return false
 }
 
@@ -610,7 +616,9 @@ func (a *analyzer) checkSTATE8(s *symbol, op ir.Operation, r *ast.RowClause, aft
 		a.errorf("STATE-8", span, "effect %s の行の遷移: %s（docs/check.md「行の遷移」の「操作ごとに書ける形」）", s.fqn, fmt.Sprintf(format, args...))
 		return false
 	}
-	isAbsent := func(rc *rowCase) bool { return rc != nil && rc.classify.Absent != "" && rc.name == rc.classify.Absent }
+	isAbsent := func(rc *rowCase) bool {
+		return rc != nil && rc.classify.Absent != nil && rc.name == ir.Val(rc.classify.Absent)
+	}
 	switch op {
 	case ir.OpPost:
 		const forms = "post に書けるのは、as <ケース>（そのケースで入る）。入るケースが決まっていないなら、as を書かない"
@@ -631,10 +639,10 @@ func (a *analyzer) checkSTATE8(s *symbol, op ir.Operation, r *ast.RowClause, aft
 			return fail(r.After.Span, "delete の as に else は書けない（消した後の行は、ない）。%s", forms)
 		}
 		if after != nil && !isAbsent(after) {
-			if after.classify.Absent == "" {
+			if after.classify.Absent == nil {
 				return fail(after.span, "classify %s は、ない側のケースを持たないので、delete の効果の as には書けない（「行がない」を言うケースがない）。%s", after.classify.Name, forms)
 			}
-			return fail(after.span, "delete の後のケースは、ない側のケース %s で、%s ではない（消した後の行は、ない）。%s", after.classify.Absent, after.name, forms)
+			return fail(after.span, "delete の後のケースは、ない側のケース %s で、%s ではない（消した後の行は、ない）。%s", ir.Val(after.classify.Absent), after.name, forms)
 		}
 	}
 	return true
@@ -644,8 +652,9 @@ func (a *analyzer) checkSTATE8(s *symbol, op ir.Operation, r *ast.RowClause, aft
 // 別の名前空間の状態なら RES-5、状態でなければ（状態の分類を含む）RES-4。宛先が決まらなければ State は空のまま。
 // 引数と結果の型は、書かれたままの約束で、宛先の状態の型とは照らさない（同「read と効果」）。
 func (a *analyzer) lowerRead(s *symbol, d *ast.ReadDecl, sc *scope) building {
-	rd := &ir.Read{DeclBase: a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})}
-	a.addSite(d.Decorators, siteRead, sc, &rd.DeclBase.Decorators)
+	b := a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})
+	rd := &ir.Read{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	a.addSite(d.Decorators, siteRead, sc, &rd.Decorators)
 	rd.Params = a.lowerDeclParams(d.Params, sc)
 	// TYPE-18: read は値を返す。省いた形、void、never は書けない（docs/grammar.md「関数の宣言」）
 	switch {
@@ -714,7 +723,7 @@ func (a *analyzer) checkSTATE1(state *symbol, op ir.Operation, span source.Span)
 	}
 	names := make([]string, len(allowed))
 	for i, o := range allowed {
-		names[i] = string(o)
+		names[i] = ir.Text(o)
 	}
 	a.errorf("STATE-1", span, "状態 %s は %s なので %s はできない（%s にできるのは %s だけ。docs/check.md「状態の形」）", state.fqn, st.Shape, op, st.Shape, strings.Join(names, " / "))
 	return false
@@ -741,11 +750,11 @@ func (a *analyzer) lowerTransition(s *symbol, e *ir.Effect, t *ast.Transition, s
 	what := ""
 	switch decl := a.lower(r.sym).(type) {
 	case *ir.State:
-		if !decl.Shape.HasBuiltinClassify() {
+		if !ir.HasBuiltinClassify(decl.Shape) {
 			a.errorf("STATE-4", t.Of.Span, "状態 %s は %s で組み込みの分類がないので、遷移の宛先にできない（常に一列。docs/check.md「状態の形」）", decl.Name, decl.Shape)
 			return
 		}
-		cases, writes = decl.Shape.BuiltinCases(), []string{decl.Name}
+		cases, writes = ir.BuiltinCases(decl.Shape), []string{decl.Name}
 		what = fmt.Sprintf("状態 %s（%s）の組み込みの分類", decl.Name, decl.Shape)
 	case *ir.Classify:
 		states, isStates := decl.SubjectStates()
@@ -774,7 +783,7 @@ func (a *analyzer) lowerTransition(s *symbol, e *ir.Effect, t *ast.Transition, s
 // （宛先が基底の状態なら、その形の、組み込みの分類のケース）、並びに重複がある。IR には書かれた順に、書かれたまま載せる。
 func (a *analyzer) lowerCaseSet(of *symbol, cs *ast.CaseSet, known []string, what, side string) ir.CaseSet {
 	if cs == nil {
-		return ir.CaseSet{}
+		return ir.Cases()
 	}
 	if cs.Any {
 		return ir.AnyCase()
@@ -795,7 +804,7 @@ func (a *analyzer) lowerCaseSet(of *symbol, cs *ast.CaseSet, known []string, wha
 		}
 		seen[c.Name] = true
 	}
-	return ir.CaseSet{Cases: out}
+	return ir.Cases(out...)
 }
 
 func operationOf(op ast.StateOp) ir.Operation {
@@ -814,8 +823,9 @@ func operationOf(op ast.StateOp) ir.Operation {
 // CLS-2（ケースがない）、ケースの `対象 as T`（CLS-5 / CLS-6）、残りのケース（CLS-7）、ない側のケース（CLS-8）、
 // ケースの判定（decidedBy。docs/check.md「ケースの判定」「残りのケース」「ない側のケース」）。
 func (a *analyzer) lowerClassify(s *symbol, d *ast.ClassifyDecl, sc *scope) building {
-	c := &ir.Classify{DeclBase: a.base(s, d.Doc, d.Span, docContext{})}
-	a.addSite(d.Decorators, siteClassify, sc, &c.DeclBase.Decorators)
+	b := a.base(s, d.Doc, d.Span, docContext{})
+	c := &ir.Classify{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	a.addSite(d.Decorators, siteClassify, sc, &c.Decorators)
 	excSeen := map[string]string{}
 	if d.Never {
 		// 対象のない分類（docs/check.md「分類」の「対象のない分類」）: 値の分類で、対象の型が never
@@ -859,9 +869,9 @@ func (a *analyzer) lowerClassify(s *symbol, d *ast.ClassifyDecl, sc *scope) buil
 		a.errorf("CLS-2", s.nameSpan, "classify %s にケースが一つもない", s.fqn)
 	}
 	if d.Never {
-		c.DecidedBy = ir.DecidedByNone
+		c.DecidedBy = ir.DecidedNone
 	} else if d.Exception {
-		c.DecidedBy = ir.DecidedByType
+		c.DecidedBy = ir.DecidedType
 	} else {
 		a.lowerNoneCase(s, c, &rest)
 		a.lowerElseCase(s, c, &rest)
@@ -897,7 +907,8 @@ func (a *analyzer) lowerExceptionCase(s *symbol, cs *ast.ClassifyCase, cc *ir.Cl
 			return
 		}
 		rest.said = true
-		cc.Rest = true
+		yes := true
+		cc.Rest = &yes
 		return
 	}
 	for _, n := range t.Exceptions {
@@ -947,7 +958,7 @@ func presenceOnly(c *ir.Classify, subjectType ir.Type, skip map[string]bool) (ok
 			continue
 		}
 		n++
-		if len(cs.As) != 1 || cs.As[0].By != ir.NarrowByPresence {
+		if len(cs.As) != 1 || cs.As[0].By != ir.NarrowPresence {
 			return false, fmt.Sprintf("ケース %s が、対象を、値のある型に絞る as（T? as T）を持たない", cs.Name)
 		}
 	}
@@ -972,8 +983,8 @@ func (a *analyzer) lowerNoneCase(s *symbol, c *ir.Classify, rest *restCases) {
 		return
 	}
 	if cc := c.Case(e.name); cc != nil {
-		cc.As = append(cc.As, ir.CaseTyping{State: e.state, Type: e.subjectType, By: ir.NarrowByNone, Span: a.irSpan(e.span)})
-		c.Absent = e.name
+		cc.As = append(cc.As, ir.CaseTyping{State: ir.Opt(e.state), Type: e.subjectType, By: ir.NarrowNone, Span: a.irSpan(e.span)})
+		c.Absent = ir.Opt(e.name)
 	}
 }
 
@@ -1006,8 +1017,8 @@ func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
 	// どれも T? as T。ほかのケースが二つ以上で同じ型を書いていても（述語で決まる分類でも）、書ける。この残りは、ない側のケース
 	if ok, _ := presenceOnly(c, e.subjectType, rest.wrote); ok {
 		if cc := c.Case(e.name); cc != nil {
-			cc.As = append(cc.As, ir.CaseTyping{State: e.state, Type: e.subjectType, By: ir.NarrowByElse, Span: a.irSpan(e.span)})
-			c.Absent = e.name
+			cc.As = append(cc.As, ir.CaseTyping{State: ir.Opt(e.state), Type: e.subjectType, By: ir.NarrowElse, Span: a.irSpan(e.span)})
+			c.Absent = ir.Opt(e.name)
 		}
 		return
 	}
@@ -1019,14 +1030,14 @@ func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
 	// 2. ほかのケースのすべてが、その対象の、型で決まる絞り込みの as を持つ。3. その型が、ケースの間ですべて違う
 	var types []ir.Type
 	var names []string
-	by := ir.NarrowBy("")
+	var by ir.NarrowBy
 	for _, cs := range c.Cases {
 		if rest.wrote[cs.Name] {
 			continue
 		}
 		var as *ir.CaseTyping
 		for i := range cs.As {
-			if cs.As[i].State == e.state {
+			if ir.Val(cs.As[i].State) == e.state {
 				as = &cs.As[i]
 			}
 		}
@@ -1034,7 +1045,7 @@ func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
 			fail("ケース %s は as を持たない（述語のケース）", cs.Name)
 			return
 		}
-		if as.By == ir.NarrowByPredicate {
+		if as.By == ir.NarrowPredicate {
 			fail("ケース %s の as は、述語の要る絞り込み（型からは決まらない）", cs.Name)
 			return
 		}
@@ -1052,8 +1063,8 @@ func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
 	}
 	// 残りのケースでの対象の型（docs/types.md「残りのケースでの対象の型」）
 	typ := e.subjectType
-	absent := by == ir.NarrowByPresence
-	if by == ir.NarrowByLiteral {
+	absent := by == ir.NarrowPresence
+	if by == ir.NarrowLiteral {
 		// literal: true と false の両方を書いていれば、残りは「値がない」だけ（対象が T? のとき）。T? でなければ、残りがない
 		_, optional := e.subjectType.(ir.OptionalType)
 		if len(types) == 2 {
@@ -1064,7 +1075,7 @@ func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
 			absent = true
 		}
 	}
-	if by == ir.NarrowByVariant {
+	if by == ir.NarrowVariant {
 		remaining := a.remainingArms(e.subjectType, types)
 		if len(remaining) == 0 {
 			fail("ほかのケースが union のすべてのアームの型を覆っていて、残りのアームがない")
@@ -1075,11 +1086,11 @@ func (a *analyzer) lowerElseCase(s *symbol, c *ir.Classify, rest *restCases) {
 		}
 	}
 	if cc := c.Case(e.name); cc != nil {
-		cc.As = append(cc.As, ir.CaseTyping{State: e.state, Type: typ, By: ir.NarrowByElse, Span: a.irSpan(e.span)})
+		cc.As = append(cc.As, ir.CaseTyping{State: ir.Opt(e.state), Type: typ, By: ir.NarrowElse, Span: a.irSpan(e.span)})
 		if absent {
 			// 対象の状態が一つの状態の分類の、値がない側（docs/check.md「ない側のケース」の表の二行目）。literal で、true と false の
 			// 両方を書いた分類の残りも、値がない側
-			c.Absent = e.name
+			c.Absent = ir.Opt(e.name)
 		}
 	}
 }
@@ -1188,7 +1199,7 @@ func (a *analyzer) lowerCaseTypings(s *symbol, c *ir.Classify, cs *ast.ClassifyC
 			rest.broken = true
 			continue
 		}
-		out = append(out, ir.CaseTyping{State: state, Type: t, By: a.narrowBy(subjectType, t), Span: a.irSpan(ct.Span)})
+		out = append(out, ir.CaseTyping{State: ir.Opt(state), Type: t, By: a.narrowBy(subjectType, t), Span: a.irSpan(ct.Span)})
 	}
 	return out
 }
@@ -1312,20 +1323,20 @@ func (a *analyzer) armOf(u, t ir.Type) bool {
 // ref で T がそのアームの型なら variant、それ以外は predicate（述語の要る絞り込み）。
 func (a *analyzer) narrowBy(s, t ir.Type) ir.NarrowBy {
 	if o, ok := s.(ir.OptionalType); ok && ir.TypeEqual(o.Of, t) {
-		return ir.NarrowByPresence
+		return ir.NarrowPresence
 	}
 	if a.armOf(s, t) {
-		return ir.NarrowByVariant
+		return ir.NarrowVariant
 	}
 	if lt, ok := t.(ir.LiteralType); ok {
 		if a.literalNarrowing(s, lt) {
-			return ir.NarrowByLiteral
+			return ir.NarrowLiteral
 		}
 		if a.armOf(stripOptional(s), t) {
-			return ir.NarrowByVariant // 省略可能な union の対象で、リテラルの型のアーム（CLS-11 を通ったもの）
+			return ir.NarrowVariant // 省略可能な union の対象で、リテラルの型のアーム（CLS-11 を通ったもの）
 		}
 	}
-	return ir.NarrowByPredicate
+	return ir.NarrowPredicate
 }
 
 // decidedBy は docs/check.md「ケースの判定」: 型で決まる分類の条件 1〜3 をすべて満たせば type、そうでなければ predicate。
@@ -1342,7 +1353,7 @@ func (a *analyzer) decidedBy(c *ir.Classify) ir.DecidedBy {
 		subjectType = subj.Type
 	case ir.StatesSubject:
 		if len(subj.States) != 1 {
-			return ir.DecidedByPredicate
+			return ir.DecidedPredicate
 		}
 		state = subj.States[0]
 		if sym := a.syms[state]; sym != nil {
@@ -1351,10 +1362,10 @@ func (a *analyzer) decidedBy(c *ir.Classify) ir.DecidedBy {
 			}
 		}
 	default:
-		return ir.DecidedByPredicate
+		return ir.DecidedPredicate
 	}
 	if len(c.Cases) == 0 || subjectType == nil {
-		return ir.DecidedByPredicate
+		return ir.DecidedPredicate
 	}
 	// 2. すべてのケースがその対象の as を持ち、型を書いた as は、どれも型で決まる絞り込み。3. as に書いた型がケースの間で
 	// すべて違う。残りのケース（as else）は、型を書かないので比べない（確かめてあるのは lowerElseCase）
@@ -1362,24 +1373,24 @@ func (a *analyzer) decidedBy(c *ir.Classify) ir.DecidedBy {
 	for _, cs := range c.Cases {
 		var as *ir.CaseTyping
 		for i := range cs.As {
-			if cs.As[i].State == state {
+			if ir.Val(cs.As[i].State) == state {
 				as = &cs.As[i]
 			}
 		}
-		if as == nil || as.By == ir.NarrowByPredicate {
-			return ir.DecidedByPredicate
+		if as == nil || as.By == ir.NarrowPredicate {
+			return ir.DecidedPredicate
 		}
-		if as.By == ir.NarrowByElse || as.By == ir.NarrowByNone {
+		if as.By == ir.NarrowElse || as.By == ir.NarrowNone {
 			continue
 		}
 		for _, t := range types {
 			if ir.TypeEqual(t, as.Type) {
-				return ir.DecidedByPredicate
+				return ir.DecidedPredicate
 			}
 		}
 		types = append(types, as.Type)
 	}
-	return ir.DecidedByType
+	return ir.DecidedType
 }
 
 // subjectKind は classify の対象の一つが何を指しているか。
@@ -1554,7 +1565,7 @@ func (a *analyzer) subjectKindOf(t ast.Type, sc *scope) (subjectKind, *symbol) {
 // lowerOp は op。配線の本体は lowerWirings で下ろす。Signature は零値のまま（internal/check が埋める）。
 func (a *analyzer) lowerOp(s *symbol, d *ast.OpDecl, sc *scope) building {
 	params := map[string]*opParamInfo{}
-	op := &ir.Op{DeclBase: ir.DeclBase{Name: s.fqn, Span: a.irSpan(d.Span)}}
+	op := &ir.Op{Name: s.fqn, Span: a.irSpan(d.Span)}
 	for _, p := range d.Params {
 		if p == nil {
 			continue
@@ -1597,7 +1608,7 @@ func (a *analyzer) lowerOp(s *symbol, d *ast.OpDecl, sc *scope) building {
 		}
 	}
 	a.checkREL1(s.fqn, op.Throws, d.Span)
-	if site := a.addSite(d.Decorators, siteOp, &scope{ns: s.ns, opParams: &opParamScope{decl: s.fqn, params: params}}, &op.DeclBase.Decorators); site != nil {
+	if site := a.addSite(d.Decorators, siteOp, &scope{ns: s.ns, opParams: &opParamScope{decl: s.fqn, params: params}}, &op.Decorators); site != nil {
 		site.op = &opSite{sym: s, decl: d, op: op}
 	}
 	if d.Body != nil {
@@ -1686,9 +1697,9 @@ func readRef(sym *symbol) ir.ReadRef {
 // readRefText は診断のメッセージの中の言い方（「状態 a.s」か「read a.r」。前後に空白を持つ）。
 func readRefText(r ir.ReadRef) string {
 	if _, ok := r.(ir.NamedRead); ok {
-		return " read " + r.String() + " "
+		return " read " + ir.Text(r) + " "
 	}
-	return "状態 " + r.String() + " "
+	return "状態 " + ir.Text(r) + " "
 }
 
 // containsRef は列 list に x があるか。

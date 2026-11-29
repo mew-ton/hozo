@@ -229,7 +229,7 @@ func (e *emitter) genTestLeaves() *fileGen {
 // genLeafNarrowing は、葉 o の、正常のケースの、戻り値の確かめ: 戻り値の型が、述語で決まる分類 classify のケース ks で絞り込んだ
 // 型なら、判定関数を呼び、返ったケースが、ks のどれかであることを確かめる。pred は、述語の引数の名前。
 func (e *emitter) genLeafNarrowing(f *fileGen, o *ir.Op, classify string, ks []string, pred, ctx string) {
-	cl, _ := e.lookup(classify).(*ir.Classify)
+	cl, _ := ir.As[ir.Classify](e.lookup(classify))
 	q := f.im.Qualifier(e.declNS[classify])
 	tn := e.typeName(classify)
 	var conds []string
@@ -259,7 +259,7 @@ func (e *emitter) genTestClassify() *fileGen {
 			"メソッドが一つでも足りない値は、Run" + name + " に渡すところでコンパイルできない。"))
 		f.printf("type %sExamples interface {\n", name)
 		for _, cs := range c.Cases {
-			if cs.Name == c.Absent {
+			if cs.Name == ir.Val(c.Absent) {
 				continue // ない側のケースは、例を求めない
 			}
 			m := golang.Capitalize(cs.Name)
@@ -272,7 +272,7 @@ func (e *emitter) genTestClassify() *fileGen {
 		for _, cs := range c.Cases {
 			f.printf("t.Run(%s, func(t *%s.T) {\n", strconv.Quote(cs.Name), testing)
 			value := "x." + golang.Capitalize(cs.Name) + "()"
-			if cs.Name == c.Absent {
+			if cs.Name == ir.Val(c.Absent) {
 				// ない側のケース: 値がないことを渡す
 				f.printf("var none %s\n", subject)
 				value = "none"
@@ -312,7 +312,7 @@ func (e *emitter) checkTestDir() {
 	}
 	child := e.view.Viewer + "." + e.layout.TestName
 	for _, c := range e.view.Namespaces[child] {
-		if c.Index != e.view.Config.Index {
+		if int(c.Index) != int(e.view.Config.Index) {
 			continue
 		}
 		at := ""
@@ -322,7 +322,7 @@ func (e *emitter) checkTestDir() {
 			at = cs[0].Name
 		}
 		e.errorf(codeInnerDir, at, "名前空間 %s は、単体テストの口を、テストのパッケージ %s に置くが、同じ単位（%d 番目の [[emit]]）が出力する子の名前空間 %s の出力先と重なる",
-			e.view.Viewer, e.layout.TestDir, c.Index, child)
+			e.view.Viewer, e.layout.TestDir, int(c.Index), child)
 		return
 	}
 }

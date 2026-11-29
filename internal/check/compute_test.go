@@ -11,14 +11,14 @@ import (
 // serverBase は server の状態・効果・例外のひな形。e1..e4 は server の効果、X / Y / Z / W は server の例外。
 func serverBase() []ir.Decl {
 	return []ir.Decl{
-		state("server.sA", ir.StateSingle, ir.String()),
-		state("server.sB", ir.StateSingle, ir.String()),
-		eff("server.e1", "server.sA", ir.OpPut),
-		eff("server.e2", "server.sB", ir.OpPut),
-		eff("server.e3", "server.sA", ir.OpPut),
-		eff("server.e4", "server.sB", ir.OpPut),
-		eff("server.h", "server.sA", ir.OpPut),
-		exc("server.X"), exc("server.Y"), exc("server.Z"), exc("server.W"),
+		*state("server.sA", ir.StateSingle, ir.String()),
+		*state("server.sB", ir.StateSingle, ir.String()),
+		*eff("server.e1", "server.sA", ir.OpPut),
+		*eff("server.e2", "server.sB", ir.OpPut),
+		*eff("server.e3", "server.sA", ir.OpPut),
+		*eff("server.e4", "server.sB", ir.OpPut),
+		*eff("server.h", "server.sA", ir.OpPut),
+		*exc("server.X"), *exc("server.Y"), *exc("server.Z"), *exc("server.W"),
 	}
 }
 
@@ -39,7 +39,7 @@ func TestSigLeaf(t *testing.T) {
 		throws([]string{"server.Z"}, prevents(), keeps()),
 		throws([]string{"server.W"}),
 	}
-	p := serverWith(o)
+	p := serverWith(*o)
 	Compute(p)
 	sig := sigOf(t, p, "server.op")
 	wantStrings(t, "E", sig.Exceptions, []string{"server.X", "server.Y", "server.Z", "server.W"})
@@ -85,7 +85,7 @@ func TestSigWiringRows(t *testing.T) {
 		retAtom(nameAtom("y")),
 	)
 	w.Throws = []ir.ThrowsClause{throws([]string{"server.X", "server.Y"}), throws([]string{"server.Z"}, keeps())}
-	p := serverWith(a, b, w)
+	p := serverWith(*a, *b, *w)
 	Compute(p)
 	sig := sigOf(t, p, "server.w")
 	wantStrings(t, "F", effectNames(sig.Effects), []string{"server.e1", "server.e2", "server.e3"})
@@ -130,7 +130,7 @@ func TestSigMultipleSources(t *testing.T) {
 	c.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
 	w := wire("server.w", nil, nil, cs(call("server.a")), cs(call("server.b")), cs(call("server.c")))
 	w.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
-	p := serverWith(a, b, c, w)
+	p := serverWith(*a, *b, *c, *w)
 	Compute(p)
 	sig := sigOf(t, p, "server.w")
 	// e1: a では prevented、b と c では上の行なので kept → unknown
@@ -158,14 +158,14 @@ func TestSigMatchArms(t *testing.T) {
 	d := leaf("server.d", nil)
 	d.Effects = ir.NamedEffects("server.e3")
 	ca, cb := call("server.a"), call("server.b")
-	cls := &ir.Classify{DeclBase: ir.DeclBase{Name: "server.C", Span: sp("server.C")}, Subject: ir.TypeSubject{Type: ir.String()},
+	cls := &ir.Classify{Name: "server.C", Span: sp("server.C"), Subject: ir.TypeSubject{Type: ir.String()},
 		Cases: []ir.ClassifyCase{{Name: "A"}, {Name: "B"}, {Name: "C"}}}
 	w := wire("server.w", nil, []ir.OpParam{param("x", ir.String())},
 		matchConst("r", "server.C", arm(&ca, "A"), arm(&cb, "B"), arm(nil)),
 		cs(call("server.d")),
 	)
 	w.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
-	p := serverWith(cls, a, b, d, w)
+	p := serverWith(*cls, *a, *b, *d, *w)
 	Compute(p)
 	sig := sigOf(t, p, "server.w")
 	wantStrings(t, "F", effectNames(sig.Effects), []string{"server.e1", "server.e2", "server.e3"})
@@ -192,7 +192,7 @@ func TestSigMatchArms(t *testing.T) {
 	w2 := wire("server.w2", nil, []ir.OpParam{param("x", ir.String())},
 		matchConst("r", "server.C", arm(&ca, "A"), arm(&cb, "B")))
 	w2.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
-	p2 := serverWith(cls, a, b, w2)
+	p2 := serverWith(*cls, *a, *b, *w2)
 	Compute(p2)
 	if got := succOf(t, sigOf(t, p2, "server.w2"), "server.e1"); got != ir.Kept {
 		t.Errorf("succ(e1) = %s, want kept (every arm)", got)
@@ -211,13 +211,13 @@ func TestSigStateMatch(t *testing.T) {
 	d := leaf("server.d", nil)
 	d.Effects = ir.NamedEffects("server.drain")
 	decls := []ir.Decl{
-		state("server.items", ir.StateList, ir.String()),
-		&ir.Classify{DeclBase: ir.DeclBase{Name: "server.Phase", Span: sp("server.Phase")},
+		*state("server.items", ir.StateList, ir.String()),
+		ir.Classify{Name: "server.Phase", Span: sp("server.Phase"),
 			Subject: ir.StatesSubject{States: []string{"server.sA", "server.items"}},
 			Cases:   []ir.ClassifyCase{{Name: "Idle"}, {Name: "Busy"}}},
-		transition("server.move", "server.Phase", ir.Cases("Idle"), ir.Cases("Busy"), "server.sA", "server.items"),
-		transition("server.drain", "server.items", ir.Cases(ir.CaseHasItems), ir.Cases(ir.CaseEmpty), "server.items"),
-		a, b, d,
+		*transition("server.move", "server.Phase", ir.Cases("Idle"), ir.Cases("Busy"), "server.sA", "server.items"),
+		*transition("server.drain", "server.items", ir.Cases(ir.CaseHasItems), ir.Cases(ir.CaseEmpty), "server.items"),
+		*a, *b, *d,
 	}
 	for _, tt := range []struct {
 		name  string
@@ -234,7 +234,7 @@ func TestSigStateMatch(t *testing.T) {
 				cs(call("server.d")),
 			)
 			w.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
-			p := serverWith(append(append([]ir.Decl{}, decls...), w)...)
+			p := serverWith(append(append([]ir.Decl{}, decls...), *w)...)
 			Compute(p)
 			sig := sigOf(t, p, "server.w")
 			wantStrings(t, "F", effectNames(sig.Effects), []string{"server.e1", "server.move", "server.drain"})
@@ -275,7 +275,7 @@ func TestSigSuccPrevented(t *testing.T) {
 	q.Effects = ir.NamedEffects("server.h")
 	w1 := wire("server.w1", nil, nil, cs(call("server.p")))
 	w2 := wire("server.w2", nil, nil, cs(call("server.p")), cs(call("server.q")))
-	p := serverWith(stop, pp, q, w1, w2)
+	p := serverWith(*stop, *pp, *q, *w1, *w2)
 	Compute(p)
 	ps := sigOf(t, p, "server.p")
 	wantStrings(t, "p.E", ps.Exceptions, nil)
@@ -305,7 +305,7 @@ func TestSigCatchesRecovers(t *testing.T) {
 	w := wire("server.w", ir.String(), nil, cs(call("server.first")), ret(call("server.l")))
 	w.Throws = []ir.ThrowsClause{throws([]string{"server.Y"})}
 	w.Decorators = []ir.Application{app("server.recover")}
-	p := serverWith(r, first, l, w)
+	p := serverWith(*r, *first, *l, *w)
 	diags := Check(p, cfgFor("server"))
 	sig := sigOf(t, p, "server.w")
 	wantStrings(t, "E", sig.Exceptions, []string{"server.Y"})
@@ -323,12 +323,12 @@ func TestSigCatchesRecovers(t *testing.T) {
 
 	// すべて kept なら DEC-5 は出ない
 	l.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, keeps()), throws([]string{"server.Y"})}
-	p2 := serverWith(r, first, l, w)
+	p2 := serverWith(*r, *first, *l, *w)
 	wantNoCode(t, Check(p2, cfgFor("server")), "DEC-5")
 	// F が空なら起きない
 	first.Effects = nil
 	l.Effects = nil
-	p3 := serverWith(r, first, l, w)
+	p3 := serverWith(*r, *first, *l, *w)
 	wantNoCode(t, Check(p3, cfgFor("server")), "DEC-5")
 }
 
@@ -341,7 +341,7 @@ func TestSigCatchesIgnores(t *testing.T) {
 	l.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 	w := wire("server.w", nil, nil, cs(call("server.l")))
 	w.Decorators = []ir.Application{app("server.ignore")}
-	p := serverWith(ig, l, w)
+	p := serverWith(*ig, *l, *w)
 	diags := Check(p, cfgFor("server"))
 	sig := sigOf(t, p, "server.w")
 	wantStrings(t, "E", sig.Exceptions, nil)
@@ -355,7 +355,7 @@ func TestSigCatchesIgnores(t *testing.T) {
 	l2 := leaf("server.l2", ir.String())
 	l2.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 	w2.Decorators = []ir.Application{app("server.ignore")}
-	wantOneCode(t, Check(serverWith(ig, l2, w2), cfgFor("server")), "DEC-4")
+	wantOneCode(t, Check(serverWith(*ig, *l2, *w2), cfgFor("server")), "DEC-4")
 }
 
 // TestSigCatchesHalts は halts h: X が消え、h が F になければ末尾に足して残りの Y との rel と succ を prevented に、あればそのまま。
@@ -368,7 +368,7 @@ func TestSigCatchesHalts(t *testing.T) {
 	w := wire("server.w", nil, nil, cs(call("server.l")))
 	w.Throws = []ir.ThrowsClause{throws([]string{"server.Y"})}
 	w.Decorators = []ir.Application{app("server.halt")}
-	p := serverWith(h, l, w)
+	p := serverWith(*h, *l, *w)
 	Compute(p)
 	sig := sigOf(t, p, "server.w")
 	wantStrings(t, "E", sig.Exceptions, []string{"server.Y"})
@@ -388,7 +388,7 @@ func TestSigCatchesHalts(t *testing.T) {
 
 	// h が既に F にあればそのまま
 	l.Effects = ir.NamedEffects("server.h", "server.e1")
-	p2 := serverWith(h, l, w)
+	p2 := serverWith(*h, *l, *w)
 	Compute(p2)
 	sig2 := sigOf(t, p2, "server.w")
 	wantStrings(t, "F", effectNames(sig2.Effects), []string{"server.h", "server.e1"})
@@ -415,7 +415,7 @@ func TestSigThrowsClause(t *testing.T) {
 	l.Effects = ir.NamedEffects("server.e1", "server.e2")
 	l.Throws = []ir.ThrowsClause{throws([]string{"server.X", "server.Y"}, keeps())}
 	l.Decorators = []ir.Application{app("server.tp"), app("server.tk"), app("server.ty"), app("server.tx")}
-	p := serverWith(tp, tk, ty, tx, l)
+	p := serverWith(*tp, *tk, *ty, *tx, *l)
 	Compute(p)
 	sig := sigOf(t, p, "server.l")
 	wantStrings(t, "E", sig.Exceptions, []string{"server.X", "server.Y", "server.W", "server.Z"})
@@ -443,7 +443,7 @@ func TestSigOuterThrows(t *testing.T) {
 	getMe.Decorators = []ir.Application{app("http.get", ir.Arg{Param: "path", Value: ir.LiteralValue{Literal: ir.StringLiteral{Value: "/me"}}})}
 	inside := wire("server.inside", ir.String(), nil, ret(call("server.getMe")))
 	outside := wire("client.fetchMe", ir.String(), nil, ret(call("server.getMe")))
-	p := program(nil, httpVocab(), namespace("server", getMe, inside), namespace("client", outside))
+	p := program(nil, httpVocab(), namespace("server", *getMe, *inside), namespace("client", *outside))
 	diags := Check(p, cfgFor("server", "client"))
 	wantStrings(t, "Sig(getMe, server).E", sigOf(t, p, "server.getMe").Exceptions, nil)
 	wantStrings(t, "Sig(inside, server).E", sigOf(t, p, "server.inside").Exceptions, nil)
@@ -453,7 +453,7 @@ func TestSigOuterThrows(t *testing.T) {
 	// 節を書いた配線も、同じ: 節に書くのは、その関数が足す分で、伝わってくる例外を、書いていなくてよい。書いた例外は、足される
 	written := wire("client.fetchMe", ir.String(), nil, ret(call("server.getMe")))
 	written.Throws = []ir.ThrowsClause{throws([]string{"client.Offline"})}
-	pw := program(nil, httpVocab(), namespace("server", getMe, inside), namespace("client", exc("client.Offline"), written))
+	pw := program(nil, httpVocab(), namespace("server", *getMe, *inside), namespace("client", *exc("client.Offline"), *written))
 	wantCodes(t, Check(pw, cfgFor("server", "client")))
 	wantStrings(t, "Sig(fetchMe 節あり, client).E", sigOf(t, pw, "client.fetchMe").Exceptions, []string{"http.ServerError", "http.NetworkError", "client.Offline"})
 	views := viewsOf(p, cfgFor("server", "client"))
@@ -478,7 +478,7 @@ func TestSigParamSubstitution(t *testing.T) {
 	viaAlias.Decorators = []ir.Application{{Decorator: "client.redirectToLogin", Span: sp("@alias")}}
 	expanded := leaf("client.n", nil)
 	expanded.Throws = []ir.ThrowsClause{throws([]string{"server.X", "server.Y"})}
-	expanded.Decorators = []ir.Application{{Decorator: "client.redirectOn", Via: "client.redirectToLogin",
+	expanded.Decorators = []ir.Application{{Decorator: "client.redirectOn", Via: ir.Opt("client.redirectToLogin"),
 		Args: []ir.Arg{refArg("error", "server.X"), refArg("to", "client.go")}, Span: sp("@expanded")}}
 	listed := leaf("client.o", nil)
 	listed.Throws = []ir.ThrowsClause{throws([]string{"server.X", "server.Y"})}
@@ -486,9 +486,9 @@ func TestSigParamSubstitution(t *testing.T) {
 		ir.Arg{Param: "error", Value: ir.ListValue{Items: []ir.ArgValue{ir.RefValue{Target: "server.X"}, ir.RefValue{Target: "server.Y"}}}},
 		refArg("to", "client.go"))}
 	p := program(nil,
-		namespace("server", exc("server.X"), exc("server.Y"), exc("server.Z")),
-		namespace("client", state("client.loc", ir.StateSingle, ir.String()), eff("client.go", "client.loc", ir.OpPut),
-			redirectOn, alias, l, viaAlias, expanded, listed))
+		namespace("server", *exc("server.X"), *exc("server.Y"), *exc("server.Z")),
+		namespace("client", *state("client.loc", ir.StateSingle, ir.String()), *eff("client.go", "client.loc", ir.OpPut),
+			*redirectOn, *alias, *l, *viaAlias, *expanded, *listed))
 	Compute(p)
 	sig := sigOf(t, p, "client.l")
 	wantStrings(t, "E", sig.Exceptions, []string{"server.Z"})
@@ -513,7 +513,7 @@ func TestSigDecoratorOrder(t *testing.T) {
 	// 書いた順: @catchX @addX → addX が内側で X を足し、catchX が吸収 → E = []
 	b := leaf("server.b", ir.String())
 	b.Decorators = []ir.Application{app("server.catchX"), app("server.addX")}
-	p := serverWith(addX, catchX, a, b)
+	p := serverWith(*addX, *catchX, *a, *b)
 	diags := Check(p, cfgFor("server"))
 	wantStrings(t, "a.E", sigOf(t, p, "server.a").Exceptions, []string{"server.X"})
 	wantStrings(t, "b.E", sigOf(t, p, "server.b").Exceptions, nil)
@@ -533,7 +533,7 @@ func TestSigCycle(t *testing.T) {
 	self := wire("server.self", nil, nil, cs(call("server.self")))
 	d := wire("server.d", nil, nil, cs(call("server.a")))
 	d.Throws = []ir.ThrowsClause{throws([]string{"server.Y"})}
-	p := serverWith(a, b, c, self, d)
+	p := serverWith(*a, *b, *c, *self, *d)
 	diags := Checker{Locate: locatorFor()}.Check(p, cfgFor("server"))
 	w7 := withCode(diags, "WIRE-7")
 	if len(w7) != 2 {
@@ -559,7 +559,7 @@ func TestComputeIdempotent(t *testing.T) {
 	a := leaf("server.a", nil)
 	a.Effects = ir.NamedEffects("server.e1")
 	w := wire("server.w", nil, nil, cs(call("server.a")))
-	p := serverWith(a, w)
+	p := serverWith(*a, *w)
 	Compute(p)
 	first := sigOf(t, p, "server.w")
 	Compute(p)
@@ -603,7 +603,7 @@ func TestSigCarried(t *testing.T) {
 	loop.Reads = ir.StateReads("server.sA")
 	loop.Carried = ir.Carried{Reads: ir.StateReads("server.sB"), Effects: ir.NamedEffects("server.e2")}
 
-	p := serverWith(doing, carried, caller, wired, plain, loop)
+	p := serverWith(*doing, *carried, *caller, *wired, *plain, *loop)
 	Compute(p)
 
 	sig := sigOf(t, p, "server.carried")
@@ -691,7 +691,7 @@ func TestSigCarriedWiring(t *testing.T) {
 	callerDropped.Reads = ir.StateReads("server.sA")
 	callerDropped.Effects = ir.NamedEffects("server.e1")
 
-	p := serverWith(doing, fail, write, look, plain, prevented, kept, written, dropped, caller, callerDropped)
+	p := serverWith(*doing, *fail, *write, *look, *plain, *prevented, *kept, *written, *dropped, *caller, *callerDropped)
 	diags := Check(p, cfgFor("server"))
 
 	for _, name := range []string{"server.plain", "server.prevented", "server.kept", "server.written", "server.dropped", "server.caller", "server.callerDropped"} {
@@ -744,15 +744,15 @@ func TestSigCarriedWiring(t *testing.T) {
 func TestSigCarriedSucc(t *testing.T) {
 	write := leaf("server.write", nil)
 	write.Effects = ir.NamedEffects("server.e1")
-	k := &ir.Classify{DeclBase: ir.DeclBase{Name: "server.K", Span: sp("server.K")}, Subject: ir.TypeSubject{Type: ir.String()},
-		Cases: []ir.ClassifyCase{{Name: "A"}, {Name: "B"}}, DecidedBy: ir.DecidedByPredicate}
+	k := &ir.Classify{Name: "server.K", Span: sp("server.K"), Subject: ir.TypeSubject{Type: ir.String()},
+		Cases: []ir.ClassifyCase{{Name: "A"}, {Name: "B"}}, DecidedBy: ir.DecidedPredicate}
 	c := call("server.write")
 	w := wire("server.w", nil, nil, matchStmt("server.K", arm(&c, "A"), arm(nil, "B")))
 	w.Decorators = []ir.Application{app("server.doing")}
 	w.Carried = ir.Carried{Effects: ir.NamedEffects("server.e1", "server.e2")}
 	doing := decorator("server.doing")
 	doing.Effects = ir.NamedEffects("$param:targets")
-	p := serverWith(doing, k, write, w)
+	p := serverWith(*doing, *k, *write, *w)
 	Compute(p)
 	sig := sigOf(t, p, "server.w")
 	wantStrings(t, "F", effectNames(sig.Effects), []string{"server.e1", "server.e2"})
@@ -773,7 +773,7 @@ func TestCarriedReadsOnly(t *testing.T) {
 	finder.Reads = ir.StateReads("server.sA")
 	w := wire("server.w", ir.Optional(ir.String()), nil, ret(call("server.find")))
 	w.Reads = ir.StateReads("server.sA")
-	p := serverWith(finder, find, w)
+	p := serverWith(*finder, *find, *w)
 	diags := Check(p, cfgFor("server"))
 	wantStrings(t, "R(find)", sigOf(t, p, "server.find").Reads, []string{"server.sA"})
 	wantStrings(t, "F(find)", effectNames(sigOf(t, p, "server.find").Effects), nil)
@@ -796,7 +796,7 @@ func TestSigThrowingEffectCall(t *testing.T) {
 	t1 := throwing("server.t1", "server.sA", "server.X")
 	w := wire("server.w", nil, nil, cs(effectCall("server.e1")), cs(effectCall("server.t1")), cs(effectCall("server.e2")), cs(directCall("server.sB", ir.OpPut)))
 	w.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
-	p := serverWith(t1, w)
+	p := serverWith(*t1, *w)
 	Compute(p)
 	sig := sigOf(t, p, "server.w")
 	wantStrings(t, "E", sig.Exceptions, []string{"server.X"})
@@ -812,14 +812,14 @@ func TestSigThrowingEffectCall(t *testing.T) {
 
 	// 配線が throws の節を書いていなければ、例外は計算されるだけ
 	w2 := wire("server.w2", nil, nil, cs(effectCall("server.t1")))
-	p2 := serverWith(t1, w2)
+	p2 := serverWith(*t1, *w2)
 	wantCodes(t, Check(p2, nil))
 	wantStrings(t, "w2.E", sigOf(t, p2, "server.w2").Exceptions, []string{"server.X"})
 
 	// 節に、効果の例外を書いていなくても、通る。書いた例外 Y は、計算した例外 X に、足される
 	w3 := wire("server.w3", nil, nil, cs(effectCall("server.t1")))
 	w3.Throws = []ir.ThrowsClause{throws([]string{"server.Y"})}
-	p3 := serverWith(t1, w3)
+	p3 := serverWith(*t1, *w3)
 	wantCodes(t, Check(p3, nil))
 	wantStrings(t, "w3.E", sigOf(t, p3, "server.w3").Exceptions, []string{"server.X", "server.Y"})
 }
@@ -841,7 +841,7 @@ func TestSigCarriedThrows(t *testing.T) {
 	// 配線: 本体の効果 e2 と、運ばれた t1
 	w := wire("server.w", nil, nil, cs(effectCall("server.e2")))
 	w.Carried = ir.Carried{Effects: ir.NamedEffects("server.t1")}
-	p := serverWith(t1, l, l2, w)
+	p := serverWith(*t1, *l, *l2, *w)
 	Compute(p)
 
 	sig := sigOf(t, p, "server.l")
@@ -890,7 +890,7 @@ func TestSigHaltsThrows(t *testing.T) {
 	l.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 	w := wire("server.w", nil, nil, cs(call("server.l")))
 	w.Decorators = []ir.Application{app("server.halt")}
-	p := serverWith(h, t1, l, w)
+	p := serverWith(*h, *t1, *l, *w)
 	Compute(p)
 	sig := sigOf(t, p, "server.w")
 	wantStrings(t, "E", sig.Exceptions, []string{"server.Z"})
@@ -926,7 +926,7 @@ func TestSigDecoratorBody(t *testing.T) {
 	work.Throws = []ir.ThrowsClause{throws([]string{"server.Z"}, prevents())}
 	o := wire("server.op", nil, nil, cs(call("server.work")))
 	o.Decorators = []ir.Application{app("server.guard"), app("server.audit")}
-	p := serverWith(guard, audit, record, work, o)
+	p := serverWith(*guard, *audit, *record, *work, *o)
 	Compute(p)
 	sig := sigOf(t, p, "server.op")
 	wantStrings(t, "E", sig.Exceptions, []string{"server.Z", "server.Y", "server.X"})
@@ -953,7 +953,7 @@ func TestSigDecoratorBody(t *testing.T) {
 	plain.Throws = []ir.ThrowsClause{throws([]string{"server.W"}, prevents())}
 	o2 := wire("server.op2", nil, nil, cs(call("server.work")))
 	o2.Decorators = []ir.Application{app("server.plain"), app("server.audit")}
-	p = serverWith(plain, audit, record, work, o2)
+	p = serverWith(*plain, *audit, *record, *work, *o2)
 	Compute(p)
 	sig = sigOf(t, p, "server.op2")
 	wantStrings(t, "E", sig.Exceptions, []string{"server.Z", "server.Y", "server.W"})

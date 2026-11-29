@@ -788,7 +788,7 @@ func TestViewConfig(t *testing.T) {
 		t.Fatalf("diags:\n%s", text(p))
 	}
 	c := p.Views()[1]["a"].Config
-	if c.Index != 2 || c.Base != "go" || c.Language != "go" || c.Out != "gen/a" || c.Dir != "gen/a" ||
+	if int(c.Index) != 2 || c.Base != "go" || c.Language != "go" || c.Out != "gen/a" || c.Dir != "gen/a" ||
 		strings.Join(c.Transpilers, ",") != "go-x,go" || c.Seams["a.dec"] != "go-x" || len(c.Options) != 1 ||
 		c.Options["go-x"]["validate"] != true || c.Options["go-x"]["max"] != int64(3) {
 		t.Errorf("config = %+v", c)

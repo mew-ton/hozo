@@ -7,6 +7,7 @@ import (
 	"github.com/mew-ton/hozo/internal/source"
 	"github.com/mew-ton/hozo/internal/syntax"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
+	"github.com/mew-ton/hozo/ir"
 )
 
 // declEntry は宣言（とその中身）の名前のトークンの位置。宣言の名前の上でのホバーと、名前空間のブロックの位置に使う。
@@ -346,7 +347,7 @@ func namespaceIndex(res *sema.Result) map[string]string {
 		ns := &res.Program.Namespaces[i]
 		for _, d := range ns.Decls {
 			if d != nil {
-				idx[d.Common().Name] = ns.Name
+				idx[ir.Base(d).Name] = ns.Name
 			}
 		}
 	}
@@ -379,7 +380,7 @@ func (s *server) declSpan(fqn string) (source.Span, bool) {
 	if d == nil {
 		return source.Span{}, false
 	}
-	id, ok := s.fileIDs[d.Common().Span.File]
+	id, ok := s.fileIDs[ir.Base(d).Span.File]
 	if !ok {
 		return source.Span{}, false
 	}

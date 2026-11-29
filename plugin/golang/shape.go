@@ -120,7 +120,7 @@ func ShapeOf(view *ir.View) *Shape {
 	if view == nil {
 		return &Shape{}
 	}
-	return shapeOf(view.Program, view.Viewer, fileSet(view.Files), view.Config.Seams)
+	return shapeOf(&view.Program, view.Viewer, fileSet(view.Files), view.Config.Seams)
 }
 
 // shapeOf は ShapeOf の中身。inUnit は、N の op が単位の対象か（docs/config.md「in」）、seams は単位の継ぎ目。
@@ -137,8 +137,8 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	for i := range p.Namespaces {
 		for _, d := range p.Namespaces[i].Decls {
 			if d != nil {
-				if _, dup := declNS[d.Common().Name]; !dup {
-					declNS[d.Common().Name] = p.Namespaces[i].Name
+				if _, dup := declNS[ir.Base(d).Name]; !dup {
+					declNS[ir.Base(d).Name] = p.Namespaces[i].Name
 				}
 			}
 		}
@@ -150,7 +150,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	builtins := map[string]map[ir.Operation]bool{} // 基底の状態 → 直に呼ぶ操作
 	classifies := map[string]bool{}
 	for _, d := range ns.Decls {
-		o, ok := d.(*ir.Op)
+		o, ok := ir.As[ir.Op](d)
 		if !ok || o.Body == nil || !inUnit(o) {
 			continue
 		}
@@ -177,8 +177,8 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 			}
 		})
 		eachMatch(o.Body, func(m *ir.Match) {
-			c, ok := p.Lookup(m.Classify).(*ir.Classify)
-			if !ok || c.DecidedBy != ir.DecidedByPredicate {
+			c, ok := ir.As[ir.Classify](p.Lookup(m.Classify))
+			if !ok || c.DecidedBy != ir.DecidedPredicate {
 				return
 			}
 			if _, isState := c.SubjectStates(); !isState {
@@ -188,12 +188,12 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	}
 	// 単位の対象の op に付いた、本体のあるデコレータの本体も、その op の配線として数える（docs/check.md「デコレータの本体」）
 	for _, d := range ns.Decls {
-		o, ok := d.(*ir.Op)
+		o, ok := ir.As[ir.Op](d)
 		if !ok || !inUnit(o) {
 			continue
 		}
 		for _, app := range o.Decorators {
-			dec, ok := p.Lookup(app.Decorator).(*ir.Decorator)
+			dec, ok := ir.As[ir.Decorator](p.Lookup(app.Decorator))
 			if !ok || dec.Body == nil {
 				continue
 			}
@@ -218,8 +218,8 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 				}
 			})
 			eachMatch(dec.Body, func(m *ir.Match) {
-				c, ok := p.Lookup(m.Classify).(*ir.Classify)
-				if !ok || c.DecidedBy != ir.DecidedByPredicate {
+				c, ok := ir.As[ir.Classify](p.Lookup(m.Classify))
+				if !ok || c.DecidedBy != ir.DecidedPredicate {
 					return
 				}
 				if _, isState := c.SubjectStates(); !isState {
@@ -233,17 +233,17 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	units := map[string]int{} // FQN → s.States の添字
 	for _, d := range ns.Decls {
 		switch x := d.(type) {
-		case *ir.State:
-			u := StateUnit{FQN: x.Name, TypeName: StateUnitName(x.Name), Shape: string(x.Shape)}
+		case ir.State:
+			u := StateUnit{FQN: x.Name, TypeName: StateUnitName(x.Name), Shape: ir.Text(x.Shape)}
 			for _, operation := range builtinOrder {
 				if builtins[x.Name][operation] {
-					u.Builtins = append(u.Builtins, string(operation))
+					u.Builtins = append(u.Builtins, ir.Text(operation))
 				}
 			}
 			units[x.Name] = len(s.States)
 			s.States = append(s.States, u)
-		case *ir.Classify:
-			if _, isState := x.SubjectStates(); !isState || x.DecidedBy != ir.DecidedByPredicate {
+		case ir.Classify:
+			if _, isState := x.SubjectStates(); !isState || x.DecidedBy != ir.DecidedPredicate {
 				continue
 			}
 			u := StateUnit{FQN: x.Name, TypeName: StateUnitName(x.Name)}
@@ -258,12 +258,12 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 	// 単位が N にないもの（検査を通った IR には来ない）は、どの単位にも置かない（基底が GO-INTERNAL で報告する）
 	for _, d := range ns.Decls {
 		switch x := d.(type) {
-		case *ir.Read:
+		case ir.Read:
 			if i, ok := units[x.State]; ok {
 				s.States[i].Reads = append(s.States[i].Reads, x.Name)
 			}
-		case *ir.Effect:
-			if i, ok := units[effectUnit(p, x)]; ok {
+		case ir.Effect:
+			if i, ok := units[effectUnit(p, &x)]; ok {
 				s.States[i].Effects = append(s.States[i].Effects, x.Name)
 			}
 		}
@@ -271,7 +271,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 
 	// N の効果の入口の確かめが使う分類も、New が述語を受け取る
 	for _, d := range ns.Decls {
-		if x, ok := d.(*ir.Effect); ok {
+		if x, ok := ir.As[ir.Effect](d); ok {
 			for _, c := range CheckedParams(p, x) {
 				classifies[c.Classify] = true
 			}
@@ -280,7 +280,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 
 	// N の op と、その置き場
 	for _, d := range ns.Decls {
-		o, ok := d.(*ir.Op)
+		o, ok := ir.As[ir.Op](d)
 		if !ok {
 			continue
 		}
@@ -293,7 +293,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 			for _, app := range o.Decorators {
 				// 本体のあるデコレータは、基底が、本体から外側を作る。継ぎ目には、しない（単位のトランスパイラが、
 				// 継ぎ目を宣言していても。基底が GO-7 で報告する）
-				if dec, ok := p.Lookup(app.Decorator).(*ir.Decorator); ok && dec.Body != nil {
+				if dec, ok := ir.As[ir.Decorator](p.Lookup(app.Decorator)); ok && dec.Body != nil {
 					if !hasLayer(os.Layers, app.Decorator) {
 						os.Layers = append(os.Layers, Layer{Decorator: app.Decorator, Bodied: true, Method: WrapMethod(o.Name, app.Decorator), Args: app.Args})
 					}
@@ -331,7 +331,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		dep := Dep{Namespace: m, TypeName: typeName, Param: param}
 		if other := p.Namespace(m); other != nil {
 			for _, d := range other.Decls {
-				if o, ok := d.(*ir.Op); ok && depOps[m][o.Name] {
+				if o, ok := ir.As[ir.Op](d); ok && depOps[m][o.Name] {
 					dep.Ops = append(dep.Ops, o.Name)
 				}
 			}
@@ -408,8 +408,8 @@ func PredicateNarrowing(p *ir.Program, t ir.Type) (classify string, cases []stri
 	if !isCase || p == nil {
 		return "", nil, false
 	}
-	cl, isClassify := p.Lookup(c.Classify).(*ir.Classify)
-	if !isClassify || cl.DecidedBy != ir.DecidedByPredicate {
+	cl, isClassify := ir.As[ir.Classify](p.Lookup(c.Classify))
+	if !isClassify || cl.DecidedBy != ir.DecidedPredicate {
 		return "", nil, false
 	}
 	if _, isState := cl.SubjectStates(); isState {
@@ -448,10 +448,10 @@ func effectUnit(p *ir.Program, e *ir.Effect) string {
 		return t.State
 	case ir.TransitionTarget:
 		switch d := p.Lookup(t.Of).(type) {
-		case *ir.State:
+		case ir.State:
 			return d.Name
-		case *ir.Classify:
-			if d.DecidedBy == ir.DecidedByPredicate {
+		case ir.Classify:
+			if d.DecidedBy == ir.DecidedPredicate {
 				return d.Name
 			}
 			if states, ok := d.SubjectStates(); ok && len(states) == 1 {
@@ -504,7 +504,7 @@ func BuiltinSignature(s *ir.State, operation string, imports *Imports) (params, 
 
 // BuiltinTakesValue は、直に呼ぶ組み込みの効果の操作が、値（状態の要素の型の value 一つ）を取るか（docs/check.md
 // 「直に呼ぶ組み込みの効果」の表）: post と put は取り、delete は取らない。
-func BuiltinTakesValue(operation string) bool { return ir.Operation(operation) != ir.OpDelete }
+func BuiltinTakesValue(operation string) bool { return operation != ir.Text(ir.OpDelete) }
 
 // unitParams は、op のメソッドと、状態の単位のメソッド（read と効果）の引数のテキスト: ctx と、宣言の引数の並び。
 func unitParams(ps []ir.OpParam, imports *Imports, reserved map[string]bool) string {

@@ -490,20 +490,20 @@ func TestSchemaMatchesGo(t *testing.T) {
 // 定数をスキーマの型に代入して確かめる（定数が増えたら表に足す）。
 func TestEnumsMatchGo(t *testing.T) {
 	want := map[reflect.Type][]string{
-		typeOf[ir.CoreName]():        {string(ir.CoreString), string(ir.CoreBoolean), string(ir.CoreInt), string(ir.CoreFloat), string(ir.CoreDatetime), string(ir.CoreDate), string(ir.CoreTime), string(ir.CoreDuration), string(ir.CoreUnknown)},
-		typeOf[ir.UnionVariant]():    {string(ir.UnionArms), string(ir.UnionSet)},
-		typeOf[ir.StateShape]():      {string(ir.StateList), string(ir.StateNullable), string(ir.StateSingle)},
-		typeOf[ir.Operation]():       {string(ir.OpPost), string(ir.OpPut), string(ir.OpDelete)},
-		typeOf[ir.DecoratorTarget](): {string(ir.TargetOp), string(ir.TargetField), string(ir.TargetState), string(ir.TargetException), string(ir.TargetScalar), string(ir.TargetModel), string(ir.TargetUnion), string(ir.TargetEffect), string(ir.TargetRead), string(ir.TargetClassify), string(ir.TargetDecorator), string(ir.TargetCase)},
-		typeOf[ir.AnyOf]():           {string(ir.AnyException), string(ir.AnyEffect), string(ir.AnyState), string(ir.AnyOp), string(ir.AnyModel), string(ir.AnyVariant)},
-		typeOf[ir.RelationKind]():    {string(ir.Prevents), string(ir.Keeps)},
-		typeOf[ir.CatchMode]():       {string(ir.Recovers), string(ir.Halts), string(ir.Ignores)},
-		typeOf[ir.EffectState]():     {string(ir.Prevented), string(ir.Kept), string(ir.Unknown)},
-		typeOf[ir.DecidedBy]():       {string(ir.DecidedByType), string(ir.DecidedByPredicate), string(ir.DecidedByNone)},
-		typeOf[ir.NarrowBy]():        {string(ir.NarrowByPresence), string(ir.NarrowByVariant), string(ir.NarrowByLiteral), string(ir.NarrowByPredicate), string(ir.NarrowByElse), string(ir.NarrowByNone)},
-		typeOf[ir.EntrySourceKind](): {string(ir.SourceLeaf), string(ir.SourceEffect), string(ir.SourceExternal), string(ir.SourceBoundary), string(ir.SourceDecorator), string(ir.SourceArm), string(ir.SourceNever), string(ir.SourceUnknown)},
-		typeOf[ir.EntryStepVerb]():   {string(ir.StepThrows), string(ir.StepNone), string(ir.StepIs)},
-		typeOf[ir.EntryTargetKind](): {string(ir.StepLeaf), string(ir.StepEffect), string(ir.StepRead), string(ir.StepState), string(ir.StepOp), string(ir.StepDecorator), string(ir.StepClassify)},
+		typeOf[ir.CoreName]():        {ir.Text(ir.CoreString), ir.Text(ir.CoreBoolean), ir.Text(ir.CoreInt), ir.Text(ir.CoreFloat), ir.Text(ir.CoreDatetime), ir.Text(ir.CoreDate), ir.Text(ir.CoreTime), ir.Text(ir.CoreDuration), ir.Text(ir.CoreUnknown)},
+		typeOf[ir.UnionVariant]():    {ir.Text(ir.UnionArms), ir.Text(ir.UnionSet)},
+		typeOf[ir.StateShape]():      {ir.Text(ir.StateList), ir.Text(ir.StateNullable), ir.Text(ir.StateSingle)},
+		typeOf[ir.Operation]():       {ir.Text(ir.OpPost), ir.Text(ir.OpPut), ir.Text(ir.OpDelete)},
+		typeOf[ir.DecoratorTarget](): {ir.Text(ir.TargetOp), ir.Text(ir.TargetField), ir.Text(ir.TargetState), ir.Text(ir.TargetException), ir.Text(ir.TargetScalar), ir.Text(ir.TargetModel), ir.Text(ir.TargetUnion), ir.Text(ir.TargetEffect), ir.Text(ir.TargetRead), ir.Text(ir.TargetClassify), ir.Text(ir.TargetDecorator), ir.Text(ir.TargetCase)},
+		typeOf[ir.AnyOf]():           {ir.Text(ir.AnyException), ir.Text(ir.AnyEffect), ir.Text(ir.AnyState), ir.Text(ir.AnyOp), ir.Text(ir.AnyModel), ir.Text(ir.AnyVariant)},
+		typeOf[ir.RelationKind]():    {ir.Text(ir.Prevents), ir.Text(ir.Keeps)},
+		typeOf[ir.CatchMode]():       {ir.Text(ir.Recovers), ir.Text(ir.Halts), ir.Text(ir.Ignores)},
+		typeOf[ir.EffectState]():     {ir.Text(ir.Prevented), ir.Text(ir.Kept), ir.Text(ir.Unknown)},
+		typeOf[ir.DecidedBy]():       {ir.Text(ir.DecidedType), ir.Text(ir.DecidedPredicate), ir.Text(ir.DecidedNone)},
+		typeOf[ir.NarrowBy]():        {ir.Text(ir.NarrowPresence), ir.Text(ir.NarrowVariant), ir.Text(ir.NarrowLiteral), ir.Text(ir.NarrowPredicate), ir.Text(ir.NarrowElse), ir.Text(ir.NarrowNone)},
+		typeOf[ir.EntrySourceKind](): {ir.Text(ir.SourceLeaf), ir.Text(ir.SourceEffect), ir.Text(ir.SourceExternal), ir.Text(ir.SourceBoundary), ir.Text(ir.SourceDecorator), ir.Text(ir.SourceArm), ir.Text(ir.SourceNever), ir.Text(ir.SourceUnknown)},
+		typeOf[ir.EntryStepVerb]():   {ir.Text(ir.StepThrows), ir.Text(ir.StepNone), ir.Text(ir.StepIs)},
+		typeOf[ir.EntryTargetKind](): {ir.Text(ir.StepLeaf), ir.Text(ir.StepEffect), ir.Text(ir.StepRead), ir.Text(ir.StepState), ir.Text(ir.StepOp), ir.Text(ir.StepDecorator), ir.Text(ir.StepClassify)},
 	}
 	if len(want) != len(enums) {
 		t.Errorf("enums table has %d entries, test knows %d", len(enums), len(want))
