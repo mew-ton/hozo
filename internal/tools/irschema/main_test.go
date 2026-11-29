@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -10,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/runtime"
 )
 
 const (
@@ -111,13 +111,26 @@ func TestGoldensCoverKinds(t *testing.T) {
 	}
 	walk(readJSON(t, filepath.Join(goldenDir, "program.golden.json")))
 	walk(readJSON(t, filepath.Join(goldenDir, "view.golden.json")))
-	for _, u := range unions {
-		for _, vt := range u.variants {
-			kind := reflect.New(vt).Interface().(kinder).Kind()
-			if !seen[kind] {
-				t.Errorf("goldens contain no %s of kind %q", u.iface.Name(), kind)
-			}
+	// 印 kind を持つ定義（union のアーム）のすべて。スキーマは、仕様から生成した型の表から作るので、仕様のアームの、すべて
+	root, err := Schema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for name, def := range root["$defs"].(map[string]any) {
+		props, _ := def.(map[string]any)["properties"].(map[string]any)
+		kind, _ := props["kind"].(map[string]any)
+		k, ok := kind["const"].(string)
+		if !ok {
+			continue
 		}
+		checked++
+		if !seen[k] {
+			t.Errorf("goldens contain no %s (kind %q)", name, k)
+		}
+	}
+	if checked == 0 {
+		t.Error("印 kind を持つ定義が、一つもない")
 	}
 }
 
@@ -384,15 +397,14 @@ func TestNegativeMutations(t *testing.T) {
 	}
 }
 
-// TestSchemaMatchesGo は、スキーマの手書きの部分（ユニオン、kind、特別な型）と Go の ir パッケージの
-// 実際の JSON が一致することを reflect で確かめる:
-//   - $defs のオブジェクトごとに、Go のゼロ値を json.Marshal したキーの集合が required と一致する
+// TestSchemaMatchesGo は、スキーマと、Go の ir パッケージの実際の JSON（ir.Marshal）が一致することを reflect で確かめる:
+//   - $defs のオブジェクトごとに、Go のゼロ値を ir.Marshal したキーの集合が required と一致する
 //     （omitempty のないフィールドは常に出て、omitempty のものはゼロ値では出ない）。
 //   - 変種のゼロ値の kind が、スキーマの const と一致する。
 //   - 列のフィールドはゼロ値でも [] で出る（null にならない）。
 func TestSchemaMatchesGo(t *testing.T) {
 	v := loadValidator(t)
-	g := &gen{defs: map[string]any{}, kinds: map[reflect.Type]string{}, types: map[string]reflect.Type{}}
+	g := &gen{defs: map[string]any{}, types: map[string]reflect.Type{}}
 	if err := g.build(); err != nil {
 		t.Fatal(err)
 	}
@@ -408,12 +420,9 @@ func TestSchemaMatchesGo(t *testing.T) {
 		if rt.Kind() != reflect.Struct {
 			continue
 		}
-		if _, special := specials[rt]; special {
-			continue
-		}
 		def := defs[name].(map[string]any)
 		zero := reflect.New(rt).Interface()
-		b, err := json.Marshal(zero)
+		b, err := ir.Marshal(zero)
 		if err != nil {
 			t.Errorf("%s: marshal zero value: %v", name, err)
 			continue
@@ -437,9 +446,9 @@ func TestSchemaMatchesGo(t *testing.T) {
 		if (len(gotKeys) != 0 || len(want) != 0) && !reflect.DeepEqual(gotKeys, want) {
 			t.Errorf("%s: zero value marshals keys %v, schema requires %v", name, gotKeys, want)
 		}
-		if kind, ok := g.kinds[rt]; ok {
-			if obj["kind"] != kind {
-				t.Errorf("%s: zero value has kind %v, schema const is %q", name, obj["kind"], kind)
+		for _, c := range runtime.JSONConstsOf(rt) {
+			if want := def["properties"].(map[string]any)[c.Key].(map[string]any)["const"]; obj[c.Key] != want {
+				t.Errorf("%s: zero value has %s %v, schema const is %v", name, c.Key, obj[c.Key], want)
 			}
 		}
 		if name == "Op" {
@@ -472,45 +481,16 @@ func TestSchemaMatchesGo(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := json.Unmarshal(raw, c.v); err != nil {
+		if err := ir.Unmarshal(raw, c.v); err != nil {
 			t.Fatal(err)
 		}
-		again, err := json.Marshal(c.v)
+		again, err := ir.Marshal(c.v)
 		if err != nil {
 			t.Fatal(err)
 		}
 		inst, _ := decode(again)
 		if err := v.validate(v.root, inst, c.file); err != nil {
 			t.Error(err)
-		}
-	}
-}
-
-// TestEnumsMatchGo は、enums の表の値が ir パッケージの定数と一致することを、
-// 定数をスキーマの型に代入して確かめる（定数が増えたら表に足す）。
-func TestEnumsMatchGo(t *testing.T) {
-	want := map[reflect.Type][]string{
-		typeOf[ir.CoreName]():        {string(ir.CoreString), string(ir.CoreBoolean), string(ir.CoreInt), string(ir.CoreFloat), string(ir.CoreDatetime), string(ir.CoreDate), string(ir.CoreTime), string(ir.CoreDuration), string(ir.CoreUnknown)},
-		typeOf[ir.UnionVariant]():    {string(ir.UnionArms), string(ir.UnionSet)},
-		typeOf[ir.StateShape]():      {string(ir.StateList), string(ir.StateNullable), string(ir.StateSingle)},
-		typeOf[ir.Operation]():       {string(ir.OpPost), string(ir.OpPut), string(ir.OpDelete)},
-		typeOf[ir.DecoratorTarget](): {string(ir.TargetOp), string(ir.TargetField), string(ir.TargetState), string(ir.TargetException), string(ir.TargetScalar), string(ir.TargetModel), string(ir.TargetUnion), string(ir.TargetEffect), string(ir.TargetRead), string(ir.TargetClassify), string(ir.TargetDecorator), string(ir.TargetCase)},
-		typeOf[ir.AnyOf]():           {string(ir.AnyException), string(ir.AnyEffect), string(ir.AnyState), string(ir.AnyOp), string(ir.AnyModel), string(ir.AnyVariant)},
-		typeOf[ir.RelationKind]():    {string(ir.Prevents), string(ir.Keeps)},
-		typeOf[ir.CatchMode]():       {string(ir.Recovers), string(ir.Halts), string(ir.Ignores)},
-		typeOf[ir.EffectState]():     {string(ir.Prevented), string(ir.Kept), string(ir.Unknown)},
-		typeOf[ir.DecidedBy]():       {string(ir.DecidedByType), string(ir.DecidedByPredicate), string(ir.DecidedByNone)},
-		typeOf[ir.NarrowBy]():        {string(ir.NarrowByPresence), string(ir.NarrowByVariant), string(ir.NarrowByLiteral), string(ir.NarrowByPredicate), string(ir.NarrowByElse), string(ir.NarrowByNone)},
-		typeOf[ir.EntrySourceKind](): {string(ir.SourceLeaf), string(ir.SourceEffect), string(ir.SourceExternal), string(ir.SourceBoundary), string(ir.SourceDecorator), string(ir.SourceArm), string(ir.SourceNever), string(ir.SourceUnknown)},
-		typeOf[ir.EntryStepVerb]():   {string(ir.StepThrows), string(ir.StepNone), string(ir.StepIs)},
-		typeOf[ir.EntryTargetKind](): {string(ir.StepLeaf), string(ir.StepEffect), string(ir.StepRead), string(ir.StepState), string(ir.StepOp), string(ir.StepDecorator), string(ir.StepClassify)},
-	}
-	if len(want) != len(enums) {
-		t.Errorf("enums table has %d entries, test knows %d", len(enums), len(want))
-	}
-	for rt, w := range want {
-		if got := enums[rt]; !reflect.DeepEqual(got, w) {
-			t.Errorf("%s: enums table %v, constants %v", rt.Name(), got, w)
 		}
 	}
 }

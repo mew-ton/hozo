@@ -27,7 +27,7 @@ func TestModuleOf(t *testing.T) {
 	if got, err := ModuleOf(c); err != nil || got != "example.com/app" {
 		t.Errorf("ModuleOf = %q, %v", got, err)
 	}
-	for name, options := range map[string]map[string]map[string]any{
+	for name, options := range map[string]ir.TranspilerOptions{
 		"オプションがない":     {},
 		"module がない":   {"go": {}},
 		"文字列でない":       {"go": {"module": 1}},
@@ -40,7 +40,7 @@ func TestModuleOf(t *testing.T) {
 		}
 	}
 	// 基底の名前で引く
-	c.Base, c.Options = "go2", map[string]map[string]any{"go2": {"module": "example.com/two"}}
+	c.Base, c.Options = "go2", ir.TranspilerOptions{"go2": {"module": "example.com/two"}}
 	if got, err := ModuleOf(c); err != nil || got != "example.com/two" {
 		t.Errorf("基底 go2: ModuleOf = %q, %v", got, err)
 	}
@@ -51,7 +51,7 @@ func TestModuleOf(t *testing.T) {
 // テストのパッケージ（同「単体テストの口」の「テストのパッケージ」）は、分けても分けなくても、<Dir>/<入口のパッケージ名>test。
 func TestLayoutOf(t *testing.T) {
 	// 型だけの名前空間。パッケージ名は名前空間から決まり、予約語なら pkg を前に付ける
-	v := viewOf("type", namespace("type", model("type.User")))
+	v := viewOf("type", namespace("type", *model("type.User")))
 	l, err := LayoutOf(v)
 	if err != nil {
 		t.Fatal(err)
@@ -65,12 +65,12 @@ func TestLayoutOf(t *testing.T) {
 		t.Errorf("型だけの名前空間: %+v, want %+v", *l, want)
 	}
 	// すべての op が export: 分けない
-	v = viewOf("store", namespace("store", op("store.find", nil), op("store.add", nil)))
+	v = viewOf("store", namespace("store", *op("store.find", nil), *op("store.add", nil)))
 	if l, _ = LayoutOf(v); l.HasInner || l.DefDir != "gen/store" || l.DefName != "store" {
 		t.Errorf("すべて export: %+v", *l)
 	}
 	// 内部の op が一つでもあれば分ける。入口の名前は変わらない
-	v = viewOf("server", namespace("server", op("server.login", nil), with(op("server.check", nil), internal())))
+	v = viewOf("server", namespace("server", *op("server.login", nil), *with(op("server.check", nil), internal())))
 	l, _ = LayoutOf(v)
 	want = Layout{Namespace: "server", Dir: "gen/server", EntryPath: "example.com/app/gen/server", EntryName: "server", HasInner: true,
 		DefDir: "gen/server/inner", DefPath: "example.com/app/gen/server/inner", DefName: "inner",
@@ -81,17 +81,17 @@ func TestLayoutOf(t *testing.T) {
 		t.Errorf("内部の op を持つ: %+v, want %+v", *l, want)
 	}
 	// 単位の対象でない内部の op は、呼ばれていなければ「N の op」でない（出さない）ので、分けない
-	v = viewOf("server", namespace("server", op("server.login", nil), with(op("server.check", nil), internal(), inFile("batch.hozo"))))
+	v = viewOf("server", namespace("server", *op("server.login", nil), *with(op("server.check", nil), internal(), inFile("batch.hozo"))))
 	v.Files = []string{"server.hozo"}
 	if l, _ = LayoutOf(v); l.HasInner {
 		t.Errorf("出さない内部の op で分けた: %+v", *l)
 	}
 	// 単位の対象の配線が呼んでいれば、本体のない op として出すので、分ける
-	v.Program.Namespaces[0].Decls = append(v.Program.Namespaces[0].Decls, with(op("server.run", nil), wired(call("server.check"))))
+	v.Program.Namespaces[0].Decls = append(v.Program.Namespaces[0].Decls, *with(op("server.run", nil), wired(call("server.check"))))
 	if l, _ = LayoutOf(v); !l.HasInner {
 		t.Errorf("呼ばれている内部の op で分けていない: %+v", *l)
 	}
-	v.Config.Options = map[string]map[string]any{}
+	v.Config.Options = ir.TranspilerOptions{}
 	if _, err := LayoutOf(v); !errors.Is(err, ErrNoModule) {
 		t.Errorf("module がない: err = %v", err)
 	}
@@ -101,11 +101,11 @@ func TestLayoutOf(t *testing.T) {
 // その名前空間を出力する単位のうち、設定の順で最初のもの。
 func TestHomeOf(t *testing.T) {
 	v := viewOf("server",
-		namespace("server", op("server.f", ir.Ref("type.User"))),
-		namespace("type", model("type.User")),
-		namespace("store", with(op("store.hidden", nil), internal())),
+		namespace("server", *op("server.f", ir.Ref("type.User"))),
+		namespace("type", *model("type.User")),
+		namespace("store", *with(op("store.hidden", nil), internal())),
 	)
-	v.Config.Index = 3
+	v.Config.Index = int64(3)
 	other := func(index int, base, dir string) ir.NamespaceConfig {
 		c := conf(index, dir)
 		c.Base = base

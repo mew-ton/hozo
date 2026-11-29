@@ -3,7 +3,7 @@ package ir
 import "time"
 
 func span(file string, l1, c1, l2, c2 int) Span {
-	return Span{File: file, Start: Pos{Line: l1, Col: c1}, End: Pos{Line: l2, Col: c2}}
+	return Span{File: file, Start: Pos{Line: int64(l1), Col: int64(c1)}, End: Pos{Line: int64(l2), Col: int64(c2)}}
 }
 
 // sampleProgram は docs/ir.md「構造」のすべての種類の節を一つずつ以上含む小さな Program。
@@ -16,49 +16,49 @@ func sampleProgram() *Program {
 			{
 				Name: "",
 				Decls: []Decl{
-					&State{
-						DeclBase: DeclBase{Name: "db", Span: span("global.hozo", 1, 1, 1, 20)},
-						Type:     Array(Ref("server.User")),
-						Shape:    StateList,
-						Element:  Ref("server.User"),
+					State{
+						Name: "db", Span: span("global.hozo", 1, 1, 1, 20),
+						Type:    Array(Ref("server.User")),
+						Shape:   StateList,
+						Element: Ref("server.User"),
 					},
-					&State{
-						DeclBase: DeclBase{Name: "session", Span: span("global.hozo", 2, 1, 2, 40)},
-						Type:     Optional(Ref("server.Token")),
-						Shape:    StateNullable,
-						Element:  Ref("server.Token"),
+					State{
+						Name: "session", Span: span("global.hozo", 2, 1, 2, 40),
+						Type:    Optional(Ref("server.Token")),
+						Shape:   StateNullable,
+						Element: Ref("server.Token"),
 					},
-					&State{
-						DeclBase: DeclBase{Name: "clock", Span: span("global.hozo", 3, 1, 3, 30)},
-						Type:     Datetime(),
-						Shape:    StateSingle,
-						Element:  Datetime(),
+					State{
+						Name: "clock", Span: span("global.hozo", 3, 1, 3, 30),
+						Type:    Datetime(),
+						Shape:   StateSingle,
+						Element: Datetime(),
 					},
-					&Classify{
-						DeclBase: DeclBase{Name: "Login", Span: span("global.hozo", 4, 1, 7, 2)},
-						Subject:  StatesSubject{States: []string{"db", "session"}},
+					Classify{
+						Name: "Login", Span: span("global.hozo", 4, 1, 7, 2),
+						Subject: StatesSubject{States: []string{"db", "session"}},
 						Cases: []ClassifyCase{
 							{Name: "Anonymous", Span: span("global.hozo", 5, 3, 5, 13)},
 							{
 								Name: "LoggedIn",
 								As: []CaseTyping{
-									{State: "session", Type: Ref("server.Token"), By: NarrowByPresence, Span: span("global.hozo", 6, 13, 6, 40)},
-									{State: "db", Type: Array(Ref("server.User")), By: NarrowByPredicate, Span: span("global.hozo", 6, 42, 6, 60)},
+									{State: Opt("session"), Type: Ref("server.Token"), By: NarrowPresence, Span: span("global.hozo", 6, 13, 6, 40)},
+									{State: Opt("db"), Type: Array(Ref("server.User")), By: NarrowPredicate, Span: span("global.hozo", 6, 42, 6, 60)},
 								},
 								Span: span("global.hozo", 6, 3, 6, 61),
 							},
 						},
-						DecidedBy: DecidedByPredicate,
+						DecidedBy: DecidedPredicate,
 					},
-					&Effect{
-						DeclBase: DeclBase{Name: "login", Span: span("global.hozo", 8, 1, 8, 50)},
-						Target:   TransitionTarget{Of: "Login", From: Cases("Anonymous"), To: Cases("LoggedIn")},
-						Writes:   []string{"db", "session"},
+					Effect{
+						Name: "login", Span: span("global.hozo", 8, 1, 8, 50),
+						Target: TransitionTarget{Of: "Login", From: Cases("Anonymous"), To: Cases("LoggedIn")},
+						Writes: []string{"db", "session"},
 					},
-					&Effect{
-						DeclBase: DeclBase{Name: "logout", Span: span("global.hozo", 9, 1, 9, 50)},
-						Target:   TransitionTarget{Of: "session", From: AnyCase(), To: Cases(CaseNone)},
-						Writes:   []string{"session"},
+					Effect{
+						Name: "logout", Span: span("global.hozo", 9, 1, 9, 50),
+						Target: TransitionTarget{Of: "session", From: AnyCase(), To: Cases(CaseNone)},
+						Writes: []string{"session"},
 					},
 				},
 			},
@@ -69,35 +69,33 @@ func sampleProgram() *Program {
 					Body:    "The server.\n\nMore.",
 				},
 				Decls: []Decl{
-					&Scalar{
-						DeclBase: DeclBase{Name: "server.Token", Span: span(f, 3, 1, 3, 30)},
-						Base:     String(),
-					},
-					&Scalar{
-						DeclBase: DeclBase{
-							Name: "server.Email",
-							Span: span(f, 4, 1, 4, 30),
-							Decorators: []Application{{
-								Decorator: "valid.pattern",
-								Args: []Arg{{
-									Param: "pattern",
-									Value: LiteralValue{Literal: StringLiteral{Value: ".+@.+"}},
-								}},
-								Span: span(f, 4, 1, 4, 20),
-							}},
-						},
+					Scalar{
+						Name: "server.Token", Span: span(f, 3, 1, 3, 30),
 						Base: String(),
 					},
-					&Model{
-						DeclBase: DeclBase{
-							Name: "server.User",
-							Description: &Doc{
-								Summary: "A user.",
-								Body:    "A user.",
-								See:     []string{"server.Token"},
-							},
-							Span: span(f, 6, 1, 12, 2),
+					Scalar{
+
+						Name: "server.Email",
+						Span: span(f, 4, 1, 4, 30),
+						Decorators: []Application{{
+							Decorator: "valid.pattern",
+							Args: []Arg{{
+								Param: "pattern",
+								Value: LiteralValue{Literal: StringLiteral{Value: ".+@.+"}},
+							}},
+							Span: span(f, 4, 1, 4, 20),
+						}},
+						Base: String(),
+					},
+					Model{
+
+						Name: "server.User",
+						Description: &Doc{
+							Summary: "A user.",
+							Body:    "A user.",
+							See:     []string{"server.Token"},
 						},
+						Span: span(f, 6, 1, 12, 2),
 						Fields: []Field{
 							{Name: "id", Type: Int(), Span: span(f, 7, 3, 7, 10)},
 							{
@@ -121,19 +119,19 @@ func sampleProgram() *Program {
 							{Name: "attrs", Type: Ref("server.Attrs"), Span: span(f, 12, 3, 12, 30)},
 						},
 					},
-					&Model{
-						DeclBase: DeclBase{Name: "server.PublicUser", Span: span(f, 14, 1, 14, 40)},
-						Fields:   []Field{{Name: "id", Type: Int(), Span: span(f, 14, 3, 14, 20)}, {Name: "nick", Type: String(), Span: span(f, 14, 22, 14, 35)}},
-						Extends:  &ModelExtends{Base: "server.User", Removed: []string{"email", "token", "tags", "limit", "attrs"}, Overridden: []string{"id"}},
+					Model{
+						Name: "server.PublicUser", Span: span(f, 14, 1, 14, 40),
+						Fields:  []Field{{Name: "id", Type: Int(), Span: span(f, 14, 3, 14, 20)}, {Name: "nick", Type: String(), Span: span(f, 14, 22, 14, 35)}},
+						Extends: &ModelExtends{Base: "server.User", Removed: []string{"email", "token", "tags", "limit", "attrs"}, Overridden: []string{"id"}},
 					},
 					// インデックスの model（docs/ir.md「model / scalar / union」の index）
-					&Model{
-						DeclBase: DeclBase{Name: "server.Attrs", Span: span(f, 15, 1, 15, 40)},
-						Index:    &ModelIndex{Name: "name", Key: String(), Value: String(), Span: span(f, 15, 15, 15, 38)},
+					Model{
+						Name: "server.Attrs", Span: span(f, 15, 1, 15, 40),
+						Index: &ModelIndex{Name: "name", Key: String(), Value: String(), Span: span(f, 15, 15, 15, 38)},
 					},
-					&Union{
-						DeclBase: DeclBase{Name: "server.OrderPage", Span: span(f, 16, 1, 19, 2)},
-						Variant:  UnionArms,
+					Union{
+						Name: "server.OrderPage", Span: span(f, 16, 1, 19, 2),
+						Variant: UnionArms,
 						Arms: []UnionArm{
 							{Name: "Ready", Type: Ref("server.OrderPage.Ready"), Span: span(f, 17, 3, 17, 30)},
 							{
@@ -144,152 +142,150 @@ func sampleProgram() *Program {
 							},
 						},
 					},
-					&Model{
-						DeclBase:        DeclBase{Name: "server.OrderPage.Ready", Span: span(f, 17, 10, 17, 30)},
+					Model{
+						Name: "server.OrderPage.Ready", Span: span(f, 17, 10, 17, 30),
 						Fields:          []Field{{Name: "userName", Type: String(), Span: span(f, 17, 12, 17, 28)}},
-						SynthesizedFrom: "server.OrderPage",
+						SynthesizedFrom: Opt("server.OrderPage"),
 					},
-					&Exception{
-						DeclBase: DeclBase{Name: "server.Unauthorized", Span: span(f, 21, 1, 21, 30)},
+					Exception{
+						Name: "server.Unauthorized", Span: span(f, 21, 1, 21, 30),
 					},
 					// 引数を持つ例外（運ぶ値。docs/ir.md「state / exception / effect」の Exception.params）
-					&Exception{
-						DeclBase: DeclBase{Name: "server.Unavailable", Span: span(f, 22, 1, 22, 40)},
+					Exception{
+						Name: "server.Unavailable", Span: span(f, 22, 1, 22, 40),
 						Params: []OpParam{
 							{Name: "reason", Type: String(), Span: span(f, 22, 22, 22, 36)},
 							{Name: "wait", Type: Optional(Duration()), Span: span(f, 22, 38, 22, 53)},
 						},
 					},
-					&Effect{
-						DeclBase: DeclBase{
-							Name: "server.UserCreated",
-							// 効果の宣言に付けたデコレータ（Decorator.targets の effect）
-							Decorators: []Application{{
-								Decorator: "server.inserts",
-								Args:      []Arg{{Param: "table", Value: RefValue{Target: "db"}}},
-								Span:      span(f, 24, 1, 24, 20),
-							}},
-							Span: span(f, 24, 1, 24, 40),
-						},
+					Effect{
+
+						Name: "server.UserCreated",
+						// 効果の宣言に付けたデコレータ（Decorator.targets の effect）
+						Decorators: []Application{{
+							Decorator: "server.inserts",
+							Args:      []Arg{{Param: "table", Value: RefValue{Target: "db"}}},
+							Span:      span(f, 24, 1, 24, 20),
+						}},
+						Span:   span(f, 24, 1, 24, 40),
 						Params: []OpParam{{Name: "user", Type: Ref("server.User"), Span: span(f, 24, 22, 24, 32)}},
 						Target: BuiltinTarget{State: "db", Operation: OpPost},
 						Writes: []string{"db"},
 					},
 					// 行の遷移を持つ効果（docs/ir.md「state / exception / effect」の RowTransition）: 前のケースは、行の引数の型（case）、
 					// 後のケースは row
-					&Effect{
-						DeclBase: DeclBase{Name: "server.promote", Span: span(f, 25, 1, 25, 90)},
-						Params:   []OpParam{{Name: "user", Type: Case("server.IsAdmin", []string{"NotAdmin"}, Ref("server.User")), Span: span(f, 25, 16, 25, 46)}},
-						Target:   BuiltinTarget{State: "db", Operation: OpPut},
-						Writes:   []string{"db"},
-						Row:      &RowTransition{Param: "user", Classify: "server.IsAdmin", To: "IsAdmin"},
+					Effect{
+						Name: "server.promote", Span: span(f, 25, 1, 25, 90),
+						Params: []OpParam{{Name: "user", Type: Case("server.IsAdmin", []string{"NotAdmin"}, Ref("server.User")), Span: span(f, 25, 16, 25, 46)}},
+						Target: BuiltinTarget{State: "db", Operation: OpPut},
+						Writes: []string{"db"},
+						Row:    &RowTransition{Param: "user", Classify: Opt("server.IsAdmin"), To: Opt("IsAdmin")},
 					},
 					// 後のケースを決めない行の遷移（`as else`）は、classify も to も持たない
-					&Effect{
-						DeclBase: DeclBase{Name: "server.patch", Span: span(f, 26, 1, 26, 60)},
-						Params:   []OpParam{{Name: "user", Type: Ref("server.User"), Span: span(f, 26, 14, 26, 24)}},
-						Target:   BuiltinTarget{State: "db", Operation: OpPut},
-						Writes:   []string{"db"},
-						Row:      &RowTransition{Param: "user"},
+					Effect{
+						Name: "server.patch", Span: span(f, 26, 1, 26, 60),
+						Params: []OpParam{{Name: "user", Type: Ref("server.User"), Span: span(f, 26, 14, 26, 24)}},
+						Target: BuiltinTarget{State: "db", Operation: OpPut},
+						Writes: []string{"db"},
+						Row:    &RowTransition{Param: "user"},
 					},
 					// read の宣言（docs/ir.md「read」）
-					&Read{
-						DeclBase: DeclBase{
-							Name: "server.userById",
-							// 何度でも書けるデコレータ（Decorator.repeatable）を、二度付けた read（Decorator.targets の read）
-							Decorators: []Application{
-								{
-									Decorator: "server.only",
-									Args:      []Arg{{Param: "column", Value: LiteralValue{Literal: StringLiteral{Value: "active"}}}},
-									Span:      span(f, 25, 1, 25, 16),
-								},
-								{
-									Decorator: "server.only",
-									Args:      []Arg{{Param: "column", Value: LiteralValue{Literal: StringLiteral{Value: "verified"}}}},
-									Span:      span(f, 25, 18, 25, 35),
-								},
+					Read{
+
+						Name: "server.userById",
+						// 何度でも書けるデコレータ（Decorator.repeatable）を、二度付けた read（Decorator.targets の read）
+						Decorators: []Application{
+							{
+								Decorator: "server.only",
+								Args:      []Arg{{Param: "column", Value: LiteralValue{Literal: StringLiteral{Value: "active"}}}},
+								Span:      span(f, 25, 1, 25, 16),
 							},
-							Span: span(f, 25, 1, 25, 90),
+							{
+								Decorator: "server.only",
+								Args:      []Arg{{Param: "column", Value: LiteralValue{Literal: StringLiteral{Value: "verified"}}}},
+								Span:      span(f, 25, 18, 25, 35),
+							},
 						},
+						Span:    span(f, 25, 1, 25, 90),
 						Params:  []OpParam{{Name: "id", Type: String(), Span: span(f, 25, 15, 25, 25)}},
 						Returns: Optional(Ref("server.User")),
 						State:   "db",
 					},
-					&Union{
-						DeclBase: DeclBase{Name: "server.ApiError", Span: span(f, 26, 1, 28, 2)},
-						Variant:  UnionSet,
+					Union{
+						Name: "server.ApiError", Span: span(f, 26, 1, 28, 2),
+						Variant: UnionSet,
 						Members: []UnionMember{
 							{Target: "server.Unauthorized", Span: span(f, 27, 3, 27, 22)},
 							{Target: "server.Unavailable", Span: span(f, 27, 25, 27, 44)},
 						},
 					},
-					&Classify{
-						DeclBase: DeclBase{Name: "server.Status", Span: span(f, 30, 1, 33, 2)},
-						Subject:  TypeSubject{Type: Ref("server.User")},
+					Classify{
+						Name: "server.Status", Span: span(f, 30, 1, 33, 2),
+						Subject: TypeSubject{Type: Ref("server.User")},
 						Cases: []ClassifyCase{
 							{Name: "Active", Span: span(f, 31, 3, 31, 10)},
 							{Name: "Banned", Description: &Doc{Summary: "Banned.", Body: "Banned."}, Span: span(f, 32, 3, 32, 10)},
 						},
-						DecidedBy: DecidedByPredicate,
+						DecidedBy: DecidedPredicate,
 					},
-					&Classify{
-						DeclBase: DeclBase{Name: "server.Registration", Span: span(f, 34, 1, 34, 105)},
-						Subject:  OpSubject{Op: "server.findUser", Type: Optional(Ref("server.User"))},
+					Classify{
+						Name: "server.Registration", Span: span(f, 34, 1, 34, 105),
+						Subject: OpSubject{Op: "server.findUser", Type: Optional(Ref("server.User"))},
 						// 残りのケース（`対象 as else`）も、ほかのケースと同じに cases に入る（docs/ir.md「classify」）
 						Cases: []ClassifyCase{{
 							Name: "Registered",
-							As:   []CaseTyping{{Type: Ref("server.User"), By: NarrowByPresence, Span: span(f, 34, 50, 34, 70)}},
+							As:   []CaseTyping{{Type: Ref("server.User"), By: NarrowPresence, Span: span(f, 34, 50, 34, 70)}},
 							Span: span(f, 34, 38, 34, 71),
 						}, {
 							Name: "Unregistered",
-							As:   []CaseTyping{{Type: Optional(Ref("server.User")), By: NarrowByElse, Span: span(f, 34, 86, 34, 102)}},
+							As:   []CaseTyping{{Type: Optional(Ref("server.User")), By: NarrowElse, Span: span(f, 34, 86, 34, 102)}},
 							Span: span(f, 34, 72, 34, 103),
 						}},
-						DecidedBy: DecidedByType,
+						DecidedBy: DecidedType,
 						// 残りが「値がない」の残りのケースは、ない側のケース（docs/ir.md「classify」の absent）
-						Absent: "Unregistered",
+						Absent: Opt("Unregistered"),
 					},
 					// ない側のケース（`対象 as none`）を持つ、述語で決まる分類: Fresh と Stale は述語、Gone は、値がないことで決まる
-					&Classify{
-						DeclBase: DeclBase{Name: "server.Freshness", Span: span(f, 36, 1, 36, 110)},
-						Subject:  TypeSubject{Type: Optional(Ref("server.User"))},
+					Classify{
+						Name: "server.Freshness", Span: span(f, 36, 1, 36, 110),
+						Subject: TypeSubject{Type: Optional(Ref("server.User"))},
 						Cases: []ClassifyCase{{
 							Name: "Fresh",
-							As:   []CaseTyping{{Type: Ref("server.User"), By: NarrowByPresence, Span: span(f, 36, 40, 36, 60)}},
+							As:   []CaseTyping{{Type: Ref("server.User"), By: NarrowPresence, Span: span(f, 36, 40, 36, 60)}},
 							Span: span(f, 36, 33, 36, 61),
 						}, {
 							Name: "Stale",
-							As:   []CaseTyping{{Type: Ref("server.User"), By: NarrowByPresence, Span: span(f, 36, 69, 36, 89)}},
+							As:   []CaseTyping{{Type: Ref("server.User"), By: NarrowPresence, Span: span(f, 36, 69, 36, 89)}},
 							Span: span(f, 36, 62, 36, 90),
 						}, {
 							Name: "Gone",
-							As:   []CaseTyping{{Type: Optional(Ref("server.User")), By: NarrowByNone, Span: span(f, 36, 97, 36, 107)}},
+							As:   []CaseTyping{{Type: Optional(Ref("server.User")), By: NarrowNone, Span: span(f, 36, 97, 36, 107)}},
 							Span: span(f, 36, 91, 36, 108),
 						}},
-						DecidedBy: DecidedByPredicate,
-						Absent:    "Gone",
+						DecidedBy: DecidedPredicate,
+						Absent:    Opt("Gone"),
 					},
-					&Classify{
+					Classify{
 						// 例外の分類（docs/check.md「例外の分類」）
-						DeclBase: DeclBase{Name: "server.Failure", Span: span(f, 36, 1, 36, 80)},
-						Subject:  ExceptionSubject{},
+						Name: "server.Failure", Span: span(f, 36, 1, 36, 80),
+						Subject: ExceptionSubject{},
 						Cases: []ClassifyCase{
 							{Name: "Soft", Exceptions: []string{"server.Unauthorized"}, Span: span(f, 36, 40, 36, 60)},
-							{Name: "Hard", Rest: true, Span: span(f, 36, 61, 36, 78)},
+							{Name: "Hard", Rest: yes(), Span: span(f, 36, 61, 36, 78)},
 						},
-						DecidedBy: DecidedByType,
+						DecidedBy: DecidedType,
 					},
-					&Classify{
-						DeclBase: DeclBase{Name: "server.IsAdmin", Span: span(f, 35, 1, 35, 51)},
-						Subject:  TypeSubject{Type: Ref("server.User")},
+					Classify{
+						Name: "server.IsAdmin", Span: span(f, 35, 1, 35, 51),
+						Subject: TypeSubject{Type: Ref("server.User")},
 						Cases: []ClassifyCase{
 							{Name: "IsAdmin", Span: span(f, 35, 29, 35, 37)},
 							{Name: "NotAdmin", Span: span(f, 35, 38, 35, 47)},
 						},
-						DecidedBy: DecidedByPredicate,
+						DecidedBy: DecidedPredicate,
 					},
-					&Decorator{
-						DeclBase: DeclBase{Name: "server.retry", Span: span(f, 37, 1, 41, 2)},
+					Decorator{
+						Name: "server.retry", Span: span(f, 37, 1, 41, 2),
 						Params: []Param{
 							{Name: "times", Type: TypeParam{Types: []Type{Int(), Float()}}},
 							{Name: "on", Type: AnyParam{Of: AnyException}, Optional: true},
@@ -303,12 +299,12 @@ func sampleProgram() *Program {
 						},
 						Catches: []CatchesClause{
 							{Exceptions: []string{"server.Unauthorized"}, Mode: Recovers},
-							{Exceptions: []string{"$param:on"}, Mode: Halts, Halts: "$param:after"},
+							{Exceptions: []string{"$param:on"}, Mode: Halts, Halts: Opt("$param:after")},
 							{Exceptions: []string{"server.Unavailable"}, Mode: Ignores},
 						},
 					},
-					&Decorator{
-						DeclBase: DeclBase{Name: "server.retryThrice", Span: span(f, 43, 1, 43, 50)},
+					Decorator{
+						Name: "server.retryThrice", Span: span(f, 43, 1, 43, 50),
 						Alias: &DecoratorAlias{
 							Target: "server.retry",
 							Args: []Arg{
@@ -317,21 +313,21 @@ func sampleProgram() *Program {
 							},
 						},
 					},
-					&Decorator{
-						DeclBase: DeclBase{Name: "server.inserts", Span: span(f, 44, 1, 44, 50)},
-						Params:   []Param{{Name: "table", Type: AnyParam{Of: AnyState}}},
-						Targets:  []DecoratorTarget{TargetEffect},
+					Decorator{
+						Name: "server.inserts", Span: span(f, 44, 1, 44, 50),
+						Params:  []Param{{Name: "table", Type: AnyParam{Of: AnyState}}},
+						Targets: []DecoratorTarget{TargetEffect},
 					},
 					// 何度でも書けるデコレータ（docs/ir.md「decorator」の repeatable）
-					&Decorator{
-						DeclBase:   DeclBase{Name: "server.only", Span: span(f, 44, 51, 44, 51)},
+					Decorator{
+						Name: "server.only", Span: span(f, 44, 51, 44, 51),
 						Params:     []Param{{Name: "column", Type: TypeParam{Types: []Type{String()}}}},
 						Targets:    []DecoratorTarget{TargetRead},
 						Repeatable: true,
 					},
 					// reads / effects の節と、残りの引数を持つデコレータ
-					&Decorator{
-						DeclBase: DeclBase{Name: "server.stores", Span: span(f, 44, 52, 44, 140)},
+					Decorator{
+						Name: "server.stores", Span: span(f, 44, 52, 44, 140),
 						Params: []Param{
 							{Name: "table", Type: AnyParam{Of: AnyState}, Optional: true},
 							{Name: "targets", Type: AnyParam{Of: AnyEffect}, Rest: true},
@@ -345,40 +341,39 @@ func sampleProgram() *Program {
 							CallStmt{Call: Call{Callee: ProceedCallee{}, Span: span(f, 44, 141, 44, 150)}, Span: span(f, 44, 141, 44, 151)},
 						}},
 					},
-					&Op{
-						DeclBase: DeclBase{
-							Name: "server.findUser",
-							Description: &Doc{
-								Summary: "Find a user.",
-								Body:    "Find a user.",
-								Params:  []DocParam{{Name: "id", Text: "The id."}},
-								Throws:  []DocThrows{{Exception: "server.Unauthorized", Text: "No token."}},
-							},
-							Decorators: []Application{
-								{
-									Decorator: "server.retry",
-									Via:       "server.retryThrice",
-									Args: []Arg{
-										{Param: "times", Value: LiteralValue{Literal: IntLiteral{Value: 3}}},
-										{Param: "on", Value: RefsValue{Targets: []string{"server.Unauthorized", "server.Unavailable"}}},
-									},
-									Span: span(f, 45, 1, 45, 13),
-								},
-								{
-									Decorator: "server.retry",
-									Args: []Arg{
-										{Param: "times", Value: LiteralValue{Literal: DurationLiteral{Value: 5 * time.Minute}}},
-										{Param: "on", Value: RefValue{Target: "server.ApiError"}},
-										{Param: "after", Value: ListValue{Items: []ArgValue{
-											VariantValue{Union: "server.OrderPage", Arm: "Ready"},
-											LiteralValue{Literal: BooleanLiteral{Value: true}},
-										}}},
-									},
-									Span: span(f, 46, 1, 46, 40),
-								},
-							},
-							Span: span(f, 47, 1, 47, 60),
+					Op{
+
+						Name: "server.findUser",
+						Description: &Doc{
+							Summary: "Find a user.",
+							Body:    "Find a user.",
+							Params:  []DocParam{{Name: "id", Text: "The id."}},
+							Throws:  []DocThrows{{Exception: "server.Unauthorized", Text: "No token."}},
 						},
+						Decorators: []Application{
+							{
+								Decorator: "server.retry",
+								Via:       Opt("server.retryThrice"),
+								Args: []Arg{
+									{Param: "times", Value: LiteralValue{Literal: IntLiteral{Value: 3}}},
+									{Param: "on", Value: RefsValue{Targets: []string{"server.Unauthorized", "server.Unavailable"}}},
+								},
+								Span: span(f, 45, 1, 45, 13),
+							},
+							{
+								Decorator: "server.retry",
+								Args: []Arg{
+									{Param: "times", Value: LiteralValue{Literal: DurationLiteral{Value: int64(5 * time.Minute)}}},
+									{Param: "on", Value: RefValue{Target: "server.ApiError"}},
+									{Param: "after", Value: ListValue{Items: []ArgValue{
+										VariantValue{Union: "server.OrderPage", Arm: "Ready"},
+										LiteralValue{Literal: BooleanLiteral{Value: true}},
+									}}},
+								},
+								Span: span(f, 46, 1, 46, 40),
+							},
+						},
+						Span:     span(f, 47, 1, 47, 60),
 						Exported: true,
 						Params:   []OpParam{{Name: "id", Type: Int(), Span: span(f, 47, 15, 47, 22)}},
 						Returns:  Optional(Ref("server.User")),
@@ -403,29 +398,28 @@ func sampleProgram() *Program {
 							Reads: []string{"db", "session"},
 						},
 					},
-					&Op{
-						DeclBase:  DeclBase{Name: "server.unauthorized", Span: span(f, 48, 1, 48, 50)},
+					Op{
+						Name: "server.unauthorized", Span: span(f, 48, 1, 48, 50),
 						Returns:   Never(),
 						Throws:    []ThrowsClause{{Exceptions: []string{"server.Unauthorized"}}},
 						Signature: Signature{Exceptions: []string{"server.Unauthorized"}, Pure: true},
 					},
 					// デコレータが reads と effects を運ぶ葉の op（Op.carried）。残りの引数は一つの list
-					&Op{
-						DeclBase: DeclBase{
-							Name: "server.record",
-							Decorators: []Application{{
-								Decorator: "server.stores",
-								Args: []Arg{
-									{Param: "table", Value: RefValue{Target: "db"}},
-									{Param: "targets", Value: ListValue{Items: []ArgValue{
-										RefValue{Target: "server.UserCreated"},
-										RefsValue{Targets: []string{"login", "logout"}},
-									}}},
-								},
-								Span: span(f, 48, 52, 48, 90),
-							}},
-							Span: span(f, 48, 52, 48, 130),
-						},
+					Op{
+
+						Name: "server.record",
+						Decorators: []Application{{
+							Decorator: "server.stores",
+							Args: []Arg{
+								{Param: "table", Value: RefValue{Target: "db"}},
+								{Param: "targets", Value: ListValue{Items: []ArgValue{
+									RefValue{Target: "server.UserCreated"},
+									RefsValue{Targets: []string{"login", "logout"}},
+								}}},
+							},
+							Span: span(f, 48, 52, 48, 90),
+						}},
+						Span:   span(f, 48, 52, 48, 130),
 						Params: []OpParam{{Name: "in", Type: Ref("server.User"), Span: span(f, 48, 100, 48, 115)}},
 						Carried: Carried{
 							Reads:   StateReads("db", "session"),
@@ -441,13 +435,13 @@ func sampleProgram() *Program {
 							Reads: []string{"db", "session"},
 						},
 					},
-					&Op{
-						DeclBase: DeclBase{Name: "server.notify", Span: span(f, 49, 1, 49, 30)},
-						Params:   []OpParam{{Name: "in", Type: Ref("server.User"), Span: span(f, 49, 12, 49, 25)}},
-						Returns:  nil,
+					Op{
+						Name: "server.notify", Span: span(f, 49, 1, 49, 30),
+						Params:  []OpParam{{Name: "in", Type: Ref("server.User"), Span: span(f, 49, 12, 49, 25)}},
+						Returns: nil,
 					},
-					&Op{
-						DeclBase: DeclBase{Name: "server.page", Span: span(f, 51, 1, 60, 2)},
+					Op{
+						Name: "server.page", Span: span(f, 51, 1, 60, 2),
 						Params: []OpParam{
 							{Name: "id", Type: Int(), Span: span(f, 51, 9, 51, 16)},
 							{Name: "kind", Type: Case("server.Status", []string{"Active"}, Ref("server.User")), Span: span(f, 51, 18, 51, 50)},
@@ -565,7 +559,7 @@ func sampleProgram() *Program {
 										{
 											Cases:    []string{"LoggedIn"},
 											Body:     AtomExpr{Atom: StateAtom{State: "session", Path: []string{"value"}, Span: span(f, 67, 58, 67, 71)}},
-											Narrowed: []Narrowing{{State: "session", Type: Ref("server.Token")}, {State: "db", Type: Array(Ref("server.User"))}},
+											Narrowed: []Narrowing{{State: Opt("session"), Type: Ref("server.Token")}, {State: Opt("db"), Type: Array(Ref("server.User"))}},
 											Span:     span(f, 67, 46, 67, 72),
 										},
 									},
@@ -617,7 +611,7 @@ func sampleProgram() *Program {
 											Classify: "server.Failure",
 											Arms: []MatchArm{
 												{Cases: []string{"Soft"}, Body: NoneBody{}, Span: span(f, 81, 7, 81, 20)},
-												{Cases: []string{"Hard"}, Body: ThrowBody{Caught: "e", Span: span(f, 82, 15, 82, 22)}, Span: span(f, 82, 7, 82, 23)},
+												{Cases: []string{"Hard"}, Body: ThrowBody{Caught: Opt("e"), Span: span(f, 82, 15, 82, 22)}, Span: span(f, 82, 7, 82, 23)},
 											},
 											Span: span(f, 80, 14, 83, 6),
 										}, Span: span(f, 80, 5, 83, 6)},
@@ -647,14 +641,14 @@ func sampleView() *View {
 		Version: Version,
 		Viewer:  "browser",
 		Config: NamespaceConfig{Index: 1, Language: "go", Base: "go", Out: "gen/browser", Dir: "gen/browser", Transpilers: []string{"go", "go-cli"},
-			Options: map[string]map[string]any{"go-cli": {"z": true, "a": float64(1), "nested": map[string]any{"y": "s", "x": 1.5}}},
+			Options: TranspilerOptions{"go-cli": {"z": true, "a": float64(1), "nested": map[string]any{"y": "s", "x": 1.5}}},
 			Seams:   map[string]string{"rate.limited": "go-ratelimit"}},
 		Files: []string{"browser.hozo", "server.hozo", "hozo:plugin/http/spec/http.hozo"},
 		// server は二つの単位が出力する（設定の順）。server.admin は server の単位の対象で、Dir(U, server.admin) は
 		// <out>/admin（docs/config.md「単位の対象」）
 		Namespaces: map[string][]NamespaceConfig{
 			"browser": {{Index: 1, Language: "go", Base: "go", Out: "gen/browser", Dir: "gen/browser", Transpilers: []string{"go", "go-cli"},
-				Options: map[string]map[string]any{"go-cli": {"z": true, "a": float64(1), "nested": map[string]any{"y": "s", "x": 1.5}}},
+				Options: TranspilerOptions{"go-cli": {"z": true, "a": float64(1), "nested": map[string]any{"y": "s", "x": 1.5}}},
 				Seams:   map[string]string{"rate.limited": "go-ratelimit"}}},
 			"server": {
 				{Index: 2, Language: "go", Base: "go", Out: "gen/server", Dir: "gen/server", Transpilers: []string{"go", "go-http"}},
@@ -665,7 +659,7 @@ func sampleView() *View {
 				{Index: 3, Language: "go", Base: "go", Out: "cmd/gen", Dir: "cmd/gen/admin", Transpilers: []string{"go", "go-cli"}},
 			},
 		},
-		Program: p,
+		Program: *p,
 		// 入口ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）: 形を確かめるための、手で組んだもの
 		Entries: []Entry{
 			{Op: "browser.open", Normal: true,
@@ -685,21 +679,21 @@ func sampleView() *View {
 				}},
 			{Op: "browser.sync", Blocked: "名前空間 store を出力する、基底 go の単位が、二つ以上ある"},
 		},
-		Ops: map[string]*ViewedSignature{
-			"server.page": {
-				Signature: Signature{Exceptions: []string{"server.Unauthorized"}},
-				Params:    []OpParam{{Name: "id", Type: Int(), Span: span("server.hozo", 51, 9, 51, 16)}},
-			},
-			"server.findUser": {
-				Signature: p.Lookup("server.findUser").(*Op).Signature,
-				Params:    []OpParam{{Name: "in", Type: Ref("browser.findUser$in"), Span: span("server.hozo", 47, 15, 47, 22)}},
-				Bound:     []BoundPosition{{Path: []string{"in", "token"}, State: "db"}},
-			},
+		Ops: ViewedSignatures{
+			"server.page": Viewed(Signature{Exceptions: []string{"server.Unauthorized"}},
+				[]OpParam{{Name: "id", Type: Int(), Span: span("server.hozo", 51, 9, 51, 16)}}, nil),
+			"server.findUser": Viewed(Must[Op](p.Lookup("server.findUser")).Signature,
+				[]OpParam{{Name: "in", Type: Ref("browser.findUser$in"), Span: span("server.hozo", 47, 15, 47, 22)}},
+				[]BoundPosition{{Path: []string{"in", "token"}, State: "db"}}),
 			"server.notify": {},
-			"server.record": {
-				Signature: p.Lookup("server.record").(*Op).Signature,
-				Params:    []OpParam{{Name: "in", Type: Ref("server.User"), Span: span("server.hozo", 48, 100, 48, 115)}},
-			},
+			"server.record": Viewed(Must[Op](p.Lookup("server.record")).Signature,
+				[]OpParam{{Name: "in", Type: Ref("server.User"), Span: span("server.hozo", 48, 100, 48, 115)}}, nil),
 		},
 	}
+}
+
+// yes は、真の、省略可能な真偽の項目の値。
+func yes() *bool {
+	v := true
+	return &v
 }

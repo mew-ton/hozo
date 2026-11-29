@@ -1,7 +1,6 @@
 package sema
 
 import (
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -82,11 +81,11 @@ namespace a {
   decorator fn d(error: any exception, target: any effect): catches error halts target throws error;
 }`}, false)
 	noErrors(t, res, fs)
-	d := res.Program.Lookup("a.d").(*ir.Decorator)
+	d := ir.Must[ir.Decorator](res.Program.Lookup("a.d"))
 	if got := d.Catches[0].Exceptions[0]; got != "$param:error" {
 		t.Errorf("catches = %q", got)
 	}
-	if got := d.Catches[0].Halts; got != "$param:target" {
+	if got := ir.Val(d.Catches[0].Halts); got != "$param:target" {
 		t.Errorf("halts = %q", got)
 	}
 	if got := d.Throws[0].Exceptions[0]; got != "$param:error" {
@@ -109,7 +108,7 @@ namespace a {
   fn f(query: string): void;
 }`}, false)
 	noErrors(t, res, fs)
-	op := res.Program.Lookup("a.f").(*ir.Op)
+	op := ir.Must[ir.Op](res.Program.Lookup("a.f"))
 	list := op.Decorators[0].Args[0].Value.(ir.ListValue)
 	if got := list.Items[1].(ir.RefValue).Target; got != "$param:query" {
 		t.Errorf("cache の key = %q", got)
@@ -134,11 +133,11 @@ namespace server {
 }
 decorator db for state;`}, true)
 	noErrors(t, res, fs)
-	st := res.Program.Lookup("server.users").(*ir.State)
+	st := ir.Must[ir.State](res.Program.Lookup("server.users"))
 	if st.Decorators[0].Decorator != "db" {
 		t.Errorf("@db = %q", st.Decorators[0].Decorator)
 	}
-	m := res.Program.Lookup("server.Order").(*ir.Model)
+	m := ir.Must[ir.Model](res.Program.Lookup("server.Order"))
 	if m.Fields[0].Decorators[0].Decorator != "db.ref" {
 		t.Errorf("@db.ref = %q", m.Fields[0].Decorators[0].Decorator)
 	}
@@ -159,10 +158,10 @@ namespace b {
   fn g(): M;
 }`}, false)
 	noErrors(t, res, fs)
-	if got := res.Program.Lookup("a.f").(*ir.Op).Returns; !ir.TypeEqual(got, ir.Ref("a.M")) {
+	if got := ir.Must[ir.Op](res.Program.Lookup("a.f")).Returns; !ir.TypeEqual(got, ir.Ref("a.M")) {
 		t.Errorf("a.f の returns = %v", got)
 	}
-	if got := res.Program.Lookup("b.g").(*ir.Op).Returns; !ir.TypeEqual(got, ir.Ref("M")) {
+	if got := ir.Must[ir.Op](res.Program.Lookup("b.g")).Returns; !ir.TypeEqual(got, ir.Ref("M")) {
 		t.Errorf("b.g の returns = %v", got)
 	}
 }
@@ -272,11 +271,11 @@ namespace a {
 	hasRef(t, res, fs, "a.hozo:14:16 decl a.C")
 	hasRef(t, res, fs, "a.hozo:14:18 case a.C.A")
 	hasRef(t, res, fs, "a.hozo:15:11 arm a.U.Ready")
-	v := res.Program.Lookup("a.h").(*ir.Op).Decorators[0].Args[0].Value.(ir.VariantValue)
+	v := ir.Must[ir.Op](res.Program.Lookup("a.h")).Decorators[0].Args[0].Value.(ir.VariantValue)
 	if v.Union != "a.U" || v.Arm != "Ready" {
 		t.Errorf("variant = %+v", v)
 	}
-	g := res.Program.Lookup("a.g").(*ir.Op)
+	g := ir.Must[ir.Op](res.Program.Lookup("a.g"))
 	if !ir.TypeEqual(g.Params[0].Type, ir.Case("a.C", []string{"A"}, ir.Ref("a.Q"))) {
 		t.Errorf("Q on C.A = %v", g.Params[0].Type)
 	}
@@ -332,7 +331,7 @@ func TestDuplicatePosition(t *testing.T) {
 		t.Errorf("b.hozo の RES-6 が %d 件", n)
 	}
 	// 表に残るのは語彙の側: グローバルの mark は語彙の宣言
-	if d := res.Program.Lookup("mark"); d == nil || !strings.HasPrefix(d.Common().Span.File, "hozo:") {
+	if d := res.Program.Lookup("mark"); d == nil || !strings.HasPrefix(ir.Base(d).Span.File, "hozo:") {
 		t.Errorf("mark が語彙の宣言でない")
 	}
 }
@@ -392,11 +391,11 @@ func TestFileOrder(t *testing.T) {
 		t.Errorf("名前空間の順 = %s", got)
 	}
 	shared := res.Program.Namespace("shared")
-	if shared.Decls[0].Common().Name != "shared.FromA" || shared.Decls[1].Common().Name != "shared.FromZ" {
-		t.Errorf("併合した宣言の順が違う: %s, %s", shared.Decls[0].Common().Name, shared.Decls[1].Common().Name)
+	if ir.Base(shared.Decls[0]).Name != "shared.FromA" || ir.Base(shared.Decls[1]).Name != "shared.FromZ" {
+		t.Errorf("併合した宣言の順が違う: %s, %s", ir.Base(shared.Decls[0]).Name, ir.Base(shared.Decls[1]).Name)
 	}
 	last := res.Program.Namespaces[len(res.Program.Namespaces)-1]
-	if !strings.HasPrefix(last.Decls[0].Common().Span.File, "hozo:") {
+	if !strings.HasPrefix(ir.Base(last.Decls[0]).Span.File, "hozo:") {
 		t.Errorf("語彙が最後に来ていない: %s", last.Name)
 	}
 }
@@ -412,15 +411,15 @@ namespace a {
     return other(x);
   }
 }`}, false)
-	m := res.Program.Lookup("a.M").(*ir.Model)
+	m := ir.Must[ir.Model](res.Program.Lookup("a.M"))
 	if len(m.Fields) != 2 || m.Fields[1].Type != nil {
 		t.Errorf("解決できなかったフィールドの型は省く: %+v", m.Fields)
 	}
-	f := res.Program.Lookup("a.f").(*ir.Op)
+	f := ir.Must[ir.Op](res.Program.Lookup("a.f"))
 	if f.Returns != nil || len(f.Throws) != 1 || len(f.Throws[0].Exceptions) != 0 {
 		t.Errorf("f = %+v", f)
 	}
-	g := res.Program.Lookup("a.g").(*ir.Op)
+	g := ir.Must[ir.Op](res.Program.Lookup("a.g"))
 	if g.Body == nil || len(g.Body.Statements) != 0 {
 		t.Errorf("解決できなかった文は落とす: %+v", g.Body)
 	}
@@ -479,7 +478,7 @@ namespace b {
 	hasRef(t, res, fs, "a.hozo:18:19 field a.User.profile")
 	hasRef(t, res, fs, "a.hozo:18:27 field a.Profile.nick")
 	// IR: 束縛と引数は Atom.name、状態は Atom.state（修飾して書いても同じ。path は状態の値のフィールド）
-	g := res.Program.Lookup("a.g").(*ir.Op).Body.Statements
+	g := ir.Must[ir.Op](res.Program.Lookup("a.g")).Body.Statements
 	atom := func(i int) ir.Atom { return g[i].(ir.CallStmt).Call.Args[0].Value }
 	for i, want := range []ir.StateAtom{
 		{State: "a.token"}, {State: "a.token"}, {State: "a.me", Path: []string{"profile", "nick"}}, {State: "a.maybe", Path: []string{"id"}},
@@ -489,7 +488,7 @@ namespace b {
 			t.Errorf("g の %d 行目の引数 = %#v, want %#v", i+1, atom(i), want)
 		}
 	}
-	if _, ok := res.Program.Lookup("a.f").(*ir.Op).Body.Statements[0].(ir.CallStmt).Call.Args[0].Value.(ir.NameAtom); !ok {
+	if _, ok := ir.Must[ir.Op](res.Program.Lookup("a.f")).Body.Statements[0].(ir.CallStmt).Call.Args[0].Value.(ir.NameAtom); !ok {
 		t.Errorf("引数と同じ名前は Atom.name")
 	}
 }
@@ -590,14 +589,14 @@ namespace a {
 	} {
 		hasRef(t, res, fs, want)
 	}
-	f := res.Program.Lookup("a.f").(*ir.Op)
+	f := ir.Must[ir.Op](res.Program.Lookup("a.f"))
 	var kinds []string
 	for _, st := range f.Body.Statements {
 		switch x := st.(type) {
 		case ir.CallStmt:
-			kinds = append(kinds, x.Call.Callee.Kind()+" "+x.Call.Callee.String())
+			kinds = append(kinds, ir.KindOf(x.Call.Callee)+" "+ir.Text(x.Call.Callee))
 		case ir.ValStmt:
-			kinds = append(kinds, x.Expr.(ir.CallExpr).Call.Callee.Kind()+" "+x.Expr.(ir.CallExpr).Call.Callee.String())
+			kinds = append(kinds, ir.KindOf(x.Expr.(ir.CallExpr).Call.Callee)+" "+ir.Text(x.Expr.(ir.CallExpr).Call.Callee))
 		}
 	}
 	want := []string{"effect a.add", "effect a.rows.post", "effect a.rows.post", "read a.byId"}
@@ -654,12 +653,12 @@ namespace a {
   model Order { id: string; }
 }`}, false)
 	noErrors(t, res, fs)
-	m := res.Program.Lookup("a.Order").(*ir.Model)
-	if doc := m.Common().Description; doc == nil || doc.Body != "注文。" {
+	m := ir.Must[ir.Model](res.Program.Lookup("a.Order"))
+	if doc := m.Description; doc == nil || doc.Body != "注文。" {
 		t.Errorf("Doc = %+v（期待は、本文が「注文。」だけ）", doc)
 	}
-	decorators := m.Common().Decorators
-	b, err := json.Marshal(decorators)
+	decorators := m.Decorators
+	b, err := ir.Marshal(decorators)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -691,7 +690,7 @@ namespace a {
   fn f();
 }`}, false)
 	noErrors(t, res, fs)
-	d := res.Program.Lookup("a.noted").(*ir.Decorator)
+	d := ir.Must[ir.Decorator](res.Program.Lookup("a.noted"))
 	if !d.Fn || d.Body == nil || len(d.Body.Statements) != 2 {
 		t.Fatalf("Decorator = %+v", d)
 	}
@@ -713,7 +712,7 @@ namespace a {
 	hasRef(t, res, fs, "a.hozo:7:5 decl a.note")
 	hasRef(t, res, fs, "a.hozo:7:10 decoratorParam a.noted.label")
 	// 付けた op の Signature は、本体を広げたもの: 本体が呼ぶ op の分を含む（ここでは、例外も効果もない）
-	if f := res.Program.Lookup("a.f").(*ir.Op); len(f.Decorators) != 1 || f.Decorators[0].Decorator != "a.noted" {
+	if f := ir.Must[ir.Op](res.Program.Lookup("a.f")); len(f.Decorators) != 1 || f.Decorators[0].Decorator != "a.noted" {
 		t.Errorf("f のデコレータ = %+v", f.Decorators)
 	}
 }

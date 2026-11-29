@@ -2,7 +2,6 @@ package validvocab
 
 import (
 	"bytes"
-	"encoding/json"
 	"math"
 	"os"
 	"path/filepath"
@@ -39,14 +38,14 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 		t.Fatalf("%v（go test ./tests -run TestPluginSpecFixtures -update で作る）", err)
 	}
 	var spec ir.Spec
-	if err := json.Unmarshal(data, &spec); err != nil {
+	if err := ir.Unmarshal(data, &spec); err != nil {
 		t.Fatal(err)
 	}
-	if spec.Program == nil {
+	if len(spec.Program.Namespaces) == 0 {
 		t.Fatalf("testdata/%s/spec.json に program がない", name)
 	}
 	if name == "clean" {
-		addCustom(t, spec.Program)
+		addCustom(t, &spec.Program)
 	}
 	return &spec
 }
@@ -57,20 +56,21 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 func addCustom(t *testing.T, p *ir.Program) {
 	t.Helper()
 	custom := ir.Application{Decorator: "valid.checkDigit"}
-	jan, ok := p.Lookup("app.Jan").(*ir.Scalar)
+	jan, ok := ir.As[ir.Scalar](p.Lookup("app.Jan"))
 	if !ok {
 		t.Fatal("clean に app.Jan がない")
 	}
 	jan.Decorators = append(jan.Decorators, custom)
+	p.Replace(*jan)
 	n := 0
 	for _, fqn := range []string{"app.Form", "app.More"} {
-		m, ok := p.Lookup(fqn).(*ir.Model)
+		m, ok := ir.As[ir.Model](p.Lookup(fqn))
 		if !ok {
 			t.Fatalf("clean に %s がない", fqn)
 		}
 		for i := range m.Fields {
 			if m.Fields[i].Name == "code" {
-				m.Fields[i].Decorators = append(m.Fields[i].Decorators, custom)
+				m.Fields[i].Decorators = append(m.Fields[i].Decorators, custom) // Fields は、Program の model と同じ並びを指す
 				n++
 			}
 		}
@@ -109,7 +109,7 @@ func TestDiagnosticCodes(t *testing.T) {
 func TestDiagnostics(t *testing.T) {
 	for _, fx := range diagnosticFixtures {
 		t.Run(fx.name, func(t *testing.T) {
-			diags := Check(loadSpec(t, fx.name).Program)
+			diags := Check(&loadSpec(t, fx.name).Program)
 			if len(diags) == 0 {
 				t.Fatal("診断がない")
 			}
@@ -128,7 +128,7 @@ func TestDiagnostics(t *testing.T) {
 			if b.String() != string(want) {
 				t.Errorf("%s と違う:\n--- 期待\n%s--- 実際\n%s", path, want, b.String())
 			}
-			if again := Check(loadSpec(t, fx.name).Program); !reflect.DeepEqual(diags, again) {
+			if again := Check(&loadSpec(t, fx.name).Program); !reflect.DeepEqual(diags, again) {
 				t.Error("二度目の検査で、診断が変わった")
 			}
 		})
@@ -138,15 +138,15 @@ func TestDiagnostics(t *testing.T) {
 // TestClean は「対象」: 標準の制約の、正しい使い方と、標準でない valid の制約（読まない）は、診断にならない。
 // 受け継いだ制約も、同じに読む（展開済みのフィールド）。
 func TestClean(t *testing.T) {
-	p := loadSpec(t, "clean").Program
+	p := &loadSpec(t, "clean").Program
 	if diags := Check(p); len(diags) != 0 {
 		t.Fatalf("診断になった: %+v", diags)
 	}
 	if Check(nil) != nil {
 		t.Error("仕様がないのに、診断がある")
 	}
-	form, _ := p.Lookup("app.Form").(*ir.Model)
-	more, _ := p.Lookup("app.More").(*ir.Model)
+	form, _ := ir.As[ir.Model](p.Lookup("app.Form"))
+	more, _ := ir.As[ir.Model](p.Lookup("app.More"))
 	if form == nil || more == nil {
 		t.Fatal("app.Form か app.More がない")
 	}
@@ -189,9 +189,9 @@ func TestClean(t *testing.T) {
 
 // TestScalar は「制約」の表: scalar に付いた標準の制約を、書かれた順に、引数ごとに読む。元の型は、継承を辿った核の型。
 func TestScalar(t *testing.T) {
-	p := loadSpec(t, "clean").Program
+	p := &loadSpec(t, "clean").Program
 	read := func(fqn string) []Constraint {
-		s, ok := p.Lookup(fqn).(*ir.Scalar)
+		s, ok := ir.As[ir.Scalar](p.Lookup(fqn))
 		if !ok {
 			t.Fatalf("%s がない", fqn)
 		}
@@ -247,7 +247,7 @@ func TestDiagnosticPositions(t *testing.T) {
 		"valid4": {"app.Phone", "app.Form"},
 	} {
 		got := map[string]bool{}
-		var diags []plugin.Diagnostic = Check(loadSpec(t, name).Program)
+		var diags []plugin.Diagnostic = Check(&loadSpec(t, name).Program)
 		for _, d := range diags {
 			got[d.At] = true
 		}
@@ -266,9 +266,9 @@ func TestDiagnosticPositions(t *testing.T) {
 // int64 の最小値も）。整数の小数のリテラル（1.0）も、整数として読む。整数でない小数と、int64 に収まらない小数は VALID-2。
 func TestIntBoundExact(t *testing.T) {
 	read := func(lit ir.Literal) (Constraint, []Problem) {
-		s := &ir.Scalar{DeclBase: ir.DeclBase{Name: "app.N", Decorators: []ir.Application{{
+		s := &ir.Scalar{Name: "app.N", Decorators: []ir.Application{{
 			Decorator: Min, Args: []ir.Arg{{Param: "value", Value: ir.LiteralValue{Literal: lit}}},
-		}}}, Base: ir.Int()}
+		}}, Base: ir.Int()}
 		cons, problems := Scalar(&ir.Program{}, s)
 		if len(cons) == 1 {
 			return cons[0], problems

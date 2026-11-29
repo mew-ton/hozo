@@ -89,7 +89,7 @@ func (k *TestKit) Fakes() []KitParam {
 // TestKitOf は、view の出力 (U, N) の、テストのにせものと組み立て。置き場 Layout を求められない出力（設定に module がない）では、
 // その Layout は nil のままで、最初の誤り（LayoutOf と同じ。ErrNoModule を包む）を、一緒に返す（TestKit は、そのときも返す）。
 func TestKitOf(view *ir.View) (*TestKit, error) {
-	if view == nil || view.Program == nil {
+	if view == nil {
 		return &TestKit{Shape: &Shape{}}, nil
 	}
 	b := &kitBuilder{view: view, building: map[string]bool{}, done: map[string]*TestKit{}}
@@ -111,7 +111,7 @@ func kitKey(ns string, index int) string { return ns + "\x00" + strconv.Itoa(ind
 func (b *kitBuilder) throughUnit(cfg ir.NamespaceConfig, m string) (unit *ir.NamespaceConfig, n int) {
 	list := b.view.Namespaces[m]
 	for i := range list {
-		if list[i].Index == cfg.Index {
+		if int(list[i].Index) == int(cfg.Index) {
 			return &list[i], 1
 		}
 	}
@@ -128,18 +128,18 @@ func (b *kitBuilder) throughUnit(cfg ir.NamespaceConfig, m string) (unit *ir.Nam
 }
 
 func (b *kitBuilder) kit(ns string, cfg ir.NamespaceConfig, inUnit func(*ir.Op) bool) *TestKit {
-	key := kitKey(ns, cfg.Index)
+	key := kitKey(ns, int(cfg.Index))
 	if k := b.done[key]; k != nil {
 		return k
 	}
-	p := b.view.Program
+	p := &b.view.Program
 	s := shapeOf(p, ns, inUnit, cfg.Seams)
 	k := &TestKit{Namespace: ns, Dir: cfg.Dir, Shape: s}
 	hasInner := false
 	for _, o := range s.Ops {
 		hasInner = hasInner || !o.Exported
 	}
-	l, err := layout(ns, cfg, hasInner, HasFuncs(b.view.Program, ns))
+	l, err := layout(ns, cfg, hasInner, HasFuncs(&b.view.Program, ns))
 	if err != nil && b.err == nil {
 		b.err = err
 	}
@@ -170,8 +170,8 @@ func (b *kitBuilder) kit(ns string, cfg ir.NamespaceConfig, inUnit func(*ir.Op) 
 	for j := range p.Namespaces {
 		for _, d := range p.Namespaces[j].Decls {
 			if d != nil {
-				if _, dup := declNS[d.Common().Name]; !dup {
-					declNS[d.Common().Name] = p.Namespaces[j].Name
+				if _, dup := declNS[ir.Base(d).Name]; !dup {
+					declNS[ir.Base(d).Name] = p.Namespaces[j].Name
 				}
 			}
 		}
@@ -199,13 +199,13 @@ func (b *kitBuilder) kit(ns string, cfg ir.NamespaceConfig, inUnit func(*ir.Op) 
 			if k.Blocked == "" {
 				k.Blocked = "名前空間 " + d.Namespace + " を出力する、基底 " + cfg.Base + " の単位が、二つ以上ある"
 			}
-		case b.building[kitKey(d.Namespace, unit.Index)]:
+		case b.building[kitKey(d.Namespace, int(unit.Index))]:
 			if k.Blocked == "" {
 				k.Blocked = "名前空間 " + ns + " と " + d.Namespace + " が、輪になって呼び合う"
 			}
 		default:
 			in := func(*ir.Op) bool { return true }
-			if unit.Index == b.view.Config.Index {
+			if int(unit.Index) == int(b.view.Config.Index) {
 				in = fileSet(b.view.Files)
 			}
 			sub := b.kit(d.Namespace, *unit, in)
@@ -238,13 +238,13 @@ func (b *kitBuilder) kit(ns string, cfg ir.NamespaceConfig, inUnit func(*ir.Op) 
 // allEntries は、op の並び ops が、空でなく、どれも、入口のデコレータ（@entry）を持つか。
 func allEntries(p *ir.Program, ops []string) bool {
 	for _, fqn := range ops {
-		o, _ := p.Lookup(fqn).(*ir.Op)
+		o, _ := ir.As[ir.Op](p.Lookup(fqn))
 		if o == nil {
 			return false
 		}
 		entry := false
 		for i := range o.Decorators {
-			if dec, ok := p.Lookup(o.Decorators[i].Decorator).(*ir.Decorator); ok && dec.Entry {
+			if dec, ok := ir.As[ir.Decorator](p.Lookup(o.Decorators[i].Decorator)); ok && dec.Entry {
 				entry = true
 			}
 		}

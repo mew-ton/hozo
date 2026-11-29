@@ -3,7 +3,9 @@ package tests
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
@@ -64,7 +66,7 @@ func splitUninterpreted(stdout string) (rest string, warnings []string) {
 	return strings.Join(kept, ""), warnings
 }
 
-// TestSelfEmitDryRun は hozoc 自身への emit --dry-run が、コミット済みの生成物（三つの単位の出力: 基底 go と go-valid の
+// TestSelfEmitDryRun は hozoc 自身への emit --dry-run が、コミット済みの生成物（四つの単位の出力。四つ目は、IR の型の ir/types.go と ir/doc.go。はじめの三つは、基底 go と go-valid の
 // internal/gen/hozo/compiler/ と、それに go-cli を足した internal/gen/hozo/cli/ と、基底 go と go-design の internal/gen/hozo/lsp/server/）と、ちょうど同じファイルを書く予定にすること（出力先ごとの記録
 // .hozoc-outputs.json は、トランスパイラのファイルではないので、予定には出ない）。書き出さないこと。プラグインの WASM は、
 // go でビルドするので、go がなければ飛ばす。
@@ -77,6 +79,20 @@ func TestSelfEmitDryRun(t *testing.T) {
 		for p, content := range readTree(t, filepath.Join("..", filepath.FromSlash(dir))) {
 			before[dir+"/"+p] = content
 		}
+	}
+	// 四つ目の単位（IR の型）の置き場 irDir には、手で書いたファイルもある: 生成物は、置き場の一覧が並べるファイルだけ
+	var listed []string
+	if data, err := os.ReadFile(filepath.Join("..", irDir, ".hozoc-outputs.json")); err != nil {
+		t.Fatalf("%s の置き場の一覧がない（make generate）: %v", irDir, err)
+	} else if err := json.Unmarshal(data, &listed); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range listed {
+		content, err := os.ReadFile(filepath.Join("..", filepath.FromSlash(name)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		before[name] = content
 	}
 	var stdout, stderr bytes.Buffer
 	code := hozocMain([]string{"build", "--dry-run"}, &stdout, &stderr)
@@ -119,6 +135,11 @@ func TestSelfEmitDryRun(t *testing.T) {
 		}
 	}
 	// --dry-run は書き出さない
+	for _, name := range listed {
+		if content, err := os.ReadFile(filepath.Join("..", filepath.FromSlash(name))); err != nil || !bytes.Equal(before[name], content) {
+			t.Errorf("--dry-run が %s を書き換えた（%v）", name, err)
+		}
+	}
 	for _, dir := range generatedDirs {
 		for p, content := range readTree(t, filepath.Join("..", filepath.FromSlash(dir))) {
 			if !bytes.Equal(before[dir+"/"+p], content) {

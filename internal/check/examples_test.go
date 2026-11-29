@@ -28,21 +28,21 @@ func logoutProgram() *ir.Program {
 		[]ir.Bind{bind("client", "client.token", "server", false)},
 		httpVocab(),
 		namespace("server",
-			scalar("server.Token", ir.String()),
-			model("server.Session", field("token", ir.Ref("server.Token")), field("userId", ir.String())),
-			state("server.sessions", ir.StateList, ir.Ref("server.Session")),
-			eff("server.deleteSession", "server.sessions", ir.OpDelete),
-			model("server.LogoutInput", field("token", ir.Optional(ir.Ref("server.Token")))),
-			serverLogout,
+			*scalar("server.Token", ir.String()),
+			*model("server.Session", field("token", ir.Ref("server.Token")), field("userId", ir.String())),
+			*state("server.sessions", ir.StateList, ir.Ref("server.Session")),
+			*eff("server.deleteSession", "server.sessions", ir.OpDelete),
+			*model("server.LogoutInput", field("token", ir.Optional(ir.Ref("server.Token")))),
+			*serverLogout,
 		),
 		namespace("client",
 			// 空になりうる状態は nullable<T>、空にするのは delete（決定 S2）
-			state("client.token", ir.StateNullable, ir.Ref("server.Token")),
-			eff("client.removeToken", "client.token", ir.OpDelete),
-			clearToken,
-			ignoreFailure,
-			requestLogout,
-			logout,
+			*state("client.token", ir.StateNullable, ir.Ref("server.Token")),
+			*eff("client.removeToken", "client.token", ir.OpDelete),
+			*clearToken,
+			*ignoreFailure,
+			*requestLogout,
+			*logout,
 		),
 	)
 }
@@ -87,7 +87,7 @@ func TestExampleLogout(t *testing.T) {
 	}
 
 	// bind: server.logout({}) の token
-	rows := rowsOf(p.Lookup("client.requestLogout").(*ir.Op).Body)
+	rows := rowsOf(ir.Must[ir.Op](p.Lookup("client.requestLogout")).Body)
 	bound := rows[0].calls[0].call.Bound
 	if len(bound) != 1 || joinPath(bound[0].Path) != "in.token" || bound[0].State != "client.token" {
 		t.Errorf("bound = %+v", bound)
@@ -95,15 +95,15 @@ func TestExampleLogout(t *testing.T) {
 
 	// ignoreFailure を外すと、例外は requestLogout と logout に伝わる。どちらも throws の節を書いていないが、診断は出ない
 	p2 := logoutProgram()
-	p2.Lookup("client.requestLogout").(*ir.Op).Decorators = nil
+	updateOp(p2, "client.requestLogout", func(o *ir.Op) { o.Decorators = nil })
 	wantCodes(t, Check(p2, cfgFor("server", "client")))
 	wantStrings(t, "requestLogout.E", sigOf(t, p2, "client.requestLogout").Exceptions, []string{"http.ServerError", "http.NetworkError"})
 	wantStrings(t, "logout.E", sigOf(t, p2, "client.logout").Exceptions, []string{"http.ServerError", "http.NetworkError"})
 
 	// 節を書いた配線も、伝わった例外を、すべては書かなくてよい: 片方だけを書いた logout も通り、例外は、計算したまま
 	p3 := logoutProgram()
-	p3.Lookup("client.requestLogout").(*ir.Op).Decorators = nil
-	p3.Lookup("client.logout").(*ir.Op).Throws = []ir.ThrowsClause{throws([]string{"http.NetworkError"})}
+	updateOp(p3, "client.requestLogout", func(o *ir.Op) { o.Decorators = nil })
+	updateOp(p3, "client.logout", func(o *ir.Op) { o.Throws = []ir.ThrowsClause{throws([]string{"http.NetworkError"})} })
 	wantCodes(t, Check(p3, cfgFor("server", "client")))
 	wantStrings(t, "logout.E（片方だけを書いた）", sigOf(t, p3, "client.logout").Exceptions, []string{"http.ServerError", "http.NetworkError"})
 }
@@ -115,13 +115,13 @@ func TestExampleLogout(t *testing.T) {
 func TestExamplePlaceOrder(t *testing.T) {
 	base := func() []ir.Decl {
 		return []ir.Decl{
-			state("server.orders", ir.StateList, ir.String()),
-			state("server.notifications", ir.StateList, ir.String()),
-			eff("server.createOrder", "server.orders", ir.OpPost),
-			eff("server.notifyUser", "server.notifications", ir.OpPost),
-			exc("server.NotificationFailed"),
-			model("server.OrderInput"),
-			model("server.Order"),
+			*state("server.orders", ir.StateList, ir.String()),
+			*state("server.notifications", ir.StateList, ir.String()),
+			*eff("server.createOrder", "server.orders", ir.OpPost),
+			*eff("server.notifyUser", "server.notifications", ir.OpPost),
+			*exc("server.NotificationFailed"),
+			*model("server.OrderInput"),
+			*model("server.Order"),
 		}
 	}
 
@@ -138,7 +138,7 @@ func TestExamplePlaceOrder(t *testing.T) {
 			retAtom(nameAtom("order")),
 		)
 		w.Throws = cl
-		return program(nil, namespace("server", append(base(), create, notify, w)...))
+		return program(nil, namespace("server", append(base(), *create, *notify, *w)...))
 	}
 	p2 := wired(throws([]string{"server.NotificationFailed"}))
 	wantCodes(t, Check(p2, cfgFor("server")))

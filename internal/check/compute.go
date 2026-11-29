@@ -222,8 +222,8 @@ func rowsOf(w *ir.Wiring) []row {
 func throwRef(i, arm int, body ir.ThrowBody, stmt ir.Span) (callRef, bool) {
 	cr := callRef{row: i, arm: arm, call: ir.Call{Args: body.Args, Span: body.Span}, stmt: stmt}
 	switch {
-	case body.Caught != "":
-		cr.rethrow = body.Caught
+	case body.Caught != nil:
+		cr.rethrow = ir.Val(body.Caught)
 	case body.Exception != "":
 		cr.throw = body.Exception
 	default:
@@ -370,6 +370,7 @@ func (c *computer) computeAll() {
 	c.fillBound()
 	for i, o := range c.ix.ops {
 		o.Signature = c.signature(o, c.ix.opsNS[i])
+		c.ix.store(i)
 	}
 }
 
@@ -511,7 +512,7 @@ func (c *computer) leafStep0(o *ir.Op, s *sigState) {
 // （addCarried）。
 // inCases は、例外 x が、例外の分類 classify で当たるケースが、cases にあるか。
 func (c *computer) inCases(classify string, cases []string, x string) bool {
-	cl, ok := c.ix.decls[classify].(*ir.Classify)
+	cl, ok := ir.As[ir.Classify](c.ix.decls[classify])
 	if !ok {
 		return false
 	}
@@ -581,7 +582,7 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 		}
 		if r.caught != "" {
 			// 受けた例外の match の漏れ（MATCH-10）
-			if cl, ok := c.ix.decls[r.classify].(*ir.Classify); ok && cl.IsExceptionClass() {
+			if cl, ok := ir.As[ir.Classify](c.ix.decls[r.classify]); ok && cl.IsExceptionClass() {
 				if t := r.tryOf(r.caught, info.tries); t >= 0 {
 					var missing []string
 					for _, x := range info.caught[t] {
@@ -994,7 +995,7 @@ func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit
 						for _, e := range s.F {
 							if s.relOf(x, e) != ir.Kept {
 								s.succ[e] = ir.Unknown
-								lost = append(lost, e.String())
+								lost = append(lost, ir.Text(e))
 							}
 						}
 						if emit && cl.Mode == ir.Recovers && len(lost) > 0 {
@@ -1003,7 +1004,7 @@ func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit
 						s.removeE(x)
 					case ir.Halts:
 						s.removeE(x)
-						for _, name := range subst(cl.Halts) {
+						for _, name := range subst(ir.Val(cl.Halts)) {
 							var h ir.EffectRef = ir.NamedEffect{Effect: name} // halts の効果は、いつも宣言
 							added := !s.hasF(h)
 							if added {
@@ -1232,7 +1233,7 @@ func (c *computer) stmtReads(stmts []ir.Statement) []string {
 				add(c.readsOf(o)...)
 			}
 		case ir.ReadCallee:
-			if rd, ok := c.ix.decls[callee.Read].(*ir.Read); ok {
+			if rd, ok := ir.As[ir.Read](c.ix.decls[callee.Read]); ok {
 				add(rd.State)
 			}
 		}
@@ -1248,7 +1249,7 @@ func (c *computer) stmtReads(stmts []ir.Statement) []string {
 			m := x.Match
 			if atom := m.SubjectAtom(); atom != nil {
 				add(atomStates(atom)...)
-			} else if cl, ok := c.ix.decls[m.Classify].(*ir.Classify); ok {
+			} else if cl, ok := ir.As[ir.Classify](c.ix.decls[m.Classify]); ok {
 				states, _ := cl.SubjectStates()
 				add(states...)
 			}

@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"go/format"
@@ -98,7 +97,7 @@ func loadViews(t *testing.T, name string) []*ir.View {
 		t.Fatalf("%v（リポジトリのルートで `go test ./tests -run TestPluginViewFixtures -update` で作る）", err)
 	}
 	var views []*ir.View
-	if err := json.Unmarshal(data, &views); err != nil {
+	if err := ir.Unmarshal(data, &views); err != nil {
 		t.Fatalf("testdata/%s/views.json を読めない: %v", name, err)
 	}
 	if len(views) == 0 {
@@ -303,7 +302,7 @@ func writeProject(t *testing.T, root, name string, files map[string]string) {
 	t.Helper()
 	bin := basePlugin(t)
 	for _, v := range loadViews(t, name) {
-		req, err := json.Marshal((&plugin.EmitRequest{Protocol: ir.Version, Direction: "emit", Transpiler: v.Config.Base, View: v}).Batch())
+		req, err := ir.Marshal((&plugin.EmitRequest{Protocol: ir.Version, Direction: "emit", Transpiler: v.Config.Base, View: v}).Batch())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -472,7 +471,7 @@ func TestHandler(t *testing.T) {
 // docs/plugin-go.md「診断」）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {
-		options := map[string]map[string]any{}
+		options := ir.TranspilerOptions{}
 		for name, table := range c.Options {
 			if name != c.Base {
 				options[name] = table

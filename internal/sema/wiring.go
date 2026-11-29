@@ -1675,7 +1675,7 @@ func (a *analyzer) lowerThrow(w *wiring, t *ast.Throw, arm *armContext) ir.ArmBo
 				a.errorf("WIRE-16", t.Exception.Span, "throw %s に、引数は書けない（受けた例外を、そのまま投げ直す）", e.name)
 				a.evalArgs(w, t.Args)
 			}
-			body.Caught = e.name
+			body.Caught = ir.Opt(e.name)
 			return body
 		}
 	}
@@ -1740,7 +1740,7 @@ func (a *analyzer) narrowArm(isElse bool, cases []string, class *matchClass, val
 			narrow = map[string]exprType{}
 		}
 		narrow[narrowKey("s:"+state, nil)] = valueType(n)
-		narrowed = append(narrowed, ir.Narrowing{State: state, Type: n})
+		narrowed = append(narrowed, ir.Narrowing{State: ir.Opt(state), Type: n})
 	}
 	return narrow, narrowed
 }
@@ -1787,7 +1787,7 @@ func (a *analyzer) writtenType(c *ir.Classify, cases []string, state string) ir.
 		}
 		var as *ir.CaseTyping
 		for i := range cs.As {
-			if cs.As[i].State == state {
+			if ir.Val(cs.As[i].State) == state {
 				as = &cs.As[i]
 			}
 		}

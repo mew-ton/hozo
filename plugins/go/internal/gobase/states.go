@@ -17,9 +17,9 @@ import (
 func (e *emitter) unitComment(u golang.StateUnit) string {
 	var first string
 	switch d := e.lookup(u.FQN).(type) {
-	case *ir.State:
-		first = u.TypeName + " は状態 " + u.FQN + "（" + string(d.Shape) + "<" + golang.TypeDisplay(d.Element) + ">）の単位。"
-	case *ir.Classify:
+	case ir.State:
+		first = u.TypeName + " は状態 " + u.FQN + "（" + ir.Text(d.Shape) + "<" + golang.TypeDisplay(d.Element) + ">）の単位。"
+	case ir.Classify:
 		states, _ := d.SubjectStates()
 		first = u.TypeName + " は状態の分類 " + u.FQN + "（" + joinJa(states) + " を対象にした classify）の単位。"
 	}
@@ -68,7 +68,7 @@ func (e *emitter) genStates() *fileGen {
 		f.print(e.unitComment(u))
 		f.printf("type %s interface {\n", u.TypeName)
 		// 形で決まる問い合わせと、形で決まる命令（基底の状態）か、ケースごとの述語（状態の分類）
-		if st, ok := e.lookup(u.FQN).(*ir.State); ok {
+		if st, ok := ir.As[ir.State](e.lookup(u.FQN)); ok {
 			get := f.goType(st.Type)
 			switch st.Shape {
 			case ir.StateList:
@@ -169,7 +169,7 @@ func (e *emitter) genChecked(f *fileGen, u golang.StateUnit) {
 	}
 	name := golang.CheckedUnitName(u.FQN)
 	what := "状態 " + u.FQN
-	if _, isClassify := e.lookup(u.FQN).(*ir.Classify); isClassify {
+	if _, isClassify := ir.As[ir.Classify](e.lookup(u.FQN)); isClassify {
 		what = "状態の分類 " + u.FQN
 	}
 	f.print(comment(name + " は、" + what + " の単位を包む: 絞り込んだ引数を持つ効果の入口で、引数が、言ったとおりのケースにあるかを確かめる。\n" +
@@ -203,7 +203,7 @@ func (e *emitter) genChecked(f *fileGen, u golang.StateUnit) {
 			args = append(args, golang.LocalName(p.Name, reserved))
 		}
 		for _, c := range checks {
-			cl, _ := e.lookup(c.Classify).(*ir.Classify)
+			cl, _ := ir.As[ir.Classify](e.lookup(c.Classify))
 			var paramType ir.Type
 			for _, p := range x.Params {
 				if p.Name == c.Param {

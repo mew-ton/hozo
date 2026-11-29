@@ -1,5 +1,18 @@
 {
   "$defs": {
+    "AnyCases": {
+      "additionalProperties": false,
+      "description": "どのケースでも（docs/ir.md「state / exception / effect」の CaseSet kind \"any\"）。",
+      "properties": {
+        "kind": {
+          "const": "any"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
     "AnyOf": {
       "enum": [
         "exception",
@@ -7,7 +20,8 @@
         "state",
         "op",
         "model",
-        "variant"
+        "variant",
+        "case"
       ],
       "type": "string"
     },
@@ -475,38 +489,13 @@
       "type": "object"
     },
     "CaseSet": {
-      "description": "遷移の前か後のケースの集合。どのケースでも（kind \"any\"）か、ケース名の列（kind \"cases\"。書かれた順。docs/ir.md「state / exception / effect」の CaseSet）。",
+      "description": "遷移の前か後のケースの集合（docs/ir.md「state / exception / effect」の CaseSet）。kind で分ける。",
       "oneOf": [
         {
-          "additionalProperties": false,
-          "properties": {
-            "kind": {
-              "const": "any"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
+          "$ref": "#/$defs/AnyCases"
         },
         {
-          "additionalProperties": false,
-          "properties": {
-            "cases": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "kind": {
-              "const": "cases"
-            }
-          },
-          "required": [
-            "kind",
-            "cases"
-          ],
-          "type": "object"
+          "$ref": "#/$defs/ListedCases"
         }
       ]
     },
@@ -1918,6 +1907,26 @@
       "required": [
         "kind",
         "items"
+      ],
+      "type": "object"
+    },
+    "ListedCases": {
+      "additionalProperties": false,
+      "description": "ケース名の列（docs/ir.md「state / exception / effect」の CaseSet kind \"cases\"。書かれた順）。",
+      "properties": {
+        "cases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "cases"
+        }
+      },
+      "required": [
+        "kind",
+        "cases"
       ],
       "type": "object"
     },
@@ -3467,9 +3476,6 @@
           "$ref": "#/$defs/CoreType"
         },
         {
-          "$ref": "#/$defs/LiteralType"
-        },
-        {
           "$ref": "#/$defs/RefType"
         },
         {
@@ -3480,6 +3486,9 @@
         },
         {
           "$ref": "#/$defs/CaseType"
+        },
+        {
+          "$ref": "#/$defs/LiteralType"
         },
         {
           "$ref": "#/$defs/NeverType"
@@ -3744,8 +3753,8 @@
         "files",
         "namespaces",
         "program",
-        "ops",
-        "entries"
+        "entries",
+        "ops"
       ],
       "type": "object"
     },

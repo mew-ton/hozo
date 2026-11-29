@@ -103,19 +103,19 @@ func CoreOf(p *ir.Program, t ir.Type) (ir.CoreName, bool) {
 		case ir.CoreType:
 			return x.Name, true
 		case ir.RefType:
-			s, ok := p.Lookup(x.Target).(*ir.Scalar)
+			s, ok := ir.As[ir.Scalar](p.Lookup(x.Target))
 			if !ok {
-				return "", false
+				return nil, false
 			}
 			t = s.Base
 		default:
-			return "", false
+			return nil, false
 		}
 	}
 	if c, ok := t.(ir.CoreType); ok {
 		return c.Name, true
 	}
-	return "", false
+	return nil, false
 }
 
 // unwrap は、フィールドの型から、optional を外した型（制約が付く値の型）。
@@ -175,7 +175,7 @@ func Field(p *ir.Program, m *ir.Model, f *ir.Field) (cons []Constraint, problems
 				problems = append(problems, *problem)
 				continue
 			}
-			c.Count, c.Name, c.Core = true, NameCount, ""
+			c.Count, c.Name, c.Core = true, NameCount, nil
 			cons = append(cons, c)
 			continue
 		}
@@ -201,7 +201,7 @@ func parse(app *ir.Application, core ir.CoreName, coreOK bool, subject string) (
 	at := "@" + app.Decorator
 	base := "核の型を元に持たない"
 	if coreOK {
-		base = "元の型が " + string(core)
+		base = "元の型が " + ir.Text(core)
 	}
 	wantString := func() *Problem {
 		if coreOK && core == ir.CoreString {
@@ -314,12 +314,12 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 	for i := range p.Namespaces {
 		for _, d := range p.Namespaces[i].Decls {
 			switch x := d.(type) {
-			case *ir.Scalar:
-				_, problems := Scalar(p, x)
+			case ir.Scalar:
+				_, problems := Scalar(p, &x)
 				add(x.Name, problems)
-			case *ir.Model:
+			case ir.Model:
 				for j := range x.Fields {
-					_, problems := Field(p, x, &x.Fields[j])
+					_, problems := Field(p, &x, &x.Fields[j])
 					add(x.Name, problems)
 				}
 			}
@@ -355,7 +355,7 @@ func literalText(l ir.Literal) string {
 	case ir.BooleanLiteral:
 		return strconv.FormatBool(x.Value)
 	case ir.DurationLiteral:
-		return x.Value.String()
+		return x.Duration().String()
 	}
 	return "?"
 }

@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/mew-ton/hozo/internal/diag"
@@ -66,9 +67,9 @@ type symbol struct {
 	unionVariant ir.UnionVariant
 
 	state lowerState
-	decl  ir.Decl
+	decl  building
 	// synthesized はこの宣言が合成した model（docs/ir.md「正規化」）。Program ではこの宣言の直後に置く。
-	synthesized []ir.Decl
+	synthesized []building
 	// derivedDone は `is X omit` の展開が済んだか（finalizeDerived）。
 	derivedDone bool
 }
@@ -306,4 +307,35 @@ func qualify(ns, name string) string {
 		return name
 	}
 	return ns + "." + name
+}
+
+// building は、解析の途中の宣言。組み立てている間は、ポインタ（*ir.Model など）で持って、後から書き込む。Program に入れるとき
+// （result）に、値にする（frozen）: Program の宣言は、値（plugins/language/spec/ir.hozo の union Decl のアーム）。
+type building = any
+
+// frozen は、組み立て終えた宣言 b を、Program に入れる値にする。
+func frozen(b building) ir.Decl {
+	switch x := b.(type) {
+	case *ir.Model:
+		return *x
+	case *ir.Scalar:
+		return *x
+	case *ir.Union:
+		return *x
+	case *ir.State:
+		return *x
+	case *ir.Exception:
+		return *x
+	case *ir.Effect:
+		return *x
+	case *ir.Read:
+		return *x
+	case *ir.Classify:
+		return *x
+	case *ir.Decorator:
+		return *x
+	case *ir.Op:
+		return *x
+	}
+	panic(fmt.Sprintf("sema: 組み立てた宣言でない値 %T", b))
 }

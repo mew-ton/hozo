@@ -16,12 +16,12 @@ import (
 // typeDecl は、types.go に出す宣言か: N の model（見る側のために合成したものを除く）、scalar、union（arms）、exception、effect。
 func (e *emitter) typeDecl(d ir.Decl) bool {
 	switch x := d.(type) {
-	case *ir.Model:
+	case ir.Model:
 		// View が見る側のために合成した model（synthesizedFrom が op の FQN）は出さない（plugins/go/spec/go.hozo の Requirement.Targets）
-		return x.SynthesizedFrom == "" || e.op(x.SynthesizedFrom) == nil
-	case *ir.Union:
+		return x.SynthesizedFrom == nil || e.op(ir.Val(x.SynthesizedFrom)) == nil
+	case ir.Union:
 		return x.Variant == ir.UnionArms
-	case *ir.Scalar, *ir.Exception, *ir.Effect:
+	case ir.Scalar, ir.Exception, ir.Effect:
 		return true
 	}
 	return false
@@ -39,7 +39,7 @@ func (e *emitter) modelComment(m *ir.Model) string {
 			clauses = append(clauses, joinJa(x.Overridden)+" を変えた")
 		}
 		var added []string
-		if b, ok := e.lookup(x.Base).(*ir.Model); ok {
+		if b, ok := ir.As[ir.Model](e.lookup(x.Base)); ok {
 			inherited := map[string]bool{}
 			for _, f := range b.Fields {
 				inherited[f.Name] = true
@@ -112,7 +112,7 @@ func (e *emitter) armTypes(u *ir.Union) []armType {
 	for _, a := range u.Arms {
 		at := armType{name: a.Name, typ: a.Type}
 		if r, ok := a.Type.(ir.RefType); ok {
-			if m, isModel := e.lookup(r.Target).(*ir.Model); isModel && e.declNS[m.Name] == ns {
+			if m, isModel := ir.As[ir.Model](e.lookup(r.Target)); isModel && e.declNS[m.Name] == ns {
 				at.goName = e.typeName(m.Name)
 				out = append(out, at)
 				continue
@@ -137,16 +137,16 @@ func (e *emitter) genTypes() *fileGen {
 		}
 		any = true
 		switch x := d.(type) {
-		case *ir.Model:
-			e.genModel(f, x)
-		case *ir.Scalar:
-			f.print(e.scalarComment(x))
+		case ir.Model:
+			e.genModel(f, &x)
+		case ir.Scalar:
+			f.print(e.scalarComment(&x))
 			f.printf("type %s %s\n\n", e.typeName(x.Name), f.goType(x.Base))
-		case *ir.Union:
-			e.genUnion(f, x)
-		case *ir.Exception:
+		case ir.Union:
+			e.genUnion(f, &x)
+		case ir.Exception:
 			name := e.typeName(x.Name)
-			f.print(e.exceptionComment(x))
+			f.print(e.exceptionComment(&x))
 			// 引数ごとにフィールド一つ（Exception.params の順）。名前とタグは model のフィールドと同じ。引数のない例外は struct{}
 			if len(x.Params) == 0 {
 				f.printf("type %s struct{}\n\n", name)
@@ -160,8 +160,8 @@ func (e *emitter) genTypes() *fileGen {
 			f.printf("func (%s) Error() string { return %s }\n", name, strconv.Quote(x.Name))
 			f.printf("func (%s) HozoException() string { return %s }\n\n", name, strconv.Quote(x.Name))
 			f.printf("var _ %s.Exception = %s{}\n\n", f.im.Add(runtimePath, "runtime"), name)
-		case *ir.Effect:
-			f.print(e.effectComment(x))
+		case ir.Effect:
+			f.print(e.effectComment(&x))
 			f.printf("const %s %s.Effect = %s\n\n", golang.EffectConst(x.Name), f.im.Add(runtimePath, "runtime"), strconv.Quote(x.Name))
 		}
 	}
@@ -179,7 +179,7 @@ func (e *emitter) genJSONTables(f *fileGen) {
 	rt := func() string { return f.im.Add(runtimePath, "runtime") }
 	typeFor := func(goName string) string { return f.im.Add("reflect", "reflect") + ".TypeFor[" + goName + "]()" }
 	for _, d := range e.ns.Decls {
-		u, ok := d.(*ir.Union)
+		u, ok := ir.As[ir.Union](d)
 		if !ok || !e.typeDecl(d) || u.Variant != ir.UnionArms {
 			continue
 		}
@@ -207,7 +207,7 @@ func (e *emitter) genJSONTables(f *fileGen) {
 		b.WriteString("\t})\n")
 	}
 	for _, d := range e.ns.Decls {
-		m, ok := d.(*ir.Model)
+		m, ok := ir.As[ir.Model](d)
 		if !ok || !e.typeDecl(d) || m.Index != nil {
 			continue
 		}
@@ -225,7 +225,7 @@ func (e *emitter) genJSONTables(f *fileGen) {
 		}
 	}
 	for _, d := range e.ns.Decls {
-		sc, ok := d.(*ir.Scalar)
+		sc, ok := ir.As[ir.Scalar](d)
 		if !ok || !e.typeDecl(d) {
 			continue
 		}
@@ -258,16 +258,16 @@ func (e *emitter) timeCore(s *ir.Scalar) (ir.CoreName, bool) {
 			case ir.CoreDatetime, ir.CoreDate, ir.CoreTime:
 				return x.Name, true
 			}
-			return "", false
+			return nil, false
 		case ir.RefType:
-			next, ok := e.lookup(x.Target).(*ir.Scalar)
+			next, ok := ir.As[ir.Scalar](e.lookup(x.Target))
 			if !ok || seen[x.Target] {
-				return "", false
+				return nil, false
 			}
 			seen[x.Target] = true
 			base = next.Base
 		default:
-			return "", false
+			return nil, false
 		}
 	}
 }
@@ -381,21 +381,21 @@ func (e *emitter) genReexportTypes(toDef bool) *fileGen {
 		}
 		any = true
 		switch x := d.(type) {
-		case *ir.Model:
-			alias(e.modelComment(x), e.typeName(x.Name))
-		case *ir.Scalar:
-			alias(e.scalarComment(x), e.typeName(x.Name))
-		case *ir.Union:
-			alias(e.unionComment(x), e.typeName(x.Name))
-			for _, a := range e.armTypes(x) {
+		case ir.Model:
+			alias(e.modelComment(&x), e.typeName(x.Name))
+		case ir.Scalar:
+			alias(e.scalarComment(&x), e.typeName(x.Name))
+		case ir.Union:
+			alias(e.unionComment(&x), e.typeName(x.Name))
+			for _, a := range e.armTypes(&x) {
 				if a.wrapped {
 					alias(wrapperComment(a.goName, x.Name, a.name, a.typ), a.goName)
 				}
 			}
-		case *ir.Exception:
-			alias(e.exceptionComment(x), e.typeName(x.Name))
-		case *ir.Effect:
-			f.print(e.effectComment(x))
+		case ir.Exception:
+			alias(e.exceptionComment(&x), e.typeName(x.Name))
+		case ir.Effect:
+			f.print(e.effectComment(&x))
 			f.printf("const %s = %s.%s\n\n", golang.EffectConst(x.Name), inner, golang.EffectConst(x.Name))
 		}
 	}

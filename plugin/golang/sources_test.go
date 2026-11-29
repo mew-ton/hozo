@@ -17,21 +17,21 @@ import (
 func mapView() *ir.View {
 	add := effect("app.addItem", ir.BuiltinTarget{State: "app.items", Operation: ir.OpPost}, param("v", ir.String()))
 	add.Throws = []string{"app.Taken"}
-	served := &ir.Decorator{DeclBase: base("api.served", "api.hozo"), Fn: true, Entry: true, Targets: []ir.DecoratorTarget{ir.TargetOp},
+	served := &ir.Decorator{Name: "api.served", Span: span("api.hozo"), Fn: true, Entry: true, Targets: []ir.DecoratorTarget{ir.TargetOp},
 		OuterThrows: []ir.ThrowsClause{{Exceptions: []string{"api.Down"}}}}
-	limited := &ir.Decorator{DeclBase: base("app.limited", "app.hozo"), Fn: true, Targets: []ir.DecoratorTarget{ir.TargetOp},
+	limited := &ir.Decorator{Name: "app.limited", Span: span("app.hozo"), Fn: true, Targets: []ir.DecoratorTarget{ir.TargetOp},
 		Throws: []ir.ThrowsClause{{Exceptions: []string{"app.Limited"}}}}
 	v := viewOf("app",
 		namespace("app",
-			exception("app.Rejected"), exception("app.Taken"), exception("app.Limited"),
-			limited,
-			state("app.items", ir.Array(ir.String())),
-			add,
-			read("app.first", "app.items", ir.Optional(ir.String())),
-			classify("app.Size", ir.TypeSubject{Type: ir.String()}, ir.DecidedByPredicate, "Big", "Small"),
-			classify("app.Sync", ir.StatesSubject{States: []string{"app.items"}}, ir.DecidedByPredicate, "UpToDate", "OutOfDate"),
-			with(op("app.leaf", nil), throwing("app.Rejected")),
-			with(op("app.run", nil, param("v", ir.String())), decorated("app.limited"), wired(
+			*exception("app.Rejected"), *exception("app.Taken"), *exception("app.Limited"),
+			*limited,
+			*state("app.items", ir.Array(ir.String())),
+			*add,
+			*read("app.first", "app.items", ir.Optional(ir.String())),
+			*classify("app.Size", ir.TypeSubject{Type: ir.String()}, ir.DecidedPredicate, "Big", "Small"),
+			*classify("app.Sync", ir.StatesSubject{States: []string{"app.items"}}, ir.DecidedPredicate, "UpToDate", "OutOfDate"),
+			*with(op("app.leaf", nil), throwing("app.Rejected")),
+			*with(op("app.run", nil, param("v", ir.String())), decorated("app.limited"), wired(
 				ir.ValStmt{Name: "x", Expr: ir.CallExpr{Call: ir.Call{Callee: ir.ReadCallee{Read: "app.first"}}}},
 				ir.MatchStmt{Match: ir.Match{Subject: ir.ValueSubject{Atom: ir.NameAtom{Path: []string{"v"}}}, Classify: "app.Size", Arms: []ir.MatchArm{
 					{Cases: []string{"Small"}, Body: ir.CallExpr{Call: ir.Call{Callee: ir.EffectCallee{Effect: ir.NamedEffect{Effect: "app.addItem"}}}}},
@@ -42,13 +42,13 @@ func mapView() *ir.View {
 			)),
 		),
 		namespace("store",
-			exception("store.Missing"),
-			with(op("store.pick", nil), throwing("store.Missing")),
-			with(op("store.find", nil), wired(call("store.pick"))),
+			*exception("store.Missing"),
+			*with(op("store.pick", nil), throwing("store.Missing")),
+			*with(op("store.find", nil), wired(call("store.pick"))),
 		),
-		namespace("mailer", exception("mailer.Undelivered"), with(op("mailer.send", nil), throwing("mailer.Undelivered"))),
-		namespace("api", exception("api.Down"), exception("api.Refused"), served,
-			with(op("api.submit", nil), decorated("api.served"), throwing("api.Refused"))),
+		namespace("mailer", *exception("mailer.Undelivered"), *with(op("mailer.send", nil), throwing("mailer.Undelivered"))),
+		namespace("api", *exception("api.Down"), *exception("api.Refused"), *served,
+			*with(op("api.submit", nil), decorated("api.served"), throwing("api.Refused"))),
 	)
 	v.Config.Seams["app.limited"] = "go-ratelimit"
 	v.Namespaces["store"] = []ir.NamespaceConfig{conf(2, "gen/store")}

@@ -2,7 +2,6 @@ package gocli
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
@@ -387,7 +386,7 @@ func TestDiagnosticPositions(t *testing.T) {
 // TestAllErrorsAreReported: 一つの出力に複数の誤りがあれば、止まらずにすべて報告する（別の規則のものも）。
 func TestAllErrorsAreReported(t *testing.T) {
 	view := *loadViews(t, "cli6")[0]
-	view.Config.Options = map[string]map[string]any{TranspilerName: {"color": true}}
+	view.Config.Options = ir.TranspilerOptions{TranspilerName: {"color": true}}
 	_, diags, _ := emitViews(t, newRoot(t), []*ir.View{&view})
 	var codes []string
 	for _, d := range diags {
@@ -417,7 +416,7 @@ func TestBrokenView(t *testing.T) {
 	view := loadViews(t, "commands")[0]
 	for name, v := range map[string]*ir.View{
 		"Program がない":          {Version: ir.Version, Viewer: "tool", Config: view.Config},
-		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: view.Program},
+		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: *(&view.Program)},
 	} {
 		out, err := Emit(request(v, TranspilerName))
 		if err == nil || out != nil {
@@ -470,7 +469,7 @@ func TestProtocol(t *testing.T) {
 	h := Handler{}
 	run := func(view *ir.View) string {
 		t.Helper()
-		req, err := json.Marshal(request(view, TranspilerName).Batch())
+		req, err := ir.Marshal(request(view, TranspilerName).Batch())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -513,7 +512,7 @@ func TestPluginBinary(t *testing.T) {
 	goBin := goTool(t)
 	root := newRoot(t)
 	view := loadViews(t, "commands")[0]
-	req, err := json.Marshal(request(view, TranspilerName).Batch())
+	req, err := ir.Marshal(request(view, TranspilerName).Batch())
 	if err != nil {
 		t.Fatal(err)
 	}

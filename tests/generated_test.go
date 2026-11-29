@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
@@ -15,6 +16,10 @@ import (
 // generatedDirs は spec/cli.hozo からの生成物の置き場（hozo.toml の二つの単位 [[emit]] の out。docs/packages.md「生成するもの」）:
 // 名前空間 hozo.compiler（ユースケース）の出力（入口、内側の inner）と、名前空間 hozo.cli（コマンドの行）の出力（入口、go-cli の cli）。
 var generatedDirs = []string{"internal/gen/hozo/compiler", "internal/gen/hozo/cli", "internal/gen/hozo/lsp/server"}
+
+// irDir は、IR の型（plugins/language/spec/ir.hozo の名前空間 language.ir。hozo.toml の四つ目の単位）の置き場。生成物（types.go、doc.go）
+// の隣に、手で書いたファイルも置いてある: 生成物は、置き場の一覧（.hozoc-outputs.json）が並べるファイルと、一覧そのものだけ。
+const irDir = "ir"
 
 // TestGeneratedUpToDate は、コミットされた internal/gen/hozo/compiler/** と internal/gen/hozo/cli/**（spec/cli.hozo から）と、
 // internal/gen/hozo/lsp/server/**（spec/lsp.hozo の、言語サーバー自身の要求から）が、仕様から遅れていないこと
@@ -69,7 +74,8 @@ func TestGeneratedUpToDate(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, dir := range []string{"ir", "plugin", "plugins", "runtime"} {
+	// ir は、置き場（irDir）なので、足さない: hozoc build が、生成物だけを書く
+	for _, dir := range []string{"plugin", "plugins", "runtime"} {
 		if err := os.Symlink(filepath.Join(repo, dir), filepath.Join(root, dir)); err != nil {
 			t.Skipf("シンボリックリンクを作れない: %v", err)
 		}
@@ -82,6 +88,7 @@ func TestGeneratedUpToDate(t *testing.T) {
 	}
 
 	compareGenerated(t, repo, root, generatedDirs, "spec/cli.hozo")
+	compareMixed(t, repo, root, irDir, "plugins/language/spec/ir.hozo")
 	// 置き場の外には、何も書き出さない
 	for p := range readTree(t, filepath.Join(root, "internal")) {
 		inPlace := false
@@ -147,6 +154,46 @@ func compareGenerated(t *testing.T, repo, root string, dirs []string, source str
 			case !bytes.Equal(w, g):
 				t.Errorf("%s/%s が %s から遅れている（make generate）:\n%s", generatedDir, p, source, firstDiff(string(w), string(g)))
 			}
+		}
+	}
+}
+
+// compareMixed は、手で書いたファイルも置いてある置き場 dir について、root に生成されたもの（すべて）と、repo にコミットされた生成物
+// （置き場の一覧 .hozoc-outputs.json が並べるファイルと、一覧そのもの）を、バイト単位で比べる。手で書いたファイルは、比べない。
+func compareMixed(t *testing.T, repo, root, dir, source string) {
+	t.Helper()
+	got := readTree(t, filepath.Join(root, filepath.FromSlash(dir)))
+	if len(got) == 0 {
+		t.Fatalf("%s に、%s から、何も生成されなかった", dir, source)
+	}
+	want := map[string][]byte{}
+	const manifest = ".hozoc-outputs.json"
+	data, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(dir), manifest))
+	if err != nil {
+		t.Fatalf("%s/%s がコミットされていない（make generate）: %v", dir, manifest, err)
+	}
+	want[manifest] = data
+	var listed []string
+	if err := json.Unmarshal(data, &listed); err != nil {
+		t.Fatalf("%s/%s: %v", dir, manifest, err)
+	}
+	for _, name := range listed {
+		content, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(name)))
+		if err != nil {
+			t.Fatalf("%s/%s が並べる %s を読めない: %v", dir, manifest, name, err)
+		}
+		want[strings.TrimPrefix(name, dir+"/")] = content
+	}
+	for _, p := range sortedKeys(want, got) {
+		w, inWant := want[p]
+		g, inGot := got[p]
+		switch {
+		case !inGot:
+			t.Errorf("%s/%s はコミットされているが、%s からは生成されない（make generate で消える）", dir, p, source)
+		case !inWant:
+			t.Errorf("%s/%s は %s から生成されるが、コミットされていない（make generate）", dir, p, source)
+		case !bytes.Equal(w, g):
+			t.Errorf("%s/%s が %s から遅れている（make generate）:\n%s", dir, p, source, firstDiff(string(w), string(g)))
 		}
 	}
 }

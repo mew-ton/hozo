@@ -13,20 +13,20 @@ import (
 func storeProgram(serverOps ...ir.Decl) *ir.Program {
 	user := ir.Ref("type.User")
 	store := []ir.Decl{
-		state("store.users", ir.StateList, user),
-		state("store.sessions", ir.StateList, ir.Ref("type.Session")),
-		state("store.token", ir.StateNullable, ir.String()),
-		eff("store.createUser", "store.users", ir.OpPost),
-		reads(leaf("store.findUser", ir.Optional(user), param("email", ir.String())), "store.users"),
-		reads(leaf("store.findSession", ir.Optional(ir.Ref("type.Session"))), "store.sessions", "store.users", "store.sessions"),
-		&ir.Classify{DeclBase: ir.DeclBase{Name: "store.Login", Span: sp("store.Login")},
+		*state("store.users", ir.StateList, user),
+		*state("store.sessions", ir.StateList, ir.Ref("type.Session")),
+		*state("store.token", ir.StateNullable, ir.String()),
+		*eff("store.createUser", "store.users", ir.OpPost),
+		*reads(leaf("store.findUser", ir.Optional(user), param("email", ir.String())), "store.users"),
+		*reads(leaf("store.findSession", ir.Optional(ir.Ref("type.Session"))), "store.sessions", "store.users", "store.sessions"),
+		ir.Classify{Name: "store.Login", Span: sp("store.Login"),
 			Subject: ir.StatesSubject{States: []string{"store.token", "store.sessions"}}, Cases: []ir.ClassifyCase{{Name: "In"}, {Name: "Out"}}},
 	}
 	add := leaf("store.addUser", nil, param("user", user))
 	add.Effects = ir.NamedEffects("store.createUser")
-	store = append(store, add)
+	store = append(store, *add)
 	return program(nil,
-		namespace("type", model("type.User", field("id", ir.String())), model("type.Session", field("token", ir.String())), exc("type.Unauthorized")),
+		namespace("type", *model("type.User", field("id", ir.String())), *model("type.Session", field("token", ir.String())), *exc("type.Unauthorized")),
 		namespace("store", store...),
 		namespace("server", serverOps...),
 	)
@@ -50,7 +50,7 @@ func TestReadsWiring(t *testing.T) {
 		cst("s", call("store.findSession")),
 		cst("u", call("store.findUser", carg("email", nameAtom("e")))),
 	)
-	p := storeProgram(across)
+	p := storeProgram(*across)
 	Compute(p)
 	wantStrings(t, "呼び出し先の R（行の順、重複は最初の出現）", sigOf(t, p, "server.login").Reads, []string{"store.sessions", "store.users"})
 
@@ -74,7 +74,7 @@ func TestReadsWiring(t *testing.T) {
 	// return の値、パスを持つ状態の参照
 	direct := wire("store.d", ir.String(), nil, retAtom(stateAtom("store.token", "x")))
 	p = storeProgram()
-	p.Namespaces[1].Decls = append(p.Namespaces[1].Decls, inModel, take, byState, byClassify, direct)
+	p.Namespaces[1].Decls = append(p.Namespaces[1].Decls, *inModel, *take, *byState, *byClassify, *direct)
 	Compute(p)
 	wantStrings(t, "match の対象 → アームの Atom → 呼び出し先の R", sigOf(t, p, "store.w").Reads, []string{"store.token", "store.sessions", "store.users"})
 	wantStrings(t, "match by C は対象の状態を宣言の順に", sigOf(t, p, "store.c").Reads, []string{"store.token", "store.sessions", "store.users"})
@@ -83,7 +83,7 @@ func TestReadsWiring(t *testing.T) {
 	// bind で埋まる位置の状態（2.2）
 	withBind := wire("store.b", nil, nil, cs(call("store.take", carg("in", rec()))))
 	p = storeProgram()
-	p.Namespaces[1].Decls = append(p.Namespaces[1].Decls, inModel, take, withBind)
+	p.Namespaces[1].Decls = append(p.Namespaces[1].Decls, *inModel, *take, *withBind)
 	p.Binds = []ir.Bind{bind("store", "store.token", "store", false)}
 	Compute(p)
 	wantStrings(t, "Call.bound の状態", sigOf(t, p, "store.b").Reads, []string{"store.token"})
@@ -103,7 +103,7 @@ func TestWrittenReads(t *testing.T) {
 	wrong := reads(wire("server.wrong", nil, nil, body()...), "store.sessions")
 	extra := reads(wire("server.extra", nil, nil, body()...), "store.sessions", "store.users")
 	caller := wire("server.caller", nil, nil, cs(call("server.wrong")))
-	p := storeProgram(omitted, equal, wrong, extra, caller)
+	p := storeProgram(*omitted, *equal, *wrong, *extra, *caller)
 	wantNoErrors(t, (Checker{Locate: locatorFor()}).Check(p, cfgFor("server")))
 	wantStrings(t, "R(omitted)", sigOf(t, p, "server.omitted").Reads, []string{"store.users"})
 	wantStrings(t, "R(equal)", sigOf(t, p, "server.equal").Reads, []string{"store.users"})
@@ -136,7 +136,7 @@ func TestPure(t *testing.T) {
 	}}})
 	throwing.Throws = thrower.Throws
 
-	p := storeProgram(mark, plain, marked, thrower, callsPure, callsMarked, callsReader, callsEffect, deep, throwing)
+	p := storeProgram(*mark, *plain, *marked, *thrower, *callsPure, *callsMarked, *callsReader, *callsEffect, *deep, *throwing)
 	Compute(p)
 	want := map[string]bool{
 		"server.plain":       true,  // デコレータなし、R 空、F 空
@@ -159,13 +159,13 @@ func TestPure(t *testing.T) {
 	// 状態を名前で参照する配線、bind で埋まる位置を持つ配線は純粋でない（R に入る）
 	ref := wire("store.ref", ir.Optional(ir.String()), nil, retAtom(stateAtom("store.token")))
 	p = storeProgram()
-	p.Namespaces[1].Decls = append(p.Namespaces[1].Decls, ref)
+	p.Namespaces[1].Decls = append(p.Namespaces[1].Decls, *ref)
 	Compute(p)
 	if sigOf(t, p, "store.ref").Pure {
 		t.Error("状態を名前で参照する配線は純粋でない")
 	}
 	// 見る側によらない: View.ops の reads と pure は Program の signature と同じ
-	p = storeProgram(plain, callsReader)
+	p = storeProgram(*plain, *callsReader)
 	views := viewsOf(p, cfgFor("server", "store"))
 	for _, viewer := range []string{"server", "store"} {
 		view := views[viewer]
@@ -194,7 +194,7 @@ func TestThrowArm(t *testing.T) {
 	t.Run("E と rel と succ", func(t *testing.T) {
 		w := wire("server.w", ir.String(), nil, match(arm(ptr(call("server.issue")), "A"), throwArm("server.X"), arm(ptr(call("server.unauthorized")), "B")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.X", "server.Y", "server.Z"})}
-		p := serverWith(issue, never, w)
+		p := serverWith(*issue, *never, *w)
 		wantNoErrors(t, Check(p, cfgFor("server")))
 		sig := sigOf(t, p, "server.w")
 		wantStrings(t, "E", sig.Exceptions, []string{"server.Y", "server.X", "server.Z"})
@@ -214,7 +214,7 @@ func TestThrowArm(t *testing.T) {
 	t.Run("値のアームは成功する: 一部のアームにしかない効果は unknown", func(t *testing.T) {
 		w := wire("server.w", ir.String(), nil, match(arm(ptr(call("server.issue")), "A"), atomArm(nameAtom("x"), "B"), throwArm("server.X")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.X", "server.Y"})}
-		p := serverWith(issue, w)
+		p := serverWith(*issue, *w)
 		Compute(p)
 		if got := succOf(t, sigOf(t, p, "server.w"), "server.e1"); got != ir.Unknown {
 			t.Errorf("succ(e1) = %s, want unknown", got)
@@ -223,7 +223,7 @@ func TestThrowArm(t *testing.T) {
 	t.Run("throw の例外は、節に書いていなくても、E に入る", func(t *testing.T) {
 		w := wire("server.w", ir.String(), nil, match(arm(ptr(call("server.issue")), "A"), throwArm("server.X")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.Y"})}
-		p := serverWith(issue, w)
+		p := serverWith(*issue, *w)
 		wantNoErrors(t, (Checker{Locate: locatorFor()}).Check(p, cfgFor("server")))
 		wantStrings(t, "E（issue の Y、throw の X。節に書いた Y は、もう入っている）", sigOf(t, p, "server.w").Exceptions, []string{"server.Y", "server.X"})
 	})
@@ -233,7 +233,7 @@ func TestThrowArm(t *testing.T) {
 		w := wire("server.w", ir.String(), nil, match(arm(ptr(call("server.issue")), "A"), throwArm("server.X")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.Y"})}
 		w.Decorators = []ir.Application{app("server.catchX")}
-		p := serverWith(issue, catchX, w)
+		p := serverWith(*issue, *catchX, *w)
 		diags := Check(p, cfgFor("server"))
 		wantNoErrors(t, diags)
 		wantNoCode(t, diags, "DEC-16")
@@ -249,8 +249,8 @@ func TestBindExport(t *testing.T) {
 	hidden := internal(leaf("server.hidden", nil, param("a", token), param("b", token))) // 位置が二つ（export なら BIND-1）
 	own := internal(leaf("client.own", nil, param("token", ir.Optional(token))))
 	p := program([]ir.Bind{bind("client", "client.token", "server", false), bind("client", "client.token", "client", false)},
-		namespace("server", exported, hidden),
-		namespace("client", scalar("client.Token", ir.String()), state("client.token", ir.StateNullable, token), own),
+		namespace("server", *exported, *hidden),
+		namespace("client", *scalar("client.Token", ir.String()), *state("client.token", ir.StateNullable, token), *own),
 	)
 	diags := Check(p, cfgFor("server", "client"))
 	wantNoCode(t, diags, "BIND-1")
@@ -261,6 +261,7 @@ func TestBindExport(t *testing.T) {
 
 	// export を付ければ BIND-1 が出る
 	hidden.Exported = true
+	p.Replace(*hidden)
 	wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND-1")
 }
 
@@ -271,13 +272,13 @@ func TestCallBoundStateAtom(t *testing.T) {
 	implicit := wire("client.implicit", nil, nil, cs(call("client.take")))
 	explicit := wire("client.explicit", nil, nil, cs(call("client.take", carg("token", stateAtom("client.token")))))
 	p := program([]ir.Bind{bind("client", "client.token", "client", false)},
-		namespace("client", scalar("client.Token", ir.String()), state("client.token", ir.StateNullable, token), take, implicit, explicit),
+		namespace("client", *scalar("client.Token", ir.String()), *state("client.token", ir.StateNullable, token), *take, *implicit, *explicit),
 	)
 	Compute(p)
-	if b := p.Lookup("client.implicit").(*ir.Op).Body.Statements[0].(ir.CallStmt).Call.Bound; len(b) != 1 {
+	if b := ir.Must[ir.Op](p.Lookup("client.implicit")).Body.Statements[0].(ir.CallStmt).Call.Bound; len(b) != 1 {
 		t.Errorf("書かなければ bind が埋める: %+v", b)
 	}
-	if b := p.Lookup("client.explicit").(*ir.Op).Body.Statements[0].(ir.CallStmt).Call.Bound; len(b) != 0 {
+	if b := ir.Must[ir.Op](p.Lookup("client.explicit")).Body.Statements[0].(ir.CallStmt).Call.Bound; len(b) != 0 {
 		t.Errorf("状態を名前で渡した位置は明示: %+v", b)
 	}
 	// どちらも token を読む

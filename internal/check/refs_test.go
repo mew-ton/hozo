@@ -10,7 +10,7 @@ import (
 
 // readDecl は read の宣言。
 func readDecl(fqn, state string) *ir.Read {
-	return &ir.Read{DeclBase: ir.DeclBase{Name: fqn, Span: sp(fqn)}, State: state}
+	return &ir.Read{Name: fqn, Span: sp(fqn), State: state}
 }
 
 // refsProgram は、read の宣言と、直に書いた要素を持つ store。
@@ -35,13 +35,13 @@ func refsProgram(extra ...ir.Decl) *ir.Program {
 	both.Reads = ir.NamedReads("store.byEmail")
 	both.Carried = ir.Carried{Reads: []ir.ReadRef{ir.DirectRead{State: "store.users"}, ir.NamedRead{Read: "store.allLogs"}}}
 	decls := []ir.Decl{
-		model("store.User", field("email", ir.String())),
-		state("store.users", ir.StateList, user),
-		state("store.logs", ir.StateList, ir.String()),
-		readDecl("store.byEmail", "store.users"),
-		readDecl("store.allLogs", "store.logs"),
-		eff("store.createUser", "store.users", ir.OpPost),
-		find, list, audit, add, put, both,
+		*model("store.User", field("email", ir.String())),
+		*state("store.users", ir.StateList, user),
+		*state("store.logs", ir.StateList, ir.String()),
+		*readDecl("store.byEmail", "store.users"),
+		*readDecl("store.allLogs", "store.logs"),
+		*eff("store.createUser", "store.users", ir.OpPost),
+		*find, *list, *audit, *add, *put, *both,
 	}
 	return program(nil, namespace("store", append(decls, extra...)...))
 }
@@ -53,7 +53,7 @@ func TestReadsNamed(t *testing.T) {
 		cst("b", call("store.listUsers")),
 		cs(call("store.audit")),
 	)
-	p := refsProgram(w)
+	p := refsProgram(*w)
 	Compute(p)
 	wantStrings(t, "R(名前で書いた read)", sigOf(t, p, "store.findByEmail").Reads, []string{"store.users"})
 	wantStrings(t, "R(直に書いた状態)", sigOf(t, p, "store.listUsers").Reads, []string{"store.users"})
@@ -78,7 +78,7 @@ func TestWrittenReadsNamed(t *testing.T) {
 	mixed.Reads = []ir.ReadRef{ir.DirectRead{State: "store.logs"}, ir.NamedRead{Read: "store.byEmail"}}
 	short := body("store.short")
 	short.Reads = ir.NamedReads("store.byEmail") // logs を書いていない
-	p := refsProgram(byName, byState, mixed, short)
+	p := refsProgram(*byName, *byState, *mixed, *short)
 	wantNoErrors(t, Check(p, cfgFor("store")))
 	for _, name := range []string{"store.byName", "store.byState", "store.mixed", "store.short"} {
 		wantStrings(t, "R("+name+")", sigOf(t, p, name).Reads, []string{"store.users", "store.logs"})
@@ -97,7 +97,7 @@ func TestEffectsDirect(t *testing.T) {
 		cs(call("store.putUser", carg("u", nameAtom("u")))),
 		cs(call("store.putOrFail")),
 	)
-	p := refsProgram(exc("store.Full"), put, w)
+	p := refsProgram(*exc("store.Full"), *put, *w)
 	Compute(p)
 	wantStrings(t, "F(直に書いた効果)", effectNames(sigOf(t, p, "store.putUser").Effects), []string{"store.users.post"})
 	sig := sigOf(t, p, "store.w")
@@ -128,7 +128,7 @@ func TestWrittenEffectsDirect(t *testing.T) {
 	named.Effects = []ir.EffectRef{post} // 呼び出し先の効果は、宣言 createUser
 	direct := wire("store.viaDirect", nil, nil, cs(call("store.putUser", carg("u", nameAtom("u")))))
 	direct.Effects = []ir.EffectRef{post} // 本体が行き着く効果と、同じ
-	p := refsProgram(named, direct)
+	p := refsProgram(*named, *direct)
 	wantNoErrors(t, Check(p, cfgFor("store")))
 	wantStrings(t, "F(viaNamed)", effectNames(sigOf(t, p, "store.viaNamed").Effects), []string{"store.createUser", "store.users.post"})
 	wantStrings(t, "F(viaDirect)", effectNames(sigOf(t, p, "store.viaDirect").Effects), []string{"store.users.post"})

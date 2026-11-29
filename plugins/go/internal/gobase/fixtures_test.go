@@ -2,7 +2,6 @@ package gobase
 
 import (
 	"bytes"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"go/format"
@@ -69,7 +68,7 @@ func loadViews(t *testing.T, name string) []*ir.View {
 		t.Fatalf("%v（`go test ./tests -run TestPluginViewFixtures -update` で作る）", err)
 	}
 	var views []*ir.View
-	if err := json.Unmarshal(data, &views); err != nil {
+	if err := ir.Unmarshal(data, &views); err != nil {
 		t.Fatalf("testdata/%s/views.json を読めない: %v", name, err)
 	}
 	if len(views) == 0 {

@@ -44,12 +44,12 @@ func Analyze(p *ir.Program, u *ir.Union) (*Union, string) {
 		case ir.LiteralType:
 			lits[i] = x.Literal
 		case ir.RefType:
-			if m, isModel := p.Lookup(x.Target).(*ir.Model); isModel && m.Index == nil {
+			if m, isModel := ir.As[ir.Model](p.Lookup(x.Target)); isModel && m.Index == nil {
 				models[i] = m
 			}
 		}
 		if models[i] == nil && lits[i] == nil {
-			problem := fmt.Sprintf("アーム %s の型 %s が、フィールドを持つ model でも、リテラルの型でもない", a.Name, a.Type.String())
+			problem := fmt.Sprintf("アーム %s の型 %s が、フィールドを持つ model でも、リテラルの型でもない", a.Name, ir.Text(a.Type))
 			return nil, problem
 		}
 	}
@@ -152,7 +152,7 @@ func LiteralJSON(lit ir.Literal) string {
 	case ir.BooleanLiteral:
 		v = x.Value
 	case ir.DurationLiteral:
-		v = int64(x.Value)
+		v = int64(x.Duration())
 	}
 	data, err := json.Marshal(v)
 	if err != nil {
@@ -170,7 +170,7 @@ func SameJSON(a, b ir.Literal) bool {
 		case ir.FloatLiteral:
 			return x.Value, true
 		case ir.DurationLiteral:
-			return float64(x.Value), true
+			return float64(x.Duration()), true
 		}
 		return 0, false
 	}

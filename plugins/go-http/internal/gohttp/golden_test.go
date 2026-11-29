@@ -172,7 +172,7 @@ func helpers(t *testing.T) {
 	}
 	// only は、view の op のうち、keep だけを残した View の出力の補助。
 	only := func(keep string) []string {
-		v, p := *view, *view.Program
+		v, p := *view, *&view.Program
 		p.Namespaces = append([]ir.Namespace(nil), view.Program.Namespaces...)
 		for i := range p.Namespaces {
 			if p.Namespaces[i].Name != view.Viewer {
@@ -180,13 +180,13 @@ func helpers(t *testing.T) {
 			}
 			var decls []ir.Decl
 			for _, d := range p.Namespaces[i].Decls {
-				if op, ok := d.(*ir.Op); !ok || op.Name == keep {
+				if op, ok := ir.As[ir.Op](d); !ok || op.Name == keep {
 					decls = append(decls, d)
 				}
 			}
 			p.Namespaces[i].Decls = decls
 		}
-		v.Program = &p
+		v.Program = p
 		files, diags, _ := emitViews(t, newRoot(t), []*ir.View{&v})
 		if len(diags) > 0 {
 			t.Fatalf("%s だけの出力に、診断 %+v", keep, diags)
@@ -236,7 +236,7 @@ func uniform(t *testing.T) {
 	}
 	// 二つの入力が、確かめたい違いを持っていること: 同じ例外が、片方では引数を持たず、もう片方では持つ（一つと、二つ以上。省略可能な引数）
 	params := func(name, fqn string) []ir.OpParam {
-		x, ok := loadViews(t, name)[0].Program.Lookup(fqn).(*ir.Exception)
+		x, ok := ir.As[ir.Exception](loadViews(t, name)[0].Program.Lookup(fqn))
 		if !ok {
 			t.Fatalf("%s に、例外 %s がない", name, fqn)
 		}
@@ -539,7 +539,7 @@ func optionValidate(t *testing.T) {
 	root := newRoot(t)
 	emit := func(opts map[string]any) string {
 		v := *strict
-		v.Config.Options = map[string]map[string]any{"go": strict.Config.Options["go"]} // 基底の module は、そのまま
+		v.Config.Options = ir.TranspilerOptions{"go": strict.Config.Options["go"]} // 基底の module は、そのまま
 		if opts != nil {
 			v.Config.Options[TranspilerName] = opts
 		}
@@ -595,8 +595,9 @@ func TestUncheckedSpec(t *testing.T) {
 	}
 	broken := false
 	for _, d := range view.Program.Namespace("bare").Decls {
-		if op, ok := d.(*ir.Op); ok && len(op.Decorators) > 0 && op.Exported {
+		if op, ok := ir.As[ir.Op](d); ok && len(op.Decorators) > 0 && op.Exported {
 			op.Exported, broken = false, true
+			view.Program.Replace(*op)
 		}
 	}
 	if !broken {
@@ -614,7 +615,7 @@ func TestBrokenView(t *testing.T) {
 	view := loadViews(t, "routes")[1]
 	for name, v := range map[string]*ir.View{
 		"Program がない":          {Version: ir.Version, Viewer: "api", Config: view.Config},
-		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: view.Program},
+		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: *(&view.Program)},
 	} {
 		out, err := Emit(request(v, TranspilerName))
 		if err == nil || out != nil {

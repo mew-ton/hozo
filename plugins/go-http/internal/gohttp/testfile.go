@@ -148,7 +148,7 @@ func (g *generator) tests(e *entry) {
 	sources := golang.ThrowSources(g.view, g.kit, e.op.Name)
 	seen := map[string]bool{}
 	for _, fqn := range e.op.Signature.Exceptions {
-		x, ok := g.p.Lookup(fqn).(*ir.Exception)
+		x, ok := ir.As[ir.Exception](g.p.Lookup(fqn))
 		if !ok || seen[fqn] {
 			continue
 		}
@@ -301,11 +301,11 @@ func (g *generator) checkTestDir(entries []entry) {
 	}
 	child := g.view.Viewer + "." + g.layout.TestName
 	for _, c := range g.view.Namespaces[child] {
-		if c.Index != g.view.Config.Index {
+		if int(c.Index) != int(g.view.Config.Index) {
 			continue
 		}
 		g.errorf(codeHTTPTestDir, entries[0].op.Name, "名前空間 %s は、インテグレーションテストの口を、テストのパッケージ %s に置くが、同じ単位（%d 番目の [[emit]]）が出力する子の名前空間 %s の出力先と重なる",
-			g.view.Viewer, g.layout.TestDir, c.Index, child)
+			g.view.Viewer, g.layout.TestDir, int(c.Index), child)
 		return
 	}
 }

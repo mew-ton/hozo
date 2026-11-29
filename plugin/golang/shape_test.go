@@ -29,27 +29,27 @@ func opShape(s *Shape, fqn string) OpShape {
 // 葉に付いたデコレータが reads / effects を運んでいても（Op.carried）、置き場は Leaves のまま。
 func TestShapePlaces(t *testing.T) {
 	v := viewOf("shop", namespace("shop",
-		state("shop.items", ir.Array(ir.String())),
-		state("shop.token", ir.Optional(ir.String())),
-		effect("shop.addItem", ir.BuiltinTarget{State: "shop.items", Operation: ir.OpPost}),
-		read("shop.itemByName", "shop.items", ir.Optional(ir.String())),
-		exception("shop.Gone"),
+		*state("shop.items", ir.Array(ir.String())),
+		*state("shop.token", ir.Optional(ir.String())),
+		*effect("shop.addItem", ir.BuiltinTarget{State: "shop.items", Operation: ir.OpPost}),
+		*read("shop.itemByName", "shop.items", ir.Optional(ir.String())),
+		*exception("shop.Gone"),
 		// 1: 単位の対象の配線（read と効果を呼ぶものも、op を呼ぶものも）
-		with(op("shop.wire", nil), wired(call("shop.leaf"), call("shop.outside"), call("shop.outsideWire"))),
-		with(op("shop.touch", nil), wired(callRead("shop.itemByName"), callEffect("shop.addItem"), callDirect("shop.token", ir.OpDelete))),
+		*with(op("shop.wire", nil), wired(call("shop.leaf"), call("shop.outside"), call("shop.outsideWire"))),
+		*with(op("shop.touch", nil), wired(callRead("shop.itemByName"), callEffect("shop.addItem"), callDirect("shop.token", ir.OpDelete))),
 		// 2: never を返す op
-		with(op("shop.gone", ir.Never()), throwing("shop.Gone")),
+		*with(op("shop.gone", ir.Never()), throwing("shop.Gone")),
 		// 3: 葉。デコレータだけを持つ葉も、デコレータが reads / effects を運ぶ葉も
-		op("shop.leaf", nil),
-		with(op("shop.marked", nil), decorated("x.mark")),
-		with(op("shop.carriedFx", nil), decorated("x.fx"), carryingEffects("shop.addItem")),
-		with(op("shop.carriedRd", ir.Optional(ir.String())), decorated("x.rd"), carryingReads("shop.token")),
-		with(op("shop.carriedBoth", nil), decorated("x.fx"), carryingEffects("shop.addItem"), carryingReads("shop.items", "shop.token")),
+		*op("shop.leaf", nil),
+		*with(op("shop.marked", nil), decorated("x.mark")),
+		*with(op("shop.carriedFx", nil), decorated("x.fx"), carryingEffects("shop.addItem")),
+		*with(op("shop.carriedRd", ir.Optional(ir.String())), decorated("x.rd"), carryingReads("shop.token")),
+		*with(op("shop.carriedBoth", nil), decorated("x.fx"), carryingEffects("shop.addItem"), carryingReads("shop.items", "shop.token")),
 		// 3: 単位の対象でない op は、単位の対象の配線が呼んでいるものだけを、本体のない op として出す
-		with(op("shop.outside", nil), inFile("batch.hozo")),
-		with(op("shop.outsideWire", nil), inFile("batch.hozo"), wired(call("shop.deep"))), // 配線でも、葉として扱う
-		with(op("shop.deep", nil), inFile("batch.hozo")),                                  // 単位の対象でない配線の先は辿らない
-		with(op("shop.unused", nil), inFile("batch.hozo")),
+		*with(op("shop.outside", nil), inFile("batch.hozo")),
+		*with(op("shop.outsideWire", nil), inFile("batch.hozo"), wired(call("shop.deep"))), // 配線でも、葉として扱う
+		*with(op("shop.deep", nil), inFile("batch.hozo")),                                  // 単位の対象でない配線の先は辿らない
+		*with(op("shop.unused", nil), inFile("batch.hozo")),
 	))
 	v.Files = []string{"shop.hozo"}
 	s := ShapeOf(v)
@@ -88,28 +88,28 @@ func TestShapeStateUnits(t *testing.T) {
 		return ir.TransitionTarget{Of: of, From: ir.AnyCase(), To: ir.Cases("A")}
 	}
 	v := viewOf("shop", namespace("shop",
-		state("shop.items", ir.Array(ir.String())),
-		state("shop.token", ir.Optional(ir.String())),
-		state("shop.title", ir.String()),
-		classify("shop.Sync", ir.StatesSubject{States: []string{"shop.items", "shop.token"}}, ir.DecidedByPredicate, "UpToDate"),
-		classify("shop.Logged", ir.StatesSubject{States: []string{"shop.token"}}, ir.DecidedByType, "In"),
+		*state("shop.items", ir.Array(ir.String())),
+		*state("shop.token", ir.Optional(ir.String())),
+		*state("shop.title", ir.String()),
+		*classify("shop.Sync", ir.StatesSubject{States: []string{"shop.items", "shop.token"}}, ir.DecidedPredicate, "UpToDate"),
+		*classify("shop.Logged", ir.StatesSubject{States: []string{"shop.token"}}, ir.DecidedType, "In"),
 		// 効果: 組み込みの効果 → その基底の状態、基底の状態の遷移 → その基底の状態、述語で決まる状態の分類の遷移 → その分類の単位、
 		// 型で決まる状態の分類の遷移 → ただ一つの対象の状態
-		effect("shop.login", tr("shop.Logged")),
-		effect("shop.addItem", ir.BuiltinTarget{State: "shop.items", Operation: ir.OpPost}, param("item", ir.String())),
-		effect("shop.clear", tr("shop.items")),
-		effect("shop.sync", tr("shop.Sync")),
-		effect("shop.unused", ir.BuiltinTarget{State: "shop.token", Operation: ir.OpDelete}), // どの配線も呼ばない効果も出す
+		*effect("shop.login", tr("shop.Logged")),
+		*effect("shop.addItem", ir.BuiltinTarget{State: "shop.items", Operation: ir.OpPost}, param("item", ir.String())),
+		*effect("shop.clear", tr("shop.items")),
+		*effect("shop.sync", tr("shop.Sync")),
+		*effect("shop.unused", ir.BuiltinTarget{State: "shop.token", Operation: ir.OpDelete}), // どの配線も呼ばない効果も出す
 		// read: Read.state の単位（宣言順）。どの配線も呼ばない read も出す
-		read("shop.second", "shop.items", ir.Array(ir.String())),
-		read("shop.itemByName", "shop.items", ir.Optional(ir.String()), param("name", ir.String())),
-		read("shop.heading", "shop.title", ir.Int()),
+		*read("shop.second", "shop.items", ir.Array(ir.String())),
+		*read("shop.itemByName", "shop.items", ir.Optional(ir.String()), param("name", ir.String())),
+		*read("shop.heading", "shop.title", ir.Int()),
 		// 直に呼ぶ組み込みの効果: 呼んだ順によらず post、put、delete の順。同じ操作を二度呼んでも一つ
-		with(op("shop.wire", nil), wired(callDirect("shop.token", ir.OpDelete), callDirect("shop.token", ir.OpPost),
+		*with(op("shop.wire", nil), wired(callDirect("shop.token", ir.OpDelete), callDirect("shop.token", ir.OpPost),
 			callDirect("shop.token", ir.OpDelete), callDirect("shop.title", ir.OpPut), callRead("shop.itemByName"), callEffect("shop.addItem"),
 			matchBy("nullable", armDirect("shop.token", ir.OpPut, ir.CaseSome)))),
 		// 単位の対象でない配線が直に呼ぶものは、数えない
-		with(op("shop.outside", nil), inFile("batch.hozo"), wired(callDirect("shop.items", ir.OpPost))),
+		*with(op("shop.outside", nil), inFile("batch.hozo"), wired(callDirect("shop.items", ir.OpPost))),
 	))
 	v.Files = []string{"shop.hozo"}
 	s := ShapeOf(v)
@@ -269,25 +269,25 @@ func TestSignatureIgnoresPurity(t *testing.T) {
 // plugins/go/spec/go.hozo の Requirement.Ports の「別の名前空間の op」、Requirement.Ports の「New」: 単位の対象の配線が呼ぶ別の名前空間ごとに口が一つ。メソッドは、呼ぶものだけを
 // 相手の宣言順に。New の引数は、leaves、状態の単位、分類の述語（FQN の辞書順）、別の名前空間（FQN の辞書順）、seams。
 func TestShapeDepsAndNew(t *testing.T) {
-	kind := classify("type.Kind", ir.TypeSubject{Type: ir.String()}, ir.DecidedByPredicate, "A")
-	byType := classify("type.Present", ir.TypeSubject{Type: ir.Optional(ir.String())}, ir.DecidedByType, "Some")
+	kind := classify("type.Kind", ir.TypeSubject{Type: ir.String()}, ir.DecidedPredicate, "A")
+	byType := classify("type.Present", ir.TypeSubject{Type: ir.Optional(ir.String())}, ir.DecidedType, "Some")
 	v := viewOf("server",
 		namespace("server",
-			state("server.type", ir.String()),   // New の引数の名前は type_（Go の予約語）
-			state("server.Leaves", ir.String()), // leaves と当たる → leaves_
-			classify("server.Own", ir.OpSubject{Op: "server.leaf", Type: ir.String()}, ir.DecidedByPredicate, "X"),
-			classify("server.Unused", ir.TypeSubject{Type: ir.String()}, ir.DecidedByPredicate, "X"),
-			with(op("server.leaf", ir.String()), internal()),
-			with(op("server.run", nil), decorated("rate.limited"),
+			*state("server.type", ir.String()),   // New の引数の名前は type_（Go の予約語）
+			*state("server.Leaves", ir.String()), // leaves と当たる → leaves_
+			*classify("server.Own", ir.OpSubject{Op: "server.leaf", Type: ir.String()}, ir.DecidedPredicate, "X"),
+			*classify("server.Unused", ir.TypeSubject{Type: ir.String()}, ir.DecidedPredicate, "X"),
+			*with(op("server.leaf", ir.String()), internal()),
+			*with(op("server.run", nil), decorated("rate.limited"),
 				wired(call("store.b"), call("shop.admin.ban"), call("store.a"), call("server.leaf"), call("store.b"),
 					matchBy("type.Kind", armCall("mailer.send", "A")), matchBy("server.Own"), matchBy("type.Present"), matchBy("nullable"))),
-			with(op("server.outside", nil), inFile("batch.hozo"), wired(call("other.x"), matchBy("server.Unused"))),
+			*with(op("server.outside", nil), inFile("batch.hozo"), wired(call("other.x"), matchBy("server.Unused"))),
 		),
-		namespace("store", op("store.a", nil), op("store.unused", nil), op("store.b", nil)),
-		namespace("shop.admin", op("shop.admin.ban", nil)),
-		namespace("mailer", op("mailer.send", nil)),
-		namespace("other", op("other.x", nil)),
-		namespace("type", kind, byType),
+		namespace("store", *op("store.a", nil), *op("store.unused", nil), *op("store.b", nil)),
+		namespace("shop.admin", *op("shop.admin.ban", nil)),
+		namespace("mailer", *op("mailer.send", nil)),
+		namespace("other", *op("other.x", nil)),
+		namespace("type", *kind, *byType),
 	)
 	v.Files = []string{"server.hozo"}
 	v.Config.Seams = map[string]string{"rate.limited": "go-ratelimit"}
@@ -313,26 +313,26 @@ func TestShapeDepsAndNew(t *testing.T) {
 		t.Errorf("States の Param = %q, %q", s.States[0].Param, s.States[1].Param)
 	}
 	// 引数が一つもない出力
-	if s := ShapeOf(viewOf("type", namespace("type", model("type.User")))); len(s.New) != 0 || len(s.Ops) != 0 {
+	if s := ShapeOf(viewOf("type", namespace("type", *model("type.User")))); len(s.New) != 0 || len(s.Ops) != 0 {
 		t.Errorf("型だけの名前空間: %+v", s)
 	}
 	// 分けた出力では、引数の名前に inner を使わない（入口の New が inner.New を呼ぶ）
-	v = viewOf("a", namespace("a", state("a.inner", ir.String()), with(op("a.f", nil), internal())))
+	v = viewOf("a", namespace("a", *state("a.inner", ir.String()), *with(op("a.f", nil), internal())))
 	if s := ShapeOf(v); s.New[1].Name != "inner_" {
 		t.Errorf("分けた出力の状態 inner の引数 = %+v", s.New)
 	}
-	v = viewOf("a", namespace("a", state("a.inner", ir.String()), op("a.f", nil)))
+	v = viewOf("a", namespace("a", *state("a.inner", ir.String()), *op("a.f", nil)))
 	if s := ShapeOf(v); s.New[1].Name != "inner" {
 		t.Errorf("分けない出力の状態 inner の引数 = %+v", s.New)
 	}
 	// 引数の名前に ops を使わない（New の本体が、構造体 ops のリテラルを書く）。状態でも、別の名前空間でも
-	v = viewOf("a", namespace("a", state("a.ops", ir.String()), op("a.f", nil)))
+	v = viewOf("a", namespace("a", *state("a.ops", ir.String()), *op("a.f", nil)))
 	if s := ShapeOf(v); s.New[1].Name != "ops_" || s.States[0].Param != "ops_" {
 		t.Errorf("状態 ops の引数 = %+v", s.New)
 	}
 	v = viewOf("a",
-		namespace("a", with(op("a.f", nil), wired(call("ops.run")))),
-		namespace("ops", with(op("ops.run", nil), decorated("t.mark"))))
+		namespace("a", *with(op("a.f", nil), wired(call("ops.run")))),
+		namespace("ops", *with(op("ops.run", nil), decorated("t.mark"))))
 	if s := ShapeOf(v); len(s.New) != 1 || s.New[0].Name != "ops_" || s.Deps[0].Param != "ops_" {
 		t.Errorf("別の名前空間 ops の引数 = %+v", s.New)
 	}
@@ -344,23 +344,23 @@ func TestShapeSeams(t *testing.T) {
 	v := viewOf("server",
 		namespace("server",
 			// 配線に、二つの継ぎ目と、間の継ぎ目を持たないデコレータ
-			with(op("server.foo", nil), decorated("trace.span", "x.mark", "rate.limited"), wired(call("server.leaf"), call("store.find"))),
+			*with(op("server.foo", nil), decorated("trace.span", "x.mark", "rate.limited"), wired(call("server.leaf"), call("store.find"))),
 			// 葉: 中身は口のメソッドのまま（名前を変えない）
-			with(op("server.leaf", nil), decorated("rate.limited"), internal()),
+			*with(op("server.leaf", nil), decorated("rate.limited"), internal()),
 			// never を返す op
-			with(op("server.gone", ir.Never()), decorated("rate.limited"), throwing("server.Gone")),
+			*with(op("server.gone", ir.Never()), decorated("rate.limited"), throwing("server.Gone")),
 			// デコレータが reads を運ぶ葉（置き場は Leaves のまま）
-			with(op("server.find", nil), decorated("trace.span"), carryingReads("server.items")),
-			state("server.items", ir.Array(ir.String())),
+			*with(op("server.find", nil), decorated("trace.span"), carryingReads("server.items")),
+			*state("server.items", ir.Array(ir.String())),
 			// 単位の継ぎ目にないデコレータだけ
-			with(op("server.plain", nil), decorated("x.mark")),
+			*with(op("server.plain", nil), decorated("x.mark")),
 			// 単位の対象でない op（本体のない op として出すもの）は、継ぎ目を持たない
-			with(op("server.outside", nil), decorated("rate.limited"), inFile("batch.hozo")),
-			with(op("server.caller", nil), wired(call("server.outside"))),
-			exception("server.Gone"),
+			*with(op("server.outside", nil), decorated("rate.limited"), inFile("batch.hozo")),
+			*with(op("server.caller", nil), wired(call("server.outside"))),
+			*exception("server.Gone"),
 		),
 		// 別の名前空間の op のデコレータは、呼ぶ側には出さない
-		namespace("store", with(op("store.find", nil), decorated("rate.limited"))),
+		namespace("store", *with(op("store.find", nil), decorated("rate.limited"))),
 	)
 	v.Files = []string{"server.hozo", "store.hozo"}
 	v.Config.Seams = map[string]string{"rate.limited": "go-ratelimit", "trace.span": "go-trace", "never.used": "go-x"}
@@ -444,34 +444,34 @@ func TestCheckedParams(t *testing.T) {
 		param("byState", on(order, "app.Backlog", "Calm")))
 	v := viewOf("app",
 		namespace("app",
-			model("app.Order"), state("app.orders", ir.Array(order)), e,
-			effect("app.keep", ir.BuiltinTarget{State: "app.orders", Operation: ir.OpPost}, param("order", order)),
-			classify("app.Stage", ir.TypeSubject{Type: order}, ir.DecidedByPredicate, "Draft", "Sent", "Done"),
-			classify("app.Known", ir.TypeSubject{Type: ir.Optional(order)}, ir.DecidedByType, "Found", "Missing"),
-			classify("app.Lookup", ir.OpSubject{Op: "app.find", Type: ir.Optional(order)}, ir.DecidedByPredicate, "Hit", "Miss"),
-			classify("app.Backlog", ir.StatesSubject{States: []string{"app.orders"}}, ir.DecidedByPredicate, "Calm", "Rush"),
-			op("app.find", ir.Optional(order)),
+			*model("app.Order"), *state("app.orders", ir.Array(order)), *e,
+			*effect("app.keep", ir.BuiltinTarget{State: "app.orders", Operation: ir.OpPost}, param("order", order)),
+			*classify("app.Stage", ir.TypeSubject{Type: order}, ir.DecidedPredicate, "Draft", "Sent", "Done"),
+			*classify("app.Known", ir.TypeSubject{Type: ir.Optional(order)}, ir.DecidedType, "Found", "Missing"),
+			*classify("app.Lookup", ir.OpSubject{Op: "app.find", Type: ir.Optional(order)}, ir.DecidedPredicate, "Hit", "Miss"),
+			*classify("app.Backlog", ir.StatesSubject{States: []string{"app.orders"}}, ir.DecidedPredicate, "Calm", "Rush"),
+			*op("app.find", ir.Optional(order)),
 		),
-		namespace("stock", model("stock.Item"),
-			classify("stock.Level", ir.TypeSubject{Type: ir.Ref("stock.Item")}, ir.DecidedByPredicate, "Plenty", "Out")),
+		namespace("stock", *model("stock.Item"),
+			*classify("stock.Level", ir.TypeSubject{Type: ir.Ref("stock.Item")}, ir.DecidedPredicate, "Plenty", "Out")),
 	)
 	want := []CheckedParam{
 		{Param: "order", Classify: "app.Stage", Cases: []string{"Sent", "Done"}},
 		{Param: "item", Classify: "stock.Level", Cases: []string{"Out"}},
 		{Param: "found", Classify: "app.Lookup", Cases: []string{"Hit"}},
 	}
-	if got := CheckedParams(v.Program, e); !reflect.DeepEqual(got, want) {
+	if got := CheckedParams(&v.Program, e); !reflect.DeepEqual(got, want) {
 		t.Errorf("CheckedParams = %+v\nwant %+v", got, want)
 	}
-	if got := CheckedParams(v.Program, v.Program.Lookup("app.keep").(*ir.Effect)); len(got) != 0 {
+	if got := CheckedParams(&v.Program, ir.Must[ir.Effect](v.Program.Lookup("app.keep"))); len(got) != 0 {
 		t.Errorf("絞り込んだ引数のない効果: %+v", got)
 	}
-	if c, ks, ok := PredicateNarrowing(v.Program, on(order, "app.Stage", "Draft")); !ok || c != "app.Stage" || !reflect.DeepEqual(ks, []string{"Draft"}) {
+	if c, ks, ok := PredicateNarrowing(&v.Program, on(order, "app.Stage", "Draft")); !ok || c != "app.Stage" || !reflect.DeepEqual(ks, []string{"Draft"}) {
 		t.Errorf("PredicateNarrowing = %q, %v, %v", c, ks, ok)
 	}
 	for name, typ := range map[string]ir.Type{"絞り込んでいない型": order, "型で決まる分類": on(order, "app.Known", "Found"),
 		"状態の分類": on(order, "app.Backlog", "Calm"), "並びの中": ir.Array(on(order, "app.Stage", "Sent")), "型がない": nil} {
-		if _, _, ok := PredicateNarrowing(v.Program, typ); ok {
+		if _, _, ok := PredicateNarrowing(&v.Program, typ); ok {
 			t.Errorf("%s: PredicateNarrowing が ok", name)
 		}
 	}

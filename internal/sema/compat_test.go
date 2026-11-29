@@ -334,16 +334,16 @@ func TestNarrowable(t *testing.T) {
 		ok   bool
 		by   ir.NarrowBy
 	}{
-		{"optional(T) を T に", ir.Optional(user), user, true, ir.NarrowByPresence},
-		{"union をアームの型に", page, user, true, ir.NarrowByVariant},
-		{"optional(union) をアームの型に（型では決まらない）", ir.Optional(page), other, true, ir.NarrowByPredicate},
-		{"string を scalar に", ir.String(), email, true, ir.NarrowByPredicate},
-		{"string? を scalar に", ir.Optional(ir.String()), email, true, ir.NarrowByPredicate},
-		{"対象と同じ型に", user, user, true, ir.NarrowByPredicate},
-		{"絞り込まれた型（case）に", user, ir.Case("a.C", []string{"A"}, user), true, ir.NarrowByPredicate},
-		{"関係のない型には絞り込めない", user, other, false, ""},
-		{"union のアームでない型", page, email, false, ""},
-		{"広い型には絞り込めない", user, ir.Optional(user), false, ""},
+		{"optional(T) を T に", ir.Optional(user), user, true, ir.NarrowPresence},
+		{"union をアームの型に", page, user, true, ir.NarrowVariant},
+		{"optional(union) をアームの型に（型では決まらない）", ir.Optional(page), other, true, ir.NarrowPredicate},
+		{"string を scalar に", ir.String(), email, true, ir.NarrowPredicate},
+		{"string? を scalar に", ir.Optional(ir.String()), email, true, ir.NarrowPredicate},
+		{"対象と同じ型に", user, user, true, ir.NarrowPredicate},
+		{"絞り込まれた型（case）に", user, ir.Case("a.C", []string{"A"}, user), true, ir.NarrowPredicate},
+		{"関係のない型には絞り込めない", user, other, false, nil},
+		{"union のアームでない型", page, email, false, nil},
+		{"広い型には絞り込めない", user, ir.Optional(user), false, nil},
 	}
 	for _, c := range cases {
 		if got := a.narrowable(c.s, c.t); got != c.ok {
@@ -551,7 +551,7 @@ namespace a {
 	}
 	for _, ns := range res.Program.Namespaces {
 		for _, d := range ns.Decls {
-			if op, ok := d.(*ir.Op); ok && op.Body != nil {
+			if op, ok := ir.As[ir.Op](d); ok && op.Body != nil {
 				walk(op.Name, op.Body.Statements)
 			}
 		}

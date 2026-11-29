@@ -2,7 +2,6 @@ package tests
 
 import (
 	"bytes"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"sort"
@@ -81,7 +80,7 @@ func TestPluginViewFixtures(t *testing.T) {
 				}
 				sort.Strings(names)
 				for _, ns := range names {
-					data, err := json.Marshal(views[ns])
+					data, err := ir.Marshal(views[ns])
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -165,7 +164,7 @@ func TestPluginSpecFixtures(t *testing.T) {
 				if len(spec.Namespaces) != 0 {
 					t.Errorf("単位のない仕様の spec.namespaces が、空でない: %v", spec.Namespaces)
 				}
-				data, err := json.Marshal(spec)
+				data, err := ir.Marshal(spec)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -205,18 +204,18 @@ func samplePluginPath(t *testing.T, dir string) string {
 func splitRoundTrip(t *testing.T, v *ir.View, want []byte) {
 	t.Helper()
 	spec, out := v.Split()
-	specJSON, err := json.Marshal(spec)
+	specJSON, err := ir.Marshal(spec)
 	if err != nil {
 		t.Fatal(err)
 	}
-	outJSON, err := json.Marshal(out)
+	outJSON, err := ir.Marshal(out)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if bytes.Contains(specJSON, []byte(`$`+`"`)) && bytes.Contains(specJSON, []byte(`"name":"`+v.Viewer+`.`)) {
 		for i := range spec.Program.Namespaces {
 			for _, d := range spec.Program.Namespaces[i].Decls {
-				if m, ok := d.(*ir.Model); ok && m.SynthesizedFrom != "" && strings.Contains(m.Name, "$") {
+				if m, ok := ir.As[ir.Model](d); ok && m.SynthesizedFrom != nil && strings.Contains(m.Name, "$") {
 					t.Errorf("%s: Spec の Program に、合成した model %s が残っている", v.Viewer, m.Name)
 				}
 			}
@@ -224,13 +223,13 @@ func splitRoundTrip(t *testing.T, v *ir.View, want []byte) {
 	}
 	var spec2 ir.Spec
 	var out2 ir.OutputView
-	if err := json.Unmarshal(specJSON, &spec2); err != nil {
+	if err := ir.Unmarshal(specJSON, &spec2); err != nil {
 		t.Fatalf("%s: Spec を読み直せない: %v", v.Viewer, err)
 	}
-	if err := json.Unmarshal(outJSON, &out2); err != nil {
+	if err := ir.Unmarshal(outJSON, &out2); err != nil {
 		t.Fatalf("%s: OutputView を読み直せない: %v", v.Viewer, err)
 	}
-	got, err := json.Marshal(spec2.View(&out2))
+	got, err := ir.Marshal(spec2.View(&out2))
 	if err != nil {
 		t.Fatal(err)
 	}

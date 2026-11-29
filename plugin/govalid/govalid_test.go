@@ -9,25 +9,26 @@ import (
 // このファイルは plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の規則の各行を、手で組み立てた小さな IR で確かめる
 // （docs/testing.md「単体テスト」の `plugin/govalid`）。
 
-func decl(fqn string, decorators ...string) ir.DeclBase {
-	b := ir.DeclBase{Name: fqn}
+// applied は、デコレータ decorators（FQN）の適用の列。
+func applied(decorators ...string) []ir.Application {
+	var out []ir.Application
 	for _, d := range decorators {
-		b.Decorators = append(b.Decorators, ir.Application{Decorator: d})
+		out = append(out, ir.Application{Decorator: d})
 	}
-	return b
+	return out
 }
 
 func scalar(fqn string, base ir.Type, decorators ...string) *ir.Scalar {
-	return &ir.Scalar{DeclBase: decl(fqn, decorators...), Base: base}
+	return &ir.Scalar{Name: fqn, Decorators: applied(decorators...), Base: base}
 }
 
 func model(fqn string, fields ...ir.Field) *ir.Model {
-	return &ir.Model{DeclBase: decl(fqn), Fields: fields}
+	return &ir.Model{Name: fqn, Fields: fields}
 }
 
 // index は、インデックスの model（docs/types.md「インデックスの model」）。
 func index(fqn string, key, value ir.Type) *ir.Model {
-	return &ir.Model{DeclBase: decl(fqn), Index: &ir.ModelIndex{Name: "name", Key: key, Value: value}}
+	return &ir.Model{Name: fqn, Index: &ir.ModelIndex{Name: "name", Key: key, Value: value}}
 }
 
 func field(name string, t ir.Type, decorators ...string) ir.Field {
@@ -50,61 +51,61 @@ func TestHasValidate(t *testing.T) {
 	p := program(map[string][]ir.Decl{
 		"type": {
 			// 1: @valid.* が付いた scalar
-			scalar("type.Email", ir.String(), "valid.format"),
+			*scalar("type.Email", ir.String(), "valid.format"),
 			// 標準でない valid の制約（ほかのプラグインの語彙が足したもの）も、@valid.* の一つ（使われていれば、go-valid が GOVALID-5 を返す）
-			scalar("type.Code", ir.String(), "valid.checkDigit"),
+			*scalar("type.Code", ir.String(), "valid.checkDigit"),
 			// valid の語彙でないデコレータは数えない（名前空間 valid.sub、valid で始まるだけの名前空間、グローバル）
-			scalar("type.Plain", ir.String(), "db.key", "valid.sub.x", "validx.min", "valid"),
+			*scalar("type.Plain", ir.String(), "db.key", "valid.sub.x", "validx.min", "valid"),
 			// 2: 元の型が Validate を持つ scalar。その先も
-			scalar("type.WorkEmail", ir.Ref("type.Email")),
-			scalar("type.BossEmail", ir.Ref("type.WorkEmail")),
-			scalar("type.PlainId", ir.Ref("type.Plain")),
+			*scalar("type.WorkEmail", ir.Ref("type.Email")),
+			*scalar("type.BossEmail", ir.Ref("type.WorkEmail")),
+			*scalar("type.PlainId", ir.Ref("type.Plain")),
 		},
 		"app": {
 			// 3: @valid.* が付いたフィールドを持つ model
-			model("app.Named", field("name", ir.String(), "valid.length")),
-			model("app.Marked", field("id", ir.String(), "db.key")),
+			*model("app.Named", field("name", ir.String(), "valid.length")),
+			*model("app.Marked", field("id", ir.String(), "db.key")),
 			// 4: Validate を持つ型をフィールドの型に持つ model。optional、array、インデックスの model の値を通して見る
-			model("app.Direct", field("email", ir.Ref("type.Email"))),
-			model("app.Opt", field("email", ir.Optional(ir.Ref("type.Email")))),
-			model("app.List", field("emails", ir.Array(ir.Ref("type.Email")))),
-			model("app.Map", field("emails", ir.Ref("app.Emails"))),
-			model("app.Deep", field("x", ir.Optional(ir.Array(ir.Ref("app.NamedLists"))))),
+			*model("app.Direct", field("email", ir.Ref("type.Email"))),
+			*model("app.Opt", field("email", ir.Optional(ir.Ref("type.Email")))),
+			*model("app.List", field("emails", ir.Array(ir.Ref("type.Email")))),
+			*model("app.Map", field("emails", ir.Ref("app.Emails"))),
+			*model("app.Deep", field("x", ir.Optional(ir.Array(ir.Ref("app.NamedLists"))))),
 			// インデックスのキーは見ない（値だけ）
-			model("app.Keyed", field("byEmail", ir.Ref("app.ByEmail"))),
+			*model("app.Keyed", field("byEmail", ir.Ref("app.ByEmail"))),
 			// インデックスの model そのものは、Validate を持たない（値を回すのは、それをフィールドの型に持つ model）
-			index("app.Emails", ir.String(), ir.Ref("type.Email")),
-			index("app.NamedLists", ir.String(), ir.Array(ir.Optional(ir.Ref("app.Named")))),
-			index("app.ByEmail", ir.Ref("type.Email"), ir.String()),
+			*index("app.Emails", ir.String(), ir.Ref("type.Email")),
+			*index("app.NamedLists", ir.String(), ir.Array(ir.Optional(ir.Ref("app.Named")))),
+			*index("app.ByEmail", ir.Ref("type.Email"), ir.String()),
 			// インデックスの model だけを辿って、自分に戻る（値を持たない循環）: 止まる
-			index("app.Tree", ir.String(), ir.Ref("app.Tree")),
-			model("app.Forest", field("root", ir.Ref("app.Tree"))),
-			model("app.NoCheck", field("id", ir.Ref("type.PlainId")), field("at", ir.Datetime()), field("m", ir.Ref("app.Marked"))),
+			*index("app.Tree", ir.String(), ir.Ref("app.Tree")),
+			*model("app.Forest", field("root", ir.Ref("app.Tree"))),
+			*model("app.NoCheck", field("id", ir.Ref("type.PlainId")), field("at", ir.Datetime()), field("m", ir.Ref("app.Marked"))),
 			// 当たるものがなくなるまで繰り返す: 順に辿る model と、互いを参照する model
-			model("app.Outer", field("mid", ir.Ref("app.Mid"))),
-			model("app.Mid", field("inner", ir.Array(ir.Ref("app.Named")))),
-			model("app.Ping", field("pong", ir.Optional(ir.Ref("app.Pong")))),
-			model("app.Pong", field("ping", ir.Optional(ir.Ref("app.Ping"))), field("n", ir.Int(), "valid.min")),
-			model("app.Loop", field("self", ir.Optional(ir.Ref("app.Loop")))),
+			*model("app.Outer", field("mid", ir.Ref("app.Mid"))),
+			*model("app.Mid", field("inner", ir.Array(ir.Ref("app.Named")))),
+			*model("app.Ping", field("pong", ir.Optional(ir.Ref("app.Pong")))),
+			*model("app.Pong", field("ping", ir.Optional(ir.Ref("app.Ping"))), field("n", ir.Int(), "valid.min")),
+			*model("app.Loop", field("self", ir.Optional(ir.Ref("app.Loop")))),
 			// union と exception は Validate を持たない。
 			// 5: union をフィールドの型（通して見たもの）に持つ model は、アームの型のどれかが、Validate を持つ型への ref なら、持つ
-			&ir.Union{DeclBase: decl("app.Contact"), Variant: ir.UnionArms, Arms: []ir.UnionArm{{Name: "Mail", Type: ir.Ref("type.Email")}}},
-			model("app.Holder", field("contact", ir.Ref("app.Contact"))),
-			model("app.Holders", field("contacts", ir.Array(ir.Optional(ir.Ref("app.Contact"))))),
+			ir.Union{Name: "app.Contact", Variant: ir.UnionArms, Arms: []ir.UnionArm{{Name: "Mail", Type: ir.Ref("type.Email")}}},
+			*model("app.Holder", field("contact", ir.Ref("app.Contact"))),
+			*model("app.Holders", field("contacts", ir.Array(ir.Optional(ir.Ref("app.Contact"))))),
 			// アームの型が、ref でない（配列）か、Validate を持たない型なら、それだけでは持たない
-			&ir.Union{DeclBase: decl("app.Loose"), Variant: ir.UnionArms, Arms: []ir.UnionArm{
+			ir.Union{Name: "app.Loose", Variant: ir.UnionArms, Arms: []ir.UnionArm{
 				{Name: "Many", Type: ir.Array(ir.Ref("type.Email"))}, {Name: "Plain", Type: ir.Ref("type.Plain")}}},
-			model("app.LooseHolder", field("loose", ir.Ref("app.Loose"))),
+			*model("app.LooseHolder", field("loose", ir.Ref("app.Loose"))),
 			// 例外は、引数の型が Validate を持つ型でも（scalar、model、包まれた型）、持たない
-			&ir.Exception{DeclBase: decl("app.Bad"), Params: []ir.OpParam{{Name: "value", Type: ir.Ref("app.Named")}}},
-			&ir.Exception{DeclBase: decl("app.Bad3"), Params: []ir.OpParam{
+			ir.Exception{Name: "app.Bad", Params: []ir.OpParam{{Name: "value", Type: ir.Ref("app.Named")}}},
+			ir.Exception{Name: "app.Bad3", Params: []ir.OpParam{
 				{Name: "email", Type: ir.Ref("type.Email")}, {Name: "named", Type: ir.Optional(ir.Ref("app.Named"))}, {Name: "list", Type: ir.Array(ir.Ref("app.Direct"))}}},
 			// その場で書いた model（合成した model。ユニオンのアーム）は、普通の model
-			&ir.Model{DeclBase: decl("app.Page.Ready"), SynthesizedFrom: "app.Page", Fields: []ir.Field{field("n", ir.Int(), "valid.max")}},
-			&ir.Exception{DeclBase: decl("app.Bad2"), Params: []ir.OpParam{{Name: "n", Type: ir.Int()}}},
+			ir.Model{Name: "app.Page.Ready", SynthesizedFrom: ir.Opt("app.Page"), Fields: []ir.Field{field("n", ir.Int(), "valid.max")}},
+			ir.Exception{Name: "app.Bad2", Params: []ir.OpParam{{Name: "n", Type: ir.Int()}}},
 			// View が見る側のために合成した model（synthesizedFrom が op の FQN）は、Go の型にならないので持たない
-			&ir.Op{DeclBase: decl("app.send")},
-			&ir.Model{DeclBase: decl("app.send$in"), SynthesizedFrom: "app.send", Fields: []ir.Field{field("email", ir.Ref("type.Email"))}},
+			ir.Op{Name: "app.send"},
+			ir.Model{Name: "app.send$in", SynthesizedFrom: ir.Opt("app.send"), Fields: []ir.Field{field("email", ir.Ref("type.Email"))}},
 		},
 	}, "type", "app")
 
@@ -134,11 +135,11 @@ func TestHasValidate(t *testing.T) {
 // 継承した model は、展開済みのフィールド（受け継いだデコレータを含む）で判定する。
 func TestHasValidateExtends(t *testing.T) {
 	p := program(map[string][]ir.Decl{"app": {
-		model("app.User", field("name", ir.String(), "valid.length"), field("hash", ir.String())),
-		&ir.Model{DeclBase: decl("app.Public"), Extends: &ir.ModelExtends{Base: "app.User", Removed: []string{"hash"}},
+		*model("app.User", field("name", ir.String(), "valid.length"), field("hash", ir.String())),
+		ir.Model{Name: "app.Public", Extends: &ir.ModelExtends{Base: "app.User", Removed: []string{"hash"}},
 			Fields: []ir.Field{field("name", ir.String(), "valid.length")}},
 		// 制約の付いたフィールドをなくした model は、もう持たない
-		&ir.Model{DeclBase: decl("app.Bare"), Extends: &ir.ModelExtends{Base: "app.User", Removed: []string{"name"}},
+		ir.Model{Name: "app.Bare", Extends: &ir.ModelExtends{Base: "app.User", Removed: []string{"name"}},
 			Fields: []ir.Field{field("hash", ir.String())}},
 	}}, "app")
 	for fqn, w := range map[string]bool{"app.User": true, "app.Public": true, "app.Bare": false} {
@@ -152,7 +153,7 @@ func TestHasValidateExtends(t *testing.T) {
 // Validate を呼べるのは、その名前空間の型の置き場（docs/config.md「型の置き場」）の単位が go-valid を並べているときだけ。
 func TestUnlisted(t *testing.T) {
 	conf := func(index int, base string, transpilers ...string) ir.NamespaceConfig {
-		return ir.NamespaceConfig{Index: index, Language: "go", Base: base, Transpilers: transpilers}
+		return ir.NamespaceConfig{Index: int64(index), Language: "go", Base: base, Transpilers: transpilers}
 	}
 	view := &ir.View{
 		Viewer: "app",

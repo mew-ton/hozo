@@ -191,7 +191,7 @@ func (e *emitter) hasLiteralField(t ir.Type, seen map[string]bool) bool {
 	case ir.CaseType:
 		return e.hasLiteralField(x.Of, seen)
 	case ir.RefType:
-		if d, ok := e.p.Lookup(x.Target).(*ir.Model); ok && !seen[d.Name] {
+		if d, ok := ir.As[ir.Model](e.p.Lookup(x.Target)); ok && !seen[d.Name] {
 			seen[d.Name] = true
 			for _, f := range d.Fields {
 				if _, direct := f.Type.(ir.LiteralType); direct || e.hasLiteralField(f.Type, seen) {
@@ -217,9 +217,9 @@ func (e *emitter) hasUnion(t ir.Type, seen map[string]bool) bool {
 		return e.hasUnion(x.Of, seen)
 	case ir.RefType:
 		switch d := e.p.Lookup(x.Target).(type) {
-		case *ir.Union:
+		case ir.Union:
 			return true
-		case *ir.Model:
+		case ir.Model:
 			if seen[d.Name] {
 				return false
 			}

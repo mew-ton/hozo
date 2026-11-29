@@ -57,15 +57,15 @@ func (g *generator) scalarsIn(t ir.Type, visited map[string]bool) {
 		}
 		visited[x.Target] = true
 		switch d := g.p.Lookup(x.Target).(type) {
-		case *ir.Scalar:
-			if core, ok := g.timeCore(d); ok {
-				g.scalars = append(g.scalars, wireScalar{decl: d, core: core})
+		case ir.Scalar:
+			if core, ok := g.timeCore(&d); ok {
+				g.scalars = append(g.scalars, wireScalar{decl: &d, core: core})
 			}
-		case *ir.Union:
+		case ir.Union:
 			for _, a := range d.Arms {
 				g.scalarsIn(a.Type, visited)
 			}
-		case *ir.Model:
+		case ir.Model:
 			for _, f := range d.Fields {
 				g.scalarsIn(f.Type, visited)
 			}
@@ -86,16 +86,16 @@ func (g *generator) timeCore(s *ir.Scalar) (ir.CoreName, bool) {
 			case ir.CoreDatetime, ir.CoreDate, ir.CoreTime:
 				return x.Name, true
 			}
-			return "", false
+			return nil, false
 		case ir.RefType:
-			next, ok := g.p.Lookup(x.Target).(*ir.Scalar)
+			next, ok := ir.As[ir.Scalar](g.p.Lookup(x.Target))
 			if !ok || seen[x.Target] {
-				return "", false
+				return nil, false
 			}
 			seen[x.Target] = true
 			base = next.Base
 		default:
-			return "", false
+			return nil, false
 		}
 	}
 }

@@ -2,7 +2,6 @@ package gobase
 
 import (
 	"bytes"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -15,8 +14,8 @@ import (
 
 // coverOutput は、カバレッジの要求の outputs の一つ: 出力先 dir の、モジュール module の出力の設定。
 func coverOutput(index int, dir, module string) ir.NamespaceConfig {
-	c := ir.NamespaceConfig{Index: index, Language: "go", Base: "go", Out: dir, Dir: dir, Transpilers: []string{"go"},
-		Options: map[string]map[string]any{}, Seams: map[string]string{}}
+	c := ir.NamespaceConfig{Index: int64(index), Language: "go", Base: "go", Out: dir, Dir: dir, Transpilers: []string{"go"},
+		Options: ir.TranspilerOptions{}, Seams: ir.Seams{}}
 	if module != "" {
 		c.Options["go"] = map[string]any{"module": module}
 	}
@@ -89,7 +88,7 @@ func coverageLines(t *testing.T) {
 func TestCoverageHandler(t *testing.T) {
 	h := Handler{}
 	request := func(content string) string {
-		data, err := json.Marshal(plugin.CoverageRequest{Protocol: ir.Version, Direction: "coverage",
+		data, err := ir.Marshal(plugin.CoverageRequest{Protocol: ir.Version, Direction: "coverage",
 			Coverage: plugin.File{Path: "cover.out", Content: content}, Files: []string{"gen/x/xtest/leaves.go"},
 			Outputs: []ir.NamespaceConfig{coverOutput(1, "gen/x", "example.com/shop")}})
 		if err != nil {

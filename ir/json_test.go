@@ -13,19 +13,19 @@ import (
 // 読んだ値が元と等しく（nil の列の規約で）、二度目のバイト列が一度目と同じことを確かめる。
 func roundTrip(t *testing.T, v any) []byte {
 	t.Helper()
-	b, err := json.Marshal(v)
+	b, err := Marshal(v)
 	if err != nil {
 		t.Fatalf("marshal %T: %v", v, err)
 	}
 	got := reflect.New(reflect.TypeOf(v)).Interface()
-	if err := json.Unmarshal(b, got); err != nil {
+	if err := Unmarshal(b, got); err != nil {
 		t.Fatalf("unmarshal %T: %v\n%s", v, err, b)
 	}
 	gotV := reflect.ValueOf(got).Elem().Interface()
-	if !reflect.DeepEqual(gotV, v) {
+	if !sameValue(reflect.ValueOf(gotV), reflect.ValueOf(v)) {
 		t.Errorf("%T: round trip differs\nwant %#v\ngot  %#v\njson %s", v, v, gotV, b)
 	}
-	b2, err := json.Marshal(gotV)
+	b2, err := Marshal(gotV)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,23 +35,80 @@ func roundTrip(t *testing.T, v any) []byte {
 	return b
 }
 
-// unionRoundTrip は interface の値を単独で書き、Unmarshal* で読み戻す。
-func unionRoundTrip[I any](t *testing.T, v I, dec func([]byte) (I, error), wantJSON string) {
+// unionRoundTrip は union（インターフェースの型 I）の値を単独で書き、読み戻す。
+func unionRoundTrip[I any](t *testing.T, v I, wantJSON string) {
 	t.Helper()
-	b, err := json.Marshal(v)
+	b, err := Marshal(v)
 	if err != nil {
 		t.Fatalf("marshal %T: %v", v, err)
 	}
 	if string(b) != wantJSON {
 		t.Errorf("%T: json\nwant %s\ngot  %s", v, wantJSON, b)
 	}
-	got, err := dec(b)
-	if err != nil {
+	var got I
+	if err := Unmarshal(b, &got); err != nil {
 		t.Fatalf("decode %T: %v", v, err)
 	}
-	if !reflect.DeepEqual(got, v) {
+	if !sameValue(reflect.ValueOf(got), reflect.ValueOf(v)) {
 		t.Errorf("%T: round trip differs\nwant %#v\ngot  %#v", v, v, got)
 	}
+}
+
+// sameValue は、二つの値が、同じか。reflect.DeepEqual と違い、空の列と、ない列（nil）、空の写像と、ない写像を、同じとする
+// （docs/ir.md「JSON」: 空の列は、いつも [] で書く。読んだ側で、nil か空かは、決まっていない）。
+func sameValue(a, b reflect.Value) bool {
+	if a.IsValid() != b.IsValid() {
+		return false
+	}
+	if !a.IsValid() {
+		return true
+	}
+	if a.Type() != b.Type() {
+		return false
+	}
+	switch a.Kind() {
+	case reflect.Slice, reflect.Array:
+		if a.Len() != b.Len() {
+			return false
+		}
+		for i := 0; i < a.Len(); i++ {
+			if !sameValue(a.Index(i), b.Index(i)) {
+				return false
+			}
+		}
+		return true
+	case reflect.Map:
+		if a.Len() != b.Len() {
+			return false
+		}
+		for it := a.MapRange(); it.Next(); {
+			other := b.MapIndex(it.Key())
+			if !other.IsValid() || !sameValue(it.Value(), other) {
+				return false
+			}
+		}
+		return true
+	case reflect.Interface, reflect.Pointer:
+		if a.IsNil() || b.IsNil() {
+			return a.IsNil() == b.IsNil()
+		}
+		return sameValue(a.Elem(), b.Elem())
+	case reflect.Struct:
+		for i := 0; i < a.NumField(); i++ {
+			if !sameValue(a.Field(i), b.Field(i)) {
+				return false
+			}
+		}
+		return true
+	}
+	return reflect.DeepEqual(a.Interface(), b.Interface())
+}
+
+// decodeAs は、JSON の data を、union（インターフェースの型 I）の値として読む。
+func decodeAs[I any](data []byte) (I, error) {
+	var v I
+	err := Unmarshal(data, &v)
+	return v, err
 }
 
 func sp() Span { return span("a.hozo", 1, 2, 3, 4) }
@@ -59,22 +116,22 @@ func sp() Span { return span("a.hozo", 1, 2, 3, 4) }
 const spJSON = `"span":{"file":"a.hozo","start":{"line":1,"col":2},"end":{"line":3,"col":4}}`
 
 func TestRoundTripTypes(t *testing.T) {
-	unionRoundTrip(t, String(), UnmarshalType, `{"kind":"core","name":"string"}`)
-	unionRoundTrip(t, Boolean(), UnmarshalType, `{"kind":"core","name":"boolean"}`)
-	unionRoundTrip(t, Int(), UnmarshalType, `{"kind":"core","name":"int"}`)
-	unionRoundTrip(t, Float(), UnmarshalType, `{"kind":"core","name":"float"}`)
-	unionRoundTrip(t, Datetime(), UnmarshalType, `{"kind":"core","name":"datetime"}`)
-	unionRoundTrip(t, Duration(), UnmarshalType, `{"kind":"core","name":"duration"}`)
-	unionRoundTrip(t, Ref("server.User"), UnmarshalType, `{"kind":"ref","target":"server.User"}`)
-	unionRoundTrip(t, Optional(Int()), UnmarshalType, `{"kind":"optional","of":{"kind":"core","name":"int"}}`)
-	unionRoundTrip(t, Array(Optional(Int())), UnmarshalType, `{"kind":"array","of":{"kind":"optional","of":{"kind":"core","name":"int"}}}`)
-	unionRoundTrip(t, Case("s.C", []string{"B", "A"}, Ref("s.T")), UnmarshalType,
+	unionRoundTrip(t, String(), `{"kind":"core","name":"string"}`)
+	unionRoundTrip(t, Boolean(), `{"kind":"core","name":"boolean"}`)
+	unionRoundTrip(t, Int(), `{"kind":"core","name":"int"}`)
+	unionRoundTrip(t, Float(), `{"kind":"core","name":"float"}`)
+	unionRoundTrip(t, Datetime(), `{"kind":"core","name":"datetime"}`)
+	unionRoundTrip(t, Duration(), `{"kind":"core","name":"duration"}`)
+	unionRoundTrip(t, Ref("server.User"), `{"kind":"ref","target":"server.User"}`)
+	unionRoundTrip(t, Optional(Int()), `{"kind":"optional","of":{"kind":"core","name":"int"}}`)
+	unionRoundTrip(t, Array(Optional(Int())), `{"kind":"array","of":{"kind":"optional","of":{"kind":"core","name":"int"}}}`)
+	unionRoundTrip(t, Case("s.C", []string{"B", "A"}, Ref("s.T")),
 		`{"kind":"case","classify":"s.C","cases":["B","A"],"of":{"kind":"ref","target":"s.T"}}`)
 	// cases は空でも [] で出す。
-	unionRoundTrip(t, Case("s.C", nil, Int()), UnmarshalType, `{"kind":"case","classify":"s.C","cases":[],"of":{"kind":"core","name":"int"}}`)
+	unionRoundTrip(t, Case("s.C", nil, Int()), `{"kind":"case","classify":"s.C","cases":[],"of":{"kind":"core","name":"int"}}`)
 	// never は Op.returns にだけ現れる（docs/ir.md「型」）。
-	unionRoundTrip(t, Never(), UnmarshalType, `{"kind":"never"}`)
-	if !IsNever(Never()) || IsNever(Int()) || IsNever(nil) || Never().String() != "never" {
+	unionRoundTrip(t, Never(), `{"kind":"never"}`)
+	if !IsNever(Never()) || IsNever(Int()) || IsNever(nil) || Text(Never()) != "never" {
 		t.Errorf("IsNever / String of never")
 	}
 	if !TypeEqual(Never(), Never()) || TypeEqual(Never(), Int()) {
@@ -83,40 +140,40 @@ func TestRoundTripTypes(t *testing.T) {
 }
 
 func TestRoundTripParamTypes(t *testing.T) {
-	unionRoundTrip(t, ParamType(TypeParam{Types: []Type{Int(), Float()}}), UnmarshalParamType,
+	unionRoundTrip(t, ParamType(TypeParam{Types: []Type{Int(), Float()}}),
 		`{"kind":"type","types":[{"kind":"core","name":"int"},{"kind":"core","name":"float"}]}`)
-	unionRoundTrip(t, ParamType(AnyParam{Of: AnyState}), UnmarshalParamType, `{"kind":"any","of":"state"}`)
+	unionRoundTrip(t, ParamType(AnyParam{Of: AnyState}), `{"kind":"any","of":"state"}`)
 	// 分類のケースの絞り（docs/ir.md「decorator」の CaseKind）: 絞りなし（case of any）、分類の名前、対象の型（never を含む）
-	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{}}), UnmarshalParamType, `{"kind":"any","of":"case","case":{}}`)
-	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{Classify: "a.Actor"}}), UnmarshalParamType, `{"kind":"any","of":"case","case":{"classify":"a.Actor"}}`)
-	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{Subject: Never()}}), UnmarshalParamType, `{"kind":"any","of":"case","case":{"subject":{"kind":"never"}}}`)
-	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{Subject: Optional(Ref("a.Order"))}}), UnmarshalParamType,
+	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{}}), `{"kind":"any","of":"case","case":{}}`)
+	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{Classify: Opt("a.Actor")}}), `{"kind":"any","of":"case","case":{"classify":"a.Actor"}}`)
+	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{Subject: Never()}}), `{"kind":"any","of":"case","case":{"subject":{"kind":"never"}}}`)
+	unionRoundTrip(t, ParamType(AnyParam{Of: AnyClassifyCase, Case: &CaseKind{Subject: Optional(Ref("a.Order"))}}),
 		`{"kind":"any","of":"case","case":{"subject":{"kind":"optional","of":{"kind":"ref","target":"a.Order"}}}}`)
-	unionRoundTrip(t, ParamType(AnyParam{Of: AnyEffect, On: &EffectOn{State: "db", Operation: OpDelete}}), UnmarshalParamType,
+	unionRoundTrip(t, ParamType(AnyParam{Of: AnyEffect, On: &EffectOn{State: "db", Operation: OpDelete}}),
 		`{"kind":"any","of":"effect","on":{"state":"db","operation":"delete"}}`)
 }
 
 func TestRoundTripLiterals(t *testing.T) {
-	unionRoundTrip(t, Literal(StringLiteral{Value: "a\"b"}), UnmarshalLiteral, `{"kind":"string","value":"a\"b"}`)
-	unionRoundTrip(t, Literal(IntLiteral{Value: -9007199254740993}), UnmarshalLiteral, `{"kind":"int","value":-9007199254740993}`)
-	unionRoundTrip(t, Literal(FloatLiteral{Value: 2.5}), UnmarshalLiteral, `{"kind":"float","value":2.5}`)
-	unionRoundTrip(t, Literal(BooleanLiteral{Value: false}), UnmarshalLiteral, `{"kind":"boolean","value":false}`)
-	unionRoundTrip(t, Literal(DurationLiteral{Value: 5 * time.Minute}), UnmarshalLiteral, `{"kind":"duration","value":300000000000}`)
+	unionRoundTrip(t, Literal(StringLiteral{Value: "a\"b"}), `{"kind":"string","value":"a\"b"}`)
+	unionRoundTrip(t, Literal(IntLiteral{Value: -9007199254740993}), `{"kind":"int","value":-9007199254740993}`)
+	unionRoundTrip(t, Literal(FloatLiteral{Value: 2.5}), `{"kind":"float","value":2.5}`)
+	unionRoundTrip(t, Literal(BooleanLiteral{Value: false}), `{"kind":"boolean","value":false}`)
+	unionRoundTrip(t, Literal(DurationLiteral{Value: int64(5 * time.Minute)}), `{"kind":"duration","value":300000000000}`)
 }
 
 func TestRoundTripAtoms(t *testing.T) {
-	unionRoundTrip(t, Atom(NameAtom{Path: []string{"query", "page"}, Span: sp()}), UnmarshalAtom,
+	unionRoundTrip(t, Atom(NameAtom{Path: []string{"query", "page"}, Span: sp()}),
 		`{"kind":"name","path":["query","page"],`+spJSON+`}`)
 	// 状態の参照（docs/ir.md「配線」の Atom の state）。状態そのものなら path は []。
-	unionRoundTrip(t, Atom(StateAtom{State: "browser.token", Span: sp()}), UnmarshalAtom,
+	unionRoundTrip(t, Atom(StateAtom{State: "browser.token", Span: sp()}),
 		`{"kind":"state","state":"browser.token","path":[],`+spJSON+`}`)
-	unionRoundTrip(t, Atom(StateAtom{State: "browser.session", Path: []string{"token"}, Span: sp()}), UnmarshalAtom,
+	unionRoundTrip(t, Atom(StateAtom{State: "browser.session", Path: []string{"token"}, Span: sp()}),
 		`{"kind":"state","state":"browser.session","path":["token"],`+spJSON+`}`)
-	unionRoundTrip(t, Atom(LiteralAtom{Literal: IntLiteral{Value: 1}, Span: sp()}), UnmarshalAtom,
+	unionRoundTrip(t, Atom(LiteralAtom{Literal: IntLiteral{Value: 1}, Span: sp()}),
 		`{"kind":"literal","literal":{"kind":"int","value":1},`+spJSON+`}`)
-	unionRoundTrip(t, Atom(NoneAtom{Span: sp()}), UnmarshalAtom, `{"kind":"none",`+spJSON+`}`)
-	unionRoundTrip(t, Atom(RecordAtom{Span: sp()}), UnmarshalAtom, `{"kind":"record","fields":[],`+spJSON+`}`)
-	unionRoundTrip(t, Atom(RecordAtom{Fields: []RecordField{{Name: "item", Value: NameAtom{Path: []string{"item"}, Span: sp()}}}, Span: sp()}), UnmarshalAtom,
+	unionRoundTrip(t, Atom(NoneAtom{Span: sp()}), `{"kind":"none",`+spJSON+`}`)
+	unionRoundTrip(t, Atom(RecordAtom{Span: sp()}), `{"kind":"record","fields":[],`+spJSON+`}`)
+	unionRoundTrip(t, Atom(RecordAtom{Fields: []RecordField{{Name: "item", Value: NameAtom{Path: []string{"item"}, Span: sp()}}}, Span: sp()}),
 		`{"kind":"record","fields":[{"name":"item","value":{"kind":"name","path":["item"],`+spJSON+`}}],`+spJSON+`}`)
 }
 
@@ -136,18 +193,18 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 		`{"cases":["A","B"],"else":false,"body":{"kind":"call","call":` + callJSON + `},"narrowed":[],` + spJSON + `},` +
 		`{"cases":["C"],"else":true,"body":{"kind":"none"},"narrowed":[],` + spJSON + `}],` + spJSON + `}`
 
-	unionRoundTrip(t, Expr(CallExpr{Call: call}), UnmarshalExpr, `{"kind":"call","call":`+callJSON+`}`)
-	unionRoundTrip(t, Expr(MatchExpr{Match: match}), UnmarshalExpr, `{"kind":"match","match":`+matchJSON+`}`)
-	unionRoundTrip(t, Expr(AtomExpr{Atom: NoneAtom{Span: sp()}}), UnmarshalExpr, `{"kind":"atom","atom":{"kind":"none",`+spJSON+`}}`)
+	unionRoundTrip(t, Expr(CallExpr{Call: call}), `{"kind":"call","call":`+callJSON+`}`)
+	unionRoundTrip(t, Expr(MatchExpr{Match: match}), `{"kind":"match","match":`+matchJSON+`}`)
+	unionRoundTrip(t, Expr(AtomExpr{Atom: NoneAtom{Span: sp()}}), `{"kind":"atom","atom":{"kind":"none",`+spJSON+`}}`)
 
-	unionRoundTrip(t, ArmBody(CallExpr{Call: call}), UnmarshalArmBody, `{"kind":"call","call":`+callJSON+`}`)
-	unionRoundTrip(t, ArmBody(NoneBody{}), UnmarshalArmBody, `{"kind":"none"}`)
-	unionRoundTrip(t, ArmBody(AtomExpr{Atom: NameAtom{Path: []string{"session"}, Span: sp()}}), UnmarshalArmBody,
+	unionRoundTrip(t, ArmBody(CallExpr{Call: call}), `{"kind":"call","call":`+callJSON+`}`)
+	unionRoundTrip(t, ArmBody(NoneBody{}), `{"kind":"none"}`)
+	unionRoundTrip(t, ArmBody(AtomExpr{Atom: NameAtom{Path: []string{"session"}, Span: sp()}}),
 		`{"kind":"atom","atom":{"kind":"name","path":["session"],`+spJSON+`}}`)
-	unionRoundTrip(t, ArmBody(ThrowBody{Exception: "type.Unauthorized", Span: sp()}), UnmarshalArmBody,
+	unionRoundTrip(t, ArmBody(ThrowBody{Exception: "type.Unauthorized", Span: sp()}),
 		`{"kind":"throw","exception":"type.Unauthorized","args":[],`+spJSON+`}`)
 	// 引数を持つ throw（docs/ir.md「配線」の MatchArm の body）
-	unionRoundTrip(t, ArmBody(ThrowBody{Exception: "rate.LimitExceeded", Args: []CallArg{{Param: "wait", Value: NameAtom{Path: []string{"wait"}, Span: sp()}}}, Span: sp()}), UnmarshalArmBody,
+	unionRoundTrip(t, ArmBody(ThrowBody{Exception: "rate.LimitExceeded", Args: []CallArg{{Param: "wait", Value: NameAtom{Path: []string{"wait"}, Span: sp()}}}, Span: sp()}),
 		`{"kind":"throw","exception":"rate.LimitExceeded","args":[{"param":"wait","value":{"kind":"name","path":["wait"],`+spJSON+`}}],`+spJSON+`}`)
 
 	// union に入れる値（docs/ir.md「配線」の ArmRef）: arm は、入れた位置だけが持つ（なければ、キーを出さない）
@@ -155,15 +212,15 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 	armJSON := `"arm":{"union":"s.Pet","arm":"D"}`
 	atomJSON := `{"kind":"name","path":["d"],` + spJSON + `}`
 	dog := NameAtom{Path: []string{"d"}, Span: sp()}
-	unionRoundTrip(t, Statement(ValStmt{Name: "p", Type: Ref("s.Pet"), Expr: AtomExpr{Atom: dog}, Arm: into, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(ValStmt{Name: "p", Type: Ref("s.Pet"), Expr: AtomExpr{Atom: dog}, Arm: into, Span: sp()}),
 		`{"kind":"val","name":"p","type":{"kind":"ref","target":"s.Pet"},"expr":{"kind":"atom","atom":`+atomJSON+`},`+armJSON+`,"collected":false,`+spJSON+`}`)
-	unionRoundTrip(t, Statement(AssignStmt{Name: "p", Expr: AtomExpr{Atom: dog}, Arm: into, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(AssignStmt{Name: "p", Expr: AtomExpr{Atom: dog}, Arm: into, Span: sp()}),
 		`{"kind":"assign","name":"p","expr":{"kind":"atom","atom":`+atomJSON+`},`+armJSON+`,`+spJSON+`}`)
-	unionRoundTrip(t, Statement(CollectStmt{Name: "ps", Expr: AtomExpr{Atom: dog}, Arm: into, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(CollectStmt{Name: "ps", Expr: AtomExpr{Atom: dog}, Arm: into, Span: sp()}),
 		`{"kind":"collect","name":"ps","expr":{"kind":"atom","atom":`+atomJSON+`},`+armJSON+`,`+spJSON+`}`)
-	unionRoundTrip(t, Statement(ReturnStmt{Expr: AtomExpr{Atom: dog}, Arm: into, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(ReturnStmt{Expr: AtomExpr{Atom: dog}, Arm: into, Span: sp()}),
 		`{"kind":"return","expr":{"kind":"atom","atom":`+atomJSON+`},`+armJSON+`,`+spJSON+`}`)
-	unionRoundTrip(t, Atom(RecordAtom{Fields: []RecordField{{Name: "pet", Value: dog, Arm: into}, {Name: "id", Value: dog}}, Span: sp()}), UnmarshalAtom,
+	unionRoundTrip(t, Atom(RecordAtom{Fields: []RecordField{{Name: "pet", Value: dog, Arm: into}, {Name: "id", Value: dog}}, Span: sp()}),
 		`{"kind":"record","fields":[{"name":"pet","value":`+atomJSON+`,`+armJSON+`},{"name":"id","value":`+atomJSON+`}],`+spJSON+`}`)
 	if b := roundTrip(t, Call{Callee: OpCallee{Op: "s.f"}, Args: []CallArg{{Param: "pet", Value: dog, Arm: into}}, Span: sp()}); string(b) !=
 		`{"callee":{"kind":"op","op":"s.f"},"args":[{"param":"pet","value":`+atomJSON+`,`+armJSON+`}],"bound":[],`+spJSON+`}` {
@@ -171,11 +228,11 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 	}
 
 	// 呼び出し先（docs/ir.md「配線」の Callee）: op、read、効果（宣言と、直に呼ぶ組み込みの効果）
-	unionRoundTrip(t, Callee(OpCallee{Op: "s.f"}), UnmarshalCallee, `{"kind":"op","op":"s.f"}`)
-	unionRoundTrip(t, Callee(ReadCallee{Read: "s.userByEmail"}), UnmarshalCallee, `{"kind":"read","read":"s.userByEmail"}`)
-	unionRoundTrip(t, Callee(EffectCallee{Effect: NamedEffect{Effect: "s.createOrder"}}), UnmarshalCallee,
+	unionRoundTrip(t, Callee(OpCallee{Op: "s.f"}), `{"kind":"op","op":"s.f"}`)
+	unionRoundTrip(t, Callee(ReadCallee{Read: "s.userByEmail"}), `{"kind":"read","read":"s.userByEmail"}`)
+	unionRoundTrip(t, Callee(EffectCallee{Effect: NamedEffect{Effect: "s.createOrder"}}),
 		`{"kind":"effect","effect":{"kind":"named","effect":"s.createOrder"}}`)
-	unionRoundTrip(t, Callee(EffectCallee{Effect: DirectEffect{State: "s.orders", Operation: OpPost}}), UnmarshalCallee,
+	unionRoundTrip(t, Callee(EffectCallee{Effect: DirectEffect{State: "s.orders", Operation: OpPost}}),
 		`{"kind":"effect","effect":{"kind":"direct","state":"s.orders","operation":"post"}}`)
 	direct := Call{Callee: EffectCallee{Effect: DirectEffect{State: "s.orders", Operation: OpPost}},
 		Args: []CallArg{{Param: DirectEffectParam, Value: NameAtom{Path: []string{"order"}, Span: sp()}}}, Span: sp()}
@@ -187,36 +244,35 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 		t.Errorf("CalledOp: %q %q", call.CalledOp(), direct.CalledOp())
 	}
 	// アームの中で絞り込まれた型（docs/ir.md「配線」の Narrowing）。状態の分類での match だけが state を持つ。
-	narrowed := MatchArm{Cases: []string{"A"}, Body: NoneBody{}, Narrowed: []Narrowing{{Type: Ref("s.T")}, {State: "s.token", Type: Int()}}, Span: sp()}
+	narrowed := MatchArm{Cases: []string{"A"}, Body: NoneBody{}, Narrowed: []Narrowing{{Type: Ref("s.T")}, {State: Opt("s.token"), Type: Int()}}, Span: sp()}
 	if b := roundTrip(t, narrowed); string(b) != `{"cases":["A"],"else":false,"body":{"kind":"none"},"narrowed":[{"type":{"kind":"ref","target":"s.T"}},{"state":"s.token","type":{"kind":"core","name":"int"}}],`+spJSON+`}` {
 		t.Errorf("narrowed arm: %s", b)
 	}
 
-	unionRoundTrip(t, Statement(ValStmt{Name: "x", Expr: AtomExpr{Atom: NoneAtom{Span: sp()}}, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(ValStmt{Name: "x", Expr: AtomExpr{Atom: NoneAtom{Span: sp()}}, Span: sp()}),
 		`{"kind":"val","name":"x","expr":{"kind":"atom","atom":{"kind":"none",`+spJSON+`}},"collected":false,`+spJSON+`}`)
-	unionRoundTrip(t, Statement(ValStmt{Name: "xs", Type: ArrayType{Of: String()}, Collected: true, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(ValStmt{Name: "xs", Type: ArrayType{Of: String()}, Collected: true, Span: sp()}),
 		`{"kind":"val","name":"xs","type":{"kind":"array","of":{"kind":"core","name":"string"}},"collected":true,`+spJSON+`}`)
-	unionRoundTrip(t, Statement(AssignStmt{Name: "x", Expr: AtomExpr{Atom: NoneAtom{Span: sp()}}, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(AssignStmt{Name: "x", Expr: AtomExpr{Atom: NoneAtom{Span: sp()}}, Span: sp()}),
 		`{"kind":"assign","name":"x","expr":{"kind":"atom","atom":{"kind":"none",`+spJSON+`}},`+spJSON+`}`)
-	unionRoundTrip(t, Statement(CollectStmt{Name: "xs", Expr: AtomExpr{Atom: NoneAtom{Span: sp()}}, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(CollectStmt{Name: "xs", Expr: AtomExpr{Atom: NoneAtom{Span: sp()}}, Span: sp()}),
 		`{"kind":"collect","name":"xs","expr":{"kind":"atom","atom":{"kind":"none",`+spJSON+`}},`+spJSON+`}`)
-	unionRoundTrip(t, Statement(DisjointStmt{Arms: []Arm{{Block: true, Statements: []Statement{CallStmt{Call: call, Span: sp()}}, Span: sp()}, {Statements: []Statement{CallStmt{Call: call, Span: sp()}}, Span: sp()}}, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(DisjointStmt{Arms: []Arm{{Block: true, Statements: []Statement{CallStmt{Call: call, Span: sp()}}, Span: sp()}, {Statements: []Statement{CallStmt{Call: call, Span: sp()}}, Span: sp()}}, Span: sp()}),
 		`{"kind":"disjoint","arms":[{"block":true,"statements":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],`+spJSON+`},{"block":false,"statements":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],`+spJSON+`}],`+spJSON+`}`)
-	unionRoundTrip(t, Statement(ForStmt{Var: "x", VarType: String(), Of: NameAtom{Path: []string{"xs"}, Span: sp()}, Body: []Statement{CallStmt{Call: call, Span: sp()}}, Disjoint: true, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(ForStmt{Var: "x", VarType: String(), Of: NameAtom{Path: []string{"xs"}, Span: sp()}, Body: []Statement{CallStmt{Call: call, Span: sp()}}, Disjoint: true, Span: sp()}),
 		`{"kind":"for","var":"x","varType":{"kind":"core","name":"string"},"of":{"kind":"name","path":["xs"],`+spJSON+`},"body":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],"disjoint":true,`+spJSON+`}`)
 	// 例外を受ける文と、catch のブロックの最後の throw（docs/ir.md「配線」の Catch、Throw）
 	unionRoundTrip(t, Statement(TryStmt{Body: []Statement{CallStmt{Call: call, Span: sp()}},
-		Catch: Catch{Name: "e", Body: []Statement{ThrowStmt{Throw: ThrowBody{Caught: "e", Span: sp()}, Span: sp()}}, Never: true, Span: sp()}, Span: sp()}), UnmarshalStatement,
-		`{"kind":"try","body":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],"catch":{"name":"e","body":[{"kind":"throw","throw":{"kind":"throw","exception":"","args":[],"caught":"e",`+spJSON+`},`+spJSON+`}],"never":true,`+spJSON+`},`+spJSON+`}`)
-	unionRoundTrip(t, Statement(TryStmt{Catch: Catch{Name: "e", Span: sp()}, Span: sp()}), UnmarshalStatement,
+		Catch: Catch{Name: "e", Body: []Statement{ThrowStmt{Throw: ThrowBody{Caught: Opt("e"), Span: sp()}, Span: sp()}}, Never: true, Span: sp()}, Span: sp()}), `{"kind":"try","body":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],"catch":{"name":"e","body":[{"kind":"throw","throw":{"kind":"throw","exception":"","args":[],"caught":"e",`+spJSON+`},`+spJSON+`}],"never":true,`+spJSON+`},`+spJSON+`}`)
+	unionRoundTrip(t, Statement(TryStmt{Catch: Catch{Name: "e", Span: sp()}, Span: sp()}),
 		`{"kind":"try","body":[],"catch":{"name":"e","body":[],"never":false,`+spJSON+`},`+spJSON+`}`)
-	unionRoundTrip(t, Statement(ThrowStmt{Throw: ThrowBody{Exception: "shop.Sold", Span: sp()}, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, Statement(ThrowStmt{Throw: ThrowBody{Exception: "shop.Sold", Span: sp()}, Span: sp()}),
 		`{"kind":"throw","throw":{"kind":"throw","exception":"shop.Sold","args":[],`+spJSON+`},`+spJSON+`}`)
-	unionRoundTrip(t, MatchSubject(CaughtSubject{Name: "e"}), UnmarshalMatchSubject, `{"kind":"caught","name":"e"}`)
-	unionRoundTrip(t, Statement(ReturnStmt{Expr: CallExpr{Call: call}, Span: sp()}), UnmarshalStatement,
+	unionRoundTrip(t, MatchSubject(CaughtSubject{Name: "e"}), `{"kind":"caught","name":"e"}`)
+	unionRoundTrip(t, Statement(ReturnStmt{Expr: CallExpr{Call: call}, Span: sp()}),
 		`{"kind":"return","expr":{"kind":"call","call":`+callJSON+`},`+spJSON+`}`)
-	unionRoundTrip(t, Statement(CallStmt{Call: call, Span: sp()}), UnmarshalStatement, `{"kind":"call","call":`+callJSON+`,`+spJSON+`}`)
-	unionRoundTrip(t, Statement(MatchStmt{Match: match, Span: sp()}), UnmarshalStatement, `{"kind":"match","match":`+matchJSON+`,`+spJSON+`}`)
+	unionRoundTrip(t, Statement(CallStmt{Call: call, Span: sp()}), `{"kind":"call","call":`+callJSON+`,`+spJSON+`}`)
+	unionRoundTrip(t, Statement(MatchStmt{Match: match, Span: sp()}), `{"kind":"match","match":`+matchJSON+`,`+spJSON+`}`)
 
 	// 空の配線。
 	roundTrip(t, Wiring{})
@@ -227,14 +283,14 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 
 // docs/ir.md「配線」の Match の subject の二つの形。状態を名前で書いた対象は、value の atom が state。
 func TestRoundTripMatchSubjects(t *testing.T) {
-	unionRoundTrip(t, MatchSubject(ValueSubject{Atom: NameAtom{Path: []string{"item"}, Span: sp()}}), UnmarshalMatchSubject,
+	unionRoundTrip(t, MatchSubject(ValueSubject{Atom: NameAtom{Path: []string{"item"}, Span: sp()}}),
 		`{"kind":"value","atom":{"kind":"name","path":["item"],`+spJSON+`}}`)
 	stateAtomJSON := `{"kind":"state","state":"browser.token","path":[],` + spJSON + `}`
-	unionRoundTrip(t, MatchSubject(ValueSubject{Atom: StateAtom{State: "browser.token", Span: sp()}}), UnmarshalMatchSubject, `{"kind":"value","atom":`+stateAtomJSON+`}`)
-	if _, err := UnmarshalMatchSubject([]byte(`{"kind":"state","state":"browser.token"}`)); err == nil {
+	unionRoundTrip(t, MatchSubject(ValueSubject{Atom: StateAtom{State: "browser.token", Span: sp()}}), `{"kind":"value","atom":`+stateAtomJSON+`}`)
+	if _, err := decodeAs[MatchSubject]([]byte(`{"kind":"state","state":"browser.token"}`)); err == nil {
 		t.Error("want error: subject kind \"state\" は 0.3 でなくなった")
 	}
-	unionRoundTrip(t, MatchSubject(ClassifyOwnedSubject{}), UnmarshalMatchSubject, `{"kind":"classify"}`)
+	unionRoundTrip(t, MatchSubject(ClassifyOwnedSubject{}), `{"kind":"classify"}`)
 
 	arm := MatchArm{Cases: []string{CaseNone, CaseSome}, Body: NoneBody{}, Span: sp()}
 	armJSON := `{"cases":["None","Some"],"else":false,"body":{"kind":"none"},"narrowed":[],` + spJSON + `}`
@@ -268,33 +324,33 @@ func TestRoundTripMatchSubjects(t *testing.T) {
 	if m.SubjectAtom() != nil || m.Builtin() {
 		t.Errorf("classify match: SubjectAtom = %v, Builtin = %v", m.SubjectAtom(), m.Builtin())
 	}
-	if _, err := UnmarshalMatchSubject([]byte(`{"kind":"name","path":["u"]}`)); err == nil {
+	if _, err := decodeAs[MatchSubject]([]byte(`{"kind":"name","path":["u"]}`)); err == nil {
 		t.Error("want error: a bare Atom is not a MatchSubject")
 	}
 }
 
 // docs/ir.md「state / exception / effect」の EffectTarget と CaseSet。
 func TestRoundTripEffectTargets(t *testing.T) {
-	unionRoundTrip(t, EffectTarget(BuiltinTarget{State: "shop.carts", Operation: OpPost}), UnmarshalEffectTarget,
+	unionRoundTrip(t, EffectTarget(BuiltinTarget{State: "shop.carts", Operation: OpPost}),
 		`{"kind":"builtin","state":"shop.carts","operation":"post"}`)
-	unionRoundTrip(t, EffectTarget(TransitionTarget{Of: "shop.Checkout", From: Cases("Shopping"), To: Cases("Ordered")}), UnmarshalEffectTarget,
+	unionRoundTrip(t, EffectTarget(TransitionTarget{Of: "shop.Checkout", From: Cases("Shopping"), To: Cases("Ordered")}),
 		`{"kind":"transition","of":"shop.Checkout","from":{"kind":"cases","cases":["Shopping"]},"to":{"kind":"cases","cases":["Ordered"]}}`)
-	unionRoundTrip(t, EffectTarget(TransitionTarget{Of: "shop.carts", From: AnyCase(), To: Cases("B", "A")}), UnmarshalEffectTarget,
+	unionRoundTrip(t, EffectTarget(TransitionTarget{Of: "shop.carts", From: AnyCase(), To: Cases("B", "A")}),
 		`{"kind":"transition","of":"shop.carts","from":{"kind":"any"},"to":{"kind":"cases","cases":["B","A"]}}`)
-	unionRoundTrip(t, EffectTarget(TransitionTarget{Of: "shop.carts", From: Cases("HasItems"), To: AnyCase()}), UnmarshalEffectTarget,
+	unionRoundTrip(t, EffectTarget(TransitionTarget{Of: "shop.carts", From: Cases("HasItems"), To: AnyCase()}),
 		`{"kind":"transition","of":"shop.carts","from":{"kind":"cases","cases":["HasItems"]},"to":{"kind":"any"}}`)
 
 	// params と throws と writes は空でも [] で出す。target は kind で分かれる。
-	b := roundTrip(t, Effect{DeclBase: DeclBase{Name: "e", Span: sp()}, Target: BuiltinTarget{State: "s", Operation: OpPut}})
+	b := roundTrip(t, Effect{Name: "e", Span: sp(), Target: BuiltinTarget{State: "s", Operation: OpPut}})
 	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"params":[],"throws":[],"target":{"kind":"builtin","state":"s","operation":"put"},"writes":[]}`; string(b) != want {
 		t.Errorf("effect\nwant %s\ngot  %s", want, b)
 	}
 	// throws（版 0.12）: 効果が投げうる例外の FQN の並び
 	b = roundTrip(t, Effect{
-		DeclBase: DeclBase{Name: "e", Span: sp()},
-		Throws:   []string{"s.Taken", "t.Full"},
-		Target:   TransitionTarget{Of: "C", From: Cases("A"), To: AnyCase()},
-		Writes:   []string{"s1", "s2"},
+		Name: "e", Span: sp(),
+		Throws: []string{"s.Taken", "t.Full"},
+		Target: TransitionTarget{Of: "C", From: Cases("A"), To: AnyCase()},
+		Writes: []string{"s1", "s2"},
 	})
 	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"params":[],"throws":["s.Taken","t.Full"],"target":{"kind":"transition","of":"C","from":{"kind":"cases","cases":["A"]},"to":{"kind":"any"}},"writes":["s1","s2"]}`; string(b) != want {
 		t.Errorf("effect\nwant %s\ngot  %s", want, b)
@@ -302,11 +358,11 @@ func TestRoundTripEffectTargets(t *testing.T) {
 	// 行の遷移（版 0.9。docs/ir.md「state / exception / effect」の RowTransition）: 書いていなければ row のキーごと省く（上の二つ）。
 	// 後のケースが決まっていない形（`as else`）は、classify と to を、キーごと省く。前のケースは、行の引数の型が言う（版 0.16）
 	b = roundTrip(t, Effect{
-		DeclBase: DeclBase{Name: "e", Span: sp()},
-		Params:   []OpParam{{Name: "order", Type: Ref("s.Order"), Span: sp()}},
-		Target:   BuiltinTarget{State: "s", Operation: OpPut},
-		Writes:   []string{"s"},
-		Row:      &RowTransition{Param: "order", Classify: "s.Stage", To: "Shipped"},
+		Name: "e", Span: sp(),
+		Params: []OpParam{{Name: "order", Type: Ref("s.Order"), Span: sp()}},
+		Target: BuiltinTarget{State: "s", Operation: OpPut},
+		Writes: []string{"s"},
+		Row:    &RowTransition{Param: "order", Classify: Opt("s.Stage"), To: Opt("Shipped")},
 	})
 	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"params":[{"name":"order","type":{"kind":"ref","target":"s.Order"},` + spJSON +
 		`}],"throws":[],"target":{"kind":"builtin","state":"s","operation":"put"},"writes":["s"],"row":{"param":"order","classify":"s.Stage","to":"Shipped"}}`; string(b) != want {
@@ -317,44 +373,50 @@ func TestRoundTripEffectTargets(t *testing.T) {
 	}
 
 	var c CaseSet
-	if err := json.Unmarshal([]byte(`{"kind":"any"}`), &c); err != nil || !c.Any || c.Cases != nil {
+	if err := Unmarshal([]byte(`{"kind":"any"}`), &c); err != nil || c != AnyCase() {
 		t.Errorf("any: %v %+v", err, c)
 	}
-	if err := json.Unmarshal([]byte(`{"kind":"all"}`), &c); err == nil {
+	if err := Unmarshal([]byte(`{"kind":"all"}`), &c); err == nil {
 		t.Error("want error for unknown case set kind")
 	}
-	if err := json.Unmarshal([]byte(`{"kind":"cases","cases":["A","B"]}`), &c); err != nil || c.Any || !reflect.DeepEqual(c.Cases, []string{"A", "B"}) {
+	if err := Unmarshal([]byte(`{"kind":"cases","cases":["A","B"]}`), &c); err != nil || !reflect.DeepEqual(c, Cases("A", "B")) {
 		t.Errorf("cases: %v %+v", err, c)
+	}
+	if names, any := CaseNames(Cases("A", "B")); any || !reflect.DeepEqual(names, []string{"A", "B"}) {
+		t.Errorf("CaseNames(cases) = %v, %v", names, any)
+	}
+	if names, any := CaseNames(AnyCase()); !any || names != nil {
+		t.Errorf("CaseNames(any) = %v, %v", names, any)
 	}
 	// 0.29 までの形（文字列 "any" と、ケース名の配列）は、読まない
 	for _, old := range []string{`"any"`, `["A","B"]`, `{"any":true}`} {
-		if err := json.Unmarshal([]byte(old), &c); err == nil {
+		if err := Unmarshal([]byte(old), &c); err == nil {
 			t.Errorf("want error for %s", old)
 		}
 	}
-	if b, _ := json.Marshal(AnyCase()); string(b) != `{"kind":"any"}` {
+	if b, _ := Marshal(AnyCase()); string(b) != `{"kind":"any"}` {
 		t.Errorf("any case set: %s", b)
 	}
-	if b, _ := json.Marshal(Cases("A", "B")); string(b) != `{"kind":"cases","cases":["A","B"]}` {
+	if b, _ := Marshal(Cases("A", "B")); string(b) != `{"kind":"cases","cases":["A","B"]}` {
 		t.Errorf("listed case set: %s", b)
 	}
-	if b, _ := json.Marshal(CaseSet{}); string(b) != `{"kind":"cases","cases":[]}` {
+	if b, _ := Marshal(Cases()); string(b) != `{"kind":"cases","cases":[]}` {
 		t.Errorf("empty case set: %s", b)
 	}
-	if _, err := UnmarshalEffectTarget([]byte(`{"kind":"state","state":"s"}`)); err == nil {
+	if _, err := decodeAs[EffectTarget]([]byte(`{"kind":"state","state":"s"}`)); err == nil {
 		t.Error("want error for unknown effect target kind")
 	}
 }
 
 // docs/ir.md「classify」の subject の三つの形。
 func TestRoundTripClassifySubjects(t *testing.T) {
-	unionRoundTrip(t, ClassifySubject(TypeSubject{Type: Ref("server.Item")}), UnmarshalClassifySubject,
+	unionRoundTrip(t, ClassifySubject(TypeSubject{Type: Ref("server.Item")}),
 		`{"kind":"type","type":{"kind":"ref","target":"server.Item"}}`)
-	unionRoundTrip(t, ClassifySubject(StatesSubject{States: []string{"shop.carts", "shop.orders"}}), UnmarshalClassifySubject,
+	unionRoundTrip(t, ClassifySubject(StatesSubject{States: []string{"shop.carts", "shop.orders"}}),
 		`{"kind":"states","states":["shop.carts","shop.orders"]}`)
-	unionRoundTrip(t, ClassifySubject(StatesSubject{}), UnmarshalClassifySubject, `{"kind":"states","states":[]}`)
-	unionRoundTrip(t, ClassifySubject(ExceptionSubject{}), UnmarshalClassifySubject, `{"kind":"exception"}`)
-	unionRoundTrip(t, ClassifySubject(OpSubject{Op: "store.findUser", Type: Optional(Ref("type.User"))}), UnmarshalClassifySubject,
+	unionRoundTrip(t, ClassifySubject(StatesSubject{}), `{"kind":"states","states":[]}`)
+	unionRoundTrip(t, ClassifySubject(ExceptionSubject{}), `{"kind":"exception"}`)
+	unionRoundTrip(t, ClassifySubject(OpSubject{Op: "store.findUser", Type: Optional(Ref("type.User"))}),
 		`{"kind":"op","op":"store.findUser","type":{"kind":"optional","of":{"kind":"ref","target":"type.User"}}}`)
 	oc := &Classify{Subject: OpSubject{Op: "store.findUser", Type: Optional(Ref("type.User"))}, Cases: []ClassifyCase{{Name: "Registered"}}}
 	if op, ok := oc.SubjectOp(); !ok || op != "store.findUser" || !TypeEqual(oc.SubjectType(), Optional(Ref("type.User"))) {
@@ -367,34 +429,34 @@ func TestRoundTripClassifySubjects(t *testing.T) {
 		t.Error("Classify.Case")
 	}
 	// ケースの `対象 as T`（docs/ir.md「classify」の CaseTyping）。as は空でも [] で出す。
-	cs := ClassifyCase{Name: "Registered", As: []CaseTyping{{Type: Ref("type.User"), By: NarrowByPresence, Span: sp()}}, Span: sp()}
+	cs := ClassifyCase{Name: "Registered", As: []CaseTyping{{Type: Ref("type.User"), By: NarrowPresence, Span: sp()}}, Span: sp()}
 	if b := roundTrip(t, cs); string(b) != `{"name":"Registered","decorators":[],"as":[{"type":{"kind":"ref","target":"type.User"},"by":"presence",`+spJSON+`}],`+spJSON+`}` {
 		t.Errorf("case with as: %s", b)
 	}
 	if b := roundTrip(t, ClassifyCase{Name: "A", Span: sp()}); string(b) != `{"name":"A","decorators":[],"as":[],`+spJSON+`}` {
 		t.Errorf("case without as: %s", b)
 	}
-	if b := roundTrip(t, CaseTyping{State: "s.token", Type: Int(), By: NarrowByPredicate, Span: sp()}); string(b) != `{"state":"s.token","type":{"kind":"core","name":"int"},"by":"predicate",`+spJSON+`}` {
+	if b := roundTrip(t, CaseTyping{State: Opt("s.token"), Type: Int(), By: NarrowPredicate, Span: sp()}); string(b) != `{"state":"s.token","type":{"kind":"core","name":"int"},"by":"predicate",`+spJSON+`}` {
 		t.Errorf("case typing with state: %s", b)
 	}
 	// 残りのケース `対象 as else`（版 0.7）: by は else、type は、そのケースでの対象の型。IsElse / ElseCase で引ける
-	rest := ClassifyCase{Name: "Unregistered", As: []CaseTyping{{Type: Optional(Ref("type.User")), By: NarrowByElse, Span: sp()}}, Span: sp()}
+	rest := ClassifyCase{Name: "Unregistered", As: []CaseTyping{{Type: Optional(Ref("type.User")), By: NarrowElse, Span: sp()}}, Span: sp()}
 	if b := roundTrip(t, rest); string(b) != `{"name":"Unregistered","decorators":[],"as":[{"type":{"kind":"optional","of":{"kind":"ref","target":"type.User"}},"by":"else",`+spJSON+`}],`+spJSON+`}` {
 		t.Errorf("else case: %s", b)
 	}
 	// ない側のケース `対象 as none`（版 0.9）: by は none、type は対象の型のまま。分類は、その名前を absent に持つ（なければ、キーごと省く）
-	gone := ClassifyCase{Name: "Absent", As: []CaseTyping{{Type: Optional(Ref("type.User")), By: NarrowByNone, Span: sp()}}, Span: sp()}
+	gone := ClassifyCase{Name: "Absent", As: []CaseTyping{{Type: Optional(Ref("type.User")), By: NarrowNone, Span: sp()}}, Span: sp()}
 	if b := roundTrip(t, gone); string(b) != `{"name":"Absent","decorators":[],"as":[{"type":{"kind":"optional","of":{"kind":"ref","target":"type.User"}},"by":"none",`+spJSON+`}],`+spJSON+`}` {
 		t.Errorf("none case: %s", b)
 	}
 	if gone.IsElse() {
 		t.Error("IsElse: as none のケースは、残りのケースではない")
 	}
-	withAbsent := roundTrip(t, Classify{DeclBase: DeclBase{Name: "c", Span: sp()}, Subject: TypeSubject{Type: Optional(Ref("type.User"))}, Cases: []ClassifyCase{gone}, DecidedBy: DecidedByPredicate, Absent: "Absent"})
+	withAbsent := roundTrip(t, Classify{Name: "c", Span: sp(), Subject: TypeSubject{Type: Optional(Ref("type.User"))}, Cases: []ClassifyCase{gone}, DecidedBy: DecidedPredicate, Absent: Opt("Absent")})
 	if !strings.HasSuffix(string(withAbsent), `"decidedBy":"predicate","absent":"Absent"}`) {
 		t.Errorf("classify with absent: %s", withAbsent)
 	}
-	if b := roundTrip(t, Classify{DeclBase: DeclBase{Name: "c", Span: sp()}, Subject: TypeSubject{Type: Int()}, DecidedBy: DecidedByPredicate}); strings.Contains(string(b), "absent") {
+	if b := roundTrip(t, Classify{Name: "c", Span: sp(), Subject: TypeSubject{Type: Int()}, DecidedBy: DecidedPredicate}); strings.Contains(string(b), "absent") {
 		t.Errorf("classify without absent: %s", b)
 	}
 	if !rest.IsElse() || cs.IsElse() {
@@ -428,27 +490,27 @@ func TestRoundTripClassifySubjects(t *testing.T) {
 	if (&Classify{}).SubjectType() != nil {
 		t.Error("SubjectType of an unresolved classify")
 	}
-	if _, err := UnmarshalClassifySubject([]byte(`{"kind":"ref","target":"server.Item"}`)); err == nil {
+	if _, err := decodeAs[ClassifySubject]([]byte(`{"kind":"ref","target":"server.Item"}`)); err == nil {
 		t.Error("want error: a bare Type is not a ClassifySubject")
 	}
 }
 
 func TestStateShapes(t *testing.T) {
 	for shape, want := range map[StateShape]bool{StateList: true, StateNullable: true, StateSingle: false} {
-		if shape.HasBuiltinClassify() != want {
+		if HasBuiltinClassify(shape) != want {
 			t.Errorf("%s.HasBuiltinClassify() = %v, want %v", shape, !want, want)
 		}
 	}
 	// 標準の分類のケース名は、形ごとに違う（docs/check.md「標準の分類」）。single は、組み込みの分類を持たない
 	for shape, want := range map[StateShape][]string{StateList: {"Empty", "HasItems"}, StateNullable: {"None", "Some"}, StateSingle: nil} {
-		if got := shape.BuiltinCases(); !reflect.DeepEqual(got, want) {
+		if got := BuiltinCases(shape); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s.BuiltinCases() = %v, want %v", shape, got, want)
 		}
-		if got := StandardCases(string(shape)); !reflect.DeepEqual(got, want) {
+		if got := StandardCases(Text(shape)); !reflect.DeepEqual(got, want) {
 			t.Errorf("StandardCases(%q) = %v, want %v", shape, got, want)
 		}
 	}
-	b := roundTrip(t, State{DeclBase: DeclBase{Name: "token", Span: sp()}, Type: Optional(Ref("Token")), Shape: StateNullable, Element: Ref("Token")})
+	b := roundTrip(t, State{Name: "token", Span: sp(), Type: Optional(Ref("Token")), Shape: StateNullable, Element: Ref("Token")})
 	if want := `{"kind":"state","name":"token","decorators":[],` + spJSON + `,"type":{"kind":"optional","of":{"kind":"ref","target":"Token"}},"shape":"nullable","element":{"kind":"ref","target":"Token"}}`; string(b) != want {
 		t.Errorf("state\nwant %s\ngot  %s", want, b)
 	}
@@ -478,11 +540,11 @@ func TestStateShapes(t *testing.T) {
 // TestCaseKindMatches は、分類のケースの絞りの当たり方（docs/types.md「デコレータの引数」）: 絞りなしは、どの分類でも。
 // 分類の名前は、その分類。対象の型は、値の分類で、対象の型が、等しいもの（op や状態の分類には、当たらない）。
 func TestCaseKindMatches(t *testing.T) {
-	value := &Classify{DeclBase: DeclBase{Name: "a.Size"}, Subject: TypeSubject{Type: Ref("a.Order")}}
-	optional := &Classify{DeclBase: DeclBase{Name: "a.Known"}, Subject: TypeSubject{Type: Optional(Ref("a.Order"))}}
-	never := &Classify{DeclBase: DeclBase{Name: "a.Actor"}, Subject: TypeSubject{Type: Never()}, DecidedBy: DecidedByNone}
-	ofOp := &Classify{DeclBase: DeclBase{Name: "a.Arrival"}, Subject: OpSubject{Op: "a.find", Type: Ref("a.Order")}}
-	ofState := &Classify{DeclBase: DeclBase{Name: "a.Load"}, Subject: StatesSubject{States: []string{"a.rows"}}}
+	value := &Classify{Name: "a.Size", Subject: TypeSubject{Type: Ref("a.Order")}}
+	optional := &Classify{Name: "a.Known", Subject: TypeSubject{Type: Optional(Ref("a.Order"))}}
+	never := &Classify{Name: "a.Actor", Subject: TypeSubject{Type: Never()}, DecidedBy: DecidedNone}
+	ofOp := &Classify{Name: "a.Arrival", Subject: OpSubject{Op: "a.find", Type: Ref("a.Order")}}
+	ofState := &Classify{Name: "a.Load", Subject: StatesSubject{States: []string{"a.rows"}}}
 	all := []*Classify{value, optional, never, ofOp, ofState}
 	for _, tt := range []struct {
 		name string
@@ -490,7 +552,7 @@ func TestCaseKindMatches(t *testing.T) {
 		want []*Classify
 	}{
 		{"case of any", CaseKind{}, all},
-		{"case of Size", CaseKind{Classify: "a.Size"}, []*Classify{value}},
+		{"case of Size", CaseKind{Classify: Opt("a.Size")}, []*Classify{value}},
 		{"case of Order", CaseKind{Subject: Ref("a.Order")}, []*Classify{value}},
 		// 省略可能な型の絞りは、仕様には書けない（決定 D354）。IR の上では、等しい型に当たる
 		{"対象が Order? の絞り", CaseKind{Subject: Optional(Ref("a.Order"))}, []*Classify{optional}},
@@ -512,13 +574,13 @@ func TestCaseKindMatches(t *testing.T) {
 }
 
 func TestRoundTripArgValues(t *testing.T) {
-	unionRoundTrip(t, ArgValue(LiteralValue{Literal: BooleanLiteral{Value: true}}), UnmarshalArgValue, `{"kind":"literal","literal":{"kind":"boolean","value":true}}`)
-	unionRoundTrip(t, ArgValue(RefValue{Target: "$param:to"}), UnmarshalArgValue, `{"kind":"ref","target":"$param:to"}`)
-	unionRoundTrip(t, ArgValue(RefsValue{Targets: []string{"a.X", "a.Y"}}), UnmarshalArgValue, `{"kind":"refs","targets":["a.X","a.Y"]}`)
-	unionRoundTrip(t, ArgValue(CaseValue{Classify: "a.Actor", Case: "Customer"}), UnmarshalArgValue, `{"kind":"case","classify":"a.Actor","case":"Customer"}`)
-	unionRoundTrip(t, ArgValue(VariantValue{Union: "s.Page", Arm: "Ready"}), UnmarshalArgValue, `{"kind":"variant","union":"s.Page","arm":"Ready"}`)
-	unionRoundTrip(t, ArgValue(ListValue{}), UnmarshalArgValue, `{"kind":"list","items":[]}`)
-	unionRoundTrip(t, ArgValue(ListValue{Items: []ArgValue{RefValue{Target: "a"}, ListValue{Items: []ArgValue{LiteralValue{Literal: IntLiteral{Value: 1}}}}}}), UnmarshalArgValue,
+	unionRoundTrip(t, ArgValue(LiteralValue{Literal: BooleanLiteral{Value: true}}), `{"kind":"literal","literal":{"kind":"boolean","value":true}}`)
+	unionRoundTrip(t, ArgValue(RefValue{Target: "$param:to"}), `{"kind":"ref","target":"$param:to"}`)
+	unionRoundTrip(t, ArgValue(RefsValue{Targets: []string{"a.X", "a.Y"}}), `{"kind":"refs","targets":["a.X","a.Y"]}`)
+	unionRoundTrip(t, ArgValue(CaseValue{Classify: "a.Actor", Case: "Customer"}), `{"kind":"case","classify":"a.Actor","case":"Customer"}`)
+	unionRoundTrip(t, ArgValue(VariantValue{Union: "s.Page", Arm: "Ready"}), `{"kind":"variant","union":"s.Page","arm":"Ready"}`)
+	unionRoundTrip(t, ArgValue(ListValue{}), `{"kind":"list","items":[]}`)
+	unionRoundTrip(t, ArgValue(ListValue{Items: []ArgValue{RefValue{Target: "a"}, ListValue{Items: []ArgValue{LiteralValue{Literal: IntLiteral{Value: 1}}}}}}),
 		`{"kind":"list","items":[{"kind":"ref","target":"a"},{"kind":"list","items":[{"kind":"literal","literal":{"kind":"int","value":1}}]}]}`)
 }
 
@@ -528,23 +590,23 @@ func TestRoundTripDecls(t *testing.T) {
 	kinds := map[string]bool{}
 	for _, ns := range p.Namespaces {
 		for _, d := range ns.Decls {
-			kinds[d.Kind()] = true
-			b, err := json.Marshal(d)
+			kinds[KindOf(d)] = true
+			b, err := Marshal(d)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !bytes.HasPrefix(b, []byte(`{"kind":"`+d.Kind()+`"`)) {
-				t.Errorf("%s: kind must come first: %.60s", d.Common().Name, b)
+			if !bytes.HasPrefix(b, []byte(`{"kind":"`+KindOf(d)+`"`)) {
+				t.Errorf("%s: kind must come first: %.60s", Base(d).Name, b)
 			}
-			got, err := UnmarshalDecl(b)
+			got, err := decodeAs[Decl](b)
 			if err != nil {
-				t.Fatalf("%s: %v", d.Common().Name, err)
+				t.Fatalf("%s: %v", Base(d).Name, err)
 			}
-			if !reflect.DeepEqual(got, d) {
-				t.Errorf("%s: round trip differs\nwant %#v\ngot  %#v", d.Common().Name, d, got)
+			if !sameValue(reflect.ValueOf(got), reflect.ValueOf(d)) {
+				t.Errorf("%s: round trip differs\nwant %#v\ngot  %#v", Base(d).Name, d, got)
 			}
 			// 具体型への直接の読み込みも効く。
-			roundTrip(t, reflect.ValueOf(d).Elem().Interface())
+			roundTrip(t, d)
 		}
 	}
 	for _, k := range []string{"model", "scalar", "union", "state", "exception", "effect", "classify", "decorator", "op"} {
@@ -565,7 +627,7 @@ func TestRoundTripProgramAndView(t *testing.T) {
 }
 
 func TestEmptyProgramJSON(t *testing.T) {
-	b, err := json.Marshal(Program{})
+	b, err := Marshal(Program{Version: Version})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -573,7 +635,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
-	b, err = json.Marshal(View{Program: &Program{}})
+	b, err = Marshal(View{Version: Version, Program: Program{Version: Version}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -584,7 +646,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 }
 
 func TestEmptySlicesAndOptionals(t *testing.T) {
-	b, err := json.Marshal(&Op{DeclBase: DeclBase{Name: "f", Span: sp()}})
+	b, err := Marshal(&Op{Name: "f", Span: sp()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -594,43 +656,43 @@ func TestEmptySlicesAndOptionals(t *testing.T) {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
 	// 省略可能なフィールドは、値がなければキーごと省く。
-	b, _ = json.Marshal(&Model{DeclBase: DeclBase{Name: "m", Span: sp()}})
+	b, _ = Marshal(&Model{Name: "m", Span: sp()})
 	for _, key := range []string{"description", "extends", "synthesizedFrom", "null"} {
 		if strings.Contains(string(b), key) {
 			t.Errorf("model without %s must not mention it: %s", key, b)
 		}
 	}
 	// 継承した model の記録は、空の列も [] で出す。
-	b, _ = json.Marshal(&Model{DeclBase: DeclBase{Name: "m", Span: sp()}, Extends: &ModelExtends{Base: "b"}})
+	b, _ = Marshal(&Model{Name: "m", Span: sp(), Extends: &ModelExtends{Base: "b"}})
 	if !strings.Contains(string(b), `"extends":{"base":"b","removed":[],"overridden":[]}`) {
 		t.Errorf("model with extends: %s", b)
 	}
-	b, _ = json.Marshal(Field{Name: "f", Type: Int(), Span: sp()})
+	b, _ = Marshal(Field{Name: "f", Type: Int(), Span: sp()})
 	if strings.Contains(string(b), "default") || strings.Contains(string(b), "description") {
 		t.Errorf("field: %s", b)
 	}
-	b, _ = json.Marshal(&Exception{DeclBase: DeclBase{Name: "e", Span: sp()}})
+	b, _ = Marshal(&Exception{Name: "e", Span: sp()})
 	if !strings.Contains(string(b), `"params":[]`) || strings.Contains(string(b), "value") {
 		t.Errorf("exception without params: %s", b)
 	}
-	b, _ = json.Marshal(&Effect{DeclBase: DeclBase{Name: "e", Span: sp()}})
+	b, _ = Marshal(&Effect{Name: "e", Span: sp()})
 	if !strings.Contains(string(b), `"params":[]`) {
 		t.Errorf("effect without params: %s", b)
 	}
-	b, _ = json.Marshal(&Read{DeclBase: DeclBase{Name: "r", Span: sp()}, Returns: Optional(Ref("s.User")), State: "s.users"})
+	b, _ = Marshal(&Read{Name: "r", Span: sp(), Returns: Optional(Ref("s.User")), State: "s.users"})
 	if !strings.Contains(string(b), `"kind":"read"`) || !strings.Contains(string(b), `"params":[]`) ||
 		!strings.Contains(string(b), `"returns":{"kind":"optional","of":{"kind":"ref","target":"s.User"}}`) || !strings.Contains(string(b), `"state":"s.users"`) {
 		t.Errorf("read: %s", b)
 	}
-	b, _ = json.Marshal(&Decorator{DeclBase: DeclBase{Name: "d", Span: sp()}, Repeatable: true})
+	b, _ = Marshal(&Decorator{Name: "d", Span: sp(), Repeatable: true})
 	if !strings.Contains(string(b), `"repeatable":true`) || !strings.Contains(string(b), `"entry":false,"hint":false`) || !strings.Contains(string(b), `"outerThrows":[]`) {
 		t.Errorf("repeatable decorator: %s", b)
 	}
-	b, _ = json.Marshal(Application{Decorator: "d", Span: sp()})
+	b, _ = Marshal(Application{Decorator: "d", Span: sp()})
 	if strings.Contains(string(b), "via") {
 		t.Errorf("application without via: %s", b)
 	}
-	b, _ = json.Marshal(CatchesClause{Mode: Recovers})
+	b, _ = Marshal(CatchesClause{Mode: Recovers})
 	if string(b) != `{"exceptions":[],"mode":"recovers"}` {
 		t.Errorf("catches: %s", b)
 	}
@@ -638,7 +700,7 @@ func TestEmptySlicesAndOptionals(t *testing.T) {
 
 // TestNoNull は、IR の JSON が null を出さないこと（docs/ir.md「JSON」、決定 D503）: void の returns も、葉の body も、キーごと省く。
 func TestNoNull(t *testing.T) {
-	b, err := json.Marshal(sampleView())
+	b, err := Marshal(sampleView())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -649,8 +711,8 @@ func TestNoNull(t *testing.T) {
 }
 
 func TestOpsKeysSorted(t *testing.T) {
-	v := &View{Program: &Program{}, Ops: map[string]*ViewedSignature{"z.op": {}, "a.op": {}, "m.op": {}, "a.aa": {}}}
-	b, err := json.Marshal(v)
+	v := &View{Ops: ViewedSignatures{"z.op": {}, "a.op": {}, "m.op": {}, "a.aa": {}}}
+	b, err := Marshal(v)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -666,7 +728,7 @@ func TestOpsKeysSorted(t *testing.T) {
 	}
 	// 何度書いても同じ。
 	for i := 0; i < 20; i++ {
-		b2, _ := json.Marshal(v)
+		b2, _ := Marshal(v)
 		if !bytes.Equal(b, b2) {
 			t.Fatal("non-deterministic output")
 		}
@@ -674,11 +736,11 @@ func TestOpsKeysSorted(t *testing.T) {
 }
 
 func TestNamespacesKeysSorted(t *testing.T) {
-	v := &View{Program: &Program{}, Namespaces: map[string][]NamespaceConfig{
+	v := &View{Program: *(&Program{}), Namespaces: map[string][]NamespaceConfig{
 		"z": {{Language: "go", Out: "gen", Dir: "gen/z"}}, "a.b": {{Language: "go", Out: "gen", Dir: "gen/a/b"}},
 		"a": {{Language: "go", Out: "gen", Dir: "gen/a"}, {Language: "go", Out: "cmd", Dir: "cmd", Transpilers: []string{"t"}}},
 	}}
-	b, err := json.Marshal(v)
+	b, err := Marshal(v)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -699,7 +761,7 @@ func TestNamespacesKeysSorted(t *testing.T) {
 		t.Errorf("namespace config shape: %s", b)
 	}
 	var back View
-	if err := json.Unmarshal(b, &back); err != nil {
+	if err := Unmarshal(b, &back); err != nil {
 		t.Fatal(err)
 	}
 	if len(back.Namespaces) != 3 || len(back.Namespaces["a"]) != 2 || back.Namespaces["a.b"][0].Dir != "gen/a/b" || back.Namespaces["a"][1].Transpilers[0] != "t" {
@@ -709,63 +771,80 @@ func TestNamespacesKeysSorted(t *testing.T) {
 
 func TestRelationAndMatchArm(t *testing.T) {
 	// アームのケースは、いつもケース名の列（docs/ir.md「配線」の MatchArm）。なくても []。0.7 までの "default" は読めない
-	b0, _ := json.Marshal(MatchArm{Else: true, Body: NoneBody{}, Span: sp()})
+	b0, _ := Marshal(MatchArm{Else: true, Body: NoneBody{}, Span: sp()})
 	if want := `{"cases":[],"else":true,"body":{"kind":"none"},"narrowed":[],` + spJSON + `}`; string(b0) != want {
 		t.Errorf("受けるケースのない else のアーム\nwant %s\ngot  %s", want, b0)
 	}
 	var arm MatchArm
-	if err := json.Unmarshal([]byte(`{"cases":"default","body":{"kind":"none"},"narrowed":[],`+spJSON+`}`), &arm); err == nil {
+	if err := Unmarshal([]byte(`{"cases":"default","body":{"kind":"none"},"narrowed":[],`+spJSON+`}`), &arm); err == nil {
 		t.Error(`want error: cases の "default" は 0.8 でなくなった`)
 	}
-	if err := json.Unmarshal([]byte(`{"cases":["A"],"else":true,"body":{"kind":"none"},"narrowed":[],`+spJSON+`}`), &arm); err != nil || !arm.Else || !reflect.DeepEqual(arm.Cases, []string{"A"}) {
+	if err := Unmarshal([]byte(`{"cases":["A"],"else":true,"body":{"kind":"none"},"narrowed":[],`+spJSON+`}`), &arm); err != nil || !arm.Else || !reflect.DeepEqual(arm.Cases, []string{"A"}) {
 		t.Errorf("else のアーム: %v %+v", err, arm)
 	}
 	// Relation は kind だけ（docs/ir.md「decorator」）。目的語は常にその op のすべての効果。
-	b, _ := json.Marshal(Relation{Kind: Keeps})
+	b, _ := Marshal(Relation{Kind: Keeps})
 	if string(b) != `{"kind":"keeps"}` {
 		t.Errorf("relation: %s", b)
 	}
 	var r Relation
-	if err := json.Unmarshal([]byte(`{"kind":"prevents"}`), &r); err != nil || r.Kind != Prevents {
+	if err := Unmarshal([]byte(`{"kind":"prevents"}`), &r); err != nil || r.Kind != Prevents {
 		t.Errorf("prevents: %v %+v", err, r)
 	}
 }
 
 func TestUnmarshalErrors(t *testing.T) {
-	if _, err := UnmarshalType([]byte(`{"name":"string"}`)); err == nil {
+	if _, err := decodeAs[Type]([]byte(`{"name":"string"}`)); err == nil {
 		t.Error("want error for missing kind")
 	}
-	if _, err := UnmarshalType([]byte(`{"kind":"tuple"}`)); err == nil {
+	if _, err := decodeAs[Type]([]byte(`{"kind":"tuple"}`)); err == nil {
 		t.Error("want error for unknown kind")
 	}
-	if _, err := UnmarshalDecl([]byte(`{"kind":"model","name":"m","fields":[{"name":"f","type":{"kind":"nope"}}]}`)); err == nil {
+	if _, err := decodeAs[Decl]([]byte(`{"kind":"model","name":"m","fields":[{"name":"f","type":{"kind":"nope"}}]}`)); err == nil {
 		t.Error("want error for nested unknown kind")
 	}
 	var p Program
-	if err := json.Unmarshal([]byte(`[]`), &p); err == nil {
+	if err := Unmarshal([]byte(`[]`), &p); err == nil {
 		t.Error("want error for non-object")
 	}
 }
 
 func TestUnmarshalNullAndMissing(t *testing.T) {
 	var op Op
-	if err := json.Unmarshal([]byte(`{"kind":"op","name":"f","returns":null,"body":null}`), &op); err != nil {
+	if err := Unmarshal([]byte(`{"kind":"op","name":"f","returns":null,"body":null}`), &op); err != nil {
 		t.Fatal(err)
 	}
 	if op.Returns != nil || op.Body != nil || op.Params != nil {
 		t.Errorf("want nil returns/body/params: %+v", op)
 	}
 	var m Model
-	if err := json.Unmarshal([]byte(`{"kind":"model","name":"m","fields":[],"unknownKey":1}`), &m); err != nil {
+	if err := Unmarshal([]byte(`{"kind":"model","name":"m","fields":[],"unknownKey":1}`), &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.Fields != nil {
-		t.Error("[] must read as nil")
+	if len(m.Fields) != 0 {
+		t.Error("[] must read as an empty list")
 	}
 }
 
+// kindJSON は、値 v を JSON にしたときの、印 kind。
+func kindJSON(t *testing.T, v any) string {
+	t.Helper()
+	b, err := Marshal(v)
+	if err != nil {
+		t.Fatalf("marshal %T: %v", v, err)
+	}
+	var obj struct {
+		Kind string `json:"kind"`
+	}
+	if err := json.Unmarshal(b, &obj); err != nil {
+		t.Fatalf("%T: %v\n%s", v, err, b)
+	}
+	return obj.Kind
+}
+
+// TestKinds は、union のアームの値を JSON にしたときの、印 kind（plugins/language/spec/ir.hozo の、決まった値の項目）。
 func TestKinds(t *testing.T) {
-	cases := map[string]interface{ Kind() string }{
+	cases := map[string]any{
 		"core": CoreType{}, "ref": RefType{}, "optional": OptionalType{}, "array": ArrayType{}, "case": CaseType{}, "never": NeverType{},
 		"throw": ThrowBody{},
 		"type":  TypeParam{}, "any": AnyParam{},
@@ -776,55 +855,55 @@ func TestKinds(t *testing.T) {
 		"string": StringLiteral{}, "int": IntLiteral{}, "float": FloatLiteral{}, "boolean": BooleanLiteral{}, "duration": DurationLiteral{},
 		"refs": RefsValue{}, "variant": VariantValue{}, "list": ListValue{},
 		"builtin": BuiltinTarget{}, "transition": TransitionTarget{}, "states": StatesSubject{}, "value": ValueSubject{},
-		"model": &Model{}, "scalar": &Scalar{}, "union": &Union{}, "state": &State{}, "exception": &Exception{}, "effect": &Effect{}, "read": &Read{}, "classify": &Classify{}, "decorator": &Decorator{}, "op": &Op{},
+		"model": Model{}, "scalar": Scalar{}, "union": Union{}, "state": State{}, "exception": Exception{}, "effect": Effect{}, "read": Read{}, "classify": Classify{}, "decorator": Decorator{}, "op": Op{},
 	}
 	for want, v := range cases {
-		if v.Kind() != want {
-			t.Errorf("%T.Kind() = %q, want %q", v, v.Kind(), want)
+		if kindJSON(t, v) != want {
+			t.Errorf("%T の kind = %q, want %q", v, kindJSON(t, v), want)
 		}
 	}
-	for _, v := range []interface{ Kind() string }{CallStmt{}, CallExpr{}, RecordAtom{}, LiteralValue{}, RefValue{}, MatchStmt{}, MatchExpr{}, NoneBody{},
+	for _, v := range []any{CallStmt{}, CallExpr{}, RecordAtom{}, LiteralValue{}, RefValue{}, MatchStmt{}, MatchExpr{}, NoneBody{},
 		TypeSubject{}, OpSubject{}, StateAtom{}, ClassifyOwnedSubject{}} {
 		switch v.(type) {
 		case TypeSubject:
-			if v.Kind() != "type" {
-				t.Errorf("%T: %q", v, v.Kind())
+			if kindJSON(t, v) != "type" {
+				t.Errorf("%T: %q", v, kindJSON(t, v))
 			}
 		case OpSubject:
-			if v.Kind() != "op" {
-				t.Errorf("%T: %q", v, v.Kind())
+			if kindJSON(t, v) != "op" {
+				t.Errorf("%T: %q", v, kindJSON(t, v))
 			}
 		case StateAtom:
-			if v.Kind() != "state" {
-				t.Errorf("%T: %q", v, v.Kind())
+			if kindJSON(t, v) != "state" {
+				t.Errorf("%T: %q", v, kindJSON(t, v))
 			}
 		case ClassifyOwnedSubject:
-			if v.Kind() != "classify" {
-				t.Errorf("%T: %q", v, v.Kind())
+			if kindJSON(t, v) != "classify" {
+				t.Errorf("%T: %q", v, kindJSON(t, v))
 			}
 		case CallStmt, CallExpr:
-			if v.Kind() != "call" {
-				t.Errorf("%T: %q", v, v.Kind())
+			if kindJSON(t, v) != "call" {
+				t.Errorf("%T: %q", v, kindJSON(t, v))
 			}
 		case MatchStmt, MatchExpr:
-			if v.Kind() != "match" {
-				t.Errorf("%T: %q", v, v.Kind())
+			if kindJSON(t, v) != "match" {
+				t.Errorf("%T: %q", v, kindJSON(t, v))
 			}
 		case RecordAtom:
-			if v.Kind() != "record" {
-				t.Errorf("%T: %q", v, v.Kind())
+			if kindJSON(t, v) != "record" {
+				t.Errorf("%T: %q", v, kindJSON(t, v))
 			}
 		case LiteralValue:
-			if v.Kind() != "literal" {
-				t.Errorf("%T: %q", v, v.Kind())
+			if kindJSON(t, v) != "literal" {
+				t.Errorf("%T: %q", v, kindJSON(t, v))
 			}
 		case RefValue:
-			if v.Kind() != "ref" {
-				t.Errorf("%T: %q", v, v.Kind())
+			if kindJSON(t, v) != "ref" {
+				t.Errorf("%T: %q", v, kindJSON(t, v))
 			}
 		case NoneBody:
-			if v.Kind() != "none" {
-				t.Errorf("%T: %q", v, v.Kind())
+			if kindJSON(t, v) != "none" {
+				t.Errorf("%T: %q", v, kindJSON(t, v))
 			}
 		}
 	}
@@ -835,9 +914,9 @@ func TestKinds(t *testing.T) {
 func TestNamespaceConfigJSON(t *testing.T) {
 	c := NamespaceConfig{Index: 5, Language: "go", Base: "go", Out: "gen/server", Dir: "gen/server/admin",
 		Transpilers: []string{"go", "go-http"},
-		Options:     map[string]map[string]any{"go-http": {"validate": true, "limits": map[string]any{"b": int64(2), "a": 1.5}}, "go": {}},
+		Options:     TranspilerOptions{"go-http": {"validate": true, "limits": map[string]any{"b": int64(2), "a": 1.5}}, "go": {}},
 		Seams:       map[string]string{"trace.span": "go-trace", "rate.limited": "go-ratelimit"}}
-	b, err := json.Marshal(c)
+	b, err := Marshal(c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -847,13 +926,13 @@ func TestNamespaceConfigJSON(t *testing.T) {
 		t.Errorf("got  %s\nwant %s", b, want)
 	}
 	var back NamespaceConfig
-	if err := json.Unmarshal(b, &back); err != nil {
+	if err := Unmarshal(b, &back); err != nil {
 		t.Fatal(err)
 	}
-	if back.Index != 5 || back.Base != "go" || back.Seams["rate.limited"] != "go-ratelimit" || back.Options["go-http"]["validate"] != true {
+	if int(back.Index) != 5 || back.Base != "go" || back.Seams["rate.limited"] != "go-ratelimit" || back.Options["go-http"]["validate"] != true {
 		t.Errorf("読み戻した値が違う: %+v", back)
 	}
-	empty, _ := json.Marshal(NamespaceConfig{})
+	empty, _ := Marshal(NamespaceConfig{})
 	if want := `{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}}`; string(empty) != want {
 		t.Errorf("got  %s\nwant %s", empty, want)
 	}
@@ -864,10 +943,10 @@ func TestNamespaceConfigJSON(t *testing.T) {
 // 要素の形は、版 0.6 の ReadRef / EffectRef（TestVersion06Refs）。
 func TestVersion05Fields(t *testing.T) {
 	dec := &Decorator{
-		DeclBase: DeclBase{Name: "db.effects", Span: sp()},
-		Params:   []Param{{Name: "targets", Type: AnyParam{Of: AnyEffect}, Rest: true}},
-		Targets:  []DecoratorTarget{TargetOp, TargetEffect},
-		Effects:  NamedEffects("$param:targets"),
+		Name: "db.effects", Span: sp(),
+		Params:  []Param{{Name: "targets", Type: AnyParam{Of: AnyEffect}, Rest: true}},
+		Targets: []DecoratorTarget{TargetOp, TargetEffect},
+		Effects: NamedEffects("$param:targets"),
 	}
 	b := roundTrip(t, *dec)
 	for _, want := range []string{
@@ -881,20 +960,20 @@ func TestVersion05Fields(t *testing.T) {
 		}
 	}
 	// 節を持たない宣言も、reads と effects を [] で出す。
-	b, _ = json.Marshal(&Decorator{DeclBase: DeclBase{Name: "d", Span: sp()}})
+	b, _ = Marshal(&Decorator{Name: "d", Span: sp()})
 	if !strings.Contains(string(b), `"catches":[],"reads":[],"effects":[]`) {
 		t.Errorf("節のない decorator: %s", b)
 	}
 	// 残りの引数でない Param は rest: false を出す（省かない）。
-	b, _ = json.Marshal(Param{Name: "p", Type: AnyParam{Of: AnyState}})
+	b, _ = Marshal(Param{Name: "p", Type: AnyParam{Of: AnyState}})
 	if string(b) != `{"name":"p","type":{"kind":"any","of":"state"},"optional":false,"rest":false}` {
 		t.Errorf("param: %s", b)
 	}
 	op := &Op{
-		DeclBase: DeclBase{Name: "store.placeOrder", Span: sp()},
-		Reads:    StateReads("store.users"),
-		Effects:  NamedEffects("store.e1"),
-		Carried:  Carried{Reads: StateReads("store.orders", "store.users"), Effects: NamedEffects("store.e1", "store.e2")},
+		Name: "store.placeOrder", Span: sp(),
+		Reads:   StateReads("store.users"),
+		Effects: NamedEffects("store.e1"),
+		Carried: Carried{Reads: StateReads("store.orders", "store.users"), Effects: NamedEffects("store.e1", "store.e2")},
 	}
 	b = roundTrip(t, *op)
 	if want := `"effects":[{"kind":"named","effect":"store.e1"}],"reads":[{"kind":"direct","state":"store.users"}],` +
@@ -913,7 +992,7 @@ func TestVersion05Fields(t *testing.T) {
 		t.Errorf("何も読まない op の DirectReads = %v", got)
 	}
 	// carried は単独でも、空の列を [] で出す。
-	b, _ = json.Marshal(Carried{})
+	b, _ = Marshal(Carried{})
 	if string(b) != `{"reads":[],"effects":[]}` {
 		t.Errorf("carried: %s", b)
 	}
@@ -922,10 +1001,10 @@ func TestVersion05Fields(t *testing.T) {
 // TestVersion06Refs は版 0.6 の reads / effects の要素（docs/ir.md「op」の ReadRef / EffectRef）と、その引き方
 // （docs/packages.md「ir（公開）」）。名前で書いた要素と直に書いた要素は kind で分かれ、== で比べられる。
 func TestVersion06Refs(t *testing.T) {
-	unionRoundTrip(t, ReadRef(NamedRead{Read: "s.userByEmail"}), UnmarshalReadRef, `{"kind":"named","read":"s.userByEmail"}`)
-	unionRoundTrip(t, ReadRef(DirectRead{State: "s.users"}), UnmarshalReadRef, `{"kind":"direct","state":"s.users"}`)
-	unionRoundTrip(t, EffectRef(NamedEffect{Effect: "s.addUser"}), UnmarshalEffectRef, `{"kind":"named","effect":"s.addUser"}`)
-	unionRoundTrip(t, EffectRef(DirectEffect{State: "s.users", Operation: OpPost}), UnmarshalEffectRef,
+	unionRoundTrip(t, ReadRef(NamedRead{Read: "s.userByEmail"}), `{"kind":"named","read":"s.userByEmail"}`)
+	unionRoundTrip(t, ReadRef(DirectRead{State: "s.users"}), `{"kind":"direct","state":"s.users"}`)
+	unionRoundTrip(t, EffectRef(NamedEffect{Effect: "s.addUser"}), `{"kind":"named","effect":"s.addUser"}`)
+	unionRoundTrip(t, EffectRef(DirectEffect{State: "s.users", Operation: OpPost}),
 		`{"kind":"direct","state":"s.users","operation":"post"}`)
 	if EffectRef(DirectEffect{State: "s.users", Operation: OpPost}) == EffectRef(NamedEffect{Effect: "s.users.post"}) {
 		t.Error("直に書いた効果と、同じ名前の宣言は、別の効果")
@@ -934,9 +1013,9 @@ func TestVersion06Refs(t *testing.T) {
 		t.Errorf("DirectEffect.String = %q", got)
 	}
 	p := &Program{Namespaces: []Namespace{{Name: "s", Decls: []Decl{
-		&State{DeclBase: DeclBase{Name: "s.users"}},
-		&Read{DeclBase: DeclBase{Name: "s.userByEmail"}, State: "s.users"},
-		&Effect{DeclBase: DeclBase{Name: "s.addUser"}, Writes: []string{"s.users", "s.log"}},
+		State{Name: "s.users"},
+		Read{Name: "s.userByEmail", State: "s.users"},
+		Effect{Name: "s.addUser", Writes: []string{"s.users", "s.log"}},
 	}}}}
 	if got := p.ReadState(NamedRead{Read: "s.userByEmail"}); got != "s.users" {
 		t.Errorf("ReadState(named) = %q", got)

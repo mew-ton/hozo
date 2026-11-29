@@ -3,11 +3,10 @@
 // （docs/packages.md「生成するもの」、docs/requirements.md「プラグインの書き方」）。
 //
 // 構造体のフィールド（名前、省略可能か、型）は reflect で機械的に写す。
-// reflect では分からないもの、kind で分ける判別付きユニオンの変種の一覧、
-// 名前付き文字列型の取りうる値、"all" / "default" のような特別な JSON、
-// 要求の protocol / direction の定数は、
-// このファイルの表で手で持つ。表に漏れがあれば生成は失敗する
-// （知らない名前付き文字列型、ユニオンの表にない interface）。
+// union のアームの一覧、決まった値の集まりの値、印（kind）の値は、仕様から生成した型が登録した表
+// （パッケージ runtime の JSONUnionOf、JSONConstsOf。plugins/language/spec/ir.hozo から）を読む: 手で持つ表は、ない。
+// 手で持つのは、要求の protocol / direction の定数（overrides）と、$defs の説明（descriptions）だけ。
+// 表に登録のない interface が現れたら、生成は失敗する。
 //
 // 使い方: go run ./internal/tools/irschema -o schema/ir.schema.json
 // （schema/generate.go の go:generate が同じことをする）。
@@ -23,6 +22,7 @@ import (
 
 	"github.com/mew-ton/hozo/ir"
 	"github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/runtime"
 )
 
 func main() {
@@ -58,7 +58,7 @@ func Generate() ([]byte, error) {
 
 // Schema はスキーマをマップの木として組む。
 func Schema() (map[string]any, error) {
-	g := &gen{defs: map[string]any{}, kinds: map[reflect.Type]string{}, types: map[string]reflect.Type{}}
+	g := &gen{defs: map[string]any{}, types: map[string]reflect.Type{}}
 	if err := g.build(); err != nil {
 		return nil, err
 	}
@@ -75,82 +75,6 @@ func Schema() (map[string]any, error) {
 }
 
 // ---- 手で持つ表 ----
-
-// unions は kind で分ける判別付きユニオン: interface 型と、その変種の具体型（docs/ir.md「JSON」）。
-// 変種の kind は具体型の Kind() から取る。
-var unions = []struct {
-	iface    reflect.Type
-	variants []reflect.Type
-}{
-	{typeOf[ir.Type](), []reflect.Type{
-		typeOf[ir.CoreType](), typeOf[ir.LiteralType](), typeOf[ir.RefType](), typeOf[ir.OptionalType](),
-		typeOf[ir.ArrayType](), typeOf[ir.CaseType](), typeOf[ir.NeverType](),
-	}},
-	{typeOf[ir.Decl](), []reflect.Type{
-		typeOf[ir.Model](), typeOf[ir.Scalar](), typeOf[ir.Union](), typeOf[ir.State](),
-		typeOf[ir.Exception](), typeOf[ir.Effect](), typeOf[ir.Read](), typeOf[ir.Classify](), typeOf[ir.Decorator](), typeOf[ir.Op](),
-	}},
-	{typeOf[ir.EffectTarget](), []reflect.Type{typeOf[ir.BuiltinTarget](), typeOf[ir.TransitionTarget]()}},
-	{typeOf[ir.ReadRef](), []reflect.Type{typeOf[ir.NamedRead](), typeOf[ir.DirectRead]()}},
-	{typeOf[ir.EffectRef](), []reflect.Type{typeOf[ir.NamedEffect](), typeOf[ir.DirectEffect]()}},
-	{typeOf[ir.Callee](), []reflect.Type{typeOf[ir.OpCallee](), typeOf[ir.ReadCallee](), typeOf[ir.EffectCallee](), typeOf[ir.ProceedCallee]()}},
-	{typeOf[ir.ClassifySubject](), []reflect.Type{typeOf[ir.TypeSubject](), typeOf[ir.OpSubject](), typeOf[ir.StatesSubject](), typeOf[ir.ExceptionSubject]()}},
-	{typeOf[ir.ParamType](), []reflect.Type{typeOf[ir.TypeParam](), typeOf[ir.AnyParam]()}},
-	{typeOf[ir.Statement](), []reflect.Type{
-		typeOf[ir.ValStmt](), typeOf[ir.AssignStmt](), typeOf[ir.CollectStmt](), typeOf[ir.ReturnStmt](), typeOf[ir.CallStmt](),
-		typeOf[ir.MatchStmt](), typeOf[ir.DisjointStmt](), typeOf[ir.ForStmt](), typeOf[ir.TryStmt](), typeOf[ir.ThrowStmt](),
-	}},
-	{typeOf[ir.Expr](), []reflect.Type{typeOf[ir.CallExpr](), typeOf[ir.MatchExpr](), typeOf[ir.AtomExpr]()}},
-	{typeOf[ir.Atom](), []reflect.Type{
-		typeOf[ir.NameAtom](), typeOf[ir.StateAtom](), typeOf[ir.LiteralAtom](), typeOf[ir.NoneAtom](), typeOf[ir.RecordAtom](),
-	}},
-	{typeOf[ir.MatchSubject](), []reflect.Type{
-		typeOf[ir.ValueSubject](), typeOf[ir.ClassifyOwnedSubject](), typeOf[ir.CaughtSubject](),
-	}},
-	{typeOf[ir.ArmBody](), []reflect.Type{
-		typeOf[ir.CallExpr](), typeOf[ir.AtomExpr](), typeOf[ir.NoneBody](), typeOf[ir.ThrowBody](),
-	}},
-	{typeOf[ir.Literal](), []reflect.Type{
-		typeOf[ir.StringLiteral](), typeOf[ir.IntLiteral](), typeOf[ir.FloatLiteral](),
-		typeOf[ir.BooleanLiteral](), typeOf[ir.DurationLiteral](),
-	}},
-	{typeOf[ir.ArgValue](), []reflect.Type{
-		typeOf[ir.LiteralValue](), typeOf[ir.RefValue](), typeOf[ir.RefsValue](),
-		typeOf[ir.VariantValue](), typeOf[ir.CaseValue](), typeOf[ir.ListValue](),
-	}},
-}
-
-// enums は名前付き文字列型の取りうる値（docs/ir.md「構造」の文字列リテラルのユニオン）。
-// ir パッケージの定数と同じ並び。ここにない名前付き文字列型が現れたら生成は失敗する。
-var enums = map[reflect.Type][]string{
-	typeOf[ir.CoreName]():        {"string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown"},
-	typeOf[ir.UnionVariant]():    {"arms", "set"},
-	typeOf[ir.StateShape]():      {"list", "nullable", "single"},
-	typeOf[ir.Operation]():       {"post", "put", "delete"},
-	typeOf[ir.DecoratorTarget](): {"op", "field", "state", "exception", "scalar", "model", "union", "effect", "read", "classify", "decorator", "case"},
-	typeOf[ir.AnyOf]():           {"exception", "effect", "state", "op", "model", "variant"},
-	typeOf[ir.RelationKind]():    {"prevents", "keeps"},
-	typeOf[ir.CatchMode]():       {"recovers", "halts", "ignores"},
-	typeOf[ir.EffectState]():     {"prevented", "kept", "unknown"},
-	typeOf[ir.DecidedBy]():       {"type", "predicate", "none"},
-	typeOf[ir.NarrowBy]():        {"presence", "variant", "literal", "predicate", "else", "none"},
-	typeOf[ir.EntrySourceKind](): {"leaf", "effect", "external", "boundary", "decorator", "arm", "never", "unknown"},
-	typeOf[ir.EntryStepVerb]():   {"throws", "none", "is"},
-	typeOf[ir.EntryTargetKind](): {"leaf", "effect", "read", "state", "op", "decorator", "classify"},
-}
-
-// specials は MarshalJSON が構造体の形を出さない型。手で書いたスキーマを $defs に置く。
-var specials = map[reflect.Type]map[string]any{
-	typeOf[ir.CaseSet](): {
-		"description": "遷移の前か後のケースの集合。どのケースでも（kind \"any\"）か、ケース名の列（kind \"cases\"。書かれた順。docs/ir.md「state / exception / effect」の CaseSet）。",
-		"oneOf": []any{
-			map[string]any{"type": "object", "additionalProperties": false, "required": []any{"kind"},
-				"properties": map[string]any{"kind": map[string]any{"const": "any"}}},
-			map[string]any{"type": "object", "additionalProperties": false, "required": []any{"kind", "cases"},
-				"properties": map[string]any{"kind": map[string]any{"const": "cases"}, "cases": arrayOf(map[string]any{"type": "string"})}},
-		},
-	},
-}
 
 // overrides はフィールドごとの手書きのスキーマ。キーは "<Go の型名>.<JSON のフィールド名>"。
 var overrides = map[string]any{
@@ -202,6 +126,9 @@ var descriptions = map[string]string{
 	"EffectTarget":         "効果の宛先（docs/ir.md「state / exception / effect」の EffectTarget）。kind で分ける。",
 	"BuiltinTarget":        "基底の状態の組み込みの効果（docs/ir.md「state / exception / effect」の EffectTarget kind \"builtin\"）。",
 	"TransitionTarget":     "分類の遷移（docs/ir.md「state / exception / effect」の EffectTarget kind \"transition\"）。of は状態の分類の FQN か、組み込みの分類を持つ基底の状態の FQN。",
+	"CaseSet":              "遷移の前か後のケースの集合（docs/ir.md「state / exception / effect」の CaseSet）。kind で分ける。",
+	"AnyCases":             "どのケースでも（docs/ir.md「state / exception / effect」の CaseSet kind \"any\"）。",
+	"ListedCases":          "ケース名の列（docs/ir.md「state / exception / effect」の CaseSet kind \"cases\"。書かれた順）。",
 	"Classify":             "classify 宣言（docs/ir.md「classify」）。cases は、宣言したケースのすべて。absent は、ない側のケースの名前（あるときだけ持つ）。",
 	"ClassifyCase":         "classify のケース（docs/ir.md「classify」）。as は `対象 as T` の並び（なければ []）。",
 	"CaseTyping":           "ケースの `対象 as T`、`対象 as else`、`対象 as none`（docs/ir.md「classify」の CaseTyping）。state は状態の分類のときだけ持つ。",
@@ -297,40 +224,10 @@ var roots = []reflect.Type{
 
 type gen struct {
 	defs  map[string]any
-	kinds map[reflect.Type]string // 変種の具体型 → kind
 	types map[string]reflect.Type // $defs の名前 → Go の型
 }
 
-type kinder interface{ Kind() string }
-
 func (g *gen) build() error {
-	for _, u := range unions {
-		refs := make([]any, 0, len(u.variants))
-		for _, v := range u.variants {
-			k, ok := reflect.New(v).Interface().(kinder)
-			if !ok {
-				return fmt.Errorf("%s: variant %s has no Kind()", u.iface.Name(), v.Name())
-			}
-			kind := k.Kind()
-			if prev, dup := g.kinds[v]; dup && prev != kind {
-				return fmt.Errorf("%s: kind %q conflicts with %q", v.Name(), kind, prev)
-			}
-			g.kinds[v] = kind
-			refs = append(refs, ref(v.Name()))
-		}
-		if _, err := g.claim(u.iface.Name(), u.iface); err != nil {
-			return err
-		}
-		g.defs[u.iface.Name()] = describe(u.iface.Name(), map[string]any{"oneOf": refs})
-	}
-	// kind の表が揃ってから変種を写す（CallExpr のように二つのユニオンに属する型があるため）。
-	for _, u := range unions {
-		for _, v := range u.variants {
-			if _, err := g.schemaOf(v, ""); err != nil {
-				return err
-			}
-		}
-	}
 	for _, r := range roots {
 		if _, err := g.schemaOf(r, ""); err != nil {
 			return err
@@ -344,6 +241,34 @@ func (g *gen) build() error {
 		}, "code", "message"),
 	}, "error"))
 	return nil
+}
+
+// unionDef は、union の型 t の定義: アームが、決まった値（リテラルの型）なら、その値の enum。model なら、アームの定義への oneOf。
+func (g *gen) unionDef(t reflect.Type, arms []runtime.JSONArm) (map[string]any, error) {
+	var values []any
+	var refs []any
+	for _, a := range arms {
+		if !a.Wrap && a.Tag == "" && a.Value != "" {
+			var v any
+			if err := json.Unmarshal([]byte(a.Value), &v); err != nil {
+				return nil, fmt.Errorf("%s: アーム %s の値 %s を読めない: %w", t.Name(), a.Type.Name(), a.Value, err)
+			}
+			values = append(values, v)
+			continue
+		}
+		s, err := g.schemaOf(a.Type, "")
+		if err != nil {
+			return nil, err
+		}
+		refs = append(refs, s)
+	}
+	switch {
+	case len(refs) == 0:
+		return describe(t.Name(), map[string]any{"type": "string", "enum": values}), nil
+	case len(values) == 0:
+		return describe(t.Name(), map[string]any{"oneOf": refs}), nil
+	}
+	return nil, fmt.Errorf("%s: 決まった値のアームと、model のアームが、混ざっている", t.Name())
 }
 
 // claim は $defs の名前 name を型 t のものにする。ir と plugin で同じ名前の型があれば誤り
@@ -372,22 +297,25 @@ func (g *gen) schemaOf(t reflect.Type, fieldKey string) (any, error) {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
-	if s, ok := specials[t]; ok {
-		if fresh, err := g.claim(t.Name(), t); err != nil {
-			return nil, err
-		} else if fresh {
-			g.defs[t.Name()] = s
-		}
-		return ref(t.Name()), nil
-	}
 	switch t.Kind() {
 	case reflect.Interface:
 		if t.Name() == "" && t.NumMethod() == 0 {
 			// any: 形を決めない値（NamespaceConfig.options のテーブルの値。docs/ir.md の unknown）
 			return map[string]any{}, nil
 		}
-		if _, ok := g.defs[t.Name()]; !ok {
-			return nil, fmt.Errorf("interface %s is not in the unions table", t.Name())
+		arms, ok := runtime.JSONUnionOf(t)
+		if !ok {
+			return nil, fmt.Errorf("interface %s は、union として登録されていない（runtime.RegisterJSONUnion）", t.Name())
+		}
+		if fresh, err := g.claim(t.Name(), t); err != nil {
+			return nil, err
+		} else if fresh {
+			g.defs[t.Name()] = map[string]any{} // 自分を辿る union（Type の中の Type）のために、先に置く
+			d, err := g.unionDef(t, arms)
+			if err != nil {
+				return nil, err
+			}
+			g.defs[t.Name()] = d
 		}
 		return ref(t.Name()), nil
 	case reflect.Struct:
@@ -428,19 +356,7 @@ func (g *gen) schemaOf(t reflect.Type, fieldKey string) (any, error) {
 		}
 		return map[string]any{"type": "object", "additionalProperties": vals}, nil
 	case reflect.String:
-		if t.Name() == "string" && t.PkgPath() == "" {
-			return map[string]any{"type": "string"}, nil
-		}
-		values, ok := enums[t]
-		if !ok {
-			return nil, fmt.Errorf("named string type %s is not in the enums table", t.Name())
-		}
-		if fresh, err := g.claim(t.Name(), t); err != nil {
-			return nil, err
-		} else if fresh {
-			g.defs[t.Name()] = describe(t.Name(), map[string]any{"type": "string", "enum": values})
-		}
-		return ref(t.Name()), nil
+		return map[string]any{"type": "string"}, nil
 	case reflect.Bool:
 		return map[string]any{"type": "boolean"}, nil
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
@@ -454,13 +370,17 @@ func (g *gen) schemaOf(t reflect.Type, fieldKey string) (any, error) {
 
 // structDef は構造体 t のオブジェクトのスキーマ。埋め込んだ構造体のフィールドは平らにする。
 // omitempty も omitzero もないフィールドは required（Go は常に書く。空の列も []）。
-// t がユニオンの変種なら kind の定数を足す。
+// 仕様で、決まった値を持つ項目（印 kind など）は、その定数を足す。
 func (g *gen) structDef(t reflect.Type, name string) (map[string]any, error) {
 	props := map[string]any{}
 	var required []string
-	if kind, ok := g.kinds[t]; ok {
-		props["kind"] = map[string]any{"const": kind}
-		required = append(required, "kind")
+	for _, c := range runtime.JSONConstsOf(t) {
+		var v any
+		if err := json.Unmarshal([]byte(c.Value), &v); err != nil {
+			return nil, fmt.Errorf("%s.%s の値 %s を読めない: %w", t.Name(), c.Key, c.Value, err)
+		}
+		props[c.Key] = map[string]any{"const": v}
+		required = append(required, c.Key)
 	}
 	var walk func(t reflect.Type) error
 	walk = func(st reflect.Type) error {

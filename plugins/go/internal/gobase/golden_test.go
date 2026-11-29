@@ -187,7 +187,7 @@ func TestDiagnostics(t *testing.T) {
 // withoutModule は、view の写しで、基底へのオプション module を持たないもの（Namespaces の、どの出力の設定も）。
 func withoutModule(view *ir.View) *ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {
-		options := map[string]map[string]any{}
+		options := ir.TranspilerOptions{}
 		for name, table := range c.Options {
 			if name != c.Base {
 				options[name] = table
@@ -257,7 +257,7 @@ func TestInternal(t *testing.T) {
 	view := loadViews(t, "statements")[0]
 	for name, v := range map[string]*ir.View{
 		"Program がない":          {Version: ir.Version, Viewer: "app", Config: view.Config},
-		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: view.Program},
+		"viewer が Program にない": {Version: ir.Version, Viewer: "nowhere", Config: view.Config, Program: *(&view.Program)},
 	} {
 		files, diags := Emit(request(v), nil)
 		if len(files) != 0 || len(diags) != 1 || diags[0].Code != codeInternal {

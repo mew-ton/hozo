@@ -135,7 +135,7 @@ func uses(ix *index, nsName string, files []string) []use {
 	// 6 と 7: 型が、そのまま、述語で決まる分類で絞り込んだ型なら、その分類（基底が、判定関数を呼ぶ）
 	narrowing := func(t ir.Type) {
 		if c, ok := t.(ir.CaseType); ok {
-			if cl, ok := ix.decls[c.Classify].(*ir.Classify); ok && cl.DecidedBy == ir.DecidedByPredicate {
+			if cl, ok := ir.As[ir.Classify](ix.decls[c.Classify]); ok && cl.DecidedBy == ir.DecidedPredicate {
 				if _, isState := cl.SubjectStates(); !isState {
 					decl(cl.Name)
 				}
@@ -144,7 +144,7 @@ func uses(ix *index, nsName string, files []string) []use {
 	}
 	for _, d := range ns.Decls {
 		switch x := d.(type) {
-		case *ir.Model: // 1
+		case ir.Model: // 1
 			for _, f := range x.Fields {
 				typ(f.Type)
 			}
@@ -152,20 +152,20 @@ func uses(ix *index, nsName string, files []string) []use {
 				typ(x.Index.Key)
 				typ(x.Index.Value)
 			}
-		case *ir.Scalar:
+		case ir.Scalar:
 			typ(x.Base)
-		case *ir.Union:
+		case ir.Union:
 			for _, a := range x.Arms {
 				typ(a.Type)
 			}
-		case *ir.Exception:
+		case ir.Exception:
 			params(x.Params)
-		case *ir.State: // 2
+		case ir.State: // 2
 			typ(x.Type)
-		case *ir.Read:
+		case ir.Read:
 			params(x.Params)
 			typ(x.Returns)
-		case *ir.Effect:
+		case ir.Effect:
 			params(x.Params)
 			for _, e := range x.Throws {
 				decl(e)
@@ -173,18 +173,18 @@ func uses(ix *index, nsName string, files []string) []use {
 			for _, p := range x.Params { // 6
 				narrowing(p.Type)
 			}
-		case *ir.Classify:
+		case ir.Classify:
 			typ(x.SubjectType())
 			for _, cs := range x.Cases {
 				for _, as := range cs.As {
 					typ(as.Type)
 				}
 			}
-		case *ir.Op:
+		case ir.Op:
 			if !contains(files, x.Span.File) {
 				continue
 			}
-			signature(x) // 3
+			signature(&x) // 3
 			for _, e := range x.Signature.Exceptions {
 				decl(e)
 			}
@@ -198,7 +198,7 @@ func uses(ix *index, nsName string, files []string) []use {
 				}
 			})
 			eachMatch(x.Body, func(m *ir.Match) { // 5
-				if cl, ok := ix.decls[m.Classify].(*ir.Classify); ok && cl.DecidedBy == ir.DecidedByPredicate {
+				if cl, ok := ir.As[ir.Classify](ix.decls[m.Classify]); ok && cl.DecidedBy == ir.DecidedPredicate {
 					decl(cl.Name)
 				}
 			})

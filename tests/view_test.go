@@ -65,7 +65,7 @@ func viewsOf(p *project.Project) map[string]*ir.View {
 // 要求ごとの期待値はサブテスト（名前はその要求の文書の見出し）で明示する。
 func TestViewFromEntry(t *testing.T) {
 	p, v := loadViewCorpus(t)
-	prog := v.Program
+	prog := &v.Program
 
 	t.Run("packages.md plugin（公開）/OpsWith", func(t *testing.T) {
 		// viewer の op のうち @t.entry が付いたもの。配線（openUser）と、ignores を持つ void の配線（signOut）
@@ -79,7 +79,7 @@ func TestViewFromEntry(t *testing.T) {
 		compareGolden(t, filepath.Join(goldenDir("view"), "view.web.json"), got)
 		// docs/ir.md「JSON」: 同じ入力から同じバイト列。読み戻して書いても同じになる
 		var back ir.View
-		if err := json.Unmarshal(got, &back); err != nil {
+		if err := ir.Unmarshal(got, &back); err != nil {
 			t.Fatalf("View の JSON を読み戻せない: %v", err)
 		}
 		if again := marshalView(t, &back); !bytes.Equal(again, got) {
@@ -91,7 +91,7 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "version", v.Version, ir.Version)
 		expect(t, "viewer", v.Viewer, "web")
 		expect(t, "config（web の単位での web の設定）", v.Config, ir.NamespaceConfig{Index: 2, Language: "go", Base: "view-dump", Out: "gen/web", Dir: "gen/web",
-			Transpilers: []string{"view-dump"}, Options: map[string]map[string]any{}, Seams: map[string]string{}})
+			Transpilers: []string{"view-dump"}, Options: ir.TranspilerOptions{}, Seams: ir.Seams{}})
 		// files は、単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル。web の単位は in を省いているので、
 		// 読み込んだすべてのファイル（ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に）
 		expect(t, "files", v.Files, []string{"api.hozo", "t.hozo", "web.hozo",
@@ -101,7 +101,7 @@ func TestViewFromEntry(t *testing.T) {
 		// t はどの単位の対象でもないので入らない。page は、web が使う語彙の型（browser.page.Route）の置き場の単位が出力する
 		expect(t, "namespaces のキー", keysOf(v.Namespaces), []string{"api", "browser.page", "web"})
 		expect(t, "namespaces[api]", v.Namespaces["api"], []ir.NamespaceConfig{{Index: 1, Language: "go", Base: "view-dump", Out: "gen/api", Dir: "gen/api",
-			Transpilers: []string{"view-dump"}, Options: map[string]map[string]any{}, Seams: map[string]string{}}})
+			Transpilers: []string{"view-dump"}, Options: ir.TranspilerOptions{}, Seams: ir.Seams{}}})
 		expect(t, "namespaces[web] は config だけ", v.Namespaces["web"], []ir.NamespaceConfig{v.Config})
 		// ops はすべての op について
 		expect(t, "ops のキー（export の有無によらず、すべての op）", keysOf(v.Ops), []string{
@@ -113,7 +113,7 @@ func TestViewFromEntry(t *testing.T) {
 		})
 		// viewer が op の名前空間と同じなら Program の signature と一致する
 		for _, name := range []string{"web.openUser", "web.signOut", "web.login", "web.reload", "web.welcome"} {
-			expect(t, "ops["+name+"] と Program の signature", sigOf(v.Ops[name].Signature), sigOf(opOf(t, prog, name).Signature))
+			expect(t, "ops["+name+"] と Program の signature", sigOf(v.Ops[name].Signature()), sigOf(opOf(t, prog, name).Signature))
 		}
 		// program は全体そのまま（viewer 以外の名前空間の decls は元の Program と同じ数）
 		expect(t, "api の decls の数", len(prog.Namespace("api").Decls), len(p.Sema.Program.Namespace("api").Decls))
@@ -128,13 +128,13 @@ func TestViewFromEntry(t *testing.T) {
 		// （設定の vocabularies で読んだ、語彙のプラグインの hozo:plugin/<プラグインの名前>/…）
 		expect(t, "名前空間の順", names, []string{"", "api", "t", "web", "browser", "browser.page", "db", "db.contracts", "prd", "prd.actor", "prd.usecase", "prd.business", "fs", "http", "http.contracts"})
 		// nullable<api.Token>: 空になりうることは形が持ち、要素の型は optional にならない（docs/ir.md「state / exception / effect」）
-		expect(t, "web.token の要素（別の名前空間の scalar は FQN）", typeStr(declOf(t, prog, "web.token").(*ir.State).Element), "api.Token")
-		expect(t, "web.location の要素（語彙の型は FQN）", typeStr(declOf(t, prog, "web.location").(*ir.State).Element), "browser.page.Route")
+		expect(t, "web.token の要素（別の名前空間の scalar は FQN）", typeStr(ir.Must[ir.State](declOf(t, prog, "web.token")).Element), "api.Token")
+		expect(t, "web.location の要素（語彙の型は FQN）", typeStr(ir.Must[ir.State](declOf(t, prog, "web.location")).Element), "browser.page.Route")
 		expect(t, "fetchUser が呼ぶ op（修飾なしの参照も FQN）", renderBody(opOf(t, prog, "web.openUser").Body)[0], "val user = web.fetchUser(q: {id: id})")
-		expect(t, "web.goLogin の宛先（状態は FQN）", declOf(t, prog, "web.goLogin").(*ir.Effect).Target, ir.EffectTarget(ir.BuiltinTarget{State: "web.location", Operation: ir.OpPut}))
-		expect(t, "web.goLogin が書き込む状態", declOf(t, prog, "web.goLogin").(*ir.Effect).Writes, []string{"web.location"})
+		expect(t, "web.goLogin の宛先（状態は FQN）", ir.Must[ir.Effect](declOf(t, prog, "web.goLogin")).Target, ir.EffectTarget(ir.BuiltinTarget{State: "web.location", Operation: ir.OpPut}))
+		expect(t, "web.goLogin が書き込む状態", ir.Must[ir.Effect](declOf(t, prog, "web.goLogin")).Writes, []string{"web.location"})
 		// 空にするのは delete（決定 S2）
-		expect(t, "web.removeToken の宛先", declOf(t, prog, "web.removeToken").(*ir.Effect).Target, ir.EffectTarget(ir.BuiltinTarget{State: "web.token", Operation: ir.OpDelete}))
+		expect(t, "web.removeToken の宛先", ir.Must[ir.Effect](declOf(t, prog, "web.removeToken")).Target, ir.EffectTarget(ir.BuiltinTarget{State: "web.token", Operation: ir.OpDelete}))
 		// 複数回の `namespace web { }` は一つの Namespace。二つ目のブロックの宣言（LoginForm、login）は一つ目の末尾に続く
 		expect(t, "web は一つの Namespace", countNamespaces(prog, "web"), 1)
 		webNames := declNames(prog.Namespace("web"))
@@ -144,11 +144,11 @@ func TestViewFromEntry(t *testing.T) {
 	t.Run("ir.md Program/Span", func(t *testing.T) {
 		expect(t, "api.getUser の Span.file（hozo.toml からの相対パス）", opOf(t, prog, "api.getUser").Span.File, "api.hozo")
 		expect(t, "web.openUser の Span.file", opOf(t, prog, "web.openUser").Span.File, "web.hozo")
-		expect(t, "browser.page.Route の Span.file（プラグインの語彙）", declOf(t, prog, "browser.page.Route").Common().Span.File, "hozo:plugin/browser/spec/browser.hozo")
+		expect(t, "browser.page.Route の Span.file（プラグインの語彙）", ir.Base(declOf(t, prog, "browser.page.Route")).Span.File, "hozo:plugin/browser/spec/browser.hozo")
 		// 宣言の位置はデコレータから（docs/grammar.md「ファイルと宣言」の Decl = [DocComment] {Decorator} Declaration。DocComment は含まない）
-		expect(t, "web.openUser の Span の行は最初のデコレータの行", opOf(t, prog, "web.openUser").Span.Start.Line, lineOf(t, "web.hozo", "@t.entry"))
-		expect(t, "web.greet の Span の行は op の行", opOf(t, prog, "web.greet").Span.Start.Line, lineOf(t, "web.hozo", "fn greet("))
-		expect(t, "位置は 1 始まり", opOf(t, prog, "web.openUser").Span.Start.Col, 3)
+		expect(t, "web.openUser の Span の行は最初のデコレータの行", int(opOf(t, prog, "web.openUser").Span.Start.Line), lineOf(t, "web.hozo", "@t.entry"))
+		expect(t, "web.greet の Span の行は op の行", int(opOf(t, prog, "web.greet").Span.Start.Line), lineOf(t, "web.hozo", "fn greet("))
+		expect(t, "位置は 1 始まり", int(opOf(t, prog, "web.openUser").Span.Start.Col), 3)
 	})
 
 	t.Run("ir.md Program/Namespace.description", func(t *testing.T) {
@@ -177,39 +177,39 @@ func TestViewFromEntry(t *testing.T) {
 			{Exception: "api.Timeout", Text: "応答が返らない（external の例外も @throws に書ける。docs/check.md DOC-1）"},
 		})
 		expect(t, "フィールドの説明", docOf(fieldOf(t, prog, "api.User", "secret").Description), "表に出さない")
-		expect(t, "ユニオンのアームの説明", docOf(declOf(t, prog, "web.UserPage").(*ir.Union).Arms[0].Description), "表示できる")
-		expect(t, "classify のケースの説明", docOf(declOf(t, prog, "web.UserKind").(*ir.Classify).Cases[0].Description), "管理者")
+		expect(t, "ユニオンのアームの説明", docOf(ir.Must[ir.Union](declOf(t, prog, "web.UserPage")).Arms[0].Description), "表示できる")
+		expect(t, "classify のケースの説明", docOf(ir.Must[ir.Classify](declOf(t, prog, "web.UserKind")).Cases[0].Description), "管理者")
 		expect(t, "説明のない宣言は nil", opOf(t, prog, "web.greet").Description == nil, true)
 	})
 
 	t.Run("ir.md 型", func(t *testing.T) {
-		expect(t, "api.User のフィールド", renderFields(declOf(t, prog, "api.User").(*ir.Model)), []string{
+		expect(t, "api.User のフィールド", renderFields(ir.Must[ir.Model](declOf(t, prog, "api.User"))), []string{
 			"id: api.UserId", "name: string", "secret: string", "hash: string",
 			"nick: string?",    // 正規化: T?? は T?
 			"tags: string[]",   // array
 			"attrs: api.Attrs", // インデックスの model への ref
 		})
-		attrs := declOf(t, prog, "api.Attrs").(*ir.Model)
+		attrs := ir.Must[ir.Model](declOf(t, prog, "api.Attrs"))
 		expect(t, "インデックスの model（Model.index。fields は空）",
 			attrs.Index != nil && attrs.Index.Name == "name" && typeStr(attrs.Index.Key) == "string" && typeStr(attrs.Index.Value) == "string[]" && len(attrs.Fields) == 0, true)
-		expect(t, "scalar の base が別の scalar への ref", typeStr(declOf(t, prog, "api.AdminToken").(*ir.Scalar).Base), "api.Token")
+		expect(t, "scalar の base が別の scalar への ref", typeStr(ir.Must[ir.Scalar](declOf(t, prog, "api.AdminToken")).Base), "api.Token")
 		expect(t, "絞り込まれた型 case", typeStr(opOf(t, prog, "web.adminPageVm").Params[0].Type), "api.PublicUser on web.UserKind.Admin")
 		expect(t, "void は returns が null", opOf(t, prog, "web.signOut").Returns == nil, true)
 		expect(t, "戻り値の型", typeStr(opOf(t, prog, "web.openUser").Returns), "web.UserPage")
-		expect(t, "state の shape", declOf(t, prog, "api.users").(*ir.State).Shape, ir.StateList)
-		expect(t, "state の shape（nullable）", declOf(t, prog, "web.token").(*ir.State).Shape, ir.StateNullable)
-		expect(t, "state の shape（single）", declOf(t, prog, "web.location").(*ir.State).Shape, ir.StateSingle)
+		expect(t, "state の shape", ir.Must[ir.State](declOf(t, prog, "api.users")).Shape, ir.StateList)
+		expect(t, "state の shape（nullable）", ir.Must[ir.State](declOf(t, prog, "web.token")).Shape, ir.StateNullable)
+		expect(t, "state の shape（single）", ir.Must[ir.State](declOf(t, prog, "web.location")).Shape, ir.StateSingle)
 	})
 
 	t.Run("ir.md 正規化/model extends", func(t *testing.T) {
-		m := declOf(t, prog, "api.PublicUser").(*ir.Model)
+		m := ir.Must[ir.Model](declOf(t, prog, "api.PublicUser"))
 		expect(t, "fields は、なくしたものを除いて元の並びのまま写す", renderFields(m), []string{"id: api.UserId", "name: string", "nick: string?", "tags: string[]", "attrs: api.Attrs"})
 		expect(t, "extends", m.Extends, &ir.ModelExtends{Base: "api.User", Removed: []string{"secret", "hash"}})
 		expect(t, "写したフィールドはデコレータも保つ", renderApplications(m.Fields[0].Decorators), []string{"@db.key"})
-		user := declOf(t, prog, "api.User").(*ir.Model)
+		user := ir.Must[ir.Model](declOf(t, prog, "api.User"))
 		expect(t, "元の model に extends はない", user.Extends == nil, true)
 		// override で型を変える・デコレータを足す・なくす、フィールドを足す
-		a := declOf(t, prog, "api.Admin").(*ir.Model)
+		a := ir.Must[ir.Model](declOf(t, prog, "api.Admin"))
 		expect(t, "Admin の fields（override は元の位置のまま、足したフィールドは末尾）", renderFields(a), []string{
 			"id: api.AdminId", "name: string", "secret: string", "nick: string?", "tags: string[]", "attrs: api.Attrs", "level: int",
 		})
@@ -222,18 +222,18 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "PublicUser は secret をなくしている", indexOf(renderFields(m), "secret: string"), -1)
 		// 位置: 受け継いだままのフィールドは元の位置、override したフィールドは override の位置
 		expect(t, "受け継いだままのフィールドの span", fieldOf(t, prog, "api.Admin", "tags").Span, fieldOf(t, prog, "api.User", "tags").Span)
-		expect(t, "override したフィールドの span の行", fieldOf(t, prog, "api.Admin", "id").Span.Start.Line, lineOf(t, "api.hozo", "override id: AdminId;"))
+		expect(t, "override したフィールドの span の行", int(fieldOf(t, prog, "api.Admin", "id").Span.Start.Line), lineOf(t, "api.hozo", "override id: AdminId;"))
 		// model の説明とデコレータは受け継がない
 		expect(t, "Admin の説明は自分のもの", docOf(a.Description), "管理者")
 	})
 
 	t.Run("ir.md 正規化/形の語と状態の型", func(t *testing.T) {
-		expect(t, "形の語は array / optional / そのままの型", renderFields(declOf(t, prog, "api.Shapes").(*ir.Model)), []string{
+		expect(t, "形の語は array / optional / そのままの型", renderFields(ir.Must[ir.Model](declOf(t, prog, "api.Shapes"))), []string{
 			"ids: api.UserId[]", "nick: string?", "one: api.Token", "twice: string?",
 		})
 		state := func(name string) []string {
-			st := declOf(t, prog, name).(*ir.State)
-			return []string{typeStr(st.Type), string(st.Shape), typeStr(st.Element)}
+			st := ir.Must[ir.State](declOf(t, prog, name))
+			return []string{typeStr(st.Type), ir.Text(st.Shape), typeStr(st.Element)}
 		}
 		expect(t, "state users: list<User>", state("api.users"), []string{"api.User[]", "list", "api.User"})
 		expect(t, "state current: Token?（nullable<Token> と同じ）", state("api.current"), []string{"api.Token?", "nullable", "api.Token"})
@@ -252,15 +252,15 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("ir.md classify/op の分類とケースの as", func(t *testing.T) {
-		l := declOf(t, prog, "api.Lookup").(*ir.Classify)
+		l := ir.Must[ir.Classify](declOf(t, prog, "api.Lookup"))
 		expect(t, "op の分類の subject（type は op の returns）", l.Subject, ir.ClassifySubject(ir.OpSubject{Op: "api.findUser", Type: ir.Optional(ir.Ref("api.User"))}))
-		expect(t, "ケースの as（op の分類は state を持たない）", []any{l.Cases[0].As[0].State, typeStr(l.Cases[0].As[0].Type), l.Cases[0].As[0].By}, []any{"", "api.User", ir.NarrowByPresence})
-		expect(t, "型で決まる分類", l.DecidedBy, ir.DecidedByType)
-		s := declOf(t, prog, "api.SignedIn").(*ir.Classify)
+		expect(t, "ケースの as（op の分類は state を持たない）", []any{ir.Val(l.Cases[0].As[0].State), typeStr(l.Cases[0].As[0].Type), l.Cases[0].As[0].By}, []any{"", "api.User", ir.NarrowPresence})
+		expect(t, "型で決まる分類", l.DecidedBy, ir.DecidedType)
+		s := ir.Must[ir.Classify](declOf(t, prog, "api.SignedIn"))
 		expect(t, "状態の分類の subject", s.Subject, ir.ClassifySubject(ir.StatesSubject{States: []string{"api.current"}}))
-		expect(t, "ケースの as（状態の分類は state に FQN）", []any{s.Cases[0].As[0].State, typeStr(s.Cases[0].As[0].Type), s.Cases[0].As[0].By}, []any{"api.current", "api.Token", ir.NarrowByPresence})
-		expect(t, "as を書かないケースの as は []、述語で決まる", []any{len(declOf(t, prog, "web.UserKind").(*ir.Classify).Cases[0].As), declOf(t, prog, "web.UserKind").(*ir.Classify).DecidedBy, declOf(t, prog, "web.Verified").(*ir.Classify).DecidedBy},
-			[]any{0, ir.DecidedByPredicate, ir.DecidedByPredicate})
+		expect(t, "ケースの as（状態の分類は state に FQN）", []any{ir.Val(s.Cases[0].As[0].State), typeStr(s.Cases[0].As[0].Type), s.Cases[0].As[0].By}, []any{"api.current", "api.Token", ir.NarrowPresence})
+		expect(t, "as を書かないケースの as は []、述語で決まる", []any{len(ir.Must[ir.Classify](declOf(t, prog, "web.UserKind")).Cases[0].As), ir.Must[ir.Classify](declOf(t, prog, "web.UserKind")).DecidedBy, ir.Must[ir.Classify](declOf(t, prog, "web.Verified")).DecidedBy},
+			[]any{0, ir.DecidedPredicate, ir.DecidedPredicate})
 	})
 
 	t.Run("ir.md 配線/状態の参照とアームの本体", func(t *testing.T) {
@@ -281,7 +281,7 @@ func TestViewFromEntry(t *testing.T) {
 		narrowed := func(ns []ir.Narrowing) []string {
 			out := []string{}
 			for _, n := range ns {
-				out = append(out, strings.TrimPrefix(n.State+": ", ": ")+typeStr(n.Type))
+				out = append(out, strings.TrimPrefix(ir.Val(n.State)+": ", ": ")+typeStr(n.Type))
 			}
 			return out
 		}
@@ -302,18 +302,18 @@ func TestViewFromEntry(t *testing.T) {
 			if cs == nil || len(cs.As) != 1 {
 				t.Fatalf("%s のケース %s の as = %+v", c.Name, name, cs)
 			}
-			return []any{cs.As[0].State, typeStr(cs.As[0].Type), cs.As[0].By}
+			return []any{ir.Val(cs.As[0].State), typeStr(cs.As[0].Type), cs.As[0].By}
 		}
 		// presence: 残りのケースは cases に入り、by は else、type は対象の型のまま。型で決まる
-		m := declOf(t, prog, "api.Membership").(*ir.Classify)
+		m := ir.Must[ir.Classify](declOf(t, prog, "api.Membership"))
 		expect(t, "cases（残りのケースを含む）", []string{m.Cases[0].Name, m.Cases[1].Name}, []string{"Member", "Stranger"})
-		expect(t, "残りのケースの as（presence）", typing(m, "Stranger"), []any{"", "api.User?", ir.NarrowByElse})
-		expect(t, "decidedBy", m.DecidedBy, ir.DecidedByType)
+		expect(t, "残りのケースの as（presence）", typing(m, "Stranger"), []any{"", "api.User?", ir.NarrowElse})
+		expect(t, "decidedBy", m.DecidedBy, ir.DecidedType)
 		// variant: 残りのアームがちょうど一つなら、type はそのアームの型
-		d := declOf(t, prog, "api.Detail").(*ir.Classify)
-		expect(t, "型を書いたケースの as（variant）", typing(d, "Short"), []any{"", "string", ir.NarrowByVariant})
-		expect(t, "残りのケースの as（variant、残りのアームが一つ）", typing(d, "Full"), []any{"", "api.User", ir.NarrowByElse})
-		expect(t, "decidedBy", d.DecidedBy, ir.DecidedByType)
+		d := ir.Must[ir.Classify](declOf(t, prog, "api.Detail"))
+		expect(t, "型を書いたケースの as（variant）", typing(d, "Short"), []any{"", "string", ir.NarrowVariant})
+		expect(t, "残りのケースの as（variant、残りのアームが一つ）", typing(d, "Full"), []any{"", "api.User", ir.NarrowElse})
+		expect(t, "decidedBy", d.DecidedBy, ir.DecidedType)
 		// 配線: 残りのケースのアームは、名前で書く。narrowed は、対象の型が外と違うアームにだけ出る
 		expect(t, "memberName の本体", renderBody(opOf(t, prog, "api.memberName").Body), []string{
 			"val user = api.findUser(id: id)",
@@ -335,25 +335,25 @@ func TestViewFromEntry(t *testing.T) {
 
 	t.Run("ir.md state / exception / effect と read/引数", func(t *testing.T) {
 		// 例外の引数（運ぶ値）: api.Invalid(reason: string)。その場の model は合成しない
-		exc := declOf(t, prog, "api.Invalid").(*ir.Exception)
+		exc := ir.Must[ir.Exception](declOf(t, prog, "api.Invalid"))
 		expect(t, "api.Invalid の params", renderOpParams(exc.Params), []string{"reason: string"})
 		expect(t, "api.Invalid の @param", exc.Description.Params, []ir.DocParam{{Name: "reason", Text: "不正の理由"}})
 		expect(t, "api.Invalid.Value は合成しない", prog.Lookup("api.Invalid.Value") == nil, true)
-		expect(t, "値を運ばない例外の params は []", len(declOf(t, prog, "api.Unauthorized").(*ir.Exception).Params), 0)
+		expect(t, "値を運ばない例外の params は []", len(ir.Must[ir.Exception](declOf(t, prog, "api.Unauthorized")).Params), 0)
 		// 効果の引数（受け取る値）
-		expect(t, "api.createSession の params", renderOpParams(declOf(t, prog, "api.createSession").(*ir.Effect).Params), []string{"session: api.Session"})
-		expect(t, "web.goLogin の params は []", len(declOf(t, prog, "web.goLogin").(*ir.Effect).Params), 0)
+		expect(t, "api.createSession の params", renderOpParams(ir.Must[ir.Effect](declOf(t, prog, "api.createSession")).Params), []string{"session: api.Session"})
+		expect(t, "web.goLogin の params は []", len(ir.Must[ir.Effect](declOf(t, prog, "web.goLogin")).Params), 0)
 		// read: 引数、結果の型、宛先の状態。付けたデコレータ（対象 read）と、何度も付けた @repeatable の適用（書かれた順）
-		read := declOf(t, prog, "api.userById").(*ir.Read)
+		read := ir.Must[ir.Read](declOf(t, prog, "api.userById"))
 		expect(t, "api.userById の params / returns / state", []string{strings.Join(renderOpParams(read.Params), ", "), typeStr(read.Returns), read.State},
 			[]string{"id: api.UserId", "api.User?", "api.users"})
 		expect(t, "api.userById の decorators", renderApplications(read.Decorators), []string{"@db.find"})
-		expect(t, "api.sessionsOf の decorators", renderApplications(declOf(t, prog, "api.sessionsOf").Common().Decorators), []string{
+		expect(t, "api.sessionsOf の decorators", renderApplications(ir.Base(declOf(t, prog, "api.sessionsOf")).Decorators), []string{
 			"@db.list", "@db.where(column: \"revoked\", value: false)", "@db.where(column: \"kind\", value: \"web\")",
 		})
-		where := declOf(t, prog, "db.where").(*ir.Decorator)
+		where := ir.Must[ir.Decorator](declOf(t, prog, "db.where"))
 		expect(t, "db.where は repeatable、対象は read", []any{where.Repeatable, where.Targets}, []any{true, []ir.DecoratorTarget{ir.TargetRead}})
-		expect(t, "db.find は repeatable でない", declOf(t, prog, "db.find").(*ir.Decorator).Repeatable, false)
+		expect(t, "db.find は repeatable でない", ir.Must[ir.Decorator](declOf(t, prog, "db.find")).Repeatable, false)
 	})
 
 	t.Run("ir.md 正規化/配線の呼び出しと throw の引数", func(t *testing.T) {
@@ -400,22 +400,22 @@ func TestViewFromEntry(t *testing.T) {
 
 	t.Run("ir.md 正規化/その場の model", func(t *testing.T) {
 		// ユニオンのアーム: web.UserPage.Ready。宣言済みの model のアームはそのまま ref
-		u := declOf(t, prog, "web.UserPage").(*ir.Union)
+		u := ir.Must[ir.Union](declOf(t, prog, "web.UserPage"))
 		expect(t, "UserPage の variant", u.Variant, ir.UnionArms)
 		expect(t, "UserPage のアーム", renderArms(u), []string{"Ready: web.UserPage.Ready", "Missing: web.Unavailable"})
-		ready := declOf(t, prog, "web.UserPage.Ready").(*ir.Model)
-		expect(t, "UserPage.Ready の synthesizedFrom", ready.SynthesizedFrom, "web.UserPage")
+		ready := ir.Must[ir.Model](declOf(t, prog, "web.UserPage.Ready"))
+		expect(t, "UserPage.Ready の synthesizedFrom", ir.Val(ready.SynthesizedFrom), "web.UserPage")
 		expect(t, "UserPage.Ready のフィールド", renderFields(ready), []string{"user: api.PublicUser"})
 		webNames := declNames(prog.Namespace("web"))
 		expect(t, "UserPage.Ready は UserPage の直後", webNames[indexOf(webNames, "web.UserPage")+1], "web.UserPage.Ready")
 	})
 
 	t.Run("ir.md 正規化/ユニオンの展開", func(t *testing.T) {
-		u := declOf(t, prog, "api.ClientError").(*ir.Union)
+		u := ir.Must[ir.Union](declOf(t, prog, "api.ClientError"))
 		expect(t, "ClientError の variant", u.Variant, ir.UnionSet)
 		expect(t, "ClientError のメンバー", memberTargets(u), []string{"api.Unauthorized", "api.NotFound"})
 		// メンバーにユニオン（ClientError）があれば展開して平らにする
-		expect(t, "AnyError のメンバー", memberTargets(declOf(t, prog, "api.AnyError").(*ir.Union)), []string{"api.Unauthorized", "api.NotFound", "api.Timeout"})
+		expect(t, "AnyError のメンバー", memberTargets(ir.Must[ir.Union](declOf(t, prog, "api.AnyError"))), []string{"api.Unauthorized", "api.NotFound", "api.Timeout"})
 		// throws ClientError keeps effects → 例外の FQN に展開した一つの ThrowsClause
 		expect(t, "touch の throws", renderThrows(opOf(t, prog, "api.touch").Throws), []string{"throws api.Unauthorized | api.NotFound keeps effects"})
 		expect(t, "login の throws", renderThrows(opOf(t, prog, "api.login").Throws), []string{"throws api.Invalid prevents effects"})
@@ -428,14 +428,14 @@ func TestViewFromEntry(t *testing.T) {
 
 	t.Run("ir.md classify/閉じた分類", func(t *testing.T) {
 		// 二つに分かれる分類も、両側がケース（docs/check.md「閉じた分類」）
-		c := declOf(t, prog, "web.Verified").(*ir.Classify)
+		c := ir.Must[ir.Classify](declOf(t, prog, "web.Verified"))
 		expect(t, "二つに分かれる分類の cases", caseNames(c), []string{"Verified", "Unverified"})
 		expect(t, "二つに分かれる分類の subject", c.Subject, ir.ClassifySubject(ir.TypeSubject{Type: ir.Ref("api.PublicUser")}))
-		k := declOf(t, prog, "web.UserKind").(*ir.Classify)
+		k := ir.Must[ir.Classify](declOf(t, prog, "web.UserKind"))
 		expect(t, "classify の cases", caseNames(k), []string{"Admin", "Member"})
 		// 残りのケースを書かない分類も、型で決まる（docs/check.md「ケースの判定」）
-		a := declOf(t, prog, "api.Arrival").(*ir.Classify)
-		expect(t, "Arrival の cases と decidedBy", []any{caseNames(a), a.DecidedBy}, []any{[]string{"Arrived"}, ir.DecidedByType})
+		a := ir.Must[ir.Classify](declOf(t, prog, "api.Arrival"))
+		expect(t, "Arrival の cases と decidedBy", []any{caseNames(a), a.DecidedBy}, []any{[]string{"Arrived"}, ir.DecidedType})
 	})
 
 	t.Run("ir.md 配線/else のアーム", func(t *testing.T) {
@@ -472,31 +472,31 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("ir.md decorator/$param と outer throws", func(t *testing.T) {
-		d := declOf(t, prog, "web.redirectOn").(*ir.Decorator)
+		d := ir.Must[ir.Decorator](declOf(t, prog, "web.redirectOn"))
 		expect(t, "redirectOn の params", renderParams(d.Params), []string{"error: any exception", "target: any effect"})
 		expect(t, "redirectOn の catches（引数名は $param:名前）", renderCatches(d.Catches), []string{"catches $param:error halts $param:target"})
 		expect(t, "targets の省略は [op]", d.Targets, []ir.DecoratorTarget{ir.TargetOp})
 		expect(t, "核の印の既定", []bool{d.Entry, d.Hint}, []bool{false, false})
-		r := declOf(t, prog, "api.remote").(*ir.Decorator)
+		r := ir.Must[ir.Decorator](declOf(t, prog, "api.remote"))
 		expect(t, "@entry", r.Entry, true)
 		expect(t, "remote の throws（outer throws は、別の並び）", renderThrows(r.Throws), []string{})
 		expect(t, "remote の outer throws", renderThrows(r.OuterThrows), []string{"throws api.Timeout"})
-		f := declOf(t, prog, "web.offlineFallback").(*ir.Decorator)
+		f := ir.Must[ir.Decorator](declOf(t, prog, "web.offlineFallback"))
 		expect(t, "offlineFallback の catches", renderCatches(f.Catches), []string{"catches api.Timeout recovers"})
 		expect(t, "offlineFallback の throws", renderThrows(f.Throws), []string{"throws web.Offline"})
-		expect(t, "ignoreTimeout の catches", renderCatches(declOf(t, prog, "web.ignoreTimeout").(*ir.Decorator).Catches), []string{"catches api.Timeout ignores"})
-		expect(t, "traced の params（型で受ける）", renderParams(declOf(t, prog, "web.traced").(*ir.Decorator).Params), []string{"key: string", "within: duration"})
+		expect(t, "ignoreTimeout の catches", renderCatches(ir.Must[ir.Decorator](declOf(t, prog, "web.ignoreTimeout")).Catches), []string{"catches api.Timeout ignores"})
+		expect(t, "traced の params（型で受ける）", renderParams(ir.Must[ir.Decorator](declOf(t, prog, "web.traced")).Params), []string{"key: string", "within: duration"})
 	})
 
 	t.Run("ir.md 正規化/名前付きデコレータ", func(t *testing.T) {
-		a := declOf(t, prog, "web.redirectToLogin").(*ir.Decorator)
+		a := ir.Must[ir.Decorator](declOf(t, prog, "web.redirectToLogin"))
 		expect(t, "alias の target", a.Alias.Target, "web.redirectOn")
 		expect(t, "alias の args（引数名に対応付け済み）", renderArgs(a.Alias.Args), "error: api.Unauthorized, target: web.goLogin")
 		expect(t, "alias は params / throws / catches を持たない", len(a.Params)+len(a.Throws)+len(a.Catches), 0)
 		// 適用は汎用デコレータに展開し、via に名前付きの FQN
 		app := opOf(t, prog, "web.openUser").Decorators[1]
 		expect(t, "decorator は展開済み", app.Decorator, "web.redirectOn")
-		expect(t, "via", app.Via, "web.redirectToLogin")
+		expect(t, "via", ir.Val(app.Via), "web.redirectToLogin")
 		expect(t, "args は固定した引数", renderArgs(app.Args), "error: api.Unauthorized, target: web.goLogin")
 	})
 
@@ -509,35 +509,35 @@ func TestViewFromEntry(t *testing.T) {
 		})
 		expect(t, "signOut の decorators", renderApplications(opOf(t, prog, "web.signOut").Decorators), []string{"@t.entry", "@web.ignoreTimeout"})
 		expect(t, "getUser の decorators", renderApplications(opOf(t, prog, "api.getUser").Decorators), []string{"@api.remote", "@api.requiresAuth"})
-		expect(t, "位置で書いた引数は param に対応付け", renderApplications(declOf(t, prog, "api.Invalid").Common().Decorators), []string{"@http.status(code: 400)"})
+		expect(t, "位置で書いた引数は param に対応付け", renderApplications(ir.Base(declOf(t, prog, "api.Invalid")).Decorators), []string{"@http.status(code: 400)"})
 	})
 
 	t.Run("ir.md 正規化/リテラル", func(t *testing.T) {
 		// フィールドの既定値は書けない（docs/grammar.md「model」）ので、リテラルはデコレータの引数で確かめる
-		expect(t, "Query に付けたデコレータの引数（int、duration はナノ秒、boolean）", renderApplications(declOf(t, prog, "web.Query").Common().Decorators), []string{
+		expect(t, "Query に付けたデコレータの引数（int、duration はナノ秒、boolean）", renderApplications(ir.Base(declOf(t, prog, "web.Query")).Decorators), []string{
 			"@web.limits(page: 1, timeout: 30000000000ns, strict: false)",
 		})
-		expect(t, "Query の fields（既定値を持たない）", renderFields(declOf(t, prog, "web.Query").(*ir.Model)), []string{
+		expect(t, "Query の fields（既定値を持たない）", renderFields(ir.Must[ir.Model](declOf(t, prog, "web.Query"))), []string{
 			"id: api.UserId", "page: int?", "timeout: duration?", "strict: boolean?",
 		})
 	})
 
 	t.Run("ir.md decorator/reads と effects の節、残りの引数、対象 effect", func(t *testing.T) {
-		find := declOf(t, prog, "api.find").(*ir.Decorator)
+		find := ir.Must[ir.Decorator](declOf(t, prog, "api.find"))
 		expect(t, "find の reads（any state の引数は、direct の state に $param:名前）", find.Reads, ir.StateReads("$param:table"))
 		expect(t, "find の effects", find.Effects, []ir.EffectRef(nil))
 		expect(t, "find の params の rest", []bool{find.Params[0].Rest, find.Params[1].Rest}, []bool{false, false})
-		effects := declOf(t, prog, "api.effects").(*ir.Decorator)
+		effects := ir.Must[ir.Decorator](declOf(t, prog, "api.effects"))
 		expect(t, "予約語の名前のデコレータ effects の params（残りの引数は rest、optional ではない）", effects.Params,
 			[]ir.Param{{Name: "targets", Type: ir.AnyParam{Of: ir.AnyEffect}, Rest: true}})
 		expect(t, "effects の effects / reads（節は書かれた順に連結）", []any{effects.Effects, effects.Reads}, []any{ir.NamedEffects("$param:targets"), ir.StateReads("api.sessions")})
-		into := declOf(t, prog, "api.into").(*ir.Decorator)
+		into := ir.Must[ir.Decorator](declOf(t, prog, "api.into"))
 		expect(t, "into の targets", into.Targets, []ir.DecoratorTarget{ir.TargetEffect})
-		expect(t, "効果の宣言の decorators", renderApplications(declOf(t, prog, "api.renameUser").Common().Decorators), []string{"@api.into(table: api.users)"})
+		expect(t, "効果の宣言の decorators", renderApplications(ir.Base(declOf(t, prog, "api.renameUser")).Decorators), []string{"@api.into(table: api.users)"})
 		// 標準の語彙の db: read と効果の宣言に付けるデコレータは、節を持たない
-		expect(t, "db.list の targets と reads", []any{declOf(t, prog, "db.list").(*ir.Decorator).Targets, len(declOf(t, prog, "db.list").(*ir.Decorator).Reads)}, []any{[]ir.DecoratorTarget{ir.TargetRead}, 0})
-		expect(t, "db.insert の targets", declOf(t, prog, "db.insert").(*ir.Decorator).Targets, []ir.DecoratorTarget{ir.TargetEffect})
-		expect(t, "状態に付けた @db.table", renderApplications(declOf(t, prog, "api.users").Common().Decorators), []string{"@db.table"})
+		expect(t, "db.list の targets と reads", []any{ir.Must[ir.Decorator](declOf(t, prog, "db.list")).Targets, len(ir.Must[ir.Decorator](declOf(t, prog, "db.list")).Reads)}, []any{[]ir.DecoratorTarget{ir.TargetRead}, 0})
+		expect(t, "db.insert の targets", ir.Must[ir.Decorator](declOf(t, prog, "db.insert")).Targets, []ir.DecoratorTarget{ir.TargetEffect})
+		expect(t, "状態に付けた @db.table", renderApplications(ir.Base(declOf(t, prog, "api.users")).Decorators), []string{"@db.table"})
 	})
 
 	t.Run("ir.md 正規化/残りの引数と Op.carried", func(t *testing.T) {
@@ -654,17 +654,17 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "Program の api.getUser.signature（デコレータは内側から: requiresAuth の Unauthorized）", sigOf(opOf(t, prog, "api.getUser").Signature), sig{
 			E: []string{"api.NotFound", "api.Unauthorized"}, F: []string{}, Rel: []string{}, Succ: []string{},
 		})
-		expect(t, "web から見た api.getUser は Timeout を含む", sigOf(v.Ops["api.getUser"].Signature), sig{
+		expect(t, "web から見た api.getUser は Timeout を含む", sigOf(v.Ops["api.getUser"].Signature()), sig{
 			E: []string{"api.NotFound", "api.Unauthorized", "api.Timeout"}, F: []string{}, Rel: []string{}, Succ: []string{},
 		})
 		expect(t, "Program の api.login.signature に Timeout はない", opOf(t, prog, "api.login").Signature.Exceptions, []string{"api.Invalid"})
-		expect(t, "web から見た api.login（Timeout の relations はない → unknown）", sigOf(v.Ops["api.login"].Signature), sig{
+		expect(t, "web から見た api.login（Timeout の relations はない → unknown）", sigOf(v.Ops["api.login"].Signature()), sig{
 			E: []string{"api.Invalid", "api.Timeout"}, F: []string{"api.createSession"},
 			Rel:  []string{"api.Invalid / api.createSession = prevented", "api.Timeout / api.createSession = unknown"},
 			Succ: []string{"api.createSession = kept"},
 		})
 		expect(t, "Program の api.logout.signature", sigOf(opOf(t, prog, "api.logout").Signature), sig{E: []string{}, F: []string{"api.deleteSession"}, Rel: []string{}, Succ: []string{"api.deleteSession = kept"}})
-		expect(t, "web から見た api.logout", sigOf(v.Ops["api.logout"].Signature), sig{
+		expect(t, "web から見た api.logout", sigOf(v.Ops["api.logout"].Signature()), sig{
 			E: []string{"api.Timeout"}, F: []string{"api.deleteSession"},
 			Rel: []string{"api.Timeout / api.deleteSession = unknown"}, Succ: []string{"api.deleteSession = kept"},
 		})
@@ -673,7 +673,7 @@ func TestViewFromEntry(t *testing.T) {
 		if apiView == nil {
 			t.Fatal("Views() に api がない")
 		}
-		expect(t, "api から見た api.getUser", sigOf(apiView.Ops["api.getUser"].Signature), sigOf(opOf(t, prog, "api.getUser").Signature))
+		expect(t, "api から見た api.getUser", sigOf(apiView.Ops["api.getUser"].Signature()), sigOf(opOf(t, prog, "api.getUser").Signature))
 	})
 
 	t.Run("check.md 計算/配線 recovers", func(t *testing.T) {
@@ -788,8 +788,8 @@ func TestViewFromEntry(t *testing.T) {
 		// 合成した model は viewer の Namespace.decls の末尾。synthesizedFrom は op の FQN。元の Program にはない
 		webNames := declNames(prog.Namespace("web"))
 		expect(t, "web の decls の末尾", webNames[len(webNames)-1], "web.getUser$in")
-		synth := declOf(t, prog, "web.getUser$in").(*ir.Model)
-		expect(t, "web.getUser$in の synthesizedFrom", synth.SynthesizedFrom, "api.getUser")
+		synth := ir.Must[ir.Model](declOf(t, prog, "web.getUser$in"))
+		expect(t, "web.getUser$in の synthesizedFrom", ir.Val(synth.SynthesizedFrom), "api.getUser")
 		expect(t, "web.getUser$in のフィールド（token を除く）", renderFields(synth), []string{"id: api.UserId"})
 		expect(t, "元の Program に合成した model はない", p.Sema.Program.Lookup("web.getUser$in") == nil, true)
 		expect(t, "api から見た View にもない", viewsOf(p)["api"].Program.Lookup("web.getUser$in") == nil, true)
@@ -887,8 +887,8 @@ func TestStateCorpusIR(t *testing.T) {
 		t.Fatalf("tests/corpus/state に診断がある（error も warning も想定しない）:\n%s", b.String())
 	}
 	prog := p.Sema.Program
-	effect := func(name string) *ir.Effect { return declOf(t, prog, name).(*ir.Effect) }
-	classify := func(name string) *ir.Classify { return declOf(t, prog, name).(*ir.Classify) }
+	effect := func(name string) *ir.Effect { return ir.Must[ir.Effect](declOf(t, prog, name)) }
+	classify := func(name string) *ir.Classify { return ir.Must[ir.Classify](declOf(t, prog, name)) }
 	matches := func(op string) []ir.Match {
 		var out []ir.Match
 		for _, st := range opOf(t, prog, op).Body.Statements {
@@ -905,11 +905,11 @@ func TestStateCorpusIR(t *testing.T) {
 	}
 
 	t.Run("ir.md state / exception / effect/State.shape", func(t *testing.T) {
-		expect(t, "list", declOf(t, prog, "shop.carts").(*ir.State).Shape, ir.StateList)
-		expect(t, "nullable", declOf(t, prog, "shop.token").(*ir.State).Shape, ir.StateNullable)
-		expect(t, "single", declOf(t, prog, "shop.title").(*ir.State).Shape, ir.StateSingle)
+		expect(t, "list", ir.Must[ir.State](declOf(t, prog, "shop.carts")).Shape, ir.StateList)
+		expect(t, "nullable", ir.Must[ir.State](declOf(t, prog, "shop.token")).Shape, ir.StateNullable)
+		expect(t, "single", ir.Must[ir.State](declOf(t, prog, "shop.title")).Shape, ir.StateSingle)
 		// element は optional にならない（STATE-3）
-		expect(t, "nullable の element", typeStr(declOf(t, prog, "shop.token").(*ir.State).Element), "shop.Token")
+		expect(t, "nullable の element", typeStr(ir.Must[ir.State](declOf(t, prog, "shop.token")).Element), "shop.Token")
 	})
 
 	t.Run("ir.md classify/subject", func(t *testing.T) {
@@ -919,7 +919,7 @@ func TestStateCorpusIR(t *testing.T) {
 		// 二つに分かれる状態の分類も、両側がケース（docs/check.md「閉じた分類」）
 		loggedIn := classify("shop.LoggedIn")
 		expect(t, "LoggedIn の subject", loggedIn.Subject, ir.ClassifySubject(ir.StatesSubject{States: []string{"shop.token"}}))
-		expect(t, "LoggedIn の cases と decidedBy", []any{caseNames(loggedIn), loggedIn.DecidedBy}, []any{[]string{"LoggedIn", "LoggedOut"}, ir.DecidedByPredicate})
+		expect(t, "LoggedIn の cases と decidedBy", []any{caseNames(loggedIn), loggedIn.DecidedBy}, []any{[]string{"LoggedIn", "LoggedOut"}, ir.DecidedPredicate})
 		// 値の分類
 		expect(t, "LineKind の subject", classify("shop.LineKind").Subject, ir.ClassifySubject(ir.TypeSubject{Type: ir.Ref("shop.Line")}))
 	})
@@ -993,7 +993,7 @@ func TestStateCorpusIR(t *testing.T) {
 	})
 
 	t.Run("ir.md JSON", func(t *testing.T) {
-		got, err := json.MarshalIndent(prog, "", "  ")
+		got, err := ir.MarshalIndent(prog, "", "  ")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1020,10 +1020,10 @@ func TestStateCorpusIR(t *testing.T) {
 		expect(t, "Match.subject（classify）", byClassify["subject"], map[string]any{"kind": "classify"})
 		// 読み戻して書いても同じバイト列
 		var back ir.Program
-		if err := json.Unmarshal(got, &back); err != nil {
+		if err := ir.Unmarshal(got, &back); err != nil {
 			t.Fatalf("Program の JSON を読み戻せない: %v", err)
 		}
-		again, _ := json.MarshalIndent(&back, "", "  ")
+		again, _ := ir.MarshalIndent(&back, "", "  ")
 		if !bytes.Equal(again, got) {
 			t.Errorf("Program の JSON を読み戻して書くと変わる:\n%s", firstDiff(string(got), string(again)))
 		}
@@ -1058,7 +1058,7 @@ func TestStateCorpusIR(t *testing.T) {
 		// 葉の op は状態に触れない（reads / effects の節を書けない）。効果を持つのは、効果を呼ぶ配線
 		for _, ns := range prog.Namespaces {
 			for _, d := range ns.Decls {
-				if o, ok := d.(*ir.Op); ok && o.Body == nil && len(o.Effects)+len(o.Reads) > 0 {
+				if o, ok := ir.As[ir.Op](d); ok && o.Body == nil && len(o.Effects)+len(o.Reads) > 0 {
 					t.Errorf("葉の op %s が reads / effects の節を持っている: %v %v", o.Name, o.Reads, o.Effects)
 				}
 			}
@@ -1099,7 +1099,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 
 	_, want := loadViewCorpus(t)
 	var got ir.View
-	if err := json.Unmarshal(data, &got); err != nil {
+	if err := ir.Unmarshal(data, &got); err != nil {
 		t.Fatalf("プラグインが受け取った view を ir.View として読めない: %v", err)
 	}
 	wantJSON := marshalView(t, want)
@@ -1208,7 +1208,7 @@ func expect(t *testing.T, what string, got, want any) {
 }
 
 func show(v any) string {
-	b, err := json.Marshal(v)
+	b, err := ir.Marshal(v)
 	if err != nil {
 		return fmt.Sprintf("%+v", v)
 	}
@@ -1237,7 +1237,7 @@ func sigOf(s ir.Signature) sig {
 func effectStrings(es []ir.EffectRef) []string {
 	out := []string{}
 	for _, e := range es {
-		out = append(out, e.String())
+		out = append(out, ir.Text(e))
 	}
 	return out
 }
@@ -1246,7 +1246,7 @@ func effectStrings(es []ir.EffectRef) []string {
 func readStrings(rs []ir.ReadRef) []string {
 	out := []string{}
 	for _, r := range rs {
-		out = append(out, r.String())
+		out = append(out, ir.Text(r))
 	}
 	return out
 }
@@ -1266,7 +1266,7 @@ func entryOps(v *ir.View) []string {
 		return out
 	}
 	for _, d := range ns.Decls {
-		o, ok := d.(*ir.Op)
+		o, ok := ir.As[ir.Op](d)
 		if !ok {
 			continue
 		}
@@ -1281,7 +1281,7 @@ func entryOps(v *ir.View) []string {
 
 func marshalView(t *testing.T, v *ir.View) []byte {
 	t.Helper()
-	b, err := json.MarshalIndent(v, "", "  ")
+	b, err := ir.MarshalIndent(v, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1299,7 +1299,7 @@ func declOf(t *testing.T, p *ir.Program, fqn string) ir.Decl {
 
 func opOf(t *testing.T, p *ir.Program, fqn string) *ir.Op {
 	t.Helper()
-	o, ok := declOf(t, p, fqn).(*ir.Op)
+	o, ok := ir.As[ir.Op](declOf(t, p, fqn))
 	if !ok {
 		t.Fatalf("%s は op でない", fqn)
 	}
@@ -1308,7 +1308,7 @@ func opOf(t *testing.T, p *ir.Program, fqn string) *ir.Op {
 
 func fieldOf(t *testing.T, p *ir.Program, model, name string) ir.Field {
 	t.Helper()
-	m := declOf(t, p, model).(*ir.Model)
+	m := ir.Must[ir.Model](declOf(t, p, model))
 	for _, f := range m.Fields {
 		if f.Name == name {
 			return f
@@ -1328,7 +1328,7 @@ func docOf(d *ir.Doc) string {
 func declNames(ns *ir.Namespace) []string {
 	var out []string
 	for _, d := range ns.Decls {
-		out = append(out, d.Common().Name)
+		out = append(out, ir.Base(d).Name)
 	}
 	return out
 }
@@ -1397,7 +1397,7 @@ func renderLiteral(l ir.Literal) string {
 	case ir.BooleanLiteral:
 		return fmt.Sprintf("%t", x.Value)
 	case ir.DurationLiteral:
-		return fmt.Sprintf("%dns", int64(x.Value))
+		return fmt.Sprintf("%dns", int64(x.Duration()))
 	}
 	return fmt.Sprintf("<%T>", l)
 }
@@ -1446,7 +1446,7 @@ func renderParams(ps []ir.Param) []string {
 			}
 			ty = strings.Join(ts, " | ")
 		case ir.AnyParam:
-			ty = "any " + string(pt.Of)
+			ty = "any " + ir.Text(pt.Of)
 			if pt.On != nil {
 				ty += fmt.Sprintf(" on %s.%s", pt.On.State, pt.On.Operation)
 			}
@@ -1462,7 +1462,7 @@ func renderParams(ps []ir.Param) []string {
 func renderRelations(rs []ir.Relation) string {
 	var s string
 	for _, r := range rs {
-		s += " " + string(r.Kind) + " effects"
+		s += " " + ir.Text(r.Kind) + " effects"
 	}
 	return s
 }
@@ -1478,9 +1478,9 @@ func renderThrows(cls []ir.ThrowsClause) []string {
 func renderCatches(cls []ir.CatchesClause) []string {
 	out := []string{}
 	for _, c := range cls {
-		s := "catches " + strings.Join(c.Exceptions, " | ") + " " + string(c.Mode)
+		s := "catches " + strings.Join(c.Exceptions, " | ") + " " + ir.Text(c.Mode)
 		if c.Mode == ir.Halts {
-			s += " " + c.Halts
+			s += " " + ir.Val(c.Halts)
 		}
 		out = append(out, s)
 	}
@@ -1522,8 +1522,8 @@ func renderApplications(apps []ir.Application) []string {
 		if len(a.Args) > 0 {
 			s += "(" + renderArgs(a.Args) + ")"
 		}
-		if a.Via != "" {
-			s += " via " + a.Via
+		if a.Via != nil {
+			s += " via " + ir.Val(a.Via)
 		}
 		out = append(out, s)
 	}
@@ -1563,7 +1563,7 @@ func renderCall(c ir.Call) string {
 	for _, a := range c.Args {
 		args = append(args, a.Param+": "+renderAtom(a.Value))
 	}
-	s := c.Callee.String() + "(" + strings.Join(args, ", ") + ")"
+	s := ir.Text(c.Callee) + "(" + strings.Join(args, ", ") + ")"
 	if len(c.Bound) > 0 {
 		s += " bound[" + strings.Join(renderBound(c.Bound), ", ") + "]"
 	}
@@ -1751,7 +1751,7 @@ func TestViewSplitRoundTrip(t *testing.T) {
 	}
 	for _, views := range p.Views() {
 		for _, v := range views {
-			data, err := json.Marshal(v)
+			data, err := ir.Marshal(v)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -236,7 +236,7 @@ func TestUncoveredNamespace(t *testing.T) {
 	if len(p.Config.Covering("user")) != 0 || len(views[0]["app"].Namespaces) != 1 {
 		t.Fatal("user を対象にする単位がある（どの単位の対象でもない名前空間は出力先を持たない）")
 	}
-	if vs := views[0]["app"].Ops["user.write"]; vs == nil || strings.Join(vs.Exceptions, ",") != "app.Busy" {
+	if vs, ok := views[0]["app"].Ops["user.write"]; !ok || strings.Join(vs.Exceptions, ",") != "app.Busy" {
 		t.Fatalf("View(app).ops[user.write] = %+v", vs)
 	}
 	// 単位の対象でない名前空間にも検査は同じに掛かる: 効果の後に投げる例外を prevents effects と書けば REL-4
@@ -788,7 +788,7 @@ func TestViewConfig(t *testing.T) {
 		t.Fatalf("diags:\n%s", text(p))
 	}
 	c := p.Views()[1]["a"].Config
-	if c.Index != 2 || c.Base != "go" || c.Language != "go" || c.Out != "gen/a" || c.Dir != "gen/a" ||
+	if int(c.Index) != 2 || c.Base != "go" || c.Language != "go" || c.Out != "gen/a" || c.Dir != "gen/a" ||
 		strings.Join(c.Transpilers, ",") != "go-x,go" || c.Seams["a.dec"] != "go-x" || len(c.Options) != 1 ||
 		c.Options["go-x"]["validate"] != true || c.Options["go-x"]["max"] != int64(3) {
 		t.Errorf("config = %+v", c)

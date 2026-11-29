@@ -420,7 +420,7 @@ func (f *fileGen) seams() {
 	}
 	transaction := f.use(helperTransaction)
 	for _, seam := range f.e.seams {
-		op, _ := f.e.p.Lookup(seam.Op).(*ir.Op)
+		op, _ := ir.As[ir.Op](f.e.p.Lookup(seam.Op))
 		if op == nil {
 			continue
 		}

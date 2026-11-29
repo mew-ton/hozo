@@ -186,9 +186,11 @@ func (a *analyzer) result() *Result {
 		n := ir.Namespace{Name: ns.fqn, Description: ns.description}
 		for _, s := range ns.order {
 			if s.decl != nil {
-				n.Decls = append(n.Decls, s.decl)
+				n.Decls = append(n.Decls, frozen(s.decl))
 			}
-			n.Decls = append(n.Decls, s.synthesized...)
+			for _, m := range s.synthesized {
+				n.Decls = append(n.Decls, frozen(m))
+			}
 		}
 		p.Namespaces = append(p.Namespaces, n)
 	}
@@ -228,7 +230,7 @@ func (a *analyzer) irSpan(s source.Span) ir.Span {
 	}
 }
 
-func irPos(p source.Pos) ir.Pos { return ir.Pos{Line: p.Line, Col: p.Col} }
+func irPos(p source.Pos) ir.Pos { return ir.Pos{Line: int64(p.Line), Col: int64(p.Col)} }
 
 // isVocab は語彙のファイル（Span.file が "hozo:" で始まる。docs/ir.md「Program」）かどうか。
 func (a *analyzer) isVocab(f source.FileID) bool {

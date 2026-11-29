@@ -313,6 +313,9 @@ namespace hozo.gobase {
      * `encoding/json` は、基底の型の形のために、三つのものを、そのままでは読み書きできない。基底は、それを補う表を、型を定義する
      * ファイル（Requirement.Layout の「型のパッケージ」。`types.go`）の末尾の `init` で、パッケージ runtime に登録する。
      *
+     * 書く側の決まり: 空の配列（`array(T)`）と、空のインデックスの model は、Go の値がなくても（nil でも）、`[]` と `{}` で書く
+     * （`Base.JSON` は、空の配列を `[]` でも `null` でも書けると言う。基底 `go` は、いつも `[]`。決定 D834）。
+     *
      * | 補うもの | なぜ、そのままでは読み書きできないか | 登録するもの |
      * |---|---|---|
      * | union（Requirement.Types の「union」） | Go のインターフェースは、アームの一覧を持たない | `runtime.RegisterJSONUnion(<union の型>, <アームの並び>)` |

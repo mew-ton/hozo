@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-IR（中間表現）の構造と、表面の構文から IR への正規化、JSON での形、「その名前空間から見た IR」を決める。IR を正とし、表面の構文は糖衣を許すが、IR は一つの形に正規化する（出どころは設計書 §2）。Go の型は `ir` パッケージがこの文書を写したもので、JSON スキーマ（`schema/ir.schema.json`）はそこから生成する（`docs/requirements.md`「プラグインの書き方」）。
+IR（中間表現）の構造と、表面の構文から IR への正規化、JSON での形、「その名前空間から見た IR」を決める。IR を正とし、表面の構文は糖衣を許すが、IR は一つの形に正規化する（出どころは設計書 §2）。構造（どの型が、どの項目を持つか）の持ち主は、仕様 `plugins/language/spec/ir.hozo`（名前空間 `language.ir`）で、この文書の「構造」の書き方は、その写し（食い違えば、仕様が正しい。決定 D827、D831）。Go の型（`ir` パッケージの `types.go`）は、その仕様から生成し、JSON スキーマ（`schema/ir.schema.json`）は、その型から生成する（`docs/packages.md`「生成するもの」）。この文書が持ち主なのは、意味: 正規化、JSON の決まり、版。
 
 構文の形は `docs/grammar.md`、名前の解決は `docs/resolve.md`、型の互換は `docs/types.md`、IR の上で計算する集合（例外・効果）は `docs/check.md`「計算」が持ち主。この文書はそれらの結果を IR のどこに置くかを決める。
 
@@ -650,7 +650,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 ## JSON
 
-- フィールド名はこの文書の通り（lowerCamelCase）。`kind` が判別子。Go の `ir` パッケージの JSON タグはここから写す。
+- フィールド名はこの文書の通り（lowerCamelCase）。`kind` が判別子。読み書きの決まりは、言語の基底への約束（`plugins/language/spec/language.hozo` の `language.contracts.Base` の `JSON` と `UnionJSON`）で、IR は、そのうち、書く側を、次のとおりに絞る。
 - 省略可能（`?`）のフィールドは、値がなければキーごと省く。空の列は `[]` で出す（省かない）。`null` は、出さない（決定 D503: `Op.returns` は void なら、`Op.body` は葉なら、ほかの省略可能な項目と同じに、キーごと省く）。読む側は、`null` を、キーがないことと同じに読む。
 - 数値は JSON の number。`duration` は整数（ナノ秒）。`int` は 64 ビットの範囲に収まることを検査 LIT-1（`docs/types.md`「診断」）で保証する。
 - 列の順序はこの文書の「原則」の通りで、同じ入力から同じバイト列になる。`ops` のキーの順序は FQN の辞書順。

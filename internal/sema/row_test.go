@@ -66,20 +66,20 @@ func TestRowTransition(t *testing.T) {
 		// param は、引数 order の型（前のケース）
 		param ir.Type
 	}{
-		{"row.enter", &ir.RowTransition{Param: "order", Classify: "row.Stage", To: "Draft"}, order},
-		{"row.enterOpen", &ir.RowTransition{Param: "order", Classify: "row.Life", To: "Open"}, order},
+		{"row.enter", &ir.RowTransition{Param: "order", Classify: ir.Opt("row.Stage"), To: ir.Opt("Draft")}, order},
+		{"row.enterOpen", &ir.RowTransition{Param: "order", Classify: ir.Opt("row.Life"), To: ir.Opt("Open")}, order},
 		{"row.plain", nil, order},
-		{"row.advance", &ir.RowTransition{Param: "order", Classify: "row.Stage", To: "Shipped"}, ir.Case("row.Stage", []string{"Draft", "Accepted"}, order)},
-		{"row.force", &ir.RowTransition{Param: "order", Classify: "row.Stage", To: "Shipped"}, order},
+		{"row.advance", &ir.RowTransition{Param: "order", Classify: ir.Opt("row.Stage"), To: ir.Opt("Shipped")}, ir.Case("row.Stage", []string{"Draft", "Accepted"}, order)},
+		{"row.force", &ir.RowTransition{Param: "order", Classify: ir.Opt("row.Stage"), To: ir.Opt("Shipped")}, order},
 		{"row.revise", &ir.RowTransition{Param: "order"}, ir.Case("row.Stage", []string{"Accepted"}, order)},
 		{"row.patch", &ir.RowTransition{Param: "order"}, order},
 		{"row.rename", nil, order},
-		{"row.discard", &ir.RowTransition{Param: "order", Classify: "row.Life", To: "Absent"}, ir.Case("row.Life", []string{"Open"}, order)},
-		{"row.purge", &ir.RowTransition{Param: "order", Classify: "row.Life", To: "Absent"}, order},
+		{"row.discard", &ir.RowTransition{Param: "order", Classify: ir.Opt("row.Life"), To: ir.Opt("Absent")}, ir.Case("row.Life", []string{"Open"}, order)},
+		{"row.purge", &ir.RowTransition{Param: "order", Classify: ir.Opt("row.Life"), To: ir.Opt("Absent")}, order},
 		{"row.keep", nil, ir.Case("row.Stage", []string{"Draft"}, order)}, // as を書かない: ケースは変わらない。前は、型が言う
 	}
 	for _, tt := range tests {
-		e := p.Lookup(tt.effect).(*ir.Effect)
+		e := ir.Must[ir.Effect](p.Lookup(tt.effect))
 		if !reflect.DeepEqual(e.Row, tt.want) {
 			t.Errorf("%s の row = %+v、期待は %+v", tt.effect, e.Row, tt.want)
 		}
@@ -109,40 +109,40 @@ func TestAbsentCase(t *testing.T) {
 		by               ir.NarrowBy
 		decidedBy        ir.DecidedBy
 	}{
-		{"row.Life", "Absent", ir.NarrowByNone, ir.DecidedByPredicate},
-		{"row.LifeElse", "Gone", ir.NarrowByElse, ir.DecidedByPredicate},
-		{"row.Known", "Missing", ir.NarrowByNone, ir.DecidedByType},
-		{"row.KnownElse", "Missing", ir.NarrowByElse, ir.DecidedByType},
+		{"row.Life", "Absent", ir.NarrowNone, ir.DecidedPredicate},
+		{"row.LifeElse", "Gone", ir.NarrowElse, ir.DecidedPredicate},
+		{"row.Known", "Missing", ir.NarrowNone, ir.DecidedType},
+		{"row.KnownElse", "Missing", ir.NarrowElse, ir.DecidedType},
 	}
 	for _, tt := range tests {
-		c := p.Lookup(tt.classify).(*ir.Classify)
-		if c.Absent != tt.absent || c.DecidedBy != tt.decidedBy {
-			t.Errorf("%s: absent = %q、decidedBy = %s、期待は %q、%s", tt.classify, c.Absent, c.DecidedBy, tt.absent, tt.decidedBy)
+		c := ir.Must[ir.Classify](p.Lookup(tt.classify))
+		if ir.Val(c.Absent) != tt.absent || c.DecidedBy != tt.decidedBy {
+			t.Errorf("%s: absent = %q、decidedBy = %s、期待は %q、%s", tt.classify, ir.Val(c.Absent), c.DecidedBy, tt.absent, tt.decidedBy)
 		}
 		cs := c.Case(tt.absent)
 		if cs == nil || len(cs.As) != 1 {
 			t.Fatalf("%s.%s の as = %+v", tt.classify, tt.absent, cs)
 		}
-		if as := cs.As[0]; as.By != tt.by || as.State != "" || !ir.TypeEqual(as.Type, optOrder) {
-			t.Errorf("%s.%s の as = {state: %q, type: %s, by: %s}、期待は {type: %s, by: %s}", tt.classify, tt.absent, as.State, as.Type, as.By, optOrder, tt.by)
+		if as := cs.As[0]; as.By != tt.by || as.State != nil || !ir.TypeEqual(as.Type, optOrder) {
+			t.Errorf("%s.%s の as = {state: %q, type: %s, by: %s}、期待は {type: %s, by: %s}", tt.classify, tt.absent, ir.Val(as.State), as.Type, as.By, optOrder, tt.by)
 		}
 	}
 	// 対象の状態が一つの状態の分類の、値がない側も、ない側のケース
-	if c := p.Lookup("row.Session").(*ir.Classify); c.Absent != "Out" || c.DecidedBy != ir.DecidedByType {
-		t.Errorf("row.Session: absent = %q、decidedBy = %s", c.Absent, c.DecidedBy)
+	if c := ir.Must[ir.Classify](p.Lookup("row.Session")); ir.Val(c.Absent) != "Out" || c.DecidedBy != ir.DecidedType {
+		t.Errorf("row.Session: absent = %q、decidedBy = %s", ir.Val(c.Absent), c.DecidedBy)
 	}
 	// ない側のケースを書かない分類と、対象の型が T の分類には、ない
 	for _, name := range []string{"row.Present", "row.Stage"} {
-		if c := p.Lookup(name).(*ir.Classify); c.Absent != "" {
-			t.Errorf("%s: absent = %q、期待は、なし", name, c.Absent)
+		if c := ir.Must[ir.Classify](p.Lookup(name)); c.Absent != nil {
+			t.Errorf("%s: absent = %q、期待は、なし", name, ir.Val(c.Absent))
 		}
 	}
 	// 説明は、ほかのケースと同じに付く
-	if cs := p.Lookup("row.Life").(*ir.Classify).Case("Absent"); cs.Description == nil || cs.Description.Summary != "ない" {
+	if cs := ir.Must[ir.Classify](p.Lookup("row.Life")).Case("Absent"); cs.Description == nil || cs.Description.Summary != "ない" {
 		t.Errorf("row.Life.Absent の説明 = %+v", cs.Description)
 	}
 	// アームの中の対象の型: 型を書いたケースは、その型 T を、そのケースに絞り込んだ型。ない側のケースは、もとの型が外のまま
-	arms := p.Lookup("row.wire").(*ir.Op).Body.Statements[0].(ir.MatchStmt).Match.Arms
+	arms := ir.Must[ir.Op](p.Lookup("row.wire")).Body.Statements[0].(ir.MatchStmt).Match.Arms
 	if n := arms[0].Narrowed; len(n) != 1 || !ir.TypeEqual(n[0].Type, ir.Case("row.Life", []string{"Open"}, ir.Ref("row.Order"))) {
 		t.Errorf("Life.Open のアーム: narrowed = %+v", n)
 	}

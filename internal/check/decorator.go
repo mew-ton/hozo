@@ -10,7 +10,7 @@ import (
 func checkDecorators(ix *index, c *computer, r *reporter) {
 	for i := range ix.p.Namespaces {
 		for _, d := range ix.p.Namespaces[i].Decls {
-			dec, ok := d.(*ir.Decorator)
+			dec, ok := ir.As[ir.Decorator](d)
 			if !ok || dec.Alias != nil {
 				continue
 			}
@@ -188,7 +188,7 @@ func checkDec24(ix *index, o *ir.Op, ns string, r *reporter) {
 					}
 				case ir.EffectCallee:
 					if callee.Effect != nil {
-						hit("効果 "+callee.Effect.String(), cr.call.Span)
+						hit("効果 "+ir.Text(callee.Effect), cr.call.Span)
 					}
 				}
 			}

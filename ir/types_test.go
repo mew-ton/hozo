@@ -65,7 +65,7 @@ func TestTypeString(t *testing.T) {
 		{OptionalType{}, "void?"},
 	}
 	for _, c := range cases {
-		if got := c.t.String(); got != c.want {
+		if got := Text(c.t); got != c.want {
 			t.Errorf("String() = %q, want %q", got, c.want)
 		}
 	}
@@ -73,7 +73,7 @@ func TestTypeString(t *testing.T) {
 
 func TestOptionalCollapses(t *testing.T) {
 	o := Optional(Optional(Int()))
-	if !TypeEqual(o, Optional(Int())) || o.String() != "int?" {
+	if !TypeEqual(o, Optional(Int())) || Text(o) != "int?" {
 		t.Errorf("Optional(Optional(int)) = %v", o)
 	}
 	if _, ok := Optional(Array(Int())).(OptionalType); !ok {

@@ -136,7 +136,7 @@ func wrapStatements(stmts []ir.Statement, o *ir.Op) []ir.Statement {
 func (e *emitter) genWrap(f *fileGen, os golang.OpShape, i int) {
 	o := e.op(os.FQN)
 	l := os.Layers[i]
-	dec, ok := e.lookup(l.Decorator).(*ir.Decorator)
+	dec, ok := ir.As[ir.Decorator](e.lookup(l.Decorator))
 	if o == nil || !ok || dec.Body == nil {
 		e.errorf(codeInternal, os.FQN, "op %s に付いたデコレータ %s の本体が Program にない（生成器の不具合）", os.FQN, l.Decorator)
 		return
@@ -423,7 +423,7 @@ func strip(t ir.Type) ir.Type {
 // modelOf は、型 t（case を外したもの）が model への ref なら、その model。
 func (e *emitter) modelOf(t ir.Type) *ir.Model {
 	if r, ok := strip(t).(ir.RefType); ok {
-		m, _ := e.lookup(r.Target).(*ir.Model)
+		m, _ := ir.As[ir.Model](e.lookup(r.Target))
 		return m
 	}
 	return nil
@@ -469,7 +469,7 @@ func (e *emitter) goKey(t ir.Type) string {
 	case nil, ir.NeverType:
 		return ""
 	case ir.CoreType:
-		return string(x.Name)
+		return ir.Text(x.Name)
 	case ir.RefType:
 		return x.Target
 	case ir.OptionalType:
@@ -525,7 +525,7 @@ func (e *emitter) assignable(s, t ir.Type) bool {
 		}
 	}
 	if r, ok := s.(ir.RefType); ok { // 規則 11
-		if sc, isScalar := e.lookup(r.Target).(*ir.Scalar); isScalar {
+		if sc, isScalar := ir.As[ir.Scalar](e.lookup(r.Target)); isScalar {
 			return e.assignable(sc.Base, t)
 		}
 	}
@@ -584,7 +584,7 @@ func (b *bodyGen) refLiteral(name, state string, path []string, emit bool) (stri
 	} else if state != "" {
 		v, _ := b.stateVar(state)
 		expr = v
-		if st, ok := b.e.lookup(state).(*ir.State); ok {
+		if st, ok := ir.As[ir.State](b.e.lookup(state)); ok {
 			typ = st.Type
 		}
 	} else {
@@ -709,7 +709,7 @@ func (f *fileGen) literal(lit ir.Literal, target ir.Type) string {
 		} else {
 			typ = f.goType(ir.Duration())
 		}
-		return typ + "(" + strconv.FormatInt(int64(x.Value), 10) + ")"
+		return typ + "(" + strconv.FormatInt(int64(x.Duration()), 10) + ")"
 	}
 	return "nil"
 }
@@ -780,7 +780,7 @@ func (b *bodyGen) atom(a ir.Atom, target ir.Type) (string, ir.Type) {
 
 // armOf は、union に入れる位置の arm（docs/ir.md「配線」の ArmRef）が指す、union と、そのアームの Go の型。
 func (b *bodyGen) armOf(ref *ir.ArmRef) (*ir.Union, armType, bool) {
-	if u, ok := b.e.lookup(ref.Union).(*ir.Union); ok {
+	if u, ok := ir.As[ir.Union](b.e.lookup(ref.Union)); ok {
 		for _, a := range b.e.armTypes(u) {
 			if a.name == ref.Arm {
 				return u, a, true
@@ -912,7 +912,7 @@ func (b *bodyGen) convert(expr string, from, to ir.Type) string {
 		}
 	}
 	if r, ok := from.(ir.RefType); ok {
-		if _, isScalar := b.e.lookup(r.Target).(*ir.Scalar); isScalar {
+		if _, isScalar := ir.As[ir.Scalar](b.e.lookup(r.Target)); isScalar {
 			return b.f.goType(to) + "(" + expr + ")" // scalar → その元の型（規則 11）
 		}
 	}
@@ -1168,7 +1168,7 @@ func (b *bodyGen) targetOf(c *ir.Call) (target, bool) {
 			return target{recv: "o." + u.Param + ".", method: golang.MethodName(x.Name), params: x.Params}, true
 		case ir.DirectEffect:
 			// 直に呼ぶ組み込みの効果は、その状態の単位の、形で決まる命令。値を取る操作の引数は、状態の要素の型の value 一つ
-			st, ok := e.lookup(fx.State).(*ir.State)
+			st, ok := ir.As[ir.State](e.lookup(fx.State))
 			if !ok {
 				break
 			}
@@ -1176,8 +1176,8 @@ func (b *bodyGen) targetOf(c *ir.Call) (target, bool) {
 			if !ok {
 				return target{}, false
 			}
-			t := target{recv: recv, method: golang.BuiltinMethod(string(fx.Operation))}
-			if golang.BuiltinTakesValue(string(fx.Operation)) {
+			t := target{recv: recv, method: golang.BuiltinMethod(ir.Text(fx.Operation))}
+			if golang.BuiltinTakesValue(ir.Text(fx.Operation)) {
 				t.params = []ir.OpParam{{Name: ir.DirectEffectParam, Type: st.Element}}
 			}
 			return t, true
@@ -1201,7 +1201,7 @@ func (b *bodyGen) call(c *ir.Call) callInfo {
 	var bounds []boundValue
 	if t.isOp { // bind は、read と効果の引数を埋めない
 		for _, bp := range c.Bound {
-			st, ok := e.lookup(bp.State).(*ir.State)
+			st, ok := ir.As[ir.State](e.lookup(bp.State))
 			v, read := b.stateVar(bp.State)
 			if !ok || !read || len(bp.Path) == 0 {
 				continue
@@ -1250,17 +1250,17 @@ func (b *bodyGen) call(c *ir.Call) callInfo {
 // 例外の構造体のリテラル。フィールドは例外の引数（Exception.params の順）で、いつもすべて書く。値は、引数の型を当てはめる型にして
 // 「値」の規則で書く。渡されていない省略可能な引数は nil。
 func (b *bodyGen) throwValue(t *ir.ThrowBody) string {
-	if t.Caught != "" {
+	if t.Caught != nil {
 		// throw e: 受けた失敗を、包み直さずに返す
-		cv, ok := b.catchOf(t.Caught)
+		cv, ok := b.catchOf(ir.Val(t.Caught))
 		if !ok {
-			b.e.errorf(codeInternal, b.op.Name, "op %s の配線の throw %s が、catch のブロックの外にある（検査を通った IR には来ないはずの形）", b.op.Name, t.Caught)
+			b.e.errorf(codeInternal, b.op.Name, "op %s の配線の throw %s が、catch のブロックの外にある（検査を通った IR には来ないはずの形）", b.op.Name, ir.Val(t.Caught))
 			return "nil"
 		}
 		return cv.err
 	}
 	typ := b.f.goType(ir.Ref(t.Exception))
-	x, ok := b.e.lookup(t.Exception).(*ir.Exception)
+	x, ok := ir.As[ir.Exception](b.e.lookup(t.Exception))
 	if !ok {
 		b.e.errorf(codeInternal, b.op.Name, "op %s の配線が投げる %s が Program にない（検査を通った IR には来ないはずの形）", b.op.Name, t.Exception)
 		return "nil"
@@ -1631,7 +1631,7 @@ func (b *bodyGen) tryStmt(x ir.TryStmt) {
 // default は、受けた失敗を、そのまま返す。mode、x、t は、アームの本体の使われ方（matchSwitch と同じ）。
 func (b *bodyGen) caughtSwitch(m *ir.Match, cs ir.CaughtSubject, mode matchMode, x string, t ir.Type) {
 	cv, ok := b.catchOf(cs.Name)
-	c, isClassify := b.e.lookup(m.Classify).(*ir.Classify)
+	c, isClassify := ir.As[ir.Classify](b.e.lookup(m.Classify))
 	if !ok || !isClassify {
 		b.e.errorf(codeInternal, b.op.Name, "op %s の配線の、受けた例外 %s の match が、catch のブロックの外にあるか、分類 %s が Program にない（検査を通った IR には来ないはずの形）", b.op.Name, cs.Name, m.Classify)
 		return
@@ -1646,7 +1646,7 @@ func (b *bodyGen) caughtSwitch(m *ir.Match, cs ir.CaughtSubject, mode matchMode,
 			if !slices.Contains(a.Cases, k.Name) {
 				continue
 			}
-			rest = rest || k.Rest
+			rest = rest || (k.Rest != nil && *k.Rest)
 			for _, exc := range k.Exceptions {
 				types = append(types, b.f.goType(ir.Ref(exc)))
 			}
@@ -1803,7 +1803,7 @@ func (b *bodyGen) plan(m *ir.Match) *matchPlan {
 	case m.Classify == ir.ClassifyList:
 		p.form = "len"
 	default:
-		c, ok := e.lookup(m.Classify).(*ir.Classify)
+		c, ok := ir.As[ir.Classify](e.lookup(m.Classify))
 		if !ok {
 			e.errorf(codeInternal, b.op.Name, "op %s の配線の match の分類 %s が Program にない", b.op.Name, m.Classify)
 			return nil
@@ -1811,17 +1811,17 @@ func (b *bodyGen) plan(m *ir.Match) *matchPlan {
 		p.classify = c
 		_, isState := c.SubjectStates()
 		switch {
-		case c.DecidedBy == ir.DecidedByPredicate && isState:
+		case c.DecidedBy == ir.DecidedPredicate && isState:
 			p.form = "state"
-		case c.DecidedBy == ir.DecidedByPredicate:
+		case c.DecidedBy == ir.DecidedPredicate:
 			p.form = "value"
 		default:
 			p.form = "nil"
 			for _, cs := range c.Cases {
-				if len(cs.As) > 0 && cs.As[0].By == ir.NarrowByVariant {
+				if len(cs.As) > 0 && cs.As[0].By == ir.NarrowVariant {
 					p.form = "type"
 				}
-				if len(cs.As) > 0 && cs.As[0].By == ir.NarrowByLiteral {
+				if len(cs.As) > 0 && cs.As[0].By == ir.NarrowLiteral {
 					p.form = "bool" // 対象が boolean の値
 					if _, optional := strip(c.SubjectType()).(ir.OptionalType); optional {
 						p.form = "optbool" // 対象が boolean?（状態の分類は、GO-9 が断っている）
@@ -1891,18 +1891,18 @@ func (b *bodyGen) plan(m *ir.Match) *matchPlan {
 // narrowBy は、アーム a の、対象（状態の分類なら状態 state）の絞り込みの種類。標準の分類は presence。
 func (p *matchPlan) narrowBy(a *ir.MatchArm, state string) ir.NarrowBy {
 	if p.classify == nil {
-		return ir.NarrowByPresence
+		return ir.NarrowPresence
 	}
 	for _, name := range a.Cases {
 		if cs := p.classify.Case(name); cs != nil {
 			for _, as := range cs.As {
-				if as.State == state || as.State == "" {
+				if ir.Val(as.State) == state || as.State == nil {
 					return as.By
 				}
 			}
 		}
 	}
-	return ""
+	return nil
 }
 
 // narrow は、アーム a の中での絞り込みを b.overrides に足す（plugins/go/spec/go.hozo の Requirement.Wiring の「match」の「絞り込んだ値」）。
@@ -1914,14 +1914,14 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 		var subject string
 		var from ir.Type
 		text := ""
-		if n.State != "" { // 状態の分類での match
-			v, read := b.stateVar(n.State)
-			st, ok := b.e.lookup(n.State).(*ir.State)
+		if n.State != nil { // 状態の分類での match
+			v, read := b.stateVar(ir.Val(n.State))
+			st, ok := ir.As[ir.State](b.e.lookup(ir.Val(n.State)))
 			if !ok {
 				continue
 			}
-			ov.state, subject, from = n.State, v, st.Type
-			text = short(n.State)
+			ov.state, subject, from = ir.Val(n.State), v, st.Type
+			text = short(ir.Val(n.State))
 			if !read {
 				// アームの本体が、この状態を使っていない
 				if golang.TypeDisplay(n.Type) != golang.TypeDisplay(from) {
@@ -1943,9 +1943,9 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 		}
 		ov.value, ov.base = subject, subject
 		if !b.sameGo(from, n.Type) {
-			switch by := p.narrowBy(a, n.State); {
+			switch by := p.narrowBy(a, ir.Val(n.State)); {
 			// 残りのケースで対象の型が変わるのは、残りのアームがちょうど一つの variant だけで、式は variant と同じ
-			case by == ir.NarrowByVariant, by == ir.NarrowByElse:
+			case by == ir.NarrowVariant, by == ir.NarrowElse:
 				if u := b.e.unionOf(from); u != nil {
 					// アームを探すのは、絞り込みを捨てた、もとの型で（アームの中の対象の型は case(C, Ks, <アームの型>)）
 					if arm, ok := b.e.variantArm(u, strip(n.Type), p.m.Classify); ok {
@@ -2018,8 +2018,8 @@ func (b *bodyGen) armType(p *matchPlan, a *ir.MatchArm) ir.Type {
 	case ir.AtomExpr:
 		saved := b.overrides
 		for _, n := range a.Narrowed {
-			if n.State != "" {
-				b.overrides = append(b.overrides, override{state: n.State, typ: n.Type})
+			if n.State != nil {
+				b.overrides = append(b.overrides, override{state: ir.Val(n.State), typ: n.Type})
 			} else if p.hasKey {
 				b.overrides = append(b.overrides, override{name: p.key.name, state: p.key.state, path: p.key.path, typ: n.Type})
 			}
@@ -2328,7 +2328,7 @@ func (b *bodyGen) matchIf(p *matchPlan, mode matchMode, x string, t ir.Type) {
 		valueCase, otherCase = "", ""
 		for _, cs := range p.classify.Cases {
 			// もう一方は、ない側のケース（対象 as else か、対象 as none。Classify.absent）
-			if cs.IsElse() || cs.Name == p.classify.Absent {
+			if cs.IsElse() || cs.Name == ir.Val(p.classify.Absent) {
 				otherCase = cs.Name
 			} else {
 				valueCase = cs.Name
@@ -2530,7 +2530,7 @@ func (b *bodyGen) matchThree(p *matchPlan, mode matchMode, x string, t ir.Type) 
 // literalOf は、ケース cs の、literal の絞り込みの as に書いた、真偽の値。そういう as を持たなければ nil。
 func literalOf(cs ir.ClassifyCase) *bool {
 	for _, as := range cs.As {
-		if lt, ok := as.Type.(ir.LiteralType); ok && as.By == ir.NarrowByLiteral {
+		if lt, ok := as.Type.(ir.LiteralType); ok && as.By == ir.NarrowLiteral {
 			if v, isBool := lt.Literal.(ir.BooleanLiteral); isBool {
 				return &v.Value
 			}

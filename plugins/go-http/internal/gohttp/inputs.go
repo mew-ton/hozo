@@ -62,7 +62,7 @@ func literalBody(lit ir.Literal) string {
 	case ir.BooleanLiteral:
 		return strconv.FormatBool(x.Value)
 	case ir.DurationLiteral:
-		return strconv.FormatInt(int64(x.Value), 10)
+		return strconv.FormatInt(int64(x.Duration()), 10)
 	}
 	return "nil"
 }

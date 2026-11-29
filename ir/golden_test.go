@@ -2,7 +2,6 @@ package ir
 
 import (
 	"bytes"
-	"encoding/json"
 	"flag"
 	"os"
 	"path/filepath"
@@ -23,7 +22,7 @@ func TestGolden(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {
-			got, err := json.MarshalIndent(c.v, "", "  ")
+			got, err := MarshalIndent(c.v, "", "  ")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -43,10 +42,10 @@ func TestGolden(t *testing.T) {
 			}
 			// ゴールデンを読み戻しても同じバイト列になる。
 			target := map[string]any{"program.golden.json": &Program{}, "view.golden.json": &View{}}[c.file]
-			if err := json.Unmarshal(want, target); err != nil {
+			if err := Unmarshal(want, target); err != nil {
 				t.Fatal(err)
 			}
-			again, err := json.MarshalIndent(target, "", "  ")
+			again, err := MarshalIndent(target, "", "  ")
 			if err != nil {
 				t.Fatal(err)
 			}

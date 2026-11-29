@@ -58,7 +58,7 @@ func CheckLiteral(p *ir.Program, field *ir.Field, lit ir.Literal) []Mismatch {
 			break
 		}
 		seen[r.Target] = true
-		s, ok := p.Lookup(r.Target).(*ir.Scalar)
+		s, ok := ir.As[ir.Scalar](p.Lookup(r.Target))
 		if !ok {
 			break
 		}

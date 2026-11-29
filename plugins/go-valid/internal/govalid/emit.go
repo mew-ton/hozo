@@ -35,21 +35,21 @@ const method = "Validate"
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *plugin.EmitRequest) ([]plugin.File, []plugin.Diagnostic, error) {
 	view := req.View
-	if view == nil || view.Program == nil || view.Program.Namespace(view.Viewer) == nil {
+	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		return nil, nil, fmt.Errorf("View に、名前空間 %s の Program がない", viewerOf(view))
 	}
-	g := &generator{view: view, p: view.Program, ns: view.Program.Namespace(view.Viewer)}
+	g := &generator{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	g.prepare()
 
 	// GOVALID-7: オプションはない
 	var none struct{}
 	unknown, err := plugin.Options(req, &none)
 	if err != nil {
-		g.errorf(codeValidOption, "", "%d 番目の [[emit]] の [emit.options.%s] を読めない: %v", view.Config.Index, TranspilerName, err)
+		g.errorf(codeValidOption, "", "%d 番目の [[emit]] の [emit.options.%s] を読めない: %v", int(view.Config.Index), TranspilerName, err)
 	}
 	for _, key := range unknown {
 		g.errorf(codeValidOption, "", "%d 番目の [[emit]] の [emit.options.%s] に、知らないキー %s がある（%s にオプションはない）",
-			view.Config.Index, TranspilerName, key, TranspilerName)
+			int(view.Config.Index), TranspilerName, key, TranspilerName)
 	}
 
 	// 置き場。基底のオプション module がなければ、基底が GO-8 を返すので、ここでは、仕様だけで決まる診断を返して終わる
@@ -120,11 +120,11 @@ func (g *generator) prepare() {
 			if d == nil {
 				continue
 			}
-			if _, dup := g.declNS[d.Common().Name]; !dup {
-				g.declNS[d.Common().Name] = g.p.Namespaces[i].Name
+			if _, dup := g.declNS[ir.Base(d).Name]; !dup {
+				g.declNS[ir.Base(d).Name] = g.p.Namespaces[i].Name
 			}
-			if _, ok := d.(*ir.Decorator); ok && g.p.Namespaces[i].Name == vocabulary {
-				g.vocab[d.Common().Name] = true
+			if _, ok := ir.As[ir.Decorator](d); ok && g.p.Namespaces[i].Name == vocabulary {
+				g.vocab[ir.Base(d).Name] = true
 			}
 		}
 	}
@@ -174,25 +174,25 @@ func (g *generator) check() []target {
 	var targets []target
 	for _, d := range g.ns.Decls {
 		switch x := d.(type) {
-		case *ir.Scalar:
-			g.checkScalar(x)
+		case ir.Scalar:
+			g.checkScalar(&x)
 			if g.validated(x.Name) {
-				targets = append(targets, target{scalar: x})
+				targets = append(targets, target{scalar: &x})
 			}
-		case *ir.Model:
-			if x.SynthesizedFrom != "" {
-				if _, isOp := g.p.Lookup(x.SynthesizedFrom).(*ir.Op); isOp {
+		case ir.Model:
+			if x.SynthesizedFrom != nil {
+				if _, isOp := ir.As[ir.Op](g.p.Lookup(ir.Val(x.SynthesizedFrom))); isOp {
 					continue // View が見る側のために合成した model は、Go の型にならない（plugins/go/spec/go.hozo の Requirement.Targets）
 				}
 			}
-			g.checkModel(x)
+			g.checkModel(&x)
 			if g.validated(x.Name) {
-				targets = append(targets, target{model: x})
+				targets = append(targets, target{model: &x})
 			}
-		case *ir.Union:
+		case ir.Union:
 			if x.Variant == ir.UnionArms {
-				for _, a := range g.wrappedArms(x) {
-					targets = append(targets, target{union: x, arm: a})
+				for _, a := range g.wrappedArms(&x) {
+					targets = append(targets, target{union: &x, arm: a})
 				}
 			}
 		}
@@ -250,7 +250,7 @@ func (g *generator) checkModel(m *ir.Model) {
 		}
 		g.fieldConstraints(m, f)
 		if t, isRef := g.through(f.Type).(ir.RefType); isRef {
-			if u, ok := g.p.Lookup(t.Target).(*ir.Union); ok && u.Variant == ir.UnionArms {
+			if u, ok := ir.As[ir.Union](g.p.Lookup(t.Target)); ok && u.Variant == ir.UnionArms {
 				g.checkUnion(u, m.Name, subject)
 			} else if g.validated(t.Target) {
 				g.checkHome(t.Target, m.Name, fmt.Sprintf("%s の型 %s", subject, t.Target))
@@ -307,7 +307,7 @@ func (g *generator) validatedIn(t ir.Type, visited map[string]bool) (string, boo
 	if g.validated(r.Target) {
 		return r.Target, true
 	}
-	if inner, ok := g.p.Lookup(r.Target).(*ir.Union); ok && inner.Variant == ir.UnionArms && !visited[inner.Name] {
+	if inner, ok := ir.As[ir.Union](g.p.Lookup(r.Target)); ok && inner.Variant == ir.UnionArms && !visited[inner.Name] {
 		visited[inner.Name] = true
 		for _, a := range inner.Arms {
 			if fqn, found := g.validatedIn(a.Type, visited); found {
@@ -328,7 +328,7 @@ func (g *generator) wrappedArms(u *ir.Union) []*ir.UnionArm {
 		if !isRef || !g.validated(r.Target) {
 			continue
 		}
-		if _, isModel := g.p.Lookup(r.Target).(*ir.Model); isModel && g.declNS[r.Target] == ns {
+		if _, isModel := ir.As[ir.Model](g.p.Lookup(r.Target)); isModel && g.declNS[r.Target] == ns {
 			continue
 		}
 		out = append(out, &u.Arms[i])
@@ -343,7 +343,7 @@ func (g *generator) unionValidated(t ir.Type) bool {
 	if !ok {
 		return false
 	}
-	u, ok := g.p.Lookup(r.Target).(*ir.Union)
+	u, ok := ir.As[ir.Union](g.p.Lookup(r.Target))
 	if !ok || u.Variant != ir.UnionArms {
 		return false
 	}

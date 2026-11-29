@@ -275,7 +275,7 @@ func (im *Imports) program() *ir.Program {
 	if im == nil || im.view == nil {
 		return nil
 	}
-	return im.view.Program
+	return &im.view.Program
 }
 
 // namespaceOf は宣言 fqn を宣言した名前空間。Program にない宣言は、FQN の形から推測する。
@@ -288,8 +288,8 @@ func (im *Imports) namespaceOf(fqn string) string {
 					if d == nil {
 						continue
 					}
-					if _, dup := im.declNS[d.Common().Name]; !dup {
-						im.declNS[d.Common().Name] = p.Namespaces[i].Name
+					if _, dup := im.declNS[ir.Base(d).Name]; !dup {
+						im.declNS[ir.Base(d).Name] = p.Namespaces[i].Name
 					}
 				}
 			}

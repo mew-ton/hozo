@@ -2,7 +2,6 @@ package tests
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -85,17 +84,17 @@ func TestModelCorpus(t *testing.T) {
 
 	t.Run("grammar.md ファイルと宣言/デコレータは名前空間に付けられない、ir.md デコレータの適用", func(t *testing.T) {
 		// 印は名前空間ではなく宣言（model / state / op）に付ける。出力する名前空間でも、出力しない名前空間でも同じ
-		expect(t, "shop.Order のデコレータ", renderApplications(declOf(t, prog, "shop.Order").Common().Decorators), []string{`@marks.context(name: "販売")`})
-		expect(t, "shop.orders のデコレータ", renderApplications(declOf(t, prog, "shop.orders").Common().Decorators), []string{`@marks.context(name: "販売")`})
-		expect(t, "carrier.parcels のデコレータ", renderApplications(declOf(t, prog, "carrier.parcels").Common().Decorators), []string{`@marks.context(name: "配送")`})
+		expect(t, "shop.Order のデコレータ", renderApplications(ir.Base(declOf(t, prog, "shop.Order")).Decorators), []string{`@marks.context(name: "販売")`})
+		expect(t, "shop.orders のデコレータ", renderApplications(ir.Base(declOf(t, prog, "shop.orders")).Decorators), []string{`@marks.context(name: "販売")`})
+		expect(t, "carrier.parcels のデコレータ", renderApplications(ir.Base(declOf(t, prog, "carrier.parcels")).Decorators), []string{`@marks.context(name: "配送")`})
 		expect(t, "carrier.pickup のデコレータ", renderApplications(opOf(t, prog, "carrier.pickup").Decorators), []string{`@marks.context(name: "配送")`})
 		// 印を付けていない宣言は []
-		expect(t, "shop.Line のデコレータ", renderApplications(declOf(t, prog, "shop.Line").Common().Decorators), []string{})
+		expect(t, "shop.Line のデコレータ", renderApplications(ir.Base(declOf(t, prog, "shop.Line")).Decorators), []string{})
 		expect(t, "shop の説明", docOf(prog.Namespace("shop").Description), "店（コードを生成する側）")
 		// 同じ名前の namespace のブロックは一つの Namespace にまとまる（customer.hozo の二つのブロック）
 		expect(t, "customer は一つの Namespace", countNamespaces(prog, "customer"), 1)
 		// Namespace は decorators を持たない（docs/ir.md「Program」）
-		data, err := json.Marshal(prog)
+		data, err := ir.Marshal(prog)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -107,21 +106,21 @@ func TestModelCorpus(t *testing.T) {
 			}
 		}
 		// 位置は適用そのもの（@ から引数の閉じ括弧まで）
-		app := declOf(t, prog, "shop.Order").Common().Decorators[0]
-		expect(t, "適用の位置", []any{app.Span.File, app.Span.Start.Line, app.Span.Start.Col}, []any{"shop.hozo", lineIn(t, filepath.Join(modelCorpus, "shop.hozo"), `@marks.context("販売")`), 3})
+		app := ir.Base(declOf(t, prog, "shop.Order")).Decorators[0]
+		expect(t, "適用の位置", []any{app.Span.File, int(app.Span.Start.Line), int(app.Span.Start.Col)}, []any{"shop.hozo", lineIn(t, filepath.Join(modelCorpus, "shop.hozo"), `@marks.context("販売")`), 3})
 		// 読み戻して書いても同じバイト列
 		var back ir.Program
-		if err := json.Unmarshal(data, &back); err != nil {
+		if err := ir.Unmarshal(data, &back); err != nil {
 			t.Fatal(err)
 		}
-		again, _ := json.Marshal(&back)
+		again, _ := ir.Marshal(&back)
 		if !bytes.Equal(again, data) {
 			t.Errorf("Program の JSON を読み戻して書くと変わる:\n%s", firstDiff(string(data), string(again)))
 		}
 	})
 
 	t.Run("grammar.md decorator の宣言/Target、ir.md decorator/targets", func(t *testing.T) {
-		dec := func(name string) *ir.Decorator { return declOf(t, prog, name).(*ir.Decorator) }
+		dec := func(name string) *ir.Decorator { return ir.Must[ir.Decorator](declOf(t, prog, name)) }
 		expect(t, "context の targets（書いた順）", dec("marks.context").Targets, []ir.DecoratorTarget{ir.TargetModel, ir.TargetState, ir.TargetOp})
 		expect(t, "manual の targets", dec("marks.manual").Targets, []ir.DecoratorTarget{ir.TargetOp})
 		expect(t, "requirement の targets（省略は op）", dec("marks.requirement").Targets, []ir.DecoratorTarget{ir.TargetOp})
@@ -149,11 +148,11 @@ func TestModelCorpus(t *testing.T) {
 		}
 		// View.ops はすべての op（単位の対象でない名前空間のものも）を shop から見た Sig で持つ
 		for _, op := range []string{"shop.addToCart", "shop.placeOrder", "shop.fulfill", "carrier.pickup", "customer.pick", "customer.buy", "customer.leave"} {
-			if views["shop"].Ops[op] == nil {
+			if _, ok := views["shop"].Ops[op]; !ok {
 				t.Errorf("View(shop).ops に %s がない", op)
 			}
 		}
-		expect(t, "View(shop) の carrier.pickup", sigOf(views["shop"].Ops["carrier.pickup"].Signature), sig{
+		expect(t, "View(shop) の carrier.pickup", sigOf(views["shop"].Ops["carrier.pickup"].Signature()), sig{
 			E: []string{"carrier.Closed"}, F: []string{"carrier.accept"},
 			Rel: []string{"carrier.Closed / carrier.accept = prevented"}, Succ: []string{"carrier.accept = kept"},
 		})
@@ -262,7 +261,7 @@ func TestModelCorpus(t *testing.T) {
 			t.Fatalf("NoConfig=%v diags=%v", q.NoConfig, q.Diags)
 		}
 		expect(t, "View を持つ名前空間", keysOf(viewsOf(q)), []string{})
-		expect(t, "buy の Signature.effects", effectStrings(q.Sema.Program.Lookup("customer.buy").(*ir.Op).Signature.Effects),
+		expect(t, "buy の Signature.effects", effectStrings(ir.Must[ir.Op](q.Sema.Program.Lookup("customer.buy")).Signature.Effects),
 			[]string{"customer.forget", "shop.addLine", "shop.createOrder", "carrier.accept"})
 		var stdout, stderr bytes.Buffer
 		if code := hozocMainIn(dir, []string{"build", "--no-emit"}, &stdout, &stderr); code != 0 || stdout.String() != "0 errors, 0 warnings\n" {
@@ -313,5 +312,5 @@ func TestDesignPlaceOrderRelations(t *testing.T) {
 		Rel: []string{"server.NotificationFailed / server.notifyUser = prevented"}, Succ: []string{"server.notifyUser = kept"},
 	})
 	// client から見ても同じ（external なデコレータは付いていない）
-	expect(t, "View(client) の placeOrder", sigOf(viewsOf(p)["client"].Ops["server.placeOrder"].Signature), want)
+	expect(t, "View(client) の placeOrder", sigOf(viewsOf(p)["client"].Ops["server.placeOrder"].Signature()), want)
 }

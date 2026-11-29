@@ -66,14 +66,14 @@ type Output struct {
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *plugin.EmitRequest) (*Output, error) {
 	view := req.View
-	if view == nil || view.Program == nil || view.Program.Namespace(view.Viewer) == nil {
+	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
 		if view != nil {
 			viewer = view.Viewer
 		}
 		return nil, fmt.Errorf("View に、名前空間 %s の Program がない", viewer)
 	}
-	g := &generator{view: view, p: view.Program}
+	g := &generator{view: view, p: &view.Program}
 	g.prepare()
 
 	// CLI-8: オプションはない
@@ -83,7 +83,7 @@ func Emit(req *plugin.EmitRequest) (*Output, error) {
 		return nil, fmt.Errorf("[emit.options.%s] を読めない: %w", TranspilerName, err)
 	}
 	for _, key := range unknown {
-		g.errorf(codeCLIOption, "", "%d 番目の [[emit]] の [emit.options.%s] に、知らないキー %s がある（%s にオプションはない）", view.Config.Index, TranspilerName, key, TranspilerName)
+		g.errorf(codeCLIOption, "", "%d 番目の [[emit]] の [emit.options.%s] に、知らないキー %s がある（%s にオプションはない）", int(view.Config.Index), TranspilerName, key, TranspilerName)
 	}
 
 	targets := plugin.OpsWith(view, cliCommand)
@@ -145,8 +145,8 @@ func (g *generator) prepare() {
 			if d == nil {
 				continue
 			}
-			if _, dup := g.declNS[d.Common().Name]; !dup {
-				g.declNS[d.Common().Name] = g.p.Namespaces[i].Name
+			if _, dup := g.declNS[ir.Base(d).Name]; !dup {
+				g.declNS[ir.Base(d).Name] = g.p.Namespaces[i].Name
 			}
 		}
 	}
@@ -206,7 +206,7 @@ func (g *generator) check(targets []string) []command {
 	var commands []command
 	taken := map[string]string{} // コマンド名 → 先に使った op
 	for _, fqn := range targets {
-		op, _ := g.p.Lookup(fqn).(*ir.Op)
+		op, _ := ir.As[ir.Op](g.p.Lookup(fqn))
 		if op == nil {
 			continue
 		}
@@ -236,7 +236,7 @@ func (g *generator) check(targets []string) []command {
 		case 0:
 		case 1:
 			if r, isRef := op.Params[0].Type.(ir.RefType); isRef {
-				decl, _ = g.p.Lookup(r.Target).(*ir.Model)
+				decl, _ = ir.As[ir.Model](g.p.Lookup(r.Target))
 			}
 			if decl == nil {
 				g.errorf(codeCLIParams, op.Name, "@%s の op %s の引数 %s の型 %s が model でない（引数は、0 個か、入力の model 一つ）",
@@ -251,7 +251,7 @@ func (g *generator) check(targets []string) []command {
 			g.checkValidateHome(op, decl)
 		}
 		for _, x := range op.Signature.Exceptions {
-			ex, ok := g.p.Lookup(x).(*ir.Exception)
+			ex, ok := ir.As[ir.Exception](g.p.Lookup(x))
 			if !ok {
 				continue
 			}
@@ -276,11 +276,11 @@ func (g *generator) check(targets []string) []command {
 func (g *generator) checkDir() {
 	child := g.view.Viewer + "." + DirName
 	for _, c := range g.view.Namespaces[child] {
-		if c.Index != g.view.Config.Index {
+		if int(c.Index) != int(g.view.Config.Index) {
 			continue
 		}
 		g.errorf(codeCLIDir, "", "名前空間 %s の %s を置くディレクトリ %s が、同じ単位（%d 番目の [[emit]]）が出力する子の名前空間 %s の出力先と重なる",
-			g.view.Viewer, FileName, path.Join(g.view.Config.Dir, DirName), c.Index, child)
+			g.view.Viewer, FileName, path.Join(g.view.Config.Dir, DirName), int(c.Index), child)
 		return
 	}
 }
@@ -516,7 +516,7 @@ func (g *generator) checkDefault(decl *ir.Model, fd *ir.Field, def *ir.Applicati
 	}
 	if !fits {
 		g.errorf(codeCLIDefaultType, decl.Name, "入力の model %s のフィールド %s の @%s のリテラル %s（%s）は、フィールドの型 %s に渡せない",
-			decl.Name, fd.Name, cliDefault, goLiteral(lit), lit.Kind(), golang.TypeDisplay(fd.Type))
+			decl.Name, fd.Name, cliDefault, goLiteral(lit), ir.KindOf(lit), golang.TypeDisplay(fd.Type))
 		return
 	}
 	for _, miss := range validvocab.CheckLiteral(g.p, fd, lit) {
@@ -546,7 +546,7 @@ func (g *generator) kindOf(t ir.Type) (kind, bool) {
 			}
 			return 0, false
 		case ir.RefType:
-			s, ok := g.p.Lookup(x.Target).(*ir.Scalar)
+			s, ok := ir.As[ir.Scalar](g.p.Lookup(x.Target))
 			if !ok {
 				return 0, false
 			}

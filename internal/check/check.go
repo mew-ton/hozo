@@ -32,8 +32,8 @@ func FileSetLocator(fs *source.FileSet) Locator {
 		if !ok {
 			return source.Span{}, false
 		}
-		start := fs.Offset(id, source.Pos{Line: s.Start.Line, Col: s.Start.Col})
-		end := fs.Offset(id, source.Pos{Line: s.End.Line, Col: s.End.Col})
+		start := fs.Offset(id, source.Pos{Line: int(s.Start.Line), Col: int(s.Start.Col)})
+		end := fs.Offset(id, source.Pos{Line: int(s.End.Line), Col: int(s.End.Col)})
 		if end < start {
 			end = start
 		}
@@ -165,29 +165,47 @@ type index struct {
 	p     *ir.Program
 	decls map[string]ir.Decl
 	nsOf  map[string]string // 宣言の FQN → 名前空間の FQN
-	ops   []*ir.Op          // 出現順
+	// ops は、出現順の op。Program の宣言は値なので、ここのポインタは、検査の間の、op ごとに一つの写しを指す（op は、いつも、これを
+	// 返す）。写しに書いた計算結果は、store で、Program に戻す。
+	ops   []*ir.Op
 	opsNS []string          // ops と同じ並びで、その名前空間
+	opsAt [][2]int          // ops と同じ並びで、Program での位置（名前空間の番号、宣言の番号）
+	opOf  map[string]*ir.Op // op の FQN → ops の要素
+}
+
+// store は、i 番目の op の写しを、Program と、宣言の表に戻す（写しに書いた計算結果を、Program に反映する）。
+func (ix *index) store(i int) {
+	at := ix.opsAt[i]
+	ix.p.Namespaces[at[0]].Decls[at[1]] = *ix.ops[i]
+	if ix.opOf[ix.ops[i].Name] == ix.ops[i] {
+		ix.decls[ix.ops[i].Name] = *ix.ops[i]
+	}
 }
 
 func newIndex(p *ir.Program) *index {
-	ix := &index{p: p, decls: map[string]ir.Decl{}, nsOf: map[string]string{}}
+	ix := &index{p: p, decls: map[string]ir.Decl{}, nsOf: map[string]string{}, opOf: map[string]*ir.Op{}}
 	if p == nil {
 		return ix
 	}
 	for i := range p.Namespaces {
 		ns := &p.Namespaces[i]
-		for _, d := range ns.Decls {
+		for j, d := range ns.Decls {
 			if d == nil {
 				continue
 			}
-			name := d.Common().Name
-			if _, dup := ix.decls[name]; !dup {
+			name := ir.NameOf(d)
+			_, dup := ix.decls[name]
+			if !dup {
 				ix.decls[name] = d
 				ix.nsOf[name] = ns.Name
 			}
-			if o, ok := d.(*ir.Op); ok {
+			if o, ok := ir.As[ir.Op](d); ok {
 				ix.ops = append(ix.ops, o)
 				ix.opsNS = append(ix.opsNS, ns.Name)
+				ix.opsAt = append(ix.opsAt, [2]int{i, j})
+				if !dup {
+					ix.opOf[name] = o
+				}
 			}
 		}
 	}
@@ -195,16 +213,13 @@ func newIndex(p *ir.Program) *index {
 }
 
 // op は FQN の op。op でなければ nil。
-func (ix *index) op(fqn string) *ir.Op {
-	o, _ := ix.decls[fqn].(*ir.Op)
-	return o
-}
+func (ix *index) op(fqn string) *ir.Op { return ix.opOf[fqn] }
 
 // decorator は FQN のデコレータ。別名なら目的の汎用デコレータまで辿り、別名の引数を返す。
 func (ix *index) decorator(fqn string) (*ir.Decorator, []ir.Arg) {
 	var args []ir.Arg
 	for depth := 0; depth < 16; depth++ {
-		d, ok := ix.decls[fqn].(*ir.Decorator)
+		d, ok := ir.As[ir.Decorator](ix.decls[fqn])
 		if !ok {
 			return nil, nil
 		}
@@ -231,17 +246,17 @@ func (ix *index) bodiedDecorators(o *ir.Op) []*ir.Decorator {
 }
 
 func (ix *index) model(fqn string) *ir.Model {
-	m, _ := ix.decls[fqn].(*ir.Model)
+	m, _ := ir.As[ir.Model](ix.decls[fqn])
 	return m
 }
 
 func (ix *index) state(fqn string) *ir.State {
-	s, _ := ix.decls[fqn].(*ir.State)
+	s, _ := ir.As[ir.State](ix.decls[fqn])
 	return s
 }
 
 func (ix *index) effect(fqn string) *ir.Effect {
-	e, _ := ix.decls[fqn].(*ir.Effect)
+	e, _ := ir.As[ir.Effect](ix.decls[fqn])
 	return e
 }
 
@@ -255,7 +270,7 @@ func (ix *index) readStates(refs []ir.ReadRef) []string {
 		case ir.DirectRead:
 			state = x.State
 		case ir.NamedRead:
-			if d, ok := ix.decls[x.Read].(*ir.Read); ok {
+			if d, ok := ir.As[ir.Read](ix.decls[x.Read]); ok {
 				state = d.State
 			}
 		}
@@ -314,7 +329,7 @@ func (ix *index) placedModel(t ir.Type, arm *ir.ArmRef) *ir.Model {
 	if arm == nil {
 		return ix.modelOf(t)
 	}
-	u, _ := ix.decls[arm.Union].(*ir.Union)
+	u, _ := ir.As[ir.Union](ix.decls[arm.Union])
 	if u == nil {
 		return nil
 	}

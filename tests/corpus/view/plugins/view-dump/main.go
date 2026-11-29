@@ -5,11 +5,11 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path"
 
+	"github.com/mew-ton/hozo/ir"
 	"github.com/mew-ton/hozo/plugin"
 )
 
@@ -22,7 +22,7 @@ func (handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 	if req.Transpiler != "view-dump" {
 		return nil, fmt.Errorf("transpiler %q: %w", req.Transpiler, plugin.ErrUnsupported)
 	}
-	content, err := json.MarshalIndent(req.View, "", "  ")
+	content, err := ir.MarshalIndent(req.View, "", "  ")
 	if err != nil {
 		return nil, err
 	}

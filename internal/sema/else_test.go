@@ -69,7 +69,7 @@ func TestElseCaseTyping(t *testing.T) {
 		{"a.P3", "Rest", "", ir.Ref("a.Three")},
 	}
 	for _, tt := range tests {
-		c := p.Lookup(tt.classify).(*ir.Classify)
+		c := ir.Must[ir.Classify](p.Lookup(tt.classify))
 		cs := c.Case(tt.elseCase)
 		if cs == nil {
 			t.Fatalf("%s: 残りのケース %s が cases にない", tt.classify, tt.elseCase)
@@ -78,31 +78,31 @@ func TestElseCaseTyping(t *testing.T) {
 			t.Fatalf("%s.%s の as = %+v", tt.classify, tt.elseCase, cs.As)
 		}
 		as := cs.As[0]
-		if as.By != ir.NarrowByElse || as.State != tt.state || !ir.TypeEqual(as.Type, tt.typ) {
+		if as.By != ir.NarrowElse || ir.Val(as.State) != tt.state || !ir.TypeEqual(as.Type, tt.typ) {
 			t.Errorf("%s.%s の as = {state: %q, type: %s, by: %s}、期待は {state: %q, type: %s, by: else}",
-				tt.classify, tt.elseCase, as.State, as.Type, as.By, tt.state, tt.typ)
+				tt.classify, tt.elseCase, ir.Val(as.State), as.Type, as.By, tt.state, tt.typ)
 		}
 		if !cs.IsElse() || c.ElseCase() != cs {
 			t.Errorf("%s: IsElse / ElseCase が残りのケース %s を指さない", tt.classify, tt.elseCase)
 		}
 		// 残りのケースは、ほかのケースと同じに cases に入る。分類は型で決まる
-		if len(c.Cases) != 2 || c.DecidedBy != ir.DecidedByType {
+		if len(c.Cases) != 2 || c.DecidedBy != ir.DecidedType {
 			t.Errorf("%s: cases = %d、decidedBy = %s（期待は 2、type）", tt.classify, len(c.Cases), c.DecidedBy)
 		}
 	}
 	// 残りのケースを書かない分類には、残りのケースがない。それでも、型で決まる（docs/check.md「ケースの判定」）
-	d := p.Lookup("a.D").(*ir.Classify)
-	if d.ElseCase() != nil || d.DecidedBy != ir.DecidedByType || len(d.Cases) != 1 {
+	d := ir.Must[ir.Classify](p.Lookup("a.D"))
+	if d.ElseCase() != nil || d.DecidedBy != ir.DecidedType || len(d.Cases) != 1 {
 		t.Errorf("a.D: ElseCase = %v、decidedBy = %s、cases = %d", d.ElseCase(), d.DecidedBy, len(d.Cases))
 	}
 	// 説明は、ほかのケースと同じに付く
-	if cs := p.Lookup("a.V").(*ir.Classify).Case("Lacks"); cs.Description == nil || cs.Description.Summary != "ない" {
+	if cs := ir.Must[ir.Classify](p.Lookup("a.V")).Case("Lacks"); cs.Description == nil || cs.Description.Summary != "ない" {
 		t.Errorf("a.V.Lacks の説明 = %+v", cs.Description)
 	}
 	// 遷移のケースに、名前で書ける
-	logout := p.Lookup("a.logout").(*ir.Effect)
+	logout := ir.Must[ir.Effect](p.Lookup("a.logout"))
 	target, ok := logout.Target.(ir.TransitionTarget)
-	if !ok || len(target.To.Cases) != 1 || target.To.Cases[0] != "LoggedOut" {
+	if to, any := ir.CaseNames(target.To); !ok || any || len(to) != 1 || to[0] != "LoggedOut" {
 		t.Errorf("a.logout の宛先 = %+v", logout.Target)
 	}
 }
@@ -110,7 +110,7 @@ func TestElseCaseTyping(t *testing.T) {
 // TestElseArmNarrowing は、残りのケースのアームの中の対象の型（docs/types.md「アームの中の対象の型」の 2 と 3）。
 func TestElseArmNarrowing(t *testing.T) {
 	p := analyzeElse(t)
-	stmts := p.Lookup("a.wire").(*ir.Op).Body.Statements
+	stmts := ir.Must[ir.Op](p.Lookup("a.wire")).Body.Statements
 	arms := func(i int) []ir.MatchArm { return stmts[i].(ir.MatchStmt).Match.Arms }
 	narrowed := func(a ir.MatchArm) []ir.Type {
 		var out []ir.Type

@@ -2,11 +2,11 @@ package sema
 
 import (
 	"bytes"
-	"encoding/json"
 	"path/filepath"
 	"testing"
 
 	"github.com/mew-ton/hozo/internal/diag"
+	"github.com/mew-ton/hozo/ir"
 )
 
 // TestCorpusDesign はコーパス design（docs/testing.md「コーパス」）を、語彙のプラグインの語彙と一緒に解析し、error が出ないことを確かめる。
@@ -25,7 +25,7 @@ func TestCorpusDesign(t *testing.T) {
 	t.Logf("診断:\n%s", buf.String())
 
 	// Program は JSON に書けて、読み戻せる（docs/ir.md「JSON」）。
-	data, err := json.Marshal(res.Program)
+	data, err := ir.Marshal(res.Program)
 	if err != nil {
 		t.Fatal(err)
 	}

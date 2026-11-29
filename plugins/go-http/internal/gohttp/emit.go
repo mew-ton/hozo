@@ -82,14 +82,14 @@ type Output struct {
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *plugin.EmitRequest) (*Output, error) {
 	view := req.View
-	if view == nil || view.Program == nil || view.Program.Namespace(view.Viewer) == nil {
+	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
 		if view != nil {
 			viewer = view.Viewer
 		}
 		return nil, fmt.Errorf("View に、名前空間 %s の Program がない", viewer)
 	}
-	g := &generator{view: view, p: view.Program, ns: view.Program.Namespace(view.Viewer)}
+	g := &generator{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	g.prepare()
 
 	// GOHTTP-9
@@ -198,8 +198,8 @@ func (g *generator) prepare() {
 			if d == nil {
 				continue
 			}
-			if _, dup := g.declNS[d.Common().Name]; !dup {
-				g.declNS[d.Common().Name] = g.p.Namespaces[i].Name
+			if _, dup := g.declNS[ir.Base(d).Name]; !dup {
+				g.declNS[ir.Base(d).Name] = g.p.Namespaces[i].Name
 			}
 		}
 	}
@@ -344,7 +344,7 @@ func (g *generator) checkName() {
 		var what string
 		switch n.Kind {
 		case golang.PublicType:
-			what = g.p.Lookup(n.Decl).Kind() + " " + n.Decl + " の型"
+			what = ir.KindOf(g.p.Lookup(n.Decl)) + " " + n.Decl + " の型"
 		case golang.PublicArm:
 			what = "union " + n.Decl + " のアーム " + n.Detail + " を包む型"
 		case golang.PublicEffect:
@@ -378,7 +378,7 @@ func (g *generator) options(req *plugin.EmitRequest) options {
 	table := g.view.Config.Options[TranspilerName]
 	at := func(key, want string) {
 		value, _ := json.Marshal(table[key])
-		g.errorf(codeHTTPOption, "", "%d 番目の [[emit]] の [emit.options.%s] の %s の値 %s が、%sでない", g.view.Config.Index, TranspilerName, key, value, want)
+		g.errorf(codeHTTPOption, "", "%d 番目の [[emit]] の [emit.options.%s] の %s の値 %s が、%sでない", int(g.view.Config.Index), TranspilerName, key, value, want)
 	}
 	// 型の違う値が先、知らないキーが後（どちらも、キーの辞書順）
 	var unknown []string
@@ -402,7 +402,7 @@ func (g *generator) options(req *plugin.EmitRequest) options {
 		}
 	}
 	for _, key := range unknown {
-		g.errorf(codeHTTPOption, "", "%d 番目の [[emit]] の [emit.options.%s] に、知らないキー %s がある（あるのは validate と maxBodyBytes）", g.view.Config.Index, TranspilerName, key)
+		g.errorf(codeHTTPOption, "", "%d 番目の [[emit]] の [emit.options.%s] に、知らないキー %s がある（あるのは validate と maxBodyBytes）", int(g.view.Config.Index), TranspilerName, key)
 	}
 	return opts
 }

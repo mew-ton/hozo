@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/mew-ton/hozo/internal/diag"
+	"github.com/mew-ton/hozo/ir"
 )
 
 // ErrCrashed はプラグインの異常終了（例外 hozo.compiler.Crashed。docs/plugin-protocol.md「起動」の「それ以外」の終了コード、
@@ -122,7 +123,7 @@ func (r Runner) Run(name, wasm string, req any, resp any) error {
 	runMu.Lock()
 	defer runMu.Unlock()
 
-	input, err := json.Marshal(req)
+	input, err := ir.Marshal(req)
 	if err != nil {
 		return fmt.Errorf("plugin: 要求を JSON にできない: %w", err)
 	}

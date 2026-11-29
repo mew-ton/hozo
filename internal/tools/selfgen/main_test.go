@@ -114,11 +114,11 @@ func TestVerifyAndReplace(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(repo, "gen", "sub")); !os.IsNotExist(err) {
 		t.Fatal("verify が置き場に書いた")
 	}
-	if changed, err := replace(filepath.Join(repo, "gen2"), filepath.Join(work, "gen2")); err != nil || !reflect.DeepEqual(changed, []string{"written: gen2.go"}) {
+	if changed, err := replace(filepath.Join(repo, "gen2"), filepath.Join(work, "gen2"), "gen2"); err != nil || !reflect.DeepEqual(changed, []string{"written: gen2.go"}) {
 		t.Fatalf("二つ目の置き場: changed = %v err = %v", changed, err)
 	}
 
-	changed, err := replace(filepath.Join(repo, "gen"), fresh)
+	changed, err := replace(filepath.Join(repo, "gen"), fresh, "gen")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestVerifyAndReplace(t *testing.T) {
 		t.Errorf("置き換えた後に動かない: %v\n%s", err, out)
 	}
 	// 二度目は何も変えない（不動点）
-	if changed, err := replace(filepath.Join(repo, "gen"), fresh); err != nil || len(changed) != 0 {
+	if changed, err := replace(filepath.Join(repo, "gen"), fresh, "gen"); err != nil || len(changed) != 0 {
 		t.Errorf("二度目: changed = %v err = %v", changed, err)
 	}
 }

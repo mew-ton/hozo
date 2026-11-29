@@ -15,7 +15,7 @@ import (
 func (e *emitter) predicateClassifies() []*ir.Classify {
 	var out []*ir.Classify
 	for _, d := range e.ns.Decls {
-		if c, ok := d.(*ir.Classify); ok && c.DecidedBy == ir.DecidedByPredicate {
+		if c, ok := ir.As[ir.Classify](d); ok && c.DecidedBy == ir.DecidedPredicate {
 			out = append(out, c)
 		}
 	}
@@ -77,7 +77,7 @@ func (e *emitter) remainingArms(u *ir.Union, c *ir.Classify) []armType {
 		named := false
 		for _, cs := range c.Cases {
 			for _, as := range cs.As {
-				if as.By != ir.NarrowByElse && ir.TypeEqual(as.Type, a.typ) {
+				if as.By != ir.NarrowElse && ir.TypeEqual(as.Type, a.typ) {
 					named = true
 				}
 			}
@@ -102,7 +102,7 @@ func (e *emitter) unionOf(t ir.Type) *ir.Union {
 			t = x.Of
 			continue
 		case ir.RefType:
-			u, _ := e.lookup(x.Target).(*ir.Union)
+			u, _ := ir.As[ir.Union](e.lookup(x.Target))
 			return u
 		}
 		return nil
@@ -171,7 +171,7 @@ func (e *emitter) genClassify(part classifyPart) *fileGen {
 			f.print(casesComment(name, c.Name))
 			f.printf("type %sCases interface {\n", name)
 			for _, cs := range c.Cases {
-				if cs.Name == c.Absent {
+				if cs.Name == ir.Val(c.Absent) {
 					continue // ない側のケースは、述語を持たない（plugins/go/spec/go.hozo の Requirement.Wiring の「分類」）
 				}
 				f.printf("\t// %s はケース %s の述語。\n\t%s(ctx %s.Context, v %s) (bool, error)\n", golang.Capitalize(cs.Name), cs.Name, golang.Capitalize(cs.Name), ctx, f.goType(subject))
@@ -182,7 +182,7 @@ func (e *emitter) genClassify(part classifyPart) *fileGen {
 			f.printf("func Classify%s(ctx %s.Context, c %sCases, v %s) (%s, error) {\n\tvar hits []string\n\tvar kind %s\n\tvar first error\n",
 				name, ctx, name, f.goType(subject), name, name)
 			for _, cs := range c.Cases {
-				if cs.Name == c.Absent {
+				if cs.Name == ir.Val(c.Absent) {
 					// ない側のケース: 述語を呼ぶ代わりに、値がなければ真とする
 					f.print("if v == nil {\nhits = append(hits, " + strconv.Quote(cs.Name) + ")\nkind = " + golang.CaseConst(name, cs.Name) + "\n}\n")
 					continue
@@ -192,9 +192,9 @@ func (e *emitter) genClassify(part classifyPart) *fileGen {
 				guard := ""
 				if len(cs.As) > 0 {
 					switch cs.As[0].By {
-					case ir.NarrowByPresence:
+					case ir.NarrowPresence:
 						guard = "v != nil"
-					case ir.NarrowByLiteral:
+					case ir.NarrowLiteral:
 						// 対象は boolean か boolean?（v は bool か *bool）
 						has := ""
 						if _, optional := strip(subject).(ir.OptionalType); optional {
@@ -209,7 +209,7 @@ func (e *emitter) genClassify(part classifyPart) *fileGen {
 						} else if lit != nil {
 							guard = has + "!" + star + "v"
 						}
-					case ir.NarrowByVariant:
+					case ir.NarrowVariant:
 						if u := e.unionOf(subject); u != nil {
 							if a, ok := e.variantArm(u, cs.As[0].Type, c.Name); ok {
 								guard = "_, is := v.(" + e.armGoType(f, u, a) + "); is"

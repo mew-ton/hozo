@@ -17,13 +17,15 @@
 // language.contracts.Base）。基底の型の値を、JSON で読み書きする者（HTTP の本文、IR の受け渡し）は、encoding/json の代わりに、これを呼ぶ。
 // 表は、基底が出したパッケージの init が、登録する。
 //
-//	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする
+//	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする。空の配列と、空のインデックスの model は、値がなくても（nil でも）、[] と {} で書く
 //	func UnmarshalJSON(data []byte, dst any) error   // JSON の data を、dst（ポインタ）の指す先に読む
 //	type JSONArm struct { Type reflect.Type; Keys []string; Tag, Value string; Wrap bool }   // union のアーム一つと、見分け方
 //	type JSONConst struct { At int; Key, Value string }                                      // リテラルの型のフィールド一つ
 //	func RegisterJSONUnion(union reflect.Type, arms []JSONArm)
 //	func RegisterJSONConsts(model reflect.Type, consts []JSONConst)
 //	func RegisterJSONScalar(scalar, base reflect.Type)
+//	func JSONUnionOf(union reflect.Type) (arms []JSONArm, ok bool)   // 登録した表を読む口（JSON Schema を作る道具など）
+//	func JSONConstsOf(model reflect.Type) []JSONConst
 //
 // テストのにせもの（plugins/go/spec/go.hozo の Requirement.Fakes）が使うのは、次の二つ。`testing` は、import しない。
 //

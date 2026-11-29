@@ -2,7 +2,6 @@ package sema
 
 import (
 	"bytes"
-	"encoding/json"
 	"flag"
 	"os"
 	"path/filepath"
@@ -258,13 +257,13 @@ func TestNormalizeRefs(t *testing.T) {
 	p := res.Program
 	eq := func(name string, got, want any) {
 		t.Helper()
-		g, _ := json.Marshal(got)
-		w, _ := json.Marshal(want)
+		g, _ := ir.Marshal(got)
+		w, _ := ir.Marshal(want)
 		if !bytes.Equal(g, w) {
 			t.Errorf("%s:\n got  %s\n want %s", name, g, w)
 		}
 	}
-	op := func(name string) *ir.Op { return p.Lookup("lib." + name).(*ir.Op) }
+	op := func(name string) *ir.Op { return ir.Must[ir.Op](p.Lookup("lib." + name)) }
 	named := func(fqn string) ir.ReadRef { return ir.NamedRead{Read: fqn} }
 	state := func(fqn string) ir.ReadRef { return ir.DirectRead{State: fqn} }
 	post := ir.DirectEffect{State: "lib.rows", Operation: ir.OpPost}
@@ -279,18 +278,18 @@ func TestNormalizeRefs(t *testing.T) {
 	}
 
 	// read の宣言: 引数、結果の型、宛先の状態、説明（@param を含む）、付けたデコレータ（対象 read）
-	read := p.Lookup("lib.rowById").(*ir.Read)
+	read := ir.Must[ir.Read](p.Lookup("lib.rowById"))
 	eq("read の引数", params(read.Params), []any{[]any{"id", ir.String()}})
 	eq("read の結果の型", read.Returns, ir.Optional(row))
 	eq("read の宛先", read.State, "lib.rows")
 	eq("read の説明", []any{read.Description.Summary, read.Description.Params}, []any{"id で一行を引く", []ir.DocParam{{Name: "id", Text: "引く行の識別子"}}})
-	eq("引数のない read", []any{len(p.Lookup("lib.allLogs").(*ir.Read).Params), p.Lookup("lib.allLogs").(*ir.Read).Returns}, []any{0, ir.Array(row)})
-	eq("対象 read", p.Lookup("lib.find").(*ir.Decorator).Targets, []ir.DecoratorTarget{ir.TargetRead})
+	eq("引数のない read", []any{len(ir.Must[ir.Read](p.Lookup("lib.allLogs")).Params), ir.Must[ir.Read](p.Lookup("lib.allLogs")).Returns}, []any{0, ir.Array(row)})
+	eq("対象 read", ir.Must[ir.Decorator](p.Lookup("lib.find")).Targets, []ir.DecoratorTarget{ir.TargetRead})
 	eq("read は、状態の後ろ、効果の前（出現順）", declAfter(p, "lib.allLogs"), "lib.touch")
 
 	// @repeatable: 同じデコレータの適用が、付けた数だけ、書かれた順に並ぶ
-	where := p.Lookup("lib.where").(*ir.Decorator)
-	eq("repeatable", []bool{where.Repeatable, where.Entry, p.Lookup("lib.find").(*ir.Decorator).Repeatable}, []bool{true, false, false})
+	where := ir.Must[ir.Decorator](p.Lookup("lib.where"))
+	eq("repeatable", []bool{where.Repeatable, where.Entry, ir.Must[ir.Decorator](p.Lookup("lib.find")).Repeatable}, []bool{true, false, false})
 	var applied []any
 	for _, app := range read.Decorators {
 		applied = append(applied, []any{app.Decorator, app.Args[0].Value})
@@ -302,13 +301,13 @@ func TestNormalizeRefs(t *testing.T) {
 	})
 
 	// effect と exception の引数
-	eff := p.Lookup("lib.touch").(*ir.Effect)
+	eff := ir.Must[ir.Effect](p.Lookup("lib.touch"))
 	eq("effect の引数", params(eff.Params), []any{[]any{"r", row}})
 	eq("effect の説明の @param", eff.Description.Params, []ir.DocParam{{Name: "r", Text: "触る行"}})
-	busy := p.Lookup("lib.Busy").(*ir.Exception)
+	busy := ir.Must[ir.Exception](p.Lookup("lib.Busy"))
 	eq("exception の引数", params(busy.Params), []any{[]any{"wait", ir.Duration()}, []any{"note", ir.Optional(ir.String())}})
 	eq("exception の説明の @param", busy.Description.Params, []ir.DocParam{{Name: "wait", Text: "待つ時間"}})
-	eq("値を運ばない例外の params は空", len(p.Lookup("a.Unauthorized").(*ir.Exception).Params), 0)
+	eq("値を運ばない例外の params は空", len(ir.Must[ir.Exception](p.Lookup("a.Unauthorized")).Params), 0)
 	eq("その場の model は、例外からは合成しない", p.Lookup("a.Invalid.Value"), nil)
 
 	// 配線の呼び出しの callee: read、効果の宣言、直に呼ぶ組み込みの効果、op
@@ -347,7 +346,7 @@ func TestNormalizeRefs(t *testing.T) {
 	// 引数を持つ throw: 例外の params の名前に対応付ける
 	th := op("wired").Body.Statements[3].(ir.ReturnStmt).Expr.(ir.MatchExpr).Match.Arms[0].Body.(ir.ThrowBody)
 	eq("throw の例外", th.Exception, "lib.Busy")
-	eq("throw の引数", []any{th.Args[0].Param, th.Args[0].Value.(ir.LiteralAtom).Literal, th.Args[1].Param}, []any{"wait", ir.DurationLiteral{Value: 5 * 60 * 1e9}, "note"})
+	eq("throw の引数", []any{th.Args[0].Param, th.Args[0].Value.(ir.LiteralAtom).Literal, th.Args[1].Param}, []any{"wait", ir.DurationLiteral{Value: int64(5 * 60 * 1e9)}, "note"})
 
 	// 配線の op の reads: 名前で書いた要素と、直に書いた要素。重複は最初の出現に寄せる（read と、その状態は別の要素）
 	eq("名前で書いた reads", op("named").Reads, []ir.ReadRef{named("lib.rowById")})
@@ -361,7 +360,7 @@ func TestNormalizeRefs(t *testing.T) {
 	eq("節を書いていない配線", []any{op("forget").Effects, op("forget").Reads}, []any{[]ir.EffectRef(nil), []ir.ReadRef(nil)})
 
 	// デコレータの宣言の節: any state の引数は direct の位置に $param:。read と効果の名前、直に書いた要素も書ける
-	scan := p.Lookup("lib.scan").(*ir.Decorator)
+	scan := ir.Must[ir.Decorator](p.Lookup("lib.scan"))
 	eq("reads の節（引数、read、状態。節は書かれた順に連結）", scan.Reads,
 		[]ir.ReadRef{state("$param:via"), state("$param:table"), named("lib.rowById"), state("lib.logs")})
 	eq("effects の節（直に書いた効果と、効果の名前）", scan.Effects,
@@ -394,7 +393,7 @@ func TestNormalizeGolden(t *testing.T) {
 			t.Errorf("想定しない診断: %s %s", d.Code, d.Message)
 		}
 	}
-	got, err := json.MarshalIndent(res.Program, "", "  ")
+	got, err := ir.MarshalIndent(res.Program, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -414,10 +413,10 @@ func TestNormalizeGolden(t *testing.T) {
 	}
 	// 読み戻して同じ Program になる（docs/ir.md「JSON」）。
 	var back ir.Program
-	if err := json.Unmarshal(got, &back); err != nil {
+	if err := ir.Unmarshal(got, &back); err != nil {
 		t.Fatal(err)
 	}
-	again, _ := json.MarshalIndent(&back, "", "  ")
+	again, _ := ir.MarshalIndent(&back, "", "  ")
 	if !bytes.Equal(append(again, '\n'), got) {
 		t.Error("JSON の往復で変わる")
 	}
@@ -447,8 +446,8 @@ func TestNormalizeExpectations(t *testing.T) {
 	p := res.Program
 	eq := func(name string, got, want any) {
 		t.Helper()
-		g, _ := json.Marshal(got)
-		w, _ := json.Marshal(want)
+		g, _ := ir.Marshal(got)
+		w, _ := ir.Marshal(want)
 		if !bytes.Equal(g, w) {
 			t.Errorf("%s:\n got  %s\n want %s", name, g, w)
 		}
@@ -456,19 +455,19 @@ func TestNormalizeExpectations(t *testing.T) {
 
 	// namespace a { namespace child {} } と namespace a.child {} は一つ。宣言は出現順（a.hozo が先）。
 	child := p.Namespace("a.child")
-	eq("a.child の宣言", []string{child.Decls[0].Common().Name, child.Decls[1].Common().Name}, []string{"a.child.Deeper", "a.child.Deep"})
+	eq("a.child の宣言", []string{ir.Base(child.Decls[0]).Name, ir.Base(child.Decls[1]).Name}, []string{"a.child.Deeper", "a.child.Deep"})
 	eq("a の説明は最初のブロックのもの", p.Namespace("a").Description.Summary, "使われない説明（b.hozo の方が後）")
 
 	// T?? → T?
-	user := p.Lookup("a.User").(*ir.Model)
+	user := ir.Must[ir.Model](p.Lookup("a.User"))
 	eq("nick の型", user.Fields[3].Type, ir.Optional(ir.String()))
 
 	// model D extends B { override ...; 足すフィールド }
-	pub := p.Lookup("a.PublicUser").(*ir.Model)
+	pub := ir.Must[ir.Model](p.Lookup("a.PublicUser"))
 	eq("extends", pub.Extends, &ir.ModelExtends{Base: "a.User", Removed: []string{"hash"}})
 	eq("PublicUser のフィールド", fieldNames(pub), []string{"id", "email", "nick"})
-	member := p.Lookup("a.Member").(*ir.Model)
-	admin := p.Lookup("a.Admin").(*ir.Model)
+	member := ir.Must[ir.Model](p.Lookup("a.Member"))
+	admin := ir.Must[ir.Model](p.Lookup("a.Admin"))
 	eq("Admin の extends", admin.Extends, &ir.ModelExtends{Base: "a.Member", Removed: []string{"level"}, Overridden: []string{"id", "name"}})
 	eq("Admin のフィールド（元の並びのまま、足したものは末尾）", fieldNames(admin), []string{"id", "name", "since", "role"})
 	eq("override した型（差し替え）", admin.Fields[0].Type, ir.Ref("a.Email"))
@@ -485,12 +484,12 @@ func TestNormalizeExpectations(t *testing.T) {
 	eq("元の model は変わらない", fieldNames(member), []string{"id", "name", "level", "since"})
 
 	// 形の語は型の別の書き方（どの型の位置でも）
-	shapes := p.Lookup("a.Shapes").(*ir.Model)
+	shapes := ir.Must[ir.Model](p.Lookup("a.Shapes"))
 	eq("list<T> / nullable<T> / single<T>", []ir.Type{shapes.Fields[0].Type, shapes.Fields[1].Type, shapes.Fields[2].Type, shapes.Fields[3].Type, shapes.Fields[4].Type},
 		[]ir.Type{ir.Array(ir.String()), ir.Optional(ir.Int()), ir.Ref("a.User"), ir.Optional(ir.String()), ir.Optional(ir.Array(ir.Ref("a.User")))})
 	// state s: T は type に正規化した型を置き、shape と element をそこから決める
 	state := func(name string) []any {
-		st := p.Lookup(name).(*ir.State)
+		st := ir.Must[ir.State](p.Lookup(name))
 		return []any{st.Type, st.Shape, st.Element}
 	}
 	eq("state users", state("a.users"), []any{ir.Array(ir.Ref("a.User")), ir.StateList, ir.Ref("a.User")})
@@ -501,51 +500,51 @@ func TestNormalizeExpectations(t *testing.T) {
 	eq("state maybe（single<T?> は nullable<T>）", state("a.maybe"), []any{ir.Optional(ir.String()), ir.StateNullable, ir.String()})
 
 	// 例外の引数、ユニオンのアームのその場の model（持ち主の直後）
-	eq("Invalid の引数", p.Lookup("a.Invalid").(*ir.Exception).Params[0].Type, ir.String())
-	eq("Wrapped の引数", []ir.Type{p.Lookup("a.Wrapped").(*ir.Exception).Params[0].Type, p.Lookup("a.Wrapped").(*ir.Exception).Params[1].Type},
+	eq("Invalid の引数", ir.Must[ir.Exception](p.Lookup("a.Invalid")).Params[0].Type, ir.String())
+	eq("Wrapped の引数", []ir.Type{ir.Must[ir.Exception](p.Lookup("a.Wrapped")).Params[0].Type, ir.Must[ir.Exception](p.Lookup("a.Wrapped")).Params[1].Type},
 		[]ir.Type{ir.Ref("a.User"), ir.Optional(ir.Datetime())})
-	page := p.Lookup("a.Page").(*ir.Union)
+	page := ir.Must[ir.Union](p.Lookup("a.Page"))
 	eq("Page のアーム", []ir.Type{page.Arms[0].Type, page.Arms[1].Type}, []ir.Type{ir.Ref("a.Page.Ready"), ir.Ref("a.User")})
 	eq("Ready の説明", page.Arms[0].Description.Summary, "準備できた")
 	eq("Ready は Page の直後", declAfter(p, "a.Page"), "a.Page.Ready")
 
 	// ユニオンのメンバーにユニオン → 展開
-	eq("AllErrors のメンバー", memberNames(p.Lookup("a.AllErrors").(*ir.Union)), []string{"a.Unauthorized", "a.Invalid", "a.Wrapped"})
+	eq("AllErrors のメンバー", memberNames(ir.Must[ir.Union](p.Lookup("a.AllErrors"))), []string{"a.Unauthorized", "a.Invalid", "a.Wrapped"})
 
 	// 二つに分かれる分類も、両側が名前の付いたケース（docs/check.md「閉じた分類」）
-	cond := p.Lookup("a.IsActive").(*ir.Classify)
+	cond := ir.Must[ir.Classify](p.Lookup("a.IsActive"))
 	eq("二つのケース", []any{len(cond.Cases), cond.Cases[0].Name, cond.Cases[1].Name}, []any{2, "Active", "Inactive"})
-	kind := p.Lookup("a.Kind").(*ir.Classify)
+	kind := ir.Must[ir.Classify](p.Lookup("a.Kind"))
 	eq("ケースの説明", []any{len(kind.Cases), kind.Cases[2].Description.Summary}, []any{3, "それ以外"})
-	eq("as のないケースは as: []、述語で決まる", []any{len(kind.Cases[0].As), kind.DecidedBy, cond.DecidedBy}, []any{0, ir.DecidedByPredicate, ir.DecidedByPredicate})
+	eq("as のないケースは as: []、述語で決まる", []any{len(kind.Cases[0].As), kind.DecidedBy, cond.DecidedBy}, []any{0, ir.DecidedPredicate, ir.DecidedPredicate})
 
 	// op の分類、ケースの X as T、型で決まる分類
-	found := p.Lookup("a.Found").(*ir.Classify)
+	found := ir.Must[ir.Classify](p.Lookup("a.Found"))
 	eq("op の分類の対象", found.Subject, ir.OpSubject{Op: "a.find2", Type: ir.Optional(ir.Ref("a.User"))})
-	eq("ケースの as（op）", found.Cases[0].As, []ir.CaseTyping{{Type: ir.Ref("a.User"), By: ir.NarrowByPresence, Span: found.Cases[0].As[0].Span}})
-	eq("型で決まる分類", found.DecidedBy, ir.DecidedByType)
-	session := p.Lookup("a.Session").(*ir.Classify)
-	eq("ケースの as（状態）", session.Cases[0].As, []ir.CaseTyping{{State: "a.token", Type: ir.String(), By: ir.NarrowByPresence, Span: session.Cases[0].As[0].Span}})
-	eq("状態一つの、型で決まる分類", session.DecidedBy, ir.DecidedByType)
+	eq("ケースの as（op）", found.Cases[0].As, []ir.CaseTyping{{Type: ir.Ref("a.User"), By: ir.NarrowPresence, Span: found.Cases[0].As[0].Span}})
+	eq("型で決まる分類", found.DecidedBy, ir.DecidedType)
+	session := ir.Must[ir.Classify](p.Lookup("a.Session"))
+	eq("ケースの as（状態）", session.Cases[0].As, []ir.CaseTyping{{State: ir.Opt("a.token"), Type: ir.String(), By: ir.NarrowPresence, Span: session.Cases[0].As[0].Span}})
+	eq("状態一つの、型で決まる分類", session.DecidedBy, ir.DecidedType)
 
 	// デコレータの宣言: targets の既定、核の印 @entry、節 outer throws、alias
-	get := p.Lookup("a.get").(*ir.Decorator)
+	get := ir.Must[ir.Decorator](p.Lookup("a.get"))
 	eq("targets の既定", get.Targets, []ir.DecoratorTarget{ir.TargetOp})
 	eq("entry", []bool{get.Entry, get.Hint}, []bool{true, false})
 	eq("throws と outer throws", [][]ir.ThrowsClause{get.Throws, get.OuterThrows}, [][]ir.ThrowsClause{nil, {{Exceptions: []string{"a.Unauthorized"}}}})
-	alias := p.Lookup("a.unavailable").(*ir.Decorator)
+	alias := ir.Must[ir.Decorator](p.Lookup("a.unavailable"))
 	eq("alias", alias.Alias, &ir.DecoratorAlias{Target: "a.fallback", Args: []ir.Arg{
 		{Param: "error", Value: ir.RefsValue{Targets: []string{"a.Unauthorized", "a.Invalid", "a.Wrapped"}}},
 		{Param: "view", Value: ir.RefValue{Target: "a.User"}},
 	}})
-	cache := p.Lookup("a.cache").(*ir.Decorator)
+	cache := ir.Must[ir.Decorator](p.Lookup("a.cache"))
 	eq("省略可能な引数", cache.Params[1], ir.Param{Name: "stale", Type: ir.TypeParam{Types: []ir.Type{ir.Duration()}}, Optional: true})
-	eq("int | float の引数", p.Lookup("a.tagged").(*ir.Decorator).Params[0].Type, ir.TypeParam{Types: []ir.Type{ir.String(), ir.Int()}})
+	eq("int | float の引数", ir.Must[ir.Decorator](p.Lookup("a.tagged")).Params[0].Type, ir.TypeParam{Types: []ir.Type{ir.String(), ir.Int()}})
 
 	// op: void、複数行の throws、effects のユニオン、Doc
-	eq("returns の省略", p.Lookup("a.noop").(*ir.Op).Returns, nil)
-	eq("void", p.Lookup("a.void2").(*ir.Op).Returns, nil)
-	find := p.Lookup("a.find").(*ir.Op)
+	eq("returns の省略", ir.Must[ir.Op](p.Lookup("a.noop")).Returns, nil)
+	eq("void", ir.Must[ir.Op](p.Lookup("a.void2")).Returns, nil)
+	find := ir.Must[ir.Op](p.Lookup("a.find"))
 	eq("throws の節", find.Throws, []ir.ThrowsClause{
 		{Exceptions: []string{"a.Unauthorized"}, Relations: []ir.Relation{{Kind: ir.Prevents}}},
 		{Exceptions: []string{"a.Invalid"}},
@@ -557,33 +556,33 @@ func TestNormalizeExpectations(t *testing.T) {
 		Throws:  []ir.DocThrows{{Exception: "a.Unauthorized", Text: "認証がない"}},
 		See:     []string{"a.User"},
 	})
-	leaf := p.Lookup("a.leaf").(*ir.Op)
+	leaf := ir.Must[ir.Op](p.Lookup("a.leaf"))
 	eq("葉は effects も reads も持たない", []any{leaf.Effects, leaf.Reads, leaf.Carried}, []any{[]ir.EffectRef(nil), []ir.ReadRef(nil), ir.Carried{}})
 	eq("throws のユニオンと keeps effects", leaf.Throws[0], ir.ThrowsClause{
 		Exceptions: []string{"a.Unauthorized", "a.Invalid", "a.Wrapped"},
 		Relations:  []ir.Relation{{Kind: ir.Keeps}},
 	})
 	// export、reads、never
-	find2 := p.Lookup("a.find2").(*ir.Op)
+	find2 := ir.Must[ir.Op](p.Lookup("a.find2"))
 	eq("export", []bool{find2.Exported, find.Exported}, []bool{true, false})
 	eq("reads（複数の節、重複は最初の出現に寄せる）", find2.Reads, ir.StateReads("a.users", "a.token"))
 	eq("reads を書いていなければ空", find.Reads, []ir.ReadRef(nil))
-	eq("never", p.Lookup("a.gone").(*ir.Op).Returns, ir.Never())
+	eq("never", ir.Must[ir.Op](p.Lookup("a.gone")).Returns, ir.Never())
 	// 効果のユニオンを書けるのは、節を書ける配線の op（葉は STATE-5）
-	eq("effects のユニオン", p.Lookup("a.both").(*ir.Op).Effects, ir.NamedEffects("a.add", "a.set"))
+	eq("effects のユニオン", ir.Must[ir.Op](p.Lookup("a.both")).Effects, ir.NamedEffects("a.add", "a.set"))
 	eq("Signature は零値", find.Signature, ir.Signature{})
 
 	// 適用: 名前付きの展開、位置→名前、$param:、duration
-	wire := p.Lookup("a.wire").(*ir.Op)
+	wire := ir.Must[ir.Op](p.Lookup("a.wire"))
 	eq("名前付きデコレータの展開", wire.Decorators[0], ir.Application{
-		Decorator: "a.fallback", Via: "a.unavailable", Args: alias.Alias.Args, Span: wire.Decorators[0].Span,
+		Decorator: "a.fallback", Via: ir.Opt("a.unavailable"), Args: alias.Alias.Args, Span: wire.Decorators[0].Span,
 	})
 	eq("位置の引数と $param:", wire.Decorators[1].Args, []ir.Arg{
 		{Param: "key", Value: ir.ListValue{Items: []ir.ArgValue{
 			ir.LiteralValue{Literal: ir.StringLiteral{Value: "users"}},
 			ir.RefValue{Target: "$param:id"},
 		}}},
-		{Param: "stale", Value: ir.LiteralValue{Literal: ir.DurationLiteral{Value: 5 * 60 * 1e9}}},
+		{Param: "stale", Value: ir.LiteralValue{Literal: ir.DurationLiteral{Value: int64(5 * 60 * 1e9)}}},
 	})
 
 	// 配線: { id } の展開、位置の引数、bound は空、match
@@ -604,11 +603,11 @@ func TestNormalizeExpectations(t *testing.T) {
 	eq("narrowed（else、ケース一つ）", m.Arms[1].Narrowed, []ir.Narrowing{{Type: ir.Case("a.Kind", []string{"C"}, ir.Ref("a.User"))}})
 
 	// アームの本体の throw、as で絞り込んだ型
-	m2 := p.Lookup("a.wire2").(*ir.Op).Body.Statements[1].(ir.ReturnStmt).Expr.(ir.MatchExpr).Match
+	m2 := ir.Must[ir.Op](p.Lookup("a.wire2")).Body.Statements[1].(ir.ReturnStmt).Expr.(ir.MatchExpr).Match
 	eq("as のケースのアームでは、対象は、書いた型を、そのケースに絞り込んだ型", m2.Arms[0].Narrowed, []ir.Narrowing{{Type: ir.Case(m2.Classify, m2.Arms[0].Cases, ir.Ref("a.User"))}})
 	eq("throw", m2.Arms[1].Body, ir.ThrowBody{Exception: "a.Unauthorized", Span: m2.Arms[1].Body.(ir.ThrowBody).Span})
 	// 状態の名前は Atom の state。標準の分類の対象も value。アームの本体の値は atom、none は none
-	m3 := p.Lookup("a.wire3").(*ir.Op).Body.Statements[0].(ir.ReturnStmt).Expr.(ir.MatchExpr).Match
+	m3 := ir.Must[ir.Op](p.Lookup("a.wire3")).Body.Statements[0].(ir.ReturnStmt).Expr.(ir.MatchExpr).Match
 	subject := m3.Subject.(ir.ValueSubject).Atom.(ir.StateAtom)
 	eq("match token by nullable の対象", []any{subject.State, subject.Path, m3.Classify}, []any{"a.token", []string(nil), "nullable"})
 	eq("Some だけのアームで T", m3.Arms[0].Narrowed, []ir.Narrowing{{Type: ir.String()}})
@@ -617,12 +616,12 @@ func TestNormalizeExpectations(t *testing.T) {
 	eq("アームの本体の none", m3.Arms[1].Body, ir.NoneBody{})
 	eq("None のアームは外のまま", m3.Arms[1].Narrowed, []ir.Narrowing(nil))
 	// 修飾して書いた状態も同じ
-	ret := p.Lookup("a.wire4").(*ir.Op).Body.Statements[0].(ir.ReturnStmt).Expr.(ir.AtomExpr).Atom.(ir.StateAtom)
+	ret := ir.Must[ir.Op](p.Lookup("a.wire4")).Body.Statements[0].(ir.ReturnStmt).Expr.(ir.AtomExpr).Atom.(ir.StateAtom)
 	eq("a.title", []any{ret.State, len(ret.Path)}, []any{"a.title", 0})
 	// 状態の分類での match: 絞り込まれる状態ごとに narrowed
-	m5 := p.Lookup("a.wire5").(*ir.Op).Body.Statements[0].(ir.ReturnStmt).Expr.(ir.MatchExpr).Match
+	m5 := ir.Must[ir.Op](p.Lookup("a.wire5")).Body.Statements[0].(ir.ReturnStmt).Expr.(ir.MatchExpr).Match
 	eq("match by C の対象", m5.Subject, ir.ClassifyOwnedSubject{})
-	eq("状態の分類の narrowed", m5.Arms[0].Narrowed, []ir.Narrowing{{State: "a.token", Type: ir.String()}})
+	eq("状態の分類の narrowed", m5.Arms[0].Narrowed, []ir.Narrowing{{State: ir.Opt("a.token"), Type: ir.String()}})
 }
 
 func fieldNames(m *ir.Model) []string {
@@ -645,8 +644,8 @@ func memberNames(u *ir.Union) []string {
 func declAfter(p *ir.Program, fqn string) string {
 	for _, ns := range p.Namespaces {
 		for i, d := range ns.Decls {
-			if d.Common().Name == fqn && i+1 < len(ns.Decls) {
-				return ns.Decls[i+1].Common().Name
+			if ir.Base(d).Name == fqn && i+1 < len(ns.Decls) {
+				return ir.Base(ns.Decls[i+1]).Name
 			}
 		}
 	}

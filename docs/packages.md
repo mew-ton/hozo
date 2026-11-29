@@ -106,10 +106,10 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `internal/gen/hozo/cli/cli` | `internal/gen/hozo/cli`、`internal/gen/hozo/compiler/types`、`runtime` |
 | `internal/gen/hozo/lsp/server` | — |
 | `internal/gen/hozo/lsp/server/servertest` | — |
-| `internal/tools/irschema` | `ir`、`plugin` |
+| `internal/tools/irschema` | `ir`、`plugin`、`runtime` |
 | `internal/tools/tmgrammar` | `internal/syntax/token` |
 | `internal/tools/selfgen` | — |
-| `ir` | — |
+| `ir` | `runtime` |
 | `plugin` | `ir` |
 | `plugin/golang` | `ir`、`plugin` |
 | `plugin/govalid` | `ir`、`plugin/validvocab` |
@@ -145,7 +145,7 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `plugins/go-design/internal/godesign` | `ir`、`plugin`、`plugin/golang` |
 | `plugins/go-design/internal/spec` | — |
 | `plugins/go-design/internal/spec/godesigntest` | — |
-| `tests/corpus/view/plugins/view-dump` | `plugin` |
+| `tests/corpus/view/plugins/view-dump` | `ir`、`plugin` |
 | `schema` | — |
 | `editors/vscode/syntaxes` | — |
 | `tests` | — |
@@ -168,13 +168,36 @@ Go のパッケージごとの、このモジュールの中で import してい
 
 ### `ir`（公開）
 
-`docs/ir.md` の型。`encoding/json` のタグはこの文書のフィールド名。`Program` / `View` と、`Type` などの判別付きユニオンは `kind` で分ける（Go では interface と `UnmarshalJSON`）。
+IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` から、基底 `go` が出したもの**（ルートの `hozo.toml` の四つ目の単位。決定 D827）で、手では書かない。形は、基底の出力の形（`plugins/go/spec/go.hozo` の `Requirement.Types`）:
+
+- union（`Type`、`Decl`、`Statement` など）は、インターフェースで、アームは、値（`CoreType`、`Op`。ポインタではない）。JSON の印（`kind`）は、Go の項目を持たない。
+- 決まった値の集まり（`CoreName`、`Operation` など）も、union: 値は、アームの型の値（`CoreNameString{}`）。
+- 省略可能な項目は、ポインタ（`*string`、`*Doc`）。整数は `int64`。
+
+同じパッケージの、ほかのファイルは、手で書いた補助（決定 D835）: 下の関数と、決まった値の名前（`values.go`: `ir.CoreString`、`ir.OpPost` など。値の文字列 `String()` も）。
+
+**JSON は、`ir.Marshal` と `ir.Unmarshal` で読み書きする**（`encoding/json` に、IR の型を、直に渡さない: 印 `kind` と、決まった値が、出ない）。中身は、パッケージ `runtime` の読み書き（`plugins/go/spec/go.hozo` の `Requirement.JSONTables`）。
+
+**宣言は、値**（決定 D833）: `Lookup` や `Decls` から取り出した宣言は、写しで、書き換えても、`Program` には反映しない。反映するには、`Replace` で戻す。型で取り出すときは、`ir.As[ir.Op](d)`（写しへのポインタ）か、`d.(ir.Op)`。`d.(*ir.Op)` は、決して当たらない（コンパイルは通る）ので、書かない: `tests/irdecl_test.go` が、確かめる。
 
 ```go
+func Marshal(v any) ([]byte, error)                // IR の値を、docs/ir.md「JSON」の形の JSON にする
+func MarshalIndent(v any, prefix, indent string) ([]byte, error)
+func Unmarshal(data []byte, dst any) error         // JSON を、dst（ポインタ）の指す先に読む
 func VersionAccepts(host, plugin string) bool      // 版 host の hozoc が、版 plugin を話すプラグインを動かせるか（docs/plugin-protocol.md「版の合わせ方」）。hozoc も SDK も、これで確かめる
-func (p *Program) Lookup(fqn string) Decl          // 宣言を引く。なければ nil
+func (p *Program) Lookup(fqn string) Decl          // 宣言を引く。なければ nil。戻り値は、値（写し）
+func (p *Program) Replace(d Decl) bool             // d と同じ FQN の宣言を、d に置き換える（写しに書いたことを、Program に戻す）
+func As[T Decl](d Decl) (*T, bool)                 // 宣言 d が、種類 T なら、その写しへのポインタ
+func Must[T Decl](d Decl) *T                       // 同じ。種類が違えば、panic
+func Base(d Decl) DeclBase                         // 宣言に共通の部分（名前、説明、デコレータ、位置）
+func NameOf(d Decl) string                         // 宣言の FQN
+func KindOf(v any) string                          // 宣言、呼び出し先、リテラルの、JSON での印（"model"、"op"、"string"）
+func Text(v any) string                            // 決まった値は、JSON での値。型、reads と effects の要素、呼び出し先は、その表示（String）
+func Parse[T any](s string) (T, bool)              // 文字列から、決まった値（ir.Parse[ir.CoreName]("int")）。MustParse は、なければ panic
+func Opt(s string) *string                         // 省略可能な文字列の項目に入れる形: 空なら nil。Val は、その逆（nil なら ""）
 func (p *Program) Namespace(fqn string) *Namespace
-func (v *View) Signature(op string) *ViewedSignature
+func (v *View) Signature(op string) *ViewedSignature   // なければ nil。戻り値は、写しを指す
+func Viewed(sig Signature, params []OpParam, bound []BoundPosition) ViewedSignature
 func (v *View) Split() (*Spec, *OutputView)       // View を、出力に依らない部分と、出力ごとの部分に分ける（docs/ir.md「まとめた形」）。synthesized は、viewer の decls の末尾の、合成した model
 func (s *Spec) View(o *OutputView) *View           // 二つを合わせた View（同「まとめた形」の「合わせ方」）。s.Program は、変えない
 func (v *View) InUnit(fqn string) bool             // viewer の名前空間の宣言で、単位の対象か（span.file が View.files にある。docs/config.md「in」）
@@ -796,7 +819,8 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `plugin
 
 | 元 | 生成物 | 道具 |
 |---|---|---|
-| `ir` と `plugin` の型 | `schema/ir.schema.json`（`Program` / `View` と、`$defs` にプロトコルの要求と応答） | `internal/tools/irschema`（`go generate ./schema/...`。構造体は reflect で写し、`kind` のユニオンと列挙は道具の表で持つ） |
+| `plugins/language/spec/ir.hozo` の `language.ir`（IR の構造。ルートの `hozo.toml` の四つ目の単位。決定 D827） | `ir/types.go`、`ir/doc.go`（と、置き場の一覧 `ir/.hozoc-outputs.json`）。`ir/` の、ほかのファイルは、手で書いたもの | `internal/tools/selfgen`（`make generate`。下の「自己生成の手順」） |
+| `ir` と `plugin` の型 | `schema/ir.schema.json`（`Program` / `View` と、`$defs` にプロトコルの要求と応答） | `internal/tools/irschema`（`go generate ./schema/...`。構造体は reflect で写し、union のアームと、決まった値は、`ir` の型が登録した表（`runtime.JSONUnionOf`、`JSONConstsOf`）から読む。手で持つ表は、ない） |
 | `token.Keywords` | `editors/vscode/syntaxes/hozo.tmLanguage.json`（予約語の部分は `token.Keywords` から、それ以外は道具の中の表から） | `internal/tools/tmgrammar`（`go generate ./editors/...`） |
 | `spec/cli.hozo`（と、それが指す、`spec/` の `*.hozo`） | `internal/gen/hozo/compiler/**`、`internal/gen/hozo/cli/**` | `internal/tools/selfgen`（`make generate`。下の「自己生成の手順」） |
 | `spec/lsp.hozo` の `hozo.lsp.server`（言語サーバー自身の要求。ルートの `hozo.toml` の三つ目の単位。決定 D825） | `internal/gen/hozo/lsp/server/**` | 同じ |
@@ -813,12 +837,14 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `plugin
 
 ### 自己生成の手順
 
-自己生成は、プロジェクトを生成し直す: リポジトリのルート（`hozo.toml`。出力先は `internal/gen/hozo/compiler`、`internal/gen/hozo/cli`、`internal/gen/hozo/lsp/server`）と、プラグインのプロジェクト（`plugins/<名前>/hozo.toml`。出力先は `plugins/<名前>/internal/spec`。今は `go-http` と `go-sqlite`）。出力先（以下、「置き場」）のうち、`internal/gen/hozo/compiler` と `internal/gen/hozo/cli` は `cmd/hozoc` が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合でコンパイルできない Go が出たときに hozoc 自身がビルドできなくなり、生成し直すこともできなくなる。そうならないように、`make generate`（`go run ./internal/tools/selfgen`）は、置き場に、コンパイルできると確かめたものしか置かない。
+自己生成は、プロジェクトを生成し直す: リポジトリのルート（`hozo.toml`。出力先は `internal/gen/hozo/compiler`、`internal/gen/hozo/cli`、`internal/gen/hozo/lsp/server`、`ir`）と、プラグインのプロジェクト（`plugins/<名前>/hozo.toml`。出力先は `plugins/<名前>/internal/spec`。今は `go-http` と `go-sqlite`）。出力先（以下、「置き場」）のうち、`internal/gen/hozo/compiler` と `internal/gen/hozo/cli` は `cmd/hozoc` が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合でコンパイルできない Go が出たときに hozoc 自身がビルドできなくなり、生成し直すこともできなくなる。そうならないように、`make generate`（`go run ./internal/tools/selfgen`）は、置き場に、コンパイルできると確かめたものしか置かない。
 
 1. 今のソース（今の置き場を含む）で `hozoc` を一時ディレクトリにビルドする。使うプラグイン（`plugins/` の `go`、`go-valid`、`go-cli`、`go-design`）を、WASM にビルドして、それぞれのディレクトリの `plugin.wasm` に置く（`docs/testing.md`「プラグインの WASM」）。
-2. 別の一時ディレクトリに、リポジトリの仕様のファイル（`spec/` の下の、すべての `.hozo`: `hozo.toml` の `sources` が並べる、`spec/cli.hozo` と、設計だけのファイル。ディレクトリの形は、そのまま写す。`spec/cli.hozo` の宣言が、設計だけのファイルの宣言を指せるように、すべて写す）、`hozo.toml`、`go.mod`、`go.sum` を写し、プラグインの置き場 `plugins` と、3 の vet が要る `ir`、`plugin`、`runtime` をシンボリックリンクで足して、そこで 1 の `hozoc build` を走らせる（`tests/generated_test.go` と同じ組み立て。import パスは、`hozo.toml` の `[options.go]` の `module` から決まるので、同じになる。`go.mod` は、3 の vet とビルドのために写す）。プラグインのプロジェクトは、プロジェクトごとに、もう一つの一時ディレクトリに、リポジトリの中身を、置き場（`plugins/<名前>/internal/spec`）への道の上のディレクトリだけを本物のディレクトリにし、仕様の置き場（`plugins/<名前>/spec`）は中のファイルを複製し（`sources` の glob は、シンボリックリンクに合わない）、ほかをシンボリックリンクで足して（置き場そのものは足さない）、その `plugins/<名前>` で `hozoc build` を走らせる（`plugins` を丸ごとリンクすれば、hozoc が、確かめる前のものを、リポジトリに直に書く）。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH`、ホーム）は空にして、生成物が実行する人の環境に左右されないようにする。WASM を、機械の言葉に直したものの置き場（`HOZO_CACHE_DIR`）は、ホームを空にする前の、もとの場所を渡す（生成のたびに、直し直さないように。答えは、変わらない）。
-3. 生成した置き場の中身を、その一時ディレクトリで `go vet` に通し、次に、リポジトリの今のものの代わりに置いたつもりで（`go build -overlay`。ディスクの上の置き場には触れない）、それを import するパッケージ（`cmd/hozoc`、`internal/app`、プラグインのプロジェクトの下のパッケージ）ごと `go build` する。
+2. 別の一時ディレクトリに、リポジトリの仕様のファイル（`spec/` の下の、すべての `.hozo`: `hozo.toml` の `sources` が並べる、`spec/cli.hozo` と、設計だけのファイル。ディレクトリの形は、そのまま写す。`spec/cli.hozo` の宣言が、設計だけのファイルの宣言を指せるように、すべて写す）、`hozo.toml`、`go.mod`、`go.sum` を写し、プラグインの置き場 `plugins` と、3 の vet が要る `plugin`、`runtime` をシンボリックリンクで足して、そこで 1 の `hozoc build` を走らせる。`ir` は、置き場なので、リンクしない（リンクすれば、hozoc が、確かめる前のものを、リポジトリに直に書く）: hozoc が生成物を書いた後に、リポジトリの `ir` の、手で書いたファイルを、隣に複製する（`tests/generated_test.go` と同じ組み立て。import パスは、`hozo.toml` の `[options.go]` の `module` から決まるので、同じになる。`go.mod` は、3 の vet とビルドのために写す）。プラグインのプロジェクトは、プロジェクトごとに、もう一つの一時ディレクトリに、リポジトリの中身を、置き場（`plugins/<名前>/internal/spec`）への道の上のディレクトリだけを本物のディレクトリにし、仕様の置き場（`plugins/<名前>/spec`）は中のファイルを複製し（`sources` の glob は、シンボリックリンクに合わない）、ほかをシンボリックリンクで足して（置き場そのものは足さない）、その `plugins/<名前>` で `hozoc build` を走らせる（`plugins` を丸ごとリンクすれば、hozoc が、確かめる前のものを、リポジトリに直に書く）。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH`、ホーム）は空にして、生成物が実行する人の環境に左右されないようにする。WASM を、機械の言葉に直したものの置き場（`HOZO_CACHE_DIR`）は、ホームを空にする前の、もとの場所を渡す（生成のたびに、直し直さないように。答えは、変わらない）。
+3. 生成した置き場の中身を、その一時ディレクトリで `go vet` に通し、次に、リポジトリの今のものの代わりに置いたつもりで（`go build -overlay`。ディスクの上の置き場には触れない）、それを import するパッケージ（ルートは、すべてのパッケージ: `ir` を、ほとんどが import する。プラグインのプロジェクトは、その下のパッケージ）ごと `go build` する。
 4. 3 が通ったときだけ、置き場の中身を生成したものに置き換える（なくなったファイルは消し、同じ内容のファイルには触れない）。通らなければ何も変えず、生成したものを残した一時ディレクトリの場所を示して失敗する。
+
+- **手で書いたファイルも置いてある置き場**（`ir`）では、生成物は、置き場の一覧（`.hozoc-outputs.json`）が並べるファイルと、一覧そのものだけ。3 と 4 で、置き換えるのも、消すのも、それだけで、ほかのファイルには、触れない。
 
 - 生成は不動点: 生成し直した直後にもう一度 `make generate` しても、何も変わらない。置き換えた後の `hozoc build` も同じ内容を書く。
 - リポジトリのルートで `go run ./cmd/hozoc build` を直に走らせれば、確かめずに置き場へ書く。生成器を変えている間は `make generate` を使う。

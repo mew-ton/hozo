@@ -2,7 +2,6 @@ package check
 
 import (
 	"bytes"
-	"encoding/json"
 	"flag"
 	"os"
 	"path/filepath"
@@ -24,9 +23,9 @@ func TestViewsGolden(t *testing.T) {
 	// 入れ子の位置: server.deep(in: Outer{ inner: Inner{ token: Token? }, note: string })
 	server := p.Namespace("server")
 	server.Decls = append(server.Decls,
-		model("server.Inner", field("token", ir.Optional(ir.Ref("server.Token"))), field("n", ir.Int())),
-		model("server.Outer", field("inner", ir.Ref("server.Inner")), field("note", ir.String())),
-		leaf("server.deep", ir.String(), param("in", ir.Ref("server.Outer")), param("t", ir.Optional(ir.Ref("server.Token")))),
+		*model("server.Inner", field("token", ir.Optional(ir.Ref("server.Token"))), field("n", ir.Int())),
+		*model("server.Outer", field("inner", ir.Ref("server.Inner")), field("note", ir.String())),
+		*leaf("server.deep", ir.String(), param("in", ir.Ref("server.Outer")), param("t", ir.Optional(ir.Ref("server.Token")))),
 	)
 	// 単位は四つ: server、client（トランスパイラ react-router）、同じ client の二つ目（別のトランスパイラと out）、
 	// Program にない server.admin（CFG-10 は check の別の規則。出力はない）
@@ -46,7 +45,7 @@ func TestViewsGolden(t *testing.T) {
 	v := views["client"]
 	// config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options、seams（docs/ir.md「その名前空間から見た IR」）
 	want1 := ir.NamespaceConfig{Index: 2, Language: "go", Base: "go", Out: "gen/client", Dir: "gen/client", Transpilers: []string{"react-router"},
-		Options: map[string]map[string]any{}, Seams: map[string]string{}}
+		Options: ir.TranspilerOptions{}, Seams: ir.Seams{}}
 	if v.Viewer != "client" || !reflect.DeepEqual(v.Config, want1) {
 		t.Errorf("config = %+v", v.Config)
 	}
@@ -64,7 +63,7 @@ func TestViewsGolden(t *testing.T) {
 	// 同じ名前空間の二つ目の単位の View は、config だけが違う
 	second := all[2]["client"]
 	want2 := ir.NamespaceConfig{Index: 3, Language: "go", Base: "go", Out: "gen/browser2", Dir: "gen/browser2", Transpilers: []string{"vue-router", "pinia"},
-		Options: map[string]map[string]any{"pinia": {"strict": true}}, Seams: map[string]string{"cache.cached": "pinia"}}
+		Options: ir.TranspilerOptions{"pinia": {"strict": true}}, Seams: ir.Seams{"cache.cached": "pinia"}}
 	if !reflect.DeepEqual(second.Config, want2) || !reflect.DeepEqual(v.Namespaces["client"][1], want2) {
 		t.Errorf("second unit: config = %+v, namespaces = %+v", second.Config, v.Namespaces["client"])
 	}
@@ -79,25 +78,25 @@ func TestViewsGolden(t *testing.T) {
 	if n := len(v.Program.Namespace("client").Decls); n != len(p.Namespace("client").Decls)+3 {
 		t.Errorf("client decls = %d, want +3 synthesized", n)
 	}
-	if m := v.Program.Lookup("client.logout$in").(*ir.Model); len(m.Fields) != 0 || m.SynthesizedFrom != "server.logout" {
+	if m := ir.Must[ir.Model](v.Program.Lookup("client.logout$in")); len(m.Fields) != 0 || ir.Val(m.SynthesizedFrom) != "server.logout" {
 		t.Errorf("logout$in = %+v", m)
 	}
 	if len(views["server"].Program.Namespace("client").Decls) != len(p.Namespace("client").Decls) {
 		t.Error("server view has client's synthesized models")
 	}
 	deep := v.Ops["server.deep"]
-	if len(deep.Params) != 1 || deep.Params[0].Type.String() != "client.deep$in" {
+	if len(deep.Params) != 1 || ir.Text(deep.Params[0].Type) != "client.deep$in" {
 		t.Errorf("deep params = %+v", deep.Params)
 	}
 	if len(deep.Bound) != 2 {
 		t.Errorf("deep bound = %+v", deep.Bound)
 	}
-	synth := v.Program.Lookup("client.deep$in$inner").(*ir.Model)
-	if len(synth.Fields) != 1 || synth.Fields[0].Name != "n" || synth.SynthesizedFrom != "server.deep" {
+	synth := ir.Must[ir.Model](v.Program.Lookup("client.deep$in$inner"))
+	if len(synth.Fields) != 1 || synth.Fields[0].Name != "n" || ir.Val(synth.SynthesizedFrom) != "server.deep" {
 		t.Errorf("synthesized inner = %+v", synth)
 	}
 
-	got, err := json.MarshalIndent(v, "", "  ")
+	got, err := ir.MarshalIndent(v, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,9 +161,9 @@ func TestViewsUncoveredNamespace(t *testing.T) {
 	press.Throws = []ir.ThrowsClause{throws([]string{"ext.Down"})}
 	p := program(nil,
 		httpVocab(),
-		namespace("server", getMe, sync),
-		namespace("ext", state("ext.log", ir.StateList, ir.String()), eff("ext.record", "ext.log", ir.OpPost), exc("ext.Down"), push),
-		namespace("user", open, press),
+		namespace("server", *getMe, *sync),
+		namespace("ext", *state("ext.log", ir.StateList, ir.String()), *eff("ext.record", "ext.log", ir.OpPost), *exc("ext.Down"), *push),
+		namespace("user", *open, *press),
 	)
 	cfg := cfgFor("server")
 	wantCodes(t, Check(p, cfg)) // 単位の対象でない名前空間に、診断はない
@@ -189,7 +188,7 @@ func TestViewsUncoveredNamespace(t *testing.T) {
 	}
 	// ops はすべての op（単位の対象でない名前空間のものも）を server から見た Sig で持つ
 	for _, name := range []string{"server.getMe", "server.sync", "ext.push", "user.open", "user.press"} {
-		if v.Ops[name] == nil {
+		if _, ok := v.Ops[name]; !ok {
 			t.Errorf("View(server).ops に %s がない", name)
 		}
 	}
@@ -214,11 +213,11 @@ func TestViewsCoverage(t *testing.T) {
 		return o
 	}
 	p := program(nil,
-		namespace("shop", inFile("shop/api.hozo", leaf("shop.open", nil)), inFile("shop/batch.hozo", leaf("shop.nightly", nil))),
-		namespace("shop.admin", inFile("shop/admin.hozo", leaf("shop.admin.ban", nil))),
-		namespace("shop.admin.audit", inFile("shop/admin.hozo", leaf("shop.admin.audit.log", nil))),
-		namespace("shop.cart", inFile("shop/batch.hozo", leaf("shop.cart.sweep", nil))),
-		namespace("stock", inFile("stock.hozo", leaf("stock.count", nil))),
+		namespace("shop", *inFile("shop/api.hozo", leaf("shop.open", nil)), *inFile("shop/batch.hozo", leaf("shop.nightly", nil))),
+		namespace("shop.admin", *inFile("shop/admin.hozo", leaf("shop.admin.ban", nil))),
+		namespace("shop.admin.audit", *inFile("shop/admin.hozo", leaf("shop.admin.audit.log", nil))),
+		namespace("shop.cart", *inFile("shop/batch.hozo", leaf("shop.cart.sweep", nil))),
+		namespace("stock", *inFile("stock.hozo", leaf("stock.count", nil))),
 	)
 	// 0: shop（in は api だけ）、1: shop（in なし）、2: shop.admin
 	cfg := cfgFor("shop", "shop", "shop.admin")
@@ -262,7 +261,7 @@ func TestViewsCoverage(t *testing.T) {
 		t.Errorf("namespaces = %+v", v.Namespaces)
 	}
 	// Program は全体そのまま（in の外の宣言も読める）
-	if v.Program.Lookup("shop.nightly") == nil || v.Ops["shop.nightly"] == nil {
+	if v.Program.Lookup("shop.nightly") == nil || v.Signature("shop.nightly") == nil {
 		t.Error("declarations outside in must stay in View.program and View.ops")
 	}
 }
@@ -270,7 +269,7 @@ func TestViewsCoverage(t *testing.T) {
 // TestViewsVocabulary は docs/config.md「in」「単位の対象」: 語彙のファイルは in によらず、いつも合ったものとして扱い、
 // 語彙の名前空間の単位も出力を持つ。View.files は、in に合ったユーザーのファイルの後に、語彙のファイル。
 func TestViewsVocabulary(t *testing.T) {
-	p := program(nil, namespace("server", leaf("server.o", nil)), httpVocab())
+	p := program(nil, namespace("server", *leaf("server.o", nil)), httpVocab())
 	cfg := cfgFor("server", "http")
 	units := []Unit{
 		{Language: "go", Base: "go", Files: []string{"server.hozo", "hozo:plugin/http/spec/http.hozo"}},
@@ -282,13 +281,13 @@ func TestViewsVocabulary(t *testing.T) {
 		t.Fatalf("語彙の名前空間の単位が出力を持たない: %v", all)
 	}
 	v := all[1]["http"]
-	if v.Config.Index != 2 || v.Config.Dir != "gen/http" || !reflect.DeepEqual(v.Files, []string{"hozo:plugin/http/spec/http.hozo"}) {
+	if int(v.Config.Index) != 2 || v.Config.Dir != "gen/http" || !reflect.DeepEqual(v.Files, []string{"hozo:plugin/http/spec/http.hozo"}) {
 		t.Errorf("config = %+v, files = %v", v.Config, v.Files)
 	}
 	if !v.InUnit("http.ServerError") {
 		t.Error("語彙の宣言は、単位の対象の宣言")
 	}
-	if got := all[0]["server"].Namespaces["http"]; len(got) != 1 || got[0].Index != 2 {
+	if got := all[0]["server"].Namespaces["http"]; len(got) != 1 || int(got[0].Index) != 2 {
 		t.Errorf("namespaces[http] = %+v", got)
 	}
 }

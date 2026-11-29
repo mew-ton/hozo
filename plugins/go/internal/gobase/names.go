@@ -53,7 +53,7 @@ func (e *emitter) checkNames() {
 	// 一つの構造体のフィールドどうし（例外の引数を含む）
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
-		case *ir.Model:
+		case ir.Model:
 			if !e.typeDecl(d) {
 				continue
 			}
@@ -64,7 +64,7 @@ func (e *emitter) checkNames() {
 				}
 				fields.add(golang.FieldName(fd.Name), "フィールド "+fd.Name, x.Name)
 			}
-		case *ir.Exception:
+		case ir.Exception:
 			fields := e.names("exception " + x.Name + " の構造体")
 			for _, p := range x.Params {
 				fields.add(golang.FieldName(p.Name), "引数 "+p.Name, x.Name)
@@ -95,10 +95,10 @@ func (e *emitter) checkNames() {
 	for _, u := range s.States {
 		methods := e.names("状態の単位 " + u.TypeName)
 		switch u.Shape {
-		case string(ir.StateList), string(ir.StateNullable):
+		case ir.Text(ir.StateList), ir.Text(ir.StateNullable):
 			methods.add("IsEmpty", "形で決まる問い合わせ IsEmpty", u.FQN)
 			methods.add("Get", "形で決まる問い合わせ Get", u.FQN)
-		case string(ir.StateSingle):
+		case ir.Text(ir.StateSingle):
 			methods.add("Get", "形で決まる問い合わせ Get", u.FQN)
 		}
 		for _, operation := range u.Builtins {

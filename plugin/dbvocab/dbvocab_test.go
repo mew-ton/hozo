@@ -2,7 +2,6 @@ package dbvocab
 
 import (
 	"bytes"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -28,10 +27,10 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 		t.Fatalf("%v（go test ./tests -run TestPluginSpecFixtures -update で作る）", err)
 	}
 	var spec ir.Spec
-	if err := json.Unmarshal(data, &spec); err != nil {
+	if err := ir.Unmarshal(data, &spec); err != nil {
 		t.Fatal(err)
 	}
-	if spec.Program == nil {
+	if len(spec.Program.Namespaces) == 0 {
 		t.Fatalf("testdata/%s/spec.json に program がない", name)
 	}
 	return &spec
@@ -46,7 +45,7 @@ func TestDiagnostics(t *testing.T) {
 	for n := 1; n <= codes; n++ {
 		name, code := "db"+strconv.Itoa(n), "DB-"+strconv.Itoa(n)
 		t.Run(name, func(t *testing.T) {
-			diags := Check(loadSpec(t, name).Program)
+			diags := Check(&loadSpec(t, name).Program)
 			if len(diags) == 0 {
 				t.Fatal("診断がない")
 			}
@@ -65,7 +64,7 @@ func TestDiagnostics(t *testing.T) {
 			if b.String() != string(want) {
 				t.Errorf("%s と違う:\n--- 期待\n%s--- 実際\n%s", path, want, b.String())
 			}
-			if again := Check(loadSpec(t, name).Program); !reflect.DeepEqual(diags, again) {
+			if again := Check(&loadSpec(t, name).Program); !reflect.DeepEqual(diags, again) {
 				t.Error("二度目の検査で、診断が変わった")
 			}
 		})
@@ -75,7 +74,7 @@ func TestDiagnostics(t *testing.T) {
 // TestClean は「対象」: 正しい使い方は、診断にならない。デコレータのない read と効果、@db.transaction、表の model でない model の
 // フィールドのデコレータは、確かめない。名前空間ごとに、その名前空間の表の状態で見る。
 func TestClean(t *testing.T) {
-	p := loadSpec(t, "clean").Program
+	p := &loadSpec(t, "clean").Program
 	if diags := Check(p); len(diags) != 0 {
 		t.Fatalf("診断になった: %+v", diags)
 	}
@@ -92,7 +91,7 @@ func TestClean(t *testing.T) {
 
 // TestReading は「表」「キーと参照」「read」「効果」: 読み解きの結果（go-sqlite が、出力を作るのに使う）。
 func TestReading(t *testing.T) {
-	p := loadSpec(t, "clean").Program
+	p := &loadSpec(t, "clean").Program
 	r := ReadNamespace(p, "shop")
 	if r.Name != "shop" || r.Marked != 2 {
 		t.Fatalf("Name = %q, Marked = %d", r.Name, r.Marked)
@@ -192,7 +191,7 @@ func TestUnreadable(t *testing.T) {
 		"db13": {0, 0}, // @db.find も @db.list も持たない read
 		"db18": {0, 0}, // @db.insert も @db.update も持たない、@db.conflict の効果
 	} {
-		p := loadSpec(t, name).Program
+		p := &loadSpec(t, name).Program
 		reads, effects := 0, 0
 		for i := range p.Namespaces {
 			r := ReadNamespace(p, p.Namespaces[i].Name)
@@ -210,7 +209,7 @@ func TestUnreadable(t *testing.T) {
 		}
 	}
 	// 食い違いのある read は、OK でない
-	p := loadSpec(t, "db6").Program
+	p := &loadSpec(t, "db6").Program
 	r := ReadNamespace(p, "app")
 	for _, d := range r.Errors {
 		if x := r.Reads[d.At]; x == nil || x.OK {
@@ -221,7 +220,7 @@ func TestUnreadable(t *testing.T) {
 
 // TestNames は「read」: 型の種類は、scalar を、元の核の型まで辿る。リテラルは、仕様での書き方で書く。
 func TestNames(t *testing.T) {
-	p := loadSpec(t, "clean").Program
+	p := &loadSpec(t, "clean").Program
 	for typ, want := range map[ir.Type]string{
 		ir.Ref("shop.Email"):                "string",
 		ir.Type(ir.ArrayType{Of: ir.Int()}): "array",

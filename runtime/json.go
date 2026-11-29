@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+	"sync"
 )
 
 // このファイルは、基底 go が出した型の値の、JSON の読み書き（plugins/go/spec/go.hozo の Requirement.JSON。形の約束は
@@ -42,13 +43,32 @@ var (
 
 // RegisterJSONUnion は、union の Go のインターフェースの型 union の、アームの並び（union の宣言の順）を登録する。基底が出した
 // パッケージの init が呼ぶ。
-func RegisterJSONUnion(union reflect.Type, arms []JSONArm) { jsonUnions[union] = arms }
+func RegisterJSONUnion(union reflect.Type, arms []JSONArm) {
+	jsonUnions[union] = arms
+	jsonForget()
+}
 
 // RegisterJSONConsts は、リテラルの型のフィールドを持つ model の構造体の型 model の、そのフィールドの並び（フィールドの順）を登録する。
-func RegisterJSONConsts(model reflect.Type, consts []JSONConst) { jsonConsts[model] = consts }
+func RegisterJSONConsts(model reflect.Type, consts []JSONConst) {
+	jsonConsts[model] = consts
+	jsonForget()
+}
 
 // RegisterJSONScalar は、元が日時の核の型の scalar の型 scalar の、元の型 base を登録する。JSON では、元の型の JSON で読み書きする。
-func RegisterJSONScalar(scalar, base reflect.Type) { jsonScalars[scalar] = base }
+func RegisterJSONScalar(scalar, base reflect.Type) {
+	jsonScalars[scalar] = base
+	jsonForget()
+}
+
+// JSONUnionOf は、union の Go のインターフェースの型 union に登録した、アームの並び（union の宣言の順）。登録がなければ ok は偽。
+// 登録した表を読む道具（JSON Schema を作るものなど）のための口。戻り値は、書き換えない。
+func JSONUnionOf(union reflect.Type) (arms []JSONArm, ok bool) {
+	arms, ok = jsonUnions[union]
+	return arms, ok
+}
+
+// JSONConstsOf は、model の構造体の型 model に登録した、リテラルの型のフィールドの並び。登録がなければ nil。戻り値は、書き換えない。
+func JSONConstsOf(model reflect.Type) []JSONConst { return jsonConsts[model] }
 
 // UnmarshalJSON は、JSON の data を、dst（ポインタ）の指す先に読む。union は、アームの値の JSON、そのままで、どのアームかは、
 // リテラルの型のアームなら、値で、model のアームなら、印の値か、決め手のキーで決める。リテラルの型のフィールドは、キーがないか、
@@ -68,7 +88,7 @@ func MarshalJSON(v any) ([]byte, error) {
 
 func jsonDecode(data []byte, dst reflect.Value) error {
 	t := dst.Type()
-	if !jsonNeedsCodec(t, map[reflect.Type]bool{}) {
+	if !jsonCodec(t) {
 		return json.Unmarshal(data, dst.Addr().Interface())
 	}
 	if base, ok := jsonScalars[t]; ok {
@@ -213,7 +233,7 @@ func jsonDecode(data []byte, dst reflect.Value) error {
 
 func jsonEncode(v reflect.Value) ([]byte, error) {
 	t := v.Type()
-	if !jsonNeedsCodec(t, map[reflect.Type]bool{}) {
+	if !jsonCodec(t) && !jsonList(t) {
 		return json.Marshal(v.Interface())
 	}
 	if base, ok := jsonScalars[t]; ok {
@@ -227,9 +247,7 @@ func jsonEncode(v reflect.Value) ([]byte, error) {
 		}
 		return jsonEncode(v.Elem())
 	case reflect.Slice:
-		if v.IsNil() {
-			return []byte("null"), nil
-		}
+		// 空の配列は、値がなくても（nil でも）、[] で書く（null では、書かない）
 		var b bytes.Buffer
 		b.WriteByte('[')
 		for i := 0; i < v.Len(); i++ {
@@ -245,9 +263,7 @@ func jsonEncode(v reflect.Value) ([]byte, error) {
 		b.WriteByte(']')
 		return b.Bytes(), nil
 	case reflect.Map:
-		if v.IsNil() {
-			return []byte("null"), nil
-		}
+		// 空のオブジェクトも、値がなくても（nil でも）、{} で書く
 		items := map[string]json.RawMessage{}
 		for it := v.MapRange(); it.Next(); {
 			item, err := jsonEncode(it.Value())
@@ -312,6 +328,40 @@ func jsonEncode(v reflect.Value) ([]byte, error) {
 	return nil, errors.New("union: unsupported type " + t.String())
 }
 
+// 型ごとの判定は、型の形を辿るので、一度求めたら、覚えておく。登録の表が変わったら（Register…）、忘れる（jsonForget）。
+var (
+	jsonCodecMemo sync.Map // reflect.Type → bool（jsonNeedsCodec）
+	jsonListMemo  sync.Map // reflect.Type → bool（jsonHasList）
+	jsonArmMemo   sync.Map // reflect.Type → *JSONArm（jsonArmOf。アームでなければ nil）
+)
+
+// jsonForget は、覚えた判定を、すべて忘れる（登録の表が変わったとき）。
+func jsonForget() {
+	jsonCodecMemo.Clear()
+	jsonListMemo.Clear()
+	jsonArmMemo.Clear()
+}
+
+// jsonCodec は、jsonNeedsCodec の、覚えた答え。
+func jsonCodec(t reflect.Type) bool {
+	if v, ok := jsonCodecMemo.Load(t); ok {
+		return v.(bool)
+	}
+	v := jsonNeedsCodec(t, map[reflect.Type]bool{})
+	jsonCodecMemo.Store(t, v)
+	return v
+}
+
+// jsonList は、jsonHasList の、覚えた答え。
+func jsonList(t reflect.Type) bool {
+	if v, ok := jsonListMemo.Load(t); ok {
+		return v.(bool)
+	}
+	v := jsonHasList(t, map[reflect.Type]bool{})
+	jsonListMemo.Store(t, v)
+	return v
+}
+
 // jsonNeedsCodec は、型 t の値の中に、union（か、実行時に型の決まる値）か、リテラルの型のフィールドを持つ model か、日時の scalar が
 // 現れうるか。現れない型は、encoding/json に、そのまま渡す。
 func jsonNeedsCodec(t reflect.Type, seen map[reflect.Type]bool) bool {
@@ -343,20 +393,57 @@ func jsonNeedsCodec(t reflect.Type, seen map[reflect.Type]bool) bool {
 	return false
 }
 
-// jsonArmOf は、型 t が、union のアームを包む型（中身を持つ型と、リテラルの型のアームの、値を持たない型）なら、そのアーム。
-func jsonArmOf(t reflect.Type) *JSONArm {
-	for _, arms := range jsonUnions {
-		for i := range arms {
-			if arms[i].Type == t && (arms[i].Wrap || arms[i].Tag == "" && arms[i].Value != "") {
-				return &arms[i]
+// jsonHasList は、型 t の値の中に、配列か、インデックスの model（Go の slice と map。バイト列は、除く）が現れうるか。現れる型は、
+// encoding/json に渡さず、ここで書く: 空の配列と、空のオブジェクトを、nil でも、[] と {} で書くため（encoding/json は、null で書く）。
+func jsonHasList(t reflect.Type, seen map[reflect.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+	seen[t] = true
+	switch t.Kind() {
+	case reflect.Slice:
+		return t.Elem().Kind() != reflect.Uint8
+	case reflect.Map:
+		return true
+	case reflect.Pointer:
+		return jsonHasList(t.Elem(), seen)
+	case reflect.Struct:
+		if t.Implements(reflect.TypeFor[json.Marshaler]()) {
+			return false
+		}
+		for i := 0; i < t.NumField(); i++ {
+			if t.Field(i).IsExported() && jsonHasList(t.Field(i).Type, seen) {
+				return true
 			}
 		}
 	}
-	return nil
+	return false
+}
+
+// jsonArmOf は、型 t が、union のアームを包む型（中身を持つ型と、リテラルの型のアームの、値を持たない型）なら、そのアーム。
+func jsonArmOf(t reflect.Type) *JSONArm {
+	if v, ok := jsonArmMemo.Load(t); ok {
+		return v.(*JSONArm)
+	}
+	var found *JSONArm
+	for _, arms := range jsonUnions {
+		for i := range arms {
+			if arms[i].Type == t && (arms[i].Wrap || arms[i].Tag == "" && arms[i].Value != "") {
+				found = &arms[i]
+			}
+		}
+	}
+	jsonArmMemo.Store(t, found)
+	return found
 }
 
 // jsonSame は、JSON の raw が、JSON の value と、同じ値か（数は、数として比べる）。
 func jsonSame(raw []byte, value string) bool {
+	// 文字列どうしで、エスケープがなければ、バイト列で比べる（印 kind の比べが、ほとんど、これ）
+	if trimmed := bytes.TrimSpace(raw); len(trimmed) > 0 && trimmed[0] == '"' && len(value) > 0 && value[0] == '"' &&
+		bytes.IndexByte(trimmed, '\\') < 0 && strings.IndexByte(value, '\\') < 0 {
+		return string(trimmed) == value
+	}
 	var a, b any
 	if json.Unmarshal(raw, &a) != nil || json.Unmarshal([]byte(value), &b) != nil {
 		return false

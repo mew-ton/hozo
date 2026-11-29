@@ -47,9 +47,9 @@ func TestImportsRender(t *testing.T) {
 // 見る側 server の View。
 func collisionView() *ir.View {
 	v := viewOf("server",
-		namespace("server", with(op("server.f", nil), internal())),
-		namespace("a.store", model("a.store.A")), namespace("b.store", model("b.store.B")),
-		namespace("time", model("time.Slot")), namespace("x.inner", model("x.inner.I")),
+		namespace("server", *with(op("server.f", nil), internal())),
+		namespace("a.store", *model("a.store.A")), namespace("b.store", *model("b.store.B")),
+		namespace("time", *model("time.Slot")), namespace("x.inner", *model("x.inner.I")),
 	)
 	for i, ns := range []string{"a.store", "b.store", "time", "x.inner"} {
 		v.Namespaces[ns] = []ir.NamespaceConfig{conf(i+2, "gen/"+strings.ReplaceAll(ns, ".", "/"))}
@@ -127,8 +127,8 @@ func TestImportsCollision(t *testing.T) {
 // それと同じ名前空間は、どのファイルでも（定義でも入口でも）2、3、… を付けて import する。
 func TestImportsBasePrivateNames(t *testing.T) {
 	v := viewOf("server",
-		namespace("server", with(op("server.f", nil), internal())),
-		namespace("ops", model("ops.Job")), namespace("more.ops", model("more.ops.Step")), namespace("ptr", model("ptr.Target")),
+		namespace("server", *with(op("server.f", nil), internal())),
+		namespace("ops", *model("ops.Job")), namespace("more.ops", *model("more.ops.Step")), namespace("ptr", *model("ptr.Target")),
 	)
 	for i, ns := range []string{"ops", "more.ops", "ptr"} {
 		v.Namespaces[ns] = []ir.NamespaceConfig{conf(i+2, "gen/"+strings.ReplaceAll(ns, ".", "/"))}
@@ -165,8 +165,8 @@ func TestImportsBasePrivateNames(t *testing.T) {
 // Canonical にも引き継ぐ。Reserve していないファイルの名前は変わらない。
 func TestImportsReserve(t *testing.T) {
 	v := viewOf("server",
-		namespace("server", op("server.f", nil)),
-		namespace("ctx", model("ctx.Info")), namespace("a.err", model("a.err.Fault")), namespace("err", model("err.Fault")),
+		namespace("server", *op("server.f", nil)),
+		namespace("ctx", *model("ctx.Info")), namespace("a.err", *model("a.err.Fault")), namespace("err", *model("err.Fault")),
 	)
 	for i, ns := range []string{"ctx", "a.err", "err"} {
 		v.Namespaces[ns] = []ir.NamespaceConfig{conf(i+2, "gen/"+strings.ReplaceAll(ns, ".", "/"))}
@@ -209,7 +209,7 @@ func TestImportsQualifier(t *testing.T) {
 		t.Errorf("Qualifier(type) = %q, %v", got, im.Err())
 	}
 	// 置き場のない名前空間: 修飾なしの名前を返し、Err が報告する（CFG-22 が通したはずのもの）
-	v.Program.Namespaces = append(v.Program.Namespaces, namespace("lost", model("lost.M")))
+	v.Program.Namespaces = append(v.Program.Namespaces, namespace("lost", *model("lost.M")))
 	im = NewImports(v, l, true)
 	if got := GoType(ir.Ref("lost.M"), im); got != "M" || im.Err() == nil || !strings.Contains(im.Err().Error(), "lost") {
 		t.Errorf("置き場がない: %q, %v", got, im.Err())
