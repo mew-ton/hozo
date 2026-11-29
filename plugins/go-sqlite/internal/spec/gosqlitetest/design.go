@@ -521,18 +521,20 @@ type Requirements interface {
 	//
 	// column の値が同じ行は、後から足した行が先。column が値を持たない行（省略可能な列）は、最後。
 	//
-	// このケースの細部は、決定 D823 が決めた。
+	// 前の段落の順は、決定 D823 が決めた。
 	// 指している設計: なし
 	Latest(t *testing.T)
 	// Insert は、要求 db.contracts.Storage.Insert: `@db.insert` の効果。宛先の状態の表に、引数の行を足す。
 	// 指している設計: なし
 	Insert(t *testing.T)
-	// Update は、要求 db.contracts.Storage.Update: `@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。そういう行がなければ、何もしない（誤りにしない）。
+	// Update は、要求 db.contracts.Storage.Update: `@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。
+	//
+	// そういう行がなければ、何もしない（誤りにしない。決定 D823）。
 	// 指している設計: なし
 	Update(t *testing.T)
 	// Delete は、要求 db.contracts.Storage.Delete: `@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.Match。
 	//
-	// 条件に合う行がなければ、何もしない（誤りにしない）。
+	// 条件に合う行がなければ、何もしない（誤りにしない。決定 D823）。
 	// 指している設計: なし
 	Delete(t *testing.T)
 	// Conflict は、要求 db.contracts.Storage.Conflict: `@db.conflict(error)`。付けた効果（`@db.insert` か `@db.update`）が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、例外 error を投げる。当たらなければ、付けていない効果と同じ。
