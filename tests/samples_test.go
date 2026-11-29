@@ -2,7 +2,6 @@ package tests
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -15,12 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/main/internal/app"
-	"github.com/mew-ton/hozo/main/internal/config"
-	"github.com/mew-ton/hozo/main/internal/diag"
-	"github.com/mew-ton/hozo/main/internal/fakeplugin"
-	hostplugin "github.com/mew-ton/hozo/main/internal/plugin"
-	"github.com/mew-ton/hozo/main/internal/wasmbuild"
+	"github.com/mew-ton/hozo/main/hozotest"
 	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
@@ -42,14 +36,14 @@ import (
 // （sampleProject.ahead）は、今の hozoc はサンプルの仕様を読めず、文書の通りの出力も作れないので、hozoc を走らせる
 // サブテスト（check と transpilers/*）を、二つの版を名指しして飛ばす（tests/samples/README.md「飛ばす条件」）。
 
-// samplesDir はサンプルの置き場（リポジトリの tests/samples/。main/tests/ からの相対パス）。
-var samplesDir = filepath.Join(repoRoot, "tests", "samples")
+// samplesDir はサンプルの置き場（tests/ からの相対パス）。
+const samplesDir = "samples"
 
 // sampleManifestFile は、サンプルのトランスパイラごとの事実を書いたファイル（tests/samples/README.md「sample.json」）。
 const sampleManifestFile = "sample.json"
 
-// repoPluginsDir は、リポジトリのプラグインの置き場（main/tests/ からの相対パス）。hozoc には HOZO_PLUGIN_PATH として渡す。
-var repoPluginsDir = filepath.Join(repoRoot, "plugins")
+// repoPluginsDir は、リポジトリのプラグインの置き場（tests/ からの相対パス）。hozoc には HOZO_PLUGIN_PATH として渡す。
+var repoPluginsDir = filepath.Join("..", "plugins")
 
 // transpilersAll は、hozoc build の出力の全体を比べるサブテストの名前（transpilers/all）。トランスパイラの名前には使えない。
 const transpilersAll = "all"
@@ -71,8 +65,8 @@ type sampleProject struct {
 	// tests は sample.json の tests（サブテスト tests の missing の入力）。期待する出力に、テストの対応表があるサンプルだけが持つ。
 	tests *sampleTests
 
-	// cfg は、今の hozoc（main/internal/config）が読んだ、サンプルの本物の hozo.toml。
-	cfg *config.Config
+	// cfg は、今の hozoc と同じ読み方（main/hozotest の LoadConfig）で読んだ、サンプルの本物の hozo.toml。
+	cfg *hozotest.Config
 	// unreadable は、cfg を読んだときの診断。空でなければ、今の hozoc はこの hozo.toml をまだ読めず、cfg の単位は欠けている。
 	unreadable []string
 	// absent は、サンプルのトランスパイラ（sample.json の名前）のうち、今は動かせないものと、その理由: プラグインがまだない、
@@ -99,12 +93,12 @@ type sampleTests struct {
 }
 
 // irDoc は、IR の版の持ち主の文書（tests/ からの相対パス）。
-var irDoc = filepath.Join(repoRoot, "docs", "ir.md")
+var irDoc = filepath.Join("..", "docs", "ir.md")
 
 // docVersion は、docs/ir.md「版」の「今の版は `"<版>"`」。
 var docVersion = regexp.MustCompile("今の版は `\"([^\"]+)\"`")
 
-// docsAhead は、設計文書の版（docs/ir.md「版」）が、今の hozoc の版（main/internal/plugin の Protocol）と違えば、その理由を返す。
+// docsAhead は、設計文書の版（docs/ir.md「版」）が、今の hozoc の版（main/hozotest の Protocol）と違えば、その理由を返す。
 // 文書とサンプルは、実装より先に書く（docs/testing.md「トランスパイラのテスト」）。言語や IR を変える決定では、文書の版が
 // 先に上がり、サンプルは、その版の言語と出力で書かれる。同じなら ""。
 func docsAhead(t *testing.T) string {
@@ -117,9 +111,9 @@ func docsAhead(t *testing.T) string {
 	if m == nil {
 		t.Fatalf("%s に「今の版は `\"<版>\"`」がない", irDoc)
 	}
-	if doc := string(m[1]); doc != hostplugin.Protocol {
-		return fmt.Sprintf("設計文書の版（docs/ir.md「版」）は %s、今の hozoc の版（internal/plugin の Protocol）は %s: 文書とサンプルが、実装より先にある。"+
-			"サンプルは文書の版の言語と出力で書いてあるので、今の hozoc では、仕様を読めず、文書の通りの出力も作れない", doc, hostplugin.Protocol)
+	if doc := string(m[1]); doc != hozotest.Protocol {
+		return fmt.Sprintf("設計文書の版（docs/ir.md「版」）は %s、今の hozoc の版は %s: 文書とサンプルが、実装より先にある。"+
+			"サンプルは文書の版の言語と出力で書いてあるので、今の hozoc では、仕様を読めず、文書の通りの出力も作れない", doc, hozotest.Protocol)
 	}
 	return ""
 }
@@ -143,7 +137,7 @@ type standIn struct {
 	requires []string
 }
 
-// 代役のプラグインの中身は、にせもののプラグインの WASM（main/internal/fakeplugin の Place）: 要求を読み、頼まれたトランスパイラごとに、
+// 代役のプラグインの中身は、代役の WASM（main/hozotest の PlaceStandIn）: 要求を読み、頼まれたトランスパイラごとに、
 // ファイルも warning も返さない答えを返す。
 
 // loadSample は、サンプルの sample.json と hozo.toml を読み、足りないもの（absent、blocked）を調べる。
@@ -198,10 +192,10 @@ func loadSample(t *testing.T, name string) *sampleProject {
 	}
 
 	// 本物の hozo.toml を、今の hozoc が読む。読めない書き方（まだ実装のない設定）があれば、診断が返る
-	cfg, diags := config.Load(filepath.Join(s.dir, config.FileName))
+	cfg, problems := hozotest.LoadConfig(filepath.Join(s.dir, hozotest.ConfigFile))
 	s.cfg = cfg
-	for _, d := range diags {
-		s.unreadable = append(s.unreadable, fmt.Sprintf("今の hozoc（internal/config）が、%s/%s を読めない: %s", s.dir, config.FileName, diagText(d)))
+	for _, why := range problems {
+		s.unreadable = append(s.unreadable, fmt.Sprintf("今の hozoc が、%s/%s を読めない: %s", s.dir, hozotest.ConfigFile, why))
 	}
 	s.blocked = append(s.blocked, s.unreadable...)
 	if s.specOnly {
@@ -219,11 +213,11 @@ func loadSample(t *testing.T, name string) *sampleProject {
 func (s *sampleProject) requireNoOutputs(t *testing.T) {
 	t.Helper()
 	for _, why := range s.unreadable {
-		t.Errorf("specOnly のサンプルの %s を読めない: %s", config.FileName, why)
+		t.Errorf("specOnly のサンプルの %s を読めない: %s", hozotest.ConfigFile, why)
 	}
 	if n := len(s.cfg.Units); n > 0 {
 		t.Errorf("%s/%s: specOnly のサンプルなのに、出力の単位（[[emit]]）が %d つある。期待する出力を持つサンプルなら、%s に transpilers を書く",
-			s.dir, config.FileName, n, sampleManifestFile)
+			s.dir, hozotest.ConfigFile, n, sampleManifestFile)
 	}
 	if _, err := os.Stat(filepath.Join(s.dir, "go.mod")); err == nil {
 		t.Errorf("%s: specOnly のサンプルなのに、go.mod がある（仕様だけのサンプルは、コードを持たない）", s.dir)
@@ -233,17 +227,12 @@ func (s *sampleProject) requireNoOutputs(t *testing.T) {
 	}
 }
 
-// diagText は診断一つを、理由として読める一行にする。
-func diagText(d diag.Diagnostic) string {
-	return d.Code + ": " + strings.Join(strings.Fields(d.Message), " ")
-}
-
 // pluginDirs は、hozoc がこのサンプルのプラグインを探す場所（docs/plugin-protocol.md「探索」の順）: サンプルの
 // hozo.toml の plugin_dirs（サンプルの中のプラグイン）と、リポジトリの plugins/（HOZO_PLUGIN_PATH として渡す）。
 // tests/ からの相対パス。
 func (s *sampleProject) pluginDirs() []string {
 	var dirs []string
-	for _, d := range s.cfg.Hozo.PluginDirs {
+	for _, d := range s.cfg.PluginDirs {
 		dirs = append(dirs, filepath.Join(s.dir, filepath.FromSlash(d)))
 	}
 	return append(dirs, repoPluginsDir)
@@ -258,13 +247,13 @@ func (s *sampleProject) pluginDirs() []string {
 // （blocked）。
 func (s *sampleProject) findTranspilers(t *testing.T) {
 	t.Helper()
-	var unreadable []string                         // マニフェストを読めなかったプラグイン
-	provided := map[string]*hostplugin.Transpiler{} // 動かせるトランスパイラ
-	unimplemented := map[string]string{}            // 実装のないプラグインのトランスパイラ → マニフェスト（サンプルのルートからの相対パス）
-	unimplementedPlugin := map[string]string{}      // 同じく → プラグインのディレクトリ（理由に書く）
-	seen := map[string]bool{}                       // プラグインの名前。近い場所のものを優先する（docs/plugin-protocol.md「探索」）
+	var unreadable []string                       // マニフェストを読めなかったプラグイン
+	provided := map[string]*hozotest.Transpiler{} // 動かせるトランスパイラ
+	unimplemented := map[string]string{}          // 実装のないプラグインのトランスパイラ → マニフェスト（サンプルのルートからの相対パス）
+	unimplementedPlugin := map[string]string{}    // 同じく → プラグインのディレクトリ（理由に書く）
+	seen := map[string]bool{}                     // プラグインの名前。近い場所のものを優先する（docs/plugin-protocol.md「探索」）
 	for _, dir := range s.pluginDirs() {
-		manifests, err := filepath.Glob(filepath.Join(dir, "*", hostplugin.ManifestFileName))
+		manifests, err := filepath.Glob(filepath.Join(dir, "*", hozotest.ManifestFile))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -276,11 +265,11 @@ func (s *sampleProject) findTranspilers(t *testing.T) {
 				continue
 			}
 			seen[plugin] = true
-			m, diags := hostplugin.LoadManifest(p)
-			if len(diags) > 0 || m == nil {
+			m, problems := hozotest.LoadManifest(p)
+			if len(problems) > 0 || m == nil {
 				// 読めない（MAN-4）か、protocol が合わない（MAN-2）。どちらも、今の hozoc はこのプラグインを使えない
-				for _, d := range diags {
-					unreadable = append(unreadable, fmt.Sprintf("今の hozoc（internal/plugin）が、マニフェスト %s を読めない: %s", filepath.ToSlash(filepath.Clean(p)), diagText(d)))
+				for _, why := range problems {
+					unreadable = append(unreadable, fmt.Sprintf("今の hozoc が、マニフェスト %s を読めない: %s", filepath.ToSlash(filepath.Clean(p)), why))
 				}
 				continue
 			}
@@ -328,7 +317,7 @@ func (s *sampleProject) findTranspilers(t *testing.T) {
 			}
 			base := ""
 			for _, n := range u.Transpilers {
-				if tr := provided[n]; tr != nil && tr.IsBase() {
+				if tr := provided[n]; tr != nil && tr.Base {
 					base, in.language = n, tr.Language
 				}
 			}
@@ -372,27 +361,27 @@ func (s *sampleProject) placeStandIns(t *testing.T, root, dir string) {
 	for _, in := range s.standIns {
 		if in.manifest != "" {
 			p := filepath.Join(root, filepath.FromSlash(in.manifest))
-			m, diags := hostplugin.LoadManifest(p)
+			m, problems := hozotest.LoadManifest(p)
 			if m == nil {
-				t.Fatalf("%s を読めない: %+v", in.manifest, diags)
+				t.Fatalf("%s を読めない: %v", in.manifest, problems)
 			}
-			fakeplugin.Place(t, m.WasmPath(filepath.Dir(p)))
+			hozotest.PlaceStandIn(t, m.Wasm)
 			continue
 		}
 		quoted := make([]string, len(in.requires))
 		for i, r := range in.requires {
 			quoted[i] = fmt.Sprintf("%q", r)
 		}
-		manifest := fmt.Sprintf("# TestSamples が置いた代役（tests/samples/README.md「飛ばす条件」）。ファイルを返さない\nname = %q\nwasm = %s\nprotocol = %q\n\n[[transpiler]]\nname = %q\nlanguage = %q\nrequires = [%s]\n",
-			in.transpiler, fakeplugin.WasmTOML, hostplugin.Protocol, in.transpiler, in.language, strings.Join(quoted, ", "))
-		p := filepath.Join(dir, in.transpiler, hostplugin.ManifestFileName)
+		manifest := fmt.Sprintf("# TestSamples が置いた代役（tests/samples/README.md「飛ばす条件」）。ファイルを返さない\nname = %q\nwasm = %q\nprotocol = %q\n\n[[transpiler]]\nname = %q\nlanguage = %q\nrequires = [%s]\n",
+			in.transpiler, hozotest.StandInWasm, hozotest.Protocol, in.transpiler, in.language, strings.Join(quoted, ", "))
+		p := filepath.Join(dir, in.transpiler, hozotest.ManifestFile)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(p, []byte(manifest), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		fakeplugin.Place(t, filepath.Join(filepath.Dir(p), fakeplugin.WasmFile))
+		hozotest.PlaceStandIn(t, filepath.Join(filepath.Dir(p), hozotest.StandInWasm))
 	}
 }
 
@@ -400,12 +389,12 @@ func (s *sampleProject) placeStandIns(t *testing.T, root, dir string) {
 // プラグインの実装より先に書く（docs/testing.md「サンプル」）。マニフェストのディレクトリ（main パッケージの置き場。
 // docs/packages.md「plugins/<名前>」）に、テストでない Go のファイル（TestMain が、WASM にビルドする）か、マニフェストの wasm の
 // ファイルがあれば、実装があるとする。
-func pluginImplemented(t *testing.T, m *hostplugin.Manifest, dir string) bool {
+func pluginImplemented(t *testing.T, m *hozotest.Manifest, dir string) bool {
 	t.Helper()
-	if wasmbuild.HasGoSources(dir) {
+	if hasGoSources(dir) {
 		return true
 	}
-	_, err := os.Stat(m.WasmPath(dir))
+	_, err := os.Stat(m.Wasm)
 	return err == nil
 }
 
@@ -421,7 +410,7 @@ func (s *sampleProject) skipIfBlocked(t *testing.T, what string) {
 func (s *sampleProject) outs() []string {
 	var outs []string
 	for _, u := range s.cfg.Units {
-		outs = append(outs, config.CleanRel(u.Out))
+		outs = append(outs, u.Out)
 	}
 	return outs
 }
@@ -459,13 +448,13 @@ func (s *sampleProject) copyInputs(t *testing.T, root string) {
 		t.Fatal(err)
 	}
 	var pluginDirs, outs []string
-	for _, d := range s.cfg.Hozo.PluginDirs {
-		pluginDirs = append(pluginDirs, config.CleanRel(d))
+	for _, d := range s.cfg.PluginDirs {
+		pluginDirs = append(pluginDirs, d)
 	}
 	outs = s.outs()
 	under := func(rel string, dirs []string) bool {
 		for _, d := range dirs {
-			if rel == d || config.Under(rel, d) {
+			if rel == d || pathUnder(rel, d) {
 				return true
 			}
 		}
@@ -487,7 +476,7 @@ func (s *sampleProject) copyInputs(t *testing.T, root string) {
 			return nil
 		}
 		name := d.Name()
-		isInput := name == config.FileName || name == "go.mod" || name == "go.sum" || strings.HasSuffix(name, ".hozo")
+		isInput := name == hozotest.ConfigFile || name == "go.mod" || name == "go.sum" || strings.HasSuffix(name, ".hozo")
 		if !isInput && !under(rel, pluginDirs) {
 			return nil
 		}
@@ -552,17 +541,36 @@ func (s *sampleProject) copySpecs(t *testing.T, root string) {
 // pluginPathEnv は、HOZO_PLUGIN_PATH だけが dir である環境。
 func pluginPathEnv(dir string) func(string) string {
 	return func(name string) string {
-		if name == hostplugin.PluginPathEnv {
+		if name == hozotest.PluginPathEnv {
 			return dir
 		}
 		return ""
 	}
 }
 
-// hozocMainEnv は hozocMainIn と同じ組み立てで、環境変数を env から読む（プロセスの環境は読まない）。
+// hozocMainEnv は、dir を作業ディレクトリにして、hozoc の実行ファイル（TestMain がビルドしたもの）を走らせ、終了コードを返す。環境変数は、
+// env が返すものだけを渡す（プロセスの環境の HOZO_* は、渡さない。ホームは、空のディレクトリ: docs/testing.md「環境からの独立」）。
 func hozocMainEnv(dir string, env func(string) string, args []string, stdout, stderr io.Writer) int {
-	a := &app.App{Dir: dir, Stderr: stderr}
-	return app.Main(context.Background(), a, args, env, stdout, stderr)
+	return hozocRun(dir, []string{"HOZO_PLUGIN_PATH=" + env(hozotest.PluginPathEnv), "HOZO_CONFIG=" + env("HOZO_CONFIG")}, args, stdout, stderr)
+}
+
+// hasGoSources は、プラグインのディレクトリ dir に、ビルドする実装（テストでない Go のファイル）があるか。
+func hasGoSources(dir string) bool {
+	sources, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+	for _, f := range sources {
+		if !strings.HasSuffix(f, "_test.go") {
+			return true
+		}
+	}
+	return false
+}
+
+// pathUnder は、パス a（"/" 区切り）が、ディレクトリ dir の下か（dir そのものは、下ではない。dir が "" なら、ルート）。
+func pathUnder(a, dir string) bool {
+	if a == dir || a == "" || a == ".." || strings.HasPrefix(a, "../") {
+		return false
+	}
+	return dir == "" || strings.HasPrefix(a, dir+"/")
 }
 
 // project は、サンプルの入力を一時ディレクトリに写し、そのルートと、hozoc に渡す環境（リポジトリの plugins/ を
@@ -641,7 +649,7 @@ func (s *sampleProject) testCheck(t *testing.T) {
 	root, env := "", func(string) string { return "" }
 	if len(s.blocked) > 0 {
 		t.Logf("言語の検査だけに落とした（設定 %s と、プラグインの検査は、まだ確かめていない）。足りないもの:\n  - %s\nそろえば、本物の hozo.toml で走る",
-			config.FileName, strings.Join(s.blocked, "\n  - "))
+			hozotest.ConfigFile, strings.Join(s.blocked, "\n  - "))
 		root = filepath.Join(t.TempDir(), "project")
 		s.copySpecs(t, root)
 	} else {
@@ -678,18 +686,18 @@ func (s *sampleProject) testFiles(t *testing.T) {
 		for _, name := range u.Transpilers {
 			used[name] = true
 			if _, ok := s.files[name]; !ok {
-				t.Errorf("%s が単位に書いたトランスパイラ %s が、%s にない", config.FileName, name, sampleManifestFile)
+				t.Errorf("%s が単位に書いたトランスパイラ %s が、%s にない", hozotest.ConfigFile, name, sampleManifestFile)
 			}
 		}
 	}
 	for _, name := range s.names() {
 		if !used[name] {
-			t.Errorf("%s のトランスパイラ %s を、%s のどの単位も使っていない", sampleManifestFile, name, config.FileName)
+			t.Errorf("%s のトランスパイラ %s を、%s のどの単位も使っていない", sampleManifestFile, name, hozotest.ConfigFile)
 		}
 		for _, f := range s.files[name] {
 			underOut := false
 			for _, out := range outs {
-				underOut = underOut || config.Under(f, out)
+				underOut = underOut || pathUnder(f, out)
 			}
 			if !underOut {
 				t.Errorf("%s: %s のファイル %s が、どの単位の out の下にもない", sampleManifestFile, name, f)
@@ -700,12 +708,12 @@ func (s *sampleProject) testFiles(t *testing.T) {
 	want := s.expected(t)
 	listed := map[string][]string{} // 記録のあるディレクトリ → その記録が挙げるはずのファイル
 	for p := range want {
-		if path.Base(p) == app.OutputsFile {
+		if path.Base(p) == hozotest.OutputsFile {
 			listed[path.Dir(p)] = nil
 		}
 	}
 	for _, p := range sortedKeys(want) {
-		if path.Base(p) == app.OutputsFile {
+		if path.Base(p) == hozotest.OutputsFile {
 			continue
 		}
 		if s.owner[p] == "" {
@@ -713,12 +721,12 @@ func (s *sampleProject) testFiles(t *testing.T) {
 		}
 		dir, found := "", false
 		for d := range listed {
-			if config.Under(p, d) && (!found || len(d) > len(dir)) {
+			if pathUnder(p, d) && (!found || len(d) > len(dir)) {
 				dir, found = d, true
 			}
 		}
 		if !found {
-			t.Errorf("%s/%s を下に持つ記録（%s）がない", s.dir, p, app.OutputsFile)
+			t.Errorf("%s/%s を下に持つ記録（%s）がない", s.dir, p, hozotest.OutputsFile)
 			continue
 		}
 		listed[dir] = append(listed[dir], p)
@@ -734,7 +742,7 @@ func (s *sampleProject) testFiles(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		record := path.Join(dir, app.OutputsFile)
+		record := path.Join(dir, hozotest.OutputsFile)
 		if got := append(data, '\n'); !bytes.Equal(want[record], got) {
 			t.Errorf("%s/%s が、その下のファイルの一覧と違う:\n%s", s.dir, record, firstDiff(string(want[record]), string(got)))
 		}
@@ -938,7 +946,7 @@ func (s *sampleProject) testTranspilers(t *testing.T) {
 			// 余分なファイルを見逃さない）: 書かれたファイルは、どれも、動かせるどれかのトランスパイラのもの
 			if len(s.absent) > 0 {
 				for _, p := range sortedKeys(got) {
-					if path.Base(p) == app.OutputsFile {
+					if path.Base(p) == hozotest.OutputsFile {
 						continue
 					}
 					if owner := s.owner[p]; owner == "" || s.absent[owner] != "" {
@@ -958,7 +966,7 @@ func (s *sampleProject) testTranspilers(t *testing.T) {
 		for _, p := range sortedKeys(want, got) {
 			w, inWant := want[p]
 			g, inGot := got[p]
-			isRecord := path.Base(p) == app.OutputsFile
+			isRecord := path.Base(p) == hozotest.OutputsFile
 			switch {
 			case !inWant && s.owner[p] == "":
 				t.Errorf("%s/%s は emit が書くが、%s のどのトランスパイラのファイルでもない", s.dir, p, sampleManifestFile)

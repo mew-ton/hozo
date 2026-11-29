@@ -40,11 +40,18 @@ func run(m *testing.M) int {
 		fmt.Fprintf(os.Stderr, "hozoc をビルドできない: %v\n%s", err, out)
 		return 1
 	}
+	// リポジトリのプラグインと、サンプルの中のプラグイン（tests/samples/<名前>/<plugin_dirs>/<プラグイン>）
 	manifests, err := filepath.Glob(filepath.Join(repo, "plugins", "*", "hozo-plugin.toml"))
 	if err != nil || len(manifests) == 0 {
 		fmt.Fprintln(os.Stderr, "プラグインのマニフェストが見つからない:", err)
 		return 1
 	}
+	inSamples, err := filepath.Glob(filepath.Join(repo, "tests", "samples", "*", "*", "*", "hozo-plugin.toml"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	manifests = append(manifests, inSamples...)
 	for _, manifest := range manifests {
 		dir := filepath.Dir(manifest)
 		if _, err := os.Stat(filepath.Join(dir, "main.go")); err != nil {
@@ -69,31 +76,46 @@ func goBuild(dir string, env []string, out, pkg string) ([]byte, error) {
 }
 
 // hozocMainIn は、dir を作業ディレクトリ（hozo.toml を探し始める場所）にして、hozoc の実行ファイルを走らせ、終了コードを返す。
-// 環境は、プラグインの探索が見る場所（docs/plugin-protocol.md「探索」の HOZO_PLUGIN_PATH とホーム）を外したもの: 使うのは、
-// hozo.toml の plugin_dirs のプラグインだけ。ホームを空のディレクトリに向けるので、WASM を機械の言葉に直したものを覚える置き場
-// （HOZO_CACHE_DIR。同「起動」）は、今の値を渡す。
+// プラグインの探索が見る、プロジェクトの外の場所（docs/plugin-protocol.md「探索」の HOZO_PLUGIN_PATH とホーム）は、渡さない: 使うのは、
+// hozo.toml の plugin_dirs のプラグインだけ。
 func hozocMainIn(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
 	t.Helper()
 	if hozocBin == "" {
 		t.Skip("go がないので、hozoc をビルドできない")
 	}
-	home := t.TempDir()
-	env := []string{"HOME=" + home, "USERPROFILE=" + home, "HOZO_PLUGIN_PATH=", "HOZO_CONFIG="}
+	return hozocRun(dir, []string{"HOZO_PLUGIN_PATH=", "HOZO_CONFIG="}, args, stdout, stderr)
+}
+
+// hozocRun は、hozocMainIn の本体: 環境変数 env（"名前=値"）を足して走らせる。ホームは、空のディレクトリに向ける（ホームのプラグインを、
+// 探さない）ので、WASM を機械の言葉に直したものを覚える置き場（HOZO_CACHE_DIR。同「起動」）は、今の値を渡す。走らせられなければ、-1。
+func hozocRun(dir string, env []string, args []string, stdout, stderr io.Writer) int {
+	if hozocBin == "" {
+		fmt.Fprintln(stderr, "go がないので、hozoc をビルドできなかった")
+		return -1
+	}
+	home, err := os.MkdirTemp("", "hozo-tests-home-")
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return -1
+	}
+	defer os.RemoveAll(home)
+	base := []string{"HOME=" + home, "USERPROFILE=" + home}
 	if os.Getenv("HOZO_CACHE_DIR") == "" {
-		if base, err := os.UserCacheDir(); err == nil {
-			env = append(env, "HOZO_CACHE_DIR="+filepath.Join(base, "hozo"))
+		if cache, err := os.UserCacheDir(); err == nil {
+			base = append(base, "HOZO_CACHE_DIR="+filepath.Join(cache, "hozo"))
 		}
 	}
 	cmd := exec.Command(hozocBin, args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), env...)
+	cmd.Env = append(append(os.Environ(), base...), env...)
 	cmd.Stdout, cmd.Stderr = stdout, stderr
-	err := cmd.Run()
+	err = cmd.Run()
 	if exit, ok := err.(*exec.ExitError); ok {
 		return exit.ExitCode()
 	}
 	if err != nil {
-		t.Fatalf("hozoc %s を走らせられない: %v", strings.Join(args, " "), err)
+		fmt.Fprintf(stderr, "hozoc %s を走らせられない: %v\n", strings.Join(args, " "), err)
+		return -1
 	}
 	return 0
 }

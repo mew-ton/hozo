@@ -111,7 +111,7 @@ func TestCheckPassesThenEmitPasses(t *testing.T) {
 // プロジェクトに写し、hozo.toml を config の中身で置く。期待する診断（その expected/errors.txt の行）も返す。
 func vocabularyProject(t *testing.T, library, name, config string) (root string, lines []string) {
 	t.Helper()
-	src := filepath.Join(repoRoot, "plugins", strings.TrimSuffix(library, "vocab"), library, "testdata", name)
+	src := filepath.Join("..", "plugins", strings.TrimSuffix(library, "vocab"), library, "testdata", name)
 	root = t.TempDir()
 	sources, err := filepath.Glob(filepath.Join(src, "*.hozo"))
 	if err != nil || len(sources) == 0 {
@@ -170,7 +170,7 @@ func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
 
 	// http の語彙を、正しく使っている仕様（plugins/http/httpvocab の入力 namespaces）は、単位がなくても、通る
 	root, _ = vocabularyProject(t, "httpvocab", "http5", "[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"browser\", \"db\", \"design\", \"fs\", \"http\", \"valid\"]\n")
-	ok, err := os.ReadFile(filepath.Join(repoRoot, "plugins", "http", "httpvocab", "testdata", "namespaces", "app.hozo"))
+	ok, err := os.ReadFile(filepath.Join("..", "plugins", "http", "httpvocab", "testdata", "namespaces", "app.hozo"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 	wantVocabularyDiagnostics(t, stderr.String(), "VALID-1", lines)
 
 	// 制約を、正しく使っている仕様（plugins/valid/validvocab の入力 clean）は、単位がなくても、通る
-	ok, err := os.ReadFile(filepath.Join(repoRoot, "plugins", "valid", "validvocab", "testdata", "clean", "app.hozo"))
+	ok, err := os.ReadFile(filepath.Join("..", "plugins", "valid", "validvocab", "testdata", "clean", "app.hozo"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func TestDBVocabularyDiagnostics(t *testing.T) {
 	wantVocabularyDiagnostics(t, stderr.String(), "DB-6", lines)
 
 	// db の語彙を、正しく使っている仕様（単位のない名前空間の、表の状態と read を含む。plugins/db/dbvocab の入力 clean）は、単位がなくても、通る
-	ok, err := os.ReadFile(filepath.Join(repoRoot, "plugins", "db", "dbvocab", "testdata", "clean", "app.hozo"))
+	ok, err := os.ReadFile(filepath.Join("..", "plugins", "db", "dbvocab", "testdata", "clean", "app.hozo"))
 	if err != nil {
 		t.Fatal(err)
 	}
