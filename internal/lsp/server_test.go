@@ -402,7 +402,7 @@ func TestSession(t *testing.T) {
 	}
 	// 語彙のファイルのシンボルも引ける
 	c.result(protocol.MethodDocumentSymbol, protocol.DocumentSymbolParams{TextDocument: textDoc("hozo:plugin/http/spec/http.hozo")}, &syms)
-	if len(syms) != 1 || syms[0].Name != "http" {
+	if len(syms) != 2 || syms[0].Name != "http" || syms[1].Name != "contracts.http" {
 		t.Fatalf("documentSymbol(hozo:plugin/http/spec/http.hozo) = %+v", summarize(syms))
 	}
 

@@ -2,7 +2,7 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
-# 語彙 db の、言語にも保存先にも依らない約束（plugins/db/spec/db.hozo の db.contracts.Storage）を読む
+# 語彙 db の、言語にも保存先にも依らない約束（plugins/db/spec/db.hozo の contracts.db.Storage）を読む
 vocabularies = ["db"]
 
 # Go のモジュールのパスに、このディレクトリまでのパスを足したもの（モジュールは、リポジトリのルートの go.mod）
@@ -16,4 +16,4 @@ transpilers = ["go", "go-design"]
 out         = "internal/spec"
 
 [emit.options.go-design]
-requirements = ["hozo.gosqlite.Requirement", "db.contracts.Storage"]
+requirements = ["hozo.gosqlite.Requirement", "contracts.db.Storage"]

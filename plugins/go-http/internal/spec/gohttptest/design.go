@@ -4,7 +4,7 @@ package gohttptest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gohttp.Requirement、http.contracts.Wire のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gohttp.Requirement、contracts.http.Wire のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// Options は、要求 hozo.gohttp.Requirement.Options: オプション。
@@ -449,7 +449,7 @@ type Requirements interface {
 	// 決まりの全文: Requirement.Output の「補助」の「union の読み書き」、plugins/http/spec/http.hozo の Wire.ValueJSON
 	// 指している設計: なし
 	ScalarJSON(t *testing.T)
-	// Request は、要求 http.contracts.Wire.Request: request。
+	// Request は、要求 contracts.http.Wire.Request: request。
 	//
 	// | 部分 | 形 |
 	// |---|---|
@@ -475,7 +475,7 @@ type Requirements interface {
 	// 値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。
 	// 指している設計: なし
 	Request(t *testing.T)
-	// ValueJSON は、要求 http.contracts.Wire.ValueJSON: 値の JSON。
+	// ValueJSON は、要求 contracts.http.Wire.ValueJSON: 値の JSON。
 	//
 	// | 型 | JSON |
 	// |---|---|
@@ -498,7 +498,7 @@ type Requirements interface {
 	// 読む側は、知らないキーを無視する。
 	// 指している設計: なし
 	ValueJSON(t *testing.T)
-	// Union は、要求 http.contracts.Wire.Union: union。
+	// Union は、要求 contracts.http.Wire.Union: union。
 	//
 	// 決定 D399。union（`arms`）の値は、**アームの値の JSON を、そのまま**書く。どのアームかを言うキーは、足さない（リテラルの型のフィールドは、model の、ふつうのフィールドとして、書く）。
 	//
@@ -523,7 +523,7 @@ type Requirements interface {
 	// この節の細部は、決定 D674、D783 が決めた。
 	// 指している設計: なし
 	Union(t *testing.T)
-	// Success は、要求 http.contracts.Wire.Success: 成功の応答。
+	// Success は、要求 contracts.http.Wire.Success: 成功の応答。
 	//
 	// | 返す値 | ステータス | 本文 |
 	// |---|---|---|
@@ -534,7 +534,7 @@ type Requirements interface {
 	// - 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で断る（`go-http` は GOHTTP-16: docs/plugin-go-http.md「対象」）。
 	// 指している設計: なし
 	Success(t *testing.T)
-	// Failure は、要求 http.contracts.Wire.Failure: 失敗の応答。
+	// Failure は、要求 contracts.http.Wire.Failure: 失敗の応答。
 	//
 	// 本文は、どれも `Content-Type: application/json` の、例外の形:
 	//
@@ -557,7 +557,7 @@ type Requirements interface {
 	// - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.Output）。
 	// 指している設計: なし
 	Failure(t *testing.T)
-	// BeforeOp は、要求 http.contracts.Wire.BeforeOp: op を呼ぶ前の失敗。
+	// BeforeOp は、要求 contracts.http.Wire.BeforeOp: op を呼ぶ前の失敗。
 	//
 	// op を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`（`docs/vocab.md`「同梱する語彙」）で伝える。`value` は、その二つの引数: `{"message": string, "violations": [{"path": string, "constraint": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。
 	//
@@ -603,22 +603,22 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("hozo.gohttp.Requirement.ScalarJSON", func(t *testing.T) {
 		c.ScalarJSON(t)
 	})
-	t.Run("http.contracts.Wire.Request", func(t *testing.T) {
+	t.Run("contracts.http.Wire.Request", func(t *testing.T) {
 		c.Request(t)
 	})
-	t.Run("http.contracts.Wire.ValueJSON", func(t *testing.T) {
+	t.Run("contracts.http.Wire.ValueJSON", func(t *testing.T) {
 		c.ValueJSON(t)
 	})
-	t.Run("http.contracts.Wire.Union", func(t *testing.T) {
+	t.Run("contracts.http.Wire.Union", func(t *testing.T) {
 		c.Union(t)
 	})
-	t.Run("http.contracts.Wire.Success", func(t *testing.T) {
+	t.Run("contracts.http.Wire.Success", func(t *testing.T) {
 		c.Success(t)
 	})
-	t.Run("http.contracts.Wire.Failure", func(t *testing.T) {
+	t.Run("contracts.http.Wire.Failure", func(t *testing.T) {
 		c.Failure(t)
 	})
-	t.Run("http.contracts.Wire.BeforeOp", func(t *testing.T) {
+	t.Run("contracts.http.Wire.BeforeOp", func(t *testing.T) {
 		c.BeforeOp(t)
 	})
 }

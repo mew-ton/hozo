@@ -4,7 +4,7 @@ package gosqlitetest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gosqlite.Requirement、db.contracts.Storage のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gosqlite.Requirement、contracts.db.Storage のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// Output は、要求 hozo.gosqlite.Requirement.Output: 出力するファイル。
@@ -504,7 +504,7 @@ type Requirements interface {
 	// 決まりの全文: 約束は plugins/db/spec/db.hozo の Storage.Atomic、SQLite での実現は Requirement.Transaction の「入れ子」
 	// 指している設計: なし
 	NestedRollback(t *testing.T)
-	// Match は、要求 db.contracts.Storage.Match: 条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。
+	// Match は、要求 contracts.db.Storage.Match: 条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。
 	//
 	// | 列の型 | 引数の型 | 合う行 |
 	// |---|---|---|
@@ -519,7 +519,7 @@ type Requirements interface {
 	// このケースの細部は、決定 D96 が決めた。
 	// 指している設計: なし
 	Match(t *testing.T)
-	// Atomic は、要求 db.contracts.Storage.Atomic: すべて起きるか、どれも起きない。`@db.transaction` を付けた op が DB にすることは、一つのトランザクションで起きる。
+	// Atomic は、要求 contracts.db.Storage.Atomic: すべて起きるか、どれも起きない。`@db.transaction` を付けた op が DB にすることは、一つのトランザクションで起きる。
 	//
 	// **約束は、呼ばれ方によらない**: その op が失敗すれば、その op が DB にしたことは、どれも残らない。
 	//
@@ -570,10 +570,10 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("hozo.gosqlite.Requirement.NestedRollback", func(t *testing.T) {
 		c.NestedRollback(t)
 	})
-	t.Run("db.contracts.Storage.Match", func(t *testing.T) {
+	t.Run("contracts.db.Storage.Match", func(t *testing.T) {
 		c.Match(t)
 	})
-	t.Run("db.contracts.Storage.Atomic", func(t *testing.T) {
+	t.Run("contracts.db.Storage.Atomic", func(t *testing.T) {
 		c.Atomic(t)
 	})
 }

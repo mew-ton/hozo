@@ -4,7 +4,7 @@ package govalidtest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.govalid.Requirement、valid.contracts.Constraint のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.govalid.Requirement、contracts.valid.Constraint のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// HasValidate は、要求 hozo.govalid.Requirement.HasValidate: Validate を持つ型。
@@ -135,7 +135,7 @@ type Requirements interface {
 	// `validAppend(dst, path, err)` は、`err` が `*runtime.ValidationError` なら、その違反の `Path` に `path` を前置して（元が空なら `path` だけ、そうでなければ `path + "." + 元`）`dst` に足す。それ以外のエラーは、`Constraint` にその文言を入れた違反一つにする。
 	// 指している設計: なし
 	Violations(t *testing.T)
-	// Passes は、要求 valid.contracts.Constraint.Passes: 通す値と、違反の名前。
+	// Passes は、要求 contracts.valid.Constraint.Passes: 通す値と、違反の名前。
 	//
 	// | 制約 | 付けた先 | 通す値 | 違反の名前 |
 	// |---|---|---|---|
@@ -157,7 +157,7 @@ type Requirements interface {
 	// このケースの細部は、決定 D400、D401、D552 が決めた。
 	// 指している設計: なし
 	Passes(t *testing.T)
-	// Formats は、要求 valid.contracts.Constraint.Formats: 形式。`format(name)` の `name` は、次の四つ（ほかの名前は VALID-4）。
+	// Formats は、要求 contracts.valid.Constraint.Formats: 形式。`format(name)` の `name` は、次の四つ（ほかの名前は VALID-4）。
 	//
 	// | `name` | 通す文字列 |
 	// |---|---|
@@ -189,10 +189,10 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("hozo.govalid.Requirement.Violations", func(t *testing.T) {
 		c.Violations(t)
 	})
-	t.Run("valid.contracts.Constraint.Passes", func(t *testing.T) {
+	t.Run("contracts.valid.Constraint.Passes", func(t *testing.T) {
 		c.Passes(t)
 	})
-	t.Run("valid.contracts.Constraint.Formats", func(t *testing.T) {
+	t.Run("contracts.valid.Constraint.Formats", func(t *testing.T) {
 		c.Formats(t)
 	})
 }
