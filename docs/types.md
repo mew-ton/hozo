@@ -99,7 +99,7 @@
 
 - 入れ子も同じ規則で読む: `single<T?>` は `T?`、`nullable<T?>` は `T??` で、`T?` に正規化される（`optional` は入れ子にしない）。`list<T>?` と `nullable<list<T>>` は同じ `optional(array(T))`。
 - 状態の型（`state 名前: Type;` の `Type`）も同じ。状態の形（`list` / `nullable` / `single`）は、この型の最も外側から決まる（`docs/check.md`「状態の形」）。
-- 型の表示（診断、ホバー）は `T?` と `T[]` で書く。状態の宣言の見出しだけは形の語で書く（`spec/lsp.hozo` の `Requirement.Hover`）。
+- 型の表示（診断、ホバー）は `T?` と `T[]` で書く。状態の宣言の見出しだけは形の語で書く（`main/spec/lsp.hozo` の `Requirement.Hover`）。
 
 ## 等しい
 
@@ -439,8 +439,8 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 
 ## 診断
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース。
 
-TYPE-13 は欠番。「既定値のリテラルがフィールドの型（`scalar` なら元の型）に渡せない」という規則で、フィールドの既定値を言語からなくした（`docs/grammar.md`「決めたこと」）ときになくなった。番号は別の意味に使い回さない（欠番は、`spec/diagnostics/` のケースの `@retired`）。
+TYPE-13 は欠番。「既定値のリテラルがフィールドの型（`scalar` なら元の型）に渡せない」という規則で、フィールドの既定値を言語からなくした（`docs/grammar.md`「決めたこと」）ときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
 
 この節の細部は、決定 D590、D617、D766、D774 が決めた。

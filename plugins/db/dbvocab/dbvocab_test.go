@@ -16,7 +16,7 @@ import (
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは internal/ を import できない（docs/packages.md「依存の向き」）ので、
 // .hozo を自分では解析しない: hozoc が語彙のプラグインに渡すのと同じ仕様（docs/plugin-protocol.md「read」の spec）を、
-// tests/pluginviews_test.go の TestPluginSpecFixtures が testdata/<名前>/spec.json に置き、ここではそれを読む。
+// main/tests/pluginviews_test.go の TestPluginSpecFixtures が testdata/<名前>/spec.json に置き、ここではそれを読む。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。返した順）。
 
 // loadSpec は、入力 name の仕様（testdata/<name>/spec.json）。
@@ -24,7 +24,7 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", name, "spec.json"))
 	if err != nil {
-		t.Fatalf("%v（go test ./tests -run TestPluginSpecFixtures -update で作る）", err)
+		t.Fatalf("%v（cd main && go test ./tests -run TestPluginSpecFixtures -update で作る）", err)
 	}
 	var spec ir.Spec
 	if err := ir.Unmarshal(data, &spec); err != nil {
@@ -36,7 +36,7 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 	return &spec
 }
 
-// codes は、spec/diagnostics/db.hozo の ID（DB-1〜DB-19。欠番はない）。入力は testdata/db<n>/ で、DB-<n> の診断だけを返す。
+// codes は、main/spec/diagnostics/db.hozo の ID（DB-1〜DB-19。欠番はない）。入力は testdata/db<n>/ で、DB-<n> の診断だけを返す。
 const codes = 19
 
 // TestDiagnostics は docs/plugin-db.md「診断」の DB-1〜DB-19: どの ID も入力を一つ持ち、診断のコード・位置・メッセージが

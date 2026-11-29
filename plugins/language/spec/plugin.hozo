@@ -4,9 +4,9 @@
 // 出す（プロジェクト plugins/language/hozo.toml の単位。決定 D826、D831、D837、D838）。手で書いた SDK（plugins/language/go/sdk/plugin.go の Handler と Run）は、その口を
 // 満たす。docs/plugin-protocol.md は、意味（起動、終了コード、版の合わせ方、項目ごとの決まり）の持ち主で、そこにある形の書き方は、
 // ここの写し（食い違えば、ここが正しい）。
-// マニフェスト（Manifest など）だけは、まだ、写し: 読んでいるのは、手で書いた internal/plugin/manifest.go（穴 19）。
+// マニフェスト（Manifest など）だけは、まだ、写し: 読んでいるのは、手で書いた main/internal/plugin/manifest.go（穴 19）。
 //
-// spec/cli.hozo の hozo.compiler にも、やり取りの、仮の model がある（Plugin、EmitRequest、EmitOutput、PluginWarning、PluginError、
+// main/spec/cli.hozo の hozo.compiler にも、やり取りの、仮の model がある（Plugin、EmitRequest、EmitOutput、PluginWarning、PluginError、
 // TranspilerResult、OutputResult、EmitResponse、空の Spec と OutputView、例外 Crashed と MalformedOutput）。hozoc の葉の op runEmit の
 // 引数と戻り値で、生成物が使っている。ここの model と、重なっている（どちらに寄せるかは、決めていない: docs/open.md）。
 //

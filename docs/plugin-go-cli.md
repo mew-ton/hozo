@@ -9,7 +9,7 @@
 - 生成する CLI の骨組みの形と振る舞い: `plugins/go-cli/spec/go-cli.hozo` の要求 `hozo.gocli.Requirement`。
 - 語彙 `cli` の宣言と意味: `plugins/go-cli/cli.hozo`。
 - マニフェスト: `plugins/go-cli/hozo-plugin.toml`。
-- 診断（CLI-*）の ID と条件と重さ: `spec/diagnostics/go-cli.hozo`（「診断」）。
+- 診断（CLI-*）の ID と条件と重さ: `main/spec/diagnostics/go-cli.hozo`（「診断」）。
 
 ## 対象
 
@@ -39,7 +39,7 @@ CLI-* は emit の応答の `errors` で返す。検査だけの実行（`hozoc 
 
 ## 診断
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/go-cli.hozo` の分類 `hozo.diagnostics.GoCli` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/go-cli.hozo` の分類 `hozo.diagnostics.GoCli` のケース。
 
 warning（コードは `PLUGIN`）は一つ: `@cli.command` の op が一つもない。
 

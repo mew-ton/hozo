@@ -18,7 +18,7 @@ import (
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは internal/ を import できない（docs/packages.md「依存の向き」）ので、
 // .hozo を自分では解析しない: hozoc が語彙のプラグインに渡すのと同じ仕様（docs/plugin-protocol.md「read」の spec）を、
-// tests/pluginviews_test.go の TestPluginSpecFixtures が testdata/<名前>/spec.json に置き、ここではそれを読む。
+// main/tests/pluginviews_test.go の TestPluginSpecFixtures が testdata/<名前>/spec.json に置き、ここではそれを読む。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。返した順）。
 
 // loadSpec は、入力 name の仕様（testdata/<name>/spec.json）。
@@ -26,7 +26,7 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", name, "spec.json"))
 	if err != nil {
-		t.Fatalf("%v（go test ./tests -run TestPluginSpecFixtures -update で作る）", err)
+		t.Fatalf("%v（cd main && go test ./tests -run TestPluginSpecFixtures -update で作る）", err)
 	}
 	var spec ir.Spec
 	if err := ir.Unmarshal(data, &spec); err != nil {
@@ -61,7 +61,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"http19", CodeTemplate},   // @http.badRequest の文言の中の {<名前>} が、例外の、型が string の引数を指していない
 }
 
-// TestDiagnosticCodes は、spec/diagnostics/http.hozo の ID（HTTP-1〜HTTP-19。欠番はない）のどれもが、入力を一つ持つこと。
+// TestDiagnosticCodes は、main/spec/diagnostics/http.hozo の ID（HTTP-1〜HTTP-19。欠番はない）のどれもが、入力を一つ持つこと。
 func TestDiagnosticCodes(t *testing.T) {
 	seen := map[string]bool{}
 	for _, fx := range diagnosticFixtures {
@@ -121,7 +121,7 @@ func sameDiagnostics(a, b []plugin.Diagnostic) bool {
 	return true
 }
 
-// TestDiagnosticPositions は、診断の位置（spec/diagnostics/http.hozo のケースの説明）: 説明に書いた宣言の FQN。
+// TestDiagnosticPositions は、診断の位置（main/spec/diagnostics/http.hozo のケースの説明）: 説明に書いた宣言の FQN。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string][]string{
 		"http1": {"app.hidden", "app.also"},

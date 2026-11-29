@@ -1,5 +1,5 @@
 // TextMate の文法を VS Code と同じ字句解析器（vscode-textmate + vscode-oniguruma）で動かし、
-// 実物の .hozo（コーパス、語彙のプラグインの語彙、spec/cli.hozo）の選んだ字句が docs/editors.md「TextMate の文法」の
+// 実物の .hozo（コーパス、語彙のプラグインの語彙、main/spec/cli.hozo）の選んだ字句が docs/editors.md「TextMate の文法」の
 // scope になることを確かめる。
 'use strict';
 const test = require('node:test');
@@ -10,17 +10,17 @@ const { loadGrammar, tokenize } = require('./tokenize');
 
 const root = path.join(__dirname, '..', '..', '..');
 const files = {
-  server: path.join(root, 'tests', 'corpus', 'design', 'server.hozo'),
-  client: path.join(root, 'tests', 'corpus', 'design', 'client.hozo'),
+  server: path.join(root, 'main', 'tests', 'corpus', 'design', 'server.hozo'),
+  client: path.join(root, 'main', 'tests', 'corpus', 'design', 'client.hozo'),
   http: path.join(root, 'plugins', 'http', 'spec', 'http.hozo'),
   page: path.join(root, 'plugins', 'browser', 'spec', 'browser.hozo'),
   valid: path.join(root, 'plugins', 'valid', 'spec', 'valid.hozo'),
-  cli: path.join(root, 'spec', 'cli.hozo'),
+  cli: path.join(root, 'main', 'spec', 'cli.hozo'),
   // 状態の分類・遷移の効果・状態での match（docs/grammar.md「exception / effect / read」「classify」「配線」）
-  state: path.join(root, 'tests', 'corpus', 'state', 'shop.hozo'),
+  state: path.join(root, 'main', 'tests', 'corpus', 'state', 'shop.hozo'),
   // export、reads、extends / override、op の分類とケースの as、throw、read の宣言、直に呼ぶ組み込みの効果（docs/grammar.md「model」「exception / effect / read」「classify」「op」「配線」）と、
   // 版 0.5 の構文（効果の宣言に付けたデコレータ、reads / effects の節、残りの引数、予約語のデコレータ名）
-  api: path.join(root, 'tests', 'corpus', 'view', 'api.hozo'),
+  api: path.join(root, 'main', 'tests', 'corpus', 'view', 'api.hozo'),
   // 予約語のデコレータ名の宣言（decorator list / int: 核の型と形の名前。delete: 文脈キーワード）と、対象 effect / read、核の印 @repeatable
   db: path.join(root, 'plugins', 'db', 'spec', 'db.hozo'),
 };

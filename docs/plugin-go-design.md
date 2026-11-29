@@ -8,7 +8,7 @@
 
 - 出す口の形と振る舞い、オプション `requirements` の意味: `plugins/go-design/spec/go-design.hozo` の要求 `hozo.godesign.Requirement`。
 - マニフェスト: `plugins/go-design/hozo-plugin.toml`。
-- 診断（GODESIGN-*）の ID と条件と重さ: `spec/diagnostics/go-design.hozo`（「診断」）。
+- 診断（GODESIGN-*）の ID と条件と重さ: `main/spec/diagnostics/go-design.hozo`（「診断」）。
 
 ## フローの op の決まり
 
@@ -25,7 +25,7 @@
 
 ## 診断
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/go-design.hozo` の分類 `hozo.diagnostics.GoDesign` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/go-design.hozo` の分類 `hozo.diagnostics.GoDesign` のケース。
 
 warning（コードは `PLUGIN`）は二つ: フローも、要求もない（`plugins/go-design/spec/go-design.hozo` の `Requirement.Targets`）。どこからも指されていない要求（同 `Requirement.Designs`）。
 

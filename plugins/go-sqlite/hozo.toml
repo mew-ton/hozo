@@ -5,7 +5,7 @@ plugin_dirs  = [".."]
 # 語彙 db の、言語にも保存先にも依らない約束（plugins/db/spec/db.hozo の db.contracts.Storage）を読む
 vocabularies = ["db"]
 
-# Go のモジュールのパスに、このディレクトリまでのパスを足したもの（モジュールは、リポジトリのルートの go.mod）
+# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]
 module = "github.com/mew-ton/hozo/plugins/go-sqlite"
 

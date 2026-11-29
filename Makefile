@@ -1,16 +1,31 @@
-.PHONY: build plugins generate vet test
-# hozoc を bin/ に作り、このリポジトリのプラグインを、WASM にビルドする
+.PHONY: build plugins generate vet test tidy
+# Go のモジュール（docs/packages.md「モジュール」）。リポジトリのルートは、モジュールではない: どの道具も、モジュールごとに走らせる。
+# 並びは、依存の向き（先のものを、後のものが require する）
+PLUGIN_MODULES := plugins/go/runtime plugins/language plugins/go plugins/valid plugins/db plugins/http plugins/go-valid plugins/go-sqlite plugins/go-http plugins/go-cli plugins/go-design
+MODULES := $(PLUGIN_MODULES) main tests tools/selfgen
+# 実装（main パッケージ）を持つプラグイン
+WASM_PLUGINS := go go-valid go-sqlite go-http go-cli go-design http valid db
+# go.work があっても、使わない: モジュールが、自分の go.mod だけでビルドできることを、確かめる（docs/packages.md「モジュール」）
+export GOWORK := off
+
+# hozoc を bin/ に作り、このリポジトリのプラグインを、WASM にビルドし、どのモジュールも、ビルドできることを確かめる
 build: plugins
-	go build -o bin/ ./cmd/...
+	cd main && go build -o ../bin/ ./cmd/...
+	for m in $(MODULES); do (cd $$m && go build -o /dev/null ./...) || exit 1; done
 # plugins/ のプラグインを、WASM にビルドして、それぞれのディレクトリの plugin.wasm（マニフェストの wasm）に置く
 # （docs/plugin-protocol.md「マニフェスト」、docs/testing.md「プラグインの WASM」。テストと make generate は、自分でビルドする）
 plugins:
-	for p in go go-valid go-sqlite go-http go-cli go-design http valid db; do (cd plugins/$$p && GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .) || exit 1; done
-# ルートの hozo.toml と、プラグインのプロジェクトの生成物を生成し直す（docs/packages.md「生成するもの」「自己生成の手順」、docs/testing.md「生成物の一致」）。
+	for p in $(WASM_PLUGINS); do (cd plugins/$$p && GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .) || exit 1; done
+# 生成物を生成し直す。go generate: IR の JSON スキーマ（plugins/language/schema）と TextMate の文法（editors/vscode/syntaxes）。
+# selfgen: 本体とプラグインのプロジェクトの生成物（docs/packages.md「生成するもの」「自己生成の手順」、docs/testing.md「生成物の一致」）。
 # 一時ディレクトリに生成し、コンパイルできると確かめてから置き換える（生成器の不具合で hozoc 自身がビルドできなくなるのを防ぐ）
 generate:
-	go run ./internal/tools/selfgen
+	for m in $(MODULES); do (cd $$m && go generate ./...) || exit 1; done
+	cd tools/selfgen && go run . -C ../..
 vet:
-	go vet ./...
+	for m in $(MODULES); do (cd $$m && go vet ./...) || exit 1; done
 test:
-	go test ./...
+	for m in $(MODULES); do (cd $$m && go test ./...) || exit 1; done
+# どのモジュールの go.mod と go.sum も、過不足がないようにする
+tidy:
+	for m in $(MODULES); do (cd $$m && go mod tidy) || exit 1; done

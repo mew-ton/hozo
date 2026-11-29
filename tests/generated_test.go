@@ -13,9 +13,9 @@ import (
 	"testing"
 )
 
-// generatedDirs は spec/cli.hozo からの生成物の置き場（hozo.toml の二つの単位 [[emit]] の out。docs/packages.md「生成するもの」）:
-// 名前空間 hozo.compiler（ユースケース）の出力（入口、内側の inner）と、名前空間 hozo.cli（コマンドの行）の出力（入口、go-cli の cli）。
-var generatedDirs = []string{"internal/gen/hozo/compiler", "internal/gen/hozo/cli", "internal/gen/hozo/lsp/server"}
+// generatedDirs は、本体の仕様（main/spec/）からの生成物の置き場（main/hozo.toml の三つの単位 [[emit]] の out。docs/packages.md「生成するもの」）:
+// 名前空間 hozo.compiler（ユースケース）、hozo.cli（コマンドの行）、hozo.lsp.server（言語サーバー自身の要求）の出力。
+var generatedDirs = []string{"main/internal/gen/hozo/compiler", "main/internal/gen/hozo/cli", "main/internal/gen/hozo/lsp/server"}
 
 // languageMixed は、語彙のプラグイン language のプロジェクト（plugins/language/hozo.toml）の置き場のうち、生成物の隣に、手で書いた
 // ファイルも置いてあるもの（プロジェクトのルートからの相対パス）: IR の型の go/ir。そこでは、生成物は、置き場の一覧
@@ -38,22 +38,21 @@ func TestGeneratedLanguageUpToDate(t *testing.T) {
 		t.Skipf("一時ディレクトリに写せない: %v", err)
 	}
 	var stdout, stderr bytes.Buffer
-	if code := hozocMainIn(filepath.Join(root, "plugins", "language"), []string{"build"}, &stdout, &stderr); code != 0 {
+	if code := hozocMainIn(t, filepath.Join(root, "plugins", "language"), []string{"build"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("plugins/language で hozoc build の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
 	}
 	compareMixed(t, repo, root, "plugins/language", languageMixed, "plugins/language/spec/ir.hozo")
 	compareGenerated(t, repo, root, dirs[1:], "plugins/language/spec/plugin.hozo")
 }
 
-// TestGeneratedUpToDate は、コミットされた internal/gen/hozo/compiler/** と internal/gen/hozo/cli/**（spec/cli.hozo から）と、
-// internal/gen/hozo/lsp/server/**（spec/lsp.hozo の、言語サーバー自身の要求から）が、仕様から遅れていないこと
-// （docs/testing.md「生成物の一致」、docs/requirements.md「段階」の 3）。`go test ./...` だけで分かるように、
+// TestGeneratedUpToDate は、コミットされた main/internal/gen/hozo/compiler/** と main/internal/gen/hozo/cli/**（main/spec/cli.hozo から）と、
+// main/internal/gen/hozo/lsp/server/**（main/spec/lsp.hozo の、言語サーバー自身の要求から）が、仕様から遅れていないこと
+// （docs/testing.md「生成物の一致」、docs/requirements.md「段階」の 3）。`make test` だけで分かるように、
 // CI の `make generate && git diff --exit-code` と同じことをここでも確かめる。
 //
-// リポジトリを一時ディレクトリに写し（spec/ の下の、すべての .hozo、hozo.toml、go.mod、go.sum は複製。プラグインの置き場 plugins/ と、
-// ir/、plugin/、runtime/ はシンボリックリンク。プラグインの WASM は、TestMain がビルドしたもの）、そこで hozoc build を走らせ、出た置き場の中身を
-// コミット済みのものとバイト単位で比べる。go.mod が同じ module なので import パスも同じになる。
-// 差があれば `make generate` で生成し直してコミットする。
+// リポジトリを一時ディレクトリに写し（mirrorDir。プラグインの WASM と、hozoc の実行ファイルは、TestMain がビルドしたもの）、写した先の
+// main/ で hozoc build を走らせ、出た置き場の中身をコミット済みのものとバイト単位で比べる。import パスは、main/hozo.toml の
+// [options.go] の module から決まるので、リポジトリで生成したときと同じになる。差があれば `make generate` で生成し直してコミットする。
 func TestGeneratedUpToDate(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go がない")
@@ -62,68 +61,29 @@ func TestGeneratedUpToDate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(repo, "go.mod")); err != nil {
-		t.Fatalf("リポジトリのルートが見つからない: %v", err)
-	}
 	root := t.TempDir()
-	// 仕様のファイルは、spec/ の下の .hozo を、すべて（spec/cli.hozo の宣言が、設計だけのファイルの宣言を指す。
-	// docs/packages.md「自己生成の手順」の 2）
-	names := []string{"hozo.toml", "go.mod", "go.sum"}
-	err = filepath.WalkDir(filepath.Join(repo, "spec"), func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() || filepath.Ext(path) != ".hozo" {
-			return nil
-		}
-		rel, err := filepath.Rel(repo, path)
-		if err != nil {
-			return err
-		}
-		names = append(names, rel)
-		return nil
-	})
-	if err != nil || len(names) == 3 {
-		t.Fatalf("仕様のファイルが見つからない: %v", err)
+	if err := mirrorDir(repo, root, ".", generatedDirs, []string{"main/spec"}); err != nil {
+		t.Skipf("一時ディレクトリに写せない: %v", err)
 	}
-	for _, name := range names {
-		data, err := os.ReadFile(filepath.Join(repo, name))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(root, name), data, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, dir := range []string{"plugins"} {
-		if err := os.Symlink(filepath.Join(repo, dir), filepath.Join(root, dir)); err != nil {
-			t.Skipf("シンボリックリンクを作れない: %v", err)
-		}
-	}
-
 	var stdout, stderr bytes.Buffer
-	code := hozocMainIn(root, []string{"build"}, &stdout, &stderr)
-	if code != 0 {
-		t.Fatalf("hozoc build の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
+	if code := hozocMainIn(t, filepath.Join(root, "main"), []string{"build"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("main で hozoc build の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
 	}
 
-	compareGenerated(t, repo, root, generatedDirs, "spec/cli.hozo")
+	compareGenerated(t, repo, root, generatedDirs, "main/spec/cli.hozo")
 	// 置き場の外には、何も書き出さない
-	for p := range readTree(t, filepath.Join(root, "internal")) {
+	for p := range readTree(t, filepath.Join(root, "main", "internal")) {
 		inPlace := false
 		for _, generatedDir := range generatedDirs {
-			inPlace = inPlace || strings.HasPrefix("internal/"+p, generatedDir+"/")
+			inPlace = inPlace || strings.HasPrefix("main/internal/"+p, generatedDir+"/")
 		}
 		if !inPlace {
-			t.Errorf("置き場の外の internal/%s を書き出した", p)
+			t.Errorf("置き場の外の main/internal/%s を書き出した", p)
 		}
 	}
 }
 
-// pluginProjects は、プラグインのプロジェクト（plugins/<名前>/hozo.toml。internal/tools/selfgen の pluginProjects と同じ）。
+// pluginProjects は、プラグインのプロジェクト（plugins/<名前>/hozo.toml。tools/selfgen の pluginProjects と同じ）。
 // 置き場は plugins/<名前>/internal/spec（plugins/go-http/spec/go-http.hozo、plugins/go-sqlite/spec/go-sqlite.hozo、plugins/go-valid/spec/go-valid.hozo、plugins/go/spec/go.hozo、plugins/go-cli/spec/go-cli.hozo、plugins/go-design/spec/go-design.hozo）。
 var pluginProjects = []string{"go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid"}
 
@@ -147,7 +107,7 @@ func TestGeneratedPluginSpecsUpToDate(t *testing.T) {
 				t.Skipf("一時ディレクトリに写せない: %v", err)
 			}
 			var stdout, stderr bytes.Buffer
-			if code := hozocMainIn(filepath.Join(root, "plugins", name), []string{"build"}, &stdout, &stderr); code != 0 {
+			if code := hozocMainIn(t, filepath.Join(root, "plugins", name), []string{"build"}, &stdout, &stderr); code != 0 {
 				t.Fatalf("plugins/%s で hozoc build の終了コード %d\n%s%s", name, code, stdout.String(), stderr.String())
 			}
 			compareGenerated(t, repo, root, dirs, "plugins/"+name+"/spec/"+name+".hozo")
@@ -225,7 +185,7 @@ func compareMixed(t *testing.T, repo, root, project, in, source string) {
 // mirrorDir は、repo の dir（"/" 区切りの相対パス）を、root に足す: 置き場（outs）への道の上のディレクトリは、本物の
 // ディレクトリにして中を同じに足し、置き場そのものは足さない（hozoc build が書く）。仕様のファイルの置き場（copies）は、
 // 中のファイルを複製する（hozo.toml の sources の glob は、シンボリックリンクに合わない）。ほかは、シンボリックリンク
-// （docs/packages.md「自己生成の手順」の 2。internal/tools/selfgen の mirror と同じ）。
+// （docs/packages.md「自己生成の手順」の 2。tools/selfgen の mirror と同じ）。
 func mirrorDir(repo, root, dir string, outs, copies []string) error {
 	onPath := dir == "."
 	for _, c := range copies {
@@ -266,7 +226,7 @@ func mirrorDir(repo, root, dir string, outs, copies []string) error {
 	return nil
 }
 
-// copyDir は、ディレクトリ src の下を、dst に複製する（ディレクトリと普通のファイルだけ。internal/tools/selfgen の copyTree と同じ）。
+// copyDir は、ディレクトリ src の下を、dst に複製する（ディレクトリと普通のファイルだけ。tools/selfgen の copyTree と同じ）。
 func copyDir(src, dst string) error {
 	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -299,7 +259,7 @@ func readTree(t *testing.T, dir string) map[string][]byte {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		if !d.Type().IsRegular() { // シンボリックリンク（tests/corpus_emit_test.go の copyCorpusAsModule）は読まない
+		if !d.Type().IsRegular() { // シンボリックリンク（main/tests/corpus_emit_test.go の copyCorpusAsModule）は読まない
 			return nil
 		}
 		rel, err := filepath.Rel(dir, p)

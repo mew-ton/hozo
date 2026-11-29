@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-IR（中間表現）の構造と、表面の構文から IR への正規化、JSON での形、「その名前空間から見た IR」を決める。IR を正とし、表面の構文は糖衣を許すが、IR は一つの形に正規化する（出どころは設計書 §2）。構造（どの型が、どの項目を持つか）の持ち主は、仕様 `plugins/language/spec/ir.hozo`（名前空間 `language.ir`）で、この文書の「構造」の書き方は、その写し（食い違えば、仕様が正しい。決定 D827、D831）。Go の型（`ir` パッケージの `types.go`）は、その仕様から生成し、JSON スキーマ（`schema/ir.schema.json`）は、その型から生成する（`docs/packages.md`「生成するもの」）。この文書が持ち主なのは、意味: 正規化、JSON の決まり、版。
+IR（中間表現）の構造と、表面の構文から IR への正規化、JSON での形、「その名前空間から見た IR」を決める。IR を正とし、表面の構文は糖衣を許すが、IR は一つの形に正規化する（出どころは設計書 §2）。構造（どの型が、どの項目を持つか）の持ち主は、仕様 `plugins/language/spec/ir.hozo`（名前空間 `language.ir`）で、この文書の「構造」の書き方は、その写し（食い違えば、仕様が正しい。決定 D827、D831）。Go の型（`ir` パッケージの `types.go`）は、その仕様から生成し、JSON スキーマ（`plugins/language/schema/ir.schema.json`）は、その型から生成する（`docs/packages.md`「生成するもの」）。この文書が持ち主なのは、意味: 正規化、JSON の決まり、版。
 
 構文の形は `docs/grammar.md`、名前の解決は `docs/resolve.md`、型の互換は `docs/types.md`、IR の上で計算する集合（例外・効果）は `docs/check.md`「計算」が持ち主。この文書はそれらの結果を IR のどこに置くかを決める。
 
@@ -469,7 +469,7 @@ type ArgValue =
   | { kind: "list"; items: ArgValue[] };
 ```
 
-`DeclBase.decorators` の並びは書かれた順（上から下）。`repeatable` なデコレータは、同じ `decorator` の `Application` が、付けた数だけ、書かれた順に並ぶ。§8.2「適用順は op に近いものから」なので、**最後の要素が最も内側で、最初に適用される**。入れ子の構造にはせず、この順序付きの列で表す（`spec/decisions/` の決定）。
+`DeclBase.decorators` の並びは書かれた順（上から下）。`repeatable` なデコレータは、同じ `decorator` の `Application` が、付けた数だけ、書かれた順に並ぶ。§8.2「適用順は op に近いものから」なので、**最後の要素が最も内側で、最初に適用される**。入れ子の構造にはせず、この順序付きの列で表す（`main/spec/decisions/` の決定）。
 
 ### bind
 

@@ -10,13 +10,13 @@
 - 保存先によらない約束（`read` と効果が、表に何をするか。条件に合う行、トランザクション）: `plugins/db/spec/db.hozo` の分類 `db.contracts.Storage`。go-sqlite の単体テストが、これも満たす。
 - `db` の語彙の、言語にも保存先にも依らない決まりと、その検査（DB-*）: `docs/plugin-db.md`。
 - マニフェスト: `plugins/go-sqlite/hozo-plugin.toml`。
-- 診断（GOSQL-*）の ID と条件と重さ: `spec/diagnostics/go-sqlite.hozo`（「診断」）。
+- 診断（GOSQL-*）の ID と条件と重さ: `main/spec/diagnostics/go-sqlite.hozo`（「診断」）。
 
 ## 診断
 
 `emit` の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（`docs/plugin-protocol.md`「起動」「emit」）。
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/go-sqlite.hozo` の分類 `hozo.diagnostics.GoSqlite` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/go-sqlite.hozo` の分類 `hozo.diagnostics.GoSqlite` のケース。
 
 - **`go-sqlite` は、`db` の語彙の検査（DB-*。`docs/plugin-db.md`「診断」）を通っていない仕様を受け取ったら、診断にせず、異常終了する**（`Crashed`。`docs/plugin-protocol.md`「起動」）。hozoc からは、起きない: 語彙のプラグイン `db` が error を返せば、`emit` は頼まれず、入っていなければ CFG-25（`plugins/go-sqlite/hozo-plugin.toml`）。見るのは、N の検査だけ（ほかの名前空間の DB-* は、見ない）。
 - **残した診断は、このトランスパイラが、出すときに要るもの**: しまい方（GOSQL-3、GOSQL-16、GOSQL-17、GOSQL-27、GOSQL-34。語彙のプラグイン `db` は、しまい方を確かめない: `docs/plugin-db.md`「しまい方」）、出力の形と設定（GOSQL-4、GOSQL-6）、このトランスパイラが出せないもの（GOSQL-29: 継ぎ目の実装を置くファイルがない。GOSQL-33: 投げるコードを出せない例外）。
@@ -29,7 +29,7 @@
 
 ### 欠番
 
-番号は別の意味に使い回さない（欠番は、`spec/diagnostics/` のケースの `@retired`）。
+番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
 
 - **言語にも、保存先にも依らない 19 個は、語彙のプラグイン `db` の診断に移した**（`docs/plugin-db.md`「診断」。決定 D410）。規則は、同じ。メッセージも同じで、変えたのは、型の書き方（言語の綴り）と、DB-19 の「引数を持つ」の言い方だけ。
 

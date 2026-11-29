@@ -2,28 +2,98 @@ package tests
 
 import (
 	"fmt"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
-
-	"github.com/mew-ton/hozo/internal/fakeplugin"
-	"github.com/mew-ton/hozo/internal/wasmbuild"
 )
 
-// TestMain は、テストの初めに、このリポジトリのプラグインを、WASM にビルドする（docs/testing.md「プラグインの WASM」）。hozoc が
-// 起動するのは WASM だけで、WASM はリポジトリに入れないので、コーパス、サンプル、生成物の一致のテストは、これが置いたものを使う。
-// コーパス model の、何も出さないプラグイン none の中身は、にせもののプラグイン（internal/fakeplugin）。
+// hozocBin は、TestMain がビルドした hozoc の実行ファイル。このパッケージは、本体（main/）とは別の Go のモジュールで、本体の中
+// （main/internal）を import できない: 本体を使うときは、利用者と同じく、実行ファイルを通す（docs/testing.md「テストの置き場」）。
+var hozocBin string
+
+// TestMain は、テストの初めに、本体 hozoc を実行ファイルに、このリポジトリのプラグインを WASM に、ビルドする
+// （docs/testing.md「プラグインの WASM」）。hozoc が起動するのは WASM だけで、WASM はリポジトリに入れない。
 func TestMain(m *testing.M) {
-	repo, err := filepath.Abs("..")
-	if err == nil {
-		err = wasmbuild.Repo(repo)
+	os.Exit(run(m))
+}
+
+func run(m *testing.M) int {
+	if _, err := exec.LookPath("go"); err != nil {
+		return m.Run() // go がなければ、hozoc を使うテストは、自分で飛ばす
 	}
-	if err == nil {
-		err = fakeplugin.PlaceAt(filepath.Join(modelCorpus, "plugins", "none", fakeplugin.WasmFile))
+	repo, err := filepath.Abs("..")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	tmp, err := os.MkdirTemp("", "hozo-tests-")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer os.RemoveAll(tmp)
+	hozocBin = filepath.Join(tmp, "hozoc")
+	if out, err := goBuild(filepath.Join(repo, "main"), nil, hozocBin, "./cmd/hozoc"); err != nil {
+		fmt.Fprintf(os.Stderr, "hozoc をビルドできない: %v\n%s", err, out)
+		return 1
+	}
+	manifests, err := filepath.Glob(filepath.Join(repo, "plugins", "*", "hozo-plugin.toml"))
+	if err != nil || len(manifests) == 0 {
+		fmt.Fprintln(os.Stderr, "プラグインのマニフェストが見つからない:", err)
+		return 1
+	}
+	for _, manifest := range manifests {
+		dir := filepath.Dir(manifest)
+		if _, err := os.Stat(filepath.Join(dir, "main.go")); err != nil {
+			continue // 宣言だけのプラグイン（実装がない）
+		}
+		// マニフェストの wasm は、どれも plugin.wasm（docs/plugin-protocol.md「マニフェスト」）
+		wasm := []string{"GOOS=wasip1", "GOARCH=wasm", "CGO_ENABLED=0"}
+		if out, err := goBuild(dir, wasm, filepath.Join(dir, "plugin.wasm"), "."); err != nil {
+			fmt.Fprintf(os.Stderr, "プラグイン %s を WASM にビルドできない: %v\n%s", filepath.Base(dir), err, out)
+			return 1
+		}
+	}
+	return m.Run()
+}
+
+// goBuild は、ディレクトリ dir（Go のモジュールの中）で、pkg を out にビルドする。
+func goBuild(dir string, env []string, out, pkg string) ([]byte, error) {
+	cmd := exec.Command("go", "build", "-o", out, pkg)
+	cmd.Dir = dir
+	cmd.Env = append(append(os.Environ(), "GOWORK=off"), env...)
+	return cmd.CombinedOutput()
+}
+
+// hozocMainIn は、dir を作業ディレクトリ（hozo.toml を探し始める場所）にして、hozoc の実行ファイルを走らせ、終了コードを返す。
+// 環境は、プラグインの探索が見る場所（docs/plugin-protocol.md「探索」の HOZO_PLUGIN_PATH とホーム）を外したもの: 使うのは、
+// hozo.toml の plugin_dirs のプラグインだけ。ホームを空のディレクトリに向けるので、WASM を機械の言葉に直したものを覚える置き場
+// （HOZO_CACHE_DIR。同「起動」）は、今の値を渡す。
+func hozocMainIn(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
+	t.Helper()
+	if hozocBin == "" {
+		t.Skip("go がないので、hozoc をビルドできない")
+	}
+	home := t.TempDir()
+	env := []string{"HOME=" + home, "USERPROFILE=" + home, "HOZO_PLUGIN_PATH=", "HOZO_CONFIG="}
+	if os.Getenv("HOZO_CACHE_DIR") == "" {
+		if base, err := os.UserCacheDir(); err == nil {
+			env = append(env, "HOZO_CACHE_DIR="+filepath.Join(base, "hozo"))
+		}
+	}
+	cmd := exec.Command(hozocBin, args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), env...)
+	cmd.Stdout, cmd.Stderr = stdout, stderr
+	err := cmd.Run()
+	if exit, ok := err.(*exec.ExitError); ok {
+		return exit.ExitCode()
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "プラグインの WASM を用意できない:", err)
-		os.Exit(1)
+		t.Fatalf("hozoc %s を走らせられない: %v", strings.Join(args, " "), err)
 	}
-	os.Exit(m.Run())
+	return 0
 }

@@ -2,3 +2,5 @@
 node_modules/
 *.vsix
 *.wasm
+go.work
+go.work.sum

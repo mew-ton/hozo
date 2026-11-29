@@ -10,7 +10,7 @@
 - 通信の上の形（request と応答の形。言語に依らない約束）: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`。go-http の単体テストが、これも満たす。
 - `http` の語彙の使い方の検査（HTTP-*）: `docs/plugin-http.md`「対象」「診断」。
 - マニフェスト: `plugins/go-http/hozo-plugin.toml`。
-- 診断（GOHTTP-*）の ID と条件と重さ: `spec/diagnostics/go-http.hozo`（「診断」）。
+- 診断（GOHTTP-*）の ID と条件と重さ: `main/spec/diagnostics/go-http.hozo`（「診断」）。
 
 ## 対象
 
@@ -28,7 +28,7 @@ N の単位の対象の op（`docs/config.md`「in」）のうち、**経路の 
 
 **`http` の語彙の使い方の誤りは、go-http の診断にない。** 語彙のプラグイン `http` が、HTTP-* で返す（`docs/plugin-http.md`「診断」）。その検査を通った仕様だけが、このトランスパイラに届く（`docs/plugin-protocol.md`「語彙のプラグイン」）。
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/go-http.hozo` の分類 `hozo.diagnostics.GoHttp` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/go-http.hozo` の分類 `hozo.diagnostics.GoHttp` のケース。
 
 warning（コードは `PLUGIN`）は二つ: 経路の op が一つもない。N の出力の、テストの中の組み立てを、作れない（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「置き場と名前」。メッセージに、理由を入れる。テストのパッケージの `http.go` と、対応表は、出さない）。
 
