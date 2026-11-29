@@ -1,5 +1,5 @@
 // TextMate の文法を VS Code と同じ字句解析器（vscode-textmate + vscode-oniguruma）で動かし、
-// 実物の .hozo（コーパス、標準の語彙、spec/cli.hozo）の選んだ字句が docs/editors.md「TextMate の文法」の
+// 実物の .hozo（コーパス、語彙のプラグインの語彙、spec/cli.hozo）の選んだ字句が docs/editors.md「TextMate の文法」の
 // scope になることを確かめる。
 'use strict';
 const test = require('node:test');
@@ -13,7 +13,7 @@ const files = {
   server: path.join(root, 'tests', 'corpus', 'design', 'server.hozo'),
   client: path.join(root, 'tests', 'corpus', 'design', 'client.hozo'),
   http: path.join(root, 'plugins', 'http', 'spec', 'http.hozo'),
-  page: path.join(root, 'vocab', 'browser.hozo'),
+  page: path.join(root, 'plugins', 'browser', 'spec', 'browser.hozo'),
   valid: path.join(root, 'plugins', 'valid', 'spec', 'valid.hozo'),
   cli: path.join(root, 'spec', 'cli.hozo'),
   // 状態の分類・遷移の効果・状態での match（docs/grammar.md「exception / effect / read」「classify」「配線」）
@@ -840,12 +840,9 @@ test('すべての実物の .hozo が落ちずに字句に分かれる', () => {
       for (const tk of line.tokens) assert.equal(tk.scopes[0], 'source.hozo');
     }
   }
-  for (const f of fs.readdirSync(path.join(root, 'vocab')).filter((f) => f.endsWith('.hozo'))) {
-    linesOf(path.join(root, 'vocab', f));
-  }
-  // 語彙のプラグインが配る語彙（http、db、valid）
-  for (const name of ['http', 'db', 'valid']) {
-    linesOf(path.join(root, 'plugins', name, 'spec', name + '.hozo'));
+  // 語彙のプラグインが配る語彙
+  for (const file of ['http/spec/http.hozo', 'db/spec/db.hozo', 'valid/spec/valid.hozo', 'design/spec/prd.hozo', 'browser/spec/browser.hozo', 'fs/spec/fs.hozo']) {
+    linesOf(path.join(root, 'plugins', file));
   }
   // サンプルの仕様（予約語のデコレータ名、効果の宣言に付けたデコレータなどを、実物で通す）
   for (const f of fs.readdirSync(sampleDir).filter((f) => f.endsWith('.hozo'))) {

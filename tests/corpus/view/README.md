@@ -22,7 +22,7 @@
 | 文書の見出し | 構文（ファイル） | 確かめること |
 |---|---|---|
 | `docs/ir.md`「原則」 | `nullable<api.Token>`、`single<browser.page.Route>`、`fetchUser({ id })`（`web.hozo`） | 参照はすべて FQN。名前空間の順は `""`、`api`、`t`、`web`（ファイルの辞書順）、その後に語彙 `browser` `browser.page` `db` `fs` `http` `prd` `prd.actor` `prd.usecase` `prd.business` `valid`（語彙のファイルの辞書順。入れ子の名前空間は、親の直後） |
-| `docs/ir.md`「Program」 | `/** ... */ namespace api { }` など三つの名前空間、`browser.page.Route` | `Namespace.description`、`Span.file` の形（ユーザーは相対パス、語彙は `hozo:vocab/<名前>.hozo`）、位置は 1 始まり、宣言の位置は最初のデコレータから |
+| `docs/ir.md`「Program」 | `/** ... */ namespace api { }` など三つの名前空間、`browser.page.Route` | `Namespace.description`、`Span.file` の形（ユーザーは相対パス、語彙は `hozo:plugin/<プラグイン名>/<相対パス>`）、位置は 1 始まり、宣言の位置は最初のデコレータから |
 | `docs/ir.md`「Doc」、`docs/check.md`「名前空間」DOC-1 | `openUser` / `fetchUser` / `api.getUser` の `@param` `@throws` `@see`、フィールド・アーム・ケースの DocComment | `summary` と `body`、`@throws` と `@see` は FQN、説明のない宣言は `description` なし。`api.getUser` の `@throws Timeout` は `external` なデコレータの例外（`Signature.exceptions` にない）で、DOC-1 にならない |
 | `docs/ir.md`「型」 | `api.User`（`string??` `string[]` `Attrs`）、インデックスの model `api.Attrs`、`scalar AdminToken extends Token`、`api.PublicUser on UserKind.Admin`、`fn signOut()` | `T??` → `T?`、array / case、インデックスの model（`Model.index`）、void は `returns: null`、状態の形 `list` / `nullable` / `single`（型の最も外側から決まる。決定 S21） |
 | `docs/ir.md`「正規化」`namespace` | `web.hozo` の二つの `namespace web { }` | 一つの `Namespace`、decls は出現順に連結 |

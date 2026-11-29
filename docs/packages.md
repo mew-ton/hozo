@@ -20,14 +20,13 @@ plugin/httpvocab/      語彙 http の、言語に依らない読み解き: 経�
 plugin/validvocab/     語彙 valid の、言語に依らない読み解き: 制約、使い方の検査、値一つが制約に合うか（公開）
 plugin/dbvocab/        語彙 db の、言語にも保存先にも依らない読み解き: 表の状態、列、read と効果、使い方の検査（公開）
 runtime/               生成した Go のコードが import する型（公開）
-vocab/                 同梱の語彙（browser、fs、prd）の .hozo と、それを embed する公開パッケージ vocab（go:embed はパッケージのディレクトリの外を参照できないため）
 internal/source/       ファイルと位置
 internal/diag/         診断
 internal/syntax/       字句・構文解析（token/、ast/ は字句と構文木）
 internal/sema/         解決、型、正規化
 internal/check/        検査
 internal/config/       hozo.toml
-internal/vocab/        埋め込んだ標準の語彙
+internal/vocab/        プラグインの語彙の読み込み
 internal/vocab/vocabtest/  テストの補助: 語彙のプラグインの語彙（http、db、valid）を、プラグインを起動せずに読む
 internal/plugin/       プラグインの探索と起動（WASM の実行環境）
 internal/wasmbuild/    このリポジトリのプラグインを WASM にビルドする（テストが使う。docs/testing.md「プラグインの WASM」）
@@ -44,9 +43,12 @@ plugins/go/            Go の基底のプラグイン（main。中身は interna
 plugins/go-valid/      go-valid プラグイン（main。中身は internal/govalid/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-valid.hozo: go-valid 自身の要求）で、internal/spec/ はその生成物
 plugins/go-sqlite/     go-sqlite プラグイン（main。中身は internal/gosqlite/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-sqlite.hozo: go-sqlite 自身の要求）で、internal/spec/ はその生成物
 plugins/go-http/       go-http プラグイン（main。中身は internal/gohttp/）。それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-http.hozo: go-http 自身の要求。spec/runtime.hozo は補助の設計）で、internal/spec/ はその生成物（テストのパッケージ gohttptest の、要求のテストの入れ物の口）
-plugins/http/          語彙のプラグイン http（main。中身は、公開のライブラリ plugin/httpvocab）と、それが配る語彙のファイル spec/http.hozo（語彙 http の宣言と解説、実装するトランスパイラが満たす約束。docs/vocab.md「語彙のプラグインが配る語彙」）
-plugins/valid/         語彙のプラグイン valid（main。中身は、公開のライブラリ plugin/validvocab）と、それが配る語彙のファイル spec/valid.hozo（語彙 valid の宣言と解説、実装するトランスパイラが満たす約束。docs/vocab.md「語彙のプラグインが配る語彙」）
-plugins/db/            語彙のプラグイン db（main。中身は、公開のライブラリ plugin/dbvocab）と、それが配る語彙のファイル spec/db.hozo（語彙 db の宣言と解説、実装するトランスパイラが満たす約束。docs/vocab.md「語彙のプラグインが配る語彙」）
+plugins/http/          語彙のプラグイン http（main。中身は、公開のライブラリ plugin/httpvocab）と、それが配る語彙のファイル spec/http.hozo（語彙 http の宣言と解説、実装するトランスパイラが満たす約束。`docs/vocab.md`「語彙のプラグインが配る語彙」）
+plugins/valid/         語彙のプラグイン valid（main。中身は、公開のライブラリ plugin/validvocab）と、それが配る語彙のファイル spec/valid.hozo（語彙 valid の宣言と解説、実装するトランスパイラが満たす約束。`docs/vocab.md`「語彙のプラグインが配る語彙」）
+plugins/db/            語彙のプラグイン db（main。中身は、公開のライブラリ plugin/dbvocab）と、それが配る語彙のファイル spec/db.hozo（語彙 db の宣言と解説、実装するトランスパイラが満たす約束。`docs/vocab.md`「語彙のプラグインが配る語彙」）
+plugins/design/        語彙のプラグイン design: 語彙 prd（設計の図の語彙）のファイル spec/prd.hozo を配る。本体（main と WASM）は、持たない
+plugins/browser/       語彙のプラグイン browser: 語彙 browser のファイル spec/browser.hozo を配る。本体は、持たない
+plugins/fs/            語彙のプラグイン fs: 語彙 fs のファイル spec/fs.hozo を配る。本体は、持たない
 plugins/go-cli/        go-cli プラグイン（main。中身は internal/gocli/）と、その語彙 cli.hozo。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-cli.hozo: go-cli 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ goclitest の、要求のテストの入れ物の口）
 plugins/go-design/     go-design プラグイン（main。中身は internal/godesign/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-design.hozo: go-design 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ godesigntest の、要求のテストの入れ物の口。作るのは、go-design 自身）
 schema/                IR の JSON スキーマ（go generate の置き場のパッケージ schema）
@@ -60,7 +62,7 @@ tests/samples/<名前>/  サンプル（仕様と、手で書いた完成した�
 docs/                  設計文書
 ```
 
-- **このリポジトリの Hozo のプロジェクト（ルートと、`plugins/go-http`、`plugins/go-sqlite`）は、仕様を、そのプロジェクトの `spec/` の下に置く**（決定 D806）。`hozo.toml` の `sources` は、どれも `spec/**/*.hozo` 一つ。決定の記録（`spec/decisions/`）も、ルートの `spec/` の下。`vocab/`（hozoc が同梱する語彙）と、プラグインが提供する語彙のファイル（マニフェストの `vocabulary` が名指しする。`plugins/go-cli/cli.hozo` など）は、プロジェクトの仕様ではないので、`spec/` の外に置く。
+- **このリポジトリの Hozo のプロジェクト（ルートと、`plugins/go-http`、`plugins/go-sqlite`）は、仕様を、そのプロジェクトの `spec/` の下に置く**（決定 D806）。`hozo.toml` の `sources` は、どれも `spec/**/*.hozo` 一つ。決定の記録（`spec/decisions/`）も、ルートの `spec/` の下。トランスパイラを提供するプラグインの語彙のファイル（マニフェストの `vocabulary` が名指しする。`plugins/go-cli/cli.hozo`）は、そのプラグインのプロジェクトの仕様ではないので、`spec/` の外に置く。語彙のプラグイン（Hozo のプロジェクトではない）の語彙のファイルは、`spec/` に置く（`plugins/http/spec/http.hozo` など）。
 
 この節の細部は、決定 D742、D753、D806 が決めた。
 
@@ -89,7 +91,7 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `internal/config` | `internal/diag` |
 | `internal/diag` | `internal/source` |
 | `internal/source` | — |
-| `internal/vocab` | `vocab` |
+| `internal/vocab` | — |
 | `internal/vocab/vocabtest` | `internal/vocab`、`ir` |
 | `internal/gen/hozo/compiler` | `internal/gen/hozo/compiler/inner` |
 | `internal/gen/hozo/compiler/inner` | `internal/gen/hozo/compiler/types`、`runtime` |
@@ -111,7 +113,6 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `plugin/validvocab` | `ir`、`plugin`、`runtime` |
 | `plugin/dbvocab` | `ir`、`plugin` |
 | `runtime` | — |
-| `vocab` | — |
 | `plugins/go` | `plugin`、`plugins/go/internal/gobase` |
 | `plugins/go/internal/gobase` | `ir`、`plugin`、`plugin/golang` |
 | `plugins/go/internal/spec` | — |
@@ -679,7 +680,7 @@ func Under(a, dir string) bool                              // 相対パス a �
 
 ### `internal/vocab`
 
-`docs/vocab.md`。公開パッケージ `vocab` が `embed` した `vocab/*.hozo` を、`Files() []File` と `AddTo(func(path string, content []byte))` で渡す。パスは `hozo:vocab/<名前>.hozo`。プラグインの語彙は `PluginFiles(plugin, dir, rels)` / `AddPluginTo` で `hozo:plugin/<名前>/<相対パス>`。
+`docs/vocab.md`「読み込み」。プラグインの語彙を、`PluginFiles(plugin, dir, rels)` / `AddPluginTo` で読む。パスは `hozo:plugin/<プラグイン名>/<相対パス>`。hozoc が同梱する語彙は、ない（決定 D821）。テストの補助は `internal/vocab/vocabtest`。
 
 ### `internal/plugin`
 

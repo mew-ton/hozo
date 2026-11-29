@@ -243,7 +243,7 @@ func (a *analyzer) replaceSymbol(prev, s *symbol) {
 	prev.ns.order = append(order, s)
 }
 
-// vocabSource は語彙のファイルの出どころ（標準か、どのプラグインか）。
+// vocabSource は語彙のファイルの出どころ（どのプラグインか）。hozoc が同梱する語彙は、ない（docs/vocab.md「読み込み」）。
 func (a *analyzer) vocabSource(f source.FileID) string {
 	p := a.fs.Path(f)
 	if strings.HasPrefix(p, "hozo:plugin/") {
@@ -253,7 +253,7 @@ func (a *analyzer) vocabSource(f source.FileID) string {
 		}
 		return "プラグイン " + rest
 	}
-	return "標準の語彙"
+	return "語彙のファイル " + p
 }
 
 // collectBind は bind を解決して Binds に足す（docs/resolve.md「位置ごとに受け付ける種類」の bind）。

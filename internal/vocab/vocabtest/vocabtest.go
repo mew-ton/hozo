@@ -1,5 +1,5 @@
-// Package vocabtest は、テストが、語彙のプラグインの語彙（http、db、valid。docs/vocab.md「読み込み」）を、プラグインを起動せずに
-// 読むための補助。語彙のファイルは、リポジトリの plugins/<名前>/spec/<名前>.hozo の本物を使う（写しを持たない）。
+// Package vocabtest は、テストが、語彙のプラグインの語彙（docs/vocab.md「読み込み」「語彙のプラグインが配る語彙」）を、プラグインを起動せずに
+// 読むための補助。語彙のファイルは、リポジトリの plugins/<名前>/spec/ の本物を使う（写しを持たない）。
 package vocabtest
 
 import (
@@ -12,11 +12,18 @@ import (
 	"github.com/mew-ton/hozo/ir"
 )
 
-// Names は、語彙のプラグインが配る語彙の名前（プラグインの名前と同じ）。
-var Names = []string{"db", "http", "valid"}
+// Names は、語彙を配るプラグインの名前（リポジトリの plugins/ にあるもの。配る語彙の名前空間は、design が prd、ほかは、名前と同じ）。
+var Names = []string{"browser", "db", "design", "fs", "http", "valid"}
 
-// rel は、語彙 name のファイルの、プラグインのディレクトリからの相対パス（マニフェストの vocabulary と同じ）。
-func rel(name string) string { return "spec/" + name + ".hozo" }
+// files は、プラグインの名前 → 語彙のファイルの、プラグインのディレクトリからの相対パス（マニフェストの vocabulary と同じ）。
+var files = map[string]string{"browser": "spec/browser.hozo", "db": "spec/db.hozo", "design": "spec/prd.hozo", "fs": "spec/fs.hozo",
+	"http": "spec/http.hozo", "valid": "spec/valid.hozo"}
+
+// contracts は、プラグインの名前 → 約束の名前空間（マニフェストの contracts と同じ）。約束を持たないプラグインは、ない。
+var contracts = map[string]string{"db": "db.contracts", "http": "http.contracts", "valid": "valid.contracts"}
+
+// rel は、プラグイン name の語彙のファイルの、プラグインのディレクトリからの相対パス。
+func rel(name string) string { return files[name] }
 
 // repoPlugins は、リポジトリの plugins/ の絶対パス（このファイルの場所から求める）。
 func repoPlugins(t testing.TB) string {
@@ -38,8 +45,8 @@ func read(t testing.TB, name string) []byte {
 	return content
 }
 
-// AddTo は、語彙 names のファイルを、hozoc が読むときと同じパス（hozo:plugin/<名前>/spec/<名前>.hozo）で add に渡す。プロジェクトを
-// 作らずに解析するテストが、vocab.AddTo（同梱の語彙）と合わせて使う。
+// AddTo は、語彙 names のファイルを、hozoc が読むときと同じパス（hozo:plugin/<プラグインの名前>/<相対パス>）で add に渡す。プロジェクトを
+// 作らずに解析するテストが使う。
 func AddTo(t testing.TB, add func(path string, content []byte), names ...string) {
 	t.Helper()
 	for _, name := range names {
@@ -48,7 +55,7 @@ func AddTo(t testing.TB, add func(path string, content []byte), names ...string)
 }
 
 // Install は、dir（プロジェクトの plugin_dirs のディレクトリ）に、語彙 names を配るだけのプラグインを置く: 本物の語彙のファイルの写しと、
-// vocabulary と contracts（本物と同じ: 約束の名前空間 <名前>.contracts）だけを持つマニフェスト。[read] を持たないので、起動されない（語彙の使い方の検査は、掛からない）。プロジェクトの設定は、
+// vocabulary と contracts（約束を持つ語彙は、本物と同じに、<名前>.contracts）だけを持つマニフェスト。[read] を持たないので、起動されない（語彙の使い方の検査は、掛からない）。プロジェクトの設定は、
 // [hozo].vocabularies に names を書く。
 func Install(t testing.TB, dir string, names ...string) {
 	t.Helper()
@@ -61,7 +68,10 @@ func Install(t testing.TB, dir string, names ...string) {
 		if err := os.WriteFile(file, read(t, name), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		manifest := "name       = \"" + name + "\"\nwasm       = \"plugin.wasm\"\nprotocol   = \"" + ir.Version + "\"\nvocabulary = [\"" + rel(name) + "\"]\ncontracts  = [\"" + name + ".contracts\"]\n"
+		manifest := "name       = \"" + name + "\"\nprotocol   = \"" + ir.Version + "\"\nvocabulary = [\"" + rel(name) + "\"]\n"
+		if ns, ok := contracts[name]; ok {
+			manifest += "contracts  = [\"" + ns + "\"]\n"
+		}
 		if err := os.WriteFile(filepath.Join(root, "hozo-plugin.toml"), []byte(manifest), 0o644); err != nil {
 			t.Fatal(err)
 		}

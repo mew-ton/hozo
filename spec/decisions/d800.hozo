@@ -473,5 +473,35 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision800.D819)
     @adr.proposed
     D820;
+
+    /**
+     * 語彙 prd、browser、fs の宣言と解説を、hozoc の同梱（vocab/）と docs/vocab.md から、語彙のプラグインが配るファイルに移した
+     * （D819 と同じ形）。語彙 prd（設計の図の語彙: prd、prd.actor、prd.usecase、prd.business）は、語彙のプラグイン design が
+     * plugins/design/spec/prd.hozo で、語彙 browser は、語彙のプラグイン browser が plugins/browser/spec/browser.hozo で、語彙 fs は、
+     * 語彙のプラグイン fs が plugins/fs/spec/fs.hozo で配る。**hozoc が同梱する語彙は、なくなった**: 埋め込みの仕組み（パッケージ vocab と、
+     * Span.file の hozo:vocab/ の形）を、なくした。
+     * 三つのプラグインは、確かめる決まり（診断）を持たないので、本体を持たない。そのために、マニフェストの wasm を、起動される口
+     * （[[transpiler]]、[read]、[import]）を持たないマニフェストでは、省ける鍵にした（起動される口を持つのに、なければ MAN-4）。
+     * go-design は、requires に design を書く（D820）: go-design を並べたプロジェクトは、設定なしで、語彙 prd を読む。
+     *
+     * @adr.context D819 の後、hozoc が同梱する語彙は、prd、browser、fs だけになり、語彙の持ち主が、二つの形に分かれていた。D364 と
+     * D366 は、設計の図の語彙を、hozoc が同梱する、と決めていた（理由: テストを出すプラグインを入れていない間も、図と検査が、
+     * ユースケースを読めるように）。
+     * @adr.consequence 語彙を使う仕様は、どの語彙も、その語彙のプラグインが入っていて、依存か設定で読まれることが要る。設定のない
+     * プロジェクトは、語彙を、一つも読めない。このリポジトリのルートのプロジェクトは、設定の vocabularies に browser、design、fs を書く。
+     * D364 と D366 の理由は、保たれる: 語彙 prd を持つのは、テストを出すプラグイン（go-design）ではなく、語彙のプラグイン design で、
+     * go-design を入れていなくても、design を入れれば、読める。変わるのは、hozoc だけでは読めないこと。
+     * 語彙のプラグインの定義が、「[read] を持つプラグイン」から、「語彙を持つプラグイン（語彙を配り、決まりがあれば、確かめる）」に
+     * 変わる。語彙のファイルの Span.file は hozo:plugin/<プラグインの名前>/… だけになり、プラグインの入力（views.json、spec.json）を
+     * 置き直した。生成するコードは、変わらない。docs/vocab.md は、読み込み方と、語彙のプラグインの一覧だけを持つ。
+     * @adr.alternative 確かめる決まりを持たない語彙のプラグインにも、何もしない本体を置く: その語彙を使うたびに、何も確かめない
+     *   プラグインが起動され、ビルドするものが増える
+     * @adr.alternative 語彙 prd を、go-design に持たせる（語彙 cli を go-cli が持つのと同じ形）: 設計の図の語彙は、Go に限らない。別の
+     *   言語のテストを出すプラグインができたとき、置き直しになる
+     * @adr.alternative 語彙 prd、browser、fs は、同梱のまま残す: 語彙の持ち主の形が、二つに分かれたままになる
+     */
+    @adr.amends(Decision300.D364)
+    @adr.proposed
+    D821;
   }
 }

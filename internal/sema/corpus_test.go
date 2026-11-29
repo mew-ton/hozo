@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/internal/diag"
 )
 
-// TestCorpusDesign はコーパス design（docs/testing.md「コーパス」）を標準の語彙と一緒に解析し、error が出ないことを確かめる。
+// TestCorpusDesign はコーパス design（docs/testing.md「コーパス」）を、語彙のプラグインの語彙と一緒に解析し、error が出ないことを確かめる。
 // warning は許し、表示する（README.md の想定は error も warning もなし）。
 func TestCorpusDesign(t *testing.T) {
 	dir := filepath.Join("..", "..", "tests", "corpus", "design")

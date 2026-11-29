@@ -266,7 +266,7 @@ func TestSession(t *testing.T) {
 	if !strings.Contains(line, "exception NetworkError") || !strings.HasPrefix(line[offsetOf(enc, line, protocol.Position{Character: loc.Range.Start.Character})-0:], "NetworkError") {
 		t.Fatalf("vocabulary の行 %d = %q", loc.Range.Start.Line, line)
 	}
-	if r := c.call(protocol.MethodVocabulary, protocol.VocabularyParams{URI: "hozo:vocab/nope.hozo"}); r.Error == nil || r.Error.Code != jsonrpc.CodeInvalidParams {
+	if r := c.call(protocol.MethodVocabulary, protocol.VocabularyParams{URI: "hozo:plugin/nope/spec/nope.hozo"}); r.Error == nil || r.Error.Code != jsonrpc.CodeInvalidParams {
 		t.Fatalf("知らない語彙: %+v", r)
 	}
 

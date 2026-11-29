@@ -17,7 +17,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 | ないもの | このサンプルで使っているところ | 文書 |
 |---|---|---|
 | 言語: 効果の宣言に付けるデコレータ、予約語の名前のデコレータ、デコレータが運ぶ `reads` / `effects`、残りの引数 | `store.hozo` の `@db.insert(users) effect createUser …`、`@db.list(orders, "userId")`、`@db.effects(createOrder, notifyUser)` | `docs/grammar.md`「decorator の宣言」、`docs/check.md`「デコレータが運ぶ reads と effects」 |
-| 語彙 `db` の `find` / `list` / `insert` / `update` / `delete` / `effects` | `store.hozo` の八つの op と五つの効果 | `docs/vocab.md`「`db` の読み書きのデコレータ」 |
+| 語彙 `db` の `find` / `list` / `insert` / `update` / `delete` / `effects` | `store.hozo` の八つの op と五つの効果 | `plugins/db/spec/db.hozo`「read と効果」 |
 | 語彙 `db` の `table` と、しまい方（`text` / `time` / `json` など） | `store.hozo` の四つの状態の `@db.table(type.<Model>)`、`type.hozo` の四つの表の model のフィールド | `plugins/db/spec/db.hozo`「表と、しまい方」 |
 | 語彙 `http` の、名前を省ける `header` / `query` / `body` と、`headerObj` / `queryObj` / `bodyObj` | `server.hozo` の `@http.bodyObj body`、`@http.query page`、`@http.body lines` | `plugins/http/spec/http.hozo` |
 | 語彙 `http` の `required` と `default`（項目がないときの扱い）。言語から、フィールドの既定値がなくなる | `server.hozo` の `@http.required @http.body lines`、`@http.query @http.default(1) page: int`（前は `page: int = 1`） | `plugins/http/spec/http.hozo`、`docs/grammar.md`「model」 |
@@ -210,10 +210,10 @@ R6 の、プラグインの部分の、段 4（`docs/requirements.md`「R6 の�
 
 | 足したもの | 中身 | 文書 |
 |---|---|---|
-| `design.hozo` | 名前空間 `design`（単位を置かない）: 担い手の分類 `Actor`（`@prd.actor.human Customer`）と、要求の分類 `Requirement`（`PRD_001`、`PRD_002`）。どちらも、対象のない分類 | `docs/vocab.md`「設計の図の語彙」、`docs/check.md`「分類」の「対象のない分類」 |
+| `design.hozo` | 名前空間 `design`（単位を置かない）: 担い手の分類 `Actor`（`@prd.actor.human Customer`）と、要求の分類 `Requirement`（`PRD_001`、`PRD_002`）。どちらも、対象のない分類 | `plugins/design/spec/prd.hozo`「設計の図の語彙」、`docs/check.md`「分類」の「対象のない分類」 |
 | `client.hozo` | 名前空間 `client`: 操作の op（ユースケース）三つ（`signIn`、`order`、`viewOrders`。どれも `@prd.usecase.of(design.Actor.Customer)` と `export`）。どれも、機能入口の op（`server.login`、`server.placeOrder`、`server.getOrders`）を、一つ呼ぶ配線 | `docs/ide-chain.md`「ユースケース図」 |
 | `flows.hozo` | 名前空間 `flows`: フロー `signInAndOrder`（`@prd.business.flow` と `export`）と、その結果の model `Ordered`。三つの操作の op を、順に呼ぶ配線 | `docs/ide-chain.md`「業務フロー図」 |
-| `server.hozo` | `@prd.ref` を、三つの op に付けた: `authenticate`（`PRD_001`）、`getOrders`（`PRD_002`）、`placeOrder`（`PRD_001` と `PRD_002`）。op の宣言と配線は、変えていない | `docs/vocab.md`「設計の図の語彙」 |
+| `server.hozo` | `@prd.ref` を、三つの op に付けた: `authenticate`（`PRD_001`）、`getOrders`（`PRD_002`）、`placeOrder`（`PRD_001` と `PRD_002`）。op の宣言と配線は、変えていない | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
 | `hozo.toml` | 単位を三つ足した（6: `http`、7: `client`、8: `flows`）。単位 8 に、`[emit.options.go-design]` の `requirements = ["design.Requirement"]` | `plugins/go-design/spec/go-design.hozo` の `Requirement.RequirementPort` |
 | `gen/http/doc.go`、`types.go` | 標準の語彙 `http` の型（例外三つと、model `Violation`） | `plugins/go/spec/go.hozo` の `Requirement.Types` |
 | `gen/client/doc.go`、`ops.go`、`wiring.go` | 操作の op の `Ops`、`server` の口 `ServerOps`、`New`、三つの配線の本体 | `plugins/go/spec/go.hozo` の `Requirement.Ports`、`Requirement.Wiring` |
@@ -989,7 +989,7 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 
 #### デコレータで言う読み書き（決定 91〜102）
 
-- **N87 列を渡す引数の名前を `by` にできなかった**。決定の書き方は `find(table: any state, by: string)` だったが、`by` は予約語（`match … by`）で、デコレータの引数の名前（`Ident`）に書けない。→ `column` にした（`docs/vocab.md`「`db` の読み書きのデコレータ」）。位置で渡すので、仕様の書き方（`@db.find(users, "email")`）は変わらない。
+- **N87 列を渡す引数の名前を `by` にできなかった**。決定の書き方は `find(table: any state, by: string)` だったが、`by` は予約語（`match … by`）で、デコレータの引数の名前（`Ident`）に書けない。→ `column` にした（`plugins/db/spec/db.hozo`「read と効果」）。位置で渡すので、仕様の書き方（`@db.find(users, "email")`）は変わらない。
 - **N88 `@db.find` の列は、一行に決まる列でなければならない**（GOSQL-13）。決定が並べた整合の検査にはなかった。足さなければ、一意でない列を名指しした `find` が、合う行のうちのどれか一つを黙って返す。前の規則の「対応した列のどれかが `@db.key` か `@db.unique`」を、検査として残した形。
 - **N89 `T?` の列と `T?` の引数で、値がないときの意味**。決定 96 は「型が等しければよい」までで、値のない引数が何に合うかは言っていない。→ 等しい型どうしの比較として、値のない行に合う、と決めた（`"c" IS ?n`。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Conditions`）。この仕様には、省略可能な列がないので、期待する出力には現れない。
 - **N90 配送に失敗したときに、通知の記録が残るようになった**。前は、`mailer.send` の後で `store.addNotification` を呼んでいたので、配送に失敗すれば記録は残らなかった。二つの書き込みを一つの op にまとめるには、記録を配送の前に置くしかない（配送は別の名前空間の op で、トランザクションに入らない）。記録が「送った通知」ではなく「送るべき通知」になり、送れたかどうかは、どこにも残らない（`app/handlertest/handlertest.go:227-238`）。配送の前に注文だけを書き、配送の後で通知を書く形に戻すなら、二つの効果を一つの op にする理由がなくなる。

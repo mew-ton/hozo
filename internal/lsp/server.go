@@ -650,18 +650,13 @@ func (s *server) locationIn(p *project.Project, sp source.Span) protocol.Locatio
 }
 
 // vocabulary は要求 hozo/vocabulary（docs/lsp.md「プロジェクト」）: `hozo:` の URI の内容を返す。
-// プロジェクトに読み込んだ語彙（標準とプラグイン）から引き、なければ同梱の標準の語彙から引く。
+// プロジェクトに読み込んだ語彙（プラグインの語彙）から引く。
 func (s *server) vocabulary(p protocol.VocabularyParams) (protocol.VocabularyResult, *jsonrpc.Error) {
 	if !vocab.IsVocab(p.URI) {
 		return protocol.VocabularyResult{}, jsonrpc.NewError(jsonrpc.CodeInvalidParams, "not a hozo: URI: %s", p.URI)
 	}
 	if id, ok := s.fileOf(p.URI); ok {
 		return protocol.VocabularyResult{Content: string(s.proj.Files.Content(id))}, nil
-	}
-	for _, f := range vocab.Files() {
-		if f.Path == p.URI {
-			return protocol.VocabularyResult{Content: string(f.Content)}, nil
-		}
 	}
 	return protocol.VocabularyResult{}, jsonrpc.NewError(jsonrpc.CodeInvalidParams, "unknown vocabulary: %s", p.URI)
 }

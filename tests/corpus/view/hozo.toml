@@ -6,7 +6,7 @@
 [hozo]
 plugin_dirs = ["plugins"]
 # 語彙 db、http の宣言を読む（語彙のプラグインが配る。docs/vocab.md「読み込み」）
-vocabularies = ["db", "http"]
+vocabularies = ["browser", "db", "design", "fs", "http"]
 
 [[emit]]
 namespace   = "api"

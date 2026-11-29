@@ -649,7 +649,7 @@ func sampleView() *View {
 		Config: NamespaceConfig{Index: 1, Language: "go", Base: "go", Out: "gen/browser", Dir: "gen/browser", Transpilers: []string{"go", "go-cli"},
 			Options: map[string]map[string]any{"go-cli": {"z": true, "a": float64(1), "nested": map[string]any{"y": "s", "x": 1.5}}},
 			Seams:   map[string]string{"rate.limited": "go-ratelimit"}},
-		Files: []string{"browser.hozo", "server.hozo", "hozo:vocab/http.hozo"},
+		Files: []string{"browser.hozo", "server.hozo", "hozo:plugin/http/spec/http.hozo"},
 		// server は二つの単位が出力する（設定の順）。server.admin は server の単位の対象で、Dir(U, server.admin) は
 		// <out>/admin（docs/config.md「単位の対象」）
 		Namespaces: map[string][]NamespaceConfig{

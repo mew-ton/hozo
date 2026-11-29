@@ -50,7 +50,7 @@ func TestViewsGolden(t *testing.T) {
 	if v.Viewer != "client" || !reflect.DeepEqual(v.Config, want1) {
 		t.Errorf("config = %+v", v.Config)
 	}
-	if !reflect.DeepEqual(v.Files, []string{"client.hozo", "server.hozo", "hozo:vocab/http.hozo"}) {
+	if !reflect.DeepEqual(v.Files, []string{"client.hozo", "server.hozo", "hozo:plugin/http/spec/http.hozo"}) {
 		t.Errorf("files = %v", v.Files)
 	}
 	// namespaces は出力のあるすべての名前空間（viewer を含む）。値は、その名前空間を出力する単位ごとの設定（設定の順）
@@ -273,16 +273,16 @@ func TestViewsVocabulary(t *testing.T) {
 	p := program(nil, namespace("server", leaf("server.o", nil)), httpVocab())
 	cfg := cfgFor("server", "http")
 	units := []Unit{
-		{Language: "go", Base: "go", Files: []string{"server.hozo", "hozo:vocab/http.hozo"}},
+		{Language: "go", Base: "go", Files: []string{"server.hozo", "hozo:plugin/http/spec/http.hozo"}},
 		// in が、語彙でないファイルにしか合わなくても、語彙のファイルは Files にある（internal/project が足す）
-		{Language: "go", Base: "go", Files: []string{"hozo:vocab/http.hozo"}},
+		{Language: "go", Base: "go", Files: []string{"hozo:plugin/http/spec/http.hozo"}},
 	}
 	all := Views(p, cfg, units)
 	if all[1]["http"] == nil {
 		t.Fatalf("語彙の名前空間の単位が出力を持たない: %v", all)
 	}
 	v := all[1]["http"]
-	if v.Config.Index != 2 || v.Config.Dir != "gen/http" || !reflect.DeepEqual(v.Files, []string{"hozo:vocab/http.hozo"}) {
+	if v.Config.Index != 2 || v.Config.Dir != "gen/http" || !reflect.DeepEqual(v.Files, []string{"hozo:plugin/http/spec/http.hozo"}) {
 		t.Errorf("config = %+v, files = %v", v.Config, v.Files)
 	}
 	if !v.InUnit("http.ServerError") {

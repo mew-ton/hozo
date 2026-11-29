@@ -3,77 +3,8 @@ package vocab
 import (
 	"os"
 	"path/filepath"
-	"regexp"
-	"strings"
 	"testing"
 )
-
-// docs/vocab.md「同梱する語彙」の表。
-var expected = map[string][]string{
-	"hozo:vocab/browser.hozo": {"namespace browser {", "decorator localStorage for state;", "namespace page {", "exception Aborted;", "scalar Route extends string;", "decorator path for state;", "decorator query for state;", "decorator fn route(path: string, from: any state?, onInvalid: any effect?);", "decorator fn dialog(", "decorator fn fallback(", "decorator fn interaction("},
-	"hozo:vocab/fs.hozo":      {"namespace fs {", "decorator files(glob: string) for state;"},
-	// 設計の図の語彙（docs/vocab.md「設計の図の語彙」）は、prd の下
-	"hozo:vocab/prd.hozo": {"namespace prd {", "decorator ref(...requirements: any case of never) for op, model, state, effect, read;",
-		"namespace actor {", "decorator human for case of never;", "decorator bot for case of never;", "decorator ai for case of never;",
-		"namespace usecase {", "decorator fn of(...actors: any case of never);", "namespace business {", "decorator fn flow();"},
-}
-
-func TestFiles(t *testing.T) {
-	files := Files()
-	if len(files) != len(expected) {
-		t.Fatalf("got %d files, want %d", len(files), len(expected))
-	}
-	for i := 1; i < len(files); i++ {
-		if files[i-1].Path >= files[i].Path {
-			t.Errorf("not sorted: %s before %s", files[i-1].Path, files[i].Path)
-		}
-	}
-	for _, f := range files {
-		want, ok := expected[f.Path]
-		if !ok {
-			t.Errorf("unexpected file %s", f.Path)
-			continue
-		}
-		s := string(f.Content)
-		for _, w := range want {
-			if !strings.Contains(s, w) {
-				t.Errorf("%s: missing %q", f.Path, w)
-			}
-		}
-		// docs/vocab.md「同梱する語彙」: x?: T は書かない。cache は同梱しない。語彙 proc（stdio）は、なくした（決定 D434）。
-		if regexp.MustCompile(`\w\?:`).MatchString(s) {
-			t.Errorf("%s: uses x?: T", f.Path)
-		}
-		// グローバルのデコレータ db（`@db state …`）は、db.table に替えた（plugins/db/spec/db.hozo「表と、しまい方」）
-		if regexp.MustCompile(`(?m)^decorator db\b`).MatchString(s) {
-			t.Errorf("%s: declares the global decorator db", f.Path)
-		}
-		if strings.Contains(s, "cache") {
-			t.Errorf("%s: contains cache", f.Path)
-		}
-		if regexp.MustCompile(`\bnamespace proc\b|\bstdio\b`).MatchString(s) {
-			t.Errorf("%s: declares the removed vocabulary proc (stdio)", f.Path)
-		}
-	}
-}
-
-func TestAddTo(t *testing.T) {
-	var got []string
-	AddTo(func(path string, content []byte) {
-		if len(content) == 0 {
-			t.Errorf("%s: empty", path)
-		}
-		got = append(got, path)
-	})
-	if len(got) != len(expected) {
-		t.Fatalf("added %d, want %d", len(got), len(expected))
-	}
-	for _, p := range got {
-		if !strings.HasPrefix(p, VocabPrefix) || !IsVocab(p) {
-			t.Errorf("bad path %s", p)
-		}
-	}
-}
 
 func TestPluginPath(t *testing.T) {
 	cases := map[[2]string]string{

@@ -339,7 +339,7 @@ func TestDuplicatePosition(t *testing.T) {
 
 // TestClosedVocabularyNamespace は RES-8: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
 // 位置は、仕様の側の namespace の名前で、ブロック一つに、一つ。足した宣言は、表には残る（使う所に RES-1 を重ねない）。
-// 語彙のファイルどうし（プラグインの語彙が、標準の語彙の名前空間に足す）は、当たらない。
+// 語彙のファイルどうし（プラグインの語彙が、別のプラグインの語彙の名前空間に足す）は、当たらない。
 func TestClosedVocabularyNamespace(t *testing.T) {
 	res, fs := analyzeProject(t, project{
 		"a.hozo": `namespace http { exception Mine; }

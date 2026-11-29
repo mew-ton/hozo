@@ -7,7 +7,8 @@ protocol = "0.27"
 [[transpiler]]
 name     = "go-design"
 language = "go"
-requires = ["go"]
+# design は、語彙のプラグイン（docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 prd の宣言を読む。入っていなければ CFG-25
+requires = ["go", "design"]
 # 読むのは、標準の語彙の三つ: op の prd.business.flow と prd.usecase.of、宣言の prd.ref。prd.actor（担い手の種類）は、読まない（印のまま）。
 # 三つとも @hint を持つので、このトランスパイラを並べなくても、CFG-26 は出ない（docs/vocab.md「解釈されなくてよいデコレータ」）
 interprets = [

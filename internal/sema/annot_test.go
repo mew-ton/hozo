@@ -15,7 +15,6 @@ import (
 	"github.com/mew-ton/hozo/internal/source"
 	"github.com/mew-ton/hozo/internal/syntax"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
-	"github.com/mew-ton/hozo/internal/vocab"
 	"github.com/mew-ton/hozo/internal/vocab/vocabtest"
 )
 
@@ -26,7 +25,7 @@ import (
 // project はテストの入力: パス → 中身。
 type project map[string]string
 
-// parseProject は project を FileSet に足して構文解析する。withVocab なら標準の語彙も足す（docs/vocab.md「読み込み」）。
+// parseProject は project を FileSet に足して構文解析する。withVocab なら、語彙のプラグインの語彙も足す（docs/vocab.md「読み込み」）。
 // 構文エラーがあればテストを失敗させる（規則のテストの対象は解決・型・正規化だけ）。
 func parseProject(t testing.TB, p project, withVocab bool) (*source.FileSet, []*ast.File) {
 	t.Helper()
@@ -51,7 +50,6 @@ func parseProject(t testing.TB, p project, withVocab bool) (*source.FileSet, []*
 		add(path, []byte(p[path]))
 	}
 	if withVocab {
-		vocab.AddTo(add)
 		vocabtest.AddTo(t, add, vocabtest.Names...)
 	}
 	return fs, files

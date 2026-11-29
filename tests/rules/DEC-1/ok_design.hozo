@@ -1,4 +1,4 @@
-// DEC-1: 標準の語彙のうち、設計の図の語彙（docs/vocab.md「設計の図の語彙」）を、付けられる先に付ける
+// DEC-1: 標準の語彙のうち、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）を、付けられる先に付ける
 namespace design {
   classify Actor of never {
     /** 店で買う人 */

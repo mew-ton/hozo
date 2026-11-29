@@ -17,11 +17,11 @@
     "api.hozo",
     "t.hozo",
     "web.hozo",
+    "hozo:plugin/browser/spec/browser.hozo",
     "hozo:plugin/db/spec/db.hozo",
-    "hozo:plugin/http/spec/http.hozo",
-    "hozo:vocab/browser.hozo",
-    "hozo:vocab/fs.hozo",
-    "hozo:vocab/prd.hozo"
+    "hozo:plugin/design/spec/prd.hozo",
+    "hozo:plugin/fs/spec/fs.hozo",
+    "hozo:plugin/http/spec/http.hozo"
   ],
   "namespaces": {
     "api": [
@@ -14233,6 +14233,461 @@
         ]
       },
       {
+        "name": "browser",
+        "description": {
+          "summary": "ブラウザの語彙: ブラウザが持つ状態の置き場と、ページ（名前空間 browser.page）",
+          "body": "ブラウザの語彙: ブラウザが持つ状態の置き場と、ページ（名前空間 browser.page）",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "decorator",
+            "name": "browser.localStorage",
+            "description": {
+              "summary": "この状態をブラウザの localStorage が持つ",
+              "body": "この状態をブラウザの localStorage が持つ",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 12,
+                "col": 3
+              },
+              "end": {
+                "line": 12,
+                "col": 36
+              }
+            },
+            "params": [],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          }
+        ]
+      },
+      {
+        "name": "browser.page",
+        "description": {
+          "summary": "ページの語彙: URL から決まる状態、ルート、ダイアログ、操作",
+          "body": "ページの語彙: URL から決まる状態、ルート、ダイアログ、操作",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "exception",
+            "name": "browser.page.Aborted",
+            "description": {
+              "summary": "ダイアログが閉じられた",
+              "body": "ダイアログが閉じられた",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 17,
+                "col": 5
+              },
+              "end": {
+                "line": 17,
+                "col": 23
+              }
+            },
+            "params": []
+          },
+          {
+            "kind": "scalar",
+            "name": "browser.page.Route",
+            "description": {
+              "summary": "ルートの位置（path と params）",
+              "body": "ルートの位置（path と params）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 20,
+                "col": 5
+              },
+              "end": {
+                "line": 20,
+                "col": 33
+              }
+            },
+            "base": {
+              "kind": "core",
+              "name": "string"
+            }
+          },
+          {
+            "kind": "model",
+            "name": "browser.page.Query",
+            "description": {
+              "summary": "URL のクエリ。名前から、値の並びを引く",
+              "body": "URL のクエリ。名前から、値の並びを引く",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 23,
+                "col": 5
+              },
+              "end": {
+                "line": 23,
+                "col": 46
+              }
+            },
+            "fields": [],
+            "index": {
+              "name": "name",
+              "key": {
+                "kind": "core",
+                "name": "string"
+              },
+              "value": {
+                "kind": "array",
+                "of": {
+                  "kind": "core",
+                  "name": "string"
+                }
+              },
+              "span": {
+                "file": "hozo:plugin/browser/spec/browser.hozo",
+                "start": {
+                  "line": 23,
+                  "col": 19
+                },
+                "end": {
+                  "line": 23,
+                  "col": 44
+                }
+              }
+            }
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.page.path",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 25,
+                "col": 5
+              },
+              "end": {
+                "line": 25,
+                "col": 30
+              }
+            },
+            "params": [],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.page.query",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 26,
+                "col": 5
+              },
+              "end": {
+                "line": 26,
+                "col": 31
+              }
+            },
+            "params": [],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.page.route",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 27,
+                "col": 5
+              },
+              "end": {
+                "line": 28,
+                "col": 80
+              }
+            },
+            "params": [
+              {
+                "name": "path",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "from",
+                "type": {
+                  "kind": "any",
+                  "of": "state"
+                },
+                "optional": true,
+                "rest": false
+              },
+              {
+                "name": "onInvalid",
+                "type": {
+                  "kind": "any",
+                  "of": "effect"
+                },
+                "optional": true,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": true,
+            "hint": false,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.page.dialog",
+            "description": {
+              "summary": "ダイアログで入力を待つ。component はコンポーネントの実装の名前（例: \"YamadaWarrantyModal\"）。\nどの実装を指すかは展開器が解決する（表層は責務外）。",
+              "body": "ダイアログで入力を待つ。component はコンポーネントの実装の名前（例: \"YamadaWarrantyModal\"）。\nどの実装を指すかは展開器が解決する（表層は責務外）。",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 33,
+                "col": 5
+              },
+              "end": {
+                "line": 33,
+                "col": 60
+              }
+            },
+            "params": [
+              {
+                "name": "component",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "throws": [
+              {
+                "exceptions": [
+                  "browser.page.Aborted"
+                ],
+                "relations": []
+              }
+            ],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.page.fallback",
+            "description": {
+              "summary": "error を受けて、ページの VM の代わりに view のアームを描画する（URL は変わらない。view の型の規則は §11.2）",
+              "body": "error を受けて、ページの VM の代わりに view のアームを描画する（URL は変わらない。view の型の規則は §11.2）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 35,
+                "col": 5
+              },
+              "end": {
+                "line": 35,
+                "col": 90
+              }
+            },
+            "params": [
+              {
+                "name": "error",
+                "type": {
+                  "kind": "any",
+                  "of": "exception"
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "view",
+                "type": {
+                  "kind": "any",
+                  "of": "model"
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [
+              {
+                "exceptions": [
+                  "$param:error"
+                ],
+                "mode": "recovers"
+              }
+            ],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "browser.page.interaction",
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/browser/spec/browser.hozo",
+              "start": {
+                "line": 36,
+                "col": 5
+              },
+              "end": {
+                "line": 36,
+                "col": 63
+              }
+            },
+            "params": [
+              {
+                "name": "page",
+                "type": {
+                  "kind": "any",
+                  "of": "op"
+                },
+                "optional": false,
+                "rest": false
+              },
+              {
+                "name": "when",
+                "type": {
+                  "kind": "any",
+                  "of": "variant"
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          }
+        ]
+      },
+      {
         "name": "db",
         "decls": [
           {
@@ -15163,6 +15618,407 @@
               }
             ],
             "decidedBy": "none"
+          }
+        ]
+      },
+      {
+        "name": "prd",
+        "description": {
+          "summary": "製品の要求（PRD）の語彙: 要求を指す印と、担い手（prd.actor）、ユースケース（prd.usecase）、業務フロー（prd.business）",
+          "body": "製品の要求（PRD）の語彙: 要求を指す印と、担い手（prd.actor）、ユースケース（prd.usecase）、業務フロー（prd.business）",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "decorator",
+            "name": "prd.ref",
+            "description": {
+              "summary": "この宣言は、この要求のためのもの（要求の文書、要求トレーサビリティマトリクス）。要求は、対象のない分類のケース。",
+              "body": "この宣言は、この要求のためのもの（要求の文書、要求トレーサビリティマトリクス）。要求は、対象のない分類のケース。",
+              "params": [
+                {
+                  "name": "requirements",
+                  "text": "指す要求。対象のない分類のケース"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 69,
+                "col": 3
+              },
+              "end": {
+                "line": 70,
+                "col": 88
+              }
+            },
+            "params": [
+              {
+                "name": "requirements",
+                "type": {
+                  "kind": "any",
+                  "of": "case",
+                  "case": {
+                    "subject": {
+                      "kind": "never"
+                    }
+                  }
+                },
+                "optional": false,
+                "rest": true
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "op",
+              "model",
+              "state",
+              "effect",
+              "read"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          }
+        ]
+      },
+      {
+        "name": "prd.actor",
+        "description": {
+          "summary": "担い手の種類の語彙（ユースケース図）。担い手は、対象のない分類のケースで、種類は、そのケースに付ける",
+          "body": "担い手の種類の語彙（ユースケース図）。担い手は、対象のない分類のケースで、種類は、そのケースに付ける",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "decorator",
+            "name": "prd.actor.human",
+            "description": {
+              "summary": "人が、呼び出す",
+              "body": "人が、呼び出す",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 75,
+                "col": 5
+              },
+              "end": {
+                "line": 76,
+                "col": 39
+              }
+            },
+            "params": [],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "prd.actor.bot",
+            "description": {
+              "summary": "機械的な動機で、呼び出す（外の仕組みからの知らせ、時刻で動く処理）",
+              "body": "機械的な動機で、呼び出す（外の仕組みからの知らせ、時刻で動く処理）",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 79,
+                "col": 5
+              },
+              "end": {
+                "line": 80,
+                "col": 37
+              }
+            },
+            "params": [],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "prd.actor.ai",
+            "description": {
+              "summary": "生成 AI の判断で、呼び出す",
+              "body": "生成 AI の判断で、呼び出す",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 83,
+                "col": 5
+              },
+              "end": {
+                "line": 84,
+                "col": 36
+              }
+            },
+            "params": [],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          }
+        ]
+      },
+      {
+        "name": "prd.usecase",
+        "description": {
+          "summary": "ユースケースの語彙（ユースケース図）",
+          "body": "ユースケースの語彙（ユースケース図）",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "decorator",
+            "name": "prd.usecase.of",
+            "description": {
+              "summary": "この op は、ユースケース（担い手の、一つの操作）。actors が、行う。",
+              "body": "この op は、ユースケース（担い手の、一つの操作）。actors が、行う。",
+              "params": [
+                {
+                  "name": "actors",
+                  "text": "行う担い手。対象のない分類のケース"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 94,
+                "col": 5
+              },
+              "end": {
+                "line": 95,
+                "col": 51
+              }
+            },
+            "params": [
+              {
+                "name": "actors",
+                "type": {
+                  "kind": "any",
+                  "of": "case",
+                  "case": {
+                    "subject": {
+                      "kind": "never"
+                    }
+                  }
+                },
+                "optional": false,
+                "rest": true
+              }
+            ],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          }
+        ]
+      },
+      {
+        "name": "prd.business",
+        "description": {
+          "summary": "業務フローの語彙（業務フロー図）",
+          "body": "業務フローの語彙（業務フロー図）",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "decorator",
+            "name": "prd.business.flow",
+            "description": {
+              "summary": "この op は、業務フロー。操作の op（ユースケース）を、順に行う",
+              "body": "この op は、業務フロー。操作の op（ユースケース）を、順に行う",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 101,
+                "col": 5
+              },
+              "end": {
+                "line": 102,
+                "col": 25
+              }
+            },
+            "params": [],
+            "fn": true,
+            "targets": [
+              "op"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          }
+        ]
+      },
+      {
+        "name": "fs",
+        "description": {
+          "summary": "ファイルの語彙",
+          "body": "ファイルの語彙",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "decorator",
+            "name": "fs.files",
+            "description": {
+              "summary": "glob に当たるファイルの集まりを状態として持つ。",
+              "body": "glob に当たるファイルの集まりを状態として持つ。",
+              "params": [
+                {
+                  "name": "glob",
+                  "text": "対象のファイルの glob"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/fs/spec/fs.hozo",
+              "start": {
+                "line": 17,
+                "col": 3
+              },
+              "end": {
+                "line": 17,
+                "col": 43
+              }
+            },
+            "params": [
+              {
+                "name": "glob",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "state"
+            ],
+            "caseTargets": [],
+            "entry": false,
+            "hint": false,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
           }
         ]
       },
@@ -16159,862 +17015,6 @@
               }
             ],
             "decidedBy": "none"
-          }
-        ]
-      },
-      {
-        "name": "browser",
-        "description": {
-          "summary": "ブラウザの語彙: ブラウザが持つ状態の置き場と、ページ（名前空間 browser.page）",
-          "body": "ブラウザの語彙: ブラウザが持つ状態の置き場と、ページ（名前空間 browser.page）",
-          "params": [],
-          "throws": [],
-          "see": []
-        },
-        "decls": [
-          {
-            "kind": "decorator",
-            "name": "browser.localStorage",
-            "description": {
-              "summary": "この状態をブラウザの localStorage が持つ",
-              "body": "この状態をブラウザの localStorage が持つ",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/browser.hozo",
-              "start": {
-                "line": 4,
-                "col": 3
-              },
-              "end": {
-                "line": 4,
-                "col": 36
-              }
-            },
-            "params": [],
-            "fn": false,
-            "targets": [
-              "state"
-            ],
-            "caseTargets": [],
-            "entry": false,
-            "hint": false,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          }
-        ]
-      },
-      {
-        "name": "browser.page",
-        "description": {
-          "summary": "ページの語彙: URL から決まる状態、ルート、ダイアログ、操作",
-          "body": "ページの語彙: URL から決まる状態、ルート、ダイアログ、操作",
-          "params": [],
-          "throws": [],
-          "see": []
-        },
-        "decls": [
-          {
-            "kind": "exception",
-            "name": "browser.page.Aborted",
-            "description": {
-              "summary": "ダイアログが閉じられた",
-              "body": "ダイアログが閉じられた",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/browser.hozo",
-              "start": {
-                "line": 9,
-                "col": 5
-              },
-              "end": {
-                "line": 9,
-                "col": 23
-              }
-            },
-            "params": []
-          },
-          {
-            "kind": "scalar",
-            "name": "browser.page.Route",
-            "description": {
-              "summary": "ルートの位置（path と params）",
-              "body": "ルートの位置（path と params）",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/browser.hozo",
-              "start": {
-                "line": 12,
-                "col": 5
-              },
-              "end": {
-                "line": 12,
-                "col": 33
-              }
-            },
-            "base": {
-              "kind": "core",
-              "name": "string"
-            }
-          },
-          {
-            "kind": "model",
-            "name": "browser.page.Query",
-            "description": {
-              "summary": "URL のクエリ。名前から、値の並びを引く",
-              "body": "URL のクエリ。名前から、値の並びを引く",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/browser.hozo",
-              "start": {
-                "line": 15,
-                "col": 5
-              },
-              "end": {
-                "line": 15,
-                "col": 46
-              }
-            },
-            "fields": [],
-            "index": {
-              "name": "name",
-              "key": {
-                "kind": "core",
-                "name": "string"
-              },
-              "value": {
-                "kind": "array",
-                "of": {
-                  "kind": "core",
-                  "name": "string"
-                }
-              },
-              "span": {
-                "file": "hozo:vocab/browser.hozo",
-                "start": {
-                  "line": 15,
-                  "col": 19
-                },
-                "end": {
-                  "line": 15,
-                  "col": 44
-                }
-              }
-            }
-          },
-          {
-            "kind": "decorator",
-            "name": "browser.page.path",
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/browser.hozo",
-              "start": {
-                "line": 17,
-                "col": 5
-              },
-              "end": {
-                "line": 17,
-                "col": 30
-              }
-            },
-            "params": [],
-            "fn": false,
-            "targets": [
-              "state"
-            ],
-            "caseTargets": [],
-            "entry": false,
-            "hint": false,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          },
-          {
-            "kind": "decorator",
-            "name": "browser.page.query",
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/browser.hozo",
-              "start": {
-                "line": 18,
-                "col": 5
-              },
-              "end": {
-                "line": 18,
-                "col": 31
-              }
-            },
-            "params": [],
-            "fn": false,
-            "targets": [
-              "state"
-            ],
-            "caseTargets": [],
-            "entry": false,
-            "hint": false,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          },
-          {
-            "kind": "decorator",
-            "name": "browser.page.route",
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/browser.hozo",
-              "start": {
-                "line": 19,
-                "col": 5
-              },
-              "end": {
-                "line": 20,
-                "col": 80
-              }
-            },
-            "params": [
-              {
-                "name": "path",
-                "type": {
-                  "kind": "type",
-                  "types": [
-                    {
-                      "kind": "core",
-                      "name": "string"
-                    }
-                  ]
-                },
-                "optional": false,
-                "rest": false
-              },
-              {
-                "name": "from",
-                "type": {
-                  "kind": "any",
-                  "of": "state"
-                },
-                "optional": true,
-                "rest": false
-              },
-              {
-                "name": "onInvalid",
-                "type": {
-                  "kind": "any",
-                  "of": "effect"
-                },
-                "optional": true,
-                "rest": false
-              }
-            ],
-            "fn": true,
-            "targets": [
-              "op"
-            ],
-            "caseTargets": [],
-            "entry": true,
-            "hint": false,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          },
-          {
-            "kind": "decorator",
-            "name": "browser.page.dialog",
-            "description": {
-              "summary": "ダイアログで入力を待つ。component はコンポーネントの実装の名前（例: \"YamadaWarrantyModal\"）。\nどの実装を指すかは展開器が解決する（表層は責務外）。",
-              "body": "ダイアログで入力を待つ。component はコンポーネントの実装の名前（例: \"YamadaWarrantyModal\"）。\nどの実装を指すかは展開器が解決する（表層は責務外）。",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/browser.hozo",
-              "start": {
-                "line": 25,
-                "col": 5
-              },
-              "end": {
-                "line": 25,
-                "col": 60
-              }
-            },
-            "params": [
-              {
-                "name": "component",
-                "type": {
-                  "kind": "type",
-                  "types": [
-                    {
-                      "kind": "core",
-                      "name": "string"
-                    }
-                  ]
-                },
-                "optional": false,
-                "rest": false
-              }
-            ],
-            "fn": true,
-            "targets": [
-              "op"
-            ],
-            "caseTargets": [],
-            "entry": false,
-            "hint": false,
-            "repeatable": false,
-            "throws": [
-              {
-                "exceptions": [
-                  "browser.page.Aborted"
-                ],
-                "relations": []
-              }
-            ],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          },
-          {
-            "kind": "decorator",
-            "name": "browser.page.fallback",
-            "description": {
-              "summary": "error を受けて、ページの VM の代わりに view のアームを描画する（URL は変わらない。view の型の規則は §11.2）",
-              "body": "error を受けて、ページの VM の代わりに view のアームを描画する（URL は変わらない。view の型の規則は §11.2）",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/browser.hozo",
-              "start": {
-                "line": 27,
-                "col": 5
-              },
-              "end": {
-                "line": 27,
-                "col": 90
-              }
-            },
-            "params": [
-              {
-                "name": "error",
-                "type": {
-                  "kind": "any",
-                  "of": "exception"
-                },
-                "optional": false,
-                "rest": false
-              },
-              {
-                "name": "view",
-                "type": {
-                  "kind": "any",
-                  "of": "model"
-                },
-                "optional": false,
-                "rest": false
-              }
-            ],
-            "fn": true,
-            "targets": [
-              "op"
-            ],
-            "caseTargets": [],
-            "entry": false,
-            "hint": false,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [
-              {
-                "exceptions": [
-                  "$param:error"
-                ],
-                "mode": "recovers"
-              }
-            ],
-            "reads": [],
-            "effects": []
-          },
-          {
-            "kind": "decorator",
-            "name": "browser.page.interaction",
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/browser.hozo",
-              "start": {
-                "line": 28,
-                "col": 5
-              },
-              "end": {
-                "line": 28,
-                "col": 63
-              }
-            },
-            "params": [
-              {
-                "name": "page",
-                "type": {
-                  "kind": "any",
-                  "of": "op"
-                },
-                "optional": false,
-                "rest": false
-              },
-              {
-                "name": "when",
-                "type": {
-                  "kind": "any",
-                  "of": "variant"
-                },
-                "optional": false,
-                "rest": false
-              }
-            ],
-            "fn": true,
-            "targets": [
-              "op"
-            ],
-            "caseTargets": [],
-            "entry": false,
-            "hint": false,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          }
-        ]
-      },
-      {
-        "name": "fs",
-        "description": {
-          "summary": "ファイルの語彙",
-          "body": "ファイルの語彙",
-          "params": [],
-          "throws": [],
-          "see": []
-        },
-        "decls": [
-          {
-            "kind": "decorator",
-            "name": "fs.files",
-            "description": {
-              "summary": "glob に当たるファイルの集まりを状態として持つ。",
-              "body": "glob に当たるファイルの集まりを状態として持つ。",
-              "params": [
-                {
-                  "name": "glob",
-                  "text": "対象のファイルの glob"
-                }
-              ],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/fs.hozo",
-              "start": {
-                "line": 8,
-                "col": 3
-              },
-              "end": {
-                "line": 8,
-                "col": 43
-              }
-            },
-            "params": [
-              {
-                "name": "glob",
-                "type": {
-                  "kind": "type",
-                  "types": [
-                    {
-                      "kind": "core",
-                      "name": "string"
-                    }
-                  ]
-                },
-                "optional": false,
-                "rest": false
-              }
-            ],
-            "fn": false,
-            "targets": [
-              "state"
-            ],
-            "caseTargets": [],
-            "entry": false,
-            "hint": false,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          }
-        ]
-      },
-      {
-        "name": "prd",
-        "description": {
-          "summary": "製品の要求（PRD）の語彙: 要求を指す印と、担い手（prd.actor）、ユースケース（prd.usecase）、業務フロー（prd.business）",
-          "body": "製品の要求（PRD）の語彙: 要求を指す印と、担い手（prd.actor）、ユースケース（prd.usecase）、業務フロー（prd.business）",
-          "params": [],
-          "throws": [],
-          "see": []
-        },
-        "decls": [
-          {
-            "kind": "decorator",
-            "name": "prd.ref",
-            "description": {
-              "summary": "この宣言は、この要求のためのもの（要求の文書、要求トレーサビリティマトリクス）。要求は、対象のない分類のケース。",
-              "body": "この宣言は、この要求のためのもの（要求の文書、要求トレーサビリティマトリクス）。要求は、対象のない分類のケース。",
-              "params": [
-                {
-                  "name": "requirements",
-                  "text": "指す要求。対象のない分類のケース"
-                }
-              ],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/prd.hozo",
-              "start": {
-                "line": 8,
-                "col": 3
-              },
-              "end": {
-                "line": 9,
-                "col": 88
-              }
-            },
-            "params": [
-              {
-                "name": "requirements",
-                "type": {
-                  "kind": "any",
-                  "of": "case",
-                  "case": {
-                    "subject": {
-                      "kind": "never"
-                    }
-                  }
-                },
-                "optional": false,
-                "rest": true
-              }
-            ],
-            "fn": false,
-            "targets": [
-              "op",
-              "model",
-              "state",
-              "effect",
-              "read"
-            ],
-            "caseTargets": [],
-            "entry": false,
-            "hint": true,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          }
-        ]
-      },
-      {
-        "name": "prd.actor",
-        "description": {
-          "summary": "担い手の種類の語彙（ユースケース図）。担い手は、対象のない分類のケースで、種類は、そのケースに付ける",
-          "body": "担い手の種類の語彙（ユースケース図）。担い手は、対象のない分類のケースで、種類は、そのケースに付ける",
-          "params": [],
-          "throws": [],
-          "see": []
-        },
-        "decls": [
-          {
-            "kind": "decorator",
-            "name": "prd.actor.human",
-            "description": {
-              "summary": "人が、呼び出す",
-              "body": "人が、呼び出す",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/prd.hozo",
-              "start": {
-                "line": 14,
-                "col": 5
-              },
-              "end": {
-                "line": 15,
-                "col": 39
-              }
-            },
-            "params": [],
-            "fn": false,
-            "targets": [
-              "case"
-            ],
-            "caseTargets": [
-              {
-                "subject": {
-                  "kind": "never"
-                }
-              }
-            ],
-            "entry": false,
-            "hint": true,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          },
-          {
-            "kind": "decorator",
-            "name": "prd.actor.bot",
-            "description": {
-              "summary": "機械的な動機で、呼び出す（外の仕組みからの知らせ、時刻で動く処理）",
-              "body": "機械的な動機で、呼び出す（外の仕組みからの知らせ、時刻で動く処理）",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/prd.hozo",
-              "start": {
-                "line": 18,
-                "col": 5
-              },
-              "end": {
-                "line": 19,
-                "col": 37
-              }
-            },
-            "params": [],
-            "fn": false,
-            "targets": [
-              "case"
-            ],
-            "caseTargets": [
-              {
-                "subject": {
-                  "kind": "never"
-                }
-              }
-            ],
-            "entry": false,
-            "hint": true,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          },
-          {
-            "kind": "decorator",
-            "name": "prd.actor.ai",
-            "description": {
-              "summary": "生成 AI の判断で、呼び出す",
-              "body": "生成 AI の判断で、呼び出す",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/prd.hozo",
-              "start": {
-                "line": 22,
-                "col": 5
-              },
-              "end": {
-                "line": 23,
-                "col": 36
-              }
-            },
-            "params": [],
-            "fn": false,
-            "targets": [
-              "case"
-            ],
-            "caseTargets": [
-              {
-                "subject": {
-                  "kind": "never"
-                }
-              }
-            ],
-            "entry": false,
-            "hint": true,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          }
-        ]
-      },
-      {
-        "name": "prd.usecase",
-        "description": {
-          "summary": "ユースケースの語彙（ユースケース図）",
-          "body": "ユースケースの語彙（ユースケース図）",
-          "params": [],
-          "throws": [],
-          "see": []
-        },
-        "decls": [
-          {
-            "kind": "decorator",
-            "name": "prd.usecase.of",
-            "description": {
-              "summary": "この op は、ユースケース（担い手の、一つの操作）。actors が、行う。",
-              "body": "この op は、ユースケース（担い手の、一つの操作）。actors が、行う。",
-              "params": [
-                {
-                  "name": "actors",
-                  "text": "行う担い手。対象のない分類のケース"
-                }
-              ],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/prd.hozo",
-              "start": {
-                "line": 33,
-                "col": 5
-              },
-              "end": {
-                "line": 34,
-                "col": 51
-              }
-            },
-            "params": [
-              {
-                "name": "actors",
-                "type": {
-                  "kind": "any",
-                  "of": "case",
-                  "case": {
-                    "subject": {
-                      "kind": "never"
-                    }
-                  }
-                },
-                "optional": false,
-                "rest": true
-              }
-            ],
-            "fn": true,
-            "targets": [
-              "op"
-            ],
-            "caseTargets": [],
-            "entry": false,
-            "hint": true,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
-          }
-        ]
-      },
-      {
-        "name": "prd.business",
-        "description": {
-          "summary": "業務フローの語彙（業務フロー図）",
-          "body": "業務フローの語彙（業務フロー図）",
-          "params": [],
-          "throws": [],
-          "see": []
-        },
-        "decls": [
-          {
-            "kind": "decorator",
-            "name": "prd.business.flow",
-            "description": {
-              "summary": "この op は、業務フロー。操作の op（ユースケース）を、順に行う",
-              "body": "この op は、業務フロー。操作の op（ユースケース）を、順に行う",
-              "params": [],
-              "throws": [],
-              "see": []
-            },
-            "decorators": [],
-            "span": {
-              "file": "hozo:vocab/prd.hozo",
-              "start": {
-                "line": 40,
-                "col": 5
-              },
-              "end": {
-                "line": 41,
-                "col": 25
-              }
-            },
-            "params": [],
-            "fn": true,
-            "targets": [
-              "op"
-            ],
-            "caseTargets": [],
-            "entry": false,
-            "hint": true,
-            "repeatable": false,
-            "throws": [],
-            "outerThrows": [],
-            "catches": [],
-            "reads": [],
-            "effects": []
           }
         ]
       }

@@ -170,7 +170,7 @@ var overrides = map[string]any{
 var descriptions = map[string]string{
 	"Program":              "IR 全体（docs/ir.md「Program」）。namespaces の先頭はグローバル（name \"\"）。",
 	"Namespace":            "一つの名前空間（docs/ir.md「Program」）。name は FQN。decls は出現順。",
-	"Span":                 "宣言や文の位置（docs/ir.md「Program」）。file はユーザーのファイルの相対パスか hozo:vocab/... か hozo:plugin/...。",
+	"Span":                 "宣言や文の位置（docs/ir.md「Program」）。file はユーザーのファイルの相対パスか hozo:plugin/...。",
 	"Pos":                  "ファイルの中の位置（docs/ir.md「Program」）。1 始まり。col はコードポイント数。",
 	"Doc":                  "DocComment の内容（docs/ir.md「Doc」）。",
 	"DocParam":             "Doc の @param（docs/ir.md「Doc」）。",

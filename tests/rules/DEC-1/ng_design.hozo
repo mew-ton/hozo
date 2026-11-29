@@ -1,4 +1,4 @@
-// DEC-1: 設計の図の語彙（docs/vocab.md「設計の図の語彙」）を、付けられない先に付けた
+// DEC-1: 設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）を、付けられない先に付けた
 namespace a {
   model Order { id: string; }
   state orders: list<Order>;

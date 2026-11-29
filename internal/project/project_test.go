@@ -124,7 +124,7 @@ func TestDesignCorpus(t *testing.T) {
 	// Files は Sources のすべてと、語彙のファイル
 	if len(p.Units) != 4 || p.Units[0].Namespace != "server" || p.Units[0].Language != "go" || p.Units[0].Base != "go" ||
 		len(p.Units[0].Transpilers) != 1 || p.Units[0].Transpilers[0].Name != "go" || p.Units[0].Transpilers[0].Plugin.Name != "go" ||
-		!strings.HasPrefix(strings.Join(p.Units[0].Files, ","), "client.hozo,server.hozo,hozo:plugin/db/") {
+		!strings.HasPrefix(strings.Join(p.Units[0].Files, ","), "client.hozo,server.hozo,hozo:plugin/browser/") {
 		t.Fatalf("Units = %+v", p.Units)
 	}
 	views := p.Views()
@@ -451,7 +451,7 @@ func TestPluginAnswers(t *testing.T) {
 		t.Error("使うプラグインの語彙 hozo:plugin/chk/v.hozo が読まれていない")
 	}
 	// 語彙のファイルは、どの単位の Files にも入る（in によらず、いつも合ったものとして扱う。docs/config.md「in」）
-	if files := strings.Join(p.Units[1].Files, ","); !strings.Contains(files, "hozo:plugin/chk/v.hozo") || !strings.Contains(files, "hozo:vocab/prd.hozo") {
+	if files := strings.Join(p.Units[1].Files, ","); !strings.Contains(files, "hozo:plugin/chk/v.hozo") {
 		t.Errorf("Units[1].Files = %v", files)
 	}
 
@@ -937,9 +937,11 @@ func TestUnitIn(t *testing.T) {
 	fakePlugin(t, dir, "t", "go", "", okResult, 0)
 	write(t, filepath.Join(dir, "shop", "api.hozo"), "namespace shop {\n  model Item { id: string; }\n  fn open(item: Item);\n}\n")
 	// batch.hozo は同じ名前空間 shop の続きと、子の名前空間 shop.jobs。検査は in によらず全体に掛かる（Item を参照できる）
+	// 語彙のファイル（語彙を配るだけのプラグイン fs を、設定の vocabularies で読む）
+	vocabtest.Install(t, filepath.Join(dir, "plugins"), "fs")
 	write(t, filepath.Join(dir, "shop", "batch.hozo"), "namespace shop {\n  fn nightly(item: Item);\n}\nnamespace shop.jobs {\n  fn sweep();\n}\n")
 	in := func(globs string) string {
-		return pluginDirs + "[[emit]]\nin = [" + globs + "]\nnamespace = \"shop\"\ntranspilers = [\"t\"]\nout = \"gen/api\"\n" + unit("shop", "gen/all")
+		return "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"fs\"]\n\n" + "[[emit]]\nin = [" + globs + "]\nnamespace = \"shop\"\ntranspilers = [\"t\"]\nout = \"gen/api\"\n" + unit("shop", "gen/all")
 	}
 	write(t, filepath.Join(dir, "hozo.toml"), in(`"shop/api.hozo"`))
 	p := Load(dir, "", nil)
@@ -956,7 +958,7 @@ func TestUnitIn(t *testing.T) {
 	if got := userFiles(p.Units[1].Files); got != "shop/api.hozo,shop/batch.hozo" {
 		t.Errorf("Units[1].Files = %v（in を省けば読み込んだすべてのファイル）", got)
 	}
-	if all := strings.Join(p.Units[0].Files, ","); !strings.HasPrefix(all, "shop/api.hozo,hozo:vocab/") || !strings.Contains(all, "hozo:vocab/prd.hozo") {
+	if all := strings.Join(p.Units[0].Files, ","); all != "shop/api.hozo,hozo:plugin/fs/spec/fs.hozo" {
 		t.Errorf("Units[0].Files = %v（語彙のファイルがない）", all)
 	}
 	views := p.Views()

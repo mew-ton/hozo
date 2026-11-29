@@ -195,7 +195,6 @@ func LoadWith(opts Options) *Project {
 	for _, s := range srcs {
 		add(s.path, s.content)
 	}
-	vocab.AddTo(add)
 	for _, pl := range p.vocabularyPlugins() {
 		if len(pl.Manifest.Vocabulary) == 0 {
 			continue

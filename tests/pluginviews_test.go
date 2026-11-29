@@ -147,7 +147,7 @@ func TestPluginSpecFixtures(t *testing.T) {
 				}
 				// 設定は、語彙のプラグインの語彙を読むことだけを言う（docs/vocab.md「読み込み」）。単位は、置かない
 				vocabtest.Install(t, filepath.Join(root, "plugins"), vocabtest.Names...)
-				config := "[hozo]\nsources = [\"*.hozo\"]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n"
+				config := "[hozo]\nsources = [\"*.hozo\"]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"browser\", \"db\", \"design\", \"fs\", \"http\", \"valid\"]\n"
 				if err := os.WriteFile(filepath.Join(root, "hozo.toml"), []byte(config), 0o644); err != nil {
 					t.Fatal(err)
 				}

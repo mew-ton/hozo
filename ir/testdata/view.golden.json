@@ -28,7 +28,7 @@
   "files": [
     "browser.hozo",
     "server.hozo",
-    "hozo:vocab/http.hozo"
+    "hozo:plugin/http/spec/http.hozo"
   ],
   "namespaces": {
     "browser": [

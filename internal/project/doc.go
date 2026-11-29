@@ -5,7 +5,7 @@
 //     CFG-* の診断を除く（言語サーバーの「設定なしで動く」のため。CLI 側で CFG-7 にするのは internal/app）。
 //     入っているプラグインのマニフェストを探して読み、各単位の transpilers の名前をトランスパイラに解決する
 //     （docs/plugin-protocol.md「探索」、docs/config.md「単位」。CFG-11 / CFG-14〜CFG-16、MAN-*）。
-//  2. 標準の語彙、使うプラグインの語彙、[hozo].sources のファイル（docs/vocab.md「読み込み」）を読み、解析する。
+//  2. プラグインの語彙、[hozo].sources のファイル（docs/vocab.md「読み込み」）を読み、解析する。
 //     sources はルートからの glob で、各単位の out の下と plugin_dirs の下は常に除く（docs/config.md「形」）。
 //     読んだファイルに各単位の in を照らす（docs/config.md「in」。CFG-18）。
 //  3. 解決・正規化（internal/sema）と検査（internal/check）。CFG-6 はマニフェストが要るのでここで出す。

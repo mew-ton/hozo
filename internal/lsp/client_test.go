@@ -194,12 +194,13 @@ func (c *testClient) initializeWith(root string, caps protocol.ClientCapabilitie
 	return res, c.syncDiagnostics()
 }
 
-// syncDiagnostics は、軽い要求を一つ送り、その応答までに届いた publishDiagnostics を URI ごとに集める。
+// syncDiagnostics は、軽い要求を一つ送り、その応答までに届いた publishDiagnostics を URI ごとに集める。要求は、どのプロジェクトにもない
+// 語彙のファイルの hozo/vocabulary（応答は、誤り「unknown vocabulary」。待つのは、応答が返ることだけ）。
 func (c *testClient) syncDiagnostics() map[string][]protocol.Diagnostic {
 	c.t.Helper()
-	r := c.call(protocol.MethodVocabulary, protocol.VocabularyParams{URI: "hozo:vocab/prd.hozo"})
-	if r.Error != nil {
-		c.t.Fatalf("sync: %v", r.Error)
+	r := c.call(protocol.MethodVocabulary, protocol.VocabularyParams{URI: "hozo:plugin/sync/none.hozo"})
+	if r.Error == nil {
+		c.t.Fatalf("sync: ない語彙のファイルの hozo/vocabulary が、誤りを返さなかった")
 	}
 	out := map[string][]protocol.Diagnostic{}
 	for len(c.pending) > 0 {
@@ -301,7 +302,10 @@ func standInPlugins(t *testing.T) string {
 				if m == nil {
 					t.Fatalf("%s のマニフェストを読めない: %+v", e.Name(), diags)
 				}
-				fakeplugin.Place(t, m.WasmPath(filepath.Join(dir, e.Name())))
+				// 本体を持たないプラグイン（語彙を配るだけ）には、置かない
+				if m.Wasm != "" {
+					fakeplugin.Place(t, m.WasmPath(filepath.Join(dir, e.Name())))
+				}
 				// マニフェストの vocabulary の語彙（下のディレクトリにあるもの: spec/http.hozo など）も、写す
 				for _, rel := range m.Vocabulary {
 					writeFile(t, filepath.Join(dir, e.Name(), filepath.FromSlash(rel)), readFile(t, filepath.Join(repo, e.Name(), filepath.FromSlash(rel))))
@@ -438,10 +442,10 @@ func codes(diags []protocol.Diagnostic) []string {
 	return out
 }
 
-// useVocabularies は、root のプロジェクトが、語彙のプラグインの語彙（db、http、valid）を読めるようにする: 語彙を配るだけのプラグインを
-// root/plugins に置き、設定に [hozo].vocabularies を書く（docs/vocab.md「読み込み」。設定のないプロジェクトは、同梱の語彙しか読まない）。
+// useVocabularies は、root のプロジェクトが、語彙のプラグインの語彙を読めるようにする: 語彙を配るだけのプラグインを
+// root/plugins に置き、設定に [hozo].vocabularies を書く（docs/vocab.md「読み込み」。設定のないプロジェクトは、語彙を読まない）。
 func useVocabularies(t *testing.T, root string) {
 	t.Helper()
 	vocabtest.Install(t, filepath.Join(root, "plugins"), vocabtest.Names...)
-	writeFile(t, filepath.Join(root, "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n")
+	writeFile(t, filepath.Join(root, "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"browser\", \"db\", \"design\", \"fs\", \"http\", \"valid\"]\n")
 }
