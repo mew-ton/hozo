@@ -1,13 +1,6 @@
 package ir
 
-import (
-	"bytes"
-	"encoding/json"
-	"fmt"
-	"strconv"
-
-	"github.com/mew-ton/hozo/runtime"
-)
+import "fmt"
 
 // このファイルは、宣言（union Decl のアーム）を、Program から引く口。Program の宣言は、値（Model、Op など）で、ポインタではない
 // （plugins/language/spec/ir.hozo の union Decl）。取り出した宣言は、写し: 書き換えても、Program には、反映しない。
@@ -121,105 +114,6 @@ func (p *Program) IndexOf(t Type) *ModelIndex {
 	}
 	return nil
 }
-
-// KindOf は、印 kind で見分ける union の値 v（宣言、呼び出し先、リテラル）の、JSON での印（"model"、"op"、"string" など）。
-func KindOf(v any) string {
-	switch v.(type) {
-	case Model:
-		return "model"
-	case Scalar:
-		return "scalar"
-	case Union:
-		return "union"
-	case State:
-		return "state"
-	case Exception:
-		return "exception"
-	case Effect:
-		return "effect"
-	case Read:
-		return "read"
-	case Classify:
-		return "classify"
-	case Decorator:
-		return "decorator"
-	case Op:
-		return "op"
-	case OpCallee:
-		return "op"
-	case ReadCallee:
-		return "read"
-	case EffectCallee:
-		return "effect"
-	case ProceedCallee:
-		return "proceed"
-	case StringLiteral:
-		return "string"
-	case IntLiteral:
-		return "int"
-	case FloatLiteral:
-		return "float"
-	case BooleanLiteral:
-		return "boolean"
-	case DurationLiteral:
-		return "duration"
-	}
-	panic(fmt.Sprintf("ir: KindOf が知らない値 %T", v))
-}
-
-// Text は、値 v の文字列: 決まった値（CoreString など）は、JSON での値。型（Type）、reads と effects の要素、呼び出し先は、その表示。
-func Text(v any) string { return v.(fmt.Stringer).String() }
-
-// Opt は、文字列 s を、省略可能な項目に入れる形にする: 空なら、ない（nil）。
-func Opt(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
-}
-
-// Val は、省略可能な文字列の項目 p の値。なければ ""。
-func Val(p *string) string {
-	if p == nil {
-		return ""
-	}
-	return *p
-}
-
-// Parse は、文字列 s を、決まった値の集まり T（CoreName、Operation など）の値にする。その値がなければ ok は偽。
-func Parse[T any](s string) (v T, ok bool) {
-	err := runtime.UnmarshalJSON([]byte(strconv.Quote(s)), &v)
-	return v, err == nil
-}
-
-// MustParse は、文字列 s を、決まった値の集まり T の値にする。その値がなければ、panic する（文法が、値を決めている所で使う）。
-func MustParse[T any](s string) T {
-	v, ok := Parse[T](s)
-	if !ok {
-		panic(fmt.Sprintf("ir: %T に、値 %q は、ない", v, s))
-	}
-	return v
-}
-
-// Marshal は、IR の値 v を、docs/ir.md「JSON」の形の JSON にする。IR の型（と、IR の型を項目に持つ型）は、encoding/json ではなく、
-// これで書く: union の見分けの印（kind）と、決まった値は、言語の基底の読み書き（パッケージ runtime）が、仕様のとおりに出す。
-func Marshal(v any) ([]byte, error) { return runtime.MarshalJSON(v) }
-
-// MarshalIndent は、Marshal の結果を、字下げしたもの（encoding/json の MarshalIndent と同じ字下げ）。
-func MarshalIndent(v any, prefix, indent string) ([]byte, error) {
-	data, err := runtime.MarshalJSON(v)
-	if err != nil {
-		return nil, err
-	}
-	var out bytes.Buffer
-	if err := json.Indent(&out, data, prefix, indent); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
-}
-
-// Unmarshal は、docs/ir.md「JSON」の形の JSON を、dst（ポインタ）の指す先に読む。IR の型は、encoding/json ではなく、これで読む。
-func Unmarshal(data []byte, dst any) error { return runtime.UnmarshalJSON(data, dst) }
 
 // Replace は、Program の、d と同じ FQN の宣言を、d に置き換える。その FQN の宣言がなければ、何もせず、false。
 // 取り出した宣言（写し）に書いたことを、Program に反映するには、これで戻す。
