@@ -1,7 +1,7 @@
 // 語彙 db（決定 D807、D815、D817、D819）。**持ち主は、このファイル**: 語彙のプラグイン db が、マニフェストの vocabulary で配る
 // （読み込みの規則は docs/vocab.md「読み込み」）。名前空間は二つ。
 //   - db: 語彙の宣言（デコレータ）と、その意味。語彙を使う仕様が読む。
-//   - db.contracts: 語彙 db を実装するトランスパイラが、振る舞いで満たす約束（保存の上の約束）。実装するプラグイン（SQLite と Go は
+//   - db.contracts: 語彙 db を実装するトランスパイラが、振る舞いで満たす約束（保存の上の約束: read と効果が、表に何をするか）。実装するプラグイン（SQLite と Go は
 //     go-sqlite）のプロジェクトが、要求ごとの、テストの入れ物の口を作って、満たす。語彙を使うだけの仕様は、使わない。
 // 実装するプラグインの仕様（plugins/go-sqlite/spec/go-sqlite.hozo）は、ここの意味の上に、その保存先と言語での具体の意味を重ねる。
 // どの状態が表かと、書いたものの整合の検査は docs/plugin-db.md。
@@ -47,13 +47,13 @@
 // ```
 //
 // - **デコレータは、宣言がすでに言っていることを、もう一度言わない**（`docs/requirements.md`「出力を推論しない」）: 表は、`read` なら `reads` の状態、効果なら宛先（`effects` の後ろ）の状態。列は、引数の名前（表の model の、同じ名前のフィールド）。引くものの型は、`read` の結果の型。表を引数でもう一度名指しする書き方（`@db.find(users, "email")`）は、なくした。
-// - **引数が二つ以上なら、どの列も同じ行**（かつ）。`find` と `list` と `delete` に共通。
-// - **`where`** は、引数にならない、決まった値の条件（列 `column` が、リテラル `value` と同じ）。`find` か `list` を付けた `read` に、いくつでも足せる（`@repeatable`）。引数の条件と合わせて、どれも満たす行。
-// - **`latest`** は、並べ方。`list` に足せば、列 `column` の新しい順（付けていない `list` は、足した順）。`find` に足せば、条件に合う行のうち、いちばん新しい一行。
+// - **`where`** は、引数にならない、決まった値の条件。`find` か `list` を付けた `read` に、いくつでも足せる（`@repeatable`）。
+// - **`latest`** は、並べ方。`find` か `list` を付けた `read` に足す。
 // - **`find`** は、一行に決まるものでなければならない（決まるかどうかの確かめ方は `docs/plugin-db.md`「read」）。
 // - **`insert`** は宛先が `<状態>.post`、**`update`** は `<状態>.put`、**`delete`** は `<状態>.delete` の効果に付ける。`insert` と `update` の効果の引数は、表の model の行一つ。
-// - **`conflict`** は、`insert` か `update` の効果に足す（決定 D353）。その効果が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、名指しした例外を投げる（`@db.insert @db.conflict(EmailTaken) effect fn createUser(user: User): throws EmailTaken effects users.post;`）。例外は、効果ごとに一つで、その効果の `throws` にあり、引数を持たないもの。引数を持つ例外を投げる効果と、制約ごとに例外を分ける効果は、デコレータを付けずに、人が書く。
+// - **`conflict`** は、`insert` か `update` の効果に足す（決定 D353）。例外は、効果ごとに一つで、その効果の `throws` にあり、引数を持たないもの。引数を持つ例外を投げる効果と、制約ごとに例外を分ける効果は、デコレータを付けずに、人が書く。
 // - **`transaction`** は、op に付ける。その op が DB にすることが、一つのトランザクションで起きる。op のデコレータなので、op の中身は決めず、中身の前後に処理を足すだけ（継ぎ目。`docs/config.md`「継ぎ目」）。失敗したときと、入れ子のときの約束の持ち主は、`plugins/db/spec/db.hozo` の `Storage.Atomic`。どこまでがトランザクションに入るかと、それをどう実現するかは、語彙を読むトランスパイラが決める（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）。
+// - **それぞれのデコレータが、保存先に何をするか**（どの行を引くか、足すか、書き換えるか、消すか）の持ち主は、約束の分類 `db.contracts.Storage` のケース（このファイルの名前空間 `db.contracts`）。
 // - 等しいかどうかでない比較、件数と位置、二つ以上の列での並べ方は、この語彙では言えない。その `read` か効果には `db` のデコレータを付けず、人が書く。
 
 namespace db {
@@ -112,6 +112,52 @@ namespace db {
      * （SQL、メソッドの形）は、そのトランスパイラの仕様が決める。
      */
     classify Storage of never {
+      /**
+       * `@db.find` の read。reads の状態の表から、条件に合う一行を引く。なければ、ない。
+       *
+       * 条件は、引数（引数の名前の列が、引数の値と同じ）と、`@db.where`（Storage.Where）。二つ以上あれば、どれも満たす行。`@db.latest` が付いていれば、Storage.Latest。値と列の比べ方は、Storage.Match。
+       */
+      Find;
+
+      /**
+       * `@db.list` の read。reads の状態の表から、条件に合う行を、すべて引く。条件が一つもなければ、すべての行。並びは、足した順（`@db.latest` が付いていれば、Storage.Latest）。
+       *
+       * 条件は、Storage.Find と同じ。
+       */
+      List;
+
+      /**
+       * `@db.where(column, value)`。条件を足す: 列 column が、リテラル value と同じ。引数の条件と、ほかの `@db.where` と合わせて、どれも満たす行。
+       */
+      Where;
+
+      /**
+       * `@db.latest(column)`。並べ方: 列 column の新しい順。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。
+       */
+      Latest;
+
+      /**
+       * `@db.insert` の効果。宛先の状態の表に、引数の行を足す。
+       */
+      Insert;
+
+      /**
+       * `@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。
+       */
+      Update;
+
+      /**
+       * `@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.Match。
+       */
+      Delete;
+
+      /**
+       * `@db.conflict(error)`。付けた効果（`@db.insert` か `@db.update`）が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、例外 error を投げる。当たらなければ、付けていない効果と同じ。
+       *
+       * このケースの細部は、決定 D353 が決めた。
+       */
+      Conflict;
+
       /**
        * 条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。
        *

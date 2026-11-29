@@ -189,6 +189,7 @@
 | TS の基底が、テストの対応表を出し、`coverage` を読むこと（vitest などの、カバレッジの形）。TS の基底そのものが、まだない（`requirements.md`「段階」の 5）。SDK（`sdk/ts`）は、型と、direction を持っている | 設計 | `plugin-protocol.md`「coverage」 |
 | 基底が、`disjoint` を、並列に出す形を足すとき: 既定を直列にし、並列は、オプションで選ぶ形にするか。選んだとき、検査が確かめない二点が、人の責任になることを、オプションの説明に書くか（今の基底 `go` は、直列にだけ出し、オプションを持たない） | 判断 | `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「文」 |
 | 行のケースを変える効果の中身を、`db` の語彙で言えるようにするか（今は DB-17 で、人が書く） | 判断 | この文書「段階を変える書き換え」 |
+| 語彙 `db` の約束（`db.contracts.Storage`）が言っていない細部を、保存先によらない約束にするか: `@db.latest` で、値が同じ行の順と、値のない行の順。`@db.update` と `@db.delete` で、当たる行がないとき。今は、go-sqlite の仕様（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Reads`、`Requirement.Effects`）が決めている | 判断 | `plugins/db/spec/db.hozo` の `Storage.Latest`、`Storage.Update`、`Storage.Delete` |
 | 行を受け取る `@db.delete`（キーが、引数の行と同じ行を消す） | 判断 | `docs/plugin-db.md`「効果」の「未決: 行を受け取る `@db.delete`」 |
 | 引数のない `@db.delete`（今は DB-16） | 判断 | `docs/plugin-db.md`「効果」の「未決: 引数のない `@db.delete`」 |
 | `go-sqlite` が出すメソッドのコメント「行の遷移（<絞り込んだ引数の表示>、<行の遷移の表示>）は、確かめない。」を、直すか: 絞り込んだ引数（効果の前のケース）は、基底が、入口で確かめるようになった（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「効果の入口の確かめ」） | 判断 | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Effects`（「生成するメソッドのコメントは…」の項） |
@@ -402,12 +403,12 @@ classify Gathered of Shipment { Complete; Awaiting: not Complete; }
 - valid（決定 D818）: 制約が、どの値を通すか（言語に依らない約束）は `plugins/valid/spec/valid.hozo` の `valid.contracts.Constraint`、go-valid が出すコードの形と振る舞いは `plugins/go-valid/spec/go-valid.hozo`、マニフェストは、それぞれの `hozo-plugin.toml`。`plugin-valid.md` に残したのは、制約を何に付けられるか（受け付けない書き方）と、値一つの確かめ方と、診断の補足。`plugin-go-valid.md` に残したのは、ほかの相乗りとの約束と、診断の補足。
 - 語彙 `http`、`db`、`valid` の宣言と解説（決定 D819）: `vocab.md` と hozoc の同梱から、語彙のプラグインが配るファイル（`plugins/<語彙>/spec/<語彙>.hozo`）へ。約束の名前空間は `<語彙>.contracts`。
 - 語彙 `prd`、`browser`、`fs` の宣言と解説（決定 D821）: `vocab.md` と hozoc の同梱から、語彙のプラグイン `design`、`browser`、`fs` が配るファイルへ。hozoc が同梱する語彙は、なくなった。
+- 語彙 `db` の、`read` と効果のデコレータの意味（決定 D822）: `plugins/db/spec/db.hozo` の解説から、約束 `db.contracts.Storage` のケース（`Find`、`List`、`Where`、`Latest`、`Insert`、`Update`、`Delete`、`Conflict`）へ。満たすのは、go-sqlite の単体テスト。
 - 検査の規則と診断（決定 D812）: ID、条件、重さ、欠番は、`spec/diagnostics.hozo` と `spec/diagnostics/` の、名前空間 `hozo.diagnostics` の分類のケース。文書に残したのは、規則の背景と、手続きの全体と、なくした規則の経緯。
 
 残り（持ち主が、まだ文書のもの）:
 
 - `plugin-protocol.md`（`spec/plugin.hozo` は写し）、`ir.md`（`spec/ir.hozo` は写し）、`lsp.md` と `editors.md`（`spec/lsp.hozo` は写し）、`tools.md` と `ide-screens.md`（`spec/ide.hozo` は写し）。
-- `db` の `read` と効果のデコレータの意味（`plugins/db/spec/db.hozo`「read と効果」の、`transaction` のほかの行）。保存先に出すトランスパイラが満たす約束として、`plugins/db/spec/db.hozo` の `db.contracts.Storage` のケースにするかは、決めていない。
 
 決めていないこと:
 

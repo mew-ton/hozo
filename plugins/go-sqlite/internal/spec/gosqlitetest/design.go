@@ -125,7 +125,7 @@ type Requirements interface {
 	//
 	// 例（そのユーザーの、いちばん新しい注文。まだ注文がなければ、ない）: `@db.find @db.latest("placedAt") read fn latestOrderOf(userId: type.UserId): type.Order? reads orders;`
 	//
-	// 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `docs/plugin-db.md`「read」。このケースが決めるのは、その `read` を、どの SQL にするか。
+	// 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `docs/plugin-db.md`「read」。どの行を引くか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Find`、`Storage.List`、`Storage.Where`、`Storage.Latest`。このケースが決めるのは、その `read` を、どの SQL にするかと、約束が言っていない細部（値が同じ行の順、値のない行の順）。
 	//
 	// | デコレータ | 出すもの |
 	// |---|---|
@@ -157,7 +157,7 @@ type Requirements interface {
 	// - 例（注文を作る）: `@db.insert effect fn createOrder(order: type.Order): effects orders.post;`
 	// - 例（ログインセッションを消す）: `@db.delete effect fn deleteSession(token: type.Token): effects sessions.delete;`
 	//
-	// 宛先と引数の決まり（どの操作の宛先に付けられるか、引数が何か、効果のデコレータは高々一つ）の持ち主は `docs/plugin-db.md`「効果」。このケースが決めるのは、その効果を、どの SQL にするか。
+	// 宛先と引数の決まり（どの操作の宛先に付けられるか、引数が何か、効果のデコレータは高々一つ）の持ち主は `docs/plugin-db.md`「効果」。表に何をするか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Insert`、`Storage.Update`、`Storage.Delete`、`Storage.Conflict`。このケースが決めるのは、その効果を、どの SQL にするかと、約束が言っていない細部（書き換える行、消す行が、ないとき）。
 	//
 	// | デコレータ | 宛先と引数 | SQL |
 	// |---|---|---|
@@ -504,6 +504,36 @@ type Requirements interface {
 	// 決まりの全文: 約束は plugins/db/spec/db.hozo の Storage.Atomic、SQLite での実現は Requirement.Transaction の「入れ子」
 	// 指している設計: なし
 	NestedRollback(t *testing.T)
+	// Find は、要求 db.contracts.Storage.Find: `@db.find` の read。reads の状態の表から、条件に合う一行を引く。なければ、ない。
+	//
+	// 条件は、引数（引数の名前の列が、引数の値と同じ）と、`@db.where`（Storage.Where）。二つ以上あれば、どれも満たす行。`@db.latest` が付いていれば、Storage.Latest。値と列の比べ方は、Storage.Match。
+	// 指している設計: なし
+	Find(t *testing.T)
+	// List は、要求 db.contracts.Storage.List: `@db.list` の read。reads の状態の表から、条件に合う行を、すべて引く。条件が一つもなければ、すべての行。並びは、足した順（`@db.latest` が付いていれば、Storage.Latest）。
+	//
+	// 条件は、Storage.Find と同じ。
+	// 指している設計: なし
+	List(t *testing.T)
+	// Where は、要求 db.contracts.Storage.Where: `@db.where(column, value)`。条件を足す: 列 column が、リテラル value と同じ。引数の条件と、ほかの `@db.where` と合わせて、どれも満たす行。
+	// 指している設計: なし
+	Where(t *testing.T)
+	// Latest は、要求 db.contracts.Storage.Latest: `@db.latest(column)`。並べ方: 列 column の新しい順。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。
+	// 指している設計: なし
+	Latest(t *testing.T)
+	// Insert は、要求 db.contracts.Storage.Insert: `@db.insert` の効果。宛先の状態の表に、引数の行を足す。
+	// 指している設計: なし
+	Insert(t *testing.T)
+	// Update は、要求 db.contracts.Storage.Update: `@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。
+	// 指している設計: なし
+	Update(t *testing.T)
+	// Delete は、要求 db.contracts.Storage.Delete: `@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.Match。
+	// 指している設計: なし
+	Delete(t *testing.T)
+	// Conflict は、要求 db.contracts.Storage.Conflict: `@db.conflict(error)`。付けた効果（`@db.insert` か `@db.update`）が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、例外 error を投げる。当たらなければ、付けていない効果と同じ。
+	//
+	// このケースの細部は、決定 D353 が決めた。
+	// 指している設計: なし
+	Conflict(t *testing.T)
 	// Match は、要求 db.contracts.Storage.Match: 条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。
 	//
 	// | 列の型 | 引数の型 | 合う行 |
@@ -569,6 +599,30 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.gosqlite.Requirement.NestedRollback", func(t *testing.T) {
 		c.NestedRollback(t)
+	})
+	t.Run("db.contracts.Storage.Find", func(t *testing.T) {
+		c.Find(t)
+	})
+	t.Run("db.contracts.Storage.List", func(t *testing.T) {
+		c.List(t)
+	})
+	t.Run("db.contracts.Storage.Where", func(t *testing.T) {
+		c.Where(t)
+	})
+	t.Run("db.contracts.Storage.Latest", func(t *testing.T) {
+		c.Latest(t)
+	})
+	t.Run("db.contracts.Storage.Insert", func(t *testing.T) {
+		c.Insert(t)
+	})
+	t.Run("db.contracts.Storage.Update", func(t *testing.T) {
+		c.Update(t)
+	})
+	t.Run("db.contracts.Storage.Delete", func(t *testing.T) {
+		c.Delete(t)
+	})
+	t.Run("db.contracts.Storage.Conflict", func(t *testing.T) {
+		c.Conflict(t)
 	})
 	t.Run("db.contracts.Storage.Match", func(t *testing.T) {
 		c.Match(t)

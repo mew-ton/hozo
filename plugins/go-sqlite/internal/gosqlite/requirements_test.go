@@ -49,14 +49,12 @@ func (requirements) StateTypes(t *testing.T) {
 	behave(t, "effects", "TestPost")
 }
 
-func (requirements) Reads(t *testing.T) {
-	golden(t, "Reads")
-	behave(t, "reads", "TestFind", "TestFindByTwoKeys", "TestList", "TestWhere", "TestLatestList", "TestLatestFind")
-}
+// Reads と Effects は、SQL とメソッドの形（ゴールデン）。どの行を引くか、足すか、書き換えるか、消すかは、語彙 db の約束（Find など）。
+func (requirements) Reads(t *testing.T) { golden(t, "Reads") }
 
 func (requirements) Effects(t *testing.T) {
 	golden(t, "Effects")
-	behave(t, "effects", "TestInsert", "TestUpdate", "TestUpdateByTwoKeys", "TestDelete", "TestConflict", "TestCancelled")
+	behave(t, "effects", "TestCancelled")
 	behave(t, "rows", "TestInsertDoesNotCheckTheCase", "TestUpdateDoesNotCheckTheCase", "TestHumanWrittenTransition")
 }
 
@@ -86,6 +84,16 @@ func (requirements) Match(t *testing.T) {
 	behave(t, "reads", "TestColumnAndParam")
 	behave(t, "effects", "TestDeleteNullable")
 }
+
+func (requirements) Find(t *testing.T)   { behave(t, "reads", "TestFind", "TestFindByTwoKeys") }
+func (requirements) List(t *testing.T)   { behave(t, "reads", "TestList") }
+func (requirements) Where(t *testing.T)  { behave(t, "reads", "TestWhere") }
+func (requirements) Latest(t *testing.T) { behave(t, "reads", "TestLatestList", "TestLatestFind") }
+func (requirements) Insert(t *testing.T) { behave(t, "effects", "TestInsert") }
+func (requirements) Update(t *testing.T) { behave(t, "effects", "TestUpdate", "TestUpdateByTwoKeys") }
+func (requirements) Delete(t *testing.T) { behave(t, "effects", "TestDelete") }
+
+func (requirements) Conflict(t *testing.T) { behave(t, "effects", "TestConflict") }
 
 func (requirements) Atomic(t *testing.T) {
 	behave(t, "transaction", "TestCommitAndRollback")

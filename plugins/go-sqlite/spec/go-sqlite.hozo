@@ -1,5 +1,6 @@
 // go-sqlite 自身の要求（決定 D799、D807、D817）。名前空間 hozo.gosqlite。**持ち主は、このファイル**: go-sqlite が出す Go のコード（表を作る SQL、
-// 状態の単位の実装、継ぎ目の実装、補助）の形と振る舞いは、ここのケースの説明が言う。保存先によらない約束（条件に合う行、トランザクション）は、
+// 状態の単位の実装、継ぎ目の実装、補助）の形と振る舞いは、ここのケースの説明が言う。保存先によらない約束（read と効果が、表に何をするか。
+// 条件に合う行、トランザクション）は、
 // 語彙 db の約束で、持ち主は plugins/db/spec/db.hozo の分類 db.contracts.Storage。go-sqlite のほかのことの持ち主は、
 // docs/plugin-go-sqlite.md「この文書が決めること」が並べる。
 //
@@ -155,7 +156,7 @@ namespace hozo.gosqlite {
      *
      * 例（そのユーザーの、いちばん新しい注文。まだ注文がなければ、ない）: `@db.find @db.latest("placedAt") read fn latestOrderOf(userId: type.UserId): type.Order? reads orders;`
      *
-     * 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `docs/plugin-db.md`「read」。このケースが決めるのは、その `read` を、どの SQL にするか。
+     * 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `docs/plugin-db.md`「read」。どの行を引くか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Find`、`Storage.List`、`Storage.Where`、`Storage.Latest`。このケースが決めるのは、その `read` を、どの SQL にするかと、約束が言っていない細部（値が同じ行の順、値のない行の順）。
      *
      * | デコレータ | 出すもの |
      * |---|---|
@@ -189,7 +190,7 @@ namespace hozo.gosqlite {
      * - 例（注文を作る）: `@db.insert effect fn createOrder(order: type.Order): effects orders.post;`
      * - 例（ログインセッションを消す）: `@db.delete effect fn deleteSession(token: type.Token): effects sessions.delete;`
      *
-     * 宛先と引数の決まり（どの操作の宛先に付けられるか、引数が何か、効果のデコレータは高々一つ）の持ち主は `docs/plugin-db.md`「効果」。このケースが決めるのは、その効果を、どの SQL にするか。
+     * 宛先と引数の決まり（どの操作の宛先に付けられるか、引数が何か、効果のデコレータは高々一つ）の持ち主は `docs/plugin-db.md`「効果」。表に何をするか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Insert`、`Storage.Update`、`Storage.Delete`、`Storage.Conflict`。このケースが決めるのは、その効果を、どの SQL にするかと、約束が言っていない細部（書き換える行、消す行が、ないとき）。
      *
      * | デコレータ | 宛先と引数 | SQL |
      * |---|---|---|

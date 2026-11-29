@@ -503,5 +503,26 @@ namespace hozo.decisions {
     @adr.amends(Decision300.D364)
     @adr.proposed
     D821;
+
+    /**
+     * 語彙 db の、read と効果のデコレータの意味（保存先に、何をするか）を、約束の分類 db.contracts.Storage のケースにした: Find、List、
+     * Where、Latest、Insert、Update、Delete、Conflict（前からあるのは、Match と Atomic）。語彙 db を保存先に出すトランスパイラは、これを、
+     * テストで満たす。go-sqlite は、生成したコードを本物の SQLite の上で動かすテストを、これらのケースに結ぶ（前は、自分の要求
+     * Requirement.Reads と Requirement.Effects に結んでいた。その二つに残るのは、SQL とメソッドの形と、約束が言っていない細部）。
+     * 語彙のファイルの解説（plugins/db/spec/db.hozo の「read と効果」）に残したのは、デコレータの付け方（何に付けるか、何と一緒に
+     * 付けるか）。
+     *
+     * @adr.context D817 と D819 は、read と効果のデコレータの意味を、語彙のファイルの解説に置いたままにした。約束の分類が持っていたのは、
+     * 条件に合う行（Match）と、トランザクション（Atomic）だけで、「どの行を引くか」を確かめるテストは、go-sqlite の持ち物だった。
+     * @adr.consequence 別の保存先か言語のトランスパイラも、同じケースを、テストで満たす形にできる（http の http.contracts.Wire と、そろう）。
+     * 約束に入れたのは、語彙の宣言の説明と、解説が、前から言っていたことだけ。go-sqlite の仕様だけが言っている細部（latest で、値が
+     * 同じ行の順と、値のない行の順。update と delete で、当たる行がないとき）は、約束に入れていない: 保存先によらない約束にするかは、
+     * 決めていない（docs/open.md「語彙とプラグイン」）。
+     * @adr.alternative 解説のままにする: 保存先によらない意味が、テストに結ばれない
+     * @adr.alternative go-sqlite の仕様だけが言っている細部も、約束に入れる: 保存先によらない、と言い切る根拠が、まだない
+     */
+    @adr.amends(hozo.decisions.Decision800.D817)
+    @adr.proposed
+    D822;
   }
 }
