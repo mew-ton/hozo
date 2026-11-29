@@ -11,7 +11,7 @@ import (
 
 // documentSymbols は textDocument/documentSymbol（spec/lsp.hozo の Requirement.DocumentSymbols）。構文木から
 // DocumentSymbol の木を作る（docs/requirements.md「言語サーバー」: 宣言の一覧と入れ子は構文木から引く）。
-// 名前空間は Namespace、その中に宣言。種類の対応は同「ドキュメントのシンボル」の表。
+// 名前空間は Namespace、その中に宣言。種類の対応は同じケースの表。
 // プロジェクトにないファイルなら空の列。
 func (s *server) documentSymbols(p protocol.DocumentSymbolParams) []protocol.DocumentSymbol {
 	id, ok := s.fileOf(p.TextDocument.URI)

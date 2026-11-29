@@ -19,7 +19,7 @@ import (
 )
 
 func init() {
-	debounceDelay = 20 * time.Millisecond // テストを速くする（spec/lsp.hozo の Requirement.Projectの 150 ms はテストでは待たない）
+	debounceDelay = 20 * time.Millisecond // テストを速くする（spec/lsp.hozo の Requirement.Project の 150 ms はテストでは待たない）
 }
 
 // waitTimeout はサーバーからの一つのメッセージを待つ上限。

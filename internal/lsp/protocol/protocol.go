@@ -1,4 +1,4 @@
-// Package protocol は Language Server Protocol 3.17 のうち hozoc lsp が使う型（spec/lsp.hozo の Requirement.Transportの
+// Package protocol は Language Server Protocol 3.17 のうち hozoc lsp が使う型（spec/lsp.hozo の Requirement.Transport の
 // 「要求の型は使うものだけを手で定義する」）。フィールド名と JSON のキーは仕様のまま。
 // 使わない省略可能なフィールドは持たない。
 package protocol
@@ -258,7 +258,7 @@ const (
 	SeverityHint        DiagnosticSeverity = 4
 )
 
-// Diagnostic は LSP の診断（spec/lsp.hozo の Requirement.Diagnosticsの写し先）。
+// Diagnostic は LSP の診断（spec/lsp.hozo の Requirement.Diagnostics の写し先）。
 type Diagnostic struct {
 	Range              Range                          `json:"range"`
 	Severity           DiagnosticSeverity             `json:"severity,omitempty"`
@@ -307,7 +307,7 @@ type DocumentSymbolParams struct {
 	TextDocument TextDocumentIdentifier `json:"textDocument"`
 }
 
-// SymbolKind はシンボルの種類（spec/lsp.hozo の Requirement.DocumentSymbolsの表が使うもの）。
+// SymbolKind はシンボルの種類（spec/lsp.hozo の Requirement.DocumentSymbols の表が使うもの）。
 type SymbolKind int
 
 // SymbolKind の値（LSP 3.17 の番号）。

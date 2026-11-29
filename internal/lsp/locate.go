@@ -38,7 +38,7 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 		t.Span = span
 		entries = append(entries, declEntry{span: span, target: t})
 	}
-	// docTags はドキュメンテーションコメントの @param / @throws / @see の名前（spec/lsp.hozo の Requirement.Definitionの表）を
+	// docTags はドキュメンテーションコメントの @param / @throws / @see の名前（spec/lsp.hozo の Requirement.Definition の表）を
 	// 取り置く。sema の Ref には入らない（docs.go は resolveName で解決し、Ref を残さない）ので、ここで構文木と IR から
 	// 引く。@throws / @see の解決は宣言の索引が要るので、索引を納めた後に docRefIndex が行う。
 	var tags []pendingTag
@@ -297,7 +297,7 @@ func (s *server) namespaceAt(id source.FileID, off source.Offset) string {
 	return find(f.Decls, "")
 }
 
-// namespaceBlock は名前空間 fqn の最初のブロックの名前の位置（spec/lsp.hozo の Requirement.Definitionの
+// namespaceBlock は名前空間 fqn の最初のブロックの名前の位置（spec/lsp.hozo の Requirement.Definition の
 // 「名前空間なら、その名前空間の最初のブロックの名前」）。ファイルの順（docs/ir.md「原則」）に探す。
 // `namespace a.b { }` は a と a.b のどちらのブロックでもあり、a なら a のセグメントを返す。
 func (s *server) namespaceBlock(fqn string) (source.Span, bool) {

@@ -38,11 +38,11 @@ type Options struct {
 	Home       string
 }
 
-// debounceDelay は didChange から解析し直すまでの待ち時間（spec/lsp.hozo の Requirement.Projectの 150 ms）。
+// debounceDelay は didChange から解析し直すまでの待ち時間（spec/lsp.hozo の Requirement.Project の 150 ms）。
 // テストが短くするために変数。
 var debounceDelay = 150 * time.Millisecond
 
-// exitWait は、終わるときに、走っている、プラグインの check が止まるのを待つ上限（spec/lsp.hozo の Requirement.PluginDiagnosticsの 5 秒）。
+// exitWait は、終わるときに、走っている、プラグインの check が止まるのを待つ上限（spec/lsp.hozo の Requirement.PluginDiagnostics の 5 秒）。
 // テストが短くするために変数。
 var exitWait = 5 * time.Second
 
@@ -363,7 +363,7 @@ func (s *server) handleNotification(m *jsonrpc.Message) (exit bool) {
 	return false
 }
 
-// initialize は spec/lsp.hozo の Requirement.Lifecycleの initialize: rootUri（なければ workspaceFolders の先頭）を
+// initialize は spec/lsp.hozo の Requirement.Lifecycle の initialize: rootUri（なければ workspaceFolders の先頭）を
 // ワークスペースにし、位置のエンコーディングを決め、capabilities を返す。プロジェクトの解析と診断は initialized で。
 func (s *server) initialize(m *jsonrpc.Message) {
 	var params protocol.InitializeParams
@@ -426,7 +426,7 @@ func (s *server) initialize(m *jsonrpc.Message) {
 	})
 }
 
-// initializedNotification は spec/lsp.hozo の Requirement.Lifecycleの initialized: 開いているファイルがなくても
+// initializedNotification は spec/lsp.hozo の Requirement.Lifecycle の initialized: 開いているファイルがなくても
 // プロジェクト全体の診断を一度発行し、hozo.toml と .hozo の監視を登録する（spec/lsp.hozo の Requirement.Project）。
 func (s *server) initializedNotification() {
 	if s.dynamicWatch {
@@ -588,7 +588,7 @@ func (s *server) loadOptions(overlay map[string][]byte, ctx context.Context) pro
 	}
 }
 
-// publishAll は spec/lsp.hozo の Requirement.Projectの発行: 診断のあるファイルについて publishDiagnostics を送る。前回送って今回は
+// publishAll は spec/lsp.hozo の Requirement.Project の発行: 診断のあるファイルについて publishDiagnostics を送る。前回送って今回は
 // 診断がなくなったファイルには空の配列を送り、前回と同じ内容なら送らない。一度も送っていないファイルに空の配列は
 // 送らない（診断のないファイルと語彙のファイルのぶんだけ、初めに空の通知が並ぶのを避ける）。
 func (s *server) publishAll() {

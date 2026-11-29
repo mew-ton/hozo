@@ -33,14 +33,14 @@ func (s *server) hover(p protocol.TextDocumentPositionParams) *protocol.Hover {
 }
 
 // renderer は IR からホバーの Markdown を組み立てる。名前は viewer（見ている名前空間）から見た修飾にする
-// （spec/lsp.hozo の Requirement.Hoverの 1: 同じ名前空間なら修飾なし）。
+// （spec/lsp.hozo の Requirement.Hover の 1: 同じ名前空間なら修飾なし）。
 type renderer struct {
 	prog   *ir.Program
 	declNS map[string]string
 	viewer string
 }
 
-// hover は解決先ごとの Markdown。spec/lsp.hozo の Requirement.Hoverの順: 1 宣言の見出し（コードブロック）、2 description.body、
+// hover は解決先ごとの Markdown。spec/lsp.hozo の Requirement.Hover の順: 1 宣言の見出し（コードブロック）、2 description.body、
 // 3 op なら throws / effects、4 デコレータの適用なら宣言の 1〜2 と固定した引数。
 func (r *renderer) hover(t sema.Target) (string, bool) {
 	var b strings.Builder
@@ -234,7 +234,7 @@ func (r *renderer) paramDoc(b *strings.Builder, d *ir.Doc, name string) {
 	}
 }
 
-// signature は spec/lsp.hozo の Requirement.Hoverの 3: Signature の throws と effects の一覧。例外ごとに、効果の状態
+// signature は spec/lsp.hozo の Requirement.Hover の 3: Signature の throws と effects の一覧。例外ごとに、効果の状態
 // （relations）が unknown でないものを添える。続けて、reads が空でなければその一覧、純粋なら「純粋」の一行。
 func (r *renderer) signature(op *ir.Op) string {
 	var b strings.Builder
@@ -314,7 +314,7 @@ func (r *renderer) rel(fqn string) string {
 	return fqn
 }
 
-// head は spec/lsp.hozo の Requirement.Hoverの 1: Hozo の構文で書いた宣言の見出し。
+// head は spec/lsp.hozo の Requirement.Hover の 1: Hozo の構文で書いた宣言の見出し。
 func (r *renderer) head(d ir.Decl) string {
 	name := r.rel(d.Common().Name)
 	switch d := d.(type) {

@@ -25,7 +25,7 @@ const (
 )
 
 // lspDiagnostics は、出す診断（diagnosticProject: 今の中身の、プラグインの check の答えがあれば、それ。なければ、直近の解析）を、
-// URI ごとの LSP の診断にする（spec/lsp.hozo の Requirement.Diagnosticsの表）。
+// URI ごとの LSP の診断にする（spec/lsp.hozo の Requirement.Diagnostics の表）。
 // プロジェクトのすべてのファイル（語彙を含む）と hozo.toml は、診断がなくても空の列で入る（送るかどうかは publishAll が決める）。
 func (s *server) lspDiagnostics() map[string][]protocol.Diagnostic {
 	p := s.diagnosticProject()

@@ -544,7 +544,7 @@ R6 のうち、言語（解析、検査、IR）が変わる部分。「R6 に入
 | `docs/types.md`「式の型」「val の型」「デコレータの引数」「診断」 | `val` の型。`for` の変数の型。`any` の後ろの、分類のケース。TYPE-17 |
 | `docs/ir.md`「classify」「decorator」「配線」「デコレータの適用」「正規化」「版」 | 文の種類。ケースのデコレータ。`CaseKind`。引数の値の、ケース。版（R6 の言語の部分は 0.10。`CaseKind.subject` を型にした 0.11 は、同 349。`Effect.throws` を足した 0.12 は、同 352。核の型の名前を替えた 0.13 は、同 359。型の種類 `record` をなくして、`Model.index` を足した 0.14 は、同 360。標準の分類 `nullable` のケースの名前を替えた 0.15 は、同 362。`RowTransition.from` をなくした 0.16 は、同 369） |
 | `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「文」、`Requirement.Wiring` の「match」、`Requirement.Wiring` の「分類」 | 新しい文の Go。`disjoint` は、直列。対象のない分類は、何も出さない |
-| `spec/lsp.hozo` の `Requirement.Definition`の表、`docs/packages.md`、`docs/cli.md` | `val`、分類のケースの、飛び先。例の書き換え |
+| `spec/lsp.hozo` の `Requirement.Definition` の表、`docs/packages.md`、`docs/cli.md` | `val`、分類のケースの、飛び先。例の書き換え |
 
 
 #### R6 の、プラグインの部分

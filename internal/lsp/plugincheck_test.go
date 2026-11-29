@@ -16,7 +16,7 @@ import (
 	"github.com/mew-ton/hozo/ir"
 )
 
-// spec/lsp.hozo の Requirement.PluginDiagnosticsのテスト。プラグインは、にせもの（internal/fakeplugin。pluginProject）。
+// spec/lsp.hozo の Requirement.PluginDiagnostics のテスト。プラグインは、にせもの（internal/fakeplugin。pluginProject）。
 
 // pluginSpec は、hozoc 自身の診断が、warning 一つ（REL-2: 効果を持たない op の prevents effects）だけの仕様。error が
 // ないので、プラグインの check は、走る。
@@ -503,7 +503,7 @@ func testPluginCheckStopsStuckPlugin(t *testing.T) {
 
 // testPluginCheckExit は、プラグインの check が走っている間に、終わるとき、サーバーが、動いているプラグインを、その場で止めて、
 // check が止まるのを待つこと（プラグインが、進まなくても、すぐ終わる）と、待ちきれなければ、exitWait で、待つのをやめて、終わること
-// （spec/lsp.hozo の Requirement.PluginDiagnosticsの「終わるとき」）。
+// （spec/lsp.hozo の Requirement.PluginDiagnostics の「終わるとき」）。
 func testPluginCheckExit(t *testing.T) {
 	// プラグインは、進まない（release しない）。exit の後、サーバーが、それを止めるので、Serve は、exitWait（5 秒）を待たずに、戻る
 	p := newPluginProject(t, pluginSpec)
