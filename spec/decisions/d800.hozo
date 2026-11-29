@@ -540,5 +540,32 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision800.D822)
     @adr.proposed
     D823;
+
+    /**
+     * 核の型 unknown（D520）を、狭く始める: 値を、中身で分ける位置と、語彙が、中身を読む位置には、書けない。
+     *
+     * 言語: どの型の値も、unknown の位置に渡せる（docs/types.md「互換」の 15）。T? の値は、unknown? の位置に渡し、unknown の位置には
+     * 渡せない（値がないことは、ほかの型と同じに、? で言う）。レコードリテラルは、渡せない（照合する model がない）。scalar の元、
+     * 値の分類の対象、union のアームの型に書けば、TYPE-21（unknown? も同じ）。
+     *
+     * 出力: Go の型は any で、基底は、入れた値を作り変えない。*T の値を unknown? に入れるときは、nil のポインタを包まず、any の nil に
+     * する。通信の上（語彙 http の約束 Wire.ValueJSON）では、どんな JSON の値でもよく、null は、値がない。表の列は、`@db.json` だけで、
+     * 読んだ値は、JSON を any に読んだ形（書いたときの型には、戻らない）。ヘッダ、クエリ、制約（valid）、コマンドラインの引数は、
+     * 今の決まり（HTTP-4、VALID-1、CLI の型の決まり）のままで、unknown を断る。
+     *
+     * @adr.context D520 が決めたのは、意味（どの型の値でも入る。仕様は、受け取って渡すだけ。通信の上では、どんな JSON の値でも）まで。
+     * 語彙が、値の中身を読む位置での扱いは、決まっていなかった。
+     * @adr.consequence D520 の使い道（トランスパイラごとのオプション `{ [key: string]: unknown }`、LSP の data）は、この範囲で書ける。
+     * 後から、位置を開けても、今の仕様は、壊れない。
+     * @adr.alternative 断る位置にも、意味を決めて、書けるようにする（クエリの unknown は、文字列として読む、など）: 位置ごとに、
+     *   どう読むかという推論を、持ち込む（docs/requirements.md「出力を推論しない」）。後から閉じると、仕様が壊れる
+     * @adr.alternative 言語と IR にだけ入れ、プラグインは、どの位置の unknown も断る: オプションの表を、通信にも、保存にも、
+     *   載せられず、D520 の使い道が、書けない
+     * @adr.alternative T? の値も、unknown の位置に渡せる: 値がないことを、unknown の中に隠すことになり、? が言う「ないことがある」が、
+     *   型から読めなくなる
+     */
+    @adr.amends(hozo.decisions.Decision500.D520)
+    @adr.proposed
+    D824;
   }
 }

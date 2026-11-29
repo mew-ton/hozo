@@ -21,7 +21,7 @@ const (
 	failAmbiguous assignFailure = "TYPE-20"
 )
 
-// assignInto は、式の型 s の値を、型 t の位置に置けるか（docs/types.md「互換」の規則 1〜14）。値を、型の決まった位置に置く所
+// assignInto は、式の型 s の値を、型 t の位置に置けるか（docs/types.md「互換」の規則 1〜15）。値を、型の決まった位置に置く所
 // （同「union に入れる」の「入れられる位置」）が呼ぶ。規則 14 で入るなら、どのアームに入るかを返す（IR の arm）。
 // 二つ以上のアームに当たれば、span に TYPE-20 を出して、failAmbiguous を返す（呼び元は、重ねて報告しない）。
 // dry なら、診断を出さず、IR にも書かない（アームを数えるための、試し）。
@@ -118,7 +118,7 @@ func (a *analyzer) assignLiteral(s exprType, t ir.Type) assignFailure {
 	}
 	switch c := target.(type) {
 	case ir.CoreType:
-		if literalAssignable(s.typ, c) {
+		if isUnknown(c) || literalAssignable(s.typ, c) { // 規則 15: リテラルの式も、unknown に入る
 			return assignOK
 		}
 	case ir.LiteralType:
@@ -170,6 +170,11 @@ func (a *analyzer) assignType(s, t ir.Type) bool {
 	// 1. 等しい
 	if ir.TypeEqual(s, t) {
 		return true
+	}
+	// 15. T が unknown で、S が optional でない型（unknown に入れる）
+	if isUnknown(t) {
+		_, optional := s.(ir.OptionalType)
+		return !optional
 	}
 	// 2. T が optional(T') で、S が T' に渡せる。渡せなければ、残りの規則（絞り込みを捨てた S が T と等しい、など）を見る
 	if o, ok := t.(ir.OptionalType); ok && a.assignType(s, o.Of) {
@@ -348,6 +353,12 @@ func stripOptional(t ir.Type) ir.Type {
 		return o.Of
 	}
 	return t
+}
+
+// isUnknown は t が核の型 unknown か（docs/types.md「型の種類」の「unknown」）。
+func isUnknown(t ir.Type) bool {
+	c, ok := t.(ir.CoreType)
+	return ok && c.Name == ir.CoreUnknown
 }
 
 func isCore(t ir.Type) bool {

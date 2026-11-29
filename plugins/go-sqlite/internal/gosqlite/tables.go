@@ -32,7 +32,7 @@ var storages = []*storage{
 	{decorator: "db.datetime", helper: "dbDatetime", sqlType: "TEXT", fits: "datetime", classes: []string{"datetime"}},
 	{decorator: "db.date", helper: "dbDate", sqlType: "TEXT", fits: "date", classes: []string{"date"}},
 	{decorator: "db.time", helper: "dbTime", sqlType: "TEXT", fits: "time", classes: []string{"time"}},
-	{decorator: "db.json", helper: "dbJSON", sqlType: "TEXT", fits: "array、model（インデックスの model を含む）", classes: []string{"array", "model"}},
+	{decorator: "db.json", helper: "dbJSON", sqlType: "TEXT", fits: "array、model（インデックスの model を含む）、unknown", classes: []string{"array", "model", "unknown"}},
 }
 
 // column は列一つ: 表の model のフィールド一つ。

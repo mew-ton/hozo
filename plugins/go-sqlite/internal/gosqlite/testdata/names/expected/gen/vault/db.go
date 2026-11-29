@@ -335,10 +335,16 @@ type dbCol struct {
 }
 
 // Value は、列に書く値。値があるかどうかは、実行時に見る: 値のないポインタは NULL。
-// 省略可能なフィールド（dbNullable）の列では、値のないスライスとマップも NULL。
+// 省略可能なフィールド（dbNullable）の列では、値のないスライスとマップと any も NULL。
 func (c dbCol) Value() (driver.Value, error) {
 	v := reflect.ValueOf(c.v)
 	switch v.Kind() {
+	case reflect.Invalid:
+		// 値のない any（unknown の列。@db.json だけ）: 省略可能でなければ、JSON の null という文字列
+		if slices.Contains(c.opts, dbNullable) {
+			return nil, nil
+		}
+		return "null", nil
 	case reflect.Pointer:
 		if v.IsNil() {
 			return nil, nil

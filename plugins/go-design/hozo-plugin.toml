@@ -1,7 +1,7 @@
 # go-design のマニフェスト（決定 D638、D643、D719、D813。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-design"
 wasm     = "plugin.wasm"
-protocol = "0.28"
+protocol = "0.29"
 
 # 提供するトランスパイラは一つ。Go の基底 go に相乗りする。語彙は提供しない
 [[transpiler]]

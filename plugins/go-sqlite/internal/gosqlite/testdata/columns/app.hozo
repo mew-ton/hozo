@@ -51,6 +51,13 @@ namespace app {
   }
   model Tree { label: string; children: Tree[]; }
 
+  /** unknown の列（`@db.json` だけ）。省略可能なものも */
+  model Loose {
+    @db.key @db.text id: string;
+    @db.json data: unknown;
+    @db.json extra: unknown?;
+  }
+
   /** 省略可能なフィールドの列: しまい方ごと（核の型と scalar）。NOT NULL が付かない */
   model Sparse {
     @db.text s: string?;
@@ -100,6 +107,7 @@ namespace app {
   @db.table state nameds: list<Named>;
   @db.table state docs: list<Doc>;
   @db.table state sparses: list<Sparse>;
+  @db.table state looses: list<Loose>;
   @db.table state clocks: list<Clock>;
   @db.table state pairs: list<Pair>;
   @db.table state sharedA: list<Shared>;
@@ -115,6 +123,7 @@ namespace app {
   @db.list @db.latest("day") read fn clocksByDay(): Clock[] reads clocks;
   @db.insert effect fn createDoc(row: Doc): effects docs.post;
   @db.insert effect fn createSparse(row: Sparse): effects sparses.post;
+  @db.insert effect fn createLoose(row: Loose): effects looses.post;
   @db.insert effect fn createPair(row: Pair): effects pairs.post;
   @db.insert effect fn createSharedA(row: Shared): effects sharedA.post;
   @db.insert effect fn createLink(row: Link): effects links.post;

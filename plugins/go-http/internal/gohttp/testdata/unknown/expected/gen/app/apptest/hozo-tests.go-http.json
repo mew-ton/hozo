@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {"name": "app.put/OK", "file": "gen/app/apptest/http.go", "lines": {"start": 85, "end": 91}},
+    {"name": "app.put/BadRequest", "file": "gen/app/apptest/http.go", "lines": {"start": 94, "end": 100}},
+    {"name": "app.echo/OK", "file": "gen/app/apptest/http.go", "lines": {"start": 118, "end": 124}},
+    {"name": "app.echo/BadRequest", "file": "gen/app/apptest/http.go", "lines": {"start": 127, "end": 133}}
+  ]
+}

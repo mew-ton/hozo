@@ -33,6 +33,9 @@ namespace app {
     @db.int intOnName: Name;
     @db.text textOnCount: Count;
     @db.int intOnStamp: Stamp;
+    // unknown は @db.json だけ
+    @db.text textOnUnknown: unknown;
+    @db.int intOnMaybeUnknown: unknown?;
     // 省略可能でも同じ
     @db.int intOnMaybeString: string?;
     @db.text textOnMaybeTag: Tag?;
@@ -45,6 +48,8 @@ namespace app {
     @db.json tag: Tag;
     @db.json tags: Name[];
     @db.json byName: CountsByName;
+    @db.json raw: unknown;
+    @db.json maybeRaw: unknown?;
     @db.float ratio: float?;
   }
 

@@ -160,6 +160,9 @@ func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) ir.Decl 
 	switch t := d.Base.(type) {
 	case *ast.CoreType:
 		sl.Base = ir.CoreType{Name: ir.CoreName(t.Name)}
+		if isUnknown(sl.Base) {
+			a.errorf("TYPE-21", t.Span, "scalar %s の元に、unknown は書けない（形を知らない値は、値の型にできない）", s.fqn)
+		}
 	case *ast.NamedType:
 		if r, ok := a.resolve(t.Name, sc, acScalar); ok {
 			if a.lower(r.sym) == nil && r.sym.state == lowering {
@@ -225,6 +228,9 @@ func (a *analyzer) lowerArms(s *symbol, d *ast.UnionDecl, sc *scope) []ir.UnionA
 			arm.Type = ir.Ref(a.synthesize(s, m.Arm.Name, m.Type.Body, sc))
 		} else if t, ok := a.lowerType(m.Type.Type, sc); ok {
 			arm.Type = t
+			if isUnknown(stripOptional(t)) {
+				a.errorf("TYPE-21", m.Type.Type.NodeSpan(), "union %s のアーム %s の型に、unknown は書けない（形を知らない値は、どのアームかを、決められない）", s.fqn, m.Arm.Name)
+			}
 			// UNION-2: 同じ値の、リテラルの型のアームが、二つある（値で、アームを見分けられない）
 			if _, isLiteral := t.(ir.LiteralType); isLiteral {
 				for _, prev := range arms {
@@ -1413,6 +1419,9 @@ func (a *analyzer) lowerClassifySubject(s *symbol, of []ast.Type, sc *scope) ir.
 		switch kinds[0] {
 		case subjectType, subjectUnresolved:
 			if t, ok := a.lowerType(of[0], sc); ok {
+				if isUnknown(stripOptional(t)) {
+					a.errorf("TYPE-21", of[0].NodeSpan(), "分類 %s の対象に、unknown は書けない（形を知らない値は、分類できない）", s.fqn)
+				}
 				return ir.TypeSubject{Type: t}
 			}
 			return nil

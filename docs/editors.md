@@ -41,7 +41,7 @@ editors/vscode/
 | 予約語（宣言の頭） | `keyword.declaration.hozo` | `token.Keywords` から生成 |
 | 予約語（修飾: `export`、`override`） | `storage.modifier.hozo` | 同上 |
 | 予約語（節の頭、文の頭。`reads`、`as`、`throw`、`as` の後ろと `match` のアームの頭の `else`、状態の遷移の `any`、行の遷移（`docs/grammar.md`「exception / effect / read」の `RowClause`）の `else`、絞り込んだ型の `on`（同「型」の `OnType`）を含む） | `keyword.control.hozo` | 同上。どの生成規則も使わない予約語 `default`（`docs/grammar.md`「予約語」）は除く: 予約語として塗らず、フィールド名とデコレータ名の位置の規則（下の行）だけが拾う |
-| 核の型と形の名前（`docs/grammar.md`「予約語」の 13 語。予約語ではない） | `support.type.primitive.hozo` | `token.TypeNames` から生成した、専用のパターン。**型の位置の規則（下の「型の位置の名前」の行が言う位置）の中でだけ**塗る: 名前の位置（引数、`val`、関数の名前、配線の値）の同じ語は、ふつうの名前で、scope を付けない。`:` の後ろは、値の位置（レコードリテラル `{ at: time }`）でも、型の位置として読むので、そこでは、値の名前でも塗られる（文法は、二つを見分けない） |
+| 核の型と形の名前（`docs/grammar.md`「予約語」の 14 語。予約語ではない） | `support.type.primitive.hozo` | `token.TypeNames` から生成した、専用のパターン。**型の位置の規則（下の「型の位置の名前」の行が言う位置）の中でだけ**塗る: 名前の位置（引数、`val`、関数の名前、配線の値）の同じ語は、ふつうの名前で、scope を付けない。`:` の後ろは、値の位置（レコードリテラル `{ at: time }`）でも、型の位置として読むので、そこでは、値の名前でも塗られる（文法は、二つを見分けない） |
 | `true` / `false` / `none` | `constant.language.hozo` | 同上 |
 | フィールド名の位置の予約語（`op: string;`、`{ op: x }`、`res.op`） | `variable.other.property.hozo` | `:` の前か `.` の後ろの予約語。予約語のパターンより先に拾い、予約語として塗らない（`docs/grammar.md`「識別子」の `FieldName`）。`override: string;` の `override` もここに当たる（`:` の前） |
 | `override` の後ろの予約語（`override op;`、`override to: never;`） | `variable.other.property.hozo` | `\boverride\s+` の直後の一語。フィールド名の位置（`docs/grammar.md`「model」の `Override`）なので、予約語として塗らない。`override` そのものは修飾の予約語（`storage.modifier.hozo`）。予約語でないフィールド名には scope を付けない |

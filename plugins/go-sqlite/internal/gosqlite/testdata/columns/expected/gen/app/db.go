@@ -58,6 +58,11 @@ CREATE TABLE IF NOT EXISTS "sparses" (
   "attrs" TEXT,
   "tag" TEXT
 );
+CREATE TABLE IF NOT EXISTS "looses" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "data" TEXT NOT NULL,
+  "extra" TEXT
+);
 CREATE TABLE IF NOT EXISTS "clocks" (
   "id" TEXT NOT NULL PRIMARY KEY,
   "day" TEXT NOT NULL,
@@ -233,6 +238,36 @@ func (t SparsesTable) CreateSparse(ctx context.Context, row Sparse) error {
 	}
 	return dbExec(ctx, t.db,
 		`INSERT INTO "sparses" ("s", "i", "d", "f", "b", "t", "name", "count", "span", "ratio", "flag", "stamp", "tags", "attrs", "tag") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)`, args...)
+}
+
+// LoosesTable は状態 app.looses の単位（LoosesState）の、表 "looses" の上の実装。
+// メソッドは、形で決まる問い合わせ（IsEmpty、Get）と、この単位の read と効果のうち、db の語彙のデコレータを付けたもの（この単位では、すべて）。
+type LoosesTable struct{ db *sql.DB }
+
+// NewLoosesTable は db の表 "looses" の上の LoosesTable を返す。表は CreateTables が作る。
+func NewLoosesTable(db *sql.DB) LoosesTable { return LoosesTable{db: db} }
+
+var _ LoosesState = LoosesTable{}
+
+// IsEmpty は形で決まる問い合わせ: 表 "looses" に行が一つもなければ true。
+func (t LoosesTable) IsEmpty(ctx context.Context) (bool, error) {
+	return dbIsEmpty(ctx, t.db, `SELECT COUNT(*) FROM "looses"`)
+}
+
+// Get は形で決まる問い合わせ: 表 "looses" の行を、足した順にすべて引く。
+func (t LoosesTable) Get(ctx context.Context) ([]Loose, error) {
+	return dbList(ctx, t.db, dbScanLoose,
+		`SELECT "id", "data", "extra" FROM "looses" ORDER BY rowid`)
+}
+
+// CreateLoose は効果 app.createLoose（@db.insert）: 表 "looses" に、引数 row の行を足す。
+func (t LoosesTable) CreateLoose(ctx context.Context, row Loose) error {
+	args, err := dbArgsLoose(row)
+	if err != nil {
+		return err
+	}
+	return dbExec(ctx, t.db,
+		`INSERT INTO "looses" ("id", "data", "extra") VALUES (?1, ?2, ?3)`, args...)
 }
 
 // ClocksTable は状態 app.clocks の単位（ClocksState）の、表 "clocks" の上の実装。
@@ -437,6 +472,20 @@ func dbScanSparse(r dbRow) (Sparse, error) {
 	return row, nil
 }
 
+// dbArgsLoose は app.Loose を、表 "looses" の列の順の値にする。
+func dbArgsLoose(row Loose) ([]any, error) {
+	return dbArgs(dbText(row.Id), dbJSON(row.Data), dbJSON(row.Extra, dbNullable))
+}
+
+// dbScanLoose は、表 "looses" の列の順の値を app.Loose に読む。
+func dbScanLoose(r dbRow) (Loose, error) {
+	var row Loose
+	if err := r.Scan(dbText(&row.Id), dbJSON(&row.Data), dbJSON(&row.Extra, dbNullable)); err != nil {
+		return Loose{}, err
+	}
+	return row, nil
+}
+
 // dbArgsClock は app.Clock を、表 "clocks" の列の順の値にする。
 func dbArgsClock(row Clock) ([]any, error) {
 	return dbArgs(dbText(row.Id), dbDate(row.Day), dbTime(row.At), dbDate(row.MaybeDay, dbNullable), dbTime(row.MaybeAt, dbNullable))
@@ -515,10 +564,16 @@ type dbCol struct {
 }
 
 // Value は、列に書く値。値があるかどうかは、実行時に見る: 値のないポインタは NULL。
-// 省略可能なフィールド（dbNullable）の列では、値のないスライスとマップも NULL。
+// 省略可能なフィールド（dbNullable）の列では、値のないスライスとマップと any も NULL。
 func (c dbCol) Value() (driver.Value, error) {
 	v := reflect.ValueOf(c.v)
 	switch v.Kind() {
+	case reflect.Invalid:
+		// 値のない any（unknown の列。@db.json だけ）: 省略可能でなければ、JSON の null という文字列
+		if slices.Contains(c.opts, dbNullable) {
+			return nil, nil
+		}
+		return "null", nil
 	case reflect.Pointer:
 		if v.IsNil() {
 			return nil, nil

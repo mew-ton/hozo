@@ -1,0 +1,11 @@
+// TYPE-17（docs/types.md「型の種類」の「unknown」）: unknown の値は、for で回せない
+namespace a {
+  fn raw(): unknown;
+  fn take(value: unknown): void;
+  fn f(): void {
+    val r = raw();
+    for (val v of r) {                 // ERROR: TYPE-17
+      take(v);
+    }
+  }
+}

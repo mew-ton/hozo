@@ -946,7 +946,7 @@ namespace hozo.diagnostics {
     RES_6;
 
     /**
-     * RES-7: 核の型と形の名前（`string`、`time`、`list` など 13 語。予約語ではない）は、型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前にできない
+     * RES-7: 核の型と形の名前（`string`、`time`、`list` など 14 語。予約語ではない）は、型と分類の宣言（`model`、`scalar`、`union`、`exception`、`classify`）の名前にできない
      *
      * `model`、`scalar`、`union`、`exception`、`classify` の名前が、核の型と形の名前（`string`、`boolean`、`int`、`float`、`datetime`、`date`、`time`、`duration`、`void`、`never`、`list`、`nullable`、`single`）と同じ（`docs/resolve.md`「名前空間の併合と重複」）。メッセージに、その語が、はじめから宣言されている型の名前であることを示す。位置: 宣言の名前
      *
@@ -1103,6 +1103,13 @@ namespace hozo.diagnostics {
     @severity(Severity.Error)
     @checkedBy(hozo.compiler.verify)
     TYPE_20;
+
+    /**
+     * TYPE-21: `unknown` を、書けない位置に書いた（`docs/types.md`「型の種類」の「unknown」）: `scalar` の元、値の分類の対象（`unknown` か `unknown?`）、union（`arms`）のアームの型（`unknown` か `unknown?`）。どれも、値を、中身で分ける位置。位置は、その `unknown`
+     */
+    @severity(Severity.Error)
+    @checkedBy(hozo.compiler.verify)
+    TYPE_21;
 
     /**
      * LIT-1: 整数リテラルが 64 ビット符号付きの範囲を超える。`duration` のリテラルがナノ秒で同じ範囲を超える

@@ -1,0 +1,9 @@
+[options.go]
+module = "example.com/app"
+
+# plugins/go-http の単体テストの入力（plugins/http/spec/http.hozo の Wire.ValueJSON の、unknown の行）: 形を知らない値を、
+# request body と、結果に持つ。通信の上では、どんな JSON の値でもよい。
+[[emit]]
+namespace   = "app"
+transpilers = ["go", "go-valid", "go-http"]
+out         = "gen/app"

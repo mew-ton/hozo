@@ -248,7 +248,7 @@ namespace hozo.lsp {
     source: "hozoc";
     message: string;
     relatedInformation: DiagnosticRelatedInformation[]?;
-    /** コードアクションが使う。hozoc の Data（穴 15: LSP では、形の決まっていない値） */
+    /** コードアクションが使う。LSP では、形の決まっていない値。hozoc が入れるのは、hozoc の Data */
     data: hozo.compiler.DiagnosticData?;
   }
   model PublishDiagnosticsParams { uri: Uri; diagnostics: Diagnostic[]; }

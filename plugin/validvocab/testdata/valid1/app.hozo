@@ -28,6 +28,9 @@ namespace app {
     @valid.length(min: 1, max: 3) few: string[];
     // フィールドの型（scalar なら元の型）に合わない
     @valid.min(1) name: string;
+    // unknown は、どの制約も付けられない（形を知らない値は、確かめられない）
+    @valid.length(max: 3) raw: unknown;
+    @valid.min(1) maybeRaw: unknown?;
     @valid.length(min: 1) inner: Inner;
     @valid.max(3) nick: string?;
     @valid.format("uri") count: Count;

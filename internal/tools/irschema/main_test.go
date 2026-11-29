@@ -265,11 +265,11 @@ func TestNegative(t *testing.T) {
 		{"emit batch response no results", "EmitBatchResponse", `{"outputs":[{}]}`, false},
 		{"emit batch response bad result", "EmitBatchResponse", `{"outputs":[{"results":[{"files":[]}]}]}`, false},
 		{"emit output no view", "EmitOutput", `{"transpilers":["go"]}`, false},
-		{"emit batch wrong protocol", "EmitBatch", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.28","namespaces":{},"program":{"version":"0.28","namespaces":[],"binds":[]}},"outputs":[]}`, false},
-		{"emit batch", "EmitBatch", `{"protocol":"0.28","direction":"emit","spec":{"version":"0.28","namespaces":{},"program":{"version":"0.28","namespaces":[],"binds":[]}},"outputs":[]}`, true},
-		{"emit batch wrong direction", "EmitBatch", `{"protocol":"0.28","direction":"check","spec":{"version":"0.28","namespaces":{},"program":{"version":"0.28","namespaces":[],"binds":[]}},"outputs":[]}`, false},
-		{"import request", "ImportRequest", `{"protocol":"0.28","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
-		{"import request wrong direction", "ImportRequest", `{"protocol":"0.28","direction":"emit","format":"openapi","files":[]}`, false},
+		{"emit batch wrong protocol", "EmitBatch", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.29","namespaces":{},"program":{"version":"0.29","namespaces":[],"binds":[]}},"outputs":[]}`, false},
+		{"emit batch", "EmitBatch", `{"protocol":"0.29","direction":"emit","spec":{"version":"0.29","namespaces":{},"program":{"version":"0.29","namespaces":[],"binds":[]}},"outputs":[]}`, true},
+		{"emit batch wrong direction", "EmitBatch", `{"protocol":"0.29","direction":"check","spec":{"version":"0.29","namespaces":{},"program":{"version":"0.29","namespaces":[],"binds":[]}},"outputs":[]}`, false},
+		{"import request", "ImportRequest", `{"protocol":"0.29","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
+		{"import request wrong direction", "ImportRequest", `{"protocol":"0.29","direction":"emit","format":"openapi","files":[]}`, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -485,7 +485,7 @@ func TestSchemaMatchesGo(t *testing.T) {
 // 定数をスキーマの型に代入して確かめる（定数が増えたら表に足す）。
 func TestEnumsMatchGo(t *testing.T) {
 	want := map[reflect.Type][]string{
-		typeOf[ir.CoreName]():        {string(ir.CoreString), string(ir.CoreBoolean), string(ir.CoreInt), string(ir.CoreFloat), string(ir.CoreDatetime), string(ir.CoreDate), string(ir.CoreTime), string(ir.CoreDuration)},
+		typeOf[ir.CoreName]():        {string(ir.CoreString), string(ir.CoreBoolean), string(ir.CoreInt), string(ir.CoreFloat), string(ir.CoreDatetime), string(ir.CoreDate), string(ir.CoreTime), string(ir.CoreDuration), string(ir.CoreUnknown)},
 		typeOf[ir.UnionVariant]():    {string(ir.UnionArms), string(ir.UnionSet)},
 		typeOf[ir.StateShape]():      {string(ir.StateList), string(ir.StateNullable), string(ir.StateSingle)},
 		typeOf[ir.Operation]():       {string(ir.OpPost), string(ir.OpPut), string(ir.OpDelete)},

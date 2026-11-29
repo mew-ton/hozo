@@ -683,6 +683,9 @@ func (f *fileGen) literal(lit ir.Literal, target ir.Type) string {
 	if c, ok := target.(ir.CaseType); ok {
 		return f.literal(lit, c.Of)
 	}
+	if isUnknown(target) {
+		return f.literal(lit, nil) // any に入れる値は、型の付いた式（整数は int64）
+	}
 	switch x := lit.(type) {
 	case ir.StringLiteral:
 		return strconv.Quote(x.Value)
@@ -872,7 +875,18 @@ func (b *bodyGen) convert(expr string, from, to ir.Type) string {
 		from = ir.LiteralCore(lt.Literal) // リテラルの型の値の Go の型は、対応する核の型
 	}
 	if topt, ok := to.(ir.OptionalType); ok {
-		if _, fromOpt := from.(ir.OptionalType); fromOpt {
+		if fopt, fromOpt := from.(ir.OptionalType); fromOpt {
+			if isUnknown(topt.Of) && !golang.IsNillable(fopt.Of, b.e.p) {
+				// *T → any: nil のポインタを、any に包まない（「なし」は、any の nil）
+				src, dst := b.simple(expr), b.temp()
+				b.line("var " + dst + " any")
+				b.line("if " + src + " != nil {")
+				b.depth++
+				b.line(dst + " = *" + src)
+				b.depth--
+				b.line("}")
+				return dst
+			}
 			return expr
 		}
 		inner := b.convert(expr, from, topt.Of)
@@ -880,6 +894,9 @@ func (b *bodyGen) convert(expr string, from, to ir.Type) string {
 			return inner
 		}
 		return b.f.ptr(inner)
+	}
+	if isUnknown(to) {
+		return expr // 規則 15: Go の any に、そのまま代入できる
 	}
 	switch tt := to.(type) {
 	case ir.ArrayType:
@@ -900,6 +917,12 @@ func (b *bodyGen) convert(expr string, from, to ir.Type) string {
 		}
 	}
 	return expr
+}
+
+// isUnknown は t が核の型 unknown か（plugins/go/spec/go.hozo の Requirement.Types の unknown の行）。
+func isUnknown(t ir.Type) bool {
+	c, ok := t.(ir.CoreType)
+	return ok && c.Name == ir.CoreUnknown
 }
 
 // simple は、式 expr が名前かパスでなければ（呼び出しなど）、途中の値に束縛して、その名前を返す。

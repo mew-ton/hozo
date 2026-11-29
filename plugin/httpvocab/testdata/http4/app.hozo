@@ -13,6 +13,7 @@ namespace app {
     @http.header("X-At") at: datetime;
     @http.header("X-List") list: string[];
     @http.header("X-Inner") inner: Inner?;
+    @http.header("X-Raw") raw: unknown?;
     @http.header("X-Ok") ok: string?;
   }
   @http.get("/header")
@@ -27,6 +28,7 @@ namespace app {
     @http.query later: int[]?;
     @http.query attrs: Attrs?;
     @http.query inner: Inner?;
+    @http.query raw: unknown;
     @http.query ok: Count?;
   }
   @http.get("/query")
