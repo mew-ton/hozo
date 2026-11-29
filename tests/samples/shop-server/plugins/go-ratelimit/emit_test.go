@@ -23,9 +23,9 @@ import (
 // gen/server/ratelimit.go で行う。ここは、サンプルが使わない場合を、小さな入力とゴールデンで確かめる。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。プラグインは .hozo を自分では解析しない: hozoc が
-// トランスパイラに渡すのと同じ View を、リポジトリの tests/pluginviews_test.go の TestPluginViewFixtures が
+// トランスパイラに渡すのと同じ View を、リポジトリの main/tests/pluginviews_test.go の TestPluginViewFixtures が
 // testdata/<名前>/views.json に置き、ここではそれを読む（docs/testing.md「単体テスト」）。期待する出力は
-// testdata/<名前>/expected/。仕様を変えたら、リポジトリのルートで `go test ./tests -run TestPluginViewFixtures -update`、
+// testdata/<名前>/expected/。仕様を変えたら、リポジトリのルートで `cd main && go test ./tests -run TestPluginViewFixtures -update`、
 // その後に、このディレクトリで `GOTOOLCHAIN=local go test . -update`。
 //
 // ゴールデンとの比較は、基底を起動せず、View だけを入力にする。生成したコードをコンパイルして動かすテストだけは、基底の
@@ -52,15 +52,15 @@ var (
 	repoErr  error
 )
 
-// repoRoot は、リポジトリのモジュール github.com/mew-ton/hozo のディレクトリ（生成したコードが import する runtime と、基底の
-// プラグインの置き場）。サンプルの go.mod の replace の先を、go に聞く。
-func repoRoot(t *testing.T) string {
+// runtimeDir は、生成したコードが import するモジュール github.com/mew-ton/hozo/plugins/go/runtime のディレクトリ。
+// サンプルの go.mod の replace の先を、go に聞く。
+func runtimeDir(t *testing.T) string {
 	t.Helper()
 	goBin := goTool(t)
 	repoOnce.Do(func() {
-		out, err := exec.Command(goBin, "list", "-m", "-f", "{{.Dir}}", "github.com/mew-ton/hozo").Output()
+		out, err := exec.Command(goBin, "list", "-m", "-f", "{{.Dir}}", "github.com/mew-ton/hozo/plugins/go/runtime").Output()
 		if err != nil {
-			repoErr = fmt.Errorf("リポジトリのモジュールの場所が分からない: %v", err)
+			repoErr = fmt.Errorf("runtime のモジュールの場所が分からない: %v", err)
 			return
 		}
 		repoDir = strings.TrimSpace(string(out))
@@ -75,7 +75,7 @@ func repoRoot(t *testing.T) string {
 func newRoot(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	gomod := fmt.Sprintf("module %s\n\ngo 1.24\n\nrequire github.com/mew-ton/hozo v0.0.0\n\nreplace github.com/mew-ton/hozo => %s\n", modulePath, filepath.ToSlash(repoRoot(t)))
+	gomod := fmt.Sprintf("module %s\n\ngo 1.24\n\nrequire github.com/mew-ton/hozo/plugins/go/runtime v0.0.0\n\nreplace github.com/mew-ton/hozo/plugins/go/runtime => %s\n", modulePath, filepath.ToSlash(runtimeDir(t)))
 	writeFile(t, filepath.Join(root, "go.mod"), gomod)
 	return root
 }
@@ -95,7 +95,7 @@ func loadViews(t *testing.T, name string) []*ir.View {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", name, "views.json"))
 	if err != nil {
-		t.Fatalf("%v（リポジトリのルートで `go test ./tests -run TestPluginViewFixtures -update` で作る）", err)
+		t.Fatalf("%v（リポジトリのルートで `cd main && go test ./tests -run TestPluginViewFixtures -update` で作る）", err)
 	}
 	var views []*ir.View
 	if err := ir.Unmarshal(data, &views); err != nil {
@@ -274,10 +274,10 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// basePlugin は、基底のプラグイン go（リポジトリの plugins/go）をビルドした実行ファイル。
+// basePlugin は、基底のプラグイン go（リポジトリの plugins/go。サンプルの go.mod が require するモジュール）をビルドした実行ファイル。
 func basePlugin(t *testing.T) string {
 	t.Helper()
-	goBin, repo := goTool(t), repoRoot(t)
+	goBin := goTool(t)
 	baseOnce.Do(func() {
 		dir, err := os.MkdirTemp("", "hozoc-plugin-go-*")
 		if err != nil {
@@ -286,7 +286,6 @@ func basePlugin(t *testing.T) string {
 		}
 		baseBin = filepath.Join(dir, "hozoc-plugin-go")
 		cmd := exec.Command(goBin, "build", "-o", baseBin, "github.com/mew-ton/hozo/plugins/go")
-		cmd.Dir = repo
 		if out, err := cmd.CombinedOutput(); err != nil {
 			baseErr = fmt.Errorf("基底のプラグインをビルドできない: %v\n%s", err, out)
 		}

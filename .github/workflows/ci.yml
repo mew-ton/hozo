@@ -14,15 +14,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
-      - run: go build ./...
-      - run: go vet ./...
-      - run: go test ./...
-      # 生成物の一致（docs/testing.md「生成物の一致」）: docs/packages.md「生成するもの」の表を生成し直して差分がないこと
-      # go generate: IR の JSON スキーマ（schema/ir.schema.json、internal/tools/irschema）と
-      # TextMate の文法（editors/vscode/syntaxes、internal/tools/tmgrammar）など
-      - run: go generate ./...
-      # make generate: 自己生成（docs/packages.md「自己生成の手順」）
+          go-version-file: main/go.mod
+          cache-dependency-path: "**/go.sum"
+      # Go のモジュールごとに回す（Makefile の MODULES。docs/packages.md「モジュール」）。GOWORK=off: モジュールが、自分の go.mod だけで
+      # ビルドできることを、確かめる
+      - run: make build
+      - run: make vet
+      - run: make test
+      # 生成物の一致（docs/testing.md「生成物の一致」）: docs/packages.md「生成するもの」の表を生成し直して差分がないこと。
+      # make generate は、モジュールごとの go generate（IR の JSON スキーマ plugins/language/schema/ir.schema.json と、TextMate の文法
+      # editors/vscode/syntaxes）と、自己生成（docs/packages.md「自己生成の手順」）
       - run: make generate
       - run: git diff --exit-code
   node:

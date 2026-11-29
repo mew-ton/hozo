@@ -23,16 +23,16 @@ import (
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは internal/ を import できない
 // （docs/packages.md「依存の向き」）ので、.hozo を自分では解析しない: hozoc がトランスパイラに渡すのと同じ View を、
-// tests/pluginviews_test.go の TestPluginViewFixtures が testdata/<名前>/views.json に置き、ここではそれを読む。
+// main/tests/pluginviews_test.go の TestPluginViewFixtures が testdata/<名前>/views.json に置き、ここではそれを読む。
 // 期待する出力は testdata/<名前>/expected/（プロジェクトのルートからの相対パスの木）。仕様を変えたら
-// `go test ./tests -run TestPluginViewFixtures -update`、その後に `go test ./plugins/go/... -update`。
+// `cd main && go test ./tests -run TestPluginViewFixtures -update`、その後に `cd plugins/go && go test ./... -update`。
 
 var update = flag.Bool("update", false, "ゴールデン（testdata/<名前>/expected/）を書き直す")
 
 // modulePath は、テストが作るプロジェクトのモジュールのパス（import パスに現れる）。
 const modulePath = "example.com/app"
 
-// repoRoot はリポジトリのルート（生成したコードが import する runtime の置き場）。
+// repoRoot はリポジトリのルート（生成したコードが import する runtime のモジュールの置き場 plugins/go/runtime を、ここから指す）。
 func repoRoot(t *testing.T) string {
 	t.Helper()
 	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
@@ -46,7 +46,7 @@ func repoRoot(t *testing.T) string {
 func newRoot(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	gomod := fmt.Sprintf("module %s\n\ngo 1.24\n\nrequire github.com/mew-ton/hozo v0.0.0\n\nreplace github.com/mew-ton/hozo => %s\n", modulePath, filepath.ToSlash(repoRoot(t)))
+	gomod := fmt.Sprintf("module %s\n\ngo 1.24\n\nrequire github.com/mew-ton/hozo/plugins/go/runtime v0.0.0\n\nreplace github.com/mew-ton/hozo/plugins/go/runtime => %s\n", modulePath, filepath.ToSlash(filepath.Join(repoRoot(t), "plugins", "go", "runtime")))
 	writeFile(t, filepath.Join(root, "go.mod"), gomod)
 	return root
 }
@@ -66,7 +66,7 @@ func loadViews(t *testing.T, name string) []*ir.View {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", name, "views.json"))
 	if err != nil {
-		t.Fatalf("%v（`go test ./tests -run TestPluginViewFixtures -update` で作る）", err)
+		t.Fatalf("%v（`cd main && go test ./tests -run TestPluginViewFixtures -update` で作る）", err)
 	}
 	var views []*ir.View
 	if err := ir.Unmarshal(data, &views); err != nil {

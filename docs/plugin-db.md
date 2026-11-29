@@ -9,7 +9,7 @@
 - 保存の上の約束（`read` と効果が、表に何をするか。条件に合う行、トランザクション。言語にも保存先にも依らない約束）: `plugins/db/spec/db.hozo` の分類 `db.contracts.Storage`。
 - マニフェスト: `plugins/db/hozo-plugin.toml`。
 - 語彙の宣言（デコレータの一覧と、その意味）: `plugins/db/spec/db.hozo`。
-- 診断（DB-*）の ID と条件と重さ: `spec/diagnostics/db.hozo`（「診断」）。
+- 診断（DB-*）の ID と条件と重さ: `main/spec/diagnostics/db.hozo`（「診断」）。
 - ある保存先と言語への出し方（列の型、SQL、メソッドの形）: そのトランスパイラ（SQLite と Go は `plugins/go-sqlite/spec/go-sqlite.hozo`）。
 
 ## 対象
@@ -109,7 +109,7 @@
 
 `read` の応答の `errors` で返す（`docs/plugin-protocol.md`「read」）。順は、名前空間の IR の順。一つの名前空間の中は、表の状態（宣言順）、`@db.ref`（表の model の順、フィールドの順）、`read`（宣言順）、効果（宣言順）。同じ診断（ID、位置、メッセージが同じ）は、一度だけ。warning は、返さない。
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/db.hozo` の分類 `hozo.diagnostics.Db` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/db.hozo` の分類 `hozo.diagnostics.Db` のケース。
 
 - **どの診断も、書いたものの整合の検査**: デコレータと宣言が食い違っていれば、error にする（`docs/requirements.md`「出力を推論しない」）。
 - **一つの食い違いを、重ねて報告しない**: 表にならなかった状態（DB-1 か DB-2 を返した）を `reads` の状態か宛先にする `read` と効果に、DB-3 は出さない。DB-8、DB-12、DB-13 を返した宣言と、宛先が分類の遷移の効果（DB-7）は、ほかの検査をしない（デコレータが何を言っているのかが、決まらない）。DB-18 を返した効果も、同じ。条件の列がフィールドになかった（DB-4）`@db.find` に、DB-9 は出さない（一行に決まるかどうかを、言えない）。一つの `read` が同じ列を三度名指ししていても、DB-14 は、列ごとに一つ。

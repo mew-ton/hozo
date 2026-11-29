@@ -254,7 +254,7 @@ GOTOOLCHAIN=local go test -coverprofile=/tmp/cover.out -coverpkg=./... ./...
 ```
 
 ```bash
-(cd ../../.. && go build -o /tmp/hozoc ./cmd/hozoc)
+(cd ../../../main && go build -o /tmp/hozoc ./cmd/hozoc)
 ```
 
 ```bash
@@ -538,7 +538,7 @@ func (s RateSeams) <Op>RateLimited(<op の形の引数>, body func(<op の形の
 
 - **ブラックボックスのテスト**は、リポジトリの `TestSamples` の `transpilers/go-ratelimit`: `gen/server/ratelimit.go` とバイト単位で比べる。
 - **単体テスト**は `emit_test.go`（このモジュールの `go test ./...` が走らせる。`TestSamples` の `go`）。サンプルが使わない場合を、小さな入力 `testdata/<名前>/`（`hozo.toml` と `.hozo`）とゴールデン `testdata/<名前>/expected/` で確かめる: `seams`（戻り値のない op、零値の各行、当たる引数名、内部の op、継ぎ目を宣言したトランスパイラがもう一つある単位、対象のない名前空間）、`gorate1`、`gorate2`（診断）。生成したコードは、基底のプラグインをビルドして出させた基底のファイルと合わせて、一時のモジュールで `go vet` を通し、`testdata/seams/behavior_test.go` で動かす（制限を超えれば中身を呼ばず、零値と `rate.LimitExceeded` を返す。許せば、引数と戻り値をそのまま通す）。
-- 入力の `View`（`testdata/<名前>/views.json`）は、リポジトリの `tests/pluginviews_test.go` が置く（`../README.md`「置き方」）。仕様を変えたら、リポジトリのルートで `go test ./tests -run TestPluginViewFixtures -update`、その後に、このディレクトリで `GOTOOLCHAIN=local go test ./plugins/go-ratelimit -update`。
+- 入力の `View`（`testdata/<名前>/views.json`）は、リポジトリの `main/tests/pluginviews_test.go` が置く（`../README.md`「置き方」）。仕様を変えたら、リポジトリのルートから `cd main && go test ./tests -run TestPluginViewFixtures -update`、その後に、このディレクトリで `GOTOOLCHAIN=local go test ./plugins/go-ratelimit -update`。
 - `testdata/seams/app.hozo` の、状態に触れる op（`add`、`lookup`）は、`read`（`itemById`）と効果（`addItem`）を呼ぶ配線（「R4 で、まだないもの」）。`testdata/seams/behavior_test.go` の、状態の単位の見立て `items` は、単位 `shop.ItemsState` のメソッド（形で決まる `IsEmpty` と `Get`、`ItemById`、`AddItem`）を、すべて自分で書く。葉の見立て `leaves` も同じで、どちらも、生成したインターフェースを埋め込まない: メソッドが足りないか、名前が違えば、`New` に渡すところでコンパイルできない（埋め込んでいた間は、名前の違うメソッドが、実行のときの nil の呼び出しになっていた）。ゴールデン（`expected/`）は、R4 で変わっていない: `add` と `lookup` の op の形は、同じ。
 
 本体の側に要るもの（マニフェストの `seams` と `requires`、`View.config.seams`、基底 `go` の二層と `Seams`）は、できている（「まだないもの」）。継ぎ目を宣言する二つ目の例は、リポジトリの `go-sqlite` の `@db.transaction`（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）。

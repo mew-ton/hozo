@@ -1,0 +1,12 @@
+module github.com/mew-ton/hozo/plugins/go
+
+go 1.24.7
+
+require github.com/mew-ton/hozo/plugins/language v0.0.0
+
+require github.com/mew-ton/hozo/plugins/go/runtime v0.0.0 // indirect
+
+replace (
+	github.com/mew-ton/hozo/plugins/go/runtime => ./runtime
+	github.com/mew-ton/hozo/plugins/language => ../language
+)

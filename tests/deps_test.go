@@ -13,18 +13,64 @@ import (
 	"testing"
 )
 
-// modulePath はこのリポジトリの Go モジュール（go.mod）。
-const modulePath = "github.com/mew-ton/hozo"
+// repoPath は、このリポジトリの Go のモジュールの、パスの頭（リポジトリのルートは、モジュールではない。モジュールは、main/ と、
+// プラグインごとと、ほか。docs/packages.md「モジュール」）。import パスから、これを除くと、リポジトリのルートからの相対パスになる。
+const repoPath = "github.com/mew-ton/hozo/"
 
-// imports はリポジトリの Go のパッケージ（ルートからの相対パス）→ このモジュールの中で import しているパッケージ。
+// modules は、リポジトリの Go のモジュール: ルートからの相対パス（go.mod の置き場）→ go.mod の中身。module が repoPath で始まらない
+// もの（tests/samples/ のサンプル）は、入れない。
+func modules(t *testing.T) map[string]string {
+	t.Helper()
+	root, err := filepath.Abs("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if name := d.Name(); p != root && (name == "testdata" || name == "node_modules" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.Name() != "go.mod" {
+			return nil
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(root, filepath.Dir(p))
+		if err != nil {
+			return err
+		}
+		if m := regexp.MustCompile(`(?m)^module (\S+)$`).FindSubmatch(data); m != nil && string(m[1]) == repoPath+filepath.ToSlash(rel) {
+			out[filepath.ToSlash(rel)] = string(data)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) == 0 {
+		t.Fatal("Go のモジュールが見つからない")
+	}
+	return out
+}
+
+// moduleImports はリポジトリの Go のパッケージ（ルートからの相対パス）→ このリポジトリの中で import しているパッケージ（同じ）。
 // tests が true なら _test.go の import、false ならそれ以外のファイルの import。Go が見ないディレクトリ（testdata、
-// 隠しディレクトリ、node_modules）と、自分の go.mod を持つディレクトリ（別のモジュール。tests/samples/ のサンプル）は読まない。
+// 隠しディレクトリ、node_modules）と、このリポジトリのモジュールでないもの（tests/samples/ のサンプル）は読まない。
 func moduleImports(t *testing.T, tests bool) map[string][]string {
 	t.Helper()
 	root, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)
 	}
+	mods := modules(t)
 	fset := token.NewFileSet()
 	sets := map[string]map[string]bool{}
 	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -36,9 +82,13 @@ func moduleImports(t *testing.T, tests bool) map[string][]string {
 			if p != root && (name == "testdata" || name == "node_modules" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
 				return filepath.SkipDir
 			}
-			if p != root {
-				if _, err := os.Stat(filepath.Join(p, "go.mod")); err == nil {
-					return filepath.SkipDir // 別のモジュール。このモジュールのパッケージではない
+			if _, err := os.Stat(filepath.Join(p, "go.mod")); err == nil {
+				rel, err := filepath.Rel(root, p)
+				if err != nil {
+					return err
+				}
+				if _, ours := mods[filepath.ToSlash(rel)]; !ours {
+					return filepath.SkipDir // このリポジトリのモジュールではない（サンプル）
 				}
 			}
 			return nil
@@ -66,7 +116,7 @@ func moduleImports(t *testing.T, tests bool) map[string][]string {
 			if err != nil {
 				return err
 			}
-			if dep, ok := strings.CutPrefix(path, modulePath+"/"); ok && dep != pkg {
+			if dep, ok := strings.CutPrefix(path, repoPath); ok && dep != pkg {
 				sets[pkg][dep] = true
 			}
 		}
@@ -160,24 +210,21 @@ func TestDocumentedDependencies(t *testing.T) {
 	}
 }
 
-// TestDependencyRules は docs/packages.md「依存の向き」の箇条書きの規則を、テストのファイルの import も含めて確かめる。
+// TestDependencyRules は docs/packages.md「依存の向き」の箇条書きの規則のうち、Go のモジュールが確かめないものを、テストのファイルの
+// import も含めて確かめる。本体の中（main/internal）を、外から見ないことは、Go が確かめる（internal の仕組み。モジュールが別なので、
+// 例外は、ない）。
 func TestDependencyRules(t *testing.T) {
 	requires := pluginRequires(t)
 	for _, tests := range []bool{false, true} {
 		for pkg, deps := range moduleImports(t, tests) {
-			// hozoc 本体: cmd/hozoc と internal/（生成物 internal/gen/ と、道具 internal/tools/ を除く）
-			host := pkg == "cmd/hozoc" || strings.HasPrefix(pkg, "internal/") && !strings.HasPrefix(pkg, "internal/gen/") && !strings.HasPrefix(pkg, "internal/tools/")
+			// hozoc 本体: main/cmd/hozoc と main/internal/（生成物 main/internal/gen/ と、道具 main/internal/tools/ を除く）
+			host := pkg == "main/cmd/hozoc" || strings.HasPrefix(pkg, "main/internal/") && !strings.HasPrefix(pkg, "main/internal/gen/") && !strings.HasPrefix(pkg, "main/internal/tools/")
 			for _, dep := range deps {
-				// internal/ は cmd/hozoc と internal/ の中、それにリポジトリをまたぐテストのパッケージ tests からだけ使う。プラグインも、プラグインが
-				// 外へ出すパッケージも、本体の中を見ない
-				if strings.HasPrefix(dep, "internal/") && !strings.HasPrefix(pkg, "internal/") && pkg != "cmd/hozoc" && pkg != "tests" {
-					t.Errorf("%s が %s を import している（internal/ は cmd/hozoc、internal/、tests からだけ）", pkg, dep)
-				}
 				// プラグインが、別のプラグインの、外へ出したパッケージを見てよいのは、マニフェストの requires に、そのプラグインを書いたとき
 				// （language は、口の持ち主なので、どのプラグインも見てよい。plugins/go/runtime は、基底 go が出した Go のコードが使う
 				// ライブラリなので、Go のコードは、どれも見てよい）
 				if own, ok := pluginOf(pkg); ok {
-					if other, ok := pluginOf(dep); ok && other != own && other != "language" && dep != "plugins/go/runtime" && !requires[own][other] && !knownUnrequired[own+" -> "+other] {
+					if other, ok := pluginOf(dep); ok && other != own && other != "language" && !strings.HasPrefix(dep+"/", "plugins/go/runtime/") && !requires[own][other] && !knownUnrequired[own+" -> "+other] {
 						t.Errorf("プラグイン %s のパッケージ %s が、requires に書いていないプラグイン %s のパッケージ %s を import している", own, pkg, other, dep)
 					}
 				}
@@ -187,6 +234,67 @@ func TestDependencyRules(t *testing.T) {
 					t.Errorf("本体のパッケージ %s が %s を import している（見てよいのは plugins/language/go/ の下だけ）", pkg, dep)
 				}
 			}
+		}
+	}
+}
+
+// TestModuleRequires は、Go のモジュールの go.mod が、決まりのとおりであること（docs/packages.md「モジュール」）: このリポジトリの
+// モジュールを require したら、同じ go.mod の replace が、リポジトリの中の、その置き場を、相対パスで指す。プラグインのモジュールが
+// require してよいのは、マニフェストの requires に書いたプラグインと、language と、plugins/go/runtime（TestDependencyRules と同じ線引き）。
+func TestModuleRequires(t *testing.T) {
+	requires := pluginRequires(t)
+	mods := modules(t)
+	line := regexp.MustCompile(`(?m)^\s*(?:require\s+)?` + regexp.QuoteMeta(repoPath) + `(\S+) v0\.0\.0( // indirect)?$`)
+	for dir, gomod := range mods {
+		for _, m := range line.FindAllStringSubmatch(gomod, -1) {
+			dep, indirect := m[1], m[2] != ""
+			if _, ok := mods[dep]; !ok {
+				t.Errorf("%s/go.mod が require する %s%s は、このリポジトリのモジュールではない", dir, repoPath, dep)
+				continue
+			}
+			rel, err := filepath.Rel(filepath.FromSlash(dir), filepath.FromSlash(dep))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if rel = filepath.ToSlash(rel); !strings.HasPrefix(rel, ".") {
+				rel = "./" + rel
+			}
+			if want := repoPath + dep + " => " + rel; !strings.Contains(gomod, want+"\n") {
+				t.Errorf("%s/go.mod に、replace の行がない: %s", dir, want)
+			}
+			own, isPlugin := pluginOf(dir)
+			other, _ := pluginOf(dep)
+			if isPlugin && !indirect && other != own && other != "language" && dep != "plugins/go/runtime" && !requires[own][other] && !knownUnrequired[own+" -> "+other] {
+				t.Errorf("プラグイン %s の go.mod が、マニフェストの requires に書いていないプラグイン %s のモジュールを require している", own, other)
+			}
+		}
+	}
+}
+
+// TestModulesInMakefile は、Makefile の MODULES（make build / vet / test / generate が回るモジュール）が、リポジトリの Go の
+// モジュールの、全部であること。足りなければ、そのモジュールは、CI で、確かめられない。
+func TestModulesInMakefile(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "Makefile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := map[string]string{}
+	for _, m := range regexp.MustCompile(`(?m)^([A-Z_]+) := (.*)$`).FindAllStringSubmatch(string(data), -1) {
+		vars[m[1]] = regexp.MustCompile(`\$\(([A-Z_]+)\)`).ReplaceAllStringFunc(m[2], func(ref string) string { return vars[ref[2:len(ref)-1]] })
+	}
+	listed := map[string]bool{}
+	for _, m := range strings.Fields(vars["MODULES"]) {
+		listed[m] = true
+	}
+	mods := modules(t)
+	for dir := range mods {
+		if !listed[dir] {
+			t.Errorf("Go のモジュール %s が、Makefile の MODULES にない", dir)
+		}
+	}
+	for dir := range listed {
+		if _, ok := mods[dir]; !ok {
+			t.Errorf("Makefile の MODULES の %s は、Go のモジュールではない", dir)
 		}
 	}
 }

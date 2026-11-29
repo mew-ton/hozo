@@ -1,6 +1,6 @@
 # Hozo: このリポジトリで作業するセッションへ
 
-Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕様の言語。このリポジトリは、その設計文書（`docs/`）と実装（Go の本体 `hozoc`、プラグイン、VS Code 拡張）。
+Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕様の言語。このリポジトリは、その設計文書（`docs/`）と実装（Go の本体 `hozoc` の `main/`、プラグインの `plugins/`、VS Code 拡張の `editors/`）。Go のモジュールは、本体とプラグインごとに別で、リポジトリのルートは、モジュールではない（`docs/packages.md`「モジュール」）。
 
 この文書が持つのは、**進め方の決まり**だけ。言語と実装の事実は `docs/` が持ち、ここには書き写さない。利用者とのやり取りと、文書は、日本語。
 
@@ -12,7 +12,7 @@ Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕�
 | どの文書が、何を決めているか。言葉の持ち主 | `docs/README.md`「読む順」「言葉」 |
 | プラグインが守る原則 | `docs/requirements.md`「出力を推論しない」「op の中身に立ち入らない」 |
 | 仕様（`.hozo`）の書き方の勧め | `docs/requirements.md`「書き方の指針」 |
-| 決めたこと | `spec/decisions/`（決定ごとに、一つのケース。書き方は `spec/decisions/adr.hozo` の頭のコメント） |
+| 決めたこと | `main/spec/decisions/`（決定ごとに、一つのケース。書き方は `main/spec/decisions/adr.hozo` の頭のコメント） |
 | まだ決めていないこと。次に何をするか | `docs/open.md` |
 | テストの置き場と、CI が確かめること | `docs/testing.md` |
 | サンプル（手で書いた、期待する出力）の扱い | `tests/samples/README.md` |
@@ -37,7 +37,7 @@ Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕�
 
 ### 聞かずに決めたことは、報告する
 
-聞かずに決めたことは、作業の報告に、必ず並べる。文書が決めていない点を、実装の都合で決めたときも、同じ。確かめてもらっていない決定は、`spec/decisions/` に、`@adr.proposed` で足す（「決定は、spec/decisions/ に足す」）。
+聞かずに決めたことは、作業の報告に、必ず並べる。文書が決めていない点を、実装の都合で決めたときも、同じ。確かめてもらっていない決定は、`main/spec/decisions/` に、`@adr.proposed` で足す（「決定は、main/spec/decisions/ に足す」）。
 
 ### 未決の点は、一覧に置く
 
@@ -45,11 +45,11 @@ Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕�
 
 ### 番号は使い回さない
 
-規則と診断の ID（`STATE-9`、`GOSQL-30` など）は、なくしても、別の意味に使い回さない。なくした ID は欠番にする: 仕様のケースを消さずに、`@retired` を付ける（`spec/diagnostics.hozo` の `retired`）。
+規則と診断の ID（`STATE-9`、`GOSQL-30` など）は、なくしても、別の意味に使い回さない。なくした ID は欠番にする: 仕様のケースを消さずに、`@retired` を付ける（`main/spec/diagnostics.hozo` の `retired`）。
 
-### 決定は、spec/decisions/ に足す
+### 決定は、main/spec/decisions/ に足す
 
-決定の持ち主は、`spec/decisions/` のケース（決定 D533、D541）。番号の百の位ごとに、ファイルと分類が一つ（`spec/decisions/d500.hozo` の `Decision500` など）。書き方は、`spec/decisions/adr.hozo` の頭のコメント。
+決定の持ち主は、`main/spec/decisions/` のケース（決定 D533、D541）。番号の百の位ごとに、ファイルと分類が一つ（`main/spec/decisions/d500.hozo` の `Decision500` など）。書き方は、`main/spec/decisions/adr.hozo` の頭のコメント。
 
 - 足すとき: 次の番号を振り（`D<番号>`。百の位のファイルがなければ、作る）、状態の印を、ちょうど一つ付ける。会話から生まれた決定も、聞かずに決めた決定も、`@adr.proposed` で入れる。
 - 認める、却下するとき: `@adr.proposed` を `@adr.accepted` か `@adr.rejected` に替えるのは、利用者が、自分の言葉で、決定を名指しして、認めた、または、却下したときだけ。その言葉（会話でも、issue でもよい）を `@adr.said` に写してから、印を替える。
@@ -81,15 +81,15 @@ Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕�
 push する前に、変えた範囲に当たるものを走らせる。CI（`.github/workflows/ci.yml` のジョブ `go`、`node`、`secretlint`）が確かめることの持ち主は `docs/testing.md`「CI」「生成物の一致」。
 
 ```bash
-go build ./... && go vet ./... && go test ./...
+make build && make vet && make test
 ```
 
 ```bash
-go generate ./... && make generate && git diff --exit-code
+make generate && git diff --exit-code
 ```
 
 ```bash
-go run ./cmd/hozoc build --no-emit
+(cd main && go run ./cmd/hozoc build --no-emit)
 ```
 
 ```bash
@@ -100,8 +100,9 @@ go run ./cmd/hozoc build --no-emit
 (cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"
 ```
 
-- サンプルだけを見るなら `go test ./tests/ -run TestSamples -count=1 -v`。
-- `go test ./... -update` が置き直すのは、コーパスと単体テストのゴールデン。置き直した差分は、文書に照らして読む（`docs/testing.md`「コーパス」）。
+- `make build` / `make vet` / `make test` は、Go のモジュールごとに回す。一つだけ見るなら、そのモジュールのディレクトリで `go test ./...`（ルートでは、走らない）。
+- サンプルだけを見るなら `(cd main && go test ./tests -run TestSamples -count=1 -v)`。
+- モジュールのディレクトリで `go test ./... -update` が置き直すのは、コーパスと単体テストのゴールデン。置き直した差分は、文書に照らして読む（`docs/testing.md`「コーパス」）。
 - `make generate` が、生成物の形の変わる変更で止まったら、`docs/open.md`「自己生成が越えられない変更」。
 
 ## `main` に入れるまで

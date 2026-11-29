@@ -5,7 +5,7 @@ plugin_dirs  = [".."]
 # 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）を、読む
 vocabularies = ["language"]
 
-# Go のモジュールのパスに、このディレクトリまでのパスを足したもの（モジュールは、リポジトリのルートの go.mod）
+# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]
 module = "github.com/mew-ton/hozo/plugins/go"
 

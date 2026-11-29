@@ -1,0 +1,3902 @@
+{
+  "$defs": {
+    "AnyCases": {
+      "additionalProperties": false,
+      "description": "どのケースでも（docs/ir.md「state / exception / effect」の CaseSet kind \"any\"）。",
+      "properties": {
+        "kind": {
+          "const": "any"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "AnyOf": {
+      "enum": [
+        "exception",
+        "effect",
+        "state",
+        "op",
+        "model",
+        "variant",
+        "case"
+      ],
+      "type": "string"
+    },
+    "AnyParam": {
+      "additionalProperties": false,
+      "description": "`any exception` のように宣言の参照で受ける引数（docs/ir.md「decorator」の ParamType kind \"any\"）。",
+      "properties": {
+        "case": {
+          "$ref": "#/$defs/CaseKind"
+        },
+        "kind": {
+          "const": "any"
+        },
+        "of": {
+          "$ref": "#/$defs/AnyOf"
+        },
+        "on": {
+          "$ref": "#/$defs/EffectOn"
+        }
+      },
+      "required": [
+        "kind",
+        "of"
+      ],
+      "type": "object"
+    },
+    "Application": {
+      "additionalProperties": false,
+      "description": "デコレータの適用（docs/ir.md「デコレータの適用」）。",
+      "properties": {
+        "args": {
+          "items": {
+            "$ref": "#/$defs/Arg"
+          },
+          "type": "array"
+        },
+        "decorator": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "via": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "decorator",
+        "args",
+        "span"
+      ],
+      "type": "object"
+    },
+    "Arg": {
+      "additionalProperties": false,
+      "description": "デコレータの引数の値（docs/ir.md「デコレータの適用」）。",
+      "properties": {
+        "param": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/ArgValue"
+        }
+      },
+      "required": [
+        "param",
+        "value"
+      ],
+      "type": "object"
+    },
+    "ArgValue": {
+      "description": "デコレータの引数の値の種類（docs/ir.md「デコレータの適用」）。kind で分ける。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/LiteralValue"
+        },
+        {
+          "$ref": "#/$defs/RefValue"
+        },
+        {
+          "$ref": "#/$defs/RefsValue"
+        },
+        {
+          "$ref": "#/$defs/VariantValue"
+        },
+        {
+          "$ref": "#/$defs/CaseValue"
+        },
+        {
+          "$ref": "#/$defs/ListValue"
+        }
+      ]
+    },
+    "Arm": {
+      "additionalProperties": false,
+      "properties": {
+        "block": {
+          "type": "boolean"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "statements": {
+          "items": {
+            "$ref": "#/$defs/Statement"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "block",
+        "statements",
+        "span"
+      ],
+      "type": "object"
+    },
+    "ArmBody": {
+      "description": "match のアームの本体（docs/ir.md「配線」）。call、atom、none、throw のどれか。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CallExpr"
+        },
+        {
+          "$ref": "#/$defs/AtomExpr"
+        },
+        {
+          "$ref": "#/$defs/NoneBody"
+        },
+        {
+          "$ref": "#/$defs/ThrowBody"
+        }
+      ]
+    },
+    "ArmRef": {
+      "additionalProperties": false,
+      "description": "union（arms）の位置に入れた値が、どのアームに入るか（docs/ir.md「配線」の ArmRef）。",
+      "properties": {
+        "arm": {
+          "type": "string"
+        },
+        "union": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "union",
+        "arm"
+      ],
+      "type": "object"
+    },
+    "ArrayType": {
+      "additionalProperties": false,
+      "description": "T[]（docs/ir.md「型」の array）。",
+      "properties": {
+        "kind": {
+          "const": "array"
+        },
+        "of": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "kind",
+        "of"
+      ],
+      "type": "object"
+    },
+    "AssignStmt": {
+      "additionalProperties": false,
+      "properties": {
+        "arm": {
+          "$ref": "#/$defs/ArmRef"
+        },
+        "expr": {
+          "$ref": "#/$defs/Expr"
+        },
+        "kind": {
+          "const": "assign"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "expr",
+        "span"
+      ],
+      "type": "object"
+    },
+    "Atom": {
+      "description": "式の葉（docs/ir.md「配線」）。kind で分ける。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/NameAtom"
+        },
+        {
+          "$ref": "#/$defs/StateAtom"
+        },
+        {
+          "$ref": "#/$defs/LiteralAtom"
+        },
+        {
+          "$ref": "#/$defs/NoneAtom"
+        },
+        {
+          "$ref": "#/$defs/RecordAtom"
+        }
+      ]
+    },
+    "AtomExpr": {
+      "additionalProperties": false,
+      "properties": {
+        "atom": {
+          "$ref": "#/$defs/Atom"
+        },
+        "kind": {
+          "const": "atom"
+        }
+      },
+      "required": [
+        "kind",
+        "atom"
+      ],
+      "type": "object"
+    },
+    "Bind": {
+      "additionalProperties": false,
+      "description": "bind 宣言（docs/ir.md「bind」）。",
+      "properties": {
+        "namespace": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "state": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/BindTarget"
+        }
+      },
+      "required": [
+        "namespace",
+        "state",
+        "target",
+        "span"
+      ],
+      "type": "object"
+    },
+    "BindTarget": {
+      "additionalProperties": false,
+      "description": "bind の対象（docs/ir.md「bind」）。deep は `**`。",
+      "properties": {
+        "deep": {
+          "type": "boolean"
+        },
+        "namespace": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "namespace",
+        "deep"
+      ],
+      "type": "object"
+    },
+    "BooleanLiteral": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "boolean"
+        },
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "type": "object"
+    },
+    "BoundPosition": {
+      "additionalProperties": false,
+      "description": "bind で埋まる位置（docs/ir.md「配線」、docs/check.md「bind」）。",
+      "properties": {
+        "path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "state"
+      ],
+      "type": "object"
+    },
+    "BuiltinTarget": {
+      "additionalProperties": false,
+      "description": "基底の状態の組み込みの効果（docs/ir.md「state / exception / effect」の EffectTarget kind \"builtin\"）。",
+      "properties": {
+        "kind": {
+          "const": "builtin"
+        },
+        "operation": {
+          "$ref": "#/$defs/Operation"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "state",
+        "operation"
+      ],
+      "type": "object"
+    },
+    "Call": {
+      "additionalProperties": false,
+      "description": "op の呼び出し（docs/ir.md「配線」）。args は引数名に対応付け済み。bound は計算結果。",
+      "properties": {
+        "args": {
+          "items": {
+            "$ref": "#/$defs/CallArg"
+          },
+          "type": "array"
+        },
+        "bound": {
+          "items": {
+            "$ref": "#/$defs/BoundPosition"
+          },
+          "type": "array"
+        },
+        "callee": {
+          "$ref": "#/$defs/Callee"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "callee",
+        "args",
+        "bound",
+        "span"
+      ],
+      "type": "object"
+    },
+    "CallArg": {
+      "additionalProperties": false,
+      "description": "呼び出しの引数（docs/ir.md「配線」の Call.args）。",
+      "properties": {
+        "arm": {
+          "$ref": "#/$defs/ArmRef"
+        },
+        "param": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Atom"
+        }
+      },
+      "required": [
+        "param",
+        "value"
+      ],
+      "type": "object"
+    },
+    "CallExpr": {
+      "additionalProperties": false,
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "kind": {
+          "const": "call"
+        }
+      },
+      "required": [
+        "kind",
+        "call"
+      ],
+      "type": "object"
+    },
+    "CallStmt": {
+      "additionalProperties": false,
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "kind": {
+          "const": "call"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "call",
+        "span"
+      ],
+      "type": "object"
+    },
+    "Callee": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/OpCallee"
+        },
+        {
+          "$ref": "#/$defs/ReadCallee"
+        },
+        {
+          "$ref": "#/$defs/EffectCallee"
+        },
+        {
+          "$ref": "#/$defs/ProceedCallee"
+        }
+      ]
+    },
+    "Carried": {
+      "additionalProperties": false,
+      "properties": {
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/EffectRef"
+          },
+          "type": "array"
+        },
+        "reads": {
+          "items": {
+            "$ref": "#/$defs/ReadRef"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "reads",
+        "effects"
+      ],
+      "type": "object"
+    },
+    "CaseKind": {
+      "additionalProperties": false,
+      "properties": {
+        "classify": {
+          "type": "string"
+        },
+        "subject": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "type": "object"
+    },
+    "CaseSet": {
+      "description": "遷移の前か後のケースの集合（docs/ir.md「state / exception / effect」の CaseSet）。kind で分ける。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/AnyCases"
+        },
+        {
+          "$ref": "#/$defs/ListedCases"
+        }
+      ]
+    },
+    "CaseType": {
+      "additionalProperties": false,
+      "description": "分類のケースで絞り込まれた型（docs/ir.md「型」の case）。cases は match のアームに書かれた順。",
+      "properties": {
+        "cases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "classify": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "case"
+        },
+        "of": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "kind",
+        "classify",
+        "cases",
+        "of"
+      ],
+      "type": "object"
+    },
+    "CaseTyping": {
+      "additionalProperties": false,
+      "description": "ケースの `対象 as T`、`対象 as else`、`対象 as none`（docs/ir.md「classify」の CaseTyping）。state は状態の分類のときだけ持つ。",
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/NarrowBy"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "state": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "type",
+        "by",
+        "span"
+      ],
+      "type": "object"
+    },
+    "CaseValue": {
+      "additionalProperties": false,
+      "properties": {
+        "case": {
+          "type": "string"
+        },
+        "classify": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "case"
+        }
+      },
+      "required": [
+        "kind",
+        "classify",
+        "case"
+      ],
+      "type": "object"
+    },
+    "Catch": {
+      "additionalProperties": false,
+      "description": "catch のブロック（docs/ir.md「配線」の Catch）。never は、ブロックが「返らない」か。",
+      "properties": {
+        "body": {
+          "items": {
+            "$ref": "#/$defs/Statement"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "never": {
+          "type": "boolean"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "name",
+        "body",
+        "never",
+        "span"
+      ],
+      "type": "object"
+    },
+    "CatchMode": {
+      "enum": [
+        "recovers",
+        "halts",
+        "ignores"
+      ],
+      "type": "string"
+    },
+    "CatchesClause": {
+      "additionalProperties": false,
+      "description": "catches の一節（docs/ir.md「decorator」）。",
+      "properties": {
+        "exceptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "halts": {
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/$defs/CatchMode"
+        }
+      },
+      "required": [
+        "exceptions",
+        "mode"
+      ],
+      "type": "object"
+    },
+    "CaughtSubject": {
+      "additionalProperties": false,
+      "description": "受けた例外の match（docs/ir.md「配線」の subject kind \"caught\"）。name は Catch.name。",
+      "properties": {
+        "kind": {
+          "const": "caught"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Classify": {
+      "additionalProperties": false,
+      "description": "classify 宣言（docs/ir.md「classify」）。cases は、宣言したケースのすべて。absent は、ない側のケースの名前（あるときだけ持つ）。",
+      "properties": {
+        "absent": {
+          "type": "string"
+        },
+        "cases": {
+          "items": {
+            "$ref": "#/$defs/ClassifyCase"
+          },
+          "type": "array"
+        },
+        "decidedBy": {
+          "$ref": "#/$defs/DecidedBy"
+        },
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "kind": {
+          "const": "classify"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "subject": {
+          "$ref": "#/$defs/ClassifySubject"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "subject",
+        "cases",
+        "decidedBy"
+      ],
+      "type": "object"
+    },
+    "ClassifyCase": {
+      "additionalProperties": false,
+      "description": "classify のケース（docs/ir.md「classify」）。as は `対象 as T` の並び（なければ []）。",
+      "properties": {
+        "as": {
+          "items": {
+            "$ref": "#/$defs/CaseTyping"
+          },
+          "type": "array"
+        },
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "exceptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "rest": {
+          "type": "boolean"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "name",
+        "decorators",
+        "as",
+        "span"
+      ],
+      "type": "object"
+    },
+    "ClassifyOwnedSubject": {
+      "additionalProperties": false,
+      "description": "状態の分類での match（docs/ir.md「配線」の subject kind \"classify\"）。対象は classify が持つ。",
+      "properties": {
+        "kind": {
+          "const": "classify"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "ClassifySubject": {
+      "description": "分類の対象（docs/ir.md「classify」の subject）。kind で分ける。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TypeSubject"
+        },
+        {
+          "$ref": "#/$defs/OpSubject"
+        },
+        {
+          "$ref": "#/$defs/StatesSubject"
+        },
+        {
+          "$ref": "#/$defs/ExceptionSubject"
+        }
+      ]
+    },
+    "CollectStmt": {
+      "additionalProperties": false,
+      "properties": {
+        "arm": {
+          "$ref": "#/$defs/ArmRef"
+        },
+        "expr": {
+          "$ref": "#/$defs/Expr"
+        },
+        "kind": {
+          "const": "collect"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "expr",
+        "span"
+      ],
+      "type": "object"
+    },
+    "CoreName": {
+      "enum": [
+        "string",
+        "boolean",
+        "int",
+        "float",
+        "datetime",
+        "date",
+        "time",
+        "duration",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "CoreType": {
+      "additionalProperties": false,
+      "description": "核の型（docs/ir.md「型」の core）。",
+      "properties": {
+        "kind": {
+          "const": "core"
+        },
+        "name": {
+          "$ref": "#/$defs/CoreName"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "CoverageRequest": {
+      "additionalProperties": false,
+      "description": "direction \"coverage\" の要求（docs/plugin-protocol.md「coverage」）。coverage はカバレッジのファイル、files は実行された行を知りたいファイル、outputs は files を出した出力の設定。",
+      "properties": {
+        "coverage": {
+          "$ref": "#/$defs/File"
+        },
+        "direction": {
+          "const": "coverage"
+        },
+        "files": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "outputs": {
+          "items": {
+            "$ref": "#/$defs/NamespaceConfig"
+          },
+          "type": "array"
+        },
+        "protocol": {
+          "const": "0.30"
+        }
+      },
+      "required": [
+        "direction",
+        "protocol",
+        "coverage",
+        "files",
+        "outputs"
+      ],
+      "type": "object"
+    },
+    "CoverageResponse": {
+      "additionalProperties": false,
+      "description": "\"coverage\" の応答（docs/plugin-protocol.md「coverage」）。recognized が false なら、読める形のファイルではなかった。",
+      "properties": {
+        "files": {
+          "items": {
+            "$ref": "#/$defs/CoveredFile"
+          },
+          "type": "array"
+        },
+        "recognized": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "recognized",
+        "files"
+      ],
+      "type": "object"
+    },
+    "CoveredFile": {
+      "additionalProperties": false,
+      "description": "カバレッジが測っていたファイル一つの、実行された所の行の範囲（docs/plugin-protocol.md「coverage」）。lines の要素は、始まりの行と終わりの行。",
+      "properties": {
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/LineRange"
+          },
+          "type": "array"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "lines"
+      ],
+      "type": "object"
+    },
+    "DecidedBy": {
+      "description": "分類のケースが何で決まるか（docs/ir.md「classify」の decidedBy、docs/check.md「ケースの判定」）。type なら述語を持たない。",
+      "enum": [
+        "type",
+        "predicate",
+        "none"
+      ],
+      "type": "string"
+    },
+    "Decl": {
+      "description": "宣言（docs/ir.md「Program」の Decl）。kind で分ける。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Model"
+        },
+        {
+          "$ref": "#/$defs/Scalar"
+        },
+        {
+          "$ref": "#/$defs/Union"
+        },
+        {
+          "$ref": "#/$defs/State"
+        },
+        {
+          "$ref": "#/$defs/Exception"
+        },
+        {
+          "$ref": "#/$defs/Effect"
+        },
+        {
+          "$ref": "#/$defs/Read"
+        },
+        {
+          "$ref": "#/$defs/Classify"
+        },
+        {
+          "$ref": "#/$defs/Decorator"
+        },
+        {
+          "$ref": "#/$defs/Op"
+        }
+      ]
+    },
+    "Decorator": {
+      "additionalProperties": false,
+      "description": "decorator 宣言（docs/ir.md「decorator」）。alias を持つ宣言は params / targets / throws / catches が []。",
+      "properties": {
+        "alias": {
+          "$ref": "#/$defs/DecoratorAlias"
+        },
+        "body": {
+          "$ref": "#/$defs/Wiring"
+        },
+        "caseTargets": {
+          "items": {
+            "$ref": "#/$defs/CaseKind"
+          },
+          "type": "array"
+        },
+        "catches": {
+          "items": {
+            "$ref": "#/$defs/CatchesClause"
+          },
+          "type": "array"
+        },
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/EffectRef"
+          },
+          "type": "array"
+        },
+        "entry": {
+          "type": "boolean"
+        },
+        "fn": {
+          "type": "boolean"
+        },
+        "hint": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "decorator"
+        },
+        "name": {
+          "type": "string"
+        },
+        "outerThrows": {
+          "items": {
+            "$ref": "#/$defs/ThrowsClause"
+          },
+          "type": "array"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/Param"
+          },
+          "type": "array"
+        },
+        "reads": {
+          "items": {
+            "$ref": "#/$defs/ReadRef"
+          },
+          "type": "array"
+        },
+        "repeatable": {
+          "type": "boolean"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/$defs/DecoratorTarget"
+          },
+          "type": "array"
+        },
+        "throws": {
+          "items": {
+            "$ref": "#/$defs/ThrowsClause"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "params",
+        "fn",
+        "targets",
+        "caseTargets",
+        "entry",
+        "hint",
+        "repeatable",
+        "throws",
+        "outerThrows",
+        "catches",
+        "reads",
+        "effects"
+      ],
+      "type": "object"
+    },
+    "DecoratorAlias": {
+      "additionalProperties": false,
+      "description": "名前付きデコレータの中身（docs/ir.md「decorator」の alias）。",
+      "properties": {
+        "args": {
+          "items": {
+            "$ref": "#/$defs/Arg"
+          },
+          "type": "array"
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "args"
+      ],
+      "type": "object"
+    },
+    "DecoratorTarget": {
+      "enum": [
+        "op",
+        "field",
+        "state",
+        "exception",
+        "scalar",
+        "model",
+        "union",
+        "effect",
+        "read",
+        "classify",
+        "decorator",
+        "case"
+      ],
+      "type": "string"
+    },
+    "Diagnostic": {
+      "additionalProperties": false,
+      "description": "emit の errors の要素（docs/plugin-protocol.md「emit」）。severity は省ける（常に error）。",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "DirectEffect": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "direct"
+        },
+        "operation": {
+          "$ref": "#/$defs/Operation"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "state",
+        "operation"
+      ],
+      "type": "object"
+    },
+    "DirectRead": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "direct"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "state"
+      ],
+      "type": "object"
+    },
+    "DisjointStmt": {
+      "additionalProperties": false,
+      "properties": {
+        "arms": {
+          "items": {
+            "$ref": "#/$defs/Arm"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "disjoint"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "arms",
+        "span"
+      ],
+      "type": "object"
+    },
+    "Doc": {
+      "additionalProperties": false,
+      "description": "DocComment の内容（docs/ir.md「Doc」）。",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/DocParam"
+          },
+          "type": "array"
+        },
+        "see": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "throws": {
+          "items": {
+            "$ref": "#/$defs/DocThrows"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "summary",
+        "body",
+        "params",
+        "throws",
+        "see"
+      ],
+      "type": "object"
+    },
+    "DocParam": {
+      "additionalProperties": false,
+      "description": "Doc の @param（docs/ir.md「Doc」）。",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "text"
+      ],
+      "type": "object"
+    },
+    "DocThrows": {
+      "additionalProperties": false,
+      "description": "Doc の @throws（docs/ir.md「Doc」）。",
+      "properties": {
+        "exception": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "exception",
+        "text"
+      ],
+      "type": "object"
+    },
+    "DurationLiteral": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "duration"
+        },
+        "value": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "type": "object"
+    },
+    "Effect": {
+      "additionalProperties": false,
+      "description": "effect 宣言（docs/ir.md「state / exception / effect」）。宛先（target）は一つだけ。writes は書き込む基底の状態の FQN。row は行の遷移（書いたときだけ持つ）。",
+      "properties": {
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "kind": {
+          "const": "effect"
+        },
+        "name": {
+          "type": "string"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/OpParam"
+          },
+          "type": "array"
+        },
+        "row": {
+          "$ref": "#/$defs/RowTransition"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "target": {
+          "$ref": "#/$defs/EffectTarget"
+        },
+        "throws": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "writes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "params",
+        "throws",
+        "target",
+        "writes"
+      ],
+      "type": "object"
+    },
+    "EffectCallee": {
+      "additionalProperties": false,
+      "properties": {
+        "effect": {
+          "$ref": "#/$defs/EffectRef"
+        },
+        "kind": {
+          "const": "effect"
+        }
+      },
+      "required": [
+        "kind",
+        "effect"
+      ],
+      "type": "object"
+    },
+    "EffectOn": {
+      "additionalProperties": false,
+      "description": "`any effect on \u003cstate\u003e.\u003coperation\u003e` の制約（docs/ir.md「decorator」）。",
+      "properties": {
+        "operation": {
+          "$ref": "#/$defs/Operation"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "operation"
+      ],
+      "type": "object"
+    },
+    "EffectRef": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/NamedEffect"
+        },
+        {
+          "$ref": "#/$defs/DirectEffect"
+        }
+      ]
+    },
+    "EffectState": {
+      "enum": [
+        "prevented",
+        "kept",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "EffectTarget": {
+      "description": "効果の宛先（docs/ir.md「state / exception / effect」の EffectTarget）。kind で分ける。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/BuiltinTarget"
+        },
+        {
+          "$ref": "#/$defs/TransitionTarget"
+        }
+      ]
+    },
+    "EmitOutput": {
+      "additionalProperties": false,
+      "description": "emit の要求の outputs の要素（docs/plugin-protocol.md「emit」）。transpilers は、その出力で頼むトランスパイラの名前。",
+      "properties": {
+        "transpilers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "view": {
+          "$ref": "#/$defs/OutputView"
+        }
+      },
+      "required": [
+        "transpilers",
+        "view"
+      ],
+      "type": "object"
+    },
+    "EmitRequest": {
+      "additionalProperties": false,
+      "description": "direction \"emit\" の要求（docs/plugin-protocol.md「emit」）。spec は仕様（一度だけ）、outputs はプラグインが受け持つ出力。",
+      "properties": {
+        "direction": {
+          "const": "emit"
+        },
+        "outputs": {
+          "items": {
+            "$ref": "#/$defs/EmitOutput"
+          },
+          "type": "array"
+        },
+        "protocol": {
+          "const": "0.30"
+        },
+        "spec": {
+          "$ref": "#/$defs/Spec"
+        }
+      },
+      "required": [
+        "direction",
+        "protocol",
+        "spec",
+        "outputs"
+      ],
+      "type": "object"
+    },
+    "EmitResponse": {
+      "additionalProperties": false,
+      "description": "\"emit\" の応答（docs/plugin-protocol.md「emit」）。outputs は、要求の outputs と、同じ数、同じ順。",
+      "properties": {
+        "outputs": {
+          "items": {
+            "$ref": "#/$defs/OutputResult"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outputs"
+      ],
+      "type": "object"
+    },
+    "Entry": {
+      "additionalProperties": false,
+      "description": "入口の op 一つの、求めるケース（docs/ir.md「その名前空間から見た IR」の Entry、docs/check.md「入口ごとの、求めるケース」）。",
+      "properties": {
+        "blocked": {
+          "type": "string"
+        },
+        "caught": {
+          "items": {
+            "$ref": "#/$defs/EntrySource"
+          },
+          "type": "array"
+        },
+        "normal": {
+          "type": "boolean"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/EntrySource"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "op",
+        "normal",
+        "blocked",
+        "sources",
+        "caught"
+      ],
+      "type": "object"
+    },
+    "EntrySource": {
+      "additionalProperties": false,
+      "description": "例外の出どころ一つか、受ける道一つ（docs/ir.md「その名前空間から見た IR」の EntrySource）。why が \"\" なら、steps の差し替えで、入れる。",
+      "properties": {
+        "cases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "catch": {
+          "type": "boolean"
+        },
+        "decorator": {
+          "type": "string"
+        },
+        "exception": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/EntrySourceKind"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/EntryStep"
+          },
+          "type": "array"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "exception",
+        "kind",
+        "label",
+        "name",
+        "decorator",
+        "cases",
+        "catch",
+        "steps",
+        "why"
+      ],
+      "type": "object"
+    },
+    "EntrySourceKind": {
+      "description": "出どころの種類（docs/check.md「入口ごとの、求めるケース」の「出どころ」の表）。",
+      "enum": [
+        "leaf",
+        "effect",
+        "external",
+        "boundary",
+        "decorator",
+        "arm",
+        "never",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "EntryStep": {
+      "additionalProperties": false,
+      "description": "差し替えに言うこと一つ（docs/ir.md「その名前空間から見た IR」の EntryStep）。via は、相手のある出力までに通った名前空間。",
+      "properties": {
+        "case": {
+          "type": "string"
+        },
+        "decorator": {
+          "type": "string"
+        },
+        "exception": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/EntryTargetKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "verb": {
+          "$ref": "#/$defs/EntryStepVerb"
+        },
+        "via": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "via",
+        "verb",
+        "kind",
+        "name",
+        "decorator",
+        "exception",
+        "case"
+      ],
+      "type": "object"
+    },
+    "EntryStepVerb": {
+      "description": "差し替えに言うことの種類（docs/ir.md「その名前空間から見た IR」の EntryStep.verb）。",
+      "enum": [
+        "throws",
+        "none",
+        "is"
+      ],
+      "type": "string"
+    },
+    "EntryTargetKind": {
+      "description": "差し替える相手の種類（docs/ir.md「その名前空間から見た IR」の EntryStep.kind）。",
+      "enum": [
+        "leaf",
+        "effect",
+        "read",
+        "state",
+        "op",
+        "decorator",
+        "classify"
+      ],
+      "type": "string"
+    },
+    "Exception": {
+      "additionalProperties": false,
+      "description": "exception 宣言（docs/ir.md「state / exception / effect」）。",
+      "properties": {
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "kind": {
+          "const": "exception"
+        },
+        "name": {
+          "type": "string"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/OpParam"
+          },
+          "type": "array"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "params"
+      ],
+      "type": "object"
+    },
+    "ExceptionSubject": {
+      "additionalProperties": false,
+      "description": "例外の分類の対象（docs/ir.md「classify」の subject kind \"exception\"）。",
+      "properties": {
+        "kind": {
+          "const": "exception"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "Expr": {
+      "description": "式（docs/ir.md「配線」）。kind で分ける。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CallExpr"
+        },
+        {
+          "$ref": "#/$defs/MatchExpr"
+        },
+        {
+          "$ref": "#/$defs/AtomExpr"
+        }
+      ]
+    },
+    "Field": {
+      "additionalProperties": false,
+      "description": "model のフィールド（docs/ir.md「model / scalar / union」の Field）。",
+      "properties": {
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "decorators",
+        "span"
+      ],
+      "type": "object"
+    },
+    "File": {
+      "additionalProperties": false,
+      "description": "書き出す（取り込む）ファイル（docs/plugin-protocol.md「emit」）。path はルートからの相対パス（emit の応答では、その出力の view.config.dir の下。そうでなければ PLG-1）、content は UTF-8 の文字列。",
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "content"
+      ],
+      "type": "object"
+    },
+    "FloatLiteral": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "float"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "type": "object"
+    },
+    "ForStmt": {
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "items": {
+            "$ref": "#/$defs/Statement"
+          },
+          "type": "array"
+        },
+        "disjoint": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "for"
+        },
+        "of": {
+          "$ref": "#/$defs/Atom"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "var": {
+          "type": "string"
+        },
+        "varType": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "kind",
+        "var",
+        "varType",
+        "of",
+        "body",
+        "disjoint",
+        "span"
+      ],
+      "type": "object"
+    },
+    "ImportRequest": {
+      "additionalProperties": false,
+      "description": "direction \"import\" の要求（docs/plugin-protocol.md「import」）。",
+      "properties": {
+        "direction": {
+          "const": "import"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/File"
+          },
+          "type": "array"
+        },
+        "format": {
+          "type": "string"
+        },
+        "protocol": {
+          "const": "0.30"
+        }
+      },
+      "required": [
+        "direction",
+        "protocol",
+        "format",
+        "files"
+      ],
+      "type": "object"
+    },
+    "ImportResponse": {
+      "additionalProperties": false,
+      "description": "\"import\" の応答（docs/plugin-protocol.md「import」）。",
+      "properties": {
+        "ir": {
+          "$ref": "#/$defs/Program"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/Warning"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "ir",
+        "warnings"
+      ],
+      "type": "object"
+    },
+    "IntLiteral": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "int"
+        },
+        "value": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "type": "object"
+    },
+    "LineRange": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "type": "integer"
+        },
+        "start": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "ListValue": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ArgValue"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "list"
+        }
+      },
+      "required": [
+        "kind",
+        "items"
+      ],
+      "type": "object"
+    },
+    "ListedCases": {
+      "additionalProperties": false,
+      "description": "ケース名の列（docs/ir.md「state / exception / effect」の CaseSet kind \"cases\"。書かれた順）。",
+      "properties": {
+        "cases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "cases"
+        }
+      },
+      "required": [
+        "kind",
+        "cases"
+      ],
+      "type": "object"
+    },
+    "Literal": {
+      "description": "リテラル（docs/ir.md「配線」）。duration は整数のナノ秒。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/StringLiteral"
+        },
+        {
+          "$ref": "#/$defs/IntLiteral"
+        },
+        {
+          "$ref": "#/$defs/FloatLiteral"
+        },
+        {
+          "$ref": "#/$defs/BooleanLiteral"
+        },
+        {
+          "$ref": "#/$defs/DurationLiteral"
+        }
+      ]
+    },
+    "LiteralAtom": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "literal"
+        },
+        "literal": {
+          "$ref": "#/$defs/Literal"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "literal",
+        "span"
+      ],
+      "type": "object"
+    },
+    "LiteralType": {
+      "additionalProperties": false,
+      "description": "リテラルの型（docs/ir.md「型」の literal）。その値だけを持つ型。literal は、文字列、整数、小数、真偽のどれか。",
+      "properties": {
+        "kind": {
+          "const": "literal"
+        },
+        "literal": {
+          "$ref": "#/$defs/Literal"
+        }
+      },
+      "required": [
+        "kind",
+        "literal"
+      ],
+      "type": "object"
+    },
+    "LiteralValue": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "literal"
+        },
+        "literal": {
+          "$ref": "#/$defs/Literal"
+        }
+      },
+      "required": [
+        "kind",
+        "literal"
+      ],
+      "type": "object"
+    },
+    "Match": {
+      "additionalProperties": false,
+      "description": "分類による分岐（docs/ir.md「配線」）。classify は FQN。標準の分類なら \"list\" か \"nullable\"。",
+      "properties": {
+        "arms": {
+          "items": {
+            "$ref": "#/$defs/MatchArm"
+          },
+          "type": "array"
+        },
+        "classify": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "subject": {
+          "$ref": "#/$defs/MatchSubject"
+        }
+      },
+      "required": [
+        "subject",
+        "classify",
+        "arms",
+        "span"
+      ],
+      "type": "object"
+    },
+    "MatchArm": {
+      "additionalProperties": false,
+      "description": "match のアーム（docs/ir.md「配線」）。cases は、このアームが受けるケース（else のアームなら、ほかのアームが並べなかったケース）。narrowed は、アームの中で外と型が違う対象（なければ []）。",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/ArmBody"
+        },
+        "cases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "else": {
+          "type": "boolean"
+        },
+        "narrowed": {
+          "items": {
+            "$ref": "#/$defs/Narrowing"
+          },
+          "type": "array"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "cases",
+        "else",
+        "body",
+        "narrowed",
+        "span"
+      ],
+      "type": "object"
+    },
+    "MatchExpr": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "match"
+        },
+        "match": {
+          "$ref": "#/$defs/Match"
+        }
+      },
+      "required": [
+        "kind",
+        "match"
+      ],
+      "type": "object"
+    },
+    "MatchStmt": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "match"
+        },
+        "match": {
+          "$ref": "#/$defs/Match"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "match",
+        "span"
+      ],
+      "type": "object"
+    },
+    "MatchSubject": {
+      "description": "match の対象（docs/ir.md「配線」の Match の subject）。kind で分ける。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ValueSubject"
+        },
+        {
+          "$ref": "#/$defs/ClassifyOwnedSubject"
+        },
+        {
+          "$ref": "#/$defs/CaughtSubject"
+        }
+      ]
+    },
+    "Model": {
+      "additionalProperties": false,
+      "description": "model 宣言（docs/ir.md「model / scalar / union」）。",
+      "properties": {
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "extends": {
+          "$ref": "#/$defs/ModelExtends"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/Field"
+          },
+          "type": "array"
+        },
+        "index": {
+          "$ref": "#/$defs/ModelIndex"
+        },
+        "kind": {
+          "const": "model"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "synthesizedFrom": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "fields"
+      ],
+      "type": "object"
+    },
+    "ModelExtends": {
+      "additionalProperties": false,
+      "description": "継承した model（`model D extends B { ... }`）の記録（docs/ir.md「model / scalar / union」の extends）。fields は展開済み。",
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "overridden": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "removed": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "base",
+        "removed",
+        "overridden"
+      ],
+      "type": "object"
+    },
+    "ModelIndex": {
+      "additionalProperties": false,
+      "description": "インデックスの model のインデックス（docs/ir.md「model / scalar / union」の index）。キーの名前、キーの型、値の型。",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/Type"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "value": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "name",
+        "key",
+        "value",
+        "span"
+      ],
+      "type": "object"
+    },
+    "NameAtom": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "name"
+        },
+        "path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "path",
+        "span"
+      ],
+      "type": "object"
+    },
+    "NamedEffect": {
+      "additionalProperties": false,
+      "properties": {
+        "effect": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "named"
+        }
+      },
+      "required": [
+        "kind",
+        "effect"
+      ],
+      "type": "object"
+    },
+    "NamedRead": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "named"
+        },
+        "read": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "read"
+      ],
+      "type": "object"
+    },
+    "Namespace": {
+      "additionalProperties": false,
+      "description": "一つの名前空間（docs/ir.md「Program」）。name は FQN。decls は出現順。",
+      "properties": {
+        "decls": {
+          "items": {
+            "$ref": "#/$defs/Decl"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "decls"
+      ],
+      "type": "object"
+    },
+    "NamespaceConfig": {
+      "additionalProperties": false,
+      "description": "単位での一つの名前空間の設定（docs/ir.md「その名前空間から見た IR」）。index は何番目の [[emit]] か、base は単位の基底、options は単位のオプション（トランスパイラの名前 → テーブル）、seams は単位の継ぎ目（デコレータの FQN → 宣言したトランスパイラ）。",
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "dir": {
+          "type": "string"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "language": {
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "out": {
+          "type": "string"
+        },
+        "seams": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "transpilers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "index",
+        "language",
+        "base",
+        "out",
+        "dir",
+        "transpilers",
+        "options",
+        "seams"
+      ],
+      "type": "object"
+    },
+    "NarrowBy": {
+      "description": "絞り込みの種類（docs/ir.md「classify」の CaseTyping の by、docs/types.md「型で決まる絞り込み」）。else は残りのケース `対象 as else`、none はない側のケース `対象 as none`。",
+      "enum": [
+        "presence",
+        "variant",
+        "literal",
+        "predicate",
+        "else",
+        "none"
+      ],
+      "type": "string"
+    },
+    "Narrowing": {
+      "additionalProperties": false,
+      "description": "アームの中で絞り込まれた対象の型（docs/ir.md「配線」の Narrowing）。state は状態の分類での match のときだけ持つ。",
+      "properties": {
+        "state": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "NeverType": {
+      "additionalProperties": false,
+      "description": "決して値を返さない（docs/ir.md「型」の never）。Op.returns にだけ現れる。",
+      "properties": {
+        "kind": {
+          "const": "never"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "NoneAtom": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "none"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "span"
+      ],
+      "type": "object"
+    },
+    "NoneBody": {
+      "additionalProperties": false,
+      "description": "アームの本体の none（docs/ir.md「配線」）。",
+      "properties": {
+        "kind": {
+          "const": "none"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "Op": {
+      "additionalProperties": false,
+      "description": "op 宣言（docs/ir.md「op」）。returns がないのは void、never は決して返さない op。body がないのは葉。",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/Wiring"
+        },
+        "carried": {
+          "$ref": "#/$defs/Carried"
+        },
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/EffectRef"
+          },
+          "type": "array"
+        },
+        "exported": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "op"
+        },
+        "name": {
+          "type": "string"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/OpParam"
+          },
+          "type": "array"
+        },
+        "reads": {
+          "items": {
+            "$ref": "#/$defs/ReadRef"
+          },
+          "type": "array"
+        },
+        "returns": {
+          "$ref": "#/$defs/Type"
+        },
+        "signature": {
+          "$ref": "#/$defs/Signature"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "throws": {
+          "items": {
+            "$ref": "#/$defs/ThrowsClause"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "exported",
+        "params",
+        "effects",
+        "reads",
+        "carried",
+        "throws",
+        "signature"
+      ],
+      "type": "object"
+    },
+    "OpCallee": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "op"
+        },
+        "op": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "op"
+      ],
+      "type": "object"
+    },
+    "OpParam": {
+      "additionalProperties": false,
+      "description": "op の引数（docs/ir.md「op」）。",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "span"
+      ],
+      "type": "object"
+    },
+    "OpSubject": {
+      "additionalProperties": false,
+      "description": "op の分類の対象（docs/ir.md「classify」の subject kind \"op\"）。op は FQN、type はその op の returns。",
+      "properties": {
+        "kind": {
+          "const": "op"
+        },
+        "op": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "kind",
+        "op",
+        "type"
+      ],
+      "type": "object"
+    },
+    "Operation": {
+      "enum": [
+        "post",
+        "put",
+        "delete"
+      ],
+      "type": "string"
+    },
+    "OptionalType": {
+      "additionalProperties": false,
+      "description": "T?（docs/ir.md「型」の optional）。入れ子にはしない。",
+      "properties": {
+        "kind": {
+          "const": "optional"
+        },
+        "of": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "kind",
+        "of"
+      ],
+      "type": "object"
+    },
+    "OutputResult": {
+      "additionalProperties": false,
+      "description": "emit の応答の outputs の要素（docs/plugin-protocol.md「emit」）。results は、その出力の transpilers と、同じ数、同じ順。",
+      "properties": {
+        "results": {
+          "items": {
+            "$ref": "#/$defs/TranspilerResult"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "results"
+      ],
+      "type": "object"
+    },
+    "OutputView": {
+      "additionalProperties": false,
+      "description": "View の、出力（単位と名前空間の組）ごとの部分（docs/ir.md「まとめた形」の OutputView）。",
+      "properties": {
+        "config": {
+          "$ref": "#/$defs/NamespaceConfig"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "type": "array"
+        },
+        "files": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ops": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ViewedSignature"
+          },
+          "type": "object"
+        },
+        "synthesized": {
+          "items": {
+            "$ref": "#/$defs/Decl"
+          },
+          "type": "array"
+        },
+        "viewer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "viewer",
+        "config",
+        "files",
+        "synthesized",
+        "entries",
+        "ops"
+      ],
+      "type": "object"
+    },
+    "Param": {
+      "additionalProperties": false,
+      "description": "デコレータの引数（docs/ir.md「decorator」の Param）。",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "rest": {
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/$defs/ParamType"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "optional",
+        "rest"
+      ],
+      "type": "object"
+    },
+    "ParamType": {
+      "description": "デコレータの引数の型（docs/ir.md「decorator」の ParamType）。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TypeParam"
+        },
+        {
+          "$ref": "#/$defs/AnyParam"
+        }
+      ]
+    },
+    "PluginError": {
+      "additionalProperties": false,
+      "description": "終了コード 2 のときの標準出力（docs/plugin-protocol.md「起動」）。",
+      "properties": {
+        "error": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "enum": [
+                "protocol",
+                "unsupported"
+              ],
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "Pos": {
+      "additionalProperties": false,
+      "description": "ファイルの中の位置（docs/ir.md「Program」）。1 始まり。col はコードポイント数。",
+      "properties": {
+        "col": {
+          "type": "integer"
+        },
+        "line": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "line",
+        "col"
+      ],
+      "type": "object"
+    },
+    "ProceedCallee": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "proceed"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "Program": {
+      "additionalProperties": false,
+      "description": "IR 全体（docs/ir.md「Program」）。namespaces の先頭はグローバル（name \"\"）。",
+      "properties": {
+        "binds": {
+          "items": {
+            "$ref": "#/$defs/Bind"
+          },
+          "type": "array"
+        },
+        "namespaces": {
+          "items": {
+            "$ref": "#/$defs/Namespace"
+          },
+          "type": "array"
+        },
+        "version": {
+          "const": "0.30"
+        }
+      },
+      "required": [
+        "version",
+        "namespaces",
+        "binds"
+      ],
+      "type": "object"
+    },
+    "Read": {
+      "additionalProperties": false,
+      "properties": {
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "kind": {
+          "const": "read"
+        },
+        "name": {
+          "type": "string"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/OpParam"
+          },
+          "type": "array"
+        },
+        "returns": {
+          "$ref": "#/$defs/Type"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "params",
+        "returns",
+        "state"
+      ],
+      "type": "object"
+    },
+    "ReadCallee": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "read"
+        },
+        "read": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "read"
+      ],
+      "type": "object"
+    },
+    "ReadRef": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/NamedRead"
+        },
+        {
+          "$ref": "#/$defs/DirectRead"
+        }
+      ]
+    },
+    "ReadRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "const": "read"
+        },
+        "protocol": {
+          "const": "0.30"
+        },
+        "spec": {
+          "$ref": "#/$defs/Spec"
+        }
+      },
+      "required": [
+        "direction",
+        "protocol",
+        "spec"
+      ],
+      "type": "object"
+    },
+    "ReadResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "errors": {
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/Warning"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "errors",
+        "warnings"
+      ],
+      "type": "object"
+    },
+    "RecordAtom": {
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/RecordField"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "record"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "fields",
+        "span"
+      ],
+      "type": "object"
+    },
+    "RecordField": {
+      "additionalProperties": false,
+      "properties": {
+        "arm": {
+          "$ref": "#/$defs/ArmRef"
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Atom"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "type": "object"
+    },
+    "RefType": {
+      "additionalProperties": false,
+      "description": "model / scalar / union への参照（docs/ir.md「型」の ref）。",
+      "properties": {
+        "kind": {
+          "const": "ref"
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "target"
+      ],
+      "type": "object"
+    },
+    "RefValue": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "ref"
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "target"
+      ],
+      "type": "object"
+    },
+    "RefsValue": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "refs"
+        },
+        "targets": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "targets"
+      ],
+      "type": "object"
+    },
+    "Relation": {
+      "additionalProperties": false,
+      "description": "例外が効果に及ぼす関係（docs/ir.md「decorator」）。目的語は常にその op のすべての効果（`effects`）。",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/RelationKind"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "RelationKind": {
+      "enum": [
+        "prevents",
+        "keeps"
+      ],
+      "type": "string"
+    },
+    "RequiredTest": {
+      "additionalProperties": false,
+      "description": "対応表のテスト一つ（docs/plugin-protocol.md「テストの対応表」）。lines は、始まりの行と終わりの行。",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "lines": {
+          "$ref": "#/$defs/LineRange"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "file",
+        "lines"
+      ],
+      "type": "object"
+    },
+    "ReturnStmt": {
+      "additionalProperties": false,
+      "properties": {
+        "arm": {
+          "$ref": "#/$defs/ArmRef"
+        },
+        "expr": {
+          "$ref": "#/$defs/Expr"
+        },
+        "kind": {
+          "const": "return"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "expr",
+        "span"
+      ],
+      "type": "object"
+    },
+    "RowTransition": {
+      "additionalProperties": false,
+      "description": "行の遷移（docs/ir.md「state / exception / effect」の RowTransition、docs/check.md「行の遷移」）。param は行の引数の名前。classify は行の分類の FQN（名指ししない形では持たない）。from は効果の前のケース（\"any\" かケース名の列）。to は効果の後のケース（決まっていなければ持たない）。",
+      "properties": {
+        "classify": {
+          "type": "string"
+        },
+        "param": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "param"
+      ],
+      "type": "object"
+    },
+    "Scalar": {
+      "additionalProperties": false,
+      "description": "scalar 宣言（docs/ir.md「model / scalar / union」）。",
+      "properties": {
+        "base": {
+          "$ref": "#/$defs/Type"
+        },
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "kind": {
+          "const": "scalar"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "base"
+      ],
+      "type": "object"
+    },
+    "Signature": {
+      "additionalProperties": false,
+      "description": "計算結果の関数の型 Sig(O, v)（docs/ir.md「op」、docs/check.md「計算」）。",
+      "properties": {
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/EffectRef"
+          },
+          "type": "array"
+        },
+        "exceptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pure": {
+          "type": "boolean"
+        },
+        "reads": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/SignatureRelation"
+          },
+          "type": "array"
+        },
+        "successEffects": {
+          "items": {
+            "$ref": "#/$defs/SuccessEffect"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "exceptions",
+        "effects",
+        "relations",
+        "successEffects",
+        "reads",
+        "pure"
+      ],
+      "type": "object"
+    },
+    "SignatureRelation": {
+      "additionalProperties": false,
+      "description": "例外が起きたときの効果の状態（docs/ir.md「op」の Signature.relations）。",
+      "properties": {
+        "effect": {
+          "$ref": "#/$defs/EffectRef"
+        },
+        "exception": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/EffectState"
+        }
+      },
+      "required": [
+        "exception",
+        "effect",
+        "state"
+      ],
+      "type": "object"
+    },
+    "Span": {
+      "additionalProperties": false,
+      "description": "宣言や文の位置（docs/ir.md「Program」）。file はユーザーのファイルの相対パスか hozo:plugin/...。",
+      "properties": {
+        "end": {
+          "$ref": "#/$defs/Pos"
+        },
+        "file": {
+          "type": "string"
+        },
+        "start": {
+          "$ref": "#/$defs/Pos"
+        }
+      },
+      "required": [
+        "file",
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "Spec": {
+      "additionalProperties": false,
+      "description": "View の、出力に依らない部分（docs/ir.md「まとめた形」の Spec）。emit の要求に、一度だけ入る。",
+      "properties": {
+        "namespaces": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/NamespaceConfig"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        "program": {
+          "$ref": "#/$defs/Program"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "namespaces",
+        "program"
+      ],
+      "type": "object"
+    },
+    "State": {
+      "additionalProperties": false,
+      "description": "state 宣言（docs/ir.md「state / exception / effect」）。type は状態の型。shape と element は type から決まり、element は optional にならない。",
+      "properties": {
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "element": {
+          "$ref": "#/$defs/Type"
+        },
+        "kind": {
+          "const": "state"
+        },
+        "name": {
+          "type": "string"
+        },
+        "shape": {
+          "$ref": "#/$defs/StateShape"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "type",
+        "shape",
+        "element"
+      ],
+      "type": "object"
+    },
+    "StateAtom": {
+      "additionalProperties": false,
+      "description": "状態の参照（docs/ir.md「配線」の Atom kind \"state\"）。state は FQN、path はその値のフィールドのパス（状態そのものなら []）。",
+      "properties": {
+        "kind": {
+          "const": "state"
+        },
+        "path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "state",
+        "path",
+        "span"
+      ],
+      "type": "object"
+    },
+    "StateShape": {
+      "description": "状態の形（docs/ir.md「state / exception / effect」の shape）。列数の範囲: list は 0 以上、nullable は 0 か 1、single はちょうど 1。状態の型の最も外側から決まる（docs/check.md「状態の形」）。",
+      "enum": [
+        "list",
+        "nullable",
+        "single"
+      ],
+      "type": "string"
+    },
+    "Statement": {
+      "description": "配線の文（docs/ir.md「配線」）。kind で分ける。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ValStmt"
+        },
+        {
+          "$ref": "#/$defs/AssignStmt"
+        },
+        {
+          "$ref": "#/$defs/CollectStmt"
+        },
+        {
+          "$ref": "#/$defs/ReturnStmt"
+        },
+        {
+          "$ref": "#/$defs/CallStmt"
+        },
+        {
+          "$ref": "#/$defs/MatchStmt"
+        },
+        {
+          "$ref": "#/$defs/DisjointStmt"
+        },
+        {
+          "$ref": "#/$defs/ForStmt"
+        },
+        {
+          "$ref": "#/$defs/TryStmt"
+        },
+        {
+          "$ref": "#/$defs/ThrowStmt"
+        }
+      ]
+    },
+    "StatesSubject": {
+      "additionalProperties": false,
+      "description": "状態の分類の対象（docs/ir.md「classify」の subject kind \"states\"）。基底の状態の FQN（書かれた順）。",
+      "properties": {
+        "kind": {
+          "const": "states"
+        },
+        "states": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "states"
+      ],
+      "type": "object"
+    },
+    "StringLiteral": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "type": "object"
+    },
+    "SuccessEffect": {
+      "additionalProperties": false,
+      "description": "成功のアームでの効果の状態（docs/ir.md「op」の Signature.successEffects）。",
+      "properties": {
+        "effect": {
+          "$ref": "#/$defs/EffectRef"
+        },
+        "state": {
+          "$ref": "#/$defs/EffectState"
+        }
+      },
+      "required": [
+        "effect",
+        "state"
+      ],
+      "type": "object"
+    },
+    "TestMap": {
+      "additionalProperties": false,
+      "description": "テストの対応表（docs/plugin-protocol.md「テストの対応表」）。emit の応答の files に足すファイル hozo-tests.\u003cトランスパイラの名前\u003e.json の中身。",
+      "properties": {
+        "tests": {
+          "items": {
+            "$ref": "#/$defs/RequiredTest"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "tests"
+      ],
+      "type": "object"
+    },
+    "ThrowBody": {
+      "additionalProperties": false,
+      "description": "throw（docs/ir.md「配線」の Throw）。exception は FQN。throw e なら、exception は空で、caught が、受けた例外の名前。",
+      "properties": {
+        "args": {
+          "items": {
+            "$ref": "#/$defs/CallArg"
+          },
+          "type": "array"
+        },
+        "caught": {
+          "type": "string"
+        },
+        "exception": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "throw"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "exception",
+        "args",
+        "span"
+      ],
+      "type": "object"
+    },
+    "ThrowStmt": {
+      "additionalProperties": false,
+      "description": "catch のブロックの最後の throw の文（docs/ir.md「配線」の Statement kind \"throw\"）。",
+      "properties": {
+        "kind": {
+          "const": "throw"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "throw": {
+          "$ref": "#/$defs/ThrowBody"
+        }
+      },
+      "required": [
+        "kind",
+        "throw",
+        "span"
+      ],
+      "type": "object"
+    },
+    "ThrowsClause": {
+      "additionalProperties": false,
+      "description": "throws の一節（docs/ir.md「decorator」）。exceptions はデコレータの引数名なら \"$param:名前\"。",
+      "properties": {
+        "exceptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/Relation"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "exceptions",
+        "relations"
+      ],
+      "type": "object"
+    },
+    "TransitionTarget": {
+      "additionalProperties": false,
+      "description": "分類の遷移（docs/ir.md「state / exception / effect」の EffectTarget kind \"transition\"）。of は状態の分類の FQN か、組み込みの分類を持つ基底の状態の FQN。",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/CaseSet"
+        },
+        "kind": {
+          "const": "transition"
+        },
+        "of": {
+          "type": "string"
+        },
+        "to": {
+          "$ref": "#/$defs/CaseSet"
+        }
+      },
+      "required": [
+        "kind",
+        "of",
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "TranspilerResult": {
+      "additionalProperties": false,
+      "description": "トランスパイラ一つの、出力一つへの答え（docs/plugin-protocol.md「emit」の応答の results の要素）。errors が一つでもあれば書き出さない。",
+      "properties": {
+        "errors": {
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "type": "array"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/File"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/Warning"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "files",
+        "warnings"
+      ],
+      "type": "object"
+    },
+    "TryStmt": {
+      "additionalProperties": false,
+      "description": "例外を受ける文（docs/ir.md「配線」の Statement kind \"try\"）。",
+      "properties": {
+        "body": {
+          "items": {
+            "$ref": "#/$defs/Statement"
+          },
+          "type": "array"
+        },
+        "catch": {
+          "$ref": "#/$defs/Catch"
+        },
+        "kind": {
+          "const": "try"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "body",
+        "catch",
+        "span"
+      ],
+      "type": "object"
+    },
+    "Type": {
+      "description": "型（docs/ir.md「型」）。void は型ではなく Op.returns がないこと。never は Op.returns にだけ現れる。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CoreType"
+        },
+        {
+          "$ref": "#/$defs/RefType"
+        },
+        {
+          "$ref": "#/$defs/OptionalType"
+        },
+        {
+          "$ref": "#/$defs/ArrayType"
+        },
+        {
+          "$ref": "#/$defs/CaseType"
+        },
+        {
+          "$ref": "#/$defs/LiteralType"
+        },
+        {
+          "$ref": "#/$defs/NeverType"
+        }
+      ]
+    },
+    "TypeParam": {
+      "additionalProperties": false,
+      "description": "型で受ける引数（docs/ir.md「decorator」の ParamType kind \"type\"）。",
+      "properties": {
+        "kind": {
+          "const": "type"
+        },
+        "types": {
+          "items": {
+            "$ref": "#/$defs/Type"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "types"
+      ],
+      "type": "object"
+    },
+    "TypeSubject": {
+      "additionalProperties": false,
+      "description": "値の分類の対象の型（docs/ir.md「classify」の subject kind \"type\"）。",
+      "properties": {
+        "kind": {
+          "const": "type"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "kind",
+        "type"
+      ],
+      "type": "object"
+    },
+    "Union": {
+      "additionalProperties": false,
+      "description": "union 宣言（docs/ir.md「model / scalar / union」）。arms と members は常に出し、使わない方は []。",
+      "properties": {
+        "arms": {
+          "items": {
+            "$ref": "#/$defs/UnionArm"
+          },
+          "type": "array"
+        },
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "kind": {
+          "const": "union"
+        },
+        "members": {
+          "items": {
+            "$ref": "#/$defs/UnionMember"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "variant": {
+          "$ref": "#/$defs/UnionVariant"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "variant",
+        "arms",
+        "members"
+      ],
+      "type": "object"
+    },
+    "UnionArm": {
+      "additionalProperties": false,
+      "description": "arms のユニオンのアーム（docs/ir.md「model / scalar / union」）。",
+      "properties": {
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "span"
+      ],
+      "type": "object"
+    },
+    "UnionMember": {
+      "additionalProperties": false,
+      "description": "set のユニオンのメンバー（docs/ir.md「model / scalar / union」）。",
+      "properties": {
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "span"
+      ],
+      "type": "object"
+    },
+    "UnionVariant": {
+      "enum": [
+        "arms",
+        "set"
+      ],
+      "type": "string"
+    },
+    "ValStmt": {
+      "additionalProperties": false,
+      "properties": {
+        "arm": {
+          "$ref": "#/$defs/ArmRef"
+        },
+        "collected": {
+          "type": "boolean"
+        },
+        "expr": {
+          "$ref": "#/$defs/Expr"
+        },
+        "kind": {
+          "const": "val"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "collected",
+        "span"
+      ],
+      "type": "object"
+    },
+    "ValueSubject": {
+      "additionalProperties": false,
+      "description": "値を対象にした match の対象（docs/ir.md「配線」の subject kind \"value\"）。状態を名前で書いた対象は atom が state。",
+      "properties": {
+        "atom": {
+          "$ref": "#/$defs/Atom"
+        },
+        "kind": {
+          "const": "value"
+        }
+      },
+      "required": [
+        "kind",
+        "atom"
+      ],
+      "type": "object"
+    },
+    "VariantValue": {
+      "additionalProperties": false,
+      "properties": {
+        "arm": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "variant"
+        },
+        "union": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "union",
+        "arm"
+      ],
+      "type": "object"
+    },
+    "View": {
+      "additionalProperties": false,
+      "description": "その名前空間から見た IR（docs/ir.md「その名前空間から見た IR」）。トランスパイラに渡すもの。単位と名前空間の組ごとに一つ。",
+      "properties": {
+        "config": {
+          "$ref": "#/$defs/NamespaceConfig"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "type": "array"
+        },
+        "files": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "namespaces": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/NamespaceConfig"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        "ops": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ViewedSignature"
+          },
+          "type": "object"
+        },
+        "program": {
+          "$ref": "#/$defs/Program"
+        },
+        "version": {
+          "const": "0.30"
+        },
+        "viewer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "viewer",
+        "config",
+        "files",
+        "namespaces",
+        "program",
+        "entries",
+        "ops"
+      ],
+      "type": "object"
+    },
+    "ViewedSignature": {
+      "additionalProperties": false,
+      "description": "viewer から見た op の関数の型（docs/ir.md「その名前空間から見た IR」）。",
+      "properties": {
+        "bound": {
+          "items": {
+            "$ref": "#/$defs/BoundPosition"
+          },
+          "type": "array"
+        },
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/EffectRef"
+          },
+          "type": "array"
+        },
+        "exceptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/OpParam"
+          },
+          "type": "array"
+        },
+        "pure": {
+          "type": "boolean"
+        },
+        "reads": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/SignatureRelation"
+          },
+          "type": "array"
+        },
+        "successEffects": {
+          "items": {
+            "$ref": "#/$defs/SuccessEffect"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "exceptions",
+        "effects",
+        "relations",
+        "successEffects",
+        "reads",
+        "pure",
+        "params",
+        "bound"
+      ],
+      "type": "object"
+    },
+    "Warning": {
+      "additionalProperties": false,
+      "description": "warning の診断（docs/plugin-protocol.md「emit」）。at は FQN か \"file:line:col\"。",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "type": "object"
+    },
+    "Wiring": {
+      "additionalProperties": false,
+      "description": "op の本体（docs/ir.md「配線」）。",
+      "properties": {
+        "statements": {
+          "items": {
+            "$ref": "#/$defs/Statement"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "statements"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/mew-ton/hozo/schema/ir.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Hozo の IR（docs/ir.md）の JSON の形。Program（hozoc の出力）か View（トランスパイラに渡すもの）。$defs にはプラグインのプロトコル（docs/plugin-protocol.md「要求と応答」）の要求と応答も含む。Go の ir / plugin パッケージから plugins/language/internal/tools/irschema が生成する。手で編集しない。",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Program"
+    },
+    {
+      "$ref": "#/$defs/View"
+    }
+  ],
+  "title": "Hozo IR"
+}

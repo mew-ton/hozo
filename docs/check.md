@@ -4,7 +4,7 @@
 
 ## この文書が決めること
 
-`hozoc build --no-emit` と `hozoc lsp` が IR（`docs/ir.md`）の上で行う計算と、規則ごとの検査の手続きを決める。規則の ID と条件と重さの持ち主は、`spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース（「診断」）。名前の解決（`RES-*`）と型（`TYPE-*`、`LIT-1`）の手続きは、それぞれ `docs/resolve.md`、`docs/types.md`。
+`hozoc build --no-emit` と `hozoc lsp` が IR（`docs/ir.md`）の上で行う計算と、規則ごとの検査の手続きを決める。規則の ID と条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース（「診断」）。名前の解決（`RES-*`）と型（`TYPE-*`、`LIT-1`）の手続きは、それぞれ `docs/resolve.md`、`docs/types.md`。
 
 検査は IR が作れた後に行う。IR を作る途中（解析、解決、正規化）の誤りがあるファイルでも、作れた部分には検査を行う（`docs/requirements.md`「言語サーバー」）。一つの検査で見つかる誤りはすべて報告する。
 
@@ -1067,13 +1067,13 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 
 ## 診断
 
-この文書の規則の、ID と条件と重さの持ち主は、`spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース（決定 D812）。この節の見出しは、規則の背景と、なくした規則の経緯だけを持つ。計算の結果（`Signature`、`Call.bound`）を要する規則は `internal/check` が、要しない規則は IR を作るときに `internal/sema` が出す（S15〜S23 で足した規則は、どれも後者）。位置は、ケースの説明に書いてなければ、規則の対象（宣言、フィールド、呼び出し、アーム）の `Span`。`hozo.toml` がないとき（`docs/config.md`「置き場と探し方」）は、呼び出す側（`internal/project`）が CFG-* を除く。
+この文書の規則の、ID と条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース（決定 D812）。この節の見出しは、規則の背景と、なくした規則の経緯だけを持つ。計算の結果（`Signature`、`Call.bound`）を要する規則は `main/internal/check` が、要しない規則は IR を作るときに `main/internal/sema` が出す（S15〜S23 で足した規則は、どれも後者）。位置は、ケースの説明に書いてなければ、規則の対象（宣言、フィールド、呼び出し、アーム）の `Span`。`hozo.toml` がないとき（`docs/config.md`「置き場と探し方」）は、呼び出す側（`main/internal/project`）が CFG-* を除く。
 
 この節の細部は、決定 D595、D651、D740、D766 が決めた。
 
 ### 名前空間
 
-NS-4 は欠番。「`classify` は宣言した名前空間の中でだけ使える」（型の位置の、絞り込んだ型の C と、`match` の C が、現在の名前空間の `classify` でなければエラー）という規則で、分類の置き場を自由にした（決定 S18）ときになくなった。番号は別の意味に使い回さない（欠番は、`spec/diagnostics/` のケースの `@retired`）。
+NS-4 は欠番。「`classify` は宣言した名前空間の中でだけ使える」（型の位置の、絞り込んだ型の C と、`match` の C が、現在の名前空間の `classify` でなければエラー）という規則で、分類の置き場を自由にした（決定 S18）ときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
 
 ### 型
 
@@ -1091,7 +1091,7 @@ EFF-4 と READS-3（決定 D451）の「計算した分」は、O の `effects`�
 
 EFF-2 と READS-2 は欠番。「配線の op に書いた `effects`（`reads`）が、計算した効果（読む状態）と、集合として等しくない」という規則で、節を、その関数が足すものにした（決定 D381）ときになくなった: 書いた要素は、計算した分に、足す（「計算」の「Sig(O, v)」の「節に書いた効果」、「reads」）。
 
-EFF-3 は欠番。「葉の op が自分で書いた `effects` が二つ以上」という規則で、葉の op が `reads` / `effects` の節を書けなくなった（STATE-5）ときになくなった。番号は別の意味に使い回さない（欠番は、`spec/diagnostics/` のケースの `@retired`）。
+EFF-3 は欠番。「葉の op が自分で書いた `effects` が二つ以上」という規則で、葉の op が `reads` / `effects` の節を書けなくなった（STATE-5）ときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
 
 この節の細部は、決定 D732、D733 が決めた。
 
@@ -1099,11 +1099,11 @@ EFF-3 は欠番。「葉の op が自分で書いた `effects` が二つ以上�
 
 THROWS-1 は欠番。「`throws` の節を書いた配線の op が、本体から出る例外を、その節に書いていない」という規則で、節を、その関数が足すものにした（決定 D381）ときになくなった。 THROWS-2 も欠番。「配線の op が、`throws` の節に、多めに書いた例外を、許す」という、診断のない行で、381 のとき、同じ ID のまま、意味を広げていた。広げた意味は THROWS-4（決定 D466）。
 
-REL-3 と REL-6 は欠番。`relations` の目的語に効果の名前を個別に書く形についての規則（REL-3: 名前の列で書いたら warning、REL-6: その名前が Sig の effects にない）で、目的語を `effects` だけにした（決定 S9）ときになくなった。番号は別の意味に使い回さない（欠番は、`spec/diagnostics/` のケースの `@retired`）。
+REL-3 と REL-6 は欠番。`relations` の目的語に効果の名前を個別に書く形についての規則（REL-3: 名前の列で書いたら warning、REL-6: その名前が Sig の effects にない）で、目的語を `effects` だけにした（決定 S9）ときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
 
 ### デコレータ
 
-DEC-17 は欠番。「`reads` か `effects` の節を持つデコレータが、配線の op（本体を持つ op）に付いている」という規則で、運ぶ節を持つデコレータを配線の op にも付けられるようにした（計算「デコレータが運ぶ reads と effects」）ときになくなった。番号は別の意味に使い回さない（欠番は、`spec/diagnostics/` のケースの `@retired`）。
+DEC-17 は欠番。「`reads` か `effects` の節を持つデコレータが、配線の op（本体を持つ op）に付いている」という規則で、運ぶ節を持つデコレータを配線の op にも付けられるようにした（計算「デコレータが運ぶ reads と effects」）ときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
 
 DEC-14 と DEC-15 も欠番。DEC-14 は「`external` なデコレータが `throws` を持たない」（warning）、DEC-15 は「`@external` がデコレータの宣言以外に付いている」（文法で閉じていた）という規則で、`@external` をなくした（`docs/grammar.md`「decorator の宣言」。決定 D407）ときになくなった: 入口だが、外で起きる例外を持たないデコレータは、`@entry` だけを持つ。
 
@@ -1121,7 +1121,7 @@ DEC-18 も欠番。「デコレータの宣言の、分類のケースで、名�
 
 ### classify / match
 
-MATCH-8 は欠番。「アームの本体の `throw E` の `E` が、値を運ぶ例外」という規則で、`throw` が例外の引数に値を渡せるようになった（「op の宣言と本体」の「throw」）ときになくなった。番号は別の意味に使い回さない（欠番は、`spec/diagnostics/` のケースの `@retired`）。
+MATCH-8 は欠番。「アームの本体の `throw E` の `E` が、値を運ぶ例外」という規則で、`throw` が例外の引数に値を渡せるようになった（「op の宣言と本体」の「throw」）ときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
 
 ### bind
 

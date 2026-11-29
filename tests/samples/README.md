@@ -43,8 +43,8 @@ tests/samples/<名前>/
 
 - 期待する出力は、`hozo.toml` の単位の `out` のディレクトリそのものに置く。`hozoc build` が書き出す場所と同じで、置いたままコンパイルできる。
 - 期待する出力のファイルは、どれも、どれかのトランスパイラのもの（hozoc 本体はコードを出力しない。`docs/plugin-protocol.md`「この文書が決めること」）。どのトランスパイラのものかは `sample.json` が決める。どれも人が書き、`hozoc build` の出力で書き直さない。
-- **サンプルの中のプラグイン**: サンプルは、自分のプラグインを持てる（プロジェクトの中のプラグイン。`docs/config.md`「継ぎ目」）。サンプルの `hozo.toml` の `plugin_dirs` のディレクトリに、ふつうのプラグインと同じ形で置く（`docs/plugin-protocol.md`「マニフェスト」）。期待する出力と同じく、マニフェストと語彙と、そのトランスパイラの期待する出力を、実装より先に書く。実装は、サンプルのモジュールの中の `main` パッケージ（マニフェストのディレクトリ）で、マニフェストの `wasm` は、それを WASM にビルドした `plugin.wasm`（リポジトリには入れず、テストがビルドする: `docs/testing.md`「プラグインの WASM」）。プラグインの規則（何を出すか）は、サンプルの `README.md` が持つ。プラグインの単体テストも、そのディレクトリに置く（サンプルの `go` が走らせる）。入力は、リポジトリのプラグインと同じく `testdata/<名前>/` の小さなプロジェクトで、`View` は `tests/pluginviews_test.go` が `views.json` に置く（`docs/testing.md`「単体テスト」。その入力は、リポジトリの `plugins/` と、そのプラグインを置いた `plugin_dirs` のディレクトリからプラグインを探す）。
-- サンプルは自分の `go.mod` を持つ、リポジトリのモジュールとは別のモジュールにする。リポジトリの `go build ./...` / `go vet ./...` / `go test ./...` はサンプルの Go を見ない（サンプルだけが使う依存を、リポジトリのモジュールに入れないため）。生成したコードが import する `runtime` は、`replace github.com/mew-ton/hozo => ../../..` で解決する。`gofmt -l .` はモジュールを見ないので、サンプルの Go も整形しておく。
+- **サンプルの中のプラグイン**: サンプルは、自分のプラグインを持てる（プロジェクトの中のプラグイン。`docs/config.md`「継ぎ目」）。サンプルの `hozo.toml` の `plugin_dirs` のディレクトリに、ふつうのプラグインと同じ形で置く（`docs/plugin-protocol.md`「マニフェスト」）。期待する出力と同じく、マニフェストと語彙と、そのトランスパイラの期待する出力を、実装より先に書く。実装は、サンプルのモジュールの中の `main` パッケージ（マニフェストのディレクトリ）で、マニフェストの `wasm` は、それを WASM にビルドした `plugin.wasm`（リポジトリには入れず、テストがビルドする: `docs/testing.md`「プラグインの WASM」）。プラグインの規則（何を出すか）は、サンプルの `README.md` が持つ。プラグインの単体テストも、そのディレクトリに置く（サンプルの `go` が走らせる）。入力は、リポジトリのプラグインと同じく `testdata/<名前>/` の小さなプロジェクトで、`View` は `main/tests/pluginviews_test.go` が `views.json` に置く（`docs/testing.md`「単体テスト」。その入力は、リポジトリの `plugins/` と、そのプラグインを置いた `plugin_dirs` のディレクトリからプラグインを探す）。
+- サンプルは自分の `go.mod` を持つ、このリポジトリの外のモジュール（module は `example.com/...`）にする。リポジトリの `make build` / `make vet` / `make test` はサンプルの Go を見ない（サンプルだけが使う依存を、リポジトリのモジュールに入れないため）。生成したコードが import する `runtime` は、モジュール `github.com/mew-ton/hozo/plugins/go/runtime` を `require` し、`replace` で `../../../plugins/go/runtime` を指す（サンプルの中のプラグインが使うモジュールも、同じ形。`docs/packages.md`「モジュール」）。`gofmt -l .` はモジュールを見ないので、サンプルの Go も整形しておく。
 
 ## sample.json
 
@@ -69,7 +69,7 @@ tests/samples/<名前>/
 
 ## テスト
 
-`tests/samples_test.go` の `TestSamples` が、`tests/samples/*/sample.json` のあるディレクトリをサンプルとして見つけ（足せば自動で入る）、サンプルごとに次を確かめる。
+`main/tests/samples_test.go` の `TestSamples` が、`tests/samples/*/sample.json` のあるディレクトリをサンプルとして見つけ（足せば自動で入る）、サンプルごとに次を確かめる。
 
 | サブテスト | 確かめること |
 |---|---|
@@ -78,7 +78,7 @@ tests/samples/<名前>/
 | `go` | **サンプルが動く**: サンプルのモジュールで `go vet ./...` と `go test ./...` が通る（期待する出力がコンパイルでき、人が書いたコードと合わせて仕様の通りに動く） |
 | `transpilers/<名前>` | **トランスパイラごとのブラックボックスのテスト**: `hozoc build` の出力のうち、`sample.json` のそのトランスパイラの `files` が、期待する出力とバイト単位で同じ（足りないファイル、内容の違いを、ファイルごとに示す）。サンプルの中のプラグインのトランスパイラも、同じに一つ持つ |
 | `transpilers/all` | `hozoc build` の出力の全体が、期待する出力と同じ: どのトランスパイラの `files` にもないファイルが書かれていない。期待する出力のファイルが、すべて書かれている。記録が同じ |
-| `tests` | **求めるテストが、走ったと分かる**（`spec/cli.hozo` の `confirmTests`）: サンプルのモジュールで、カバレッジを取りながらテストを走らせ（`go test -coverprofile=<一時ファイル> -coverpkg=./... ./...`）、サンプルのディレクトリで `hozoc tests --coverage <一時ファイル>` が、終了コード 0 で、期待する出力の対応表（`hozo-tests.<トランスパイラの名前>.json`）のテストを、すべて、走ったと言う（`all`）。`sample.json` の `tests.skip` の、Go のテストを除いて走らせる（`go test -skip <パターン>`。口を渡す一行を、書かなかったのと、同じカバレッジになる）と、`tests.missing` のテストが、どれも、走っていないと名指しされ、終了コードが 4（`missing`）。期待する出力に対応表が一つもないサンプルには、作らない |
+| `tests` | **求めるテストが、走ったと分かる**（`main/spec/cli.hozo` の `confirmTests`）: サンプルのモジュールで、カバレッジを取りながらテストを走らせ（`go test -coverprofile=<一時ファイル> -coverpkg=./... ./...`）、サンプルのディレクトリで `hozoc tests --coverage <一時ファイル>` が、終了コード 0 で、期待する出力の対応表（`hozo-tests.<トランスパイラの名前>.json`）のテストを、すべて、走ったと言う（`all`）。`sample.json` の `tests.skip` の、Go のテストを除いて走らせる（`go test -skip <パターン>`。口を渡す一行を、書かなかったのと、同じカバレッジになる）と、`tests.missing` のテストが、どれも、走っていないと名指しされ、終了コードが 4（`missing`）。期待する出力に対応表が一つもないサンプルには、作らない |
 
 - **仕様だけのサンプル**（「仕様だけのサンプル」）には、`check` だけを作る。`files`、`go`、`transpilers/*` は、飛ばすのではなく、作らない: 期待する出力がないことは、足りないものではなく、サンプルの申告。申告と食い違うもの（`transpilers`、出力の単位、`go.mod`）があれば、サンプルごと失敗する。
 - `check` と `transpilers/*` は、サンプルの入力（`hozo.toml`、`.hozo`、`go.mod`、`go.sum` と、`plugin_dirs` の下のすべて）を一時ディレクトリに写して走らせる。期待する出力（単位の `out` の下）と、人が書いたコードは写さない。リポジトリのプラグインは、`plugins/` を `HOZO_PLUGIN_PATH` として hozoc に渡す（`docs/plugin-protocol.md`「探索」の 2）。サンプルの中のプラグインは、写した `hozo.toml` の `plugin_dirs` から見つかる（同 1）。`hozoc build` は一度だけ走らせ、出力を `transpilers/*` が分けて比べる。
@@ -94,9 +94,9 @@ tests/samples/<名前>/
 
 | 足りないもの | 調べ方 |
 |---|---|
-| 設計文書の版が、今の hozoc の版より先にある（言語か IR を変える決定を、文書とサンプルに先に入れた。サンプルは、文書の版の言語と出力で書く） | `docs/ir.md`「版」の「今の版」と、今の hozoc の版（`internal/plugin` の `Protocol`）が違う。理由には、二つの版を書く |
-| 今の hozoc が、サンプルの `hozo.toml` を読めない | `internal/config` で読んで、診断（CFG-7 など）が返る。理由には、その診断を書く |
-| 今の hozoc が、サンプルの中のプラグインのマニフェストを読めない | `internal/plugin` で読んで、診断（MAN-4、MAN-2）が返る |
+| 設計文書の版が、今の hozoc の版より先にある（言語か IR を変える決定を、文書とサンプルに先に入れた。サンプルは、文書の版の言語と出力で書く） | `docs/ir.md`「版」の「今の版」と、今の hozoc の版（`main/internal/plugin` の `Protocol`）が違う。理由には、二つの版を書く |
+| 今の hozoc が、サンプルの `hozo.toml` を読めない | `main/internal/config` で読んで、診断（CFG-7 など）が返る。理由には、その診断を書く |
+| 今の hozoc が、サンプルの中のプラグインのマニフェストを読めない | `main/internal/plugin` で読んで、診断（MAN-4、MAN-2）が返る |
 | トランスパイラがまだない | `sample.json` の名前のトランスパイラを、サンプルの `plugin_dirs` と、リポジトリの `plugins/` の、今の hozoc が読めるどのマニフェストも提供していない |
 | プラグインの実装がまだない | マニフェストはあるが、マニフェストのディレクトリに、テストでない Go のファイルも、マニフェストの `wasm` のファイルもない（マニフェストと語彙だけを先に書いた、サンプルの中のプラグイン） |
 
@@ -122,7 +122,7 @@ tests/samples/<名前>/
 
 ## 移行の間
 
-この文書と `tests/samples_test.go` は、トランスパイラを作る段階（`docs/requirements.md`「作り直しの段階」の R2）の後の形で書いてある。その段階の実装は済んでいる。
+この文書と `main/tests/samples_test.go` は、トランスパイラを作る段階（`docs/requirements.md`「作り直しの段階」の R2）の後の形で書いてある。その段階の実装は済んでいる。
 
 **次の段階（同 R3: デコレータで言う読み書きと、型に依らない出力）は、文書とサンプルを、実装より先に書いた。** その間（設計文書の版が 0.5、hozoc の版が 0.4 だった間）は、`TestSamples` が、`check` と `transpilers/*` を、二つの版を名指しして飛ばしていた（「飛ばす条件」の一行目）。
 
@@ -136,7 +136,7 @@ tests/samples/<名前>/
 | `check` | 飛ぶ（「飛ばす条件」の表の一行目。二つの版を名指しする） | 走る。プラグインのマニフェストの `protocol` が前の版のままなら、それを名指しして、言語の検査に落ちるか、代役が置かれる（同じ表の、マニフェストとトランスパイラの行） |
 | `transpilers/*`（`go`、`go-valid`、`go-sqlite`、`go-http`、`go-ratelimit`、`all`） | 飛ぶ（同じ） | マニフェストの `protocol` が前の版のトランスパイラの分は、それを名指しして飛ぶ。上げた後は走り、基底 `go`（`read` と効果のメソッド、配線）、`go-sqlite`（宣言から作る中身と、`@db.transaction` の継ぎ目）、`go-http`（`httpThrown`）が文書の形を出すようになるまで、その `transpilers/<名前>` と `transpilers/all` は**落ちる**（飛ばない） |
 
-- サンプルの中のプラグイン `go-ratelimit` の単体テストの入力（`shop-server/plugins/go-ratelimit/testdata/`）は、仕様（`.hozo`）だけを先に直してあり、`views.json` は前の版のままだった（`shop-server/README.md`「R4 で、まだないもの」）。hozoc が R4 の言語を読めるようになってから、`go test ./tests -run TestPluginViewFixtures -update` で置き直した。その後、`go-ratelimit` の、生成したコードを動かすテスト（`testdata/seams/behavior_test.go`）は、状態の単位の見立てが前の版のメソッドの名前のままで落ちていて、それを、基底 `go` の R4 の形（`read` と効果のメソッド）に直した。
+- サンプルの中のプラグイン `go-ratelimit` の単体テストの入力（`shop-server/plugins/go-ratelimit/testdata/`）は、仕様（`.hozo`）だけを先に直してあり、`views.json` は前の版のままだった（`shop-server/README.md`「R4 で、まだないもの」）。hozoc が R4 の言語を読めるようになってから、`cd main && go test ./tests -run TestPluginViewFixtures -update` で置き直した。その後、`go-ratelimit` の、生成したコードを動かすテスト（`testdata/seams/behavior_test.go`）は、状態の単位の見立てが前の版のメソッドの名前のままで落ちていて、それを、基底 `go` の R4 の形（`read` と効果のメソッド）に直した。
 
 **その段階の実装も、サンプルが使う分は入り**（hozoc と、すべてのプラグインのマニフェストが版 0.6。基底 `go`、`go-valid`、`go-sqlite`、`go-http`、サンプルの中の `go-ratelimit`）、サンプル `shop-server` の `TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。R4 の段階の全体（サンプルの外の条件を含む）が済んだかどうかの持ち主は、`docs/requirements.md`「作り直しの段階」の R4 の行。ここから、サブテストが飛ぶか、代役が置かれるなら、それは後戻り。
 
@@ -159,7 +159,7 @@ tests/samples/<名前>/
 
 ## P の番号との対応
 
-サンプルを書きながら決めたこと P1〜P39 は、すべて文書に入れた。この節は、番号から移した先の決定（`spec/decisions/` のケース）を引くためのもの（サンプルとその `README.md` は、P の番号で引いている）。`docs/decisions.md` から移した（決定 D541）。きっかけは、サンプル `shop-server` の「分かったこと」25（人が書く葉の op が、保存先のトランスパイラの API に縛られる）。決定を当てはめた形は、サンプル `tests/samples/shop-server/`（仕様と、手で書いた期待する出力）。
+サンプルを書きながら決めたこと P1〜P39 は、すべて文書に入れた。この節は、番号から移した先の決定（`main/spec/decisions/` のケース）を引くためのもの（サンプルとその `README.md` は、P の番号で引いている）。`docs/decisions.md` から移した（決定 D541）。きっかけは、サンプル `shop-server` の「分かったこと」25（人が書く葉の op が、保存先のトランスパイラの API に縛られる）。決定を当てはめた形は、サンプル `tests/samples/shop-server/`（仕様と、手で書いた期待する出力）。
 
 文書に入れた分のうち、言語についての決定（S15〜S23、D60〜D62）は実装も済んでいる。プラグイン、設定、生成するコードの形についての決定（D67〜D88）は、文書だけが先にあり、実装が追いつくまで、文書とコードの一致を見るテスト（`docs/testing.md`「文書とコードの一致」）は落ちる。
 

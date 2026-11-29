@@ -1,0 +1,31 @@
+[hozo]
+sources      = ["spec/**/*.hozo"]   # 仕様は spec/ の下だけ（tests/ とプラグインの .hozo を読まないため）
+plugin_dirs  = ["../plugins"]
+# 語彙 prd（プラグイン design）と browser と fs の宣言を読む（docs/vocab.md「読み込み」）: go-design を並べていない単位の仕様も prd を使い、browser と fs を実装する
+# トランスパイラは、ない
+vocabularies = ["browser", "design", "fs", "language"]
+
+# Go のモジュールの名前（go.mod の module と同じもの。plugins/go/hozo-plugin.toml）。プロジェクト全体のオプション
+[options.go]
+module = "github.com/mew-ton/hozo/main"
+
+# hozoc 自身（docs/cli.md「cli.hozo」）。1: ユースケース（名前空間 hozo.compiler）。型と op の形は基底 go、制約の検査は go-valid
+[[emit]]
+namespace   = "hozo.compiler"
+transpilers = ["go", "go-valid"]
+out         = "internal/gen/hozo/compiler"
+
+# 2: コマンドの行（入口。名前空間 hozo.cli）。コマンドラインは go-cli
+[[emit]]
+namespace   = "hozo.cli"
+transpilers = ["go", "go-valid", "go-cli"]
+out         = "internal/gen/hozo/cli"
+
+# 3: 言語サーバー自身の要求（main/spec/lsp.hozo の hozo.lsp.server.Requirement）。要求ごとの、テストの入れ物の口は go-design
+[[emit]]
+namespace   = "hozo.lsp.server"
+transpilers = ["go", "go-design"]
+out         = "internal/gen/hozo/lsp/server"
+
+[emit.options.go-design]
+requirements = ["hozo.lsp.server.Requirement"]

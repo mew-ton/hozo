@@ -3,7 +3,9 @@ module example.com/shop-server
 go 1.24.7
 
 require (
-	github.com/mew-ton/hozo v0.0.0
+	github.com/mew-ton/hozo/plugins/go v0.0.0
+	github.com/mew-ton/hozo/plugins/go/runtime v0.0.0
+	github.com/mew-ton/hozo/plugins/language v0.0.0
 	modernc.org/sqlite v1.46.1
 )
 
@@ -20,4 +22,8 @@ require (
 	modernc.org/memory v1.11.0 // indirect
 )
 
-replace github.com/mew-ton/hozo => ../../..
+replace (
+	github.com/mew-ton/hozo/plugins/go => ../../../plugins/go
+	github.com/mew-ton/hozo/plugins/go/runtime => ../../../plugins/go/runtime
+	github.com/mew-ton/hozo/plugins/language => ../../../plugins/language
+)

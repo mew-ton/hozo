@@ -1,6 +1,6 @@
 # 設計文書
 
-Hozo の言語と、その実装（このリポジトリ）の設計。言語の意味（何が正しい Hozo か）の持ち主は、ここに並ぶ文書。決定の持ち主は、リポジトリの `spec/decisions/` の、分類のケース（決定ごとに一つ。決定 D541）。文書が「決定 D479」「決定 S13」と書けば、そこのケース `D479`、`S13` のこと。まだ決めていないことの一覧は `open.md`。作業の進め方の決まりは、リポジトリ直下の `CLAUDE.md`。
+Hozo の言語と、その実装（このリポジトリ）の設計。言語の意味（何が正しい Hozo か）の持ち主は、ここに並ぶ文書。決定の持ち主は、リポジトリの `main/spec/decisions/` の、分類のケース（決定ごとに一つ。決定 D541）。文書が「決定 D479」「決定 S13」と書けば、そこのケース `D479`、`S13` のこと。まだ決めていないことの一覧は `open.md`。作業の進め方の決まりは、リポジトリ直下の `CLAUDE.md`。
 
 ## 設計書という呼び名
 
@@ -15,14 +15,14 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 文書 | 決めること | 写す場所 |
 |---|---|---|
 | [`requirements.md`](requirements.md) | 価値と、そこから導く要件、作るもの、段階、自己展開、品質の要件、検査の規則の ID | — |
-| [`grammar.md`](grammar.md) | 字句と構文（EBNF） | `internal/syntax` |
-| [`ir.md`](ir.md) | IR の構造、正規化、JSON、その名前空間から見た IR | `plugins/language/go/ir`、`internal/sema` |
-| [`resolve.md`](resolve.md) | 名前の解決 | `internal/sema` |
-| [`types.md`](types.md) | 型の互換、形の書き方、継承した model、インデックスの model、絞り込み、式の型 | `internal/sema` |
-| [`check.md`](check.md) | 状態の形、分類、`export` などの op の規則、例外・効果・読む状態・純粋さ・`bind` の計算と、規則ごとの検査 | `internal/check` |
-| [`config.md`](config.md) | `hozo.toml`: 単位、基底と相乗り、オプション、継ぎ目、型の置き場 | `internal/config`、`internal/project`、`internal/check` |
-| [`vocab.md`](vocab.md) | 語彙のファイルの読み込み方と、語彙のプラグインが配る語彙の一覧。語彙の宣言と解説の持ち主は、語彙のプラグインのファイル（`plugins/<プラグイン>/spec/`）。hozoc が同梱する語彙は、ない | `internal/vocab`、`plugins/` の語彙のプラグイン |
-| [`plugin-protocol.md`](plugin-protocol.md) | マニフェスト（基底と相乗りの `requires`、継ぎ目の `seams`）、探索、JSON のやり取り、相乗りが基底の形を知る方法 | `internal/plugin`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
+| [`grammar.md`](grammar.md) | 字句と構文（EBNF） | `main/internal/syntax` |
+| [`ir.md`](ir.md) | IR の構造、正規化、JSON、その名前空間から見た IR | `plugins/language/go/ir`、`main/internal/sema` |
+| [`resolve.md`](resolve.md) | 名前の解決 | `main/internal/sema` |
+| [`types.md`](types.md) | 型の互換、形の書き方、継承した model、インデックスの model、絞り込み、式の型 | `main/internal/sema` |
+| [`check.md`](check.md) | 状態の形、分類、`export` などの op の規則、例外・効果・読む状態・純粋さ・`bind` の計算と、規則ごとの検査 | `main/internal/check` |
+| [`config.md`](config.md) | `hozo.toml`: 単位、基底と相乗り、オプション、継ぎ目、型の置き場 | `main/internal/config`、`main/internal/project`、`main/internal/check` |
+| [`vocab.md`](vocab.md) | 語彙のファイルの読み込み方と、語彙のプラグインが配る語彙の一覧。語彙の宣言と解説の持ち主は、語彙のプラグインのファイル（`plugins/<プラグイン>/spec/`）。hozoc が同梱する語彙は、ない | `main/internal/vocab`、`plugins/` の語彙のプラグイン |
+| [`plugin-protocol.md`](plugin-protocol.md) | マニフェスト（基底と相乗りの `requires`、継ぎ目の `seams`）、探索、JSON のやり取り、相乗りが基底の形を知る方法 | `main/internal/plugin`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | [`plugin-go.md`](plugin-go.md) | Go の基底のトランスパイラ `go` の、持ち主の一覧と、診断の補足。語彙によらずに決まる Go の出力（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目）の持ち主は、`plugins/go/spec/go.hozo` | `plugins/go`、`plugins/go/golang`、`runtime` |
 | [`plugin-valid.md`](plugin-valid.md) | 語彙のプラグイン `valid`: `valid` の語彙の、制約を何に付けられるかと、使い方の検査（VALID-*）。制約が、どの値を通すか（言語に依らない約束）の持ち主は、`plugins/valid/spec/valid.hozo` | `plugins/valid`、`plugins/valid/validvocab` |
 | [`plugin-go-valid.md`](plugin-go-valid.md) | `valid` の制約を確かめる関数を出す相乗り `go-valid` の、ほかの相乗りとの約束と、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-valid/spec/go-valid.hozo` | `plugins/go-valid`、`plugins/go-valid/govalid`、`runtime` |
@@ -32,9 +32,9 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`plugin-go-http.md`](plugin-go-http.md) | `http` の op を `net/http` のハンドラにする相乗り `go-http` の、対象と、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-http/spec/go-http.hozo` | `plugins/go-http` |
 | [`plugin-go-cli.md`](plugin-go-cli.md) | `cli` の語彙を Go の CLI にする相乗り `go-cli` | `plugins/go-cli` |
 | [`plugin-go-design.md`](plugin-go-design.md) | 設計の図の語彙（`prd.business.flow`、`prd.usecase.of`、`prd.ref`）から、フローの E2E テストの口と、要求ごとの、テストの入れ物の口を出す相乗り `go-design` | `plugins/go-design` |
-| [`diagnostics.md`](diagnostics.md) | 診断の形、表示、終了コード | `internal/diag` |
-| [`cli.md`](cli.md) | `hozoc` の振る舞いと `spec/cli.hozo` | `spec/cli.hozo`、`internal/app`、`cmd/hozoc` |
-| [`lsp.md`](lsp.md) | 言語サーバーの、まだ作っていない機能。話す範囲と、各機能の中身の持ち主は `spec/lsp.hozo` の `hozo.lsp.server.Requirement` | `internal/lsp` |
+| [`diagnostics.md`](diagnostics.md) | 診断の形、表示、終了コード | `main/internal/diag` |
+| [`cli.md`](cli.md) | `hozoc` の振る舞いと `main/spec/cli.hozo` | `main/spec/cli.hozo`、`main/internal/app`、`main/cmd/hozoc` |
+| [`lsp.md`](lsp.md) | 言語サーバーの、まだ作っていない機能。話す範囲と、各機能の中身の持ち主は `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` | `main/internal/lsp` |
 | [`packages.md`](packages.md) | ディレクトリ、Go のパッケージと API、依存の向き、生成するもの | 全体 |
 | [`testing.md`](testing.md) | テストの置き場と書き方、CI | `tests/`、`.github/workflows` |
 | [`editors.md`](editors.md) | VS Code 拡張と TextMate の文法 | `editors/vscode` |
@@ -77,7 +77,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 通信の形（HTTP の要求と応答の JSON） | `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire` |
 | インテグレーションテストの口（入口のデコレータを持つ op の、結果ごとのケースを受け取る口。HTTP の入口のもの） | `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`。言語によらない決まりは `ide-chain.md`「テストの規約」の「インテグレーションテスト」 |
 | E2E テストの口（フローの op の、ケースを受け取る口）、要求の、テストの入れ物の口、要求の分類、指している設計 | `plugins/go-design/spec/go-design.hozo` の `Requirement.FlowPort`、`Requirement.RequirementPort`、`Requirement.Designs`。言語によらない決まりは `ide-chain.md`「テストの規約」の「E2E テスト」「要求のテスト」 |
-|書き出しの対象（一度の `hozoc build` が書き出す出力） | `spec/cli.hozo` の `write` |
+|書き出しの対象（一度の `hozoc build` が書き出す出力） | `main/spec/cli.hozo` の `write` |
 | 基底の状態、状態の分類、値の分類 | `check.md`「状態の形」 |
 | op の分類、標準の分類、型で決まる分類、述語で決まる分類 | `check.md`「分類」 |
 | 読む op、内部の op、純粋 | `check.md`「reads」「export」「純粋」 |
@@ -103,9 +103,9 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 「値がない」「返らない」（式の型） | `types.md`「型の種類」 |
 | 状態の単位（生成した Go の中の、状態ごとのインターフェース。設定の単位とは別） | `plugins/go/spec/go.hozo` の `Requirement.Ports` の「状態の単位」 |
 | 語彙の名前空間 | `docs/vocab.md`「語彙の名前空間」 |
-| `spec/cli.hozo`（hozoc 自身の仕様）と `plugins/go-cli/cli.hozo`（go-cli の語彙） | `cli.md`「cli.hozo」 |
-| hozoc の担い手（`Actor`）と、hozoc の要求（`Requirement`） | `spec/cli.hozo` の、その名前の分類 |
+| `main/spec/cli.hozo`（hozoc 自身の仕様）と `plugins/go-cli/cli.hozo`（go-cli の語彙） | `cli.md`「cli.hozo」 |
+| hozoc の担い手（`Actor`）と、hozoc の要求（`Requirement`） | `main/spec/cli.hozo` の、その名前の分類 |
 
 ## 書き方
 
-一段落に一つの主張を、見出しの下に置く。別の文書が決めたことは、その文書と見出しを名指しして引き、書き写さない。決めた理由は、決定に置く（`spec/decisions/`。書き方は `spec/decisions/adr.hozo` の頭のコメント）。`open.md` は未決の点と持ち主の一覧で、問いの中身は、持ち主の文書に置く（持ち主のない点だけ、`open.md` が持つ）。
+一段落に一つの主張を、見出しの下に置く。別の文書が決めたことは、その文書と見出しを名指しして引き、書き写さない。決めた理由は、決定に置く（`main/spec/decisions/`。書き方は `main/spec/decisions/adr.hozo` の頭のコメント）。`open.md` は未決の点と持ち主の一覧で、問いの中身は、持ち主の文書に置く（持ち主のない点だけ、`open.md` が持つ）。

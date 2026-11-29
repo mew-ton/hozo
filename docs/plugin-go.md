@@ -9,20 +9,20 @@ Go の基底のトランスパイラ `go`（`docs/config.md`「基底と相乗�
 - どんな仕様に対しても、何を出すか（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目、テストの口、コメント）: `plugins/go/spec/go.hozo` の要求 `hozo.gobase.Requirement`。
 - マニフェストと、オプション `module`: `plugins/go/hozo-plugin.toml`。
 - 生成したコードが import するパッケージ `runtime`: そのパッケージの説明（`plugins/go/runtime/doc.go`）。
-- 診断（GO-*）の ID と条件と重さ: `spec/diagnostics/go.hozo`（「診断」）。
+- 診断（GO-*）の ID と条件と重さ: `main/spec/diagnostics/go.hozo`（「診断」）。
 
 ## 診断
 
 `emit` の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（どれも error の診断になり、`CheckFailed`。`docs/plugin-protocol.md`「起動」「emit」）。位置は、ケースの説明に書いた宣言の FQN。
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/go.hozo` の分類 `hozo.diagnostics.Go` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/go.hozo` の分類 `hozo.diagnostics.Go` のケース。
 
 - warning は返さない。`catches` を持つデコレータが配線の op に付いているときの warning は、やめた（基底はデコレータの節を見ない。`plugins/go/spec/go.hozo` の `Requirement.Decorators`）。
-- GOEMIT-1〜GOEMIT-6 と GOEMIT-INTERNAL は欠番。本体に組み込んだ Go の出力（「既定の出力」）の規則で、出力を基底のプラグインに移したときになくなった。番号は別の意味に使い回さない（欠番は、`spec/diagnostics/` のケースの `@retired`）。行き先:
+- GOEMIT-1〜GOEMIT-6 と GOEMIT-INTERNAL は欠番。本体に組み込んだ Go の出力（「既定の出力」）の規則で、出力を基底のプラグインに移したときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。行き先:
 
 | なくなった ID | 規則 | 行き先 |
 |---|---|---|
-| GOEMIT-1 | `out` の上に `go.mod` がない | GO-1（その後、欠番: `spec/diagnostics/go.hozo`） |
+| GOEMIT-1 | `out` の上に `go.mod` がない | GO-1（その後、欠番: `main/spec/diagnostics/go.hozo`） |
 | GOEMIT-2 | 大文字化で名前が衝突する | GO-2（当たる名前の範囲を広げた） |
 | GOEMIT-3 | `valid` の制約が元の型に合わない、など | GOVALID-1。その後、VALID-1〜VALID-4 に移した（`docs/plugin-go-valid.md`「診断」の「欠番」） |
 | GOEMIT-4 | 既定値が `valid` の制約に合わない | GOVALID-2（同上。フィールドの既定値をなくしたときに、欠番になった） |
@@ -34,7 +34,7 @@ Go の基底のトランスパイラ `go`（`docs/config.md`「基底と相乗�
 
 ## これまでの形から変えたこと
 
-本体に組み込んでいた Go の出力（これまでの文書「Go の既定の出力」。この文書が置き換えたので、今は git の履歴にだけある）と、その後のこの基底の形から変えたこと。決定の番号は `spec/decisions/` の決定。
+本体に組み込んでいた Go の出力（これまでの文書「Go の既定の出力」。この文書が置き換えたので、今は git の履歴にだけある）と、その後のこの基底の形から変えたこと。決定の番号は `main/spec/decisions/` の決定。
 
 | これまで | 今 | 決定 |
 |---|---|---|

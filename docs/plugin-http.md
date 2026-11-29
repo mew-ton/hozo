@@ -9,7 +9,7 @@
 - 通信の上の形（request と応答の形。言語に依らない約束）: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`。
 - マニフェスト: `plugins/http/hozo-plugin.toml`。
 - 語彙の宣言（デコレータ、例外、model）と、その意味: `plugins/http/spec/http.hozo`。
-- 診断（HTTP-*）の ID と条件と重さ: `spec/diagnostics/http.hozo`（「診断」）。
+- 診断（HTTP-*）の ID と条件と重さ: `main/spec/diagnostics/http.hozo`（「診断」）。
 - ある言語への出し方（ハンドラ、テストの口）: その言語のトランスパイラ（Go は `plugins/go-http/spec/go-http.hozo`）。
 
 ## 対象
@@ -57,7 +57,7 @@
 
 `read` の応答の `errors` で返す（`docs/plugin-protocol.md`「read」）。位置は、ケースの説明に書いた宣言の FQN。warning は、返さない。
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/http.hozo` の分類 `hozo.diagnostics.Http` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/http.hozo` の分類 `hozo.diagnostics.Http` のケース。
 
 - **どの診断も、書いたものの整合の検査**: デコレータが言ったことと、model と op の宣言が食い違っていれば、error にする。出し方を、型に合わせて変える言語のトランスパイラは、ない（`docs/requirements.md`「出力を推論しない」）。
 - **HTTP-* は、`go-http` の診断から移したもの。** どの GOHTTP-n が、どの HTTP-n になったかの表は `docs/plugin-go-http.md`「診断」の「欠番」。

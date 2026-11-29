@@ -135,6 +135,6 @@
 
 ## 診断
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース。
 
 この節の細部は、決定 D728 が決めた。

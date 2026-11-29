@@ -1,0 +1,341 @@
+package sema
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/mew-ton/hozo/main/internal/diag"
+	"github.com/mew-ton/hozo/main/internal/source"
+	"github.com/mew-ton/hozo/main/internal/syntax/ast"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+)
+
+// declKind は宣言の種類。
+type declKind int
+
+const (
+	kindModel declKind = iota
+	kindScalar
+	kindUnion
+	kindState
+	kindException
+	kindEffect
+	kindRead
+	kindClassify
+	kindDecorator
+	kindOp
+)
+
+// String は設計書の語（"model" など）。
+func (k declKind) String() string {
+	return [...]string{"model", "scalar", "union", "state", "exception", "effect", "read", "classify", "decorator", "op"}[k]
+}
+
+// namespace は表の一つの名前空間。暗黙の親（`namespace a.b {}` の a）も持つが、declared が false なら Program には出さない。
+type namespace struct {
+	fqn      string
+	name     string // 最後のセグメント
+	parent   *namespace
+	children map[string]*namespace
+	syms     map[string]*symbol // 名前 → 宣言（併合後）
+	order    []*symbol          // 出現順（docs/ir.md「原則」）。落とした宣言は含まない
+	declared bool
+	// description は namespace ブロックの直前の DocComment。複数あれば最初のもの（docs/ir.md「Program」）。
+	description *ir.Doc
+}
+
+// lowerState は lower の進み具合。
+type lowerState int
+
+const (
+	notLowered lowerState = iota
+	lowering
+	lowered
+)
+
+// symbol は表の一つの宣言。
+type symbol struct {
+	kind     declKind
+	name     string
+	fqn      string
+	ns       *namespace
+	node     ast.Decl
+	nameSpan source.Span
+	file     source.FileID
+	vocab    bool
+	// unionVariant はユニオンの種類（構文から決まる）。kindUnion 以外では空。
+	unionVariant ir.UnionVariant
+
+	state lowerState
+	decl  building
+	// synthesized はこの宣言が合成した model（docs/ir.md「正規化」）。Program ではこの宣言の直後に置く。
+	synthesized []building
+	// derivedDone は `is X omit` の展開が済んだか（finalizeDerived）。
+	derivedDone bool
+}
+
+// buildTable はすべてのファイルから名前空間の表を作る（docs/resolve.md「名前空間の併合と重複」）。
+// 先に、語彙のファイルが宣言した名前空間を集める（RES-8 が、ファイルの順によらないように）。
+func (a *analyzer) buildTable() {
+	a.vocabNS = map[string]source.FileID{}
+	for _, f := range a.files {
+		if a.isVocab(f.Span.File) {
+			a.collectVocabNamespaces("", f.Decls, f.Span.File)
+		}
+	}
+	for _, f := range a.files {
+		a.collectDecls(a.global, f.Decls, f.Span.File, false)
+	}
+}
+
+// collectVocabNamespaces は、語彙のファイルの namespace のブロックの FQN を、vocabNS に足す（入れ子も）。
+func (a *analyzer) collectVocabNamespaces(prefix string, decls []ast.Decl, file source.FileID) {
+	for _, d := range decls {
+		n, ok := d.(*ast.NamespaceDecl)
+		if !ok || n == nil {
+			continue
+		}
+		fqn := prefix
+		for _, seg := range n.Name.Segments {
+			fqn = qualify(fqn, seg.Name)
+		}
+		if _, seen := a.vocabNS[fqn]; !seen {
+			a.vocabNS[fqn] = file
+		}
+		a.collectVocabNamespaces(fqn, n.Decls, file)
+	}
+}
+
+// vocabOwner は、名前空間 fqn が、語彙の名前空間か、その下なら、いちばん外側の、語彙の名前空間の FQN を返す
+// （docs/vocab.md「語彙の名前空間」）。そうでなければ ""。
+func (a *analyzer) vocabOwner(fqn string) string {
+	owner := ""
+	for v := range a.vocabNS {
+		if (fqn == v || strings.HasPrefix(fqn, v+".")) && (owner == "" || len(v) < len(owner)) {
+			owner = v
+		}
+	}
+	return owner
+}
+
+// collectDecls は宣言の列を名前空間 ns に登録する。namespace は再帰、bind は Binds に足す。
+// closed は、外側の namespace のブロックが、もう RES-8 を報告したか（内側のブロックで、重ねて報告しない）。
+func (a *analyzer) collectDecls(ns *namespace, decls []ast.Decl, file source.FileID, closed bool) {
+	for _, d := range decls {
+		switch d := d.(type) {
+		case nil:
+		case *ast.NamespaceDecl:
+			child := a.declareNamespace(ns, d, file)
+			inner := closed
+			// RES-8（docs/resolve.md「名前空間の併合と重複」）: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
+			// 宣言は、表には登録する（その宣言を使う所に、RES-1 を重ねない）
+			if !closed && !a.isVocab(file) {
+				if owner := a.vocabOwner(child.fqn); owner != "" {
+					where := "の名前空間"
+					if child.fqn != owner {
+						where = "の名前空間 " + owner + " の下"
+					}
+					a.errorf("RES-8", d.Name.Span, "名前空間 %s は、%s%sで、仕様からは、宣言を足せない（語彙の名前空間は、使うだけ。自分の名前空間に宣言する）", child.fqn, a.vocabSource(a.vocabNS[owner]), where)
+					inner = true
+				}
+			}
+			a.collectDecls(child, d.Decls, file, inner)
+		case *ast.BindDecl:
+			a.collectBind(ns, d, file)
+		default:
+			a.declare(ns, d, file)
+		}
+	}
+}
+
+// declareNamespace は `namespace a.b { }` を表に登録し、その名前空間を返す（NS-2: 同じ FQN は一つにする）。
+func (a *analyzer) declareNamespace(parent *namespace, d *ast.NamespaceDecl, file source.FileID) *namespace {
+	ns := parent
+	for _, seg := range d.Name.Segments {
+		ns = a.child(ns, seg.Name)
+	}
+	if !ns.declared {
+		ns.declared = true
+	}
+	if ns.description == nil && d.Doc != nil {
+		ns.description = a.lowerDoc(d.Doc, docContext{ns: ns, span: d.Name.Span})
+	}
+	return ns
+}
+
+// child は ns の子の名前空間を返す。なければ作る（出現順の列にも足す）。
+func (a *analyzer) child(ns *namespace, name string) *namespace {
+	if c, ok := ns.children[name]; ok {
+		return c
+	}
+	fqn := name
+	if ns.fqn != "" {
+		fqn = ns.fqn + "." + name
+	}
+	c := &namespace{fqn: fqn, name: name, parent: ns, children: map[string]*namespace{}, syms: map[string]*symbol{}}
+	ns.children[name] = c
+	a.nss[fqn] = c
+	a.nsOrder = append(a.nsOrder, c)
+	return c
+}
+
+// declare は一つの宣言を表に登録する。重複は RES-6（両方が語彙なら NS-3）。
+func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
+	kind, name, ok := declInfo(d)
+	if !ok {
+		return
+	}
+	s := &symbol{
+		kind:     kind,
+		name:     name.Name,
+		fqn:      qualify(ns.fqn, name.Name),
+		ns:       ns,
+		node:     d,
+		nameSpan: name.Span,
+		file:     file,
+		vocab:    a.isVocab(file),
+	}
+	if u, ok := d.(*ast.UnionDecl); ok {
+		s.unionVariant = unionVariantOf(u)
+	}
+	if prev, dup := ns.syms[s.name]; dup {
+		a.reportDuplicate(prev, s)
+		return
+	}
+	ns.syms[s.name] = s
+	ns.order = append(ns.order, s)
+	a.syms[s.fqn] = s
+	a.checkName(s)
+}
+
+// reportDuplicate は RES-6 / NS-3（docs/resolve.md「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
+// 報告した側を落とし、もう一方を表に残す。
+func (a *analyzer) reportDuplicate(prev, s *symbol) {
+	loser := s
+	if prev.vocab != s.vocab && s.vocab {
+		// ユーザーの宣言が先に登録されていて、語彙の宣言が後から来た: ユーザーの側を報告し、語彙を残す
+		loser = prev
+		a.replaceSymbol(prev, s)
+	}
+	other := prev
+	if loser == prev {
+		other = s
+	}
+	code := "RES-6"
+	msg := "%s は同じスコープに二度宣言されている（%s）"
+	if prev.vocab && s.vocab {
+		code = "NS-3"
+		msg = "%s は複数の語彙がグローバルに宣言している（%s）: " + a.vocabSource(prev.file) + " と " + a.vocabSource(s.file)
+	}
+	d := a.errorf(code, loser.nameSpan, msg, loser.fqn, loser.kind)
+	d.Related = append(d.Related, diag.Related{Span: other.nameSpan, Message: "もう一方の宣言"})
+}
+
+// replaceSymbol は表の prev を s に差し替える。s はファイルの順で後に来たものなので、出現順の列では prev を除いて末尾に足す。
+func (a *analyzer) replaceSymbol(prev, s *symbol) {
+	prev.ns.syms[s.name] = s
+	a.syms[s.fqn] = s
+	order := prev.ns.order[:0]
+	for _, o := range prev.ns.order {
+		if o != prev {
+			order = append(order, o)
+		}
+	}
+	prev.ns.order = append(order, s)
+}
+
+// vocabSource は語彙のファイルの出どころ（どのプラグインか）。hozoc が同梱する語彙は、ない（docs/vocab.md「読み込み」）。
+func (a *analyzer) vocabSource(f source.FileID) string {
+	p := a.fs.Path(f)
+	if strings.HasPrefix(p, "hozo:plugin/") {
+		rest := strings.TrimPrefix(p, "hozo:plugin/")
+		if i := strings.IndexByte(rest, '/'); i >= 0 {
+			return "プラグイン " + rest[:i]
+		}
+		return "プラグイン " + rest
+	}
+	return "語彙のファイル " + p
+}
+
+// collectBind は bind を解決して Binds に足す（docs/resolve.md「位置ごとに受け付ける種類」の bind）。
+// 表がそろってから解決するので、ここでは順番だけを記録し lowerAll で解決する。
+func (a *analyzer) collectBind(ns *namespace, d *ast.BindDecl, file source.FileID) {
+	a.pendingBinds = append(a.pendingBinds, pendingBind{ns: ns, decl: d})
+}
+
+// declInfo は宣言の種類と名前。namespace / bind では ok が false。
+func declInfo(d ast.Decl) (declKind, ast.Ident, bool) {
+	switch d := d.(type) {
+	case *ast.ModelDecl:
+		return kindModel, d.Name, true
+	case *ast.ScalarDecl:
+		return kindScalar, d.Name, true
+	case *ast.UnionDecl:
+		return kindUnion, d.Name, true
+	case *ast.StateDecl:
+		return kindState, d.Name, true
+	case *ast.ExceptionDecl:
+		return kindException, d.Name, true
+	case *ast.EffectDecl:
+		return kindEffect, d.Name, true
+	case *ast.ReadDecl:
+		return kindRead, d.Name, true
+	case *ast.ClassifyDecl:
+		return kindClassify, d.Name, true
+	case *ast.DecoratorDecl:
+		return kindDecorator, d.Name, true
+	case *ast.OpDecl:
+		return kindOp, d.Name, true
+	}
+	return 0, ast.Ident{}, false
+}
+
+// unionVariantOf はユニオンの種類を構文から決める。アームが一つでもあれば arms、そうでなければ set。
+// 混在は UNION-1 として lowerUnion が報告する。
+func unionVariantOf(u *ast.UnionDecl) ir.UnionVariant {
+	for _, m := range u.Members {
+		if m.Arm != nil {
+			return ir.UnionArms
+		}
+	}
+	return ir.UnionSet
+}
+
+// qualify は名前空間の FQN と宣言名をつなぐ。グローバルなら宣言名だけ（docs/ir.md「原則」）。
+func qualify(ns, name string) string {
+	if ns == "" {
+		return name
+	}
+	return ns + "." + name
+}
+
+// building は、解析の途中の宣言。組み立てている間は、ポインタ（*ir.Model など）で持って、後から書き込む。Program に入れるとき
+// （result）に、値にする（frozen）: Program の宣言は、値（plugins/language/spec/ir.hozo の union Decl のアーム）。
+type building = any
+
+// frozen は、組み立て終えた宣言 b を、Program に入れる値にする。
+func frozen(b building) ir.Decl {
+	switch x := b.(type) {
+	case *ir.Model:
+		return *x
+	case *ir.Scalar:
+		return *x
+	case *ir.Union:
+		return *x
+	case *ir.State:
+		return *x
+	case *ir.Exception:
+		return *x
+	case *ir.Effect:
+		return *x
+	case *ir.Read:
+		return *x
+	case *ir.Classify:
+		return *x
+	case *ir.Decorator:
+		return *x
+	case *ir.Op:
+		return *x
+	}
+	panic(fmt.Sprintf("sema: 組み立てた宣言でない値 %T", b))
+}

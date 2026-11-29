@@ -9,7 +9,7 @@
 - 制約が、どの値を通すかと、違反の名前、形式（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。
 - マニフェスト: `plugins/valid/hozo-plugin.toml`。
 - 語彙の宣言（五つのデコレータ）: `plugins/valid/spec/valid.hozo`。
-- 診断（VALID-*）の ID と条件と重さ: `spec/diagnostics/valid.hozo`（「診断」）。
+- 診断（VALID-*）の ID と条件と重さ: `main/spec/diagnostics/valid.hozo`（「診断」）。
 - ある言語への出し方（確かめる関数の形）: その言語のトランスパイラ（Go は `plugins/go-valid/spec/go-valid.hozo`）。
 
 ## 対象
@@ -53,7 +53,7 @@
 
 `read` の応答の `errors` で返す（`docs/plugin-protocol.md`「read」）。順は、名前空間の IR の順、その中は、宣言順、フィールドの順、制約の書かれた順。位置は、制約の付いた scalar か、フィールドを持つ model の FQN。warning は、返さない。
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/valid.hozo` の分類 `hozo.diagnostics.Valid` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/valid.hozo` の分類 `hozo.diagnostics.Valid` のケース。
 
 - **どの診断も、書いたものの整合の検査**: 制約が言ったことと、付けた先の型が食い違っていれば、error にする。
 - **VALID-* は、`go-valid` の GOVALID-1 を、四つに分けて移したもの。** 分け方の表は `docs/plugin-go-valid.md`「診断」の「欠番」。

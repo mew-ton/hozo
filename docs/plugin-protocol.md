@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-プラグインのマニフェスト、探し方、起動、標準入出力の JSON の形（出どころは設計書 §4.6）。hozoc 側は `internal/plugin`、プラグイン側の SDK は `plugins/language/go/` の下の `plugin` と `sdk`（Go。`docs/packages.md`「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」）。この形にした決定（要求の `ir` を `view` にし、`protocol` を足したこと、マニフェストの追加項目、プラグインとトランスパイラを分けたこと、基底と相乗りに分けたこと）は `spec/decisions/` の決定。
+プラグインのマニフェスト、探し方、起動、標準入出力の JSON の形（出どころは設計書 §4.6）。hozoc 側は `main/internal/plugin`、プラグイン側の SDK は `plugins/language/go/` の下の `plugin` と `sdk`（Go。`docs/packages.md`「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」）。この形にした決定（要求の `ir` を `view` にし、`protocol` を足したこと、マニフェストの追加項目、プラグインとトランスパイラを分けたこと、基底と相乗りに分けたこと）は `main/spec/decisions/` の決定。
 
 **プラグイン**は入れるもの。マニフェストと、本体（WASM のファイル）と、あれば語彙を一つのディレクトリに持つ。**トランスパイラ**は、プラグインが提供する名前の付いた変換で、`hozo.toml` の単位が `transpilers` に名前を書いて選ぶ（`docs/config.md`「単位」）。二つの言葉の定義の持ち主はこの段落で、ほかの文書も同じ意味で使う: 起動される実行ファイルと、マニフェスト、語彙、起動の話は「プラグイン」、設定が選ぶもの、ファイルを出すもの、実装を出すものの話は「トランスパイラ」。
 
@@ -86,7 +86,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 2. 環境変数 `HOZO_PLUGIN_PATH`（OS のパス区切りで複数）の各ディレクトリ。
 3. `<ホーム>/.hozo/plugins`。
 
-- 2 と 3 はプロジェクトの外の場所で、探索（`internal/plugin`）と解析（`internal/project`）は自分ではプロセスの環境を読まない。`hozoc` が、環境変数を `spec/cli.hozo` の `CheckInput` の `pluginPath` として、ホームディレクトリを `cmd/hozoc` から受け取って渡す。渡されなければ 1 だけを探す。同じ入力から同じ結果にするためで、テストは実行する人の環境に入っているプラグインに左右されない（`docs/testing.md`「環境からの独立」）。
+- 2 と 3 はプロジェクトの外の場所で、探索（`main/internal/plugin`）と解析（`main/internal/project`）は自分ではプロセスの環境を読まない。`hozoc` が、環境変数を `main/spec/cli.hozo` の `CheckInput` の `pluginPath` として、ホームディレクトリを `main/cmd/hozoc` から受け取って渡す。渡されなければ 1 だけを探す。同じ入力から同じ結果にするためで、テストは実行する人の環境に入っているプラグインに左右されない（`docs/testing.md`「環境からの独立」）。
 - 単位の `transpilers` の名前 t（`docs/config.md`「単位」）からトランスパイラを探す手続きの持ち主はここ: 入っているすべてのプラグインのマニフェストの `[[transpiler]]` の `name` から探す。どのプラグインにもなければ CFG-14。二つ以上のプラグインにあれば CFG-15（以降の処理は、上の順で最初のプラグインのものを使う）。
 - **使うプラグイン**は、どれかの単位の `transpilers` に書かれたトランスパイラを提供するプラグイン（依存していても、書かれていなければ使うプラグインではない。足りない依存は CFG-19）。起動するのは（「起動」）、使うプラグインだけ。語彙を読むのは、使うプラグインと、設定の `[hozo].vocabularies` に名前を書いたプラグイン（`docs/vocab.md`「読み込み」）。入っているだけのプラグインは、名前を探す相手になる以外は何もしない。語彙のプラグインを、いつ起動するかは、単位に依らない別の決まり（「語彙のプラグイン」）。
 - マニフェストは入っているプラグインのすべてについて読む（トランスパイラの名前を知るため）。読めないマニフェスト（MAN-4）と、`name` がディレクトリの名前 p と違うマニフェスト（MAN-3）は、使っていなくても報告する。`protocol` の不一致（MAN-2）は、使うプラグインと、語彙を読むプラグイン（設定の `[hozo].vocabularies`）にだけ報告する（ホームに入れた古いプラグインが、それを使わないプロジェクトを止めないようにするため）。
@@ -112,7 +112,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - **頼むのは、仕様が、その語彙を使っているとき。** 相手は、入っているプラグイン（「探索」）のうち、`[read]` の `namespaces` のどれかの名前空間のデコレータが、仕様のどこか（宣言、model のフィールド、分類のケース）に、一つでも付いているもの。出力の単位は、見ない: 単位が一つもない設定でも、頼む。
   - デコレータの名前空間は、適用の、汎用のデコレータの FQN（名前付きデコレータを通した適用は、展開した先。`docs/ir.md`「デコレータの適用」の `decorator`）から、最後の名前を除いたもの。
 - **一度の実行で、プラグインごとに、多くて一回、起動する。** 順は、プラグインの名前の辞書順で、どの `emit` よりも先。
-- **起動するのは、仕様と設定の検査（`spec/cli.hozo` の `check` の手順の 1〜3）に、error がないときだけ。** `emit` と同じ理由（「起動」）: 語彙のプラグインも、検査を通った仕様を前提にする。
+- **起動するのは、仕様と設定の検査（`main/spec/cli.hozo` の `check` の手順の 1〜3）に、error がないときだけ。** `emit` と同じ理由（「起動」）: 語彙のプラグインも、検査を通った仕様を前提にする。
 - **語彙のプラグインが error を返したら、`emit` は、頼まない。** トランスパイラは、語彙の決まりを通った仕様を前提にし、その語彙の使い方の診断を、自分では返さない（`docs/plugin-go-http.md`「診断」）。
 - **`protocol` の合わない語彙のプラグイン（MAN-2）は、頼むときと、その語彙を読むとき（`docs/vocab.md`「読み込み」）にだけ、報告する。** その語彙を使っていないプロジェクトを、止めない（「探索」の、使うプラグインと同じ理由）。
 - **トランスパイラは、要る語彙のプラグインを、マニフェストの `requires` に、プラグインの名前で書く**（`docs/config.md`「基底と相乗り」）。単位の `transpilers` に書いたトランスパイラが、そこに書いた名前のプラグインが、入っていなければ CFG-25。確かめるのは、入っているかだけで、仕様が、その語彙を使っているかには、よらない。
@@ -144,7 +144,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
   - **プラグインは、要求の中身だけから、答えを作る**（同 425）。同じ WASM に、同じ要求を渡せば、同じ答えが返る（時計と乱数を、決まった値にしているのは、このため）。
   - 眠ること（`sleep`）を頼まれても、実行環境は、待たない。
   - 前にあった、作業ディレクトリ（プロジェクトのルート）と、環境変数 `HOZO_PROJECT_ROOT`、`HOZO_PLUGIN_DIR` は、ない。
-- **動いているプラグインを、途中で、止められる。** 言語サーバーが、検査を、やめさせるとき（`spec/lsp.hozo` の `Requirement.PluginDiagnostics`）は、動いている WASM を、その場で止める。止めた起動の答えは、ない: 診断にも、例外（`Crashed`）にも、しない（やめさせた側が、結果を捨てる）。
+- **動いているプラグインを、途中で、止められる。** 言語サーバーが、検査を、やめさせるとき（`main/spec/lsp.hozo` の `Requirement.PluginDiagnostics`）は、動いている WASM を、その場で止める。止めた起動の答えは、ない: 診断にも、例外（`Crashed`）にも、しない（やめさせた側が、結果を捨てる）。
   - 途中で止められる形の WASM は、止まったかを見る点が入る分、遅い（下の「速さ」）。なので、その形を使うのは、言語サーバーだけ。`hozoc build` と `hozoc tests` は、速い形で動かす: 終わらないプラグインは、利用者が、コマンドごと止める。
   - hozoc は、時間の上限も、メモリの上限も、置かない。
 - **WASM を、機械の言葉に直したものを、覚える**（同 426）。直すのは、WASM のファイルごとに、はじめの一度で、一つに、一秒から数秒、掛かる（関数ごとに、並べて直す）。
@@ -165,7 +165,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
   - 出力ごとに、**頼むトランスパイラ**を並べる: その単位の `transpilers` のうち、P が提供するもの（`transpilers` に書いた順）。一つのプラグインの二つのトランスパイラを同じ単位に書いても、起動は一回。
   - 起動する順は、プラグインが、最初に現れた順（単位の設定の順、名前空間の IR の順、`transpilers` に書いた順に見て）。
   - 相手は、使うプラグイン（「探索」）。`protocol` の合わないプラグイン（MAN-2）は、起動しない。受け持つ出力が一つもないプラグイン（どの単位も、名前空間を出力しない）も、起動しない。
-  - **起動するのは、仕様と設定の検査（`spec/cli.hozo` の `check` の手順の 1〜3）に、error がないときだけ。** error があれば、`View` は、検査を通っていない仕様のもので、トランスパイラは、それを前提にしていない。先の error を直してから、プラグインの診断が出る。
+  - **起動するのは、仕様と設定の検査（`main/spec/cli.hozo` の `check` の手順の 1〜3）に、error がないときだけ。** error があれば、`View` は、検査を通っていない仕様のもので、トランスパイラは、それを前提にしていない。先の error を直してから、プラグインの診断が出る。
   - **検査だけの実行（`hozoc build --no-emit`、言語サーバー）も、書き出す実行（`hozoc build`、`hozoc tests`）も、同じ頼みごとを使う**（同 416）: 検査は、応答の診断（`errors`、`warnings`）だけを使い、ファイルを書かない。書き出すときは、同じ応答のファイルを書く。hozoc は、一度の実行で、同じプラグインに、同じことを、二度、頼まない。
 - **答えは、出力ごとに独立。** どのトランスパイラも、一つの出力の答えを、仕様と、その出力の `View` だけから作り、同じ要求のほかの出力にも、ほかのトランスパイラの応答（ファイル、warning）にも、依らない。相乗りは、基底の応答を見ずに、基底と同じファイルの置き場と名前を自分で求める（「相乗りが基底の形を知る方法」）。出力の並びと、`transpilers` に書いた順は、起動の順と診断の並びにだけ効き、書き出すファイルを変えない。
 - `read` の相手と、順は「語彙のプラグイン」。語彙のプラグインが error を返した実行では、`emit` を、頼まない。
@@ -222,7 +222,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 | きっかけ | 起動するか |
 |---|---|
 | `hozoc build`（`--no-emit` も）、`hozoc tests` | する |
-| 言語サーバー（`hozoc lsp`） | クライアントが、許したときだけ（`spec/lsp.hozo` の `Requirement.Permission`）。既定は、しない（サンドボックスが入る前に決めた形のまま。既定を変えるかは、決めていない: `docs/open.md`「文書と道具」） |
+| 言語サーバー（`hozoc lsp`） | クライアントが、許したときだけ（`main/spec/lsp.hozo` の `Requirement.Permission`）。既定は、しない（サンドボックスが入る前に決めた形のまま。既定を変えるかは、決めていない: `docs/open.md`「文書と道具」） |
 
 ## 版の合わせ方
 
@@ -259,7 +259,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 - **`emit` の応答の数が、要求と合う**: `outputs` の要素の数が、要求の `outputs` と同じで、その要素の `results` の数が、要求の、その出力の `transpilers` と同じ。
 
-形が合った後に、ファイルを集める実行（`hozoc build`、`hozoc tests`）は、`path`（PLG-1 / PLG-2）と、テストの対応表（PLG-4）を確かめる。`hozoc build --no-emit` も、書かないだけで、集めて、確かめる（`spec/cli.hozo` の `build`）。言語サーバーは、`files` を使わないので、確かめない。`import` の応答の形は、段階 6 で `hozoc import` と一緒に決める。
+形が合った後に、ファイルを集める実行（`hozoc build`、`hozoc tests`）は、`path`（PLG-1 / PLG-2）と、テストの対応表（PLG-4）を確かめる。`hozoc build --no-emit` も、書かないだけで、集めて、確かめる（`main/spec/cli.hozo` の `build`）。言語サーバーは、`files` を使わないので、確かめない。`import` の応答の形は、段階 6 で `hozoc import` と一緒に決める。
 
 ### read
 
@@ -312,11 +312,11 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - **SDK が、並びを回す**: プラグインの書き手は、「トランスパイラ一つが、出力一つの `View` を受け取って、答えを一つ返す」関数を書く（`docs/packages.md`「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」の `Handler.Emit`）。SDK が、要求の `outputs` と `transpilers` の順に、それを呼び、応答に並べる。
 - `transpilers` の要素は、単位の `transpilers` に書かれた名前のうち、このプラグインが提供するもの。複数のトランスパイラを提供するプラグインは、この名前で処理を分ける。
 - **オプション**は、要求の別の項目ではなく、出力の `view.config.options` にある（`docs/ir.md`「その名前空間から見た IR」）。頼まれたトランスパイラへのオプションは `config.options[<トランスパイラの名前>]` で、書かれていなければキーがない（空のテーブルと同じに読む）。SDK がこの読み方を持つ（`docs/packages.md`「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」の `Options`）。知らないキーと、型の違う値は、トランスパイラが `errors` で返す。
-- `path` は、その出力 (U, N) の出力先 Dir(U, N)（要求の、その出力の `view.config.dir`。`docs/config.md`「単位の対象」）の下のファイルでなければならない。そうでなければ PLG-1: 絶対パス、`..` でルートや Dir(U, N) の外へ出るパス、ルートの中の別のディレクトリ、別の出力の Dir、Dir(U, N) そのもの。比べるのは `./` や `..` を畳んだパス。出力先ごとの記録（`spec/cli.hozo` の `write`の `.hozoc-outputs.json`）と、出力先の持ち主を一つに決める規則（CFG-17）が、どの出力のファイルもその Dir の下にあることを前提にしているため。トランスパイラ一つの答えの中で同じ `path` が二度あれば PLG-2。どちらも `MalformedOutput` として終了する。同じ出力の二つのトランスパイラが同じ `path` を返せば CFG-5（`docs/config.md`「診断」）。
+- `path` は、その出力 (U, N) の出力先 Dir(U, N)（要求の、その出力の `view.config.dir`。`docs/config.md`「単位の対象」）の下のファイルでなければならない。そうでなければ PLG-1: 絶対パス、`..` でルートや Dir(U, N) の外へ出るパス、ルートの中の別のディレクトリ、別の出力の Dir、Dir(U, N) そのもの。比べるのは `./` や `..` を畳んだパス。出力先ごとの記録（`main/spec/cli.hozo` の `write`の `.hozoc-outputs.json`）と、出力先の持ち主を一つに決める規則（CFG-17）が、どの出力のファイルもその Dir の下にあることを前提にしているため。トランスパイラ一つの答えの中で同じ `path` が二度あれば PLG-2。どちらも `MalformedOutput` として終了する。同じ出力の二つのトランスパイラが同じ `path` を返せば CFG-5（`docs/config.md`「診断」）。
 - `content` は UTF-8 の文字列。バイナリは出せない。
 - `outputs`、`results`、`files`、`warnings` は空でも `[]` で出す。省けるのは `errors`（「応答の形」）。
 - `warnings` は warning の診断（コード `PLUGIN`、メッセージの先頭にトランスパイラの名前）。**検査だけの実行でも、出る**（前は、書き出す実行でだけ出た）。
-- `errors` は、トランスパイラがその入力を変換できない理由（語彙の使い方の誤り、オプションの誤り、その言語で形にできない宣言。`docs/plugin-go.md`「診断」の GO-*、`docs/plugin-go-cli.md`「診断」の CLI-* など）。`code` はプラグインが決める。error の診断として報告し、`CheckFailed` になる（`docs/diagnostics.md`「終了コード」）。メッセージには、名前を付けない（`code` が、プラグインの規則を示す）。どれかのトランスパイラが `errors` を返せば、検査は通らず、何も書き出さない（`spec/cli.hozo` の `check` の手順の 4 と 5）。
+- `errors` は、トランスパイラがその入力を変換できない理由（語彙の使い方の誤り、オプションの誤り、その言語で形にできない宣言。`docs/plugin-go.md`「診断」の GO-*、`docs/plugin-go-cli.md`「診断」の CLI-* など）。`code` はプラグインが決める。error の診断として報告し、`CheckFailed` になる（`docs/diagnostics.md`「終了コード」）。メッセージには、名前を付けない（`code` が、プラグインの規則を示す）。どれかのトランスパイラが `errors` を返せば、検査は通らず、何も書き出さない（`main/spec/cli.hozo` の `check` の手順の 4 と 5）。
 - `at` は FQN（その宣言の位置に付ける）か `"file:line:col"`。どちらでもなければ（省いたときも）位置なしで報告する。
 - **同じ診断は、一度だけ報告する。** 同じ名前空間を、二つの単位が出力していれば、同じトランスパイラが、出力ごとに、同じ診断を返しうる。重さ、`code`、位置、メッセージが、すべて同じ診断は、hozoc が、最初の一つだけを残す。
 - 応答は、同じ要求から同じバイト列でなければならない（`docs/requirements.md`「品質の要件」の決定性）。時刻、乱数、環境変数、実行する人の環境に入っているものに依らない。
@@ -335,9 +335,9 @@ enabled = false                 # true なら hozoc tests で direction "coverag
   "files": [ { "path": "gen/server/servertest/leaves.go", "lines": [ { "start": 159, "end": 161 }, { "start": 163, "end": 167 } ] } ] }
 ```
 
-カバレッジのファイル（テストを走らせる道具が書いた、実行された所の記録）から、「どのファイルの、どの行が、実行されたか」を取り出す direction。カバレッジの形は、言語と道具ごとに違うので、読むのは、その言語の基底のプラグイン。hozoc の本体は、応答の行を、テストの対応表（「テストの対応表」）と突き合わせるだけで、カバレッジの形を知らない（`spec/cli.hozo` の `confirmTests`）。
+カバレッジのファイル（テストを走らせる道具が書いた、実行された所の記録）から、「どのファイルの、どの行が、実行されたか」を取り出す direction。カバレッジの形は、言語と道具ごとに違うので、読むのは、その言語の基底のプラグイン。hozoc の本体は、応答の行を、テストの対応表（「テストの対応表」）と突き合わせるだけで、カバレッジの形を知らない（`main/spec/cli.hozo` の `confirmTests`）。
 
-- **相手**は、単位の基底（`docs/config.md`「基底と相乗り」）を提供するプラグインのうち、`[coverage] enabled` のもの。プラグインごとに一回で、起動の順は、そのプラグインを基底に持つ単位の、設定の順。基底のプラグインが `[coverage] enabled` でない単位の分は、どのプラグインにも聞かない（その単位の対応表のテストは、TESTS-3。`spec/cli.hozo` の `confirmTests`）。
+- **相手**は、単位の基底（`docs/config.md`「基底と相乗り」）を提供するプラグインのうち、`[coverage] enabled` のもの。プラグインごとに一回で、起動の順は、そのプラグインを基底に持つ単位の、設定の順。基底のプラグインが `[coverage] enabled` でない単位の分は、どのプラグインにも聞かない（その単位の対応表のテストは、TESTS-3。`main/spec/cli.hozo` の `confirmTests`）。
 - `coverage.path` は、hozoc が読んだファイルの絶対パス（メッセージに使う。プラグインは、読み直さなくてよい）。`coverage.content` は、その中身。UTF-8 の文字列でないカバレッジは、渡せない。
 - 要求の `files` は、そのプラグインを基底に持つ単位の出力の、対応表が指すファイル（プロジェクトのルートからの相対パス。重複なし、辞書順）。
 - `recognized` が `false` なら、このプラグインが読める形のファイルではなかった（誤りではない。`files` は `[]`）。中身が、読める形の頭を持つのに、途中が壊れているときは、応答を書かずに、終了コード 1 で終わる（`Crashed`）。
@@ -358,7 +358,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ## テストの対応表
 
-テストを受け取る口（ケースを受け取り、テストを走らせる関数。`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`など）を出すトランスパイラは、`emit` の応答の `files` に、**テストの対応表**を一つ足す: 自分が出した、走らせる関数の、どの行が、どのテストか。`hozoc tests` が、カバレッジの「実行された行」と突き合わせて、求めるテストが走ったかを確かめるのに使う（`spec/cli.hozo` の `confirmTests`、決定 D380）。
+テストを受け取る口（ケースを受け取り、テストを走らせる関数。`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`など）を出すトランスパイラは、`emit` の応答の `files` に、**テストの対応表**を一つ足す: 自分が出した、走らせる関数の、どの行が、どのテストか。`hozoc tests` が、カバレッジの「実行された行」と突き合わせて、求めるテストが走ったかを確かめるのに使う（`main/spec/cli.hozo` の `confirmTests`、決定 D380）。
 
 ```jsonc
 // gen/server/servertest/hozo-tests.go.json
@@ -372,7 +372,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 ```
 
 - **ファイルの名前**は `hozo-tests.<トランスパイラの名前>.json`。置き場は、Dir(U, N) の下なら、どこでもよい（Go のトランスパイラは、テストのパッケージのディレクトリ）。名前にトランスパイラの名前を入れるのは、同じディレクトリに、基底と相乗りが、それぞれの対応表を置けるようにするため（同じ `path` は CFG-5）。hozoc は、名前が `hozo-tests.` で始まり `.json` で終わるファイルを、対応表として読む。
-- 対応表は、ほかの `files` と同じに書き出され、出力先ごとの記録（`spec/cli.hozo` の `write`の `.hozoc-outputs.json`）に載る。hozoc が、置き場から読み直すことはない: `hozoc tests` は、今の仕様から集め直した応答の対応表を使い、置き場のものは、それと同じ内容かを確かめるだけ（`spec/cli.hozo` の `confirmTests`）。
+- 対応表は、ほかの `files` と同じに書き出され、出力先ごとの記録（`main/spec/cli.hozo` の `write`の `.hozoc-outputs.json`）に載る。hozoc が、置き場から読み直すことはない: `hozoc tests` は、今の仕様から集め直した応答の対応表を使い、置き場のものは、それと同じ内容かを確かめるだけ（`main/spec/cli.hozo` の `confirmTests`）。
 - **`lines` の約束**: その範囲の行のどこかが実行されるのは、そのテストが走ったときだけで、そのテストが走れば、その範囲のどこかが、必ず実行される。範囲をどう取るかは、トランスパイラが、その言語のカバレッジの数え方に合わせて決める（Go は `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」）。
 - `name` は、その対応表の中で重ならない。テストを受け取る口の文書が「テストの名前」と呼ぶもの（`<op の FQN>/<結果>` など）。
 - `file` は、同じ答え（トランスパイラ一つの `files`）の `path` の一つ。
@@ -422,11 +422,11 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ## 診断
 
-この見出しの診断の、ID と条件と重さの持ち主は、`spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` のケース。
+この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` のケース。
 
 - MAN-1 は欠番。マニフェストの `[emit]` の `entry` も `decorate` も空であることを報告していた規則で、`[emit]` を `[[transpiler]]` に替えたときになくなった。
 - PLG-3 は欠番。応答の `select` が、対象の名前空間にない宣言、種類の違う宣言、単位の対象でない宣言、付いていないデコレータを指していることを報告していた規則で、`select` をなくした（「選択をなくしたこと」）ときになくなった。
-- 番号は別の意味に使い回さない（`docs/config.md`「診断」と同じ。欠番は、`spec/diagnostics/` のケースの `@retired`）。
+- 番号は別の意味に使い回さない（`docs/config.md`「診断」と同じ。欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
 - MAN-4 の「`language` が `"go"` でも `"ts"` でもない」という条件はなくした（言語の名前は基底が決める。「マニフェスト」）。
 - MAN-* は診断で、例外は `ConfigInvalid`。
 - PLG-* は診断にならない（重さが「—」）。応答そのものが信用できないので、診断の一覧に足して続けることはせず、例外 `MalformedOutput` で終わる。ID は、その例外のメッセージの頭に書く（`プラグイン fake の出力が約束した形でない: PLG-1: …`）。`--format json` でも `diagnostics` には現れず、`{"error": "MalformedOutput"}` になる（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.Run` の `JSONPresenter`）。「応答の形」の誤りも同じ例外で、ID は持たない。

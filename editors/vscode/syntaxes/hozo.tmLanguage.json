@@ -1,6 +1,6 @@
 {
   "information_for_contributors": [
-    "このファイルは internal/tools/tmgrammar が生成する。手で編集せず、`go generate ./editors/...` で生成し直す。",
+    "このファイルは main/internal/tools/tmgrammar が生成する。手で編集せず、`cd main && go generate ./internal/tools/tmgrammar` で生成し直す。",
     "予約語のパターン（repository の keywords.*）は internal/syntax/token の Keywords から、それ以外は internal/tools/tmgrammar/grammar.go から作る。",
     "scope の決め方は docs/editors.md「TextMate の文法」。"
   ],
