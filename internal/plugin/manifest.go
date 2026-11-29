@@ -71,7 +71,7 @@ type Read struct {
 	Namespaces []string
 }
 
-// HasRead は、語彙のプラグインか（[read] を持つ）。
+// HasRead は、決まりを確かめる語彙のプラグインか（[read] を持つ。docs/plugin-protocol.md「語彙のプラグイン」）。
 func (m *Manifest) HasRead() bool { return len(m.Read.Namespaces) > 0 }
 
 // Reads は、このプラグインが、語彙の名前空間 namespace を読み解くか。

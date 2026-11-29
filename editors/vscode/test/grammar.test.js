@@ -1,5 +1,5 @@
 // TextMate の文法を VS Code と同じ字句解析器（vscode-textmate + vscode-oniguruma）で動かし、
-// 実物の .hozo（コーパス、標準の語彙、spec/cli.hozo）の選んだ字句が docs/editors.md「TextMate の文法」の
+// 実物の .hozo（コーパス、語彙のプラグインの語彙、spec/cli.hozo）の選んだ字句が docs/editors.md「TextMate の文法」の
 // scope になることを確かめる。
 'use strict';
 const test = require('node:test');

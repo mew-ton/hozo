@@ -26,7 +26,7 @@ internal/syntax/       字句・構文解析（token/、ast/ は字句と構文�
 internal/sema/         解決、型、正規化
 internal/check/        検査
 internal/config/       hozo.toml
-internal/vocab/        埋め込んだ標準の語彙
+internal/vocab/        プラグインの語彙の読み込み
 internal/vocab/vocabtest/  テストの補助: 語彙のプラグインの語彙（http、db、valid）を、プラグインを起動せずに読む
 internal/plugin/       プラグインの探索と起動（WASM の実行環境）
 internal/wasmbuild/    このリポジトリのプラグインを WASM にビルドする（テストが使う。docs/testing.md「プラグインの WASM」）
