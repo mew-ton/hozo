@@ -5,7 +5,7 @@ package types
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Size は荷物の大きさの分類（述語で決まる）。別の名前空間 desk が、この分類で分ける

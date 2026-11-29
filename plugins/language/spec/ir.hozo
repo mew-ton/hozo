@@ -1,7 +1,7 @@
 // IR（決定 D468、D831）。名前空間 language.ir。語彙のプラグイン language が、マニフェストの vocabulary で配る: プラグインを呼ぶ側
 // （hozoc）と、プラグインが、同じ口の形を知るための、置き場。
-// **IR の構造（どの型が、どの項目を持つか。JSON の項目の名前と、順）の持ち主は、ここ。** Go の型（ir/types.go）は、ここから、基底 go が
-// 出す（ルートの hozo.toml の四つ目の単位。決定 D826、D827、D831）。JSON Schema（schema/ir.schema.json）は、その型が登録する表から
+// **IR の構造（どの型が、どの項目を持つか。JSON の項目の名前と、順）の持ち主は、ここ。** Go の型（plugins/language/go/ir/types.go）は、ここから、基底 go が
+// 出す（プロジェクト plugins/language/hozo.toml の単位。決定 D826、D827、D831、D838）。JSON Schema（schema/ir.schema.json）は、その型が登録する表から
 // 作る。docs/ir.md は、意味（正規化、版、JSON の決まり）の持ち主で、そこにある構造の書き方は、ここの写し（食い違えば、ここが正しい）。
 //
 // 決まった値を持つ項目（印 kind: "core" など）と、決まった値の集まり（列挙）は、リテラルの型で書いてある

@@ -15,8 +15,9 @@ import (
 
 	hostplugin "github.com/mew-ton/hozo/internal/plugin"
 	"github.com/mew-ton/hozo/internal/project"
-	"github.com/mew-ton/hozo/ir"
-	sdk "github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // viewCorpus は tests/corpus/view（その README.md に見出し → 構文の対応がある）。
@@ -1124,7 +1125,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	t.Run("plugin-protocol.md emit/応答", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
 		req := (&sdk.TranspileRequest{Transpiler: "view-dump", View: want}).Batch()
-		var batch sdk.EmitResponse
+		var batch protocol.EmitResponse
 		if err := (hostplugin.Runner{Stderr: io.Discard}).Run(name, wasm, req, &batch); err != nil {
 			t.Fatal(err)
 		}
@@ -1150,7 +1151,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	t.Run("plugin-protocol.md 要求と応答/protocol", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
 		req := (&sdk.TranspileRequest{Protocol: "9.9", Transpiler: "view-dump", View: want}).Batch()
-		var resp sdk.EmitResponse
+		var resp protocol.EmitResponse
 		err := hostplugin.Runner{Stderr: io.Discard}.Run(name, wasm, req, &resp)
 		var pe *hostplugin.PluginError
 		if !errors.As(err, &pe) || pe.Code != hostplugin.CodeProtocol {
@@ -1160,8 +1161,8 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	})
 	t.Run("plugin-protocol.md 要求と応答/unsupported", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
-		req := sdk.ImportRequest{Protocol: hostplugin.Protocol, Format: "openapi", Files: []sdk.File{}}
-		var resp sdk.ImportResponse
+		req := protocol.ImportRequest{Protocol: hostplugin.Protocol, Format: "openapi", Files: []protocol.File{}}
+		var resp protocol.ImportResponse
 		err := hostplugin.Runner{Stderr: io.Discard}.Run(name, wasm, &req, &resp)
 		var pe *hostplugin.PluginError
 		if !errors.As(err, &pe) || pe.Code != hostplugin.CodeUnsupported {
@@ -1172,7 +1173,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	t.Run("plugin-protocol.md 要求と応答/知らない transpiler", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
 		req := (&sdk.TranspileRequest{Transpiler: "view-nope", View: want}).Batch()
-		var resp sdk.EmitResponse
+		var resp protocol.EmitResponse
 		err := hostplugin.Runner{Stderr: io.Discard}.Run(name, wasm, req, &resp)
 		var pe *hostplugin.PluginError
 		if !errors.As(err, &pe) || pe.Code != hostplugin.CodeUnsupported || !strings.Contains(pe.Message, "view-nope") {

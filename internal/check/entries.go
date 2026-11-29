@@ -3,7 +3,7 @@ package check
 import (
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、入口ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）: 入口の op から、流れを辿って、

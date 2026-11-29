@@ -13,7 +13,7 @@ import (
 	"example.com/shop-server/gen/store"
 	genstoretest "example.com/shop-server/gen/store/storetest"
 	pkgtype "example.com/shop-server/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // newStore は、新しいメモリの上の SQLite に表を作り、その上の store を返す（server は組み立てない。gen/store だけで動く）。

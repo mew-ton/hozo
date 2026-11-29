@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/mew-ton/hozo/internal/project"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、検査の規則と診断の持ち主（仕様の名前空間 hozo.diagnostics の分類のケース。spec/diagnostics.hozo と

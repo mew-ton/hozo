@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/internal/diag"
 	"github.com/mew-ton/hozo/internal/source"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // pendingBind は表ができてから解決する bind。

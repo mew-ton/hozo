@@ -243,7 +243,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ## 要求と応答
 
-すべての要求は `protocol`（`docs/ir.md` の `version` と同じ値。`view.version` とも等しい）と `direction` を持つ。プラグインは `protocol` が合わなければ `code: "protocol"`、`direction` を実装していなければ（`emit` なら、頼まれたトランスパイラの、どれかを実装していなければ）`code: "unsupported"` の `error` を返して終了コード 2 で終わる。`protocol` を先に確かめる。「合わない」の決まりは「版の合わせ方」で、`protocol` がない、`null`、文字列でない場合を含む。文字列でない `direction` は、実装していない `direction` と同じ。要求が JSON のオブジェクトとして読めなければ、応答を書かずに終了コード 1 で終わる（hozoc からは `Crashed`）。SDK はこの読み方を表（`plugin/testdata/request_head.json`）でテストする。
+すべての要求は `protocol`（`docs/ir.md` の `version` と同じ値。`view.version` とも等しい）と `direction` を持つ。プラグインは `protocol` が合わなければ `code: "protocol"`、`direction` を実装していなければ（`emit` なら、頼まれたトランスパイラの、どれかを実装していなければ）`code: "unsupported"` の `error` を返して終了コード 2 で終わる。`protocol` を先に確かめる。「合わない」の決まりは「版の合わせ方」で、`protocol` がない、`null`、文字列でない場合を含む。文字列でない `direction` は、実装していない `direction` と同じ。要求が JSON のオブジェクトとして読めなければ、応答を書かずに終了コード 1 で終わる（hozoc からは `Crashed`）。SDK はこの読み方を表（`plugins/language/go/sdk/testdata/request_head.json`）でテストする。
 
 **プラグインは、要求の、知らない項目を、無視する**（決定 D421）。要求のどの階層でも（`spec`、`program` の宣言、`outputs` の要素、`config` など）、プラグインが知らない名前の項目があってよく、読まないだけで、誤りにしない。SDK が、この読み方を持つ。hozoc も、応答の、知らない項目を、無視する（「版の合わせ方」）。
 
@@ -309,9 +309,9 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 ```
 
 - **`View` は、二つに分けて送る**（`docs/ir.md`「まとめた形」）: 出力に依らない部分 `spec`（仕様の全体と、どの単位が、どの名前空間を、どこへ出力するか）を一度、出力ごとの部分を、`outputs` の要素の `view` に。トランスパイラが受け取る `View`（同「その名前空間から見た IR」）は、SDK が、二つを合わせて作る。
-- **SDK が、並びを回す**: プラグインの書き手は、「トランスパイラ一つが、出力一つの `View` を受け取って、答えを一つ返す」関数を書く（`docs/packages.md`「`plugin`（公開）」の `Handler.Emit`）。SDK が、要求の `outputs` と `transpilers` の順に、それを呼び、応答に並べる。
+- **SDK が、並びを回す**: プラグインの書き手は、「トランスパイラ一つが、出力一つの `View` を受け取って、答えを一つ返す」関数を書く（`docs/packages.md`「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」の `Handler.Emit`）。SDK が、要求の `outputs` と `transpilers` の順に、それを呼び、応答に並べる。
 - `transpilers` の要素は、単位の `transpilers` に書かれた名前のうち、このプラグインが提供するもの。複数のトランスパイラを提供するプラグインは、この名前で処理を分ける。
-- **オプション**は、要求の別の項目ではなく、出力の `view.config.options` にある（`docs/ir.md`「その名前空間から見た IR」）。頼まれたトランスパイラへのオプションは `config.options[<トランスパイラの名前>]` で、書かれていなければキーがない（空のテーブルと同じに読む）。SDK がこの読み方を持つ（`docs/packages.md`「`plugin`（公開）」の `Options`）。知らないキーと、型の違う値は、トランスパイラが `errors` で返す。
+- **オプション**は、要求の別の項目ではなく、出力の `view.config.options` にある（`docs/ir.md`「その名前空間から見た IR」）。頼まれたトランスパイラへのオプションは `config.options[<トランスパイラの名前>]` で、書かれていなければキーがない（空のテーブルと同じに読む）。SDK がこの読み方を持つ（`docs/packages.md`「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」の `Options`）。知らないキーと、型の違う値は、トランスパイラが `errors` で返す。
 - `path` は、その出力 (U, N) の出力先 Dir(U, N)（要求の、その出力の `view.config.dir`。`docs/config.md`「単位の対象」）の下のファイルでなければならない。そうでなければ PLG-1: 絶対パス、`..` でルートや Dir(U, N) の外へ出るパス、ルートの中の別のディレクトリ、別の出力の Dir、Dir(U, N) そのもの。比べるのは `./` や `..` を畳んだパス。出力先ごとの記録（`spec/cli.hozo` の `write`の `.hozoc-outputs.json`）と、出力先の持ち主を一つに決める規則（CFG-17）が、どの出力のファイルもその Dir の下にあることを前提にしているため。トランスパイラ一つの答えの中で同じ `path` が二度あれば PLG-2。どちらも `MalformedOutput` として終了する。同じ出力の二つのトランスパイラが同じ `path` を返せば CFG-5（`docs/config.md`「診断」）。
 - `content` は UTF-8 の文字列。バイナリは出せない。
 - `outputs`、`results`、`files`、`warnings` は空でも `[]` で出す。省けるのは `errors`（「応答の形」）。
@@ -383,8 +383,8 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 相乗りのトランスパイラは、基底が出すファイルの置き場と名前（パッケージ、型、メソッド、引数の並び）を前提に、自分のファイルを書く。前提にしてよいのは、`requires` に書いたトランスパイラの出力の形だけ。
 
-- **知る手段は `View`（`spec` と、その出力の `view` を合わせたもの。「emit」）と SDK で、基底の応答ではない。** 基底の形は、`View`（仕様と設定）だけから決まる決定的な規則で、その規則の持ち主は基底の文書（Go なら `plugins/go/spec/go.hozo`）。規則を写した関数を、基底と同じリポジトリの公開の SDK が持ち（Go なら `plugin/golang`。`docs/packages.md`「`plugin/golang`（公開）」）、基底も相乗りも同じ関数を呼ぶ。相乗りが規則を自分で書き写すことはしない。
-- 相乗りが、別の相乗りの出力の形（`go-valid` が `Validate` を出す型）を前提にするときも同じで、その規則を写した公開の SDK（`plugin/govalid`）を呼ぶ。
+- **知る手段は `View`（`spec` と、その出力の `view` を合わせたもの。「emit」）と SDK で、基底の応答ではない。** 基底の形は、`View`（仕様と設定）だけから決まる決定的な規則で、その規則の持ち主は基底の文書（Go なら `plugins/go/spec/go.hozo`）。規則を写した関数を、基底と同じリポジトリの公開の SDK が持ち（Go なら `plugins/go/golang`。`docs/packages.md`「`plugins/go/golang`（外へ出す）」）、基底も相乗りも同じ関数を呼ぶ。相乗りが規則を自分で書き写すことはしない。
+- 相乗りが、別の相乗りの出力の形（`go-valid` が `Validate` を出す型）を前提にするときも同じで、その規則を写した公開の SDK（`plugins/go-valid/govalid`）を呼ぶ。
 - `View` が形のために持つもの（`docs/ir.md`「その名前空間から見た IR」）:
 
 | `View` の項目 | 相乗りが知ること |
@@ -434,4 +434,4 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ## SDK
 
-Go の `plugin` パッケージ。形は `docs/packages.md`「`plugin`（公開）」。TS の SDK は、外した（決定 D415）。
+Go の SDK は、`plugins/language/go/` の下: やり取りの型と口のパッケージ `plugin`（生成物）と、プラグインが書く口のパッケージ `sdk`。形は `docs/packages.md`「`plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）」。TS の SDK は、外した（決定 D415）。

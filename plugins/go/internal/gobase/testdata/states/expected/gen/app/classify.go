@@ -5,7 +5,7 @@ package app
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Sync は述語で決まる状態の分類（単位 SyncState を持つ）

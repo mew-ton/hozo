@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	sdk "github.com/mew-ton/hozo/plugin"
+	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
 func TestIsMap(t *testing.T) {
@@ -30,19 +30,19 @@ func TestParse(t *testing.T) {
 		{"name": "x.one/OK", "file": "gen/x/xtest/leaves.go", "lines": {"start": 9, "end": 10}, "future": true},
 		{"name": "x.Stage/Draft", "file": "gen/x/xtest/classify.go", "lines": {"start": 4, "end": 4}}
 	], "future": 1}`
-	m, err := Parse(sdk.File{Path: path, Content: good}, "go", files)
+	m, err := Parse(protocol.File{Path: path, Content: good}, "go", files)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []sdk.RequiredTest{
-		{Name: "x.one/OK", File: "gen/x/xtest/leaves.go", Lines: sdk.LineRange{Start: 9, End: 10}},
-		{Name: "x.Stage/Draft", File: "gen/x/xtest/classify.go", Lines: sdk.LineRange{Start: 4, End: 4}},
+	want := []protocol.RequiredTest{
+		{Name: "x.one/OK", File: "gen/x/xtest/leaves.go", Lines: protocol.LineRange{Start: 9, End: 10}},
+		{Name: "x.Stage/Draft", File: "gen/x/xtest/classify.go", Lines: protocol.LineRange{Start: 4, End: 4}},
 	}
 	if !reflect.DeepEqual(m.Tests, want) {
 		t.Errorf("tests = %+v, want %+v", m.Tests, want)
 	}
 	// 空の tests は、形としては合う
-	if m, err := Parse(sdk.File{Path: path, Content: `{"tests": []}`}, "go", files); err != nil || len(m.Tests) != 0 {
+	if m, err := Parse(protocol.File{Path: path, Content: `{"tests": []}`}, "go", files); err != nil || len(m.Tests) != 0 {
 		t.Errorf("empty: %+v, %v", m, err)
 	}
 
@@ -75,7 +75,7 @@ func TestParse(t *testing.T) {
 		{"file not in the response", path, entry(`{"name": "a", "file": "gen/x/xtest/http.go", "lines": {"start": 1, "end": 2}}`), "同じ応答の files にない"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := Parse(sdk.File{Path: c.path, Content: c.content}, "go", files)
+			_, err := Parse(protocol.File{Path: c.path, Content: c.content}, "go", files)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("err = %v, want it to contain %q", err, c.want)
 			}
@@ -86,7 +86,7 @@ func TestParse(t *testing.T) {
 // 突き合わせ（spec/cli.hozo の confirmTests の手順の 5）。
 func TestMatch(t *testing.T) {
 	test := func(transpiler, name, file string, first, last int) Test {
-		return Test{Transpiler: transpiler, RequiredTest: sdk.RequiredTest{Name: name, File: file, Lines: sdk.LineRange{Start: int64(first), End: int64(last)}}}
+		return Test{Transpiler: transpiler, RequiredTest: protocol.RequiredTest{Name: name, File: file, Lines: protocol.LineRange{Start: int64(first), End: int64(last)}}}
 	}
 	tests := []Test{
 		test("go", "x.one/OK", "gen/x/xtest/leaves.go", 9, 10),
@@ -99,42 +99,42 @@ func TestMatch(t *testing.T) {
 	}
 	for _, c := range []struct {
 		name    string
-		covered []sdk.CoveredFile
+		covered []protocol.CoveredFile
 		want    []Status
 	}{
-		{"all ran", []sdk.CoveredFile{
-			{Path: "gen/x/xtest/leaves.go", Lines: []sdk.LineRange{{Start: 8, End: 9}, {Start: 12, End: 14}}},
-			{Path: "gen/x/xtest/http.go", Lines: []sdk.LineRange{{Start: 19, End: 22}}},
-			{Path: "gen/f/ftest/design.go", Lines: []sdk.LineRange{{Start: 29, End: 31}}},
+		{"all ran", []protocol.CoveredFile{
+			{Path: "gen/x/xtest/leaves.go", Lines: []protocol.LineRange{{Start: 8, End: 9}, {Start: 12, End: 14}}},
+			{Path: "gen/x/xtest/http.go", Lines: []protocol.LineRange{{Start: 19, End: 22}}},
+			{Path: "gen/f/ftest/design.go", Lines: []protocol.LineRange{{Start: 29, End: 31}}},
 		}, []Status{Ran, Ran, Ran, Ran}},
-		{"some did not run", []sdk.CoveredFile{
-			{Path: "gen/x/xtest/leaves.go", Lines: []sdk.LineRange{{Start: 8, End: 9}}},
-			{Path: "gen/x/xtest/http.go", Lines: []sdk.LineRange{{Start: 19, End: 22}}},
-			{Path: "gen/f/ftest/design.go", Lines: []sdk.LineRange{{Start: 28, End: 29}, {Start: 31, End: 31}}},
+		{"some did not run", []protocol.CoveredFile{
+			{Path: "gen/x/xtest/leaves.go", Lines: []protocol.LineRange{{Start: 8, End: 9}}},
+			{Path: "gen/x/xtest/http.go", Lines: []protocol.LineRange{{Start: 19, End: 22}}},
+			{Path: "gen/f/ftest/design.go", Lines: []protocol.LineRange{{Start: 28, End: 29}, {Start: 31, End: 31}}},
 		}, []Status{Ran, NotRun, Ran, NotRun}},
 		// 口を呼ぶ一行を書いていない: ファイルは測られているが、どの行も実行されていない
-		{"the harness is never called", []sdk.CoveredFile{
-			{Path: "gen/x/xtest/leaves.go", Lines: []sdk.LineRange{}},
+		{"the harness is never called", []protocol.CoveredFile{
+			{Path: "gen/x/xtest/leaves.go", Lines: []protocol.LineRange{}},
 			{Path: "gen/x/xtest/http.go", Lines: nil},
-			{Path: "gen/f/ftest/design.go", Lines: []sdk.LineRange{{Start: 29, End: 31}}},
+			{Path: "gen/f/ftest/design.go", Lines: []protocol.LineRange{{Start: 29, End: 31}}},
 		}, []Status{NotRun, NotRun, NotRun, Ran}},
 		// 外の段の文（t.Run( の行で終わる区切り）だけが実行済み: 絞って走らせて、中の関数が呼ばれなかった
-		{"only the enclosing statements ran", []sdk.CoveredFile{
-			{Path: "gen/x/xtest/leaves.go", Lines: []sdk.LineRange{{Start: 6, End: 8}, {Start: 12, End: 12}, {Start: 17, End: 17}}},
-			{Path: "gen/x/xtest/http.go", Lines: []sdk.LineRange{{Start: 18, End: 19}, {Start: 25, End: 25}}},
-			{Path: "gen/f/ftest/design.go", Lines: []sdk.LineRange{{Start: 29, End: 29}, {Start: 31, End: 32}}},
+		{"only the enclosing statements ran", []protocol.CoveredFile{
+			{Path: "gen/x/xtest/leaves.go", Lines: []protocol.LineRange{{Start: 6, End: 8}, {Start: 12, End: 12}, {Start: 17, End: 17}}},
+			{Path: "gen/x/xtest/http.go", Lines: []protocol.LineRange{{Start: 18, End: 19}, {Start: 25, End: 25}}},
+			{Path: "gen/f/ftest/design.go", Lines: []protocol.LineRange{{Start: 29, End: 29}, {Start: 31, End: 32}}},
 		}, []Status{NotRun, NotRun, NotRun, NotRun}},
-		{"a file is not measured", []sdk.CoveredFile{
-			{Path: "gen/x/xtest/leaves.go", Lines: []sdk.LineRange{{Start: 9, End: 9}, {Start: 16, End: 16}}},
+		{"a file is not measured", []protocol.CoveredFile{
+			{Path: "gen/x/xtest/leaves.go", Lines: []protocol.LineRange{{Start: 9, End: 9}, {Start: 16, End: 16}}},
 		}, []Status{Ran, Ran, Unmeasured, Unmeasured}},
 		{"nothing is measured", nil, []Status{Unmeasured, Unmeasured, Unmeasured, Unmeasured}},
 		// カバレッジに、対応表にないファイルがある: 何も言わない。同じ path が二度あれば、合わせて見る
-		{"unknown files and split entries", []sdk.CoveredFile{
-			{Path: "app/leaves.go", Lines: []sdk.LineRange{{Start: 1, End: 400}}},
-			{Path: "gen/x/xtest/leaves.go", Lines: []sdk.LineRange{{Start: 10, End: 10}}},
-			{Path: "gen/x/xtest/leaves.go", Lines: []sdk.LineRange{{Start: 13, End: 13}}},
-			{Path: "gen/x/xtest/http.go", Lines: []sdk.LineRange{{Start: 24, End: 40}}},
-			{Path: "gen/f/ftest/design.go", Lines: []sdk.LineRange{{Start: 30, End: 30}}},
+		{"unknown files and split entries", []protocol.CoveredFile{
+			{Path: "app/leaves.go", Lines: []protocol.LineRange{{Start: 1, End: 400}}},
+			{Path: "gen/x/xtest/leaves.go", Lines: []protocol.LineRange{{Start: 10, End: 10}}},
+			{Path: "gen/x/xtest/leaves.go", Lines: []protocol.LineRange{{Start: 13, End: 13}}},
+			{Path: "gen/x/xtest/http.go", Lines: []protocol.LineRange{{Start: 24, End: 40}}},
+			{Path: "gen/f/ftest/design.go", Lines: []protocol.LineRange{{Start: 30, End: 30}}},
 		}, []Status{Ran, Ran, Ran, Ran}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

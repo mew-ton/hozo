@@ -19,8 +19,9 @@ import (
 	"github.com/mew-ton/hozo/internal/syntax"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
 	"github.com/mew-ton/hozo/internal/vocab"
-	"github.com/mew-ton/hozo/ir"
-	sdk "github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // Project は一度の解析のすべて（docs/packages.md「internal/project」）。
@@ -67,11 +68,11 @@ type Answer struct {
 	// Transpiler は、答えたトランスパイラ。
 	Transpiler Transpiler
 	// Response は、その答え（files、warnings、errors）。
-	Response *sdk.TranspilerResult
+	Response *protocol.TranspilerResult
 }
 
 // Answer は、単位 unit（Units の添字）の、名前空間 namespace の出力への、トランスパイラ transpiler の答え。なければ nil。
-func (p *Project) Answer(unit int, namespace, transpiler string) *sdk.TranspilerResult {
+func (p *Project) Answer(unit int, namespace, transpiler string) *protocol.TranspilerResult {
 	for i := range p.Answers {
 		if a := &p.Answers[i]; a.Unit == unit && a.Namespace == namespace && a.Transpiler.Name == transpiler {
 			return a.Response
@@ -874,7 +875,7 @@ func (p *Project) runReaders(opts Options, runner hostplugin.Runner, add func(di
 		if spec == nil {
 			spec = p.Spec()
 		}
-		var resp sdk.ReadResponse
+		var resp protocol.ReadResponse
 		if err := runner.Run(pl.Name, pl.Manifest.WasmPath(pl.Dir), sdk.NewReadRequest(spec), &resp); err != nil {
 			var pe *hostplugin.PluginError
 			if errors.As(err, &pe) {
@@ -942,7 +943,7 @@ func (p *Project) runPlugins(opts Options) ([]diag.Diagnostic, error) {
 			}
 		}
 		req := sdk.NewEmitRequest(views, names)
-		var resp sdk.EmitResponse
+		var resp protocol.EmitResponse
 		if err := runner.Run(job.plugin.Name, job.plugin.Manifest.WasmPath(job.plugin.Dir), &req, &resp); err != nil {
 			var pe *hostplugin.PluginError
 			if errors.As(err, &pe) {
@@ -1005,7 +1006,7 @@ func pluginDiagKey(d diag.Diagnostic) string {
 }
 
 // PluginDiagnostic はプラグインが返した診断（docs/plugin-protocol.md「emit」の errors）を、error の診断にする。at は FQN（その宣言の位置）か "file:line:col"（Locate）。
-func (p *Project) PluginDiagnostic(plugin string, d sdk.Diagnostic) diag.Diagnostic {
+func (p *Project) PluginDiagnostic(plugin string, d protocol.Diagnostic) diag.Diagnostic {
 	out := diag.Diagnostic{Severity: diag.Error, Code: d.Code, Message: d.Message}
 	out.Span, out.File = p.Locate(ir.Val(d.At))
 	return out
@@ -1013,7 +1014,7 @@ func (p *Project) PluginDiagnostic(plugin string, d sdk.Diagnostic) diag.Diagnos
 
 // PluginWarning はトランスパイラの warning（docs/plugin-protocol.md「emit」の warnings）を診断にする。
 // コードは PLUGIN、メッセージの先頭にトランスパイラの名前。
-func (p *Project) PluginWarning(transpiler string, w sdk.Warning) diag.Diagnostic {
+func (p *Project) PluginWarning(transpiler string, w protocol.Warning) diag.Diagnostic {
 	out := diag.Diagnostic{Severity: diag.Warning, Code: "PLUGIN", Message: transpiler + ": " + w.Message}
 	out.Span, out.File = p.Locate(ir.Val(w.At))
 	return out

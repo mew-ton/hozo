@@ -1,16 +1,18 @@
 // Command valid は、語彙 valid（plugins/valid/spec/valid.hozo）の、語彙のプラグイン（docs/plugin-valid.md）: 仕様を受け取り、
-// その語彙の、言語に依らない決まりの診断（VALID-*）を返す。読み解きの中身は、公開のライブラリ plugin/validvocab
+// その語彙の、言語に依らない決まりの診断（VALID-*）を返す。読み解きの中身は、公開のライブラリ plugins/valid/validvocab
 // （valid の制約を読む、ほかのプラグインと、同じもの）。
 package main
 
 import (
 	"os"
 
-	"github.com/mew-ton/hozo/plugin"
-	"github.com/mew-ton/hozo/plugin/validvocab"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
+	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// reader は、このプラグインの plugin.Reader。
+// reader は、このプラグインの sdk.Reader。
 type reader struct{}
 
 // Read は、仕様の、すべての名前空間の scalar と model のフィールドに付いた制約を読み解いて、診断を返す
@@ -20,5 +22,5 @@ func (reader) Read(req *plugin.ReadRequest) (*plugin.ReadResponse, error) {
 }
 
 func main() {
-	os.Exit(plugin.Main(plugin.ReadOnly(reader{})))
+	os.Exit(sdk.Main(sdk.ReadOnly(reader{})))
 }

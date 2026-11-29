@@ -6,11 +6,12 @@ import (
 	"fmt"
 	"path"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
-	"github.com/mew-ton/hozo/plugin/golang"
-	"github.com/mew-ton/hozo/plugin/govalid"
-	"github.com/mew-ton/hozo/plugin/httpvocab"
+	"github.com/mew-ton/hozo/plugins/go-valid/govalid"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/http/httpvocab"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // 診断のコード（docs/plugin-go-http.md「診断」）。
@@ -37,7 +38,7 @@ const (
 // publicNames は、入口のパッケージに足す公開の名前（GOHTTP-10 が見る）。
 var publicNames = map[string]string{handlerName: "関数", optionName: "型", internalName: "関数"}
 
-// 読む語彙（標準の http。plugins/go-http/hozo-plugin.toml）のデコレータの FQN。持ち主は plugin/httpvocab。
+// 読む語彙（標準の http。plugins/go-http/hozo-plugin.toml）のデコレータの FQN。持ち主は plugins/http/httpvocab。
 const (
 	httpGet       = httpvocab.Get
 	httpPost      = httpvocab.Post
@@ -80,7 +81,7 @@ type Output struct {
 // （同「インテグレーションテストの口」）を作る。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
-func Emit(req *plugin.TranspileRequest) (*Output, error) {
+func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
@@ -151,7 +152,7 @@ func Emit(req *plugin.TranspileRequest) (*Output, error) {
 	return &Output{Files: []plugin.File{
 		{Path: path.Join(layout.Dir, FileName), Content: content},
 		testFile,
-		plugin.TestMapFile(layout.TestDir, TranspilerName, tests),
+		sdk.TestMapFile(layout.TestDir, TranspilerName, tests),
 	}}, nil
 }
 
@@ -234,7 +235,7 @@ type status struct {
 }
 
 // check は、N の単位の対象の op の経路を返し、Go に固有の診断（GOHTTP-10、GOHTTP-11、GOHTTP-16）を集める（docs/plugin-go-http.md「対象」）。
-// 経路と、入力の読み方と、通信に出る union を読み解くのは、語彙のプラグインと同じライブラリ plugin/httpvocab。http の語彙の使い方の
+// 経路と、入力の読み方と、通信に出る union を読み解くのは、語彙のプラグインと同じライブラリ plugins/http/httpvocab。http の語彙の使い方の
 // 誤り（HTTP-*。docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断っている: ここで見つかれば、検査を通っていない仕様を
 // 受け取ったことになるので、診断にせず、誤りを返す（異常終了）。テストのパッケージの診断（GOHTTP-20、GOHTTP-21）は、testfile.go。
 func (g *generator) check() ([]route, error) {
@@ -372,9 +373,9 @@ func isArray(t ir.Type) bool {
 
 // options は [emit.options.go-http]（plugins/go-http/spec/go-http.hozo の Requirement.Options）を読む。GOHTTP-9 を集める: 知らないキーと、型の違う値
 // （maxBodyBytes では、正の整数でない値も）。型の違うキーは、ないものとして（既定で）読む。
-func (g *generator) options(req *plugin.TranspileRequest) options {
+func (g *generator) options(req *sdk.TranspileRequest) options {
 	var opts options
-	keys, _ := plugin.Options(req, &struct{}{}) // どのキーも知らないキーとして、辞書順に返る
+	keys, _ := sdk.Options(req, &struct{}{}) // どのキーも知らないキーとして、辞書順に返る
 	table := g.view.Config.Options[TranspilerName]
 	at := func(key, want string) {
 		value, _ := json.Marshal(table[key])

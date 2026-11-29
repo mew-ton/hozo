@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // bindFixture は §5.3 の形: client.token（nullable<server.Token>。決定 S2）を

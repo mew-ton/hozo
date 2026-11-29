@@ -2,7 +2,7 @@
 
 package trace
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // Busy: 混んでいる
 type Busy struct{}

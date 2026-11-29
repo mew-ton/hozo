@@ -43,7 +43,7 @@ var (
 )
 
 // scanDirs は診断を出しうる Go のソースの置き場（リポジトリのルートから）。
-var scanDirs = []string{"internal", "plugin", "plugins", "cmd"}
+var scanDirs = []string{"internal", "plugins", "cmd"}
 
 // skipDirs は読まないディレクトリ: 生成物、go generate / make generate の道具、テストの入力。
 var skipDirs = map[string]bool{"testdata": true, "node_modules": true}

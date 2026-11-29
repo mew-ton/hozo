@@ -5,12 +5,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/validvocab"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
 // このファイルは plugins/go-valid/spec/go-valid.hozo の Requirement.Conditions の表: valid の標準の制約一つを、Go の条件にする（condition）。
-// 制約を読むこと（何に付けられ、どの値を通すか。使い方の誤り VALID-*）は、ここではない: 公開の plugin/validvocab
+// 制約を読むこと（何に付けられ、どの値を通すか。使い方の誤り VALID-*）は、ここではない: 公開の plugins/valid/validvocab
 // （docs/plugin-valid.md「制約」）。
 
 // constraint は、scalar かフィールドに付いた、valid の標準の制約一つ（validvocab が読んだもの）と、Go の出力に要るもの。

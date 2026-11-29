@@ -8,7 +8,7 @@ import (
 
 	"github.com/mew-ton/hozo/internal/lsp/protocol"
 	"github.com/mew-ton/hozo/internal/sema"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // hover は textDocument/hover（spec/lsp.hozo の Requirement.Hover）。カーソル位置のトークンの解決先について Markdown を返す。

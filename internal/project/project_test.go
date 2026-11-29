@@ -16,7 +16,7 @@ import (
 	hostplugin "github.com/mew-ton/hozo/internal/plugin"
 	"github.com/mew-ton/hozo/internal/source"
 	"github.com/mew-ton/hozo/internal/vocab/vocabtest"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 const corpusDir = "../../tests/corpus/design"

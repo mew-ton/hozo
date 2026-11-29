@@ -5,7 +5,7 @@ import (
 
 	"github.com/mew-ton/hozo/internal/source"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // exprKind は式の型の種類（docs/types.md「型の種類」: Type に加えて none の型とレコードリテラルの型、

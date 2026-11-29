@@ -2,7 +2,7 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // EffectStore は effect app.store。
 const EffectStore runtime.Effect = "app.store"

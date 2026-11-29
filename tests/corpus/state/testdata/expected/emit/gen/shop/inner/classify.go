@@ -6,7 +6,7 @@ import (
 	"context"
 
 	"github.com/mew-ton/hozo/gen/shop/types"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Checkout は買い物の進み具合

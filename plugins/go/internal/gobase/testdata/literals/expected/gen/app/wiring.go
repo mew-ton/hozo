@@ -6,7 +6,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Raise は op app.raise。

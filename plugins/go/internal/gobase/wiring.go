@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは wiring.go（plugins/go/spec/go.hozo の Requirement.Wiring）: 単位の対象の配線ごとに、ops のメソッドを一つ。

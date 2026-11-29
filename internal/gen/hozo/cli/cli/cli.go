@@ -24,7 +24,7 @@ import (
 
 	"github.com/mew-ton/hozo/internal/gen/hozo/cli"
 	compiler "github.com/mew-ton/hozo/internal/gen/hozo/compiler/types"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Presenter は結果と例外の表示。既定は JSON（JSONPresenter）。

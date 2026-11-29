@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/mew-ton/hozo/internal/config"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // Unit は、設定の外で決まる単位の情報（docs/config.md「単位」「基底と相乗り」「継ぎ目」「in」）。cfg.Units と同じ順に並べて

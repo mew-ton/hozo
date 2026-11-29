@@ -5,7 +5,7 @@ package types
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Speed は述語で決まる分類（as true を、二つのケースが持つ）。as の型に当たらない値では、そのケースの述語を呼ばない

@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"example.com/app/gen/app"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // orders は OrdersState の実装。効果のメソッドは、呼ばれたことと、受け取った行を覚えるだけ（行のケースは、見ない）。

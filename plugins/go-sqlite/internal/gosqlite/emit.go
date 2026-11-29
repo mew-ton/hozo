@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"path"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
-	"github.com/mew-ton/hozo/plugin/dbvocab"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/db/dbvocab"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // 診断のコード（docs/plugin-go-sqlite.md「診断」）。欠番（語彙のプラグイン db に移した 19 個と、GOSQL-5、GOSQL-14、GOSQL-18、GOSQL-19、
@@ -25,7 +26,7 @@ const (
 	codeSQLLiteral     = "GOSQL-34" // リテラルの型のフィールドを持つ model を中に持つ型のフィールドがある
 )
 
-// 出力で名指しする、db の語彙のデコレータの FQN（語彙の持ち主は plugin/dbvocab）。
+// 出力で名指しする、db の語彙のデコレータの FQN（語彙の持ち主は plugins/db/dbvocab）。
 const (
 	decoratorFind        = dbvocab.Find
 	decoratorInsert      = dbvocab.Insert
@@ -38,7 +39,7 @@ const (
 // Emit は、要求の View の出力 (U, N) の db.go を作る（plugins/go-sqlite/spec/go-sqlite.hozo）。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
 // 診断があれば、ファイルは返さない。誤り（error）を返すのは、利用者の仕様の誤りではないとき（View が欠けている、生成したコードを
 // 整形できない、型の置き場がない）で、プラグインは終了コード 1 で終わる。
-func Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, error) {
+func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
@@ -52,7 +53,7 @@ func Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, error) {
 
 	// GOSQL-6: オプションはない
 	var none struct{}
-	unknown, err := plugin.Options(req, &none)
+	unknown, err := sdk.Options(req, &none)
 	if err != nil {
 		e.errorf(codeSQLOption, "", "[emit.options.go-sqlite] を読めない: %v", err)
 	}

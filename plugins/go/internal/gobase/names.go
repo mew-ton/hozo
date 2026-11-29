@@ -3,8 +3,8 @@ package gobase
 import (
 	"fmt"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは GO-2（plugins/go/spec/go.hozo の Requirement.Names の「名前が当たれば GO-2」）: 生成する名前が当たる。当たった二つの宣言を

@@ -5,7 +5,7 @@ package inner
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // OutputsSync は生成したファイルが、今の仕様と設定から生成し直したものと一致しているか。書き出しの三つの変化（追加、書き換え、削除）は、

@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {"name": "language.plugin.readVocabulary/OK", "file": "go/plugin/plugintest/leaves.go", "lines": {"start": 79, "end": 86}},
+    {"name": "language.plugin.emit/OK", "file": "go/plugin/plugintest/leaves.go", "lines": {"start": 92, "end": 99}},
+    {"name": "language.plugin.coverage/OK", "file": "go/plugin/plugintest/leaves.go", "lines": {"start": 105, "end": 112}},
+    {"name": "language.plugin.import/OK", "file": "go/plugin/plugintest/leaves.go", "lines": {"start": 118, "end": 125}}
+  ]
+}

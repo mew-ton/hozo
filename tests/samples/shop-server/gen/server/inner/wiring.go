@@ -7,7 +7,7 @@ import (
 	"errors"
 
 	pkgtype "example.com/shop-server/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // loginBody は op server.login の中身（配線の本体）。外側の Login が、継ぎ目を通して呼ぶ。

@@ -3,8 +3,8 @@ package gobase
 import (
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは ops.go（plugins/go/spec/go.hozo の Requirement.Ports、Requirement.Seams）: Ops、Leaves、<Ns>Ops、Seams、New、構造体 ops、

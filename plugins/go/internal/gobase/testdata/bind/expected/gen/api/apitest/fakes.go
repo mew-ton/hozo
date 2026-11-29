@@ -6,7 +6,7 @@ import (
 	"context"
 
 	api "example.com/app/gen/api"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（api.Leaves）のにせもの。葉ごとに、フィールド一つ。

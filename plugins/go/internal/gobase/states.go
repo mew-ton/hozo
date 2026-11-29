@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは states.go（plugins/go/spec/go.hozo の Requirement.Ports の「状態の単位」）: 状態の単位（基底の状態と、述語で決まる状態の分類を、宣言順に）。

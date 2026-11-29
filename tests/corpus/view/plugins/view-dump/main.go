@@ -9,18 +9,19 @@ import (
 	"os"
 	"path"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 type handler struct{}
 
-func (handler) Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, error) {
+func (handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req.View == nil {
 		return nil, fmt.Errorf("view がない")
 	}
 	if req.Transpiler != "view-dump" {
-		return nil, fmt.Errorf("transpiler %q: %w", req.Transpiler, plugin.ErrUnsupported)
+		return nil, fmt.Errorf("transpiler %q: %w", req.Transpiler, sdk.ErrUnsupported)
 	}
 	content, err := ir.MarshalIndent(req.View, "", "  ")
 	if err != nil {
@@ -32,12 +33,12 @@ func (handler) Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, err
 }
 
 func (handler) Import(*plugin.ImportRequest) (*plugin.ImportResponse, error) {
-	return nil, plugin.ErrUnsupported
+	return nil, sdk.ErrUnsupported
 }
 
 // Coverage は実装しない（カバレッジを読むのは、基底）。
 func (handler) Coverage(*plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
-	return nil, plugin.ErrUnsupported
+	return nil, sdk.ErrUnsupported
 }
 
-func main() { os.Exit(plugin.Main(handler{})) }
+func main() { os.Exit(sdk.Main(handler{})) }

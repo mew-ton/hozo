@@ -9,8 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go/spec/go.hozo の見出し。
@@ -298,7 +299,7 @@ func TestHandler(t *testing.T) {
 	if _, err := h.Emit(other); err == nil {
 		t.Error("知らない transpiler で、エラーにならない")
 	}
-	if _, err := h.Import(&plugin.ImportRequest{}); err != plugin.ErrUnsupported {
+	if _, err := h.Import(&plugin.ImportRequest{}); err != sdk.ErrUnsupported {
 		t.Errorf("Import の err = %v, want ErrUnsupported", err)
 	}
 }

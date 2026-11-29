@@ -7,7 +7,7 @@ import (
 
 	app "example.com/app/gen/app"
 	"example.com/app/gen/stock"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（app.Leaves）のにせもの。葉ごとに、フィールド一つ。

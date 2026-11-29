@@ -6,7 +6,7 @@ import (
 	"context"
 
 	ship "example.com/app/gen/ship/types"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Rush は荷物を作って、大きさで分けて、送り状を買う

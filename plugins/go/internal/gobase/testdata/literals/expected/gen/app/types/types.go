@@ -5,7 +5,7 @@ package types
 import (
 	"reflect"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Severity は診断の重さ（値の集まり）

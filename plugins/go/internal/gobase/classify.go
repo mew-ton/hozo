@@ -3,8 +3,8 @@ package gobase
 import (
 	"strconv"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは classify.go（plugins/go/spec/go.hozo の Requirement.Wiring の「分類」）: 述語で決まる分類の、列挙の型と定数、述語のインターフェース、判定関数

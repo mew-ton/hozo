@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 
 	pkgtype "example.com/app/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 var validPatternSku = regexp.MustCompile("^[A-Z]{2}-[0-9]+$")

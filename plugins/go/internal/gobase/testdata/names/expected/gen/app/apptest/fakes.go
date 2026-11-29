@@ -14,7 +14,7 @@ import (
 	"example.com/app/gen/context/contexttest"
 	pkgtype "example.com/app/gen/type"
 	"example.com/app/gen/type/pkgtypetest"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（app.Leaves）のにせもの。葉ごとに、フィールド一つ。

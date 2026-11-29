@@ -7,7 +7,7 @@ import (
 
 	admin "github.com/mew-ton/hozo/gen/admin"
 	shop "github.com/mew-ton/hozo/gen/api"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（admin.Leaves）のにせもの。葉ごとに、フィールド一つ。

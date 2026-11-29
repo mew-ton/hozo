@@ -8,7 +8,7 @@ import (
 
 	"github.com/mew-ton/hozo/internal/diag"
 	"github.com/mew-ton/hozo/internal/source"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // 解決の手続きの各段（docs/resolve.md「手続き」）に一つずつ（docs/testing.md「単体テスト」）。

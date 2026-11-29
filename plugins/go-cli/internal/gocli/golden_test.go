@@ -10,8 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる docs/plugin-go-cli.md の見出し。
@@ -225,7 +226,7 @@ func functionHelpers(t *testing.T) {
 		if got := strings.Contains(c.file, "\nfunc cliThrown["); got != c.thrown {
 			t.Errorf("%s: cliThrown を出すか = %v, want %v", c.name, got, c.thrown)
 		}
-		if got := strings.Contains(c.file, "\t\"github.com/mew-ton/hozo/runtime\"\n"); got != (c.validate > 0 || c.thrown) {
+		if got := strings.Contains(c.file, "\t\"github.com/mew-ton/hozo/plugins/go/runtime\"\n"); got != (c.validate > 0 || c.thrown) {
 			t.Errorf("%s: runtime を import するか = %v", c.name, got)
 		}
 		if strings.Contains(c.file, "in.Validate()") {
@@ -452,19 +453,19 @@ func TestHandler(t *testing.T) {
 	}
 	// ほかのトランスパイラの名前は unsupported
 	for _, name := range []string{"", "go", "go-http"} {
-		if _, err := h.Emit(request(view, name)); !errors.Is(err, plugin.ErrUnsupported) {
+		if _, err := h.Emit(request(view, name)); !errors.Is(err, sdk.ErrUnsupported) {
 			t.Errorf("transpiler %q の err = %v, want ErrUnsupported", name, err)
 		}
 	}
-	if _, err := h.Emit(&plugin.TranspileRequest{Transpiler: TranspilerName}); err == nil {
+	if _, err := h.Emit(&sdk.TranspileRequest{Transpiler: TranspilerName}); err == nil {
 		t.Error("View のない要求で、エラーにならない")
 	}
-	if _, err := h.Import(&plugin.ImportRequest{}); err != plugin.ErrUnsupported {
+	if _, err := h.Import(&plugin.ImportRequest{}); err != sdk.ErrUnsupported {
 		t.Errorf("Import の err = %v, want ErrUnsupported", err)
 	}
 }
 
-// TestProtocol は、JSON の要求を plugin.Run に通したときの応答の形（docs/plugin-protocol.md「emit」「要求と応答」）。
+// TestProtocol は、JSON の要求を sdk.Run に通したときの応答の形（docs/plugin-protocol.md「emit」「要求と応答」）。
 func TestProtocol(t *testing.T) {
 	h := Handler{}
 	run := func(view *ir.View) string {
@@ -474,14 +475,14 @@ func TestProtocol(t *testing.T) {
 			t.Fatal(err)
 		}
 		var out, errOut bytes.Buffer
-		if code := plugin.Run(h, bytes.NewReader(req), &out, &errOut); code != 0 || errOut.Len() != 0 {
+		if code := sdk.Run(h, bytes.NewReader(req), &out, &errOut); code != 0 || errOut.Len() != 0 {
 			t.Fatalf("code = %d, stderr = %q", code, errOut.String())
 		}
 		return out.String()
 	}
 	// 成功: warnings は空でも [] で出し、errors は省く。select は書かない（版 0.4 でなくした）
 	out := run(loadViews(t, "commands")[0])
-	resp, err := plugin.SingleResult([]byte(out))
+	resp, err := sdk.SingleResult([]byte(out))
 	if err != nil {
 		t.Fatalf("応答が JSON でない: %v\n%s", err, out)
 	}
@@ -499,7 +500,7 @@ func TestProtocol(t *testing.T) {
 	// 実装しない direction。check は、なくした direction（docs/plugin-protocol.md「検査のための頼みごとを、なくしたこと」）
 	for _, dir := range []string{"import", "check"} {
 		var o, e bytes.Buffer
-		code := plugin.Run(Handler{}, strings.NewReader(`{"protocol":"`+ir.Version+`","direction":"`+dir+`"}`), &o, &e)
+		code := sdk.Run(Handler{}, strings.NewReader(`{"protocol":"`+ir.Version+`","direction":"`+dir+`"}`), &o, &e)
 		if code != 2 || !strings.Contains(o.String(), `"code":"unsupported"`) {
 			t.Errorf("%s: code = %d, stdout = %s", dir, code, o.String())
 		}
@@ -525,7 +526,7 @@ func TestPluginBinary(t *testing.T) {
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("go run: %v\n%s", err, errOut.String())
 	}
-	resp, err := plugin.SingleResult(out.Bytes())
+	resp, err := sdk.SingleResult(out.Bytes())
 	if err != nil {
 		t.Fatalf("応答が JSON でない: %v\n%s", err, out.String())
 	}

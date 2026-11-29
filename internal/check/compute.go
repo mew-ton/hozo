@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // Compute は docs/check.md「計算」を行い、すべての op の Op.Signature（= Sig(O, ns(O))。例外・効果・読む状態・

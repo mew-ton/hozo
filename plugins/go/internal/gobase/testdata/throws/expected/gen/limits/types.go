@@ -5,7 +5,7 @@ package limits
 import (
 	"time"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LimitExceeded: 呼び出しの頻度の制限を超えた

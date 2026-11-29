@@ -7,7 +7,7 @@ import (
 
 	carry "example.com/app/gen/carry"
 	"example.com/app/gen/ship"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（carry.Leaves）のにせもの。葉ごとに、フィールド一つ。

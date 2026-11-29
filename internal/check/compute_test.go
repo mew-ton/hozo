@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // serverBase は server の状態・効果・例外のひな形。e1..e4 は server の効果、X / Y / Z / W は server の例外。

@@ -1,0 +1,11 @@
+[
+  "go/plugin/doc.go",
+  "go/plugin/ops.go",
+  "go/plugin/plugintest/doc.go",
+  "go/plugin/plugintest/fakes.go",
+  "go/plugin/plugintest/hozo-tests.go.json",
+  "go/plugin/plugintest/leaves.go",
+  "go/plugin/types.go",
+  "go/plugin/types/doc.go",
+  "go/plugin/types/types.go"
+]

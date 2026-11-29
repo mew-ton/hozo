@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/mew-ton/hozo/internal/vocab"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // Names は、語彙を配るプラグインの名前（リポジトリの plugins/ にあるもの。配る語彙の名前空間は、design が prd、ほかは、名前と同じ）。

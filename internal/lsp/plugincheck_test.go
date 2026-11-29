@@ -13,7 +13,7 @@ import (
 	"github.com/mew-ton/hozo/internal/fakeplugin"
 	"github.com/mew-ton/hozo/internal/lsp/protocol"
 	"github.com/mew-ton/hozo/internal/project"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // spec/lsp.hozo の Requirement.PluginDiagnostics のテスト。プラグインは、にせもの（internal/fakeplugin。pluginProject）。

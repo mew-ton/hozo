@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	api "example.com/app/gen/api"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // PutReportHTTPCases は、入口 api.putReport（POST /report）の、人か AI が書くケース。メソッドごとに、一つ。

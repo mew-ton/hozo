@@ -6,7 +6,7 @@ import (
 	"context"
 
 	stock "github.com/mew-ton/hozo/gen/stock"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（stock.Leaves）のにせもの。葉ごとに、フィールド一つ。

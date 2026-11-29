@@ -1,0 +1,24 @@
+# 語彙のプラグイン language 自身のプロジェクト: 自分が配る仕様（spec/ir.hozo、spec/plugin.hozo）から、Go の型を出す（決定 D827、D837、D838）。
+# 仕様のファイルは、語彙として読む（[hozo].vocabularies）ので、sources は、空。
+[hozo]
+sources      = []
+plugin_dirs  = [".."]
+vocabularies = ["language"]
+
+# Go のモジュールのパスに、このディレクトリまでのパスを足したもの（モジュールは、リポジトリのルートの go.mod）
+[options.go]
+module = "github.com/mew-ton/hozo/plugins/language"
+
+# 1: IR の型（名前空間 language.ir）。パッケージ ir の型（go/ir/types.go）は、ここから出す。同じ置き場の、ほかのファイルは、手で書いたもの
+# （型を引く関数、決まった値の名前）
+[[emit]]
+namespace   = "language.ir"
+transpilers = ["go"]
+out         = "go/ir"
+
+# 2: プラグインとのやり取りの形（名前空間 language.plugin）。要求と応答の型（go/plugin/types/）と、頼みごとの口（go/plugin/ops.go の Leaves）。
+# 手で書いた SDK（プラグインが書く口 Handler と、Run）は、隣の go/sdk/
+[[emit]]
+namespace   = "language.plugin"
+transpilers = ["go"]
+out         = "go/plugin"

@@ -26,7 +26,7 @@ import (
 	"example.com/app/gen/in"
 	"example.com/app/gen/line"
 	reflect2 "example.com/app/gen/reflect"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Presenter は結果と例外の表示。既定は JSON（JSONPresenter）。

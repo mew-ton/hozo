@@ -1,7 +1,7 @@
 package check
 
 import (
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // checkStates は STATE-2 と、EFF-4、READS-3（docs/check.md「状態と効果」）。Signature は計算済み。配線の op に書いた

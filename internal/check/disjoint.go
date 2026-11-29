@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // armCall は、disjoint のアーム（か、disjoint for のブロック）の中の、呼び出し一つと、その Sc。

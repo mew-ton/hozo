@@ -14,7 +14,7 @@ import (
 	"example.com/app/gen/bare"
 	flow "example.com/app/gen/flow"
 	http2 "example.com/app/gen/http"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // AddHTTPCases は、入口 flow.add（POST /flow/items）の、人か AI が書くケース。メソッドごとに、一つ。

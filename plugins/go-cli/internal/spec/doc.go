@@ -8,6 +8,6 @@
 // デコレータ（@cli.required、@cli.default）が言う（Requirement.Arguments）。型は、書いたものが食い違っていないかを確かめるのにだけ
 // 使う（docs/plugin-go-cli.md「対象」）。
 //
-// N のパッケージと、その型とメソッドの名前と形は、plugin/golang（docs/packages.md「plugin/golang（公開）」）で求める。基底の規則は、
+// N のパッケージと、その型とメソッドの名前と形は、plugins/go/golang（docs/packages.md「plugins/go/golang（外へ出す）」）で求める。基底の規則は、
 // ここに書き写さない（docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 package gocli

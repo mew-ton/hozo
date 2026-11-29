@@ -23,7 +23,7 @@ import (
 	"strings"
 
 	"example.com/app/gen/demo"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Presenter は結果と例外の表示。既定は JSON（JSONPresenter）。

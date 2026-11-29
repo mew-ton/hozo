@@ -22,7 +22,7 @@ import (
 	"example.com/app/gen/req"
 	strconv2 "example.com/app/gen/strconv"
 	"example.com/app/gen/w"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // HandlerOption は、NewHandler の設定。

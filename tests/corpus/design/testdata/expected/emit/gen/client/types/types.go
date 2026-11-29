@@ -7,7 +7,7 @@ import (
 	"time"
 
 	server "github.com/mew-ton/hozo/gen/server/types"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // EffectTransitionToLogin はログイン画面へ遷移する

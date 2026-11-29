@@ -1,6 +1,6 @@
 package gosqlite
 
-import "github.com/mew-ton/hozo/plugin/golang"
+import "github.com/mew-ton/hozo/plugins/go/golang"
 
 // このファイルは GOSQL-4（docs/plugin-go-sqlite.md「診断」）: このトランスパイラの公開の名前（Schema、CreateTables、Querier、Conn、
 // <状態>Table、New<状態>Table、出すなら DbSeams、NewDbSeams）が、N の定義のパッケージの名前（plugins/go/spec/go.hozo の Requirement.Names）と、

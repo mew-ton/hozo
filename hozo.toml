@@ -29,18 +29,3 @@ out         = "internal/gen/hozo/lsp/server"
 
 [emit.options.go-design]
 requirements = ["hozo.lsp.server.Requirement"]
-
-# 4: IR の型（語彙のプラグイン language の、名前空間 language.ir。plugins/language/spec/ir.hozo）。ir パッケージの型（types.go）は、ここから出す
-# （決定 D827、D831）。同じ置き場の、ほかのファイルは、手で書いたもの（型を引く関数、決まった値の名前）
-[[emit]]
-namespace   = "language.ir"
-transpilers = ["go"]
-out         = "ir"
-
-# 5: プラグインとのやり取りの形（語彙のプラグイン language の、名前空間 language.plugin。plugins/language/spec/plugin.hozo）。plugin パッケージの
-# 要求と応答の型（types/）と、頼みごとの口（ops.go の Leaves）は、ここから出す。同じ置き場の、ほかのファイルは、手で書いた SDK
-# （プラグインが書く口 Handler と、Run）
-[[emit]]
-namespace   = "language.plugin"
-transpilers = ["go"]
-out         = "plugin"

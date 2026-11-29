@@ -5,7 +5,7 @@ package types
 import (
 	"reflect"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Tag は scalar app.Tag。

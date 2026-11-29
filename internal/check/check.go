@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/internal/config"
 	"github.com/mew-ton/hozo/internal/diag"
 	"github.com/mew-ton/hozo/internal/source"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // Locator は IR の Span（ファイルのパスと行・列。docs/ir.md「Program」）を

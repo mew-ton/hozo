@@ -13,7 +13,7 @@
  * go-valid が、生成したコードについて、満たし続けること。
  *
  * go-valid は、valid の語彙（plugins/valid/spec/valid.hozo）の制約を確かめる Go の関数を出す、標準の検証のトランスパイラ。Go の基底 go
- * （plugins/go/spec/go.hozo）に相乗りする。ほかの相乗りが使う規則の写しは、公開の plugin/govalid（docs/packages.md）。期待する出力の実物は、
+ * （plugins/go/spec/go.hozo）に相乗りする。ほかの相乗りが使う規則の写しは、公開の plugins/go-valid/govalid（docs/packages.md）。期待する出力の実物は、
  * サンプル tests/samples/shop-server/ の gen/type/validate.go と gen/server/inner/validate.go。
  *
  * go-valid が出すのは、**確かめる関数**だけ。**いつ確かめるか**（HTTP の request を受けたとき、コマンドの引数を読んだとき）は、境界を持つ
@@ -146,7 +146,7 @@ namespace hozo.govalid {
     /**
      * 違反の形。
      *
-     * `go-valid` の出力と、それを呼ぶ相乗りが使う `github.com/mew-ton/hozo/runtime` の型（置き場は、パッケージ `runtime` の説明 `runtime/doc.go`）。
+     * `go-valid` の出力と、それを呼ぶ相乗りが使う `github.com/mew-ton/hozo/plugins/go/runtime` の型（置き場は、パッケージ `runtime` の説明 `plugins/go/runtime/doc.go`）。
      *
      * ```go
      * type Violation struct { Path, Constraint string }       // Path は違反した値への道（scalar 自身なら ""、model なら "body.email"、"lines[2].quantity"）

@@ -8,7 +8,7 @@ import (
 	server "example.com/shop-server/gen/server"
 	"example.com/shop-server/gen/store/storetest"
 	pkgtype "example.com/shop-server/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（server.Leaves）のにせもの。葉ごとに、フィールド一つ。

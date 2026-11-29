@@ -24,7 +24,7 @@ import (
 	"example.com/app/gen/req"
 	strconv2 "example.com/app/gen/strconv"
 	"example.com/app/gen/w"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // ViaInHTTPCases は、入口 api.viaIn（POST /in）の、人か AI が書くケース。メソッドごとに、一つ。

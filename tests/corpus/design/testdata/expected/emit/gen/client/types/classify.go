@@ -6,7 +6,7 @@ import (
 	"context"
 
 	server "github.com/mew-ton/hozo/gen/server/types"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // WarrantyKind は商品に適用される保証の種類。

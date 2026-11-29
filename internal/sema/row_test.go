@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、行の遷移（`effect fn …: effects s.op as …`）と、ない側のケース（`対象 as none`）の IR

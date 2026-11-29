@@ -6,7 +6,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Begin は作り始める。受け付けた注文だけ

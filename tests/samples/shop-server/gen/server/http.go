@@ -14,7 +14,7 @@ import (
 
 	"example.com/shop-server/gen/rate"
 	pkgtype "example.com/shop-server/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // HandlerOption は、NewHandler の設定。

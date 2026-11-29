@@ -6,10 +6,10 @@ package main
 import (
 	"os"
 
-	"github.com/mew-ton/hozo/plugin"
 	"github.com/mew-ton/hozo/plugins/go-cli/internal/gocli"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 func main() {
-	os.Exit(plugin.Main(gocli.Handler{}))
+	os.Exit(sdk.Main(gocli.Handler{}))
 }

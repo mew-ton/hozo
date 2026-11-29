@@ -5,7 +5,7 @@ package stock
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Level は在庫の多さ（述語で決まる値の分類）

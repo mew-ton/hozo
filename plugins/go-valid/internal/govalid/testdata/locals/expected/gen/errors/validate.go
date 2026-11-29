@@ -2,7 +2,7 @@
 
 package errors
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // Validate は errors.Code の制約を確かめる。違反がなければ nil。
 func (v Code) Validate() error {

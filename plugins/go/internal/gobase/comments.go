@@ -3,8 +3,8 @@ package gobase
 import (
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、コメントのテキスト（plugins/go/spec/go.hozo の Requirement.Comments）。

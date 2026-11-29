@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"example.com/app/gen/app"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 type leaves struct{ shown []string }

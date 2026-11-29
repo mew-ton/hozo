@@ -12,7 +12,9 @@ import (
 	"fmt"
 	"strconv"
 
-	sdk "github.com/mew-ton/hozo/plugin"
+	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
+
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // IsMap は、パス path のファイルの名前が、対応表のもの（hozo-tests.<…>.json）か。
@@ -26,7 +28,7 @@ func IsMap(path string) bool {
 // 名前のトランスパイラが違う、JSON のオブジェクトでない、tests が配列でない、要素に name / file / lines のどれかがない、
 // 型が違う、lines が行の範囲（start と end。1 以上の整数で、始まり ≦ 終わり）でない、name が空か重なる、file が files にない。
 // 知らない項目は、読まない。
-func Parse(file sdk.File, transpiler string, files map[string]bool) (*sdk.TestMap, error) {
+func Parse(file protocol.File, transpiler string, files map[string]bool) (*protocol.TestMap, error) {
 	if name, _ := sdk.TestMapTranspiler(file.Path); name != transpiler {
 		return nil, fmt.Errorf("対応表の名前のトランスパイラ %q が、起動したトランスパイラ %q でない", name, transpiler)
 	}
@@ -42,7 +44,7 @@ func Parse(file sdk.File, transpiler string, files map[string]bool) (*sdk.TestMa
 	if json.Unmarshal(raw, &items) != nil {
 		return nil, errors.New("tests が配列でない")
 	}
-	out := &sdk.TestMap{Tests: make([]sdk.RequiredTest, 0, len(items))}
+	out := &protocol.TestMap{Tests: make([]protocol.RequiredTest, 0, len(items))}
 	seen := map[string]bool{}
 	for i, item := range items {
 		where := fmt.Sprintf("tests[%d]", i)
@@ -50,7 +52,7 @@ func Parse(file sdk.File, transpiler string, files map[string]bool) (*sdk.TestMa
 		if isNull(item) || json.Unmarshal(item, &el) != nil {
 			return nil, fmt.Errorf("%s がオブジェクトでない", where)
 		}
-		var entry sdk.RequiredTest
+		var entry protocol.RequiredTest
 		for _, f := range []struct {
 			key string
 			dst *string
@@ -91,23 +93,23 @@ func isNull(raw []byte) bool { return bytes.Equal(bytes.TrimSpace(raw), []byte("
 
 // lineRange は raw を、行の範囲（{ "start": 始まり, "end": 終わり }。どちらも 1 以上の整数で、始まり ≦ 終わり）として読む。
 // 文字列に書いた数（"1"）は、整数ではない。知らない項目は、読まない。
-func lineRange(raw json.RawMessage) (sdk.LineRange, bool) {
+func lineRange(raw json.RawMessage) (protocol.LineRange, bool) {
 	var obj map[string]json.RawMessage
 	if json.Unmarshal(raw, &obj) != nil || obj == nil {
-		return sdk.LineRange{}, false
+		return protocol.LineRange{}, false
 	}
 	start, err1 := strconv.ParseInt(string(bytes.TrimSpace(obj["start"])), 10, 32)
 	end, err2 := strconv.ParseInt(string(bytes.TrimSpace(obj["end"])), 10, 32)
 	if err1 != nil || err2 != nil || start < 1 || start > end {
-		return sdk.LineRange{}, false
+		return protocol.LineRange{}, false
 	}
-	return sdk.LineRange{Start: int64(int(start)), End: int64(int(end))}, true
+	return protocol.LineRange{Start: int64(int(start)), End: int64(int(end))}, true
 }
 
 // Test は、求めるテスト一つ: どのトランスパイラの対応表の、どのテストか。
 type Test struct {
 	Transpiler string
-	sdk.RequiredTest
+	protocol.RequiredTest
 }
 
 // Label は、テストを名指す文字列 `<トランスパイラの名前>: <テストの名前>`（spec/cli.hozo の confirmTests）。
@@ -128,8 +130,8 @@ const (
 // Match は、求めるテスト tests を、実行された行 covered と突き合わせる（spec/cli.hozo の confirmTests の手順の 5）。戻り値は tests と
 // 同じ長さ、同じ順。covered に、どのテストのものでもないファイルがあっても、何も言わない。同じ path が二度あれば、
 // 行の範囲を合わせて見る。
-func Match(tests []Test, covered []sdk.CoveredFile) []Status {
-	lines := map[string][]sdk.LineRange{}
+func Match(tests []Test, covered []protocol.CoveredFile) []Status {
+	lines := map[string][]protocol.LineRange{}
 	measured := map[string]bool{}
 	for _, f := range covered {
 		measured[f.Path] = true
@@ -150,7 +152,7 @@ func Match(tests []Test, covered []sdk.CoveredFile) []Status {
 }
 
 // overlaps は、ranges のどれかが、範囲 r と、一行でも重なるか。
-func overlaps(ranges []sdk.LineRange, r sdk.LineRange) bool {
+func overlaps(ranges []protocol.LineRange, r protocol.LineRange) bool {
 	for _, x := range ranges {
 		if int(x.Start) <= int(r.End) && int(r.Start) <= int(x.End) {
 			return true

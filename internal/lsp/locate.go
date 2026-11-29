@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/internal/source"
 	"github.com/mew-ton/hozo/internal/syntax"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // declEntry は宣言（とその中身）の名前のトークンの位置。宣言の名前の上でのホバーと、名前空間のブロックの位置に使う。

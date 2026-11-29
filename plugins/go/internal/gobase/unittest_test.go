@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、単体テストの口（plugins/go/spec/go.hozo の Requirement.UnitTestPort）を、生成したコードを実際にコンパイルして、走らせて確かめる:

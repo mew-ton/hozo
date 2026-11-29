@@ -8,7 +8,7 @@ Go の基底のトランスパイラ `go`（`docs/config.md`「基底と相乗�
 
 - どんな仕様に対しても、何を出すか（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目、テストの口、コメント）: `plugins/go/spec/go.hozo` の要求 `hozo.gobase.Requirement`。
 - マニフェストと、オプション `module`: `plugins/go/hozo-plugin.toml`。
-- 生成したコードが import するパッケージ `runtime`: そのパッケージの説明（`runtime/doc.go`）。
+- 生成したコードが import するパッケージ `runtime`: そのパッケージの説明（`plugins/go/runtime/doc.go`）。
 - 診断（GO-*）の ID と条件と重さ: `spec/diagnostics/go.hozo`（「診断」）。
 
 ## 診断

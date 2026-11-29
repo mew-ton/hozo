@@ -15,7 +15,7 @@ import (
 
 	"example.com/app/gen/app"
 	"example.com/app/gen/kinds"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 
 	_ "modernc.org/sqlite"
 )

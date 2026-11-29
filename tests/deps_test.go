@@ -162,30 +162,75 @@ func TestDocumentedDependencies(t *testing.T) {
 
 // TestDependencyRules は docs/packages.md「依存の向き」の箇条書きの規則を、テストのファイルの import も含めて確かめる。
 func TestDependencyRules(t *testing.T) {
-	isPlugin := func(pkg string) bool {
-		return strings.HasPrefix(pkg, "plugins/") || strings.HasPrefix(pkg, "tests/plugins/") || strings.Contains(pkg, "/plugins/")
-	}
-	// プラグインが使えるパッケージ（と、自分のディレクトリの下のパッケージ）
-	forPlugins := map[string]bool{"ir": true, "plugin": true, "plugin/golang": true, "plugin/govalid": true, "plugin/httpvocab": true, "plugin/dbvocab": true, "plugin/validvocab": true, "plugin/languagevocab": true, "runtime": true}
+	requires := pluginRequires(t)
 	for _, tests := range []bool{false, true} {
 		for pkg, deps := range moduleImports(t, tests) {
+			// hozoc 本体: cmd/hozoc と internal/（生成物 internal/gen/ と、道具 internal/tools/ を除く）
+			host := pkg == "cmd/hozoc" || strings.HasPrefix(pkg, "internal/") && !strings.HasPrefix(pkg, "internal/gen/") && !strings.HasPrefix(pkg, "internal/tools/")
 			for _, dep := range deps {
-				// internal/ は cmd/hozoc と internal/ の中、それにリポジトリをまたぐテストのパッケージ tests からだけ使う
+				// internal/ は cmd/hozoc と internal/ の中、それにリポジトリをまたぐテストのパッケージ tests からだけ使う。プラグインも、プラグインが
+				// 外へ出すパッケージも、本体の中を見ない
 				if strings.HasPrefix(dep, "internal/") && !strings.HasPrefix(pkg, "internal/") && pkg != "cmd/hozoc" && pkg != "tests" {
 					t.Errorf("%s が %s を import している（internal/ は cmd/hozoc、internal/、tests からだけ）", pkg, dep)
 				}
-				// プラグインが使えるのは ir、plugin、plugin/golang、plugin/govalid、plugin/httpvocab、plugin/validvocab、plugin/dbvocab、plugin/languagevocab、runtime
-				if isPlugin(pkg) {
-					own := strings.SplitN(strings.TrimPrefix(pkg, "plugins/"), "/", 2)[0]
-					if !forPlugins[dep] && !(strings.HasPrefix(pkg, "plugins/") && strings.HasPrefix(dep, "plugins/"+own+"/")) {
-						t.Errorf("プラグイン %s が %s を import している（使えるのは ir、plugin、plugin/golang、plugin/govalid、plugin/httpvocab、plugin/validvocab、plugin/dbvocab、plugin/languagevocab、runtime）", pkg, dep)
+				// プラグインが、別のプラグインの、外へ出したパッケージを見てよいのは、マニフェストの requires に、そのプラグインを書いたとき
+				// （language は、口の持ち主なので、どのプラグインも見てよい。plugins/go/runtime は、基底 go が出した Go のコードが使う
+				// ライブラリなので、Go のコードは、どれも見てよい）
+				if own, ok := pluginOf(pkg); ok {
+					if other, ok := pluginOf(dep); ok && other != own && other != "language" && dep != "plugins/go/runtime" && !requires[own][other] && !knownUnrequired[own+" -> "+other] {
+						t.Errorf("プラグイン %s のパッケージ %s が、requires に書いていないプラグイン %s のパッケージ %s を import している", own, pkg, other, dep)
 					}
 				}
-				// 公開のパッケージは internal/ にも、hozoc の側のパッケージにも依存しない
-				if public := map[string]bool{"ir": true, "plugin": true, "plugin/types": true, "plugin/plugintest": true, "plugin/golang": true, "plugin/govalid": true, "plugin/httpvocab": true, "plugin/dbvocab": true, "plugin/validvocab": true, "plugin/languagevocab": true, "runtime": true, "vocab": true}; public[pkg] && !public[dep] {
-					t.Errorf("公開のパッケージ %s が %s を import している", pkg, dep)
+				// 本体が見てよいプラグインのパッケージは、language が外へ出すもの（口の形と、その Go の型）だけ: 特定の言語の出力のコードも、
+				// 語彙ごとの決まりも、持たない
+				if host && strings.HasPrefix(dep, "plugins/") && !strings.HasPrefix(dep, "plugins/language/go/") {
+					t.Errorf("本体のパッケージ %s が %s を import している（見てよいのは plugins/language/go/ の下だけ）", pkg, dep)
 				}
 			}
 		}
 	}
+}
+
+// knownUnrequired は、マニフェストの requires に書かずに、別のプラグインのパッケージを見ている、今の例外（docs/open.md「依存の向き」の行）。
+// 増やさない: 新しく見るときは、requires に書く。
+var knownUnrequired = map[string]bool{
+	"go-cli -> valid": true, // go-cli は、制約の読み解き（validvocab）を、直に使う
+	"http -> valid":   true, // 語彙 http の読み解きが、制約の読み解きを使う
+}
+
+// pluginOf は、パッケージ pkg（リポジトリのルートからの相対パス）が、plugins/<名前>/ の下なら、その名前。
+func pluginOf(pkg string) (string, bool) {
+	rest, ok := strings.CutPrefix(pkg, "plugins/")
+	if !ok {
+		return "", false
+	}
+	name, _, _ := strings.Cut(rest, "/")
+	return name, true
+}
+
+// pluginRequires は、plugins/<名前>/hozo-plugin.toml の requires（マニフェストの、どの表のものも）を、プラグインの名前 → 書かれた名前の
+// 集まりで返す。requires は、トランスパイラの名前も書けるので、名前は、そのまま持つ（プラグインの名前と同じものだけが、当たる）。
+func pluginRequires(t *testing.T) map[string]map[string]bool {
+	t.Helper()
+	out := map[string]map[string]bool{}
+	manifests, err := filepath.Glob(filepath.Join("..", "plugins", "*", "hozo-plugin.toml"))
+	if err != nil || len(manifests) == 0 {
+		t.Fatalf("プラグインのマニフェストが見つからない: %v", err)
+	}
+	line := regexp.MustCompile(`(?m)^\s*requires\s*=\s*\[([^\]]*)\]`)
+	name := regexp.MustCompile(`"([^"]+)"`)
+	for _, m := range manifests {
+		data, err := os.ReadFile(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		own := filepath.Base(filepath.Dir(m))
+		out[own] = map[string]bool{}
+		for _, l := range line.FindAllStringSubmatch(string(data), -1) {
+			for _, n := range name.FindAllStringSubmatch(l[1], -1) {
+				out[own][n[1]] = true
+			}
+		}
+	}
+	return out
 }
