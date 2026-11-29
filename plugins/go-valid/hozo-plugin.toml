@@ -1,7 +1,7 @@
 # go-valid のマニフェスト（決定 D712、D719、D818。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-valid"
 wasm     = "plugin.wasm"
-protocol = "0.29"
+protocol = "0.30"
 
 # 提供するトランスパイラは一つ。Go の基底 go に相乗りする。語彙は提供しない。オプションはない（[emit.options.go-valid] にキーがあれば GOVALID-7）
 [[transpiler]]

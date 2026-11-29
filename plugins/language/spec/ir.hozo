@@ -121,7 +121,7 @@ namespace language.ir {
 
   /** IR 全体（docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは docs/ir.md「原則」の「宣言の順序は出現順」に従う */
   model Program {
-    /** この文書の版（今は "0.29"） */
+    /** この文書の版（今は "0.30"） */
     version: string;
     /** 名前空間の列。グローバルは name "" として先頭 */
     namespaces: Namespace[];
@@ -359,8 +359,19 @@ namespace language.ir {
     from: CaseSet;
     to: CaseSet;
   }
-  /** 遷移の前か、後の、ケースの集まり。決まった値 "any"（どのケースでも）か、ケース名の列 */
-  union CaseSet { Any: "any"; Cases: string[]; }
+  /** 遷移の前か、後の、ケースの集まり（docs/ir.md「state / exception / effect」の CaseSet）。JSON では、印 kind（"any"、"cases"）で見分ける */
+  union CaseSet {
+    Any: AnyCases;
+    Cases: ListedCases;
+  }
+  /** どのケースでも（`any`）。項目は、印だけ */
+  model AnyCases { kind: "any"; }
+  /** 名前で並べたケース */
+  model ListedCases {
+    kind: "cases";
+    /** ケース名の列（書かれた順） */
+    cases: string[];
+  }
 
   /** 行の遷移（docs/ir.md「state / exception / effect」の RowTransition）: 効果の後、受け取った行が、どのケースにあるか。書き込む状態と操作は、Effect の target にある */
   model RowTransition {

@@ -293,7 +293,7 @@ func UnmarshalEffectTarget(data []byte) (EffectTarget, error) {
 }
 
 // CaseSet は遷移の前か後のケースの集合: "any" かケース名の列（書かれた順。docs/ir.md「state / exception / effect」
-// の CaseSet）。Any が true なら JSON は "any"、そうでなければ列。
+// の CaseSet）。JSON は、印 kind で見分ける: Any が true なら {"kind":"any"}、そうでなければ {"kind":"cases","cases":[...]}。
 type CaseSet struct {
 	Any   bool
 	Cases []string
@@ -305,35 +305,42 @@ func AnyCase() CaseSet { return CaseSet{Any: true} }
 // Cases はケース名の列の CaseSet。
 func Cases(names ...string) CaseSet { return CaseSet{Cases: names} }
 
-// MarshalJSON は "any" かケース名の列を書く。
-func (c CaseSet) MarshalJSON() ([]byte, error) {
-	if c.Any {
-		return []byte(`"any"`), nil
-	}
-	if c.Cases == nil {
-		return []byte(`[]`), nil
-	}
-	return json.Marshal(c.Cases)
+// caseSetJSON は、CaseSet の JSON の形。
+type caseSetJSON struct {
+	Kind  string    `json:"kind"`
+	Cases *[]string `json:"cases,omitempty"`
 }
 
-// UnmarshalJSON は "any" かケース名の列を読む。
+// MarshalJSON は {"kind":"any"} か {"kind":"cases","cases":[...]} を書く。
+func (c CaseSet) MarshalJSON() ([]byte, error) {
+	if c.Any {
+		return json.Marshal(caseSetJSON{Kind: "any"})
+	}
+	list := c.Cases
+	if list == nil {
+		list = []string{}
+	}
+	return json.Marshal(caseSetJSON{Kind: "cases", Cases: &list})
+}
+
+// UnmarshalJSON は {"kind":"any"} か {"kind":"cases","cases":[...]} を読む。
 func (c *CaseSet) UnmarshalJSON(data []byte) error {
-	var s string
-	if err := json.Unmarshal(data, &s); err == nil {
-		if s != "any" {
-			return fmt.Errorf("ir: case set: unknown value %q", s)
-		}
+	var raw caseSetJSON
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return fmt.Errorf("ir: case set: %w", err)
+	}
+	switch raw.Kind {
+	case "any":
 		*c = CaseSet{Any: true}
-		return nil
+	case "cases":
+		var list []string
+		if raw.Cases != nil && len(*raw.Cases) > 0 {
+			list = *raw.Cases
+		}
+		*c = CaseSet{Cases: list}
+	default:
+		return fmt.Errorf("ir: case set: unknown kind %q", raw.Kind)
 	}
-	var list []string
-	if err := json.Unmarshal(data, &list); err != nil {
-		return fmt.Errorf("ir: case set: want \"any\" or array: %w", err)
-	}
-	if len(list) == 0 {
-		list = nil
-	}
-	*c = CaseSet{Cases: list}
 	return nil
 }
 

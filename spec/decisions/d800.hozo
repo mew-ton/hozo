@@ -708,5 +708,22 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision800.D827)
     @adr.proposed
     D831;
+
+    /**
+     * IR の CaseSet（遷移の前後のケースの集まり。TransitionTarget の from と to）の JSON を、印 kind で見分けるオブジェクトにする:
+     * どのケースでも（any）は { "kind": "any" }、ケース名の列は { "kind": "cases", "cases": [...] }。IR の版を、0.30 に上げる。
+     *
+     * @adr.context 前の形は、文字列 "any" か、文字列の配列。IR の union のうち、これだけが、印 kind を持つオブジェクトで
+     * なかった。言語の基底への約束（language.contracts.Base.UnionJSON、D828）は、union のアームを、オブジェクトの項目で見分ける
+     * ので、配列のアームを、読めない。ir の Go の型を、基底 go の出力にする（D827）には、IR のすべての union が、約束の決まりで
+     * 読める必要がある。
+     * @adr.consequence IR の union は、すべて、同じ見分け方になり、ir は、手で書いた JSON の読み書きを、一つも持たずに済む。
+     * 壊す変更: 0.29 までのプラグインは、from と to を読めない（版は、ぴったり合わせるので、古いプラグインは、MAN-2 で断られる）。
+     * @adr.alternative 約束の側を広げて、配列のアームを許す: すべての言語の基底が持つ決まりが、この一つの型のために増える
+     * @adr.alternative CaseSet だけ、手で書いた読み書きを残す: ir は基底 go の出力そのもの（D827）に、例外が一つ残る
+     */
+    @adr.amends(hozo.decisions.Decision800.D827)
+    @adr.proposed
+    D832;
   }
 }

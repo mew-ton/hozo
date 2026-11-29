@@ -278,11 +278,11 @@ func TestRoundTripEffectTargets(t *testing.T) {
 	unionRoundTrip(t, EffectTarget(BuiltinTarget{State: "shop.carts", Operation: OpPost}), UnmarshalEffectTarget,
 		`{"kind":"builtin","state":"shop.carts","operation":"post"}`)
 	unionRoundTrip(t, EffectTarget(TransitionTarget{Of: "shop.Checkout", From: Cases("Shopping"), To: Cases("Ordered")}), UnmarshalEffectTarget,
-		`{"kind":"transition","of":"shop.Checkout","from":["Shopping"],"to":["Ordered"]}`)
+		`{"kind":"transition","of":"shop.Checkout","from":{"kind":"cases","cases":["Shopping"]},"to":{"kind":"cases","cases":["Ordered"]}}`)
 	unionRoundTrip(t, EffectTarget(TransitionTarget{Of: "shop.carts", From: AnyCase(), To: Cases("B", "A")}), UnmarshalEffectTarget,
-		`{"kind":"transition","of":"shop.carts","from":"any","to":["B","A"]}`)
+		`{"kind":"transition","of":"shop.carts","from":{"kind":"any"},"to":{"kind":"cases","cases":["B","A"]}}`)
 	unionRoundTrip(t, EffectTarget(TransitionTarget{Of: "shop.carts", From: Cases("HasItems"), To: AnyCase()}), UnmarshalEffectTarget,
-		`{"kind":"transition","of":"shop.carts","from":["HasItems"],"to":"any"}`)
+		`{"kind":"transition","of":"shop.carts","from":{"kind":"cases","cases":["HasItems"]},"to":{"kind":"any"}}`)
 
 	// params と throws と writes は空でも [] で出す。target は kind で分かれる。
 	b := roundTrip(t, Effect{DeclBase: DeclBase{Name: "e", Span: sp()}, Target: BuiltinTarget{State: "s", Operation: OpPut}})
@@ -296,7 +296,7 @@ func TestRoundTripEffectTargets(t *testing.T) {
 		Target:   TransitionTarget{Of: "C", From: Cases("A"), To: AnyCase()},
 		Writes:   []string{"s1", "s2"},
 	})
-	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"params":[],"throws":["s.Taken","t.Full"],"target":{"kind":"transition","of":"C","from":["A"],"to":"any"},"writes":["s1","s2"]}`; string(b) != want {
+	if want := `{"kind":"effect","name":"e","decorators":[],` + spJSON + `,"params":[],"throws":["s.Taken","t.Full"],"target":{"kind":"transition","of":"C","from":{"kind":"cases","cases":["A"]},"to":{"kind":"any"}},"writes":["s1","s2"]}`; string(b) != want {
 		t.Errorf("effect\nwant %s\ngot  %s", want, b)
 	}
 	// 行の遷移（版 0.9。docs/ir.md「state / exception / effect」の RowTransition）: 書いていなければ row のキーごと省く（上の二つ）。
@@ -317,19 +317,28 @@ func TestRoundTripEffectTargets(t *testing.T) {
 	}
 
 	var c CaseSet
-	if err := json.Unmarshal([]byte(`"any"`), &c); err != nil || !c.Any || c.Cases != nil {
+	if err := json.Unmarshal([]byte(`{"kind":"any"}`), &c); err != nil || !c.Any || c.Cases != nil {
 		t.Errorf("any: %v %+v", err, c)
 	}
-	if err := json.Unmarshal([]byte(`"all"`), &c); err == nil {
-		t.Error("want error for unknown case set string")
+	if err := json.Unmarshal([]byte(`{"kind":"all"}`), &c); err == nil {
+		t.Error("want error for unknown case set kind")
 	}
-	if err := json.Unmarshal([]byte(`["A","B"]`), &c); err != nil || c.Any || !reflect.DeepEqual(c.Cases, []string{"A", "B"}) {
+	if err := json.Unmarshal([]byte(`{"kind":"cases","cases":["A","B"]}`), &c); err != nil || c.Any || !reflect.DeepEqual(c.Cases, []string{"A", "B"}) {
 		t.Errorf("cases: %v %+v", err, c)
 	}
-	if err := json.Unmarshal([]byte(`{"any":true}`), &c); err == nil {
-		t.Error("want error for an object")
+	// 0.29 までの形（文字列 "any" と、ケース名の配列）は、読まない
+	for _, old := range []string{`"any"`, `["A","B"]`, `{"any":true}`} {
+		if err := json.Unmarshal([]byte(old), &c); err == nil {
+			t.Errorf("want error for %s", old)
+		}
 	}
-	if b, _ := json.Marshal(CaseSet{}); string(b) != `[]` {
+	if b, _ := json.Marshal(AnyCase()); string(b) != `{"kind":"any"}` {
+		t.Errorf("any case set: %s", b)
+	}
+	if b, _ := json.Marshal(Cases("A", "B")); string(b) != `{"kind":"cases","cases":["A","B"]}` {
+		t.Errorf("listed case set: %s", b)
+	}
+	if b, _ := json.Marshal(CaseSet{}); string(b) != `{"kind":"cases","cases":[]}` {
 		t.Errorf("empty case set: %s", b)
 	}
 	if _, err := UnmarshalEffectTarget([]byte(`{"kind":"state","state":"s"}`)); err == nil {
@@ -560,7 +569,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"version":"0.29","namespaces":[],"binds":[]}`
+	want := `{"version":"0.30","namespaces":[],"binds":[]}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -568,7 +577,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `{"version":"0.29","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}},"files":[],"namespaces":{},"program":{"version":"0.29","namespaces":[],"binds":[]},"entries":[],"ops":{}}`
+	want = `{"version":"0.30","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}},"files":[],"namespaces":{},"program":{"version":"0.30","namespaces":[],"binds":[]},"entries":[],"ops":{}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
