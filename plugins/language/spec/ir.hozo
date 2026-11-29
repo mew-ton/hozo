@@ -13,9 +13,6 @@
 namespace language.ir {
   // ---- 名前と、決まった値の集まり（リテラルの型をアームに持つ union） ----
 
-  /** 宣言などの、完全な名前（"server.admin.login"） */
-  scalar Fqn extends string;
-
   /** 核の型の名前 */
   union CoreName {
     String: "string"; Boolean: "boolean"; Int: "int"; Float: "float"; Datetime: "datetime"; Date: "date";
@@ -48,6 +45,8 @@ namespace language.ir {
   /** `any <種類>` の種類（case を除く） */
   union AnyOf {
     Exception: "exception"; Effect: "effect"; State: "state"; Op: "op"; Model: "model"; Variant: "variant";
+    /** 分類のケース（`any case`）。絞りは、AnyParam の case */
+    Case: "case";
   }
 
   /** 例外と効果の関係の種類 */
@@ -105,7 +104,7 @@ namespace language.ir {
 
   model DeclBase {
     // 印 kind（"model"、"scalar"、…）は、宣言の種類ごとの model が、決まった値の項目として持つ
-    name: Fqn;
+    name: string;
     description: Doc?;
     decorators: Application[];
     span: Span;
@@ -121,10 +120,10 @@ namespace language.ir {
     body: string;
     params: DocParam[];
     throws: DocThrows[];
-    see: Fqn[];
+    see: string[];
   }
   model DocParam { name: string; text: string; }
-  model DocThrows { exception: Fqn; text: string; }
+  model DocThrows { exception: string; text: string; }
 
   // ---- 型 ----
 
@@ -139,10 +138,10 @@ namespace language.ir {
     Never: NeverType;
   }
   model CoreType { kind: "core"; name: CoreName; }
-  model RefType { kind: "ref"; target: Fqn; }
+  model RefType { kind: "ref"; target: string; }
   model OptionalType { kind: "optional"; of: Type; }
   model ArrayType { kind: "array"; of: Type; }
-  model CaseType { kind: "case"; classify: Fqn; cases: string[]; of: Type; }
+  model CaseType { kind: "case"; classify: string; cases: string[]; of: Type; }
   /** リテラルの型。literal は、文字列、整数、小数、真偽のどれか */
   model LiteralType { kind: "literal"; literal: Literal; }
   /** 項目は、印だけ */
@@ -158,7 +157,7 @@ namespace language.ir {
     synthesizedFrom: string?;
   }
   model ModelIndex { name: string; key: Type; value: Type; span: Span; }
-  model ModelExtends { base: Fqn; removed: string[]; overridden: string[]; }
+  model ModelExtends { base: string; removed: string[]; overridden: string[]; }
   model Field { name: string; description: Doc?; type: Type; decorators: Application[]; span: Span; }
 
   model Scalar extends DeclBase {
@@ -173,7 +172,7 @@ namespace language.ir {
     members: UnionMember[];
   }
   model UnionArm { name: string; type: Type; description: Doc?; span: Span; }
-  model UnionMember { target: Fqn; description: Doc?; span: Span; }
+  model UnionMember { target: string; description: Doc?; span: Span; }
 
   // ---- state / exception / effect / read ----
 
@@ -192,9 +191,9 @@ namespace language.ir {
   model Effect extends DeclBase {
     kind: "effect";
     params: OpParam[];
-    throws: Fqn[];
+    throws: string[];
     target: EffectTarget;
-    writes: Fqn[];
+    writes: string[];
     row: RowTransition?;
   }
 
@@ -203,23 +202,23 @@ namespace language.ir {
     Builtin: BuiltinTarget;
     Transition: TransitionTarget;
   }
-  model BuiltinTarget { kind: "builtin"; state: Fqn; operation: Operation; }
+  model BuiltinTarget { kind: "builtin"; state: string; operation: Operation; }
   model TransitionTarget {
     kind: "transition";
-    of: Fqn;
+    of: string;
     from: CaseSet;
     to: CaseSet;
   }
   /** 遷移の前か、後の、ケースの集まり。決まった値 "any"（どのケースでも）か、ケース名の列 */
   union CaseSet { Any: "any"; Cases: string[]; }
 
-  model RowTransition { param: string; classify: Fqn?; to: string?; }
+  model RowTransition { param: string; classify: string?; to: string?; }
 
   model Read extends DeclBase {
     kind: "read";
     params: OpParam[];
     returns: Type;
-    state: Fqn;
+    state: string;
   }
 
   // ---- classify ----
@@ -240,8 +239,8 @@ namespace language.ir {
     Exception: ExceptionSubject;
   }
   model TypeSubject { kind: "type"; type: Type; }
-  model OpSubject { kind: "op"; op: Fqn; type: Type; }
-  model StatesSubject { kind: "states"; states: Fqn[]; }
+  model OpSubject { kind: "op"; op: string; type: Type; }
+  model StatesSubject { kind: "states"; states: string[]; }
   model ExceptionSubject { kind: "exception"; }
 
   model ClassifyCase {
@@ -249,11 +248,11 @@ namespace language.ir {
     description: Doc?;
     decorators: Application[];
     as: CaseTyping[];
-    exceptions: Fqn[]?;
+    exceptions: string[]?;
     rest: boolean?;
     span: Span;
   }
-  model CaseTyping { state: Fqn?; type: Type; by: NarrowBy; span: Span; }
+  model CaseTyping { state: string?; type: Type; by: NarrowBy; span: Span; }
 
   // ---- decorator ----
 
@@ -274,23 +273,21 @@ namespace language.ir {
     body: Wiring?;
     alias: DecoratorAlias?;
   }
-  model DecoratorAlias { target: Fqn; args: Arg[]; }
-  model CaseKind { classify: Fqn?; subject: Type?; }
+  model DecoratorAlias { target: string; args: Arg[]; }
+  model CaseKind { classify: string?; subject: Type?; }
   model Param { name: string; type: ParamType; optional: boolean; rest: boolean; }
 
   /**
-   * デコレータの引数の型。JSON では、印 kind（"type"、"any"）で見分け、"any" は、さらに、of が "case" かどうかで、
-   * 持つ項目が変わる（AnyParam の of は、case のほかの種類。AnyCaseParam の of は、決まった値 "case"）
+   * デコレータの引数の型。JSON では、印 kind（"type"、"any"）で見分ける
    */
   union ParamType {
     Type: TypeParam;
     Any: AnyParam;
-    AnyCase: AnyCaseParam;
   }
   model TypeParam { kind: "type"; types: Type[]; }
-  model AnyParam { kind: "any"; of: AnyOf; on: EffectOn?; }
-  model AnyCaseParam { kind: "any"; of: "case"; case: CaseKind; }
-  model EffectOn { state: Fqn; operation: Operation; }
+  /** of が "case" のときだけ、case を持つ（分類のケースの絞り）。on は、of が "effect" のときの、`any effect on s.op` の制約 */
+  model AnyParam { kind: "any"; of: AnyOf; on: EffectOn?; case: CaseKind?; }
+  model EffectOn { state: string; operation: Operation; }
 
   model ThrowsClause { exceptions: string[]; relations: Relation[]; }
   model Relation { kind: RelationKind; }
@@ -320,26 +317,26 @@ namespace language.ir {
     Named: NamedRead;
     Direct: DirectRead;
   }
-  model NamedRead { kind: "named"; read: Fqn; }
-  model DirectRead { kind: "direct"; state: Fqn; }
+  model NamedRead { kind: "named"; read: string; }
+  model DirectRead { kind: "direct"; state: string; }
 
   /** JSON では、印 kind（"named"、"direct"）で見分ける */
   union EffectRef {
     Named: NamedEffect;
     Direct: DirectEffect;
   }
-  model NamedEffect { kind: "named"; effect: Fqn; }
-  model DirectEffect { kind: "direct"; state: Fqn; operation: Operation; }
+  model NamedEffect { kind: "named"; effect: string; }
+  model DirectEffect { kind: "direct"; state: string; operation: Operation; }
 
   model Signature {
-    exceptions: Fqn[];
+    exceptions: string[];
     effects: EffectRef[];
     relations: SignatureRelation[];
     successEffects: SuccessEffect[];
-    reads: Fqn[];
+    reads: string[];
     pure: boolean;
   }
-  model SignatureRelation { exception: Fqn; effect: EffectRef; state: EffectState; }
+  model SignatureRelation { exception: string; effect: EffectRef; state: EffectState; }
   model SuccessEffect { effect: EffectRef; state: EffectState; }
 
   // ---- 配線 ----
@@ -368,10 +365,10 @@ namespace language.ir {
   model DisjointStmt { kind: "disjoint"; arms: Arm[]; span: Span; }
   model ForStmt { kind: "for"; var: string; varType: Type; of: Atom; body: Statement[]; disjoint: boolean; span: Span; }
   model TryStmt { kind: "try"; body: Statement[]; catch: Catch; span: Span; }
-  model ThrowStmt { kind: "throw"; throw: Throw; span: Span; }
+  model ThrowStmt { kind: "throw"; throw: ThrowBody; span: Span; }
 
   model Catch { name: string; body: Statement[]; never: boolean; span: Span; }
-  model Throw { kind: "throw"; exception: string; args: CallArg[]; caught: string?; span: Span; }
+  model ThrowBody { kind: "throw"; exception: string; args: CallArg[]; caught: string?; span: Span; }
   model Arm { block: boolean; statements: Statement[]; span: Span; }
 
   /** 式。JSON では、印 kind（"call"、"match"、"atom"）で見分ける */
@@ -388,7 +385,7 @@ namespace language.ir {
   model CallArg { param: string; value: Atom; arm: ArmRef?; }
   /** union（arms）の位置に入れた値が、どのアームに入るか（docs/ir.md「配線」の ArmRef） */
   model ArmRef { union: string; arm: string; }
-  model BoundPosition { path: string[]; state: Fqn; }
+  model BoundPosition { path: string[]; state: string; }
 
   /** 呼び出し先。JSON では、印 kind（"op"、"read"、"effect"、"proceed"）で見分ける */
   union Callee {
@@ -397,8 +394,8 @@ namespace language.ir {
     Effect: EffectCallee;
     Proceed: ProceedCallee;
   }
-  model OpCallee { kind: "op"; op: Fqn; }
-  model ReadCallee { kind: "read"; read: Fqn; }
+  model OpCallee { kind: "op"; op: string; }
+  model ReadCallee { kind: "read"; read: string; }
   model EffectCallee { kind: "effect"; effect: EffectRef; }
   model ProceedCallee { kind: "proceed"; }
 
@@ -411,7 +408,7 @@ namespace language.ir {
     Record: RecordAtom;
   }
   model NameAtom { kind: "name"; path: string[]; span: Span; }
-  model StateAtom { kind: "state"; state: Fqn; path: string[]; span: Span; }
+  model StateAtom { kind: "state"; state: string; path: string[]; span: Span; }
   model LiteralAtom { kind: "literal"; literal: Literal; span: Span; }
   model NoneAtom { kind: "none"; span: Span; }
   model RecordAtom { kind: "record"; fields: RecordField[]; span: Span; }
@@ -436,10 +433,10 @@ namespace language.ir {
     Call: CallExpr;
     Atom: AtomExpr;
     None: NoneBody;
-    Throw: Throw;
+    Throw: ThrowBody;
   }
   model NoneBody { kind: "none"; }
-  model Narrowing { state: Fqn?; type: Type; }
+  model Narrowing { state: string?; type: Type; }
 
   /** リテラル。JSON では、印 kind（"string"、"int"、"float"、"boolean"、"duration"）で見分ける */
   union Literal {
@@ -458,7 +455,7 @@ namespace language.ir {
 
   // ---- デコレータの適用、bind ----
 
-  model Application { decorator: Fqn; via: Fqn?; args: Arg[]; span: Span; }
+  model Application { decorator: string; via: string?; args: Arg[]; span: Span; }
   model Arg { param: string; value: ArgValue; }
 
   /** デコレータの引数の値。JSON では、印 kind で見分ける */
@@ -472,13 +469,13 @@ namespace language.ir {
   }
   model LiteralValue { kind: "literal"; literal: Literal; }
   model RefValue { kind: "ref"; target: string; }
-  model RefsValue { kind: "refs"; targets: Fqn[]; }
-  model VariantValue { kind: "variant"; union: Fqn; arm: string; }
-  model CaseValue { kind: "case"; classify: Fqn; case: string; }
+  model RefsValue { kind: "refs"; targets: string[]; }
+  model VariantValue { kind: "variant"; union: string; arm: string; }
+  model CaseValue { kind: "case"; classify: string; case: string; }
   model ListValue { kind: "list"; items: ArgValue[]; }
 
-  model Bind { namespace: Fqn; state: Fqn; target: BindTarget; span: Span; }
-  model BindTarget { namespace: Fqn; deep: boolean; }
+  model Bind { namespace: string; state: string; target: BindTarget; span: Span; }
+  model BindTarget { namespace: string; deep: boolean; }
 
   // ---- その名前空間から見た IR（まとめた形） ----
 
@@ -494,7 +491,7 @@ namespace language.ir {
 
   /** 出力（単位と名前空間の組）ごとの部分 */
   model OutputView {
-    viewer: Fqn;
+    viewer: string;
     config: NamespaceConfig;
     files: string[];
     synthesized: Decl[];
@@ -533,7 +530,7 @@ namespace language.ir {
   model Seams { [decorator: string]: string; }
 
   model Entry {
-    op: Fqn;
+    op: string;
     normal: boolean;
     blocked: string;
     sources: EntrySource[];
@@ -541,7 +538,7 @@ namespace language.ir {
   }
 
   model EntrySource {
-    exception: Fqn;
+    exception: string;
     kind: EntrySourceKind;
     label: string;
     name: string;
@@ -553,7 +550,7 @@ namespace language.ir {
   }
 
   model EntryStep {
-    via: Fqn[];
+    via: string[];
     verb: EntryStepVerb;
     kind: EntryTargetKind;
     name: string;
