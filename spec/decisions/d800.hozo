@@ -687,5 +687,26 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision800.D828)
     @adr.proposed
     D830;
+
+    /**
+     * IR と、プラグインとのやり取りの形の、仕様の置き場を、語彙のプラグイン language にする（plugins/language/spec/ir.hozo の名前空間
+     * language.ir、plugin.hozo の language.plugin）。本体（hozoc）は、language を引用して、自分を実装する: ルートのプロジェクトが、
+     * language を語彙として読み、そこから、Go の型を出す（D827 の、置き場の所を、直す）。
+     *
+     * @adr.context language が配るのは、プラグインに渡す口の設計。プラグインを呼ぶ側（hozoc）と、プラグイン自体は、どちらも、その口の
+     * 形を知らなければならない。口の形を、呼ぶ側の持ち物にすると、プラグインは、呼ぶ側の中を見ることになる。口を、両方が引用する
+     * 一つの置き場に出せば、どちらも、相手の中を見ない。
+     * @adr.consequence 名前空間は、hozo.ir から language.ir に、hozo.plugin から language.plugin に変わる（語彙の名前空間は、閉じて
+     * いるので、hozo の下には、置けない）。語彙のファイルは、ほかのプロジェクトも読むので、ルートの仕様だけにある名前（決定の記録の
+     * 印 @adr.decided、診断を指す @prd.ref）は、外した。今は、まだ、写し: 持ち主が、文書と Go の型から、ここに移るのは、ここから
+     * 生成するようになったとき（D489、D826）。language は、言語の基底への約束（D829）に加えて、相乗りのトランスパイラと、語彙の
+     * プラグインも受け取る形を、持つことになる。
+     * @adr.alternative 本体の仕様（spec/）に置いたまま、プラグインのプロジェクトへ配る口を、後で作る: 口の形の置き場が、呼ぶ側の
+     *   中に残る
+     * @adr.alternative IR を配るためだけの、別のプラグインを作る: 口の設計の置き場が、language と、二つに分かれる
+     */
+    @adr.amends(hozo.decisions.Decision800.D827)
+    @adr.proposed
+    D831;
   }
 }

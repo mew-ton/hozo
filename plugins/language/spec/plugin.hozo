@@ -1,6 +1,8 @@
-// Hozo 自身の仕様（決定 D468）。プラグインとのやり取りの名前空間 hozo.plugin。
-// **写し。持ち主は、文書（docs/plugin-protocol.md）と、Go の型（plugin/plugin.go、internal/plugin/manifest.go）。
-// 生成に使うようになるまで。** 食い違えば、文書が正しい。どの単位の対象でもない: コードには、ならない。
+// プラグインとのやり取り（決定 D468、D831）。名前空間 language.plugin。語彙のプラグイン language が、マニフェストの vocabulary で配る:
+// プラグインを呼ぶ側（hozoc）と、プラグインが、同じ口の形を知るための、置き場。
+// **今は、まだ、写し。持ち主は、文書（docs/plugin-protocol.md）と、Go の型（plugin/plugin.go、internal/plugin/manifest.go）。**
+// 食い違えば、文書が正しい。持ち主を、ここに移すのは、ここから、Go の型と JSON Schema を、生成するようになったとき（決定 D489、D826）。
+// 今は、どの単位の対象でもない。
 //
 // spec/cli.hozo の hozo.compiler にも、やり取りの、仮の model がある（Plugin、EmitRequest、EmitOutput、PluginWarning、PluginError、
 // TranspilerResult、OutputResult、EmitResponse、空の Spec と OutputView、例外 Crashed と MalformedOutput）。hozoc の葉の op runEmit の
@@ -14,7 +16,7 @@
 // テストの対応表。鍵や項目ごとの決まり（MAN-*、PLG-*、どれが必須か）は、持ち主（docs/plugin-protocol.md）にあり、写していない。
 
 /** プラグインとのやり取り（docs/plugin-protocol.md） */
-namespace hozo.plugin {
+namespace language.plugin {
   // ---- マニフェスト hozo-plugin.toml（穴 19: TOML の形と、省いたときの値は、言えない） ----
 
   /** マニフェスト。省ける鍵（wasm、vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（docs/plugin-protocol.md「マニフェスト」） */
@@ -47,11 +49,11 @@ namespace hozo.plugin {
     /** 依存する、トランスパイラとプラグインの名前。トランスパイラへの依存がなければ、基底 */
     requires: string[]?;
     /** 意味を保てない記法（デコレータの FQN） */
-    unsupported: hozo.ir.Fqn[]?;
+    unsupported: language.ir.Fqn[]?;
     /** 継ぎ目を要るデコレータの FQN */
-    seams: hozo.ir.Fqn[]?;
+    seams: language.ir.Fqn[]?;
     /** 解釈するデコレータの FQN */
-    interprets: hozo.ir.Fqn[]?;
+    interprets: language.ir.Fqn[]?;
   }
 
   model ReadTable {
@@ -94,7 +96,7 @@ namespace hozo.plugin {
   model ReadRequest {
     protocol: string;
     direction: "read";
-    spec: hozo.ir.Spec;
+    spec: language.ir.Spec;
   }
   model ReadResponse { errors: Diagnostic[]; warnings: Warning[]; }
 
@@ -103,11 +105,11 @@ namespace hozo.plugin {
   model EmitRequest {
     protocol: string;
     direction: "emit";
-    spec: hozo.ir.Spec;
+    spec: language.ir.Spec;
     outputs: EmitOutput[];
   }
   /** このプラグインが受け持つ、出力一つ */
-  model EmitOutput { transpilers: string[]; view: hozo.ir.OutputView; }
+  model EmitOutput { transpilers: string[]; view: language.ir.OutputView; }
 
   /** 応答の outputs は、要求の outputs と、同じ数、同じ順 */
   model EmitResponse { outputs: OutputResult[]; }
@@ -126,7 +128,7 @@ namespace hozo.plugin {
     /** 実行された行を知りたいファイル */
     files: string[];
     /** files を出した出力の設定 */
-    outputs: hozo.ir.NamespaceConfig[];
+    outputs: language.ir.NamespaceConfig[];
   }
   model CoverageResponse { recognized: boolean; files: CoveredFile[]; }
   /** lines は、実行された所の、行の範囲の並び */
@@ -142,7 +144,7 @@ namespace hozo.plugin {
     format: string;
     files: File[];
   }
-  model ImportResponse { ir: hozo.ir.Program; warnings: Warning[]; }
+  model ImportResponse { ir: language.ir.Program; warnings: Warning[]; }
 
   // ---- テストの対応表（emit の応答の files に入る、hozo-tests.<トランスパイラの名前>.json の中身） ----
 
@@ -163,7 +165,6 @@ namespace hozo.plugin {
    * @param req 要求
    * @returns 応答
    */
-  @prd.ref(hozo.diagnostics.Http.HTTP_1, hozo.diagnostics.Valid.VALID_1, hozo.diagnostics.Db.DB_1)
   export fn readVocabulary(req: ReadRequest): ReadResponse;
 
   /**
@@ -172,7 +173,6 @@ namespace hozo.plugin {
    * @param req 要求
    * @returns 応答
    */
-  @prd.ref(hozo.diagnostics.Go.GO_8, hozo.diagnostics.GoHttp.GOHTTP_16, hozo.diagnostics.GoValid.GOVALID_5)
   export fn emit(req: EmitRequest): EmitResponse;
 
   /**

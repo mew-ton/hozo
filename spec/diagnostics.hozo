@@ -13,7 +13,7 @@
 //   穴 32: 要求を、それを確かめる内部の op（spec/cli.hozo の check、collectOutputs、matchTests）に、結べない。自前の印 @checkedBy で、
 //          外から呼べるユースケース（verify、confirmTests、serve）に結んだ
 //   穴 33: プラグインの診断を、そのプラグインに結べない（プラグインは、別の製品で、Hozo の宣言を持たない）。やり取りの op
-//          （spec/plugin.hozo の readVocabulary、emit）に、@prd.ref で結んだ: どのプラグインかは、分類の名前が言うだけ
+//          （plugins/language/spec/plugin.hozo の readVocabulary、emit）に、@prd.ref で結んだ: どのプラグインかは、分類の名前が言うだけ
 //   穴 34: 規則の例（通る例と、落ちる例）を、要求に結ぶ書き方が、ない
 //   穴 35: 文言の型（どの値を埋めるか）は、Data を持つ診断にしか、書けていない
 //   穴 10（兄弟の名前空間を、短く引けない）は、ここでも当たった。重さ（Severity）は、リテラルの型（決定 D482）が

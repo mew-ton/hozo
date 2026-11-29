@@ -47,11 +47,11 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `design` | `plugins/design/spec/prd.hozo` | `prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`（設計の図の語彙） | 持たない |
 | `browser` | `plugins/browser/spec/browser.hozo` | `browser` と、その下の `browser.page` | 持たない |
 | `fs` | `plugins/fs/spec/fs.hozo` | `fs` | 持たない |
-| `language` | `plugins/language/spec/language.hozo` | `language.contracts`（言語の基底のトランスパイラが満たす約束。デコレータは、持たない。決定 D829） | 持たない |
+| `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo` | `language.contracts`（言語の基底のトランスパイラが満たす約束。決定 D829）、`language.ir`（IR）、`language.plugin`（プラグインとのやり取り）。プラグインを呼ぶ側と、プラグインが、どちらも知る、口の形（決定 D831）。デコレータは、持たない | 持たない |
 
 - **語彙のプラグインが、語彙を持つ**: 宣言（デコレータ、例外、model）と、実装に依らない範囲の意味を、語彙のプラグインが言う。語彙を実装するプラグイン（`go-http`、`go-sqlite`、`go-valid`、`go-design`）の仕様は、その上に、その言語と保存先での具体の意味を重ねる。実装するプラグインを使う人は、そのプラグインの仕様を読む。
 - **確かめる決まりを持たない語彙のプラグインは、本体を持たない**: マニフェストは、`vocabulary` だけを書き、`wasm` を省く（`docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。起動されない。
-- **ファイルは、いちばん外側の名前空間ごとに、一つ**（`browser.hozo` が `browser` と `browser.page`、`prd.hozo` が `prd` と、その下の三つ）。下の名前空間は、入れ子の `namespace` で書く。
+- **ファイルは、いちばん外側の名前空間ごとに、一つ**（`browser.hozo` が `browser` と `browser.page`、`prd.hozo` が `prd` と、その下の三つ）。下の名前空間は、入れ子の `namespace` で書く。大きい語彙は、下の名前空間ごとに、ファイルを分けてよい（`language` は、`language.hozo`、`ir.hozo`、`plugin.hozo` の三つ。どれも、いちばん外側は `language`）。
 - 出典（設計書 §4.2 と `examples/hozoc.hozo`。`docs/README.md`「設計書という呼び名」）にある語彙は、ファイルの中身に、出典の宣言を、そのまま写す。ドキュメンテーションコメントも写す（ホバーに出るため）。ただし、出典の書き方のうち、言語からなくしたものは直す: 省略可能な引数の `x?: T` は `x: T?` に（`length(min: int?, max: int?)`、`route(path: string, from: any state?, onInvalid: any effect?)`）、節に並べるものの区切りの `|` は `,` に（`decorator fn get(path: string): throws ServerError, NetworkError;`。決定 S25）。どちらも `docs/grammar.md`「決めたこと」。
 - **約束は、語彙の名前空間の下の `<語彙>.contracts` に置く**: 語彙のプラグインが配るものは、すべて、自分の名前空間の下にある。語彙を使うだけの仕様は、`<語彙>.contracts` を使わない。
 - **約束の名前空間は、どの単位の対象にもならない**: 語彙のプラグインが、マニフェストの `contracts` に書く（`docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。単位の `namespace = "http"` は、下の名前空間も対象にするが（`docs/config.md`「単位の対象」）、`http.contracts` は、出力されない: `http` の型の置き場の単位を持つプロジェクトに、約束の出力が出ない。名前で指すこと（実装するプラグインのプロジェクトの、`go-design` のオプション `requirements`）は、できる。
