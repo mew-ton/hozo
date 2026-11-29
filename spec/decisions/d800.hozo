@@ -402,5 +402,50 @@ namespace hozo.decisions {
      */
     @adr.proposed
     D818;
+
+    /**
+     * 語彙 http、db、valid の宣言と解説を、hozoc の同梱（vocab/）と docs/vocab.md から、それぞれの語彙のプラグインが配るファイル
+     * （plugins/<語彙>/spec/<語彙>.hozo。マニフェストの vocabulary）に移した。語彙のプラグインが、語彙を持つ: 宣言（デコレータ、例外、
+     * model）と、実装に依らない範囲の意味を、語彙のプラグインが言う。語彙を実装するプラグイン（go-http、go-sqlite、go-valid）の仕様は、
+     * その上に、その言語と保存先での具体の意味を重ねる。
+     * 読み込み: プラグインの語彙を読むのは、使うプラグインと、使うトランスパイラが requires_vocabulary に書いた名前空間を読み解く、
+     * 語彙のプラグイン（語彙を配るもの）と、設定の [hozo].vocabularies に名前を書いたプラグイン。語彙を使うのに、実装する
+     * トランスパイラを並べていないプロジェクト（設計だけの段階の仕様）は、vocabularies に書く。
+     * 約束（D816、D817、D818 の分類）は、同じファイルの、語彙の名前空間の下の <語彙>.contracts に置く: http.contracts.Wire、
+     * db.contracts.Storage、valid.contracts.Constraint（前の名前は hozo.http.Wire、hozo.db.Storage、hozo.valid.Constraint）。
+     * マニフェストに、鍵 contracts（約束の名前空間の一覧。既定は、空）を足す: 語彙を読むプラグインが、ここに書いた名前空間と、その下は、
+     * どの単位の対象にもならない。語彙のプラグインは、自分の <語彙>.contracts を書く。
+     *
+     * @adr.context 語彙の宣言は hozoc が同梱し、決まり（検査）と約束は語彙のプラグインが、解説は文書が持っていて、一つの語彙の
+     * 持ち主が、三か所に分かれていた。語彙 cli は、はじめから、プラグイン go-cli が持っている。
+     * @adr.consequence 語彙 http、db、valid を使う仕様は、その語彙のプラグインが入っていることが要る。読んでいない語彙のデコレータは
+     * RES-1 になる。設定のないプロジェクトは、プラグインを探さないので、同梱の語彙（browser、fs、prd）しか読めない。設定を読めない
+     * とき（CFG-7）も、同じ理由で RES-1 が出る。
+     * 語彙を読むプロジェクトには、語彙を使うだけでも、約束の名前空間 <語彙>.contracts が読み込まれる（プロジェクトの名前と、
+     * プラグインに渡す IR に入る。出力には、出ない）。D815 が、採らない理由に挙げた点で、名前空間を分けることで、受け入れた。
+     * 語彙のファイルの Span.file は hozo:plugin/<語彙>/spec/<語彙>.hozo になり、IR の名前空間の並びが変わる（プラグインの語彙が、同梱の
+     * 語彙の前）。プラグインの入力（views.json、spec.json）を置き直した。生成するコードは、変わらない。
+     * 別の語彙を使う語彙を配るプラグインは、requires_vocabulary に、その語彙を書く（サンプルの go-ratelimit は、語彙 rate が
+     * http.status を使うので、http を書いた）。protocol の合わないプラグイン（MAN-2）を報告するのは、語彙を読むプラグインで、語彙を
+     * 配らない読み手は、頼むときにだけ報告する（前のまま）。
+     * 語彙 browser、fs、prd も、同じ形に寄せるが、この決定では動かしていない（持ち主になるプラグインが、まだない）。
+     * @adr.alternative 宣言は同梱のままにして、解説だけを語彙のプラグインの仕様に移す: 宣言と解説が、別のファイルに分かれたままになる
+     * @adr.alternative 解説を、文書に残す: 語彙の持ち主が、プラグインにならない
+     * @adr.alternative 語彙を使うプロジェクトは、いつも vocabularies に書く: 実装するトランスパイラを並べたのに、語彙を書き忘れる誤りが
+     *   起きる
+     * @adr.alternative 入っている語彙のプラグインの語彙を、すべて読む: 入れただけで、使っていないプラグインの宣言が、プロジェクトの
+     *   名前に加わる
+     * @adr.alternative マニフェストと設定の鍵を、宣言と約束で分ける（vocabulary と contract、vocabularies と contracts）: 語彙を読む
+     *   設定の鍵が、二つになる
+     * @adr.alternative 約束を <語彙>.contracts に置き、単位の対象から外さない: 単位の namespace = "http" が、下の名前空間も対象にする
+     *   ので、http の型の置き場の単位を持つプロジェクトに、約束の出力（gen/http/contracts/）が出る
+     * @adr.alternative 約束を、語彙の名前空間の外（contracts.http）に置く: 鍵は要らないが、どの語彙のものでもない名前空間 contracts が
+     *   でき、語彙のプラグインが配るものが、自分の名前空間の下に収まらない
+     * @adr.alternative 単位の対象から外すことを、語彙を実装するプラグインのマニフェストに書く: 出力するのは基底で、実装する
+     *   トランスパイラを並べていない単位（http の型の置き場の単位）には、効かない
+     */
+    @adr.amends(hozo.decisions.Decision800.D815)
+    @adr.proposed
+    D819;
   }
 }

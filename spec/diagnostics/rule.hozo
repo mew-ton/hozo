@@ -962,7 +962,7 @@ namespace hozo.diagnostics {
      *
      * プロジェクトの仕様のファイルが、語彙の名前空間（語彙のファイルが宣言した名前空間）か、その下の名前空間を、`namespace` で書いた（宣言を足した、名前空間を足した）。メッセージに、どの語彙のものか（標準の語彙か、どのプラグインか）を示す。位置: 仕様の側の `namespace` の名前。ブロックごとに一つ（入れ子では、いちばん外側）
      *
-     * 決めた所と、説明のある所: 決定 D456、D463。`docs/resolve.md`「名前空間の併合と重複」、`docs/vocab.md`「語彙の名前空間」
+     * 決めた所と、説明のある所: 決定 D456、D463。`docs/resolve.md`「名前空間の併合と重複」、docs/vocab.md「語彙の名前空間」
      */
     @severity(Severity.Error)
     @adr.decided(hozo.decisions.Decision400.D456, hozo.decisions.Decision400.D463)
@@ -1251,7 +1251,7 @@ namespace hozo.diagnostics {
     CFG_25;
 
     /**
-     * CFG-27: 設定の `[hozo].vocabularies` に書いた名前のプラグインが、入っていない、または、そのマニフェストが `vocabulary` を一つも持たない（`docs/vocab.md`「読み込み」）。名前ごとに一つ。位置は `hozo.toml`
+     * CFG-27: 設定の `[hozo].vocabularies` に書いた名前のプラグインが、入っていない、または、そのマニフェストが `vocabulary` を一つも持たない（docs/vocab.md「読み込み」）。名前ごとに一つ。位置は `hozo.toml`
      */
     @severity(Severity.Error)
     @adr.decided(hozo.decisions.Decision800.D815)

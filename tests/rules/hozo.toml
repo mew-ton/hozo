@@ -5,6 +5,8 @@
 
 [hozo]
 plugin_dirs = ["plugins"]
+# 語彙 db、http、valid の宣言を読む（語彙を配るだけのプラグインを、テストが、各例の plugins/ に置く。docs/vocab.md「読み込み」）
+vocabularies = ["db", "http", "valid"]
 
 [[emit]]
 namespace   = "a"

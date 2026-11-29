@@ -21,7 +21,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`types.md`](types.md) | 型の互換、形の書き方、継承した model、インデックスの model、絞り込み、式の型 | `internal/sema` |
 | [`check.md`](check.md) | 状態の形、分類、`export` などの op の規則、例外・効果・読む状態・純粋さ・`bind` の計算と、規則ごとの検査 | `internal/check` |
 | [`config.md`](config.md) | `hozo.toml`: 単位、基底と相乗り、オプション、継ぎ目、型の置き場 | `internal/config`、`internal/project`、`internal/check` |
-| [`vocab.md`](vocab.md) | 標準の語彙 | `vocab/`、`internal/vocab` |
+| [`vocab.md`](vocab.md) | 語彙のファイルの読み込み方と、hozoc が同梱する語彙（`browser`、`fs`、`prd`）。語彙 `http`、`db`、`valid` の宣言と解説の持ち主は、語彙のプラグインのファイル（`plugins/<語彙>/spec/<語彙>.hozo`） | `vocab/`、`internal/vocab` |
 | [`plugin-protocol.md`](plugin-protocol.md) | マニフェスト（基底と相乗りの `requires`、継ぎ目の `seams`）、探索、JSON のやり取り、相乗りが基底の形を知る方法 | `internal/plugin`、`plugin` |
 | [`plugin-go.md`](plugin-go.md) | Go の基底のトランスパイラ `go` の、持ち主の一覧と、診断の補足。語彙によらずに決まる Go の出力（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目）の持ち主は、`plugins/go/spec/go.hozo` | `plugins/go`、`plugin/golang`、`runtime` |
 | [`plugin-valid.md`](plugin-valid.md) | 語彙のプラグイン `valid`: `valid` の語彙の、制約を何に付けられるかと、使い方の検査（VALID-*）。制約が、どの値を通すか（言語に依らない約束）の持ち主は、`plugins/valid/spec/valid.hozo` | `plugins/valid`、`plugin/validvocab` |
@@ -74,7 +74,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 定義のパッケージ、入口のパッケージ、内側のフォルダ | `plugins/go/spec/go.hozo` の `Requirement.Layout` の「内側のフォルダと入口」 |
 | op の置き場、形で決まる問い合わせ、問い合わせ、命令 | `plugins/go/spec/go.hozo` の `Requirement.Ports` の「op の置き場」、`Requirement.Ports` の「状態の単位」 |
 | テストのパッケージ、単体テストの口（人か AI が中身を書く関数の、結果ごとのケースを受け取る口）、効果の入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`、`Requirement.Ports` の「効果の入口の確かめ」。言語によらない決まりは `ide-chain.md`「テストの規約」「ステートマシン図」 |
-| 通信の形（HTTP の要求と応答の JSON） | `plugins/http/spec/http.hozo` の分類 `hozo.http.Wire` |
+| 通信の形（HTTP の要求と応答の JSON） | `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire` |
 | インテグレーションテストの口（入口のデコレータを持つ op の、結果ごとのケースを受け取る口。HTTP の入口のもの） | `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`。言語によらない決まりは `ide-chain.md`「テストの規約」の「インテグレーションテスト」 |
 | E2E テストの口（フローの op の、ケースを受け取る口）、要求の、テストの入れ物の口、要求の分類、指している設計 | `plugins/go-design/spec/go-design.hozo` の `Requirement.FlowPort`、`Requirement.RequirementPort`、`Requirement.Designs`。言語によらない決まりは `ide-chain.md`「テストの規約」の「E2E テスト」「要求のテスト」 |
 |書き出しの対象（一度の `hozoc build` が書き出す出力） | `spec/cli.hozo` の `write` |
@@ -93,16 +93,16 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 要求（システムが、守らなければならないこと。約束と、同じもの。278 より前の文書は、「約束」と書いている） | `ide-chain.md`「要求の文書」「要求トレーサビリティマトリクス」 |
 | 出力を推論しない（プラグインの原則: op のデコレータは包むだけで、出すコードは型に依らない。op 以外は、宣言の全体から作る） | `requirements.md`「出力を推論しない」 |
 | op の中身に立ち入らない（基底の原則: op の中身に何が要るかを判定せず、言語の作法で関数に付くものを、どの関数にも同じ形で与える） | `requirements.md`「op の中身に立ち入らない」 |
-| 表の状態、表の model | `docs/plugin-db.md`「対象」「表」（語彙は `vocab.md`「`db` の表と、しまい方」） |
-| しまい方 | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`（語彙は `vocab.md`「`db` の表と、しまい方」） |
-| 項目の形、全体の形（要求のどこから読むか） | `docs/plugin-http.md`「対象」（語彙は `vocab.md`「`http` の語彙」） |
+| 表の状態、表の model | `docs/plugin-db.md`「対象」「表」（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
+| しまい方 | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
+| 項目の形、全体の形（要求のどこから読むか） | `docs/plugin-http.md`「対象」（語彙は `plugins/http/spec/http.hozo`） |
 | 形の語、状態の型 | `types.md`「形の書き方」 |
 | 継承した model、元の model、継承している | `types.md`「継承した model」 |
 | インデックスの model（本体にインデックス `[名前: K]: V;` を書いた model。キーが決まっていない構造） | `types.md`「インデックスの model」 |
 | 絞り込み、型で決まる絞り込み、述語の要る絞り込み | `types.md`「絞り込み」 |
 | 「値がない」「返らない」（式の型） | `types.md`「型の種類」 |
 | 状態の単位（生成した Go の中の、状態ごとのインターフェース。設定の単位とは別） | `plugins/go/spec/go.hozo` の `Requirement.Ports` の「状態の単位」 |
-| 語彙の名前空間 | `vocab.md`「語彙の名前空間」 |
+| 語彙の名前空間 | `docs/vocab.md`「語彙の名前空間」 |
 | `spec/cli.hozo`（hozoc 自身の仕様）と `plugins/go-cli/cli.hozo`（go-cli の語彙） | `cli.md`「cli.hozo」 |
 | hozoc の担い手（`Actor`）と、hozoc の要求（`Requirement`） | `spec/cli.hozo` の、その名前の分類 |
 

@@ -7,7 +7,7 @@
 ほかのことの持ち主（決定 D818）:
 
 - 生成する Go のコード（どの型が `Validate` を持つか、`validate.go` の形、制約の条件の Go の式、違反の形）: `plugins/go-valid/spec/go-valid.hozo` の要求 `hozo.govalid.Requirement`。
-- 制約が、どの値を通すか（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `hozo.valid.Constraint`。go-valid の単体テストが、これも満たす。
+- 制約が、どの値を通すか（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。go-valid の単体テストが、これも満たす。
 - 制約を何に付けられるかと、その検査（VALID-*）: `docs/plugin-valid.md`。
 - マニフェスト: `plugins/go-valid/hozo-plugin.toml`。
 - 診断（GOVALID-*）の ID と条件と重さ: `spec/diagnostics/go-valid.hozo`（「診断」）。

@@ -1,3 +1,7 @@
+# @db.key を、印として使う（go-sqlite は並べない）ので、語彙 db の宣言を、設定で読む（docs/vocab.md「読み込み」）
+[hozo]
+vocabularies = ["db"]
+
 [options.go]
 module = "example.com/app"
 

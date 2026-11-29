@@ -21,7 +21,7 @@ namespace cli {
 
   /**
    * フラグとして受け取る。name を省けば、フィールドの名前（flag verbose は --verbose）。名前を省いたときの決まりは、http の語彙の
-   * 項目と同じ（docs/vocab.md「`http` の語彙」）。
+   * 項目と同じ（plugins/http/spec/http.hozo）。
    *
    * @param name フラグの名前（`--` を除く）。省けば、フィールドの名前
    */
@@ -40,7 +40,7 @@ namespace cli {
    *
    * 値が与えられなかったときの扱いは、この required と default の二つだけが言う。どちらもないフィールドは、零値のまま op に渡る。
    * フィールドの型（省略可能かどうか）からは決めず、型の宣言に書く既定値は、言語にない（決定 S24）。http の語彙の http.required /
-   * http.default（docs/vocab.md「`http` の語彙」）と同じ決まりで、確かめるのは go-cli（docs/plugin-go-cli.md「対象」）。
+   * http.default（plugins/http/spec/http.hozo）と同じ決まりで、確かめるのは go-cli（docs/plugin-go-cli.md「対象」）。
    */
   decorator required for field;
 

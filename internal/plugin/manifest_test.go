@@ -83,6 +83,7 @@ func TestLoadManifestExample(t *testing.T) {
 	want := &Manifest{
 		Name: "react-router", Wasm: "dist/plugin.wasm", Protocol: "0.27",
 		Vocabulary:  []string{"vocab/page.hozo"},
+		Contracts:   []string{},
 		Transpilers: []Transpiler{{Name: "react-router", Language: "ts", Requires: []string{"ts", "ts-valid"}, Unsupported: []string{}, Seams: []string{"rate.limited"}, Interprets: []string{"browser.page.route", "browser.page.dialog"}, RequiresVocabulary: []string{"http"}}},
 		Read:        Read{Namespaces: []string{"page"}},
 		Import:      Import{Formats: []string{}},

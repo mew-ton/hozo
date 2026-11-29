@@ -11,6 +11,7 @@ import (
 
 	"github.com/mew-ton/hozo/internal/diag"
 	"github.com/mew-ton/hozo/internal/project"
+	"github.com/mew-ton/hozo/internal/vocab/vocabtest"
 	"github.com/mew-ton/hozo/ir"
 )
 
@@ -111,7 +112,7 @@ var specFixtureRoots = []string{filepath.Join("..", "plugin", "httpvocab", "test
 // TestPluginSpecFixtures は、語彙の読み解きの単体テストの入力が、その元の仕様から作ったものと同じであることを確かめる
 // （docs/testing.md「単体テスト」の `plugin/httpvocab`、`plugin/validvocab`、`plugin/dbvocab`）。
 //
-// 語彙の決まりは、単位に依らない（docs/plugin-protocol.md「語彙のプラグイン」）ので、入力は、`.hozo` だけ（hozo.toml を置かない）。
+// 語彙の決まりは、単位に依らない（docs/plugin-protocol.md「語彙のプラグイン」）ので、入力は、`.hozo` だけ（hozo.toml を置かない。テストが、語彙を読む設定だけを足す）。
 // ここで、`.hozo` を一時ディレクトリに写して、設定なしで internal/project に解析させ、hozoc が、語彙のプラグインに渡すのと同じ仕様（同「read」の spec: Project.Spec）を、
 // `testdata/<名前>/spec.json` に、一行で置く。更新は `go test ./tests -run TestPluginSpecFixtures -update`。
 // 仕様は hozoc の検査を通ること（error があれば、このテストが落ちる。語彙のプラグインが返す診断の条件は、検査を通る仕様で書く）。
@@ -129,7 +130,7 @@ func TestPluginSpecFixtures(t *testing.T) {
 			n++
 			dir := filepath.Join(root, e.Name())
 			t.Run(filepath.ToSlash(filepath.Join(filepath.Base(filepath.Dir(root)), e.Name())), func(t *testing.T) {
-				// リポジトリの hozo.toml を拾わないように、.hozo を、リポジトリの外に写して、設定なしで読む
+				// リポジトリの hozo.toml を拾わないように、.hozo を、リポジトリの外に写して読む
 				root := t.TempDir()
 				sources, err := filepath.Glob(filepath.Join(dir, "*.hozo"))
 				if err != nil || len(sources) == 0 {
@@ -144,10 +145,13 @@ func TestPluginSpecFixtures(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				p := project.LoadWith(project.Options{Root: root, NoPlugins: true})
-				if !p.NoConfig {
-					t.Fatalf("%s を、設定なしで読めなかった（語彙の読み解きの入力は、単位に依らない）", dir)
+				// 設定は、語彙のプラグインの語彙を読むことだけを言う（docs/vocab.md「読み込み」）。単位は、置かない
+				vocabtest.Install(t, filepath.Join(root, "plugins"), vocabtest.Names...)
+				config := "[hozo]\nsources = [\"*.hozo\"]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n"
+				if err := os.WriteFile(filepath.Join(root, "hozo.toml"), []byte(config), 0o644); err != nil {
+					t.Fatal(err)
 				}
+				p := project.LoadWith(project.Options{Root: root, NoPlugins: true})
 				if n, _ := diag.Count(p.Diags); n > 0 {
 					var b strings.Builder
 					for _, d := range p.Diags {

@@ -4,7 +4,7 @@ package gohttptest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gohttp.Requirement、hozo.http.Wire のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gohttp.Requirement、http.contracts.Wire のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// Options は、要求 hozo.gohttp.Requirement.Options: オプション。
@@ -125,13 +125,13 @@ type Requirements interface {
 	//
 	// | 名前 | 中身 |
 	// |---|---|
-	// | `httpErrorBody`、`httpBadRequest`、`httpViolation` | 失敗の応答の本文の形（plugins/http/spec/http.hozo の分類 hozo.http.Wire） |
+	// | `httpErrorBody`、`httpBadRequest`、`httpViolation` | 失敗の応答の本文の形（plugins/http/spec/http.hozo の分類 http.contracts.Wire） |
 	// | `httpPlace` | 入力の model のフィールドと、通信の上の場所の組 |
 	// | `httpOption`、`httpRequired`、`httpDefault(v any) httpOption` | 項目がないときの扱い（`httpOption`）と、それを作る二つ: `@http.required` の `httpRequired` と、`@http.default(v)` の `httpDefault(v)`。`missing` を出すときに、三つとも出す |
 	// | `httpRequest` | request 一つを、入力のフィールドに読む。読めなかった最初の理由を持ち、その後は何も読まない。フィールド `status` は、読めなかったときのステータス（0 なら 400）で、`read` だけが 413 を入れる。メソッドは、使うものだけを、`header`、`query`、`body`、`headerObj`、`queryObj`、`bodyObj`、`read`（本文の全体を読む。`body` か `bodyObj` を出すとき）、`missing`（項目がないときの扱い。ヘッダ、クエリ、本文の項目の、どの読み方も使う）、`text`（ヘッダとクエリの値を読む共通の中身）、`ok` の順。項目の形のメソッドは `header(name string, dst any, opts ...httpOption)`（`query`、`body` も同じ引数）で、`opts` を見るのは `missing` だけ |
 	// | `httpValidate(w http.ResponseWriter, r *http.Request, o httpOptions, in any, places ...httpPlace) bool` | 入力の制約を確かめる（`Validate` が、違反の一覧でないエラーを返せば、`httpInternal` で 500）。`in` が `Validate() error` を持つかどうかを、実行時に見る（持たなければ、何もせず `true`）。違反があれば 400 を返して `false`。`validate = true` のときだけ出す |
 	// | `httpWriteJSON(w http.ResponseWriter, status int, v any)` | 値を JSON にして返す |
-	// | `httpArm`、`httpUnions`、`httpConst`、`httpConsts`、`httpScalars`、`httpUnmarshal(data []byte, dst any) error`、`httpMarshal(v any) ([]byte, error)` と、その中身（`httpDecode`、`httpEncode`、`httpHasUnion`、`httpSame`、`httpEmpty`） | union と、リテラルの型のフィールドと、元が日時の核の型の scalar を、通信の形（plugins/http/spec/http.hozo の分類 hozo.http.Wireの表の、リテラルの型の行と、scalar の行と、「union」）で読み書きする。経路の op の、本文、結果、例外の引数の型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar が、一つでもあるときだけ出す（下の「union の読み書き」） |
+	// | `httpArm`、`httpUnions`、`httpConst`、`httpConsts`、`httpScalars`、`httpUnmarshal(data []byte, dst any) error`、`httpMarshal(v any) ([]byte, error)` と、その中身（`httpDecode`、`httpEncode`、`httpHasUnion`、`httpSame`、`httpEmpty`） | union と、リテラルの型のフィールドと、元が日時の核の型の scalar を、通信の形（plugins/http/spec/http.hozo の分類 http.contracts.Wireの表の、リテラルの型の行と、scalar の行と、「union」）で読み書きする。経路の op の、本文、結果、例外の引数の型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar が、一つでもあるときだけ出す（下の「union の読み書き」） |
 	// | `httpWriteResult(w http.ResponseWriter, out any)` | 成功の応答。返す値があるかどうかを、実行時に見る（plugins/http/spec/http.hozo の Wire.Success） |
 	// | `httpOptions`、`httpNewOptions(opts []HandlerOption) httpOptions` | `NewHandler` の設定（`HandlerOption` が書く先）と、それを作る |
 	// | `httpInternal(w http.ResponseWriter, r *http.Request, err error, o httpOptions)` | 想定していない失敗の応答（500）。その前に、`WithInternalError` の関数を呼ぶ |
@@ -200,7 +200,7 @@ type Requirements interface {
 	// - 確かめるのは、単位のオプション `validate = true` のときだけ。確かめる相手は、入力。結果は確かめない。
 	// - **入力が `Validate` を持つかどうかで、出すコードを変えない。** 入力を持つどの経路にも、同じ `httpValidate(w, r, o, in, …)` を出し、補助が、実行時に、`in` が `Validate() error` を持つかを見る（持たなければ、確かめるものがない）。
 	// - 入力の model が**別の名前空間 M のもの**で、`Validate` を持つ型（`govalid.HasValidate`。plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate）なら、`Validate` は M の型の置き場（`docs/config.md`「型の置き場」）の定義のパッケージのメソッドなので、その単位も `transpilers` に `go-valid` を並べていなければならない。並べていなければ GOHTTP-11: 生成したコードはコンパイルできるが、`validate = true` と書いたのに、その入力は確かめられないまま op に渡る。書いたものの食い違いなので、error にする。置き場の単位の `transpilers` は `View.namespaces` にあるので、`View` だけから分かる（`govalid.Unlisted`。`docs/packages.md`「`plugin/govalid`（公開）」）。N の model は、自分の単位が `go-valid` を並べている（CFG-19）。
-	// - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（`@http.get` / `@http.post` の `throws` に、まだ入れていない。`docs/vocab.md`「同梱する語彙」）。
+	// - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（`@http.get` / `@http.post` の `throws` に、まだ入れていない。docs/vocab.md「同梱する語彙」）。
 	// 指している設計: なし
 	Validation(t *testing.T)
 	// IntegrationPort は、要求 hozo.gohttp.Requirement.IntegrationPort: インテグレーションテストの口。
@@ -449,7 +449,7 @@ type Requirements interface {
 	// 決まりの全文: Requirement.Output の「補助」の「union の読み書き」、plugins/http/spec/http.hozo の Wire.ValueJSON
 	// 指している設計: なし
 	ScalarJSON(t *testing.T)
-	// Request は、要求 hozo.http.Wire.Request: request。
+	// Request は、要求 http.contracts.Wire.Request: request。
 	//
 	// | 部分 | 形 |
 	// |---|---|
@@ -460,7 +460,7 @@ type Requirements interface {
 	// | `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |
 	// | `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.ValueJSON）。フィールドの名前では包まない。`Content-Type: application/json` |
 	//
-	// `<名前>` は、デコレータの引数。省いていれば、フィールドの名前（`docs/vocab.md`「`http` の語彙」）。
+	// `<名前>` は、デコレータの引数。省いていれば、フィールドの名前（plugins/http/spec/http.hozo）。
 	//
 	// **request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**
 	//
@@ -475,7 +475,7 @@ type Requirements interface {
 	// 値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。
 	// 指している設計: なし
 	Request(t *testing.T)
-	// ValueJSON は、要求 hozo.http.Wire.ValueJSON: 値の JSON。
+	// ValueJSON は、要求 http.contracts.Wire.ValueJSON: 値の JSON。
 	//
 	// | 型 | JSON |
 	// |---|---|
@@ -498,7 +498,7 @@ type Requirements interface {
 	// 読む側は、知らないキーを無視する。
 	// 指している設計: なし
 	ValueJSON(t *testing.T)
-	// Union は、要求 hozo.http.Wire.Union: union。
+	// Union は、要求 http.contracts.Wire.Union: union。
 	//
 	// 決定 D399。union（`arms`）の値は、**アームの値の JSON を、そのまま**書く。どのアームかを言うキーは、足さない（リテラルの型のフィールドは、model の、ふつうのフィールドとして、書く）。
 	//
@@ -523,7 +523,7 @@ type Requirements interface {
 	// この節の細部は、決定 D674、D783 が決めた。
 	// 指している設計: なし
 	Union(t *testing.T)
-	// Success は、要求 hozo.http.Wire.Success: 成功の応答。
+	// Success は、要求 http.contracts.Wire.Success: 成功の応答。
 	//
 	// | 返す値 | ステータス | 本文 |
 	// |---|---|---|
@@ -534,7 +534,7 @@ type Requirements interface {
 	// - 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で断る（`go-http` は GOHTTP-16: docs/plugin-go-http.md「対象」）。
 	// 指している設計: なし
 	Success(t *testing.T)
-	// Failure は、要求 hozo.http.Wire.Failure: 失敗の応答。
+	// Failure は、要求 http.contracts.Wire.Failure: 失敗の応答。
 	//
 	// 本文は、どれも `Content-Type: application/json` の、例外の形:
 	//
@@ -557,9 +557,9 @@ type Requirements interface {
 	// - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.Output）。
 	// 指している設計: なし
 	Failure(t *testing.T)
-	// BeforeOp は、要求 hozo.http.Wire.BeforeOp: op を呼ぶ前の失敗。
+	// BeforeOp は、要求 http.contracts.Wire.BeforeOp: op を呼ぶ前の失敗。
 	//
-	// op を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`（`docs/vocab.md`「同梱する語彙」）で伝える。`value` は、その二つの引数: `{"message": string, "violations": [{"path": string, "constraint": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。
+	// op を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`で伝える。`value` は、その二つの引数: `{"message": string, "violations": [{"path": string, "constraint": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。
 	//
 	// | 場合 | `message` | `violations` |
 	// |---|---|---|
@@ -603,22 +603,22 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("hozo.gohttp.Requirement.ScalarJSON", func(t *testing.T) {
 		c.ScalarJSON(t)
 	})
-	t.Run("hozo.http.Wire.Request", func(t *testing.T) {
+	t.Run("http.contracts.Wire.Request", func(t *testing.T) {
 		c.Request(t)
 	})
-	t.Run("hozo.http.Wire.ValueJSON", func(t *testing.T) {
+	t.Run("http.contracts.Wire.ValueJSON", func(t *testing.T) {
 		c.ValueJSON(t)
 	})
-	t.Run("hozo.http.Wire.Union", func(t *testing.T) {
+	t.Run("http.contracts.Wire.Union", func(t *testing.T) {
 		c.Union(t)
 	})
-	t.Run("hozo.http.Wire.Success", func(t *testing.T) {
+	t.Run("http.contracts.Wire.Success", func(t *testing.T) {
 		c.Success(t)
 	})
-	t.Run("hozo.http.Wire.Failure", func(t *testing.T) {
+	t.Run("http.contracts.Wire.Failure", func(t *testing.T) {
 		c.Failure(t)
 	})
-	t.Run("hozo.http.Wire.BeforeOp", func(t *testing.T) {
+	t.Run("http.contracts.Wire.BeforeOp", func(t *testing.T) {
 		c.BeforeOp(t)
 	})
 }

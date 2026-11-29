@@ -29,6 +29,7 @@ type Manifest struct {
 	Wasm        string // プラグインの本体（WASM）のファイル。マニフェストのディレクトリからの相対パス（スラッシュ区切り）
 	Protocol    string
 	Vocabulary  []string     // マニフェストからの相対パス。省略時は []
+	Contracts   []string     // 約束の名前空間（docs/plugin-protocol.md「語彙のプラグイン」）: どの単位の対象にもならない。省略時は []
 	Transpilers []Transpiler // [[transpiler]]。書いた順。一つもなければ emit を持たない
 	Read        Read         // [read]。Namespaces が空でなければ、語彙のプラグイン
 	Import      Import
@@ -113,6 +114,7 @@ type rawManifest struct {
 	Command    toml.Primitive `toml:"command"`
 	Protocol   string         `toml:"protocol"`
 	Vocabulary []string       `toml:"vocabulary"`
+	Contracts  []string       `toml:"contracts"`
 	Transpiler []struct {
 		Name        string   `toml:"name"`
 		Language    *string  `toml:"language"`
@@ -184,9 +186,12 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 		errorf("MAN-4", "マニフェストに name がない")
 	}
 
-	m := &Manifest{Name: raw.Name, Protocol: raw.Protocol, Vocabulary: raw.Vocabulary}
+	m := &Manifest{Name: raw.Name, Protocol: raw.Protocol, Vocabulary: raw.Vocabulary, Contracts: raw.Contracts}
 	if m.Vocabulary == nil {
 		m.Vocabulary = []string{}
+	}
+	if m.Contracts == nil {
+		m.Contracts = []string{}
 	}
 	if meta.IsDefined("command") {
 		errorf("MAN-6", "マニフェストの command（子プロセスで起動するコマンド）は、なくなった。プラグインを WASM（WASI の、コマンドの形）にビルドして、wasm = \"<マニフェストのディレクトリからの、WASM のファイルの相対パス>\" と書く")

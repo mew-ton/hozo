@@ -1,4 +1,4 @@
-// Package validvocab は、標準の語彙 valid（docs/vocab.md「同梱する語彙」）の、言語に依らない読み解き（docs/plugin-valid.md）。
+// Package validvocab は、語彙 valid（plugins/valid/spec/valid.hozo）の、言語に依らない読み解き（docs/plugin-valid.md）。
 //
 // 仕様（ir.Program）から、scalar と、model のフィールドに付いた標準の制約を読み、書いたものの整合の検査（VALID-*。同「診断」）を返す。
 // 値一つを制約で確かめる関数（CheckLiteral。同「値一つを確かめる」）も、ここに置く。読むのは、仕様だけ: 単位にも、言語にも、依らない。

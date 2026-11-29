@@ -1,5 +1,6 @@
 [hozo]
 plugin_dirs = ["plugins"]
+vocabularies = ["db", "http", "valid"]
 
 [[emit]]
 namespace   = "a"

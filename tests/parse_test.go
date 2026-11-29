@@ -74,8 +74,6 @@ func docBlock(t *testing.T, doc, marker string) string {
 
 // TestDocsEmbedVocabulary は、語彙のファイルが、文書に書いた宣言の写しであることを確かめる（docs/vocab.md「同梱する語彙」:
 // 「ここに置く .hozo はそれを写したもの」）。文書が持ち主で、片方だけを直せばここで分かる。
-//   - vocab/db.hozo は、docs/vocab.md「`db` の読み書きのデコレータ」の全文と、バイト単位で同じ。
-//   - vocab/http.hozo は、docs/vocab.md「`http` の語彙」のブロック（「この部分」）を、そのまま含む。
 //   - vocab/prd.hozo（prd と、その下の actor、usecase、business）は、docs/vocab.md「設計の図の語彙」の全文と、
 //     バイト単位で同じ。
 func TestDocsEmbedVocabulary(t *testing.T) {
@@ -87,18 +85,6 @@ func TestDocsEmbedVocabulary(t *testing.T) {
 		}
 		return string(b)
 	}
-	t.Run("vocab/db.hozo", func(t *testing.T) {
-		block := docBlock(t, "../docs/vocab.md", "`vocab/db.hozo` の全文は次のとおり")
-		if got := read("../vocab/db.hozo"); got != block {
-			t.Errorf("vocab/db.hozo が、docs/vocab.md の全文と違う（文書に合わせる）:\n%s", firstDiff(block, got))
-		}
-	})
-	t.Run("vocab/http.hozo", func(t *testing.T) {
-		block := docBlock(t, "../docs/vocab.md", "`vocab/http.hozo` の、この部分は次のとおり")
-		if got := read("../vocab/http.hozo"); !strings.Contains(got, block) {
-			t.Errorf("vocab/http.hozo が、docs/vocab.md「`http` の語彙」のブロックを、そのままは含まない（文書に合わせる）:\n%s", block)
-		}
-	})
 	for _, name := range []string{"prd"} {
 		t.Run("vocab/"+name+".hozo", func(t *testing.T) {
 			block := docBlock(t, "../docs/vocab.md", "`vocab/"+name+".hozo` の全文は次のとおり")

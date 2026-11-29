@@ -13,7 +13,7 @@ import (
 
 // TestRequirements は、go-valid の要求を、仕様から作った口（govalidtest.RunRequirements）で走らせる: go-valid 自身の要求
 // （plugins/go-valid/spec/go-valid.hozo の hozo.govalid.Requirement）と、語彙 valid の、言語に依らない約束（plugins/valid/spec/valid.hozo の
-// hozo.valid.Constraint）の、ケースごとに一つ。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
+// valid.contracts.Constraint）の、ケースごとに一つ。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
 func TestRequirements(t *testing.T) {
 	govalidtest.RunRequirements(t, requirements{})
 }
@@ -47,7 +47,7 @@ func (requirements) Conditions(t *testing.T) { golden(t, "Conditions") }
 
 func (requirements) Violations(t *testing.T) { behave(t, "constraints", "TestModel") }
 
-// ---- 語彙 valid の、言語に依らない約束（hozo.valid.Constraint）
+// ---- 語彙 valid の、言語に依らない約束（valid.contracts.Constraint）
 
 func (requirements) Passes(t *testing.T) {
 	behave(t, "constraints", "TestScalarConstraints", "TestArrayCount")

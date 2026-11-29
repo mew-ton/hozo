@@ -407,13 +407,13 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **F16 予約語が、業務の言葉と当たる。** `signed(by: …)` は SYNTAX（`by`）。→ `sender`。相手の「取り消す」は `void` と書けない → `psp.release`。
 - **F17 「あれば置き換え、なければ入れる」効果がない。** `nullable` の `put` は、形の表では「あるものを置き換える」。→ `storefront.rememberOrder` と、理由を出す効果（`sayTryLater` など）は、空のときにも呼ぶ `put` として宣言した。検査器は、配線の行をまたいで状態の場合を追わないので、何も言わない。
 - **F18 配線が、二つの値を一度に運べない。** → 運ぶためだけの model（`shipping.Sealed`、`shipping.Dispatched`、`shipping.Progress`、`inventory.Allocation`）。
-- **F19 トランザクションの範囲を、仕様は言えない。** `hooks.paymentEvent` の `@db.transaction` は、六つの名前空間の表と、外部の呼び出し（`payment.release`）と、メールを含む。どの状態が同じ DB にあるかを言う宣言はない。入れ子（`fulfilment.acceptAndBegin`、`ordering.place`）の意味は、語彙の文書が決める（`docs/vocab.md`「`db` の read と効果」の `transaction`）。
+- **F19 トランザクションの範囲を、仕様は言えない。** `hooks.paymentEvent` の `@db.transaction` は、六つの名前空間の表と、外部の呼び出し（`payment.release`）と、メールを含む。どの状態が同じ DB にあるかを言う宣言はない。入れ子（`fulfilment.acceptAndBegin`、`ordering.place`）の意味は、語彙の文書が決める（`plugins/db/spec/db.hozo`「read と効果」の `transaction`）。
 - **F20 誰にも呼ばれない op の例外には、受け手がない。** `payment.prepayExpiring` は `throws psp.HoldExpired, http.NetworkError, http.ServerError`。検査器は何も言わない。
 - **F21 「外から呼ばれる入口」と `export` は、別のもの。** 時計で動く op（`ordering.expireUnpaid`）と、画面の操作の op は、`export` を持たない内部の op。入口であることは、デコレータ（`@clock.tick`、`@browser.page.interaction`）にしかない。操作の op のうち、ページのどのアームでもできるもの（`backoffice.onLogout`、`onRegisterCarrier`）は、印もない。
 
 ### 語彙
 
-- **F22 プラグインの語彙は、設計だけの段階では使えない。** 読まれるのは、単位の `transpilers` に書いたトランスパイラのプラグインの語彙だけ（`docs/vocab.md`「読み込み」）。単位のないプロジェクトで、`plugin_dirs` のプラグインの語彙を使うと RES-1。→ 語彙を、プロジェクトの仕様（`vocab/*.hozo`）として書いた。マニフェスト（継ぎ目の宣言など）は書いていない: 読む者がいないものは、確かめられない。
+- **F22 プラグインの語彙は、設計だけの段階では使えない。** 読まれるのは、単位の `transpilers` に書いたトランスパイラのプラグインの語彙だけ（`docs/vocab.md`「読み込み」）。単位のないプロジェクトで、`plugin_dirs` のプラグインの語彙を使うと RES-1。→ 語彙を、プロジェクトの仕様（`vocab/*.hozo`）として書いた。マニフェスト（継ぎ目の宣言など）は書いていない: 読む者がいないものは、確かめられない。 後で、設定の `[hozo].vocabularies` で読めるようになった（Q6）。
 - **F23 `http` の語彙に足りなかったもの。** パスの中の引数（`/orders/:key`）→ クエリにした。POST と GET のほかのメソッド → POST にした。外へ呼ぶときの、相手の場所、鍵、やり直しても二度起きないための識別子のヘッダ、待つ長さ → 書いていない。`@http.retry` は、金が動く呼び出しに、その識別子なしでは付けられないので、使っていない。
 - **F24 外へ呼ぶ HTTP は、相手の名前空間の op に `@http.post` を付けて書けた。こちらの入口と、相手の口が、同じ書き方になる。** `@http.post` の `outer throws`（前は、核の印 `@external`）が、呼ぶ側に `http.NetworkError` と `http.ServerError` を足す（`external/psp.hozo`、`external/carriergw.hozo`）。違いは、`hozo.toml` に単位があるかだけ。このサンプルには単位がないので、どれがこちらのサーバーかは、ディレクトリの名前と、この文書にしかない。
 - **F25 二度届く通知は、配線で書けた。届く順は、書けない。** `payment.seen` と分類 `Redelivery`、`payment.Securing`。「もう扱った」と記録する行と、扱う行が、一つのトランザクションに入ることは、F19 のとおり、仕様の外。
@@ -633,6 +633,8 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **(c) 出力のない単位を書ける**（`out` のない `[[emit]]`）。
 
 勧め: **(b)**。`docs/requirements.md`「モデルが先」の「設定なしの検査」と同じ向き。
+
+**決まった: (b)**（決定 D815、D819）。設定の `[hozo].vocabularies` に、プラグインの名前を書けば、単位がなくても、その語彙を読む。このサンプルは、語彙 `db`、`http`、`valid` を、そう読んでいる（`hozo.toml`）。
 
 ### Q7 概念の名前空間が、状態を持ってよいか
 

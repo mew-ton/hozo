@@ -2,7 +2,7 @@
 
 // Package gosqlite は go-sqlite が、生成したコードについて、満たし続けること。
 //
-// go-sqlite は、db の語彙（vocab/db.hozo）の付いた状態を、SQLite の表と、その上の読み書きにする。Go の基底 go（plugins/go/spec/go.hozo）に
+// go-sqlite は、db の語彙（plugins/db/spec/db.hozo）の付いた状態を、SQLite の表と、その上の読み書きにする。Go の基底 go（plugins/go/spec/go.hozo）に
 // 相乗りし、基底の状態の単位（<状態>State）を満たす型と、db.transaction の継ぎ目の実装を出す。期待する出力の実物は、サンプル
 // tests/samples/shop-server/ の gen/store/db.go。
 //

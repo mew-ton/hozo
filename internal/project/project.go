@@ -177,6 +177,10 @@ func LoadWith(opts Options) *Project {
 
 	// 入っているプラグインのマニフェストと、単位のトランスパイラの解決（docs/plugin-protocol.md「探索」、docs/config.md「単位」）
 	diags = append(diags, p.resolveUnits(hostplugin.SearchEnv{PluginPath: opts.PluginPath, Home: opts.Home})...)
+	// 約束の名前空間（語彙を読むプラグインの、マニフェストの contracts）は、どの単位の対象にもならない（docs/config.md「単位の対象」）
+	for _, pl := range p.vocabularyPlugins() {
+		p.Config.Contracts = append(p.Config.Contracts, pl.Manifest.Contracts...)
+	}
 
 	// 2. 読み込みと解析（docs/vocab.md「読み込み」、docs/grammar.md）
 	var files []*ast.File
@@ -259,20 +263,35 @@ func (p *Project) ManifestPath(pl *hostplugin.Plugin) string {
 	return p.relPath(pl.ManifestPath())
 }
 
-// vocabularyPlugins は、語彙を読むプラグイン（docs/vocab.md「読み込み」）: 使うプラグインと、設定の [hozo].vocabularies に名前を書いた
-// プラグイン（入っているもの。なければ CFG-27 は resolveUnits が返す）。名前の辞書順で、同じプラグインは一度だけ。
+// vocabularyPlugins は、語彙を読むプラグイン（docs/vocab.md「読み込み」）: 使うプラグインと、使うトランスパイラが requires_vocabulary に
+// 書いた名前空間を読み解く、語彙のプラグインのうち、語彙を配るもの（入っているもの。なければ CFG-25 は resolveUnits が返す）と、設定の [hozo].vocabularies に
+// 名前を書いたプラグイン（入っているもの。なければ CFG-27 は resolveUnits が返す）。名前の辞書順で、同じプラグインは一度だけ。
 func (p *Project) vocabularyPlugins() []*hostplugin.Plugin {
 	out := p.usedPlugins()
 	seen := map[*hostplugin.Plugin]bool{}
 	for _, pl := range out {
 		seen[pl] = true
 	}
+	add := func(pl *hostplugin.Plugin) {
+		if pl != nil && pl.Manifest != nil && !seen[pl] {
+			seen[pl] = true
+			out = append(out, pl)
+		}
+	}
+	for i := range p.Units {
+		for _, t := range p.Units[i].Transpilers {
+			for _, ns := range t.Decl.RequiresVocabulary {
+				for _, pl := range p.Plugins {
+					if pl.Manifest != nil && pl.Manifest.Reads(ns) && len(pl.Manifest.Vocabulary) > 0 {
+						add(pl)
+					}
+				}
+			}
+		}
+	}
 	if p.Config != nil {
 		for _, name := range p.Config.Hozo.Vocabularies {
-			if pl := p.pluginNamed(name); pl != nil && pl.Manifest != nil && !seen[pl] {
-				seen[pl] = true
-				out = append(out, pl)
-			}
+			add(p.pluginNamed(name))
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

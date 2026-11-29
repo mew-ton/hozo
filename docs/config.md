@@ -17,7 +17,7 @@ hozoc 本体は、特定の言語を知らない。どの言語のコードも�
 [hozo]                              # 全体の設定。省略できる
 sources      = ["**/*.hozo"]        # ルートからの glob。既定はこの一つ。各単位の out の下と、plugin_dirs の下は常に除く（隠しディレクトリは除かない）
 plugin_dirs  = ["plugins"]          # プラグインを探すディレクトリ（docs/plugin-protocol.md「探索」）。ルートからの相対パス。既定は []
-vocabularies = ["acme"]             # 語彙を読むプラグインの名前（docs/vocab.md「読み込み」）。既定は []
+vocabularies = ["acme"]             # 語彙を読むプラグインの名前（`docs/vocab.md`「読み込み」）。既定は []
 max_bindings = 5                    # WIRE-6 の閾値（docs/check.md「配線」）。既定はそこに書いた値
 
 [options.go]                        # トランスパイラ go への、プロジェクト全体のオプション（「オプション」）
@@ -163,6 +163,7 @@ CFG-26 を出すのは、デコレータの適用が、次のすべてに当た�
 
 つまり、単位はその `namespace` とすべての子孫を対象にする。ただし、別の単位が子孫の名前空間を `namespace` に書いていれば、その子孫と、その下のすべては、祖先の単位の対象から外れる。
 
+- **約束の名前空間は、どの単位の対象にもならない**（決定 D819）: 語彙を読むプラグイン（`docs/vocab.md`「読み込み」）が、マニフェストの `contracts` に書いた名前空間と、その下は、上の手続きによらず、対象にする単位がない（`namespace = "http"` の単位は、`http.contracts` を出力しない。`namespace = "http.contracts"` と書いた単位も、何も出力しない）。
 - どの単位の対象にもならない名前空間は出力せず、エラーにもしない（人の操作や外部のシステムのように、コードを生成しない部分をモデルに含められる。`docs/requirements.md`「モデルが先」）。検査は出力しない名前空間にも同じに掛かる。
 - **単位の `namespace` には、宣言を持つどの名前空間も書ける。** `state` も `op` も持たない、型だけの名前空間（共有の型）も、語彙の名前空間（`docs/vocab.md`「語彙の名前空間」）も書ける。型だけの名前空間の単位は、基底がその型を出すだけの単位になる（`transpilers = ["go"]`）。書けない名前空間を定めていた CFG-8 は欠番（「診断」）。
 - 単位 U での名前空間 N の出力先 Dir(U, N) は、`U.out` に、`U.namespace` から N までのセグメントをパスにして足したもの（N が `U.namespace` 自身なら `U.out`、`namespace = "server"` の単位での `server.admin` なら `<out>/admin`）。トランスパイラは、U での N のファイルを Dir(U, N) の下に置く（そこでないパスを返せば PLG-1。`docs/plugin-protocol.md`「emit」）。

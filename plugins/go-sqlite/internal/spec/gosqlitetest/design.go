@@ -4,7 +4,7 @@ package gosqlitetest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gosqlite.Requirement、hozo.db.Storage のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gosqlite.Requirement、db.contracts.Storage のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// Output は、要求 hozo.gosqlite.Requirement.Output: 出力するファイル。
@@ -69,7 +69,7 @@ type Requirements interface {
 	Tables(t *testing.T)
 	// Storing は、要求 hozo.gosqlite.Requirement.Storing: しまい方。
 	//
-	// 表の model のフィールドは、**しまい方**のデコレータ（`docs/vocab.md`「`db` の表と、しまい方」）を、**ちょうど一つ**持つ。一つもないか、二つ以上あれば GOSQL-16。`CREATE TABLE` の列の型と、列の値の読み書きは、このデコレータで決まる。**しまい方は、フィールドの型から当てない**: 型が言っているのは値の形で、どうしまうかではない（`string` を文字列の列にも、JSON の列にもしまえる）。フィールドの型は、しまい方に合うかどうかを確かめるのに使い、合わなければ GOSQL-17（`string` のフィールドに `@db.int`）。
+	// 表の model のフィールドは、**しまい方**のデコレータ（plugins/db/spec/db.hozo「表と、しまい方」）を、**ちょうど一つ**持つ。一つもないか、二つ以上あれば GOSQL-16。`CREATE TABLE` の列の型と、列の値の読み書きは、このデコレータで決まる。**しまい方は、フィールドの型から当てない**: 型が言っているのは値の形で、どうしまうかではない（`string` を文字列の列にも、JSON の列にもしまえる）。フィールドの型は、しまい方に合うかどうかを確かめるのに使い、合わなければ GOSQL-17（`string` のフィールドに `@db.int`）。
 	//
 	// | しまい方 | SQLite の列の型 | 列の値 | 合うフィールドの型（scalar は元の核の型で見る。どれも、その省略可能を含む） |
 	// |---|---|---|---|
@@ -323,7 +323,7 @@ type Requirements interface {
 	// | `db` を直に使う人のコード | `Conn` を通していない |
 	// | ほかの保存先の実装（人がメモリの上に書いた単位など） | DB ではない |
 	//
-	// - **入れ子**（トランザクションの中の op が、`@db.transaction` の付いた op を呼ぶ。同じ `db`。内側が、別の名前空間の op でも同じ）: 内側は、新しいトランザクションを始めずに、外側のものの中に SAVEPOINT を置く（決定 D800。意味の持ち主は `docs/vocab.md`「`db` の read と効果」の `transaction`）。確定するのは、いちばん外側。内側が失敗すれば、内側がしたことだけが取り消される（`ROLLBACK TO`）。その失敗がいちばん外側の op の失敗になれば、すべてが取り消される。内側の失敗を、途中のデコレータが吸収して（`catches … recovers`）、外側が成功したときは、内側がしたことは残らず、外側の残りだけが確定する。
+	// - **入れ子**（トランザクションの中の op が、`@db.transaction` の付いた op を呼ぶ。同じ `db`。内側が、別の名前空間の op でも同じ）: 内側は、新しいトランザクションを始めずに、外側のものの中に SAVEPOINT を置く（決定 D800。意味の持ち主は plugins/db/spec/db.hozo「read と効果」の `transaction`）。確定するのは、いちばん外側。内側が失敗すれば、内側がしたことだけが取り消される（`ROLLBACK TO`）。その失敗がいちばん外側の op の失敗になれば、すべてが取り消される。内側の失敗を、途中のデコレータが吸収して（`catches … recovers`）、外側が成功したときは、内側がしたことは残らず、外側の残りだけが確定する。
 	// - 別の `db` の `DbSeams` を入れ子にすれば、`db` ごとに別のトランザクションになる（二つを一緒に確定する仕組みは、ない）。
 	// - トランザクションの分離のしかたは、`BeginTx(ctx, nil)`（ドライバの既定）。
 	// - **継ぎ目が掛かるのは、op の持ち主の名前空間の出力**（`plugins/go/spec/go.hozo` の `Requirement.Seams` の「内側のフォルダと、別の名前空間」）で、これは変わらない: 別の名前空間 M の op を呼ぶ側（N）は、M の op の継ぎ目を持たない。名前空間をまたぐのは、トランザクションそのもの（`ctx` が運ぶ `*sql.Tx`）だけ。N の `@db.transaction` の op が M の op を呼べば、M の表のメソッドは、N の継ぎ目が始めたトランザクションで文を実行し、M の op が自分の `@db.transaction` を持っていれば、M の継ぎ目は、その中に SAVEPOINT を置く（入れ子）。
@@ -504,7 +504,7 @@ type Requirements interface {
 	// 決まりの全文: 約束は plugins/db/spec/db.hozo の Storage.Atomic、SQLite での実現は Requirement.Transaction の「入れ子」
 	// 指している設計: なし
 	NestedRollback(t *testing.T)
-	// Match は、要求 hozo.db.Storage.Match: 条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。
+	// Match は、要求 db.contracts.Storage.Match: 条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。
 	//
 	// | 列の型 | 引数の型 | 合う行 |
 	// |---|---|---|
@@ -519,7 +519,7 @@ type Requirements interface {
 	// このケースの細部は、決定 D96 が決めた。
 	// 指している設計: なし
 	Match(t *testing.T)
-	// Atomic は、要求 hozo.db.Storage.Atomic: すべて起きるか、どれも起きない。`@db.transaction` を付けた op が DB にすることは、一つのトランザクションで起きる。
+	// Atomic は、要求 db.contracts.Storage.Atomic: すべて起きるか、どれも起きない。`@db.transaction` を付けた op が DB にすることは、一つのトランザクションで起きる。
 	//
 	// **約束は、呼ばれ方によらない**: その op が失敗すれば、その op が DB にしたことは、どれも残らない。
 	//
@@ -570,10 +570,10 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("hozo.gosqlite.Requirement.NestedRollback", func(t *testing.T) {
 		c.NestedRollback(t)
 	})
-	t.Run("hozo.db.Storage.Match", func(t *testing.T) {
+	t.Run("db.contracts.Storage.Match", func(t *testing.T) {
 		c.Match(t)
 	})
-	t.Run("hozo.db.Storage.Atomic", func(t *testing.T) {
+	t.Run("db.contracts.Storage.Atomic", func(t *testing.T) {
 		c.Atomic(t)
 	})
 }

@@ -1,15 +1,19 @@
 # 語彙のプラグイン db のマニフェスト（決定 D817。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
-# 標準の語彙 db の、言語にも保存先にも依らない決まり（docs/plugin-db.md）を確かめる。トランスパイラは、提供しない: ファイルを出さず、
+# 語彙 db の、言語にも保存先にも依らない決まり（docs/plugin-db.md）を確かめる。トランスパイラは、提供しない: ファイルを出さず、
 # 単位の transpilers に書く名前を持たない。
 name     = "db"
 wasm     = "plugin.wasm"
 protocol = "0.27"
 
-# 語彙 db の、言語にも保存先にも依らない約束（保存の上の約束）の仕様。設定の [hozo].vocabularies に db と書いたプロジェクトだけが、読む
-# （docs/vocab.md「読み込み」）。語彙の宣言（デコレータ）は、ここにはない: hozoc に同梱の vocab/db.hozo
+# 語彙 db のファイル: 宣言（デコレータ）と解説（名前空間 db）と、実装するトランスパイラが満たす約束（名前空間 db.contracts）。
+# 読むのは、db を requires_vocabulary に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に db と書いたプロジェクト
+# （docs/vocab.md「読み込み」）
 vocabulary = ["spec/db.hozo"]
+# 約束の名前空間: どの単位の対象にもならない（単位の namespace = "db" が、下の名前空間も対象にしても、出力されない。
+# docs/config.md「単位の対象」）
+contracts  = ["db.contracts"]
 
-# 読み解くのは、標準の語彙 db。頼まれるのは、仕様のどこかに db のデコレータが付いているとき（docs/plugin-protocol.md
+# 読み解くのは、語彙 db。頼まれるのは、仕様のどこかに db のデコレータが付いているとき（docs/plugin-protocol.md
 # 「語彙のプラグイン」）。出力の単位は、要らない
 [read]
 namespaces = ["db"]

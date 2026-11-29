@@ -7,7 +7,7 @@
 ほかのことの持ち主（決定 D816）:
 
 - 生成する Go のコード（ハンドラ、補助）、オプション、制約の検査、インテグレーションテストの口: `plugins/go-http/spec/go-http.hozo` の要求 `hozo.gohttp.Requirement`。
-- 通信の上の形（request と応答の形。言語に依らない約束）: `plugins/http/spec/http.hozo` の分類 `hozo.http.Wire`。go-http の単体テストが、これも満たす。
+- 通信の上の形（request と応答の形。言語に依らない約束）: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`。go-http の単体テストが、これも満たす。
 - `http` の語彙の使い方の検査（HTTP-*）: `docs/plugin-http.md`「対象」「診断」。
 - マニフェスト: `plugins/go-http/hozo-plugin.toml`。
 - 診断（GOHTTP-*）の ID と条件と重さ: `spec/diagnostics/go-http.hozo`（「診断」）。

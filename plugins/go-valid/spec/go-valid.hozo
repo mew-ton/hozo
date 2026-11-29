@@ -1,10 +1,10 @@
 // go-valid 自身の要求（決定 D807、D818）。名前空間 hozo.govalid。**持ち主は、このファイル**: go-valid が出す Go のコード（確かめる関数 Validate）の
 // 形と振る舞いは、ここのケースの説明が言う。制約が、どの値を通すか（言語に依らない約束）は、語彙 valid の約束で、持ち主は
-// plugins/valid/spec/valid.hozo の分類 hozo.valid.Constraint。go-valid のほかのことの持ち主は、docs/plugin-go-valid.md「この文書が決めること」が
+// plugins/valid/spec/valid.hozo の分類 valid.contracts.Constraint。go-valid のほかのことの持ち主は、docs/plugin-go-valid.md「この文書が決めること」が
 // 並べる。
 //
 // plugins/go-valid/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/go-valid/internal/spec/govalidtest の
-// Requirements と RunRequirements）を作る: ここの hozo.govalid.Requirement と、語彙 valid の約束 hozo.valid.Constraint（設定の vocabularies で
+// Requirements と RunRequirements）を作る: ここの hozo.govalid.Requirement と、語彙 valid の約束 valid.contracts.Constraint（設定の vocabularies で
 // 読む）の、ケースごとに一つ。満たすのは、go-valid の単体テスト（plugins/go-valid/internal/govalid/requirements_test.go）。go-valid を使う人は、
 // これらのテストを書かない。振る舞いを足すか変えるときは、先に、ここのケースを直す。
 // ケースの説明が、ファイルの名前なしに Requirement.<ケース> と書けば、このファイルのケース。Go の基底のケースは、plugins/go/spec/go.hozo を前に書く。
@@ -12,7 +12,7 @@
 /**
  * go-valid が、生成したコードについて、満たし続けること。
  *
- * go-valid は、valid の語彙（vocab/valid.hozo）の制約を確かめる Go の関数を出す、標準の検証のトランスパイラ。Go の基底 go
+ * go-valid は、valid の語彙（plugins/valid/spec/valid.hozo）の制約を確かめる Go の関数を出す、標準の検証のトランスパイラ。Go の基底 go
  * （plugins/go/spec/go.hozo）に相乗りする。ほかの相乗りが使う規則の写しは、公開の plugin/govalid（docs/packages.md）。期待する出力の実物は、
  * サンプル tests/samples/shop-server/ の gen/type/validate.go と gen/server/inner/validate.go。
  *
@@ -126,7 +126,7 @@ namespace hozo.govalid {
     /**
      * 制約の条件の、Go の式。
      *
-     * どの制約が、何に付けられるかの持ち主は `docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `hozo.valid.Constraint`。このケースは、その条件を、Go の式にしたもの。
+     * どの制約が、何に付けられるかの持ち主は `docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
      *
      * | `valid` | 条件（違反のとき真） | 元の型 |
      * |---|---|---|
@@ -139,7 +139,7 @@ namespace hozo.govalid {
      *
      * - 「元の型」は、`docs/plugin-valid.md`「制約」の言うもの。
      * - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.Passes` の表のもの。
-     * - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない。使われていれば GOVALID-5。`valid` は、語彙の名前空間なので、仕様からは、足せない（`docs/vocab.md`「語彙の名前空間」。RES-8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 D463）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
+     * - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない。使われていれば GOVALID-5。`valid` は、語彙の名前空間なので、仕様からは、足せない（docs/vocab.md「語彙の名前空間」。RES-8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 D463）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
      */
     Conditions;
 

@@ -185,7 +185,7 @@ func wantVocabularyDiagnostics(t *testing.T, out, code string, lines []string) {
 // 使っていれば（HTTP-5。plugins/http/spec/http.hozo の Wire.Union）、hozoc build --no-emit が、本物の語彙のプラグイン http の診断を、
 // 位置と一緒に出して、0 でない終了コードで終わる。
 func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
-	root, lines := vocabularyProject(t, "httpvocab", "http5", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\n")
+	root, lines := vocabularyProject(t, "httpvocab", "http5", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n")
 	var stdout, stderr bytes.Buffer
 	code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr)
 	if code != 1 {
@@ -194,7 +194,7 @@ func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
 	wantVocabularyDiagnostics(t, stderr.String(), "HTTP-5", lines)
 
 	// http の語彙を、正しく使っている仕様（plugin/httpvocab の入力 namespaces）は、単位がなくても、通る
-	root, _ = vocabularyProject(t, "httpvocab", "http5", "[hozo]\nsources = [\"*.hozo\"]\n")
+	root, _ = vocabularyProject(t, "httpvocab", "http5", "[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n")
 	ok, err := os.ReadFile(filepath.Join("..", "plugin", "httpvocab", "testdata", "namespaces", "app.hozo"))
 	if err != nil {
 		t.Fatal(err)
@@ -238,7 +238,7 @@ func TestVocabularyDiagnosticsBeforeEmit(t *testing.T) {
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-valid は、同じ診断を、自分では返さない。
 // docs/plugin-go-valid.md「診断」）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestValidVocabularyDiagnostics(t *testing.T) {
-	root, lines := vocabularyProject(t, "validvocab", "valid1", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\n")
+	root, lines := vocabularyProject(t, "validvocab", "valid1", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n")
 	var stdout, stderr bytes.Buffer
 	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 1 {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
@@ -251,7 +251,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 		t.Fatal(err)
 	}
 	clean := t.TempDir()
-	for name, data := range map[string][]byte{"app.hozo": ok, "hozo.toml": []byte("[hozo]\nsources = [\"*.hozo\"]\n")} {
+	for name, data := range map[string][]byte{"app.hozo": ok, "hozo.toml": []byte("[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n")} {
 		if err := os.WriteFile(filepath.Join(clean, name), data, 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -288,7 +288,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-sqlite は、同じ診断を、自分では返さない。
 // docs/plugin-go-sqlite.md「診断」）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestDBVocabularyDiagnostics(t *testing.T) {
-	root, lines := vocabularyProject(t, "dbvocab", "db6", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\n")
+	root, lines := vocabularyProject(t, "dbvocab", "db6", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n")
 	var stdout, stderr bytes.Buffer
 	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 1 {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
@@ -301,7 +301,7 @@ func TestDBVocabularyDiagnostics(t *testing.T) {
 		t.Fatal(err)
 	}
 	clean := t.TempDir()
-	for name, data := range map[string][]byte{"app.hozo": ok, "hozo.toml": []byte("[hozo]\nsources = [\"*.hozo\"]\n")} {
+	for name, data := range map[string][]byte{"app.hozo": ok, "hozo.toml": []byte("[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n")} {
 		if err := os.WriteFile(filepath.Join(clean, name), data, 0o644); err != nil {
 			t.Fatal(err)
 		}

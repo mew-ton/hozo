@@ -1,4 +1,4 @@
-// Package dbvocab は、標準の語彙 db（docs/vocab.md「`db` の語彙」）の、言語にも保存先にも依らない読み解き（docs/plugin-db.md）。
+// Package dbvocab は、語彙 db（plugins/db/spec/db.hozo）の、言語にも保存先にも依らない読み解き（docs/plugin-db.md）。
 //
 // 仕様（ir.Program）の名前空間一つから、表の状態、表の model の列、db のデコレータを付けた read と効果を読み、書いたものの
 // 整合の検査（DB-*。同「診断」）を返す。しまい方（列に、どうしまうか）は、読まない: 語彙を出すプラグインが読む。読むのは、仕様だけ: 単位にも、言語にも、保存先にも、依らない。
@@ -20,7 +20,7 @@ import (
 // Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。plugins/db/hozo-plugin.toml）。
 const Namespace = "db"
 
-// 語彙のデコレータの FQN（docs/vocab.md「`db` の語彙」）。
+// 語彙のデコレータの FQN（plugins/db/spec/db.hozo）。
 const (
 	Table       = "db.table"
 	Text        = "db.text"

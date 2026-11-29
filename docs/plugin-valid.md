@@ -6,9 +6,9 @@
 
 ほかのことの持ち主（決定 D818）:
 
-- 制約が、どの値を通すかと、違反の名前、形式（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `hozo.valid.Constraint`。
+- 制約が、どの値を通すかと、違反の名前、形式（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。
 - マニフェスト: `plugins/valid/hozo-plugin.toml`。
-- 語彙の宣言（五つのデコレータ）: `docs/vocab.md`「同梱する語彙」。
+- 語彙の宣言（五つのデコレータ）: `plugins/valid/spec/valid.hozo`。
 - 診断（VALID-*）の ID と条件と重さ: `spec/diagnostics/valid.hozo`（「診断」）。
 - ある言語への出し方（確かめる関数の形）: その言語のトランスパイラ（Go は `plugins/go-valid/spec/go-valid.hozo`）。
 
