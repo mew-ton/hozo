@@ -180,7 +180,7 @@ func (r *Reading) TableOf(state string) *TableState { return r.byState[state] }
 func (r *Reading) ModelOf(model string) *Model { return r.byModel[model] }
 
 func (r *Reading) errorf(code, at, format string, args ...any) {
-	r.Errors = append(r.Errors, plugin.Diagnostic{Code: code, At: at, Message: fmt.Sprintf(format, args...)})
+	r.Errors = append(r.Errors, plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)})
 }
 
 // Check は、仕様 p の、すべての名前空間の読み解きの診断（DB-*。docs/plugin-db.md「診断」）。順は、名前空間の IR の順、その中は
@@ -190,11 +190,11 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 		return nil
 	}
 	var out []plugin.Diagnostic
-	seen := map[plugin.Diagnostic]bool{}
+	seen := map[[3]string]bool{}
 	for i := range p.Namespaces {
 		for _, d := range ReadNamespace(p, p.Namespaces[i].Name).Errors {
-			if !seen[d] {
-				seen[d] = true
+			if k := plugin.DiagnosticKey(d); !seen[k] {
+				seen[k] = true
 				out = append(out, d)
 			}
 		}

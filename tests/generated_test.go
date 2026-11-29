@@ -17,9 +17,10 @@ import (
 // 名前空間 hozo.compiler（ユースケース）の出力（入口、内側の inner）と、名前空間 hozo.cli（コマンドの行）の出力（入口、go-cli の cli）。
 var generatedDirs = []string{"internal/gen/hozo/compiler", "internal/gen/hozo/cli", "internal/gen/hozo/lsp/server"}
 
-// irDir は、IR の型（plugins/language/spec/ir.hozo の名前空間 language.ir。hozo.toml の四つ目の単位）の置き場。生成物（types.go、doc.go）
-// の隣に、手で書いたファイルも置いてある: 生成物は、置き場の一覧（.hozoc-outputs.json）が並べるファイルと、一覧そのものだけ。
-const irDir = "ir"
+// mixedDirs は、生成物の隣に、手で書いたファイルも置いてある置き場: IR の型（plugins/language/spec/ir.hozo の language.ir。hozo.toml の
+// 四つ目の単位）の ir と、プラグインとのやり取りの形（同 plugin.hozo の language.plugin。五つ目の単位）の plugin。そこでは、生成物は、
+// 置き場の一覧（.hozoc-outputs.json）が並べるファイルと、一覧そのものだけ。
+var mixedDirs = []string{"ir", "plugin"}
 
 // TestGeneratedUpToDate は、コミットされた internal/gen/hozo/compiler/** と internal/gen/hozo/cli/**（spec/cli.hozo から）と、
 // internal/gen/hozo/lsp/server/**（spec/lsp.hozo の、言語サーバー自身の要求から）が、仕様から遅れていないこと
@@ -74,8 +75,8 @@ func TestGeneratedUpToDate(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// ir は、置き場（irDir）なので、足さない: hozoc build が、生成物だけを書く
-	for _, dir := range []string{"plugin", "plugins", "runtime"} {
+	// ir と plugin は、置き場（mixedDirs）なので、足さない: hozoc build が、生成物だけを書く
+	for _, dir := range []string{"plugins", "runtime"} {
 		if err := os.Symlink(filepath.Join(repo, dir), filepath.Join(root, dir)); err != nil {
 			t.Skipf("シンボリックリンクを作れない: %v", err)
 		}
@@ -88,7 +89,9 @@ func TestGeneratedUpToDate(t *testing.T) {
 	}
 
 	compareGenerated(t, repo, root, generatedDirs, "spec/cli.hozo")
-	compareMixed(t, repo, root, irDir, "plugins/language/spec/ir.hozo")
+	for _, dir := range mixedDirs {
+		compareMixed(t, repo, root, dir, "plugins/language/spec/")
+	}
 	// 置き場の外には、何も書き出さない
 	for p := range readTree(t, filepath.Join(root, "internal")) {
 		inPlace := false

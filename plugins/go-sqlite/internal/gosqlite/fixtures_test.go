@@ -127,8 +127,8 @@ func ours(t *testing.T, views []*ir.View) []*ir.View {
 }
 
 // request は、hozoc が go-sqlite に送る emit の要求（docs/plugin-protocol.md「emit」）。
-func request(view *ir.View) *plugin.EmitRequest {
-	return &plugin.EmitRequest{Protocol: ir.Version, Direction: "emit", Transpiler: TranspilerName, View: view}
+func request(view *ir.View) *plugin.TranspileRequest {
+	return &plugin.TranspileRequest{Protocol: ir.Version, Transpiler: TranspilerName, View: view}
 }
 
 // result は、いくつかの View の出力を集めたもの。
@@ -171,7 +171,7 @@ func emitFixture(t *testing.T, name string) (root string, res result) {
 	root = newRoot(t)
 	res = emitViews(t, root, ours(t, loadViews(t, name)))
 	for _, d := range res.errors {
-		t.Errorf("診断 %s（%s）: %s", d.Code, d.At, d.Message)
+		t.Errorf("診断 %s（%s）: %s", d.Code, ir.Val(d.At), d.Message)
 	}
 	if t.Failed() {
 		t.FailNow()
@@ -183,7 +183,7 @@ func emitFixture(t *testing.T, name string) (root string, res result) {
 func warningsText(ws []plugin.Warning) string {
 	var b strings.Builder
 	for _, w := range ws {
-		b.WriteString(w.At + "\t" + w.Message + "\n")
+		b.WriteString(ir.Val(w.At) + "\t" + w.Message + "\n")
 	}
 	return b.String()
 }
@@ -192,7 +192,7 @@ func warningsText(ws []plugin.Warning) string {
 func errorsText(ds []plugin.Diagnostic) string {
 	var b strings.Builder
 	for _, d := range ds {
-		b.WriteString(d.Code + "\t" + d.At + "\t" + d.Message + "\n")
+		b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
 	}
 	return b.String()
 }
@@ -388,7 +388,7 @@ func baseFiles(t *testing.T, root string, views []*ir.View) map[string]string {
 	bin := basePlugin(t)
 	files := map[string]string{}
 	for _, v := range views {
-		req, err := ir.Marshal((&plugin.EmitRequest{Protocol: ir.Version, Direction: "emit", Transpiler: v.Config.Base, View: v}).Batch())
+		req, err := ir.Marshal((&plugin.TranspileRequest{Protocol: ir.Version, Transpiler: v.Config.Base, View: v}).Batch())
 		if err != nil {
 			t.Fatal(err)
 		}

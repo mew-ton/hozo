@@ -212,7 +212,7 @@ func TestDiagnostics(t *testing.T) {
 				if d.Code != fx.code {
 					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
 				}
-				b.WriteString(d.Code + "\t" + d.At + "\t" + d.Message + "\n")
+				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
 			}
 			compareTree(t, fx.name, map[string]string{"errors.txt": b.String()})
 		})
@@ -225,7 +225,7 @@ func TestDiagnosticPositions(t *testing.T) {
 		_, diags := emitViews(t, newRoot(t), loadViews(t, name))
 		set := map[string]bool{}
 		for _, d := range diags {
-			set[d.At] = true
+			set[ir.Val(d.At)] = true
 		}
 		return set
 	}
@@ -337,7 +337,7 @@ func TestHandler(t *testing.T) {
 	if _, err := h.Emit(request(view, "go")); !errors.Is(err, plugin.ErrUnsupported) {
 		t.Errorf("知らない transpiler の err = %v, want ErrUnsupported", err)
 	}
-	if _, err := h.Emit(&plugin.EmitRequest{Transpiler: TranspilerName}); err == nil {
+	if _, err := h.Emit(&plugin.TranspileRequest{Transpiler: TranspilerName}); err == nil {
 		t.Error("View のない要求で、エラーにならない")
 	}
 	if _, err := h.Import(&plugin.ImportRequest{}); err != plugin.ErrUnsupported {

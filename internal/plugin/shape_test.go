@@ -20,7 +20,7 @@ func TestEmitBatchShape(t *testing.T) {
 		// 知らない項目は、どの階層でも無視する
 		`{"outputs":[{"results":[],"future":1}],"future":{"x":1}}`,
 	} {
-		if err := checkShape([]byte(in), &sdk.EmitBatchResponse{}); err != nil {
+		if err := checkShape([]byte(in), &sdk.EmitResponse{}); err != nil {
 			t.Errorf("%s: %v", in, err)
 		}
 	}
@@ -43,7 +43,7 @@ func TestEmitBatchShape(t *testing.T) {
 		`"x"`:  "応答がオブジェクトでない",
 		`null`: "応答がオブジェクトでない",
 	} {
-		err := checkShape([]byte(in), &sdk.EmitBatchResponse{})
+		err := checkShape([]byte(in), &sdk.EmitResponse{})
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want %q", in, err, want)
 		}
@@ -70,7 +70,7 @@ func TestEmitShape(t *testing.T) {
 		`{"files":[],"warnings":[],"errors":[{"severity":"fatal","code":"X-1","message":"m"}]}`,
 	}
 	for _, in := range ok {
-		if err := checkShape([]byte(wrapResult(in)), &sdk.EmitBatchResponse{}); err != nil {
+		if err := checkShape([]byte(wrapResult(in)), &sdk.EmitResponse{}); err != nil {
 			t.Errorf("%s: %v", in, err)
 		}
 	}
@@ -101,7 +101,7 @@ func TestEmitShape(t *testing.T) {
 		`{"files":[],"warnings":[],"errors":[{"code":"X-1"}]}`:   "errors[0] に message がない",
 	}
 	for in, want := range ng {
-		err := checkShape([]byte(wrapResult(in)), &sdk.EmitBatchResponse{})
+		err := checkShape([]byte(wrapResult(in)), &sdk.EmitResponse{})
 		if err == nil || !strings.Contains(err.Error(), "outputs[0].results[0]") || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want %q", in, err, want)
 		}
@@ -166,7 +166,7 @@ func TestRunResponseShape(t *testing.T) {
 	result := func(fields map[string]any) map[string]any {
 		return map[string]any{"mode": "echo", "outputs": []any{map[string]any{"results": []any{fields}}}}
 	}
-	var emit sdk.EmitBatchResponse
+	var emit sdk.EmitResponse
 	err := run(map[string]any{"mode": "echo", "unknown": 1}, &emit)
 	var mo *MalformedOutputError
 	if !errors.Is(err, ErrMalformedOutput) || !errors.As(err, &mo) || mo.ExitCode != 0 || !strings.Contains(err.Error(), "outputs がない") {
@@ -175,7 +175,7 @@ func TestRunResponseShape(t *testing.T) {
 	if err := run(result(map[string]any{"files": []any{}, "warnings": "none"}), &emit); !errors.Is(err, ErrMalformedOutput) {
 		t.Errorf("emit, 型が違う: err = %v", err)
 	}
-	emit = sdk.EmitBatchResponse{}
+	emit = sdk.EmitResponse{}
 	err = run(result(map[string]any{"future": 1, "warnings": []any{},
 		"files":  []any{map[string]any{"path": "gen/a.txt", "content": "hi", "mode": "0644"}},
 		"select": map[string]any{"roots": []any{"a.f"}}}), &emit)

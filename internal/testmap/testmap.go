@@ -42,7 +42,7 @@ func Parse(file sdk.File, transpiler string, files map[string]bool) (*sdk.TestMa
 	if json.Unmarshal(raw, &items) != nil {
 		return nil, errors.New("tests が配列でない")
 	}
-	out := &sdk.TestMap{Tests: make([]sdk.TestEntry, 0, len(items))}
+	out := &sdk.TestMap{Tests: make([]sdk.RequiredTest, 0, len(items))}
 	seen := map[string]bool{}
 	for i, item := range items {
 		where := fmt.Sprintf("tests[%d]", i)
@@ -50,7 +50,7 @@ func Parse(file sdk.File, transpiler string, files map[string]bool) (*sdk.TestMa
 		if isNull(item) || json.Unmarshal(item, &el) != nil {
 			return nil, fmt.Errorf("%s がオブジェクトでない", where)
 		}
-		var entry sdk.TestEntry
+		var entry sdk.RequiredTest
 		for _, f := range []struct {
 			key string
 			dst *string
@@ -101,13 +101,13 @@ func lineRange(raw json.RawMessage) (sdk.LineRange, bool) {
 	if err1 != nil || err2 != nil || start < 1 || start > end {
 		return sdk.LineRange{}, false
 	}
-	return sdk.LineRange{Start: int(start), End: int(end)}, true
+	return sdk.LineRange{Start: int64(int(start)), End: int64(int(end))}, true
 }
 
 // Test は、求めるテスト一つ: どのトランスパイラの対応表の、どのテストか。
 type Test struct {
 	Transpiler string
-	sdk.TestEntry
+	sdk.RequiredTest
 }
 
 // Label は、テストを名指す文字列 `<トランスパイラの名前>: <テストの名前>`（spec/cli.hozo の confirmTests）。
@@ -152,7 +152,7 @@ func Match(tests []Test, covered []sdk.CoveredFile) []Status {
 // overlaps は、ranges のどれかが、範囲 r と、一行でも重なるか。
 func overlaps(ranges []sdk.LineRange, r sdk.LineRange) bool {
 	for _, x := range ranges {
-		if x.Start <= r.End && r.Start <= x.End {
+		if int(x.Start) <= int(r.End) && int(r.Start) <= int(x.End) {
 			return true
 		}
 	}

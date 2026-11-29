@@ -461,7 +461,7 @@ func blockedComposition(t *testing.T) {
 		t.Errorf("files = %s, want gen/app/http.go だけ（口と、対応表は、出さない）", paths)
 	}
 	const want = "名前空間 app の、テストの中の組み立てを作れないので、インテグレーションテストの口（apptest/http.go）を出さない: 名前空間 other を出力する、基底 go の単位が、二つ以上ある"
-	if warnings[0].At != "app" || warnings[0].Message != want {
+	if ir.Val(warnings[0].At) != "app" || warnings[0].Message != want {
 		t.Errorf("warning = %+v, want At が app、文面が %q", warnings[0], want)
 	}
 	// 応答でも、warning（コードは、hozoc が PLUGIN を付ける: docs/plugin-go-http.md「診断」）で、errors は、ない
@@ -616,7 +616,7 @@ func incompleteHTTPCasesDoNotCompile(t *testing.T) {
 func httpCaseDir(t *testing.T) {
 	views := loadViews(t, "gohttp21")
 	_, diags, _ := emitViews(t, newRoot(t), views)
-	if len(diags) != 1 || diags[0].Code != codeHTTPTestDir || diags[0].At != "n.first" {
+	if len(diags) != 1 || diags[0].Code != codeHTTPTestDir || ir.Val(diags[0].At) != "n.first" {
 		t.Errorf("診断 = %+v, want n.first の GOHTTP-21 が一つ（m は、基底が GO-4 を返す）", diags)
 	}
 	if _, diags, _ = emitViews(t, "", noModule(views)); len(diags) != 0 {

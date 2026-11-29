@@ -34,7 +34,7 @@ func TestParse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []sdk.TestEntry{
+	want := []sdk.RequiredTest{
 		{Name: "x.one/OK", File: "gen/x/xtest/leaves.go", Lines: sdk.LineRange{Start: 9, End: 10}},
 		{Name: "x.Stage/Draft", File: "gen/x/xtest/classify.go", Lines: sdk.LineRange{Start: 4, End: 4}},
 	}
@@ -86,7 +86,7 @@ func TestParse(t *testing.T) {
 // 突き合わせ（spec/cli.hozo の confirmTests の手順の 5）。
 func TestMatch(t *testing.T) {
 	test := func(transpiler, name, file string, first, last int) Test {
-		return Test{Transpiler: transpiler, TestEntry: sdk.TestEntry{Name: name, File: file, Lines: sdk.LineRange{Start: first, End: last}}}
+		return Test{Transpiler: transpiler, RequiredTest: sdk.RequiredTest{Name: name, File: file, Lines: sdk.LineRange{Start: int64(first), End: int64(last)}}}
 	}
 	tests := []Test{
 		test("go", "x.one/OK", "gen/x/xtest/leaves.go", 9, 10),

@@ -54,7 +54,7 @@ func golden(t *testing.T, req string) {
 			}
 			// warning は出さない: db の語彙のデコレータを付けていない read と効果は、仕様を書いた人が、中身を人が書くと選んだもの
 			for _, w := range res.warnings {
-				t.Errorf("warning を返した（%s）: %s", w.At, w.Message)
+				t.Errorf("warning を返した（%s）: %s", ir.Val(w.At), w.Message)
 			}
 			compareTree(t, fx.name, got)
 			// 決定性: もう一度、別のルート（同じモジュールのパス）で出力しても、同じバイト列
@@ -212,7 +212,7 @@ func TestDiagnostics(t *testing.T) {
 			}
 			// 診断を返すとき、warning は返さない（表の状態が一つもないことの warning は、GOSQL-29 のときは出さない）
 			for _, w := range res.warnings {
-				t.Errorf("warning を返した（%s）: %s", w.At, w.Message)
+				t.Errorf("warning を返した（%s）: %s", ir.Val(w.At), w.Message)
 			}
 			for _, d := range res.errors {
 				if d.Code != fx.code {

@@ -798,5 +798,31 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision800.D827)
     @adr.proposed
     D836;
+
+    /**
+     * プラグインとのやり取りの、Go の型と口を、仕様（language.plugin）から、基底 go で出す。Go の SDK（パッケージ plugin）は、二つの層に
+     * なる: (1) やり取りの形（生成物）: 要求と応答の型と、頼みごとの口 Leaves（頼みごと一つが、要求の全体を受けて、応答の全体を返す）。
+     * (2) プラグインが書く口（手書き）: Handler と Run。Run が、Leaves を満たして、emit の要求を、出力ごと、トランスパイラごとにばらし、
+     * Handler を呼ぶ。型の名前は、仕様の名前に合わせる: 要求の全体が EmitRequest、応答の全体が EmitResponse、トランスパイラ一つの
+     * 答えが TranspilerResult、対応表の一行が RequiredTest。手書きの、一回分の頼みは、TranspileRequest。
+     *
+     * @adr.context 仕様 language.plugin が書いているのは、JSON の形（要求の全体）と、四つの頼みごと。手で書いた SDK は、その上に、
+     * 「出力一つ、トランスパイラ一つ」の口を持ち、プラグイン 9 つとサンプルは、その口で書かれている。名前は、ずれていた: SDK の
+     * EmitRequest は、一回分の頼みで、要求の全体は EmitBatch だった。
+     * @adr.consequence プラグインの書き方は、変わらない（型の名前だけが変わる）。出力をばらす処理と、「答えは、出力ごとに独立」
+     * （docs/plugin-protocol.md「起動」）は、SDK の一か所に残る。SDK が、やり取りの形と食い違えば、コンパイルで分かる（Run が、
+     * Leaves を満たす）。型は、基底の出力の形になる: 診断の at は、省略可能な項目なので、ポインタ（値どうしの == は、番地の比べに
+     * なるので、同じ診断かは、DiagnosticKey で比べる）。空の at は、JSON に出ない（前は "at": ""。文書は、省けると言っていた）。
+     * 診断の severity は、項目から、なくなる（文書は「見ない」と言い、仕様には、なかった）。置き場は、ルートの plugin/ のまま:
+     * なくすのは、共有のライブラリを、持ち主のプラグインへ移すとき。
+     * @adr.alternative プラグインが、Leaves を直に書く: 手書きの口は、なくなるが、出力を回す処理と、Spec と OutputView を合わせる処理を、
+     *   すべてのプラグインが持つ
+     * @adr.alternative 仕様から、頼みごと（op）を外して、型だけを出す: 生成物は単純になるが、頼みごとが四つあることが、仕様から、なくなる
+     * @adr.alternative 仕様の model の名前を、SDK の名前（EmitBatch など）に変える: プラグインのコードは変わらないが、仕様の名前が、
+     *   docs/plugin-protocol.md の言い方（emit の要求、emit の応答）から、ずれる
+     */
+    @adr.amends(hozo.decisions.Decision800.D831)
+    @adr.proposed
+    D837;
   }
 }

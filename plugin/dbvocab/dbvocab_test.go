@@ -54,7 +54,7 @@ func TestDiagnostics(t *testing.T) {
 				if d.Code != code {
 					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, code, d.Message)
 				}
-				b.WriteString(d.Code + "\t" + d.At + "\t" + d.Message + "\n")
+				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
 			}
 			path := filepath.Join("testdata", name, "expected", "errors.txt")
 			want, err := os.ReadFile(path)
@@ -196,10 +196,10 @@ func TestUnreadable(t *testing.T) {
 		for i := range p.Namespaces {
 			r := ReadNamespace(p, p.Namespaces[i].Name)
 			for _, d := range r.Errors {
-				if x := r.Reads[d.At]; x != nil {
+				if x := r.Reads[ir.Val(d.At)]; x != nil {
 					reads++
 				}
-				if x := r.Effects[d.At]; x != nil {
+				if x := r.Effects[ir.Val(d.At)]; x != nil {
 					effects++
 				}
 			}
@@ -212,8 +212,8 @@ func TestUnreadable(t *testing.T) {
 	p := &loadSpec(t, "db6").Program
 	r := ReadNamespace(p, "app")
 	for _, d := range r.Errors {
-		if x := r.Reads[d.At]; x == nil || x.OK {
-			t.Errorf("DB-6 を返した read %s が、OK", d.At)
+		if x := r.Reads[ir.Val(d.At)]; x == nil || x.OK {
+			t.Errorf("DB-6 を返した read %s が、OK", ir.Val(d.At))
 		}
 	}
 }

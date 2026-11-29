@@ -44,16 +44,19 @@ var (
 	// genDirs は、ルートの仕様からの生成物の置き場（hozo.toml の三つの単位の out）。三つ目は、言語サーバー自身の要求
 	// （spec/lsp.hozo の hozo.lsp.server.Requirement）の、テストの入れ物の口。はじめの二つは spec/cli.hozo から: 名前空間 hozo.compiler
 	// （ユースケース）の出力（入口、内側の inner）と、名前空間 hozo.cli（コマンドの行）の出力（入口、go-cli の cli）。
-	// 四つ目は、IR の型（plugins/language/spec/ir.hozo の名前空間 language.ir）で、置き場は ir。
-	genDirs = []string{filepath.Join("internal", "gen", "hozo", "compiler"), filepath.Join("internal", "gen", "hozo", "cli"), filepath.Join("internal", "gen", "hozo", "lsp", "server"), "ir"}
+	// 四つ目は、IR の型（plugins/language/spec/ir.hozo の名前空間 language.ir）で、置き場は ir。五つ目は、プラグインとのやり取りの形
+	// （plugins/language/spec/plugin.hozo の名前空間 language.plugin）で、置き場は plugin。
+	genDirs = []string{filepath.Join("internal", "gen", "hozo", "compiler"), filepath.Join("internal", "gen", "hozo", "cli"), filepath.Join("internal", "gen", "hozo", "lsp", "server"), "ir", "plugin"}
 	// mixed は、置き場のうち、手で書いたファイルも置いてあるもの（ir: 生成した types.go と doc.go のほかは、手で書いた、型を引く関数と
 	// テスト）。そこでは、生成物は、置き場の一覧（.hozoc-outputs.json）が並べるファイルと、一覧そのものだけ: ほかのファイルには、触れない。
-	mixed = map[string]bool{"ir": true}
+	// plugin も同じ: 生成物（要求と応答の型 types/、頼みごとの口 ops.go、テストの入れ物 plugintest/）のほかは、手で書いた SDK と、
+	// その下のパッケージ（golang/ など）。
+	mixed = map[string]bool{"ir": true, "plugin": true}
 	// inputs は一時ディレクトリに写すファイル。ほかに、仕様のファイル（spec/ の下の、すべての .hozo）を、すべて写す（specFiles）。
 	inputs = []string{"spec/cli.hozo", "hozo.toml", "go.mod", "go.sum"}
 	// links は一時ディレクトリにシンボリックリンクで足すディレクトリ（プラグインの置き場と、生成物の vet が要るパッケージ）。
-	// ir は、置き場なので、足さない（hozoc が、生成物を書く。手で書いたファイルは、その後に、複製する）。
-	links = []string{"plugin", "plugins", "runtime"}
+	// ir と plugin は、置き場なので、足さない（hozoc が、生成物を書く。手で書いたファイルは、その後に、複製する）。
+	links = []string{"plugins", "runtime"}
 	// plugins は、spec/cli.hozo の出力に使うプラグイン（hozo.toml の単位の transpilers。plugins/ の下の名前）。生成の前に、WASM に
 	// ビルドする: マニフェストの wasm は plugin.wasm（plugins/go/hozo-plugin.toml）。
 	plugins = []string{"go", "go-valid", "go-cli", "go-design"}

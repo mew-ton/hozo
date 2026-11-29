@@ -182,7 +182,7 @@ func TestDependencyRules(t *testing.T) {
 					}
 				}
 				// 公開のパッケージは internal/ にも、hozoc の側のパッケージにも依存しない
-				if public := map[string]bool{"ir": true, "plugin": true, "plugin/golang": true, "plugin/govalid": true, "plugin/httpvocab": true, "plugin/dbvocab": true, "plugin/validvocab": true, "plugin/languagevocab": true, "runtime": true, "vocab": true}; public[pkg] && !public[dep] {
+				if public := map[string]bool{"ir": true, "plugin": true, "plugin/types": true, "plugin/plugintest": true, "plugin/golang": true, "plugin/govalid": true, "plugin/httpvocab": true, "plugin/dbvocab": true, "plugin/validvocab": true, "plugin/languagevocab": true, "runtime": true, "vocab": true}; public[pkg] && !public[dep] {
 					t.Errorf("公開のパッケージ %s が %s を import している", pkg, dep)
 				}
 			}

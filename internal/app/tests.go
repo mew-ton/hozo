@@ -63,10 +63,10 @@ func (a *App) MatchTests(ctx context.Context, in compiler.CoverageInput, checked
 		case testmap.Ran:
 			result.Ran = append(result.Ran, t.Label())
 		case testmap.NotRun:
-			missing = append(missing, testsDiagnostic("TESTS-1", t.File, t.Lines.Start,
-				fmt.Sprintf("求めるテスト %s が、走っていない（カバレッジが、%s の %d〜%d 行目を、実行済みと言っていない）", t.Label(), t.File, t.Lines.Start, t.Lines.End)))
+			missing = append(missing, testsDiagnostic("TESTS-1", t.File, int(t.Lines.Start),
+				fmt.Sprintf("求めるテスト %s が、走っていない（カバレッジが、%s の %d〜%d 行目を、実行済みと言っていない）", t.Label(), t.File, int(t.Lines.Start), int(t.Lines.End))))
 		case testmap.Unmeasured:
-			missing = append(missing, testsDiagnostic("TESTS-1", t.File, t.Lines.Start,
+			missing = append(missing, testsDiagnostic("TESTS-1", t.File, int(t.Lines.Start),
 				fmt.Sprintf("求めるテスト %s が、走ったと確かめられない（カバレッジが、ファイル %s を測っていない）", t.Label(), t.File)))
 		}
 	}
@@ -182,7 +182,7 @@ func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPl
 				fmt.Sprintf("基底のプラグイン %s は、カバレッジを読めない（マニフェストの [coverage] enabled が true でない）", pg.Name)))
 			continue
 		}
-		req := sdk.CoverageRequest{Protocol: hostplugin.Protocol, Direction: "coverage", Coverage: sdk.File{Path: abs, Content: string(content)}, Outputs: outputs[pg.Name]}
+		req := sdk.CoverageRequest{Protocol: hostplugin.Protocol, Coverage: sdk.File{Path: abs, Content: string(content)}, Outputs: outputs[pg.Name]}
 		for f := range files[pg.Name] {
 			req.Files = append(req.Files, f)
 		}

@@ -42,7 +42,7 @@ var _ plugin.Handler = Handler{}
 
 // Emit は View.viewer の名前空間の ratelimit.go を作る。診断（GORATE-*）があれば Files は空で、Errors にそれを入れる。
 // 要求の transpiler が [TranspilerName] でなければ plugin.ErrUnsupported（code "unsupported"）。
-func (h Handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
+func (h Handler) Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req == nil || req.View == nil {
 		return nil, fmt.Errorf("emit: request has no view")
 	}
@@ -65,7 +65,7 @@ func (Handler) Coverage(*plugin.CoverageRequest) (*plugin.CoverageResponse, erro
 // Emit は、要求の View の出力 (U, N) の ratelimit.go を作る。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
 // 対象（自分が宣言した継ぎ目）が一つもなければ、ファイルを出さない。診断があれば、ファイルは返さない。誤り（error）を返すのは、
 // 利用者の仕様の誤りではないとき（View が欠けている、生成したコードを整形できない、型の置き場がない）。
-func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
+func Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
@@ -96,17 +96,17 @@ func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 		e.checkNames()
 	}
 	if len(e.errs) > 0 {
-		return &plugin.EmitResponse{Errors: e.errs}, nil
+		return &plugin.TranspilerResult{Errors: e.errs}, nil
 	}
 	if len(e.mine) == 0 {
-		return &plugin.EmitResponse{}, nil
+		return &plugin.TranspilerResult{}, nil
 	}
 
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
 			// 基底のオプション module がない。報告するのは基底（GO-8。docs/plugin-go.md「診断」）で、ここは何も出さない
-			return &plugin.EmitResponse{}, nil
+			return &plugin.TranspilerResult{}, nil
 		}
 		return nil, fmt.Errorf("emit: 名前空間 %s の出力先 %q の import パスを求められない: %w", view.Viewer, view.Config.Dir, err)
 	}
@@ -115,7 +115,7 @@ func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &plugin.EmitResponse{Files: []plugin.File{{Path: path.Join(layout.Dir, FileName), Content: content}}}, nil
+	return &plugin.TranspilerResult{Files: []plugin.File{{Path: path.Join(layout.Dir, FileName), Content: content}}}, nil
 }
 
 // emitter は一つの出力 (U, N) の ratelimit.go を作る状態。
@@ -128,7 +128,7 @@ type emitter struct {
 }
 
 func (e *emitter) errorf(code, at, format string, args ...any) {
-	e.errs = append(e.errs, plugin.Diagnostic{Code: code, At: at, Message: fmt.Sprintf(format, args...)})
+	e.errs = append(e.errs, plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)})
 }
 
 // generate は ratelimit.go の内容を作る。import の名前と、局所の名前が避ける名前を決めるために、二度作る（基底と同じ。

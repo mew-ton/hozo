@@ -854,8 +854,8 @@
         }
       },
       "required": [
-        "protocol",
         "direction",
+        "protocol",
         "coverage",
         "files",
         "outputs"
@@ -1104,18 +1104,10 @@
         },
         "message": {
           "type": "string"
-        },
-        "severity": {
-          "enum": [
-            "error",
-            "warning"
-          ],
-          "type": "string"
         }
       },
       "required": [
         "code",
-        "at",
         "message"
       ],
       "type": "object"
@@ -1388,50 +1380,6 @@
         }
       ]
     },
-    "EmitBatch": {
-      "additionalProperties": false,
-      "description": "direction \"emit\" の要求（docs/plugin-protocol.md「emit」）。spec は仕様（一度だけ）、outputs はプラグインが受け持つ出力。",
-      "properties": {
-        "direction": {
-          "const": "emit"
-        },
-        "outputs": {
-          "items": {
-            "$ref": "#/$defs/EmitOutput"
-          },
-          "type": "array"
-        },
-        "protocol": {
-          "const": "0.30"
-        },
-        "spec": {
-          "$ref": "#/$defs/Spec"
-        }
-      },
-      "required": [
-        "protocol",
-        "direction",
-        "spec",
-        "outputs"
-      ],
-      "type": "object"
-    },
-    "EmitBatchResponse": {
-      "additionalProperties": false,
-      "description": "\"emit\" の応答（docs/plugin-protocol.md「emit」）。outputs は、要求の outputs と、同じ数、同じ順。",
-      "properties": {
-        "outputs": {
-          "items": {
-            "$ref": "#/$defs/OutputResult"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "outputs"
-      ],
-      "type": "object"
-    },
     "EmitOutput": {
       "additionalProperties": false,
       "description": "emit の要求の outputs の要素（docs/plugin-protocol.md「emit」）。transpilers は、その出力で頼むトランスパイラの名前。",
@@ -1452,32 +1400,47 @@
       ],
       "type": "object"
     },
+    "EmitRequest": {
+      "additionalProperties": false,
+      "description": "direction \"emit\" の要求（docs/plugin-protocol.md「emit」）。spec は仕様（一度だけ）、outputs はプラグインが受け持つ出力。",
+      "properties": {
+        "direction": {
+          "const": "emit"
+        },
+        "outputs": {
+          "items": {
+            "$ref": "#/$defs/EmitOutput"
+          },
+          "type": "array"
+        },
+        "protocol": {
+          "const": "0.30"
+        },
+        "spec": {
+          "$ref": "#/$defs/Spec"
+        }
+      },
+      "required": [
+        "direction",
+        "protocol",
+        "spec",
+        "outputs"
+      ],
+      "type": "object"
+    },
     "EmitResponse": {
       "additionalProperties": false,
-      "description": "トランスパイラ一つの、出力一つへの答え（docs/plugin-protocol.md「emit」の応答の results の要素）。errors が一つでもあれば書き出さない。",
+      "description": "\"emit\" の応答（docs/plugin-protocol.md「emit」）。outputs は、要求の outputs と、同じ数、同じ順。",
       "properties": {
-        "errors": {
+        "outputs": {
           "items": {
-            "$ref": "#/$defs/Diagnostic"
-          },
-          "type": "array"
-        },
-        "files": {
-          "items": {
-            "$ref": "#/$defs/File"
-          },
-          "type": "array"
-        },
-        "warnings": {
-          "items": {
-            "$ref": "#/$defs/Warning"
+            "$ref": "#/$defs/OutputResult"
           },
           "type": "array"
         }
       },
       "required": [
-        "files",
-        "warnings"
+        "outputs"
       ],
       "type": "object"
     },
@@ -1832,8 +1795,8 @@
         }
       },
       "required": [
-        "protocol",
         "direction",
+        "protocol",
         "format",
         "files"
       ],
@@ -2580,7 +2543,7 @@
       "properties": {
         "results": {
           "items": {
-            "$ref": "#/$defs/EmitResponse"
+            "$ref": "#/$defs/TranspilerResult"
           },
           "type": "array"
         }
@@ -2828,6 +2791,48 @@
         }
       ]
     },
+    "ReadRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "const": "read"
+        },
+        "protocol": {
+          "const": "0.30"
+        },
+        "spec": {
+          "$ref": "#/$defs/Spec"
+        }
+      },
+      "required": [
+        "direction",
+        "protocol",
+        "spec"
+      ],
+      "type": "object"
+    },
+    "ReadResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "errors": {
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/Warning"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "errors",
+        "warnings"
+      ],
+      "type": "object"
+    },
     "RecordAtom": {
       "additionalProperties": false,
       "properties": {
@@ -2941,6 +2946,27 @@
         "keeps"
       ],
       "type": "string"
+    },
+    "RequiredTest": {
+      "additionalProperties": false,
+      "description": "対応表のテスト一つ（docs/plugin-protocol.md「テストの対応表」）。lines は、始まりの行と終わりの行。",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "lines": {
+          "$ref": "#/$defs/LineRange"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "file",
+        "lines"
+      ],
+      "type": "object"
     },
     "ReturnStmt": {
       "additionalProperties": false,
@@ -3304,34 +3330,13 @@
       ],
       "type": "object"
     },
-    "TestEntry": {
-      "additionalProperties": false,
-      "description": "対応表のテスト一つ（docs/plugin-protocol.md「テストの対応表」）。lines は、始まりの行と終わりの行。",
-      "properties": {
-        "file": {
-          "type": "string"
-        },
-        "lines": {
-          "$ref": "#/$defs/LineRange"
-        },
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "name",
-        "file",
-        "lines"
-      ],
-      "type": "object"
-    },
     "TestMap": {
       "additionalProperties": false,
       "description": "テストの対応表（docs/plugin-protocol.md「テストの対応表」）。emit の応答の files に足すファイル hozo-tests.\u003cトランスパイラの名前\u003e.json の中身。",
       "properties": {
         "tests": {
           "items": {
-            "$ref": "#/$defs/TestEntry"
+            "$ref": "#/$defs/RequiredTest"
           },
           "type": "array"
         }
@@ -3438,6 +3443,35 @@
         "of",
         "from",
         "to"
+      ],
+      "type": "object"
+    },
+    "TranspilerResult": {
+      "additionalProperties": false,
+      "description": "トランスパイラ一つの、出力一つへの答え（docs/plugin-protocol.md「emit」の応答の results の要素）。errors が一つでもあれば書き出さない。",
+      "properties": {
+        "errors": {
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "type": "array"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/File"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/Warning"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "files",
+        "warnings"
       ],
       "type": "object"
     },
@@ -3832,7 +3866,6 @@
         }
       },
       "required": [
-        "at",
         "message"
       ],
       "type": "object"

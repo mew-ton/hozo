@@ -59,7 +59,7 @@ func helper(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := "gen/x/xtest/leaves.go"
-	want := []plugin.TestEntry{
+	want := []plugin.RequiredTest{
 		{Name: "x.one/OK", File: file, Lines: plugin.LineRange{Start: 9, End: 10}},
 		{Name: "x.one/NotFound", File: file, Lines: plugin.LineRange{Start: 13, End: 16}},
 		{Name: "x.two/OK/GET /a b", File: file, Lines: plugin.LineRange{Start: 25, End: 25}},

@@ -13,7 +13,7 @@ spec/                  hozoc 自身の仕様（cli.hozo。docs/cli.md）と、�
 Makefile               build / generate（「自己生成の手順」）/ vet / test
 cmd/hozoc/             CLI の main。app.App の Ops()（実装を compiler.New に渡したもの）と app.Presenter を、生成した cli.Main に渡すだけ
 ir/                    IR の型（公開）
-plugin/                Go 向けプラグイン SDK（公開）。testdata/ に、二つの SDK のテストが読む表
+plugin/                Go 向けプラグイン SDK（公開）。要求と応答の型（types/）、頼みごとの口（ops.go）、そのテストの入れ物（plugintest/）は、仕様から生成したもの。testdata/ に、二つの SDK のテストが読む表
 plugin/golang/         Go の基底の形の規則: 置き場、名前、型、op の形（公開）
 plugin/govalid/        go-valid の形の規則: どの型が Validate を持つか（公開）
 plugin/httpvocab/      語彙 http の、言語に依らない読み解き: 経路、通信に出る union、使い方の検査（公開）
@@ -110,7 +110,9 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `internal/tools/tmgrammar` | `internal/syntax/token` |
 | `internal/tools/selfgen` | — |
 | `ir` | `runtime` |
-| `plugin` | `ir` |
+| `plugin` | `ir`、`plugin/types` |
+| `plugin/types` | `ir`、`runtime` |
+| `plugin/plugintest` | `plugin`、`runtime` |
 | `plugin/golang` | `ir`、`plugin` |
 | `plugin/govalid` | `ir`、`plugin/validvocab` |
 | `plugin/httpvocab` | `ir`、`plugin`、`plugin/languagevocab`、`plugin/validvocab` |
@@ -152,7 +154,7 @@ Go のパッケージごとの、このモジュールの中で import してい
 
 - `internal/` は `cmd/hozoc` と `internal/` の中からだけ使う。例外は、リポジトリをまたぐテストのパッケージ `tests` だけ（テストのファイルから `internal/app`、`internal/project` などを import する。`tests` にテストでないファイルはない）。
 - プラグインが使えるのは `ir`、`plugin`、`plugin/golang`、`plugin/govalid`、`plugin/httpvocab`、`plugin/validvocab`、`plugin/dbvocab`、`plugin/languagevocab`、`runtime`（と、自分のディレクトリの下のパッケージ）。テスト用のプラグインも同じ。別のプラグインのパッケージは import しない: 相乗りが基底やほかの相乗りの形を知るのは、公開の SDK（`plugin/golang`、`plugin/govalid`）を通してだけ（`docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
-- 公開のパッケージ（`ir`、`plugin`、`plugin/golang`、`plugin/govalid`、`plugin/httpvocab`、`plugin/validvocab`、`plugin/dbvocab`、`runtime`、`vocab`）は `internal/` に依存しない。
+- 公開のパッケージ（`ir`、`plugin`、`plugin/types`、`plugin/plugintest`、`plugin/golang`、`plugin/govalid`、`plugin/httpvocab`、`plugin/validvocab`、`plugin/dbvocab`、`runtime`、`vocab`）は `internal/` に依存しない。
 - **hozoc 本体（`cmd/hozoc` と `internal/` のパッケージ。生成物 `internal/gen/` を除く）は、特定の言語の出力のコードを持たない。** `plugin/golang`、`plugin/govalid`、`plugins/` を import しない（言語を知るのはプラグインだけ。`docs/plugin-protocol.md`「この文書が決めること」）。語彙ごとの決まりも、持たない: `plugin/httpvocab`、`plugin/validvocab` を import しない（語彙の決まりを知るのは、語彙のプラグインと、その語彙を出すトランスパイラだけ。同「語彙のプラグイン」）。`runtime` を import するのは、生成物だけ。
 - 解析（`internal/project`）は、プラグインの `emit` を起動しない。応答のファイルを集めて書き出すのは `internal/app`。言語サーバーは `internal/project` までで、プラグインの起動（`emit`）を行わない。
 - `internal/sema` は設定（`internal/config`）に依存しない。設定に関わる検査は `internal/config`、`internal/check`、`internal/project` が行う（「`internal/config`」）。
@@ -219,43 +221,50 @@ TS の SDK は、ない（決定 D415 で、外した）。
 
 ### `plugin`（公開）
 
-プラグインの SDK。JSON の形は `docs/plugin-protocol.md`「要求と応答」で、型はそれを写す。
+プラグインの SDK。二つの層から成る（決定 D837）。
+
+- **やり取りの形**（生成物）: 要求と応答の型（`types/`。`plugin.EmitRequest` などの名前でも使える）と、頼みごとの口 `Leaves`（`ops.go`）、そのテストの入れ物（`plugintest/`）。仕様 `plugins/language/spec/plugin.hozo`（名前空間 `language.plugin`）から、基底 `go` が出す（ルートの `hozo.toml` の五つ目の単位）。JSON の形は `docs/plugin-protocol.md`「要求と応答」。頼みごと一つが、要求の全体を受けて、応答の全体を返す。
+- **プラグインが書く口**（手書き）: `Handler`、`Reader`、`Run`。`Run` が、やり取りの口（`Leaves`）を満たして、`emit` の要求を、出力ごと、トランスパイラごとにばらし、`Handler` を呼ぶ。
+
+型は、基底の出力の形: 省略可能な項目はポインタ（診断の `At` は `*string`。`ir.Opt` / `ir.Val`）、整数は `int64`、要求の `direction` は、Go の項目を持たない（決まった値として、読み書きが確かめる）。診断を、同じかどうかで比べるときは、値どうしの `==` ではなく、`DiagnosticKey`（`At` がポインタなので、`==` は番地の比べになる）。
 
 ```go
+// プラグインが書く口（手書き）
 type Handler interface {
-    Emit(req *EmitRequest) (*EmitResponse, error)   // トランスパイラ一つが、出力一つに答える。要求の outputs と transpilers の並びは、Run が回す
+    Emit(req *TranspileRequest) (*TranspilerResult, error)   // トランスパイラ一つが、出力一つに答える。要求の outputs と transpilers の並びは、Run が回す
     Import(req *ImportRequest) (*ImportResponse, error)
     Coverage(req *CoverageRequest) (*CoverageResponse, error)
 }
-type EmitRequest struct { Protocol string; Direction string; Transpiler string; View *ir.View }   // Emit の一回の呼び出し: 頼まれたトランスパイラの名前と、出力一つの View（Run が、要求の spec と、出力の view を合わせて作る）
-type EmitResponse struct { Files []File; Warnings []Warning; Errors []Diagnostic }                // トランスパイラ一つの答え（応答の results の要素）
-// やり取りの JSON の形（docs/plugin-protocol.md「emit」）。プラグインの書き手は、触らない（Run が読み書きする）。hozoc が、要求を作るのに使う
-type EmitBatch struct { Protocol string; Direction string; Spec *ir.Spec; Outputs []EmitOutput }
-func NewEmitBatch(views []*ir.View, transpilers [][]string) *EmitBatch   // 同じ仕様の View の並びと、View ごとに頼むトランスパイラの名前から、要求を作る（spec は、最初の View のもの）
-type EmitOutput struct { Transpilers []string; View *ir.OutputView }
-type EmitBatchResponse struct { Outputs []OutputResult }
-type OutputResult struct { Results []EmitResponse }
+type TranspileRequest struct { Protocol string; Transpiler string; View *ir.View }   // Emit の一回の呼び出し: 頼まれたトランスパイラの名前と、出力一つの View（Run が、要求の spec と、出力の view を合わせて作る）
+type Reader interface { Read(req *ReadRequest) (*ReadResponse, error) }   // 語彙のプラグイン（docs/plugin-protocol.md「語彙のプラグイン」「read」）。Handler が、Reader も満たしていれば、Run が、direction "read" で呼ぶ
+func ReadOnly(r Reader) Handler                                    // read だけを実装するプラグインの Handler（emit、import、coverage は ErrUnsupported）
+
+// やり取りの形（生成物。plugins/language/spec/plugin.hozo）。プラグインの書き手が触るのは、答えの型（TranspilerResult、File、Warning、Diagnostic など）だけ
+type Leaves interface {                                            // 頼みごとの口。Run が、Handler で満たす
+    ReadVocabulary(ctx context.Context, req ReadRequest) (ReadResponse, error)
+    Emit(ctx context.Context, req EmitRequest) (EmitResponse, error)
+    Coverage(ctx context.Context, req CoverageRequest) (CoverageResponse, error)
+    Import(ctx context.Context, req ImportRequest) (ImportResponse, error)
+}
+// EmitRequest（spec と outputs）、EmitOutput、EmitResponse、OutputResult、TranspilerResult、ReadRequest、ReadResponse、CoverageRequest、
+// CoverageResponse、CoveredFile、LineRange、ImportRequest、ImportResponse、File、Warning、Diagnostic、Refusal、TestMap、RequiredTest
+
+// 手書きの補助
+func NewEmitRequest(views []*ir.View, transpilers [][]string) *EmitRequest   // 同じ仕様の View の並びと、View ごとに頼むトランスパイラの名前から、要求を作る（spec は、最初の View のもの）
+func NewReadRequest(spec *ir.Spec) *ReadRequest
+func (r *TranspileRequest) Batch() *EmitRequest                    // この一回の呼び出しだけを頼む要求（テストで、標準入出力から動かすとき）。応答は SingleResult で読む
+func SingleResult(data []byte) (*TranspilerResult, error)
+func DiagnosticKey(d Diagnostic) [3]string                         // 診断を、同じかどうかで比べる鍵（code、at、message）
 func OpsWith(view *ir.View, decorator string) []string             // view.viewer の op のうち、単位の対象（View.InUnit）で、そのデコレータ（FQN。via も見る）が付いたものの FQN。相乗りが自分の対象を探す道具
-func Options(req *EmitRequest, into any) ([]string, error)         // req.View.Config.Options[req.Transpiler] を into（構造体へのポインタ。フィールドは json タグで結ぶ）に読む。
+func Options(req *TranspileRequest, into any) ([]string, error)    // req.View.Config.Options[req.Transpiler] を into（構造体へのポインタ。フィールドは json タグで結ぶ）に読む。
                                                                    // 書かれていなければ into はそのまま。戻り値は、into にないキー（辞書順）。型の違う値は error。
                                                                    // 知らないキーと error を診断にするのは呼ぶ側（docs/config.md「オプション」）
 const Version = "0.0.0-dev"                                         // このリポジトリのプラグインの版。生成したファイルのヘッダに書く（`plugins/go/spec/go.hozo` の `Requirement.Layout` の「ファイル」）
-// ImportRequest / ImportResponse / File / Warning / Diagnostic も同じ形
-// 語彙のプラグイン（docs/plugin-protocol.md「語彙のプラグイン」「read」）。Handler が、Reader も満たしていれば、Run が、direction "read" で呼ぶ
-type Reader interface { Read(req *ReadRequest) (*ReadResponse, error) }
-type ReadRequest struct { Protocol string; Direction string; Spec *ir.Spec }   // direction "read" の要求。hozoc が、要求を作るのにも使う
-type ReadResponse struct { Errors []Diagnostic; Warnings []Warning }
-func ReadOnly(r Reader) Handler                                    // read だけを実装するプラグインの Handler（emit、import、coverage は ErrUnsupported）
-type CoverageRequest struct { Protocol string; Direction string; Coverage File; Files []string; Outputs []ir.NamespaceConfig }   // docs/plugin-protocol.md「coverage」
-type CoverageResponse struct { Recognized bool; Files []CoveredFile }
-type CoveredFile struct { Path string; Lines [][2]int }             // 実行された所の、行の範囲（始まり、終わり）
 
-// テストの対応表（docs/plugin-protocol.md「テストの対応表」）
-type TestMap struct { Tests []TestEntry }
-type TestEntry struct { Name string; File string; Lines [2]int }
+// テストの対応表（docs/plugin-protocol.md「テストの対応表」。型 TestMap と RequiredTest は、生成物）
 func TestMapName(transpiler string) string                          // "hozo-tests.<transpiler>.json"
 func TestMapTranspiler(path string) (string, bool)                  // path の名前が、対応表のもの（hozo-tests.<名前>.json）なら、その <名前>
-func TestMapFile(dir, transpiler string, tests []TestEntry) File     // dir の下の、対応表のファイル。テスト一つを一行に書く（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」の並びと字下げ）
+func TestMapFile(dir, transpiler string, tests []RequiredTest) File  // dir の下の、対応表のファイル。テスト一つを一行に書く（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」の並びと字下げ）
 
 // Main は標準入力の要求を読み、protocol を確かめ、h を呼び、標準出力に応答を書く。終了コードを返す
 // （docs/plugin-protocol.md「要求と応答」「起動」。文字列でない protocol も「合わない」で code "protocol"）。
@@ -441,7 +450,7 @@ type KitReal struct {
     Kind KitKind                                  // KitLeaves か KitClassify
     Namespace, Classify string                    // その口を持つ出力の名前空間と、分類の FQN（葉なら ""）
 }
-func TestMap(path, src string) ([]plugin.TestEntry, error)   // 整形した後の Go のソース src（置き場は path）の、走らせる関数の中のテスト（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」）。行の順。約束の形でない t.Run があれば error
+func TestMap(path, src string) ([]plugin.RequiredTest, error)   // 整形した後の Go のソース src（置き場は path）の、走らせる関数の中のテスト（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」）。行の順。約束の形でない t.Run があれば error
 func ReadCoverProfile(content string) (profile *CoverProfile, recognized bool, err error)   // go test -coverprofile の形を読む（同「カバレッジを読む」）。頭の行が違えば recognized が false
 func (p *CoverProfile) Lines(name string) (lines [][2]int, measured bool)   // <import パス>/<ファイル名> の、実行された行の範囲。一行もなければ measured が false
 ```
@@ -732,7 +741,7 @@ type SearchEnv struct { PluginPath, Home string }                               
 func Discover(cfg *config.Config, env SearchEnv) ([]*Plugin, []diag.Diagnostic)         // 入っているプラグインのすべて（docs/plugin-protocol.md「探索」の順）。MAN-3 / MAN-4。プロセスの環境は読まない
 func (m *Manifest) WasmPath(dir string) string                                          // マニフェストの wasm を、マニフェストのディレクトリ dir からのパスにしたもの
 type Runner struct { Stderr io.Writer; Context context.Context; CacheDir string }       // Context で、動いているプラグインを止める（止める口を持つ Context を渡した起動だけが、途中で止められる形の WASM で動き、遅い）。CacheDir は、機械の言葉に直したものの置き場（"" なら、os.UserCacheDir の下の hozo）
-func (r Runner) Run(name, wasm string, req any, resp any) error                         // WASM のファイル wasm を、サンドボックスの中で動かして、JSON をやり取り（docs/plugin-protocol.md「起動」）。name は、プラグインの名前。resp が *sdk.EmitBatchResponse か *sdk.CoverageResponse なら応答の形も確かめる（同「応答の形」）
+func (r Runner) Run(name, wasm string, req any, resp any) error                         // WASM のファイル wasm を、サンドボックスの中で動かして、JSON をやり取り（docs/plugin-protocol.md「起動」）。name は、プラグインの名前。resp が *sdk.EmitResponse か *sdk.CoverageResponse なら応答の形も確かめる（同「応答の形」）
 func MountForTest(wasm, dir string) (undo func())                                       // テストだけの口: wasm のプラグインに、dir を見せる（docs/testing.md「環境からの独立」）。テストのプロセスでなければ panic
 var ErrCrashed, ErrMalformedOutput error                                                // errors.Is で判定。*PluginError は exit 2 の code を持ち、MAN-2 / MAN-5 の診断にする
 ```
@@ -786,7 +795,7 @@ func (p *Project) PluginWarning(transpiler string, w sdk.Warning) diag.Diagnosti
 ```go
 func IsMap(path string) bool                                          // 名前が hozo-tests.<…>.json か
 func Parse(file sdk.File, transpiler string, files map[string]bool) (*sdk.TestMap, error)   // 形を確かめて読む。違えば error（PLG-4 の文面）。files は、同じ応答の files の path
-type Test struct { Transpiler string; sdk.TestEntry }                  // 求めるテスト一つ
+type Test struct { Transpiler string; sdk.RequiredTest }                  // 求めるテスト一つ
 type Status int                                                       // Ran / NotRun（測ったが、行が実行されていない）/ Unmeasured（カバレッジが、そのファイルを測っていない）
 func Match(tests []Test, covered []sdk.CoveredFile) []Status          // tests と同じ長さ、同じ順
 ```
@@ -820,6 +829,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `plugin
 | 元 | 生成物 | 道具 |
 |---|---|---|
 | `plugins/language/spec/ir.hozo` の `language.ir`（IR の構造。ルートの `hozo.toml` の四つ目の単位。決定 D827） | `ir/types.go`、`ir/doc.go`（と、置き場の一覧 `ir/.hozoc-outputs.json`）。`ir/` の、ほかのファイルは、手で書いたもの | `internal/tools/selfgen`（`make generate`。下の「自己生成の手順」） |
+| `plugins/language/spec/plugin.hozo` の `language.plugin`（プラグインとのやり取りの形。ルートの `hozo.toml` の五つ目の単位。決定 D837） | `plugin/types/**`、`plugin/types.go`、`plugin/ops.go`、`plugin/doc.go`、`plugin/plugintest/**`（と、置き場の一覧 `plugin/.hozoc-outputs.json`）。`plugin/` の、ほかのファイルと、その下のパッケージ（`golang/` など）は、手で書いたもの | 同じ |
 | `ir` と `plugin` の型 | `schema/ir.schema.json`（`Program` / `View` と、`$defs` にプロトコルの要求と応答） | `internal/tools/irschema`（`go generate ./schema/...`。構造体は reflect で写し、union のアームと、決まった値は、`ir` の型が登録した表（`runtime.JSONUnionOf`、`JSONConstsOf`）から読む。手で持つ表は、ない） |
 | `token.Keywords` | `editors/vscode/syntaxes/hozo.tmLanguage.json`（予約語の部分は `token.Keywords` から、それ以外は道具の中の表から） | `internal/tools/tmgrammar`（`go generate ./editors/...`） |
 | `spec/cli.hozo`（と、それが指す、`spec/` の `*.hozo`） | `internal/gen/hozo/compiler/**`、`internal/gen/hozo/cli/**` | `internal/tools/selfgen`（`make generate`。下の「自己生成の手順」） |
@@ -837,14 +847,14 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `plugin
 
 ### 自己生成の手順
 
-自己生成は、プロジェクトを生成し直す: リポジトリのルート（`hozo.toml`。出力先は `internal/gen/hozo/compiler`、`internal/gen/hozo/cli`、`internal/gen/hozo/lsp/server`、`ir`）と、プラグインのプロジェクト（`plugins/<名前>/hozo.toml`。出力先は `plugins/<名前>/internal/spec`。今は `go-http` と `go-sqlite`）。出力先（以下、「置き場」）のうち、`internal/gen/hozo/compiler` と `internal/gen/hozo/cli` は `cmd/hozoc` が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合でコンパイルできない Go が出たときに hozoc 自身がビルドできなくなり、生成し直すこともできなくなる。そうならないように、`make generate`（`go run ./internal/tools/selfgen`）は、置き場に、コンパイルできると確かめたものしか置かない。
+自己生成は、プロジェクトを生成し直す: リポジトリのルート（`hozo.toml`。出力先は `internal/gen/hozo/compiler`、`internal/gen/hozo/cli`、`internal/gen/hozo/lsp/server`、`ir`、`plugin`）と、プラグインのプロジェクト（`plugins/<名前>/hozo.toml`。出力先は `plugins/<名前>/internal/spec`。今は `go-http` と `go-sqlite`）。出力先（以下、「置き場」）のうち、`internal/gen/hozo/compiler` と `internal/gen/hozo/cli` は `cmd/hozoc` が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合でコンパイルできない Go が出たときに hozoc 自身がビルドできなくなり、生成し直すこともできなくなる。そうならないように、`make generate`（`go run ./internal/tools/selfgen`）は、置き場に、コンパイルできると確かめたものしか置かない。
 
 1. 今のソース（今の置き場を含む）で `hozoc` を一時ディレクトリにビルドする。使うプラグイン（`plugins/` の `go`、`go-valid`、`go-cli`、`go-design`）を、WASM にビルドして、それぞれのディレクトリの `plugin.wasm` に置く（`docs/testing.md`「プラグインの WASM」）。
-2. 別の一時ディレクトリに、リポジトリの仕様のファイル（`spec/` の下の、すべての `.hozo`: `hozo.toml` の `sources` が並べる、`spec/cli.hozo` と、設計だけのファイル。ディレクトリの形は、そのまま写す。`spec/cli.hozo` の宣言が、設計だけのファイルの宣言を指せるように、すべて写す）、`hozo.toml`、`go.mod`、`go.sum` を写し、プラグインの置き場 `plugins` と、3 の vet が要る `plugin`、`runtime` をシンボリックリンクで足して、そこで 1 の `hozoc build` を走らせる。`ir` は、置き場なので、リンクしない（リンクすれば、hozoc が、確かめる前のものを、リポジトリに直に書く）: hozoc が生成物を書いた後に、リポジトリの `ir` の、手で書いたファイルを、隣に複製する（`tests/generated_test.go` と同じ組み立て。import パスは、`hozo.toml` の `[options.go]` の `module` から決まるので、同じになる。`go.mod` は、3 の vet とビルドのために写す）。プラグインのプロジェクトは、プロジェクトごとに、もう一つの一時ディレクトリに、リポジトリの中身を、置き場（`plugins/<名前>/internal/spec`）への道の上のディレクトリだけを本物のディレクトリにし、仕様の置き場（`plugins/<名前>/spec`）は中のファイルを複製し（`sources` の glob は、シンボリックリンクに合わない）、ほかをシンボリックリンクで足して（置き場そのものは足さない）、その `plugins/<名前>` で `hozoc build` を走らせる（`plugins` を丸ごとリンクすれば、hozoc が、確かめる前のものを、リポジトリに直に書く）。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH`、ホーム）は空にして、生成物が実行する人の環境に左右されないようにする。WASM を、機械の言葉に直したものの置き場（`HOZO_CACHE_DIR`）は、ホームを空にする前の、もとの場所を渡す（生成のたびに、直し直さないように。答えは、変わらない）。
+2. 別の一時ディレクトリに、リポジトリの仕様のファイル（`spec/` の下の、すべての `.hozo`: `hozo.toml` の `sources` が並べる、`spec/cli.hozo` と、設計だけのファイル。ディレクトリの形は、そのまま写す。`spec/cli.hozo` の宣言が、設計だけのファイルの宣言を指せるように、すべて写す）、`hozo.toml`、`go.mod`、`go.sum` を写し、プラグインの置き場 `plugins` と、3 の vet が要る `runtime` をシンボリックリンクで足して、そこで 1 の `hozoc build` を走らせる。`ir` と `plugin` は、置き場なので、リンクしない（リンクすれば、hozoc が、確かめる前のものを、リポジトリに直に書く）: hozoc が生成物を書いた後に、リポジトリの `ir` と `plugin` の、手で書いたファイルを、隣に複製する（`tests/generated_test.go` と同じ組み立て。import パスは、`hozo.toml` の `[options.go]` の `module` から決まるので、同じになる。`go.mod` は、3 の vet とビルドのために写す）。プラグインのプロジェクトは、プロジェクトごとに、もう一つの一時ディレクトリに、リポジトリの中身を、置き場（`plugins/<名前>/internal/spec`）への道の上のディレクトリだけを本物のディレクトリにし、仕様の置き場（`plugins/<名前>/spec`）は中のファイルを複製し（`sources` の glob は、シンボリックリンクに合わない）、ほかをシンボリックリンクで足して（置き場そのものは足さない）、その `plugins/<名前>` で `hozoc build` を走らせる（`plugins` を丸ごとリンクすれば、hozoc が、確かめる前のものを、リポジトリに直に書く）。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH`、ホーム）は空にして、生成物が実行する人の環境に左右されないようにする。WASM を、機械の言葉に直したものの置き場（`HOZO_CACHE_DIR`）は、ホームを空にする前の、もとの場所を渡す（生成のたびに、直し直さないように。答えは、変わらない）。
 3. 生成した置き場の中身を、その一時ディレクトリで `go vet` に通し、次に、リポジトリの今のものの代わりに置いたつもりで（`go build -overlay`。ディスクの上の置き場には触れない）、それを import するパッケージ（ルートは、すべてのパッケージ: `ir` を、ほとんどが import する。プラグインのプロジェクトは、その下のパッケージ）ごと `go build` する。
 4. 3 が通ったときだけ、置き場の中身を生成したものに置き換える（なくなったファイルは消し、同じ内容のファイルには触れない）。通らなければ何も変えず、生成したものを残した一時ディレクトリの場所を示して失敗する。
 
-- **手で書いたファイルも置いてある置き場**（`ir`）では、生成物は、置き場の一覧（`.hozoc-outputs.json`）が並べるファイルと、一覧そのものだけ。3 と 4 で、置き換えるのも、消すのも、それだけで、ほかのファイルには、触れない。
+- **手で書いたファイルも置いてある置き場**（`ir`、`plugin`）では、生成物は、置き場の一覧（`.hozoc-outputs.json`）が並べるファイルと、一覧そのものだけ。3 と 4 で、置き換えるのも、消すのも、それだけで、ほかのファイルには、触れない。
 
 - 生成は不動点: 生成し直した直後にもう一度 `make generate` しても、何も変わらない。置き換えた後の `hozoc build` も同じ内容を書く。
 - リポジトリのルートで `go run ./cmd/hozoc build` を直に走らせれば、確かめずに置き場へ書く。生成器を変えている間は `make generate` を使う。

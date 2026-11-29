@@ -80,12 +80,16 @@ func TestSelfEmitDryRun(t *testing.T) {
 			before[dir+"/"+p] = content
 		}
 	}
-	// 四つ目の単位（IR の型）の置き場 irDir には、手で書いたファイルもある: 生成物は、置き場の一覧が並べるファイルだけ
+	// 四つ目と五つ目の単位（IR の型、やり取りの形）の置き場 mixedDirs には、手で書いたファイルもある: 生成物は、置き場の一覧が並べるファイルだけ
 	var listed []string
-	if data, err := os.ReadFile(filepath.Join("..", irDir, ".hozoc-outputs.json")); err != nil {
-		t.Fatalf("%s の置き場の一覧がない（make generate）: %v", irDir, err)
-	} else if err := json.Unmarshal(data, &listed); err != nil {
-		t.Fatal(err)
+	for _, dir := range mixedDirs {
+		var names []string
+		if data, err := os.ReadFile(filepath.Join("..", dir, ".hozoc-outputs.json")); err != nil {
+			t.Fatalf("%s の置き場の一覧がない（make generate）: %v", dir, err)
+		} else if err := json.Unmarshal(data, &names); err != nil {
+			t.Fatal(err)
+		}
+		listed = append(listed, names...)
 	}
 	for _, name := range listed {
 		content, err := os.ReadFile(filepath.Join("..", filepath.FromSlash(name)))

@@ -42,7 +42,7 @@ const (
 
 // Emit は、要求の View の出力 (U, N) のファイルを作る（plugins/go/spec/go.hozo）。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
 // stderr は、整形に失敗したときに整形前の内容を書く先。診断があれば、ファイルは返さない。ファイルはパスの辞書順。
-func Emit(req *plugin.EmitRequest, stderr io.Writer) ([]plugin.File, []plugin.Diagnostic) {
+func Emit(req *plugin.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.Diagnostic) {
 	view := req.View
 	e := &emitter{view: view, stderr: stderr}
 	if view.Program.Namespace(view.Viewer) == nil {
@@ -131,8 +131,8 @@ type fieldNames struct {
 }
 
 func (e *emitter) errorf(code, at, format string, args ...any) {
-	d := plugin.Diagnostic{Code: code, At: at, Message: fmt.Sprintf(format, args...)}
-	key := d.Code + "\x00" + d.At + "\x00" + d.Message
+	d := plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)}
+	key := d.Code + "\x00" + ir.Val(d.At) + "\x00" + d.Message
 	if e.seen == nil {
 		e.seen = map[string]bool{}
 	}
@@ -370,7 +370,7 @@ func (e *emitter) build() []plugin.File {
 	add(test, e.genTestSeams())
 	add(test, e.genTestFakes())
 	// テストの対応表（plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」）: 出したテキストから作る
-	var tests []plugin.TestEntry
+	var tests []plugin.RequiredTest
 	for _, f := range files {
 		if path.Dir(f.Path) != test {
 			continue

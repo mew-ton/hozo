@@ -80,7 +80,7 @@ type Output struct {
 // （同「インテグレーションテストの口」）を作る。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
-func Emit(req *plugin.EmitRequest) (*Output, error) {
+func Emit(req *plugin.TranspileRequest) (*Output, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
@@ -122,7 +122,7 @@ func Emit(req *plugin.EmitRequest) (*Output, error) {
 		return &Output{Errors: g.errs}, nil
 	}
 	if len(routes) == 0 {
-		return &Output{Warnings: []plugin.Warning{{At: view.Viewer,
+		return &Output{Warnings: []plugin.Warning{{At: ir.Opt(view.Viewer),
 			Message: fmt.Sprintf("名前空間 %s の単位の対象に @%s か @%s の付いた op がないので、%s を出さない", view.Viewer, httpGet, httpPost, FileName)}}}, nil
 	}
 	if g.layout == nil {
@@ -135,7 +135,7 @@ func Emit(req *plugin.EmitRequest) (*Output, error) {
 	if g.kit.Blocked != "" {
 		// テストの中の組み立てを、作れない: 口を出さない（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「置き場と名前」）
 		return &Output{Files: []plugin.File{{Path: path.Join(layout.Dir, FileName), Content: content}},
-			Warnings: []plugin.Warning{{At: view.Viewer,
+			Warnings: []plugin.Warning{{At: ir.Opt(view.Viewer),
 				Message: fmt.Sprintf("名前空間 %s の、テストの中の組み立てを作れないので、インテグレーションテストの口（%s/%s）を出さない: %s", view.Viewer, layout.TestName, TestFileName, g.kit.Blocked)}}}, nil
 	}
 	test, err := g.renderTest(entries)
@@ -178,8 +178,8 @@ type generator struct {
 }
 
 func (g *generator) errorf(code, at, format string, args ...any) {
-	d := plugin.Diagnostic{Code: code, At: at, Message: fmt.Sprintf(format, args...)}
-	key := d.Code + "\x00" + d.At + "\x00" + d.Message
+	d := plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)}
+	key := d.Code + "\x00" + ir.Val(d.At) + "\x00" + d.Message
 	if g.seen == nil {
 		g.seen = map[string]bool{}
 	}
@@ -242,7 +242,7 @@ func (g *generator) check() ([]route, error) {
 	read := reader.Routes(g.view.Viewer, func(op *ir.Op) bool { return g.files[op.Span.File] })
 	if errs := reader.Errors(); len(errs) > 0 {
 		return nil, fmt.Errorf("名前空間 %s の仕様が、http の語彙の検査を通っていない（語彙のプラグイン http が、先に断るもの。docs/plugin-http.md「診断」）: %s %s: %s",
-			g.view.Viewer, errs[0].Code, errs[0].At, errs[0].Message)
+			g.view.Viewer, errs[0].Code, ir.Val(errs[0].At), errs[0].Message)
 	}
 	routes := make([]route, len(read))
 	for i := range read {
@@ -372,7 +372,7 @@ func isArray(t ir.Type) bool {
 
 // options は [emit.options.go-http]（plugins/go-http/spec/go-http.hozo の Requirement.Options）を読む。GOHTTP-9 を集める: 知らないキーと、型の違う値
 // （maxBodyBytes では、正の整数でない値も）。型の違うキーは、ないものとして（既定で）読む。
-func (g *generator) options(req *plugin.EmitRequest) options {
+func (g *generator) options(req *plugin.TranspileRequest) options {
 	var opts options
 	keys, _ := plugin.Options(req, &struct{}{}) // どのキーも知らないキーとして、辞書順に返る
 	table := g.view.Config.Options[TranspilerName]

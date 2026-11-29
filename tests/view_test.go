@@ -1123,8 +1123,8 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	// 書き出されるのは、トランスパイラが返した view.json と、出力先ごとの記録だけ。api と page の単位も、同じ基底で出力を持つ
 	t.Run("plugin-protocol.md emit/応答", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
-		req := (&sdk.EmitRequest{Transpiler: "view-dump", View: want}).Batch()
-		var batch sdk.EmitBatchResponse
+		req := (&sdk.TranspileRequest{Transpiler: "view-dump", View: want}).Batch()
+		var batch sdk.EmitResponse
 		if err := (hostplugin.Runner{Stderr: io.Discard}).Run(name, wasm, req, &batch); err != nil {
 			t.Fatal(err)
 		}
@@ -1149,8 +1149,8 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	// 動かすのは、マニフェストの wasm（hozoc が起動するものと同じ）。
 	t.Run("plugin-protocol.md 要求と応答/protocol", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
-		req := (&sdk.EmitRequest{Protocol: "9.9", Transpiler: "view-dump", View: want}).Batch()
-		var resp sdk.EmitBatchResponse
+		req := (&sdk.TranspileRequest{Protocol: "9.9", Transpiler: "view-dump", View: want}).Batch()
+		var resp sdk.EmitResponse
 		err := hostplugin.Runner{Stderr: io.Discard}.Run(name, wasm, req, &resp)
 		var pe *hostplugin.PluginError
 		if !errors.As(err, &pe) || pe.Code != hostplugin.CodeProtocol {
@@ -1160,7 +1160,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	})
 	t.Run("plugin-protocol.md 要求と応答/unsupported", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
-		req := sdk.ImportRequest{Protocol: hostplugin.Protocol, Direction: "import", Format: "openapi", Files: []sdk.File{}}
+		req := sdk.ImportRequest{Protocol: hostplugin.Protocol, Format: "openapi", Files: []sdk.File{}}
 		var resp sdk.ImportResponse
 		err := hostplugin.Runner{Stderr: io.Discard}.Run(name, wasm, &req, &resp)
 		var pe *hostplugin.PluginError
@@ -1171,8 +1171,8 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 	})
 	t.Run("plugin-protocol.md 要求と応答/知らない transpiler", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
-		req := (&sdk.EmitRequest{Transpiler: "view-nope", View: want}).Batch()
-		var resp sdk.EmitBatchResponse
+		req := (&sdk.TranspileRequest{Transpiler: "view-nope", View: want}).Batch()
+		var resp sdk.EmitResponse
 		err := hostplugin.Runner{Stderr: io.Discard}.Run(name, wasm, req, &resp)
 		var pe *hostplugin.PluginError
 		if !errors.As(err, &pe) || pe.Code != hostplugin.CodeUnsupported || !strings.Contains(pe.Message, "view-nope") {

@@ -67,11 +67,11 @@ type Answer struct {
 	// Transpiler は、答えたトランスパイラ。
 	Transpiler Transpiler
 	// Response は、その答え（files、warnings、errors）。
-	Response *sdk.EmitResponse
+	Response *sdk.TranspilerResult
 }
 
 // Answer は、単位 unit（Units の添字）の、名前空間 namespace の出力への、トランスパイラ transpiler の答え。なければ nil。
-func (p *Project) Answer(unit int, namespace, transpiler string) *sdk.EmitResponse {
+func (p *Project) Answer(unit int, namespace, transpiler string) *sdk.TranspilerResult {
 	for i := range p.Answers {
 		if a := &p.Answers[i]; a.Unit == unit && a.Namespace == namespace && a.Transpiler.Name == transpiler {
 			return a.Response
@@ -884,7 +884,6 @@ func (p *Project) runReaders(opts Options, runner hostplugin.Runner, add func(di
 			return err
 		}
 		for _, e := range resp.Errors {
-			e.Severity = "error"
 			add(p.PluginDiagnostic(pl.Name, e))
 		}
 		for _, w := range resp.Warnings {
@@ -942,8 +941,8 @@ func (p *Project) runPlugins(opts Options) ([]diag.Diagnostic, error) {
 				names[i] = append(names[i], t.Name)
 			}
 		}
-		req := sdk.NewEmitBatch(views, names)
-		var resp sdk.EmitBatchResponse
+		req := sdk.NewEmitRequest(views, names)
+		var resp sdk.EmitResponse
 		if err := runner.Run(job.plugin.Name, job.plugin.Manifest.WasmPath(job.plugin.Dir), &req, &resp); err != nil {
 			var pe *hostplugin.PluginError
 			if errors.As(err, &pe) {
@@ -987,7 +986,6 @@ func (p *Project) runPlugins(opts Options) ([]diag.Diagnostic, error) {
 	for _, s := range slots {
 		p.Answers = append(p.Answers, s.answer)
 		for _, e := range s.answer.Response.Errors {
-			e.Severity = "error"
 			add(p.PluginDiagnostic(s.answer.Transpiler.Name, e))
 		}
 		for _, w := range s.answer.Response.Warnings {
@@ -1006,14 +1004,10 @@ func pluginDiagKey(d diag.Diagnostic) string {
 	return fmt.Sprintf("%d\x00%s\x00%s\x00%s", d.Severity, d.Code, pos, d.Message)
 }
 
-// PluginDiagnostic はプラグインが返した診断（docs/plugin-protocol.md「emit」の errors）を診断にする。severity が "warning" なら warning、それ以外は error。at は FQN（その宣言の位置）か "file:line:col"（Locate）。
+// PluginDiagnostic はプラグインが返した診断（docs/plugin-protocol.md「emit」の errors）を、error の診断にする。at は FQN（その宣言の位置）か "file:line:col"（Locate）。
 func (p *Project) PluginDiagnostic(plugin string, d sdk.Diagnostic) diag.Diagnostic {
-	sev := diag.Error
-	if d.Severity == "warning" {
-		sev = diag.Warning
-	}
-	out := diag.Diagnostic{Severity: sev, Code: d.Code, Message: d.Message}
-	out.Span, out.File = p.Locate(d.At)
+	out := diag.Diagnostic{Severity: diag.Error, Code: d.Code, Message: d.Message}
+	out.Span, out.File = p.Locate(ir.Val(d.At))
 	return out
 }
 
@@ -1021,7 +1015,7 @@ func (p *Project) PluginDiagnostic(plugin string, d sdk.Diagnostic) diag.Diagnos
 // コードは PLUGIN、メッセージの先頭にトランスパイラの名前。
 func (p *Project) PluginWarning(transpiler string, w sdk.Warning) diag.Diagnostic {
 	out := diag.Diagnostic{Severity: diag.Warning, Code: "PLUGIN", Message: transpiler + ": " + w.Message}
-	out.Span, out.File = p.Locate(w.At)
+	out.Span, out.File = p.Locate(ir.Val(w.At))
 	return out
 }
 

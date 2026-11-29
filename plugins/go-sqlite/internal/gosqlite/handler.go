@@ -29,7 +29,7 @@ var _ plugin.Handler = Handler{}
 
 // Emit は View.viewer の名前空間の db.go を作る（plugins/go-sqlite/spec/go-sqlite.hozo）。診断（GOSQL-*）があれば Files は空で、Errors に
 // それを入れる。要求の transpiler が [TranspilerName] でなければ plugin.ErrUnsupported（code "unsupported"）。
-func (h Handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
+func (h Handler) Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req == nil || req.View == nil {
 		return nil, fmt.Errorf("emit: request has no view")
 	}
