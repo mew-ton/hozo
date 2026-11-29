@@ -603,5 +603,22 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision400.D489)
     @adr.proposed
     D826;
+
+    /**
+     * IR の Go の型（パッケージ ir）は、基底 go の出力そのものにする: ルートの単位に、名前空間 hozo.ir を足し、ほかの仕様と同じ道で出す。
+     * JSON の読み書き（kind で見分ける union の読み書きを含む）は、相乗りのトランスパイラが出す。手で書くメソッド（文字列にする、
+     * 宣言を引く、など）は、生成物の隣のファイルに残す。型の形は、今の ir と変わる（リテラルの型の項目を持たない構造体、包む型の
+     * union）ので、使う側（本体と、プラグイン）を、直す。
+     *
+     * @adr.context D489 と D826 は、持ち主を .hozo に移す道を、生成だけにした。生成する者を、決める必要があった。
+     * @adr.consequence 同じ .hozo から Go を出す仕組みは、基底の一つのまま。JSON の読み書きの相乗りは、利用者のアプリにも、ほかの
+     * 言語の SDK にも、使える。Go の型から JSON Schema を作る道具の、手で持つ表（union と列挙）は、要らなくなる。基底 go 自身が
+     * ir を使うので、生成物がないと、生成器がビルドできない: 今の自己生成（make generate）と同じ形で、扱う。
+     * @adr.alternative IR 専用の生成器を作り、今の ir と同じ形の Go を出す: 使う側は直さなくて済むが、同じ .hozo から Go を出す
+     *   仕組みが二つになり、ほかの言語の SDK にも、言語ごとに、専用の道具が要る
+     */
+    @adr.amends(hozo.decisions.Decision400.D489)
+    @adr.proposed
+    D827;
   }
 }
