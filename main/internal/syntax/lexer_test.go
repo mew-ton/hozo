@@ -57,7 +57,7 @@ func TestLexTokens(t *testing.T) {
 	}{
 		{"empty", "", []token.Kind{token.EOF}},
 		{"keywords", "namespace model op throws", []token.Kind{token.Namespace, token.Model, token.Op, token.Throws, token.EOF}},
-		// 核の型と形の名前は、予約語ではない: 字句としては Ident（docs/grammar.md「予約語」「型」）
+		// 核の型と形の名前は、予約語ではない: 字句としては Ident（main/docs/grammar.md「予約語」「型」）
 		{"core types and state shapes are idents", "string boolean int float datetime date time duration void never list nullable single",
 			[]token.Kind{token.Ident, token.Ident, token.Ident, token.Ident, token.Ident, token.Ident, token.Ident, token.Ident, token.Ident, token.Ident, token.Ident, token.Ident, token.Ident, token.EOF}},
 		{"bool literals", "true false", []token.Kind{token.True, token.False, token.EOF}},
@@ -66,7 +66,7 @@ func TestLexTokens(t *testing.T) {
 		{"qualified name", "server.User a.b.c", []token.Kind{token.QualifiedName, token.QualifiedName, token.EOF}},
 		{"qualified with contextual", "sessions.post", []token.Kind{token.QualifiedName, token.EOF}},
 		{"name then star", "server.* server.**", []token.Kind{token.Ident, token.Dot, token.Star, token.Ident, token.Dot, token.StarStar, token.EOF}},
-		// 二つ目以降の要素は予約語でもつなげる（値のパスのフィールド名。docs/grammar.md「識別子」の Path）。
+		// 二つ目以降の要素は予約語でもつなげる（値のパスのフィールド名。main/docs/grammar.md「識別子」の Path）。
 		// 名前として受けるかどうかは構文解析が位置で決める。先頭が予約語なら、その予約語だけが字句。
 		{"name then keyword", "a.string", []token.Kind{token.QualifiedName, token.EOF}},
 		{"path with keywords", "res.op.state.x res.match", []token.Kind{token.QualifiedName, token.QualifiedName, token.EOF}},
@@ -93,10 +93,10 @@ func TestLexTokens(t *testing.T) {
 		{"thin arrow", "A -> B A->B", []token.Kind{token.Ident, token.ThinArrow, token.Ident, token.Ident, token.ThinArrow, token.Ident, token.EOF}},
 		{"thin arrow and negative int", "-> -1 ->", []token.Kind{token.ThinArrow, token.Int, token.ThinArrow, token.EOF}},
 		{"at ident", "@db @http.status", []token.Kind{token.At, token.Ident, token.At, token.QualifiedName, token.EOF}},
-		// デコレータの名前の予約語（docs/grammar.md「識別子」の DecoratorRef）: 修飾していれば一つの QualifiedName、
+		// デコレータの名前の予約語（main/docs/grammar.md「識別子」の DecoratorRef）: 修飾していれば一つの QualifiedName、
 		// していなければ予約語の字句そのもの
 		{"at keyword", "@db.list @db.effects @effects @default", []token.Kind{token.At, token.QualifiedName, token.At, token.QualifiedName, token.At, token.Effects, token.At, token.Default, token.EOF}},
-		// "..." は残りの引数の記号（docs/grammar.md「記号」）。二つの "." は一つずつ
+		// "..." は残りの引数の記号（main/docs/grammar.md「記号」）。二つの "." は一つずつ
 		{"ellipsis", "(...targets: any effect) ...x .. . a.b", []token.Kind{token.LParen, token.Ellipsis, token.Ident, token.Colon, token.Any, token.Effect, token.RParen,
 			token.Ellipsis, token.Ident, token.Dot, token.Dot, token.Dot, token.QualifiedName, token.EOF}},
 		{"four dots", "....", []token.Kind{token.Ellipsis, token.Dot, token.EOF}},
@@ -206,7 +206,7 @@ func TestUnquote(t *testing.T) {
 	}
 }
 
-// TestTextBlock は複数行の文字列（docs/grammar.md「リテラル」の TextBlock）の値と誤りを確かめる。
+// TestTextBlock は複数行の文字列（main/docs/grammar.md「リテラル」の TextBlock）の値と誤りを確かめる。
 func TestTextBlock(t *testing.T) {
 	tests := []struct {
 		name, src, want string

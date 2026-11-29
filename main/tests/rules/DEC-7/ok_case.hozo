@@ -1,4 +1,4 @@
-// DEC-7（docs/types.md「デコレータの引数」）: 分類のケースを受け取る引数。どの分類でも（any case、any case of any）、
+// DEC-7（main/docs/types.md「デコレータの引数」）: 分類のケースを受け取る引数。どの分類でも（any case、any case of any）、
 // 対象の型で絞る（any case of never、any case of M）、分類の名前で絞る（any case of Actor）。
 // いちばん後ろの ? は、引数を省ける印（any case of M? は、対象が M で、省ける引数）
 namespace a {

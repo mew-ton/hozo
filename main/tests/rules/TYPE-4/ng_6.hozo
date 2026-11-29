@@ -1,4 +1,4 @@
-// TYPE-4（docs/types.md「互換」の 10、13 と「渡せないもの」）: リテラルの型の位置に渡せるのは、同じ値のリテラルだけ。
+// TYPE-4（main/docs/types.md「互換」の 10、13 と「渡せないもの」）: リテラルの型の位置に渡せるのは、同じ値のリテラルだけ。
 // 核の型の値も、値の違うリテラルも、渡せない
 namespace a {
   model Report { severity: "error"; }

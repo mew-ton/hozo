@@ -1,4 +1,4 @@
-// TYPE-8（docs/types.md「match の型」の 4〜6）: 値のある本体と「値がない」が混ざる、ほかのすべてが渡せる型がない、
+// TYPE-8（main/docs/types.md「match の型」の 4〜6）: 値のある本体と「値がない」が混ざる、ほかのすべてが渡せる型がない、
 // リテラルの種類が混ざる（int と float も別の種類）、リテラルやレコードリテラルがそろえた型に渡せない（そのアームの位置）
 namespace a {
   scalar Email extends string;

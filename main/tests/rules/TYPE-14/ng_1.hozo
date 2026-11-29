@@ -1,4 +1,4 @@
-// TYPE-14（docs/types.md「診断」「本体に書けるもの」）: 継承した model の本体に、元の model のフィールドと同じ名前の
+// TYPE-14（main/docs/types.md「診断」「本体に書けるもの」）: 継承した model の本体に、元の model のフィールドと同じ名前の
 // フィールドを override なしで書いた
 namespace a {
   model User { id: string; name: string; hash: string; }

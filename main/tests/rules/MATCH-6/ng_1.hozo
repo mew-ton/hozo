@@ -1,4 +1,4 @@
-// MATCH-6（docs/check.md「classify / match」）: subject の型が Classify.subject に渡せない。internal/sema/testdata/rules/MATCH-6.hozo から
+// MATCH-6（main/docs/check.md「classify / match」）: subject の型が Classify.subject に渡せない。internal/sema/testdata/rules/MATCH-6.hozo から
 namespace a {
   model M { id: string; }
   model N { name: string; }

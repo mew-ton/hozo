@@ -21,7 +21,7 @@ namespace shop {
   fn report(): Report;
 }
 
-// docs/config.md「単位の対象」: 単位 4 が名指しする子孫。shop の単位（2 と 3）の対象から外れる
+// main/docs/config.md「単位の対象」: 単位 4 が名指しする子孫。shop の単位（2 と 3）の対象から外れる
 /** 管理 */
 namespace shop.admin {
   /** 品物を売り場から外す */

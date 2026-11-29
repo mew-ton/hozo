@@ -1,4 +1,4 @@
-// WIRE-6（docs/check.md「配線」）: 本体の const の数が [hozo].max_bindings（この例では 2）を超える（warning）
+// WIRE-6（main/docs/check.md「配線」）: 本体の const の数が [hozo].max_bindings（この例では 2）を超える（warning）
 namespace a {
   fn v(): string;
   fn use(x: string, y: string, z: string);

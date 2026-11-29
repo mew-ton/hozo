@@ -1,4 +1,4 @@
-// READS-3 に当たらない（docs/check.md「状態と効果」「節に書く要素」）: 計算した分にある状態を、節に書いた（何も変わらない）。
+// READS-3 に当たらない（main/docs/check.md「状態と効果」「節に書く要素」）: 計算した分にある状態を、節に書いた（何も変わらない）。
 // 読む状態は、書き方によらない: read を呼んでも（viaRead）、状態を名前で読んでも（viaName）、同じ状態。呼ぶ先が読む
 // （viaCallee）、デコレータが運ぶ（viaDecorator）、本体のあるデコレータが読む（viaBodiedDecorator）。節を書かない op（plain）にも、出ない
 namespace a {

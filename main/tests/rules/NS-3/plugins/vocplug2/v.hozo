@@ -1,2 +1,2 @@
-// プラグインの語彙（docs/vocab.md「読み込み」）。プラグイン vocplug の語彙と、同じ名前（shared）をグローバルに宣言する
+// プラグインの語彙（main/docs/vocab.md「読み込み」）。プラグイン vocplug の語彙と、同じ名前（shared）をグローバルに宣言する
 decorator shared for state;

@@ -1,4 +1,4 @@
-// TYPE-8（docs/types.md「診断」）: match のアームの型がそろわない。internal/sema/testdata/rules/TYPE-8.hozo から
+// TYPE-8（main/docs/types.md「診断」）: match のアームの型がそろわない。internal/sema/testdata/rules/TYPE-8.hozo から
 namespace a {
   model M { id: string; }
   model N { name: string; }

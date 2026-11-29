@@ -1,4 +1,4 @@
-# max_bindings を書かなければ既定の 5（docs/check.md「配線」）
+# max_bindings を書かなければ既定の 5（main/docs/check.md「配線」）
 
 [hozo]
 plugin_dirs = ["plugins"]

@@ -9,8 +9,8 @@
 ```
 Makefile               build / generate（「自己生成の手順」）/ vet / test / tidy。モジュールごとに回す（「モジュール」）
 main/                  hozoc 本体。Go のモジュール github.com/mew-ton/hozo/main で、Hozo のプロジェクト（main/hozo.toml）
-main/hozo.toml         hozoc 自身の設定（docs/cli.md）
-main/spec/             hozoc 自身の仕様（cli.hozo。docs/cli.md）と、設計だけのファイル、決定の記録（decisions/。docs/README.md）
+main/hozo.toml         hozoc 自身の設定（main/docs/cli.md）
+main/spec/             hozoc 自身の仕様（cli.hozo。main/docs/cli.md）と、設計だけのファイル、決定の記録（decisions/。docs/README.md）
 main/hozotest/         プラグインの統合テストの補助（外へ出す。本体が外へ出す、ただ一つのパッケージ）: 小さなプロジェクトを解析して、hozoc がプラグインに渡すのと同じ入力を返す
 main/tests/            本体のテスト（パッケージ tests。テストのファイルだけ。docs/testing.md「テストの置き場」）。rules/ と corpus/ は、その入力
 main/tests/corpus/view/plugins/view-dump/   テスト用のプラグイン（main パッケージ。docs/testing.md「コーパス」）
@@ -49,9 +49,9 @@ plugins/go/            Go の基底のプラグイン（main。中身は interna
 plugins/go-valid/      go-valid プラグイン（main。中身は internal/govalid/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-valid.hozo: go-valid 自身の要求）で、internal/spec/ はその生成物
 plugins/go-sqlite/     go-sqlite プラグイン（main。中身は internal/gosqlite/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-sqlite.hozo: go-sqlite 自身の要求）で、internal/spec/ はその生成物
 plugins/go-http/       go-http プラグイン（main。中身は internal/gohttp/）。それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-http.hozo: go-http 自身の要求。spec/runtime.hozo は補助の設計）で、internal/spec/ はその生成物（テストのパッケージ gohttptest の、要求のテストの入れ物の口）
-plugins/http/          語彙のプラグイン http（main。中身は、公開のライブラリ plugins/http/httpvocab）と、それが配る語彙のファイル spec/http.hozo（語彙 http の宣言と解説、実装するトランスパイラが満たす約束。`docs/vocab.md`「語彙のプラグインが配る語彙」）
-plugins/valid/         語彙のプラグイン valid（main。中身は、公開のライブラリ plugins/valid/validvocab）と、それが配る語彙のファイル spec/valid.hozo（語彙 valid の宣言と解説、実装するトランスパイラが満たす約束。`docs/vocab.md`「語彙のプラグインが配る語彙」）
-plugins/db/            語彙のプラグイン db（main。中身は、公開のライブラリ plugins/db/dbvocab）と、それが配る語彙のファイル spec/db.hozo（語彙 db の宣言と解説、実装するトランスパイラが満たす約束。`docs/vocab.md`「語彙のプラグインが配る語彙」）
+plugins/http/          語彙のプラグイン http（main。中身は、公開のライブラリ plugins/http/httpvocab）と、それが配る語彙のファイル spec/http.hozo（語彙 http の宣言と解説、実装するトランスパイラが満たす約束。`main/docs/vocab.md`「語彙のプラグインが配る語彙」）
+plugins/valid/         語彙のプラグイン valid（main。中身は、公開のライブラリ plugins/valid/validvocab）と、それが配る語彙のファイル spec/valid.hozo（語彙 valid の宣言と解説、実装するトランスパイラが満たす約束。`main/docs/vocab.md`「語彙のプラグインが配る語彙」）
+plugins/db/            語彙のプラグイン db（main。中身は、公開のライブラリ plugins/db/dbvocab）と、それが配る語彙のファイル spec/db.hozo（語彙 db の宣言と解説、実装するトランスパイラが満たす約束。`main/docs/vocab.md`「語彙のプラグインが配る語彙」）
 plugins/design/        語彙のプラグイン design: 語彙 prd（設計の図の語彙）のファイル spec/prd.hozo を配る。本体（main と WASM）は、持たない
 plugins/browser/       語彙のプラグイン browser: 語彙 browser のファイル spec/browser.hozo を配る。本体は、持たない
 plugins/fs/            語彙のプラグイン fs: 語彙 fs のファイル spec/fs.hozo を配る。本体は、持たない
@@ -64,7 +64,7 @@ tools/secretlint/      CI の秘密の検出（SecretLint）の、版を固め�
 tests/                 リポジトリ全体の決まりを確かめるテストと、本体と、全部のプラグインを通すテスト（サンプル。パッケージ tests。テストのファイルだけ。自分の Go のモジュール。docs/testing.md「テストの置き場」）
 tests/samples/<名前>/  サンプル（仕様と、手で書いた完成したコードの組。tests/samples/README.md）。自分の go.mod を持つ、このリポジトリの外のモジュール（module は example.com/...）
                        サンプルが自分で持つプラグイン（tests/samples/<名前>/plugins/<name>/。マニフェスト、語彙、main）も、サンプルのモジュールの中
-docs/                  設計文書
+docs/                  設計文書のうち、どれか一つの持ち物でないもの。ほかは、持ち主の docs/（main/docs/、plugins/<name>/docs/、editors/vscode/docs/。docs/README.md「文書の置き場」）
 ```
 
 - **このリポジトリの Hozo のプロジェクト（`main` と、`plugins/go-http`、`plugins/go-sqlite`）は、仕様を、そのプロジェクトの `spec/` の下に置く**（決定 D806）。`hozo.toml` の `sources` は、どれも `spec/**/*.hozo` 一つ。決定の記録（`main/spec/decisions/`）も、本体の `spec/` の下。トランスパイラを提供するプラグインの語彙のファイル（マニフェストの `vocabulary` が名指しする。`plugins/go-cli/cli.hozo`）は、そのプラグインのプロジェクトの仕様ではないので、`spec/` の外に置く。語彙のプラグイン（Hozo のプロジェクトではない）の語彙のファイルは、`spec/` に置く（`plugins/http/spec/http.hozo` など）。
@@ -177,20 +177,20 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 
 - **本体の中（`main/internal/`）は、`main/` の下からだけ使う。** Go が確かめる（`internal` の仕組み）。例外は、ない（外へ出す `main/hozotest` は、`main/` の下）: リポジトリのルートの `tests` は、別のモジュールで、本体を使うときは、`hozoc` の実行ファイルを通し、段取りだけを `main/hozotest` から得る（`docs/testing.md`「テストの置き場」）。
 - **プラグインが外へ出すパッケージは、`plugins/<名前>/` の下の、`internal/` の外に置いたもの**（決定 D838）。`internal/` の下は、Go が、外から見えなくする。今、外へ出しているのは、上の「ディレクトリ」が「外へ出す」と書いたパッケージ: `plugins/language/go/` の下（`ir`、`plugin`、`sdk`、`languagevocab`）、`plugins/go/golang`、`plugins/go/runtime`、`plugins/go-valid/govalid`、`plugins/http/httpvocab`、`plugins/valid/validvocab`、`plugins/db/dbvocab`。
-- **プラグインが、別のプラグインの、外へ出したパッケージを import してよいのは、マニフェストの `requires` に、そのプラグインを書いたとき**。相乗りが基底やほかの相乗りの形を知るのは、これを通してだけ（`docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。`requires` に書かずに見てよいのは、二つ: `plugins/language/go/` の下（`language` は、口の持ち主）と、`plugins/go/runtime`（基底 `go` が出した Go のコードが使うライブラリ）。テスト用のプラグインも同じ。今の例外（`requires` に書かずに見ている所）は、`docs/open.md` の「依存の向き」の行。
+- **プラグインが、別のプラグインの、外へ出したパッケージを import してよいのは、マニフェストの `requires` に、そのプラグインを書いたとき**。相乗りが基底やほかの相乗りの形を知るのは、これを通してだけ（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。`requires` に書かずに見てよいのは、二つ: `plugins/language/go/` の下（`language` は、口の持ち主）と、`plugins/go/runtime`（基底 `go` が出した Go のコードが使うライブラリ）。テスト用のプラグインも同じ。今の例外（`requires` に書かずに見ている所）は、`docs/open.md` の「依存の向き」の行。
 - **プラグインも、プラグインが外へ出すパッケージも、本体（`main/`）を import しない。例外は、一つ: テストのファイルは、テストの補助 `main/hozotest` を import してよい**（決定 D840。`docs/testing.md`「プラグインの統合テスト」）。そのために、プラグインの `go.mod` は、本体を `require` する（プラグインのビルドには、入らない）。`plugins/language` と `plugins/go/runtime` は、できない: 本体が、この二つを `require` するので、輪になる。
-- **hozoc 本体（`main/cmd/hozoc` と `main/internal/` のパッケージ。生成物 `main/internal/gen/` を除く）は、特定の言語の出力のコードを持たない。** `plugins/` の下で、本体が import してよいのは、`plugins/language/go/` の下（口の形と、その Go の型）だけ: `plugins/go/golang`、`plugins/go-valid/govalid` など、ほかは import しない（言語を知るのはプラグインだけ。`docs/plugin-protocol.md`「この文書が決めること」）。語彙ごとの決まりも、持たない: `plugins/http/httpvocab`、`plugins/valid/validvocab` を import しない（語彙の決まりを知るのは、語彙のプラグインと、その語彙を出すトランスパイラだけ。同「語彙のプラグイン」）。`plugins/go/runtime` を import するのは、生成物だけ。
+- **hozoc 本体（`main/cmd/hozoc` と `main/internal/` のパッケージ。生成物 `main/internal/gen/` を除く）は、特定の言語の出力のコードを持たない。** `plugins/` の下で、本体が import してよいのは、`plugins/language/go/` の下（口の形と、その Go の型）だけ: `plugins/go/golang`、`plugins/go-valid/govalid` など、ほかは import しない（言語を知るのはプラグインだけ。`plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。語彙ごとの決まりも、持たない: `plugins/http/httpvocab`、`plugins/valid/validvocab` を import しない（語彙の決まりを知るのは、語彙のプラグインと、その語彙を出すトランスパイラだけ。同「語彙のプラグイン」）。`plugins/go/runtime` を import するのは、生成物だけ。
 - 解析（`main/internal/project`）は、プラグインの `emit` を起動しない。応答のファイルを集めて書き出すのは `main/internal/app`。言語サーバーは `main/internal/project` までで、プラグインの起動（`emit`）を行わない。
 - `main/internal/sema` は設定（`main/internal/config`）に依存しない。設定に関わる検査は `main/internal/config`、`main/internal/check`、`main/internal/project` が行う（「`main/internal/config`」）。
 - `tools/selfgen` は、自分のモジュールで、このリポジトリのどのモジュールも `require` しない（生成物が壊れていても動くため。「自己生成の手順」）。
-- 外部のモジュールは、二つ: `github.com/BurntSushi/toml`（`main/internal/config` と `main/internal/plugin` が使う）と、WASM の実行環境 `github.com/tetratelabs/wazero`（`main/internal/plugin` だけが使う。それが要る `golang.org/x/sys` が、間接に入る。`docs/plugin-protocol.md`「起動」）。依存を最小にするため、言語サーバーの JSON-RPC も自前で書く。
+- 外部のモジュールは、二つ: `github.com/BurntSushi/toml`（`main/internal/config` と `main/internal/plugin` が使う）と、WASM の実行環境 `github.com/tetratelabs/wazero`（`main/internal/plugin` だけが使う。それが要る `golang.org/x/sys` が、間接に入る。`plugins/language/docs/plugin-protocol.md`「起動」）。依存を最小にするため、言語サーバーの JSON-RPC も自前で書く。
 - `tests/samples/` のサンプルは、このリポジトリの外のモジュール（自分の `go.mod`。module は `example.com/...`）なので、この表にも上の規則にも入らない。サンプルだけが使う依存は、サンプルの `go.mod` に置く（`tests/samples/README.md`「置き方」）。サンプルが自分で持つプラグインも、上の、プラグインの二つの規則（外へ出すパッケージと、`requires`）に従う。
 
 この節の細部は、決定 D696、D731 が決めた。
 
 ## パッケージ
 
-**プラグインが外へ出すパッケージは、見本の SDK で、形は、約束しない**（決定 D446）: プラグインを書く人に約束するのは、やり取り（`docs/plugin-protocol.md`）と、IR の JSON Schema（`plugins/language/schema/ir.schema.json`。版の持ち主は `docs/ir.md`「版」）。下の「（外へ出す）」は、プラグインのディレクトリの、`internal/` の外にあって、ほかのプラグインと本体から import できる（「依存の向き」）、という意味で、名前や引数を変えない、という約束ではない。
+**プラグインが外へ出すパッケージは、見本の SDK で、形は、約束しない**（決定 D446）: プラグインを書く人に約束するのは、やり取り（`plugins/language/docs/plugin-protocol.md`）と、IR の JSON Schema（`plugins/language/schema/ir.schema.json`。版の持ち主は `plugins/language/docs/ir.md`「版」）。下の「（外へ出す）」は、プラグインのディレクトリの、`internal/` の外にあって、ほかのプラグインと本体から import できる（「依存の向き」）、という意味で、名前や引数を変えない、という約束ではない。
 
 ### `plugins/language/go/ir`（外へ出す）
 
@@ -207,10 +207,10 @@ IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` �
 **宣言は、値**（決定 D833）: `Lookup` や `Decls` から取り出した宣言は、写しで、書き換えても、`Program` には反映しない。反映するには、`Replace` で戻す。型で取り出すときは、`ir.As[ir.Op](d)`（写しへのポインタ）か、`d.(ir.Op)`。`d.(*ir.Op)` は、決して当たらない（コンパイルは通る）ので、書かない: `tests/irdecl_test.go` が、確かめる。
 
 ```go
-func Marshal(v any) ([]byte, error)                // IR の値を、docs/ir.md「JSON」の形の JSON にする
+func Marshal(v any) ([]byte, error)                // IR の値を、plugins/language/docs/ir.md「JSON」の形の JSON にする
 func MarshalIndent(v any, prefix, indent string) ([]byte, error)
 func Unmarshal(data []byte, dst any) error         // JSON を、dst（ポインタ）の指す先に読む
-func VersionAccepts(host, plugin string) bool      // 版 host の hozoc が、版 plugin を話すプラグインを動かせるか（docs/plugin-protocol.md「版の合わせ方」）。hozoc も SDK も、これで確かめる
+func VersionAccepts(host, plugin string) bool      // 版 host の hozoc が、版 plugin を話すプラグインを動かせるか（plugins/language/docs/plugin-protocol.md「版の合わせ方」）。hozoc も SDK も、これで確かめる
 func (p *Program) Lookup(fqn string) Decl          // 宣言を引く。なければ nil。戻り値は、値（写し）
 func (p *Program) Replace(d Decl) bool             // d と同じ FQN の宣言を、d に置き換える（写しに書いたことを、Program に戻す）
 func As[T Decl](d Decl) (*T, bool)                 // 宣言 d が、種類 T なら、その写しへのポインタ
@@ -224,13 +224,13 @@ func Opt(s string) *string                         // 省略可能な文字列�
 func (p *Program) Namespace(fqn string) *Namespace
 func (v *View) Signature(op string) *ViewedSignature   // なければ nil。戻り値は、写しを指す
 func Viewed(sig Signature, params []OpParam, bound []BoundPosition) ViewedSignature
-func (v *View) Split() (*Spec, *OutputView)       // View を、出力に依らない部分と、出力ごとの部分に分ける（docs/ir.md「まとめた形」）。synthesized は、viewer の decls の末尾の、合成した model
+func (v *View) Split() (*Spec, *OutputView)       // View を、出力に依らない部分と、出力ごとの部分に分ける（plugins/language/docs/ir.md「まとめた形」）。synthesized は、viewer の decls の末尾の、合成した model
 func (s *Spec) View(o *OutputView) *View           // 二つを合わせた View（同「まとめた形」の「合わせ方」）。s.Program は、変えない
-func (v *View) InUnit(fqn string) bool             // viewer の名前空間の宣言で、単位の対象か（span.file が View.files にある。docs/config.md「in」）
+func (v *View) InUnit(fqn string) bool             // viewer の名前空間の宣言で、単位の対象か（span.file が View.files にある。main/docs/config.md「in」）
 func (o *Op) DirectReads() []ReadRef               // 葉の op が直に読むもの: Reads の後ろに Carried.Reads（重複は最初の出現に寄せる）。検査を通った仕様では、
-                                                   // 葉の Reads は空（STATE-5）なので、Carried.Reads と同じ（docs/check.md「デコレータが運ぶ reads と effects」）
+                                                   // 葉の Reads は空（STATE-5）なので、Carried.Reads と同じ（main/docs/check.md「デコレータが運ぶ reads と effects」）
 func (o *Op) DirectEffects() []EffectRef           // 葉の op が直に持つ効果: Effects の後ろに Carried.Effects（同上）
-func (c Call) CalledOp() string                    // 呼び出し先が op なら、その FQN。read か効果の呼び出しなら ""（docs/ir.md「配線」の Callee）
+func (c Call) CalledOp() string                    // 呼び出し先が op なら、その FQN。read か効果の呼び出しなら ""（plugins/language/docs/ir.md「配線」の Callee）
 func (p *Program) ReadState(r ReadRef) string      // 要素が読む基底の状態の FQN: named なら read の宣言の state、direct ならその state。宣言がなければ ""
 func (p *Program) ReadStates(rs []ReadRef) []string   // 要素ごとの ReadState を同じ順に並べ、重複を最初の出現に寄せたもの。op が直に読む状態は p.ReadStates(o.DirectReads())
 func (p *Program) EffectWrites(e EffectRef) []string  // 効果が書き込む基底の状態の FQN: named なら effect の宣言の writes、direct ならその state。宣言がなければ nil
@@ -239,7 +239,7 @@ func StateReads(states ...string) []ReadRef        // 基底の状態の FQN の
 func NamedEffects(fqns ...string) []EffectRef      // effect の宣言の FQN の列から、named の要素の列
 ```
 
-`ReadRef` と `EffectRef`（`docs/ir.md`「op」）は、具体型が値型（`NamedRead`、`DirectRead`、`NamedEffect`、`DirectEffect`）の interface で、`==` で比べられ、写像のキーにできる。`Callee`（同「配線」）も同じ形で、具体型は `OpCallee`、`ReadCallee`、`EffectCallee`。`String()` は表示のための文字列: 名前で書いた要素は宣言の FQN、直に書いた要素は `<状態の FQN>`（読む方）か `<状態の FQN>.<操作>`（効果）。
+`ReadRef` と `EffectRef`（`plugins/language/docs/ir.md`「op」）は、具体型が値型（`NamedRead`、`DirectRead`、`NamedEffect`、`DirectEffect`）の interface で、`==` で比べられ、写像のキーにできる。`Callee`（同「配線」）も同じ形で、具体型は `OpCallee`、`ReadCallee`、`EffectCallee`。`String()` は表示のための文字列: 名前で書いた要素は宣言の FQN、直に書いた要素は `<状態の FQN>`（読む方）か `<状態の FQN>.<操作>`（効果）。
 
 TS の SDK は、ない（決定 D415 で、外した）。
 
@@ -247,7 +247,7 @@ TS の SDK は、ない（決定 D415 で、外した）。
 
 プラグインの SDK。二つの層から成る（決定 D837）。
 
-- **やり取りの形**（生成物）: 要求と応答の型（`types/`。`plugin.EmitRequest` などの名前でも使える）と、頼みごとの口 `Leaves`（`ops.go`）、そのテストの入れ物（`plugintest/`）。仕様 `plugins/language/spec/plugin.hozo`（名前空間 `language.plugin`）から、基底 `go` が出す（プロジェクト `plugins/language/hozo.toml` の単位）。置き場は `go/plugin/`（パッケージ `plugin`）。JSON の形は `docs/plugin-protocol.md`「要求と応答」。頼みごと一つが、要求の全体を受けて、応答の全体を返す。
+- **やり取りの形**（生成物）: 要求と応答の型（`types/`。`plugin.EmitRequest` などの名前でも使える）と、頼みごとの口 `Leaves`（`ops.go`）、そのテストの入れ物（`plugintest/`）。仕様 `plugins/language/spec/plugin.hozo`（名前空間 `language.plugin`）から、基底 `go` が出す（プロジェクト `plugins/language/hozo.toml` の単位）。置き場は `go/plugin/`（パッケージ `plugin`）。JSON の形は `plugins/language/docs/plugin-protocol.md`「要求と応答」。頼みごと一つが、要求の全体を受けて、応答の全体を返す。
 - **プラグインが書く口**（手書き。`go/sdk/`、パッケージ `sdk`）: `Handler`、`Reader`、`Run`。`Run` が、やり取りの口（`Leaves`）を満たして、`emit` の要求を、出力ごと、トランスパイラごとにばらし、`Handler` を呼ぶ。
 
 型は、基底の出力の形: 省略可能な項目はポインタ（診断の `At` は `*string`。`ir.Opt` / `ir.Val`）、整数は `int64`、要求の `direction` は、Go の項目を持たない（決まった値として、読み書きが確かめる）。診断を、同じかどうかで比べるときは、値どうしの `==` ではなく、`DiagnosticKey`（`At` がポインタなので、`==` は番地の比べになる）。
@@ -260,7 +260,7 @@ type Handler interface {
     Coverage(req *CoverageRequest) (*CoverageResponse, error)
 }
 type TranspileRequest struct { Protocol string; Transpiler string; View *ir.View }   // Emit の一回の呼び出し: 頼まれたトランスパイラの名前と、出力一つの View（Run が、要求の spec と、出力の view を合わせて作る）
-type Reader interface { Read(req *ReadRequest) (*ReadResponse, error) }   // 語彙のプラグイン（docs/plugin-protocol.md「語彙のプラグイン」「read」）。Handler が、Reader も満たしていれば、Run が、direction "read" で呼ぶ
+type Reader interface { Read(req *ReadRequest) (*ReadResponse, error) }   // 語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「read」）。Handler が、Reader も満たしていれば、Run が、direction "read" で呼ぶ
 func ReadOnly(r Reader) Handler                                    // read だけを実装するプラグインの Handler（emit、import、coverage は ErrUnsupported）
 
 // やり取りの形（生成物。plugins/language/spec/plugin.hozo）。プラグインの書き手が触るのは、答えの型（TranspilerResult、File、Warning、Diagnostic など）だけ
@@ -282,29 +282,29 @@ func DiagnosticKey(d Diagnostic) [3]string                         // 診断を�
 func OpsWith(view *ir.View, decorator string) []string             // view.viewer の op のうち、単位の対象（View.InUnit）で、そのデコレータ（FQN。via も見る）が付いたものの FQN。相乗りが自分の対象を探す道具
 func Options(req *TranspileRequest, into any) ([]string, error)    // req.View.Config.Options[req.Transpiler] を into（構造体へのポインタ。フィールドは json タグで結ぶ）に読む。
                                                                    // 書かれていなければ into はそのまま。戻り値は、into にないキー（辞書順）。型の違う値は error。
-                                                                   // 知らないキーと error を診断にするのは呼ぶ側（docs/config.md「オプション」）
+                                                                   // 知らないキーと error を診断にするのは呼ぶ側（main/docs/config.md「オプション」）
 const Version = "0.0.0-dev"                                         // このリポジトリのプラグインの版。生成したファイルのヘッダに書く（`plugins/go/spec/go.hozo` の `Requirement.Layout` の「ファイル」）
 
-// テストの対応表（docs/plugin-protocol.md「テストの対応表」。型 TestMap と RequiredTest は、生成物）
+// テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」。型 TestMap と RequiredTest は、生成物）
 func TestMapName(transpiler string) string                          // "hozo-tests.<transpiler>.json"
 func TestMapTranspiler(path string) (string, bool)                  // path の名前が、対応表のもの（hozo-tests.<名前>.json）なら、その <名前>
 func TestMapFile(dir, transpiler string, tests []RequiredTest) File  // dir の下の、対応表のファイル。テスト一つを一行に書く（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」の並びと字下げ）
 
 // Main は標準入力の要求を読み、protocol を確かめ、h を呼び、標準出力に応答を書く。終了コードを返す
-// （docs/plugin-protocol.md「要求と応答」「起動」。文字列でない protocol も「合わない」で code "protocol"）。
+// （plugins/language/docs/plugin-protocol.md「要求と応答」「起動」。文字列でない protocol も「合わない」で code "protocol"）。
 // direction "emit" は、要求の outputs の順、その中は transpilers の順に、h.Emit を呼び、答えを、同じ並びで応答に置く。
 // 要求の、知らない項目は、どの階層でも、読まずに無視する（同「要求と応答」）。
 func Main(h Handler) int
 func Run(h Handler, in io.Reader, out, errOut io.Writer) int   // Main の中身。テスト用
-// 実装しない方向と、Emit で知らない Transpiler は ErrUnsupported を返す。Main は docs/plugin-protocol.md「起動」の code "unsupported" で終わる
+// 実装しない方向と、Emit で知らない Transpiler は ErrUnsupported を返す。Main は plugins/language/docs/plugin-protocol.md「起動」の code "unsupported" で終わる
 var ErrUnsupported error
 ```
 
-`Select`、`Wrap`、`EmitResponse.Select` はなくした（`docs/plugin-protocol.md`「選択をなくしたこと」）。`Handler` の `Check`、`CheckRequest`、`CheckResponse`、`CheckByEmit` も、なくした（同「検査のための頼みごとを、なくしたこと」）。
+`Select`、`Wrap`、`EmitResponse.Select` はなくした（`plugins/language/docs/plugin-protocol.md`「選択をなくしたこと」）。`Handler` の `Check`、`CheckRequest`、`CheckResponse`、`CheckByEmit` も、なくした（同「検査のための頼みごとを、なくしたこと」）。
 
 ### `plugins/go/golang`（外へ出す）
 
-`plugins/go/spec/go.hozo` の形の規則の写し。基底 `go` と、それに相乗りする Go のトランスパイラが共有する: 相乗りは、基底の出力を見ずに、ここの関数で基底の置き場と名前を求める（`docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。規則の持ち主は `plugins/go/spec/go.hozo` で、このパッケージは、どの見出しを写したかをコメントに書く。公開の関数はここに並べたものがすべて。
+`plugins/go/spec/go.hozo` の形の規則の写し。基底 `go` と、それに相乗りする Go のトランスパイラが共有する: 相乗りは、基底の出力を見ずに、ここの関数で基底の置き場と名前を求める（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。規則の持ち主は `plugins/go/spec/go.hozo` で、このパッケージは、どの見出しを写したかをコメントに書く。公開の関数はここに並べたものがすべて。
 
 ```go
 // 名前（`plugins/go/spec/go.hozo` の `Requirement.Names`）
@@ -350,7 +350,7 @@ type Layout struct {                              // 一つの出力 (U, N) の�
     TestDir, TestPath, TestName string            // テストのパッケージ（<Dir>/<EntryName>test と "<EntryName>test"。同「単体テストの口」の「テストのパッケージ」）
 }
 func LayoutOf(view *ir.View) (*Layout, error)                               // この View の出力の置き場。module がなければ ErrNoModule
-func HomeOf(view *ir.View, namespace string) (*Layout, bool, error)         // view の単位から見た、別の名前空間の型の置き場（docs/config.md「型の置き場」）。なければ false
+func HomeOf(view *ir.View, namespace string) (*Layout, bool, error)         // view の単位から見た、別の名前空間の型の置き場（main/docs/config.md「型の置き場」）。なければ false
 type Imports struct{ … }                          // 一つのファイルの import。名前の決め方は同「パッケージと import パス」
 func NewImports(view *ir.View, layout *Layout, inDef bool) *Imports   // inDef は、書くファイルが定義のパッケージのものか（入口のものなら、N の型は入口の名前で修飾なし）
 func NewTypesImports(view *ir.View, layout *Layout) *Imports          // 型のパッケージ（`plugins/go/spec/go.hozo` の `Requirement.Layout` の「型のパッケージ」）のファイルの import。N の型は、修飾なし
@@ -406,7 +406,7 @@ func Signature(op *ir.Op, imports *Imports, reserved map[string]bool) (params, r
 func ReadSignature(r *ir.Read, imports *Imports, reserved map[string]bool) (params, results string)       // read のメソッド（いつも ctx を取り、結果と error を返す）
 func EffectSignature(e *ir.Effect, imports *Imports, reserved map[string]bool) (params, results string)   // 効果のメソッド（いつも ctx を取り、error を返す）
 func BuiltinSignature(s *ir.State, operation string, imports *Imports) (params, results string)           // 形で決まる命令のメソッド（値を取る操作は value <要素の型>）
-func BuiltinTakesValue(operation string) bool    // 形で決まる命令が、値（value 一つ）を取るか: post と put は取り、delete は取らない（docs/check.md「直に呼ぶ組み込みの効果」の表）
+func BuiltinTakesValue(operation string) bool    // 形で決まる命令が、値（value 一つ）を取るか: post と put は取り、delete は取らない（main/docs/check.md「直に呼ぶ組み込みの効果」の表）
 func SeamSignature(op *ir.Op, imports *Imports, reserved map[string]bool) (params, results string)   // 継ぎ目のメソッドの引数（op の引数の後ろに body）と戻り値のテキスト
 func SeamBodyParam(op *ir.Op, reserved map[string]bool) string   // 継ぎ目のメソッドの最後の引数の名前: body。op の引数の局所の名前と当たれば、末尾に _ を足したもの
 
@@ -458,7 +458,7 @@ func ThrowSources(view *ir.View, kit *TestKit, entry string) []ThrowSource   // 
 func CaughtSources(view *ir.View, kit *TestKit, entry string) []ThrowSource  // 同じ入口の、受ける道（View.entries の caught の順）
 type ThrowSource struct {
     Exception string                              // 例外の FQN（受ける道なら、受けられる例外）
-    Kind  ir.EntrySourceKind                      // 出どころの種類（docs/ir.md「その名前空間から見た IR」の EntrySource.kind）
+    Kind  ir.EntrySourceKind                      // 出どころの種類（plugins/language/docs/ir.md「その名前空間から見た IR」の EntrySource.kind）
     Label, Ident string                           // テストの名前の <出どころ> と、口のメソッドの名前の、出どころの部分
     Made  bool                                    // Hozo が、ケースを作れるか
     Steps []FakeStep                              // 作れるとき、正常のケースの用意の後に、にせものに言うこと（順に）
@@ -494,7 +494,7 @@ func (p *CoverProfile) Lines(name string) (lines [][2]int, measured bool)   // <
 
 ### `plugins/http/httpvocab`（外へ出す）
 
-`docs/plugin-http.md`「対象」「診断」と、`plugins/language/spec/language.hozo` の `Base.UnionJSON` の写し: 語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`plugins/http/docs/plugin-http.md`「対象」「診断」と、`plugins/language/spec/language.hozo` の `Base.UnionJSON` の写し: 語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "http"                               // この語彙の名前空間
@@ -518,12 +518,12 @@ func Statuses(p *ir.Program, routes []Route) []ExceptionStatus    // 経路の o
 type ExceptionStatus struct { Exception *ir.Exception; Code int64 }
 ```
 
-- トランスパイラは、`Routes` を、自分の出力の op だけに絞って呼ぶ（`target`）。`Errors` が空でなければ、語彙のプラグインの検査を通っていない仕様で、トランスパイラは、診断にせず、異常終了する（`docs/plugin-go-http.md`「診断」）。
+- トランスパイラは、`Routes` を、自分の出力の op だけに絞って呼ぶ（`target`）。`Errors` が空でなければ、語彙のプラグインの検査を通っていない仕様で、トランスパイラは、診断にせず、異常終了する（`plugins/go-http/docs/plugin-go-http.md`「診断」）。
 - `@http.default` の値を、制約で確かめるのは `plugins/valid/validvocab` の `CheckLiteral`（HTTP-15）。
 
 ### `plugins/valid/validvocab`（外へ出す）
 
-`docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.Formats`、`docs/plugin-valid.md`「値一つを確かめる」「診断」の写し: 語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugins/http/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`plugins/valid/docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.Formats`、`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」「診断」の写し: 語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugins/http/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "valid"                              // この語彙の名前空間
@@ -543,12 +543,12 @@ type Mismatch struct { Decorator, Text, Scalar string } // 値が合わなかっ
 func CheckLiteral(p *ir.Program, field *ir.Field, lit ir.Literal) []Mismatch   // リテラル lit が、フィールド field の制約に合うか。合わなかった制約を返す
 ```
 
-- 制約を出すトランスパイラは、`Scalar` と `Field` で、自分の出力の型の制約を読む。誤り（`Problem`）が返れば、語彙のプラグインの検査を通っていない仕様で、トランスパイラは、診断にせず、異常終了する（`docs/plugin-go-valid.md`「診断」）。
-- `CheckLiteral` は、値一つを制約で確かめる、ただ一つの写し（`docs/plugin-valid.md`「値一つを確かめる」）。境界のデコレータが補う値（`@http.default`、`@cli.default`）を、`http` の HTTP-15 と、`go-cli` の CLI-14 が、これで確かめる。リテラルがフィールドの型に渡せることは、呼ぶ側が先に確かめる（HTTP-14、CLI-13）。`format` は `runtime.CheckFormat` を、そのまま呼ぶ（`runtime` に依存するのは、このため）。
+- 制約を出すトランスパイラは、`Scalar` と `Field` で、自分の出力の型の制約を読む。誤り（`Problem`）が返れば、語彙のプラグインの検査を通っていない仕様で、トランスパイラは、診断にせず、異常終了する（`plugins/go-valid/docs/plugin-go-valid.md`「診断」）。
+- `CheckLiteral` は、値一つを制約で確かめる、ただ一つの写し（`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」）。境界のデコレータが補う値（`@http.default`、`@cli.default`）を、`http` の HTTP-15 と、`go-cli` の CLI-14 が、これで確かめる。リテラルがフィールドの型に渡せることは、呼ぶ側が先に確かめる（HTTP-14、CLI-13）。`format` は `runtime.CheckFormat` を、そのまま呼ぶ（`runtime` に依存するのは、このため）。
 
 ### `plugins/db/dbvocab`（外へ出す）
 
-`docs/plugin-db.md`「対象」「表」「キーと参照」「read」「効果」「列と引数の型」「診断」の写し: 語彙 `db` の、言語にも保存先にも依らない読み解き。語彙のプラグイン `db`（`plugins/db`）と、`db` の語彙を出すプラグイン（`go-sqlite`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、保存先にも、依らない。
+`plugins/db/docs/plugin-db.md`「対象」「表」「キーと参照」「read」「効果」「列と引数の型」「診断」の写し: 語彙 `db` の、言語にも保存先にも依らない読み解き。語彙のプラグイン `db`（`plugins/db`）と、`db` の語彙を出すプラグイン（`go-sqlite`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、保存先にも、依らない。
 
 ```go
 const Namespace = "db"                                 // この語彙の名前空間
@@ -579,8 +579,8 @@ func ClassOf(p *ir.Program, t ir.Type) string          // 型の種類: 核の�
 func LiteralText(lit ir.Literal) string                // リテラルの、仕様での書き方
 ```
 
-- `db` の語彙を出すトランスパイラは、`ReadNamespace` で、自分の出力の名前空間を読む。`Errors` が空でなければ、語彙のプラグインの検査を通っていない仕様で、トランスパイラは、診断にせず、異常終了する（`docs/plugin-go-sqlite.md`「診断」）。
-- **しまい方のデコレータは、読まない**（`docs/plugin-db.md`「しまい方」）。トランスパイラは、`Model.Decl.Fields` の、列と同じ位置のフィールドから、自分で読む。
+- `db` の語彙を出すトランスパイラは、`ReadNamespace` で、自分の出力の名前空間を読む。`Errors` が空でなければ、語彙のプラグインの検査を通っていない仕様で、トランスパイラは、診断にせず、異常終了する（`plugins/go-sqlite/docs/plugin-go-sqlite.md`「診断」）。
+- **しまい方のデコレータは、読まない**（`plugins/db/docs/plugin-db.md`「しまい方」）。トランスパイラは、`Model.Decl.Fields` の、列と同じ位置のフィールドから、自分で読む。
 - `OK` は、その宣言に、食い違い（DB-*）がないこと。デコレータの言うことが決まらない宣言（DB-8、DB-12、DB-13、DB-18）は、`Reads` と `Effects` に入らない。
 
 ### `plugins/go-valid/govalid`（外へ出す）
@@ -595,7 +595,7 @@ func Unlisted(view *ir.View, namespace string) (unit int, ok bool)   // view の
                                                        // その単位が何番目の [[emit]] かと true。並べていれば、または置き場がなければ、0 と false
 ```
 
-- `Unlisted` は、別の名前空間の型の `Validate` を呼べるかを見る、ただ一つの写し（`plugins/go-valid/spec/go-valid.hozo` の `Requirement.Output`）: `Validate` は型の定義のパッケージにしか書けないので、呼ぶコードは、その型の置き場（`docs/config.md`「型の置き場」）の単位が `go-valid` を並べているときにだけコンパイルできる。`go-valid` の GOVALID-3、`go-http` の GOHTTP-11、`go-cli` の CLI-9 が、これで確かめる。置き場は `View.namespaces` と `View.config` だけから求まる。
+- `Unlisted` は、別の名前空間の型の `Validate` を呼べるかを見る、ただ一つの写し（`plugins/go-valid/spec/go-valid.hozo` の `Requirement.Output`）: `Validate` は型の定義のパッケージにしか書けないので、呼ぶコードは、その型の置き場（`main/docs/config.md`「型の置き場」）の単位が `go-valid` を並べているときにだけコンパイルできる。`go-valid` の GOVALID-3、`go-http` の GOHTTP-11、`go-cli` の CLI-9 が、これで確かめる。置き場は `View.namespaces` と `View.config` だけから求まる。
 
 ### `plugins/go/runtime`（外へ出す）
 
@@ -676,11 +676,11 @@ IR の `Span`（行・列）は `Position` で作る。構文木はバイトの�
 
 ### `main/internal/diag`
 
-`docs/diagnostics.md` の `Diagnostic`、`Severity`、並べ替え（`Sort`）、text と JSON の表示。表示の形の持ち主はこのパッケージだけで、ほかのパッケージは診断を自分で文字列にしない。
+`main/docs/diagnostics.md` の `Diagnostic`、`Severity`、並べ替え（`Sort`）、text と JSON の表示。表示の形の持ち主はこのパッケージだけで、ほかのパッケージは診断を自分で文字列にしない。
 
 ```go
 type Rendered struct { Severity, Code, Message, File string; Start, End *RenderedPos; Related []RenderedRelated; Data map[string]any }
-                                                         // 表示する形にした診断（位置は行と列）。JSON にすると docs/diagnostics.md「json」の要素
+                                                         // 表示する形にした診断（位置は行と列）。JSON にすると main/docs/diagnostics.md「json」の要素
 type Report struct { Diagnostics []Rendered; Errors, Warnings int }   // 同「json」の全体
 func Render(diags []Diagnostic, fs *source.FileSet) []Rendered
 func NewReport(diags []Rendered) Report
@@ -694,12 +694,12 @@ func Count(diags []Diagnostic) (errors, warnings int)
 
 ### `main/internal/syntax/token`、`main/internal/syntax/ast`、`main/internal/syntax`
 
-`docs/grammar.md`。
+`main/docs/grammar.md`。
 
 ```go
 // token
 type Kind int                        // 予約語、記号、Ident、リテラル、DocComment、EOF
-var Keywords map[string]Kind         // 予約語の一覧（docs/grammar.md「予約語」）。docs/testing.md の一致テストの元
+var Keywords map[string]Kind         // 予約語の一覧（main/docs/grammar.md「予約語」）。docs/testing.md の一致テストの元
 var Contextual = []string{"field", "variant", "post", "put", "delete"}
 
 // ast: 文法の非終端記号ごとの構造体。すべて Span を持つ。DocComment は付いた先の節が持つ
@@ -711,7 +711,7 @@ func Parse(fs *source.FileSet, f source.FileID) (*ast.File, []diag.Diagnostic)
 
 ### `main/internal/sema`
 
-解決（`docs/resolve.md`）、型（`docs/types.md`）、正規化（`docs/ir.md`）。
+解決（`main/docs/resolve.md`）、型（`main/docs/types.md`）、正規化（`plugins/language/docs/ir.md`）。
 
 ```go
 type Result struct {
@@ -729,7 +729,7 @@ func Analyze(fs *source.FileSet, files []*ast.File) *Result   // Op.Signature �
 
 ### `main/internal/check`
 
-`docs/check.md`。
+`main/docs/check.md`。
 
 ```go
 func Compute(p *ir.Program)                                  // Signature と Call.bound を埋める
@@ -744,21 +744,21 @@ func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []d
 func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.View   // 単位ごと（cfg.Units と同じ順）の、出力する名前空間 → View
 ```
 
-設定に関わる検査のうち、プログラムが要る CFG-10 は `Check` が（`cfg` を見て）出す。CFG-6 は `CheckUnsupported`、CFG-26 は `CheckUninterpreted`、CFG-22 は `CheckHomes`（`docs/config.md`「型の置き場」の表を写す）。
+設定に関わる検査のうち、プログラムが要る CFG-10 は `Check` が（`cfg` を見て）出す。CFG-6 は `CheckUnsupported`、CFG-26 は `CheckUninterpreted`、CFG-22 は `CheckHomes`（`main/docs/config.md`「型の置き場」の表を写す）。
 
 規則ごとに一つのファイル（`throws.go`、`bind.go`、…）。各関数のコメントに規則の ID。
 
 ### `main/internal/config`
 
-`docs/config.md`。
+`main/docs/config.md`。
 
 ```go
 type Config struct { Root, Path string; Hozo HozoTable; Options map[string]map[string]any; Units []Unit }   // Options は、プロジェクト全体の [options.<名前>]（書かれたまま）
-type Unit struct { Index int; In []string; Namespace string; Transpilers []string; Out string; Options map[string]map[string]any }   // [[emit]] 一つ。Index は何番目か（1 始まり）。In は省略なら nil。Options は [emit.options.<名前>] に、プロジェクト全体のオプションを混ぜたもの（docs/config.md「プロジェクト全体のオプション」。なければ空）
+type Unit struct { Index int; In []string; Namespace string; Transpilers []string; Out string; Options map[string]map[string]any }   // [[emit]] 一つ。Index は何番目か（1 始まり）。In は省略なら nil。Options は [emit.options.<名前>] に、プロジェクト全体のオプションを混ぜたもの（main/docs/config.md「プロジェクト全体のオプション」。なければ空）
 func Load(path string) (*Config, []diag.Diagnostic)        // CFG-7 / CFG-12 / CFG-17 / CFG-21 / CFG-24 はここで出る。Config は常に返す（既定値で補う。CFG-7 か CFG-12 の単位は Units に入れない）
 func Find(startDir string) (string, bool)
 func Default(root string) *Config                           // hozo.toml がないとき（Project.NoConfig）
-func (c *Config) Covering(namespace string) []int           // 名前空間を対象にする単位（Units の添字、設定の順）。CFG-13（docs/config.md「単位の対象」）
+func (c *Config) Covering(namespace string) []int           // 名前空間を対象にする単位（Units の添字、設定の順）。CFG-13（main/docs/config.md「単位の対象」）
 func (c *Config) Dir(unit int, namespace string) string     // Dir(U, N)。ルートからの相対パス
 func (c *Config) UnitNamespaces() []string                  // 単位の namespace（重複なし、辞書順）。CFG-10 のため
 func CleanRel(p string) string                              // ルートからの相対パスを比べられる形に（/ 区切り、./ や余分な / を除く。ルートは ""）
@@ -783,11 +783,11 @@ func Under(a, dir string) bool                              // 相対パス a �
 
 ### `main/internal/vocab`
 
-`docs/vocab.md`「読み込み」。プラグインの語彙を、`PluginFiles(plugin, dir, rels)` / `AddPluginTo` で読む。パスは `hozo:plugin/<プラグイン名>/<相対パス>`。hozoc が同梱する語彙は、ない（決定 D821）。テストの補助は `main/internal/vocab/vocabtest`。
+`main/docs/vocab.md`「読み込み」。プラグインの語彙を、`PluginFiles(plugin, dir, rels)` / `AddPluginTo` で読む。パスは `hozo:plugin/<プラグイン名>/<相対パス>`。hozoc が同梱する語彙は、ない（決定 D821）。テストの補助は `main/internal/vocab/vocabtest`。
 
 ### `main/internal/plugin`
 
-ホスト側。`docs/plugin-protocol.md`。
+ホスト側。`plugins/language/docs/plugin-protocol.md`。
 
 ```go
 type Manifest struct{ ...; Transpilers []Transpiler; Read Read; Coverage Coverage }   // Coverage.Enabled は [coverage] enabled。Read.Namespaces は [read] の namespaces（空でなければ、語彙のプラグイン: HasRead）
@@ -795,10 +795,10 @@ type Transpiler struct { Name, Language string; Requires, Unsupported, Seams, In
 func LoadManifest(path string) (*Manifest, []diag.Diagnostic)                           // MAN-2 / MAN-4
 type Plugin struct { Name, Dir string; Manifest *Manifest; Mismatch []diag.Diagnostic } // 入っているプラグイン一つ。Dir は絶対パス。Mismatch は MAN-2（使うときにだけ報告する）
 type SearchEnv struct { PluginPath, Home string }                                       // 探索が見るプロジェクトの外の場所（HOZO_PLUGIN_PATH の値、ホーム）。呼ぶ側が渡す。零値なら plugin_dirs だけ
-func Discover(cfg *config.Config, env SearchEnv) ([]*Plugin, []diag.Diagnostic)         // 入っているプラグインのすべて（docs/plugin-protocol.md「探索」の順）。MAN-3 / MAN-4。プロセスの環境は読まない
+func Discover(cfg *config.Config, env SearchEnv) ([]*Plugin, []diag.Diagnostic)         // 入っているプラグインのすべて（plugins/language/docs/plugin-protocol.md「探索」の順）。MAN-3 / MAN-4。プロセスの環境は読まない
 func (m *Manifest) WasmPath(dir string) string                                          // マニフェストの wasm を、マニフェストのディレクトリ dir からのパスにしたもの
 type Runner struct { Stderr io.Writer; Context context.Context; CacheDir string }       // Context で、動いているプラグインを止める（止める口を持つ Context を渡した起動だけが、途中で止められる形の WASM で動き、遅い）。CacheDir は、機械の言葉に直したものの置き場（"" なら、os.UserCacheDir の下の hozo）
-func (r Runner) Run(name, wasm string, req any, resp any) error                         // WASM のファイル wasm を、サンドボックスの中で動かして、JSON をやり取り（docs/plugin-protocol.md「起動」）。name は、プラグインの名前。resp が *sdk.EmitResponse か *sdk.CoverageResponse なら応答の形も確かめる（同「応答の形」）
+func (r Runner) Run(name, wasm string, req any, resp any) error                         // WASM のファイル wasm を、サンドボックスの中で動かして、JSON をやり取り（plugins/language/docs/plugin-protocol.md「起動」）。name は、プラグインの名前。resp が *sdk.EmitResponse か *sdk.CoverageResponse なら応答の形も確かめる（同「応答の形」）
 func MountForTest(wasm, dir string) (undo func())                                       // テストだけの口: wasm のプラグインに、dir を見せる（docs/testing.md「環境からの独立」）。テストのプロセスでなければ panic
 var ErrCrashed, ErrMalformedOutput error                                                // errors.Is で判定。*PluginError は exit 2 の code を持ち、MAN-2 / MAN-5 の診断にする
 ```
@@ -816,7 +816,7 @@ type Project struct {
     Plugins []*plugin.Plugin         // 入っているプラグイン（main/internal/plugin.Discover）
     Units   []Unit                   // 解決した単位（Config.Units と同じ順）
     Diags   []diag.Diagnostic        // 解析・解決・検査・設定と、プラグインの診断（emit の errors と warnings）のすべて。並べ替え済み
-    Readers []*plugin.Plugin         // 頼む語彙のプラグイン（docs/plugin-protocol.md「語彙のプラグイン」: 仕様が、その語彙を使っている。名前の辞書順）。protocol の合わないものも含む
+    Readers []*plugin.Plugin         // 頼む語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 仕様が、その語彙を使っている。名前の辞書順）。protocol の合わないものも含む
     Answers []Answer                 // プラグインから受け取った答え（`main/spec/cli.hozo` の `check` の手順の 4）。単位の設定の順、名前空間の IR の順、transpilers に書いた順。起動しなかったら、空
 }
 type Answer struct { Unit int; Namespace string; Transpiler Transpiler; Response *sdk.EmitResponse }   // トランスパイラ一つの、出力一つ（Units の添字と、名前空間）への答え
@@ -828,13 +828,13 @@ type Options struct {
     Stderr io.Writer; CacheDir string // プラグインの標準エラーの流し先と、WASM を、機械の言葉に直したものの置き場（HOZO_CACHE_DIR。"" なら、ふだんの置き場）
     PluginPath, Home string          // プラグインの探索が見るプロジェクトの外の場所（main/internal/plugin.SearchEnv）。空なら探さない
     NoPlugins bool                   // プラグインを、起動しない（`main/spec/cli.hozo` の `check` の手順の 4 を、しない）。仕様を読み直すだけの呼び出しと、言語サーバーの解析（`main/spec/lsp.hozo` の `Requirement.PluginDiagnostics`）
-    Context context.Context          // プラグインの起動を、やめさせる口（言語サーバーの、裏の check）。nil なら、やめさせない。動いているプラグインも、その場で止まり（docs/plugin-protocol.md「起動」）、やめたら、Project.RunErr が、その誤り
+    Context context.Context          // プラグインの起動を、やめさせる口（言語サーバーの、裏の check）。nil なら、やめさせない。動いているプラグインも、その場で止まり（plugins/language/docs/plugin-protocol.md「起動」）、やめたら、Project.RunErr が、その誤り
 }
 func LoadWith(opts Options) *Project                                            // 解析の本体。NoConfig なら CFG-* の診断を除く
 func Load(root string, configPath string, overlay map[string][]byte) *Project   // LoadWith の短い形。プラグインは plugin_dirs だけから探し、起動しない
 func (p *Project) Errors() int
 func (p *Project) Views() []map[string]*ir.View                                 // 単位ごとの、出力する名前空間 → View（main/internal/check.Views）
-func (p *Project) Spec() *ir.Spec                                               // 仕様の、出力に依らない部分（docs/ir.md「まとめた形」の Spec）。read の要求に入れる。単位がなければ、namespaces は空
+func (p *Project) Spec() *ir.Spec                                               // 仕様の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。read の要求に入れる。単位がなければ、namespaces は空
 func (p *Project) Covered(unit int) []string                                    // 単位の対象の名前空間（Program の順。in で出力しなくなったものも含む）
 func (p *Project) ManifestPath(pl *plugin.Plugin) string                        // 診断の File に使う形のマニフェストのパス
 func (p *Project) Locate(at string) (*source.Span, string)                      // プラグインの at（FQN か "file:line:col"）を診断の位置に
@@ -875,11 +875,11 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | `plugins/go-valid` | `plugins/go-valid/spec/go-valid.hozo` | `internal/govalid`: `validate.go`。GOVALID-* |
 | `plugins/go-sqlite` | `plugins/go-sqlite/spec/go-sqlite.hozo` | `internal/gosqlite`: `db.go`。表、列、`read` と効果は、`plugins/db/dbvocab` の `ReadNamespace` で読む。GOSQL-* |
 | `plugins/go-http` | `plugins/go-http/spec/go-http.hozo` | `internal/gohttp`: 入口のパッケージの `http.go` と、テストのパッケージの `http.go`。GOHTTP-* |
-| `plugins/http` | `docs/plugin-http.md`、`plugins/http/spec/http.hozo`（通信の上の形） | 語彙のプラグイン: `main` が `sdk.Main(sdk.ReadOnly(…))` を呼び、`plugins/http/httpvocab` の `Check` の診断を返す。HTTP-* |
-| `plugins/valid` | `docs/plugin-valid.md`、`plugins/valid/spec/valid.hozo`（制約の意味） | 語彙のプラグイン: 同じ形で、`plugins/valid/validvocab` の `Check` の診断を返す。VALID-* |
-| `plugins/db` | `docs/plugin-db.md`、`plugins/db/spec/db.hozo`（保存の上の約束） | 語彙のプラグイン: 同じ形で、`plugins/db/dbvocab` の `Check` の診断を返す。DB-* |
-| `plugins/go-cli` | `plugins/go-cli/spec/go-cli.hozo`、`docs/plugin-go-cli.md`（受け付けない書き方と診断） | `internal/gocli`: `cli/cli.go`。CLI-* |
-| `plugins/go-design` | `plugins/go-design/spec/go-design.hozo`、`docs/plugin-go-design.md`（受け付けない書き方） | `internal/godesign`: テストのパッケージの `design.go`。GODESIGN-* |
+| `plugins/http` | `plugins/http/docs/plugin-http.md`、`plugins/http/spec/http.hozo`（通信の上の形） | 語彙のプラグイン: `main` が `sdk.Main(sdk.ReadOnly(…))` を呼び、`plugins/http/httpvocab` の `Check` の診断を返す。HTTP-* |
+| `plugins/valid` | `plugins/valid/docs/plugin-valid.md`、`plugins/valid/spec/valid.hozo`（制約の意味） | 語彙のプラグイン: 同じ形で、`plugins/valid/validvocab` の `Check` の診断を返す。VALID-* |
+| `plugins/db` | `plugins/db/docs/plugin-db.md`、`plugins/db/spec/db.hozo`（保存の上の約束） | 語彙のプラグイン: 同じ形で、`plugins/db/dbvocab` の `Check` の診断を返す。DB-* |
+| `plugins/go-cli` | `plugins/go-cli/spec/go-cli.hozo`、`plugins/go-cli/docs/plugin-go-cli.md`（受け付けない書き方と診断） | `internal/gocli`: `cli/cli.go`。CLI-* |
+| `plugins/go-design` | `plugins/go-design/spec/go-design.hozo`、`plugins/go-design/docs/plugin-go-design.md`（受け付けない書き方） | `internal/godesign`: テストのパッケージの `design.go`。GODESIGN-* |
 
 ## 生成するもの
 
@@ -899,7 +899,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 
 生成物はコミットする。CI で生成し直して差分がないことを確かめる（`docs/testing.md`「生成物の一致」）。
 
-生成せずに手で写すものは、写しが合っていることをテストで確かめる: `docs/cli.md` に埋め込んだ `main/spec/cli.hozo` と `main/hozo.toml`（`docs/testing.md`「コーパス」）。
+生成せずに手で写すものは、写しが合っていることをテストで確かめる: `main/docs/cli.md` に埋め込んだ `main/spec/cli.hozo` と `main/hozo.toml`（`docs/testing.md`「コーパス」）。
 
 ### 自己生成の手順
 

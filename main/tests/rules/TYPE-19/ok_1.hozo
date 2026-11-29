@@ -1,4 +1,4 @@
-// TYPE-19（docs/types.md「値を、有限に作れない型」）: 有限に作れる型は、輪があっても、書ける
+// TYPE-19（main/docs/types.md「値を、有限に作れない型」）: 有限に作れる型は、輪があっても、書ける
 namespace a {
   // 持たなくてよい（?）
   model Comment { body: string; replyTo: Comment?; }

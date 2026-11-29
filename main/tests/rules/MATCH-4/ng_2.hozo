@@ -1,4 +1,4 @@
-// MATCH-4（docs/check.md「classify / match」）: まとめたアームではケースの和の型（狭い位置には渡せない）
+// MATCH-4（main/docs/check.md「classify / match」）: まとめたアームではケースの和の型（狭い位置には渡せない）
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

@@ -21,7 +21,7 @@ import (
 	"github.com/tetratelabs/wazero/sys"
 )
 
-// engine は、機械の言葉に直したものの置き場（docs/plugin-protocol.md「起動」）と、途中で止められる形かどうかの組ごとに、
+// engine は、機械の言葉に直したものの置き場（plugins/language/docs/plugin-protocol.md「起動」）と、途中で止められる形かどうかの組ごとに、
 // プロセスに一つ。runMu が守る。
 //
 // 置き場の下は、WASM の内容ごとのディレクトリに分ける（最後に使った時刻を、hozoc が、ディレクトリの変更の時刻として持てる
@@ -60,7 +60,7 @@ type engineKey struct {
 // engines は、鍵ごとの engine。runMu が守る。
 var engines = map[engineKey]*engine{}
 
-// cacheLimit は、置き場の大きさの上限（バイト。docs/plugin-protocol.md「起動」）。変えるのは、テストだけ。
+// cacheLimit は、置き場の大きさの上限（バイト。plugins/language/docs/plugin-protocol.md「起動」）。変えるのは、テストだけ。
 var cacheLimit int64 = 1 << 30
 
 // usedEntries は、このプロセスが使った、置き場のもの（WASM の内容のディレクトリ）のパス。上限を超えても、消さない。runMu が守る。
@@ -130,7 +130,7 @@ func (e *engine) module(path string) (*loaded, error) {
 	l := &loaded{rt: rt, compiled: m}
 	e.loaded[key] = l
 	if entry != "" {
-		// 最後に使った時刻を、今にして、上限を超えた分を、消す（docs/plugin-protocol.md「起動」）
+		// 最後に使った時刻を、今にして、上限を超えた分を、消す（plugins/language/docs/plugin-protocol.md「起動」）
 		usedEntries[entry] = true
 		now := time.Now()
 		_ = os.Chtimes(entry, now, now)
@@ -167,7 +167,7 @@ type cacheEntry struct {
 }
 
 // trimCache は、base（HOZO_CACHE_DIR か、ふだんの置き場）の下の wasm/ と wasm-stoppable/ の、ものの大きさの合計が、
-// cacheLimit を超えていれば、最後に使った時刻の古いものから消して、上限の内に戻す（docs/plugin-protocol.md「起動」）。
+// cacheLimit を超えていれば、最後に使った時刻の古いものから消して、上限の内に戻す（plugins/language/docs/plugin-protocol.md「起動」）。
 // このプロセスが使ったものと、消せないものは、飛ばす。誤りは、返さない。
 func trimCache(base string) {
 	var entries []cacheEntry
@@ -222,7 +222,7 @@ func trimCache(base string) {
 // 失敗（ファイルがない、WASM として読めない）、WASM の罠、ctx で止めたとき。途中で止められるのは、ctx が、止める口を
 // 持つとき（ctx.Done() が nil でない）だけ。
 //
-// サンドボックス（docs/plugin-protocol.md「起動」）: 渡すのは、標準入力、標準出力、標準エラーだけ。wazero の ModuleConfig は、
+// サンドボックス（plugins/language/docs/plugin-protocol.md「起動」）: 渡すのは、標準入力、標準出力、標準エラーだけ。wazero の ModuleConfig は、
 // 言わなければ、ファイルも、環境変数も、引数も、渡さず、時計は、決まった値から、読むたびに、決まった幅で進む、にせもの、乱数は、
 // 決まった並び、眠りは、待たない。ネットワークは、WASI preview 1 に、つなぐ口がなく、待ち受けるソケットも、渡していない。
 func runWasm(ctx context.Context, cacheDir, path string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {

@@ -1,4 +1,4 @@
-// 名前空間 shop の前半。単位 2（in = ["shop/api.hozo"]）の対象の宣言はこのファイルのものだけ（docs/config.md「in」）。
+// 名前空間 shop の前半。単位 2（in = ["shop/api.hozo"]）の対象の宣言はこのファイルのものだけ（main/docs/config.md「in」）。
 
 /** 店 */
 namespace shop {

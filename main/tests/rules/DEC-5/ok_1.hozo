@@ -1,4 +1,4 @@
-// DEC-5（docs/check.md「デコレータ」）: 効果の後に投げる例外（e は kept）なら、吸収しても成功のアームの効果は変わらない
+// DEC-5（main/docs/check.md「デコレータ」）: 効果の後に投げる例外（e は kept）なら、吸収しても成功のアームの効果は変わらない
 namespace a {
   state s: list<string>;
   effect fn e(): effects s.post;

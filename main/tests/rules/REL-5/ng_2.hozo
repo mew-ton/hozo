@@ -1,4 +1,4 @@
-// REL-5（docs/check.md「throws」）: デコレータの throws でも同じ
+// REL-5（main/docs/check.md「throws」）: デコレータの throws でも同じ
 namespace a {
   exception E;
   decorator fn d(): throws E keeps effects prevents effects;  // ERROR: REL-5

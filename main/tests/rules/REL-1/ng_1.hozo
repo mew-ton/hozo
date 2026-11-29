@@ -1,4 +1,4 @@
-// REL-1（docs/check.md「throws」）: op の throws の全節を通して同じ例外が二度。internal/sema/testdata/rules/REL-1.hozo から
+// REL-1（main/docs/check.md「throws」）: op の throws の全節を通して同じ例外が二度。internal/sema/testdata/rules/REL-1.hozo から
 namespace a {
   exception E;
   exception F;

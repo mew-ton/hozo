@@ -37,7 +37,7 @@ type symbolBuilder struct {
 }
 
 // text は節の元の文字列（detail に使う）。
-// subject は classify の対象（一つ以上。docs/grammar.md「classify」の ClassifySubject）。
+// subject は classify の対象（一つ以上。main/docs/grammar.md「classify」の ClassifySubject）。
 func (b *symbolBuilder) subject(of []ast.Type) string {
 	parts := make([]string, 0, len(of))
 	for _, t := range of {
@@ -123,14 +123,14 @@ func (b *symbolBuilder) decls(decls []ast.Decl) []protocol.DocumentSymbol {
 			}
 			out = append(out, b.sym(d.Name.Name, protocol.SymbolVariable, d.Span, d.Name.Span, detail))
 		case *ast.ExceptionDecl:
-			// 引数のない例外は括弧を書かない（docs/grammar.md「exception / effect / read」）
+			// 引数のない例外は括弧を書かない（main/docs/grammar.md「exception / effect / read」）
 			detail := ""
 			if len(d.Params) > 0 {
 				detail = b.params(d.Params)
 			}
 			out = append(out, b.sym(d.Name.Name, protocol.SymbolClass, d.Span, d.Name.Span, detail))
 		case *ast.EffectDecl:
-			// 宛先は組み込みの効果（effects s.post）か遷移（effects X as A -> B）のどちらか（docs/grammar.md「exception / effect / read」）。
+			// 宛先は組み込みの効果（effects s.post）か遷移（effects X as A -> B）のどちらか（main/docs/grammar.md「exception / effect / read」）。
 			// 「)」の後ろは、「:」で始める（同「関数の宣言」）。戻り値を書いていれば、書いたまま
 			detail := b.params(d.Params) + ":"
 			if d.Return != nil {

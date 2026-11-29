@@ -1,4 +1,4 @@
-// STATE-2（docs/check.md「状態と効果」）: デコレータが運ぶ効果が、付けた op と同じ名前空間のもの。別の名前空間の配線には
+// STATE-2（main/docs/check.md「状態と効果」）: デコレータが運ぶ効果が、付けた op と同じ名前空間のもの。別の名前空間の配線には
 // 伝播する（EFF-1）
 namespace a {
   state s: list<string>;

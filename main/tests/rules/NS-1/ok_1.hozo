@@ -1,4 +1,4 @@
-// NS-1（docs/check.md「名前空間」）: 修飾すれば参照できる。グローバルの宣言は修飾なしで見える
+// NS-1（main/docs/check.md「名前空間」）: 修飾すれば参照できる。グローバルの宣言は修飾なしで見える
 namespace a {
   model M { id: string; }
   fn f(): M;

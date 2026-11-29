@@ -1,4 +1,4 @@
-// DB-19（docs/plugin-db.md「効果」）: @db.conflict の例外が、使えない: その効果の throws にない。引数を持つ。位置は効果。
+// DB-19（plugins/db/docs/plugin-db.md「効果」）: @db.conflict の例外が、使えない: その効果の throws にない。引数を持つ。位置は効果。
 
 namespace app {
   model User { @db.key @db.text id: string; @db.unique @db.text email: string; }

@@ -1,4 +1,4 @@
-// DB-14（docs/plugin-db.md「read」）: 一つの read の条件が、同じ列を二度名指ししている（引数と @db.where、
+// DB-14（plugins/db/docs/plugin-db.md「read」）: 一つの read の条件が、同じ列を二度名指ししている（引数と @db.where、
 // 二つの @db.where）。位置は read。
 
 namespace app {

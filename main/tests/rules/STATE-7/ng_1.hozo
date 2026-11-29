@@ -1,4 +1,4 @@
-// STATE-7（docs/check.md「行の遷移」の「結びつき」）: as のケースの分類が、書き込む状態の行の分類でない。ケースが、その分類のケースでない
+// STATE-7（main/docs/check.md「行の遷移」の「結びつき」）: as のケースの分類が、書き込む状態の行の分類でない。ケースが、その分類のケースでない
 namespace a {
   model Order { id: string; }
   model Job { id: string; }

@@ -1,4 +1,4 @@
-// MATCH-2（docs/check.md「classify / match」）: ケースが足りない。internal/sema/testdata/rules/MATCH-2.hozo から
+// MATCH-2（main/docs/check.md「classify / match」）: ケースが足りない。internal/sema/testdata/rules/MATCH-2.hozo から
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

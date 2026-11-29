@@ -60,7 +60,7 @@ type refusal struct {
 	} `json:"error"`
 }
 
-// specJSON は、要求の spec（docs/ir.md「まとめた形」の Spec）。program は、名前空間を持たない。
+// specJSON は、要求の spec（plugins/language/docs/ir.md「まとめた形」の Spec）。program は、名前空間を持たない。
 func specJSON() string {
 	return fmt.Sprintf(`{"version":%q,"namespaces":{},"program":{"version":%q,"namespaces":[],"binds":[]}}`, ir.Version, ir.Version)
 }
@@ -72,7 +72,7 @@ func outputJSON(viewer string, transpilers ...string) string {
 		names, viewer)
 }
 
-// emitJSON は、direction "emit" の要求（docs/plugin-protocol.md「emit」）: 仕様を一度と、出力の並び。
+// emitJSON は、direction "emit" の要求（plugins/language/docs/plugin-protocol.md「emit」）: 仕様を一度と、出力の並び。
 func emitJSON(outputs ...string) string {
 	return fmt.Sprintf(`{"protocol":%q,"direction":"emit","spec":%s,"outputs":[%s]}`, ir.Version, specJSON(), strings.Join(outputs, ","))
 }
@@ -92,7 +92,7 @@ func TestEmit(t *testing.T) {
 		t.Fatalf("code = %d, stderr = %q", code, errOut)
 	}
 	// 応答は、出力ごと、トランスパイラごとの答えの並び。warnings は空でも []、errors は省く。select は、ない
-	// （版 0.4 でなくした。docs/plugin-protocol.md「選択をなくしたこと」）
+	// （版 0.4 でなくした。plugins/language/docs/plugin-protocol.md「選択をなくしたこと」）
 	want := `{"outputs":[{"results":[{"files":[{"path":"cli/cli.go","content":"package cli\n"}],"warnings":[]}]}]}` + "\n"
 	if out != want {
 		t.Errorf("stdout = %s\nwant %s", out, want)
@@ -103,9 +103,9 @@ func TestEmit(t *testing.T) {
 	}
 }
 
-// TestRunEmitBatch は docs/plugin-protocol.md「emit」の「SDK が、並びを回す」: 要求の outputs の順、その中は transpilers の順に、
+// TestRunEmitBatch は plugins/language/docs/plugin-protocol.md「emit」の「SDK が、並びを回す」: 要求の outputs の順、その中は transpilers の順に、
 // Handler.Emit を呼び、答えを、同じ並びで応答に置く。Emit に渡る View は、spec と、その出力の view を合わせたもの
-// （docs/ir.md「まとめた形」）: program は、spec のものに、その出力の synthesized を、viewer の名前空間の末尾に足したもの。
+// （plugins/language/docs/ir.md「まとめた形」）: program は、spec のものに、その出力の synthesized を、viewer の名前空間の末尾に足したもの。
 // 出力のない要求には、空の outputs を返す。transpilers が空の出力には、空の results。
 func TestRunEmitBatch(t *testing.T) {
 	spec := fmt.Sprintf(`{"version":%q,"namespaces":{"a":[],"b":[]},"program":{"version":%q,"namespaces":[`+
@@ -170,7 +170,7 @@ func TestRunEmitBatch(t *testing.T) {
 	}
 }
 
-// TestRunIgnoresUnknownFields は docs/plugin-protocol.md「要求と応答」: プラグインは、要求の、知らない項目を、どの階層でも、
+// TestRunIgnoresUnknownFields は plugins/language/docs/plugin-protocol.md「要求と応答」: プラグインは、要求の、知らない項目を、どの階層でも、
 // 無視する（決定 D421）。知らない項目を足した要求への応答は、足さない要求への応答と、同じ。
 func TestRunIgnoresUnknownFields(t *testing.T) {
 	decl := func(extra string) string {
@@ -368,7 +368,7 @@ func TestProtocolMismatch(t *testing.T) {
 }
 
 // TestRequestHead は testdata/request_head.json の表: 要求の protocol と direction の読み方と終了コード
-// （docs/plugin-protocol.md「要求と応答」「起動」）。文字列でない protocol は「合わない」で code "protocol"（終了コード 2）、
+// （plugins/language/docs/plugin-protocol.md「要求と応答」「起動」）。文字列でない protocol は「合わない」で code "protocol"（終了コード 2）、
 // 文字列でない direction は実装していない direction と同じ。
 func TestRequestHead(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("testdata", "request_head.json"))
@@ -426,7 +426,7 @@ func (f *fake) Coverage(r *plugin.CoverageRequest) (*plugin.CoverageResponse, er
 	return f.cov(r)
 }
 
-// coverage（docs/plugin-protocol.md「coverage」）: 要求の coverage と files が届き、応答の files と lines は、空でも [] で出る。
+// coverage（plugins/language/docs/plugin-protocol.md「coverage」）: 要求の coverage と files が届き、応答の files と lines は、空でも [] で出る。
 func TestCoverage(t *testing.T) {
 	h := &fake{cov: func(r *plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
 		if r.Coverage.Path != "/p/cover.out" || r.Coverage.Content != "mode: set\n" || len(r.Files) != 2 || r.Files[0] != "gen/a.go" {
@@ -453,7 +453,7 @@ func TestCoverage(t *testing.T) {
 	}
 }
 
-// テストの対応表のファイル（docs/plugin-protocol.md「テストの対応表」、plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」の並びと字下げ）。
+// テストの対応表のファイル（plugins/language/docs/plugin-protocol.md「テストの対応表」、plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」の並びと字下げ）。
 func TestTestMapFile(t *testing.T) {
 	f := TestMapFile("gen/server/servertest", "go-http", []plugin.RequiredTest{
 		{Name: "server.login/OK", File: "gen/server/servertest/http.go", Lines: plugin.LineRange{Start: 216, End: 222}},
@@ -522,7 +522,7 @@ func TestUnsupportedDirection(t *testing.T) {
 	}
 }
 
-// 知らないトランスパイラは、ErrUnsupported を包んで返す（docs/plugin-protocol.md「要求と応答」）。包んだ文がメッセージになる。
+// 知らないトランスパイラは、ErrUnsupported を包んで返す（plugins/language/docs/plugin-protocol.md「要求と応答」）。包んだ文がメッセージになる。
 func TestWrappedErrUnsupported(t *testing.T) {
 	h := &fake{emit: func(r *TranspileRequest) (*plugin.TranspilerResult, error) {
 		return nil, fmt.Errorf("transpiler %q: %w", r.Transpiler, ErrUnsupported)
@@ -619,7 +619,7 @@ func (f *readFake) Read(r *plugin.ReadRequest) (*plugin.ReadResponse, error) {
 	return f.resp, f.err
 }
 
-// TestRunRead は direction "read"（docs/plugin-protocol.md「read」）: Reader を満たす Handler に、要求の spec を渡し、答えを、
+// TestRunRead は direction "read"（plugins/language/docs/plugin-protocol.md「read」）: Reader を満たす Handler に、要求の spec を渡し、答えを、
 // errors と warnings（空でも []）で返す。Reader を満たさない Handler と、read だけの Handler へのほかの direction は、code "unsupported"。
 func TestRunRead(t *testing.T) {
 	input := fmt.Sprintf(`{"protocol":%q,"direction":"read","spec":%s,"later":1}`, ir.Version, specJSON())

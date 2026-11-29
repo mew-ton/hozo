@@ -15,7 +15,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// 診断のコード（docs/plugin-go-cli.md「診断」）。
+// 診断のコード（plugins/go-cli/docs/plugin-go-cli.md「診断」）。
 const (
 	codeCLIParams      = "CLI-1"  // @cli.command の op の引数が、0 個でも model 一つでもない
 	codeCLISource      = "CLI-2"  // 入力の model のフィールドに値の出どころ（@cli.arg、@cli.flag、@cli.env）がない、または @cli.arg と @cli.flag の両方がある
@@ -202,7 +202,7 @@ type exception struct {
 }
 
 // check は、対象の op（@cli.command の付いた、単位の対象の op。宣言順）を見て、診断（CLI-1〜CLI-7、CLI-9〜CLI-14）を集め、
-// サブコマンドを返す（docs/plugin-go-cli.md「対象」）。
+// サブコマンドを返す（plugins/go-cli/docs/plugin-go-cli.md「対象」）。
 func (g *generator) check(targets []string) []command {
 	var commands []command
 	taken := map[string]string{} // コマンド名 → 先に使った op
@@ -287,7 +287,7 @@ func (g *generator) checkDir() {
 }
 
 // checkValidateHome は CLI-9: 入力の model m が Validate を持ち（govalid.HasValidate）、別の名前空間 M のものなら、M の型の置き場
-// （docs/config.md「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない。並べていなければ、その入力は、
+// （main/docs/config.md「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない。並べていなければ、その入力は、
 // 確かめられないまま op に渡る（cli.go は、どの入力にも同じ補助を呼び、補助は、入力が Validate を持つかを実行時に見るので、
 // コンパイルはできてしまう）。書いたものの整合の検査で、出力は変えない（plugins/go-cli/spec/go-cli.hozo の Requirement.Arguments）。N の model は、
 // 自分の単位が go-valid を並べている（CFG-19）。置き場は、View だけから求まる（govalid.Unlisted）。
@@ -400,7 +400,7 @@ type placed struct {
 }
 
 // checkPositions は CLI-10 と CLI-4: @cli.arg の位置は、1 から、重なりも抜けもなく続く。array の @cli.arg は、いちばん後ろの
-// 位置の一つだけ（docs/plugin-go-cli.md「対象」）。
+// 位置の一つだけ（plugins/go-cli/docs/plugin-go-cli.md「対象」）。
 func (g *generator) checkPositions(decl *ir.Model, args []placed) {
 	taken := map[int64]string{} // 位置 → 先に使ったフィールド
 	var last int64
@@ -436,7 +436,7 @@ func (g *generator) checkPositions(decl *ir.Model, args []placed) {
 	}
 }
 
-// kind は、フィールドの値の、元の核の型（docs/plugin-go-cli.md「対象」: string / boolean / int / float）。検査にだけ使う。
+// kind は、フィールドの値の、元の核の型（plugins/go-cli/docs/plugin-go-cli.md「対象」: string / boolean / int / float）。検査にだけ使う。
 type kind int
 
 const (
@@ -456,7 +456,7 @@ type shape struct {
 // acceptedTypes は、受け付ける型の一覧（CLI-3 のメッセージ用）。
 const acceptedTypes = "string / boolean / int / float、元がこれらの scalar、その省略可能、@cli.arg に限り string の array"
 
-// checkType は、フィールド fd の型を確かめる（docs/plugin-go-cli.md「対象」）。arg は、@cli.arg が付いているか。受け付けなければ
+// checkType は、フィールド fd の型を確かめる（plugins/go-cli/docs/plugin-go-cli.md「対象」）。arg は、@cli.arg が付いているか。受け付けなければ
 // CLI-3 を報告して false。
 func (g *generator) checkType(decl *ir.Model, fd *ir.Field, arg bool) (shape, bool) {
 	reject := func(reason string) (shape, bool) {
@@ -495,8 +495,8 @@ func (g *generator) checkType(decl *ir.Model, fd *ir.Field, arg bool) (shape, bo
 }
 
 // checkDefault は、@cli.default（適用 def）の値を確かめる: リテラルが、フィールドの型（scalar は元の核の型）に渡せること
-// （CLI-13。docs/types.md「互換」の 10。array のフィールドに渡せるリテラルはない）と、フィールドの制約（@valid.*）に合うこと
-// （CLI-14。docs/plugin-go-cli.md「補う値と制約」）。補う値の検査は、ここだけ。
+// （CLI-13。main/docs/types.md「互換」の 10。array のフィールドに渡せるリテラルはない）と、フィールドの制約（@valid.*）に合うこと
+// （CLI-14。plugins/go-cli/docs/plugin-go-cli.md「補う値と制約」）。補う値の検査は、ここだけ。
 func (g *generator) checkDefault(decl *ir.Model, fd *ir.Field, def *ir.Application, s shape) {
 	lit := literalArg(def, "value")
 	if lit == nil {

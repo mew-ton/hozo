@@ -1,4 +1,4 @@
-// TYPE-11: model のインデックスのキーの型が string でも、元が string の scalar でもない（docs/types.md「診断」）
+// TYPE-11: model のインデックスのキーの型が string でも、元が string の scalar でもない（main/docs/types.md「診断」）
 namespace a {
   scalar Key extends string;
   scalar Num extends int;

@@ -1,4 +1,4 @@
-// MATCH-4（docs/check.md「classify / match」）: 絞り込まれた型は、そのケースの位置と広い位置に渡せる
+// MATCH-4（main/docs/check.md「classify / match」）: 絞り込まれた型は、そのケースの位置と広い位置に渡せる
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

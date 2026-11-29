@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md「decorator の宣言」の CoreMark）: 核の印は並べてよく、順は問わない。outer は、節の頭でだけ、意味を持つ
+// SYNTAX（main/docs/grammar.md「decorator の宣言」の CoreMark）: 核の印は並べてよく、順は問わない。outer は、節の頭でだけ、意味を持つ
 namespace a {
   model M { id: string; }
   state rows: list<M>;

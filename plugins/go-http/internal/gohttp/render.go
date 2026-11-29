@@ -91,7 +91,7 @@ func (f *file) draw(routes []route) string {
 }
 
 // pattern は、経路 r の http.ServeMux のパターン: `<メソッド> <パス>`。`/` で終わるパスは、ServeMux ではその下のすべてのパスに
-// 合うので、そのパスだけに合うように `{$}` を足す（パスは、決まった文字列。docs/plugin-go-http.md「対象」）。
+// 合うので、そのパスだけに合うように `{$}` を足す（パスは、決まった文字列。plugins/go-http/docs/plugin-go-http.md「対象」）。
 func pattern(r *route) string {
 	p := r.method + " " + r.path
 	if strings.HasSuffix(r.path, "/") {

@@ -1,4 +1,4 @@
-// MATCH-4（docs/types.md「アームの中の対象の型」）: as のケース、by nullable の Some、状態の分類の as で、アームの中の対象は
+// MATCH-4（main/docs/types.md「アームの中の対象の型」）: as のケース、by nullable の Some、状態の分類の as で、アームの中の対象は
 // 書いた型になる。絞り込みは、対象と同じ Atom と、それを先頭に持つより長いパス、レコードリテラルの中の値に掛かる
 namespace a {
   model Profile { nick: string; }

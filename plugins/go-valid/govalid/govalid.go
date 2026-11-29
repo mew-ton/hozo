@@ -1,6 +1,6 @@
 // Package govalid は、検証のトランスパイラ go-valid（plugins/go-valid/spec/go-valid.hozo）の形の規則の写し。go-valid と、Validate を呼ぶ相乗り
 // （go-http、go-cli）が共有する: 呼ぶ側は、go-valid の出力を見ずに、ここの関数で、どの型が Validate を持つかを求める
-// （docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+// （plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
 // 規則の持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate で、API の形は docs/packages.md「`plugins/go-valid/govalid`（外へ出す）」。
 package govalid
@@ -163,13 +163,13 @@ func viewSynthesized(m *ir.Model, decls map[string]ir.Decl) bool {
 // Transpiler は、Validate を出すトランスパイラの名前（plugins/go-valid/hozo-plugin.toml）。
 const Transpiler = "go-valid"
 
-// Unlisted は、view の単位から見た、名前空間 namespace の型の置き場（docs/config.md「型の置き場」）の単位が、transpilers に
+// Unlisted は、view の単位から見た、名前空間 namespace の型の置き場（main/docs/config.md「型の置き場」）の単位が、transpilers に
 // go-valid を並べていなければ、その単位が何番目の [[emit]] か（1 始まり）と true を返す。並べていれば、または置き場がなければ
 // （CFG-22 が通したはずのもの）、0 と false。
 //
 // Validate は、型の定義のパッケージにしか書けないので、別の名前空間の型の Validate を呼ぶコードは、その型の置き場の単位が go-valid を
 // 並べているときにだけコンパイルできる。呼ぶ側（go-valid の GOVALID-3、go-http の GOHTTP-11、go-cli の CLI-9）は、これが true なら
-// 診断にする。置き場は View だけから求まる（docs/ir.md「その名前空間から見た IR」: View.namespaces の要素のうち、index が
+// 診断にする。置き場は View だけから求まる（plugins/language/docs/ir.md「その名前空間から見た IR」: View.namespaces の要素のうち、index が
 // config.index と同じもの、なければ base が config.base と同じ最初のもの）。namespace が view.Viewer なら、View.config を見る。
 func Unlisted(view *ir.View, namespace string) (unit int, ok bool) {
 	if view == nil {

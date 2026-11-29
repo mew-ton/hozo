@@ -1,4 +1,4 @@
-// DOC-1（docs/check.md「名前空間」）: @param / @throws / @see が存在する名前を指す。配線が伝播させる例外も @throws に書ける
+// DOC-1（main/docs/check.md「名前空間」）: @param / @throws / @see が存在する名前を指す。配線が伝播させる例外も @throws に書ける
 namespace a {
   model M { id: string; }
   exception E;

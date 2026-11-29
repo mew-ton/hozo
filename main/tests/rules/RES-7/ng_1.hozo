@@ -1,4 +1,4 @@
-// RES-7（docs/resolve.md「名前空間の併合と重複」）: 核の型と形の名前（docs/grammar.md「予約語」の 13 語）は、
+// RES-7（main/docs/resolve.md「名前空間の併合と重複」）: 核の型と形の名前（main/docs/grammar.md「予約語」の 13 語）は、
 // 型と分類の宣言（model、scalar、union、exception、classify）の名前にできない。小文字で始まるので、NAME-1 も出る
 namespace a {
   model P { p: string; }

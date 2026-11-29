@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// テストの対応表（docs/plugin-protocol.md「テストの対応表」）の型（TestMap、RequiredTest）は、仕様から生成したもの（types/）。
+// テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）の型（TestMap、RequiredTest）は、仕様から生成したもの（types/）。
 // ここは、ファイルの名前と、中身の書き方。
 
 // testMapPrefix と testMapSuffix は、対応表のファイルの名前の、トランスパイラの名前の前と後ろ。

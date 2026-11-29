@@ -9,7 +9,7 @@ import (
 )
 
 // TestUnitsCorpus は main/tests/corpus/units（単位のコーパス。README.md）を実物の `hozoc build` で展開し、hozo.toml の単位の一覧
-// （docs/config.md「単位」「単位の対象」「in」「型の置き場」）がそのとおりに出力になることを確かめる。トランスパイラは、四つの単位とも、
+// （main/docs/config.md「単位」「単位の対象」「in」「型の置き場」）がそのとおりに出力になることを確かめる。トランスパイラは、四つの単位とも、
 // リポジトリの plugins/ の基底 go。出力の全体は TestCorpusEmitGolden のゴールデンが、書き出した Go がコンパイルできることは
 // 同じテストの go vet が確かめる。
 func TestUnitsCorpus(t *testing.T) {

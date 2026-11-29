@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// 型の互換の各規則（docs/types.md「互換」）に一つずつ（docs/testing.md「単体テスト」）。
+// 型の互換の各規則（main/docs/types.md「互換」）に一つずつ（docs/testing.md「単体テスト」）。
 
 // compatAnalyzer は互換の判定に使う宣言を持つ analyzer。
 func compatAnalyzer(t *testing.T) *analyzer {
@@ -124,7 +124,7 @@ func TestCompatRule6Array(t *testing.T) {
 	}
 }
 
-// TestCompatIndexModel は、インデックスの model（docs/types.md「インデックスの model」）: ほかの model と同じに、名前で比べる。
+// TestCompatIndexModel は、インデックスの model（main/docs/types.md「インデックスの model」）: ほかの model と同じに、名前で比べる。
 // キーと値の型が同じでも、別の model には渡せない（規則 7 は欠番）。
 func TestCompatIndexModel(t *testing.T) {
 	a := compatAnalyzer(t)
@@ -143,7 +143,7 @@ func TestCompatIndexModel(t *testing.T) {
 	}
 }
 
-// 規則 8（model から model への射影）は欠番（docs/types.md「互換」）。model の値は、別の model の位置には渡せない:
+// 規則 8（model から model への射影）は欠番（main/docs/types.md「互換」）。model の値は、別の model の位置には渡せない:
 // フィールドが同じでも、一方がもう一方を継承していても、どちらの向きにも。
 func TestCompatRule8Gone(t *testing.T) {
 	a := compatAnalyzer(t)
@@ -168,7 +168,7 @@ func TestCompatRule8Gone(t *testing.T) {
 	}
 }
 
-// 規則 14（docs/types.md「union に入れる」）: アームの、ちょうど一つの型に渡せる値は、union の位置に入り、どのアームかが返る。
+// 規則 14（main/docs/types.md「union に入れる」）: アームの、ちょうど一つの型に渡せる値は、union の位置に入り、どのアームかが返る。
 func TestCompatRule14Union(t *testing.T) {
 	fs, files := parseProject(t, project{"a.hozo": `
 namespace a {
@@ -269,7 +269,7 @@ namespace a {
 	}
 }
 
-// 「返らない」式は、どの型の位置にも書ける（docs/types.md「式の型」）。
+// 「返らない」式は、どの型の位置にも書ける（main/docs/types.md「式の型」）。
 func TestCompatNever(t *testing.T) {
 	a := compatAnalyzer(t)
 	for _, to := range []ir.Type{user, ir.String(), ir.Optional(email), ir.Array(user)} {
@@ -282,7 +282,7 @@ func TestCompatNever(t *testing.T) {
 	}
 }
 
-// docs/types.md「変えられる型」の規則 1〜6。
+// main/docs/types.md「変えられる型」の規則 1〜6。
 func TestChangeable(t *testing.T) {
 	a := compatAnalyzer(t)
 	admin, super, page := ir.Ref("a.Admin"), ir.Ref("a.SuperAdmin"), ir.Ref("a.Page")
@@ -324,7 +324,7 @@ func TestChangeable(t *testing.T) {
 	}
 }
 
-// docs/types.md「絞り込める型」と「型で決まる絞り込み」。
+// main/docs/types.md「絞り込める型」と「型で決まる絞り込み」。
 func TestNarrowable(t *testing.T) {
 	a := compatAnalyzer(t)
 	page := ir.Ref("a.Page")
@@ -379,7 +379,7 @@ func TestCompatRule9RecordLiteral(t *testing.T) {
 	}
 }
 
-// TestRequiredFieldsOutsideCall は docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」（決定 D548）: 呼び出しの
+// TestRequiredFieldsOutsideCall は main/docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」（決定 D548）: 呼び出しの
 // 引数の外で、当てはめたリテラルの必須のフィールドが埋まっていなければ BIND-4。パスは、リテラルのフィールドの名前から。
 // 省略可能なフィールドは、埋めなくてよい。
 func TestRequiredFieldsOutsideCall(t *testing.T) {
@@ -460,7 +460,7 @@ func TestCompatRule11ScalarBase(t *testing.T) {
 	}
 }
 
-// 規則 14 の位置ごとに、IR が、入ったアームを持つ（docs/ir.md「配線」の ArmRef。docs/types.md「union に入れる」の「入れられる位置」）:
+// 規則 14 の位置ごとに、IR が、入ったアームを持つ（plugins/language/docs/ir.md「配線」の ArmRef。main/docs/types.md「union に入れる」の「入れられる位置」）:
 // val、assign、collect、return の文、呼び出しと throw の引数、レコードリテラルのフィールド。union に入れない位置は、持たない。
 func TestUnionArmInIR(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `

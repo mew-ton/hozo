@@ -1,4 +1,4 @@
-// CLS-4（tests/rules/CLS-4/ng_1.hozo と同じ。docs/check.md「classify / match」「対象」）: 分類の対象の op が値を返さない（returns が null か never）。位置は対象の名前
+// CLS-4（tests/rules/CLS-4/ng_1.hozo と同じ。main/docs/check.md「classify / match」「対象」）: 分類の対象の op が値を返さない（returns が null か never）。位置は対象の名前
 namespace a {
   exception E;
   fn run();

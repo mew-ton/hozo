@@ -1,4 +1,4 @@
-# go-http のマニフェスト（決定 D719、D816。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-http のマニフェスト（決定 D719、D816。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-http"
 wasm     = "plugin.wasm"
 protocol = "0.30"
@@ -7,9 +7,9 @@ protocol = "0.30"
 [[transpiler]]
 name     = "go-http"
 language = "go"
-# go-valid への依存は、オプションによらない（docs/config.md「基底と相乗り」）: validate = false でも、単位の transpilers に go-valid が要る
-# http は、語彙のプラグイン（docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 http の宣言を読み、このトランスパイラは、http の語彙の使い方の
-# 検査（HTTP-*。docs/plugin-http.md「診断」）を、自分では返さない。入っていなければ CFG-25
+# go-valid への依存は、オプションによらない（main/docs/config.md「基底と相乗り」）: validate = false でも、単位の transpilers に go-valid が要る
+# http は、語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 http の宣言を読み、このトランスパイラは、http の語彙の使い方の
+# 検査（HTTP-*。plugins/http/docs/plugin-http.md「診断」）を、自分では返さない。入っていなければ CFG-25
 requires = ["go", "go-valid", "http"]
 # 読むのは、語彙 http の十一のデコレータ: op の http.get / http.post、フィールドの http.header / http.query / http.body（項目の形）と
 # http.headerObj / http.queryObj / http.bodyObj（全体の形）、http.required と http.default（項目がないときの扱い）、例外の http.status。

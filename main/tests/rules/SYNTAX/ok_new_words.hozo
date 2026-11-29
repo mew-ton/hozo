@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md）: export、reads、extends / override、as、throw、never、形の語を型の位置に書く。
+// SYNTAX（main/docs/grammar.md）: export、reads、extends / override、as、throw、never、形の語を型の位置に書く。
 // is と omit は予約語ではないので、名前に使える
 namespace a {
   scalar Email extends string;

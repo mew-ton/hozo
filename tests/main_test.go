@@ -57,7 +57,7 @@ func run(m *testing.M) int {
 		if _, err := os.Stat(filepath.Join(dir, "main.go")); err != nil {
 			continue // 宣言だけのプラグイン（実装がない）
 		}
-		// マニフェストの wasm は、どれも plugin.wasm（docs/plugin-protocol.md「マニフェスト」）
+		// マニフェストの wasm は、どれも plugin.wasm（plugins/language/docs/plugin-protocol.md「マニフェスト」）
 		wasm := []string{"GOOS=wasip1", "GOARCH=wasm", "CGO_ENABLED=0"}
 		if out, err := goBuild(dir, wasm, filepath.Join(dir, "plugin.wasm"), "."); err != nil {
 			fmt.Fprintf(os.Stderr, "プラグイン %s を WASM にビルドできない: %v\n%s", filepath.Base(dir), err, out)
@@ -76,7 +76,7 @@ func goBuild(dir string, env []string, out, pkg string) ([]byte, error) {
 }
 
 // hozocMainIn は、dir を作業ディレクトリ（hozo.toml を探し始める場所）にして、hozoc の実行ファイルを走らせ、終了コードを返す。
-// プラグインの探索が見る、プロジェクトの外の場所（docs/plugin-protocol.md「探索」の HOZO_PLUGIN_PATH とホーム）は、渡さない: 使うのは、
+// プラグインの探索が見る、プロジェクトの外の場所（plugins/language/docs/plugin-protocol.md「探索」の HOZO_PLUGIN_PATH とホーム）は、渡さない: 使うのは、
 // hozo.toml の plugin_dirs のプラグインだけ。
 func hozocMainIn(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
 	t.Helper()

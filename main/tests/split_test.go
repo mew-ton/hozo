@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// TestViewSplitRoundTripOverProjects は、View を、やり取りの形（docs/ir.md「まとめた形」: 出力に依らない Spec と、出力ごとの OutputView）に分け、
+// TestViewSplitRoundTripOverProjects は、View を、やり取りの形（plugins/language/docs/ir.md「まとめた形」: 出力に依らない Spec と、出力ごとの OutputView）に分け、
 // JSON にして読み直し、合わせたものが、もとの View と、同じ JSON になること: プラグインが受け取る View は、分けて送っても、中身が
 // 変わらない。Spec の Program は、合成した model を含まない。入力は、単位を持つコーパスと、サンプル shop-server の View
 // （本体の、テストの補助 main/hozotest の Views で得る）。

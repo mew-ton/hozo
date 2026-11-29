@@ -1,4 +1,4 @@
-// TYPE-10（docs/types.md「継承した model」）: override するフィールドが元の model にある。元の model は継承した model でもよい
+// TYPE-10（main/docs/types.md「継承した model」）: override するフィールドが元の model にある。元の model は継承した model でもよい
 namespace a {
   model User { id: string; hash: string; }
   model Q extends User { override hash: never; }

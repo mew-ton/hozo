@@ -78,18 +78,18 @@ func (r Repository) MarshalJSON() ([]byte, error) {
 // main_test.go がこの接頭辞で生成した部分を見分ける。
 const keywordPrefix = "keywords."
 
-// KeywordGroup は docs/editors.md「TextMate の文法」の表の、予約語の一行。
+// KeywordGroup は editors/vscode/docs/editors.md「TextMate の文法」の表の、予約語の一行。
 type KeywordGroup struct {
 	Key   string // repository のキー（keywordPrefix の後ろ）
 	Scope string
-	Words []string // token.Keywords から集めた語。Kind の順（docs/grammar.md「予約語」の表の順）
+	Words []string // token.Keywords から集めた語。Kind の順（main/docs/grammar.md「予約語」の表の順）
 }
 
-// unwritable は、どの生成規則も使わない予約語（docs/grammar.md「予約語」: 書ける位置は FieldName と DecoratorName だけ）。
+// unwritable は、どの生成規則も使わない予約語（main/docs/grammar.md「予約語」: 書ける位置は FieldName と DecoratorName だけ）。
 // 予約語としては塗らない: 正しい仕様では、フィールド名かデコレータ名としてしか現れない。
 var unwritable = map[token.Kind]bool{token.Default: true}
 
-// KeywordGroups は token.Keywords を docs/editors.md の scope ごとに分ける。unwritable の語は、どの組にも入れない。
+// KeywordGroups は token.Keywords を editors/vscode/docs/editors.md の scope ごとに分ける。unwritable の語は、どの組にも入れない。
 func KeywordGroups() []KeywordGroup {
 	groups := []KeywordGroup{
 		{Key: "declaration", Scope: "keyword.declaration.hozo"},
@@ -116,7 +116,7 @@ func KeywordGroups() []KeywordGroup {
 	return groups
 }
 
-// caseOfRule は、デコレータの宣言の、分類のケースの絞り（docs/grammar.md「decorator の宣言」の CaseKind: case of …）。
+// caseOfRule は、デコレータの宣言の、分類のケースの絞り（main/docs/grammar.md「decorator の宣言」の CaseKind: case of …）。
 // of の後ろの any は節の語、核の型と形の名前（never、string など。予約語ではないので、ここで拾う）は核の型、大文字で始まる名前
 // （型か、分類の名前）は型の位置の名前。for の対象の並びの中と、any の後ろの、どちらにも置く（extends / of の後ろの規則は、
 // ; か { まで続くので、ここでは使わない）。
@@ -131,11 +131,11 @@ var caseOfRule = Rule{
 	},
 }
 
-// asRule は、as の後ろの型の位置。ケースの as の後ろの型（docs/grammar.md「classify」の CaseTyping。, で次の CaseTyping が続く）と、
+// asRule は、as の後ろの型の位置。ケースの as の後ろの型（main/docs/grammar.md「classify」の CaseTyping。, で次の CaseTyping が続く）と、
 // 遷移のケース（同「exception / effect / read」の RowClause と Transition: as C.D、as else、as HasItems -> Empty。-> は、状態の遷移の矢印、
 // any と else は予約語）。; か { まで続く。型の位置の規則と、effects の節の中の、どちらにも置く。
 var asRule = Rule{
-	Comment: "as の後ろの型の位置。ケースの as の後ろの型（docs/grammar.md「classify」の CaseTyping。, で次の CaseTyping が続く）と、遷移のケース（同「exception / effect / read」の RowClause と Transition: as C.D、as else、as HasItems -> Empty。-> は、状態の遷移の矢印、any と else は予約語）。; か { まで続く",
+	Comment: "as の後ろの型の位置。ケースの as の後ろの型（main/docs/grammar.md「classify」の CaseTyping。, で次の CaseTyping が続く）と、遷移のケース（同「exception / effect / read」の RowClause と Transition: as C.D、as else、as HasItems -> Empty。-> は、状態の遷移の矢印、any と else は予約語）。; か { まで続く",
 	Begin:   `\b(as)\b`,
 	End:     `(?=[;{])`,
 	BeginCaptures: Captures{
@@ -165,7 +165,7 @@ func groupOf(k token.Kind) int {
 	panic("tmgrammar: 予約語でない Kind: " + k.String())
 }
 
-// coreTypesKey は、核の型と形の名前（docs/grammar.md「予約語」: 予約語ではない）のパターンの repository のキー。
+// coreTypesKey は、核の型と形の名前（main/docs/grammar.md「予約語」: 予約語ではない）のパターンの repository のキー。
 // 型の位置の規則（#type）の中でだけ使う: 名前の位置（引数、val、関数の名前）の同じ語は、塗らない。
 const coreTypesKey = "core-types"
 
@@ -179,7 +179,7 @@ const (
 	ident         = `[A-Za-z_][A-Za-z0-9_]*`
 	qualifiedName = ident + `(?:\.` + ident + `)*`
 	// typeName は型の位置に置ける名前。最後の要素が大文字で始まるもの（§3.3 の命名規則。
-	// docs/editors.md「TextMate の文法」の「残りは命名規則に頼り」）。核の型は keywords.type が受ける。
+	// editors/vscode/docs/editors.md「TextMate の文法」の「残りは命名規則に頼り」）。核の型は keywords.type が受ける。
 	typeName = `(?:` + ident + `\.)*[A-Z][A-Za-z0-9_]*`
 )
 
@@ -208,13 +208,13 @@ func Build() Grammar {
 			allWords = append(allWords, w)
 		}
 	}
-	// 予約語の語の選択（\b なし）。フィールド名の位置の予約語（docs/grammar.md「識別子」の FieldName）に使う。
+	// 予約語の語の選択（\b なし）。フィールド名の位置の予約語（main/docs/grammar.md「識別子」の FieldName）に使う。
 	anyKeyword := `(?:` + strings.Join(allWords, "|") + `)`
 
 	repo := Repository{
 		// ---- フィールド名の位置の予約語 ----
 		{Key: "field-names", Rule: Rule{
-			Comment: "フィールド名の位置（: の前、. の後ろ）の予約語は予約語として塗らない（docs/grammar.md「識別子」の FieldName / Path）。予約語が : の前や . の後ろに来る構文はほかにない",
+			Comment: "フィールド名の位置（: の前、. の後ろ）の予約語は予約語として塗らない（main/docs/grammar.md「識別子」の FieldName / Path）。予約語が : の前や . の後ろに来る構文はほかにない",
 			Patterns: []Rule{
 				{Name: "variable.other.property.hozo", Match: `\b` + anyKeyword + `\b(?=\s*:)`},
 				{Name: "variable.other.property.hozo", Match: `(?<=\.)` + anyKeyword + `\b`},
@@ -222,7 +222,7 @@ func Build() Grammar {
 		}},
 
 		{Key: "override-name", Rule: Rule{
-			Comment: "override の後ろの一語もフィールド名の位置（docs/grammar.md「model」の Override）。予約語は予約語として塗らない。override そのものは修飾の予約語。予約語でないフィールド名には scope を付けない",
+			Comment: "override の後ろの一語もフィールド名の位置（main/docs/grammar.md「model」の Override）。予約語は予約語として塗らない。override そのものは修飾の予約語。予約語でないフィールド名には scope を付けない",
 			Match:   `\b(override)\s+(` + anyKeyword + `)\b`,
 			Captures: Captures{
 				"1": {Name: "storage.modifier.hozo"},
@@ -237,7 +237,7 @@ func Build() Grammar {
 			{Include: "#line-comment"},
 		}}},
 		{Key: "doc-comment", Rule: Rule{
-			Comment: "docs/grammar.md「ドキュメンテーションコメント」。タグは行の頭（* の後ろ）にだけ置ける",
+			Comment: "main/docs/grammar.md「ドキュメンテーションコメント」。タグは行の頭（* の後ろ）にだけ置ける",
 			Name:    "comment.block.documentation.hozo",
 			Begin:   `/\*\*(?!/)`,
 			End:     `\*/`,
@@ -277,7 +277,7 @@ func Build() Grammar {
 
 		// ---- リテラル ----
 		{Key: "string", Rule: Rule{
-			Comment: "TextBlock（複数行の文字列）を Quoted より先に拾う（docs/grammar.md「リテラル」）",
+			Comment: "TextBlock（複数行の文字列）を Quoted より先に拾う（main/docs/grammar.md「リテラル」）",
 			Patterns: []Rule{
 				{
 					Name:     "string.quoted.triple.hozo",
@@ -298,32 +298,32 @@ func Build() Grammar {
 			Match: `\\(?:["\\ntr]|u\{[0-9A-Fa-f]+\})`,
 		}},
 		{Key: "number", Rule: Rule{
-			Comment: "Int / Float / Duration（docs/grammar.md「リテラル」）。Duration は単位を含む",
+			Comment: "Int / Float / Duration（main/docs/grammar.md「リテラル」）。Duration は単位を含む",
 			Name:    "constant.numeric.hozo",
 			Match:   `(?<![A-Za-z0-9_.])(?:-?[0-9]+\.[0-9]+|[0-9]+(?:ms|s|m|h|d)|-?[0-9]+)\b`,
 		}},
 
 		// ---- 記号 ----
 		{Key: "arrow", Rule: Rule{
-			Comment: "-> は状態の遷移（docs/grammar.md「exception / effect / read」の Transition）、=> は match のアーム（同「配線」の MatchArm）",
+			Comment: "-> は状態の遷移（main/docs/grammar.md「exception / effect / read」の Transition）、=> は match のアーム（同「配線」の MatchArm）",
 			Name:    "keyword.operator.arrow.hozo",
 			Match:   `->|=>`,
 		}},
 
 		{Key: "rest", Rule: Rule{
-			Comment: "... はデコレータの宣言の残りの引数（docs/grammar.md「decorator の宣言」の RestParam）",
+			Comment: "... はデコレータの宣言の残りの引数（main/docs/grammar.md「decorator の宣言」の RestParam）",
 			Name:    "keyword.operator.rest.hozo",
 			Match:   `\.\.\.`,
 		}},
 
 		// ---- デコレータ ----
 		{Key: "core-marks", Rule: Rule{
-			Comment: "@repeatable、@entry、@hint は核の印でデコレータではない（docs/grammar.md「予約語」）",
+			Comment: "@repeatable、@entry、@hint は核の印でデコレータではない（main/docs/grammar.md「予約語」）",
 			Name:    "storage.modifier.hozo",
 			Match:   `@(?:repeatable|entry|hint)\b`,
 		}},
 		{Key: "decorator", Rule: Rule{
-			Comment: "@ から DecoratorRef まで。最後の要素は予約語でもよい（@http.default、@effects。docs/grammar.md「識別子」）。予約語のパターンより先に拾い、予約語として塗らない",
+			Comment: "@ から DecoratorRef まで。最後の要素は予約語でもよい（@http.default、@effects。main/docs/grammar.md「識別子」）。予約語のパターンより先に拾い、予約語として塗らない",
 			Name:    "entity.name.function.decorator.hozo",
 			Match:   `@` + qualifiedName,
 		}},
@@ -338,7 +338,7 @@ func Build() Grammar {
 				},
 			},
 			{
-				Comment: "デコレータの宣言の名前は DecoratorName で、予約語でもよい（decorator default(…)。docs/grammar.md「識別子」）。decorator の直後の fn は、関数に付けるデコレータの頭（同「decorator の宣言」）。名前付きのデコレータの = の後ろ（DecoratorRef）は、適用と同じくデコレータの名前",
+				Comment: "デコレータの宣言の名前は DecoratorName で、予約語でもよい（decorator default(…)。main/docs/grammar.md「識別子」）。decorator の直後の fn は、関数に付けるデコレータの頭（同「decorator の宣言」）。名前付きのデコレータの = の後ろ（DecoratorRef）は、適用と同じくデコレータの名前",
 				Match:   `\b(decorator)\s+(?:(fn)\s+)?(` + ident + `)(?:\s*=\s*(` + qualifiedName + `))?`,
 				Captures: Captures{
 					"1": {Name: "keyword.declaration.hozo"},
@@ -348,7 +348,7 @@ func Build() Grammar {
 				},
 			},
 			{
-				Comment: "関数（op、read、効果）の名前は、fn の直後（docs/grammar.md「関数の宣言」）。fn の前の read と effect は、予約語のパターンが塗る",
+				Comment: "関数（op、read、効果）の名前は、fn の直後（main/docs/grammar.md「関数の宣言」）。fn の前の read と effect は、予約語のパターンが塗る",
 				Match:   `\b(fn)\s+(` + ident + `)`,
 				Captures: Captures{
 					"1": {Name: "keyword.declaration.hozo"},
@@ -381,7 +381,7 @@ func Build() Grammar {
 			},
 			caseOfRule,
 			{
-				Comment: "outer は、節 outer throws の頭でだけ文脈キーワード（docs/grammar.md「decorator の宣言」の ThrowsClause）",
+				Comment: "outer は、節 outer throws の頭でだけ文脈キーワード（main/docs/grammar.md「decorator の宣言」の ThrowsClause）",
 				Name:    "keyword.other.hozo",
 				Match:   `\bouter(?=\s+throws\b)`,
 			},
@@ -394,7 +394,7 @@ func Build() Grammar {
 				},
 			},
 			{
-				Comment: "状態の操作: post / put / delete は on 状態. の後ろでだけ文脈キーワード（デコレータの引数の絞り any effect on 状態.操作。docs/grammar.md「decorator の宣言」の AnyType）",
+				Comment: "状態の操作: post / put / delete は on 状態. の後ろでだけ文脈キーワード（デコレータの引数の絞り any effect on 状態.操作。main/docs/grammar.md「decorator の宣言」の AnyType）",
 				Match:   `\b(on)\s+(` + qualifiedName + `)\.(post|put|delete)\b`,
 				Captures: Captures{
 					"1": {Name: "keyword.control.hozo"},
@@ -402,7 +402,7 @@ func Build() Grammar {
 				},
 			},
 			{
-				Comment: "effects の節の「状態.操作」（docs/grammar.md「exception / effect / read」の BuiltinEffect と、「op」の EffectElem）: 要素の最後の . の後ろの post / put / delete。節は ; か { か次の節の頭で終わる。節の中の as（行の遷移と、状態の遷移）は、as の後ろの型の位置",
+				Comment: "effects の節の「状態.操作」（main/docs/grammar.md「exception / effect / read」の BuiltinEffect と、「op」の EffectElem）: 要素の最後の . の後ろの post / put / delete。節は ; か { か次の節の頭で終わる。節の中の as（行の遷移と、状態の遷移）は、as の後ろの型の位置",
 				Begin:   `\b(effects)\b`,
 				End:     `(?=[;{])|(?=\b(?:throws|catches|effects|reads|prevents|keeps|recovers|halts|ignores)\b)`,
 				BeginCaptures: Captures{
@@ -415,7 +415,7 @@ func Build() Grammar {
 				},
 			},
 			{
-				Comment: "配線で直に呼ぶ「状態.操作(…)」（docs/grammar.md「配線」の Call）: . の後ろで、直後が ( の post / put / delete",
+				Comment: "配線で直に呼ぶ「状態.操作(…)」（main/docs/grammar.md「配線」の Call）: . の後ろで、直後が ( の post / put / delete",
 				Name:    "keyword.other.hozo",
 				Match:   `(?<=\.)(?:post|put|delete)(?=\s*\()`,
 			},
@@ -423,7 +423,7 @@ func Build() Grammar {
 
 		// ---- 型の位置 ----
 		{Key: "type", Rule: Rule{
-			Comment: "型の位置に現れるもの。核の型、< > の中、大文字で始まる名前、絞り込んだ型の on（docs/grammar.md「型」の OnType: T on C.K | C.K2。on の後ろのケースは、大文字で始まる名前の規則が拾い、| には scope を付けない）",
+			Comment: "型の位置に現れるもの。核の型、< > の中、大文字で始まる名前、絞り込んだ型の on（main/docs/grammar.md「型」の OnType: T on C.K | C.K2。on の後ろのケースは、大文字で始まる名前の規則が拾い、| には scope を付けない）",
 			Patterns: []Rule{
 				{Include: "#comments"},
 				{Include: "#" + coreTypesKey},
@@ -433,7 +433,7 @@ func Build() Grammar {
 			},
 		}},
 		{Key: coreTypesKey, Rule: Rule{
-			Comment: "核の型と形の名前（docs/grammar.md「予約語」「型」の 14 語）。予約語ではないので、型の位置の規則（#type）の中でだけ塗る。token.TypeNames から生成",
+			Comment: "核の型と形の名前（main/docs/grammar.md「予約語」「型」の 14 語）。予約語ではないので、型の位置の規則（#type）の中でだけ塗る。token.TypeNames から生成",
 			Name:    "support.type.primitive.hozo",
 			Match:   wordsPattern(token.TypeNames()),
 		}},
@@ -468,7 +468,7 @@ func Build() Grammar {
 			},
 			asRule,
 			{
-				Comment: "match の by の後ろの分類の名前（修飾できる。docs/grammar.md「配線」の Match）。標準の分類 list / nullable は形の語として塗る",
+				Comment: "match の by の後ろの分類の名前（修飾できる。main/docs/grammar.md「配線」の Match）。標準の分類 list / nullable は形の語として塗る",
 				Begin:   `\b(by)\b`,
 				End:     `(?=[;{])`,
 				BeginCaptures: Captures{
@@ -477,7 +477,7 @@ func Build() Grammar {
 				Patterns: []Rule{{Include: "#type"}},
 			},
 			{
-				Comment: "throws / catches / throw の後ろの例外の名前。throw の引数の括弧（docs/grammar.md「配線」の Throw）の手前で終わり、引数は値の位置として塗る",
+				Comment: "throws / catches / throw の後ろの例外の名前。throw の引数の括弧（main/docs/grammar.md「配線」の Throw）の手前で終わり、引数は値の位置として塗る",
 				Begin:   `\b(throws|catches|throw)\b`,
 				End:     `(?=[;{(])|(?=\b(?:throws|catches|effects|reads|prevents|keeps|recovers|halts|ignores)\b)`,
 				BeginCaptures: Captures{
@@ -489,7 +489,7 @@ func Build() Grammar {
 
 		// ---- 予約語（token.Keywords から生成） ----
 		{Key: "keywords", Rule: Rule{
-			Comment:  "予約語。docs/grammar.md「予約語」の表の順。token.Keywords から生成",
+			Comment:  "予約語。main/docs/grammar.md「予約語」の表の順。token.Keywords から生成",
 			Patterns: keywordIncludes,
 		}},
 	}
@@ -499,7 +499,7 @@ func Build() Grammar {
 		Information: []string{
 			"このファイルは main/internal/tools/tmgrammar が生成する。手で編集せず、`cd main && go generate ./internal/tools/tmgrammar` で生成し直す。",
 			"予約語のパターン（repository の keywords.*）は internal/syntax/token の Keywords から、それ以外は internal/tools/tmgrammar/grammar.go から作る。",
-			"scope の決め方は docs/editors.md「TextMate の文法」。",
+			"scope の決め方は editors/vscode/docs/editors.md「TextMate の文法」。",
 		},
 		Name:      "Hozo",
 		ScopeName: "source.hozo",

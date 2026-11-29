@@ -141,11 +141,11 @@ psp, carriergw ─▶ hooks ┘     │                 ├─▶ payment  ─�
 
 | 語彙 | 宣言 | 何を言うか | 検査に効くか |
 |---|---|---|---|
-| `outside` | `does(...targets)` | 外部の仕組みが、その中で行う効果 | 効く。付いた op の効果に加わる（`docs/check.md`「デコレータが運ぶ reads と effects」） |
+| `outside` | `does(...targets)` | 外部の仕組みが、その中で行う効果 | 効く。付いた op の効果に加わる（`main/docs/check.md`「デコレータが運ぶ reads と effects」） |
 | `outside` | `failsAs(error)` | 相手に届かない失敗（`http.NetworkError`、`http.ServerError`）を、別の例外に言い換える | 効く（`catches … recovers`、`throws`）。金が動く呼び出しには使えなかった（F5） |
 | `clock` | `system`、`tick(every)`、op `now()` | 時計を読む op、誰にも呼ばれずに動く op | 印。`now()` は、時刻を配線に出すための葉 |
 | `webhook` | `signed(sender)`、例外 `BadSignature` | 外部の仕組みが呼ぶ入口で、署名を確かめる | 効く（`throws BadSignature prevents effects`） |
-| `pact` | `promise(whom, what)` | その op が守る、PRD の約束 | 印。約束の中身は確かめない（F11）。標準の語彙 `prd` には、足せないので、自分の名前空間に置く（`docs/vocab.md`「語彙の名前空間」） |
+| `pact` | `promise(whom, what)` | その op が守る、PRD の約束 | 印。約束の中身は確かめない（F11）。標準の語彙 `prd` には、足せないので、自分の名前空間に置く（`main/docs/vocab.md`「語彙の名前空間」） |
 | `smtp` | `sendMail` | SMTP でメールを送る op | 印 |
 | `nav` | `leave`、`save` | ブラウザを、アプリの外へ移す。ファイルを保存させる | 印 |
 
@@ -195,7 +195,7 @@ psp, carriergw ─▶ hooks ┘     │                 ├─▶ payment  ─�
 
 ### モデル: 事実が、足されていく
 
-出荷の進み具合は、**足された事実**で持つ。前の事実がなければ、次の事実を作る op に渡せる値が、手に入らない。事実を足す効果は、行の遷移（`docs/check.md`「行の遷移」）で、どのケースの行に足せるかを言う: 品目を置けるのは、まだ待っている出荷（`recordPlacement`: 行の引数は `Shipment on Gathered.Awaiting`、後は `as else`）、渡せるのは、店にある出荷（`recordHandOver`: `Shipment on Custody.InHouse` を、`as Custody.WithCarrier`）、荷物は、`Packed` で入る（`createParcel`: `post as Packing.Packed`。`post` の前は、いつも「行がない」ので、書かない。荷物がまだないことは、`shipping.pack` の `match` が確かめる: F57）。「行の遷移で書いた進み具合」に、一覧がある。
+出荷の進み具合は、**足された事実**で持つ。前の事実がなければ、次の事実を作る op に渡せる値が、手に入らない。事実を足す効果は、行の遷移（`main/docs/check.md`「行の遷移」）で、どのケースの行に足せるかを言う: 品目を置けるのは、まだ待っている出荷（`recordPlacement`: 行の引数は `Shipment on Gathered.Awaiting`、後は `as else`）、渡せるのは、店にある出荷（`recordHandOver`: `Shipment on Custody.InHouse` を、`as Custody.WithCarrier`）、荷物は、`Packed` で入る（`createParcel`: `post as Packing.Packed`。`post` の前は、いつも「行がない」ので、書かない。荷物がまだないことは、`shipping.pack` の `match` が確かめる: F57）。「行の遷移で書いた進み具合」に、一覧がある。
 
 ```
 shipments（何を待っているか）──[すべてそろった: Gathered.Complete]──▶ parcels（箱、重さ、送料）
@@ -296,7 +296,7 @@ export fn dispatch(id: shipping.ShipmentId, choice: carrier.Choice): shipping.La
 
 ### 行の遷移で書いた進み具合
 
-行の型の分類と、その分類のケースを進める効果。効果は、どれも、前の行と、足す事実を受け取る（`effect fn startJob(job: Job on Progress.Queued, at: datetime): effects jobs.put as Progress.InProduction;`）。前のケースは、行の引数の型（`T on C.K`）が言い、後のケースは、`as` が言う（`docs/check.md`「行の遷移」）。行の引数を絞り込んだ効果は、そのケースを受ける `match` のアームの中か、型が `T on C.K` の値でしか呼べない（TYPE-4、MATCH-4）。
+行の型の分類と、その分類のケースを進める効果。効果は、どれも、前の行と、足す事実を受け取る（`effect fn startJob(job: Job on Progress.Queued, at: datetime): effects jobs.put as Progress.InProduction;`）。前のケースは、行の引数の型（`T on C.K`）が言い、後のケースは、`as` が言う（`main/docs/check.md`「行の遷移」）。行の引数を絞り込んだ効果は、そのケースを受ける `match` のアームの中か、型が `T on C.K` の値でしか呼べない（TYPE-4、MATCH-4）。
 
 | 行 | 分類 | 効果 | 前（行の引数の型） | 後（`as`） |
 |---|---|---|---|---|
@@ -389,7 +389,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### 言語
 
-- **F1 表の一行の進み具合を、遷移で書けなかった。→ 行の遷移で、書けるようになった。** はじめは、状態の遷移（`effect fn …: effects C as A -> B`）の宛先が、状態を対象にした分類だけだった。注文、支払い、仕事、出荷は、どれも表の一行の話で、値の分類（`ordering.Standing`、`payment.Standing`、`production.Progress`、`shipping.Custody`）と、行の全体を書き換える効果（`saveOrder` など）と、時刻を入れる葉で近づけていた。どの op が、どのケースからどのケースへ進めるかは、`match` のアームを読まないと分からなかった。→ いまは、効果が、宛先の後ろの `as` で言う（`docs/check.md`「行の遷移」）。24 の効果が行の遷移を持ち、行の全体を書き換えていた七つの効果（`saveOrder`、`saveOrders`、`savePayment`、`saveJob`、`saveShipment`、`saveReservation`、`saveCarrier`）は、なくなった。一覧は「行の遷移で書いた進み具合」。分かったことは F50〜F57。
+- **F1 表の一行の進み具合を、遷移で書けなかった。→ 行の遷移で、書けるようになった。** はじめは、状態の遷移（`effect fn …: effects C as A -> B`）の宛先が、状態を対象にした分類だけだった。注文、支払い、仕事、出荷は、どれも表の一行の話で、値の分類（`ordering.Standing`、`payment.Standing`、`production.Progress`、`shipping.Custody`）と、行の全体を書き換える効果（`saveOrder` など）と、時刻を入れる葉で近づけていた。どの op が、どのケースからどのケースへ進めるかは、`match` のアームを読まないと分からなかった。→ いまは、効果が、宛先の後ろの `as` で言う（`main/docs/check.md`「行の遷移」）。24 の効果が行の遷移を持ち、行の全体を書き換えていた七つの効果（`saveOrder`、`saveOrders`、`savePayment`、`saveJob`、`saveShipment`、`saveReservation`、`saveCarrier`）は、なくなった。一覧は「行の遷移で書いた進み具合」。分かったことは F50〜F57。
 - **F2 配線は、一覧の要素ごとに、何もできない。** → 三つの形に逃げた。一覧を受け取る効果と op（`inventory.addReservations`、`production.addJobs`、`download.addGrants`）。一覧を作る葉（`ordering.sort`、`production.plan`）。外部の仕組みを一つずつ呼ぶものと、行のケースを変えるもの（F50）は、時計で一件ずつ（`payment.prepayExpiring`、`ordering.expireUnpaid`）。**混ざった注文を種類に分けること自体が、葉になった**: `catalog.Kind` は型で決まる分類だが、一覧の要素には当てられない。 → **R6 で、配線に、繰り返し（`for`）が入った**（下の「R6 で変えたこと」）: `production.enqueue` と `ordering.expireUnpaid` は、繰り返しで書き直した。外部の仕組みを一つずつ呼ぶ `payment.prepayExpiring` も、失敗を、状態に残す形にして、繰り返しにした。
 - **F3 判断一つにつき、op が一つ要る。** アームの本体は呼び出し一つで、呼び出しの引数に呼び出しを書けない。→ `shipping.pack` は `packGathered`、`packInto`、`seal` の四段。`payment` の 31 の op のうち 22 が配線。PRD に名前のない op（`packInto`、`secureFound`、`offersIfPacked`）に、名前を付けることになる。
 - **F4 例外を、配線で受けられない。受けられるのはデコレータだけで、例外の値は使えない。** → 値を運ぶ例外（`ordering.TermsChanged(terms)`、`inventory.OutOfStock(sku)`、`ordering.UnknownProduct(sku)`）の値は、画面に届かない: `storefront.sayTermsChanged` は見せている値段を捨てるだけで、`storefront.Outdated` は、どの商品かを持たない。画面を分けたい結果は、例外ではなく値で返す形に寄った（`shopApi.product` と `shopApi.status` は `T?`）。
@@ -413,7 +413,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### 語彙
 
-- **F22 プラグインの語彙は、設計だけの段階では使えない。** 読まれるのは、単位の `transpilers` に書いたトランスパイラのプラグインの語彙だけ（`docs/vocab.md`「読み込み」）。単位のないプロジェクトで、`plugin_dirs` のプラグインの語彙を使うと RES-1。→ 語彙を、プロジェクトの仕様（`vocab/*.hozo`）として書いた。マニフェスト（継ぎ目の宣言など）は書いていない: 読む者がいないものは、確かめられない。 後で、設定の `[hozo].vocabularies` で読めるようになった（Q6）。
+- **F22 プラグインの語彙は、設計だけの段階では使えない。** 読まれるのは、単位の `transpilers` に書いたトランスパイラのプラグインの語彙だけ（`main/docs/vocab.md`「読み込み」）。単位のないプロジェクトで、`plugin_dirs` のプラグインの語彙を使うと RES-1。→ 語彙を、プロジェクトの仕様（`vocab/*.hozo`）として書いた。マニフェスト（継ぎ目の宣言など）は書いていない: 読む者がいないものは、確かめられない。 後で、設定の `[hozo].vocabularies` で読めるようになった（Q6）。
 - **F23 `http` の語彙に足りなかったもの。** パスの中の引数（`/orders/:key`）→ クエリにした。POST と GET のほかのメソッド → POST にした。外へ呼ぶときの、相手の場所、鍵、やり直しても二度起きないための識別子のヘッダ、待つ長さ → 書いていない。`@http.retry` は、金が動く呼び出しに、その識別子なしでは付けられないので、使っていない。
 - **F24 外へ呼ぶ HTTP は、相手の名前空間の op に `@http.post` を付けて書けた。こちらの入口と、相手の口が、同じ書き方になる。** `@http.post` の `outer throws`（前は、核の印 `@external`）が、呼ぶ側に `http.NetworkError` と `http.ServerError` を足す（`external/psp.hozo`、`external/carriergw.hozo`）。違いは、`hozo.toml` に単位があるかだけ。このサンプルには単位がないので、どれがこちらのサーバーかは、ディレクトリの名前と、この文書にしかない。
 - **F25 二度届く通知は、配線で書けた。届く順は、書けない。** `payment.seen` と分類 `Redelivery`、`payment.Securing`。「もう扱った」と記録する行と、扱う行が、一つのトランザクションに入ることは、F19 のとおり、仕様の外。
@@ -428,7 +428,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
   - 待つ、定期的に見直す、がない。→ 同意の通知を待つ間は、客が `onRefresh` を押す。
   - 操作の op が投げた例外が、画面でどうなるかを言う語彙がない。→ `recover(error, then)` を、画面の名前空間ごとに作った。
   - 操作の結果を画面に出すには、それを受け取る葉が要る（`backoffice.seen`、`placedIn`、`sealed`）: 値を返す呼び出しは束縛しなければならず（WIRE-2）、使わない束縛は WIRE-8。
-- **F31 認証を、入口ごとに一行書いた**（`staffApi` の 13 の op の一行目が、`staff.asMaker`、`asPacker`、`asAdmin` のどれか）。デコレータにすれば一語で書ける（`decorator fn packerOnly(): throws type.Unauthorized, type.Forbidden prevents effects;`）。そうしなかったのは、確かめるために `staff` のセッションを読むことが、仕様から消えるから: 別の名前空間の状態を読むことは、デコレータの `reads` に書けない（READS-1。`docs/check.md`「デコレータが運ぶ reads と effects」）。配線なら、`staff.sessions` が、入口の op の読む状態に現れる。
+- **F31 認証を、入口ごとに一行書いた**（`staffApi` の 13 の op の一行目が、`staff.asMaker`、`asPacker`、`asAdmin` のどれか）。デコレータにすれば一語で書ける（`decorator fn packerOnly(): throws type.Unauthorized, type.Forbidden prevents effects;`）。そうしなかったのは、確かめるために `staff` のセッションを読むことが、仕様から消えるから: 別の名前空間の状態を読むことは、デコレータの `reads` に書けない（READS-1。`main/docs/check.md`「デコレータが運ぶ reads と effects」）。配線なら、`staff.sessions` が、入口の op の読む状態に現れる。
 - **F32 一つの述語を、二つの担い手が要る。** `shipping.Gathered` をブラウザでも使うと、述語の実装が、二つの言語に要る。分類の結果を、値として運ぶ型はない。→ サーバーが、結果を、値の形で運ぶ（`fulfilment.Station.options` があるか）。
 
 ### 検査器
@@ -437,7 +437,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **F34 書く量をいちばん増やしたのは THROWS-1。** `staffApi.buyLabel` の `throws` は 13、`storefront.placeOrder` は 12。同じ並びを、`fulfilment.dispatch`、`staffApi.buyLabel`、`backoffice.onBuyLabel` の `@recover` で、三度書く。例外のユニオンでまとめることは、していない（G8）。 → 配線の op は、`throws` を書かなくてよくなり（決定 D379）、`staffApi.buyLabel`、`storefront.placeOrder`、`fulfilment.dispatch` の節は、消した（「配線の op の `throws` を消したこと」）。同じ並びを書くのは、`backoffice.onBuyLabel` の `@recover` の一度だけ。
 - **F35 DEC-16 は、画面で役に立った。** `@recover` の相手を、その op が投げない例外にすると warning。
 - **F36 op が値を返すかどうかが、呼ぶ側の都合で決まった。** 確かめるためだけに呼ぶ op は、値を返せない（WIRE-2 と WIRE-8）。→ `staff.asPacker`、`inventory.pick`、`payment.settle` を、値を返さない op に直した。
-- **F37 `hozoc build --no-emit` は、親のディレクトリの `hozo.toml` を拾う。** サンプルに `hozo.toml` を置く前は、リポジトリ直下の設定で検査され、「0 errors」と出た（`docs/config.md`「置き場と探し方」のとおりの振る舞い）。
+- **F37 `hozoc build --no-emit` は、親のディレクトリの `hozo.toml` を拾う。** サンプルに `hozo.toml` を置く前は、リポジトリ直下の設定で検査され、「0 errors」と出た（`main/docs/config.md`「置き場と探し方」のとおりの振る舞い）。
 
 ### 指針が引っ張り合ったところ
 
@@ -449,9 +449,9 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **F41 「外部の仕組みの op には、その仕組みの語彙のデコレータ」。** `@http.post` を付けると、相手の口の宣言になり、通信の形（パス、本文）まで仕様に入る（`psp`、`carriergw`、`assets`）。印だけにすると（`mailer.send` の `@smtp.sendMail`）、入らない。どちらにするかの基準は、指針にない。
 - **F42 入口の名前空間を、呼ぶ相手ごとに分けた（`shopApi`、`staffApi`、`hooks`）。指針にない。** `staffApi` の 15 の op のうち 13 は、担当を確かめて、一つ呼ぶだけ（残りは、ログインとログアウト）。概念の op に `@http.*` を直に付ければ消えるが、要求のどこから読むか（`@http.header` のトークン）と認証が、概念に入る。
 - **F43 状態を持たない、流れの名前空間 `fulfilment` を作った。指針にない。** 概念どうしが直に呼び合う（`production` が `shipping` を呼ぶ）代わりに、順番を一か所に置いた。`ordering` は `inventory` と `shipping` を直に呼んでいて、そろっていない。
-- **F44 分類を閉じると（`docs/check.md`「閉じた分類」）、名前のないケースは、なくなった。** はじめに 24 あった `default` のうち、22 は意味のある状態で、名前を付けた: 19 は型で決まる分類の残りのケース（`Missing: Order? as else;`。同「残りのケース」）、3 は述語のケース（`shipping.Gathered` の `Awaiting`、`carrier.Fleet` の `Unavailable`、`catalog.Offer` の `Absent`）。残りの 2 は、はじめ、この仕様が使わない場合だと考えて、ケースごと消した: `psp.Meaning`（客の同意のほかの通知）と、`fulfilment.Arrival`（「届いた」のほかの、荷物の動きの通知）。振る舞いが変わったのは、この 2 だけで、その後、どちらにも、名前のあるケースを戻した（F47）。「ない」側の名前は、分類ごとにばらついた（`Missing` が四つ、`Unknown` が二つ、`Absent`、`Unlisted`、`Unreserved`、`Uncounted`、`Ungranted`、`LoggedOut`）: 同じ意味の分類が並ぶこと（F12、F40）が、名前の数だけ目立つ。例外と同じことを二度言うアームもできた（`Ungranted => throw NotGranted;`、`Unknown => throw UnknownCarrier;`）。
+- **F44 分類を閉じると（`main/docs/check.md`「閉じた分類」）、名前のないケースは、なくなった。** はじめに 24 あった `default` のうち、22 は意味のある状態で、名前を付けた: 19 は型で決まる分類の残りのケース（`Missing: Order? as else;`。同「残りのケース」）、3 は述語のケース（`shipping.Gathered` の `Awaiting`、`carrier.Fleet` の `Unavailable`、`catalog.Offer` の `Absent`）。残りの 2 は、はじめ、この仕様が使わない場合だと考えて、ケースごと消した: `psp.Meaning`（客の同意のほかの通知）と、`fulfilment.Arrival`（「届いた」のほかの、荷物の動きの通知）。振る舞いが変わったのは、この 2 だけで、その後、どちらにも、名前のあるケースを戻した（F47）。「ない」側の名前は、分類ごとにばらついた（`Missing` が四つ、`Unknown` が二つ、`Absent`、`Unlisted`、`Unreserved`、`Uncounted`、`Ungranted`、`LoggedOut`）: 同じ意味の分類が並ぶこと（F12、F40）が、名前の数だけ目立つ。例外と同じことを二度言うアームもできた（`Ungranted => throw NotGranted;`、`Unknown => throw UnknownCarrier;`）。
 - **F45 述語で決まる分類は、ケースの数だけ、人が述語を書く。** `classify Gathered of Shipment { Complete; Awaiting; }` は、`Awaiting` の述語も人が書き、二つが排他で、どの出荷もどちらかに当たることは、書く人が担保する（`plugins/go/spec/go.hozo` の `Requirement.Wiring` の「分類」: 真がちょうど一つでなければ、分類の誤り）。`Awaiting` が `Complete` の否定であることは、仕様のどこにも書けない。`carrier.Fleet` の `Unavailable` も同じ。三つの `condition`（`staff.Maker`、`Packer`、`Admin`）を、両側に名前のある分類に直したので、否定の側の述語が、さらに三つ増えた（`NotMaker`、`NotPacker`、`NotAdmin`）。いまは、36 の分類のうち、述語で決まるものは 15 で、人が書く述語は 36（行の遷移のために足した `payment.Billing` の二つと、`psp.Meaning.Echo` で三つ増え、`catalog.Offer.Absent` で一つ減った: F46、F47、F56）。
-- **F46 型で決まる側が、述語のケースになっていた。→ ない側のケースで、型で決まるようになった。** `catalog.Offer`（`OnSale` と `Withdrawn` が、どちらも `Product? as Product`）の「ない」は、値がないことで、型から決まる。はじめは、残りのケースを述語のケースの隣に書けず（CLS-7）、`as` のないケース `Absent;` にして、「値がない」という述語を人が書いていた。→ いまは、`Absent: Product? as none;` と書ける（`docs/check.md`「ない側のケース」）: 値がなければ `Absent`（述語を呼ばない）、あれば、`OnSale` か `Withdrawn` かを述語が決める。
+- **F46 型で決まる側が、述語のケースになっていた。→ ない側のケースで、型で決まるようになった。** `catalog.Offer`（`OnSale` と `Withdrawn` が、どちらも `Product? as Product`）の「ない」は、値がないことで、型から決まる。はじめは、残りのケースを述語のケースの隣に書けず（CLS-7）、`as` のないケース `Absent;` にして、「値がない」という述語を人が書いていた。→ いまは、`Absent: Product? as none;` と書ける（`main/docs/check.md`「ない側のケース」）: 値がなければ `Absent`（述語を呼ばない）、あれば、`OnSale` か `Withdrawn` かを述語が決める。
 - **F47 使わない通知を宣言しないと、通知の入口が、その通知で失敗した。→ 受け取るだけの通知に、名前のあるケースを戻した。** 分類を閉じたとき、`psp.Meaning` のケースを `Secured` だけ、`fulfilment.Arrival` のケースを `Arrived` だけにした。すると、`payment.recordNew` と `fulfilment.tracked` は、ほかの通知で、分類の誤りになって失敗した。
   - `hooks.paymentEvent` は `@db.transaction` なので、失敗すれば、`payment.remember` も取り消される。通知を「扱った」と記録しないので、相手は同じ通知を送り直し、そのたびに同じ失敗になる。
   - `hooks.trackingEvent` は、運んでいる途中、不在、返送の通知のたびに失敗する。配送業者は、荷物一つにつき、そういう通知をいくつも送る。
@@ -468,15 +468,15 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **F54 行を受け取る `@db.delete` がない。** `delete` に行の遷移を書くと、効果は行を受け取る。`@db.delete` の引数は、列の条件（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Effects`）。→ `staff.deleteSession(session: Session)` は、デコレータなしで、人が書く。ログアウトは、消す前に、セッションを読むことになった（`endSession`: `LoggedIn => deleteSession(session); LoggedOut => none;`）。「あれば消す」が、仕様に見えるようになったとも言える。
 - **F55 変えた後の行を返す op は、読み直す。** 効果は値を返さず、渡した行は、前の行。→ `production.start`、`shipping.gather`、`carrier.setEnabled` は、効果の後で、もう一度引いて返す（`return require(id);`）。`ordering.accept` は、読み直しのために `throws NoOrder` が増え、`fulfilment.acceptAndBegin` に伝わった（いま書き換えた行なので、起きない例外）。
 - **F56 一つの op が、場合によって二つのケースへ進めていたところは、分類が一つ増えた。** 客の同意を記録する `payment.markSecured` は、箱で送るものがあれば `Held`、なければ `Settled` にしていた（葉 `securedBy` の中）。後のケースは一つなので、効果を二つにし（`holdSecured`、`chargeSecured`）、どちらを呼ぶかを分ける分類 `Billing { Deferred; Immediate; }` を足した。葉の中にあった分かれ道が、仕様に出た。`as else` で一つにまとめることもできたが、「決まっていない」のではなく、「二つのどちらかに、決まる」ので、そうしなかった（`recordPlacement` の `as else` は、残りの品目で決まり、宣言からは決まらないので、`else`）。
-- **F57 `post` の「前」は、書かない。** `createParcel` は、`post as Packing.Packed`。`post` の前は、いつも「行がない」で、操作が言っている（`docs/check.md`「行の遷移」の「操作ごとに書ける形」）。渡す行は、入る行で、「まだない」ことを示す値ではないので、「梱包は一度だけ」は、効果の宣言からは、守られない。一度だけであることは、今までどおり、`shipping.pack` の `match (existing by Packing) { Packed => throw AlreadyPacked; … }` が担う。
+- **F57 `post` の「前」は、書かない。** `createParcel` は、`post as Packing.Packed`。`post` の前は、いつも「行がない」で、操作が言っている（`main/docs/check.md`「行の遷移」の「操作ごとに書ける形」）。渡す行は、入る行で、「まだない」ことを示す値ではないので、「梱包は一度だけ」は、効果の宣言からは、守られない。一度だけであることは、今までどおり、`shipping.pack` の `match (existing by Packing) { Packed => throw AlreadyPacked; … }` が担う。
 - **F58 呼ぶ側の検査（行の引数の型: TYPE-4、MATCH-4）は、行の遷移への書き直しの間、error を一つも出さなかった。** 行を進める op は、もともと、`match` のアームの中で、絞り込んだ型（`Job on Progress.Queued`）の葉を呼ぶ形だった（F10）。その葉を効果に置き換えただけで、検査を通った。確かめたのは、逆の向き: アームの外に効果の呼び出しを出すと、絞り込んでいない行を渡すことになり、TYPE-4（このサンプルの外の小さな仕様で確かめた）。検査が守るのは「どの行に対して呼べるか」までで、効果の中身が、宣言したとおりに行を変えることは、まだ誰も確かめない（`docs/requirements.md`「段階」の、行の遷移の保証）。
-- **F59 一つの値は、二つの分類の絞り込みを、同時には持てない。** `payment.markSecured(payment: Payment on Standing.Pending, …)` は、請求のしかた（`Billing`）で分けて、`Standing.Pending` の行を受け取る効果（`holdSecured`、`chargeSecured`）を呼ぶ。`match (payment by Billing)` のアームの中で、`payment` は `Payment on Billing.Deferred` になり、`Standing.Pending` の絞り込みを持たなくなる（`docs/types.md`「アームの中の対象の型」）ので、そのままでは、効果に渡せない（MATCH-4）。→ 分ける対象を、別の名前に受けた（`val billed = payment; match (billed by Billing) { Deferred => holdSecured(payment, …); … }`）。絞り込みが掛かるのは、対象と同じ名前だけなので、`payment` は、アームの中でも、もとの型のまま。回り道で、読む人には、理由が要る（`docs/open.md`「言語」）。
+- **F59 一つの値は、二つの分類の絞り込みを、同時には持てない。** `payment.markSecured(payment: Payment on Standing.Pending, …)` は、請求のしかた（`Billing`）で分けて、`Standing.Pending` の行を受け取る効果（`holdSecured`、`chargeSecured`）を呼ぶ。`match (payment by Billing)` のアームの中で、`payment` は `Payment on Billing.Deferred` になり、`Standing.Pending` の絞り込みを持たなくなる（`main/docs/types.md`「アームの中の対象の型」）ので、そのままでは、効果に渡せない（MATCH-4）。→ 分ける対象を、別の名前に受けた（`val billed = payment; match (billed by Billing) { Deferred => holdSecured(payment, …); … }`）。絞り込みが掛かるのは、対象と同じ名前だけなので、`payment` は、アームの中でも、もとの型のまま。回り道で、読む人には、理由が要る（`docs/open.md`「言語」）。
 
 ## 粒度: 仕様は、どこまで書くか
 
 ### 言語が決めている下限
 
-**状態に触れる順は、配線に書くしかない。** 葉は状態に触れない（STATE-5）ので、読むことと書くことは、どれも配線の行になる。配線が呼べるのは、同じ名前空間の `read` と効果と、`export` された op だけなので、概念の境界を越えるところも、配線の行になる。「最低限」は、ここより上には上げられない。この下限の持ち主は `docs/check.md`「状態に触れるもの」。
+**状態に触れる順は、配線に書くしかない。** 葉は状態に触れない（STATE-5）ので、読むことと書くことは、どれも配線の行になる。配線が呼べるのは、同じ名前空間の `read` と効果と、`export` された op だけなので、概念の境界を越えるところも、配線の行になる。「最低限」は、ここより上には上げられない。この下限の持ち主は `main/docs/check.md`「状態に触れるもの」。
 
 ### 名前空間ごとに、どこで止めたか
 
@@ -552,7 +552,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q1 表の一行の進み具合を、遷移として書けるようにするか
 
-**決まった: 書ける。** 効果が、宛先（`effects 状態.操作`）の後ろの `as` で、受け取った行のケースをどう変えるかを言う（行の遷移。`docs/check.md`「行の遷移」、決定 D163〜D173）。このサンプルの書き直しは「難しい問題」の「行の遷移で書いた進み具合」、分かったことは F1 と F50〜F58。事実ごとの表で持つ書き方（`parcels`、`labels`）は、そのまま使っている。
+**決まった: 書ける。** 効果が、宛先（`effects 状態.操作`）の後ろの `as` で、受け取った行のケースをどう変えるかを言う（行の遷移。`main/docs/check.md`「行の遷移」、決定 D163〜D173）。このサンプルの書き直しは「難しい問題」の「行の遷移で書いた進み具合」、分かったことは F1 と F50〜F58。事実ごとの表で持つ書き方（`parcels`、`labels`）は、そのまま使っている。
 
 残っている問い（どれも、決めていない）:
 
@@ -601,7 +601,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
   match placed by Outcome { … }
   ```
 
-勧め: **(b)**。(c) は、`docs/grammar.md`「決めたこと」の「`throw` はアームの本体にだけ」と同じ理由で、配線を、制御の言語にする。
+勧め: **(b)**。(c) は、`main/docs/grammar.md`「決めたこと」の「`throw` はアームの本体にだけ」と同じ理由で、配線を、制御の言語にする。
 
 ### Q5 配線に、一覧の要素ごとの呼び出しを入れるか
 
@@ -718,13 +718,13 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 - **`payment.prepayExpiring` は、失敗を、状態に残す形にしてから、繰り返しにした**（決定 D345）。そのまま繰り返しにすると、一つの支払いで、外の仕組みが失敗したとき、残りの支払いが、その回では、扱われない（`docs/wiring-trial.md` の W5）。`prepay` は、本体で、想定した失敗を受けて、支払いに残す: `try { … } catch (e by PrepayFailure) { Expected => notePrepayFailure(payment, now); Unexpected => throw e; }`（決定 D419、D422）。前は、デコレータ `payment.noteFailure`（`catches … halts …`）を、例外ごとに三度付けていた: そこでは、効果は、引数を受け取れず、どの行に書くかを、デコレータの中身（継ぎ目）が決めていた。受ける文にして、効果 `notePrepayFailure` に、行（`payment`）と時刻（`now`）を、配線が渡すので、どの支払いに残すかが、仕様に書かれる。`noteFailure` は、なくした。例外の分類 `PrepayFailure` が、想定した失敗（`Expected`）と、そうでないもの（`Unexpected`）を分ける。繰り返しの中身は、想定した失敗を出さなくなり、一つが失敗しても、残りは、続く。残した失敗は、次に時計が動いたときに、もう一度、試される。想定していない失敗は、ここまで届き、繰り返しを、止める。
 - **`notice.bestEffort` に、本体を書いた**（同 419、422）: `catches mailer.Undelivered ignores` の節を、`try { next(); } catch (e by Delivery) { Undelivered => none; Other => throw e; }` にした。受ける例外は、例外の分類 `notice.Delivery` が言う。
 - `ordering.expireUnpaid` は、外の仕組みを呼ばず、`@db.transaction` を持つ: 途中で失敗したら、それまでの分も、戻る。
-- **`Record<K, V>` をなくした**（決定 D360）のに合わせて、二つの画面（`storefront`、`backoffice`）の、URL のクエリの状態を、`state query: single<browser.page.Query>;` にした。`browser.page.Query` は、標準の語彙 `browser.page` が宣言する、インデックスの model（`docs/vocab.md`）。
+- **`Record<K, V>` をなくした**（決定 D360）のに合わせて、二つの画面（`storefront`、`backoffice`）の、URL のクエリの状態を、`state query: single<browser.page.Query>;` にした。`browser.page.Query` は、標準の語彙 `browser.page` が宣言する、インデックスの model（`main/docs/vocab.md`）。
 - **標準の分類 `nullable` のケースの名前を、`None` / `Some` に替えた**（決定 D362）のに合わせて、二つの画面（`storefront`、`backoffice`）の、形が `nullable` の状態の遷移（`effects token as None -> Some`、`effects offer as None -> Some`）と、`match (… by nullable)` のアームを、書き直した。形が `list` の所（`Empty` / `HasItems`）は、変えていない。
 - **絞り込んだ型を `T on C.K` と書き、行の遷移の、前のケースを、行の引数の型で言う**（決定 D368〜D370）のに合わせて、絞り込んだ型（`C.K<T>`）と、行の遷移を持つ 24 の効果を、書き直した（`effect fn startJob(job: Job, …): effects jobs.put as Progress.Queued -> Progress.InProduction;` を、`effect fn startJob(job: Job on Progress.Queued, …): effects jobs.put as Progress.InProduction;` に）。`post` の効果の「前」（`as Packing.Unpacked -> Packing.Packed`）と、`as any` は、なくなった（F57、F53）。配線で変えたのは、`payment.markSecured` の一か所（F59）。
 
 ## 配線の op の `throws` を消したこと
 
-配線の op は、`throws` の節を書かなくてよい（決定 D379。決まりの持ち主は `docs/check.md`「状態に触れるもの」の「節に書く要素」）。このサンプルの、配線の op の `throws` の節を、99 の op から消した。op の例外（`Signature.exceptions`）は、どの op も、消す前と同じ。
+配線の op は、`throws` の節を書かなくてよい（決定 D379。決まりの持ち主は `main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。このサンプルの、配線の op の `throws` の節を、99 の op から消した。op の例外（`Signature.exceptions`）は、どの op も、消す前と同じ。
 
 | 置き場 | 節を消した op の数 |
 |---|---|
@@ -732,7 +732,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 | `domain/` | 69（`carrier.hozo` 8、`download.hozo` 2、`fulfilment.hozo` 10、`inventory.hozo` 4、`ordering.hozo` 10、`payment.hozo` 10、`production.hozo` 3、`shipping.hozo` 14、`staff.hozo` 8） |
 | `web/` | 8（`backoffice.hozo` 3、`storefront.hozo` 5） |
 
-- **節を残した配線の op は、`payment.capture` の一つ。** 例外と効果の関係（`throws psp.HoldExpired prevents effects`）を、書いて言っている op で、残した節は、その一つだけ。はじめは、関係を付けない節（`throws http.NetworkError, http.ServerError`）も、一緒に残していた（節を書いた配線の op は、計算した例外を、節が覆わなければ、エラーだった）。節を、その関数が足すものにした決定（決定 D381）で、その節を消した: 二つの例外は、`psp.capture` の呼び出しから伝わってくるもので、書かなくても、`capture` の例外に入る（`docs/check.md`「状態に触れるもの」の「節に書く要素」）。
+- **節を残した配線の op は、`payment.capture` の一つ。** 例外と効果の関係（`throws psp.HoldExpired prevents effects`）を、書いて言っている op で、残した節は、その一つだけ。はじめは、関係を付けない節（`throws http.NetworkError, http.ServerError`）も、一緒に残していた（節を書いた配線の op は、計算した例外を、節が覆わなければ、エラーだった）。節を、その関数が足すものにした決定（決定 D381）で、その節を消した: 二つの例外は、`psp.capture` の呼び出しから伝わってくるもので、書かなくても、`capture` の例外に入る（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。
 - **ほかに `throws` を書いているのは、定義する所だけ**: 葉の op（12）と、デコレータの宣言（`outside.failsAs`、`webhook.signed`）。
 - 「分かったこと」の F34（書く量をいちばん増やしたのは THROWS-1）は、消す前の記録。THROWS-1 は、その後、欠番になった（同 381）。
 

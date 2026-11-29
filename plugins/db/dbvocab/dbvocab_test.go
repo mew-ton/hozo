@@ -13,11 +13,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、db の語彙の、書いたものの整合の検査（docs/plugin-db.md「診断」の DB-1〜DB-19）と、読み解きの結果（同「表」
+// このファイルは、db の語彙の、書いたものの整合の検査（plugins/db/docs/plugin-db.md「診断」の DB-1〜DB-19）と、読み解きの結果（同「表」
 // 「キーと参照」「read」「効果」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/db/dbvocab`）。
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
-// （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
+// （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。返した順）。
 
 // loadSpec は、入力 name（testdata/<name>/ の .hozo）を、単位のないプロジェクトとして解析して、hozoc が語彙のプラグインに渡すのと同じ
@@ -37,7 +37,7 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 // codes は、main/spec/diagnostics/db.hozo の ID（DB-1〜DB-19。欠番はない）。入力は testdata/db<n>/ で、DB-<n> の診断だけを返す。
 const codes = 19
 
-// TestDiagnostics は docs/plugin-db.md「診断」の DB-1〜DB-19: どの ID も入力を一つ持ち、診断のコード・位置・メッセージが
+// TestDiagnostics は plugins/db/docs/plugin-db.md「診断」の DB-1〜DB-19: どの ID も入力を一つ持ち、診断のコード・位置・メッセージが
 // ゴールデンと同じこと。入力は、その ID の診断だけを返す。同じ仕様から、同じ診断を返すこと（決定性）も確かめる。
 func TestDiagnostics(t *testing.T) {
 	for n := 1; n <= codes; n++ {

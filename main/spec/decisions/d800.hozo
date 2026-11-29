@@ -953,5 +953,31 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision800.D840)
     @adr.proposed
     D841;
+
+    /**
+     * 設計文書を、決めていることの持ち主の、ディレクトリの docs/ に置く。引くときは、リポジトリのルートからのパスで書く。
+     *
+     * | 置き場 | 置く文書 |
+     * |---|---|
+     * | main/docs/ | 言語の決まり（grammar、resolve、types、check、vocab）と、本体の振る舞い（config、diagnostics、cli、lsp） |
+     * | plugins/language/docs/ | 本体とプラグインの間の約束（ir、plugin-protocol） |
+     * | plugins/<名前>/docs/ | そのプラグインの文書（plugin-<名前>） |
+     * | editors/vscode/docs/ | VS Code 拡張の文書（editors） |
+     * | docs/ | どれか一つの持ち物でないもの（入口の README、requirements、packages、testing、open）と、まだ作っていないもの（IDE）の設計、確かめの記録 |
+     *
+     * 言語の決まりの持ち主を、本体にする: 実装しているのも、テストで確かめているのも、本体だけ。
+     *
+     * @adr.context 文書が、ルートの docs/ に、平たく並んでいて、どれが、本体のもので、どれが、どのプラグインのものかが、置き場から
+     * 読めなかった。コードは、本体と、プラグインごとに、モジュールを分けたのに、文書だけが、一つの場所に残っていた。
+     * @adr.consequence 文書と、それを実装してテストで確かめる場所が、同じモジュールに揃う。文書とコードの中の引用は、新しいパスに
+     * 書き換える（決定の本文は、書き換えない: そこの docs/ の下のパスは、移す前のもの）。docs/packages.md は、パッケージごとの節を、
+     * まだ、分けていない（依存の表を、テストが読む）。
+     * @adr.alternative 言語の決まりを、plugins/language/docs/ に置く: language が持つのは、本体とプラグインの間の約束で、構文や型の規則は、
+     *   プラグインからは、見えない（プラグインが見るのは、IR だけ）
+     * @adr.alternative 言語の決まりを、ルートの docs/ に残す: いちばん大きい五つの文書について、持ち主が、置き場から読めないままになる
+     */
+    @adr.amends(hozo.decisions.Decision800.D839)
+    @adr.proposed
+    D842;
   }
 }

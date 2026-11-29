@@ -1,5 +1,5 @@
-// CLS-1（docs/check.md「classify / match」「残りのケース」）: 残りのケース（as else）は高々一つ。一つでも、なくてもよい
-// （なければ、値がない側は、どのケースでもない。docs/check.md「ケースの判定」）
+// CLS-1（main/docs/check.md「classify / match」「残りのケース」）: 残りのケース（as else）は高々一つ。一つでも、なくてもよい
+// （なければ、値がない側は、どのケースでもない。main/docs/check.md「ケースの判定」）
 namespace a {
   model M { id: string; }
   fn find(): M?;

@@ -1,4 +1,4 @@
-// CLS-7（docs/check.md「残りのケース」）: variant で、ほかのケースの型が union のすべてのアームの型を覆っていて、残りのアームがない
+// CLS-7（main/docs/check.md「残りのケース」）: variant で、ほかのケースの型が union のすべてのアームの型を覆っていて、残りのアームがない
 namespace a {
   model M { id: string; }
   model N { id: string; }

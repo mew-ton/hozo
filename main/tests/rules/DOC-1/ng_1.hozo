@@ -1,4 +1,4 @@
-// DOC-1（docs/check.md「名前空間」）: @throws の例外が Signature.exceptions にない（internal/check が出す）
+// DOC-1（main/docs/check.md「名前空間」）: @throws の例外が Signature.exceptions にない（internal/check が出す）
 namespace a {
   exception E;
   exception F;

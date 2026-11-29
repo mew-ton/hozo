@@ -1,4 +1,4 @@
-// CLS-8（docs/check.md「ない側のケース」）: as none を書けない分類
+// CLS-8（main/docs/check.md「ない側のケース」）: as none を書けない分類
 namespace a {
   model M { id: string; }
   scalar Email extends string;

@@ -102,7 +102,7 @@ func (p *Program) Namespace(fqn string) *Namespace {
 	return nil
 }
 
-// IndexOf は、型 t が、インデックスの model（docs/types.md「インデックスの model」）への ref なら、そのインデックス。
+// IndexOf は、型 t が、インデックスの model（main/docs/types.md「インデックスの model」）への ref なら、そのインデックス。
 // そうでなければ nil（optional、array、case の中は見ない: 見るのは、その型そのもの）。
 func (p *Program) IndexOf(t Type) *ModelIndex {
 	r, ok := t.(RefType)

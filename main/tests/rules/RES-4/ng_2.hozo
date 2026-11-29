@@ -1,4 +1,4 @@
-// RES-4（docs/resolve.md「位置ごとに受け付ける種類」）: 遷移の宛先にできるのは、状態を対象にした classify か、
+// RES-4（main/docs/resolve.md「位置ごとに受け付ける種類」）: 遷移の宛先にできるのは、状態を対象にした classify か、
 // 組み込みの分類を持つ state。classify の対象が一つで、型でも状態でもない
 namespace a {
   model M { id: string; }

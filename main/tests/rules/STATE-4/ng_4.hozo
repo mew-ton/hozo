@@ -1,4 +1,4 @@
-// STATE-4（docs/check.md「状態と効果」）: 前と後のどちらかのケースの並びに重複がある
+// STATE-4（main/docs/check.md「状態と効果」）: 前と後のどちらかのケースの並びに重複がある
 namespace a {
   state carts: list<string>;
   state orders: list<string>;

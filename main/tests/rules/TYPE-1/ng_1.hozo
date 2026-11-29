@@ -1,4 +1,4 @@
-// TYPE-1（docs/types.md「診断」）: 核の型（リテラルを含む）の値を scalar の位置に渡した。internal/sema/testdata/rules/TYPE-1.hozo から
+// TYPE-1（main/docs/types.md「診断」）: 核の型（リテラルを含む）の値を scalar の位置に渡した。internal/sema/testdata/rules/TYPE-1.hozo から
 namespace a {
   scalar Email extends string;
   model In { email: Email; }

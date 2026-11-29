@@ -1,4 +1,4 @@
-// REL-4（docs/check.md「計算」の手順 0、「デコレータが運ぶ reads と effects」）: 配線の op に運ばれた効果の、例外ごとの状態は、
+// REL-4（main/docs/check.md「計算」の手順 0、「デコレータが運ぶ reads と effects」）: 配線の op に運ばれた効果の、例外ごとの状態は、
 // 葉と同じに、その op の throws の prevents / keeps から決める（デコレータの処理が、本体のどの行の前後で起きるかを、言語は
 // 決めない）。運ばれた効果だけなら、書いた関係と食い違わない
 namespace a {

@@ -1,4 +1,4 @@
-// STATE-5（docs/check.md「状態と効果」「葉の op」）: 葉の op（本体を持たない op）は reads と effects の節を書けない。
+// STATE-5（main/docs/check.md「状態と効果」「葉の op」）: 葉の op（本体を持たない op）は reads と effects の節を書けない。
 // 節ごとに一つ。位置はその節
 namespace a {
   model M { id: string; }

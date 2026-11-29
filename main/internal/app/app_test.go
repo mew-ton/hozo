@@ -22,7 +22,7 @@ import (
 
 var update = flag.Bool("update", false, "ゴールデンを更新する")
 
-// 終了コード（docs/diagnostics.md「終了コード」、main/spec/cli.hozo の @cli.exitCode）。
+// 終了コード（main/docs/diagnostics.md「終了コード」、main/spec/cli.hozo の @cli.exitCode）。
 const (
 	exitCheckFailed     = 1  // CheckFailed
 	exitConfigInvalid   = 2  // ConfigInvalid / LanguageMismatch
@@ -46,7 +46,7 @@ func write(t *testing.T, path, content string) {
 // warnFile は copyCorpus が足すファイル。設計書のコーパスには warning がない（error も warning もない。
 // main/tests/corpus/design/README.md の想定）ので、warning の表示と受け渡し（check の text / json、
 // 例外の値、EmitResult.warnings）を確かめるために、意図した warning を一つ持たせる: 効果を持たない op の
-// prevents effects（REL-2。docs/check.md「throws」）。
+// prevents effects（REL-2。main/docs/check.md「throws」）。
 const warnFile = `// main/internal/app のテストが足すファイル: 意図した warning（REL-2）を一つ出す
 namespace server {
   /** 手が空いている */
@@ -57,7 +57,7 @@ namespace server {
 
 // baseResponse は、テストの基底 base の応答: 出力ごとに、その Dir(U, N) の下に out.txt を一つ書く（中身は名前空間）。
 // @DIR@ と @NS@ は、fakePlugin のスクリプトが、要求の view.config.dir と view.viewer に置き換える。hozoc 本体はコードを
-// 出力しない（docs/plugin-protocol.md「この文書が決めること」）ので、書き出されるのは、トランスパイラが返したファイルだけ。
+// 出力しない（plugins/language/docs/plugin-protocol.md「この文書が決めること」）ので、書き出されるのは、トランスパイラが返したファイルだけ。
 const baseResponse = `{"files":[{"path":"@DIR@/out.txt","content":"@NS@"}],"warnings":[]}`
 
 // pluginDirs は [hozo] plugin_dirs = ["plugins"]。
@@ -73,7 +73,7 @@ func unit(namespace, out, transpilers string) string {
 }
 
 // corpusConfig は copyCorpus が置く hozo.toml: server、client と、使う型の置き場の http、page の四つの単位
-// （docs/config.md「型の置き場」）。out は gen/<名前空間>。serverTranspilers は server の単位の transpilers の中身
+// （main/docs/config.md「型の置き場」）。out は gen/<名前空間>。serverTranspilers は server の単位の transpilers の中身
 // （`"base"`、`"base", "fake"` など）。ほかの三つは基底 base だけ。
 func corpusConfig(serverTranspilers string) string {
 	return corpusDirs + unit("server", "gen/server", serverTranspilers) + unit("client", "gen/client", `"base"`) +
@@ -222,7 +222,7 @@ func TestCheckFailed(t *testing.T) {
 	}
 }
 
-// TestCheckWithoutConfig は docs/config.md「置き場と探し方」の「設定なし」: hozo.toml が見つからず、--config も
+// TestCheckWithoutConfig は main/docs/config.md「置き場と探し方」の「設定なし」: hozo.toml が見つからず、--config も
 // HOZO_CONFIG もなければ、check は作業ディレクトリをルートに既定の sources で検査し、CFG-* を出さない。
 // 終了コードは診断だけで決まる。emit は書き出すものがないので CFG-7（ConfigInvalid、2）。
 // 指定したファイルが読めないのは設定なしではなく CFG-7。
@@ -329,7 +329,7 @@ func TestCheckInvalidConfig(t *testing.T) {
 	}
 }
 
-// TestCheckLanguageMismatch は CFG-16（docs/config.md「基底と相乗り」「診断」）: 一つの単位のトランスパイラの language がそろって
+// TestCheckLanguageMismatch は CFG-16（main/docs/config.md「基底と相乗り」「診断」）: 一つの単位のトランスパイラの language がそろって
 // いなければ LanguageMismatch（終了コード 2）。ほかの設定の誤りと一緒なら ConfigInvalid。
 func TestCheckLanguageMismatch(t *testing.T) {
 	dir := copyCorpus(t)
@@ -518,7 +518,7 @@ func TestEmitStaleAndConflict(t *testing.T) {
 	}
 
 	// PLG-1 → compiler.MalformedOutput → 70。files の path は、その起動の Dir(U, N)（ここでは gen/server）の下でなければ
-	// ならない（docs/plugin-protocol.md「emit」）: ルートの外、絶対パス、ルートの中の別のディレクトリ、別の出力の
+	// ならない（plugins/language/docs/plugin-protocol.md「emit」）: ルートの外、絶対パス、ルートの中の別のディレクトリ、別の出力の
 	// Dir、Dir そのもの。何も書かない。
 	outside := filepath.Join(filepath.Dir(dir), "x.go")
 	for _, path := range []string{"../x.go", "gen/server/../../../x.go", "/abs/x.go", "", "x.go", "gen/x.go", "gen/client/x.go", "gen/server", "gen/server/"} {
@@ -551,7 +551,7 @@ func TestEmitStaleAndConflict(t *testing.T) {
 		t.Fatalf("code=%d stderr=%q", code, stderr)
 	}
 	// 応答の形が違う（必須の files / warnings がない、型が違う）→ 終了コード 0 でも compiler.MalformedOutput → 70
-	// （docs/plugin-protocol.md「応答の形」）。知らない項目（版 0.3 までの select を含む）があるだけなら通る
+	// （plugins/language/docs/plugin-protocol.md「応答の形」）。知らない項目（版 0.3 までの select を含む）があるだけなら通る
 	for _, resp := range []string{`{"unknown":1}`, `{"files":[]}`, `{"files":[],"warnings":"none"}`, `{"files":[{"path":"gen/server/a.txt"}],"warnings":[]}`} {
 		fakeRider(t, dir, "fake", "go", `"base"`, resp, 0)
 		if code, stdout, stderr = run(t, dir, nil, "build"); code != exitSoftwareOrCrash || stdout != "" || !strings.Contains(stderr, "応答の形が違う") {
@@ -792,7 +792,7 @@ func TestEmitNothing(t *testing.T) {
 	if code, _, stderr := run(t, dir, nil, "build"); code != 0 {
 		t.Fatalf("emit: code=%d stderr=%q", code, stderr)
 	}
-	// （client は server の型を使うので、server の単位を消すなら、client の単位も消す。docs/config.md「型の置き場」）
+	// （client は server の型を使うので、server の単位を消すなら、client の単位も消す。main/docs/config.md「型の置き場」）
 	write(t, filepath.Join(dir, "hozo.toml"), corpusDirs+unit("http", "gen/http", `"base"`)+unit("browser.page", "gen/page", `"base"`))
 	code, stdout, stderr = run(t, dir, nil, "build")
 	if code != 0 || strings.Contains(stdout, "removed: ") || strings.Contains(stdout, "gen/server/") {
@@ -941,7 +941,7 @@ func TestWriteOutputsSteps(t *testing.T) {
 	paths := []compiler.Path{"gen/client/out.txt", "gen/http/out.txt", "gen/page/out.txt", "gen/server/out.txt"}
 
 	// collectOutputs: トランスパイラのファイル（パスの辞書順）と、check の warning（トランスパイラの warning を含む: check が、
-	// プラグインに頼んで、もう受け取っている。四つの出力の基底が返す、同じ warning は、一度だけ。docs/plugin-protocol.md「emit」）
+	// プラグインに頼んで、もう受け取っている。四つの出力の基底が返す、同じ warning は、一度だけ。plugins/language/docs/plugin-protocol.md「emit」）
 	plan, err := ops.CollectOutputs(ctx, compiler.EmitInput{}, checked)
 	if err != nil {
 		t.Fatal(err)
@@ -1058,7 +1058,7 @@ func readAll(t *testing.T, dir string) map[string]string {
 	return out
 }
 
-// TestCacheDirEnvironment は docs/plugin-protocol.md「起動」の、機械の言葉に直したものの置き場が、hozoc に届く道:
+// TestCacheDirEnvironment は plugins/language/docs/plugin-protocol.md「起動」の、機械の言葉に直したものの置き場が、hozoc に届く道:
 // HOZO_CACHE_DIR は、cli.Main に渡した env から、main/spec/cli.hozo の入力の cacheDir に入る。プロセスの環境変数は、読まない。
 func TestCacheDirEnvironment(t *testing.T) {
 	dir := t.TempDir()
@@ -1082,7 +1082,7 @@ func TestCacheDirEnvironment(t *testing.T) {
 	}
 }
 
-// TestManifestCommandIsGone は docs/plugin-protocol.md「診断」の MAN-6: なくした書き方 command のマニフェストがあれば、
+// TestManifestCommandIsGone は plugins/language/docs/plugin-protocol.md「診断」の MAN-6: なくした書き方 command のマニフェストがあれば、
 // hozoc build は、設定の誤り（ConfigInvalid）で止まり、新しい書き方を示す。プラグインは、起動しない。
 func TestManifestCommandIsGone(t *testing.T) {
 	dir := t.TempDir()
@@ -1100,7 +1100,7 @@ func TestManifestCommandIsGone(t *testing.T) {
 	}
 }
 
-// TestPluginSearchEnvironment は docs/plugin-protocol.md「探索」の 2 と 3 が hozoc に届く道: HOZO_PLUGIN_PATH は cli.Main に
+// TestPluginSearchEnvironment は plugins/language/docs/plugin-protocol.md「探索」の 2 と 3 が hozoc に届く道: HOZO_PLUGIN_PATH は cli.Main に
 // 渡した env から main/spec/cli.hozo の入力の pluginPath に入り、ホームは App.Home。プロセスの環境変数とホームディレクトリは読まない。
 func TestPluginSearchEnvironment(t *testing.T) {
 	dir := t.TempDir()
@@ -1225,7 +1225,7 @@ const requestsFile = "requests.jsonl"
 // fakePlugin は、にせもののプラグイン（main/internal/fakeplugin）を plugins/<name> に置く。提供するトランスパイラは、プラグインと同じ
 // 名前の基底一つ（言語は lang）。stdout は、トランスパイラ一つの、出力一つへの答えの JSON（@DIR@ と @NS@ は、その出力の
 // Dir(U, N) と名前空間に置き換わる。にせものは、要求の出力とトランスパイラの組ごとに、これを並べて、応答にする:
-// docs/plugin-protocol.md「emit」）、exit は終了コード。extra はマニフェストに足す行。受け取った頼みごとは、出力とトランスパイラの
+// plugins/language/docs/plugin-protocol.md「emit」）、exit は終了コード。extra はマニフェストに足す行。受け取った頼みごとは、出力とトランスパイラの
 // 組ごとに一行、マニフェストのディレクトリの requestsFile に足す（requests で読む）。起動の回数は、launches で読む。
 func fakePlugin(t *testing.T, dir, name, lang, extra, stdout string, exit int) {
 	t.Helper()
@@ -1272,7 +1272,7 @@ func launches(t *testing.T, dir, name string) int {
 }
 
 // request は fakePlugin が受け取った emit の頼みごと（出力とトランスパイラの組ごとに一つ。にせものが、要求の outputs と transpilers を
-// ほどいて、記録する）のうち、テストが見る部分。view は、その出力の view（docs/ir.md「まとめた形」の OutputView）。
+// ほどいて、記録する）のうち、テストが見る部分。view は、その出力の view（plugins/language/docs/ir.md「まとめた形」の OutputView）。
 type request struct {
 	Protocol   string `json:"protocol"`
 	Direction  string `json:"direction"`
@@ -1332,7 +1332,7 @@ func userFiles(files []string) string {
 	return strings.Join(out, ",")
 }
 
-// 単位のテストのプロジェクト（docs/config.md「単位」「単位の対象」「in」）。名前空間 shop は二つのファイルに分かれ、
+// 単位のテストのプロジェクト（main/docs/config.md「単位」「単位の対象」「in」）。名前空間 shop は二つのファイルに分かれ、
 // 子の名前空間 shop.admin を持つ。
 const (
 	shopAPI = `/** 店（API の側） */
@@ -1406,9 +1406,9 @@ func emitAll(t *testing.T, dir string, args ...string) map[string]string {
 	return readAll(t, filepath.Join(dir, "gen"))
 }
 
-// TestEmitUnits は docs/config.md「単位」「単位の対象」: 同じ名前空間の二つの単位が、それぞれの out に独立に出力する。
+// TestEmitUnits は main/docs/config.md「単位」「単位の対象」: 同じ名前空間の二つの単位が、それぞれの out に独立に出力する。
 // 別の単位が名指しした子孫は、祖先の単位の対象から外れる。トランスパイラへの要求は、起動するトランスパイラの名前と、
-// その単位での設定を持つ（docs/plugin-protocol.md「emit」）。
+// その単位での設定を持つ（plugins/language/docs/plugin-protocol.md「emit」）。
 func TestEmitUnits(t *testing.T) {
 	dir := unitsProject(t)
 	got := emitAll(t, dir)
@@ -1462,7 +1462,7 @@ func TestEmitUnits(t *testing.T) {
 				userFiles(r.View.Files) != c.files {
 				t.Errorf("%s: 要求 = %+v", c.name, r)
 			}
-			// オプションと継ぎ目は、単位のすべてのトランスパイラに同じものが渡る（docs/config.md「オプション」「継ぎ目」）
+			// オプションと継ぎ目は、単位のすべてのトランスパイラに同じものが渡る（main/docs/config.md「オプション」「継ぎ目」）
 			if c.index == 1 && (cfg.Options["rider"]["validate"] != true || len(cfg.Options) != 1 || cfg.Seams["shop.dec"] != "rider") {
 				t.Errorf("%s: options = %v, seams = %v", c.name, cfg.Options, cfg.Seams)
 			}
@@ -1473,7 +1473,7 @@ func TestEmitUnits(t *testing.T) {
 	})
 
 	t.Run("起動は、プラグインごとに一回。順は、最初に現れた順", func(t *testing.T) {
-		// docs/plugin-protocol.md「起動」: 一度の emit（check と、書き出し）で、プラグインは、一回ずつ。api は、二つの単位の出力を、
+		// plugins/language/docs/plugin-protocol.md「起動」: 一度の emit（check と、書き出し）で、プラグインは、一回ずつ。api は、二つの単位の出力を、
 		// admin は、二つの出力を受け持つが、起動は一回。順は、単位の設定の順、transpilers に書いた順に見て、最初に現れた順
 		// （単位 1 の transpilers は、rider が先）
 		// 起動の順は、プラグインが、標準エラーに書いた行（hozoc が、プラグインの名前を頭に付けて流す）の順で見る
@@ -1605,7 +1605,7 @@ func TestEmitArgumentDescendantOnly(t *testing.T) {
 	}
 }
 
-// TestEmitIn は docs/config.md「in」: in は単位が出力する範囲だけを絞る。View.files は、in に合ったファイル（と語彙のファイル）。
+// TestEmitIn は main/docs/config.md「in」: in は単位が出力する範囲だけを絞る。View.files は、in に合ったファイル（と語彙のファイル）。
 // in に合うファイルに宣言を持たなくなった名前空間は、その単位では出力せず、トランスパイラも起動しない。前回の出力は消える。
 func TestEmitIn(t *testing.T) {
 	dir := unitsProject(t)
@@ -1814,7 +1814,7 @@ func TestStateUnits(t *testing.T) {
 	}
 }
 
-// TestEmitAsksEachPluginOnce は docs/plugin-protocol.md「起動」: 一度の実行で、プラグインごとに、多くて一回、起動する。hozoc build は、
+// TestEmitAsksEachPluginOnce は plugins/language/docs/plugin-protocol.md「起動」: 一度の実行で、プラグインごとに、多くて一回、起動する。hozoc build は、
 // 検査（check）と、書き出し（collectOutputs）で、同じ答えを使い、同じプラグインに、二度、頼まない。プラグインが受け持つ出力は、
 // 一つの要求に並ぶ。
 func TestEmitAsksEachPluginOnce(t *testing.T) {

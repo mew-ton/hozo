@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/source"
 )
 
-// testEncodingConversion はコードポイントの列（docs/ir.md「Program」の Pos）と utf-16 / utf-8 の桁の変換
+// testEncodingConversion はコードポイントの列（plugins/language/docs/ir.md「Program」の Pos）と utf-16 / utf-8 の桁の変換
 // （main/spec/lsp.hozo の Requirement.Transport）。"😀" は UTF-8 で 4 バイト、UTF-16 で 2 単位、コードポイントで 1。
 func testEncodingConversion(t *testing.T) {
 	content := []byte("ab\n日😀x\nz")

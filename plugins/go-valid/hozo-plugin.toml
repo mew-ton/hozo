@@ -1,4 +1,4 @@
-# go-valid のマニフェスト（決定 D712、D719、D818。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-valid のマニフェスト（決定 D712、D719、D818。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-valid"
 wasm     = "plugin.wasm"
 protocol = "0.30"
@@ -7,8 +7,8 @@ protocol = "0.30"
 [[transpiler]]
 name     = "go-valid"
 language = "go"
-# valid は、語彙のプラグイン（docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 valid の宣言を読み、このトランスパイラは、制約の使い方の検査
-# （VALID-*。docs/plugin-valid.md「診断」）を通った仕様だけを、受け取る。入っていなければ CFG-25
+# valid は、語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 valid の宣言を読み、このトランスパイラは、制約の使い方の検査
+# （VALID-*。plugins/valid/docs/plugin-valid.md「診断」）を通った仕様だけを、受け取る。入っていなければ CFG-25
 requires = ["go", "valid"]
 # 読むのは、語彙 valid の五つの制約
 interprets = [

@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// 配線からの read と効果の呼び出し（docs/check.md「状態に触れるもの」の「配線からの呼び出し」）: 手順 0 の表の各行、
+// 配線からの read と効果の呼び出し（main/docs/check.md「状態に触れるもの」の「配線からの呼び出し」）: 手順 0 の表の各行、
 // 読む状態、純粋さ、必須の入力。
 
 // readCall は read の宣言の呼び出し（`r(a)`）。
@@ -120,7 +120,7 @@ func TestThrowArgsReads(t *testing.T) {
 }
 
 // TestBind4Callees は BIND-4 が、read、効果（宣言と、直に呼ぶ組み込みの効果）、アームの throw にも掛かること
-// （docs/check.md「必須の入力」）。bind は、op でない呼び出し先の引数を埋めない。
+// （main/docs/check.md「必須の入力」）。bind は、op でない呼び出し先の引数を埋めない。
 func TestBind4Callees(t *testing.T) {
 	missing := throwArm("store.LimitExceeded", "A")
 	given := throwArm("store.LimitExceeded", "B")

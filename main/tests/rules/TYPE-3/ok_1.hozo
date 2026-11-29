@@ -1,4 +1,4 @@
-// TYPE-3（docs/types.md「互換」）: 別の model の値が要るところでは写す op（人が中身を書く葉の op）を呼ぶ。
+// TYPE-3（main/docs/types.md「互換」）: 別の model の値が要るところでは写す op（人が中身を書く葉の op）を呼ぶ。
 // レコードリテラル（規則 9）、none を optional に（規則 3）。「返らない」式は、どの型の return にも書ける
 namespace a {
   model User { id: string; hash: string; }

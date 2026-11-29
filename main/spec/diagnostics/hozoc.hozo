@@ -4,10 +4,10 @@
 namespace hozo.diagnostics {
   /** 言語と設定の規則のほかに、hozoc 自身が出す診断: マニフェスト、プラグインの応答の誤り、hozoc tests、言語サーバー、規則の ID でないコード */
   classify Hozoc of never {
-    // docs/plugin-protocol.md「診断」が説明する規則
+    // plugins/language/docs/plugin-protocol.md「診断」が説明する規則
 
     /**
-     * MAN-2: `protocol` が合わない（マニフェストの `protocol` が、`docs/plugin-protocol.md`「版の合わせ方」の決まりに合わない。または起動したプラグインが `code: "protocol"` で断った）
+     * MAN-2: `protocol` が合わない（マニフェストの `protocol` が、`plugins/language/docs/plugin-protocol.md`「版の合わせ方」の決まりに合わない。または起動したプラグインが `code: "protocol"` で断った）
      */
     @severity(Severity.Error)
     @adr.decided(hozo.decisions.Decision400.D421, hozo.decisions.Decision400.D467)
@@ -43,7 +43,7 @@ namespace hozo.diagnostics {
     MAN_6;
 
     /**
-     * MAN-7: マニフェストの `[[transpiler]]` に `requires_vocabulary` がある（なくした鍵: 依存するプラグインの名前も、`requires` に書く。`docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。メッセージは、`requires` に書くことを、示す。使っていないプラグインにも、報告する（MAN-4 と同じ）
+     * MAN-7: マニフェストの `[[transpiler]]` に `requires_vocabulary` がある（なくした鍵: 依存するプラグインの名前も、`requires` に書く。`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。メッセージは、`requires` に書くことを、示す。使っていないプラグインにも、報告する（MAN-4 と同じ）
      */
     @severity(Severity.Error)
     @adr.decided(hozo.decisions.Decision800.D820)
@@ -51,7 +51,7 @@ namespace hozo.diagnostics {
     MAN_7;
 
     /**
-     * PLG-1: 応答の `files` の `path` が、その出力の Dir(U, N) の下にない（`docs/plugin-protocol.md`「emit」）
+     * PLG-1: 応答の `files` の `path` が、その出力の Dir(U, N) の下にない（`plugins/language/docs/plugin-protocol.md`「emit」）
      */
     @severity(Severity.Silent)
     @checkedBy(hozo.compiler.verify)
@@ -65,7 +65,7 @@ namespace hozo.diagnostics {
     PLG_2;
 
     /**
-     * PLG-4: 応答の `files` の、テストの対応表の、名前か中身が、約束の形でない（`docs/plugin-protocol.md`「テストの対応表」）
+     * PLG-4: 応答の `files` の、テストの対応表の、名前か中身が、約束の形でない（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）
      */
     @severity(Severity.Silent)
     @adr.decided(hozo.decisions.Decision300.D380)
@@ -73,13 +73,13 @@ namespace hozo.diagnostics {
     PLG_4;
 
     /**
-     * PLUGIN: トランスパイラの `warnings`（`docs/plugin-protocol.md`「emit」）と、語彙のプラグインの `warnings`（`docs/plugin-protocol.md`「read」）
+     * PLUGIN: トランスパイラの `warnings`（`plugins/language/docs/plugin-protocol.md`「emit」）と、語彙のプラグインの `warnings`（`plugins/language/docs/plugin-protocol.md`「read」）
      */
     @severity(Severity.Warning)
     @checkedBy(hozo.compiler.verify)
     PLUGIN;
 
-    // docs/cli.md「診断」が説明する規則
+    // main/docs/cli.md「診断」が説明する規則
 
     /**
      * TESTS-1: 求めるテストが、走ったと確かめられない。二つの場合がある。（1）カバレッジが、そのテストの行を、実行済みと言っていない: テストを受け取る口を呼ぶテストを、書いていない。絞って走らせた。カバレッジを取るときに、測る範囲に、口のパッケージを入れていない（Go なら `-coverpkg`。plugins/go/spec/go.hozo の Requirement.UnitTestPort の「カバレッジを読む」）。（2）カバレッジが、そのファイルを測っていない。位置は、対応表の `file` と、`lines` の始まりの行
@@ -114,16 +114,16 @@ namespace hozo.diagnostics {
     LSP_1;
 
     /**
-     * LSP-2: プラグインの check が、最後まで走らなかった（プラグインの異常終了、形の違う応答。`docs/plugin-protocol.md`「応答の形」）。プラグインの診断は、出ていない。`hozo.toml` の 1 行 1 列に出す。メッセージに、その誤りを入れる
+     * LSP-2: プラグインの check が、最後まで走らなかった（プラグインの異常終了、形の違う応答。`plugins/language/docs/plugin-protocol.md`「応答の形」）。プラグインの診断は、出ていない。`hozo.toml` の 1 行 1 列に出す。メッセージに、その誤りを入れる
      */
     @severity(Severity.Warning)
     @checkedBy(hozo.compiler.serve)
     LSP_2;
 
-    // docs/diagnostics.md「規則の ID でないコード」が説明する規則
+    // main/docs/diagnostics.md「規則の ID でないコード」が説明する規則
 
     /**
-     * SYNTAX: 構文エラー（`docs/grammar.md` の文法に合わない）。誤りのある箇所を読み飛ばして続ける（回復のしかたは `docs/packages.md`「パッケージ」の `main/internal/syntax` の項）
+     * SYNTAX: 構文エラー（`main/docs/grammar.md` の文法に合わない）。誤りのある箇所を読み飛ばして続ける（回復のしかたは `docs/packages.md`「パッケージ」の `main/internal/syntax` の項）
      */
     @severity(Severity.Error)
     @checkedBy(hozo.compiler.verify)
@@ -141,7 +141,7 @@ namespace hozo.diagnostics {
     /**
      * MAN-1: 欠番。マニフェストの `[emit]` の `entry` も `decorate` も空であること。`[emit]` を `[[transpiler]]` に替えた（決定 D28）ときになくなった
      *
-     * 経緯のある所: `docs/plugin-protocol.md`「診断」
+     * 経緯のある所: `plugins/language/docs/plugin-protocol.md`「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision000.D28)
@@ -150,7 +150,7 @@ namespace hozo.diagnostics {
     /**
      * PLG-3: 欠番。`emit` の応答の `select` が、選べない宣言を指していること。`select` をなくした（決定 D77）ときになくなった
      *
-     * 経緯のある所: `docs/plugin-protocol.md`「診断」
+     * 経緯のある所: `plugins/language/docs/plugin-protocol.md`「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision000.D77)
@@ -159,7 +159,7 @@ namespace hozo.diagnostics {
     /**
      * GOEMIT-1: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go.md「診断」
+     * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision000.D80)
@@ -168,7 +168,7 @@ namespace hozo.diagnostics {
     /**
      * GOEMIT-2: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go.md「診断」
+     * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision000.D80)
@@ -177,7 +177,7 @@ namespace hozo.diagnostics {
     /**
      * GOEMIT-3: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go.md「診断」
+     * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision000.D80)
@@ -186,7 +186,7 @@ namespace hozo.diagnostics {
     /**
      * GOEMIT-4: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go.md「診断」
+     * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision000.D80)
@@ -195,7 +195,7 @@ namespace hozo.diagnostics {
     /**
      * GOEMIT-5: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go.md「診断」
+     * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision000.D80)
@@ -204,7 +204,7 @@ namespace hozo.diagnostics {
     /**
      * GOEMIT-6: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go.md「診断」
+     * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision000.D80)
@@ -213,7 +213,7 @@ namespace hozo.diagnostics {
     /**
      * GOEMIT-INTERNAL: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go.md「診断」
+     * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision000.D80)

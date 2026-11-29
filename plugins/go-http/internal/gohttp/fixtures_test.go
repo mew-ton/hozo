@@ -29,7 +29,7 @@ import (
 // 期待する出力は testdata/<名前>/expected/（プロジェクトのルートからの相対パスの木）。置き直すのは
 // `cd plugins/go-http && go test ./... -update`。
 //
-// go-http の出力は、View だけから作る（基底と go-valid の応答を受け取らない。docs/plugin-protocol.md「起動」）。出力がコンパイル
+// go-http の出力は、View だけから作る（基底と go-valid の応答を受け取らない。plugins/language/docs/plugin-protocol.md「起動」）。出力がコンパイル
 // できることと、振る舞いを確かめるときだけ、基底 go と go-valid の実行ファイルを、hozoc と同じに（標準入出力の JSON で）起動し、
 // その出力と合わせる: 相乗りが、依存するトランスパイラと同じ置き場と名前を、自分で求められていることの確かめになる。
 
@@ -74,7 +74,7 @@ func loadViews(t *testing.T, name string) []*ir.View {
 	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})
 }
 
-// request は、hozoc がトランスパイラ transpiler に送る emit の要求（docs/plugin-protocol.md「emit」）。
+// request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
 func request(view *ir.View, transpiler string) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: transpiler, View: view}
 }
@@ -390,7 +390,7 @@ func TestMain(m *testing.M) {
 }
 
 // dependencyFiles は、views のそれぞれについて、単位に並んだ依存するトランスパイラ（基底 go と go-valid）の実行ファイルを、hozoc と
-// 同じに起動し（要求を標準入力に、応答を標準出力から。docs/plugin-protocol.md「起動」）、返ったファイルを集める。go-http の出力と
+// 同じに起動し（要求を標準入力に、応答を標準出力から。plugins/language/docs/plugin-protocol.md「起動」）、返ったファイルを集める。go-http の出力と
 // 合わせて、コンパイルできることを確かめるためのもの。
 func dependencyFiles(t *testing.T, root string, views []*ir.View) map[string]string {
 	t.Helper()
@@ -474,7 +474,7 @@ func vet(t *testing.T, root string, views []*ir.View, files map[string]string) {
 }
 
 // noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO-8 を返す設定。
-// docs/plugin-go.md「診断」）。
+// plugins/go/docs/plugin-go.md「診断」）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {
 		options := ir.TranspilerOptions{}

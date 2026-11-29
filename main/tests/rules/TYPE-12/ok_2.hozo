@@ -1,4 +1,4 @@
-// TYPE-12（docs/types.md「診断」）: op の分類と、別の名前空間の分類のケースで絞り込んだ型（分類はどの名前空間からも使える）
+// TYPE-12（main/docs/types.md「診断」）: op の分類と、別の名前空間の分類のケースで絞り込んだ型（分類はどの名前空間からも使える）
 namespace a {
   model M { id: string; }
   fn find(): M?;

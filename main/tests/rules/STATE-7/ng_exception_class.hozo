@@ -1,4 +1,4 @@
-// STATE-7（docs/check.md「分類」の「例外の分類」）: 例外の分類のケースを、行の遷移に書いた
+// STATE-7（main/docs/check.md「分類」の「例外の分類」）: 例外の分類のケースを、行の遷移に書いた
 namespace a {
   exception Failed;
   model M { id: string; }

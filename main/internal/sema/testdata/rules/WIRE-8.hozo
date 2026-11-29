@@ -1,4 +1,4 @@
-// WIRE-8: 束縛した名前が使われていない（docs/check.md「配線」。warning）
+// WIRE-8: 束縛した名前が使われていない（main/docs/check.md「配線」。warning）
 namespace a {
   model M { id: string; }
   fn value(): M;

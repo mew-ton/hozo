@@ -17,7 +17,7 @@ namespace   = "demo"
 transpilers = ["go", "go-valid", "go-cli"]
 out         = "gen/demo"
 
-# 3: tool の op が投げる例外の型の置き場（docs/config.md「型の置き場」）
+# 3: tool の op が投げる例外の型の置き場（main/docs/config.md「型の置き場」）
 [[emit]]
 namespace   = "fail"
 transpilers = ["go"]

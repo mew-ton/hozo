@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// TestFiniteTypeMessage は TYPE-19（docs/types.md「値を、有限に作れない型」）の、位置と、文面と、Related:
+// TestFiniteTypeMessage は TYPE-19（main/docs/types.md「値を、有限に作れない型」）の、位置と、文面と、Related:
 // 互いに辿り合える宣言のまとまりごとに一つ。位置は、その中で最初に現れる宣言。文面は、自分に戻る、いちばん短い道。
 func TestFiniteTypeMessage(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {

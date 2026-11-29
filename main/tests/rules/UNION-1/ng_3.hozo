@@ -1,4 +1,4 @@
-// UNION-1（docs/check.md「名前空間」）: arms でアーム名が重複
+// UNION-1（main/docs/check.md「名前空間」）: arms でアーム名が重複
 namespace a {
   model M { id: string; }
   union Dup {

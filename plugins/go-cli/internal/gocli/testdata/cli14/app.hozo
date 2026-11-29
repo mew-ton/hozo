@@ -1,5 +1,5 @@
 // CLI-14: 位置は model。@cli.default の値が、フィールドの制約（@valid.*。フィールドに付いたものと、型の scalar に付いたもの）に
-// 合わない（docs/plugin-go-cli.md「補う値と制約」）。
+// 合わない（plugins/go-cli/docs/plugin-go-cli.md「補う値と制約」）。
 namespace app {
   @valid.pattern("^(text|json)$")
   scalar Format extends string;

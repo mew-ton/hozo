@@ -1,4 +1,4 @@
-// DEC-1（docs/check.md「デコレータ」）: for に書いた対象（省略は op）にだけ付ける。対象 effect は、効果の宣言。対象 read は、
+// DEC-1（main/docs/check.md「デコレータ」）: for に書いた対象（省略は op）にだけ付ける。対象 effect は、効果の宣言。対象 read は、
 // read の宣言。対象 exception は、例外の宣言（op が使う三つの単位のどれにも、デコレータを付けられる）
 namespace a {
   model M { @db.key @db.text id: string; @db.text name: string; }

@@ -26,7 +26,7 @@ func model(fqn string, fields ...ir.Field) *ir.Model {
 	return &ir.Model{Name: fqn, Fields: fields}
 }
 
-// index は、インデックスの model（docs/types.md「インデックスの model」）。
+// index は、インデックスの model（main/docs/types.md「インデックスの model」）。
 func index(fqn string, key, value ir.Type) *ir.Model {
 	return &ir.Model{Name: fqn, Index: &ir.ModelIndex{Name: "name", Key: key, Value: value}}
 }
@@ -150,7 +150,7 @@ func TestHasValidateExtends(t *testing.T) {
 }
 
 // plugins/go-valid/spec/go-valid.hozo の Requirement.Output の GOVALID-3 と、それを前提にする相乗り（GOHTTP-11、CLI-9）が共有する規則: 別の名前空間の型の
-// Validate を呼べるのは、その名前空間の型の置き場（docs/config.md「型の置き場」）の単位が go-valid を並べているときだけ。
+// Validate を呼べるのは、その名前空間の型の置き場（main/docs/config.md「型の置き場」）の単位が go-valid を並べているときだけ。
 func TestUnlisted(t *testing.T) {
 	conf := func(index int, base string, transpilers ...string) ir.NamespaceConfig {
 		return ir.NamespaceConfig{Index: int64(index), Language: "go", Base: base, Transpilers: transpilers}

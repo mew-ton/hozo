@@ -10,7 +10,7 @@ import (
 )
 
 // このファイルは GO-3（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」）: 出力（単位と名前空間の組）が、import を辿って自分に戻る。
-// import する相手は、docs/config.md「型の置き場」の表の 1〜6 が数える宣言の置き場で、どの出力についても View だけから求める。
+// import する相手は、main/docs/config.md「型の置き場」の表の 1〜6 が数える宣言の置き場で、どの出力についても View だけから求める。
 // 7（葉の戻り値の絞り込みの分類）は、テストのパッケージだけが import する。テストのパッケージは、どの出力からも import されないので、輪に入らない。
 
 // outputKey は出力一つ: 単位（何番目の [[emit]] か）と名前空間。
@@ -19,7 +19,7 @@ type outputKey struct {
 	ns    string
 }
 
-// uses は、名前空間 nsName の出力が使う、別の名前空間（docs/config.md「型の置き場」の表）を辞書順で返す。inUnit は、その出力の
+// uses は、名前空間 nsName の出力が使う、別の名前空間（main/docs/config.md「型の置き場」の表）を辞書順で返す。inUnit は、その出力の
 // 単位の対象の op か。
 func (e *emitter) uses(nsName string, inUnit func(*ir.Op) bool, typesOnly bool) []string {
 	ns := e.p.Namespace(nsName)
@@ -168,7 +168,7 @@ func eachMatchIn(st ir.Statement, fn func(m *ir.Match)) {
 	}
 }
 
-// home は、単位 index から見た、名前空間 m の型の置き場の出力（docs/config.md「型の置き場」）: その単位自身が m を出力するなら
+// home は、単位 index から見た、名前空間 m の型の置き場の出力（main/docs/config.md「型の置き場」）: その単位自身が m を出力するなら
 // その出力、そうでなければ、基底が同じで m を出力する単位のうち、設定の順で最初のもの。なければ false。
 func (e *emitter) home(index int, m string) (outputKey, bool) {
 	list := e.view.Namespaces[m]

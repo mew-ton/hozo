@@ -1,4 +1,4 @@
-// TYPE-7（docs/types.md「match の型」の 5.3）: アームがレコードリテラルと none だけの match は、return の式なら
+// TYPE-7（main/docs/types.md「match の型」の 5.3）: アームがレコードリテラルと none だけの match は、return の式なら
 // op の returns（optional を外した型）に当てはめる
 namespace a {
   model M { id: string; }

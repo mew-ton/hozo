@@ -1,4 +1,4 @@
-// CLS-5（docs/check.md「ケースの型」）: as の前は、宣言の of の後ろと同じに書いた対象。状態の分類は、対象の状態ごとの as を並べられる。
+// CLS-5（main/docs/check.md「ケースの型」）: as の前は、宣言の of の後ろと同じに書いた対象。状態の分類は、対象の状態ごとの as を並べられる。
 // as を書かないケースと混ぜてよい
 namespace a {
   model M { id: string; }

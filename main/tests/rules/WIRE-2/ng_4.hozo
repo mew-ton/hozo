@@ -1,4 +1,4 @@
-// WIRE-2（docs/check.md「配線」）: 「返らない」式は束縛できない。値のあるアーム（値そのもの）を持つ match を文に書けない
+// WIRE-2（main/docs/check.md「配線」）: 「返らない」式は束縛できない。値のあるアーム（値そのもの）を持つ match を文に書けない
 namespace a {
   model M { id: string; }
   exception E;

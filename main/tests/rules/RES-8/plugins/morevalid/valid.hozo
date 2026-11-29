@@ -1,4 +1,4 @@
-// プラグインの語彙（docs/vocab.md「読み込み」）。標準の語彙の名前空間 valid に、制約を足す（語彙のファイルどうしは、足せる）
+// プラグインの語彙（main/docs/vocab.md「読み込み」）。標準の語彙の名前空間 valid に、制約を足す（語彙のファイルどうしは、足せる）
 namespace valid {
   decorator even for scalar, field;
 }

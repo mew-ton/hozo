@@ -1,4 +1,4 @@
-// RES-1: 名前が見つからない（docs/resolve.md「診断」）
+// RES-1: 名前が見つからない（main/docs/resolve.md「診断」）
 namespace a {
   model User { id: string; }
   model Usr { id: string; }

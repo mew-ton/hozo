@@ -20,15 +20,15 @@ import (
 // Options は、解析の入力のうち、プロジェクトのディレクトリの外から決めるもの。
 type Options struct {
 	// PluginDirs は、プロジェクトの hozo.toml の plugin_dirs のほかに、プラグインを探すディレクトリ（環境変数 HOZO_PLUGIN_PATH と同じ。
-	// docs/plugin-protocol.md「探索」の 2）。ホームのプラグインは、探さない。プラグインは、マニフェストと語彙を読むだけで、起動しない。
+	// plugins/language/docs/plugin-protocol.md「探索」の 2）。ホームのプラグインは、探さない。プラグインは、マニフェストと語彙を読むだけで、起動しない。
 	PluginDirs []string
-	// Vocabularies は、Spec が足す設定の [hozo].vocabularies（docs/vocab.md「読み込み」）: 仕様が使う語彙を配るプラグインの名前。
+	// Vocabularies は、Spec が足す設定の [hozo].vocabularies（main/docs/vocab.md「読み込み」）: 仕様が使う語彙を配るプラグインの名前。
 	// Views は、使わない（プロジェクトの hozo.toml が、言う）。
 	Vocabularies []string
 }
 
 // Views は、ディレクトリ dir のプロジェクト（hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列を返す
-// （docs/ir.md「その名前空間から見た IR」）。並びは、単位の順、その中は名前空間の辞書順。仕様が検査を通らなければ、t を落とす
+// （plugins/language/docs/ir.md「その名前空間から見た IR」）。並びは、単位の順、その中は名前空間の辞書順。仕様が検査を通らなければ、t を落とす
 // （プラグインが返す診断の条件は、hozoc の検査を通る仕様で書く）。単位が一つもなければ、落とす。
 func Views(t testing.TB, dir string, opts Options) []*ir.View {
 	t.Helper()
@@ -51,7 +51,7 @@ func Views(t testing.TB, dir string, opts Options) []*ir.View {
 }
 
 // Spec は、ディレクトリ dir の直下の .hozo を、単位のないプロジェクトとして解析して、hozoc が語彙のプラグインに渡すのと同じ仕様を返す
-// （docs/plugin-protocol.md「read」の spec）。dir の hozo.toml は、読まない: 語彙の決まりは、単位に依らないので、設定は、語彙を読むこと
+// （plugins/language/docs/plugin-protocol.md「read」の spec）。dir の hozo.toml は、読まない: 語彙の決まりは、単位に依らないので、設定は、語彙を読むこと
 // （opts.Vocabularies）だけを言う。仕様が検査を通らなければ、t を落とす。
 func Spec(t testing.TB, dir string, opts Options) *ir.Spec {
 	t.Helper()

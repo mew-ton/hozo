@@ -7,8 +7,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、閉じた分類（docs/check.md「閉じた分類」「ケースの判定」「アームが受けるケース」）の IR: else のアームの
-// cases と else（docs/ir.md「配線」の MatchArm）、else のアームの中の対象の型（docs/types.md「アームの中の対象の型」の 1）、
+// このファイルは、閉じた分類（main/docs/check.md「閉じた分類」「ケースの判定」「アームが受けるケース」）の IR: else のアームの
+// cases と else（plugins/language/docs/ir.md「配線」の MatchArm）、else のアームの中の対象の型（main/docs/types.md「アームの中の対象の型」の 1）、
 // 残りのケースを書かない分類の decidedBy。診断（MATCH-2、MATCH-9、CLS-1、CLS-2）は testdata/rules が確かめる。
 
 const closedSource = `
@@ -63,7 +63,7 @@ func analyzeClosed(t *testing.T) *ir.Program {
 	return res.Program
 }
 
-// TestClosedDecidedBy は、残りを受けるケースのない分類も、条件 1〜3 を満たせば、型で決まること（docs/check.md「ケースの判定」。
+// TestClosedDecidedBy は、残りを受けるケースのない分類も、条件 1〜3 を満たせば、型で決まること（main/docs/check.md「ケースの判定」。
 // 条件 4 は欠番）。述語の要る絞り込みのケースがあれば、述語で決まる。
 func TestClosedDecidedBy(t *testing.T) {
 	p := analyzeClosed(t)
@@ -112,7 +112,7 @@ func TestElseArm(t *testing.T) {
 		want []arm
 	}{
 		// else のアームの cases は、ほかのアームが並べなかったケース（分類の宣言の順）。対象は、受けるケースに絞り込んだ型
-		// （docs/types.md「アームの中の対象の型」の 3。二つ以上を受ける else は、もとの型を変えない: 3.1）
+		// （main/docs/types.md「アームの中の対象の型」の 3。二つ以上を受ける else は、もとの型を変えない: 3.1）
 		{"1 : 4", 0, []arm{{[]string{"A"}, false, []string{":a.M on a.K.A"}}, {[]string{"B", "C", "D", "E"}, true, []string{":a.M on a.K.B | a.K.C | a.K.D | a.K.E"}}}},
 		// 名前で並べたアームの cases は書かれた順。else は、並べなかった B と E
 		{"名前のアームが二つ", 1, []arm{{[]string{"D", "A"}, false, []string{":a.M on a.K.D | a.K.A"}}, {[]string{"C"}, false, []string{":a.M on a.K.C"}}, {[]string{"B", "E"}, true, []string{":a.M on a.K.B | a.K.E"}}}},

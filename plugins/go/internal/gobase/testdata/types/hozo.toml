@@ -7,7 +7,7 @@ namespace   = "app"
 transpilers = ["go"]
 out         = "gen/app"
 
-# app が使う型の置き場（docs/config.md「型の置き場」）。名前空間の名前が Go の予約語（パッケージ名は pkgtype）
+# app が使う型の置き場（main/docs/config.md「型の置き場」）。名前空間の名前が Go の予約語（パッケージ名は pkgtype）
 [[emit]]
 namespace   = "type"
 transpilers = ["go"]

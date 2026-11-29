@@ -1,4 +1,4 @@
-// TYPE-15（docs/types.md「変えられる型」）: 2 広げる（元の型をアームに持つ union）、3 差し替える（元の型を継承した型）、
+// TYPE-15（main/docs/types.md「変えられる型」）: 2 広げる（元の型をアームに持つ union）、3 差し替える（元の型を継承した型）、
 // 4、5 optional / array の中で 2〜3
 namespace a {
   scalar Email extends string;

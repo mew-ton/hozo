@@ -1,4 +1,4 @@
-// TYPE-7（docs/types.md「式の型」）: レコードリテラルは引数の位置か return の位置で型が決まる
+// TYPE-7（main/docs/types.md「式の型」）: レコードリテラルは引数の位置か return の位置で型が決まる
 namespace a {
   model In { id: string; }
   fn take(in: In): void;

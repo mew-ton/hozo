@@ -13,7 +13,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// 診断のコード（docs/plugin-go-valid.md「診断」）。
+// 診断のコード（plugins/go-valid/docs/plugin-go-valid.md「診断」）。
 const (
 	codeValidHome   = "GOVALID-3" // Validate を持つ別の名前空間の型の置き場の単位が、go-valid を並べていない
 	codeValidUnion  = "GOVALID-4" // フィールドの型が union で、そのアームに Validate を持つ型がある
@@ -202,7 +202,7 @@ func (g *generator) check() []target {
 }
 
 // unchecked は、制約の使い方の誤り problems（VALID-*）を見つけたとき: 語彙のプラグイン valid の検査を通っていない仕様なので、
-// 診断にせず、異常終了にする（docs/plugin-go-valid.md「診断」）。
+// 診断にせず、異常終了にする（plugins/go-valid/docs/plugin-go-valid.md「診断」）。
 func (g *generator) unchecked(problems []validvocab.Problem) {
 	if len(problems) > 0 && g.fatal == nil {
 		g.fatal = fmt.Errorf("valid の語彙の検査（%s）を通っていない仕様を受け取った: %s", problems[0].Code, problems[0].Message)
@@ -356,7 +356,7 @@ func (g *generator) unionValidated(t ir.Type) bool {
 	return false
 }
 
-// checkHome は GOVALID-3: Validate を持つ型 fqn が別の名前空間 M のものなら、M の型の置き場（docs/config.md「型の置き場」）の
+// checkHome は GOVALID-3: Validate を持つ型 fqn が別の名前空間 M のものなら、M の型の置き場（main/docs/config.md「型の置き場」）の
 // 単位が、transpilers に go-valid を並べていなければならない（メソッドは、型の定義のパッケージにしか書けない）。
 // at は診断の位置、what は、その型を使う場所（メッセージ用）。
 func (g *generator) checkHome(fqn, at, what string) {

@@ -1,4 +1,4 @@
-// WIRE-11（docs/check.md「値の入れ物」の「値を入れる文」）: 空で宣言した val に、一度だけ、値を入れる
+// WIRE-11（main/docs/check.md「値の入れ物」の「値を入れる文」）: 空で宣言した val に、一度だけ、値を入れる
 namespace a {
   model M { id: string; }
   fn one(m: M): M;

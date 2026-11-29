@@ -1,4 +1,4 @@
-// NS-5（tests/rules/NS-5/ng_1.hozo と同じ。docs/check.md「名前空間」「export」）: 別の名前空間の、export のない op（内部の op）を配線から呼んだ。
+// NS-5（tests/rules/NS-5/ng_1.hozo と同じ。main/docs/check.md「名前空間」「export」）: 別の名前空間の、export のない op（内部の op）を配線から呼んだ。
 // 位置は呼び出しの op の名前。親と子の名前空間も、互いに別の名前空間
 namespace a {
   fn hidden(): string;

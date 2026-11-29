@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md「classify」「exception / effect / read」「配線」）: 分類を閉じたときになくした書き方は、新しい書き方を
+// SYNTAX（main/docs/grammar.md「classify」「exception / effect / read」「配線」）: 分類を閉じたときになくした書き方は、新しい書き方を
 // メッセージで示して構文エラーにする。誤りのあるケースと宣言は捨てられ、残りは検査される
 namespace a {
   model M { id: string; }

@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md「関数の宣言」）: 効果の throws。戻り値を書いても、省いても、並べても、通る
+// SYNTAX（main/docs/grammar.md「関数の宣言」）: 効果の throws。戻り値を書いても、省いても、並べても、通る
 namespace a {
   model M { id: string; }
   state rows: list<M>;

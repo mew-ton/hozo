@@ -1,4 +1,4 @@
-// DEC-25（docs/check.md「デコレータ」）: next() の後ろに文を持つデコレータを、never を返す op に付けた。
+// DEC-25（main/docs/check.md「デコレータ」）: next() の後ろに文を持つデコレータを、never を返す op に付けた。
 // op は、いつも、例外を投げるので、後ろの文が、評価されない
 namespace a {
   exception Denied;

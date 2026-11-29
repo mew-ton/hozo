@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md「decorator の宣言」）: 型で絞る形（case of 型）の対象に、省略可能な型は、書けない。
+// SYNTAX（main/docs/grammar.md「decorator の宣言」）: 型で絞る形（case of 型）の対象に、省略可能な型は、書けない。
 // 省略可能な型を対象にする分類のケースは、名前で絞る（case of 分類の名前）。引数の種類の、いちばん後ろの ? は、引数を省ける印
 namespace a {
   model M { id: string; }

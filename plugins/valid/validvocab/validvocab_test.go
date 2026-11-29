@@ -15,11 +15,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// このファイルは、valid の語彙の、書いたものの整合の検査（docs/plugin-valid.md「診断」の VALID-1〜VALID-4）と、制約の読み方
+// このファイルは、valid の語彙の、書いたものの整合の検査（plugins/valid/docs/plugin-valid.md「診断」の VALID-1〜VALID-4）と、制約の読み方
 // （同「制約」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/valid/validvocab`）。
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
-// （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
+// （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。返した順）。
 
 // program は、名前空間を order の順に持つ仕様。
@@ -47,7 +47,7 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 
 // addCustom は、入力 clean の IR に、標準でない valid の制約 @valid.checkDigit を足す: scalar app.Jan と、app.Form / app.More の
 // フィールド code（受け継いだ、展開済みのフィールドにも）。標準でない valid の制約は、ほかのプラグインの語彙のファイルが、valid に
-// 足したもので、仕様（.hozo）からは、足せない（docs/vocab.md「語彙の名前空間」。RES-8）ので、読んだ後の IR に足す。
+// 足したもので、仕様（.hozo）からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES-8）ので、読んだ後の IR に足す。
 func addCustom(t *testing.T, p *ir.Program) {
 	t.Helper()
 	custom := ir.Application{Decorator: "valid.checkDigit"}
@@ -99,7 +99,7 @@ func TestDiagnosticCodes(t *testing.T) {
 	}
 }
 
-// TestDiagnostics は docs/plugin-valid.md「診断」の VALID-1〜VALID-4: 診断のコード・位置・メッセージがゴールデンと同じこと。
+// TestDiagnostics は plugins/valid/docs/plugin-valid.md「診断」の VALID-1〜VALID-4: 診断のコード・位置・メッセージがゴールデンと同じこと。
 // 同じ仕様から、同じ診断を返すこと（決定性）も確かめる。
 func TestDiagnostics(t *testing.T) {
 	for _, fx := range diagnosticFixtures {
@@ -233,7 +233,7 @@ func TestNames(t *testing.T) {
 	}
 }
 
-// TestDiagnosticPositions は、診断の位置（docs/plugin-valid.md「診断」）: 制約の付いた scalar か、フィールドを持つ model の FQN。
+// TestDiagnosticPositions は、診断の位置（plugins/valid/docs/plugin-valid.md「診断」）: 制約の付いた scalar か、フィールドを持つ model の FQN。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string][]string{
 		"valid1": {"app.Name", "app.Wait", "app.Count", "app.Flag", "app.At", "app.Alias", "app.Form"},

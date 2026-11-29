@@ -1,4 +1,4 @@
-// CLS-3（docs/check.md「classify / match」）: classify / condition の対象は、型一つ（値の分類）か、
+// CLS-3（main/docs/check.md「classify / match」）: classify / condition の対象は、型一つ（値の分類）か、
 // 宣言した名前空間の基底の状態一つ以上（状態の分類）。状態の形は問わない
 namespace a {
   model M { id: string; }

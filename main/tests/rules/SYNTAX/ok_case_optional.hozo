@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md「decorator の宣言」）: 引数の種類の、いちばん後ろの ? は、引数を省ける印。内側の ? は、型の一部。
+// SYNTAX（main/docs/grammar.md「decorator の宣言」）: 引数の種類の、いちばん後ろの ? は、引数を省ける印。内側の ? は、型の一部。
 // 省略可能な型を対象にする分類のケースは、名前で絞る
 namespace a {
   model M { id: string; }

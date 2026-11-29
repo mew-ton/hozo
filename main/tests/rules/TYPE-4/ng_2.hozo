@@ -1,4 +1,4 @@
-// TYPE-4（docs/types.md「デコレータの引数」）: デコレータの引数のリテラルが Param.type に渡せない
+// TYPE-4（main/docs/types.md「デコレータの引数」）: デコレータの引数のリテラルが Param.type に渡せない
 namespace a {
   decorator fn d(n: int | float);
   @d(1.5)

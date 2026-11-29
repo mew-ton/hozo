@@ -1,7 +1,7 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]   # 仕様は spec/ の下だけ（tests/ とプラグインの .hozo を読まないため）
 plugin_dirs  = ["../plugins"]
-# 語彙 prd（プラグイン design）と browser と fs の宣言を読む（docs/vocab.md「読み込み」）: go-design を並べていない単位の仕様も prd を使い、browser と fs を実装する
+# 語彙 prd（プラグイン design）と browser と fs の宣言を読む（main/docs/vocab.md「読み込み」）: go-design を並べていない単位の仕様も prd を使い、browser と fs を実装する
 # トランスパイラは、ない
 vocabularies = ["browser", "design", "fs", "language"]
 
@@ -9,7 +9,7 @@ vocabularies = ["browser", "design", "fs", "language"]
 [options.go]
 module = "github.com/mew-ton/hozo/main"
 
-# hozoc 自身（docs/cli.md「cli.hozo」）。1: ユースケース（名前空間 hozo.compiler）。型と op の形は基底 go、制約の検査は go-valid
+# hozoc 自身（main/docs/cli.md「cli.hozo」）。1: ユースケース（名前空間 hozo.compiler）。型と op の形は基底 go、制約の検査は go-valid
 [[emit]]
 namespace   = "hozo.compiler"
 transpilers = ["go", "go-valid"]

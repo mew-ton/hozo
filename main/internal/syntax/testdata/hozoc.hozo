@@ -1,8 +1,8 @@
-// 設計書の examples/hozoc.hozo。`x?: T` は `x: T?` に直した（docs/grammar.md「決めたこと」）。
+// 設計書の examples/hozoc.hozo。`x?: T` は `x: T?` に直した（main/docs/grammar.md「決めたこと」）。
 // `namespace: string;` のフィールドは予約語なので `namespaceName` に直した。
 // `emit` の三つの効果（`addOutputs | replaceOutputs | removeStaleOutputs`）は、`outputs` を対象にした分類 `OutputsSync` の遷移
 // `syncOutputs` 一つに直した（決定 S8）。
-// このファイルは構文だけを確かめる入力: 葉の op に書いた `effects` の節は、パーサーは受け取り、検査が STATE-5 にする（docs/check.md「葉の op」）。
+// このファイルは構文だけを確かめる入力: 葉の op に書いた `effects` の節は、パーサーは受け取り、検査が STATE-5 にする（main/docs/check.md「葉の op」）。
 // hozoc 自身の設計を Hozo で書いた叩き台。
 //
 // ../README.md §14（適用範囲）の「合わないものは境界だけを書く」に従い、書くのは境界
@@ -197,7 +197,7 @@ namespace hozoc {
   /** 展開のときのプラグインへの入力 */
   model EmitRequest {
     /** 対象の名前空間 */
-    namespaceName: string;   // 設計書では namespace だが予約語なので直した（docs/grammar.md「予約語」）
+    namespaceName: string;   // 設計書では namespace だが予約語なので直した（main/docs/grammar.md「予約語」）
     /** その名前空間から見た IR */
     ir: Ir;
   }

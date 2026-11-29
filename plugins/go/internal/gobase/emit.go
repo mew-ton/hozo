@@ -15,7 +15,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断のコード（docs/plugin-go.md「診断」）。
+// 診断のコード（plugins/go/docs/plugin-go.md「診断」）。
 const (
 	codeNoModule    = "GO-8"        // オプション module が、書かれていない、文字列でない、空（GO-1 は欠番）
 	codeLiteralType = "GO-9"        // 宣言が、リテラルの型を、Go の形のない位置に使う（基底は、まだ、その Go の形を持たない）
@@ -243,7 +243,7 @@ func (e *emitter) effect(fqn string) *ir.Effect {
 	return x
 }
 
-// inUnit は、N の op o が単位の対象か（docs/config.md「in」）。
+// inUnit は、N の op o が単位の対象か（main/docs/config.md「in」）。
 func (e *emitter) inUnit(o *ir.Op) bool {
 	for _, f := range e.view.Files {
 		if f == o.Span.File {

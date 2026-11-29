@@ -1,4 +1,4 @@
-// DB-16（docs/plugin-db.md「効果」の未決）: @db.delete の効果が、引数を一つも持たない（すべての行を消す形は、
+// DB-16（plugins/db/docs/plugin-db.md「効果」の未決）: @db.delete の効果が、引数を一つも持たない（すべての行を消す形は、
 // まだ決めていない）。位置は効果。
 
 namespace app {

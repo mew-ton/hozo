@@ -1,4 +1,4 @@
-// MATCH-7（docs/check.md「標準の分類」）: by list / by nullable の対象は値。状態に限らない（引数のフィールド、束縛）
+// MATCH-7（main/docs/check.md「標準の分類」）: by list / by nullable の対象は値。状態に限らない（引数のフィールド、束縛）
 namespace a {
   model M { id: string; }
   model In { token: string?; lines: M[]; }

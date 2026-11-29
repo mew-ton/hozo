@@ -1,4 +1,4 @@
-// MATCH-7（docs/check.md「classify / match」）: 標準の分類の対象は値で、状態に限らないが、型は合っていなければならない
+// MATCH-7（main/docs/check.md「classify / match」）: 標準の分類の対象は値で、状態に限らないが、型は合っていなければならない
 namespace a {
   model M { id: string; }
   model In { token: string?; lines: M[]; name: string; }

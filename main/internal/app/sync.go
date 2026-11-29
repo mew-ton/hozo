@@ -134,7 +134,7 @@ func (s outputsSync) UpToDate(ctx context.Context) (bool, error) {
 }
 
 // OutOfDate は main/spec/cli.hozo の分類 OutputsSync の述語（パッケージの説明）: 生成したファイルに、足りない、
-// 古い、または余分なものがあるか。UpToDate の否定で、同じ比べ方を使う（分類のケースは、どれも述語を持つ: docs/check.md
+// 古い、または余分なものがあるか。UpToDate の否定で、同じ比べ方を使う（分類のケースは、どれも述語を持つ: main/docs/check.md
 // 「ケースの判定」）。生成し直せなければ、UpToDate と同じ例外を返す。
 func (s outputsSync) OutOfDate(ctx context.Context) (bool, error) {
 	upToDate, err := s.UpToDate(ctx)

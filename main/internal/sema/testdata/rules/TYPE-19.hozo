@@ -1,4 +1,4 @@
-// TYPE-19: 値を、有限に作れない型（docs/types.md「値を、有限に作れない型」）
+// TYPE-19: 値を、有限に作れない型（main/docs/types.md「値を、有限に作れない型」）
 namespace a {
   model A { a: A; }                    // ERROR: TYPE-19
   model B { c: C; }                    // ERROR: TYPE-19

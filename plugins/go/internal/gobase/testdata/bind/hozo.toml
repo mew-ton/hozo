@@ -7,7 +7,7 @@ namespace   = "web"
 transpilers = ["go"]
 out         = "gen/web"
 
-# web が使う型（api.Token、api の model）の置き場（docs/config.md「型の置き場」）
+# web が使う型（api.Token、api の model）の置き場（main/docs/config.md「型の置き場」）
 [[emit]]
 namespace   = "api"
 transpilers = ["go"]

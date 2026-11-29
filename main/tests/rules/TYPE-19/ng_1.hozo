@@ -1,4 +1,4 @@
-// TYPE-19（docs/types.md「値を、有限に作れない型」）: 必ず、自分を持つ model。位置は、輪の上で、最初に現れる宣言の名前
+// TYPE-19（main/docs/types.md「値を、有限に作れない型」）: 必ず、自分を持つ model。位置は、輪の上で、最初に現れる宣言の名前
 namespace a {
   model A { a: A; }                    // ERROR: TYPE-19
 

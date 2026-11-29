@@ -8,5 +8,5 @@
 //
 // go-valid が出すのは、**確かめる関数**だけ。**いつ確かめるか**（HTTP の request を受けたとき、コマンドの引数を読んだとき）は、境界を持つ
 // 相乗り（plugins/go-http/spec/go-http.hozo、plugins/go-cli/spec/go-cli.hozo）が決め、失敗をその語彙の形で伝える（相乗りが守ることは
-// docs/plugin-go-valid.md「ほかの相乗りとの約束」）。語彙ごとに制約のデコレータを持つ形（http.valid の下のデコレータ）は採らない。
+// plugins/go-valid/docs/plugin-go-valid.md「ほかの相乗りとの約束」）。語彙ごとに制約のデコレータを持つ形（http.valid の下のデコレータ）は採らない。
 package govalid

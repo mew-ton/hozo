@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md「関数の宣言」「exception / effect / read」「op」「配線」）: なくした書き方は、新しい書き方をメッセージで示して
+// SYNTAX（main/docs/grammar.md「関数の宣言」「exception / effect / read」「op」「配線」）: なくした書き方は、新しい書き方をメッセージで示して
 // 構文エラーにする。誤りのある宣言は捨てられ、残りの宣言は検査される
 namespace a {
   model M { id: string; }
@@ -38,7 +38,7 @@ namespace a {
   }
 }
 
-// 配線の const と、丸括弧のない match の頭（docs/grammar.md「配線」）
+// 配線の const と、丸括弧のない match の頭（main/docs/grammar.md「配線」）
 namespace removedWiring {
   model M { id: string; }
   classify K of M { A; B; }
@@ -52,7 +52,7 @@ namespace removedWiring {
   }
 }
 
-// デコレータの宣言の classify … case と、引数の種類の、分類そのもの（docs/grammar.md「decorator の宣言」）。
+// デコレータの宣言の classify … case と、引数の種類の、分類そのもの（main/docs/grammar.md「decorator の宣言」）。
 // 付ける先の、分類そのもの（for classify）は、書ける（tests/rules/DEC-1/ok_declarations.hozo）
 namespace removedCaseKind {
   decorator a for classify case;                     // ERROR: SYNTAX
@@ -61,7 +61,7 @@ namespace removedCaseKind {
   decorator fn d(x: any classify);               // ERROR: SYNTAX
 }
 
-// 頭に fn のない関数の宣言と、op fn（docs/grammar.md「関数の宣言」）
+// 頭に fn のない関数の宣言と、op fn（main/docs/grammar.md「関数の宣言」）
 namespace removedFnHead {
   model M { id: string; }
   state rows: list<M>;
@@ -80,7 +80,7 @@ namespace removedFnHead {
   }
 }
 
-// 関数の末尾（docs/grammar.md「関数の宣言」「exception / effect / read」）: 節の前の「:」、on、状態の遷移の「:」
+// 関数の末尾（main/docs/grammar.md「関数の宣言」「exception / effect / read」）: 節の前の「:」、on、状態の遷移の「:」
 namespace removedFnTail {
   model M { id: string; }
   state rows: list<M>;
@@ -120,7 +120,7 @@ namespace removedFnTail {
   }
 }
 
-// 絞り込んだ型と、行の遷移（docs/grammar.md「型」「exception / effect / read」）: C.K<T>、行の遷移の矢印、any、ケースの並び
+// 絞り込んだ型と、行の遷移（main/docs/grammar.md「型」「exception / effect / read」）: C.K<T>、行の遷移の矢印、any、ケースの並び
 namespace removedNarrowing {
   model Order { id: string; }
   state orders: list<Order>;

@@ -91,7 +91,7 @@ func names(qns []ast.QualifiedName) string {
 	return strings.Join(s, "|")
 }
 
-// --- File / Decl（docs/grammar.md「ファイルと宣言」） ---
+// --- File / Decl（main/docs/grammar.md「ファイルと宣言」） ---
 
 func TestFile(t *testing.T) {
 	file := mustParse(t, "")
@@ -161,7 +161,7 @@ func TestNamespace(t *testing.T) {
 	}
 	mustFail(t, "namespace a { model A {}", "namespace a の「}」がない")
 	mustFail(t, "namespace { }", "名前が必要")
-	// デコレータは名前空間に付けられない（docs/grammar.md「ファイルと宣言」「決めたこと」）。入れ子でも同じ。
+	// デコレータは名前空間に付けられない（main/docs/grammar.md「ファイルと宣言」「決めたこと」）。入れ子でも同じ。
 	mustFail(t, "/** d */ @ctx.bounded(\"注文\") namespace shop {}", "namespace にデコレータは付けられない")
 	mustFail(t, "namespace shop { @inner namespace admin {} }", "namespace にデコレータは付けられない")
 	mustFail(t, "@hint namespace a {}", "@hint はデコレータの宣言の直前にだけ書ける")
@@ -269,7 +269,7 @@ func TestModel(t *testing.T) {
 	}
 }
 
-// 継承した model（docs/grammar.md「model」の ModelDecl の extends と Override）。
+// 継承した model（main/docs/grammar.md「model」の ModelDecl の extends と Override）。
 func TestModelExtends(t *testing.T) {
 	m := firstDecl[*ast.ModelDecl](t, `model PublicUser extends server.User {
   override hash: never;
@@ -333,7 +333,7 @@ func TestModelReject(t *testing.T) {
 		{"is without omit", "model A is B;", "model A is ... omit ... は書けない"},
 		{"extends without body", "model A extends B;", "「{」が必要だが「;」がある"},
 		{"extends without name", "model A extends { }", "名前が必要"},
-		// フィールドの既定値はなくした書き方（docs/grammar.md「model」「決めたこと」）
+		// フィールドの既定値はなくした書き方（main/docs/grammar.md「model」「決めたこと」）
 		{"field default", "model A { page: int = 1; }", "フィールド page に既定値は書けない"},
 		{"field default string", "model A { name: string = \"n\"; }", "境界のデコレータで言う（@http.default(値)、@cli.default(値)"},
 		{"field default on reserved name", "model A { default: int = 1; }", "フィールド default に既定値は書けない"},
@@ -357,7 +357,7 @@ func TestModelReject(t *testing.T) {
 	}
 }
 
-// TestModelIndex は、インデックスの model（docs/grammar.md「model」の Index）: `[<キーの名前>: <キーの型>]: <値の型>;`。
+// TestModelIndex は、インデックスの model（main/docs/grammar.md「model」の Index）: `[<キーの名前>: <キーの型>]: <値の型>;`。
 func TestModelIndex(t *testing.T) {
 	m := firstDecl[*ast.ModelDecl](t, "model Attrs { [name: string]: string[]; }")
 	idx := m.Body.Index
@@ -392,7 +392,7 @@ func TestModelIndex(t *testing.T) {
 		{"doc on index", "model A { /** x */ [k: string]: int; }", "インデックスには、デコレータも、説明も、付けられない"},
 		{"index with extends", "model A extends B { [k: string]: int; }", "extends を持つ model に、インデックスは書けない"},
 		{"index in inline model", "union U { A: { [k: string]: int; }; }", "その場で書く model に、インデックスは書けない"},
-		// string は、予約語ではない（docs/grammar.md「予約語」）ので、キーの名前として読まれ、型がない
+		// string は、予約語ではない（main/docs/grammar.md「予約語」）ので、キーの名前として読まれ、型がない
 		{"missing key name", "model A { [string]: int; }", "「:」が必要だが「]」がある"},
 		{"missing key type", "model A { [k]: int; }", "「:」が必要だが「]」がある"},
 		{"missing value type", "model A { [k: string]; }", "「:」が必要だが「;」がある"},
@@ -453,7 +453,7 @@ func TestState(t *testing.T) {
 	if s.Name.Name != "users" || typeString(s.Type) != "list<User>" || len(s.Decorators) != 1 {
 		t.Errorf("State = %+v", s)
 	}
-	// 形の語は型の別の書き方で、状態の型は Type（docs/grammar.md「state」）。形は検査が型から決める。
+	// 形の語は型の別の書き方で、状態の型は Type（main/docs/grammar.md「state」）。形は検査が型から決める。
 	tests := []struct{ src, want string }{
 		{"state query: single<Query>;", "single<Query>"},
 		{"state token: nullable<server.Token>;", "nullable<server.Token>"},
@@ -483,7 +483,7 @@ func TestException(t *testing.T) {
 	if e.Name.Name != "Unauthorized" || len(e.Params) != 0 || len(e.Decorators) != 1 {
 		t.Errorf("Exception = %+v", e)
 	}
-	// 引数は例外が運ぶ値（docs/grammar.md「exception / effect / read」）
+	// 引数は例外が運ぶ値（main/docs/grammar.md「exception / effect / read」）
 	e = firstDecl[*ast.ExceptionDecl](t, "/** 待つ */ exception LimitExceeded(wait: duration, items: Violation[]);")
 	if len(e.Params) != 2 || e.Params[0].Name.Name != "wait" || typeString(e.Params[0].Type) != "duration" ||
 		e.Params[1].Name.Name != "items" || typeString(e.Params[1].Type) != "Violation[]" || e.Doc == nil {
@@ -528,7 +528,7 @@ func TestEffect(t *testing.T) {
 	mustFail(t, "effect fn a() sessions.post;", "「: effects 宛先」（effect fn a(…): effects 状態.操作; と書く）が必要")
 	mustFail(t, "effect fn a(): sessions.post;", "「: effects 宛先」")
 	mustFail(t, "effect fn a(): effects sessions.post, sessions.put;", "effect fn a の宛先は、一つだけ")
-	// 投げる例外（docs/grammar.md「exception / effect / read」の EffectThrows）: effects の前に、一つだけ。関係の節は書けない
+	// 投げる例外（main/docs/grammar.md「exception / effect / read」の EffectThrows）: effects の前に、一つだけ。関係の節は書けない
 	for _, tt := range []struct {
 		src  string
 		want string
@@ -562,7 +562,7 @@ func TestEffect(t *testing.T) {
 	mustFail(t, "effect fn a(): effects sessions.post throws E;", "effect fn a の throws は、effects の前に書く")
 	mustFail(t, "effect fn a(): catches E recovers effects sessions.post;", "effect fn a に catches の節は書けない（効果に書ける節は、throws と effects")
 	mustFail(t, "effect fn a() throws E effects sessions.post;", "「)」の後ろに、戻り値か節を書くなら、「:」で始める（effect fn a(…): throws … と書く")
-	// 「)」の後ろに、戻り値か節を書くなら、「:」で始める（docs/grammar.md「関数の宣言」）
+	// 「)」の後ろに、戻り値か節を書くなら、「:」で始める（main/docs/grammar.md「関数の宣言」）
 	mustFail(t, "effect fn a() effects sessions.post;", "「)」の後ろに、戻り値か節を書くなら、「:」で始める（effect fn a(…): effects … と書く")
 	// なくした書き方（on）は、新しい書き方をメッセージで示す
 	mustFail(t, "effect fn a() on sessions.post;", "effect fn a(…) on … という書き方はなくなった。状態との関係は、effects で書く（effect fn a(…): … effects … と書く")
@@ -574,7 +574,7 @@ func TestEffect(t *testing.T) {
 	}
 	// なくした書き方（括弧なし）は、今の書き方をメッセージで示す
 	mustFail(t, "effect fn a: effects sessions.post;", "effect fn a の名前の後ろに、引数の括弧が要る（引数がなくても effect fn a(): effects … と書く")
-	// 戻り値（docs/grammar.md「関数の宣言」）: 書いたものを、そのまま持つ。void のほかを弾くのは、意味の解析（TYPE-18）
+	// 戻り値（main/docs/grammar.md「関数の宣言」）: 書いたものを、そのまま持つ。void のほかを弾くのは、意味の解析（TYPE-18）
 	if e := firstDecl[*ast.EffectDecl](t, "effect fn a(): effects sessions.post;"); e.Return != nil {
 		t.Errorf("省いた戻り値: Return = %+v", e.Return)
 	}
@@ -597,7 +597,7 @@ func idents(ids []ast.Ident) string {
 	return strings.Join(s, "|")
 }
 
-// 遷移（docs/grammar.md「exception / effect / read」の Transition と CaseSet）。
+// 遷移（main/docs/grammar.md「exception / effect / read」の Transition と CaseSet）。
 func TestEffectTransition(t *testing.T) {
 	for _, tt := range []struct {
 		src      string
@@ -632,7 +632,7 @@ func TestEffectTransition(t *testing.T) {
 			t.Errorf("%s: Span = %+v（effect %+v）", tt.src, tr.Span, e.Span)
 		}
 	}
-	// 最後の要素が post / put / delete の名前は、いつも「状態.操作」として読む（docs/grammar.md「exception / effect / read」）:
+	// 最後の要素が post / put / delete の名前は、いつも「状態.操作」として読む（main/docs/grammar.md「exception / effect / read」）:
 	// 後ろの as は、行の遷移で、ケースは、分類の名前から書く。
 	mustFail(t, "effect fn a(): effects carts.post as A;", "行の遷移のケースは、分類の名前から書く（<分類>.A")
 	// 最後の要素が操作でなく、直後が as でもなければ、「状態.操作」として読んで、誤りを示す
@@ -654,7 +654,7 @@ func TestEffectTransition(t *testing.T) {
 	}
 }
 
-// 行の遷移（docs/grammar.md「exception / effect / read」の RowClause）: as の後ろは、効果の後のケース一つか、else。
+// 行の遷移（main/docs/grammar.md「exception / effect / read」の RowClause）: as の後ろは、効果の後のケース一つか、else。
 // 前のケースは、行の引数の型（絞り込んだ型）が言う。
 func TestEffectRowClause(t *testing.T) {
 	rowString := func(r *ast.RowClause) string {
@@ -774,7 +774,7 @@ func TestClassify(t *testing.T) {
 	// none は予約語: as の後ろの none の後ろに、型の続きは書けない
 	mustFail(t, "classify A of T? { X: T? as none?; }", "「;」が必要")
 	mustFail(t, "classify A of T? { none: T? as T; }", "none は予約語で、識別子には使えない")
-	// else は予約語（docs/grammar.md「予約語」）: 書けるのは as の後ろと、アームの頭と、フィールド名の位置だけ
+	// else は予約語（main/docs/grammar.md「予約語」）: 書けるのは as の後ろと、アームの頭と、フィールド名の位置だけ
 	mustFail(t, "classify A of T { X: T as else?; }", "「;」が必要")
 	mustFail(t, "classify A of T { X: else; }", "型が必要")
 	mustFail(t, "classify A of T { else; }", "else は予約語で、識別子には使えない")
@@ -798,7 +798,7 @@ func typeStrings(ts []ast.Type) string {
 	return strings.Join(s, ",")
 }
 
-// 対象が二つ以上（docs/grammar.md「classify」の ClassifySubject）。型か op か状態かは名前の解決が決める。
+// 対象が二つ以上（main/docs/grammar.md「classify」の ClassifySubject）。型か op か状態かは名前の解決が決める。
 func TestClassifySubject(t *testing.T) {
 	c := firstDecl[*ast.ClassifyDecl](t, "classify Checkout of carts, orders {\n Shopping;\n Ordered;\n}")
 	if typeStrings(c.Of) != "carts,orders" || len(c.Cases) != 2 {
@@ -823,7 +823,7 @@ func TestClassifySubject(t *testing.T) {
 	}
 }
 
-// 分類を閉じたときになくした書き方（docs/grammar.md「classify」「exception / effect / read」「配線」）: 新しい書き方を
+// 分類を閉じたときになくした書き方（main/docs/grammar.md「classify」「exception / effect / read」「配線」）: 新しい書き方を
 // メッセージで示して SYNTAX にする。
 func TestRemovedClassifyForms(t *testing.T) {
 	for _, tt := range []struct{ name, src, want string }{
@@ -846,7 +846,7 @@ func TestRemovedClassifyForms(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) { mustFail(t, tt.src, tt.want) })
 	}
-	// condition は予約語ではない（docs/grammar.md「予約語」）: 名前に使える。宣言の頭でだけ、なくした書き方として見分ける
+	// condition は予約語ではない（main/docs/grammar.md「予約語」）: 名前に使える。宣言の頭でだけ、なくした書き方として見分ける
 	o := firstDecl[*ast.OpDecl](t, "fn check(condition: string): string { val condition2 = f(condition); return condition2; }")
 	if o.Params[0].Name.Name != "condition" {
 		t.Errorf("Params = %+v", o.Params)
@@ -915,7 +915,7 @@ func TestDecoratorDecl(t *testing.T) {
 	}
 }
 
-// TestCoreMarks は核の印 CoreMark = "@repeatable" | "@entry" | "@hint"（docs/grammar.md「decorator の宣言」）と、なくした "@external"。
+// TestCoreMarks は核の印 CoreMark = "@repeatable" | "@entry" | "@hint"（main/docs/grammar.md「decorator の宣言」）と、なくした "@external"。
 func TestCoreMarks(t *testing.T) {
 	d := firstDecl[*ast.DecoratorDecl](t, "@repeatable decorator where(column: string, value: string | int | float | boolean) for read;")
 	if !d.Repeatable || d.Entry || d.Hint || d.RepeatableSpan.Start != 0 || d.RepeatableSpan.End != source.Offset(len("@repeatable")) || d.Span.Start != 0 {
@@ -998,7 +998,7 @@ func TestDecoratorDeclClauses(t *testing.T) {
 	}
 }
 
-// TestDecoratorName は DecoratorName / DecoratorRef（docs/grammar.md「識別子」）: デコレータの名前を書く位置
+// TestDecoratorName は DecoratorName / DecoratorRef（main/docs/grammar.md「識別子」）: デコレータの名前を書く位置
 // （宣言の名前、適用の @ の後ろ、別名の = の後ろ、@see の後ろ）には予約語を書け、指す位置では最後の要素だけが予約語でよい。
 func TestDecoratorName(t *testing.T) {
 	for _, kw := range []string{"list", "effects", "int", "float", "delete", "op", "for", "decorator", "reads", "datetime"} {
@@ -1066,7 +1066,7 @@ func TestDecoratorName(t *testing.T) {
 }
 
 // TestDecoratorDeclCarryingClauses は DecoReadsClause / DecoEffectsClause と対象 effect、残りの引数
-// （docs/grammar.md「decorator の宣言」）。
+// （main/docs/grammar.md「decorator の宣言」）。
 func TestDecoratorDeclCarryingClauses(t *testing.T) {
 	d := firstDecl[*ast.DecoratorDecl](t, "decorator fn find(table: any state, column: string): reads table;")
 	if len(d.Clauses) != 1 {
@@ -1146,7 +1146,7 @@ func TestDecoratorDeclCarryingClauses(t *testing.T) {
 	}
 }
 
-// TestRestArguments は残りの引数への渡し方（docs/grammar.md「デコレータの適用」）: 適用の構文は変わらず、
+// TestRestArguments は残りの引数への渡し方（main/docs/grammar.md「デコレータの適用」）: 適用の構文は変わらず、
 // ほかの引数の数を超えて位置で渡した値が、書いた順に並ぶ（対応付けは main/internal/sema）。
 func TestRestArguments(t *testing.T) {
 	o := firstDecl[*ast.OpDecl](t, "@db.effects(createOrder, notifyUser, a.b | c) @db.effects() @db.effects fn f();")
@@ -1162,8 +1162,8 @@ func TestRestArguments(t *testing.T) {
 	}
 }
 
-// TestRelationObject は Relation = ( "prevents" | "keeps" ) "effects"（docs/grammar.md「decorator の宣言」）:
-// 目的語は `effects` だけで、効果の名前は書けない（docs/grammar.md「決めたこと」、決定 S9）。
+// TestRelationObject は Relation = ( "prevents" | "keeps" ) "effects"（main/docs/grammar.md「decorator の宣言」）:
+// 目的語は `effects` だけで、効果の名前は書けない（main/docs/grammar.md「決めたこと」、決定 S9）。
 func TestRelationObject(t *testing.T) {
 	tests := []struct{ name, src, want string }{
 		{"named effect on op", "fn f(): effects a throws X keeps a;", "目的語は「effects」だけ"},
@@ -1279,7 +1279,7 @@ fn login(in: LoginInput, n: int): LoginOk
 	if o.Return != nil || len(o.Params) != 0 || len(o.Clauses) != 1 {
 		t.Errorf("Op = %+v", o)
 	}
-	// 「:」の後ろは、関数の型: 戻り値と節。戻り値は省けて、省けば void（docs/grammar.md「関数の宣言」）
+	// 「:」の後ろは、関数の型: 戻り値と節。戻り値は省けて、省けば void（main/docs/grammar.md「関数の宣言」）
 	o = firstDecl[*ast.OpDecl](t, "fn a(x: int): throws X { f(x); }")
 	if o.Return != nil || len(o.Clauses) != 1 || o.Body == nil {
 		t.Errorf("戻り値を省いて、節を書いた形: Op = %+v", o)
@@ -1304,7 +1304,7 @@ fn login(in: LoginInput, n: int): LoginOk
 		t.Errorf("Span = %+v, Body = %+v", o.Span, o.Body.Span)
 	}
 
-	// export、reads、never（docs/grammar.md「op」）。
+	// export、reads、never（main/docs/grammar.md「op」）。
 	o = firstDecl[*ast.OpDecl](t, "/** d */ @http.get(\"/x\") export fn findUser(email: Email): User? reads users, sessions reads store.orders throws X;")
 	if !o.Export || o.ExportSpan.End-o.ExportSpan.Start != source.Offset(len("export")) || o.Doc == nil || len(o.Decorators) != 1 {
 		t.Errorf("Op = %+v", o)
@@ -1332,7 +1332,7 @@ fn login(in: LoginInput, n: int): LoginOk
 	}
 }
 
-// TestClauseSeparators は節の並び（docs/grammar.md「op」）: 区切りは "," で、effects の要素には直に書いた「状態.操作」、
+// TestClauseSeparators は節の並び（main/docs/grammar.md「op」）: 区切りは "," で、effects の要素には直に書いた「状態.操作」、
 // reads の要素には read の名前か状態の名前を書ける（どちらかは名前の解決が決めるので、構文木では名前のまま）。
 // なくした書き方 "|" は SYNTAX にするが、"," として読み進めるので、宣言は残る。
 func TestClauseSeparators(t *testing.T) {
@@ -1371,7 +1371,7 @@ func TestClauseSeparators(t *testing.T) {
 	}
 }
 
-// TestReadDecl は ReadDecl = "read" Ident OpParams ":" Type "on" QualifiedName ";"（docs/grammar.md「exception / effect / read」）。
+// TestReadDecl は ReadDecl = "read" Ident OpParams ":" Type "on" QualifiedName ";"（main/docs/grammar.md「exception / effect / read」）。
 func TestReadDecl(t *testing.T) {
 	r := firstDecl[*ast.ReadDecl](t, "/** メールで引く */ @db.find(users) read fn userByEmail(email: Email): User? reads users;")
 	if r.Name.Name != "userByEmail" || r.On.String() != "users" || r.Doc == nil || len(r.Decorators) != 1 {
@@ -1388,7 +1388,7 @@ func TestReadDecl(t *testing.T) {
 		t.Errorf("Read = %+v", r)
 	}
 
-	// read は予約語だが、フィールド名とデコレータの名前には書ける（docs/grammar.md「識別子」）
+	// read は予約語だが、フィールド名とデコレータの名前には書ける（main/docs/grammar.md「識別子」）
 	m := firstDecl[*ast.ModelDecl](t, "model M { read: boolean; }")
 	if len(m.Body.Fields) != 1 || m.Body.Fields[0].Name.Name != "read" {
 		t.Errorf("Model = %+v", m)
@@ -1419,7 +1419,7 @@ func TestReadDecl(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { mustFail(t, tt.src, tt.want) })
 	}
-	// 戻り値（docs/grammar.md「関数の宣言」）: 書いたものを、そのまま持つ。省いた形、void、never を弾くのは、意味の解析（TYPE-18）
+	// 戻り値（main/docs/grammar.md「関数の宣言」）: 書いたものを、そのまま持つ。省いた形、void、never を弾くのは、意味の解析（TYPE-18）
 	if r := firstDecl[*ast.ReadDecl](t, "read fn r(): reads users;"); r.Return != nil || r.Result != nil {
 		t.Errorf("省いた戻り値: Return = %+v, Result = %+v", r.Return, r.Result)
 	}
@@ -1511,7 +1511,7 @@ func TestType(t *testing.T) {
 		{"User?[]", "User?[]"},
 		{"User[][]", "User[][]"},
 		{"Record", "Record"}, // Record は、予約語ではなく、ふつうの名前
-		// 絞り込んだ型（docs/grammar.md「型」の OnType）: on は、[] と ? の後ろに、一度だけ。いくつかのケースは「|」
+		// 絞り込んだ型（main/docs/grammar.md「型」の OnType）: on は、[] と ? の後ろに、一度だけ。いくつかのケースは「|」
 		{"server.Item on WarrantyKind.Yamada", "server.Item on WarrantyKind.Yamada"},
 		{"Order on Stage.Draft | Stage.Accepted", "Order on Stage.Draft | Stage.Accepted"},
 		{"Order on shop.Stage.Draft | shop.Stage.Accepted | shop.Stage.Shipped", "Order on shop.Stage.Draft | shop.Stage.Accepted | shop.Stage.Shipped"},
@@ -1541,7 +1541,7 @@ func TestType(t *testing.T) {
 		{"list", "「<」が必要"},
 		{"list<A, B>", "「>」が必要"},
 		{"{ a: int; }", "その場で書く model はユニオンのアームと例外の値にだけ置ける"},
-		// Record<K, V> は、なくした書き方（docs/grammar.md「model」「決めたこと」）
+		// Record<K, V> は、なくした書き方（main/docs/grammar.md「model」「決めたこと」）
 		{"Record<string, int>", "Record<K, V> という書き方はなくなった"},
 		{"Record<string, int>", "model 名前 { [キーの名前: K]: V; }"},
 		{"list<Record<string, int>>", "インデックスの model を宣言して、その名前を書く"},
@@ -1559,7 +1559,7 @@ func TestType(t *testing.T) {
 		{"Order on Stage.Draft[]", "on の後ろに [] と ? は続けられない"},
 		{"Order on Stage.Draft on Urgency.Rush", "on は、一つの型に、一度だけ書ける"},
 		{"=", "型が必要"},
-		// リテラルの型（文字列、整数、小数、真偽）は、型（docs/grammar.md「型」の LiteralType）。期間のリテラルは、型にならない
+		// リテラルの型（文字列、整数、小数、真偽）は、型（main/docs/grammar.md「型」の LiteralType）。期間のリテラルは、型にならない
 		{"5m", "期間のリテラルは、型の位置には書けない"},
 	}
 	for _, tt := range rejects {
@@ -1567,7 +1567,7 @@ func TestType(t *testing.T) {
 	}
 }
 
-// 絞り込んだ型を、引数と戻り値に書く（docs/grammar.md「型」の OnType）: 引数の並びの「,」は、次が「名前 :」なので、
+// 絞り込んだ型を、引数と戻り値に書く（main/docs/grammar.md「型」の OnType）: 引数の並びの「,」は、次が「名前 :」なので、
 // ケースの区切りと取り違えない。
 func TestOnTypeInFn(t *testing.T) {
 	o := firstDecl[*ast.OpDecl](t, "fn f(o: Order on Stage.Draft, p: Payment on Standing.Held | Standing.Prepaid, n: int): Order on Stage.Accepted;")
@@ -1709,7 +1709,7 @@ func TestMatch(t *testing.T) {
 	}
 }
 
-// アームの本体（docs/grammar.md「配線」の ArmBody = Call | Atom | Throw）と、修飾した分類の名前。
+// アームの本体（main/docs/grammar.md「配線」の ArmBody = Call | Atom | Throw）と、修飾した分類の名前。
 func TestMatchArmBody(t *testing.T) {
 	o := firstDecl[*ast.OpDecl](t, `fn a(user: User?): Session {
   return match (user by store.Registration) {
@@ -1756,7 +1756,7 @@ func TestMatchArmBody(t *testing.T) {
 	if th.Span.End != th.Exception.Span.End || th.Exception.Span.Start-th.Span.Start != source.Offset(len("throw ")) || len(th.Args) != 0 {
 		t.Errorf("Throw Span = %+v, Exception = %+v", th.Span, th.Exception.Span)
 	}
-	// 引数を持つ throw（docs/grammar.md「配線」の Throw）。引数は Atom で、Span は閉じ括弧まで。
+	// 引数を持つ throw（main/docs/grammar.md「配線」の Throw）。引数は Atom で、Span は閉じ括弧まで。
 	tsrc := "fn a() { match (x by K) { A => throw rate.LimitExceeded(wait, 5, { a: b }); else => throw X; }; }"
 	ta := firstDecl[*ast.OpDecl](t, tsrc).Body.Stmts[0].(*ast.MatchStmt).Match.Arms[0].Body.(*ast.Throw)
 	if ta.Exception.String() != "rate.LimitExceeded" || len(ta.Args) != 3 {
@@ -1775,7 +1775,7 @@ func TestMatchArmBody(t *testing.T) {
 	}
 }
 
-// 状態での match（docs/grammar.md「配線」の表の二つ目と三つ目の形）。
+// 状態での match（main/docs/grammar.md「配線」の表の二つ目と三つ目の形）。
 func TestMatchOnState(t *testing.T) {
 	o := firstDecl[*ast.OpDecl](t, `fn a() {
   match (carts by list) {
@@ -1968,7 +1968,7 @@ func TestIdentAndQualifiedName(t *testing.T) {
 	}
 	mustFail(t, "model to {}", "to は予約語")
 	mustFail(t, "scalar A extends a.to;", "to は予約語で、名前には使えない")
-	// 核の型と形の名前は、予約語ではない（docs/grammar.md「予約語」）: 宣言の名前としても、構文は通る（断るのは、名前の解決の RES-7）。
+	// 核の型と形の名前は、予約語ではない（main/docs/grammar.md「予約語」）: 宣言の名前としても、構文は通る（断るのは、名前の解決の RES-7）。
 	// 修飾した名前の要素にも書ける（a.string は、名前空間 a の string）
 	if m := firstDecl[*ast.ModelDecl](t, "model string {}"); m.Name.Name != "string" {
 		t.Errorf("model string の名前 = %+v", m.Name)
@@ -1979,7 +1979,7 @@ func TestIdentAndQualifiedName(t *testing.T) {
 	}
 }
 
-// TestFieldName は FieldName = Ident | 予約語（docs/grammar.md「識別子」）: フィールド名を書く位置
+// TestFieldName は FieldName = Ident | 予約語（main/docs/grammar.md「識別子」）: フィールド名を書く位置
 // （model のフィールド、その場で書く model、override の後ろの名前、レコードリテラルのキー、値のパスの二つ目以降）には
 // 予約語を書ける。
 func TestFieldName(t *testing.T) {
@@ -2077,7 +2077,7 @@ func TestFieldName(t *testing.T) {
 	}
 }
 
-// is と omit は予約語ではなくなった（docs/grammar.md「予約語」）: 識別子として、どの位置にも書ける。
+// is と omit は予約語ではなくなった（main/docs/grammar.md「予約語」）: 識別子として、どの位置にも書ける。
 func TestIsAndOmitAreIdents(t *testing.T) {
 	file := mustParse(t, `model is { omit: string; }
 fn omit(is: is): is { val omit = f(is); return omit; }
@@ -2088,7 +2088,7 @@ namespace is.omit { scalar Omit extends string; }`)
 }
 
 // TestReservedWordReject は、フィールド名の位置のほかでは予約語が識別子にも名前にもならないこと
-// （docs/grammar.md「予約語」）。
+// （main/docs/grammar.md「予約語」）。
 func TestReservedWordReject(t *testing.T) {
 	tests := []struct{ name, src, want string }{
 		{"declaration name", "model op {}", "op は予約語で、識別子には使えない"},
@@ -2142,7 +2142,7 @@ func TestDocTagShortName(t *testing.T) {
 	}
 }
 
-// TestDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（docs/grammar.md「ドキュメンテーションコメント」）:
+// TestDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（main/docs/grammar.md「ドキュメンテーションコメント」）:
 // 文章を、文字列のリテラル一つの引数にした、デコレータの適用になり、宣言の前の適用より、先に並ぶ。本文には、入らない。
 func TestDocDecoratorTag(t *testing.T) {
 	src := `/**
@@ -2192,7 +2192,7 @@ model Order {}`
 	}
 }
 
-// TestDocDecoratorTagReject は、デコレータのタグの、書けない形（docs/grammar.md「ドキュメンテーションコメント」）。
+// TestDocDecoratorTagReject は、デコレータのタグの、書けない形（main/docs/grammar.md「ドキュメンテーションコメント」）。
 func TestDocDecoratorTagReject(t *testing.T) {
 	tests := []struct{ name, src, want string }{
 		{"no text", "/** @note.mark */\nmodel A {}", "@note.mark の後ろに文章がない"},
@@ -2529,7 +2529,7 @@ func TestDiagnosticSpan(t *testing.T) {
 	}
 }
 
-// TestWiringBlocks は、配線の、R6 で足した文（docs/grammar.md「配線」）: 名前を並べた空の val、値を入れる文、集める文、
+// TestWiringBlocks は、配線の、R6 で足した文（main/docs/grammar.md「配線」）: 名前を並べた空の val、値を入れる文、集める文、
 // disjoint（ブロックのアームと、文の一つのアーム）、for、disjoint for。"}" で終わる文の ";" は、省ける。
 func TestWiringBlocks(t *testing.T) {
 	src := `fn page(in: In): Page {
@@ -2597,7 +2597,7 @@ func TestWiringBlocks(t *testing.T) {
 }
 
 // TestClassifyNeverAndCaseKind は、対象のない分類（of never）、ケースの前のデコレータ、デコレータの宣言の、分類のケース
-// （docs/grammar.md「classify」「decorator の宣言」の CaseKind）。
+// （main/docs/grammar.md「classify」「decorator の宣言」の CaseKind）。
 func TestClassifyNeverAndCaseKind(t *testing.T) {
 	c := firstDecl[*ast.ClassifyDecl](t, "classify Actor of never { /** 客 */ @human Customer; Staff; }")
 	if !c.Never || len(c.Of) != 0 || len(c.Cases) != 2 || len(c.Cases[0].Decorators) != 1 || c.Cases[0].Doc == nil || len(c.Cases[1].Decorators) != 0 {
@@ -2682,7 +2682,7 @@ func TestClassifyNeverAndCaseKind(t *testing.T) {
 	}
 }
 
-// TestDecoratorTargets は、付ける先の並び（docs/grammar.md「decorator の宣言」）: 区切りは ","。なくした区切り "|" は、
+// TestDecoratorTargets は、付ける先の並び（main/docs/grammar.md「decorator の宣言」）: 区切りは ","。なくした区切り "|" は、
 // "," として読み進める（対象は、どちらも読める）。核の型の語（datetime、date、time、duration）は、型の位置で読める。
 func TestDecoratorTargets(t *testing.T) {
 	d := firstDecl[*ast.DecoratorDecl](t, "decorator context(name: string) for model, state, op;")
@@ -2711,7 +2711,7 @@ func TestDecoratorTargets(t *testing.T) {
 			t.Errorf("フィールド %d の型 = %q, want %q", i, got, want)
 		}
 	}
-	// 核の型の語は、予約語ではない（docs/grammar.md「予約語」）: 関数、引数、val、フィールドの名前に、書ける。
+	// 核の型の語は、予約語ではない（main/docs/grammar.md「予約語」）: 関数、引数、val、フィールドの名前に、書ける。
 	// 型の位置では、型として読む（fn f(date: date) の、前は引数の名前、後ろは核の型）
 	if o := firstDecl[*ast.OpDecl](t, "fn date();"); o.Name.Name != "date" {
 		t.Errorf("fn date の名前 = %+v", o.Name)
@@ -2738,7 +2738,7 @@ func TestDecoratorTargets(t *testing.T) {
 	mustFail(t, "model M { x: list; }", "「<」が必要")
 }
 
-// TestDecoratorFn は、関数に付けるデコレータ（docs/grammar.md「decorator の宣言」「デコレータの本体」）: decorator fn の頭、
+// TestDecoratorFn は、関数に付けるデコレータ（main/docs/grammar.md「decorator の宣言」「デコレータの本体」）: decorator fn の頭、
 // 「)」の後ろの形（節は「:」の後ろ。節がなければ「:」も書かない）、本体、なくした書き方からの読み進め。
 func TestDecoratorFn(t *testing.T) {
 	d := firstDecl[*ast.DecoratorDecl](t, "decorator fn post(path: string);")
@@ -2816,7 +2816,7 @@ func TestDecoratorFn(t *testing.T) {
 	}
 }
 
-// TestTry は、例外を受ける文（docs/grammar.md「配線」の Try）と、例外の分類（同「classify」）の構文木。
+// TestTry は、例外を受ける文（main/docs/grammar.md「配線」の Try）と、例外の分類（同「classify」）の構文木。
 func TestTry(t *testing.T) {
 	f := mustParse(t, `namespace a {
   classify Failure of any exception {

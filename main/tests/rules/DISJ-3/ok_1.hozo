@@ -1,4 +1,4 @@
-// DISJ-3（docs/check.md「disjoint」の「検査」）: 同じ状態への効果は、行で見る。違う値を渡していれば、通る。回ごとに、違う行
+// DISJ-3（main/docs/check.md「disjoint」の「検査」）: 同じ状態への効果は、行で見る。違う値を渡していれば、通る。回ごとに、違う行
 namespace a {
   model Order { id: string; }
   model Line { id: string; }

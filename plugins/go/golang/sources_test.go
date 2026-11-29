@@ -9,7 +9,7 @@ import (
 )
 
 // このファイルは、ThrowSources と CaughtSources（plugins/go/spec/go.hozo の Requirement.Fakes の「求めるケースを、にせものに当てる」）:
-// 本体が求めたケース（View.entries）を、Go のにせものに当てる。出どころを求めること（docs/check.md「入口ごとの、求めるケース」）は、
+// 本体が求めたケース（View.entries）を、Go のにせものに当てる。出どころを求めること（main/docs/check.md「入口ごとの、求めるケース」）は、
 // 本体のテスト（main/internal/check/entries_test.go）が確かめるので、ここでは、IR も、View.entries も、手で組む。
 
 // mapView は、app（単位 1）が、store（単位 2。葉 pick を持つ）と、mailer（単位がない）と、api（単位 3。呼ぶ op は、入口）の op を

@@ -1,4 +1,4 @@
-// CFG-26（docs/config.md「解釈するトランスパイラ」）: 単位のない設定には、出さない
+// CFG-26（main/docs/config.md「解釈するトランスパイラ」）: 単位のない設定には、出さない
 namespace a {
   decorator fn wrap();
   decorator mark for field;

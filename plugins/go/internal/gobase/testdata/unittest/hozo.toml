@@ -7,7 +7,7 @@ namespace   = "app"
 transpilers = ["go"]
 out         = "gen/app"
 
-# app が使う型、例外、述語で決まる分類の置き場（docs/config.md「型の置き場」）
+# app が使う型、例外、述語で決まる分類の置き場（main/docs/config.md「型の置き場」）
 [[emit]]
 namespace   = "stock"
 transpilers = ["go"]

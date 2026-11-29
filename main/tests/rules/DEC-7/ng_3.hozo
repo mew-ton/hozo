@@ -1,4 +1,4 @@
-// DEC-7（docs/types.md「デコレータの引数」）: any effect on s.put を満たすのは、宛先が組み込みの効果
+// DEC-7（main/docs/types.md「デコレータの引数」）: any effect on s.put を満たすのは、宛先が組み込みの効果
 // { state: s, operation: put } の効果だけ。同じ状態に書き込む遷移の効果は満たさない
 namespace a {
   state t: list<string>;

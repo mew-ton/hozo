@@ -1,4 +1,4 @@
-// DEC-5（docs/check.md「デコレータ」）: 効果の前に投げる例外（e は prevented）を recovers で吸収すると、
+// DEC-5（main/docs/check.md「デコレータ」）: 効果の前に投げる例外（e は prevented）を recovers で吸収すると、
 // 成功のアームでも e は不明になる（warning）
 namespace a {
   state s: list<string>;

@@ -1,4 +1,4 @@
-// BIND-4（docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」。決定 D548）: return、型を書いた val、
+// BIND-4（main/docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」。決定 D548）: return、型を書いた val、
 // 値を入れる文、集める文、match のアームの本体、デコレータの本体の val。位置は、そのリテラル
 namespace a {
   model U { id: string; name: string; note: string?; }

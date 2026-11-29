@@ -1,4 +1,4 @@
-// MATCH-6: subject の型が Classify.subject に渡せない（docs/check.md「classify / match」）
+// MATCH-6: subject の型が Classify.subject に渡せない（main/docs/check.md「classify / match」）
 namespace a {
   model M { id: string; }
   model N { name: string; }

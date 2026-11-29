@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-Go の基底のトランスパイラ `go`（`docs/config.md`「基底と相乗り」。プラグインは `plugins/go/`）の、診断の補足（「診断」）と、形を変えてきた経緯（「これまでの形から変えたこと」）。
+Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相乗り」。プラグインは `plugins/go/`）の、診断の補足（「診断」）と、形を変えてきた経緯（「これまでの形から変えたこと」）。
 
 ほかのことの持ち主（決定 D814）:
 
@@ -13,7 +13,7 @@ Go の基底のトランスパイラ `go`（`docs/config.md`「基底と相乗�
 
 ## 診断
 
-`emit` の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（どれも error の診断になり、`CheckFailed`。`docs/plugin-protocol.md`「起動」「emit」）。位置は、ケースの説明に書いた宣言の FQN。
+`emit` の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（どれも error の診断になり、`CheckFailed`。`plugins/language/docs/plugin-protocol.md`「起動」「emit」）。位置は、ケースの説明に書いた宣言の FQN。
 
 この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/go.hozo` の分類 `hozo.diagnostics.Go` のケース。
 
@@ -24,7 +24,7 @@ Go の基底のトランスパイラ `go`（`docs/config.md`「基底と相乗�
 |---|---|---|
 | GOEMIT-1 | `out` の上に `go.mod` がない | GO-1（その後、欠番: `main/spec/diagnostics/go.hozo`） |
 | GOEMIT-2 | 大文字化で名前が衝突する | GO-2（当たる名前の範囲を広げた） |
-| GOEMIT-3 | `valid` の制約が元の型に合わない、など | GOVALID-1。その後、VALID-1〜VALID-4 に移した（`docs/plugin-go-valid.md`「診断」の「欠番」） |
+| GOEMIT-3 | `valid` の制約が元の型に合わない、など | GOVALID-1。その後、VALID-1〜VALID-4 に移した（`plugins/go-valid/docs/plugin-go-valid.md`「診断」の「欠番」） |
 | GOEMIT-4 | 既定値が `valid` の制約に合わない | GOVALID-2（同上。フィールドの既定値をなくしたときに、欠番になった） |
 | GOEMIT-5 | 出力どうしの import が循環する | GO-3 |
 | GOEMIT-6 | 組み込みの出力が支えない書き方（移行の間だけの規則） | なし（基底は、検査を通ったすべての書き方を出す。支えないのは GO-6 だけ） |

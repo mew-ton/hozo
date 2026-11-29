@@ -1,4 +1,4 @@
-// STATE-8（docs/check.md「行の遷移」の「操作ごとに書ける形」）: 操作ごとの、書ける形
+// STATE-8（main/docs/check.md「行の遷移」の「操作ごとに書ける形」）: 操作ごとの、書ける形
 namespace a {
   model Order { id: string; }
   state orders: list<Order>;

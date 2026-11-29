@@ -1,4 +1,4 @@
-// 診断にならない仕様: 標準の制約の、正しい使い方。標準でない valid の制約（読まない。docs/plugin-valid.md「対象」）は、仕様からは、
+// 診断にならない仕様: 標準の制約の、正しい使い方。標準でない valid の制約（読まない。plugins/valid/docs/plugin-valid.md「対象」）は、仕様からは、
 // valid に足せない（RES-8）ので、単体テストが、読んだ後の IR の、app.Jan と、フィールド code に、@valid.checkDigit を足す
 // （validvocab_test.go の loadSpec）。
 

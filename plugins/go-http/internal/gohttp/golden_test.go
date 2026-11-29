@@ -404,7 +404,7 @@ func noRoutes(t *testing.T) {
 	}
 }
 
-// unitTargets は「対象」: 経路の op は、単位の対象の op（View.files にあるファイルの op。docs/config.md「in」）だけ。
+// unitTargets は「対象」: 経路の op は、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）だけ。
 // 単位の対象でない op は、@http.get が付いていても、経路にならない。
 func unitTargets(t *testing.T) {
 	var bare *ir.View
@@ -438,7 +438,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 }
 
 // TestDiagnosticCodes は、main/spec/diagnostics/go-http.hozo の ID（GOHTTP-9〜GOHTTP-11、GOHTTP-16、GOHTTP-20、GOHTTP-21）のどれもが、入力を一つ持つこと。
-// ほかの番号は欠番（語彙のプラグイン http の HTTP-* に移した。docs/plugin-go-http.md「診断」の「欠番」。その入力は plugins/http/httpvocab）。
+// ほかの番号は欠番（語彙のプラグイン http の HTTP-* に移した。plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」。その入力は plugins/http/httpvocab）。
 func TestDiagnosticCodes(t *testing.T) {
 	seen := map[string]bool{}
 	for _, fx := range diagnosticFixtures {
@@ -584,7 +584,7 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec は「診断」: http の語彙の使い方の誤り（HTTP-*。docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断る。
+// TestUncheckedSpec は「診断」: http の語彙の使い方の誤り（HTTP-*。plugins/http/docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断る。
 // その検査を通っていない仕様（ここでは、経路の op から export を外した View: HTTP-1）を受け取ったら、go-http は、同じ診断を
 // 重ねて返さず、error で終わる（hozoc からは hozo.compiler.Crashed）。
 func TestUncheckedSpec(t *testing.T) {
@@ -626,7 +626,7 @@ func TestBrokenView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （docs/plugin-protocol.md「emit」）。import は持たない。
+// （plugins/language/docs/plugin-protocol.md「emit」）。import は持たない。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "routes")[1]
 	root := newRoot(t)

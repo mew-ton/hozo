@@ -14,7 +14,7 @@ var (
 	CoreDate     CoreName = CoreNameDate{}
 	CoreTime     CoreName = CoreNameTime{}
 	CoreDuration CoreName = CoreNameDuration{}
-	// CoreUnknown は、形を、仕様が知らない値（docs/types.md「型の種類」の「unknown」）。
+	// CoreUnknown は、形を、仕様が知らない値（main/docs/types.md「型の種類」の「unknown」）。
 	CoreUnknown CoreName = CoreNameUnknown{}
 )
 
@@ -93,7 +93,7 @@ func (OperationDelete) String() string { return "delete" }
 var (
 	DecidedType      DecidedBy = DecidedByType{}
 	DecidedPredicate DecidedBy = DecidedByPredicate{}
-	// DecidedNone は、対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（docs/check.md「分類」の「対象のない分類」）。
+	// DecidedNone は、対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（main/docs/check.md「分類」の「対象のない分類」）。
 	DecidedNone DecidedBy = DecidedByNone{}
 )
 

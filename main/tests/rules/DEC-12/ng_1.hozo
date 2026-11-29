@@ -1,4 +1,4 @@
-// DEC-12（docs/check.md「デコレータ」）: 別名の target が別名。internal/sema/testdata/rules/DEC-12.hozo から
+// DEC-12（main/docs/check.md「デコレータ」）: 別名の target が別名。internal/sema/testdata/rules/DEC-12.hozo から
 namespace a {
   decorator fn d(code: int);
   decorator a1 = d(1);

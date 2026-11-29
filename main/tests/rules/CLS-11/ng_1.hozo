@@ -1,4 +1,4 @@
-// CLS-11（docs/check.md「ケースの型」）: リテラルの型で分類できるのは、対象が boolean か、その型のアームを持つ union のときだけ。
+// CLS-11（main/docs/check.md「ケースの型」）: リテラルの型で分類できるのは、対象が boolean か、その型のアームを持つ union のときだけ。
 // 開いた型（string、int、float）と、その型のアームを持たない union は、分けられない
 namespace a {
   model M { id: string; }

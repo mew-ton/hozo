@@ -54,7 +54,7 @@ type entry struct {
 	hasOK  bool // 正常のケースがある（never を返す op には、ない）
 	hasBad bool // op を呼ぶ前の失敗のケースがある
 	groups []group
-	// caught は、受ける道（docs/check.md「入口ごとの、求めるケース」の「受ける道」）: 例外の名前（group.name と同じ決まり）と、出どころ。
+	// caught は、受ける道（main/docs/check.md「入口ごとの、求めるケース」の「受ける道」）: 例外の名前（group.name と同じ決まり）と、出どころ。
 	caught []caught
 }
 

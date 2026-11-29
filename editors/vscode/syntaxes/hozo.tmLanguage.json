@@ -2,7 +2,7 @@
   "information_for_contributors": [
     "このファイルは main/internal/tools/tmgrammar が生成する。手で編集せず、`cd main && go generate ./internal/tools/tmgrammar` で生成し直す。",
     "予約語のパターン（repository の keywords.*）は internal/syntax/token の Keywords から、それ以外は internal/tools/tmgrammar/grammar.go から作る。",
-    "scope の決め方は docs/editors.md「TextMate の文法」。"
+    "scope の決め方は editors/vscode/docs/editors.md「TextMate の文法」。"
   ],
   "name": "Hozo",
   "scopeName": "source.hozo",
@@ -55,7 +55,7 @@
   ],
   "repository": {
     "field-names": {
-      "comment": "フィールド名の位置（: の前、. の後ろ）の予約語は予約語として塗らない（docs/grammar.md「識別子」の FieldName / Path）。予約語が : の前や . の後ろに来る構文はほかにない",
+      "comment": "フィールド名の位置（: の前、. の後ろ）の予約語は予約語として塗らない（main/docs/grammar.md「識別子」の FieldName / Path）。予約語が : の前や . の後ろに来る構文はほかにない",
       "patterns": [
         {
           "name": "variable.other.property.hozo",
@@ -68,7 +68,7 @@
       ]
     },
     "override-name": {
-      "comment": "override の後ろの一語もフィールド名の位置（docs/grammar.md「model」の Override）。予約語は予約語として塗らない。override そのものは修飾の予約語。予約語でないフィールド名には scope を付けない",
+      "comment": "override の後ろの一語もフィールド名の位置（main/docs/grammar.md「model」の Override）。予約語は予約語として塗らない。override そのものは修飾の予約語。予約語でないフィールド名には scope を付けない",
       "match": "\\b(override)\\s+((?:namespace|model|scalar|union|state|fn|op|exception|effect|read|classify|decorator|bind|export|override|extends|of|on|to|by|for|as|effects|reads|throws|prevents|keeps|catches|recovers|halts|ignores|any|case|val|return|match|disjoint|collect|else|throw|try|catch|none|true|false|default))\\b",
       "captures": {
         "1": {
@@ -93,7 +93,7 @@
       ]
     },
     "doc-comment": {
-      "comment": "docs/grammar.md「ドキュメンテーションコメント」。タグは行の頭（* の後ろ）にだけ置ける",
+      "comment": "main/docs/grammar.md「ドキュメンテーションコメント」。タグは行の頭（* の後ろ）にだけ置ける",
       "name": "comment.block.documentation.hozo",
       "begin": "/\\*\\*(?!/)",
       "end": "\\*/",
@@ -141,7 +141,7 @@
       "match": "//.*$"
     },
     "string": {
-      "comment": "TextBlock（複数行の文字列）を Quoted より先に拾う（docs/grammar.md「リテラル」）",
+      "comment": "TextBlock（複数行の文字列）を Quoted より先に拾う（main/docs/grammar.md「リテラル」）",
       "patterns": [
         {
           "name": "string.quoted.triple.hozo",
@@ -170,27 +170,27 @@
       "match": "\\\\(?:[\"\\\\ntr]|u\\{[0-9A-Fa-f]+\\})"
     },
     "number": {
-      "comment": "Int / Float / Duration（docs/grammar.md「リテラル」）。Duration は単位を含む",
+      "comment": "Int / Float / Duration（main/docs/grammar.md「リテラル」）。Duration は単位を含む",
       "name": "constant.numeric.hozo",
       "match": "(?\u003c![A-Za-z0-9_.])(?:-?[0-9]+\\.[0-9]+|[0-9]+(?:ms|s|m|h|d)|-?[0-9]+)\\b"
     },
     "arrow": {
-      "comment": "-\u003e は状態の遷移（docs/grammar.md「exception / effect / read」の Transition）、=\u003e は match のアーム（同「配線」の MatchArm）",
+      "comment": "-\u003e は状態の遷移（main/docs/grammar.md「exception / effect / read」の Transition）、=\u003e は match のアーム（同「配線」の MatchArm）",
       "name": "keyword.operator.arrow.hozo",
       "match": "-\u003e|=\u003e"
     },
     "rest": {
-      "comment": "... はデコレータの宣言の残りの引数（docs/grammar.md「decorator の宣言」の RestParam）",
+      "comment": "... はデコレータの宣言の残りの引数（main/docs/grammar.md「decorator の宣言」の RestParam）",
       "name": "keyword.operator.rest.hozo",
       "match": "\\.\\.\\."
     },
     "core-marks": {
-      "comment": "@repeatable、@entry、@hint は核の印でデコレータではない（docs/grammar.md「予約語」）",
+      "comment": "@repeatable、@entry、@hint は核の印でデコレータではない（main/docs/grammar.md「予約語」）",
       "name": "storage.modifier.hozo",
       "match": "@(?:repeatable|entry|hint)\\b"
     },
     "decorator": {
-      "comment": "@ から DecoratorRef まで。最後の要素は予約語でもよい（@http.default、@effects。docs/grammar.md「識別子」）。予約語のパターンより先に拾い、予約語として塗らない",
+      "comment": "@ から DecoratorRef まで。最後の要素は予約語でもよい（@http.default、@effects。main/docs/grammar.md「識別子」）。予約語のパターンより先に拾い、予約語として塗らない",
       "name": "entity.name.function.decorator.hozo",
       "match": "@[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*"
     },
@@ -208,7 +208,7 @@
           }
         },
         {
-          "comment": "デコレータの宣言の名前は DecoratorName で、予約語でもよい（decorator default(…)。docs/grammar.md「識別子」）。decorator の直後の fn は、関数に付けるデコレータの頭（同「decorator の宣言」）。名前付きのデコレータの = の後ろ（DecoratorRef）は、適用と同じくデコレータの名前",
+          "comment": "デコレータの宣言の名前は DecoratorName で、予約語でもよい（decorator default(…)。main/docs/grammar.md「識別子」）。decorator の直後の fn は、関数に付けるデコレータの頭（同「decorator の宣言」）。名前付きのデコレータの = の後ろ（DecoratorRef）は、適用と同じくデコレータの名前",
           "match": "\\b(decorator)\\s+(?:(fn)\\s+)?([A-Za-z_][A-Za-z0-9_]*)(?:\\s*=\\s*([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*))?",
           "captures": {
             "1": {
@@ -226,7 +226,7 @@
           }
         },
         {
-          "comment": "関数（op、read、効果）の名前は、fn の直後（docs/grammar.md「関数の宣言」）。fn の前の read と effect は、予約語のパターンが塗る",
+          "comment": "関数（op、read、効果）の名前は、fn の直後（main/docs/grammar.md「関数の宣言」）。fn の前の read と effect は、予約語のパターンが塗る",
           "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": {
@@ -312,7 +312,7 @@
           }
         },
         {
-          "comment": "outer は、節 outer throws の頭でだけ文脈キーワード（docs/grammar.md「decorator の宣言」の ThrowsClause）",
+          "comment": "outer は、節 outer throws の頭でだけ文脈キーワード（main/docs/grammar.md「decorator の宣言」の ThrowsClause）",
           "name": "keyword.other.hozo",
           "match": "\\bouter(?=\\s+throws\\b)"
         },
@@ -329,7 +329,7 @@
           }
         },
         {
-          "comment": "状態の操作: post / put / delete は on 状態. の後ろでだけ文脈キーワード（デコレータの引数の絞り any effect on 状態.操作。docs/grammar.md「decorator の宣言」の AnyType）",
+          "comment": "状態の操作: post / put / delete は on 状態. の後ろでだけ文脈キーワード（デコレータの引数の絞り any effect on 状態.操作。main/docs/grammar.md「decorator の宣言」の AnyType）",
           "match": "\\b(on)\\s+([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)\\.(post|put|delete)\\b",
           "captures": {
             "1": {
@@ -341,7 +341,7 @@
           }
         },
         {
-          "comment": "effects の節の「状態.操作」（docs/grammar.md「exception / effect / read」の BuiltinEffect と、「op」の EffectElem）: 要素の最後の . の後ろの post / put / delete。節は ; か { か次の節の頭で終わる。節の中の as（行の遷移と、状態の遷移）は、as の後ろの型の位置",
+          "comment": "effects の節の「状態.操作」（main/docs/grammar.md「exception / effect / read」の BuiltinEffect と、「op」の EffectElem）: 要素の最後の . の後ろの post / put / delete。節は ; か { か次の節の頭で終わる。節の中の as（行の遷移と、状態の遷移）は、as の後ろの型の位置",
           "begin": "\\b(effects)\\b",
           "end": "(?=[;{])|(?=\\b(?:throws|catches|effects|reads|prevents|keeps|recovers|halts|ignores)\\b)",
           "beginCaptures": {
@@ -354,7 +354,7 @@
               "include": "#comments"
             },
             {
-              "comment": "as の後ろの型の位置。ケースの as の後ろの型（docs/grammar.md「classify」の CaseTyping。, で次の CaseTyping が続く）と、遷移のケース（同「exception / effect / read」の RowClause と Transition: as C.D、as else、as HasItems -\u003e Empty。-\u003e は、状態の遷移の矢印、any と else は予約語）。; か { まで続く",
+              "comment": "as の後ろの型の位置。ケースの as の後ろの型（main/docs/grammar.md「classify」の CaseTyping。, で次の CaseTyping が続く）と、遷移のケース（同「exception / effect / read」の RowClause と Transition: as C.D、as else、as HasItems -\u003e Empty。-\u003e は、状態の遷移の矢印、any と else は予約語）。; か { まで続く",
               "begin": "\\b(as)\\b",
               "end": "(?=[;{])",
               "beginCaptures": {
@@ -381,14 +381,14 @@
           ]
         },
         {
-          "comment": "配線で直に呼ぶ「状態.操作(…)」（docs/grammar.md「配線」の Call）: . の後ろで、直後が ( の post / put / delete",
+          "comment": "配線で直に呼ぶ「状態.操作(…)」（main/docs/grammar.md「配線」の Call）: . の後ろで、直後が ( の post / put / delete",
           "name": "keyword.other.hozo",
           "match": "(?\u003c=\\.)(?:post|put|delete)(?=\\s*\\()"
         }
       ]
     },
     "type": {
-      "comment": "型の位置に現れるもの。核の型、\u003c \u003e の中、大文字で始まる名前、絞り込んだ型の on（docs/grammar.md「型」の OnType: T on C.K | C.K2。on の後ろのケースは、大文字で始まる名前の規則が拾い、| には scope を付けない）",
+      "comment": "型の位置に現れるもの。核の型、\u003c \u003e の中、大文字で始まる名前、絞り込んだ型の on（main/docs/grammar.md「型」の OnType: T on C.K | C.K2。on の後ろのケースは、大文字で始まる名前の規則が拾い、| には scope を付けない）",
       "patterns": [
         {
           "include": "#comments"
@@ -410,7 +410,7 @@
       ]
     },
     "core-types": {
-      "comment": "核の型と形の名前（docs/grammar.md「予約語」「型」の 14 語）。予約語ではないので、型の位置の規則（#type）の中でだけ塗る。token.TypeNames から生成",
+      "comment": "核の型と形の名前（main/docs/grammar.md「予約語」「型」の 14 語）。予約語ではないので、型の位置の規則（#type）の中でだけ塗る。token.TypeNames から生成",
       "name": "support.type.primitive.hozo",
       "match": "\\b(?:string|boolean|int|float|datetime|date|time|duration|unknown|void|never|list|nullable|single)\\b"
     },
@@ -469,7 +469,7 @@
           ]
         },
         {
-          "comment": "as の後ろの型の位置。ケースの as の後ろの型（docs/grammar.md「classify」の CaseTyping。, で次の CaseTyping が続く）と、遷移のケース（同「exception / effect / read」の RowClause と Transition: as C.D、as else、as HasItems -\u003e Empty。-\u003e は、状態の遷移の矢印、any と else は予約語）。; か { まで続く",
+          "comment": "as の後ろの型の位置。ケースの as の後ろの型（main/docs/grammar.md「classify」の CaseTyping。, で次の CaseTyping が続く）と、遷移のケース（同「exception / effect / read」の RowClause と Transition: as C.D、as else、as HasItems -\u003e Empty。-\u003e は、状態の遷移の矢印、any と else は予約語）。; か { まで続く",
           "begin": "\\b(as)\\b",
           "end": "(?=[;{])",
           "beginCaptures": {
@@ -490,7 +490,7 @@
           ]
         },
         {
-          "comment": "match の by の後ろの分類の名前（修飾できる。docs/grammar.md「配線」の Match）。標準の分類 list / nullable は形の語として塗る",
+          "comment": "match の by の後ろの分類の名前（修飾できる。main/docs/grammar.md「配線」の Match）。標準の分類 list / nullable は形の語として塗る",
           "begin": "\\b(by)\\b",
           "end": "(?=[;{])",
           "beginCaptures": {
@@ -505,7 +505,7 @@
           ]
         },
         {
-          "comment": "throws / catches / throw の後ろの例外の名前。throw の引数の括弧（docs/grammar.md「配線」の Throw）の手前で終わり、引数は値の位置として塗る",
+          "comment": "throws / catches / throw の後ろの例外の名前。throw の引数の括弧（main/docs/grammar.md「配線」の Throw）の手前で終わり、引数は値の位置として塗る",
           "begin": "\\b(throws|catches|throw)\\b",
           "end": "(?=[;{(])|(?=\\b(?:throws|catches|effects|reads|prevents|keeps|recovers|halts|ignores)\\b)",
           "beginCaptures": {
@@ -522,7 +522,7 @@
       ]
     },
     "keywords": {
-      "comment": "予約語。docs/grammar.md「予約語」の表の順。token.Keywords から生成",
+      "comment": "予約語。main/docs/grammar.md「予約語」の表の順。token.Keywords から生成",
       "patterns": [
         {
           "include": "#keywords.declaration"

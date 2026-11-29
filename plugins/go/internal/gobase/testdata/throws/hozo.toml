@@ -8,7 +8,7 @@ namespace   = "app"
 transpilers = ["go"]
 out         = "gen/app"
 
-# app が投げる例外の置き場（docs/config.md「型の置き場」）
+# app が投げる例外の置き場（main/docs/config.md「型の置き場」）
 [[emit]]
 namespace   = "limits"
 transpilers = ["go"]

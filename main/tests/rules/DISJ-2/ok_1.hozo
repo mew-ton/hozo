@@ -1,4 +1,4 @@
-// DISJ-2（docs/check.md「disjoint」の「検査」）: 読みと読みは、重なってよい。書く状態と、読む状態が、別なら、通る
+// DISJ-2（main/docs/check.md「disjoint」の「検査」）: 読みと読みは、重なってよい。書く状態と、読む状態が、別なら、通る
 namespace a {
   model Order { id: string; }
   model Line { id: string; }

@@ -1,4 +1,4 @@
-// MATCH-6（docs/check.md「classify / match」）: 値の match だけの規則。状態の match には型を照合する対象がない
+// MATCH-6（main/docs/check.md「classify / match」）: 値の match だけの規則。状態の match には型を照合する対象がない
 namespace a {
   model M { id: string; }
   state items: list<M>;

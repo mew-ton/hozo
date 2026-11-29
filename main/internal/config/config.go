@@ -1,5 +1,5 @@
 // Package config は hozo.toml（設計書 §4.5 を出力の単位の一覧に変えたもの）の読み込み。形と読み方、設定だけで
-// 検出できる検査（CFG-7 / CFG-12 / CFG-17 / CFG-21）は docs/config.md。プログラムが要る検査（CFG-6 / CFG-10 / CFG-22）は
+// 検出できる検査（CFG-7 / CFG-12 / CFG-17 / CFG-21）は main/docs/config.md。プログラムが要る検査（CFG-6 / CFG-10 / CFG-22）は
 // main/internal/check が、マニフェストと読んだファイルが要る検査（CFG-14〜CFG-16 / CFG-18〜CFG-20 / CFG-23）は main/internal/project が、
 // この Config を見て行う（docs/packages.md「main/internal/config」の表）。
 package config
@@ -18,12 +18,12 @@ import (
 	"github.com/mew-ton/hozo/main/internal/diag"
 )
 
-// FileName は設定ファイルの名前（docs/config.md「置き場と探し方」）。
+// FileName は設定ファイルの名前（main/docs/config.md「置き場と探し方」）。
 const FileName = "hozo.toml"
 
-// 既定値（docs/config.md「形」）。
+// 既定値（main/docs/config.md「形」）。
 const (
-	DefaultMaxBindings = 5 // WIRE-6 の閾値（docs/check.md「配線」）
+	DefaultMaxBindings = 5 // WIRE-6 の閾値（main/docs/check.md「配線」）
 )
 
 // DefaultSources は [hozo].sources の既定。
@@ -31,7 +31,7 @@ var DefaultSources = []string{"**/*.hozo"}
 
 // Config は hozo.toml 一つ分（docs/packages.md「main/internal/config」）。
 type Config struct {
-	// Root は hozo.toml のあるディレクトリ（絶対パス）。プロジェクトのルート（docs/config.md「置き場と探し方」）。
+	// Root は hozo.toml のあるディレクトリ（絶対パス）。プロジェクトのルート（main/docs/config.md「置き場と探し方」）。
 	Root string
 	// Path は hozo.toml の絶対パス。設定なし（Default）なら空。
 	Path string
@@ -39,24 +39,24 @@ type Config struct {
 	Hozo HozoTable
 	// Units は出力の単位（[[emit]]）。書いた順（設定の順）。必須のキーを欠いた単位（CFG-12）は入れない。
 	Units []Unit
-	// Options は [options.<名前>]（docs/config.md「プロジェクト全体のオプション」）: トランスパイラの名前 → プロジェクト全体の
+	// Options は [options.<名前>]（main/docs/config.md「プロジェクト全体のオプション」）: トランスパイラの名前 → プロジェクト全体の
 	// オプションのテーブル（書かれたまま）。なければ空（nil ではない）。単位の Options には、これを合わせた後のものが入っている。
 	Options map[string]map[string]any
-	// Contracts は、約束の名前空間（docs/config.md「単位の対象」）: 語彙を読むプラグインが、マニフェストの contracts に書いた名前空間。
+	// Contracts は、約束の名前空間（main/docs/config.md「単位の対象」）: 語彙を読むプラグインが、マニフェストの contracts に書いた名前空間。
 	// その名前空間と、その下は、どの単位の対象にもならない。hozo.toml には書かない（main/internal/project が、マニフェストから入れる）。
 	Contracts []string
 }
 
-// HozoTable は [hozo] テーブル（docs/config.md「形」）。
+// HozoTable は [hozo] テーブル（main/docs/config.md「形」）。
 type HozoTable struct {
 	Sources    []string // ルートからの glob。既定は DefaultSources
 	PluginDirs []string // プラグインを探すディレクトリ。ルートからの相対パス。既定は []
-	// Vocabularies は、語彙を読むプラグインの名前（docs/vocab.md「読み込み」）。既定は []。同じ名前は、二度ない（CFG-7）。
+	// Vocabularies は、語彙を読むプラグインの名前（main/docs/vocab.md「読み込み」）。既定は []。同じ名前は、二度ない（CFG-7）。
 	Vocabularies []string
 	MaxBindings  int // WIRE-6 の閾値。既定は DefaultMaxBindings
 }
 
-// Unit は出力の単位一つ（docs/config.md「単位」）: どのファイルを、どの名前空間から見て、どのトランスパイラで、どこへ書き出すか。
+// Unit は出力の単位一つ（main/docs/config.md「単位」）: どのファイルを、どの名前空間から見て、どのトランスパイラで、どこへ書き出すか。
 type Unit struct {
 	// Index は何番目の [[emit]] か（1 始まり。CFG-12 で使わなかった単位も数える）。診断で単位を指すのに使う。
 	Index int
@@ -68,18 +68,18 @@ type Unit struct {
 	Transpilers []string
 	// Out は出力先（ルートからの相対パス。書かれたまま）。
 	Out string
-	// Options は [emit.options.<名前>]（docs/config.md「オプション」）: トランスパイラの名前 → そのトランスパイラへのオプションの
+	// Options は [emit.options.<名前>]（main/docs/config.md「オプション」）: トランスパイラの名前 → そのトランスパイラへのオプションの
 	// テーブル（TOML の値のまま: 文字列、int64、float64、真偽値、[]any、map[string]any）。書かれていなければ空（nil ではない）。
 	// 名前が transpilers にないもの（CFG-21）は入れない。中身（キーと値の型）は確かめない（確かめるのはトランスパイラ）。
 	Options map[string]map[string]any
 }
 
-// Label は診断で単位を指す言い方（docs/config.md「診断」）: 何番目の [[emit]] かと、その namespace と out。
+// Label は診断で単位を指す言い方（main/docs/config.md「診断」）: 何番目の [[emit]] かと、その namespace と out。
 func (u *Unit) Label() string {
 	return fmt.Sprintf("%d 番目の [[emit]]（namespace = %q、out = %q）", u.Index, u.Namespace, u.Out)
 }
 
-// Default は hozo.toml がないときの設定（docs/config.md「置き場と探し方」の「設定なし」、main/spec/lsp.hozo の Requirement.Project）。
+// Default は hozo.toml がないときの設定（main/docs/config.md「置き場と探し方」の「設定なし」、main/spec/lsp.hozo の Requirement.Project）。
 // root をルートにし、[hozo] は既定値、単位はなし。
 func Default(root string) *Config {
 	return &Config{
@@ -89,7 +89,7 @@ func Default(root string) *Config {
 	}
 }
 
-// Find は startDir から親へ向かって最初に見つかる hozo.toml の絶対パスを返す（docs/config.md「置き場と探し方」）。
+// Find は startDir から親へ向かって最初に見つかる hozo.toml の絶対パスを返す（main/docs/config.md「置き場と探し方」）。
 func Find(startDir string) (string, bool) {
 	dir, err := filepath.Abs(startDir)
 	if err != nil {
@@ -108,7 +108,7 @@ func Find(startDir string) (string, bool) {
 	}
 }
 
-// Load は path の hozo.toml を読む（docs/config.md「形」）。診断は CFG-7（知らないキー、値の型違い、TOML の構文エラー、
+// Load は path の hozo.toml を読む（main/docs/config.md「形」）。診断は CFG-7（知らないキー、値の型違い、TOML の構文エラー、
 // transpilers の重複、ルートの下でない out、options の形）、CFG-12（単位の必須のキーがない、または空）、
 // CFG-17（二つの単位の out が同じか入れ子）、CFG-21（options の名前が単位の transpilers にない）。
 // error の診断があっても、読めた範囲の Config を返す（nil は返さない）。読めなかった部分は既定値。
@@ -140,7 +140,7 @@ func Load(path string) (*Config, []diag.Diagnostic) {
 	return cfg, l.diags
 }
 
-// Covering は名前空間 namespace（FQN）を対象にする単位を、Units の添字で設定の順に返す（docs/config.md「単位の対象」の
+// Covering は名前空間 namespace（FQN）を対象にする単位を、Units の添字で設定の順に返す（main/docs/config.md「単位の対象」の
 // 手続き。CFG-13）: namespace とその祖先のうち、どれかの単位の namespace に書かれている最も近いもの A を探し、
 // namespace が A であるすべての単位を返す。どれも書かれていなければ nil。約束の名前空間（Contracts）と、その下は、どの単位の対象にも
 // ならない（nil）。
@@ -164,7 +164,7 @@ func (c *Config) Covering(namespace string) []int {
 	return nil
 }
 
-// Dir は単位 unit（Units の添字）での名前空間 namespace の出力先 Dir(U, N)（docs/config.md「単位の対象」）。
+// Dir は単位 unit（Units の添字）での名前空間 namespace の出力先 Dir(U, N)（main/docs/config.md「単位の対象」）。
 // ルートからの相対パス（`/` 区切り、正規化済み）: U.out に、U.namespace から namespace までのセグメントをパスにして足したもの。
 // namespace が U.namespace でもその子孫でもなければ U.out。
 func (c *Config) Dir(unit int, namespace string) string {
@@ -195,7 +195,7 @@ func (c *Config) UnitNamespaces() []string {
 }
 
 // CleanRel はルートからの相対パスを比べられる形にする: `/` 区切りにし、`./` や余分な `/` を取り除く
-// （docs/config.md「単位の対象」）。先頭の `/` は落とし、ルートそのもの（"." など）は ""。`..` で上へ出る分は残る
+// （main/docs/config.md「単位の対象」）。先頭の `/` は落とし、ルートそのもの（"." など）は ""。`..` で上へ出る分は残る
 // （ルートの外かどうかは [Under] と呼ぶ側が見る）。out、plugin_dirs、glob、書き出すファイルのパス、
 // .hozoc-outputs.json のパスを比べる前に、どれもこの一つを通す。
 func CleanRel(p string) string {
@@ -244,7 +244,7 @@ func (l *loader) errorf(code, format string, args ...any) {
 	})
 }
 
-// load は TOML の木を Config にする。トップレベルに書けるのは [hozo] と [[emit]] だけ（docs/config.md「形」）。
+// load は TOML の木を Config にする。トップレベルに書けるのは [hozo] と [[emit]] だけ（main/docs/config.md「形」）。
 func (l *loader) load(raw map[string]any) {
 	for _, key := range sortedKeys(raw) {
 		value := raw[key]
@@ -274,7 +274,7 @@ func (l *loader) load(raw map[string]any) {
 	l.mergeProjectOptions()
 }
 
-// loadProjectOptions は [options.<名前>]（docs/config.md「プロジェクト全体のオプション」）を cfg.Options に読む。形の決まりは、
+// loadProjectOptions は [options.<名前>]（main/docs/config.md「プロジェクト全体のオプション」）を cfg.Options に読む。形の決まりは、
 // 単位のオプションと同じ（CFG-7）。
 func (l *loader) loadProjectOptions(raw any) {
 	table, ok := raw.(map[string]any)
@@ -328,7 +328,7 @@ func (l *loader) mergeProjectOptions() {
 	}
 }
 
-// loadHozo は [hozo] テーブル（docs/config.md「形」）。
+// loadHozo は [hozo] テーブル（main/docs/config.md「形」）。
 func (l *loader) loadHozo(t map[string]any) {
 	for _, key := range sortedKeys(t) {
 		value := t[key]
@@ -370,7 +370,7 @@ func (l *loader) loadHozo(t map[string]any) {
 	}
 }
 
-// loadUnit は index 番目（1 始まり）の [[emit]]（docs/config.md「形」「単位」「オプション」）。知らないキー、値の型違い、
+// loadUnit は index 番目（1 始まり）の [[emit]]（main/docs/config.md「形」「単位」「オプション」）。知らないキー、値の型違い、
 // ルートの下でない out、options の形は CFG-7、namespace / transpilers / out のどれかがない、または空なら CFG-12。
 // どちらかがあれば、その単位は Units に入れない。options の名前が transpilers になければ CFG-21（単位は使う）。
 func (l *loader) loadUnit(index int, t map[string]any) {
@@ -473,7 +473,7 @@ func (l *loader) loadUnit(index int, t map[string]any) {
 	}
 }
 
-// loadOptions は単位の options（docs/config.md「オプション」）を u.Options に読む。options がテーブルでない、
+// loadOptions は単位の options（main/docs/config.md「オプション」）を u.Options に読む。options がテーブルでない、
 // options.<名前> がテーブルでない、値が日時なら CFG-7 で false（その単位は使わない）。<名前> が単位の transpilers になければ
 // CFG-21（その名前のオプションは捨てるが、単位は使う）。
 func (l *loader) loadOptions(where string, raw any, u *Unit) bool {
@@ -563,7 +563,7 @@ func quoteList(list []string) string {
 	return "[" + strings.Join(quoted, ", ") + "]"
 }
 
-// badOut は単位の out が出力先にできない理由を返す（CFG-7。docs/config.md「形」）: 絶対パス、ルートの外へ出るパス、
+// badOut は単位の out が出力先にできない理由を返す（CFG-7。main/docs/config.md「形」）: 絶対パス、ルートの外へ出るパス、
 // ルートそのもの。出力先にできるなら ""。空の out は CFG-12 が報告するので、ここでは数えない。
 // ルートの外を許さないのは、hozoc が書いて消すファイルをプロジェクトの中に限るため（main/spec/cli.hozo の write）。ルートそのものを
 // 許さないのは、out の下は sources から常に除くので、何も読めなくなるため。
@@ -583,7 +583,7 @@ func badOut(out string) string {
 	return ""
 }
 
-// checkOuts は CFG-17: 二つの単位の out が同じか、一方が他方の下にある（docs/config.md「単位の対象」）。
+// checkOuts は CFG-17: 二つの単位の out が同じか、一方が他方の下にある（main/docs/config.md「単位の対象」）。
 // 比べるのは CleanRel した形。out がルートそのものやルートの外の単位は CFG-7 で Units に入っていない。
 func (l *loader) checkOuts() {
 	units := l.cfg.Units

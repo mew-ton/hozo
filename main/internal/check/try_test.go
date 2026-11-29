@@ -26,7 +26,7 @@ func compileText(t *testing.T, src string, nss ...string) (*ir.Program, []diag.D
 	return res.Program, Check(res.Program, cfgFor(nss...))
 }
 
-// trySpec は、例外を受ける文の計算（docs/check.md「Sig(O, v)」の「例外を受ける文」）を確かめる仕様。
+// trySpec は、例外を受ける文の計算（main/docs/check.md「Sig(O, v)」の「例外を受ける文」）を確かめる仕様。
 const trySpec = `
 namespace a {
   model M { id: string; }
@@ -169,7 +169,7 @@ func TestSigTry(t *testing.T) {
 	wantStrings(t, "either.E", sigOf(t, p, "a.either").Exceptions, nil)
 }
 
-// TestTryIR は、例外を受ける文の IR（docs/ir.md「配線」の Catch、Throw、subject kind "caught"）。
+// TestTryIR は、例外を受ける文の IR（plugins/language/docs/ir.md「配線」の Catch、Throw、subject kind "caught"）。
 func TestTryIR(t *testing.T) {
 	p, _ := compileText(t, trySpec, "a")
 	body := func(fqn string) ir.TryStmt {

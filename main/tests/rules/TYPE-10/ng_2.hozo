@@ -1,4 +1,4 @@
-// TYPE-10（docs/types.md「診断」）: 元の model を持たない model（extends のない model、その場で書いた model）に書いた override
+// TYPE-10（main/docs/types.md「診断」）: 元の model を持たない model（extends のない model、その場で書いた model）に書いた override
 namespace a {
   decorator mark for field;
   model Plain {

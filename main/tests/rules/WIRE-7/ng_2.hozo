@@ -1,4 +1,4 @@
-// WIRE-7（docs/check.md「配線」）: 自分を呼ぶ配線も循環
+// WIRE-7（main/docs/check.md「配線」）: 自分を呼ぶ配線も循環
 namespace a {
   fn f() {                             // ERROR: WIRE-7
     f();

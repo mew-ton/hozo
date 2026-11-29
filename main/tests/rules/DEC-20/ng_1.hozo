@@ -1,4 +1,4 @@
-// DEC-20（docs/check.md「デコレータ」）: デコレータの本体に、next() を、ちょうど一度呼ばずに終わる道がある
+// DEC-20（main/docs/check.md「デコレータ」）: デコレータの本体に、next() を、ちょうど一度呼ばずに終わる道がある
 namespace a {
   exception Denied;
   model Ticket { ok: boolean; }

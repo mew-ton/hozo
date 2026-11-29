@@ -12,7 +12,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/diag"
 )
 
-// docs/plugin-protocol.md「マニフェスト」の形（protocol は hozoc のもの）。
+// plugins/language/docs/plugin-protocol.md「マニフェスト」の形（protocol は hozoc のもの）。
 const exampleManifest = `
 name     = "react-router"
 wasm     = "dist/plugin.wasm"
@@ -107,7 +107,7 @@ func TestLoadManifestGoCLI(t *testing.T) {
 	if m.Name != "go-cli" || m.Wasm != "plugin.wasm" {
 		t.Errorf("%+v", m)
 	}
-	// requires に、トランスパイラへの依存がなければ基底（docs/config.md「基底と相乗り」）。省いた requires / unsupported / seams / interprets は []
+	// requires に、トランスパイラへの依存がなければ基底（main/docs/config.md「基底と相乗り」）。省いた requires / unsupported / seams / interprets は []
 	if !reflect.DeepEqual(m.Transpilers, []Transpiler{{Name: "go-cli", Language: "go", Requires: []string{}, Unsupported: []string{}, Seams: []string{}, Interprets: []string{}, RequiresPlugins: []string{}}}) || !m.Transpilers[0].IsBase() {
 		t.Errorf("transpilers = %+v", m.Transpilers)
 	}
@@ -128,7 +128,7 @@ func TestLoadManifestRepoGoCLI(t *testing.T) {
 	}
 }
 
-// docs/plugin-protocol.md「マニフェスト」の wasm: マニフェストのディレクトリからの相対パス。整えて持つ。
+// plugins/language/docs/plugin-protocol.md「マニフェスト」の wasm: マニフェストのディレクトリからの相対パス。整えて持つ。
 func TestLoadManifestWasm(t *testing.T) {
 	m, diags := LoadManifest(writeManifest(t, t.TempDir(), "name = \"x\"\nwasm = \"./bin/../bin/x.wasm\"\nprotocol = \"0.30\"\n"))
 	if len(diags) != 0 || m.Wasm != "bin/x.wasm" || m.HasEmit() {
@@ -140,7 +140,7 @@ func TestLoadManifestWasm(t *testing.T) {
 	}
 }
 
-// docs/plugin-protocol.md「診断」の MAN-6: なくした書き方 command があれば、wasm に書き直すことを示す。wasm も書いてあっても、同じ。
+// plugins/language/docs/plugin-protocol.md「診断」の MAN-6: なくした書き方 command があれば、wasm に書き直すことを示す。wasm も書いてあっても、同じ。
 func TestLoadManifestCommandIsGone(t *testing.T) {
 	for _, body := range []string{
 		"name = \"x\"\ncommand = [\"go\", \"run\", \"example.com/x\"]\nprotocol = \"0.30\"\n",
@@ -160,7 +160,7 @@ func TestLoadManifestCommandIsGone(t *testing.T) {
 	}
 }
 
-// 一つのプラグインが複数の、言語の違うトランスパイラを提供できる（docs/plugin-protocol.md「マニフェスト」）。
+// 一つのプラグインが複数の、言語の違うトランスパイラを提供できる（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
 func TestLoadManifestTranspilers(t *testing.T) {
 	m, diags := LoadManifest(writeManifest(t, t.TempDir(), base+
 		"[[transpiler]]\nname = \"a\"\nlanguage = \"go\"\nunsupported = [\"http.retry\"]\n"+
@@ -175,7 +175,7 @@ func TestLoadManifestTranspilers(t *testing.T) {
 	}
 }
 
-// docs/plugin-protocol.md「診断」の MAN-2 / MAN-4。
+// plugins/language/docs/plugin-protocol.md「診断」の MAN-2 / MAN-4。
 func TestLoadManifestDiagnostics(t *testing.T) {
 	tr := "[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\n"
 	cases := []struct {
@@ -201,7 +201,7 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"wasm is the directory", "name = \"x\"\nwasm = \".\"\nprotocol = \"0.30\"\n", []string{"MAN-4"}, true},
 		{"command (MAN-6) and no wasm", "name = \"x\"\ncommand = \"x\"\nprotocol = \"0.30\"\n", []string{"MAN-6"}, true},
 		{"no name", "wasm = \"x.wasm\"\nprotocol = \"0.30\"\n", []string{"MAN-4"}, true},
-		// 版 0.22 でなくした [check]（docs/plugin-protocol.md「マニフェスト」）は、知らないキー
+		// 版 0.22 でなくした [check]（plugins/language/docs/plugin-protocol.md「マニフェスト」）は、知らないキー
 		{"removed check table", base + "\n[check]\nenabled = true\n", []string{"MAN-4"}, true},
 		{"unsupported wrong type", base + tr + "unsupported = \"a\"\n", []string{"MAN-4"}, true},
 		// 言語を持つのはトランスパイラ。トップレベルの language と [emit]（設計書 §4.6 の decorate / entry / stop を含む）は知らないキー
@@ -212,9 +212,9 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"transpiler without name", base + "[[transpiler]]\nlanguage = \"go\"\n", []string{"MAN-4"}, true},
 		{"transpiler without language", base + "[[transpiler]]\nname = \"t\"\n", []string{"MAN-4"}, true},
 		{"transpiler language empty", base + "[[transpiler]]\nname = \"t\"\nlanguage = \"\"\n", []string{"MAN-4"}, true},
-		// 言語の名前は基底が決める。hozoc は一覧を持たない（docs/plugin-protocol.md「マニフェスト」）
+		// 言語の名前は基底が決める。hozoc は一覧を持たない（plugins/language/docs/plugin-protocol.md「マニフェスト」）
 		{"any language name", base + "[[transpiler]]\nname = \"t\"\nlanguage = \"rust\"\n", nil, false},
-		// requires（docs/plugin-protocol.md「マニフェスト」）: 自分の名前、同じ名前が二度、文字列の配列でない
+		// requires（plugins/language/docs/plugin-protocol.md「マニフェスト」）: 自分の名前、同じ名前が二度、文字列の配列でない
 		{"requires", base + tr + "requires = [\"go\", \"go-valid\"]\n", nil, false},
 		{"requires itself", base + tr + "requires = [\"go\", \"t\"]\n", []string{"MAN-4"}, true},
 		{"requires twice", base + tr + "requires = [\"go\", \"go\"]\n", []string{"MAN-4"}, true},
@@ -237,7 +237,7 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"seams empty string", base + tr + "seams = [\"\"]\n", []string{"MAN-4"}, true},
 		{"seams twice", base + tr + "seams = [\"rate.limited\", \"rate.limited\"]\n", []string{"MAN-4"}, true},
 		{"seams wrong type", base + tr + "seams = \"rate.limited\"\n", []string{"MAN-4"}, true},
-		// interprets: 解釈するデコレータの FQN（docs/plugin-protocol.md「マニフェスト」）
+		// interprets: 解釈するデコレータの FQN（plugins/language/docs/plugin-protocol.md「マニフェスト」）
 		{"interprets", base + tr + "interprets = [\"http.get\", \"http.post\"]\n", nil, false},
 		{"interprets and seams", base + tr + "seams = [\"rate.limited\"]\ninterprets = [\"http.get\"]\n", nil, false},
 		{"interprets empty string", base + tr + "interprets = [\"\"]\n", []string{"MAN-4"}, true},
@@ -252,7 +252,7 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"MAN-2", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.1\"\n", []string{"MAN-2"}, false},
 		{"MAN-2 missing protocol", "name = \"x\"\nwasm = \"x.wasm\"\n", []string{"MAN-2"}, false},
 		{"MAN-2 with transpiler", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"9\"\n" + tr, []string{"MAN-2"}, false},
-		// 版の合わせ方（docs/plugin-protocol.md「版の合わせ方」。hozoc は 0.30 で、0.x の間は、ぴったり同じ版だけ）: 小さい版が違う、大きい版が違う、は MAN-2
+		// 版の合わせ方（plugins/language/docs/plugin-protocol.md「版の合わせ方」。hozoc は 0.30 で、0.x の間は、ぴったり同じ版だけ）: 小さい版が違う、大きい版が違う、は MAN-2
 		{"MAN-2 newer minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.31\"\n", []string{"MAN-2"}, false},
 		{"MAN-2 older minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.23\"\n", []string{"MAN-2"}, false},
 		{"MAN-2 newer major", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"1.0\"\n", []string{"MAN-2"}, false},
@@ -297,7 +297,7 @@ func names(plugins []*Plugin) []string {
 	return out
 }
 
-// docs/plugin-protocol.md「探索」: 入っているプラグインは plugin_dirs、HOZO_PLUGIN_PATH、~/.hozo/plugins の直下の、
+// plugins/language/docs/plugin-protocol.md「探索」: 入っているプラグインは plugin_dirs、HOZO_PLUGIN_PATH、~/.hozo/plugins の直下の、
 // マニフェストを持つディレクトリのすべて。同じ名前は近いものだけを使う。HOZO_PLUGIN_PATH の値とホームは呼ぶ側が
 // SearchEnv で渡す（Discover はプロセスの環境を読まない。TestDiscoverIgnoresProcessEnvironment）。
 func TestDiscoverOrder(t *testing.T) {
@@ -413,7 +413,7 @@ func TestDiscoverBadManifest(t *testing.T) {
 	}
 }
 
-// 語彙のプラグインのマニフェスト（docs/plugin-protocol.md「語彙のプラグイン」）: [read] の namespaces と、トランスパイラの
+// 語彙のプラグインのマニフェスト（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）: [read] の namespaces と、トランスパイラの
 // requires に書いた、語彙のプラグインの名前。リポジトリの http と go-http のマニフェストが、その組になっている。
 func TestLoadManifestRead(t *testing.T) {
 	m, diags := LoadManifest(writeManifest(t, t.TempDir(), base+"[read]\nnamespaces = [\"http\", \"db\"]\n"))

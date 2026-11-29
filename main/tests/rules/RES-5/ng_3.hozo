@@ -1,4 +1,4 @@
-// RES-5（docs/resolve.md「診断」）: 配線の値の位置で、別の名前空間（かグローバル）の状態は名前で読めない。
+// RES-5（main/docs/resolve.md「診断」）: 配線の値の位置で、別の名前空間（かグローバル）の状態は名前で読めない。
 // match by C の状態の分類も、宣言した名前空間の配線だけが読める。組み込みの効果を直に呼べるのも、持ち主の名前空間の配線だけ
 state shared: list<string>;
 classify Shared of shared { None; Some; }

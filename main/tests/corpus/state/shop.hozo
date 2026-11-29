@@ -8,19 +8,19 @@ namespace shop {
   model Line { item: string; count: int; }
   model Order { id: string; }
 
-  // docs/check.md「状態の形」基底の状態: 形は列数の範囲。list は 0 以上、nullable は 0 か 1、single はちょうど 1
+  // main/docs/check.md「状態の形」基底の状態: 形は列数の範囲。list は 0 以上、nullable は 0 か 1、single はちょうど 1
   /** カートの行 */
   state carts: list<Line>;
   /** 注文 */
   state orders: list<Order>;
-  // docs/grammar.md「state」: 空になりうる状態は nullable<T> とだけ書く（single<T?> は STATE-3）
+  // main/docs/grammar.md「state」: 空になりうる状態は nullable<T> とだけ書く（single<T?> は STATE-3）
   /** 手元のトークン。空ならログインしていない */
   state token: nullable<Token>;
   /** 店の名前。常に一つある */
   state title: single<string>;
 
-  // docs/check.md「状態の形」状態の分類: classify は一つ以上の基底の状態を対象にして、その場合に名前を付ける
-  // docs/ir.md「classify」: subject は { kind: "states", states: [FQN]（書かれた順） }
+  // main/docs/check.md「状態の形」状態の分類: classify は一つ以上の基底の状態を対象にして、その場合に名前を付ける
+  // plugins/language/docs/ir.md「classify」: subject は { kind: "states", states: [FQN]（書かれた順） }
   /** 買い物の進み具合 */
   classify Checkout of carts, orders {
     /** カートに入れている途中 */
@@ -28,7 +28,7 @@ namespace shop {
     /** 注文を出した */
     Ordered;
   }
-  // docs/grammar.md「classify」: 二つに分かれる状態の分類も、両側に名前を付ける（docs/check.md「閉じた分類」）
+  // main/docs/grammar.md「classify」: 二つに分かれる状態の分類も、両側に名前を付ける（main/docs/check.md「閉じた分類」）
   /** ログインしているか */
   classify LoggedIn of token { LoggedIn; LoggedOut; }
   // 値の分類（§10.1）は今まで通り。subject は { kind: "type", type }
@@ -38,8 +38,8 @@ namespace shop {
     Bulk;
   }
 
-  // docs/check.md「状態の形」効果の宛先: 基底の状態の組み込みの効果。書き込むのはその状態
-  // docs/ir.md「state / exception / effect」: target は { kind: "builtin", state, operation }
+  // main/docs/check.md「状態の形」効果の宛先: 基底の状態の組み込みの効果。書き込むのはその状態
+  // plugins/language/docs/ir.md「state / exception / effect」: target は { kind: "builtin", state, operation }
   /** カートに行を足す */
   effect fn addLine(line: Line): effects carts.post;
   /** 店の名前を変える */
@@ -48,8 +48,8 @@ namespace shop {
   /** 手元のトークンを消す */
   effect fn removeToken(): effects token.delete;
 
-  // docs/grammar.md「exception / effect / read」Transition: 状態の分類の遷移。書き込むのは分類の対象のすべての基底の状態
-  // docs/ir.md「state / exception / effect」: target は { kind: "transition", of, from, to }
+  // main/docs/grammar.md「exception / effect / read」Transition: 状態の分類の遷移。書き込むのは分類の対象のすべての基底の状態
+  // plugins/language/docs/ir.md「state / exception / effect」: target は { kind: "transition", of, from, to }
   /** 注文を確定する */
   effect fn placeOrder(): effects Checkout as Shopping -> Ordered;
   // CaseSet: any と、ケースの和
@@ -61,7 +61,7 @@ namespace shop {
   /** ログインする */
   effect fn signIn(): effects LoggedIn as any -> LoggedIn;
 
-  // docs/grammar.md「exception / effect / read」Transition: 基底の状態の組み込みの分類の遷移（ケースは、list が Empty / HasItems、nullable が None / Some）。
+  // main/docs/grammar.md「exception / effect / read」Transition: 基底の状態の組み込みの分類の遷移（ケースは、list が Empty / HasItems、nullable が None / Some）。
   // 書き込むのはその状態
   /** カートを空にする */
   effect fn clearCart(): effects carts as HasItems -> Empty;
@@ -71,10 +71,10 @@ namespace shop {
   /** カートが空 */
   exception EmptyCart;
 
-  // docs/check.md「配線からの呼び出し」: 効果を呼ぶ配線。効果の宛先が組み込みの効果でも遷移でも、呼び方は同じ。
+  // main/docs/check.md「配線からの呼び出し」: 効果を呼ぶ配線。効果の宛先が組み込みの効果でも遷移でも、呼び方は同じ。
   // 書いた effects は、本体が行う効果に足される（照合は、しない）
   fn addToCart(line: Line): effects addLine { addLine(line); }
-  // docs/check.md「葉の op」: 葉は状態に触れない（注文を作るだけ）。効果は、それを呼ぶ配線が行う
+  // main/docs/check.md「葉の op」: 葉は状態に触れない（注文を作るだけ）。効果は、それを呼ぶ配線が行う
   fn newOrder(): Order throws EmptyCart;
   fn submitOrder(): Order effects placeOrder throws EmptyCart prevents effects {
     val order = newOrder();
@@ -93,15 +93,15 @@ namespace shop {
   fn packSingle(line: Line on LineKind.Single): Line;
   fn packBulk(line: Line): Line;
 
-  // docs/check.md「計算」手順 0（配線）: F は呼び出しの effects を行の順に連結したもの（saveToken、signIn）
+  // main/docs/check.md「計算」手順 0（配線）: F は呼び出しの effects を行の順に連結したもの（saveToken、signIn）
   fn login(token: Token)
   {
     storeToken(token);
     markLoggedIn();
   }
 
-  // docs/grammar.md「配線」の表: 基底の状態の、組み込みの分類での match（by nullable）
-  // docs/ir.md「配線」: subject は { kind: "state", state }、classify は "nullable"
+  // main/docs/grammar.md「配線」の表: 基底の状態の、組み込みの分類での match（by nullable）
+  // plugins/language/docs/ir.md「配線」: subject は { kind: "state", state }、classify は "nullable"
   fn openTop()
   {
     match (token by nullable) {
@@ -111,7 +111,7 @@ namespace shop {
   }
 
   // 同じく by list。ケースは Empty / HasItems（MATCH-2）
-  // docs/check.md「計算」手順 0（配線）: 一部のアームにしかない効果（clearCart）は succ が unknown
+  // main/docs/check.md「計算」手順 0（配線）: 一部のアームにしかない効果（clearCart）は succ が unknown
   fn openCart()
   {
     match (carts by list) {
@@ -120,9 +120,9 @@ namespace shop {
     };
   }
 
-  // docs/grammar.md「配線」の表: 状態の分類での match。対象は書かない（分類の宣言が持つ）
-  // docs/ir.md「配線」: subject は { kind: "classify" }、classify は分類の FQN
-  // docs/types.md「式の型」: 状態の match も値の match と同じ決め方（none のアームがあれば optional）
+  // main/docs/grammar.md「配線」の表: 状態の分類での match。対象は書かない（分類の宣言が持つ）
+  // plugins/language/docs/ir.md「配線」: subject は { kind: "classify" }、classify は分類の FQN
+  // main/docs/types.md「式の型」: 状態の match も値の match と同じ決め方（none のアームがあれば optional）
   fn checkout(): Order?
     throws EmptyCart
   {

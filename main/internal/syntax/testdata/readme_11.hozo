@@ -1,8 +1,8 @@
 // 設計書 §11.2 ページとルーティング。
 // §11.1 の fetchMe / fetchOrders（`@redirectToLogin` / `@cache`）はスコープ外（決定 D791、D792）なので外した。
 // `status?: server.OrderStatus` は `status: server.OrderStatus?` に直し、
-// ユニオンのアームの中のフィールドの末尾に `;` を足した（docs/grammar.md「model」）。
-// `page: PosInt = 1` の既定値は外した（フィールドの既定値は書けない。docs/grammar.md「決めたこと」）。
+// ユニオンのアームの中のフィールドの末尾に `;` を足した（main/docs/grammar.md「model」）。
+// `page: PosInt = 1` の既定値は外した（フィールドの既定値は書けない。main/docs/grammar.md「決めたこと」）。
 
 namespace browser {
   model OrdersQuery { page: PosInt; status: server.OrderStatus?; }

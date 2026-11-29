@@ -1,4 +1,4 @@
-// CFG-7（docs/config.md「形」）: 名前空間の名前に使えない名前はない。hozo.toml のキーと同じ名前（out、language、
+// CFG-7（main/docs/config.md「形」）: 名前空間の名前に使えない名前はない。hozo.toml のキーと同じ名前（out、language、
 // plugins、emit、hozo）の名前空間も書ける（既定の hozo.toml）
 namespace a {
   fn f();

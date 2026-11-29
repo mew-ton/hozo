@@ -1,4 +1,4 @@
-// WIRE-12（docs/check.md「値の入れ物」）: 空で宣言した val には、値を入れる文か、集める文がある
+// WIRE-12（main/docs/check.md「値の入れ物」）: 空で宣言した val には、値を入れる文か、集める文がある
 namespace a {
   model M { id: string; }
   fn one(m: M): M;

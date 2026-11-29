@@ -11,7 +11,7 @@ import (
 )
 
 // matchGlob は "/" 区切りの相対パス name が glob pattern に合うかどうか。
-// セグメントごとに path.Match で比べ、"**" のセグメントは 0 個以上のセグメントに合う（docs/config.md「形」の
+// セグメントごとに path.Match で比べ、"**" のセグメントは 0 個以上のセグメントに合う（main/docs/config.md「形」の
 // `sources = ["**/*.hozo"]`）。pattern は "./" や余分な "/" を取り除いて比べる。
 func matchGlob(pattern, name string) bool {
 	return matchSegments(strings.Split(config.CleanRel(pattern), "/"), strings.Split(name, "/"))
@@ -47,7 +47,7 @@ func hasMeta(pattern string) bool {
 	return strings.ContainsAny(pattern, "*?[")
 }
 
-// excluder は除くディレクトリの集合（各単位の out と plugin_dirs。docs/config.md「形」）。
+// excluder は除くディレクトリの集合（各単位の out と plugin_dirs。main/docs/config.md「形」）。
 type excluder []string
 
 // excluded は rel（"/" 区切りの相対パス）が除くディレクトリの下にあるか。

@@ -1,4 +1,4 @@
-// DEC-12: 別名の別名、別名の引数が合わない（docs/check.md「デコレータ」）
+// DEC-12: 別名の別名、別名の引数が合わない（main/docs/check.md「デコレータ」）
 namespace a {
   decorator fn d(code: int);
   decorator a1 = d(1);

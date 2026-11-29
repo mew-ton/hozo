@@ -1,5 +1,5 @@
 // go-cli 自身の要求（決定 D807、D811）。名前空間 hozo.gocli。**持ち主は、このファイル**: go-cli が生成する CLI の骨組みの
-// 振る舞いは、ここのケースの説明が言う。go-cli のほかのことの持ち主は、docs/plugin-go-cli.md「この文書が決めること」が並べる。
+// 振る舞いは、ここのケースの説明が言う。go-cli のほかのことの持ち主は、plugins/go-cli/docs/plugin-go-cli.md「この文書が決めること」が並べる。
 //
 // plugins/go-cli/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/go-cli/internal/spec/goclitest の
 // Requirements と RunRequirements）を作る。満たすのは、go-cli の単体テスト（plugins/go-cli/internal/gocli/requirements_test.go）。
@@ -12,10 +12,10 @@
  * デコレータの引数だけから作り、どの型でも同じ形（同じ補助の呼び出し）にする。値を取らないフラグかどうか、文字列の読み方は、
  * 共通の補助が、実行時に決める（Requirement.CommandFunctions）。値が与えられなかったときの扱い（誤りにする、決まった値を入れる）は、
  * デコレータ（@cli.required、@cli.default）が言う（Requirement.Arguments）。型は、書いたものが食い違っていないかを確かめるのにだけ
- * 使う（docs/plugin-go-cli.md「対象」）。
+ * 使う（plugins/go-cli/docs/plugin-go-cli.md「対象」）。
  *
  * N のパッケージと、その型とメソッドの名前と形は、plugins/go/golang（docs/packages.md「plugins/go/golang（外へ出す）」）で求める。基底の規則は、
- * ここに書き写さない（docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+ * ここに書き写さない（plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
  */
 namespace hozo.gocli {
   /** 要求: 生成した CLI の骨組みの形と振る舞い */

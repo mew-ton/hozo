@@ -9,7 +9,7 @@ import (
 )
 
 // Rendered は表示する形にした診断一件: 位置を 1 始まりの行と列に直し、重さを名前にしたもの。
-// JSON にすると docs/diagnostics.md「表示」の json の diagnostics の要素になる（位置のないものは start / end を省き、
+// JSON にすると main/docs/diagnostics.md「表示」の json の diagnostics の要素になる（位置のないものは start / end を省き、
 // ファイルもなければ file も省く。related と data は、なければ省く）。
 //
 // 表示（text と json）はこの形の上にだけ書く。FileSet を持つ側（WriteText / WriteJSON）は [Render] でこの形にし、
@@ -25,7 +25,7 @@ type Rendered struct {
 	Data     map[string]any    `json:"data,omitempty"`
 }
 
-// RenderedPos は表示する位置（1 始まりの行と、コードポイントで数えた 1 始まりの列。docs/diagnostics.md「位置」）。
+// RenderedPos は表示する位置（1 始まりの行と、コードポイントで数えた 1 始まりの列。main/docs/diagnostics.md「位置」）。
 type RenderedPos struct {
 	Line int `json:"line"`
 	Col  int `json:"col"`
@@ -39,7 +39,7 @@ type RenderedRelated struct {
 	Message string      `json:"message"`
 }
 
-// Report は docs/diagnostics.md「表示」の json の全体: 診断の一覧と件数。
+// Report は main/docs/diagnostics.md「表示」の json の全体: 診断の一覧と件数。
 type Report struct {
 	Diagnostics []Rendered `json:"diagnostics"`
 	Errors      int        `json:"errors"`
@@ -94,12 +94,12 @@ func CountRendered(diags []Rendered) (errors, warnings int) {
 	return errors, warnings
 }
 
-// WriteText は docs/diagnostics.md「表示」の text の形で書く（[Render] して [WriteRenderedText]）。
+// WriteText は main/docs/diagnostics.md「表示」の text の形で書く（[Render] して [WriteRenderedText]）。
 func WriteText(w io.Writer, diags []Diagnostic, fs *source.FileSet) error {
 	return WriteRenderedText(w, Render(diags, fs))
 }
 
-// WriteRenderedText は docs/diagnostics.md「表示」の text の形で書く。
+// WriteRenderedText は main/docs/diagnostics.md「表示」の text の形で書く。
 //
 //	ファイル:行:列: 重さ[コード]: メッセージ
 //	  ファイル:行:列: note: 関連のメッセージ
@@ -141,7 +141,7 @@ func plural(n int, unit string) string {
 	return fmt.Sprintf("%d %ss", n, unit)
 }
 
-// WriteJSON は docs/diagnostics.md「表示」の json の形で書く（[Render] して [NewReport]）。
+// WriteJSON は main/docs/diagnostics.md「表示」の json の形で書く（[Render] して [NewReport]）。
 // 位置のないものは start / end を省き、ファイルもなければ file も省く。
 func WriteJSON(w io.Writer, diags []Diagnostic, fs *source.FileSet) error {
 	enc := json.NewEncoder(w)

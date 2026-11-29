@@ -1,4 +1,4 @@
-// DEC-7（docs/types.md「デコレータの引数」）: ユニオンへの ref の引数に、メンバーでない例外を渡した
+// DEC-7（main/docs/types.md「デコレータの引数」）: ユニオンへの ref の引数に、メンバーでない例外を渡した
 namespace a {
   exception E;
   exception F;

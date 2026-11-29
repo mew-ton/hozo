@@ -1,4 +1,4 @@
-// MATCH-9: else のアームが受けるケースが一つもない（docs/check.md「classify / match」「アームが受けるケース」）。位置は else のアーム
+// MATCH-9: else のアームが受けるケースが一つもない（main/docs/check.md「classify / match」「アームが受けるケース」）。位置は else のアーム
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

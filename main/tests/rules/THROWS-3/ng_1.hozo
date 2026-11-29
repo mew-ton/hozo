@@ -1,4 +1,4 @@
-// THROWS-3（docs/check.md「throws」「never を返す op」）: never を返す op は、引数を持たない例外をちょうど一つ投げる葉で、
+// THROWS-3（main/docs/check.md「throws」「never を返す op」）: never を返す op は、引数を持たない例外をちょうど一つ投げる葉で、
 // 引数も、reads / effects を運ぶデコレータも、catches を持つデコレータも持たない。満たさない条件ごとに一つ
 namespace a {
   model Detail { reason: string; }

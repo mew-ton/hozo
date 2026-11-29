@@ -1,4 +1,4 @@
-// STATE-6（docs/check.md「直に呼ぶ組み込みの効果」）: 直に呼べるのは、list の post、nullable の post / put / delete、single の put。
+// STATE-6（main/docs/check.md「直に呼ぶ組み込みの効果」）: 直に呼べるのは、list の post、nullable の post / put / delete、single の put。
 // list の行を書き換える、消すには、名前を付けた effect を宣言して呼ぶ（どの列かは、その宣言の実装が決める）
 namespace a {
   model M { id: string; }

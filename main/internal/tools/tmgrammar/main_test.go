@@ -49,8 +49,8 @@ func TestDeterministic(t *testing.T) {
 }
 
 // TestKeywordsCovered は token.Keywords の予約語が、生成した予約語のパターン（repository の keywords.*）のちょうど一つに
-// 現れ、予約語でない語が混ざらないことを確かめる。どの生成規則も使わない予約語 default（docs/grammar.md「予約語」）だけは、
-// どのパターンにも現れない（予約語として塗らない。docs/editors.md「TextMate の文法」）。
+// 現れ、予約語でない語が混ざらないことを確かめる。どの生成規則も使わない予約語 default（main/docs/grammar.md「予約語」）だけは、
+// どのパターンにも現れない（予約語として塗らない。editors/vscode/docs/editors.md「TextMate の文法」）。
 func TestKeywordsCovered(t *testing.T) {
 	data, err := Generate()
 	if err != nil {
@@ -87,7 +87,7 @@ func TestKeywordsCovered(t *testing.T) {
 		}
 	}
 	if groups != 4 {
-		t.Errorf("予約語のパターンは docs/editors.md の表の 4 行のはずが %d", groups)
+		t.Errorf("予約語のパターンは editors/vscode/docs/editors.md の表の 4 行のはずが %d", groups)
 	}
 	for w := range token.Keywords {
 		want := 1
@@ -99,7 +99,7 @@ func TestKeywordsCovered(t *testing.T) {
 		}
 	}
 	if _, reserved := token.Keywords["condition"]; reserved || count["condition"] != 0 {
-		t.Errorf("condition は予約語ではない（docs/grammar.md「予約語」）のに、予約語の表かパターンにある")
+		t.Errorf("condition は予約語ではない（main/docs/grammar.md「予約語」）のに、予約語の表かパターンにある")
 	}
 	for w := range count {
 		if _, ok := token.Keywords[w]; !ok {
@@ -107,7 +107,7 @@ func TestKeywordsCovered(t *testing.T) {
 		}
 	}
 
-	// docs/editors.md「TextMate の文法」の表の対応。
+	// editors/vscode/docs/editors.md「TextMate の文法」の表の対応。
 	wantScope := map[string]string{
 		"namespace": "keyword.declaration.hozo",
 		"bind":      "keyword.declaration.hozo",
@@ -134,9 +134,9 @@ func TestKeywordsCovered(t *testing.T) {
 	}
 }
 
-// TestCoreTypesOnlyInTypePositions は、核の型と形の名前（docs/grammar.md「予約語」の 14 語。予約語ではない）が、
+// TestCoreTypesOnlyInTypePositions は、核の型と形の名前（main/docs/grammar.md「予約語」の 14 語。予約語ではない）が、
 // 予約語のパターンに入らず、型の位置の規則（#type）からだけ引かれる、専用のパターンにあることを確かめる
-// （docs/editors.md「TextMate の文法」）。
+// （editors/vscode/docs/editors.md「TextMate の文法」）。
 func TestCoreTypesOnlyInTypePositions(t *testing.T) {
 	for _, g := range KeywordGroups() {
 		for _, w := range g.Words {
@@ -168,7 +168,7 @@ func TestCoreTypesOnlyInTypePositions(t *testing.T) {
 }
 
 // TestContextualNotReserved は文脈キーワードが予約語のパターンに入らないことを確かめる
-// （docs/grammar.md「予約語」の二つ目の表。位置の規則でだけ色を付ける）。
+// （main/docs/grammar.md「予約語」の二つ目の表。位置の規則でだけ色を付ける）。
 func TestContextualNotReserved(t *testing.T) {
 	for _, g := range KeywordGroups() {
 		for _, w := range g.Words {

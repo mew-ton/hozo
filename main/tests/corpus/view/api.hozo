@@ -6,7 +6,7 @@ namespace api {
   scalar UserId extends string;
   /** ログインセッションのトークン */
   scalar Token extends string;
-  // docs/ir.md「型」: scalar の base が別の scalar への ref
+  // plugins/language/docs/ir.md「型」: scalar の base が別の scalar への ref
   scalar AdminToken extends Token;
 
   model User {
@@ -15,15 +15,15 @@ namespace api {
     /** 表に出さない */
     secret: string;
     hash: string;
-    // docs/ir.md「正規化」: `T??` は `T?`（optional は入れ子にしない）
+    // plugins/language/docs/ir.md「正規化」: `T??` は `T?`（optional は入れ子にしない）
     nick: string??;
-    // docs/ir.md「型」: array
+    // plugins/language/docs/ir.md「型」: array
     tags: string[];
     attrs: Attrs;
   }
-  // docs/ir.md「model / scalar / union」: インデックスの model（Model.index。fields は空）
+  // plugins/language/docs/ir.md「model / scalar / union」: インデックスの model（Model.index。fields は空）
   model Attrs { [name: string]: string[]; }
-  // docs/ir.md「正規化」: `model D extends B { override a: never; ... }` は fields を展開し extends に記録
+  // plugins/language/docs/ir.md「正規化」: `model D extends B { override a: never; ... }` は fields を展開し extends に記録
   model PublicUser extends User {
     override secret: never;
     override hash: never;
@@ -34,7 +34,7 @@ namespace api {
   @db.table state users: list<User>;
   @db.table state sessions: list<Session>;
 
-  // docs/ir.md「state / exception / effect」: 引数を持つ例外（運ぶ値は params）。値を運ばない例外の params は []
+  // plugins/language/docs/ir.md「state / exception / effect」: 引数を持つ例外（運ぶ値は params）。値を運ばない例外の params は []
   /**
    * 入力が不正
    *
@@ -51,11 +51,11 @@ namespace api {
   /** 応答が返らない */
   exception Timeout;
 
-  // docs/ir.md「正規化」: ユニオンのメンバー（set）。throws に書けば例外の FQN に展開。メンバーにユニオンがあれば平らに展開
+  // plugins/language/docs/ir.md「正規化」: ユニオンのメンバー（set）。throws に書けば例外の FQN に展開。メンバーにユニオンがあれば平らに展開
   union ClientError { Unauthorized; NotFound; }
   union AnyError { ClientError; Timeout; }
 
-  // docs/ir.md「state / exception / effect」: 効果の params（受け取る値）
+  // plugins/language/docs/ir.md「state / exception / effect」: 効果の params（受け取る値）
   /** セッションを作る */
   effect fn createSession(session: Session): effects sessions.post;
   /** セッションを消す */
@@ -63,7 +63,7 @@ namespace api {
   /** 最終アクセスを更新する */
   effect fn touchUser(id: UserId): effects users.put;
 
-  // docs/ir.md「read」: read の宣言（params、returns、state）。docs/grammar.md「decorator の宣言」: 対象 read と @repeatable
+  // plugins/language/docs/ir.md「read」: read の宣言（params、returns、state）。main/docs/grammar.md「decorator の宣言」: 対象 read と @repeatable
   /**
    * 識別子が同じユーザー
    *
@@ -77,13 +77,13 @@ namespace api {
   @db.where("kind", "web")
   read fn sessionsOf(userId: UserId): Session[] reads sessions;
 
-  // docs/check.md「計算」手順 i の outer throws（DEC-10）: fn の外で起きる例外は、境界の外（web）から見たときだけ Sig に入る
+  // main/docs/check.md「計算」手順 i の outer throws（DEC-10）: fn の外で起きる例外は、境界の外（web）から見たときだけ Sig に入る
   /** ネットワーク越しに呼ぶ */
   @entry
   decorator fn remote(): outer throws Timeout;
   decorator fn requiresAuth(): throws Unauthorized prevents effects;
 
-  // docs/check.md「bind」4: web.token の位置は model の中の Token?（path ["in", "token"]）。id は呼び出し側が渡す
+  // main/docs/check.md「bind」4: web.token の位置は model の中の Token?（path ["in", "token"]）。id は呼び出し側が渡す
   model GetUserInput { token: Token?; id: UserId; }
 
   /**
@@ -91,7 +91,7 @@ namespace api {
    *
    * @param in 認証と識別子
    * @throws NotFound 識別子のユーザーがいない
-   * @throws Timeout 応答が返らない（external の例外も @throws に書ける。docs/check.md DOC-1）
+   * @throws Timeout 応答が返らない（external の例外も @throws に書ける。main/docs/check.md DOC-1）
    * @see PublicUser
    */
   @remote
@@ -102,11 +102,11 @@ namespace api {
   model Credentials { name: string; password: string; }
   model LoginInput { creds: Credentials; remember: boolean?; }
 
-  // docs/check.md「葉の op」: 葉は状態に触れない（reads / effects の節を書けない）。throws は書ける
+  // main/docs/check.md「葉の op」: 葉は状態に触れない（reads / effects の節を書けない）。throws は書ける
   fn issue(in: LoginInput): Session throws Invalid;
   fn verify(id: UserId): throws ClientError;
 
-  // docs/check.md「配線からの呼び出し」: 効果の呼び出し。docs/check.md「計算」手順 0（配線）: 上の行の issue が Invalid を
+  // main/docs/check.md「配線からの呼び出し」: 効果の呼び出し。main/docs/check.md「計算」手順 0（配線）: 上の行の issue が Invalid を
   // 投げるとき、下の行の createSession は prevented（書いた relations は計算と照合する。REL-4）
   @remote
   export fn login(in: LoginInput): Session
@@ -118,7 +118,7 @@ namespace api {
     return session;
   }
 
-  // docs/check.md「bind」4: 引数そのものが位置（path ["token"]）。web から見た params は空になる
+  // main/docs/check.md「bind」4: 引数そのものが位置（path ["token"]）。web から見た params は空になる
   @remote
   export fn logout(token: Token?):
     effects deleteSession
@@ -126,8 +126,8 @@ namespace api {
     deleteSession(token);
   }
 
-  // docs/check.md「計算」手順 0（配線）: ユニオンを展開した E。上の行の touchUser は、下の行の verify の例外のとき kept。
-  // docs/ir.md「正規化」の `throws A, B にユニオン`
+  // main/docs/check.md「計算」手順 0（配線）: ユニオンを展開した E。上の行の touchUser は、下の行の verify の例外のとき kept。
+  // plugins/language/docs/ir.md「正規化」の `throws A, B にユニオン`
   export fn touch(id: UserId):
     effects touchUser
     throws ClientError keeps effects
@@ -136,17 +136,17 @@ namespace api {
     verify(id);
   }
 
-  // ---- docs/ir.md「版」の 0.3 で足した形 ----
+  // ---- plugins/language/docs/ir.md「版」の 0.3 で足した形 ----
 
-  // docs/ir.md「正規化」: 形の語（どの型の位置でも）は array / optional / そのままの型。`nullable<T?>` は optional(T)
+  // plugins/language/docs/ir.md「正規化」: 形の語（どの型の位置でも）は array / optional / そのままの型。`nullable<T?>` は optional(T)
   model Shapes { ids: list<UserId>; nick: nullable<string>; one: single<Token>; twice: nullable<string?>; }
-  // docs/ir.md「正規化」: `state s: T;` は type に正規化した型を置き、shape と element をそこから決める
+  // plugins/language/docs/ir.md「正規化」: `state s: T;` は type に正規化した型を置き、shape と element をそこから決める
   state current: Token?;
   state motd: string;
 
   /** 管理者の識別子 */
   scalar AdminId extends UserId;
-  // docs/ir.md「正規化」: `model D extends B { override a: never; override b: T; c: U; }`。fields は B の並びのまま
+  // plugins/language/docs/ir.md「正規化」: `model D extends B { override a: never; override b: T; c: U; }`。fields は B の並びのまま
   // Override を当て、足したフィールドは末尾。override したフィールドの説明は override に書いたもの（なければなし）
   /** 管理者 */
   model Admin extends User {
@@ -158,9 +158,9 @@ namespace api {
     level: int;
   }
 
-  // docs/ir.md「正規化」: `export fn f()` は exported。`reads a, b`、複数の reads は ReadRef の列一つ（直に書いた状態は direct、
+  // plugins/language/docs/ir.md「正規化」: `export fn f()` は exported。`reads a, b`、複数の reads は ReadRef の列一つ（直に書いた状態は direct、
   // read の名前は named。重複は最初の出現に寄せる）
-  // docs/check.md「reads」: 配線の R は、呼んだ read の宛先の状態（行の順）。書いた reads は、計算した読む状態に足される（照合は、しない）
+  // main/docs/check.md「reads」: 配線の R は、呼んだ read の宛先の状態（行の順）。書いた reads は、計算した読む状態に足される（照合は、しない）
   fn whenLive(user: User?, live: Session[]): User?;
   /** 識別子からユーザーを引く */
   export fn findUser(id: UserId): User? reads users, sessionsOf reads users {
@@ -168,25 +168,25 @@ namespace api {
     val live = sessionsOf(id);
     return whenLive(user, live);
   }
-  // docs/ir.md「型」: never は Op.returns にだけ現れる。docs/check.md「純粋」: throws は純粋さを変えない
+  // plugins/language/docs/ir.md「型」: never は Op.returns にだけ現れる。main/docs/check.md「純粋」: throws は純粋さを変えない
   fn unauthorized(): never throws Unauthorized;
-  // docs/check.md「純粋」: デコレータがなく、状態を読まず、効果を持たない
+  // main/docs/check.md「純粋」: デコレータがなく、状態を読まず、効果を持たない
   fn nameOf(user: User): string;
 
-  // docs/ir.md「classify」: op の分類。docs/ir.md「正規化」: ケースの `X as T`（X が型か op なら state を持たない）
-  // docs/check.md「ケースの判定」: 型で決まる分類（presence）
+  // plugins/language/docs/ir.md「classify」: op の分類。plugins/language/docs/ir.md「正規化」: ケースの `X as T`（X が型か op なら state を持たない）
+  // main/docs/check.md「ケースの判定」: 型で決まる分類（presence）
   classify Lookup of findUser {
     Found: findUser as User;
     Missing: findUser as else;
   }
-  // docs/ir.md「正規化」: ケースの `X as T` の X が状態なら、state にその FQN
+  // plugins/language/docs/ir.md「正規化」: ケースの `X as T` の X が状態なら、state にその FQN
   classify SignedIn of current {
     Yes: current as Token;
     No: current as else;
   }
 
-  // docs/ir.md「配線」: アームの narrowed（as のケースでは書いた型）、本体の throw。else のアームの cases は、それが受けるケース
-  // docs/check.md「計算」手順 0: アームの throw は、例外がそれだけの呼び出し。docs/check.md「reads」: 呼び出し先の R が伝わる
+  // plugins/language/docs/ir.md「配線」: アームの narrowed（as のケースでは書いた型）、本体の throw。else のアームの cases は、それが受けるケース
+  // main/docs/check.md「計算」手順 0: アームの throw は、例外がそれだけの呼び出し。main/docs/check.md「reads」: 呼び出し先の R が伝わる
   fn currentName(id: UserId): string
     throws NotFound
   {
@@ -197,8 +197,8 @@ namespace api {
     };
   }
 
-  // docs/ir.md「正規化」: 配線の値の位置の状態の名前は Atom の state（match の対象、アームの本体の値）。アームの none は body の none
-  // docs/check.md「reads」: match の対象と Atom が参照する状態
+  // plugins/language/docs/ir.md「正規化」: 配線の値の位置の状態の名前は Atom の state（match の対象、アームの本体の値）。アームの none は body の none
+  // main/docs/check.md「reads」: match の対象と Atom が参照する状態
   fn tokenOrNone(): Token?
   {
     return match (current by nullable) {
@@ -207,13 +207,13 @@ namespace api {
     };
   }
 
-  // docs/ir.md「正規化」: 修飾して書いた状態の名前も Atom の state
+  // plugins/language/docs/ir.md「正規化」: 修飾して書いた状態の名前も Atom の state
   fn greeting(): string
   {
     return api.motd;
   }
 
-  // docs/ir.md「配線」: 状態の分類での match の narrowed は state を持つ。「返らない」アーム（never を返す op の呼び出し）
+  // plugins/language/docs/ir.md「配線」: 状態の分類での match の narrowed は state を持つ。「返らない」アーム（never を返す op の呼び出し）
   fn guard(): Token
     throws Unauthorized
   {
@@ -223,27 +223,27 @@ namespace api {
     };
   }
 
-  // ---- docs/ir.md「版」の 0.5 で足した形 ----
+  // ---- plugins/language/docs/ir.md「版」の 0.5 で足した形 ----
 
-  // docs/ir.md「decorator」: reads / effects の節（引数名は `$param:名前`。効果のユニオンは展開）、残りの引数（Param.rest）、
-  // 対象 effect。docs/grammar.md「識別子」: 予約語のデコレータ名（宣言、適用、別名の先、@see）
+  // plugins/language/docs/ir.md「decorator」: reads / effects の節（引数名は `$param:名前`。効果のユニオンは展開）、残りの引数（Param.rest）、
+  // 対象 effect。main/docs/grammar.md「識別子」: 予約語のデコレータ名（宣言、適用、別名の先、@see）
   /** 表から、列が引数の値と同じ一行を引く */
   decorator fn find(table: any state, column: string?): reads table;
   /** 並べた効果を、書いた順に行う */
   decorator fn effects(...targets: any effect): effects targets reads sessions;
   /** この効果が書く表 */
   decorator into(table: any state) for effect;
-  // docs/ir.md「正規化」: 名前付きデコレータの固定した引数も、残りの引数は list の Arg 一つ
+  // plugins/language/docs/ir.md「正規化」: 名前付きデコレータの固定した引数も、残りの引数は list の Arg 一つ
   decorator both = effects(createSession, Cleanup);
 
-  // docs/ir.md「decorator」の targets の effect: 効果の宣言の decorators
+  // plugins/language/docs/ir.md「decorator」の targets の effect: 効果の宣言の decorators
   /** 名前を変える */
   @into(users)
   effect fn renameUser(id: UserId, name: string): effects users.put;
   union Cleanup { deleteSession; renameUser; }
 
-  // docs/ir.md「正規化」: op に付いたデコレータの reads / effects の節は Op.carried（Op.reads / Op.effects には足さない）
-  // docs/check.md「デコレータが運ぶ reads と effects」: 葉の op が直に読む状態は、Op.carried.reads の要素の状態
+  // plugins/language/docs/ir.md「正規化」: op に付いたデコレータの reads / effects の節は Op.carried（Op.reads / Op.effects には足さない）
+  // main/docs/check.md「デコレータが運ぶ reads と effects」: 葉の op が直に読む状態は、Op.carried.reads の要素の状態
   /**
    * 名前からユーザーを引く。
    *
@@ -252,8 +252,8 @@ namespace api {
    */
   @find(users, "name")
   export fn findByName(name: string): User?;
-  // docs/ir.md「正規化」: 残りの引数に渡した値は list の Arg 一つ（一つずつ ref か refs）
-  // docs/check.md「計算」手順 0（葉）: F は運ばれた効果、rel は op の throws の relations
+  // plugins/language/docs/ir.md「正規化」: 残りの引数に渡した値は list の Arg 一つ（一つずつ ref か refs）
+  // main/docs/check.md「計算」手順 0（葉）: F は運ばれた効果、rel は op の throws の relations
   @effects(createSession, deleteSession | renameUser)
   export fn rotate(id: UserId, name: string):
     throws Invalid prevents effects;
@@ -263,7 +263,7 @@ namespace api {
   @both
   fn viaAlias(session: Session);
 
-  // docs/check.md「計算」手順 0（配線）と「reads」: 運ばれた効果と状態は、op が書いたものと同じに呼び出し元へ伝わる
+  // main/docs/check.md「計算」手順 0（配線）と「reads」: 運ばれた効果と状態は、op が書いたものと同じに呼び出し元へ伝わる
   fn renew(id: UserId, name: string): User?
     throws Invalid
   {
@@ -271,7 +271,7 @@ namespace api {
     return findByName(name);
   }
 
-  // docs/check.md「デコレータが運ぶ reads と effects」と「計算」手順 0（配線）の「運ばれた効果」: 運ぶ節を持つデコレータは、
+  // main/docs/check.md「デコレータが運ぶ reads と effects」と「計算」手順 0（配線）の「運ばれた効果」: 運ぶ節を持つデコレータは、
   // 配線の op にも付けられる。運ばれたもの（Op.carried）は、本体が行き着くものの後ろに並ぶ。本体も行き着く効果（renameUser）は
   // 位置を変えず、rel は、本体から決めた状態（prevented）と、デコレータの分（関係を書いていないので unknown）が違うので unknown
   @find(motd)
@@ -301,11 +301,11 @@ namespace api {
     return renewDeclared(id, name);
   }
 
-  // ---- docs/ir.md「版」の 0.6 で足した形 ----
+  // ---- plugins/language/docs/ir.md「版」の 0.6 で足した形 ----
 
-  // docs/ir.md「正規化」: 配線の呼び出しの callee（read、効果の宣言、直に呼ぶ組み込みの効果）、`throw E(a, b)` の args
-  // docs/check.md「直に呼ぶ組み込みの効果」: nullable の post / put は要素の型の値一つ、delete は引数なし。list の post も値一つ
-  // docs/check.md「節に書く要素」: 直に呼んだ効果は direct で、同じ宛先の宣言（createSession）とは別の効果
+  // plugins/language/docs/ir.md「正規化」: 配線の呼び出しの callee（read、効果の宣言、直に呼ぶ組み込みの効果）、`throw E(a, b)` の args
+  // main/docs/check.md「直に呼ぶ組み込みの効果」: nullable の post / put は要素の型の値一つ、delete は引数なし。list の post も値一つ
+  // main/docs/check.md「節に書く要素」: 直に呼んだ効果は direct で、同じ宛先の宣言（createSession）とは別の効果
   classify Strength of Credentials { Weak; Strong; }
   fn mint(user: User): Token;
   fn sessionOf(user: User, token: Token): Session;
@@ -336,10 +336,10 @@ namespace api {
     return token;
   }
 
-  // ---- docs/ir.md「版」の 0.7 で足した形 ----
+  // ---- plugins/language/docs/ir.md「版」の 0.7 で足した形 ----
 
-  // docs/ir.md「classify」: 残りのケース（`対象 as else`）は、ほかのケースと同じに cases に入り、as の by は else
-  // docs/check.md「残りのケース」: presence の残りは、値がないとき。docs/types.md「残りのケースでの対象の型」: 対象の型のまま
+  // plugins/language/docs/ir.md「classify」: 残りのケース（`対象 as else`）は、ほかのケースと同じに cases に入り、as の by は else
+  // main/docs/check.md「残りのケース」: presence の残りは、値がないとき。main/docs/types.md「残りのケースでの対象の型」: 対象の型のまま
   classify Membership of findUser {
     Member: findUser as User;
     Stranger: findUser as else;
@@ -349,13 +349,13 @@ namespace api {
     Brief: string;
     Whole: User;
   }
-  // docs/check.md「残りのケース」: variant の残りは、ほかのケースが書いていない型のアーム。
-  // docs/types.md「残りのケースでの対象の型」: 残りのアームがちょうど一つなら、そのアームの型
+  // main/docs/check.md「残りのケース」: variant の残りは、ほかのケースが書いていない型のアーム。
+  // main/docs/types.md「残りのケースでの対象の型」: 残りのアームがちょうど一つなら、そのアームの型
   classify Detail of Shown {
     Short: Shown as string;
     Full: Shown as else;
   }
-  // docs/ir.md「配線」: 残りのケースのアームも、名前で書ける。narrowed は、対象の型が外と違うアームにだけ出る
+  // plugins/language/docs/ir.md「配線」: 残りのケースのアームも、名前で書ける。narrowed は、対象の型が外と違うアームにだけ出る
   fn memberName(id: UserId): string
     throws NotFound
   {
@@ -373,16 +373,16 @@ namespace api {
     };
   }
 
-  // ---- docs/ir.md「版」の 0.8 で足した形 ----
+  // ---- plugins/language/docs/ir.md「版」の 0.8 で足した形 ----
 
-  // docs/check.md「閉じた分類」「ケースの判定」: 残りのケースを書かない分類も、型で決まる。値がない側は、どのケースでもない
+  // main/docs/check.md「閉じた分類」「ケースの判定」: 残りのケースを書かない分類も、型で決まる。値がない側は、どのケースでもない
   classify Arrival of findUser {
     Arrived: findUser as User;
   }
   /** ユーザーの、いまの使われ方 */
   classify Standing of User { Fresh; Active; Idle; Dormant; Closed; }
-  // docs/ir.md「配線」: else のアームの cases は、ほかのアームが並べなかったケース（分類の宣言の順）で、else は true。
-  // docs/types.md「アームの中の対象の型」の 1: 受けるケースが二つ以上の else のアームでは、対象は絞り込まれない
+  // plugins/language/docs/ir.md「配線」: else のアームの cases は、ほかのアームが並べなかったケース（分類の宣言の順）で、else は true。
+  // main/docs/types.md「アームの中の対象の型」の 1: 受けるケースが二つ以上の else のアームでは、対象は絞り込まれない
   fn standingName(user: User): string
     throws NotFound
   {
@@ -410,7 +410,7 @@ namespace api {
       else     => nameOf(user);
     };
   }
-  // ケースが一つの分類での match。値がないことは、分類の誤り（docs/check.md「閉じた分類」）で、throws には現れない
+  // ケースが一つの分類での match。値がないことは、分類の誤り（main/docs/check.md「閉じた分類」）で、throws には現れない
   fn onlyArrived(id: UserId): string
   {
     val user = findUser(id);
@@ -419,9 +419,9 @@ namespace api {
     };
   }
 
-  // ---- docs/ir.md「版」の 0.9 で足した形 ----
+  // ---- plugins/language/docs/ir.md「版」の 0.9 で足した形 ----
 
-  // docs/check.md「ない側のケース」: T? を対象にした分類の、値がない側。Fresh か Lapsed かは述語、Unknown は型で決まる
+  // main/docs/check.md「ない側のケース」: T? を対象にした分類の、値がない側。Fresh か Lapsed かは述語、Unknown は型で決まる
   /** ユーザーの、登録の状態 */
   classify Enrolment of User? {
     Fresh: User? as User;
@@ -429,7 +429,7 @@ namespace api {
     /** いない */
     Unknown: User? as none;
   }
-  // docs/check.md「行の遷移」: 効果が、受け取った行の状態をどう変えるか。書き込む状態と操作は、今までどおり、宛先（effects の後ろ）
+  // main/docs/check.md「行の遷移」: 効果が、受け取った行の状態をどう変えるか。書き込む状態と操作は、今までどおり、宛先（effects の後ろ）
   /** ユーザーを足す。Fresh で入る */
   effect fn enrol(user: User): effects users.post as Standing.Fresh;
   /** ユーザーを休ませる */
@@ -440,7 +440,7 @@ namespace api {
   effect fn amend(user: User on Standing.Idle): effects users.put as else;
   /** ユーザーを消す。消せるのは、登録が切れたユーザーだけ */
   effect fn forget(user: User on Enrolment.Lapsed): effects users.delete as Enrolment.Unknown;
-  // docs/check.md「行の遷移」の「呼ぶ側の検査」: 前のケースを並べた効果は、そのケースを受けるアームの中で呼ぶ
+  // main/docs/check.md「行の遷移」の「呼ぶ側の検査」: 前のケースを並べた効果は、そのケースを受けるアームの中で呼ぶ
   fn restUser(user: User, now: datetime)
   {
     match (user by Standing) {

@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// TestWrittenThrows は、配線の op に書いた throws の節（docs/check.md「状態に触れるもの」の「節に書く要素」、「throws」の THROWS-4）:
+// TestWrittenThrows は、配線の op に書いた throws の節（main/docs/check.md「状態に触れるもの」の「節に書く要素」、「throws」の THROWS-4）:
 // 節に書いた例外は、計算した例外（呼び出し先の例外から、デコレータが吸収したものを除き、足したものを加えたもの）に、足される。
 // 計算した例外を、節に書いていなくても、節に、本体から出ない例外を書いていても、診断は出ない。
 func TestWrittenThrows(t *testing.T) {
@@ -54,7 +54,7 @@ func TestWrittenThrows(t *testing.T) {
 		wantCodes(t, Check(p, cfgFor("server")))
 		wantStrings(t, "E", sigOf(t, p, "server.w").Exceptions, []string{"server.X", "server.Z"})
 	})
-	t.Run("outer throws are not added inside (docs/check.md「throws」)", func(t *testing.T) {
+	t.Run("outer throws are not added inside (main/docs/check.md「throws」)", func(t *testing.T) {
 		// デコレータの outer throws は Sig(O, ns(O)) に入らない（DEC-10）。本体から出る Z は、節に書いていなくても、E に入る
 		w := wire("server.w", nil, nil, cs(call("server.a")), cs(call("server.b")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
@@ -120,10 +120,10 @@ func TestRel4(t *testing.T) {
 	wantNoCode(t, Check(mk(throws([]string{"server.X"}), "server.a", "server.b"), cfgFor("server")), "REL-4")
 }
 
-// TestWrittenEffects は、配線の op に書いた effects の節（docs/check.md「Sig(O, v)」の手順 0 の「節に書いた効果」）: 本体が行き着く
+// TestWrittenEffects は、配線の op に書いた effects の節（main/docs/check.md「Sig(O, v)」の手順 0 の「節に書いた効果」）: 本体が行き着く
 // 効果を、書いていなくてよく、本体が行き着かない効果を書けば、F の末尾に足される。足した効果の rel は、葉と同じに、
 // throws の relations から決まり、succ は kept。本体が、もう行き着いている効果を書いても、何も変わらない。
-// 本体も、呼ぶ先も、デコレータも行わない効果を書けば、EFF-4（warning。docs/check.md「状態と効果」）: 行き着いている効果と、
+// 本体も、呼ぶ先も、デコレータも行わない効果を書けば、EFF-4（warning。main/docs/check.md「状態と効果」）: 行き着いている効果と、
 // halts の効果を書いても、出ない。
 func TestWrittenEffects(t *testing.T) {
 	a := leaf("server.a", nil)
@@ -210,7 +210,7 @@ func TestState2(t *testing.T) {
 }
 
 // TestDec6 は DEC-6（catches と throws に同じ例外）。別名の宣言は対象外。outer throws だけを持つ宣言、節のない入口の宣言に、
-// 診断は出ない（DEC-14 は、欠番: docs/check.md「デコレータ」）。
+// 診断は出ない（DEC-14 は、欠番: main/docs/check.md「デコレータ」）。
 func TestDec6(t *testing.T) {
 	same := decorator("server.same")
 	same.Catches = []ir.CatchesClause{catches(ir.Recovers, "", "server.X")}
@@ -255,7 +255,7 @@ func TestDoc1Throws(t *testing.T) {
 	}
 }
 
-// TestCfg13 は docs/config.md「単位の対象」（CFG-13。診断なし）: どの単位の対象でもない名前空間（グローバルを含む）は
+// TestCfg13 は main/docs/config.md「単位の対象」（CFG-13。診断なし）: どの単位の対象でもない名前空間（グローバルを含む）は
 // 出力しないだけで、state や op を持っていても診断は出ない。語彙も対象外。
 func TestCfg13(t *testing.T) {
 	// 単位の対象でない名前空間は、state や op を持っていても診断なし（対象の名前空間と並んでいても、単位が一つもなくても）
@@ -269,7 +269,7 @@ func TestCfg13(t *testing.T) {
 }
 
 // TestCfg10 は CFG-10（.hozo にも語彙のファイルにもない名前空間を単位の namespace に書いた）。語彙の名前空間と、
-// state も op も持たない型だけの名前空間は、単位の namespace に書ける（CFG-8 は欠番。docs/config.md「単位の対象」）。
+// state も op も持たない型だけの名前空間は、単位の namespace に書ける（CFG-8 は欠番。main/docs/config.md「単位の対象」）。
 func TestCfg10(t *testing.T) {
 	p := program(nil,
 		httpVocab(),
@@ -289,7 +289,7 @@ func TestCfg10(t *testing.T) {
 	wantCodes(t, Check(p, cfgFor("http", "server", "server.admin", "types")))
 }
 
-// TestCfg22 は CFG-22（docs/config.md「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
+// TestCfg22 は CFG-22（main/docs/config.md「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
 // 表の行（何を数えるか）ごとに一つ。
 func TestCfg22(t *testing.T) {
 	const T = "types.T"

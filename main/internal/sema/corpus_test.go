@@ -24,7 +24,7 @@ func TestCorpusDesign(t *testing.T) {
 	}
 	t.Logf("診断:\n%s", buf.String())
 
-	// Program は JSON に書けて、読み戻せる（docs/ir.md「JSON」）。
+	// Program は JSON に書けて、読み戻せる（plugins/language/docs/ir.md「JSON」）。
 	data, err := ir.Marshal(res.Program)
 	if err != nil {
 		t.Fatal(err)

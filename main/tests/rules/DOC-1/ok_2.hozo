@@ -1,4 +1,4 @@
-// DOC-1（docs/check.md「名前空間」）: exception、effect、read の @param は、その宣言の引数名。@see は read と効果も指せる
+// DOC-1（main/docs/check.md「名前空間」）: exception、effect、read の @param は、その宣言の引数名。@see は read と効果も指せる
 namespace a {
   model M { id: string; }
   state rows: list<M>;

@@ -2,14 +2,14 @@
 // （hozoc）と、プラグインが、同じ口の形を知るための、置き場。
 // **IR の構造（どの型が、どの項目を持つか。JSON の項目の名前と、順）の持ち主は、ここ。** Go の型（plugins/language/go/ir/types.go）は、ここから、基底 go が
 // 出す（プロジェクト plugins/language/hozo.toml の単位。決定 D826、D827、D831、D838）。JSON Schema（plugins/language/schema/ir.schema.json）は、その型が登録する表から
-// 作る。docs/ir.md は、意味（正規化、版、JSON の決まり）の持ち主で、そこにある構造の書き方は、ここの写し（食い違えば、ここが正しい）。
+// 作る。plugins/language/docs/ir.md は、意味（正規化、版、JSON の決まり）の持ち主で、そこにある構造の書き方は、ここの写し（食い違えば、ここが正しい）。
 //
 // 決まった値を持つ項目（印 kind: "core" など）と、決まった値の集まり（列挙）は、リテラルの型で書いてある
 // （決定 D482。前は、書けなかった所の 12 と 13 で、コメントと、scalar と @valid.pattern だった）。
 // 列挙は、リテラルの型をアームに持つ、名前の付いた union。印で見分ける union は、アームの model が、kind の項目を持つ。
 // 項目の順は、JSON での順（宣言の model は、印 kind が先頭。model DeclBase の説明）。項目と値の説明は、生成した Go の型のコメントになる。
 
-/** IR（docs/ir.md）。プラグインが受け取る、仕様の、ただ一つの形 */
+/** IR（plugins/language/docs/ir.md）。プラグインが受け取る、仕様の、ただ一つの形 */
 namespace language.ir {
   // ---- 名前と、決まった値の集まり（リテラルの型をアームに持つ union） ----
 
@@ -17,29 +17,29 @@ namespace language.ir {
   union CoreName {
     String: "string"; Boolean: "boolean"; Int: "int"; Float: "float"; Datetime: "datetime"; Date: "date";
     Time: "time"; Duration: "duration";
-    /** 形を、仕様が知らない値（docs/types.md「型の種類」の「unknown」） */
+    /** 形を、仕様が知らない値（main/docs/types.md「型の種類」の「unknown」） */
     Unknown: "unknown";
   }
 
   /** union の種類。arms: model のバリアント。set: 例外か効果の集合 */
   union UnionVariant { Arms: "arms"; Set: "set"; }
 
-  /** 状態の形（docs/ir.md「state / exception / effect」の shape）。列数の範囲で決まる（docs/check.md「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1 */
+  /** 状態の形（plugins/language/docs/ir.md「state / exception / effect」の shape）。列数の範囲で決まる（main/docs/check.md「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1 */
   union StateShape { List: "list"; Nullable: "nullable"; Single: "single"; }
 
   /** 基底の状態への操作 */
   union Operation { Post: "post"; Put: "put"; Delete: "delete"; }
 
-  /** ケースが、何で決まるか。型で決まる分類は述語を持たない（docs/check.md「ケースの判定」） */
+  /** ケースが、何で決まるか。型で決まる分類は述語を持たない（main/docs/check.md「ケースの判定」） */
   union DecidedBy {
     Type: "type"; Predicate: "predicate";
-    /** 対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（docs/check.md「分類」の「対象のない分類」） */
+    /** 対象のない分類（`classify C of never`）: 判定するものがなく、述語も持たない（main/docs/check.md「分類」の「対象のない分類」） */
     None: "none";
   }
 
   /**
    * 絞り込みの種類。presence と variant と literal は型で決まる絞り込み、predicate は述語の要る絞り込み。
-   * else は、型を書かない `対象 as else`（残りのケース。docs/check.md「残りのケース」）、none は、型を書かない `対象 as none`（ない側のケース。同「ない側のケース」）
+   * else は、型を書かない `対象 as else`（残りのケース。main/docs/check.md「残りのケース」）、none は、型を書かない `対象 as none`（ない側のケース。同「ない側のケース」）
    */
   union NarrowBy {
     Presence: "presence"; Variant: "variant"; Literal: "literal"; Predicate: "predicate"; Else: "else"; None: "none";
@@ -119,7 +119,7 @@ namespace language.ir {
 
   // ---- Program ----
 
-  /** IR 全体（docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは docs/ir.md「原則」の「宣言の順序は出現順」に従う */
+  /** IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/docs/ir.md「原則」の「宣言の順序は出現順」に従う */
   model Program {
     /** この文書の版（今は "0.30"） */
     version: string;
@@ -129,7 +129,7 @@ namespace language.ir {
     binds: Bind[];
   }
 
-  /** 一つの名前空間（docs/ir.md「Program」の Namespace）。複数の場所に書かれた同じ名前空間は一つにまとまっている（docs/ir.md「正規化」） */
+  /** 一つの名前空間（plugins/language/docs/ir.md「Program」の Namespace）。複数の場所に書かれた同じ名前空間は一つにまとまっている（plugins/language/docs/ir.md「正規化」） */
   model Namespace {
     /** FQN（"server.admin"）。グローバルは "" */
     name: string;
@@ -154,20 +154,20 @@ namespace language.ir {
   }
 
   /**
-   * すべての宣言に共通の部分（docs/ir.md「Program」の DeclBase）。宣言の種類ごとの model は、印 kind の後に、この四つの項目を、
+   * すべての宣言に共通の部分（plugins/language/docs/ir.md「Program」の DeclBase）。宣言の種類ごとの model は、印 kind の後に、この四つの項目を、
    * この順で、自分で並べる（継承 extends では、書かない: JSON の項目の順が、kind を先頭にした、今の順でなくなる）
    */
   model DeclBase {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
   }
 
-  /** 宣言や文の位置（docs/ir.md「Program」の Span） */
+  /** 宣言や文の位置（plugins/language/docs/ir.md「Program」の Span） */
   model Span {
     /** 二つの形のどちらか: ユーザーのファイルは hozo.toml からの相対パス、語彙のファイル（プラグインの語彙）は "hozo:plugin/<プラグイン名>/<マニフェストからの相対パス>" */
     file: string;
@@ -178,7 +178,7 @@ namespace language.ir {
   /** 1 始まり */
   model Pos { line: int; col: int; }
 
-  /** DocComment の内容（docs/ir.md「Doc」） */
+  /** DocComment の内容（plugins/language/docs/ir.md「Doc」） */
   model Doc {
     /** 最初の段落（Markdown） */
     summary: string;
@@ -191,9 +191,9 @@ namespace language.ir {
     /** タグ `@see` の FQN */
     see: string[];
   }
-  /** Doc の @param 一つ（docs/ir.md「Doc」の params） */
+  /** Doc の @param 一つ（plugins/language/docs/ir.md「Doc」の params） */
   model DocParam { name: string; text: string; }
-  /** Doc の @throws 一つ（docs/ir.md「Doc」の throws） */
+  /** Doc の @throws 一つ（plugins/language/docs/ir.md「Doc」の throws） */
   model DocThrows { exception: string; text: string; }
 
   // ---- 型 ----
@@ -208,19 +208,19 @@ namespace language.ir {
     Literal: LiteralType;
     Never: NeverType;
   }
-  /** 核の型（docs/ir.md「型」の kind "core"） */
+  /** 核の型（plugins/language/docs/ir.md「型」の kind "core"） */
   model CoreType { kind: "core"; name: CoreName; }
-  /** model / scalar / union への参照（docs/ir.md「型」の kind "ref"） */
+  /** model / scalar / union への参照（plugins/language/docs/ir.md「型」の kind "ref"） */
   model RefType {
     kind: "ref";
     /** 宣言の FQN */
     target: string;
   }
-  /** 省略可能な型 T?（docs/ir.md「型」の kind "optional"）。入れ子にはしない（docs/ir.md「正規化」の T?? → T?） */
+  /** 省略可能な型 T?（plugins/language/docs/ir.md「型」の kind "optional"）。入れ子にはしない（plugins/language/docs/ir.md「正規化」の T?? → T?） */
   model OptionalType { kind: "optional"; of: Type; }
-  /** 列の型 T[]（docs/ir.md「型」の kind "array"） */
+  /** 列の型 T[]（plugins/language/docs/ir.md「型」の kind "array"） */
   model ArrayType { kind: "array"; of: Type; }
-  /** 分類のケースで絞り込んだ型 T on C.K | C.K2（docs/ir.md「型」の kind "case"） */
+  /** 分類のケースで絞り込んだ型 T on C.K | C.K2（plugins/language/docs/ir.md「型」の kind "case"） */
   model CaseType {
     kind: "case";
     /** classify の FQN */
@@ -237,26 +237,26 @@ namespace language.ir {
 
   // ---- model / scalar / union ----
 
-  /** model 宣言（docs/ir.md「model / scalar / union」の Model） */
+  /** model 宣言（plugins/language/docs/ir.md「model / scalar / union」の Model） */
   model Model {
     kind: "model";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（docs/types.md「継承した model」の「フィールド」）。インデックスの model なら空 */
+    /** フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/docs/types.md「継承した model」の「フィールド」）。インデックスの model なら空 */
     fields: Field[];
-    /** インデックスの model のインデックス（`model Attrs { [name: string]: string[]; }`。docs/types.md「インデックスの model」）。ふつうの model なら、ない */
+    /** インデックスの model のインデックス（`model Attrs { [name: string]: string[]; }`。main/docs/types.md「インデックスの model」）。ふつうの model なら、ない */
     index: ModelIndex?;
     /** 継承した model（`model D extends B { ... }`）の記録 */
     extends: ModelExtends?;
     /** その場で書いた model の出どころ（持ち主の FQN。"server.OrderPage.Ready"） */
     synthesizedFrom: string?;
   }
-  /** インデックスの model のインデックス（docs/ir.md「model / scalar / union」の index） */
+  /** インデックスの model のインデックス（plugins/language/docs/ir.md「model / scalar / union」の index） */
   model ModelIndex {
     /** キーの名前（説明のための名前） */
     name: string;
@@ -267,7 +267,7 @@ namespace language.ir {
     /** インデックスの位置（`[` から `;` まで） */
     span: Span;
   }
-  /** `model D extends B { ... }` の記録（docs/ir.md「model / scalar / union」の extends）。足したフィールドは、fields のうち、元の model の fields に名前がないもの */
+  /** `model D extends B { ... }` の記録（plugins/language/docs/ir.md「model / scalar / union」の extends）。足したフィールドは、fields のうち、元の model の fields に名前がないもの */
   model ModelExtends {
     /** 元の model の FQN（直接の元） */
     base: string;
@@ -276,7 +276,7 @@ namespace language.ir {
     /** `override` で型を変えたか、デコレータを足したフィールドの名前（書かれた順）。これらのフィールドの説明は、`override` に書いたもの（なければなし） */
     overridden: string[];
   }
-  /** model のフィールド（docs/ir.md「model / scalar / union」の Field） */
+  /** model のフィールド（plugins/language/docs/ir.md「model / scalar / union」の Field） */
   model Field {
     name: string;
     description: Doc?;
@@ -287,13 +287,13 @@ namespace language.ir {
     span: Span;
   }
 
-  /** scalar 宣言（docs/ir.md「model / scalar / union」の Scalar） */
+  /** scalar 宣言（plugins/language/docs/ir.md「model / scalar / union」の Scalar） */
   model Scalar {
     kind: "scalar";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -301,13 +301,13 @@ namespace language.ir {
     base: Type;
   }
 
-  /** union 宣言（docs/ir.md「model / scalar / union」の Union）。arms と members はどちらも常に JSON に出し、使わない方は [] */
+  /** union 宣言（plugins/language/docs/ir.md「model / scalar / union」の Union）。arms と members はどちらも常に JSON に出し、使わない方は [] */
   model Union {
     kind: "union";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -317,9 +317,9 @@ namespace language.ir {
     /** variant が set のときのメンバー。メンバーがユニオンなら展開済み */
     members: UnionMember[];
   }
-  /** arms のユニオンのアーム（docs/ir.md「model / scalar / union」の arms） */
+  /** arms のユニオンのアーム（plugins/language/docs/ir.md「model / scalar / union」の arms） */
   model UnionArm { name: string; type: Type; description: Doc?; span: Span; }
-  /** set のユニオンのメンバー（docs/ir.md「model / scalar / union」の members） */
+  /** set のユニオンのメンバー（plugins/language/docs/ir.md「model / scalar / union」の members） */
   model UnionMember {
     /** 例外か効果の FQN */
     target: string;
@@ -329,17 +329,17 @@ namespace language.ir {
 
   // ---- state / exception / effect / read ----
 
-  /** state 宣言（docs/ir.md「state / exception / effect」の State） */
+  /** state 宣言（plugins/language/docs/ir.md「state / exception / effect」の State） */
   model State {
     kind: "state";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** 状態の型。配線が名前で参照したときの値の型（docs/types.md「形の書き方」） */
+    /** 状態の型。配線が名前で参照したときの値の型（main/docs/types.md「形の書き方」） */
     type: Type;
     /** 列数の範囲。type の最も外側から決まる */
     shape: StateShape;
@@ -347,13 +347,13 @@ namespace language.ir {
     element: Type;
   }
 
-  /** exception 宣言（docs/ir.md「state / exception / effect」の Exception） */
+  /** exception 宣言（plugins/language/docs/ir.md「state / exception / effect」の Exception） */
   model Exception {
     kind: "exception";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -361,25 +361,25 @@ namespace language.ir {
     params: OpParam[];
   }
 
-  /** effect 宣言（docs/ir.md「state / exception / effect」の Effect） */
+  /** effect 宣言（plugins/language/docs/ir.md「state / exception / effect」の Effect） */
   model Effect {
     kind: "effect";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
     /** 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []） */
     params: OpParam[];
-    /** この効果が投げうる例外の FQN（`: throws E effects …`。docs/check.md「read と効果」）。ユニオンは展開済み。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない */
+    /** この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない */
     throws: string[];
-    /** 宛先。一つだけ（docs/check.md「状態の形」の「効果の宛先」） */
+    /** 宛先。一つだけ（main/docs/check.md「状態の形」の「効果の宛先」） */
     target: EffectTarget;
-    /** この効果が書き込む基底の状態の FQN（docs/check.md「状態の形」の「効果が書き込む状態」） */
+    /** この効果が書き込む基底の状態の FQN（main/docs/check.md「状態の形」の「効果が書き込む状態」） */
     writes: string[];
-    /** 行の遷移（`as` の節。docs/check.md「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ */
+    /** 行の遷移（`as` の節。main/docs/check.md「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ */
     row: RowTransition?;
   }
 
@@ -388,14 +388,14 @@ namespace language.ir {
     Builtin: BuiltinTarget;
     Transition: TransitionTarget;
   }
-  /** 基底の状態の組み込みの効果（`effects s.post`。docs/ir.md「state / exception / effect」のEffectTarget kind "builtin"） */
+  /** 基底の状態の組み込みの効果（`effects s.post`。plugins/language/docs/ir.md「state / exception / effect」のEffectTarget kind "builtin"） */
   model BuiltinTarget {
     kind: "builtin";
     /** 状態の FQN */
     state: string;
     operation: Operation;
   }
-  /** 分類の遷移（`effects X as A -> B`。docs/ir.md「state / exception / effect」のEffectTarget kind "transition"） */
+  /** 分類の遷移（`effects X as A -> B`。plugins/language/docs/ir.md「state / exception / effect」のEffectTarget kind "transition"） */
   model TransitionTarget {
     kind: "transition";
     /** 状態の分類の FQN か、組み込みの分類を持つ基底の状態の FQN */
@@ -403,7 +403,7 @@ namespace language.ir {
     from: CaseSet;
     to: CaseSet;
   }
-  /** 遷移の前か、後の、ケースの集まり（docs/ir.md「state / exception / effect」の CaseSet）。JSON では、印 kind（"any"、"cases"）で見分ける */
+  /** 遷移の前か、後の、ケースの集まり（plugins/language/docs/ir.md「state / exception / effect」の CaseSet）。JSON では、印 kind（"any"、"cases"）で見分ける */
   union CaseSet {
     Any: AnyCases;
     Cases: ListedCases;
@@ -417,7 +417,7 @@ namespace language.ir {
     cases: string[];
   }
 
-  /** 行の遷移（docs/ir.md「state / exception / effect」の RowTransition）: 効果の後、受け取った行が、どのケースにあるか。書き込む状態と操作は、Effect の target にある */
+  /** 行の遷移（plugins/language/docs/ir.md「state / exception / effect」の RowTransition）: 効果の後、受け取った行が、どのケースにあるか。書き込む状態と操作は、Effect の target にある */
   model RowTransition {
     /** 行の引数の名前（Effect.params のうち、型が、状態の要素の型か、それを絞り込んだ型の、ただ一つのもの）。効果の前のケースは、この引数の型が言う（CaseType なら、その cases。そうでなければ、どのケースでも） */
     param: string;
@@ -427,13 +427,13 @@ namespace language.ir {
     to: string?;
   }
 
-  /** read 宣言（docs/ir.md「read」）。状態を読むことに付けた名前 */
+  /** read 宣言（plugins/language/docs/ir.md「read」）。状態を読むことに付けた名前 */
   model Read {
     kind: "read";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -441,29 +441,29 @@ namespace language.ir {
     params: OpParam[];
     /** 結果の型。NeverType には、ならない */
     returns: Type;
-    /** 読む基底の状態の FQN。宛先は一つだけ（docs/check.md「read の宛先」） */
+    /** 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」） */
     state: string;
   }
 
   // ---- classify ----
 
-  /** classify 宣言（docs/ir.md「classify」） */
+  /** classify 宣言（plugins/language/docs/ir.md「classify」） */
   model Classify {
     kind: "classify";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
     /** 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject） */
     subject: ClassifySubject;
-    /** 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（docs/check.md「閉じた分類」） */
+    /** 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（main/docs/check.md「閉じた分類」） */
     cases: ClassifyCase[];
-    /** ケースが何で決まるか（docs/check.md「ケースの判定」）。type なら述語を持たない */
+    /** ケースが何で決まるか（main/docs/check.md「ケースの判定」）。type なら述語を持たない */
     decidedBy: DecidedBy;
-    /** ない側のケース（docs/check.md「ない側のケース」）の名前。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる */
+    /** ない側のケース（main/docs/check.md「ない側のケース」）の名前。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる */
     absent: string?;
   }
 
@@ -474,9 +474,9 @@ namespace language.ir {
     States: StatesSubject;
     Exception: ExceptionSubject;
   }
-  /** 値の分類の対象の型（docs/ir.md「classify」の subject kind "type"） */
+  /** 値の分類の対象の型（plugins/language/docs/ir.md「classify」の subject kind "type"） */
   model TypeSubject { kind: "type"; type: Type; }
-  /** op の分類の対象（docs/ir.md「classify」の subject kind "op"） */
+  /** op の分類の対象（plugins/language/docs/ir.md「classify」の subject kind "op"） */
   model OpSubject {
     kind: "op";
     /** 対象の op の FQN */
@@ -484,16 +484,16 @@ namespace language.ir {
     /** その op の returns（対象の型） */
     type: Type;
   }
-  /** 状態の分類の対象（docs/ir.md「classify」の subject kind "states"） */
+  /** 状態の分類の対象（plugins/language/docs/ir.md「classify」の subject kind "states"） */
   model StatesSubject {
     kind: "states";
     /** 基底の状態の FQN（書かれた順） */
     states: string[];
   }
-  /** 例外の分類の対象（docs/ir.md「classify」の subject kind "exception"）: catch が受けた例外 */
+  /** 例外の分類の対象（plugins/language/docs/ir.md「classify」の subject kind "exception"）: catch が受けた例外 */
   model ExceptionSubject { kind: "exception"; }
 
-  /** classify のケース（docs/ir.md「classify」の cases） */
+  /** classify のケース（plugins/language/docs/ir.md「classify」の cases） */
   model ClassifyCase {
     name: string;
     description: Doc?;
@@ -507,11 +507,11 @@ namespace language.ir {
     rest: boolean?;
     span: Span;
   }
-  /** ケースの `対象 as T`、`対象 as else`、`対象 as none`（docs/ir.md「classify」の CaseTyping。docs/check.md「ケースの型」「残りのケース」「ない側のケース」） */
+  /** ケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/docs/ir.md「classify」の CaseTyping。main/docs/check.md「ケースの型」「残りのケース」「ない側のケース」） */
   model CaseTyping {
     /** 状態の分類のとき、その対象の状態の FQN。値の分類と op の分類では持たない（対象は一つ） */
     state: string?;
-    /** そのケースでの対象の型。by が else か none なら、書いた型がないので、docs/types.md「残りのケースでの対象の型」 */
+    /** そのケースでの対象の型。by が else か none なら、書いた型がないので、main/docs/types.md「残りのケースでの対象の型」 */
     type: Type;
     /** 絞り込みの種類 */
     by: NarrowBy;
@@ -521,7 +521,7 @@ namespace language.ir {
   // ---- decorator ----
 
   /**
-   * decorator 宣言（docs/ir.md「decorator」）。
+   * decorator 宣言（plugins/language/docs/ir.md「decorator」）。
    * alias を持つ宣言は params / targets / throws / outerThrows / catches / reads / effects を持たず（JSON では []）、alias の target（汎用デコレータ）のものを使う
    */
   model Decorator {
@@ -529,13 +529,13 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
     params: Param[];
     /**
-     * 関数に付けるデコレータ（`decorator fn`。docs/grammar.md「decorator の宣言」）か。真なら targets は ["op"]。
+     * 関数に付けるデコレータ（`decorator fn`。main/docs/grammar.md「decorator の宣言」）か。真なら targets は ["op"]。
      * 節（throws / catches / reads / effects）と body を持てるのは、fn が真の宣言だけ
      */
     fn: boolean;
@@ -543,7 +543,7 @@ namespace language.ir {
     targets: DecoratorTarget[];
     /** targets の "case" ごとの絞り（書かれた順）。なければ空（JSON では []） */
     caseTargets: CaseKind[];
-    /** 宣言に `@entry` が付いているか（このデコレータの付いた fn は、境界の入口。docs/grammar.md「decorator の宣言」） */
+    /** 宣言に `@entry` が付いているか（このデコレータの付いた fn は、境界の入口。main/docs/grammar.md「decorator の宣言」） */
     entry: boolean;
     /** 宣言に `@hint` が付いているか（解釈されなくても、よい。DEC-26） */
     hint: boolean;
@@ -556,38 +556,38 @@ namespace language.ir {
     catches: CatchesClause[];
     /**
      * `reads` の節の要素（書かれた順。節が複数なら連結）。FQN の位置に、デコレータの引数名 "$param:名前" も来る: any state の引数は DirectRead の state に。
-     * 付いた op に何が運ばれるかは Op.carried（docs/check.md「デコレータが運ぶ reads と effects」）
+     * 付いた op に何が運ばれるかは Op.carried（main/docs/check.md「デコレータが運ぶ reads と effects」）
      */
     reads: ReadRef[];
     /** `effects` の節の要素（同じ。ユニオンは展開済み）。any effect の引数は NamedEffect の effect に "$param:名前" */
     effects: EffectRef[];
     /**
-     * デコレータの本体（docs/grammar.md「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
+     * デコレータの本体（main/docs/grammar.md「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
      * 値の型の引数（Param）は、NameAtom の path の頭の名前で読む
      */
     body: Wiring?;
     /** 名前付きデコレータの記録 */
     alias: DecoratorAlias?;
   }
-  /** 名前付きデコレータの中身（docs/ir.md「decorator」の alias） */
+  /** 名前付きデコレータの中身（plugins/language/docs/ir.md「decorator」の alias） */
   model DecoratorAlias {
     /** 汎用デコレータの FQN */
     target: string;
     args: Arg[];
   }
-  /** デコレータの宣言で言う、分類のケースの絞り（docs/ir.md「decorator」の CaseKind）。立つのは、どちらか一つか、なし（`case of any` と、その省略の `case`） */
+  /** デコレータの宣言で言う、分類のケースの絞り（plugins/language/docs/ir.md「decorator」の CaseKind）。立つのは、どちらか一つか、なし（`case of any` と、その省略の `case`） */
   model CaseKind {
     /** 分類の名前で絞ったとき（`case of Actor`）の、分類の FQN */
     classify: string?;
     /** 対象の型で絞ったとき（`case of Order`、`case of never`）の、その型。`of never` は NeverType */
     subject: Type?;
   }
-  /** デコレータの引数（docs/ir.md「decorator」の Param）。説明は、Decorator の description の params から引く */
+  /** デコレータの引数（plugins/language/docs/ir.md「decorator」の Param）。説明は、Decorator の description の params から引く */
   model Param {
     name: string;
     type: ParamType;
     optional: boolean;
-    /** 残りの引数（`...名前: 型`。docs/grammar.md「decorator の宣言」）。Decorator の params の最後の一つだけが、真になりうる。真なら optional は偽で、type は渡す値一つの型 */
+    /** 残りの引数（`...名前: 型`。main/docs/grammar.md「decorator の宣言」）。Decorator の params の最後の一つだけが、真になりうる。真なら optional は偽で、type は渡す値一つの型 */
     rest: boolean;
   }
 
@@ -598,7 +598,7 @@ namespace language.ir {
     Type: TypeParam;
     Any: AnyParam;
   }
-  /** 型で受ける引数（docs/ir.md「decorator」の ParamType kind "type"） */
+  /** 型で受ける引数（plugins/language/docs/ir.md「decorator」の ParamType kind "type"） */
   model TypeParam {
     kind: "type";
     /** 受け付ける型。`int | float` なら二つ。普通は一つ */
@@ -613,22 +613,22 @@ namespace language.ir {
     /** of が case のときの、分類のケースの絞り。ほかは、ない */
     case: CaseKind?;
   }
-  /** `any effect on <state>.<operation>` の制約（docs/ir.md「decorator」の on） */
+  /** `any effect on <state>.<operation>` の制約（plugins/language/docs/ir.md「decorator」の on） */
   model EffectOn {
     /** 状態の FQN */
     state: string;
     operation: Operation;
   }
 
-  /** throws の一節（docs/ir.md「decorator」の ThrowsClause）。複数行の throws は節の列（docs/ir.md「正規化」） */
+  /** throws の一節（plugins/language/docs/ir.md「decorator」の ThrowsClause）。複数行の throws は節の列（plugins/language/docs/ir.md「正規化」） */
   model ThrowsClause {
     /** 例外の FQN。ユニオンは展開済み。デコレータの引数名なら "$param:名前" */
     exceptions: string[];
     relations: Relation[];
   }
-  /** 例外が効果に及ぼす関係（docs/ir.md「decorator」の Relation）。目的語は常にその op のすべての効果（`effects`）なので、種類だけを持つ */
+  /** 例外が効果に及ぼす関係（plugins/language/docs/ir.md「decorator」の Relation）。目的語は常にその op のすべての効果（`effects`）なので、種類だけを持つ */
   model Relation { kind: RelationKind; }
-  /** catches の一節（docs/ir.md「decorator」の CatchesClause） */
+  /** catches の一節（plugins/language/docs/ir.md「decorator」の CatchesClause） */
   model CatchesClause {
     /** ThrowsClause.exceptions と同じ形 */
     exceptions: string[];
@@ -639,17 +639,17 @@ namespace language.ir {
 
   // ---- op ----
 
-  /** op 宣言（docs/ir.md「op」） */
+  /** op 宣言（plugins/language/docs/ir.md「op」） */
   model Op {
     kind: "op";
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
-    /** `export` が付いているか（docs/check.md「export」） */
+    /** `export` が付いているか（main/docs/check.md「export」） */
     exported: boolean;
     params: OpParam[];
     /** ないのは void */
@@ -658,18 +658,18 @@ namespace language.ir {
     effects: EffectRef[];
     /** 書かれた reads（書かれた順、重複は最初の出現に寄せる）。書いていなければ空。デコレータが運ぶものは含まない */
     reads: ReadRef[];
-    /** デコレータの reads / effects の節が、この op に運ぶもの（docs/check.md「デコレータが運ぶ reads と effects」） */
+    /** デコレータの reads / effects の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」） */
     carried: Carried;
     /** 書かれた throws */
     throws: ThrowsClause[];
     /** ないのは葉 */
     body: Wiring?;
-    /** 計算結果。自分の名前空間から見た関数の型（docs/check.md「計算」） */
+    /** 計算結果。自分の名前空間から見た関数の型（main/docs/check.md「計算」） */
     signature: Signature;
   }
-  /** op の引数（docs/ir.md「op」の OpParam）。説明は、Op の description の params から引く */
+  /** op の引数（plugins/language/docs/ir.md「op」の OpParam）。説明は、Op の description の params から引く */
   model OpParam { name: string; type: Type; span: Span; }
-  /** デコレータが op に運ぶもの（docs/ir.md「op」の carried）。書いたもの（Op.reads / Op.effects）とは分けて持つ */
+  /** デコレータが op に運ぶもの（plugins/language/docs/ir.md「op」の carried）。書いたもの（Op.reads / Op.effects）とは分けて持つ */
   model Carried {
     /** 運ばれた reads の要素。decorators の順、節の順、引数に書いた順。重複は最初の出現に寄せる */
     reads: ReadRef[];
@@ -714,7 +714,7 @@ namespace language.ir {
     operation: Operation;
   }
 
-  /** docs/check.md「計算」の Sig(O, v) の結果（docs/ir.md「op」の Signature） */
+  /** main/docs/check.md「計算」の Sig(O, v) の結果（plugins/language/docs/ir.md「op」の Signature） */
   model Signature {
     /** v から見て投げうる例外の FQN */
     exceptions: string[];
@@ -724,19 +724,19 @@ namespace language.ir {
     relations: SignatureRelation[];
     /** 成功のアームでの効果の状態 */
     successEffects: SuccessEffect[];
-    /** 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（docs/check.md「reads」の R）。見る側によらない。read の宣言は、その state として入る */
+    /** 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/docs/check.md「reads」の R）。見る側によらない。read の宣言は、その state として入る */
     reads: string[];
-    /** 純粋か（docs/check.md「純粋」）。見る側によらない */
+    /** 純粋か（main/docs/check.md「純粋」）。見る側によらない */
     pure: boolean;
   }
-  /** 例外が起きたときの効果の状態（docs/ir.md「op」の Signature の relations） */
+  /** 例外が起きたときの効果の状態（plugins/language/docs/ir.md「op」の Signature の relations） */
   model SignatureRelation { exception: string; effect: EffectRef; state: EffectState; }
-  /** 成功のアームでの効果の状態（docs/ir.md「op」の Signature の successEffects） */
+  /** 成功のアームでの効果の状態（plugins/language/docs/ir.md「op」の Signature の successEffects） */
   model SuccessEffect { effect: EffectRef; state: EffectState; }
 
   // ---- 配線 ----
 
-  /** op の本体（docs/ir.md「配線」の Wiring） */
+  /** op の本体（plugins/language/docs/ir.md「配線」の Wiring） */
   model Wiring { statements: Statement[]; }
 
   /** 配線の文。JSON では、印 kind で見分ける */
@@ -752,53 +752,53 @@ namespace language.ir {
     Try: TryStmt;
     Throw: ThrowStmt;
   }
-  /** 値の入れ物の宣言（docs/ir.md「配線」の Statement kind "val"）: `val name = expr;`、`val name;`。名前を並べた宣言（`val a, b;`）は、名前ごとの文に分けてある */
+  /** 値の入れ物の宣言（plugins/language/docs/ir.md「配線」の Statement kind "val"）: `val name = expr;`、`val name;`。名前を並べた宣言（`val a, b;`）は、名前ごとの文に分けてある */
   model ValStmt {
     kind: "val";
     name: string;
-    /** 解決した型（書いた型か、入れる式から導いた型。docs/types.md「val の型」）。型が決まらない val（`val x = none;`）は、ない */
+    /** 解決した型（書いた型か、入れる式から導いた型。main/docs/types.md「val の型」）。型が決まらない val（`val x = none;`）は、ない */
     type: Type?;
     /** 値と一緒に宣言したときの式。空の宣言なら、ない */
     expr: Expr?;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
     /** 集める文で値が入る val か（expr があれば偽） */
     collected: boolean;
     span: Span;
   }
-  /** 値を入れる文 `name = expr;`（docs/ir.md「配線」の Statement kind "assign"） */
+  /** 値を入れる文 `name = expr;`（plugins/language/docs/ir.md「配線」の Statement kind "assign"） */
   model AssignStmt {
     kind: "assign";
     name: string;
     expr: Expr;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
     span: Span;
   }
-  /** 集める文 `name collect expr;`（docs/ir.md「配線」の Statement kind "collect"） */
+  /** 集める文 `name collect expr;`（plugins/language/docs/ir.md「配線」の Statement kind "collect"） */
   model CollectStmt {
     kind: "collect";
     name: string;
     expr: Expr;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
     span: Span;
   }
-  /** `return expr;`（docs/ir.md「配線」の Statement kind "return"） */
+  /** `return expr;`（plugins/language/docs/ir.md「配線」の Statement kind "return"） */
   model ReturnStmt {
     kind: "return";
     expr: Expr;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
     span: Span;
   }
-  /** 文としての呼び出し（docs/ir.md「配線」の Statement kind "call"） */
+  /** 文としての呼び出し（plugins/language/docs/ir.md「配線」の Statement kind "call"） */
   model CallStmt { kind: "call"; call: Call; span: Span; }
-  /** 文としての match（docs/ir.md「配線」の Statement kind "match"） */
+  /** 文としての match（plugins/language/docs/ir.md「配線」の Statement kind "match"） */
   model MatchStmt { kind: "match"; match: Match; span: Span; }
-  /** 互いに触れないアームの並び（docs/ir.md「配線」の Statement kind "disjoint"）。アームは、書かれた順で、二つ以上 */
+  /** 互いに触れないアームの並び（plugins/language/docs/ir.md「配線」の Statement kind "disjoint"）。アームは、書かれた順で、二つ以上 */
   model DisjointStmt { kind: "disjoint"; arms: Arm[]; span: Span; }
-  /** 繰り返し（docs/ir.md「配線」の Statement kind "for"）: `for (val var of 並び) { … }` */
+  /** 繰り返し（plugins/language/docs/ir.md「配線」の Statement kind "for"）: `for (val var of 並び) { … }` */
   model ForStmt {
     kind: "for";
     var: string;
@@ -810,7 +810,7 @@ namespace language.ir {
     disjoint: boolean;
     span: Span;
   }
-  /** 例外を受ける文（docs/ir.md「配線」の Statement kind "try"）: `try { … } catch (e) { … }` */
+  /** 例外を受ける文（plugins/language/docs/ir.md「配線」の Statement kind "try"）: `try { … } catch (e) { … }` */
   model TryStmt {
     kind: "try";
     /** try のブロック */
@@ -818,19 +818,19 @@ namespace language.ir {
     catch: Catch;
     span: Span;
   }
-  /** catch のブロックの最後の文の `throw`（docs/ir.md「配線」の Statement kind "throw"） */
+  /** catch のブロックの最後の文の `throw`（plugins/language/docs/ir.md「配線」の Statement kind "throw"） */
   model ThrowStmt { kind: "throw"; throw: ThrowBody; span: Span; }
 
-  /** catch のブロック（docs/ir.md「配線」の Catch）。`catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにして、body に入れる */
+  /** catch のブロック（plugins/language/docs/ir.md「配線」の Catch）。`catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにして、body に入れる */
   model Catch {
     /** 受けた例外の名前（`catch (e)` の e） */
     name: string;
     body: Statement[];
-    /** ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。docs/check.md「例外を受ける」） */
+    /** ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。main/docs/check.md「例外を受ける」） */
     never: boolean;
     span: Span;
   }
-  /** `throw E`、`throw E(値, …)`、`throw e`（docs/ir.md「配線」の Throw）。アームの本体（MatchArm の body kind "throw"）と、catch のブロックの最後の文（ThrowStmt）に使う */
+  /** `throw E`、`throw E(値, …)`、`throw e`（plugins/language/docs/ir.md「配線」の Throw）。アームの本体（MatchArm の body kind "throw"）と、catch のブロックの最後の文（ThrowStmt）に使う */
   model ThrowBody {
     kind: "throw";
     /** 例外の FQN。`throw e`（受けた例外を、そのまま投げ直す）なら空 */
@@ -841,7 +841,7 @@ namespace language.ir {
     caught: string?;
     span: Span;
   }
-  /** disjoint のアーム（docs/ir.md「配線」の Arm）。文の一つのアームは、statements が一つ */
+  /** disjoint のアーム（plugins/language/docs/ir.md「配線」の Arm）。文の一つのアームは、statements が一つ */
   model Arm {
     /** ブロック `{ … }` で書いたか（中の文が一つでも、真） */
     block: boolean;
@@ -855,38 +855,38 @@ namespace language.ir {
     Match: MatchExpr;
     Atom: AtomExpr;
   }
-  /** 式としての呼び出し（docs/ir.md「配線」の Expr kind "call"）。match のアームの本体（ArmBody）にも使う */
+  /** 式としての呼び出し（plugins/language/docs/ir.md「配線」の Expr kind "call"）。match のアームの本体（ArmBody）にも使う */
   model CallExpr { kind: "call"; call: Call; }
-  /** 式としての match（docs/ir.md「配線」の Expr kind "match"） */
+  /** 式としての match（plugins/language/docs/ir.md「配線」の Expr kind "match"） */
   model MatchExpr { kind: "match"; match: Match; }
-  /** 式としてのアトム（docs/ir.md「配線」の Expr kind "atom"）。match のアームの本体の値（ArmBody の kind "atom"）にも使う。none はそこには入れず NoneBody にする */
+  /** 式としてのアトム（plugins/language/docs/ir.md「配線」の Expr kind "atom"）。match のアームの本体の値（ArmBody の kind "atom"）にも使う。none はそこには入れず NoneBody にする */
   model AtomExpr { kind: "atom"; atom: Atom; }
 
-  /** 配線の呼び出し（docs/ir.md「配線」の Call）: op、read、効果のどれか（docs/check.md「配線からの呼び出し」） */
+  /** 配線の呼び出し（plugins/language/docs/ir.md「配線」の Call）: op、read、効果のどれか（main/docs/check.md「配線からの呼び出し」） */
   model Call {
     /** 呼び出し先 */
     callee: Callee;
-    /** 引数。位置で書いた引数を、呼び出し先の引数名に対応付けたもの（docs/types.md「呼び出しの引数」）。直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value" */
+    /** 引数。位置で書いた引数を、呼び出し先の引数名に対応付けたもの（main/docs/types.md「呼び出しの引数」）。直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value" */
     args: CallArg[];
-    /** bind で埋まる位置（docs/check.md「bind」）。計算結果。呼び出し先が op でなければ空 */
+    /** bind で埋まる位置（main/docs/check.md「bind」）。計算結果。呼び出し先が op でなければ空 */
     bound: BoundPosition[];
     span: Span;
   }
-  /** 呼び出しの引数（docs/ir.md「配線」の Call の args） */
+  /** 呼び出しの引数（plugins/language/docs/ir.md「配線」の Call の args） */
   model CallArg {
     param: string;
     value: Atom;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
   }
-  /** union（arms）の位置に入れた値が、どのアームに入るか（docs/ir.md「配線」の ArmRef） */
+  /** union（arms）の位置に入れた値が、どのアームに入るか（plugins/language/docs/ir.md「配線」の ArmRef） */
   model ArmRef {
     /** 入れる先の union の FQN（位置の型が optional(union) でも、union そのもの） */
     union: string;
     /** アームの名前（その union の arms の name） */
     arm: string;
   }
-  /** bind で埋まる位置（docs/ir.md「配線」の BoundPosition） */
+  /** bind で埋まる位置（plugins/language/docs/ir.md「配線」の BoundPosition） */
   model BoundPosition {
     /** 引数名から始まるフィールドのパス（["in", "token"]） */
     path: string[];
@@ -915,7 +915,7 @@ namespace language.ir {
   }
   /** 効果の呼び出し。effect が NamedEffect なら effect の宣言の呼び出し（`createOrder(order)`）、DirectEffect なら組み込みの効果を直に呼んだもの（`orders.post(order)`） */
   model EffectCallee { kind: "effect"; effect: EffectRef; }
-  /** デコレータの本体の、包んだ関数の呼び出し: 包んだ op の中身（内側のデコレータを含む）の呼び出し（docs/grammar.md「デコレータの本体」）。現れるのは Decorator の body の中だけで、引数は、ない */
+  /** デコレータの本体の、包んだ関数の呼び出し: 包んだ op の中身（内側のデコレータを含む）の呼び出し（main/docs/grammar.md「デコレータの本体」）。現れるのは Decorator の body の中だけで、引数は、ない */
   model ProceedCallee { kind: "proceed"; }
 
   /** 値。JSON では、印 kind（"name"、"state"、"literal"、"none"、"record"）で見分ける */
@@ -926,14 +926,14 @@ namespace language.ir {
     None: NoneAtom;
     Record: RecordAtom;
   }
-  /** 名前の参照（docs/ir.md「配線」の Atom kind "name"） */
+  /** 名前の参照（plugins/language/docs/ir.md「配線」の Atom kind "name"） */
   model NameAtom {
     kind: "name";
     /** ["query", "page"] のようなパス。先頭は束縛名か引数名 */
     path: string[];
     span: Span;
   }
-  /** 状態の参照（docs/ir.md「配線」の Atom kind "state"。docs/check.md「状態の参照」） */
+  /** 状態の参照（plugins/language/docs/ir.md「配線」の Atom kind "state"。main/docs/check.md「状態の参照」） */
   model StateAtom {
     kind: "state";
     /** 状態の FQN */
@@ -942,21 +942,21 @@ namespace language.ir {
     path: string[];
     span: Span;
   }
-  /** リテラル（docs/ir.md「配線」の Atom kind "literal"） */
+  /** リテラル（plugins/language/docs/ir.md「配線」の Atom kind "literal"） */
   model LiteralAtom { kind: "literal"; literal: Literal; span: Span; }
-  /** `none`（docs/ir.md「配線」の Atom kind "none"） */
+  /** `none`（plugins/language/docs/ir.md「配線」の Atom kind "none"） */
   model NoneAtom { kind: "none"; span: Span; }
-  /** レコードリテラル（docs/ir.md「配線」の Atom kind "record"）。`{ item }` は `{ item: item }` に展開済み */
+  /** レコードリテラル（plugins/language/docs/ir.md「配線」の Atom kind "record"）。`{ item }` は `{ item: item }` に展開済み */
   model RecordAtom { kind: "record"; fields: RecordField[]; span: Span; }
-  /** レコードリテラルのフィールド（docs/ir.md「配線」の Atom kind "record" の fields） */
+  /** レコードリテラルのフィールド（plugins/language/docs/ir.md「配線」の Atom kind "record" の fields） */
   model RecordField {
     name: string;
     value: Atom;
-    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
+    /** union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない */
     arm: ArmRef?;
   }
 
-  /** 分類による分岐（docs/ir.md「配線」の Match） */
+  /** 分類による分岐（plugins/language/docs/ir.md「配線」の Match） */
   model Match {
     /** 対象。値（ValueSubject）か、分類の宣言が持つ（ClassifyOwnedSubject） */
     subject: MatchSubject;
@@ -973,27 +973,27 @@ namespace language.ir {
     Caught: CaughtSubject;
   }
   /**
-   * 値を対象にした match の対象（値の分類、op の分類、標準の分類。`match item by C`。docs/ir.md「配線」の subject kind "value"）。
+   * 値を対象にした match の対象（値の分類、op の分類、標準の分類。`match item by C`。plugins/language/docs/ir.md「配線」の subject kind "value"）。
    * 状態を名前で書いた対象（`match token by nullable`）は、atom が StateAtom
    */
   model ValueSubject { kind: "value"; atom: Atom; }
-  /** 状態の分類での match（`match by C`）。対象は classify が持つので、ここには何もない（docs/ir.md「配線」の subject kind "classify"） */
+  /** 状態の分類での match（`match by C`）。対象は classify が持つので、ここには何もない（plugins/language/docs/ir.md「配線」の subject kind "classify"） */
   model ClassifyOwnedSubject { kind: "classify"; }
-  /** 受けた例外の match（`match (e by C)`、`catch (e by C)`。docs/ir.md「配線」の subject kind "caught"） */
+  /** 受けた例外の match（`match (e by C)`、`catch (e by C)`。plugins/language/docs/ir.md「配線」の subject kind "caught"） */
   model CaughtSubject {
     kind: "caught";
     /** 受けた例外の名前（Catch の name） */
     name: string;
   }
 
-  /** match のアーム（docs/ir.md「配線」の MatchArm） */
+  /** match のアーム（plugins/language/docs/ir.md「配線」の MatchArm） */
   model MatchArm {
-    /** このアームが受けるケース（docs/check.md「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても [] */
+    /** このアームが受けるケース（main/docs/check.md「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても [] */
     cases: string[];
     /** `else => …` と書いたアームか。プラグインは、cases だけを読めば足りる */
     else: boolean;
     body: ArmBody;
-    /** このアームの中で、外と型が違う対象（docs/types.md「アームの中の対象の型」）。なければ空（JSON では []） */
+    /** このアームの中で、外と型が違う対象（main/docs/types.md「アームの中の対象の型」）。なければ空（JSON では []） */
     narrowed: Narrowing[];
     span: Span;
   }
@@ -1005,9 +1005,9 @@ namespace language.ir {
     None: NoneBody;
     Throw: ThrowBody;
   }
-  /** アームの本体の `none`（docs/ir.md「配線」の MatchArm の body kind "none"） */
+  /** アームの本体の `none`（plugins/language/docs/ir.md「配線」の MatchArm の body kind "none"） */
   model NoneBody { kind: "none"; }
-  /** アームの中で絞り込まれた対象の型（docs/ir.md「配線」の Narrowing） */
+  /** アームの中で絞り込まれた対象の型（plugins/language/docs/ir.md「配線」の Narrowing） */
   model Narrowing {
     /** 状態の分類での match（subject が classify）のとき、絞り込まれる状態の FQN。subject が value なら持たない（絞り込まれるのは subject の atom） */
     state: string?;
@@ -1023,20 +1023,20 @@ namespace language.ir {
     Boolean: BooleanLiteral;
     Duration: DurationLiteral;
   }
-  /** 文字列（docs/ir.md「配線」の Literal kind "string"） */
+  /** 文字列（plugins/language/docs/ir.md「配線」の Literal kind "string"） */
   model StringLiteral { kind: "string"; value: string; }
-  /** 整数（docs/ir.md「配線」の Literal kind "int"）。64 ビットの範囲は LIT-1 が保証する */
+  /** 整数（plugins/language/docs/ir.md「配線」の Literal kind "int"）。64 ビットの範囲は LIT-1 が保証する */
   model IntLiteral { kind: "int"; value: int; }
-  /** 浮動小数点数（docs/ir.md「配線」の Literal kind "float"） */
+  /** 浮動小数点数（plugins/language/docs/ir.md「配線」の Literal kind "float"） */
   model FloatLiteral { kind: "float"; value: float; }
-  /** 真偽値（docs/ir.md「配線」の Literal kind "boolean"） */
+  /** 真偽値（plugins/language/docs/ir.md「配線」の Literal kind "boolean"） */
   model BooleanLiteral { kind: "boolean"; value: boolean; }
   /** value は、ナノ秒 */
   model DurationLiteral { kind: "duration"; value: int; }
 
   // ---- デコレータの適用、bind ----
 
-  /** デコレータの適用（docs/ir.md「デコレータの適用」の Application） */
+  /** デコレータの適用（plugins/language/docs/ir.md「デコレータの適用」の Application） */
   model Application {
     /** 汎用デコレータの FQN。名前付きなら展開済み */
     decorator: string;
@@ -1046,7 +1046,7 @@ namespace language.ir {
     args: Arg[];
     span: Span;
   }
-  /** デコレータの引数の値（docs/ir.md「デコレータの適用」の Arg） */
+  /** デコレータの引数の値（plugins/language/docs/ir.md「デコレータの適用」の Arg） */
   model Arg { param: string; value: ArgValue; }
 
   /** デコレータの引数の値。JSON では、印 kind で見分ける */
@@ -1058,34 +1058,34 @@ namespace language.ir {
     Case: CaseValue;
     List: ListValue;
   }
-  /** リテラルの引数（docs/ir.md「デコレータの適用」の ArgValue kind "literal"） */
+  /** リテラルの引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "literal"） */
   model LiteralValue { kind: "literal"; literal: Literal; }
-  /** 宣言への参照の引数（docs/ir.md「デコレータの適用」の ArgValue kind "ref"） */
+  /** 宣言への参照の引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "ref"） */
   model RefValue {
     kind: "ref";
     /** 宣言の FQN、または op の引数名（"$param:名前"） */
     target: string;
   }
-  /** `A | B` の引数（docs/ir.md「デコレータの適用」の ArgValue kind "refs"）。ユニオンは展開済み */
+  /** `A | B` の引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "refs"）。ユニオンは展開済み */
   model RefsValue { kind: "refs"; targets: string[]; }
-  /** `ProductPage.Ready` のようなバリアントの引数（docs/ir.md「デコレータの適用」の ArgValue kind "variant"） */
+  /** `ProductPage.Ready` のようなバリアントの引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "variant"） */
   model VariantValue {
     kind: "variant";
     /** ユニオンの FQN */
     union: string;
     arm: string;
   }
-  /** `Actor.Customer` のような、分類のケースの引数（docs/ir.md「デコレータの適用」の ArgValue kind "case"） */
+  /** `Actor.Customer` のような、分類のケースの引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "case"） */
   model CaseValue {
     kind: "case";
     /** 分類の FQN */
     classify: string;
     case: string;
   }
-  /** 列の引数（docs/ir.md「デコレータの適用」の ArgValue kind "list"） */
+  /** 列の引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "list"） */
   model ListValue { kind: "list"; items: ArgValue[]; }
 
-  /** bind 宣言（docs/ir.md「bind」） */
+  /** bind 宣言（plugins/language/docs/ir.md「bind」） */
   model Bind {
     /** bind を書いた名前空間の FQN */
     namespace: string;
@@ -1094,7 +1094,7 @@ namespace language.ir {
     target: BindTarget;
     span: Span;
   }
-  /** bind の対象（docs/ir.md「bind」の target） */
+  /** bind の対象（plugins/language/docs/ir.md「bind」の target） */
   model BindTarget {
     /** 対象の名前空間の FQN */
     namespace: string;
@@ -1105,8 +1105,8 @@ namespace language.ir {
   // ---- その名前空間から見た IR（まとめた形） ----
 
   /**
-   * その名前空間から見た IR（docs/ir.md「その名前空間から見た IR」の View）。Program 全体に「見る側」の情報を足したもの。
-   * 単位（docs/config.md「単位」）と、その単位が出力する名前空間の組ごとに一つ。プラグインへの要求には、まとめた形（Spec と OutputView）で入る
+   * その名前空間から見た IR（plugins/language/docs/ir.md「その名前空間から見た IR」の View）。Program 全体に「見る側」の情報を足したもの。
+   * 単位（main/docs/config.md「単位」）と、その単位が出力する名前空間の組ごとに一つ。プラグインへの要求には、まとめた形（Spec と OutputView）で入る
    */
   model View {
     /** IR の版 */
@@ -1116,7 +1116,7 @@ namespace language.ir {
     /** この View の単位での viewer の設定 */
     config: NamespaceConfig;
     /**
-     * この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（docs/config.md「in」）。
+     * この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（main/docs/config.md「in」）。
      * Span の file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。in を省いた単位なら、読み込んだすべてのファイル。
      * viewer の宣言のうち、Span の file がここにあるものが、単位の対象の宣言
      */
@@ -1129,7 +1129,7 @@ namespace language.ir {
     /** 全体そのまま（各 op の signature は op 自身の名前空間から見たもの）。ただし ops の params が合成する model を、viewer の Namespace の decls の末尾に足してある */
     program: Program;
     /**
-     * viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）。
+     * viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）。
      * op の宣言順。入口がなければ空（JSON では []）
      */
     entries: Entry[];
@@ -1137,7 +1137,7 @@ namespace language.ir {
     ops: ViewedSignatures;
   }
 
-  /** View の、出力に依らない部分（docs/ir.md「まとめた形」の Spec）。要求に、一度だけ */
+  /** View の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。要求に、一度だけ */
   model Spec {
     /** IR の版 */
     version: string;
@@ -1153,14 +1153,14 @@ namespace language.ir {
   /** 名前空間の FQN から、その名前空間を出力する単位ごとの設定 */
   model NamespaceConfigs { [namespace: string]: NamespaceConfig[]; }
 
-  /** View の、出力（単位と名前空間の組）ごとの部分（docs/ir.md「まとめた形」の OutputView） */
+  /** View の、出力（単位と名前空間の組）ごとの部分（plugins/language/docs/ir.md「まとめた形」の OutputView） */
   model OutputView {
     /** 見る側の名前空間の FQN */
     viewer: string;
     /** この出力の単位での viewer の設定 */
     config: NamespaceConfig;
     /**
-     * この出力の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（docs/config.md「in」）。
+     * この出力の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（main/docs/config.md「in」）。
      * Span の file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。in を省いた単位なら、読み込んだすべてのファイル。
      * viewer の宣言のうち、Span の file がここにあるものが、単位の対象の宣言
      */
@@ -1168,7 +1168,7 @@ namespace language.ir {
     /** ops の params が合成した model（親を先に）。なければ空（JSON では []） */
     synthesized: Decl[];
     /**
-     * viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）。
+     * viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）。
      * op の宣言順。入口がなければ空（JSON では []）
      */
     entries: Entry[];
@@ -1179,10 +1179,10 @@ namespace language.ir {
   /** op の FQN から、viewer から見た関数の型 */
   model ViewedSignatures { [op: string]: ViewedSignature; }
 
-  /** viewer から見た op の関数の型（docs/ir.md「その名前空間から見た IR」の ViewedSignature）。Signature は Sig(O, viewer) */
+  /** viewer から見た op の関数の型（plugins/language/docs/ir.md「その名前空間から見た IR」の ViewedSignature）。Signature は Sig(O, viewer) */
   model ViewedSignature extends Signature {
     /**
-     * bind で埋まる位置（docs/check.md「bind」の Pos(b, O)）を取り除いた引数。
+     * bind で埋まる位置（main/docs/check.md「bind」の Pos(b, O)）を取り除いた引数。
      * 位置が model のフィールドなら、そのフィールドを除いた model を`<viewer>.<op 名>$<引数名>` の FQN（synthesizedFrom は op の FQN）で合成し、ref にする
      */
     params: OpParam[];
@@ -1194,19 +1194,19 @@ namespace language.ir {
   model NamespaceConfig {
     /** U が、何番目の [[emit]] か（1 始まり） */
     index: int;
-    /** U の言語（U の基底の language。docs/config.md「基底と相乗り」） */
+    /** U の言語（U の基底の language。main/docs/config.md「基底と相乗り」） */
     language: string;
     /** U の基底のトランスパイラの名前（同上） */
     base: string;
     /** U の out */
     out: string;
-    /** dir(U, N)。U での N のファイルを置くディレクトリ（ルートからの相対パス、`/` 区切り。docs/config.md「単位の対象」） */
+    /** dir(U, N)。U での N のファイルを置くディレクトリ（ルートからの相対パス、`/` 区切り。main/docs/config.md「単位の対象」） */
     dir: string;
     /** U の transpilers（書かれた順） */
     transpilers: string[];
     /** トランスパイラの名前から、そのオプション */
     options: TranspilerOptions;
-    /** U の継ぎ目（docs/config.md「継ぎ目」）。キーは継ぎ目を持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {} */
+    /** U の継ぎ目（main/docs/config.md「継ぎ目」）。キーは継ぎ目を持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {} */
     seams: Seams;
   }
 
@@ -1218,7 +1218,7 @@ namespace language.ir {
   /** 継ぎ目を持つデコレータの FQN から、その中身を出すトランスパイラの名前 */
   model Seams { [decorator: string]: string; }
 
-  /** 入口の op 一つの、求めるケース（docs/ir.md「その名前空間から見た IR」の Entry） */
+  /** 入口の op 一つの、求めるケース（plugins/language/docs/ir.md「その名前空間から見た IR」の Entry） */
   model Entry {
     /** 入口の op の FQN */
     op: string;
@@ -1237,7 +1237,7 @@ namespace language.ir {
     /** 例外の FQN（受ける道なら、受けられる例外） */
     exception: string;
     kind: EntrySourceKind;
-    /** テストの名前の <出どころ>（docs/check.md「入口ごとの、求めるケース」の「出どころの名前」）。unknown は "" */
+    /** テストの名前の <出どころ>（main/docs/check.md「入口ごとの、求めるケース」の「出どころの名前」）。unknown は "" */
     label: string;
     /** 出どころの宣言の FQN: 葉・流れの端の op・never を返す op・境界の op・デコレータの付いた op・アームのある配線の op。effect は、効果の FQN。unknown は "" */
     name: string;

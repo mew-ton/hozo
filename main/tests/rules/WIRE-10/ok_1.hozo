@@ -1,4 +1,4 @@
-// WIRE-10（docs/check.md「値の入れ物」の「代入が済んでいるか」）: 代入の済んだ val は、読める。集めた val は、for を抜けてから
+// WIRE-10（main/docs/check.md「値の入れ物」の「代入が済んでいるか」）: 代入の済んだ val は、読める。集めた val は、for を抜けてから
 namespace a {
   model M { id: string; }
   fn one(m: M): M;

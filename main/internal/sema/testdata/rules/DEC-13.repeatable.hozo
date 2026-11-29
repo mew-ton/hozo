@@ -1,4 +1,4 @@
-// DEC-13（docs/check.md「デコレータ」）: @repeatable の印を持つデコレータは、一つの宣言に何度でも付けられる。印は、展開した
+// DEC-13（main/docs/check.md「デコレータ」）: @repeatable の印を持つデコレータは、一つの宣言に何度でも付けられる。印は、展開した
 // 汎用デコレータのものを見る
 namespace a {
   model M { id: string; }

@@ -38,7 +38,7 @@ func testsProject(t *testing.T, manifestExtra, emitResponse, coverage string) st
 	t.Helper()
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "shop.hozo"), testsSpec)
-	// プロジェクト全体のオプション（docs/config.md「プロジェクト全体のオプション」）は、カバレッジの要求の outputs に届く
+	// プロジェクト全体のオプション（main/docs/config.md「プロジェクト全体のオプション」）は、カバレッジの要求の outputs に届く
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+"[options.base]\nmodule = \"example.com/shop\"\n\n"+unit("shop", "gen/shop", `"base"`))
 	fakePlugin(t, dir, "base", "go", manifestExtra, emitResponse, 0)
 	write(t, filepath.Join(dir, "plugins", "base", "coverage.json"), coverage)
@@ -97,7 +97,7 @@ func TestTestsAllRan(t *testing.T) {
 	if files, _ := json.Marshal(reqs[0]["files"]); string(files) != `["`+leavesPath+`"]` {
 		t.Errorf("coverage の要求の files = %s", files)
 	}
-	// outputs: files を出した出力の設定（docs/plugin-protocol.md「coverage」）。プラグインは、ファイルを読まないので、設定から決まる
+	// outputs: files を出した出力の設定（plugins/language/docs/plugin-protocol.md「coverage」）。プラグインは、ファイルを読まないので、設定から決まる
 	// もの（Go なら、モジュールの名前）は、ここから取る
 	outputs, _ := reqs[0]["outputs"].([]any)
 	if len(outputs) != 1 {
@@ -221,7 +221,7 @@ func TestTestsCoverageUnusable(t *testing.T) {
 			t.Fatalf("code=%d stderr=%q", code, stderr)
 		}
 	})
-	// 応答の形の誤りは、hozo.compiler.MalformedOutput（docs/plugin-protocol.md「応答の形」）
+	// 応答の形の誤りは、hozo.compiler.MalformedOutput（plugins/language/docs/plugin-protocol.md「応答の形」）
 	for name, response := range map[string]string{
 		"no recognized":   `{"files":[]}`,
 		"no files":        `{"recognized":true}`,

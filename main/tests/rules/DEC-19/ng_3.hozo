@@ -1,4 +1,4 @@
-// DEC-19（docs/check.md「デコレータ」）: next() を、try のブロックの、最初の文でない位置と、catch のブロックの中に書いた
+// DEC-19（main/docs/check.md「デコレータ」）: next() を、try のブロックの、最初の文でない位置と、catch のブロックの中に書いた
 namespace a {
   fn note();
   decorator fn late(next: fn) {

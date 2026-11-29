@@ -1,4 +1,4 @@
-// TYPE-7（docs/types.md「診断」）: レコードリテラルの当てはめる先が決まらない。internal/sema/testdata/rules/TYPE-7.hozo から
+// TYPE-7（main/docs/types.md「診断」）: レコードリテラルの当てはめる先が決まらない。internal/sema/testdata/rules/TYPE-7.hozo から
 namespace a {
   model In { id: string; }
   fn take(in: In): void;

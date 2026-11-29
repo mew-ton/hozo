@@ -60,7 +60,7 @@ type UnionVariantArms struct{}
 // UnionVariantSet は union language.ir.UnionVariant のアーム Set（"set"）を包む型。
 type UnionVariantSet struct{}
 
-// StateShape は状態の形（docs/ir.md「state / exception / effect」の shape）。列数の範囲で決まる（docs/check.md「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1
+// StateShape は状態の形（plugins/language/docs/ir.md「state / exception / effect」の shape）。列数の範囲で決まる（main/docs/check.md「状態の形」）: list は 0 以上、nullable は 0 か 1、single はちょうど 1
 type StateShape interface{ isStateShape() }
 
 func (StateShapeList) isStateShape()     {}
@@ -92,7 +92,7 @@ type OperationPut struct{}
 // OperationDelete は union language.ir.Operation のアーム Delete（"delete"）を包む型。
 type OperationDelete struct{}
 
-// DecidedBy はケースが、何で決まるか。型で決まる分類は述語を持たない（docs/check.md「ケースの判定」）
+// DecidedBy はケースが、何で決まるか。型で決まる分類は述語を持たない（main/docs/check.md「ケースの判定」）
 type DecidedBy interface{ isDecidedBy() }
 
 func (DecidedByType) isDecidedBy()      {}
@@ -109,7 +109,7 @@ type DecidedByPredicate struct{}
 type DecidedByNone struct{}
 
 // NarrowBy は絞り込みの種類。presence と variant と literal は型で決まる絞り込み、predicate は述語の要る絞り込み。
-// else は、型を書かない `対象 as else`（残りのケース。docs/check.md「残りのケース」）、none は、型を書かない `対象 as none`（ない側のケース。同「ない側のケース」）
+// else は、型を書かない `対象 as else`（残りのケース。main/docs/check.md「残りのケース」）、none は、型を書かない `対象 as none`（ない側のケース。同「ない側のケース」）
 type NarrowBy interface{ isNarrowBy() }
 
 func (NarrowByPresence) isNarrowBy()  {}
@@ -349,7 +349,7 @@ type EntryTargetKindDecorator struct{}
 // EntryTargetKindClassify は union language.ir.EntryTargetKind のアーム Classify（"classify"）を包む型。
 type EntryTargetKindClassify struct{}
 
-// Program は IR 全体（docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは docs/ir.md「原則」の「宣言の順序は出現順」に従う
+// Program は IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/docs/ir.md「原則」の「宣言の順序は出現順」に従う
 type Program struct {
 	// この文書の版（今は "0.30"）
 	Version string `json:"version"`
@@ -359,7 +359,7 @@ type Program struct {
 	Binds []Bind `json:"binds"`
 }
 
-// Namespace は一つの名前空間（docs/ir.md「Program」の Namespace）。複数の場所に書かれた同じ名前空間は一つにまとまっている（docs/ir.md「正規化」）
+// Namespace は一つの名前空間（plugins/language/docs/ir.md「Program」の Namespace）。複数の場所に書かれた同じ名前空間は一つにまとまっている（plugins/language/docs/ir.md「正規化」）
 type Namespace struct {
 	// FQN（"server.admin"）。グローバルは ""
 	Name string `json:"name"`
@@ -383,19 +383,19 @@ func (Classify) isDecl()  {}
 func (Decorator) isDecl() {}
 func (Op) isDecl()        {}
 
-// DeclBase はすべての宣言に共通の部分（docs/ir.md「Program」の DeclBase）。宣言の種類ごとの model は、印 kind の後に、この四つの項目を、
+// DeclBase はすべての宣言に共通の部分（plugins/language/docs/ir.md「Program」の DeclBase）。宣言の種類ごとの model は、印 kind の後に、この四つの項目を、
 // この順で、自分で並べる（継承 extends では、書かない: JSON の項目の順が、kind を先頭にした、今の順でなくなる）
 type DeclBase struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
 }
 
-// Span は宣言や文の位置（docs/ir.md「Program」の Span）
+// Span は宣言や文の位置（plugins/language/docs/ir.md「Program」の Span）
 type Span struct {
 	// 二つの形のどちらか: ユーザーのファイルは hozo.toml からの相対パス、語彙のファイル（プラグインの語彙）は "hozo:plugin/<プラグイン名>/<マニフェストからの相対パス>"
 	File  string `json:"file"`
@@ -409,7 +409,7 @@ type Pos struct {
 	Col  int64 `json:"col"`
 }
 
-// Doc は DocComment の内容（docs/ir.md「Doc」）
+// Doc は DocComment の内容（plugins/language/docs/ir.md「Doc」）
 type Doc struct {
 	// 最初の段落（Markdown）
 	Summary string `json:"summary"`
@@ -423,13 +423,13 @@ type Doc struct {
 	See []string `json:"see"`
 }
 
-// DocParam は Doc の @param 一つ（docs/ir.md「Doc」の params）
+// DocParam は Doc の @param 一つ（plugins/language/docs/ir.md「Doc」の params）
 type DocParam struct {
 	Name string `json:"name"`
 	Text string `json:"text"`
 }
 
-// DocThrows は Doc の @throws 一つ（docs/ir.md「Doc」の throws）
+// DocThrows は Doc の @throws 一つ（plugins/language/docs/ir.md「Doc」の throws）
 type DocThrows struct {
 	Exception string `json:"exception"`
 	Text      string `json:"text"`
@@ -446,32 +446,32 @@ func (CaseType) isType()     {}
 func (LiteralType) isType()  {}
 func (NeverType) isType()    {}
 
-// CoreType は核の型（docs/ir.md「型」の kind "core"）
+// CoreType は核の型（plugins/language/docs/ir.md「型」の kind "core"）
 type CoreType struct {
 	// kind は、いつも "core"（Go の項目は、ない）
 	Name CoreName `json:"name"`
 }
 
-// RefType は model / scalar / union への参照（docs/ir.md「型」の kind "ref"）
+// RefType は model / scalar / union への参照（plugins/language/docs/ir.md「型」の kind "ref"）
 type RefType struct {
 	// kind は、いつも "ref"（Go の項目は、ない）
 	// 宣言の FQN
 	Target string `json:"target"`
 }
 
-// OptionalType は省略可能な型 T?（docs/ir.md「型」の kind "optional"）。入れ子にはしない（docs/ir.md「正規化」の T?? → T?）
+// OptionalType は省略可能な型 T?（plugins/language/docs/ir.md「型」の kind "optional"）。入れ子にはしない（plugins/language/docs/ir.md「正規化」の T?? → T?）
 type OptionalType struct {
 	// kind は、いつも "optional"（Go の項目は、ない）
 	Of Type `json:"of"`
 }
 
-// ArrayType は列の型 T[]（docs/ir.md「型」の kind "array"）
+// ArrayType は列の型 T[]（plugins/language/docs/ir.md「型」の kind "array"）
 type ArrayType struct {
 	// kind は、いつも "array"（Go の項目は、ない）
 	Of Type `json:"of"`
 }
 
-// CaseType は分類のケースで絞り込んだ型 T on C.K | C.K2（docs/ir.md「型」の kind "case"）
+// CaseType は分類のケースで絞り込んだ型 T on C.K | C.K2（plugins/language/docs/ir.md「型」の kind "case"）
 type CaseType struct {
 	// kind は、いつも "case"（Go の項目は、ない）
 	// classify の FQN
@@ -492,19 +492,19 @@ type LiteralType struct {
 // kind は、いつも "never"（Go の項目は、ない）
 type NeverType struct{}
 
-// Model は model 宣言（docs/ir.md「model / scalar / union」の Model）
+// Model は model 宣言（plugins/language/docs/ir.md「model / scalar / union」の Model）
 type Model struct {
 	// kind は、いつも "model"（Go の項目は、ない）
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
-	// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（docs/types.md「継承した model」の「フィールド」）。インデックスの model なら空
+	// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/docs/types.md「継承した model」の「フィールド」）。インデックスの model なら空
 	Fields []Field `json:"fields"`
-	// インデックスの model のインデックス（`model Attrs { [name: string]: string[]; }`。docs/types.md「インデックスの model」）。ふつうの model なら、ない
+	// インデックスの model のインデックス（`model Attrs { [name: string]: string[]; }`。main/docs/types.md「インデックスの model」）。ふつうの model なら、ない
 	Index *ModelIndex `json:"index,omitempty"`
 	// 継承した model（`model D extends B { ... }`）の記録
 	Extends *ModelExtends `json:"extends,omitempty"`
@@ -512,7 +512,7 @@ type Model struct {
 	SynthesizedFrom *string `json:"synthesizedFrom,omitempty"`
 }
 
-// ModelIndex はインデックスの model のインデックス（docs/ir.md「model / scalar / union」の index）
+// ModelIndex はインデックスの model のインデックス（plugins/language/docs/ir.md「model / scalar / union」の index）
 type ModelIndex struct {
 	// キーの名前（説明のための名前）
 	Name string `json:"name"`
@@ -524,7 +524,7 @@ type ModelIndex struct {
 	Span Span `json:"span"`
 }
 
-// ModelExtends は `model D extends B { ... }` の記録（docs/ir.md「model / scalar / union」の extends）。足したフィールドは、fields のうち、元の model の fields に名前がないもの
+// ModelExtends は `model D extends B { ... }` の記録（plugins/language/docs/ir.md「model / scalar / union」の extends）。足したフィールドは、fields のうち、元の model の fields に名前がないもの
 type ModelExtends struct {
 	// 元の model の FQN（直接の元）
 	Base string `json:"base"`
@@ -534,7 +534,7 @@ type ModelExtends struct {
 	Overridden []string `json:"overridden"`
 }
 
-// Field は model のフィールド（docs/ir.md「model / scalar / union」の Field）
+// Field は model のフィールド（plugins/language/docs/ir.md「model / scalar / union」の Field）
 type Field struct {
 	Name        string `json:"name"`
 	Description *Doc   `json:"description,omitempty"`
@@ -545,13 +545,13 @@ type Field struct {
 	Span Span `json:"span"`
 }
 
-// Scalar は scalar 宣言（docs/ir.md「model / scalar / union」の Scalar）
+// Scalar は scalar 宣言（plugins/language/docs/ir.md「model / scalar / union」の Scalar）
 type Scalar struct {
 	// kind は、いつも "scalar"（Go の項目は、ない）
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -559,13 +559,13 @@ type Scalar struct {
 	Base Type `json:"base"`
 }
 
-// Union は union 宣言（docs/ir.md「model / scalar / union」の Union）。arms と members はどちらも常に JSON に出し、使わない方は []
+// Union は union 宣言（plugins/language/docs/ir.md「model / scalar / union」の Union）。arms と members はどちらも常に JSON に出し、使わない方は []
 type Union struct {
 	// kind は、いつも "union"（Go の項目は、ない）
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span    Span         `json:"span"`
@@ -576,7 +576,7 @@ type Union struct {
 	Members []UnionMember `json:"members"`
 }
 
-// UnionArm は arms のユニオンのアーム（docs/ir.md「model / scalar / union」の arms）
+// UnionArm は arms のユニオンのアーム（plugins/language/docs/ir.md「model / scalar / union」の arms）
 type UnionArm struct {
 	Name        string `json:"name"`
 	Type        Type   `json:"type"`
@@ -584,7 +584,7 @@ type UnionArm struct {
 	Span        Span   `json:"span"`
 }
 
-// UnionMember は set のユニオンのメンバー（docs/ir.md「model / scalar / union」の members）
+// UnionMember は set のユニオンのメンバー（plugins/language/docs/ir.md「model / scalar / union」の members）
 type UnionMember struct {
 	// 例外か効果の FQN
 	Target      string `json:"target"`
@@ -592,17 +592,17 @@ type UnionMember struct {
 	Span        Span   `json:"span"`
 }
 
-// State は state 宣言（docs/ir.md「state / exception / effect」の State）
+// State は state 宣言（plugins/language/docs/ir.md「state / exception / effect」の State）
 type State struct {
 	// kind は、いつも "state"（Go の項目は、ない）
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
-	// 状態の型。配線が名前で参照したときの値の型（docs/types.md「形の書き方」）
+	// 状態の型。配線が名前で参照したときの値の型（main/docs/types.md「形の書き方」）
 	Type Type `json:"type"`
 	// 列数の範囲。type の最も外側から決まる
 	Shape StateShape `json:"shape"`
@@ -610,13 +610,13 @@ type State struct {
 	Element Type `json:"element"`
 }
 
-// Exception は exception 宣言（docs/ir.md「state / exception / effect」の Exception）
+// Exception は exception 宣言（plugins/language/docs/ir.md「state / exception / effect」の Exception）
 type Exception struct {
 	// kind は、いつも "exception"（Go の項目は、ない）
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -624,25 +624,25 @@ type Exception struct {
 	Params []OpParam `json:"params"`
 }
 
-// Effect は effect 宣言（docs/ir.md「state / exception / effect」の Effect）
+// Effect は effect 宣言（plugins/language/docs/ir.md「state / exception / effect」の Effect）
 type Effect struct {
 	// kind は、いつも "effect"（Go の項目は、ない）
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
 	// 効果が受け取る値（`effect fn e(order: Order): effects …;`）。なければ空（JSON では []）
 	Params []OpParam `json:"params"`
-	// この効果が投げうる例外の FQN（`: throws E effects …`。docs/check.md「read と効果」）。ユニオンは展開済み。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
+	// この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。書いた順で、なければ空（JSON では []）。投げたとき、その効果は、起きていない
 	Throws []string `json:"throws"`
-	// 宛先。一つだけ（docs/check.md「状態の形」の「効果の宛先」）
+	// 宛先。一つだけ（main/docs/check.md「状態の形」の「効果の宛先」）
 	Target EffectTarget `json:"target"`
-	// この効果が書き込む基底の状態の FQN（docs/check.md「状態の形」の「効果が書き込む状態」）
+	// この効果が書き込む基底の状態の FQN（main/docs/check.md「状態の形」の「効果が書き込む状態」）
 	Writes []string `json:"writes"`
-	// 行の遷移（`as` の節。docs/check.md「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ
+	// 行の遷移（`as` の節。main/docs/check.md「行の遷移」）。書いていなければ、ない。持つのは、target が BuiltinTarget の効果だけ
 	Row *RowTransition `json:"row,omitempty"`
 }
 
@@ -652,7 +652,7 @@ type EffectTarget interface{ isEffectTarget() }
 func (BuiltinTarget) isEffectTarget()    {}
 func (TransitionTarget) isEffectTarget() {}
 
-// BuiltinTarget は基底の状態の組み込みの効果（`effects s.post`。docs/ir.md「state / exception / effect」のEffectTarget kind "builtin"）
+// BuiltinTarget は基底の状態の組み込みの効果（`effects s.post`。plugins/language/docs/ir.md「state / exception / effect」のEffectTarget kind "builtin"）
 type BuiltinTarget struct {
 	// kind は、いつも "builtin"（Go の項目は、ない）
 	// 状態の FQN
@@ -660,7 +660,7 @@ type BuiltinTarget struct {
 	Operation Operation `json:"operation"`
 }
 
-// TransitionTarget は分類の遷移（`effects X as A -> B`。docs/ir.md「state / exception / effect」のEffectTarget kind "transition"）
+// TransitionTarget は分類の遷移（`effects X as A -> B`。plugins/language/docs/ir.md「state / exception / effect」のEffectTarget kind "transition"）
 type TransitionTarget struct {
 	// kind は、いつも "transition"（Go の項目は、ない）
 	// 状態の分類の FQN か、組み込みの分類を持つ基底の状態の FQN
@@ -669,7 +669,7 @@ type TransitionTarget struct {
 	To   CaseSet `json:"to"`
 }
 
-// CaseSet は遷移の前か、後の、ケースの集まり（docs/ir.md「state / exception / effect」の CaseSet）。JSON では、印 kind（"any"、"cases"）で見分ける
+// CaseSet は遷移の前か、後の、ケースの集まり（plugins/language/docs/ir.md「state / exception / effect」の CaseSet）。JSON では、印 kind（"any"、"cases"）で見分ける
 type CaseSet interface{ isCaseSet() }
 
 func (AnyCases) isCaseSet()    {}
@@ -686,7 +686,7 @@ type ListedCases struct {
 	Cases []string `json:"cases"`
 }
 
-// RowTransition は行の遷移（docs/ir.md「state / exception / effect」の RowTransition）: 効果の後、受け取った行が、どのケースにあるか。書き込む状態と操作は、Effect の target にある
+// RowTransition は行の遷移（plugins/language/docs/ir.md「state / exception / effect」の RowTransition）: 効果の後、受け取った行が、どのケースにあるか。書き込む状態と操作は、Effect の target にある
 type RowTransition struct {
 	// 行の引数の名前（Effect.params のうち、型が、状態の要素の型か、それを絞り込んだ型の、ただ一つのもの）。効果の前のケースは、この引数の型が言う（CaseType なら、その cases。そうでなければ、どのケースでも）
 	Param string `json:"param"`
@@ -696,13 +696,13 @@ type RowTransition struct {
 	To *string `json:"to,omitempty"`
 }
 
-// Read は read 宣言（docs/ir.md「read」）。状態を読むことに付けた名前
+// Read は read 宣言（plugins/language/docs/ir.md「read」）。状態を読むことに付けた名前
 type Read struct {
 	// kind は、いつも "read"（Go の項目は、ない）
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -710,27 +710,27 @@ type Read struct {
 	Params []OpParam `json:"params"`
 	// 結果の型。NeverType には、ならない
 	Returns Type `json:"returns"`
-	// 読む基底の状態の FQN。宛先は一つだけ（docs/check.md「read の宛先」）
+	// 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」）
 	State string `json:"state"`
 }
 
-// Classify は classify 宣言（docs/ir.md「classify」）
+// Classify は classify 宣言（plugins/language/docs/ir.md「classify」）
 type Classify struct {
 	// kind は、いつも "classify"（Go の項目は、ない）
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
 	// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject）
 	Subject ClassifySubject `json:"subject"`
-	// 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（docs/check.md「閉じた分類」）
+	// 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（main/docs/check.md「閉じた分類」）
 	Cases []ClassifyCase `json:"cases"`
-	// ケースが何で決まるか（docs/check.md「ケースの判定」）。type なら述語を持たない
+	// ケースが何で決まるか（main/docs/check.md「ケースの判定」）。type なら述語を持たない
 	DecidedBy DecidedBy `json:"decidedBy"`
-	// ない側のケース（docs/check.md「ない側のケース」）の名前。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
+	// ない側のケース（main/docs/check.md「ない側のケース」）の名前。なければ、ない。decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
 	Absent *string `json:"absent,omitempty"`
 }
 
@@ -742,13 +742,13 @@ func (OpSubject) isClassifySubject()        {}
 func (StatesSubject) isClassifySubject()    {}
 func (ExceptionSubject) isClassifySubject() {}
 
-// TypeSubject は値の分類の対象の型（docs/ir.md「classify」の subject kind "type"）
+// TypeSubject は値の分類の対象の型（plugins/language/docs/ir.md「classify」の subject kind "type"）
 type TypeSubject struct {
 	// kind は、いつも "type"（Go の項目は、ない）
 	Type Type `json:"type"`
 }
 
-// OpSubject は op の分類の対象（docs/ir.md「classify」の subject kind "op"）
+// OpSubject は op の分類の対象（plugins/language/docs/ir.md「classify」の subject kind "op"）
 type OpSubject struct {
 	// kind は、いつも "op"（Go の項目は、ない）
 	// 対象の op の FQN
@@ -757,18 +757,18 @@ type OpSubject struct {
 	Type Type `json:"type"`
 }
 
-// StatesSubject は状態の分類の対象（docs/ir.md「classify」の subject kind "states"）
+// StatesSubject は状態の分類の対象（plugins/language/docs/ir.md「classify」の subject kind "states"）
 type StatesSubject struct {
 	// kind は、いつも "states"（Go の項目は、ない）
 	// 基底の状態の FQN（書かれた順）
 	States []string `json:"states"`
 }
 
-// ExceptionSubject は例外の分類の対象（docs/ir.md「classify」の subject kind "exception"）: catch が受けた例外
+// ExceptionSubject は例外の分類の対象（plugins/language/docs/ir.md「classify」の subject kind "exception"）: catch が受けた例外
 // kind は、いつも "exception"（Go の項目は、ない）
 type ExceptionSubject struct{}
 
-// ClassifyCase は classify のケース（docs/ir.md「classify」の cases）
+// ClassifyCase は classify のケース（plugins/language/docs/ir.md「classify」の cases）
 type ClassifyCase struct {
 	Name        string `json:"name"`
 	Description *Doc   `json:"description,omitempty"`
@@ -783,37 +783,37 @@ type ClassifyCase struct {
 	Span Span  `json:"span"`
 }
 
-// CaseTyping はケースの `対象 as T`、`対象 as else`、`対象 as none`（docs/ir.md「classify」の CaseTyping。docs/check.md「ケースの型」「残りのケース」「ない側のケース」）
+// CaseTyping はケースの `対象 as T`、`対象 as else`、`対象 as none`（plugins/language/docs/ir.md「classify」の CaseTyping。main/docs/check.md「ケースの型」「残りのケース」「ない側のケース」）
 type CaseTyping struct {
 	// 状態の分類のとき、その対象の状態の FQN。値の分類と op の分類では持たない（対象は一つ）
 	State *string `json:"state,omitempty"`
-	// そのケースでの対象の型。by が else か none なら、書いた型がないので、docs/types.md「残りのケースでの対象の型」
+	// そのケースでの対象の型。by が else か none なら、書いた型がないので、main/docs/types.md「残りのケースでの対象の型」
 	Type Type `json:"type"`
 	// 絞り込みの種類
 	By   NarrowBy `json:"by"`
 	Span Span     `json:"span"`
 }
 
-// Decorator は decorator 宣言（docs/ir.md「decorator」）。
+// Decorator は decorator 宣言（plugins/language/docs/ir.md「decorator」）。
 // alias を持つ宣言は params / targets / throws / outerThrows / catches / reads / effects を持たず（JSON では []）、alias の target（汎用デコレータ）のものを使う
 type Decorator struct {
 	// kind は、いつも "decorator"（Go の項目は、ない）
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span   Span    `json:"span"`
 	Params []Param `json:"params"`
-	// 関数に付けるデコレータ（`decorator fn`。docs/grammar.md「decorator の宣言」）か。真なら targets は ["op"]。
+	// 関数に付けるデコレータ（`decorator fn`。main/docs/grammar.md「decorator の宣言」）か。真なら targets は ["op"]。
 	// 節（throws / catches / reads / effects）と body を持てるのは、fn が真の宣言だけ
 	Fn bool `json:"fn"`
 	// 対象。`decorator fn` なら ["op"]（正規化の側が埋める）
 	Targets []DecoratorTarget `json:"targets"`
 	// targets の "case" ごとの絞り（書かれた順）。なければ空（JSON では []）
 	CaseTargets []CaseKind `json:"caseTargets"`
-	// 宣言に `@entry` が付いているか（このデコレータの付いた fn は、境界の入口。docs/grammar.md「decorator の宣言」）
+	// 宣言に `@entry` が付いているか（このデコレータの付いた fn は、境界の入口。main/docs/grammar.md「decorator の宣言」）
 	Entry bool `json:"entry"`
 	// 宣言に `@hint` が付いているか（解釈されなくても、よい。DEC-26）
 	Hint bool `json:"hint"`
@@ -825,25 +825,25 @@ type Decorator struct {
 	OuterThrows []ThrowsClause  `json:"outerThrows"`
 	Catches     []CatchesClause `json:"catches"`
 	// `reads` の節の要素（書かれた順。節が複数なら連結）。FQN の位置に、デコレータの引数名 "$param:名前" も来る: any state の引数は DirectRead の state に。
-	// 付いた op に何が運ばれるかは Op.carried（docs/check.md「デコレータが運ぶ reads と effects」）
+	// 付いた op に何が運ばれるかは Op.carried（main/docs/check.md「デコレータが運ぶ reads と effects」）
 	Reads []ReadRef `json:"reads"`
 	// `effects` の節の要素（同じ。ユニオンは展開済み）。any effect の引数は NamedEffect の effect に "$param:名前"
 	Effects []EffectRef `json:"effects"`
-	// デコレータの本体（docs/grammar.md「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
+	// デコレータの本体（main/docs/grammar.md「デコレータの本体」）。本体のない宣言は、持たない。文は op の配線と同じ形で、包んだ op の中身を呼ぶ所は、callee が ProceedCallee の呼び出し。
 	// 値の型の引数（Param）は、NameAtom の path の頭の名前で読む
 	Body *Wiring `json:"body,omitempty"`
 	// 名前付きデコレータの記録
 	Alias *DecoratorAlias `json:"alias,omitempty"`
 }
 
-// DecoratorAlias は名前付きデコレータの中身（docs/ir.md「decorator」の alias）
+// DecoratorAlias は名前付きデコレータの中身（plugins/language/docs/ir.md「decorator」の alias）
 type DecoratorAlias struct {
 	// 汎用デコレータの FQN
 	Target string `json:"target"`
 	Args   []Arg  `json:"args"`
 }
 
-// CaseKind はデコレータの宣言で言う、分類のケースの絞り（docs/ir.md「decorator」の CaseKind）。立つのは、どちらか一つか、なし（`case of any` と、その省略の `case`）
+// CaseKind はデコレータの宣言で言う、分類のケースの絞り（plugins/language/docs/ir.md「decorator」の CaseKind）。立つのは、どちらか一つか、なし（`case of any` と、その省略の `case`）
 type CaseKind struct {
 	// 分類の名前で絞ったとき（`case of Actor`）の、分類の FQN
 	Classify *string `json:"classify,omitempty"`
@@ -851,12 +851,12 @@ type CaseKind struct {
 	Subject Type `json:"subject,omitempty"`
 }
 
-// Param はデコレータの引数（docs/ir.md「decorator」の Param）。説明は、Decorator の description の params から引く
+// Param はデコレータの引数（plugins/language/docs/ir.md「decorator」の Param）。説明は、Decorator の description の params から引く
 type Param struct {
 	Name     string    `json:"name"`
 	Type     ParamType `json:"type"`
 	Optional bool      `json:"optional"`
-	// 残りの引数（`...名前: 型`。docs/grammar.md「decorator の宣言」）。Decorator の params の最後の一つだけが、真になりうる。真なら optional は偽で、type は渡す値一つの型
+	// 残りの引数（`...名前: 型`。main/docs/grammar.md「decorator の宣言」）。Decorator の params の最後の一つだけが、真になりうる。真なら optional は偽で、type は渡す値一つの型
 	Rest bool `json:"rest"`
 }
 
@@ -866,7 +866,7 @@ type ParamType interface{ isParamType() }
 func (TypeParam) isParamType() {}
 func (AnyParam) isParamType()  {}
 
-// TypeParam は型で受ける引数（docs/ir.md「decorator」の ParamType kind "type"）
+// TypeParam は型で受ける引数（plugins/language/docs/ir.md「decorator」の ParamType kind "type"）
 type TypeParam struct {
 	// kind は、いつも "type"（Go の項目は、ない）
 	// 受け付ける型。`int | float` なら二つ。普通は一つ
@@ -883,26 +883,26 @@ type AnyParam struct {
 	Case *CaseKind `json:"case,omitempty"`
 }
 
-// EffectOn は `any effect on <state>.<operation>` の制約（docs/ir.md「decorator」の on）
+// EffectOn は `any effect on <state>.<operation>` の制約（plugins/language/docs/ir.md「decorator」の on）
 type EffectOn struct {
 	// 状態の FQN
 	State     string    `json:"state"`
 	Operation Operation `json:"operation"`
 }
 
-// ThrowsClause は throws の一節（docs/ir.md「decorator」の ThrowsClause）。複数行の throws は節の列（docs/ir.md「正規化」）
+// ThrowsClause は throws の一節（plugins/language/docs/ir.md「decorator」の ThrowsClause）。複数行の throws は節の列（plugins/language/docs/ir.md「正規化」）
 type ThrowsClause struct {
 	// 例外の FQN。ユニオンは展開済み。デコレータの引数名なら "$param:名前"
 	Exceptions []string   `json:"exceptions"`
 	Relations  []Relation `json:"relations"`
 }
 
-// Relation は例外が効果に及ぼす関係（docs/ir.md「decorator」の Relation）。目的語は常にその op のすべての効果（`effects`）なので、種類だけを持つ
+// Relation は例外が効果に及ぼす関係（plugins/language/docs/ir.md「decorator」の Relation）。目的語は常にその op のすべての効果（`effects`）なので、種類だけを持つ
 type Relation struct {
 	Kind RelationKind `json:"kind"`
 }
 
-// CatchesClause は catches の一節（docs/ir.md「decorator」の CatchesClause）
+// CatchesClause は catches の一節（plugins/language/docs/ir.md「decorator」の CatchesClause）
 type CatchesClause struct {
 	// ThrowsClause.exceptions と同じ形
 	Exceptions []string  `json:"exceptions"`
@@ -911,17 +911,17 @@ type CatchesClause struct {
 	Halts *string `json:"halts,omitempty"`
 }
 
-// Op は op 宣言（docs/ir.md「op」）
+// Op は op 宣言（plugins/language/docs/ir.md「op」）
 type Op struct {
 	// kind は、いつも "op"（Go の項目は、ない）
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
-	// `export` が付いているか（docs/check.md「export」）
+	// `export` が付いているか（main/docs/check.md「export」）
 	Exported bool      `json:"exported"`
 	Params   []OpParam `json:"params"`
 	// ないのは void
@@ -930,24 +930,24 @@ type Op struct {
 	Effects []EffectRef `json:"effects"`
 	// 書かれた reads（書かれた順、重複は最初の出現に寄せる）。書いていなければ空。デコレータが運ぶものは含まない
 	Reads []ReadRef `json:"reads"`
-	// デコレータの reads / effects の節が、この op に運ぶもの（docs/check.md「デコレータが運ぶ reads と effects」）
+	// デコレータの reads / effects の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」）
 	Carried Carried `json:"carried"`
 	// 書かれた throws
 	Throws []ThrowsClause `json:"throws"`
 	// ないのは葉
 	Body *Wiring `json:"body,omitempty"`
-	// 計算結果。自分の名前空間から見た関数の型（docs/check.md「計算」）
+	// 計算結果。自分の名前空間から見た関数の型（main/docs/check.md「計算」）
 	Signature Signature `json:"signature"`
 }
 
-// OpParam は op の引数（docs/ir.md「op」の OpParam）。説明は、Op の description の params から引く
+// OpParam は op の引数（plugins/language/docs/ir.md「op」の OpParam）。説明は、Op の description の params から引く
 type OpParam struct {
 	Name string `json:"name"`
 	Type Type   `json:"type"`
 	Span Span   `json:"span"`
 }
 
-// Carried はデコレータが op に運ぶもの（docs/ir.md「op」の carried）。書いたもの（Op.reads / Op.effects）とは分けて持つ
+// Carried はデコレータが op に運ぶもの（plugins/language/docs/ir.md「op」の carried）。書いたもの（Op.reads / Op.effects）とは分けて持つ
 type Carried struct {
 	// 運ばれた reads の要素。decorators の順、節の順、引数に書いた順。重複は最初の出現に寄せる
 	Reads []ReadRef `json:"reads"`
@@ -996,7 +996,7 @@ type DirectEffect struct {
 	Operation Operation `json:"operation"`
 }
 
-// Signature は docs/check.md「計算」の Sig(O, v) の結果（docs/ir.md「op」の Signature）
+// Signature は main/docs/check.md「計算」の Sig(O, v) の結果（plugins/language/docs/ir.md「op」の Signature）
 type Signature struct {
 	// v から見て投げうる例外の FQN
 	Exceptions []string `json:"exceptions"`
@@ -1006,26 +1006,26 @@ type Signature struct {
 	Relations []SignatureRelation `json:"relations"`
 	// 成功のアームでの効果の状態
 	SuccessEffects []SuccessEffect `json:"successEffects"`
-	// 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（docs/check.md「reads」の R）。見る側によらない。read の宣言は、その state として入る
+	// 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/docs/check.md「reads」の R）。見る側によらない。read の宣言は、その state として入る
 	Reads []string `json:"reads"`
-	// 純粋か（docs/check.md「純粋」）。見る側によらない
+	// 純粋か（main/docs/check.md「純粋」）。見る側によらない
 	Pure bool `json:"pure"`
 }
 
-// SignatureRelation は例外が起きたときの効果の状態（docs/ir.md「op」の Signature の relations）
+// SignatureRelation は例外が起きたときの効果の状態（plugins/language/docs/ir.md「op」の Signature の relations）
 type SignatureRelation struct {
 	Exception string      `json:"exception"`
 	Effect    EffectRef   `json:"effect"`
 	State     EffectState `json:"state"`
 }
 
-// SuccessEffect は成功のアームでの効果の状態（docs/ir.md「op」の Signature の successEffects）
+// SuccessEffect は成功のアームでの効果の状態（plugins/language/docs/ir.md「op」の Signature の successEffects）
 type SuccessEffect struct {
 	Effect EffectRef   `json:"effect"`
 	State  EffectState `json:"state"`
 }
 
-// Wiring は op の本体（docs/ir.md「配線」の Wiring）
+// Wiring は op の本体（plugins/language/docs/ir.md「配線」の Wiring）
 type Wiring struct {
 	Statements []Statement `json:"statements"`
 }
@@ -1044,72 +1044,72 @@ func (ForStmt) isStatement()      {}
 func (TryStmt) isStatement()      {}
 func (ThrowStmt) isStatement()    {}
 
-// ValStmt は値の入れ物の宣言（docs/ir.md「配線」の Statement kind "val"）: `val name = expr;`、`val name;`。名前を並べた宣言（`val a, b;`）は、名前ごとの文に分けてある
+// ValStmt は値の入れ物の宣言（plugins/language/docs/ir.md「配線」の Statement kind "val"）: `val name = expr;`、`val name;`。名前を並べた宣言（`val a, b;`）は、名前ごとの文に分けてある
 type ValStmt struct {
 	// kind は、いつも "val"（Go の項目は、ない）
 	Name string `json:"name"`
-	// 解決した型（書いた型か、入れる式から導いた型。docs/types.md「val の型」）。型が決まらない val（`val x = none;`）は、ない
+	// 解決した型（書いた型か、入れる式から導いた型。main/docs/types.md「val の型」）。型が決まらない val（`val x = none;`）は、ない
 	Type Type `json:"type,omitempty"`
 	// 値と一緒に宣言したときの式。空の宣言なら、ない
 	Expr Expr `json:"expr,omitempty"`
-	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない
+	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない
 	Arm *ArmRef `json:"arm,omitempty"`
 	// 集める文で値が入る val か（expr があれば偽）
 	Collected bool `json:"collected"`
 	Span      Span `json:"span"`
 }
 
-// AssignStmt は値を入れる文 `name = expr;`（docs/ir.md「配線」の Statement kind "assign"）
+// AssignStmt は値を入れる文 `name = expr;`（plugins/language/docs/ir.md「配線」の Statement kind "assign"）
 type AssignStmt struct {
 	// kind は、いつも "assign"（Go の項目は、ない）
 	Name string `json:"name"`
 	Expr Expr   `json:"expr"`
-	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない
+	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない
 	Arm  *ArmRef `json:"arm,omitempty"`
 	Span Span    `json:"span"`
 }
 
-// CollectStmt は集める文 `name collect expr;`（docs/ir.md「配線」の Statement kind "collect"）
+// CollectStmt は集める文 `name collect expr;`（plugins/language/docs/ir.md「配線」の Statement kind "collect"）
 type CollectStmt struct {
 	// kind は、いつも "collect"（Go の項目は、ない）
 	Name string `json:"name"`
 	Expr Expr   `json:"expr"`
-	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない
+	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない
 	Arm  *ArmRef `json:"arm,omitempty"`
 	Span Span    `json:"span"`
 }
 
-// ReturnStmt は `return expr;`（docs/ir.md「配線」の Statement kind "return"）
+// ReturnStmt は `return expr;`（plugins/language/docs/ir.md「配線」の Statement kind "return"）
 type ReturnStmt struct {
 	// kind は、いつも "return"（Go の項目は、ない）
 	Expr Expr `json:"expr"`
-	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない
+	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない
 	Arm  *ArmRef `json:"arm,omitempty"`
 	Span Span    `json:"span"`
 }
 
-// CallStmt は文としての呼び出し（docs/ir.md「配線」の Statement kind "call"）
+// CallStmt は文としての呼び出し（plugins/language/docs/ir.md「配線」の Statement kind "call"）
 type CallStmt struct {
 	// kind は、いつも "call"（Go の項目は、ない）
 	Call Call `json:"call"`
 	Span Span `json:"span"`
 }
 
-// MatchStmt は文としての match（docs/ir.md「配線」の Statement kind "match"）
+// MatchStmt は文としての match（plugins/language/docs/ir.md「配線」の Statement kind "match"）
 type MatchStmt struct {
 	// kind は、いつも "match"（Go の項目は、ない）
 	Match Match `json:"match"`
 	Span  Span  `json:"span"`
 }
 
-// DisjointStmt は互いに触れないアームの並び（docs/ir.md「配線」の Statement kind "disjoint"）。アームは、書かれた順で、二つ以上
+// DisjointStmt は互いに触れないアームの並び（plugins/language/docs/ir.md「配線」の Statement kind "disjoint"）。アームは、書かれた順で、二つ以上
 type DisjointStmt struct {
 	// kind は、いつも "disjoint"（Go の項目は、ない）
 	Arms []Arm `json:"arms"`
 	Span Span  `json:"span"`
 }
 
-// ForStmt は繰り返し（docs/ir.md「配線」の Statement kind "for"）: `for (val var of 並び) { … }`
+// ForStmt は繰り返し（plugins/language/docs/ir.md「配線」の Statement kind "for"）: `for (val var of 並び) { … }`
 type ForStmt struct {
 	// kind は、いつも "for"（Go の項目は、ない）
 	Var string `json:"var"`
@@ -1122,7 +1122,7 @@ type ForStmt struct {
 	Span     Span `json:"span"`
 }
 
-// TryStmt は例外を受ける文（docs/ir.md「配線」の Statement kind "try"）: `try { … } catch (e) { … }`
+// TryStmt は例外を受ける文（plugins/language/docs/ir.md「配線」の Statement kind "try"）: `try { … } catch (e) { … }`
 type TryStmt struct {
 	// kind は、いつも "try"（Go の項目は、ない）
 	// try のブロック
@@ -1131,24 +1131,24 @@ type TryStmt struct {
 	Span  Span        `json:"span"`
 }
 
-// ThrowStmt は catch のブロックの最後の文の `throw`（docs/ir.md「配線」の Statement kind "throw"）
+// ThrowStmt は catch のブロックの最後の文の `throw`（plugins/language/docs/ir.md「配線」の Statement kind "throw"）
 type ThrowStmt struct {
 	// kind は、いつも "throw"（Go の項目は、ない）
 	Throw ThrowBody `json:"throw"`
 	Span  Span      `json:"span"`
 }
 
-// Catch は catch のブロック（docs/ir.md「配線」の Catch）。`catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにして、body に入れる
+// Catch は catch のブロック（plugins/language/docs/ir.md「配線」の Catch）。`catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにして、body に入れる
 type Catch struct {
 	// 受けた例外の名前（`catch (e)` の e）
 	Name string      `json:"name"`
 	Body []Statement `json:"body"`
-	// ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。docs/check.md「例外を受ける」）
+	// ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。main/docs/check.md「例外を受ける」）
 	Never bool `json:"never"`
 	Span  Span `json:"span"`
 }
 
-// ThrowBody は `throw E`、`throw E(値, …)`、`throw e`（docs/ir.md「配線」の Throw）。アームの本体（MatchArm の body kind "throw"）と、catch のブロックの最後の文（ThrowStmt）に使う
+// ThrowBody は `throw E`、`throw E(値, …)`、`throw e`（plugins/language/docs/ir.md「配線」の Throw）。アームの本体（MatchArm の body kind "throw"）と、catch のブロックの最後の文（ThrowStmt）に使う
 type ThrowBody struct {
 	// kind は、いつも "throw"（Go の項目は、ない）
 	// 例外の FQN。`throw e`（受けた例外を、そのまま投げ直す）なら空
@@ -1160,7 +1160,7 @@ type ThrowBody struct {
 	Span   Span    `json:"span"`
 }
 
-// Arm は disjoint のアーム（docs/ir.md「配線」の Arm）。文の一つのアームは、statements が一つ
+// Arm は disjoint のアーム（plugins/language/docs/ir.md「配線」の Arm）。文の一つのアームは、statements が一つ
 type Arm struct {
 	// ブロック `{ … }` で書いたか（中の文が一つでも、真）
 	Block      bool        `json:"block"`
@@ -1175,44 +1175,44 @@ func (CallExpr) isExpr()  {}
 func (MatchExpr) isExpr() {}
 func (AtomExpr) isExpr()  {}
 
-// CallExpr は式としての呼び出し（docs/ir.md「配線」の Expr kind "call"）。match のアームの本体（ArmBody）にも使う
+// CallExpr は式としての呼び出し（plugins/language/docs/ir.md「配線」の Expr kind "call"）。match のアームの本体（ArmBody）にも使う
 type CallExpr struct {
 	// kind は、いつも "call"（Go の項目は、ない）
 	Call Call `json:"call"`
 }
 
-// MatchExpr は式としての match（docs/ir.md「配線」の Expr kind "match"）
+// MatchExpr は式としての match（plugins/language/docs/ir.md「配線」の Expr kind "match"）
 type MatchExpr struct {
 	// kind は、いつも "match"（Go の項目は、ない）
 	Match Match `json:"match"`
 }
 
-// AtomExpr は式としてのアトム（docs/ir.md「配線」の Expr kind "atom"）。match のアームの本体の値（ArmBody の kind "atom"）にも使う。none はそこには入れず NoneBody にする
+// AtomExpr は式としてのアトム（plugins/language/docs/ir.md「配線」の Expr kind "atom"）。match のアームの本体の値（ArmBody の kind "atom"）にも使う。none はそこには入れず NoneBody にする
 type AtomExpr struct {
 	// kind は、いつも "atom"（Go の項目は、ない）
 	Atom Atom `json:"atom"`
 }
 
-// Call は配線の呼び出し（docs/ir.md「配線」の Call）: op、read、効果のどれか（docs/check.md「配線からの呼び出し」）
+// Call は配線の呼び出し（plugins/language/docs/ir.md「配線」の Call）: op、read、効果のどれか（main/docs/check.md「配線からの呼び出し」）
 type Call struct {
 	// 呼び出し先
 	Callee Callee `json:"callee"`
-	// 引数。位置で書いた引数を、呼び出し先の引数名に対応付けたもの（docs/types.md「呼び出しの引数」）。直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value"
+	// 引数。位置で書いた引数を、呼び出し先の引数名に対応付けたもの（main/docs/types.md「呼び出しの引数」）。直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value"
 	Args []CallArg `json:"args"`
-	// bind で埋まる位置（docs/check.md「bind」）。計算結果。呼び出し先が op でなければ空
+	// bind で埋まる位置（main/docs/check.md「bind」）。計算結果。呼び出し先が op でなければ空
 	Bound []BoundPosition `json:"bound"`
 	Span  Span            `json:"span"`
 }
 
-// CallArg は呼び出しの引数（docs/ir.md「配線」の Call の args）
+// CallArg は呼び出しの引数（plugins/language/docs/ir.md「配線」の Call の args）
 type CallArg struct {
 	Param string `json:"param"`
 	Value Atom   `json:"value"`
-	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない
+	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない
 	Arm *ArmRef `json:"arm,omitempty"`
 }
 
-// ArmRef は union（arms）の位置に入れた値が、どのアームに入るか（docs/ir.md「配線」の ArmRef）
+// ArmRef は union（arms）の位置に入れた値が、どのアームに入るか（plugins/language/docs/ir.md「配線」の ArmRef）
 type ArmRef struct {
 	// 入れる先の union の FQN（位置の型が optional(union) でも、union そのもの）
 	Union string `json:"union"`
@@ -1220,7 +1220,7 @@ type ArmRef struct {
 	Arm string `json:"arm"`
 }
 
-// BoundPosition は bind で埋まる位置（docs/ir.md「配線」の BoundPosition）
+// BoundPosition は bind で埋まる位置（plugins/language/docs/ir.md「配線」の BoundPosition）
 type BoundPosition struct {
 	// 引数名から始まるフィールドのパス（["in", "token"]）
 	Path []string `json:"path"`
@@ -1256,7 +1256,7 @@ type EffectCallee struct {
 	Effect EffectRef `json:"effect"`
 }
 
-// ProceedCallee はデコレータの本体の、包んだ関数の呼び出し: 包んだ op の中身（内側のデコレータを含む）の呼び出し（docs/grammar.md「デコレータの本体」）。現れるのは Decorator の body の中だけで、引数は、ない
+// ProceedCallee はデコレータの本体の、包んだ関数の呼び出し: 包んだ op の中身（内側のデコレータを含む）の呼び出し（main/docs/grammar.md「デコレータの本体」）。現れるのは Decorator の body の中だけで、引数は、ない
 // kind は、いつも "proceed"（Go の項目は、ない）
 type ProceedCallee struct{}
 
@@ -1269,7 +1269,7 @@ func (LiteralAtom) isAtom() {}
 func (NoneAtom) isAtom()    {}
 func (RecordAtom) isAtom()  {}
 
-// NameAtom は名前の参照（docs/ir.md「配線」の Atom kind "name"）
+// NameAtom は名前の参照（plugins/language/docs/ir.md「配線」の Atom kind "name"）
 type NameAtom struct {
 	// kind は、いつも "name"（Go の項目は、ない）
 	// ["query", "page"] のようなパス。先頭は束縛名か引数名
@@ -1277,7 +1277,7 @@ type NameAtom struct {
 	Span Span     `json:"span"`
 }
 
-// StateAtom は状態の参照（docs/ir.md「配線」の Atom kind "state"。docs/check.md「状態の参照」）
+// StateAtom は状態の参照（plugins/language/docs/ir.md「配線」の Atom kind "state"。main/docs/check.md「状態の参照」）
 type StateAtom struct {
 	// kind は、いつも "state"（Go の項目は、ない）
 	// 状態の FQN
@@ -1287,35 +1287,35 @@ type StateAtom struct {
 	Span Span     `json:"span"`
 }
 
-// LiteralAtom はリテラル（docs/ir.md「配線」の Atom kind "literal"）
+// LiteralAtom はリテラル（plugins/language/docs/ir.md「配線」の Atom kind "literal"）
 type LiteralAtom struct {
 	// kind は、いつも "literal"（Go の項目は、ない）
 	Literal Literal `json:"literal"`
 	Span    Span    `json:"span"`
 }
 
-// NoneAtom は `none`（docs/ir.md「配線」の Atom kind "none"）
+// NoneAtom は `none`（plugins/language/docs/ir.md「配線」の Atom kind "none"）
 type NoneAtom struct {
 	// kind は、いつも "none"（Go の項目は、ない）
 	Span Span `json:"span"`
 }
 
-// RecordAtom はレコードリテラル（docs/ir.md「配線」の Atom kind "record"）。`{ item }` は `{ item: item }` に展開済み
+// RecordAtom はレコードリテラル（plugins/language/docs/ir.md「配線」の Atom kind "record"）。`{ item }` は `{ item: item }` に展開済み
 type RecordAtom struct {
 	// kind は、いつも "record"（Go の項目は、ない）
 	Fields []RecordField `json:"fields"`
 	Span   Span          `json:"span"`
 }
 
-// RecordField はレコードリテラルのフィールド（docs/ir.md「配線」の Atom kind "record" の fields）
+// RecordField はレコードリテラルのフィールド（plugins/language/docs/ir.md「配線」の Atom kind "record" の fields）
 type RecordField struct {
 	Name  string `json:"name"`
 	Value Atom   `json:"value"`
-	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（docs/ir.md「配線」の ArmRef）。入れていなければ、ない
+	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない
 	Arm *ArmRef `json:"arm,omitempty"`
 }
 
-// Match は分類による分岐（docs/ir.md「配線」の Match）
+// Match は分類による分岐（plugins/language/docs/ir.md「配線」の Match）
 type Match struct {
 	// 対象。値（ValueSubject）か、分類の宣言が持つ（ClassifyOwnedSubject）
 	Subject MatchSubject `json:"subject"`
@@ -1332,32 +1332,32 @@ func (ValueSubject) isMatchSubject()         {}
 func (ClassifyOwnedSubject) isMatchSubject() {}
 func (CaughtSubject) isMatchSubject()        {}
 
-// ValueSubject は値を対象にした match の対象（値の分類、op の分類、標準の分類。`match item by C`。docs/ir.md「配線」の subject kind "value"）。
+// ValueSubject は値を対象にした match の対象（値の分類、op の分類、標準の分類。`match item by C`。plugins/language/docs/ir.md「配線」の subject kind "value"）。
 // 状態を名前で書いた対象（`match token by nullable`）は、atom が StateAtom
 type ValueSubject struct {
 	// kind は、いつも "value"（Go の項目は、ない）
 	Atom Atom `json:"atom"`
 }
 
-// ClassifyOwnedSubject は状態の分類での match（`match by C`）。対象は classify が持つので、ここには何もない（docs/ir.md「配線」の subject kind "classify"）
+// ClassifyOwnedSubject は状態の分類での match（`match by C`）。対象は classify が持つので、ここには何もない（plugins/language/docs/ir.md「配線」の subject kind "classify"）
 // kind は、いつも "classify"（Go の項目は、ない）
 type ClassifyOwnedSubject struct{}
 
-// CaughtSubject は受けた例外の match（`match (e by C)`、`catch (e by C)`。docs/ir.md「配線」の subject kind "caught"）
+// CaughtSubject は受けた例外の match（`match (e by C)`、`catch (e by C)`。plugins/language/docs/ir.md「配線」の subject kind "caught"）
 type CaughtSubject struct {
 	// kind は、いつも "caught"（Go の項目は、ない）
 	// 受けた例外の名前（Catch の name）
 	Name string `json:"name"`
 }
 
-// MatchArm は match のアーム（docs/ir.md「配線」の MatchArm）
+// MatchArm は match のアーム（plugins/language/docs/ir.md「配線」の MatchArm）
 type MatchArm struct {
-	// このアームが受けるケース（docs/check.md「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても []
+	// このアームが受けるケース（main/docs/check.md「アームが受けるケース」）。名前で並べたアームなら、書かれた順。else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）。JSON では、なくても []
 	Cases []string `json:"cases"`
 	// `else => …` と書いたアームか。プラグインは、cases だけを読めば足りる
 	Else bool    `json:"else"`
 	Body ArmBody `json:"body"`
-	// このアームの中で、外と型が違う対象（docs/types.md「アームの中の対象の型」）。なければ空（JSON では []）
+	// このアームの中で、外と型が違う対象（main/docs/types.md「アームの中の対象の型」）。なければ空（JSON では []）
 	Narrowed []Narrowing `json:"narrowed"`
 	Span     Span        `json:"span"`
 }
@@ -1370,11 +1370,11 @@ func (AtomExpr) isArmBody()  {}
 func (NoneBody) isArmBody()  {}
 func (ThrowBody) isArmBody() {}
 
-// NoneBody はアームの本体の `none`（docs/ir.md「配線」の MatchArm の body kind "none"）
+// NoneBody はアームの本体の `none`（plugins/language/docs/ir.md「配線」の MatchArm の body kind "none"）
 // kind は、いつも "none"（Go の項目は、ない）
 type NoneBody struct{}
 
-// Narrowing はアームの中で絞り込まれた対象の型（docs/ir.md「配線」の Narrowing）
+// Narrowing はアームの中で絞り込まれた対象の型（plugins/language/docs/ir.md「配線」の Narrowing）
 type Narrowing struct {
 	// 状態の分類での match（subject が classify）のとき、絞り込まれる状態の FQN。subject が value なら持たない（絞り込まれるのは subject の atom）
 	State *string `json:"state,omitempty"`
@@ -1391,25 +1391,25 @@ func (FloatLiteral) isLiteral()    {}
 func (BooleanLiteral) isLiteral()  {}
 func (DurationLiteral) isLiteral() {}
 
-// StringLiteral は文字列（docs/ir.md「配線」の Literal kind "string"）
+// StringLiteral は文字列（plugins/language/docs/ir.md「配線」の Literal kind "string"）
 type StringLiteral struct {
 	// kind は、いつも "string"（Go の項目は、ない）
 	Value string `json:"value"`
 }
 
-// IntLiteral は整数（docs/ir.md「配線」の Literal kind "int"）。64 ビットの範囲は LIT-1 が保証する
+// IntLiteral は整数（plugins/language/docs/ir.md「配線」の Literal kind "int"）。64 ビットの範囲は LIT-1 が保証する
 type IntLiteral struct {
 	// kind は、いつも "int"（Go の項目は、ない）
 	Value int64 `json:"value"`
 }
 
-// FloatLiteral は浮動小数点数（docs/ir.md「配線」の Literal kind "float"）
+// FloatLiteral は浮動小数点数（plugins/language/docs/ir.md「配線」の Literal kind "float"）
 type FloatLiteral struct {
 	// kind は、いつも "float"（Go の項目は、ない）
 	Value float64 `json:"value"`
 }
 
-// BooleanLiteral は真偽値（docs/ir.md「配線」の Literal kind "boolean"）
+// BooleanLiteral は真偽値（plugins/language/docs/ir.md「配線」の Literal kind "boolean"）
 type BooleanLiteral struct {
 	// kind は、いつも "boolean"（Go の項目は、ない）
 	Value bool `json:"value"`
@@ -1421,7 +1421,7 @@ type DurationLiteral struct {
 	Value int64 `json:"value"`
 }
 
-// Application はデコレータの適用（docs/ir.md「デコレータの適用」の Application）
+// Application はデコレータの適用（plugins/language/docs/ir.md「デコレータの適用」の Application）
 type Application struct {
 	// 汎用デコレータの FQN。名前付きなら展開済み
 	Decorator string `json:"decorator"`
@@ -1432,7 +1432,7 @@ type Application struct {
 	Span Span  `json:"span"`
 }
 
-// Arg はデコレータの引数の値（docs/ir.md「デコレータの適用」の Arg）
+// Arg はデコレータの引数の値（plugins/language/docs/ir.md「デコレータの適用」の Arg）
 type Arg struct {
 	Param string   `json:"param"`
 	Value ArgValue `json:"value"`
@@ -1448,26 +1448,26 @@ func (VariantValue) isArgValue() {}
 func (CaseValue) isArgValue()    {}
 func (ListValue) isArgValue()    {}
 
-// LiteralValue はリテラルの引数（docs/ir.md「デコレータの適用」の ArgValue kind "literal"）
+// LiteralValue はリテラルの引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "literal"）
 type LiteralValue struct {
 	// kind は、いつも "literal"（Go の項目は、ない）
 	Literal Literal `json:"literal"`
 }
 
-// RefValue は宣言への参照の引数（docs/ir.md「デコレータの適用」の ArgValue kind "ref"）
+// RefValue は宣言への参照の引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "ref"）
 type RefValue struct {
 	// kind は、いつも "ref"（Go の項目は、ない）
 	// 宣言の FQN、または op の引数名（"$param:名前"）
 	Target string `json:"target"`
 }
 
-// RefsValue は `A | B` の引数（docs/ir.md「デコレータの適用」の ArgValue kind "refs"）。ユニオンは展開済み
+// RefsValue は `A | B` の引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "refs"）。ユニオンは展開済み
 type RefsValue struct {
 	// kind は、いつも "refs"（Go の項目は、ない）
 	Targets []string `json:"targets"`
 }
 
-// VariantValue は `ProductPage.Ready` のようなバリアントの引数（docs/ir.md「デコレータの適用」の ArgValue kind "variant"）
+// VariantValue は `ProductPage.Ready` のようなバリアントの引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "variant"）
 type VariantValue struct {
 	// kind は、いつも "variant"（Go の項目は、ない）
 	// ユニオンの FQN
@@ -1475,7 +1475,7 @@ type VariantValue struct {
 	Arm   string `json:"arm"`
 }
 
-// CaseValue は `Actor.Customer` のような、分類のケースの引数（docs/ir.md「デコレータの適用」の ArgValue kind "case"）
+// CaseValue は `Actor.Customer` のような、分類のケースの引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "case"）
 type CaseValue struct {
 	// kind は、いつも "case"（Go の項目は、ない）
 	// 分類の FQN
@@ -1483,13 +1483,13 @@ type CaseValue struct {
 	Case     string `json:"case"`
 }
 
-// ListValue は列の引数（docs/ir.md「デコレータの適用」の ArgValue kind "list"）
+// ListValue は列の引数（plugins/language/docs/ir.md「デコレータの適用」の ArgValue kind "list"）
 type ListValue struct {
 	// kind は、いつも "list"（Go の項目は、ない）
 	Items []ArgValue `json:"items"`
 }
 
-// Bind は bind 宣言（docs/ir.md「bind」）
+// Bind は bind 宣言（plugins/language/docs/ir.md「bind」）
 type Bind struct {
 	// bind を書いた名前空間の FQN
 	Namespace string `json:"namespace"`
@@ -1499,7 +1499,7 @@ type Bind struct {
 	Span   Span       `json:"span"`
 }
 
-// BindTarget は bind の対象（docs/ir.md「bind」の target）
+// BindTarget は bind の対象（plugins/language/docs/ir.md「bind」の target）
 type BindTarget struct {
 	// 対象の名前空間の FQN
 	Namespace string `json:"namespace"`
@@ -1507,8 +1507,8 @@ type BindTarget struct {
 	Deep bool `json:"deep"`
 }
 
-// View はその名前空間から見た IR（docs/ir.md「その名前空間から見た IR」の View）。Program 全体に「見る側」の情報を足したもの。
-// 単位（docs/config.md「単位」）と、その単位が出力する名前空間の組ごとに一つ。プラグインへの要求には、まとめた形（Spec と OutputView）で入る
+// View はその名前空間から見た IR（plugins/language/docs/ir.md「その名前空間から見た IR」の View）。Program 全体に「見る側」の情報を足したもの。
+// 単位（main/docs/config.md「単位」）と、その単位が出力する名前空間の組ごとに一つ。プラグインへの要求には、まとめた形（Spec と OutputView）で入る
 type View struct {
 	// IR の版
 	Version string `json:"version"`
@@ -1516,7 +1516,7 @@ type View struct {
 	Viewer string `json:"viewer"`
 	// この View の単位での viewer の設定
 	Config NamespaceConfig `json:"config"`
-	// この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（docs/config.md「in」）。
+	// この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（main/docs/config.md「in」）。
 	// Span の file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。in を省いた単位なら、読み込んだすべてのファイル。
 	// viewer の宣言のうち、Span の file がここにあるものが、単位の対象の宣言
 	Files []string `json:"files"`
@@ -1525,14 +1525,14 @@ type View struct {
 	Namespaces NamespaceConfigs `json:"namespaces"`
 	// 全体そのまま（各 op の signature は op 自身の名前空間から見たもの）。ただし ops の params が合成する model を、viewer の Namespace の decls の末尾に足してある
 	Program Program `json:"program"`
-	// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）。
+	// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）。
 	// op の宣言順。入口がなければ空（JSON では []）
 	Entries []Entry `json:"entries"`
 	// op の FQN から、viewer から見た関数の型。すべての op について。JSON ではキーを FQN の辞書順に出す
 	Ops ViewedSignatures `json:"ops"`
 }
 
-// Spec は View の、出力に依らない部分（docs/ir.md「まとめた形」の Spec）。要求に、一度だけ
+// Spec は View の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。要求に、一度だけ
 type Spec struct {
 	// IR の版
 	Version string `json:"version"`
@@ -1546,19 +1546,19 @@ type Spec struct {
 // NamespaceConfigs は名前空間の FQN から、その名前空間を出力する単位ごとの設定
 type NamespaceConfigs map[string][]NamespaceConfig
 
-// OutputView は View の、出力（単位と名前空間の組）ごとの部分（docs/ir.md「まとめた形」の OutputView）
+// OutputView は View の、出力（単位と名前空間の組）ごとの部分（plugins/language/docs/ir.md「まとめた形」の OutputView）
 type OutputView struct {
 	// 見る側の名前空間の FQN
 	Viewer string `json:"viewer"`
 	// この出力の単位での viewer の設定
 	Config NamespaceConfig `json:"config"`
-	// この出力の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（docs/config.md「in」）。
+	// この出力の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（main/docs/config.md「in」）。
 	// Span の file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。in を省いた単位なら、読み込んだすべてのファイル。
 	// viewer の宣言のうち、Span の file がここにあるものが、単位の対象の宣言
 	Files []string `json:"files"`
 	// ops の params が合成した model（親を先に）。なければ空（JSON では []）
 	Synthesized []Decl `json:"synthesized"`
-	// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）。
+	// viewer の、単位の対象の op のうち、入口（@entry の付いたデコレータを持つ op）ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）。
 	// op の宣言順。入口がなければ空（JSON では []）
 	Entries []Entry `json:"entries"`
 	// op の FQN から、viewer から見た関数の型。すべての op について。JSON ではキーを FQN の辞書順に出す
@@ -1568,7 +1568,7 @@ type OutputView struct {
 // ViewedSignatures は op の FQN から、viewer から見た関数の型
 type ViewedSignatures map[string]ViewedSignature
 
-// ViewedSignature は viewer から見た op の関数の型（docs/ir.md「その名前空間から見た IR」の ViewedSignature）。Signature は Sig(O, viewer)
+// ViewedSignature は viewer から見た op の関数の型（plugins/language/docs/ir.md「その名前空間から見た IR」の ViewedSignature）。Signature は Sig(O, viewer)
 // language.ir.Signature を継承し（extends）、params、bound を足したもの。language.ir.Signature とは別の型で、暗黙には渡せない。
 type ViewedSignature struct {
 	// v から見て投げうる例外の FQN
@@ -1579,11 +1579,11 @@ type ViewedSignature struct {
 	Relations []SignatureRelation `json:"relations"`
 	// 成功のアームでの効果の状態
 	SuccessEffects []SuccessEffect `json:"successEffects"`
-	// 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（docs/check.md「reads」の R）。見る側によらない。read の宣言は、その state として入る
+	// 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/docs/check.md「reads」の R）。見る側によらない。read の宣言は、その state として入る
 	Reads []string `json:"reads"`
-	// 純粋か（docs/check.md「純粋」）。見る側によらない
+	// 純粋か（main/docs/check.md「純粋」）。見る側によらない
 	Pure bool `json:"pure"`
-	// bind で埋まる位置（docs/check.md「bind」の Pos(b, O)）を取り除いた引数。
+	// bind で埋まる位置（main/docs/check.md「bind」の Pos(b, O)）を取り除いた引数。
 	// 位置が model のフィールドなら、そのフィールドを除いた model を`<viewer>.<op 名>$<引数名>` の FQN（synthesizedFrom は op の FQN）で合成し、ref にする
 	Params []OpParam `json:"params"`
 	// 取り除いた位置
@@ -1594,19 +1594,19 @@ type ViewedSignature struct {
 type NamespaceConfig struct {
 	// U が、何番目の [[emit]] か（1 始まり）
 	Index int64 `json:"index"`
-	// U の言語（U の基底の language。docs/config.md「基底と相乗り」）
+	// U の言語（U の基底の language。main/docs/config.md「基底と相乗り」）
 	Language string `json:"language"`
 	// U の基底のトランスパイラの名前（同上）
 	Base string `json:"base"`
 	// U の out
 	Out string `json:"out"`
-	// dir(U, N)。U での N のファイルを置くディレクトリ（ルートからの相対パス、`/` 区切り。docs/config.md「単位の対象」）
+	// dir(U, N)。U での N のファイルを置くディレクトリ（ルートからの相対パス、`/` 区切り。main/docs/config.md「単位の対象」）
 	Dir string `json:"dir"`
 	// U の transpilers（書かれた順）
 	Transpilers []string `json:"transpilers"`
 	// トランスパイラの名前から、そのオプション
 	Options TranspilerOptions `json:"options"`
-	// U の継ぎ目（docs/config.md「継ぎ目」）。キーは継ぎ目を持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {}
+	// U の継ぎ目（main/docs/config.md「継ぎ目」）。キーは継ぎ目を持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {}
 	Seams Seams `json:"seams"`
 }
 
@@ -1619,7 +1619,7 @@ type Options map[string]any
 // Seams は継ぎ目を持つデコレータの FQN から、その中身を出すトランスパイラの名前
 type Seams map[string]string
 
-// Entry は入口の op 一つの、求めるケース（docs/ir.md「その名前空間から見た IR」の Entry）
+// Entry は入口の op 一つの、求めるケース（plugins/language/docs/ir.md「その名前空間から見た IR」の Entry）
 type Entry struct {
 	// 入口の op の FQN
 	Op string `json:"op"`
@@ -1638,7 +1638,7 @@ type EntrySource struct {
 	// 例外の FQN（受ける道なら、受けられる例外）
 	Exception string          `json:"exception"`
 	Kind      EntrySourceKind `json:"kind"`
-	// テストの名前の <出どころ>（docs/check.md「入口ごとの、求めるケース」の「出どころの名前」）。unknown は ""
+	// テストの名前の <出どころ>（main/docs/check.md「入口ごとの、求めるケース」の「出どころの名前」）。unknown は ""
 	Label string `json:"label"`
 	// 出どころの宣言の FQN: 葉・流れの端の op・never を返す op・境界の op・デコレータの付いた op・アームのある配線の op。effect は、効果の FQN。unknown は ""
 	Name string `json:"name"`

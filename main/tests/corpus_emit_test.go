@@ -19,7 +19,7 @@ var update = flag.Bool("update", false, "update golden files (docs/testing.md「
 // noOutput は、emit が何も書かないもの（emit のゴールデンは持たない）。noGoOutput は、書き出すものに Go のファイルがないもの
 // （書き出した Go の go vet をしない）。
 //
-// 書き出すファイルは、どれもトランスパイラが返したもの（docs/plugin-protocol.md「この文書が決めること」）。design / state / units の
+// 書き出すファイルは、どれもトランスパイラが返したもの（plugins/language/docs/plugin-protocol.md「この文書が決めること」）。design / state / units の
 // 単位のトランスパイラは、リポジトリの plugins/ の本物の基底 go で、テストが HOZO_PLUGIN_PATH として渡す（hozocCorpus）。
 // view は、コーパスの plugins/view-dump。emit のゴールデンは、実装が書いたものを -update で置き、差分をレビューで見る、
 // 後戻りの検出のためのもの（サンプルの期待する出力とは役目が違う）。
@@ -33,7 +33,7 @@ var corpora = []struct {
 	// plugins/view-dump（テストのための基底）が、受け取った View を view.json に書き出す
 	{name: "view", needsGo: true, noGoOutput: true},
 	{name: "state", needsGo: true}, // 状態の分類・遷移の効果・状態での match
-	// 単位: 同じ名前空間の二つの単位、in、子孫を名指しする単位、単位をまたぐ一方向の import（docs/config.md「単位」）
+	// 単位: 同じ名前空間の二つの単位、in、子孫を名指しする単位、単位をまたぐ一方向の import（main/docs/config.md「単位」）
 	{name: "units", needsGo: true},
 	// モデルが先: 出力しない名前空間、宣言に付けた印のデコレータ。単位のトランスパイラ none（テストのための基底。中身は、にせもののプラグイン）は
 	// ファイルを返さないので、emit は何も書かない

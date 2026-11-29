@@ -1,4 +1,4 @@
-// TYPE-15（docs/types.md「診断」「変えられる型」）: override f: T の T が、元の型から変えられる型でない
+// TYPE-15（main/docs/types.md「診断」「変えられる型」）: override f: T の T が、元の型から変えられる型でない
 namespace a {
   scalar Email extends string;
   scalar Token extends string;

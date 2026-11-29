@@ -1,4 +1,4 @@
-// REL-4（docs/check.md「throws」）: 書いた関係が計算と一致する
+// REL-4（main/docs/check.md「throws」）: 書いた関係が計算と一致する
 namespace a {
   state s: list<string>;
   effect fn e(): effects s.post;

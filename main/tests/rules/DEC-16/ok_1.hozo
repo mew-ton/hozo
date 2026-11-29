@@ -1,4 +1,4 @@
-// DEC-16（docs/check.md「デコレータ」）: 本体が投げる例外を吸収する
+// DEC-16（main/docs/check.md「デコレータ」）: 本体が投げる例外を吸収する
 namespace a {
   exception E;
   decorator fn recoverE(): catches E recovers;

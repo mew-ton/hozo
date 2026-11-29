@@ -1,4 +1,4 @@
-// STATE-4（docs/check.md「状態と効果」）: 宛先が基底の状態なら、ケースは、その形のもの（list は Empty / HasItems、nullable は None / Some）
+// STATE-4（main/docs/check.md「状態と効果」）: 宛先が基底の状態なら、ケースは、その形のもの（list は Empty / HasItems、nullable は None / Some）
 namespace a {
   state carts: list<string>;
   state token: nullable<string>;

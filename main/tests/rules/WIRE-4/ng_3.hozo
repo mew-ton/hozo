@@ -1,4 +1,4 @@
-// WIRE-4（docs/check.md「配線」）: 束縛より上の行で使っている（RES-1 として出る。束縛は下で使われないので WIRE-8 も）
+// WIRE-4（main/docs/check.md「配線」）: 束縛より上の行で使っている（RES-1 として出る。束縛は下で使われないので WIRE-8 も）
 namespace a {
   model M { id: string; }
   fn value(): M;

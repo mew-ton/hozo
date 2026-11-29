@@ -1,4 +1,4 @@
-// MATCH-9（docs/check.md「アームが受けるケース」）: else のアームは、ほかのアームが並べなかったケースを、一つ以上受ける。
+// MATCH-9（main/docs/check.md「アームが受けるケース」）: else のアームは、ほかのアームが並べなかったケースを、一つ以上受ける。
 // 残りのケースを書かない分類（Arrival）は、ケースを名前で並べる
 namespace a {
   model M { id: string; }

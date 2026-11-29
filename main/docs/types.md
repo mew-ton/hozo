@@ -2,17 +2,17 @@
 
 ## この文書が決めること
 
-値がどの位置に渡せるか（互換）、形の語と型の対応、継承した model、値を有限に作れない型、分類のケースでの絞り込み、式の型の決め方、呼び出しの引数の照合。`docs/ir.md` の `Type` の上で定義する。違反はこの文書の「診断」の `TYPE-*`。
+値がどの位置に渡せるか（互換）、形の語と型の対応、継承した model、値を有限に作れない型、分類のケースでの絞り込み、式の型の決め方、呼び出しの引数の照合。`plugins/language/docs/ir.md` の `Type` の上で定義する。違反はこの文書の「診断」の `TYPE-*`。
 
 ## 型の種類
 
-`docs/ir.md`「型」の通り。加えて、式にだけある型が四つある。IR の `Type` にはならない。
+`plugins/language/docs/ir.md`「型」の通り。加えて、式にだけある型が四つある。IR の `Type` にはならない。
 
 | 式の型 | 中身 |
 |---|---|
 | `none` の型 | `none` の型。どの `optional` にも入る |
 | レコードリテラルの型 | フィールド名と値の型の組の列。model に照合して初めて型が決まる |
-| 「値がない」 | 値を返さない（`void` の）op の呼び出しと、効果の呼び出し（`createOrder(order)`、`orders.post(order)`）の型。デコレータの本体の、包んだ関数の呼び出し（`next()`）も、「値がない」: 包んだ op が値を返しても、本体からは、受け取れない（`docs/grammar.md`「デコレータの本体」） |
+| 「値がない」 | 値を返さない（`void` の）op の呼び出しと、効果の呼び出し（`createOrder(order)`、`orders.post(order)`）の型。デコレータの本体の、包んだ関数の呼び出し（`next()`）も、「値がない」: 包んだ op が値を返しても、本体からは、受け取れない（`main/docs/grammar.md`「デコレータの本体」） |
 | 「返らない」 | 決して値を返さない式の型: `never` を返す op の呼び出し、アームの本体の `throw`、すべてのアームが返らない `match`（「式の型」） |
 
 この節の細部は、決定 D621 が決めた。
@@ -23,16 +23,16 @@
 
 | 書く所 | 読み方 | 決まりの持ち主 |
 |---|---|---|
-| 戻り値（`fn denied(): never throws Unauthorized;`） | 返る値がない: 返らない | `docs/check.md`「never を返す op」 |
+| 戻り値（`fn denied(): never throws Unauthorized;`） | 返る値がない: 返らない | `main/docs/check.md`「never を返す op」 |
 | `override f: never;` | そのフィールドに入る値がない: フィールドがない | 「継承した model」の「フィールド」「本体に書けるもの」 |
-| `classify C of never { … }` | 分類する値がない: 対象のない分類 | `docs/check.md`「分類」の「対象のない分類」 |
-| `case of never` | 対象のない分類の、ケース | `docs/grammar.md`「decorator の宣言」 |
+| `classify C of never { … }` | 分類する値がない: 対象のない分類 | `main/docs/check.md`「分類」の「対象のない分類」 |
+| `case of never` | 対象のない分類の、ケース | `main/docs/grammar.md`「decorator の宣言」 |
 
-ほかの型の位置（フィールド、引数、`val`、`as` など）には、書けない。IR に現れる所は `docs/ir.md`「型」。
+ほかの型の位置（フィールド、引数、`val`、`as` など）には、書けない。IR に現れる所は `plugins/language/docs/ir.md`「型」。
 
 ### unknown
 
-`unknown` は、形を、仕様が知らない値の型（決定 D520）。核の型の一つ（`docs/grammar.md`「型」）。
+`unknown` は、形を、仕様が知らない値の型（決定 D520）。核の型の一つ（`main/docs/grammar.md`「型」）。
 
 - **どの型の値でも、入る**（「互換」の 15）。`unknown` の値を渡せるのは、`unknown` の位置だけ。
 - **仕様は、受け取って、渡すことだけができる。** フィールドを読めない（RES-3）。`for` で回せない（TYPE-17）。分類できない（下の、書けない位置）。
@@ -51,42 +51,42 @@
   | 位置 | 今 | 持ち主 |
   |---|---|---|
   | request body と、結果の JSON | 書ける | `plugins/language/spec/language.hozo` の `Base.JSON` |
-  | ヘッダ、クエリ | 書けない（HTTP-4） | `docs/plugin-http.md`「対象」 |
+  | ヘッダ、クエリ | 書けない（HTTP-4） | `plugins/http/docs/plugin-http.md`「対象」 |
   | 表の列 | `@db.json` だけ（ほかは GOSQL-17） | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` |
-  | 制約（`@valid.*`） | 付けられない（VALID-1） | `docs/plugin-valid.md`「制約」 |
-  | コマンドラインの引数 | 書けない（CLI-3） | `docs/plugin-go-cli.md`「対象」 |
+  | 制約（`@valid.*`） | 付けられない（VALID-1） | `plugins/valid/docs/plugin-valid.md`「制約」 |
+  | コマンドラインの引数 | 書けない（CLI-3） | `plugins/go-cli/docs/plugin-go-cli.md`「対象」 |
 - その言語の型に写すのは、基底（Go は `plugins/go/spec/go.hozo` の `Requirement.Types`）。
 
 この節の細部は、決定 D824 が決めた。
 
 ### 絞り込んだ型
 
-`T on C.K` は、分類のケースで絞り込んだ型: 「`T` で、分類 `C` の、ケース `K` にあるもの」（決定 D368。綴りは `docs/grammar.md`「型」の `OnType`）。いくつかのケースを `|` で並べた `T on C.K1 | C.K2` は、「`K1` か `K2` にあるもの」。IR では `case(C, Ks, T)`（`docs/ir.md`「型」）。
+`T on C.K` は、分類のケースで絞り込んだ型: 「`T` で、分類 `C` の、ケース `K` にあるもの」（決定 D368。綴りは `main/docs/grammar.md`「型」の `OnType`）。いくつかのケースを `|` で並べた `T on C.K1 | C.K2` は、「`K1` か `K2` にあるもの」。IR では `case(C, Ks, T)`（`plugins/language/docs/ir.md`「型」）。
 
 - 型は、`T` のまま。絞り込みは、検査のための情報で、出力する言語では、ただの `T` になる。
-- 並べるケースは、どれも、同じ分類 `C` のもので、同じケースを、二度は書かない。`C` は、値の分類か、op の分類（`docs/check.md`「分類」の「対象」。状態の分類と、対象のない分類は RES-4）。`T` は、`C` の対象の型（値の分類は `subject` の型、op の分類はその op の `returns`）に渡せること。どれかが合わなければ TYPE-12。
+- 並べるケースは、どれも、同じ分類 `C` のもので、同じケースを、二度は書かない。`C` は、値の分類か、op の分類（`main/docs/check.md`「分類」の「対象」。状態の分類と、対象のない分類は RES-4）。`T` は、`C` の対象の型（値の分類は `subject` の型、op の分類はその op の `returns`）に渡せること。どれかが合わなければ TYPE-12。
 - 渡し方は「互換」の 4 と 5: 絞り込みを捨てて `T` の位置に渡せ、ケースが収まるなら、同じ分類の、より広い絞り込みの位置に渡せる。`T` の値は、`T on C.K` の位置に渡せない。
 - この型の値が作られるのは、`match (x by C)` のアームの中の対象（「絞り込み」の「アームの中の対象の型」）。引数、`val`、`for` の変数、戻り値、フィールドに、この型を書けば、その先へ運べる。
-- 診断のメッセージと、ホバーは、この型を、仕様の綴りで出す（`Order on Stage.Draft | Stage.Accepted`。診断は、分類を FQN で）。`optional` と `array` の中にあるときは、`nullable<T on C.K>`、`list<T on C.K>`（`on` の後ろに `?` と `[]` を続けられないため。`docs/grammar.md`「型」）。
+- 診断のメッセージと、ホバーは、この型を、仕様の綴りで出す（`Order on Stage.Draft | Stage.Accepted`。診断は、分類を FQN で）。`optional` と `array` の中にあるときは、`nullable<T on C.K>`、`list<T on C.K>`（`on` の後ろに `?` と `[]` を続けられないため。`main/docs/grammar.md`「型」）。
 
 この節の細部は、決定 D621 が決めた。
 
 ### リテラルの型
 
-リテラルの型は、値が、そのリテラル一つだけの型（`docs/ir.md`「型」の `literal`。決定 D482）。リテラルの式の型（「式の型」）と、型の位置に書いたリテラル（`docs/grammar.md`「型」の `LiteralType`）は、同じ型。
+リテラルの型は、値が、そのリテラル一つだけの型（`plugins/language/docs/ir.md`「型」の `literal`。決定 D482）。リテラルの式の型（「式の型」）と、型の位置に書いたリテラル（`main/docs/grammar.md`「型」の `LiteralType`）は、同じ型。
 
-- **種類は四つ**: 文字列（`"error"`）、整数（`0`、`-1`）、小数（`1.5`）、真偽（`true`、`false`）。`duration` のリテラル（`5m`）の型は、式にだけあり、型の位置には書けない（`docs/grammar.md`「決めたこと」）。
+- **種類は四つ**: 文字列（`"error"`）、整数（`0`、`-1`）、小数（`1.5`）、真偽（`true`、`false`）。`duration` のリテラル（`5m`）の型は、式にだけあり、型の位置には書けない（`main/docs/grammar.md`「決めたこと」）。
 - **対応する核の型**: 文字列は `string`、整数は `int`、小数は `float`、真偽は `boolean`、`duration` のリテラルは `duration`。
 - **書ける所**: `Type` を書けるどの位置にも（フィールド、引数、戻り値、union のアーム、`T?` と `T[]` の中）。`scalar X extends "a"` は書けない（TYPE-9: `scalar` の元は、核の型か `scalar`）。
 - **値の集まり**は、リテラルの型をアームに持つ union（`arms`）で書く（`union Severity { Error: "error"; Warning: "warning"; }`）。一つの union の、二つのアームが、等しいリテラルの型を持てば UNION-2: 値から、どちらのアームかを、決められない。
-- **閉じた型**: `boolean`（値は `true` と `false` の二つ）と、union（`arms`）は、値の種類が、宣言で尽きる。リテラルの型で分類できるのは、閉じた型だけ（`docs/check.md`「ケースの型」の CLS-11）。
+- **閉じた型**: `boolean`（値は `true` と `false` の二つ）と、union（`arms`）は、値の種類が、宣言で尽きる。リテラルの型で分類できるのは、閉じた型だけ（`main/docs/check.md`「ケースの型」の CLS-11）。
 - 値が、そのリテラルであることを、どこで確かめるかは、出力する側が決める（Go は `plugins/go/spec/go.hozo` の `Requirement.Types`）。
 
 この節の細部は、決定 D764 が決めた。
 
 ## 形の書き方
 
-型の、もとの形は、形の語（`docs/grammar.md`「型」）で書いた `single<T>`、`nullable<T>`、`list<T>`。`T`、`T?`、`T[]` は、その省略形（決定 D355、D361）。どの `Type` の位置にも、どちらでも書け、同じ型になり、IR には一つの形だけが残る（`docs/ir.md`「正規化」）。
+型の、もとの形は、形の語（`main/docs/grammar.md`「型」）で書いた `single<T>`、`nullable<T>`、`list<T>`。`T`、`T?`、`T[]` は、その省略形（決定 D355、D361）。どの `Type` の位置にも、どちらでも書け、同じ型になり、IR には一つの形だけが残る（`plugins/language/docs/ir.md`「正規化」）。
 
 | もとの形 | 省略形 | IR |
 |---|---|---|
@@ -95,10 +95,10 @@
 | `list<T>` | `T[]` | `array(T)` |
 
 - その場で書く union（`T | null`、`T | none`）は、ない: 値がないことは、`nullable<T>` か、その省略の `T?` で言う。
-- デコレータの引数の、省ける印の `?`（`docs/grammar.md`「decorator の宣言」の `ParamType`）も、同じ省略: `who: any case of Order?` は、引数の型の全体を、`nullable` で包んだ形。
+- デコレータの引数の、省ける印の `?`（`main/docs/grammar.md`「decorator の宣言」の `ParamType`）も、同じ省略: `who: any case of Order?` は、引数の型の全体を、`nullable` で包んだ形。
 
 - 入れ子も同じ規則で読む: `single<T?>` は `T?`、`nullable<T?>` は `T??` で、`T?` に正規化される（`optional` は入れ子にしない）。`list<T>?` と `nullable<list<T>>` は同じ `optional(array(T))`。
-- 状態の型（`state 名前: Type;` の `Type`）も同じ。状態の形（`list` / `nullable` / `single`）は、この型の最も外側から決まる（`docs/check.md`「状態の形」）。
+- 状態の型（`state 名前: Type;` の `Type`）も同じ。状態の形（`list` / `nullable` / `single`）は、この型の最も外側から決まる（`main/docs/check.md`「状態の形」）。
 - 型の表示（診断、ホバー）は `T?` と `T[]` で書く。状態の宣言の見出しだけは形の語で書く（`main/spec/lsp.hozo` の `Requirement.Hover`）。
 
 ## 等しい
@@ -120,7 +120,7 @@ S の値を T の位置に渡せるのは、次のどれかを満たすとき。
 7. （欠番。`Record<K, V>` どうしの規則だった。なくした: キーが決まっていない構造は、インデックスの model で、ほかの model と同じに、名前で比べる。「インデックスの model」）
 8. （欠番。model から model への射影の規則だった。なくした。下の「渡せないもの」）
 9. S がレコードリテラルで、T が model への `ref`（または model の `optional`）で、リテラルが T に**当てはまる**（下）。
-10. S がリテラルの型（「リテラルの型」）で、T が対応する核の型（`string`→`string`、`int`→`int` または `float`、`float`→`float`、`boolean`→`boolean`、`duration`→`duration`）。リテラルの式を渡すときも、リテラルの型の値（`severity: "error"` のフィールドの値）を渡すときも、同じ。`datetime`、`date`、`time` には、リテラルがない（`docs/grammar.md`「決めたこと」）。
+10. S がリテラルの型（「リテラルの型」）で、T が対応する核の型（`string`→`string`、`int`→`int` または `float`、`float`→`float`、`boolean`→`boolean`、`duration`→`duration`）。リテラルの式を渡すときも、リテラルの型の値（`severity: "error"` のフィールドの値）を渡すときも、同じ。`datetime`、`date`、`time` には、リテラルがない（`main/docs/grammar.md`「決めたこと」）。
 11. S が `scalar` への `ref` で、S の `base` が T に渡せる（`Email` を `string` に。値の型は元の型の部分集合）。
 12. S が `optional(S')`、T が `optional(T')` で、S' が T' に渡せる（6 と同じことを、`optional` に。`nullable<Order on Stage.Draft>` を `Order?` に: 型を書いたケースのアームと `none` のアームを持つ `match` の値を、`T?` の位置に渡せる。「match の型」の 7）。
 13. S が整数のリテラルの型で、T が、同じ値の、小数のリテラルの型（`1` を `1.0` の位置に。10 の `int`→`float` と同じ向き）。種類も値も同じリテラルの型は、等しい（1）ので、リテラルの式 `"error"` は、型 `"error"` の位置に渡せる。
@@ -155,7 +155,7 @@ S の値を T の位置に渡せるのは、次のどれかを満たすとき。
   - 二つ以上なら TYPE-20（位置は、渡した値。メッセージに、当たったアームの名前を並べる）。`union U { A: string; B: "x"; }` の位置の `"x"` は、`A` にも `B` にも渡せるので、TYPE-20。
   - 一つもなければ、渡せない（今までの診断: TYPE-4、TYPE-3、TYPE-17、DEC-7 など）。
 - **重ねない**: アームの型に渡せるかは、規則 1〜13 だけで見る（規則 14 を、もう一度は使わない）。アームの型が、別の union でも、その中のアームまでは、辿らない（`Dog` は、`union Pet { A: Animal; }`、`union Animal { D: Dog; }` の `Pet` の位置には、渡せない）。`array` の要素（`Dog[]` を `Pet[]` に）と、`optional` どうし（`Dog?` を `Pet?` に）にも、広げない: 規則 6 と 12 の中では、規則 14 を使わない。`Dog` を `Pet?` の位置に渡すのは、規則 14 の「`optional(T)` の中の型」で、入る。
-- **IR**: 入れた位置は、どのアームに入るかを、`arm`（`docs/ir.md`「配線」の `ArmRef`）で持つ。プラグインは、型から、アームを計算し直さない。デコレータの引数（`Application.args`）は、値だけを持ち、`arm` を持たない。
+- **IR**: 入れた位置は、どのアームに入るかを、`arm`（`plugins/language/docs/ir.md`「配線」の `ArmRef`）で持つ。プラグインは、型から、アームを計算し直さない。デコレータの引数（`Application.args`）は、値だけを持ち、`arm` を持たない。
 - 逆の向き（union の値を、アームの型に絞る）は、今までどおり、`match` の絞り込みだけ（「絞り込める型」）。
 
 この節の細部は、決定 D772、D773、D774 が決めた。
@@ -163,12 +163,12 @@ S の値を T の位置に渡せるのは、次のどれかを満たすとき。
 ### 当てはまる（レコードリテラルを model T に）
 
 - リテラルの各フィールドが T にあり、値の型が T のフィールドの型に渡せる。T にないフィールドがあれば TYPE-5。
-- T の必須のフィールド（`optional` でない）が、リテラルにあるか、`bind` で埋まる位置（`Call.bound` のパス）である。なければ BIND-4（`docs/check.md`）。
+- T の必須のフィールド（`optional` でない）が、リテラルにあるか、`bind` で埋まる位置（`Call.bound` のパス）である。なければ BIND-4（`main/docs/check.md`）。
 - 同じフィールドが二度あれば TYPE-6。
 
 ## 継承した model
 
-`model D extends B { ... }`（`docs/grammar.md`「model」）の D を**継承した model**、B を D の**元の model**と呼ぶ。D は B とは別の型で、D と B の間に互換はない（「互換」の「渡せないもの」）。元の model になれるのは `model` の宣言（別の名前空間のもの、語彙のもの、継承した model でもよい）。その場で書いた model は名前で書けないので、元の model になれない。
+`model D extends B { ... }`（`main/docs/grammar.md`「model」）の D を**継承した model**、B を D の**元の model**と呼ぶ。D は B とは別の型で、D と B の間に互換はない（「互換」の「渡せないもの」）。元の model になれるのは `model` の宣言（別の名前空間のもの、語彙のもの、継承した model でもよい）。その場で書いた model は名前で書けないので、元の model になれない。
 
 型 X が型 Y を**継承している**とは、次のどちらか。X と Y が等しいときは含まない。
 
@@ -177,7 +177,7 @@ S の値を T の位置に渡せるのは、次のどれかを満たすとき。
 
 ### フィールド
 
-D のフィールド（`Model.fields`）は、次の順に作る。IR には作った後の並びだけが残る（`docs/ir.md`「正規化」）。
+D のフィールド（`Model.fields`）は、次の順に作る。IR には作った後の並びだけが残る（`plugins/language/docs/ir.md`「正規化」）。
 
 1. B のフィールドを B の並びのまま写す（B が継承した model なら、B の作った後の並び）。
 2. D の本体の `Override` を当てる: なくす（`never`）ならそのフィールドを除く。型を書いていれば、その位置のまま型を差し替える。デコレータは、その位置のフィールドに足す。説明は、`Override` に書いたものに置き換える（書いていなければ、説明なしになる）。
@@ -223,13 +223,13 @@ D のフィールド（`Model.fields`）は、次の順に作る。IR には作�
 
 ## インデックスの model
 
-本体にインデックスを書いた model（`model Attrs { [name: string]: string[]; }`。`docs/grammar.md`「model」）は、キーが決まっていない構造: キーから、値を引く。`Record<K, V>` の置き換え（決定 D360）。
+本体にインデックスを書いた model（`model Attrs { [name: string]: string[]; }`。`main/docs/grammar.md`「model」）は、キーが決まっていない構造: キーから、値を引く。`Record<K, V>` の置き換え（決定 D360）。
 
 - **キーの型**は、`string` か、元が `string` の `scalar`。違えば TYPE-11。**値の型**は、どの型でもよい（`[sku: Sku]: int?;`）。入れ子にするときは、値の型に、別のインデックスの model の名前を書く。
 - **フィールドを持たない。** `x.f` のパス（「式の型」）は、インデックスの model の値の先には、書けない（RES-3: そのフィールドは、ない）。`for` の並びにも、`match (x by list)` の対象にも、ならない（並びではない: TYPE-17、MATCH-7）。配線に、キーで値を引く書き方は、ない: 引くのは、葉の op の中身。
 - **ほかの model と同じに、名前で比べる。** 別の model の位置には、キーと値の型が同じでも、渡せない（「互換」の「渡せないもの」）。
 - **レコードリテラルは、空（`{}`）だけが、当てはまる**（空の構造）。フィールドを書いたリテラルは、T にないフィールドなので、TYPE-5（「当てはまる」）。
-- **継承できない。** インデックスの model を、`extends` の元にすれば、TYPE-10。`extends` を持つ model の本体に、インデックスは書けない（SYNTAX。`docs/grammar.md`「model」）。
+- **継承できない。** インデックスの model を、`extends` の元にすれば、TYPE-10。`extends` を持つ model の本体に、インデックスは書けない（SYNTAX。`main/docs/grammar.md`「model」）。
 - デコレータは、model の宣言に付ける（`for model`）。インデックスそのものには、付けられない。
 
 この節の細部は、決定 D601 が決めた。
@@ -259,16 +259,16 @@ D のフィールド（`Model.fields`）は、次の順に作る。IR には作�
 
 ## 絞り込み
 
-分類のケースが `対象 as T`（`docs/grammar.md`「classify」の `CaseTyping`）を持つとき、そのケースのアームの中で、対象は T の型になる。分類の側の規則（どの対象に書けるか、ケースがどう判定されるか）は `docs/check.md`「分類」。ここは型の規則。
+分類のケースが `対象 as T`（`main/docs/grammar.md`「classify」の `CaseTyping`）を持つとき、そのケースのアームの中で、対象は T の型になる。分類の側の規則（どの対象に書けるか、ケースがどう判定されるか）は `main/docs/check.md`「分類」。ここは型の規則。
 
 ### 絞り込める型
 
-対象の型を S とする: 値の分類なら `subject` の型、op の分類ならその op の `returns`、状態の分類ならその状態の型（`State.type`）。`as` に書ける T は、次のどちらか。どちらでもなければ CLS-6（`docs/check.md`「classify / match」）。
+対象の型を S とする: 値の分類なら `subject` の型、op の分類ならその op の `returns`、状態の分類ならその状態の型（`State.type`）。`as` に書ける T は、次のどちらか。どちらでもなければ CLS-6（`main/docs/check.md`「classify / match」）。
 
 1. T が S に渡せる（「互換」）。
 2. S から `optional` を外した型が union（`arms`）への `ref` で、T がそのアームのどれかの型と等しい。アームの型は union の位置に渡せない（「互換」の「渡せないもの」）ので、絞り込みに限って認める。
 
-T がリテラルの型のときは、加えて、S が、その型で分けられる型でなければならない（CLS-11。`docs/check.md`「ケースの型」）。
+T がリテラルの型のときは、加えて、S が、その型で分けられる型でなければならない（CLS-11。`main/docs/check.md`「ケースの型」）。
 
 ### 型で決まる絞り込み
 
@@ -282,15 +282,15 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 
 それ以外（`string` を `Email` に、`string?` を `Email` に、`Item` を `Item on Kind.Yamada` に、対象と同じ型に、など）は**述語の要る絞り込み**（`by` は `predicate`）: 型からは判定できず、そのケースの述語が真であることが根拠になる。
 
-型の代わりに `else` を書いた `対象 as else`（残りのケース。`docs/check.md`「残りのケース」）は、絞り込む先の型を書かない。`by` は `else` で、当たるのは、値が、ほかのケースの型で決まる絞り込みのどれにも当たらないとき。
+型の代わりに `else` を書いた `対象 as else`（残りのケース。`main/docs/check.md`「残りのケース」）は、絞り込む先の型を書かない。`by` は `else` で、当たるのは、値が、ほかのケースの型で決まる絞り込みのどれにも当たらないとき。
 
-型の代わりに `none` を書いた `対象 as none`（ない側のケース。`docs/check.md`「ない側のケース」）も、絞り込む先の型を書かない。`by` は `none` で、当たるのは、値がないとき。
+型の代わりに `none` を書いた `対象 as none`（ない側のケース。`main/docs/check.md`「ない側のケース」）も、絞り込む先の型を書かない。`by` は `none` で、当たるのは、値がないとき。
 
 この節の細部は、決定 D768 が決めた。
 
 ### 残りのケースでの対象の型
 
-残りのケース（`docs/check.md`「残りのケース」）と、`as none` のケース（同「ない側のケース」）が成り立つときの、対象の型（`CaseTyping.type`）。S は対象の型で、絞り込みは、その分類のほかのケースのもの。
+残りのケース（`main/docs/check.md`「残りのケース」）と、`as none` のケース（同「ない側のケース」）が成り立つときの、対象の型（`CaseTyping.type`）。S は対象の型で、絞り込みは、その分類のほかのケースのもの。
 
 | 絞り込み | 型 |
 |---|---|
@@ -299,13 +299,13 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 | `variant` で、残りのアームが二つ以上 | S のまま。union の一部のアームだけを表す型はない |
 | `literal` | S のまま（残りが、もう一方の真偽の値だけでも） |
 
-残りのアームは、型が、ほかのケースが `as` に書いた型のどれとも等しくないアーム（`docs/check.md`「残りのケース」）。
+残りのアームは、型が、ほかのケースが `as` に書いた型のどれとも等しくないアーム（`main/docs/check.md`「残りのケース」）。
 
 この節の細部は、決定 D768 が決めた。
 
 ### アームの中の対象の型
 
-`match` のアームの中での対象の型。アームが受けるケースの並びを Ks とする: 名前で並べたアームなら並べたケース、`else` のアームなら、ほかのアームが並べなかったケース（`docs/check.md`「アームが受けるケース」）。対象は、値を対象にした `match`（値の分類、op の分類、標準の分類）ならその `Atom`、状態の分類での `match (by C)` なら C の対象の状態のそれぞれ。対象の、アームの外での型を X とする。上から順に、最初に当たるもの。
+`match` のアームの中での対象の型。アームが受けるケースの並びを Ks とする: 名前で並べたアームなら並べたケース、`else` のアームなら、ほかのアームが並べなかったケース（`main/docs/check.md`「アームが受けるケース」）。対象は、値を対象にした `match`（値の分類、op の分類、標準の分類）ならその `Atom`、状態の分類での `match (by C)` なら C の対象の状態のそれぞれ。対象の、アームの外での型を X とする。上から順に、最初に当たるもの。
 
 1. 標準の分類で、`by nullable` の Ks が `Some` だけ → X が `optional(T)` なら T。それ以外（`None` のアーム、二つのケースを並べたアーム、`by list`）→ X のまま（空でない並びの型はない）。
 2. 状態の分類で、Ks のすべてのケースがその状態の `as` を持ち、その型がすべて等しい（T とする）→ T。ただし X が T に渡せるなら X のまま。そうでなければ X のまま。`as` の型は、型を書いたケースなら書いた型、残りのケース（`as else`）と `as none` のケースなら「残りのケースでの対象の型」。
@@ -323,17 +323,17 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 - 対象が名前でない `Atom`（リテラル、レコードリテラル、`none`）なら、絞り込みは何にも掛からない。
 - `bind` で埋まる位置（`Call.bound`）には掛からない。
 - 状態を対象にした絞り込み（対象の `Atom` が状態、または `match (by C)`）では、アームの中のその状態の名前は、`match` が読んだ値を指す。
-- 絞り込まれた型は `Match.arms[].narrowed`（`docs/ir.md`「配線」）に置く。
+- 絞り込まれた型は `Match.arms[].narrowed`（`plugins/language/docs/ir.md`「配線」）に置く。
 
 この節の細部は、決定 D620 が決めた。
 
 ### ケースが分かっている値
 
-配線の値（`Atom`）が、分類 C の**ケース Ks にあると分かっている**のは、その値の型が `case(C, Ks, …)` のとき。道は、型の一つだけ（決定 D370）。行の引数を絞り込んだ効果を呼べるかも、これで決まる（`docs/check.md`「行の遷移」の「呼ぶ側」）。
+配線の値（`Atom`）が、分類 C の**ケース Ks にあると分かっている**のは、その値の型が `case(C, Ks, …)` のとき。道は、型の一つだけ（決定 D370）。行の引数を絞り込んだ効果を呼べるかも、これで決まる（`main/docs/check.md`「行の遷移」の「呼ぶ側」）。
 
 - その型を持つのは、`match (x by C)` のアームの中の対象（「アームの中の対象の型」の 3）と、その型を書いた `val`、`for` の変数、引数（`fn f(order: Order on Stage.Accepted)`）。
 - より長いパス（`shipment.order`）や、対象から作った別の値（葉の op の戻り値）は、型が `case(C, …)` でなければ、分かっていない。検査器は、配線の行をまたいで値を追わない。
-- アームは入れ子にならない（アームの本体は、呼び出し一つ。`docs/grammar.md`「配線」）ので、アームの中の対象に掛かる絞り込みは、その呼び出しを本体に持つアーム一つの分。
+- アームは入れ子にならない（アームの本体は、呼び出し一つ。`main/docs/grammar.md`「配線」）ので、アームの中の対象に掛かる絞り込みは、その呼び出しを本体に持つアーム一つの分。
 
 ## 式の型
 
@@ -342,7 +342,7 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 | `val` の名前 | 下の「val の型」 |
 | `for` の変数（`for (val v of 並び)`） | 並びの型が `list<T>` なら `T`。`list` でなければ（`optional` の並びを含む）TYPE-17 |
 | 引数名 | 引数の型 |
-| 状態の名前（今の名前空間の状態。`docs/resolve.md`「手続き」） | その状態の型（`State.type`）: `list<T>` は `T[]`、`nullable<T>` は `T?`、`single<T>` は `T` |
+| 状態の名前（今の名前空間の状態。`main/docs/resolve.md`「手続き」） | その状態の型（`State.type`）: `list<T>` は `T[]`、`nullable<T>` は `T?`、`single<T>` は `T` |
 | フィールド参照 `x.f` | x の型が model への `ref` なら、そのフィールドの型。x の型が `optional(model)` なら `optional(フィールドの型)`。それ以外は RES-3。x は `val`・`for` の変数・引数・状態のどれでもよい |
 | リテラル | リテラルの型 |
 | `none` | `none` の型 |
@@ -355,11 +355,11 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 
 アームの中では、対象の型は「絞り込み」の「アームの中の対象の型」。
 
-「返らない」式は、どの型の位置の `return` にも書ける（`return unauthorized();`、すべてのアームが `throw` の `return match ...`）。`val` には受けられず（`=`、`collect` も）、文として書けるのは、本体（いちばん外のブロック）の最後だけ（WIRE-2、WIRE-9。`docs/check.md`「配線」）。
+「返らない」式は、どの型の位置の `return` にも書ける（`return unauthorized();`、すべてのアームが `throw` の `return match ...`）。`val` には受けられず（`=`、`collect` も）、文として書けるのは、本体（いちばん外のブロック）の最後だけ（WIRE-2、WIRE-9。`main/docs/check.md`「配線」）。
 
 ### val の型
 
-`val`（`docs/check.md`「値の入れ物」）の型は、宣言に書いた型か、入れる式から導いた型。合わなければ TYPE-17。
+`val`（`main/docs/check.md`「値の入れ物」）の型は、宣言に書いた型か、入れる式から導いた型。合わなければ TYPE-17。
 
 1. **型を書いた `val`**（`val x: T;`、`val x: T = 式;`）の型は、T。
    - 値と一緒の宣言と、値を入れる文（`x = 式;`）の式の型は、T に渡せる（「互換」）。レコードリテラルは、T に当てはめる。
@@ -391,33 +391,33 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 
 ## 呼び出しの引数
 
-配線の呼び出し（`docs/grammar.md`「配線」の `Call`）と、アームの本体の `throw E(…)` の引数は、呼び出し先の引数の並びに、位置で対応付ける。呼び出し先と、その引数の並び:
+配線の呼び出し（`main/docs/grammar.md`「配線」の `Call`）と、アームの本体の `throw E(…)` の引数は、呼び出し先の引数の並びに、位置で対応付ける。呼び出し先と、その引数の並び:
 
 | 呼び出し先 | 引数の並び |
 |---|---|
 | op | `Op.params` |
 | `read` | `Read.params` |
 | 効果（`effect` の宣言） | `Effect.params` |
-| 直に呼ぶ組み込みの効果（`状態.操作(…)`） | `docs/check.md`「直に呼ぶ組み込みの効果」の表: 値を取る操作は、型が状態の要素の型（`State.element`）の引数一つ（IR での名前は `value`）。`nullable` の `delete` は引数なし |
+| 直に呼ぶ組み込みの効果（`状態.操作(…)`） | `main/docs/check.md`「直に呼ぶ組み込みの効果」の表: 値を取る操作は、型が状態の要素の型（`State.element`）の引数一つ（IR での名前は `value`）。`nullable` の `delete` は引数なし |
 | `throw E(…)` | `Exception.params` |
 
 どの呼び出し先でも、同じ規則で確かめる。
 
 - 渡した値の数が引数の数を超えれば TYPE-4（位置は、超えた最初の値）。
-- 値の型が、対応する引数の型に渡せなければ TYPE-4（「互換」。`scalar` の位置に核の型の値なら TYPE-1。アームの中の対象をそのまま渡していれば MATCH-4。`docs/check.md`「classify / match」）。
-- 省略可能でない引数に値が渡されていなければ BIND-4（`docs/check.md`「必須の入力」）。`bind` で埋まるのは op の引数だけ。
+- 値の型が、対応する引数の型に渡せなければ TYPE-4（「互換」。`scalar` の位置に核の型の値なら TYPE-1。アームの中の対象をそのまま渡していれば MATCH-4。`main/docs/check.md`「classify / match」）。
+- 省略可能でない引数に値が渡されていなければ BIND-4（`main/docs/check.md`「必須の入力」）。`bind` で埋まるのは op の引数だけ。
 - レコードリテラルは、引数の型の model に当てはめる（「当てはまる」）。
 
 ## デコレータの引数
 
-`Application.args` の値が `Param.type` に合うかの規則。`docs/resolve.md` で種類が決まった後に適用する。
+`Application.args` の値が `Param.type` に合うかの規則。`main/docs/resolve.md` で種類が決まった後に適用する。
 
-- `any <種類>` は、その種類の宣言なら、どれでも、を受ける型（`any` は「どれでも」。`docs/grammar.md`「decorator の宣言」）。
-- 一つの引数に `A | B` と渡した値（`refs`）は、その場で書いた union で、「A か B」（`docs/grammar.md`「デコレータの適用」）。名前を付けた union を渡したときと、同じに数える: どちらも、要素の並びに開く。
+- `any <種類>` は、その種類の宣言なら、どれでも、を受ける型（`any` は「どれでも」。`main/docs/grammar.md`「decorator の宣言」）。
+- 一つの引数に `A | B` と渡した値（`refs`）は、その場で書いた union で、「A か B」（`main/docs/grammar.md`「デコレータの適用」）。名前を付けた union を渡したときと、同じに数える: どちらも、要素の並びに開く。
 
 | `ParamType` | 受け付ける `ArgValue` |
 |---|---|
-| `type` の `Type` | `literal` で、リテラルの型が渡せるもの（`scalar` の位置には渡せない。TYPE-1）。`list` は `array` の位置に。`ref` で op の引数（`$param:`。`docs/resolve.md`「手続き」1.3）なら、その引数の型が渡せること |
+| `type` の `Type` | `literal` で、リテラルの型が渡せるもの（`scalar` の位置には渡せない。TYPE-1）。`list` は `array` の位置に。`ref` で op の引数（`$param:`。`main/docs/resolve.md`「手続き」1.3）なら、その引数の型が渡せること |
 | `any exception` | `ref`（例外）、`refs`（その場で書いた、例外の union）、`ref`（`set` のユニオンで要素が例外。展開して `refs` にする） |
 | `any effect` | `ref`（効果）、`refs`、ユニオン（同上） |
 | `any effect on s.op` | 上のうち、すべての効果の宛先（`Effect.target`）が組み込みの効果で、その `state` が `s`、`operation` が `op` のもの。遷移の効果や、違う状態・操作なら DEC-7 |
@@ -425,14 +425,14 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 | `any op` | `ref`（op） |
 | `any model` | `ref`（model） |
 | `any variant` | `variant` |
-| `any` の後ろの、分類のケース（`docs/grammar.md`「decorator の宣言」の `CaseKind`） | `case`（分類のケース。`Actor.Customer`）。絞りは、`of` の後ろ（`docs/grammar.md`「decorator の宣言」）。分類の名前（`any case of Actor`）なら、その分類のケース。型（`any case of Order`、`any case of never`）なら、値の分類で、対象の型が、その型と等しいもの（「型」の「等しい」）のケース: `of never` は、対象のない分類（`docs/check.md`「分類」の「対象のない分類」）。`any case` と `any case of any` は、どの分類のケースでも。合わなければ DEC-7 |
+| `any` の後ろの、分類のケース（`main/docs/grammar.md`「decorator の宣言」の `CaseKind`） | `case`（分類のケース。`Actor.Customer`）。絞りは、`of` の後ろ（`main/docs/grammar.md`「decorator の宣言」）。分類の名前（`any case of Actor`）なら、その分類のケース。型（`any case of Order`、`any case of never`）なら、値の分類で、対象の型が、その型と等しいもの（「型」の「等しい」）のケース: `of never` は、対象のない分類（`main/docs/check.md`「分類」の「対象のない分類」）。`any case` と `any case of any` は、どの分類のケースでも。合わなければ DEC-7 |
 | ユニオンへの `ref`（`error: ApiError`） | `ref` で、そのユニオンの `members` に含まれる例外か効果。`refs` なら全要素が含まれる。含まれなければ DEC-7 |
 
 引数の数と名前:
 
 - 必須の `Param` が渡されていなければ DEC-11。
 - 宣言にない引数名、または位置で渡した引数が `Param` の数を超えれば DEC-11。
-- 宣言が**残りの引数**（`Param.rest`。`docs/grammar.md`「decorator の宣言」の `RestParam`）を持てば、ほかの `Param` の数を超えて位置で渡した値は、書いた順に、残りの引数の値になる（0 個でもよい。`Application.args` では一つの `list`。`docs/ir.md`「デコレータの適用」）。値は一つずつ、残りの引数の `ParamType` で上の表を当てる。残りの引数に名前で渡せば DEC-11。
+- 宣言が**残りの引数**（`Param.rest`。`main/docs/grammar.md`「decorator の宣言」の `RestParam`）を持てば、ほかの `Param` の数を超えて位置で渡した値は、書いた順に、残りの引数の値になる（0 個でもよい。`Application.args` では一つの `list`。`plugins/language/docs/ir.md`「デコレータの適用」）。値は一つずつ、残りの引数の `ParamType` で上の表を当てる。残りの引数に名前で渡せば DEC-11。
 - 同じ引数に二度渡せば DEC-11。
 
 この節の細部は、決定 D589 が決めた。
@@ -441,6 +441,6 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 
 この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース。
 
-TYPE-13 は欠番。「既定値のリテラルがフィールドの型（`scalar` なら元の型）に渡せない」という規則で、フィールドの既定値を言語からなくした（`docs/grammar.md`「決めたこと」）ときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
+TYPE-13 は欠番。「既定値のリテラルがフィールドの型（`scalar` なら元の型）に渡せない」という規則で、フィールドの既定値を言語からなくした（`main/docs/grammar.md`「決めたこと」）ときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
 
 この節の細部は、決定 D590、D617、D766、D774 が決めた。

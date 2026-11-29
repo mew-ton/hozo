@@ -2,7 +2,7 @@
 //
 // 骨組み（型、op の形、実装を受け取る口、配線、引数の解釈、例外の見分けと終了コード、使い方の表示）は main/spec/cli.hozo から生成した
 // main/internal/gen/hozo/compiler と main/internal/gen/hozo/cli（基底 go と go-valid。plugins/go/spec/go.hozo、plugins/go-valid/spec/go-valid.hozo）と
-// main/internal/gen/hozo/cli/cli（go-cli。docs/plugin-go-cli.md）が持ち、ここは、生成した口を満たす [App] と、cli.Presenter の実装 [Presenter] を持つ:
+// main/internal/gen/hozo/cli/cli（go-cli。plugins/go-cli/docs/plugin-go-cli.md）が持ち、ここは、生成した口を満たす [App] と、cli.Presenter の実装 [Presenter] を持つ:
 //
 //   - 葉の op（状態に触れない）check、collectOutputs、verifyOutputs、plannedChanges、matchTests、serve、runEmit は compiler.Leaves の
 //     メソッドで、*App がそれを満たす。
@@ -51,9 +51,9 @@ import (
 type App struct {
 	// Dir は作業ディレクトリ。hozo.toml を探し始める場所で、--config の相対パスの基準。空なら os の作業ディレクトリ。
 	Dir string
-	// Stderr はプラグインの標準エラーを流す先（docs/plugin-protocol.md「起動」）。nil なら os.Stderr。
+	// Stderr はプラグインの標準エラーを流す先（plugins/language/docs/plugin-protocol.md「起動」）。nil なら os.Stderr。
 	Stderr io.Writer
-	// Home はホームディレクトリ。プラグインの探索が <ホーム>/.hozo/plugins を見るのに使う（docs/plugin-protocol.md「探索」の 3）。
+	// Home はホームディレクトリ。プラグインの探索が <ホーム>/.hozo/plugins を見るのに使う（plugins/language/docs/plugin-protocol.md「探索」の 3）。
 	// 空なら探さない。App はプロセスの環境から読まない: main/cmd/hozoc/main.go が os.UserHomeDir() を入れる。
 	// 探索のもう一つの外の場所 HOZO_PLUGIN_PATH は、main/spec/cli.hozo の入力の pluginPath で届く（cli.Main に渡した env から）。
 	Home string
@@ -64,7 +64,7 @@ type App struct {
 	// pluginPath は直前の Check か Lsp の入力の pluginPath（HOZO_PLUGIN_PATH）。入力を取らない問い合わせ（UpToDate と、
 	// 状態の単位の IsEmpty / Get）が、自分で解析するときに使う。
 	pluginPath string
-	// cacheDir は、同じく、直前の Check か Lsp の入力の cacheDir（HOZO_CACHE_DIR。docs/plugin-protocol.md「起動」）。
+	// cacheDir は、同じく、直前の Check か Lsp の入力の cacheDir（HOZO_CACHE_DIR。plugins/language/docs/plugin-protocol.md「起動」）。
 	cacheDir string
 
 	// checked は直前の Check が解析した Project。CollectOutputs の引数 checked（compiler.CheckResult）はその warning だけ
@@ -97,7 +97,7 @@ func (a *App) Usecases() compiler.Ops {
 // Serve は main/spec/cli.hozo の op serve: 言語サーバーとして標準入出力で動く（main/spec/lsp.hozo、main/spec/cli.hozo の serve）。
 // main/internal/lsp.Serve を呼び、クライアントが exit を送るまで戻らない。config（--config / HOZO_CONFIG）は
 // hozo.toml の場所で、なければクライアントの rootUri から探す。log（--log / HOZO_LSP_LOG）はログの書き出し先で、
-// 開けなければその誤りを返す（宣言にない例外なので 70。docs/diagnostics.md「終了コード」）。
+// 開けなければその誤りを返す（宣言にない例外なので 70。main/docs/diagnostics.md「終了コード」）。
 // 標準エラーには書かない（main/spec/lsp.hozo の Requirement.Transport）。
 func (a *App) Serve(ctx context.Context, in compiler.ServeInput) error {
 	if err := ctx.Err(); err != nil {
@@ -133,7 +133,7 @@ func (a *App) Serve(ctx context.Context, in compiler.ServeInput) error {
 
 // 診断と誤りの写し（main/spec/cli.hozo の model と exception ↔ 中の型）。診断を運ぶ例外そのものは exceptions.go。
 
-// toDiagnostics は診断の列を main/spec/cli.hozo の model Diagnostic の列にする。位置は行と列に直す（docs/diagnostics.md「構造」）。
+// toDiagnostics は診断の列を main/spec/cli.hozo の model Diagnostic の列にする。位置は行と列に直す（main/docs/diagnostics.md「構造」）。
 func toDiagnostics(diags []diag.Diagnostic, fs *source.FileSet) []compiler.Diagnostic {
 	out := make([]compiler.Diagnostic, 0, len(diags))
 	for i := range diags {

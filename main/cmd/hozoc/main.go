@@ -1,4 +1,4 @@
-// Command hozoc は Hozo の仕様を検査し、各言語のコードに展開する CLI（docs/cli.md）。
+// Command hozoc は Hozo の仕様を検査し、各言語のコードに展開する CLI（main/docs/cli.md）。
 //
 // 骨組みは main/spec/cli.hozo から生成したもの（docs/requirements.md「自己展開」の 3）: ユースケースの名前空間 hozo.compiler と、コマンドの行の
 // 名前空間 hozo.cli の、型と op の形と配線 main/internal/gen/hozo/compiler、main/internal/gen/hozo/cli（基底 go と go-valid。plugins/go/spec/go.hozo、
@@ -8,7 +8,7 @@
 // 骨組みを変えるときは main/spec/cli.hozo を変えて `make generate`。
 //
 // プロセスの環境を読むのはここだけ: 環境変数は os.Getenv を app.Main（から cli.Main）に渡し（main/spec/cli.hozo の @cli.env のフィールドに入る）、
-// ホームディレクトリ（プラグインの探索の <ホーム>/.hozo/plugins。docs/plugin-protocol.md「探索」）は app.App に渡す。
+// ホームディレクトリ（プラグインの探索の <ホーム>/.hozo/plugins。plugins/language/docs/plugin-protocol.md「探索」）は app.App に渡す。
 package main
 
 import (

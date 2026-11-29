@@ -1,6 +1,6 @@
 // 語彙 browser（決定 D807、D819、D821）。**持ち主は、このファイル**: 語彙のプラグイン browser が、マニフェストの vocabulary で配る
-// （読み込みの規則は docs/vocab.md「読み込み」）。名前空間は browser と、その下の browser.page。
-// 語彙を実装するプラグインは、まだ、ない（docs/vocab.md「語彙の意味の実装」）。
+// （読み込みの規則は main/docs/vocab.md「読み込み」）。名前空間は browser と、その下の browser.page。
+// 語彙を実装するプラグインは、まだ、ない（main/docs/vocab.md「語彙の意味の実装」）。
 //
 // ## 出典
 //

@@ -1,4 +1,4 @@
-// DEC-1（docs/check.md「デコレータ」、docs/grammar.md「decorator の宣言」）: 対象 effect のデコレータは、効果の宣言にだけ付く。
+// DEC-1（main/docs/check.md「デコレータ」、main/docs/grammar.md「decorator の宣言」）: 対象 effect のデコレータは、効果の宣言にだけ付く。
 // 効果の宣言には、対象に effect を持つデコレータだけが付く。対象 read も同じ（read の宣言にだけ。op には付かない）。
 // 対象 exception も同じ。union / classify / decorator に付けたら常に DEC-1
 namespace a {

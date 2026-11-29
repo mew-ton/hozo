@@ -1,5 +1,5 @@
 // TextMate の文法を VS Code と同じ字句解析器（vscode-textmate + vscode-oniguruma）で動かし、
-// 実物の .hozo（コーパス、語彙のプラグインの語彙、main/spec/cli.hozo）の選んだ字句が docs/editors.md「TextMate の文法」の
+// 実物の .hozo（コーパス、語彙のプラグインの語彙、main/spec/cli.hozo）の選んだ字句が editors/vscode/docs/editors.md「TextMate の文法」の
 // scope になることを確かめる。
 'use strict';
 const test = require('node:test');
@@ -16,9 +16,9 @@ const files = {
   page: path.join(root, 'plugins', 'browser', 'spec', 'browser.hozo'),
   valid: path.join(root, 'plugins', 'valid', 'spec', 'valid.hozo'),
   cli: path.join(root, 'main', 'spec', 'cli.hozo'),
-  // 状態の分類・遷移の効果・状態での match（docs/grammar.md「exception / effect / read」「classify」「配線」）
+  // 状態の分類・遷移の効果・状態での match（main/docs/grammar.md「exception / effect / read」「classify」「配線」）
   state: path.join(root, 'main', 'tests', 'corpus', 'state', 'shop.hozo'),
-  // export、reads、extends / override、op の分類とケースの as、throw、read の宣言、直に呼ぶ組み込みの効果（docs/grammar.md「model」「exception / effect / read」「classify」「op」「配線」）と、
+  // export、reads、extends / override、op の分類とケースの as、throw、read の宣言、直に呼ぶ組み込みの効果（main/docs/grammar.md「model」「exception / effect / read」「classify」「op」「配線」）と、
   // 版 0.5 の構文（効果の宣言に付けたデコレータ、reads / effects の節、残りの引数、予約語のデコレータ名）
   api: path.join(root, 'main', 'tests', 'corpus', 'view', 'api.hozo'),
   // 予約語のデコレータ名の宣言（decorator list / int: 核の型と形の名前。delete: 文脈キーワード）と、対象 effect / read、核の印 @repeatable
@@ -86,7 +86,7 @@ test('予約語（宣言の頭、節の頭、核の型、リテラル）', () =>
   assertScope(b, 'val warranty = match (item by WarrantyKind) {', 'match', 'keyword.control.hozo');
   assertScope(b, 'val warranty = match (item by WarrantyKind) {', 'by', 'keyword.control.hozo');
   assertScope(b, 'NoWarranty => none;', 'none', 'constant.language.hozo');
-  // 値の入れ物、disjoint、繰り返し、集める文（docs/grammar.md「配線」）。なくした const は、予約語として塗らない
+  // 値の入れ物、disjoint、繰り返し、集める文（main/docs/grammar.md「配線」）。なくした const は、予約語として塗らない
   const w = tokensOf([
     'val user, orders;',
     'disjoint {',
@@ -107,7 +107,7 @@ test('予約語（宣言の頭、節の頭、核の型、リテラル）', () =>
   assertScope(w, 'summaries collect', 'collect', 'keyword.control.hozo');
   const gone = w.find((l) => l.text.includes('const gone'));
   assert.ok(!gone.tokens.some((tk) => tk.text.includes('const') && tk.scopes.length > 1), 'なくした const に scope が付いている');
-  // 対象のない分類と、ケースを対象にするデコレータ（docs/grammar.md「classify」「decorator の宣言」）
+  // 対象のない分類と、ケースを対象にするデコレータ（main/docs/grammar.md「classify」「decorator の宣言」）
   const c = tokensOf([
     'classify Actor of never { @prd.actor.human Customer; }',
     'decorator human for case of Actor;',
@@ -119,10 +119,10 @@ test('予約語（宣言の頭、節の頭、核の型、リテラル）', () =>
   assertScope(c, 'decorator human', 'case', 'keyword.control.hozo');
   assertScope(c, 'decorator fn by', 'case', 'keyword.control.hozo');
   assertScope(c, 'decorator fn by', 'never', 'support.type.primitive.hozo');
-  // 関数に付けるデコレータの頭（docs/grammar.md「decorator の宣言」）: decorator の直後の fn は、宣言の頭の語
+  // 関数に付けるデコレータの頭（main/docs/grammar.md「decorator の宣言」）: decorator の直後の fn は、宣言の頭の語
   assertScope(c, 'decorator fn by', 'fn', 'keyword.declaration.hozo');
   assertScope(c, 'decorator fn by', 'by', 'entity.name.function.hozo');
-  // of の後ろ（docs/grammar.md「decorator の宣言」の CaseKind）: any は節の語、型と分類の名前は、型の位置の名前
+  // of の後ろ（main/docs/grammar.md「decorator の宣言」の CaseKind）: any は節の語、型と分類の名前は、型の位置の名前
   assertScope(c, 'decorator human', 'of', 'keyword.control.hozo');
   assertScope(c, 'decorator human', 'Actor', 'entity.name.type.hozo');
   assertScope(c, 'decorator seen', 'any', 'keyword.control.hozo', 1);
@@ -170,7 +170,7 @@ test('フィールド名の位置の予約語は予約語として塗らない',
   // 型の位置の核の型と、宣言の頭はそのまま
   assertScope(m, 'model Wrap', 'model', 'keyword.declaration.hozo');
   assertScope(m, 'model Wrap', 'string', 'support.type.primitive.hozo');
-  // 核の型と形の名前は、予約語ではない（docs/grammar.md「予約語」）: フィールド名の位置では、ふつうの名前で、scope を付けない。
+  // 核の型と形の名前は、予約語ではない（main/docs/grammar.md「予約語」）: フィールド名の位置では、ふつうの名前で、scope を付けない。
   // 型の位置（: の後ろ）でだけ、核の型として塗る
   const f = tokensOf('  string: string;');
   const strings = f[0].tokens.filter((t) => t.text.trim() === 'string');
@@ -186,7 +186,7 @@ test('フィールド名の位置の予約語は予約語として塗らない',
   const c = tokensOf('const name = label(res.state, res.op);');
   assertScope(c, 'const name', 'state', prop);
   assertScope(c, 'const name', 'op', prop);
-  // override の後ろの名前（docs/grammar.md「model」の Override）もフィールド名の位置。核の型も、宣言の頭も、節の頭も塗らない
+  // override の後ろの名前（main/docs/grammar.md「model」の Override）もフィールド名の位置。核の型も、宣言の頭も、節の頭も塗らない
   const o = tokensOf('model Slim extends server.Wrap { override op; override to: never; @db.key override string; override model: Wide; override default: never; override hash: never; }');
   // override の後ろの string は、予約語ではないので、ふつうのフィールド名（scope を付けない。核の型としても塗らない）
   assert.ok(!o[0].tokens.some((t) => t.text.trim() === 'string' && (t.scopes.includes('support.type.primitive.hozo') || t.scopes.includes(prop))));
@@ -209,7 +209,7 @@ test('フィールド名の位置の予約語は予約語として塗らない',
   assertScope(of, 'model M', 'override', prop, 0);
   assertScope(of, 'model M', 'override', 'storage.modifier.hozo', 1);
   assertScope(of, 'model M', 'override', prop, 2);
-  // is と omit は予約語ではない（docs/grammar.md「予約語」）
+  // is と omit は予約語ではない（main/docs/grammar.md「予約語」）
   const io = tokensOf('fn is(omit: string): string;');
   assert.ok(!io[0].tokens.some((t) => (t.text === 'is' || t.text === 'omit') && t.scopes.some((x) => x.startsWith('keyword.'))));
   // 実物: 設計書のコーパスの override
@@ -218,7 +218,7 @@ test('フィールド名の位置の予約語は予約語として塗らない',
   // 宣言の頭と文の頭は予約語のまま
   const d = tokensOf('fn run(): Wrap { return fetch(); }');
   assertScope(d, 'fn run', 'fn', 'keyword.declaration.hozo');
-  // 関数の宣言の頭（docs/grammar.md「関数の宣言」）: fn と、その前の種類の語は、宣言の頭の予約語。名前は、fn の直後
+  // 関数の宣言の頭（main/docs/grammar.md「関数の宣言」）: fn と、その前の種類の語は、宣言の頭の予約語。名前は、fn の直後
   const fns = tokensOf('read fn byId(id: Id): Row? reads rows;\neffect fn add(row: Row): effects rows.post;\nexport fn save(row: Row);');
   for (const [line, kind] of [['read fn byId', 'read'], ['effect fn add', 'effect']]) {
     assertScope(fns, line, kind, 'keyword.declaration.hozo');
@@ -266,7 +266,7 @@ test('宣言の名前', () => {
   assertScope(b, 'union ApiError {', 'ApiError', 'entity.name.type.hozo');
   assertScope(b, 'classify WarrantyKind of server.Item {', 'WarrantyKind', 'entity.name.type.hozo');
   assertScope(b, 'classify WarrantyAvailable of server.Item { Available; Unavailable; }', 'WarrantyAvailable', 'entity.name.type.hozo');
-  // condition は予約語ではない（docs/grammar.md「予約語」）: 宣言の頭としても、名前としても、塗らない
+  // condition は予約語ではない（main/docs/grammar.md「予約語」）: 宣言の頭としても、名前としても、塗らない
   const cond = tokensOf('fn check(condition: string): string;');
   assert.ok(!cond[0].tokens.some((tk) => tk.text.includes('condition') && tk.scopes.some((sc) => sc.startsWith('keyword'))), 'condition が予約語として塗られている');
 });
@@ -286,7 +286,7 @@ test('型の位置の名前', () => {
   assertScope(b, 'classify WarrantyKind of server.Item {', 'server.Item', 'entity.name.type.hozo');
   assertScope(b, 'catches http.NetworkError, http.ServerError ignores;', 'http.ServerError', 'entity.name.type.hozo');
   assertScope(b, 'state token: nullable<server.Token>;', 'server.Token', 'entity.name.type.hozo');
-  // 形の語 nullable も予約語（docs/grammar.md「予約語」の「核の型と形」）
+  // 形の語 nullable も予約語（main/docs/grammar.md「予約語」の「核の型と形」）
   assertScope(b, 'state token: nullable<server.Token>;', 'nullable', 'support.type.primitive.hozo');
   // match の by の後ろの標準の分類の名前も同じ予約語
   const st = linesOf(files.state);
@@ -295,7 +295,7 @@ test('型の位置の名前', () => {
   assertScope(st, 'match (carts by list) {', 'by', 'keyword.control.hozo');
   assertScope(b, 'state query: single<browser.page.Query>;', 'single', 'support.type.primitive.hozo');
   assertScope(b, 'state query: single<browser.page.Query>;', 'browser.page.Query', 'entity.name.type.hozo');
-  // インデックスの model（docs/grammar.md「model」）: キーと値の型は、型の位置。Record は、予約語ではなくなった（ふつうの名前）
+  // インデックスの model（main/docs/grammar.md「model」）: キーと値の型は、型の位置。Record は、予約語ではなくなった（ふつうの名前）
   const ix = tokensOf('model Attrs { [name: string]: Item[]; }\nmodel Holder { attrs: Record; }');
   assertScope(ix, 'model Attrs', 'model', 'keyword.declaration.hozo');
   assertScope(ix, 'model Attrs', 'Attrs', 'entity.name.type.hozo');
@@ -340,10 +340,10 @@ test('修飾（export、override）と、reads / as / throw / never', () => {
   assertScope(as, 'classify Ready', 'as', 'keyword.control.hozo', 1);
   assertScope(as, 'classify Ready', 'Token', 'entity.name.type.hozo');
   assertScope(as, 'classify Ready', 'Profile', 'entity.name.type.hozo');
-  // default は、どの生成規則も使わない予約語で、予約語として塗らない（docs/editors.md「TextMate の文法」）
+  // default は、どの生成規則も使わない予約語で、予約語として塗らない（editors/vscode/docs/editors.md「TextMate の文法」）
   const old = tokensOf('classify Old of T { A; default; }');
   assert.ok(!old[0].tokens.some((tk) => tk.text.includes('default') && tk.scopes.some((sc) => sc.startsWith('keyword'))), 'default が予約語として塗られている');
-  // 残りのケース: as の後ろの else は予約語で、型の名前としては塗らない（docs/grammar.md「予約語」「classify」）
+  // 残りのケース: as の後ろの else は予約語で、型の名前としては塗らない（main/docs/grammar.md「予約語」「classify」）
   assertScope(api, 'Stranger: findUser as else;', 'as', 'keyword.control.hozo');
   assertScope(api, 'Stranger: findUser as else;', 'else', 'keyword.control.hozo');
   const rest = api.find((x) => x.text.includes('Stranger: findUser as else;'));
@@ -360,8 +360,8 @@ test('修飾（export、override）と、reads / as / throw / never', () => {
   assertScope(th, 'Unknown', 'throw', 'keyword.control.hozo');
   assertScope(th, 'Unknown', 'type.InvalidCredentials', 'entity.name.type.hozo');
   assertScope(th, 'Unknown', '=>', 'keyword.operator.arrow.hozo');
-  // else のアーム: アームの頭の else は予約語（docs/grammar.md「配線」の ElseArm）。本体は、ほかのアームと同じ
-  // 例外を受ける文（docs/grammar.md「配線」の Try）: try と catch は、文の頭の予約語。catch (e by 分類) の by も
+  // else のアーム: アームの頭の else は予約語（main/docs/grammar.md「配線」の ElseArm）。本体は、ほかのアームと同じ
+  // 例外を受ける文（main/docs/grammar.md「配線」の Try）: try と catch は、文の頭の予約語。catch (e by 分類) の by も
   const tr = tokensOf('    try {');
   assertScope(tr, 'try {', 'try', 'keyword.control.hozo');
   const ca = tokensOf('    } catch (e by payment.PrepayFailure) {');
@@ -398,7 +398,7 @@ test('矢印（遷移の -> と match のアームの =>）', () => {
   // 遷移は `effects X as` の後ろ（as の後ろの型の位置）に来る
   assertScope(st, 'effect fn placeOrder(): effects Checkout as Shopping -> Ordered;', '->', 'keyword.operator.arrow.hozo');
   assertScope(st, 'effect fn startOver(): effects Checkout as any -> Shopping;', '->', 'keyword.operator.arrow.hozo');
-  // 遷移のケースの並びの区切りは ,（docs/grammar.md「exception / effect / read」の CaseSet）
+  // 遷移のケースの並びの区切りは ,（main/docs/grammar.md「exception / effect / read」の CaseSet）
   assertScope(st, 'effect fn touchCheckout(): effects Checkout as Shopping, Ordered -> any;', '->', 'keyword.operator.arrow.hozo');
   assertScope(st, 'effect fn touchCheckout(): effects Checkout as Shopping, Ordered -> any;', 'any', 'keyword.control.hozo');
   assertScope(st, 'effect fn clearCart(): effects carts as HasItems -> Empty;', '->', 'keyword.operator.arrow.hozo');
@@ -421,9 +421,9 @@ test('矢印（遷移の -> と match のアームの =>）', () => {
 });
 
 test('行の遷移（effect fn …: effects 状態.操作 as …）と、絞り込んだ型（T on C.K）と、ケースの as none', () => {
-  // docs/grammar.md「exception / effect / read」の RowClause: as の後ろは、効果の後のケース一つ（型の位置の名前）か、else（予約語）。
+  // main/docs/grammar.md「exception / effect / read」の RowClause: as の後ろは、効果の後のケース一つ（型の位置の名前）か、else（予約語）。
   // 同「型」の OnType: on は予約語、後ろのケース（分類の名前とケースの名前）は型の位置の名前、| には scope を付けない
-  // （docs/editors.md「TextMate の文法」）
+  // （editors/vscode/docs/editors.md「TextMate の文法」）
   const put = tokensOf('  effect fn cancel(order: Order on Stage.Draft | kind.Stage.Accepted): effects orders.put as Stage.Cancelled;');
   assertScope(put, 'effect fn cancel', 'effect', 'keyword.declaration.hozo');
   assertScope(put, 'effect fn cancel', 'cancel', 'entity.name.function.hozo');
@@ -462,7 +462,7 @@ test('行の遷移（effect fn …: effects 状態.操作 as …）と、絞り�
   assertScope(on, 'val first', 'Stage.Accepted', 'entity.name.type.hozo');
   assertScope(on, 'classify Check', 'on', 'keyword.control.hozo');
   assertScope(on, 'classify Check', 'Stage.Accepted', 'entity.name.type.hozo');
-  // ない側のケース: as の後ろの none は、値の none と同じ scope（docs/grammar.md「classify」）
+  // ない側のケース: as の後ろの none は、値の none と同じ scope（main/docs/grammar.md「classify」）
   const none = tokensOf('classify Life of Order? { Open: Order? as Order; Absent: Order? as none; }');
   assertScope(none, 'classify Life', 'as', 'keyword.control.hozo', 1);
   assertScope(none, 'classify Life', 'none', 'constant.language.hozo');
@@ -488,7 +488,7 @@ test('形の語と、標準の分類のケース', () => {
   assertScope(st, 'classify Checkout of carts, orders {', 'of', 'keyword.control.hozo');
   const of = st.find((l) => l.text.includes('classify Checkout of carts, orders {'));
   assert.ok(!of.tokens.some((tk) => /carts|orders/.test(tk.text) && tk.scopes.includes('entity.name.type.hozo')));
-  // 標準の分類のケース（None / Some、Empty / HasItems）は予約語ではない（docs/grammar.md「予約語」）。match のアームでは色を付けない
+  // 標準の分類のケース（None / Some、Empty / HasItems）は予約語ではない（main/docs/grammar.md「予約語」）。match のアームでは色を付けない
   for (const [line, word] of [['None => showLogin();', 'None'], ['Some => showCart();', 'Some'], ['Empty    => showEmpty();', 'Empty']]) {
     const l = st.find((x) => x.text.includes(line));
     assert.ok(l, `行が見つからない: ${line}`);
@@ -496,7 +496,7 @@ test('形の語と、標準の分類のケース', () => {
     assert.ok(tk, `字句 ${word} が行にない`);
     assert.deepEqual(tk.scopes, ['source.hozo'], `${word} に scope が付いている: ${tk.scopes.join(' ')}`);
   }
-  // 遷移のケースは as の後ろなので、ほかの大文字で始まる名前と同じく型の位置の名前になる（docs/editors.md の表の「型の位置の名前」）
+  // 遷移のケースは as の後ろなので、ほかの大文字で始まる名前と同じく型の位置の名前になる（editors/vscode/docs/editors.md の表の「型の位置の名前」）
   assertScope(st, 'effect fn clearCart(): effects carts as HasItems -> Empty;', 'HasItems', 'entity.name.type.hozo');
   assertScope(st, 'effect fn clearCart(): effects carts as HasItems -> Empty;', 'Empty', 'entity.name.type.hozo');
 });
@@ -514,7 +514,7 @@ test('リテラル', () => {
   assertScope(t, 'model X', '\\n', 'constant.character.escape.hozo');
   assertScope(t, 'model X', '\\u{1F600}', 'constant.character.escape.hozo');
   assertScope(t, 'model X', '\\"', 'constant.character.escape.hozo');
-  // 複数行の文字列（docs/grammar.md「リテラル」の TextBlock）。中の " と "" は閉じない。エスケープは同じ scope
+  // 複数行の文字列（main/docs/grammar.md「リテラル」の TextBlock）。中の " と "" は閉じない。エスケープは同じ scope
   const tb = tokensOf('@adr.context("""\n  say "hi" ""x""\\t\n  model Y\n  """) model X { a: int; }');
   assertScope(tb, 'say', '  say "hi" ""x""', 'string.quoted.triple.hozo');
   assertScope(tb, 'say', '\\t', 'constant.character.escape.hozo');
@@ -586,7 +586,7 @@ test('デコレータの対象 effect、reads / effects の節、残りの引数
 });
 
 test('関数の型（「)」の後ろの「:」から: 戻り値と節）', () => {
-  // docs/grammar.md「関数の宣言」: 戻り値を省いて、節から始める形。: の後ろの型の位置は、節の頭の手前で終わる
+  // main/docs/grammar.md「関数の宣言」: 戻り値を省いて、節から始める形。: の後ろの型の位置は、節の頭の手前で終わる
   const t = tokensOf([
     'fn save(item: Item): throws Broken { note(item); }',
     'fn register(input: Input): User throws Taken reads users effects createUser { return make(input); }',
@@ -654,7 +654,7 @@ test('read の宣言、@repeatable、引数を持つ例外、直に呼ぶ組み�
   assertScope(ex, 'exception LimitExceeded', 'exception', 'keyword.declaration.hozo');
   assertScope(ex, 'exception LimitExceeded', 'LimitExceeded', 'entity.name.type.hozo');
   assertScope(ex, 'exception LimitExceeded', 'duration', 'support.type.primitive.hozo');
-  // 日時の核の型（docs/grammar.md「型」）: datetime、date、time、duration は、どれも、核の型
+  // 日時の核の型（main/docs/grammar.md「型」）: datetime、date、time、duration は、どれも、核の型
   const dt = tokensOf('model Slot { at: datetime; on: date; from: time?; span: duration[]; }');
   for (const word of ['datetime', 'date', 'time', 'duration']) {
     assertScope(dt, 'model Slot', word, 'support.type.primitive.hozo');
@@ -680,7 +680,7 @@ test('read の宣言、@repeatable、引数を持つ例外、直に呼ぶ組み�
   assert.ok(!clause[0].tokens.some((tk) => /dropAll|users/.test(tk.text) && tk.scopes.length > 1), '節の名前に scope が付いている');
 });
 
-test('核の型と形の名前は、型の位置でだけ塗る（docs/grammar.md「予約語」「型」）', () => {
+test('核の型と形の名前は、型の位置でだけ塗る（main/docs/grammar.md「予約語」「型」）', () => {
   const prim = 'support.type.primitive.hozo';
   const primCount = (line, word) => line.tokens.filter((t) => t.text.trim() === word && t.scopes.includes(prim)).length;
   // 関数、引数の名前は、ふつうの名前。型の位置（: の後ろ）は、核の型
@@ -766,7 +766,7 @@ test('予約語のデコレータ名（宣言、適用、別名の先、@see）'
   assertScope(see, '@see', 'db.list', 'variable.other.jsdoc');
 });
 
-test('説明のコメントの中の、デコレータのタグ（docs/grammar.md「ドキュメンテーションコメント」）', () => {
+test('説明のコメントの中の、デコレータのタグ（main/docs/grammar.md「ドキュメンテーションコメント」）', () => {
   const deco = 'entity.name.function.decorator.hozo';
   const doc = tokensOf(
     ['/**', ' * 注文', ' * @adr.context 二つの画面で、同じ形を使う', ' * @context これは、本文', ' * @adr.context("これも、本文") と書いた行', ' */'].join('\n'),
@@ -781,7 +781,7 @@ test('説明のコメントの中の、デコレータのタグ（docs/grammar.m
   assertScope(oneLine, '@adr.context', '@adr.context', deco);
 });
 
-test('包んだ関数の引数（docs/grammar.md「デコレータの本体」）', () => {
+test('包んだ関数の引数（main/docs/grammar.md「デコレータの本体」）', () => {
   const t = tokensOf('decorator fn audited(next: fn) {\n  next();\n  record();\n}');
   // 頭の fn と、型の位置の fn は、どちらも、予約語。名前と、その呼び出しは、ほかの引数、ほかの呼び出しと同じ
   assertScope(t, 'decorator fn audited', 'fn', 'keyword.declaration.hozo', 0);
@@ -790,7 +790,7 @@ test('包んだ関数の引数（docs/grammar.md「デコレータの本体」�
   assert.deepEqual(scopesAt(t, 'next();', '  next();'), scopesAt(t, 'record();', '  record();'));
 });
 
-test('付ける先の union / classify / decorator（docs/grammar.md「decorator の宣言」）', () => {
+test('付ける先の union / classify / decorator（main/docs/grammar.md「decorator の宣言」）', () => {
   // union、classify（分類そのもの）、デコレータの宣言も、付ける先。for の後ろでは、宣言の頭と同じ予約語
   const decl = 'decorator decided(...decisions: any case of never) for union, classify, decorator;';
   const t = tokensOf(decl);
@@ -864,7 +864,7 @@ test('すべての実物の .hozo が落ちずに字句に分かれる', () => {
   }
 });
 
-test('例外を投げる効果（docs/grammar.md「関数の宣言」）', () => {
+test('例外を投げる効果（main/docs/grammar.md「関数の宣言」）', () => {
   // 効果の throws は、effects の前。例外は型の位置の名前、effects の後ろの操作は文脈キーワード
   const t = tokensOf('effect fn createUser(user: User): throws type.EmailTaken, Full effects users.post;');
   assertScope(t, 'effect fn', 'throws', 'keyword.control.hozo');
@@ -874,7 +874,7 @@ test('例外を投げる効果（docs/grammar.md「関数の宣言」）', () =>
   assertScope(t, 'effect fn', 'post', 'keyword.other.hozo');
 });
 
-test('リテラルの型は、型の位置でも、リテラルとして塗る（docs/grammar.md「型」の LiteralType）', () => {
+test('リテラルの型は、型の位置でも、リテラルとして塗る（main/docs/grammar.md「型」の LiteralType）', () => {
   const lines = tokensOf([
     'model Report { severity: "error"; code: -1; ratio: 0.5; final: true; note: "memo"?; tags: "tag"[]; }',
     'union Severity { Error: "error"; Off: false; }',

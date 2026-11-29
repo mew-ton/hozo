@@ -182,7 +182,7 @@ func TestNoConfig(t *testing.T) {
 	if len(p.Sources) != 1 || p.Sources[0] != "a.hozo" {
 		t.Fatalf("Sources = %v", p.Sources)
 	}
-	// 設定なしでは何も出力しない（docs/config.md「置き場と探し方」）。入っているプラグインも探さない
+	// 設定なしでは何も出力しない（main/docs/config.md「置き場と探し方」）。入っているプラグインも探さない
 	if n := len(p.Views()); n != 0 || len(p.Units) != 0 || len(p.Plugins) != 0 {
 		t.Fatalf("Views = %d, Units = %d, Plugins = %d, want 0", n, len(p.Units), len(p.Plugins))
 	}
@@ -217,7 +217,7 @@ func unit(namespace, out string, transpilers ...string) string {
 // pluginDirs は [hozo] plugin_dirs = ["plugins"]。
 const pluginDirs = "[hozo]\nplugin_dirs = [\"plugins\"]\n\n"
 
-// TestUncoveredNamespace は docs/config.md「単位の対象」: どの単位の対象でもない名前空間は、state や op を
+// TestUncoveredNamespace は main/docs/config.md「単位の対象」: どの単位の対象でもない名前空間は、state や op を
 // 持っていても診断なしで、View を持たない。検査は同じに掛かり、単位の対象の名前空間の op を呼べる。
 func TestUncoveredNamespace(t *testing.T) {
 	dir := t.TempDir()
@@ -289,7 +289,7 @@ func TestExcludesOutAndPluginDirs(t *testing.T) {
 	if p.Errors() != 0 {
 		t.Fatalf("errors:\n%s", text(p))
 	}
-	// a.b は自分を namespace に書いた単位の対象で、a の単位の対象からは外れる（docs/config.md「単位の対象」）
+	// a.b は自分を namespace に書いた単位の対象で、a の単位の対象からは外れる（main/docs/config.md「単位の対象」）
 	views := p.Views()
 	if len(views[0]) != 1 || views[0]["a"] == nil || views[1]["a.b"] == nil || views[1]["a.b"].Config.Dir != "gen/b" {
 		t.Fatalf("Views = %v", views)
@@ -332,7 +332,7 @@ const okResult = `{"files":[],"warnings":[]}`
 
 // fakePlugin は、にせもののプラグイン（main/internal/fakeplugin）を plugins/<name> に置く。result は、トランスパイラ一つの、出力一つへの
 // 答えの JSON（@DIR@ と @NS@ は、その出力の Dir(U, N) と名前空間に置き換わる。にせものは、要求の出力とトランスパイラの組ごとに、
-// これを並べて、応答にする: docs/plugin-protocol.md「emit」）、exit は終了コード。
+// これを並べて、応答にする: plugins/language/docs/plugin-protocol.md「emit」）、exit は終了コード。
 // transpilers は提供するトランスパイラの名前（どれも言語は lang）。省けばプラグインと同じ名前の一つ。
 // extra はマニフェストに足す行（トップレベルのキーと、テーブル）。
 func fakePlugin(t *testing.T, dir, name, lang, extra, result string, exit int, transpilers ...string) {
@@ -390,7 +390,7 @@ func asked(t *testing.T, dir, name string) string {
 }
 
 // TestPluginAnswers はプラグインの探索、使うプラグインの語彙の読み込み、プラグインへの頼みごと（direction "emit"）と、その答えと
-// 診断（main/spec/cli.hozo の check の手順の 4、docs/plugin-protocol.md「起動」「emit」）: errors は error の診断、warnings は PLUGIN の warning。
+// 診断（main/spec/cli.hozo の check の手順の 4、plugins/language/docs/plugin-protocol.md「起動」「emit」）: errors は error の診断、warnings は PLUGIN の warning。
 // 答え（files を含む）は、Project.Answers に残る。
 func TestPluginAnswers(t *testing.T) {
 	dir := t.TempDir()
@@ -450,12 +450,12 @@ func TestPluginAnswers(t *testing.T) {
 	if !hasFile(p, "hozo:plugin/chk/v.hozo") {
 		t.Error("使うプラグインの語彙 hozo:plugin/chk/v.hozo が読まれていない")
 	}
-	// 語彙のファイルは、どの単位の Files にも入る（in によらず、いつも合ったものとして扱う。docs/config.md「in」）
+	// 語彙のファイルは、どの単位の Files にも入る（in によらず、いつも合ったものとして扱う。main/docs/config.md「in」）
 	if files := strings.Join(p.Units[1].Files, ","); !strings.Contains(files, "hozo:plugin/chk/v.hozo") {
 		t.Errorf("Units[1].Files = %v", files)
 	}
 
-	// 同じ名前空間の単位が二つあって、同じ診断が、出力ごとに返っても、報告は一度だけ（docs/plugin-protocol.md「emit」）。
+	// 同じ名前空間の単位が二つあって、同じ診断が、出力ごとに返っても、報告は一度だけ（plugins/language/docs/plugin-protocol.md「emit」）。
 	// 起動は、一回（TestPluginAnswersPerOutput）で、答えは、出力ごとに、残る
 	write(t, filepath.Join(dir, "hozo.toml"), config("chk")+unit("server", "gen/server2", "chk"))
 	p = LoadWith(Options{Root: dir})
@@ -495,7 +495,7 @@ func TestPluginAnswers(t *testing.T) {
 	if !errors.Is(p.RunErr, hostplugin.ErrCrashed) {
 		t.Fatalf("RunErr = %v, want hozo.compiler.Crashed", p.RunErr)
 	}
-	// 応答の数が、要求と合わないのは、形の誤り（hozo.compiler.MalformedOutput。docs/plugin-protocol.md「応答の形」）
+	// 応答の数が、要求と合わないのは、形の誤り（hozo.compiler.MalformedOutput。plugins/language/docs/plugin-protocol.md「応答の形」）
 	fakePlugin(t, dir, "chk", "go", "", okResult, 0)
 	for raw, want := range map[string]string{
 		`{"outputs":[]}`:               "応答の outputs が 0 個（要求の outputs は 1 個）",
@@ -519,7 +519,7 @@ func TestPluginAnswers(t *testing.T) {
 	}
 }
 
-// TestPluginAnswersPerOutput は、プラグインへの頼みごとの、相手と回数（docs/plugin-protocol.md「起動」）: プラグインごとに一回で、
+// TestPluginAnswersPerOutput は、プラグインへの頼みごとの、相手と回数（plugins/language/docs/plugin-protocol.md「起動」）: プラグインごとに一回で、
 // 一つの要求に、そのプラグインが受け持つ出力（単位と名前空間の組）を、単位の設定の順に並べ、出力ごとに、頼むトランスパイラ
 // （その単位の transpilers のうち、そのプラグインのもの）を並べる。仕様の検査に error があれば、起動しない。
 // Options.NoPlugins でも、起動しない。
@@ -638,7 +638,7 @@ func manifest(t *testing.T, dir, name string, transpilers ...[2]string) {
 	write(t, filepath.Join(dir, "plugins", name, "hozo-plugin.toml"), m)
 }
 
-// TestResolveTranspilers は docs/config.md「単位」「基底と相乗り」と docs/plugin-protocol.md「探索」: 単位の transpilers の名前を、
+// TestResolveTranspilers は main/docs/config.md「単位」「基底と相乗り」と plugins/language/docs/plugin-protocol.md「探索」: 単位の transpilers の名前を、
 // 入っているすべてのプラグインのトランスパイラから探す。CFG-14（どのプラグインも提供していない）、CFG-15（二つ以上の
 // プラグインが提供している）、CFG-16（一つの単位の言語がそろっていない）、CFG-19（requires の名前が transpilers にない）、
 // CFG-20（基底がちょうど一つでない）。
@@ -723,7 +723,7 @@ func TestResolveTranspilers(t *testing.T) {
 	}
 }
 
-// TestSeams は docs/config.md「継ぎ目」: 単位の継ぎ目は、単位のトランスパイラのマニフェストの seams を合わせたもの。
+// TestSeams は main/docs/config.md「継ぎ目」: 単位の継ぎ目は、単位のトランスパイラのマニフェストの seams を合わせたもの。
 // 同じ単位の二つのトランスパイラが同じデコレータを宣言していれば CFG-23（単位とデコレータの組ごとに一つ）。別の単位なら
 // 重なってよい。解決できなかったトランスパイラの seams は見ない。View の config に、単位ごとの継ぎ目が載る。
 func TestSeams(t *testing.T) {
@@ -775,7 +775,7 @@ func TestSeams(t *testing.T) {
 	}
 }
 
-// TestViewConfig は View の config（docs/ir.md「その名前空間から見た IR」）: index、base、options、seams。
+// TestViewConfig は View の config（plugins/language/docs/ir.md「その名前空間から見た IR」）: index、base、options、seams。
 // オプションの値は hozo.toml のテーブルのままで、書いていないトランスパイラのキーはない。
 func TestViewConfig(t *testing.T) {
 	dir := t.TempDir()
@@ -795,7 +795,7 @@ func TestViewConfig(t *testing.T) {
 	}
 }
 
-// TestHomes は CFG-22（docs/config.md「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
+// TestHomes は CFG-22（main/docs/config.md「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
 // 語彙の名前空間の型も同じ規則で、使うなら、その名前空間の単位を置く。表の各行は main/internal/check の TestCfg22。
 func TestHomes(t *testing.T) {
 	dir := t.TempDir()
@@ -803,7 +803,7 @@ func TestHomes(t *testing.T) {
 	write(t, filepath.Join(dir, "server.hozo"), "namespace server {\n  @http.status(404)\n  exception Gone;\n  export fn get(): type.User throws Gone, http.BadRequest;\n}\n")
 	// go は @http.status を解釈する（解釈するトランスパイラがいなければ CFG-26: このテストが見るものではない）
 	manifest(t, dir, "kit", [2]string{"go", "interprets = [\"http.status\"]\n"}, [2]string{"go-b", "interprets = [\"http.status\"]\n"})
-	// 語彙 http の宣言は、語彙を配るだけのプラグインから読む（docs/vocab.md「読み込み」）
+	// 語彙 http の宣言は、語彙を配るだけのプラグインから読む（main/docs/vocab.md「読み込み」）
 	vocabtest.Install(t, filepath.Join(dir, "plugins"), "http")
 	load := func(units string) *Project {
 		write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"http\"]\n\n"+units)
@@ -836,7 +836,7 @@ func TestHomes(t *testing.T) {
 	}
 }
 
-// TestDiscoveryEnvironmentComesFromCaller は docs/plugin-protocol.md「探索」の 2 と 3: プロジェクトの外でプラグインを探す場所
+// TestDiscoveryEnvironmentComesFromCaller は plugins/language/docs/plugin-protocol.md「探索」の 2 と 3: プロジェクトの外でプラグインを探す場所
 // （HOZO_PLUGIN_PATH とホーム）は、呼ぶ側が Options で渡したものだけ。プロセスの環境変数とホームディレクトリは読まない
 // （読めば、テストや検査の結果が実行する人の環境に入っているプラグインに左右される）。
 func TestDiscoveryEnvironmentComesFromCaller(t *testing.T) {
@@ -892,7 +892,7 @@ func TestDiscoveryEnvironmentComesFromCaller(t *testing.T) {
 	}
 }
 
-// TestManifestDiagnosticsOfInstalledPlugins は docs/plugin-protocol.md「探索」: 読めないマニフェスト（MAN-4）と name の違う
+// TestManifestDiagnosticsOfInstalledPlugins は plugins/language/docs/plugin-protocol.md「探索」: 読めないマニフェスト（MAN-4）と name の違う
 // マニフェスト（MAN-3）は使っていなくても報告し、protocol の不一致（MAN-2）は使うプラグインにだけ報告する。
 func TestManifestDiagnosticsOfInstalledPlugins(t *testing.T) {
 	dir := t.TempDir()
@@ -930,7 +930,7 @@ func TestManifestDiagnosticsOfInstalledPlugins(t *testing.T) {
 	}
 }
 
-// TestUnitIn は docs/config.md「in」: in は読むファイルを変えず、単位の対象の宣言（Unit.Files、View.files）だけを絞る。
+// TestUnitIn は main/docs/config.md「in」: in は読むファイルを変えず、単位の対象の宣言（Unit.Files、View.files）だけを絞る。
 // in に合うファイルに宣言を持たない名前空間は、その単位では出力しない。どのファイルにも合わなければ CFG-18。
 func TestUnitIn(t *testing.T) {
 	dir := t.TempDir()
@@ -1002,7 +1002,7 @@ func userFiles(files []string) string {
 	return strings.Join(out, ",")
 }
 
-// TestUninterpreted は CFG-26（docs/config.md「解釈するトランスパイラ」）: 本体のない、@hint でないデコレータが、単位の対象の宣言に
+// TestUninterpreted は CFG-26（main/docs/config.md「解釈するトランスパイラ」）: 本体のない、@hint でないデコレータが、単位の対象の宣言に
 // 付いているが、設定のどの単位のトランスパイラも、解釈しない。見るのは、設定の全体（別の単位のトランスパイラが解釈していれば、
 // 出ない）。同じ宣言を二つの単位が対象にしていても一度だけ。in の外の宣言と、単位のない設定には、出ない。
 // 場合ごとの例は main/tests/rules/CFG-26。
@@ -1044,7 +1044,7 @@ func TestUninterpreted(t *testing.T) {
 	}
 }
 
-// TestUnsupported は CFG-6（docs/config.md「診断」）: 単位のトランスパイラの unsupported にあるデコレータが、その単位の
+// TestUnsupported は CFG-6（main/docs/config.md「診断」）: 単位のトランスパイラの unsupported にあるデコレータが、その単位の
 // 対象の宣言に付いている。同じ宣言を二つの単位が対象にしていても一度だけ。in の外の宣言には出ない。
 func TestUnsupported(t *testing.T) {
 	dir := t.TempDir()
@@ -1094,7 +1094,7 @@ func readerPlugin(t *testing.T, dir, name, protocol, response string, namespaces
 		"name = \""+name+"\"\nwasm = "+fakeplugin.WasmTOML+"\nprotocol = \""+protocol+"\"\n\n[read]\nnamespaces = [\""+strings.Join(namespaces, "\", \"")+"\"]\n")
 }
 
-// TestVocabularyPlugins は docs/plugin-protocol.md「語彙のプラグイン」「read」: 頼むのは、仕様が、その語彙のデコレータを使っている
+// TestVocabularyPlugins は plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「read」: 頼むのは、仕様が、その語彙のデコレータを使っている
 // ときだけで、単位がなくても頼む。一度の実行で、一回。errors は error の診断、warnings は PLUGIN の warning。語彙のプラグインが
 // error を返したら、emit は、頼まない。protocol の合わない語彙のプラグイン（MAN-2）は、頼むときにだけ、報告する。
 func TestVocabularyPlugins(t *testing.T) {
@@ -1259,7 +1259,7 @@ func TestVocabularyPlugins(t *testing.T) {
 	})
 }
 
-// TestRequiresPlugins は CFG-25 と CFG-28（docs/config.md「基底と相乗り」「診断」）: requires に書いた名前が、トランスパイラか、プラグインかは、
+// TestRequiresPlugins は CFG-25 と CFG-28（main/docs/config.md「基底と相乗り」「診断」）: requires に書いた名前が、トランスパイラか、プラグインかは、
 // 相手のマニフェストが提供するもので決まる。トランスパイラでない名前のプラグインが、入っていなければ CFG-25（仕様が、その語彙を
 // 使っているかには、よらない）。トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあれば CFG-28。
 func TestRequiresPlugins(t *testing.T) {
@@ -1305,7 +1305,7 @@ func TestRequiresPlugins(t *testing.T) {
 	}
 }
 
-// TestContractsAreNotUnitTargets は docs/config.md「単位の対象」の、約束の名前空間: 語彙を読むプラグインが、マニフェストの contracts に
+// TestContractsAreNotUnitTargets は main/docs/config.md「単位の対象」の、約束の名前空間: 語彙を読むプラグインが、マニフェストの contracts に
 // 書いた名前空間は、どの単位の対象にもならない。namespace = "http" の単位は、http を出力し、その下の http.contracts を出力しない。
 // 宣言は、読み込まれている（名前で指せる）。
 func TestContractsAreNotUnitTargets(t *testing.T) {

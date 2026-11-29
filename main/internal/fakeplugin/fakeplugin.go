@@ -47,7 +47,7 @@ func Build() (string, error) {
 }
 
 // WasmFile は、Install が置く、にせものの WASM の、ファイルの名前。マニフェストの wasm には、これを書く
-// （マニフェストのディレクトリからの相対パス。docs/plugin-protocol.md「マニフェスト」）。
+// （マニフェストのディレクトリからの相対パス。plugins/language/docs/plugin-protocol.md「マニフェスト」）。
 const WasmFile = "plugin.wasm"
 
 // WasmTOML は、マニフェストの wasm に書く TOML の値。
@@ -105,7 +105,7 @@ func PlaceAt(path string) error {
 
 // DesignDecorators は、設計書のコーパス（main/tests/corpus/design）が、単位の対象の宣言に付ける、本体のない、@hint でないデコレータの FQN。
 // コーパスの .hozo を、にせもののトランスパイラだけの設定で使うテストが、にせものの [[transpiler]] の interprets に書く（[Interprets]）:
-// 書かなければ、付けた所ごとに CFG-26（解釈するトランスパイラがいない。docs/config.md「解釈するトランスパイラ」）が出て、
+// 書かなければ、付けた所ごとに CFG-26（解釈するトランスパイラがいない。main/docs/config.md「解釈するトランスパイラ」）が出て、
 // そのテストが見たい診断に、混ざる。コーパスに、新しいデコレータを足したら、ここに足す（足し忘れは、CFG-26 が、テストに出て分かる）。
 // コーパス自身の設定（基底 go だけ）での CFG-26 は、ゴールデン main/tests/corpus/design/testdata/expected/check.txt が持つ。
 var DesignDecorators = []string{
@@ -118,7 +118,7 @@ var DesignDecorators = []string{
 	"valid.format", "valid.length", "valid.min", "valid.pattern",
 }
 
-// Interprets は、マニフェストの [[transpiler]] に足す一行: interprets = [fqns...]（docs/plugin-protocol.md「マニフェスト」）。
+// Interprets は、マニフェストの [[transpiler]] に足す一行: interprets = [fqns...]（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
 func Interprets(fqns ...string) string {
 	quoted := make([]string, len(fqns))
 	for i, f := range fqns {

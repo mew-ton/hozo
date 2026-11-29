@@ -1,4 +1,4 @@
-// CLS-5（tests/rules/CLS-5/ng_1.hozo と同じ。docs/check.md「classify / match」「ケースの型」）: ケースの as の前に書いたものが、その分類の対象でない。
+// CLS-5（tests/rules/CLS-5/ng_1.hozo と同じ。main/docs/check.md「classify / match」「ケースの型」）: ケースの as の前に書いたものが、その分類の対象でない。
 // または一つのケースに同じ対象の as が二度ある。位置は as の前の名前
 namespace a {
   model M { id: string; }

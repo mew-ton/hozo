@@ -1,4 +1,4 @@
-// RES-5（docs/resolve.md「診断」）: effect fn の宛先（effects の後ろ）が別の名前空間の状態を指している。internal/sema/testdata/rules/RES-5.hozo から
+// RES-5（main/docs/resolve.md「診断」）: effect fn の宛先（effects の後ろ）が別の名前空間の状態を指している。internal/sema/testdata/rules/RES-5.hozo から
 namespace a {
   state s: list<string>;
   effect fn ok(): effects s.post;

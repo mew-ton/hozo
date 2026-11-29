@@ -6,7 +6,7 @@
 // 「出力を推論しない」）: op 以外（状態、表の model のフィールド、read、効果）は、宣言の全体から中身を作り、デコレータは、宣言が
 // 言っていないことだけを言う。op（@db.transaction）は、中身を決めず、前後にトランザクションの始めと終わりを足すだけで、出すコードは
 // 型に依らない。基底の形（置き場、名前、型、状態の単位のメソッド、継ぎ目）は、公開の SDK plugins/go/golang で求める。基底の応答は
-// 見ない（docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+// 見ない（plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 package gosqlite
 
 import (

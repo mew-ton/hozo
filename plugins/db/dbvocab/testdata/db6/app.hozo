@@ -1,4 +1,4 @@
-// DB-6（docs/plugin-db.md「read」）: read の結果の型が、デコレータの言うものと合わない: @db.find は M?、
+// DB-6（plugins/db/docs/plugin-db.md「read」）: read の結果の型が、デコレータの言うものと合わない: @db.find は M?、
 // @db.list は M[]（M は表の model）。位置は read。
 
 namespace app {

@@ -1,4 +1,4 @@
-// WIRE-16（docs/check.md「例外を受ける」）: 受けた例外の名前 e を、書けない所に書いた
+// WIRE-16（main/docs/check.md「例外を受ける」）: 受けた例外の名前 e を、書けない所に書いた
 namespace a {
   exception Failed;
   exception Other(code: int);

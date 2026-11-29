@@ -1,4 +1,4 @@
-// プラグインを起動してよいかを、言語サーバーに、どう言うか（docs/editors.md「VS Code 拡張」）。エディタは、立ち上げない:
+// プラグインを起動してよいかを、言語サーバーに、どう言うか（editors/vscode/docs/editors.md「VS Code 拡張」）。エディタは、立ち上げない:
 // package.json の宣言と、vscode に依らない関数（src/trust.ts。ビルドした out/trust.js）を、確かめる。
 'use strict';
 const test = require('node:test');

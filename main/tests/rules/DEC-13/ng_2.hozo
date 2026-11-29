@@ -1,4 +1,4 @@
-// DEC-13（docs/check.md「デコレータ」）: 名前付きデコレータは展開した汎用デコレータで比べる
+// DEC-13（main/docs/check.md「デコレータ」）: 名前付きデコレータは展開した汎用デコレータで比べる
 namespace a {
   decorator fn d(code: int);
   decorator alias = d(1);

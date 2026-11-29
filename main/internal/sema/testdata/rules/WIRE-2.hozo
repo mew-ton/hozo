@@ -1,4 +1,4 @@
-// WIRE-2: 値を返す呼び出しを束縛せずに書く、値を返さない呼び出しを束縛する（docs/check.md「配線」）
+// WIRE-2: 値を返す呼び出しを束縛せずに書く、値を返さない呼び出しを束縛する（main/docs/check.md「配線」）
 namespace a {
   model M { id: string; }
   fn value(): M;

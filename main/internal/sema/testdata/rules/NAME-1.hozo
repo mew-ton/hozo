@@ -1,4 +1,4 @@
-// NAME-1: 命名規則（docs/check.md「名前空間」。warning）
+// NAME-1: 命名規則（main/docs/check.md「名前空間」。warning）
 namespace a {
   model user { id: string; }           // WARN: NAME-1
   scalar token extends string;         // WARN: NAME-1

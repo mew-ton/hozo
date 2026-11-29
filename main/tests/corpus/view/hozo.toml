@@ -1,11 +1,11 @@
 # View のコーパス（docs/testing.md「コーパス」、main/tests/view_test.go）。
 # api と web は本来 server / browser の関係だが、TS の基底はまだないので、どちらも同じ（Go の）基底にする。
 # どちらの単位も view-dump（plugins/view-dump の、テストのための基底）を使い、トランスパイラが受け取る View を書き出させる。
-# web は api の型を使うので、api も同じ基底の出力を持つ（docs/config.md「型の置き場」）。
+# web は api の型を使うので、api も同じ基底の出力を持つ（main/docs/config.md「型の置き場」）。
 
 [hozo]
 plugin_dirs = ["plugins"]
-# 語彙 db、http の宣言を読む（語彙のプラグインが配る。docs/vocab.md「読み込み」）
+# 語彙 db、http の宣言を読む（語彙のプラグインが配る。main/docs/vocab.md「読み込み」）
 vocabularies = ["browser", "db", "design", "fs", "http"]
 
 [[emit]]
@@ -18,7 +18,7 @@ namespace   = "web"
 transpilers = ["view-dump"]
 out         = "gen/web"
 
-# web は語彙 browser.page の型（browser.page.Route）も使うので、browser.page にも同じ基底の単位を置く（docs/config.md「型の置き場」）
+# web は語彙 browser.page の型（browser.page.Route）も使うので、browser.page にも同じ基底の単位を置く（main/docs/config.md「型の置き場」）
 [[emit]]
 namespace   = "browser.page"
 transpilers = ["view-dump"]

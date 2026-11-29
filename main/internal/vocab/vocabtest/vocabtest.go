@@ -1,4 +1,4 @@
-// Package vocabtest は、テストが、語彙のプラグインの語彙（docs/vocab.md「読み込み」「語彙のプラグインが配る語彙」）を、プラグインを起動せずに
+// Package vocabtest は、テストが、語彙のプラグインの語彙（main/docs/vocab.md「読み込み」「語彙のプラグインが配る語彙」）を、プラグインを起動せずに
 // 読むための補助。語彙のファイルは、リポジトリの plugins/<名前>/spec/ の本物を使う（写しを持たない）。
 package vocabtest
 

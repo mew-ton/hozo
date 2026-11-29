@@ -473,7 +473,7 @@ func testPluginCheckCrash(t *testing.T) {
 }
 
 // testPluginCheckStopsStuckPlugin は、終わらないプラグイン（回り続ける）が走っている間に、中身を変えて保存すると、サーバーが、
-// それを、その場で止めて、次の check を走らせること（main/spec/lsp.hozo の Requirement.PluginDiagnostics、docs/plugin-protocol.md「起動」）。
+// それを、その場で止めて、次の check を走らせること（main/spec/lsp.hozo の Requirement.PluginDiagnostics、plugins/language/docs/plugin-protocol.md「起動」）。
 func testPluginCheckStopsStuckPlugin(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	spin := filepath.Join(p.dir, "spin")
@@ -690,7 +690,7 @@ func testPluginChecksGranted(t *testing.T) {
 	}
 }
 
-// testVocabularyPluginChecks は、語彙のプラグインの診断（docs/plugin-protocol.md「語彙のプラグイン」）が、トランスパイラの診断と同じ道で
+// testVocabularyPluginChecks は、語彙のプラグインの診断（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）が、トランスパイラの診断と同じ道で
 // 出ること（main/spec/lsp.hozo の Requirement.PluginDiagnostics）: クライアントが許したときだけ、裏の check で。出力の単位は、要らない（この
 // プロジェクトの設定は、単位を一つも持たない）。出た診断は、hozoc build --no-emit（project.LoadWith）と同じ。
 func testVocabularyPluginChecks(t *testing.T) {

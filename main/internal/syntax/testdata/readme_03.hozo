@@ -1,5 +1,5 @@
 // 設計書 §3.1 アノテーションの位置、§3.4 コメント。
-// `token?: Token` は `token: Token?` に直した（docs/grammar.md「決めたこと」）。
+// `token?: Token` は `token: Token?` に直した（main/docs/grammar.md「決めたこと」）。
 
 @http.status(401)
 exception InvalidCredentials;

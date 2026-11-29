@@ -97,7 +97,7 @@ func TestLayoutOf(t *testing.T) {
 	}
 }
 
-// docs/config.md「型の置き場」: view の単位自身がその名前空間を出力するならその出力、そうでなければ、基底が同じで、
+// main/docs/config.md「型の置き場」: view の単位自身がその名前空間を出力するならその出力、そうでなければ、基底が同じで、
 // その名前空間を出力する単位のうち、設定の順で最初のもの。
 func TestHomeOf(t *testing.T) {
 	v := viewOf("server",

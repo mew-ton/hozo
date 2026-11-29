@@ -1,4 +1,4 @@
-// TYPE-4（docs/types.md「診断」）: 引数の値の型が引数の型に渡せない。internal/sema/testdata/rules/TYPE-4.hozo から
+// TYPE-4（main/docs/types.md「診断」）: 引数の値の型が引数の型に渡せない。internal/sema/testdata/rules/TYPE-4.hozo から
 namespace a {
   model M { id: string; }
   model N { id: string; extra: int; }

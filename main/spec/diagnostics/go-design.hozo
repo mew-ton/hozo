@@ -2,12 +2,12 @@
 // ケースの名前は、ID の - を _ に替えたもの。もとの綴りは、説明の頭に書く。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
-  /** トランスパイラ go-design が返す診断（docs/plugin-go-design.md） */
+  /** トランスパイラ go-design が返す診断（plugins/go-design/docs/plugin-go-design.md） */
   classify GoDesign of never {
-    // docs/plugin-go-design.md「診断」が説明する規則
+    // plugins/go-design/docs/plugin-go-design.md「診断」が説明する規則
 
     /**
-     * GODESIGN-1: `@prd.business.flow` の付いた op に `export` がない（`docs/plugin-go-design.md`「フローの op の決まり」）。位置は、その op
+     * GODESIGN-1: `@prd.business.flow` の付いた op に `export` がない（`plugins/go-design/docs/plugin-go-design.md`「フローの op の決まり」）。位置は、その op
      */
     @severity(Severity.Error)
     GODESIGN_1;

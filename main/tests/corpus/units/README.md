@@ -1,6 +1,6 @@
 # コーパス `units`
 
-`hozo.toml` の出力の単位（`docs/config.md`「単位」「単位の対象」「in」、決定 S14）を、小さな一つのプロジェクトで一か所ずつ使う（`docs/testing.md`「コーパス」）。同じ名前空間の二つの単位、`in` で絞った単位、子孫を名指しする単位、単位をまたぐ一方向の import を持つ。
+`hozo.toml` の出力の単位（`main/docs/config.md`「単位」「単位の対象」「in」、決定 S14）を、小さな一つのプロジェクトで一か所ずつ使う（`docs/testing.md`「コーパス」）。同じ名前空間の二つの単位、`in` で絞った単位、子孫を名指しする単位、単位をまたぐ一方向の import を持つ。
 
 | ファイル | 中身 |
 |---|---|
@@ -31,10 +31,10 @@
 
 | 文書の見出し | 構文（ファイル） | 確かめること |
 |---|---|---|
-| `docs/config.md`「単位」 | 単位 2 と 3（どちらも `namespace = "shop"`） | 同じ名前空間を、別の `out` に、互いに独立に出力する。どちらも自分の型（`Item`、`Receipt`、`Report`）をすべて持ち、相手のパッケージは import しない。記録（`.hozoc-outputs.json`）は出力ごと |
-| `docs/config.md`「in」、`plugins/go/spec/go.hozo` の `Requirement.Targets` | 単位 2 の `in = ["shop/api.hozo"]` と、`open` が呼ぶ `nightly`（`shop/batch.hozo` の配線） | `in` が絞るのは op だけ。`gen/api` では、型（`Report` は `shop/batch.hozo` の宣言）と状態はすべて出て、`nightly` は `Leaves` の口だけで、本体も、本体が呼ぶ `sweep` も、呼ばれていない `report` も出ない。`gen/batch` では同じ `nightly` の本体と、`sweep`、`report` が出る |
-| `docs/config.md`「単位の対象」 | 単位 4（`namespace = "shop.admin"`） | `shop.admin` は単位 4 だけが出力する（`gen/admin`）。`gen/api/admin` も `gen/batch/admin` もできない |
-| `docs/config.md`「型の置き場」 | `model Item { id: stock.ItemId; ... }`、`fn ban(item: shop.Item)` | `gen/api` と `gen/batch` は `gen/stock` の `ItemId` を import する（単位をまたぐ一方向の import。複製しない）。`gen/admin` は、`shop` を出力する単位のうち設定の順で最初の単位 2 の、入口のパッケージ `gen/api` を import する（内側は import しない）。`gen/stock` は誰も import しない |
+| `main/docs/config.md`「単位」 | 単位 2 と 3（どちらも `namespace = "shop"`） | 同じ名前空間を、別の `out` に、互いに独立に出力する。どちらも自分の型（`Item`、`Receipt`、`Report`）をすべて持ち、相手のパッケージは import しない。記録（`.hozoc-outputs.json`）は出力ごと |
+| `main/docs/config.md`「in」、`plugins/go/spec/go.hozo` の `Requirement.Targets` | 単位 2 の `in = ["shop/api.hozo"]` と、`open` が呼ぶ `nightly`（`shop/batch.hozo` の配線） | `in` が絞るのは op だけ。`gen/api` では、型（`Report` は `shop/batch.hozo` の宣言）と状態はすべて出て、`nightly` は `Leaves` の口だけで、本体も、本体が呼ぶ `sweep` も、呼ばれていない `report` も出ない。`gen/batch` では同じ `nightly` の本体と、`sweep`、`report` が出る |
+| `main/docs/config.md`「単位の対象」 | 単位 4（`namespace = "shop.admin"`） | `shop.admin` は単位 4 だけが出力する（`gen/admin`）。`gen/api/admin` も `gen/batch/admin` もできない |
+| `main/docs/config.md`「型の置き場」 | `model Item { id: stock.ItemId; ... }`、`fn ban(item: shop.Item)` | `gen/api` と `gen/batch` は `gen/stock` の `ItemId` を import する（単位をまたぐ一方向の import。複製しない）。`gen/admin` は、`shop` を出力する単位のうち設定の順で最初の単位 2 の、入口のパッケージ `gen/api` を import する（内側は import しない）。`gen/stock` は誰も import しない |
 | `plugins/go/spec/go.hozo` の `Requirement.Layout` の「内側のフォルダと入口」 | `stock`（op は `export` の `reserve` だけ）と `shop`（op はどれも内部） | `gen/stock` は一つのパッケージで、`inner/` を持たない。`gen/api` は定義が `inner/` にあり、入口の `Ops` はメソッドを持たない |
 | `main/spec/cli.hozo` の `write` の手順の 1 | `hozoc build shop`、`hozoc build t` | 引数は名前空間。`shop` とその子孫を出力する単位 2・3・4 の分を書き出し、内容はすべてを対象にしたときと同じ。どの単位の対象でもない `t` は `UnknownNamespace` |
 

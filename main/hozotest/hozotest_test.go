@@ -38,7 +38,7 @@ func TestViews(t *testing.T) {
 }
 
 // TestSpec は、Spec が、ディレクトリの直下の .hozo を、単位のないプロジェクトとして読み、語彙のプラグインの語彙を使えること。単位が
-// ないので、spec の namespaces は、空（docs/plugin-protocol.md「read」）。ディレクトリの hozo.toml は、読まない。
+// ないので、spec の namespaces は、空（plugins/language/docs/plugin-protocol.md「read」）。ディレクトリの hozo.toml は、読まない。
 func TestSpec(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, content string) {

@@ -1,4 +1,4 @@
-// TYPE-5: レコードリテラルに、当てはめる model にないフィールド（docs/types.md「診断」）
+// TYPE-5: レコードリテラルに、当てはめる model にないフィールド（main/docs/types.md「診断」）
 namespace a {
   model In { id: string; }
   fn take(in: In): void;

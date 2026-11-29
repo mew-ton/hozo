@@ -1,4 +1,4 @@
-// CFG-27（docs/vocab.md「読み込み」）: vocabularies に書いた名前のプラグインが、入っていない（ng_1.toml）
+// CFG-27（main/docs/vocab.md「読み込み」）: vocabularies に書いた名前のプラグインが、入っていない（ng_1.toml）
 namespace a {
   model M { x: string; }
 }

@@ -1,4 +1,4 @@
-// MATCH-7（docs/check.md「classify / match」、docs/grammar.md「配線」の表）: match の三つの形
+// MATCH-7（main/docs/check.md「classify / match」、main/docs/grammar.md「配線」の表）: match の三つの形
 namespace a {
   model M { id: string; }
   state carts: list<M>;

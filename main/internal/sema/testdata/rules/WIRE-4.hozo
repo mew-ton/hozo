@@ -1,4 +1,4 @@
-// WIRE-4: 束縛は一度だけ、引数と同じ名前は束縛できない（docs/check.md「配線」）
+// WIRE-4: 束縛は一度だけ、引数と同じ名前は束縛できない（main/docs/check.md「配線」）
 namespace a {
   model M { id: string; }
   fn value(): M;

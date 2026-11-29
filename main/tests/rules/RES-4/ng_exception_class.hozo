@@ -1,4 +1,4 @@
-// RES-4（docs/check.md「分類」の「例外の分類」）: 例外の分類を、型（T on C.K）と、効果の遷移の宛先に書いた
+// RES-4（main/docs/check.md「分類」の「例外の分類」）: 例外の分類を、型（T on C.K）と、効果の遷移の宛先に書いた
 namespace a {
   exception Failed;
   model M { id: string; }

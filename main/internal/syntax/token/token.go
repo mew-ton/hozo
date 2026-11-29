@@ -1,4 +1,4 @@
-// Package token は .hozo の字句の種類（docs/grammar.md「字句」）。
+// Package token は .hozo の字句の種類（main/docs/grammar.md「字句」）。
 package token
 
 import "github.com/mew-ton/hozo/main/internal/source"
@@ -6,13 +6,13 @@ import "github.com/mew-ton/hozo/main/internal/source"
 // Kind は字句の種類。
 type Kind int
 
-// 字句の種類。予約語は docs/grammar.md「予約語」の表の順。
+// 字句の種類。予約語は main/docs/grammar.md「予約語」の表の順。
 const (
 	// EOF はファイルの終わり。
 	EOF Kind = iota
 	// Illegal は字句として読めなかったもの。字句解析器が SYNTAX を出している。
 	Illegal
-	// Ident は識別子（docs/grammar.md「識別子」）。文脈キーワードもこれになる。
+	// Ident は識別子（main/docs/grammar.md「識別子」）。文脈キーワードもこれになる。
 	Ident
 	// QualifiedName は "." でつないだ識別子（server.User）。
 	QualifiedName
@@ -84,7 +84,7 @@ const (
 	True
 	False
 
-	// 記号（docs/grammar.md「記号」）。
+	// 記号（main/docs/grammar.md「記号」）。
 	LBrace    // {
 	RBrace    // }
 	LParen    // (
@@ -108,7 +108,7 @@ const (
 	Ellipsis  // ...
 )
 
-// Keywords は予約語から Kind への表（docs/grammar.md「予約語」）。
+// Keywords は予約語から Kind への表（main/docs/grammar.md「予約語」）。
 // docs/testing.md「予約語の一致」のテストの元。
 var Keywords = map[string]Kind{
 	"namespace": Namespace,
@@ -163,8 +163,8 @@ var Keywords = map[string]Kind{
 	"false": False,
 }
 
-// 核の型と形の名前（docs/grammar.md「予約語」「型」）。予約語ではなく、はじめから宣言されている、型の名前で、字句としては Ident。
-// 型の位置でだけ、その型になる。同じ名前の型と分類は、宣言できない（docs/resolve.md「診断」の RES-7）。
+// 核の型と形の名前（main/docs/grammar.md「予約語」「型」）。予約語ではなく、はじめから宣言されている、型の名前で、字句としては Ident。
+// 型の位置でだけ、その型になる。同じ名前の型と分類は、宣言できない（main/docs/resolve.md「診断」の RES-7）。
 const (
 	// VoidName は、値を返さない op の、戻り値の位置の語。
 	VoidName = "void"
@@ -172,13 +172,13 @@ const (
 	NeverName = "never"
 )
 
-// CoreTypeNames は、核の型の名前（docs/grammar.md「型」の CoreType）。
+// CoreTypeNames は、核の型の名前（main/docs/grammar.md「型」の CoreType）。
 var CoreTypeNames = []string{"string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown"}
 
-// ShapeNames は、形の語（docs/grammar.md「型」の TypePrefix: list<T>、nullable<T>、single<T>）。
+// ShapeNames は、形の語（main/docs/grammar.md「型」の TypePrefix: list<T>、nullable<T>、single<T>）。
 var ShapeNames = []string{"list", "nullable", "single"}
 
-// TypeNames は、核の型と形の名前の 14 語を、docs/grammar.md「予約語」の順に返す。
+// TypeNames は、核の型と形の名前の 14 語を、main/docs/grammar.md「予約語」の順に返す。
 func TypeNames() []string {
 	names := append([]string(nil), CoreTypeNames...)
 	names = append(names, VoidName, NeverName)
@@ -205,7 +205,7 @@ func contains(words []string, s string) bool {
 	return false
 }
 
-// Contextual は文脈キーワード（docs/grammar.md「予約語」の二つ目の表）。
+// Contextual は文脈キーワード（main/docs/grammar.md「予約語」の二つ目の表）。
 // 決まった位置でだけ意味を持ち、字句としては Ident。
 var Contextual = []string{"outer", "field", "variant", "post", "put", "delete"}
 

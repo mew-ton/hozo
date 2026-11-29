@@ -1,4 +1,4 @@
-// WIRE-2（docs/check.md「配線」）: 値のある式を `式;` の行に書いた（match のアームも同じ）。internal/sema/testdata/rules/WIRE-2.hozo から
+// WIRE-2（main/docs/check.md「配線」）: 値のある式を `式;` の行に書いた（match のアームも同じ）。internal/sema/testdata/rules/WIRE-2.hozo から
 namespace a {
   model M { id: string; }
   fn value(): M;

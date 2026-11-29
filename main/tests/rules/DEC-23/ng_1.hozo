@@ -1,4 +1,4 @@
-// DEC-23（docs/check.md「デコレータ」）: デコレータの本体が、値として読めない引数を使った
+// DEC-23（main/docs/check.md「デコレータ」）: デコレータの本体が、値として読めない引数を使った
 namespace a {
   state log: list<string>;
   fn note(text: string);

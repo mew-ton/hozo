@@ -170,7 +170,7 @@ func none(t *testing.T) {
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
 	// GOVALID-1 は欠番（制約の使い方の誤りは、語彙のプラグイン valid の VALID-1〜VALID-4 に移した。入力も、plugins/valid/validvocab/testdata に移した）
-	// GOVALID-2 は欠番（フィールドの既定値を言語からなくした。docs/plugin-go-valid.md「診断」）。番号は使い回さない
+	// GOVALID-2 は欠番（フィールドの既定値を言語からなくした。plugins/go-valid/docs/plugin-go-valid.md「診断」）。番号は使い回さない
 	{"govalid3", codeValidHome},   // Validate を持つ別の名前空間の型の置き場の単位が、go-valid を並べていない
 	{"govalid4", codeValidUnion},  // フィールドの型が union で、そのアームの型が、Validate を持つ型そのものでなく、その中に Validate を持つ型がある
 	{"govalid5", codeValidCustom}, // 標準でない valid の制約が付いている
@@ -199,7 +199,7 @@ func TestDiagnosticCodes(t *testing.T) {
 	}
 }
 
-// TestDiagnostics は docs/plugin-go-valid.md「診断」の GOVALID-3〜GOVALID-7: 診断のコード・位置・メッセージがゴールデンと同じで、
+// TestDiagnostics は plugins/go-valid/docs/plugin-go-valid.md「診断」の GOVALID-3〜GOVALID-7: 診断のコード・位置・メッセージがゴールデンと同じで、
 // 診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
 func TestDiagnostics(t *testing.T) {
 	for _, fx := range diagnosticFixtures {
@@ -262,7 +262,7 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec はdocs/plugin-go-valid.md「診断」: 制約の使い方の誤り（VALID-*。docs/plugin-valid.md「診断」）は、語彙のプラグイン valid が、先に断る。
+// TestUncheckedSpec はdocs/plugin-go-valid.md「診断」: 制約の使い方の誤り（VALID-*。plugins/valid/docs/plugin-valid.md「診断」）は、語彙のプラグイン valid が、先に断る。
 // その検査を通っていない仕様（ここでは、scalar と、model のフィールドに、min も max もない @valid.length を足した View: VALID-1 か VALID-2）を
 // 受け取ったら、go-valid は、診断にせず、error で終わる（hozoc からは hozo.compiler.Crashed）。
 func TestUncheckedSpec(t *testing.T) {
@@ -310,7 +310,7 @@ func TestBrokenView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （docs/plugin-protocol.md「emit」）。import は持たない。
+// （plugins/language/docs/plugin-protocol.md「emit」）。import は持たない。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "constraints")[0]
 	root := newRoot(t)

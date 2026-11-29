@@ -21,7 +21,7 @@ const (
 	failAmbiguous assignFailure = "TYPE-20"
 )
 
-// assignInto は、式の型 s の値を、型 t の位置に置けるか（docs/types.md「互換」の規則 1〜15）。値を、型の決まった位置に置く所
+// assignInto は、式の型 s の値を、型 t の位置に置けるか（main/docs/types.md「互換」の規則 1〜15）。値を、型の決まった位置に置く所
 // （同「union に入れる」の「入れられる位置」）が呼ぶ。規則 14 で入るなら、どのアームに入るかを返す（IR の arm）。
 // 二つ以上のアームに当たれば、span に TYPE-20 を出して、failAmbiguous を返す（呼び元は、重ねて報告しない）。
 // dry なら、診断を出さず、IR にも書かない（アームを数えるための、試し）。
@@ -75,14 +75,14 @@ func (a *analyzer) direct(s exprType, t ir.Type, dry bool) assignFailure {
 	return assignOK
 }
 
-// assign は式の型 s の値を型 t の位置に渡せるか（docs/types.md「互換」）。レコードリテラルは当てはめ（fitRecord）、
+// assign は式の型 s の値を型 t の位置に渡せるか（main/docs/types.md「互換」）。レコードリテラルは当てはめ（fitRecord）、
 // その診断（TYPE-5 / TYPE-6 と中の値）はここで出す。
 func (a *analyzer) assign(s exprType, t ir.Type) assignFailure {
 	switch s.kind {
 	case etUnknown:
 		return assignOK
 	case etNever:
-		// 「返らない」式は、どの型の位置にも書ける（docs/types.md「式の型」）
+		// 「返らない」式は、どの型の位置にも書ける（main/docs/types.md「式の型」）
 		return assignOK
 	case etNoValue:
 		return failType
@@ -129,7 +129,7 @@ func (a *analyzer) assignLiteral(s exprType, t ir.Type) assignFailure {
 	return failType
 }
 
-// literalFits は、リテラルの値 v を、リテラルの型 want の位置に渡せるか（docs/types.md「互換」の 13）: 種類と値が同じ。
+// literalFits は、リテラルの値 v を、リテラルの型 want の位置に渡せるか（main/docs/types.md「互換」の 13）: 種類と値が同じ。
 // 整数のリテラルは、同じ値の、小数のリテラルの型にも渡せる（規則 10 の int → float と、同じ向き）。
 func literalFits(v, want ir.Literal) bool {
 	if ir.LiteralEqual(v, want) {
@@ -162,7 +162,7 @@ func (a *analyzer) assignRecord(r *recordVal, t ir.Type) assignFailure {
 	return assignOK
 }
 
-// assignType は型 S の値を型 T の位置に渡せるか（docs/types.md「互換」の規則 1、2、4〜7、11、12。規則 8 は欠番）。
+// assignType は型 S の値を型 T の位置に渡せるか（main/docs/types.md「互換」の規則 1、2、4〜7、11、12。規則 8 は欠番）。
 func (a *analyzer) assignType(s, t ir.Type) bool {
 	if s == nil || t == nil {
 		return false
@@ -210,7 +210,7 @@ func (a *analyzer) assignType(s, t ir.Type) bool {
 		// 11. scalar の値は元の型の位置に渡せる。元の型が scalar なら、規則を再帰的に使う（WorkEmail を Email に。
 		// 継承の鎖を、核の型まで一気に辿らない）。継承が循環か未解決（scalarBaseOf が nil）なら、渡せない。
 		// model の値は、別の model の位置には渡せない
-		// （フィールドが同じでも、一方がもう一方を継承していても。docs/types.md「互換」の「渡せないもの」）
+		// （フィールドが同じでも、一方がもう一方を継承していても。main/docs/types.md「互換」の「渡せないもの」）
 		if sc := a.scalarSym(sv.Target); sc != nil && a.scalarBaseOf(sc) != nil {
 			if decl, ok := a.lower(sc).(*ir.Scalar); ok {
 				return a.assignType(decl.Base, t)
@@ -220,12 +220,12 @@ func (a *analyzer) assignType(s, t ir.Type) bool {
 	return false
 }
 
-// fitRecord は docs/types.md「当てはまる（レコードリテラルを model T に）」。TYPE-5 / TYPE-6 と、各値の互換を確かめる。
+// fitRecord は main/docs/types.md「当てはまる（レコードリテラルを model T に）」。TYPE-5 / TYPE-6 と、各値の互換を確かめる。
 // 必須のフィールドが埋まっているか（BIND-4）は、呼び出しの引数の中なら、bind を要するので main/internal/check が行い、
 // 外（return、val、値を入れる文、集める文、match のアームの本体）なら、ここが、いちばん外のリテラルで行う
-// （docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」。bind は効かない）。
+// （main/docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」。bind は効かない）。
 // フィールドの値は、規則 14 の位置で、入ったアームを、IR のフィールド（recordFieldVal.out）に書く。
-// dry は、union のアームを数えるための、試し（docs/types.md「union に入れる」の「アームの決め方」）: 診断を出さず、IR に書かない。
+// dry は、union のアームを数えるための、試し（main/docs/types.md「union に入れる」の「アームの決め方」）: 診断を出さず、IR に書かない。
 // 二度あるフィールド（TYPE-6）と、アームの決まらない値（TYPE-20）は、どの model に当てはめても同じなので、試しでは、当てはまる方に数える
 // （アームが決まった後の、本番の当てはめが、報告する）。
 func (a *analyzer) fitRecord(r *recordVal, m *ir.Model, dry bool) bool {
@@ -274,7 +274,7 @@ func (a *analyzer) fitRecord(r *recordVal, m *ir.Model, dry bool) bool {
 	return ok
 }
 
-// checkRequiredFields は、呼び出しの引数の外のレコードリテラル r を model m に当てはめたときの BIND-4（docs/check.md
+// checkRequiredFields は、呼び出しの引数の外のレコードリテラル r を model m に当てはめたときの BIND-4（main/docs/check.md
 // 「必須の入力」）。位置は r。Data.missing に、r のフィールドの名前から始まる、足りないパスの列。
 func (a *analyzer) checkRequiredFields(r *recordVal, m *ir.Model) {
 	missing := a.missingFields(nil, r, m, nil)
@@ -318,7 +318,7 @@ func (a *analyzer) missingFields(path []string, r *recordVal, m *ir.Model, missi
 }
 
 // placedModel は、レコードリテラル s を型 t の位置に置いたときの、当てはめる先の model。union のアームに入るなら、
-// そのアームの model（docs/types.md「union に入れる」）。当てはまらなければ nil。
+// そのアームの model（main/docs/types.md「union に入れる」）。当てはまらなければ nil。
 func (a *analyzer) placedModel(s exprType, t ir.Type, span source.Span) *ir.Model {
 	if fail, arm := a.assignInto(s, t, span, true); fail == assignOK && arm != nil {
 		for _, ua := range a.unionArms(stripOptional(t)).Arms {
@@ -355,7 +355,7 @@ func stripOptional(t ir.Type) ir.Type {
 	return t
 }
 
-// isUnknown は t が核の型 unknown か（docs/types.md「型の種類」の「unknown」）。
+// isUnknown は t が核の型 unknown か（main/docs/types.md「型の種類」の「unknown」）。
 func isUnknown(t ir.Type) bool {
 	c, ok := t.(ir.CoreType)
 	return ok && c.Name == ir.CoreUnknown

@@ -1,4 +1,4 @@
-// TYPE-4（docs/types.md「呼び出しの引数」）: read、効果、throw の引数。位置で渡し、省略可能な引数は省ける。
+// TYPE-4（main/docs/types.md「呼び出しの引数」）: read、効果、throw の引数。位置で渡し、省略可能な引数は省ける。
 // レコードリテラルは引数の型の model に当てはめる。アームの中の対象は絞り込まれた型で渡す
 namespace a {
   model M { id: string; note: string?; }

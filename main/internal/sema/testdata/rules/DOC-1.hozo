@@ -1,4 +1,4 @@
-// DOC-1: @param / @see が存在しない名前を指す（docs/check.md「名前空間」）。位置はタグの行。
+// DOC-1: @param / @see が存在しない名前を指す（main/docs/check.md「名前空間」）。位置はタグの行。
 // @throws が Signature.exceptions に含まれるかは internal/check が確かめる（ここでは例外として解決できることだけ）
 namespace a {
   model M { id: string; }

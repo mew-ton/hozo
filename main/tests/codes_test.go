@@ -23,7 +23,7 @@ import (
 //   - 引数 code を持つ補助関数（errorf、warnf、errorAt、warnAt、report、codedError、その場の errorf := func(code, ...)）の
 //     呼び出しの、その位置の引数。重さは、引数 sev があればその値、なければ関数の名前（error / warn）から。
 //   - それ以外の場所に書かれた、規則の ID の形（`CFG-16`）の文字列リテラル（比較、代入など）。重さは分からない。
-//   - 文字列の頭の `PLG-1: ` の形。診断ではなく例外のメッセージに書く ID（docs/plugin-protocol.md「診断」）。
+//   - 文字列の頭の `PLG-1: ` の形。診断ではなく例外のメッセージに書く ID（plugins/language/docs/plugin-protocol.md「診断」）。
 //
 // 仕様の側は、名前空間 hozo.diagnostics の分類のケース（main/tests/diagspec_test.go の specDiagnostics）。重さは @severity。
 
@@ -274,13 +274,18 @@ type docCode struct {
 	doc string
 }
 
-// docTables は docs/*.md の、先頭の列が ID の表のうち、診断の表（「重さ」の列を持つもの withSeverity と、「意味」か「手続き」の列を
+// docTables は、文書（docs/、main/docs/、plugins/<名前>/docs/、editors/<名前>/docs/ の *.md）の、先頭の列が ID の表のうち、診断の表（「重さ」の列を持つもの withSeverity と、「意味」か「手続き」の列を
 // 持つのに「重さ」の列を持たないもの noSeverity）の場所（<文書>:<行>）を集める。ほかの ID の表（対応の表など）は数えない。
 func docTables(t *testing.T) (all, noSeverity, withSeverity []string) {
 	t.Helper()
-	paths, err := filepath.Glob(filepath.Join(repoRoot, "docs", "*.md"))
-	if err != nil || len(paths) == 0 {
-		t.Fatalf("docs を読めない: %v", err)
+	// 文書の置き場（docs/README.md「読む順」）: リポジトリ全体のもの、本体、プラグインごと、エディタ
+	var paths []string
+	for _, pattern := range []string{"docs/*.md", "main/docs/*.md", "plugins/*/docs/*.md", "editors/*/docs/*.md"} {
+		found, err := filepath.Glob(filepath.Join(repoRoot, filepath.FromSlash(pattern)))
+		if err != nil || len(found) == 0 {
+			t.Fatalf("%s を読めない: %v", pattern, err)
+		}
+		paths = append(paths, found...)
 	}
 	for _, p := range paths {
 		name := filepath.Base(p)

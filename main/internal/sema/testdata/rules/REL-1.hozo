@@ -1,4 +1,4 @@
-// REL-1: throws の全節を通して同じ例外が二度ある（docs/check.md「throws」）
+// REL-1: throws の全節を通して同じ例外が二度ある（main/docs/check.md「throws」）
 namespace a {
   exception E;
   exception F;

@@ -1,4 +1,4 @@
-// DEC-13（docs/check.md「コメントの中のタグ」）: コメントの中のタグと、宣言の前の適用を、合わせて数える
+// DEC-13（main/docs/check.md「コメントの中のタグ」）: コメントの中のタグと、宣言の前の適用を、合わせて数える
 namespace note {
   /** 状況。@repeatable ではない */
   @hint

@@ -352,17 +352,17 @@ func TestRules(t *testing.T) {
 // docs/testing.md「規則ごとのテスト」の「文法で閉じている規則（— のもの）は … SYNTAX で確かめる」に従い、
 // 文法で閉じる規則はここに入れず、SYNTAX の例を置く。
 var notTestable = map[string]string{
-	"PAGE-1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（docs/check.md「語彙に固有の規則」）。診断なし",
-	"PAGE-2":   "同じく、hozoc は検査しない（docs/check.md「語彙に固有の規則」）。診断なし",
-	"NS-2":     "正規化で行う。診断なし（docs/check.md「名前空間」）",
-	"EFF-1":    "計算（Sig の F）で行う。診断なし（docs/check.md「状態と効果」）",
-	"THROWS-4": "計算（Sig の E）で行う。診断なし（docs/check.md「throws」）。節に書いていない例外も、多めに書いた例外も、通ることは、REL-4 の ok の例（ok_4）で確かめる",
-	"DEC-9":    "正規化（docs/ir.md「デコレータの適用」）。診断なし",
+	"PAGE-1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（main/docs/check.md「語彙に固有の規則」）。診断なし",
+	"PAGE-2":   "同じく、hozoc は検査しない（main/docs/check.md「語彙に固有の規則」）。診断なし",
+	"NS-2":     "正規化で行う。診断なし（main/docs/check.md「名前空間」）",
+	"EFF-1":    "計算（Sig の F）で行う。診断なし（main/docs/check.md「状態と効果」）",
+	"THROWS-4": "計算（Sig の E）で行う。診断なし（main/docs/check.md「throws」）。節に書いていない例外も、多めに書いた例外も、通ることは、REL-4 の ok の例（ok_4）で確かめる",
+	"DEC-9":    "正規化（plugins/language/docs/ir.md「デコレータの適用」）。診断なし",
 	"DEC-10":   "計算（手順 i の throws）。診断なし。DEC-10 の意味は DOC-1 の external の例で確かめる",
 	"BIND-3":   "計算（Call.bound）。診断なし。BIND-4 の ok の例で確かめる",
-	"CFG-13":   "対象の手続き。診断なし（docs/config.md「単位の対象」）。CFG-10 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG-17 の例、internal/config の TestCovering で確かめる",
-	"TYPE-2":   "DEC-1 で検出される。ID は索引として残す（docs/types.md「診断」）",
-	"MATCH-5":  "WIRE-2 と同じ条件。ID は索引として残す（docs/check.md「classify / match」）",
+	"CFG-13":   "対象の手続き。診断なし（main/docs/config.md「単位の対象」）。CFG-10 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG-17 の例、internal/config の TestCovering で確かめる",
+	"TYPE-2":   "DEC-1 で検出される。ID は索引として残す（main/docs/types.md「診断」）",
+	"MATCH-5":  "WIRE-2 と同じ条件。ID は索引として残す（main/docs/check.md「classify / match」）",
 	"CFG-5":    "書き出すファイルの衝突は emit でしか起きない（.hozo と hozo.toml だけでは出ない。internal/app のテスト）",
 }
 
@@ -427,7 +427,7 @@ func TestRulesCoverDocs(t *testing.T) {
 		}
 	}
 	// 逆向き: ディレクトリの ID は、分類 Rule のケース（欠番を含む）にあること
-	known := map[string]bool{"SYNTAX": true} // 構文エラーと、誤りのあるファイルでも残りを検査すること（docs/check.md「この文書が決めること」）
+	known := map[string]bool{"SYNTAX": true} // 構文エラーと、誤りのあるファイルでも残りを検査すること（main/docs/check.md「この文書が決めること」）
 	for id := range all {
 		known[id] = true
 	}

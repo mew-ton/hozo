@@ -4,14 +4,14 @@
 
 IR（中間表現）の構造と、表面の構文から IR への正規化、JSON での形、「その名前空間から見た IR」を決める。IR を正とし、表面の構文は糖衣を許すが、IR は一つの形に正規化する（出どころは設計書 §2）。構造（どの型が、どの項目を持つか）の持ち主は、仕様 `plugins/language/spec/ir.hozo`（名前空間 `language.ir`）で、この文書の「構造」の書き方は、その写し（食い違えば、仕様が正しい。決定 D827、D831）。Go の型（`ir` パッケージの `types.go`）は、その仕様から生成し、JSON スキーマ（`plugins/language/schema/ir.schema.json`）は、その型から生成する（`docs/packages.md`「生成するもの」）。この文書が持ち主なのは、意味: 正規化、JSON の決まり、版。
 
-構文の形は `docs/grammar.md`、名前の解決は `docs/resolve.md`、型の互換は `docs/types.md`、IR の上で計算する集合（例外・効果）は `docs/check.md`「計算」が持ち主。この文書はそれらの結果を IR のどこに置くかを決める。
+構文の形は `main/docs/grammar.md`、名前の解決は `main/docs/resolve.md`、型の互換は `main/docs/types.md`、IR の上で計算する集合（例外・効果）は `main/docs/check.md`「計算」が持ち主。この文書はそれらの結果を IR のどこに置くかを決める。
 
 ## 原則
 
 - **参照はすべて完全修飾名（FQN）**。`server.User` のように、ルートからの名前空間のパスと宣言名を `.` でつないだ文字列。グローバルの宣言は宣言名だけ（`db`）。表面の構文の「同じ名前空間なら修飾しない」は IR に残さない。
-- **宣言の順序は出現順**。ファイルの順は、ユーザーのファイルをパスの辞書順に並べ、その後に語彙のファイル（`Span.file` が `hozo:` のもの）を同じく辞書順に並べたもの。ファイルの中は位置順。同じ名前空間が複数の場所にあれば、この順で並べて一つにする（§3.2）。出力の決定性（`docs/requirements.md`「品質の要件」）のため、IR のどの列も集合ではなく順序付きの列。診断の並び（`docs/diagnostics.md`「順序」）もこのファイルの順に従う。
+- **宣言の順序は出現順**。ファイルの順は、ユーザーのファイルをパスの辞書順に並べ、その後に語彙のファイル（`Span.file` が `hozo:` のもの）を同じく辞書順に並べたもの。ファイルの中は位置順。同じ名前空間が複数の場所にあれば、この順で並べて一つにする（§3.2）。出力の決定性（`docs/requirements.md`「品質の要件」）のため、IR のどの列も集合ではなく順序付きの列。診断の並び（`main/docs/diagnostics.md`「順序」）もこのファイルの順に従う。
 - **すべての宣言は位置（`span`）を持つ**。言語サーバーと診断のため。JSON にも出す。
-- **計算した結果も IR に持つ**。例外の集合・効果の集合・読む状態の集合・純粋かどうか・`bind` で埋まる位置は、プラグインが自分で計算しなくて済むように、`docs/check.md` の計算結果を IR に置く。宣言から決まること（状態の形、分類が型で決まるか、アームの中で絞り込まれた型）も同じ。
+- **計算した結果も IR に持つ**。例外の集合・効果の集合・読む状態の集合・純粋かどうか・`bind` で埋まる位置は、プラグインが自分で計算しなくて済むように、`main/docs/check.md` の計算結果を IR に置く。宣言から決まること（状態の形、分類が型で決まるか、アームの中で絞り込まれた型）も同じ。
 
 ## 構造
 
@@ -53,7 +53,7 @@ interface Pos { line: number; col: number; }              // 1 始まり。col �
 ```ts
 interface Doc {
   summary: string;                // 最初の段落（Markdown）
-  body: string;                   // 全文（Markdown。summary を含む。タグの行は含まない。デコレータのタグ（docs/grammar.md「ドキュメンテーションコメント」）は、ここではなく、その宣言の decorators に、適用として入る）
+  body: string;                   // 全文（Markdown。summary を含む。タグの行は含まない。デコレータのタグ（main/docs/grammar.md「ドキュメンテーションコメント」）は、ここではなく、その宣言の decorators に、適用として入る）
   params: { name: string; text: string }[];      // @param。name は解決済み（op の引数名）
   throws: { exception: string; text: string }[]; // @throws。exception は FQN
   see: string[];                  // @see。FQN
@@ -65,20 +65,20 @@ interface Doc {
 ```ts
 type Type =
   | { kind: "core"; name: "string" | "boolean" | "int" | "float" | "datetime" | "date" | "time" | "duration" | "unknown" }
-                                                       // unknown は、形を、仕様が知らない値（docs/types.md「型の種類」の「unknown」）
+                                                       // unknown は、形を、仕様が知らない値（main/docs/types.md「型の種類」の「unknown」）
   | { kind: "ref"; target: string }                    // model / scalar / union の FQN
   | { kind: "optional"; of: Type }
   | { kind: "array"; of: Type }
-  | { kind: "case"; classify: string; cases: string[]; of: Type }    // 絞り込んだ型 `of on classify.cases`（docs/types.md「型の種類」の「絞り込んだ型」）。
+  | { kind: "case"; classify: string; cases: string[]; of: Type }    // 絞り込んだ型 `of on classify.cases`（main/docs/types.md「型の種類」の「絞り込んだ型」）。
                                                                     // cases は昇順ではなく、書かれた順（アームの中の対象なら、アームが受ける順）
-  | { kind: "literal"; literal: Literal }                            // リテラルの型（docs/types.md「リテラルの型」）。literal は、文字列、整数、小数、真偽のどれか
+  | { kind: "literal"; literal: Literal }                            // リテラルの型（main/docs/types.md「リテラルの型」）。literal は、文字列、整数、小数、真偽のどれか
                                                                      // （duration のリテラルは、型にならない）。Literal は「配線」
   | { kind: "never" };                                               // 値が一つもない型。Op.returns（決して値を返さない）、対象のない分類の
                                                                      // Classify.subject.type、CaseKind.subject（`case of never`）にだけ現れる
 ```
 
 - `void` は型ではなく、`Op.returns` がないこと。
-- `never` は、値が一つもない型（意味と、書ける所は `docs/types.md`「型の種類」の「never」）。IR で現れるのは、`Op.returns`、対象のない分類の対象（`Classify.subject.type`）、デコレータの宣言の `CaseKind.subject` だけ。ほかの位置（フィールド、引数、`as` など）には現れない。`override f: never;` は、型として載らず、`Model.extends.removed` になる。
+- `never` は、値が一つもない型（意味と、書ける所は `main/docs/types.md`「型の種類」の「never」）。IR で現れるのは、`Op.returns`、対象のない分類の対象（`Classify.subject.type`）、デコレータの宣言の `CaseKind.subject` だけ。ほかの位置（フィールド、引数、`as` など）には現れない。`override f: never;` は、型として載らず、`Model.extends.removed` になる。
 - 形の語（`list<T>` / `nullable<T>` / `single<T>`）は IR にない。`array(T)` / `optional(T)` / T になる（「正規化」）。
 - その場で書いた model（`{ ... }`）は IR にはない（「正規化」）。
 
@@ -87,9 +87,9 @@ type Type =
 ```ts
 interface Model extends DeclBase {
   kind: "model";
-  fields: Field[];                // 継承した model なら、受け継いだ分も入れた展開済みの並び（docs/types.md「継承した model」の「フィールド」）。
+  fields: Field[];                // 継承した model なら、受け継いだ分も入れた展開済みの並び（main/docs/types.md「継承した model」の「フィールド」）。
                                   // インデックスの model なら []
-  index?: {                       // インデックスの model（`model Attrs { [name: string]: string[]; }`。docs/types.md「インデックスの model」）
+  index?: {                       // インデックスの model（`model Attrs { [name: string]: string[]; }`。main/docs/types.md「インデックスの model」）
     name: string;                 // キーの名前（説明のための名前）
     key: Type;                    // キーの型（string か、元が string の scalar）
     value: Type;                  // 値の型
@@ -126,13 +126,13 @@ interface Union extends DeclBase {
 
 ### state / exception / effect
 
-`exception`、`effect`、`read`（次の節）は、op が使う最小の単位で、どれも引数の並び `params` を持つ（`docs/grammar.md`「exception / effect / read」）。
+`exception`、`effect`、`read`（次の節）は、op が使う最小の単位で、どれも引数の並び `params` を持つ（`main/docs/grammar.md`「exception / effect / read」）。
 
 ```ts
 interface State extends DeclBase {
   kind: "state";
-  type: Type;                     // 状態の型。配線が名前で参照したときの値の型（docs/types.md「形の書き方」）
-  shape: "list" | "nullable" | "single";   // 列数の範囲。type の最も外側から決まる（docs/check.md「状態の形」）:
+  type: Type;                     // 状態の型。配線が名前で参照したときの値の型（main/docs/types.md「形の書き方」）
+  shape: "list" | "nullable" | "single";   // 列数の範囲。type の最も外側から決まる（main/docs/check.md「状態の形」）:
                                            // array なら list、optional なら nullable、それ以外は single
   element: Type;                  // type から決まる: list と nullable なら type の of、single なら type そのもの。
                                   // optional にはならない（STATE-3。当たった状態は optional を外して載せる）
@@ -146,11 +146,11 @@ interface Exception extends DeclBase {
 interface Effect extends DeclBase {
   kind: "effect";
   params: OpParam[];              // 受け取る値（`effect fn e(order: Order): effects …;`）。なければ []
-  throws: string[];               // この効果が投げうる例外の FQN（`: throws E effects …`。docs/check.md「read と効果」）。ユニオンは展開済み。
+  throws: string[];               // この効果が投げうる例外の FQN（`: throws E effects …`。main/docs/check.md「read と効果」）。ユニオンは展開済み。
                                   // 書いた順で、なければ []
   target: EffectTarget;           // 宛先は一つだけ
-  writes: string[];               // この効果が書き込む基底の状態の FQN（docs/check.md「状態の形」の「効果が書き込む状態」）
-  row?: RowTransition;            // 行の遷移（`as` の節。docs/check.md「行の遷移」）。書いていなければ持たない。
+  writes: string[];               // この効果が書き込む基底の状態の FQN（main/docs/check.md「状態の形」の「効果が書き込む状態」）
+  row?: RowTransition;            // 行の遷移（`as` の節。main/docs/check.md「行の遷移」）。書いていなければ持たない。
                                   // 持つのは、target が builtin の効果だけ
 }
 
@@ -172,7 +172,7 @@ interface RowTransition {         // 効果の後、受け取った行が、ど�
 ```
 
 - `RowTransition` は、行の遷移を、生成したテストで確かめる段階（`docs/requirements.md`「段階」）が要るものを持つ: 状態と操作（`Effect.target`）、行の引数（その型が、前のケース）、分類、後のケース。
-- `row` を持たない効果の意味は、操作から決まる（`docs/check.md`「行の遷移」の「操作ごとに書ける形」の「`as` を書かない」の列）。
+- `row` を持たない効果の意味は、操作から決まる（`main/docs/check.md`「行の遷移」の「操作ごとに書ける形」の「`as` を書かない」の列）。
 
 ### read
 
@@ -181,7 +181,7 @@ interface Read extends DeclBase {
   kind: "read";
   params: OpParam[];              // 読むときに受け取る値（`read fn r(email: Email): User? reads users;`）。なければ []
   returns: Type;                  // 結果の型。いつもあり、never にはならない
-  state: string;                  // 読む基底の状態の FQN。宛先は一つだけ（docs/check.md「read の宛先」）
+  state: string;                  // 読む基底の状態の FQN。宛先は一つだけ（main/docs/check.md「read の宛先」）
 }
 ```
 
@@ -193,23 +193,23 @@ interface Classify extends DeclBase {
   subject: { kind: "type"; type: Type }             // 値の分類。対象のない分類（`of never`）は、type が never
          | { kind: "op"; op: string; type: Type }   // op の分類。op は FQN、type はその op の returns（対象の型）
          | { kind: "states"; states: string[] }     // 状態の分類。基底の状態の FQN（書かれた順）
-         | { kind: "exception" };                   // 例外の分類（`of any exception`。docs/check.md「例外の分類」）。対象は、catch が受けた例外
+         | { kind: "exception" };                   // 例外の分類（`of any exception`。main/docs/check.md「例外の分類」）。対象は、catch が受けた例外
   cases: { name: string; description?: Doc; decorators: Application[]; as: CaseTyping[]; exceptions?: string[]; rest?: boolean; span: Span }[];
-                                  // 宣言したケースのすべて（docs/check.md「閉じた分類」）。宣言順。as は書かれた順（なければ []）。
+                                  // 宣言したケースのすべて（main/docs/check.md「閉じた分類」）。宣言順。as は書かれた順（なければ []）。
                                   // decorators は、ケースの前に書いたデコレータ（書かれた順。なければ []）。付けられるのは、
                                   // Decorator.caseTargets に、そのケースを含む CaseKind を持つデコレータ（DEC-1）
                                   // exceptions と rest は、例外の分類のケースだけが持つ（as は []）: exceptions は、そのケースに当たる例外の
                                   // FQN（書かれた順。例外のユニオンは、展開済み）。rest は、`any exception as else` と書いたケースで true
-  decidedBy: "type" | "predicate" | "none";   // ケースが何で決まるか（docs/check.md「ケースの判定」）。type なら述語を持たない。
-                                  // none は、対象のない分類: 判定するものがなく、述語も持たない（docs/check.md「対象のない分類」）
-  absent?: string;                // ない側のケース（docs/check.md「ない側のケース」）の名前。なければ持たない。
+  decidedBy: "type" | "predicate" | "none";   // ケースが何で決まるか（main/docs/check.md「ケースの判定」）。type なら述語を持たない。
+                                  // none は、対象のない分類: 判定するものがなく、述語も持たない（main/docs/check.md「対象のない分類」）
+  absent?: string;                // ない側のケース（main/docs/check.md「ない側のケース」）の名前。なければ持たない。
                                   // decidedBy が predicate でも、このケースだけは述語を持たず、値がないことで決まる
 }
 
-interface CaseTyping {            // ケースの `対象 as T`、`対象 as else`、`対象 as none`（docs/check.md「ケースの型」「残りのケース」「ない側のケース」）
+interface CaseTyping {            // ケースの `対象 as T`、`対象 as else`、`対象 as none`（main/docs/check.md「ケースの型」「残りのケース」「ない側のケース」）
   state?: string;                 // 状態の分類のとき、その対象の状態の FQN。値の分類と op の分類では持たない（対象は一つ）
-  type: Type;                     // そのケースでの対象の型。`as else` と `as none` なら、書いた型がないので、docs/types.md「残りのケースでの対象の型」
-  by: "presence" | "variant" | "literal" | "predicate" | "else" | "none";   // 絞り込みの種類（docs/types.md「型で決まる絞り込み」）。else は `as else`、none は `as none`
+  type: Type;                     // そのケースでの対象の型。`as else` と `as none` なら、書いた型がないので、main/docs/types.md「残りのケースでの対象の型」
+  by: "presence" | "variant" | "literal" | "predicate" | "else" | "none";   // 絞り込みの種類（main/docs/types.md「型で決まる絞り込み」）。else は `as else`、none は `as none`
   span: Span;
 }
 ```
@@ -227,7 +227,7 @@ interface Decorator extends DeclBase {
   targets: ("op" | "field" | "state" | "exception" | "scalar" | "model" | "union" | "effect" | "read" | "classify" | "decorator" | "case")[];
                                   // `decorator fn` なら ["op"]。case は、分類のケース。classify は、分類の宣言そのもの
   caseTargets: CaseKind[];        // targets の "case" ごとの、絞り（書かれた順）。なければ []
-  entry: boolean;                 // @entry が付いているか（このデコレータの付いた fn は、境界の入口。docs/grammar.md「decorator の宣言」）
+  entry: boolean;                 // @entry が付いているか（このデコレータの付いた fn は、境界の入口。main/docs/grammar.md「decorator の宣言」）
   hint: boolean;                  // @hint が付いているか（解釈されなくても、よい。DEC-26）
   repeatable: boolean;            // @repeatable が付いているか。偽なら、一つの宣言に一度だけ付けられる（DEC-13）
   throws: ThrowsClause[];         // `throws` の節（包むことで、その fn が投げる）
@@ -237,16 +237,16 @@ interface Decorator extends DeclBase {
                                   // デコレータの引数名 "$param:名前" も来る: any state の引数は direct の state に
   effects: EffectRef[];           // `effects` の節の要素（同じ）。形は「op」の EffectRef（ユニオンは展開済み）で、any effect の引数は
                                   // named の effect に "$param:名前"。なければ []
-                                  // 付いた op に何が運ばれるかは Op.carried（docs/check.md「デコレータが運ぶ reads と effects」）
-  body?: Wiring;                  // 本体（docs/grammar.md「デコレータの本体」）。本体のない宣言には、ない。形は「配線」の Wiring で、
+                                  // 付いた op に何が運ばれるかは Op.carried（main/docs/check.md「デコレータが運ぶ reads と effects」）
+  body?: Wiring;                  // 本体（main/docs/grammar.md「デコレータの本体」）。本体のない宣言には、ない。形は「配線」の Wiring で、
                                   // 包んだ op の中身を呼ぶ所は、Callee が proceed の呼び出し（包んだ関数の引数の名前は、IR に渡さない。params にも入らない）。値の型の引数（Param）は、
-                                  // Atom の name の、path の頭の名前で読む。意味は docs/check.md「デコレータの本体」
+                                  // Atom の name の、path の頭の名前で読む。意味は main/docs/check.md「デコレータの本体」
   alias?: { target: string; args: Arg[] };   // 名前付きデコレータ。target は汎用デコレータの FQN。
                                              // alias を持つ宣言は params / targets / throws / outerThrows / catches / reads / effects を持たず、
                                              // entry と hint と repeatable は false で、どれも target のものを使う
 }
 
-interface CaseKind {              // 分類のケースの絞り（docs/grammar.md「decorator の宣言」の CaseKind）。持つのは、どちらか一つか、
+interface CaseKind {              // 分類のケースの絞り（main/docs/grammar.md「decorator の宣言」の CaseKind）。持つのは、どちらか一つか、
                                   // なし（`case of any` と、その省略の `case`）
   classify?: string;              // 分類の名前で絞ったとき（`case of Actor`）、その分類の FQN
   subject?: Type;                 // 対象の型で絞ったとき（`case of Order`、`case of never`）、その型。`of never` は、kind が never の型
@@ -256,7 +256,7 @@ interface Param {
   name: string;
   type: ParamType;
   optional: boolean;              // 説明は DeclBase.description.params から引く
-  rest: boolean;                  // 残りの引数（`...名前: 型`。docs/grammar.md「decorator の宣言」）。params の最後の一つだけが true になりうる。
+  rest: boolean;                  // 残りの引数（`...名前: 型`。main/docs/grammar.md「decorator の宣言」）。params の最後の一つだけが true になりうる。
                                   // true なら optional は false で、type は渡す値一つの型
 }
 
@@ -285,25 +285,25 @@ interface CatchesClause {
 ```ts
 interface Op extends DeclBase {
   kind: "op";
-  exported: boolean;              // `export` が付いているか（docs/check.md「export」）
+  exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
   params: OpParam[];
   returns?: Type;                 // ないのは void。決して返さない op は { kind: "never" }
   effects: EffectRef[];           // 節に書かれた effects（書かれた順。ユニオンは展開済み）。書いていなければ []。
                                   // 書けるのは配線の op だけ（葉は STATE-5）。本体が行う効果は、body の呼び出しと signature にある。
                                   // デコレータが運ぶものは含まない
   reads: ReadRef[];               // 節に書かれた reads（書かれた順、重複は最初の出現に寄せる）。書いていなければ []。同上
-  carried: {                      // デコレータの reads / effects の節が、この op に運ぶもの（docs/check.md「デコレータが運ぶ reads と effects」）。
+  carried: {                      // デコレータの reads / effects の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」）。
     reads: ReadRef[];             // decorators の順、節の順、引数に書いた順。重複は最初の出現に寄せる。なければ []
     effects: EffectRef[];         // ユニオンは展開済み。同じ順。なければ []
-  };                              // 葉の op が状態に触れるのは、この分だけ（docs/check.md「葉の op」）。配線の op にも運ばれ、どちらも signature に入る
+  };                              // 葉の op が状態に触れるのは、この分だけ（main/docs/check.md「葉の op」）。配線の op にも運ばれ、どちらも signature に入る
   throws: ThrowsClause[];         // 書かれた throws
   body?: Wiring;                  // ないのは葉
-  signature: Signature;           // 計算結果。自分の名前空間から見た関数の型（docs/check.md「計算」）
+  signature: Signature;           // 計算結果。自分の名前空間から見た関数の型（main/docs/check.md「計算」）
 }
 
 interface OpParam { name: string; type: Type; span: Span; }   // op、exception、effect、read の引数。説明は、その宣言の description.params から引く
 
-// reads と effects の要素。名前で書いたか、直に書いたかを要素ごとに持つ（docs/check.md「節に書く要素」）
+// reads と effects の要素。名前で書いたか、直に書いたかを要素ごとに持つ（main/docs/check.md「節に書く要素」）
 type ReadRef =
   | { kind: "named"; read: string }                   // read の宣言の FQN。読む状態はその宣言の state
   | { kind: "direct"; state: string };                // 直に書いた基底の状態の FQN
@@ -312,15 +312,15 @@ type EffectRef =
   | { kind: "direct"; state: string; operation: "post" | "put" | "delete" };   // 直に書いた（節）か、直に呼んだ（配線）、
                                                                                // 基底の状態の組み込みの効果。同じ宛先の宣言とは別の効果（同上）
 
-interface Signature {                   // docs/check.md「計算」の Sig(O, v) の結果。Op.signature は v = op の名前空間
+interface Signature {                   // main/docs/check.md「計算」の Sig(O, v) の結果。Op.signature は v = op の名前空間
   exceptions: string[];           // v から見て投げうる例外
   effects: EffectRef[];           // 伝播を含むすべての効果（配線が呼んだものと、デコレータが運ぶもの）と、デコレータの halts の効果
   relations: { exception: string; effect: EffectRef; state: "prevented" | "kept" | "unknown" }[];
                                   // exceptions × effects のすべての組
   successEffects: { effect: EffectRef; state: "kept" | "prevented" | "unknown" }[];   // 成功のアームでの効果の状態
-  reads: string[];                // 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（docs/check.md「reads」の R）。v によらない。
+  reads: string[];                // 読む基底の状態の FQN。伝播と、デコレータが運ぶものを含む（main/docs/check.md「reads」の R）。v によらない。
                                   // read の宣言は、その state として入る（どの read を呼んだかは、配線の body の Call.callee にある）
-  pure: boolean;                  // 純粋か（docs/check.md「純粋」）。v によらない
+  pure: boolean;                  // 純粋か（main/docs/check.md「純粋」）。v によらない
 }
 ```
 
@@ -331,26 +331,26 @@ interface Wiring { statements: Statement[]; }
 
 type Statement =
   | { kind: "val"; name: string; type?: Type; expr?: Expr; arm?: ArmRef; collected: boolean; span: Span }
-                                  // 値の入れ物の宣言（docs/check.md「値の入れ物」）。名前を並べた宣言（`val a, b;`）は、名前ごとの文に分ける。
-                                  // type は、解決した型（書いた型か、入れる式から導いた型。docs/types.md「val の型」）。プラグインは、型を導かない。
+                                  // 値の入れ物の宣言（main/docs/check.md「値の入れ物」）。名前を並べた宣言（`val a, b;`）は、名前ごとの文に分ける。
+                                  // type は、解決した型（書いた型か、入れる式から導いた型。main/docs/types.md「val の型」）。プラグインは、型を導かない。
                                   // 型が決まらない val（`val x = none;`）だけ、持たない。
                                   // expr は、値と一緒に宣言したときだけ。collected は、集める文で値が入る val か（expr があれば false）
   | { kind: "assign"; name: string; expr: Expr; arm?: ArmRef; span: Span }      // 値を入れる文 `x = 式;`
-  | { kind: "collect"; name: string; expr: Expr; arm?: ArmRef; span: Span }     // 集める文 `xs collect 式;`（docs/check.md「繰り返し」の「集める」）
+  | { kind: "collect"; name: string; expr: Expr; arm?: ArmRef; span: Span }     // 集める文 `xs collect 式;`（main/docs/check.md「繰り返し」の「集める」）
   | { kind: "return"; expr: Expr; arm?: ArmRef; span: Span }
   | { kind: "call"; call: Call; span: Span }
   | { kind: "match"; match: Match; span: Span }
-  | { kind: "disjoint"; arms: Arm[]; span: Span }                 // 互いに触れないアームの並び（docs/check.md「disjoint」）。書かれた順。二つ以上
+  | { kind: "disjoint"; arms: Arm[]; span: Span }                 // 互いに触れないアームの並び（main/docs/check.md「disjoint」）。書かれた順。二つ以上
   | { kind: "for"; var: string; varType: Type; of: Atom; body: Statement[]; disjoint: boolean; span: Span }
-                                  // 繰り返し（docs/check.md「繰り返し」）。var は変数の名前、varType はその型（並びの要素の型）、of は並び。
+                                  // 繰り返し（main/docs/check.md「繰り返し」）。var は変数の名前、varType はその型（並びの要素の型）、of は並び。
                                   // disjoint は、前に `disjoint` を書いたか（回どうしが、互いに触れない）
-  | { kind: "try"; body: Statement[]; catch: Catch; span: Span }  // 例外を受ける文（docs/check.md「例外を受ける」）。body は try のブロック
+  | { kind: "try"; body: Statement[]; catch: Catch; span: Span }  // 例外を受ける文（main/docs/check.md「例外を受ける」）。body は try のブロック
   | { kind: "throw"; throw: Throw; span: Span };                  // catch のブロックの、最後の文の `throw`
 
 interface Catch {
   name: string;                   // 受けた例外の名前（`catch (e)` の e）
   body: Statement[];              // catch のブロック。`catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにして入れる
-  never: boolean;                 // ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。docs/check.md「例外を受ける」）
+  never: boolean;                 // ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。main/docs/check.md「例外を受ける」）
   span: Span;
 }
 
@@ -371,10 +371,10 @@ interface Arm {                   // disjoint のアーム。ブロックでも�
 type Expr = { kind: "call"; call: Call } | { kind: "match"; match: Match } | { kind: "atom"; atom: Atom };
 
 interface Call {
-  callee: Callee;                 // 呼び出し先（docs/check.md「配線からの呼び出し」）
-  args: { param: string; value: Atom; arm?: ArmRef }[];   // 位置で書いた引数を、呼び出し先の引数名に対応付けたもの（docs/types.md「呼び出しの引数」）。
+  callee: Callee;                 // 呼び出し先（main/docs/check.md「配線からの呼び出し」）
+  args: { param: string; value: Atom; arm?: ArmRef }[];   // 位置で書いた引数を、呼び出し先の引数名に対応付けたもの（main/docs/types.md「呼び出しの引数」）。
                                   // 直に呼ぶ組み込みの効果の、値を取る操作の引数名は "value"
-  bound: BoundPosition[];         // bind で埋まる位置（docs/check.md「bind」）。callee が op でなければ []
+  bound: BoundPosition[];         // bind で埋まる位置（main/docs/check.md「bind」）。callee が op でなければ []
   span: Span;
 }
 
@@ -391,13 +391,13 @@ interface BoundPosition {
 
 type Atom =
   | { kind: "name"; path: string[]; span: Span }      // ["query", "page"]。先頭は val の名前か、for の変数か、引数名
-  | { kind: "state"; state: string; path: string[]; span: Span }   // 状態の参照（docs/check.md「状態の参照」）。state は FQN、
+  | { kind: "state"; state: string; path: string[]; span: Span }   // 状態の参照（main/docs/check.md「状態の参照」）。state は FQN、
                                                                     // path はその値のフィールドのパス（状態そのものなら []）
   | { kind: "literal"; literal: Literal; span: Span }
   | { kind: "none"; span: Span }
   | { kind: "record"; fields: { name: string; value: Atom; arm?: ArmRef }[]; span: Span };   // { item } は { item: item } に展開済み
 
-// union（arms）の位置に、アームの型の値を入れた所（docs/types.md「互換」の規則 14、「union に入れる」。決定 D484）。
+// union（arms）の位置に、アームの型の値を入れた所（main/docs/types.md「互換」の規則 14、「union に入れる」。決定 D484）。
 // 値を置く位置（val、assign、collect、return、Call.args と throw の args の要素、record の fields の要素）が、arm で持つ。
 // 入れていなければ、arm は、ない。プラグインは、どのアームに入るかを、型から計算し直さない。
 interface ArmRef {
@@ -417,14 +417,14 @@ interface Match {
 }
 
 interface MatchArm {
-  cases: string[];                // このアームが受けるケース（docs/check.md「アームが受けるケース」）。名前で並べたアームなら、書かれた順。
+  cases: string[];                // このアームが受けるケース（main/docs/check.md「アームが受けるケース」）。名前で並べたアームなら、書かれた順。
                                   // else のアームなら、ほかのアームが並べなかったケースを、分類の宣言の順に（標準の分類は、list が Empty、HasItems、nullable が None、Some の順）
   else: boolean;                  // `else => …` と書いたアームか。プラグインは、cases だけを読めば足りる
   body: { kind: "call"; call: Call }
-      | { kind: "atom"; atom: Atom }                // 値（docs/grammar.md「配線」の ArmBody の Atom）。none はここに入れず、下の none にする
+      | { kind: "atom"; atom: Atom }                // 値（main/docs/grammar.md「配線」の ArmBody の Atom）。none はここに入れず、下の none にする
       | { kind: "none" }
       | Throw;                                      // `throw E`、`throw E(値, …)`、`throw e`（上の Throw）
-  narrowed: Narrowing[];          // このアームの中で、外と型が違う対象（docs/types.md「アームの中の対象の型」）。なければ []
+  narrowed: Narrowing[];          // このアームの中で、外と型が違う対象（main/docs/types.md「アームの中の対象の型」）。なければ []
   span: Span;
 }
 
@@ -492,17 +492,17 @@ interface Bind {
 | 修飾なしの参照 | FQN |
 | 戻り値の型の省略 | `returns` がない |
 | `T??` | `T?`（`optional` は入れ子にしない） |
-| `list<T>` / `nullable<T>` / `single<T>`（どの型の位置でも） | `array(T)` / `optional(T)` / T（`docs/types.md`「形の書き方」）。`nullable<T?>` と `single<T?>` は `optional(T)` |
+| `list<T>` / `nullable<T>` / `single<T>`（どの型の位置でも） | `array(T)` / `optional(T)` / T（`main/docs/types.md`「形の書き方」）。`nullable<T?>` と `single<T?>` は `optional(T)` |
 | `state s: T;`（形の語でも、`?` / `[]` でも） | `type` に正規化した型を置き、`shape` と `element` をそこから決める |
-| `model D extends B { override a: never; override b: T; c: U; }` | `fields` に、`B` の `fields` を写して `Override` を当て、足したフィールドを末尾に足したもの（`docs/types.md`「継承した model」の「フィールド」）。`extends` に `base`、`removed`、`overridden` を記録。受け継いだフィールドのデコレータ・説明も写す |
+| `model D extends B { override a: never; override b: T; c: U; }` | `fields` に、`B` の `fields` を写して `Override` を当て、足したフィールドを末尾に足したもの（`main/docs/types.md`「継承した model」の「フィールド」）。`extends` に `base`、`removed`、`overridden` を記録。受け継いだフィールドのデコレータ・説明も写す |
 | `export fn f()` | `exported: true` |
 | `reads a, b`、複数の `reads` | `ReadRef` の列一つ（重複は最初の出現に寄せる）。`read` の宣言の名前は `named`、状態の名前は `direct` |
 | ケースの `X as T` | `as` の `CaseTyping`。`X` が状態なら `state` にその FQN、型か op なら `state` を持たない |
-| ケースの `X as else`（残りのケース） | `as` の `CaseTyping`。`by` は `else`、`type` は、そのケースでの対象の型（`docs/types.md`「残りのケースでの対象の型」）。`state` は上の行と同じ。そのケースは、ほかのケースと同じに `cases` に入る |
+| ケースの `X as else`（残りのケース） | `as` の `CaseTyping`。`by` は `else`、`type` は、そのケースでの対象の型（`main/docs/types.md`「残りのケースでの対象の型」）。`state` は上の行と同じ。そのケースは、ほかのケースと同じに `cases` に入る |
 | 配線の値の位置の、状態の名前（`f(token)`、`token.value`、`match (token by nullable)`） | `Atom` の `state`。修飾して書いても同じ |
 | `val a, b: T;`（名前を並べた、空の宣言） | 名前ごとの `val` の文（書かれた順）。`span` は、それぞれの名前（と、書いた型） |
 | `disjoint` の、文の一つのアーム（`a = f(x);`） | `statements` が一つで、`block` が `false` の `Arm`。ブロックで書いた、文が一つのアーム（`{ a = f(x); }`）は、`block` が `true` |
-| ケースの `X as none`（ない側のケース） | `as` の `CaseTyping`。`by` は `none`、`type` は対象の型のまま。`Classify.absent` に、そのケースの名前。ない側のケースを `X as else` で書いた分類（`docs/check.md`「ない側のケース」の表の二行目）も、`absent` を持つ（`by` は `else` のまま） |
+| ケースの `X as none`（ない側のケース） | `as` の `CaseTyping`。`by` は `none`、`type` は対象の型のまま。`Classify.absent` に、そのケースの名前。ない側のケースを `X as else` で書いた分類（`main/docs/check.md`「ない側のケース」の表の二行目）も、`absent` を持つ（`by` は `else` のまま） |
 | `effect fn e(o: T on C.A \| C.B): effects s.put as C.D` | `row` に `{ param: "o", classify: C の FQN, to: "D" }`。前のケースは、`params` の `o` の型（`case(C, ["A", "B"], T)`）にある |
 | `effect fn e(o: T): effects s.post as C.X` | `row` に `{ param: "o", classify: C の FQN, to: "X" }` |
 | `effect fn e(o: T): effects s.put as else` | `row` に `{ param: "o" }`（`classify` も `to` も持たない） |
@@ -512,7 +512,7 @@ interface Bind {
 | アームの本体の `none` | `body` の `none`（`atom` にはしない） |
 | ユニオンのアームのその場の model `Ready: { ... }` | `<ユニオンの FQN>.Ready` という FQN の `Model`（`synthesizedFrom` にユニオンの FQN）を同じ名前空間に足し、アームの型を `ref` にする。宣言の位置はユニオンの直後 |
 | `exception X;` | `params: []` |
-| 配線の呼び出し `f(a)`、`r(a)`、`e(a)`、`s.post(a)` | `Call`。`callee` は、行き着いた宣言の種類で決まる（`docs/resolve.md`「呼び出しの読み分け」）: `op`、`read`、`effect` の `named`、`effect` の `direct` |
+| 配線の呼び出し `f(a)`、`r(a)`、`e(a)`、`s.post(a)` | `Call`。`callee` は、行き着いた宣言の種類で決まる（`main/docs/resolve.md`「呼び出しの読み分け」）: `op`、`read`、`effect` の `named`、`effect` の `direct` |
 | `throw E(a, b)` | `body` の `throw`。`args` は例外の `params` に対応付け |
 | `Unavailable: Unavailable` | そのまま `ref`（新しい model は作らない） |
 | ユニオンのメンバーにユニオン | メンバーを展開して平らにする |
@@ -524,7 +524,7 @@ interface Bind {
 | デコレータの宣言の `reads a, b`、`effects a, b`、複数の節 | `Decorator.reads` / `Decorator.effects` の列一つずつ（書かれた順に連結。効果のユニオンは展開。引数名は `$param:名前`） |
 | op に付いたデコレータの `reads` / `effects` の節 | `Op.carried`（`$param:` を適用の引数で置き換えたもの）。`Op.reads` / `Op.effects` には足さない |
 | `{ item }` | `{ item: item }` |
-| 呼び出しと `throw` の引数（位置だけ。`docs/grammar.md`「配線」） | 順に、呼び出し先の引数の名前（`param`）に対応付け |
+| 呼び出しと `throw` の引数（位置だけ。`main/docs/grammar.md`「配線」） | 順に、呼び出し先の引数の名前（`param`）に対応付け |
 | 複数行の `throws` | `ThrowsClause` の列（まとめない。`Relation` が節ごとに違うため） |
 | `5m` | `duration` のナノ秒 |
 
@@ -535,7 +535,7 @@ interface Bind {
 
 ## その名前空間から見た IR
 
-トランスパイラに渡す IR（§4.6「その名前空間から見た IR」）は、`Program` 全体に「見る側」の情報を足したもの。単位（`docs/config.md`「単位」）と、その単位が出力する名前空間の組ごとに一つ作る。
+トランスパイラに渡す IR（§4.6「その名前空間から見た IR」）は、`Program` 全体に「見る側」の情報を足したもの。単位（`main/docs/config.md`「単位」）と、その単位が出力する名前空間の組ごとに一つ作る。
 
 ```ts
 interface View {
@@ -543,7 +543,7 @@ interface View {
   viewer: string;                 // 見る側の名前空間の FQN
   config: NamespaceConfig;        // この View の単位での viewer の設定
   files: string[];                // この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル
-                                  // （docs/config.md「in」）。Span.file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。
+                                  // （main/docs/config.md「in」）。Span.file と同じ形で、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に。
                                   // in を省いた単位なら、読み込んだすべてのファイル。
                                   // viewer の宣言のうち span.file がここにあるものが、単位の対象の宣言
   namespaces: Record<string, NamespaceConfig[]>; // 出力のあるすべての名前空間（viewer を含む）。キーは FQN、順序は辞書順。
@@ -551,14 +551,14 @@ interface View {
                                                  // トランスパイラが別の名前空間（と別の単位）の言語と出力先を知るため
   program: Program;               // 全体そのまま（各 op の signature は op 自身の名前空間から見たもの）。
                                   // ただし下の params が合成する model を、viewer の Namespace.decls の末尾に足してある
-  entries: Entry[];               // 入口ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）。入口の op の宣言順。なければ []
+  entries: Entry[];               // 入口ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）。入口の op の宣言順。なければ []
   ops: Record<string, ViewedSignature>;   // FQN → viewer から見た関数の型。すべての op について
 }
 
 interface Entry {                 // 入口の op 一つの、求めるケース
   op: string;                     // 入口の op の FQN
   normal: boolean;                // 正常の結果が、あるか（never を返す op には、ない）
-  blocked: string;                // 流れを辿れない理由（docs/check.md 同「流れ」）。辿れたなら ""。"" でなければ、sources と caught は []
+  blocked: string;                // 流れを辿れない理由（main/docs/check.md 同「流れ」）。辿れたなら ""。"" でなければ、sources と caught は []
   sources: EntrySource[];         // 例外の出どころ（同「出どころ」。順は、同「並び」）
   caught: EntrySource[];          // 受ける道（同「受ける道」）
 }
@@ -589,20 +589,20 @@ interface EntryStep {             // 差し替えに言うこと一つ
 
 interface NamespaceConfig {       // 単位 U での名前空間 N の設定
   index: number;                  // U が何番目の [[emit]] か（1 始まり）。診断のメッセージと、単位どうしを見分けるのに使う
-  language: string;               // U の言語（docs/config.md「基底と相乗り」）
+  language: string;               // U の言語（main/docs/config.md「基底と相乗り」）
   base: string;                   // U の基底のトランスパイラの名前（同上）
   out: string;                    // U の out
-  dir: string;                    // Dir(U, N)。U での N のファイルを置くディレクトリ（ルートからの相対パス。docs/config.md「単位の対象」）
+  dir: string;                    // Dir(U, N)。U での N のファイルを置くディレクトリ（ルートからの相対パス。main/docs/config.md「単位の対象」）
   transpilers: string[];          // U の transpilers（書かれた順）
-  options: Record<string, Record<string, unknown>>;   // U の options（docs/config.md「オプション」）。キーはトランスパイラの名前、
+  options: Record<string, Record<string, unknown>>;   // U の options（main/docs/config.md「オプション」）。キーはトランスパイラの名前、
                                   // 値は hozo.toml のテーブルを JSON に写したもの（整数と小数は number）。オプションを書いていないトランスパイラのキーはない。
                                   // 順序は、キーの辞書順（入れ子のテーブルも）
-  seams: Record<string, string>;  // U の継ぎ目（docs/config.md「継ぎ目」）。キーは、継ぎ目を持つデコレータの FQN、値は、それをマニフェストの seams で
+  seams: Record<string, string>;  // U の継ぎ目（main/docs/config.md「継ぎ目」）。キーは、継ぎ目を持つデコレータの FQN、値は、それをマニフェストの seams で
                                   // 宣言した U のトランスパイラの名前（一つに決まる。CFG-23）。順序は、キーの辞書順。なければ {}
 }
 
 interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
-  params: OpParam[];              // bind で埋まる位置（docs/check.md「bind」の Pos(b, O)）を取り除いた引数。
+  params: OpParam[];              // bind で埋まる位置（main/docs/check.md「bind」の Pos(b, O)）を取り除いた引数。
                                   // 位置が model のフィールドなら、そのフィールドを除いた model を
                                   // `<viewer>.<op 名>$<引数名>` の FQN（synthesizedFrom は op の FQN）で合成し、ref にする。
                                   // 位置が入れ子の model の中なら、パスのセグメントを `$` でつないだ名前（`client.deep$in$inner`）で、親を先に合成する
@@ -610,22 +610,22 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 }
 ```
 
-- `Program` 全体を渡すのは、トランスパイラが参照先（別の名前空間の型、語彙の宣言、`in` の外の宣言）を自分で探さなくて済むようにするため。何を出力するかは、基底が `View` だけから決める（Go なら `plugins/go/spec/go.hozo` の `Requirement.Targets`）。`View` のうち、相乗りが基底の形を知るのに使う項目は `docs/plugin-protocol.md`「相乗りが基底の形を知る方法」。
+- `Program` 全体を渡すのは、トランスパイラが参照先（別の名前空間の型、語彙の宣言、`in` の外の宣言）を自分で探さなくて済むようにするため。何を出力するかは、基底が `View` だけから決める（Go なら `plugins/go/spec/go.hozo` の `Requirement.Targets`）。`View` のうち、相乗りが基底の形を知るのに使う項目は `plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」。
 - `config.seams` は、仕様（`Program`）からではなく、単位のトランスパイラのマニフェストから作る。同じ名前空間でも、単位ごとに違いうる（`namespaces[N]` の要素ごとに、その単位のものを持つ）。
 - `files` は、トランスパイラが単位の対象の宣言を見分けるための最小の情報。宣言ごとの印を `Program` に足さないのは、`Program` を単位によらず同じにするため。合成した model（`<viewer>.<op 名>$<引数名>`）の `span` は元の引数のもので、op と同じファイルになる。
-- `namespaces` に入るのは、どれかの単位が出力する名前空間（`docs/config.md`「単位の対象」「in」）。同じ名前空間を複数の単位が出力していれば、値は複数の要素を持つ。`namespaces[viewer]` のうち `index` が `config.index` と同じ要素が、この View の単位のもの。別の名前空間の型の置き場（`docs/config.md`「型の置き場」）は、`namespaces[M]` の要素のうち、`index` が `config.index` と同じもの、なければ `base` が `config.base` と同じ最初のもの。
+- `namespaces` に入るのは、どれかの単位が出力する名前空間（`main/docs/config.md`「単位の対象」「in」）。同じ名前空間を複数の単位が出力していれば、値は複数の要素を持つ。`namespaces[viewer]` のうち `index` が `config.index` と同じ要素が、この View の単位のもの。別の名前空間の型の置き場（`main/docs/config.md`「型の置き場」）は、`namespaces[M]` の要素のうち、`index` が `config.index` と同じもの、なければ `base` が `config.base` と同じ最初のもの。
 - `ViewedSignature.params` と、それが合成する model（`<viewer>.<op 名>$<引数名>`）は、`bind` で埋まる位置を呼ぶ側の引数から消した形が要るトランスパイラ（別のプロセスの op を呼ぶ口を作るもの）のためのもの。Go の基底は使わない（`plugins/go/spec/go.hozo` の `Requirement.Targets`）。
-- `ops` の `Signature` は `docs/check.md`「計算」の Sig(O, viewer)。viewer が op の名前空間と同じなら `Program` の `signature` と一致する。`reads` と `pure` は viewer によらず、`Program` の `signature` と同じ値。
-- `ops` は、`export` の有無によらずすべての op を持つ。viewer が呼べる op かどうかは `Op.exported` と名前空間から分かる（`docs/check.md`「export」）。
+- `ops` の `Signature` は `main/docs/check.md`「計算」の Sig(O, viewer)。viewer が op の名前空間と同じなら `Program` の `signature` と一致する。`reads` と `pure` は viewer によらず、`Program` の `signature` と同じ値。
+- `ops` は、`export` の有無によらずすべての op を持つ。viewer が呼べる op かどうかは `Op.exported` と名前空間から分かる（`main/docs/check.md`「export」）。
 - `params` に反映する `bind` は `viewer` の名前空間の `Bind` だけ（`bind` は呼び出す側の宣言。§5.3）。
 - `viewer` が同じなら、`config`・`files`・`entries` 以外は単位によらず同じ。
-- `entries` は、単位ごとに違いうる: 単位の対象の op と、通す出力が、単位で決まる（`docs/check.md`「入口ごとの、求めるケース」の「入口」「流れ」）。`Entry`・`EntrySource`・`EntryStep` のフィールドは、どれも、省かない（値がなければ、`""` か `[]`）。
+- `entries` は、単位ごとに違いうる: 単位の対象の op と、通す出力が、単位で決まる（`main/docs/check.md`「入口ごとの、求めるケース」の「入口」「流れ」）。`Entry`・`EntrySource`・`EntryStep` のフィールドは、どれも、省かない（値がなければ、`""` か `[]`）。
 
 この節の細部は、決定 D687 が決めた。
 
 ### まとめた形
 
-プラグインへの要求（`docs/plugin-protocol.md`「emit」）は、一つの要求に、いくつもの出力を並べる（決定 D411）ので、`View` を、そのまま並べず、**出力に依らない部分**（`Spec`）と、**出力ごとの部分**（`OutputView`）に分けて送る。`View` は、この二つを合わせたもので、中身は、変わらない: トランスパイラが受け取るのは、今までどおり `View`（SDK が、合わせる）。
+プラグインへの要求（`plugins/language/docs/plugin-protocol.md`「emit」）は、一つの要求に、いくつもの出力を並べる（決定 D411）ので、`View` を、そのまま並べず、**出力に依らない部分**（`Spec`）と、**出力ごとの部分**（`OutputView`）に分けて送る。`View` は、この二つを合わせたもので、中身は、変わらない: トランスパイラが受け取るのは、今までどおり `View`（SDK が、合わせる）。
 
 ```ts
 interface Spec {                  // 出力に依らない部分。要求に、一度だけ
@@ -652,50 +652,50 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 - フィールド名はこの文書の通り（lowerCamelCase）。`kind` が判別子。読み書きの決まりは、言語の基底への約束（`plugins/language/spec/language.hozo` の `language.contracts.Base` の `JSON` と `UnionJSON`）で、IR は、そのうち、書く側を、次のとおりに絞る。
 - 省略可能（`?`）のフィールドは、値がなければキーごと省く。空の列は `[]` で出す（省かない）。`null` は、出さない（決定 D503: `Op.returns` は void なら、`Op.body` は葉なら、ほかの省略可能な項目と同じに、キーごと省く）。読む側は、`null` を、キーがないことと同じに読む。
-- 数値は JSON の number。`duration` は整数（ナノ秒）。`int` は 64 ビットの範囲に収まることを検査 LIT-1（`docs/types.md`「診断」）で保証する。
+- 数値は JSON の number。`duration` は整数（ナノ秒）。`int` は 64 ビットの範囲に収まることを検査 LIT-1（`main/docs/types.md`「診断」）で保証する。
 - 列の順序はこの文書の「原則」の通りで、同じ入力から同じバイト列になる。`ops` のキーの順序は FQN の辞書順。
-- 版の照合は `docs/plugin-protocol.md`「要求と応答」。
+- 版の照合は `plugins/language/docs/plugin-protocol.md`「要求と応答」。
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.30"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 D149）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.30"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 D149）は、0.6 の中にある。
 
-**版が覆うもの**（決定 D435）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
+**版が覆うもの**（決定 D435）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
-**今は、0.x**（決定 D467）: 1.0 は、最初に、外へ出す版が名乗る。それまでは、どの変更でも、版を上げ、hozoc とプラグインは、版を、ぴったり合わせる（`docs/plugin-protocol.md`「版の合わせ方」）。版が覆うものと、下の上げ方は、1.0 から効く。一度、作り直しが済んだ版を、未公開のまま、1.0 と名乗り（下の表の 1.0 の行）、0.24 に戻した。
+**今は、0.x**（決定 D467）: 1.0 は、最初に、外へ出す版が名乗る。それまでは、どの変更でも、版を上げ、hozoc とプラグインは、版を、ぴったり合わせる（`plugins/language/docs/plugin-protocol.md`「版の合わせ方」）。版が覆うものと、下の上げ方は、1.0 から効く。一度、作り直しが済んだ版を、未公開のまま、1.0 と名乗り（下の表の 1.0 の行）、0.24 に戻した。
 
-**上げ方**（決定 D421。1.0 から効く）: 版は「大きい版.小さい版」。足すだけの変更（項目を足す。新しい種類の値を足す。頼みごとを足す）は、小さい版を上げる。壊す変更（項目をなくす。意味を変える。プラグインが値で出力を分ける名前を変える）のときだけ、大きい版を上げ、小さい版を 0 に戻す。古いプラグインが、新しい小さい版の hozoc で動く決まり（合わせ方と、知らない項目の扱い）の持ち主は `docs/plugin-protocol.md`「版の合わせ方」。0.x の間は、どの変更でも、すべてのプラグインを、同じ版に合わせ直していた。
+**上げ方**（決定 D421。1.0 から効く）: 版は「大きい版.小さい版」。足すだけの変更（項目を足す。新しい種類の値を足す。頼みごとを足す）は、小さい版を上げる。壊す変更（項目をなくす。意味を変える。プラグインが値で出力を分ける名前を変える）のときだけ、大きい版を上げ、小さい版を 0 に戻す。古いプラグインが、新しい小さい版の hozoc で動く決まり（合わせ方と、知らない項目の扱い）の持ち主は `plugins/language/docs/plugin-protocol.md`「版の合わせ方」。0.x の間は、どの変更でも、すべてのプラグインを、同じ版に合わせ直していた。
 
 | 版 | 変わったこと |
 |---|---|
 | 0.30 | `CaseSet`（`TransitionTarget` の `from` / `to`）を、印 `kind` で見分ける形にした: `"any"` は `{ "kind": "any" }` に、ケース名の列 `["A", "B"]` は `{ "kind": "cases", "cases": ["A", "B"] }` に。IR の union は、これで、すべて、印 `kind` を持つオブジェクトで見分ける（「JSON」、決定 D832）。壊す変更 |
-| 0.29 | 核の型に、`unknown` を足した（`Type` の `core` の `name`。形を、仕様が知らない値: `docs/types.md`「型の種類」の「unknown」、決定 D520、D824）。足すだけの変更（構造と、やり取りの形は、0.28 と同じ） |
-| 0.28 | IR の JSON から、`null` をなくした: `Op.returns`（void）と `Op.body`（葉）は、値がなければ、キーごと省く（「JSON」、決定 D503）。行の範囲を、長さ二つの配列（`[159, 161]`）から、名前の付いた項目（`{ "start": 159, "end": 161 }`）にした: `coverage` の応答の `lines` の要素と、テストの対応表の `lines`（`docs/plugin-protocol.md`「coverage」「テストの対応表」、決定 D505）。インデックスの model のキーの名前に、予約語を書けるようにした（`docs/grammar.md`「model」、決定 D510。IR の形は、同じ） |
-| 0.27 | 値を置く位置に、`arm`（`ArmRef`）を足した: `val`、`assign`、`collect`、`return` の文、`Call.args` と `throw` の `args` の要素、`record` の `fields` の要素。union（`arms`）の位置に、アームの型の値を入れた所が、どのアームに入るかを持つ（`docs/types.md`「union に入れる」、決定 D484）。`View` と、やり取りの形は、0.26 と同じ |
-| 0.26 | `Type` に、リテラルの型（`kind: "literal"`）を足した。`CaseTyping.by` に、`literal` を足した（`docs/types.md`「リテラルの型」「型で決まる絞り込み」、決定 D482、D483）。`View` と、やり取りの形は、0.25 と同じ |
-| 0.25 | `Decorator.targets` に、`union`、`classify`、`decorator` を足した: `union` の宣言、`classify` の宣言、デコレータの宣言の `decorators` が、空でなくなりうる（`docs/grammar.md`「decorator の宣言」、決定 D476）。構造は、0.24 と同じ（宣言の `decorators` は、どの種類の宣言も、前から持っている）。`View` とやり取りの形も、同じ |
+| 0.29 | 核の型に、`unknown` を足した（`Type` の `core` の `name`。形を、仕様が知らない値: `main/docs/types.md`「型の種類」の「unknown」、決定 D520、D824）。足すだけの変更（構造と、やり取りの形は、0.28 と同じ） |
+| 0.28 | IR の JSON から、`null` をなくした: `Op.returns`（void）と `Op.body`（葉）は、値がなければ、キーごと省く（「JSON」、決定 D503）。行の範囲を、長さ二つの配列（`[159, 161]`）から、名前の付いた項目（`{ "start": 159, "end": 161 }`）にした: `coverage` の応答の `lines` の要素と、テストの対応表の `lines`（`plugins/language/docs/plugin-protocol.md`「coverage」「テストの対応表」、決定 D505）。インデックスの model のキーの名前に、予約語を書けるようにした（`main/docs/grammar.md`「model」、決定 D510。IR の形は、同じ） |
+| 0.27 | 値を置く位置に、`arm`（`ArmRef`）を足した: `val`、`assign`、`collect`、`return` の文、`Call.args` と `throw` の `args` の要素、`record` の `fields` の要素。union（`arms`）の位置に、アームの型の値を入れた所が、どのアームに入るかを持つ（`main/docs/types.md`「union に入れる」、決定 D484）。`View` と、やり取りの形は、0.26 と同じ |
+| 0.26 | `Type` に、リテラルの型（`kind: "literal"`）を足した。`CaseTyping.by` に、`literal` を足した（`main/docs/types.md`「リテラルの型」「型で決まる絞り込み」、決定 D482、D483）。`View` と、やり取りの形は、0.25 と同じ |
+| 0.25 | `Decorator.targets` に、`union`、`classify`、`decorator` を足した: `union` の宣言、`classify` の宣言、デコレータの宣言の `decorators` が、空でなくなりうる（`main/docs/grammar.md`「decorator の宣言」、決定 D476）。構造は、0.24 と同じ（宣言の `decorators` は、どの種類の宣言も、前から持っている）。`View` とやり取りの形も、同じ |
 | 0.24 | 版の数字を、1.0 から戻した（決定 D467）。合わせ方は、ぴったり、に戻した。1.0 と名乗っていた間に、版を上げずに入れた変更を含む: 同梱の語彙 `proc` をなくした（同 434）。語彙の名前空間を、付け直した（`page` を `browser.page` に、`localStorage` を `browser.localStorage` に、`actor`、`usecase`、`business` を `prd` の下に。同 455、462）。語彙の名前空間を、閉じた（RES-8。同 456、463）。IR の構造と、要求と応答の形は、1.0 と名乗っていた版と同じ |
-| 1.0 | （未公開のまま、名乗った版。0.24 が、置き換えた）プラグインの作り直し（`docs/requirements.md`「作り直しの段」）が済んだ版。マニフェストの `[[transpiler]]` に `interprets`（解釈するデコレータ。`docs/plugin-protocol.md`「マニフェスト」）を足した。hozoc が、設定のどのトランスパイラも解釈しないデコレータに、warning を出す（CFG-26。`docs/config.md`「解釈するトランスパイラ」、決定 D420、D432）。版の合わせ方を、ぴったりから、「大きい版が同じで、プラグインの小さい版が、hozoc 以下」に変えた（同 421）。IR の構造と、要求と応答の形は、0.23 と同じ |
-| 0.23 | やり取りの形: 語彙のプラグインへの頼みごと direction `read` を足した（`spec` を受け取り、`errors` と `warnings` を返す。`docs/plugin-protocol.md`「語彙のプラグイン」「read」、決定 D410、D416）。マニフェストの `[read]` と、`[[transpiler]]` の `requires_vocabulary`。`go-http` の診断のうち、言語に依らないものを、語彙のプラグイン `http` の HTTP-* に移した（`docs/plugin-go-http.md`「診断」の「欠番」）。IR の構造は、変えていない |
-| 0.22 | やり取りの形: プラグインの起動を、プラグインごとに一回にまとめた。`emit` の要求は、`spec`（`Spec`）と `outputs`（頼むトランスパイラの名前の並びと、`OutputView`）、応答は、出力ごと、トランスパイラごとの答えの並び（「まとめた形」、`docs/plugin-protocol.md`「emit」）。検査のための頼みごと direction `check` と、マニフェストの `[check]` をなくした（同「検査のための頼みごとを、なくしたこと」）。`coverage` の要求に `outputs`（出力の設定の並び）。起動のときに足していた環境変数 `HOZO_PROJECT_ROOT` と `HOZO_PLUGIN_DIR` をなくした（同「起動」）。`Program` の構造と、`View` の中身は、0.21 と同じ（決定 D411、D416、D421、D425） |
-| 0.21 | `View.entries`（`Entry`、`EntrySource`、`EntryStep`）を足した: 入口ごとの、求めるケースを、本体が求めて、プラグインに渡す（`docs/check.md`「入口ごとの、求めるケース」、決定 D409） |
-| 0.20 | 配線の文（`Statement`）に `try`（`Catch`）と `throw` を足した。`Match.subject` に `caught`。アームの本体の `throw` に `caught`（`throw e`）。`Classify.subject` に `exception`、`Classify.cases[]` に `exceptions` と `rest`（例外の分類）（`docs/check.md`「例外を受ける」「例外の分類」。決定 D419、D422）。`View` とやり取りの形は 0.19 のまま |
-| 0.19 | `Decorator.external` をなくし、`Decorator.outerThrows`（節 `outer throws`）と、`Decorator.entry`、`Decorator.hint`（核の印 `@entry`、`@hint`）を足した（`docs/grammar.md`「decorator の宣言」。決定 D407、D408、D420） |
-| 0.18 | `Decorator.fn` と `Decorator.body` を足した（関数に付けるデコレータ `decorator fn` と、その本体。`docs/grammar.md`「decorator の宣言」「デコレータの本体」、決定 D392〜D394）。`Callee` に `proceed` を足した（デコレータの本体の `proceed()`）。`View` とやり取りの形は 0.17 と同じ |
-| 0.17 | やり取りに、direction `coverage` を足した（`docs/plugin-protocol.md`「coverage」、決定 D380）。マニフェストの `[coverage]`。`emit` の応答の `files` のうち、名前が `hozo-tests.<トランスパイラの名前>.json` のものを、テストの対応表として読み、形を確かめる（同「テストの対応表」、PLG-4）。`Program` と `View` の構造、`emit` / `check` / `import` の要求と応答の形は、0.16 と同じ |
-| 0.16 | `RowTransition.from` をなくした: 効果の前のケースは、行の引数の型（`case`）が言う（`docs/check.md`「行の遷移」、決定 D369）。値の分類と op の分類の `match` のアームの `narrowed` の型は、いつも `case`（型を書いたケースのアームと、`else` のアームでも。`docs/types.md`「アームの中の対象の型」、同 370）。`View` とやり取りの形は 0.15 と同じ |
-| 0.15 | 標準の分類 `nullable` のケースの名前が、`Empty` / `HasItems` から、`None` / `Some` になった（`docs/check.md`「分類」の「標準の分類」、決定 D362）。変わるのは、`Match.classify` が `"nullable"` の `MatchArm.cases` と、形が `nullable` の状態を宛先にする `TransitionTarget` の `from` / `to` に載る、名前の値。構造は、0.14 と同じ。値だけの変更で版を上げるのは、基底が、この名前でアームを選ぶため: 前の版の名前を待つプラグインは、アームを見つけられない |
-| 0.14 | 型の種類 `record` をなくし、`Model.index`（インデックスの model: キーの名前、キーの型、値の型）を足した。`Record<K, V>` は、インデックスの model を宣言して、その名前（`ref`）で書く（`docs/grammar.md`「model」、`docs/types.md`「インデックスの model」） |
-| 0.13 | 核の型の名前（`Type` の `core` の `name`）: `Time` を `datetime` に、`Duration` を `duration` に替え、`date` と `time` を足した（`docs/grammar.md`「型」）。デコレータの宣言の、付ける先の並びの区切りが `,` になったこと（`docs/grammar.md`「decorator の宣言」）は、綴りだけで、`Decorator.targets` の形は、変わらない |
-| 0.12 | `Effect.throws`（効果が投げうる例外。`docs/check.md`「read と効果」）。効果の呼び出しと、運ばれた効果が、`Signature.exceptions` に例外を足しうる。`View` とやり取りの形は 0.11 と同じ |
-| 0.11 | `CaseKind.subject` が、文字列の `"never"` から、`Type` になった（対象の型で絞る `case of <型>`。`docs/grammar.md`「decorator の宣言」）。`of never` は、kind が `never` の型。`View` とやり取りの形は 0.10 と同じ |
+| 1.0 | （未公開のまま、名乗った版。0.24 が、置き換えた）プラグインの作り直し（`docs/requirements.md`「作り直しの段」）が済んだ版。マニフェストの `[[transpiler]]` に `interprets`（解釈するデコレータ。`plugins/language/docs/plugin-protocol.md`「マニフェスト」）を足した。hozoc が、設定のどのトランスパイラも解釈しないデコレータに、warning を出す（CFG-26。`main/docs/config.md`「解釈するトランスパイラ」、決定 D420、D432）。版の合わせ方を、ぴったりから、「大きい版が同じで、プラグインの小さい版が、hozoc 以下」に変えた（同 421）。IR の構造と、要求と応答の形は、0.23 と同じ |
+| 0.23 | やり取りの形: 語彙のプラグインへの頼みごと direction `read` を足した（`spec` を受け取り、`errors` と `warnings` を返す。`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」、決定 D410、D416）。マニフェストの `[read]` と、`[[transpiler]]` の `requires_vocabulary`。`go-http` の診断のうち、言語に依らないものを、語彙のプラグイン `http` の HTTP-* に移した（`plugins/go-http/docs/plugin-go-http.md`「診断」の「欠番」）。IR の構造は、変えていない |
+| 0.22 | やり取りの形: プラグインの起動を、プラグインごとに一回にまとめた。`emit` の要求は、`spec`（`Spec`）と `outputs`（頼むトランスパイラの名前の並びと、`OutputView`）、応答は、出力ごと、トランスパイラごとの答えの並び（「まとめた形」、`plugins/language/docs/plugin-protocol.md`「emit」）。検査のための頼みごと direction `check` と、マニフェストの `[check]` をなくした（同「検査のための頼みごとを、なくしたこと」）。`coverage` の要求に `outputs`（出力の設定の並び）。起動のときに足していた環境変数 `HOZO_PROJECT_ROOT` と `HOZO_PLUGIN_DIR` をなくした（同「起動」）。`Program` の構造と、`View` の中身は、0.21 と同じ（決定 D411、D416、D421、D425） |
+| 0.21 | `View.entries`（`Entry`、`EntrySource`、`EntryStep`）を足した: 入口ごとの、求めるケースを、本体が求めて、プラグインに渡す（`main/docs/check.md`「入口ごとの、求めるケース」、決定 D409） |
+| 0.20 | 配線の文（`Statement`）に `try`（`Catch`）と `throw` を足した。`Match.subject` に `caught`。アームの本体の `throw` に `caught`（`throw e`）。`Classify.subject` に `exception`、`Classify.cases[]` に `exceptions` と `rest`（例外の分類）（`main/docs/check.md`「例外を受ける」「例外の分類」。決定 D419、D422）。`View` とやり取りの形は 0.19 のまま |
+| 0.19 | `Decorator.external` をなくし、`Decorator.outerThrows`（節 `outer throws`）と、`Decorator.entry`、`Decorator.hint`（核の印 `@entry`、`@hint`）を足した（`main/docs/grammar.md`「decorator の宣言」。決定 D407、D408、D420） |
+| 0.18 | `Decorator.fn` と `Decorator.body` を足した（関数に付けるデコレータ `decorator fn` と、その本体。`main/docs/grammar.md`「decorator の宣言」「デコレータの本体」、決定 D392〜D394）。`Callee` に `proceed` を足した（デコレータの本体の `proceed()`）。`View` とやり取りの形は 0.17 と同じ |
+| 0.17 | やり取りに、direction `coverage` を足した（`plugins/language/docs/plugin-protocol.md`「coverage」、決定 D380）。マニフェストの `[coverage]`。`emit` の応答の `files` のうち、名前が `hozo-tests.<トランスパイラの名前>.json` のものを、テストの対応表として読み、形を確かめる（同「テストの対応表」、PLG-4）。`Program` と `View` の構造、`emit` / `check` / `import` の要求と応答の形は、0.16 と同じ |
+| 0.16 | `RowTransition.from` をなくした: 効果の前のケースは、行の引数の型（`case`）が言う（`main/docs/check.md`「行の遷移」、決定 D369）。値の分類と op の分類の `match` のアームの `narrowed` の型は、いつも `case`（型を書いたケースのアームと、`else` のアームでも。`main/docs/types.md`「アームの中の対象の型」、同 370）。`View` とやり取りの形は 0.15 と同じ |
+| 0.15 | 標準の分類 `nullable` のケースの名前が、`Empty` / `HasItems` から、`None` / `Some` になった（`main/docs/check.md`「分類」の「標準の分類」、決定 D362）。変わるのは、`Match.classify` が `"nullable"` の `MatchArm.cases` と、形が `nullable` の状態を宛先にする `TransitionTarget` の `from` / `to` に載る、名前の値。構造は、0.14 と同じ。値だけの変更で版を上げるのは、基底が、この名前でアームを選ぶため: 前の版の名前を待つプラグインは、アームを見つけられない |
+| 0.14 | 型の種類 `record` をなくし、`Model.index`（インデックスの model: キーの名前、キーの型、値の型）を足した。`Record<K, V>` は、インデックスの model を宣言して、その名前（`ref`）で書く（`main/docs/grammar.md`「model」、`main/docs/types.md`「インデックスの model」） |
+| 0.13 | 核の型の名前（`Type` の `core` の `name`）: `Time` を `datetime` に、`Duration` を `duration` に替え、`date` と `time` を足した（`main/docs/grammar.md`「型」）。デコレータの宣言の、付ける先の並びの区切りが `,` になったこと（`main/docs/grammar.md`「decorator の宣言」）は、綴りだけで、`Decorator.targets` の形は、変わらない |
+| 0.12 | `Effect.throws`（効果が投げうる例外。`main/docs/check.md`「read と効果」）。効果の呼び出しと、運ばれた効果が、`Signature.exceptions` に例外を足しうる。`View` とやり取りの形は 0.11 と同じ |
+| 0.11 | `CaseKind.subject` が、文字列の `"never"` から、`Type` になった（対象の型で絞る `case of <型>`。`main/docs/grammar.md`「decorator の宣言」）。`of never` は、kind が `never` の型。`View` とやり取りの形は 0.10 と同じ |
 | 0.10 | 配線の文（`Statement`）: `const` をやめて `val`（`type`、`collected`。`expr` は省ける）。`assign`、`collect`、`disjoint`（`Arm`）、`for`。`Classify.cases[].decorators`。`Classify.decidedBy` に `none`（対象のない分類。`subject` の `type` が `never`）。`Decorator.targets` に `case` と、`Decorator.caseTargets`（`CaseKind`）。`ParamType` の `any` の `of` に `case` と、`case`（`CaseKind`）。`ArgValue` に `case`。`View` とやり取りの形は 0.9 と同じ |
-| 0.9 | `Effect.row`（`RowTransition`: 行の遷移。`docs/check.md`「行の遷移」）。`CaseTyping.by` に `none`（ない側のケース `対象 as none`。同「ない側のケース」）。`Classify.absent`。述語で決まる分類（`decidedBy` が `predicate`）が、述語を持たないケース（`absent` のケース）を持ちうる。`View` とやり取りの形は 0.8 と同じ |
-| 0.8 | `Classify.hasDefault`、`Classify.defaultDescription`、`Classify.fromCondition` をなくした（分類を閉じた。`docs/check.md`「閉じた分類」）。`MatchArm.cases` は、いつもケース名の列（`"default"` をなくした）。`MatchArm.else`（`else` のアーム。`cases` は、それが受けるケース）。`View` とやり取りの形は 0.7 と同じ |
-| 0.7 | `CaseTyping.by` に `else`（残りのケース `対象 as else`。`docs/check.md`「残りのケース」）。そのときの `CaseTyping.type` は、書いた型ではなく、そのケースでの対象の型（`docs/types.md`「残りのケースでの対象の型」）。残りのケースは `Classify.cases` に入り、`hasDefault` には数えない。`View` とやり取りの形は 0.6 と同じ |
+| 0.9 | `Effect.row`（`RowTransition`: 行の遷移。`main/docs/check.md`「行の遷移」）。`CaseTyping.by` に `none`（ない側のケース `対象 as none`。同「ない側のケース」）。`Classify.absent`。述語で決まる分類（`decidedBy` が `predicate`）が、述語を持たないケース（`absent` のケース）を持ちうる。`View` とやり取りの形は 0.8 と同じ |
+| 0.8 | `Classify.hasDefault`、`Classify.defaultDescription`、`Classify.fromCondition` をなくした（分類を閉じた。`main/docs/check.md`「閉じた分類」）。`MatchArm.cases` は、いつもケース名の列（`"default"` をなくした）。`MatchArm.else`（`else` のアーム。`cases` は、それが受けるケース）。`View` とやり取りの形は 0.7 と同じ |
+| 0.7 | `CaseTyping.by` に `else`（残りのケース `対象 as else`。`main/docs/check.md`「残りのケース」）。そのときの `CaseTyping.type` は、書いた型ではなく、そのケースでの対象の型（`main/docs/types.md`「残りのケースでの対象の型」）。残りのケースは `Classify.cases` に入り、`hasDefault` には数えない。`View` とやり取りの形は 0.6 と同じ |
 | 0.6 | 宣言の種類 `read`（`Read`: `params`、`returns`、`state`）。`Exception.value` をやめて `Exception.params`（例外のその場の model `<例外の FQN>.Value` は、もう合成しない）。`Effect.params`。`Call.op` をやめて `Call.callee`（`op` / `read` / `effect`）。`Match.arms[].body` の `throw` に `args`。`Decorator.targets` に `read`。`Decorator.repeatable`（同じデコレータの `Application` が、一つの宣言に複数並びうる）。`reads` と `effects` の要素が、文字列（FQN）から `ReadRef` / `EffectRef` に変わった: `Op.reads`、`Op.effects`、`Op.carried`、`Decorator.reads`、`Decorator.effects`、`Signature.effects`、`Signature.relations[].effect`、`Signature.successEffects[].effect`。`Signature.reads` は、基底の状態の FQN の列のまま。葉の op の `Op.reads` / `Op.effects` は、いつも空になった（STATE-5）。`View` とやり取りの形は 0.5 と同じ |
-| 0.5 | `Decorator.targets` に `effect`（効果の宣言の `decorators` が空でなくなりうる）。`Decorator.reads`、`Decorator.effects`。`Param.rest` と、残りの引数の `Arg`（`list`）。`Op.carried`。`Signature.reads` / `Signature.effects` が、デコレータが運ぶものを含む。`Field.default` をなくした（フィールドの既定値を、言語からなくした。`docs/grammar.md`「決めたこと」）。`View` とやり取りの形は 0.4 と同じ |
-| 0.4 | `NamespaceConfig` に `index`、`base`、`options`、`seams`。`View.files` に語彙のファイル。`Program` の構造は 0.3 と同じ。`emit` の応答から `select` をなくした（`docs/plugin-protocol.md`「選択をなくしたこと」） |
+| 0.5 | `Decorator.targets` に `effect`（効果の宣言の `decorators` が空でなくなりうる）。`Decorator.reads`、`Decorator.effects`。`Param.rest` と、残りの引数の `Arg`（`list`）。`Op.carried`。`Signature.reads` / `Signature.effects` が、デコレータが運ぶものを含む。`Field.default` をなくした（フィールドの既定値を、言語からなくした。`main/docs/grammar.md`「決めたこと」）。`View` とやり取りの形は 0.4 と同じ |
+| 0.4 | `NamespaceConfig` に `index`、`base`、`options`、`seams`。`View.files` に語彙のファイル。`Program` の構造は 0.3 と同じ。`emit` の応答から `select` をなくした（`plugins/language/docs/plugin-protocol.md`「選択をなくしたこと」） |
 | 0.3 | `Type` に `never`。`Model.derivedFrom` をやめて `Model.extends`。`State.type`。`Classify.subject` に `op`、`cases[].as`、`decidedBy`。`Op.exported`、`Op.reads`。`Signature.reads`、`Signature.pure`。`Atom` に `state`。`Match.subject` の `state` をやめる（`value` の `atom` が `state`）。`Match.arms[].body` に `atom` と `throw`、`Match.arms[].narrowed` |
 
 この節の細部は、決定 D589、D595、D755、D761、D775 が決めた。

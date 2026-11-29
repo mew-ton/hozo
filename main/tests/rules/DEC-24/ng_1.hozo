@@ -1,4 +1,4 @@
-// DEC-24（docs/check.md「デコレータ」）: 本体のあるデコレータを、別の名前空間の op に付けていて、本体が、
+// DEC-24（main/docs/check.md「デコレータ」）: 本体のあるデコレータを、別の名前空間の op に付けていて、本体が、
 // その名前空間の配線からは呼べないもの（export のない op、read、効果）に触れている
 namespace a {
   state log: list<string>;

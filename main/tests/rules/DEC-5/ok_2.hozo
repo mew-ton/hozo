@@ -1,4 +1,4 @@
-// DEC-5（docs/check.md「デコレータ」）: F が空なら起きない
+// DEC-5（main/docs/check.md「デコレータ」）: F が空なら起きない
 namespace a {
   exception E;
   decorator fn recoverE(): catches E recovers;

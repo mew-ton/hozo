@@ -1,4 +1,4 @@
-// Package diag は診断の構造、並べ替え、text と JSON の表示を持つ（docs/diagnostics.md）。
+// Package diag は診断の構造、並べ替え、text と JSON の表示を持つ（main/docs/diagnostics.md）。
 package diag
 
 import (
@@ -9,7 +9,7 @@ import (
 type Severity int
 
 const (
-	// Error は誤り。一つでもあれば hozoc build --no-emit は失敗する（docs/diagnostics.md「終了コード」）。
+	// Error は誤り。一つでもあれば hozoc build --no-emit は失敗する（main/docs/diagnostics.md「終了コード」）。
 	Error Severity = iota
 	// Warning は警告。
 	Warning
@@ -31,7 +31,7 @@ func (s Severity) MarshalText() ([]byte, error) {
 	return []byte(s.String()), nil
 }
 
-// Diagnostic は一件の診断（docs/diagnostics.md「構造」）。
+// Diagnostic は一件の診断（main/docs/diagnostics.md「構造」）。
 type Diagnostic struct {
 	Severity Severity
 	// Code は規則の ID（"REL-4"、"RES-1"、"SYNTAX"、"PLUGIN"）。

@@ -4,7 +4,7 @@
 namespace hozo.diagnostics {
   /** トランスパイラ go-sqlite が返す診断（plugins/go-sqlite/spec/go-sqlite.hozo） */
   classify GoSqlite of never {
-    // docs/plugin-go-sqlite.md「診断」が説明する規則
+    // plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」が説明する規則
 
     /**
      * GOSQL-3: 表の model に、どのしまい方でも列にできない型のフィールドがある（union と、union を中に持つ型）。位置は model
@@ -65,7 +65,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-5: 欠番。状態の単位のメソッドの名前が、`go-sqlite` の型のフィールド `db` と当たること（op `db`）。起きない条件だったので、`go-sqlite` を実装したときになくした（メソッドの名前は op 名の先頭を大文字にした `Db` で、フィールド `db` とは別の名前）
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」
      */
     @retired
     GOSQL_5;
@@ -73,7 +73,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-1: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired(Db.DB_1)
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -82,7 +82,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-2: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -91,7 +91,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-7: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -100,7 +100,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-8: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -109,7 +109,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-9: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -118,7 +118,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-10: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -127,7 +127,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-11: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -136,7 +136,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-12: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -145,7 +145,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-13: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -154,7 +154,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-15: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -163,7 +163,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-20: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -172,7 +172,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-22: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -181,7 +181,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-24: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -190,7 +190,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-25: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -199,7 +199,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-26: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -208,7 +208,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-28: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -217,7 +217,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-30: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -226,7 +226,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-31: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -235,7 +235,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-32: 欠番（GOSQL-1、GOSQL-2、GOSQL-7〜GOSQL-13、GOSQL-15、GOSQL-20、GOSQL-22、GOSQL-24〜GOSQL-26、GOSQL-28、GOSQL-30〜GOSQL-32 を、まとめて、なくした）。`go-sqlite` が返していた、`db` の語彙の、デコレータと宣言の整合の検査（19 個）。言語にも保存先にも依らないので、語彙のプラグイン `db` に移した（決定 D410）ときになくなった。行き先（DB-1〜DB-19）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -244,7 +244,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-14: 欠番（GOSQL-14、GOSQL-18、GOSQL-19、GOSQL-21、GOSQL-23 を、まとめて、なくした）。`db` の語彙の、op の中身を言うデコレータ（`@db.reads`、`@db.effects`）、`@db.nullable`、デコレータの引数の表についての規則。`db` の語彙を、`read` と効果の宣言から中身を作る形にした（決定 D134〜D137）ときになくなった
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision100.D134, hozo.decisions.Decision100.D137)
@@ -253,7 +253,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-18: 欠番（GOSQL-14、GOSQL-18、GOSQL-19、GOSQL-21、GOSQL-23 を、まとめて、なくした）。`db` の語彙の、op の中身を言うデコレータ（`@db.reads`、`@db.effects`）、`@db.nullable`、デコレータの引数の表についての規則。`db` の語彙を、`read` と効果の宣言から中身を作る形にした（決定 D134〜D137）ときになくなった
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision100.D134, hozo.decisions.Decision100.D137)
@@ -262,7 +262,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-19: 欠番（GOSQL-14、GOSQL-18、GOSQL-19、GOSQL-21、GOSQL-23 を、まとめて、なくした）。`db` の語彙の、op の中身を言うデコレータ（`@db.reads`、`@db.effects`）、`@db.nullable`、デコレータの引数の表についての規則。`db` の語彙を、`read` と効果の宣言から中身を作る形にした（決定 D134〜D137）ときになくなった
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision100.D134, hozo.decisions.Decision100.D137)
@@ -271,7 +271,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-21: 欠番（GOSQL-14、GOSQL-18、GOSQL-19、GOSQL-21、GOSQL-23 を、まとめて、なくした）。`db` の語彙の、op の中身を言うデコレータ（`@db.reads`、`@db.effects`）、`@db.nullable`、デコレータの引数の表についての規則。`db` の語彙を、`read` と効果の宣言から中身を作る形にした（決定 D134〜D137）ときになくなった
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision100.D134, hozo.decisions.Decision100.D137)
@@ -280,7 +280,7 @@ namespace hozo.diagnostics {
     /**
      * GOSQL-23: 欠番（GOSQL-14、GOSQL-18、GOSQL-19、GOSQL-21、GOSQL-23 を、まとめて、なくした）。`db` の語彙の、op の中身を言うデコレータ（`@db.reads`、`@db.effects`）、`@db.nullable`、デコレータの引数の表についての規則。`db` の語彙を、`read` と効果の宣言から中身を作る形にした（決定 D134〜D137）ときになくなった
      *
-     * 経緯のある所: docs/plugin-go-sqlite.md「診断」
+     * 経緯のある所: plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.Decision100.D134, hozo.decisions.Decision100.D137)

@@ -1,4 +1,4 @@
-// 残りの引数に渡した値は、一つずつ、残りの引数の ParamType で受ける（docs/types.md「デコレータの引数」）: `any effect on s.op` の
+// 残りの引数に渡した値は、一つずつ、残りの引数の ParamType で受ける（main/docs/types.md「デコレータの引数」）: `any effect on s.op` の
 // 照合（DEC-7）、型で受ける値（TYPE-4）、any の引数にリストやリテラルは渡せない（TYPE-4）
 namespace a {
   state rows: list<string>;

@@ -16,7 +16,7 @@ type Requirements interface {
 	// 1. `@valid.*` が付いた scalar。
 	// 2. 元の型（`Scalar.base`）が、`Validate` を持つ scalar である scalar。
 	// 3. `@valid.*` が付いたフィールドを持つ model。
-	// 4. `Validate` を持つ型を、フィールドの型に持つ model。フィールドの型は、`optional`、`array` と、インデックスの model（`docs/types.md`「インデックスの model」）の値を通して見る（`T?`、`T[]`、`model Items { [name: string]: T; }` の `Items`）。インデックスの model そのものは、`Validate` を持たない: 値を回すのは、それをフィールドの型に持つ model。
+	// 4. `Validate` を持つ型を、フィールドの型に持つ model。フィールドの型は、`optional`、`array` と、インデックスの model（`main/docs/types.md`「インデックスの model」）の値を通して見る（`T?`、`T[]`、`model Items { [name: string]: T; }` の `Items`）。インデックスの model そのものは、`Validate` を持たない: 値を回すのは、それをフィールドの型に持つ model。
 	// 5. union（`arms`）を、フィールドの型（4 と同じに、通して見たもの）に持つ model で、その union のアームの型のどれかが、`Validate` を持つ型への `ref` であるもの。
 	//
 	// - 継承した model は、展開済みのフィールド（受け継いだデコレータを含む）で判定する。受け継いだ制約は外せない。
@@ -27,7 +27,7 @@ type Requirements interface {
 	//
 	// - アームの型が、`ref` でなく（`optional`、`array`）、または、インデックスの model か、別の union への `ref` で、その中（4 と同じに、通して見たもの。union なら、そのアームも）に `Validate` を持つ型があれば、GOVALID-4（その形のアームを、確かめる形が、まだない）。
 	// - 結果の型にも出る（入力にしか使わない型かどうかは見ない）。
-	// - その場で書いた model（union のアームの `{ … }`。`docs/ir.md`「正規化」）は、普通の model として数える。例外は、その場の model を持たない: 運ぶ値は、引数（`docs/grammar.md`「exception / effect / read」）。`View` が見る側のために合成した model（`plugins/go/spec/go.hozo` の `Requirement.Targets`）は、Go の型にならないので、数えない。
+	// - その場で書いた model（union のアームの `{ … }`。`plugins/language/docs/ir.md`「正規化」）は、普通の model として数える。例外は、その場の model を持たない: 運ぶ値は、引数（`main/docs/grammar.md`「exception / effect / read」）。`View` が見る側のために合成した model（`plugins/go/spec/go.hozo` の `Requirement.Targets`）は、Go の型にならないので、数えない。
 	//
 	// このケースの細部は、決定 D602 が決めた。
 	// 指している設計: なし
@@ -39,7 +39,7 @@ type Requirements interface {
 	// - メソッドは、宣言順に、型ごとに一つ: `func (v <Scalar>) Validate() error`、`func (m <Model>) Validate() error`。値のレシーバ。入口のパッケージの別名からも、そのまま呼べる。
 	// - N の union（`arms`）の、包む型のアーム（`plugins/go/spec/go.hozo` の `Requirement.Types` の「union」）で、アームの型が `Validate` を持つ型への `ref` のものには、union の宣言の位置に、アームの順で、`func (v <Union><アーム名>) Validate() error { return v.Value.Validate() }` を出す（コメントは `// Validate は union <FQN> のアーム <名前>（<型>）の制約を確かめる。違反がなければ nil。`）。
 	// - 違反は `*runtime.ValidationError`（`Requirement.Violations`）で返す。違反がなければ `nil`。違反は、確かめた順にすべて集める（最初の一つで止めない）。
-	// - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の置き場（`docs/config.md`「型の置き場」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていなければ GOVALID-3（黙って確かめずに済ませない）。scalar の元の型（`Requirement.Scalars`）が、別の名前空間の scalar のときも同じ。
+	// - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の置き場（`main/docs/config.md`「型の置き場」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていなければ GOVALID-3（黙って確かめずに済ませない）。scalar の元の型（`Requirement.Scalars`）が、別の名前空間の scalar のときも同じ。
 	// - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.Violations`）と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.Models`）の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
 	// - メソッドの中の局所の名前（レシーバ `v` / `m`、違反を集める `violations`）が、このファイルが import するパッケージの名前（元の scalar の名前空間のパッケージ）と当たれば、局所の名前の方の末尾に `_` を足す（`plugins/go/spec/go.hozo` の `Requirement.Names` の「局所の名前」と同じ扱い）。
 	// 指している設計: なし
@@ -106,7 +106,7 @@ type Requirements interface {
 	Models(t *testing.T)
 	// Conditions は、要求 hozo.govalid.Requirement.Conditions: 制約の条件の、Go の式。
 	//
-	// どの制約が、何に付けられるかの持ち主は `docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
+	// どの制約が、何に付けられるかの持ち主は `plugins/valid/docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
 	//
 	// | `valid` | 条件（違反のとき真） | 元の型 |
 	// |---|---|---|
@@ -117,9 +117,9 @@ type Requirements interface {
 	// | `pattern(regex)` | `!validPattern….MatchString(string(<値>))`（標準ライブラリの `regexp`。文法は RE2） | `string` |
 	// | `format(name)` | `!runtime.CheckFormat("<name>", string(<値>))`（`Requirement.Violations`） | `string` |
 	//
-	// - 「元の型」は、`docs/plugin-valid.md`「制約」の言うもの。
+	// - 「元の型」は、`plugins/valid/docs/plugin-valid.md`「制約」の言うもの。
 	// - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.Passes` の表のもの。
-	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない。使われていれば GOVALID-5。`valid` は、語彙の名前空間なので、仕様からは、足せない（docs/vocab.md「語彙の名前空間」。RES-8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 D463）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
+	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない。使われていれば GOVALID-5。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES-8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 D463）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
 	// 指している設計: なし
 	Conditions(t *testing.T)
 	// Violations は、要求 hozo.govalid.Requirement.Violations: 違反の形。
@@ -146,10 +146,10 @@ type Requirements interface {
 	// | `pattern(regex)` | 元の型が `string` | 正規表現 `regex` が、値のどこかに当たる（値の全体に当てるなら、`^` と `$` を書く） | `pattern` |
 	// | `format(name)` | 元の型が `string` | 名前 `name` の形式（Constraint.Formats）の文字列 | `format` |
 	//
-	// 「元の型」と、制約を付けられる先の検査（VALID-1、VALID-2、VALID-3）の持ち主は `docs/plugin-valid.md`「制約」。
+	// 「元の型」と、制約を付けられる先の検査（VALID-1、VALID-2、VALID-3）の持ち主は `plugins/valid/docs/plugin-valid.md`「制約」。
 	//
 	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
-	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`docs/plugin-valid.md`「制約」）。
+	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/docs/plugin-valid.md`「制約」）。
 	// - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
 	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。
 	// - 一つの先に付けた制約は、値が、すべてを通らなければならない。

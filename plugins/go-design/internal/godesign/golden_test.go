@@ -15,10 +15,10 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは docs/plugin-go-design.md のテスト: テストのパッケージの design.go の中身（ゴールデン）と、生成した口を、一時のモジュールで
+// このファイルは plugins/go-design/docs/plugin-go-design.md のテスト: テストのパッケージの design.go の中身（ゴールデン）と、生成した口を、一時のモジュールで
 // 動かしたときの振る舞いと、診断（GODESIGN-*）と、warning。入力と、ゴールデンの比べ方は fixtures_test.go。
 
-// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる docs/plugin-go-design.md の見出し。
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-design/docs/plugin-go-design.md の見出し。
 var goldenFixtures = []struct {
 	name   string
 	covers string
@@ -401,7 +401,7 @@ func TestDiagnosticCodes(t *testing.T) {
 	}
 }
 
-// TestDiagnostics は docs/plugin-go-design.md「診断」の GODESIGN-1〜GODESIGN-7: 診断のコード・位置・メッセージがゴールデンと同じで、
+// TestDiagnostics は plugins/go-design/docs/plugin-go-design.md「診断」の GODESIGN-1〜GODESIGN-7: 診断のコード・位置・メッセージがゴールデンと同じで、
 // 診断を返した出力がファイルも warning も返さないこと（emitViews が確かめる）。
 func TestDiagnostics(t *testing.T) {
 	for _, fx := range diagnosticFixtures {
@@ -499,7 +499,7 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// unitTargets は、hozo.godesign.Requirement.Targets: フローは、単位の対象の op（View.files にあるファイルの op。docs/config.md「in」）だけ。
+// unitTargets は、hozo.godesign.Requirement.Targets: フローは、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）だけ。
 // 単位の対象でない op は、@prd.business.flow が付いていても、フローにならない。
 func unitTargets(t *testing.T) {
 	var flows *ir.View
@@ -548,7 +548,7 @@ func TestBrokenView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （docs/plugin-protocol.md「emit」）。import は持たない。
+// （plugins/language/docs/plugin-protocol.md「emit」）。import は持たない。
 func TestHandler(t *testing.T) {
 	var view *ir.View
 	for _, v := range loadViews(t, "flows") {

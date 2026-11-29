@@ -4,7 +4,7 @@ package plugin
 
 import "github.com/mew-ton/hozo/plugins/language/go/plugin/types"
 
-// Manifest はマニフェスト。省ける鍵（wasm、vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（docs/plugin-protocol.md「マニフェスト」）
+// Manifest はマニフェスト。省ける鍵（wasm、vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（plugins/language/docs/plugin-protocol.md「マニフェスト」）
 type Manifest = types.Manifest
 
 // Transpiler は model language.plugin.Transpiler。

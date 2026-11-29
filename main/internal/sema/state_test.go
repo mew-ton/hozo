@@ -9,7 +9,7 @@ import (
 )
 
 // 状態を分類で表す決定（決定 S1〜S5）の、解決と正規化。
-// 期待値は docs/ir.md「state / exception / effect」「classify」「配線」と docs/check.md「状態の形」から。
+// 期待値は plugins/language/docs/ir.md「state / exception / effect」「classify」「配線」と main/docs/check.md「状態の形」から。
 
 const stateSource = `
 namespace shop {
@@ -94,7 +94,7 @@ func jsonEq(t *testing.T, name string, got, want any) {
 	}
 }
 
-// TestStateShapes は docs/ir.md「state / exception / effect」の State.shape: 三つの形。
+// TestStateShapes は plugins/language/docs/ir.md「state / exception / effect」の State.shape: 三つの形。
 func TestStateShapes(t *testing.T) {
 	p := analyzeState(t)
 	for name, want := range map[string]ir.StateShape{
@@ -139,7 +139,7 @@ namespace a {
 	jsonEq(t, "rows", []any{rows.Shape, rows.Element}, []any{ir.StateNullable, ir.Array(ir.String())})
 }
 
-// TestClassifySubject は docs/ir.md「classify」の subject: 型一つなら type、状態なら states（書かれた順）。
+// TestClassifySubject は plugins/language/docs/ir.md「classify」の subject: 型一つなら type、状態なら states（書かれた順）。
 func TestClassifySubject(t *testing.T) {
 	p := analyzeState(t)
 	jsonEq(t, "値の分類", ir.Must[ir.Classify](p.Lookup("shop.LineKind")).Subject, ir.TypeSubject{Type: ir.Ref("shop.Line")})
@@ -190,7 +190,7 @@ namespace a {
 	jsonEq(t, "Twice", ir.Must[ir.Classify](res.Program.Lookup("a.Twice")).Subject, ir.StatesSubject{States: []string{"a.x"}})
 }
 
-// TestEffectTargets は docs/ir.md「state / exception / effect」の Effect.target と、docs/check.md「状態の形」の
+// TestEffectTargets は plugins/language/docs/ir.md「state / exception / effect」の Effect.target と、main/docs/check.md「状態の形」の
 // 「効果が書き込む状態」（Effect.writes）。
 func TestEffectTargets(t *testing.T) {
 	p := analyzeState(t)
@@ -245,7 +245,7 @@ namespace a {
 	}
 }
 
-// TestStandardCaseNames は、標準の分類のケースの名前が、形ごとに違うこと（docs/check.md「分類」の「標準の分類」）: list は
+// TestStandardCaseNames は、標準の分類のケースの名前が、形ごとに違うこと（main/docs/check.md「分類」の「標準の分類」）: list は
 // Empty / HasItems、nullable は None / Some。形に合わない名前を書けば、アームは MATCH-2、状態の遷移は STATE-4 で、
 // メッセージが、その形のケースを並べる。
 func TestStandardCaseNames(t *testing.T) {
@@ -310,7 +310,7 @@ namespace a {
 	jsonEq(t, "badCase の writes", bad.Writes, []string{"a.items"})
 }
 
-// TestMatchSubjects は docs/ir.md「配線」の Match.subject の形と、Match.classify（標準の分類なら "list" か "nullable"）。
+// TestMatchSubjects は plugins/language/docs/ir.md「配線」の Match.subject の形と、Match.classify（標準の分類なら "list" か "nullable"）。
 // 状態を名前で書いた対象は、value の atom が state。
 func TestMatchSubjects(t *testing.T) {
 	p := analyzeState(t)
@@ -363,7 +363,7 @@ func TestMatchSubjects(t *testing.T) {
 		t.Errorf("二つに分かれる状態の分類での match の classify = %q", byCondition.Classify)
 	}
 
-	// 読み戻しても同じ（docs/ir.md「JSON」）
+	// 読み戻しても同じ（plugins/language/docs/ir.md「JSON」）
 	b, err := ir.Marshal(p)
 	if err != nil {
 		t.Fatal(err)
@@ -397,7 +397,7 @@ namespace a {
 	hasRef(t, res, fs, "a.hozo:8:35 case a.Phase.Busy")
 }
 
-// TestMatchStateTyping は docs/types.md「match の型」: 状態を対象にした match の型は、値の match と同じ決め方。
+// TestMatchStateTyping は main/docs/types.md「match の型」: 状態を対象にした match の型は、値の match と同じ決め方。
 // 対象と関係のない引数は、そのままの型で照合する（TYPE-4）。
 func TestMatchStateTyping(t *testing.T) {
 	runAnnotated(t, project{"a.hozo": `
@@ -449,7 +449,7 @@ namespace a {
 }`}, false)
 }
 
-// TestEffectOnAcceptsOnlyBuiltin は docs/types.md「デコレータの引数」の `any effect on s.op`: 宛先が組み込みの効果
+// TestEffectOnAcceptsOnlyBuiltin は main/docs/types.md「デコレータの引数」の `any effect on s.op`: 宛先が組み込みの効果
 // { state: s, operation: op } の効果だけが満たす。
 func TestEffectOnAcceptsOnlyBuiltin(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
@@ -492,7 +492,7 @@ namespace a {
 }
 
 // TestClassifySubjectUnresolved は、対象の名前が見つからないときは CLS-3 ではなく RES-1 になること
-// （状態か型かが決まらない。docs/resolve.md「手続き」1.7）。
+// （状態か型かが決まらない。main/docs/resolve.md「手続き」1.7）。
 func TestClassifySubjectUnresolved(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
 namespace a {
