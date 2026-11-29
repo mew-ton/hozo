@@ -37,6 +37,7 @@ internal/app/          hozoc の葉の op と状態の単位の実装と表示
 internal/lsp/          言語サーバー（jsonrpc/ は JSON-RPC、protocol/ は LSP の型のうち使うもの）
 internal/gen/hozo/compiler/    spec/cli.hozo からの生成物（名前空間 hozo.compiler: ユースケース）: 入口のパッケージ（go）。inner/ は内側のパッケージ（go）、types/ は型のパッケージ（go）、compilertest/ はテストのパッケージ（go）
 internal/gen/hozo/cli/         spec/cli.hozo からの生成物（名前空間 hozo.cli: コマンドの行）: 入口のパッケージ（go）。inner/ は内側のパッケージ（go）、types/ は型のパッケージ（go と go-valid）、clitest/ はテストのパッケージ（go）、cli/ は go-cli の出力
+internal/gen/hozo/lsp/server/  spec/lsp.hozo からの生成物（名前空間 hozo.lsp.server: 言語サーバー自身の要求）: servertest/ は、要求ごとの、テストの入れ物の口（go-design）
 internal/tools/        生成の道具: irschema/ と tmgrammar/（go generate）、selfgen/（make generate）
 plugins/<name>/        プラグイン。一つのディレクトリが、一つの WASM（main パッケージをビルドした plugin.wasm。リポジトリには入れない）と hozo-plugin.toml（提供するトランスパイラの一覧を持つ）
 plugins/go/            Go の基底のプラグイン（main。中身は internal/gobase/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go.hozo: go 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ gobasetest の、要求のテストの入れ物の口）
@@ -102,6 +103,8 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `internal/gen/hozo/cli/types` | `internal/gen/hozo/compiler/types`、`runtime` |
 | `internal/gen/hozo/cli/clitest` | `internal/gen/hozo/cli`、`internal/gen/hozo/compiler`、`internal/gen/hozo/compiler/compilertest` |
 | `internal/gen/hozo/cli/cli` | `internal/gen/hozo/cli`、`internal/gen/hozo/compiler/types`、`runtime` |
+| `internal/gen/hozo/lsp/server` | — |
+| `internal/gen/hozo/lsp/server/servertest` | — |
 | `internal/tools/irschema` | `ir`、`plugin` |
 | `internal/tools/tmgrammar` | `internal/syntax/token` |
 | `internal/tools/selfgen` | — |
@@ -724,7 +727,7 @@ type Options struct {
     Overlay map[string][]byte        // ディスクの代わりに使う内容（言語サーバーの開いている文書）
     Stderr io.Writer; CacheDir string // プラグインの標準エラーの流し先と、WASM を、機械の言葉に直したものの置き場（HOZO_CACHE_DIR。"" なら、ふだんの置き場）
     PluginPath, Home string          // プラグインの探索が見るプロジェクトの外の場所（internal/plugin.SearchEnv）。空なら探さない
-    NoPlugins bool                   // プラグインを、起動しない（`spec/cli.hozo` の `check` の手順の 4 を、しない）。仕様を読み直すだけの呼び出しと、言語サーバーの解析（docs/lsp.md「プラグインの診断」）
+    NoPlugins bool                   // プラグインを、起動しない（`spec/cli.hozo` の `check` の手順の 4 を、しない）。仕様を読み直すだけの呼び出しと、言語サーバーの解析（`spec/lsp.hozo` の `Requirement.PluginDiagnostics`）
     Context context.Context          // プラグインの起動を、やめさせる口（言語サーバーの、裏の check）。nil なら、やめさせない。動いているプラグインも、その場で止まり（docs/plugin-protocol.md「起動」）、やめたら、Project.RunErr が、その誤り
 }
 func LoadWith(opts Options) *Project                                            // 解析の本体。NoConfig なら CFG-* の診断を除く
@@ -760,7 +763,7 @@ func Match(tests []Test, covered []sdk.CoveredFile) []Status          // tests �
 
 ### `internal/lsp`
 
-`docs/lsp.md`。`func Serve(in io.Reader, out io.Writer, opts Options) error`。`Options` は `Root`、`ConfigPath`、`Log` と、`internal/project.Options` にそのまま渡す `CacheDir`、`PluginPath`、`Home`。`internal/lsp/jsonrpc`（`Content-Length` 付きの JSON-RPC 2.0 の読み書き）と `internal/lsp/protocol`（LSP の型のうち使うもの）は、このパッケージの中だけで使う。
+振る舞いの持ち主は `spec/lsp.hozo` の `hozo.lsp.server.Requirement`。`func Serve(in io.Reader, out io.Writer, opts Options) error`。`Options` は `Root`、`ConfigPath`、`Log` と、`internal/project.Options` にそのまま渡す `CacheDir`、`PluginPath`、`Home`。`internal/lsp/jsonrpc`（`Content-Length` 付きの JSON-RPC 2.0 の読み書き）と `internal/lsp/protocol`（LSP の型のうち使うもの）は、このパッケージの中だけで使う。
 
 ### `plugins/<名前>`
 
@@ -785,6 +788,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `plugin
 | `ir` と `plugin` の型 | `schema/ir.schema.json`（`Program` / `View` と、`$defs` にプロトコルの要求と応答） | `internal/tools/irschema`（`go generate ./schema/...`。構造体は reflect で写し、`kind` のユニオンと列挙は道具の表で持つ） |
 | `token.Keywords` | `editors/vscode/syntaxes/hozo.tmLanguage.json`（予約語の部分は `token.Keywords` から、それ以外は道具の中の表から） | `internal/tools/tmgrammar`（`go generate ./editors/...`） |
 | `spec/cli.hozo`（と、それが指す、`spec/` の `*.hozo`） | `internal/gen/hozo/compiler/**`、`internal/gen/hozo/cli/**` | `internal/tools/selfgen`（`make generate`。下の「自己生成の手順」） |
+| `spec/lsp.hozo` の `hozo.lsp.server`（言語サーバー自身の要求。ルートの `hozo.toml` の三つ目の単位。決定 D825） | `internal/gen/hozo/lsp/server/**` | 同じ |
 | `plugins/go/spec/go.hozo`（go 自身の要求。`plugins/go/hozo.toml` のプロジェクト。決定 D814） | `plugins/go/internal/spec/**` | 同じ |
 | `plugins/go-cli/spec/go-cli.hozo`（go-cli 自身の要求。`plugins/go-cli/hozo.toml` のプロジェクト。決定 D811） | `plugins/go-cli/internal/spec/**` | 同じ |
 | `plugins/go-design/spec/go-design.hozo`（go-design 自身の要求。`plugins/go-design/hozo.toml` のプロジェクト。決定 D813） | `plugins/go-design/internal/spec/**` | 同じ |
@@ -798,7 +802,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `plugin
 
 ### 自己生成の手順
 
-自己生成は、プロジェクトを生成し直す: リポジトリのルート（`hozo.toml`。出力先は `internal/gen/hozo/compiler` と `internal/gen/hozo/cli`）と、プラグインのプロジェクト（`plugins/<名前>/hozo.toml`。出力先は `plugins/<名前>/internal/spec`。今は `go-http` と `go-sqlite`）。出力先（以下、「置き場」）のうち、前の二つは `cmd/hozoc` が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合でコンパイルできない Go が出たときに hozoc 自身がビルドできなくなり、生成し直すこともできなくなる。そうならないように、`make generate`（`go run ./internal/tools/selfgen`）は、置き場に、コンパイルできると確かめたものしか置かない。
+自己生成は、プロジェクトを生成し直す: リポジトリのルート（`hozo.toml`。出力先は `internal/gen/hozo/compiler`、`internal/gen/hozo/cli`、`internal/gen/hozo/lsp/server`）と、プラグインのプロジェクト（`plugins/<名前>/hozo.toml`。出力先は `plugins/<名前>/internal/spec`。今は `go-http` と `go-sqlite`）。出力先（以下、「置き場」）のうち、`internal/gen/hozo/compiler` と `internal/gen/hozo/cli` は `cmd/hozoc` が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合でコンパイルできない Go が出たときに hozoc 自身がビルドできなくなり、生成し直すこともできなくなる。そうならないように、`make generate`（`go run ./internal/tools/selfgen`）は、置き場に、コンパイルできると確かめたものしか置かない。
 
 1. 今のソース（今の置き場を含む）で `hozoc` を一時ディレクトリにビルドする。使うプラグイン（`plugins/` の `go`、`go-valid`、`go-cli`、`go-design`）を、WASM にビルドして、それぞれのディレクトリの `plugin.wasm` に置く（`docs/testing.md`「プラグインの WASM」）。
 2. 別の一時ディレクトリに、リポジトリの仕様のファイル（`spec/` の下の、すべての `.hozo`: `hozo.toml` の `sources` が並べる、`spec/cli.hozo` と、設計だけのファイル。ディレクトリの形は、そのまま写す。`spec/cli.hozo` の宣言が、設計だけのファイルの宣言を指せるように、すべて写す）、`hozo.toml`、`go.mod`、`go.sum` を写し、プラグインの置き場 `plugins` と、3 の vet が要る `ir`、`plugin`、`runtime` をシンボリックリンクで足して、そこで 1 の `hozoc build` を走らせる（`tests/generated_test.go` と同じ組み立て。import パスは、`hozo.toml` の `[options.go]` の `module` から決まるので、同じになる。`go.mod` は、3 の vet とビルドのために写す）。プラグインのプロジェクトは、プロジェクトごとに、もう一つの一時ディレクトリに、リポジトリの中身を、置き場（`plugins/<名前>/internal/spec`）への道の上のディレクトリだけを本物のディレクトリにし、仕様の置き場（`plugins/<名前>/spec`）は中のファイルを複製し（`sources` の glob は、シンボリックリンクに合わない）、ほかをシンボリックリンクで足して（置き場そのものは足さない）、その `plugins/<名前>` で `hozoc build` を走らせる（`plugins` を丸ごとリンクすれば、hozoc が、確かめる前のものを、リポジトリに直に書く）。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH`、ホーム）は空にして、生成物が実行する人の環境に左右されないようにする。WASM を、機械の言葉に直したものの置き場（`HOZO_CACHE_DIR`）は、ホームを空にする前の、もとの場所を渡す（生成のたびに、直し直さないように。答えは、変わらない）。

@@ -16,7 +16,7 @@ import (
 	"github.com/mew-ton/hozo/ir"
 )
 
-// docs/lsp.md「プラグインの診断」のテスト。プラグインは、にせもの（internal/fakeplugin。pluginProject）。
+// spec/lsp.hozo の Requirement.PluginDiagnostics のテスト。プラグインは、にせもの（internal/fakeplugin。pluginProject）。
 
 // pluginSpec は、hozoc 自身の診断が、warning 一つ（REL-2: 効果を持たない op の prevents effects）だけの仕様。error が
 // ないので、プラグインの check は、走る。
@@ -120,7 +120,7 @@ func (p *pluginProject) save(c *testClient, text string) {
 	c.notify(protocol.MethodDidSave, protocol.DidSaveTextDocumentParams{TextDocument: textDoc(p.uri)})
 }
 
-// allowed は、プラグインを起動してよい、と言って、initialize する（docs/lsp.md「プラグインの診断」の「許し」）。
+// allowed は、プラグインを起動してよい、と言って、initialize する（spec/lsp.hozo の Requirement.Permission）。
 func (p *pluginProject) allowed(c *testClient) (protocol.InitializeResult, map[string][]protocol.Diagnostic) {
 	c.t.Helper()
 	return c.initializeWith(p.root, protocol.ClientCapabilities{}, `{"pluginChecks": true}`)
@@ -171,9 +171,9 @@ func (c *testClient) waitNoPlugin(uri string) []protocol.Diagnostic {
 	}
 }
 
-// TestPluginDiagnosticsOnOpen は、文書を開いたときに、hozoc 自身の診断が、先に出て、プラグインの check が、裏で走り、終わったら、
+// testPluginDiagnosticsOnOpen は、文書を開いたときに、hozoc 自身の診断が、先に出て、プラグインの check が、裏で走り、終わったら、
 // プラグインの診断が、足されて出ること。足した後の診断は、hozoc build --no-emit（project.LoadWith）と同じ。initialized では、走らせない。
-func TestPluginDiagnosticsOnOpen(t *testing.T) {
+func testPluginDiagnosticsOnOpen(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	p.gate()
 	c := startServer(t, Options{})
@@ -233,8 +233,8 @@ func TestPluginDiagnosticsOnOpen(t *testing.T) {
 	c.shutdown()
 }
 
-// TestPluginDiagnosticsOnSave は、保存したときに、プラグインの check が、走り直すこと（中身が、同じでも）。
-func TestPluginDiagnosticsOnSave(t *testing.T) {
+// testPluginDiagnosticsOnSave は、保存したときに、プラグインの check が、走り直すこと（中身が、同じでも）。
+func testPluginDiagnosticsOnSave(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	c := startServer(t, Options{})
 	p.allowed(c)
@@ -252,10 +252,10 @@ func TestPluginDiagnosticsOnSave(t *testing.T) {
 	c.shutdown()
 }
 
-// TestNoPluginCheckDiagnostics は、解析（initialized と、打鍵の didChange）では、プラグインの check を、起動しないこと
-// （docs/lsp.md「プラグインの診断」: 起動は、打鍵ごとの解析には、遅い）。プラグインが、診断を返す設定でも、
+// testNoPluginCheckDiagnostics は、解析（initialized と、打鍵の didChange）では、プラグインの check を、起動しないこと
+// （spec/lsp.hozo の Requirement.PluginDiagnostics: 起動は、打鍵ごとの解析には、遅い）。プラグインが、診断を返す設定でも、
 // その診断は出ず、プラグインは、呼ばれない。hozoc 自身の診断は、今までどおり出る。
-func TestNoPluginCheckDiagnostics(t *testing.T) {
+func testNoPluginCheckDiagnostics(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	c := startServer(t, Options{})
 	_, byURI := p.allowed(c)
@@ -282,9 +282,9 @@ func TestNoPluginCheckDiagnostics(t *testing.T) {
 	}
 }
 
-// TestPluginCheckDoesNotBlock は、プラグインの check が走っている間も、要求（ホバー）と、解析（didChange の後の診断）が、
+// testPluginCheckDoesNotBlock は、プラグインの check が走っている間も、要求（ホバー）と、解析（didChange の後の診断）が、
 // 待たされないこと。
-func TestPluginCheckDoesNotBlock(t *testing.T) {
+func testPluginCheckDoesNotBlock(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	p.gate()
 	c := startServer(t, Options{})
@@ -308,10 +308,10 @@ func TestPluginCheckDoesNotBlock(t *testing.T) {
 	c.shutdown()
 }
 
-// TestStalePluginDiagnosticsDropped は、古い check の答えが、新しい保存の後に、出ないこと: 一つ目の check が走っている間に、
+// testStalePluginDiagnosticsDropped は、古い check の答えが、新しい保存の後に、出ないこと: 一つ目の check が走っている間に、
 // 中身を変えて保存すると、一つ目は、その場で止まり（動いているプラグインも、止める）、その答えは、出ず、二つ目の check の
 // 答えだけが出る。
-func TestStalePluginDiagnosticsDropped(t *testing.T) {
+func testStalePluginDiagnosticsDropped(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	p.gate()
 	c := startServer(t, Options{})
@@ -349,9 +349,9 @@ func TestStalePluginDiagnosticsDropped(t *testing.T) {
 	}
 }
 
-// TestPluginDiagnosticsFollowContent は、プラグインの診断を、それを求めた中身と、今の中身が同じ間だけ、出すこと: 保存の後に
+// testPluginDiagnosticsFollowContent は、プラグインの診断を、それを求めた中身と、今の中身が同じ間だけ、出すこと: 保存の後に
 // 編集すると、消え、編集を取り消すと、プラグインを起動し直さずに、また出る。
-func TestPluginDiagnosticsFollowContent(t *testing.T) {
+func testPluginDiagnosticsFollowContent(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	c := startServer(t, Options{})
 	p.allowed(c)
@@ -373,9 +373,9 @@ func TestPluginDiagnosticsFollowContent(t *testing.T) {
 	}
 }
 
-// TestPluginCheckSkippedOnErrors は、hozoc 自身の診断に、error があるときは、開いても、保存しても、プラグインを起動しないこと。
+// testPluginCheckSkippedOnErrors は、hozoc 自身の診断に、error があるときは、開いても、保存しても、プラグインを起動しないこと。
 // error を直して保存すれば、走る。その後、error を足すと、前のプラグインの診断は、出ない。
-func TestPluginCheckSkippedOnErrors(t *testing.T) {
+func testPluginCheckSkippedOnErrors(t *testing.T) {
 	p := newPluginProject(t, pluginSpecBroken)
 	c := startServer(t, Options{})
 	_, byURI := p.allowed(c)
@@ -407,10 +407,10 @@ func TestPluginCheckSkippedOnErrors(t *testing.T) {
 	}
 }
 
-// TestPluginCheckOnWatchedFiles は、エディタの外で、ディスクが書き換わったとき（workspace/didChangeWatchedFiles）に、今の中身の
+// testPluginCheckOnWatchedFiles は、エディタの外で、ディスクが書き換わったとき（workspace/didChangeWatchedFiles）に、今の中身の
 // プラグインの診断を、まだ持っていなければ、check を走らせること。同じ中身の check が、走っているか、済んでいれば、何もしない
 // （保存の直後に届く、同じ中身の知らせ）。
-func TestPluginCheckOnWatchedFiles(t *testing.T) {
+func testPluginCheckOnWatchedFiles(t *testing.T) {
 	p := newPluginProject(t, pluginSpecBroken)
 	c := startServer(t, Options{})
 	p.allowed(c)
@@ -440,9 +440,9 @@ func TestPluginCheckOnWatchedFiles(t *testing.T) {
 	}
 }
 
-// TestPluginCheckCrash は、プラグインの check が、最後まで走らなかったとき（異常終了）に、LSP-2 を、hozo.toml に出して、
+// testPluginCheckCrash は、プラグインの check が、最後まで走らなかったとき（異常終了）に、LSP-2 を、hozo.toml に出して、
 // サーバーが、動き続けること。
-func TestPluginCheckCrash(t *testing.T) {
+func testPluginCheckCrash(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	writeFile(t, filepath.Join(p.dir, "crash"), "")
 	c := startServer(t, Options{})
@@ -472,9 +472,9 @@ func TestPluginCheckCrash(t *testing.T) {
 	c.shutdown()
 }
 
-// TestPluginCheckStopsStuckPlugin は、終わらないプラグイン（回り続ける）が走っている間に、中身を変えて保存すると、サーバーが、
-// それを、その場で止めて、次の check を走らせること（docs/lsp.md「プラグインの診断」、docs/plugin-protocol.md「起動」）。
-func TestPluginCheckStopsStuckPlugin(t *testing.T) {
+// testPluginCheckStopsStuckPlugin は、終わらないプラグイン（回り続ける）が走っている間に、中身を変えて保存すると、サーバーが、
+// それを、その場で止めて、次の check を走らせること（spec/lsp.hozo の Requirement.PluginDiagnostics、docs/plugin-protocol.md「起動」）。
+func testPluginCheckStopsStuckPlugin(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	spin := filepath.Join(p.dir, "spin")
 	writeFile(t, spin, "") // 起動したプラグインは、応答を書かずに、回り続ける
@@ -501,10 +501,10 @@ func TestPluginCheckStopsStuckPlugin(t *testing.T) {
 	}
 }
 
-// TestPluginCheckExit は、プラグインの check が走っている間に、終わるとき、サーバーが、動いているプラグインを、その場で止めて、
+// testPluginCheckExit は、プラグインの check が走っている間に、終わるとき、サーバーが、動いているプラグインを、その場で止めて、
 // check が止まるのを待つこと（プラグインが、進まなくても、すぐ終わる）と、待ちきれなければ、exitWait で、待つのをやめて、終わること
-// （docs/lsp.md「プラグインの診断」の「終わるとき」）。
-func TestPluginCheckExit(t *testing.T) {
+// （spec/lsp.hozo の Requirement.PluginDiagnostics の「終わるとき」）。
+func testPluginCheckExit(t *testing.T) {
 	// プラグインは、進まない（release しない）。exit の後、サーバーが、それを止めるので、Serve は、exitWait（5 秒）を待たずに、戻る
 	p := newPluginProject(t, pluginSpec)
 	p.gate()
@@ -545,11 +545,11 @@ func TestPluginCheckExit(t *testing.T) {
 	}
 }
 
-// TestPluginChecksNeedPermission は、クライアントが許していなければ（既定）、プラグインの check の、どのきっかけ（開く、保存、
-// 外でファイルが変わる）でも、プラグインを起動しないこと（docs/lsp.md「プラグインの診断」の「許し」）。出るのは、hozoc 自身の
+// testPluginChecksNeedPermission は、クライアントが許していなければ（既定）、プラグインの check の、どのきっかけ（開く、保存、
+// 外でファイルが変わる）でも、プラグインを起動しないこと（spec/lsp.hozo の Requirement.Permission）。出るのは、hozoc 自身の
 // 診断だけ。異常終了するプラグインでも、LSP-2 は、出ない（起動しないので）。許しとして読めない initializationOptions も、
 // 許していない、と読む。
-func TestPluginChecksNeedPermission(t *testing.T) {
+func testPluginChecksNeedPermission(t *testing.T) {
 	for _, tc := range []struct{ name, options string }{
 		{"なし", ""},
 		{"偽", `{"pluginChecks": false}`},
@@ -594,9 +594,9 @@ func TestPluginChecksNeedPermission(t *testing.T) {
 	}
 }
 
-// TestPluginChecksRevoked は、動いている間に、許しがなくなったら（workspace/didChangeConfiguration）、プラグインの診断が消え、
+// testPluginChecksRevoked は、動いている間に、許しがなくなったら（workspace/didChangeConfiguration）、プラグインの診断が消え、
 // その後は、どのきっかけでも、プラグインを起動しないこと。
-func TestPluginChecksRevoked(t *testing.T) {
+func testPluginChecksRevoked(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	c := startServer(t, Options{})
 	p.allowed(c)
@@ -621,9 +621,9 @@ func TestPluginChecksRevoked(t *testing.T) {
 	}
 }
 
-// TestPluginChecksRevokedWhileRunning は、裏の check が走っている間に、許しがなくなったら、その答えを、出さないこと。
+// testPluginChecksRevokedWhileRunning は、裏の check が走っている間に、許しがなくなったら、その答えを、出さないこと。
 // 異常終了する check でも、LSP-2 は、出ない。
-func TestPluginChecksRevokedWhileRunning(t *testing.T) {
+func testPluginChecksRevokedWhileRunning(t *testing.T) {
 	for _, crash := range []bool{false, true} {
 		p := newPluginProject(t, pluginSpec)
 		if crash {
@@ -654,9 +654,9 @@ func TestPluginChecksRevokedWhileRunning(t *testing.T) {
 	}
 }
 
-// TestPluginChecksGranted は、動いている間に、許しが与えられたら（後から、ワークスペースを信頼した）、今の中身について、
+// testPluginChecksGranted は、動いている間に、許しが与えられたら（後から、ワークスペースを信頼した）、今の中身について、
 // プラグインの check が走ること。値のない知らせと、ほかの項目だけの知らせでは、許しは、変わらない。
-func TestPluginChecksGranted(t *testing.T) {
+func testPluginChecksGranted(t *testing.T) {
 	p := newPluginProject(t, pluginSpec)
 	c := startServer(t, Options{})
 	c.initialize(p.root, protocol.ClientCapabilities{})
@@ -690,10 +690,10 @@ func TestPluginChecksGranted(t *testing.T) {
 	}
 }
 
-// TestVocabularyPluginChecks は、語彙のプラグインの診断（docs/plugin-protocol.md「語彙のプラグイン」）が、トランスパイラの診断と同じ道で
-// 出ること（docs/lsp.md「プラグインの診断」）: クライアントが許したときだけ、裏の check で。出力の単位は、要らない（この
+// testVocabularyPluginChecks は、語彙のプラグインの診断（docs/plugin-protocol.md「語彙のプラグイン」）が、トランスパイラの診断と同じ道で
+// 出ること（spec/lsp.hozo の Requirement.PluginDiagnostics）: クライアントが許したときだけ、裏の check で。出力の単位は、要らない（この
 // プロジェクトの設定は、単位を一つも持たない）。出た診断は、hozoc build --no-emit（project.LoadWith）と同じ。
-func TestVocabularyPluginChecks(t *testing.T) {
+func testVocabularyPluginChecks(t *testing.T) {
 	const spec = "namespace voc {\n  /** 印 */\n  decorator fn mark();\n}\nnamespace a {\n  /** f */\n  @voc.mark\n  export fn f();\n}\n"
 	setup := func(t *testing.T) (root, dir, uri string) {
 		root = t.TempDir()

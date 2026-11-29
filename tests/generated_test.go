@@ -14,9 +14,10 @@ import (
 
 // generatedDirs は spec/cli.hozo からの生成物の置き場（hozo.toml の二つの単位 [[emit]] の out。docs/packages.md「生成するもの」）:
 // 名前空間 hozo.compiler（ユースケース）の出力（入口、内側の inner）と、名前空間 hozo.cli（コマンドの行）の出力（入口、go-cli の cli）。
-var generatedDirs = []string{"internal/gen/hozo/compiler", "internal/gen/hozo/cli"}
+var generatedDirs = []string{"internal/gen/hozo/compiler", "internal/gen/hozo/cli", "internal/gen/hozo/lsp/server"}
 
-// TestGeneratedUpToDate は、コミットされた internal/gen/hozo/compiler/** と internal/gen/hozo/cli/** が spec/cli.hozo から遅れていないこと
+// TestGeneratedUpToDate は、コミットされた internal/gen/hozo/compiler/** と internal/gen/hozo/cli/**（spec/cli.hozo から）と、
+// internal/gen/hozo/lsp/server/**（spec/lsp.hozo の、言語サーバー自身の要求から）が、仕様から遅れていないこと
 // （docs/testing.md「生成物の一致」、docs/requirements.md「段階」の 3）。`go test ./...` だけで分かるように、
 // CI の `make generate && git diff --exit-code` と同じことをここでも確かめる。
 //

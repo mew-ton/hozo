@@ -68,7 +68,7 @@ func (o *ops) Tests(ctx context.Context, in TestsInput) (compiler.TestsResult, e
 	return o.hozoCompiler.ConfirmTests(ctx, compiler.CoverageInput{Config: in.Config, Coverage: in.Coverage, PluginPath: in.PluginPath, CacheDir: in.CacheDir})
 }
 
-// Lsp は言語サーバーとして標準入出力で動く（docs/lsp.md）。クライアントが exit を送るまで戻らない。
+// Lsp は言語サーバーとして標準入出力で動く（spec/lsp.hozo）。クライアントが exit を送るまで戻らない。
 //
 // 引数:
 //   - in: コマンドの入力

@@ -79,7 +79,7 @@ func (u *Unit) Label() string {
 	return fmt.Sprintf("%d 番目の [[emit]]（namespace = %q、out = %q）", u.Index, u.Namespace, u.Out)
 }
 
-// Default は hozo.toml がないときの設定（docs/config.md「置き場と探し方」の「設定なし」、docs/lsp.md「プロジェクト」）。
+// Default は hozo.toml がないときの設定（docs/config.md「置き場と探し方」の「設定なし」、spec/lsp.hozo の Requirement.Project）。
 // root をルートにし、[hozo] は既定値、単位はなし。
 func Default(root string) *Config {
 	return &Config{

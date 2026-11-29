@@ -20,3 +20,12 @@ out         = "internal/gen/hozo/compiler"
 namespace   = "hozo.cli"
 transpilers = ["go", "go-valid", "go-cli"]
 out         = "internal/gen/hozo/cli"
+
+# 3: 言語サーバー自身の要求（spec/lsp.hozo の hozo.lsp.server.Requirement）。要求ごとの、テストの入れ物の口は go-design
+[[emit]]
+namespace   = "hozo.lsp.server"
+transpilers = ["go", "go-design"]
+out         = "internal/gen/hozo/lsp/server"
+
+[emit.options.go-design]
+requirements = ["hozo.lsp.server.Requirement"]

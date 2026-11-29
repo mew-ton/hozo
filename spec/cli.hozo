@@ -495,7 +495,7 @@ namespace hozo.compiler {
   }
 
   /**
-   * 言語サーバーとして標準入出力で動く（docs/lsp.md）。クライアントが exit を送るまで戻らない。
+   * 言語サーバーとして標準入出力で動く（spec/lsp.hozo）。クライアントが exit を送るまで戻らない。
    * config が与えられなければ、クライアントの rootUri から、hozo.toml を探す。
    *
    * @param in ユースケースの入力
@@ -679,7 +679,7 @@ namespace hozo.cli {
   }
 
   /**
-   * 言語サーバーとして標準入出力で動く（docs/lsp.md）。クライアントが exit を送るまで戻らない。
+   * 言語サーバーとして標準入出力で動く（spec/lsp.hozo）。クライアントが exit を送るまで戻らない。
    *
    * @param in コマンドの入力
    */

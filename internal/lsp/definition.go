@@ -5,7 +5,7 @@ import (
 	"github.com/mew-ton/hozo/internal/sema"
 )
 
-// definition は textDocument/definition（docs/lsp.md「定義へジャンプ」）。カーソル位置のトークンの解決先
+// definition は textDocument/definition（spec/lsp.hozo の Requirement.Definition）。カーソル位置のトークンの解決先
 // （sema の Ref の Target）の Span を Location で返す。名前空間なら最初のブロックの名前。語彙の宣言なら `hozo:` の
 // URI になる（pathToURI）。解決できなければ nil（JSON の null）。
 func (s *server) definition(p protocol.TextDocumentPositionParams) *protocol.Location {

@@ -64,8 +64,8 @@ func splitUninterpreted(stdout string) (rest string, warnings []string) {
 	return strings.Join(kept, ""), warnings
 }
 
-// TestSelfEmitDryRun は hozoc 自身への emit --dry-run が、コミット済みの生成物（二つの単位の出力: 基底 go と go-valid の
-// internal/gen/hozo/compiler/ と、それに go-cli を足した internal/gen/hozo/cli/）と、ちょうど同じファイルを書く予定にすること（出力先ごとの記録
+// TestSelfEmitDryRun は hozoc 自身への emit --dry-run が、コミット済みの生成物（三つの単位の出力: 基底 go と go-valid の
+// internal/gen/hozo/compiler/ と、それに go-cli を足した internal/gen/hozo/cli/ と、基底 go と go-design の internal/gen/hozo/lsp/server/）と、ちょうど同じファイルを書く予定にすること（出力先ごとの記録
 // .hozoc-outputs.json は、トランスパイラのファイルではないので、予定には出ない）。書き出さないこと。プラグインの WASM は、
 // go でビルドするので、go がなければ飛ばす。
 func TestSelfEmitDryRun(t *testing.T) {

@@ -52,7 +52,7 @@ type Ops interface {
 	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable
 	Tests(ctx context.Context, in TestsInput) (compiler.TestsResult, error)
 
-	// Lsp は言語サーバーとして標準入出力で動く（docs/lsp.md）。クライアントが exit を送るまで戻らない。
+	// Lsp は言語サーバーとして標準入出力で動く（spec/lsp.hozo）。クライアントが exit を送るまで戻らない。
 	//
 	// 引数:
 	//   - in: コマンドの入力
@@ -172,7 +172,7 @@ type HozoCompilerOps interface {
 	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable
 	ConfirmTests(ctx context.Context, in compiler.CoverageInput) (compiler.TestsResult, error)
 
-	// Serve は op hozo.compiler.serve: 言語サーバーとして標準入出力で動く（docs/lsp.md）。クライアントが exit を送るまで戻らない。
+	// Serve は op hozo.compiler.serve: 言語サーバーとして標準入出力で動く（spec/lsp.hozo）。クライアントが exit を送るまで戻らない。
 	// config が与えられなければ、クライアントの rootUri から、hozo.toml を探す。
 	//
 	// 引数:

@@ -99,7 +99,7 @@
 
 - 入れ子も同じ規則で読む: `single<T?>` は `T?`、`nullable<T?>` は `T??` で、`T?` に正規化される（`optional` は入れ子にしない）。`list<T>?` と `nullable<list<T>>` は同じ `optional(array(T))`。
 - 状態の型（`state 名前: Type;` の `Type`）も同じ。状態の形（`list` / `nullable` / `single`）は、この型の最も外側から決まる（`docs/check.md`「状態の形」）。
-- 型の表示（診断、ホバー）は `T?` と `T[]` で書く。状態の宣言の見出しだけは形の語で書く（`docs/lsp.md`「ホバー」）。
+- 型の表示（診断、ホバー）は `T?` と `T[]` で書く。状態の宣言の見出しだけは形の語で書く（`spec/lsp.hozo` の `Requirement.Hover`）。
 
 ## 等しい
 

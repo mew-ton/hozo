@@ -38,7 +38,7 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 		t.Span = span
 		entries = append(entries, declEntry{span: span, target: t})
 	}
-	// docTags はドキュメンテーションコメントの @param / @throws / @see の名前（docs/lsp.md「定義へジャンプ」の表）を
+	// docTags はドキュメンテーションコメントの @param / @throws / @see の名前（spec/lsp.hozo の Requirement.Definition の表）を
 	// 取り置く。sema の Ref には入らない（docs.go は resolveName で解決し、Ref を残さない）ので、ここで構文木と IR から
 	// 引く。@throws / @see の解決は宣言の索引が要るので、索引を納めた後に docRefIndex が行う。
 	var tags []pendingTag
@@ -235,7 +235,7 @@ func contains(sp source.Span, off source.Offset) bool {
 	return sp.Start <= off && off <= sp.End
 }
 
-// targetAt はカーソル位置のトークンの解決先。参照（sema の Ref。docs/lsp.md「定義へジャンプ」）を先に、
+// targetAt はカーソル位置のトークンの解決先。参照（sema の Ref。spec/lsp.hozo の Requirement.Definition）を先に、
 // 次にドキュメンテーションコメントのタグ（docRefIndex）、なければ宣言の名前（declIndex）を見る。同じ位置に複数あれば最も短い範囲のもの。
 func (s *server) targetAt(id source.FileID, off source.Offset) (sema.Target, source.Span, bool) {
 	var best *sema.Ref
@@ -278,7 +278,7 @@ func (s *server) targetAt(id source.FileID, off source.Offset) (sema.Target, sou
 	return best.Target, best.Span, true
 }
 
-// namespaceAt はカーソルを囲む名前空間の FQN（ホバーの「見ている名前空間」。docs/lsp.md「ホバー」）。
+// namespaceAt はカーソルを囲む名前空間の FQN（ホバーの「見ている名前空間」。spec/lsp.hozo の Requirement.Hover）。
 // 名前空間の外ならグローバル（""）。
 func (s *server) namespaceAt(id source.FileID, off source.Offset) string {
 	var find func(decls []ast.Decl, ns string) string
@@ -297,7 +297,7 @@ func (s *server) namespaceAt(id source.FileID, off source.Offset) string {
 	return find(f.Decls, "")
 }
 
-// namespaceBlock は名前空間 fqn の最初のブロックの名前の位置（docs/lsp.md「定義へジャンプ」の
+// namespaceBlock は名前空間 fqn の最初のブロックの名前の位置（spec/lsp.hozo の Requirement.Definition の
 // 「名前空間なら、その名前空間の最初のブロックの名前」）。ファイルの順（docs/ir.md「原則」）に探す。
 // `namespace a.b { }` は a と a.b のどちらのブロックでもあり、a なら a のセグメントを返す。
 func (s *server) namespaceBlock(fqn string) (source.Span, bool) {

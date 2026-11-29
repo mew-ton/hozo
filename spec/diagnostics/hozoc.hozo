@@ -104,10 +104,10 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.confirmTests)
     TESTS_3;
 
-    // docs/lsp.md「診断」が説明する規則
+    // spec/lsp.hozo の Requirement.Diagnosticsが説明する規則
 
     /**
-     * LSP-1: `hozo.toml` が見つからない。設定の検査は行っていない（`docs/lsp.md`「プロジェクト」）。ユーザーの各 `.hozo` の 1 行 1 列に出す
+     * LSP-1: `hozo.toml` が見つからない。設定の検査は行っていない（spec/lsp.hozo の Requirement.Project）。ユーザーの各 `.hozo` の 1 行 1 列に出す
      */
     @severity(Severity.Warning)
     @checkedBy(hozo.compiler.serve)

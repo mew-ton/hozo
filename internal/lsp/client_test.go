@@ -19,7 +19,7 @@ import (
 )
 
 func init() {
-	debounceDelay = 20 * time.Millisecond // テストを速くする（docs/lsp.md「プロジェクト」の 150 ms はテストでは待たない）
+	debounceDelay = 20 * time.Millisecond // テストを速くする（spec/lsp.hozo の Requirement.Project の 150 ms はテストでは待たない）
 }
 
 // waitTimeout はサーバーからの一つのメッセージを待つ上限。
@@ -55,7 +55,7 @@ func startServer(t *testing.T, opts Options) *testClient {
 	}
 	if opts.PluginPath == "" {
 		// コーパスの出力単位が指す基盤のトランスパイラ（go）は、リポジトリの plugins/ にある。サーバーは、文書を開いたときと、
-		// 保存したときに、プラグインの check を、裏で起動する（docs/lsp.md「プラグインの診断」）ので、起動するのは、代役にする
+		// 保存したときに、プラグインの check を、裏で起動する（spec/lsp.hozo の Requirement.PluginDiagnostics）ので、起動するのは、代役にする
 		opts.PluginPath = standInPlugins(t)
 	}
 	go func() {
@@ -172,7 +172,7 @@ func (c *testClient) result(method string, params any, v any) {
 	}
 }
 
-// initialize は initialize と initialized を送り、最初の診断の発行をすべて集める（docs/lsp.md「ライフサイクル」）。
+// initialize は initialize と initialized を送り、最初の診断の発行をすべて集める（spec/lsp.hozo の Requirement.Lifecycle）。
 // 発行は initialized の処理の中で同期的に送られるので、次の要求の応答が来るまでの通知がそのすべて。
 func (c *testClient) initialize(root string, caps protocol.ClientCapabilities) (protocol.InitializeResult, map[string][]protocol.Diagnostic) {
 	c.t.Helper()
@@ -180,7 +180,7 @@ func (c *testClient) initialize(root string, caps protocol.ClientCapabilities) (
 }
 
 // initializeWith は、initialize に、initializationOptions（JSON の文面。"" なら、付けない）を付けて送る
-// （docs/lsp.md「プラグインの診断」の「許し」）。
+// （spec/lsp.hozo の Requirement.Permission）。
 func (c *testClient) initializeWith(root string, caps protocol.ClientCapabilities, options string) (protocol.InitializeResult, map[string][]protocol.Diagnostic) {
 	c.t.Helper()
 	rootURI := fileURI(root)
@@ -317,7 +317,7 @@ func standInPlugins(t *testing.T) string {
 }
 
 // loadCorpus は check と同じ結果（project.LoadWith）から、プラグインの check の診断を除いたもの（言語サーバーは、プラグインの check を
-// 起動しない。docs/lsp.md「診断」）。プラグインの探索は、テストのサーバー（startServer）と同じ場所を見る。
+// 起動しない。spec/lsp.hozo の Requirement.Diagnostics）。プラグインの探索は、テストのサーバー（startServer）と同じ場所を見る。
 func loadCorpus(t *testing.T, root string) *project.Project {
 	t.Helper()
 	return project.LoadWith(project.Options{Root: root, PluginPath: repoPlugins(t), NoPlugins: true})
@@ -365,7 +365,7 @@ func corpusWithWarning(t *testing.T) string {
 	writeFile(t, filepath.Join(dir, "warn.hozo"), warnFile)
 	// 写しの設定に、コーパスのデコレータを解釈する、と名乗る相乗り marks を足す（マニフェストと、にせものの WASM だけ）。コーパス自身の
 	// 設定（基底 go だけ）では、語彙のデコレータごとに CFG-26（解釈するトランスパイラがいない）が出るので、診断のないファイルを
-	// 持つ写しにするため。CFG-26 を含む、そのままのコーパスは、TestCheckAgreement の design が見る
+	// 持つ写しにするため。CFG-26 を含む、そのままのコーパスは、testCheckAgreement の design が見る
 	writeFile(t, filepath.Join(dir, "plugins", "marks", hostplugin.ManifestFileName),
 		"name = \"marks\"\nwasm = "+fakeplugin.WasmTOML+"\nprotocol = \""+hostplugin.Protocol+"\"\n\n[[transpiler]]\nname = \"marks\"\nlanguage = \"go\"\nrequires = [\"go\"]\n"+
 			fakeplugin.Interprets(fakeplugin.DesignDecorators...))

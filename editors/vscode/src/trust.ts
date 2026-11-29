@@ -1,4 +1,4 @@
-// プラグインを起動してよいかを、言語サーバーに、どう言うか（docs/editors.md「VS Code 拡張」、docs/lsp.md「プラグインの診断」の
+// プラグインを起動してよいかを、言語サーバーに、どう言うか（docs/editors.md「VS Code 拡張」、spec/lsp.hozo の Requirement.PluginDiagnostics の
 // 「許し」）。vscode に依らない関数だけを置く（test/trust.test.js が、エディタを立ち上げずに、確かめる）。
 
 /** 言語サーバーに渡す、許しの項目の名前（initializationOptions と、settings.hozo の中）。 */

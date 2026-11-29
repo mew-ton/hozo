@@ -15,13 +15,13 @@ import (
 	"github.com/mew-ton/hozo/internal/source"
 )
 
-// docs/lsp.md「プラグインの診断」: プラグインの check（spec/cli.hozo の check の手順の 4）は、解析とは分けて、裏で走らせる。
+// spec/lsp.hozo の Requirement.PluginDiagnostics: プラグインの check（spec/cli.hozo の check の手順の 4）は、解析とは分けて、裏で走らせる。
 // 状態（pluginChecks）に触るのは、run の goroutine だけ。裏の goroutine は、project.LoadWith を一度呼び、答えを results に
 // 置いて終わる。
 
 // pluginChecks は、裏で走らせる、プラグインの check の状態。
 type pluginChecks struct {
-	// allowed は、クライアントが、プラグインを起動してよい、と言っているか（docs/lsp.md「プラグインの診断」の「許し」）。
+	// allowed は、クライアントが、プラグインを起動してよい、と言っているか（spec/lsp.hozo の Requirement.Permission）。
 	// 既定は、偽: どのきっかけでも、起動しない。
 	allowed bool
 	// content は、直近の解析の中身（fingerprint）。
@@ -56,7 +56,7 @@ type checkResult struct {
 	canceled bool
 }
 
-// fingerprint は、解析 p が読んだ中身（docs/lsp.md「プラグインの診断」の「中身」）: すべてのファイル（ユーザーのファイル、
+// fingerprint は、解析 p が読んだ中身（spec/lsp.hozo の Requirement.PluginDiagnostics の「中身」）: すべてのファイル（ユーザーのファイル、
 // 語彙のファイル）と、hozo.toml の内容。二つの解析の中身が同じなら、診断の位置も、同じ。
 func fingerprint(p *project.Project) string {
 	h := sha256.New()
@@ -98,7 +98,7 @@ func (s *server) contentChanged(content string) {
 	}
 }
 
-// needsPluginChecks は、直近の解析で、プラグインの check を走らせる意味があるか（docs/lsp.md「プラグインの診断」の
+// needsPluginChecks は、直近の解析で、プラグインの check を走らせる意味があるか（spec/lsp.hozo の Requirement.PluginDiagnostics の
 // 「走らせないとき」）: hozo.toml があり、hozoc 自身の診断に error がなく、起動する相手（受け持つ出力のある、使うプラグイン）がある。
 func (s *server) needsPluginChecks() bool {
 	p := s.proj
@@ -111,7 +111,7 @@ func (s *server) needsPluginChecks() bool {
 	return p.NeedsPlugins()
 }
 
-// requestPluginChecks は、今の中身について、プラグインの check を求める（docs/lsp.md「プラグインの診断」の「きっかけ」）。
+// requestPluginChecks は、今の中身について、プラグインの check を求める（spec/lsp.hozo の Requirement.PluginDiagnostics の「きっかけ」）。
 // force（didSave）なら、今の中身の答えを、もう持っていても、走らせ直す。同じ中身の check が、走っているか、待っていれば、
 // それを待つ。別の中身の check が走っていれば、それが終わってから、始める。
 func (s *server) requestPluginChecks(force bool) {
@@ -206,7 +206,7 @@ func (s *server) stopPluginChecks() {
 	close(c.quit)
 }
 
-// pluginChecksOption は、JSON のオブジェクト raw の、項目 pluginChecks（真偽値）を読む（docs/lsp.md「プラグインの診断」の
+// pluginChecksOption は、JSON のオブジェクト raw の、項目 pluginChecks（真偽値）を読む（spec/lsp.hozo の Requirement.PluginDiagnostics の
 // 「許し」）。項目がない、真偽値でない、raw がオブジェクトでない、は ok が偽。
 func pluginChecksOption(raw json.RawMessage) (allowed, ok bool) {
 	var obj map[string]json.RawMessage

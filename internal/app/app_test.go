@@ -1190,7 +1190,7 @@ func TestUsageAndLsp(t *testing.T) {
 		{[]string{"check"}, exitUsage},                         // なくしたコマンド（TestRenamedCommands）
 		{[]string{"emit", "--dry-run"}, exitUsage},
 		{[]string{"build", "--dry-run=maybe"}, exitUsage},
-		{[]string{"lsp"}, 0}, // 入力が閉じれば終わる。終了コードは常に 0（docs/lsp.md「ライフサイクル」）
+		{[]string{"lsp"}, 0}, // 入力が閉じれば終わる。終了コードは常に 0（spec/lsp.hozo の Requirement.Lifecycle）
 		{[]string{"build", "--dry-run", "--", "server"}, 0},
 		{[]string{"build", "--format", "text", "--format", "json", "--dry-run", "-x"}, exitUsage}, // -x は位置引数（知らない名前空間）
 	}
@@ -1203,7 +1203,7 @@ func TestUsageAndLsp(t *testing.T) {
 	logPath := filepath.Join(dir, "lsp.log")
 	code, _, stderr := run(t, dir, nil, "lsp", "--log", logPath)
 	if code != 0 || stderr != "" {
-		t.Errorf("lsp: code=%d stderr=%q", code, stderr) // 標準エラーには書かない（docs/lsp.md「通信」）
+		t.Errorf("lsp: code=%d stderr=%q", code, stderr) // 標準エラーには書かない（spec/lsp.hozo の Requirement.Transport）
 	}
 	if _, err := os.Stat(logPath); err != nil {
 		t.Errorf("--log のファイルがない: %v", err)

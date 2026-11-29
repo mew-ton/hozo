@@ -108,7 +108,7 @@ func Main(ctx context.Context, ops cli.Ops, p Presenter, args []string, env func
 
 // cliUsage は全体の使い方。
 func cliUsage(prog string) string {
-	return "usage: " + prog + " <command> [flags]\n\ncommands:\n  build   仕様を検査し、プラグインから受け取ったファイルを書き出す。--no-emit なら、検査だけを行い、ファイルを書き出さない\n  tests   仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせて確かめる。テストは走らせない\n  lsp     言語サーバーとして標準入出力で動く（docs/lsp.md）。クライアントが exit を送るまで戻らない\n"
+	return "usage: " + prog + " <command> [flags]\n\ncommands:\n  build   仕様を検査し、プラグインから受け取ったファイルを書き出す。--no-emit なら、検査だけを行い、ファイルを書き出さない\n  tests   仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせて確かめる。テストは走らせない\n  lsp     言語サーバーとして標準入出力で動く（spec/lsp.hozo）。クライアントが exit を送るまで戻らない\n"
 }
 
 // runBuild はサブコマンド build（op hozo.cli.build）。
@@ -269,7 +269,7 @@ func failLsp(p Presenter, prog string, input any, err error, stderr io.Writer) i
 
 // usageLsp は lsp の使い方に出す説明: コマンドの名前と一行の説明と、入力のフィールドの順に、フィールドの名前と一行の説明。
 func usageLsp() cliHelp {
-	return cliHelp{command: "lsp", summary: "言語サーバーとして標準入出力で動く（docs/lsp.md）。クライアントが exit を送るまで戻らない", fields: [][2]string{
+	return cliHelp{command: "lsp", summary: "言語サーバーとして標準入出力で動く（spec/lsp.hozo）。クライアントが exit を送るまで戻らない", fields: [][2]string{
 		{"config", "設定ファイルの場所"},
 		{"log", "ログの書き出し先"},
 		{"pluginPath", "プラグインを探すディレクトリ（OS のパス区切りで複数）"},
