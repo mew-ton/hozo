@@ -57,7 +57,7 @@ type App struct {
 	// 空なら探さない。App はプロセスの環境から読まない: cmd/hozoc/main.go が os.UserHomeDir() を入れる。
 	// 探索のもう一つの外の場所 HOZO_PLUGIN_PATH は、spec/cli.hozo の入力の pluginPath で届く（cli.Main に渡した env から）。
 	Home string
-	// Stdin と Stdout は lsp が話す相手（docs/lsp.md「通信」）。nil なら os.Stdin / os.Stdout。
+	// Stdin と Stdout は lsp が話す相手（spec/lsp.hozo の Requirement.Transport）。nil なら os.Stdin / os.Stdout。
 	Stdin  io.Reader
 	Stdout io.Writer
 
@@ -94,11 +94,11 @@ func (a *App) Usecases() compiler.Ops {
 	return compiler.New(a, a.Sources(), a.Config(), a.Outputs(), a.OutputsSync())
 }
 
-// Serve は spec/cli.hozo の op serve: 言語サーバーとして標準入出力で動く（docs/lsp.md、spec/cli.hozo の serve）。
+// Serve は spec/cli.hozo の op serve: 言語サーバーとして標準入出力で動く（spec/lsp.hozo、spec/cli.hozo の serve）。
 // internal/lsp.Serve を呼び、クライアントが exit を送るまで戻らない。config（--config / HOZO_CONFIG）は
 // hozo.toml の場所で、なければクライアントの rootUri から探す。log（--log / HOZO_LSP_LOG）はログの書き出し先で、
 // 開けなければその誤りを返す（宣言にない例外なので 70。docs/diagnostics.md「終了コード」）。
-// 標準エラーには書かない（docs/lsp.md「通信」）。
+// 標準エラーには書かない（spec/lsp.hozo の Requirement.Transport）。
 func (a *App) Serve(ctx context.Context, in compiler.ServeInput) error {
 	if err := ctx.Err(); err != nil {
 		return err

@@ -120,7 +120,7 @@ type Ops interface {
 	// Throws: hozo.compiler.CheckFailed, hozo.compiler.ConfigInvalid, hozo.compiler.LanguageMismatch, hozo.compiler.Crashed, hozo.compiler.MalformedOutput, hozo.compiler.OutputConflict, hozo.compiler.TestsNotRun, hozo.compiler.CoverageUnusable
 	ConfirmTests(ctx context.Context, in CoverageInput) (TestsResult, error)
 
-	// Serve は言語サーバーとして標準入出力で動く（docs/lsp.md）。クライアントが exit を送るまで戻らない。
+	// Serve は言語サーバーとして標準入出力で動く（spec/lsp.hozo）。クライアントが exit を送るまで戻らない。
 	// config が与えられなければ、クライアントの rootUri から、hozo.toml を探す。
 	//
 	// 引数:

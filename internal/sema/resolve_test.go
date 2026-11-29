@@ -494,7 +494,7 @@ namespace b {
 	}
 }
 
-// TestRefsForNewPositions は、定義へジャンプとホバーが使う参照（docs/lsp.md「定義へジャンプ」の表）のうち、
+// TestRefsForNewPositions は、定義へジャンプとホバーが使う参照（spec/lsp.hozo の Requirement.Definitionの表）のうち、
 // extends の元の model、override のフィールド、分類の対象の op、ケースの X as T、reads の状態、修飾した分類、throw の例外。
 func TestRefsForNewPositions(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `

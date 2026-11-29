@@ -567,5 +567,41 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision500.D520)
     @adr.proposed
     D824;
+
+    /**
+     * 言語サーバーが、何を話し、何を返すか（通信、ライフサイクル、プロジェクト、診断、プラグインの診断と許し、定義へジャンプ、ホバー、
+     * ドキュメントのシンボル）の持ち主を、docs/lsp.md から、spec/lsp.hozo の要求 hozo.lsp.server.Requirement のケースに移す。
+     * ルートの hozo.toml に、名前空間 hozo.lsp.server の単位を足し、go-design が、要求ごとの、テストの入れ物の口を作る。
+     * 満たすのは、internal/lsp のテストで、どのテストも、どれかの要求の下で走る。docs/lsp.md に残すのは、まだ作っていない機能。
+     *
+     * @adr.context プラグインの振る舞いの持ち主は、プラグインの仕様の要求に移してあり（D807）、要求とテストは、生成した口で結んである。
+     * 言語サーバーの振る舞いは、文書が持ち、テストとは、コメントの名指しでしか、結ばれていなかった。
+     * @adr.consequence 要求を足せば、テストの入れ物を書くまで、テストがコンパイルできない。入口の op と、やり取りの形（名前空間
+     * hozo.lsp、hozo.operation、hozo.editor）は、Go の型の写しのまま（持ち主を移すのは、生成に使うようになったとき）。
+     * 要求の名前空間を、hozo.lsp と分けたのは、単位の対象にすると、基底が、その名前空間の型を、Go に出すため: 写しの型から、
+     * 使わないコードを、作らない。
+     * @adr.alternative 要求を、hozo.lsp に置き、その名前空間を、単位の対象にする: 基底が、LSP のやり取りの型を、internal/lsp/protocol とは
+     *   別に、もう一組、出す
+     * @adr.alternative 文書のまま置き、テストのコメントで、見出しを名指しする: 見出しを足しても、テストが要ることを、何も強いない
+     */
+    @adr.amends(hozo.decisions.Decision800.D807)
+    @adr.proposed
+    D825;
+
+    /**
+     * IR と、やり取りの形の持ち主を、.hozo に移す道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（D489 のまま）。
+     * .hozo から作った JSON Schema と、Go の型から作った JSON Schema を、突き合わせて、持ち主を移す形は、採らない。
+     *
+     * @adr.context 突き合わせは、直す所が少なく、先に入れられる。その代わり、同じ形を言う仕組みが、三つ並ぶ（手で書いた Go の型、
+     * Go の型から JSON Schema を作る道具、.hozo から JSON Schema を作る道具）うえに、二つの JSON Schema が同じ形かを見る道具が、要る。
+     * 食い違いを、作れなくするのではなく、見張る道具を、足すことになる。
+     * @adr.consequence 持ち主を移すのは、生成器ができてから。それまでは、spec/ir.hozo と spec/plugin.hozo は、写しのまま。
+     * 生成したパッケージの置き場は、共有のライブラリを、持ち主のプラグインへ移す設計（docs/open.md「語彙とプラグイン」）と、一緒に決める。
+     * @adr.alternative .hozo から JSON Schema を作り、Go の型から作ったものと、CI で突き合わせる: 外へ出す前から、仕組みが増える。
+     *   生成に進むときに、突き合わせの道具と、Go の型から作る道具を、捨てることになる
+     */
+    @adr.amends(hozo.decisions.Decision400.D489)
+    @adr.proposed
+    D826;
   }
 }

@@ -151,7 +151,7 @@ func TestAbsentCase(t *testing.T) {
 	}
 }
 
-// TestRowCaseRefs は、行の遷移のケースと、絞り込んだ型のケース `C.K` の参照: C は classify、K はそのケース（docs/lsp.md「定義へジャンプ」）。
+// TestRowCaseRefs は、行の遷移のケースと、絞り込んだ型のケース `C.K` の参照: C は classify、K はそのケース（spec/lsp.hozo の Requirement.Definition）。
 func TestRowCaseRefs(t *testing.T) {
 	_, res := analyzeRow(t)
 	want := map[string]int{"row.Stage": 0, "row.Life": 0}

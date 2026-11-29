@@ -126,9 +126,9 @@ type Options struct {
 	// このパッケージは PluginPath も Home もプロセスの環境から読まない。hozoc と言語サーバーが渡す（internal/app）。
 	Home string
 	// NoPlugins は、プラグインを、起動しない（spec/cli.hozo の check の手順の 4 を、しない）。仕様を読むだけの呼び出し（状態の単位が、
-	// 設定とソースを読み直すとき）と、言語サーバーの解析（docs/lsp.md「診断」）が、真にする。
+	// 設定とソースを読み直すとき）と、言語サーバーの解析（spec/lsp.hozo の Requirement.Diagnostics）が、真にする。
 	NoPlugins bool
-	// Context は、プラグインの起動を、やめさせる口（言語サーバーの、裏の check。docs/lsp.md「プラグインの診断」）。nil なら、
+	// Context は、プラグインの起動を、やめさせる口（言語サーバーの、裏の check。spec/lsp.hozo の Requirement.PluginDiagnostics）。nil なら、
 	// やめさせない。動いているプラグインも、その場で止まる（docs/plugin-protocol.md「起動」）。やめたら、そこで止めて、
 	// RunErr が、Context の誤り（診断には、しない）。
 	Context context.Context

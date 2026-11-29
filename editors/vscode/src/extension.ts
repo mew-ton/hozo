@@ -11,9 +11,9 @@ import {
 } from 'vscode-languageclient/node';
 import { configurationParams, initializationOptions, PLUGIN_CHECKS } from './trust';
 
-/** 語彙の仮想文書の URI スキーム（docs/ir.md「Program」の Span.file、docs/lsp.md「プロジェクト」）。 */
+/** 語彙の仮想文書の URI スキーム（docs/ir.md「Program」の Span.file、spec/lsp.hozo の Requirement.Project）。 */
 const VOCABULARY_SCHEME = 'hozo';
-/** 語彙の内容を取る要求（docs/lsp.md「プロジェクト」）。 */
+/** 語彙の内容を取る要求（spec/lsp.hozo の Requirement.Project）。 */
 const VOCABULARY_REQUEST = 'hozo/vocabulary';
 /** 設定の節。`hozo.trace.server` は vscode-languageclient がこの名前で読む。 */
 const CONFIG_SECTION = 'hozo';
@@ -76,11 +76,11 @@ async function startClient(): Promise<void> {
       { scheme: VOCABULARY_SCHEME, language: 'hozo' },
     ],
     synchronize: {
-      // サーバー側も hozo.toml と *.hozo の変更を登録する（docs/lsp.md「プロジェクト」）
+      // サーバー側も hozo.toml と *.hozo の変更を登録する（spec/lsp.hozo の Requirement.Project）
       fileEvents: vscode.workspace.createFileSystemWatcher('**/{hozo.toml,*.hozo}'),
     },
     outputChannel: output,
-    // プラグインを起動してよいのは、ワークスペースが信頼されていて、設定が入のときだけ（docs/lsp.md「プラグインの診断」の「許し」）
+    // プラグインを起動してよいのは、ワークスペースが信頼されていて、設定が入のときだけ（spec/lsp.hozo の Requirement.Permission）
     initializationOptions: initializationOptions(vscode.workspace.isTrusted, pluginChecksSetting()),
   };
 

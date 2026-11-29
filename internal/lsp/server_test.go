@@ -98,11 +98,11 @@ func diffKeys(t *testing.T, want, got map[diagKey]bool) {
 	}
 }
 
-// TestCheckAgreement は docs/testing.md「言語サーバーと check の一致」: 各コーパスについて project.Load の診断と
+// testCheckAgreement は docs/testing.md「言語サーバーと check の一致」: 各コーパスについて project.Load の診断と
 // publishDiagnostics の診断（LSP の形から戻したもの）が同じ集合であること。utf-16 と utf-8 の両方で。
 // コーパスは tests/corpus の下のすべて（足せばここにも入る）と、設計書のコーパスに warning を一つ足したもの
 // （corpusWithWarning。設計書のコーパスには診断がないので、空でない集合でも確かめる）。
-func TestCheckAgreement(t *testing.T) {
+func testCheckAgreement(t *testing.T) {
 	corpora, err := filepath.Abs(filepath.Join("..", "..", "tests", "corpus"))
 	if err != nil {
 		t.Fatal(err)
@@ -151,9 +151,9 @@ func TestCheckAgreement(t *testing.T) {
 	}
 }
 
-// TestSession は台本どおりのセッション（docs/testing.md「単体テスト」）: initialize → initialized → didOpen →
+// testSession は台本どおりのセッション（docs/testing.md「単体テスト」）: initialize → initialized → didOpen →
 // didChange（誤りを入れる → 直す）→ 定義へジャンプ → ホバー → ドキュメントのシンボル → shutdown / exit。
-func TestSession(t *testing.T) {
+func testSession(t *testing.T) {
 	root := corpusWithWarning(t)
 	c := startServer(t, Options{})
 	res, byURI := c.initialize(root, protocol.ClientCapabilities{
@@ -161,7 +161,7 @@ func TestSession(t *testing.T) {
 	})
 	enc := encUTF16
 
-	// capabilities（docs/lsp.md「ライフサイクル」）
+	// capabilities（spec/lsp.hozo の Requirement.Lifecycle）
 	caps := res.Capabilities
 	if caps.PositionEncoding != "utf-16" || !caps.DefinitionProvider || !caps.HoverProvider || !caps.DocumentSymbolProvider {
 		t.Fatalf("capabilities = %+v", caps)
@@ -170,7 +170,7 @@ func TestSession(t *testing.T) {
 		t.Fatalf("textDocumentSync = %+v", caps.TextDocumentSync)
 	}
 
-	// 監視の登録（docs/lsp.md「プロジェクト」）
+	// 監視の登録（spec/lsp.hozo の Requirement.Project）
 	var registered bool
 	for _, r := range c.requests {
 		if r.Method == protocol.MethodRegisterCapability && strings.Contains(string(r.Params), "**/hozo.toml") && strings.Contains(string(r.Params), "**/*.hozo") {
@@ -230,7 +230,7 @@ func TestSession(t *testing.T) {
 		t.Fatalf("RES-1 end = %+v", res1.Range.End)
 	}
 
-	// 直す → 空の配列（docs/lsp.md「プロジェクト」: 診断がなくなったファイルには空の配列を送る）
+	// 直す → 空の配列（spec/lsp.hozo の Requirement.Project: 診断がなくなったファイルには空の配列を送る）
 	c.notify(protocol.MethodDidChange, protocol.DidChangeTextDocumentParams{
 		TextDocument:   protocol.VersionedTextDocumentIdentifier{URI: browserURI, Version: 3},
 		ContentChanges: []protocol.TextDocumentContentChangeEvent{{Text: browserText}},
@@ -297,7 +297,7 @@ func TestSession(t *testing.T) {
 			t.Errorf("hover(server.addToCart) に %q がない:\n%s", want, hov.Contents.Value)
 		}
 	}
-	// ホバー: 名前付きデコレータの適用は、宣言と固定した引数（docs/lsp.md「ホバー」の 4）
+	// ホバー: 名前付きデコレータの適用は、宣言と固定した引数（spec/lsp.hozo の Requirement.Hoverの 4）
 	c.result(protocol.MethodHover, protocol.TextDocumentPositionParams{TextDocument: textDoc(browserURI), Position: positionOf(t, enc, browserText, "unavailableOnFailure\n  @browser.page.route(\"/profile\")", 0)}, &hov)
 	if hov == nil {
 		t.Fatal("hover(@unavailableOnFailure) = nil")
@@ -325,7 +325,7 @@ func TestSession(t *testing.T) {
 	if hov == nil || !strings.Contains(hov.Contents.Value, "fn requestPasswordReset(in: PasswordResetInput)\n  in: PasswordResetInput") || !strings.Contains(hov.Contents.Value, "再設定の依頼") {
 		t.Errorf("hover(@param in) = %+v", hov)
 	}
-	// @throws / @see の名前は宣言へ飛ぶ（docs/lsp.md「定義へジャンプ」の表）
+	// @throws / @see の名前は宣言へ飛ぶ（spec/lsp.hozo の Requirement.Definitionの表）
 	c.result(protocol.MethodDefinition, protocol.TextDocumentPositionParams{TextDocument: textDoc(serverURI), Position: positionOf(t, enc, serverText, "RateLimited 同じアドレス", 0)}, &loc)
 	if loc == nil || loc.URI != serverURI || loc.Range.Start != positionOf(t, enc, serverText, "RateLimited;", 0) {
 		t.Errorf("definition(@throws RateLimited) = %+v", loc)
@@ -339,7 +339,7 @@ func TestSession(t *testing.T) {
 		t.Errorf("hover(scalar Email) = %+v", hov)
 	}
 
-	// ドキュメントのシンボル（docs/lsp.md「ドキュメントのシンボル」）
+	// ドキュメントのシンボル（spec/lsp.hozo の Requirement.DocumentSymbols）
 	var syms []protocol.DocumentSymbol
 	c.result(protocol.MethodDocumentSymbol, protocol.DocumentSymbolParams{TextDocument: textDoc(browserURI)}, &syms)
 	if len(syms) != 1 || syms[0].Name != "client" || syms[0].Kind != protocol.SymbolNamespace {
@@ -426,9 +426,9 @@ func TestSession(t *testing.T) {
 	}
 }
 
-// TestNoConfig は hozo.toml のないワークスペースで LSP-1 が各 .hozo の 1 行 1 列に出ること
-// （docs/testing.md「単体テスト」の internal/lsp、docs/lsp.md「プロジェクト」）。CFG-* は出ない。
-func TestNoConfig(t *testing.T) {
+// testNoConfig は hozo.toml のないワークスペースで LSP-1 が各 .hozo の 1 行 1 列に出ること
+// （docs/testing.md「単体テスト」の internal/lsp、spec/lsp.hozo の Requirement.Project）。CFG-* は出ない。
+func testNoConfig(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "a.hozo"), "namespace a {\n  fn f();\n}\n")
 	writeFile(t, filepath.Join(root, "sub", "b.hozo"), "namespace b {\n  model M { x: string; }\n}\n")
@@ -451,9 +451,9 @@ func TestNoConfig(t *testing.T) {
 	c.shutdown()
 }
 
-// TestConfigDiagnostic は位置のない診断（hozo.toml の誤り）が hozo.toml の URI の 1 行 1 列に付くこと
-// （docs/lsp.md「診断」）。Options.ConfigPath で hozo.toml を指す。
-func TestConfigDiagnostic(t *testing.T) {
+// testConfigDiagnostic は位置のない診断（hozo.toml の誤り）が hozo.toml の URI の 1 行 1 列に付くこと
+// （spec/lsp.hozo の Requirement.Diagnostics）。Options.ConfigPath で hozo.toml を指す。
+func testConfigDiagnostic(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "conf", "hozo.toml"), "[hozo]\nbogus = 1\n")
 	writeFile(t, filepath.Join(root, "conf", "a.hozo"), "namespace a {\n  fn f();\n}\n")
@@ -472,9 +472,9 @@ func TestConfigDiagnostic(t *testing.T) {
 	c.shutdown()
 }
 
-// TestFiniteTypeDiagnostic は、値を有限に作れない型（TYPE-19。docs/types.md「値を、有限に作れない型」）が、ほかの規則と同じ道で、
+// testFiniteTypeDiagnostic は、値を有限に作れない型（TYPE-19。docs/types.md「値を、有限に作れない型」）が、ほかの規則と同じ道で、
 // エディタに出ること: 位置は、輪の上で最初に現れる宣言の名前。
-func TestFiniteTypeDiagnostic(t *testing.T) {
+func testFiniteTypeDiagnostic(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "hozo.toml"), "[hozo]\nsources = [\"**/*.hozo\"]\n")
 	writeFile(t, filepath.Join(root, "a.hozo"), "namespace a {\n  model A { a: A; }\n  model Ok { next: Ok?; }\n}\n")
@@ -488,9 +488,9 @@ func TestFiniteTypeDiagnostic(t *testing.T) {
 	c.shutdown()
 }
 
-// TestUnionArmDiagnostic は、union の位置に渡した値のアームが決まらない診断（TYPE-20。docs/types.md「union に入れる」）が、
+// testUnionArmDiagnostic は、union の位置に渡した値のアームが決まらない診断（TYPE-20。docs/types.md「union に入れる」）が、
 // ほかの規則と同じ道で、エディタに出ること: 位置は、渡した値。アームが一つに決まる行（adopt(c)）には、出ない。
-func TestUnionArmDiagnostic(t *testing.T) {
+func testUnionArmDiagnostic(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "hozo.toml"), "[hozo]\nsources = [\"**/*.hozo\"]\n")
 	writeFile(t, filepath.Join(root, "a.hozo"), "namespace a {\n  model Dog { name: string; }\n  model Twin { name: string; }\n  model Cat { lives: int; }\n"+
@@ -505,9 +505,9 @@ func TestUnionArmDiagnostic(t *testing.T) {
 	c.shutdown()
 }
 
-// TestPositionEncoding はサロゲートペア（UTF-16 で 2 単位、UTF-8 で 4 バイト）を含む行で、診断の列が
-// 交渉したエンコーディングの単位になること（docs/lsp.md「通信」）。
-func TestPositionEncoding(t *testing.T) {
+// testPositionEncoding はサロゲートペア（UTF-16 で 2 単位、UTF-8 で 4 バイト）を含む行で、診断の列が
+// 交渉したエンコーディングの単位になること（spec/lsp.hozo の Requirement.Transport）。
+func testPositionEncoding(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "hozo.toml"), "[hozo]\nsources = [\"**/*.hozo\"]\n")
 	text := "namespace a {\n  @valid.pattern(\"😀\") scalar S extends Nope;\n}\n"
@@ -556,9 +556,9 @@ func TestPositionEncoding(t *testing.T) {
 	}
 }
 
-// TestLifecycleErrors は initialize の前の要求が ServerNotInitialized になり、initialize なしの exit でも
+// testLifecycleErrors は initialize の前の要求が ServerNotInitialized になり、initialize なしの exit でも
 // Serve が戻ること。
-func TestLifecycleErrors(t *testing.T) {
+func testLifecycleErrors(t *testing.T) {
 	c := startServer(t, Options{Root: t.TempDir()})
 	if r := c.call(protocol.MethodHover, protocol.TextDocumentPositionParams{}); r.Error == nil || r.Error.Code != jsonrpc.CodeServerNotInitialized {
 		t.Fatalf("before initialize: %+v", r)
@@ -568,8 +568,8 @@ func TestLifecycleErrors(t *testing.T) {
 	<-c.done
 }
 
-// TestDebounce は didChange が最後の変更の後にまとめて一度だけ解析されること（docs/lsp.md「プロジェクト」）。
-func TestDebounce(t *testing.T) {
+// testDebounce は didChange が最後の変更の後にまとめて一度だけ解析されること（spec/lsp.hozo の Requirement.Project）。
+func testDebounce(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "hozo.toml"), "[hozo]\n")
 	writeFile(t, filepath.Join(root, "a.hozo"), "namespace a {\n  fn f();\n}\n")
@@ -634,10 +634,10 @@ func shift(p protocol.Position, n int) protocol.Position {
 	return p
 }
 
-// TestStateClassification は、状態を分類で表す決定（spec/decisions/s.hozo の決定）の構文に対する、
-// 診断の一致・ホバーの見出し（docs/lsp.md「ホバー」）・定義へジャンプ・ドキュメントのシンボル。
+// testStateClassification は、状態を分類で表す決定（spec/decisions/s.hozo の決定）の構文に対する、
+// 診断の一致・ホバーの見出し（spec/lsp.hozo の Requirement.Hover）・定義へジャンプ・ドキュメントのシンボル。
 // コーパスは tests/corpus/state（README.md）。
-func TestStateClassification(t *testing.T) {
+func testStateClassification(t *testing.T) {
 	root, err := filepath.Abs(filepath.Join("..", "..", "tests", "corpus", "state"))
 	if err != nil {
 		t.Fatal(err)
@@ -670,7 +670,7 @@ func TestStateClassification(t *testing.T) {
 		return loc
 	}
 
-	// ホバーの見出し: Hozo の構文で書いた宣言（docs/lsp.md「ホバー」の 1）
+	// ホバーの見出し: Hozo の構文で書いた宣言（spec/lsp.hozo の Requirement.Hoverの 1）
 	for _, tt := range []struct {
 		needle  string
 		shiftBy int
@@ -758,9 +758,9 @@ func TestStateClassification(t *testing.T) {
 	c.shutdown()
 }
 
-// TestReservedWordFields は、予約語をフィールド名に書いたとき（docs/grammar.md「識別子」の FieldName / Path）も、
-// ホバーと定義へジャンプ（docs/lsp.md「ホバー」「定義へジャンプ」）がほかのフィールドと同じに働くこと。
-func TestReservedWordFields(t *testing.T) {
+// testReservedWordFields は、予約語をフィールド名に書いたとき（docs/grammar.md「識別子」の FieldName / Path）も、
+// ホバーと定義へジャンプ（spec/lsp.hozo の Requirement.Hover「定義へジャンプ」）がほかのフィールドと同じに働くこと。
+func testReservedWordFields(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace a {
   model Wrap {
@@ -813,9 +813,9 @@ func TestReservedWordFields(t *testing.T) {
 	c.shutdown()
 }
 
-// TestExtendsReadsAsThrow は、op の export / reads / never、継承した model、op の分類とケースの as、状態の参照、
-// アームの throw について、ホバーの見出し（docs/lsp.md「ホバー」）と定義へジャンプ（同「定義へジャンプ」の表）を確かめる。
-func TestExtendsReadsAsThrow(t *testing.T) {
+// testExtendsReadsAsThrow は、op の export / reads / never、継承した model、op の分類とケースの as、状態の参照、
+// アームの throw について、ホバーの見出し（spec/lsp.hozo の Requirement.Hover）と定義へジャンプ（同「定義へジャンプ」の表）を確かめる。
+func testExtendsReadsAsThrow(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace type {
   model User {
@@ -1006,7 +1006,7 @@ namespace store {
 		needle  string
 		shiftBy int
 	}{{"by nullable){", len("by ")}, {"Some => current;", 0}, {"None => none;", 0},
-		// 残りのケースの `X as else` の else も、宣言を持たない（docs/lsp.md「定義へジャンプ」）
+		// 残りのケースの `X as else` の else も、宣言を持たない（spec/lsp.hozo の Requirement.Definition）
 		{"Unknown: findUser as else", len("Unknown: findUser as ")},
 		// アームの頭の else も、一つのケースを指さない
 		{"else       => throw type.Unauthorized;", 0}} {
@@ -1042,9 +1042,9 @@ namespace store {
 	c.shutdown()
 }
 
-// TestRowTransitionAndAbsentCase は、版 0.9 の構文（行の遷移 `effect fn …: effects s.op as …`、ない側のケース `対象 as none`）について、
-// ホバーの見出し（docs/lsp.md「ホバー」）、定義へジャンプ（同「定義へジャンプ」の表）、ドキュメントのシンボル、診断（呼ぶ側の TYPE-4）を確かめる。
-func TestRowTransitionAndAbsentCase(t *testing.T) {
+// testRowTransitionAndAbsentCase は、版 0.9 の構文（行の遷移 `effect fn …: effects s.op as …`、ない側のケース `対象 as none`）について、
+// ホバーの見出し（spec/lsp.hozo の Requirement.Hover）、定義へジャンプ（同「定義へジャンプ」の表）、ドキュメントのシンボル、診断（呼ぶ側の TYPE-4）を確かめる。
+func testRowTransitionAndAbsentCase(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace kind {
   /** 注文の段階 */
@@ -1205,12 +1205,12 @@ namespace shop {
 	c.shutdown()
 }
 
-// TestCarryingDecorators は、版 0.5 の構文（予約語のデコレータ名、reads / effects の節、残りの引数、対象 effect）について、
-// 定義へジャンプ（docs/lsp.md「定義へジャンプ」の表）、ホバーの見出し（同「ホバー」）、ドキュメントのシンボル、診断を確かめる。
+// testCarryingDecorators は、版 0.5 の構文（予約語のデコレータ名、reads / effects の節、残りの引数、対象 effect）について、
+// 定義へジャンプ（spec/lsp.hozo の Requirement.Definitionの表）、ホバーの見出し（同「ホバー」）、ドキュメントのシンボル、診断を確かめる。
 // 運ぶ節を持つデコレータは、配線の op にも付けられる（docs/check.md「デコレータが運ぶ reads と effects」）: 付けただけでは診断は出ず、
 // 運ばれたものは、その配線と、それを呼ぶ配線のホバーに出る。書いた節が、運ばれたものを落としていても、診断は出ない
 // （節に書くのは、その関数が足す分。docs/check.md「状態に触れるもの」の「節に書く要素」）。
-func TestCarryingDecorators(t *testing.T) {
+func testCarryingDecorators(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace store {
   model Row { @db.text id: string; }
@@ -1356,7 +1356,7 @@ func TestCarryingDecorators(t *testing.T) {
 			t.Errorf("definition(%s) = %+v, want %+v", tt.what, loc, want)
 		}
 	}
-	// 直に呼ぶ「状態.操作」の操作の語は宣言を持たないので null（docs/lsp.md「定義へジャンプ」）
+	// 直に呼ぶ「状態.操作」の操作の語は宣言を持たないので null（spec/lsp.hozo の Requirement.Definition）
 	var none *protocol.Location
 	c.result(protocol.MethodDefinition, at("    rows.post(row);", len("    rows.")), &none)
 	if none != nil {
@@ -1433,9 +1433,9 @@ func TestCarryingDecorators(t *testing.T) {
 	c.shutdown()
 }
 
-// TestValAndCaseTargets は、R6 の言語の部分の、飛び先とホバー（docs/lsp.md「定義へ移動」の表）: val と for の変数（値を入れる文と、
+// testValAndCaseTargets は、R6 の言語の部分の、飛び先とホバー（spec/lsp.hozo の Requirement.Definitionの表）: val と for の変数（値を入れる文と、
 // 集める文の左を含む）、デコレータの引数の分類のケース、デコレータの宣言の分類のケース。
-func TestValAndCaseTargets(t *testing.T) {
+func testValAndCaseTargets(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace a {
   classify Actor of never {
@@ -1519,7 +1519,7 @@ func TestValAndCaseTargets(t *testing.T) {
 			t.Errorf("definition(%s) = %+v, want %+v", tt.what, loc, want)
 		}
 	}
-	// 宣言を持たない語は null（docs/lsp.md「定義へ移動」の表）
+	// 宣言を持たない語は null（spec/lsp.hozo の Requirement.Definitionの表）
 	for _, tt := range []struct {
 		what string
 		pos  protocol.TextDocumentPositionParams
@@ -1537,9 +1537,9 @@ func TestValAndCaseTargets(t *testing.T) {
 	}
 }
 
-// TestEffectThrows は、例外を投げる効果（docs/grammar.md「関数の宣言」。docs/lsp.md「定義へ移動」の表と「ホバー」）: 効果の throws の
+// testEffectThrows は、例外を投げる効果（docs/grammar.md「関数の宣言」。spec/lsp.hozo の Requirement.Definitionの表と「ホバー」）: 効果の throws の
 // 例外は、その exception の名前へ飛ぶ。ホバーの見出しは、throws を effects の前に出す。アウトラインの詳細は、書いたまま。
-func TestEffectThrows(t *testing.T) {
+func testEffectThrows(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace type {
   exception Taken;
@@ -1613,9 +1613,9 @@ namespace store {
 	}
 }
 
-// TestIndexModel は、インデックスの model（docs/grammar.md「model」、docs/lsp.md「ホバー」「ドキュメントのシンボル」）: 見出しは
+// testIndexModel は、インデックスの model（docs/grammar.md「model」、spec/lsp.hozo の Requirement.Hover「ドキュメントのシンボル」）: 見出しは
 // インデックスまで出す。使う所の型の名前は、宣言へ飛ぶ。なくした Record<K, V> は SYNTAX。
-func TestIndexModel(t *testing.T) {
+func testIndexModel(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace a {
   scalar Sku extends string;
@@ -1677,11 +1677,11 @@ func TestIndexModel(t *testing.T) {
 	}
 }
 
-// TestDecoratorBody は、デコレータの本体（docs/grammar.md「デコレータの本体」）の中の、ホバーと、定義へジャンプ
-// （docs/lsp.md「ホバー」「定義へジャンプ」）: 本体が呼ぶ op、match の分類とケース、throw の例外、val、値の引数は、op の配線の
+// testDecoratorBody は、デコレータの本体（docs/grammar.md「デコレータの本体」）の中の、ホバーと、定義へジャンプ
+// （spec/lsp.hozo の Requirement.Hover「定義へジャンプ」）: 本体が呼ぶ op、match の分類とケース、throw の例外、val、値の引数は、op の配線の
 // 中と同じに働く。値の引数の定義は、そのデコレータの宣言の引数。包んだ関数の引数の呼び出しも、定義は、宣言のその引数で、
 // ホバーは、見出し（付ける側が書く引数だけ）と、<名前>: fn の一行。
-func TestDecoratorBody(t *testing.T) {
+func testDecoratorBody(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace gate {
   /** 閉まっている */
@@ -1769,10 +1769,10 @@ func TestDecoratorBody(t *testing.T) {
 	}
 }
 
-// TestCoreMarkHover は、核の印（@repeatable、@entry、@hint）と、節 outer throws が、ホバーの見出しに出ること
-// （docs/lsp.md「ホバー」: 印は、decorator の前に、この順で。outer throws の節は、throws の節の後ろに）。
+// testCoreMarkHover は、核の印（@repeatable、@entry、@hint）と、節 outer throws が、ホバーの見出しに出ること
+// （spec/lsp.hozo の Requirement.Hover: 印は、decorator の前に、この順で。outer throws の節は、throws の節の後ろに）。
 // @hint を、節を持つ宣言に付けたときの診断（DEC-26）が、言語サーバーにも出ること。
-func TestCoreMarkHover(t *testing.T) {
+func testCoreMarkHover(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace gate {
   exception Offline;
@@ -1816,9 +1816,9 @@ func TestCoreMarkHover(t *testing.T) {
 	c.shutdown()
 }
 
-// TestLiteralTypeHover は、リテラルの型が、ホバーの見出しに、仕様の綴りで出ること（docs/lsp.md「ホバー」）: 引数と戻り値の型、
+// testLiteralTypeHover は、リテラルの型が、ホバーの見出しに、仕様の綴りで出ること（spec/lsp.hozo の Requirement.Hover）: 引数と戻り値の型、
 // リテラルの型で決まる分類のケース。
-func TestLiteralTypeHover(t *testing.T) {
+func testLiteralTypeHover(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace gate {
   union Severity { Error: "error"; Warning: "warning"; }
@@ -1866,9 +1866,9 @@ func TestLiteralTypeHover(t *testing.T) {
 	c.shutdown()
 }
 
-// TestDeclarationTargets は、union、classify（分類そのもの）、デコレータの宣言に付けたデコレータ（docs/grammar.md「decorator の宣言」、
+// testDeclarationTargets は、union、classify（分類そのもの）、デコレータの宣言に付けたデコレータ（docs/grammar.md「decorator の宣言」、
 // 決定 D476）の、ホバーと、定義への移動: ほかの宣言に付けたときと、同じ。
-func TestDeclarationTargets(t *testing.T) {
+func testDeclarationTargets(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace notes {
   model M { id: string; }
@@ -1913,10 +1913,10 @@ func TestDeclarationTargets(t *testing.T) {
 	c.shutdown()
 }
 
-// TestDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（docs/grammar.md「ドキュメンテーションコメント」、
-// docs/lsp.md「定義へジャンプ」）: タグの名前の上のホバーと、定義への移動は、宣言の前に書いた適用と、同じ。
+// testDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（docs/grammar.md「ドキュメンテーションコメント」、
+// spec/lsp.hozo の Requirement.Definition）: タグの名前の上のホバーと、定義への移動は、宣言の前に書いた適用と、同じ。
 // 文字列を一つ取らないデコレータのタグは、タグの名前の位置に DEC-29。
-func TestDocDecoratorTag(t *testing.T) {
+func testDocDecoratorTag(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace note {
   /** 状況: なぜ、決める必要があったか */
@@ -1973,9 +1973,9 @@ namespace a {
 	c.shutdown()
 }
 
-// TestTryHover は、例外を受ける文の中の、ホバーと、定義への移動（docs/lsp.md「定義へジャンプ」「ホバー」）: try と catch のブロックの中の
+// testTryHover は、例外を受ける文の中の、ホバーと、定義への移動（spec/lsp.hozo の Requirement.Definition「ホバー」）: try と catch のブロックの中の
 // 呼び出しと val、受けた例外の名前（match (e by …) の対象、throw e）、catch (e by C) の分類とケース、例外の分類の見出し。
-func TestTryHover(t *testing.T) {
+func testTryHover(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace gate {
   exception Refused;

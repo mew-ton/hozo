@@ -7,9 +7,9 @@ import (
 	"github.com/mew-ton/hozo/internal/source"
 )
 
-// TestEncodingConversion はコードポイントの列（docs/ir.md「Program」の Pos）と utf-16 / utf-8 の桁の変換
-// （docs/lsp.md「通信」）。"😀" は UTF-8 で 4 バイト、UTF-16 で 2 単位、コードポイントで 1。
-func TestEncodingConversion(t *testing.T) {
+// testEncodingConversion はコードポイントの列（docs/ir.md「Program」の Pos）と utf-16 / utf-8 の桁の変換
+// （spec/lsp.hozo の Requirement.Transport）。"😀" は UTF-8 で 4 バイト、UTF-16 で 2 単位、コードポイントで 1。
+func testEncodingConversion(t *testing.T) {
 	content := []byte("ab\n日😀x\nz")
 	fs := source.NewFileSet()
 	id := fs.Add("t.hozo", content)
@@ -49,8 +49,8 @@ func TestEncodingConversion(t *testing.T) {
 	}
 }
 
-// TestURI は file: の URI とパスの往復と、hozo: の URI がそのままであること。
-func TestURI(t *testing.T) {
+// testURI は file: の URI とパスの往復と、hozo: の URI がそのままであること。
+func testURI(t *testing.T) {
 	root := "/ws/proj"
 	if got := pathToURI(root, "sub/a b.hozo"); got != "file:///ws/proj/sub/a%20b.hozo" {
 		t.Fatalf("pathToURI = %s", got)

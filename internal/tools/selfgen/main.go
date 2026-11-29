@@ -41,9 +41,10 @@ import (
 
 // 自己生成の入力と出力（リポジトリのルートからの相対パス）。
 var (
-	// genDirs は spec/cli.hozo からの生成物の置き場（hozo.toml の二つの単位の out）: 名前空間 hozo.compiler
+	// genDirs は、ルートの仕様からの生成物の置き場（hozo.toml の三つの単位の out）。三つ目は、言語サーバー自身の要求
+	// （spec/lsp.hozo の hozo.lsp.server.Requirement）の、テストの入れ物の口。はじめの二つは spec/cli.hozo から: 名前空間 hozo.compiler
 	// （ユースケース）の出力（入口、内側の inner）と、名前空間 hozo.cli（コマンドの行）の出力（入口、go-cli の cli）。
-	genDirs = []string{filepath.Join("internal", "gen", "hozo", "compiler"), filepath.Join("internal", "gen", "hozo", "cli")}
+	genDirs = []string{filepath.Join("internal", "gen", "hozo", "compiler"), filepath.Join("internal", "gen", "hozo", "cli"), filepath.Join("internal", "gen", "hozo", "lsp", "server")}
 	// inputs は一時ディレクトリに写すファイル。ほかに、仕様のファイル（spec/ の下の、すべての .hozo）を、すべて写す（specFiles）。
 	inputs = []string{"spec/cli.hozo", "hozo.toml", "go.mod", "go.sum"}
 	// links は一時ディレクトリにシンボリックリンクで足すディレクトリ（プラグインの置き場と、生成物の vet が要るパッケージ）。

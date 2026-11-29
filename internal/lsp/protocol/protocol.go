@@ -1,4 +1,4 @@
-// Package protocol は Language Server Protocol 3.17 のうち hozoc lsp が使う型（docs/lsp.md「通信」の
+// Package protocol は Language Server Protocol 3.17 のうち hozoc lsp が使う型（spec/lsp.hozo の Requirement.Transportの
 // 「要求の型は使うものだけを手で定義する」）。フィールド名と JSON のキーは仕様のまま。
 // 使わない省略可能なフィールドは持たない。
 package protocol
@@ -24,11 +24,11 @@ const (
 	MethodDocumentSymbol         = "textDocument/documentSymbol"
 	MethodRegisterCapability     = "client/registerCapability"
 	MethodLogMessage             = "window/logMessage"
-	// MethodVocabulary は hozoc 独自の要求（docs/lsp.md「プロジェクト」）。`hozo:` の URI の内容を返す。
+	// MethodVocabulary は hozoc 独自の要求（spec/lsp.hozo の Requirement.Project）。`hozo:` の URI の内容を返す。
 	MethodVocabulary = "hozo/vocabulary"
 )
 
-// 位置のエンコーディング（docs/lsp.md「通信」）。
+// 位置のエンコーディング（spec/lsp.hozo の Requirement.Transport）。
 const (
 	PositionEncodingUTF8  = "utf-8"
 	PositionEncodingUTF16 = "utf-16"
@@ -112,7 +112,7 @@ type InitializeParams struct {
 	RootURI          *string            `json:"rootUri"`
 	Capabilities     ClientCapabilities `json:"capabilities"`
 	WorkspaceFolders []WorkspaceFolder  `json:"workspaceFolders,omitempty"`
-	// InitializationOptions は、サーバーごとの設定（docs/lsp.md「プラグインの診断」の「許し」）。形は、読む側が確かめる。
+	// InitializationOptions は、サーバーごとの設定（spec/lsp.hozo の Requirement.Permission）。形は、読む側が確かめる。
 	InitializationOptions json.RawMessage `json:"initializationOptions,omitempty"`
 }
 
@@ -128,7 +128,7 @@ type ServerInfo struct {
 	Version string `json:"version,omitempty"`
 }
 
-// ServerCapabilities はサーバーの capabilities（docs/lsp.md「ライフサイクル」）。
+// ServerCapabilities はサーバーの capabilities（spec/lsp.hozo の Requirement.Lifecycle）。
 type ServerCapabilities struct {
 	PositionEncoding       string                   `json:"positionEncoding,omitempty"`
 	TextDocumentSync       *TextDocumentSyncOptions `json:"textDocumentSync,omitempty"`
@@ -204,7 +204,7 @@ type FileEvent struct {
 }
 
 // DidChangeConfigurationParams は workspace/didChangeConfiguration の params。settings の形は、読む側が確かめる
-// （docs/lsp.md「プラグインの診断」の「許し」）。
+// （spec/lsp.hozo の Requirement.Permission）。
 type DidChangeConfigurationParams struct {
 	Settings json.RawMessage `json:"settings"`
 }
@@ -247,7 +247,7 @@ type DidChangeWatchedFilesRegistrationOptions struct {
 	Watchers []FileSystemWatcher `json:"watchers"`
 }
 
-// DiagnosticSeverity は診断の重さ（docs/lsp.md「診断」: Error → 1、Warning → 2）。
+// DiagnosticSeverity は診断の重さ（spec/lsp.hozo の Requirement.Diagnostics: Error → 1、Warning → 2）。
 type DiagnosticSeverity int
 
 // DiagnosticSeverity の値。
@@ -258,7 +258,7 @@ const (
 	SeverityHint        DiagnosticSeverity = 4
 )
 
-// Diagnostic は LSP の診断（docs/lsp.md「診断」の写し先）。
+// Diagnostic は LSP の診断（spec/lsp.hozo の Requirement.Diagnosticsの写し先）。
 type Diagnostic struct {
 	Range              Range                          `json:"range"`
 	Severity           DiagnosticSeverity             `json:"severity,omitempty"`
@@ -307,7 +307,7 @@ type DocumentSymbolParams struct {
 	TextDocument TextDocumentIdentifier `json:"textDocument"`
 }
 
-// SymbolKind はシンボルの種類（docs/lsp.md「ドキュメントのシンボル」の表が使うもの）。
+// SymbolKind はシンボルの種類（spec/lsp.hozo の Requirement.DocumentSymbolsの表が使うもの）。
 type SymbolKind int
 
 // SymbolKind の値（LSP 3.17 の番号）。
@@ -337,7 +337,7 @@ type DocumentSymbol struct {
 	Children       []DocumentSymbol `json:"children,omitempty"`
 }
 
-// VocabularyParams は hozo/vocabulary の params（docs/lsp.md「プロジェクト」）。
+// VocabularyParams は hozo/vocabulary の params（spec/lsp.hozo の Requirement.Project）。
 type VocabularyParams struct {
 	URI string `json:"uri"`
 }

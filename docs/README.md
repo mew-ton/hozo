@@ -34,7 +34,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`plugin-go-design.md`](plugin-go-design.md) | 設計の図の語彙（`prd.business.flow`、`prd.usecase.of`、`prd.ref`）から、フローの E2E テストの口と、要求ごとの、テストの入れ物の口を出す相乗り `go-design` | `plugins/go-design` |
 | [`diagnostics.md`](diagnostics.md) | 診断の形、表示、終了コード | `internal/diag` |
 | [`cli.md`](cli.md) | `hozoc` の振る舞いと `spec/cli.hozo` | `spec/cli.hozo`、`internal/app`、`cmd/hozoc` |
-| [`lsp.md`](lsp.md) | 言語サーバー | `internal/lsp` |
+| [`lsp.md`](lsp.md) | 言語サーバーの、まだ作っていない機能。話す範囲と、各機能の中身の持ち主は `spec/lsp.hozo` の `hozo.lsp.server.Requirement` | `internal/lsp` |
 | [`packages.md`](packages.md) | ディレクトリ、Go のパッケージと API、依存の向き、生成するもの | 全体 |
 | [`testing.md`](testing.md) | テストの置き場と書き方、CI | `tests/`、`.github/workflows` |
 | [`editors.md`](editors.md) | VS Code 拡張と TextMate の文法 | `editors/vscode` |

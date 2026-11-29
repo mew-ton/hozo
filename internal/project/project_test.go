@@ -572,7 +572,7 @@ func TestPluginAnswersPerOutput(t *testing.T) {
 }
 
 // TestPluginContext は、Options.Context で、プラグインの起動を、やめさせられること（言語サーバーの、裏の check。
-// docs/lsp.md「プラグインの診断」）: やめるのは、プラグインの起動と起動の間。やめたら、RunErr が、その誤りで、そこまでの
+// spec/lsp.hozo の Requirement.PluginDiagnostics）: やめるのは、プラグインの起動と起動の間。やめたら、RunErr が、その誤りで、そこまでの
 // プラグインは、起動している。はじめから、やめてあれば、一つも、起動しない。Context が nil なら、やめさせない。
 func TestPluginContext(t *testing.T) {
 	dir := t.TempDir()

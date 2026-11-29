@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/internal/syntax/ast"
 )
 
-// documentSymbols は textDocument/documentSymbol（docs/lsp.md「ドキュメントのシンボル」）。構文木から
+// documentSymbols は textDocument/documentSymbol（spec/lsp.hozo の Requirement.DocumentSymbols）。構文木から
 // DocumentSymbol の木を作る（docs/requirements.md「言語サーバー」: 宣言の一覧と入れ子は構文木から引く）。
 // 名前空間は Namespace、その中に宣言。種類の対応は同「ドキュメントのシンボル」の表。
 // プロジェクトにないファイルなら空の列。
@@ -188,7 +188,7 @@ func (b *symbolBuilder) params(ps []*ast.OpParam) string {
 }
 
 // members は model の本体に書いたメンバー（Field と Override）を、書かれた順に子にする。構文木から引くので、
-// 継承した model が受け継いだフィールドは子にならない（docs/lsp.md「ドキュメントのシンボル」）。
+// 継承した model が受け継いだフィールドは子にならない（spec/lsp.hozo の Requirement.DocumentSymbols）。
 func (b *symbolBuilder) members(body *ast.ModelBody) []protocol.DocumentSymbol {
 	type member struct {
 		start source.Offset

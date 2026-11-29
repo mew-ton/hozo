@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/ir"
 )
 
-// hover は textDocument/hover（docs/lsp.md「ホバー」）。カーソル位置のトークンの解決先について Markdown を返す。
+// hover は textDocument/hover（spec/lsp.hozo の Requirement.Hover）。カーソル位置のトークンの解決先について Markdown を返す。
 // 解決できなければ nil。
 func (s *server) hover(p protocol.TextDocumentPositionParams) *protocol.Hover {
 	id, ok := s.fileOf(p.TextDocument.URI)
@@ -33,14 +33,14 @@ func (s *server) hover(p protocol.TextDocumentPositionParams) *protocol.Hover {
 }
 
 // renderer は IR からホバーの Markdown を組み立てる。名前は viewer（見ている名前空間）から見た修飾にする
-// （docs/lsp.md「ホバー」の 1: 同じ名前空間なら修飾なし）。
+// （spec/lsp.hozo の Requirement.Hoverの 1: 同じ名前空間なら修飾なし）。
 type renderer struct {
 	prog   *ir.Program
 	declNS map[string]string
 	viewer string
 }
 
-// hover は解決先ごとの Markdown。docs/lsp.md「ホバー」の順: 1 宣言の見出し（コードブロック）、2 description.body、
+// hover は解決先ごとの Markdown。spec/lsp.hozo の Requirement.Hoverの順: 1 宣言の見出し（コードブロック）、2 description.body、
 // 3 op なら throws / effects、4 デコレータの適用なら宣言の 1〜2 と固定した引数。
 func (r *renderer) hover(t sema.Target) (string, bool) {
 	var b strings.Builder
@@ -143,7 +143,7 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 			}
 		}
 		if d.Body != nil {
-			// Decorator.params にない名前は、包んだ関数の引数（IR には、渡らない。docs/lsp.md「ホバー」）
+			// Decorator.params にない名前は、包んだ関数の引数（IR には、渡らない。spec/lsp.hozo の Requirement.Hover）
 			code(r.head(d), "  "+t.Name+": fn")
 			return b.String(), true
 		}
@@ -205,7 +205,7 @@ func (r *renderer) hover(t sema.Target) (string, bool) {
 				}
 				code(r.head(op), line+" of …)")
 			case ir.TryStmt:
-				// catch が受けた例外の名前（docs/lsp.md「定義へジャンプ」）
+				// catch が受けた例外の名前（spec/lsp.hozo の Requirement.Definition）
 				if c.Catch.Name != t.Name {
 					return
 				}
@@ -234,7 +234,7 @@ func (r *renderer) paramDoc(b *strings.Builder, d *ir.Doc, name string) {
 	}
 }
 
-// signature は docs/lsp.md「ホバー」の 3: Signature の throws と effects の一覧。例外ごとに、効果の状態
+// signature は spec/lsp.hozo の Requirement.Hoverの 3: Signature の throws と effects の一覧。例外ごとに、効果の状態
 // （relations）が unknown でないものを添える。続けて、reads が空でなければその一覧、純粋なら「純粋」の一行。
 func (r *renderer) signature(op *ir.Op) string {
 	var b strings.Builder
@@ -314,7 +314,7 @@ func (r *renderer) rel(fqn string) string {
 	return fqn
 }
 
-// head は docs/lsp.md「ホバー」の 1: Hozo の構文で書いた宣言の見出し。
+// head は spec/lsp.hozo の Requirement.Hoverの 1: Hozo の構文で書いた宣言の見出し。
 func (r *renderer) head(d ir.Decl) string {
 	name := r.rel(d.Common().Name)
 	switch d := d.(type) {
@@ -324,7 +324,7 @@ func (r *renderer) head(d ir.Decl) string {
 			s += " extends " + r.rel(d.Extends.Base)
 		}
 		if d.Index != nil {
-			// インデックスの model は、インデックスまで出す（docs/lsp.md「ホバー」）
+			// インデックスの model は、インデックスまで出す（spec/lsp.hozo の Requirement.Hover）
 			s += " { [" + d.Index.Name + ": " + r.typ(d.Index.Key) + "]: " + r.typ(d.Index.Value) + " }"
 		}
 		return s
@@ -333,7 +333,7 @@ func (r *renderer) head(d ir.Decl) string {
 	case *ir.Union:
 		return "union " + name
 	case *ir.State:
-		// 状態の見出しだけは、形の語で書く（docs/lsp.md「ホバー」）
+		// 状態の見出しだけは、形の語で書く（spec/lsp.hozo の Requirement.Hover）
 		return "state " + name + ": " + string(d.Shape) + "<" + r.typ(d.Element) + ">"
 	case *ir.Exception:
 		// 引数のない例外は括弧を書かない（docs/grammar.md「exception / effect / read」）
@@ -587,7 +587,7 @@ func (r *renderer) typ(t ir.Type) string {
 }
 
 // caseLine は分類のケースを Hozo の構文で書く。as を持つケースなら `Registered: findUser as type.User`、残りのケースなら
-// `Unregistered: findUser as else`（docs/lsp.md「ホバー」）。as の前は、値の分類なら対象の型、op の分類ならその op、
+// `Unregistered: findUser as else`（spec/lsp.hozo の Requirement.Hover）。as の前は、値の分類なら対象の型、op の分類ならその op、
 // 状態の分類ならその状態。
 func (r *renderer) caseLine(c *ir.Classify, cs ir.ClassifyCase) string {
 	if c.IsExceptionClass() {
@@ -653,7 +653,7 @@ func (r *renderer) argValue(v ir.ArgValue) string {
 	return "?"
 }
 
-// effectTarget は効果の宛先を Hozo の構文で書く（docs/lsp.md「ホバー」: `effect fn createSession(session: Session): effects sessions.post`、
+// effectTarget は効果の宛先を Hozo の構文で書く（spec/lsp.hozo の Requirement.Hover: `effect fn createSession(session: Session): effects sessions.post`、
 // `effect fn placeOrder(): effects Checkout as Shopping -> Ordered` の「:」から後ろ）。宛先が決まっていなければ空。
 func (r *renderer) effectTarget(e *ir.Effect) string {
 	// 投げる例外（Effect.throws）は、effects の前に書く（docs/grammar.md「関数の宣言」）
@@ -670,7 +670,7 @@ func (r *renderer) effectTarget(e *ir.Effect) string {
 	return ""
 }
 
-// rowTransition は行の遷移を Hozo の構文で書く（docs/lsp.md「ホバー」: `… effects orders.put as Stage.InProduction` の
+// rowTransition は行の遷移を Hozo の構文で書く（spec/lsp.hozo の Requirement.Hover: `… effects orders.put as Stage.InProduction` の
 // as から後ろ。頭に空白を一つ置く）。後のケースがあれば `as <分類>.<ケース>`、なければ `as else`。前のケースは、引数の型に出る。
 // 分類の名前は、見ている名前空間から見た修飾。行の遷移を持たない効果は空。
 func (r *renderer) rowTransition(e *ir.Effect) string {
