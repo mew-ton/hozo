@@ -4,7 +4,7 @@ package gobasetest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gobase.Requirement のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gobase.Requirement、language.contracts.Base のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// Targets は、要求 hozo.gobase.Requirement.Targets: 出力の対象。
@@ -284,6 +284,57 @@ type Requirements interface {
 	// この節の細部は、決定 D593 が決めた。
 	// 指している設計: なし
 	Types(t *testing.T)
+	// JSONTables は、要求 hozo.gobase.Requirement.JSONTables: JSON の表。
+	//
+	// 基底が出した型の値は、パッケージ runtime の `MarshalJSON` と `UnmarshalJSON`（パッケージ runtime の説明（runtime/doc.go））で、JSON に書け、
+	// JSON から読める（形の約束は plugins/language/spec/language.hozo の `language.contracts.Base`。決定 D828、D830）。Go の標準の
+	// `encoding/json` は、基底の型の形のために、三つのものを、そのままでは読み書きできない。基底は、それを補う表を、型を定義する
+	// ファイル（Requirement.Layout の「型のパッケージ」。`types.go`）の末尾の `init` で、パッケージ runtime に登録する。
+	//
+	// | 補うもの | なぜ、そのままでは読み書きできないか | 登録するもの |
+	// |---|---|---|
+	// | union（Requirement.Types の「union」） | Go のインターフェースは、アームの一覧を持たない | `runtime.RegisterJSONUnion(<union の型>, <アームの並び>)` |
+	// | リテラルの型のフィールド（同「model」） | Go の構造体は、その項目を持たない | `runtime.RegisterJSONConsts(<model の型>, <フィールドの並び>)` |
+	// | 元が日時の核の型（`datetime`、`date`、`time`）の scalar | 名前付きの型は、元の型の JSON の読み書きを、受け継がない | `runtime.RegisterJSONScalar(<scalar の型>, <元の核の型の Go の型>)` |
+	//
+	// ```go
+	//
+	//	func init() {
+	//		runtime.RegisterJSONUnion(reflect.TypeFor[Type](), []runtime.JSONArm{
+	//			{Type: reflect.TypeFor[CoreType](), Tag: "kind", Value: `"core"`},
+	//			{Type: reflect.TypeFor[ListType](), Tag: "kind", Value: `"list"`},
+	//		})
+	//		runtime.RegisterJSONConsts(reflect.TypeFor[CoreType](), []runtime.JSONConst{
+	//			{At: 0, Key: "kind", Value: `"core"`},
+	//		})
+	//		runtime.RegisterJSONScalar(reflect.TypeFor[Stamp](), reflect.TypeFor[time.Time]())
+	//	}
+	//
+	// ```
+	//
+	//   - **登録するのは、その名前空間が宣言したもの**: union（`arms`）、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar。
+	//     並びは、union、model、scalar の順で、それぞれ、宣言の順。一つもなければ、`init` を出さない。別の名前空間の型は、その名前空間の
+	//     出力が、登録する。
+	//
+	//   - **union のアーム**は、union の宣言の順。`Type` は、アームの Go の型（その名前空間の model の構造体か、包む型）。見分け方は、
+	//     plugins/language/spec/language.hozo の `Base.UnionJSON`（求めるのは、`plugin/languagevocab`）:
+	//
+	//     | アーム | 書くもの |
+	//     |---|---|
+	//     | リテラルの型のアーム | `Value: <そのリテラルの JSON>` |
+	//     | 印を持つ union の、model のアーム | `Tag: <印のキー>, Value: <印の JSON>` |
+	//     | 印を持たない union の、model のアーム | `Keys: []string{<決め手>…}` |
+	//     | 包む型（別の名前空間の model、model でない型） | 上に加えて `Wrap: true` |
+	//
+	//     値の JSON は、バッククォートの文字列で書く（`"core"` は、“ `"core"` “）。バッククォートを含むなら、`strconv.Quote` の形。
+	//   - **JSON から読めない union**（`Base.UnionJSON` の三つの条件を、満たさないもの）は、アームの `Type` と `Wrap`（と、リテラルの型の
+	//     アームの `Value`）だけを登録する: 書けるが、読めない（どの JSON も、読めない値）。断るのは、JSON を使う側（語彙 `http` は HTTP-5）。
+	//   - **リテラルの型のフィールド**は、フィールドの順。`At` は、その前にある、Go の項目の数（書く位置）、`Key` は、フィールド名、
+	//     `Value` は、そのリテラルの JSON。
+	//
+	// この節の細部は、決定 D830 が決めた。
+	// 指している設計: なし
+	JSONTables(t *testing.T)
 	// OpShape は、要求 hozo.gobase.Requirement.OpShape: op の形。
 	//
 	// op のメソッドの形は、その op の宣言だけで決まり、どのインターフェースに現れても、どの名前空間から見ても同じ。`export` の有無にも、純粋かどうか（`Op.signature.pure`）にも、`throws` の有無にもよらない。
@@ -297,7 +348,7 @@ type Requirements interface {
 	// | `error` | 最後の戻り値に、**いつも** `error` を返す。値があれば `(T, error)`、なければ `error` だけ |
 	//
 	// - **基底は、どの関数に `ctx` と `error` が要るかを判定しない**（原則の持ち主は `docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.Ports の「状態の単位」）、分類の述語と判定関数（Requirement.Wiring の「分類」）、継ぎ目のメソッドとその `body`（Requirement.Seams の「Seams」）。
-	// - 仕様の宣言を写したものでない関数は、Go がその形を決めているので、この形にしない: `New`（Requirement.Ports の「New」）、補助 `ptr`（Requirement.Wiring の「値」）、union のマーカーメソッド（Requirement.Types の「union」）、例外の `Error()` と `HozoException()`（Requirement.Types の「exception」）、テストのパッケージの関数とインターフェース（`testing` が形を決める。Requirement.UnitTestPort）。
+	// - 仕様の宣言を写したものでない関数は、Go がその形を決めているので、この形にしない: `New`（Requirement.Ports の「New」）、補助 `ptr`（Requirement.Wiring の「値」）、union のマーカーメソッド（Requirement.Types の「union」）、例外の `Error()` と `HozoException()`（Requirement.Types の「exception」）、JSON の表を登録する `init`（Requirement.JSONTables）、テストのパッケージの関数とインターフェース（`testing` が形を決める。Requirement.UnitTestPort）。
 	// - `ctx` は、中断と期限を伝えるための、標準の `context.Context`（Go の作法）。自前のコンテキスト型は作らず、基底は、値を載せて引数の代わりにすることには使わない。生成したコードは、受け取った `ctx` を、呼ぶ先にそのまま渡す（継ぎ目の実装が、`body` に渡す `ctx` に、呼び出しの間だけのものを載せることはある: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）。
 	// - 純粋さ（`docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない: 関数の形にも、コメントにも使わない。
 	// - `throws` を持たない op の実装も、`error` を返せる。仕様の例外でない `error`（中断、入出力の失敗）は、配線がそのまま呼び出し元へ返す（Requirement.Wiring の「呼び出し」の「失敗の扱い」）。
@@ -1714,6 +1765,55 @@ type Requirements interface {
 	// - 同じ名前空間の二つの単位の基底のファイルは、`in` と単位の継ぎ目が同じなら、import パスに現れる自分のディレクトリ（テストの対応表では、`file` のパスの頭の、出力先のディレクトリ）を除いて、バイト単位で同じ。単位に並べたほかのトランスパイラが基底の出力を変えるのは、マニフェストで宣言した継ぎ目（`View.config.seams`）を通してだけで、そのオプションは変えない。
 	// 指している設計: なし
 	Determinism(t *testing.T)
+	// JSON は、要求 language.contracts.Base.JSON: 値の JSON。
+	//
+	// | 型 | JSON |
+	// |---|---|
+	// | `string` | 文字列 |
+	// | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない |
+	// | `float` | 数 |
+	// | `boolean` | `true` / `false` |
+	// | `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`） |
+	// | `date` | `2026-11-21` の形の文字列 |
+	// | `time` | `09:30:00` の形の文字列。秒より細かい部分は、小数部（書くときは、末尾の 0 を除く。読むときは、0〜9 桁） |
+	// | `duration` | 数（整数のナノ秒） |
+	// | `unknown`（`docs/types.md`「型の種類」の「unknown」） | どんな JSON の値でも（オブジェクト、配列、文字列、数、真偽）。書く側は、持っている値の JSON を、そのまま書く。`null` は、ほかの型と同じに、値がない（下の `optional(T)` の行） |
+	// | scalar | 元の型の JSON |
+	// | リテラルの型（`docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数として比べる: 整数のリテラル `2` は、`2` とも `2.0` とも同じ）。リテラルの型のフィールドは、キーがなくても、読めない値 |
+	// | model | オブジェクト。キーはフィールド名（仕様に書いたまま）。並びはフィールドの順 |
+	// | `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む |
+	// | `array(T)` | 配列。書く側は、空の配列を、`[]` か `null` で書く。読む側は、`null` も空の配列と読む |
+	// | インデックスの model への `ref` | オブジェクト。キーは、キーの型の文字列 |
+	// | union（`arms`） | アームの値の JSON、そのまま。どのアームかは、書かない（Base.UnionJSON） |
+	//
+	// 読む側は、知らないキーを無視する。
+	// 指している設計: なし
+	JSON(t *testing.T)
+	// UnionJSON は、要求 language.contracts.Base.UnionJSON: union の JSON。
+	//
+	// 決定 D399。union（`arms`）の値は、**アームの値の JSON を、そのまま**書く。どのアームかを言うキーは、足さない（リテラルの型のフィールドは、model の、ふつうのフィールドとして、書く）。
+	//
+	// - **読む側は、JSON の値から、アームを決める**。決められなければ、読めない値。
+	//   - JSON が、オブジェクトでない（文字列、数、真偽）なら、**リテラルの型のアーム**のうち、そのリテラルの JSON が、同じ値のもの（比べ方は、Base.JSON の表の、リテラルの型の行）。なければ、読めない値（配列も）。
+	//   - JSON が、オブジェクトなら、**model のアーム**から。union が、**印**（下）を持てば、印のキーの値が、同じアーム（キーがない、どのアームの値とも違う、なら、読めない値）。印を持たなければ、そのアームの**決め手**（下）のキーが、一つでもあるアーム。決め手のあるアームが、ちょうど一つでなければ（どのアームの決め手もない。二つ以上のアームの決め手がある）、読めない値。
+	//
+	// - **書く側は、迷わない**: 値が、自分のアームを持っている。
+	// - **省略可能な union**（`U?`）は、`optional` の行のとおり（値がなければ、キーを省く。`null` も「ない」と読む）。
+	//
+	// **JSON から読める union** は、次の三つを満たすもの。満たさない union の値は、書けるが、読めない（どの JSON も、読めない値）。満たさない union を、断るかどうかは、JSON を使う側が決める（語彙 `http` は、通信に出る型の中にあれば、HTTP-5）。
+	//
+	// 1. アームの型が、どれも、フィールドを持つ model への `ref`（その場で書いた model、別の名前空間の model を含む。インデックスの model は、含まない）か、リテラルの型。
+	// 2. リテラルの型のアームどうしは、JSON の値が、違う（整数の `1` と、小数の `1.0` は、同じ数）。
+	// 3. model のアームは、**印**で見分けられるか、アームごとに、**決め手**が、一つ以上ある。
+	//   - **印**は、model のアームの、すべてが持つ、同じ名前の、リテラルの型のフィールド（型が、リテラルの型そのもの）で、そのリテラルの JSON の値が、アームごとに違うもの（`union Type { Core: CoreType; List: ListType; }` で、`kind: "core"` と `kind: "list"`）。そういう名前が、二つ以上あれば、最初のアームの model の、フィールドの順で、最初のもの。印があれば、決め手は、要らない。
+	//   - **決め手**は、そのアームの model の、省略可能でないフィールドのうち、ほかのどの model のアームの、どのフィールド（省略可能なものを含む）とも、名前が違うもの。
+	//
+	// - 縛るのは、JSON から読む union だけ。JSON に出ない union（画面の状態の union など）は、同じ構造のアームを、名前で分けてよい: プロセスの中の値は、自分のアームを持っている。
+	// - 条件は、仕様だけから決まる。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、型で分ける（`docs/check.md`「ケースの判定」の、型で決まる分類）。
+	//
+	// この節の細部は、決定 D674、D783 が決めた。
+	// 指している設計: なし
+	UnionJSON(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -1729,6 +1829,9 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.gobase.Requirement.Types", func(t *testing.T) {
 		c.Types(t)
+	})
+	t.Run("hozo.gobase.Requirement.JSONTables", func(t *testing.T) {
+		c.JSONTables(t)
 	})
 	t.Run("hozo.gobase.Requirement.OpShape", func(t *testing.T) {
 		c.OpShape(t)
@@ -1759,5 +1862,11 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.gobase.Requirement.Determinism", func(t *testing.T) {
 		c.Determinism(t)
+	})
+	t.Run("language.contracts.Base.JSON", func(t *testing.T) {
+		c.JSON(t)
+	})
+	t.Run("language.contracts.Base.UnionJSON", func(t *testing.T) {
+		c.UnionJSON(t)
 	})
 }

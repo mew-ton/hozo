@@ -667,5 +667,25 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision800.D828)
     @adr.proposed
     D829;
+
+    /**
+     * 基底の型の値を、JSON で読み書きする処理（D828）の本体は、パッケージ runtime に、一つだけ置く（MarshalJSON、UnmarshalJSON）。
+     * 基底 go が、名前空間ごとに出すのは、表だけ: その名前空間が宣言した union のアームの並び、リテラルの型のフィールド、元が日時の
+     * 核の型の scalar を、型を定義するファイルの init で、runtime に登録する。go-http は、自分の表と、処理のテキストを出すのをやめ、
+     * runtime の読み書きを呼ぶ。union でないインターフェース（unknown の any）は、どんな JSON の値でも、そのまま読む。
+     *
+     * @adr.context go-http は、読み書きの処理（約 330 行の Go）を、同じテキストのまま、名前空間ごとの入口のファイルと、テストの
+     * パッケージに、写していた。基底に移すと、基底は、すべての名前空間の出力に関わるので、写す数が増える。
+     * @adr.consequence 処理は、生成物に写されない。確かめるテストは、言語の基底への約束（language.contracts.Base）に結んだ、基底の
+     * テスト（plugins/go の入力 json）。runtime が、型と小さな補助だけでなく、処理を持つようになる（置き場は、共有のライブラリの
+     * 設計で、決める）。表は、実行時に、型を調べて引く（reflect）。
+     * @adr.alternative 処理のテキストを、基底が、名前空間ごとに写す: 生成物のどのパッケージにも、同じ処理が入る。別の名前空間の
+     *   union を読むには、相手の表を参照する仕組みが、別に要る
+     * @adr.alternative 表も処理も持たず、型ごとに、専用の読み書きの関数を生成する: 実行時に型を調べないが、生成するコードが
+     *   いちばん多く、union を入れ物（配列、省略可能、インデックスの model）の中に持つ形ごとに、出し方を決める必要がある
+     */
+    @adr.amends(hozo.decisions.Decision800.D828)
+    @adr.proposed
+    D830;
   }
 }

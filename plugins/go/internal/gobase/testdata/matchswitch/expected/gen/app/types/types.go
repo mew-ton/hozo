@@ -2,7 +2,11 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import (
+	"reflect"
+
+	"github.com/mew-ton/hozo/runtime"
+)
 
 // Email は scalar app.Email。
 type Email string
@@ -61,3 +65,18 @@ func (Bad) Error() string         { return "app.Bad" }
 func (Bad) HozoException() string { return "app.Bad" }
 
 var _ runtime.Exception = Bad{}
+
+// 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。
+func init() {
+	runtime.RegisterJSONUnion(reflect.TypeFor[Page](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[Title]()},
+		{Type: reflect.TypeFor[PageBlank]()},
+		{Type: reflect.TypeFor[Problem]()},
+		{Type: reflect.TypeFor[PageCode](), Wrap: true},
+		{Type: reflect.TypeFor[PageNote](), Wrap: true},
+	})
+	runtime.RegisterJSONUnion(reflect.TypeFor[Result](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[Receipt](), Keys: []string{"total"}},
+		{Type: reflect.TypeFor[Problem](), Keys: []string{"reason"}},
+	})
+}

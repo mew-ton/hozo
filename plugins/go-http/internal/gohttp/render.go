@@ -275,11 +275,6 @@ func (f *file) helpers(routes []route) string {
 	add(input, helperOK)
 	add(validate, helperValidate)
 	add(true, helperWriteJSON)
-	if unions {
-		f.use("reflect")
-		b.WriteString(f.g.unionTable(f.im))
-		add(true, helperUnionCodec)
-	}
 	add(true, helperWriteResult)
 	add(true, helperHandlerOptions)
 	b.WriteString(f.writeError(statuses))

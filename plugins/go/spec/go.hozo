@@ -306,6 +306,56 @@ namespace hozo.gobase {
     Types;
 
     /**
+     * JSON の表。
+     *
+     * 基底が出した型の値は、パッケージ runtime の `MarshalJSON` と `UnmarshalJSON`（パッケージ runtime の説明（runtime/doc.go））で、JSON に書け、
+     * JSON から読める（形の約束は plugins/language/spec/language.hozo の `language.contracts.Base`。決定 D828、D830）。Go の標準の
+     * `encoding/json` は、基底の型の形のために、三つのものを、そのままでは読み書きできない。基底は、それを補う表を、型を定義する
+     * ファイル（Requirement.Layout の「型のパッケージ」。`types.go`）の末尾の `init` で、パッケージ runtime に登録する。
+     *
+     * | 補うもの | なぜ、そのままでは読み書きできないか | 登録するもの |
+     * |---|---|---|
+     * | union（Requirement.Types の「union」） | Go のインターフェースは、アームの一覧を持たない | `runtime.RegisterJSONUnion(<union の型>, <アームの並び>)` |
+     * | リテラルの型のフィールド（同「model」） | Go の構造体は、その項目を持たない | `runtime.RegisterJSONConsts(<model の型>, <フィールドの並び>)` |
+     * | 元が日時の核の型（`datetime`、`date`、`time`）の scalar | 名前付きの型は、元の型の JSON の読み書きを、受け継がない | `runtime.RegisterJSONScalar(<scalar の型>, <元の核の型の Go の型>)` |
+     *
+     * ```go
+     * func init() {
+     * 	runtime.RegisterJSONUnion(reflect.TypeFor[Type](), []runtime.JSONArm{
+     * 		{Type: reflect.TypeFor[CoreType](), Tag: "kind", Value: `"core"`},
+     * 		{Type: reflect.TypeFor[ListType](), Tag: "kind", Value: `"list"`},
+     * 	})
+     * 	runtime.RegisterJSONConsts(reflect.TypeFor[CoreType](), []runtime.JSONConst{
+     * 		{At: 0, Key: "kind", Value: `"core"`},
+     * 	})
+     * 	runtime.RegisterJSONScalar(reflect.TypeFor[Stamp](), reflect.TypeFor[time.Time]())
+     * }
+     * ```
+     *
+     * - **登録するのは、その名前空間が宣言したもの**: union（`arms`）、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar。
+     *   並びは、union、model、scalar の順で、それぞれ、宣言の順。一つもなければ、`init` を出さない。別の名前空間の型は、その名前空間の
+     *   出力が、登録する。
+     * - **union のアーム**は、union の宣言の順。`Type` は、アームの Go の型（その名前空間の model の構造体か、包む型）。見分け方は、
+     *   plugins/language/spec/language.hozo の `Base.UnionJSON`（求めるのは、`plugin/languagevocab`）:
+     *
+     *   | アーム | 書くもの |
+     *   |---|---|
+     *   | リテラルの型のアーム | `Value: <そのリテラルの JSON>` |
+     *   | 印を持つ union の、model のアーム | `Tag: <印のキー>, Value: <印の JSON>` |
+     *   | 印を持たない union の、model のアーム | `Keys: []string{<決め手>…}` |
+     *   | 包む型（別の名前空間の model、model でない型） | 上に加えて `Wrap: true` |
+     *
+     *   値の JSON は、バッククォートの文字列で書く（`"core"` は、`` `"core"` ``）。バッククォートを含むなら、`strconv.Quote` の形。
+     * - **JSON から読めない union**（`Base.UnionJSON` の三つの条件を、満たさないもの）は、アームの `Type` と `Wrap`（と、リテラルの型の
+     *   アームの `Value`）だけを登録する: 書けるが、読めない（どの JSON も、読めない値）。断るのは、JSON を使う側（語彙 `http` は HTTP-5）。
+     * - **リテラルの型のフィールド**は、フィールドの順。`At` は、その前にある、Go の項目の数（書く位置）、`Key` は、フィールド名、
+     *   `Value` は、そのリテラルの JSON。
+     *
+     * この節の細部は、決定 D830 が決めた。
+     */
+    JSONTables;
+
+    /**
      * op の形。
      *
      * op のメソッドの形は、その op の宣言だけで決まり、どのインターフェースに現れても、どの名前空間から見ても同じ。`export` の有無にも、純粋かどうか（`Op.signature.pure`）にも、`throws` の有無にもよらない。
@@ -319,7 +369,7 @@ namespace hozo.gobase {
      * | `error` | 最後の戻り値に、**いつも** `error` を返す。値があれば `(T, error)`、なければ `error` だけ |
      *
      * - **基底は、どの関数に `ctx` と `error` が要るかを判定しない**（原則の持ち主は `docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.Ports の「状態の単位」）、分類の述語と判定関数（Requirement.Wiring の「分類」）、継ぎ目のメソッドとその `body`（Requirement.Seams の「Seams」）。
-     * - 仕様の宣言を写したものでない関数は、Go がその形を決めているので、この形にしない: `New`（Requirement.Ports の「New」）、補助 `ptr`（Requirement.Wiring の「値」）、union のマーカーメソッド（Requirement.Types の「union」）、例外の `Error()` と `HozoException()`（Requirement.Types の「exception」）、テストのパッケージの関数とインターフェース（`testing` が形を決める。Requirement.UnitTestPort）。
+     * - 仕様の宣言を写したものでない関数は、Go がその形を決めているので、この形にしない: `New`（Requirement.Ports の「New」）、補助 `ptr`（Requirement.Wiring の「値」）、union のマーカーメソッド（Requirement.Types の「union」）、例外の `Error()` と `HozoException()`（Requirement.Types の「exception」）、JSON の表を登録する `init`（Requirement.JSONTables）、テストのパッケージの関数とインターフェース（`testing` が形を決める。Requirement.UnitTestPort）。
      * - `ctx` は、中断と期限を伝えるための、標準の `context.Context`（Go の作法）。自前のコンテキスト型は作らず、基底は、値を載せて引数の代わりにすることには使わない。生成したコードは、受け取った `ctx` を、呼ぶ先にそのまま渡す（継ぎ目の実装が、`body` に渡す `ctx` に、呼び出しの間だけのものを載せることはある: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）。
      * - 純粋さ（`docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない: 関数の形にも、コメントにも使わない。
      * - `throws` を持たない op の実装も、`error` を返せる。仕様の例外でない `error`（中断、入出力の失敗）は、配線がそのまま呼び出し元へ返す（Requirement.Wiring の「呼び出し」の「失敗の扱い」）。

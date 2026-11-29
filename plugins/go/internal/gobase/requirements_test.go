@@ -30,6 +30,18 @@ func (requirements) Types(t *testing.T) {
 	t.Run("literalTypeDecls", literalTypeDecls)
 }
 
+func (requirements) JSONTables(t *testing.T) { runFixtures(t, "JSONTables") }
+
+// ---- 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）: 入力 json の出力を、パッケージ runtime の
+// MarshalJSON と UnmarshalJSON で、動かす
+
+func (requirements) JSON(t *testing.T) {
+	behaveOnly(t, "json", "TestValues|TestLiteralFields|TestScalars|TestUnknown")
+}
+func (requirements) UnionJSON(t *testing.T) {
+	behaveOnly(t, "json", "TestUnionArms|TestUnionInside|TestUnreadableUnion")
+}
+
 func (requirements) OpShape(t *testing.T) {
 	t.Run("everyFunctionTakesCtxAndReturnsError", everyFunctionTakesCtxAndReturnsError)
 	t.Run("pureOpsHaveTheSameShape", pureOpsHaveTheSameShape)
@@ -80,7 +92,7 @@ func (requirements) Determinism(t *testing.T) {
 // 走らない。
 func TestEveryFixtureIsRequired(t *testing.T) {
 	cases := map[string]bool{
-		"Targets": true, "Layout": true, "Names": true, "Types": true, "OpShape": true, "Ports": true, "Wiring": true, "Decorators": true,
+		"Targets": true, "Layout": true, "Names": true, "Types": true, "JSONTables": true, "OpShape": true, "Ports": true, "Wiring": true, "Decorators": true,
 		"Seams": true, "Wraps": true, "UnitTestPort": true, "Fakes": true, "Comments": true, "Determinism": true,
 	}
 	for _, fx := range goldenFixtures {

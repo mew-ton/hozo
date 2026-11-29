@@ -2,7 +2,11 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import (
+	"reflect"
+
+	"github.com/mew-ton/hozo/runtime"
+)
 
 // User は model app.User。
 type User struct {
@@ -45,3 +49,16 @@ func (Unknown) Error() string         { return "app.Unknown" }
 func (Unknown) HozoException() string { return "app.Unknown" }
 
 var _ runtime.Exception = Unknown{}
+
+// 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。
+func init() {
+	runtime.RegisterJSONUnion(reflect.TypeFor[Payment](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[Card]()},
+		{Type: reflect.TypeFor[Bank]()},
+		{Type: reflect.TypeFor[PaymentByCode](), Wrap: true},
+	})
+	runtime.RegisterJSONUnion(reflect.TypeFor[Result](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[User]()},
+		{Type: reflect.TypeFor[ResultFail](), Wrap: true},
+	})
+}

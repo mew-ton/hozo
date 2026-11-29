@@ -1,7 +1,9 @@
 # Go の基底 go 自身の要求（plugins/go/spec/go.hozo）。このディレクトリを、一つの Hozo のプロジェクトにする
 [hozo]
-sources     = ["spec/**/*.hozo"]
-plugin_dirs = [".."]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = [".."]
+# 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）を、読む
+vocabularies = ["language"]
 
 # Go のモジュールのパスに、このディレクトリまでのパスを足したもの（モジュールは、リポジトリのルートの go.mod）
 [options.go]
@@ -14,4 +16,4 @@ transpilers = ["go", "go-design"]
 out         = "internal/spec"
 
 [emit.options.go-design]
-requirements = ["hozo.gobase.Requirement"]
+requirements = ["hozo.gobase.Requirement", "language.contracts.Base"]

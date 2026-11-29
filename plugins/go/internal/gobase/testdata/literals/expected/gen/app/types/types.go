@@ -2,7 +2,11 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import (
+	"reflect"
+
+	"github.com/mew-ton/hozo/runtime"
+)
 
 // Severity は診断の重さ（値の集まり）
 type Severity interface{ isSeverity() }
@@ -81,3 +85,33 @@ func (Bad) Error() string         { return "app.Bad" }
 func (Bad) HozoException() string { return "app.Bad" }
 
 var _ runtime.Exception = Bad{}
+
+// 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。
+func init() {
+	runtime.RegisterJSONUnion(reflect.TypeFor[Severity](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[SeverityError](), Value: `"error"`},
+		{Type: reflect.TypeFor[SeverityWarning](), Value: `"warning"`},
+		{Type: reflect.TypeFor[SeverityInfo](), Value: `"info"`},
+	})
+	runtime.RegisterJSONUnion(reflect.TypeFor[Type](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[CoreType](), Tag: "kind", Value: `"core"`},
+		{Type: reflect.TypeFor[ListType](), Tag: "kind", Value: `"list"`},
+	})
+	runtime.RegisterJSONUnion(reflect.TypeFor[Shape](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[CoreType](), Tag: "kind", Value: `"core"`},
+		{Type: reflect.TypeFor[ShapeFixed](), Value: `"fixed"`},
+		{Type: reflect.TypeFor[ShapeCount](), Value: `0`},
+		{Type: reflect.TypeFor[ShapeRatio](), Value: `1.5`},
+		{Type: reflect.TypeFor[ShapeYes](), Value: `true`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[CoreType](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"core"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[ListType](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"list"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[Marker](), []runtime.JSONConst{
+		{At: 0, Key: "tag", Value: `"marker"`},
+		{At: 0, Key: "version", Value: `2`},
+	})
+}

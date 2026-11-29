@@ -3,6 +3,7 @@
 package types
 
 import (
+	"reflect"
 	"time"
 
 	pkgtype "example.com/app/gen/type"
@@ -214,4 +215,24 @@ const EffectClearUsers runtime.Effect = "app.clearUsers"
 // Receipt は model app.Receipt。
 type Receipt struct {
 	Id Id `json:"id"`
+}
+
+// 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。
+func init() {
+	runtime.RegisterJSONUnion(reflect.TypeFor[Page](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[PageReady]()},
+		{Type: reflect.TypeFor[Problem]()},
+		{Type: reflect.TypeFor[PageAway](), Wrap: true},
+		{Type: reflect.TypeFor[PageCode](), Wrap: true},
+		{Type: reflect.TypeFor[PageMaybe](), Wrap: true},
+		{Type: reflect.TypeFor[PageMany](), Wrap: true},
+		{Type: reflect.TypeFor[PageSub](), Wrap: true},
+	})
+	runtime.RegisterJSONUnion(reflect.TypeFor[Shape](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[Problem]()},
+		{Type: reflect.TypeFor[ShapeCounted](), Wrap: true},
+	})
+	runtime.RegisterJSONScalar(reflect.TypeFor[Stamp](), reflect.TypeFor[time.Time]())
+	runtime.RegisterJSONScalar(reflect.TypeFor[Day](), reflect.TypeFor[runtime.Date]())
+	runtime.RegisterJSONScalar(reflect.TypeFor[Clock](), reflect.TypeFor[runtime.TimeOfDay]())
 }
