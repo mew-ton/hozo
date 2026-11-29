@@ -436,7 +436,7 @@ func (p *CoverProfile) Lines(name string) (lines [][2]int, measured bool)   // <
 
 ### `plugin/httpvocab`（公開）
 
-`docs/plugin-http.md`「対象」「診断」と、`plugins/http/spec/http.hozo` の `Wire.Union` の写し: 語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`docs/plugin-http.md`「対象」「診断」と、`plugins/language/spec/language.hozo` の `Base.UnionJSON` の写し: 語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "http"                               // この語彙の名前空間

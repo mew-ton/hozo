@@ -50,7 +50,7 @@
 
   | 位置 | 今 | 持ち主 |
   |---|---|---|
-  | request body と、結果の JSON | 書ける | `plugins/http/spec/http.hozo` の `Wire.ValueJSON` |
+  | request body と、結果の JSON | 書ける | `plugins/language/spec/language.hozo` の `Base.JSON` |
   | ヘッダ、クエリ | 書けない（HTTP-4） | `docs/plugin-http.md`「対象」 |
   | 表の列 | `@db.json` だけ（ほかは GOSQL-17） | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` |
   | 制約（`@valid.*`） | 付けられない（VALID-1） | `docs/plugin-valid.md`「制約」 |

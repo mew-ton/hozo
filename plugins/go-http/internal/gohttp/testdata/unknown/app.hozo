@@ -1,4 +1,4 @@
-// 核の型 unknown（plugins/http/spec/http.hozo の Wire.ValueJSON の、unknown の行）: request body の項目と、結果の、どんな JSON の値も、
+// 核の型 unknown（plugins/language/spec/language.hozo の Base.JSON の、unknown の行）: request body の項目と、結果の、どんな JSON の値も、
 // そのまま読み書きする。省略可能、配列、インデックスの model の中でも。
 namespace app {
   /** キーから、形を知らない値 */

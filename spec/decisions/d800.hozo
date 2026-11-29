@@ -603,5 +603,69 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision400.D489)
     @adr.proposed
     D826;
+
+    /**
+     * IR の Go の型（パッケージ ir）は、基底 go の出力そのものにする: ルートの単位に、名前空間 hozo.ir を足し、ほかの仕様と同じ道で出す。
+     * 仕様（spec/ir.hozo）と、生成したパッケージ ir の、持ち主と置き場は、本体（ルートのプロジェクト）。基底 go は、出す道具で、
+     * ir を import して読む側のまま（spec/cli.hozo から出す internal/gen/hozo/compiler と、同じ関係）。
+     * JSON の読み書き（kind で見分ける union の読み書きを含む）は、相乗りのトランスパイラが出す。手で書くメソッド（文字列にする、
+     * 宣言を引く、など）は、生成物の隣のファイルに残す。型の形は、今の ir と変わる（リテラルの型の項目を持たない構造体、包む型の
+     * union）ので、使う側（本体と、プラグイン）を、直す。
+     *
+     * @adr.context D489 と D826 は、持ち主を .hozo に移す道を、生成だけにした。生成する者を、決める必要があった。
+     * @adr.consequence 同じ .hozo から Go を出す仕組みは、基底の一つのまま。JSON の読み書きの相乗りは、利用者のアプリにも、ほかの
+     * 言語の SDK にも、使える。Go の型から JSON Schema を作る道具の、手で持つ表（union と列挙）は、要らなくなる。基底 go 自身が
+     * ir を使うので、生成物がないと、生成器がビルドできない: 今の自己生成（make generate）と同じ形で、扱う。
+     * @adr.alternative IR 専用の生成器を作り、今の ir と同じ形の Go を出す: 使う側は直さなくて済むが、同じ .hozo から Go を出す
+     *   仕組みが二つになり、ほかの言語の SDK にも、言語ごとに、専用の道具が要る
+     */
+    @adr.amends(hozo.decisions.Decision400.D489)
+    @adr.proposed
+    D827;
+
+    /**
+     * 値を JSON に書き、JSON から読む仕組みのうち、Go の型の形が生む分は、基底 go が出す: union（Go では、インターフェース）を、
+     * 中身からアームに決めて読むこと、リテラルの型の項目（Go の構造体は、持たない）を書き、読むときに確かめること、元が日時の
+     * scalar を、元の型の JSON にすること。今は、go-http が、HTTP の入口のファイルの中に出している（表 httpUnions、httpConsts、
+     * httpScalars と、それを読む補助）。go-http は、基底が出したものを使う側になる。
+     *
+     * @adr.context Go には、「この構造体か、あの構造体か」を言う型がない。基底は、union を、印のメソッドを持つインターフェースに写す。
+     * インターフェースは、アームの一覧を持たないので、Go の標準の JSON の読み込みは、どのアームを作るかを、決められない。
+     * 補う仕組みは、HTTP に固有のものではなく、Go の型の形（基底が決めたもの）から出る。IR を、基底の出力にする（D827）と、
+     * IR の、ほぼすべての値（宣言、型、文、式）が、この仕組みを通る。
+     * @adr.consequence 基底を並べた単位は、ほかのトランスパイラなしで、union を持つ型を、JSON で読み書きできる（IR の単位に、
+     * HTTP のトランスパイラを並べなくてよい）。Go で、何を出すかの持ち主は、基底の要求（plugins/go/spec/go.hozo）。
+     * どの言語の基底も満たす、JSON の上の形の約束の置き場は、D829。
+     * @adr.alternative 仕組みを、go-http から切り出して、別のトランスパイラ（go-json）にする: 基底が決めた型の形を、補うだけの
+     *   トランスパイラが、一つ増える。基底だけの単位では、union を持つ型を、JSON で読めないまま
+     * @adr.alternative IR の単位に、go-http を並べる: 経路を一つも持たない名前空間に、HTTP のトランスパイラを並べることになる
+     * @adr.alternative 基底 go が、model をアームに持つ union を、断る: IR（union のかたまり）が書けず、今の仕様とサンプルの union も、
+     *   通らなくなる。同じ仕様が、出す先の言語で、書けたり、書けなかったりする
+     */
+    @adr.amends(hozo.decisions.Decision800.D827)
+    @adr.proposed
+    D828;
+
+    /**
+     * 言語の基底のトランスパイラが、どの言語でも満たす約束の置き場を、作る: 語彙のプラグイン language が配る、名前空間
+     * language.contracts の分類 Base。語彙の約束（<語彙>.contracts）と同じ仕組みで、満たす者のプロジェクトが、テストを結ぶ。
+     * language は、デコレータを持たず、約束だけを配る。最初に入れるのは、値の JSON の形（Base.JSON）と、union の JSON の形と、
+     * 読むときのアームの決め方（Base.UnionJSON）: 語彙 http の約束（Wire.ValueJSON、Wire.Union）から、移す。Wire の二つのケースは、
+     * Base を名指しし、HTTP が足す分（読めない本文は body: invalid JSON、通信に出せない union は HTTP-5）だけを持つ。
+     *
+     * @adr.context 言語に依らない約束の置き場は、語彙にはあった（http.contracts など）が、基底には、なかった。基底が満たすことは、
+     * その基底の仕様（Go は plugins/go/spec/go.hozo）にしか書けず、別の言語の基底に、同じことを求める場所が、なかった。
+     * 値を JSON で読み書きできることは、基底が ir を出す道具になる（D827、D828）と、どの言語の基底にも求めること。
+     * @adr.consequence 基底 go に、JSON の読み書きを移す（D828）までの間、Go で Base を満たしているのは、go-http（そのテストを、
+     * Base に結ぶ）。移した後は、基底 go のテストを結ぶ。文書に散っている、基底に共通の約束（docs/config.md「基底と相乗り」など）を
+     * Base に寄せるのは、後。
+     * @adr.alternative Go の基底の仕様にだけ書く: 二つ目の言語の基底を作るまで、困らない。ただし、IR の JSON を読み書きできることは、
+     *   Go だけの決まりではない
+     * @adr.alternative 語彙 json を作り、値の JSON の形だけを置く: JSON の一件のための置き場になり、基底が満たす、ほかの約束の
+     *   行き先が、ない
+     */
+    @adr.amends(hozo.decisions.Decision800.D828)
+    @adr.proposed
+    D829;
   }
 }

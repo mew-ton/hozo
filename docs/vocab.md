@@ -47,6 +47,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `design` | `plugins/design/spec/prd.hozo` | `prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`（設計の図の語彙） | 持たない |
 | `browser` | `plugins/browser/spec/browser.hozo` | `browser` と、その下の `browser.page` | 持たない |
 | `fs` | `plugins/fs/spec/fs.hozo` | `fs` | 持たない |
+| `language` | `plugins/language/spec/language.hozo` | `language.contracts`（言語の基底のトランスパイラが満たす約束。デコレータは、持たない。決定 D829） | 持たない |
 
 - **語彙のプラグインが、語彙を持つ**: 宣言（デコレータ、例外、model）と、実装に依らない範囲の意味を、語彙のプラグインが言う。語彙を実装するプラグイン（`go-http`、`go-sqlite`、`go-valid`、`go-design`）の仕様は、その上に、その言語と保存先での具体の意味を重ねる。実装するプラグインを使う人は、そのプラグインの仕様を読む。
 - **確かめる決まりを持たない語彙のプラグインは、本体を持たない**: マニフェストは、`vocabulary` だけを書き、`wasm` を省く（`docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。起動されない。
