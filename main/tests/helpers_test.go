@@ -1,7 +1,9 @@
 package tests
 
 import (
+	"context"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -9,6 +11,9 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/mew-ton/hozo/main/internal/app"
+	hostplugin "github.com/mew-ton/hozo/main/internal/plugin"
 )
 
 // repoRoot は、リポジトリのルート（main/tests/ からの相対パス）。本体のテストが、本体の外で読むのは、文書（docs/）と、本体が起動する
@@ -97,4 +102,26 @@ func firstDiff(want, got string) string {
 		}
 	}
 	return "(no difference)"
+}
+
+// repoPluginsDir は、リポジトリのプラグインの置き場（main/tests/ からの相対パス）。hozoc には HOZO_PLUGIN_PATH として渡す。
+var repoPluginsDir = filepath.Join(repoRoot, "plugins")
+
+// samplesDir はサンプルの置き場（リポジトリの tests/samples/。main/tests/ からの相対パス）。
+var samplesDir = filepath.Join(repoRoot, "tests", "samples")
+
+// pluginPathEnv は、HOZO_PLUGIN_PATH だけが dir である環境。
+func pluginPathEnv(dir string) func(string) string {
+	return func(name string) string {
+		if name == hostplugin.PluginPathEnv {
+			return dir
+		}
+		return ""
+	}
+}
+
+// hozocMainEnv は hozocMainIn と同じ組み立てで、環境変数を env から読む（プロセスの環境は読まない）。
+func hozocMainEnv(dir string, env func(string) string, args []string, stdout, stderr io.Writer) int {
+	a := &app.App{Dir: dir, Stderr: stderr}
+	return app.Main(context.Background(), a, args, env, stdout, stderr)
 }

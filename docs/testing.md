@@ -13,11 +13,11 @@
 | `main/internal/<パッケージ>/` | 本体のパッケージ一つ（「単体テスト」） | import する |
 | `main/tests/` | 本体の振る舞い: 規則ごとのテスト、コーパス、hozoc 自身の検査、`View` | import する（`main/internal/`） |
 | `plugins/<名前>/` | プラグイン一つ（「プラグインの統合テスト」と、関数ごとの「単体テスト」） | テストのファイルから、テストの補助 `main/hozotest` だけを import する |
-| `tests/`（リポジトリのルート） | リポジトリ全体の決まり: 依存の向き、モジュールの `go.mod`、生成物の一致、実行ファイルがないこと | `hozoc` の実行ファイルを走らせる（`tests/main_test.go` がビルドする） |
+| `tests/`（リポジトリのルート） | リポジトリ全体の決まり（依存の向き、モジュールの `go.mod`、生成物の一致、実行ファイルがないこと）と、本体と、全部のプラグインを通すもの（サンプル、プラグインの診断が `hozoc build --no-emit` で出ること） | `hozoc` の実行ファイルを走らせる（`tests/main_test.go` がビルドする）。段取りだけ、`main/hozotest` を import する |
 
 - **`tests/` は、本体の中を import できない**（別のモジュール。Go の `internal` の仕組み）。本体を使うときは、利用者と同じく、実行ファイルを通す。
 - **本体のテストは、プラグインを、本体が起動するものとして使う**（`plugins/` の WASM を、置き場で指す）。プラグインのパッケージのうち、import するのは、`plugins/language/go/` の下だけ（`docs/packages.md`「依存の向き」）。
-- **まだ、持ち主の所にないテスト**: サンプル（「トランスパイラのテスト」）と、プラグインの診断が `hozoc build --no-emit` で出ることのテスト（`main/tests/plugincheck_test.go`）は、本体と、全部のプラグインを通すので、行き先は `tests/`。今は、本体の中を import しているので、`main/tests/` にある（`docs/open.md` の「テストの置き場」の行）。
+- **`tests/` の段取り**（サンプルの設定とマニフェストを読む、まだ動かせないトランスパイラの代役を置く）は、本体の、テストの補助（`main/hozotest`）から得る: 読み方を、テストの側で、もう一度書かない。`hozoc` そのものは、実行ファイルで走らせる。
 
 ## 規則ごとのテスト
 
@@ -124,8 +124,8 @@ hozoc が起動するのは、WASM だけ（`docs/plugin-protocol.md`「マニ�
 
 | 使う側 | 作るもの | いつ |
 |---|---|---|
-| `main/tests` のテスト（コーパス、サンプル、`View`） | `wasmbuild.Repo` | パッケージのテストの初め（`TestMain`） |
-| `tests` のテスト（生成物の一致） | `plugins/` の、実装を持つプラグイン、すべてと、`hozoc` の実行ファイル | パッケージのテストの初め（`tests/main_test.go` の `TestMain`。`main/internal/wasmbuild` は、import できないので、同じ `go build` を、自分で走らせる） |
+| `main/tests` のテスト（コーパス、`View`） | `wasmbuild.Repo` | パッケージのテストの初め（`TestMain`） |
+| `tests` のテスト（生成物の一致、サンプル、プラグインの診断） | `plugins/` と、サンプルの中の、実装を持つプラグイン、すべてと、`hozoc` の実行ファイル | パッケージのテストの初め（`tests/main_test.go` の `TestMain`。`main/internal/wasmbuild` は、import できないので、同じ `go build` を、自分で走らせる） |
 | にせもののプラグイン（`main/internal/fakeplugin`。「環境からの独立」） | `cmd/fakeplugin` | はじめて置くとき。OS の一時ディレクトリに一つ作り、テストのプラグインのディレクトリには、その写しを置く |
 | `main/internal/plugin` のテスト | `testdata/echo-plugin` | パッケージのテストの初め |
 | `make generate`（`tools/selfgen`） | `plugins/` の `go`、`go-valid`、`go-cli`、`go-design` | 生成の前（`docs/packages.md`「自己生成の手順」） |
@@ -144,8 +144,8 @@ hozoc が起動するのは、WASM だけ（`docs/plugin-protocol.md`「マニ�
 - `plugins/go/golang` の、テストの対応表とカバレッジ（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」、`Requirement.UnitTestPort` の「カバレッジを読む」）: `TestMap` は、段が一つ・二つ・三つの `t.Run`、走らせる関数が二つあるファイル、約束の形でない `t.Run`（名前がリテラルでない、中身がその場の関数でない、本体が空）。`ReadCoverProfile` は、三つの `mode`、頭の行が違うもの、壊れた行、同じ区切りが二度出てくるもの、測られていないファイル。
 - `main/internal/testmap`: 対応表の形の各条件（PLG-4。`docs/plugin-protocol.md`「テストの対応表」）と、突き合わせ（`main/spec/cli.hozo` の `confirmTests` の手順の 5）: すべて走った、一部が走っていない、口を呼んでいない（測ったが、どの行も実行されていない）、カバレッジが、そのファイルを測っていない、カバレッジに、対応表にないファイルがある、範囲の端の行だけが重なる。
 - `plugins/go-valid/govalid`: `Validate` を持つ型の規則の各行。別の名前空間の型の置き場の単位が `go-valid` を並べているか（`Unlisted`。置き場の選び方の各場合）。
-- **プラグインの診断が、`hozoc build --no-emit` で出ること**（`docs/plugin-protocol.md`「起動」「emit」、決定 D404、D416）は、三つに分けて確かめる。SDK が、要求の出力とトランスパイラの並びを回し、同じ並びで答えること、要求の、知らない項目を無視すること: `plugin` の `TestRunEmitBatch` と `TestRunIgnoresUnknownFields`。hozoc が、プラグインごとに一回だけ起動し、受け持つ出力を並べ、`errors` と `warnings` を診断にし、同じ診断を一度だけ報告し、仕様に error があれば起動しないこと: `main/internal/project` の `TestPluginAnswers` と `TestPluginAnswersPerOutput`（代役のプラグイン）。一度の `hozoc build` が、同じプラグインを、二度、起動しないこと: `main/internal/app` の `TestEmitAsksEachPluginOnce`。その三つが、コマンドとして、つながっていること: `main/tests/plugincheck_test.go`（本物の `go-http` で、省略可能な配列を返す経路の GOHTTP-16 が、`hozoc build --no-emit` に、位置と一緒に出て、終了コードが 1。`check` が通る入力は、`emit` も通る）。
-- **語彙のプラグインの診断が、単位がなくても、`hozoc build --no-emit` で出ること**（`docs/plugin-protocol.md`「語彙のプラグイン」「read」）も、同じ分け方で確かめる。SDK が、`read` を、`Reader` を満たす `Handler` に渡し、満たさなければ `unsupported` で断ること: `plugin` の `TestRunRead`。hozoc が、仕様が使っている語彙のプラグインだけに、一回、頼み、単位がなくても頼み、error が返れば `emit` を頼まず、`protocol` の合わないものは、頼むときにだけ MAN-2 にすること: `main/internal/project` の `TestVocabularyPlugins`（代役のプラグイン）。コマンドとして、つながっていること: `main/tests/plugincheck_test.go` の `TestVocabularyDiagnosticsWithoutUnits`（本物の `http` で、単位のない設定の、通信に出せない union の HTTP-5 が、位置と一緒に出て、終了コードが 1）と `TestVocabularyDiagnosticsBeforeEmit`（同じ仕様に、`go-http` の単位を足しても、HTTP-5 は、一度だけ出て、何も書き出さない）。語彙のプラグイン `valid` も、同じに: `TestValidVocabularyDiagnostics`（単位のない設定の VALID-1 と、`go-valid` の単位を足したとき）。言語サーバーが、同じ診断を、プラグインの check で出すこと: `main/internal/lsp` の `testVocabularyPluginChecks`。
+- **プラグインの診断が、`hozoc build --no-emit` で出ること**（`docs/plugin-protocol.md`「起動」「emit」、決定 D404、D416）は、三つに分けて確かめる。SDK が、要求の出力とトランスパイラの並びを回し、同じ並びで答えること、要求の、知らない項目を無視すること: `plugin` の `TestRunEmitBatch` と `TestRunIgnoresUnknownFields`。hozoc が、プラグインごとに一回だけ起動し、受け持つ出力を並べ、`errors` と `warnings` を診断にし、同じ診断を一度だけ報告し、仕様に error があれば起動しないこと: `main/internal/project` の `TestPluginAnswers` と `TestPluginAnswersPerOutput`（代役のプラグイン）。一度の `hozoc build` が、同じプラグインを、二度、起動しないこと: `main/internal/app` の `TestEmitAsksEachPluginOnce`。その三つが、コマンドとして、つながっていること: `tests/plugincheck_test.go`（本物の `go-http` で、省略可能な配列を返す経路の GOHTTP-16 が、`hozoc build --no-emit` に、位置と一緒に出て、終了コードが 1。`check` が通る入力は、`emit` も通る）。
+- **語彙のプラグインの診断が、単位がなくても、`hozoc build --no-emit` で出ること**（`docs/plugin-protocol.md`「語彙のプラグイン」「read」）も、同じ分け方で確かめる。SDK が、`read` を、`Reader` を満たす `Handler` に渡し、満たさなければ `unsupported` で断ること: `plugin` の `TestRunRead`。hozoc が、仕様が使っている語彙のプラグインだけに、一回、頼み、単位がなくても頼み、error が返れば `emit` を頼まず、`protocol` の合わないものは、頼むときにだけ MAN-2 にすること: `main/internal/project` の `TestVocabularyPlugins`（代役のプラグイン）。コマンドとして、つながっていること: `tests/plugincheck_test.go` の `TestVocabularyDiagnosticsWithoutUnits`（本物の `http` で、単位のない設定の、通信に出せない union の HTTP-5 が、位置と一緒に出て、終了コードが 1）と `TestVocabularyDiagnosticsBeforeEmit`（同じ仕様に、`go-http` の単位を足しても、HTTP-5 は、一度だけ出て、何も書き出さない）。語彙のプラグイン `valid` も、同じに: `TestValidVocabularyDiagnostics`（単位のない設定の VALID-1 と、`go-valid` の単位を足したとき）。言語サーバーが、同じ診断を、プラグインの check で出すこと: `main/internal/lsp` の `testVocabularyPluginChecks`。
 - `main/internal/app` の、コマンドの形（`main/spec/cli.hozo` の `build`）: `hozoc build --no-emit` が、置き場に触れず（書かず、消さず）、ファイルを集めて `path` を確かめるところまでは行い、表示が、検査の結果だけであること（`TestBuildNoEmit`。`hozo.toml` がないときは `TestBuildNoEmitWithoutConfig`）。なくしたコマンド `check` と `emit` が、何もせずに、新しい書き方を示して、64 で終わること（`TestRenamedCommands`）。
 - `main/internal/plugin`: MAN-* の各条件（`requires` と `seams` の誤りを含む）、応答の形の各条件（「プラグインのプロトコル」。版 0.3 までの `select` を持つ応答が、読まれずに通ること）。PLG-1 / PLG-2 は応答のファイルを集める `main/internal/app` のテストで確かめる。
 - `main/internal/project`: 単位のトランスパイラの解決（CFG-14〜CFG-16、CFG-19、CFG-20）、`in` の照合（CFG-18。語彙のファイルがいつも合うこと）、型の置き場（CFG-22 の表の各行）、単位の継ぎ目（CFG-23。別の単位なら重なってよいこと、解決できなかったトランスパイラを見ないこと）、`View` の `config`（`index`、`base`、`options`、`seams`）、使うプラグインだけの語彙と `check`、MAN-2 を使うプラグインにだけ出すこと。
@@ -208,7 +208,7 @@ hozoc が起動するのは、WASM だけ（`docs/plugin-protocol.md`「マニ�
 
 トランスパイラの形についての問いを具体的な組で決めるために、**サンプル**を先に書く: `tests/samples/<名前>/` に置いた、仕様（`hozo.toml` と `.hozo`）と、手で書いた完成したコード（各トランスパイラが出すべきファイルと、人が書く部分）の組。置き方、`sample.json`、テストの使い方の持ち主は `tests/samples/README.md`。
 
-`main/tests/samples_test.go` の `TestSamples` が、サンプルごとに、仕様と設定が `hozoc build --no-emit` を通ること（`check`）、期待する出力のファイルの持ち主がそろっていること（`files`）、期待するコードが本当に動くこと（`go`）、`hozoc build` の出力が期待する出力とバイト単位で同じこと（`transpilers/<名前>` と `transpilers/all`）、求めるテストが走ったかを、カバレッジと突き合わせられること（`tests`）を確かめる。サブテストの中身と、飛ばす条件の持ち主は `tests/samples/README.md`「テスト」。
+`tests/samples_test.go` の `TestSamples` が、サンプルごとに、仕様と設定が `hozoc build --no-emit` を通ること（`check`）、期待する出力のファイルの持ち主がそろっていること（`files`）、期待するコードが本当に動くこと（`go`）、`hozoc build` の出力が期待する出力とバイト単位で同じこと（`transpilers/<名前>` と `transpilers/all`）、求めるテストが走ったかを、カバレッジと突き合わせられること（`tests`）を確かめる。サブテストの中身と、飛ばす条件の持ち主は `tests/samples/README.md`「テスト」。
 
 - `transpilers/<名前>` をトランスパイラごとに分けるのは、失敗がどのトランスパイラのものかが分かり、一つ実装するごとに、その分が通るようにするため。
 - これまでの `shared`（期待する出力のうち、本体に組み込んだ出力のファイルが、今の `hozoc build` の出力と同じ）と、選ぶ宣言を代役に伝える `sample.json` の `select`、まだ読めない書き方のサンプルを保留にする `pending` は、なくす。本体に組み込んだ出力がなくなり、代役が要らなくなったため。

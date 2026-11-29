@@ -61,7 +61,7 @@ plugins/language/schema/     IR の JSON スキーマ（go generate の置き場
 editors/vscode/        VS Code 拡張（syntaxes/ は TextMate の文法。Go のパッケージではない）
 tools/selfgen/         自己生成の道具（make generate。自分の Go のモジュール）
 tools/secretlint/      CI の秘密の検出（SecretLint）の、版を固めた package.json と、設定（docs/testing.md「CI」）
-tests/                 リポジトリ全体の決まりを確かめるテスト（パッケージ tests。テストのファイルだけ。自分の Go のモジュール。docs/testing.md「テストの置き場」）
+tests/                 リポジトリ全体の決まりを確かめるテストと、本体と、全部のプラグインを通すテスト（サンプル。パッケージ tests。テストのファイルだけ。自分の Go のモジュール。docs/testing.md「テストの置き場」）
 tests/samples/<名前>/  サンプル（仕様と、手で書いた完成したコードの組。tests/samples/README.md）。自分の go.mod を持つ、このリポジトリの外のモジュール（module は example.com/...）
                        サンプルが自分で持つプラグイン（tests/samples/<名前>/plugins/<name>/。マニフェスト、語彙、main）も、サンプルのモジュールの中
 docs/                  設計文書
@@ -80,7 +80,7 @@ docs/                  設計文書
 | `main` | `github.com/mew-ton/hozo/main` | hozoc 本体と、そのテスト |
 | `plugins/<名前>`（Go の実装を持つプラグインごと） | `github.com/mew-ton/hozo/plugins/<名前>` | プラグイン一つ。`browser`、`design`、`fs` は、Go のコードがないので、モジュールではない |
 | `plugins/go/runtime` | `github.com/mew-ton/hozo/plugins/go/runtime` | 生成した Go のコードが使うライブラリ。プラグイン `go` の持ち物だが、モジュールは別（下） |
-| `tests` | `github.com/mew-ton/hozo/tests` | リポジトリ全体の決まりを確かめるテスト |
+| `tests` | `github.com/mew-ton/hozo/tests` | リポジトリ全体の決まりを確かめるテストと、本体と、全部のプラグインを通すテスト |
 | `tools/selfgen` | `github.com/mew-ton/hozo/tools/selfgen` | 自己生成の道具 |
 
 - **モジュールが、リポジトリの別のモジュールを使うときは、自分の `go.mod` に、`require`（版は `v0.0.0`）と、相対パスの `replace` を書く。** `replace` は、間接に使うモジュールの分も要る（Go は、依存先の `replace` を読まない）。`require` と `replace` が合っていることは `tests/deps_test.go` が確かめる。足りない行は `make tidy` が教える。
@@ -171,11 +171,11 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `main/tests/corpus/view/plugins/view-dump` | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | `plugins/language/schema` | — |
 | `main/tests` | — |
-| `main/hozotest` | `main/internal/diag`、`main/internal/project`、`plugins/language/go/ir` |
+| `main/hozotest` | `main/internal/app`、`main/internal/config`、`main/internal/diag`、`main/internal/fakeplugin`、`main/internal/plugin`、`main/internal/project`、`plugins/language/go/ir` |
 | `tests` | — |
 | `plugins/language/go/plugin` | `plugins/language/go/plugin/types` |
 
-- **本体の中（`main/internal/`）は、`main/` の下からだけ使う。** Go が確かめる（`internal` の仕組み）。例外は、ない（外へ出す `main/hozotest` は、`main/` の下）: リポジトリのルートの `tests` は、別のモジュールで、本体を使うときは、`hozoc` の実行ファイルを通す（`docs/testing.md`「テストの置き場」）。
+- **本体の中（`main/internal/`）は、`main/` の下からだけ使う。** Go が確かめる（`internal` の仕組み）。例外は、ない（外へ出す `main/hozotest` は、`main/` の下）: リポジトリのルートの `tests` は、別のモジュールで、本体を使うときは、`hozoc` の実行ファイルを通し、段取りだけを `main/hozotest` から得る（`docs/testing.md`「テストの置き場」）。
 - **プラグインが外へ出すパッケージは、`plugins/<名前>/` の下の、`internal/` の外に置いたもの**（決定 D838）。`internal/` の下は、Go が、外から見えなくする。今、外へ出しているのは、上の「ディレクトリ」が「外へ出す」と書いたパッケージ: `plugins/language/go/` の下（`ir`、`plugin`、`sdk`、`languagevocab`）、`plugins/go/golang`、`plugins/go/runtime`、`plugins/go-valid/govalid`、`plugins/http/httpvocab`、`plugins/valid/validvocab`、`plugins/db/dbvocab`。
 - **プラグインが、別のプラグインの、外へ出したパッケージを import してよいのは、マニフェストの `requires` に、そのプラグインを書いたとき**。相乗りが基底やほかの相乗りの形を知るのは、これを通してだけ（`docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。`requires` に書かずに見てよいのは、二つ: `plugins/language/go/` の下（`language` は、口の持ち主）と、`plugins/go/runtime`（基底 `go` が出した Go のコードが使うライブラリ）。テスト用のプラグインも同じ。今の例外（`requires` に書かずに見ている所）は、`docs/open.md` の「依存の向き」の行。
 - **プラグインも、プラグインが外へ出すパッケージも、本体（`main/`）を import しない。例外は、一つ: テストのファイルは、テストの補助 `main/hozotest` を import してよい**（決定 D840。`docs/testing.md`「プラグインの統合テスト」）。そのために、プラグインの `go.mod` は、本体を `require` する（プラグインのビルドには、入らない）。`plugins/language` と `plugins/go/runtime` は、できない: 本体が、この二つを `require` するので、輪になる。
@@ -643,6 +643,19 @@ func Spec(t testing.TB, dir string, opts Options) *ir.Spec
 - 仕様が検査を通らなければ、テストを落とす（`View` が一つもないときも）。
 - プラグインを探すのは、プロジェクトの `plugin_dirs` と、`PluginDirs` だけ。ホームと、環境変数は、見ない（`docs/testing.md`「環境からの独立」）。
 - 形は、約束しない（上の、外へ出すパッケージの決まりと同じ）。
+
+リポジトリのルートの `tests/`（本体と、全部のプラグインを通すテスト。`docs/testing.md`「テストの置き場」）のための、段取りの口も持つ（決定 D841）。どれも、読むだけか、置くだけ。`hozoc` を走らせる口は、置かない（そのテストは、実行ファイルで走らせる）。
+
+```go
+// 設定（hozo.toml）を、今の hozoc と同じ読み方で読む。problems が空でなければ、今の hozoc は、まだ読めない
+func LoadConfig(path string) (cfg *Config, problems []string)             // Config: PluginDirs、Units（Index、Transpilers、Out）
+// マニフェスト（hozo-plugin.toml）を、同じく読む
+func LoadManifest(path string) (m *Manifest, problems []string)           // Manifest: Wasm、Transpilers（Name、Language、Base）
+// 代役のプラグインの WASM を置く（ファイルも warning も返さない。tests/samples/README.md「飛ばす条件」）
+func PlaceStandIn(t testing.TB, path string)
+// 本体が決めている名前
+const ConfigFile, ManifestFile, OutputsFile, PluginPathEnv, Protocol, StandInWasm
+```
 
 ### `main/internal/source`
 

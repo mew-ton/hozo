@@ -931,5 +931,27 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision800.D839)
     @adr.proposed
     D840;
+
+    /**
+     * 本体と、全部のプラグインを通すテスト（サンプルの TestSamples と、プラグインの診断が hozoc build --no-emit で出ることのテスト）を、
+     * リポジトリのルートの tests/ に置く。hozoc は、実行ファイルで走らせる（利用者と同じ道）。段取り（サンプルの設定とマニフェストを読む、
+     * まだ動かせないトランスパイラの代役を置く）は、本体の、テストの補助 main/hozotest の口（LoadConfig、LoadManifest、PlaceStandIn）
+     * から得る。補助に、hozoc を走らせる口は、置かない。
+     *
+     * @adr.context サンプルのテストが確かめたいのは、プラグインの出力が、人が先に書いた期待する出力と、同じこと。本体は、その出力を得る
+     * ための道具。テストは、本体のモジュールにあって、本体の中を import し、設定とマニフェストの読み込みと、代役の用意に、本体の中の
+     * 関数を、直に使っていた。
+     * @adr.consequence 出力は、hozoc build が、実際に書いたもので確かめる。設定とマニフェストの読み方は、本体のものを使うので、テストの側の
+     * 読み方が、本体と、ずれない。ルートの tests/ のモジュールは、補助のために、本体を require する。移す前と後で、走るサブテスト（24 個）と、
+     * 飛ぶサブテスト（なし）は、同じ。
+     * @adr.alternative テストが、hozo.toml と hozo-plugin.toml を、自分で読む: 確かめたいことではない段取りのために、読み方を、もう一度書き、
+     *   本体と、ずれる
+     * @adr.alternative 補助に、hozoc を、テストのコードの中で走らせる口を足す: 補助が外へ出すものが、プラグインのテストに要らない所まで、
+     *   広がり、出力を、利用者と同じ道で確かめなくなる
+     * @adr.alternative サンプルのテストを、本体のテストに残す: 本体のテストが、プラグインの出力を確かめる形が、残る
+     */
+    @adr.amends(hozo.decisions.Decision800.D840)
+    @adr.proposed
+    D841;
   }
 }
