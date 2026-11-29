@@ -2,7 +2,7 @@
 
 package page
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // Aborted: ダイアログが閉じられた
 type Aborted struct{}

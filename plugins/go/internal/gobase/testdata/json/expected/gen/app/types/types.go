@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"example.com/app/gen/shape"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Dot は点。この名前空間の model（包まない）

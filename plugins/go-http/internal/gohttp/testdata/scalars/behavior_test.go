@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"example.com/app/gen/app"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // leaves は、葉の op。受け取った入力を覚え、決めた値を返す。

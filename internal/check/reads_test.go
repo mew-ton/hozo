@@ -3,7 +3,7 @@ package check
 import (
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // 読む状態（R）、純粋さ、アームの throw、「返らない」アーム、export と bind

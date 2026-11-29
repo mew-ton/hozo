@@ -5,7 +5,7 @@ import (
 
 	"github.com/mew-ton/hozo/internal/config"
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // checkWiring は WIRE-6（docs/check.md「配線」）。WIRE-7 は計算の循環の検出で出る（checkWire7）。

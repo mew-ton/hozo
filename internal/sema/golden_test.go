@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 var update = flag.Bool("update", false, "ゴールデンを更新する（docs/testing.md「コーパス」）")

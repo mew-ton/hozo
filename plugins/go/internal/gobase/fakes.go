@@ -3,8 +3,8 @@ package gobase
 import (
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、テストのパッケージの fakes.go（plugins/go/spec/go.hozo の Requirement.Fakes）: 実装を受け取る口のにせものと、

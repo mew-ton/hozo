@@ -16,19 +16,19 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 |---|---|---|
 | [`requirements.md`](requirements.md) | 価値と、そこから導く要件、作るもの、段階、自己展開、品質の要件、検査の規則の ID | — |
 | [`grammar.md`](grammar.md) | 字句と構文（EBNF） | `internal/syntax` |
-| [`ir.md`](ir.md) | IR の構造、正規化、JSON、その名前空間から見た IR | `ir`、`internal/sema` |
+| [`ir.md`](ir.md) | IR の構造、正規化、JSON、その名前空間から見た IR | `plugins/language/go/ir`、`internal/sema` |
 | [`resolve.md`](resolve.md) | 名前の解決 | `internal/sema` |
 | [`types.md`](types.md) | 型の互換、形の書き方、継承した model、インデックスの model、絞り込み、式の型 | `internal/sema` |
 | [`check.md`](check.md) | 状態の形、分類、`export` などの op の規則、例外・効果・読む状態・純粋さ・`bind` の計算と、規則ごとの検査 | `internal/check` |
 | [`config.md`](config.md) | `hozo.toml`: 単位、基底と相乗り、オプション、継ぎ目、型の置き場 | `internal/config`、`internal/project`、`internal/check` |
 | [`vocab.md`](vocab.md) | 語彙のファイルの読み込み方と、語彙のプラグインが配る語彙の一覧。語彙の宣言と解説の持ち主は、語彙のプラグインのファイル（`plugins/<プラグイン>/spec/`）。hozoc が同梱する語彙は、ない | `internal/vocab`、`plugins/` の語彙のプラグイン |
-| [`plugin-protocol.md`](plugin-protocol.md) | マニフェスト（基底と相乗りの `requires`、継ぎ目の `seams`）、探索、JSON のやり取り、相乗りが基底の形を知る方法 | `internal/plugin`、`plugin` |
-| [`plugin-go.md`](plugin-go.md) | Go の基底のトランスパイラ `go` の、持ち主の一覧と、診断の補足。語彙によらずに決まる Go の出力（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目）の持ち主は、`plugins/go/spec/go.hozo` | `plugins/go`、`plugin/golang`、`runtime` |
-| [`plugin-valid.md`](plugin-valid.md) | 語彙のプラグイン `valid`: `valid` の語彙の、制約を何に付けられるかと、使い方の検査（VALID-*）。制約が、どの値を通すか（言語に依らない約束）の持ち主は、`plugins/valid/spec/valid.hozo` | `plugins/valid`、`plugin/validvocab` |
-| [`plugin-go-valid.md`](plugin-go-valid.md) | `valid` の制約を確かめる関数を出す相乗り `go-valid` の、ほかの相乗りとの約束と、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-valid/spec/go-valid.hozo` | `plugins/go-valid`、`plugin/govalid`、`runtime` |
-| [`plugin-db.md`](plugin-db.md) | 語彙のプラグイン `db`: `db` の語彙の、言語にも保存先にも依らない決まり（どの状態が表か、`read` と効果のデコレータが、宣言の何と合うか、使い方の検査 DB-*）。保存の上の約束（保存先に出すトランスパイラが満たすこと）の持ち主は、`plugins/db/spec/db.hozo` | `plugins/db`、`plugin/dbvocab` |
+| [`plugin-protocol.md`](plugin-protocol.md) | マニフェスト（基底と相乗りの `requires`、継ぎ目の `seams`）、探索、JSON のやり取り、相乗りが基底の形を知る方法 | `internal/plugin`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
+| [`plugin-go.md`](plugin-go.md) | Go の基底のトランスパイラ `go` の、持ち主の一覧と、診断の補足。語彙によらずに決まる Go の出力（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目）の持ち主は、`plugins/go/spec/go.hozo` | `plugins/go`、`plugins/go/golang`、`runtime` |
+| [`plugin-valid.md`](plugin-valid.md) | 語彙のプラグイン `valid`: `valid` の語彙の、制約を何に付けられるかと、使い方の検査（VALID-*）。制約が、どの値を通すか（言語に依らない約束）の持ち主は、`plugins/valid/spec/valid.hozo` | `plugins/valid`、`plugins/valid/validvocab` |
+| [`plugin-go-valid.md`](plugin-go-valid.md) | `valid` の制約を確かめる関数を出す相乗り `go-valid` の、ほかの相乗りとの約束と、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-valid/spec/go-valid.hozo` | `plugins/go-valid`、`plugins/go-valid/govalid`、`runtime` |
+| [`plugin-db.md`](plugin-db.md) | 語彙のプラグイン `db`: `db` の語彙の、言語にも保存先にも依らない決まり（どの状態が表か、`read` と効果のデコレータが、宣言の何と合うか、使い方の検査 DB-*）。保存の上の約束（保存先に出すトランスパイラが満たすこと）の持ち主は、`plugins/db/spec/db.hozo` | `plugins/db`、`plugins/db/dbvocab` |
 | [`plugin-go-sqlite.md`](plugin-go-sqlite.md) | `db` の状態を SQLite の表と読み書きにする相乗り `go-sqlite` の、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-sqlite/spec/go-sqlite.hozo` | `plugins/go-sqlite` |
-| [`plugin-http.md`](plugin-http.md) | 語彙のプラグイン `http`: `http` の語彙の、経路と、使い方の検査（HTTP-*）。HTTP の通信の上の形（言語に依らない約束）の持ち主は、`plugins/http/spec/http.hozo` | `plugins/http`、`plugin/httpvocab` |
+| [`plugin-http.md`](plugin-http.md) | 語彙のプラグイン `http`: `http` の語彙の、経路と、使い方の検査（HTTP-*）。HTTP の通信の上の形（言語に依らない約束）の持ち主は、`plugins/http/spec/http.hozo` | `plugins/http`、`plugins/http/httpvocab` |
 | [`plugin-go-http.md`](plugin-go-http.md) | `http` の op を `net/http` のハンドラにする相乗り `go-http` の、対象と、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-http/spec/go-http.hozo` | `plugins/go-http` |
 | [`plugin-go-cli.md`](plugin-go-cli.md) | `cli` の語彙を Go の CLI にする相乗り `go-cli` | `plugins/go-cli` |
 | [`plugin-go-design.md`](plugin-go-design.md) | 設計の図の語彙（`prd.business.flow`、`prd.usecase.of`、`prd.ref`）から、フローの E2E テストの口と、要求ごとの、テストの入れ物の口を出す相乗り `go-design` | `plugins/go-design` |

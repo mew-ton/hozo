@@ -6,7 +6,7 @@ import (
 	"context"
 
 	"example.com/app/gen/stock"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // OrdersState は状態 app.orders（list<app.Order>）の単位。実装は New の引数 orders に渡す。

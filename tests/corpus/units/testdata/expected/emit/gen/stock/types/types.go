@@ -2,7 +2,7 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // ItemId は品物の識別子
 type ItemId string

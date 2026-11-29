@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `http`（`docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/http/`）が確かめる、`http` の語彙の使い方: どの op が経路か（「対象」）、補う値と制約（「補う値と制約」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugin/httpvocab`（`docs/packages.md`「`plugin/httpvocab`（公開）」）。
+語彙のプラグイン `http`（`docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/http/`）が確かめる、`http` の語彙の使い方: どの op が経路か（「対象」）、補う値と制約（「補う値と制約」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/http/httpvocab`（`docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
 
 ほかのことの持ち主（決定 D816）:
 

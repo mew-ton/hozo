@@ -15,8 +15,8 @@ import (
 	hostplugin "github.com/mew-ton/hozo/internal/plugin"
 	"github.com/mew-ton/hozo/internal/project"
 	"github.com/mew-ton/hozo/internal/testmap"
-	"github.com/mew-ton/hozo/ir"
-	sdk "github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
 // MatchTests は spec/cli.hozo の op matchTests（spec/cli.hozo の confirmTests の手順の 1〜6）: 検査を通った仕様から、テストの対応表を集め、
@@ -131,7 +131,7 @@ func basePlugin(p *project.Project, unit int) *hostplugin.Plugin {
 // 持つ単位の基底のプラグインごとに direction "coverage" を送る（docs/plugin-protocol.md「coverage」）。戻り値の covered は、
 // プラグインの名前 → 実行された行。unusable は TESTS-3。誤りは、プラグインの異常終了など（compiler.Crashed /
 // compiler.MalformedOutput / ConfigInvalid）。
-func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPlan, path string) (covered map[string][]sdk.CoveredFile, unusable []compiler.Diagnostic, err error) {
+func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPlan, path string) (covered map[string][]protocol.CoveredFile, unusable []compiler.Diagnostic, err error) {
 	abs := path
 	if !filepath.IsAbs(abs) {
 		dir := a.Dir
@@ -172,7 +172,7 @@ func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPl
 			}
 		}
 	}
-	covered = map[string][]sdk.CoveredFile{}
+	covered = map[string][]protocol.CoveredFile{}
 	for _, pg := range plugins {
 		if err := ctx.Err(); err != nil {
 			return nil, nil, err
@@ -182,12 +182,12 @@ func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPl
 				fmt.Sprintf("基底のプラグイン %s は、カバレッジを読めない（マニフェストの [coverage] enabled が true でない）", pg.Name)))
 			continue
 		}
-		req := sdk.CoverageRequest{Protocol: hostplugin.Protocol, Coverage: sdk.File{Path: abs, Content: string(content)}, Outputs: outputs[pg.Name]}
+		req := protocol.CoverageRequest{Protocol: hostplugin.Protocol, Coverage: protocol.File{Path: abs, Content: string(content)}, Outputs: outputs[pg.Name]}
 		for f := range files[pg.Name] {
 			req.Files = append(req.Files, f)
 		}
 		sort.Strings(req.Files)
-		var resp sdk.CoverageResponse
+		var resp protocol.CoverageResponse
 		if err := (hostplugin.Runner{Stderr: a.Stderr, CacheDir: a.cacheDir}).Run(pg.Name, pg.Manifest.WasmPath(pg.Dir), &req, &resp); err != nil {
 			var pe *hostplugin.PluginError
 			if errors.As(err, &pe) {

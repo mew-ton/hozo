@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、デコレータのテストの口（plugins/go/spec/go.hozo の Requirement.UnitTestPort の「デコレータのテストの口」）: 単位の継ぎ目にあるデコレータの、結果ごとの

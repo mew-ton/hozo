@@ -6,7 +6,7 @@ import (
 	"context"
 
 	"example.com/app/gen/app/types"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Size は述語で決まる値の分類

@@ -8,13 +8,13 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 const (
 	schemaPath = "../../../schema/ir.schema.json"
-	goldenDir  = "../../../ir/testdata"
+	goldenDir  = "../../../plugins/language/go/ir/testdata"
 )
 
 // TestNoDrift は、生成し直した結果がコミット済みの schema/ir.schema.json と
@@ -64,8 +64,8 @@ func readJSON(t *testing.T, path string) any {
 	return v
 }
 
-// TestGoldensValidate は ir/testdata のゴールデンがスキーマのルート（Program か View）に合うことを確かめる。
-// ゴールデンは docs/ir.md「構造」のすべての種類の節を含む（ir/sample_test.go）。
+// TestGoldensValidate は plugins/language/go/ir/testdata のゴールデンがスキーマのルート（Program か View）に合うことを確かめる。
+// ゴールデンは docs/ir.md「構造」のすべての種類の節を含む（plugins/language/go/ir/sample_test.go）。
 func TestGoldensValidate(t *testing.T) {
 	v := loadValidator(t)
 	files, err := filepath.Glob(filepath.Join(goldenDir, "*.golden.json"))

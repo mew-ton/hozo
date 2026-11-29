@@ -7,11 +7,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
-	"github.com/mew-ton/hozo/plugin/golang"
-	"github.com/mew-ton/hozo/plugin/govalid"
-	"github.com/mew-ton/hozo/plugin/validvocab"
+	"github.com/mew-ton/hozo/plugins/go-valid/govalid"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
+	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
 // 診断のコード（docs/plugin-go-cli.md「診断」）。
@@ -64,7 +65,7 @@ type Output struct {
 // Emit は、要求の View の出力 (U, N) の cli/cli.go を作る（plugins/go-cli/spec/go-cli.hozo の Requirement.Output）。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。@cli.command の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
-func Emit(req *plugin.TranspileRequest) (*Output, error) {
+func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
@@ -78,7 +79,7 @@ func Emit(req *plugin.TranspileRequest) (*Output, error) {
 
 	// CLI-8: オプションはない
 	var none struct{}
-	unknown, err := plugin.Options(req, &none)
+	unknown, err := sdk.Options(req, &none)
 	if err != nil {
 		return nil, fmt.Errorf("[emit.options.%s] を読めない: %w", TranspilerName, err)
 	}
@@ -86,7 +87,7 @@ func Emit(req *plugin.TranspileRequest) (*Output, error) {
 		g.errorf(codeCLIOption, "", "%d 番目の [[emit]] の [emit.options.%s] に、知らないキー %s がある（%s にオプションはない）", int(view.Config.Index), TranspilerName, key, TranspilerName)
 	}
 
-	targets := plugin.OpsWith(view, cliCommand)
+	targets := sdk.OpsWith(view, cliCommand)
 	commands := g.check(targets)
 	if len(g.errs) > 0 {
 		return &Output{Errors: g.errs}, nil

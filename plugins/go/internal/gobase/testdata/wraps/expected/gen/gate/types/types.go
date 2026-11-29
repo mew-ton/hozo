@@ -2,7 +2,7 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // Closed: 閉まっている
 type Closed struct{}

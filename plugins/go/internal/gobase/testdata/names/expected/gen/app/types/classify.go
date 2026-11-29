@@ -5,7 +5,7 @@ package types
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Extra は classify app.Extra。

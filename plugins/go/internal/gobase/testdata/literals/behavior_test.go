@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"example.com/app/gen/app"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // leaves は、葉の op の実装。届いた値を、届いた順に覚える。

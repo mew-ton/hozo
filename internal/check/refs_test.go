@@ -3,7 +3,7 @@ package check
 import (
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // reads と effects の要素の、二つの書き方（docs/check.md「節に書く要素」）: 読む状態は書き方によらず、効果は書き方ごとに別。

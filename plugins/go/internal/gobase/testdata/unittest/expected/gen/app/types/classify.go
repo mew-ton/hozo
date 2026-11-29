@@ -5,7 +5,7 @@ package types
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Stage は述語で決まる値の分類: 判定の口を持つ

@@ -5,10 +5,10 @@ package main
 import (
 	"os"
 
-	"github.com/mew-ton/hozo/plugin"
 	"github.com/mew-ton/hozo/plugins/go-http/internal/gohttp"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 func main() {
-	os.Exit(plugin.Main(gohttp.Handler{}))
+	os.Exit(sdk.Main(gohttp.Handler{}))
 }

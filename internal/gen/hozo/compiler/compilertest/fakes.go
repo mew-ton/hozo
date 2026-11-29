@@ -6,7 +6,7 @@ import (
 	"context"
 
 	compiler "github.com/mew-ton/hozo/internal/gen/hozo/compiler"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（compiler.Leaves）のにせもの。葉ごとに、フィールド一つ。

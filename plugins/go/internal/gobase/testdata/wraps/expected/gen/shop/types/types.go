@@ -2,7 +2,7 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // Item は model shop.Item。
 type Item struct {

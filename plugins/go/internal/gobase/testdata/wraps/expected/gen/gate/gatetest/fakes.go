@@ -6,7 +6,7 @@ import (
 	"context"
 
 	gate "example.com/app/gen/gate"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（gate.Leaves）のにせもの。葉ごとに、フィールド一つ。

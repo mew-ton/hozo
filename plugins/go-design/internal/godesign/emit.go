@@ -8,9 +8,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // 診断のコード（docs/plugin-go-design.md「診断」）。
@@ -51,7 +52,7 @@ type Output struct {
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。フローも、要求もなければ、ファイルを
 // 出さず warning を一つ返す。どこからも指されていない要求ごとに、warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
-func Emit(req *plugin.TranspileRequest) (*Output, error) {
+func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
@@ -110,7 +111,7 @@ func Emit(req *plugin.TranspileRequest) (*Output, error) {
 	if err != nil {
 		return nil, fmt.Errorf("テストの対応表を作れない（生成器の不具合）: %w", err)
 	}
-	return &Output{Files: []plugin.File{file, plugin.TestMapFile(layout.TestDir, TranspilerName, tests)}, Warnings: warnings}, nil
+	return &Output{Files: []plugin.File{file, sdk.TestMapFile(layout.TestDir, TranspilerName, tests)}, Warnings: warnings}, nil
 }
 
 // generator は一つの出力 (U, N) の design.go を作る状態。
@@ -274,10 +275,10 @@ type requirement struct {
 
 // requirementClasses は、オプション requirements を読み、要求の分類と、そのケースと、指している設計を返す
 // （plugins/go-design/spec/go-design.hozo の Requirement.RequirementPort）。GODESIGN-5 を集める。
-func (g *generator) requirementClasses(req *plugin.TranspileRequest) []class {
+func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 	var opts options
 	index := int(g.view.Config.Index)
-	unknown, err := plugin.Options(req, &opts)
+	unknown, err := sdk.Options(req, &opts)
 	if err != nil {
 		// オプションは requirements だけなので、型の違う値は、その値
 		opts = options{}

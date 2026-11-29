@@ -7,7 +7,7 @@ import (
 
 	"github.com/mew-ton/hozo/internal/source"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // 型の互換の各規則（docs/types.md「互換」）に一つずつ（docs/testing.md「単体テスト」）。

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	app "example.com/app/gen/app"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // OrdersStateFake は、状態 app.orders の単位（app.OrdersState）のにせもの。メソッドごとに、フィールド一つ。

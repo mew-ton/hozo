@@ -2,7 +2,7 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // Path はファイルのパス。相対パスの基準は使う場所が決める（docs/config.md「置き場と探し方」など）
 type Path string

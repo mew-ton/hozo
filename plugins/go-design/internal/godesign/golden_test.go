@@ -10,8 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // このファイルは docs/plugin-go-design.md のテスト: テストのパッケージの design.go の中身（ゴールデン）と、生成した口を、一時のモジュールで
@@ -584,13 +585,13 @@ func TestHandler(t *testing.T) {
 		t.Errorf("files=%d warnings=%v errors=%+v, want GODESIGN-5", len(resp.Files), resp.Warnings, resp.Errors)
 	}
 	// ほかのトランスパイラの名前は unsupported
-	if _, err := h.Emit(request(view, "go-http")); !errors.Is(err, plugin.ErrUnsupported) {
+	if _, err := h.Emit(request(view, "go-http")); !errors.Is(err, sdk.ErrUnsupported) {
 		t.Errorf("知らない transpiler の err = %v, want ErrUnsupported", err)
 	}
-	if _, err := h.Emit(&plugin.TranspileRequest{Transpiler: TranspilerName}); err == nil {
+	if _, err := h.Emit(&sdk.TranspileRequest{Transpiler: TranspilerName}); err == nil {
 		t.Error("View のない要求で、エラーにならない")
 	}
-	if _, err := h.Import(&plugin.ImportRequest{}); err != plugin.ErrUnsupported {
+	if _, err := h.Import(&plugin.ImportRequest{}); err != sdk.ErrUnsupported {
 		t.Errorf("Import の err = %v, want ErrUnsupported", err)
 	}
 }

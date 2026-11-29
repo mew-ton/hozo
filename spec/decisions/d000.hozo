@@ -231,7 +231,7 @@ namespace hozo.decisions {
     D29;
 
     /**
-     * 生成したコードは `github.com/mew-ton/hozo/runtime` を import する
+     * 生成したコードは `github.com/mew-ton/hozo/plugins/go/runtime` を import する
      *
      * 持ち主: `docs/plugin-go.md`「runtime パッケージ」
      */

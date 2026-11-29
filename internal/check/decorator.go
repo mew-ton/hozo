@@ -2,7 +2,7 @@ package check
 
 import (
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // checkDecorators は DEC-4 / DEC-6（docs/check.md「デコレータ」）。

@@ -15,7 +15,7 @@ import (
 	"example.com/shop-server/gen/rate"
 	server "example.com/shop-server/gen/server"
 	pkgtype "example.com/shop-server/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LoginHTTPCases は、入口 server.login（POST /login）の、人か AI が書くケース。メソッドごとに、一つ。

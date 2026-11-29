@@ -1,6 +1,6 @@
 package check
 
-import "github.com/mew-ton/hozo/ir"
+import "github.com/mew-ton/hozo/plugins/language/go/ir"
 
 // walkStmts は、配線の文を、辿る順（docs/check.md「Sig(O, v)」の手順 0）に、fn に渡す:
 // 書いた順で、中のブロックにも入る。for は、文そのものの後に、ブロックの文を上から。disjoint は、文そのものの後に、

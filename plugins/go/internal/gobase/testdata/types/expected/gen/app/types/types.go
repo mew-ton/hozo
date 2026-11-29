@@ -7,7 +7,7 @@ import (
 	"time"
 
 	pkgtype "example.com/app/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Id は識別子

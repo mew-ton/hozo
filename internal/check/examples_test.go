@@ -3,7 +3,7 @@ package check
 import (
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // logoutProgram は設計書 §9 の `client.logout` の例（docs/testing.md「単体テスト」）。

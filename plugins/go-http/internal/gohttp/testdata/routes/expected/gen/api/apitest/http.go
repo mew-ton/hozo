@@ -15,7 +15,7 @@ import (
 
 	api "example.com/app/gen/api"
 	pkgtype "example.com/app/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // HealthHTTPCases は、入口 api.health（GET /health）の、人か AI が書くケース。メソッドごとに、一つ。

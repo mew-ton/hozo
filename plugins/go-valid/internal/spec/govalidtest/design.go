@@ -124,7 +124,7 @@ type Requirements interface {
 	Conditions(t *testing.T)
 	// Violations は、要求 hozo.govalid.Requirement.Violations: 違反の形。
 	//
-	// `go-valid` の出力と、それを呼ぶ相乗りが使う `github.com/mew-ton/hozo/runtime` の型（置き場は、パッケージ `runtime` の説明 `runtime/doc.go`）。
+	// `go-valid` の出力と、それを呼ぶ相乗りが使う `github.com/mew-ton/hozo/plugins/go/runtime` の型（置き場は、パッケージ `runtime` の説明 `plugins/go/runtime/doc.go`）。
 	//
 	// ```go
 	// type Violation struct { Path, Constraint string }       // Path は違反した値への道（scalar 自身なら ""、model なら "body.email"、"lines[2].quantity"）

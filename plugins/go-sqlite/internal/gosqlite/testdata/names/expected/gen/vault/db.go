@@ -19,7 +19,7 @@ import (
 	"example.com/app/gen/r"
 	"example.com/app/gen/row"
 	"example.com/app/gen/s"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Schema は @db.table の状態の表を作る SQL（SQLite）。状態ごとに表一つ、その model のフィールドごとに列一つ。

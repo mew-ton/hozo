@@ -15,8 +15,8 @@ import (
 	hostplugin "github.com/mew-ton/hozo/internal/plugin"
 	"github.com/mew-ton/hozo/internal/project"
 	"github.com/mew-ton/hozo/internal/testmap"
-	"github.com/mew-ton/hozo/ir"
-	sdk "github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
 // outputKey は出力一つ: 単位（Project.Units の添字）と、その単位が出力する名前空間（spec/cli.hozo の write）。
@@ -294,7 +294,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 				for r := range seen {
 					paths[r] = true
 				}
-				m, err := testmap.Parse(sdk.File{Path: rel, Content: f.Content}, t.Name, paths)
+				m, err := testmap.Parse(protocol.File{Path: rel, Content: f.Content}, t.Name, paths)
 				if err != nil {
 					return nil, asProc(&hostplugin.MalformedOutputError{Plugin: t.Plugin.Name,
 						Reason: fmt.Sprintf("PLG-4: files の、テストの対応表 %q が、約束の形でない: %v", f.Path, err)})
@@ -331,7 +331,7 @@ func (a *App) RunEmit(ctx context.Context, plugin compiler.Plugin, req compiler.
 	if plugin.Wasm == "" {
 		return compiler.EmitResponse{}, asProc(&hostplugin.CrashedError{Plugin: plugin.Name, ExitCode: -1, Err: errors.New("wasm が空")})
 	}
-	var resp sdk.EmitResponse
+	var resp protocol.EmitResponse
 	if err := (hostplugin.Runner{Stderr: a.Stderr, CacheDir: a.cacheDir}).Run(plugin.Name, string(plugin.Wasm), &req, &resp); err != nil {
 		return compiler.EmitResponse{}, asProc(err)
 	}

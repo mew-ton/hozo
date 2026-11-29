@@ -8,7 +8,7 @@ import (
 	client "example.com/shop-server/gen/client"
 	"example.com/shop-server/gen/server"
 	pkgtype "example.com/shop-server/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // ServerOpsFake は、名前空間 server の、入口の op（client.ServerOps）のにせもの。メソッドごとに、フィールド一つ。

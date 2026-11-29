@@ -3,12 +3,12 @@ package gohttp
 import (
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、通信に出る型の中に、union、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar が、あるかを求める:
 // あれば、補助の JSON の読み書きを、基底の型の値の読み書き（パッケージ runtime。plugins/go/spec/go.hozo の Requirement.JSONTables）に替える。
-// どの union が、通信に出せるか（HTTP-5）を求めるのは、plugin/httpvocab。
+// どの union が、通信に出せるか（HTTP-5）を求めるのは、plugins/http/httpvocab。
 
 // wireScalar は、通信に出る、元が日時の核の型（datetime、date、time）の scalar 一つと、その元の核の型。
 type wireScalar struct {

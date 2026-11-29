@@ -12,7 +12,7 @@ import (
 	o2 "example.com/app/gen/o"
 	"example.com/app/gen/o/otest"
 	"example.com/app/gen/v0"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（bodies.Leaves）のにせもの。葉ごとに、フィールド一つ。

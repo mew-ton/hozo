@@ -8,7 +8,7 @@ import (
 	client "github.com/mew-ton/hozo/gen/client"
 	"github.com/mew-ton/hozo/gen/page"
 	"github.com/mew-ton/hozo/gen/server"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（client.Leaves）のにせもの。葉ごとに、フィールド一つ。

@@ -6,7 +6,7 @@ import (
 	"context"
 
 	desk "example.com/app/gen/desk"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（desk.Leaves）のにせもの。葉ごとに、フィールド一つ。

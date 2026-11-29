@@ -5,7 +5,7 @@ package types
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Tier は荷物の重さの分類（述語で決まる。対象は、この名前空間の型）

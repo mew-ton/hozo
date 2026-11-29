@@ -8,8 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // coverOutput は、カバレッジの要求の outputs の一つ: 出力先 dir の、モジュール module の出力の設定。
@@ -95,19 +96,19 @@ func TestCoverageHandler(t *testing.T) {
 		return string(data)
 	}
 	var out, errOut bytes.Buffer
-	if code := plugin.Run(h, strings.NewReader(request("mode: atomic\nexample.com/shop/gen/x/xtest/leaves.go:3.1,4.2 1 0\n")), &out, &errOut); code != 0 {
+	if code := sdk.Run(h, strings.NewReader(request("mode: atomic\nexample.com/shop/gen/x/xtest/leaves.go:3.1,4.2 1 0\n")), &out, &errOut); code != 0 {
 		t.Fatalf("code = %d, stderr = %s", code, errOut.String())
 	}
 	if want := `{"recognized":true,"files":[{"path":"gen/x/xtest/leaves.go","lines":[]}]}` + "\n"; out.String() != want {
 		t.Errorf("response = %s, want %s", out.String(), want)
 	}
 	out.Reset()
-	if code := plugin.Run(h, strings.NewReader(request("not a profile")), &out, &errOut); code != 0 || out.String() != `{"recognized":false,"files":[]}`+"\n" {
+	if code := sdk.Run(h, strings.NewReader(request("not a profile")), &out, &errOut); code != 0 || out.String() != `{"recognized":false,"files":[]}`+"\n" {
 		t.Errorf("not recognized: code = %d, response = %s", code, out.String())
 	}
 	// 壊れた行は、終了コード 1（hozoc からは hozo.compiler.Crashed）
 	out.Reset()
-	if code := plugin.Run(h, strings.NewReader(request("mode: set\nbroken\n")), &out, &errOut); code != 1 || out.Len() != 0 || !strings.Contains(errOut.String(), "2 行目") {
+	if code := sdk.Run(h, strings.NewReader(request("mode: set\nbroken\n")), &out, &errOut); code != 1 || out.Len() != 0 || !strings.Contains(errOut.String(), "2 行目") {
 		t.Errorf("broken: code = %d, stdout = %s, stderr = %s", code, out.String(), errOut.String())
 	}
 }

@@ -2,7 +2,7 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // EffectLight は灯りを点ける
 const EffectLight runtime.Effect = "desk.light"

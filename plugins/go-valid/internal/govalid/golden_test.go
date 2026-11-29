@@ -7,11 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
-	"github.com/mew-ton/hozo/plugin/golang"
-	"github.com/mew-ton/hozo/plugin/govalid"
-	"github.com/mew-ton/hozo/plugin/validvocab"
+	"github.com/mew-ton/hozo/plugins/go-valid/govalid"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
+	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
 // goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる、要求のケース（plugins/go-valid/spec/go-valid.hozo の
@@ -168,7 +169,7 @@ func none(t *testing.T) {
 // diagnosticFixtures は、診断を返す入力（testdata/<名前>/）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
-	// GOVALID-1 は欠番（制約の使い方の誤りは、語彙のプラグイン valid の VALID-1〜VALID-4 に移した。入力も、plugin/validvocab/testdata に移した）
+	// GOVALID-1 は欠番（制約の使い方の誤りは、語彙のプラグイン valid の VALID-1〜VALID-4 に移した。入力も、plugins/valid/validvocab/testdata に移した）
 	// GOVALID-2 は欠番（フィールドの既定値を言語からなくした。docs/plugin-go-valid.md「診断」）。番号は使い回さない
 	{"govalid3", codeValidHome},   // Validate を持つ別の名前空間の型の置き場の単位が、go-valid を並べていない
 	{"govalid4", codeValidUnion},  // フィールドの型が union で、そのアームの型が、Validate を持つ型そのものでなく、その中に Validate を持つ型がある
@@ -334,13 +335,13 @@ func TestHandler(t *testing.T) {
 		t.Errorf("files=%d errors=%+v, want GOVALID-7 が二つ", len(resp.Files), resp.Errors)
 	}
 	// ほかのトランスパイラの名前は unsupported
-	if _, err := h.Emit(request(view, "go")); !errors.Is(err, plugin.ErrUnsupported) {
+	if _, err := h.Emit(request(view, "go")); !errors.Is(err, sdk.ErrUnsupported) {
 		t.Errorf("知らない transpiler の err = %v, want ErrUnsupported", err)
 	}
-	if _, err := h.Emit(&plugin.TranspileRequest{Transpiler: TranspilerName}); err == nil {
+	if _, err := h.Emit(&sdk.TranspileRequest{Transpiler: TranspilerName}); err == nil {
 		t.Error("View のない要求で、エラーにならない")
 	}
-	if _, err := h.Import(&plugin.ImportRequest{}); err != plugin.ErrUnsupported {
+	if _, err := h.Import(&plugin.ImportRequest{}); err != sdk.ErrUnsupported {
 		t.Errorf("Import の err = %v, want ErrUnsupported", err)
 	}
 }

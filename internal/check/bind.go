@@ -2,7 +2,7 @@ package check
 
 import (
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // position は bind で埋める位置（docs/check.md「bind」の Pos(b, O) の一つ）。

@@ -1,7 +1,7 @@
 package check
 
 import (
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // checkNamespaces は「名前空間」の表（docs/check.md「診断」）のうち、計算結果が要る DOC-1 の @throws。

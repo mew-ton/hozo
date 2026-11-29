@@ -7,8 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる、要求のケース（plugins/go-sqlite/spec/go-sqlite.hozo の
@@ -187,7 +188,7 @@ func otherDir(t *testing.T) {
 
 // diagnosticFixtures は、診断を返す入力（testdata/<名前>/）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。spec/diagnostics/go-sqlite.hozo のケースの説明の行ごとに一つ。
-// db の語彙の、言語にも保存先にも依らない検査（DB-*。前は、GOSQL の 19 個）の入力は、plugin/dbvocab/testdata に移した
+// db の語彙の、言語にも保存先にも依らない検査（DB-*。前は、GOSQL の 19 個）の入力は、plugins/db/dbvocab/testdata に移した
 // （同「診断」の「欠番」）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"gosql3", codeSQLColumn},       // どのしまい方でも列にできない型のフィールドがある
@@ -337,7 +338,7 @@ func TestHandler(t *testing.T) {
 	if _, err := h.Emit(other); err == nil {
 		t.Error("知らない transpiler で、エラーにならない")
 	}
-	if _, err := h.Import(&plugin.ImportRequest{}); err != plugin.ErrUnsupported {
+	if _, err := h.Import(&plugin.ImportRequest{}); err != sdk.ErrUnsupported {
 		t.Errorf("Import の err = %v, want ErrUnsupported", err)
 	}
 }

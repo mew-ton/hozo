@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/mew-ton/hozo/internal/source"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // assignFailure は渡せない理由。空なら渡せる。

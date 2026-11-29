@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `valid`（`docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/valid/`）が持つ、`valid` の語彙の、**言語に依らない決まり**のうち、書いたものの整合に当たるもの: 制約を、何に付けられるか（「対象」「制約」）、値一つを制約で確かめる方法（「値一つを確かめる」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugin/validvocab`（`docs/packages.md`「`plugin/validvocab`（公開）」）で、このプラグインと、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、語彙のプラグイン `http`）が、同じものを使う。
+語彙のプラグイン `valid`（`docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/valid/`）が持つ、`valid` の語彙の、**言語に依らない決まり**のうち、書いたものの整合に当たるもの: 制約を、何に付けられるか（「対象」「制約」）、値一つを制約で確かめる方法（「値一つを確かめる」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/valid/validvocab`（`docs/packages.md`「`plugins/valid/validvocab`（外へ出す）」）で、このプラグインと、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、語彙のプラグイン `http`）が、同じものを使う。
 
 ほかのことの持ち主（決定 D818）:
 
@@ -43,7 +43,7 @@
 
 ## 値一つを確かめる
 
-境界のデコレータが補う値（`@http.default`、`@cli.default`）は、そのフィールドの制約で、生成の前に確かめる（`docs/plugin-http.md`「補う値と制約」、`docs/plugin-go-cli.md`「補う値と制約」）。確かめ方は、一つ（`plugin/validvocab` の `CheckLiteral`）:
+境界のデコレータが補う値（`@http.default`、`@cli.default`）は、そのフィールドの制約で、生成の前に確かめる（`docs/plugin-http.md`「補う値と制約」、`docs/plugin-go-cli.md`「補う値と制約」）。確かめ方は、一つ（`plugins/valid/validvocab` の `CheckLiteral`）:
 
 - 確かめる制約は、標準の制約のうち、フィールドの型の scalar（と、その元の scalar）に付いたものと、フィールドに付いたもの。順は、元の scalar から、自分の scalar へ、その後にフィールド。それぞれ、書かれた順。省略可能なフィールドは、中の型で見る。
 - 値が制約を通るかは、`plugins/valid/spec/valid.hozo` の `Constraint.Passes` の表の「通す値」で決める。

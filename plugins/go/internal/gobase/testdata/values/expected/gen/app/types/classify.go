@@ -5,7 +5,7 @@ package types
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Size は大きさ（述語で決まる分類。ケースで絞り込んだ型 Address on Size.Big を作るため）

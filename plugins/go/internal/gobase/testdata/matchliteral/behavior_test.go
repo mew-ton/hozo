@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"example.com/app/gen/app"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // leaves は、葉の op の実装。呼ばれた op の名前と、show に届いた文字列を覚える。

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // 状態を分類で表す決定（決定 S1〜S5）の、解決と正規化。

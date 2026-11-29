@@ -6,7 +6,7 @@ import (
 	"context"
 
 	gate "example.com/app/gen/gate/types"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // findBody は op shop.find の中身（配線の本体）。外側の Find が、デコレータを通して呼ぶ。

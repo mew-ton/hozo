@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/internal/config"
 	"github.com/mew-ton/hozo/internal/diag"
 	"github.com/mew-ton/hozo/internal/source"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // テストの IR は手で組む（docs/testing.md「単体テスト」）。宣言ごとに違う位置を振り、Related の照合に使う。

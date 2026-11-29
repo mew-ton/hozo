@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/internal/config"
 	"github.com/mew-ton/hozo/internal/diag"
 	"github.com/mew-ton/hozo/internal/source"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // TestWrittenThrows は、配線の op に書いた throws の節（docs/check.md「状態に触れるもの」の「節に書く要素」、「throws」の THROWS-4）:

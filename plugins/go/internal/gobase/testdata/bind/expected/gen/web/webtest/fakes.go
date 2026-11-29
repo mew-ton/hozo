@@ -8,7 +8,7 @@ import (
 	"example.com/app/gen/api"
 	"example.com/app/gen/api/apitest"
 	web "example.com/app/gen/web"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（web.Leaves）のにせもの。葉ごとに、フィールド一つ。

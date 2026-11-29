@@ -6,7 +6,7 @@ import (
 	"errors"
 	"regexp"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 var validPatternOutputFormat = regexp.MustCompile("^(text|json)$")

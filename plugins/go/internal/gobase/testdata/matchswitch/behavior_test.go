@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"example.com/app/gen/app"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // sizes は SizeCases の実装。item.Price が、ケースごとの印（ビット）。述語は、op と同じに、ctx を取り、error を返す。

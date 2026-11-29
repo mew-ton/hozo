@@ -4,7 +4,7 @@ package types
 
 import (
 	stock "github.com/mew-ton/hozo/gen/stock/types"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Item は品物。id は別の名前空間 stock の型

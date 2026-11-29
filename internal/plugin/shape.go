@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strconv"
 
-	sdk "github.com/mew-ton/hozo/plugin"
+	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
 // 応答の形の検査（docs/plugin-protocol.md「要求と応答」の「応答の形」）。終了コード 0 の標準出力が JSON として読めても、
@@ -25,15 +25,15 @@ import (
 // 合った後に呼ぶ側が確かめる。
 
 // checkShape は終了コード 0 の標準出力 data が、resp の型の応答の形をしているかを確かめる。
-// resp が *sdk.EmitResponse なら emit、*sdk.CoverageResponse なら coverage、*sdk.ReadResponse なら read の応答。ほかの型は確かめない
+// resp が *protocol.EmitResponse なら emit、*protocol.CoverageResponse なら coverage、*protocol.ReadResponse なら read の応答。ほかの型は確かめない
 // （import の応答の形は docs/plugin-protocol.md「import」が段階 6 で決める）。
 func checkShape(data []byte, resp any) error {
 	switch resp.(type) {
-	case *sdk.EmitResponse:
+	case *protocol.EmitResponse:
 		return emitShape(data)
-	case *sdk.CoverageResponse:
+	case *protocol.CoverageResponse:
 		return coverageShape(data)
-	case *sdk.ReadResponse:
+	case *protocol.ReadResponse:
 		return readShape(data)
 	}
 	return nil

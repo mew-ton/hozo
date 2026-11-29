@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // TestCorpusDesign はコーパス design（docs/testing.md「コーパス」）を、語彙のプラグインの語彙と一緒に解析し、error が出ないことを確かめる。

@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、テストのパッケージ（plugins/go/spec/go.hozo の Requirement.UnitTestPort）: 人か AI が中身を書く関数に出す、結果ごとの単体テストを

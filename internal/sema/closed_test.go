@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、閉じた分類（docs/check.md「閉じた分類」「ケースの判定」「アームが受けるケース」）の IR: else のアームの

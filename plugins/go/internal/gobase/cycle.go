@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは GO-3（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」）: 出力（単位と名前空間の組）が、import を辿って自分に戻る。

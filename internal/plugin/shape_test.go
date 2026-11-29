@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	sdk "github.com/mew-ton/hozo/plugin"
+	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
 // wrapResult は、トランスパイラ一つの答え result を、出力が一つ、頼んだトランスパイラが一つの、emit の応答にする。
@@ -20,7 +20,7 @@ func TestEmitBatchShape(t *testing.T) {
 		// 知らない項目は、どの階層でも無視する
 		`{"outputs":[{"results":[],"future":1}],"future":{"x":1}}`,
 	} {
-		if err := checkShape([]byte(in), &sdk.EmitResponse{}); err != nil {
+		if err := checkShape([]byte(in), &protocol.EmitResponse{}); err != nil {
 			t.Errorf("%s: %v", in, err)
 		}
 	}
@@ -43,7 +43,7 @@ func TestEmitBatchShape(t *testing.T) {
 		`"x"`:  "応答がオブジェクトでない",
 		`null`: "応答がオブジェクトでない",
 	} {
-		err := checkShape([]byte(in), &sdk.EmitResponse{})
+		err := checkShape([]byte(in), &protocol.EmitResponse{})
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want %q", in, err, want)
 		}
@@ -70,7 +70,7 @@ func TestEmitShape(t *testing.T) {
 		`{"files":[],"warnings":[],"errors":[{"severity":"fatal","code":"X-1","message":"m"}]}`,
 	}
 	for _, in := range ok {
-		if err := checkShape([]byte(wrapResult(in)), &sdk.EmitResponse{}); err != nil {
+		if err := checkShape([]byte(wrapResult(in)), &protocol.EmitResponse{}); err != nil {
 			t.Errorf("%s: %v", in, err)
 		}
 	}
@@ -101,7 +101,7 @@ func TestEmitShape(t *testing.T) {
 		`{"files":[],"warnings":[],"errors":[{"code":"X-1"}]}`:   "errors[0] に message がない",
 	}
 	for in, want := range ng {
-		err := checkShape([]byte(wrapResult(in)), &sdk.EmitResponse{})
+		err := checkShape([]byte(wrapResult(in)), &protocol.EmitResponse{})
 		if err == nil || !strings.Contains(err.Error(), "outputs[0].results[0]") || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want %q", in, err, want)
 		}
@@ -110,7 +110,7 @@ func TestEmitShape(t *testing.T) {
 
 // ほかの型（import の応答、テストの型）は確かめない。
 func TestOtherShapesUnchecked(t *testing.T) {
-	if err := checkShape([]byte(`{"unknown":1}`), &sdk.ImportResponse{}); err != nil {
+	if err := checkShape([]byte(`{"unknown":1}`), &protocol.ImportResponse{}); err != nil {
 		t.Errorf("ImportResponse: %v", err)
 	}
 }
@@ -122,7 +122,7 @@ func TestCoverageShape(t *testing.T) {
 		`{"recognized":true,"files":[{"path":"gen/a.go","lines":[{"start":1,"end":1},{"start":3,"end":9,"extra":1}],"extra":1},{"path":"gen/b.go","lines":[]}],"extra":true}`,
 	}
 	for _, in := range ok {
-		if err := checkShape([]byte(in), &sdk.CoverageResponse{}); err != nil {
+		if err := checkShape([]byte(in), &protocol.CoverageResponse{}); err != nil {
 			t.Errorf("%s: %v", in, err)
 		}
 	}
@@ -150,7 +150,7 @@ func TestCoverageShape(t *testing.T) {
 		`{"recognized":true,"files":[{"path":"a.go","lines":[{"start":"1","end":"2"}]}]}`:                 "files[0] の lines[0] が",
 	}
 	for in, want := range ng {
-		err := checkShape([]byte(in), &sdk.CoverageResponse{})
+		err := checkShape([]byte(in), &protocol.CoverageResponse{})
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want %q", in, err, want)
 		}
@@ -166,7 +166,7 @@ func TestRunResponseShape(t *testing.T) {
 	result := func(fields map[string]any) map[string]any {
 		return map[string]any{"mode": "echo", "outputs": []any{map[string]any{"results": []any{fields}}}}
 	}
-	var emit sdk.EmitResponse
+	var emit protocol.EmitResponse
 	err := run(map[string]any{"mode": "echo", "unknown": 1}, &emit)
 	var mo *MalformedOutputError
 	if !errors.Is(err, ErrMalformedOutput) || !errors.As(err, &mo) || mo.ExitCode != 0 || !strings.Contains(err.Error(), "outputs がない") {
@@ -175,7 +175,7 @@ func TestRunResponseShape(t *testing.T) {
 	if err := run(result(map[string]any{"files": []any{}, "warnings": "none"}), &emit); !errors.Is(err, ErrMalformedOutput) {
 		t.Errorf("emit, 型が違う: err = %v", err)
 	}
-	emit = sdk.EmitResponse{}
+	emit = protocol.EmitResponse{}
 	err = run(result(map[string]any{"future": 1, "warnings": []any{},
 		"files":  []any{map[string]any{"path": "gen/a.txt", "content": "hi", "mode": "0644"}},
 		"select": map[string]any{"roots": []any{"a.f"}}}), &emit)
@@ -194,7 +194,7 @@ func TestReadShape(t *testing.T) {
 		`{"errors":[{"code":"HTTP-1","at":"a.f","message":"m","severity":"warning"},{"code":"HTTP-2","message":"m","at":null}],"warnings":[{"message":"w"},{"at":"a.f","message":"w"}],"files":[1],"extra":true}`,
 	}
 	for _, in := range ok {
-		if err := checkShape([]byte(in), &sdk.ReadResponse{}); err != nil {
+		if err := checkShape([]byte(in), &protocol.ReadResponse{}); err != nil {
 			t.Errorf("%s: %v", in, err)
 		}
 	}
@@ -211,7 +211,7 @@ func TestReadShape(t *testing.T) {
 		`{"errors":[],"warnings":[{"at":"a.f"}]}`:                      "warnings[0] に message がない",
 	}
 	for in, want := range ng {
-		err := checkShape([]byte(in), &sdk.ReadResponse{})
+		err := checkShape([]byte(in), &protocol.ReadResponse{})
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want %q", in, err, want)
 		}

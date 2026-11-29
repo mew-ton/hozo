@@ -96,7 +96,7 @@ type Requirements interface {
 	Storing(t *testing.T)
 	// StateTypes は、要求 hozo.gosqlite.Requirement.StateTypes: 状態ごとの型。
 	//
-	// `<状態>Table` のメソッドは、基底のその状態の単位（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「状態の単位」）のメソッドのうち、次のもの。名前と形（`ctx`、引数、戻り値）は、基底のメソッドのまま（`plugin/golang` で求める）で、並びも基底の単位と同じ。
+	// `<状態>Table` のメソッドは、基底のその状態の単位（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「状態の単位」）のメソッドのうち、次のもの。名前と形（`ctx`、引数、戻り値）は、基底のメソッドのまま（`plugins/go/golang` で求める）で、並びも基底の単位と同じ。
 	//
 	// | 基底の単位のメソッド | go-sqlite が出すか |
 	// |---|---|
@@ -220,7 +220,7 @@ type Requirements interface {
 	//
 	// ```
 	//
-	// - **対象**は、基底の `Seams` のメソッドのうち、go-sqlite が宣言した継ぎ目のもの（`plugin/golang` の `ShapeOf(view).Seams` のうち、`Transpiler` が `go-sqlite` のもの）。一つもなければ、`DbSeams` も `dbTransaction` も出さない。メソッドは、対象の並びのまま、基底と同じ名前と形（`SeamMethod`、`SeamSignature`）。
+	// - **対象**は、基底の `Seams` のメソッドのうち、go-sqlite が宣言した継ぎ目のもの（`plugins/go/golang` の `ShapeOf(view).Seams` のうち、`Transpiler` が `go-sqlite` のもの）。一つもなければ、`DbSeams` も `dbTransaction` も出さない。メソッドは、対象の並びのまま、基底と同じ名前と形（`SeamMethod`、`SeamSignature`）。
 	// - **メソッドの本体は、二つの形**。呼ぶ相手（`body`）の形を写したもので、することは同じ（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の 4 と同じ理由）。op の引数と戻り値の型で、ほかに変わるところはない。
 	//
 	// | op の形 | 本体 |
@@ -313,7 +313,7 @@ type Requirements interface {
 	// ```
 	//
 	// - **`ctx` で運ぶ理由**: 継ぎ目から表のメソッドへ届く道が、`ctx` しかない。間にあるのは基底が出した配線で、状態の単位のメソッドの引数は、基底が決め（`ctx` と、宣言の引数だけ。相乗りは変えられない: `plugins/go/spec/go.hozo` の `Requirement.Layout` の「相乗りのファイル」）、配線は、受け取った `ctx` を、呼ぶ先にそのまま渡す（`plugins/go/spec/go.hozo` の `Requirement.OpShape`）。表の型は `New` に渡した値のままで、呼び出しごとに差し替えられない。型のフィールドに「今のトランザクション」を持てば、並行の呼び出しが混ざる。トランザクションは、op の引数の代わりではなく、呼び出しの間だけのもの（標準の `context` が値を運ぶ用途）。
-	// - **鍵を `runtime` に置く理由**: 鍵は、**同じ `db` を使う、すべての名前空間の出力が共有する**（パッケージ `runtime` の説明（`runtime/doc.go`）の `DBTxKey`）。`context` は、鍵を `==` で比べるので、鍵の型が出力のパッケージごとに別（非公開の型）なら、同じ `db` の上でも、別の名前空間の出力は、そのトランザクションを見つけられない: `@db.transaction` の付いた op が呼んだ、別の名前空間の op の文が、トランザクションの外で実行される（取り消されず、SQLite では、書き手が一つなので、トランザクションが終わるまで待つ）。型を一つにすれば、どの出力の `Conn` も、どの出力の継ぎ目が始めたトランザクションでも、`db` が同じなら見つける。鍵の値は `db` を持つので、別の `db` のトランザクションとは混ざらない。
+	// - **鍵を `runtime` に置く理由**: 鍵は、**同じ `db` を使う、すべての名前空間の出力が共有する**（パッケージ `runtime` の説明（`plugins/go/runtime/doc.go`）の `DBTxKey`）。`context` は、鍵を `==` で比べるので、鍵の型が出力のパッケージごとに別（非公開の型）なら、同じ `db` の上でも、別の名前空間の出力は、そのトランザクションを見つけられない: `@db.transaction` の付いた op が呼んだ、別の名前空間の op の文が、トランザクションの外で実行される（取り消されず、SQLite では、書き手が一つなので、トランザクションが終わるまで待つ）。型を一つにすれば、どの出力の `Conn` も、どの出力の継ぎ目が始めたトランザクションでも、`db` が同じなら見つける。鍵の値は `db` を持つので、別の `db` のトランザクションとは混ざらない。
 	// - **入るもの**: `body` が、受け取った `ctx`（か、そこから作った `ctx`）で呼んだ、同じ `db` の上の、`go-sqlite` の出力の型のメソッド（`read`、効果、形で決まるメソッド。**別の名前空間の出力の型を含む**）と、`Conn` を通した人のメソッド。読む方も入るので、op の中の `read` は、同じ op が先に書いたものを見る。`@db.transaction` の付いた op が、別の名前空間の op を呼び、その先が同じ `db` の表を読み書きすれば、それも、同じトランザクション。
 	// - **入らないもの**（取り消されない。SQLite は書き手が一つなので、同じデータベースへの、トランザクションの外からの書き込みは、トランザクションが終わるまで待つ）:
 	//

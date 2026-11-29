@@ -17,10 +17,33 @@ import (
 // 名前空間 hozo.compiler（ユースケース）の出力（入口、内側の inner）と、名前空間 hozo.cli（コマンドの行）の出力（入口、go-cli の cli）。
 var generatedDirs = []string{"internal/gen/hozo/compiler", "internal/gen/hozo/cli", "internal/gen/hozo/lsp/server"}
 
-// mixedDirs は、生成物の隣に、手で書いたファイルも置いてある置き場: IR の型（plugins/language/spec/ir.hozo の language.ir。hozo.toml の
-// 四つ目の単位）の ir と、プラグインとのやり取りの形（同 plugin.hozo の language.plugin。五つ目の単位）の plugin。そこでは、生成物は、
-// 置き場の一覧（.hozoc-outputs.json）が並べるファイルと、一覧そのものだけ。
-var mixedDirs = []string{"ir", "plugin"}
+// languageMixed は、語彙のプラグイン language のプロジェクト（plugins/language/hozo.toml）の置き場のうち、生成物の隣に、手で書いた
+// ファイルも置いてあるもの（プロジェクトのルートからの相対パス）: IR の型の go/ir。そこでは、生成物は、置き場の一覧
+// （.hozoc-outputs.json）が並べるファイルと、一覧そのものだけ。もう一つの置き場 go/plugin（やり取りの形）は、生成物だけ。
+const languageMixed = "go/ir"
+
+// TestGeneratedLanguageUpToDate は、コミットされた plugins/language/go/ir の生成物（types.go、doc.go）と、plugins/language/go/plugin/** が、
+// 仕様 plugins/language/spec/ から遅れていないこと（docs/testing.md「生成物の一致」）。組み立ては、TestGeneratedPluginSpecsUpToDate と同じ。
+func TestGeneratedLanguageUpToDate(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go がない")
+	}
+	repo, err := filepath.Abs("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dirs := []string{"plugins/language/" + languageMixed, "plugins/language/go/plugin"}
+	root := t.TempDir()
+	if err := mirrorDir(repo, root, ".", dirs, []string{"plugins/language/spec"}); err != nil {
+		t.Skipf("一時ディレクトリに写せない: %v", err)
+	}
+	var stdout, stderr bytes.Buffer
+	if code := hozocMainIn(filepath.Join(root, "plugins", "language"), []string{"build"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("plugins/language で hozoc build の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
+	}
+	compareMixed(t, repo, root, "plugins/language", languageMixed, "plugins/language/spec/ir.hozo")
+	compareGenerated(t, repo, root, dirs[1:], "plugins/language/spec/plugin.hozo")
+}
 
 // TestGeneratedUpToDate は、コミットされた internal/gen/hozo/compiler/** と internal/gen/hozo/cli/**（spec/cli.hozo から）と、
 // internal/gen/hozo/lsp/server/**（spec/lsp.hozo の、言語サーバー自身の要求から）が、仕様から遅れていないこと
@@ -75,8 +98,7 @@ func TestGeneratedUpToDate(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// ir と plugin は、置き場（mixedDirs）なので、足さない: hozoc build が、生成物だけを書く
-	for _, dir := range []string{"plugins", "runtime"} {
+	for _, dir := range []string{"plugins"} {
 		if err := os.Symlink(filepath.Join(repo, dir), filepath.Join(root, dir)); err != nil {
 			t.Skipf("シンボリックリンクを作れない: %v", err)
 		}
@@ -89,9 +111,6 @@ func TestGeneratedUpToDate(t *testing.T) {
 	}
 
 	compareGenerated(t, repo, root, generatedDirs, "spec/cli.hozo")
-	for _, dir := range mixedDirs {
-		compareMixed(t, repo, root, dir, "plugins/language/spec/")
-	}
 	// 置き場の外には、何も書き出さない
 	for p := range readTree(t, filepath.Join(root, "internal")) {
 		inPlace := false
@@ -161,10 +180,12 @@ func compareGenerated(t *testing.T, repo, root string, dirs []string, source str
 	}
 }
 
-// compareMixed は、手で書いたファイルも置いてある置き場 dir について、root に生成されたもの（すべて）と、repo にコミットされた生成物
-// （置き場の一覧 .hozoc-outputs.json が並べるファイルと、一覧そのもの）を、バイト単位で比べる。手で書いたファイルは、比べない。
-func compareMixed(t *testing.T, repo, root, dir, source string) {
+// compareMixed は、プロジェクト project（リポジトリのルートからの相対パス）の、手で書いたファイルも置いてある置き場 in（プロジェクトの
+// ルートからの相対パス）について、root に生成されたもの（すべて）と、repo にコミットされた生成物（置き場の一覧 .hozoc-outputs.json が
+// 並べるファイルと、一覧そのもの）を、バイト単位で比べる。手で書いたファイルは、比べない。
+func compareMixed(t *testing.T, repo, root, project, in, source string) {
 	t.Helper()
+	dir := project + "/" + in
 	got := readTree(t, filepath.Join(root, filepath.FromSlash(dir)))
 	if len(got) == 0 {
 		t.Fatalf("%s に、%s から、何も生成されなかった", dir, source)
@@ -181,11 +202,11 @@ func compareMixed(t *testing.T, repo, root, dir, source string) {
 		t.Fatalf("%s/%s: %v", dir, manifest, err)
 	}
 	for _, name := range listed {
-		content, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(name)))
+		content, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(project), filepath.FromSlash(name)))
 		if err != nil {
 			t.Fatalf("%s/%s が並べる %s を読めない: %v", dir, manifest, name, err)
 		}
-		want[strings.TrimPrefix(name, dir+"/")] = content
+		want[strings.TrimPrefix(name, in+"/")] = content
 	}
 	for _, p := range sortedKeys(want, got) {
 		w, inWant := want[p]

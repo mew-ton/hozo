@@ -824,5 +824,41 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision800.D831)
     @adr.proposed
     D837;
+
+    /**
+     * 共有の Go のパッケージを、持ち主のプラグインの下へ移し、ルートの ir/、plugin/、runtime/ を、なくす。Go のモジュールは、一つのまま
+     * （ルートの go.mod）。プラグインが外へ出すパッケージは、plugins/<名前>/ の下の、internal/ の外に置いたもの。
+     *
+     * | 前 | 後 | 持ち主である理由 |
+     * |---|---|---|
+     * | ir/ | plugins/language/go/ir/ | 仕様 language.ir から出た型 |
+     * | plugin/ の、生成した型と口 | plugins/language/go/plugin/ | 仕様 language.plugin から出た型と口 |
+     * | plugin/ の、手で書いた層（Handler、Run） | plugins/language/go/sdk/ | 口（language）を、Go で実装するための入り口 |
+     * | plugin/languagevocab | plugins/language/go/languagevocab/ | 言語の基底への約束の読み解き |
+     * | plugin/golang、runtime/ | plugins/go/golang/、plugins/go/runtime/ | 基底 go の出力の形と、その出力が使うライブラリ |
+     * | plugin/govalid | plugins/go-valid/govalid/ | go-valid の出力の形 |
+     * | plugin/httpvocab、validvocab、dbvocab | plugins/http/、plugins/valid/、plugins/db/ の下 | 語彙の読み解き |
+     *
+     * language の Go の型は、language 自身のプロジェクト（plugins/language/hozo.toml）が出す（前は、ルートのプロジェクトの単位）。
+     *
+     * @adr.context ルートに、本体（cmd、internal）と、プラグインが使う共有のパッケージが、平たく並んでいて、どれが本体のもので、どれが
+     * プラグインの間の約束かが、置き場から読めなかった。プラグインは、ルートの plugin/* を直に見ていて、言語に依らない形（language の
+     * 持ち物）と、Go の基底の持ち物が、同じ場所に混ざっていた。
+     * @adr.consequence 「プラグインは、別のプラグインのパッケージを import しない」は、「見てよいのは、マニフェストの requires に書いた
+     * プラグインが、外へ出すパッケージ（internal/ の外）だけ」に変わる: 外へ出すかどうかは、Go の internal の仕組みと、同じ線引き。
+     * requires に書かずに見てよいのは、plugins/language/go/ の下と、plugins/go/runtime だけ。本体が見てよいのは、plugins/language/go/ の下だけ
+     * （特定の言語の出力のコードも、語彙ごとの決まりも、持たない。テストが確かめる）。Go でプラグインを書くための層（sdk）は、基底 go
+     * ではなく、language の下に置く: 基底 go は、Hozo を Go に変換するトランスパイラで、プラグインを書くための基盤ではない。語彙の
+     * プラグインも、sdk を使う。別の言語の SDK を足すときは、plugins/language/<言語>/ が増える。生成したコードの import パスが変わる
+     * （github.com/mew-ton/hozo/runtime は、github.com/mew-ton/hozo/plugins/go/runtime）。版は、今と同じく、本体とプラグインが、一緒に上がる。
+     * @adr.alternative プラグインごとに、Go のモジュールを分ける: 別々の版で配れるが、リポジトリの中で互いを指す設定と、生成・CI・WASM の
+     *   ビルドの作り直しが要る。リリースの前で、版を別々に上げる必要が、まだない
+     * @adr.alternative 生成した Go の型を、基底 go の下に置く: Go で書かれた本体が、言語の基底のプラグインの中を見ることになり、別の言語の
+     *   基底ができたとき、同じ仕様の型が、言語ごとのプラグインに散らばる
+     * @adr.alternative Go でプラグインを書くための層を、プラグインの外（sdk/go/）に置く: 口の仕様と、その実装の入り口が、別の場所になる
+     */
+    @adr.amends(hozo.decisions.Decision800.D831)
+    @adr.proposed
+    D838;
   }
 }

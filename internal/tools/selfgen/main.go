@@ -44,30 +44,29 @@ var (
 	// genDirs は、ルートの仕様からの生成物の置き場（hozo.toml の三つの単位の out）。三つ目は、言語サーバー自身の要求
 	// （spec/lsp.hozo の hozo.lsp.server.Requirement）の、テストの入れ物の口。はじめの二つは spec/cli.hozo から: 名前空間 hozo.compiler
 	// （ユースケース）の出力（入口、内側の inner）と、名前空間 hozo.cli（コマンドの行）の出力（入口、go-cli の cli）。
-	// 四つ目は、IR の型（plugins/language/spec/ir.hozo の名前空間 language.ir）で、置き場は ir。五つ目は、プラグインとのやり取りの形
-	// （plugins/language/spec/plugin.hozo の名前空間 language.plugin）で、置き場は plugin。
-	genDirs = []string{filepath.Join("internal", "gen", "hozo", "compiler"), filepath.Join("internal", "gen", "hozo", "cli"), filepath.Join("internal", "gen", "hozo", "lsp", "server"), "ir", "plugin"}
-	// mixed は、置き場のうち、手で書いたファイルも置いてあるもの（ir: 生成した types.go と doc.go のほかは、手で書いた、型を引く関数と
-	// テスト）。そこでは、生成物は、置き場の一覧（.hozoc-outputs.json）が並べるファイルと、一覧そのものだけ: ほかのファイルには、触れない。
-	// plugin も同じ: 生成物（要求と応答の型 types/、頼みごとの口 ops.go、テストの入れ物 plugintest/）のほかは、手で書いた SDK と、
-	// その下のパッケージ（golang/ など）。
-	mixed = map[string]bool{"ir": true, "plugin": true}
+	genDirs = []string{filepath.Join("internal", "gen", "hozo", "compiler"), filepath.Join("internal", "gen", "hozo", "cli"), filepath.Join("internal", "gen", "hozo", "lsp", "server")}
+	// mixed は、置き場（リポジトリのルートからの相対パス）のうち、手で書いたファイルも置いてあるもの → その置き場の、プロジェクトの
+	// ルートからの相対パス（置き場の一覧 .hozoc-outputs.json は、ファイルを、プロジェクトのルートからの相対パスで並べる）。
+	// plugins/language/go/ir: 生成した types.go と doc.go のほかは、手で書いた、型を引く関数とテスト。そこでは、生成物は、置き場の一覧が
+	// 並べるファイルと、一覧そのものだけ: ほかのファイルには、触れない。
+	mixed = map[string]string{filepath.Join("plugins", "language", "go", "ir"): filepath.Join("go", "ir")}
 	// inputs は一時ディレクトリに写すファイル。ほかに、仕様のファイル（spec/ の下の、すべての .hozo）を、すべて写す（specFiles）。
 	inputs = []string{"spec/cli.hozo", "hozo.toml", "go.mod", "go.sum"}
 	// links は一時ディレクトリにシンボリックリンクで足すディレクトリ（プラグインの置き場と、生成物の vet が要るパッケージ）。
-	// ir と plugin は、置き場なので、足さない（hozoc が、生成物を書く。手で書いたファイルは、その後に、複製する）。
-	links = []string{"plugins", "runtime"}
+	links = []string{"plugins"}
 	// plugins は、spec/cli.hozo の出力に使うプラグイン（hozo.toml の単位の transpilers。plugins/ の下の名前）。生成の前に、WASM に
 	// ビルドする: マニフェストの wasm は plugin.wasm（plugins/go/hozo-plugin.toml）。
 	plugins = []string{"go", "go-valid", "go-cli", "go-design"}
 	// users は、生成物を置き換えたつもりでビルドするパッケージ: 生成物そのものと、それを import するもの。
-	// ir は、ほとんどのパッケージが import するので、全部。
-	users = []string{"./..."}
+	users = []string{"./internal/gen/...", "./internal/app/...", "./cmd/hozoc"}
 
 	// pluginProjects は、プラグインのプロジェクト（plugins/ の下の名前。plugins/go-http/spec/go-http.hozo、
 	// plugins/go-sqlite/spec/go-sqlite.hozo、plugins/go-valid/spec/go-valid.hozo、plugins/go/spec/go.hozo、plugins/go-cli/spec/go-cli.hozo、plugins/go-design/spec/go-design.hozo）。置き場は plugins/<名前>/internal/spec で、置き換えたつもりでビルドするのは
 	// plugins/<名前>/... 。
 	pluginProjects = []string{"go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid"}
+	// languageDirs は、語彙のプラグイン language のプロジェクト（plugins/language/hozo.toml）の置き場: IR の型（go/ir。手で書いたファイルも
+	// 置いてある）と、プラグインとのやり取りの形（go/plugin）。使う側は、ほとんどのパッケージなので、置き換えたつもりでビルドするのは、全部。
+	languageDirs = []string{filepath.Join("plugins", "language", "go", "ir"), filepath.Join("plugins", "language", "go", "plugin")}
 )
 
 func main() {
@@ -162,12 +161,7 @@ func run(repo string, stdout, stderr io.Writer) error {
 	if err := commandEnv(work, env, io.Discard, stderr, hozoc, "build"); err != nil {
 		return fmt.Errorf("hozoc build が失敗した: %w", err)
 	}
-	// 手で書いたファイルも置いてある置き場: 生成物の隣に、リポジトリの、手で書いたファイルを複製する（vet が、パッケージの全体を見る）
-	for dir := range mixed {
-		if err := copyHandwritten(filepath.Join(repo, dir), filepath.Join(work, dir)); err != nil {
-			return fmt.Errorf("%s の、手で書いたファイルを写せない: %w", filepath.ToSlash(dir), err)
-		}
-	}
+
 	// プラグインのプロジェクト
 	type project struct {
 		work  string
@@ -175,14 +169,26 @@ func run(repo string, stdout, stderr io.Writer) error {
 		users []string
 	}
 	sets := []project{{work, genDirs, users}}
-	for _, name := range pluginProjects {
+	for _, name := range append(append([]string{}, pluginProjects...), "language") {
 		root := filepath.Join("plugins", name)
 		set := project{filepath.Join(tmp, "work-"+name), []string{filepath.Join(root, "internal", "spec")}, []string{"./plugins/" + name + "/..."}}
+		if name == "language" {
+			set.dirs, set.users = languageDirs, []string{"./..."}
+		}
 		if err := mirror(repo, set.work, ".", set.dirs, []string{filepath.Join(root, "spec")}); err != nil {
 			return fmt.Errorf("一時ディレクトリに写せない: %w", err)
 		}
 		if err := commandEnv(filepath.Join(set.work, root), env, io.Discard, stderr, hozoc, "build"); err != nil {
 			return fmt.Errorf("%s で hozoc build が失敗した: %w", filepath.ToSlash(root), err)
+		}
+		// 手で書いたファイルも置いてある置き場: 生成物の隣に、リポジトリの、手で書いたファイルを複製する（vet が、パッケージの全体を見る）
+		for _, dir := range set.dirs {
+			if _, ok := mixed[dir]; !ok {
+				continue
+			}
+			if err := copyHandwritten(filepath.Join(repo, dir), filepath.Join(set.work, dir), dir); err != nil {
+				return fmt.Errorf("%s の、手で書いたファイルを写せない: %w", filepath.ToSlash(dir), err)
+			}
 		}
 		sets = append(sets, set)
 	}
@@ -432,7 +438,8 @@ const manifest = ".hozoc-outputs.json"
 // 下の、すべてのファイル（tree）。手で書いたファイルも置いてある置き場（mixed）では、置き場の一覧が並べるファイルと、一覧そのものだけ
 // （一覧がなければ、空）。
 func outputs(dir, rel string) (map[string][]byte, error) {
-	if !mixed[rel] {
+	inProject, ok := mixed[rel]
+	if !ok {
 		return tree(dir)
 	}
 	out := map[string][]byte{}
@@ -449,7 +456,7 @@ func outputs(dir, rel string) (map[string][]byte, error) {
 	}
 	out[manifest] = data
 	for _, name := range listed {
-		f, err := filepath.Rel(rel, filepath.FromSlash(name))
+		f, err := filepath.Rel(inProject, filepath.FromSlash(name))
 		if err != nil || strings.HasPrefix(f, "..") {
 			return nil, fmt.Errorf("%s が、置き場 %s の外のファイル %s を並べている", manifest, filepath.ToSlash(rel), name)
 		}
@@ -464,8 +471,8 @@ func outputs(dir, rel string) (map[string][]byte, error) {
 
 // copyHandwritten は、置き場 src の、手で書いたファイル（生成物でないもの）を、dst に複製する。dst に、もうあるファイル（生成した
 // もの）と、src の生成物（古い生成物）は、写さない。
-func copyHandwritten(src, dst string) error {
-	generated, err := outputs(src, filepath.Base(src))
+func copyHandwritten(src, dst, rel string) error {
+	generated, err := outputs(src, rel)
 	if err != nil {
 		return err
 	}

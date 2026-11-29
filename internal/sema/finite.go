@@ -6,7 +6,7 @@ import (
 
 	"github.com/mew-ton/hozo/internal/diag"
 	"github.com/mew-ton/hozo/internal/source"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // finiteNode は、有限の値を持てるかを決める宣言一つ: model（その場で書いた合成 model を含む）か、アームを持つ union。

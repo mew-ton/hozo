@@ -7,8 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-http/spec/go-http.hozo の見出し。
@@ -437,7 +438,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 }
 
 // TestDiagnosticCodes は、spec/diagnostics/go-http.hozo の ID（GOHTTP-9〜GOHTTP-11、GOHTTP-16、GOHTTP-20、GOHTTP-21）のどれもが、入力を一つ持つこと。
-// ほかの番号は欠番（語彙のプラグイン http の HTTP-* に移した。docs/plugin-go-http.md「診断」の「欠番」。その入力は plugin/httpvocab）。
+// ほかの番号は欠番（語彙のプラグイン http の HTTP-* に移した。docs/plugin-go-http.md「診断」の「欠番」。その入力は plugins/http/httpvocab）。
 func TestDiagnosticCodes(t *testing.T) {
 	seen := map[string]bool{}
 	for _, fx := range diagnosticFixtures {
@@ -653,13 +654,13 @@ func TestHandler(t *testing.T) {
 		t.Errorf("files=%d errors=%+v, want GOHTTP-9", len(resp.Files), resp.Errors)
 	}
 	// ほかのトランスパイラの名前は unsupported
-	if _, err := h.Emit(request(view, "go-valid")); !errors.Is(err, plugin.ErrUnsupported) {
+	if _, err := h.Emit(request(view, "go-valid")); !errors.Is(err, sdk.ErrUnsupported) {
 		t.Errorf("知らない transpiler の err = %v, want ErrUnsupported", err)
 	}
-	if _, err := h.Emit(&plugin.TranspileRequest{Transpiler: TranspilerName}); err == nil {
+	if _, err := h.Emit(&sdk.TranspileRequest{Transpiler: TranspilerName}); err == nil {
 		t.Error("View のない要求で、エラーにならない")
 	}
-	if _, err := h.Import(&plugin.ImportRequest{}); err != plugin.ErrUnsupported {
+	if _, err := h.Import(&plugin.ImportRequest{}); err != sdk.ErrUnsupported {
 		t.Errorf("Import の err = %v, want ErrUnsupported", err)
 	}
 }

@@ -13,7 +13,7 @@ import (
 
 	"example.com/app/gen/app"
 	"example.com/app/gen/limits"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 type leaves struct{}

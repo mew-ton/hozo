@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort のテスト: テストのパッケージの http.go の中身（必要なケース、

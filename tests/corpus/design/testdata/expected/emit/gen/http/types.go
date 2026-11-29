@@ -2,7 +2,7 @@
 
 package http
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // ServerError: サーバー側の失敗（5xx 全般）
 type ServerError struct{}

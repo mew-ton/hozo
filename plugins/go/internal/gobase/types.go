@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin/golang"
-	"github.com/mew-ton/hozo/plugin/languagevocab"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/languagevocab"
 )
 
 // このファイルは types.go（plugins/go/spec/go.hozo の Requirement.Types）: model、scalar、union、exception、effect を、宣言の順に一つずつ。

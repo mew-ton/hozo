@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/internal/source"
 	"github.com/mew-ton/hozo/internal/syntax"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // compileText は、仕様の文字列を、解析して、検査する。構文と意味の診断があれば、失敗。戻り値は、検査の診断。

@@ -9,7 +9,7 @@ import (
 	"example.com/app/gen/ops/opstest"
 	ptr2 "example.com/app/gen/ptr"
 	split "example.com/app/gen/split"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（split.Leaves）のにせもの。葉ごとに、フィールド一つ。

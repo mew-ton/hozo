@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、plugins/go/spec/go.hozo の Requirement.OpShape が一通りであること: 基底が出す、仕様の宣言を写した関数（op のメソッド、状態の単位の

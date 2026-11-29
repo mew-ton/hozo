@@ -5,7 +5,7 @@ package types
 import (
 	"time"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Email はメールアドレス

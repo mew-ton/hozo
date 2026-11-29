@@ -5,9 +5,9 @@ import (
 	"path"
 	"strings"
 
-	"github.com/mew-ton/hozo/ir"
-	"github.com/mew-ton/hozo/plugin"
-	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugins/go/golang"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
 // Coverage は direction "coverage" の中身（plugins/go/spec/go.hozo の Requirement.UnitTestPort の「カバレッジを読む」）。カバレッジが go test -coverprofile の形で

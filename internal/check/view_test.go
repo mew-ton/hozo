@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/mew-ton/hozo/internal/config"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 var update = flag.Bool("update", false, "update golden files (docs/testing.md「コーパス」)")

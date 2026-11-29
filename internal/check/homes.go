@@ -5,7 +5,7 @@ import (
 
 	"github.com/mew-ton/hozo/internal/config"
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // CheckHomes は CFG-22（docs/config.md「型の置き場」「診断」）。CheckHomes（メソッド）の零値の Checker での呼び出し。

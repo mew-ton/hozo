@@ -18,7 +18,7 @@ import (
 
 	"example.com/app/gen/app"
 	"example.com/app/gen/shape"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 func ptr[T any](v T) *T { return &v }

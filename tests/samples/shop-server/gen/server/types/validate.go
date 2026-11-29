@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Validate は server.Credentials の各フィールドの制約を確かめる。違反の Path はフィールド名を . でつないだもの。

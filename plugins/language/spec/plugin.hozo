@@ -1,7 +1,7 @@
 // プラグインとのやり取り（決定 D468、D831）。名前空間 language.plugin。語彙のプラグイン language が、マニフェストの vocabulary で配る:
 // プラグインを呼ぶ側（hozoc）と、プラグインが、同じ口の形を知るための、置き場。
-// **要求と応答の形と、頼みごとの口の持ち主は、ここ。** Go の型（plugin/types/）と口（plugin/ops.go の Leaves）は、ここから、基底 go が
-// 出す（ルートの hozo.toml の五つ目の単位。決定 D826、D831、D837）。手で書いた SDK（plugin/plugin.go の Handler と Run）は、その口を
+// **要求と応答の形と、頼みごとの口の持ち主は、ここ。** Go の型（plugins/language/go/plugin/types/）と口（plugins/language/go/plugin/ops.go の Leaves）は、ここから、基底 go が
+// 出す（プロジェクト plugins/language/hozo.toml の単位。決定 D826、D831、D837、D838）。手で書いた SDK（plugins/language/go/sdk/plugin.go の Handler と Run）は、その口を
 // 満たす。docs/plugin-protocol.md は、意味（起動、終了コード、版の合わせ方、項目ごとの決まり）の持ち主で、そこにある形の書き方は、
 // ここの写し（食い違えば、ここが正しい）。
 // マニフェスト（Manifest など）だけは、まだ、写し: 読んでいるのは、手で書いた internal/plugin/manifest.go（穴 19）。

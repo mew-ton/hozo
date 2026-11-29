@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	app "example.com/app/gen/app"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // FindHTTPCases は、入口 app.find（GET /items）の、人か AI が書くケース。メソッドごとに、一つ。

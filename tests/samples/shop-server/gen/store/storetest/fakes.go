@@ -7,7 +7,7 @@ import (
 
 	store "example.com/shop-server/gen/store"
 	pkgtype "example.com/shop-server/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // UsersStateFake は、状態 store.users の単位（store.UsersState）のにせもの。メソッドごとに、フィールド一つ。

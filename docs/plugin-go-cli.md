@@ -13,7 +13,7 @@
 
 ## 対象
 
-`View.viewer` の名前空間の op のうち、単位の対象（`docs/config.md`「in」。`View.files`）で、`@cli.command(name)` の付いたものがサブコマンド（`plugin.OpsWith`）。
+`View.viewer` の名前空間の op のうち、単位の対象（`docs/config.md`「in」。`View.files`）で、`@cli.command(name)` の付いたものがサブコマンド（`sdk.OpsWith`）。
 
 - **`@cli.command` の付いた op は `export` が付いていなければならない。** `Main` は、名前空間の外から、入口の `Ops`（`export` の op だけ）を通して op を呼ぶ。付いていなければ CLI-6（`http` の HTTP-1 と同じ理由。`docs/plugin-http.md`「対象」）。
 - 引数は 0 個か、model 一つ。それ以外は CLI-1。

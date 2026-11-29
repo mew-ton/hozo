@@ -8,7 +8,7 @@ import (
 	errors2 "example.com/app/gen/errors"
 	"example.com/app/gen/v"
 	"example.com/app/gen/violations"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Validate は app.Version の制約を確かめる。違反がなければ nil。

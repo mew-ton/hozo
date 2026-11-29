@@ -5,7 +5,7 @@ package app
 import (
 	"context"
 
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // ArrivedName は op app.arrivedName。

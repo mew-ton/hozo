@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	api "example.com/app/gen/api"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // PutFigureHTTPCases は、入口 api.putFigure（POST /figure）の、人か AI が書くケース。メソッドごとに、一つ。

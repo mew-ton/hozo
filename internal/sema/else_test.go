@@ -3,7 +3,7 @@ package sema
 import (
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、残りのケース（`対象 as else`）の IR（docs/ir.md「classify」の CaseTyping、docs/check.md「残りのケース」、

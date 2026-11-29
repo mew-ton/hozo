@@ -2,7 +2,7 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // EffectCreateUser はユーザーを登録する。同じ email（か、同じ識別子）のユーザーが、もういれば、投げる
 const EffectCreateUser runtime.Effect = "store.createUser"

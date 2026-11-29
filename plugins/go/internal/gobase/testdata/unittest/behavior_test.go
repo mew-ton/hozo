@@ -15,7 +15,7 @@ import (
 	"example.com/app/gen/app/apptest"
 	"example.com/app/gen/stock"
 	"example.com/app/gen/stock/stocktest"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // leaves は app.Leaves の実装。結果は、注文の note で決まる。wrongSend なら、send が、言ったケース（Sent）にない値を返す。

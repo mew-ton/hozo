@@ -5,7 +5,7 @@ import (
 
 	"github.com/mew-ton/hozo/internal/config"
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // checkConfig は設定に関わる検査のうち、プログラムだけが要るもの（docs/config.md「診断」）: CFG-10。

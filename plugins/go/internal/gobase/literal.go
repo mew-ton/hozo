@@ -3,7 +3,7 @@ package gobase
 import (
 	"reflect"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // checkLiteralTypes は GO-9（docs/plugin-go.md「診断」）: 名前空間 N の宣言が、基底が、まだ Go の形を持たない、リテラルの型の

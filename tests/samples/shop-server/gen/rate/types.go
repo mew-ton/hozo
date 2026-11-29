@@ -2,7 +2,7 @@
 
 package rate
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // LimitExceeded: 呼び出しの頻度の制限を超えた（op の中身は呼ばれていない）
 type LimitExceeded struct{}

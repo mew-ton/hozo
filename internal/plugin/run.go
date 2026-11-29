@@ -11,7 +11,7 @@ import (
 	"sync"
 
 	"github.com/mew-ton/hozo/internal/diag"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // ErrCrashed はプラグインの異常終了（例外 hozo.compiler.Crashed。docs/plugin-protocol.md「起動」の「それ以外」の終了コード、

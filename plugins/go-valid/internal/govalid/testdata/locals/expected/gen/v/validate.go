@@ -2,7 +2,7 @@
 
 package v
 
-import "github.com/mew-ton/hozo/runtime"
+import "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // Validate は v.Major の制約を確かめる。違反がなければ nil。
 func (v Major) Validate() error {

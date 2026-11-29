@@ -25,7 +25,7 @@ import (
 	"example.com/app/gen/env"
 	errors2 "example.com/app/gen/errors"
 	fmt2 "example.com/app/gen/fmt"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Presenter は結果と例外の表示。既定は JSON（JSONPresenter）。

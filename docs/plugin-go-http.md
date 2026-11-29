@@ -20,7 +20,7 @@ N の単位の対象の op（`docs/config.md`「in」）のうち、**経路の 
 - **経路の op の結果の型は、省略可能な配列（`T[]?`）でも、省略可能な、インデックスの model（`Attrs?`。`docs/types.md`「インデックスの model」）でもいけない。** そうなら GOHTTP-16。Go では、どちらも `nil` が「値がない」を表すので、補助は、実行時に、値がない（204）ことと、空である（200）ことを見分けられない（二つの応答の持ち主は `plugins/http/spec/http.hozo` の `Wire.Success`）。省略可能な model と scalar（`type.Order?`）は、結果にできる。
 - 値のない配列（Go の `nil`）は、空の配列で、`[]` を返す。値のない、インデックスの model（Go の `nil` のマップ）は、空の構造で、`{}` を返す。
 - 経路にない要求（404）と、メソッドの合わない要求（405）は、`net/http` の既定の応答（JSON ではない）。
-- `http` の語彙を、自分では読み解かない: 経路、入力の読み方、通信に出る union は、語彙のプラグインと同じライブラリ `plugin/httpvocab` で求める（`docs/packages.md`「`plugin/httpvocab`（公開）」）。
+- `http` の語彙を、自分では読み解かない: 経路、入力の読み方、通信に出る union は、語彙のプラグインと同じライブラリ `plugins/http/httpvocab` で求める（`docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
 
 ## 診断
 

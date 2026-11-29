@@ -9,7 +9,7 @@ import (
 	"time"
 
 	app "example.com/app/gen/app"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LoadCases は、葉 app.load の、結果ごとのケース。結果の数だけ、メソッドがある。

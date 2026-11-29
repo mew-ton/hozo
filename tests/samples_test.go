@@ -21,7 +21,8 @@ import (
 	"github.com/mew-ton/hozo/internal/fakeplugin"
 	hostplugin "github.com/mew-ton/hozo/internal/plugin"
 	"github.com/mew-ton/hozo/internal/wasmbuild"
-	sdk "github.com/mew-ton/hozo/plugin"
+	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
 // このファイルは、サンプル（tests/samples/<名前>/。持ち主は tests/samples/README.md）を確かめる。サンプルは
@@ -803,7 +804,7 @@ func (s *sampleProject) testTests(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var m sdk.TestMap
+		var m protocol.TestMap
 		if err := json.Unmarshal(data, &m); err != nil {
 			t.Fatalf("%s/%s が JSON でない: %v", s.dir, p, err)
 		}

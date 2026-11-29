@@ -3,7 +3,7 @@ package check
 import (
 	"testing"
 
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // 配線からの read と効果の呼び出し（docs/check.md「状態に触れるもの」の「配線からの呼び出し」）: 手順 0 の表の各行、

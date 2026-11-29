@@ -4,7 +4,7 @@ import (
 	"github.com/mew-ton/hozo/internal/diag"
 	"github.com/mew-ton/hozo/internal/source"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
-	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // modelJob は model の本体を仕上げる仕事（docs/types.md「継承した model」）。宣言した model と、その場で書いた model

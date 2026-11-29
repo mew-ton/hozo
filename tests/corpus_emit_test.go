@@ -136,8 +136,14 @@ func vetEmitted(t *testing.T, root string, got map[string][]byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(filepath.Join(repo, "runtime"), filepath.Join(root, "runtime")); err != nil {
-		t.Fatalf("runtime のシンボリックリンクを作れない: %v", err)
+	// 生成した Go が import する plugins/go/runtime。コーパスが、リポジトリの plugins/ を、もう持っていれば、足さない
+	if _, err := os.Stat(filepath.Join(root, "plugins", "go", "runtime")); err != nil {
+		if err := os.MkdirAll(filepath.Join(root, "plugins", "go"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(filepath.Join(repo, "plugins", "go", "runtime"), filepath.Join(root, "plugins", "go", "runtime")); err != nil {
+			t.Fatalf("runtime のシンボリックリンクを作れない: %v", err)
+		}
 	}
 	seen := map[string]bool{}
 	var pkgs []string
@@ -213,7 +219,7 @@ func copyCorpusAsModule(t *testing.T, name string) (string, map[string][]byte) {
 			t.Fatal(err)
 		}
 	}
-	for _, dir := range []string{"ir", "plugin", "plugins", "tests"} {
+	for _, dir := range []string{"plugins", "tests"} {
 		if _, err := os.Lstat(filepath.Join(root, dir)); err == nil {
 			continue // コーパスが自分で持つディレクトリ（plugins/）
 		}

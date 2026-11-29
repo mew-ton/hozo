@@ -6,7 +6,7 @@ import (
 	"context"
 
 	pkgtype "example.com/app/gen/type"
-	"github.com/mew-ton/hozo/runtime"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // LeavesFake は、人が実装する葉の op（pkgtype.Leaves）のにせもの。葉ごとに、フィールド一つ。
