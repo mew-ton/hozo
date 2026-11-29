@@ -599,10 +599,9 @@ namespace hozo.decisions {
      * 生成したパッケージの置き場は、共有のライブラリを、持ち主のプラグインへ移す設計（docs/open.md「語彙とプラグイン」）と、一緒に決める。
      * @adr.alternative .hozo から JSON Schema を作り、Go の型から作ったものと、CI で突き合わせる: 外へ出す前から、仕組みが増える。
      *   生成に進むときに、突き合わせの道具と、Go の型から作る道具を、捨てることになる
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision400.D489)
-    @adr.accepted
+    @adr.proposed
     D826;
 
     /**
@@ -619,10 +618,9 @@ namespace hozo.decisions {
      * ir を使うので、生成物がないと、生成器がビルドできない: 今の自己生成（make generate）と同じ形で、扱う。
      * @adr.alternative IR 専用の生成器を作り、今の ir と同じ形の Go を出す: 使う側は直さなくて済むが、同じ .hozo から Go を出す
      *   仕組みが二つになり、ほかの言語の SDK にも、言語ごとに、専用の道具が要る
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision400.D489)
-    @adr.accepted
+    @adr.proposed
     D827;
 
     /**
@@ -643,10 +641,9 @@ namespace hozo.decisions {
      * @adr.alternative IR の単位に、go-http を並べる: 経路を一つも持たない名前空間に、HTTP のトランスパイラを並べることになる
      * @adr.alternative 基底 go が、model をアームに持つ union を、断る: IR（union のかたまり）が書けず、今の仕様とサンプルの union も、
      *   通らなくなる。同じ仕様が、出す先の言語で、書けたり、書けなかったりする
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.accepted
+    @adr.proposed
     D828;
 
     /**
@@ -666,10 +663,9 @@ namespace hozo.decisions {
      *   Go だけの決まりではない
      * @adr.alternative 語彙 json を作り、値の JSON の形だけを置く: JSON の一件のための置き場になり、基底が満たす、ほかの約束の
      *   行き先が、ない
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D828)
-    @adr.accepted
+    @adr.proposed
     D829;
 
     /**
@@ -687,10 +683,9 @@ namespace hozo.decisions {
      *   union を読むには、相手の表を参照する仕組みが、別に要る
      * @adr.alternative 表も処理も持たず、型ごとに、専用の読み書きの関数を生成する: 実行時に型を調べないが、生成するコードが
      *   いちばん多く、union を入れ物（配列、省略可能、インデックスの model）の中に持つ形ごとに、出し方を決める必要がある
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D828)
-    @adr.accepted
+    @adr.proposed
     D830;
 
     /**
@@ -709,10 +704,9 @@ namespace hozo.decisions {
      * @adr.alternative 本体の仕様（spec/）に置いたまま、プラグインのプロジェクトへ配る口を、後で作る: 口の形の置き場が、呼ぶ側の
      *   中に残る
      * @adr.alternative IR を配るためだけの、別のプラグインを作る: 口の設計の置き場が、language と、二つに分かれる
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.accepted
+    @adr.proposed
     D831;
 
     /**
@@ -727,10 +721,9 @@ namespace hozo.decisions {
      * 壊す変更: 0.29 までのプラグインは、from と to を読めない（版は、ぴったり合わせるので、古いプラグインは、MAN-2 で断られる）。
      * @adr.alternative 約束の側を広げて、配列のアームを許す: すべての言語の基底が持つ決まりが、この一つの型のために増える
      * @adr.alternative CaseSet だけ、手で書いた読み書きを残す: ir は基底 go の出力そのもの（D827）に、例外が一つ残る
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.accepted
+    @adr.proposed
     D832;
 
     /**
@@ -747,10 +740,9 @@ namespace hozo.decisions {
      * @adr.alternative 型は生成したものを使い、宣言の列には、ポインタを入れる: 直す所は少ないが、「宣言は、ポインタで入れる」が、仕様にも
      *   コンパイラにも現れない、手書きの約束として残り、JSON を読んだ後に、値をポインタへ直す処理が、ir に要る
      * @adr.alternative ir は、手で書いたまま残し、生成した型は、JSON の読み書きにだけ使う: 同じ形の型が、二組になり、間の変換を、手で持つ
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.accepted
+    @adr.proposed
     D833;
 
     /**
@@ -764,10 +756,9 @@ namespace hozo.decisions {
      * 許す書き方の一つ）。読む側は、変わらない（null も、空の配列と読む）。
      * @adr.alternative ir が、書く前に、値がない配列を、空の配列に直す: IR の値の全体を、書くたびに、作り直すことになる
      * @adr.alternative 約束の側を、[] だけに絞る: すべての言語の基底を縛る。要るのは、IR を書く、基底 go だけ
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D828)
-    @adr.accepted
+    @adr.proposed
     D834;
 
     /**
@@ -786,10 +777,9 @@ namespace hozo.decisions {
      * @adr.alternative 使う側を、生成した型の値（ir.CoreNameString{}）に書き換える: 写しは、なくなるが、約 730 か所が、読みにくくなる
      * @adr.alternative 基底 go が、値の名前と文字列も出す: 基底の出力の形（すべての利用者の、生成物）を変える。要るかどうかは、ほかの
      *   利用者を見てから、決める
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.accepted
+    @adr.proposed
     D835;
 
     /**
@@ -804,10 +794,9 @@ namespace hozo.decisions {
      * model DeclBase は、共通の項目の説明の置き場として残る（Go では、ir.Base が、宣言から、その四つを取り出す）。
      * @adr.alternative 継承で書き、JSON の順が変わるのを受け入れる: JSON の意味は同じだが、ゴールデンの差分が、形の変更と区別できない
      * @adr.alternative View を、手で書いた Go の型のまま残す: View の JSON の読み書きを、ir が、手で持つことになる
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D827)
-    @adr.accepted
+    @adr.proposed
     D836;
 
     /**
@@ -831,10 +820,9 @@ namespace hozo.decisions {
      * @adr.alternative 仕様から、頼みごと（op）を外して、型だけを出す: 生成物は単純になるが、頼みごとが四つあることが、仕様から、なくなる
      * @adr.alternative 仕様の model の名前を、SDK の名前（EmitBatch など）に変える: プラグインのコードは変わらないが、仕様の名前が、
      *   docs/plugin-protocol.md の言い方（emit の要求、emit の応答）から、ずれる
-     * @adr.said １（「D826〜D837 を認めますか」という問いの、選択肢「十二個とも認める」）
      */
     @adr.amends(hozo.decisions.Decision800.D831)
-    @adr.accepted
+    @adr.proposed
     D837;
 
     /**
