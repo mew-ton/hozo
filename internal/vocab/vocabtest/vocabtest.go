@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/mew-ton/hozo/internal/vocab"
@@ -15,15 +17,12 @@ import (
 // Names は、語彙を配るプラグインの名前（リポジトリの plugins/ にあるもの。配る語彙の名前空間は、design が prd、ほかは、名前と同じ）。
 var Names = []string{"browser", "db", "design", "fs", "http", "language", "valid"}
 
-// files は、プラグインの名前 → 語彙のファイルの、プラグインのディレクトリからの相対パス（マニフェストの vocabulary と同じ）。
-var files = map[string]string{"browser": "spec/browser.hozo", "db": "spec/db.hozo", "design": "spec/prd.hozo", "fs": "spec/fs.hozo",
-	"http": "spec/http.hozo", "language": "spec/language.hozo", "valid": "spec/valid.hozo"}
+// files は、プラグインの名前 → 語彙のファイルの、プラグインのディレクトリからの相対パス（マニフェストの vocabulary と同じ並び）。
+var files = map[string][]string{"browser": {"spec/browser.hozo"}, "db": {"spec/db.hozo"}, "design": {"spec/prd.hozo"}, "fs": {"spec/fs.hozo"},
+	"http": {"spec/http.hozo"}, "language": {"spec/language.hozo", "spec/ir.hozo", "spec/plugin.hozo"}, "valid": {"spec/valid.hozo"}}
 
 // contracts は、プラグインの名前 → 約束の名前空間（マニフェストの contracts と同じ）。約束を持たないプラグインは、ない。
 var contracts = map[string]string{"db": "db.contracts", "http": "http.contracts", "language": "language.contracts", "valid": "valid.contracts"}
-
-// rel は、プラグイン name の語彙のファイルの、プラグインのディレクトリからの相対パス。
-func rel(name string) string { return files[name] }
 
 // repoPlugins は、リポジトリの plugins/ の絶対パス（このファイルの場所から求める）。
 func repoPlugins(t testing.TB) string {
@@ -35,10 +34,10 @@ func repoPlugins(t testing.TB) string {
 	return filepath.Join(filepath.Dir(file), "..", "..", "..", "plugins")
 }
 
-// read は、語彙 name のファイルの中身。
-func read(t testing.TB, name string) []byte {
+// read は、プラグイン name の語彙のファイル rel の中身。
+func read(t testing.TB, name, rel string) []byte {
 	t.Helper()
-	content, err := os.ReadFile(filepath.Join(repoPlugins(t), name, filepath.FromSlash(rel(name))))
+	content, err := os.ReadFile(filepath.Join(repoPlugins(t), name, filepath.FromSlash(rel)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +49,9 @@ func read(t testing.TB, name string) []byte {
 func AddTo(t testing.TB, add func(path string, content []byte), names ...string) {
 	t.Helper()
 	for _, name := range names {
-		add(vocab.PluginPath(name, rel(name)), read(t, name))
+		for _, rel := range files[name] {
+			add(vocab.PluginPath(name, rel), read(t, name, rel))
+		}
 	}
 }
 
@@ -61,14 +62,18 @@ func Install(t testing.TB, dir string, names ...string) {
 	t.Helper()
 	for _, name := range names {
 		root := filepath.Join(dir, name)
-		file := filepath.Join(root, filepath.FromSlash(rel(name)))
-		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-			t.Fatal(err)
+		var listed []string
+		for _, rel := range files[name] {
+			file := filepath.Join(root, filepath.FromSlash(rel))
+			if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(file, read(t, name, rel), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			listed = append(listed, strconv.Quote(rel))
 		}
-		if err := os.WriteFile(file, read(t, name), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		manifest := "name       = \"" + name + "\"\nprotocol   = \"" + ir.Version + "\"\nvocabulary = [\"" + rel(name) + "\"]\n"
+		manifest := "name       = \"" + name + "\"\nprotocol   = \"" + ir.Version + "\"\nvocabulary = [" + strings.Join(listed, ", ") + "]\n"
 		if ns, ok := contracts[name]; ok {
 			manifest += "contracts  = [\"" + ns + "\"]\n"
 		}

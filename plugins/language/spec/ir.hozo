@@ -1,6 +1,7 @@
-// Hozo 自身の仕様（決定 D468）。IR の名前空間 hozo.ir。
-// **写し。持ち主は、文書（docs/ir.md）と、Go の型（ir/）。生成に使うようになるまで。** 食い違えば、文書が正しい。
-// どの単位の対象でもない: コードには、ならない。
+// IR（決定 D468、D831）。名前空間 language.ir。語彙のプラグイン language が、マニフェストの vocabulary で配る: プラグインを呼ぶ側
+// （hozoc）と、プラグインが、同じ口の形を知るための、置き場。
+// **今は、まだ、写し。持ち主は、文書（docs/ir.md）と、Go の型（ir/）。** 食い違えば、文書が正しい。持ち主を、ここに移すのは、
+// ここから、Go の型と JSON Schema を、生成するようになったとき（決定 D489、D826、D827）。今は、どの単位の対象でもない。
 //
 // 決まった値を持つ項目（印 kind: "core" など）と、決まった値の集まり（列挙）は、リテラルの型で書いてある
 // （決定 D482。前は、書けなかった所の 12 と 13 で、コメントと、scalar と @valid.pattern だった）。
@@ -9,14 +10,13 @@
 // 項目の説明は、持ち主（docs/ir.md）にあり、ここには、写していない。
 
 /** IR（docs/ir.md）。プラグインが受け取る、仕様の、ただ一つの形 */
-namespace hozo.ir {
+namespace language.ir {
   // ---- 名前と、決まった値の集まり（リテラルの型をアームに持つ union） ----
 
   /** 宣言などの、完全な名前（"server.admin.login"） */
   scalar Fqn extends string;
 
   /** 核の型の名前 */
-  @adr.decided(hozo.decisions.Decision400.D482)
   union CoreName {
     String: "string"; Boolean: "boolean"; Int: "int"; Float: "float"; Datetime: "datetime"; Date: "date";
     Time: "time"; Duration: "duration"; Unknown: "unknown";
@@ -129,7 +129,6 @@ namespace hozo.ir {
   // ---- 型 ----
 
   /** 型。JSON では、印 kind（"core"、"ref"、"optional"、"array"、"case"、"literal"、"never"）で見分ける */
-  @adr.decided(hozo.decisions.Decision400.D482)
   union Type {
     Core: CoreType;
     Ref: RefType;
