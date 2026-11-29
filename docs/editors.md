@@ -61,7 +61,7 @@ editors/vscode/
 | コメント | `comment.line.double-slash.hozo`、`comment.block.hozo` | |
 | ドキュメンテーションコメント | `comment.block.documentation.hozo` | 中の `@param` / `@throws` / `@see` は `storage.type.class.jsdoc`、続く名前は `variable.other.jsdoc`。行の頭の、デコレータのタグ（`@adr.context`。`docs/grammar.md`「ドキュメンテーションコメント」）は、`@` と名前を、宣言の前のデコレータと同じ scope（`entity.name.function.decorator.hozo`） |
 
-- 予約語の部分は `main/internal/tools/tmgrammar` が `token.Keywords` から生成する（`docs/packages.md`「生成するもの」）。それ以外のパターンも同じ道具の中（`grammar.go`）に手で書き、ファイル全体を `cd main && go generate ./internal/tools/tmgrammar`（`syntaxes/generate.go`）で決定的に生成する。生成物とのずれは `main/internal/tools/tmgrammar` のテストと CI が見る（`docs/testing.md`「生成物の一致」）。
+- 予約語の部分は `main/internal/tools/tmgrammar` が `token.Keywords` から生成する（`docs/packages.md`「生成するもの」）。それ以外のパターンも同じ道具の中（`grammar.go`）に手で書き、ファイル全体を `cd main && go generate ./internal/tools/tmgrammar`（道具の `main.go` の `go:generate`）で決定的に生成する。生成物とのずれは `main/internal/tools/tmgrammar` のテストと CI が見る（`docs/testing.md`「生成物の一致」）。
 - `is`、`omit`、`condition` は予約語ではない（`docs/grammar.md`「予約語」）ので、どのパターンにも現れない。
 - 文法のテストは `editors/vscode/test/`。`vscode-textmate` + `vscode-oniguruma` で、コーパス・語彙のプラグインの語彙・`main/spec/cli.hozo` を字句に分け、選んだ字句の scope がこの表の通りであることを `npm test` で確かめる。
 - 型の位置と値の位置の区別は TextMate では位置の規則でしか付けられない。残りは命名規則（§3.3）に頼り、正確な区別は段階 4 の後の semantic tokens に任せる（`docs/lsp.md`「段階 4 の後」）。

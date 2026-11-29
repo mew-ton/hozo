@@ -18,4 +18,4 @@ npm run build    # src/ → out/
 npm test         # TextMate の文法で実物の .hozo を字句に分け、scope を確かめる
 ```
 
-`syntaxes/hozo.tmLanguage.json` は手で編集しない。予約語は `main/internal/syntax/token` の `Keywords` から、それ以外は `main/internal/tools/tmgrammar/grammar.go` から、リポジトリのルートで `cd main && go generate ./internal/tools/tmgrammar` で生成し直す（`docs/packages.md`「生成するもの」）。
+`syntaxes/hozo.tmLanguage.json` は手で編集しない。予約語は `main/internal/syntax/token` の `Keywords` から、それ以外は `main/internal/tools/tmgrammar/grammar.go` から、`main/` で `go generate ./internal/tools/tmgrammar` を走らせて生成し直す（`docs/packages.md`「生成するもの」）。
