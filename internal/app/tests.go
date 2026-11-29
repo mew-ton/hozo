@@ -63,10 +63,10 @@ func (a *App) MatchTests(ctx context.Context, in compiler.CoverageInput, checked
 		case testmap.Ran:
 			result.Ran = append(result.Ran, t.Label())
 		case testmap.NotRun:
-			missing = append(missing, testsDiagnostic("TESTS-1", t.File, t.Lines[0],
-				fmt.Sprintf("求めるテスト %s が、走っていない（カバレッジが、%s の %d〜%d 行目を、実行済みと言っていない）", t.Label(), t.File, t.Lines[0], t.Lines[1])))
+			missing = append(missing, testsDiagnostic("TESTS-1", t.File, t.Lines.Start,
+				fmt.Sprintf("求めるテスト %s が、走っていない（カバレッジが、%s の %d〜%d 行目を、実行済みと言っていない）", t.Label(), t.File, t.Lines.Start, t.Lines.End)))
 		case testmap.Unmeasured:
-			missing = append(missing, testsDiagnostic("TESTS-1", t.File, t.Lines[0],
+			missing = append(missing, testsDiagnostic("TESTS-1", t.File, t.Lines.Start,
 				fmt.Sprintf("求めるテスト %s が、走ったと確かめられない（カバレッジが、ファイル %s を測っていない）", t.Label(), t.File)))
 		}
 	}

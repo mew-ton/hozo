@@ -1,7 +1,7 @@
 {
   "tests": [
-    {"name": "shop.issue/OK", "file": "gen/batch/shoptest/leaves.go", "lines": [64, 71]},
-    {"name": "shop.sweep/OK", "file": "gen/batch/shoptest/leaves.go", "lines": [77, 84]},
-    {"name": "shop.report/OK", "file": "gen/batch/shoptest/leaves.go", "lines": [90, 97]}
+    {"name": "shop.issue/OK", "file": "gen/batch/shoptest/leaves.go", "lines": {"start": 64, "end": 71}},
+    {"name": "shop.sweep/OK", "file": "gen/batch/shoptest/leaves.go", "lines": {"start": 77, "end": 84}},
+    {"name": "shop.report/OK", "file": "gen/batch/shoptest/leaves.go", "lines": {"start": 90, "end": 97}}
   ]
 }

@@ -114,7 +114,7 @@ func collectTests(fset *token.FileSet, path string, outer []string, runs []testR
 		if first > last {
 			return fmt.Errorf("%d 行目の t.Run（%s）の本体が、空か、一行に書かれている", first-1, strings.Join(names, "/"))
 		}
-		*out = append(*out, plugin.TestEntry{Name: strings.Join(names, "/"), File: path, Lines: [2]int{first, last}})
+		*out = append(*out, plugin.TestEntry{Name: strings.Join(names, "/"), File: path, Lines: plugin.LineRange{Start: first, End: last}})
 	}
 	return nil
 }
@@ -122,7 +122,7 @@ func collectTests(fset *token.FileSet, path string, outer []string, runs []testR
 // CoverProfile は、go test -coverprofile が書いたファイルの中身（plugins/go/spec/go.hozo の Requirement.UnitTestPort の「カバレッジを読む」）: ファイルの名前
 // （<import パス>/<ファイル名>）ごとの、区切りと、実行されたか。
 type CoverProfile struct {
-	files map[string]map[[2]int]bool // 名前 → [始まりの行, 終わりの行] → 回数が 1 以上の行が、一つでもあったか
+	files map[string]map[plugin.LineRange]bool // 名前 → 行の範囲 → 回数が 1 以上の行が、一つでもあったか
 }
 
 // ReadCoverProfile は content を go test -coverprofile の形として読む。最初の行が `mode: set|count|atomic` でなければ
@@ -135,7 +135,7 @@ func ReadCoverProfile(content string) (profile *CoverProfile, recognized bool, e
 	default:
 		return nil, false, nil
 	}
-	p := &CoverProfile{files: map[string]map[[2]int]bool{}}
+	p := &CoverProfile{files: map[string]map[plugin.LineRange]bool{}}
 	for i, line := range lines[1:] {
 		line = strings.TrimRight(line, "\r")
 		if line == "" {
@@ -146,7 +146,7 @@ func ReadCoverProfile(content string) (profile *CoverProfile, recognized bool, e
 			return nil, true, fmt.Errorf("カバレッジの %d 行目が、<ファイル>:<行>.<列>,<行>.<列> <文の数> <回数> の形でない: %s", i+2, line)
 		}
 		if p.files[name] == nil {
-			p.files[name] = map[[2]int]bool{}
+			p.files[name] = map[plugin.LineRange]bool{}
 		}
 		p.files[name][block] = p.files[name][block] || count > 0
 	}
@@ -154,7 +154,7 @@ func ReadCoverProfile(content string) (profile *CoverProfile, recognized bool, e
 }
 
 // coverLine は、カバレッジの一行 `<名前>:<行>.<列>,<行>.<列> <文の数> <回数>` を読む。
-func coverLine(line string) (name string, block [2]int, count int, ok bool) {
+func coverLine(line string) (name string, block plugin.LineRange, count int, ok bool) {
 	fields := strings.Split(line, " ")
 	if len(fields) < 3 {
 		return "", block, 0, false
@@ -178,9 +178,9 @@ func coverLine(line string) (name string, block [2]int, count int, ok bool) {
 		return "", block, 0, false
 	}
 	var okStart, okEnd bool
-	block[0], okStart = coverPosLine(start)
-	block[1], okEnd = coverPosLine(end)
-	if !okStart || !okEnd || block[0] > block[1] {
+	block.Start, okStart = coverPosLine(start)
+	block.End, okEnd = coverPosLine(end)
+	if !okStart || !okEnd || block.Start > block.End {
 		return "", block, 0, false
 	}
 	return name, block, count, true
@@ -199,24 +199,24 @@ func coverPosLine(s string) (int, bool) {
 	return n, err == nil && n >= 1
 }
 
-// Lines は、名前 name（<import パス>/<ファイル名>）のファイルの、実行された所の行の範囲（始まりの行、終わりの行の順。
+// Lines は、名前 name（<import パス>/<ファイル名>）のファイルの、実行された所の行の範囲（始まりの行、終わりの行の順に並べる。
 // 重複なし）。そのファイルの行が、カバレッジに一行もなければ measured が false。
-func (p *CoverProfile) Lines(name string) (lines [][2]int, measured bool) {
+func (p *CoverProfile) Lines(name string) (lines []plugin.LineRange, measured bool) {
 	blocks, ok := p.files[name]
 	if !ok {
 		return nil, false
 	}
-	lines = [][2]int{}
+	lines = []plugin.LineRange{}
 	for b, hit := range blocks {
 		if hit {
 			lines = append(lines, b)
 		}
 	}
 	sort.Slice(lines, func(i, j int) bool {
-		if lines[i][0] != lines[j][0] {
-			return lines[i][0] < lines[j][0]
+		if lines[i].Start != lines[j].Start {
+			return lines[i].Start < lines[j].Start
 		}
-		return lines[i][1] < lines[j][1]
+		return lines[i].End < lines[j].End
 	})
 	return lines, true
 }

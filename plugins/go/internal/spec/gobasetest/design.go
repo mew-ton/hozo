@@ -292,7 +292,7 @@ type Requirements interface {
 	// | 名前 | op 名を先頭大文字にしたもの |
 	// | `ctx` | 最初の引数に、**いつも** `ctx context.Context` を取る |
 	// | 引数 | `Op.params` の並びのまま、`<局所の名前> <型>` |
-	// | 戻り値 | `returns` が型なら、その型。`null`（void）と `never` なら、値はない |
+	// | 戻り値 | `returns` が型なら、その型。ない（void）か、`never` なら、値はない |
 	// | `error` | 最後の戻り値に、**いつも** `error` を返す。値があれば `(T, error)`、なければ `error` だけ |
 	//
 	// - **基底は、どの関数に `ctx` と `error` が要るかを判定しない**（原則の持ち主は `docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.Ports の「状態の単位」）、分類の述語と判定関数（Requirement.Wiring の「分類」）、継ぎ目のメソッドとその `body`（Requirement.Seams の「Seams」）。
@@ -1451,8 +1451,8 @@ type Requirements interface {
 	//
 	//	{
 	//	  "tests": [
-	//	    {"name": "server.checkPassword/OK", "file": "gen/server/servertest/leaves.go", "lines": [160, 167]},
-	//	    {"name": "server.checkPassword/InvalidCredentials", "file": "gen/server/servertest/leaves.go", "lines": [170, 178]}
+	//	    {"name": "server.checkPassword/OK", "file": "gen/server/servertest/leaves.go", "lines": {"start": 160, "end": 167}},
+	//	    {"name": "server.checkPassword/InvalidCredentials", "file": "gen/server/servertest/leaves.go", "lines": {"start": 170, "end": 178}}
 	//	  ]
 	//	}
 	//
@@ -1481,7 +1481,7 @@ type Requirements interface {
 	// - **読める形**（`recognized`）: 最初の行が `mode: set`、`mode: count`、`mode: atomic` のどれか。そうでなければ `recognized: false`。
 	// - 二行目からは、空行を除いて、`<import パス>/<ファイル名>:<始まりの行>.<列>,<終わりの行>.<列> <文の数> <回数>`。この形でない行があれば、誤り（終了コード 1。標準エラーに、行の番号）。
 	// - 要求の `files` のファイルごとに、`<そのディレクトリの import パス>/<ファイル名>` を名前に持つ行を探す。import パスは、`<module>/<そのファイルのディレクトリ>`。`module` は、要求の `outputs`（`docs/plugin-protocol.md`「coverage」）のうち、`dir` が、そのファイルのディレクトリか、その上のディレクトリであるもの（いちばん深いもの）の、`options.go.module`。一行もなければ、そのファイルは、測られていない（応答の `files` に出さない）。`module` が決まらないファイル（当たる出力がない。`module` がない）も、同じ。
-	// - 応答の `lines` は、回数が 1 以上の行の、`[<始まりの行>, <終わりの行>]`。重複を除き、始まりの行、終わりの行の順に並べる。同じ区切りが、二度出てくる（パッケージごとのテストの実行を、一つのファイルにまとめたもの）ときは、どれかの回数が 1 以上なら、実行済み。
+	// - 応答の `lines` は、回数が 1 以上の行の、`{"start": <始まりの行>, "end": <終わりの行>}`。重複を除き、始まりの行、終わりの行の順に並べる。同じ区切りが、二度出てくる（パッケージごとのテストの実行を、一つのファイルにまとめたもの）ときは、どれかの回数が 1 以上なら、実行済み。
 	// - 列は、使わない（対応表の `lines` が、行だけで分けられるように取ってある: 「テストの対応表」）。
 	//
 	// この節の細部は、決定 D648 が決めた。

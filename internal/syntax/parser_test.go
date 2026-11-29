@@ -373,6 +373,13 @@ func TestModelIndex(t *testing.T) {
 	if idx := m.Body.Index; idx == nil || idx.Name.Name != "sku" || typeString(idx.Key) != "type.Sku" || typeString(idx.Value) != "nullable<Count>" || m.Doc == nil || len(m.Decorators) != 1 {
 		t.Errorf("Index = %+v", m.Body.Index)
 	}
+	// キーの名前には、予約語も書ける（FieldName。決定 D510）
+	for _, word := range []string{"decorator", "namespace", "op", "read"} {
+		m := firstDecl[*ast.ModelDecl](t, "model Seams { ["+word+": string]: string; }")
+		if idx := m.Body.Index; idx == nil || idx.Name.Name != word {
+			t.Errorf("キーの名前 %s: Index = %+v", word, m.Body.Index)
+		}
+	}
 	// ふつうの model は、Index を持たない
 	if m := firstDecl[*ast.ModelDecl](t, "model A { x: string; }"); m.Body.Index != nil {
 		t.Errorf("Index = %+v, want nil", m.Body.Index)

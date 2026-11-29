@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "k.go", "file": "gen/k/ktest/design.go", "lines": [31, 44]}
+    {"name": "k.go", "file": "gen/k/ktest/design.go", "lines": {"start": 31, "end": 44}}
   ]
 }

@@ -26,7 +26,7 @@ const testsSpec = `namespace shop {
 // baseWithMap は、基底 base の emit の応答: テストのパッケージのファイル一つと、その、テストの対応表（テストは二つ）。
 const baseWithMap = `{"files":[
   {"path":"@DIR@/shoptest/leaves.txt","content":"1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n"},
-  {"path":"@DIR@/shoptest/hozo-tests.base.json","content":"{\"tests\":[{\"name\":\"shop.issue/OK\",\"file\":\"@DIR@/shoptest/leaves.txt\",\"lines\":[3,5]},{\"name\":\"shop.issue/NotFound\",\"file\":\"@DIR@/shoptest/leaves.txt\",\"lines\":[8,9]}]}"}
+  {"path":"@DIR@/shoptest/hozo-tests.base.json","content":"{\"tests\":[{\"name\":\"shop.issue/OK\",\"file\":\"@DIR@/shoptest/leaves.txt\",\"lines\":{\"start\":3,\"end\":5}},{\"name\":\"shop.issue/NotFound\",\"file\":\"@DIR@/shoptest/leaves.txt\",\"lines\":{\"start\":8,\"end\":9}}]}"}
 ],"warnings":[]}`
 
 const coverageEnabled = "\n[coverage]\nenabled = true\n"
@@ -79,7 +79,7 @@ const leavesPath = "gen/shop/shoptest/leaves.txt"
 
 // すべて走った: 終了コード 0 で、求めるテストを、対応表の順に並べる。プラグインには、カバレッジの中身と、対応表が指すファイルを渡す。
 func TestTestsAllRan(t *testing.T) {
-	dir := testsProject(t, coverageEnabled, baseWithMap, `{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[[1,2],[5,7],[9,9]]}]}`)
+	dir := testsProject(t, coverageEnabled, baseWithMap, `{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[{"start":1,"end":2},{"start":5,"end":7},{"start":9,"end":9}]}]}`)
 	code, stdout, stderr := run(t, dir, nil, "tests", "--coverage", "cover.out")
 	if code != 0 || stdout != "ran: base: shop.issue/OK\nran: base: shop.issue/NotFound\n2 tests ran\n" || stderr != "" {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
@@ -91,7 +91,7 @@ func TestTestsAllRan(t *testing.T) {
 	cov, _ := reqs[0]["coverage"].(map[string]any)
 	abs, _ := filepath.EvalSymlinks(dir)
 	got, _ := filepath.EvalSymlinks(filepath.Dir(cov["path"].(string)))
-	if reqs[0]["protocol"] != "0.27" || got != abs || filepath.Base(cov["path"].(string)) != "cover.out" || cov["content"] != "fake coverage\n" {
+	if reqs[0]["protocol"] != "0.28" || got != abs || filepath.Base(cov["path"].(string)) != "cover.out" || cov["content"] != "fake coverage\n" {
 		t.Errorf("coverage の要求 = %v", reqs[0])
 	}
 	if files, _ := json.Marshal(reqs[0]["files"]); string(files) != `["`+leavesPath+`"]` {
@@ -133,7 +133,7 @@ func TestTestsAllRan(t *testing.T) {
 // 走っていないテストは、名前で並び、終了コードは 4（TESTS-1）。測っていないファイルのテストは、文面が違う。
 func TestTestsNotRun(t *testing.T) {
 	// 二つ目のテストの行（8〜9）と重なる、実行された行がない。端の行だけが重なるものは、走った
-	dir := testsProject(t, coverageEnabled, baseWithMap, `{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[[1,3],[6,7],[10,10]]}]}`)
+	dir := testsProject(t, coverageEnabled, baseWithMap, `{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[{"start":1,"end":3},{"start":6,"end":7},{"start":10,"end":10}]}]}`)
 	code, stdout, stderr := run(t, dir, nil, "tests", "--coverage", "cover.out")
 	want := leavesPath + ":8:1: error[TESTS-1]: 求めるテスト base: shop.issue/NotFound が、走っていない（カバレッジが、" + leavesPath + " の 8〜9 行目を、実行済みと言っていない）\n1 error, 0 warnings\n"
 	if code != exitTestsNotRun || stdout != "" || stderr != want {
@@ -153,7 +153,7 @@ func TestTestsNotRun(t *testing.T) {
 	}
 
 	// カバレッジが、そのファイルを測っていない（応答の files にない）。要求にないパスの要素は、読まない
-	write(t, filepath.Join(dir, "plugins", "base", "coverage.json"), `{"recognized":true,"files":[{"path":"app/leaves.go","lines":[[1,100]]}]}`)
+	write(t, filepath.Join(dir, "plugins", "base", "coverage.json"), `{"recognized":true,"files":[{"path":"app/leaves.go","lines":[{"start":1,"end":100}]}]}`)
 	code, _, stderr = run(t, dir, nil, "tests", "--coverage", "cover.out")
 	if code != exitTestsNotRun || strings.Count(stderr, "が、走ったと確かめられない（カバレッジが、ファイル "+leavesPath+" を測っていない）") != 2 {
 		t.Fatalf("測っていない: code=%d stderr=%q", code, stderr)
@@ -225,10 +225,10 @@ func TestTestsCoverageUnusable(t *testing.T) {
 	for name, response := range map[string]string{
 		"no recognized":   `{"files":[]}`,
 		"no files":        `{"recognized":true}`,
-		"lines not pairs": `{"recognized":true,"files":[{"path":"` + leavesPath + `","lines":[[1]]}]}`,
+		"lines are pairs": `{"recognized":true,"files":[{"path":"` + leavesPath + `","lines":[[1,2]]}]}`,
 		"no lines":        `{"recognized":true,"files":[{"path":"` + leavesPath + `"}]}`,
-		"line zero":       `{"recognized":true,"files":[{"path":"` + leavesPath + `","lines":[[0,1]]}]}`,
-		"start after end": `{"recognized":true,"files":[{"path":"` + leavesPath + `","lines":[[3,1]]}]}`,
+		"line zero":       `{"recognized":true,"files":[{"path":"` + leavesPath + `","lines":[{"start":0,"end":1}]}]}`,
+		"start after end": `{"recognized":true,"files":[{"path":"` + leavesPath + `","lines":[{"start":3,"end":1}]}]}`,
 	} {
 		t.Run("malformed response/"+name, func(t *testing.T) {
 			dir := testsProject(t, coverageEnabled, baseWithMap, response)
@@ -262,10 +262,10 @@ func TestTestsRider(t *testing.T) {
 	fakePlugin(t, dir, "base", "go", coverageEnabled, baseWithMap, 0)
 	fakeRider(t, dir, "rider", "go", `"base"`, `{"files":[
   {"path":"@DIR@/shoptest/http.txt","content":"x\n"},
-  {"path":"@DIR@/shoptest/hozo-tests.rider.json","content":"{\"tests\":[{\"name\":\"shop.issue/OK\",\"file\":\"@DIR@/shoptest/http.txt\",\"lines\":[2,4]}]}"}
+  {"path":"@DIR@/shoptest/hozo-tests.rider.json","content":"{\"tests\":[{\"name\":\"shop.issue/OK\",\"file\":\"@DIR@/shoptest/http.txt\",\"lines\":{\"start\":2,\"end\":4}}]}"}
 ],"warnings":[{"message":"w"}]}`, 0)
 	write(t, filepath.Join(dir, "plugins", "base", "coverage.json"),
-		`{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[[3,9]]},{"path":"gen/shop/shoptest/http.txt","lines":[[5,6]]}]}`)
+		`{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[{"start":3,"end":9}]},{"path":"gen/shop/shoptest/http.txt","lines":[{"start":5,"end":6}]}]}`)
 	if code, _, stderr := run(t, dir, nil, "build"); code != 0 {
 		t.Fatalf("emit: code=%d stderr=%q", code, stderr)
 	}
@@ -290,7 +290,7 @@ func TestTestsRider(t *testing.T) {
 
 	// すべて走れば、求めるテストは、トランスパイラの順（transpilers に書いた順）、対応表の中の順。warning は、先に出す
 	write(t, filepath.Join(dir, "plugins", "base", "coverage.json"),
-		`{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[[3,9]]},{"path":"gen/shop/shoptest/http.txt","lines":[[4,6]]}]}`)
+		`{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[{"start":3,"end":9}]},{"path":"gen/shop/shoptest/http.txt","lines":[{"start":4,"end":6}]}]}`)
 	code, stdout, stderr = run(t, dir, nil, "tests", "--coverage", "cover.out")
 	if code != 0 || !strings.HasSuffix(stdout, "ran: rider: shop.issue/OK\nran: base: shop.issue/OK\nran: base: shop.issue/NotFound\n3 tests ran\n") || !strings.Contains(stdout, "warning[PLUGIN]: rider: w") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
@@ -303,8 +303,8 @@ func TestTestMapMalformed(t *testing.T) {
 	for name, mapFile := range map[string]string{
 		"another transpiler's name": `{"path":"@DIR@/shoptest/hozo-tests.other.json","content":"{\"tests\":[]}"}`,
 		"not JSON":                  `{"path":"@DIR@/shoptest/hozo-tests.base.json","content":"tests"}`,
-		"file not in the response":  `{"path":"@DIR@/shoptest/hozo-tests.base.json","content":"{\"tests\":[{\"name\":\"a\",\"file\":\"@DIR@/shoptest/http.txt\",\"lines\":[1,1]}]}"}`,
-		"bad lines":                 `{"path":"@DIR@/shoptest/hozo-tests.base.json","content":"{\"tests\":[{\"name\":\"a\",\"file\":\"@DIR@/shoptest/leaves.txt\",\"lines\":[2,1]}]}"}`,
+		"file not in the response":  `{"path":"@DIR@/shoptest/hozo-tests.base.json","content":"{\"tests\":[{\"name\":\"a\",\"file\":\"@DIR@/shoptest/http.txt\",\"lines\":{\"start\":1,\"end\":1}}]}"}`,
+		"bad lines":                 `{"path":"@DIR@/shoptest/hozo-tests.base.json","content":"{\"tests\":[{\"name\":\"a\",\"file\":\"@DIR@/shoptest/leaves.txt\",\"lines\":{\"start\":2,\"end\":1}}]}"}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()

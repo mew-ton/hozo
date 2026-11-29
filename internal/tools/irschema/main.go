@@ -5,7 +5,7 @@
 // 構造体のフィールド（名前、省略可能か、型）は reflect で機械的に写す。
 // reflect では分からないもの、kind で分ける判別付きユニオンの変種の一覧、
 // 名前付き文字列型の取りうる値、"all" / "default" のような特別な JSON、
-// null を許す Op.returns と Op.body、要求の protocol / direction の定数は、
+// 要求の protocol / direction の定数は、
 // このファイルの表で手で持つ。表に漏れがあれば生成は失敗する
 // （知らない名前付き文字列型、ユニオンの表にない interface）。
 //
@@ -152,9 +152,6 @@ var overrides = map[string]any{
 	// docs/ir.md「Program」「その名前空間から見た IR」: version はこの文書の版。
 	"Program.version": map[string]any{"const": ir.Version},
 	"View.version":    map[string]any{"const": ir.Version},
-	// docs/ir.md「op」: null は void / 葉。null を出すのはこの二つだけ（docs/ir.md「JSON」）。
-	"Op.returns": nullable(ref("Type")),
-	"Op.body":    nullable(ref("Wiring")),
 	// docs/plugin-protocol.md「要求と応答」: protocol は docs/ir.md の version と同じ値。
 	"EmitBatch.protocol":        map[string]any{"const": ir.Version},
 	"EmitBatch.direction":       map[string]any{"const": "emit"},
@@ -176,7 +173,7 @@ var descriptions = map[string]string{
 	"DocParam":             "Doc の @param（docs/ir.md「Doc」）。",
 	"DocThrows":            "Doc の @throws（docs/ir.md「Doc」）。",
 	"Decl":                 "宣言（docs/ir.md「Program」の Decl）。kind で分ける。",
-	"Type":                 "型（docs/ir.md「型」）。void は型ではなく Op.returns が null であること。never は Op.returns にだけ現れる。",
+	"Type":                 "型（docs/ir.md「型」）。void は型ではなく Op.returns がないこと。never は Op.returns にだけ現れる。",
 	"NeverType":            "決して値を返さない（docs/ir.md「型」の never）。Op.returns にだけ現れる。",
 	"CoreType":             "核の型（docs/ir.md「型」の core）。",
 	"LiteralType":          "リテラルの型（docs/ir.md「型」の literal）。その値だけを持つ型。literal は、文字列、整数、小数、真偽のどれか。",
@@ -219,7 +216,7 @@ var descriptions = map[string]string{
 	"ThrowsClause":         "throws の一節（docs/ir.md「decorator」）。exceptions はデコレータの引数名なら \"$param:名前\"。",
 	"Relation":             "例外が効果に及ぼす関係（docs/ir.md「decorator」）。目的語は常にその op のすべての効果（`effects`）。",
 	"CatchesClause":        "catches の一節（docs/ir.md「decorator」）。",
-	"Op":                   "op 宣言（docs/ir.md「op」）。returns の null は void、never は決して返さない op。body の null は葉。",
+	"Op":                   "op 宣言（docs/ir.md「op」）。returns がないのは void、never は決して返さない op。body がないのは葉。",
 	"OpParam":              "op の引数（docs/ir.md「op」）。",
 	"Signature":            "計算結果の関数の型 Sig(O, v)（docs/ir.md「op」、docs/check.md「計算」）。",
 	"SignatureRelation":    "例外が起きたときの効果の状態（docs/ir.md「op」の Signature.relations）。",
@@ -505,10 +502,6 @@ func typeOf[T any]() reflect.Type { return reflect.TypeOf((*T)(nil)).Elem() }
 func ref(name string) map[string]any { return map[string]any{"$ref": "#/$defs/" + name} }
 
 func arrayOf(items any) map[string]any { return map[string]any{"type": "array", "items": items} }
-
-func nullable(s any) map[string]any {
-	return map[string]any{"oneOf": []any{s, map[string]any{"type": "null"}}}
-}
 
 func object(props map[string]any, required ...string) map[string]any {
 	o := map[string]any{"type": "object", "properties": props, "additionalProperties": false}

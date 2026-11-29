@@ -1,5 +1,5 @@
 {
-  "version": "0.27",
+  "version": "0.28",
   "viewer": "browser",
   "config": {
     "index": 1,
@@ -115,7 +115,7 @@
     ]
   },
   "program": {
-    "version": "0.27",
+    "version": "0.28",
     "namespaces": [
       {
         "name": "",
@@ -2180,7 +2180,6 @@
                 "relations": []
               }
             ],
-            "body": null,
             "signature": {
               "exceptions": [
                 "server.Unauthorized",
@@ -2291,7 +2290,6 @@
                 "relations": []
               }
             ],
-            "body": null,
             "signature": {
               "exceptions": [
                 "server.Unauthorized"
@@ -2382,7 +2380,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -2412,7 +2409,6 @@
               ]
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [
@@ -2496,7 +2492,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -2504,7 +2499,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [],

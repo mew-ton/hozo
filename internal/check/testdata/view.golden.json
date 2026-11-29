@@ -1,5 +1,5 @@
 {
-  "version": "0.27",
+  "version": "0.28",
   "viewer": "client",
   "config": {
     "index": 2,
@@ -68,7 +68,7 @@
     ]
   },
   "program": {
-    "version": "0.27",
+    "version": "0.28",
     "namespaces": [
       {
         "name": "http",
@@ -451,7 +451,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [
               {
                 "kind": "named",
@@ -464,7 +463,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [
@@ -670,7 +668,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -756,7 +753,6 @@
             },
             "exported": true,
             "params": [],
-            "returns": null,
             "effects": [
               {
                 "kind": "named",
@@ -769,7 +765,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [
@@ -863,7 +858,6 @@
             },
             "exported": true,
             "params": [],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -976,7 +970,6 @@
             },
             "exported": true,
             "params": [],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {

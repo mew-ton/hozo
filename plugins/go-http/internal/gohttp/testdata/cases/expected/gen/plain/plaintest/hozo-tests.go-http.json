@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "plain.one/OK", "file": "gen/plain/plaintest/http.go", "lines": [48, 54]}
+    {"name": "plain.one/OK", "file": "gen/plain/plaintest/http.go", "lines": {"start": 48, "end": 54}}
   ]
 }

@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "shop.admin.ban/OK", "file": "gen/admin/admintest/leaves.go", "lines": [38, 45]}
+    {"name": "shop.admin.ban/OK", "file": "gen/admin/admintest/leaves.go", "lines": {"start": 38, "end": 45}}
   ]
 }

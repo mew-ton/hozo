@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "type.issue/OK", "file": "gen/type/pkgtypetest/leaves.go", "lines": [36, 43]}
+    {"name": "type.issue/OK", "file": "gen/type/pkgtypetest/leaves.go", "lines": {"start": 36, "end": 43}}
   ]
 }

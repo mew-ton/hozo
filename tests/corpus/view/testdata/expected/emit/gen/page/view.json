@@ -1,5 +1,5 @@
 {
-  "version": "0.27",
+  "version": "0.28",
   "viewer": "browser.page",
   "config": {
     "index": 3,
@@ -68,7 +68,7 @@
     ]
   },
   "program": {
-    "version": "0.27",
+    "version": "0.28",
     "namespaces": [
       {
         "name": "",
@@ -1638,7 +1638,6 @@
                 "relations": []
               }
             ],
-            "body": null,
             "signature": {
               "exceptions": [
                 "api.NotFound",
@@ -1820,7 +1819,6 @@
                 "relations": []
               }
             ],
-            "body": null,
             "signature": {
               "exceptions": [
                 "api.Invalid"
@@ -1868,7 +1866,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -1884,7 +1881,6 @@
                 "relations": []
               }
             ],
-            "body": null,
             "signature": {
               "exceptions": [
                 "api.Unauthorized",
@@ -2222,7 +2218,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [
               {
                 "kind": "named",
@@ -2354,7 +2349,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [
               {
                 "kind": "named",
@@ -3023,7 +3017,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -3358,7 +3351,6 @@
                 "relations": []
               }
             ],
-            "body": null,
             "signature": {
               "exceptions": [
                 "api.Unauthorized"
@@ -3417,7 +3409,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -4824,7 +4815,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -4926,7 +4916,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -4963,7 +4952,6 @@
                 ]
               }
             ],
-            "body": null,
             "signature": {
               "exceptions": [
                 "api.Invalid"
@@ -5078,7 +5066,6 @@
             },
             "exported": false,
             "params": [],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -5091,7 +5078,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -5176,7 +5162,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -5202,7 +5187,6 @@
               ]
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [
@@ -6678,7 +6662,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -6753,7 +6736,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -10637,7 +10619,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -10896,7 +10877,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -12225,7 +12205,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -12289,7 +12268,6 @@
               "effects": []
             },
             "throws": [],
-            "body": null,
             "signature": {
               "exceptions": [],
               "effects": [],
@@ -12335,7 +12313,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -12422,7 +12399,6 @@
             },
             "exported": false,
             "params": [],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -12726,7 +12702,6 @@
                 }
               }
             ],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {
@@ -13783,7 +13758,6 @@
             },
             "exported": false,
             "params": [],
-            "returns": null,
             "effects": [],
             "reads": [],
             "carried": {

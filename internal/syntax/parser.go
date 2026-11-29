@@ -646,9 +646,10 @@ func (p *parser) parseMembers(parseOne func()) {
 //
 //	Field    = [ DocComment ] { Decorator } FieldName ":" Type ";" ;
 //	Override = [ DocComment ] { Decorator } "override" FieldName [ ":" ( Type | "never" ) ] ";" ;
-//	Index    = "[" Ident ":" Type "]" ":" Type ";" ;
+//	Index    = "[" FieldName ":" Type "]" ":" Type ";" ;
 //
-// Index には、デコレータも DocComment も付けられない（model の宣言に付ける）。
+// Index には、デコレータも DocComment も付けられない（model の宣言に付ける）。キーの名前は FieldName なので予約語も書ける
+// （`[decorator: string]: string;`）。
 //
 // フィールドの名前は FieldName なので予約語も書ける（`op: string;`。docs/grammar.md「識別子」）。
 // メンバーの頭の override は、直後が ":" ならフィールドの名前、そうでなければ Override の頭。
@@ -671,7 +672,7 @@ func (p *parser) parseMember() (*ast.Field, *ast.Override, *ast.Index) {
 			p.errorAt(p.tok().Span, "インデックスには、デコレータも、説明も、付けられない。model の宣言に付ける（docs/grammar.md「model」）")
 		}
 		p.advance()
-		idx := &ast.Index{Name: p.parseIdent()}
+		idx := &ast.Index{Name: p.parseFieldName()}
 		p.expect(token.Colon)
 		idx.Key = p.parseType()
 		p.expect(token.RBracket)

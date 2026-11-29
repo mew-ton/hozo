@@ -1,8 +1,8 @@
 {
   "tests": [
-    {"name": "bare.root/OK", "file": "gen/bare/baretest/http.go", "lines": [91, 97]},
-    {"name": "bare.touch/OK", "file": "gen/bare/baretest/http.go", "lines": [114, 119]},
-    {"name": "bare.touch/Unknown/bare.touch", "file": "gen/bare/baretest/http.go", "lines": [123, 127]},
-    {"name": "bare.viaAlias/OK", "file": "gen/bare/baretest/http.go", "lines": [145, 151]}
+    {"name": "bare.root/OK", "file": "gen/bare/baretest/http.go", "lines": {"start": 91, "end": 97}},
+    {"name": "bare.touch/OK", "file": "gen/bare/baretest/http.go", "lines": {"start": 114, "end": 119}},
+    {"name": "bare.touch/Unknown/bare.touch", "file": "gen/bare/baretest/http.go", "lines": {"start": 123, "end": 127}},
+    {"name": "bare.viaAlias/OK", "file": "gen/bare/baretest/http.go", "lines": {"start": 145, "end": 151}}
   ]
 }

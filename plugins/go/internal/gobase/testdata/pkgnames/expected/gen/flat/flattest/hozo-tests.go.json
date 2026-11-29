@@ -1,6 +1,6 @@
 {
   "tests": [
-    {"name": "flat.pick/OK", "file": "gen/flat/flattest/leaves.go", "lines": [55, 62]},
-    {"name": "flat.keep/OK", "file": "gen/flat/flattest/leaves.go", "lines": [68, 75]}
+    {"name": "flat.pick/OK", "file": "gen/flat/flattest/leaves.go", "lines": {"start": 55, "end": 62}},
+    {"name": "flat.keep/OK", "file": "gen/flat/flattest/leaves.go", "lines": {"start": 68, "end": 75}}
   ]
 }

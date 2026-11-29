@@ -15,7 +15,7 @@
 ```toml
 name     = "go-http"            # プラグインの名前
 wasm     = "plugin.wasm"        # プラグインの本体（WASM）。マニフェストのディレクトリからの相対パス。語彙を配るだけのプラグインは、省く
-protocol = "0.27"               # このプラグインが話す docs/ir.md の version。0.x の間は、hozoc の版と、ぴったり同じ（「版の合わせ方」）
+protocol = "0.28"               # このプラグインが話す docs/ir.md の version。0.x の間は、hozoc の版と、ぴったり同じ（「版の合わせ方」）
 
 vocabulary = []                 # このプラグインが提供する語彙。マニフェストからの相対パス。省略時は []
 contracts  = []                 # 約束の名前空間: どの単位の対象にもならない名前空間。省略時は []
@@ -228,7 +228,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 **今は、0.x で、ぴったり合わせる**（決定 D467）: マニフェストの `protocol` が、hozoc の版と、同じでなければ MAN-2。要求の `protocol` が、プラグインの話す版と、同じでなければ、`code: "protocol"` の `error`。下の表の合わせ方（小さい版の大小）は、1.0（最初に、外へ出す版）から効く: 大きい版が 0 の間は、hozoc も SDK も、同じ版だけを、合う、とする。
 
-版は「大きい版.小さい版」（`0.27`）で、hozoc の版は `docs/ir.md`「版」が持つ。足すだけの変更は、小さい版を上げ、壊す変更は、大きい版を上げる（上げ方の持ち主は、同じ見出し。決定 D421）。
+版は「大きい版.小さい版」（`0.28`）で、hozoc の版は `docs/ir.md`「版」が持つ。足すだけの変更は、小さい版を上げ、壊す変更は、大きい版を上げる（上げ方の持ち主は、同じ見出し。決定 D421）。
 
 | 比べる所 | 合う | 合わなければ |
 |---|---|---|
@@ -254,7 +254,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - 応答は JSON のオブジェクト。
 - **必須の項目**がある。`null` は「ない」と同じに扱う。`emit` の応答の `outputs`、その要素の `results`、その要素（トランスパイラ一つの答え）の `files` と `warnings`、`read` の応答の `errors` と `warnings`、`coverage` の応答の `recognized` と `files`（配列は、どれも、空でも `[]` で出す）。要素では、`files` の要素の `path` と `content`、`warnings` の要素の `message`、`errors` の要素の `code` と `message`、`coverage` の応答の `files` の要素の `path` と `lines`。
 - **省ける項目**は、なくても `null` でもよい。`emit` の、トランスパイラ一つの答えの `errors`、`warnings` / `errors` の要素の `at`（省けば位置なし）。`errors` の要素の `severity` は見ない（常に error）。
-- 書かれた項目の**型**が合う: 上の配列は配列、その要素はオブジェクト、`path` / `content` / `message` / `code` / `at` は文字列。`coverage` の応答の `recognized` は真偽値、`lines` は、1 以上の整数二つの配列（始まりの行、終わりの行。始まり ≦ 終わり）の配列。
+- 書かれた項目の**型**が合う: 上の配列は配列、その要素はオブジェクト、`path` / `content` / `message` / `code` / `at` は文字列。`coverage` の応答の `recognized` は真偽値、`lines` は、行の範囲（`{ "start": 始まりの行, "end": 終わりの行 }`。どちらも 1 以上の整数で、始まり ≦ 終わり。決定 D505）の配列。
 - **知らない項目は無視する**。応答のどの階層でも、ここにない名前の項目があってよい（プラグインが新しい版の項目を書いていても、古い hozoc はそれを読まないだけ。版 0.3 までの `select` を書いたままの応答も、読まれないだけで通る）。項目の名前は大文字と小文字を区別する。
 
 - **`emit` の応答の数が、要求と合う**: `outputs` の要素の数が、要求の `outputs` と同じで、その要素の `results` の数が、要求の、その出力の `transpilers` と同じ。
@@ -267,9 +267,9 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ```jsonc
 // 要求
-{ "protocol": "0.27", "direction": "read",
+{ "protocol": "0.28", "direction": "read",
   "spec": {                               // 仕様: emit の spec と同じ形（docs/ir.md「まとめた形」の Spec）
-    "version": "0.27",
+    "version": "0.28",
     "namespaces": { /* 名前空間の FQN → その名前空間を出力する単位ごとの設定。単位がなければ {} */ },
     "program": { /* docs/ir.md の Program */ } } }
 
@@ -288,9 +288,9 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ```jsonc
 // 要求
-{ "protocol": "0.27", "direction": "emit",
+{ "protocol": "0.28", "direction": "emit",
   "spec": {                               // 仕様: 出力に依らない部分（docs/ir.md「まとめた形」の Spec）。一度だけ
-    "version": "0.27",
+    "version": "0.28",
     "namespaces": { /* 名前空間の FQN → その名前空間を出力する単位ごとの設定 */ },
     "program": { /* docs/ir.md の Program */ } },
   "outputs": [                            // このプラグインが受け持つ出力（「起動」）。単位の設定の順、名前空間の IR の順
@@ -325,14 +325,14 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ```jsonc
 // 要求
-{ "protocol": "0.27", "direction": "coverage",
+{ "protocol": "0.28", "direction": "coverage",
   "coverage": { "path": "/home/me/shop/cover.out", "content": "mode: set\n..." },   // hozoc tests に渡された、カバレッジのファイル
   "files": [ "gen/server/servertest/http.go", "gen/server/servertest/leaves.go" ],  // 実行された行を知りたいファイル
   "outputs": [ { "index": 5, "base": "go", "dir": "gen/server", "options": { "go": { "module": "example.com/shop-server" } }, /* … */ } ] } // files を出した出力の設定
 
 // 応答
 { "recognized": true,                                                                // このプラグインが読める形のファイルだったか
-  "files": [ { "path": "gen/server/servertest/leaves.go", "lines": [ [159, 161], [163, 167] ] } ] }
+  "files": [ { "path": "gen/server/servertest/leaves.go", "lines": [ { "start": 159, "end": 161 }, { "start": 163, "end": 167 } ] } ] }
 ```
 
 カバレッジのファイル（テストを走らせる道具が書いた、実行された所の記録）から、「どのファイルの、どの行が、実行されたか」を取り出す direction。カバレッジの形は、言語と道具ごとに違うので、読むのは、その言語の基底のプラグイン。hozoc の本体は、応答の行を、テストの対応表（「テストの対応表」）と突き合わせるだけで、カバレッジの形を知らない（`spec/cli.hozo` の `confirmTests`）。
@@ -341,7 +341,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - `coverage.path` は、hozoc が読んだファイルの絶対パス（メッセージに使う。プラグインは、読み直さなくてよい）。`coverage.content` は、その中身。UTF-8 の文字列でないカバレッジは、渡せない。
 - 要求の `files` は、そのプラグインを基底に持つ単位の出力の、対応表が指すファイル（プロジェクトのルートからの相対パス。重複なし、辞書順）。
 - `recognized` が `false` なら、このプラグインが読める形のファイルではなかった（誤りではない。`files` は `[]`）。中身が、読める形の頭を持つのに、途中が壊れているときは、応答を書かずに、終了コード 1 で終わる（`Crashed`）。
-- 応答の `files` は、要求の `files` のうち、カバレッジが測っていたファイルごとに、一つ。`lines` は、実行された所の、行の範囲（始まりの行と、終わりの行。1 始まりで、両端を含む）の列で、一度も実行されていないファイルなら `[]`。カバレッジが測っていなかったファイルは、要素を出さない（「測ったが、実行されていない」と「測っていない」を、hozoc が分けて報告する）。要求の `files` にないパスの要素は、読まれない。
+- 応答の `files` は、要求の `files` のうち、カバレッジが測っていたファイルごとに、一つ。`lines` は、実行された所の、行の範囲（始まりの行 `start` と、終わりの行 `end`。1 始まりで、両端を含む）の列で、一度も実行されていないファイルなら `[]`。カバレッジが測っていなかったファイルは、要素を出さない（「測ったが、実行されていない」と「測っていない」を、hozoc が分けて報告する）。要求の `files` にないパスの要素は、読まれない。
 - 要求の `outputs` は、`files` を出した出力（単位と名前空間の組）の設定（`docs/ir.md`「その名前空間から見た IR」の `NamespaceConfig`。単位の設定の順、その中は名前空間の IR の順）。プラグインは、ファイルを読まないので、言語のパッケージの名前など、設定から決まるものは、ここから取る（Go なら、`options.go.module`。`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「カバレッジを読む」）。
 - `coverage` はトランスパイラごとではなくプラグインごとの処理で、要求は `spec` も、トランスパイラの名前も、持たない。
 - 応答は、同じ要求から同じバイト列（「emit」と同じ）。
@@ -349,7 +349,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 ### import
 
 ```jsonc
-{ "protocol": "0.27", "direction": "import", "format": "openapi", "files": [ { "path": "openapi.yaml", "content": "..." } ] }
+{ "protocol": "0.28", "direction": "import", "format": "openapi", "files": [ { "path": "openapi.yaml", "content": "..." } ] }
 
 { "ir": { /* docs/ir.md の Program */ }, "warnings": [ /* 同上 */ ] }
 ```
@@ -366,7 +366,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
   "tests": [
     { "name": "server.checkPassword/OK",                 // テストの名前（ラベル）
       "file": "gen/server/servertest/leaves.go",         // そのテストの行を持つファイル。プロジェクトのルートからの相対パス
-      "lines": [160, 167] }                              // 始まりの行と、終わりの行（1 始まりで、両端を含む）
+      "lines": { "start": 160, "end": 167 } }            // 始まりの行と、終わりの行（1 始まりで、両端を含む）
   ]
 }
 ```
@@ -377,7 +377,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - `name` は、その対応表の中で重ならない。テストを受け取る口の文書が「テストの名前」と呼ぶもの（`<op の FQN>/<結果>` など）。
 - `file` は、同じ答え（トランスパイラ一つの `files`）の `path` の一つ。
 - テストを受け取る口を一つも出さない応答は、対応表を出さない。
-- hozoc は、`emit` の応答のファイルを集めるとき（`hozoc build`、`hozoc tests`）に、対応表の形を確かめる。次のどれかなら PLG-4（`MalformedOutput`。「診断」）: 名前の `<トランスパイラの名前>` が、その答えを返したトランスパイラの名前でない。中身が、上の形の JSON でない（`tests` が配列でない、要素に `name`、`file`、`lines` のどれかがない、型が違う、`lines` が、1 以上の整数二つで、始まり ≦ 終わり、でない）。`name` が空か、重なる。`file` が、同じ答えの `files` にない。知らない項目は、読まれない（「応答の形」と同じ）。
+- hozoc は、`emit` の応答のファイルを集めるとき（`hozoc build`、`hozoc tests`）に、対応表の形を確かめる。次のどれかなら PLG-4（`MalformedOutput`。「診断」）: 名前の `<トランスパイラの名前>` が、その答えを返したトランスパイラの名前でない。中身が、上の形の JSON でない（`tests` が配列でない、要素に `name`、`file`、`lines` のどれかがない、型が違う、`lines` が、`start` と `end` を持つオブジェクトで、どちらも 1 以上の整数、始まり ≦ 終わり、でない）。`name` が空か、重なる。`file` が、同じ答えの `files` にない。知らない項目は、読まれない（「応答の形」と同じ）。
 
 ## 相乗りが基底の形を知る方法
 

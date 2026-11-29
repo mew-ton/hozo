@@ -24,7 +24,7 @@ func IsMap(path string) bool {
 // Parse は、emit の応答のファイル file を、トランスパイラ transpiler の対応表として読む。files は、同じ応答の files の
 // path の集まり。約束の形（docs/plugin-protocol.md「テストの対応表」）でなければ error（PLG-4 の文面。ID は付けない）:
 // 名前のトランスパイラが違う、JSON のオブジェクトでない、tests が配列でない、要素に name / file / lines のどれかがない、
-// 型が違う、lines が 1 以上の整数二つ（始まり ≦ 終わり）でない、name が空か重なる、file が files にない。
+// 型が違う、lines が行の範囲（start と end。1 以上の整数で、始まり ≦ 終わり）でない、name が空か重なる、file が files にない。
 // 知らない項目は、読まない。
 func Parse(file sdk.File, transpiler string, files map[string]bool) (*sdk.TestMap, error) {
 	if name, _ := sdk.TestMapTranspiler(file.Path); name != transpiler {
@@ -69,7 +69,7 @@ func Parse(file sdk.File, transpiler string, files map[string]bool) (*sdk.TestMa
 		}
 		lines, ok := lineRange(raw)
 		if !ok {
-			return nil, fmt.Errorf("%s の lines が、1 以上の整数二つ（始まり ≦ 終わり）の配列でない", where)
+			return nil, fmt.Errorf("%s の lines が、1 以上の整数の start と end（始まり ≦ 終わり）を持つオブジェクトでない", where)
 		}
 		entry.Lines = lines
 		if entry.Name == "" {
@@ -89,18 +89,19 @@ func Parse(file sdk.File, transpiler string, files map[string]bool) (*sdk.TestMa
 
 func isNull(raw []byte) bool { return bytes.Equal(bytes.TrimSpace(raw), []byte("null")) }
 
-// lineRange は raw を、1 以上の整数二つ（始まり ≦ 終わり）の配列として読む。文字列に書いた数（"1"）は、整数ではない。
-func lineRange(raw json.RawMessage) ([2]int, bool) {
-	var pair []json.RawMessage
-	if json.Unmarshal(raw, &pair) != nil || len(pair) != 2 {
-		return [2]int{}, false
+// lineRange は raw を、行の範囲（{ "start": 始まり, "end": 終わり }。どちらも 1 以上の整数で、始まり ≦ 終わり）として読む。
+// 文字列に書いた数（"1"）は、整数ではない。知らない項目は、読まない。
+func lineRange(raw json.RawMessage) (sdk.LineRange, bool) {
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(raw, &obj) != nil || obj == nil {
+		return sdk.LineRange{}, false
 	}
-	start, err1 := strconv.ParseInt(string(bytes.TrimSpace(pair[0])), 10, 32)
-	end, err2 := strconv.ParseInt(string(bytes.TrimSpace(pair[1])), 10, 32)
+	start, err1 := strconv.ParseInt(string(bytes.TrimSpace(obj["start"])), 10, 32)
+	end, err2 := strconv.ParseInt(string(bytes.TrimSpace(obj["end"])), 10, 32)
 	if err1 != nil || err2 != nil || start < 1 || start > end {
-		return [2]int{}, false
+		return sdk.LineRange{}, false
 	}
-	return [2]int{int(start), int(end)}, true
+	return sdk.LineRange{Start: int(start), End: int(end)}, true
 }
 
 // Test は、求めるテスト一つ: どのトランスパイラの対応表の、どのテストか。
@@ -128,7 +129,7 @@ const (
 // 同じ長さ、同じ順。covered に、どのテストのものでもないファイルがあっても、何も言わない。同じ path が二度あれば、
 // 行の範囲を合わせて見る。
 func Match(tests []Test, covered []sdk.CoveredFile) []Status {
-	lines := map[string][][2]int{}
+	lines := map[string][]sdk.LineRange{}
 	measured := map[string]bool{}
 	for _, f := range covered {
 		measured[f.Path] = true
@@ -149,9 +150,9 @@ func Match(tests []Test, covered []sdk.CoveredFile) []Status {
 }
 
 // overlaps は、ranges のどれかが、範囲 r と、一行でも重なるか。
-func overlaps(ranges [][2]int, r [2]int) bool {
+func overlaps(ranges []sdk.LineRange, r sdk.LineRange) bool {
 	for _, x := range ranges {
-		if x[0] <= r[1] && r[0] <= x[1] {
+		if x.Start <= r.End && r.Start <= x.End {
 			return true
 		}
 	}

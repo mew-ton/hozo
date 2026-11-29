@@ -1,6 +1,6 @@
 {
   "tests": [
-    {"name": "mixed.run", "file": "gen/mixed/mixedtest/design.go", "lines": [32, 45]},
-    {"name": "design.Extra.X1", "file": "gen/mixed/mixedtest/design.go", "lines": [63, 63]}
+    {"name": "mixed.run", "file": "gen/mixed/mixedtest/design.go", "lines": {"start": 32, "end": 45}},
+    {"name": "design.Extra.X1", "file": "gen/mixed/mixedtest/design.go", "lines": {"start": 63, "end": 63}}
   ]
 }

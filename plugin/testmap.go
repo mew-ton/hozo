@@ -15,11 +15,11 @@ type TestMap struct {
 }
 
 // TestEntry は対応表のテスト一つ。Name はテストの名前（ラベル）、File はそのテストの行を持つファイル（プロジェクトの
-// ルートからの相対パス）、Lines は始まりの行と終わりの行（1 始まりで両端を含む）。
+// ルートからの相対パス）、Lines はそのテストの行の範囲。
 type TestEntry struct {
-	Name  string `json:"name"`
-	File  string `json:"file"`
-	Lines [2]int `json:"lines"`
+	Name  string    `json:"name"`
+	File  string    `json:"file"`
+	Lines LineRange `json:"lines"`
 }
 
 // testMapPrefix と testMapSuffix は、対応表のファイルの名前の、トランスパイラの名前の前と後ろ。
@@ -46,7 +46,7 @@ func TestMapFile(dir, transpiler string, tests []TestEntry) File {
 	var b bytes.Buffer
 	b.WriteString("{\n  \"tests\": [\n")
 	for i, t := range tests {
-		fmt.Fprintf(&b, "    {\"name\": %s, \"file\": %s, \"lines\": [%d, %d]}", jsonString(t.Name), jsonString(t.File), t.Lines[0], t.Lines[1])
+		fmt.Fprintf(&b, "    {\"name\": %s, \"file\": %s, \"lines\": {\"start\": %d, \"end\": %d}}", jsonString(t.Name), jsonString(t.File), t.Lines.Start, t.Lines.End)
 		if i < len(tests)-1 {
 			b.WriteByte(',')
 		}

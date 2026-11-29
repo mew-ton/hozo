@@ -1,12 +1,12 @@
 {
   "tests": [
-    {"name": "strict.order/OK", "file": "gen/strict/stricttest/http.go", "lines": [143, 149]},
-    {"name": "strict.order/BadRequest", "file": "gen/strict/stricttest/http.go", "lines": [152, 158]},
-    {"name": "strict.edit/OK", "file": "gen/strict/stricttest/http.go", "lines": [179, 184]},
-    {"name": "strict.edit/BadRequest", "file": "gen/strict/stricttest/http.go", "lines": [187, 192]},
-    {"name": "strict.bulk/OK", "file": "gen/strict/stricttest/http.go", "lines": [211, 216]},
-    {"name": "strict.bulk/BadRequest", "file": "gen/strict/stricttest/http.go", "lines": [219, 224]},
-    {"name": "strict.plain/OK", "file": "gen/strict/stricttest/http.go", "lines": [242, 248]},
-    {"name": "strict.now/OK", "file": "gen/strict/stricttest/http.go", "lines": [265, 271]}
+    {"name": "strict.order/OK", "file": "gen/strict/stricttest/http.go", "lines": {"start": 143, "end": 149}},
+    {"name": "strict.order/BadRequest", "file": "gen/strict/stricttest/http.go", "lines": {"start": 152, "end": 158}},
+    {"name": "strict.edit/OK", "file": "gen/strict/stricttest/http.go", "lines": {"start": 179, "end": 184}},
+    {"name": "strict.edit/BadRequest", "file": "gen/strict/stricttest/http.go", "lines": {"start": 187, "end": 192}},
+    {"name": "strict.bulk/OK", "file": "gen/strict/stricttest/http.go", "lines": {"start": 211, "end": 216}},
+    {"name": "strict.bulk/BadRequest", "file": "gen/strict/stricttest/http.go", "lines": {"start": 219, "end": 224}},
+    {"name": "strict.plain/OK", "file": "gen/strict/stricttest/http.go", "lines": {"start": 242, "end": 248}},
+    {"name": "strict.now/OK", "file": "gen/strict/stricttest/http.go", "lines": {"start": 265, "end": 271}}
   ]
 }

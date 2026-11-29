@@ -1,5 +1,5 @@
 {
   "tests": [
-    {"name": "app.show/OK", "file": "gen/app/apptest/leaves.go", "lines": [37, 44]}
+    {"name": "app.show/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 37, "end": 44}}
   ]
 }

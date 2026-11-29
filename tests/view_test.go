@@ -811,12 +811,12 @@ func TestViewFromEntry(t *testing.T) {
 		raw := decodeJSON(t, marshalView(t, v))
 		web := jsonNamespace(t, raw, "web")
 		signOut := jsonDecl(t, web, "web.signOut")
-		if r, ok := signOut["returns"]; !ok || r != nil {
-			t.Errorf("void の op の returns は null で出す: %v", signOut["returns"])
+		if r, ok := signOut["returns"]; ok {
+			t.Errorf("void の op に returns のキーを出さない: %v", r)
 		}
 		greet := jsonDecl(t, web, "web.userPageVm")
-		if b, ok := greet["body"]; !ok || b != nil {
-			t.Errorf("葉の op の body は null で出す: %v", greet["body"])
+		if b, ok := greet["body"]; ok {
+			t.Errorf("葉の op に body のキーを出さない: %v", b)
 		}
 		if _, ok := greet["description"]; ok {
 			t.Errorf("説明のない宣言に description のキーを出さない: %v", greet["description"])

@@ -21,7 +21,7 @@ TypeScript 風の記法で書く。`?` は省略可（JSON での扱いは「JSO
 
 ```ts
 interface Program {
-  version: "0.27";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
+  version: "0.28";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
   namespaces: Namespace[];        // グローバルは name "" の Namespace として先頭に置く
   binds: Bind[];
 }
@@ -76,7 +76,7 @@ type Type =
                                                                      // Classify.subject.type、CaseKind.subject（`case of never`）にだけ現れる
 ```
 
-- `void` は型ではなく、`Op.returns` が `null` であること。
+- `void` は型ではなく、`Op.returns` がないこと。
 - `never` は、値が一つもない型（意味と、書ける所は `docs/types.md`「型の種類」の「never」）。IR で現れるのは、`Op.returns`、対象のない分類の対象（`Classify.subject.type`）、デコレータの宣言の `CaseKind.subject` だけ。ほかの位置（フィールド、引数、`as` など）には現れない。`override f: never;` は、型として載らず、`Model.extends.removed` になる。
 - 形の語（`list<T>` / `nullable<T>` / `single<T>`）は IR にない。`array(T)` / `optional(T)` / T になる（「正規化」）。
 - その場で書いた model（`{ ... }`）は IR にはない（「正規化」）。
@@ -177,7 +177,7 @@ interface RowTransition {         // 効果の後、受け取った行が、ど�
 interface Read extends DeclBase {
   kind: "read";
   params: OpParam[];              // 読むときに受け取る値（`read fn r(email: Email): User? reads users;`）。なければ []
-  returns: Type;                  // 結果の型。null にも never にもならない
+  returns: Type;                  // 結果の型。いつもあり、never にはならない
   state: string;                  // 読む基底の状態の FQN。宛先は一つだけ（docs/check.md「read の宛先」）
 }
 ```
@@ -284,7 +284,7 @@ interface Op extends DeclBase {
   kind: "op";
   exported: boolean;              // `export` が付いているか（docs/check.md「export」）
   params: OpParam[];
-  returns: Type | null;           // null は void。決して返さない op は { kind: "never" }
+  returns?: Type;                 // ないのは void。決して返さない op は { kind: "never" }
   effects: EffectRef[];           // 節に書かれた effects（書かれた順。ユニオンは展開済み）。書いていなければ []。
                                   // 書けるのは配線の op だけ（葉は STATE-5）。本体が行う効果は、body の呼び出しと signature にある。
                                   // デコレータが運ぶものは含まない
@@ -294,7 +294,7 @@ interface Op extends DeclBase {
     effects: EffectRef[];         // ユニオンは展開済み。同じ順。なければ []
   };                              // 葉の op が状態に触れるのは、この分だけ（docs/check.md「葉の op」）。配線の op にも運ばれ、どちらも signature に入る
   throws: ThrowsClause[];         // 書かれた throws
-  body: Wiring | null;            // null は葉
+  body?: Wiring;                  // ないのは葉
   signature: Signature;           // 計算結果。自分の名前空間から見た関数の型（docs/check.md「計算」）
 }
 
@@ -487,7 +487,7 @@ interface Bind {
 |---|---|
 | `namespace a.b { }` と `namespace a { namespace b { } }`、複数回の `namespace a { }` | `name: "a.b"` の一つの `Namespace`。`decls` は出現順に連結 |
 | 修飾なしの参照 | FQN |
-| 戻り値の型の省略 | `returns: null` |
+| 戻り値の型の省略 | `returns` がない |
 | `T??` | `T?`（`optional` は入れ子にしない） |
 | `list<T>` / `nullable<T>` / `single<T>`（どの型の位置でも） | `array(T)` / `optional(T)` / T（`docs/types.md`「形の書き方」）。`nullable<T?>` と `single<T?>` は `optional(T)` |
 | `state s: T;`（形の語でも、`?` / `[]` でも） | `type` に正規化した型を置き、`shape` と `element` をそこから決める |
@@ -536,7 +536,7 @@ interface Bind {
 
 ```ts
 interface View {
-  version: "0.27"; 
+  version: "0.28"; 
   viewer: string;                 // 見る側の名前空間の FQN
   config: NamespaceConfig;        // この View の単位での viewer の設定
   files: string[];                // この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル
@@ -626,7 +626,7 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 
 ```ts
 interface Spec {                  // 出力に依らない部分。要求に、一度だけ
-  version: "0.27";                 // View.version
+  version: "0.28";                 // View.version
   namespaces: Record<string, NamespaceConfig[]>;   // View.namespaces
   program: Program;               // 全体そのまま。合成した model（ViewedSignature.params）は、含まない
 }
@@ -648,14 +648,14 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 ## JSON
 
 - フィールド名はこの文書の通り（lowerCamelCase）。`kind` が判別子。Go の `ir` パッケージの JSON タグはここから写す。
-- 省略可能（`?`）のフィールドは、値がなければキーごと省く。空の列は `[]` で出す（省かない）。`null` を出すのは `Op.returns`（void）と `Op.body`（葉）の二つだけ。
+- 省略可能（`?`）のフィールドは、値がなければキーごと省く。空の列は `[]` で出す（省かない）。`null` は、出さない（決定 D503: `Op.returns` は void なら、`Op.body` は葉なら、ほかの省略可能な項目と同じに、キーごと省く）。読む側は、`null` を、キーがないことと同じに読む。
 - 数値は JSON の number。`duration` は整数（ナノ秒）。`int` は 64 ビットの範囲に収まることを検査 LIT-1（`docs/types.md`「診断」）で保証する。
 - 列の順序はこの文書の「原則」の通りで、同じ入力から同じバイト列になる。`ops` のキーの順序は FQN の辞書順。
 - 版の照合は `docs/plugin-protocol.md`「要求と応答」。
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.27"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 D149）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.28"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 D149）は、0.6 の中にある。
 
 **版が覆うもの**（決定 D435）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
@@ -665,6 +665,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
+| 0.28 | IR の JSON から、`null` をなくした: `Op.returns`（void）と `Op.body`（葉）は、値がなければ、キーごと省く（「JSON」、決定 D503）。行の範囲を、長さ二つの配列（`[159, 161]`）から、名前の付いた項目（`{ "start": 159, "end": 161 }`）にした: `coverage` の応答の `lines` の要素と、テストの対応表の `lines`（`docs/plugin-protocol.md`「coverage」「テストの対応表」、決定 D505）。インデックスの model のキーの名前に、予約語を書けるようにした（`docs/grammar.md`「model」、決定 D510。IR の形は、同じ） |
 | 0.27 | 値を置く位置に、`arm`（`ArmRef`）を足した: `val`、`assign`、`collect`、`return` の文、`Call.args` と `throw` の `args` の要素、`record` の `fields` の要素。union（`arms`）の位置に、アームの型の値を入れた所が、どのアームに入るかを持つ（`docs/types.md`「union に入れる」、決定 D484）。`View` と、やり取りの形は、0.26 と同じ |
 | 0.26 | `Type` に、リテラルの型（`kind: "literal"`）を足した。`CaseTyping.by` に、`literal` を足した（`docs/types.md`「リテラルの型」「型で決まる絞り込み」、決定 D482、D483）。`View` と、やり取りの形は、0.25 と同じ |
 | 0.25 | `Decorator.targets` に、`union`、`classify`、`decorator` を足した: `union` の宣言、`classify` の宣言、デコレータの宣言の `decorators` が、空でなくなりうる（`docs/grammar.md`「decorator の宣言」、決定 D476）。構造は、0.24 と同じ（宣言の `decorators` は、どの種類の宣言も、前から持っている）。`View` とやり取りの形も、同じ |

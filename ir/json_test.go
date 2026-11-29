@@ -560,7 +560,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"version":"0.27","namespaces":[],"binds":[]}`
+	want := `{"version":"0.28","namespaces":[],"binds":[]}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -568,7 +568,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `{"version":"0.27","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}},"files":[],"namespaces":{},"program":{"version":"0.27","namespaces":[],"binds":[]},"entries":[],"ops":{}}`
+	want = `{"version":"0.28","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}},"files":[],"namespaces":{},"program":{"version":"0.28","namespaces":[],"binds":[]},"entries":[],"ops":{}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -579,7 +579,7 @@ func TestEmptySlicesAndOptionals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"kind":"op","name":"f","decorators":[],` + spJSON + `,"exported":false,"params":[],"returns":null,"effects":[],"reads":[],"carried":{"reads":[],"effects":[]},"throws":[],"body":null,` +
+	want := `{"kind":"op","name":"f","decorators":[],` + spJSON + `,"exported":false,"params":[],"effects":[],"reads":[],"carried":{"reads":[],"effects":[]},"throws":[],` +
 		`"signature":{"exceptions":[],"effects":[],"relations":[],"successEffects":[],"reads":[],"pure":false}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
@@ -627,18 +627,15 @@ func TestEmptySlicesAndOptionals(t *testing.T) {
 	}
 }
 
-func TestNoNullExceptReturnsAndBody(t *testing.T) {
+// TestNoNull は、IR の JSON が null を出さないこと（docs/ir.md「JSON」、決定 D503）: void の returns も、葉の body も、キーごと省く。
+func TestNoNull(t *testing.T) {
 	b, err := json.Marshal(sampleView())
 	if err != nil {
 		t.Fatal(err)
 	}
-	var count int
-	for _, key := range []string{`"returns":null`, `"body":null`} {
-		count += strings.Count(string(b), key)
-	}
 	// 値としての null だけを数える（"nullable" の中の null は数えない）。
-	if n := strings.Count(string(b), ":null"); n != count {
-		t.Errorf("found %d nulls, but only %d are returns/body", n, count)
+	if n := strings.Count(string(b), ":null"); n != 0 {
+		t.Errorf("found %d nulls, want none", n)
 	}
 }
 
