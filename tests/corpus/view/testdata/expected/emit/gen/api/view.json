@@ -15521,7 +15521,7 @@
                 "col": 5
               },
               "end": {
-                "line": 190,
+                "line": 198,
                 "col": 6
               }
             },
@@ -15605,7 +15605,7 @@
                 "name": "Latest",
                 "description": {
                   "summary": "`@db.latest(column)`。並べ方: 列 column の新しい順（値の大きい順。瞬間、日付、時刻なら、後のものが先）。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。",
-                  "body": "`@db.latest(column)`。並べ方: 列 column の新しい順（値の大きい順。瞬間、日付、時刻なら、後のものが先）。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。",
+                  "body": "`@db.latest(column)`。並べ方: 列 column の新しい順（値の大きい順。瞬間、日付、時刻なら、後のものが先）。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。\n\ncolumn の値が同じ行は、後から足した行が先。column が値を持たない行（省略可能な列）は、最後。\n\n前の段落の順は、決定 D823 が決めた。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -15615,11 +15615,11 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 137,
+                    "line": 141,
                     "col": 7
                   },
                   "end": {
-                    "line": 137,
+                    "line": 141,
                     "col": 14
                   }
                 }
@@ -15638,11 +15638,11 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 142,
+                    "line": 146,
                     "col": 7
                   },
                   "end": {
-                    "line": 142,
+                    "line": 146,
                     "col": 14
                   }
                 }
@@ -15651,7 +15651,7 @@
                 "name": "Update",
                 "description": {
                   "summary": "`@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。",
-                  "body": "`@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。",
+                  "body": "`@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。\n\nそういう行がなければ、何もしない（誤りにしない。決定 D823）。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -15661,11 +15661,11 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 147,
+                    "line": 153,
                     "col": 7
                   },
                   "end": {
-                    "line": 147,
+                    "line": 153,
                     "col": 14
                   }
                 }
@@ -15674,7 +15674,7 @@
                 "name": "Delete",
                 "description": {
                   "summary": "`@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.Match。",
-                  "body": "`@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.Match。",
+                  "body": "`@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.Match。\n\n条件に合う行がなければ、何もしない（誤りにしない。決定 D823）。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -15684,11 +15684,11 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 152,
+                    "line": 160,
                     "col": 7
                   },
                   "end": {
-                    "line": 152,
+                    "line": 160,
                     "col": 14
                   }
                 }
@@ -15707,11 +15707,11 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 159,
+                    "line": 167,
                     "col": 7
                   },
                   "end": {
-                    "line": 159,
+                    "line": 167,
                     "col": 16
                   }
                 }
@@ -15730,11 +15730,11 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 176,
+                    "line": 184,
                     "col": 7
                   },
                   "end": {
-                    "line": 176,
+                    "line": 184,
                     "col": 13
                   }
                 }
@@ -15753,11 +15753,11 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 189,
+                    "line": 197,
                     "col": 7
                   },
                   "end": {
-                    "line": 189,
+                    "line": 197,
                     "col": 14
                   }
                 }
