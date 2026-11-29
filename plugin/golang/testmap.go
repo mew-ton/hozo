@@ -19,13 +19,13 @@ import (
 // `/` でつないだもの。Lines は、その場の関数の本体の、`{` の次の行から `}` の前の行まで。
 // 名前が文字列のリテラルでない、中身がその場の関数でない、本体が空（`{` の次の行が `}` の行より後ろ）の t.Run があれば
 // error（生成器の不具合）。t.Run を一つも持たないソースは、空の列。
-func TestMap(path, src string) ([]plugin.TestEntry, error) {
+func TestMap(path, src string) ([]plugin.RequiredTest, error) {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, path, src, parser.SkipObjectResolution)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	var out []plugin.TestEntry
+	var out []plugin.RequiredTest
 	for _, d := range file.Decls {
 		fn, ok := d.(*ast.FuncDecl)
 		if !ok || fn.Body == nil {
@@ -97,7 +97,7 @@ func isTestRun(call *ast.CallExpr) bool {
 }
 
 // collectTests は、runs を辿り、子を持たない t.Run を、テストとして out に足す。
-func collectTests(fset *token.FileSet, path string, outer []string, runs []testRun, out *[]plugin.TestEntry) error {
+func collectTests(fset *token.FileSet, path string, outer []string, runs []testRun, out *[]plugin.RequiredTest) error {
 	for _, r := range runs {
 		names := append(append([]string{}, outer...), r.name)
 		children, err := testRuns(fset, r.body)
@@ -114,7 +114,7 @@ func collectTests(fset *token.FileSet, path string, outer []string, runs []testR
 		if first > last {
 			return fmt.Errorf("%d 行目の t.Run（%s）の本体が、空か、一行に書かれている", first-1, strings.Join(names, "/"))
 		}
-		*out = append(*out, plugin.TestEntry{Name: strings.Join(names, "/"), File: path, Lines: plugin.LineRange{Start: first, End: last}})
+		*out = append(*out, plugin.RequiredTest{Name: strings.Join(names, "/"), File: path, Lines: plugin.LineRange{Start: int64(first), End: int64(last)}})
 	}
 	return nil
 }
@@ -177,10 +177,10 @@ func coverLine(line string) (name string, block plugin.LineRange, count int, ok 
 	if !found {
 		return "", block, 0, false
 	}
-	var okStart, okEnd bool
-	block.Start, okStart = coverPosLine(start)
-	block.End, okEnd = coverPosLine(end)
-	if !okStart || !okEnd || block.Start > block.End {
+	first, okStart := coverPosLine(start)
+	last, okEnd := coverPosLine(end)
+	block.Start, block.End = int64(first), int64(last)
+	if !okStart || !okEnd || first > last {
 		return "", block, 0, false
 	}
 	return name, block, count, true
@@ -213,10 +213,10 @@ func (p *CoverProfile) Lines(name string) (lines []plugin.LineRange, measured bo
 		}
 	}
 	sort.Slice(lines, func(i, j int) bool {
-		if lines[i].Start != lines[j].Start {
-			return lines[i].Start < lines[j].Start
+		if int(lines[i].Start) != int(lines[j].Start) {
+			return int(lines[i].Start) < int(lines[j].Start)
 		}
-		return lines[i].End < lines[j].End
+		return int(lines[i].End) < int(lines[j].End)
 	})
 	return lines, true
 }

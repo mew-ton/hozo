@@ -25,11 +25,11 @@ import (
 // 合った後に呼ぶ側が確かめる。
 
 // checkShape は終了コード 0 の標準出力 data が、resp の型の応答の形をしているかを確かめる。
-// resp が *sdk.EmitBatchResponse なら emit、*sdk.CoverageResponse なら coverage、*sdk.ReadResponse なら read の応答。ほかの型は確かめない
+// resp が *sdk.EmitResponse なら emit、*sdk.CoverageResponse なら coverage、*sdk.ReadResponse なら read の応答。ほかの型は確かめない
 // （import の応答の形は docs/plugin-protocol.md「import」が段階 6 で決める）。
 func checkShape(data []byte, resp any) error {
 	switch resp.(type) {
-	case *sdk.EmitBatchResponse:
+	case *sdk.EmitResponse:
 		return emitShape(data)
 	case *sdk.CoverageResponse:
 		return coverageShape(data)

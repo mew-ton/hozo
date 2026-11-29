@@ -301,12 +301,12 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 		return nil
 	}
 	var out []plugin.Diagnostic
-	seen := map[plugin.Diagnostic]bool{}
+	seen := map[[3]string]bool{}
 	add := func(at string, problems []Problem) {
 		for _, x := range problems {
-			d := plugin.Diagnostic{Code: x.Code, At: at, Message: x.Message}
-			if !seen[d] {
-				seen[d] = true
+			d := plugin.Diagnostic{Code: x.Code, At: ir.Opt(at), Message: x.Message}
+			if k := plugin.DiagnosticKey(d); !seen[k] {
+				seen[k] = true
 				out = append(out, d)
 			}
 		}

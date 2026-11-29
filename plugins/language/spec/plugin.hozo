@@ -1,8 +1,10 @@
 // プラグインとのやり取り（決定 D468、D831）。名前空間 language.plugin。語彙のプラグイン language が、マニフェストの vocabulary で配る:
 // プラグインを呼ぶ側（hozoc）と、プラグインが、同じ口の形を知るための、置き場。
-// **今は、まだ、写し。持ち主は、文書（docs/plugin-protocol.md）と、Go の型（plugin/plugin.go、internal/plugin/manifest.go）。**
-// 食い違えば、文書が正しい。持ち主を、ここに移すのは、ここから、Go の型と JSON Schema を、生成するようになったとき（決定 D489、D826）。
-// 今は、どの単位の対象でもない。
+// **要求と応答の形と、頼みごとの口の持ち主は、ここ。** Go の型（plugin/types/）と口（plugin/ops.go の Leaves）は、ここから、基底 go が
+// 出す（ルートの hozo.toml の五つ目の単位。決定 D826、D831、D837）。手で書いた SDK（plugin/plugin.go の Handler と Run）は、その口を
+// 満たす。docs/plugin-protocol.md は、意味（起動、終了コード、版の合わせ方、項目ごとの決まり）の持ち主で、そこにある形の書き方は、
+// ここの写し（食い違えば、ここが正しい）。
+// マニフェスト（Manifest など）だけは、まだ、写し: 読んでいるのは、手で書いた internal/plugin/manifest.go（穴 19）。
 //
 // spec/cli.hozo の hozo.compiler にも、やり取りの、仮の model がある（Plugin、EmitRequest、EmitOutput、PluginWarning、PluginError、
 // TranspilerResult、OutputResult、EmitResponse、空の Spec と OutputView、例外 Crashed と MalformedOutput）。hozoc の葉の op runEmit の

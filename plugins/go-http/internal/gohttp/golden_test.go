@@ -391,7 +391,7 @@ func noRoutes(t *testing.T) {
 	if len(files) != 0 || len(diags) != 0 || len(warnings) != 1 {
 		t.Fatalf("files=%v 診断=%+v warnings=%+v, want warning が一つだけ", sortedPaths(files), diags, warnings)
 	}
-	if warnings[0].At != "app" || !strings.Contains(warnings[0].Message, "@http.get") {
+	if ir.Val(warnings[0].At) != "app" || !strings.Contains(warnings[0].Message, "@http.get") {
 		t.Errorf("warning = %+v", warnings[0])
 	}
 	resp, err := Handler{}.Emit(request(loadViews(t, "noroutes")[0], TranspilerName))
@@ -468,7 +468,7 @@ func TestDiagnostics(t *testing.T) {
 				if d.Code != fx.code {
 					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
 				}
-				b.WriteString(d.Code + "\t" + d.At + "\t" + d.Message + "\n")
+				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
 			}
 			compareTree(t, fx.name, map[string]string{"errors.txt": b.String()})
 		})
@@ -490,7 +490,7 @@ func TestDiagnosticPositions(t *testing.T) {
 		_, diags, _ := emitViews(t, newRoot(t), loadViews(t, name))
 		got := map[string]bool{}
 		for _, d := range diags {
-			got[d.At] = true
+			got[ir.Val(d.At)] = true
 		}
 		if len(got) != len(want) {
 			t.Errorf("%s: 位置 = %v, want %v", name, got, want)
@@ -656,7 +656,7 @@ func TestHandler(t *testing.T) {
 	if _, err := h.Emit(request(view, "go-valid")); !errors.Is(err, plugin.ErrUnsupported) {
 		t.Errorf("知らない transpiler の err = %v, want ErrUnsupported", err)
 	}
-	if _, err := h.Emit(&plugin.EmitRequest{Transpiler: TranspilerName}); err == nil {
+	if _, err := h.Emit(&plugin.TranspileRequest{Transpiler: TranspilerName}); err == nil {
 		t.Error("View のない要求で、エラーにならない")
 	}
 	if _, err := h.Import(&plugin.ImportRequest{}); err != plugin.ErrUnsupported {

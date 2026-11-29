@@ -78,8 +78,8 @@ func loadViews(t *testing.T, name string) []*ir.View {
 }
 
 // request は、hozoc が基底 go に送る emit の要求（docs/plugin-protocol.md「emit」）。
-func request(view *ir.View) *plugin.EmitRequest {
-	return &plugin.EmitRequest{Protocol: ir.Version, Direction: "emit", Transpiler: "go", View: view}
+func request(view *ir.View) *plugin.TranspileRequest {
+	return &plugin.TranspileRequest{Protocol: ir.Version, Transpiler: "go", View: view}
 }
 
 // emitViews は、views のそれぞれを root のプロジェクトとして出力し、ファイル（パス → 内容）と、診断を集める。
@@ -116,7 +116,7 @@ func emitFixture(t *testing.T, name string) (root string, files map[string]strin
 	root = newRoot(t)
 	files, diags := emitViews(t, root, loadViews(t, name))
 	for _, d := range diags {
-		t.Errorf("診断 %s（%s）: %s", d.Code, d.At, d.Message)
+		t.Errorf("診断 %s（%s）: %s", d.Code, ir.Val(d.At), d.Message)
 	}
 	if t.Failed() {
 		t.FailNow()
@@ -233,7 +233,7 @@ func goFiles(files map[string]string) map[string]string {
 // scanTestRuns は、Go のソース src（置き場は file）の、いちばん内側の `t.Run(<名前>, func(t *testing.T) {` … `})` を、
 // 字下げだけを頼りに探す（go/parser を使う golang.TestMap とは、別の読み方）: 名前は、外の段から / でつなぎ、行は、
 // 開く行の次の行から、閉じる行の前の行まで（plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」）。
-func scanTestRuns(t *testing.T, file, src string) []plugin.TestEntry {
+func scanTestRuns(t *testing.T, file, src string) []plugin.RequiredTest {
 	t.Helper()
 	type run struct {
 		indent, start int
@@ -241,7 +241,7 @@ func scanTestRuns(t *testing.T, file, src string) []plugin.TestEntry {
 		parent        bool
 	}
 	var stack []run
-	var out []plugin.TestEntry
+	var out []plugin.RequiredTest
 	for i, l := range strings.Split(src, "\n") {
 		body := strings.TrimLeft(l, "\t")
 		indent := len(l) - len(body)
@@ -270,7 +270,7 @@ func scanTestRuns(t *testing.T, file, src string) []plugin.TestEntry {
 			for _, s := range stack {
 				names = append(names, s.name)
 			}
-			out = append(out, plugin.TestEntry{Name: strings.Join(append(names, r.name), "/"), File: file, Lines: plugin.LineRange{Start: r.start + 1, End: i}})
+			out = append(out, plugin.RequiredTest{Name: strings.Join(append(names, r.name), "/"), File: file, Lines: plugin.LineRange{Start: int64(r.start + 1), End: int64(i)}})
 		}
 	}
 	if len(stack) > 0 {
@@ -284,7 +284,7 @@ func scanTestRuns(t *testing.T, file, src string) []plugin.TestEntry {
 // doc.go、leaves.go、classify.go、seams.go: 基底が出す順）の、いちばん内側の t.Run を、行の順に、テスト一つを一行で並べたもの。
 func checkTestMaps(t *testing.T, files map[string]string) {
 	t.Helper()
-	want := map[string][]plugin.TestEntry{} // ディレクトリ → テスト
+	want := map[string][]plugin.RequiredTest{} // ディレクトリ → テスト
 	for _, name := range []string{fileDoc, fileLeaves, fileClassify, fileSeams} {
 		for _, p := range sortedPaths(files) {
 			if isTestMap(p) || path.Base(p) != name || !strings.Contains(files[p], "t.Run(") {

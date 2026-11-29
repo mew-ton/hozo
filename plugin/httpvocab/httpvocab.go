@@ -260,8 +260,8 @@ func (r *Reader) Unions() []*Union { return r.unions }
 func (r *Reader) LiteralModels() []*ir.Model { return r.consts }
 
 func (r *Reader) errorf(code, at, format string, args ...any) {
-	d := plugin.Diagnostic{Code: code, At: at, Message: fmt.Sprintf(format, args...)}
-	key := d.Code + "\x00" + d.At + "\x00" + d.Message
+	d := plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)}
+	key := d.Code + "\x00" + ir.Val(d.At) + "\x00" + d.Message
 	if r.seen[key] {
 		return
 	}

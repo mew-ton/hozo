@@ -25,7 +25,7 @@ var _ plugin.Handler = Handler{}
 
 // Emit は View.viewer の名前空間の出力を作る（plugins/go/spec/go.hozo）。診断（GO-*）があれば Files は空で、Errors にそれを入れる。
 // 要求の transpiler が [TranspilerName] でなければ plugin.ErrUnsupported（code "unsupported"）。
-func (h Handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
+func (h Handler) Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req == nil || req.View == nil {
 		return nil, fmt.Errorf("emit: request has no view")
 	}
@@ -38,9 +38,9 @@ func (h Handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 	}
 	files, errs := Emit(req, stderr)
 	if len(errs) > 0 {
-		return &plugin.EmitResponse{Errors: errs}, nil
+		return &plugin.TranspilerResult{Errors: errs}, nil
 	}
-	return &plugin.EmitResponse{Files: files}, nil
+	return &plugin.TranspilerResult{Files: files}, nil
 }
 
 // Import は実装しない。

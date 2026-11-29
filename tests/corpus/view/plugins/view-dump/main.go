@@ -15,7 +15,7 @@ import (
 
 type handler struct{}
 
-func (handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
+func (handler) Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req.View == nil {
 		return nil, fmt.Errorf("view がない")
 	}
@@ -26,7 +26,7 @@ func (handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &plugin.EmitResponse{
+	return &plugin.TranspilerResult{
 		Files: []plugin.File{{Path: path.Join(req.View.Config.Dir, "view.json"), Content: string(content) + "\n"}},
 	}, nil
 }

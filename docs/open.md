@@ -404,11 +404,13 @@ classify Gathered of Shipment { Complete; Awaiting: not Complete; }
 - 言語サーバー（決定 D825）: 話す範囲と、各機能の中身は、`lsp.md` から、`spec/lsp.hozo` の要求 `hozo.lsp.server.Requirement` のケースへ。満たすのは、`internal/lsp` のテスト。`lsp.md` に残したのは、まだ作っていない機能（「段階 4 の後」）。入口の op と、やり取りの形（`hozo.lsp`、`hozo.operation`、`hozo.editor`）は、写しのまま。
 - 値の JSON の形（決定 D829）: 語彙 `http` の約束（`Wire.ValueJSON`、`Wire.Union`）から、言語の基底への約束 `language.contracts.Base`（`JSON`、`UnionJSON`。語彙のプラグイン `language`）へ。Go で満たしているのは、基底 `go`（決定 D828、D830: 読み書きの中身はパッケージ `runtime`、表は基底の出力。go-http は、それを使う）。
 - IR の構造（決定 D827、D831、D833、D835、D836）: どの型が、どの項目を持つかは、`ir.md` と、手で書いた Go の型から、`plugins/language/spec/ir.hozo` の `language.ir` へ。Go の型（`ir/types.go`）は、そこから、基底 `go` が出す。`ir.md` に残したのは、意味（正規化、JSON の決まり、版）。JSON Schema を作る道具の、手で持つ表（union のアーム、決まった値）は、なくなった。
+- プラグインとのやり取りの形（決定 D837）: 要求と応答の型と、頼みごとの口は、`plugin-protocol.md` と、手で書いた Go の型から、`plugins/language/spec/plugin.hozo` の `language.plugin` へ。Go の型と口（`plugin/types/`、`plugin/ops.go`）は、そこから、基底 `go` が出す。手で書いた SDK（`Handler`、`Run`）は、その口を満たす。
 - 検査の規則と診断（決定 D812）: ID、条件、重さ、欠番は、`spec/diagnostics.hozo` と `spec/diagnostics/` の、名前空間 `hozo.diagnostics` の分類のケース。文書に残したのは、規則の背景と、手続きの全体と、なくした規則の経緯。
 
 残り（持ち主が、まだ文書のもの）:
 
-- `plugin-protocol.md`（`plugins/language/spec/plugin.hozo` は写し）: 移すのは、`.hozo` から、Go の型（パッケージ `plugin`）を生成するようになったとき（決定 D489、D826）。
+- `plugin-protocol.md` の、要求と応答の形の書き方: 形の持ち主は、仕様に移った（上の「プラグインとのやり取りの形」）が、文書に、その写しが残っている。`ir.md` の「構造」と、同じ問い。
+- マニフェスト（`hozo-plugin.toml`）の形: 仕様 `language.plugin` の `Manifest` などは、まだ、写し。読んでいるのは、手で書いた `internal/plugin/manifest.go`（TOML の読み方と、省いたときの値を、仕様で言えない: 穴 19）。
 - `ir.md` の「構造」の書き方: 構造の持ち主は、仕様に移った（上の「IR の構造」）が、文書に、その写しが残っている。写しをなくして、仕様を名指しするだけにするか、読みやすさのために残すかは、決めていない。
 - 言語サーバーの入口の op と、やり取りの形（`spec/lsp.hozo` の `hozo.lsp`、`hozo.operation`、`hozo.editor` は、Go の型 `internal/lsp/protocol` と、`tools.md`「操作」の写し）: 同じ条件。
 - `editors.md`（VS Code 拡張と、TextMate の文法）: 確かめているのは、Node のテスト（`editors/vscode/test/`）。要求とテストを結ぶ口（go-design）は、Go のテストにしか出せない。

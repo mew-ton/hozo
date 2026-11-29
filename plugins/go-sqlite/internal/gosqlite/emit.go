@@ -38,7 +38,7 @@ const (
 // Emit は、要求の View の出力 (U, N) の db.go を作る（plugins/go-sqlite/spec/go-sqlite.hozo）。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
 // 診断があれば、ファイルは返さない。誤り（error）を返すのは、利用者の仕様の誤りではないとき（View が欠けている、生成したコードを
 // 整形できない、型の置き場がない）で、プラグインは終了コード 1 で終わる。
-func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
+func Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
@@ -78,22 +78,22 @@ func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 		}
 		if len(e.errs) == 0 {
 			// ファイルを出さず、warning を一つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Output）
-			return &plugin.EmitResponse{Warnings: []plugin.Warning{{
-				At: view.Viewer, Message: fmt.Sprintf("名前空間 %s に @db.table の付いた状態がないので、%s を出していない", view.Viewer, FileName),
+			return &plugin.TranspilerResult{Warnings: []plugin.Warning{{
+				At: ir.Opt(view.Viewer), Message: fmt.Sprintf("名前空間 %s に @db.table の付いた状態がないので、%s を出していない", view.Viewer, FileName),
 			}}}, nil
 		}
 	}
 	e.collectUnits()
 	e.checkNames()
 	if len(e.errs) > 0 {
-		return &plugin.EmitResponse{Errors: e.errs}, nil
+		return &plugin.TranspilerResult{Errors: e.errs}, nil
 	}
 
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
 			// 基底のオプション module がない。報告するのは基底（GO-8。docs/plugin-go.md「診断」）で、ここは何も出さない
-			return &plugin.EmitResponse{}, nil
+			return &plugin.TranspilerResult{}, nil
 		}
 		return nil, fmt.Errorf("emit: 名前空間 %s の出力先 %q の import パスを求められない: %w", view.Viewer, view.Config.Dir, err)
 	}
@@ -102,7 +102,7 @@ func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &plugin.EmitResponse{Files: []plugin.File{{Path: path.Join(layout.Dir, FileName), Content: content}}}, nil
+	return &plugin.TranspilerResult{Files: []plugin.File{{Path: path.Join(layout.Dir, FileName), Content: content}}}, nil
 }
 
 // emitter は一つの出力 (U, N) の db.go を作る状態。
@@ -133,7 +133,7 @@ type emitter struct {
 }
 
 func (e *emitter) errorf(code, at, format string, args ...any) {
-	e.errs = append(e.errs, plugin.Diagnostic{Code: code, At: at, Message: fmt.Sprintf(format, args...)})
+	e.errs = append(e.errs, plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)})
 }
 
 // prepare は、View から、生成の間ずっと使う表を作る。

@@ -81,8 +81,8 @@ func loadViews(t *testing.T, name string) []*ir.View {
 }
 
 // request は、hozoc がトランスパイラ transpiler に送る emit の要求（docs/plugin-protocol.md「emit」）。
-func request(view *ir.View, transpiler string) *plugin.EmitRequest {
-	return &plugin.EmitRequest{Protocol: ir.Version, Direction: "emit", Transpiler: transpiler, View: view}
+func request(view *ir.View, transpiler string) *plugin.TranspileRequest {
+	return &plugin.TranspileRequest{Protocol: ir.Version, Transpiler: transpiler, View: view}
 }
 
 // listed は、view の単位が、transpilers に go-valid を並べているか（hozoc が go-valid を起動する出力か）。
@@ -129,7 +129,7 @@ func emitFixture(t *testing.T, name string) (root string, files map[string]strin
 	root = newRoot(t)
 	files, diags := emitViews(t, root, loadViews(t, name))
 	for _, d := range diags {
-		t.Errorf("診断 %s（%s）: %s", d.Code, d.At, d.Message)
+		t.Errorf("診断 %s（%s）: %s", d.Code, ir.Val(d.At), d.Message)
 	}
 	if t.Failed() {
 		t.FailNow()

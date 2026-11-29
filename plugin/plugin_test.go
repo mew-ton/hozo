@@ -16,13 +16,13 @@ import (
 
 // fake は各方向を関数で差し替えられる Handler。nil の方向は ErrUnsupported。
 type fake struct {
-	emit   func(*EmitRequest) (*EmitResponse, error)
+	emit   func(*TranspileRequest) (*TranspilerResult, error)
 	imp    func(*ImportRequest) (*ImportResponse, error)
 	cov    func(*CoverageRequest) (*CoverageResponse, error)
 	called string
 }
 
-func (f *fake) Emit(r *EmitRequest) (*EmitResponse, error) {
+func (f *fake) Emit(r *TranspileRequest) (*TranspilerResult, error) {
 	f.called = "emit"
 	if f.emit == nil {
 		return nil, ErrUnsupported
@@ -77,14 +77,14 @@ func emitJSON(outputs ...string) string {
 }
 
 func TestEmit(t *testing.T) {
-	h := &fake{emit: func(r *EmitRequest) (*EmitResponse, error) {
-		if r.Protocol != ir.Version || r.Direction != "emit" || r.Transpiler != "go-cli" {
-			t.Errorf("request header = %q %q %q", r.Protocol, r.Direction, r.Transpiler)
+	h := &fake{emit: func(r *TranspileRequest) (*TranspilerResult, error) {
+		if r.Protocol != ir.Version || r.Transpiler != "go-cli" {
+			t.Errorf("request header = %q %q", r.Protocol, r.Transpiler)
 		}
 		if r.View == nil || r.View.Viewer != "cli" || r.View.Version != ir.Version {
 			t.Errorf("view not decoded: %+v", r.View)
 		}
-		return &EmitResponse{Files: []File{{Path: "cli/cli.go", Content: "package cli\n"}}}, nil
+		return &TranspilerResult{Files: []File{{Path: "cli/cli.go", Content: "package cli\n"}}}, nil
 	}}
 	code, out, errOut := run(t, h, emitJSON(outputJSON("cli", "go-cli")))
 	if code != 0 || errOut != "" {
@@ -120,7 +120,7 @@ func TestRunEmitBatch(t *testing.T) {
 		ir.Version, spec, view("a", synth), view("b", ""), view("b", ""))
 	var calls []string
 	var programs []*ir.Program
-	h := &fake{emit: func(r *EmitRequest) (*EmitResponse, error) {
+	h := &fake{emit: func(r *TranspileRequest) (*TranspilerResult, error) {
 		decls := 0
 		if ns := r.View.Program.Namespace("a"); ns != nil {
 			decls = len(ns.Decls)
@@ -131,9 +131,9 @@ func TestRunEmitBatch(t *testing.T) {
 			t.Errorf("View が、spec と view を合わせたものでない: %+v", r.View)
 		}
 		if r.Transpiler == "cli" && r.View.Viewer == "a" {
-			return &EmitResponse{Errors: []Diagnostic{{Code: "X-1", At: "a.M", Message: "e"}}}, nil
+			return &TranspilerResult{Errors: []Diagnostic{{Code: "X-1", At: ir.Opt("a.M"), Message: "e"}}}, nil
 		}
-		return &EmitResponse{Files: []File{{Path: "gen/" + r.View.Viewer + "/" + r.Transpiler + ".go", Content: "x"}}}, nil
+		return &TranspilerResult{Files: []File{{Path: "gen/" + r.View.Viewer + "/" + r.Transpiler + ".go", Content: "x"}}}, nil
 	}}
 	code, out, errOut := run(t, h, req)
 	if code != 0 || errOut != "" {
@@ -182,12 +182,12 @@ func TestRunIgnoresUnknownFields(t *testing.T) {
 			`"outputs":[{"transpilers":["go"],"view":{"viewer":"a","config":%s,"files":["a.hozo"],"synthesized":[],"entries":[],"ops":{}%s}%s}]}`,
 			ir.Version, extra, ir.Version, config, ir.Version, decl(extra), extra, extra, extra, config, extra, extra)
 	}
-	h := &fake{emit: func(r *EmitRequest) (*EmitResponse, error) {
+	h := &fake{emit: func(r *TranspileRequest) (*TranspilerResult, error) {
 		m, _ := ir.As[ir.Model](r.View.Program.Lookup("a.M"))
 		if m == nil || len(m.Fields) != 1 || m.Fields[0].Name != "id" || r.View.Config.Dir != "gen/a" || len(r.View.Namespaces["a"]) != 1 {
 			return nil, fmt.Errorf("View を読めていない: %+v", r.View)
 		}
-		return &EmitResponse{Files: []File{{Path: "gen/a/" + m.Fields[0].Name + ".go", Content: r.View.Config.Options["go"]["module"].(string)}}}, nil
+		return &TranspilerResult{Files: []File{{Path: "gen/a/" + m.Fields[0].Name + ".go", Content: r.View.Config.Options["go"]["module"].(string)}}}, nil
 	}}
 	code, plain, errOut := run(t, h, request(""))
 	if code != 0 || errOut != "" {
@@ -214,8 +214,8 @@ func TestOptions(t *testing.T) {
 			Max int `json:"max"`
 		} `json:"limits"`
 	}
-	req := func(transpiler string, options ir.TranspilerOptions) *EmitRequest {
-		return &EmitRequest{Transpiler: transpiler, View: &ir.View{Config: ir.NamespaceConfig{Options: options}}}
+	req := func(transpiler string, options ir.TranspilerOptions) *TranspileRequest {
+		return &TranspileRequest{Transpiler: transpiler, View: &ir.View{Config: ir.NamespaceConfig{Options: options}}}
 	}
 	t.Run("書かれたキーを読む", func(t *testing.T) {
 		o := opts{Prefix: "keep"}
@@ -232,7 +232,7 @@ func TestOptions(t *testing.T) {
 	})
 	t.Run("書かれていなければそのまま", func(t *testing.T) {
 		o := opts{Validate: true, Prefix: "p"}
-		for _, r := range []*EmitRequest{req("go-http", nil), req("go-http", ir.TranspilerOptions{"go": {"x": 1}}), {Transpiler: "go-http"}} {
+		for _, r := range []*TranspileRequest{req("go-http", nil), req("go-http", ir.TranspilerOptions{"go": {"x": 1}}), {Transpiler: "go-http"}} {
 			unknown, err := Options(r, &o)
 			if err != nil || len(unknown) != 0 || !o.Validate || o.Prefix != "p" {
 				t.Errorf("unknown = %v, err = %v, options = %+v", unknown, err, o)
@@ -310,10 +310,10 @@ func TestOpsWith(t *testing.T) {
 }
 
 func TestEmitErrorsAndWarnings(t *testing.T) {
-	h := &fake{emit: func(r *EmitRequest) (*EmitResponse, error) {
-		return &EmitResponse{
-			Warnings: []Warning{{At: "hozoc.emit", Message: "w"}},
-			Errors:   []Diagnostic{{Code: "CLI-1", At: "hozoc.check", Message: "e"}},
+	h := &fake{emit: func(r *TranspileRequest) (*TranspilerResult, error) {
+		return &TranspilerResult{
+			Warnings: []Warning{{At: ir.Opt("hozoc.emit"), Message: "w"}},
+			Errors:   []Diagnostic{{Code: "CLI-1", At: ir.Opt("hozoc.check"), Message: "e"}},
 		}, nil
 	}}
 	code, out, _ := run(t, h, emitJSON(outputJSON("hozoc", "go-cli")))
@@ -331,7 +331,7 @@ func TestImport(t *testing.T) {
 		if r.Format != "openapi" || len(r.Files) != 1 || r.Files[0].Path != "openapi.yaml" || r.Files[0].Content != "openapi: 3.0.0" {
 			t.Errorf("request = %+v", r)
 		}
-		return &ImportResponse{IR: &ir.Program{Version: ir.Version}}, nil
+		return &ImportResponse{Ir: ir.Program{Version: ir.Version}}, nil
 	}}
 	code, out, _ := run(t, h, fmt.Sprintf(`{"protocol":%q,"direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":"openapi: 3.0.0"}]}`, ir.Version))
 	if code != 0 {
@@ -351,7 +351,7 @@ func TestImport(t *testing.T) {
 }
 
 func TestProtocolMismatch(t *testing.T) {
-	h := &fake{emit: func(*EmitRequest) (*EmitResponse, error) { return &EmitResponse{}, nil }}
+	h := &fake{emit: func(*TranspileRequest) (*TranspilerResult, error) { return &TranspilerResult{}, nil }}
 	code, out, _ := run(t, h, `{"protocol":"9.9","direction":"emit","view":{}}`)
 	if code != 2 {
 		t.Fatalf("code = %d, want 2", code)
@@ -388,7 +388,7 @@ func TestRequestHead(t *testing.T) {
 	for _, c := range table.Cases {
 		t.Run(c.Name, func(t *testing.T) {
 			h := &fake{
-				emit: func(*EmitRequest) (*EmitResponse, error) { return &EmitResponse{}, nil },
+				emit: func(*TranspileRequest) (*TranspilerResult, error) { return &TranspilerResult{}, nil },
 				imp:  func(*ImportRequest) (*ImportResponse, error) { return &ImportResponse{}, nil },
 				cov:  func(*CoverageRequest) (*CoverageResponse, error) { return &CoverageResponse{}, nil },
 			}
@@ -450,7 +450,7 @@ func TestCoverage(t *testing.T) {
 
 // テストの対応表のファイル（docs/plugin-protocol.md「テストの対応表」、plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」の並びと字下げ）。
 func TestTestMapFile(t *testing.T) {
-	f := TestMapFile("gen/server/servertest", "go-http", []TestEntry{
+	f := TestMapFile("gen/server/servertest", "go-http", []RequiredTest{
 		{Name: "server.login/OK", File: "gen/server/servertest/http.go", Lines: LineRange{Start: 216, End: 222}},
 		{Name: `server.search/OK/GET /search?q=<a>&"b"`, File: "gen/server/servertest/http.go", Lines: LineRange{Start: 230, End: 230}},
 	})
@@ -519,7 +519,7 @@ func TestUnsupportedDirection(t *testing.T) {
 
 // 知らないトランスパイラは、ErrUnsupported を包んで返す（docs/plugin-protocol.md「要求と応答」）。包んだ文がメッセージになる。
 func TestWrappedErrUnsupported(t *testing.T) {
-	h := &fake{emit: func(r *EmitRequest) (*EmitResponse, error) {
+	h := &fake{emit: func(r *TranspileRequest) (*TranspilerResult, error) {
 		return nil, fmt.Errorf("transpiler %q: %w", r.Transpiler, ErrUnsupported)
 	}}
 	code, out, _ := run(t, h, emitJSON(outputJSON("a", "nope")))
@@ -544,7 +544,7 @@ func TestUnknownDirection(t *testing.T) {
 }
 
 func TestHandlerError(t *testing.T) {
-	h := &fake{emit: func(*EmitRequest) (*EmitResponse, error) { return nil, errors.New("boom") }}
+	h := &fake{emit: func(*TranspileRequest) (*TranspilerResult, error) { return nil, errors.New("boom") }}
 	code, out, errOut := run(t, h, emitJSON(outputJSON("a", "go")))
 	if code != 1 {
 		t.Fatalf("code = %d, want 1", code)
@@ -560,7 +560,7 @@ func TestHandlerError(t *testing.T) {
 func TestMalformedRequest(t *testing.T) {
 	for name, input := range map[string]string{"not json": "{", "empty": "", "wrong type": fmt.Sprintf(`{"protocol":%q,"direction":"emit","spec":5}`, ir.Version)} {
 		t.Run(name, func(t *testing.T) {
-			h := &fake{emit: func(*EmitRequest) (*EmitResponse, error) { return &EmitResponse{}, nil }}
+			h := &fake{emit: func(*TranspileRequest) (*TranspilerResult, error) { return &TranspilerResult{}, nil }}
 			code, out, errOut := run(t, h, input)
 			if code != 1 || out != "" || errOut == "" {
 				t.Errorf("code = %d, stdout = %q, stderr = %q", code, out, errOut)
@@ -574,7 +574,7 @@ type failWriter struct{}
 func (failWriter) Write([]byte) (int, error) { return 0, errors.New("closed") }
 
 func TestWriteFailure(t *testing.T) {
-	h := &fake{emit: func(*EmitRequest) (*EmitResponse, error) { return &EmitResponse{}, nil }}
+	h := &fake{emit: func(*TranspileRequest) (*TranspilerResult, error) { return &TranspilerResult{}, nil }}
 	var e bytes.Buffer
 	code := Run(h, strings.NewReader(emitJSON(outputJSON("a", "go"))), failWriter{}, &e)
 	if code != 1 || !strings.Contains(e.String(), "closed") {
@@ -583,12 +583,22 @@ func TestWriteFailure(t *testing.T) {
 }
 
 func TestNoHTMLEscape(t *testing.T) {
-	h := &fake{emit: func(*EmitRequest) (*EmitResponse, error) {
-		return &EmitResponse{Files: []File{{Path: "a.go", Content: "a < b && c > d"}}}, nil
+	h := &fake{emit: func(*TranspileRequest) (*TranspilerResult, error) {
+		return &TranspilerResult{Files: []File{{Path: "a.go", Content: "a < b && c > d"}}}, nil
 	}}
 	_, out, _ := run(t, h, emitJSON(outputJSON("a", "go")))
 	if !strings.Contains(out, `"a < b && c > d"`) {
 		t.Errorf("content must not be HTML-escaped: %s", out)
+	}
+	// 文字として書かれた「\u003c」（バックスラッシュと u003c）は、そのまま: 読み戻して、同じ文字列になる
+	literal := `x \u003c y \\ z "q" <`
+	h = &fake{emit: func(*TranspileRequest) (*TranspilerResult, error) {
+		return &TranspilerResult{Files: []File{{Path: "a.go", Content: literal}}}, nil
+	}}
+	_, out, _ = run(t, h, emitJSON(outputJSON("a", "go")))
+	got, err := SingleResult([]byte(out))
+	if err != nil || len(got.Files) != 1 || got.Files[0].Content != literal {
+		t.Errorf("content が、読み戻して変わった: %v %+v\n%s", err, got, out)
 	}
 }
 
@@ -609,12 +619,12 @@ func (f *readFake) Read(r *ReadRequest) (*ReadResponse, error) {
 func TestRunRead(t *testing.T) {
 	input := fmt.Sprintf(`{"protocol":%q,"direction":"read","spec":%s,"later":1}`, ir.Version, specJSON())
 	// 診断を返す
-	f := &readFake{resp: &ReadResponse{Errors: []Diagnostic{{Code: "VOC-1", At: "a.f", Message: "bad"}}}}
+	f := &readFake{resp: &ReadResponse{Errors: []Diagnostic{{Code: "VOC-1", At: ir.Opt("a.f"), Message: "bad"}}}}
 	code, out, errOut := run(t, ReadOnly(f), input)
 	if code != 0 {
 		t.Fatalf("code = %d, stderr = %s", code, errOut)
 	}
-	if f.got == nil || f.got.Spec == nil || f.got.Direction != "read" || f.got.Protocol != ir.Version {
+	if f.got == nil || f.got.Spec.Version != ir.Version || f.got.Protocol != ir.Version {
 		t.Fatalf("Read が受け取った要求 = %+v", f.got)
 	}
 	if want := `{"errors":[{"code":"VOC-1","at":"a.f","message":"bad"}],"warnings":[]}` + "\n"; out != want {

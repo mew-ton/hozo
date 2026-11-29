@@ -36,3 +36,11 @@ requirements = ["hozo.lsp.server.Requirement"]
 namespace   = "language.ir"
 transpilers = ["go"]
 out         = "ir"
+
+# 5: プラグインとのやり取りの形（語彙のプラグイン language の、名前空間 language.plugin。plugins/language/spec/plugin.hozo）。plugin パッケージの
+# 要求と応答の型（types/）と、頼みごとの口（ops.go の Leaves）は、ここから出す。同じ置き場の、ほかのファイルは、手で書いた SDK
+# （プラグインが書く口 Handler と、Run）
+[[emit]]
+namespace   = "language.plugin"
+transpilers = ["go"]
+out         = "plugin"

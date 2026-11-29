@@ -125,8 +125,8 @@ func ours(t *testing.T, views []*ir.View) []*ir.View {
 }
 
 // request は、hozoc が go-ratelimit に送る emit の要求（docs/plugin-protocol.md「emit」）。
-func request(view *ir.View) *plugin.EmitRequest {
-	return &plugin.EmitRequest{Protocol: ir.Version, Direction: "emit", Transpiler: TranspilerName, View: view}
+func request(view *ir.View) *plugin.TranspileRequest {
+	return &plugin.TranspileRequest{Protocol: ir.Version, Transpiler: TranspilerName, View: view}
 }
 
 // emitViews は、views のそれぞれを root のプロジェクトとして出力し、ファイル（パス → 内容）と診断を集める。warning は返さないはず。
@@ -302,7 +302,7 @@ func writeProject(t *testing.T, root, name string, files map[string]string) {
 	t.Helper()
 	bin := basePlugin(t)
 	for _, v := range loadViews(t, name) {
-		req, err := ir.Marshal((&plugin.EmitRequest{Protocol: ir.Version, Direction: "emit", Transpiler: v.Config.Base, View: v}).Batch())
+		req, err := ir.Marshal((&plugin.TranspileRequest{Protocol: ir.Version, Transpiler: v.Config.Base, View: v}).Batch())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -342,7 +342,7 @@ func TestGolden(t *testing.T) {
 	views := ours(t, loadViews(t, "seams"))
 	files, diags := emitViews(t, root, views)
 	for _, d := range diags {
-		t.Errorf("診断 %s（%s）: %s", d.Code, d.At, d.Message)
+		t.Errorf("診断 %s（%s）: %s", d.Code, ir.Val(d.At), d.Message)
 	}
 	if got, want := sortedPaths(files), []string{"gen/mixed/ratelimit.go", "gen/shop/ratelimit.go"}; fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("出力したファイルが %v（期待は %v。対象のない plain には出さない）", got, want)
@@ -416,7 +416,7 @@ func TestDiagnostics(t *testing.T) {
 				if d.Code != fx.code {
 					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
 				}
-				b.WriteString(d.Code + "\t" + d.At + "\t" + d.Message + "\n")
+				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
 			}
 			compareTree(t, fx.name, map[string]string{"errors.txt": b.String()})
 		})

@@ -8,19 +8,8 @@ import (
 	"strings"
 )
 
-// TestMap はテストの対応表（docs/plugin-protocol.md「テストの対応表」）: テストを受け取る口を出すトランスパイラが、
-// emit の応答の files に足す JSON の中身。
-type TestMap struct {
-	Tests []TestEntry `json:"tests"`
-}
-
-// TestEntry は対応表のテスト一つ。Name はテストの名前（ラベル）、File はそのテストの行を持つファイル（プロジェクトの
-// ルートからの相対パス）、Lines はそのテストの行の範囲。
-type TestEntry struct {
-	Name  string    `json:"name"`
-	File  string    `json:"file"`
-	Lines LineRange `json:"lines"`
-}
+// テストの対応表（docs/plugin-protocol.md「テストの対応表」）の型（TestMap、RequiredTest）は、仕様から生成したもの（types/）。
+// ここは、ファイルの名前と、中身の書き方。
 
 // testMapPrefix と testMapSuffix は、対応表のファイルの名前の、トランスパイラの名前の前と後ろ。
 const (
@@ -42,7 +31,7 @@ func TestMapTranspiler(p string) (string, bool) {
 
 // TestMapFile は、dir の下に置く、トランスパイラ transpiler の対応表のファイル。テスト一つを一行に書く
 // （並びと字下げは plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」）。tests は空でないこと（口を出さない応答は、対応表を出さない）。
-func TestMapFile(dir, transpiler string, tests []TestEntry) File {
+func TestMapFile(dir, transpiler string, tests []RequiredTest) File {
 	var b bytes.Buffer
 	b.WriteString("{\n  \"tests\": [\n")
 	for i, t := range tests {

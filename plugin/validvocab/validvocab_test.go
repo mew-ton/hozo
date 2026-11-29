@@ -118,7 +118,7 @@ func TestDiagnostics(t *testing.T) {
 				if d.Code != fx.code {
 					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
 				}
-				b.WriteString(d.Code + "\t" + d.At + "\t" + d.Message + "\n")
+				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
 			}
 			path := filepath.Join("testdata", fx.name, "expected", "errors.txt")
 			want, err := os.ReadFile(path)
@@ -249,7 +249,7 @@ func TestDiagnosticPositions(t *testing.T) {
 		got := map[string]bool{}
 		var diags []plugin.Diagnostic = Check(&loadSpec(t, name).Program)
 		for _, d := range diags {
-			got[d.At] = true
+			got[ir.Val(d.At)] = true
 		}
 		if len(got) != len(want) {
 			t.Errorf("%s: 位置 = %v, want %v", name, got, want)

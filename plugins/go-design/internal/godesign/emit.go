@@ -51,7 +51,7 @@ type Output struct {
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。フローも、要求もなければ、ファイルを
 // 出さず warning を一つ返す。どこからも指されていない要求ごとに、warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
-func Emit(req *plugin.EmitRequest) (*Output, error) {
+func Emit(req *plugin.TranspileRequest) (*Output, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
@@ -84,7 +84,7 @@ func Emit(req *plugin.EmitRequest) (*Output, error) {
 		return &Output{Errors: g.errs}, nil
 	}
 	if len(flows) == 0 && len(classes) == 0 {
-		return &Output{Warnings: []plugin.Warning{{At: view.Viewer,
+		return &Output{Warnings: []plugin.Warning{{At: ir.Opt(view.Viewer),
 			Message: fmt.Sprintf("名前空間 %s の単位の対象に @%s の付いた op がなく、[emit.options.%s] の requirements も空なので、%s を出さない",
 				view.Viewer, businessFlow, TranspilerName, FileName)}}}, nil
 	}
@@ -92,7 +92,7 @@ func Emit(req *plugin.EmitRequest) (*Output, error) {
 	for _, c := range classes {
 		for i := range c.cases {
 			if k := &c.cases[i]; len(k.designs) == 0 {
-				warnings = append(warnings, plugin.Warning{At: c.decl.Name,
+				warnings = append(warnings, plugin.Warning{At: ir.Opt(c.decl.Name),
 					Message: fmt.Sprintf("要求 %s は、どこからも指されていない（@%s で指す設計がない）", k.label, prdRef)})
 			}
 		}
@@ -127,8 +127,8 @@ type generator struct {
 }
 
 func (g *generator) errorf(code, at, format string, args ...any) {
-	d := plugin.Diagnostic{Code: code, At: at, Message: fmt.Sprintf(format, args...)}
-	key := d.Code + "\x00" + d.At + "\x00" + d.Message
+	d := plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)}
+	key := d.Code + "\x00" + ir.Val(d.At) + "\x00" + d.Message
 	if g.seen == nil {
 		g.seen = map[string]bool{}
 	}
@@ -274,7 +274,7 @@ type requirement struct {
 
 // requirementClasses は、オプション requirements を読み、要求の分類と、そのケースと、指している設計を返す
 // （plugins/go-design/spec/go-design.hozo の Requirement.RequirementPort）。GODESIGN-5 を集める。
-func (g *generator) requirementClasses(req *plugin.EmitRequest) []class {
+func (g *generator) requirementClasses(req *plugin.TranspileRequest) []class {
 	var opts options
 	index := int(g.view.Config.Index)
 	unknown, err := plugin.Options(req, &opts)

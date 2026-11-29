@@ -115,7 +115,7 @@ var runMu sync.Mutex
 // 決まった値の時計と乱数だけ: ファイル、ネットワーク、環境変数、引数は、渡さない。
 //
 // 終了コードと返すエラー: 0 で JSON が読め、形が合えば nil。0 で JSON でない・形が違えば *MalformedOutputError
-// （形を確かめるのは、resp が *sdk.EmitBatchResponse か *sdk.CoverageResponse のとき。docs/plugin-protocol.md「応答の形」。shape.go）。
+// （形を確かめるのは、resp が *sdk.EmitResponse か *sdk.CoverageResponse のとき。docs/plugin-protocol.md「応答の形」。shape.go）。
 // 2 で { "error": { "code": "protocol" | "unsupported" } } なら *PluginError。2 でそれ以外なら *MalformedOutputError。
 // ほかの終了コードと、WASM の罠と、起動の失敗（ファイルがない、WASM として読めない）は *CrashedError。
 // Context で止めたときは、Context の誤り。

@@ -342,7 +342,7 @@ func warnNothing(t *testing.T) {
 		t.Fatalf("empty: files=%v 診断=%+v warnings=%+v, want warning が二つだけ", sortedPaths(files), diags, warnings)
 	}
 	for i, at := range []string{"app", "other"} {
-		if warnings[i].At != at || !strings.Contains(warnings[i].Message, "@prd.business.flow") || !strings.Contains(warnings[i].Message, "requirements") {
+		if ir.Val(warnings[i].At) != at || !strings.Contains(warnings[i].Message, "@prd.business.flow") || !strings.Contains(warnings[i].Message, "requirements") {
 			t.Errorf("empty: warning = %+v", warnings[i])
 		}
 	}
@@ -363,7 +363,7 @@ func warnUnreferenced(t *testing.T) {
 		t.Fatalf("flows: 診断=%+v warnings=%+v, want warning が二つだけ（design.Req を並べた、flows と reqonly の単位）", diags, warnings)
 	}
 	for _, w := range warnings {
-		if w.At != "design.Req" || !strings.Contains(w.Message, "design.Req.r3") {
+		if ir.Val(w.At) != "design.Req" || !strings.Contains(w.Message, "design.Req.r3") {
 			t.Errorf("flows: warning = %+v", w)
 		}
 	}
@@ -414,7 +414,7 @@ func TestDiagnostics(t *testing.T) {
 				if d.Code != fx.code {
 					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
 				}
-				b.WriteString(d.Code + "\t" + d.At + "\t" + d.Message + "\n")
+				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
 			}
 			compareTree(t, fx.name, map[string]string{"errors.txt": b.String()})
 		})
@@ -441,7 +441,7 @@ func TestDiagnosticPositions(t *testing.T) {
 		_, diags, _ := emitViews(t, newRoot(t), loadViews(t, name))
 		got := map[string]int{}
 		for _, d := range diags {
-			got[d.At]++
+			got[ir.Val(d.At)]++
 		}
 		if len(got) != len(want) {
 			t.Errorf("%s: 位置 = %v, want %v", name, got, want)
@@ -459,7 +459,7 @@ func TestDiagnosticPositions(t *testing.T) {
 func TestFlowShapeMessages(t *testing.T) {
 	_, diags, _ := emitViews(t, newRoot(t), loadViews(t, "godesign2"))
 	for _, d := range diags {
-		switch d.At {
+		switch ir.Val(d.At) {
 		case "flows.leaf":
 			if !strings.Contains(d.Message, "本体を持たない") {
 				t.Errorf("flows.leaf: %s", d.Message)
@@ -477,7 +477,7 @@ func TestFlowShapeMessages(t *testing.T) {
 func TestTestDir(t *testing.T) {
 	views := loadViews(t, "godesign7")
 	_, diags, _ := emitViews(t, newRoot(t), views)
-	if len(diags) != 2 || diags[0].Code != codeTestDir || diags[0].At != "n.first" || diags[1].At != "design.Req" {
+	if len(diags) != 2 || diags[0].Code != codeTestDir || ir.Val(diags[0].At) != "n.first" || ir.Val(diags[1].At) != "design.Req" {
 		t.Errorf("診断 = %+v, want n.first と design.Req の GODESIGN-7（m は、基底が GO-4 を返す）", diags)
 	}
 	if _, diags, _ = emitViews(t, "", noModule(views)); len(diags) != 0 {
@@ -587,7 +587,7 @@ func TestHandler(t *testing.T) {
 	if _, err := h.Emit(request(view, "go-http")); !errors.Is(err, plugin.ErrUnsupported) {
 		t.Errorf("知らない transpiler の err = %v, want ErrUnsupported", err)
 	}
-	if _, err := h.Emit(&plugin.EmitRequest{Transpiler: TranspilerName}); err == nil {
+	if _, err := h.Emit(&plugin.TranspileRequest{Transpiler: TranspilerName}); err == nil {
 		t.Error("View のない要求で、エラーにならない")
 	}
 	if _, err := h.Import(&plugin.ImportRequest{}); err != plugin.ErrUnsupported {

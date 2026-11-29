@@ -177,7 +177,7 @@ func TestDiagnostics(t *testing.T) {
 				if d.Code != fx.code {
 					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
 				}
-				b.WriteString(d.Code + "\t" + d.At + "\t" + d.Message + "\n")
+				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
 			}
 			compareTree(t, fx.name, map[string]string{"errors.txt": b.String()})
 		})
@@ -217,7 +217,7 @@ func TestNoModule(t *testing.T) {
 			v.Config.Options[TranspilerName] = map[string]any{"module": value}
 		}
 		files, diags := emitViews(t, "", []*ir.View{v})
-		if len(files) != 0 || len(diags) != 1 || diags[0].Code != "GO-8" || diags[0].At != "" {
+		if len(files) != 0 || len(diags) != 1 || diags[0].Code != "GO-8" || diags[0].At != nil {
 			t.Fatalf("%s: files=%d 診断 = %+v, want GO-8 が一つ（位置なし）", name, len(files), diags)
 		}
 		if !strings.Contains(diags[0].Message, "[options.go]") || !strings.Contains(diags[0].Message, "module") {

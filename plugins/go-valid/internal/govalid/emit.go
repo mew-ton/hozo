@@ -33,7 +33,7 @@ const method = "Validate"
 // Emit は、要求の View の出力 (U, N) の validate.go を作る（plugins/go-valid/spec/go-valid.hozo の Requirement.Output）。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。`Validate` を持つ型が N に一つもなければ、何も返さない。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
-func Emit(req *plugin.EmitRequest) ([]plugin.File, []plugin.Diagnostic, error) {
+func Emit(req *plugin.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		return nil, nil, fmt.Errorf("View に、名前空間 %s の Program がない", viewerOf(view))
@@ -100,8 +100,8 @@ type generator struct {
 }
 
 func (g *generator) errorf(code, at, format string, args ...any) {
-	d := plugin.Diagnostic{Code: code, At: at, Message: fmt.Sprintf(format, args...)}
-	key := d.Code + "\x00" + d.At + "\x00" + d.Message
+	d := plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)}
+	key := d.Code + "\x00" + ir.Val(d.At) + "\x00" + d.Message
 	if g.seen == nil {
 		g.seen = map[string]bool{}
 	}

@@ -301,7 +301,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 				}
 				for _, e := range m.Tests {
 					e.File, _ = pluginPath(e.File, dir)
-					pl.tests = append(pl.tests, plannedTest{Test: testmap.Test{Transpiler: t.Name, TestEntry: e}, mapPath: rel, unit: k.unit, config: view.Config})
+					pl.tests = append(pl.tests, plannedTest{Test: testmap.Test{Transpiler: t.Name, RequiredTest: e}, mapPath: rel, unit: k.unit, config: view.Config})
 				}
 			}
 		}
@@ -331,7 +331,7 @@ func (a *App) RunEmit(ctx context.Context, plugin compiler.Plugin, req compiler.
 	if plugin.Wasm == "" {
 		return compiler.EmitResponse{}, asProc(&hostplugin.CrashedError{Plugin: plugin.Name, ExitCode: -1, Err: errors.New("wasm が空")})
 	}
-	var resp sdk.EmitBatchResponse
+	var resp sdk.EmitResponse
 	if err := (hostplugin.Runner{Stderr: a.Stderr, CacheDir: a.cacheDir}).Run(plugin.Name, string(plugin.Wasm), &req, &resp); err != nil {
 		return compiler.EmitResponse{}, asProc(err)
 	}
@@ -344,10 +344,10 @@ func (a *App) RunEmit(ctx context.Context, plugin compiler.Plugin, req compiler.
 				result.Files = append(result.Files, compiler.OutputFile{Path: compiler.Path(f.Path), Content: f.Content})
 			}
 			for _, w := range r.Warnings {
-				result.Warnings = append(result.Warnings, compiler.PluginWarning{At: w.At, Message: w.Message})
+				result.Warnings = append(result.Warnings, compiler.PluginWarning{At: ir.Val(w.At), Message: w.Message})
 			}
 			for _, e := range r.Errors {
-				result.Errors = append(result.Errors, compiler.PluginError{Code: e.Code, At: e.At, Message: e.Message})
+				result.Errors = append(result.Errors, compiler.PluginError{Code: e.Code, At: ir.Val(e.At), Message: e.Message})
 			}
 			output.Results = append(output.Results, result)
 		}

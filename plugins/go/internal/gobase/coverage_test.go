@@ -34,10 +34,9 @@ func coverageLines(t *testing.T) {
 		"example.com/shop/gen/server/servertest/leaves.go:169.50,173.30 4 0\n" +
 		"example.com/shop/gen/server/servertest/http.go:10.2,12.3 1 0\n" +
 		"example.com/shop/app/leaves.go:1.1,9.2 3 1\n"
-	req := &plugin.CoverageRequest{Protocol: ir.Version, Direction: "coverage",
-		Coverage: plugin.File{Path: "/tmp/cover.out", Content: profile},
-		Files:    []string{"gen/server/servertest/http.go", "gen/server/servertest/leaves.go", "gen/flows/flowstest/design.go"},
-		Outputs:  []ir.NamespaceConfig{coverOutput(1, "gen/server", "example.com/shop"), coverOutput(2, "gen/flows", "example.com/shop")}}
+	req := &plugin.CoverageRequest{Protocol: ir.Version, Coverage: plugin.File{Path: "/tmp/cover.out", Content: profile},
+		Files:   []string{"gen/server/servertest/http.go", "gen/server/servertest/leaves.go", "gen/flows/flowstest/design.go"},
+		Outputs: []ir.NamespaceConfig{coverOutput(1, "gen/server", "example.com/shop"), coverOutput(2, "gen/flows", "example.com/shop")}}
 	got, err := Coverage(req)
 	if err != nil {
 		t.Fatal(err)
@@ -88,8 +87,7 @@ func coverageLines(t *testing.T) {
 func TestCoverageHandler(t *testing.T) {
 	h := Handler{}
 	request := func(content string) string {
-		data, err := ir.Marshal(plugin.CoverageRequest{Protocol: ir.Version, Direction: "coverage",
-			Coverage: plugin.File{Path: "cover.out", Content: content}, Files: []string{"gen/x/xtest/leaves.go"},
+		data, err := ir.Marshal(plugin.CoverageRequest{Protocol: ir.Version, Coverage: plugin.File{Path: "cover.out", Content: content}, Files: []string{"gen/x/xtest/leaves.go"},
 			Outputs: []ir.NamespaceConfig{coverOutput(1, "gen/x", "example.com/shop")}})
 		if err != nil {
 			t.Fatal(err)

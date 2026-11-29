@@ -81,15 +81,11 @@ var overrides = map[string]any{
 	// docs/ir.md「Program」「その名前空間から見た IR」: version はこの文書の版。
 	"Program.version": map[string]any{"const": ir.Version},
 	"View.version":    map[string]any{"const": ir.Version},
-	// docs/plugin-protocol.md「要求と応答」: protocol は docs/ir.md の version と同じ値。
-	"EmitBatch.protocol":        map[string]any{"const": ir.Version},
-	"EmitBatch.direction":       map[string]any{"const": "emit"},
-	"ImportRequest.protocol":    map[string]any{"const": ir.Version},
-	"ImportRequest.direction":   map[string]any{"const": "import"},
-	"CoverageRequest.protocol":  map[string]any{"const": ir.Version},
-	"CoverageRequest.direction": map[string]any{"const": "coverage"},
-	// docs/plugin-protocol.md「応答の形」: emit の errors の severity は、省ける（hozoc は読まない。常に error）。
-	"Diagnostic.severity": map[string]any{"type": "string", "enum": []string{"error", "warning"}},
+	// docs/plugin-protocol.md「要求と応答」: protocol は docs/ir.md の version と同じ値（direction の値は、仕様の、決まった値の項目から出る）。
+	"EmitRequest.protocol":     map[string]any{"const": ir.Version},
+	"ReadRequest.protocol":     map[string]any{"const": ir.Version},
+	"ImportRequest.protocol":   map[string]any{"const": ir.Version},
+	"CoverageRequest.protocol": map[string]any{"const": ir.Version},
 }
 
 // descriptions は $defs の説明。docs の見出しを指す。
@@ -193,18 +189,18 @@ var descriptions = map[string]string{
 	"ViewedSignature":      "viewer から見た op の関数の型（docs/ir.md「その名前空間から見た IR」）。",
 	"Spec":                 "View の、出力に依らない部分（docs/ir.md「まとめた形」の Spec）。emit の要求に、一度だけ入る。",
 	"OutputView":           "View の、出力（単位と名前空間の組）ごとの部分（docs/ir.md「まとめた形」の OutputView）。",
-	"EmitBatch":            "direction \"emit\" の要求（docs/plugin-protocol.md「emit」）。spec は仕様（一度だけ）、outputs はプラグインが受け持つ出力。",
+	"EmitRequest":          "direction \"emit\" の要求（docs/plugin-protocol.md「emit」）。spec は仕様（一度だけ）、outputs はプラグインが受け持つ出力。",
 	"EmitOutput":           "emit の要求の outputs の要素（docs/plugin-protocol.md「emit」）。transpilers は、その出力で頼むトランスパイラの名前。",
-	"EmitBatchResponse":    "\"emit\" の応答（docs/plugin-protocol.md「emit」）。outputs は、要求の outputs と、同じ数、同じ順。",
+	"EmitResponse":         "\"emit\" の応答（docs/plugin-protocol.md「emit」）。outputs は、要求の outputs と、同じ数、同じ順。",
 	"OutputResult":         "emit の応答の outputs の要素（docs/plugin-protocol.md「emit」）。results は、その出力の transpilers と、同じ数、同じ順。",
-	"EmitResponse":         "トランスパイラ一つの、出力一つへの答え（docs/plugin-protocol.md「emit」の応答の results の要素）。errors が一つでもあれば書き出さない。",
+	"TranspilerResult":     "トランスパイラ一つの、出力一つへの答え（docs/plugin-protocol.md「emit」の応答の results の要素）。errors が一つでもあれば書き出さない。",
 	"ImportRequest":        "direction \"import\" の要求（docs/plugin-protocol.md「import」）。",
 	"ImportResponse":       "\"import\" の応答（docs/plugin-protocol.md「import」）。",
 	"CoverageRequest":      "direction \"coverage\" の要求（docs/plugin-protocol.md「coverage」）。coverage はカバレッジのファイル、files は実行された行を知りたいファイル、outputs は files を出した出力の設定。",
 	"CoverageResponse":     "\"coverage\" の応答（docs/plugin-protocol.md「coverage」）。recognized が false なら、読める形のファイルではなかった。",
 	"CoveredFile":          "カバレッジが測っていたファイル一つの、実行された所の行の範囲（docs/plugin-protocol.md「coverage」）。lines の要素は、始まりの行と終わりの行。",
 	"TestMap":              "テストの対応表（docs/plugin-protocol.md「テストの対応表」）。emit の応答の files に足すファイル hozo-tests.<トランスパイラの名前>.json の中身。",
-	"TestEntry":            "対応表のテスト一つ（docs/plugin-protocol.md「テストの対応表」）。lines は、始まりの行と終わりの行。",
+	"RequiredTest":         "対応表のテスト一つ（docs/plugin-protocol.md「テストの対応表」）。lines は、始まりの行と終わりの行。",
 	"File":                 "書き出す（取り込む）ファイル（docs/plugin-protocol.md「emit」）。path はルートからの相対パス（emit の応答では、その出力の view.config.dir の下。そうでなければ PLG-1）、content は UTF-8 の文字列。",
 	"Warning":              "warning の診断（docs/plugin-protocol.md「emit」）。at は FQN か \"file:line:col\"。",
 	"Diagnostic":           "emit の errors の要素（docs/plugin-protocol.md「emit」）。severity は省ける（常に error）。",
@@ -214,7 +210,8 @@ var descriptions = map[string]string{
 // roots は $defs に置く起点。到達できる型をすべて写す。
 var roots = []reflect.Type{
 	typeOf[ir.Program](), typeOf[ir.View](),
-	typeOf[plugin.EmitBatch](), typeOf[plugin.EmitBatchResponse](),
+	typeOf[plugin.EmitRequest](), typeOf[plugin.EmitResponse](),
+	typeOf[plugin.ReadRequest](), typeOf[plugin.ReadResponse](),
 	typeOf[plugin.ImportRequest](), typeOf[plugin.ImportResponse](),
 	typeOf[plugin.CoverageRequest](), typeOf[plugin.CoverageResponse](),
 	typeOf[plugin.TestMap](),

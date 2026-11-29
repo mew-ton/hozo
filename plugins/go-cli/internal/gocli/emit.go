@@ -64,7 +64,7 @@ type Output struct {
 // Emit は、要求の View の出力 (U, N) の cli/cli.go を作る（plugins/go-cli/spec/go-cli.hozo の Requirement.Output）。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。@cli.command の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
-func Emit(req *plugin.EmitRequest) (*Output, error) {
+func Emit(req *plugin.TranspileRequest) (*Output, error) {
 	view := req.View
 	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
@@ -92,7 +92,7 @@ func Emit(req *plugin.EmitRequest) (*Output, error) {
 		return &Output{Errors: g.errs}, nil
 	}
 	if len(targets) == 0 {
-		return &Output{Warnings: []plugin.Warning{{At: view.Viewer,
+		return &Output{Warnings: []plugin.Warning{{At: ir.Opt(view.Viewer),
 			Message: fmt.Sprintf("名前空間 %s の単位の対象に @%s の付いた op がないので、%s を出さない", view.Viewer, cliCommand, OutputPath)}}}, nil
 	}
 	// 置き場。基底のオプション module がなければ、基底が GO-8 を返すので、ここでは何も返さない
@@ -125,8 +125,8 @@ type generator struct {
 }
 
 func (g *generator) errorf(code, at, format string, args ...any) {
-	d := plugin.Diagnostic{Code: code, At: at, Message: fmt.Sprintf(format, args...)}
-	key := d.Code + "\x00" + d.At + "\x00" + d.Message
+	d := plugin.Diagnostic{Code: code, At: ir.Opt(at), Message: fmt.Sprintf(format, args...)}
+	key := d.Code + "\x00" + ir.Val(d.At) + "\x00" + d.Message
 	if g.seen == nil {
 		g.seen = map[string]bool{}
 	}

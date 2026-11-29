@@ -24,7 +24,7 @@ var _ plugin.Handler = Handler{}
 // Emit は View.viewer の名前空間の cli/cli.go を作る（plugins/go-cli/spec/go-cli.hozo の Requirement.Output）。診断（CLI-*）があれば Files は空で、
 // Errors にそれを入れる。`@cli.command` の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 要求の transpiler が [TranspilerName] でなければ plugin.ErrUnsupported（code "unsupported"）。
-func (h Handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
+func (h Handler) Emit(req *plugin.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req == nil || req.View == nil {
 		return nil, fmt.Errorf("emit: request has no view")
 	}
@@ -36,9 +36,9 @@ func (h Handler) Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 		return nil, fmt.Errorf("emit: %w", err)
 	}
 	if len(out.Errors) > 0 {
-		return &plugin.EmitResponse{Errors: out.Errors}, nil
+		return &plugin.TranspilerResult{Errors: out.Errors}, nil
 	}
-	return &plugin.EmitResponse{Files: out.Files, Warnings: out.Warnings}, nil
+	return &plugin.TranspilerResult{Files: out.Files, Warnings: out.Warnings}, nil
 }
 
 // Import は実装しない。
