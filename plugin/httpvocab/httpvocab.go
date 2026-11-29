@@ -1,4 +1,4 @@
-// Package httpvocab は、標準の語彙 http（plugins/http/spec/http.hozo）の、言語に依らない読み解き（docs/plugin-http.md）。
+// Package httpvocab は、語彙 http（plugins/http/spec/http.hozo）の、言語に依らない読み解き（docs/plugin-http.md）。
 //
 // 仕様（ir.Program）から、経路、入力の model のフィールドの読み方、通信に出る union を求め、書いたものの整合の検査（HTTP-*。
 // 同「診断」）を返す。読むのは、仕様だけ: 単位にも、言語にも、依らない。

@@ -12,7 +12,7 @@ requires = ["go"]
 # docs/plugin-valid.md「診断」）を通った仕様だけを、受け取る。語彙のプラグインが入っていなければ CFG-25。go-valid を requires に書く相乗り
 # （go-http、go-cli）は、自分では書かない: 単位に go-valid が並ぶ（CFG-19）ので、同じ CFG-25 が掛かる
 requires_vocabulary = ["valid"]
-# 読むのは、標準の語彙 valid の五つの制約
+# 読むのは、語彙 valid の五つの制約
 interprets = [
   "valid.min", "valid.max", "valid.length", "valid.pattern",
   "valid.format",

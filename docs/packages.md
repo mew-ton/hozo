@@ -20,7 +20,7 @@ plugin/httpvocab/      語彙 http の、言語に依らない読み解き: 経�
 plugin/validvocab/     語彙 valid の、言語に依らない読み解き: 制約、使い方の検査、値一つが制約に合うか（公開）
 plugin/dbvocab/        語彙 db の、言語にも保存先にも依らない読み解き: 表の状態、列、read と効果、使い方の検査（公開）
 runtime/               生成した Go のコードが import する型（公開）
-vocab/                 標準の語彙の .hozo と、それを embed する公開パッケージ vocab（go:embed はパッケージのディレクトリの外を参照できないため）
+vocab/                 同梱の語彙（browser、fs、prd）の .hozo と、それを embed する公開パッケージ vocab（go:embed はパッケージのディレクトリの外を参照できないため）
 internal/source/       ファイルと位置
 internal/diag/         診断
 internal/syntax/       字句・構文解析（token/、ast/ は字句と構文木）
@@ -28,6 +28,7 @@ internal/sema/         解決、型、正規化
 internal/check/        検査
 internal/config/       hozo.toml
 internal/vocab/        埋め込んだ標準の語彙
+internal/vocab/vocabtest/  テストの補助: 語彙のプラグインの語彙（http、db、valid）を、プラグインを起動せずに読む
 internal/plugin/       プラグインの探索と起動（WASM の実行環境）
 internal/wasmbuild/    このリポジトリのプラグインを WASM にビルドする（テストが使う。docs/testing.md「プラグインの WASM」）
 internal/testmap/      テストの対応表の形の確かめと、実行された行との突き合わせ
@@ -43,9 +44,9 @@ plugins/go/            Go の基底のプラグイン（main。中身は interna
 plugins/go-valid/      go-valid プラグイン（main。中身は internal/govalid/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-valid.hozo: go-valid 自身の要求）で、internal/spec/ はその生成物
 plugins/go-sqlite/     go-sqlite プラグイン（main。中身は internal/gosqlite/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-sqlite.hozo: go-sqlite 自身の要求）で、internal/spec/ はその生成物
 plugins/go-http/       go-http プラグイン（main。中身は internal/gohttp/）。それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-http.hozo: go-http 自身の要求。spec/runtime.hozo は補助の設計）で、internal/spec/ はその生成物（テストのパッケージ gohttptest の、要求のテストの入れ物の口）
-plugins/http/          語彙のプラグイン http（main。中身は、公開のライブラリ plugin/httpvocab）と、それが配る仕様 spec/http.hozo（語彙 http の、言語に依らない約束。読むのは、設定の vocabularies に http と書いたプロジェクト）
-plugins/valid/         語彙のプラグイン valid（main。中身は、公開のライブラリ plugin/validvocab）と、それが配る仕様 spec/valid.hozo（語彙 valid の、言語に依らない約束。読むのは、設定の vocabularies に valid と書いたプロジェクト）
-plugins/db/            語彙のプラグイン db（main。中身は、公開のライブラリ plugin/dbvocab）と、それが配る仕様 spec/db.hozo（語彙 db の、言語にも保存先にも依らない約束。読むのは、設定の vocabularies に db と書いたプロジェクト）
+plugins/http/          語彙のプラグイン http（main。中身は、公開のライブラリ plugin/httpvocab）と、それが配る語彙のファイル spec/http.hozo（語彙 http の宣言と解説、実装するトランスパイラが満たす約束。docs/vocab.md「語彙のプラグインが配る語彙」）
+plugins/valid/         語彙のプラグイン valid（main。中身は、公開のライブラリ plugin/validvocab）と、それが配る語彙のファイル spec/valid.hozo（語彙 valid の宣言と解説、実装するトランスパイラが満たす約束。docs/vocab.md「語彙のプラグインが配る語彙」）
+plugins/db/            語彙のプラグイン db（main。中身は、公開のライブラリ plugin/dbvocab）と、それが配る語彙のファイル spec/db.hozo（語彙 db の宣言と解説、実装するトランスパイラが満たす約束。docs/vocab.md「語彙のプラグインが配る語彙」）
 plugins/go-cli/        go-cli プラグイン（main。中身は internal/gocli/）と、その語彙 cli.hozo。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-cli.hozo: go-cli 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ goclitest の、要求のテストの入れ物の口）
 plugins/go-design/     go-design プラグイン（main。中身は internal/godesign/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-design.hozo: go-design 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ godesigntest の、要求のテストの入れ物の口。作るのは、go-design 自身）
 schema/                IR の JSON スキーマ（go generate の置き場のパッケージ schema）
@@ -431,7 +432,7 @@ func (p *CoverProfile) Lines(name string) (lines [][2]int, measured bool)   // <
 
 ### `plugin/httpvocab`（公開）
 
-`docs/plugin-http.md`「対象」「診断」と、`plugins/http/spec/http.hozo` の `Wire.Union` の写し: 標準の語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`docs/plugin-http.md`「対象」「診断」と、`plugins/http/spec/http.hozo` の `Wire.Union` の写し: 語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "http"                               // この語彙の名前空間
@@ -460,7 +461,7 @@ type ExceptionStatus struct { Exception *ir.Exception; Code int64 }
 
 ### `plugin/validvocab`（公開）
 
-`docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.Formats`、`docs/plugin-valid.md`「値一つを確かめる」「診断」の写し: 標準の語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugin/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.Formats`、`docs/plugin-valid.md`「値一つを確かめる」「診断」の写し: 語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugin/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "valid"                              // この語彙の名前空間
@@ -485,7 +486,7 @@ func CheckLiteral(p *ir.Program, field *ir.Field, lit ir.Literal) []Mismatch   /
 
 ### `plugin/dbvocab`（公開）
 
-`docs/plugin-db.md`「対象」「表」「キーと参照」「read」「効果」「列と引数の型」「診断」の写し: 標準の語彙 `db` の、言語にも保存先にも依らない読み解き。語彙のプラグイン `db`（`plugins/db`）と、`db` の語彙を出すプラグイン（`go-sqlite`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、保存先にも、依らない。
+`docs/plugin-db.md`「対象」「表」「キーと参照」「read」「効果」「列と引数の型」「診断」の写し: 語彙 `db` の、言語にも保存先にも依らない読み解き。語彙のプラグイン `db`（`plugins/db`）と、`db` の語彙を出すプラグイン（`go-sqlite`）が共有する（決定 D428）。読むのは `ir.Program` だけで、単位にも、言語にも、保存先にも、依らない。
 
 ```go
 const Namespace = "db"                                 // この語彙の名前空間

@@ -21,7 +21,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`types.md`](types.md) | 型の互換、形の書き方、継承した model、インデックスの model、絞り込み、式の型 | `internal/sema` |
 | [`check.md`](check.md) | 状態の形、分類、`export` などの op の規則、例外・効果・読む状態・純粋さ・`bind` の計算と、規則ごとの検査 | `internal/check` |
 | [`config.md`](config.md) | `hozo.toml`: 単位、基底と相乗り、オプション、継ぎ目、型の置き場 | `internal/config`、`internal/project`、`internal/check` |
-| [`vocab.md`](vocab.md) | 標準の語彙 | `vocab/`、`internal/vocab` |
+| [`vocab.md`](vocab.md) | 語彙のファイルの読み込み方と、hozoc が同梱する語彙（`browser`、`fs`、`prd`）。語彙 `http`、`db`、`valid` の宣言と解説の持ち主は、語彙のプラグインのファイル（`plugins/<語彙>/spec/<語彙>.hozo`） | `vocab/`、`internal/vocab` |
 | [`plugin-protocol.md`](plugin-protocol.md) | マニフェスト（基底と相乗りの `requires`、継ぎ目の `seams`）、探索、JSON のやり取り、相乗りが基底の形を知る方法 | `internal/plugin`、`plugin` |
 | [`plugin-go.md`](plugin-go.md) | Go の基底のトランスパイラ `go` の、持ち主の一覧と、診断の補足。語彙によらずに決まる Go の出力（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目）の持ち主は、`plugins/go/spec/go.hozo` | `plugins/go`、`plugin/golang`、`runtime` |
 | [`plugin-valid.md`](plugin-valid.md) | 語彙のプラグイン `valid`: `valid` の語彙の、制約を何に付けられるかと、使い方の検査（VALID-*）。制約が、どの値を通すか（言語に依らない約束）の持ち主は、`plugins/valid/spec/valid.hozo` | `plugins/valid`、`plugin/validvocab` |
