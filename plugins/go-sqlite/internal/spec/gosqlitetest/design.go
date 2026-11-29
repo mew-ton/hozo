@@ -127,15 +127,15 @@ type Requirements interface {
 	//
 	// 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `docs/plugin-db.md`「read」。どの行を引くか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Find`、`Storage.List`、`Storage.Where`、`Storage.Latest`。このケースが決めるのは、その `read` を、どの SQL にするかと、約束が言っていない細部（値が同じ行の順、値のない行の順）。
 	//
-	// | デコレータ | 出すもの |
-	// |---|---|
-	// | `@db.find` | 条件に合う一行を引く。なければ `nil` |
-	// | `@db.list` | 条件に合う行を、すべて引く。条件が一つもなければ、すべての行 |
-	// | `@db.where("c", v)`（何度でも） | 条件を足す: 列 c が、リテラル v と同じ |
-	// | `@db.latest("c")` | 並べ方: 列 c の新しい順。c のしまい方は `@db.datetime` / `@db.date` / `@db.time` / `@db.int` / `@db.float`（GOSQL-27: ほかのしまい方の列は、新しい順に並べられない） |
+	// | デコレータ | 約束 | go-sqlite が足すこと |
+	// |---|---|---|
+	// | `@db.find` | `Storage.Find` | 行がなければ `nil` |
+	// | `@db.list` | `Storage.List` | — |
+	// | `@db.where("c", v)`（何度でも） | `Storage.Where` | — |
+	// | `@db.latest("c")` | `Storage.Latest` | c のしまい方は `@db.datetime` / `@db.date` / `@db.time` / `@db.int` / `@db.float`（GOSQL-27: ほかのしまい方の列は、新しい順に並べられない） |
 	//
 	// - **条件**は、引数（宣言の順）の後ろに、`@db.where`（書いた順）を並べたもの。**どれも満たす行**が合う（`AND`）。
-	// - **`@db.latest("c")` の「新しい順」**は、列 c の値の大きい順（瞬間、日付、時刻なら、後のものが先）。c の値が同じ行は、後から足した行が先。c が値を持たない行（省略可能な列）は、最後。`@db.list` に足せば、その順のすべての行。`@db.find` に足せば、その順の最初の一行（条件が、`docs/plugin-db.md`「read」の、一行に決まる条件の 1 か 2 も満たしていれば、合う行は一つなので、結果は変わらない）。`@db.latest` のない `@db.list` は、足した順。
+	// - **`@db.latest("c")` の、約束（`Storage.Latest`）が言っていない順**: c の値が同じ行は、後から足した行が先。c が値を持たない行（省略可能な列）は、最後。`@db.find` に足せば、その順の最初の一行（条件が、`docs/plugin-db.md`「read」の、一行に決まる条件の 1 か 2 も満たしていれば、合う行は一つなので、結果は変わらない）。`@db.latest` のない `@db.list` は、足した順。
 	// - **SQL** は、この形。`<条件>` は、条件ごとの `"<列>" IS ?<n>` を ` AND ` でつないだもの（n は 1 からの通し番号）で、条件がなければ `WHERE` ごと書かない。
 	//
 	// | デコレータ | SQL |
@@ -162,8 +162,8 @@ type Requirements interface {
 	// | デコレータ | 宛先と引数 | SQL |
 	// |---|---|---|
 	// | `@db.insert` | `T.post`。M の行一つ | `INSERT INTO "<表>" (<すべての列>) VALUES (?1, …)` |
-	// | `@db.update` | `T.put`。M の行一つ | `UPDATE "<表>" SET <キーでない列> = ?… WHERE <キーの列> IS ?…`。書き換える行は、M の `@db.key` のフィールドが、引数の行と同じ行。行がなければ何もしない |
-	// | `@db.delete` | `T.delete`。引数は条件 | `DELETE FROM "<表>" WHERE <条件>`。どの条件も満たす行をすべて消す。行がなければ何もしない |
+	// | `@db.update` | `T.put`。M の行一つ | `UPDATE "<表>" SET <キーでない列> = ?… WHERE <キーの列> IS ?…`。書き換える行は、`Storage.Update` のとおり。行がなければ何もしない |
+	// | `@db.delete` | `T.delete`。引数は条件 | `DELETE FROM "<表>" WHERE <条件>`。消す行は、`Storage.Delete` のとおり。行がなければ何もしない |
 	//
 	// - `@db.delete` の条件の値の渡し方は、`read` と同じ（`Requirement.Reads`）。
 	// - **`@db.conflict(E)`**（付けられる効果と、E の決まりは `docs/plugin-db.md`「効果」。決定 D353）: 文が、表の一意の制約（`@db.key` の `PRIMARY KEY` と、`@db.unique` の `UNIQUE`。`Requirement.Tables`）に当たったら、例外 E を返す。当たらなければ、SQL は、デコレータごとの SQL の表のまま。例（ユーザーを登録する。同じ email のユーザーが、もういれば、投げる）: `@db.insert @db.conflict(type.EmailTaken) effect fn createUser(user: type.User): throws type.EmailTaken effects users.post;`
@@ -517,7 +517,7 @@ type Requirements interface {
 	// Where は、要求 db.contracts.Storage.Where: `@db.where(column, value)`。条件を足す: 列 column が、リテラル value と同じ。引数の条件と、ほかの `@db.where` と合わせて、どれも満たす行。
 	// 指している設計: なし
 	Where(t *testing.T)
-	// Latest は、要求 db.contracts.Storage.Latest: `@db.latest(column)`。並べ方: 列 column の新しい順。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。
+	// Latest は、要求 db.contracts.Storage.Latest: `@db.latest(column)`。並べ方: 列 column の新しい順（値の大きい順。瞬間、日付、時刻なら、後のものが先）。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。
 	// 指している設計: なし
 	Latest(t *testing.T)
 	// Insert は、要求 db.contracts.Storage.Insert: `@db.insert` の効果。宛先の状態の表に、引数の行を足す。
