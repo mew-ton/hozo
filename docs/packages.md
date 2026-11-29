@@ -89,6 +89,7 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `internal/diag` | `internal/source` |
 | `internal/source` | — |
 | `internal/vocab` | `vocab` |
+| `internal/vocab/vocabtest` | `internal/vocab`、`ir` |
 | `internal/gen/hozo/compiler` | `internal/gen/hozo/compiler/inner` |
 | `internal/gen/hozo/compiler/inner` | `internal/gen/hozo/compiler/types`、`runtime` |
 | `internal/gen/hozo/compiler/types` | `runtime` |

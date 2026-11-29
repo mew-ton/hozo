@@ -10,17 +10,6 @@ import (
 
 // docs/vocab.md「同梱する語彙」の表。
 var expected = map[string][]string{
-	"hozo:vocab/valid.hozo": {"namespace valid {", "decorator min(", "decorator max(", "decorator length(min: int?, max: int?)", "decorator pattern(", "decorator format("},
-	"hozo:vocab/http.hozo": {"namespace http {", "exception ServerError;", "exception NetworkError;", "model Violation {", "exception BadRequest(message: string, violations: Violation[]);", "@entry\n  decorator fn get(path: string): outer throws", "@entry\n  decorator fn post(path: string): outer throws", "decorator status(",
-		"decorator header(name: string?) for field;", "decorator query(name: string?) for field;", "decorator body(name: string?) for field;",
-		"decorator headerObj for field;", "decorator queryObj for field;", "decorator bodyObj for field;", "decorator required for field;", "decorator default(value:", "decorator fn retry("},
-	"hozo:vocab/db.hozo": {"namespace db {", "decorator table for state;",
-		"decorator text for field;", "decorator int for field;", "decorator float for field;", "decorator bool for field;", "decorator datetime for field;", "decorator date for field;", "decorator time for field;", "decorator json for field;",
-		"decorator key for field;", "decorator unique for field;", "decorator ref(target: any model) for field;",
-		"decorator find for read;", "decorator list for read;",
-		"@repeatable\n  decorator where(column: string, value: string | int | float | boolean) for read;", "decorator latest(column: string) for read;",
-		"decorator insert for effect;", "decorator update for effect;", "decorator delete for effect;",
-		"decorator fn transaction();"},
 	"hozo:vocab/browser.hozo": {"namespace browser {", "decorator localStorage for state;", "namespace page {", "exception Aborted;", "scalar Route extends string;", "decorator path for state;", "decorator query for state;", "decorator fn route(path: string, from: any state?, onInvalid: any effect?);", "decorator fn dialog(", "decorator fn fallback(", "decorator fn interaction("},
 	"hozo:vocab/fs.hozo":      {"namespace fs {", "decorator files(glob: string) for state;"},
 	// 設計の図の語彙（docs/vocab.md「設計の図の語彙」）は、prd の下

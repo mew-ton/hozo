@@ -255,9 +255,9 @@ func TestSession(t *testing.T) {
 		t.Fatalf("definition(Token) range = %+v", loc.Range)
 	}
 
-	// 語彙への参照（http.NetworkError → hozo:vocab/http.hozo）と hozo/vocabulary
+	// 語彙への参照（http.NetworkError → hozo:plugin/http/spec/http.hozo）と hozo/vocabulary
 	c.result(protocol.MethodDefinition, protocol.TextDocumentPositionParams{TextDocument: textDoc(browserURI), Position: positionOf(t, enc, browserText, "NetworkError recovers", 0)}, &loc)
-	if loc == nil || loc.URI != "hozo:vocab/http.hozo" {
+	if loc == nil || loc.URI != "hozo:plugin/http/spec/http.hozo" {
 		t.Fatalf("definition(http.NetworkError) = %+v", loc)
 	}
 	var voc protocol.VocabularyResult
@@ -401,9 +401,9 @@ func TestSession(t *testing.T) {
 		}
 	}
 	// 語彙のファイルのシンボルも引ける
-	c.result(protocol.MethodDocumentSymbol, protocol.DocumentSymbolParams{TextDocument: textDoc("hozo:vocab/http.hozo")}, &syms)
+	c.result(protocol.MethodDocumentSymbol, protocol.DocumentSymbolParams{TextDocument: textDoc("hozo:plugin/http/spec/http.hozo")}, &syms)
 	if len(syms) != 1 || syms[0].Name != "http" {
-		t.Fatalf("documentSymbol(hozo:vocab/http.hozo) = %+v", summarize(syms))
+		t.Fatalf("documentSymbol(hozo:plugin/http/spec/http.hozo) = %+v", summarize(syms))
 	}
 
 	// didClose → ディスクの内容で解析し直す。didSave も解析し直す（発行は変わらないので何も届かない）。
@@ -521,6 +521,7 @@ func TestPositionEncoding(t *testing.T) {
 		{nil, encUTF16, 1 + len(`@valid.pattern("`) + 2 + len(`") scalar S extends `) + 1},
 		{[]string{"utf-8"}, encUTF8, 1 + len(`@valid.pattern("`) + 4 + len(`") scalar S extends `) + 1},
 	} {
+		useVocabularies(t, root)
 		c := startServer(t, Options{})
 		res, byURI := c.initialize(root, protocol.ClientCapabilities{General: &protocol.GeneralClientCapabilities{PositionEncodings: tc.offered}})
 		if res.Capabilities.PositionEncoding != string(tc.enc) {
@@ -889,6 +890,7 @@ namespace store {
 `
 	path := filepath.Join(root, "a.hozo")
 	writeFile(t, path, text)
+	useVocabularies(t, root)
 	c := startServer(t, Options{})
 	_, byURI := c.initialize(root, protocol.ClientCapabilities{})
 	uri, enc := fileURI(path), encUTF16
@@ -1281,6 +1283,7 @@ func TestCarryingDecorators(t *testing.T) {
 `
 	path := filepath.Join(root, "a.hozo")
 	writeFile(t, path, text)
+	useVocabularies(t, root)
 	c := startServer(t, Options{})
 	_, byURI := c.initialize(root, protocol.ClientCapabilities{})
 	uri, enc := fileURI(path), encUTF16
@@ -1362,7 +1365,7 @@ func TestCarryingDecorators(t *testing.T) {
 	// 語彙の予約語のデコレータ名（@db.find）は、語彙のファイルへ飛ぶ
 	var loc *protocol.Location
 	c.result(protocol.MethodDefinition, at("@db.find @db.where", len("@db.")), &loc)
-	if loc == nil || loc.URI != "hozo:vocab/db.hozo" {
+	if loc == nil || loc.URI != "hozo:plugin/db/spec/db.hozo" {
 		t.Errorf("definition(@db.find) = %+v", loc)
 	}
 	var hov *protocol.Hover

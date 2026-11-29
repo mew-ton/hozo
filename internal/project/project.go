@@ -260,7 +260,7 @@ func (p *Project) ManifestPath(pl *hostplugin.Plugin) string {
 }
 
 // vocabularyPlugins は、語彙を読むプラグイン（docs/vocab.md「読み込み」）: 使うプラグインと、使うトランスパイラが requires_vocabulary に
-// 書いた名前空間を読み解く、語彙のプラグイン（入っているもの。なければ CFG-25 は resolveUnits が返す）と、設定の [hozo].vocabularies に
+// 書いた名前空間を読み解く、語彙のプラグインのうち、語彙を配るもの（入っているもの。なければ CFG-25 は resolveUnits が返す）と、設定の [hozo].vocabularies に
 // 名前を書いたプラグイン（入っているもの。なければ CFG-27 は resolveUnits が返す）。名前の辞書順で、同じプラグインは一度だけ。
 func (p *Project) vocabularyPlugins() []*hostplugin.Plugin {
 	out := p.usedPlugins()
@@ -278,7 +278,7 @@ func (p *Project) vocabularyPlugins() []*hostplugin.Plugin {
 		for _, t := range p.Units[i].Transpilers {
 			for _, ns := range t.Decl.RequiresVocabulary {
 				for _, pl := range p.Plugins {
-					if pl.Manifest != nil && pl.Manifest.Reads(ns) {
+					if pl.Manifest != nil && pl.Manifest.Reads(ns) && len(pl.Manifest.Vocabulary) > 0 {
 						add(pl)
 					}
 				}

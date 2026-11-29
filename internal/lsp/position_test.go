@@ -61,7 +61,7 @@ func TestURI(t *testing.T) {
 	if p, ok := uriToPath(root, "file:///other/x.hozo"); !ok || p != "/other/x.hozo" {
 		t.Fatalf("outside root = %q %v", p, ok)
 	}
-	if got := pathToURI(root, "hozo:vocab/valid.hozo"); got != "hozo:vocab/valid.hozo" {
+	if got := pathToURI(root, "hozo:vocab/prd.hozo"); got != "hozo:vocab/prd.hozo" {
 		t.Fatalf("vocab = %s", got)
 	}
 	if p, ok := uriToPath(root, "hozo:plugin/x/y.hozo"); !ok || p != "hozo:plugin/x/y.hozo" {

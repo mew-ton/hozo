@@ -15,6 +15,7 @@ import (
 	"github.com/mew-ton/hozo/internal/lsp/protocol"
 	hostplugin "github.com/mew-ton/hozo/internal/plugin"
 	"github.com/mew-ton/hozo/internal/project"
+	"github.com/mew-ton/hozo/internal/vocab/vocabtest"
 )
 
 func init() {
@@ -196,7 +197,7 @@ func (c *testClient) initializeWith(root string, caps protocol.ClientCapabilitie
 // syncDiagnostics は、軽い要求を一つ送り、その応答までに届いた publishDiagnostics を URI ごとに集める。
 func (c *testClient) syncDiagnostics() map[string][]protocol.Diagnostic {
 	c.t.Helper()
-	r := c.call(protocol.MethodVocabulary, protocol.VocabularyParams{URI: "hozo:vocab/valid.hozo"})
+	r := c.call(protocol.MethodVocabulary, protocol.VocabularyParams{URI: "hozo:vocab/prd.hozo"})
 	if r.Error != nil {
 		c.t.Fatalf("sync: %v", r.Error)
 	}
@@ -301,6 +302,10 @@ func standInPlugins(t *testing.T) string {
 					t.Fatalf("%s のマニフェストを読めない: %+v", e.Name(), diags)
 				}
 				fakeplugin.Place(t, m.WasmPath(filepath.Join(dir, e.Name())))
+				// マニフェストの vocabulary の語彙（下のディレクトリにあるもの: spec/http.hozo など）も、写す
+				for _, rel := range m.Vocabulary {
+					writeFile(t, filepath.Join(dir, e.Name(), filepath.FromSlash(rel)), readFile(t, filepath.Join(repo, e.Name(), filepath.FromSlash(rel))))
+				}
 			}
 		}
 	}
@@ -431,4 +436,12 @@ func codes(diags []protocol.Diagnostic) []string {
 		out = append(out, d.Code)
 	}
 	return out
+}
+
+// useVocabularies は、root のプロジェクトが、語彙のプラグインの語彙（db、http、valid）を読めるようにする: 語彙を配るだけのプラグインを
+// root/plugins に置き、設定に [hozo].vocabularies を書く（docs/vocab.md「読み込み」。設定のないプロジェクトは、同梱の語彙しか読まない）。
+func useVocabularies(t *testing.T, root string) {
+	t.Helper()
+	vocabtest.Install(t, filepath.Join(root, "plugins"), vocabtest.Names...)
+	writeFile(t, filepath.Join(root, "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n")
 }

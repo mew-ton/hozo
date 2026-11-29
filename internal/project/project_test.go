@@ -15,6 +15,7 @@ import (
 	"github.com/mew-ton/hozo/internal/fakeplugin"
 	hostplugin "github.com/mew-ton/hozo/internal/plugin"
 	"github.com/mew-ton/hozo/internal/source"
+	"github.com/mew-ton/hozo/internal/vocab/vocabtest"
 	"github.com/mew-ton/hozo/ir"
 )
 
@@ -123,7 +124,7 @@ func TestDesignCorpus(t *testing.T) {
 	// Files は Sources のすべてと、語彙のファイル
 	if len(p.Units) != 4 || p.Units[0].Namespace != "server" || p.Units[0].Language != "go" || p.Units[0].Base != "go" ||
 		len(p.Units[0].Transpilers) != 1 || p.Units[0].Transpilers[0].Name != "go" || p.Units[0].Transpilers[0].Plugin.Name != "go" ||
-		!strings.HasPrefix(strings.Join(p.Units[0].Files, ","), "client.hozo,server.hozo,hozo:vocab/") {
+		!strings.HasPrefix(strings.Join(p.Units[0].Files, ","), "client.hozo,server.hozo,hozo:plugin/db/") {
 		t.Fatalf("Units = %+v", p.Units)
 	}
 	views := p.Views()
@@ -154,8 +155,11 @@ func TestConfigPath(t *testing.T) {
 	if p.NoConfig || !strings.Contains(strings.Join(codes(p.Diags), ","), "CFG-7") {
 		t.Fatalf("want CFG-7, got %v (NoConfig=%v)", codes(p.Diags), p.NoConfig)
 	}
-	if p.Diags[0].File != "nope.toml" {
-		t.Fatalf("File = %q, want ルートからの相対パス", p.Diags[0].File)
+	// 設定を読めないので、語彙のプラグインの語彙（vocabularies）も読めず、RES-1 も出る。見るのは、CFG-7 の File
+	for _, d := range p.Diags {
+		if d.Code == "CFG-7" && d.File != "nope.toml" {
+			t.Fatalf("File = %q, want ルートからの相対パス", d.File)
+		}
 	}
 }
 
@@ -447,7 +451,7 @@ func TestPluginAnswers(t *testing.T) {
 		t.Error("使うプラグインの語彙 hozo:plugin/chk/v.hozo が読まれていない")
 	}
 	// 語彙のファイルは、どの単位の Files にも入る（in によらず、いつも合ったものとして扱う。docs/config.md「in」）
-	if files := strings.Join(p.Units[1].Files, ","); !strings.Contains(files, "hozo:plugin/chk/v.hozo") || !strings.Contains(files, "hozo:vocab/http.hozo") {
+	if files := strings.Join(p.Units[1].Files, ","); !strings.Contains(files, "hozo:plugin/chk/v.hozo") || !strings.Contains(files, "hozo:vocab/prd.hozo") {
 		t.Errorf("Units[1].Files = %v", files)
 	}
 
@@ -799,8 +803,10 @@ func TestHomes(t *testing.T) {
 	write(t, filepath.Join(dir, "server.hozo"), "namespace server {\n  @http.status(404)\n  exception Gone;\n  export fn get(): type.User throws Gone, http.BadRequest;\n}\n")
 	// go は @http.status を解釈する（解釈するトランスパイラがいなければ CFG-26: このテストが見るものではない）
 	manifest(t, dir, "kit", [2]string{"go", "interprets = [\"http.status\"]\n"}, [2]string{"go-b", "interprets = [\"http.status\"]\n"})
+	// 語彙 http の宣言は、語彙を配るだけのプラグインから読む（docs/vocab.md「読み込み」）
+	vocabtest.Install(t, filepath.Join(dir, "plugins"), "http")
 	load := func(units string) *Project {
-		write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+units)
+		write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"http\"]\n\n"+units)
 		return Load(dir, "", nil)
 	}
 	p := load(unit("server", "gen/server", "go"))
@@ -950,7 +956,7 @@ func TestUnitIn(t *testing.T) {
 	if got := userFiles(p.Units[1].Files); got != "shop/api.hozo,shop/batch.hozo" {
 		t.Errorf("Units[1].Files = %v（in を省けば読み込んだすべてのファイル）", got)
 	}
-	if all := strings.Join(p.Units[0].Files, ","); !strings.HasPrefix(all, "shop/api.hozo,hozo:vocab/") || !strings.Contains(all, "hozo:vocab/valid.hozo") {
+	if all := strings.Join(p.Units[0].Files, ","); !strings.HasPrefix(all, "shop/api.hozo,hozo:vocab/") || !strings.Contains(all, "hozo:vocab/prd.hozo") {
 		t.Errorf("Units[0].Files = %v（語彙のファイルがない）", all)
 	}
 	views := p.Views()

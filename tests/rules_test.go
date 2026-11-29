@@ -15,6 +15,7 @@ import (
 	"github.com/mew-ton/hozo/internal/diag"
 	"github.com/mew-ton/hozo/internal/project"
 	"github.com/mew-ton/hozo/internal/vocab"
+	"github.com/mew-ton/hozo/internal/vocab/vocabtest"
 )
 
 // このファイルは docs/testing.md「規則ごとのテスト」をリポジトリの段で行う。
@@ -176,6 +177,8 @@ func buildSample(t testing.TB, ruleDir string, entry os.DirEntry) *sample {
 			copyTree(t, dir, filepath.Join(root, "plugins"))
 		}
 	}
+	// 語彙 db、http、valid を配るだけのプラグイン（起動されない）。読むのは、設定の vocabularies に書いた例だけ
+	vocabtest.Install(t, filepath.Join(root, "plugins"), vocabtest.Names...)
 
 	// 例の本体
 	if entry.IsDir() {
