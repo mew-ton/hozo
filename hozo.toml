@@ -29,3 +29,10 @@ out         = "internal/gen/hozo/lsp/server"
 
 [emit.options.go-design]
 requirements = ["hozo.lsp.server.Requirement"]
+
+# 4: IR の型（語彙のプラグイン language の、名前空間 language.ir。plugins/language/spec/ir.hozo）。ir パッケージの型（types.go）は、ここから出す
+# （決定 D827、D831）。同じ置き場の、ほかのファイルは、手で書いたもの（型を引く関数、決まった値の名前）
+[[emit]]
+namespace   = "language.ir"
+transpilers = ["go"]
+out         = "ir"
