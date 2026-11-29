@@ -13,7 +13,6 @@ editors/vscode/
   package.json                 contributes: languages / grammars / configuration
   language-configuration.json  コメント（// と /* */）、括弧、自動閉じ
   syntaxes/hozo.tmLanguage.json
-  syntaxes/generate.go         go generate の置き場（main/internal/tools/tmgrammar を呼ぶ）
   src/extension.ts             クライアント
   src/trust.ts                 プラグインを起動してよいかを決める関数（vscode に依らない）
   test/                        TextMate の文法のテスト（vscode-textmate で実物の .hozo を字句に分ける）と、package.json の宣言と src/trust.ts のテスト
