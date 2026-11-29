@@ -12,9 +12,9 @@ const root = path.join(__dirname, '..', '..', '..');
 const files = {
   server: path.join(root, 'tests', 'corpus', 'design', 'server.hozo'),
   client: path.join(root, 'tests', 'corpus', 'design', 'client.hozo'),
-  http: path.join(root, 'vocab', 'http.hozo'),
+  http: path.join(root, 'plugins', 'http', 'spec', 'http.hozo'),
   page: path.join(root, 'vocab', 'browser.hozo'),
-  valid: path.join(root, 'vocab', 'valid.hozo'),
+  valid: path.join(root, 'plugins', 'valid', 'spec', 'valid.hozo'),
   cli: path.join(root, 'spec', 'cli.hozo'),
   // 状態の分類・遷移の効果・状態での match（docs/grammar.md「exception / effect / read」「classify」「配線」）
   state: path.join(root, 'tests', 'corpus', 'state', 'shop.hozo'),
@@ -22,7 +22,7 @@ const files = {
   // 版 0.5 の構文（効果の宣言に付けたデコレータ、reads / effects の節、残りの引数、予約語のデコレータ名）
   api: path.join(root, 'tests', 'corpus', 'view', 'api.hozo'),
   // 予約語のデコレータ名の宣言（decorator list / int: 核の型と形の名前。delete: 文脈キーワード）と、対象 effect / read、核の印 @repeatable
-  db: path.join(root, 'vocab', 'db.hozo'),
+  db: path.join(root, 'plugins', 'db', 'spec', 'db.hozo'),
 };
 
 // サンプル（tests/samples/shop-server）の仕様は、落ちずに字句に分かれることだけを確かめる（行の中身は、サンプルの側が持ち主）。
@@ -842,6 +842,10 @@ test('すべての実物の .hozo が落ちずに字句に分かれる', () => {
   }
   for (const f of fs.readdirSync(path.join(root, 'vocab')).filter((f) => f.endsWith('.hozo'))) {
     linesOf(path.join(root, 'vocab', f));
+  }
+  // 語彙のプラグインが配る語彙（http、db、valid）
+  for (const name of ['http', 'db', 'valid']) {
+    linesOf(path.join(root, 'plugins', name, 'spec', name + '.hozo'));
   }
   // サンプルの仕様（予約語のデコレータ名、効果の宣言に付けたデコレータなどを、実物で通す）
   for (const f of fs.readdirSync(sampleDir).filter((f) => f.endsWith('.hozo'))) {
