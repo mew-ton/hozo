@@ -2,7 +2,11 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import (
+	"reflect"
+
+	"github.com/mew-ton/hozo/runtime"
+)
 
 // Id は scalar app.Id。
 type Id string
@@ -43,3 +47,11 @@ func (Gone) Error() string         { return "app.Gone" }
 func (Gone) HozoException() string { return "app.Gone" }
 
 var _ runtime.Exception = Gone{}
+
+// 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。
+func init() {
+	runtime.RegisterJSONUnion(reflect.TypeFor[Shape](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[Item]()},
+		{Type: reflect.TypeFor[ShapeKey](), Wrap: true},
+	})
+}

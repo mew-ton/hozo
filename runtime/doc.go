@@ -13,6 +13,18 @@
 //	type ClassificationError struct { Classify string; Hits []string }   // 分類の誤り（判定関数と、型で決まる分類の match が返す）。Error() を持つ
 //	type CaseError struct { Effect, Param, Classify string; Want []string; Got string }   // 効果の入口の確かめの失敗（plugins/go/spec/go.hozo の Requirement.Ports の「効果の入口の確かめ」）。Error() を持つ
 //
+// 値の JSON の読み書き（plugins/go/spec/go.hozo の Requirement.JSONTables。形の約束は plugins/language/spec/language.hozo の
+// language.contracts.Base）。基底の型の値を、JSON で読み書きする者（HTTP の本文、IR の受け渡し）は、encoding/json の代わりに、これを呼ぶ。
+// 表は、基底が出したパッケージの init が、登録する。
+//
+//	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする
+//	func UnmarshalJSON(data []byte, dst any) error   // JSON の data を、dst（ポインタ）の指す先に読む
+//	type JSONArm struct { Type reflect.Type; Keys []string; Tag, Value string; Wrap bool }   // union のアーム一つと、見分け方
+//	type JSONConst struct { At int; Key, Value string }                                      // リテラルの型のフィールド一つ
+//	func RegisterJSONUnion(union reflect.Type, arms []JSONArm)
+//	func RegisterJSONConsts(model reflect.Type, consts []JSONConst)
+//	func RegisterJSONScalar(scalar, base reflect.Type)
+//
 // テストのにせもの（plugins/go/spec/go.hozo の Requirement.Fakes）が使うのは、次の二つ。`testing` は、import しない。
 //
 //	type Fake[A, R any] struct { Calls []A; … }    // 値を返すメソッド一つのにせもの

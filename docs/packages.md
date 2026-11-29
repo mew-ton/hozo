@@ -18,6 +18,7 @@ plugin/golang/         Go の基底の形の規則: 置き場、名前、型、o
 plugin/govalid/        go-valid の形の規則: どの型が Validate を持つか（公開）
 plugin/httpvocab/      語彙 http の、言語に依らない読み解き: 経路、通信に出る union、使い方の検査（公開）
 plugin/validvocab/     語彙 valid の、言語に依らない読み解き: 制約、使い方の検査、値一つが制約に合うか（公開）
+plugin/languagevocab/  言語の基底への約束（language.contracts.Base）の、言語に依らない読み解き: union が JSON から読めるかと、アームの見分け方（公開）
 plugin/dbvocab/        語彙 db の、言語にも保存先にも依らない読み解き: 表の状態、列、read と効果、使い方の検査（公開）
 runtime/               生成した Go のコードが import する型（公開）
 internal/source/       ファイルと位置
@@ -112,12 +113,13 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `plugin` | `ir` |
 | `plugin/golang` | `ir`、`plugin` |
 | `plugin/govalid` | `ir`、`plugin/validvocab` |
-| `plugin/httpvocab` | `ir`、`plugin`、`plugin/validvocab` |
+| `plugin/httpvocab` | `ir`、`plugin`、`plugin/languagevocab`、`plugin/validvocab` |
+| `plugin/languagevocab` | `ir` |
 | `plugin/validvocab` | `ir`、`plugin`、`runtime` |
 | `plugin/dbvocab` | `ir`、`plugin` |
 | `runtime` | — |
 | `plugins/go` | `plugin`、`plugins/go/internal/gobase` |
-| `plugins/go/internal/gobase` | `ir`、`plugin`、`plugin/golang` |
+| `plugins/go/internal/gobase` | `ir`、`plugin`、`plugin/golang`、`plugin/languagevocab` |
 | `plugins/go/internal/spec` | — |
 | `plugins/go/internal/spec/gobasetest` | — |
 | `plugins/go-valid` | `plugin`、`plugins/go-valid/internal/govalid` |
@@ -149,7 +151,7 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `tests` | — |
 
 - `internal/` は `cmd/hozoc` と `internal/` の中からだけ使う。例外は、リポジトリをまたぐテストのパッケージ `tests` だけ（テストのファイルから `internal/app`、`internal/project` などを import する。`tests` にテストでないファイルはない）。
-- プラグインが使えるのは `ir`、`plugin`、`plugin/golang`、`plugin/govalid`、`plugin/httpvocab`、`plugin/validvocab`、`plugin/dbvocab`、`runtime`（と、自分のディレクトリの下のパッケージ）。テスト用のプラグインも同じ。別のプラグインのパッケージは import しない: 相乗りが基底やほかの相乗りの形を知るのは、公開の SDK（`plugin/golang`、`plugin/govalid`）を通してだけ（`docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
+- プラグインが使えるのは `ir`、`plugin`、`plugin/golang`、`plugin/govalid`、`plugin/httpvocab`、`plugin/validvocab`、`plugin/dbvocab`、`plugin/languagevocab`、`runtime`（と、自分のディレクトリの下のパッケージ）。テスト用のプラグインも同じ。別のプラグインのパッケージは import しない: 相乗りが基底やほかの相乗りの形を知るのは、公開の SDK（`plugin/golang`、`plugin/govalid`）を通してだけ（`docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
 - 公開のパッケージ（`ir`、`plugin`、`plugin/golang`、`plugin/govalid`、`plugin/httpvocab`、`plugin/validvocab`、`plugin/dbvocab`、`runtime`、`vocab`）は `internal/` に依存しない。
 - **hozoc 本体（`cmd/hozoc` と `internal/` のパッケージ。生成物 `internal/gen/` を除く）は、特定の言語の出力のコードを持たない。** `plugin/golang`、`plugin/govalid`、`plugins/` を import しない（言語を知るのはプラグインだけ。`docs/plugin-protocol.md`「この文書が決めること」）。語彙ごとの決まりも、持たない: `plugin/httpvocab`、`plugin/validvocab` を import しない（語彙の決まりを知るのは、語彙のプラグインと、その語彙を出すトランスパイラだけ。同「語彙のプラグイン」）。`runtime` を import するのは、生成物だけ。
 - 解析（`internal/project`）は、プラグインの `emit` を起動しない。応答のファイルを集めて書き出すのは `internal/app`。言語サーバーは `internal/project` までで、プラグインの起動（`emit`）を行わない。
@@ -552,6 +554,15 @@ type Violation struct { Path, Constraint string } // 制約への違反一つ。
 type ValidationError struct { Violations []Violation }   // Validate が返す誤り。Error() を持つ（go-valid）
 func CheckFormat(name, v string) bool             // valid.format(name) の四つの形式（`plugins/valid/spec/valid.hozo` の `Constraint.Formats`）の、Go の実装
 type DBTxKey struct { DB *sql.DB }                // ctx が運ぶ DB のトランザクション（*sql.Tx）の鍵。DB ごとに一つ（go-sqlite）
+
+// 基底の型の値の、JSON の読み書き（plugins/go/spec/go.hozo の Requirement.JSONTables）
+func MarshalJSON(v any) ([]byte, error)
+func UnmarshalJSON(data []byte, dst any) error
+type JSONArm struct { Type reflect.Type; Keys []string; Tag, Value string; Wrap bool }
+type JSONConst struct { At int; Key, Value string }
+func RegisterJSONUnion(union reflect.Type, arms []JSONArm)
+func RegisterJSONConsts(model reflect.Type, consts []JSONConst)
+func RegisterJSONScalar(scalar, base reflect.Type)
 ```
 
 - `DBTxKey` は、`go-sqlite` の出力（`db.go`）が、`@db.transaction` のトランザクションを `ctx` に置き、引くときの鍵: `context.WithValue(ctx, runtime.DBTxKey{DB: db}, tx)` と `ctx.Value(runtime.DBTxKey{DB: db}).(*sql.Tx)`。型を、出力のパッケージごとでなく、ここに一つ置くのは、同じ `*sql.DB` を使う、すべての名前空間の出力が、同じ鍵でトランザクションを見つけるため（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction` の「鍵を `runtime` に置く理由」）。関数は持たない: 始め方と終わり方は、`go-sqlite` の出力の補助（`dbTransaction`、`Conn`）にある。

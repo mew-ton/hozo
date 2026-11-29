@@ -180,7 +180,7 @@
 | 補助の設計（`plugins/go-http/spec/runtime.hozo`。`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助の設計」）で、書けなかった所: (1) バイト列や、中身を見ない値（JSON の値そのもの）を表す型が、核の型にない。`RawBody` と `ItemJSON` は、文字列で写した。(2) 葉の op は、どれも `ctx` を取り、`error` を返す形になる（`plugins/go/spec/go.hozo` の `Requirement.OpShape`）ので、補助の呼び出しが、今より重くなる | 設計 | `plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助の設計」 |
 | `sources` と `in` の glob が、シンボリックリンクをたどるか（`config.md` に書いていない）。今の実装は、たどらない: シンボリックリンクのディレクトリの下のファイルは、glob に合わない（決まったパスなら、読める）。自己生成は、プラグインのプロジェクトの `spec/` を、シンボリックリンクでなく、複製して足す（`packages.md`「自己生成の手順」） | 設計 | `config.md`「単位」 |
 | `@http.badRequest`（`plugins/http/spec/http.hozo` の `Wire.Failure`）を、`go-http` が、まだ読まない。経路の op が、それを持つ例外を投げると、500 になる（読むトランスパイラがないので、CFG-26 の warning が出る）。`plugins/go-http/spec/runtime.hozo` の補助を生成する段で、`httpWriteError` が読む | 実装 | `plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助の設計」 |
-| 生成したコードが使う共通の補助（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助」、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Helpers`）を、出力ごとに写さず、プラグインが足して、生成したコードが使う形を、プラグインシステムが支えるか。go-http の、補助のテキストの文字列の置き換え（union の読み書き）も、そこで、なくす | 設計 | #183 |
+| 生成したコードが使う共通の補助（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助」、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Helpers`）を、出力ごとに写さず、プラグインが足して、生成したコードが使う形を、プラグインシステムが支えるか。JSON の読み書き（union、リテラルの型のフィールド、日時の scalar）は、写すのをやめて、パッケージ `runtime` に移した（決定 D830）。go-http の、補助のテキストの文字列の置き換え（`json.Marshal` を `runtime.MarshalJSON` に替える）は、残っている | 設計 | #183 |
 | 出力先の言語の中だけの型の表し方（Go の中で `time.Time` そのものを使う、など）を書く、言語ごとの語彙のデコレータ（`docs/requirements.md`「型の仕組みは、出力先の語彙を持たない」）。要る例が出たら、語彙と、そのデコレータを決める | 設計（要る例を待つ） | `requirements.md`「型の仕組みは、出力先の語彙を持たない」 |
 | **イベントストーミングの語彙 `prd.eventstorming.event` が、まだ、ない**（同 500。決めただけ）。README の折りたたみは、この綴りで書いてあり、語彙に入るまで、`hozoc` に、通らない | 実装（#134 と一緒） | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
 | **`prd.actor`（担い手の種類）が、手法を、またいでいる。** ユースケース図の語彙だが、業務フロー図のレーンと、イベントストーミングの担い手も、これを読む（`ide-chain.md`「対応」）。決定 D500（手法ごとに、名前空間を、一つ。同居させない）に、合っていない。分けるか、担い手を、手法をまたぐものとして、決まりの外に置くか | 判断 | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
@@ -402,7 +402,7 @@ classify Gathered of Shipment { Complete; Awaiting: not Complete; }
 - 語彙 `prd`、`browser`、`fs` の宣言と解説（決定 D821）: `vocab.md` と hozoc の同梱から、語彙のプラグイン `design`、`browser`、`fs` が配るファイルへ。hozoc が同梱する語彙は、なくなった。
 - 語彙 `db` の、`read` と効果のデコレータの意味（決定 D822）: `plugins/db/spec/db.hozo` の解説から、約束 `db.contracts.Storage` のケース（`Find`、`List`、`Where`、`Latest`、`Insert`、`Update`、`Delete`、`Conflict`）へ。満たすのは、go-sqlite の単体テスト。
 - 言語サーバー（決定 D825）: 話す範囲と、各機能の中身は、`lsp.md` から、`spec/lsp.hozo` の要求 `hozo.lsp.server.Requirement` のケースへ。満たすのは、`internal/lsp` のテスト。`lsp.md` に残したのは、まだ作っていない機能（「段階 4 の後」）。入口の op と、やり取りの形（`hozo.lsp`、`hozo.operation`、`hozo.editor`）は、写しのまま。
-- 値の JSON の形（決定 D829）: 語彙 `http` の約束（`Wire.ValueJSON`、`Wire.Union`）から、言語の基底への約束 `language.contracts.Base`（`JSON`、`UnionJSON`。語彙のプラグイン `language`）へ。今、Go で満たしているのは go-http（基底 `go` に移すのは、決定 D828 の実装）。
+- 値の JSON の形（決定 D829）: 語彙 `http` の約束（`Wire.ValueJSON`、`Wire.Union`）から、言語の基底への約束 `language.contracts.Base`（`JSON`、`UnionJSON`。語彙のプラグイン `language`）へ。Go で満たしているのは、基底 `go`（決定 D828、D830: 読み書きの中身はパッケージ `runtime`、表は基底の出力。go-http は、それを使う）。
 - 検査の規則と診断（決定 D812）: ID、条件、重さ、欠番は、`spec/diagnostics.hozo` と `spec/diagnostics/` の、名前空間 `hozo.diagnostics` の分類のケース。文書に残したのは、規則の背景と、手続きの全体と、なくした規則の経緯。
 
 残り（持ち主が、まだ文書のもの）:

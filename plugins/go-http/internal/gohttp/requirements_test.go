@@ -72,26 +72,18 @@ func (requirements) Request(t *testing.T) {
 	behave(t, "routes", "TestNoInput", "TestRouting", "TestHeadersAndBodies", "TestQuery", "TestWholeForms")
 }
 
-// ValueJSON は、値の JSON に、HTTP が足す分: 読めない値は body: invalid JSON、op の結果そのものが空の配列なら []。
+// ValueJSON は、値の JSON が、HTTP の本文と結果でも、言語の基底への約束の形（language.contracts.Base.JSON。満たすのは基底 go）で
+// あることと、HTTP が足す分: 読めない値は body: invalid JSON、op の結果そのものが空の配列なら []。
 func (requirements) ValueJSON(t *testing.T) {
-	behave(t, "literals", "TestUnreadable")
+	behave(t, "literals", "TestRoundTrip", "TestItems", "TestUnreadable")
+	behave(t, "unknown", "TestUnknownJSON")
 	behave(t, "routes", "TestResults")
 }
 
-// Union は、union に、HTTP が足す分: アームを決められない本文は body: invalid JSON。
+// Union は、union が、HTTP の本文と結果でも、同じ約束の形（Base.UnionJSON）であることと、HTTP が足す分: アームを決められない本文は
+// body: invalid JSON。
 func (requirements) Union(t *testing.T) {
-	behave(t, "unions", "TestUnreadable")
-}
-
-// ---- 言語の基底への約束（language.contracts.Base）。今、Go で満たしているのは go-http（基底 go に移すまでの間の形: 決定 D828）
-
-func (requirements) JSON(t *testing.T) {
-	behave(t, "literals", "TestRoundTrip", "TestItems")
-	behave(t, "unknown", "TestUnknownJSON")
-}
-
-func (requirements) UnionJSON(t *testing.T) {
-	behave(t, "unions", "TestArms", "TestInside")
+	behave(t, "unions", "TestArms", "TestInside", "TestUnreadable")
 }
 
 func (requirements) Success(t *testing.T) {

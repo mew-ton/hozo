@@ -3,6 +3,7 @@
 package types
 
 import (
+	"reflect"
 	"time"
 
 	server "github.com/mew-ton/hozo/gen/server/types"
@@ -97,4 +98,21 @@ func (Unavailable) isProductPage()      {}
 // ProductPageReady は model client.ProductPage.Ready。
 type ProductPageReady struct {
 	Item server.Item `json:"item"`
+}
+
+// 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。
+func init() {
+	runtime.RegisterJSONUnion(reflect.TypeFor[OrderPage](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[OrderPageReady]()},
+		{Type: reflect.TypeFor[OrderPageEmpty]()},
+		{Type: reflect.TypeFor[OrdersUnavailable]()},
+	})
+	runtime.RegisterJSONUnion(reflect.TypeFor[ProfilePage](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[ProfilePageReady]()},
+		{Type: reflect.TypeFor[Unavailable]()},
+	})
+	runtime.RegisterJSONUnion(reflect.TypeFor[ProductPage](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[ProductPageReady]()},
+		{Type: reflect.TypeFor[Unavailable]()},
+	})
 }

@@ -27,6 +27,7 @@ var goldenFixtures = []struct {
 	{name: "matchliteral", req: "Wiring", covers: "「match」の、絞り込みが literal の分け方（if <対象>）と、ケースのない側の、分類の誤りの枝", behavior: true},
 	{name: "literals", req: "Types", covers: "「型」の、リテラルの型の行: 「model」のリテラルの型のフィールド、「union」のリテラルの型のアーム、「値」の、リテラルの型のアームに入れる式とフィールドを読む式、「match」の variant（リテラルの型のアーム）と三つに分ける形（対象が boolean?）、「分類」の、対象が boolean? の literal の確かめ", behavior: true},
 	{name: "unknown", req: "Types", covers: "「型」の、unknown の行（any）と、「値」の「型をそろえる」の、unknown に入れる行（そのまま、リテラル、並び、T? から unknown?）", behavior: true},
+	{name: "json", req: "JSONTables", covers: "「JSON の表」: union（決め手、印、リテラルの型のアーム、包む型、JSON から読めないもの）、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar の登録。別の名前空間の型は、その名前空間の出力が登録する"},
 	{name: "types", req: "Types", also: []string{"Targets", "Comments"}, covers: "「型」（model、scalar、union、exception、effect）と「コメント」、予約語の名前空間のパッケージ名、op のない名前空間の状態の単位、「分類」の、対象のない分類（何も出さない）"},
 	{name: "names", req: "Names", also: []string{"Fakes"}, covers: "「名前」の局所の名前、「パッケージと import パス」の import の名前、「New」の引数の名前、「別の名前空間の op」"},
 	{name: "pkgnames", req: "Layout", also: []string{"Fakes"}, covers: "「パッケージと import パス」の import の名前のうち、名前空間のパッケージ名が、基底が決まった名前で使う識別子（ops、ptr、o、ctx、err）や、途中の値（v0、k0）と同じとき。「New」の引数の名前 ops"},
@@ -91,7 +92,11 @@ func golden(t *testing.T, name string, compile bool) {
 
 // behave は、生成したコードを一時のモジュールで実際に動かす（docs/testing.md「単体テスト」）: 入力 name の
 // behavior_test.go を、生成したコードのモジュールのルートに置いて、go test を走らせる。確かめることは、それぞれのファイルの頭。
-func behave(t *testing.T, name string) {
+func behave(t *testing.T, name string) { t.Helper(); behaveOnly(t, name, "") }
+
+// behaveOnly は、入力 name の出力を動かすテスト（testdata/<name>/behavior_test.go）のうち、名前が run（正規表現。空なら、すべて）に
+// 合うものを走らせる。
+func behaveOnly(t *testing.T, name, run string) {
 	t.Helper()
 	root, files := emitFixture(t, name)
 	writeFiles(t, root, files)
@@ -100,7 +105,11 @@ func behave(t *testing.T, name string) {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(root, "behavior_test.go"), string(test))
-	out, err := runGo(t, root, "test", "-count=1", "-v", ".")
+	args := []string{"test", "-count=1", "-v"}
+	if run != "" {
+		args = append(args, "-run", "^("+run+")$")
+	}
+	out, err := runGo(t, root, append(args, ".")...)
 	if err != nil {
 		t.Fatalf("生成したコードのテストが落ちた: %v\n%s", err, out)
 	}

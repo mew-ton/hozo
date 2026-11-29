@@ -4,7 +4,7 @@ package gohttptest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gohttp.Requirement、http.contracts.Wire、language.contracts.Base のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gohttp.Requirement、http.contracts.Wire のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// Options は、要求 hozo.gohttp.Requirement.Options: オプション。
@@ -131,7 +131,6 @@ type Requirements interface {
 	// | `httpRequest` | request 一つを、入力のフィールドに読む。読めなかった最初の理由を持ち、その後は何も読まない。フィールド `status` は、読めなかったときのステータス（0 なら 400）で、`read` だけが 413 を入れる。メソッドは、使うものだけを、`header`、`query`、`body`、`headerObj`、`queryObj`、`bodyObj`、`read`（本文の全体を読む。`body` か `bodyObj` を出すとき）、`missing`（項目がないときの扱い。ヘッダ、クエリ、本文の項目の、どの読み方も使う）、`text`（ヘッダとクエリの値を読む共通の中身）、`ok` の順。項目の形のメソッドは `header(name string, dst any, opts ...httpOption)`（`query`、`body` も同じ引数）で、`opts` を見るのは `missing` だけ |
 	// | `httpValidate(w http.ResponseWriter, r *http.Request, o httpOptions, in any, places ...httpPlace) bool` | 入力の制約を確かめる（`Validate` が、違反の一覧でないエラーを返せば、`httpInternal` で 500）。`in` が `Validate() error` を持つかどうかを、実行時に見る（持たなければ、何もせず `true`）。違反があれば 400 を返して `false`。`validate = true` のときだけ出す |
 	// | `httpWriteJSON(w http.ResponseWriter, status int, v any)` | 値を JSON にして返す |
-	// | `httpArm`、`httpUnions`、`httpConst`、`httpConsts`、`httpScalars`、`httpUnmarshal(data []byte, dst any) error`、`httpMarshal(v any) ([]byte, error)` と、その中身（`httpDecode`、`httpEncode`、`httpHasUnion`、`httpSame`、`httpEmpty`） | union と、リテラルの型のフィールドと、元が日時の核の型の scalar を、通信の形（plugins/http/spec/http.hozo の分類 http.contracts.Wireの表の、リテラルの型の行と、scalar の行と、「union」）で読み書きする。経路の op の、本文、結果、例外の引数の型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar が、一つでもあるときだけ出す（下の「union の読み書き」） |
 	// | `httpWriteResult(w http.ResponseWriter, out any)` | 成功の応答。返す値があるかどうかを、実行時に見る（plugins/http/spec/http.hozo の Wire.Success） |
 	// | `httpOptions`、`httpNewOptions(opts []HandlerOption) httpOptions` | `NewHandler` の設定（`HandlerOption` が書く先）と、それを作る |
 	// | `httpInternal(w http.ResponseWriter, r *http.Request, err error, o httpOptions)` | 想定していない失敗の応答（500）。その前に、`WithInternalError` の関数を呼ぶ |
@@ -172,11 +171,8 @@ type Requirements interface {
 	// - `httpValidate` は、`Validate` が返した `*runtime.ValidationError` の違反ごとに、`Path` の先頭（入力の model のフィールド名）を、場所の一覧の通りに置き換える（項目の形のフィールド `lines` の `lines[1].quantity` は `body.lines[1].quantity` に。全体の形のフィールド `body` の `body.email` は、場所が `body` なので `body.email` のまま）。
 	// - `httpWriteError` は、経路の op のどれかが投げうる例外（`Op.signature.exceptions`）のうち、`@http.status(code)` を持つものを、最初に現れた順（op の宣言順、その中は `exceptions` の順）に、例外ごとに一行 `case httpThrown[<例外の型>](w, err, <code>):`。引数を持つ例外も、持たない例外も、同じ形（引数の数と型は、行を変えない）。例外の型は、その名前空間の型の置き場の入口のパッケージから import する。`@http.status` を持つ例外が一つもなければ、`switch` を書かず、いつも 500（`httpInternal(w, r, err, o)` の一行）。500 は、どれも補助 `httpInternal` が返す: `o` に `WithInternalError` の関数があれば、それを、request とエラーで呼んでから、500 と `{"error":"internal"}`。
 	// - 例外は値の型で見分ける。葉の実装が例外をポインタで返せば、見分けられずに 500 になる（基底の `throw` は値で返す。`plugins/go/spec/go.hozo` の `Requirement.Types` の「exception」）。
-	// - **union の読み書き**（と、リテラルの型のフィールドと、日時の scalar の読み書き）: 経路の op の、本文、結果、`@http.status` を持つ例外の引数の型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型（`datetime`、`date`、`time`。何段の scalar を経ても）の scalar が、一つでもあれば、補助の中の `json.Unmarshal(…, dst)`（`body`、`bodyObj`）を `httpUnmarshal(…, dst)` に、`json.Marshal(v)`（`httpWriteJSON`）を `httpMarshal(v)` に替え、`httpWriteJSON` の後ろに、表 `httpUnions`、表 `httpConsts`、表 `httpScalars` と、読み書きの補助を出す（三つの表は、中身がなくても、出す）。一つもなければ、補助のテキストは、`encoding/json` を、そのまま使う。
-	//   - `httpUnions` は、union の Go のインターフェースの型から、アームの並び（union の宣言の順）への表: `reflect.TypeFor[<union>](): {{typ: reflect.TypeFor[<アームの Go の型>](), keys: []string{<決め手>…}, wrap: <包む型か>}, …}`。union は、最初に現れた順（経路の宣言順、その中は、本文、結果、例外の引数の順に、型を辿った順）。アームの Go の型と、包む型かどうかは、基底の決まり（`plugins/go/spec/go.hozo` の `Requirement.Types` の「union」）。印（plugins/language/spec/language.hozo の Base.UnionJSON）で見分ける union の、model のアームは、`keys` の代わりに、`tag: "<印のキー>", value: `<そのアームの印の JSON>“。リテラルの型のアームは、`{typ: reflect.TypeFor[<値を持たない、包む型>](), value: `<リテラルの JSON>`}`（`wrap` は、付けない: 中身を持たない）。JSON は、Go の、生の文字列リテラル（バッククォート）で書く（バッククォートを含むときだけ、`strconv.Quote`）。
-	//   - `httpConsts` は、リテラルの型のフィールドを持つ model の、Go の構造体の型から、そのフィールドの並び（フィールドの順）への表: `reflect.TypeFor[<model>](): {{at: <その前にある、Go の項目の数>, key: "<フィールド名>", value: `<リテラルの JSON>`}, …}`。基底の構造体は、そのフィールドの項目を持たない（`plugins/go/spec/go.hozo` の `Requirement.Types` の「model」）ので、キーと値を、ここが持つ。model は、最初に現れた順（union と同じ辿り方）。
-	//   - `httpScalars` は、元が日時の核の型の scalar の、Go の型から、元の核の型の Go の型（`time.Time`、`runtime.Date`、`runtime.TimeOfDay`。`plugins/go/spec/go.hozo` の `Requirement.Types`）への表: `reflect.TypeFor[<scalar>](): reflect.TypeFor[<元の型>](),`。scalar は、最初に現れた順（union と同じ辿り方）。基底は、scalar を、元の型の名前付きの型（`type Stamp time.Time`）で出し、Go の名前付きの型は、元の型の JSON の読み書きを引き継がないので、通信の形（scalar は、元の型の JSON）に合わせるのは、この補助（決定 D802。`docs/requirements.md`「型の仕組みは、出力先の語彙を持たない」）。ほかの核の型（文字列、数、真偽値、`duration`）の scalar は、`encoding/json` が、元の型の JSON で読み書きするので、表に載せない。
-	//   - 読み書きは、実行時に、値の Go の型を辿って決める（`reflect`）: union を中に持たない型は、`encoding/json` に、そのまま渡す。union のインターフェースは、アームの値を書き（包む型は、その `Value`。リテラルの型のアームは、表の `value`）、読むときは、JSON がオブジェクトでなければ、`value` が同じ値（`httpSame`）の、リテラルの型のアーム、オブジェクトなら、印の値か、決め手のキーで、アームを決める。構造体は、フィールドの順に、`json` タグのとおりに（`omitempty` を含む）書き、配列、ポインタ、マップは、要素を同じに辿る。`httpScalars` に載っている型は、書くとき、値を元の型に変えて `encoding/json` に渡し、読むとき、元の型に読んでから、scalar の型に変える。`httpConsts` に載っている構造体は、書くとき、リテラルの型のフィールドのキーと値を、仕様のフィールドの順の位置（`at`）に足し、読むとき、そのキーがないか、値が違えば、誤りを返す（request の本文なら、400 `body: invalid JSON`）。`httpSame` は、二つの JSON を、値として比べる（数は、数として）。
+	// - **union の読み書き**（と、リテラルの型のフィールドと、日時の scalar の読み書き）: 経路の op の、本文、結果、`@http.status` を持つ例外の引数の型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型（`datetime`、`date`、`time`。何段の scalar を経ても）の scalar が、一つでもあれば、補助の中の `json.Unmarshal(…, dst)`（`body`、`bodyObj`）を `runtime.UnmarshalJSON(…, dst)` に、`json.Marshal(v)`（`httpWriteJSON`）を `runtime.MarshalJSON(v)` に替える。一つもなければ、補助のテキストは、`encoding/json` を、そのまま使う。
+	//   - 読み書きの中身と、それが要る表（union のアーム、リテラルの型のフィールド、日時の scalar）は、基底が持つ（`plugins/go/spec/go.hozo` の `Requirement.JSONTables`。パッケージ runtime の説明（runtime/doc.go）の `MarshalJSON`、`UnmarshalJSON`。決定 D828、D830）。go-http は、表も、読み書きの補助も、出さない。形の約束は、`plugins/language/spec/language.hozo` の `language.contracts.Base` と、HTTP が足す分（`plugins/http/spec/http.hozo` の `Wire.ValueJSON`、`Wire.Union`）。
 	//
 	// - 補助に、受け付けない型の値が渡ることは、HTTP-4、HTTP-5、HTTP-16（docs/plugin-http.md「診断」）が先に断るので、ない（そのときの振る舞いは、決めない）。読む先を型引数にしないのは、省略可能な読む先（`**T`）と、そうでない読む先（`*T`）を、一つの関数で、型を書かずに受け取れないため（Go は、その二つの和の制約から T を推論できない）。
 	//
@@ -399,7 +395,7 @@ type Requirements interface {
 	// - `@http.required` と `@http.default` は、行を変えない: 入力の値は、いつも、送る。値がない（省略可能なフィールドで、`nil` のポインタ）ときだけ、ヘッダ、クエリの項目、本文のキーを、送らない。省略可能でないフィールドの項目を送らない request は、`Request` で作る。
 	// - ヘッダとクエリの値の文字列は、補助 `httpText` が、実行時に、値の型で決める（文字列はそのまま、整数は 10 進、小数は `strconv.FormatFloat(v, 'g', -1, 64)`、真偽値は `true` / `false`）。クエリは、URL のエンコードをする。
 	// - 本文の項目（`@http.body`）があれば、本文は、JSON のオブジェクトで、キーは、フィールドの順。項目が一つも送られなくても、`{}` を送る。本文の全体（`@http.bodyObj`）は、その model の JSON。どちらも、`Content-Type: application/json` を付ける。値の JSON は、`encoding/json` と、基底の型のタグが決める（「値の JSON」）。
-	// - **union か、リテラルの型のフィールドを持つ model が、通信に出る入口があるとき**（Requirement.Output の「補助」の「union の読み書き」と同じ条件）は、テストのパッケージの `http.go` にも、同じ表 `httpUnions`、`httpConsts` と、読み書きの補助を出し（補助の並びの最後）、本文の組み立てと、成功の応答と、例外の値の読み取りに使う。
+	// - **union か、リテラルの型のフィールドを持つ model が、通信に出る入口があるとき**（Requirement.Output の「補助」の「union の読み書き」と同じ条件）は、テストのパッケージの `http.go` の補助も、本文の組み立てと、成功の応答と、例外の値の読み取りに、`runtime.MarshalJSON` と `runtime.UnmarshalJSON` を使う。
 	// - 入力の値から、組み立てられない request は、ない: 入力の model のフィールドは、どれも、六つのデコレータの一つを持ち（HTTP-3）、型は、その場所が受け付けるもの（HTTP-4、HTTP-5、HTTP-9。docs/plugin-http.md「診断」）。
 	// - 送り方は、`httptest.NewRequest` と `httptest.NewRecorder` で、`handler.ServeHTTP` を、直に呼ぶ。ネットワークは、使わない。
 	//
@@ -540,55 +536,6 @@ type Requirements interface {
 	// - 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。
 	// 指している設計: なし
 	BeforeOp(t *testing.T)
-	// JSON は、要求 language.contracts.Base.JSON: 値の JSON。
-	//
-	// | 型 | JSON |
-	// |---|---|
-	// | `string` | 文字列 |
-	// | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない |
-	// | `float` | 数 |
-	// | `boolean` | `true` / `false` |
-	// | `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`） |
-	// | `date` | `2026-11-21` の形の文字列 |
-	// | `time` | `09:30:00` の形の文字列。秒より細かい部分は、小数部（書くときは、末尾の 0 を除く。読むときは、0〜9 桁） |
-	// | `duration` | 数（整数のナノ秒） |
-	// | `unknown`（`docs/types.md`「型の種類」の「unknown」） | どんな JSON の値でも（オブジェクト、配列、文字列、数、真偽）。書く側は、持っている値の JSON を、そのまま書く。`null` は、ほかの型と同じに、値がない（下の `optional(T)` の行） |
-	// | scalar | 元の型の JSON |
-	// | リテラルの型（`docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数として比べる: 整数のリテラル `2` は、`2` とも `2.0` とも同じ）。リテラルの型のフィールドは、キーがなくても、読めない値 |
-	// | model | オブジェクト。キーはフィールド名（仕様に書いたまま）。並びはフィールドの順 |
-	// | `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む |
-	// | `array(T)` | 配列。書く側は、空の配列を、`[]` か `null` で書く。読む側は、`null` も空の配列と読む |
-	// | インデックスの model への `ref` | オブジェクト。キーは、キーの型の文字列 |
-	// | union（`arms`） | アームの値の JSON、そのまま。どのアームかは、書かない（Base.UnionJSON） |
-	//
-	// 読む側は、知らないキーを無視する。
-	// 指している設計: なし
-	JSON(t *testing.T)
-	// UnionJSON は、要求 language.contracts.Base.UnionJSON: union の JSON。
-	//
-	// 決定 D399。union（`arms`）の値は、**アームの値の JSON を、そのまま**書く。どのアームかを言うキーは、足さない（リテラルの型のフィールドは、model の、ふつうのフィールドとして、書く）。
-	//
-	// - **読む側は、JSON の値から、アームを決める**。決められなければ、読めない値。
-	//   - JSON が、オブジェクトでない（文字列、数、真偽）なら、**リテラルの型のアーム**のうち、そのリテラルの JSON が、同じ値のもの（比べ方は、Base.JSON の表の、リテラルの型の行）。なければ、読めない値（配列も）。
-	//   - JSON が、オブジェクトなら、**model のアーム**から。union が、**印**（下）を持てば、印のキーの値が、同じアーム（キーがない、どのアームの値とも違う、なら、読めない値）。印を持たなければ、そのアームの**決め手**（下）のキーが、一つでもあるアーム。決め手のあるアームが、ちょうど一つでなければ（どのアームの決め手もない。二つ以上のアームの決め手がある）、読めない値。
-	//
-	// - **書く側は、迷わない**: 値が、自分のアームを持っている。
-	// - **省略可能な union**（`U?`）は、`optional` の行のとおり（値がなければ、キーを省く。`null` も「ない」と読む）。
-	//
-	// **JSON から読める union** は、次の三つを満たすもの。満たさない union の値は、書けるが、読めない（どの JSON も、読めない値）。満たさない union を、断るかどうかは、JSON を使う側が決める（語彙 `http` は、通信に出る型の中にあれば、HTTP-5）。
-	//
-	// 1. アームの型が、どれも、フィールドを持つ model への `ref`（その場で書いた model、別の名前空間の model を含む。インデックスの model は、含まない）か、リテラルの型。
-	// 2. リテラルの型のアームどうしは、JSON の値が、違う（整数の `1` と、小数の `1.0` は、同じ数）。
-	// 3. model のアームは、**印**で見分けられるか、アームごとに、**決め手**が、一つ以上ある。
-	//   - **印**は、model のアームの、すべてが持つ、同じ名前の、リテラルの型のフィールド（型が、リテラルの型そのもの）で、そのリテラルの JSON の値が、アームごとに違うもの（`union Type { Core: CoreType; List: ListType; }` で、`kind: "core"` と `kind: "list"`）。そういう名前が、二つ以上あれば、最初のアームの model の、フィールドの順で、最初のもの。印があれば、決め手は、要らない。
-	//   - **決め手**は、そのアームの model の、省略可能でないフィールドのうち、ほかのどの model のアームの、どのフィールド（省略可能なものを含む）とも、名前が違うもの。
-	//
-	// - 縛るのは、JSON から読む union だけ。JSON に出ない union（画面の状態の union など）は、同じ構造のアームを、名前で分けてよい: プロセスの中の値は、自分のアームを持っている。
-	// - 条件は、仕様だけから決まる。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、型で分ける（`docs/check.md`「ケースの判定」の、型で決まる分類）。
-	//
-	// この節の細部は、決定 D674、D783 が決めた。
-	// 指している設計: なし
-	UnionJSON(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -637,11 +584,5 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("http.contracts.Wire.BeforeOp", func(t *testing.T) {
 		c.BeforeOp(t)
-	})
-	t.Run("language.contracts.Base.JSON", func(t *testing.T) {
-		c.JSON(t)
-	})
-	t.Run("language.contracts.Base.UnionJSON", func(t *testing.T) {
-		c.UnionJSON(t)
 	})
 }

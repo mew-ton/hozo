@@ -1,21 +1,19 @@
 {
   "tests": [
-    {"name": "hozo.gohttp.Requirement.Options", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 597, "end": 597}},
-    {"name": "hozo.gohttp.Requirement.Output", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 600, "end": 600}},
-    {"name": "hozo.gohttp.Requirement.Validation", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 603, "end": 603}},
-    {"name": "hozo.gohttp.Requirement.IntegrationPort", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 606, "end": 606}},
-    {"name": "hozo.gohttp.Requirement.BodyLimit", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 609, "end": 609}},
-    {"name": "hozo.gohttp.Requirement.NullIsAbsent", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 612, "end": 612}},
-    {"name": "hozo.gohttp.Requirement.FiniteFloat", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 615, "end": 615}},
-    {"name": "hozo.gohttp.Requirement.InternalErrorHook", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 618, "end": 618}},
-    {"name": "hozo.gohttp.Requirement.ScalarJSON", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 621, "end": 621}},
-    {"name": "http.contracts.Wire.Request", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 624, "end": 624}},
-    {"name": "http.contracts.Wire.ValueJSON", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 627, "end": 627}},
-    {"name": "http.contracts.Wire.Union", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 630, "end": 630}},
-    {"name": "http.contracts.Wire.Success", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 633, "end": 633}},
-    {"name": "http.contracts.Wire.Failure", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 636, "end": 636}},
-    {"name": "http.contracts.Wire.BeforeOp", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 639, "end": 639}},
-    {"name": "language.contracts.Base.JSON", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 642, "end": 642}},
-    {"name": "language.contracts.Base.UnionJSON", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 645, "end": 645}}
+    {"name": "hozo.gohttp.Requirement.Options", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 544, "end": 544}},
+    {"name": "hozo.gohttp.Requirement.Output", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 547, "end": 547}},
+    {"name": "hozo.gohttp.Requirement.Validation", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 550, "end": 550}},
+    {"name": "hozo.gohttp.Requirement.IntegrationPort", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 553, "end": 553}},
+    {"name": "hozo.gohttp.Requirement.BodyLimit", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 556, "end": 556}},
+    {"name": "hozo.gohttp.Requirement.NullIsAbsent", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 559, "end": 559}},
+    {"name": "hozo.gohttp.Requirement.FiniteFloat", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 562, "end": 562}},
+    {"name": "hozo.gohttp.Requirement.InternalErrorHook", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 565, "end": 565}},
+    {"name": "hozo.gohttp.Requirement.ScalarJSON", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 568, "end": 568}},
+    {"name": "http.contracts.Wire.Request", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 571, "end": 571}},
+    {"name": "http.contracts.Wire.ValueJSON", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 574, "end": 574}},
+    {"name": "http.contracts.Wire.Union", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 577, "end": 577}},
+    {"name": "http.contracts.Wire.Success", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 580, "end": 580}},
+    {"name": "http.contracts.Wire.Failure", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 583, "end": 583}},
+    {"name": "http.contracts.Wire.BeforeOp", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 586, "end": 586}}
   ]
 }

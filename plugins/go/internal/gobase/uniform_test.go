@@ -23,10 +23,10 @@ func inTestPackage(path, pkg string) bool {
 }
 
 // specFunc は、仕様の宣言を写した関数でないもの（同「op の形」: Go がその形を決めているもの）を除く: New、補助 ptr、union の
-// マーカーメソッド（is<Union>）、例外の Error と HozoException。
+// マーカーメソッド（is<Union>）、例外の Error と HozoException、JSON の表を登録する init。
 func specFunc(name string) bool {
 	switch {
-	case name == "New", name == "ptr", name == "Error", name == "HozoException":
+	case name == "New", name == "ptr", name == "Error", name == "HozoException", name == "init":
 		return false
 	case strings.HasPrefix(name, "is") && len(name) > 2 && name[2] >= 'A' && name[2] <= 'Z':
 		return false

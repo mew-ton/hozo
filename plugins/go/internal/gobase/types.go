@@ -1,11 +1,13 @@
 package gobase
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/mew-ton/hozo/ir"
 	"github.com/mew-ton/hozo/plugin/golang"
+	"github.com/mew-ton/hozo/plugin/languagevocab"
 )
 
 // このファイルは types.go（plugins/go/spec/go.hozo の Requirement.Types）: model、scalar、union、exception、effect を、宣言の順に一つずつ。
@@ -166,7 +168,108 @@ func (e *emitter) genTypes() *fileGen {
 	if !any {
 		return nil
 	}
+	e.genJSONTables(f)
 	return f
+}
+
+// genJSONTables は、types.go の末尾の init（plugins/go/spec/go.hozo の Requirement.JSONTables）: N が宣言した union（arms）、リテラルの型の
+// フィールドを持つ model、元が日時の核の型の scalar を、パッケージ runtime に登録する。一つもなければ、何も出さない。
+func (e *emitter) genJSONTables(f *fileGen) {
+	var b strings.Builder
+	rt := func() string { return f.im.Add(runtimePath, "runtime") }
+	typeFor := func(goName string) string { return f.im.Add("reflect", "reflect") + ".TypeFor[" + goName + "]()" }
+	for _, d := range e.ns.Decls {
+		u, ok := d.(*ir.Union)
+		if !ok || !e.typeDecl(d) || u.Variant != ir.UnionArms {
+			continue
+		}
+		readable, _ := languagevocab.Analyze(e.p, u)
+		fmt.Fprintf(&b, "\t%s.RegisterJSONUnion(%s, []%s.JSONArm{\n", rt(), typeFor(e.typeName(u.Name)), rt())
+		for i, a := range e.armTypes(u) {
+			parts := []string{"Type: " + typeFor(a.goName)}
+			switch {
+			case a.literal != nil:
+				parts = append(parts, "Value: "+rawString(languagevocab.LiteralJSON(a.literal)))
+			case readable != nil && readable.Tag != "":
+				parts = append(parts, "Tag: "+strconv.Quote(readable.Tag), "Value: "+rawString(languagevocab.LiteralJSON(readable.Arms[i].TagValue)))
+			case readable != nil:
+				keys := make([]string, len(readable.Arms[i].Keys))
+				for k, key := range readable.Arms[i].Keys {
+					keys[k] = strconv.Quote(key)
+				}
+				parts = append(parts, "Keys: []string{"+strings.Join(keys, ", ")+"}")
+			}
+			if a.wrapped && a.literal == nil {
+				parts = append(parts, "Wrap: true")
+			}
+			fmt.Fprintf(&b, "\t\t{%s},\n", strings.Join(parts, ", "))
+		}
+		b.WriteString("\t})\n")
+	}
+	for _, d := range e.ns.Decls {
+		m, ok := d.(*ir.Model)
+		if !ok || !e.typeDecl(d) || m.Index != nil {
+			continue
+		}
+		var consts []string
+		at := 0
+		for _, fd := range m.Fields {
+			if lt, isLiteral := fd.Type.(ir.LiteralType); isLiteral {
+				consts = append(consts, fmt.Sprintf("\t\t{At: %d, Key: %s, Value: %s},\n", at, strconv.Quote(fd.Name), rawString(languagevocab.LiteralJSON(lt.Literal))))
+				continue
+			}
+			at++
+		}
+		if len(consts) > 0 {
+			fmt.Fprintf(&b, "\t%s.RegisterJSONConsts(%s, []%s.JSONConst{\n%s\t})\n", rt(), typeFor(e.typeName(m.Name)), rt(), strings.Join(consts, ""))
+		}
+	}
+	for _, d := range e.ns.Decls {
+		sc, ok := d.(*ir.Scalar)
+		if !ok || !e.typeDecl(d) {
+			continue
+		}
+		if core, isTime := e.timeCore(sc); isTime {
+			fmt.Fprintf(&b, "\t%s.RegisterJSONScalar(%s, %s)\n", rt(), typeFor(e.typeName(sc.Name)), typeFor(f.goType(ir.CoreType{Name: core})))
+		}
+	}
+	if b.Len() == 0 {
+		return
+	}
+	f.print("// 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。\n")
+	f.print("func init() {\n" + b.String() + "}\n\n")
+}
+
+// rawString は、s を、Go の文字列のリテラルにする: バッククォートを含まなければ、バッククォートの文字列（JSON の値を、そのまま読める）。
+func rawString(s string) string {
+	if strings.Contains(s, "`") {
+		return strconv.Quote(s)
+	}
+	return "`" + s + "`"
+}
+
+// timeCore は、scalar s の元の核の型（scalar の並びを辿った先）が、日時の核の型（datetime、date、time）なら、それ。
+func (e *emitter) timeCore(s *ir.Scalar) (ir.CoreName, bool) {
+	seen := map[string]bool{}
+	for base := s.Base; ; {
+		switch x := base.(type) {
+		case ir.CoreType:
+			switch x.Name {
+			case ir.CoreDatetime, ir.CoreDate, ir.CoreTime:
+				return x.Name, true
+			}
+			return "", false
+		case ir.RefType:
+			next, ok := e.lookup(x.Target).(*ir.Scalar)
+			if !ok || seen[x.Target] {
+				return "", false
+			}
+			seen[x.Target] = true
+			base = next.Base
+		default:
+			return "", false
+		}
+	}
 }
 
 // genModel は model 一つ: 構造体だけ（plugins/go/spec/go.hozo の Requirement.Types の「model」: 値を作る関数は出さない。フィールドの既定値は、言語にない）。

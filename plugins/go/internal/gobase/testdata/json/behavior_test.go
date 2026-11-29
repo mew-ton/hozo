@@ -1,0 +1,244 @@
+// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 言語の基底への約束（plugins/language/spec/language.hozo の
+// language.contracts.Base）。基底が出した型の値を、パッケージ runtime の MarshalJSON と UnmarshalJSON で、JSON に書き、JSON から読む。
+//
+//   - Base.JSON: 値の JSON の形（TestValues）、リテラルの型のフィールド（TestLiteralFields）、元が日時の scalar（TestScalars）、
+//     unknown（TestUnknown）。
+//   - Base.UnionJSON: アームの値を、そのまま書き、読むときは、決め手のキー、印、リテラルの値で、アームを決める（TestUnionArms）。
+//     省略可能、配列、インデックスの model の中でも（TestUnionInside）。JSON から読めない union は、書けるが、読めない
+//     （TestUnreadableUnion）。
+//
+// plugins/go の要求のテスト（TestRequirements の JSON、UnionJSON）が、生成したコードのモジュールのルートに置いて走らせる。
+package behavior
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"example.com/app/gen/app"
+	"example.com/app/gen/shape"
+	"github.com/mew-ton/hozo/runtime"
+)
+
+func ptr[T any](v T) *T { return &v }
+
+// drawing は、すべてのフィールドに値を持つ Drawing と、その JSON（フィールドの順。リテラルの型のフィールドは、仕様の位置）。
+func drawing() (app.Drawing, string) {
+	d := app.Drawing{
+		Title:  "t",
+		Main:   app.Dot{X: 1, Y: 2},
+		Extra:  app.FigureCircle{Value: shape.Circle{Radius: 1.5}},
+		All:    []app.Figure{app.FigureBox{Value: shape.Box{Width: 2, Height: 3}}, app.FigureText{Text: "a"}},
+		Named:  app.FiguresByName{"dot": app.Dot{X: 3, Y: 4}},
+		Type:   app.ListType{Of: app.CoreType{Name: "int"}},
+		Amount: app.AmountHalf{},
+		At:     app.Stamp(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)),
+		Moment: ptr(app.Moment(time.Date(2026, 5, 6, 7, 8, 9, 0, time.UTC))),
+		Day:    app.Day(runtime.NewDate(2026, 11, 21)),
+		Clock:  app.Clock(runtime.NewTimeOfDay(9, 30, 0, 0)),
+		Size:   7,
+		Data:   map[string]any{"k": []any{1.0, "a"}},
+	}
+	json := `{"title":"t","version":2,"main":{"x":1,"y":2},"extra":{"radius":1.5},` +
+		`"all":[{"width":2,"height":3},{"text":"a"}],"named":{"dot":{"x":3,"y":4}},` +
+		`"type":{"kind":"list","of":{"kind":"core","name":"int"}},"amount":0.5,` +
+		`"at":"2026-01-02T03:04:05Z","moment":"2026-05-06T07:08:09Z","day":"2026-11-21","clock":"09:30:00",` +
+		`"size":7,"data":{"k":[1,"a"]},"sealed":true}`
+	return d, json
+}
+
+func marshal(t *testing.T, v any) string {
+	t.Helper()
+	data, err := runtime.MarshalJSON(v)
+	if err != nil {
+		t.Fatalf("MarshalJSON(%#v): %v", v, err)
+	}
+	return string(data)
+}
+
+// 値の JSON: model はオブジェクト（キーはフィールド名、並びはフィールドの順）。省略可能で値がなければ、キーを省く。読めば、同じ値に戻る
+func TestValues(t *testing.T) {
+	want, text := drawing()
+	if got := marshal(t, want); got != text {
+		t.Errorf("書いた JSON = %s\nwant %s", got, text)
+	}
+	var got app.Drawing
+	if err := runtime.UnmarshalJSON([]byte(text), &got); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("読んだ値 = %#v\nwant %#v", got, want)
+	}
+
+	// 省略可能なフィールドは、値がなければ、キーを省く。読む側は、キーがないことと null を、どちらも「ない」と読む
+	want.Extra, want.Moment, want.Data = nil, nil, nil
+	short := marshal(t, want)
+	for _, key := range []string{`"extra"`, `"moment"`, `"data"`} {
+		if strings.Contains(short, key) {
+			t.Errorf("値のない省略可能なフィールド %s のキーを書いた: %s", key, short)
+		}
+	}
+	for _, in := range []string{short, strings.Replace(short, `"main"`, `"extra":null,"moment":null,"data":null,"main"`, 1)} {
+		var back app.Drawing
+		if err := runtime.UnmarshalJSON([]byte(in), &back); err != nil || !reflect.DeepEqual(back, want) {
+			t.Errorf("読んだ値 = %#v, %v\nwant %#v（入力 %s）", back, err, want, in)
+		}
+	}
+
+	// 読む側は、知らないキーを無視する。配列の null は、空の配列
+	in := strings.Replace(strings.Replace(short, `"all":[{"width":2,"height":3},{"text":"a"}]`, `"all":null`, 1), `{"title"`, `{"future":1,"title"`, 1)
+	var back app.Drawing
+	if err := runtime.UnmarshalJSON([]byte(in), &back); err != nil || len(back.All) != 0 || back.Title != "t" {
+		t.Errorf("読んだ値 = %#v, %v（入力 %s）", back, err, in)
+	}
+}
+
+// リテラルの型のフィールド: 書くときは、仕様の位置に、キーと値。読むときは、キーがないか、値が違えば、読めない値
+// （数は、数として比べる: 2 と 2.0 は同じ）
+func TestLiteralFields(t *testing.T) {
+	_, text := drawing()
+	for name, in := range map[string]string{
+		"値が違う":   strings.Replace(text, `"version":2`, `"version":3`, 1),
+		"キーがない":  strings.Replace(text, `"version":2,`, ``, 1),
+		"型が違う":   strings.Replace(text, `"sealed":true`, `"sealed":"true"`, 1),
+		"中の印が違う": strings.Replace(text, `"kind":"core"`, `"kind":"map"`, 1),
+	} {
+		var d app.Drawing
+		if err := runtime.UnmarshalJSON([]byte(in), &d); err == nil {
+			t.Errorf("%s: 読めてしまった（入力 %s）", name, in)
+		}
+	}
+	var d app.Drawing
+	if err := runtime.UnmarshalJSON([]byte(strings.Replace(text, `"version":2`, `"version":2.0`, 1)), &d); err != nil {
+		t.Errorf("2.0 は、2 と同じ数: %v", err)
+	}
+}
+
+// 元が日時の核の型の scalar（一段、二段、date、time）は、元の型の JSON。数の scalar も、元の型の JSON
+func TestScalars(t *testing.T) {
+	for _, c := range []struct {
+		value any
+		want  string
+		into  func() any
+	}{
+		{app.Stamp(time.Date(2026, 1, 2, 3, 4, 5, 5e8, time.UTC)), `"2026-01-02T03:04:05.5Z"`, func() any { return new(app.Stamp) }},
+		{app.Moment(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)), `"2026-01-02T03:04:05Z"`, func() any { return new(app.Moment) }},
+		{app.Day(runtime.NewDate(2026, 11, 21)), `"2026-11-21"`, func() any { return new(app.Day) }},
+		{app.Clock(runtime.NewTimeOfDay(9, 30, 0, 25e7)), `"09:30:00.25"`, func() any { return new(app.Clock) }},
+		{app.Size(3), `3`, func() any { return new(app.Size) }},
+		{[]app.Day{app.Day(runtime.NewDate(2026, 1, 1))}, `["2026-01-01"]`, func() any { return new([]app.Day) }},
+	} {
+		if got := marshal(t, c.value); got != c.want {
+			t.Errorf("MarshalJSON(%#v) = %s, want %s", c.value, got, c.want)
+		}
+		back := c.into()
+		if err := runtime.UnmarshalJSON([]byte(c.want), back); err != nil || !reflect.DeepEqual(reflect.ValueOf(back).Elem().Interface(), c.value) {
+			t.Errorf("UnmarshalJSON(%s) = %#v, %v, want %#v", c.want, reflect.ValueOf(back).Elem().Interface(), err, c.value)
+		}
+	}
+}
+
+// unknown は、どんな JSON の値でも、そのまま
+func TestUnknown(t *testing.T) {
+	d, _ := drawing()
+	for _, value := range []string{`"text"`, `1.5`, `true`, `[1,"a"]`, `{"k":{"n":1}}`} {
+		var data any
+		if err := runtime.UnmarshalJSON([]byte(value), &data); err != nil {
+			t.Fatal(err)
+		}
+		d.Data = data
+		if got := marshal(t, d); !strings.Contains(got, `"data":`+value+`,`) {
+			t.Errorf("data = %s を書いた JSON が %s", value, got)
+		}
+	}
+}
+
+// union: アームの値の JSON を、そのまま書く（どのアームかを言うキーは、足さない）。読むときは、決め手のキー、印、リテラルの値で、アームを決める
+func TestUnionArms(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		value any
+		json  string
+		into  func() any
+	}{
+		{"この名前空間の model（包まない）", app.Figure(app.Dot{X: 1, Y: 2}), `{"x":1,"y":2}`, func() any { return new(app.Figure) }},
+		{"別の名前空間の model（包む型）", app.Figure(app.FigureCircle{Value: shape.Circle{Radius: 2, Label: ptr("c")}}), `{"radius":2,"label":"c"}`, func() any { return new(app.Figure) }},
+		{"その場で書いた model", app.Figure(app.FigureText{Text: "a", Size: ptr(int64(3))}), `{"text":"a","size":3}`, func() any { return new(app.Figure) }},
+		{"印（kind）", app.Type(app.CoreType{Name: "int"}), `{"kind":"core","name":"int"}`, func() any { return new(app.Type) }},
+		{"印の中の、印", app.Type(app.ListType{Of: app.ListType{Of: app.CoreType{Name: "s"}}}), `{"kind":"list","of":{"kind":"list","of":{"kind":"core","name":"s"}}}`, func() any { return new(app.Type) }},
+		{"リテラルの型のアーム（文字列）", app.Amount(app.AmountNone{}), `"none"`, func() any { return new(app.Amount) }},
+		{"リテラルの型のアーム（小数）", app.Amount(app.AmountHalf{}), `0.5`, func() any { return new(app.Amount) }},
+		{"リテラルの型のアーム（真偽）", app.Amount(app.AmountAll{}), `true`, func() any { return new(app.Amount) }},
+		{"リテラルの型のアームを持つ union の、model のアーム", app.Amount(app.Count{N: 4}), `{"n":4}`, func() any { return new(app.Amount) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := marshal(t, c.value); got != c.json {
+				t.Errorf("書いた JSON = %s, want %s", got, c.json)
+			}
+			back := c.into()
+			if err := runtime.UnmarshalJSON([]byte(c.json), back); err != nil {
+				t.Fatal(err)
+			}
+			if got := reflect.ValueOf(back).Elem().Interface(); !reflect.DeepEqual(got, c.value) {
+				t.Errorf("読んだ値 = %#v, want %#v", got, c.value)
+			}
+		})
+	}
+	// アームを決められない JSON は、読めない値
+	for name, c := range map[string]struct {
+		json string
+		into any
+	}{
+		"どのアームの決め手もない":       {`{"label":"x"}`, new(app.Figure)},
+		"二つのアームの決め手がある":      {`{"x":1,"y":2,"radius":3}`, new(app.Figure)},
+		"オブジェクトでない":          {`"dot"`, new(app.Figure)},
+		"印のキーがない":            {`{"name":"int"}`, new(app.Type)},
+		"印が、どのアームの値とも違う":     {`{"kind":"map"}`, new(app.Type)},
+		"どのリテラルの型のアームの値でもない": {`"all"`, new(app.Amount)},
+		"配列": {`[1]`, new(app.Amount)},
+	} {
+		if err := runtime.UnmarshalJSON([]byte(c.json), c.into); err == nil {
+			t.Errorf("%s: 読めてしまった（入力 %s）", name, c.json)
+		}
+	}
+}
+
+// 省略可能な union、配列の要素、インデックスの model の値でも、同じ
+func TestUnionInside(t *testing.T) {
+	want, text := drawing()
+	var got app.Drawing
+	if err := runtime.UnmarshalJSON([]byte(text), &got); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got.Extra, want.Extra) || !reflect.DeepEqual(got.All, want.All) || !reflect.DeepEqual(got.Named, want.Named) {
+		t.Errorf("読んだ extra、all、named = %#v、%#v、%#v", got.Extra, got.All, got.Named)
+	}
+	// 中の union のアームを決められなければ、全体が、読めない値
+	for _, in := range []string{
+		strings.Replace(text, `{"text":"a"}`, `{"label":"a"}`, 1),
+		strings.Replace(text, `"dot":{"x":3,"y":4}`, `"dot":{}`, 1),
+		strings.Replace(text, `"extra":{"radius":1.5}`, `"extra":1`, 1),
+	} {
+		var d app.Drawing
+		if err := runtime.UnmarshalJSON([]byte(in), &d); err == nil {
+			t.Errorf("読めてしまった（入力 %s）", in)
+		}
+	}
+}
+
+// JSON から読めない union（アームが、model でも、リテラルの型でもない）は、書けるが、読めない
+func TestUnreadableUnion(t *testing.T) {
+	if got := marshal(t, app.Note{Loose: app.LooseText{Value: "a"}}); got != `{"loose":"a"}` {
+		t.Errorf("書いた JSON = %s, want {\"loose\":\"a\"}", got)
+	}
+	if got := marshal(t, app.Note{Loose: app.LooseNumber{Value: 2}}); got != `{"loose":2}` {
+		t.Errorf("書いた JSON = %s, want {\"loose\":2}", got)
+	}
+	for _, in := range []string{`{"loose":"a"}`, `{"loose":2}`, `{"loose":{}}`} {
+		var n app.Note
+		if err := runtime.UnmarshalJSON([]byte(in), &n); err == nil {
+			t.Errorf("読めてしまった（入力 %s）", in)
+		}
+	}
+}

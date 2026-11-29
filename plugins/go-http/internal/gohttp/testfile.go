@@ -744,10 +744,5 @@ func (f *testFile) helpers(entries []entry) string {
 	add(internal, testHelperWantInternal)
 	add(badRequest || thrown || internal, testHelperWantFailure)
 	add(true, testHelperWantJSON)
-	if unions {
-		f.use("reflect")
-		b.WriteString(f.g.unionTable(f.im))
-		add(true, helperUnionCodec)
-	}
 	return strings.TrimSuffix(b.String(), "\n")
 }

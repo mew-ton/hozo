@@ -1,9 +1,9 @@
 {
   "tests": [
-    {"name": "app.put/OK", "file": "gen/app/apptest/http.go", "lines": {"start": 89, "end": 95}},
-    {"name": "app.put/BadRequest", "file": "gen/app/apptest/http.go", "lines": {"start": 98, "end": 104}},
-    {"name": "app.put/Late/app.put", "file": "gen/app/apptest/http.go", "lines": {"start": 108, "end": 112}},
-    {"name": "app.whole/OK", "file": "gen/app/apptest/http.go", "lines": {"start": 131, "end": 137}},
-    {"name": "app.whole/BadRequest", "file": "gen/app/apptest/http.go", "lines": {"start": 140, "end": 146}}
+    {"name": "app.put/OK", "file": "gen/app/apptest/http.go", "lines": {"start": 85, "end": 91}},
+    {"name": "app.put/BadRequest", "file": "gen/app/apptest/http.go", "lines": {"start": 94, "end": 100}},
+    {"name": "app.put/Late/app.put", "file": "gen/app/apptest/http.go", "lines": {"start": 104, "end": 108}},
+    {"name": "app.whole/OK", "file": "gen/app/apptest/http.go", "lines": {"start": 127, "end": 133}},
+    {"name": "app.whole/BadRequest", "file": "gen/app/apptest/http.go", "lines": {"start": 136, "end": 142}}
   ]
 }

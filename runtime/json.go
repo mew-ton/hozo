@@ -1,0 +1,376 @@
+package runtime
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"reflect"
+	"strings"
+)
+
+// このファイルは、基底 go が出した型の値の、JSON の読み書き（plugins/go/spec/go.hozo の Requirement.JSON。形の約束は
+// plugins/language/spec/language.hozo の language.contracts.Base）。Go の標準の encoding/json が、基底の型の形のために、
+// そのままでは読み書きできないものを、補う: union（Go では、インターフェース。アームの一覧を持たない）、リテラルの型の
+// フィールド（Go の構造体は、持たない）、元が日時の核の型の scalar（元の型の JSON の読み書きを、受け継がない）。
+// 何が union で、何がアームかは、基底が出したパッケージが、自分の表を、init で登録する（RegisterJSON*）。
+
+// JSONArm は、union のアーム一つ: 値として持つ Go の型と、JSON から読むときの見分け方。Keys は、決め手（そのアームだけが持つ、
+// 省略可能でないフィールドの、JSON のキー）。Tag と Value は、印のキーと、そのアームの印の JSON。Tag がなく、Value だけなら、
+// リテラルの型のアームで、Value は、その値の JSON。Wrap は、包む型（中身は、フィールド Value）。
+type JSONArm struct {
+	Type  reflect.Type
+	Keys  []string
+	Tag   string
+	Value string
+	Wrap  bool
+}
+
+// JSONConst は、リテラルの型のフィールド一つ: JSON のキーと、値の JSON。At は、その前にある、Go の項目の数（書く位置）。
+type JSONConst struct {
+	At    int
+	Key   string
+	Value string
+}
+
+// 登録された表。登録は、パッケージの init（プログラムの始まり）だけなので、読むときに、鍵は要らない。
+var (
+	jsonUnions  = map[reflect.Type][]JSONArm{}
+	jsonConsts  = map[reflect.Type][]JSONConst{}
+	jsonScalars = map[reflect.Type]reflect.Type{}
+)
+
+// RegisterJSONUnion は、union の Go のインターフェースの型 union の、アームの並び（union の宣言の順）を登録する。基底が出した
+// パッケージの init が呼ぶ。
+func RegisterJSONUnion(union reflect.Type, arms []JSONArm) { jsonUnions[union] = arms }
+
+// RegisterJSONConsts は、リテラルの型のフィールドを持つ model の構造体の型 model の、そのフィールドの並び（フィールドの順）を登録する。
+func RegisterJSONConsts(model reflect.Type, consts []JSONConst) { jsonConsts[model] = consts }
+
+// RegisterJSONScalar は、元が日時の核の型の scalar の型 scalar の、元の型 base を登録する。JSON では、元の型の JSON で読み書きする。
+func RegisterJSONScalar(scalar, base reflect.Type) { jsonScalars[scalar] = base }
+
+// UnmarshalJSON は、JSON の data を、dst（ポインタ）の指す先に読む。union は、アームの値の JSON、そのままで、どのアームかは、
+// リテラルの型のアームなら、値で、model のアームなら、印の値か、決め手のキーで決める。リテラルの型のフィールドは、キーがないか、
+// 値が違えば、誤り。union も、リテラルの型のフィールドも、日時の scalar も、中に持たない型は、encoding/json に、そのまま渡す。
+func UnmarshalJSON(data []byte, dst any) error {
+	return jsonDecode(data, reflect.ValueOf(dst).Elem())
+}
+
+// MarshalJSON は、v を JSON にする。union は、アームの値の JSON、そのまま（包む型は、その Value。リテラルの型のアームは、その値）。
+// リテラルの型のフィールドは、仕様のフィールドの順の位置に、キーと値を足す。
+func MarshalJSON(v any) ([]byte, error) {
+	if v == nil {
+		return []byte("null"), nil
+	}
+	return jsonEncode(reflect.ValueOf(v))
+}
+
+func jsonDecode(data []byte, dst reflect.Value) error {
+	t := dst.Type()
+	if !jsonNeedsCodec(t, map[reflect.Type]bool{}) {
+		return json.Unmarshal(data, dst.Addr().Interface())
+	}
+	if base, ok := jsonScalars[t]; ok {
+		// 日時の scalar: 元の型の JSON で読んで、scalar の型に変える
+		x := reflect.New(base)
+		if err := json.Unmarshal(data, x.Interface()); err != nil {
+			return err
+		}
+		dst.Set(x.Elem().Convert(t))
+		return nil
+	}
+	null := string(bytes.TrimSpace(data)) == "null"
+	switch t.Kind() {
+	case reflect.Interface:
+		if null {
+			dst.SetZero()
+			return nil
+		}
+		arms, isUnion := jsonUnions[t]
+		if !isUnion {
+			// union でないインターフェース（unknown の any）: どんな JSON の値でも、そのまま
+			return json.Unmarshal(data, dst.Addr().Interface())
+		}
+		found := -1
+		var obj map[string]json.RawMessage
+		if err := json.Unmarshal(data, &obj); err != nil {
+			// オブジェクトでない: リテラルの型のアームのうち、値が同じもの
+			for i := range arms {
+				if arms[i].Tag == "" && arms[i].Value != "" && jsonSame(data, arms[i].Value) {
+					dst.Set(reflect.New(arms[i].Type).Elem())
+					return nil
+				}
+			}
+			return fmt.Errorf("union %s: no arm's value", t)
+		}
+		for i := range arms {
+			if arms[i].Tag != "" {
+				// 印で見分ける union: 印のキーの値が、同じアーム
+				if raw, ok := obj[arms[i].Tag]; ok && found < 0 && jsonSame(raw, arms[i].Value) {
+					found = i
+				}
+				continue
+			}
+			for _, k := range arms[i].Keys {
+				if _, ok := obj[k]; !ok {
+					continue
+				}
+				if found >= 0 && found != i {
+					return fmt.Errorf("union %s: fields of two arms", t)
+				}
+				found = i
+			}
+		}
+		if found < 0 {
+			return fmt.Errorf("union %s: no arm's field", t)
+		}
+		v := reflect.New(arms[found].Type).Elem()
+		into := v
+		if arms[found].Wrap {
+			into = v.Field(0)
+		}
+		if err := jsonDecode(data, into); err != nil {
+			return err
+		}
+		dst.Set(v)
+		return nil
+	case reflect.Pointer:
+		if null {
+			dst.SetZero()
+			return nil
+		}
+		v := reflect.New(t.Elem())
+		if err := jsonDecode(data, v.Elem()); err != nil {
+			return err
+		}
+		dst.Set(v)
+		return nil
+	case reflect.Slice:
+		var items []json.RawMessage
+		if err := json.Unmarshal(data, &items); err != nil {
+			return err
+		}
+		if items == nil {
+			dst.SetZero()
+			return nil
+		}
+		v := reflect.MakeSlice(t, len(items), len(items))
+		for i := range items {
+			if err := jsonDecode(items[i], v.Index(i)); err != nil {
+				return err
+			}
+		}
+		dst.Set(v)
+		return nil
+	case reflect.Map:
+		raw := reflect.New(reflect.MapOf(t.Key(), reflect.TypeFor[json.RawMessage]()))
+		if err := json.Unmarshal(data, raw.Interface()); err != nil {
+			return err
+		}
+		if raw.Elem().IsNil() {
+			dst.SetZero()
+			return nil
+		}
+		v := reflect.MakeMapWithSize(t, raw.Elem().Len())
+		for it := raw.Elem().MapRange(); it.Next(); {
+			item := reflect.New(t.Elem()).Elem()
+			if err := jsonDecode(it.Value().Bytes(), item); err != nil {
+				return err
+			}
+			v.SetMapIndex(it.Key(), item)
+		}
+		dst.Set(v)
+		return nil
+	case reflect.Struct:
+		if null {
+			return nil
+		}
+		var obj map[string]json.RawMessage
+		if err := json.Unmarshal(data, &obj); err != nil {
+			return err
+		}
+		for _, c := range jsonConsts[t] {
+			if raw, ok := obj[c.Key]; !ok || !jsonSame(raw, c.Value) {
+				return fmt.Errorf("%s: field %s is not %s", t, c.Key, c.Value)
+			}
+		}
+		for i := 0; i < t.NumField(); i++ {
+			name, _, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+			if name == "" {
+				name = t.Field(i).Name
+			}
+			if raw, ok := obj[name]; ok && t.Field(i).IsExported() {
+				if err := jsonDecode(raw, dst.Field(i)); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	return errors.New("union: unsupported type " + t.String())
+}
+
+func jsonEncode(v reflect.Value) ([]byte, error) {
+	t := v.Type()
+	if !jsonNeedsCodec(t, map[reflect.Type]bool{}) {
+		return json.Marshal(v.Interface())
+	}
+	if base, ok := jsonScalars[t]; ok {
+		// 日時の scalar: 元の型に変えて、元の型の JSON で書く
+		return json.Marshal(v.Convert(base).Interface())
+	}
+	switch t.Kind() {
+	case reflect.Interface, reflect.Pointer:
+		if v.IsNil() {
+			return []byte("null"), nil
+		}
+		return jsonEncode(v.Elem())
+	case reflect.Slice:
+		if v.IsNil() {
+			return []byte("null"), nil
+		}
+		var b bytes.Buffer
+		b.WriteByte('[')
+		for i := 0; i < v.Len(); i++ {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			item, err := jsonEncode(v.Index(i))
+			if err != nil {
+				return nil, err
+			}
+			b.Write(item)
+		}
+		b.WriteByte(']')
+		return b.Bytes(), nil
+	case reflect.Map:
+		if v.IsNil() {
+			return []byte("null"), nil
+		}
+		items := map[string]json.RawMessage{}
+		for it := v.MapRange(); it.Next(); {
+			item, err := jsonEncode(it.Value())
+			if err != nil {
+				return nil, err
+			}
+			items[fmt.Sprint(it.Key().Interface())] = item
+		}
+		return json.Marshal(items)
+	case reflect.Struct:
+		if arm := jsonArmOf(t); arm != nil {
+			if !arm.Wrap {
+				return []byte(arm.Value), nil
+			}
+			return jsonEncode(v.Field(0))
+		}
+		var b bytes.Buffer
+		b.WriteByte('{')
+		first := true
+		consts := jsonConsts[t]
+		for i := 0; i <= t.NumField(); i++ {
+			// リテラルの型のフィールド: 仕様のフィールドの順の位置に
+			for _, c := range consts {
+				if c.At != i {
+					continue
+				}
+				key, _ := json.Marshal(c.Key)
+				if !first {
+					b.WriteByte(',')
+				}
+				first = false
+				b.Write(key)
+				b.WriteByte(':')
+				b.WriteString(c.Value)
+			}
+			if i == t.NumField() {
+				break
+			}
+			name, opts, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+			if !t.Field(i).IsExported() || name == "-" || strings.Contains(opts, "omitempty") && jsonEmpty(v.Field(i)) {
+				continue
+			}
+			if name == "" {
+				name = t.Field(i).Name
+			}
+			item, err := jsonEncode(v.Field(i))
+			if err != nil {
+				return nil, err
+			}
+			key, _ := json.Marshal(name)
+			if !first {
+				b.WriteByte(',')
+			}
+			first = false
+			b.Write(key)
+			b.WriteByte(':')
+			b.Write(item)
+		}
+		b.WriteByte('}')
+		return b.Bytes(), nil
+	}
+	return nil, errors.New("union: unsupported type " + t.String())
+}
+
+// jsonNeedsCodec は、型 t の値の中に、union（か、実行時に型の決まる値）か、リテラルの型のフィールドを持つ model か、日時の scalar が
+// 現れうるか。現れない型は、encoding/json に、そのまま渡す。
+func jsonNeedsCodec(t reflect.Type, seen map[reflect.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+	seen[t] = true
+	if jsonScalars[t] != nil {
+		return true
+	}
+	switch t.Kind() {
+	case reflect.Interface:
+		return true
+	case reflect.Pointer, reflect.Slice, reflect.Map:
+		return jsonNeedsCodec(t.Elem(), seen)
+	case reflect.Struct:
+		if jsonArmOf(t) != nil || jsonConsts[t] != nil {
+			return true
+		}
+		if t.Implements(reflect.TypeFor[json.Marshaler]()) || reflect.PointerTo(t).Implements(reflect.TypeFor[json.Unmarshaler]()) {
+			return false
+		}
+		for i := 0; i < t.NumField(); i++ {
+			if t.Field(i).IsExported() && jsonNeedsCodec(t.Field(i).Type, seen) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// jsonArmOf は、型 t が、union のアームを包む型（中身を持つ型と、リテラルの型のアームの、値を持たない型）なら、そのアーム。
+func jsonArmOf(t reflect.Type) *JSONArm {
+	for _, arms := range jsonUnions {
+		for i := range arms {
+			if arms[i].Type == t && (arms[i].Wrap || arms[i].Tag == "" && arms[i].Value != "") {
+				return &arms[i]
+			}
+		}
+	}
+	return nil
+}
+
+// jsonSame は、JSON の raw が、JSON の value と、同じ値か（数は、数として比べる）。
+func jsonSame(raw []byte, value string) bool {
+	var a, b any
+	if json.Unmarshal(raw, &a) != nil || json.Unmarshal([]byte(value), &b) != nil {
+		return false
+	}
+	return reflect.DeepEqual(a, b)
+}
+
+// jsonEmpty は、encoding/json の omitempty が、キーを省く値か。
+func jsonEmpty(v reflect.Value) bool {
+	switch v.Kind() {
+	case reflect.Array, reflect.Map, reflect.Slice, reflect.String:
+		return v.Len() == 0
+	case reflect.Interface, reflect.Pointer:
+		return v.IsNil()
+	}
+	return v.IsZero() && v.Kind() != reflect.Struct
+}

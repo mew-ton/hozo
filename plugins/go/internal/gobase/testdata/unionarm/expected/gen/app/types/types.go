@@ -2,7 +2,11 @@
 
 package types
 
-import "github.com/mew-ton/hozo/runtime"
+import (
+	"reflect"
+
+	"github.com/mew-ton/hozo/runtime"
+)
 
 // Tag は scalar app.Tag。
 type Tag string
@@ -50,3 +54,14 @@ func (Lost) Error() string         { return "app.Lost" }
 func (Lost) HozoException() string { return "app.Lost" }
 
 var _ runtime.Exception = Lost{}
+
+// 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。
+func init() {
+	runtime.RegisterJSONUnion(reflect.TypeFor[Pet](), []runtime.JSONArm{
+		{Type: reflect.TypeFor[Dog]()},
+		{Type: reflect.TypeFor[Cat]()},
+		{Type: reflect.TypeFor[PetCount](), Wrap: true},
+		{Type: reflect.TypeFor[PetLabel](), Wrap: true},
+		{Type: reflect.TypeFor[PetNames](), Wrap: true},
+	})
+}
