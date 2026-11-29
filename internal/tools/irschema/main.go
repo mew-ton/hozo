@@ -142,8 +142,13 @@ var enums = map[reflect.Type][]string{
 // specials は MarshalJSON が構造体の形を出さない型。手で書いたスキーマを $defs に置く。
 var specials = map[reflect.Type]map[string]any{
 	typeOf[ir.CaseSet](): {
-		"description": "遷移の前か後のケースの集合。\"any\" か、ケース名の列（書かれた順。docs/ir.md「state / exception / effect」の CaseSet）。",
-		"oneOf":       []any{map[string]any{"const": "any"}, arrayOf(map[string]any{"type": "string"})},
+		"description": "遷移の前か後のケースの集合。どのケースでも（kind \"any\"）か、ケース名の列（kind \"cases\"。書かれた順。docs/ir.md「state / exception / effect」の CaseSet）。",
+		"oneOf": []any{
+			map[string]any{"type": "object", "additionalProperties": false, "required": []any{"kind"},
+				"properties": map[string]any{"kind": map[string]any{"const": "any"}}},
+			map[string]any{"type": "object", "additionalProperties": false, "required": []any{"kind", "cases"},
+				"properties": map[string]any{"kind": map[string]any{"const": "cases"}, "cases": arrayOf(map[string]any{"type": "string"})}},
+		},
 	},
 }
 

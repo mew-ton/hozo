@@ -1,5 +1,5 @@
 {
-  "version": "0.29",
+  "version": "0.30",
   "viewer": "browser",
   "config": {
     "index": 1,
@@ -115,7 +115,7 @@
     ]
   },
   "program": {
-    "version": "0.29",
+    "version": "0.30",
     "namespaces": [
       {
         "name": "",
@@ -321,12 +321,18 @@
             "target": {
               "kind": "transition",
               "of": "Login",
-              "from": [
-                "Anonymous"
-              ],
-              "to": [
-                "LoggedIn"
-              ]
+              "from": {
+                "kind": "cases",
+                "cases": [
+                  "Anonymous"
+                ]
+              },
+              "to": {
+                "kind": "cases",
+                "cases": [
+                  "LoggedIn"
+                ]
+              }
             },
             "writes": [
               "db",
@@ -353,10 +359,15 @@
             "target": {
               "kind": "transition",
               "of": "session",
-              "from": "any",
-              "to": [
-                "None"
-              ]
+              "from": {
+                "kind": "any"
+              },
+              "to": {
+                "kind": "cases",
+                "cases": [
+                  "None"
+                ]
+              }
             },
             "writes": [
               "session"

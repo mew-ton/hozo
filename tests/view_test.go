@@ -948,7 +948,7 @@ func TestStateCorpusIR(t *testing.T) {
 		}{
 			// 宛先が状態の分類: 書き込むのはその対象のすべての基底の状態
 			{"shop.placeOrder", ir.TransitionTarget{Of: "shop.Checkout", From: ir.Cases("Shopping"), To: ir.Cases("Ordered")}, both},
-			// CaseSet: "any" か、ケース名の列（書かれた順）
+			// CaseSet: どのケースでも（any）か、ケース名の列（書かれた順）
 			{"shop.startOver", ir.TransitionTarget{Of: "shop.Checkout", From: ir.AnyCase(), To: ir.Cases("Shopping")}, both},
 			{"shop.touchCheckout", ir.TransitionTarget{Of: "shop.Checkout", From: ir.Cases("Shopping", "Ordered"), To: ir.AnyCase()}, both},
 			{"shop.signIn", ir.TransitionTarget{Of: "shop.LoggedIn", From: ir.AnyCase(), To: ir.Cases("LoggedIn")}, []string{"shop.token"}},
@@ -1002,9 +1002,9 @@ func TestStateCorpusIR(t *testing.T) {
 		expect(t, "State.shape", jsonDecl(t, shop, "shop.token")["shape"], "nullable")
 		expect(t, "Classify.subject（states）", jsonDecl(t, shop, "shop.Checkout")["subject"], map[string]any{"kind": "states", "states": []any{"shop.carts", "shop.orders"}})
 		expect(t, "Effect.target（builtin）", jsonDecl(t, shop, "shop.removeToken")["target"], map[string]any{"kind": "builtin", "state": "shop.token", "operation": "delete"})
-		expect(t, "Effect.target（transition）", jsonDecl(t, shop, "shop.placeOrder")["target"], map[string]any{"kind": "transition", "of": "shop.Checkout", "from": []any{"Shopping"}, "to": []any{"Ordered"}})
-		// CaseSet の "any" は文字列
-		expect(t, "CaseSet の any", jsonDecl(t, shop, "shop.startOver")["target"].(map[string]any)["from"], "any")
+		expect(t, "Effect.target（transition）", jsonDecl(t, shop, "shop.placeOrder")["target"], map[string]any{"kind": "transition", "of": "shop.Checkout", "from": map[string]any{"kind": "cases", "cases": []any{"Shopping"}}, "to": map[string]any{"kind": "cases", "cases": []any{"Ordered"}}})
+		// CaseSet の any は、印だけのオブジェクト
+		expect(t, "CaseSet の any", jsonDecl(t, shop, "shop.startOver")["target"].(map[string]any)["from"], map[string]any{"kind": "any"})
 		expect(t, "Effect.writes", jsonDecl(t, shop, "shop.placeOrder")["writes"], []any{"shop.carts", "shop.orders"})
 		stmt := func(op string, i int) map[string]any {
 			return jsonDecl(t, shop, op)["body"].(map[string]any)["statements"].([]any)[i].(map[string]any)

@@ -475,16 +475,38 @@
       "type": "object"
     },
     "CaseSet": {
-      "description": "遷移の前か後のケースの集合。\"any\" か、ケース名の列（書かれた順。docs/ir.md「state / exception / effect」の CaseSet）。",
+      "description": "遷移の前か後のケースの集合。どのケースでも（kind \"any\"）か、ケース名の列（kind \"cases\"。書かれた順。docs/ir.md「state / exception / effect」の CaseSet）。",
       "oneOf": [
         {
-          "const": "any"
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "any"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
         },
         {
-          "items": {
-            "type": "string"
+          "additionalProperties": false,
+          "properties": {
+            "cases": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "cases"
+            }
           },
-          "type": "array"
+          "required": [
+            "kind",
+            "cases"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -839,7 +861,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.29"
+          "const": "0.30"
         }
       },
       "required": [
@@ -1391,7 +1413,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.29"
+          "const": "0.30"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -1817,7 +1839,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.29"
+          "const": "0.30"
         }
       },
       "required": [
@@ -2716,7 +2738,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.29"
+          "const": "0.30"
         }
       },
       "required": [
@@ -3709,7 +3731,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.29"
+          "const": "0.30"
         },
         "viewer": {
           "type": "string"
