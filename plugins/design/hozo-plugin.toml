@@ -1,0 +1,8 @@
+# 語彙のプラグイン design のマニフェスト（決定 D821。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙 prd（設計の図の語彙: prd、prd.actor、prd.usecase、prd.business）の宣言と解説を配る。確かめる決まり（診断）も、トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。
+name     = "design"
+protocol = "0.27"
+
+# 読むのは、design を requires に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に design と書いたプロジェクト
+# （docs/vocab.md「読み込み」）
+vocabulary = ["spec/prd.hozo"]

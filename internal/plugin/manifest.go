@@ -200,8 +200,11 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 	if meta.IsDefined("command") {
 		errorf("MAN-6", "マニフェストの command（子プロセスで起動するコマンド）は、なくなった。プラグインを WASM（WASI の、コマンドの形）にビルドして、wasm = \"<マニフェストのディレクトリからの、WASM のファイルの相対パス>\" と書く")
 	}
+	// wasm は、起動される口（[[transpiler]]、[read]、[import]）を持つマニフェストに、要る。語彙を配るだけのプラグインは、省ける
 	if !meta.IsDefined("wasm") {
-		errorf("MAN-4", "マニフェストに wasm がない")
+		if len(raw.Transpiler) > 0 || raw.Read != nil || len(raw.Import.Formats) > 0 {
+			errorf("MAN-4", "マニフェストに wasm がない（[[transpiler]]、[read]、[import] を持つプラグインは、本体の WASM が要る）")
+		}
 	} else {
 		var w string
 		switch err := meta.PrimitiveDecode(raw.Wasm, &w); {

@@ -7,7 +7,7 @@
 [hozo]
 sources = ["**/*.hozo"]
 # 語彙 http、valid、db の宣言を読む（語彙のプラグインが配る。docs/vocab.md「読み込み」）: 実装するトランスパイラを並べていないので、設定に書く
-vocabularies = ["db", "http", "valid"]
+vocabularies = ["browser", "db", "design", "fs", "http", "valid"]
 
 # Go のモジュールの名前（go.mod の module と同じもの。plugins/go/hozo-plugin.toml）。プロジェクト全体のオプション
 [options.go]

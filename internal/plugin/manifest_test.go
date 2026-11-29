@@ -188,7 +188,10 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"unknown key", base + "foo = 1\n", []string{"MAN-4"}, true},
 		{"unknown transpiler key", base + tr + "foo = 1\n", []string{"MAN-4"}, true},
 		{"unknown table", base + "[extra]\na = 1\n", []string{"MAN-4"}, true},
-		{"no wasm", "name = \"x\"\nprotocol = \"0.27\"\n", []string{"MAN-4"}, true},
+		// wasm は、起動される口（[[transpiler]]、[read]、[import]）を持つマニフェストに、要る。語彙を配るだけなら、省ける
+		{"no wasm (vocabulary only)", "name = \"x\"\nprotocol = \"0.27\"\nvocabulary = [\"v.hozo\"]\n", nil, false},
+		{"no wasm with transpiler", "name = \"x\"\nprotocol = \"0.27\"\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\n", []string{"MAN-4"}, true},
+		{"no wasm with read", "name = \"x\"\nprotocol = \"0.27\"\n[read]\nnamespaces = [\"v\"]\n", []string{"MAN-4"}, true},
 		{"empty wasm", "name = \"x\"\nwasm = \"\"\nprotocol = \"0.27\"\n", []string{"MAN-4"}, true},
 		{"wasm is an array", "name = \"x\"\nwasm = [\"x.wasm\"]\nprotocol = \"0.27\"\n", []string{"MAN-4"}, true},
 		{"wasm wrong type", "name = \"x\"\nwasm = 1\nprotocol = \"0.27\"\n", []string{"MAN-4"}, true},
@@ -196,7 +199,7 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"wasm outside the directory", "name = \"x\"\nwasm = \"../x.wasm\"\nprotocol = \"0.27\"\n", []string{"MAN-4"}, true},
 		{"wasm outside the directory, hidden", "name = \"x\"\nwasm = \"bin/../../x.wasm\"\nprotocol = \"0.27\"\n", []string{"MAN-4"}, true},
 		{"wasm is the directory", "name = \"x\"\nwasm = \".\"\nprotocol = \"0.27\"\n", []string{"MAN-4"}, true},
-		{"command (MAN-6) and no wasm", "name = \"x\"\ncommand = \"x\"\nprotocol = \"0.27\"\n", []string{"MAN-4", "MAN-6"}, true},
+		{"command (MAN-6) and no wasm", "name = \"x\"\ncommand = \"x\"\nprotocol = \"0.27\"\n", []string{"MAN-6"}, true},
 		{"no name", "wasm = \"x.wasm\"\nprotocol = \"0.27\"\n", []string{"MAN-4"}, true},
 		// 版 0.22 でなくした [check]（docs/plugin-protocol.md「マニフェスト」）は、知らないキー
 		{"removed check table", base + "\n[check]\nenabled = true\n", []string{"MAN-4"}, true},

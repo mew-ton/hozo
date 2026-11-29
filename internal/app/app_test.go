@@ -65,7 +65,7 @@ const pluginDirs = "[hozo]\nplugin_dirs = [\"plugins\"]\n\n"
 
 // corpusDirs は、コーパスを写したプロジェクトの [hozo]: pluginDirs に、語彙 db、http、valid の vocabularies を足したもの。語彙の宣言は、
 // copyCorpus が plugins に置く、語彙を配るだけのプラグイン（vocabtest.Install）が配る。
-const corpusDirs = "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n\n"
+const corpusDirs = "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"browser\", \"db\", \"design\", \"fs\", \"http\", \"valid\"]\n\n"
 
 // unit は単位一つ分の hozo.toml。transpilers は transpilers の中身（`"base", "fake"` など）。
 func unit(namespace, out, transpilers string) string {
@@ -1459,7 +1459,7 @@ func TestEmitUnits(t *testing.T) {
 			cfg := r.View.Config
 			if r.Protocol != "0.27" || r.Direction != "emit" || r.Transpiler != c.name || r.View.Viewer != c.viewer || cfg.Dir != c.dir || cfg.Out != c.out ||
 				cfg.Index != c.index || cfg.Language != "go" || cfg.Base != c.base || strings.Join(cfg.Transpilers, ",") != c.transpilers ||
-				userFiles(r.View.Files) != c.files || !containsStr(r.View.Files, "hozo:vocab/prd.hozo") {
+				userFiles(r.View.Files) != c.files {
 				t.Errorf("%s: 要求 = %+v", c.name, r)
 			}
 			// オプションと継ぎ目は、単位のすべてのトランスパイラに同じものが渡る（docs/config.md「オプション」「継ぎ目」）

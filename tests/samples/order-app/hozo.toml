@@ -5,4 +5,4 @@
 [hozo]
 sources = ["**/*.hozo"]
 # 語彙 db、http、valid の宣言を読む（語彙のプラグインが配る。docs/vocab.md「読み込み」）: 実装するトランスパイラを並べていないので、設定に書く
-vocabularies = ["db", "http", "valid"]
+vocabularies = ["browser", "db", "design", "fs", "http", "valid"]

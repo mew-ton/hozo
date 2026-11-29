@@ -1,6 +1,9 @@
 [hozo]
-sources     = ["spec/**/*.hozo"]   # 仕様は spec/ の下だけ（vocab/ と tests/ の .hozo を読まないため）
-plugin_dirs = ["plugins"]
+sources      = ["spec/**/*.hozo"]   # 仕様は spec/ の下だけ（tests/ とプラグインの .hozo を読まないため）
+plugin_dirs  = ["plugins"]
+# 語彙 prd（プラグイン design）と browser と fs の宣言を読む（docs/vocab.md「読み込み」）: go-design を並べていない単位の仕様も prd を使い、browser と fs を実装する
+# トランスパイラは、ない
+vocabularies = ["browser", "design", "fs"]
 
 # Go のモジュールの名前（go.mod の module と同じもの。plugins/go/hozo-plugin.toml）。プロジェクト全体のオプション
 [options.go]

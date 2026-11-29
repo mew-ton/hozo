@@ -1,0 +1,8 @@
+# 語彙のプラグイン browser のマニフェスト（決定 D821。持ち主は、このファイル。形は docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙 browser（browser と、その下の browser.page）の宣言と解説を配る。確かめる決まり（診断）も、トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。
+name     = "browser"
+protocol = "0.27"
+
+# 読むのは、browser を requires に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に browser と書いたプロジェクト
+# （docs/vocab.md「読み込み」）
+vocabulary = ["spec/browser.hozo"]

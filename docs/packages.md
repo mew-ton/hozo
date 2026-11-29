@@ -89,7 +89,7 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `internal/config` | `internal/diag` |
 | `internal/diag` | `internal/source` |
 | `internal/source` | — |
-| `internal/vocab` | `vocab` |
+| `internal/vocab` | — |
 | `internal/vocab/vocabtest` | `internal/vocab`、`ir` |
 | `internal/gen/hozo/compiler` | `internal/gen/hozo/compiler/inner` |
 | `internal/gen/hozo/compiler/inner` | `internal/gen/hozo/compiler/types`、`runtime` |
@@ -111,7 +111,6 @@ Go のパッケージごとの、このモジュールの中で import してい
 | `plugin/validvocab` | `ir`、`plugin`、`runtime` |
 | `plugin/dbvocab` | `ir`、`plugin` |
 | `runtime` | — |
-| `vocab` | — |
 | `plugins/go` | `plugin`、`plugins/go/internal/gobase` |
 | `plugins/go/internal/gobase` | `ir`、`plugin`、`plugin/golang` |
 | `plugins/go/internal/spec` | — |

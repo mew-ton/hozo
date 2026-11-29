@@ -15,7 +15,6 @@ import (
 	"github.com/mew-ton/hozo/internal/source"
 	"github.com/mew-ton/hozo/internal/syntax"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
-	"github.com/mew-ton/hozo/internal/vocab"
 	"github.com/mew-ton/hozo/internal/vocab/vocabtest"
 )
 
@@ -51,7 +50,6 @@ func parseProject(t testing.TB, p project, withVocab bool) (*source.FileSet, []*
 		add(path, []byte(p[path]))
 	}
 	if withVocab {
-		vocab.AddTo(add)
 		vocabtest.AddTo(t, add, vocabtest.Names...)
 	}
 	return fs, files
