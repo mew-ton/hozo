@@ -1,4 +1,4 @@
-# CFG-25 の fixture: go-v は、語彙 voc の語彙のプラグインを要る（reader が読み解く）。go-w は、語彙 absent のものを要る（誰も読み解かない）
+# CFG-25 の fixture: go-v は、プラグイン voc を要る（入っている）。go-w は、プラグイン absent も要る（入っていない）
 name     = "needs"
 wasm     = "plugin.wasm"
 protocol = "0.27"
@@ -6,11 +6,9 @@ protocol = "0.27"
 [[transpiler]]
 name     = "go-v"
 language = "go"
-requires = ["go"]
-requires_vocabulary = ["voc"]
+requires = ["go", "voc"]
 
 [[transpiler]]
 name     = "go-w"
 language = "go"
-requires = ["go"]
-requires_vocabulary = ["voc", "absent"]
+requires = ["go", "voc", "absent"]

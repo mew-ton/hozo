@@ -667,7 +667,7 @@ func TestResolveTranspilers(t *testing.T) {
 	}
 
 	// トランスパイラの名前はプラグインの名前と別。一つのプラグインの二つのトランスパイラを同じ単位に書ける。
-	// 単位の基底は、requires が空のただ一つのトランスパイラで、単位の言語は、その language。書いた順にはよらない
+	// 単位の基底は、requires に、トランスパイラへの依存がない、ただ一つのトランスパイラで、単位の言語は、その language。書いた順にはよらない
 	p := load(unit("a", "gen/a", "go-y", "go-x", "go"))
 	want(p, "")
 	if u := p.Units[0]; u.Language != "go" || u.Base != "go" || len(u.Transpilers) != 3 || u.Transpilers[0].Plugin.Name != "kit" || u.Transpilers[1].Decl.Name != "go-x" {
@@ -707,7 +707,7 @@ func TestResolveTranspilers(t *testing.T) {
 	want(p, "CFG-19")
 	p = load(unit("a", "gen/a", "go", "go-b"))
 	want(p, "CFG-20")
-	if !strings.Contains(text(p), "基底（マニフェストの requires が空のトランスパイラ）が二つ以上ある: go、go-b") || p.Units[0].Base != "" {
+	if !strings.Contains(text(p), "基底（マニフェストの requires に、トランスパイラへの依存がないトランスパイラ）が二つ以上ある: go、go-b") || p.Units[0].Base != "" {
 		t.Errorf("CFG-20 のメッセージ:\n%s", text(p))
 	}
 	// CFG-15: 同じ名前のトランスパイラを二つのプラグインが提供している。使っていなければ出ない
@@ -1257,35 +1257,49 @@ func TestVocabularyPlugins(t *testing.T) {
 	})
 }
 
-// TestRequiresVocabulary は CFG-25（docs/plugin-protocol.md「語彙のプラグイン」、docs/config.md「診断」）: 単位のトランスパイラが、
-// マニフェストの requires_vocabulary に書いた名前空間を読み解く、語彙のプラグインが、入っていなければ、error。仕様が、その語彙を
-// 使っているかには、よらない。
-func TestRequiresVocabulary(t *testing.T) {
+// TestRequiresPlugins は CFG-25 と CFG-28（docs/config.md「基底と相乗り」「診断」）: requires に書いた名前が、トランスパイラか、プラグインかは、
+// 相手のマニフェストが提供するもので決まる。トランスパイラでない名前のプラグインが、入っていなければ CFG-25（仕様が、その語彙を
+// 使っているかには、よらない）。トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあれば CFG-28。
+func TestRequiresPlugins(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  /** f */\n  export fn f();\n}\n")
 	fakePlugin(t, dir, "base", "go", "", `{"files":[],"warnings":[]}`, 0)
 	write(t, filepath.Join(dir, "plugins", "needs", "hozo-plugin.toml"), "name = \"needs\"\nwasm = \"plugin.wasm\"\nprotocol = \""+ir.Version+"\"\n\n"+
-		"[[transpiler]]\nname = \"x\"\nlanguage = \"go\"\nrequires = [\"base\"]\nrequires_vocabulary = [\"voc\", \"db\"]\n\n"+
-		"[[transpiler]]\nname = \"y\"\nlanguage = \"go\"\nrequires = [\"base\"]\nrequires_vocabulary = [\"voc\"]\n")
+		"[[transpiler]]\nname = \"x\"\nlanguage = \"go\"\nrequires = [\"base\", \"voc\", \"db\"]\n\n"+
+		"[[transpiler]]\nname = \"y\"\nlanguage = \"go\"\nrequires = [\"base\", \"voc\"]\n")
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/a", "base", "x", "y"))
 	p := LoadWith(Options{Root: dir, NoPlugins: true})
 	got := text(p)
 	for _, want := range []string{
-		"hozo.toml: error[CFG-25]: 1 番目の [[emit]]（namespace = \"a\"、out = \"gen/a\"）の x、y は、語彙 voc の語彙のプラグイン",
-		"hozo.toml: error[CFG-25]: 1 番目の [[emit]]（namespace = \"a\"、out = \"gen/a\"）の x は、語彙 db の語彙のプラグイン",
+		"hozo.toml: error[CFG-25]: 1 番目の [[emit]]（namespace = \"a\"、out = \"gen/a\"）の x、y は、voc を要るが、その名前のトランスパイラも、プラグインも、入っていない",
+		"hozo.toml: error[CFG-25]: 1 番目の [[emit]]（namespace = \"a\"、out = \"gen/a\"）の x は、db を要るが、その名前のトランスパイラも、プラグインも、入っていない",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("診断に %q がない:\n%s", want, got)
 		}
 	}
-	if n := strings.Count(got, "CFG-25"); n != 2 {
-		t.Errorf("CFG-25 が %d 件（期待は、名前空間ごとに一つ: 2 件）\n%s", n, got)
+	if n := strings.Count(got, "error["); n != 2 {
+		t.Errorf("診断が %d 件（期待は、CFG-25 が、名前ごとに一つ: 2 件。基底は base 一つなので、CFG-20 は出ない）\n%s", n, got)
 	}
-	// 語彙のプラグインを入れれば、出ない（protocol が合うかは、見ない: 入っているかだけ）
-	readerPlugin(t, dir, "voc-reader", "0.1", `{"errors":[],"warnings":[]}`, "voc")
-	readerPlugin(t, dir, "db-reader", ir.Version, `{"errors":[],"warnings":[]}`, "db")
-	if p := LoadWith(Options{Root: dir, NoPlugins: true}); p.Errors() != 0 {
-		t.Errorf("語彙のプラグインを入れた後の診断 = %v\n%s", codes(p.Diags), text(p))
+	// その名前のプラグインを入れれば、出ない。語彙を配らないプラグインは、protocol が合うかを見ない（入っているかだけ）
+	readerPlugin(t, dir, "voc", "0.1", `{"errors":[],"warnings":[]}`, "voc")
+	readerPlugin(t, dir, "db", ir.Version, `{"errors":[],"warnings":[]}`, "db")
+	p = LoadWith(Options{Root: dir, NoPlugins: true})
+	if p.Errors() != 0 {
+		t.Fatalf("プラグインを入れた後の診断 = %v\n%s", codes(p.Diags), text(p))
+	}
+	// x と y は、相乗りのまま（プラグインへの依存は、基底かどうかを変えない）: 単位の基底は base
+	if p.Units[0].Base != "base" {
+		t.Errorf("単位の基底 = %q（期待は base）", p.Units[0].Base)
+	}
+	// トランスパイラ x と同じ名前の、別のプラグイン x: requires = ["x"] が、どちらを指すか、決められない
+	write(t, filepath.Join(dir, "plugins", "rider", "hozo-plugin.toml"), "name = \"rider\"\nwasm = \"plugin.wasm\"\nprotocol = \""+ir.Version+"\"\n\n"+
+		"[[transpiler]]\nname = \"z\"\nlanguage = \"go\"\nrequires = [\"base\", \"x\"]\n")
+	readerPlugin(t, dir, "x", ir.Version, `{"errors":[],"warnings":[]}`, "xs")
+	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/a", "base", "x", "y", "z"))
+	p = LoadWith(Options{Root: dir, NoPlugins: true})
+	if got := strings.Join(codes(p.Diags), ","); got != "CFG-28" {
+		t.Errorf("名前が当たったときの診断 = %s（期待は CFG-28 一つ）\n%s", got, text(p))
 	}
 }
 

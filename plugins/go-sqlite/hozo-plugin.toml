@@ -7,14 +7,13 @@ protocol = "0.27"
 [[transpiler]]
 name     = "go-sqlite"
 language = "go"
-requires = ["go"]
+# db は、語彙のプラグイン（docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 db の宣言を読み、このトランスパイラは、db の語彙の検査（DB-*。
+# docs/plugin-db.md「診断」）を通った仕様だけを、受け取る。入っていなければ CFG-25
+requires = ["go", "db"]
 # @db.transaction は継ぎ目（docs/config.md「継ぎ目」）: このトランスパイラを並べた単位では、基底が、付いた op を二層で出し、継ぎ目の口
 # （Seams のメソッド）を出す。中身（DbSeams）は、このトランスパイラが出す（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）。
 # 並べていない単位では、@db.transaction は印で、何も起きない（同「継ぎ目」の「読む者がなければ、何も出ない」）
 seams    = ["db.transaction"]
-# 語彙のプラグイン db が、要る（docs/plugin-protocol.md「語彙のプラグイン」）: このトランスパイラは、db の語彙の検査（DB-*。
-# docs/plugin-db.md「診断」）を通った仕様だけを、受け取る。語彙のプラグインが入っていなければ CFG-25
-requires_vocabulary = ["db"]
 # 読むのは、語彙 db の二十のデコレータ: 状態の db.table、フィールドの、しまい方（db.text / db.int / db.float / db.bool /
 # db.datetime / db.date / db.time / db.json）と db.key / db.unique / db.ref、read の db.find / db.list / db.where / db.latest、
 # 効果の db.insert / db.update / db.delete / db.conflict。db.transaction は、seams に書いたので、書かない（継ぎ目は、解釈するものに数える）

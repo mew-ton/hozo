@@ -6,7 +6,7 @@ wasm     = "plugin.wasm"
 protocol = "0.27"
 
 # 語彙 db のファイル: 宣言（デコレータ）と解説（名前空間 db）と、実装するトランスパイラが満たす約束（名前空間 db.contracts）。
-# 読むのは、db を requires_vocabulary に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に db と書いたプロジェクト
+# 読むのは、db を requires に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に db と書いたプロジェクト
 # （docs/vocab.md「読み込み」）
 vocabulary = ["spec/db.hozo"]
 # 約束の名前空間: どの単位の対象にもならない（単位の namespace = "db" が、下の名前空間も対象にしても、出力されない。

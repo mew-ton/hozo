@@ -22,7 +22,7 @@ namespace hozo.diagnostics {
     MAN_3;
 
     /**
-     * MAN-4: マニフェストを読めない: ファイルを開けない、TOML の構文の誤り、値の型違い、知らないキー、`name` がない、`wasm` がない・空・文字列でない・相対パスでない・ディレクトリの外に出る、`[[transpiler]]` に `name` か `language` がない、`language` が空、`requires` に自分の名前か同じ名前が二度ある、`seams` に空の文字列か同じ FQN が二度ある、`interprets` に空の文字列か同じ FQN が二度ある、同じ FQN が `seams` と `interprets` の両方にある、`requires_vocabulary` に空の文字列か同じ名前が二度ある、同じ名前の `[[transpiler]]` が二つある、`[read]` の `namespaces` がない・空・空の文字列がある・同じ名前が二度ある。使うプラグインの `vocabulary` のファイルを読めないときも MAN-4
+     * MAN-4: マニフェストを読めない: ファイルを開けない、TOML の構文の誤り、値の型違い、知らないキー、`name` がない、`wasm` がない・空・文字列でない・相対パスでない・ディレクトリの外に出る、`[[transpiler]]` に `name` か `language` がない、`language` が空、`requires` に空の文字列か自分の名前か同じ名前が二度ある、`seams` に空の文字列か同じ FQN が二度ある、`interprets` に空の文字列か同じ FQN が二度ある、同じ FQN が `seams` と `interprets` の両方にある、同じ名前の `[[transpiler]]` が二つある、`[read]` の `namespaces` がない・空・空の文字列がある・同じ名前が二度ある。使うプラグインの `vocabulary` のファイルを読めないときも MAN-4
      */
     @severity(Severity.Error)
     @checkedBy(hozo.compiler.verify)
@@ -41,6 +41,14 @@ namespace hozo.diagnostics {
     @severity(Severity.Error)
     @checkedBy(hozo.compiler.verify)
     MAN_6;
+
+    /**
+     * MAN-7: マニフェストの `[[transpiler]]` に `requires_vocabulary` がある（なくした鍵: 依存するプラグインの名前も、`requires` に書く。`docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。メッセージは、`requires` に書くことを、示す。使っていないプラグインにも、報告する（MAN-4 と同じ）
+     */
+    @severity(Severity.Error)
+    @adr.decided(hozo.decisions.Decision800.D820)
+    @checkedBy(hozo.compiler.verify)
+    MAN_7;
 
     /**
      * PLG-1: 応答の `files` の `path` が、その出力の Dir(U, N) の下にない（`docs/plugin-protocol.md`「emit」）
