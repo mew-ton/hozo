@@ -1,4 +1,4 @@
-// CFG-20（docs/config.md「基底と相乗り」）: 一つの単位は、基底（requires が空のトランスパイラ）をちょうど一つ持つ（ok_1.toml）
+// CFG-20（docs/config.md「基底と相乗り」）: 一つの単位は、基底（requires に、トランスパイラへの依存がないトランスパイラ）をちょうど一つ持つ（ok_1.toml）
 namespace a {
   fn f();
 }

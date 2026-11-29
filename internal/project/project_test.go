@@ -667,7 +667,7 @@ func TestResolveTranspilers(t *testing.T) {
 	}
 
 	// トランスパイラの名前はプラグインの名前と別。一つのプラグインの二つのトランスパイラを同じ単位に書ける。
-	// 単位の基底は、requires が空のただ一つのトランスパイラで、単位の言語は、その language。書いた順にはよらない
+	// 単位の基底は、requires に、トランスパイラへの依存がない、ただ一つのトランスパイラで、単位の言語は、その language。書いた順にはよらない
 	p := load(unit("a", "gen/a", "go-y", "go-x", "go"))
 	want(p, "")
 	if u := p.Units[0]; u.Language != "go" || u.Base != "go" || len(u.Transpilers) != 3 || u.Transpilers[0].Plugin.Name != "kit" || u.Transpilers[1].Decl.Name != "go-x" {
@@ -707,7 +707,7 @@ func TestResolveTranspilers(t *testing.T) {
 	want(p, "CFG-19")
 	p = load(unit("a", "gen/a", "go", "go-b"))
 	want(p, "CFG-20")
-	if !strings.Contains(text(p), "基底（マニフェストの requires が空のトランスパイラ）が二つ以上ある: go、go-b") || p.Units[0].Base != "" {
+	if !strings.Contains(text(p), "基底（マニフェストの requires に、トランスパイラへの依存がないトランスパイラ）が二つ以上ある: go、go-b") || p.Units[0].Base != "" {
 		t.Errorf("CFG-20 のメッセージ:\n%s", text(p))
 	}
 	// CFG-15: 同じ名前のトランスパイラを二つのプラグインが提供している。使っていなければ出ない

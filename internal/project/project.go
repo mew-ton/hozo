@@ -86,7 +86,7 @@ type Unit struct {
 	// Language は単位の言語（単位の基底の language。docs/config.md「基底と相乗り」）。基底が決まらなければ、解決できた最初の
 	// トランスパイラの language。一つも解決できなければ ""。
 	Language string
-	// Base は単位の基底のトランスパイラの名前（requires が空の、ただ一つのトランスパイラ）。決まらなければ（CFG-20。
+	// Base は単位の基底のトランスパイラの名前（requires に、トランスパイラへの依存がない、ただ一つのトランスパイラ）。決まらなければ（CFG-20。
 	// CFG-14 / CFG-15 のある単位も）""。
 	Base string
 	// Transpilers は transpilers の名前のうち解決できたもの（書いた順）。
@@ -474,9 +474,9 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 				u.Base = bases[0]
 				u.Language = p.transpilerOf(&u, u.Base).Decl.Language
 			case 0:
-				errorf("CFG-20", "%sの transpilers に、基底（マニフェストの requires が空のトランスパイラ）が一つもない", cu.Label())
+				errorf("CFG-20", "%sの transpilers に、基底（マニフェストの requires に、トランスパイラへの依存がないトランスパイラ）が一つもない", cu.Label())
 			default:
-				errorf("CFG-20", "%sの transpilers に、基底（マニフェストの requires が空のトランスパイラ）が二つ以上ある: %s",
+				errorf("CFG-20", "%sの transpilers に、基底（マニフェストの requires に、トランスパイラへの依存がないトランスパイラ）が二つ以上ある: %s",
 					cu.Label(), strings.Join(bases, "、"))
 			}
 		}

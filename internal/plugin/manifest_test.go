@@ -107,7 +107,7 @@ func TestLoadManifestGoCLI(t *testing.T) {
 	if m.Name != "go-cli" || m.Wasm != "plugin.wasm" {
 		t.Errorf("%+v", m)
 	}
-	// requires を書かなければ基底（docs/config.md「基底と相乗り」）。省いた requires / unsupported / seams / interprets は []
+	// requires に、トランスパイラへの依存がなければ基底（docs/config.md「基底と相乗り」）。省いた requires / unsupported / seams / interprets は []
 	if !reflect.DeepEqual(m.Transpilers, []Transpiler{{Name: "go-cli", Language: "go", Requires: []string{}, Unsupported: []string{}, Seams: []string{}, Interprets: []string{}, RequiresPlugins: []string{}}}) || !m.Transpilers[0].IsBase() {
 		t.Errorf("transpilers = %+v", m.Transpilers)
 	}

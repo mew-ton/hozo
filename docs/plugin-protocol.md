@@ -38,7 +38,7 @@ formats = []                    # 取り込める形式の名前。空なら imp
 enabled = false                 # true なら hozoc tests で direction "coverage" を呼ぶ。テーブルごと省けば false
 ```
 
-基底のマニフェストは、`requires` を書かない（`plugins/go/hozo-plugin.toml`）。
+基底のマニフェストは、`requires` に、トランスパイラを書かない（`plugins/go/hozo-plugin.toml` は、`requires` そのものを書かない）。
 
 - **`wasm`** は、プラグインの本体: WASI（preview 1）の、コマンドの形（`_start` を持つ）の WASM のファイル。hozoc は、これを、本体の中の実行環境で動かす（「起動」）。
   - マニフェストのディレクトリからの、相対パスで書く。絶対パスと、ディレクトリの外に出るパス（`..`）と、空の文字列と、文字列でない値は、MAN-4。

@@ -1208,7 +1208,7 @@ namespace hozo.diagnostics {
     CFG_19;
 
     /**
-     * CFG-20: 単位の `transpilers` のうち、基底（`requires` が空のトランスパイラ）がちょうど一つでない（`docs/config.md`「基底と相乗り」）。CFG-14 / CFG-15 のある単位では出さない（解決できなかった名前が基底かもしれない）
+     * CFG-20: 単位の `transpilers` のうち、基底（`requires` に、トランスパイラへの依存がないトランスパイラ）がちょうど一つでない（`docs/config.md`「基底と相乗り」）。CFG-14 / CFG-15 のある単位では出さない（解決できなかった名前が基底かもしれない）
      */
     @severity(Severity.Error)
     @checkedBy(hozo.compiler.verify)
