@@ -67,7 +67,7 @@ func (Handler) Coverage(*plugin.CoverageRequest) (*plugin.CoverageResponse, erro
 // 利用者の仕様の誤りではないとき（View が欠けている、生成したコードを整形できない、型の置き場がない）。
 func Emit(req *plugin.EmitRequest) (*plugin.EmitResponse, error) {
 	view := req.View
-	if view == nil || view.Program == nil || view.Program.Namespace(view.Viewer) == nil {
+	if view == nil || view.Program.Namespace(view.Viewer) == nil {
 		viewer := ""
 		if view != nil {
 			viewer = view.Viewer
@@ -183,7 +183,7 @@ func (e *emitter) build(im *golang.Imports) string {
 	}
 	exception := golang.GoType(ir.Ref(exceptionLimit), im) + "{}"
 	for _, s := range e.mine {
-		op, ok := e.view.Program.Lookup(s.Op).(*ir.Op)
+		op, ok := ir.As[ir.Op](e.view.Program.Lookup(s.Op))
 		if !ok {
 			continue
 		}
