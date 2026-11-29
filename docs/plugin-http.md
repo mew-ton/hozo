@@ -6,7 +6,7 @@
 
 ほかのことの持ち主（決定 D816）:
 
-- 通信の上の形（request と応答の形。言語に依らない約束）: `plugins/http/spec/http.hozo` の分類 `contracts.http.Wire`。
+- 通信の上の形（request と応答の形。言語に依らない約束）: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`。
 - マニフェスト: `plugins/http/hozo-plugin.toml`。
 - 語彙の宣言（デコレータ、例外、model）と、その意味: `plugins/http/spec/http.hozo`。
 - 診断（HTTP-*）の ID と条件と重さ: `spec/diagnostics/http.hozo`（「診断」）。

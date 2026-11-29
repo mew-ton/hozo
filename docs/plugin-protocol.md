@@ -18,6 +18,7 @@ wasm     = "plugin.wasm"        # プラグインの本体（WASM）。マニフ
 protocol = "0.27"               # このプラグインが話す docs/ir.md の version。0.x の間は、hozoc の版と、ぴったり同じ（「版の合わせ方」）
 
 vocabulary = []                 # このプラグインが提供する語彙。マニフェストからの相対パス。省略時は []
+contracts  = []                 # 約束の名前空間: どの単位の対象にもならない名前空間。省略時は []
 
 [[transpiler]]                  # このプラグインが提供するトランスパイラ。いくつでも書ける
 name        = "go-http"         # hozo.toml の transpilers に書く名前。必須
@@ -70,9 +71,10 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - 言語を持つのはトランスパイラで、プラグインは持たない（一つのプラグインが言語の違うトランスパイラを提供してよい）。単位の言語の決め方は `docs/config.md`「基底と相乗り」。
 - トランスパイラが受け取るオプション（`docs/config.md`「オプション」）は、マニフェストには書かない。キーと値の型を確かめるのはトランスパイラ自身で、一覧はそのプラグインの文書が持つ。
 - `protocol` が、hozoc の `docs/ir.md` の `version` と合わなければ MAN-2（「版の合わせ方」。省いたときも、合わないものとして MAN-2）。
-- 省いたときの値: `vocabulary` は `[]`、`[[transpiler]]` はなし、`requires` と `unsupported` と `seams` と `interprets` と `requires_vocabulary` は `[]`、`[read]` はなし（語彙のプラグインではない）、`[import]` は `formats = []`（`import` を持たない）、`[coverage]` は `enabled = false`（`coverage` を呼ばない）。`name` と `wasm` は省けない（MAN-4）。
+- 省いたときの値: `vocabulary` と `contracts` は `[]`、`[[transpiler]]` はなし、`requires` と `unsupported` と `seams` と `interprets` と `requires_vocabulary` は `[]`、`[read]` はなし（語彙のプラグインではない）、`[import]` は `formats = []`（`import` を持たない）、`[coverage]` は `enabled = false`（`coverage` を呼ばない）。`name` と `wasm` は省けない（MAN-4）。
 - 前にあった `[check]`（検査のための頼みごと direction `check` を、呼ぶか）は、なくした（決定 D416。「検査のための頼みごとを、なくしたこと」）。書けば、知らないキーで MAN-4。
 - `vocabulary` の `.hozo` の読み込みは `docs/vocab.md`「読み込み」。
+- **`contracts`** は、約束の名前空間の一覧（決定 D819）: このプラグインの語彙を読むプロジェクトで、ここに書いた名前空間と、その下は、どの単位の対象にもならない（`docs/config.md`「単位の対象」）。語彙のプラグインが、語彙を実装するトランスパイラの満たす約束（`http.contracts` など）を、語彙を使うプロジェクトの出力に出さないために書く。その名前空間が、宣言されているかは、確かめない。
 
 この節の細部は、決定 D695 が決めた。
 
@@ -115,7 +117,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - 同梱の語彙（`vocab/*.hozo`）の宣言は、hozoc が持ち、プラグインが入っていなくても、読める。
 - 設定なしのときは、探索しないので（「探索」）、語彙のプラグインにも、頼まない。
 - 一つのマニフェストに、`[read]` と `[[transpiler]]` の両方を書いてよい（頼みごとは、別々に届く）。
-- **語彙のプラグインは、語彙を配る**（マニフェストの `vocabulary`。決定 D819）: 語彙の宣言と解説（名前空間 `<語彙>`）と、語彙を実装するトランスパイラが満たす約束（名前空間 `contracts.<語彙>`）。読み込まれるのは、その語彙を `requires_vocabulary` に書いたトランスパイラを並べたプロジェクトと、設定の `[hozo].vocabularies` にプラグインの名前を書いたプロジェクト（`docs/vocab.md`「読み込み」「語彙のプラグインが配る語彙」）。
+- **語彙のプラグインは、語彙を配る**（マニフェストの `vocabulary`。決定 D819）: 語彙の宣言と解説（名前空間 `<語彙>`）と、語彙を実装するトランスパイラが満たす約束（名前空間 `<語彙>.contracts`。マニフェストの `contracts` に書いて、単位の対象から外す）。読み込まれるのは、その語彙を `requires_vocabulary` に書いたトランスパイラを並べたプロジェクトと、設定の `[hozo].vocabularies` にプラグインの名前を書いたプロジェクト（`docs/vocab.md`「読み込み」「語彙のプラグインが配る語彙」）。
 
 ## 起動
 

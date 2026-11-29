@@ -15077,7 +15077,7 @@
         ]
       },
       {
-        "name": "contracts.db",
+        "name": "db.contracts",
         "description": {
           "summary": "語彙 db の、言語にも保存先にも依らない約束",
           "body": "語彙 db の、言語にも保存先にも依らない約束",
@@ -15088,7 +15088,7 @@
         "decls": [
           {
             "kind": "classify",
-            "name": "contracts.db.Storage",
+            "name": "db.contracts.Storage",
             "description": {
               "summary": "保存の上の約束: db の語彙の付いた read、効果、op が、保存先にすることは、この分類のケースが言うとおりでなければならない。保存先に出す\nトランスパイラ（SQLite と Go は go-sqlite: plugins/go-sqlite/spec/go-sqlite.hozo）は、どれも、これに合わせる。その保存先と言語での実現\n（SQL、メソッドの形）は、そのトランスパイラの仕様が決める。",
               "body": "保存の上の約束: db の語彙の付いた read、効果、op が、保存先にすることは、この分類のケースが言うとおりでなければならない。保存先に出す\nトランスパイラ（SQLite と Go は go-sqlite: plugins/go-sqlite/spec/go-sqlite.hozo）は、どれも、これに合わせる。その保存先と言語での実現\n（SQL、メソッドの形）は、そのトランスパイラの仕様が決める。",
@@ -15100,12 +15100,12 @@
             "span": {
               "file": "hozo:plugin/db/spec/db.hozo",
               "start": {
-                "line": 115,
-                "col": 3
+                "line": 114,
+                "col": 5
               },
               "end": {
-                "line": 145,
-                "col": 4
+                "line": 144,
+                "col": 6
               }
             },
             "subject": {
@@ -15129,12 +15129,12 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 131,
-                    "col": 5
+                    "line": 130,
+                    "col": 7
                   },
                   "end": {
-                    "line": 131,
-                    "col": 11
+                    "line": 130,
+                    "col": 13
                   }
                 }
               },
@@ -15152,12 +15152,12 @@
                 "span": {
                   "file": "hozo:plugin/db/spec/db.hozo",
                   "start": {
-                    "line": 144,
-                    "col": 5
+                    "line": 143,
+                    "col": 7
                   },
                   "end": {
-                    "line": 144,
-                    "col": 12
+                    "line": 143,
+                    "col": 14
                   }
                 }
               }
@@ -15981,7 +15981,7 @@
         ]
       },
       {
-        "name": "contracts.http",
+        "name": "http.contracts",
         "description": {
           "summary": "語彙 http の、言語に依らない約束",
           "body": "語彙 http の、言語に依らない約束",
@@ -15992,7 +15992,7 @@
         "decls": [
           {
             "kind": "classify",
-            "name": "contracts.http.Wire",
+            "name": "http.contracts.Wire",
             "description": {
               "summary": "通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http: plugins/go-http/spec/go-http.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。",
               "body": "通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http: plugins/go-http/spec/go-http.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。\n\nこの分類の細部は、決定 D674、D782、D783、D793 が決めた。",
@@ -16004,12 +16004,12 @@
             "span": {
               "file": "hozo:plugin/http/spec/http.hozo",
               "start": {
-                "line": 87,
-                "col": 3
+                "line": 86,
+                "col": 5
               },
               "end": {
-                "line": 221,
-                "col": 4
+                "line": 220,
+                "col": 6
               }
             },
             "subject": {
@@ -16033,12 +16033,12 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 114,
-                    "col": 5
+                    "line": 113,
+                    "col": 7
                   },
                   "end": {
-                    "line": 114,
-                    "col": 13
+                    "line": 113,
+                    "col": 15
                   }
                 }
               },
@@ -16056,12 +16056,12 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 139,
-                    "col": 5
+                    "line": 138,
+                    "col": 7
                   },
                   "end": {
-                    "line": 139,
-                    "col": 15
+                    "line": 138,
+                    "col": 17
                   }
                 }
               },
@@ -16079,12 +16079,12 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 165,
-                    "col": 5
+                    "line": 164,
+                    "col": 7
                   },
                   "end": {
-                    "line": 165,
-                    "col": 11
+                    "line": 164,
+                    "col": 13
                   }
                 }
               },
@@ -16102,12 +16102,12 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 178,
-                    "col": 5
+                    "line": 177,
+                    "col": 7
                   },
                   "end": {
-                    "line": 178,
-                    "col": 13
+                    "line": 177,
+                    "col": 15
                   }
                 }
               },
@@ -16125,12 +16125,12 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 203,
-                    "col": 5
+                    "line": 202,
+                    "col": 7
                   },
                   "end": {
-                    "line": 203,
-                    "col": 13
+                    "line": 202,
+                    "col": 15
                   }
                 }
               },
@@ -16148,12 +16148,12 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 220,
-                    "col": 5
+                    "line": 219,
+                    "col": 7
                   },
                   "end": {
-                    "line": 220,
-                    "col": 14
+                    "line": 219,
+                    "col": 16
                   }
                 }
               }

@@ -6,7 +6,7 @@
 
 ほかのことの持ち主（決定 D817）:
 
-- 保存の上の約束（条件に合う行、トランザクション。言語にも保存先にも依らない約束）: `plugins/db/spec/db.hozo` の分類 `contracts.db.Storage`。
+- 保存の上の約束（条件に合う行、トランザクション。言語にも保存先にも依らない約束）: `plugins/db/spec/db.hozo` の分類 `db.contracts.Storage`。
 - マニフェスト: `plugins/db/hozo-plugin.toml`。
 - 語彙の宣言（デコレータの一覧と、その意味）: `plugins/db/spec/db.hozo`。
 - 診断（DB-*）の ID と条件と重さ: `spec/diagnostics/db.hozo`（「診断」）。

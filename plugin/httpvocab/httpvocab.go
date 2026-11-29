@@ -270,10 +270,10 @@ func (r *Reader) Errors() []plugin.Diagnostic { return r.errs }
 func (r *Reader) Unions() []*Union { return r.unions }
 
 // LiteralModels は、Routes が見た経路の、本文、結果、@http.status を持つ例外の引数の型の中の、リテラルの型のフィールドを持つ
-// model（最初に現れた順。union と同じ辿り方）。通信の上では、そのフィールドも、キーと値を持つ（plugins/http/spec/http.hozo の分類 contracts.http.Wire）。
+// model（最初に現れた順。union と同じ辿り方）。通信の上では、そのフィールドも、キーと値を持つ（plugins/http/spec/http.hozo の分類 http.contracts.Wire）。
 func (r *Reader) LiteralModels() []*ir.Model { return r.consts }
 
-// LiteralJSON は、リテラル lit の JSON（plugins/http/spec/http.hozo の分類 contracts.http.Wireの表の、リテラルの型の行）。
+// LiteralJSON は、リテラル lit の JSON（plugins/http/spec/http.hozo の分類 http.contracts.Wireの表の、リテラルの型の行）。
 func LiteralJSON(lit ir.Literal) string {
 	var v any
 	switch x := lit.(type) {

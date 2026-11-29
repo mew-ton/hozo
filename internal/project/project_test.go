@@ -1288,3 +1288,31 @@ func TestRequiresVocabulary(t *testing.T) {
 		t.Errorf("語彙のプラグインを入れた後の診断 = %v\n%s", codes(p.Diags), text(p))
 	}
 }
+
+// TestContractsAreNotUnitTargets は docs/config.md「単位の対象」の、約束の名前空間: 語彙を読むプラグインが、マニフェストの contracts に
+// 書いた名前空間は、どの単位の対象にもならない。namespace = "http" の単位は、http を出力し、その下の http.contracts を出力しない。
+// 宣言は、読み込まれている（名前で指せる）。
+func TestContractsAreNotUnitTargets(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  model M { id: string; }\n}\n")
+	manifest(t, dir, "kit", [2]string{"go", ""})
+	vocabtest.Install(t, filepath.Join(dir, "plugins"), "http")
+	write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"http\"]\n\n"+
+		unit("a", "gen/a", "go")+unit("http", "gen/http", "go")+unit("http.contracts", "gen/contracts", "go"))
+	p := Load(dir, "", nil)
+	if p.Errors() != 0 {
+		t.Fatalf("診断:\n%s", text(p))
+	}
+	views := p.Views()
+	if len(views) != 3 || views[1]["http"] == nil {
+		t.Fatalf("http の単位が、http を出力しない: %v", views)
+	}
+	for i, unitViews := range views {
+		if unitViews["http.contracts"] != nil {
+			t.Errorf("%d 番目の単位が、約束の名前空間 http.contracts を出力する", i+1)
+		}
+	}
+	if p.Sema.Program.Namespace("http.contracts") == nil {
+		t.Error("約束の名前空間 http.contracts の宣言が、読み込まれていない")
+	}
+}

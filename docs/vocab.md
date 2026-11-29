@@ -164,12 +164,13 @@ namespace flows {
 
 | 語彙 | ファイル | 名前空間 |
 |---|---|---|
-| `http` | `plugins/http/spec/http.hozo` | `http`（宣言と解説）、`contracts.http`（実装するトランスパイラが満たす約束） |
-| `db` | `plugins/db/spec/db.hozo` | `db`、`contracts.db` |
-| `valid` | `plugins/valid/spec/valid.hozo` | `valid`、`contracts.valid` |
+| `http` | `plugins/http/spec/http.hozo` | `http`（宣言と解説）、`http.contracts`（実装するトランスパイラが満たす約束） |
+| `db` | `plugins/db/spec/db.hozo` | `db`、`db.contracts` |
+| `valid` | `plugins/valid/spec/valid.hozo` | `valid`、`valid.contracts` |
 
 - **語彙のプラグインが、語彙を持つ**: 宣言（デコレータ、例外、model）と、実装に依らない範囲の意味を、語彙のプラグインが言う。語彙を実装するプラグイン（`go-http`、`go-sqlite`、`go-valid`）の仕様は、その上に、その言語と保存先での具体の意味を重ねる。実装するプラグインを使う人は、そのプラグインの仕様を読む。
-- **約束は、名前空間 `contracts.<語彙>` に置く**: 語彙を使うだけの仕様は、`contracts.<語彙>` を使わない。語彙の名前空間（`http`）の下に置かないのは、単位の `namespace = "http"` が、下の名前空間も対象にするため（`docs/config.md`「単位の対象」）: 下に置けば、`http` の型の置き場の単位を持つプロジェクトに、約束の出力が出る。
+- **約束は、語彙の名前空間の下の `<語彙>.contracts` に置く**: 語彙のプラグインが配るものは、すべて、自分の名前空間の下にある。語彙を使うだけの仕様は、`<語彙>.contracts` を使わない。
+- **約束の名前空間は、どの単位の対象にもならない**: 語彙のプラグインが、マニフェストの `contracts` に書く（`docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。単位の `namespace = "http"` は、下の名前空間も対象にするが（`docs/config.md`「単位の対象」）、`http.contracts` は、出力されない: `http` の型の置き場の単位を持つプロジェクトに、約束の出力が出ない。名前で指すこと（実装するプラグインのプロジェクトの、`go-design` のオプション `requirements`）は、できる。
 - `browser`、`fs`、`prd` も、同じ形（語彙のプラグインが配る）に寄せる。今は、同梱のまま（`docs/open.md`「語彙とプラグイン」）。
 
 ## 同梱しない語彙

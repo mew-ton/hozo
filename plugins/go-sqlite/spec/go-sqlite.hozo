@@ -1,10 +1,10 @@
 // go-sqlite 自身の要求（決定 D799、D807、D817）。名前空間 hozo.gosqlite。**持ち主は、このファイル**: go-sqlite が出す Go のコード（表を作る SQL、
 // 状態の単位の実装、継ぎ目の実装、補助）の形と振る舞いは、ここのケースの説明が言う。保存先によらない約束（条件に合う行、トランザクション）は、
-// 語彙 db の約束で、持ち主は plugins/db/spec/db.hozo の分類 contracts.db.Storage。go-sqlite のほかのことの持ち主は、
+// 語彙 db の約束で、持ち主は plugins/db/spec/db.hozo の分類 db.contracts.Storage。go-sqlite のほかのことの持ち主は、
 // docs/plugin-go-sqlite.md「この文書が決めること」が並べる。
 //
 // plugins/go-sqlite/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/go-sqlite/internal/spec/gosqlitetest の
-// Requirements と RunRequirements）を作る: ここの hozo.gosqlite.Requirement と、語彙 db の約束 contracts.db.Storage（設定の vocabularies で読む）の、
+// Requirements と RunRequirements）を作る: ここの hozo.gosqlite.Requirement と、語彙 db の約束 db.contracts.Storage（設定の vocabularies で読む）の、
 // ケースごとに一つ。満たすのは、go-sqlite の単体テスト（plugins/go-sqlite/internal/gosqlite/requirements_test.go）。go-sqlite を使う人は、
 // これらのテストを書かない。振る舞いを足すか変えるときは、先に、ここのケースを直す。
 // ケースの説明が、ファイルの名前なしに Requirement.<ケース> と書けば、このファイルのケース。Go の基底のケースは、plugins/go/spec/go.hozo を前に書く。

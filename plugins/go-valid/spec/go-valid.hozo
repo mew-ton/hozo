@@ -1,10 +1,10 @@
 // go-valid 自身の要求（決定 D807、D818）。名前空間 hozo.govalid。**持ち主は、このファイル**: go-valid が出す Go のコード（確かめる関数 Validate）の
 // 形と振る舞いは、ここのケースの説明が言う。制約が、どの値を通すか（言語に依らない約束）は、語彙 valid の約束で、持ち主は
-// plugins/valid/spec/valid.hozo の分類 contracts.valid.Constraint。go-valid のほかのことの持ち主は、docs/plugin-go-valid.md「この文書が決めること」が
+// plugins/valid/spec/valid.hozo の分類 valid.contracts.Constraint。go-valid のほかのことの持ち主は、docs/plugin-go-valid.md「この文書が決めること」が
 // 並べる。
 //
 // plugins/go-valid/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/go-valid/internal/spec/govalidtest の
-// Requirements と RunRequirements）を作る: ここの hozo.govalid.Requirement と、語彙 valid の約束 contracts.valid.Constraint（設定の vocabularies で
+// Requirements と RunRequirements）を作る: ここの hozo.govalid.Requirement と、語彙 valid の約束 valid.contracts.Constraint（設定の vocabularies で
 // 読む）の、ケースごとに一つ。満たすのは、go-valid の単体テスト（plugins/go-valid/internal/govalid/requirements_test.go）。go-valid を使う人は、
 // これらのテストを書かない。振る舞いを足すか変えるときは、先に、ここのケースを直す。
 // ケースの説明が、ファイルの名前なしに Requirement.<ケース> と書けば、このファイルのケース。Go の基底のケースは、plugins/go/spec/go.hozo を前に書く。
@@ -126,7 +126,7 @@ namespace hozo.govalid {
     /**
      * 制約の条件の、Go の式。
      *
-     * どの制約が、何に付けられるかの持ち主は `docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `contracts.valid.Constraint`。このケースは、その条件を、Go の式にしたもの。
+     * どの制約が、何に付けられるかの持ち主は `docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
      *
      * | `valid` | 条件（違反のとき真） | 元の型 |
      * |---|---|---|

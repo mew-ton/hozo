@@ -17,7 +17,7 @@
 namespace hozo.plugin {
   // ---- マニフェスト hozo-plugin.toml（穴 19: TOML の形と、省いたときの値は、言えない） ----
 
-  /** マニフェスト。省ける鍵（vocabulary、transpiler、read、import、coverage）は、省けば、空（docs/plugin-protocol.md「マニフェスト」） */
+  /** マニフェスト。省ける鍵（vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（docs/plugin-protocol.md「マニフェスト」） */
   model Manifest {
     /** プラグインの名前 */
     name: string;
@@ -27,6 +27,8 @@ namespace hozo.plugin {
     protocol: string;
     /** このプラグインが提供する語彙のファイル。マニフェストからの、相対パス */
     vocabulary: string[]?;
+    /** 約束の名前空間: 語彙のファイルが宣言した名前空間のうち、どの単位の対象にもならないもの */
+    contracts: string[]?;
     /** このプラグインが提供するトランスパイラ（TOML の [[transpiler]]） */
     transpiler: Transpiler[]?;
     /** 語彙のプラグインが書く（TOML の [read]） */
@@ -154,7 +156,7 @@ namespace hozo.plugin {
   // 終了コード 0 なら、標準出力の JSON が、応答。2 なら、標準出力は、断りの応答（Refusal）。ほかは、異常終了
   // （docs/plugin-protocol.md「起動」）。どの頼みごとに入るかは、要求の direction で決まる。
   // 外部プロセスの語彙 proc は、なくした（決定 D434）。JSON の上の形を言う決まりは、
-  // 今は、語彙 http の中にしか、ない（plugins/http/spec/http.hozo の分類 contracts.http.Wire）。
+  // 今は、語彙 http の中にしか、ない（plugins/http/spec/http.hozo の分類 http.contracts.Wire）。
 
   /**
    * 語彙の、言語に依らない決まりを確かめる（頼みごと read。穴 17: read は予約語で、op の名前に書けない）。

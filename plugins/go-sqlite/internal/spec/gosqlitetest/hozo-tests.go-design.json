@@ -12,7 +12,7 @@
     {"name": "hozo.gosqlite.Requirement.Comments", "file": "internal/spec/gosqlitetest/design.go", "lines": [565, 565]},
     {"name": "hozo.gosqlite.Requirement.ForeignKeysOn", "file": "internal/spec/gosqlitetest/design.go", "lines": [568, 568]},
     {"name": "hozo.gosqlite.Requirement.NestedRollback", "file": "internal/spec/gosqlitetest/design.go", "lines": [571, 571]},
-    {"name": "contracts.db.Storage.Match", "file": "internal/spec/gosqlitetest/design.go", "lines": [574, 574]},
-    {"name": "contracts.db.Storage.Atomic", "file": "internal/spec/gosqlitetest/design.go", "lines": [577, 577]}
+    {"name": "db.contracts.Storage.Match", "file": "internal/spec/gosqlitetest/design.go", "lines": [574, 574]},
+    {"name": "db.contracts.Storage.Atomic", "file": "internal/spec/gosqlitetest/design.go", "lines": [577, 577]}
   ]
 }

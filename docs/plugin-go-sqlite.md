@@ -7,7 +7,7 @@
 ほかのことの持ち主（決定 D817）:
 
 - 生成する Go のコード（表を作る SQL、状態の単位の実装、継ぎ目の実装、補助）と、しまい方の決まり: `plugins/go-sqlite/spec/go-sqlite.hozo` の要求 `hozo.gosqlite.Requirement`。
-- 保存先によらない約束（条件に合う行、トランザクション）: `plugins/db/spec/db.hozo` の分類 `contracts.db.Storage`。go-sqlite の単体テストが、これも満たす。
+- 保存先によらない約束（条件に合う行、トランザクション）: `plugins/db/spec/db.hozo` の分類 `db.contracts.Storage`。go-sqlite の単体テストが、これも満たす。
 - `db` の語彙の、言語にも保存先にも依らない決まりと、その検査（DB-*）: `docs/plugin-db.md`。
 - マニフェスト: `plugins/go-sqlite/hozo-plugin.toml`。
 - 診断（GOSQL-*）の ID と条件と重さ: `spec/diagnostics/go-sqlite.hozo`（「診断」）。

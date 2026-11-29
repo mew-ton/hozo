@@ -6,7 +6,7 @@
 
 ほかのことの持ち主（決定 D818）:
 
-- 制約が、どの値を通すかと、違反の名前、形式（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `contracts.valid.Constraint`。
+- 制約が、どの値を通すかと、違反の名前、形式（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。
 - マニフェスト: `plugins/valid/hozo-plugin.toml`。
 - 語彙の宣言（五つのデコレータ）: `plugins/valid/spec/valid.hozo`。
 - 診断（VALID-*）の ID と条件と重さ: `spec/diagnostics/valid.hozo`（「診断」）。

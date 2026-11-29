@@ -4,7 +4,7 @@ package govalidtest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.govalid.Requirement、contracts.valid.Constraint のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.govalid.Requirement、valid.contracts.Constraint のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// HasValidate は、要求 hozo.govalid.Requirement.HasValidate: Validate を持つ型。
@@ -106,7 +106,7 @@ type Requirements interface {
 	Models(t *testing.T)
 	// Conditions は、要求 hozo.govalid.Requirement.Conditions: 制約の条件の、Go の式。
 	//
-	// どの制約が、何に付けられるかの持ち主は `docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `contracts.valid.Constraint`。このケースは、その条件を、Go の式にしたもの。
+	// どの制約が、何に付けられるかの持ち主は `docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
 	//
 	// | `valid` | 条件（違反のとき真） | 元の型 |
 	// |---|---|---|
@@ -135,7 +135,7 @@ type Requirements interface {
 	// `validAppend(dst, path, err)` は、`err` が `*runtime.ValidationError` なら、その違反の `Path` に `path` を前置して（元が空なら `path` だけ、そうでなければ `path + "." + 元`）`dst` に足す。それ以外のエラーは、`Constraint` にその文言を入れた違反一つにする。
 	// 指している設計: なし
 	Violations(t *testing.T)
-	// Passes は、要求 contracts.valid.Constraint.Passes: 通す値と、違反の名前。
+	// Passes は、要求 valid.contracts.Constraint.Passes: 通す値と、違反の名前。
 	//
 	// | 制約 | 付けた先 | 通す値 | 違反の名前 |
 	// |---|---|---|---|
@@ -148,7 +148,7 @@ type Requirements interface {
 	//
 	// 「元の型」と、制約を付けられる先の検査（VALID-1、VALID-2、VALID-3）の持ち主は `docs/plugin-valid.md`「制約」。
 	//
-	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `contracts.http.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
+	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
 	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`docs/plugin-valid.md`「制約」）。
 	// - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
 	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。
@@ -157,7 +157,7 @@ type Requirements interface {
 	// このケースの細部は、決定 D400、D401、D552 が決めた。
 	// 指している設計: なし
 	Passes(t *testing.T)
-	// Formats は、要求 contracts.valid.Constraint.Formats: 形式。`format(name)` の `name` は、次の四つ（ほかの名前は VALID-4）。
+	// Formats は、要求 valid.contracts.Constraint.Formats: 形式。`format(name)` の `name` は、次の四つ（ほかの名前は VALID-4）。
 	//
 	// | `name` | 通す文字列 |
 	// |---|---|
@@ -189,10 +189,10 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("hozo.govalid.Requirement.Violations", func(t *testing.T) {
 		c.Violations(t)
 	})
-	t.Run("contracts.valid.Constraint.Passes", func(t *testing.T) {
+	t.Run("valid.contracts.Constraint.Passes", func(t *testing.T) {
 		c.Passes(t)
 	})
-	t.Run("contracts.valid.Constraint.Formats", func(t *testing.T) {
+	t.Run("valid.contracts.Constraint.Formats", func(t *testing.T) {
 		c.Formats(t)
 	})
 }

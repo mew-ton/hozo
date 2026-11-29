@@ -42,6 +42,9 @@ type Config struct {
 	// Options は [options.<名前>]（docs/config.md「プロジェクト全体のオプション」）: トランスパイラの名前 → プロジェクト全体の
 	// オプションのテーブル（書かれたまま）。なければ空（nil ではない）。単位の Options には、これを合わせた後のものが入っている。
 	Options map[string]map[string]any
+	// Contracts は、約束の名前空間（docs/config.md「単位の対象」）: 語彙を読むプラグインが、マニフェストの contracts に書いた名前空間。
+	// その名前空間と、その下は、どの単位の対象にもならない。hozo.toml には書かない（internal/project が、マニフェストから入れる）。
+	Contracts []string
 }
 
 // HozoTable は [hozo] テーブル（docs/config.md「形」）。
@@ -139,8 +142,14 @@ func Load(path string) (*Config, []diag.Diagnostic) {
 
 // Covering は名前空間 namespace（FQN）を対象にする単位を、Units の添字で設定の順に返す（docs/config.md「単位の対象」の
 // 手続き。CFG-13）: namespace とその祖先のうち、どれかの単位の namespace に書かれている最も近いもの A を探し、
-// namespace が A であるすべての単位を返す。どれも書かれていなければ nil。
+// namespace が A であるすべての単位を返す。どれも書かれていなければ nil。約束の名前空間（Contracts）と、その下は、どの単位の対象にも
+// ならない（nil）。
 func (c *Config) Covering(namespace string) []int {
+	for _, contract := range c.Contracts {
+		if namespace == contract || strings.HasPrefix(namespace, contract+".") {
+			return nil
+		}
+	}
 	for n := namespace; n != ""; n = parent(n) {
 		var out []int
 		for i := range c.Units {

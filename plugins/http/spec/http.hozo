@@ -1,7 +1,7 @@
 // 語彙 http（決定 D807、D815、D816、D819）。**持ち主は、このファイル**: 語彙のプラグイン http が、マニフェストの vocabulary で配る
 // （読み込みの規則は docs/vocab.md「読み込み」）。名前空間は二つ。
 //   - http: 語彙の宣言（デコレータ、例外、model）と、その意味。語彙を使う仕様が読む。
-//   - contracts.http: 語彙 http を実装するトランスパイラが、振る舞いで満たす約束（通信の形）。実装するプラグイン（Go は go-http）の
+//   - http.contracts: 語彙 http を実装するトランスパイラが、振る舞いで満たす約束（通信の形）。実装するプラグイン（Go は go-http）の
 //     プロジェクトが、要求ごとの、テストの入れ物の口を作って、満たす。語彙を使うだけの仕様は、使わない。
 // 実装するプラグインの仕様（plugins/go-http/spec/go-http.hozo）は、ここの意味の上に、その言語での具体の意味を重ねる。
 // どの op が経路かと、書いたものの整合の検査は docs/plugin-http.md「対象」「診断」。
@@ -33,7 +33,7 @@
 // - 項目がないときの扱いは、フィールドの型（省略可能かどうか）からは決めない。型は、食い違いを確かめるのにだけ使う: 二つのデコレータは、項目の形を持たないフィールド（全体の形のフィールドと、その model の中のフィールドを含む）にも、省略可能なフィールド（`T?`）にも付けられず、一つのフィールドに両方は付けられず、`default` のリテラルは、フィールドの型に渡せなければならない（確かめるのは、語彙のプラグイン `http`: `docs/plugin-http.md`「対象」）。
 // - `default` は予約語だが、デコレータの名前には書ける（`docs/grammar.md`「識別子」の `DecoratorName`）。
 // - 出典（§4.2）から変えたところ: `header` の `name` を省けるようにし、`query` と `body` に、同じ `name` を足した。「`@http.body` が一つなら、本文がその値。二つ以上なら、フィールドの名前をキーにしたオブジェクト」という、数で形が変わる読み方は、やめた: 本文そのものを一つの model で受け取るなら `@http.bodyObj`、キー一つなら `@http.body`。
-// - 通信の上の形と、書いたものの整合の検査は、語彙のプラグイン `http` が持つ（`docs/plugin-http.md`「対象」、`plugins/http/spec/http.hozo` の分類 `contracts.http.Wire`、`docs/plugin-http.md`「診断」）。
+// - 通信の上の形と、書いたものの整合の検査は、語彙のプラグイン `http` が持つ（`docs/plugin-http.md`「対象」、`plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`、`docs/plugin-http.md`「診断」）。
 
 namespace http {
   /** サーバー側の失敗（5xx 全般） */
@@ -75,148 +75,148 @@ namespace http {
   decorator default(value: string | int | float | boolean | duration) for field;
 
   decorator fn retry(times: int);
-}
 
-/** 語彙 http の、言語に依らない約束 */
-namespace contracts.http {
-  /**
-   * 通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http: plugins/go-http/spec/go-http.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。
-   *
-   * この分類の細部は、決定 D674、D782、D783、D793 が決めた。
-   */
-  classify Wire of never {
+  /** 語彙 http の、言語に依らない約束 */
+  namespace contracts {
     /**
-     * request。
+     * 通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http: plugins/go-http/spec/go-http.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。
      *
-     * | 部分 | 形 |
-     * |---|---|
-     * | メソッドとパス | `@http.get(path)` は `GET <path>`、`@http.post(path)` は `POST <path>` |
-     * | `@http.header` のフィールド | ヘッダ `<名前>`。値は、フィールドの値の文字列そのまま（数は、クエリの行と同じ形）。値がない（省略可能で、ない）なら、ヘッダを送らない。空の文字列のヘッダは、ないものとして読まれる |
-     * | `@http.query` のフィールド | クエリの `<名前>=<値>`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 D796）、`boolean` は `true` / `false`。値がないなら、送らない |
-     * | `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `<名前>` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |
-     * | `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |
-     * | `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.ValueJSON）。フィールドの名前では包まない。`Content-Type: application/json` |
-     *
-     * `<名前>` は、デコレータの引数。省いていれば、フィールドの名前（plugins/http/spec/http.hozo）。
-     *
-     * **request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**
-     *
-     * `@http.body` の項目の値が `null`（`{"lines": null}`）なら、その項目を送らなかったものと読む（決定 D794）。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.ValueJSON のとおり。
-     *
-     * | フィールド | 項目を送らないと |
-     * |---|---|
-     * | `@http.required` | op は呼ばれず、400（Wire.BeforeOp）。呼ぶ側は、必ず送る |
-     * | `@http.default(v)` | サーバーが、v として読む。呼ぶ側は、v でよければ、送らなくてよい |
-     * | どちらもない | サーバーは、零値として読む（省略可能なフィールドは、値がない） |
-     *
-     * 値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。
+     * この分類の細部は、決定 D674、D782、D783、D793 が決めた。
      */
-    Request;
+    classify Wire of never {
+      /**
+       * request。
+       *
+       * | 部分 | 形 |
+       * |---|---|
+       * | メソッドとパス | `@http.get(path)` は `GET <path>`、`@http.post(path)` は `POST <path>` |
+       * | `@http.header` のフィールド | ヘッダ `<名前>`。値は、フィールドの値の文字列そのまま（数は、クエリの行と同じ形）。値がない（省略可能で、ない）なら、ヘッダを送らない。空の文字列のヘッダは、ないものとして読まれる |
+       * | `@http.query` のフィールド | クエリの `<名前>=<値>`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 D796）、`boolean` は `true` / `false`。値がないなら、送らない |
+       * | `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `<名前>` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |
+       * | `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |
+       * | `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.ValueJSON）。フィールドの名前では包まない。`Content-Type: application/json` |
+       *
+       * `<名前>` は、デコレータの引数。省いていれば、フィールドの名前（plugins/http/spec/http.hozo）。
+       *
+       * **request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**
+       *
+       * `@http.body` の項目の値が `null`（`{"lines": null}`）なら、その項目を送らなかったものと読む（決定 D794）。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.ValueJSON のとおり。
+       *
+       * | フィールド | 項目を送らないと |
+       * |---|---|
+       * | `@http.required` | op は呼ばれず、400（Wire.BeforeOp）。呼ぶ側は、必ず送る |
+       * | `@http.default(v)` | サーバーが、v として読む。呼ぶ側は、v でよければ、送らなくてよい |
+       * | どちらもない | サーバーは、零値として読む（省略可能なフィールドは、値がない） |
+       *
+       * 値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。
+       */
+      Request;
 
-    /**
-     * 値の JSON。
-     *
-     * | 型 | JSON |
-     * |---|---|
-     * | `string` | 文字列 |
-     * | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない |
-     * | `float` | 数 |
-     * | `boolean` | `true` / `false` |
-     * | `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`） |
-     * | `date` | `2026-11-21` の形の文字列 |
-     * | `time` | `09:30:00` の形の文字列。秒より細かい部分は、小数部（書くときは、末尾の 0 を除く。読むときは、0〜9 桁） |
-     * | `duration` | 数（整数のナノ秒） |
-     * | scalar | 元の型の JSON |
-     * | リテラルの型（`docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数として比べる: 整数のリテラル `2` は、`2` とも `2.0` とも同じ）。リテラルの型のフィールドは、キーがなくても、読めない値。request の本文なら、`body: invalid JSON`（Wire.BeforeOp） |
-     * | model | オブジェクト。キーはフィールド名（仕様に書いたまま）。並びはフィールドの順 |
-     * | `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む |
-     * | `array(T)` | 配列。読む側は、`null` も空の配列と読む（op の結果そのものが空の配列なら、必ず `[]` を返す。model の中の空の配列は、`[]` か `null`） |
-     * | インデックスの model への `ref` | オブジェクト。キーは、キーの型の文字列 |
-     * | union（`arms`） | アームの値の JSON、そのまま。どのアームかは、書かない（Wire.Union） |
-     *
-     * 読む側は、知らないキーを無視する。
-     */
-    ValueJSON;
+      /**
+       * 値の JSON。
+       *
+       * | 型 | JSON |
+       * |---|---|
+       * | `string` | 文字列 |
+       * | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない |
+       * | `float` | 数 |
+       * | `boolean` | `true` / `false` |
+       * | `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`） |
+       * | `date` | `2026-11-21` の形の文字列 |
+       * | `time` | `09:30:00` の形の文字列。秒より細かい部分は、小数部（書くときは、末尾の 0 を除く。読むときは、0〜9 桁） |
+       * | `duration` | 数（整数のナノ秒） |
+       * | scalar | 元の型の JSON |
+       * | リテラルの型（`docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数として比べる: 整数のリテラル `2` は、`2` とも `2.0` とも同じ）。リテラルの型のフィールドは、キーがなくても、読めない値。request の本文なら、`body: invalid JSON`（Wire.BeforeOp） |
+       * | model | オブジェクト。キーはフィールド名（仕様に書いたまま）。並びはフィールドの順 |
+       * | `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む |
+       * | `array(T)` | 配列。読む側は、`null` も空の配列と読む（op の結果そのものが空の配列なら、必ず `[]` を返す。model の中の空の配列は、`[]` か `null`） |
+       * | インデックスの model への `ref` | オブジェクト。キーは、キーの型の文字列 |
+       * | union（`arms`） | アームの値の JSON、そのまま。どのアームかは、書かない（Wire.Union） |
+       *
+       * 読む側は、知らないキーを無視する。
+       */
+      ValueJSON;
 
-    /**
-     * union。
-     *
-     * 決定 D399。union（`arms`）の値は、**アームの値の JSON を、そのまま**書く。どのアームかを言うキーは、足さない（リテラルの型のフィールドは、model の、ふつうのフィールドとして、書く）。
-     *
-     * - **読む側は、JSON の値から、アームを決める**。決められなければ、読めない値。request の本文なら、`body: invalid JSON`（Wire.BeforeOp）。
-     *   - JSON が、オブジェクトでない（文字列、数、真偽）なら、**リテラルの型のアーム**のうち、そのリテラルの JSON が、同じ値のもの（比べ方は、上の表の、リテラルの型の行）。なければ、読めない値（配列も）。
-     *   - JSON が、オブジェクトなら、**model のアーム**から。union が、**印**（下）を持てば、印のキーの値が、同じアーム（キーがない、どのアームの値とも違う、なら、読めない値）。印を持たなければ、そのアームの**決め手**（下）のキーが、一つでもあるアーム。決め手のあるアームが、ちょうど一つでなければ（どのアームの決め手もない。二つ以上のアームの決め手がある）、読めない値。
-     * - **書く側は、迷わない**: 値が、自分のアームを持っている。
-     * - **省略可能な union**（`U?`）は、`optional` の行のとおり（値がなければ、キーを省く。`null` も「ない」と読む）。
-     *
-     * **通信に出せる union** は、次の三つを満たすもの。満たさない union が、本文、結果、`@http.status` を持つ例外の引数の型（の中）にあれば、HTTP-5。
-     *
-     * 1. アームの型が、どれも、フィールドを持つ model への `ref`（その場で書いた model、別の名前空間の model を含む。インデックスの model は、含まない）か、リテラルの型。
-     * 2. リテラルの型のアームどうしは、JSON の値が、違う（整数の `1` と、小数の `1.0` は、同じ数）。
-     * 3. model のアームは、**印**で見分けられるか、アームごとに、**決め手**が、一つ以上ある。
-     *    - **印**は、model のアームの、すべてが持つ、同じ名前の、リテラルの型のフィールド（型が、リテラルの型そのもの）で、そのリテラルの JSON の値が、アームごとに違うもの（`union Type { Core: CoreType; List: ListType; }` で、`kind: "core"` と `kind: "list"`）。そういう名前が、二つ以上あれば、最初のアームの model の、フィールドの順で、最初のもの。印があれば、決め手は、要らない。
-     *    - **決め手**は、そのアームの model の、省略可能でないフィールドのうち、ほかのどの model のアームの、どのフィールド（省略可能なものを含む）とも、名前が違うもの。
-     *
-     * - 縛るのは、通信に出る union だけ。通信に出ない union（画面の状態の union など）は、同じ構造のアームを、名前で分けてよい: プロセスの中の値は、自分のアームを持っている。
-     * - 条件は、仕様だけから決まる。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、型で分ける（`docs/check.md`「ケースの判定」の、型で決まる分類）。
-     *
-     * この節の細部は、決定 D674、D783 が決めた。
-     */
-    Union;
+      /**
+       * union。
+       *
+       * 決定 D399。union（`arms`）の値は、**アームの値の JSON を、そのまま**書く。どのアームかを言うキーは、足さない（リテラルの型のフィールドは、model の、ふつうのフィールドとして、書く）。
+       *
+       * - **読む側は、JSON の値から、アームを決める**。決められなければ、読めない値。request の本文なら、`body: invalid JSON`（Wire.BeforeOp）。
+       *   - JSON が、オブジェクトでない（文字列、数、真偽）なら、**リテラルの型のアーム**のうち、そのリテラルの JSON が、同じ値のもの（比べ方は、上の表の、リテラルの型の行）。なければ、読めない値（配列も）。
+       *   - JSON が、オブジェクトなら、**model のアーム**から。union が、**印**（下）を持てば、印のキーの値が、同じアーム（キーがない、どのアームの値とも違う、なら、読めない値）。印を持たなければ、そのアームの**決め手**（下）のキーが、一つでもあるアーム。決め手のあるアームが、ちょうど一つでなければ（どのアームの決め手もない。二つ以上のアームの決め手がある）、読めない値。
+       * - **書く側は、迷わない**: 値が、自分のアームを持っている。
+       * - **省略可能な union**（`U?`）は、`optional` の行のとおり（値がなければ、キーを省く。`null` も「ない」と読む）。
+       *
+       * **通信に出せる union** は、次の三つを満たすもの。満たさない union が、本文、結果、`@http.status` を持つ例外の引数の型（の中）にあれば、HTTP-5。
+       *
+       * 1. アームの型が、どれも、フィールドを持つ model への `ref`（その場で書いた model、別の名前空間の model を含む。インデックスの model は、含まない）か、リテラルの型。
+       * 2. リテラルの型のアームどうしは、JSON の値が、違う（整数の `1` と、小数の `1.0` は、同じ数）。
+       * 3. model のアームは、**印**で見分けられるか、アームごとに、**決め手**が、一つ以上ある。
+       *    - **印**は、model のアームの、すべてが持つ、同じ名前の、リテラルの型のフィールド（型が、リテラルの型そのもの）で、そのリテラルの JSON の値が、アームごとに違うもの（`union Type { Core: CoreType; List: ListType; }` で、`kind: "core"` と `kind: "list"`）。そういう名前が、二つ以上あれば、最初のアームの model の、フィールドの順で、最初のもの。印があれば、決め手は、要らない。
+       *    - **決め手**は、そのアームの model の、省略可能でないフィールドのうち、ほかのどの model のアームの、どのフィールド（省略可能なものを含む）とも、名前が違うもの。
+       *
+       * - 縛るのは、通信に出る union だけ。通信に出ない union（画面の状態の union など）は、同じ構造のアームを、名前で分けてよい: プロセスの中の値は、自分のアームを持っている。
+       * - 条件は、仕様だけから決まる。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、型で分ける（`docs/check.md`「ケースの判定」の、型で決まる分類）。
+       *
+       * この節の細部は、決定 D674、D783 が決めた。
+       */
+      Union;
 
-    /**
-     * 成功の応答。
-     *
-     * | 返す値 | ステータス | 本文 |
-     * |---|---|---|
-     * | ある | 200 | その JSON。`Content-Type: application/json`。空の配列は値で、`[]` |
-     * | ない（戻り値のない op。省略可能な戻り値で、値がない） | 204 | なし |
-     *
-     * - 一つの op が、呼び出しによって 200 も 204 も返す（省略可能な戻り値）。op の型では決まらず、返す値で決まる。`null` は返さない。
-     * - 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で断る（`go-http` は GOHTTP-16: docs/plugin-go-http.md「対象」）。
-     */
-    Success;
+      /**
+       * 成功の応答。
+       *
+       * | 返す値 | ステータス | 本文 |
+       * |---|---|---|
+       * | ある | 200 | その JSON。`Content-Type: application/json`。空の配列は値で、`[]` |
+       * | ない（戻り値のない op。省略可能な戻り値で、値がない） | 204 | なし |
+       *
+       * - 一つの op が、呼び出しによって 200 も 204 も返す（省略可能な戻り値）。op の型では決まらず、返す値で決まる。`null` は返さない。
+       * - 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で断る（`go-http` は GOHTTP-16: docs/plugin-go-http.md「対象」）。
+       */
+      Success;
 
-    /**
-     * 失敗の応答。
-     *
-     * 本文は、どれも `Content-Type: application/json` の、例外の形:
-     *
-     * ```json
-     * { "error": "<例外の FQN>", "value": { "<引数の名前>": <その値の JSON>, … } }
-     * ```
-     *
-     * - `value` は、**例外の引数の名前をキーにしたオブジェクト**（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、宣言の引数の順。値の形はWire.ValueJSONで、省略可能な引数で値がなければ、キーを省く。引数が一つでも、オブジェクトで包む。
-     * - `value` は、引数のない例外にはない。
-     *
-     * | 場合 | ステータス | 本文 |
-     * |---|---|---|
-     * | op が、`@http.status(n)` を持つ例外を投げた | n | `{"error":"<FQN>"}`。引数を持つ例外なら `value` を足す |
-     * | op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{"error":"http.BadRequest","value":{"message":<m>,"violations":[]}}`。m の中の `{<引数の名前>}` は、例外の、その引数の値（文字列のまま）に替える |
-     * | op を呼ぶ前の失敗（Wire.BeforeOp） | 400（request body が上限を超えたときだけ 413） | `{"error":"http.BadRequest","value":{"message":…,"violations":[…]}}` |
-     * | それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{"error":"internal"}`（中身を出さない。`internal` は例外の FQN ではない） |
-     *
-     * - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 D805）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助の設計」）。書いたものの整合（n の範囲、m の中の名前、`@http.status` と一緒に書かないこと）は、このプラグインが確かめる（docs/plugin-http.md「対象」）。
-     * - 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。
-     * - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.Output）。
-     */
-    Failure;
+      /**
+       * 失敗の応答。
+       *
+       * 本文は、どれも `Content-Type: application/json` の、例外の形:
+       *
+       * ```json
+       * { "error": "<例外の FQN>", "value": { "<引数の名前>": <その値の JSON>, … } }
+       * ```
+       *
+       * - `value` は、**例外の引数の名前をキーにしたオブジェクト**（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、宣言の引数の順。値の形はWire.ValueJSONで、省略可能な引数で値がなければ、キーを省く。引数が一つでも、オブジェクトで包む。
+       * - `value` は、引数のない例外にはない。
+       *
+       * | 場合 | ステータス | 本文 |
+       * |---|---|---|
+       * | op が、`@http.status(n)` を持つ例外を投げた | n | `{"error":"<FQN>"}`。引数を持つ例外なら `value` を足す |
+       * | op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{"error":"http.BadRequest","value":{"message":<m>,"violations":[]}}`。m の中の `{<引数の名前>}` は、例外の、その引数の値（文字列のまま）に替える |
+       * | op を呼ぶ前の失敗（Wire.BeforeOp） | 400（request body が上限を超えたときだけ 413） | `{"error":"http.BadRequest","value":{"message":…,"violations":[…]}}` |
+       * | それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{"error":"internal"}`（中身を出さない。`internal` は例外の FQN ではない） |
+       *
+       * - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 D805）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助の設計」）。書いたものの整合（n の範囲、m の中の名前、`@http.status` と一緒に書かないこと）は、このプラグインが確かめる（docs/plugin-http.md「対象」）。
+       * - 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。
+       * - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.Output）。
+       */
+      Failure;
 
-    /**
-     * op を呼ぶ前の失敗。
-     *
-     * op を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`で伝える。`value` は、その二つの引数: `{"message": string, "violations": [{"path": string, "constraint": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。
-     *
-     * | 場合 | `message` | `violations` |
-     * |---|---|---|
-     * | request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `<場所>: <理由>` の決まった文言: `body: invalid JSON`、`query <名前>: invalid int`（`float`、`boolean`）、`<場所> <名前>: missing`（場所は `header`、`query`、`body`） | `[]` |
-     * | request body が、サーバーの上限より大きい（ステータスは 413） | `body: too large` | `[]` |
-     * | 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http` では `validate = true`: plugins/go-http/spec/go-http.hozo の Requirement.Validation） | `invalid input` | 違反の一覧。確かめた順 |
-     *
-     * - 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `header.<名前>`、`query.<名前>`、`body.<名前>`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。
-     * - **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http` は、オプション `maxBodyBytes`: plugins/go-http/spec/go-http.hozo の Requirement.Options）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。
-     * - 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。
-     */
-    BeforeOp;
+      /**
+       * op を呼ぶ前の失敗。
+       *
+       * op を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`で伝える。`value` は、その二つの引数: `{"message": string, "violations": [{"path": string, "constraint": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。
+       *
+       * | 場合 | `message` | `violations` |
+       * |---|---|---|
+       * | request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `<場所>: <理由>` の決まった文言: `body: invalid JSON`、`query <名前>: invalid int`（`float`、`boolean`）、`<場所> <名前>: missing`（場所は `header`、`query`、`body`） | `[]` |
+       * | request body が、サーバーの上限より大きい（ステータスは 413） | `body: too large` | `[]` |
+       * | 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http` では `validate = true`: plugins/go-http/spec/go-http.hozo の Requirement.Validation） | `invalid input` | 違反の一覧。確かめた順 |
+       *
+       * - 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `header.<名前>`、`query.<名前>`、`body.<名前>`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。
+       * - **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http` は、オプション `maxBodyBytes`: plugins/go-http/spec/go-http.hozo の Requirement.Options）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。
+       * - 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。
+       */
+      BeforeOp;
+    }
   }
 }

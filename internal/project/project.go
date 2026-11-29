@@ -177,6 +177,10 @@ func LoadWith(opts Options) *Project {
 
 	// 入っているプラグインのマニフェストと、単位のトランスパイラの解決（docs/plugin-protocol.md「探索」、docs/config.md「単位」）
 	diags = append(diags, p.resolveUnits(hostplugin.SearchEnv{PluginPath: opts.PluginPath, Home: opts.Home})...)
+	// 約束の名前空間（語彙を読むプラグインの、マニフェストの contracts）は、どの単位の対象にもならない（docs/config.md「単位の対象」）
+	for _, pl := range p.vocabularyPlugins() {
+		p.Config.Contracts = append(p.Config.Contracts, pl.Manifest.Contracts...)
+	}
 
 	// 2. 読み込みと解析（docs/vocab.md「読み込み」、docs/grammar.md）
 	var files []*ast.File

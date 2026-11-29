@@ -48,7 +48,7 @@ func AddTo(t testing.TB, add func(path string, content []byte), names ...string)
 }
 
 // Install は、dir（プロジェクトの plugin_dirs のディレクトリ）に、語彙 names を配るだけのプラグインを置く: 本物の語彙のファイルの写しと、
-// vocabulary だけを持つマニフェスト。[read] を持たないので、起動されない（語彙の使い方の検査は、掛からない）。プロジェクトの設定は、
+// vocabulary と contracts（本物と同じ: 約束の名前空間 <名前>.contracts）だけを持つマニフェスト。[read] を持たないので、起動されない（語彙の使い方の検査は、掛からない）。プロジェクトの設定は、
 // [hozo].vocabularies に names を書く。
 func Install(t testing.TB, dir string, names ...string) {
 	t.Helper()
@@ -61,7 +61,7 @@ func Install(t testing.TB, dir string, names ...string) {
 		if err := os.WriteFile(file, read(t, name), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		manifest := "name       = \"" + name + "\"\nwasm       = \"plugin.wasm\"\nprotocol   = \"" + ir.Version + "\"\nvocabulary = [\"" + rel(name) + "\"]\n"
+		manifest := "name       = \"" + name + "\"\nwasm       = \"plugin.wasm\"\nprotocol   = \"" + ir.Version + "\"\nvocabulary = [\"" + rel(name) + "\"]\ncontracts  = [\"" + name + ".contracts\"]\n"
 		if err := os.WriteFile(filepath.Join(root, "hozo-plugin.toml"), []byte(manifest), 0o644); err != nil {
 			t.Fatal(err)
 		}
