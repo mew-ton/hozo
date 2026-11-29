@@ -383,7 +383,7 @@ hozoc は自分自身の境界（コマンド、ファイル、プラグイン�
 
 プラグインの側で IR を扱うための SDK（IR の型と、標準入出力の JSON の読み書き）を言語ごとに用意する。Go はこのリポジトリの `ir` パッケージと `plugin` パッケージをそのまま import する。TS の SDK（`sdk/ts/`）は、リポジトリから外した（決定 D414、D415: プラグインは、WASM のサンドボックスの中で動かし、TS で書くプラグインは、いったん、考えから外す。この見出しは、プラグインの要件の整理（同 406）が済んだら、書き直す）。
 
-IR の構造と JSON の形は `docs/ir.md` が持ち主。Go の `ir` パッケージはそれを手で写し、JSON スキーマ `schema/ir.schema.json` は `ir` パッケージから生成する（`docs/packages.md`「生成するもの」）。生成物が元から遅れていないことは `docs/testing.md`「生成物の一致」で確かめる。
+IR の構造の持ち主は、仕様 `plugins/language/spec/ir.hozo`、意味（正規化、JSON の決まり、版）の持ち主は `docs/ir.md`。Go の `ir` パッケージの型は、その仕様から生成し、JSON スキーマ `schema/ir.schema.json` は `ir` パッケージから生成する（`docs/packages.md`「生成するもの」）。生成物が元から遅れていないことは `docs/testing.md`「生成物の一致」で確かめる。
 
 ### 出力を推論しない
 

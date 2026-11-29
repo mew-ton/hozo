@@ -12,7 +12,7 @@ func TestLookup(t *testing.T) {
 	if !ok {
 		t.Fatalf("Lookup(server.User) = %T, want *Model", d)
 	}
-	if Base(*m).Name != "server.User" || KindOf(*m) != "model" || len(m.Fields) != 6 {
+	if m.Name != "server.User" || KindOf(*m) != "model" || len(m.Fields) != 6 {
 		t.Errorf("unexpected model: %+v", m)
 	}
 	if s, ok := As[State](p.Lookup("db")); !ok || s.Shape != StateList {

@@ -654,10 +654,10 @@ namespace a {
 }`}, false)
 	noErrors(t, res, fs)
 	m := ir.Must[ir.Model](res.Program.Lookup("a.Order"))
-	if doc := ir.Base(*m).Description; doc == nil || doc.Body != "注文。" {
+	if doc := m.Description; doc == nil || doc.Body != "注文。" {
 		t.Errorf("Doc = %+v（期待は、本文が「注文。」だけ）", doc)
 	}
-	decorators := ir.Base(*m).Decorators
+	decorators := m.Decorators
 	b, err := ir.Marshal(decorators)
 	if err != nil {
 		t.Fatal(err)
