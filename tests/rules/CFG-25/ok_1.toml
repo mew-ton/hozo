@@ -1,4 +1,4 @@
-# go-v は、語彙 voc の語彙のプラグインを要り、reader が、それを読み解く
+# go-v は、プラグイン voc を要り、それが、入っている
 [hozo]
 plugin_dirs = ["plugins"]
 

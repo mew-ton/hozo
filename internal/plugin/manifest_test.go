@@ -23,11 +23,10 @@ vocabulary = ["vocab/page.hozo"]
 [[transpiler]]
 name        = "react-router"
 language    = "ts"
-requires    = ["ts", "ts-valid"]
+requires    = ["ts", "ts-valid", "http"]
 unsupported = []
 seams       = ["rate.limited"]
 interprets  = ["browser.page.route", "browser.page.dialog"]
-requires_vocabulary = ["http"]
 
 [read]
 namespaces = ["page"]
@@ -84,7 +83,7 @@ func TestLoadManifestExample(t *testing.T) {
 		Name: "react-router", Wasm: "dist/plugin.wasm", Protocol: "0.27",
 		Vocabulary:  []string{"vocab/page.hozo"},
 		Contracts:   []string{},
-		Transpilers: []Transpiler{{Name: "react-router", Language: "ts", Requires: []string{"ts", "ts-valid"}, Unsupported: []string{}, Seams: []string{"rate.limited"}, Interprets: []string{"browser.page.route", "browser.page.dialog"}, RequiresVocabulary: []string{"http"}}},
+		Transpilers: []Transpiler{{Name: "react-router", Language: "ts", Requires: []string{"ts", "ts-valid", "http"}, Unsupported: []string{}, Seams: []string{"rate.limited"}, Interprets: []string{"browser.page.route", "browser.page.dialog"}, RequiresPlugins: []string{}}},
 		Read:        Read{Namespaces: []string{"page"}},
 		Import:      Import{Formats: []string{}},
 		Coverage:    Coverage{Enabled: true},
@@ -108,8 +107,8 @@ func TestLoadManifestGoCLI(t *testing.T) {
 	if m.Name != "go-cli" || m.Wasm != "plugin.wasm" {
 		t.Errorf("%+v", m)
 	}
-	// requires を書かなければ基底（docs/config.md「基底と相乗り」）。省いた requires / unsupported / seams / interprets / requires_vocabulary は []
-	if !reflect.DeepEqual(m.Transpilers, []Transpiler{{Name: "go-cli", Language: "go", Requires: []string{}, Unsupported: []string{}, Seams: []string{}, Interprets: []string{}, RequiresVocabulary: []string{}}}) || !m.Transpilers[0].IsBase() {
+	// requires を書かなければ基底（docs/config.md「基底と相乗り」）。省いた requires / unsupported / seams / interprets は []
+	if !reflect.DeepEqual(m.Transpilers, []Transpiler{{Name: "go-cli", Language: "go", Requires: []string{}, Unsupported: []string{}, Seams: []string{}, Interprets: []string{}, RequiresPlugins: []string{}}}) || !m.Transpilers[0].IsBase() {
 		t.Errorf("transpilers = %+v", m.Transpilers)
 	}
 	// 省いた [coverage] は enabled = false
@@ -169,8 +168,8 @@ func TestLoadManifestTranspilers(t *testing.T) {
 	if len(diags) != 0 {
 		t.Fatalf("diags = %+v", diags)
 	}
-	want := []Transpiler{{Name: "a", Language: "go", Requires: []string{}, Unsupported: []string{"http.retry"}, Seams: []string{}, Interprets: []string{}, RequiresVocabulary: []string{}},
-		{Name: "b", Language: "ts", Requires: []string{}, Unsupported: []string{}, Seams: []string{}, Interprets: []string{}, RequiresVocabulary: []string{}}}
+	want := []Transpiler{{Name: "a", Language: "go", Requires: []string{}, Unsupported: []string{"http.retry"}, Seams: []string{}, Interprets: []string{}, RequiresPlugins: []string{}},
+		{Name: "b", Language: "ts", Requires: []string{}, Unsupported: []string{}, Seams: []string{}, Interprets: []string{}, RequiresPlugins: []string{}}}
 	if !reflect.DeepEqual(m.Transpilers, want) {
 		t.Errorf("transpilers = %+v", m.Transpilers)
 	}
@@ -218,11 +217,9 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"requires twice", base + tr + "requires = [\"go\", \"go\"]\n", []string{"MAN-4"}, true},
 		{"requires wrong type", base + tr + "requires = \"go\"\n", []string{"MAN-4"}, true},
 		{"requires element wrong type", base + tr + "requires = [1]\n", []string{"MAN-4"}, true},
-		// requires_vocabulary（docs/plugin-protocol.md「マニフェスト」）: 空の文字列、同じ名前が二度、文字列の配列でない
-		{"requires_vocabulary", base + tr + "requires_vocabulary = [\"http\", \"db\"]\n", nil, false},
-		{"requires_vocabulary empty string", base + tr + "requires_vocabulary = [\"\"]\n", []string{"MAN-4"}, true},
-		{"requires_vocabulary twice", base + tr + "requires_vocabulary = [\"http\", \"http\"]\n", []string{"MAN-4"}, true},
-		{"requires_vocabulary wrong type", base + tr + "requires_vocabulary = \"http\"\n", []string{"MAN-4"}, true},
+		{"requires empty string", base + tr + "requires = [\"\"]\n", []string{"MAN-4"}, true},
+		// requires_vocabulary は、なくした鍵（MAN-7。依存するプラグインの名前も、requires に書く）
+		{"requires_vocabulary", base + tr + "requires_vocabulary = [\"http\"]\n", []string{"MAN-7"}, true},
 		// [read]（語彙のプラグイン）: namespaces は、一つ以上。空の文字列、同じ名前が二度、文字列の配列でない
 		{"read", base + "[read]\nnamespaces = [\"http\"]\n", nil, false},
 		{"read and transpiler", base + tr + "[read]\nnamespaces = [\"http\", \"db\"]\n", nil, false},
@@ -414,7 +411,7 @@ func TestDiscoverBadManifest(t *testing.T) {
 }
 
 // 語彙のプラグインのマニフェスト（docs/plugin-protocol.md「語彙のプラグイン」）: [read] の namespaces と、トランスパイラの
-// requires_vocabulary。リポジトリの http と go-http のマニフェストが、その組になっている。
+// requires に書いた、語彙のプラグインの名前。リポジトリの http と go-http のマニフェストが、その組になっている。
 func TestLoadManifestRead(t *testing.T) {
 	m, diags := LoadManifest(writeManifest(t, t.TempDir(), base+"[read]\nnamespaces = [\"http\", \"db\"]\n"))
 	if len(diags) != 0 {
@@ -432,7 +429,7 @@ func TestLoadManifestRead(t *testing.T) {
 		t.Fatalf("plugins/http のマニフェスト = %+v（%+v）", reader, diags)
 	}
 	gohttp, diags := LoadManifest(filepath.Join("..", "..", "plugins", "go-http", ManifestFileName))
-	if len(diags) != 0 || gohttp.Transpiler("go-http") == nil || !reflect.DeepEqual(gohttp.Transpiler("go-http").RequiresVocabulary, []string{"http"}) {
+	if len(diags) != 0 || gohttp.Transpiler("go-http") == nil || !reflect.DeepEqual(gohttp.Transpiler("go-http").Requires, []string{"go", "go-valid", "http"}) {
 		t.Fatalf("plugins/go-http のマニフェスト = %+v（%+v）", gohttp, diags)
 	}
 }

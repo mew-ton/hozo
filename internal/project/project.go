@@ -263,8 +263,8 @@ func (p *Project) ManifestPath(pl *hostplugin.Plugin) string {
 	return p.relPath(pl.ManifestPath())
 }
 
-// vocabularyPlugins は、語彙を読むプラグイン（docs/vocab.md「読み込み」）: 使うプラグインと、使うトランスパイラが requires_vocabulary に
-// 書いた名前空間を読み解く、語彙のプラグインのうち、語彙を配るもの（入っているもの。なければ CFG-25 は resolveUnits が返す）と、設定の [hozo].vocabularies に
+// vocabularyPlugins は、語彙を読むプラグイン（docs/vocab.md「読み込み」）: 使うプラグインと、使うトランスパイラが requires に、名前を
+// 書いたプラグイン（プラグインへの依存）のうち、語彙を配るもの（入っているもの。なければ CFG-25 は resolveUnits が返す）と、設定の [hozo].vocabularies に
 // 名前を書いたプラグイン（入っているもの。なければ CFG-27 は resolveUnits が返す）。名前の辞書順で、同じプラグインは一度だけ。
 func (p *Project) vocabularyPlugins() []*hostplugin.Plugin {
 	out := p.usedPlugins()
@@ -280,11 +280,9 @@ func (p *Project) vocabularyPlugins() []*hostplugin.Plugin {
 	}
 	for i := range p.Units {
 		for _, t := range p.Units[i].Transpilers {
-			for _, ns := range t.Decl.RequiresVocabulary {
-				for _, pl := range p.Plugins {
-					if pl.Manifest != nil && pl.Manifest.Reads(ns) && len(pl.Manifest.Vocabulary) > 0 {
-						add(pl)
-					}
+			for _, name := range t.Decl.RequiresPlugins {
+				if pl := p.pluginNamed(name); pl != nil && pl.Manifest != nil && len(pl.Manifest.Vocabulary) > 0 {
+					add(pl)
 				}
 			}
 		}
@@ -330,20 +328,26 @@ func (p *Project) usedPlugins() []*hostplugin.Plugin {
 // 診断は MAN-3 / MAN-4（入っているプラグインのすべて）、MAN-2（使うプラグインだけ）、CFG-14（どのプラグインも提供して
 // いない）、CFG-15（二つ以上のプラグインが提供している。以降は探した順で最初のものを使う）、CFG-16（一つの単位の
 // トランスパイラの language がそろっていない）、CFG-19（requires の名前が単位の transpilers にない）、CFG-20（基底が
-// ちょうど一つでない）、CFG-23（二つ以上のトランスパイラが同じデコレータの継ぎ目を宣言している）、CFG-25（requires_vocabulary の
-// 名前空間を読み解く、語彙のプラグインが、入っていない）。
+// ちょうど一つでない）、CFG-23（二つ以上のトランスパイラが同じデコレータの継ぎ目を宣言している）、CFG-25（requires の
+// 名前の、トランスパイラも、プラグインも、入っていない）、CFG-28（requires の名前が、トランスパイラと、別のプラグインの両方に当たる）。
 func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 	var diags []diag.Diagnostic
 	if p.NoConfig {
 		return nil
 	}
 	p.Plugins, diags = hostplugin.Discover(p.Config, env)
+	// requires の名前を、相手が提供するもので、トランスパイラとプラグインに分ける。当たっている名前は CFG-28
+	clashes := hostplugin.ResolveRequires(p.Plugins)
 	cfgFile := p.Config.Path
 	if cfgFile == "" {
 		cfgFile = config.FileName
 	}
 	errorf := func(code, format string, args ...any) {
 		diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: code, File: cfgFile, Message: fmt.Sprintf(format, args...)})
+	}
+	clashing := map[string]bool{}
+	for _, name := range clashes {
+		clashing[name] = true
 	}
 	p.Units = make([]Unit, len(p.Config.Units))
 	for i := range p.Config.Units {
@@ -419,31 +423,45 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 			errorf("CFG-19", "%sの %s は %s を要るが、transpilers にない（依存は、すべて transpilers に書く）",
 				cu.Label(), strings.Join(needs[r], "、"), r)
 		}
-		// CFG-25: requires_vocabulary の名前空間を読み解く、語彙のプラグインが、入っていない。単位と名前空間の組ごとに一つ
+		// CFG-28: requires に書いた名前が、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある。単位と名前の組ごとに一つ
+		var doubled []string
+		doublers := map[string][]string{}
+		for _, t := range certain {
+			for _, r := range t.Decl.Requires {
+				if !clashing[r] {
+					continue
+				}
+				if _, seen := doublers[r]; !seen {
+					doubled = append(doubled, r)
+				}
+				doublers[r] = append(doublers[r], t.Name)
+			}
+		}
+		for _, r := range doubled {
+			errorf("CFG-28", "%sの %s が要る %s は、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある（どちらを指すか、決められない。どちらかの名前を変える）",
+				cu.Label(), strings.Join(doublers[r], "、"), r)
+		}
+		// CFG-25: requires に書いたプラグインが、入っていない。単位と名前の組ごとに一つ
 		var absent []string
 		wants := map[string][]string{}
 		for _, t := range certain {
-			for _, ns := range t.Decl.RequiresVocabulary {
-				installed := false
-				for _, pl := range p.Plugins {
-					if pl.Manifest.Reads(ns) {
-						installed = true
-					}
-				}
-				if installed {
+			for _, name := range t.Decl.RequiresPlugins {
+				if p.pluginNamed(name) != nil {
 					continue
 				}
-				if _, seen := wants[ns]; !seen {
-					absent = append(absent, ns)
+				if _, seen := wants[name]; !seen {
+					absent = append(absent, name)
 				}
-				wants[ns] = append(wants[ns], t.Name)
+				wants[name] = append(wants[name], t.Name)
 			}
 		}
-		for _, ns := range absent {
-			errorf("CFG-25", "%sの %s は、語彙 %s の語彙のプラグイン（マニフェストの [read] の namespaces に %s を持つプラグイン）を要るが、入っていない（plugin_dirs、%s、~/.hozo/plugins を探した）",
-				cu.Label(), strings.Join(wants[ns], "、"), ns, ns, hostplugin.PluginPathEnv)
+		for _, name := range absent {
+			// 入っていない相手は、トランスパイラかもしれない（そのときは、単位の基底が決まらない）
+			unresolved = true
+			errorf("CFG-25", "%sの %s は、%s を要るが、その名前のトランスパイラも、プラグインも、入っていない（plugin_dirs、%s、~/.hozo/plugins を探した）",
+				cu.Label(), strings.Join(wants[name], "、"), name, hostplugin.PluginPathEnv)
 		}
-		// CFG-20: 基底（requires が空）がちょうど一つでない。解決できなかった名前があれば出さない（それが基底かもしれない）
+		// CFG-20: 基底（requires に、トランスパイラがない）がちょうど一つでない。解決できなかった名前があれば出さない（それが基底かもしれない）
 		if !unresolved {
 			var bases []string
 			for _, t := range certain {

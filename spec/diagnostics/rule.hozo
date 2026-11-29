@@ -1201,7 +1201,7 @@ namespace hozo.diagnostics {
     CFG_18;
 
     /**
-     * CFG-19: 単位のトランスパイラの `requires` にある名前が、その単位の `transpilers` にない（`docs/config.md`「基底と相乗り」）。足りない名前ごとに一つ。解決できなかった（CFG-14 / CFG-15 の）トランスパイラの `requires` は見ない
+     * CFG-19: 単位のトランスパイラの `requires` にあるトランスパイラの名前が、その単位の `transpilers` にない（`docs/config.md`「基底と相乗り」）。足りない名前ごとに一つ。`requires` の名前のうち、トランスパイラでないもの（プラグインへの依存）は、CFG-25 が見る。解決できなかった（CFG-14 / CFG-15 の）トランスパイラの `requires` は見ない
      */
     @severity(Severity.Error)
     @checkedBy(hozo.compiler.verify)
@@ -1244,7 +1244,7 @@ namespace hozo.diagnostics {
     CFG_24;
 
     /**
-     * CFG-25: 単位のトランスパイラが、マニフェストの `requires_vocabulary` に書いた名前空間を読み解く、語彙のプラグインが、入っていない（`docs/plugin-protocol.md`「語彙のプラグイン」）。単位と名前空間の組ごとに一つ（要るトランスパイラを並べる）。解決できなかった（CFG-14 / CFG-15 の）トランスパイラの `requires_vocabulary` は見ない
+     * CFG-25: 単位のトランスパイラが、マニフェストの `requires` に書いた名前の、トランスパイラも、プラグインも、入っていない（`docs/config.md`「基底と相乗り」、`docs/plugin-protocol.md`「語彙のプラグイン」）。単位と名前の組ごとに一つ（要るトランスパイラを並べる）。その単位には、CFG-20 を出さない（入っていない相手が、基底かもしれない）。解決できなかった（CFG-14 / CFG-15 の）トランスパイラの `requires` は見ない
      */
     @severity(Severity.Error)
     @checkedBy(hozo.compiler.verify)
@@ -1257,6 +1257,14 @@ namespace hozo.diagnostics {
     @adr.decided(hozo.decisions.Decision800.D815)
     @checkedBy(hozo.compiler.verify)
     CFG_27;
+
+    /**
+     * CFG-28: 単位のトランスパイラが、マニフェストの `requires` に書いた名前が、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある（`docs/config.md`「基底と相乗り」）。どちらを指すか、決められない（優先はしない）。単位と名前の組ごとに一つ（要るトランスパイラを並べる）。位置は `hozo.toml`。プラグインが、自分と同じ名前のトランスパイラを提供するのは、当たりに数えない
+     */
+    @severity(Severity.Error)
+    @adr.decided(hozo.decisions.Decision800.D820)
+    @checkedBy(hozo.compiler.verify)
+    CFG_28;
 
     /**
      * CFG-26: 本体のない、`@hint` でないデコレータを、設定のどの単位のトランスパイラも解釈しなければ、付けた所に warning

@@ -39,16 +39,20 @@ type Manifest struct {
 // Transpiler は [[transpiler]] 一つ（docs/plugin-protocol.md「マニフェスト」）: プラグインが提供する、名前の付いた変換。
 // hozo.toml の単位が transpilers に Name を書いて選ぶ（docs/config.md「単位」）。
 type Transpiler struct {
-	Name        string   // hozo.toml の transpilers に書く名前
-	Language    string   // 出力する言語。空でない文字列（名前は基底が決め、hozoc は中身を見ない）
-	Requires    []string // 出力の形を前提にするトランスパイラの名前。空なら基底、空でなければ相乗り（docs/config.md「基底と相乗り」）
+	Name     string // hozo.toml の transpilers に書く名前
+	Language string // 出力する言語。空でない文字列（名前は基底が決め、hozoc は中身を見ない）
+	// Requires は、依存するトランスパイラの名前（出力の形を前提にする相手）。空なら基底、空でなければ相乗り（docs/config.md「基底と相乗り」）。
+	// マニフェストを読んだ直後は、requires に書いた名前のすべて。入っているプラグインがそろってから、ResolveRequires が、プラグインへの
+	// 依存を RequiresPlugins に分ける（名前が、トランスパイラか、プラグインかは、相手のマニフェストが提供するもので決まる）
+	Requires    []string
 	Unsupported []string // 意味を保てない記法（デコレータの FQN）。使われていれば CFG-6
 	Seams       []string // 継ぎ目を要るデコレータの FQN（docs/config.md「継ぎ目」）
 	// Interprets は、解釈するデコレータの FQN（docs/config.md「解釈するトランスパイラ」）。Seams のものは、入っていない
 	// （解釈するものに数えるのは、Interprets と Seams の両方: [Transpiler.Interpreted]）
 	Interprets []string
-	// RequiresVocabulary は、語彙のプラグインを要る語彙の名前空間（docs/plugin-protocol.md「語彙のプラグイン」）。なければ CFG-25
-	RequiresVocabulary []string
+	// RequiresPlugins は、依存するプラグインの名前（requires に書いた名前のうち、トランスパイラでないもの。docs/config.md「基底と相乗り」）。
+	// 入っていなければ CFG-25。入っていれば、その語彙を読む（docs/vocab.md「読み込み」）。ResolveRequires が埋める
+	RequiresPlugins []string
 }
 
 // Interpreted は、このトランスパイラが解釈するデコレータの FQN（Interprets と Seams。docs/config.md「解釈するトランスパイラ」）。
@@ -58,7 +62,7 @@ func (t *Transpiler) Interpreted() []string {
 	return append(out, t.Seams...)
 }
 
-// IsBase は、このトランスパイラが基底か（requires が空。docs/config.md「基底と相乗り」）。
+// IsBase は、このトランスパイラが基底か（requires に、トランスパイラがない。docs/config.md「基底と相乗り」）。
 func (t *Transpiler) IsBase() bool { return len(t.Requires) == 0 }
 
 // Read は [read] テーブル（docs/plugin-protocol.md「語彙のプラグイン」）。Namespaces は、読み解く語彙の名前空間の FQN。
@@ -135,13 +139,13 @@ type rawManifest struct {
 	} `toml:"coverage"`
 }
 
-// LoadManifest は path のマニフェストを読む。診断は MAN-6（なくした書き方 command がある）と、
+// LoadManifest は path のマニフェストを読む。診断は MAN-6（なくした書き方 command がある）と、MAN-7（なくした鍵 requires_vocabulary がある）と、
 // MAN-4（TOML の誤り、知らないキー、wasm がない・空・文字列でない・相対パスでない・ディレクトリの外に出る、値の型違い、
 // [[transpiler]] に name か language がない、language が空、requires に自分の名前か同じ名前が二度ある、
 // seams に空の文字列か同じ FQN が二度ある、interprets に空の文字列か同じ FQN が二度ある、同じ FQN が seams と interprets の両方にある、
-// requires_vocabulary に空の文字列か同じ名前が二度ある、同じ名前の [[transpiler]] が二つ、
+// requires に空の文字列がある、同じ名前の [[transpiler]] が二つ、
 // [read] の namespaces がない・空・空の文字列がある・同じ名前が二度ある）と
-// MAN-2（protocol が Protocol と合わない: ir.VersionAccepts）。MAN-4 か MAN-6 なら Manifest は nil。MAN-2 だけなら Manifest も返す。
+// MAN-2（protocol が Protocol と合わない: ir.VersionAccepts）。MAN-4 か MAN-6 なら Manifest は nil（MAN-7 のトランスパイラは、入れない）。MAN-2 だけなら Manifest も返す。
 // 設計書 §4.6 の [emit]（decorate / entry / stop）とトップレベルの language は持たないので、書いてあれば知らないキー（MAN-4）。
 func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 	var diags []diag.Diagnostic
@@ -234,6 +238,9 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 		required := map[string]bool{}
 		for _, r := range t.Requires {
 			switch {
+			case r == "":
+				errorf("MAN-4", "マニフェストの [[transpiler]] %s の requires に空の文字列がある", t.Name)
+				bad = true
 			case r == t.Name:
 				errorf("MAN-4", "マニフェストの [[transpiler]] %s の requires に、自分の名前がある", t.Name)
 				bad = true
@@ -270,24 +277,16 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 			}
 			read[fqn] = true
 		}
-		needed := map[string]bool{}
-		for _, ns := range t.Vocabulary {
-			switch {
-			case ns == "":
-				errorf("MAN-4", "マニフェストの [[transpiler]] %s の requires_vocabulary に空の文字列がある", t.Name)
-				bad = true
-			case needed[ns]:
-				errorf("MAN-4", "マニフェストの [[transpiler]] %s の requires_vocabulary に %s が二度ある", t.Name, ns)
-				bad = true
-			}
-			needed[ns] = true
+		if t.Vocabulary != nil {
+			errorf("MAN-7", "マニフェストの [[transpiler]] %s の requires_vocabulary は、なくなった。依存するプラグインの名前も、requires に書く（requires = [\"go\", \"http\"]）", t.Name)
+			bad = true
 		}
 		if bad {
 			continue
 		}
 		m.Transpilers = append(m.Transpilers, Transpiler{Name: t.Name, Language: *t.Language,
 			Requires: orEmpty(t.Requires), Unsupported: orEmpty(t.Unsupported), Seams: orEmpty(t.Seams), Interprets: orEmpty(t.Interprets),
-			RequiresVocabulary: orEmpty(t.Vocabulary)})
+			RequiresPlugins: []string{}})
 	}
 	if raw.Read != nil {
 		// [read]: namespaces は、一つ以上、要る（docs/plugin-protocol.md「マニフェスト」）

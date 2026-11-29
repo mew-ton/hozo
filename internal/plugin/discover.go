@@ -107,3 +107,50 @@ func Discover(cfg *config.Config, env SearchEnv) ([]*Plugin, []diag.Diagnostic) 
 	}
 	return plugins, diags
 }
+
+// ResolveRequires は、入っているプラグイン plugins のトランスパイラの requires を、相手が提供するもので分ける（docs/config.md
+// 「基底と相乗り」）: 名前のトランスパイラを、どれかのプラグインが提供していれば、トランスパイラへの依存（Requires に残す）。
+// なければ、プラグインへの依存（RequiresPlugins へ移す。その名前のプラグインが、入っていなくても: 入っていないことは、CFG-25 が知らせる）。
+// 返すのは、当たっている名前（名前の辞書順）: トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあるもの。どちらを
+// 指すか決められないので、呼ぶ側が、診断にする（CFG-28）。当たっている名前は、トランスパイラへの依存として残す。
+func ResolveRequires(plugins []*Plugin) (clashes []string) {
+	providers := map[string]map[*Plugin]bool{}
+	for _, pl := range plugins {
+		if pl.Manifest == nil {
+			continue
+		}
+		for i := range pl.Manifest.Transpilers {
+			name := pl.Manifest.Transpilers[i].Name
+			if providers[name] == nil {
+				providers[name] = map[*Plugin]bool{}
+			}
+			providers[name][pl] = true
+		}
+	}
+	clashed := map[string]bool{}
+	for _, pl := range plugins {
+		if pl.Manifest == nil {
+			continue
+		}
+		for i := range pl.Manifest.Transpilers {
+			t := &pl.Manifest.Transpilers[i]
+			transpilers, others := []string{}, []string{}
+			for _, name := range t.Requires {
+				if providers[name] == nil {
+					others = append(others, name)
+					continue
+				}
+				transpilers = append(transpilers, name)
+				for _, other := range plugins {
+					if other.Name == name && !providers[name][other] && !clashed[name] {
+						clashed[name] = true
+						clashes = append(clashes, name)
+					}
+				}
+			}
+			t.Requires, t.RequiresPlugins = transpilers, others
+		}
+	}
+	sort.Strings(clashes)
+	return clashes
+}

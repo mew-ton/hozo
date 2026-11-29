@@ -8,10 +8,9 @@ protocol = "0.27"
 name     = "go-http"
 language = "go"
 # go-valid への依存は、オプションによらない（docs/config.md「基底と相乗り」）: validate = false でも、単位の transpilers に go-valid が要る
-requires = ["go", "go-valid"]
-# http の語彙のプラグインが、要る（docs/plugin-protocol.md「語彙のプラグイン」）: このトランスパイラは、http の語彙の使い方の検査
-# （HTTP-*。docs/plugin-http.md「診断」）を、自分では返さない。語彙のプラグインが入っていなければ CFG-25
-requires_vocabulary = ["http"]
+# http は、語彙のプラグイン（docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 http の宣言を読み、このトランスパイラは、http の語彙の使い方の
+# 検査（HTTP-*。docs/plugin-http.md「診断」）を、自分では返さない。入っていなければ CFG-25
+requires = ["go", "go-valid", "http"]
 # 読むのは、語彙 http の十一のデコレータ: op の http.get / http.post、フィールドの http.header / http.query / http.body（項目の形）と
 # http.headerObj / http.queryObj / http.bodyObj（全体の形）、http.required と http.default（項目がないときの扱い）、例外の http.status。
 # http.retry は、書かない（読まない。印）。http.badRequest も、まだ書かない（plugins/go-http/spec/go-http.hozo の Requirement.Output の

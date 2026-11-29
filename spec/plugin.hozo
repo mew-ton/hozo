@@ -44,7 +44,7 @@ namespace hozo.plugin {
     name: string;
     /** 出力する言語 */
     language: string;
-    /** 出力の形を前提にするトランスパイラの名前。なければ、基底 */
+    /** 依存する、トランスパイラとプラグインの名前。トランスパイラへの依存がなければ、基底 */
     requires: string[]?;
     /** 意味を保てない記法（デコレータの FQN） */
     unsupported: hozo.ir.Fqn[]?;
@@ -52,8 +52,6 @@ namespace hozo.plugin {
     seams: hozo.ir.Fqn[]?;
     /** 解釈するデコレータの FQN */
     interprets: hozo.ir.Fqn[]?;
-    /** 語彙のプラグインを要る、語彙の名前空間 */
-    requires_vocabulary: string[]?;
   }
 
   model ReadTable {

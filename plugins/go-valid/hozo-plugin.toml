@@ -7,11 +7,9 @@ protocol = "0.27"
 [[transpiler]]
 name     = "go-valid"
 language = "go"
-requires = ["go"]
-# 語彙のプラグイン valid が、要る（docs/plugin-protocol.md「語彙のプラグイン」）: このトランスパイラは、制約の使い方の検査（VALID-*。
-# docs/plugin-valid.md「診断」）を通った仕様だけを、受け取る。語彙のプラグインが入っていなければ CFG-25。go-valid を requires に書く相乗り
-# （go-http、go-cli）は、自分では書かない: 単位に go-valid が並ぶ（CFG-19）ので、同じ CFG-25 が掛かる
-requires_vocabulary = ["valid"]
+# valid は、語彙のプラグイン（docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 valid の宣言を読み、このトランスパイラは、制約の使い方の検査
+# （VALID-*。docs/plugin-valid.md「診断」）を通った仕様だけを、受け取る。入っていなければ CFG-25
+requires = ["go", "valid"]
 # 読むのは、語彙 valid の五つの制約
 interprets = [
   "valid.min", "valid.max", "valid.length", "valid.pattern",

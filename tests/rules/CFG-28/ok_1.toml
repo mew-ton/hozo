@@ -1,0 +1,8 @@
+# go-x を requires に書いたトランスパイラ（go-r、go-y）を、並べていない: 名前の当たるプラグイン go-x が入っていても、出ない
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go", "go-x"]
+out         = "gen/a"

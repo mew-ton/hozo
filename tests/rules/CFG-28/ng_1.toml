@@ -1,0 +1,9 @@
+# go-r が要る go-x は、トランスパイラの名前（std が提供する）で、それを提供しない、別のプラグイン go-x の名前でもある → CFG-28
+# ERROR: CFG-28
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go", "go-x", "go-r"]
+out         = "gen/a"

@@ -1,4 +1,4 @@
-# go-w は、語彙 absent の語彙のプラグインも要るが、入っていない → CFG-25（voc のものは、入っている）
+# go-w は、プラグイン absent も要るが、入っていない → CFG-25（voc は、入っている）
 # ERROR: CFG-25
 [hozo]
 plugin_dirs = ["plugins"]
