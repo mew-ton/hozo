@@ -1,5 +1,5 @@
 # テストの fixture: 語彙を配るだけのプラグイン（トランスパイラを持たない）。起動しない
 name       = "words"
 wasm       = "plugin.wasm"
-protocol = "0.28"
+protocol = "0.29"
 vocabulary = ["w.hozo"]

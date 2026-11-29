@@ -13,6 +13,8 @@ namespace app {
     @cli.flag("time") time: datetime;
     @cli.arg(1) duration: duration;
     @cli.flag("when") when: When?;
+    @cli.flag("raw") raw: unknown;
+    @cli.env("MAYBE_RAW") maybeRaw: unknown?;
     @cli.flag("flags") flags: string[];
     @cli.env("ENVS") envs: string[];
     @cli.arg(2) flag: boolean;

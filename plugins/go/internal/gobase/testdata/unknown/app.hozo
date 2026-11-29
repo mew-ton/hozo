@@ -1,0 +1,65 @@
+// plugins/go/spec/go.hozo の Requirement.Types の、unknown の行（Go の any）と、Requirement.Wiring の「値」の「型をそろえる」の、
+// unknown に入れる行: どの型の値も、そのまま入る。リテラルは、型の付いた式。T? の値は、unknown? の位置に、nil のポインタを包まずに入る。
+// op はどれも export（出力は一つのパッケージ）。
+
+/** 形を、仕様が知らない値 */
+namespace app {
+  /** トランスパイラごとのオプション（キーから、形を知らない値） */
+  model Options { [key: string]: unknown; }
+  model Item { name: string; }
+  /** 形を知らない値を持つ model */
+  model Envelope {
+    data: unknown;
+    extra: unknown?;
+    items: unknown[];
+    options: Options;
+  }
+
+  export fn text(): string;
+  export fn item(): Item;
+  export fn items(): Item[];
+  export fn maybe(): string?;
+  export fn raw(): unknown;
+  export fn take(value: unknown): void;
+  export fn takeAll(values: unknown[]): void;
+  export fn takeMaybe(value: unknown?): void;
+
+  /** どの型の値も、unknown の位置に、そのまま入る */
+  export fn passValues(): void {
+    val t = text();
+    val i = item();
+    val list = items();
+    take(t);
+    take(i);
+    take(list);
+    take("literal");
+    take(1);
+    take(1.5);
+    take(true);
+  }
+
+  /** 並びは、要素ごとに入れる。T? の値は、unknown? の位置に入る */
+  export fn passShapes(): void {
+    val t = text();
+    val list = items();
+    val m = maybe();
+    takeAll(list);
+    takeMaybe(m);
+    takeMaybe(none);
+    takeMaybe(t);
+  }
+
+  /** unknown の値は、unknown の位置に、そのまま渡る */
+  export fn forward(): unknown {
+    val r = raw();
+    take(r);
+    return r;
+  }
+
+  /** レコードリテラルの、unknown のフィールド */
+  export fn wrap(options: Options): Envelope {
+    val t = text();
+    val list = items();
+    return { data: t, items: list, options: options };
+  }
+}

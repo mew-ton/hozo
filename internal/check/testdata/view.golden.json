@@ -1,5 +1,5 @@
 {
-  "version": "0.28",
+  "version": "0.29",
   "viewer": "client",
   "config": {
     "index": 2,
@@ -68,7 +68,7 @@
     ]
   },
   "program": {
-    "version": "0.28",
+    "version": "0.29",
     "namespaces": [
       {
         "name": "http",

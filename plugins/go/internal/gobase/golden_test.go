@@ -26,6 +26,7 @@ var goldenFixtures = []struct {
 }{
 	{name: "matchliteral", req: "Wiring", covers: "「match」の、絞り込みが literal の分け方（if <対象>）と、ケースのない側の、分類の誤りの枝", behavior: true},
 	{name: "literals", req: "Types", covers: "「型」の、リテラルの型の行: 「model」のリテラルの型のフィールド、「union」のリテラルの型のアーム、「値」の、リテラルの型のアームに入れる式とフィールドを読む式、「match」の variant（リテラルの型のアーム）と三つに分ける形（対象が boolean?）、「分類」の、対象が boolean? の literal の確かめ", behavior: true},
+	{name: "unknown", req: "Types", covers: "「型」の、unknown の行（any）と、「値」の「型をそろえる」の、unknown に入れる行（そのまま、リテラル、並び、T? から unknown?）", behavior: true},
 	{name: "types", req: "Types", also: []string{"Targets", "Comments"}, covers: "「型」（model、scalar、union、exception、effect）と「コメント」、予約語の名前空間のパッケージ名、op のない名前空間の状態の単位、「分類」の、対象のない分類（何も出さない）"},
 	{name: "names", req: "Names", also: []string{"Fakes"}, covers: "「名前」の局所の名前、「パッケージと import パス」の import の名前、「New」の引数の名前、「別の名前空間の op」"},
 	{name: "pkgnames", req: "Layout", also: []string{"Fakes"}, covers: "「パッケージと import パス」の import の名前のうち、名前空間のパッケージ名が、基底が決まった名前で使う識別子（ops、ptr、o、ctx、err）や、途中の値（v0、k0）と同じとき。「New」の引数の名前 ops"},

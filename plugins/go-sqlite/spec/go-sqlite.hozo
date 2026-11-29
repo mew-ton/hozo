@@ -107,12 +107,13 @@ namespace hozo.gosqlite {
      * | `@db.datetime` | `TEXT` | RFC 3339、UTC、小数部はいつも 9 桁の文字列（文字列の順が、瞬間の順になる） | `datetime` |
      * | `@db.date` | `TEXT` | `2026-11-21` の形の文字列（文字列の順が、日付の順になる） | `date` |
      * | `@db.time` | `TEXT` | `09:30:00.000000000` の形の文字列。小数部はいつも 9 桁（文字列の順が、時刻の順になる） | `time` |
-     * | `@db.json` | `TEXT` | `encoding/json` の JSON の文字列 | `array`、model（インデックスの model を含む） |
+     * | `@db.json` | `TEXT` | `encoding/json` の JSON の文字列 | `array`、model（インデックスの model を含む）、`unknown` |
      *
      * - しまい方の名前は、語彙が決めた、保存先の製品に依らない種類。SQLite の列の型に写すのは、go-sqlite（ほかの保存先のトランスパイラは、同じ種類を、自分の列の型に写す）。
      * - **一つのしまい方の中で、型によって変え方が分かれることはない。** `duration` を `@db.int` に入れたのは、Go の値が `int` と同じ 64 ビットの整数で、同じ補助が同じに読み書きできるから。同じしまい方の二つの型が、別の変え方を要るようになったら、型で分けずに、しまい方を足す。
      * - union（`arms`）と、union を中に持つ `array` / model は、どのしまい方でも列にできない（GOSQL-3。JSON での union の形を、まだ決めていない）。
      * - **リテラルの型**（`docs/types.md`「リテラルの型」）も、まだ、列にできない。フィールドの型が、リテラルの型そのものなら、どのしまい方にも合わない（GOSQL-17）。リテラルの型のフィールドを持つ model を中に持つ `array` / model は、`@db.json` でも列にできない（GOSQL-34）: 基底の構造体は、そのフィールドの項目を持たないので（`plugins/go/spec/go.hozo` の `Requirement.Types` の「model」）、`encoding/json` が書く JSON に、そのキーが出ない。JSON での形を、まだ決めていない（`docs/open.md`「語彙とプラグイン」）。
+     * - **`unknown`**（`docs/types.md`「型の種類」の「unknown」）の列は、`@db.json` だけ（ほかのしまい方は GOSQL-17）。読んだ値は、`encoding/json` が `any` に読む形（オブジェクトは `map[string]any`、配列は `[]any`、数は `float64`）で、書いたときの Go の型には、戻らない。
      * - `@db.json` の中の値の形（model のフィールド、配列の要素）は、`encoding/json` が、Go の型から決める。その中の model のフィールドに、しまい方のデコレータは要らない（付いていても読まない）。
      * - 表の model でない model のフィールドに付いた、しまい方のデコレータは、読まない（何も出さず、確かめない）。`@db.key`、`@db.unique`、`@db.ref` も同じ（`docs/plugin-db.md`「対象」）。
      * - **しまい方は、語彙のプラグイン `db` が確かめない**（`docs/plugin-db.md`「しまい方」）: 設計だけの段階の仕様は、しまい方を、まだ言わない。表を、SQLite に出す go-sqlite が、出す単位の表の model に、求める。
@@ -400,7 +401,7 @@ namespace hozo.gosqlite {
      * - `dbExec`、`dbIsEmpty`、`dbGet`、`dbList` は、`*sql.DB` を受け取り、文を `Conn(ctx, db)` で実行する（`Requirement.Transaction`）。表のメソッドの本体は、トランザクションの有無で変わらない。
      * - **行に足すのは、宣言が言ったことだけ**: フィールドごとの補助は、しまい方のデコレータが選び、省略可能なフィールド（`T?`）は、最後の引数に `dbNullable` を足す（`dbText(row.Nickname, dbNullable)`、`dbText(&row.Nickname, dbNullable)`）。scalar か核の型かでは、書き分けない。
      * - **値がないこと（`NULL`）は、`dbCol` が、実行時に、渡された Go の値と `dbNullable` を見て決める**（`reflect`）。
-     *   - 書くとき: 値のないポインタは `NULL`（省略可能なフィールドの、値のない値。列と比べる、値のない引数）。`dbNullable` の列では、値のないスライスとマップ（`T[]?` と、省略可能な、インデックスの model の `nil`）も `NULL` で、`@db.json` でも、JSON の `null` という文字列にはしない。`dbNullable` のない列の、値のないスライスとマップは、しまい方のまま書く（`@db.json` なら、`encoding/json` が出す文字列 `null`）。
+     *   - 書くとき: 値のないポインタは `NULL`（省略可能なフィールドの、値のない値。列と比べる、値のない引数）。`dbNullable` の列では、値のないスライスとマップ（`T[]?` と、省略可能な、インデックスの model の `nil`）と、値のない `any`（`unknown?` の `nil`）も `NULL` で、`@db.json` でも、JSON の `null` という文字列にはしない。`dbNullable` のない列の、値のないスライスとマップと `any` は、しまい方のまま書く（`@db.json` なら、`encoding/json` が出す文字列 `null`）。
      *   - 読むとき: `NULL` を読めるのは、`dbNullable` の列だけで、読む先は、値がない（`nil`）。ほかの列に `NULL` があれば、エラー（その列は `NOT NULL` なので、`Schema` で作った表では起きない）。値があれば、読む先がポインタなら、置く先を作って読む。
      * - しまい方の補助に、合わない型の値が渡ることは、GOSQL-17 と、語彙のプラグイン `db` の DB-15 が先に断るので、ない（そのときの振る舞いは、決めない）。型の食い違いをコンパイルエラーにする形（型引数）にしないのは、省略可能な値と、そうでない値を、一つの関数で、型を書かずに受け取れないため（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助」の末尾と同じ理由）。
      * - 補助の中身は、サンプルの `gen/store/db.go` の通り（`dbInt`、`dbFloat`、`dbBool` は、サンプルが使わないので、`go-sqlite` の単体テストのゴールデンが固定する。`docs/testing.md`「単体テスト」）。

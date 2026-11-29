@@ -127,12 +127,12 @@ func TestKindPredicates(t *testing.T) {
 	}
 }
 
-// TestTypeNames は、核の型と形の名前（docs/grammar.md「予約語」の 13 語）が、予約語でも、文脈キーワードでもなく、
+// TestTypeNames は、核の型と形の名前（docs/grammar.md「予約語」の 14 語）が、予約語でも、文脈キーワードでもなく、
 // 文書の段落に並ぶ語と、同じ集合であることを確かめる。
 func TestTypeNames(t *testing.T) {
 	names := TypeNames()
-	if len(names) != 13 {
-		t.Fatalf("TypeNames は 13 語のはずが %d: %v", len(names), names)
+	if len(names) != 14 {
+		t.Fatalf("TypeNames は 14 語のはずが %d: %v", len(names), names)
 	}
 	for _, w := range names {
 		if _, reserved := Keywords[w]; reserved || IsContextual(w) {
@@ -149,7 +149,7 @@ func TestTypeNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "`" + strings.Join(names, "` `") + "` の 13 語は"
+	want := "`" + strings.Join(names, "` `") + "` の 14 語は"
 	if !strings.Contains(string(data), want) {
 		t.Errorf("docs/grammar.md「予約語」に、TypeNames の並びがない: %s", want)
 	}

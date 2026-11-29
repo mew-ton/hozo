@@ -37,7 +37,7 @@ func (requirements) Tables(t *testing.T) {
 
 func (requirements) Storing(t *testing.T) {
 	golden(t, "Storing")
-	behave(t, "columns", "TestCore", "TestNamed", "TestDoc", "TestSparse", "TestNullWithoutNullable", "TestDateAndTime")
+	behave(t, "columns", "TestCore", "TestNamed", "TestDoc", "TestLoose", "TestSparse", "TestNullWithoutNullable", "TestDateAndTime")
 }
 
 func (requirements) StateTypes(t *testing.T) {
@@ -102,7 +102,7 @@ func (requirements) Atomic(t *testing.T) {
 // behaviorTests は、要求が走らせる、入力ごとの behavior_test.go のテスト。TestEveryBehaviorIsRequired が、入力の
 // behavior_test.go のテストと、ちょうど同じであることを確かめる。
 var behaviorTests = map[string][]string{
-	"columns": {"TestCore", "TestDateAndTime", "TestDoc", "TestForeignKeysOn", "TestLink", "TestNamed", "TestNotNull", "TestNullWithoutNullable",
+	"columns": {"TestCore", "TestDateAndTime", "TestDoc", "TestForeignKeysOn", "TestLink", "TestLoose", "TestNamed", "TestNotNull", "TestNullWithoutNullable",
 		"TestPair", "TestSparse", "TestUnits"},
 	"effects": {"TestCancelled", "TestConflict", "TestDelete", "TestDeleteNullable", "TestInsert", "TestPost", "TestUpdate", "TestUpdateByTwoKeys"},
 	"names":   {"TestEntries", "TestSeams", "TestSecrets"},

@@ -134,7 +134,7 @@ func TestKeywordsCovered(t *testing.T) {
 	}
 }
 
-// TestCoreTypesOnlyInTypePositions は、核の型と形の名前（docs/grammar.md「予約語」の 13 語。予約語ではない）が、
+// TestCoreTypesOnlyInTypePositions は、核の型と形の名前（docs/grammar.md「予約語」の 14 語。予約語ではない）が、
 // 予約語のパターンに入らず、型の位置の規則（#type）からだけ引かれる、専用のパターンにあることを確かめる
 // （docs/editors.md「TextMate の文法」）。
 func TestCoreTypesOnlyInTypePositions(t *testing.T) {

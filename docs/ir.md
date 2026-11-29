@@ -21,7 +21,7 @@ TypeScript 風の記法で書く。`?` は省略可（JSON での扱いは「JSO
 
 ```ts
 interface Program {
-  version: "0.28";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
+  version: "0.29";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
   namespaces: Namespace[];        // グローバルは name "" の Namespace として先頭に置く
   binds: Bind[];
 }
@@ -64,7 +64,8 @@ interface Doc {
 
 ```ts
 type Type =
-  | { kind: "core"; name: "string" | "boolean" | "int" | "float" | "datetime" | "date" | "time" | "duration" }
+  | { kind: "core"; name: "string" | "boolean" | "int" | "float" | "datetime" | "date" | "time" | "duration" | "unknown" }
+                                                       // unknown は、形を、仕様が知らない値（docs/types.md「型の種類」の「unknown」）
   | { kind: "ref"; target: string }                    // model / scalar / union の FQN
   | { kind: "optional"; of: Type }
   | { kind: "array"; of: Type }
@@ -536,7 +537,7 @@ interface Bind {
 
 ```ts
 interface View {
-  version: "0.28"; 
+  version: "0.29"; 
   viewer: string;                 // 見る側の名前空間の FQN
   config: NamespaceConfig;        // この View の単位での viewer の設定
   files: string[];                // この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル
@@ -626,7 +627,7 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 
 ```ts
 interface Spec {                  // 出力に依らない部分。要求に、一度だけ
-  version: "0.28";                 // View.version
+  version: "0.29";                 // View.version
   namespaces: Record<string, NamespaceConfig[]>;   // View.namespaces
   program: Program;               // 全体そのまま。合成した model（ViewedSignature.params）は、含まない
 }
@@ -655,7 +656,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.28"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 D149）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.29"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 D149）は、0.6 の中にある。
 
 **版が覆うもの**（決定 D435）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
@@ -665,6 +666,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
+| 0.29 | 核の型に、`unknown` を足した（`Type` の `core` の `name`。形を、仕様が知らない値: `docs/types.md`「型の種類」の「unknown」、決定 D520、D824）。足すだけの変更（構造と、やり取りの形は、0.28 と同じ） |
 | 0.28 | IR の JSON から、`null` をなくした: `Op.returns`（void）と `Op.body`（葉）は、値がなければ、キーごと省く（「JSON」、決定 D503）。行の範囲を、長さ二つの配列（`[159, 161]`）から、名前の付いた項目（`{ "start": 159, "end": 161 }`）にした: `coverage` の応答の `lines` の要素と、テストの対応表の `lines`（`docs/plugin-protocol.md`「coverage」「テストの対応表」、決定 D505）。インデックスの model のキーの名前に、予約語を書けるようにした（`docs/grammar.md`「model」、決定 D510。IR の形は、同じ） |
 | 0.27 | 値を置く位置に、`arm`（`ArmRef`）を足した: `val`、`assign`、`collect`、`return` の文、`Call.args` と `throw` の `args` の要素、`record` の `fields` の要素。union（`arms`）の位置に、アームの型の値を入れた所が、どのアームに入るかを持つ（`docs/types.md`「union に入れる」、決定 D484）。`View` と、やり取りの形は、0.26 と同じ |
 | 0.26 | `Type` に、リテラルの型（`kind: "literal"`）を足した。`CaseTyping.by` に、`literal` を足した（`docs/types.md`「リテラルの型」「型で決まる絞り込み」、決定 D482、D483）。`View` と、やり取りの形は、0.25 と同じ |

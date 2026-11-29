@@ -32,6 +32,8 @@ const (
 	CoreDate     CoreName = "date"
 	CoreTime     CoreName = "time"
 	CoreDuration CoreName = "duration"
+	// CoreUnknown は、形を、仕様が知らない値（docs/types.md「型の種類」の「unknown」）。
+	CoreUnknown CoreName = "unknown"
 )
 
 // CoreType は核の型（docs/ir.md「型」の kind "core"）。

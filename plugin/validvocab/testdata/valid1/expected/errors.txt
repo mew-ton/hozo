@@ -10,6 +10,8 @@ VALID-1	app.Form	@valid.min が、配列（model app.Form のフィールド lat
 VALID-1	app.Form	@valid.pattern が、配列（model app.Form のフィールド words）に付いている（配列のフィールドに付けられるのは @valid.length だけで、要素の数に掛かる。要素に掛けるなら、要素の型に付ける）
 VALID-1	app.Form	@valid.format が、配列（model app.Form のフィールド words）に付いている（配列のフィールドに付けられるのは @valid.length だけで、要素の数に掛かる。要素に掛けるなら、要素の型に付ける）
 VALID-1	app.Form	@valid.min は、元の型が int か float の位置にだけ付けられるが、model app.Form のフィールド name は元の型が string
+VALID-1	app.Form	@valid.length は、元の型が string の位置にだけ付けられるが、model app.Form のフィールド raw は元の型が unknown
+VALID-1	app.Form	@valid.min は、元の型が int か float の位置にだけ付けられるが、model app.Form のフィールド maybeRaw は元の型が unknown
 VALID-1	app.Form	@valid.length は、元の型が string の位置にだけ付けられるが、model app.Form のフィールド inner は核の型を元に持たない
 VALID-1	app.Form	@valid.max は、元の型が int か float の位置にだけ付けられるが、model app.Form のフィールド nick は元の型が string
 VALID-1	app.Form	@valid.format は、元の型が string の位置にだけ付けられるが、model app.Form のフィールド count は元の型が int

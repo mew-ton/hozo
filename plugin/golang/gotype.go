@@ -50,6 +50,8 @@ func GoType(t ir.Type, imports *Imports) string {
 			return qualify(imports, RuntimePath, "runtime") + ".TimeOfDay"
 		case ir.CoreDuration:
 			return qualify(imports, "time", "time") + ".Duration"
+		case ir.CoreUnknown:
+			return "any"
 		}
 		panic(fmt.Sprintf("golang: unknown core type %q", x.Name))
 	case ir.RefType:
@@ -70,13 +72,15 @@ func GoType(t ir.Type, imports *Imports) string {
 	panic(fmt.Sprintf("golang: unknown ir.Type %T", t))
 }
 
-// IsNillable は、その型の Go の零値 nil が「なし」を表せるか（plugins/go/spec/go.hozo の Requirement.Types の optional の行）: array、
+// IsNillable は、その型の Go の零値 nil が「なし」を表せるか（plugins/go/spec/go.hozo の Requirement.Types の optional の行）: array、unknown、
 // インデックスの model への ref、union（arms）への ref。case は of を見る。optional(T) が *T にならず T のままになるのは、
 // T がこれに当たるとき。p は ref が何の宣言かを引くための Program（nil なら、ref はどれも当たらないとする）。
 func IsNillable(t ir.Type, p *ir.Program) bool {
 	switch x := t.(type) {
 	case ir.ArrayType:
 		return true
+	case ir.CoreType:
+		return x.Name == ir.CoreUnknown
 	case ir.RefType:
 		if p == nil {
 			return false
@@ -150,6 +154,8 @@ func coreZero(c ir.CoreType, goType string) string {
 		return "false"
 	case ir.CoreDatetime, ir.CoreDate, ir.CoreTime:
 		return goType + "{}"
+	case ir.CoreUnknown:
+		return "nil"
 	}
 	return "0"
 }

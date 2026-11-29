@@ -74,6 +74,7 @@ func (requirements) Request(t *testing.T) {
 
 func (requirements) ValueJSON(t *testing.T) {
 	behave(t, "literals", "TestRoundTrip", "TestItems")
+	behave(t, "unknown", "TestUnknownJSON")
 }
 
 func (requirements) Union(t *testing.T) {
@@ -104,6 +105,7 @@ var behaviorTests = map[string][]string{
 	"routes": {"TestBadRequestShape", "TestErrors", "TestFiniteFloat", "TestHeadersAndBodies", "TestInternalErrorHook", "TestNoInput", "TestNoStatus",
 		"TestNullIsAbsent", "TestQuery", "TestResults", "TestRouting", "TestUnreadableRequests", "TestValidate", "TestWholeForms"},
 	"scalars": {"TestScalarJSON"},
+	"unknown": {"TestUnknownJSON"},
 	"unions":  {"TestArms", "TestInside", "TestResults", "TestRunHTTP", "TestUnreadable"},
 }
 

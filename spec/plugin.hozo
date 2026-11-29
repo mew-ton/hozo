@@ -6,7 +6,7 @@
 // TranspilerResult、OutputResult、EmitResponse、空の Spec と OutputView、例外 Crashed と MalformedOutput）。hozoc の葉の op runEmit の
 // 引数と戻り値で、生成物が使っている。ここの model と、重なっている（どちらに寄せるかは、決めていない: docs/open.md）。
 //
-// 書けなかった所の持ち主は docs/open.md「サンプルと、hozoc 自身の仕様」（下の「穴 17」などは、その番号。15 は spec/ir.hozo の頭）:
+// 書けなかった所の持ち主は docs/open.md「サンプルと、hozoc 自身の仕様」（下の「穴 17」などは、その番号）:
 //   穴 17: 頼みごとの名前 read を、op の名前に書けない（read は予約語）。readVocabulary にした
 //   穴 18: やり取りの運び方（WASM の標準入力に JSON の要求、標準出力に JSON の応答、終了コード）を言う語彙が、ない
 //   穴 19: ファイルの形（TOML のマニフェスト）と、省いたときの値を言う語彙が、ない

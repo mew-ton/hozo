@@ -433,7 +433,7 @@ func Build() Grammar {
 			},
 		}},
 		{Key: coreTypesKey, Rule: Rule{
-			Comment: "核の型と形の名前（docs/grammar.md「予約語」「型」の 13 語）。予約語ではないので、型の位置の規則（#type）の中でだけ塗る。token.TypeNames から生成",
+			Comment: "核の型と形の名前（docs/grammar.md「予約語」「型」の 14 語）。予約語ではないので、型の位置の規則（#type）の中でだけ塗る。token.TypeNames から生成",
 			Name:    "support.type.primitive.hozo",
 			Match:   wordsPattern(token.TypeNames()),
 		}},

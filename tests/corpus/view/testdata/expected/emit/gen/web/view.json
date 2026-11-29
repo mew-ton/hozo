@@ -1,5 +1,5 @@
 {
-  "version": "0.28",
+  "version": "0.29",
   "viewer": "web",
   "config": {
     "index": 2,
@@ -68,7 +68,7 @@
     ]
   },
   "program": {
-    "version": "0.28",
+    "version": "0.29",
     "namespaces": [
       {
         "name": "",
@@ -17022,7 +17022,7 @@
                 "col": 5
               },
               "end": {
-                "line": 220,
+                "line": 221,
                 "col": 6
               }
             },
@@ -17060,7 +17060,7 @@
                 "name": "ValueJSON",
                 "description": {
                   "summary": "値の JSON。",
-                  "body": "値の JSON。\n\n| 型 | JSON |\n|---|---|\n| `string` | 文字列 |\n| `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない |\n| `float` | 数 |\n| `boolean` | `true` / `false` |\n| `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`） |\n| `date` | `2026-11-21` の形の文字列 |\n| `time` | `09:30:00` の形の文字列。秒より細かい部分は、小数部（書くときは、末尾の 0 を除く。読むときは、0〜9 桁） |\n| `duration` | 数（整数のナノ秒） |\n| scalar | 元の型の JSON |\n| リテラルの型（`docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数として比べる: 整数のリテラル `2` は、`2` とも `2.0` とも同じ）。リテラルの型のフィールドは、キーがなくても、読めない値。request の本文なら、`body: invalid JSON`（Wire.BeforeOp） |\n| model | オブジェクト。キーはフィールド名（仕様に書いたまま）。並びはフィールドの順 |\n| `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む |\n| `array(T)` | 配列。読む側は、`null` も空の配列と読む（op の結果そのものが空の配列なら、必ず `[]` を返す。model の中の空の配列は、`[]` か `null`） |\n| インデックスの model への `ref` | オブジェクト。キーは、キーの型の文字列 |\n| union（`arms`） | アームの値の JSON、そのまま。どのアームかは、書かない（Wire.Union） |\n\n読む側は、知らないキーを無視する。",
+                  "body": "値の JSON。\n\n| 型 | JSON |\n|---|---|\n| `string` | 文字列 |\n| `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない |\n| `float` | 数 |\n| `boolean` | `true` / `false` |\n| `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`） |\n| `date` | `2026-11-21` の形の文字列 |\n| `time` | `09:30:00` の形の文字列。秒より細かい部分は、小数部（書くときは、末尾の 0 を除く。読むときは、0〜9 桁） |\n| `duration` | 数（整数のナノ秒） |\n| `unknown`（`docs/types.md`「型の種類」の「unknown」） | どんな JSON の値でも（オブジェクト、配列、文字列、数、真偽）。書く側は、持っている値の JSON を、そのまま書く。`null` は、ほかの型と同じに、値がない（下の `optional(T)` の行） |\n| scalar | 元の型の JSON |\n| リテラルの型（`docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数として比べる: 整数のリテラル `2` は、`2` とも `2.0` とも同じ）。リテラルの型のフィールドは、キーがなくても、読めない値。request の本文なら、`body: invalid JSON`（Wire.BeforeOp） |\n| model | オブジェクト。キーはフィールド名（仕様に書いたまま）。並びはフィールドの順 |\n| `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む |\n| `array(T)` | 配列。読む側は、`null` も空の配列と読む（op の結果そのものが空の配列なら、必ず `[]` を返す。model の中の空の配列は、`[]` か `null`） |\n| インデックスの model への `ref` | オブジェクト。キーは、キーの型の文字列 |\n| union（`arms`） | アームの値の JSON、そのまま。どのアームかは、書かない（Wire.Union） |\n\n読む側は、知らないキーを無視する。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -17070,11 +17070,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 138,
+                    "line": 139,
                     "col": 7
                   },
                   "end": {
-                    "line": 138,
+                    "line": 139,
                     "col": 17
                   }
                 }
@@ -17093,11 +17093,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 164,
+                    "line": 165,
                     "col": 7
                   },
                   "end": {
-                    "line": 164,
+                    "line": 165,
                     "col": 13
                   }
                 }
@@ -17116,11 +17116,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 177,
+                    "line": 178,
                     "col": 7
                   },
                   "end": {
-                    "line": 177,
+                    "line": 178,
                     "col": 15
                   }
                 }
@@ -17139,11 +17139,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 202,
+                    "line": 203,
                     "col": 7
                   },
                   "end": {
-                    "line": 202,
+                    "line": 203,
                     "col": 15
                   }
                 }
@@ -17162,11 +17162,11 @@
                 "span": {
                   "file": "hozo:plugin/http/spec/http.hozo",
                   "start": {
-                    "line": 219,
+                    "line": 220,
                     "col": 7
                   },
                   "end": {
-                    "line": 219,
+                    "line": 220,
                     "col": 16
                   }
                 }

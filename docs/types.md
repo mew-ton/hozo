@@ -30,6 +30,35 @@
 
 ほかの型の位置（フィールド、引数、`val`、`as` など）には、書けない。IR に現れる所は `docs/ir.md`「型」。
 
+### unknown
+
+`unknown` は、形を、仕様が知らない値の型（決定 D520）。核の型の一つ（`docs/grammar.md`「型」）。
+
+- **どの型の値でも、入る**（「互換」の 15）。`unknown` の値を渡せるのは、`unknown` の位置だけ。
+- **仕様は、受け取って、渡すことだけができる。** フィールドを読めない（RES-3）。`for` で回せない（TYPE-17）。分類できない（下の、書けない位置）。
+- **通信の上では、どんな JSON の値でもよい**（オブジェクト、配列、文字列、数、真偽）。値がないことは、ほかの型と同じに、`unknown?` で言う。
+- **書ける所**: model のフィールド、引数、戻り値、状態の型、`T?` と `T[]` の中、インデックスの model の値（`model Options { [key: string]: unknown; }`）。
+- **書けない位置**（TYPE-21）。どれも、値を、中身で分ける位置。
+
+  | 位置 | 例 |
+  |---|---|
+  | `scalar` の元 | `scalar X extends unknown;` |
+  | 値の分類の対象 | `classify C of unknown { … }`、`classify C of unknown? { … }` |
+  | union（`arms`）のアームの型 | `union U { A: unknown; B: string; }` |
+
+- 語彙が、値の中身を読む位置に書けるかは、その語彙と、それを実装するプラグインが決める。
+
+  | 位置 | 今 | 持ち主 |
+  |---|---|---|
+  | request body と、結果の JSON | 書ける | `plugins/http/spec/http.hozo` の `Wire.ValueJSON` |
+  | ヘッダ、クエリ | 書けない（HTTP-4） | `docs/plugin-http.md`「対象」 |
+  | 表の列 | `@db.json` だけ（ほかは GOSQL-17） | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` |
+  | 制約（`@valid.*`） | 付けられない（VALID-1） | `docs/plugin-valid.md`「制約」 |
+  | コマンドラインの引数 | 書けない（CLI-3） | `docs/plugin-go-cli.md`「対象」 |
+- その言語の型に写すのは、基底（Go は `plugins/go/spec/go.hozo` の `Requirement.Types`）。
+
+この節の細部は、決定 D824 が決めた。
+
 ### 絞り込んだ型
 
 `T on C.K` は、分類のケースで絞り込んだ型: 「`T` で、分類 `C` の、ケース `K` にあるもの」（決定 D368。綴りは `docs/grammar.md`「型」の `OnType`）。いくつかのケースを `|` で並べた `T on C.K1 | C.K2` は、「`K1` か `K2` にあるもの」。IR では `case(C, Ks, T)`（`docs/ir.md`「型」）。
@@ -97,6 +126,8 @@ S の値を T の位置に渡せるのは、次のどれかを満たすとき。
 13. S が整数のリテラルの型で、T が、同じ値の、小数のリテラルの型（`1` を `1.0` の位置に。10 の `int`→`float` と同じ向き）。種類も値も同じリテラルの型は、等しい（1）ので、リテラルの式 `"error"` は、型 `"error"` の位置に渡せる。
 14. **union に入れる**（決定 D484）: T（か、`optional(T)` の中の型）が、アームを持つ union（`arms`）への `ref` で、S が、そのアームの**ちょうど一つ**の型に、規則 1〜13 で渡せる（`union Severity { Error: "error"; Warning: "warning"; }` の位置に、リテラルの式 `"error"`。`union Pet { D: Dog; C: Cat; }` の位置に、`Dog` の値と、`Dog` に当てはまるレコードリテラル）。どのアームに入るかは、値の型から決まる（下の「union に入れる」）。
 
+15. **unknown に入れる**（決定 D520）: T が `unknown` で、S が、`optional` でない型（「型の種類」の「unknown」）。`string` も、model も、`string[]` も、union の値も、絞り込んだ型の値も、リテラルの式も、`unknown` の位置に渡せる。`T?` の値は、`unknown?` の位置に（12）、`T[]` の値は、`unknown[]` の位置にも（6）渡せる。レコードリテラルは、渡せない（照合する model がないので、型が決まらない）。
+
 規則の番号は使い回さない（ほかの文書とコードが番号で引くため）。
 
 渡せないもの（明示）:
@@ -107,6 +138,8 @@ S の値を T の位置に渡せるのは、次のどれかを満たすとき。
 - リテラルの型の値を `scalar` の位置に渡す（TYPE-1。核の型の値と同じ）。
 - `scalar` の値を別の `scalar` の位置に渡す（`Token` を `UserId` に）。元の型が同じでも別の型。
 - `union`（`arms`）の位置に、アームの**二つ以上**の型に渡せる値を渡す（TYPE-20。下の「union に入れる」）。アームの、どの型にも渡せない値は、ほかの型と同じ（引数なら TYPE-4、`return` なら TYPE-3）。前は、アームの型の値を、union の位置に、直接は渡せなかった（配線に、union の値を作る手段がなかった）: 決定 D484 が、置き換えた。
+- `unknown` の値を、`unknown` でない型の位置に渡す（`unknown` の値を `string` の位置に）。形を知らない値を、形の決まった位置に入れる手段は、配線にはない: 中身を確かめて、形の決まった値を返す、葉の op を呼ぶ。
+- `T?` の値を、`unknown` の位置に渡す（値がないことがあるなら、`unknown?` の位置に）。
 - `union`（`set`）は値の型ではない。型の位置に書いたら RES-4。
 
 この節の細部は、決定 D765 が決めた。

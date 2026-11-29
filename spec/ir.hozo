@@ -2,12 +2,9 @@
 // **写し。持ち主は、文書（docs/ir.md）と、Go の型（ir/）。生成に使うようになるまで。** 食い違えば、文書が正しい。
 // どの単位の対象でもない: コードには、ならない。
 //
-// 今の言語で、JSON の上の形（docs/ir.md「JSON」）を、同じに言えない所は、近い形に曲げず、コメントにしてある。
 // 決まった値を持つ項目（印 kind: "core" など）と、決まった値の集まり（列挙）は、リテラルの型で書いてある
 // （決定 D482。前は、書けなかった所の 12 と 13 で、コメントと、scalar と @valid.pattern だった）。
 // 列挙は、リテラルの型をアームに持つ、名前の付いた union。印で見分ける union は、アームの model が、kind の項目を持つ。
-// 書けなかった所の持ち主は docs/open.md「サンプルと、hozoc 自身の仕様」（下の「穴 15」は、その番号）:
-//   穴 15: 形の決まっていない値（設定のオプション: unknown）を、書けない。コメントにした
 // どこまで写したか: 構造（宣言、型、配線、その名前空間から見た IR）の、すべての型と、union のすべてのアーム。
 // 項目の説明は、持ち主（docs/ir.md）にあり、ここには、写していない。
 
@@ -22,7 +19,7 @@ namespace hozo.ir {
   @adr.decided(hozo.decisions.Decision400.D482)
   union CoreName {
     String: "string"; Boolean: "boolean"; Int: "int"; Float: "float"; Datetime: "datetime"; Date: "date";
-    Time: "time"; Duration: "duration";
+    Time: "time"; Duration: "duration"; Unknown: "unknown";
   }
 
   /** union の種類。arms: model のバリアント。set: 例外か効果の集合 */
@@ -80,7 +77,7 @@ namespace hozo.ir {
   // ---- Program ----
 
   model Program {
-    /** この文書の版（今は "0.28"） */
+    /** この文書の版（今は "0.29"） */
     version: string;
     namespaces: Namespace[];
     binds: Bind[];
@@ -523,9 +520,15 @@ namespace hozo.ir {
     out: string;
     dir: string;
     transpilers: string[];
-    // options: Record<string, Record<string, unknown>>;   トランスパイラの名前から、オプション（穴 15: 形の決まっていない値）
+    /** トランスパイラの名前から、そのオプション */
+    options: TranspilerOptions;
     seams: Seams;
   }
+
+  /** トランスパイラの名前から、そのオプション */
+  model TranspilerOptions { [transpiler: string]: Options; }
+  /** オプションのキーから、値。値の形は、トランスパイラが決める */
+  model Options { [key: string]: unknown; }
 
   /** 継ぎ目を持つデコレータの FQN から、その中身を出すトランスパイラの名前 */
   model Seams { [decorator: string]: string; }

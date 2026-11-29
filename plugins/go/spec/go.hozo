@@ -197,7 +197,8 @@ namespace hozo.gobase {
      * | `string` / `boolean` / `int` / `float` | `string` / `bool` / `int64` / `float64` |
      * | `datetime` / `duration` | `time.Time` / `time.Duration` |
      * | `date` / `time` | `runtime.Date` / `runtime.TimeOfDay`（Go に、日付だけ、時刻だけの型がないので、パッケージ runtime の説明（runtime/doc.go）が持つ） |
-     * | `optional(T)` | T が `array`、インデックスの model への `ref`、union（`arms`）への `ref` ならそのまま（`nil` が「なし」）。それ以外は `*T` |
+     * | `unknown`（`docs/types.md`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（基底は、作り変えない） |
+     * | `optional(T)` | T が `array`、`unknown`、インデックスの model への `ref`、union（`arms`）への `ref` ならそのまま（`nil` が「なし」）。それ以外は `*T` |
      * | `array(T)` | `[]T` |
      * | model への `ref` | 構造体の型。インデックスの model なら、名前付きのマップの型（「model」） |
      * | scalar への `ref` | 名前付きの型 |
@@ -601,7 +602,9 @@ namespace hozo.gobase {
      * | 値の型 → 当てはめる型 | Go |
      * |---|---|
      * | T → `optional(T)` で、Go の型が `*T` | `ptr(<式>)`。リテラルは `ptr(<T の Go の型>(<リテラル>))` |
-     * | T → `optional(T)` で、Go の型がそのまま（`array`、インデックスの model、union） | そのまま |
+     * | T → `optional(T)` で、Go の型がそのまま（`array`、`unknown`、インデックスの model、union） | そのまま |
+     * | T → `unknown`（規則 15） | そのまま（Go の `any` に、代入できる）。リテラルは、型の付いた式（整数は `int64(<リテラル>)`） |
+     * | `optional(T)` → `optional(unknown)` で、`optional(T)` の Go の型が `*T` | `var v<n> any` を置き、値が `nil` でなければ `v<n> = *<式>`（`nil` のポインタを、`any` に包まない: 「なし」は、`any` の `nil`） |
      * | scalar → その元の型（規則 11） | `<元の型>(<式>)` |
      * | `array` で、要素の型をそろえる必要があるもの | 同じ長さのスライスを作り、要素ごとにそろえて写すループを、その文の前に置く。値が `nil` なら `nil` のまま |
      * | `case(…)` → `of`、`case` どうし | そのまま（Go では同じ型） |

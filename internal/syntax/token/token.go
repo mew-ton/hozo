@@ -173,12 +173,12 @@ const (
 )
 
 // CoreTypeNames は、核の型の名前（docs/grammar.md「型」の CoreType）。
-var CoreTypeNames = []string{"string", "boolean", "int", "float", "datetime", "date", "time", "duration"}
+var CoreTypeNames = []string{"string", "boolean", "int", "float", "datetime", "date", "time", "duration", "unknown"}
 
 // ShapeNames は、形の語（docs/grammar.md「型」の TypePrefix: list<T>、nullable<T>、single<T>）。
 var ShapeNames = []string{"list", "nullable", "single"}
 
-// TypeNames は、核の型と形の名前の 13 語を、docs/grammar.md「予約語」の順に返す。
+// TypeNames は、核の型と形の名前の 14 語を、docs/grammar.md「予約語」の順に返す。
 func TypeNames() []string {
 	names := append([]string(nil), CoreTypeNames...)
 	names = append(names, VoidName, NeverName)
@@ -191,7 +191,7 @@ func IsCoreTypeName(s string) bool { return contains(CoreTypeNames, s) }
 // IsShapeName は s が形の語かを返す。
 func IsShapeName(s string) bool { return contains(ShapeNames, s) }
 
-// IsTypeName は s が核の型と形の名前（13 語のどれか）かを返す。
+// IsTypeName は s が核の型と形の名前（14 語のどれか）かを返す。
 func IsTypeName(s string) bool {
 	return s == VoidName || s == NeverName || IsCoreTypeName(s) || IsShapeName(s)
 }

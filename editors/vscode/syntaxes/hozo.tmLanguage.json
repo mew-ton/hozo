@@ -267,7 +267,7 @@
               "match": "\\bfield\\b"
             },
             {
-              "match": "\\b(case)\\s+(of)\\s+(?:(any)\\b|(string|boolean|int|float|datetime|date|time|duration|void|never|list|nullable|single)\\b|((?:[A-Za-z_][A-Za-z0-9_]*\\.)*[A-Z][A-Za-z0-9_]*))",
+              "match": "\\b(case)\\s+(of)\\s+(?:(any)\\b|(string|boolean|int|float|datetime|date|time|duration|unknown|void|never|list|nullable|single)\\b|((?:[A-Za-z_][A-Za-z0-9_]*\\.)*[A-Z][A-Za-z0-9_]*))",
               "captures": {
                 "1": {
                   "name": "keyword.control.hozo"
@@ -292,7 +292,7 @@
           ]
         },
         {
-          "match": "\\b(case)\\s+(of)\\s+(?:(any)\\b|(string|boolean|int|float|datetime|date|time|duration|void|never|list|nullable|single)\\b|((?:[A-Za-z_][A-Za-z0-9_]*\\.)*[A-Z][A-Za-z0-9_]*))",
+          "match": "\\b(case)\\s+(of)\\s+(?:(any)\\b|(string|boolean|int|float|datetime|date|time|duration|unknown|void|never|list|nullable|single)\\b|((?:[A-Za-z_][A-Za-z0-9_]*\\.)*[A-Z][A-Za-z0-9_]*))",
           "captures": {
             "1": {
               "name": "keyword.control.hozo"
@@ -410,9 +410,9 @@
       ]
     },
     "core-types": {
-      "comment": "核の型と形の名前（docs/grammar.md「予約語」「型」の 13 語）。予約語ではないので、型の位置の規則（#type）の中でだけ塗る。token.TypeNames から生成",
+      "comment": "核の型と形の名前（docs/grammar.md「予約語」「型」の 14 語）。予約語ではないので、型の位置の規則（#type）の中でだけ塗る。token.TypeNames から生成",
       "name": "support.type.primitive.hozo",
-      "match": "\\b(?:string|boolean|int|float|datetime|date|time|duration|void|never|list|nullable|single)\\b"
+      "match": "\\b(?:string|boolean|int|float|datetime|date|time|duration|unknown|void|never|list|nullable|single)\\b"
     },
     "generic": {
       "begin": "\u003c",

@@ -55,7 +55,7 @@ func (plain) Get(context.Context) ([]app.Core, error) { return nil, nil }
 // TestUnits は、どの型も基底の状態の単位を満たし、基底の New にそのまま渡せること（満たさなければ、ここでコンパイルできない）。
 func TestUnits(t *testing.T) {
 	db, ctx := openDB(t)
-	ops := app.New(app.NewCoresTable(db), app.NewNamedsTable(db), app.NewDocsTable(db), app.NewSparsesTable(db), app.NewClocksTable(db),
+	ops := app.New(app.NewCoresTable(db), app.NewNamedsTable(db), app.NewDocsTable(db), app.NewSparsesTable(db), app.NewLoosesTable(db), app.NewClocksTable(db),
 		app.NewPairsTable(db), app.NewSharedATable(db), app.NewSharedBTable(db), app.NewLinksTable(db), plain{})
 	// 配線の op は、効果のメソッドを呼ぶ
 	if err := ops.AddCore(ctx, app.Core{S: "via op"}); err != nil {
@@ -198,6 +198,53 @@ func TestNamed(t *testing.T) {
 }
 
 // TestDoc は、@db.json の列: array、record、model は encoding/json の JSON の TEXT。
+// unknown の列（@db.json）: どんな JSON の値も、JSON の文字列で。読んだ値は、encoding/json が any に読む形。
+// 省略可能な列の、値のない any は NULL。省略可能でない列の、値のない any は、JSON の null という文字列。
+func TestLoose(t *testing.T) {
+	db, ctx := openDB(t)
+	looses := app.NewLoosesTable(db)
+	rows := []app.Loose{
+		{Id: "object", Data: map[string]any{"k": []any{"a", 1.5}}, Extra: "text"},
+		{Id: "struct", Data: kinds.Tag{Key: "k", Value: "v"}, Extra: int64(2)},
+		{Id: "none", Data: true},
+		{Id: "nil"},
+	}
+	for _, row := range rows {
+		if err := looses.CreateLoose(ctx, row); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wantCols := map[string][2]string{
+		"object": {`{"k":["a",1.5]}`, `"text"`},
+		"struct": {`{"key":"k","value":"v"}`, `2`},
+		"none":   {`true`, "NULL"},
+		"nil":    {`null`, "NULL"},
+	}
+	for id, want := range wantCols {
+		var data, extra string
+		if err := db.QueryRow(`SELECT "data", coalesce("extra", 'NULL') FROM "looses" WHERE "id" = ?`, id).Scan(&data, &extra); err != nil {
+			t.Fatal(err)
+		}
+		if data != want[0] || extra != want[1] {
+			t.Errorf("%s の列の値が data = %s、extra = %s（期待は %s、%s）", id, data, extra, want[0], want[1])
+		}
+	}
+	got, err := looses.Get(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 読んだ値は、書いたときの Go の型には、戻らない（構造体は map、整数は float64）
+	want := []app.Loose{
+		{Id: "object", Data: map[string]any{"k": []any{"a", 1.5}}, Extra: "text"},
+		{Id: "struct", Data: map[string]any{"key": "k", "value": "v"}, Extra: 2.0},
+		{Id: "none", Data: true},
+		{Id: "nil"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("読んだ行が %#v（期待は %#v）", got, want)
+	}
+}
+
 func TestDoc(t *testing.T) {
 	db, ctx := openDB(t)
 	docs := app.NewDocsTable(db)

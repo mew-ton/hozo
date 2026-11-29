@@ -55,7 +55,7 @@ DecoratorRef  = [ QualifiedName "." ] DecoratorName ;
 
 `default` は、どの生成規則も使わない予約語: 書けるのは `FieldName` と `DecoratorName` の位置（`@http.default(1)`）だけ。予約したままにする理由は「決めたこと」。
 
-**核の型と形の名前は、予約語ではない**（決定 D448）。`string` `boolean` `int` `float` `datetime` `date` `time` `duration` `void` `never` `list` `nullable` `single` の 13 語は、はじめから宣言されている、型の名前で、字句としては `Ident`。型の位置でだけ、その型になり（「型」）、名前の位置（引数、`val`、関数、状態、名前空間の要素）には、ふつうの名前として書ける（`fn f(date: date)`、`val time = …`、`fn list()`）。同じ名前の型と分類は、宣言できない（`docs/resolve.md`「診断」の RES-7）。
+**核の型と形の名前は、予約語ではない**（決定 D448）。`string` `boolean` `int` `float` `datetime` `date` `time` `duration` `unknown` `void` `never` `list` `nullable` `single` の 14 語は、はじめから宣言されている、型の名前で、字句としては `Ident`。型の位置でだけ、その型になり（「型」）、名前の位置（引数、`val`、関数、状態、名前空間の要素）には、ふつうの名前として書ける（`fn f(date: date)`、`val time = …`、`fn list()`）。同じ名前の型と分類は、宣言できない（`docs/resolve.md`「診断」の RES-7）。
 
 次の語は予約しない。決まった位置でだけ意味を持ち、それ以外では `Ident` になる（文脈キーワード）。
 
@@ -506,12 +506,12 @@ TypePrefix  = CoreType
 LiteralType = String | Int | Float | Bool ;                 (* リテラルの型。値が、そのリテラル一つだけの型: "error"、0、-1、1.5、true *)
 OnType      = "on" CaseRef { "|" CaseRef } ;               (* 絞り込み。ケースは、どれも、同じ分類のもの *)
 CaseRef     = QualifiedName ;                              (* 分類の名前 "." ケースの名前: Stage.Accepted *)
-CoreType    = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "time" | "duration" ;
+CoreType    = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "time" | "duration" | "unknown" ;
 ```
 
-`CoreType` の八つの語と、形の語（`list`、`nullable`、`single`）、`void`、`never` は、字句としては `Ident`（「予約語」）。上の規則は、型の位置で、その綴りの `Ident` を読む。
+`CoreType` の九つの語と、形の語（`list`、`nullable`、`single`）、`void`、`never` は、字句としては `Ident`（「予約語」）。上の規則は、型の位置で、その綴りの `Ident` を読む。
 
-- **型の位置では、要素が一つの名前が、核の型と形の名前（「予約語」の 13 語）なら、いつも、その型**。名前の解決を通らない（同じ名前の型と分類は、宣言できないので、隠れるものがない。`docs/resolve.md`「診断」の RES-7）。要素が二つ以上の名前（`time.Slot`）は、先頭が名前空間の、ふつうの `QualifiedName`。型の位置でない所では、13 語は、ふつうの `Ident`（`fn f(date: date)` の、前の `date` は引数の名前、後ろは型）。分類の対象を書く位置（`classify … of` の後ろと、ケースの `as` の前。「classify」）も、型の位置: 13 語と同じ名前の op や状態を、対象にするときは、修飾して書く（`classify K of a.time { … }`）。
+- **型の位置では、要素が一つの名前が、核の型と形の名前（「予約語」の 14 語）なら、いつも、その型**。名前の解決を通らない（同じ名前の型と分類は、宣言できないので、隠れるものがない。`docs/resolve.md`「診断」の RES-7）。要素が二つ以上の名前（`time.Slot`）は、先頭が名前空間の、ふつうの `QualifiedName`。型の位置でない所では、14 語は、ふつうの `Ident`（`fn f(date: date)` の、前の `date` は引数の名前、後ろは型）。分類の対象を書く位置（`classify … of` の後ろと、ケースの `as` の前。「classify」）も、型の位置: 14 語と同じ名前の op や状態を、対象にするときは、修飾して書く（`classify K of a.time { … }`）。
 - 核の型は、言語が持つ、素の型で、どれも小文字（決定 D359）。大文字で始まる型は、宣言された型。日時の四つの意味:
 
   | 核の型 | 意味 |
@@ -522,6 +522,7 @@ CoreType    = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "ti
   | `duration` | 時間の長さ。リテラル `5m`、`30s` の型（「字句」の `Duration`） |
 
   その言語の型、通信の上の形、保存の形に写すのは、基底とプラグイン（Go は `plugins/go/spec/go.hozo` の `Requirement.Types`、`plugins/go-http/spec/go-http.hozo`、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`）。
+- **`unknown`** は、形を、仕様が知らない値の型（決定 D520）。意味、渡し方、書けない位置は `docs/types.md`「型の種類」の「unknown」。
 - `Time` と `Duration` は、核の型の名前ではなくなった。ふつうの名前として読み、宣言がなければ、RES-1 が、今の語を示す（`docs/resolve.md`「手続き」の 1.7）。
 - **リテラルの型**（`LiteralType`）は、値が、そのリテラル一つだけの型（`severity: "error";`、`fn retry(times: 3): void;`）。書けるのは、文字列、整数、小数、真偽のリテラル（「リテラル」）で、`Type` を書けるどの位置にも書ける。`Duration` のリテラルは、型にならない（SYNTAX。理由は「決めたこと」）。意味と、渡し方は `docs/types.md`「リテラルの型」「互換」。値の集まり（`"error"` か `"warning"`）は、リテラルの型をアームに持つ `union` で書く（「union」）。
 - 形の語で書いた `single<T>`、`nullable<T>`、`list<T>` が、もとの形で、`T`、`T?`、`T[]` は、その省略形（決定 D355、D361）。`Type` を書けるどの位置にも、どちらでも書け、IR では同じ型になる（`docs/types.md`「形の書き方」）。
@@ -709,7 +710,7 @@ DocComment の中身 = { 本文の行 } { タグの行 } ;
 | `as` の前には対象を、宣言の `of` の後ろと同じに書く。対象が一つでも省略できない | どの対象が何の型になるかを、対象が複数ある状態の分類と同じ形で読めるようにする |
 | `as` の後ろの `else` は予約語（決定 D152） | 型の位置に来るので、予約しないと同じ名前の型と区別できない。フィールド名には書ける（`FieldName`）。アームの頭の `else` も、ケースの名前（`Ident`）の位置に来るので、同じ予約語で足りる |
 | 分類のケースは、どれも名前を持つ。名前のないケース `default;` と、`condition` の宣言は、なくした（決定 D154、D155） | 残りが意味のある状態なら、名前が要る。値がない側なら、残りのケース（`as else`）がある。仕様が使わない場合は、宣言しない: 宣言したケースの外の値は、分類の誤り（`docs/check.md`「閉じた分類」）。`default` が受ける正当な残りが、なくなった。`condition` は、成り立たない側が `default` になる糖衣だったので、一緒になくなる |
-| 核の型と形の名前の 13 語は、予約語にしない。はじめから宣言されている、型の名前で、型の位置でだけ、その意味（決定 D448） | `time` と `date` は、引数や `val` の名前に、多用される。型の名前と、値の名前は、書く位置が違うので、読み分けられる。13 語を、同じ決まりにすれば、覚えることが、一つで済む。同じ名前の型と分類を、宣言できなくする（RES-7）ので、型の位置の読み方は、変わらない |
+| 核の型と形の名前の 14 語は、予約語にしない。はじめから宣言されている、型の名前で、型の位置でだけ、その意味（決定 D448） | `time` と `date` は、引数や `val` の名前に、多用される。型の名前と、値の名前は、書く位置が違うので、読み分けられる。14 語を、同じ決まりにすれば、覚えることが、一つで済む。同じ名前の型と分類を、宣言できなくする（RES-7）ので、型の位置の読み方は、変わらない |
 | `default` は予約語のまま。`condition` は予約語から外す | `default` が書かれていた位置（ケースの名前、アームの頭）は `Ident` の位置で、予約を外すと、なくした書き方 `default;` が「`default` という名前のケース」として通る。`condition` が書かれていた位置は宣言の頭で、`Ident` で始まる宣言はないので、予約を外しても、なくした書き方が別の意味で通ることはない（`is` / `omit` と同じ扱い。パーサーは、宣言の頭の `condition` を、メッセージのために見分ける） |
 | `match` の「ほかのすべて」は `else => …`。`MatchArm` の後ろに、最後に一つだけ（決定 D156） | 残りを言う語は、分類のケースの `as else` と同じ語にする。「ほかの」は、先に名前で並べたアームがあって決まるので、`else` だけの `match` と、`else` の後ろのアームは、文法で閉じる |
 | ケースの並びの区切りは `,`（アームの `A, B => …`、遷移の `effects C as A, B -> any`）。`\|` は、デコレータの丸括弧の中の、引数の型（`string \| int`）と、適用の引数の値（`ArgValue`）、絞り込んだ型の `on` の後ろのケース（`Payment on Standing.Held \| Standing.Prepaid`）にだけ書ける（決定 D157、D358、D368） | `\|` は、その場で書く union（「このどれか」）。デコレータは、言語の基底によらない、プラグインが読む値なので、許す。`on` の後ろは、型は `T` のままで、ケースを絞るだけなので、許す。変数やフィールドの、型そのものには、書けない: 出力する言語が union を持たないことがある。ケースの並びは、「これらのケースのとき」を並べるだけで、節の並び（`throws A, B`。決定 S25）と同じ。ケースを並べる位置は二つ（アーム、遷移）なので、同じ区切りにする |
