@@ -1,4 +1,4 @@
-// DEC-7: any effect on の性質と、ユニオンのメンバーの照合（docs/types.md「デコレータの引数」）
+// DEC-7: any effect on の性質と、ユニオンのメンバーの照合（main/docs/types.md「デコレータの引数」）
 namespace a {
   state s: single<string>;
   state t: list<string>;

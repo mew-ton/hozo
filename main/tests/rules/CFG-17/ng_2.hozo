@@ -1,4 +1,4 @@
-// CFG-17（docs/config.md「診断」）: 単位の out が別の単位の out の下にある（ng_2.toml）。子孫を名指しする単位でも同じ
+// CFG-17（main/docs/config.md「診断」）: 単位の out が別の単位の out の下にある（ng_2.toml）。子孫を名指しする単位でも同じ
 namespace a {
   fn f();
 }

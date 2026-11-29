@@ -1,4 +1,4 @@
-// REL-1（docs/check.md「throws」）: ユニオン（set）の展開で同じ例外が二度
+// REL-1（main/docs/check.md「throws」）: ユニオン（set）の展開で同じ例外が二度
 namespace a {
   exception E;
   exception F;

@@ -1,4 +1,4 @@
-// CLS-3（docs/check.md「classify / match」）: op は一つだけ対象にできる。op と状態、op と型、op 二つは並べられない
+// CLS-3（main/docs/check.md「classify / match」）: op は一つだけ対象にできる。op と状態、op と型、op 二つは並べられない
 namespace a {
   model M { id: string; }
   state items: list<M>;

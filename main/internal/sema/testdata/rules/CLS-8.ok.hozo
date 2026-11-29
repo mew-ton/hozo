@@ -1,4 +1,4 @@
-// CLS-8（docs/check.md「ない側のケース」）: as none を書けるのは、値の分類か op の分類で、対象の型が T?、
+// CLS-8（main/docs/check.md「ない側のケース」）: as none を書けるのは、値の分類か op の分類で、対象の型が T?、
 // ほかのケースが一つ以上あり、どれも T? as T を持つとき。ほかのケースが一つなら型で決まる分類、二つ以上なら述語で決まる分類
 namespace a {
   model M { id: string; }

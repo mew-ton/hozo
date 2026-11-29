@@ -65,7 +65,7 @@ func readJSON(t *testing.T, path string) any {
 }
 
 // TestGoldensValidate は plugins/language/go/ir/testdata のゴールデンがスキーマのルート（Program か View）に合うことを確かめる。
-// ゴールデンは docs/ir.md「構造」のすべての種類の節を含む（plugins/language/go/ir/sample_test.go）。
+// ゴールデンは plugins/language/docs/ir.md「構造」のすべての種類の節を含む（plugins/language/go/ir/sample_test.go）。
 func TestGoldensValidate(t *testing.T) {
 	v := loadValidator(t)
 	files, err := filepath.Glob(filepath.Join(goldenDir, "*.golden.json"))
@@ -147,7 +147,7 @@ func TestNegative(t *testing.T) {
 		{"bad core name", "Type", `{"kind":"core","name":"bytes"}`, false},
 		{"extra property", "Type", `{"kind":"ref","target":"x","extra":1}`, false},
 		{"nested optional", "Type", `{"kind":"optional","of":{"kind":"array","of":{"kind":"core","name":"int"}}}`, true},
-		// 型の種類 record は、なくした（docs/ir.md「版」の 0.14）。インデックスの model は、Model.index
+		// 型の種類 record は、なくした（plugins/language/docs/ir.md「版」の 0.14）。インデックスの model は、Model.index
 		{"record type is gone", "Type", `{"kind":"record","key":{"kind":"core","name":"string"},"value":{"kind":"ref","target":"a.B"}}`, false},
 		{"model index", "ModelIndex", `{"name":"name","key":{"kind":"core","name":"string"},"value":{"kind":"ref","target":"a.B"},"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
 		{"model index missing value", "ModelIndex", `{"name":"name","key":{"kind":"core","name":"string"},"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
@@ -160,22 +160,22 @@ func TestNegative(t *testing.T) {
 		{"duration string", "Literal", `{"kind":"duration","value":"5m"}`, false},
 		{"boolean literal", "Literal", `{"kind":"boolean","value":true}`, true},
 		{"boolean literal as string", "Literal", `{"kind":"boolean","value":"true"}`, false},
-		// Relation は kind だけ（docs/ir.md「decorator」）。effects（"all" か名前の列）はもうない。
+		// Relation は kind だけ（plugins/language/docs/ir.md「decorator」）。effects（"all" か名前の列）はもうない。
 		{"relation prevents", "Relation", `{"kind":"prevents"}`, true},
 		{"relation keeps", "Relation", `{"kind":"keeps"}`, true},
 		{"relation with effects all", "Relation", `{"kind":"prevents","effects":"all"}`, false},
 		{"relation with effects list", "Relation", `{"kind":"keeps","effects":["a.b"]}`, false},
 		{"relation bad kind", "Relation", `{"kind":"stops"}`, false},
 		{"relation missing kind", "Relation", `{}`, false},
-		// Namespace は decorators を持たない（デコレータは名前空間に付けられない。docs/ir.md「Program」）。
+		// Namespace は decorators を持たない（デコレータは名前空間に付けられない。plugins/language/docs/ir.md「Program」）。
 		{"namespace", "Namespace", `{"name":"a","decls":[]}`, true},
 		{"namespace with decorators", "Namespace", `{"name":"a","decorators":[],"decls":[]}`, false},
-		// アームのケースは、いつもケース名の列。else のアームは else: true で、cases は、それが受けるケース（docs/ir.md「配線」の MatchArm）。
+		// アームのケースは、いつもケース名の列。else のアームは else: true で、cases は、それが受けるケース（plugins/language/docs/ir.md「配線」の MatchArm）。
 		{"match arm", "MatchArm", `{"cases":["A","B"],"else":false,"body":{"kind":"none"},"narrowed":[],"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
 		{"match arm else", "MatchArm", `{"cases":["C"],"else":true,"body":{"kind":"none"},"narrowed":[],"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
 		{"match arm cases default", "MatchArm", `{"cases":"default","else":false,"body":{"kind":"none"},"narrowed":[],"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
 		{"match arm without else", "MatchArm", `{"cases":["A"],"body":{"kind":"none"},"narrowed":[],"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
-		// 状態を分類で表す決定の形（docs/ir.md「state / exception / effect」「classify」「配線」）。
+		// 状態を分類で表す決定の形（plugins/language/docs/ir.md「state / exception / effect」「classify」「配線」）。
 		{"state shape nullable", "StateShape", `"nullable"`, true},
 		{"state shape unknown", "StateShape", `"maybe"`, false},
 		{"effect target builtin", "EffectTarget", `{"kind":"builtin","state":"a.s","operation":"delete"}`, true},
@@ -198,7 +198,7 @@ func TestNegative(t *testing.T) {
 		{"classify subject bare type", "ClassifySubject", `{"kind":"ref","target":"a.M"}`, false},
 		{"classify subject states as type", "ClassifySubject", `{"kind":"states","type":{"kind":"ref","target":"a.M"}}`, false},
 		{"match subject value", "MatchSubject", `{"kind":"value","atom":{"kind":"none","span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}}`, true},
-		// 0.3: subject の state はなくなり、状態を名前で書いた対象は value の atom が state（docs/ir.md「版」）。
+		// 0.3: subject の state はなくなり、状態を名前で書いた対象は value の atom が state（plugins/language/docs/ir.md「版」）。
 		{"match subject state", "MatchSubject", `{"kind":"state","state":"a.carts"}`, false},
 		{"match subject value state atom", "MatchSubject", `{"kind":"value","atom":{"kind":"state","state":"a.carts","path":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}}`, true},
 		{"atom state without path", "Atom", `{"kind":"state","state":"a.carts","span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
@@ -206,12 +206,12 @@ func TestNegative(t *testing.T) {
 		{"classify subject op without type", "ClassifySubject", `{"kind":"op","op":"a.find"}`, false},
 		{"case typing", "CaseTyping", `{"type":{"kind":"ref","target":"a.M"},"by":"presence","span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
 		{"case typing with state", "CaseTyping", `{"state":"a.s","type":{"kind":"ref","target":"a.M"},"by":"predicate","span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
-		// 版 0.7: 残りのケース `対象 as else`（docs/ir.md「版」）
+		// 版 0.7: 残りのケース `対象 as else`（plugins/language/docs/ir.md「版」）
 		{"case typing else", "CaseTyping", `{"type":{"kind":"optional","of":{"kind":"ref","target":"a.M"}},"by":"else","span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
 		{"case typing bad by", "CaseTyping", `{"type":{"kind":"ref","target":"a.M"},"by":"guess","span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
 		{"classify case without as", "ClassifyCase", `{"name":"A","span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
 		{"decided by", "DecidedBy", `"type"`, true},
-		{"decided by none", "DecidedBy", `"none"`, true}, // 対象のない分類（docs/ir.md「classify」の decidedBy）
+		{"decided by none", "DecidedBy", `"none"`, true}, // 対象のない分類（plugins/language/docs/ir.md「classify」の decidedBy）
 		{"decided by unknown", "DecidedBy", `"value"`, false},
 		{"type never", "Type", `{"kind":"never"}`, true},
 		{"type never with of", "Type", `{"kind":"never","of":{"kind":"core","name":"int"}}`, false},
@@ -219,7 +219,7 @@ func TestNegative(t *testing.T) {
 		{"arm body throw", "ArmBody", `{"kind":"throw","exception":"a.E","args":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
 		{"arm body throw with args", "ArmBody", `{"kind":"throw","exception":"a.E","args":[{"param":"wait","value":{"kind":"none","span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}}],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
 		{"arm body throw without args", "ArmBody", `{"kind":"throw","exception":"a.E","span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
-		// 版 0.6: 呼び出し先、reads / effects の要素、引数を持つ exception / effect / read、repeatable（docs/ir.md「版」）
+		// 版 0.6: 呼び出し先、reads / effects の要素、引数を持つ exception / effect / read、repeatable（plugins/language/docs/ir.md「版」）
 		{"callee op", "Callee", `{"kind":"op","op":"a.f"}`, true},
 		{"callee read", "Callee", `{"kind":"read","read":"a.byId"}`, true},
 		{"callee effect named", "Callee", `{"kind":"effect","effect":{"kind":"named","effect":"a.add"}}`, true},
@@ -268,7 +268,7 @@ func TestNegative(t *testing.T) {
 		{"namespace config with plugins", "NamespaceConfig", `{"index":1,"language":"go","base":"go","out":"gen","dir":"gen","transpilers":["go"],"options":{},"seams":{},"plugins":[]}`, false},
 		{"bind", "Bind", `{"namespace":"browser","state":"db","target":{"namespace":"server","deep":true},"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, true},
 		{"bind deep string", "Bind", `{"namespace":"browser","state":"db","target":{"namespace":"server","deep":"true"},"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
-		// プラグインのプロトコル（docs/plugin-protocol.md「要求と応答」「起動」）。
+		// プラグインのプロトコル（plugins/language/docs/plugin-protocol.md「要求と応答」「起動」）。
 		{"plugin error protocol", "PluginError", `{"error":{"code":"protocol","message":"m"}}`, true},
 		{"plugin error unsupported", "PluginError", `{"error":{"code":"unsupported","message":"m"}}`, true},
 		{"plugin error other code", "PluginError", `{"error":{"code":"crash","message":"m"}}`, false},
@@ -276,7 +276,7 @@ func TestNegative(t *testing.T) {
 		{"emit response", "TranspilerResult", `{"files":[{"path":"a/b.go","content":"x"}],"warnings":[{"at":"a.b","message":"m"}]}`, true},
 		{"emit response with errors", "TranspilerResult", `{"files":[],"warnings":[],"errors":[{"code":"CLI-1","at":"a.b","message":"m"}]}`, true},
 		{"emit response missing warnings", "TranspilerResult", `{"files":[]}`, false},
-		// emit の要求と応答は、出力ごと、トランスパイラごとの並び（docs/plugin-protocol.md「emit」）
+		// emit の要求と応答は、出力ごと、トランスパイラごとの並び（plugins/language/docs/plugin-protocol.md「emit」）
 		{"emit batch response", "EmitResponse", `{"outputs":[{"results":[{"files":[],"warnings":[]},{"files":[],"warnings":[],"errors":[{"code":"X-1","at":"a.b","message":"m"}]}]},{"results":[]}]}`, true},
 		{"emit batch response empty", "EmitResponse", `{"outputs":[]}`, true},
 		{"emit batch response old shape", "EmitResponse", `{"files":[],"warnings":[]}`, false},
@@ -334,12 +334,12 @@ func TestNegativeMutations(t *testing.T) {
 		{"program with other version", func() any { p := program(); p["version"] = "0.1"; return p }},
 		{"program with extra key", func() any { p := program(); p["extra"] = 1; return p }},
 		{"program binds null", func() any { p := program(); p["binds"] = nil; return p }},
-		// null は出さない（docs/ir.md「JSON」、決定 D503）: void の returns と、葉の body は、キーごと省く
+		// null は出さない（plugins/language/docs/ir.md「JSON」、決定 D503）: void の returns と、葉の body は、キーごと省く
 		{"op returns null", func() any { p := program(); firstDecl(p, "op")["returns"] = nil; return p }},
 		{"op body null", func() any { p := program(); firstDecl(p, "op")["body"] = nil; return p }},
 		{"op body as string", func() any { p := program(); firstDecl(p, "op")["body"] = "leaf"; return p }},
 		{"op without signature", func() any { p := program(); delete(firstDecl(p, "op"), "signature"); return p }},
-		// フィールドの既定値は版 0.5 でなくした（docs/ir.md「版」）: default は知らないキー
+		// フィールドの既定値は版 0.5 でなくした（plugins/language/docs/ir.md「版」）: default は知らないキー
 		{"model field with default", func() any {
 			p := program()
 			firstDecl(p, "model")["fields"].([]any)[0].(map[string]any)["default"] = map[string]any{"kind": "int", "value": 1}
@@ -378,7 +378,7 @@ func TestNegativeMutations(t *testing.T) {
 			return w
 		}},
 		{"view namespaces as array", func() any { w := view(); w["namespaces"] = []any{}; return w }},
-		// namespaces の値は、その名前空間を出力する単位ごとの設定の列（docs/ir.md「その名前空間から見た IR」）
+		// namespaces の値は、その名前空間を出力する単位ごとの設定の列（plugins/language/docs/ir.md「その名前空間から見た IR」）
 		{"view namespaces value as object", func() any {
 			w := view()
 			w["namespaces"] = map[string]any{"browser": w["config"]}
@@ -457,7 +457,7 @@ func TestSchemaMatchesGo(t *testing.T) {
 				t.Errorf("Op zero value: returns=%v body=%v, want null", obj["returns"], obj["body"])
 			}
 		}
-		// ir の空の列は [] で出る（docs/ir.md「JSON」）。required の列のフィールドは null ではなく配列。
+		// ir の空の列は [] で出る（plugins/language/docs/ir.md「JSON」）。required の列のフィールドは null ではなく配列。
 		// plugin の型は MarshalJSON を持たず、nil の列を plugin.Run が [] に直すので、ここでは見ない。
 		if rt.PkgPath() == typeOf[ir.Program]().PkgPath() {
 			for k, val := range obj {

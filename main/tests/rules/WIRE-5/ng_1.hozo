@@ -1,4 +1,4 @@
-// WIRE-5（docs/check.md「配線」。文法で閉じる）: 呼び出しの引数に呼び出しは書けない（A 正規形）
+// WIRE-5（main/docs/check.md「配線」。文法で閉じる）: 呼び出しの引数に呼び出しは書けない（A 正規形）
 namespace a {
   model M { id: string; }
   fn v(): M;

@@ -22,7 +22,7 @@ func TestIsMap(t *testing.T) {
 	}
 }
 
-// 対応表の形（docs/plugin-protocol.md「テストの対応表」）。
+// 対応表の形（plugins/language/docs/plugin-protocol.md「テストの対応表」）。
 func TestParse(t *testing.T) {
 	files := map[string]bool{"gen/x/xtest/leaves.go": true, "gen/x/xtest/classify.go": true}
 	const path = "gen/x/xtest/hozo-tests.go.json"

@@ -86,7 +86,7 @@ namespace hozo.flows {
   @prd.business.flow
   @adr.decided(hozo.decisions.Decision400.D475, hozo.decisions.Decision700.D744)
   export fn writeSpec(workspace: hozo.operation.Workspace, at: hozo.operation.Cursor, in: hozo.compiler.EmitInput): Written {
-    // 1. 文面を書く。打っている間に、誤りを得る（名前の候補と、機械的な直しは、まだ、ない: docs/lsp.md「段階 4 の後」）
+    // 1. 文面を書く。打っている間に、誤りを得る（名前の候補と、機械的な直しは、まだ、ない: main/docs/lsp.md「段階 4 の後」）
     val found = hozo.operation.diagnose(workspace);
     // 2. 文面の中を移る。名前から、宣言、説明へ（参照へ移るのは、まだ、ない）
     val place = hozo.operation.locate(workspace, at);

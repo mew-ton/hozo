@@ -4,7 +4,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkRel4 は REL-4（docs/check.md「throws」）。計算の手順 0 で、配線の Op.throws に relations が書かれていれば
+// checkRel4 は REL-4（main/docs/check.md「throws」）。計算の手順 0 で、配線の Op.throws に relations が書かれていれば
 // 計算した rel と比べ、prevents なのに prevented でない、keeps なのに kept でない組を示す。
 // 目的語は常に `effects`（その op のすべての効果。s.F）。関係を付けた throws は、その op の高さでの、例外の宣言の上書きで
 // （同「状態に触れるもの」の「節に書く要素」）、呼ぶ先の言った向きを変えたとき、広げた範囲に、例外の前に起きる効果が
@@ -30,7 +30,7 @@ func checkRel4(o *ir.Op, s *sigState, r *reporter) {
 	}
 }
 
-// checkThrows は REL-2（docs/check.md「throws」）。Signature は計算済み。
+// checkThrows は REL-2（main/docs/check.md「throws」）。Signature は計算済み。
 func checkThrows(ix *index, c *computer, r *reporter) {
 	for _, o := range ix.ops {
 		checkRel2(o, r)

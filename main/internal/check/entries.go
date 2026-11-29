@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、入口ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）: 入口の op から、流れを辿って、
+// このファイルは、入口ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）: 入口の op から、流れを辿って、
 // 例外の出どころと、そこへ、差し替えで入らせる方法と、受ける道を、求める。言語には、依らない: 差し替えを、その言語で、
 // できるかは、プラグインが決める。見るのは、View が持つもの（program、config、files、namespaces）だけ。
 
@@ -339,7 +339,7 @@ func (w *entryWalker) op(caller *entryFrame, u entryUnit, fqn string, call *ir.C
 	w.layer(fr, w.layers(u, o), 0, c, map[string]bool{})
 }
 
-// boundary は、別の名前空間から呼んだ op o の、境界の出どころ: o に付いたデコレータの outer throws（docs/grammar.md「decorator の宣言」）。
+// boundary は、別の名前空間から呼んだ op o の、境界の出どころ: o に付いたデコレータの outer throws（main/docs/grammar.md「decorator の宣言」）。
 // 差し替える相手は、その op（流れの端として、にせものにできる言語では、そのにせものが、投げる）。
 func (w *entryWalker) boundary(caller *entryFrame, u entryUnit, o *ir.Op, c entryCond) {
 	for i := range o.Decorators {

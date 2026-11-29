@@ -121,7 +121,7 @@ func ours(t *testing.T, views []*ir.View) []*ir.View {
 	return out
 }
 
-// request は、hozoc が go-sqlite に送る emit の要求（docs/plugin-protocol.md「emit」）。
+// request は、hozoc が go-sqlite に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
 func request(view *ir.View) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: TranspilerName, View: view}
 }
@@ -376,7 +376,7 @@ func basePlugin(t *testing.T) string {
 }
 
 // baseFiles は、views のすべての出力の、基底 go のファイル（パス → 内容）。基底のプラグインを、hozoc と同じ約束
-// （標準入力に要求、標準出力に応答。docs/plugin-protocol.md「起動」）で、View ごとに起動する。
+// （標準入力に要求、標準出力に応答。plugins/language/docs/plugin-protocol.md「起動」）で、View ごとに起動する。
 func baseFiles(t *testing.T, root string, views []*ir.View) map[string]string {
 	t.Helper()
 	bin := basePlugin(t)
@@ -435,7 +435,7 @@ func vet(t *testing.T, root, name string, files map[string]string) {
 }
 
 // noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO-8 を返す設定。
-// docs/plugin-go.md「診断」）。
+// plugins/go/docs/plugin-go.md「診断」）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {
 		options := ir.TranspilerOptions{}

@@ -1,4 +1,4 @@
-// LIT-1（docs/types.md「診断」）: 64 ビット符号付きの範囲の端と、ナノ秒で収まる duration
+// LIT-1（main/docs/types.md「診断」）: 64 ビット符号付きの範囲の端と、ナノ秒で収まる duration
 namespace a {
   model M { id: string; }
   decorator fn between(min: int, max: int);

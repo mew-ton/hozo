@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md「decorator の宣言」の CoreMark）: 核の印 @repeatable / @entry / @hint は、デコレータの宣言の直前にだけ書け、
+// SYNTAX（main/docs/grammar.md「decorator の宣言」の CoreMark）: 核の印 @repeatable / @entry / @hint は、デコレータの宣言の直前にだけ書け、
 // 引数を取らず、同じ印は一度まで。別名の形には付けられない。@entry は、decorator fn にだけ。なくした @external は、新しい書き方を示す
 namespace a {
   model M { id: string; }

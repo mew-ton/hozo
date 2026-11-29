@@ -9,7 +9,7 @@ import (
 )
 
 // このファイルは、入力の model のフィールドの読み方（plugins/go-http/spec/go-http.hozo の Requirement.Output の「入力の読み方」）。読み解くのは、語彙のプラグインと同じ
-// ライブラリ plugins/http/httpvocab（docs/plugin-http.md「対象」）で、ここは、その結果を、出力を作る形に写すだけ。
+// ライブラリ plugins/http/httpvocab（plugins/http/docs/plugin-http.md「対象」）で、ここは、その結果を、出力を作る形に写すだけ。
 // input は、デコレータの引数（と、フィールドの名前）だけを運び、出力は、そこからだけ作る（docs/requirements.md「出力を推論しない」）。
 
 // inBody は、通信の上の場所の、本文。

@@ -15,7 +15,7 @@ import (
 
 // このファイルは go-ratelimit の中身。規則の持ち主は ../../README.md「サンプルの中のプラグイン」の「出力の規則」。
 // 基底の形（置き場、Seams のメソッドの名前と形、零値、型の置き場）は、公開の SDK plugins/go/golang で求める。基底の応答は見ない
-// （docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+// （plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 
 // TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（マニフェストの [[transpiler]] の name）。
 const TranspilerName = "go-ratelimit"
@@ -106,7 +106,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
-			// 基底のオプション module がない。報告するのは基底（GO-8。docs/plugin-go.md「診断」）で、ここは何も出さない
+			// 基底のオプション module がない。報告するのは基底（GO-8。plugins/go/docs/plugin-go.md「診断」）で、ここは何も出さない
 			return &plugin.TranspilerResult{}, nil
 		}
 		return nil, fmt.Errorf("emit: 名前空間 %s の出力先 %q の import パスを求められない: %w", view.Viewer, view.Config.Dir, err)

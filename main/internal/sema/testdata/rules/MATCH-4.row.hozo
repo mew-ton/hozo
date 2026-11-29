@@ -1,4 +1,4 @@
-// MATCH-4（docs/check.md「行の遷移」の「呼ぶ側」、docs/types.md「アームの中の対象の型」）: アームの中の対象を、行の引数を
+// MATCH-4（main/docs/check.md「行の遷移」の「呼ぶ側」、main/docs/types.md「アームの中の対象の型」）: アームの中の対象を、行の引数を
 // 絞り込んだ効果に渡したが、アームが受けるケースが、引数の型のケースに収まらない
 namespace a {
   model Order { id: string; }

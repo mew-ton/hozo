@@ -1,4 +1,4 @@
-// BIND-5（docs/check.md「bind」）: 型が違えば別の位置に当たる
+// BIND-5（main/docs/check.md「bind」）: 型が違えば別の位置に当たる
 namespace a {
   scalar Token extends string;
   scalar Locale extends string;

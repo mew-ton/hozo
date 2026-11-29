@@ -1,4 +1,4 @@
-// UNION-1: アームと参照の混在、例外と効果の混在、アーム名の重複（docs/check.md「名前空間」）
+// UNION-1: アームと参照の混在、例外と効果の混在、アーム名の重複（main/docs/check.md「名前空間」）
 namespace a {
   model M { id: string; }
   exception E;

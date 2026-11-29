@@ -42,7 +42,7 @@ func NamedEffects(fqns ...string) []EffectRef {
 }
 
 // ReadState は reads の要素 r が読む基底の状態の FQN: 名前で書いた要素なら read の宣言の State、直に書いた要素なら
-// その State（docs/check.md「節に書く要素」）。宣言がなければ ""。
+// その State（main/docs/check.md「節に書く要素」）。宣言がなければ ""。
 func (p *Program) ReadState(r ReadRef) string {
 	switch x := r.(type) {
 	case DirectRead:
@@ -56,7 +56,7 @@ func (p *Program) ReadState(r ReadRef) string {
 }
 
 // ReadStates は要素ごとの [Program.ReadState] を同じ順に並べ、重複を最初の出現に寄せたもの（宣言のない要素は飛ばす）。
-// op が直に読む状態（docs/check.md「デコレータが運ぶ reads と effects」）は p.ReadStates(o.DirectReads())。
+// op が直に読む状態（main/docs/check.md「デコレータが運ぶ reads と effects」）は p.ReadStates(o.DirectReads())。
 func (p *Program) ReadStates(rs []ReadRef) []string {
 	var out []string
 	seen := map[string]bool{}
@@ -70,7 +70,7 @@ func (p *Program) ReadStates(rs []ReadRef) []string {
 }
 
 // EffectWrites は効果 e が書き込む基底の状態の FQN: 名前で書いた要素なら effect の宣言の Writes、直に書いた要素なら
-// その State（docs/check.md「節に書く要素」）。宣言がなければ nil。
+// その State（main/docs/check.md「節に書く要素」）。宣言がなければ nil。
 func (p *Program) EffectWrites(e EffectRef) []string {
 	switch x := e.(type) {
 	case DirectEffect:

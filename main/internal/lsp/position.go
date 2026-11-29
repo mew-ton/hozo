@@ -8,7 +8,7 @@ import (
 )
 
 // encoding は位置のエンコーディング（main/spec/lsp.hozo の Requirement.Transport: `general.positionEncodings` に `utf-8` があれば
-// utf-8、なければ utf-16）。docs/ir.md の Pos はコードポイントで数えるので、どちらにも変換が要る。
+// utf-8、なければ utf-16）。plugins/language/docs/ir.md の Pos はコードポイントで数えるので、どちらにも変換が要る。
 type encoding string
 
 const (

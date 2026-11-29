@@ -30,7 +30,7 @@
 warning（コードは `PLUGIN`）は二つ: フローも、要求もない（`plugins/go-design/spec/go-design.hozo` の `Requirement.Targets`）。どこからも指されていない要求（同 `Requirement.Designs`）。
 
 - error が一つでもあれば、ファイルも warning も返さない。
-- 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。上の診断は、GODESIGN-7 のほかは、そのときも返す。warning も、返す。
-- 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`docs/plugin-protocol.md`「起動」）。
+- 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。上の診断は、GODESIGN-7 のほかは、そのときも返す。warning も、返す。
+- 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
 この節の細部は、決定 D661 が決めた。

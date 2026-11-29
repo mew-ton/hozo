@@ -1,4 +1,4 @@
-// DEC-11（docs/types.md「デコレータの引数」、docs/grammar.md「デコレータの適用」）: 宣言が残りの引数を持てば、ほかの Param の
+// DEC-11（main/docs/types.md「デコレータの引数」、main/docs/grammar.md「デコレータの適用」）: 宣言が残りの引数を持てば、ほかの Param の
 // 数を超えて位置で渡した値は、書いた順に、残りの引数の値になる。0 個でもよい。名前付きのデコレータの固定した引数も同じ
 namespace a {
   state s: list<string>;

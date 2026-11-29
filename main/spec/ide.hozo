@@ -156,7 +156,7 @@ namespace hozo.operation {
   export fn harness(in: Workspace): HarnessStatus;
 
   /**
-   * 言語の手引きを引く: 文法、検査の規則、書き方の指針（AI の「言語を知る」）。持ち主は docs/ の文書で、配るだけ。
+   * 言語の手引きを引く: 文法、検査の規則、書き方の指針（AI の「言語を知る」）。持ち主は、設計文書（docs/README.md「文書の置き場」）で、配るだけ。
    *
    * @param topic 引くもの
    */

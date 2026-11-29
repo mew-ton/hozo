@@ -1,4 +1,4 @@
-// TYPE-8: match のアームの型がそろわない（docs/types.md「診断」）
+// TYPE-8: match のアームの型がそろわない（main/docs/types.md「診断」）
 namespace a {
   model M { id: string; }
   model N { name: string; }

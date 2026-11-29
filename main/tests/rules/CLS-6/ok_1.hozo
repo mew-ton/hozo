@@ -1,4 +1,4 @@
-// CLS-6（docs/types.md「絞り込める型」「型で決まる絞り込み」）: 対象の型に渡せる型（T? を T に、string を scalar に、同じ型に、
+// CLS-6（main/docs/types.md「絞り込める型」「型で決まる絞り込み」）: 対象の型に渡せる型（T? を T に、string を scalar に、同じ型に、
 // 絞り込まれた型に）か、対象の union のアームの型（optional を外した型が union でもよい）
 namespace a {
   model M { id: string; }

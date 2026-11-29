@@ -4,7 +4,7 @@
 namespace hozo.diagnostics {
   /** トランスパイラ go-http が返す診断（plugins/go-http/spec/go-http.hozo） */
   classify GoHttp of never {
-    // docs/plugin-go-http.md「診断」が説明する規則
+    // plugins/go-http/docs/plugin-go-http.md「診断」が説明する規則
 
     /**
      * GOHTTP-9: `[emit.options.go-http]` に、知らないキーか、型の違う値がある。位置なし
@@ -25,7 +25,7 @@ namespace hozo.diagnostics {
     GOHTTP_11;
 
     /**
-     * GOHTTP-16: 経路の op の結果の型が、省略可能な配列か、省略可能な、インデックスの model（`T[]?`、`Attrs?`。docs/plugin-go-http.md「対象」）。位置は op
+     * GOHTTP-16: 経路の op の結果の型が、省略可能な配列か、省略可能な、インデックスの model（`T[]?`、`Attrs?`。plugins/go-http/docs/plugin-go-http.md「対象」）。位置は op
      */
     @severity(Severity.Error)
     GOHTTP_16;
@@ -47,7 +47,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-1: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -56,7 +56,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-2: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -65,7 +65,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-3: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -74,7 +74,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-4: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -83,7 +83,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-5: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -92,7 +92,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-6: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -101,7 +101,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-7: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -110,7 +110,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-8: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -119,7 +119,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-12: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -128,7 +128,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-13: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -137,7 +137,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-14: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -146,7 +146,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-15: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -155,7 +155,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-17: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -164,7 +164,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-18: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -173,7 +173,7 @@ namespace hozo.diagnostics {
     /**
      * GOHTTP-19: 欠番（GOHTTP-1〜GOHTTP-8、GOHTTP-12〜GOHTTP-15、GOHTTP-17〜GOHTTP-19 を、まとめて、なくした）。`go-http` が返していた、`http` の語彙の使い方の検査のうち、言語に依らないもの。語彙のプラグイン `http` に移した（決定 D410）ときになくなった。行き先（HTTP-1〜HTTP-15）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-http.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)

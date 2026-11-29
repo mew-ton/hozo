@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `db`（`docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/db/`）が持つ、`db` の語彙の、**言語にも、保存先の製品にも依らない決まり**: どの状態が表で、どのフィールドが列か（「対象」「表」「キーと参照」）、`read` と効果のデコレータが、宣言の何と合っていなければならないか（「read」「効果」「列と引数の型」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/db/dbvocab`（`docs/packages.md`「`plugins/db/dbvocab`（外へ出す）」）で、このプラグインと、`db` の語彙を SQLite と Go に出す `go-sqlite` が、同じものを使う。
+語彙のプラグイン `db`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/db/`）が持つ、`db` の語彙の、**言語にも、保存先の製品にも依らない決まり**: どの状態が表で、どのフィールドが列か（「対象」「表」「キーと参照」）、`read` と効果のデコレータが、宣言の何と合っていなければならないか（「read」「効果」「列と引数の型」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/db/dbvocab`（`docs/packages.md`「`plugins/db/dbvocab`（外へ出す）」）で、このプラグインと、`db` の語彙を SQLite と Go に出す `go-sqlite` が、同じものを使う。
 
 ほかのことの持ち主（決定 D817）:
 
@@ -17,17 +17,17 @@
 仕様の、すべての名前空間（出力の単位がない名前空間も、含む。決定 D429）を、一つずつ見る。以下、見ている名前空間を N とする。
 
 - **表の状態**は、N に宣言した、`@db.table` の付いた状態。
-- **`read` と効果**は、N に宣言したもののうち、`db` のデコレータの付いたもの。`read` の `reads` の状態も、効果の宛先の状態も、N の状態（`docs/check.md`「read の宛先」「効果の宛先」）。付いていない `read` と効果は、見ない（中身は、人が書く）。
+- **`read` と効果**は、N に宣言したもののうち、`db` のデコレータの付いたもの。`read` の `reads` の状態も、効果の宛先の状態も、N の状態（`main/docs/check.md`「read の宛先」「効果の宛先」）。付いていない `read` と効果は、見ない（中身は、人が書く）。
 - **`@db.transaction`**（op に付ける）は、このプラグインは、確かめない: op の中身を決めないデコレータで、書いたものどうしの整合が、ない。どこまでがトランザクションに入るかは、語彙を出すトランスパイラが決める（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）。
 - **しまい方のデコレータ**（`@db.text` など）は、このプラグインは、確かめない（「しまい方」）。
 - 表の model でない model のフィールドに付いた `@db.key`、`@db.unique`、`@db.ref` は、読まない（確かめない）。
-- `db` のデコレータを、付けられない宣言に付けたとき（`@db.find` を op に、など）は、hozoc が先に DEC-1 を返す（`docs/check.md`「デコレータ」）。
+- `db` のデコレータを、付けられない宣言に付けたとき（`@db.find` を op に、など）は、hozoc が先に DEC-1 を返す（`main/docs/check.md`「デコレータ」）。
 
 この節の細部は、決定 D714 が決めた。
 
 ## 表
 
-- 表の状態ごとに、表一つ。**表の model** M は、状態の要素の型（`State.element`。`@db.table state orders: list<type.Order>;` なら `type.Order`）で、列は、M のフィールド（フィールドごとに列一つ。名前は、フィールドの名前）。要素の型が、model でないか、インデックスの model（フィールドを持たない。`docs/types.md`「インデックスの model」）なら DB-1。
+- 表の状態ごとに、表一つ。**表の model** M は、状態の要素の型（`State.element`。`@db.table state orders: list<type.Order>;` なら `type.Order`）で、列は、M のフィールド（フィールドごとに列一つ。名前は、フィールドの名前）。要素の型が、model でないか、インデックスの model（フィールドを持たない。`main/docs/types.md`「インデックスの model」）なら DB-1。
 - 表の状態の形は `list` だけ。`nullable` と `single` の状態に `@db.table` が付いていれば DB-2（一行だけの表の形を、まだ決めていない）。
 - 列が、値を持たなくてよいかは、フィールドの型の `?`（`plugins/db/spec/db.hozo`「表と、しまい方」）。
 
@@ -71,8 +71,8 @@
   1. 条件の列が、M の `@db.key` のフィールドを**すべて**含む（M が `@db.key` を一つ以上持つとき）。
   2. 条件の列が、`@db.unique` のフィールドを一つ以上含む。
   3. `@db.latest` が付いている（条件に合う行のうち、いちばん新しい一行に決まる。条件がなくてもよい）。
-- **`@db.where` のリテラル**は、列のフィールドの型（scalar は元の核の型。省略可能は外して見る）に渡せなければならない（`docs/types.md`「互換」の 10: 整数のリテラルは `float` にも渡せる）。型が `datetime`、`date`、`time`、`duration`、`array`、model の列には、渡せるリテラルがない。
-- 列は引数の名前なので、仕様の予約語（`docs/grammar.md`「予約語」）と同じ名前のフィールドの列は、引数の条件にできない（フィールドの名前には予約語を書けるが、引数の名前には書けない）。その列で引くなら、フィールドの名前を変えるか、その `read` を人が書く。`@db.where` と `@db.latest` の `column` は文字列なので、名指しできる。`@db.delete` の効果の引数も同じ。
+- **`@db.where` のリテラル**は、列のフィールドの型（scalar は元の核の型。省略可能は外して見る）に渡せなければならない（`main/docs/types.md`「互換」の 10: 整数のリテラルは `float` にも渡せる）。型が `datetime`、`date`、`time`、`duration`、`array`、model の列には、渡せるリテラルがない。
+- 列は引数の名前なので、仕様の予約語（`main/docs/grammar.md`「予約語」）と同じ名前のフィールドの列は、引数の条件にできない（フィールドの名前には予約語を書けるが、引数の名前には書けない）。その列で引くなら、フィールドの名前を変えるか、その `read` を人が書く。`@db.where` と `@db.latest` の `column` は文字列なので、名指しできる。`@db.delete` の効果の引数も同じ。
 
 ## 効果
 
@@ -80,7 +80,7 @@
 
 | デコレータ | 効果の宛先（合わなければ DB-7） | 引数 |
 |---|---|---|
-| `@db.insert` | `T.post` | M の行一つ（引数は一つで、型は M そのものか、M を分類のケースで絞り込んだ型 `M on C.K`: 行の引数。`docs/check.md`「行の遷移」の「行と、行の分類」）。そうでなければ DB-5 |
+| `@db.insert` | `T.post` | M の行一つ（引数は一つで、型は M そのものか、M を分類のケースで絞り込んだ型 `M on C.K`: 行の引数。`main/docs/check.md`「行の遷移」の「行と、行の分類」）。そうでなければ DB-5 |
 | `@db.update` | `T.put` | M の行一つ（同じ）。M は `@db.key` を一つ以上と、キーでない列を一つ以上持つ（DB-10: 書き換える行を選べないか、書き換えるものがない） |
 | `@db.delete` | `T.delete` | **条件**: 引数ごとに、その名前の列が、引数の値と同じ（「read」と同じ決まり。名前のフィールドがなければ DB-4、型は「列と引数の型」）。引数は一つ以上（DB-16） |
 
@@ -88,7 +88,7 @@
 - 効果は、三つのうち、高々一つを持つ（二つ以上なら DB-8）。
 - **未決: 引数のない `@db.delete`**。「引数がなければ、すべての行」は、`@db.list` では決めたが、消す方では決めていない（書き忘れた引数が、表を空にする）。決まるまで DB-16。
 - **`@db.conflict(E)`** は、`@db.insert` か `@db.update` と一緒に付ける（`plugins/db/spec/db.hozo`「read と効果」）。どちらも持たない効果に付いていれば DB-18。E は、その効果の `throws` にあり、引数を持たない例外（どちらかが違えば DB-19）。
-- **`@db.update` は、行の遷移（`Effect.row`。`docs/check.md`「行の遷移」）の後のケースが、行の引数の型の言う、前のケースの並びにないとき、付けられない**（DB-17）: `effect fn start(order: Order on Stage.Accepted): effects orders.put as Stage.InProduction;` に渡る行は、`Accepted` にあると分かっている行。`@db.update` は、その行を、そのまま書く（`plugins/db/spec/db.hozo`「read と効果」）ので、書いた後の行も `Accepted` のままで、宣言した `InProduction` にならない。行を `InProduction` にする書き方（どの列を、何に変えるか）は、宣言から決まらないので、その効果は、人が書く。付けられるのは、行の引数を、その分類で絞り込んでいない形（`effect fn forceShip(order: Order): effects orders.put as Stage.Shipped;`）、後のケースが、前のケースの並びにある形、`as else` の形。
+- **`@db.update` は、行の遷移（`Effect.row`。`main/docs/check.md`「行の遷移」）の後のケースが、行の引数の型の言う、前のケースの並びにないとき、付けられない**（DB-17）: `effect fn start(order: Order on Stage.Accepted): effects orders.put as Stage.InProduction;` に渡る行は、`Accepted` にあると分かっている行。`@db.update` は、その行を、そのまま書く（`plugins/db/spec/db.hozo`「read と効果」）ので、書いた後の行も `Accepted` のままで、宣言した `InProduction` にならない。行を `InProduction` にする書き方（どの列を、何に変えるか）は、宣言から決まらないので、その効果は、人が書く。付けられるのは、行の引数を、その分類で絞り込んでいない形（`effect fn forceShip(order: Order): effects orders.put as Stage.Shipped;`）、後のケースが、前のケースの並びにある形、`as else` の形。
 - **`@db.delete` は、行の遷移を持つ効果に、付けられない**: 行の遷移を持つ効果は、行を引数に取る（STATE-7）。`@db.delete` の引数は、列の条件で、行の引数の名前の列は、ない（DB-4）。**未決: 行を受け取る `@db.delete`**（キーが、引数の行と同じ行を消す）。決まるまで、今の規則のまま。
 
 この節の細部は、決定 D623 が決めた。
@@ -101,20 +101,20 @@
 
 条件に合う行（引数に値がないときを含む）の持ち主は、`plugins/db/spec/db.hozo` の `Storage.Match`。
 
-- 「等しい」は `docs/types.md`「等しい」。scalar は名前で比べる（`type.Token` の列に `string` の引数は渡せない）。
+- 「等しい」は `main/docs/types.md`「等しい」。scalar は名前で比べる（`type.Token` の列に `string` の引数は渡せない）。
 - 今、列にできる union は `T?` だけ（アームを持つ union の列を、しまえるトランスパイラは、ない。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` の GOSQL-3）。
 - この規則は、書いたものの整合の検査で、出力を変えない（条件の出し方は、トランスパイラの仕様: `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Conditions`）。
 
 ## 診断
 
-`read` の応答の `errors` で返す（`docs/plugin-protocol.md`「read」）。順は、名前空間の IR の順。一つの名前空間の中は、表の状態（宣言順）、`@db.ref`（表の model の順、フィールドの順）、`read`（宣言順）、効果（宣言順）。同じ診断（ID、位置、メッセージが同じ）は、一度だけ。warning は、返さない。
+`read` の応答の `errors` で返す（`plugins/language/docs/plugin-protocol.md`「read」）。順は、名前空間の IR の順。一つの名前空間の中は、表の状態（宣言順）、`@db.ref`（表の model の順、フィールドの順）、`read`（宣言順）、効果（宣言順）。同じ診断（ID、位置、メッセージが同じ）は、一度だけ。warning は、返さない。
 
 この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/db.hozo` の分類 `hozo.diagnostics.Db` のケース。
 
 - **どの診断も、書いたものの整合の検査**: デコレータと宣言が食い違っていれば、error にする（`docs/requirements.md`「出力を推論しない」）。
 - **一つの食い違いを、重ねて報告しない**: 表にならなかった状態（DB-1 か DB-2 を返した）を `reads` の状態か宛先にする `read` と効果に、DB-3 は出さない。DB-8、DB-12、DB-13 を返した宣言と、宛先が分類の遷移の効果（DB-7）は、ほかの検査をしない（デコレータが何を言っているのかが、決まらない）。DB-18 を返した効果も、同じ。条件の列がフィールドになかった（DB-4）`@db.find` に、DB-9 は出さない（一行に決まるかどうかを、言えない）。一つの `read` が同じ列を三度名指ししていても、DB-14 は、列ごとに一つ。
-- **メッセージの型は、言語の綴り**（`docs/grammar.md`「型」。絞り込んだ型は `T on C.K`）。
-- **DB-* は、`go-sqlite` の診断（GOSQL-*）のうち、言語にも保存先にも依らないものを、移したもの。** 番号の対応は `docs/plugin-go-sqlite.md`「診断」の「欠番」。
-- 仕様が、検査の前提を欠くとき（要求に `spec` がない）は、診断にせず、異常終了する（`Crashed`。`docs/plugin-protocol.md`「起動」）。
+- **メッセージの型は、言語の綴り**（`main/docs/grammar.md`「型」。絞り込んだ型は `T on C.K`）。
+- **DB-* は、`go-sqlite` の診断（GOSQL-*）のうち、言語にも保存先にも依らないものを、移したもの。** 番号の対応は `plugins/go-sqlite/docs/plugin-go-sqlite.md`「診断」の「欠番」。
+- 仕様が、検査の前提を欠くとき（要求に `spec` がない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
 この節の細部は、決定 D713、D715 が決めた。

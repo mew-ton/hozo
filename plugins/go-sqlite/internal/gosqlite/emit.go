@@ -12,7 +12,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断のコード（docs/plugin-go-sqlite.md「診断」）。欠番（語彙のプラグイン db に移した 19 個と、GOSQL-5、GOSQL-14、GOSQL-18、GOSQL-19、
+// 診断のコード（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）。欠番（語彙のプラグイン db に移した 19 個と、GOSQL-5、GOSQL-14、GOSQL-18、GOSQL-19、
 // GOSQL-21、GOSQL-23）は、使い回さない。
 const (
 	codeSQLColumn      = "GOSQL-3"  // どのしまい方でも列にできない型のフィールドがある
@@ -61,8 +61,8 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 		e.errorf(codeSQLOption, "", "%d 番目の [[emit]] の [emit.options.go-sqlite] に、知らないキー %s がある（go-sqlite にオプションはない）", int(view.Config.Index), key)
 	}
 
-	// db の語彙の、書いたものの整合の検査（DB-*。docs/plugin-db.md「診断」）は、語彙のプラグイン db が、先に断る。その検査を
-	// 通っていない仕様を受け取ったら、診断にせず、誤りで終わる（docs/plugin-go-sqlite.md「診断」）
+	// db の語彙の、書いたものの整合の検査（DB-*。plugins/db/docs/plugin-db.md「診断」）は、語彙のプラグイン db が、先に断る。その検査を
+	// 通っていない仕様を受け取ったら、診断にせず、誤りで終わる（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）
 	e.vocab = dbvocab.ReadNamespace(e.p, view.Viewer)
 	if errs := e.vocab.Errors; len(errs) > 0 {
 		return nil, fmt.Errorf("emit: db の語彙の検査（%s）を通っていない仕様を受け取った: %s", errs[0].Code, errs[0].Message)
@@ -93,7 +93,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
-			// 基底のオプション module がない。報告するのは基底（GO-8。docs/plugin-go.md「診断」）で、ここは何も出さない
+			// 基底のオプション module がない。報告するのは基底（GO-8。plugins/go/docs/plugin-go.md「診断」）で、ここは何も出さない
 			return &plugin.TranspilerResult{}, nil
 		}
 		return nil, fmt.Errorf("emit: 名前空間 %s の出力先 %q の import パスを求められない: %w", view.Viewer, view.Config.Dir, err)

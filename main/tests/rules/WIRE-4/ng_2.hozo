@@ -1,4 +1,4 @@
-// WIRE-4（docs/check.md「配線」）: 引数と同じ名前を束縛
+// WIRE-4（main/docs/check.md「配線」）: 引数と同じ名前を束縛
 namespace a {
   model M { id: string; }
   fn value(): M;

@@ -1,4 +1,4 @@
-// DEC-28（docs/check.md「デコレータ」）: 本体のある decorator fn が、包んだ関数の引数を持たない（なくした書き方 proceed() も、ここで断る）
+// DEC-28（main/docs/check.md「デコレータ」）: 本体のある decorator fn が、包んだ関数の引数を持たない（なくした書き方 proceed() も、ここで断る）
 namespace a {
   fn record();
   decorator fn audited() {                 // ERROR: DEC-28

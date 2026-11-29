@@ -1,4 +1,4 @@
-// MATCH-4: アームの中で対象は絞り込まれた型になる（docs/check.md「classify / match」）
+// MATCH-4: アームの中で対象は絞り込まれた型になる（main/docs/check.md「classify / match」）
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

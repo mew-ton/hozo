@@ -1,4 +1,4 @@
-// WIRE-11（docs/check.md「値の入れ物」の「値を入れる文」の 2。決定 D549）: 同じ disjoint の、別のアームが集める val には、
+// WIRE-11（main/docs/check.md「値の入れ物」の「値を入れる文」の 2。決定 D549）: 同じ disjoint の、別のアームが集める val には、
 // 入れられない
 namespace a {
   model M { id: string; }

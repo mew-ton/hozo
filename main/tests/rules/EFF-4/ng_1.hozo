@@ -1,4 +1,4 @@
-// EFF-4（docs/check.md「状態と効果」「節に書く要素」。warning）: 配線の op が、effects の節に、計算した分にない効果を書いた。
+// EFF-4（main/docs/check.md「状態と効果」「節に書く要素」。warning）: 配線の op が、effects の節に、計算した分にない効果を書いた。
 // 作られる本体は、節に書いただけの効果を、行わない。効果ごとに一つ。位置は op
 namespace a {
   model Mail { to: string; }

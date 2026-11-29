@@ -1,4 +1,4 @@
-// DEC-19（docs/check.md「デコレータ」）: next() を、書けない所に書いた: 引数を書いた。for か disjoint の中
+// DEC-19（main/docs/check.md「デコレータ」）: next() を、書けない所に書いた: 引数を書いた。for か disjoint の中
 namespace a {
   fn notify(id: string);
   fn ids(): string[];

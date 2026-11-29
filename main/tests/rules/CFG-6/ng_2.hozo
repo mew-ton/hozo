@@ -1,4 +1,4 @@
-// CFG-6（docs/config.md「診断」）: フィールドに付いたデコレータも対象
+// CFG-6（main/docs/config.md「診断」）: フィールドに付いたデコレータも対象
 namespace a {
   decorator legacy for field, op;
   model M {

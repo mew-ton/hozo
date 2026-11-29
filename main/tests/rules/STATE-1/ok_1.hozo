@@ -1,4 +1,4 @@
-// STATE-1（docs/check.md「状態と効果」「状態の形」の表）: list と nullable には post / put / delete、single には put
+// STATE-1（main/docs/check.md「状態と効果」「状態の形」の表）: list と nullable には post / put / delete、single には put
 namespace a {
   state s: single<string>;
   state l: list<string>;

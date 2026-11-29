@@ -58,7 +58,7 @@ func TestRunEcho(t *testing.T) {
 	if !reflect.DeepEqual(resp, req) {
 		t.Errorf("resp = %+v, want %+v", resp, req)
 	}
-	// docs/plugin-protocol.md「起動」: 標準エラーは各行の先頭に [<プラグイン名>] を付けて流す
+	// plugins/language/docs/plugin-protocol.md「起動」: 標準エラーは各行の先頭に [<プラグイン名>] を付けて流す
 	if got, want := stderr.String(), "[echo] line one\n[echo] line two\n"; got != want {
 		t.Errorf("stderr = %q, want %q", got, want)
 	}
@@ -79,7 +79,7 @@ type probeResp struct {
 	MRand uint64            `json:"mrand"`
 }
 
-// docs/plugin-protocol.md「起動」の、渡さないものの表: プラグインは、ファイルを開けず、環境変数も、引数も、作業ディレクトリも
+// plugins/language/docs/plugin-protocol.md「起動」の、渡さないものの表: プラグインは、ファイルを開けず、環境変数も、引数も、作業ディレクトリも
 // 見えず、ネットワークに、つなげない・待ち受けられない。
 func TestRunSandbox(t *testing.T) {
 	t.Setenv("HOZO_TEST_SECRET", "s3cret")
@@ -167,7 +167,7 @@ func (w lineSignal) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// docs/plugin-protocol.md「起動」: プラグインは、待ち受けられない。Go の WASI のランタイムは、プログラムの中だけの、にせものの
+// plugins/language/docs/plugin-protocol.md「起動」: プラグインは、待ち受けられない。Go の WASI のランタイムは、プログラムの中だけの、にせものの
 // ネットワークを持つので、プラグインの側では、待ち受けに「成功」しうる。外から、そのアドレスに、つなげないことを確かめる。
 func TestRunSandboxListen(t *testing.T) {
 	// 空いているアドレスを、一つ決める
@@ -204,7 +204,7 @@ func TestRunSandboxListen(t *testing.T) {
 	}
 }
 
-// docs/plugin-protocol.md「起動」: 同じ WASM に、同じ要求を渡せば、同じ答えが返る（時計と乱数は、決まった値）。
+// plugins/language/docs/plugin-protocol.md「起動」: 同じ WASM に、同じ要求を渡せば、同じ答えが返る（時計と乱数は、決まった値）。
 func TestRunSameAnswer(t *testing.T) {
 	req := echoReq{Mode: "probe", Addr: "127.0.0.1:9"}
 	var answers [3]json.RawMessage
@@ -227,7 +227,7 @@ func TestRunSameAnswer(t *testing.T) {
 	}
 }
 
-// docs/plugin-protocol.md「起動」: 動いているプラグインを、途中で、止められる。止めたとき、Run は、Context の誤りを返す。
+// plugins/language/docs/plugin-protocol.md「起動」: 動いているプラグインを、途中で、止められる。止めたとき、Run は、Context の誤りを返す。
 func TestRunStop(t *testing.T) {
 	for _, mode := range []string{"spin", "sleep"} {
 		t.Run(mode, func(t *testing.T) {
@@ -265,7 +265,7 @@ func TestRunStop(t *testing.T) {
 	}
 }
 
-// docs/plugin-protocol.md「起動」の終了コードの表。
+// plugins/language/docs/plugin-protocol.md「起動」の終了コードの表。
 func TestRunExitCodes(t *testing.T) {
 	cases := []struct {
 		mode  string
@@ -348,7 +348,7 @@ func TestRunWrongShape(t *testing.T) {
 	}
 }
 
-// docs/plugin-protocol.md「起動」: wasm のファイルがない、WASM として読めない、は hozo.compiler.Crashed。
+// plugins/language/docs/plugin-protocol.md「起動」: wasm のファイルがない、WASM として読めない、は hozo.compiler.Crashed。
 func TestRunCannotStart(t *testing.T) {
 	root := t.TempDir()
 	notWasm := filepath.Join(root, "not.wasm")
@@ -367,7 +367,7 @@ func TestRunCannotStart(t *testing.T) {
 	}
 }
 
-// docs/plugin-protocol.md「起動」: 機械の言葉に直したものは、言った置き場の下の wasm/（途中で止められる形は wasm-stoppable/）に
+// plugins/language/docs/plugin-protocol.md「起動」: 機械の言葉に直したものは、言った置き場の下の wasm/（途中で止められる形は wasm-stoppable/）に
 // 置く。置き場を作れなければ、覚えずに動く。
 func TestRunCacheDir(t *testing.T) {
 	dir := t.TempDir()
@@ -437,7 +437,7 @@ func dirSize(t *testing.T, path string) int64 {
 	return n
 }
 
-// docs/plugin-protocol.md「起動」の、置き場の大きさの上限: 上限を超えたら、最後に使った時刻の古いものから、wasm/ と
+// plugins/language/docs/plugin-protocol.md「起動」の、置き場の大きさの上限: 上限を超えたら、最後に使った時刻の古いものから、wasm/ と
 // wasm-stoppable/ をまたいで消え、上限の内に戻る。その実行が使ったものは、上限を超えたままでも、消えない。上限の内なら、
 // 何も消えない。
 func TestRunCacheLimit(t *testing.T) {

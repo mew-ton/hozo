@@ -1,4 +1,4 @@
-// WIRE-6（docs/check.md「配線」）: 既定の閾値 5 を超える（ng_2.toml は max_bindings を書かない）
+// WIRE-6（main/docs/check.md「配線」）: 既定の閾値 5 を超える（ng_2.toml は max_bindings を書かない）
 namespace a {
   fn v(): string;
   fn use(a: string, b: string, c: string, d: string, e: string, f: string);

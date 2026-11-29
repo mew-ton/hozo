@@ -12,7 +12,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/syntax"
 )
 
-// TestParseAllHozo は、コーパス（docs/testing.md「コーパス」）とプラグインの語彙（docs/vocab.md）の
+// TestParseAllHozo は、コーパス（docs/testing.md「コーパス」）とプラグインの語彙（main/docs/vocab.md）の
 // すべての .hozo が構文エラーなしに解析できることを確かめる。
 func TestParseAllHozo(t *testing.T) {
 	var files []string

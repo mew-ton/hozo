@@ -1,4 +1,4 @@
-// DEC-13（docs/check.md「デコレータ」、docs/grammar.md「decorator の宣言」）: @repeatable の印を持つデコレータは、一つの宣言に
+// DEC-13（main/docs/check.md「デコレータ」、main/docs/grammar.md「decorator の宣言」）: @repeatable の印を持つデコレータは、一つの宣言に
 // 何度でも付けられる（別名を通しても）。標準の語彙の db.where も同じ
 namespace a {
   model M { @db.text id: string; @db.text kind: string; }

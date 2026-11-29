@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md「配線」「exception / effect / read」「予約語」）: else のアーム、ケースの並びの区切り ","。
+// SYNTAX（main/docs/grammar.md「配線」「exception / effect / read」「予約語」）: else のアーム、ケースの並びの区切り ","。
 // condition は予約語ではないので、名前に使える（宣言の頭でだけ、なくした書き方として見分ける）
 namespace a {
   model M { id: string; condition: string; }

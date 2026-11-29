@@ -1,4 +1,4 @@
-// Package validvocab は、語彙 valid（plugins/valid/spec/valid.hozo）の、言語に依らない読み解き（docs/plugin-valid.md）。
+// Package validvocab は、語彙 valid（plugins/valid/spec/valid.hozo）の、言語に依らない読み解き（plugins/valid/docs/plugin-valid.md）。
 //
 // 仕様（ir.Program）から、scalar と、model のフィールドに付いた標準の制約を読み、書いたものの整合の検査（VALID-*。同「診断」）を返す。
 // 値一つを制約で確かめる関数（CheckLiteral。同「値一つを確かめる」）も、ここに置く。読むのは、仕様だけ: 単位にも、言語にも、依らない。
@@ -23,7 +23,7 @@ import (
 // Namespace は、この語彙の名前空間（マニフェストの [read] の namespaces。plugins/valid/hozo-plugin.toml）。
 const Namespace = "valid"
 
-// 標準の制約（デコレータの FQN。docs/plugin-valid.md「対象」）。
+// 標準の制約（デコレータの FQN。plugins/valid/docs/plugin-valid.md「対象」）。
 const (
 	Min     = "valid.min"
 	Max     = "valid.max"
@@ -32,7 +32,7 @@ const (
 	Format  = "valid.format"
 )
 
-// 診断の ID（docs/plugin-valid.md「診断」）。
+// 診断の ID（plugins/valid/docs/plugin-valid.md「診断」）。
 const (
 	CodeTarget   = "VALID-1" // 制約が、付けた先に合わない
 	CodeArgument = "VALID-2" // 制約の引数が、足りないか、先に合わない
@@ -40,7 +40,7 @@ const (
 	CodeFormat   = "VALID-4" // format の name が、四つの形式のどれでもない
 )
 
-// NameCount は、配列のフィールドに付けた length の、違反の名前（docs/plugin-valid.md「制約」。ほかの違反の名前は、デコレータの名前）。
+// NameCount は、配列のフィールドに付けた length の、違反の名前（plugins/valid/docs/plugin-valid.md「制約」。ほかの違反の名前は、デコレータの名前）。
 const NameCount = "count"
 
 // standard は valid の標準の制約。
@@ -72,7 +72,7 @@ func knownFormat(name string) bool {
 	return false
 }
 
-// Constraint は、scalar かフィールドに付いた、valid の標準の制約一つを、読んだもの（docs/plugin-valid.md「制約」の表の一行）。
+// Constraint は、scalar かフィールドに付いた、valid の標準の制約一つを、読んだもの（plugins/valid/docs/plugin-valid.md「制約」の表の一行）。
 type Constraint struct {
 	// Decorator は、デコレータの FQN（valid.min）。Name は、違反の名前（min。配列のフィールドに付けた length は count）。
 	Decorator, Name string
@@ -94,10 +94,10 @@ type Constraint struct {
 	Count bool
 }
 
-// Problem は、制約の使い方の誤り一つ（docs/plugin-valid.md「診断」）: 診断の ID と、メッセージ。
+// Problem は、制約の使い方の誤り一つ（plugins/valid/docs/plugin-valid.md「診断」）: 診断の ID と、メッセージ。
 type Problem struct{ Code, Message string }
 
-// CoreOf は、型 t の元の型（docs/plugin-valid.md「制約」: scalar ならその継承を辿った核の型）。核の型を元に持たなければ false。
+// CoreOf は、型 t の元の型（plugins/valid/docs/plugin-valid.md「制約」: scalar ならその継承を辿った核の型）。核の型を元に持たなければ false。
 func CoreOf(p *ir.Program, t ir.Type) (ir.CoreName, bool) {
 	for depth := 0; depth < 64 && p != nil; depth++ {
 		switch x := t.(type) {
@@ -134,7 +134,7 @@ func unwrap(t ir.Type) ir.Type {
 }
 
 // Scalar は、scalar s に付いた標準の制約（書かれた順）と、使い方の誤り。誤りのある制約は、cons に入らない。
-// 標準でない valid の制約は、読まない（docs/plugin-valid.md「対象」）。
+// 標準でない valid の制約は、読まない（plugins/valid/docs/plugin-valid.md「対象」）。
 func Scalar(p *ir.Program, s *ir.Scalar) (cons []Constraint, problems []Problem) {
 	core, ok := CoreOf(p, s.Base)
 	subject := "scalar " + s.Name
@@ -155,7 +155,7 @@ func Scalar(p *ir.Program, s *ir.Scalar) (cons []Constraint, problems []Problem)
 
 // Field は、model m のフィールド f に付いた標準の制約（書かれた順）と、使い方の誤り。誤りのある制約は、cons に入らない。
 // 配列のフィールドに付けた length は、要素の数に掛かる（Count が true で、Name は count）。
-// 標準でない valid の制約は、読まない（docs/plugin-valid.md「対象」）。
+// 標準でない valid の制約は、読まない（plugins/valid/docs/plugin-valid.md「対象」）。
 func Field(p *ir.Program, m *ir.Model, f *ir.Field) (cons []Constraint, problems []Problem) {
 	subject := fmt.Sprintf("model %s のフィールド %s", m.Name, f.Name)
 	value := unwrap(f.Type)
@@ -196,7 +196,7 @@ func Field(p *ir.Program, m *ir.Model, f *ir.Field) (cons []Constraint, problems
 
 // parse は、適用 app（valid の標準の制約）を読む。core は付いた先の元の型で、coreOK が false なら、付いた先は核の型を元に
 // 持たない（model、union など）。subject は、メッセージに書く、付いた先（「scalar type.Email」）。
-// docs/plugin-valid.md「制約」に合わなければ、その誤りを返す。
+// plugins/valid/docs/plugin-valid.md「制約」に合わなければ、その誤りを返す。
 func parse(app *ir.Application, core ir.CoreName, coreOK bool, subject string) (Constraint, *Problem) {
 	c := Constraint{Decorator: app.Decorator, Name: short(app.Decorator), Core: core}
 	at := "@" + app.Decorator
@@ -295,7 +295,7 @@ func parse(app *ir.Application, core ir.CoreName, coreOK bool, subject string) (
 }
 
 // Check は、仕様 p の、すべての名前空間の scalar と model のフィールドに付いた標準の制約を読み解いた診断（VALID-*。
-// docs/plugin-valid.md「診断」）。順は、名前空間の IR の順、その中は、宣言順、フィールドの順、制約の書かれた順。
+// plugins/valid/docs/plugin-valid.md「診断」）。順は、名前空間の IR の順、その中は、宣言順、フィールドの順、制約の書かれた順。
 // 位置は、制約の付いた scalar か、フィールドを持つ model の FQN。同じ診断は、一度だけ。
 func Check(p *ir.Program) []plugin.Diagnostic {
 	if p == nil {

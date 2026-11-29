@@ -1,4 +1,4 @@
-// REL-1（docs/check.md「throws」）: 節を分けても各例外は一度だけ
+// REL-1（main/docs/check.md「throws」）: 節を分けても各例外は一度だけ
 namespace a {
   exception E;
   exception F;

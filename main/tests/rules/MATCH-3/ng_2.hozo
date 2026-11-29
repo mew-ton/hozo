@@ -1,4 +1,4 @@
-// MATCH-3（docs/grammar.md「配線」の ArmBody。文法で閉じる）: アームの本体に match、const、複数の文は書けない。
+// MATCH-3（main/docs/grammar.md「配線」の ArmBody。文法で閉じる）: アームの本体に match、const、複数の文は書けない。
 // throw の後ろは例外の名前一つと、その引数（Atom）。引数に呼び出しは書けない
 namespace a {
   model M { id: string; }

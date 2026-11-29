@@ -2,7 +2,7 @@ package ir
 
 // このファイルは、配線（文、式、呼び出し、match）を、辿る関数と、読む補助。
 
-// WalkStatements は、文を、辿る順に、fn に渡す（docs/check.md「Sig(O, v)」の手順 0）: 書いた順で、中のブロックにも入る。
+// WalkStatements は、文を、辿る順に、fn に渡す（main/docs/check.md「Sig(O, v)」の手順 0）: 書いた順で、中のブロックにも入る。
 // for は、文そのものの後に、ブロックの文を上から。disjoint は、文そのものの後に、アームを書いた順に、アームの中の文を上から。
 // try は、文そのものの後に、try のブロックの文、catch のブロックの文の順。
 func WalkStatements(stmts []Statement, fn func(st Statement)) {
@@ -42,7 +42,7 @@ func StatementExpr(st Statement) (expr Expr, ok bool) {
 	return nil, false
 }
 
-// DirectEffectParam は、直に呼ぶ組み込みの効果の、値を取る操作の引数名（docs/ir.md「配線」の Call の args）。
+// DirectEffectParam は、直に呼ぶ組み込みの効果の、値を取る操作の引数名（plugins/language/docs/ir.md「配線」の Call の args）。
 const DirectEffectParam = "value"
 
 // CalledOp は呼び出し先が op なら、その FQN。read か効果の呼び出し（と、解決できなかった呼び出し）なら ""。

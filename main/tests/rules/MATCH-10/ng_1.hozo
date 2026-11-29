@@ -1,4 +1,4 @@
-// MATCH-10（docs/check.md「分類」の「例外の分類」）: try のブロックが投げうる例外に、分類のどのケースにも当たらないものがある
+// MATCH-10（main/docs/check.md「分類」の「例外の分類」）: try のブロックが投げうる例外に、分類のどのケースにも当たらないものがある
 namespace a {
   exception Failed;
   exception Broken;

@@ -15,11 +15,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、http の語彙の、書いたものの整合の検査（docs/plugin-http.md「診断」の HTTP-1〜HTTP-19）の統合テスト
+// このファイルは、http の語彙の、書いたものの整合の検査（plugins/http/docs/plugin-http.md「診断」の HTTP-1〜HTTP-19）の統合テスト
 // （docs/testing.md「プラグインの統合テスト」の `plugins/http/httpvocab`）。
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
-// （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
+// （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。返した順）。
 
 // loadSpec は、入力 name（testdata/<name>/ の .hozo）を、単位のないプロジェクトとして解析して、hozoc が語彙のプラグインに渡すのと同じ
@@ -75,7 +75,7 @@ func TestDiagnosticCodes(t *testing.T) {
 	}
 }
 
-// TestDiagnostics は docs/plugin-http.md「診断」の HTTP-1〜HTTP-19: 診断のコード・位置・メッセージがゴールデンと同じこと。
+// TestDiagnostics は plugins/http/docs/plugin-http.md「診断」の HTTP-1〜HTTP-19: 診断のコード・位置・メッセージがゴールデンと同じこと。
 // 同じ仕様から、同じ診断を返すこと（決定性）も確かめる。
 func TestDiagnostics(t *testing.T) {
 	for _, fx := range diagnosticFixtures {

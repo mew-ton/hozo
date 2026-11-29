@@ -1,4 +1,4 @@
-// DEC-16（docs/check.md「デコレータ」）: catches の例外が、そこまでの E にない（吸収する相手がない。warning）
+// DEC-16（main/docs/check.md「デコレータ」）: catches の例外が、そこまでの E にない（吸収する相手がない。warning）
 namespace a {
   exception E;
   decorator fn recoverE(): catches E recovers;

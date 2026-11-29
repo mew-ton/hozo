@@ -1,5 +1,5 @@
 // 入力 flows の出力を動かす（plugins/go-design の TestBehavior が、基底 go と go-design の出力を書いたモジュールのルートに置いて
-// 走らせる）。確かめること（docs/plugin-go-design.md）:
+// 走らせる）。確かめること（plugins/go-design/docs/plugin-go-design.md）:
 //
 //   - hozo.godesign.Requirement.FlowPort: すべてのフローのケースを持つ型を RunFlows に渡せば、通る。テストの名前は、フローの FQN。走らせる側は、
 //     Given、フロー、Then の順に呼ぶ。フローには、ケースの引数が、そのまま渡り、Then には、フローが返した値が渡る。Given と Then が

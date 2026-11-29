@@ -324,7 +324,7 @@ func loadCorpus(t *testing.T, root string) *project.Project {
 }
 
 // warnFile は corpusWithWarning が足すファイル。corpusWithWarning の写しには、ほかに診断がない（error も warning もない）ので、診断の発行と check との一致を空でない集合で
-// 確かめるために、意図した warning を一つ持たせる: 効果を持たない op の prevents effects（REL-2。docs/check.md「throws」）。
+// 確かめるために、意図した warning を一つ持たせる: 効果を持たない op の prevents effects（REL-2。main/docs/check.md「throws」）。
 const warnFile = `// main/internal/lsp のテストが足すファイル: 意図した warning（REL-2）を一つ出す
 namespace server {
   /** 手が空いている */
@@ -443,7 +443,7 @@ func codes(diags []protocol.Diagnostic) []string {
 }
 
 // useVocabularies は、root のプロジェクトが、語彙のプラグインの語彙を読めるようにする: 語彙を配るだけのプラグインを
-// root/plugins に置き、設定に [hozo].vocabularies を書く（docs/vocab.md「読み込み」。設定のないプロジェクトは、語彙を読まない）。
+// root/plugins に置き、設定に [hozo].vocabularies を書く（main/docs/vocab.md「読み込み」。設定のないプロジェクトは、語彙を読まない）。
 func useVocabularies(t *testing.T, root string) {
 	t.Helper()
 	vocabtest.Install(t, filepath.Join(root, "plugins"), vocabtest.Names...)

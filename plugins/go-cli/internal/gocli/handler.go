@@ -1,9 +1,9 @@
-// Package gocli は、コマンドラインのトランスパイラ go-cli の中身（docs/plugin-go-cli.md）。
+// Package gocli は、コマンドラインのトランスパイラ go-cli の中身（plugins/go-cli/docs/plugin-go-cli.md）。
 //
 // Handler が sdk.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、`<Dir(U, N)>/cli/cli.go`
 // （パッケージ cli）を作る: `@cli.command` の付いた op ごとにサブコマンドを一つ持つ Main。N のパッケージの置き場と名前は公開の SDK
 // plugins/go/golang で、どの型が `Validate` を持つかは plugins/go-valid/govalid で求める（基底と go-valid の出力は見ない。
-// docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。語彙の使い方の誤りは、診断（CLI-*）で返す。
+// plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。語彙の使い方の誤りは、診断（CLI-*）で返す。
 package gocli
 
 import (

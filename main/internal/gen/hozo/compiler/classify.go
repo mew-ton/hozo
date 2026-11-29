@@ -9,7 +9,7 @@ import (
 )
 
 // OutputsSync は生成したファイルが、今の仕様と設定から生成し直したものと一致しているか。書き出しの三つの変化（追加、書き換え、削除）は、
-// この分類の遷移 syncOutputs 一つにする（一つの効果が変えるのは、一つの状態の一つの変化: docs/check.md「効果の宛先」）
+// この分類の遷移 syncOutputs 一つにする（一つの効果が変えるのは、一つの状態の一つの変化: main/docs/check.md「効果の宛先」）
 type OutputsSync = inner.OutputsSync
 
 const (

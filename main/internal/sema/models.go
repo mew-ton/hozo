@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// modelJob は model の本体を仕上げる仕事（docs/types.md「継承した model」）。宣言した model と、その場で書いた model
+// modelJob は model の本体を仕上げる仕事（main/docs/types.md「継承した model」）。宣言した model と、その場で書いた model
 // （ユニオンのアーム、例外の値）のどちらにも一つずつある。すべての宣言とデコレータの適用が下りてから
 // （finalizeModels）行う: 元の model のフィールドを、デコレータごと写すため。
 type modelJob struct {
@@ -41,7 +41,7 @@ func (a *analyzer) addModelJob(j *modelJob) {
 	a.bodies = append(a.bodies, j)
 }
 
-// finalizeModels は、継承した model のフィールドを作り（docs/types.md「継承した model」の「フィールド」）、
+// finalizeModels は、継承した model のフィールドを作り（main/docs/types.md「継承した model」の「フィールド」）、
 // 本体に書けるものを確かめる（TYPE-10、TYPE-14、TYPE-15、TYPE-16）。
 func (a *analyzer) finalizeModels() {
 	byName := map[string]*modelJob{}
@@ -58,7 +58,7 @@ func (a *analyzer) finalizeModels() {
 			continue
 		}
 		j.base = byName[r.sym.fqn]
-		// インデックスの model は、元の model になれない（docs/types.md「インデックスの model」）
+		// インデックスの model は、元の model になれない（main/docs/types.md「インデックスの model」）
 		if j.base != nil && j.base.model.Index != nil {
 			a.errorf("TYPE-10", j.extends.Span, "model %s の extends の元 %s は、インデックスの model で、継承できない", j.model.Name, j.base.model.Name)
 			j.base = nil
@@ -157,7 +157,7 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 				_, can := a.changeable(bf.Type, t)
 				switch {
 				case !can:
-					a.errorf("TYPE-15", o.Type.NodeSpan(), "フィールド %s の型 %s を %s には変えられない（変えられるのは、元の型をアームに持つ union に広げるか、元の型を継承した型に差し替えるか。docs/types.md「変えられる型」）", o.Name.Name, typeName(bf.Type), typeName(t))
+					a.errorf("TYPE-15", o.Type.NodeSpan(), "フィールド %s の型 %s を %s には変えられない（変えられるのは、元の型をアームに持つ union に広げるか、元の型を継承した型に差し替えるか。main/docs/types.md「変えられる型」）", o.Name.Name, typeName(bf.Type), typeName(t))
 					bad = true
 				case !ir.TypeEqual(bf.Type, t):
 					f.Type = t
@@ -221,7 +221,7 @@ func (a *analyzer) rejectOverrides(j *modelJob) {
 }
 
 // appendOverrideDecorators は Override に付けたデコレータを、受け継いだものの後ろに書かれた順に足す。
-// 同じデコレータを重ねれば DEC-13（docs/types.md「継承した model」の「受け継ぐもの」）。
+// 同じデコレータを重ねれば DEC-13（main/docs/types.md「継承した model」の「受け継ぐもの」）。
 func (a *analyzer) appendOverrideDecorators(f *ir.Field, o *ast.Override, apps []ir.Application) {
 	inherited := map[string]bool{}
 	for _, app := range f.Decorators {
@@ -258,7 +258,7 @@ func fieldIndex(fields []ir.Field, name string) int {
 	return -1
 }
 
-// changeable は docs/types.md「変えられる型」: 元の型 o を n に変えられるか。widened は、変更が「広げる」（規則 2）を
+// changeable は main/docs/types.md「変えられる型」: 元の型 o を n に変えられるか。widened は、変更が「広げる」（規則 2）を
 // 含むか。
 func (a *analyzer) changeable(o, n ir.Type) (widened, ok bool) {
 	// 1. 等しい
@@ -292,7 +292,7 @@ func (a *analyzer) changeableStrict(o, n ir.Type) (widened, ok bool) {
 	return false, false
 }
 
-// inherits は docs/types.md「継承した model」の「継承している」: x と y が model で、x の元の model を一回以上辿ると
+// inherits は main/docs/types.md「継承した model」の「継承している」: x と y が model で、x の元の model を一回以上辿ると
 // y に着く。または x が scalar で、x の extends を一回以上辿ると y（scalar か核の型）に着く。等しいときは含まない。
 func (a *analyzer) inherits(x, y ir.Type) bool {
 	xr, ok := x.(ir.RefType)

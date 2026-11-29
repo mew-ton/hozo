@@ -1,4 +1,4 @@
-// CFG-14（docs/config.md「診断」）: transpilers の名前のトランスパイラを、入っているどのプラグインも提供していない（ng_1.toml）
+// CFG-14（main/docs/config.md「診断」）: transpilers の名前のトランスパイラを、入っているどのプラグインも提供していない（ng_1.toml）
 namespace a {
   fn f();
 }

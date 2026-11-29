@@ -10,7 +10,7 @@ import (
 // このファイルは、IR の JSON の読み書きの口。中身は、言語の基底の読み書き（パッケージ runtime。plugins/go/spec/go.hozo の
 // Requirement.JSONTables）で、表は、生成した types.go が登録する。ここは、手で書いた JSON の処理を、持たない。
 
-// Marshal は、IR の値 v を、docs/ir.md「JSON」の形の JSON にする。IR の型（と、IR の型を項目に持つ型）は、encoding/json ではなく、
+// Marshal は、IR の値 v を、plugins/language/docs/ir.md「JSON」の形の JSON にする。IR の型（と、IR の型を項目に持つ型）は、encoding/json ではなく、
 // これで書く: union の見分けの印（kind）と、決まった値は、言語の基底の読み書き（パッケージ runtime）が、仕様のとおりに出す。
 func Marshal(v any) ([]byte, error) { return runtime.MarshalJSON(v) }
 
@@ -27,5 +27,5 @@ func MarshalIndent(v any, prefix, indent string) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// Unmarshal は、docs/ir.md「JSON」の形の JSON を、dst（ポインタ）の指す先に読む。IR の型は、encoding/json ではなく、これで読む。
+// Unmarshal は、plugins/language/docs/ir.md「JSON」の形の JSON を、dst（ポインタ）の指す先に読む。IR の型は、encoding/json ではなく、これで読む。
 func Unmarshal(data []byte, dst any) error { return runtime.UnmarshalJSON(data, dst) }

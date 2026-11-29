@@ -14,7 +14,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// ErrCrashed はプラグインの異常終了（例外 hozo.compiler.Crashed。docs/plugin-protocol.md「起動」の「それ以外」の終了コード、
+// ErrCrashed はプラグインの異常終了（例外 hozo.compiler.Crashed。plugins/language/docs/plugin-protocol.md「起動」の「それ以外」の終了コード、
 // WASM の罠、または起動できなかった）。*CrashedError が Unwrap する。
 var ErrCrashed = errors.New("hozo.compiler.Crashed")
 
@@ -62,7 +62,7 @@ const (
 	CodeUnsupported = "unsupported" // MAN-5
 )
 
-// PluginError は終了コード 2 で返った { "error": { "code", "message" } }（docs/plugin-protocol.md「起動」）。
+// PluginError は終了コード 2 で返った { "error": { "code", "message" } }（plugins/language/docs/plugin-protocol.md「起動」）。
 // code は CodeProtocol か CodeUnsupported。ほかの code は MalformedOutputError になる。
 type PluginError struct {
 	Plugin  string
@@ -74,7 +74,7 @@ func (e *PluginError) Error() string {
 	return fmt.Sprintf("プラグイン %s: %s: %s", e.Plugin, e.Code, e.Message)
 }
 
-// Diagnostic はこのエラーの診断。code "protocol" は MAN-2、"unsupported" は MAN-5（docs/plugin-protocol.md「診断」）。
+// Diagnostic はこのエラーの診断。code "protocol" は MAN-2、"unsupported" は MAN-5（plugins/language/docs/plugin-protocol.md「診断」）。
 // file はマニフェストのパス（診断の File）。
 func (e *PluginError) Diagnostic(file string) diag.Diagnostic {
 	code := "MAN-5"
@@ -94,28 +94,28 @@ type errorResponse struct {
 	} `json:"error"`
 }
 
-// Runner はプラグインを起動する側の設定（docs/plugin-protocol.md「起動」）。
+// Runner はプラグインを起動する側の設定（plugins/language/docs/plugin-protocol.md「起動」）。
 type Runner struct {
 	// Stderr はプラグインの標準エラーを流す先。nil なら os.Stderr。各行の先頭に "[<プラグイン名>] " を付ける。
 	Stderr io.Writer
 	// Context は、動いているプラグインを、途中で止める口。nil なら、止めない。止めたとき、Run は、Context の誤りを返す。
 	// 止める口を持つ Context（Done が nil でない）を渡した起動は、途中で止められる形の WASM を使い、その分、遅い
-	// （docs/plugin-protocol.md「起動」）。
+	// （plugins/language/docs/plugin-protocol.md「起動」）。
 	Context context.Context
 	// CacheDir は、WASM を、機械の言葉に直したものを、覚える置き場（HOZO_CACHE_DIR の値）。"" なら、os.UserCacheDir の下の
 	// hozo。どちらも、その下の wasm/ を使う。決められない・作れないときは、覚えずに動く。
 	CacheDir string
 }
 
-// runMu は起動を直列にする（docs/plugin-protocol.md「起動」: 並列には起動しない）。engines と、その中身も、これが守る。
+// runMu は起動を直列にする（plugins/language/docs/plugin-protocol.md「起動」: 並列には起動しない）。engines と、その中身も、これが守る。
 var runMu sync.Mutex
 
 // Run は、WASM のファイル wasm のプラグイン（名前 name）を、サンドボックスの中で一度動かし、req を JSON にして標準入力に渡し、
-// 標準出力の JSON を resp に読む（docs/plugin-protocol.md「起動」）。プラグインに渡すのは、標準入力、標準出力、標準エラーと、
+// 標準出力の JSON を resp に読む（plugins/language/docs/plugin-protocol.md「起動」）。プラグインに渡すのは、標準入力、標準出力、標準エラーと、
 // 決まった値の時計と乱数だけ: ファイル、ネットワーク、環境変数、引数は、渡さない。
 //
 // 終了コードと返すエラー: 0 で JSON が読め、形が合えば nil。0 で JSON でない・形が違えば *MalformedOutputError
-// （形を確かめるのは、resp が *sdk.EmitResponse か *sdk.CoverageResponse のとき。docs/plugin-protocol.md「応答の形」。shape.go）。
+// （形を確かめるのは、resp が *sdk.EmitResponse か *sdk.CoverageResponse のとき。plugins/language/docs/plugin-protocol.md「応答の形」。shape.go）。
 // 2 で { "error": { "code": "protocol" | "unsupported" } } なら *PluginError。2 でそれ以外なら *MalformedOutputError。
 // ほかの終了コードと、WASM の罠と、起動の失敗（ファイルがない、WASM として読めない）は *CrashedError。
 // Context で止めたときは、Context の誤り。

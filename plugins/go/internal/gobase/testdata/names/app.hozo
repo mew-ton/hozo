@@ -1,8 +1,8 @@
 // plugins/go/spec/go.hozo の Requirement.Names の「局所の名前」、「パッケージと import パス」の「import の名前」、「New」の引数の名前を、
 // 当たる名前で確かめる。op はどれも export（出力は、名前空間ごとに一つのパッケージ）。
 
-// 葉の op は reads / effects の節を書けない（docs/check.md「葉の op」）ので、葉が状態に触れることは、運ぶ節を持つデコレータで言う
-// （docs/check.md「デコレータが運ぶ reads と effects」）
+// 葉の op は reads / effects の節を書けない（main/docs/check.md「葉の op」）ので、葉が状態に触れることは、運ぶ節を持つデコレータで言う
+// （main/docs/check.md「デコレータが運ぶ reads と effects」）
 decorator fn reading(...tables: any state): reads tables;
 decorator fn doing(...targets: any effect): effects targets;
 

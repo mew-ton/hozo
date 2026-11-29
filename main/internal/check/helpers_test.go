@@ -89,7 +89,7 @@ func leaf(fqn string, returns ir.Type, params ...ir.OpParam) *ir.Op {
 	return &ir.Op{Name: fqn, Span: sp(fqn), Exported: true, Params: params, Returns: returns}
 }
 
-// internal は o を、export のない op（内部の op。docs/check.md「export」）にする。
+// internal は o を、export のない op（内部の op。main/docs/check.md「export」）にする。
 func internal(o *ir.Op) *ir.Op {
 	o.Exported = false
 	return o
@@ -112,7 +112,7 @@ func throws(exceptions []string, rels ...ir.Relation) ir.ThrowsClause {
 	return ir.ThrowsClause{Exceptions: exceptions, Relations: rels}
 }
 
-// prevents は `prevents effects`。目的語は常にその op のすべての効果（docs/ir.md「decorator」の Relation）。
+// prevents は `prevents effects`。目的語は常にその op のすべての効果（plugins/language/docs/ir.md「decorator」の Relation）。
 func prevents() ir.Relation { return ir.Relation{Kind: ir.Prevents} }
 
 // keeps は `keeps effects`。
@@ -232,7 +232,7 @@ func cfgFor(nss ...string) *config.Config {
 }
 
 // allFiles は Program の宣言のファイル（Span.File）のすべてを、ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に
-// 並べて返す（in を省いた単位の Files。docs/ir.md「その名前空間から見た IR」の View.files）。
+// 並べて返す（in を省いた単位の Files。plugins/language/docs/ir.md「その名前空間から見た IR」の View.files）。
 func allFiles(p *ir.Program) []string {
 	seen := map[string]bool{}
 	var user, vocab []string
@@ -278,7 +278,7 @@ func viewsOf(p *ir.Program, cfg *config.Config) map[string]*ir.View {
 	return out
 }
 
-// httpVocab は http の語彙の最小の写し（docs/vocab.md）。post と get は、入口（@entry）で、fn の外で ServerError と NetworkError が起きる（outer throws）。
+// httpVocab は http の語彙の最小の写し（main/docs/vocab.md）。post と get は、入口（@entry）で、fn の外で ServerError と NetworkError が起きる（outer throws）。
 func httpVocab() ir.Namespace {
 	post := decorator("http.post", ir.Param{Name: "path", Type: ir.TypeParam{Types: []ir.Type{ir.String()}}})
 	post.Entry = true

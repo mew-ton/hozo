@@ -1,4 +1,4 @@
-// 予約語はフィールド名を書く位置では使える（docs/grammar.md「識別子」の FieldName / Path、「予約語」、「決めたこと」）:
+// 予約語はフィールド名を書く位置では使える（main/docs/grammar.md「識別子」の FieldName / Path、「予約語」、「決めたこと」）:
 // model のフィールド、その場で書く model、override の後ろの名前、レコードリテラルのキー、値のパスの二つ目以降。
 // `{ "op": "foo" }` のようなオブジェクトを返す API を書けるようにするため
 namespace a {
@@ -12,7 +12,7 @@ namespace a {
     decorator: string;
     state: Target;
     match: int;
-    /** 核の型と形の名前（予約語ではない。docs/grammar.md「予約語」）も、ほかの名前と同じに書ける */
+    /** 核の型と形の名前（予約語ではない。main/docs/grammar.md「予約語」）も、ほかの名前と同じに書ける */
     string: string;
     list: string[];
     default: boolean;

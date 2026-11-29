@@ -1,4 +1,4 @@
-// DOC-2（docs/check.md「名前空間」）: 各 @param、各 @throws は一度ずつ
+// DOC-2（main/docs/check.md「名前空間」）: 各 @param、各 @throws は一度ずつ
 namespace a {
   model M { id: string; }
   exception E;

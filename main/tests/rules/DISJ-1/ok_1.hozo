@@ -1,4 +1,4 @@
-// DISJ-1（docs/check.md「disjoint」の「検査」）: 例外を出しうるアームがあっても、別のアームに効果がなければ、通る。効果どうしも、通る
+// DISJ-1（main/docs/check.md「disjoint」の「検査」）: 例外を出しうるアームがあっても、別のアームに効果がなければ、通る。効果どうしも、通る
 namespace a {
   model Order { id: string; }
   model Line { id: string; }

@@ -1,4 +1,4 @@
-// CLS-7（docs/check.md「残りのケース」）: 残りのケース（対象 as else）を書けるのは、型で決まる分類。
+// CLS-7（main/docs/check.md「残りのケース」）: 残りのケース（対象 as else）を書けるのは、型で決まる分類。
 // presence（値の分類、op の分類、対象の状態が一つの状態の分類）と、variant（残りのアームが一つ、二つ以上）
 namespace a {
   model M { id: string; }

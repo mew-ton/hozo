@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは CheckLiteral（docs/plugin-valid.md「値一つを確かめる」）: 値一つを、フィールドの制約で確かめる。
+// このファイルは CheckLiteral（plugins/valid/docs/plugin-valid.md「値一つを確かめる」）: 値一つを、フィールドの制約で確かめる。
 // 値が制約を通るかは、同「制約」の表の「通す値」。
 
 // app は、制約の適用を組み立てる。args は、引数名とリテラルを交互に。
@@ -71,7 +71,7 @@ func TestCheckLiteral(t *testing.T) {
 		}},
 		{"元の scalar には合い、自分の scalar に合わない", constrainedField("f", ir.Ref("type.SmallPage")), num(11),
 			[]Mismatch{{Decorator: "valid.max", Text: "@valid.max(10)", Scalar: "type.SmallPage"}}},
-		// 整数のリテラルは float にも渡せる（docs/types.md「互換」の 10）
+		// 整数のリテラルは float にも渡せる（main/docs/types.md「互換」の 10）
 		{"float に渡した整数", constrainedField("f", ir.Ref("type.Ratio")), num(2),
 			[]Mismatch{{Decorator: "valid.max", Text: "@valid.max(1.0)", Scalar: "type.Ratio"}}},
 		{"float の小数", constrainedField("f", ir.Ref("type.Ratio")), dec(0.5), nil},

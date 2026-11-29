@@ -1,4 +1,4 @@
-// REL-1（docs/check.md「throws」）: デコレータの throws でも同じ
+// REL-1（main/docs/check.md「throws」）: デコレータの throws でも同じ
 namespace a {
   exception E;
   decorator fn d(): throws E throws E;       // ERROR: REL-1

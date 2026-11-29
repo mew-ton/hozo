@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md「配線」の ElseArm）: else のアームは、ケースを名前で並べたアームを一つ以上書いた後ろに、最後に一つだけ
+// SYNTAX（main/docs/grammar.md「配線」の ElseArm）: else のアームは、ケースを名前で並べたアームを一つ以上書いた後ろに、最後に一つだけ
 namespace a {
   model M { id: string; }
   classify K of M { A; B; C; }

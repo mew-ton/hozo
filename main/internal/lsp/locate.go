@@ -109,7 +109,7 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 					if m.Arm != nil {
 						add(m.Arm.Span, sema.Target{Kind: sema.TargetArm, Decl: fqn, Name: m.Arm.Name})
 						if m.Type != nil && m.Type.Body != nil {
-							// その場で書いた model のフィールド（docs/ir.md「正規化」: <ユニオン>.<アーム> の Model）
+							// その場で書いた model のフィールド（plugins/language/docs/ir.md「正規化」: <ユニオン>.<アーム> の Model）
 							inline := fqn + "." + m.Arm.Name
 							for _, f := range m.Type.Body.Fields {
 								add(f.Name.Span, sema.Target{Kind: sema.TargetField, Decl: inline, Name: f.Name.Name})
@@ -142,7 +142,7 @@ func (s *server) declIndex(id source.FileID) []declEntry {
 					params[p.Name.Name] = p.Name.Span
 				}
 				if wp := d.Wrapped; wp != nil {
-					// 包んだ関数の引数（docs/grammar.md「デコレータの本体」）。@param では、指せない（付ける側が書く引数では、ない）
+					// 包んだ関数の引数（main/docs/grammar.md「デコレータの本体」）。@param では、指せない（付ける側が書く引数では、ない）
 					add(wp.Name.Span, sema.Target{Kind: sema.TargetDecoratorParam, Decl: fqn, Name: wp.Name.Name})
 				}
 				docTags(d.Doc, ns, fqn, params, sema.TargetDecoratorParam)
@@ -299,7 +299,7 @@ func (s *server) namespaceAt(id source.FileID, off source.Offset) string {
 }
 
 // namespaceBlock は名前空間 fqn の最初のブロックの名前の位置（main/spec/lsp.hozo の Requirement.Definition の
-// 「名前空間なら、その名前空間の最初のブロックの名前」）。ファイルの順（docs/ir.md「原則」）に探す。
+// 「名前空間なら、その名前空間の最初のブロックの名前」）。ファイルの順（plugins/language/docs/ir.md「原則」）に探す。
 // `namespace a.b { }` は a と a.b のどちらのブロックでもあり、a なら a のセグメントを返す。
 func (s *server) namespaceBlock(fqn string) (source.Span, bool) {
 	var find func(decls []ast.Decl, ns string) (source.Span, bool)
@@ -355,7 +355,7 @@ func namespaceIndex(res *sema.Result) map[string]string {
 }
 
 // resolveDocName はドキュメンテーションコメントの @throws / @see の名前を、名前空間 ns から見て宣言の FQN と
-// 名前の位置にする。修飾なしなら ns の宣言、次にグローバル（docs/resolve.md「手続き」の 1.5 / 1.6）。修飾ありなら
+// 名前の位置にする。修飾なしなら ns の宣言、次にグローバル（main/docs/resolve.md「手続き」の 1.5 / 1.6）。修飾ありなら
 // FQN そのもの、次に ns の下。
 func (s *server) resolveDocName(ns, name string) (string, source.Span, bool) {
 	candidates := []string{joinNS(ns, name), name}

@@ -1,8 +1,8 @@
 // plugins/go/spec/go.hozo の Requirement.Ports の「op の置き場」、Requirement.Ports の「状態の単位」、Requirement.Wiring の「状態の参照」と、「呼び出し」「文」の read・効果・直に呼ぶ組み込みの効果の行を、
 // 一か所ずつ使う。各宣言の上のコメントが、それが確かめる行。op はどれも export（出力は一つのパッケージ）。
 
-// 葉の op は reads / effects の節を書けない（docs/check.md「葉の op」）ので、葉が状態に触れることは、運ぶ節を持つデコレータで言う
-// （docs/check.md「デコレータが運ぶ reads と effects」）
+// 葉の op は reads / effects の節を書けない（main/docs/check.md「葉の op」）ので、葉が状態に触れることは、運ぶ節を持つデコレータで言う
+// （main/docs/check.md「デコレータが運ぶ reads と effects」）
 decorator fn reading(...tables: any state): reads tables;
 decorator fn doing(...targets: any effect): effects targets;
 
@@ -66,7 +66,7 @@ namespace app {
   // どの配線も呼ばない効果も出す
   effect fn removeLine(item: string): effects lines.delete;
 
-  // 読む状態と効果を運ぶデコレータ（docs/check.md「デコレータが運ぶ reads と effects」）
+  // 読む状態と効果を運ぶデコレータ（main/docs/check.md「デコレータが運ぶ reads と effects」）
   decorator fn looks(table: any state): reads table;
   decorator fn does(...targets: any effect): effects targets;
   /** 運ぶ節のないデコレータ。付いた op は純粋でなくなるだけ */
@@ -228,7 +228,7 @@ namespace app {
     return summary();
   }
 
-  // 配線に付いたデコレータが運ぶ reads と effects（docs/check.md「デコレータが運ぶ reads と effects」）: その配線の Reads と Effects の
+  // 配線に付いたデコレータが運ぶ reads と effects（main/docs/check.md「デコレータが運ぶ reads と effects」）: その配線の Reads と Effects の
   // コメントに、本体が行き着くものの後ろに並ぶ（コメントは Op.signature から書く）。出すコードは変わらない: 配線の本体は、
   // 書かれた呼び出しだけで、運ばれたものを起こすのは、デコレータを読むトランスパイラ
   @looks(settings)

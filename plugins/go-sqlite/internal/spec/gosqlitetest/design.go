@@ -29,10 +29,10 @@ type Requirements interface {
 	Output(t *testing.T)
 	// Tables は、要求 hozo.gosqlite.Requirement.Tables: 表。
 	//
-	// - 表の状態ごとに表一つ。名前は状態の名前。どの状態が表の状態で、**表の model** M が何かは `docs/plugin-db.md`「表」（M は、状態の要素の型。表の状態の形は `list` だけ）。M のフィールドごとに列一つで、名前はフィールドの名前、順はフィールドの順。名前はいつも `"…"` で引用する。
+	// - 表の状態ごとに表一つ。名前は状態の名前。どの状態が表の状態で、**表の model** M が何かは `plugins/db/docs/plugin-db.md`「表」（M は、状態の要素の型。表の状態の形は `list` だけ）。M のフィールドごとに列一つで、名前はフィールドの名前、順はフィールドの順。名前はいつも `"…"` で引用する。
 	// - 列の型は、フィールドに付けた、しまい方のデコレータが決める（`Requirement.Storing`）。
 	// - **`NOT NULL` は、フィールドの型が省略可能（`T?`）でない、すべての列に付ける。** 省略可能なフィールドの列は、値がなくてよい（`@db.text nickname: string?`）。フィールドの型に書いてあることなので、別のデコレータは要らない。値がないことの読み書きは`Requirement.Helpers`。
-	// - 制約: `@db.key` は `PRIMARY KEY`、`@db.unique` は `UNIQUE`。`@db.key` の付いたフィールドが二つ以上なら、列には付けず、表の末尾に `PRIMARY KEY ("a", "b")`。`@db.ref(M2)` は、指す先（`docs/plugin-db.md`「キーと参照」が決める、表と列）への `REFERENCES "<表>" ("<列>")`。
+	// - 制約: `@db.key` は `PRIMARY KEY`、`@db.unique` は `UNIQUE`。`@db.key` の付いたフィールドが二つ以上なら、列には付けず、表の末尾に `PRIMARY KEY ("a", "b")`。`@db.ref(M2)` は、指す先（`plugins/db/docs/plugin-db.md`「キーと参照」が決める、表と列）への `REFERENCES "<表>" ("<列>")`。
 	// - 列の定義は `"<名前>" <型>[ NOT NULL][ PRIMARY KEY][ UNIQUE][ REFERENCES …]`。表は、列を二つの空白で字下げして一行ずつ、`,` で区切る。
 	//
 	// ```go
@@ -85,11 +85,11 @@ type Requirements interface {
 	// - しまい方の名前は、語彙が決めた、保存先の製品に依らない種類。SQLite の列の型に写すのは、go-sqlite（ほかの保存先のトランスパイラは、同じ種類を、自分の列の型に写す）。
 	// - **一つのしまい方の中で、型によって変え方が分かれることはない。** `duration` を `@db.int` に入れたのは、Go の値が `int` と同じ 64 ビットの整数で、同じ補助が同じに読み書きできるから。同じしまい方の二つの型が、別の変え方を要るようになったら、型で分けずに、しまい方を足す。
 	// - union（`arms`）と、union を中に持つ `array` / model は、どのしまい方でも列にできない（GOSQL-3。JSON での union の形を、まだ決めていない）。
-	// - **リテラルの型**（`docs/types.md`「リテラルの型」）も、まだ、列にできない。フィールドの型が、リテラルの型そのものなら、どのしまい方にも合わない（GOSQL-17）。リテラルの型のフィールドを持つ model を中に持つ `array` / model は、`@db.json` でも列にできない（GOSQL-34）: 基底の構造体は、そのフィールドの項目を持たないので（`plugins/go/spec/go.hozo` の `Requirement.Types` の「model」）、`encoding/json` が書く JSON に、そのキーが出ない。JSON での形を、まだ決めていない（`docs/open.md`「語彙とプラグイン」）。
-	// - **`unknown`**（`docs/types.md`「型の種類」の「unknown」）の列は、`@db.json` だけ（ほかのしまい方は GOSQL-17）。読んだ値は、`encoding/json` が `any` に読む形（オブジェクトは `map[string]any`、配列は `[]any`、数は `float64`）で、書いたときの Go の型には、戻らない。
+	// - **リテラルの型**（`main/docs/types.md`「リテラルの型」）も、まだ、列にできない。フィールドの型が、リテラルの型そのものなら、どのしまい方にも合わない（GOSQL-17）。リテラルの型のフィールドを持つ model を中に持つ `array` / model は、`@db.json` でも列にできない（GOSQL-34）: 基底の構造体は、そのフィールドの項目を持たないので（`plugins/go/spec/go.hozo` の `Requirement.Types` の「model」）、`encoding/json` が書く JSON に、そのキーが出ない。JSON での形を、まだ決めていない（`docs/open.md`「語彙とプラグイン」）。
+	// - **`unknown`**（`main/docs/types.md`「型の種類」の「unknown」）の列は、`@db.json` だけ（ほかのしまい方は GOSQL-17）。読んだ値は、`encoding/json` が `any` に読む形（オブジェクトは `map[string]any`、配列は `[]any`、数は `float64`）で、書いたときの Go の型には、戻らない。
 	// - `@db.json` の中の値の形（model のフィールド、配列の要素）は、`encoding/json` が、Go の型から決める。その中の model のフィールドに、しまい方のデコレータは要らない（付いていても読まない）。
-	// - 表の model でない model のフィールドに付いた、しまい方のデコレータは、読まない（何も出さず、確かめない）。`@db.key`、`@db.unique`、`@db.ref` も同じ（`docs/plugin-db.md`「対象」）。
-	// - **しまい方は、語彙のプラグイン `db` が確かめない**（`docs/plugin-db.md`「しまい方」）: 設計だけの段階の仕様は、しまい方を、まだ言わない。表を、SQLite に出す go-sqlite が、出す単位の表の model に、求める。
+	// - 表の model でない model のフィールドに付いた、しまい方のデコレータは、読まない（何も出さず、確かめない）。`@db.key`、`@db.unique`、`@db.ref` も同じ（`plugins/db/docs/plugin-db.md`「対象」）。
+	// - **しまい方は、語彙のプラグイン `db` が確かめない**（`plugins/db/docs/plugin-db.md`「しまい方」）: 設計だけの段階の仕様は、しまい方を、まだ言わない。表を、SQLite に出す go-sqlite が、出す単位の表の model に、求める。
 	//
 	// このケースの細部は、決定 D602 が決めた。
 	// 指している設計: なし
@@ -108,10 +108,10 @@ type Requirements interface {
 	// - 基底のメソッドをすべて持つ型には、`var _ <状態>State = <状態>Table{}` を出す。
 	// - **デコレータを付けていない `read` か効果があるとき**、その型は、そのメソッドを持たない。型は `<状態>State` を満たさず、基底の `New` に渡す行がコンパイルできない。人は、この型を自分の型に埋め込み、足りないメソッドを書き足して、その型を `New` に渡す。`var _` は出さない。**warning も出さない**: デコレータを付けないのは、その中身を人が書くと、仕様を書いた人が選んだこと。
 	// - 人が書き足すメソッドは、文を、`db` を直に使わずに `Conn(ctx, db)` を通して実行する（`Requirement.Transaction`）。
-	// - すべて実装した型でも、埋め込んで一つのメソッドを書けば、そのメソッドだけを人のものにできる（条件に合う行だけを書き換える、など）。人が書く効果が、仕様の例外を返すなら、その例外は、効果の `throws` に書いてある（`docs/check.md`「read と効果」）。
+	// - すべて実装した型でも、埋め込んで一つのメソッドを書けば、そのメソッドだけを人のものにできる（条件に合う行だけを書き換える、など）。人が書く効果が、仕様の例外を返すなら、その例外は、効果の `throws` に書いてある（`main/docs/check.md`「read と効果」）。
 	// - 表の状態でない状態の単位と、述語で決まる状態の分類の単位（`<C>State`）の型は、出さない（人が書く）。
 	//
-	// **形で決まるメソッドの中身**（`list`）。状態の宣言の形から決まるもので、デコレータは要らない（形は言語の約束。`docs/check.md`「状態の形」）:
+	// **形で決まるメソッドの中身**（`list`）。状態の宣言の形から決まるもので、デコレータは要らない（形は言語の約束。`main/docs/check.md`「状態の形」）:
 	//
 	// | メソッド | 中身 |
 	// |---|---|
@@ -122,11 +122,11 @@ type Requirements interface {
 	StateTypes(t *testing.T)
 	// Reads は、要求 hozo.gosqlite.Requirement.Reads: read の中身。
 	//
-	// `read` の宣言（`docs/grammar.md`「exception / effect / read」）に `@db.find` か `@db.list` を付ければ、その `read` のメソッドを出す。以下、宣言の `reads` の状態を T、その表の model を M とする。
+	// `read` の宣言（`main/docs/grammar.md`「exception / effect / read」）に `@db.find` か `@db.list` を付ければ、その `read` のメソッドを出す。以下、宣言の `reads` の状態を T、その表の model を M とする。
 	//
 	// 例（そのユーザーの、いちばん新しい注文。まだ注文がなければ、ない）: `@db.find @db.latest("placedAt") read fn latestOrderOf(userId: type.UserId): type.Order? reads orders;`
 	//
-	// 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `docs/plugin-db.md`「read」。どの行を引くか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Find`、`Storage.List`、`Storage.Where`、`Storage.Latest`。このケースが決めるのは、その `read` を、どの SQL にするか。
+	// 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `plugins/db/docs/plugin-db.md`「read」。どの行を引くか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Find`、`Storage.List`、`Storage.Where`、`Storage.Latest`。このケースが決めるのは、その `read` を、どの SQL にするか。
 	//
 	// | デコレータ | 約束 | go-sqlite が足すこと |
 	// |---|---|---|
@@ -136,7 +136,7 @@ type Requirements interface {
 	// | `@db.latest("c")` | `Storage.Latest` | c のしまい方は `@db.datetime` / `@db.date` / `@db.time` / `@db.int` / `@db.float`（GOSQL-27: ほかのしまい方の列は、新しい順に並べられない） |
 	//
 	// - **条件**は、引数（宣言の順）の後ろに、`@db.where`（書いた順）を並べたもの。**どれも満たす行**が合う（`AND`）。
-	// - **`@db.latest("c")` の順**（値が同じ行、値のない行を含む）は、`Storage.Latest` のとおり。`@db.find` に足せば、その順の最初の一行（条件が、`docs/plugin-db.md`「read」の、一行に決まる条件の 1 か 2 も満たしていれば、合う行は一つなので、結果は変わらない）。`@db.latest` のない `@db.list` は、足した順。
+	// - **`@db.latest("c")` の順**（値が同じ行、値のない行を含む）は、`Storage.Latest` のとおり。`@db.find` に足せば、その順の最初の一行（条件が、`plugins/db/docs/plugin-db.md`「read」の、一行に決まる条件の 1 か 2 も満たしていれば、合う行は一つなので、結果は変わらない）。`@db.latest` のない `@db.list` は、足した順。
 	// - **SQL** は、この形。`<条件>` は、条件ごとの `"<列>" IS ?<n>` を ` AND ` でつないだもの（n は 1 からの通し番号）で、条件がなければ `WHERE` ごと書かない。
 	//
 	// | デコレータ | SQL |
@@ -158,7 +158,7 @@ type Requirements interface {
 	// - 例（注文を作る）: `@db.insert effect fn createOrder(order: type.Order): effects orders.post;`
 	// - 例（ログインセッションを消す）: `@db.delete effect fn deleteSession(token: type.Token): effects sessions.delete;`
 	//
-	// 宛先と引数の決まり（どの操作の宛先に付けられるか、引数が何か、効果のデコレータは高々一つ）の持ち主は `docs/plugin-db.md`「効果」。表に何をするか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Insert`、`Storage.Update`、`Storage.Delete`、`Storage.Conflict`。このケースが決めるのは、その効果を、どの SQL にするか。
+	// 宛先と引数の決まり（どの操作の宛先に付けられるか、引数が何か、効果のデコレータは高々一つ）の持ち主は `plugins/db/docs/plugin-db.md`「効果」。表に何をするか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Insert`、`Storage.Update`、`Storage.Delete`、`Storage.Conflict`。このケースが決めるのは、その効果を、どの SQL にするか。
 	//
 	// | デコレータ | 宛先と引数 | SQL |
 	// |---|---|---|
@@ -167,28 +167,28 @@ type Requirements interface {
 	// | `@db.delete` | `T.delete`。引数は条件 | `DELETE FROM "<表>" WHERE <条件>`。消す行は、`Storage.Delete` のとおり |
 	//
 	// - `@db.delete` の条件の値の渡し方は、`read` と同じ（`Requirement.Reads`）。
-	// - **`@db.conflict(E)`**（付けられる効果と、E の決まりは `docs/plugin-db.md`「効果」。決定 D353）: 文が、表の一意の制約（`@db.key` の `PRIMARY KEY` と、`@db.unique` の `UNIQUE`。`Requirement.Tables`）に当たったら、例外 E を返す。当たらなければ、SQL は、デコレータごとの SQL の表のまま。例（ユーザーを登録する。同じ email のユーザーが、もういれば、投げる）: `@db.insert @db.conflict(type.EmailTaken) effect fn createUser(user: type.User): throws type.EmailTaken effects users.post;`
+	// - **`@db.conflict(E)`**（付けられる効果と、E の決まりは `plugins/db/docs/plugin-db.md`「効果」。決定 D353）: 文が、表の一意の制約（`@db.key` の `PRIMARY KEY` と、`@db.unique` の `UNIQUE`。`Requirement.Tables`）に当たったら、例外 E を返す。当たらなければ、SQL は、デコレータごとの SQL の表のまま。例（ユーザーを登録する。同じ email のユーザーが、もういれば、投げる）: `@db.insert @db.conflict(type.EmailTaken) effect fn createUser(user: type.User): throws type.EmailTaken effects users.post;`
 	//   - **一意の違反の見分け方**: 文を実行したエラーの文（`err.Error()`）が、`UNIQUE constraint failed` を含むこと。SQLite そのものが出す文で、`PRIMARY KEY` の違反も、この文で出る。`database/sql` のドライバの型には、依らない（生成したコードは、ドライバを import しない）。ほかの失敗は、今までどおり、そのまま返す。
 	//   - 返すのは、例外の値（`<型>{}`。`plugins/go/spec/go.hozo` の `Requirement.Types` の「exception」）。もとのエラーは、包まない。
 	//
 	// - **`db` のデコレータで中身を作る効果の `throws` は、`@db.conflict` が名指しした例外だけ。** ほかの例外が `throws` にあれば GOSQL-33（go-sqlite は、それを投げるコードを出せない）。
 	// - この語彙で言えないもの（制約ごとに別の例外に写すこと、引数を持つ例外を投げること、条件に合う行だけの書き換え）は、その効果にデコレータを付けず、人が書く。
 	//
-	// **行の遷移を持つ効果**（`Effect.row`。`docs/check.md`「行の遷移」）に `db` のデコレータを付けても、SQL は、デコレータごとの SQL の表のまま変わらない。行のケースは、述語で決まる分類のもので、列とは限らない（どの列がどの値ならどのケースかは、仕様のどこにも書いていない）ので、go-sqlite は、ケースを SQL にできない。
+	// **行の遷移を持つ効果**（`Effect.row`。`main/docs/check.md`「行の遷移」）に `db` のデコレータを付けても、SQL は、デコレータごとの SQL の表のまま変わらない。行のケースは、述語で決まる分類のもので、列とは限らない（どの列がどの値ならどのケースかは、仕様のどこにも書いていない）ので、go-sqlite は、ケースを SQL にできない。
 	//
 	// | デコレータ | SQL がすること | SQL が確かめないこと |
 	// |---|---|---|
 	// | `@db.insert`（`post`） | 引数の行を、そのまま足す | 足した行が、`as` の後のケースにあること。行を作る側（配線と、葉の op）が担う |
 	// | `@db.update`（`put`） | 引数の行のすべての列を、キーが同じ行に書く | 保存してある行が、前のケースにあること（`WHERE` に足すものがない）。書いた後の行が、後のケースにあること |
-	// | `@db.delete`（`delete`） | 付けられない（`docs/plugin-db.md`「効果」） | — |
+	// | `@db.delete`（`delete`） | 付けられない（`plugins/db/docs/plugin-db.md`「効果」） | — |
 	//
-	// - `@db.update` を、行のケースを変える効果に付けられない条件（後のケースが、行の引数の型の言う、前のケースの並びにない）の持ち主は `docs/plugin-db.md`「効果」（DB-17）。
+	// - `@db.update` を、行のケースを変える効果に付けられない条件（後のケースが、行の引数の型の言う、前のケースの並びにない）の持ち主は `plugins/db/docs/plugin-db.md`「効果」（DB-17）。
 	// - 生成するメソッドのコメントは、行の遷移を確かめないことを言う（`Requirement.Comments` の「効果の句」）。確かめないのは、このメソッド。絞り込んだ引数（効果の前のケース）は、基底が、`New` で包んだ単位の入口で確かめる（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「効果の入口の確かめ」）ので、コメントの「（<絞り込んだ引数の表示>、…）は、確かめない。」は、前のケースについては、このメソッドの中のことだけを言う。文を直すかは、決めていない（`docs/open.md`「語彙とプラグイン」）。
 	// 指している設計: なし
 	Effects(t *testing.T)
 	// Conditions は、要求 hozo.gosqlite.Requirement.Conditions: 列と引数の型。
 	//
-	// 引数の型が、列の型に合うかの規則の持ち主は `docs/plugin-db.md`「列と引数の型」（引数の型は、列の型と等しいか、列が `T?` なら `T`）。この規則は、出力を変えない。**条件の SQL は、型によらず、いつも `"c" IS ?n`**（`@db.update` のキーの条件と、`@db.where` の条件も同じ）。SQLite の `IS` は、両辺に値があれば `=` と同じで、両辺が `NULL` のとき真になる。引数に値があるかどうかは、実行時に補助が見る（値のないポインタは `NULL`）。その結果、合う行は、`plugins/db/spec/db.hozo` の `Storage.Match` のとおりになる（値のない行は、SQLite では `NULL`）。
+	// 引数の型が、列の型に合うかの規則の持ち主は `plugins/db/docs/plugin-db.md`「列と引数の型」（引数の型は、列の型と等しいか、列が `T?` なら `T`）。この規則は、出力を変えない。**条件の SQL は、型によらず、いつも `"c" IS ?n`**（`@db.update` のキーの条件と、`@db.where` の条件も同じ）。SQLite の `IS` は、両辺に値があれば `=` と同じで、両辺が `NULL` のとき真になる。引数に値があるかどうかは、実行時に補助が見る（値のないポインタは `NULL`）。その結果、合う行は、`plugins/db/spec/db.hozo` の `Storage.Match` のとおりになる（値のない行は、SQLite では `NULL`）。
 	// 指している設計: なし
 	Conditions(t *testing.T)
 	// Transaction は、要求 hozo.gosqlite.Requirement.Transaction: トランザクション。
@@ -462,7 +462,7 @@ type Requirements interface {
 	// | 継ぎ目のメソッド | `// <メソッド名> は op <FQN> に付いた @db.transaction の継ぎ目: 中身を、一つのトランザクションの中で呼ぶ。中身が失敗すれば、取り消す。` |
 	// | `dbArgs<Model>` / `dbScan<Model>` | `// dbArgs<Model> は <model の FQN> を、表 "<表>" の列の順の値にする。` / `// dbScan<Model> は、表 "<表>" の列の順の値を <model の FQN> に読む。`（表は、その model を要素に持つ、最初の表の状態） |
 	//
-	// `read` の句。`<条件>` は、条件ごとの `"<列>" が<相手>と同じ` を「で、」でつないだもの（相手は、引数なら `引数 <引数名> `、`@db.where` なら ` <仕様に書いたままのリテラル> `。前後の空白は、この通り。リテラルは、IR の値から、仕様の書き方（`docs/grammar.md`「リテラル」）に書き直したもの: 文字列は `"…"`（`"` と `\` と改行、タブ、復帰は、エスケープ）、整数は 10 進、小数は、指数を使わない、いつも小数点を持つ形（`9.5`、`2.0`）、真偽値は `true` / `false`）:
+	// `read` の句。`<条件>` は、条件ごとの `"<列>" が<相手>と同じ` を「で、」でつないだもの（相手は、引数なら `引数 <引数名> `、`@db.where` なら ` <仕様に書いたままのリテラル> `。前後の空白は、この通り。リテラルは、IR の値から、仕様の書き方（`main/docs/grammar.md`「リテラル」）に書き直したもの: 文字列は `"…"`（`"` と `\` と改行、タブ、復帰は、エスケープ）、整数は 10 進、小数は、指数を使わない、いつも小数点を持つ形（`9.5`、`2.0`）、真偽値は `true` / `false`）:
 	//
 	// | `read` のデコレータ | `read` の句 |
 	// |---|---|
@@ -551,7 +551,7 @@ type Requirements interface {
 	// | `T?` | `T` | 列の値が、引数と同じ行。値のない行は、どの値にも合わない |
 	// | `T?` | `T?` | 引数に値があれば、列の値が、引数と同じ行。値がなければ、値のない行 |
 	//
-	// 引数の型が、列の型に合うかの検査（列より広い引数は DB-5）の持ち主は `docs/plugin-db.md`「列と引数の型」。
+	// 引数の型が、列の型に合うかの検査（列より広い引数は DB-5）の持ち主は `plugins/db/docs/plugin-db.md`「列と引数の型」。
 	//
 	// 引数に値がないとき、問い合わせをやめて「ない」を返すことはしない。値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める（`match … by nullable` か、場合に名前を付けた分類。`docs/requirements.md`「書き方の指針」）。
 	//

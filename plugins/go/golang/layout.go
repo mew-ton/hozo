@@ -74,9 +74,9 @@ func HasFuncs(p *ir.Program, namespace string) bool {
 	return false
 }
 
-// HomeOf は、view の単位から見た、名前空間 namespace の型の置き場（docs/config.md「型の置き場」）: view の単位自身が
+// HomeOf は、view の単位から見た、名前空間 namespace の型の置き場（main/docs/config.md「型の置き場」）: view の単位自身が
 // その名前空間を出力するならその出力、そうでなければ、基底が同じで、その名前空間を出力する単位のうち、設定の順で最初のものの出力
-// （docs/ir.md「その名前空間から見た IR」: View.namespaces の要素のうち index が config.index と同じもの、なければ base が
+// （plugins/language/docs/ir.md「その名前空間から見た IR」: View.namespaces の要素のうち index が config.index と同じもの、なければ base が
 // config.base と同じ最初のもの）。なければ false。namespace が view.Viewer なら LayoutOf と同じ。
 //
 // 使う側が import するのは、置き場の入口のパッケージ（EntryPath、EntryName）。別の単位の置き場では、その単位の in が View に
@@ -137,7 +137,7 @@ func layout(namespace string, cfg ir.NamespaceConfig, hasInner, hasTypes bool) (
 	return l, nil
 }
 
-// fileSet は、op が files のファイルに書かれているか（単位の対象か。docs/config.md「in」）を答える関数。
+// fileSet は、op が files のファイルに書かれているか（単位の対象か。main/docs/config.md「in」）を答える関数。
 func fileSet(files []string) func(*ir.Op) bool {
 	set := make(map[string]bool, len(files))
 	for _, f := range files {

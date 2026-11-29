@@ -43,7 +43,7 @@ func TestViewsGolden(t *testing.T) {
 	}
 	views := map[string]*ir.View{"server": all[0]["server"], "client": all[1]["client"]}
 	v := views["client"]
-	// config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options、seams（docs/ir.md「その名前空間から見た IR」）
+	// config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options、seams（plugins/language/docs/ir.md「その名前空間から見た IR」）
 	want1 := ir.NamespaceConfig{Index: 2, Language: "go", Base: "go", Out: "gen/client", Dir: "gen/client", Transpilers: []string{"react-router"},
 		Options: ir.TranspilerOptions{}, Seams: ir.Seams{}}
 	if v.Viewer != "client" || !reflect.DeepEqual(v.Config, want1) {
@@ -141,7 +141,7 @@ func firstDiff(a, b []byte) string {
 	return "lengths differ"
 }
 
-// TestViewsUncoveredNamespace は docs/config.md「単位の対象」: どの単位の対象でもない名前空間は View を
+// TestViewsUncoveredNamespace は main/docs/config.md「単位の対象」: どの単位の対象でもない名前空間は View を
 // 持たない（出力しない）が、検査と計算は同じに掛かる。単位の対象の名前空間が対象でない名前空間の op を呼んでも、
 // その逆でも、Signature は普通に計算され、対象の側の View.ops には対象でない側の op も Sig(O, viewer) で載る。
 func TestViewsUncoveredNamespace(t *testing.T) {
@@ -205,7 +205,7 @@ func TestViewsUncoveredNamespace(t *testing.T) {
 	wantCodes(t, Check(p, config.Default("/root")))
 }
 
-// TestViewsCoverage は docs/config.md「単位の対象」と「in」: 単位は namespace とその子孫を出力し、別の単位が名指しした
+// TestViewsCoverage は main/docs/config.md「単位の対象」と「in」: 単位は namespace とその子孫を出力し、別の単位が名指しした
 // 子孫は外れる。in に合うファイルに宣言を持たない名前空間は、その単位では出力しない。
 func TestViewsCoverage(t *testing.T) {
 	inFile := func(file string, o *ir.Op) *ir.Op {
@@ -266,7 +266,7 @@ func TestViewsCoverage(t *testing.T) {
 	}
 }
 
-// TestViewsVocabulary は docs/config.md「in」「単位の対象」: 語彙のファイルは in によらず、いつも合ったものとして扱い、
+// TestViewsVocabulary は main/docs/config.md「in」「単位の対象」: 語彙のファイルは in によらず、いつも合ったものとして扱い、
 // 語彙の名前空間の単位も出力を持つ。View.files は、in に合ったユーザーのファイルの後に、語彙のファイル。
 func TestViewsVocabulary(t *testing.T) {
 	p := program(nil, namespace("server", *leaf("server.o", nil)), httpVocab())

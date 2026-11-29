@@ -3,7 +3,7 @@
 // Handler が sdk.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、N の定義のパッケージの
 // validate.go を作る: `Validate` を持つ scalar と model ごとに、制約（`@valid.*`）を確かめるメソッド一つ。
 // どの型が `Validate` を持つかは公開の SDK plugins/go-valid/govalid で、置き場と名前は plugins/go/golang で求める（基底の出力は見ない。
-// docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。制約の使い方の誤りは、診断（GOVALID-*）で返す。
+// plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。制約の使い方の誤りは、診断（GOVALID-*）で返す。
 package govalid
 
 import (

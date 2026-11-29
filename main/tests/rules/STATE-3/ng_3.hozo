@@ -1,4 +1,4 @@
-// STATE-3（docs/check.md「状態と効果」）: 当たった状態は、list<T> として残りの検査を続ける
+// STATE-3（main/docs/check.md「状態と効果」）: 当たった状態は、list<T> として残りの検査を続ける
 // （list の状態なので、bind には書けない: BIND-6。post はできる）
 namespace a {
   scalar Token extends string;

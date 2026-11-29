@@ -199,9 +199,9 @@ func TestSigMatchArms(t *testing.T) {
 	}
 }
 
-// TestSigStateMatch は状態での match（docs/ir.md「配線」の Match.subject が state / classify）の計算が、値の match と
+// TestSigStateMatch は状態での match（plugins/language/docs/ir.md「配線」の Match.subject が state / classify）の計算が、値の match と
 // 同じ規則（手順 0 の「match ならアームごとの呼び出し」）であること。検査器は遷移を行をまたいで追わない
-// （docs/check.md「状態の形」の「検査器が遷移を使う範囲」）ので、効果の宛先が組み込みの効果でも遷移でも Sig は同じ。
+// （main/docs/check.md「状態の形」の「検査器が遷移を使う範囲」）ので、効果の宛先が組み込みの効果でも遷移でも Sig は同じ。
 func TestSigStateMatch(t *testing.T) {
 	a := leaf("server.a", nil)
 	a.Effects = ir.NamedEffects("server.e1")
@@ -448,7 +448,7 @@ func TestSigOuterThrows(t *testing.T) {
 	wantStrings(t, "Sig(getMe, server).E", sigOf(t, p, "server.getMe").Exceptions, nil)
 	wantStrings(t, "Sig(inside, server).E", sigOf(t, p, "server.inside").Exceptions, nil)
 	wantStrings(t, "Sig(fetchMe, client).E", sigOf(t, p, "client.fetchMe").Exceptions, []string{"http.ServerError", "http.NetworkError"})
-	// throws の節を書いていない配線に、節についての診断は、出ない（docs/check.md「状態に触れるもの」の「節に書く要素」）
+	// throws の節を書いていない配線に、節についての診断は、出ない（main/docs/check.md「状態に触れるもの」の「節に書く要素」）
 	wantCodes(t, diags)
 	// 節を書いた配線も、同じ: 節に書くのは、その関数が足す分で、伝わってくる例外を、書いていなくてよい。書いた例外は、足される
 	written := wire("client.fetchMe", ir.String(), nil, ret(call("server.getMe")))
@@ -571,7 +571,7 @@ func TestComputeIdempotent(t *testing.T) {
 	}
 }
 
-// TestSigCarried は docs/check.md「デコレータが運ぶ reads と effects」: 葉の op の F は直に持つ効果（Op.effects の後ろに
+// TestSigCarried は main/docs/check.md「デコレータが運ぶ reads と effects」: 葉の op の F は直に持つ効果（Op.effects の後ろに
 // Op.carried.effects。重複は最初の出現）、R は直に読む状態（Op.reads の後ろに Op.carried.reads）。呼び出し元へは、op が
 // 書いたものと同じに伝わる（EFF-1）。手順 i（catches / throws）は、運ばれた効果を op の中身の分として扱う。
 // 配線の op も、運ばれたものを持つ（本体が行き着くものの後ろ。細かい場合は TestSigCarriedWiring）。循環していて葉として
@@ -644,7 +644,7 @@ func TestSigCarried(t *testing.T) {
 	wantStrings(t, "循環上の op の R は Op.reads の後ろに Op.carried.reads", l.Reads, []string{"server.sA", "server.sB"})
 }
 
-// TestSigCarriedWiring は docs/check.md「デコレータが運ぶ reads と effects」と、手順 0（配線の op）の「運ばれた効果」:
+// TestSigCarriedWiring は main/docs/check.md「デコレータが運ぶ reads と effects」と、手順 0（配線の op）の「運ばれた効果」:
 // 配線の op の F と R は、本体が行き着くものの後ろに、運ばれたもの（重複は最初の出現）。運ばれた効果のデコレータの分は、
 // 葉と同じ（rel は op の throws の relations から、succ は kept）で、本体も行き着く効果は、本体から決めた状態と違えば unknown。
 // 呼び出し元へ伝わる。書いた節は、運ばれたものを、含んでいても（written）、落としていても（dropped）、同じ Sig になる
@@ -781,7 +781,7 @@ func TestCarriedReadsOnly(t *testing.T) {
 	wantNoErrors(t, diags) // 配線に書いた reads は、計算した分に足されるだけ
 }
 
-// throwing は、例外を投げる効果（Effect.throws。docs/check.md「read と効果」）。
+// throwing は、例外を投げる効果（Effect.throws。main/docs/check.md「read と効果」）。
 func throwing(fqn, state string, exceptions ...string) *ir.Effect {
 	e := eff(fqn, state, ir.OpPut)
 	e.Throws = exceptions
@@ -903,7 +903,7 @@ func TestSigHaltsThrows(t *testing.T) {
 	}
 }
 
-// TestSigDecoratorBody は、本体のあるデコレータ（docs/check.md「デコレータの本体」）: 付けた op は、その配線が、自分で、
+// TestSigDecoratorBody は、本体のあるデコレータ（main/docs/check.md「デコレータの本体」）: 付けた op は、その配線が、自分で、
 // 包んだ関数の呼び出しの前後の呼び出しを書いたのと、同じに計算する。包んだ関数の呼び出し より前の throw は、op の効果を「起きていない」にし、
 // 包んだ関数の呼び出し より後の呼び出しが投げる例外には、op の効果が「起きている」。
 func TestSigDecoratorBody(t *testing.T) {

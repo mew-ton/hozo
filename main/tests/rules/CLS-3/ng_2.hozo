@@ -1,4 +1,4 @@
-// CLS-3（docs/check.md「classify / match」）: 型と状態が混ざっている
+// CLS-3（main/docs/check.md「classify / match」）: 型と状態が混ざっている
 namespace a {
   model M { id: string; }
   state carts: list<M>;

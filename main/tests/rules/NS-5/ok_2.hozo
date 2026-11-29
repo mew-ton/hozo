@@ -1,4 +1,4 @@
-// NS-5（docs/check.md「export」）: 「呼ぶ」に当たらないもの: 分類の対象にする（classify C of ns.op）、@see、
+// NS-5（main/docs/check.md「export」）: 「呼ぶ」に当たらないもの: 分類の対象にする（classify C of ns.op）、@see、
 // bind の対象の名前空間に含まれること（別の名前空間の内部の op には、bind は位置を作らない）。
 // デコレータの引数には、同じ名前空間の内部の op と、別の名前空間の export の付いた op を渡せる
 namespace a {

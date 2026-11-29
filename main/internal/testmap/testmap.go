@@ -1,4 +1,4 @@
-// Package testmap は、テストの対応表（docs/plugin-protocol.md「テストの対応表」）の形の確かめと、カバレッジの
+// Package testmap は、テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）の形の確かめと、カバレッジの
 // 「実行された行」との突き合わせ（main/spec/cli.hozo の confirmTests の手順の 2 と 5）。
 //
 // 言語も、カバレッジの形も、知らない: 対応表は、トランスパイラが emit の応答に足したファイルで、実行された行は、基底の
@@ -24,7 +24,7 @@ func IsMap(path string) bool {
 }
 
 // Parse は、emit の応答のファイル file を、トランスパイラ transpiler の対応表として読む。files は、同じ応答の files の
-// path の集まり。約束の形（docs/plugin-protocol.md「テストの対応表」）でなければ error（PLG-4 の文面。ID は付けない）:
+// path の集まり。約束の形（plugins/language/docs/plugin-protocol.md「テストの対応表」）でなければ error（PLG-4 の文面。ID は付けない）:
 // 名前のトランスパイラが違う、JSON のオブジェクトでない、tests が配列でない、要素に name / file / lines のどれかがない、
 // 型が違う、lines が行の範囲（start と end。1 以上の整数で、始まり ≦ 終わり）でない、name が空か重なる、file が files にない。
 // 知らない項目は、読まない。

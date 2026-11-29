@@ -10,7 +10,7 @@ import (
 	protocol "github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// 応答の形の検査（docs/plugin-protocol.md「要求と応答」の「応答の形」）。終了コード 0 の標準出力が JSON として読めても、
+// 応答の形の検査（plugins/language/docs/plugin-protocol.md「要求と応答」の「応答の形」）。終了コード 0 の標準出力が JSON として読めても、
 // 形が違えば hozo.compiler.MalformedOutput（同「起動」の表）。確かめるのは次のことだけ:
 //
 //   - 応答は JSON のオブジェクト一つ。
@@ -26,7 +26,7 @@ import (
 
 // checkShape は終了コード 0 の標準出力 data が、resp の型の応答の形をしているかを確かめる。
 // resp が *protocol.EmitResponse なら emit、*protocol.CoverageResponse なら coverage、*protocol.ReadResponse なら read の応答。ほかの型は確かめない
-// （import の応答の形は docs/plugin-protocol.md「import」が段階 6 で決める）。
+// （import の応答の形は plugins/language/docs/plugin-protocol.md「import」が段階 6 で決める）。
 func checkShape(data []byte, resp any) error {
 	switch resp.(type) {
 	case *protocol.EmitResponse:
@@ -39,7 +39,7 @@ func checkShape(data []byte, resp any) error {
 	return nil
 }
 
-// readShape は read の応答（docs/plugin-protocol.md「read」）の形: errors と warnings は、どちらも必須。要素は、emit のものと同じ。
+// readShape は read の応答（plugins/language/docs/plugin-protocol.md「read」）の形: errors と warnings は、どちらも必須。要素は、emit のものと同じ。
 func readShape(data []byte) error {
 	top, err := shapeObject(data, "")
 	if err != nil {
@@ -57,7 +57,7 @@ func readShape(data []byte) error {
 	})
 }
 
-// coverageShape は coverage の応答（docs/plugin-protocol.md「coverage」）の形。
+// coverageShape は coverage の応答（plugins/language/docs/plugin-protocol.md「coverage」）の形。
 func coverageShape(data []byte) error {
 	top, err := shapeObject(data, "")
 	if err != nil {
@@ -106,7 +106,7 @@ func isLineRange(raw json.RawMessage) bool {
 	return err1 == nil && err2 == nil && start >= 1 && start <= end
 }
 
-// emitShape は emit の応答（docs/plugin-protocol.md「emit」）の形: outputs の要素ごとに results、その要素が、トランスパイラ
+// emitShape は emit の応答（plugins/language/docs/plugin-protocol.md「emit」）の形: outputs の要素ごとに results、その要素が、トランスパイラ
 // 一つの答え。
 func emitShape(data []byte) error {
 	top, err := shapeObject(data, "")

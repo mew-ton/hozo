@@ -1,5 +1,5 @@
 // 入力 commands の出力を動かす（plugins/go-cli の TestRequirements が、基底 go・go-valid・go-cli の出力を書いたモジュールのルートに
-// 置いて走らせる）。確かめること（docs/plugin-go-cli.md）:
+// 置いて走らせる）。確かめること（plugins/go-cli/docs/plugin-go-cli.md）:
 //
 //   - hozo.gocli.Requirement.Output: Main は、基底の New の戻り値（入口の Ops）をそのまま受け取り、ctx を op にそのまま渡す。
 //   - hozo.gocli.Requirement.Arguments の各規則: コマンドがない・知らない、help / --help / -h、--name value と --name=value、値を取らない boolean の

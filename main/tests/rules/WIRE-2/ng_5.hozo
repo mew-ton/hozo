@@ -1,4 +1,4 @@
-// WIRE-2（docs/check.md「配線」「配線からの呼び出し」）: read の呼び出しは値を持つので、束縛せずには書けない。効果の呼び出しは
+// WIRE-2（main/docs/check.md「配線」「配線からの呼び出し」）: read の呼び出しは値を持つので、束縛せずには書けない。効果の呼び出しは
 // 値を持たないので、束縛も return もできない
 namespace a {
   model M { id: string; }

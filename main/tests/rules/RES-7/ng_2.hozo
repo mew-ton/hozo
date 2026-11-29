@@ -1,4 +1,4 @@
-// RES-7（docs/resolve.md「名前空間の併合と重複」）: グローバルでも、ほかの名前空間でも、同じ。型の位置の string は、
+// RES-7（main/docs/resolve.md「名前空間の併合と重複」）: グローバルでも、ほかの名前空間でも、同じ。型の位置の string は、
 // いつも、核の型なので、宣言した model は、名前だけでは指せない（下の Wrap.s は、核の型 string）
 model string { text: int; }                            // ERROR: RES-7 // WARN: NAME-1
 namespace a {

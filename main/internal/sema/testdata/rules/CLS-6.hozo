@@ -1,4 +1,4 @@
-// CLS-6（tests/rules/CLS-6/ng_1.hozo と同じ。docs/check.md「classify / match」、docs/types.md「絞り込める型」）: as の後ろの型が、対象の型から絞り込める型でない
+// CLS-6（tests/rules/CLS-6/ng_1.hozo と同じ。main/docs/check.md「classify / match」、main/docs/types.md「絞り込める型」）: as の後ろの型が、対象の型から絞り込める型でない
 // （対象の型に渡せる型か、対象の union のアームの型）。位置は as の後ろの型
 namespace a {
   model M { id: string; }

@@ -1,4 +1,4 @@
-// RES-4: その位置で受け付けない種類（docs/resolve.md「位置ごとに受け付ける種類」）
+// RES-4: その位置で受け付けない種類（main/docs/resolve.md「位置ごとに受け付ける種類」）
 namespace a {
   exception E;
   state s: list<string>;

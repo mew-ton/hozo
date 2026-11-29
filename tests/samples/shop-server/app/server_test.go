@@ -401,7 +401,7 @@ func TestResendNoticesInOrder(t *testing.T) {
 	}
 }
 
-// TestResendNoticesStopsAtFailure は、一つの回が失敗したら、繰り返しが、そこで止まること（docs/check.md「繰り返し」）:
+// TestResendNoticesStopsAtFailure は、一つの回が失敗したら、繰り返しが、そこで止まること（main/docs/check.md「繰り返し」）:
 // 二つ目の注文の通知を送れないと、三つ目は、送らない。一つ目の記録は、残る（言語は、起きた効果を、取り消さない）。
 func TestResendNoticesStopsAtFailure(t *testing.T) {
 	t.Parallel()
@@ -434,7 +434,7 @@ func (l *auditLeaves) RecordAudit(context.Context) error {
 	return nil
 }
 
-// TestResendNoticesCatch は、配線 resendNotices の、例外を受ける文（docs/check.md「例外を受ける」。
+// TestResendNoticesCatch は、配線 resendNotices の、例外を受ける文（main/docs/check.md「例外を受ける」。
 // try { mailer.send(notice); } catch (e) { recordAudit(); throw e; }）:
 //
 //   - 配送が、仕様の例外（NotificationFailed）で失敗したら、catch のブロックが、葉 recordAudit を、一度呼んでから、

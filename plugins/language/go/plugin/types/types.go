@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Manifest はマニフェスト。省ける鍵（wasm、vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（docs/plugin-protocol.md「マニフェスト」）
+// Manifest はマニフェスト。省ける鍵（wasm、vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（plugins/language/docs/plugin-protocol.md「マニフェスト」）
 type Manifest struct {
 	// プラグインの名前
 	Name string `json:"name"`

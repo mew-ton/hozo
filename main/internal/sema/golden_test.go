@@ -13,7 +13,7 @@ import (
 
 var update = flag.Bool("update", false, "ゴールデンを更新する（docs/testing.md「コーパス」）")
 
-// normalizeSource は docs/ir.md「正規化」の表の各行を一つずつ含む入力。
+// normalizeSource は plugins/language/docs/ir.md「正規化」の表の各行を一つずつ含む入力。
 var normalizeSource = project{
 	"b.hozo": `
 /** 名前空間 a の説明。二つ目のブロックの説明は使わない */
@@ -144,7 +144,7 @@ namespace a {
 `,
 }
 
-// normalizeSource に足す、版 0.5 の行（docs/ir.md「正規化」の「残りの引数に渡した値」「デコレータの宣言の reads / effects」
+// normalizeSource に足す、版 0.5 の行（plugins/language/docs/ir.md「正規化」の「残りの引数に渡した値」「デコレータの宣言の reads / effects」
 // 「op に付いたデコレータの reads / effects の節」）と、対象 effect、予約語のデコレータ名。
 func init() {
 	normalizeSource["c.hozo"] = `
@@ -186,7 +186,7 @@ namespace store {
 `
 }
 
-// normalizeSource に足す、版 0.6 の行（docs/ir.md「正規化」の「exception X;」「配線の呼び出し」「throw E(a, b)」「reads a, b」
+// normalizeSource に足す、版 0.6 の行（plugins/language/docs/ir.md「正規化」の「exception X;」「配線の呼び出し」「throw E(a, b)」「reads a, b」
 // 「effects a, b」「デコレータの宣言の reads / effects」）: 引数を持つ exception / effect / read、配線からの read と効果の
 // 呼び出し、直に呼ぶ組み込みの効果、引数を持つ throw、節に名前で書いた要素と直に書いた要素、対象 read、@repeatable。
 func init() {
@@ -244,11 +244,11 @@ namespace lib {
   }
 }
 `
-	// 版 0.9 の行（docs/ir.md「正規化」）: ケースの `X as none`、行の遷移（`effect fn …: effects s.op as …`）。入力は row_test.go
+	// 版 0.9 の行（plugins/language/docs/ir.md「正規化」）: ケースの `X as none`、行の遷移（`effect fn …: effects s.op as …`）。入力は row_test.go
 	normalizeSource["row.hozo"] = rowSource
 }
 
-// TestNormalizeRefs は、版 0.6 の行（docs/ir.md「正規化」）を、手で組んだ期待と比べる: 引数を持つ exception / effect / read、
+// TestNormalizeRefs は、版 0.6 の行（plugins/language/docs/ir.md「正規化」）を、手で組んだ期待と比べる: 引数を持つ exception / effect / read、
 // 配線の呼び出しの callee、throw の引数、reads と effects の要素（名前で書いた要素は named、直に書いた要素は direct）、
 // @repeatable。
 func TestNormalizeRefs(t *testing.T) {
@@ -374,7 +374,7 @@ func TestNormalizeRefs(t *testing.T) {
 	})
 	eq("any state? を渡した", op("scanned2").Carried.Reads,
 		[]ir.ReadRef{state("lib.logs"), state("lib.rows"), named("lib.rowById")})
-	// 配線の op にも運ばれる（docs/check.md「デコレータが運ぶ reads と effects」）。Op.reads / Op.effects は、書いたもの（空）のまま
+	// 配線の op にも運ばれる（main/docs/check.md「デコレータが運ぶ reads と effects」）。Op.reads / Op.effects は、書いたもの（空）のまま
 	wiredScan := op("scannedWired")
 	eq("配線の op の carried", wiredScan.Carried, ir.Carried{
 		Reads:   []ir.ReadRef{state("lib.rows"), named("lib.rowById"), state("lib.logs")},
@@ -411,7 +411,7 @@ func TestNormalizeGolden(t *testing.T) {
 	if !bytes.Equal(got, want) {
 		t.Errorf("ゴールデンと違う（-update で更新）\n%s", firstDiff(got, want))
 	}
-	// 読み戻して同じ Program になる（docs/ir.md「JSON」）。
+	// 読み戻して同じ Program になる（plugins/language/docs/ir.md「JSON」）。
 	var back ir.Program
 	if err := ir.Unmarshal(got, &back); err != nil {
 		t.Fatal(err)
@@ -439,7 +439,7 @@ func firstDiff(a, b []byte) string {
 	return "length differs"
 }
 
-// TestNormalizeExpectations は正規化の各行（docs/ir.md「正規化」）を手で組んだ期待と比べる。
+// TestNormalizeExpectations は正規化の各行（plugins/language/docs/ir.md「正規化」）を手で組んだ期待と比べる。
 func TestNormalizeExpectations(t *testing.T) {
 	res, fs := analyzeProject(t, normalizeSource, false)
 	noErrors(t, res, fs)
@@ -511,7 +511,7 @@ func TestNormalizeExpectations(t *testing.T) {
 	// ユニオンのメンバーにユニオン → 展開
 	eq("AllErrors のメンバー", memberNames(ir.Must[ir.Union](p.Lookup("a.AllErrors"))), []string{"a.Unauthorized", "a.Invalid", "a.Wrapped"})
 
-	// 二つに分かれる分類も、両側が名前の付いたケース（docs/check.md「閉じた分類」）
+	// 二つに分かれる分類も、両側が名前の付いたケース（main/docs/check.md「閉じた分類」）
 	cond := ir.Must[ir.Classify](p.Lookup("a.IsActive"))
 	eq("二つのケース", []any{len(cond.Cases), cond.Cases[0].Name, cond.Cases[1].Name}, []any{2, "Active", "Inactive"})
 	kind := ir.Must[ir.Classify](p.Lookup("a.Kind"))
@@ -593,7 +593,7 @@ func TestNormalizeExpectations(t *testing.T) {
 	eq("{ id } の展開", rec.Fields[0], ir.RecordField{Name: "id", Value: ir.NameAtom{Path: []string{"id"}, Span: rec.Fields[0].Value.(ir.NameAtom).Span}})
 	eq("bound は check が埋める", call.Bound, []ir.BoundPosition(nil))
 	m := stmts[2].(ir.ValStmt).Expr.(ir.MatchExpr).Match
-	// else のアームの cases は、それが受けるケース（ほかのアームが並べなかったもの。docs/ir.md「配線」）
+	// else のアームの cases は、それが受けるケース（ほかのアームが並べなかったもの。plugins/language/docs/ir.md「配線」）
 	eq("match", []any{m.Classify, m.Arms[0].Cases, m.Arms[0].Else, m.Arms[1].Cases, m.Arms[1].Else, m.Arms[1].Body}, []any{"a.Kind", []string{"A", "B"}, false, []string{"C"}, true, ir.NoneBody{}})
 	if !reflect.DeepEqual(stmts[3].(ir.ReturnStmt).Expr.(ir.AtomExpr).Atom.(ir.NameAtom).Path, []string{"u"}) {
 		t.Errorf("return u のパス")

@@ -1,4 +1,4 @@
-// MATCH-3（docs/grammar.md「配線」の ArmBody）: アームの本体は、呼び出し一つ、値一つ（名前、リテラル、none、レコードリテラル）、
+// MATCH-3（main/docs/grammar.md「配線」の ArmBody）: アームの本体は、呼び出し一つ、値一つ（名前、リテラル、none、レコードリテラル）、
 // throw 一つのどれか
 namespace a {
   model M { id: string; }

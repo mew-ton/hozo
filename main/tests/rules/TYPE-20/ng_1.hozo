@@ -1,4 +1,4 @@
-// TYPE-20（docs/types.md「互換」の規則 14、「union に入れる」）: union の位置に渡した値が、アームの二つ以上の型に渡せる
+// TYPE-20（main/docs/types.md「互換」の規則 14、「union に入れる」）: union の位置に渡した値が、アームの二つ以上の型に渡せる
 namespace a {
   model Dog { name: string; }
   model Cat { name: string; }

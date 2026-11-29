@@ -1,4 +1,4 @@
-// DEC-7（docs/types.md「デコレータの引数」）: 残りの引数に渡した値は、一つずつ、残りの引数の ParamType で受ける。
+// DEC-7（main/docs/types.md「デコレータの引数」）: 残りの引数に渡した値は、一つずつ、残りの引数の ParamType で受ける。
 // `any effect on s.op` の照合は、値ごと
 namespace a {
   state rows: list<string>;

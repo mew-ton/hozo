@@ -1,4 +1,4 @@
-// CFG-28（docs/config.md「基底と相乗り」）: 単位のトランスパイラ go-r の requires の go-x は、トランスパイラの名前（std が提供する）で、
+// CFG-28（main/docs/config.md「基底と相乗り」）: 単位のトランスパイラ go-r の requires の go-x は、トランスパイラの名前（std が提供する）で、
 // それを提供しない、別のプラグイン go-x の名前でもある。どちらを指すか、決められない（ng_1.toml）
 namespace a {
   fn f();

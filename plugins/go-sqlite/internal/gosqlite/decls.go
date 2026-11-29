@@ -12,7 +12,7 @@ import (
 // このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Reads、Requirement.Effects、Requirement.Conditions、Requirement.StateTypes: read と効果に付けた db の語彙の
 // デコレータの言うことと、それを、どの型のメソッドにするか。read と効果は op ではないので、中身は、宣言の全体（on の状態、引数の
 // 名前と型、結果の型）から作る。デコレータが言うのは、宣言が言っていないことだけ（docs/requirements.md「出力を推論しない」）。
-// デコレータと宣言の読み解きと、その食い違いの検査（DB-*）は、語彙の読み解き（plugins/db/dbvocab。docs/plugin-db.md「read」「効果」）。
+// デコレータと宣言の読み解きと、その食い違いの検査（DB-*）は、語彙の読み解き（plugins/db/dbvocab。plugins/db/docs/plugin-db.md「read」「効果」）。
 // ここは、その結果を、このトランスパイラの表と列に結ぶ。しまい方に依る検査は GOSQL-27、このトランスパイラが出せないものは GOSQL-33。
 
 // condition は、条件一つ: 列 column が、引数 param（read か、@db.delete の効果の引数）か、リテラル literal（@db.where）と同じ。

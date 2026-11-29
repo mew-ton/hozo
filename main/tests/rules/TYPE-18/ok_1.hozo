@@ -1,4 +1,4 @@
-// TYPE-18（docs/grammar.md「関数の宣言」）: 効果の戻り値は、省くか、void。read は、値を返す。op は、省いても、void でも、never でも、型でもよい
+// TYPE-18（main/docs/grammar.md「関数の宣言」）: 効果の戻り値は、省くか、void。read は、値を返す。op は、省いても、void でも、never でも、型でもよい
 namespace a {
   model M { id: string; }
   state rows: list<M>;

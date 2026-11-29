@@ -17,7 +17,7 @@ type Result struct {
 	Program *ir.Program
 	// Refs は解決した参照。定義へジャンプとホバーが使う。解決した名前の節（セグメント）ごとに一つ。
 	Refs []Ref
-	// Diags は解決・型・正規化の診断。docs/diagnostics.md「順序」で並べ替え済み。
+	// Diags は解決・型・正規化の診断。main/docs/diagnostics.md「順序」で並べ替え済み。
 	Diags []diag.Diagnostic
 }
 
@@ -86,8 +86,8 @@ type Target struct {
 
 // Analyze は構文木の列から IR を作る（docs/packages.md「main/internal/sema」）。
 //
-// files の順は docs/ir.md「原則」に従って並べ直す（ユーザーのファイルをパスの辞書順、その後に "hozo:" のファイルを辞書順）。
-// 語彙のファイルもほかのファイルと同じ規則で扱う（docs/vocab.md「読み込み」）。設定は見ない
+// files の順は plugins/language/docs/ir.md「原則」に従って並べ直す（ユーザーのファイルをパスの辞書順、その後に "hozo:" のファイルを辞書順）。
+// 語彙のファイルもほかのファイルと同じ規則で扱う（main/docs/vocab.md「読み込み」）。設定は見ない
 // （CFG-* は main/internal/config、main/internal/check、main/internal/project）。
 func Analyze(fs *source.FileSet, files []*ast.File) *Result {
 	return analyze(fs, files).result()
@@ -133,7 +133,7 @@ type analyzer struct {
 	pendingCaseTypes []pendingCaseType
 
 	// callArgs は、評価している呼び出しの引数の深さ。レコードリテラルの必須のフィールド（BIND-4）は、呼び出しの引数の中なら、
-	// bind を見る main/internal/check が確かめ、外なら、ここ（fitRecord）が確かめる（docs/check.md「必須の入力」）。
+	// bind を見る main/internal/check が確かめ、外なら、ここ（fitRecord）が確かめる（main/docs/check.md「必須の入力」）。
 	callArgs int
 	// records は、当てはめているレコードリテラルの深さ（fitRecord の入れ子）。BIND-4 は、いちばん外のリテラルで、一度に報告する。
 	records int
@@ -162,7 +162,7 @@ func newAnalyzer(fs *source.FileSet, files []*ast.File) *analyzer {
 	return a
 }
 
-// sortFiles は docs/ir.md「原則」のファイルの順に並べた複製を返す。nil のファイルは除く。
+// sortFiles は plugins/language/docs/ir.md「原則」のファイルの順に並べた複製を返す。nil のファイルは除く。
 func sortFiles(fs *source.FileSet, files []*ast.File) []*ast.File {
 	out := make([]*ast.File, 0, len(files))
 	for _, f := range files {
@@ -221,7 +221,7 @@ func (a *analyzer) warnf(code string, span source.Span, format string, args ...a
 	return a.report(diag.Warning, code, span, format, args...)
 }
 
-// irSpan はバイトの範囲を IR の行・列の位置にする（docs/ir.md「Program」の Span）。
+// irSpan はバイトの範囲を IR の行・列の位置にする（plugins/language/docs/ir.md「Program」の Span）。
 func (a *analyzer) irSpan(s source.Span) ir.Span {
 	return ir.Span{
 		File:  a.fs.Path(s.File),
@@ -232,7 +232,7 @@ func (a *analyzer) irSpan(s source.Span) ir.Span {
 
 func irPos(p source.Pos) ir.Pos { return ir.Pos{Line: int64(p.Line), Col: int64(p.Col)} }
 
-// isVocab は語彙のファイル（Span.file が "hozo:" で始まる。docs/ir.md「Program」）かどうか。
+// isVocab は語彙のファイル（Span.file が "hozo:" で始まる。plugins/language/docs/ir.md「Program」）かどうか。
 func (a *analyzer) isVocab(f source.FileID) bool {
 	return strings.HasPrefix(a.fs.Path(f), "hozo:")
 }

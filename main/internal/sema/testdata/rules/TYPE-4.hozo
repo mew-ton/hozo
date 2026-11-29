@@ -1,4 +1,4 @@
-// TYPE-4: 引数の値の型が引数の型に渡せない（docs/types.md「診断」）
+// TYPE-4: 引数の値の型が引数の型に渡せない（main/docs/types.md「診断」）
 namespace a {
   model M { id: string; }
   model N { id: string; extra: int; }

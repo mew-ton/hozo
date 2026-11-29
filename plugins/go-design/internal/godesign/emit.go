@@ -14,7 +14,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断のコード（docs/plugin-go-design.md「診断」）。
+// 診断のコード（plugins/go-design/docs/plugin-go-design.md「診断」）。
 const (
 	codeFlowExport = "GODESIGN-1" // @prd.business.flow の付いた op に export がない
 	codeFlowShape  = "GODESIGN-2" // @prd.business.flow の付いた op が、本体を持たない（葉）、または never を返す
@@ -184,7 +184,7 @@ func (f *flow) fields() []string {
 }
 
 // flows は、N の単位の対象の op を宣言順に見て、フローを集め、診断（GODESIGN-1〜GODESIGN-4）を集める
-// （plugins/go-design/spec/go-design.hozo の Requirement.Targets、docs/plugin-go-design.md「フローの op の決まり」）。
+// （plugins/go-design/spec/go-design.hozo の Requirement.Targets、plugins/go-design/docs/plugin-go-design.md「フローの op の決まり」）。
 func (g *generator) flows() []flow {
 	var flows []flow
 	for _, d := range g.ns.Decls {

@@ -22,7 +22,7 @@ import (
 // MatchTests は main/spec/cli.hozo の op matchTests（main/spec/cli.hozo の confirmTests の手順の 1〜6）: 検査を通った仕様から、テストの対応表を集め、
 // カバレッジの「実行された行」と突き合わせる。compiler.Leaves のメソッド。ファイルは書き出さない（置き場のファイルと、
 // カバレッジのファイルを、読むだけ）。hozoc は、テストを走らせず、カバレッジの形も知らない: 形を読むのは、単位の基底の
-// プラグイン（direction "coverage"。docs/plugin-protocol.md「coverage」）。checked は Check が返したもの（[App.CollectOutputs]
+// プラグイン（direction "coverage"。plugins/language/docs/plugin-protocol.md「coverage」）。checked は Check が返したもの（[App.CollectOutputs]
 // と同じ扱い）。
 func (a *App) MatchTests(ctx context.Context, in compiler.CoverageInput, checked compiler.CheckResult) (compiler.TestsResult, error) {
 	p := a.checked
@@ -128,7 +128,7 @@ func basePlugin(p *project.Project, unit int) *hostplugin.Plugin {
 }
 
 // readCoverage は main/spec/cli.hozo の confirmTests の手順の 4: カバレッジのファイル path（相対パスの基準は作業ディレクトリ）を読み、対応表を
-// 持つ単位の基底のプラグインごとに direction "coverage" を送る（docs/plugin-protocol.md「coverage」）。戻り値の covered は、
+// 持つ単位の基底のプラグインごとに direction "coverage" を送る（plugins/language/docs/plugin-protocol.md「coverage」）。戻り値の covered は、
 // プラグインの名前 → 実行された行。unusable は TESTS-3。誤りは、プラグインの異常終了など（compiler.Crashed /
 // compiler.MalformedOutput / ConfigInvalid）。
 func (a *App) readCoverage(ctx context.Context, p *project.Project, pl *outputPlan, path string) (covered map[string][]protocol.CoveredFile, unusable []compiler.Diagnostic, err error) {

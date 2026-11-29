@@ -8,7 +8,7 @@ import (
 )
 
 // このファイルは、行の遷移（`effect fn …: effects s.op as …`）と、ない側のケース（`対象 as none`）の IR
-// （docs/ir.md「state / exception / effect」の RowTransition、「classify」の absent、「正規化」。docs/check.md「行の遷移」
+// （plugins/language/docs/ir.md「state / exception / effect」の RowTransition、「classify」の absent、「正規化」。main/docs/check.md「行の遷移」
 // 「ない側のケース」）。診断（STATE-7、STATE-8、CLS-7、CLS-8。呼ぶ側は TYPE-4、MATCH-4）は testdata/rules が確かめる。
 
 const rowSource = `

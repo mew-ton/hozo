@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/gen/hozo/cli/cli"
 )
 
-// exitUsageError は、使い方の誤りの終了コード（docs/diagnostics.md「終了コード」の 64）。
+// exitUsageError は、使い方の誤りの終了コード（main/docs/diagnostics.md「終了コード」の 64）。
 const exitUsageError = 64
 
 // Main は hozoc の入口: 引数 args（プログラム名を含まない）を解釈して、コマンドを走らせ、終了コードを返す。main/cmd/hozoc が呼ぶ。

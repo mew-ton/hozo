@@ -1,4 +1,4 @@
-// RES-4（docs/resolve.md「位置ごとに受け付ける種類」）: その位置で受け付けない種類。internal/sema/testdata/rules/RES-4.hozo から
+// RES-4（main/docs/resolve.md「位置ごとに受け付ける種類」）: その位置で受け付けない種類。internal/sema/testdata/rules/RES-4.hozo から
 namespace a {
   exception E;
   state s: list<string>;

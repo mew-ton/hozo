@@ -1,5 +1,5 @@
 // go-design 自身の要求（決定 D807、D813）。名前空間 hozo.godesign。**持ち主は、このファイル**: go-design が出す、テストを受け取る口の
-// 形と振る舞いは、ここのケースの説明が言う。go-design のほかのことの持ち主は、docs/plugin-go-design.md「この文書が決めること」が並べる。
+// 形と振る舞いは、ここのケースの説明が言う。go-design のほかのことの持ち主は、plugins/go-design/docs/plugin-go-design.md「この文書が決めること」が並べる。
 //
 // plugins/go-design/hozo.toml の単位が、go-design 自身で、要求ごとの、テストの入れ物の口（plugins/go-design/internal/spec/godesigntest の
 // Requirements と RunRequirements）を作る。満たすのは、go-design の単体テスト（plugins/go-design/internal/godesign/requirements_test.go）。
@@ -24,7 +24,7 @@ namespace hozo.godesign {
     /**
      * 対象: 何から、口を作るか。
      *
-     * - フローは、出力 (U, N) の、単位の対象の op（View.files にあるファイルの op。docs/config.md「in」）のうち、prd.business.flow の
+     * - フローは、出力 (U, N) の、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）のうち、prd.business.flow の
      *   付いたもの。宣言順。
      * - 要求は、オプション requirements に並べた分類のケース（Requirement.RequirementPort）。分類は、どの名前空間のものでもよい（単位を
      *   置かない名前空間のものも）。N のものである必要はない。
@@ -97,7 +97,7 @@ namespace hozo.godesign {
      * 要求の分類:
      *
      * - どの分類のケースが、要求かは、設定で言う: オプション requirements（[emit.options.go-design] の、文字列の配列。既定は、空）に、
-     *   分類の FQN を並べる。並べられるのは、対象のない分類（classify … of never。docs/check.md「分類」の「対象のない分類」）だけ。
+     *   分類の FQN を並べる。並べられるのは、対象のない分類（classify … of never。main/docs/check.md「分類」の「対象のない分類」）だけ。
      * - 語彙の印（ケースか、分類に付けるデコレータ）にしないのは、同じ、対象のない分類のケースでも、担い手（design.Actor）は、要求で
      *   ないから: prd.ref が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
      *   出力の話なので、出力の設定に置く。

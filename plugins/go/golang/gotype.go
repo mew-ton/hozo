@@ -25,7 +25,7 @@ const RuntimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 //	                                   断られる位置の型にも、形を返すのは、相乗りのプラグインが、同じ View で、止まらないため
 //
 // ref の修飾は imports が決める: 見る側の名前空間 N の型は修飾なし（定義のパッケージでも、入口のパッケージでも。入口は別名を持つ）、
-// 別の名前空間 M の型は、M の型の置き場（docs/config.md「型の置き場」）の入口のパッケージを import して、その名前で修飾する。
+// 別の名前空間 M の型は、M の型の置き場（main/docs/config.md「型の置き場」）の入口のパッケージを import して、その名前で修飾する。
 // 置き場がなければ、修飾なしの名前を返し、imports.Err がそれを報告する（CFG-22 が通したはずのもの。基底は GO-INTERNAL にする）。
 // imports が nil なら import は記録せず、すべての ref を修飾なしの名前にする。nil の型（void）と never は "" を返す。
 func GoType(t ir.Type, imports *Imports) string {

@@ -24,7 +24,7 @@
 
 /** 診断を、要求として持つ。番号（ID）が、ケースの名前。番号を鍵に、条件（説明）、重さ、決めた決定、文言に埋める値を引く */
 namespace hozo.diagnostics {
-  /** 診断の重さ（docs/diagnostics.md「構造」）。Silent は、診断を出さない規則 */
+  /** 診断の重さ（main/docs/diagnostics.md「構造」）。Silent は、診断を出さない規則 */
   classify Severity of never {
     /** 終了コードを、失敗にする */
     Error;

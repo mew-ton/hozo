@@ -4,7 +4,7 @@ package types
 
 import "github.com/mew-ton/hozo/plugins/go/runtime"
 
-// Path はファイルのパス。相対パスの基準は使う場所が決める（docs/config.md「置き場と探し方」など）
+// Path はファイルのパス。相対パスの基準は使う場所が決める（main/docs/config.md「置き場と探し方」など）
 type Path string
 
 // SourceFile は読み込むファイル
@@ -28,7 +28,7 @@ type Position struct {
 // DiagnosticData は指摘の、機械が読む補足（main/spec/diagnostics.hozo の、Data の model）。項目の名前から、値の並びを引く
 type DiagnosticData map[string][]string
 
-// Diagnostic は検査やプラグインが報告する一件の指摘（docs/diagnostics.md）
+// Diagnostic は検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md）
 type Diagnostic struct {
 	// error か warning
 	Severity string `json:"severity"`
@@ -61,7 +61,7 @@ func (CheckFailed) HozoException() string { return "hozo.compiler.CheckFailed" }
 
 var _ runtime.Exception = CheckFailed{}
 
-// ConfigInvalid: hozo.toml がない、または設定が誤っている（docs/config.md の CFG-*）
+// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG-*）
 type ConfigInvalid struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -91,7 +91,7 @@ func (OutputConflict) HozoException() string { return "hozo.compiler.OutputConfl
 
 var _ runtime.Exception = OutputConflict{}
 
-// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（docs/cli.md「診断」の TESTS-1）
+// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS-1）
 type TestsNotRun struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -101,7 +101,7 @@ func (TestsNotRun) HozoException() string { return "hozo.compiler.TestsNotRun" }
 
 var _ runtime.Exception = TestsNotRun{}
 
-// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（docs/cli.md「診断」の TESTS-2、TESTS-3）
+// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS-2、TESTS-3）
 type CoverageUnusable struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -119,7 +119,7 @@ func (UnknownNamespace) HozoException() string { return "hozo.compiler.UnknownNa
 
 var _ runtime.Exception = UnknownNamespace{}
 
-// Crashed: プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。docs/plugin-protocol.md「起動」）。
+// Crashed: プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/docs/plugin-protocol.md「起動」）。
 // 外部プロセスを起動する語彙 proc は、なくしたので、この名前空間の例外として宣言する（MalformedOutput も同じ）
 type Crashed struct{}
 
@@ -128,7 +128,7 @@ func (Crashed) HozoException() string { return "hozo.compiler.Crashed" }
 
 var _ runtime.Exception = Crashed{}
 
-// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった（docs/plugin-protocol.md「応答の形」）
+// MalformedOutput: プラグインの出力が、約束した形（JSON）でなかった（plugins/language/docs/plugin-protocol.md「応答の形」）
 type MalformedOutput struct{}
 
 func (MalformedOutput) Error() string         { return "hozo.compiler.MalformedOutput" }
@@ -216,20 +216,20 @@ type EmitPlan struct {
 // effects hozo.compiler.OutputsSync as any -> UpToDate
 const EffectSyncOutputs runtime.Effect = "hozo.compiler.syncOutputs"
 
-// Plugin はプラグインの起動のしかた（docs/plugin-protocol.md「起動」）。wasm は、プラグインの本体（WASM）のファイル。
+// Plugin はプラグインの起動のしかた（plugins/language/docs/plugin-protocol.md「起動」）。wasm は、プラグインの本体（WASM）のファイル。
 // プラグインは、hozoc の中のサンドボックスで動き、作業ディレクトリも、引数も、渡さないので、名前と WASM の場所だけを持つ
 type Plugin struct {
 	Name string `json:"name"`
 	Wasm Path   `json:"wasm"`
 }
 
-// Spec は仕様: IR の、出力に依らない部分（docs/ir.md「まとめた形」の Spec）。中身はこの仕様では書かない
+// Spec は仕様: IR の、出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。中身はこの仕様では書かない
 type Spec struct{}
 
 // OutputView は IR の、出力ごとの部分（同 OutputView）。中身はこの仕様では書かない
 type OutputView struct{}
 
-// EmitOutput はプラグインが受け持つ出力一つ（docs/plugin-protocol.md「emit」の要求の outputs の要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある
+// EmitOutput はプラグインが受け持つ出力一つ（plugins/language/docs/plugin-protocol.md「emit」の要求の outputs の要素）。transpilers は、その出力で頼むトランスパイラの名前。単位のオプションは view の中にある
 type EmitOutput struct {
 	Transpilers []string   `json:"transpilers"`
 	View        OutputView `json:"view"`

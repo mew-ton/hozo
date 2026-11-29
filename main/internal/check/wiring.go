@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkWiring は WIRE-6（docs/check.md「配線」）。WIRE-7 は計算の循環の検出で出る（checkWire7）。
+// checkWiring は WIRE-6（main/docs/check.md「配線」）。WIRE-7 は計算の循環の検出で出る（checkWire7）。
 func checkWiring(ix *index, cfg *config.Config, r *reporter) {
 	max := config.DefaultMaxBindings
 	if cfg != nil {

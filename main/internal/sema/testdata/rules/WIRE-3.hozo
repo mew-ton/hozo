@@ -1,4 +1,4 @@
-// WIRE-3: return の有無と位置（docs/check.md「配線」）
+// WIRE-3: return の有無と位置（main/docs/check.md「配線」）
 namespace a {
   model M { id: string; }
   fn value(): M;

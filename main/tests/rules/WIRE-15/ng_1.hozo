@@ -1,4 +1,4 @@
-// WIRE-15（docs/check.md「例外を受ける」）: try を、disjoint のアームの中に書いた
+// WIRE-15（main/docs/check.md「例外を受ける」）: try を、disjoint のアームの中に書いた
 namespace a {
   exception Failed;
   fn send(): throws Failed;

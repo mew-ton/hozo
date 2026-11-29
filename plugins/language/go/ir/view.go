@@ -25,7 +25,7 @@ func (v *View) Signature(op string) *ViewedSignature {
 	return nil
 }
 
-// InUnit は、FQN fqn が viewer の名前空間の宣言で、この View の単位の対象か（docs/config.md「in」）:
+// InUnit は、FQN fqn が viewer の名前空間の宣言で、この View の単位の対象か（main/docs/config.md「in」）:
 // 宣言の Span.File が Files にある。viewer の宣言でなければ false。
 func (v *View) InUnit(fqn string) bool {
 	if v == nil {
@@ -50,7 +50,7 @@ func (v *View) InUnit(fqn string) bool {
 	return false
 }
 
-// Split は、View v を、出力に依らない部分と、出力ごとの部分に分ける（docs/ir.md「まとめた形」）。Synthesized は、viewer の
+// Split は、View v を、出力に依らない部分と、出力ごとの部分に分ける（plugins/language/docs/ir.md「まとめた形」）。Synthesized は、viewer の
 // Namespace.Decls の末尾に並ぶ、ops の params が合成した model（FQN が `<viewer>.<op 名>$<パス>`）で、Spec の Program は、それを除いたもの
 // （v.Program は、変えない）。同じ仕様の View の Spec は、どれも、同じ中身になる。
 func (v *View) Split() (*Spec, *OutputView) {
@@ -63,7 +63,7 @@ func (v *View) Split() (*Spec, *OutputView) {
 		}
 		n := len(ns.Decls)
 		for n > 0 {
-			// ops の params が合成した model の FQN は、`<viewer>.<op 名>$<パス>`（docs/ir.md「その名前空間から見た IR」）。
+			// ops の params が合成した model の FQN は、`<viewer>.<op 名>$<パス>`（plugins/language/docs/ir.md「その名前空間から見た IR」）。
 			// その場で書いた model（SynthesizedFrom を持つが、名前に `$` がない）は、仕様のもの
 			m, isModel := ns.Decls[n-1].(Model)
 			if !isModel || m.SynthesizedFrom == nil || !strings.Contains(m.Name, "$") {
@@ -82,7 +82,7 @@ func (v *View) Split() (*Spec, *OutputView) {
 	return spec, out
 }
 
-// View は、Spec s と、出力ごとの部分 o を合わせた View（docs/ir.md「まとめた形」の「合わせ方」）: Program は、s.Program の、
+// View は、Spec s と、出力ごとの部分 o を合わせた View（plugins/language/docs/ir.md「まとめた形」の「合わせ方」）: Program は、s.Program の、
 // viewer の Namespace.Decls の末尾に、o.Synthesized を足したもの。s.Program は、変えない（名前空間の並びを写して、viewer の
 // ものだけを差し替える）。
 func (s *Spec) View(o *OutputView) *View {

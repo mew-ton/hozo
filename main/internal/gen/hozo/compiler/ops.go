@@ -34,9 +34,9 @@ type Ops interface {
 	// 書き出しの手順（check の後）。1〜3 が collectOutputs（ファイルを集める）、5〜7 の、書くファイルと消すファイルを決めるところが
 	// outputChanges、書き出すところが syncOutputs。verify（検査だけ）は、1〜3 を、確かめるためだけに行い（verifyOutputs）、preview（書き出す
 	// 予定を見る）は、1〜3 の後、4 で終わる（plannedChanges）。出力（単位 U と、U が出力する名前空間 N の組）と、その置き場 Dir(U, N) は
-	// docs/config.md「単位の対象」「in」。一度の build が書き出す出力の集まりを、**書き出しの対象**と呼ぶ。書き出すファイルは、どれも
+	// main/docs/config.md「単位の対象」「in」。一度の build が書き出す出力の集まりを、**書き出しの対象**と呼ぶ。書き出すファイルは、どれも
 	// トランスパイラが返したもので、hozoc が自分で作るファイルは、出力先ごとの記録だけ。プラグインは、check の 4 で、一度、起動してあり、
-	// collectOutputs は、起動しない（docs/plugin-protocol.md「起動」: 一度の実行で、同じプラグインに、同じことを、二度、頼まない）。
+	// collectOutputs は、起動しない（plugins/language/docs/plugin-protocol.md「起動」: 一度の実行で、同じプラグインに、同じことを、二度、頼まない）。
 	//
 	// 0. hozo.toml がなければ（設定なし）、verify は、集めるものがないので、検査の warning だけを返す（verifyOutputs）。preview と write は、
 	//    CFG-7 で ConfigInvalid（collectOutputs）。
@@ -44,18 +44,18 @@ type Ops interface {
 	//    書き出しの対象（その名前空間を出力する、すべての単位の分。引数は、単位ではなく、名前空間を選ぶ）。n は、単位の namespace に書いた
 	//    名前である必要はない: n 自身がどの単位の対象でなくても、n の子孫を対象にする単位があれば、その出力が選ばれ、単位が名指しする
 	//    名前空間の子孫を n に書けば、その子孫の出力だけが選ばれる。引数 n について、仕様にある名前空間のうち、n と n の子孫のどれも、
-	//    どの単位の対象（docs/config.md「単位の対象」）でもなければ、UnknownNamespace（仕様にない名前を書いたときも、これに当たる）。
+	//    どの単位の対象（main/docs/config.md「単位の対象」）でもなければ、UnknownNamespace（仕様にない名前を書いたときも、これに当たる）。
 	//    単位の対象ではあるが、in のせいで出力でない名前空間だけを選ぶ引数は、UnknownNamespace ではなく、何も書かずに、5 の後始末だけを行う。
 	// 2. 書き出しの対象の各出力 (U, N) について、U の transpilers の各トランスパイラの答え（check の 4 で受け取ったもの）から、files を集める
 	//    （順序は、単位の設定の順、名前空間の IR の順、transpilers に書いた順）。files の path の誤り（PLG-1 / PLG-2）と、テストの対応表の
-	//    誤り（PLG-4）は、MalformedOutput（docs/plugin-protocol.md「応答の形」「診断」）。errors は、ここには、ない（一つでもあれば、check が
+	//    誤り（PLG-4）は、MalformedOutput（plugins/language/docs/plugin-protocol.md「応答の形」「診断」）。errors は、ここには、ない（一つでもあれば、check が
 	//    CheckFailed で終わっている）。
 	// 3. すべての出力のファイルを集めてから、パスの重複を確かめる（CFG-5 → OutputConflict）。
 	// 4. verify は、ここで終わり: written も removed も空で返す（置き場は、読まない）。preview も、ここで終わり: 書く予定のパスを written に
 	//    入れて返す（書かない。置き場は、読まないので、removed は、空）。
 	// 5. 書き出しの対象の各出力の <Dir(U, N)>/.hozoc-outputs.json（前回書いたパスの一覧。ルートからの相対パスの JSON の配列、辞書順）を読み、
 	//    今回書かないパスのファイルを消す。ファイルがなければ、何もしない。U の対象の名前空間が、in のせいで出力でなくなったとき
-	//    （docs/config.md「in」）も、その Dir(U, N) は、同じに扱う（前回のファイルを消す）。hozo.toml から単位を消した、または、namespace か
+	//    （main/docs/config.md「in」）も、その Dir(U, N) は、同じに扱う（前回のファイルを消す）。hozo.toml から単位を消した、または、namespace か
 	//    out を変えた場合、前の出力先は、もう分からないので、消さない（手で消す）。
 	//    - 記録のパスに従って消すのは、その記録の持ち主の Dir(U, N) の下のファイルだけ。記録に、Dir(U, N) の下でないパス（.. で外へ出るもの、
 	//      絶対パス、ルートの中の別のディレクトリ、別の出力の Dir）が書かれていても、そのファイルは消さず、removed にも warning にも出さない。
@@ -69,7 +69,7 @@ type Ops interface {
 	//    あれば消す。
 	//
 	// - 書き出しの対象を絞っても、書き出す出力の内容は、すべてを対象にしたときと同じになる。どのトランスパイラも、一つの出力の答えを、
-	//   その出力の View だけから作り（docs/plugin-protocol.md「起動」）、ほかの出力の答えを要らないため。
+	//   その出力の View だけから作り（plugins/language/docs/plugin-protocol.md「起動」）、ほかの出力の答えを要らないため。
 	// - 書き出しの対象を絞っても、プラグインには、すべての出力を頼む（check の 4 が、すべての出力の診断を要る）。絞るのは、集めて、書き出す
 	//   ファイルだけ。対象でない出力の、path の誤り（PLG-1 / PLG-2 / PLG-4）と、衝突（CFG-5）は、見ない。
 	// - BuildResult.warnings は、check の warning（トランスパイラの warning を含む）。
@@ -86,7 +86,7 @@ type Ops interface {
 
 	// ConfirmTests は仕様を検査し、求めるテストが走ったかを、カバレッジと突き合わせて確かめる。テストは走らせない。
 	//
-	// 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（docs/plugin-protocol.md「テストの対応表」）。hozoc は、
+	// 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/docs/plugin-protocol.md「テストの対応表」）。hozoc は、
 	// テストを走らせない: 利用者（か CI）が、プロジェクトのやり方で、カバレッジを取りながらテストを走らせ、そのファイルの場所を渡す。
 	// 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（docs/ide-chain.md「テストの規約」の「担保すること」）。
 	//
@@ -99,7 +99,7 @@ type Ops interface {
 	// 3. 対応表と、対応表が指すファイルが、置き場にあり、集めたものと同じ内容であることを確かめる。ないか、違えば、ファイルごとに TESTS-2
 	//    （置き場の出力が、今の仕様からのものでない。行が、合わない）。一つでもあれば、CoverageUnusable。
 	// 4. coverage のファイルを読み（相対パスの基準は、作業ディレクトリ）、対応表を持つ単位の基底のプラグインごとに、direction "coverage" を
-	//    送る（相手と、渡すものは、docs/plugin-protocol.md「coverage」）。次のどれかなら、TESTS-3 で、一つでもあれば、CoverageUnusable:
+	//    送る（相手と、渡すものは、plugins/language/docs/plugin-protocol.md「coverage」）。次のどれかなら、TESTS-3 で、一つでもあれば、CoverageUnusable:
 	//    ファイルを読めない（一つ）。単位の基底のプラグインが [coverage] enabled でない（プラグインごとに一つ）。プラグインの応答が
 	//    recognized: false（プラグインごとに一つ）。
 	// 5. 求めるテストごとに、応答の、そのファイルの lines のどれかが、テストの lines の範囲と、一行でも重なれば、**走った**。重ならなければ、

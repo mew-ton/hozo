@@ -1,4 +1,4 @@
-// READS-3（docs/check.md「状態と効果」「節に書く要素」。warning）: 配線の op が、reads の節に、計算した分にない状態を書いた。
+// READS-3（main/docs/check.md「状態と効果」「節に書く要素」。warning）: 配線の op が、reads の節に、計算した分にない状態を書いた。
 // 作られる本体は、節に書いただけの状態を、読まない。状態ごとに一つ。位置は op
 namespace a {
   model User { id: string; }

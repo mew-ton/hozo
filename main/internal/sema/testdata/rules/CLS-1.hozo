@@ -1,4 +1,4 @@
-// CLS-1: ケース名の重複、残りのケース（as else）が二つ以上（docs/check.md「classify / match」「残りのケース」）
+// CLS-1: ケース名の重複、残りのケース（as else）が二つ以上（main/docs/check.md「classify / match」「残りのケース」）
 namespace a {
   model M { id: string; }
   classify D of M {
@@ -24,6 +24,6 @@ namespace a {
     Gone: find as none;                // ERROR: CLS-1
   }
   classify OkElse of find { Found: find as M; Missing: find as else; }
-  // 残りのケースを書かない分類は、型を書いたケースだけ（値がない側は、どのケースでもない。docs/check.md「ケースの判定」）
+  // 残りのケースを書かない分類は、型を書いたケースだけ（値がない側は、どのケースでもない。main/docs/check.md「ケースの判定」）
   classify OkNoRest of find { Found: find as M; }
 }

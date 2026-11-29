@@ -1,4 +1,4 @@
-// STATE-3: 状態の要素の型が optional。当たるのは list の状態だけ（docs/check.md「状態と効果」）
+// STATE-3: 状態の要素の型が optional。当たるのは list の状態だけ（main/docs/check.md「状態と効果」）
 namespace a {
   model M { id: string; }
   state ok1: nullable<M>;
@@ -8,7 +8,7 @@ namespace a {
   model Attrs { [name: string]: string?; }
   state ok4: single<Attrs>;
   state ok5: list<M?[]>;
-  // single<T?> と nullable<T?> は T?（nullable<T>）と同じ型（docs/types.md「形の書き方」）
+  // single<T?> と nullable<T?> は T?（nullable<T>）と同じ型（main/docs/types.md「形の書き方」）
   state ok6: single<M?>;
   state ok7: nullable<M?>;
   state ok8: single<M??>;

@@ -1,4 +1,4 @@
-// TYPE-4 / TYPE-3（docs/types.md「互換」の 15 と「渡せないもの」）: unknown の値は、unknown の位置にだけ渡せる
+// TYPE-4 / TYPE-3（main/docs/types.md「互換」の 15 と「渡せないもの」）: unknown の値は、unknown の位置にだけ渡せる
 namespace a {
   model Item { name: string; }
   fn raw(): unknown;

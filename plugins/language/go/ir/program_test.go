@@ -96,7 +96,7 @@ func TestVersion(t *testing.T) {
 	}
 }
 
-// TestVersionAccepts は docs/plugin-protocol.md「版の合わせ方」の表: 大きい版が同じで、プラグインの小さい版が、hozoc の
+// TestVersionAccepts は plugins/language/docs/plugin-protocol.md「版の合わせ方」の表: 大きい版が同じで、プラグインの小さい版が、hozoc の
 // 小さい版以下なら、合う。版の文字列として読めないものは、合わない。
 func TestVersionAccepts(t *testing.T) {
 	cases := []struct {

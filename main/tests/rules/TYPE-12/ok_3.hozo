@@ -1,4 +1,4 @@
-// TYPE-12（docs/types.md「型の種類」の「絞り込んだ型」）: いくつかのケースを | で並べた、絞り込んだ型。引数、戻り値、val、
+// TYPE-12（main/docs/types.md「型の種類」の「絞り込んだ型」）: いくつかのケースを | で並べた、絞り込んだ型。引数、戻り値、val、
 // フィールド、並びの要素（list<T on C.K>）に書ける
 namespace a {
   model Order { id: string; }

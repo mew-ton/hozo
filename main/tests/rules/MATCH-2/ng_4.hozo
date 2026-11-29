@@ -1,4 +1,4 @@
-// MATCH-2（docs/check.md「アームが受けるケース」）: else のアームがあっても、名前で並べたケースは、その分類のケースで、
+// MATCH-2（main/docs/check.md「アームが受けるケース」）: else のアームがあっても、名前で並べたケースは、その分類のケースで、
 // 一つの match に一度だけ（else のアームが消すのは「足りない」だけ）
 namespace a {
   model M { id: string; }

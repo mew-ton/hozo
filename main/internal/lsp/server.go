@@ -28,10 +28,10 @@ type Options struct {
 	ConfigPath string
 	// Log はログの書き出し先（--log）。nil なら捨てる。標準エラーには書かない（main/spec/lsp.hozo の Requirement.Transport）。
 	Log io.Writer
-	// CacheDir は、プラグインの WASM を、機械の言葉に直したものを、覚える置き場（HOZO_CACHE_DIR の値。docs/plugin-protocol.md
+	// CacheDir は、プラグインの WASM を、機械の言葉に直したものを、覚える置き場（HOZO_CACHE_DIR の値。plugins/language/docs/plugin-protocol.md
 	// 「起動」）。"" なら、利用者ごとの、ふだんの置き場。
 	CacheDir string
-	// PluginPath と Home は、プラグインの探索が見るプロジェクトの外の場所（docs/plugin-protocol.md「探索」の 2 と 3:
+	// PluginPath と Home は、プラグインの探索が見るプロジェクトの外の場所（plugins/language/docs/plugin-protocol.md「探索」の 2 と 3:
 	// HOZO_PLUGIN_PATH の値と、ホームディレクトリ）。空なら探さない。サーバーはプロセスの環境から読まない
 	// （main/internal/app が渡す）。
 	PluginPath string

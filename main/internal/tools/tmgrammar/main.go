@@ -1,5 +1,5 @@
 // tmgrammar は editors/vscode/syntaxes/hozo.tmLanguage.json を生成する go generate の道具
-// （docs/packages.md「生成するもの」、docs/editors.md「TextMate の文法」）。
+// （docs/packages.md「生成するもの」、editors/vscode/docs/editors.md「TextMate の文法」）。
 //
 // 予約語のパターンは token.Keywords から作り、それ以外のパターンは grammar.go に手で書く。
 // 出力は決定的（キーの順序は固定）で、コミットした生成物との一致を CI が確かめる

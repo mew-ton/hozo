@@ -10,7 +10,7 @@ import (
 )
 
 // このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Tables、Requirement.Storing: 表の状態と、表の model の列（しまい方、値がなくてよいか、制約）と、
-// Schema の SQL。どの状態が表で、どのフィールドが列か、キーと参照は、語彙の読み解き（plugins/db/dbvocab。docs/plugin-db.md「表」
+// Schema の SQL。どの状態が表で、どのフィールドが列か、キーと参照は、語彙の読み解き（plugins/db/dbvocab。plugins/db/docs/plugin-db.md「表」
 // 「キーと参照」）が決める。しまい方は、ここが読む: 型からは当てず、フィールドのデコレータが言い、型は、それに合うかを確かめるのに
 // だけ使う（GOSQL-3、GOSQL-16、GOSQL-17）。
 

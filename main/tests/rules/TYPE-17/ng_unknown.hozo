@@ -1,4 +1,4 @@
-// TYPE-17（docs/types.md「型の種類」の「unknown」）: unknown の値は、for で回せない
+// TYPE-17（main/docs/types.md「型の種類」の「unknown」）: unknown の値は、for で回せない
 namespace a {
   fn raw(): unknown;
   fn take(value: unknown): void;

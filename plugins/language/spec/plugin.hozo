@@ -2,7 +2,7 @@
 // プラグインを呼ぶ側（hozoc）と、プラグインが、同じ口の形を知るための、置き場。
 // **要求と応答の形と、頼みごとの口の持ち主は、ここ。** Go の型（plugins/language/go/plugin/types/）と口（plugins/language/go/plugin/ops.go の Leaves）は、ここから、基底 go が
 // 出す（プロジェクト plugins/language/hozo.toml の単位。決定 D826、D831、D837、D838）。手で書いた SDK（plugins/language/go/sdk/plugin.go の Handler と Run）は、その口を
-// 満たす。docs/plugin-protocol.md は、意味（起動、終了コード、版の合わせ方、項目ごとの決まり）の持ち主で、そこにある形の書き方は、
+// 満たす。plugins/language/docs/plugin-protocol.md は、意味（起動、終了コード、版の合わせ方、項目ごとの決まり）の持ち主で、そこにある形の書き方は、
 // ここの写し（食い違えば、ここが正しい）。
 // マニフェスト（Manifest など）だけは、まだ、写し: 読んでいるのは、手で書いた main/internal/plugin/manifest.go（穴 19）。
 //
@@ -15,13 +15,13 @@
 //   穴 18: やり取りの運び方（WASM の標準入力に JSON の要求、標準出力に JSON の応答、終了コード）を言う語彙が、ない
 //   穴 19: ファイルの形（TOML のマニフェスト）と、省いたときの値を言う語彙が、ない
 // どこまで写したか: マニフェストのすべての鍵。四つの頼みごと（read、emit、coverage、import）の、要求と応答。断りの応答。
-// テストの対応表。鍵や項目ごとの決まり（MAN-*、PLG-*、どれが必須か）は、持ち主（docs/plugin-protocol.md）にあり、写していない。
+// テストの対応表。鍵や項目ごとの決まり（MAN-*、PLG-*、どれが必須か）は、持ち主（plugins/language/docs/plugin-protocol.md）にあり、写していない。
 
-/** プラグインとのやり取り（docs/plugin-protocol.md） */
+/** プラグインとのやり取り（plugins/language/docs/plugin-protocol.md） */
 namespace language.plugin {
   // ---- マニフェスト hozo-plugin.toml（穴 19: TOML の形と、省いたときの値は、言えない） ----
 
-  /** マニフェスト。省ける鍵（wasm、vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（docs/plugin-protocol.md「マニフェスト」） */
+  /** マニフェスト。省ける鍵（wasm、vocabulary、contracts、transpiler、read、import、coverage）は、省けば、空（plugins/language/docs/plugin-protocol.md「マニフェスト」） */
   model Manifest {
     /** プラグインの名前 */
     name: string;
@@ -157,7 +157,7 @@ namespace language.plugin {
   //
   // 穴 18: 運び方を言う語彙が、ない。hozoc は、プラグインの WASM を、一度動かし、標準入力に、要求を JSON で渡す。
   // 終了コード 0 なら、標準出力の JSON が、応答。2 なら、標準出力は、断りの応答（Refusal）。ほかは、異常終了
-  // （docs/plugin-protocol.md「起動」）。どの頼みごとに入るかは、要求の direction で決まる。
+  // （plugins/language/docs/plugin-protocol.md「起動」）。どの頼みごとに入るかは、要求の direction で決まる。
   // 外部プロセスの語彙 proc は、なくした（決定 D434）。JSON の上の形を言う決まりは、
   // 今は、語彙 http の中にしか、ない（plugins/http/spec/http.hozo の分類 http.contracts.Wire）。
 

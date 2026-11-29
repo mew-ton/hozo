@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// 解決の手続きの各段（docs/resolve.md「手続き」）に一つずつ（docs/testing.md「単体テスト」）。
+// 解決の手続きの各段（main/docs/resolve.md「手続き」）に一つずつ（docs/testing.md「単体テスト」）。
 
 // refStrings は Refs を「行:列 kind decl[.name]」の形にする。
 func refStrings(res *Result, fs *source.FileSet) []string {
@@ -121,7 +121,7 @@ namespace a {
 }
 
 // TestResolveStep1_4 は 1.4: セグメントが二つ以上なら先頭はルートの名前空間。一つだけなら名前空間は候補にならない（@db）。
-// 名前空間の名前と、グローバルの宣言の名前は別の空間（docs/resolve.md「名前空間の併合と重複」）: グローバルのデコレータ db と、
+// 名前空間の名前と、グローバルの宣言の名前は別の空間（main/docs/resolve.md「名前空間の併合と重複」）: グローバルのデコレータ db と、
 // 語彙の名前空間 db の db.ref は共存する。
 func TestResolveStep1_4(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `
@@ -204,7 +204,7 @@ namespace b {
 	}
 }
 
-// TestResolveRemovedCoreTypes は 1.7 の、なくした核の型の名前（docs/resolve.md「手続き」）: 宣言がなければ、RES-1 のメッセージに、
+// TestResolveRemovedCoreTypes は 1.7 の、なくした核の型の名前（main/docs/resolve.md「手続き」）: 宣言がなければ、RES-1 のメッセージに、
 // 今の語を足す。同じ名前の宣言があれば、それに解決する（もう、予約語ではない）。
 func TestResolveRemovedCoreTypes(t *testing.T) {
 	res, _ := analyzeProject(t, project{"a.hozo": `
@@ -377,7 +377,7 @@ namespace app {
 	}
 }
 
-// TestFileOrder はファイルの順（docs/ir.md「原則」）: 名前空間の出現順と宣言の順は、ユーザーの辞書順、次に語彙。
+// TestFileOrder はファイルの順（plugins/language/docs/ir.md「原則」）: 名前空間の出現順と宣言の順は、ユーザーの辞書順、次に語彙。
 func TestFileOrder(t *testing.T) {
 	res, _ := analyzeProject(t, project{
 		"z.hozo": "namespace z { model Z { id: string; } }\nnamespace shared { model FromZ { id: string; } }\n",
@@ -430,7 +430,7 @@ namespace a {
 	}
 }
 
-// TestResolveStateValue は docs/resolve.md「手続き」の 1 と 2 の、配線の値の位置の状態: 束縛と引数が先（状態を隠す）、
+// TestResolveStateValue は main/docs/resolve.md「手続き」の 1 と 2 の、配線の値の位置の状態: 束縛と引数が先（状態を隠す）、
 // なければ今の名前空間の状態（修飾して書いても同じ）。状態から先のセグメントはその値のフィールド。
 // 別の名前空間（かグローバル）の状態は RES-5、それ以外の宣言は RES-4。
 func TestResolveStateValue(t *testing.T) {
@@ -552,7 +552,7 @@ namespace b {
 	}
 }
 
-// TestCallResolution は docs/resolve.md「呼び出しの読み分け」の表の各行と、その参照（定義へのジャンプ）: 行き着いたものの
+// TestCallResolution は main/docs/resolve.md「呼び出しの読み分け」の表の各行と、その参照（定義へのジャンプ）: 行き着いたものの
 // 種類で、op、read、効果（宣言）、直に呼ぶ組み込みの効果のどれを呼ぶかが決まる。
 func TestCallResolution(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `
@@ -606,7 +606,7 @@ namespace a {
 }
 
 // TestCallShadowedByBinding は、呼び出しの名前の先頭が束縛か引数の名前と同じなら、手続き 1.1 が先で、値を指すこと
-// （docs/resolve.md「呼び出しの読み分け」）。状態の操作を呼ぶには、修飾して書く。
+// （main/docs/resolve.md「呼び出しの読み分け」）。状態の操作を呼ぶには、修飾して書く。
 func TestCallShadowedByBinding(t *testing.T) {
 	res, _ := analyzeProject(t, project{"a.hozo": `
 namespace a {
@@ -626,11 +626,11 @@ namespace a {
 	}
 }
 
-// TestResolveDecoratorBody は、デコレータの本体（docs/grammar.md「デコレータの本体」、docs/resolve.md「手続き」の 1.1）:
+// TestResolveDecoratorBody は、デコレータの本体（main/docs/grammar.md「デコレータの本体」、main/docs/resolve.md「手続き」の 1.1）:
 // 本体の中の名前は、デコレータを宣言した名前空間で解決し、値の引数は、そのデコレータの引数を指す。包んだ関数の引数の呼び出しは、
 // 包んだ op の中身の呼び出し（Callee の proceed）になり、その引数への参照を残す（同じ名前の op を隠す）。IR は、Decorator.fn と
 // Decorator.body で、包んだ関数の引数は、Decorator.params に入らない。
-// TestDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（docs/check.md「コメントの中のタグ」）の、IR:
+// TestDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（main/docs/check.md「コメントの中のタグ」）の、IR:
 // その宣言の decorators に、ふつうの適用として入り（コメントの中のタグが、宣言の前の適用より、先）、引数は、文章の
 // 文字列のリテラル一つ。Doc.body には、入らない。
 func TestDocDecoratorTag(t *testing.T) {

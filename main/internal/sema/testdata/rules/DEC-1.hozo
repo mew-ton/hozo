@@ -1,4 +1,4 @@
-// DEC-1: 付けられる対象は for で決まる（docs/check.md「デコレータ」）。対象 effect は、効果の宣言に付けるデコレータ
+// DEC-1: 付けられる対象は for で決まる（main/docs/check.md「デコレータ」）。対象 effect は、効果の宣言に付けるデコレータ
 namespace a {
   model M { id: string; }
   state s: list<M>;

@@ -1,4 +1,4 @@
-// TYPE-16（docs/types.md「診断」「本体に書けるもの」）: override の形が合わない: 何も変えない（説明だけを変えるのも含む）、
+// TYPE-16（main/docs/types.md「診断」「本体に書けるもの」）: override の形が合わない: 何も変えない（説明だけを変えるのも含む）、
 // never にデコレータか説明を付けた、同じフィールドへの override が二度ある
 namespace a {
   scalar Email extends string;

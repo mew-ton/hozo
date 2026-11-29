@@ -1,4 +1,4 @@
-// BIND-4（docs/check.md「必須の入力」）: レコードリテラルの必須のフィールドが足りない（パスを示す）
+// BIND-4（main/docs/check.md「必須の入力」）: レコードリテラルの必須のフィールドが足りない（パスを示す）
 namespace a {
   model In { id: string; name: string; }
   fn take(in: In);

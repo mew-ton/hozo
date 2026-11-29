@@ -1,6 +1,6 @@
 // go-valid 自身の要求（決定 D807、D818）。名前空間 hozo.govalid。**持ち主は、このファイル**: go-valid が出す Go のコード（確かめる関数 Validate）の
 // 形と振る舞いは、ここのケースの説明が言う。制約が、どの値を通すか（言語に依らない約束）は、語彙 valid の約束で、持ち主は
-// plugins/valid/spec/valid.hozo の分類 valid.contracts.Constraint。go-valid のほかのことの持ち主は、docs/plugin-go-valid.md「この文書が決めること」が
+// plugins/valid/spec/valid.hozo の分類 valid.contracts.Constraint。go-valid のほかのことの持ち主は、plugins/go-valid/docs/plugin-go-valid.md「この文書が決めること」が
 // 並べる。
 //
 // plugins/go-valid/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/go-valid/internal/spec/govalidtest の
@@ -18,7 +18,7 @@
  *
  * go-valid が出すのは、**確かめる関数**だけ。**いつ確かめるか**（HTTP の request を受けたとき、コマンドの引数を読んだとき）は、境界を持つ
  * 相乗り（plugins/go-http/spec/go-http.hozo、plugins/go-cli/spec/go-cli.hozo）が決め、失敗をその語彙の形で伝える（相乗りが守ることは
- * docs/plugin-go-valid.md「ほかの相乗りとの約束」）。語彙ごとに制約のデコレータを持つ形（http.valid の下のデコレータ）は採らない。
+ * plugins/go-valid/docs/plugin-go-valid.md「ほかの相乗りとの約束」）。語彙ごとに制約のデコレータを持つ形（http.valid の下のデコレータ）は採らない。
  */
 namespace hozo.govalid {
   /** 要求: 生成したコードの形と振る舞い */
@@ -33,7 +33,7 @@ namespace hozo.govalid {
      * 1. `@valid.*` が付いた scalar。
      * 2. 元の型（`Scalar.base`）が、`Validate` を持つ scalar である scalar。
      * 3. `@valid.*` が付いたフィールドを持つ model。
-     * 4. `Validate` を持つ型を、フィールドの型に持つ model。フィールドの型は、`optional`、`array` と、インデックスの model（`docs/types.md`「インデックスの model」）の値を通して見る（`T?`、`T[]`、`model Items { [name: string]: T; }` の `Items`）。インデックスの model そのものは、`Validate` を持たない: 値を回すのは、それをフィールドの型に持つ model。
+     * 4. `Validate` を持つ型を、フィールドの型に持つ model。フィールドの型は、`optional`、`array` と、インデックスの model（`main/docs/types.md`「インデックスの model」）の値を通して見る（`T?`、`T[]`、`model Items { [name: string]: T; }` の `Items`）。インデックスの model そのものは、`Validate` を持たない: 値を回すのは、それをフィールドの型に持つ model。
      * 5. union（`arms`）を、フィールドの型（4 と同じに、通して見たもの）に持つ model で、その union のアームの型のどれかが、`Validate` を持つ型への `ref` であるもの。
      *
      * - 継承した model は、展開済みのフィールド（受け継いだデコレータを含む）で判定する。受け継いだ制約は外せない。
@@ -43,7 +43,7 @@ namespace hozo.govalid {
      *   - アームの型が、`Validate` を持つ型への `ref` で、アームの値が、包む型（別の名前空間の model、scalar）。包む型に、`Validate` を出す（`Requirement.Output`）。
      * - アームの型が、`ref` でなく（`optional`、`array`）、または、インデックスの model か、別の union への `ref` で、その中（4 と同じに、通して見たもの。union なら、そのアームも）に `Validate` を持つ型があれば、GOVALID-4（その形のアームを、確かめる形が、まだない）。
      * - 結果の型にも出る（入力にしか使わない型かどうかは見ない）。
-     * - その場で書いた model（union のアームの `{ … }`。`docs/ir.md`「正規化」）は、普通の model として数える。例外は、その場の model を持たない: 運ぶ値は、引数（`docs/grammar.md`「exception / effect / read」）。`View` が見る側のために合成した model（`plugins/go/spec/go.hozo` の `Requirement.Targets`）は、Go の型にならないので、数えない。
+     * - その場で書いた model（union のアームの `{ … }`。`plugins/language/docs/ir.md`「正規化」）は、普通の model として数える。例外は、その場の model を持たない: 運ぶ値は、引数（`main/docs/grammar.md`「exception / effect / read」）。`View` が見る側のために合成した model（`plugins/go/spec/go.hozo` の `Requirement.Targets`）は、Go の型にならないので、数えない。
      *
      * このケースの細部は、決定 D602 が決めた。
      */
@@ -57,7 +57,7 @@ namespace hozo.govalid {
      * - メソッドは、宣言順に、型ごとに一つ: `func (v <Scalar>) Validate() error`、`func (m <Model>) Validate() error`。値のレシーバ。入口のパッケージの別名からも、そのまま呼べる。
      * - N の union（`arms`）の、包む型のアーム（`plugins/go/spec/go.hozo` の `Requirement.Types` の「union」）で、アームの型が `Validate` を持つ型への `ref` のものには、union の宣言の位置に、アームの順で、`func (v <Union><アーム名>) Validate() error { return v.Value.Validate() }` を出す（コメントは `// Validate は union <FQN> のアーム <名前>（<型>）の制約を確かめる。違反がなければ nil。`）。
      * - 違反は `*runtime.ValidationError`（`Requirement.Violations`）で返す。違反がなければ `nil`。違反は、確かめた順にすべて集める（最初の一つで止めない）。
-     * - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の置き場（`docs/config.md`「型の置き場」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていなければ GOVALID-3（黙って確かめずに済ませない）。scalar の元の型（`Requirement.Scalars`）が、別の名前空間の scalar のときも同じ。
+     * - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の置き場（`main/docs/config.md`「型の置き場」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていなければ GOVALID-3（黙って確かめずに済ませない）。scalar の元の型（`Requirement.Scalars`）が、別の名前空間の scalar のときも同じ。
      * - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.Violations`）と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.Models`）の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
      * - メソッドの中の局所の名前（レシーバ `v` / `m`、違反を集める `violations`）が、このファイルが import するパッケージの名前（元の scalar の名前空間のパッケージ）と当たれば、局所の名前の方の末尾に `_` を足す（`plugins/go/spec/go.hozo` の `Requirement.Names` の「局所の名前」と同じ扱い）。
      */
@@ -126,7 +126,7 @@ namespace hozo.govalid {
     /**
      * 制約の条件の、Go の式。
      *
-     * どの制約が、何に付けられるかの持ち主は `docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
+     * どの制約が、何に付けられるかの持ち主は `plugins/valid/docs/plugin-valid.md`「制約」、どの値を通すかの持ち主は `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。このケースは、その条件を、Go の式にしたもの。
      *
      * | `valid` | 条件（違反のとき真） | 元の型 |
      * |---|---|---|
@@ -137,9 +137,9 @@ namespace hozo.govalid {
      * | `pattern(regex)` | `!validPattern….MatchString(string(<値>))`（標準ライブラリの `regexp`。文法は RE2） | `string` |
      * | `format(name)` | `!runtime.CheckFormat("<name>", string(<値>))`（`Requirement.Violations`） | `string` |
      *
-     * - 「元の型」は、`docs/plugin-valid.md`「制約」の言うもの。
+     * - 「元の型」は、`plugins/valid/docs/plugin-valid.md`「制約」の言うもの。
      * - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.Passes` の表のもの。
-     * - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない。使われていれば GOVALID-5。`valid` は、語彙の名前空間なので、仕様からは、足せない（docs/vocab.md「語彙の名前空間」。RES-8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 D463）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
+     * - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない。使われていれば GOVALID-5。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES-8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 D463）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
      */
     Conditions;
 

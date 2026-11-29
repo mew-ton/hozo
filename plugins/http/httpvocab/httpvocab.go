@@ -1,4 +1,4 @@
-// Package httpvocab は、語彙 http（plugins/http/spec/http.hozo）の、言語に依らない読み解き（docs/plugin-http.md）。
+// Package httpvocab は、語彙 http（plugins/http/spec/http.hozo）の、言語に依らない読み解き（plugins/http/docs/plugin-http.md）。
 //
 // 仕様（ir.Program）から、経路、入力の model のフィールドの読み方、通信に出る union を求め、書いたものの整合の検査（HTTP-*。
 // 同「診断」）を返す。読むのは、仕様だけ: 単位にも、言語にも、依らない。
@@ -39,7 +39,7 @@ const (
 	BadRequestAs = "http.badRequest"
 )
 
-// 診断の ID（docs/plugin-http.md「診断」）。
+// 診断の ID（plugins/http/docs/plugin-http.md「診断」）。
 const (
 	CodeExport     = "HTTP-1"  // @http.get / @http.post の付いた op に export がない
 	CodeParams     = "HTTP-2"  // 経路の op の引数が、0 個でも、フィールドを持つ model 一つでもない
@@ -178,7 +178,7 @@ func NewReader(p *ir.Program) *Reader {
 	return &Reader{p: p, read: map[string][]Input{}, unionOf: map[string]*wireUnion{}, constOf: map[string]bool{}, seen: map[string]bool{}}
 }
 
-// Check は、仕様 p の、すべての名前空間の経路を読み解いて、診断（HTTP-*）を返す（docs/plugin-http.md「対象」、docs/plugin-http.md「診断」）。
+// Check は、仕様 p の、すべての名前空間の経路を読み解いて、診断（HTTP-*）を返す（plugins/http/docs/plugin-http.md「対象」、plugins/http/docs/plugin-http.md「診断」）。
 // 並びは、名前空間の IR の順、その中は op の宣言順。
 func Check(p *ir.Program) []plugin.Diagnostic {
 	r := NewReader(p)
@@ -198,7 +198,7 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 }
 
 // checkExceptionShape は、例外 x の、応答の形のデコレータ（@http.status、@http.badRequest）の整合（HTTP-17〜HTTP-19。
-// docs/plugin-http.md「対象」）。経路の op が投げるかどうかによらない。
+// plugins/http/docs/plugin-http.md「対象」）。経路の op が投げるかどうかによらない。
 func (r *Reader) checkExceptionShape(x *ir.Exception) {
 	var status, bad *ir.Application
 	for i := range x.Decorators {
@@ -269,7 +269,7 @@ func (r *Reader) errorf(code, at, format string, args ...any) {
 	r.errs = append(r.errs, d)
 }
 
-// display は、メッセージに書く、型（docs/grammar.md「型」の綴り）。
+// display は、メッセージに書く、型（main/docs/grammar.md「型」の綴り）。
 func display(t ir.Type) string {
 	if t == nil {
 		return ""
@@ -278,7 +278,7 @@ func display(t ir.Type) string {
 }
 
 // Routes は、名前空間 namespace の op のうち、target が真のもの（nil なら、すべて）を宣言順に見て、経路を返し、診断を集める
-// （docs/plugin-http.md「対象」）。HTTP-8（同じメソッドとパス）は、この呼び出しが見た経路の中で比べる。
+// （plugins/http/docs/plugin-http.md「対象」）。HTTP-8（同じメソッドとパス）は、この呼び出しが見た経路の中で比べる。
 func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 	ns := r.p.Namespace(namespace)
 	if ns == nil {
@@ -521,14 +521,14 @@ func (r *Reader) wholeModel(t ir.Type) *ir.Model {
 	}
 	m, _ := ir.As[ir.Model](r.p.Lookup(ref.Target))
 	if m != nil && m.Index != nil {
-		// インデックスの model は、フィールドを持たないので、全体の形にできない（docs/plugin-http.md「対象」）
+		// インデックスの model は、フィールドを持たないので、全体の形にできない（plugins/http/docs/plugin-http.md「対象」）
 		return nil
 	}
 	return m
 }
 
 // checkPlaceType は HTTP-4: model m のフィールド f を、ヘッダかクエリの項目として読むとき、型（scalar は元の核の型。省略可能は
-// 外して見る）が受け付けられるか（docs/plugin-http.md「対象」の表）。本文（JSON にできる型）は、op の位置の HTTP-5 が見る。
+// 外して見る）が受け付けられるか（plugins/http/docs/plugin-http.md「対象」の表）。本文（JSON にできる型）は、op の位置の HTTP-5 が見る。
 // subject は、メッセージに書く、そのフィールド。
 func (r *Reader) checkPlaceType(m *ir.Model, f *ir.Field, p Place, subject string) {
 	t := f.Type
@@ -575,7 +575,7 @@ func (r *Reader) checkWholes(m *ir.Model, inputs []Input) {
 }
 
 // checkMissing は、model m のフィールド f の、項目がないときの扱いを言うデコレータ（@http.required、@http.default）を読み、
-// 四つの決まり（docs/plugin-http.md「対象」）と、補う値の制約（同「補う値と制約」）を確かめる。item は、f が項目の形のデコレータを
+// 四つの決まり（plugins/http/docs/plugin-http.md「対象」）と、補う値の制約（同「補う値と制約」）を確かめる。item は、f が項目の形のデコレータを
 // 持つか。via は、f が、全体の形で受け取る model の中のフィールドのときの、メッセージに書く、その受け取り方（そのとき、item は false）。
 // 戻り値は、デコレータが言ったこと: required（@http.required があるか）と、def（@http.default のリテラル。なければ nil）。
 func (r *Reader) checkMissing(m *ir.Model, f *ir.Field, item bool, via string) (required bool, def ir.Literal) {
@@ -643,7 +643,7 @@ func (r *Reader) checkDefault(m *ir.Model, f *ir.Field, lit ir.Literal) {
 	}
 }
 
-// assignable は、リテラル lit を、型 t の位置に渡せるか（docs/types.md「互換」の 10 と 2。scalar は、元の核の型で見る）:
+// assignable は、リテラル lit を、型 t の位置に渡せるか（main/docs/types.md「互換」の 10 と 2。scalar は、元の核の型で見る）:
 // 文字列は string、整数は int か float、小数は float、真偽値は boolean、期間は Duration。
 func (r *Reader) assignable(lit ir.Literal, t ir.Type) bool {
 	if o, ok := t.(ir.OptionalType); ok {

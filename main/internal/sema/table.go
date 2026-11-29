@@ -38,9 +38,9 @@ type namespace struct {
 	parent   *namespace
 	children map[string]*namespace
 	syms     map[string]*symbol // 名前 → 宣言（併合後）
-	order    []*symbol          // 出現順（docs/ir.md「原則」）。落とした宣言は含まない
+	order    []*symbol          // 出現順（plugins/language/docs/ir.md「原則」）。落とした宣言は含まない
 	declared bool
-	// description は namespace ブロックの直前の DocComment。複数あれば最初のもの（docs/ir.md「Program」）。
+	// description は namespace ブロックの直前の DocComment。複数あれば最初のもの（plugins/language/docs/ir.md「Program」）。
 	description *ir.Doc
 }
 
@@ -68,13 +68,13 @@ type symbol struct {
 
 	state lowerState
 	decl  building
-	// synthesized はこの宣言が合成した model（docs/ir.md「正規化」）。Program ではこの宣言の直後に置く。
+	// synthesized はこの宣言が合成した model（plugins/language/docs/ir.md「正規化」）。Program ではこの宣言の直後に置く。
 	synthesized []building
 	// derivedDone は `is X omit` の展開が済んだか（finalizeDerived）。
 	derivedDone bool
 }
 
-// buildTable はすべてのファイルから名前空間の表を作る（docs/resolve.md「名前空間の併合と重複」）。
+// buildTable はすべてのファイルから名前空間の表を作る（main/docs/resolve.md「名前空間の併合と重複」）。
 // 先に、語彙のファイルが宣言した名前空間を集める（RES-8 が、ファイルの順によらないように）。
 func (a *analyzer) buildTable() {
 	a.vocabNS = map[string]source.FileID{}
@@ -107,7 +107,7 @@ func (a *analyzer) collectVocabNamespaces(prefix string, decls []ast.Decl, file 
 }
 
 // vocabOwner は、名前空間 fqn が、語彙の名前空間か、その下なら、いちばん外側の、語彙の名前空間の FQN を返す
-// （docs/vocab.md「語彙の名前空間」）。そうでなければ ""。
+// （main/docs/vocab.md「語彙の名前空間」）。そうでなければ ""。
 func (a *analyzer) vocabOwner(fqn string) string {
 	owner := ""
 	for v := range a.vocabNS {
@@ -127,7 +127,7 @@ func (a *analyzer) collectDecls(ns *namespace, decls []ast.Decl, file source.Fil
 		case *ast.NamespaceDecl:
 			child := a.declareNamespace(ns, d, file)
 			inner := closed
-			// RES-8（docs/resolve.md「名前空間の併合と重複」）: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
+			// RES-8（main/docs/resolve.md「名前空間の併合と重複」）: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
 			// 宣言は、表には登録する（その宣言を使う所に、RES-1 を重ねない）
 			if !closed && !a.isVocab(file) {
 				if owner := a.vocabOwner(child.fqn); owner != "" {
@@ -208,7 +208,7 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 	a.checkName(s)
 }
 
-// reportDuplicate は RES-6 / NS-3（docs/resolve.md「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
+// reportDuplicate は RES-6 / NS-3（main/docs/resolve.md「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
 // 報告した側を落とし、もう一方を表に残す。
 func (a *analyzer) reportDuplicate(prev, s *symbol) {
 	loser := s
@@ -244,7 +244,7 @@ func (a *analyzer) replaceSymbol(prev, s *symbol) {
 	prev.ns.order = append(order, s)
 }
 
-// vocabSource は語彙のファイルの出どころ（どのプラグインか）。hozoc が同梱する語彙は、ない（docs/vocab.md「読み込み」）。
+// vocabSource は語彙のファイルの出どころ（どのプラグインか）。hozoc が同梱する語彙は、ない（main/docs/vocab.md「読み込み」）。
 func (a *analyzer) vocabSource(f source.FileID) string {
 	p := a.fs.Path(f)
 	if strings.HasPrefix(p, "hozo:plugin/") {
@@ -257,7 +257,7 @@ func (a *analyzer) vocabSource(f source.FileID) string {
 	return "語彙のファイル " + p
 }
 
-// collectBind は bind を解決して Binds に足す（docs/resolve.md「位置ごとに受け付ける種類」の bind）。
+// collectBind は bind を解決して Binds に足す（main/docs/resolve.md「位置ごとに受け付ける種類」の bind）。
 // 表がそろってから解決するので、ここでは順番だけを記録し lowerAll で解決する。
 func (a *analyzer) collectBind(ns *namespace, d *ast.BindDecl, file source.FileID) {
 	a.pendingBinds = append(a.pendingBinds, pendingBind{ns: ns, decl: d})
@@ -301,7 +301,7 @@ func unionVariantOf(u *ast.UnionDecl) ir.UnionVariant {
 	return ir.UnionSet
 }
 
-// qualify は名前空間の FQN と宣言名をつなぐ。グローバルなら宣言名だけ（docs/ir.md「原則」）。
+// qualify は名前空間の FQN と宣言名をつなぐ。グローバルなら宣言名だけ（plugins/language/docs/ir.md「原則」）。
 func qualify(ns, name string) string {
 	if ns == "" {
 		return name

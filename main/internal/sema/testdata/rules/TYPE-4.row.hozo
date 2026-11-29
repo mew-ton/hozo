@@ -1,4 +1,4 @@
-// TYPE-4（docs/check.md「行の遷移」の「呼ぶ側」、docs/types.md「互換」）: 行の引数を絞り込んだ効果を、そのケースにあると
+// TYPE-4（main/docs/check.md「行の遷移」の「呼ぶ側」、main/docs/types.md「互換」）: 行の引数を絞り込んだ効果を、そのケースにあると
 // 分かっていない値で呼んだ。T の値は、T on C.Ks の引数に渡せない。分かっているケースが、引数の型のケースに収まらない値も、渡せない
 namespace a {
   model Order { id: string; }

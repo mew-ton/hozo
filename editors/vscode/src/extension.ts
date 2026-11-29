@@ -1,4 +1,4 @@
-// Hozo の VS Code 拡張（docs/editors.md「VS Code 拡張」）。
+// Hozo の VS Code 拡張（editors/vscode/docs/editors.md「VS Code 拡張」）。
 // hozoc lsp を起動して接続するだけの薄いクライアントで、言語の知識（キーワード、検査）は持たない。
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -11,7 +11,7 @@ import {
 } from 'vscode-languageclient/node';
 import { configurationParams, initializationOptions, PLUGIN_CHECKS } from './trust';
 
-/** 語彙の仮想文書の URI スキーム（docs/ir.md「Program」の Span.file、spec/lsp.hozo の Requirement.Project）。 */
+/** 語彙の仮想文書の URI スキーム（plugins/language/docs/ir.md「Program」の Span.file、spec/lsp.hozo の Requirement.Project）。 */
 const VOCABULARY_SCHEME = 'hozo';
 /** 語彙の内容を取る要求（spec/lsp.hozo の Requirement.Project）。 */
 const VOCABULARY_REQUEST = 'hozo/vocabulary';
@@ -42,7 +42,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }),
   );
 
-  // 後から、ワークスペースが信頼されたら、プラグインを起動してよい、と言い直す（docs/editors.md「VS Code 拡張」）
+  // 後から、ワークスペースが信頼されたら、プラグインを起動してよい、と言い直す（editors/vscode/docs/editors.md「VS Code 拡張」）
   context.subscriptions.push(
     vscode.workspace.onDidGrantWorkspaceTrust(async () => {
       await sendPluginChecksPermission();
@@ -118,7 +118,7 @@ async function stopClient(): Promise<void> {
   }
 }
 
-/** hozoc が見つからないことをエラーで通知し、設定を開くボタンを出す（docs/editors.md「VS Code 拡張」）。 */
+/** hozoc が見つからないことをエラーで通知し、設定を開くボタンを出す（editors/vscode/docs/editors.md「VS Code 拡張」）。 */
 async function notifyMissing(hozocPath: string, detail?: string): Promise<void> {
   const openSettings = '設定を開く';
   const message =

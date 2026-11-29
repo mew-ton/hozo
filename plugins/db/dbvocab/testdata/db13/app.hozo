@@ -1,4 +1,4 @@
-// DB-13（docs/plugin-db.md「read」）: @db.where か @db.latest の付いた read が、@db.find も @db.list も持たない。
+// DB-13（plugins/db/docs/plugin-db.md「read」）: @db.where か @db.latest の付いた read が、@db.find も @db.list も持たない。
 // 位置は read。
 
 namespace app {

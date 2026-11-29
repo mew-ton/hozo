@@ -10,8 +10,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// Locator は IR の Span（ファイルのパスと行・列。docs/ir.md「Program」）を
-// 診断の Span（バイトのオフセット。docs/diagnostics.md「位置」）に直す。
+// Locator は IR の Span（ファイルのパスと行・列。plugins/language/docs/ir.md「Program」）を
+// 診断の Span（バイトのオフセット。main/docs/diagnostics.md「位置」）に直す。
 // 直せなければ false を返す。
 type Locator func(ir.Span) (source.Span, bool)
 
@@ -47,25 +47,25 @@ type Checker struct {
 	Locate Locator
 }
 
-// Check は p を docs/check.md「診断」の規則で検査する（Checker の零値）。
-// 計算（docs/check.md「計算」）は Check の中で行うので、先に Compute を呼ばなくてよい。
+// Check は p を main/docs/check.md「診断」の規則で検査する（Checker の零値）。
+// 計算（main/docs/check.md「計算」）は Check の中で行うので、先に Compute を呼ばなくてよい。
 // 返す診断は IR の順で、並べ替え（diag.Sort）は呼ぶ側が行う。
 func Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 	return Checker{}.Check(p, cfg)
 }
 
-// CheckUnsupported は CFG-6（docs/config.md「診断」）。名前空間 ns の宣言（フィールドを含む）のうち単位の対象のもの
+// CheckUnsupported は CFG-6（main/docs/config.md「診断」）。名前空間 ns の宣言（フィールドを含む）のうち単位の対象のもの
 // （Span.File が files にある。files が nil ならすべて）に付いたデコレータのうち、FQN が unsupported にあるものを
 // warning にする。files は単位の in に合ったファイル、unsupported は単位のトランスパイラのマニフェストの
-// unsupported を、呼ぶ側が集めて渡す（docs/plugin-protocol.md「マニフェスト」）。
+// unsupported を、呼ぶ側が集めて渡す（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
 func CheckUnsupported(p *ir.Program, ns string, files []string, unsupported []string) []diag.Diagnostic {
 	return Checker{}.CheckUnsupported(p, ns, files, unsupported)
 }
 
-// CheckUninterpreted は CFG-26（docs/config.md「解釈するトランスパイラ」）。名前空間 ns の宣言（フィールドと、分類のケースを含む）の
+// CheckUninterpreted は CFG-26（main/docs/config.md「解釈するトランスパイラ」）。名前空間 ns の宣言（フィールドと、分類のケースを含む）の
 // うち単位の対象のもの（Span.File が files にある。files が nil ならすべて）に付いた、本体のない、@hint でないデコレータのうち、
 // FQN が interpreted（設定が解釈するデコレータ）にないものを warning にする。interpreted は、hozo.toml のすべての単位の
-// トランスパイラのマニフェストの interprets と seams を、呼ぶ側が集めて渡す（docs/plugin-protocol.md「マニフェスト」）。
+// トランスパイラのマニフェストの interprets と seams を、呼ぶ側が集めて渡す（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
 func (c Checker) CheckUninterpreted(p *ir.Program, ns string, files []string, interpreted map[string]bool) []diag.Diagnostic {
 	if p == nil {
 		return nil
@@ -260,7 +260,7 @@ func (ix *index) effect(fqn string) *ir.Effect {
 	return e
 }
 
-// readStates は reads の要素ごとの状態（read の宣言ならその宛先、直に書いた状態ならその状態。docs/check.md「節に書く要素」）を
+// readStates は reads の要素ごとの状態（read の宣言ならその宛先、直に書いた状態ならその状態。main/docs/check.md「節に書く要素」）を
 // 同じ順に並べ、重複を最初の出現に寄せたもの。宛先の決まらない read は飛ばす。
 func (ix *index) readStates(refs []ir.ReadRef) []string {
 	var out []string
@@ -324,7 +324,7 @@ func (ix *index) modelOf(t ir.Type) *ir.Model {
 }
 
 // placedModel は、型 t の位置に置いたレコードリテラルを、当てはめる model: 値が union のアームに入っていれば（arm。
-// docs/types.md「union に入れる」）、そのアームの型の model。そうでなければ、t の model。
+// main/docs/types.md「union に入れる」）、そのアームの型の model。そうでなければ、t の model。
 func (ix *index) placedModel(t ir.Type, arm *ir.ArmRef) *ir.Model {
 	if arm == nil {
 		return ix.modelOf(t)

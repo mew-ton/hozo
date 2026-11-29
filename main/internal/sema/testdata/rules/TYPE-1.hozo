@@ -1,4 +1,4 @@
-// TYPE-1: 核の型（リテラルを含む）の値を scalar の位置に渡した（docs/types.md「診断」）
+// TYPE-1: 核の型（リテラルを含む）の値を scalar の位置に渡した（main/docs/types.md「診断」）
 namespace a {
   scalar Email extends string;
   model In { email: Email; }

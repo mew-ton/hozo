@@ -1,4 +1,4 @@
-// UNION-1（docs/check.md「名前空間」）: 参照の要素に例外と効果が混ざる
+// UNION-1（main/docs/check.md「名前空間」）: 参照の要素に例外と効果が混ざる
 namespace a {
   model M { id: string; }
   exception E;

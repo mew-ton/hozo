@@ -1,4 +1,4 @@
-// TYPE-4（docs/types.md「互換」の「union に入れる」）: union の位置でも、アームの、どの型にも渡せない値は、渡せない。
+// TYPE-4（main/docs/types.md「互換」の「union に入れる」）: union の位置でも、アームの、どの型にも渡せない値は、渡せない。
 // 規則 14 は、重ねない（アームの型が別の union でも、その中までは辿らない。array の要素と、optional どうしにも、広げない）
 namespace a {
   model Dog { name: string; }

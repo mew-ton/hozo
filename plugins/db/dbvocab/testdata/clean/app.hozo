@@ -1,4 +1,4 @@
-// 診断にならない仕様（docs/plugin-db.md「対象」）: db の語彙の、正しい使い方。名前空間ごとに、その名前空間の表の状態で見る
+// 診断にならない仕様（plugins/db/docs/plugin-db.md「対象」）: db の語彙の、正しい使い方。名前空間ごとに、その名前空間の表の状態で見る
 // （単位は、要らない）。@db.transaction と、表の model でない model のフィールドのデコレータは、確かめない。
 
 namespace shop {

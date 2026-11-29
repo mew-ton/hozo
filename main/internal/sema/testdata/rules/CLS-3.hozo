@@ -1,4 +1,4 @@
-// CLS-3: classify / condition の対象（docs/check.md「classify / match」、docs/resolve.md「位置ごとに受け付ける種類」）
+// CLS-3: classify / condition の対象（main/docs/check.md「classify / match」、main/docs/resolve.md「位置ごとに受け付ける種類」）
 namespace other {
   state remote: list<string>;
 }

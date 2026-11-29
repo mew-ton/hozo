@@ -9,12 +9,12 @@ import (
 	syntoken "github.com/mew-ton/hozo/main/internal/syntax/token"
 )
 
-// checkName は NAME-1（docs/check.md「名前空間」。warning）: model / scalar / exception / union / classify の名前は
+// checkName は NAME-1（main/docs/check.md「名前空間」。warning）: model / scalar / exception / union / classify の名前は
 // 先頭が大文字、state / op / effect / read / decorator は先頭が小文字。`_` で始まる名前も警告。語彙は対象外。
 func (a *analyzer) checkName(s *symbol) {
 	upper := s.kind == kindModel || s.kind == kindScalar || s.kind == kindException || s.kind == kindUnion || s.kind == kindClassify
-	// RES-7（docs/resolve.md「名前空間の併合と重複」）: 核の型と形の名前は、型と分類の宣言の名前にできない。
-	// 型の位置と match の by の位置は、この名前を、解決せずに読む（docs/grammar.md「型」）ので、宣言しても、名前だけでは指せない
+	// RES-7（main/docs/resolve.md「名前空間の併合と重複」）: 核の型と形の名前は、型と分類の宣言の名前にできない。
+	// 型の位置と match の by の位置は、この名前を、解決せずに読む（main/docs/grammar.md「型」）ので、宣言しても、名前だけでは指せない
 	if upper && syntoken.IsTypeName(s.name) {
 		a.errorf("RES-7", s.nameSpan, "%s の名前に %s は使えない（はじめから宣言されている、型の名前。型の位置では、いつも、その型として読む）", s.kind, s.name)
 	}

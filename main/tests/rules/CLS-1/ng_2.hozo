@@ -1,4 +1,4 @@
-// CLS-1（docs/check.md「classify / match」）: ケース名が重複
+// CLS-1（main/docs/check.md「classify / match」）: ケース名が重複
 namespace a {
   model M { id: string; }
   classify D of M {

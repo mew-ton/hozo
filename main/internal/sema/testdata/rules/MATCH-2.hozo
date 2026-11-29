@@ -1,4 +1,4 @@
-// MATCH-2: アームが、分類のケースを、ちょうど一度ずつ受けていない（docs/check.md「classify / match」「アームが受けるケース」）
+// MATCH-2: アームが、分類のケースを、ちょうど一度ずつ受けていない（main/docs/check.md「classify / match」「アームが受けるケース」）
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

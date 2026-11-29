@@ -1,4 +1,4 @@
-// STATE-1: 組み込みの効果の operation が、その状態の形にない（docs/check.md「状態と効果」「状態の形」の表）
+// STATE-1: 組み込みの効果の operation が、その状態の形にない（main/docs/check.md「状態と効果」「状態の形」の表）
 namespace a {
   state s: single<string>;
   state l: list<string>;

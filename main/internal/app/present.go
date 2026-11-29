@@ -14,7 +14,7 @@ import (
 // Presenter は結果と例外の表示（plugins/go-cli/spec/go-cli.hozo の Requirement.Run）。
 // go-cli が生成した cli.Presenter の実装で、cli.Main が結果を標準出力に、例外を標準エラーに出すときに呼ぶ。
 //
-// 形式は input（コマンドの入力 hozo.cli の BuildInput / TestsInput）の format で選ぶ（docs/diagnostics.md「表示」）。なければ text。
+// 形式は input（コマンドの入力 hozo.cli の BuildInput / TestsInput）の format で選ぶ（main/docs/diagnostics.md「表示」）。なければ text。
 // 表示は、コマンドの行の側の仕事なので、フラグ（format、noEmit）は、ここで、コマンドの入力から読む。
 //
 //   - text: CheckResult は診断（warning）の一覧と件数。EmitResult は warning があればその一覧と件数、続けて
@@ -23,7 +23,7 @@ import (
 //     `hozoc: <メッセージ>`（Failure.Err のメッセージ。なければ例外の FQN）。
 //   - json: CheckResult は {"warnings": [...]}、EmitResult は {"warnings": [...], "written": [...], "removed": [...]}、
 //     TestsResult は {"warnings": [...], "ran": [...]}。
-//     例外は {"error": "<FQN>", "value": {...}} で、診断を運ぶ例外の value は docs/diagnostics.md「表示」の json
+//     例外は {"error": "<FQN>", "value": {...}} で、診断を運ぶ例外の value は main/docs/diagnostics.md「表示」の json
 //     （{"diagnostics", "errors", "warnings"}）。例外の引数の名前は、表示に出さない。それ以外は cli.JSONPresenter と同じ。
 //
 // 診断の text と json の形は main/internal/diag が持つ（diag.Rendered、diag.WriteRenderedText、diag.Report）。ここは、

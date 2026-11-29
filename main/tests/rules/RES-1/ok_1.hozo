@@ -1,4 +1,4 @@
-// RES-1（docs/resolve.md「診断」）: 現在の名前空間の宣言、修飾した別の名前空間の宣言、束縛、引数
+// RES-1（main/docs/resolve.md「診断」）: 現在の名前空間の宣言、修飾した別の名前空間の宣言、束縛、引数
 namespace a {
   model User { id: string; }
   fn ok(u: User): User;

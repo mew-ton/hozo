@@ -1,4 +1,4 @@
-// RES-5: effect fn の宛先（effects の後ろ）が別の名前空間の状態（遷移なら、別の名前空間の分類か状態）を指している（docs/resolve.md「診断」）
+// RES-5: effect fn の宛先（effects の後ろ）が別の名前空間の状態（遷移なら、別の名前空間の分類か状態）を指している（main/docs/resolve.md「診断」）
 namespace a {
   state s: list<string>;
   classify Phase of s { Idle; Busy; }

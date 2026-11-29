@@ -6,8 +6,8 @@
 // デコレータの引数だけから作り、どの型でも同じ形（同じ補助の呼び出し）にする。値を取らないフラグかどうか、文字列の読み方は、
 // 共通の補助が、実行時に決める（Requirement.CommandFunctions）。値が与えられなかったときの扱い（誤りにする、決まった値を入れる）は、
 // デコレータ（@cli.required、@cli.default）が言う（Requirement.Arguments）。型は、書いたものが食い違っていないかを確かめるのにだけ
-// 使う（docs/plugin-go-cli.md「対象」）。
+// 使う（plugins/go-cli/docs/plugin-go-cli.md「対象」）。
 //
 // N のパッケージと、その型とメソッドの名前と形は、plugins/go/golang（docs/packages.md「plugins/go/golang（外へ出す）」）で求める。基底の規則は、
-// ここに書き写さない（docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
+// ここに書き写さない（plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 package gocli

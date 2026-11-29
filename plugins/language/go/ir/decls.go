@@ -2,7 +2,7 @@ package ir
 
 // このファイルは、宣言（状態、効果、分類、デコレータ、op）の、決まった名前と、読む補助。
 
-// 標準の分類のケース名（docs/check.md「標準の分類」）。基底の状態の組み込みの分類は、これを状態に当てたもの。
+// 標準の分類のケース名（main/docs/check.md「標準の分類」）。基底の状態の組み込みの分類は、これを状態に当てたもの。
 // 名前は、形ごとに違う: list は Empty / HasItems、nullable は None / Some。
 const (
 	CaseEmpty    = "Empty"
@@ -11,7 +11,7 @@ const (
 	CaseSome     = "Some"
 )
 
-// 標準の分類の名前（docs/check.md「標準の分類」）。Match.Classify に、FQN の代わりに置く。
+// 標準の分類の名前（main/docs/check.md「標準の分類」）。Match.Classify に、FQN の代わりに置く。
 const (
 	ClassifyList     = "list"
 	ClassifyNullable = "nullable"
@@ -32,7 +32,7 @@ func StandardCases(name string) []string {
 	return nil
 }
 
-// ShapeOf は状態の型から形と要素を決める（docs/check.md「状態の形」の表）: 最も外側が array なら list、
+// ShapeOf は状態の型から形と要素を決める（main/docs/check.md「状態の形」の表）: 最も外側が array なら list、
 // optional なら nullable、それ以外は single。list と nullable の要素は of、single は型そのもの。
 func ShapeOf(t Type) (StateShape, Type) {
 	switch x := t.(type) {
@@ -45,7 +45,7 @@ func ShapeOf(t Type) (StateShape, Type) {
 }
 
 // HasBuiltinClassify は、この形の状態が組み込みの分類を持つか（list と nullable）。
-// single は常に一列なので持たない（docs/check.md「状態の形」）。
+// single は常に一列なので持たない（main/docs/check.md「状態の形」）。
 func HasBuiltinClassify(s StateShape) bool { return s == StateList || s == StateNullable }
 
 // BuiltinCases は、この形の状態の、組み込みの分類のケース名の列（[StandardCases] と同じ順）。組み込みの分類を
@@ -123,7 +123,7 @@ func (c *Classify) Case(name string) *ClassifyCase {
 	return nil
 }
 
-// ElseCase は残りのケース（`対象 as else`。docs/check.md「残りのケース」）。なければ nil。
+// ElseCase は残りのケース（`対象 as else`。main/docs/check.md「残りのケース」）。なければ nil。
 func (c *Classify) ElseCase() *ClassifyCase {
 	for i := range c.Cases {
 		if c.Cases[i].IsElse() {
@@ -139,7 +139,7 @@ func (c *Classify) SubjectStates() (states []string, ok bool) {
 	return s.States, ok
 }
 
-// IsElse は、残りのケース（`対象 as else`。docs/check.md「残りのケース」）か。
+// IsElse は、残りのケース（`対象 as else`。main/docs/check.md「残りのケース」）か。
 func (c ClassifyCase) IsElse() bool {
 	for _, as := range c.As {
 		if as.By == NarrowElse {
@@ -149,7 +149,7 @@ func (c ClassifyCase) IsElse() bool {
 	return false
 }
 
-// Matches は、分類 c のケースが、この絞りに合うか（docs/types.md「デコレータの引数」）。分類の名前なら、その分類。
+// Matches は、分類 c のケースが、この絞りに合うか（main/docs/types.md「デコレータの引数」）。分類の名前なら、その分類。
 // 対象の型なら、値の分類で、対象の型が、その型と等しいもの。絞りがなければ、どの分類でも。
 func (k CaseKind) Matches(c *Classify) bool {
 	if c == nil {
@@ -166,7 +166,7 @@ func (k CaseKind) Matches(c *Classify) bool {
 }
 
 // DirectReads は葉の op が直に読むもの: Reads の後ろに Carried.Reads を並べ、重複を最初の出現に寄せたもの
-// （docs/check.md「デコレータが運ぶ reads と effects」）。配線の op が読むものは、本体が行き着くものを含む
+// （main/docs/check.md「デコレータが運ぶ reads と effects」）。配線の op が読むものは、本体が行き着くものを含む
 // Signature.Reads にあり、これでは求まらない。直に読む状態は [Program.ReadStates] で求める。
 func (o *Op) DirectReads() []ReadRef { return mergeUnique(o.Reads, o.Carried.Reads) }
 

@@ -1,4 +1,4 @@
-// REL-4（docs/check.md「節に書く要素」の、上書き）: 呼び元が、同じ向き（prevents effects）で書いて、範囲を広げる。広げた分
+// REL-4（main/docs/check.md「節に書く要素」の、上書き）: 呼び元が、同じ向き（prevents effects）で書いて、範囲を広げる。広げた分
 // （e2）も、例外の後ろにあるので、本当に、起きていない。節を書かない呼び元（plain）にも、呼ぶ先の関係は、そのまま伝わる
 namespace a {
   state s: list<string>;

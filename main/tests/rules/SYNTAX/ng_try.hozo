@@ -1,4 +1,4 @@
-// SYNTAX（docs/grammar.md「配線」の Try、「classify」）: throw の文は、catch のブロックの最後にだけ書ける。catch (e by 分類) の
+// SYNTAX（main/docs/grammar.md「配線」の Try、「classify」）: throw の文は、catch のブロックの最後にだけ書ける。catch (e by 分類) の
 // 波括弧の中は、アームだけ。例外の分類のケースに as none は書けない。try と catch は、予約語
 namespace a {
   exception Failed;

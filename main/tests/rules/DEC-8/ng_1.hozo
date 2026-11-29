@@ -1,4 +1,4 @@
-// DEC-8（docs/check.md「デコレータ」。文法で閉じる）: 名前付きのデコレータは別名としてだけ定義でき、for も節も持たない
+// DEC-8（main/docs/check.md「デコレータ」。文法で閉じる）: 名前付きのデコレータは別名としてだけ定義でき、for も節も持たない
 namespace a {
   exception E;
   decorator fn d(code: int);

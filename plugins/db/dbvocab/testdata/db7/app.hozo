@@ -1,4 +1,4 @@
-// DB-7（docs/plugin-db.md「効果」）: 効果のデコレータが、効果の宛先と合わない: 宛先が組み込みの効果でない
+// DB-7（plugins/db/docs/plugin-db.md「効果」）: 効果のデコレータが、効果の宛先と合わない: 宛先が組み込みの効果でない
 // （分類の遷移）か、操作が合わない（@db.insert は post、@db.update は put、@db.delete は delete）。位置は効果。
 
 namespace app {

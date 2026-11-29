@@ -1,4 +1,4 @@
-// RES-4（docs/resolve.md「位置ごとに受け付ける種類」の「配線の呼び出しの名前」「呼び出しの読み分け」）: 呼べるのは、op、read、
+// RES-4（main/docs/resolve.md「位置ごとに受け付ける種類」の「配線の呼び出しの名前」「呼び出しの読み分け」）: 呼べるのは、op、read、
 // effect と、状態から辿った post / put / delete。効果の union、操作を付けない状態、classify（遷移は直に呼べない）、
 // 例外、型は呼べない。束縛や引数の名前が先に当たれば、値を指す（値は呼べない）
 namespace a {

@@ -6,7 +6,7 @@ func span(file string, l1, c1, l2, c2 int) Span {
 	return Span{File: file, Start: Pos{Line: int64(l1), Col: int64(c1)}, End: Pos{Line: int64(l2), Col: int64(c2)}}
 }
 
-// sampleProgram は docs/ir.md「構造」のすべての種類の節を一つずつ以上含む小さな Program。
+// sampleProgram は plugins/language/docs/ir.md「構造」のすべての種類の節を一つずつ以上含む小さな Program。
 // 空の列は nil で書く（読むと nil になるので、往復の比較が成り立つ）。
 func sampleProgram() *Program {
 	const f = "server.hozo"
@@ -124,7 +124,7 @@ func sampleProgram() *Program {
 						Fields:  []Field{{Name: "id", Type: Int(), Span: span(f, 14, 3, 14, 20)}, {Name: "nick", Type: String(), Span: span(f, 14, 22, 14, 35)}},
 						Extends: &ModelExtends{Base: "server.User", Removed: []string{"email", "token", "tags", "limit", "attrs"}, Overridden: []string{"id"}},
 					},
-					// インデックスの model（docs/ir.md「model / scalar / union」の index）
+					// インデックスの model（plugins/language/docs/ir.md「model / scalar / union」の index）
 					Model{
 						Name: "server.Attrs", Span: span(f, 15, 1, 15, 40),
 						Index: &ModelIndex{Name: "name", Key: String(), Value: String(), Span: span(f, 15, 15, 15, 38)},
@@ -150,7 +150,7 @@ func sampleProgram() *Program {
 					Exception{
 						Name: "server.Unauthorized", Span: span(f, 21, 1, 21, 30),
 					},
-					// 引数を持つ例外（運ぶ値。docs/ir.md「state / exception / effect」の Exception.params）
+					// 引数を持つ例外（運ぶ値。plugins/language/docs/ir.md「state / exception / effect」の Exception.params）
 					Exception{
 						Name: "server.Unavailable", Span: span(f, 22, 1, 22, 40),
 						Params: []OpParam{
@@ -172,7 +172,7 @@ func sampleProgram() *Program {
 						Target: BuiltinTarget{State: "db", Operation: OpPost},
 						Writes: []string{"db"},
 					},
-					// 行の遷移を持つ効果（docs/ir.md「state / exception / effect」の RowTransition）: 前のケースは、行の引数の型（case）、
+					// 行の遷移を持つ効果（plugins/language/docs/ir.md「state / exception / effect」の RowTransition）: 前のケースは、行の引数の型（case）、
 					// 後のケースは row
 					Effect{
 						Name: "server.promote", Span: span(f, 25, 1, 25, 90),
@@ -189,7 +189,7 @@ func sampleProgram() *Program {
 						Writes: []string{"db"},
 						Row:    &RowTransition{Param: "user"},
 					},
-					// read の宣言（docs/ir.md「read」）
+					// read の宣言（plugins/language/docs/ir.md「read」）
 					Read{
 
 						Name: "server.userById",
@@ -231,7 +231,7 @@ func sampleProgram() *Program {
 					Classify{
 						Name: "server.Registration", Span: span(f, 34, 1, 34, 105),
 						Subject: OpSubject{Op: "server.findUser", Type: Optional(Ref("server.User"))},
-						// 残りのケース（`対象 as else`）も、ほかのケースと同じに cases に入る（docs/ir.md「classify」）
+						// 残りのケース（`対象 as else`）も、ほかのケースと同じに cases に入る（plugins/language/docs/ir.md「classify」）
 						Cases: []ClassifyCase{{
 							Name: "Registered",
 							As:   []CaseTyping{{Type: Ref("server.User"), By: NarrowPresence, Span: span(f, 34, 50, 34, 70)}},
@@ -242,7 +242,7 @@ func sampleProgram() *Program {
 							Span: span(f, 34, 72, 34, 103),
 						}},
 						DecidedBy: DecidedType,
-						// 残りが「値がない」の残りのケースは、ない側のケース（docs/ir.md「classify」の absent）
+						// 残りが「値がない」の残りのケースは、ない側のケース（plugins/language/docs/ir.md「classify」の absent）
 						Absent: Opt("Unregistered"),
 					},
 					// ない側のケース（`対象 as none`）を持つ、述語で決まる分類: Fresh と Stale は述語、Gone は、値がないことで決まる
@@ -266,7 +266,7 @@ func sampleProgram() *Program {
 						Absent:    Opt("Gone"),
 					},
 					Classify{
-						// 例外の分類（docs/check.md「例外の分類」）
+						// 例外の分類（main/docs/check.md「例外の分類」）
 						Name: "server.Failure", Span: span(f, 36, 1, 36, 80),
 						Subject: ExceptionSubject{},
 						Cases: []ClassifyCase{
@@ -318,7 +318,7 @@ func sampleProgram() *Program {
 						Params:  []Param{{Name: "table", Type: AnyParam{Of: AnyState}}},
 						Targets: []DecoratorTarget{TargetEffect},
 					},
-					// 何度でも書けるデコレータ（docs/ir.md「decorator」の repeatable）
+					// 何度でも書けるデコレータ（plugins/language/docs/ir.md「decorator」の repeatable）
 					Decorator{
 						Name: "server.only", Span: span(f, 44, 51, 44, 51),
 						Params:     []Param{{Name: "column", Type: TypeParam{Types: []Type{String()}}}},
@@ -336,7 +336,7 @@ func sampleProgram() *Program {
 						Targets: []DecoratorTarget{TargetOp},
 						Reads:   StateReads("$param:table", "session"),
 						Effects: NamedEffects("$param:targets"),
-						// 本体（docs/ir.md「decorator」の body）: 包んだ op の中身を、そのまま呼ぶ
+						// 本体（plugins/language/docs/ir.md「decorator」の body）: 包んだ op の中身を、そのまま呼ぶ
 						Body: &Wiring{Statements: []Statement{
 							CallStmt{Call: Call{Callee: ProceedCallee{}, Span: span(f, 44, 141, 44, 150)}, Span: span(f, 44, 141, 44, 151)},
 						}},
@@ -377,7 +377,7 @@ func sampleProgram() *Program {
 						Exported: true,
 						Params:   []OpParam{{Name: "id", Type: Int(), Span: span(f, 47, 15, 47, 22)}},
 						Returns:  Optional(Ref("server.User")),
-						// 節に書いた effects / reads（名前で書いた要素と、直に書いた要素。docs/ir.md「op」の EffectRef / ReadRef）
+						// 節に書いた effects / reads（名前で書いた要素と、直に書いた要素。plugins/language/docs/ir.md「op」の EffectRef / ReadRef）
 						Effects: []EffectRef{NamedEffect{Effect: "server.UserCreated"}, DirectEffect{State: "session", Operation: OpDelete}},
 						Reads:   []ReadRef{NamedRead{Read: "server.userById"}, DirectRead{State: "session"}},
 						Throws:  []ThrowsClause{{Exceptions: []string{"server.Unauthorized"}}},
@@ -480,7 +480,7 @@ func sampleProgram() *Program {
 									Classify: "server.IsAdmin",
 									Arms: []MatchArm{
 										{Cases: []string{"IsAdmin"}, Body: CallExpr{Call: Call{Callee: OpCallee{Op: "server.notify"}, Args: []CallArg{{Param: "in", Value: NameAtom{Path: []string{"user"}, Span: span(f, 55, 30, 55, 34)}}}, Span: span(f, 55, 16, 55, 35)}}, Span: span(f, 55, 5, 55, 36)},
-										// else のアーム: cases は、それが受けるケース（docs/ir.md「配線」）
+										// else のアーム: cases は、それが受けるケース（plugins/language/docs/ir.md「配線」）
 										{Cases: []string{"NotAdmin"}, Else: true, Body: NoneBody{}, Span: span(f, 56, 5, 56, 17)},
 									},
 									Span: span(f, 54, 3, 57, 4),
@@ -519,7 +519,7 @@ func sampleProgram() *Program {
 								},
 								Span: span(f, 62, 3, 65, 5),
 							},
-							// read と効果の呼び出し（docs/ir.md「配線」の Callee）: read、効果の宣言、直に呼ぶ組み込みの効果
+							// read と効果の呼び出し（plugins/language/docs/ir.md「配線」の Callee）: read、効果の宣言、直に呼ぶ組み込みの効果
 							ValStmt{
 								Name: "found",
 								Type: Optional(Ref("server.User")),
@@ -550,7 +550,7 @@ func sampleProgram() *Program {
 									Subject:  ClassifyOwnedSubject{},
 									Classify: "Login",
 									Arms: []MatchArm{
-										// 引数を持つ throw（docs/ir.md「配線」の MatchArm の body の throw の args）
+										// 引数を持つ throw（plugins/language/docs/ir.md「配線」の MatchArm の body の throw の args）
 										{Cases: []string{"Anonymous"}, Body: ThrowBody{
 											Exception: "server.Unavailable",
 											Args:      []CallArg{{Param: "reason", Value: LiteralAtom{Literal: StringLiteral{Value: "anonymous"}, Span: span(f, 67, 37, 67, 48)}}},
@@ -567,7 +567,7 @@ func sampleProgram() *Program {
 								},
 								Span: span(f, 66, 3, 68, 5),
 							},
-							// 値の入れ物、値を入れる文、disjoint、for、集める文（docs/ir.md「配線」の Statement。版 0.10）
+							// 値の入れ物、値を入れる文、disjoint、for、集める文（plugins/language/docs/ir.md「配線」の Statement。版 0.10）
 							ValStmt{Name: "first", Type: Optional(Ref("server.User")), Span: span(f, 69, 3, 69, 12)},
 							ValStmt{Name: "names", Type: Array(String()), Collected: true, Span: span(f, 70, 3, 70, 23)},
 							DisjointStmt{
@@ -600,7 +600,7 @@ func sampleProgram() *Program {
 								Disjoint: true,
 								Span:     span(f, 75, 3, 77, 4),
 							},
-							// 例外を受ける文（docs/check.md「例外を受ける」）: 受けた例外の match と、catch のブロックの最後の throw
+							// 例外を受ける文（main/docs/check.md「例外を受ける」）: 受けた例外の match と、catch のブロックの最後の throw
 							TryStmt{
 								Body: []Statement{CallStmt{Call: Call{Callee: OpCallee{Op: "server.audit"}, Span: span(f, 79, 5, 79, 12)}, Span: span(f, 79, 5, 79, 13)}},
 								Catch: Catch{
@@ -645,7 +645,7 @@ func sampleView() *View {
 			Seams:   map[string]string{"rate.limited": "go-ratelimit"}},
 		Files: []string{"browser.hozo", "server.hozo", "hozo:plugin/http/spec/http.hozo"},
 		// server は二つの単位が出力する（設定の順）。server.admin は server の単位の対象で、Dir(U, server.admin) は
-		// <out>/admin（docs/config.md「単位の対象」）
+		// <out>/admin（main/docs/config.md「単位の対象」）
 		Namespaces: map[string][]NamespaceConfig{
 			"browser": {{Index: 1, Language: "go", Base: "go", Out: "gen/browser", Dir: "gen/browser", Transpilers: []string{"go", "go-cli"},
 				Options: TranspilerOptions{"go-cli": {"z": true, "a": float64(1), "nested": map[string]any{"y": "s", "x": 1.5}}},
@@ -660,7 +660,7 @@ func sampleView() *View {
 			},
 		},
 		Program: *p,
-		// 入口ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）: 形を確かめるための、手で組んだもの
+		// 入口ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）: 形を確かめるための、手で組んだもの
 		Entries: []Entry{
 			{Op: "browser.open", Normal: true,
 				Sources: []EntrySource{

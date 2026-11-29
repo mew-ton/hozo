@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/diag"
 )
 
-// docs/config.md「形」の例。
+// main/docs/config.md「形」の例。
 const example = `
 [hozo]
 sources      = ["**/*.hozo"]
@@ -104,7 +104,7 @@ func units(pairs ...string) string {
 	return b.String()
 }
 
-// docs/config.md「単位の対象」の手続き（CFG-13）。
+// main/docs/config.md「単位の対象」の手続き（CFG-13）。
 func TestCovering(t *testing.T) {
 	// 0: server、1: browser、2: server（同じ名前空間の二つ目の単位）、3: server.admin（子孫を名指しする単位）
 	cfg, diags := Load(write(t, units("server", "gen/api", "browser", "gen/web", "server", "gen/cli", "server.admin", "gen/admin")))
@@ -137,7 +137,7 @@ func TestCovering(t *testing.T) {
 	}
 }
 
-// docs/config.md「単位の対象」の Dir(U, N)。
+// main/docs/config.md「単位の対象」の Dir(U, N)。
 func TestDir(t *testing.T) {
 	cfg, diags := Load(write(t, units("server", "internal/gen", "server.admin", "./internal/admin/", "server", "cmd/gen")))
 	if len(diags) != 0 {
@@ -304,7 +304,7 @@ func TestDefault(t *testing.T) {
 	}
 }
 
-// docs/config.md「オプション」: [emit.options.<名前>] は直前の [[emit]] の単位に付き、値は JSON にそのまま写せるもの。
+// main/docs/config.md「オプション」: [emit.options.<名前>] は直前の [[emit]] の単位に付き、値は JSON にそのまま写せるもの。
 func TestLoadOptions(t *testing.T) {
 	p := write(t, `
 [[emit]]
@@ -350,7 +350,7 @@ out         = "gen/type"
 	}
 }
 
-// docs/config.md「診断」の CFG-21: [emit.options.<名前>] の <名前> が、その単位の transpilers にない。単位は使う。
+// main/docs/config.md「診断」の CFG-21: [emit.options.<名前>] の <名前> が、その単位の transpilers にない。単位は使う。
 func TestOptionsUnknownTranspiler(t *testing.T) {
 	cfg, diags := Load(write(t, `
 [[emit]]
@@ -381,7 +381,7 @@ validate = true
 	}
 }
 
-// docs/config.md「オプション」「診断」の CFG-7: options がテーブルのテーブルでない、オプションの値が日時。その単位は使わない。
+// main/docs/config.md「オプション」「診断」の CFG-7: options がテーブルのテーブルでない、オプションの値が日時。その単位は使わない。
 func TestOptionsShape(t *testing.T) {
 	head := "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\n"
 	for name, body := range map[string]string{
@@ -404,7 +404,7 @@ func TestOptionsShape(t *testing.T) {
 	}
 }
 
-// docs/config.md「プロジェクト全体のオプション」: [options.<名前>] は、そのトランスパイラを並べた、どの単位にも渡る。単位が同じキーを
+// main/docs/config.md「プロジェクト全体のオプション」: [options.<名前>] は、そのトランスパイラを並べた、どの単位にも渡る。単位が同じキーを
 // 書いていれば、単位の値（キーごと。テーブルの中は合わせない）。並べていない単位には、渡らない。
 func TestProjectOptions(t *testing.T) {
 	cfg, diags := Load(write(t, `
@@ -450,7 +450,7 @@ out         = "gen/web"
 	}
 }
 
-// docs/config.md「診断」の CFG-24: [options.<名前>] の <名前> が、どの単位の transpilers にもない。単位のない設定でも。
+// main/docs/config.md「診断」の CFG-24: [options.<名前>] の <名前> が、どの単位の transpilers にもない。単位のない設定でも。
 // 形の決まりは、単位のオプションと同じ（CFG-7）。
 func TestProjectOptionsDiagnostics(t *testing.T) {
 	unit := "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\n"

@@ -1,4 +1,4 @@
-// CFG-26（docs/config.md「解釈するトランスパイラ」）: @hint のデコレータと、本体のあるデコレータには、出さない
+// CFG-26（main/docs/config.md「解釈するトランスパイラ」）: @hint のデコレータと、本体のあるデコレータには、出さない
 namespace a {
   @hint
   decorator fn note();

@@ -84,7 +84,7 @@ func coverageLines(t *testing.T) {
 	}
 }
 
-// Handler を通して: 応答の files と lines は、空でも [] で出る（docs/plugin-protocol.md「応答の形」）。
+// Handler を通して: 応答の files と lines は、空でも [] で出る（plugins/language/docs/plugin-protocol.md「応答の形」）。
 func TestCoverageHandler(t *testing.T) {
 	h := Handler{}
 	request := func(content string) string {

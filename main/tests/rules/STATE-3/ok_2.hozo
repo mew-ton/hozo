@@ -1,4 +1,4 @@
-// STATE-3（docs/types.md「形の書き方」）: single<T?> と nullable<T?> は T?（nullable<T>）と同じ型なので、当たらない。
+// STATE-3（main/docs/types.md「形の書き方」）: single<T?> と nullable<T?> は T?（nullable<T>）と同じ型なので、当たらない。
 // 形は nullable で、post も delete もできる
 namespace a {
   model M { id: string; }

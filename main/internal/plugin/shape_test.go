@@ -11,7 +11,7 @@ import (
 // wrapResult は、トランスパイラ一つの答え result を、出力が一つ、頼んだトランスパイラが一つの、emit の応答にする。
 func wrapResult(result string) string { return `{"outputs":[{"results":[` + result + `]}]}` }
 
-// docs/plugin-protocol.md「応答の形」: emit の応答は、出力ごと（outputs）、トランスパイラごと（results）の答えの並び。
+// plugins/language/docs/plugin-protocol.md「応答の形」: emit の応答は、出力ごと（outputs）、トランスパイラごと（results）の答えの並び。
 func TestEmitBatchShape(t *testing.T) {
 	for _, in := range []string{
 		`{"outputs":[]}`,
@@ -50,7 +50,7 @@ func TestEmitBatchShape(t *testing.T) {
 	}
 }
 
-// docs/plugin-protocol.md「応答の形」: トランスパイラ一つの答え（results の要素）の、必須の項目と型を確かめ、知らない項目は無視する。
+// plugins/language/docs/plugin-protocol.md「応答の形」: トランスパイラ一つの答え（results の要素）の、必須の項目と型を確かめ、知らない項目は無視する。
 func TestEmitShape(t *testing.T) {
 	ok := []string{
 		`{"files":[],"warnings":[]}`,
@@ -61,7 +61,7 @@ func TestEmitShape(t *testing.T) {
 		`{"files":[],"warnings":[],"select":{}}`,
 		`{"files":[],"warnings":[],"select":{"roots":["a.f"]}}`,
 		`{"files":[],"warnings":[],"select":{"roots":null,"wraps":null}}`,
-		// 版 0.3 までの select は、知らない項目として読まれないだけで通る。中身の形も見ない（docs/plugin-protocol.md「応答の形」）
+		// 版 0.3 までの select は、知らない項目として読まれないだけで通る。中身の形も見ない（plugins/language/docs/plugin-protocol.md「応答の形」）
 		`{"files":[],"warnings":[],"select":[]}`,
 		`{"files":[],"warnings":[],"select":{"roots":"a.f","wraps":[{"op":1}]}}`,
 		// 知らない項目は、どの階層でも無視する
@@ -115,7 +115,7 @@ func TestOtherShapesUnchecked(t *testing.T) {
 	}
 }
 
-// coverage の応答の形（docs/plugin-protocol.md「応答の形」「coverage」）。
+// coverage の応答の形（plugins/language/docs/plugin-protocol.md「応答の形」「coverage」）。
 func TestCoverageShape(t *testing.T) {
 	ok := []string{
 		`{"recognized":false,"files":[]}`,
@@ -158,7 +158,7 @@ func TestCoverageShape(t *testing.T) {
 }
 
 // 起動を通して: 形が違う応答は終了コード 0 でも hozo.compiler.MalformedOutput で、形が合えば知らない項目があっても読める
-// （docs/plugin-protocol.md「起動」の表、「応答の形」）。echo-plugin は要求をそのまま応答に写す。
+// （plugins/language/docs/plugin-protocol.md「起動」の表、「応答の形」）。echo-plugin は要求をそのまま応答に写す。
 func TestRunResponseShape(t *testing.T) {
 	run := func(req map[string]any, resp any) error {
 		return Runner{}.Run("echo", echoWasm, req, resp)
@@ -187,7 +187,7 @@ func TestRunResponseShape(t *testing.T) {
 	}
 }
 
-// docs/plugin-protocol.md「応答の形」の、read の応答: errors と warnings は、どちらも必須（空でも []）。要素は、emit のものと同じ。
+// plugins/language/docs/plugin-protocol.md「応答の形」の、read の応答: errors と warnings は、どちらも必須（空でも []）。要素は、emit のものと同じ。
 func TestReadShape(t *testing.T) {
 	ok := []string{
 		`{"errors":[],"warnings":[]}`,

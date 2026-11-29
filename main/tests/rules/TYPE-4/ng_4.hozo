@@ -1,4 +1,4 @@
-// TYPE-4（docs/types.md「呼び出しの引数」）: read、効果（宣言と、直に呼ぶ組み込みの効果）、throw の引数も、op の呼び出しと
+// TYPE-4（main/docs/types.md「呼び出しの引数」）: read、効果（宣言と、直に呼ぶ組み込みの効果）、throw の引数も、op の呼び出しと
 // 同じ規則で確かめる: 値の型が引数の型に渡せない、渡した値の数が引数の数を超える
 namespace a {
   model M { id: string; }

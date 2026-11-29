@@ -9,10 +9,10 @@ import (
 	"testing"
 )
 
-// TestKeywordsMatchGrammar は token.Keywords と docs/grammar.md「予約語」の表が同じ集合であることを確かめる
+// TestKeywordsMatchGrammar は token.Keywords と main/docs/grammar.md「予約語」の表が同じ集合であることを確かめる
 // （docs/testing.md「予約語の一致」）。
 func TestKeywordsMatchGrammar(t *testing.T) {
-	reserved, contextual := readKeywordTables(t, "../../../../docs/grammar.md")
+	reserved, contextual := readKeywordTables(t, "../../../docs/grammar.md")
 	got := make([]string, 0, len(Keywords))
 	for k := range Keywords {
 		got = append(got, k)
@@ -20,13 +20,13 @@ func TestKeywordsMatchGrammar(t *testing.T) {
 	sort.Strings(got)
 	sort.Strings(reserved)
 	if strings.Join(got, " ") != strings.Join(reserved, " ") {
-		t.Errorf("Keywords と docs/grammar.md「予約語」が違う\n Keywords: %v\n grammar:  %v", got, reserved)
+		t.Errorf("Keywords と main/docs/grammar.md「予約語」が違う\n Keywords: %v\n grammar:  %v", got, reserved)
 	}
 	c := append([]string(nil), Contextual...)
 	sort.Strings(c)
 	sort.Strings(contextual)
 	if strings.Join(c, " ") != strings.Join(contextual, " ") {
-		t.Errorf("Contextual と docs/grammar.md「予約語」の文脈キーワードが違う\n Contextual: %v\n grammar:    %v", c, contextual)
+		t.Errorf("Contextual と main/docs/grammar.md「予約語」の文脈キーワードが違う\n Contextual: %v\n grammar:    %v", c, contextual)
 	}
 }
 
@@ -35,7 +35,7 @@ func readKeywordTables(t *testing.T, path string) (reserved, contextual []string
 	t.Helper()
 	f, err := os.Open(path)
 	if err != nil {
-		t.Fatalf("docs/grammar.md を開けない: %v", err)
+		t.Fatalf("main/docs/grammar.md を開けない: %v", err)
 	}
 	defer f.Close()
 	code := regexp.MustCompile("`([^`]+)`")
@@ -82,7 +82,7 @@ func readKeywordTables(t *testing.T, path string) (reserved, contextual []string
 		t.Fatal(err)
 	}
 	if len(reserved) == 0 || len(contextual) == 0 {
-		t.Fatalf("docs/grammar.md「予約語」の表が読めない: reserved=%d contextual=%d", len(reserved), len(contextual))
+		t.Fatalf("main/docs/grammar.md「予約語」の表が読めない: reserved=%d contextual=%d", len(reserved), len(contextual))
 	}
 	return reserved, contextual
 }
@@ -127,7 +127,7 @@ func TestKindPredicates(t *testing.T) {
 	}
 }
 
-// TestTypeNames は、核の型と形の名前（docs/grammar.md「予約語」の 14 語）が、予約語でも、文脈キーワードでもなく、
+// TestTypeNames は、核の型と形の名前（main/docs/grammar.md「予約語」の 14 語）が、予約語でも、文脈キーワードでもなく、
 // 文書の段落に並ぶ語と、同じ集合であることを確かめる。
 func TestTypeNames(t *testing.T) {
 	names := TypeNames()
@@ -145,12 +145,12 @@ func TestTypeNames(t *testing.T) {
 	if IsTypeName("fn") || IsTypeName("Time") || !IsCoreTypeName("time") || IsCoreTypeName("list") || !IsShapeName("single") || IsShapeName("never") {
 		t.Error("IsTypeName / IsCoreTypeName / IsShapeName")
 	}
-	data, err := os.ReadFile("../../../../docs/grammar.md")
+	data, err := os.ReadFile("../../../docs/grammar.md")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := "`" + strings.Join(names, "` `") + "` の 14 語は"
 	if !strings.Contains(string(data), want) {
-		t.Errorf("docs/grammar.md「予約語」に、TypeNames の並びがない: %s", want)
+		t.Errorf("main/docs/grammar.md「予約語」に、TypeNames の並びがない: %s", want)
 	}
 }

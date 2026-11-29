@@ -1,4 +1,4 @@
-// REL-2（docs/check.md「throws」）: デコレータの throws の relations は対象外（§7.3）
+// REL-2（main/docs/check.md「throws」）: デコレータの throws の relations は対象外（§7.3）
 namespace a {
   exception E;
   decorator fn requiresAuth(): throws E prevents effects;

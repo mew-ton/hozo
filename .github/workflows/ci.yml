@@ -40,7 +40,7 @@ jobs:
           cache-dependency-path: editors/vscode/package-lock.json
       - run: npm ci
       - run: npm run build
-      # TextMate の文法で実物の .hozo を字句に分け、scope を確かめる（docs/editors.md「TextMate の文法」）
+      # TextMate の文法で実物の .hozo を字句に分け、scope を確かめる（editors/vscode/docs/editors.md「TextMate の文法」）
       - run: npm test
   # 秘密の検出（docs/testing.md「CI」）: リポジトリのすべてのファイルを SecretLint で調べる。版は tools/secretlint の package-lock.json
   secretlint:

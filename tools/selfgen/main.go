@@ -260,10 +260,10 @@ func places(dirs []string) string {
 }
 
 // isolatedEnv は、生成のために hozoc を走らせるときの環境変数: 今の環境から、プラグインの探索が見る場所
-// （docs/plugin-protocol.md「探索」の HOZO_PLUGIN_PATH とホーム）を外したもの。生成物が、実行する人の環境に入っている
+// （plugins/language/docs/plugin-protocol.md「探索」の HOZO_PLUGIN_PATH とホーム）を外したもの。生成物が、実行する人の環境に入っている
 // プラグインに左右されないようにする（使うのは hozo.toml の plugin_dirs のものだけ）。ホームを空のディレクトリ home に
 // 向けるので、ホームから決まるキャッシュの場所は、今の値を明示して渡す: go のものと、hozoc が、プラグインの WASM を、機械の
-// 言葉に直したものを覚える置き場（HOZO_CACHE_DIR。docs/plugin-protocol.md「起動」。答えは、変わらない）。
+// 言葉に直したものを覚える置き場（HOZO_CACHE_DIR。plugins/language/docs/plugin-protocol.md「起動」。答えは、変わらない）。
 func isolatedEnv(repo, home string) ([]string, error) {
 	if err := os.MkdirAll(home, 0o755); err != nil {
 		return nil, err

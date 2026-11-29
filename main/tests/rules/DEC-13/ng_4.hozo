@@ -1,4 +1,4 @@
-// DEC-13（docs/check.md「デコレータ」、docs/grammar.md「decorator の宣言」）: 何度も付けられるのは、宣言に @repeatable を持つ
+// DEC-13（main/docs/check.md「デコレータ」、main/docs/grammar.md「decorator の宣言」）: 何度も付けられるのは、宣言に @repeatable を持つ
 // デコレータだけ。印は汎用デコレータのものを見る（印のないデコレータの別名を重ねても DEC-13）
 namespace a {
   model M { id: string; }

@@ -7,7 +7,7 @@ import (
 )
 
 // 読む状態（R）、純粋さ、アームの throw、「返らない」アーム、export と bind
-// （docs/check.md「計算」の「reads」「純粋」「手順 0」「bind」、「op の宣言と本体」）。
+// （main/docs/check.md「計算」の「reads」「純粋」「手順 0」「bind」、「op の宣言と本体」）。
 
 // storeProgram は、状態を持つ store と、それを呼ぶ server。store の op は export。
 func storeProgram(serverOps ...ir.Decl) *ir.Program {
@@ -91,7 +91,7 @@ func TestReadsWiring(t *testing.T) {
 
 func ptr(c ir.Call) *ir.Call { return &c }
 
-// TestWrittenReads は、配線の op に書いた reads の節（docs/check.md「reads」、「状態に触れるもの」の「節に書く要素」）: 節に書いた
+// TestWrittenReads は、配線の op に書いた reads の節（main/docs/check.md「reads」、「状態に触れるもの」の「節に書く要素」）: 節に書いた
 // 状態は、本体が読む状態に、足される。本体が読む状態を、書いていなくても（wrong）、本体が読まない状態を書いていても（extra）、
 // 診断は出ない。配線の reads には別の名前空間の状態も書ける。
 func TestWrittenReads(t *testing.T) {
@@ -115,7 +115,7 @@ func TestWrittenReads(t *testing.T) {
 	}
 }
 
-// TestPure は純粋さ（docs/check.md「純粋」）の四つの条件。
+// TestPure は純粋さ（main/docs/check.md「純粋」）の四つの条件。
 func TestPure(t *testing.T) {
 	mark := decorator("server.mark")
 	plain := leaf("server.plain", ir.String())
@@ -241,7 +241,7 @@ func TestThrowArm(t *testing.T) {
 	})
 }
 
-// TestBindExport は docs/check.md「bind」の 1: 別の名前空間の、export のない op には位置を作らない
+// TestBindExport は main/docs/check.md「bind」の 1: 別の名前空間の、export のない op には位置を作らない
 // （呼べない op のために BIND-1 / BIND-2 を出さない）。同じ名前空間の op には export がなくても作る。
 func TestBindExport(t *testing.T) {
 	token := ir.Ref("client.Token")
@@ -265,7 +265,7 @@ func TestBindExport(t *testing.T) {
 	wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND-1")
 }
 
-// TestCallBoundStateAtom は、引数に状態を名前で渡した位置は明示した位置で、bind は埋めないこと（docs/check.md「状態の参照」）。
+// TestCallBoundStateAtom は、引数に状態を名前で渡した位置は明示した位置で、bind は埋めないこと（main/docs/check.md「状態の参照」）。
 func TestCallBoundStateAtom(t *testing.T) {
 	token := ir.Ref("client.Token")
 	take := leaf("client.take", nil, param("token", ir.Optional(token)))

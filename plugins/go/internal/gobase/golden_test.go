@@ -164,7 +164,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"go9", codeLiteralType}, // 宣言が、リテラルの型を、Go の形のない位置に使う
 }
 
-// TestDiagnostics は docs/plugin-go.md「診断」の GO-2〜GO-7、GO-9: 診断のコード・位置・メッセージがゴールデンと同じで、
+// TestDiagnostics は plugins/go/docs/plugin-go.md「診断」の GO-2〜GO-7、GO-9: 診断のコード・位置・メッセージがゴールデンと同じで、
 // 診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
 func TestDiagnostics(t *testing.T) {
 	for _, fx := range diagnosticFixtures {
@@ -209,7 +209,7 @@ func withoutModule(view *ir.View) *ir.View {
 }
 
 // TestNoModule は GO-8: オプション module が、書かれていない、文字列でない、空。位置なし。ファイルは返さない。
-// メッセージは、hozo.toml の [options.go] に書くことを示す（docs/plugin-go.md「診断」）。
+// メッセージは、hozo.toml の [options.go] に書くことを示す（plugins/go/docs/plugin-go.md「診断」）。
 func TestNoModule(t *testing.T) {
 	view := loadViews(t, "statements")[0]
 	for name, value := range map[string]any{"書かれていない": nil, "文字列でない": 1.0, "空": ""} {
@@ -268,7 +268,7 @@ func TestInternal(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （docs/plugin-protocol.md「emit」）。import は持たない。
+// （plugins/language/docs/plugin-protocol.md「emit」）。import は持たない。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "statements")[0]
 	h := Handler{}

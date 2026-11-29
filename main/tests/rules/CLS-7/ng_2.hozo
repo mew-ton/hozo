@@ -1,4 +1,4 @@
-// CLS-7（docs/check.md「残りのケース」）: 対象が二つ以上の状態の分類には、残りのケースを書けない
+// CLS-7（main/docs/check.md「残りのケース」）: 対象が二つ以上の状態の分類には、残りのケースを書けない
 namespace a {
   state token: nullable<string>;
   state profile: nullable<string>;

@@ -1,4 +1,4 @@
-// MATCH-3（docs/check.md「classify / match」。文法で閉じる）: アームの本体は呼び出し一つか none。
+// MATCH-3（main/docs/check.md「classify / match」。文法で閉じる）: アームの本体は呼び出し一つか none。
 // パーサーは壊れたアームを捨てて match を残すので、「アームが一つ以上要る」の SYNTAX と、ケース A が足りない MATCH-2 も続いて出る
 namespace a {
   model M { id: string; }

@@ -1,4 +1,4 @@
-// TYPE-1（docs/types.md「診断」）: scalar の値は scalar の位置に渡せ、元の型の位置にも渡せる（規則 11）
+// TYPE-1（main/docs/types.md「診断」）: scalar の値は scalar の位置に渡せ、元の型の位置にも渡せる（規則 11）
 namespace a {
   scalar Email extends string;
   fn send(email: Email): void;

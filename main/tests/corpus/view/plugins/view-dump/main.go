@@ -1,5 +1,5 @@
 // Command view-dump は tests/view_test.go のためのプラグイン。トランスパイラ view-dump（requires を持たない、テストのための基底）を
-// 提供する: emit の要求の view（docs/ir.md「その名前空間から見た IR」）を 2 スペースの字下げで JSON にし直し、
+// 提供する: emit の要求の view（plugins/language/docs/ir.md「その名前空間から見た IR」）を 2 スペースの字下げで JSON にし直し、
 // <view.config.dir>/view.json の一つのファイルとして返す。テストはそのファイルを読んで、プラグインが受け取った View が
 // hozoc の計算した View と同じであることを確かめる。check と import は持たない。ほかの名前の transpiler は code "unsupported"。
 package main

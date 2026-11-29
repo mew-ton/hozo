@@ -25,7 +25,7 @@ const designCorpus = "corpus/design"
 func loadClean(t *testing.T, root string) *project.Project {
 	t.Helper()
 	p := project.LoadWith(project.Options{Root: root, Stderr: io.Discard, PluginPath: repoPlugins(t)})
-	// CFG-26（解釈するトランスパイラがいないデコレータ。docs/config.md「解釈するトランスパイラ」）は、コーパスの想定のうち: 単位の
+	// CFG-26（解釈するトランスパイラがいないデコレータ。main/docs/config.md「解釈するトランスパイラ」）は、コーパスの想定のうち: 単位の
 	// トランスパイラは、基底だけで、語彙のデコレータを解釈しない。その一覧は、ゴールデン testdata/expected/check.txt が持つ
 	var b strings.Builder
 	for _, d := range p.Diags {
@@ -93,7 +93,7 @@ func TestModelCorpus(t *testing.T) {
 		expect(t, "shop の説明", docOf(prog.Namespace("shop").Description), "店（コードを生成する側）")
 		// 同じ名前の namespace のブロックは一つの Namespace にまとまる（customer.hozo の二つのブロック）
 		expect(t, "customer は一つの Namespace", countNamespaces(prog, "customer"), 1)
-		// Namespace は decorators を持たない（docs/ir.md「Program」）
+		// Namespace は decorators を持たない（plugins/language/docs/ir.md「Program」）
 		data, err := ir.Marshal(prog)
 		if err != nil {
 			t.Fatal(err)
@@ -132,7 +132,7 @@ func TestModelCorpus(t *testing.T) {
 
 	t.Run("config.md 単位の対象", func(t *testing.T) {
 		// View を持つ（出力する）のは、単位の対象の名前空間: shop と、shop が使う型の置き場の carrier と marks
-		// （docs/config.md「型の置き場」）。View.namespaces にも、どの単位の対象でもない名前空間（customer）は入らない
+		// （main/docs/config.md「型の置き場」）。View.namespaces にも、どの単位の対象でもない名前空間（customer）は入らない
 		views := viewsOf(p)
 		expect(t, "単位の数", len(p.Views()), 3)
 		expect(t, "View を持つ名前空間", keysOf(views), []string{"carrier", "marks", "shop"})
@@ -202,7 +202,7 @@ func TestModelCorpus(t *testing.T) {
 
 	t.Run("cli.md emit/どのトランスパイラもファイルを返さなければ、何も書かない", func(t *testing.T) {
 		// shop は単位の対象（出力する名前空間）だが、その単位のトランスパイラ none はファイルを返さない。hozoc 本体は
-		// コードを出力しない（docs/plugin-protocol.md「この文書が決めること」）ので、emit は何も書かない。印のデコレータ
+		// コードを出力しない（plugins/language/docs/plugin-protocol.md「この文書が決めること」）ので、emit は何も書かない。印のデコレータ
 		// （@marks.*）も何も生成しない。前回の出力（.hozoc-outputs.json にあるもの）は古いファイルとして消え、記録も残らない
 		// （main/spec/cli.hozo の write の手順の 5 と 7）。
 		dir := t.TempDir()
@@ -280,7 +280,7 @@ func TestModelCorpus(t *testing.T) {
 // 書くが、葉の op が直に持つ効果は一つまで（決定 S8）で、prevents / keeps の目的語は effects だけ（S9）なので、
 // 効果ごとの葉の op（saveOrder、sendOrderNotice）を配線でつないだ。原文が手で書いていた関係
 // （NotificationFailed のとき createOrder は起きていて、notifyUser は起きていない）が、本体から計算した
-// Signature.relations にそのまま現れることを確かめる（docs/check.md「計算」手順 0 の配線）。
+// Signature.relations にそのまま現れることを確かめる（main/docs/check.md「計算」手順 0 の配線）。
 func TestDesignPlaceOrderRelations(t *testing.T) {
 	p := loadClean(t, designCorpus)
 	prog := p.Sema.Program

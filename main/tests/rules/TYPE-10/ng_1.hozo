@@ -1,4 +1,4 @@
-// TYPE-10（docs/types.md「診断」）: override f の f が元の model のフィールドにない
+// TYPE-10（main/docs/types.md「診断」）: override f の f が元の model のフィールドにない
 namespace a {
   decorator mark for field;
   model User { id: string; hash: string; }

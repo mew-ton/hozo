@@ -4,7 +4,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkStates は STATE-2 と、EFF-4、READS-3（docs/check.md「状態と効果」）。Signature は計算済み。配線の op に書いた
+// checkStates は STATE-2 と、EFF-4、READS-3（main/docs/check.md「状態と効果」）。Signature は計算済み。配線の op に書いた
 // reads / effects の節と、計算した分の、過不足は、エラーにしない（READS-2 と EFF-2 は欠番）: 節に書いたものは、計算した分に
 // 足す（compute.go）。計算した分にないものを書いていれば、warning（checkUnperformed）。
 func checkStates(ix *index, c *computer, r *reporter) {
@@ -14,7 +14,7 @@ func checkStates(ix *index, c *computer, r *reporter) {
 	}
 }
 
-// checkUnperformed は EFF-4 と READS-3（docs/check.md「状態と効果」。warning）: 配線の op が、effects（reads）の節に書いた
+// checkUnperformed は EFF-4 と READS-3（main/docs/check.md「状態と効果」。warning）: 配線の op が、effects（reads）の節に書いた
 // 効果（状態）が、計算した分にない。「計算した分」は、その節を書かなかったものとして計算した、Sig(O, ns(O)) の F（R）:
 // 本体が行き着くもの、運ばれたもの、付いたデコレータの本体と halts が足すもの。作られる本体は、節に書いただけのものを
 // 行わないので、呼び出しの書き忘れの恐れを、知らせる。葉の op（STATE-5）と、呼び出しが循環している op（WIRE-7）は、対象外。
@@ -48,7 +48,7 @@ func checkUnperformed(ix *index, c *computer, o *ir.Op, ns string, r *reporter) 
 
 // checkState2 は STATE-2 のうち、デコレータの halts の効果の分: halts の効果（宣言に書いたもの、any effect の引数で
 // 渡したもの）の名前空間が、デコレータを付けた op の名前空間と違う。位置はその適用。
-// op にデコレータが運ぶ効果の分は、main/internal/sema が出す（docs/check.md「状態と効果」の STATE-2）。
+// op にデコレータが運ぶ効果の分は、main/internal/sema が出す（main/docs/check.md「状態と効果」の STATE-2）。
 func checkState2(ix *index, o *ir.Op, ns string, r *reporter) {
 	for ai := range o.Decorators {
 		app := &o.Decorators[ai]

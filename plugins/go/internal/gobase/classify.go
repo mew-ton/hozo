@@ -68,7 +68,7 @@ func (e *emitter) variantArm(u *ir.Union, t ir.Type, at string) (armType, bool) 
 	return armType{}, false
 }
 
-// remainingArms は、分類 c（union u の variant で決まる分類）の残りのアーム（docs/check.md「残りのケース」）: 型が、ほかの
+// remainingArms は、分類 c（union u の variant で決まる分類）の残りのアーム（main/docs/check.md「残りのケース」）: 型が、ほかの
 // ケースが as に書いた型のどれとも等しくないアーム。union の宣言の順。同じ Go の型（同じ model を指す二つのアーム）は一度だけ。
 func (e *emitter) remainingArms(u *ir.Union, c *ir.Classify) []armType {
 	var out []armType

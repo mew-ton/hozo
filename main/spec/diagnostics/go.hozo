@@ -4,7 +4,7 @@
 namespace hozo.diagnostics {
   /** Go の基底のトランスパイラ go が返す診断（plugins/go/spec/go.hozo） */
   classify Go of never {
-    // docs/plugin-go.md「診断」が説明する規則
+    // plugins/go/docs/plugin-go.md「診断」が説明する規則
 
     /**
      * GO-2: 生成する名前が当たる（plugins/go/spec/go.hozo の Requirement.Names）。当たった二つの宣言をメッセージに示す。位置は後ろの宣言
@@ -50,7 +50,7 @@ namespace hozo.diagnostics {
     GO_8;
 
     /**
-     * GO-9: 名前空間 N の宣言が、基底が、まだ Go の形を持たない、リテラルの型の使い方をしている（`docs/open.md`「語彙とプラグイン」）。断るもの: リテラルの型（`docs/types.md`「リテラルの型」）を、op・`read`・効果・デコレータの引数と戻り値、例外の引数、状態の型、`optional` と `array` の中、インデックスの model のキーと値、分類の対象に使う宣言。`literal` の絞り込み（同「型で決まる絞り込み」）を持つ、状態の分類。**断らないもの**（Go の形がある）: model のフィールドの型そのもの（plugins/go/spec/go.hozo の Requirement.Types の「model」）、union のアームの型そのもの（plugins/go/spec/go.hozo の Requirement.Types の「union」）、分類のケースの `as` に書いたリテラルの型（`variant` と、対象の型が `boolean` か `boolean?` の `literal`: plugins/go/spec/go.hozo の Requirement.Wiring の「match」）。配線の本体の中の型は、見ない。形を当て推量せずに、断る。位置は、その宣言。宣言ごとに一つ
+     * GO-9: 名前空間 N の宣言が、基底が、まだ Go の形を持たない、リテラルの型の使い方をしている（`docs/open.md`「語彙とプラグイン」）。断るもの: リテラルの型（`main/docs/types.md`「リテラルの型」）を、op・`read`・効果・デコレータの引数と戻り値、例外の引数、状態の型、`optional` と `array` の中、インデックスの model のキーと値、分類の対象に使う宣言。`literal` の絞り込み（同「型で決まる絞り込み」）を持つ、状態の分類。**断らないもの**（Go の形がある）: model のフィールドの型そのもの（plugins/go/spec/go.hozo の Requirement.Types の「model」）、union のアームの型そのもの（plugins/go/spec/go.hozo の Requirement.Types の「union」）、分類のケースの `as` に書いたリテラルの型（`variant` と、対象の型が `boolean` か `boolean?` の `literal`: plugins/go/spec/go.hozo の Requirement.Wiring の「match」）。配線の本体の中の型は、見ない。形を当て推量せずに、断る。位置は、その宣言。宣言ごとに一つ
      */
     @severity(Severity.Error)
     GO_9;

@@ -68,7 +68,7 @@ func (s sourcesState) IsEmpty(ctx context.Context) (bool, error) {
 }
 
 // Config は、状態 config（プロジェクトの設定。`@fs.files("hozo.toml")`）の単位の実装: 作業ディレクトリから親へ向かって探した
-// hozo.toml（docs/config.md「置き場と探し方」）。compiler.New の引数 config に渡す（[App.Ops]）。
+// hozo.toml（main/docs/config.md「置き場と探し方」）。compiler.New の引数 config に渡す（[App.Ops]）。
 func (a *App) Config() compiler.ConfigState { return configState{a} }
 
 type configState struct{ a *App }

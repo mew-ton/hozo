@@ -1,4 +1,4 @@
-// TYPE-21（docs/types.md「型の種類」の「unknown」）: unknown を書ける位置と、渡し方（同「互換」の 15）
+// TYPE-21（main/docs/types.md「型の種類」の「unknown」）: unknown を書ける位置と、渡し方（同「互換」の 15）
 namespace a {
   model Options { [key: string]: unknown; }
   model Item { name: string; }

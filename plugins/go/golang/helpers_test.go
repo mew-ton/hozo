@@ -77,7 +77,7 @@ func throwing(exceptions ...string) opOption {
 	return func(o *ir.Op) { o.Signature.Exceptions = exceptions }
 }
 
-// carryingReads と carryingEffects は、デコレータが運ぶ reads / effects（Op.carried。docs/check.md「デコレータが運ぶ reads と effects」）。
+// carryingReads と carryingEffects は、デコレータが運ぶ reads / effects（Op.carried。main/docs/check.md「デコレータが運ぶ reads と effects」）。
 // 葉の op が状態に触れるのは、この分だけ（葉は reads / effects の節を書けない）。Signature にも入る。
 func carryingReads(states ...string) opOption {
 	return func(o *ir.Op) {
@@ -110,7 +110,7 @@ func call(opFQN string) ir.Statement {
 	return ir.CallStmt{Call: ir.Call{Callee: ir.OpCallee{Op: opFQN}}}
 }
 
-// callRead、callEffect、callDirect は、read の宣言、effect の宣言、直に呼ぶ組み込みの効果の呼び出し（docs/ir.md「配線」の Callee）。
+// callRead、callEffect、callDirect は、read の宣言、effect の宣言、直に呼ぶ組み込みの効果の呼び出し（plugins/language/docs/ir.md「配線」の Callee）。
 func callRead(readFQN string) ir.Statement {
 	return ir.ValStmt{Name: "x", Expr: ir.CallExpr{Call: ir.Call{Callee: ir.ReadCallee{Read: readFQN}}}}
 }

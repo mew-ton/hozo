@@ -1,4 +1,4 @@
-// THROWS-3（docs/check.md「never を返す op」）: 引数を持たない例外を一つ投げる、引数のない葉。catches を持たないデコレータは付けられる。
+// THROWS-3（main/docs/check.md「never を返す op」）: 引数を持たない例外を一つ投げる、引数のない葉。catches を持たないデコレータは付けられる。
 // 呼び出しの式の型は「返らない」で、どの型のアームにも、どの型の return にも書ける
 namespace a {
   model M { id: string; }

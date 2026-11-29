@@ -1,4 +1,4 @@
-// STATE-4: 遷移のケースの所属、single の状態への遷移、ケースの重複（docs/check.md「状態と効果」）
+// STATE-4: 遷移のケースの所属、single の状態への遷移、ケースの重複（main/docs/check.md「状態と効果」）
 namespace a {
   state carts: list<string>;
   state token: nullable<string>;

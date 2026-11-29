@@ -1,4 +1,4 @@
-// CFG-6（docs/config.md「診断」）: unsupported にないデコレータだけを使う
+// CFG-6（main/docs/config.md「診断」）: unsupported にないデコレータだけを使う
 namespace a {
   decorator fn wrap();
   @wrap

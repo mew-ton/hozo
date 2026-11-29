@@ -1,4 +1,4 @@
-// WIRE-14（docs/check.md「繰り返し」の「集める」）: for の外で、空で宣言した val に、for の中から、集める。入れ子でも、何度でも
+// WIRE-14（main/docs/check.md「繰り返し」の「集める」）: for の外で、空で宣言した val に、for の中から、集める。入れ子でも、何度でも
 namespace a {
   model M { id: string; subs: M[]; }
   fn one(m: M): M;

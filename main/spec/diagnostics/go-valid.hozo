@@ -4,7 +4,7 @@
 namespace hozo.diagnostics {
   /** トランスパイラ go-valid が返す診断（plugins/go-valid/spec/go-valid.hozo） */
   classify GoValid of never {
-    // docs/plugin-go-valid.md「診断」が説明する規則
+    // plugins/go-valid/docs/plugin-go-valid.md「診断」が説明する規則
 
     /**
      * GOVALID-3: `Validate` を持つ別の名前空間の型を、フィールドに持つか、scalar の元の型にするが、その名前空間の型の置き場の単位が `go-valid` を並べていない。メッセージに、その単位（何番目の `[[emit]]` か）を示す。位置は model（元の型なら、その scalar）
@@ -42,7 +42,7 @@ namespace hozo.diagnostics {
     /**
      * GOVALID-1: 欠番。`go-valid` が返していた、`valid` の制約の使い方の検査。言語に依らないので、語彙のプラグイン `valid` に移した（決定 D410）ときになくなった。行き先（VALID-1〜VALID-4）の対応は、持ち主の文書
      *
-     * 経緯のある所: docs/plugin-go-valid.md「診断」の「欠番」
+     * 経緯のある所: plugins/go-valid/docs/plugin-go-valid.md「診断」の「欠番」
      */
     @retired
     @adr.decided(hozo.decisions.Decision400.D410)
@@ -51,7 +51,7 @@ namespace hozo.diagnostics {
     /**
      * GOVALID-2: 欠番。フィールドの既定値が、その型かフィールドの制約に合わないこと。フィールドの既定値を言語からなくした（決定 S24）ときになくなった
      *
-     * 経緯のある所: docs/plugin-go-valid.md「診断」
+     * 経緯のある所: plugins/go-valid/docs/plugin-go-valid.md「診断」
      */
     @retired
     @adr.decided(hozo.decisions.DecisionS.S24)

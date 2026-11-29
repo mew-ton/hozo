@@ -14,7 +14,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断のコード（docs/plugin-go-http.md「診断」）。
+// 診断のコード（plugins/go-http/docs/plugin-go-http.md「診断」）。
 const (
 	codeHTTPOption   = "GOHTTP-9"  // [emit.options.go-http] に、知らないキーか、型の違う値がある
 	codeHTTPName     = "GOHTTP-10" // 入口のパッケージに足す公開の名前が、N の定義のパッケージの名前と当たる
@@ -234,15 +234,15 @@ type status struct {
 	code      int64
 }
 
-// check は、N の単位の対象の op の経路を返し、Go に固有の診断（GOHTTP-10、GOHTTP-11、GOHTTP-16）を集める（docs/plugin-go-http.md「対象」）。
+// check は、N の単位の対象の op の経路を返し、Go に固有の診断（GOHTTP-10、GOHTTP-11、GOHTTP-16）を集める（plugins/go-http/docs/plugin-go-http.md「対象」）。
 // 経路と、入力の読み方と、通信に出る union を読み解くのは、語彙のプラグインと同じライブラリ plugins/http/httpvocab。http の語彙の使い方の
-// 誤り（HTTP-*。docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断っている: ここで見つかれば、検査を通っていない仕様を
+// 誤り（HTTP-*。plugins/http/docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断っている: ここで見つかれば、検査を通っていない仕様を
 // 受け取ったことになるので、診断にせず、誤りを返す（異常終了）。テストのパッケージの診断（GOHTTP-20、GOHTTP-21）は、testfile.go。
 func (g *generator) check() ([]route, error) {
 	reader := httpvocab.NewReader(g.p)
 	read := reader.Routes(g.view.Viewer, func(op *ir.Op) bool { return g.files[op.Span.File] })
 	if errs := reader.Errors(); len(errs) > 0 {
-		return nil, fmt.Errorf("名前空間 %s の仕様が、http の語彙の検査を通っていない（語彙のプラグイン http が、先に断るもの。docs/plugin-http.md「診断」）: %s %s: %s",
+		return nil, fmt.Errorf("名前空間 %s の仕様が、http の語彙の検査を通っていない（語彙のプラグイン http が、先に断るもの。plugins/http/docs/plugin-http.md「診断」）: %s %s: %s",
 			g.view.Viewer, errs[0].Code, ir.Val(errs[0].At), errs[0].Message)
 	}
 	routes := make([]route, len(read))
@@ -265,7 +265,7 @@ func (g *generator) check() ([]route, error) {
 }
 
 // checkValidateHome は GOHTTP-11: validate = true の単位で、経路の op の入力の model m が、別の名前空間 M のもので、Validate を持つ
-// なら、M の型の置き場（docs/config.md「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない（Validate は、
+// なら、M の型の置き場（main/docs/config.md「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない（Validate は、
 // 型の定義のパッケージにしか書けない）。並べていなくても、生成したコードはコンパイルできる（補助 httpValidate は、入力が Validate を
 // 持つかを実行時に見る）が、確かめると書いた入力が、確かめられないまま op に渡る。書いたものの食い違いなので、error にする
 // （plugins/go-http/spec/go-http.hozo の Requirement.Validation）。型（Validate を持つか）を使うのは、この整合の検査だけで、出力は変えない。

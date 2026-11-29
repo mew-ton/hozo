@@ -1,4 +1,4 @@
-// RES-4（docs/resolve.md「位置ごとに受け付ける種類」の「型」「配線の値の位置の Path」「reads の要素」「throw E」）
+// RES-4（main/docs/resolve.md「位置ごとに受け付ける種類」の「型」「配線の値の位置の Path」「reads の要素」「throw E」）
 namespace a {
   model M { id: string; }
   exception E;

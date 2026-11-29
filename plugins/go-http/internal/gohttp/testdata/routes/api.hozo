@@ -291,7 +291,7 @@ namespace flow {
     addItem(in.item);
   }
 
-  // 受ける道（docs/check.md「入口ごとの、求めるケース」の「受ける道」）: try の中の葉 notify が投げた例外を、catch が受けて、
+  // 受ける道（main/docs/check.md「入口ごとの、求めるケース」の「受ける道」）: try の中の葉 notify が投げた例外を、catch が受けて、
   // 正常に終わる。Hozo が、そのケース（flow.announce/caught/Undelivered/flow.notify）を作る。announce は、例外を投げない
   exception Undelivered;
 
@@ -323,7 +323,7 @@ namespace flow {
     }
   }
 
-  // 相手の入口（別の名前空間の、入口のデコレータを持つ op）を呼ぶ入口: 相手は、流れの端で、にせもの（docs/check.md 同「流れ」）。
+  // 相手の入口（別の名前空間の、入口のデコレータを持つ op）を呼ぶ入口: 相手は、流れの端で、にせもの（main/docs/check.md 同「流れ」）。
   // 相手の op が投げる例外（bare.Unknown）と、相手の境界で起きる例外（@http.post の outer throws）の出どころを、相手のにせものが、投げる
   @http.post("/flow/relay")
   export fn relay() {

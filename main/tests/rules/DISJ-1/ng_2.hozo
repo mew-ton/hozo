@@ -1,4 +1,4 @@
-// DISJ-1: 例外を投げる効果（docs/check.md「read と効果」）を呼ぶアームは、例外を出しうる。効果を持つ、別のアームとは、並べられない。
+// DISJ-1: 例外を投げる効果（main/docs/check.md「read と効果」）を呼ぶアームは、例外を出しうる。効果を持つ、別のアームとは、並べられない。
 // disjoint for のブロックが、例外を投げる効果を呼べば、例外を出しうるのに、効果を持つ
 namespace a {
   model Order { id: string; }

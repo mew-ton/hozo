@@ -1,5 +1,5 @@
 // 語彙 prd（設計の図の語彙。決定 D807、D819、D821）。**持ち主は、このファイル**: 語彙のプラグイン design が、マニフェストの vocabulary で配る
-// （読み込みの規則は docs/vocab.md「読み込み」）。名前空間は prd と、その下の prd.actor、prd.usecase、prd.business。
+// （読み込みの規則は main/docs/vocab.md「読み込み」）。名前空間は prd と、その下の prd.actor、prd.usecase、prd.business。
 // 語彙を実装するプラグインは go-design（plugins/go-design/spec/go-design.hozo）: prd.business.flow、prd.usecase.of、prd.ref を読む。
 //
 // ## 出典
@@ -18,10 +18,10 @@
 // | `prd` | 要求の文書、要求トレーサビリティマトリクス | その宣言が、どの要求のためのものか | 同 264、265、377 |
 //
 // - **語彙を、テストを出すプラグイン（go-design）が持たない理由**: 図と検査が、テストを出すプラグインを入れていなくても、担い手、ユースケース、フロー、要求を、読めるようにする（同 364）。持つのは、語彙のプラグイン design（決定 D821。前は、hozoc が同梱していた）。
-// - **担い手と、要求は、対象のない分類（`classify … of never`）のケース**（`docs/check.md`「分類」の「対象のない分類」）。使う人が、自分の名前空間に宣言する。語彙が持つのは、それに付けるデコレータと、それを指すデコレータだけ。なので、どのデコレータも、対象で絞る形（`case of never`）で、ケースを受ける（`docs/grammar.md`「decorator の宣言」）。
+// - **担い手と、要求は、対象のない分類（`classify … of never`）のケース**（`main/docs/check.md`「分類」の「対象のない分類」）。使う人が、自分の名前空間に宣言する。語彙が持つのは、それに付けるデコレータと、それを指すデコレータだけ。なので、どのデコレータも、対象で絞る形（`case of never`）で、ケースを受ける（`main/docs/grammar.md`「decorator の宣言」）。
 // - **名前は、仮**。図に対応するデコレータの名前は、後で変えてよい（同 364）。
 // - **検査が見るのは、付ける先（DEC-1）と、引数のケース（DEC-7）だけ。** 読むトランスパイラは「語彙の意味の実装」。
-// - **六つのデコレータは、核の印 `@hint` を持つ**（`docs/vocab.md`docs/vocab.md「解釈されなくてよいデコレータ」）。
+// - **六つのデコレータは、核の印 `@hint` を持つ**（`main/docs/vocab.md`main/docs/vocab.md「解釈されなくてよいデコレータ」）。
 //
 // 使う側の例:
 //
@@ -55,9 +55,9 @@
 //
 // - **`prd.actor.human` / `prd.actor.bot` / `prd.actor.ai`** は、担い手のケースに付ける。分けるのは、何が、処理を呼び出すことを決めるか（`docs/ide-chain.md`「ユースケース図」）。
 // - **`prd.usecase.of`** は、op に付ける。担い手は、一つのユースケースに、いくつでも書ける。
-// - **`prd.business.flow`** は、op に付ける。その op の配線が呼べるのは、操作の op（`@prd.usecase.of` を付けた op）だけ、という決まり（同「業務フロー図」）は、検査器は見ない。見るのは、この語彙を読むプラグイン（`go-design` の GODESIGN-3。`docs/plugin-go-design.md`「フローの op の決まり」）。
+// - **`prd.business.flow`** は、op に付ける。その op の配線が呼べるのは、操作の op（`@prd.usecase.of` を付けた op）だけ、という決まり（同「業務フロー図」）は、検査器は見ない。見るのは、この語彙を読むプラグイン（`go-design` の GODESIGN-3。`plugins/go-design/docs/plugin-go-design.md`「フローの op の決まり」）。
 // - **`prd.ref`** は、op、model、状態、効果、`read` に付ける。辿るための印で、テストの中身は、ここから作らない（決定 D377）。
-// - 使う人は、`prd` と、その下の名前空間に、宣言を足せない（docs/vocab.md「語彙の名前空間」。RES-8）。要求に関する、自前の印は、自分の名前空間に宣言する（サンプル `order-app` の `@pact.promise`）。
+// - 使う人は、`prd` と、その下の名前空間に、宣言を足せない（main/docs/vocab.md「語彙の名前空間」。RES-8）。要求に関する、自前の印は、自分の名前空間に宣言する（サンプル `order-app` の `@pact.promise`）。
 
 /** 製品の要求（PRD）の語彙: 要求を指す印と、担い手（prd.actor）、ユースケース（prd.usecase）、業務フロー（prd.business） */
 namespace prd {

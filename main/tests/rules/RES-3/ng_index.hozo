@@ -1,4 +1,4 @@
-// RES-3（docs/types.md「インデックスの model」）: インデックスの model は、フィールドを持たない。キーの名前も、フィールドではない
+// RES-3（main/docs/types.md「インデックスの model」）: インデックスの model は、フィールドを持たない。キーの名前も、フィールドではない
 namespace a {
   model Labels { [name: string]: string; }
   model Holder { labels: Labels; }

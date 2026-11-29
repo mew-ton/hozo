@@ -1,4 +1,4 @@
-// Package plugin はプラグインのホスト側（docs/plugin-protocol.md）。マニフェスト hozo-plugin.toml の読み込み、
+// Package plugin はプラグインのホスト側（plugins/language/docs/plugin-protocol.md）。マニフェスト hozo-plugin.toml の読み込み、
 // 探索（「探索」）、起動と JSON のやり取り（「起動」）。プラグインの側の SDK は plugin（Go）。
 package plugin
 
@@ -16,62 +16,62 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// ManifestFileName はマニフェストのファイル名（docs/plugin-protocol.md「マニフェスト」）。
+// ManifestFileName はマニフェストのファイル名（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
 const ManifestFileName = "hozo-plugin.toml"
 
-// Protocol は hozoc が対応する docs/ir.md の version（ir.Version）。要求の protocol はこの値。マニフェストの protocol は、
-// この値と合わなければ MAN-2（ir.VersionAccepts。docs/plugin-protocol.md「版の合わせ方」）。
+// Protocol は hozoc が対応する plugins/language/docs/ir.md の version（ir.Version）。要求の protocol はこの値。マニフェストの protocol は、
+// この値と合わなければ MAN-2（ir.VersionAccepts。plugins/language/docs/plugin-protocol.md「版の合わせ方」）。
 const Protocol = ir.Version
 
-// Manifest は hozo-plugin.toml（docs/plugin-protocol.md「マニフェスト」）。プラグイン（入れるもの）一つ分。
+// Manifest は hozo-plugin.toml（plugins/language/docs/plugin-protocol.md「マニフェスト」）。プラグイン（入れるもの）一つ分。
 type Manifest struct {
 	Name        string
 	Wasm        string // プラグインの本体（WASM）のファイル。マニフェストのディレクトリからの相対パス（スラッシュ区切り）
 	Protocol    string
 	Vocabulary  []string     // マニフェストからの相対パス。省略時は []
-	Contracts   []string     // 約束の名前空間（docs/plugin-protocol.md「語彙のプラグイン」）: どの単位の対象にもならない。省略時は []
+	Contracts   []string     // 約束の名前空間（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）: どの単位の対象にもならない。省略時は []
 	Transpilers []Transpiler // [[transpiler]]。書いた順。一つもなければ emit を持たない
 	Read        Read         // [read]。Namespaces が空でなければ、語彙のプラグイン
 	Import      Import
 	Coverage    Coverage
 }
 
-// Transpiler は [[transpiler]] 一つ（docs/plugin-protocol.md「マニフェスト」）: プラグインが提供する、名前の付いた変換。
-// hozo.toml の単位が transpilers に Name を書いて選ぶ（docs/config.md「単位」）。
+// Transpiler は [[transpiler]] 一つ（plugins/language/docs/plugin-protocol.md「マニフェスト」）: プラグインが提供する、名前の付いた変換。
+// hozo.toml の単位が transpilers に Name を書いて選ぶ（main/docs/config.md「単位」）。
 type Transpiler struct {
 	Name     string // hozo.toml の transpilers に書く名前
 	Language string // 出力する言語。空でない文字列（名前は基底が決め、hozoc は中身を見ない）
-	// Requires は、依存するトランスパイラの名前（出力の形を前提にする相手）。空なら基底、空でなければ相乗り（docs/config.md「基底と相乗り」）。
+	// Requires は、依存するトランスパイラの名前（出力の形を前提にする相手）。空なら基底、空でなければ相乗り（main/docs/config.md「基底と相乗り」）。
 	// マニフェストを読んだ直後は、requires に書いた名前のすべて。入っているプラグインがそろってから、ResolveRequires が、プラグインへの
 	// 依存を RequiresPlugins に分ける（名前が、トランスパイラか、プラグインかは、相手のマニフェストが提供するもので決まる）
 	Requires    []string
 	Unsupported []string // 意味を保てない記法（デコレータの FQN）。使われていれば CFG-6
-	Seams       []string // 継ぎ目を要るデコレータの FQN（docs/config.md「継ぎ目」）
-	// Interprets は、解釈するデコレータの FQN（docs/config.md「解釈するトランスパイラ」）。Seams のものは、入っていない
+	Seams       []string // 継ぎ目を要るデコレータの FQN（main/docs/config.md「継ぎ目」）
+	// Interprets は、解釈するデコレータの FQN（main/docs/config.md「解釈するトランスパイラ」）。Seams のものは、入っていない
 	// （解釈するものに数えるのは、Interprets と Seams の両方: [Transpiler.Interpreted]）
 	Interprets []string
-	// RequiresPlugins は、依存するプラグインの名前（requires に書いた名前のうち、トランスパイラでないもの。docs/config.md「基底と相乗り」）。
-	// 入っていなければ CFG-25。入っていれば、その語彙を読む（docs/vocab.md「読み込み」）。ResolveRequires が埋める
+	// RequiresPlugins は、依存するプラグインの名前（requires に書いた名前のうち、トランスパイラでないもの。main/docs/config.md「基底と相乗り」）。
+	// 入っていなければ CFG-25。入っていれば、その語彙を読む（main/docs/vocab.md「読み込み」）。ResolveRequires が埋める
 	RequiresPlugins []string
 }
 
-// Interpreted は、このトランスパイラが解釈するデコレータの FQN（Interprets と Seams。docs/config.md「解釈するトランスパイラ」）。
+// Interpreted は、このトランスパイラが解釈するデコレータの FQN（Interprets と Seams。main/docs/config.md「解釈するトランスパイラ」）。
 func (t *Transpiler) Interpreted() []string {
 	out := make([]string, 0, len(t.Interprets)+len(t.Seams))
 	out = append(out, t.Interprets...)
 	return append(out, t.Seams...)
 }
 
-// IsBase は、このトランスパイラが基底か（requires に、トランスパイラがない。docs/config.md「基底と相乗り」）。
+// IsBase は、このトランスパイラが基底か（requires に、トランスパイラがない。main/docs/config.md「基底と相乗り」）。
 func (t *Transpiler) IsBase() bool { return len(t.Requires) == 0 }
 
-// Read は [read] テーブル（docs/plugin-protocol.md「語彙のプラグイン」）。Namespaces は、読み解く語彙の名前空間の FQN。
+// Read は [read] テーブル（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）。Namespaces は、読み解く語彙の名前空間の FQN。
 // テーブルがなければ、空（語彙のプラグインではない）。
 type Read struct {
 	Namespaces []string
 }
 
-// HasRead は、決まりを確かめる語彙のプラグインか（[read] を持つ。docs/plugin-protocol.md「語彙のプラグイン」）。
+// HasRead は、決まりを確かめる語彙のプラグインか（[read] を持つ。plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）。
 func (m *Manifest) HasRead() bool { return len(m.Read.Namespaces) > 0 }
 
 // Reads は、このプラグインが、語彙の名前空間 namespace を読み解くか。
@@ -85,7 +85,7 @@ func (m *Manifest) Reads(namespace string) bool {
 }
 
 // Coverage は [coverage] テーブル。Enabled なら hozoc tests で direction "coverage" を呼ぶ
-// （docs/plugin-protocol.md「coverage」）。
+// （plugins/language/docs/plugin-protocol.md「coverage」）。
 type Coverage struct {
 	Enabled bool
 }
@@ -292,7 +292,7 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 			RequiresPlugins: []string{}})
 	}
 	if raw.Read != nil {
-		// [read]: namespaces は、一つ以上、要る（docs/plugin-protocol.md「マニフェスト」）
+		// [read]: namespaces は、一つ以上、要る（plugins/language/docs/plugin-protocol.md「マニフェスト」）
 		if len(raw.Read.Namespaces) == 0 {
 			errorf("MAN-4", "マニフェストの [read] に namespaces がない（読み解く語彙の名前空間を、一つ以上、書く）")
 		}
@@ -341,7 +341,7 @@ func localPath(p string) bool {
 func cleanSlash(p string) string { return path.Clean(filepath.ToSlash(p)) }
 
 // WasmPath は、プラグインの本体（WASM）のファイルのパス: マニフェストのディレクトリ dir からの Wasm
-// （docs/plugin-protocol.md「マニフェスト」）。
+// （plugins/language/docs/plugin-protocol.md「マニフェスト」）。
 func (m *Manifest) WasmPath(dir string) string {
 	return filepath.Join(dir, filepath.FromSlash(m.Wasm))
 }

@@ -1,4 +1,4 @@
-// TYPE-4（docs/types.md「互換」）: 写す op を通した model、リテラルの型、リストの位置にリスト、scalar を元の型に（規則 11）
+// TYPE-4（main/docs/types.md「互換」）: 写す op を通した model、リテラルの型、リストの位置にリスト、scalar を元の型に（規則 11）
 namespace a {
   scalar Email extends string;
   model M { id: string; }

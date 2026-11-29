@@ -1,5 +1,5 @@
 // TYPE-10: override f の f が元の model のフィールドにない（元の model を持たない model に書いた override を含む）。
-// または model の extends が循環している（docs/types.md「診断」）
+// または model の extends が循環している（main/docs/types.md「診断」）
 namespace a {
   decorator mark for field;
   model User { id: string; hash: string; }
@@ -19,7 +19,7 @@ namespace a {
   model S extends T { override id: never; }              // ERROR: TYPE-10
   model T extends S { override id: never; }              // ERROR: TYPE-10
   model Self extends Self { }                            // ERROR: TYPE-10
-  // インデックスの model は、元の model になれない（docs/types.md「インデックスの model」）
+  // インデックスの model は、元の model になれない（main/docs/types.md「インデックスの model」）
   model Attrs { [name: string]: string; }
   model More extends Attrs { extra: string; }            // ERROR: TYPE-10
   // 循環に入った model は、元の model を持たないものとして続ける

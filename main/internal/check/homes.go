@@ -8,12 +8,12 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// CheckHomes は CFG-22（docs/config.md「型の置き場」「診断」）。CheckHomes（メソッド）の零値の Checker での呼び出し。
+// CheckHomes は CFG-22（main/docs/config.md「型の置き場」「診断」）。CheckHomes（メソッド）の零値の Checker での呼び出し。
 func CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []diag.Diagnostic {
 	return Checker{}.CheckHomes(p, cfg, units)
 }
 
-// CheckHomes は CFG-22（docs/config.md「型の置き場」）: 出力 (U, N) が使う宣言の名前空間 M が、U の基底の出力を持たない
+// CheckHomes は CFG-22（main/docs/config.md「型の置き場」）: 出力 (U, N) が使う宣言の名前空間 M が、U の基底の出力を持たない
 // （基底が U と同じ単位のどれも M を出力しない）。単位と、足りない名前空間の組ごとに一つ。基底の決まらない単位
 // （Base が ""。CFG-20）では出さない。units は cfg.Units と同じ順で、Program は計算（Compute）が済んでいること
 // （Op.Signature.Exceptions を見る）。位置は持たない（hozo.toml）。
@@ -78,7 +78,7 @@ type use struct {
 }
 
 // uses は、名前空間 nsName の出力（単位の in に合ったファイルが files）が使う、別の名前空間の宣言
-// （docs/config.md「型の置き場」の表）を、名前空間ごとに最初の一つずつ、見つけた順で返す。
+// （main/docs/config.md「型の置き場」の表）を、名前空間ごとに最初の一つずつ、見つけた順で返す。
 //
 //  1. N のすべての model / scalar / union / exception: フィールドの型、scalar の元の型、アームの型、例外の引数の型。
 //  2. N のすべての状態、分類、read、効果: 状態の型、分類の対象の型、ケースの as の型、read と効果の引数の型、read の結果の型、

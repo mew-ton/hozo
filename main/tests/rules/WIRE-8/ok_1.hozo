@@ -1,4 +1,4 @@
-// WIRE-8（docs/check.md「配線」）: 束縛した名前は下の行で使う
+// WIRE-8（main/docs/check.md「配線」）: 束縛した名前は下の行で使う
 namespace a {
   model M { id: string; }
   fn value(): M;

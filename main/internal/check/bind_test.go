@@ -73,7 +73,7 @@ func TestBindPositions(t *testing.T) {
 	wantPaths(t, "server.** reaches server.admin", positionsOf(t, p, 1, "server.admin.x"), "t")
 }
 
-// TestBindShapes は docs/check.md「bind」2〜3: bind できるのは single と nullable で、どちらも τ は状態の element。
+// TestBindShapes は main/docs/check.md「bind」2〜3: bind できるのは single と nullable で、どちらも τ は状態の element。
 // 位置は型が τ か optional(τ) のところ。list は位置を持たない（BIND-6）。
 func TestBindShapes(t *testing.T) {
 	ops := []ir.Decl{

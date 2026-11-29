@@ -1,4 +1,4 @@
-// UNION-2（docs/types.md「リテラルの型」）: 一つの union の、二つのアームが、等しいリテラルの型を持つ
+// UNION-2（main/docs/types.md「リテラルの型」）: 一つの union の、二つのアームが、等しいリテラルの型を持つ
 namespace a {
   union Severity {
     Error: "error";

@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// exprKind は式の型の種類（docs/types.md「型の種類」: Type に加えて none の型とレコードリテラルの型、
+// exprKind は式の型の種類（main/docs/types.md「型の種類」: Type に加えて none の型とレコードリテラルの型、
 // 「値がない」、「返らない」と、解決できなかったことを表す unknown）。
 type exprKind int
 
@@ -17,11 +17,11 @@ const (
 	etUnknown exprKind = iota
 	// etValue は型 typ の値。
 	etValue
-	// etNoValue は「値がない」（void の op の呼び出し。docs/types.md「式の型」）。
+	// etNoValue は「値がない」（void の op の呼び出し。main/docs/types.md「式の型」）。
 	etNoValue
 	// etNone は none の型。
 	etNone
-	// etLiteral はリテラル。typ はその核の型（docs/types.md「互換」10）。
+	// etLiteral はリテラル。typ はその核の型（main/docs/types.md「互換」10）。
 	etLiteral
 	// etRecord はレコードリテラル。当てはめる先が決まるまで型は未定。
 	etRecord
@@ -34,7 +34,7 @@ type exprType struct {
 	kind exprKind
 	typ  ir.Type
 	rec  *recordVal
-	// lit は etLiteral のときの、リテラルの値（リテラルの型の位置に渡せるかを、値で比べる。docs/types.md「互換」の 13）。
+	// lit は etLiteral のときの、リテラルの値（リテラルの型の位置に渡せるかを、値で比べる。main/docs/types.md「互換」の 13）。
 	lit ir.Literal
 }
 
@@ -51,7 +51,7 @@ func noValue() exprType   { return exprType{kind: etNoValue} }
 func noneType() exprType  { return exprType{kind: etNone} }
 func neverType() exprType { return exprType{kind: etNever} }
 
-// callType は呼び出しの式の型（docs/types.md「式の型」）: returns が null なら「値がない」、never なら「返らない」。
+// callType は呼び出しの式の型（main/docs/types.md「式の型」）: returns が null なら「値がない」、never なら「返らない」。
 func callType(returns ir.Type) exprType {
 	switch {
 	case returns == nil:
@@ -120,7 +120,7 @@ func findField(m *ir.Model, name string) *ir.Field {
 	return nil
 }
 
-// lowerLiteral は ast.Literal を IR のリテラルにする（docs/ir.md「正規化」の `5m` → ナノ秒）。LIT-1 も確かめる。
+// lowerLiteral は ast.Literal を IR のリテラルにする（plugins/language/docs/ir.md「正規化」の `5m` → ナノ秒）。LIT-1 も確かめる。
 func (a *analyzer) lowerLiteral(l *ast.Literal) ir.Literal {
 	a.checkLiteralRange(l)
 	switch l.Kind {
@@ -138,9 +138,9 @@ func (a *analyzer) lowerLiteral(l *ast.Literal) ir.Literal {
 	return nil
 }
 
-// --- 型の下ろし（docs/grammar.md「型」→ docs/ir.md「型」） ---
+// --- 型の下ろし（main/docs/grammar.md「型」→ plugins/language/docs/ir.md「型」） ---
 
-// lowerType は型の位置の型を IR にする。解決できなければ ok は false（docs/resolve.md「位置ごとに受け付ける種類」の「型」）。
+// lowerType は型の位置の型を IR にする。解決できなければ ok は false（main/docs/resolve.md「位置ごとに受け付ける種類」の「型」）。
 func (a *analyzer) lowerType(t ast.Type, sc *scope) (ir.Type, bool) {
 	switch t := t.(type) {
 	case nil:
@@ -164,9 +164,9 @@ func (a *analyzer) lowerType(t ast.Type, sc *scope) (ir.Type, bool) {
 		if !ok {
 			return nil, false
 		}
-		return ir.Optional(elem), true // T?? → T?（docs/ir.md「正規化」）
+		return ir.Optional(elem), true // T?? → T?（plugins/language/docs/ir.md「正規化」）
 	case *ast.ShapeType:
-		// 形の語は型の別の書き方（docs/types.md「形の書き方」）: list<T> は T[]、nullable<T> は T?、single<T> は T。
+		// 形の語は型の別の書き方（main/docs/types.md「形の書き方」）: list<T> は T[]、nullable<T> は T?、single<T> は T。
 		elem, ok := a.lowerType(t.Elem, sc)
 		if !ok {
 			return nil, false
@@ -206,8 +206,8 @@ func (a *analyzer) lowerNamedType(t *ast.NamedType, sc *scope) (ir.Type, bool) {
 	return ir.Ref(r.sym.fqn), true
 }
 
-// lowerOnType は絞り込んだ型 T on C.K | C.K2（docs/types.md「型の種類」の「絞り込んだ型」）。C は値の分類か op の分類で、
-// どの名前空間のものでもよい（docs/resolve.md「位置ごとに受け付ける種類」）。対象のない分類なら RES-4。TYPE-12: 並べたケースが
+// lowerOnType は絞り込んだ型 T on C.K | C.K2（main/docs/types.md「型の種類」の「絞り込んだ型」）。C は値の分類か op の分類で、
+// どの名前空間のものでもよい（main/docs/resolve.md「位置ごとに受け付ける種類」）。対象のない分類なら RES-4。TYPE-12: 並べたケースが
 // 一つの分類のものでない、同じケースが二度ある。状態の分類（RES-4）と、対象の型との照合（TYPE-12）は、すべての宣言が
 // 下りてから行う（checkPendingCaseTypes）。
 func (a *analyzer) lowerOnType(t *ast.OnType, sc *scope) (ir.Type, bool) {
@@ -270,7 +270,7 @@ func (a *analyzer) checkPendingCaseTypes() {
 	a.pendingCaseTypes = nil
 }
 
-// checkCaseType は RES-4（C が状態の分類）と TYPE-12（docs/types.md「診断」: T on C.Ks の T が C の対象の型に渡せない）。
+// checkCaseType は RES-4（C が状態の分類）と TYPE-12（main/docs/types.md「診断」: T on C.Ks の T が C の対象の型に渡せない）。
 func (a *analyzer) checkCaseType(p pendingCaseType) {
 	c, ok := a.lower(p.classify).(*ir.Classify)
 	if !ok || c.Subject == nil {
@@ -293,5 +293,5 @@ func nsName(ns *namespace) string {
 	return ns.fqn
 }
 
-// durationOf は int64 のナノ秒を time.Duration にする（docs/ir.md「正規化」: Go の time.Duration と同じ単位）。
+// durationOf は int64 のナノ秒を time.Duration にする（plugins/language/docs/ir.md「正規化」: Go の time.Duration と同じ単位）。
 func durationOf(ns int64) time.Duration { return time.Duration(ns) }

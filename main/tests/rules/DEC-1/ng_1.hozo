@@ -1,4 +1,4 @@
-// DEC-1（docs/check.md「デコレータ」）: 付けられる対象は for で決まる。internal/sema/testdata/rules/DEC-1.hozo から
+// DEC-1（main/docs/check.md「デコレータ」）: 付けられる対象は for で決まる。internal/sema/testdata/rules/DEC-1.hozo から
 namespace a {
   model M { id: string; }
   state s: list<M>;

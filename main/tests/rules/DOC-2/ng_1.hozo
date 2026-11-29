@@ -1,4 +1,4 @@
-// DOC-2（docs/check.md「名前空間」）: 同じ @param 名、同じ @throws 例外が二度ある。位置はタグの行。internal/sema/testdata/rules/DOC-2.hozo から
+// DOC-2（main/docs/check.md「名前空間」）: 同じ @param 名、同じ @throws 例外が二度ある。位置はタグの行。internal/sema/testdata/rules/DOC-2.hozo から
 namespace a {
   model M { id: string; }
   exception E;

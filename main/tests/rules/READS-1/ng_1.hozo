@@ -1,4 +1,4 @@
-// READS-1（docs/check.md「状態と効果」「デコレータが運ぶ reads と effects」）: 葉の op にデコレータが運ぶ reads は、付いた op の
+// READS-1（main/docs/check.md「状態と効果」「デコレータが運ぶ reads と effects」）: 葉の op にデコレータが運ぶ reads は、付いた op の
 // 名前空間の状態（か、その read）でなければならない。位置はそのデコレータの適用
 state shared: list<string>;
 namespace a {

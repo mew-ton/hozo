@@ -1,4 +1,4 @@
-// MATCH-2（docs/check.md「classify / match」）: 状態の分類での match も、どのケースも、ちょうど一つのアームが受けること
+// MATCH-2（main/docs/check.md「classify / match」）: 状態の分類での match も、どのケースも、ちょうど一つのアームが受けること
 namespace a {
   state carts: list<string>;
   state orders: list<string>;

@@ -1,4 +1,4 @@
-// MATCH-4（docs/check.md「classify / match」）: アームの中で subject は絞り込まれた型になる。internal/sema/testdata/rules/MATCH-4.hozo から
+// MATCH-4（main/docs/check.md「classify / match」）: アームの中で subject は絞り込まれた型になる。internal/sema/testdata/rules/MATCH-4.hozo から
 namespace a {
   model M { id: string; }
   classify C of M { A; B; }

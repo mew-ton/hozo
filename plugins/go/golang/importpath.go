@@ -10,7 +10,7 @@ import (
 )
 
 // ErrNoModule は、出力の設定に、Go のモジュールの名前（基底へのオプション module）がないこと。基底のプラグインは GO-8 にする
-// （docs/plugin-go.md「診断」）。
+// （plugins/go/docs/plugin-go.md「診断」）。
 var ErrNoModule = errors.New("no Go module name in the options")
 
 // ModuleOf は、出力の設定 cfg の、Go のモジュールの名前（plugins/go/hozo-plugin.tomlのオプション module:

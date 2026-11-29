@@ -10,7 +10,7 @@ import (
 // FileOrder はファイルの順。a が先なら負、同じなら 0、b が先なら正を返す。
 type FileOrder func(a, b string) int
 
-// PathOrder は docs/ir.md「原則」のファイルの順。
+// PathOrder は plugins/language/docs/ir.md「原則」のファイルの順。
 // ユーザーのファイルをパスの辞書順に並べ、その後に語彙のファイル（"hozo:" で始まるもの）を辞書順に並べる。
 func PathOrder(a, b string) int {
 	av, bv := strings.HasPrefix(a, "hozo:"), strings.HasPrefix(b, "hozo:")
@@ -47,7 +47,7 @@ func FileSetOrder(fs *source.FileSet) FileOrder {
 	}
 }
 
-// Sort は docs/diagnostics.md「順序」の順に並べ替える。
+// Sort は main/docs/diagnostics.md「順序」の順に並べ替える。
 // ファイルの順（ファイルのない診断はすべての先頭）、同じファイルでは位置のないものが先、
 // 次に Start の順、Code の辞書順、Message の辞書順。
 // order が nil なら PathOrder を使う。fs は Span のファイルのパスを引くのに使う。

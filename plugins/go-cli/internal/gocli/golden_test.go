@@ -15,7 +15,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる docs/plugin-go-cli.md の見出し。
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-cli/docs/plugin-go-cli.md の見出し。
 // behavior は、生成したコードを動かすテスト testdata/<名前>/behavior_test.go を持つもの。
 var goldenFixtures = []struct {
 	name     string
@@ -268,7 +268,7 @@ func outputNoCommands(t *testing.T) {
 	}
 }
 
-// TestUnitTargets は「対象」: サブコマンドにするのは、単位の対象の op（View.files にあるファイルの op。docs/config.md「in」）だけ。
+// TestUnitTargets は「対象」: サブコマンドにするのは、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）だけ。
 // 単位の対象でない op は、@cli.command が付いていても、サブコマンドにならない。
 func TestUnitTargets(t *testing.T) {
 	var demo *ir.View
@@ -331,7 +331,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"cli14", codeCLIDefault},     // @cli.default の値が、フィールドの制約（@valid.*）に合わない
 }
 
-// TestDiagnostics は docs/plugin-go-cli.md「診断」の CLI-1〜CLI-14:診断のコード・位置・メッセージがゴールデンと同じで、
+// TestDiagnostics は plugins/go-cli/docs/plugin-go-cli.md「診断」の CLI-1〜CLI-14:診断のコード・位置・メッセージがゴールデンと同じで、
 // 診断を返した出力がファイルも warning も返さないこと（emitViews が確かめる）。
 func TestDiagnostics(t *testing.T) {
 	for _, fx := range diagnosticFixtures {
@@ -427,7 +427,7 @@ func TestBrokenView(t *testing.T) {
 }
 
 // TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
-// （docs/plugin-protocol.md「emit」）。提供するトランスパイラは go-cli の一つ。import は持たない。
+// （plugins/language/docs/plugin-protocol.md「emit」）。提供するトランスパイラは go-cli の一つ。import は持たない。
 func TestHandler(t *testing.T) {
 	view := loadViews(t, "commands")[0]
 	root := newRoot(t)
@@ -465,7 +465,7 @@ func TestHandler(t *testing.T) {
 	}
 }
 
-// TestProtocol は、JSON の要求を sdk.Run に通したときの応答の形（docs/plugin-protocol.md「emit」「要求と応答」）。
+// TestProtocol は、JSON の要求を sdk.Run に通したときの応答の形（plugins/language/docs/plugin-protocol.md「emit」「要求と応答」）。
 func TestProtocol(t *testing.T) {
 	h := Handler{}
 	run := func(view *ir.View) string {
@@ -497,7 +497,7 @@ func TestProtocol(t *testing.T) {
 	if want := `{"outputs":[{"results":[{"files":[],"warnings":[],"errors":[{"code":"CLI-6","at":"app.hidden","message":`; !strings.HasPrefix(out, want) {
 		t.Errorf("応答 = %s\nwant 先頭が %s", out, want)
 	}
-	// 実装しない direction。check は、なくした direction（docs/plugin-protocol.md「検査のための頼みごとを、なくしたこと」）
+	// 実装しない direction。check は、なくした direction（plugins/language/docs/plugin-protocol.md「検査のための頼みごとを、なくしたこと」）
 	for _, dir := range []string{"import", "check"} {
 		var o, e bytes.Buffer
 		code := sdk.Run(Handler{}, strings.NewReader(`{"protocol":"`+ir.Version+`","direction":"`+dir+`"}`), &o, &e)
@@ -508,7 +508,7 @@ func TestProtocol(t *testing.T) {
 }
 
 // TestPluginBinary は、プラグインの main を、ふつうの Go のプログラムとして（go run で）動かし、標準入出力で一往復する
-// （docs/plugin-protocol.md「要求と応答」）。hozoc が起動する形（WASM）は、tests のサンプルと、生成物の一致が確かめる。
+// （plugins/language/docs/plugin-protocol.md「要求と応答」）。hozoc が起動する形（WASM）は、tests のサンプルと、生成物の一致が確かめる。
 func TestPluginBinary(t *testing.T) {
 	goBin := goTool(t)
 	root := newRoot(t)

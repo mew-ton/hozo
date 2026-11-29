@@ -1,4 +1,4 @@
-// WIRE-2（docs/check.md「配線」）: val x = 式 で式が「値がない」（束縛した x は使われないので WIRE-8 も）
+// WIRE-2（main/docs/check.md「配線」）: val x = 式 で式が「値がない」（束縛した x は使われないので WIRE-8 も）
 namespace a {
   fn noValue(): void;
   fn g(): void {

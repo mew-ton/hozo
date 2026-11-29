@@ -1,4 +1,4 @@
-// DEC-7（docs/types.md「デコレータの引数」）: any effect on s.put に別の操作の効果を渡した。internal/sema/testdata/rules/DEC-7.hozo から
+// DEC-7（main/docs/types.md「デコレータの引数」）: any effect on s.put に別の操作の効果を渡した。internal/sema/testdata/rules/DEC-7.hozo から
 namespace a {
   state s: single<string>;
   state t: list<string>;

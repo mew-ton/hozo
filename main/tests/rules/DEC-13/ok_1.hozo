@@ -1,4 +1,4 @@
-// DEC-13（docs/check.md「デコレータ」）: 違うデコレータなら何個でも付けられる
+// DEC-13（main/docs/check.md「デコレータ」）: 違うデコレータなら何個でも付けられる
 namespace a {
   decorator fn d(code: int);
   decorator fn e();

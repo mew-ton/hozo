@@ -1,4 +1,4 @@
-// DISJ-1（docs/check.md「disjoint」の「検査」の E(a): アームの本体の throw を含む）: catch のブロックの disjoint の、
+// DISJ-1（main/docs/check.md「disjoint」の「検査」の E(a): アームの本体の throw を含む）: catch のブロックの disjoint の、
 // アームの中の、受けた例外の match の throw e は、受けた例外（そのアームのケースに当たるもの）を出しうる
 namespace a {
   model Order { id: string; }

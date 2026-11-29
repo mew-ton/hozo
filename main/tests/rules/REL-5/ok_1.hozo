@@ -1,4 +1,4 @@
-// REL-5（docs/check.md「throws」）: 節ごとに prevents か keeps のどちらか一つ。節が違えば例外ごとに書き分けられる
+// REL-5（main/docs/check.md「throws」）: 節ごとに prevents か keeps のどちらか一つ。節が違えば例外ごとに書き分けられる
 namespace a {
   state s: list<string>;
   effect fn e(): effects s.post;

@@ -1,9 +1,9 @@
 // Command fakeplugin は、テストのための、にせもののプラグイン（docs/testing.md「環境からの独立」）。本物の SDK を通さずに、
-// docs/plugin-protocol.md「emit」のまとめた要求を読み、決まった応答を返す: テストが、hozoc の側（起動、要求の形、応答の読み方）を、
+// plugins/language/docs/plugin-protocol.md「emit」のまとめた要求を読み、決まった応答を返す: テストが、hozoc の側（起動、要求の形、応答の読み方）を、
 // プラグインの実装と切り離して確かめるためのもの。
 //
 // WASM（WASI）にビルドして、hozoc の、サンドボックスの中で動かす。サンドボックスは、プラグインに、ファイルを見せない
-// （docs/plugin-protocol.md「起動」）ので、テストが、main/internal/plugin の MountForTest で、プラグインのディレクトリ
+// （plugins/language/docs/plugin-protocol.md「起動」）ので、テストが、main/internal/plugin の MountForTest で、プラグインのディレクトリ
 // （マニフェストのある場所）を、"/" として見せる。振る舞いは、そのディレクトリのファイルで決める:
 //
 //	launches        起動のたびに、一行足す（起動の回数）

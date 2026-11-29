@@ -1,6 +1,6 @@
 // 設計書 §4.2 語彙プラグイン。
 // `decorator cache(...)` はスコープ外（決定 D792）なので外した。
-// `from?: any state` などは `from: any state?` に直した（docs/grammar.md「決めたこと」）。
+// `from?: any state` などは `from: any state?` に直した（main/docs/grammar.md「決めたこと」）。
 
 namespace http {
   /** サーバー側の失敗（5xx 全般） */

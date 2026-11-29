@@ -1,4 +1,4 @@
-// TYPE-8（docs/types.md「match の型」）: 「返らない」アームは除く。そろえる型は、ほかのすべてが渡せる型（T と T? は T?、
+// TYPE-8（main/docs/types.md「match の型」）: 「返らない」アームは除く。そろえる型は、ほかのすべてが渡せる型（T と T? は T?、
 // 絞り込んだ型と T は T）。リテラルだけなら、その種類の核の型。レコードリテラルは、そろえた型に当てはめる
 namespace a {
   scalar Email extends string;

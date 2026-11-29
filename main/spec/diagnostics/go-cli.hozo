@@ -2,9 +2,9 @@
 // ケースの名前は、ID の - を _ に替えたもの。もとの綴りは、説明の頭に書く。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
-  /** トランスパイラ go-cli が返す診断（docs/plugin-go-cli.md） */
+  /** トランスパイラ go-cli が返す診断（plugins/go-cli/docs/plugin-go-cli.md） */
   classify GoCli of never {
-    // docs/plugin-go-cli.md「診断」が説明する規則
+    // plugins/go-cli/docs/plugin-go-cli.md「診断」が説明する規則
 
     /**
      * CLI-1: `@cli.command` の op の引数が、0 個でも model 一つでもない。位置は op
@@ -55,19 +55,19 @@ namespace hozo.diagnostics {
     CLI_8;
 
     /**
-     * CLI-9: `Validate` を持つ入力の model が別の名前空間のもので、その名前空間の型の置き場の単位が `go-valid` を並べていない（`docs/plugin-go-cli.md`「対象」）。メッセージに、その単位（何番目の `[[emit]]` か）を示す。位置は op
+     * CLI-9: `Validate` を持つ入力の model が別の名前空間のもので、その名前空間の型の置き場の単位が `go-valid` を並べていない（`plugins/go-cli/docs/plugin-go-cli.md`「対象」）。メッセージに、その単位（何番目の `[[emit]]` か）を示す。位置は op
      */
     @severity(Severity.Error)
     CLI_9;
 
     /**
-     * CLI-10: `@cli.arg` の位置が、1 から、重なりも抜けもなく続いていない（1 より小さい、同じ位置が二つ、抜けている。`docs/plugin-go-cli.md`「対象」）。位置は model
+     * CLI-10: `@cli.arg` の位置が、1 から、重なりも抜けもなく続いていない（1 より小さい、同じ位置が二つ、抜けている。`plugins/go-cli/docs/plugin-go-cli.md`「対象」）。位置は model
      */
     @severity(Severity.Error)
     CLI_10;
 
     /**
-     * CLI-11: `@cli.required` か `@cli.default` の付いたフィールドの型が、省略可能（`T?`。`docs/plugin-go-cli.md`「対象」）。位置は model
+     * CLI-11: `@cli.required` か `@cli.default` の付いたフィールドの型が、省略可能（`T?`。`plugins/go-cli/docs/plugin-go-cli.md`「対象」）。位置は model
      */
     @severity(Severity.Error)
     CLI_11;
@@ -79,13 +79,13 @@ namespace hozo.diagnostics {
     CLI_12;
 
     /**
-     * CLI-13: `@cli.default` のリテラルが、フィールドの型（scalar は元の核の型）に渡せない（`docs/plugin-go-cli.md`「対象」）。メッセージに、フィールド、リテラル、型を示す。位置は model
+     * CLI-13: `@cli.default` のリテラルが、フィールドの型（scalar は元の核の型）に渡せない（`plugins/go-cli/docs/plugin-go-cli.md`「対象」）。メッセージに、フィールド、リテラル、型を示す。位置は model
      */
     @severity(Severity.Error)
     CLI_13;
 
     /**
-     * CLI-14: `@cli.default` の値が、フィールドの制約（`@valid.*`）に合わない（`docs/plugin-go-cli.md`「補う値と制約」）。メッセージに、フィールド名と、合わなかった制約を入れる。位置は model
+     * CLI-14: `@cli.default` の値が、フィールドの制約（`@valid.*`）に合わない（`plugins/go-cli/docs/plugin-go-cli.md`「補う値と制約」）。メッセージに、フィールド名と、合わなかった制約を入れる。位置は model
      */
     @severity(Severity.Error)
     CLI_14;

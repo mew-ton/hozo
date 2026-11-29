@@ -10,11 +10,11 @@ import (
 	"github.com/mew-ton/hozo/main/internal/diag"
 )
 
-// PluginPathEnv はプラグインを探すディレクトリを OS のパス区切りで並べた環境変数（docs/plugin-protocol.md「探索」の 2）。
+// PluginPathEnv はプラグインを探すディレクトリを OS のパス区切りで並べた環境変数（plugins/language/docs/plugin-protocol.md「探索」の 2）。
 // このパッケージは環境変数を読まない。値は呼ぶ側が [SearchEnv] で渡す（hozoc は main/spec/cli.hozo の入力の pluginPath から）。
 const PluginPathEnv = "HOZO_PLUGIN_PATH"
 
-// SearchEnv は探索が使う、プロジェクトの外の場所（docs/plugin-protocol.md「探索」の 2 と 3）。プロセスの環境変数や
+// SearchEnv は探索が使う、プロジェクトの外の場所（plugins/language/docs/plugin-protocol.md「探索」の 2 と 3）。プロセスの環境変数や
 // ホームディレクトリを探索が自分で読むことはなく、呼ぶ側がここに入れて渡す（同じ入力から同じ結果にするため。
 // テストは実行する人の環境に左右されない）。零値なら [hozo].plugin_dirs だけを探す。
 type SearchEnv struct {
@@ -24,7 +24,7 @@ type SearchEnv struct {
 	Home string
 }
 
-// Plugin は入っているプラグイン一つ（docs/plugin-protocol.md「探索」）。
+// Plugin は入っているプラグイン一つ（plugins/language/docs/plugin-protocol.md「探索」）。
 type Plugin struct {
 	// Name はプラグインの名前（マニフェストのあるディレクトリの名前。マニフェストの name と同じ）。
 	Name string
@@ -40,7 +40,7 @@ type Plugin struct {
 // ManifestPath はマニフェストのパス。
 func (p *Plugin) ManifestPath() string { return filepath.Join(p.Dir, ManifestFileName) }
 
-// SearchDirs は入っているプラグインを探すディレクトリを、優先する順に返す（docs/plugin-protocol.md「探索」）:
+// SearchDirs は入っているプラグインを探すディレクトリを、優先する順に返す（plugins/language/docs/plugin-protocol.md「探索」）:
 // [hozo].plugin_dirs の各ディレクトリ（ルートからの相対）、HOZO_PLUGIN_PATH（env.PluginPath）の各ディレクトリ、
 // <ホーム>/.hozo/plugins（env.Home）。
 func SearchDirs(cfg *config.Config, env SearchEnv) []string {
@@ -60,7 +60,7 @@ func SearchDirs(cfg *config.Config, env SearchEnv) []string {
 	return dirs
 }
 
-// Discover は入っているプラグインをすべて探してマニフェストを読む（docs/plugin-protocol.md「探索」）。
+// Discover は入っているプラグインをすべて探してマニフェストを読む（plugins/language/docs/plugin-protocol.md「探索」）。
 // SearchDirs の各ディレクトリ d の直下で `<d>/<p>/hozo-plugin.toml` を持つディレクトリ p がプラグインで、同じ名前 p は
 // 最初に見つかったものだけを使う。返す順は、探したディレクトリの順、その中は名前の辞書順。
 //
@@ -108,7 +108,7 @@ func Discover(cfg *config.Config, env SearchEnv) ([]*Plugin, []diag.Diagnostic) 
 	return plugins, diags
 }
 
-// ResolveRequires は、入っているプラグイン plugins のトランスパイラの requires を、相手が提供するもので分ける（docs/config.md
+// ResolveRequires は、入っているプラグイン plugins のトランスパイラの requires を、相手が提供するもので分ける（main/docs/config.md
 // 「基底と相乗り」）: 名前のトランスパイラを、どれかのプラグインが提供していれば、トランスパイラへの依存（Requires に残す）。
 // なければ、プラグインへの依存（RequiresPlugins へ移す。その名前のプラグインが、入っていなくても: 入っていないことは、CFG-25 が知らせる）。
 // 返すのは、当たっている名前（名前の辞書順）: トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあるもの。どちらを

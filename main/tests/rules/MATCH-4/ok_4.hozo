@@ -1,4 +1,4 @@
-// MATCH-4（docs/types.md「残りのケースでの対象の型」「アームの中の対象の型」）: 残りのケース（as else）のアームの中の対象の型。
+// MATCH-4（main/docs/types.md「残りのケースでの対象の型」「アームの中の対象の型」）: 残りのケース（as else）のアームの中の対象の型。
 // variant で残りのアームがちょうど一つなら、そのアームの型。presence と、残りのアームが二つ以上の variant は、外のまま
 namespace a {
   model M { id: string; }
