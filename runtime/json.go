@@ -50,6 +50,16 @@ func RegisterJSONConsts(model reflect.Type, consts []JSONConst) { jsonConsts[mod
 // RegisterJSONScalar は、元が日時の核の型の scalar の型 scalar の、元の型 base を登録する。JSON では、元の型の JSON で読み書きする。
 func RegisterJSONScalar(scalar, base reflect.Type) { jsonScalars[scalar] = base }
 
+// JSONUnionOf は、union の Go のインターフェースの型 union に登録した、アームの並び（union の宣言の順）。登録がなければ ok は偽。
+// 登録した表を読む道具（JSON Schema を作るものなど）のための口。戻り値は、書き換えない。
+func JSONUnionOf(union reflect.Type) (arms []JSONArm, ok bool) {
+	arms, ok = jsonUnions[union]
+	return arms, ok
+}
+
+// JSONConstsOf は、model の構造体の型 model に登録した、リテラルの型のフィールドの並び。登録がなければ nil。戻り値は、書き換えない。
+func JSONConstsOf(model reflect.Type) []JSONConst { return jsonConsts[model] }
+
 // UnmarshalJSON は、JSON の data を、dst（ポインタ）の指す先に読む。union は、アームの値の JSON、そのままで、どのアームかは、
 // リテラルの型のアームなら、値で、model のアームなら、印の値か、決め手のキーで決める。リテラルの型のフィールドは、キーがないか、
 // 値が違えば、誤り。union も、リテラルの型のフィールドも、日時の scalar も、中に持たない型は、encoding/json に、そのまま渡す。

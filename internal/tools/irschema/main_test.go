@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -10,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/mew-ton/hozo/ir"
+	"github.com/mew-ton/hozo/runtime"
 )
 
 const (
@@ -111,13 +111,26 @@ func TestGoldensCoverKinds(t *testing.T) {
 	}
 	walk(readJSON(t, filepath.Join(goldenDir, "program.golden.json")))
 	walk(readJSON(t, filepath.Join(goldenDir, "view.golden.json")))
-	for _, u := range unions {
-		for _, vt := range u.variants {
-			kind := reflect.New(vt).Interface().(kinder).Kind()
-			if !seen[kind] {
-				t.Errorf("goldens contain no %s of kind %q", u.iface.Name(), kind)
-			}
+	// 印 kind を持つ定義（union のアーム）のすべて。スキーマは、仕様から生成した型の表から作るので、仕様のアームの、すべて
+	root, err := Schema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for name, def := range root["$defs"].(map[string]any) {
+		props, _ := def.(map[string]any)["properties"].(map[string]any)
+		kind, _ := props["kind"].(map[string]any)
+		k, ok := kind["const"].(string)
+		if !ok {
+			continue
 		}
+		checked++
+		if !seen[k] {
+			t.Errorf("goldens contain no %s (kind %q)", name, k)
+		}
+	}
+	if checked == 0 {
+		t.Error("印 kind を持つ定義が、一つもない")
 	}
 }
 
@@ -384,15 +397,14 @@ func TestNegativeMutations(t *testing.T) {
 	}
 }
 
-// TestSchemaMatchesGo は、スキーマの手書きの部分（ユニオン、kind、特別な型）と Go の ir パッケージの
-// 実際の JSON が一致することを reflect で確かめる:
-//   - $defs のオブジェクトごとに、Go のゼロ値を json.Marshal したキーの集合が required と一致する
+// TestSchemaMatchesGo は、スキーマと、Go の ir パッケージの実際の JSON（ir.Marshal）が一致することを reflect で確かめる:
+//   - $defs のオブジェクトごとに、Go のゼロ値を ir.Marshal したキーの集合が required と一致する
 //     （omitempty のないフィールドは常に出て、omitempty のものはゼロ値では出ない）。
 //   - 変種のゼロ値の kind が、スキーマの const と一致する。
 //   - 列のフィールドはゼロ値でも [] で出る（null にならない）。
 func TestSchemaMatchesGo(t *testing.T) {
 	v := loadValidator(t)
-	g := &gen{defs: map[string]any{}, kinds: map[reflect.Type]string{}, types: map[string]reflect.Type{}}
+	g := &gen{defs: map[string]any{}, types: map[string]reflect.Type{}}
 	if err := g.build(); err != nil {
 		t.Fatal(err)
 	}
@@ -408,12 +420,9 @@ func TestSchemaMatchesGo(t *testing.T) {
 		if rt.Kind() != reflect.Struct {
 			continue
 		}
-		if _, special := specials[rt]; special {
-			continue
-		}
 		def := defs[name].(map[string]any)
 		zero := reflect.New(rt).Interface()
-		b, err := json.Marshal(zero)
+		b, err := ir.Marshal(zero)
 		if err != nil {
 			t.Errorf("%s: marshal zero value: %v", name, err)
 			continue
@@ -437,9 +446,9 @@ func TestSchemaMatchesGo(t *testing.T) {
 		if (len(gotKeys) != 0 || len(want) != 0) && !reflect.DeepEqual(gotKeys, want) {
 			t.Errorf("%s: zero value marshals keys %v, schema requires %v", name, gotKeys, want)
 		}
-		if kind, ok := g.kinds[rt]; ok {
-			if obj["kind"] != kind {
-				t.Errorf("%s: zero value has kind %v, schema const is %q", name, obj["kind"], kind)
+		for _, c := range runtime.JSONConstsOf(rt) {
+			if want := def["properties"].(map[string]any)[c.Key].(map[string]any)["const"]; obj[c.Key] != want {
+				t.Errorf("%s: zero value has %s %v, schema const is %v", name, c.Key, obj[c.Key], want)
 			}
 		}
 		if name == "Op" {
@@ -472,45 +481,16 @@ func TestSchemaMatchesGo(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := json.Unmarshal(raw, c.v); err != nil {
+		if err := ir.Unmarshal(raw, c.v); err != nil {
 			t.Fatal(err)
 		}
-		again, err := json.Marshal(c.v)
+		again, err := ir.Marshal(c.v)
 		if err != nil {
 			t.Fatal(err)
 		}
 		inst, _ := decode(again)
 		if err := v.validate(v.root, inst, c.file); err != nil {
 			t.Error(err)
-		}
-	}
-}
-
-// TestEnumsMatchGo は、enums の表の値が ir パッケージの定数と一致することを、
-// 定数をスキーマの型に代入して確かめる（定数が増えたら表に足す）。
-func TestEnumsMatchGo(t *testing.T) {
-	want := map[reflect.Type][]string{
-		typeOf[ir.CoreName]():        {ir.Text(ir.CoreString), ir.Text(ir.CoreBoolean), ir.Text(ir.CoreInt), ir.Text(ir.CoreFloat), ir.Text(ir.CoreDatetime), ir.Text(ir.CoreDate), ir.Text(ir.CoreTime), ir.Text(ir.CoreDuration), ir.Text(ir.CoreUnknown)},
-		typeOf[ir.UnionVariant]():    {ir.Text(ir.UnionArms), ir.Text(ir.UnionSet)},
-		typeOf[ir.StateShape]():      {ir.Text(ir.StateList), ir.Text(ir.StateNullable), ir.Text(ir.StateSingle)},
-		typeOf[ir.Operation]():       {ir.Text(ir.OpPost), ir.Text(ir.OpPut), ir.Text(ir.OpDelete)},
-		typeOf[ir.DecoratorTarget](): {ir.Text(ir.TargetOp), ir.Text(ir.TargetField), ir.Text(ir.TargetState), ir.Text(ir.TargetException), ir.Text(ir.TargetScalar), ir.Text(ir.TargetModel), ir.Text(ir.TargetUnion), ir.Text(ir.TargetEffect), ir.Text(ir.TargetRead), ir.Text(ir.TargetClassify), ir.Text(ir.TargetDecorator), ir.Text(ir.TargetCase)},
-		typeOf[ir.AnyOf]():           {ir.Text(ir.AnyException), ir.Text(ir.AnyEffect), ir.Text(ir.AnyState), ir.Text(ir.AnyOp), ir.Text(ir.AnyModel), ir.Text(ir.AnyVariant)},
-		typeOf[ir.RelationKind]():    {ir.Text(ir.Prevents), ir.Text(ir.Keeps)},
-		typeOf[ir.CatchMode]():       {ir.Text(ir.Recovers), ir.Text(ir.Halts), ir.Text(ir.Ignores)},
-		typeOf[ir.EffectState]():     {ir.Text(ir.Prevented), ir.Text(ir.Kept), ir.Text(ir.Unknown)},
-		typeOf[ir.DecidedBy]():       {ir.Text(ir.DecidedType), ir.Text(ir.DecidedPredicate), ir.Text(ir.DecidedNone)},
-		typeOf[ir.NarrowBy]():        {ir.Text(ir.NarrowPresence), ir.Text(ir.NarrowVariant), ir.Text(ir.NarrowLiteral), ir.Text(ir.NarrowPredicate), ir.Text(ir.NarrowElse), ir.Text(ir.NarrowNone)},
-		typeOf[ir.EntrySourceKind](): {ir.Text(ir.SourceLeaf), ir.Text(ir.SourceEffect), ir.Text(ir.SourceExternal), ir.Text(ir.SourceBoundary), ir.Text(ir.SourceDecorator), ir.Text(ir.SourceArm), ir.Text(ir.SourceNever), ir.Text(ir.SourceUnknown)},
-		typeOf[ir.EntryStepVerb]():   {ir.Text(ir.StepThrows), ir.Text(ir.StepNone), ir.Text(ir.StepIs)},
-		typeOf[ir.EntryTargetKind](): {ir.Text(ir.StepLeaf), ir.Text(ir.StepEffect), ir.Text(ir.StepRead), ir.Text(ir.StepState), ir.Text(ir.StepOp), ir.Text(ir.StepDecorator), ir.Text(ir.StepClassify)},
-	}
-	if len(want) != len(enums) {
-		t.Errorf("enums table has %d entries, test knows %d", len(enums), len(want))
-	}
-	for rt, w := range want {
-		if got := enums[rt]; !reflect.DeepEqual(got, w) {
-			t.Errorf("%s: enums table %v, constants %v", rt.Name(), got, w)
 		}
 	}
 }

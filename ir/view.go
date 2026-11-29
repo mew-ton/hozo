@@ -104,3 +104,9 @@ func (s *Spec) View(o *OutputView) *View {
 func (s ViewedSignature) Signature() Signature {
 	return Signature{Exceptions: s.Exceptions, Effects: s.Effects, Relations: s.Relations, SuccessEffects: s.SuccessEffects, Reads: s.Reads, Pure: s.Pure}
 }
+
+// Viewed は、関数の型 sig に、viewer から見た引数 params と、取り除いた位置 bound を足した ViewedSignature。
+func Viewed(sig Signature, params []OpParam, bound []BoundPosition) ViewedSignature {
+	return ViewedSignature{Exceptions: sig.Exceptions, Effects: sig.Effects, Relations: sig.Relations, SuccessEffects: sig.SuccessEffects,
+		Reads: sig.Reads, Pure: sig.Pure, Params: params, Bound: bound}
+}

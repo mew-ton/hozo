@@ -1,6 +1,9 @@
 package ir
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestLookup(t *testing.T) {
 	p := sampleProgram()
@@ -9,7 +12,7 @@ func TestLookup(t *testing.T) {
 	if !ok {
 		t.Fatalf("Lookup(server.User) = %T, want *Model", d)
 	}
-	if Base(*m).Name != "server.User" || m.Kind() != "model" || len(m.Fields) != 6 {
+	if Base(*m).Name != "server.User" || KindOf(*m) != "model" || len(m.Fields) != 6 {
 		t.Errorf("unexpected model: %+v", m)
 	}
 	if s, ok := As[State](p.Lookup("db")); !ok || s.Shape != StateList {
@@ -21,12 +24,23 @@ func TestLookup(t *testing.T) {
 	if p.Lookup("User") != nil {
 		t.Error("Lookup must match the FQN, not the short name")
 	}
-	// 戻り値は Program の要素を指すので、書き換えが反映する。
-	if op, ok := As[Op](p.Lookup("server.notify")); ok {
-		op.Signature.Effects = NamedEffects("x")
+	// 戻り値は、値（写し）: 書き換えても、Program には反映しない。Replace で戻すと、反映する。
+	op, ok := As[Op](p.Lookup("server.notify"))
+	if !ok {
+		t.Fatal("server.notify が op でない")
+	}
+	op.Signature.Effects = NamedEffects("x")
+	if got := Must[Op](p.Lookup("server.notify")).Signature.Effects; len(got) != 0 {
+		t.Errorf("写しへの書き込みが、Program に反映した: %v", got)
+	}
+	if !p.Replace(*op) {
+		t.Fatal("Replace が、server.notify を見つけない")
 	}
 	if got := Must[Op](p.Lookup("server.notify")).Signature.Effects; len(got) != 1 || got[0] != (NamedEffect{Effect: "x"}) {
-		t.Error("Lookup must return a pointer into the program")
+		t.Errorf("Replace で戻した書き込みが、Program にない: %v", got)
+	}
+	if p.Replace(Op{Name: "server.nothing"}) {
+		t.Error("ない宣言を、置き換えた")
 	}
 	var nilP *Program
 	if nilP.Lookup("x") != nil || nilP.Namespace("") != nil {
@@ -61,8 +75,8 @@ func TestViewSignature(t *testing.T) {
 	if len(sig.Bound) != 1 || sig.Bound[0].State != "db" || len(sig.Params) != 1 || sig.Params[0].Name != "in" {
 		t.Errorf("unexpected signature: %+v", sig)
 	}
-	if sig != v.Ops["server.findUser"] {
-		t.Error("Signature must return the map's pointer")
+	if !reflect.DeepEqual(*sig, v.Ops["server.findUser"]) {
+		t.Error("Signature must return a copy of the map's value")
 	}
 	if v.Signature("server.unknown") != nil {
 		t.Error("unknown op must be nil")

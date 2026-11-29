@@ -142,9 +142,7 @@ func (c *computer) view(viewer string) *ir.View {
 	}
 	var synthesized []ir.Decl
 	for _, o := range ix.ops {
-		sig := c.signature(o, viewer)
-		vs := ir.ViewedSignature{Exceptions: sig.Exceptions, Effects: sig.Effects, Relations: sig.Relations, SuccessEffects: sig.SuccessEffects,
-			Reads: sig.Reads, Pure: sig.Pure}
+		vs := ir.Viewed(c.signature(o, viewer), nil, nil)
 		for bi, b := range ix.p.Binds {
 			if b.Namespace != viewer {
 				continue
