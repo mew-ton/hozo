@@ -49,11 +49,11 @@ namespace language.plugin {
     /** 依存する、トランスパイラとプラグインの名前。トランスパイラへの依存がなければ、基底 */
     requires: string[]?;
     /** 意味を保てない記法（デコレータの FQN） */
-    unsupported: language.ir.Fqn[]?;
+    unsupported: string[]?;
     /** 継ぎ目を要るデコレータの FQN */
-    seams: language.ir.Fqn[]?;
+    seams: string[]?;
     /** 解釈するデコレータの FQN */
-    interprets: language.ir.Fqn[]?;
+    interprets: string[]?;
   }
 
   model ReadTable {
