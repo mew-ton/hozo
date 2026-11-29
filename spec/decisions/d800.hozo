@@ -634,8 +634,9 @@ namespace hozo.decisions {
      * 補う仕組みは、HTTP に固有のものではなく、Go の型の形（基底が決めたもの）から出る。IR を、基底の出力にする（D827）と、
      * IR の、ほぼすべての値（宣言、型、文、式）が、この仕組みを通る。
      * @adr.consequence 基底を並べた単位は、ほかのトランスパイラなしで、union を持つ型を、JSON で読み書きできる（IR の単位に、
-     * HTTP のトランスパイラを並べなくてよい）。JSON の上の形の約束（語彙 http の約束 Wire.ValueJSON、Wire.Union）の持ち主を、
-     * どこに置くかは、まだ決めていない。
+     * HTTP のトランスパイラを並べなくてよい）。仕組みが、何を出し、どう読み書きするかの持ち主は、基底の要求
+     * （plugins/go/spec/go.hozo）。JSON の上の形の決まりは、動かさない: HTTP の本文は、語彙 http の約束（Wire.ValueJSON、Wire.Union）、
+     * IR は、IR 自身。基底の仕組みは、それらを満たすための道具で、新しい決まりを作らない（語彙のプラグイン json は、足さない）。
      * @adr.alternative 仕組みを、go-http から切り出して、別のトランスパイラ（go-json）にする: 基底が決めた型の形を、補うだけの
      *   トランスパイラが、一つ増える。基底だけの単位では、union を持つ型を、JSON で読めないまま
      * @adr.alternative IR の単位に、go-http を並べる: 経路を一つも持たない名前空間に、HTTP のトランスパイラを並べることになる
