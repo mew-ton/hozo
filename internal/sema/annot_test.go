@@ -16,6 +16,7 @@ import (
 	"github.com/mew-ton/hozo/internal/syntax"
 	"github.com/mew-ton/hozo/internal/syntax/ast"
 	"github.com/mew-ton/hozo/internal/vocab"
+	"github.com/mew-ton/hozo/internal/vocab/vocabtest"
 )
 
 // このファイルは `// ERROR: ID` / `// WARN: ID` の注釈（docs/testing.md「規則ごとのテスト」）で期待を書いた .hozo を
@@ -51,6 +52,7 @@ func parseProject(t testing.TB, p project, withVocab bool) (*source.FileSet, []*
 	}
 	if withVocab {
 		vocab.AddTo(add)
+		vocabtest.AddTo(t, add, vocabtest.Names...)
 	}
 	return fs, files
 }

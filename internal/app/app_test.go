@@ -17,6 +17,7 @@ import (
 	hozocli "github.com/mew-ton/hozo/internal/gen/hozo/cli"
 	"github.com/mew-ton/hozo/internal/gen/hozo/compiler"
 	"github.com/mew-ton/hozo/internal/gen/hozo/compiler/inner"
+	"github.com/mew-ton/hozo/internal/vocab/vocabtest"
 )
 
 var update = flag.Bool("update", false, "ゴールデンを更新する")
@@ -62,6 +63,10 @@ const baseResponse = `{"files":[{"path":"@DIR@/out.txt","content":"@NS@"}],"warn
 // pluginDirs は [hozo] plugin_dirs = ["plugins"]。
 const pluginDirs = "[hozo]\nplugin_dirs = [\"plugins\"]\n\n"
 
+// corpusDirs は、コーパスを写したプロジェクトの [hozo]: pluginDirs に、語彙 db、http、valid の vocabularies を足したもの。語彙の宣言は、
+// copyCorpus が plugins に置く、語彙を配るだけのプラグイン（vocabtest.Install）が配る。
+const corpusDirs = "[hozo]\nplugin_dirs = [\"plugins\"]\nvocabularies = [\"db\", \"http\", \"valid\"]\n\n"
+
 // unit は単位一つ分の hozo.toml。transpilers は transpilers の中身（`"base", "fake"` など）。
 func unit(namespace, out, transpilers string) string {
 	return "[[emit]]\nnamespace = \"" + namespace + "\"\ntranspilers = [" + transpilers + "]\nout = \"" + out + "\"\n\n"
@@ -71,7 +76,7 @@ func unit(namespace, out, transpilers string) string {
 // （docs/config.md「型の置き場」）。out は gen/<名前空間>。serverTranspilers は server の単位の transpilers の中身
 // （`"base"`、`"base", "fake"` など）。ほかの三つは基底 base だけ。
 func corpusConfig(serverTranspilers string) string {
-	return pluginDirs + unit("server", "gen/server", serverTranspilers) + unit("client", "gen/client", `"base"`) +
+	return corpusDirs + unit("server", "gen/server", serverTranspilers) + unit("client", "gen/client", `"base"`) +
 		unit("http", "gen/http", `"base"`) + unit("browser.page", "gen/page", `"base"`)
 }
 
@@ -99,6 +104,7 @@ func copyCorpus(t *testing.T) string {
 	write(t, filepath.Join(dir, "hozo.toml"), corpusConfig(`"base"`))
 	fakePlugin(t, dir, "base", "go", "", baseResponse, 0)
 	fakePlugin(t, dir, "none", "go", "", `{"files":[],"warnings":[]}`, 0)
+	vocabtest.Install(t, filepath.Join(dir, "plugins"), vocabtest.Names...)
 	return dir
 }
 
