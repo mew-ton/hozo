@@ -1,6 +1,8 @@
 package ir
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"strconv"
 
@@ -197,4 +199,39 @@ func MustParse[T any](s string) T {
 		panic(fmt.Sprintf("ir: %T に、値 %q は、ない", v, s))
 	}
 	return v
+}
+
+// Marshal は、IR の値 v を、docs/ir.md「JSON」の形の JSON にする。IR の型（と、IR の型を項目に持つ型）は、encoding/json ではなく、
+// これで書く: union の見分けの印（kind）と、決まった値は、言語の基底の読み書き（パッケージ runtime）が、仕様のとおりに出す。
+func Marshal(v any) ([]byte, error) { return runtime.MarshalJSON(v) }
+
+// MarshalIndent は、Marshal の結果を、字下げしたもの（encoding/json の MarshalIndent と同じ字下げ）。
+func MarshalIndent(v any, prefix, indent string) ([]byte, error) {
+	data, err := runtime.MarshalJSON(v)
+	if err != nil {
+		return nil, err
+	}
+	var out bytes.Buffer
+	if err := json.Indent(&out, data, prefix, indent); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// Unmarshal は、docs/ir.md「JSON」の形の JSON を、dst（ポインタ）の指す先に読む。IR の型は、encoding/json ではなく、これで読む。
+func Unmarshal(data []byte, dst any) error { return runtime.UnmarshalJSON(data, dst) }
+
+// Replace は、Program の、d と同じ FQN の宣言を、d に置き換える。その FQN の宣言がなければ、何もせず、false。
+// 取り出した宣言（写し）に書いたことを、Program に反映するには、これで戻す。
+func (p *Program) Replace(d Decl) bool {
+	name := NameOf(d)
+	for i := range p.Namespaces {
+		for j, old := range p.Namespaces[i].Decls {
+			if old != nil && NameOf(old) == name {
+				p.Namespaces[i].Decls[j] = d
+				return true
+			}
+		}
+	}
+	return false
 }

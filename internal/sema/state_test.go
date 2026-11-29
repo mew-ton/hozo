@@ -1,7 +1,6 @@
 package sema
 
 import (
-	"encoding/json"
 	"reflect"
 	"strings"
 	"testing"
@@ -88,8 +87,8 @@ func analyzeState(t *testing.T) *ir.Program {
 
 func jsonEq(t *testing.T, name string, got, want any) {
 	t.Helper()
-	g, _ := json.Marshal(got)
-	w, _ := json.Marshal(want)
+	g, _ := ir.Marshal(got)
+	w, _ := ir.Marshal(want)
 	if string(g) != string(w) {
 		t.Errorf("%s:\n got  %s\n want %s", name, g, w)
 	}
@@ -365,15 +364,15 @@ func TestMatchSubjects(t *testing.T) {
 	}
 
 	// 読み戻しても同じ（docs/ir.md「JSON」）
-	b, err := json.Marshal(p)
+	b, err := ir.Marshal(p)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var back ir.Program
-	if err := json.Unmarshal(b, &back); err != nil {
+	if err := ir.Unmarshal(b, &back); err != nil {
 		t.Fatal(err)
 	}
-	again, _ := json.Marshal(&back)
+	again, _ := ir.Marshal(&back)
 	if string(again) != string(b) {
 		t.Error("JSON の往復で変わる")
 	}

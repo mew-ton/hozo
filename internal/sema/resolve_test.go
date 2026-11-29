@@ -1,7 +1,6 @@
 package sema
 
 import (
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -659,7 +658,7 @@ namespace a {
 		t.Errorf("Doc = %+v（期待は、本文が「注文。」だけ）", doc)
 	}
 	decorators := ir.Base(*m).Decorators
-	b, err := json.Marshal(decorators)
+	b, err := ir.Marshal(decorators)
 	if err != nil {
 		t.Fatal(err)
 	}

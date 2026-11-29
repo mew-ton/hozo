@@ -244,18 +244,20 @@ func TestDiagnosedOutputsOnly(t *testing.T) {
 func TestUncheckedSpec(t *testing.T) {
 	for name, breakIt := range map[string]func(ns *ir.Namespace, _ *ir.Program) bool{
 		"DB-2": func(ns *ir.Namespace, _ *ir.Program) bool {
-			for _, d := range ns.Decls {
+			for i, d := range ns.Decls {
 				if st, ok := ir.As[ir.State](d); ok && len(st.Decorators) > 0 {
 					st.Shape = ir.StateSingle
+					ns.Decls[i] = *st
 					return true
 				}
 			}
 			return false
 		},
 		"DB-6": func(ns *ir.Namespace, _ *ir.Program) bool {
-			for _, d := range ns.Decls {
+			for i, d := range ns.Decls {
 				if r, ok := ir.As[ir.Read](d); ok && len(r.Decorators) > 0 {
 					r.Returns = ir.String()
+					ns.Decls[i] = *r
 					return true
 				}
 			}

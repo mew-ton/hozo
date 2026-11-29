@@ -236,7 +236,7 @@ func TestUncoveredNamespace(t *testing.T) {
 	if len(p.Config.Covering("user")) != 0 || len(views[0]["app"].Namespaces) != 1 {
 		t.Fatal("user を対象にする単位がある（どの単位の対象でもない名前空間は出力先を持たない）")
 	}
-	if vs := views[0]["app"].Ops["user.write"]; vs == nil || strings.Join(vs.Exceptions, ",") != "app.Busy" {
+	if vs, ok := views[0]["app"].Ops["user.write"]; !ok || strings.Join(vs.Exceptions, ",") != "app.Busy" {
 		t.Fatalf("View(app).ops[user.write] = %+v", vs)
 	}
 	// 単位の対象でない名前空間にも検査は同じに掛かる: 効果の後に投げる例外を prevents effects と書けば REL-4

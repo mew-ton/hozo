@@ -2,7 +2,6 @@ package sema
 
 import (
 	"bytes"
-	"encoding/json"
 	"flag"
 	"os"
 	"path/filepath"
@@ -258,8 +257,8 @@ func TestNormalizeRefs(t *testing.T) {
 	p := res.Program
 	eq := func(name string, got, want any) {
 		t.Helper()
-		g, _ := json.Marshal(got)
-		w, _ := json.Marshal(want)
+		g, _ := ir.Marshal(got)
+		w, _ := ir.Marshal(want)
 		if !bytes.Equal(g, w) {
 			t.Errorf("%s:\n got  %s\n want %s", name, g, w)
 		}
@@ -394,7 +393,7 @@ func TestNormalizeGolden(t *testing.T) {
 			t.Errorf("想定しない診断: %s %s", d.Code, d.Message)
 		}
 	}
-	got, err := json.MarshalIndent(res.Program, "", "  ")
+	got, err := ir.MarshalIndent(res.Program, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -414,10 +413,10 @@ func TestNormalizeGolden(t *testing.T) {
 	}
 	// 読み戻して同じ Program になる（docs/ir.md「JSON」）。
 	var back ir.Program
-	if err := json.Unmarshal(got, &back); err != nil {
+	if err := ir.Unmarshal(got, &back); err != nil {
 		t.Fatal(err)
 	}
-	again, _ := json.MarshalIndent(&back, "", "  ")
+	again, _ := ir.MarshalIndent(&back, "", "  ")
 	if !bytes.Equal(append(again, '\n'), got) {
 		t.Error("JSON の往復で変わる")
 	}
@@ -447,8 +446,8 @@ func TestNormalizeExpectations(t *testing.T) {
 	p := res.Program
 	eq := func(name string, got, want any) {
 		t.Helper()
-		g, _ := json.Marshal(got)
-		w, _ := json.Marshal(want)
+		g, _ := ir.Marshal(got)
+		w, _ := ir.Marshal(want)
 		if !bytes.Equal(g, w) {
 			t.Errorf("%s:\n got  %s\n want %s", name, g, w)
 		}

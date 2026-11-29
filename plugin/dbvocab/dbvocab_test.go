@@ -2,7 +2,6 @@ package dbvocab
 
 import (
 	"bytes"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -28,10 +27,10 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 		t.Fatalf("%v（go test ./tests -run TestPluginSpecFixtures -update で作る）", err)
 	}
 	var spec ir.Spec
-	if err := json.Unmarshal(data, &spec); err != nil {
+	if err := ir.Unmarshal(data, &spec); err != nil {
 		t.Fatal(err)
 	}
-	if spec.Program == nil {
+	if len(spec.Program.Namespaces) == 0 {
 		t.Fatalf("testdata/%s/spec.json に program がない", name)
 	}
 	return &spec

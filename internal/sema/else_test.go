@@ -102,7 +102,7 @@ func TestElseCaseTyping(t *testing.T) {
 	// 遷移のケースに、名前で書ける
 	logout := ir.Must[ir.Effect](p.Lookup("a.logout"))
 	target, ok := logout.Target.(ir.TransitionTarget)
-	if !ok || len(target.To.Cases) != 1 || target.To.Cases[0] != "LoggedOut" {
+	if to, any := ir.CaseNames(target.To); !ok || any || len(to) != 1 || to[0] != "LoggedOut" {
 		t.Errorf("a.logout の宛先 = %+v", logout.Target)
 	}
 }

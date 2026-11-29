@@ -79,7 +79,7 @@ func TestViewFromEntry(t *testing.T) {
 		compareGolden(t, filepath.Join(goldenDir("view"), "view.web.json"), got)
 		// docs/ir.md「JSON」: 同じ入力から同じバイト列。読み戻して書いても同じになる
 		var back ir.View
-		if err := json.Unmarshal(got, &back); err != nil {
+		if err := ir.Unmarshal(got, &back); err != nil {
 			t.Fatalf("View の JSON を読み戻せない: %v", err)
 		}
 		if again := marshalView(t, &back); !bytes.Equal(again, got) {
@@ -91,7 +91,7 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "version", v.Version, ir.Version)
 		expect(t, "viewer", v.Viewer, "web")
 		expect(t, "config（web の単位での web の設定）", v.Config, ir.NamespaceConfig{Index: 2, Language: "go", Base: "view-dump", Out: "gen/web", Dir: "gen/web",
-			Transpilers: []string{"view-dump"}, Options: map[string]map[string]any{}, Seams: map[string]string{}})
+			Transpilers: []string{"view-dump"}, Options: ir.TranspilerOptions{}, Seams: ir.Seams{}})
 		// files は、単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル。web の単位は in を省いているので、
 		// 読み込んだすべてのファイル（ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に）
 		expect(t, "files", v.Files, []string{"api.hozo", "t.hozo", "web.hozo",
@@ -101,7 +101,7 @@ func TestViewFromEntry(t *testing.T) {
 		// t はどの単位の対象でもないので入らない。page は、web が使う語彙の型（browser.page.Route）の置き場の単位が出力する
 		expect(t, "namespaces のキー", keysOf(v.Namespaces), []string{"api", "browser.page", "web"})
 		expect(t, "namespaces[api]", v.Namespaces["api"], []ir.NamespaceConfig{{Index: 1, Language: "go", Base: "view-dump", Out: "gen/api", Dir: "gen/api",
-			Transpilers: []string{"view-dump"}, Options: map[string]map[string]any{}, Seams: map[string]string{}}})
+			Transpilers: []string{"view-dump"}, Options: ir.TranspilerOptions{}, Seams: ir.Seams{}}})
 		expect(t, "namespaces[web] は config だけ", v.Namespaces["web"], []ir.NamespaceConfig{v.Config})
 		// ops はすべての op について
 		expect(t, "ops のキー（export の有無によらず、すべての op）", keysOf(v.Ops), []string{
@@ -113,7 +113,7 @@ func TestViewFromEntry(t *testing.T) {
 		})
 		// viewer が op の名前空間と同じなら Program の signature と一致する
 		for _, name := range []string{"web.openUser", "web.signOut", "web.login", "web.reload", "web.welcome"} {
-			expect(t, "ops["+name+"] と Program の signature", sigOf(v.Ops[name].Signature), sigOf(opOf(t, prog, name).Signature))
+			expect(t, "ops["+name+"] と Program の signature", sigOf(v.Ops[name].Signature()), sigOf(opOf(t, prog, name).Signature))
 		}
 		// program は全体そのまま（viewer 以外の名前空間の decls は元の Program と同じ数）
 		expect(t, "api の decls の数", len(prog.Namespace("api").Decls), len(p.Sema.Program.Namespace("api").Decls))
@@ -654,17 +654,17 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "Program の api.getUser.signature（デコレータは内側から: requiresAuth の Unauthorized）", sigOf(opOf(t, prog, "api.getUser").Signature), sig{
 			E: []string{"api.NotFound", "api.Unauthorized"}, F: []string{}, Rel: []string{}, Succ: []string{},
 		})
-		expect(t, "web から見た api.getUser は Timeout を含む", sigOf(v.Ops["api.getUser"].Signature), sig{
+		expect(t, "web から見た api.getUser は Timeout を含む", sigOf(v.Ops["api.getUser"].Signature()), sig{
 			E: []string{"api.NotFound", "api.Unauthorized", "api.Timeout"}, F: []string{}, Rel: []string{}, Succ: []string{},
 		})
 		expect(t, "Program の api.login.signature に Timeout はない", opOf(t, prog, "api.login").Signature.Exceptions, []string{"api.Invalid"})
-		expect(t, "web から見た api.login（Timeout の relations はない → unknown）", sigOf(v.Ops["api.login"].Signature), sig{
+		expect(t, "web から見た api.login（Timeout の relations はない → unknown）", sigOf(v.Ops["api.login"].Signature()), sig{
 			E: []string{"api.Invalid", "api.Timeout"}, F: []string{"api.createSession"},
 			Rel:  []string{"api.Invalid / api.createSession = prevented", "api.Timeout / api.createSession = unknown"},
 			Succ: []string{"api.createSession = kept"},
 		})
 		expect(t, "Program の api.logout.signature", sigOf(opOf(t, prog, "api.logout").Signature), sig{E: []string{}, F: []string{"api.deleteSession"}, Rel: []string{}, Succ: []string{"api.deleteSession = kept"}})
-		expect(t, "web から見た api.logout", sigOf(v.Ops["api.logout"].Signature), sig{
+		expect(t, "web から見た api.logout", sigOf(v.Ops["api.logout"].Signature()), sig{
 			E: []string{"api.Timeout"}, F: []string{"api.deleteSession"},
 			Rel: []string{"api.Timeout / api.deleteSession = unknown"}, Succ: []string{"api.deleteSession = kept"},
 		})
@@ -673,7 +673,7 @@ func TestViewFromEntry(t *testing.T) {
 		if apiView == nil {
 			t.Fatal("Views() に api がない")
 		}
-		expect(t, "api から見た api.getUser", sigOf(apiView.Ops["api.getUser"].Signature), sigOf(opOf(t, prog, "api.getUser").Signature))
+		expect(t, "api から見た api.getUser", sigOf(apiView.Ops["api.getUser"].Signature()), sigOf(opOf(t, prog, "api.getUser").Signature))
 	})
 
 	t.Run("check.md 計算/配線 recovers", func(t *testing.T) {
@@ -993,7 +993,7 @@ func TestStateCorpusIR(t *testing.T) {
 	})
 
 	t.Run("ir.md JSON", func(t *testing.T) {
-		got, err := json.MarshalIndent(prog, "", "  ")
+		got, err := ir.MarshalIndent(prog, "", "  ")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1020,10 +1020,10 @@ func TestStateCorpusIR(t *testing.T) {
 		expect(t, "Match.subject（classify）", byClassify["subject"], map[string]any{"kind": "classify"})
 		// 読み戻して書いても同じバイト列
 		var back ir.Program
-		if err := json.Unmarshal(got, &back); err != nil {
+		if err := ir.Unmarshal(got, &back); err != nil {
 			t.Fatalf("Program の JSON を読み戻せない: %v", err)
 		}
-		again, _ := json.MarshalIndent(&back, "", "  ")
+		again, _ := ir.MarshalIndent(&back, "", "  ")
 		if !bytes.Equal(again, got) {
 			t.Errorf("Program の JSON を読み戻して書くと変わる:\n%s", firstDiff(string(got), string(again)))
 		}
@@ -1099,7 +1099,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 
 	_, want := loadViewCorpus(t)
 	var got ir.View
-	if err := json.Unmarshal(data, &got); err != nil {
+	if err := ir.Unmarshal(data, &got); err != nil {
 		t.Fatalf("プラグインが受け取った view を ir.View として読めない: %v", err)
 	}
 	wantJSON := marshalView(t, want)
@@ -1208,7 +1208,7 @@ func expect(t *testing.T, what string, got, want any) {
 }
 
 func show(v any) string {
-	b, err := json.Marshal(v)
+	b, err := ir.Marshal(v)
 	if err != nil {
 		return fmt.Sprintf("%+v", v)
 	}
@@ -1281,7 +1281,7 @@ func entryOps(v *ir.View) []string {
 
 func marshalView(t *testing.T, v *ir.View) []byte {
 	t.Helper()
-	b, err := json.MarshalIndent(v, "", "  ")
+	b, err := ir.MarshalIndent(v, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1751,7 +1751,7 @@ func TestViewSplitRoundTrip(t *testing.T) {
 	}
 	for _, views := range p.Views() {
 		for _, v := range views {
-			data, err := json.Marshal(v)
+			data, err := ir.Marshal(v)
 			if err != nil {
 				t.Fatal(err)
 			}

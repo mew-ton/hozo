@@ -472,7 +472,7 @@ func TestHandler(t *testing.T) {
 // docs/plugin-go.md「診断」）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {
-		options := map[string]map[string]any{}
+		options := ir.TranspilerOptions{}
 		for name, table := range c.Options {
 			if name != c.Base {
 				options[name] = table

@@ -95,15 +95,15 @@ func TestExampleLogout(t *testing.T) {
 
 	// ignoreFailure を外すと、例外は requestLogout と logout に伝わる。どちらも throws の節を書いていないが、診断は出ない
 	p2 := logoutProgram()
-	ir.Must[ir.Op](p2.Lookup("client.requestLogout")).Decorators = nil
+	updateOp(p2, "client.requestLogout", func(o *ir.Op) { o.Decorators = nil })
 	wantCodes(t, Check(p2, cfgFor("server", "client")))
 	wantStrings(t, "requestLogout.E", sigOf(t, p2, "client.requestLogout").Exceptions, []string{"http.ServerError", "http.NetworkError"})
 	wantStrings(t, "logout.E", sigOf(t, p2, "client.logout").Exceptions, []string{"http.ServerError", "http.NetworkError"})
 
 	// 節を書いた配線も、伝わった例外を、すべては書かなくてよい: 片方だけを書いた logout も通り、例外は、計算したまま
 	p3 := logoutProgram()
-	ir.Must[ir.Op](p3.Lookup("client.requestLogout")).Decorators = nil
-	ir.Must[ir.Op](p3.Lookup("client.logout")).Throws = []ir.ThrowsClause{throws([]string{"http.NetworkError"})}
+	updateOp(p3, "client.requestLogout", func(o *ir.Op) { o.Decorators = nil })
+	updateOp(p3, "client.logout", func(o *ir.Op) { o.Throws = []ir.ThrowsClause{throws([]string{"http.NetworkError"})} })
 	wantCodes(t, Check(p3, cfgFor("server", "client")))
 	wantStrings(t, "logout.E（片方だけを書いた）", sigOf(t, p3, "client.logout").Exceptions, []string{"http.ServerError", "http.NetworkError"})
 }

@@ -2,7 +2,6 @@ package gohttp
 
 import (
 	"bytes"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"go/format"
@@ -74,7 +73,7 @@ func loadViews(t *testing.T, name string) []*ir.View {
 		t.Fatalf("%v（`go test ./tests -run TestPluginViewFixtures -update` で作る）", err)
 	}
 	var views []*ir.View
-	if err := json.Unmarshal(data, &views); err != nil {
+	if err := ir.Unmarshal(data, &views); err != nil {
 		t.Fatalf("testdata/%s/views.json を読めない: %v", name, err)
 	}
 	if len(views) == 0 {
@@ -427,7 +426,7 @@ func dependencyFiles(t *testing.T, root string, views []*ir.View) map[string]str
 			if !listed(v, dep.transpiler) {
 				continue
 			}
-			req, err := json.Marshal(request(v, dep.transpiler).Batch())
+			req, err := ir.Marshal(request(v, dep.transpiler).Batch())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -487,7 +486,7 @@ func vet(t *testing.T, root string, views []*ir.View, files map[string]string) {
 // docs/plugin-go.md「診断」）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {
-		options := map[string]map[string]any{}
+		options := ir.TranspilerOptions{}
 		for name, table := range c.Options {
 			if name != c.Base {
 				options[name] = table

@@ -207,6 +207,13 @@ func namespace(name string, decls ...ir.Decl) ir.Namespace {
 	return ir.Namespace{Name: name, Decls: decls}
 }
 
+// updateOp は、p の op fqn を、f で書き換える（取り出した写しに書いて、Program に戻す）。
+func updateOp(p *ir.Program, fqn string, f func(o *ir.Op)) {
+	o := ir.Must[ir.Op](p.Lookup(fqn))
+	f(o)
+	p.Replace(*o)
+}
+
 func program(binds []ir.Bind, nss ...ir.Namespace) *ir.Program {
 	return &ir.Program{Version: ir.Version, Namespaces: nss, Binds: binds}
 }

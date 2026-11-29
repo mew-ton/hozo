@@ -659,7 +659,7 @@ func sampleView() *View {
 				{Index: 3, Language: "go", Base: "go", Out: "cmd/gen", Dir: "cmd/gen/admin", Transpilers: []string{"go", "go-cli"}},
 			},
 		},
-		Program: *(p),
+		Program: *p,
 		// 入口ごとの、求めるケース（docs/check.md「入口ごとの、求めるケース」）: 形を確かめるための、手で組んだもの
 		Entries: []Entry{
 			{Op: "browser.open", Normal: true,

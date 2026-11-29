@@ -27,7 +27,7 @@ func TestModuleOf(t *testing.T) {
 	if got, err := ModuleOf(c); err != nil || got != "example.com/app" {
 		t.Errorf("ModuleOf = %q, %v", got, err)
 	}
-	for name, options := range map[string]map[string]map[string]any{
+	for name, options := range map[string]ir.TranspilerOptions{
 		"オプションがない":     {},
 		"module がない":   {"go": {}},
 		"文字列でない":       {"go": {"module": 1}},
@@ -40,7 +40,7 @@ func TestModuleOf(t *testing.T) {
 		}
 	}
 	// 基底の名前で引く
-	c.Base, c.Options = "go2", map[string]map[string]any{"go2": {"module": "example.com/two"}}
+	c.Base, c.Options = "go2", ir.TranspilerOptions{"go2": {"module": "example.com/two"}}
 	if got, err := ModuleOf(c); err != nil || got != "example.com/two" {
 		t.Errorf("基底 go2: ModuleOf = %q, %v", got, err)
 	}
@@ -91,7 +91,7 @@ func TestLayoutOf(t *testing.T) {
 	if l, _ = LayoutOf(v); !l.HasInner {
 		t.Errorf("呼ばれている内部の op で分けていない: %+v", *l)
 	}
-	v.Config.Options = map[string]map[string]any{}
+	v.Config.Options = ir.TranspilerOptions{}
 	if _, err := LayoutOf(v); !errors.Is(err, ErrNoModule) {
 		t.Errorf("module がない: err = %v", err)
 	}

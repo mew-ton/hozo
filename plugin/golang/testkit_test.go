@@ -70,10 +70,11 @@ func TestTestKitDeps(t *testing.T) {
 	// にせものにする（「流れの端」の、相手の入口）。その出力の葉は、受け取らない
 	v = kitView()
 	v.Namespaces["store"] = []ir.NamespaceConfig{conf(2, "gen/store")}
-	served := &ir.Decorator{DeclBase: base("store.served", "store.hozo"), Fn: true, Entry: true, Targets: []ir.DecoratorTarget{ir.TargetOp}}
+	served := &ir.Decorator{Name: "store.served", Span: span("store.hozo"), Fn: true, Entry: true, Targets: []ir.DecoratorTarget{ir.TargetOp}}
 	v.Program.Namespaces[1].Decls = append(v.Program.Namespaces[1].Decls, *served)
 	find := ir.Must[ir.Op](v.Program.Lookup("store.find"))
 	find.Decorators = append(find.Decorators, ir.Application{Decorator: "store.served"})
+	v.Program.Replace(*find)
 	k, err = TestKitOf(v)
 	if err != nil || k.Blocked != "" {
 		t.Fatalf("TestKitOf = %+v, %v", k, err)
@@ -86,7 +87,7 @@ func TestTestKitDeps(t *testing.T) {
 	}
 	// 入口でない op も呼ぶなら、本物で通す
 	wire := ir.Must[ir.Op](v.Program.Lookup("app.wire"))
-	wire.Body.Statements = append(wire.Body.Statements, call("store.pick"))
+	wire.Body.Statements = append(wire.Body.Statements, call("store.pick")) // Body は、Program の op と同じものを指す
 	if k, _ = TestKitOf(v); k.Params[2].Kind != KitUnit {
 		t.Errorf("入口でない op も呼ぶ名前空間を、通していない: %+v", k.Params[2])
 	}

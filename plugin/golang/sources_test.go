@@ -17,9 +17,9 @@ import (
 func mapView() *ir.View {
 	add := effect("app.addItem", ir.BuiltinTarget{State: "app.items", Operation: ir.OpPost}, param("v", ir.String()))
 	add.Throws = []string{"app.Taken"}
-	served := &ir.Decorator{DeclBase: base("api.served", "api.hozo"), Fn: true, Entry: true, Targets: []ir.DecoratorTarget{ir.TargetOp},
+	served := &ir.Decorator{Name: "api.served", Span: span("api.hozo"), Fn: true, Entry: true, Targets: []ir.DecoratorTarget{ir.TargetOp},
 		OuterThrows: []ir.ThrowsClause{{Exceptions: []string{"api.Down"}}}}
-	limited := &ir.Decorator{DeclBase: base("app.limited", "app.hozo"), Fn: true, Targets: []ir.DecoratorTarget{ir.TargetOp},
+	limited := &ir.Decorator{Name: "app.limited", Span: span("app.hozo"), Fn: true, Targets: []ir.DecoratorTarget{ir.TargetOp},
 		Throws: []ir.ThrowsClause{{Exceptions: []string{"app.Limited"}}}}
 	v := viewOf("app",
 		namespace("app",

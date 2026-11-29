@@ -9,25 +9,26 @@ import (
 // このファイルは plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の規則の各行を、手で組み立てた小さな IR で確かめる
 // （docs/testing.md「単体テスト」の `plugin/govalid`）。
 
-func decl(fqn string, decorators ...string) ir.DeclBase {
-	b := ir.DeclBase{Name: fqn}
+// applied は、デコレータ decorators（FQN）の適用の列。
+func applied(decorators ...string) []ir.Application {
+	var out []ir.Application
 	for _, d := range decorators {
-		b.Decorators = append(b.Decorators, ir.Application{Decorator: d})
+		out = append(out, ir.Application{Decorator: d})
 	}
-	return b
+	return out
 }
 
 func scalar(fqn string, base ir.Type, decorators ...string) *ir.Scalar {
-	return &ir.Scalar{DeclBase: decl(fqn, decorators...), Base: base}
+	return &ir.Scalar{Name: fqn, Decorators: applied(decorators...), Base: base}
 }
 
 func model(fqn string, fields ...ir.Field) *ir.Model {
-	return &ir.Model{DeclBase: decl(fqn), Fields: fields}
+	return &ir.Model{Name: fqn, Fields: fields}
 }
 
 // index は、インデックスの model（docs/types.md「インデックスの model」）。
 func index(fqn string, key, value ir.Type) *ir.Model {
-	return &ir.Model{DeclBase: decl(fqn), Index: &ir.ModelIndex{Name: "name", Key: key, Value: value}}
+	return &ir.Model{Name: fqn, Index: &ir.ModelIndex{Name: "name", Key: key, Value: value}}
 }
 
 func field(name string, t ir.Type, decorators ...string) ir.Field {
@@ -88,23 +89,23 @@ func TestHasValidate(t *testing.T) {
 			*model("app.Loop", field("self", ir.Optional(ir.Ref("app.Loop")))),
 			// union と exception は Validate を持たない。
 			// 5: union をフィールドの型（通して見たもの）に持つ model は、アームの型のどれかが、Validate を持つ型への ref なら、持つ
-			ir.Union{DeclBase: decl("app.Contact"), Variant: ir.UnionArms, Arms: []ir.UnionArm{{Name: "Mail", Type: ir.Ref("type.Email")}}},
+			ir.Union{Name: "app.Contact", Variant: ir.UnionArms, Arms: []ir.UnionArm{{Name: "Mail", Type: ir.Ref("type.Email")}}},
 			*model("app.Holder", field("contact", ir.Ref("app.Contact"))),
 			*model("app.Holders", field("contacts", ir.Array(ir.Optional(ir.Ref("app.Contact"))))),
 			// アームの型が、ref でない（配列）か、Validate を持たない型なら、それだけでは持たない
-			ir.Union{DeclBase: decl("app.Loose"), Variant: ir.UnionArms, Arms: []ir.UnionArm{
+			ir.Union{Name: "app.Loose", Variant: ir.UnionArms, Arms: []ir.UnionArm{
 				{Name: "Many", Type: ir.Array(ir.Ref("type.Email"))}, {Name: "Plain", Type: ir.Ref("type.Plain")}}},
 			*model("app.LooseHolder", field("loose", ir.Ref("app.Loose"))),
 			// 例外は、引数の型が Validate を持つ型でも（scalar、model、包まれた型）、持たない
-			ir.Exception{DeclBase: decl("app.Bad"), Params: []ir.OpParam{{Name: "value", Type: ir.Ref("app.Named")}}},
-			ir.Exception{DeclBase: decl("app.Bad3"), Params: []ir.OpParam{
+			ir.Exception{Name: "app.Bad", Params: []ir.OpParam{{Name: "value", Type: ir.Ref("app.Named")}}},
+			ir.Exception{Name: "app.Bad3", Params: []ir.OpParam{
 				{Name: "email", Type: ir.Ref("type.Email")}, {Name: "named", Type: ir.Optional(ir.Ref("app.Named"))}, {Name: "list", Type: ir.Array(ir.Ref("app.Direct"))}}},
 			// その場で書いた model（合成した model。ユニオンのアーム）は、普通の model
-			ir.Model{DeclBase: decl("app.Page.Ready"), SynthesizedFrom: ir.Opt("app.Page"), Fields: []ir.Field{field("n", ir.Int(), "valid.max")}},
-			ir.Exception{DeclBase: decl("app.Bad2"), Params: []ir.OpParam{{Name: "n", Type: ir.Int()}}},
+			ir.Model{Name: "app.Page.Ready", SynthesizedFrom: ir.Opt("app.Page"), Fields: []ir.Field{field("n", ir.Int(), "valid.max")}},
+			ir.Exception{Name: "app.Bad2", Params: []ir.OpParam{{Name: "n", Type: ir.Int()}}},
 			// View が見る側のために合成した model（synthesizedFrom が op の FQN）は、Go の型にならないので持たない
-			ir.Op{DeclBase: decl("app.send")},
-			ir.Model{DeclBase: decl("app.send$in"), SynthesizedFrom: ir.Opt("app.send"), Fields: []ir.Field{field("email", ir.Ref("type.Email"))}},
+			ir.Op{Name: "app.send"},
+			ir.Model{Name: "app.send$in", SynthesizedFrom: ir.Opt("app.send"), Fields: []ir.Field{field("email", ir.Ref("type.Email"))}},
 		},
 	}, "type", "app")
 
@@ -135,10 +136,10 @@ func TestHasValidate(t *testing.T) {
 func TestHasValidateExtends(t *testing.T) {
 	p := program(map[string][]ir.Decl{"app": {
 		*model("app.User", field("name", ir.String(), "valid.length"), field("hash", ir.String())),
-		ir.Model{DeclBase: decl("app.Public"), Extends: &ir.ModelExtends{Base: "app.User", Removed: []string{"hash"}},
+		ir.Model{Name: "app.Public", Extends: &ir.ModelExtends{Base: "app.User", Removed: []string{"hash"}},
 			Fields: []ir.Field{field("name", ir.String(), "valid.length")}},
 		// 制約の付いたフィールドをなくした model は、もう持たない
-		ir.Model{DeclBase: decl("app.Bare"), Extends: &ir.ModelExtends{Base: "app.User", Removed: []string{"name"}},
+		ir.Model{Name: "app.Bare", Extends: &ir.ModelExtends{Base: "app.User", Removed: []string{"name"}},
 			Fields: []ir.Field{field("hash", ir.String())}},
 	}}, "app")
 	for fqn, w := range map[string]bool{"app.User": true, "app.Public": true, "app.Bare": false} {

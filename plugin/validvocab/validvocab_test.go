@@ -2,7 +2,6 @@ package validvocab
 
 import (
 	"bytes"
-	"encoding/json"
 	"math"
 	"os"
 	"path/filepath"
@@ -39,10 +38,10 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 		t.Fatalf("%v（go test ./tests -run TestPluginSpecFixtures -update で作る）", err)
 	}
 	var spec ir.Spec
-	if err := json.Unmarshal(data, &spec); err != nil {
+	if err := ir.Unmarshal(data, &spec); err != nil {
 		t.Fatal(err)
 	}
-	if spec.Program == nil {
+	if len(spec.Program.Namespaces) == 0 {
 		t.Fatalf("testdata/%s/spec.json に program がない", name)
 	}
 	if name == "clean" {
@@ -62,6 +61,7 @@ func addCustom(t *testing.T, p *ir.Program) {
 		t.Fatal("clean に app.Jan がない")
 	}
 	jan.Decorators = append(jan.Decorators, custom)
+	p.Replace(*jan)
 	n := 0
 	for _, fqn := range []string{"app.Form", "app.More"} {
 		m, ok := ir.As[ir.Model](p.Lookup(fqn))
@@ -70,7 +70,7 @@ func addCustom(t *testing.T, p *ir.Program) {
 		}
 		for i := range m.Fields {
 			if m.Fields[i].Name == "code" {
-				m.Fields[i].Decorators = append(m.Fields[i].Decorators, custom)
+				m.Fields[i].Decorators = append(m.Fields[i].Decorators, custom) // Fields は、Program の model と同じ並びを指す
 				n++
 			}
 		}

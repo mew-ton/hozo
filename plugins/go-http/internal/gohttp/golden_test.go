@@ -186,7 +186,7 @@ func helpers(t *testing.T) {
 			}
 			p.Namespaces[i].Decls = decls
 		}
-		v.Program = *(&p)
+		v.Program = p
 		files, diags, _ := emitViews(t, newRoot(t), []*ir.View{&v})
 		if len(diags) > 0 {
 			t.Fatalf("%s だけの出力に、診断 %+v", keep, diags)
@@ -539,7 +539,7 @@ func optionValidate(t *testing.T) {
 	root := newRoot(t)
 	emit := func(opts map[string]any) string {
 		v := *strict
-		v.Config.Options = map[string]map[string]any{"go": strict.Config.Options["go"]} // 基底の module は、そのまま
+		v.Config.Options = ir.TranspilerOptions{"go": strict.Config.Options["go"]} // 基底の module は、そのまま
 		if opts != nil {
 			v.Config.Options[TranspilerName] = opts
 		}
@@ -597,6 +597,7 @@ func TestUncheckedSpec(t *testing.T) {
 	for _, d := range view.Program.Namespace("bare").Decls {
 		if op, ok := ir.As[ir.Op](d); ok && len(op.Decorators) > 0 && op.Exported {
 			op.Exported, broken = false, true
+			view.Program.Replace(*op)
 		}
 	}
 	if !broken {

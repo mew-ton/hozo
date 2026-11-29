@@ -2,7 +2,6 @@ package tests
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -95,7 +94,7 @@ func TestModelCorpus(t *testing.T) {
 		// 同じ名前の namespace のブロックは一つの Namespace にまとまる（customer.hozo の二つのブロック）
 		expect(t, "customer は一つの Namespace", countNamespaces(prog, "customer"), 1)
 		// Namespace は decorators を持たない（docs/ir.md「Program」）
-		data, err := json.Marshal(prog)
+		data, err := ir.Marshal(prog)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -111,10 +110,10 @@ func TestModelCorpus(t *testing.T) {
 		expect(t, "適用の位置", []any{app.Span.File, int(app.Span.Start.Line), int(app.Span.Start.Col)}, []any{"shop.hozo", lineIn(t, filepath.Join(modelCorpus, "shop.hozo"), `@marks.context("販売")`), 3})
 		// 読み戻して書いても同じバイト列
 		var back ir.Program
-		if err := json.Unmarshal(data, &back); err != nil {
+		if err := ir.Unmarshal(data, &back); err != nil {
 			t.Fatal(err)
 		}
-		again, _ := json.Marshal(&back)
+		again, _ := ir.Marshal(&back)
 		if !bytes.Equal(again, data) {
 			t.Errorf("Program の JSON を読み戻して書くと変わる:\n%s", firstDiff(string(data), string(again)))
 		}
@@ -149,11 +148,11 @@ func TestModelCorpus(t *testing.T) {
 		}
 		// View.ops はすべての op（単位の対象でない名前空間のものも）を shop から見た Sig で持つ
 		for _, op := range []string{"shop.addToCart", "shop.placeOrder", "shop.fulfill", "carrier.pickup", "customer.pick", "customer.buy", "customer.leave"} {
-			if views["shop"].Ops[op] == nil {
+			if _, ok := views["shop"].Ops[op]; !ok {
 				t.Errorf("View(shop).ops に %s がない", op)
 			}
 		}
-		expect(t, "View(shop) の carrier.pickup", sigOf(views["shop"].Ops["carrier.pickup"].Signature), sig{
+		expect(t, "View(shop) の carrier.pickup", sigOf(views["shop"].Ops["carrier.pickup"].Signature()), sig{
 			E: []string{"carrier.Closed"}, F: []string{"carrier.accept"},
 			Rel: []string{"carrier.Closed / carrier.accept = prevented"}, Succ: []string{"carrier.accept = kept"},
 		})
@@ -313,5 +312,5 @@ func TestDesignPlaceOrderRelations(t *testing.T) {
 		Rel: []string{"server.NotificationFailed / server.notifyUser = prevented"}, Succ: []string{"server.notifyUser = kept"},
 	})
 	// client から見ても同じ（external なデコレータは付いていない）
-	expect(t, "View(client) の placeOrder", sigOf(viewsOf(p)["client"].Ops["server.placeOrder"].Signature), want)
+	expect(t, "View(client) の placeOrder", sigOf(viewsOf(p)["client"].Ops["server.placeOrder"].Signature()), want)
 }

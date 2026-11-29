@@ -219,19 +219,19 @@ func TestTryIR(t *testing.T) {
 		t.Fatalf("a.Failure = %+v", c)
 	}
 	wantStrings(t, "Soft.exceptions", c.Cases[0].Exceptions, []string{"a.X"})
-	if !c.Cases[1].Rest || len(c.Cases[1].Exceptions) != 0 {
+	if c.Cases[1].Rest == nil || !*c.Cases[1].Rest || len(c.Cases[1].Exceptions) != 0 {
 		t.Errorf("Hard = %+v（期待は、残りのケース）", c.Cases[1])
 	}
 	// JSON を、読み直せる
-	data, err := p.MarshalJSON()
+	data, err := ir.Marshal(p)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var back ir.Program
-	if err := back.UnmarshalJSON(data); err != nil {
+	if err := ir.Unmarshal(data, &back); err != nil {
 		t.Fatalf("読み直せない: %v", err)
 	}
-	again, err := back.MarshalJSON()
+	again, err := ir.Marshal(back)
 	if err != nil || string(again) != string(data) {
 		t.Errorf("読み直した IR が、同じ JSON にならない（%v）", err)
 	}

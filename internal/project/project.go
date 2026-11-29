@@ -849,9 +849,9 @@ func (p *Project) Spec() *ir.Spec {
 			}
 		}
 	}
-	spec := &ir.Spec{Namespaces: map[string][]ir.NamespaceConfig{}}
+	spec := &ir.Spec{Version: ir.Version, Namespaces: ir.NamespaceConfigs{}}
 	if p.Sema != nil {
-		spec.Program = *(p.Sema.Program)
+		spec.Program = *p.Sema.Program
 	}
 	return spec
 }

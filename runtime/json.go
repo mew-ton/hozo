@@ -213,7 +213,7 @@ func jsonDecode(data []byte, dst reflect.Value) error {
 
 func jsonEncode(v reflect.Value) ([]byte, error) {
 	t := v.Type()
-	if !jsonNeedsCodec(t, map[reflect.Type]bool{}) {
+	if !jsonNeedsCodec(t, map[reflect.Type]bool{}) && !jsonHasList(t, map[reflect.Type]bool{}) {
 		return json.Marshal(v.Interface())
 	}
 	if base, ok := jsonScalars[t]; ok {
@@ -227,9 +227,7 @@ func jsonEncode(v reflect.Value) ([]byte, error) {
 		}
 		return jsonEncode(v.Elem())
 	case reflect.Slice:
-		if v.IsNil() {
-			return []byte("null"), nil
-		}
+		// 空の配列は、値がなくても（nil でも）、[] で書く（null では、書かない）
 		var b bytes.Buffer
 		b.WriteByte('[')
 		for i := 0; i < v.Len(); i++ {
@@ -245,9 +243,7 @@ func jsonEncode(v reflect.Value) ([]byte, error) {
 		b.WriteByte(']')
 		return b.Bytes(), nil
 	case reflect.Map:
-		if v.IsNil() {
-			return []byte("null"), nil
-		}
+		// 空のオブジェクトも、値がなくても（nil でも）、{} で書く
 		items := map[string]json.RawMessage{}
 		for it := v.MapRange(); it.Next(); {
 			item, err := jsonEncode(it.Value())
@@ -336,6 +332,33 @@ func jsonNeedsCodec(t reflect.Type, seen map[reflect.Type]bool) bool {
 		}
 		for i := 0; i < t.NumField(); i++ {
 			if t.Field(i).IsExported() && jsonNeedsCodec(t.Field(i).Type, seen) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// jsonHasList は、型 t の値の中に、配列か、インデックスの model（Go の slice と map。バイト列は、除く）が現れうるか。現れる型は、
+// encoding/json に渡さず、ここで書く: 空の配列と、空のオブジェクトを、nil でも、[] と {} で書くため（encoding/json は、null で書く）。
+func jsonHasList(t reflect.Type, seen map[reflect.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+	seen[t] = true
+	switch t.Kind() {
+	case reflect.Slice:
+		return t.Elem().Kind() != reflect.Uint8
+	case reflect.Map:
+		return true
+	case reflect.Pointer:
+		return jsonHasList(t.Elem(), seen)
+	case reflect.Struct:
+		if t.Implements(reflect.TypeFor[json.Marshaler]()) {
+			return false
+		}
+		for i := 0; i < t.NumField(); i++ {
+			if t.Field(i).IsExported() && jsonHasList(t.Field(i).Type, seen) {
 				return true
 			}
 		}

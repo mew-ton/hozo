@@ -214,12 +214,12 @@ func TestOptions(t *testing.T) {
 			Max int `json:"max"`
 		} `json:"limits"`
 	}
-	req := func(transpiler string, options map[string]map[string]any) *EmitRequest {
+	req := func(transpiler string, options ir.TranspilerOptions) *EmitRequest {
 		return &EmitRequest{Transpiler: transpiler, View: &ir.View{Config: ir.NamespaceConfig{Options: options}}}
 	}
 	t.Run("書かれたキーを読む", func(t *testing.T) {
 		o := opts{Prefix: "keep"}
-		unknown, err := Options(req("go-http", map[string]map[string]any{
+		unknown, err := Options(req("go-http", ir.TranspilerOptions{
 			"go-http": {"validate": true, "limits": map[string]any{"max": int64(3)}},
 			"go":      {"other": 1},
 		}), &o)
@@ -232,7 +232,7 @@ func TestOptions(t *testing.T) {
 	})
 	t.Run("書かれていなければそのまま", func(t *testing.T) {
 		o := opts{Validate: true, Prefix: "p"}
-		for _, r := range []*EmitRequest{req("go-http", nil), req("go-http", map[string]map[string]any{"go": {"x": 1}}), {Transpiler: "go-http"}} {
+		for _, r := range []*EmitRequest{req("go-http", nil), req("go-http", ir.TranspilerOptions{"go": {"x": 1}}), {Transpiler: "go-http"}} {
 			unknown, err := Options(r, &o)
 			if err != nil || len(unknown) != 0 || !o.Validate || o.Prefix != "p" {
 				t.Errorf("unknown = %v, err = %v, options = %+v", unknown, err, o)
@@ -241,7 +241,7 @@ func TestOptions(t *testing.T) {
 	})
 	t.Run("知らないキーは辞書順で返す", func(t *testing.T) {
 		var o opts
-		unknown, err := Options(req("go-http", map[string]map[string]any{"go-http": {"zeta": 1, "validate": true, "alpha": "x"}}), &o)
+		unknown, err := Options(req("go-http", ir.TranspilerOptions{"go-http": {"zeta": 1, "validate": true, "alpha": "x"}}), &o)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -251,13 +251,13 @@ func TestOptions(t *testing.T) {
 	})
 	t.Run("型の違う値は error", func(t *testing.T) {
 		var o opts
-		if _, err := Options(req("go-http", map[string]map[string]any{"go-http": {"validate": "yes"}}), &o); err == nil {
+		if _, err := Options(req("go-http", ir.TranspilerOptions{"go-http": {"validate": "yes"}}), &o); err == nil {
 			t.Error("want error")
 		}
 	})
 	t.Run("into が構造体でなければ、すべてのキーが知らないキー", func(t *testing.T) {
 		var o struct{}
-		unknown, err := Options(req("go", map[string]map[string]any{"go": {"b": 1, "a": 2}}), &o)
+		unknown, err := Options(req("go", ir.TranspilerOptions{"go": {"b": 1, "a": 2}}), &o)
 		if err != nil || strings.Join(unknown, ",") != "a,b" {
 			t.Errorf("unknown = %v, err = %v", unknown, err)
 		}
@@ -614,7 +614,7 @@ func TestRunRead(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code = %d, stderr = %s", code, errOut)
 	}
-	if f.got == nil || f.got.Spec == nil || f.got.Spec.Program == nil || f.got.Direction != "read" || f.got.Protocol != ir.Version {
+	if f.got == nil || f.got.Spec == nil || f.got.Direction != "read" || f.got.Protocol != ir.Version {
 		t.Fatalf("Read が受け取った要求 = %+v", f.got)
 	}
 	if want := `{"errors":[{"code":"VOC-1","at":"a.f","message":"bad"}],"warnings":[]}` + "\n"; out != want {

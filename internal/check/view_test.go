@@ -2,7 +2,6 @@ package check
 
 import (
 	"bytes"
-	"encoding/json"
 	"flag"
 	"os"
 	"path/filepath"
@@ -46,7 +45,7 @@ func TestViewsGolden(t *testing.T) {
 	v := views["client"]
 	// config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options、seams（docs/ir.md「その名前空間から見た IR」）
 	want1 := ir.NamespaceConfig{Index: 2, Language: "go", Base: "go", Out: "gen/client", Dir: "gen/client", Transpilers: []string{"react-router"},
-		Options: map[string]map[string]any{}, Seams: map[string]string{}}
+		Options: ir.TranspilerOptions{}, Seams: ir.Seams{}}
 	if v.Viewer != "client" || !reflect.DeepEqual(v.Config, want1) {
 		t.Errorf("config = %+v", v.Config)
 	}
@@ -64,7 +63,7 @@ func TestViewsGolden(t *testing.T) {
 	// 同じ名前空間の二つ目の単位の View は、config だけが違う
 	second := all[2]["client"]
 	want2 := ir.NamespaceConfig{Index: 3, Language: "go", Base: "go", Out: "gen/browser2", Dir: "gen/browser2", Transpilers: []string{"vue-router", "pinia"},
-		Options: map[string]map[string]any{"pinia": {"strict": true}}, Seams: map[string]string{"cache.cached": "pinia"}}
+		Options: ir.TranspilerOptions{"pinia": {"strict": true}}, Seams: ir.Seams{"cache.cached": "pinia"}}
 	if !reflect.DeepEqual(second.Config, want2) || !reflect.DeepEqual(v.Namespaces["client"][1], want2) {
 		t.Errorf("second unit: config = %+v, namespaces = %+v", second.Config, v.Namespaces["client"])
 	}
@@ -97,7 +96,7 @@ func TestViewsGolden(t *testing.T) {
 		t.Errorf("synthesized inner = %+v", synth)
 	}
 
-	got, err := json.MarshalIndent(v, "", "  ")
+	got, err := ir.MarshalIndent(v, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +188,7 @@ func TestViewsUncoveredNamespace(t *testing.T) {
 	}
 	// ops はすべての op（単位の対象でない名前空間のものも）を server から見た Sig で持つ
 	for _, name := range []string{"server.getMe", "server.sync", "ext.push", "user.open", "user.press"} {
-		if v.Ops[name] == nil {
+		if _, ok := v.Ops[name]; !ok {
 			t.Errorf("View(server).ops に %s がない", name)
 		}
 	}
@@ -262,7 +261,7 @@ func TestViewsCoverage(t *testing.T) {
 		t.Errorf("namespaces = %+v", v.Namespaces)
 	}
 	// Program は全体そのまま（in の外の宣言も読める）
-	if v.Program.Lookup("shop.nightly") == nil || v.Ops["shop.nightly"] == nil {
+	if v.Program.Lookup("shop.nightly") == nil || v.Signature("shop.nightly") == nil {
 		t.Error("declarations outside in must stay in View.program and View.ops")
 	}
 }

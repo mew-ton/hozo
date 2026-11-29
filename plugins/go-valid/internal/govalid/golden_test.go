@@ -269,11 +269,13 @@ func TestUncheckedSpec(t *testing.T) {
 	for _, kind := range []string{"scalar", "field"} {
 		view := loadViews(t, "constraints")[0]
 		broken := false
-		for _, d := range view.Program.Namespace(view.Viewer).Decls {
+		decls := view.Program.Namespace(view.Viewer).Decls
+		for i, d := range decls {
 			switch x := d.(type) {
 			case ir.Scalar:
 				if kind == "scalar" && !broken {
 					x.Decorators, broken = append(x.Decorators, bare), true
+					decls[i] = x
 				}
 			case ir.Model:
 				if kind == "field" && !broken && len(x.Fields) > 0 && x.SynthesizedFrom == nil {

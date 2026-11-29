@@ -261,6 +261,7 @@ func TestBindExport(t *testing.T) {
 
 	// export を付ければ BIND-1 が出る
 	hidden.Exported = true
+	p.Replace(*hidden)
 	wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND-1")
 }
 

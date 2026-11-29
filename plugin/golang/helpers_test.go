@@ -17,38 +17,38 @@ func base(fqn, file string, decorators ...string) ir.DeclBase {
 }
 
 func model(fqn string, fields ...ir.Field) *ir.Model {
-	return &ir.Model{DeclBase: base(fqn, fileOf(fqn)), Fields: fields}
+	return &ir.Model{Name: fqn, Span: span(fileOf(fqn)), Fields: fields}
 }
 
 func field(name string, t ir.Type) ir.Field { return ir.Field{Name: name, Type: t} }
 
 func scalar(fqn string, b ir.Type) *ir.Scalar {
-	return &ir.Scalar{DeclBase: base(fqn, fileOf(fqn)), Base: b}
+	return &ir.Scalar{Name: fqn, Span: span(fileOf(fqn)), Base: b}
 }
 
 func union(fqn string, arms ...ir.UnionArm) *ir.Union {
-	return &ir.Union{DeclBase: base(fqn, fileOf(fqn)), Variant: ir.UnionArms, Arms: arms}
+	return &ir.Union{Name: fqn, Span: span(fileOf(fqn)), Variant: ir.UnionArms, Arms: arms}
 }
 
-func exception(fqn string) *ir.Exception { return &ir.Exception{DeclBase: base(fqn, fileOf(fqn))} }
+func exception(fqn string) *ir.Exception { return &ir.Exception{Name: fqn, Span: span(fileOf(fqn))} }
 
 func state(fqn string, t ir.Type) *ir.State {
 	shape, elem := ir.ShapeOf(t)
-	return &ir.State{DeclBase: base(fqn, fileOf(fqn)), Type: t, Shape: shape, Element: elem}
+	return &ir.State{Name: fqn, Span: span(fileOf(fqn)), Type: t, Shape: shape, Element: elem}
 }
 
 func effect(fqn string, target ir.EffectTarget, params ...ir.OpParam) *ir.Effect {
-	return &ir.Effect{DeclBase: base(fqn, fileOf(fqn)), Params: params, Target: target}
+	return &ir.Effect{Name: fqn, Span: span(fileOf(fqn)), Params: params, Target: target}
 }
 
 // read は read の宣言: 基底の状態 stateFQN を読んで、returns を得る。
 func read(fqn, stateFQN string, returns ir.Type, params ...ir.OpParam) *ir.Read {
-	return &ir.Read{DeclBase: base(fqn, fileOf(fqn)), Params: params, Returns: returns, State: stateFQN}
+	return &ir.Read{Name: fqn, Span: span(fileOf(fqn)), Params: params, Returns: returns, State: stateFQN}
 }
 
 // classify は分類。subject は ir.TypeSubject / ir.OpSubject / ir.StatesSubject。
 func classify(fqn string, subject ir.ClassifySubject, by ir.DecidedBy, cases ...string) *ir.Classify {
-	c := &ir.Classify{DeclBase: base(fqn, fileOf(fqn)), Subject: subject, DecidedBy: by}
+	c := &ir.Classify{Name: fqn, Span: span(fileOf(fqn)), Subject: subject, DecidedBy: by}
 	for _, name := range cases {
 		c.Cases = append(c.Cases, ir.ClassifyCase{Name: name})
 	}
@@ -59,7 +59,7 @@ func param(name string, t ir.Type) ir.OpParam { return ir.OpParam{Name: name, Ty
 
 // op は葉の op。純粋さと例外は、宣言から簡単に決める（デコレータ・reads・effects があれば純粋でない）。
 func op(fqn string, returns ir.Type, params ...ir.OpParam) *ir.Op {
-	return &ir.Op{DeclBase: base(fqn, fileOf(fqn)), Exported: true, Params: params, Returns: returns, Signature: ir.Signature{Pure: true}}
+	return &ir.Op{Name: fqn, Span: span(fileOf(fqn)), Exported: true, Params: params, Returns: returns, Signature: ir.Signature{Pure: true}}
 }
 
 type opOption func(*ir.Op)
@@ -154,7 +154,7 @@ func fileOf(fqn string) string {
 // conf は単位 index での名前空間の設定（基底は go、out と dir は dir）。
 func conf(index int, dir string) ir.NamespaceConfig {
 	return ir.NamespaceConfig{Index: int64(index), Language: "go", Base: "go", Out: dir, Dir: dir, Transpilers: []string{"go"},
-		Options: map[string]map[string]any{"go": {"module": "example.com/app"}}, Seams: map[string]string{}}
+		Options: ir.TranspilerOptions{"go": {"module": "example.com/app"}}, Seams: ir.Seams{}}
 }
 
 // viewOf は、viewer を gen/<viewer> に出力する単位 1 の View。files は、Program のすべてのファイル（in を省いた単位）。
@@ -172,6 +172,6 @@ func viewOf(viewer string, nss ...ir.Namespace) *ir.View {
 		}
 	}
 	c := conf(1, "gen/"+viewer)
-	return &ir.View{Version: ir.Version, Viewer: viewer, Config: c, Files: files, Program: *(p),
+	return &ir.View{Version: ir.Version, Viewer: viewer, Config: c, Files: files, Program: *p,
 		Namespaces: map[string][]ir.NamespaceConfig{viewer: {c}}}
 }
