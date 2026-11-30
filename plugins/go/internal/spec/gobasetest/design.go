@@ -1806,8 +1806,8 @@ type Requirements interface {
 	//
 	// 次のどれかで、生成する名前が当たる仕様は、断る。直すのは、仕様の名前。
 	//
-	// - 定義のパッケージの公開の名前どうし（型、`Effect…`、`Ops`、`Leaves`、`<状態>State`、`<Ns>Ops`、`Seams`、分類の名前、`New`、`Classify<C>`。大文字化で同じになる `id` と `Id`、合成した名前と宣言の名前を含む）。一覧は `golang.PublicNames`。
-	// - 一つの構造体のフィールドどうし（例外の引数を含む）。
+	// - 定義のパッケージの公開の名前どうし（型、`Effect…`、`Ops`、`Leaves`、`<状態>State`、`<Ns>Ops`、`Seams`、分類の名前、`New`、`Classify<C>`、形と本体を持つ例外の作る関数 `New<例外>`、`ambient` の名前（人が `ambient.go` に書く名前。`ambient limits` と `model Limits` は、どちらも `Limits`: 決定 GO_ADR71）。大文字化で同じになる `id` と `Id`、合成した名前と宣言の名前を含む）。一覧は `golang.PublicNames`。
+	// - 一つの構造体のフィールドどうし（例外の引数を含む。形と本体を持つ例外の構造体は、形の model のもの）。
 	// - 一つのインターフェースのメソッドどうし: 状態の単位の、形で決まるメソッド `IsEmpty` / `Get` / `Post` / `Put` / `Delete` と、ケースの述語と、その単位の read と効果の名前を先頭大文字にしたもの（状態 `users` の read `get`、同じ状態の read `findUser` と効果 `FindUser`。形で決まるメソッドは、その単位に出すものだけを数える: 配線が `users.post(…)` を直に呼んでいなければ、`Post` は単位になく、効果 `post` は当たらない）。`Ops` の中の `foo` と `Foo`。`Seams` の中の、op `loginRate` の `@limited` と op `login` の `@rate.limited`、`@repeatable` のデコレータを一つの op に二度付けたもの。
 	// - 構造体 `ops` のフィールドと、中身のメソッド `<op>Body`（状態 `loginBody` と、継ぎ目を持つ op `login`）。構造体 `ops` の、非公開のメソッドどうし（中身のメソッドと、本体のあるデコレータの外側のメソッド: Requirement.GO_REQ11（本体のあるデコレータ））。
 	// - テストのパッケージ（Requirement.GO_REQ12（単体テストの口）の「テストのパッケージ」）の、公開の名前どうし（一覧は `golang.PublicTestNames`）と、葉の op のケースの構造体 `<Op>Case` のフィールドどうし（引数ごとのフィールドと、`Then`）。

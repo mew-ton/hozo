@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR70）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR71）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR70 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR71 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -689,5 +689,21 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR70;
+
+    /**
+     * Go の基底は、`ambient` の Go の名前（人が `ambient.go` に書く名前。決定 GO_ADR69）が、定義のパッケージのほかの公開の名前（型、
+     * `Effect…`、`New` など）と当たる仕様を、断る（`plugins/go/spec/go.hozo` の Requirement.GO_REQ16。直すのは、仕様の名前）。形と本体を持つ例外の
+     * 作る関数 `New<例外>` も、同じ並びに入る。
+     *
+     * @adr.context ambient の Go の名前は、宣言の名前を、Go の公開する名前にしたもの（`limits` は `Limits`）で、型のパッケージに置く。Hozo では、
+     *   `ambient limits` と `model Limits` は、別の名前で、同じ名前空間に宣言できる。Go では、どちらも `Limits` になり、人が `ambient.go` に書いた名前が、
+     *   生成した型と当たって、コンパイルできない。
+     * @adr.consequence 当たる仕様は、生成の前に、GO_REQ16 で分かる（コンパイルエラーまで、待たない）。言語は、変えない（Hozo の名前の決まりは、
+     *   出力する言語の名前の決まりに、合わせない）。
+     * @adr.alternative 名前を変える決まりを足す（`AmbientLimits` のように、頭に語を付ける）: 人が書く名前が、宣言から読み取りにくくなる
+     * @adr.alternative 言語の検査（hozoc）で、大文字化で同じになる名前を、断る: 出力する言語の名前の決まりを、言語に持ち込む
+     */
+    @adr.proposed
+    GO_ADR71;
   }
 }
