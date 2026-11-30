@@ -6,11 +6,11 @@
 
 コマンドとユースケースの振る舞いの持ち主は、hozoc 自身の仕様（「cli.hozo」）。
 
-葉の op と、状態の単位の実装（手で書くもの）の持ち主は、`main/internal/app` のコードとコメント（パッケージ `app` の説明）と、`main/cmd/hozoc/main.go`（決定 main/D290）。
+葉の op と、状態の単位の実装（手で書くもの）の持ち主は、`main/internal/app` のコードとコメント（パッケージ `app` の説明）と、`main/cmd/hozoc/main.go`（決定 MAIN_D290）。
 
 ## cli.hozo
 
-hozoc 自身の仕様の持ち主は、`main/spec/cli.hozo`（決定 repo/D118、main/D289）。宣言の意味と、決定に書いていない理由は、その宣言の説明のコメントが持つ。形を決めた決定は、その宣言の `@adr.decided` が名指しする。この文書は、写しを置かない。
+hozoc 自身の仕様の持ち主は、`main/spec/cli.hozo`（決定 REPO_D118、MAIN_D289）。宣言の意味と、決定に書いていない理由は、その宣言の説明のコメントが持つ。形を決めた決定は、その宣言の `@adr.decided` が名指しする。この文書は、写しを置かない。
 
 `main/spec/cli.hozo` から生成する単位（名前空間と、トランスパイラと、置き場）は、`main/hozo.toml` が持つ。
 

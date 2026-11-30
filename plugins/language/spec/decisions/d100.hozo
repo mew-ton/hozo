@@ -1,27 +1,27 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（language/D100〜language/D108）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_D100〜LANG_D108）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。language/D100〜language/D108 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_D100〜LANG_D108 */
   classify Decision100 of never {
     /**
-     * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（language/D78）。
+     * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_D78）。
      * 生成するようになるまで、.hozo は、手で書いた Go の型の写しで、持ち主ではない。
      *
      * @adr.context もう一つの道として、.hozo から作った JSON Schema と、手で書いた Go の型から作った JSON Schema を、突き合わせて、
      * 合っていれば、.hozo を持ち主にする、という形があった。直す所が少なく、先に入れられる。その代わり、同じ形を言う仕組みが、
      * 三つ並ぶ（手で書いた Go の型、Go の型から JSON Schema を作る道具、.hozo から JSON Schema を作る道具）うえに、二つの JSON Schema
      * が同じ形かを見る道具が、要る。食い違いを、作れなくするのではなく、見張る道具を、足すことになる。
-     * @adr.consequence 持ち主を移すのは、生成器ができてから。生成したパッケージの置き場は、language/D103 と repo/D120 が決める。
+     * @adr.consequence 持ち主を移すのは、生成器ができてから。生成したパッケージの置き場は、LANG_D103 と REPO_D120 が決める。
      * @adr.alternative .hozo から JSON Schema を作り、手で書いた Go の型から作った JSON Schema と、CI で突き合わせて、合っていれば、.hozo
      *   を持ち主にする: プラグインを書く人に配る前から、仕組みが増える。生成に進むときに、突き合わせの道具と、Go の型から JSON Schema
      *   を作る道具を、捨てることになる
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.amends(Decision000.D78)
+    @adr.amends(Decision000.LANG_D78)
     @adr.accepted
-    D100;
+    LANG_D100;
 
     /**
      * IR の Go の型（パッケージ ir）は、基底 go の出力そのものにする: IR の仕様の名前空間を、Hozo のプロジェクトの単位にし、
@@ -31,92 +31,92 @@ namespace hozo.decisions {
      * 直す。
      *
      * この決定は、仕様（ir.hozo）と、生成したパッケージの置き場を、本体のプロジェクトとし、JSON の読み書きは、相乗りのトランスパイラが出す、
-     * とした。この二つは、後の決定が直す: 置き場は language/D103 と repo/D120、JSON の読み書きを出す者は go/D64 と go/D65。
+     * とした。この二つは、後の決定が直す: 置き場は LANG_D103 と REPO_D120、JSON の読み書きを出す者は GO_D64 と GO_D65。
      *
-     * @adr.context language/D78 と language/D100 は、IR の持ち主を .hozo にする道を、生成だけにした。生成する者を、決める必要があった。パッケージ ir は、
+     * @adr.context LANG_D78 と LANG_D100 は、IR の持ち主を .hozo にする道を、生成だけにした。生成する者を、決める必要があった。パッケージ ir は、
      * 手で書いた Go の型だった。
      * @adr.consequence 同じ .hozo から Go を出す仕組みは、基底の一つだけ。Go の型から JSON Schema を作る道具の、手で持つ表（union と列挙）は、
      * 要らなくなる。基底 go 自身が ir を使うので、生成物がないと、生成器がビルドできない: 本体の自己生成（make generate）と同じ形で、扱う。
      * @adr.alternative IR 専用の生成器を作り、手で書いていた ir と同じ形の Go を出す: 使う側は直さなくて済むが、同じ .hozo から Go
      *   を出す仕組みが二つになり、ほかの言語の SDK にも、言語ごとに、専用の道具が要る
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.amends(Decision000.D78)
+    @adr.amends(Decision000.LANG_D78)
     @adr.accepted
-    D101;
+    LANG_D101;
 
     /**
      * 言語の基底のトランスパイラが、どの言語でも満たす約束の置き場は、語彙のプラグイン language が配る、名前空間 language.contracts の分類
-     * Base。語彙の約束（<語彙>.contracts。main/D293）と同じ仕組みで、満たす者のプロジェクトが、テストを結ぶ。language は、デコレータを持たず、
+     * Base。語彙の約束（<語彙>.contracts。MAIN_D293）と同じ仕組みで、満たす者のプロジェクトが、テストを結ぶ。language は、デコレータを持たず、
      * 約束だけを配る。Base が持つのは、値の JSON の形（Base.JSON）と、union の JSON の形と、読むときのアームの決め方（Base.UnionJSON）。語彙
      * http の約束の、対応するケース（Wire.ValueJSON、Wire.Union）は、Base を名指しし、HTTP が足す分（読めない本文は body: invalid JSON、
      * 通信に出せない union は HTTP-5）だけを持つ。
      *
-     * この決定が一部を直す、ほかの持ち主の決定: go/D64
+     * この決定が一部を直す、ほかの持ち主の決定: GO_D64
      *
      * @adr.context 言語に依らない約束の置き場は、語彙にはあった（http.contracts など）が、基底には、なかった。基底が満たすことは、
      * その基底の仕様（Go は plugins/go/spec/go.hozo）にしか書けず、別の言語の基底に、同じことを求める場所が、なかった。値の JSON の形と、union
-     * の読み方は、語彙 http の約束（Wire.ValueJSON、Wire.Union）にあった。値を JSON で読み書きできることは、基底が ir を出す道具になる（language/D101、
-     * go/D64）と、どの言語の基底にも求めること。
-     * @adr.consequence Go で Base を満たすのは、JSON の読み書きを出す者: 基底 go（go/D64）。基底が出すようになるまでの間は、go-http で、
+     * の読み方は、語彙 http の約束（Wire.ValueJSON、Wire.Union）にあった。値を JSON で読み書きできることは、基底が ir を出す道具になる（LANG_D101、
+     * GO_D64）と、どの言語の基底にも求めること。
+     * @adr.consequence Go で Base を満たすのは、JSON の読み書きを出す者: 基底 go（GO_D64）。基底が出すようになるまでの間は、go-http で、
      * そのテストを、Base に結ぶ。文書に散っている、基底に共通の約束（main/docs/config.md「基底と相乗り」など）を Base に寄せるのは、別の作業。
      * @adr.alternative 基底が満たす約束を、Go の基底の仕様（plugins/go/spec/go.hozo）にだけ書く: 二つ目の言語の基底を作るまで、困らない。
      *   ただし、IR の JSON を読み書きできることは、Go だけの決まりではない
      * @adr.alternative 語彙 json を作り、値の JSON の形だけを、そこに置く: JSON の一件のための置き場になり、基底が満たす、ほかの約束の行き先が、
      *   ない
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.accepted
-    D102;
+    LANG_D102;
 
     /**
      * IR と、プラグインとのやり取りの形の、仕様の置き場は、語彙のプラグイン language（plugins/language/spec/ir.hozo の名前空間 language.ir、
      * plugin.hozo の名前空間 language.plugin）。本体（hozoc）は、language を引用して、自分を実装する。
      *
-     * この決定は、Go の型を出す者を、本体のプロジェクト（language を語彙として読む）とした。後に、repo/D120 が、language
+     * この決定は、Go の型を出す者を、本体のプロジェクト（language を語彙として読む）とした。後に、REPO_D120 が、language
      * 自身のプロジェクトが出す形に直す。
      *
-     * @adr.context IR と、やり取りの形の仕様は、本体の仕様（名前空間 hozo.ir、hozo.plugin）にあった（language/D101）。その仕様が言うのは、
+     * @adr.context IR と、やり取りの形の仕様は、本体の仕様（名前空間 hozo.ir、hozo.plugin）にあった（LANG_D101）。その仕様が言うのは、
      * プラグインに渡す口の設計。プラグインを呼ぶ側（hozoc）と、プラグイン自体は、どちらも、その口の形を知らなければならない。口の形を、
      * 呼ぶ側の持ち物にすると、プラグインは、呼ぶ側の中を見ることになる。口を、両方が引用する一つの置き場に出せば、どちらも、相手の中を見ない。
      * @adr.consequence 名前空間は language.ir と language.plugin（語彙の名前空間は、閉じているので、本体の名前空間 hozo の下には、置けない）。
      * 語彙のファイルは、ほかのプロジェクトも読むので、本体の仕様だけにある名前（決定の記録の印 adr.decided、診断を指す prd.ref）は、使わない。
-     * この決定の時点では、仕様は、手で書いた Go の型の写し: 持ち主になるのは、ここから生成するようになったとき（language/D78、language/D100）。language は、
-     * 言語の基底への約束（language/D102）に加えて、相乗りのトランスパイラと、語彙のプラグインも受け取る形を、持つことになる。
+     * この決定の時点では、仕様は、手で書いた Go の型の写し: 持ち主になるのは、ここから生成するようになったとき（LANG_D78、LANG_D100）。language は、
+     * 言語の基底への約束（LANG_D102）に加えて、相乗りのトランスパイラと、語彙のプラグインも受け取る形を、持つことになる。
      * @adr.alternative IR と、やり取りの形の仕様を、本体の仕様（main/spec/）に置き、プラグインのプロジェクトへ配る口を、後で作る:
      *   口の形の置き場が、呼ぶ側（本体）の中に残る
      * @adr.alternative IR を配るためだけの、別の語彙のプラグインを作る: 口の設計の置き場が、language と、二つに分かれる
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.amends(Decision100.D101)
+    @adr.amends(Decision100.LANG_D101)
     @adr.accepted
-    D103;
+    LANG_D103;
 
     /**
      * IR の CaseSet（遷移の前後のケースの集まり。TransitionTarget の from と to）の JSON は、印 kind で見分けるオブジェクト:
      * どのケースでも（any）は { "kind": "any" }、ケース名の列は { "kind": "cases", "cases": [...] }。この形の IR の版は、0.30。
      *
      * @adr.context IR の版 0.29 までは、CaseSet の JSON は、文字列 "any" か、文字列の配列だった。IR の union のうち、これだけが、印 kind
-     * を持つオブジェクトでなかった。言語の基底への約束（language.contracts.Base.UnionJSON、go/D64）は、union のアームを、
-     * オブジェクトの項目で見分けるので、配列のアームを、読めない。ir の Go の型を、基底 go の出力にする（language/D101）には、IR のすべての union が、
+     * を持つオブジェクトでなかった。言語の基底への約束（language.contracts.Base.UnionJSON、GO_D64）は、union のアームを、
+     * オブジェクトの項目で見分けるので、配列のアームを、読めない。ir の Go の型を、基底 go の出力にする（LANG_D101）には、IR のすべての union が、
      * 約束の決まりで読める必要がある。
      * @adr.consequence IR の union は、すべて、同じ見分け方になり、ir は、手で書いた JSON の読み書きを、一つも持たずに済む。壊す変更: 0.29
      * までのプラグインは、from と to を読めない（版は、ぴったり合わせるので、古いプラグインは、MAN-2 で断られる）。
      * @adr.alternative 言語の基底への約束（Base.UnionJSON）を広げて、オブジェクトでないアーム（配列、文字列）も許す:
      *   すべての言語の基底が持つ決まりが、この一つの型のために増える
      * @adr.alternative CaseSet の JSON は、文字列か配列の形にし、ir が、この型だけ、手で書いた読み書きを持つ: ir は基底 go
-     *   の出力そのもの（language/D101）、に、例外が一つ残る
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     *   の出力そのもの（LANG_D101）、に、例外が一つ残る
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.amends(Decision100.D101)
+    @adr.amends(Decision100.LANG_D101)
     @adr.accepted
-    D104;
+    LANG_D104;
 
     /**
      * IR の Program は、宣言（union Decl のアーム: model、op など）を、値で持つ。ポインタでは、持たない。取り出した宣言は、写しで、
      * 書き換えても、Program には反映しない: 反映するには、Program に戻す（Go では ir の Replace）。
      *
-     * @adr.context ir の Go の型を、基底 go の出力にする（language/D101）と、union のアームは、値になる（基底の出力の形）。手で書いていた ir は、宣言を、
+     * @adr.context ir の Go の型を、基底 go の出力にする（LANG_D101）と、union のアームは、値になる（基底の出力の形）。手で書いていた ir は、宣言を、
      * ポインタで持ち、本体は、作った後の宣言に、計算結果（op の Signature など）を、ポインタを通して書き込んでいた。Go では、ポインタも、union
      * のインターフェースを満たすので、ポインタを入れても、コンパイルは通る。
      * @adr.consequence 「宣言は、どう持つか」に、仕様から見えない決まりが、残らない。本体（検査）は、op ごとに一つの写しを持ち、
@@ -126,11 +126,11 @@ namespace hozo.decisions {
      * @adr.alternative 生成した型を使うが、Program の宣言の列には、ポインタを入れる: 直す所は少ないが、「宣言は、ポインタで入れる」が、
      *   仕様にもコンパイラにも現れない、手書きの約束として残り、JSON を読んだ後に、値をポインタへ直す処理が、ir に要る
      * @adr.alternative ir は、手で書いた型を使い続け、生成した型は、JSON の読み書きにだけ使う: 同じ形の型が、二組になり、間の変換を、手で持つ
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.amends(Decision100.D101)
+    @adr.amends(Decision100.LANG_D101)
     @adr.accepted
-    D105;
+    LANG_D105;
 
     /**
      * ir パッケージ（Go）は、仕様から生成した型（types.go）と、手で書いた補助から成る。手で書くのは、次の三つだけで、型と、JSON の形は、
@@ -149,11 +149,11 @@ namespace hozo.decisions {
      *   読みにくくなる
      * @adr.alternative 基底 go が、値の名前と文字列も出す: 基底の出力の形（すべての利用者の、生成物）を変える。要るかどうかは、
      *   ほかの利用者を見てから、決める
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.amends(Decision100.D101)
+    @adr.amends(Decision100.LANG_D101)
     @adr.accepted
-    D106;
+    LANG_D106;
 
     /**
      * IR の仕様（language.ir）の、二つの書き方: (1) 宣言の model（Model、Op など）は、共通の項目（name、description、decorators、span）を、
@@ -168,11 +168,11 @@ namespace hozo.decisions {
      * @adr.alternative 共通の項目を、継承（extends DeclBase）で書き、JSON の項目の順が変わるのを受け入れる: JSON の意味は同じだが、
      *   ゴールデンの差分が、形の変更と区別できない
      * @adr.alternative View を、仕様に書かず、手で書いた Go の型にする: View の JSON の読み書きを、ir が、手で持つことになる
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.amends(Decision100.D101)
+    @adr.amends(Decision100.LANG_D101)
     @adr.accepted
-    D107;
+    LANG_D107;
 
     /**
      * プラグインとのやり取りの、Go の型と口は、仕様（language.plugin）から、基底 go で出す。Go の SDK は、二つの層から成る: (1)
@@ -188,17 +188,17 @@ namespace hozo.decisions {
      * （plugins/language/docs/plugin-protocol.md「起動」）は、SDK の一か所に残る。SDK が、やり取りの形と食い違えば、コンパイルで分かる（Run が、
      * Leaves を満たす）。型は、基底の出力の形: 診断の at は、省略可能な項目なので、ポインタ（値どうしの == は、番地の比べになるので、
      * 同じ診断かは、DiagnosticKey で比べる）。空の at は、JSON に出ない（手で書いた型は "at": "" と書いていた。文書は、省けると言っていた）。
-     * 診断の severity は、項目にない（文書は「見ない」と言い、仕様には、なかった）。パッケージの置き場は、repo/D120 が決める。
+     * 診断の severity は、項目にない（文書は「見ない」と言い、仕様には、なかった）。パッケージの置き場は、REPO_D120 が決める。
      * @adr.alternative プラグインが、生成した口 Leaves を、直に書く: 手書きの口は、要らないが、出力を回す処理と、Spec と OutputView
      *   を合わせる処理を、すべてのプラグインが持つ
      * @adr.alternative 仕様から、頼みごと（op）を外して、型だけを出す: 生成物は単純になるが、頼みごとが四つあることが、仕様から、なくなる
      * @adr.alternative 型の名前を、手で書いていた SDK の名前（要求の全体が EmitBatch、一回分の頼みが EmitRequest）に合わせて、仕様の model
      *   の名前の方を変える: プラグインのコードは変わらないが、仕様の名前が、文書（plugin-protocol.md）の言い方（emit の要求、emit の応答）から、
      *   ずれる
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.amends(Decision100.D103)
+    @adr.amends(Decision100.LANG_D103)
     @adr.accepted
-    D108;
+    LANG_D108;
   }
 }

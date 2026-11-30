@@ -4,7 +4,7 @@
 // 値一つを制約で確かめる関数（CheckLiteral。同「値一つを確かめる」）も、ここに置く。読むのは、仕様だけ: 単位にも、言語にも、依らない。
 //
 // 語彙のプラグイン valid（plugins/valid）は、ここの診断を、そのまま返す。制約を読むプラグイン（plugins/go-valid、plugins/go-cli、
-// 語彙のプラグイン http の plugins/http/httpvocab）は、同じ読み解きの結果を使う（決定 language/D66: 同じ読み解きを、
+// 語彙のプラグイン http の plugins/http/httpvocab）は、同じ読み解きの結果を使う（決定 LANG_D66: 同じ読み解きを、
 // 語彙のプラグインと、言語のプラグインで、分け合うのは、ライブラリで行う）。
 package validvocab
 

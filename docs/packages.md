@@ -71,13 +71,13 @@ tests/samples/<名前>/  サンプル（仕様と、手で書いた完成した�
 docs/                  設計文書のうち、どれか一つの持ち物でないもの。ほかは、持ち主の docs/（main/docs/、plugins/<name>/docs/、editors/vscode/docs/。docs/README.md「文書の置き場」）
 ```
 
-- **仕様を持つ Hozo のプロジェクト（`main` と、トランスパイラのプラグイン）は、仕様を、そのプロジェクトの `spec/` の下に置く**（決定 repo/D117）。その `hozo.toml` の `sources` は、`spec/**/*.hozo` 一つ。決定の記録は、持ち主ごとのプロジェクトの `spec/decisions/`（`spec/decisions/README.md`「持ち主と置き場」）。仕様を持たない持ち主（リポジトリのルート、`ide/`、`editors/vscode/`、語彙のプラグイン http、db、valid、design、browser）には、決定を読むだけのプロジェクト（単位のない `hozo.toml`。`sources` は `spec/decisions/**/*.hozo`）がある。語彙のプラグイン language のプロジェクトは、単位を持つが、仕様のファイルを語彙として読むので、`sources` が読むのは、決定だけ（`plugins/language/hozo.toml`）。トランスパイラを提供するプラグインの語彙のファイル（マニフェストの `vocabulary` が名指しする。`plugins/go-cli/cli.hozo`）は、そのプラグインのプロジェクトの仕様ではないので、`spec/` の外に置く。語彙のプラグイン（プロジェクトがあっても、決定を読むためだけのもので、語彙のファイルは、`sources` では読まない）の語彙のファイルは、`spec/` に置く（`plugins/http/spec/http.hozo` など）。
+- **仕様を持つ Hozo のプロジェクト（`main` と、トランスパイラのプラグイン）は、仕様を、そのプロジェクトの `spec/` の下に置く**（決定 REPO_D117）。その `hozo.toml` の `sources` は、`spec/**/*.hozo` 一つ。決定の記録は、持ち主ごとのプロジェクトの `spec/decisions/`（`spec/decisions/README.md`「持ち主と置き場」）。仕様を持たない持ち主（リポジトリのルート、`ide/`、`editors/vscode/`、語彙のプラグイン http、db、valid、design、browser）には、決定を読むだけのプロジェクト（単位のない `hozo.toml`。`sources` は `spec/decisions/**/*.hozo`）がある。語彙のプラグイン language のプロジェクトは、単位を持つが、仕様のファイルを語彙として読むので、`sources` が読むのは、決定だけ（`plugins/language/hozo.toml`）。トランスパイラを提供するプラグインの語彙のファイル（マニフェストの `vocabulary` が名指しする。`plugins/go-cli/cli.hozo`）は、そのプラグインのプロジェクトの仕様ではないので、`spec/` の外に置く。語彙のプラグイン（プロジェクトがあっても、決定を読むためだけのもので、語彙のファイルは、`sources` では読まない）の語彙のファイルは、`spec/` に置く（`plugins/http/spec/http.hozo` など）。
 
-この節の細部は、決定 main/D263、main/D271、repo/D117 が決めた。
+この節の細部は、決定 MAIN_D263、MAIN_D271、REPO_D117 が決めた。
 
 ## モジュール
 
-リポジトリのルートは、Go のモジュールではない（`go.mod` を持たない）。Go のモジュールは、下の表の、それぞれのディレクトリ（決定 repo/D121）。`go build ./...` などは、モジュールのディレクトリで走らせる。全部を回すのは `make build` / `make vet` / `make test`（`Makefile` の `MODULES`。全部が並んでいることを `tests/deps_test.go` が確かめる）。
+リポジトリのルートは、Go のモジュールではない（`go.mod` を持たない）。Go のモジュールは、下の表の、それぞれのディレクトリ（決定 REPO_D121）。`go build ./...` などは、モジュールのディレクトリで走らせる。全部を回すのは `make build` / `make vet` / `make test`（`Makefile` の `MODULES`。全部が並んでいることを `tests/deps_test.go` が確かめる）。
 
 | ディレクトリ | module | 中身 |
 |---|---|---|
@@ -180,9 +180,9 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/language/go/plugin` | `plugins/language/go/plugin/types` |
 
 - **本体の中（`main/internal/`）は、`main/` の下からだけ使う。** Go が確かめる（`internal` の仕組み）。例外は、ない（外へ出す `main/hozotest` は、`main/` の下）: リポジトリのルートの `tests` は、別のモジュールで、本体を使うときは、`hozoc` の実行ファイルを通し、段取りだけを `main/hozotest` から得る（`docs/testing.md`「テストの置き場」）。
-- **プラグインが外へ出すパッケージは、`plugins/<名前>/` の下の、`internal/` の外に置いたもの**（決定 repo/D120）。`internal/` の下は、Go が、外から見えなくする。今、外へ出しているのは、上の「ディレクトリ」が「外へ出す」と書いたパッケージ: `plugins/language/go/` の下（`ir`、`plugin`、`sdk`、`languagevocab`）、`plugins/go/golang`、`plugins/go/runtime`、`plugins/go-valid/govalid`、`plugins/http/httpvocab`、`plugins/valid/validvocab`、`plugins/db/dbvocab`。
+- **プラグインが外へ出すパッケージは、`plugins/<名前>/` の下の、`internal/` の外に置いたもの**（決定 REPO_D120）。`internal/` の下は、Go が、外から見えなくする。今、外へ出しているのは、上の「ディレクトリ」が「外へ出す」と書いたパッケージ: `plugins/language/go/` の下（`ir`、`plugin`、`sdk`、`languagevocab`）、`plugins/go/golang`、`plugins/go/runtime`、`plugins/go-valid/govalid`、`plugins/http/httpvocab`、`plugins/valid/validvocab`、`plugins/db/dbvocab`。
 - **プラグインが、別のプラグインの、外へ出したパッケージを import してよいのは、マニフェストの `requires` に、そのプラグインを書いたとき**。相乗りが基底やほかの相乗りの形を知るのは、これを通してだけ（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。`requires` に書かずに見てよいのは、二つ: `plugins/language/go/` の下（`language` は、口の持ち主）と、`plugins/go/runtime`（基底 `go` が出した Go のコードが使うライブラリ）。テスト用のプラグインも同じ。今の例外（`requires` に書かずに見ている所）は、`docs/open.md` の「依存の向き」の行。
-- **プラグインも、プラグインが外へ出すパッケージも、本体（`main/`）を import しない。例外は、一つ: テストのファイルは、テストの補助 `main/hozotest` を import してよい**（決定 repo/D122。`docs/testing.md`「プラグインの統合テスト」）。そのために、プラグインの `go.mod` は、本体を `require` する（プラグインのビルドには、入らない）。`plugins/language` と `plugins/go/runtime` は、できない: 本体が、この二つを `require` するので、輪になる。
+- **プラグインも、プラグインが外へ出すパッケージも、本体（`main/`）を import しない。例外は、一つ: テストのファイルは、テストの補助 `main/hozotest` を import してよい**（決定 REPO_D122。`docs/testing.md`「プラグインの統合テスト」）。そのために、プラグインの `go.mod` は、本体を `require` する（プラグインのビルドには、入らない）。`plugins/language` と `plugins/go/runtime` は、できない: 本体が、この二つを `require` するので、輪になる。
 - **hozoc 本体（`main/cmd/hozoc` と `main/internal/` のパッケージ。生成物 `main/internal/gen/` を除く）は、特定の言語の出力のコードを持たない。** `plugins/` の下で、本体が import してよいのは、`plugins/language/go/` の下（口の形と、その Go の型）だけ: `plugins/go/golang`、`plugins/go-valid/govalid` など、ほかは import しない（言語を知るのはプラグインだけ。`plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。語彙ごとの決まりも、持たない: `plugins/http/httpvocab`、`plugins/valid/validvocab` を import しない（語彙の決まりを知るのは、語彙のプラグインと、その語彙を出すトランスパイラだけ。同「語彙のプラグイン」）。`plugins/go/runtime` を import するのは、生成物だけ。
 - 解析（`main/internal/project`）は、プラグインの `emit` を起動しない。応答のファイルを集めて書き出すのは `main/internal/app`。言語サーバーは `main/internal/project` までで、プラグインの起動（`emit`）を行わない。
 - `main/internal/sema` は設定（`main/internal/config`）に依存しない。設定に関わる検査は `main/internal/config`、`main/internal/check`、`main/internal/project` が行う（「`main/internal/config`」）。
@@ -190,25 +190,25 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 - 外部のモジュールは、二つ: `github.com/BurntSushi/toml`（`main/internal/config` と `main/internal/plugin` が使う）と、WASM の実行環境 `github.com/tetratelabs/wazero`（`main/internal/plugin` だけが使う。それが要る `golang.org/x/sys` が、間接に入る。`plugins/language/docs/plugin-protocol.md`「起動」）。依存を最小にするため、言語サーバーの JSON-RPC も自前で書く。
 - `tests/samples/` のサンプルは、このリポジトリの外のモジュール（自分の `go.mod`。module は `example.com/...`）なので、この表にも上の規則にも入らない。サンプルだけが使う依存は、サンプルの `go.mod` に置く（`tests/samples/README.md`「置き方」）。サンプルが自分で持つプラグインも、上の、プラグインの二つの規則（外へ出すパッケージと、`requires`）に従う。
 
-この節の細部は、決定 language/D87、main/D259 が決めた。
+この節の細部は、決定 LANG_D87、MAIN_D259 が決めた。
 
 ## パッケージ
 
-**プラグインが外へ出すパッケージは、見本の SDK で、形は、約束しない**（決定 language/D76）: プラグインを書く人に約束するのは、やり取り（`plugins/language/docs/plugin-protocol.md`）と、IR の JSON Schema（`plugins/language/schema/ir.schema.json`。版の持ち主は `plugins/language/docs/ir.md`「版」）。下の「（外へ出す）」は、プラグインのディレクトリの、`internal/` の外にあって、ほかのプラグインと本体から import できる（「依存の向き」）、という意味で、名前や引数を変えない、という約束ではない。
+**プラグインが外へ出すパッケージは、見本の SDK で、形は、約束しない**（決定 LANG_D76）: プラグインを書く人に約束するのは、やり取り（`plugins/language/docs/plugin-protocol.md`）と、IR の JSON Schema（`plugins/language/schema/ir.schema.json`。版の持ち主は `plugins/language/docs/ir.md`「版」）。下の「（外へ出す）」は、プラグインのディレクトリの、`internal/` の外にあって、ほかのプラグインと本体から import できる（「依存の向き」）、という意味で、名前や引数を変えない、という約束ではない。
 
 ### `plugins/language/go/ir`（外へ出す）
 
-IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` から、基底 `go` が出したもの**（プロジェクト `plugins/language/hozo.toml` の単位。決定 language/D101、repo/D120）で、手では書かない。形は、基底の出力の形（`plugins/go/spec/go.hozo` の `Requirement.Types`）:
+IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` から、基底 `go` が出したもの**（プロジェクト `plugins/language/hozo.toml` の単位。決定 LANG_D101、REPO_D120）で、手では書かない。形は、基底の出力の形（`plugins/go/spec/go.hozo` の `Requirement.Types`）:
 
 - union（`Type`、`Decl`、`Statement` など）は、インターフェースで、アームは、値（`CoreType`、`Op`。ポインタではない）。JSON の印（`kind`）は、Go の項目を持たない。
 - 決まった値の集まり（`CoreName`、`Operation` など）も、union: 値は、アームの型の値（`CoreNameString{}`）。
 - 省略可能な項目は、ポインタ（`*string`、`*Doc`）。整数は `int64`。
 
-同じパッケージの、ほかのファイルは、手で書いた補助（決定 language/D106）: 下の関数と、決まった値の名前（`values.go`: `ir.CoreString`、`ir.OpPost` など。値の文字列 `String()` も）。
+同じパッケージの、ほかのファイルは、手で書いた補助（決定 LANG_D106）: 下の関数と、決まった値の名前（`values.go`: `ir.CoreString`、`ir.OpPost` など。値の文字列 `String()` も）。
 
 **JSON は、`ir.Marshal` と `ir.Unmarshal` で読み書きする**（`encoding/json` に、IR の型を、直に渡さない: 印 `kind` と、決まった値が、出ない）。中身は、パッケージ `runtime` の読み書き（`plugins/go/spec/go.hozo` の `Requirement.JSONTables`）。
 
-**宣言は、値**（決定 language/D105）: `Lookup` や `Decls` から取り出した宣言は、写しで、書き換えても、`Program` には反映しない。反映するには、`Replace` で戻す。型で取り出すときは、`ir.As[ir.Op](d)`（写しへのポインタ）か、`d.(ir.Op)`。`d.(*ir.Op)` は、決して当たらない（コンパイルは通る）ので、書かない: `tests/irdecl_test.go` が、確かめる。
+**宣言は、値**（決定 LANG_D105）: `Lookup` や `Decls` から取り出した宣言は、写しで、書き換えても、`Program` には反映しない。反映するには、`Replace` で戻す。型で取り出すときは、`ir.As[ir.Op](d)`（写しへのポインタ）か、`d.(ir.Op)`。`d.(*ir.Op)` は、決して当たらない（コンパイルは通る）ので、書かない: `tests/irdecl_test.go` が、確かめる。
 
 ```go
 func Marshal(v any) ([]byte, error)                // IR の値を、plugins/language/docs/ir.md「JSON」の形の JSON にする
@@ -245,11 +245,11 @@ func NamedEffects(fqns ...string) []EffectRef      // effect の宣言の FQN �
 
 `ReadRef` と `EffectRef`（`plugins/language/docs/ir.md`「op」）は、具体型が値型（`NamedRead`、`DirectRead`、`NamedEffect`、`DirectEffect`）の interface で、`==` で比べられ、写像のキーにできる。`Callee`（同「配線」）も同じ形で、具体型は `OpCallee`、`ReadCallee`、`EffectCallee`。`String()` は表示のための文字列: 名前で書いた要素は宣言の FQN、直に書いた要素は `<状態の FQN>`（読む方）か `<状態の FQN>.<操作>`（効果）。
 
-TS の SDK は、ない（決定 repo/D48 で、外した）。
+TS の SDK は、ない（決定 REPO_D48 で、外した）。
 
 ### `plugins/language/go/plugin` と `plugins/language/go/sdk`（外へ出す）
 
-プラグインの SDK。二つの層から成る（決定 language/D108）。
+プラグインの SDK。二つの層から成る（決定 LANG_D108）。
 
 - **やり取りの形**（生成物）: 要求と応答の型（`types/`。`plugin.EmitRequest` などの名前でも使える）と、頼みごとの口 `Leaves`（`ops.go`）、そのテストの入れ物（`plugintest/`）。仕様 `plugins/language/spec/plugin.hozo`（名前空間 `language.plugin`）から、基底 `go` が出す（プロジェクト `plugins/language/hozo.toml` の単位）。置き場は `go/plugin/`（パッケージ `plugin`）。JSON の形は `plugins/language/docs/plugin-protocol.md`「要求と応答」。頼みごと一つが、要求の全体を受けて、応答の全体を返す。
 - **プラグインが書く口**（手書き。`go/sdk/`、パッケージ `sdk`）: `Handler`、`Reader`、`Run`。`Run` が、やり取りの口（`Leaves`）を満たして、`emit` の要求を、出力ごと、トランスパイラごとにばらし、`Handler` を呼ぶ。
@@ -488,7 +488,7 @@ func (p *CoverProfile) Lines(name string) (lines [][2]int, measured bool)   // <
 - 継ぎ目を宣言した相乗りは、`ShapeOf(view).Seams` のうち `Transpiler` が自分の名前のものについて、メソッドを出す。基底も同じ値から `Seams` を出すので、二つは合う。
 - 状態の単位を満たす型を出す相乗り（`go-sqlite`）は、`ShapeOf(view).States` の `Builtins`、`Reads`、`Effects` から、単位のメソッドの並びを、`ReadSignature`、`EffectSignature`、`BuiltinSignature` から、その形を求める。メソッドの名前は、`read` と効果が `MethodName(<FQN>)`、形で決まる命令が `BuiltinMethod(<操作>)`。N の `read` と効果は、どれも、ちょうど一つの単位の `Reads` / `Effects` にある（`read` は `Read.state` の単位、効果は宛先の単位。`plugins/go/spec/go.hozo` の `Requirement.Ports` の「状態の単位」の「効果の宛先の単位」）ので、ある `read` か効果がどの単位のメソッドかは、`States` を走査して求める。`Reads` と `Effects` は、単位の対象（`in`）によらず、配線が呼んでいるかにもよらない。`Builtins` だけが、単位の対象の配線が直に呼ぶ操作で決まる。
 - op のメソッドは、どれも、最初に `ctx` を取り、最後に `error` を返す（`plugins/go/spec/go.hozo` の `Requirement.OpShape`）。op を呼ぶ相乗りは、op ごとに確かめずに、`ctx` を渡し、`error` を受ける。これまでの `OpShape.Ctx` / `OpShape.Err`（op ごとに、取るか、返すか）は、いつも真なので、なくした。
-- op の置き場（`OpShape.Place`）は三つだけで、状態の単位に op のメソッドはない: `Shape.Leaves` は、置き場が `Leaf` の op のすべて。これまでの、状態の単位の `Queries` / `Commands`、`Shape.Shared`（`SharedState`）、`OpShape.Unit`、置き場 `StateCommand` / `SharedCommand` / `StateQuery` / `SharedQuery`、`PublicShared` は、なくした（決定 go/D21）。
+- op の置き場（`OpShape.Place`）は三つだけで、状態の単位に op のメソッドはない: `Shape.Leaves` は、置き場が `Leaf` の op のすべて。これまでの、状態の単位の `Queries` / `Commands`、`Shape.Shared`（`SharedState`）、`OpShape.Unit`、置き場 `StateCommand` / `SharedCommand` / `StateQuery` / `SharedQuery`、`PublicShared` は、なくした（決定 GO_D21）。
 - 例外の値を作るか読む相乗り（`go-http`、`go-cli`、サンプルの `go-ratelimit`）は、例外の構造体のフィールドを、`Exception.params` の順に、`FieldName(<引数名>)` で求める（型は `GoType(<引数の型>)`、タグは `json:"<引数名>"`、省略可能なら `,omitempty`）。引数のない例外は `struct{}`。値を一つに包むフィールド `Value` は、もうない。
 - これまでの `Resolver`（複製した型をローカルにする判断）はなくした。別の名前空間の型は、いつも置き場の入口のパッケージ。
 - 当たる名前（GO-2）と import の循環（GO-3）を見つけるのは基底のプラグイン（`plugins/go/internal/gobase`）で、このパッケージは、当たらない前提で名前を返す。
@@ -498,7 +498,7 @@ func (p *CoverProfile) Lines(name string) (lines [][2]int, measured bool)   // <
 
 ### `plugins/http/httpvocab`（外へ出す）
 
-`plugins/http/docs/plugin-http.md`「対象」「診断」と、`plugins/language/spec/language.hozo` の `Base.UnionJSON` の写し: 語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 language/D66）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`plugins/http/docs/plugin-http.md`「対象」「診断」と、`plugins/language/spec/language.hozo` の `Base.UnionJSON` の写し: 語彙 `http` の、言語に依らない読み解き。語彙のプラグイン `http`（`plugins/http`）と、`http` の語彙をある言語に出すトランスパイラ（`go-http`）が共有する（決定 LANG_D66）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "http"                               // この語彙の名前空間
@@ -527,7 +527,7 @@ type ExceptionStatus struct { Exception *ir.Exception; Code int64 }
 
 ### `plugins/valid/validvocab`（外へ出す）
 
-`plugins/valid/docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.Formats`、`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」「診断」の写し: 語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugins/http/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 language/D66）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`plugins/valid/docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.Formats`、`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」「診断」の写し: 語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugins/http/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 LANG_D66）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "valid"                              // この語彙の名前空間
@@ -552,7 +552,7 @@ func CheckLiteral(p *ir.Program, field *ir.Field, lit ir.Literal) []Mismatch   /
 
 ### `plugins/db/dbvocab`（外へ出す）
 
-`plugins/db/docs/plugin-db.md`「対象」「表」「キーと参照」「read」「効果」「列と引数の型」「診断」の写し: 語彙 `db` の、言語にも保存先にも依らない読み解き。語彙のプラグイン `db`（`plugins/db`）と、`db` の語彙を出すプラグイン（`go-sqlite`）が共有する（決定 language/D66）。読むのは `ir.Program` だけで、単位にも、言語にも、保存先にも、依らない。
+`plugins/db/docs/plugin-db.md`「対象」「表」「キーと参照」「read」「効果」「列と引数の型」「診断」の写し: 語彙 `db` の、言語にも保存先にも依らない読み解き。語彙のプラグイン `db`（`plugins/db`）と、`db` の語彙を出すプラグイン（`go-sqlite`）が共有する（決定 LANG_D66）。読むのは `ir.Program` だけで、単位にも、言語にも、保存先にも、依らない。
 
 ```go
 const Namespace = "db"                                 // この語彙の名前空間
@@ -630,7 +630,7 @@ func RegisterJSONScalar(scalar, base reflect.Type)
 
 ### `main/hozotest`（外へ出す）
 
-プラグインの統合テストの補助（決定 repo/D122。使い方は `docs/testing.md`「プラグインの統合テスト」）。小さなプロジェクトを、hozoc と同じに解析して、hozoc がプラグインに渡すのと同じ入力を返す。プラグインは、起動しない。本体が外へ出す、ただ一つのパッケージで、import してよいのは、テストのファイルだけ（「依存の向き」）。
+プラグインの統合テストの補助（決定 REPO_D122。使い方は `docs/testing.md`「プラグインの統合テスト」）。小さなプロジェクトを、hozoc と同じに解析して、hozoc がプラグインに渡すのと同じ入力を返す。プラグインは、起動しない。本体が外へ出す、ただ一つのパッケージで、import してよいのは、テストのファイルだけ（「依存の向き」）。
 
 ```go
 type Options struct {
@@ -648,7 +648,7 @@ func Spec(t testing.TB, dir string, opts Options) *ir.Spec
 - プラグインを探すのは、プロジェクトの `plugin_dirs` と、`PluginDirs` だけ。ホームと、環境変数は、見ない（`docs/testing.md`「環境からの独立」）。
 - 形は、約束しない（上の、外へ出すパッケージの決まりと同じ）。
 
-リポジトリのルートの `tests/`（本体と、全部のプラグインを通すテスト。`docs/testing.md`「テストの置き場」）のための、段取りの口も持つ（決定 repo/D123）。どれも、読むだけか、置くだけ。`hozoc` を走らせる口は、置かない（そのテストは、実行ファイルで走らせる）。
+リポジトリのルートの `tests/`（本体と、全部のプラグインを通すテスト。`docs/testing.md`「テストの置き場」）のための、段取りの口も持つ（決定 REPO_D123）。どれも、読むだけか、置くだけ。`hozoc` を走らせる口は、置かない（そのテストは、実行ファイルで走らせる）。
 
 ```go
 // 設定（hozo.toml）を、今の hozoc と同じ読み方で読む。problems が空でなければ、今の hozoc は、まだ読めない
@@ -787,7 +787,7 @@ func Under(a, dir string) bool                              // 相対パス a �
 
 ### `main/internal/vocab`
 
-`main/docs/vocab.md`「読み込み」。プラグインの語彙を、`PluginFiles(plugin, dir, rels)` / `AddPluginTo` で読む。パスは `hozo:plugin/<プラグイン名>/<相対パス>`。hozoc が同梱する語彙は、ない（決定 main/D294）。テストの補助は `main/internal/vocab/vocabtest`。
+`main/docs/vocab.md`「読み込み」。プラグインの語彙を、`PluginFiles(plugin, dir, rels)` / `AddPluginTo` で読む。パスは `hozo:plugin/<プラグイン名>/<相対パス>`。hozoc が同梱する語彙は、ない（決定 MAIN_D294）。テストの補助は `main/internal/vocab/vocabtest`。
 
 ### `main/internal/plugin`
 
@@ -889,17 +889,17 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 
 | 元 | 生成物 | 道具 |
 |---|---|---|
-| `plugins/language/spec/ir.hozo` の `language.ir`（IR の構造。プロジェクト `plugins/language/hozo.toml` の単位。決定 language/D101、repo/D120） | `plugins/language/go/ir/types.go`、`plugins/language/go/ir/doc.go`（と、置き場の一覧 `plugins/language/go/ir/.hozoc-outputs.json`）。`ir/` の、ほかのファイルは、手で書いたもの | `tools/selfgen`（`make generate`。下の「自己生成の手順」） |
-| `plugins/language/spec/plugin.hozo` の `language.plugin`（プラグインとのやり取りの形。同じプロジェクトの単位。決定 language/D108、repo/D120） | `plugins/language/go/plugin/types/**`、`plugins/language/go/plugin/types.go`、`plugins/language/go/plugin/ops.go`、`plugins/language/go/plugin/doc.go`、`plugins/language/go/plugin/plugintest/**`（と、置き場の一覧 `plugins/language/go/plugin/.hozoc-outputs.json`）。`plugin/` の、ほかのファイルと、その下のパッケージ（`golang/` など）は、手で書いたもの | 同じ |
+| `plugins/language/spec/ir.hozo` の `language.ir`（IR の構造。プロジェクト `plugins/language/hozo.toml` の単位。決定 LANG_D101、REPO_D120） | `plugins/language/go/ir/types.go`、`plugins/language/go/ir/doc.go`（と、置き場の一覧 `plugins/language/go/ir/.hozoc-outputs.json`）。`ir/` の、ほかのファイルは、手で書いたもの | `tools/selfgen`（`make generate`。下の「自己生成の手順」） |
+| `plugins/language/spec/plugin.hozo` の `language.plugin`（プラグインとのやり取りの形。同じプロジェクトの単位。決定 LANG_D108、REPO_D120） | `plugins/language/go/plugin/types/**`、`plugins/language/go/plugin/types.go`、`plugins/language/go/plugin/ops.go`、`plugins/language/go/plugin/doc.go`、`plugins/language/go/plugin/plugintest/**`（と、置き場の一覧 `plugins/language/go/plugin/.hozoc-outputs.json`）。`plugin/` の、ほかのファイルと、その下のパッケージ（`golang/` など）は、手で書いたもの | 同じ |
 | `ir` と `plugin` の型 | `plugins/language/schema/ir.schema.json`（`Program` / `View` と、`$defs` にプロトコルの要求と応答） | `plugins/language/internal/tools/irschema`（`cd plugins/language && go generate ./schema/...`。構造体は reflect で写し、union のアームと、決まった値は、`ir` の型が登録した表（`runtime.JSONUnionOf`、`JSONConstsOf`）から読む。手で持つ表は、ない） |
 | `token.Keywords` | `editors/vscode/syntaxes/hozo.tmLanguage.json`（予約語の部分は `token.Keywords` から、それ以外は道具の中の表から） | `main/internal/tools/tmgrammar`（`cd main && go generate ./internal/tools/tmgrammar`） |
 | `main/spec/cli.hozo`（と、それが指す、`main/spec/` の `*.hozo`） | `main/internal/gen/hozo/compiler/**`、`main/internal/gen/hozo/cli/**` | `tools/selfgen`（`make generate`。下の「自己生成の手順」） |
-| `main/spec/lsp.hozo` の `hozo.lsp.server`（言語サーバー自身の要求。本体の `main/hozo.toml` の三つ目の単位。決定 main/D296） | `main/internal/gen/hozo/lsp/server/**` | 同じ |
-| `plugins/go/spec/go.hozo`（go 自身の要求。`plugins/go/hozo.toml` のプロジェクト。決定 go/D63） | `plugins/go/internal/spec/**` | 同じ |
-| `plugins/go-cli/spec/go-cli.hozo`（go-cli 自身の要求。`plugins/go-cli/hozo.toml` のプロジェクト。決定 go-cli/D4） | `plugins/go-cli/internal/spec/**` | 同じ |
-| `plugins/go-design/spec/go-design.hozo`（go-design 自身の要求。`plugins/go-design/hozo.toml` のプロジェクト。決定 go-design/D10） | `plugins/go-design/internal/spec/**` | 同じ |
-| `plugins/go-http/spec/go-http.hozo`（go-http 自身の要求）と `plugins/http/spec/http.hozo`（語彙 http の約束。`plugins/go-http/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 http/D18） | `plugins/go-http/internal/spec/**` | 同じ |
-| `plugins/go-sqlite/spec/go-sqlite.hozo`（go-sqlite 自身の要求）と `plugins/db/spec/db.hozo`（語彙 db の約束。`plugins/go-sqlite/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 db/D21） | `plugins/go-sqlite/internal/spec/**` | 同じ |
+| `main/spec/lsp.hozo` の `hozo.lsp.server`（言語サーバー自身の要求。本体の `main/hozo.toml` の三つ目の単位。決定 MAIN_D296） | `main/internal/gen/hozo/lsp/server/**` | 同じ |
+| `plugins/go/spec/go.hozo`（go 自身の要求。`plugins/go/hozo.toml` のプロジェクト。決定 GO_D63） | `plugins/go/internal/spec/**` | 同じ |
+| `plugins/go-cli/spec/go-cli.hozo`（go-cli 自身の要求。`plugins/go-cli/hozo.toml` のプロジェクト。決定 GOCLI_D4） | `plugins/go-cli/internal/spec/**` | 同じ |
+| `plugins/go-design/spec/go-design.hozo`（go-design 自身の要求。`plugins/go-design/hozo.toml` のプロジェクト。決定 GODESIGN_D10） | `plugins/go-design/internal/spec/**` | 同じ |
+| `plugins/go-http/spec/go-http.hozo`（go-http 自身の要求）と `plugins/http/spec/http.hozo`（語彙 http の約束。`plugins/go-http/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 HTTP_D18） | `plugins/go-http/internal/spec/**` | 同じ |
+| `plugins/go-sqlite/spec/go-sqlite.hozo`（go-sqlite 自身の要求）と `plugins/db/spec/db.hozo`（語彙 db の約束。`plugins/go-sqlite/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 DB_D21） | `plugins/go-sqlite/internal/spec/**` | 同じ |
 
 生成物はコミットする。CI で生成し直して差分がないことを確かめる（`docs/testing.md`「生成物の一致」）。
 
@@ -920,4 +920,4 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 - `main/` で `go run ./cmd/hozoc build` を直に走らせれば、確かめずに置き場へ書く。生成器を変えている間は `make generate` を使う。
 - 置き場が壊れて 1 のビルドが通らないときは、`main/internal/gen/` を git で元に戻してからやり直す。`tools/selfgen` は、自分のモジュールで、ほかのモジュールを使わないので、そのときも動く。
 
-この節の細部は、決定 repo/D112、go-http/D23、repo/D121 が決めた。
+この節の細部は、決定 REPO_D112、GOHTTP_D23、REPO_D121 が決めた。

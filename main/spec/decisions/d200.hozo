@@ -1,39 +1,39 @@
-// 本体（言語と hozoc）の決定の記録（main/D200〜main/D299）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_D200〜MAIN_D299）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。main/D200〜main/D299 */
+  /** 本体（言語と hozoc）の決定。MAIN_D200〜MAIN_D299 */
   classify Decision200 of never {
     /**
      * 型で決まる分類の条件から「残りを受けるものがある」をなくした。残りのケースのない型の分類は、述語を持たず、どのケースの型にも当たらない値は、分類の誤り
      *
      * 別の案: 条件を残す（人が、値のない側の述語を書く）
      *
-     * 持ち主: 決定 main/D51 の（b）
+     * 持ち主: 決定 MAIN_D51 の（b）
      */
     @adr.proposed
-    D200;
+    MAIN_D200;
 
     /**
      * `else` のアームだけの `match` は、構文エラー
      *
      * 別の案: 許す
      *
-     * 持ち主: 決定 main/D49
+     * 持ち主: 決定 MAIN_D49
      */
     @adr.proposed
-    D201;
+    MAIN_D201;
 
     /**
      * 二つのケースの分類と、標準の分類でも、`else` のアームを書ける。指針（「1 : 4」）は、検査しない
      *
      * 別の案: 検査で縛る
      *
-     * 持ち主: 決定 repo/D21 の（ii）
+     * 持ち主: 決定 REPO_D21 の（ii）
      */
     @adr.proposed
-    D202;
+    MAIN_D202;
 
     /**
      * 言語サーバー: `else` のアームの頭は、定義へ飛べず、ホバーも出ない
@@ -41,21 +41,21 @@ namespace hozo.decisions {
      * 別の案: 受けるケースを並べたホバーを出す
      */
     @adr.proposed
-    D203;
+    MAIN_D203;
 
     /**
-     * `disjoint` で、あるアームが入れる `val` を、同じまとまりの、別のアームは、読めず、入れられない（決定 main/D68 の、「入れ替えても、結果が変わらない」から、導いた）
+     * `disjoint` で、あるアームが入れる `val` を、同じまとまりの、別のアームは、読めず、入れられない（決定 MAIN_D68 の、「入れ替えても、結果が変わらない」から、導いた）
      */
     @adr.proposed
-    D204;
+    MAIN_D204;
 
     /**
-     * `for` が重なっているとき、`collect` による代入が済むのは、`val` の宣言から見て、いちばん外側の `for` を抜けたとき（決定 main/D91 の、「`for` を抜けて、はじめて、完了する」を、重なった `for` に当てた）
+     * `for` が重なっているとき、`collect` による代入が済むのは、`val` の宣言から見て、いちばん外側の `for` を抜けたとき（決定 MAIN_D91 の、「`for` を抜けて、はじめて、完了する」を、重なった `for` に当てた）
      *
      * 別の案: 内側の `for` を抜けたとき
      */
     @adr.proposed
-    D205;
+    MAIN_D205;
 
     /**
      * 対象のない分類を、書けない所に書いたときの診断は、今ある ID を使う（型と、効果の遷移の宛先は RES-4。`match` は MATCH-7。行の遷移は STATE-7）。新しい ID は、ケースの `as` の CLS-9 だけ
@@ -63,7 +63,7 @@ namespace hozo.decisions {
      * 別の案: 一つの新しい ID に、まとめる
      */
     @adr.proposed
-    D206;
+    MAIN_D206;
 
     /**
      * 集める文は、`for` の中の、`disjoint` のアームにも書け、別々のアームが、同じ `val` に集めてよい。並びの順は、文を辿る順
@@ -71,7 +71,7 @@ namespace hozo.decisions {
      * 別の案: 別々のアームが、同じ `val` に集めたら、エラー
      */
     @adr.proposed
-    D207;
+    MAIN_D207;
 
     /**
      * `disjoint` の、行で見る検査（DISJ-3）の細かい所: op の引数は、絞り込んだ型（`T on C.K`）も、行と見る。並びでない状態への効果は、いつも、通らない。リテラルと、レコードリテラルは、どの値とも、同じでない。`disjoint for` で通るのは、その `for` の変数から始まる値を渡したときだけ（中の `for` の変数は、通らない）
@@ -79,13 +79,13 @@ namespace hozo.decisions {
      * 別の案: op の引数も、等しい型だけを、行と見る
      */
     @adr.proposed
-    D208;
+    MAIN_D208;
 
     /**
      * 例外と効果の組の計算の、細かい順（`for` に囲まれた呼び出しの、六つの場合）と、成功したときの効果（`for` の中の呼び出しの分は、`unknown`）
      */
     @adr.proposed
-    D209;
+    MAIN_D209;
 
     /**
      * 型を書いた `val` は、レコードリテラルと、`match` の、当てはめる先になる（`val x: T = { … }`）。型を書かない、集める先の `val` の要素の型は、集める式の型のうち、ほかのすべてが渡せる型
@@ -93,13 +93,13 @@ namespace hozo.decisions {
      * 別の案: 集める式の型は、すべて、等しいこと
      */
     @adr.proposed
-    D210;
+    MAIN_D210;
 
     /**
      * ブロックのアームの `}` の後ろに、`;` を書いてもよい（`Arm = Block End`）。`for` の変数には、「読まれていない」の警告（WIRE-8）を、掛けない
      */
     @adr.proposed
-    D211;
+    MAIN_D211;
 
     /**
      * ホバーの、デコレータの見出しは、分類のケースを、もとの形で書く（`for case of any`、`any case of never`、`for case of Actor`。省略の `case` では、出さない）
@@ -107,79 +107,79 @@ namespace hozo.decisions {
      * 別の案: 書かれたとおりに出す（`case` と書いたら `case`）
      */
     @adr.proposed
-    D212;
+    MAIN_D212;
 
     /**
-     * デコレータの宣言の、分類のケース（決定 main/D108）の、細かい所: `classify` を、付ける先や、引数の種類に書いたときのメッセージは、分類そのものが、まだ書けないことと、なくした書き方の、新しい書き方の、両方を示す
+     * デコレータの宣言の、分類のケース（決定 MAIN_D108）の、細かい所: `classify` を、付ける先や、引数の種類に書いたときのメッセージは、分類そのものが、まだ書けないことと、なくした書き方の、新しい書き方の、両方を示す
      */
     @adr.proposed
-    D213;
+    MAIN_D213;
 
     /**
-     * 分類のケースの、`of` の後ろ（決定 main/D111）の、細かい所: 型で絞る形（`case of Order`）に当たるのは、値の分類で、対象の型が、書いた型と、等しいもの。`of` の後ろに、op や状態の名前を書けば、RES-4（新しい ID は、足さない）。IR は、`CaseKind.subject` を、型にして、版を 0.11 に上げた。`Actor case`（main/D108）は、`main` に入ったことがないので、なくした書き方のメッセージを、持たない
+     * 分類のケースの、`of` の後ろ（決定 MAIN_D111）の、細かい所: 型で絞る形（`case of Order`）に当たるのは、値の分類で、対象の型が、書いた型と、等しいもの。`of` の後ろに、op や状態の名前を書けば、RES-4（新しい ID は、足さない）。IR は、`CaseKind.subject` を、型にして、版を 0.11 に上げた。`Actor case`（MAIN_D108）は、`main` に入ったことがないので、なくした書き方のメッセージを、持たない
      *
      * 別の案: 型で絞る形は、渡せる型なら、当たる
      */
     @adr.proposed
-    D214;
+    MAIN_D214;
 
     /**
-     * 関数の戻り値の規則（決定 main/D110）は、新しい ID の TYPE-18 にして、意味の解析が出す。位置は、書いた戻り値の型（省いた `read fn` は、名前）。`read` の「結果の型に、`void` と `never` は書けない」は、構文エラーから、この規則に移した
+     * 関数の戻り値の規則（決定 MAIN_D110）は、新しい ID の TYPE-18 にして、意味の解析が出す。位置は、書いた戻り値の型（省いた `read fn` は、名前）。`read` の「結果の型に、`void` と `never` は書けない」は、構文エラーから、この規則に移した
      *
      * 別の案: 文法で閉じたままにする（構文エラー）
      */
     @adr.proposed
-    D215;
+    MAIN_D215;
 
     /**
-     * 関数の末尾の形（決定 main/D112、main/D113）の、なくした書き方: 節の前に `:` のない形（`fn f() throws E`）、`read fn` と `effect fn` の `on`、状態の遷移の、宛先の後ろの `:` は、新しい綴りをメッセージで示す、構文エラー。`:` の後ろに、戻り値も節もない形（`fn f():;`）と、`read fn` と `effect fn` に書いた `throws` も、専用のメッセージの、構文エラー
+     * 関数の末尾の形（決定 MAIN_D112、MAIN_D113）の、なくした書き方: 節の前に `:` のない形（`fn f() throws E`）、`read fn` と `effect fn` の `on`、状態の遷移の、宛先の後ろの `:` は、新しい綴りをメッセージで示す、構文エラー。`:` の後ろに、戻り値も節もない形（`fn f():;`）と、`read fn` と `effect fn` に書いた `throws` も、専用のメッセージの、構文エラー
      */
     @adr.proposed
-    D216;
+    MAIN_D216;
 
     /**
      * ホバーの見出しと、アウトラインの詳細は、新しい綴りで出す（`effect fn e(…): effects s.post`、`read fn r(…): T reads s`）。op の見出しは、今までどおり、節を出さない（`fn f(…): T`。戻り値がなければ、`fn f(…)`）。色付けは、`effects` の節の中の `as` を、型の位置として読む
      */
     @adr.proposed
-    D217;
+    MAIN_D217;
 
     /**
-     * 効果の `throws`（決定 main/D114）の、細かい所: 節は、`effects` の前に、一つだけ。関係の節（`prevents effects`、`keeps effects`）は、書けない（構文エラー。いつも「起きていない」なので）。同じ例外を二度書けば REL-1。効果の `@throws` のタグは、その効果の `throws` にあること（DOC-1）。IR は `Effect.throws`（例外の FQN の並び）で、版を 0.12 に上げた
+     * 効果の `throws`（決定 MAIN_D114）の、細かい所: 節は、`effects` の前に、一つだけ。関係の節（`prevents effects`、`keeps effects`）は、書けない（構文エラー。いつも「起きていない」なので）。同じ例外を二度書けば REL-1。効果の `@throws` のタグは、その効果の `throws` にあること（DOC-1）。IR は `Effect.throws`（例外の FQN の並び）で、版を 0.12 に上げた
      *
      * 別の案: 節を、op と同じに、いくつでも書ける。`@throws` のタグは、確かめない
      */
     @adr.proposed
-    D218;
+    MAIN_D218;
 
     /**
-     * `any case of <型>?`（決定 main/D115）の、細かい所: 型で絞る形の対象に、省略可能な型（いちばん外が `?` か `nullable<…>`）を書いたときは、構文エラー（新しい ID は、足さない）で、メッセージが、名前で絞る形（`case of 分類の名前`）を示す。残りの引数（`...xs: any case of Order?`）の `?` も、ほかの種類と同じに、構文エラー。ホバーの見出しは、省ける引数を、`any case of Order?` と出す（対象は `Order`）
+     * `any case of <型>?`（決定 MAIN_D115）の、細かい所: 型で絞る形の対象に、省略可能な型（いちばん外が `?` か `nullable<…>`）を書いたときは、構文エラー（新しい ID は、足さない）で、メッセージが、名前で絞る形（`case of 分類の名前`）を示す。残りの引数（`...xs: any case of Order?`）の `?` も、ほかの種類と同じに、構文エラー。ホバーの見出しは、省ける引数を、`any case of Order?` と出す（対象は `Order`）
      *
      * 別の案: 意味の解析の、型の規則（TYPE-n）にする
      */
     @adr.proposed
-    D219;
+    MAIN_D219;
 
     /**
-     * デコレータの宣言の、付ける先の並びの、なくした区切り（`for model \| op`）は、`,` として読み進める（対象は、どちらも読める。決定 main/D119）。ホバーの見出しと、DEC-1 のメッセージの「for:」も、`,` で並べる
+     * デコレータの宣言の、付ける先の並びの、なくした区切り（`for model \| op`）は、`,` として読み進める（対象は、どちらも読める。決定 MAIN_D119）。ホバーの見出しと、DEC-1 のメッセージの「for:」も、`,` で並べる
      */
     @adr.proposed
-    D220;
+    MAIN_D220;
 
     /**
-     * インデックスの model（決定 main/D121）の、言語の側の細かい所: 本体は、フィールドの並びか、インデックス一つ（混ぜる、二つ書く、`extends` を持つ model に書く、その場で書く model に書く、は SYNTAX）。インデックスには、デコレータも、説明も、付けられない。キーの型は、`string` か、元が `string` の scalar（TYPE-11 を、この形の規則にした）。インデックスの model を `extends` の元にすれば、TYPE-10。ほかの model と同じに、名前で比べる（互換の 7 と、変えられる型の 6 は、欠番）。レコードリテラルは、空（`{}`）だけが、当てはまる
+     * インデックスの model（決定 MAIN_D121）の、言語の側の細かい所: 本体は、フィールドの並びか、インデックス一つ（混ぜる、二つ書く、`extends` を持つ model に書く、その場で書く model に書く、は SYNTAX）。インデックスには、デコレータも、説明も、付けられない。キーの型は、`string` か、元が `string` の scalar（TYPE-11 を、この形の規則にした）。インデックスの model を `extends` の元にすれば、TYPE-10。ほかの model と同じに、名前で比べる（互換の 7 と、変えられる型の 6 は、欠番）。レコードリテラルは、空（`{}`）だけが、当てはまる
      *
      * 別の案: キーと値の型が同じなら、別のインデックスの model にも、渡せる。インデックスにも、デコレータと説明を、付けられる
      */
     @adr.proposed
-    D221;
+    MAIN_D221;
 
     /**
-     * 標準の分類のケースの名前を替えた後（決定 main/D123）、形に合わない名前（`nullable` に `Empty` / `HasItems`、`list` に `None` / `Some`）を書いたときは、専用の診断を足さず、今ある MATCH-2（アーム）と STATE-4（状態の遷移）が、その形のケースを、メッセージに並べる
+     * 標準の分類のケースの名前を替えた後（決定 MAIN_D123）、形に合わない名前（`nullable` に `Empty` / `HasItems`、`list` に `None` / `Some`）を書いたときは、専用の診断を足さず、今ある MATCH-2（アーム）と STATE-4（状態の遷移）が、その形のケースを、メッセージに並べる
      *
      * 別の案: 名前が変わったことを言う、専用のメッセージか、構文エラーにする
      */
     @adr.proposed
-    D222;
+    MAIN_D222;
 
     /**
      * 同梱の語彙のファイルは、いちばん外側の名前空間ごとに、一つ（`vocab/browser.hozo` が `browser` と `browser.page`、`vocab/prd.hozo` が `prd` と、その下の `actor`、`usecase`、`business`）。下の名前空間は、入れ子の `namespace` で書く
@@ -187,15 +187,15 @@ namespace hozo.decisions {
      * 別の案: 名前空間ごとに、一つ（`vocab/browser.page.hozo`、`vocab/prd.actor.hozo` など。前は、名前空間ごとだった）
      */
     @adr.proposed
-    D223;
+    MAIN_D223;
 
     /**
-     * `@prd.business.flow` を付けた op が、操作の op のほかを呼んでいても、検査器は、何も出さない。出すのは、語彙を読む、テストのプラグイン（決定 repo/D46）。プラグインを使っていない間は、誰も出さない
+     * `@prd.business.flow` を付けた op が、操作の op のほかを呼んでいても、検査器は、何も出さない。出すのは、語彙を読む、テストのプラグイン（決定 REPO_D46）。プラグインを使っていない間は、誰も出さない
      *
      * 別の案: 語彙の意味のうち、検査に要るものを、検査器が持つ
      */
     @adr.proposed
-    D224;
+    MAIN_D224;
 
     /**
      * 絞り込んだ型の、意味の診断: 知らないケースは RES-3。ケースの名前だけを、型の位置に書いたとき（`fn f(): Stage.Draft`）、状態の分類のケース、対象のない分類（`of never`）のケースは RES-4。`T` が分類の対象の型に渡せない、二つの分類のケースを並べた、同じケースを二度書いた、は TYPE-12（新しい ID は、足していない）
@@ -203,7 +203,7 @@ namespace hozo.decisions {
      * 別の案: 二つの分類と、重なりに、新しい ID を足す
      */
     @adr.proposed
-    D225;
+    MAIN_D225;
 
     /**
      * 行の引数の決め方（STATE-7）: 型が、状態の要素の型 T と等しいか、T を絞り込んだ型の引数が、ちょうど一つ。絞り込みの分類は、`as` の分類と、違ってもよい（`effect fn pack(order: Order on Stage.Accepted): effects orders.put as Packing.Packed;`: そのときは、`as` の分類について、前は、どのケースでも）。行の引数でない引数にも、絞り込んだ型を書ける（呼ぶ側は、同じに、型で確かめる）
@@ -211,7 +211,7 @@ namespace hozo.decisions {
      * 別の案: 行の引数の絞り込みを、`as` の分類のものに限る
      */
     @adr.proposed
-    D226;
+    MAIN_D226;
 
     /**
      * 呼ぶ側の検査は、型の検査に入れた（STATE-9 は欠番）: 絞り込んだ引数に、渡せない値を渡せば、TYPE-4（`match` のアームの中で、対象を渡したなら MATCH-4）。効果のほか（op、`read`）の、絞り込んだ引数にも、同じに掛かる
@@ -219,21 +219,21 @@ namespace hozo.decisions {
      * 別の案: STATE-9 を、行の引数のための ID として残す
      */
     @adr.proposed
-    D227;
+    MAIN_D227;
 
     /**
-     * アームの中の対象の型（決定 main/D127）の、細かい所。（a）二つ以上のケースを受ける `else` のアームは、受けるケースの並びに絞り込むが、もとの型は、変えない（前は、絞り込まなかった）。（b）ケースが `as` に書いた型が、もう、絞り込んだ型（`Passed: Order as Order on Stage.Accepted;`）なら、アームの中の型は、その型のまま（`Check.Passed` には、絞り込まない）。（c）残りのケース（`as else`）と、ない側のケース（`as none`）のアームも、もとの型はそのままで、そのケースに絞り込む（`Order? on Life.Absent`）。（d）対象が、もう、別の分類で絞り込んだ型なら、前の絞り込みは、捨てる
+     * アームの中の対象の型（決定 MAIN_D127）の、細かい所。（a）二つ以上のケースを受ける `else` のアームは、受けるケースの並びに絞り込むが、もとの型は、変えない（前は、絞り込まなかった）。（b）ケースが `as` に書いた型が、もう、絞り込んだ型（`Passed: Order as Order on Stage.Accepted;`）なら、アームの中の型は、その型のまま（`Check.Passed` には、絞り込まない）。（c）残りのケース（`as else`）と、ない側のケース（`as none`）のアームも、もとの型はそのままで、そのケースに絞り込む（`Order? on Life.Absent`）。（d）対象が、もう、別の分類で絞り込んだ型なら、前の絞り込みは、捨てる
      *
      * 別の案: （b）二つの絞り込みを持てないので、ケースの側を捨てる代わりに、書いた型の側を捨てる。（d）は、`docs/open.md`「言語」の、二つの分類の絞り込みの点
      */
     @adr.proposed
-    D228;
+    MAIN_D228;
 
     /**
      * 診断とホバーは、絞り込んだ型を、仕様の綴りで出す（`Order on Stage.Draft \| Stage.Accepted`）。`optional` と `array` の中では、`nullable<T on C.K>`、`list<T on C.K>`
      */
     @adr.proposed
-    D229;
+    MAIN_D229;
 
     /**
      * 関数の戻り値の後ろの `on` は、後ろが `<分類>.<ケース>` の形のときだけ、絞り込んだ型として読む。それ以外（`fn f(): T on users;`、`read fn r(): T on 状態;`）は、なくした書き方の `on` として、今までのメッセージを出す
@@ -241,87 +241,87 @@ namespace hozo.decisions {
      * 別の案: 戻り値でも、いつも、絞り込んだ型として読む（`on` の後ろの、ケースの名前だけの誤りに、絞り込んだ型のメッセージを出せる）
      */
     @adr.proposed
-    D230;
+    MAIN_D230;
 
     /**
-     * 決定 language/D42 の、`cli.hozo` の形: `tests` は、`check` と、葉の op `matchTests` を呼ぶ配線。ファイルを集めるところは、`collectOutputs` を呼ばず、`matchTests` の中に置いた（配線は、リストのリテラルを書けず、`EmitInput` を作れない）。`matchTests` は、置き場のファイルと、カバレッジのファイルを読むが、状態（`outputs`）を読む、とは、書いていない（葉の op は、`reads` を書けない）
+     * 決定 LANG_D42 の、`cli.hozo` の形: `tests` は、`check` と、葉の op `matchTests` を呼ぶ配線。ファイルを集めるところは、`collectOutputs` を呼ばず、`matchTests` の中に置いた（配線は、リストのリテラルを書けず、`EmitInput` を作れない）。`matchTests` は、置き場のファイルと、カバレッジのファイルを読むが、状態（`outputs`）を読む、とは、書いていない（葉の op は、`reads` を書けない）
      *
      * 別の案: 置き場を読むところを、`read fn` にして、状態 `outputs` を読む、と書く。`collectOutputs` の入力を、`namespaces` を持たない model に分けて、配線から呼ぶ
      */
     @adr.proposed
-    D231;
+    MAIN_D231;
 
     /**
-     * 決定 main/D129 の、上書き（関係を付けた `throws`）の確かめ: 計算は、変えていない。REL-4 が、書いた関係（目的語は、その op の効果のすべて）と、計算した関係を、比べる。向きを変えた上書きと、広げた範囲に、例外の前に起きる効果がある上書きは、どちらも、今までの REL-4 に、そのまま当たる（規則も、ID も、足していない）。計算した関係が「分からない」の組に、`prevents` か `keeps` を書いたときも、今までどおり、REL-4
+     * 決定 MAIN_D129 の、上書き（関係を付けた `throws`）の確かめ: 計算は、変えていない。REL-4 が、書いた関係（目的語は、その op の効果のすべて）と、計算した関係を、比べる。向きを変えた上書きと、広げた範囲に、例外の前に起きる効果がある上書きは、どちらも、今までの REL-4 に、そのまま当たる（規則も、ID も、足していない）。計算した関係が「分からない」の組に、`prevents` か `keeps` を書いたときも、今までどおり、REL-4
      *
      * 別の案: 上書きを、確かめずに通す（利用者が、採らなかった）。向きを変えた上書きに、別の ID を振る
      */
     @adr.proposed
-    D232;
+    MAIN_D232;
 
     /**
-     * デコレータの本体（決定 main/D130）の検査の切り方: DEC-19（包んだ関数の呼び出し の位置と引数）、DEC-20（道ごとに、ちょうど一度）、DEC-21（`return`）、DEC-22（本体のあるデコレータの `catches`）、DEC-23（値として読めない引数）、DEC-24（付けた所から、呼べないもの）。包んだ関数の呼び出し を、値の位置に書いたとき（`val x = next();`）は、値がないので、今ある WIRE-2。DEC-20 は、`never` を返す op の呼び出しで終わる道を、見分けない（投げて終わる道として数えるのは、`throw` のアームだけ）
+     * デコレータの本体（決定 MAIN_D130）の検査の切り方: DEC-19（包んだ関数の呼び出し の位置と引数）、DEC-20（道ごとに、ちょうど一度）、DEC-21（`return`）、DEC-22（本体のあるデコレータの `catches`）、DEC-23（値として読めない引数）、DEC-24（付けた所から、呼べないもの）。包んだ関数の呼び出し を、値の位置に書いたとき（`val x = next();`）は、値がないので、今ある WIRE-2。DEC-20 は、`never` を返す op の呼び出しで終わる道を、見分けない（投げて終わる道として数えるのは、`throw` のアームだけ）
      *
      * 別の案: 規則を、まとめる・分ける。`never` を返す op の呼び出しも、投げて終わる道として数える
      */
     @adr.proposed
-    D233;
+    MAIN_D233;
 
     /**
-     * 出どころの計算（`docs/check.md`「入口ごとの、求めるケース」）での、本体のあるデコレータ（決定 language/D52）: 本体を、配線として辿り、包んだ関数の呼び出し の所で、内側の層へ進む。本体の `throw` のアームの出どころの名前は、`<op の FQN>@<デコレータの FQN>.<ケース>`。本体のあるデコレータを持つ葉の op の、自分で投げる例外は、節に書いた例外（計算した例外には、本体の分が、混ざる）
+     * 出どころの計算（`docs/check.md`「入口ごとの、求めるケース」）での、本体のあるデコレータ（決定 LANG_D52）: 本体を、配線として辿り、包んだ関数の呼び出し の所で、内側の層へ進む。本体の `throw` のアームの出どころの名前は、`<op の FQN>@<デコレータの FQN>.<ケース>`。本体のあるデコレータを持つ葉の op の、自分で投げる例外は、節に書いた例外（計算した例外には、本体の分が、混ざる）
      *
      * 別の案: アームの出どころを、デコレータの宣言の名前で言う（`<デコレータの FQN>.<ケース>`。付けた op ごとに、分かれない）
      */
     @adr.proposed
-    D234;
+    MAIN_D234;
 
     /**
-     * 値を、有限に作れない型の規則（決定 main/D133）の、切り方: ID は TYPE-19 で、持ち主は `docs/types.md`「値を、有限に作れない型」（型の規則は、どれも `docs/types.md`「診断」が持つ。決定の行が言う `docs/check.md` には、「診断」の「型」に、そこを引く一文だけを置いた）。意味の解析（`internal/sema`）が出す。報告は、互いに辿り合える宣言のまとまりごとに、一つ（WIRE-7 の流儀: 位置は、最初に現れる宣言。`Related` に、示した輪の上の宣言）。文面は、自分に戻る、いちばん短い道を、フィールドとアームの名前で示す。輪に入らず、持てない型を持つだけの宣言には、出さない。アームを一つも持たない union と、解決できなかった参照は、見ない。`docs/requirements.md`「検査の規則の一覧」には、足していない（その表は、設計書に出どころのある規則だけ）
+     * 値を、有限に作れない型の規則（決定 MAIN_D133）の、切り方: ID は TYPE-19 で、持ち主は `docs/types.md`「値を、有限に作れない型」（型の規則は、どれも `docs/types.md`「診断」が持つ。決定の行が言う `docs/check.md` には、「診断」の「型」に、そこを引く一文だけを置いた）。意味の解析（`internal/sema`）が出す。報告は、互いに辿り合える宣言のまとまりごとに、一つ（WIRE-7 の流儀: 位置は、最初に現れる宣言。`Related` に、示した輪の上の宣言）。文面は、自分に戻る、いちばん短い道を、フィールドとアームの名前で示す。輪に入らず、持てない型を持つだけの宣言には、出さない。アームを一つも持たない union と、解決できなかった参照は、見ない。`docs/requirements.md`「検査の規則の一覧」には、足していない（その表は、設計書に出どころのある規則だけ）
      *
      * 別の案: 輪に入る宣言ごとに、一つずつ出す。持てない型を持つだけの宣言にも、出す。アームを持たない union も、有限の値を持てない型として、止める
      */
     @adr.proposed
-    D235;
+    MAIN_D235;
 
     /**
-     * 言語サーバーの、プラグインの診断（決定 main/D134）の、きっかけ: `didSave` は、いつも走らせる。`didOpen` と、ファイルの監視（`workspace/didChangeWatchedFiles`）は、今の中身の診断を、まだ持っていないときだけ。`initialized` では、走らせない（最初に開いた文書の `didOpen` で、走る）。ファイルの監視を、きっかけに入れたのは、エディタの外で、ディスクが書き換わったとき（別の道具、`git`）のため。保存の直後に届く、同じ中身の監視の知らせは、同じ中身の check が走っているので、何もしない
+     * 言語サーバーの、プラグインの診断（決定 MAIN_D134）の、きっかけ: `didSave` は、いつも走らせる。`didOpen` と、ファイルの監視（`workspace/didChangeWatchedFiles`）は、今の中身の診断を、まだ持っていないときだけ。`initialized` では、走らせない（最初に開いた文書の `didOpen` で、走る）。ファイルの監視を、きっかけに入れたのは、エディタの外で、ディスクが書き換わったとき（別の道具、`git`）のため。保存の直後に届く、同じ中身の監視の知らせは、同じ中身の check が走っているので、何もしない
      *
      * 別の案: `didOpen` と `didSave` だけ（決定の言い方のまま。エディタの外の書き換えでは、次の保存まで、プラグインの診断が、出ない）。`initialized` でも、走らせる
      */
     @adr.proposed
-    D236;
+    MAIN_D236;
 
     /**
-     * 決定 main/D134 の、プラグインの診断を出す間: それを求めた中身（解析が読んだ、すべてのファイルと `hozo.toml` の内容）と、今の中身が、同じ間だけ。保存の後に編集したら、消し、編集を取り消して、中身が戻れば、また出す。クライアントが、診断の位置を、編集に合わせて動かすことは、当てにしない
+     * 決定 MAIN_D134 の、プラグインの診断を出す間: それを求めた中身（解析が読んだ、すべてのファイルと `hozo.toml` の内容）と、今の中身が、同じ間だけ。保存の後に編集したら、消し、編集を取り消して、中身が戻れば、また出す。クライアントが、診断の位置を、編集に合わせて動かすことは、当てにしない
      *
      * 別の案: 次の保存まで、前の診断を、残す（位置が、ずれる）。編集したら、消して、戻っても、出さない
      */
     @adr.proposed
-    D237;
+    MAIN_D237;
 
     /**
-     * 決定 main/D134 の、裏の check の重なり: 一度に一つ。走っている間に、中身が変わったら、やめさせて（動いているプラグインも、その場で止める: `docs/lsp.md`「プラグインの診断」）、答えは、使わない。待たせるのは、最後に求めた一つ。終わるときは、やめさせて、止まるのを、5 秒まで待つ。`internal/project` の `Options.Context` を足した（やめさせる口）
+     * 決定 MAIN_D134 の、裏の check の重なり: 一度に一つ。走っている間に、中身が変わったら、やめさせて（動いているプラグインも、その場で止める: `docs/lsp.md`「プラグインの診断」）、答えは、使わない。待たせるのは、最後に求めた一つ。終わるときは、やめさせて、止まるのを、5 秒まで待つ。`internal/project` の `Options.Context` を足した（やめさせる口）
      *
      * 別の案: 求められるたびに、並べて走らせる（プラグインは、`docs/plugin-protocol.md`「起動」で、並列に起動しないので、結局、順に走る）。終わるときに、待たない（一時のディレクトリで動くプラグインが、残る）
      */
     @adr.proposed
-    D238;
+    MAIN_D238;
 
     /**
-     * 決定 main/D134 の、プラグインの check が、最後まで走らなかったとき: 言語サーバーだけの診断 LSP-2（warning。`hozo.toml` の 1 行 1 列）を足して、そこまでに返った診断と一緒に出す。サーバーは、止まらない
+     * 決定 MAIN_D134 の、プラグインの check が、最後まで走らなかったとき: 言語サーバーだけの診断 LSP-2（warning。`hozo.toml` の 1 行 1 列）を足して、そこまでに返った診断と一緒に出す。サーバーは、止まらない
      *
      * 別の案: ログにだけ残す（エディタからは、プラグインの診断が、出ていない理由が、見えない）。error にする
      */
     @adr.proposed
-    D239;
+    MAIN_D239;
 
     /**
-     * 言語サーバーが、プラグインを起動してよいかを、受け取る口（決定 main/D138）: 起動のときは、`initialize` の `initializationOptions` の `{ "pluginChecks": true }`。動いている間は、通知 `workspace/didChangeConfiguration` の `settings` の `{ "hozo": { "pluginChecks": true } }`（サーバーは、起動し直さない）。真偽値として読めないものは、起動のときは、許していない、と読み、動いている間は、何も変えない（どちらも、誤りにしない）。許しが、なくなったら、覚えている答えも、捨てる（また許されたら、走り直す）
+     * 言語サーバーが、プラグインを起動してよいかを、受け取る口（決定 MAIN_D138）: 起動のときは、`initialize` の `initializationOptions` の `{ "pluginChecks": true }`。動いている間は、通知 `workspace/didChangeConfiguration` の `settings` の `{ "hozo": { "pluginChecks": true } }`（サーバーは、起動し直さない）。真偽値として読めないものは、起動のときは、許していない、と読み、動いている間は、何も変えない（どちらも、誤りにしない）。許しが、なくなったら、覚えている答えも、捨てる（また許されたら、走り直す）
      *
      * 別の案: 動いている間の変更は、サーバーの起動し直しに任せる（口は、`initializationOptions` だけ）。クライアントが、設定を、サーバーに引かせる（`workspace/configuration`）。許しを、`hozoc lsp` のフラグで渡す
      */
     @adr.proposed
-    D240;
+    MAIN_D240;
 
     /**
      * 例外の分類の細部: `as` の後ろに、例外のユニオンの名前を書ける（要素に展開する）。`as none` は、構文エラー。同じ例外を、二つのケースに書けば CLS-10。使えるのは、受けた例外の `match` だけ（ほかは MATCH-7、RES-4、STATE-7）。受けた例外の `match` に書けるのは、例外の分類だけ。漏れ（MATCH-10）は、検査の計算で確かめ、デコレータの本体の `try` では、適用ごとに確かめる。当たる例外のないケースは、診断しない。受けた例外の `match` は、文のほか、値の位置（`val x = match (e by C) { … }`）にも書ける
@@ -329,7 +329,7 @@ namespace hozo.decisions {
      * 別の案: 例外のユニオンを、書けなくする。当たる例外のないケースを、警告にする。漏れを、アームの `else` で受けさせる（分類の残りのケースを、求めない）
      */
     @adr.proposed
-    D241;
+    MAIN_D241;
 
     /**
      * デコレータの本体の `try`: 包んだ関数の呼び出し は、`try` のブロックの、最初の文にだけ書け、`catch` のブロックには、書けない（DEC-19）。包んだ関数の呼び出し の例外を受けて、「返らない」でない `catch` を持つデコレータは、値を返す op と、`never` を返す op に、付けられない（DEC-27）。DEC-22（本体のあるデコレータは `catches` の節を持てない）は、残す
@@ -337,7 +337,7 @@ namespace hozo.decisions {
      * 別の案: `try` のブロックの、どこにでも 包んだ関数の呼び出し を書けるようにして、受ける道が 包んだ関数の呼び出し を呼んだかを、計算で確かめる。`catch` のブロックでの、やり直し（包んだ関数の呼び出し を、もう一度）を許す
      */
     @adr.proposed
-    D242;
+    MAIN_D242;
 
     /**
      * 例外を受ける文の、検査の計算: `try` と `catch` のブロックを、「動いたか、分からない」範囲として数える（`catch` のブロックが「返らない」なら、後ろの文から見て、`try` の中の効果は「起きている」、`catch` の中の効果は「ない」）。`throw e` は、受ける例外の集まりの、すべての出どころ（受けた例外の `match` のアームなら、そのアームが受けるケースの例外だけ）。成功のアームでは、`catch` が「返らない」でない文の、`try` と `catch` の中の効果は `unknown`
@@ -345,7 +345,7 @@ namespace hozo.decisions {
      * 別の案: `throw e` の出どころで、`try` の中の効果の状態を、`try` の中の出どころから引き継ぐ（`docs/open.md`「言語」に、残した）
      */
     @adr.proposed
-    D243;
+    MAIN_D243;
 
     /**
      * 相手の入口は、op ごとに、流れの端（本体）。Go のにせものは、名前空間ごと: 呼ぶ op が、どれも入口の名前空間だけを、にせものにする（`shop-server` の `client` → `server`）
@@ -353,7 +353,7 @@ namespace hozo.decisions {
      * 別の案: 入口の op を一つでも呼べば、名前空間ごと、にせものにする。口を、op ごとに分ける
      */
     @adr.proposed
-    D244;
+    MAIN_D244;
 
     /**
      * 例外を受ける文の中の、出どころ: `throw e` は、`try` の中の出どころを、そのまま。`catch` のブロックの `throw 例外` と、呼び出しの出どころには、`try` の中の、入れる、最初の出どころに投げさせて、入らせる。`throw 例外` の名前は `<op の FQN>.catch`（アームなら、後ろに `.<ケース>`）
@@ -361,15 +361,15 @@ namespace hozo.decisions {
      * 別の案: `catch` のブロックの中の出どころを、いつも「入れない」にする（人が書く）
      */
     @adr.proposed
-    D245;
+    MAIN_D245;
 
     /**
-     * 受ける道のケース（決定 main/D140）: 数えるのは、`try` の中の出どころごと。テストの名前は `<op>/caught/<例外の名前>/<出どころ>`、口のメソッドは `Caught<例外の名前><出どころの名前>`。Hozo が作るケースは、成功の応答だけを確かめ、`Then` は、呼ばない。受けた後の道への用意は、足さない（`catch` が呼ぶものは、正常のケースの用意のまま、動く）。同じ出どころが、`try` の外でも投げうるなら、人が書く（にせものに、呼び出しごとの結果を言って、書く: `ReturnsAt`、`ThrowsAt`。決定 go/D29）
+     * 受ける道のケース（決定 MAIN_D140）: 数えるのは、`try` の中の出どころごと。テストの名前は `<op>/caught/<例外の名前>/<出どころ>`、口のメソッドは `Caught<例外の名前><出どころの名前>`。Hozo が作るケースは、成功の応答だけを確かめ、`Then` は、呼ばない。受けた後の道への用意は、足さない（`catch` が呼ぶものは、正常のケースの用意のまま、動く）。同じ出どころが、`try` の外でも投げうるなら、人が書く（にせものに、呼び出しごとの結果を言って、書く: `ReturnsAt`、`ThrowsAt`。決定 GO_D29）
      *
      * 別の案: そのときは、受ける道に、数えない。受ける道を、受ける例外ごとに一つにする。受ける道のケースは、いつも、人が書く（受けた後に、何が残るかを、確かめる）。名前を `<op>/OK/<出どころ>` にする
      */
     @adr.proposed
-    D246;
+    MAIN_D246;
 
     /**
      * 本体のないデコレータの `throws` は、継ぎ目の設定によらず、出どころに数える（種類 `decorator`）。継ぎ目がなければ、Go では、作れない。葉の op が、同じ例外を、節にも書いていれば、`decorator` の出どころだけを数える
@@ -377,7 +377,7 @@ namespace hozo.decisions {
      * 別の案: 継ぎ目のないデコレータの例外を、出どころが見つからない例外（`unknown`）のままにする
      */
     @adr.proposed
-    D247;
+    MAIN_D247;
 
     /**
      * 検査の op `check` は、コマンドではない、内部の葉の op として残した（`build` と `tests` の配線が呼ぶ）。その入力 `CheckInput` から、`@cli.flag` と `@cli.env` を外した。コマンドの入力と結果は `BuildInput` / `BuildResult`（前の `EmitInput` / `EmitResult`）。書き出す予定の model の名前は、`EmitPlan` のまま（`noEmit` を足した）。`docs/cli.md` の見出し「check」「emit」は、「build」の下の「検査」「書き出し」にして、ほかの文書の参照を、直した
@@ -385,7 +385,7 @@ namespace hozo.decisions {
      * 別の案: `check` を、`build` の配線に溶かす（`tests` と、同じ検査を、二か所に書く）。見出しを、そのまま残す
      */
     @adr.proposed
-    D248;
+    MAIN_D248;
 
     /**
      * 言語サーバーが、終わるとき、動いているプラグインは、その場で止める。前は、起動したプラグインが終わるのを、5 秒まで待った。待つ上限（5 秒）は、残した（止まるのが、間に合わないとき）
@@ -393,7 +393,7 @@ namespace hozo.decisions {
      * 別の案: 前のとおり、プラグインが終わるのを待つ
      */
     @adr.proposed
-    D249;
+    MAIN_D249;
 
     /**
      * `cli.hozo` の model `Plugin` は、`name` と `wasm`（WASM のファイルのパス）だけにした。`command`、`dir`、`root` は、なくした（作業ディレクトリも、引数も、渡さないので）
@@ -401,7 +401,7 @@ namespace hozo.decisions {
      * 別の案: `dir` を残して、`wasm` を、そこからの相対にする
      */
     @adr.proposed
-    D250;
+    MAIN_D250;
 
     /**
      * CFG-26 は、`unsupported`（CFG-6）と、別に出す: どのトランスパイラも解釈せず、単位のトランスパイラが `unsupported` に書いたデコレータには、同じ所に、二つの warning が出る
@@ -409,7 +409,7 @@ namespace hozo.decisions {
      * 別の案: CFG-6 が出る所には、CFG-26 を出さない
      */
     @adr.proposed
-    D251;
+    MAIN_D251;
 
     /**
      * CFG-26 のメッセージは、消す道を示す: `decorator fn` なら「本体を書く」、いつも「トランスパイラを並べる」、節も `@entry` も持たない宣言なら「`@hint` を付ける」。位置は、付けた所。名前付きデコレータを通した適用は、その名前で言う
@@ -417,15 +417,15 @@ namespace hozo.decisions {
      * 別の案: 解釈するトランスパイラ（入っているプラグインのうち、`interprets` に持つもの）の名前を、メッセージに示す
      */
     @adr.proposed
-    D252;
+    MAIN_D252;
 
     /**
-     * 包んだ関数の引数（決定 main/D147）の、断り方の切り方: 型の位置の `fn` を、書けない所に書いたとき（二つ目以降の引数、残りの引数、`?` か `[]` を付けた、`for` の形のデコレータの引数、関数の引数、フィールド）は、SYNTAX（文法で閉じる）。本体と、この引数が、そろっていないとき（本体があるのに、ない。本体がないのに、ある。ほかの引数と同じ名前）は、新しい DEC-28。この引数を、呼び出しでない位置に書いたときは、DEC-19（DEC-19 から、「本体の外の `proceed()`」の条件は、なくなった: 今は、ふつうの名前で、宣言がなければ RES-1）
+     * 包んだ関数の引数（決定 MAIN_D147）の、断り方の切り方: 型の位置の `fn` を、書けない所に書いたとき（二つ目以降の引数、残りの引数、`?` か `[]` を付けた、`for` の形のデコレータの引数、関数の引数、フィールド）は、SYNTAX（文法で閉じる）。本体と、この引数が、そろっていないとき（本体があるのに、ない。本体がないのに、ある。ほかの引数と同じ名前）は、新しい DEC-28。この引数を、呼び出しでない位置に書いたときは、DEC-19（DEC-19 から、「本体の外の `proceed()`」の条件は、なくなった: 今は、ふつうの名前で、宣言がなければ RES-1）
      *
      * 別の案: `fn` の位置の誤りも、DEC-28 にする。値の位置は、新しい ID にする
      */
     @adr.proposed
-    D253;
+    MAIN_D253;
 
     /**
      * 包んだ関数の引数を持たない、本体のあるデコレータ（DEC-28）の、本体の読み進め方: なくした書き方 `proceed()` は、その名前の op が見えていなければ、包んだ関数の呼び出しとして読み、RES-1 を重ねない。DEC-20（ちょうど一度）は、出さない。ほかの引数と同じ名前を付けたとき（DEC-28）、本体の中のその名前は、包んだ関数を指す
@@ -433,7 +433,7 @@ namespace hozo.decisions {
      * 別の案: `proceed()` を、RES-1 にする
      */
     @adr.proposed
-    D254;
+    MAIN_D254;
 
     /**
      * 包んだ関数の引数の、診断の文面: 構文解析と、名前の解決の診断（SYNTAX、DEC-19、DEC-20、DEC-28）は、書いた名前で言う（`next()`）。IR だけを見る検査（DEC-25、DEC-27）は、名前を知らないので、「包んだ関数の呼び出し」と言う
@@ -441,7 +441,7 @@ namespace hozo.decisions {
      * 別の案: IR に、名前を足して、どの診断も、名前で言う（IR の項目が増える）
      */
     @adr.proposed
-    D255;
+    MAIN_D255;
 
     /**
      * 言語サーバーの、包んだ関数の引数: 宣言と、本体の中の呼び出しから、定義へ移れる。ホバーは、見出し（付ける側が書く引数だけの、デコレータの宣言）と、`<名前>: fn` の一行。デコレータ自身のホバーの見出しには、出さない（IR の `Decorator.params` に、入らない）。ドキュメンテーションコメントの `@param` では、指せない（DOC-1: 付ける側が書く引数では、ない）。エディタの色付けは、型の位置の `fn` を予約語として塗るだけで、名前と呼び出しに、特別な scope は付けない
@@ -449,121 +449,121 @@ namespace hozo.decisions {
      * 別の案: 見出しに、包んだ関数の引数も出す。`@param` で、説明を書ける
      */
     @adr.proposed
-    D256;
+    MAIN_D256;
 
     /**
-     * 核の型と形の名前を、予約語から外したとき（決定 main/D148）、同じ名前を、宣言の名前にできない宣言の種類: `model`、`scalar`、`union`、`exception`、`classify`（13 語のどれでも。RES-7。新しい ID）。関数、`read`、効果、`state`、デコレータ、名前空間、引数、`val` の名前には、書ける
+     * 核の型と形の名前を、予約語から外したとき（決定 MAIN_D148）、同じ名前を、宣言の名前にできない宣言の種類: `model`、`scalar`、`union`、`exception`、`classify`（13 語のどれでも。RES-7。新しい ID）。関数、`read`、効果、`state`、デコレータ、名前空間、引数、`val` の名前には、書ける
      *
      * 別の案: 型になる宣言（`model`、`scalar`、`union`）だけを、断る。`classify` は、`by` の位置で読む `list` と `nullable` だけを、断る。RES-6（重複）として出す
      */
     @adr.proposed
-    D257;
+    MAIN_D257;
 
     /**
-     * 決定 main/D148 の、読み分け: 型の位置では、要素が一つの名前が、13 語のどれかなら、名前の解決を通さず、いつも、その型。`match` の `by` の後ろの、要素が一つの `list` / `nullable` は、いつも、標準の分類（`single` は、今までどおり SYNTAX）。要素が二つ以上の名前（`time.Slot`）は、先頭が名前空間の、ふつうの名前（名前空間の名前に、13 語を書ける）。分類の対象を書く位置（`classify … of` の後ろ、ケースの `as` の前）は、型の位置なので、13 語と同じ名前の op や状態を、対象にするときは、修飾して書く。型の位置の `void` と `never`、`<` のない形の語は、今までどおり SYNTAX（文面も、同じ）
+     * 決定 MAIN_D148 の、読み分け: 型の位置では、要素が一つの名前が、13 語のどれかなら、名前の解決を通さず、いつも、その型。`match` の `by` の後ろの、要素が一つの `list` / `nullable` は、いつも、標準の分類（`single` は、今までどおり SYNTAX）。要素が二つ以上の名前（`time.Slot`）は、先頭が名前空間の、ふつうの名前（名前空間の名前に、13 語を書ける）。分類の対象を書く位置（`classify … of` の後ろ、ケースの `as` の前）は、型の位置なので、13 語と同じ名前の op や状態を、対象にするときは、修飾して書く。型の位置の `void` と `never`、`<` のない形の語は、今までどおり SYNTAX（文面も、同じ）
      *
      * 別の案: 分類の対象の位置では、同じ名前の op や状態を、先に探す。名前空間の名前には、13 語を書けなくする
      */
     @adr.proposed
-    D258;
+    MAIN_D258;
 
     /**
-     * 決定 main/D148 で、`internal/sema` が `internal/syntax/token` を import する（13 語の並びの持ち主が、`token.TypeNames`）
+     * 決定 MAIN_D148 で、`internal/sema` が `internal/syntax/token` を import する（13 語の並びの持ち主が、`token.TypeNames`）
      *
      * 別の案: 並びを、`ir` か `internal/syntax/ast` に置く
      */
     @adr.proposed
-    D259;
+    MAIN_D259;
 
     /**
-     * 配線の op の節の warning（決定 main/D151）の ID と形: 効果は EFF-4、読む状態は READS-3 の、二つ。「計算した分」は、その節を書かなかったものとして計算した、その op の効果（F）と、読む状態（R）: 本体が行き着くもの、運ばれたもの、付いたデコレータの本体と `halts` が足すもの。効果ごと（ユニオンは、展開した効果ごと）、状態ごと（`read` の宣言は、その宛先）に一つ。位置は、op（IR は、節の要素の位置を持たない。デコレータを付けた op では、デコレータの行から）。効果は、書き方ごとに別のもの（`docs/check.md`「節に書く要素」）なので、本体が `sendMail(…)` を呼び、節に、その宛先 `mails.post` を直に書けば、出る
+     * 配線の op の節の warning（決定 MAIN_D151）の ID と形: 効果は EFF-4、読む状態は READS-3 の、二つ。「計算した分」は、その節を書かなかったものとして計算した、その op の効果（F）と、読む状態（R）: 本体が行き着くもの、運ばれたもの、付いたデコレータの本体と `halts` が足すもの。効果ごと（ユニオンは、展開した効果ごと）、状態ごと（`read` の宣言は、その宛先）に一つ。位置は、op（IR は、節の要素の位置を持たない。デコレータを付けた op では、デコレータの行から）。効果は、書き方ごとに別のもの（`docs/check.md`「節に書く要素」）なので、本体が `sendMail(…)` を呼び、節に、その宛先 `mails.post` を直に書けば、出る
      *
      * 別の案: 一つの ID にする。位置を、節の要素にする（IR に、要素の位置を足す）。宛先が同じなら、同じ効果と見て、出さない
      */
     @adr.proposed
-    D260;
+    MAIN_D260;
 
     /**
-     * 決定 main/D151 の対象は、配線の op の節だけ。本体のあるデコレータ（`decorator fn … { }`）の `reads` / `effects` の節に、本体が行わないものを書いても、出さない（決定の文面が、配線の op。運ばれたものは、付けた op の「計算した分」に入る）。呼び出しが循環している op（WIRE-7）にも、出さない
+     * 決定 MAIN_D151 の対象は、配線の op の節だけ。本体のあるデコレータ（`decorator fn … { }`）の `reads` / `effects` の節に、本体が行わないものを書いても、出さない（決定の文面が、配線の op。運ばれたものは、付けた op の「計算した分」に入る）。呼び出しが循環している op（WIRE-7）にも、出さない
      *
      * 別の案: 本体のあるデコレータの節にも、同じ warning を出す
      */
     @adr.proposed
-    D261;
+    MAIN_D261;
 
     /**
-     * RES-8（語彙の名前空間に、仕様から足せない。決定 main/D155）の細部: 報告は、仕様の側の `namespace` のブロックごとに一つで、位置は、その名前（入れ子では、いちばん外側）。ブロックの中の宣言は、表には登録する（使う所に RES-1 を重ねない。語彙の宣言と同じ名前なら、RES-6 も出る）。閉じるのは、語彙のファイルが `namespace` で書いた名前空間と、その下: 語彙が宣言したのが、下の名前空間だけ（`acme.auth`）なら、上（`acme`）は、閉じない。グローバルは、対象外（語彙とのぶつかりは、今までどおり RES-6 / NS-3）
+     * RES-8（語彙の名前空間に、仕様から足せない。決定 MAIN_D155）の細部: 報告は、仕様の側の `namespace` のブロックごとに一つで、位置は、その名前（入れ子では、いちばん外側）。ブロックの中の宣言は、表には登録する（使う所に RES-1 を重ねない。語彙の宣言と同じ名前なら、RES-6 も出る）。閉じるのは、語彙のファイルが `namespace` で書いた名前空間と、その下: 語彙が宣言したのが、下の名前空間だけ（`acme.auth`）なら、上（`acme`）は、閉じない。グローバルは、対象外（語彙とのぶつかりは、今までどおり RES-6 / NS-3）
      *
      * 別の案: 宣言ごとに、一つずつ報告する。足した宣言を、表に登録しない（使う所が RES-1 になる）。語彙が、下の名前空間を宣言したら、いちばん上の名前空間から、閉じる
      */
     @adr.proposed
-    D262;
+    MAIN_D262;
 
     /**
-     * hozoc 自身の仕様の、名前空間の付け直し（決定 repo/D51）の細部: 生成物の置き場は `internal/gen/hozo/compiler`（`hozo.plugin`、`hozo.ide` が、横に並ぶ形）。Go のパッケージ名は、名前空間の最後の要素の `compiler`。手書きのコードは、`compiler.Leaves` のように書く。仕様のファイルは、ルートの `cli.hozo` のまま。例外の名前の表示（`--format json` の `"error"`、`internal/plugin` のエラーの文面）は `hozo.compiler.Crashed` など。コマンドの名前 `hozoc` と、`cmd/hozoc` は、変えていない
+     * hozoc 自身の仕様の、名前空間の付け直し（決定 REPO_D51）の細部: 生成物の置き場は `internal/gen/hozo/compiler`（`hozo.plugin`、`hozo.ide` が、横に並ぶ形）。Go のパッケージ名は、名前空間の最後の要素の `compiler`。手書きのコードは、`compiler.Leaves` のように書く。仕様のファイルは、ルートの `cli.hozo` のまま。例外の名前の表示（`--format json` の `"error"`、`internal/plugin` のエラーの文面）は `hozo.compiler.Crashed` など。コマンドの名前 `hozoc` と、`cmd/hozoc` は、変えていない
      *
      * 別の案: 置き場を `internal/gen/hozoc` のままにし、import に名前を書く。仕様のファイルを `hozo/compiler.hozo` に移す。表示は、短い名前（`Crashed`）にする
      */
     @adr.proposed
-    D263;
+    MAIN_D263;
 
     /**
-     * hozoc の担い手は、四つ: `Agent`（AI。`@prd.actor.ai`）、`Engineer`（人）、`Ci`（ボット）、`Designer`（人。設計する人。IDE を、Hozo に写したときに、足した: `ide.hozo`）。担い手の分け方（していることで分ける。エディタは、入口で、担い手ではない。設計する人は、IDE を書くときに足す）は、利用者が、確かめた（決定 main/D163）。ユースケースへの結び方（決定 main/D161、main/D162 の後）: `verify`（検査する）と `confirmTests`（求めるテストが走ったかを確かめる）は、`Agent`、`Engineer`、`Ci`。`preview`（書き出す予定を見る）と `write`（書き出す）は、`Agent`、`Engineer`。`serve` は `Engineer`（決定 main/D163）。`Ci` を `verify` に入れた根拠は、`docs/testing.md`「CI」（このリポジトリの CI が、`hozoc build --no-emit` を走らせる）、`confirmTests` は `docs/cli.md`「tests」（利用者か CI）。`write` に `Ci` を入れなかったのは、こちらが、決定 main/D161 の理由に、例として書いた言い方（「CI は、検査する」「人と AI は、書き出す」）を、写したため（利用者の言葉では、ない。文書に、根拠は、ない）: このリポジトリの CI は、生成物の一致を確かめるために、書き出しも走らせている（`docs/testing.md`「生成物の一致」）。UI で読み、手直しする人（エンジニアでない人）は、入れていない
+     * hozoc の担い手は、四つ: `Agent`（AI。`@prd.actor.ai`）、`Engineer`（人）、`Ci`（ボット）、`Designer`（人。設計する人。IDE を、Hozo に写したときに、足した: `ide.hozo`）。担い手の分け方（していることで分ける。エディタは、入口で、担い手ではない。設計する人は、IDE を書くときに足す）は、利用者が、確かめた（決定 MAIN_D163）。ユースケースへの結び方（決定 MAIN_D161、MAIN_D162 の後）: `verify`（検査する）と `confirmTests`（求めるテストが走ったかを確かめる）は、`Agent`、`Engineer`、`Ci`。`preview`（書き出す予定を見る）と `write`（書き出す）は、`Agent`、`Engineer`。`serve` は `Engineer`（決定 MAIN_D163）。`Ci` を `verify` に入れた根拠は、`docs/testing.md`「CI」（このリポジトリの CI が、`hozoc build --no-emit` を走らせる）、`confirmTests` は `docs/cli.md`「tests」（利用者か CI）。`write` に `Ci` を入れなかったのは、こちらが、決定 MAIN_D161 の理由に、例として書いた言い方（「CI は、検査する」「人と AI は、書き出す」）を、写したため（利用者の言葉では、ない。文書に、根拠は、ない）: このリポジトリの CI は、生成物の一致を確かめるために、書き出しも走らせている（`docs/testing.md`「生成物の一致」）。UI で読み、手直しする人（エンジニアでない人）は、入れていない
      *
      * 別の案: 担い手を、「利用者」の一つにまとめる。UI で読む人も入れる。`Ci` を `write` にも入れる。`Ci` は `confirmTests` だけ
      *
      * 持ち主: `cli.hozo` の `Actor`
      */
     @adr.proposed
-    D264;
+    MAIN_D264;
 
     /**
-     * hozoc の業務の流れ（決定 main/D164）の書き方: ファイルは、新しい `flows.hozo`。流れは四つ（`confirmHarness`、`checkChange`、`writeSpec`、`design`）で、名前は、こちらが付けた。流れに、担い手は、結んでいない（説明のコメントに書いた: `@prd.usecase.of` は、ユースケースの op のもの）。ユースケースのない段は、op の名前を、こしらえず、文書の段の名前を、コメントに書いた。`hozo.flows` と `hozo.toolchain` は、単位に入れていない（コードにも、テストの口にも、ならない）
+     * hozoc の業務の流れ（決定 MAIN_D164）の書き方: ファイルは、新しい `flows.hozo`。流れは四つ（`confirmHarness`、`checkChange`、`writeSpec`、`design`）で、名前は、こちらが付けた。流れに、担い手は、結んでいない（説明のコメントに書いた: `@prd.usecase.of` は、ユースケースの op のもの）。ユースケースのない段は、op の名前を、こしらえず、文書の段の名前を、コメントに書いた。`hozo.flows` と `hozo.toolchain` は、単位に入れていない（コードにも、テストの口にも、ならない）
      *
      * 別の案: 流れを `cli.hozo` に書く。流れにも、担い手を結ぶ印を足す。ない段を、空の op として宣言する。`go-design` を並べて、流れのテストの口を出す
      */
     @adr.proposed
-    D265;
+    MAIN_D265;
 
     /**
-     * 診断を、要求として写す一切れ（`diagnostics.hozo`。決定 main/D146、repo/D51、main/D160）の書き方: 名前空間は `hozo.diagnostics`（こちらが付けた名前）。自前の印は、六つ（`severity`、`origin`、`owner`、`retired`、`carries`、`checkedBy`）。重さは、対象のない分類 `Severity` のケース（`Error`、`Warning`、`Silent`: 診断を出さない規則と、診断にならず、例外になる誤り）。分類は、hozoc 自身の診断が `Rule` 一つ、プラグインの診断は、プラグインごと。写したのは、代表の 24 個（RES-1、TYPE-4、WIRE-2、WIRE-8、EFF-4、THROWS-4、欠番の THROWS-1 と THROWS-2、CFG-7、CFG-24、CFG-26、MAN-2、MAN-4、TESTS-1、TESTS-2、PLG-1、PLG-4、HTTP-1、VALID-1、DB-1、GO-8、GOHTTP-16、GOVALID-5、欠番の GOSQL-1）。出どころの決定の番号は、文書か、決定の行から、確かに言えるものにだけ、付けた。欠番も、ケースとして残した。診断の文言と、位置は、写していない。`cli.hozo` には、手を入れていない（内部の op に結ぶと、自己生成が止まる: 「サンプルと、hozoc 自身の仕様」の 32）
+     * 診断を、要求として写す一切れ（`diagnostics.hozo`。決定 MAIN_D146、REPO_D51、MAIN_D160）の書き方: 名前空間は `hozo.diagnostics`（こちらが付けた名前）。自前の印は、六つ（`severity`、`origin`、`owner`、`retired`、`carries`、`checkedBy`）。重さは、対象のない分類 `Severity` のケース（`Error`、`Warning`、`Silent`: 診断を出さない規則と、診断にならず、例外になる誤り）。分類は、hozoc 自身の診断が `Rule` 一つ、プラグインの診断は、プラグインごと。写したのは、代表の 24 個（RES-1、TYPE-4、WIRE-2、WIRE-8、EFF-4、THROWS-4、欠番の THROWS-1 と THROWS-2、CFG-7、CFG-24、CFG-26、MAN-2、MAN-4、TESTS-1、TESTS-2、PLG-1、PLG-4、HTTP-1、VALID-1、DB-1、GO-8、GOHTTP-16、GOVALID-5、欠番の GOSQL-1）。出どころの決定の番号は、文書か、決定の行から、確かに言えるものにだけ、付けた。欠番も、ケースとして残した。診断の文言と、位置は、写していない。`cli.hozo` には、手を入れていない（内部の op に結ぶと、自己生成が止まる: 「サンプルと、hozoc 自身の仕様」の 32）
      *
      * 別の案: 診断を、`cli.hozo` の `hozo.compiler` に置く。分類を、ID の系列（RES、TYPE、…）ごとに分ける。重さを、印三つ（`@error` など）で言う。欠番は、ケースにせず、説明にだけ書く。222 個を、すべて写す
      *
      * 持ち主: `diagnostics.hozo`
      */
     @adr.proposed
-    D266;
+    MAIN_D266;
 
     /**
-     * 言語サーバーを、Hozo で写した一切れ（決定 repo/D51）の書き方: ファイルは `lsp.hozo`。名前空間は三つで、どれも、こちらが付けた名前: 入口の `hozo.lsp`、入口から入る操作の `hozo.operation`（`docs/tools.md`「操作」の言葉）、相手（文面のエディタ）の `hozo.editor`（`hozo.toolchain` と同じ形の、外の仕組み）。入口の印は、`hozo.lsp` の中の、自前の `@entry` のデコレータ（`request`、`notification`）。操作は、五つの op（`diagnose`、`diagnoseWithPlugins`、`locate`、`describe`、`outline`）と `vocabularyText` で、どれも、担い手 `Engineer` に結んだ。`docs/tools.md` のユースケース（文面を書く、文面の中を移る、設定する）は、op にせず、操作の説明に、どのユースケースのものかを書いた。許し（プラグインを起動してよいか）は、状態 `pluginChecks` と、状態の分類 `Permission`。LSP の形は、`internal/lsp/protocol` が使う分を、項目の名前まで写し、項目の説明は、ほとんど、写していない。`flows.hozo` の `writeSpec` は、`hozo.compiler.serve` を呼ぶ形から、操作（`diagnose`、`locate`、`describe`）を呼ぶ形に、直した（引数と、結果の model が、変わった）
+     * 言語サーバーを、Hozo で写した一切れ（決定 REPO_D51）の書き方: ファイルは `lsp.hozo`。名前空間は三つで、どれも、こちらが付けた名前: 入口の `hozo.lsp`、入口から入る操作の `hozo.operation`（`docs/tools.md`「操作」の言葉）、相手（文面のエディタ）の `hozo.editor`（`hozo.toolchain` と同じ形の、外の仕組み）。入口の印は、`hozo.lsp` の中の、自前の `@entry` のデコレータ（`request`、`notification`）。操作は、五つの op（`diagnose`、`diagnoseWithPlugins`、`locate`、`describe`、`outline`）と `vocabularyText` で、どれも、担い手 `Engineer` に結んだ。`docs/tools.md` のユースケース（文面を書く、文面の中を移る、設定する）は、op にせず、操作の説明に、どのユースケースのものかを書いた。許し（プラグインを起動してよいか）は、状態 `pluginChecks` と、状態の分類 `Permission`。LSP の形は、`internal/lsp/protocol` が使う分を、項目の名前まで写し、項目の説明は、ほとんど、写していない。`flows.hozo` の `writeSpec` は、`hozo.compiler.serve` を呼ぶ形から、操作（`diagnose`、`locate`、`describe`）を呼ぶ形に、直した（引数と、結果の model が、変わった）
      *
      * 別の案: 操作を、`hozo.compiler` に足す（生成物が変わる）。入口と操作を、`hozo.lsp` 一つに置く。ユースケース（文面を書く、など）を、操作を呼ぶ op として書く。入口の印を、語彙にする
      *
      * 持ち主: `lsp.hozo`、`flows.hozo`
      */
     @adr.proposed
-    D267;
+    MAIN_D267;
 
     /**
-     * hozoc の要求は、六つで、名前は、言葉: `SingleSource`、`SharedDiagnostics`、`Deterministic`、`NamedOmission`、`SingleBinary`、`RequiredTestsRan`（文書は、要求に、番号を振っていない）。結んだ先（ユースケースの op。決定 main/D161 の後）: `verify` に `SharedDiagnostics`。`write` に `SingleSource`、`Deterministic`。`confirmTests` に `RequiredTestsRan`。`serve` に `SharedDiagnostics`。`preview` には、結んでいない。`SingleBinary` は、どこにも結ばない（全体についての要求。決定 design/D19）。内部の op `check` に `SharedDiagnostics`、`NamedOmission`
+     * hozoc の要求は、六つで、名前は、言葉: `SingleSource`、`SharedDiagnostics`、`Deterministic`、`NamedOmission`、`SingleBinary`、`RequiredTestsRan`（文書は、要求に、番号を振っていない）。結んだ先（ユースケースの op。決定 MAIN_D161 の後）: `verify` に `SharedDiagnostics`。`write` に `SingleSource`、`Deterministic`。`confirmTests` に `RequiredTestsRan`。`serve` に `SharedDiagnostics`。`preview` には、結んでいない。`SingleBinary` は、どこにも結ばない（全体についての要求。決定 DESIGN_D19）。内部の op `check` に `SharedDiagnostics`、`NamedOmission`
      *
      * 別の案: 番号の名前（`PRD_001`。サンプル `shop-server` の流儀）。`docs/requirements.md` のほかの見出し（「検査が求める完全さ」「レビューで見せる形」「ハーネス」）も、要求にする。`Deterministic` を、効果 `syncOutputs` にも結ぶ
      *
      * 持ち主: `cli.hozo` の `Requirement`
      */
     @adr.proposed
-    D268;
+    MAIN_D268;
 
     /**
-     * 入口とユースケースの分け方（決定 main/D161、main/D162）の細部。ユースケースは五つ: `verify`（検査する）、`preview`（書き出す予定を見る）、`write`（書き出す）、`confirmTests`（求めるテストが走ったかを確かめる）、`serve`（言語サーバーとして動く。葉）。入力は `EmitInput`（前の三つ）、`CoverageInput`、`ServeInput` で、フラグに当たる項目（`noEmit`、`dryRun`、`format`）を持たない: 表示の形式 `format` と、scalar `OutputFormat` も、`hozo.cli` に移した（葉の op は、`format` を使っていなかった）。書き出す予定 `EmitPlan` からも、`dryRun` と `noEmit` を外した。前の、内部の配線 `writeOutputs` は、なくし、`write` の本体にした。`build` の分類の名前は `Request`、ケースは `CheckOnly` / `Preview` / `Write`（今は、ない: 真偽の値の分類 `Flag` に直した。決定 main/D283）
+     * 入口とユースケースの分け方（決定 MAIN_D161、MAIN_D162）の細部。ユースケースは五つ: `verify`（検査する）、`preview`（書き出す予定を見る）、`write`（書き出す）、`confirmTests`（求めるテストが走ったかを確かめる）、`serve`（言語サーバーとして動く。葉）。入力は `EmitInput`（前の三つ）、`CoverageInput`、`ServeInput` で、フラグに当たる項目（`noEmit`、`dryRun`、`format`）を持たない: 表示の形式 `format` と、scalar `OutputFormat` も、`hozo.cli` に移した（葉の op は、`format` を使っていなかった）。書き出す予定 `EmitPlan` からも、`dryRun` と `noEmit` を外した。前の、内部の配線 `writeOutputs` は、なくし、`write` の本体にした。`build` の分類の名前は `Request`、ケースは `CheckOnly` / `Preview` / `Write`（今は、ない: 真偽の値の分類 `Flag` に直した。決定 MAIN_D283）
      *
      * 別の案: ユースケースを、検査と、書き出しの、二つにして、`--dry-run` は、入口の側の、表示の違いにする。分類の名前を `Mode` にする
      *
      * 持ち主: `cli.hozo`
      */
     @adr.proposed
-    D269;
+    MAIN_D269;
 
     /**
      * `preview`（`build --dry-run`）は、今の生成したファイルを、読まない（葉の op `plannedChanges` が、書く予定のパスを、結果にするだけ。`removed` は、空）。前の振る舞い（`--dry-run` は、消すファイルを決めない）を、変えないため
@@ -571,7 +571,7 @@ namespace hozo.decisions {
      * 別の案: `read outputChanges` を呼んで、消すファイルも見せる（`--dry-run` の表示に `removed:` の行が出るようになる: CLI の振る舞いが変わる）
      */
     @adr.proposed
-    D270;
+    MAIN_D270;
 
     /**
      * 仕様のファイルは、ルートの `cli.hozo` 一つのまま（二つの名前空間を、一つのファイルに書く）。`hozo.toml` の単位は二つ: `hozo.compiler` に `go`、`go-valid`。`hozo.cli` に `go`、`go-valid`、`go-cli`。生成物の置き場は `internal/gen/hozo/compiler` と `internal/gen/hozo/cli`。`go-cli` の出力のパッケージ（`internal/gen/hozo/cli/cli`）と、名前空間 `hozo.cli` のパッケージ（`internal/gen/hozo/cli`）が、どちらも `cli` という名前になるので、手書きのコードは、名前空間の方を `hozocli` という名前で import する。`hozo.compiler` の単位は、制約を持つ型がなくなったが、`go-valid` を並べたままにした
@@ -581,45 +581,45 @@ namespace hozo.decisions {
      * 持ち主: `hozo.toml`
      */
     @adr.proposed
-    D271;
+    MAIN_D271;
 
     /**
-     * `internal/app` の形: `App.Usecases()` が `compiler.New`、`App.Ops()` が、それを、コマンドの行の `New` に渡す（書いたときは、述語 `requestCases` も渡していた。分類 `Flag` に直して、なくした: 決定 main/D283）。`Presenter` は、検査だけかどうか（`noEmit`）と、表示の形式（`format`）を、コマンドの入力（`hozo.cli` の `BuildInput`）から読む（表示は、入口の側の仕事）。内部の配線 `writeOutputs` を呼んでいたテストは、ユースケース `write` と `preview` を呼ぶ形に、`dryRun` の予定を渡していたテストは、`plannedChanges` と `preview`、`verify` を呼ぶ形に、直した（確かめる中身は、同じ: 書かないこと、`written` と `removed` の中身、CFG-7、中断された `ctx`）
+     * `internal/app` の形: `App.Usecases()` が `compiler.New`、`App.Ops()` が、それを、コマンドの行の `New` に渡す（書いたときは、述語 `requestCases` も渡していた。分類 `Flag` に直して、なくした: 決定 MAIN_D283）。`Presenter` は、検査だけかどうか（`noEmit`）と、表示の形式（`format`）を、コマンドの入力（`hozo.cli` の `BuildInput`）から読む（表示は、入口の側の仕事）。内部の配線 `writeOutputs` を呼んでいたテストは、ユースケース `write` と `preview` を呼ぶ形に、`dryRun` の予定を渡していたテストは、`plannedChanges` と `preview`、`verify` を呼ぶ形に、直した（確かめる中身は、同じ: 書かないこと、`written` と `removed` の中身、CFG-7、中断された `ctx`）
      */
     @adr.proposed
-    D272;
+    MAIN_D272;
 
     /**
-     * 付ける先を広げたとき（決定 main/D165）の、細部: (1) デコレータを、自分の宣言に付けること、二つのデコレータを、互いの宣言に付けることを、断らない（新しい診断は、ない。印を、宣言に残すだけで、たどる計算が、ない）。(2) デコレータの宣言に付けた印は、その宣言に付くだけで、そのデコレータを付けた先には、移らない。(3) 核の印（`@hint` など）は、今までどおり、`decorator` の直前に置くので、`for decorator` のデコレータは、核の印より前に書く（`@decided(…) @hint decorator …`。逆の順は、今までと同じ SYNTAX）。(4) 付ける先の `classify` は、後ろが `case`、`of`、名前のときだけ、なくした書き方（`classify … case`）として SYNTAX にする。引数の種類の `any classify` は、まだ、書けないまま。(5) 名前付きのデコレータ（別名）の宣言にも、付けられる。(6) IR の構造は、変えていない（宣言の `decorators` は、どの種類の宣言も、前から持つ）が、`Decorator.targets` の値が増えたので、版を 0.25 に上げた。(7) `diagnostics.hozo` の自前の印 `owner` を、分類の宣言にも付けられるようにし、プラグインごとの分類は、持ち主を、分類の宣言に、一度だけ書く形にした
+     * 付ける先を広げたとき（決定 MAIN_D165）の、細部: (1) デコレータを、自分の宣言に付けること、二つのデコレータを、互いの宣言に付けることを、断らない（新しい診断は、ない。印を、宣言に残すだけで、たどる計算が、ない）。(2) デコレータの宣言に付けた印は、その宣言に付くだけで、そのデコレータを付けた先には、移らない。(3) 核の印（`@hint` など）は、今までどおり、`decorator` の直前に置くので、`for decorator` のデコレータは、核の印より前に書く（`@decided(…) @hint decorator …`。逆の順は、今までと同じ SYNTAX）。(4) 付ける先の `classify` は、後ろが `case`、`of`、名前のときだけ、なくした書き方（`classify … case`）として SYNTAX にする。引数の種類の `any classify` は、まだ、書けないまま。(5) 名前付きのデコレータ（別名）の宣言にも、付けられる。(6) IR の構造は、変えていない（宣言の `decorators` は、どの種類の宣言も、前から持つ）が、`Decorator.targets` の値が増えたので、版を 0.25 に上げた。(7) `diagnostics.hozo` の自前の印 `owner` を、分類の宣言にも付けられるようにし、プラグインごとの分類は、持ち主を、分類の宣言に、一度だけ書く形にした
      *
      * 別の案: (1) 自分に付けることを、error にする。(3) 核の印と、ふつうのデコレータの順を、問わない。(4) `for classify` の後ろが、`,` と `;` のほかなら、すべて、なくした書き方として読む。(6) 版を上げない。(7) ケースごとに書いたままにする
      */
     @adr.proposed
-    D273;
+    MAIN_D273;
 
     /**
-     * コメントの中の、デコレータのタグ（決定 main/D167）の、読み方の細部: タグの行は、行の頭が、`@` と、`.` を一つ以上含む `DecoratorRef`（最後の要素は、予約語でもよい）で、その直後が、空白か、行の終わりのもの。名前の直後が、ほかの字の行（`@http.post("/x") は…`、`@db.tableが…`）と、接頭語のない `@語` は、本文のまま。文章は、その行の残りと、続きの行を、前後の空白を落として、改行でつないだもの。文章のないタグは、SYNTAX（引数のないデコレータを、コメントの中に、置けない）。`namespace` と、`union` のアームの説明に書いたタグも、SYNTAX
+     * コメントの中の、デコレータのタグ（決定 MAIN_D167）の、読み方の細部: タグの行は、行の頭が、`@` と、`.` を一つ以上含む `DecoratorRef`（最後の要素は、予約語でもよい）で、その直後が、空白か、行の終わりのもの。名前の直後が、ほかの字の行（`@http.post("/x") は…`、`@db.tableが…`）と、接頭語のない `@語` は、本文のまま。文章は、その行の残りと、続きの行を、前後の空白を落として、改行でつないだもの。文章のないタグは、SYNTAX（引数のないデコレータを、コメントの中に、置けない）。`namespace` と、`union` のアームの説明に書いたタグも、SYNTAX
      *
      * 別の案: 名前の直後が `(` の行も、タグとして読む（引数を、コメントの中に書ける）。文章のないタグを、引数のない適用として読む
      */
     @adr.proposed
-    D274;
+    MAIN_D274;
 
     /**
-     * コメントの中に書けるデコレータ（決定 main/D167 の「文字列を一つ取る」）: 引数が、ちょうど一つで、残りの引数でなく、型が `string` 一つ。省ける引数（`string?`）は、書ける。引数のないもの、二つ以上のもの、`string` でないもの、型を二つ以上書いたもの（`string \| int`）、残りの引数（`...texts: string`）、名前付きデコレータは、DEC-29（位置は、タグの名前。解決した後に出すので、付けられない先（DEC-1）より、先に出る）
+     * コメントの中に書けるデコレータ（決定 MAIN_D167 の「文字列を一つ取る」）: 引数が、ちょうど一つで、残りの引数でなく、型が `string` 一つ。省ける引数（`string?`）は、書ける。引数のないもの、二つ以上のもの、`string` でないもの、型を二つ以上書いたもの（`string \| int`）、残りの引数（`...texts: string`）、名前付きデコレータは、DEC-29（位置は、タグの名前。解決した後に出すので、付けられない先（DEC-1）より、先に出る）
      *
      * 別の案: 残りの引数（`...texts: string`）にも、文章を一つ、渡せるようにする。省ける引数を二つ目以降に持つものも、認める
      */
     @adr.proposed
-    D275;
+    MAIN_D275;
 
     /**
-     * リテラルの型（決定 main/D169）にできるのは、文字列、整数、小数、真偽。`duration` のリテラル（`5m`）は、型の位置に書けない（SYNTAX）
+     * リテラルの型（決定 MAIN_D169）にできるのは、文字列、整数、小数、真偽。`duration` のリテラル（`5m`）は、型の位置に書けない（SYNTAX）
      *
      * 別の案: `duration` も、型にする
      */
     @adr.proposed
-    D276;
+    MAIN_D276;
 
     /**
      * `scalar X extends "a"` は、書けない（今ある TYPE-9）。リテラルの型は、`Type` を書けるどの位置にも書ける（フィールド、引数、戻り値、union のアーム、`T?`、`T[]` の中、デコレータの引数の型）
@@ -627,7 +627,7 @@ namespace hozo.decisions {
      * 別の案: 元がリテラルの型の `scalar` を許す。書ける位置を、フィールドとアームに絞る
      */
     @adr.proposed
-    D277;
+    MAIN_D277;
 
     /**
      * 整数のリテラルの型 `1` と、小数のリテラルの型 `1.0` は、別の型（一つの union に、両方を並べられる）。整数の `1` は、小数の `1.0` の位置に渡せる（逆は、渡せない）
@@ -635,7 +635,7 @@ namespace hozo.decisions {
      * 別の案: 同じ値と見て、UNION-2 にする。渡せなくする
      */
     @adr.proposed
-    D278;
+    MAIN_D278;
 
     /**
      * リテラルの型についての診断の番号: 開いた型の対象に `as "abc"` を書けば CLS-11（新しい）。union の二つのアームが、等しいリテラルの型なら UNION-2（新しい）。`boolean` の対象に `as 1`、union にないリテラルを `as` に書けば、今ある CLS-6。リテラルの型の位置に、合わない値を渡せば、今ある TYPE-4 / TYPE-3。リテラルの型の値を `scalar` の位置に渡せば、今ある TYPE-1
@@ -643,15 +643,15 @@ namespace hozo.decisions {
      * 別の案: どれも、新しい番号にする
      */
     @adr.proposed
-    D279;
+    MAIN_D279;
 
     /**
-     * `boolean?` を、リテラルの型で分類するとき（決定 main/D170）、値がない側は、`as true` と `as false` の後ろの `as else` で書く（`Classify.absent` は、そのケース）。`as none` は、今の条件（ほかのケースが `T? as T`）に当たらないので、CLS-8 のまま。`as true` と `as else` だけなら、残りは、`false` と、値がない、の両方
+     * `boolean?` を、リテラルの型で分類するとき（決定 MAIN_D170）、値がない側は、`as true` と `as false` の後ろの `as else` で書く（`Classify.absent` は、そのケース）。`as none` は、今の条件（ほかのケースが `T? as T`）に当たらないので、CLS-8 のまま。`as true` と `as else` だけなら、残りは、`false` と、値がない、の両方
      *
      * 別の案: `boolean?` に `as none` も書けるようにする
      */
     @adr.proposed
-    D280;
+    MAIN_D280;
 
     /**
      * リテラルの型で決まる絞り込みの名前（`CaseTyping.by`）: 対象が `boolean` のものは、新しい `literal`。リテラルの型をアームに持つ union は、今の `variant` のまま（アームの型と等しい型を `as` に書く、という今の決まりに、そのまま当たる）。`literal` の絞り込みでは、アームの中の対象の型は、今の決まりのまま、`as` に書いた型（`true`）で、残りのケースの対象の型は、もとの型のまま（残りが `false` だけでも）
@@ -659,43 +659,43 @@ namespace hozo.decisions {
      * 別の案: union も `literal` にする。残りが一つの値なら、対象を、そのリテラルの型にする
      */
     @adr.proposed
-    D281;
+    MAIN_D281;
 
     /**
-     * Hozo 自身の仕様を、リテラルの型で書き直したとき（決定 main/D169）の書き方: 列挙のアームの名前は、値の頭を大文字にしたもの（`"utf-8"` は `Utf8`）。印 `kind` は、宣言の種類ごとの model が持ち、共通の `DeclBase` には、置かない。LSP のシンボルの種類の数（3、5、7、…）は、文書（`docs/lsp.md`）にないので、Go の定数（`internal/lsp/protocol`）から写した。重さは、文書の言う二つ（1、2）だけ（Go の定数には、3 と 4 もある）。`diagnostics.hozo` の重さは、対象のない分類のまま。決定 main/D169 は、`hozo.ir.Type` と `hozo.ir.CoreName` に結んだ（代表の二つ）
+     * Hozo 自身の仕様を、リテラルの型で書き直したとき（決定 MAIN_D169）の書き方: 列挙のアームの名前は、値の頭を大文字にしたもの（`"utf-8"` は `Utf8`）。印 `kind` は、宣言の種類ごとの model が持ち、共通の `DeclBase` には、置かない。LSP のシンボルの種類の数（3、5、7、…）は、文書（`docs/lsp.md`）にないので、Go の定数（`internal/lsp/protocol`）から写した。重さは、文書の言う二つ（1、2）だけ（Go の定数には、3 と 4 もある）。`diagnostics.hozo` の重さは、対象のない分類のまま。決定 MAIN_D169 は、`hozo.ir.Type` と `hozo.ir.CoreName` に結んだ（代表の二つ）
      *
-     * 別の案: アームの名前を、値と同じ綴りにする（小文字。予約語と当たるものがある）。`diagnostics.hozo` の重さを、行の中の、リテラルの型の union にする。決定 main/D169 を、書き直した、すべての宣言に結ぶ
+     * 別の案: アームの名前を、値と同じ綴りにする（小文字。予約語と当たるものがある）。`diagnostics.hozo` の重さを、行の中の、リテラルの型の union にする。決定 MAIN_D169 を、書き直した、すべての宣言に結ぶ
      *
      * 持ち主: `ir.hozo`、`plugin.hozo`、`lsp.hozo`、`ide.hozo`、`decisions/`
      */
     @adr.proposed
-    D282;
+    MAIN_D282;
 
     /**
-     * `hozo.cli.build` を、真偽の値の分類で書き直したとき（決定 main/D170）の書き方: 分類の名前は `Flag`、ケースは `On` / `Off`（main/D170 の例のまま）。フラグの項目 `noEmit`、`dryRun` は、`boolean?` から、省略可能でない `boolean` にした（`boolean?` は、分類の対象にできない。付いていなければ、偽: `docs/plugin-go-cli.md`「語彙」。コマンドの行の振る舞いは、変わらない。Go の入力の型は、`*bool` から `bool` になる）。二つ目の分かれ道は、内部の op `writeOrPreview`（アームの本体に、`match` を書けない: 「サンプルと、hozoc 自身の仕様」の穴 40）。`@adr.decided` は、`Flag` に main/D161 と main/D170、`writeOrPreview` に main/D161 と main/D162。人が書く述語 `internal/app/request.go` と、そのテスト `internal/app/request_test.go`（`TestRequest`）は、なくした。代わりに、`internal/app/buildflags_test.go` の `TestBuildFlags` が、生成した本体に、ユースケースの代わりを渡して、フラグの四つの組が、表のとおりのユースケースに入ることを確かめる。`format` の `OutputFormat` は、scalar と `@valid.pattern` のまま（単位の出力先になる仕様では、基底 `go` が、リテラルの型をアームに持つ union を断る: GO-9）。`decisions/` の main/D161 の写しは、決定の行のまま（「述語で決まる分類で書く」）で、今の形は、その下の `//` のコメントで言う
+     * `hozo.cli.build` を、真偽の値の分類で書き直したとき（決定 MAIN_D170）の書き方: 分類の名前は `Flag`、ケースは `On` / `Off`（MAIN_D170 の例のまま）。フラグの項目 `noEmit`、`dryRun` は、`boolean?` から、省略可能でない `boolean` にした（`boolean?` は、分類の対象にできない。付いていなければ、偽: `docs/plugin-go-cli.md`「語彙」。コマンドの行の振る舞いは、変わらない。Go の入力の型は、`*bool` から `bool` になる）。二つ目の分かれ道は、内部の op `writeOrPreview`（アームの本体に、`match` を書けない: 「サンプルと、hozoc 自身の仕様」の穴 40）。`@adr.decided` は、`Flag` に MAIN_D161 と MAIN_D170、`writeOrPreview` に MAIN_D161 と MAIN_D162。人が書く述語 `internal/app/request.go` と、そのテスト `internal/app/request_test.go`（`TestRequest`）は、なくした。代わりに、`internal/app/buildflags_test.go` の `TestBuildFlags` が、生成した本体に、ユースケースの代わりを渡して、フラグの四つの組が、表のとおりのユースケースに入ることを確かめる。`format` の `OutputFormat` は、scalar と `@valid.pattern` のまま（単位の出力先になる仕様では、基底 `go` が、リテラルの型をアームに持つ union を断る: GO-9）。`decisions/` の MAIN_D161 の写しは、決定の行のまま（「述語で決まる分類で書く」）で、今の形は、その下の `//` のコメントで言う
      *
      * 別の案: フラグを `boolean?` のままにして、述語で決まる分類を残す。二つ目の分かれ道も、`build` に書けるように、先に、言語を直す（穴 40）。テストを足さない（生成した配線は、仕様の写しなので）
      *
      * 持ち主: `cli.hozo`
      */
     @adr.proposed
-    D283;
+    MAIN_D283;
 
     /**
-     * union に入れる規則（決定 main/D171）の、入れられる位置: 呼び出しの引数（op、`read`、効果、`throw`）、`return`、レコードリテラルのフィールド、型を書いた `val`（宣言、値を入れる文、集める文）、デコレータの引数。`match` のアームの本体をそろえる所と、型を書いていない `val` の型を導く所では、使わない（「サンプルと、hozoc 自身の仕様」の、アームの型が違う `match` の行は、残る）
+     * union に入れる規則（決定 MAIN_D171）の、入れられる位置: 呼び出しの引数（op、`read`、効果、`throw`）、`return`、レコードリテラルのフィールド、型を書いた `val`（宣言、値を入れる文、集める文）、デコレータの引数。`match` のアームの本体をそろえる所と、型を書いていない `val` の型を導く所では、使わない（「サンプルと、hozoc 自身の仕様」の、アームの型が違う `match` の行は、残る）
      *
      * 別の案: `match` のアームの本体も、`return` の型の union に、まとめる（アームごとに、入るアームを持つ形が、IR に要る）
      */
     @adr.proposed
-    D284;
+    MAIN_D284;
 
     /**
-     * （並びと、省略可能の中には、広げる、と決まった: 決定 main/D187。実装は、まだ） 同じ規則は、重ねない: アームの型が union でも、その中のアームまでは、辿らない。`Dog[]` を `Pet[]` に、`Dog?` を `Pet?` には、渡せない。`Dog` を `Pet?` には、渡せる（`none` でない側に入る）
+     * （並びと、省略可能の中には、広げる、と決まった: 決定 MAIN_D187。実装は、まだ） 同じ規則は、重ねない: アームの型が union でも、その中のアームまでは、辿らない。`Dog[]` を `Pet[]` に、`Dog?` を `Pet?` には、渡せない。`Dog` を `Pet?` には、渡せる（`none` でない側に入る）
      *
      * 別の案: 入れ子の union を辿る。配列と `optional` の中にも広げる（要素ごとに包む式が要る）
      */
     @adr.proposed
-    D285;
+    MAIN_D285;
 
     /**
      * アームが決まらないときの診断は、新しい TYPE-20（位置は、渡した値。当たったアームの名前を並べる）。数え方は、アームごとに、互換の規則 1〜13 で渡せるか。`union U { A: string; B: "x"; }` の位置の `"x"` も、`union N { I: int; F: float; }` の位置の `1` も、二つに当たるので、TYPE-20。レコードリテラルは、フィールドがあり、値が渡せる model のアームを数える（必須のフィールドが埋まっているかは、数えない: アームが決まった後の BIND-4）
@@ -703,7 +703,7 @@ namespace hozo.decisions {
      * 別の案: 狭い方のアーム（リテラルの型、`int`）を選ぶ。宣言の順で、最初のアームを選ぶ。必須のフィールドが埋まっているアームだけを数える
      */
     @adr.proposed
-    D286;
+    MAIN_D286;
 
     /**
      * 型の仕組み（核の型、model、scalar、union、classify、fn の引数と結果の型）は、変換後の言語や、保存先の語彙を持たない。
@@ -714,18 +714,18 @@ namespace hozo.decisions {
      * @adr.context 文書に書かれていなかった。#164 の 7（日時の scalar を、Go では名前付きの型で出すので、
      * JSON で文字列にならない）を、型（scalar）の問題として扱いかけたことで、書かれていないことが分かった。
      * @adr.consequence 7 は、基底 go の scalar に JSON のメソッドを足すのではなく、go-http が、通信の形（scalar は、元の型の JSON）に
-     * 合わせて直す（go-http/D25）。Go の型に JSON の形を任せている、ほかの所（go-cli の表示、go-sqlite の @db.json の中）は、未決の点に置いた。
+     * 合わせて直す（GOHTTP_D25）。Go の型に JSON の形を任せている、ほかの所（go-cli の表示、go-sqlite の @db.json の中）は、未決の点に置いた。
      */
     @adr.proposed
-    D287;
+    MAIN_D287;
 
     /**
      * disjoint のアームの順を入れ替えても変わらないのは、起きた効果と、読む値と、外の val に入れた値。どの例外が出るかは、順で
      * 変わってよい。例外を投げうるアームが二つあれば、先に動いた方の例外が出る。計算の答え（Sig の例外の集まり）は、順によらない。
      * 持ち主は docs/check.md「disjoint」。
      *
-     * @adr.context 例外は、効果ではない。main/D68 の「前後を入れ替えても、結果が変わらず」の「結果」は、出る例外も含むと読めたが、
-     *   main/D101（例外は、ほかの文と同じに、中断して呼んだ側に返すだけ）、main/D102（変わらないのは、計算の答え）、DISJ-1 の理由（入れ替えると、
+     * @adr.context 例外は、効果ではない。MAIN_D68 の「前後を入れ替えても、結果が変わらず」の「結果」は、出る例外も含むと読めたが、
+     *   MAIN_D101（例外は、ほかの文と同じに、中断して呼んだ側に返すだけ）、MAIN_D102（変わらないのは、計算の答え）、DISJ-1 の理由（入れ替えると、
      *   例外のときに起きている効果が変わる）は、どれも、例外を、起きた効果が変わるかを決めるためにだけ見ていて、どの例外が出るかは
      *   言っていなかった。DISJ-1 を通ったものは、例外を投げうるアームのほかのアームが効果を持たないので、仕様の例外で止まるときも、
      *   起きた効果は、順によらない。
@@ -737,8 +737,8 @@ namespace hozo.decisions {
      *   ふつうの形（読みをいくつか集める）が、書けなくなる
      */
     @adr.proposed
-    @adr.amends(Decision000.D68)
-    D288;
+    @adr.amends(Decision000.MAIN_D68)
+    MAIN_D288;
 
     /**
      * hozoc 自身の仕様（コマンドの行と、ユースケース）の持ち主は、main/spec/cli.hozo と main/hozo.toml。文書 main/docs/cli.md は、その写しも、
@@ -748,17 +748,17 @@ namespace hozo.decisions {
      * @adr.context 文書 cli.md は、cli.hozo と hozo.toml の全文の写しと、「設計書の例（examples/hozoc.hozo）から変えた点」の一覧を持っていた。
      * 写しは、テスト（TestDocsEmbedRootFiles）が、バイト単位の一致を確かめていたので、食い違わなかったが、cli.hozo を直すたびに、
      * 文書も同じに直す必要があった。一覧の項目は、宣言から離れた所で、その宣言の理由を言っていた。
-     * @adr.consequence 一覧のうち、設計書の例から変えた経緯だけのもの（前の形と、なくした項目）は、どこにも持たない（repo/D18: 設計書との違いを、
+     * @adr.consequence 一覧のうち、設計書の例から変えた経緯だけのもの（前の形と、なくした項目）は、どこにも持たない（REPO_D18: 設計書との違いを、
      * 追わない）。写しの一致を確かめるテストは、確かめる写しがないので、ない。生成する Go のコメント（main/internal/gen/hozo の下）は、
      * 宣言の説明の分、長い。
      * @adr.alternative 文書に、仕様の全文の写しを置き続け、変えた点の一覧だけをやめる: 仕様を直すたびに、写しを直す手間が残り、
      *   持ち主が一つにならない
      * @adr.alternative 宣言ごとの理由を、宣言の説明ではなく、新しい一つの決定に集める: 宣言から理由まで、決定を一つ余分にたどることになり、
-     *   すでにある決定（main/D139 など）と重なる
-     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     *   すでにある決定（MAIN_D139 など）と重なる
+     * @adr.said １（「REPO_D118、MAIN_D289、MAIN_D290、REPO_D119、GOCLI_D4、MAIN_D291、GODESIGN_D10、GO_D63、HTTP_D18、DB_D21、VALID_D5、MAIN_D296 と、REPO_D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
-    D289;
+    MAIN_D289;
 
     /**
      * hozoc のコマンドと、ユースケースの振る舞い（build、検査、書き出し、tests、lsp の手順）の持ち主は、main/spec/cli.hozo の、その宣言の説明。
@@ -769,15 +769,15 @@ namespace hozo.decisions {
      * 文書の見出しと番号で、それを指していた。手で書くものの中身は、main/internal/app のコメントが、ほとんど同じことを、もう書いていた。
      * @adr.consequence 手順の番号は、文書にあったときと同じ。コマンドの op と、その入力のフィールドの説明の、最初の段落は、hozoc
      * の使い方の表示に出るので、振る舞いは、二つ目の段落から書く。hozoc tests の診断の表は、この決定では、
-     * 文書が持つ（検査の規則と診断の持ち主は、main/D291 が決める）。
+     * 文書が持つ（検査の規則と診断の持ち主は、MAIN_D291 が決める）。
      * @adr.alternative 手で書く実装の説明も、仕様（cli.hozo の宣言の説明）に書く: 仕様が、Go のパッケージと関数の名前を持つことになり、
      *   仕様から作るコードの実装の形を、仕様が言う
      * @adr.alternative hozoc tests の診断の表も、同時に、仕様に置く: 文書の表を読んで、規則と診断の一致を確かめるテストの作り直しが要り、
      *   検査の規則と診断の全体の持ち方を決めてからでないと、形が決まらない
-     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     * @adr.said １（「REPO_D118、MAIN_D289、MAIN_D290、REPO_D119、GOCLI_D4、MAIN_D291、GODESIGN_D10、GO_D63、HTTP_D18、DB_D21、VALID_D5、MAIN_D296 と、REPO_D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
-    D290;
+    MAIN_D290;
 
     /**
      * 検査の規則と診断の持ち主は、仕様の名前空間 hozo.diagnostics の分類のケース。ケースの説明が条件、印 severity が重さ、印 retired が欠番、印
@@ -791,21 +791,21 @@ namespace hozo.decisions {
      *
      * @adr.context 規則の意味は、docs/requirements.md「検査の規則の一覧」の索引（ID と、短い意味の表）と、文書ごとの「診断」の表の、
      * 二か所にあり、欠番は、索引の表と、文書の文の、二か所にあった。main/spec/diagnostics.hozo は、そのうち 24 個の写しだった。テストは、
-     * 文書の表を、行の形で読んでいた。診断のケースには、出どころの決定を番号で言う印 origin と、持ち主の文書を言う印 owner があった（main/D160）。
+     * 文書の表を、行の形で読んでいた。診断のケースには、出どころの決定を番号で言う印 origin と、持ち主の文書を言う印 owner があった（MAIN_D160）。
      * @adr.consequence 印 origin と owner は、ない: 決定は、印 adr.decided が、決定のケースを指し、持ち主は、ケース自身。設計書の節の番号（§n）
-     * は、どこにも持たない（repo/D18）。プラグインの診断も、本体の仕様に置く: 印（severity など）が、本体の仕様の宣言で、
-     * プラグインのプロジェクト（plugins/<名前>/spec/）からは、見えない。プラグインへ移すのは、診断を、専用のプラグインの語彙で書くとき（main/D175）。
+     * は、どこにも持たない（REPO_D18）。プラグインの診断も、本体の仕様に置く: 印（severity など）が、本体の仕様の宣言で、
+     * プラグインのプロジェクト（plugins/<名前>/spec/）からは、見えない。プラグインへ移すのは、診断を、専用のプラグインの語彙で書くとき（MAIN_D175）。
      * 語彙 browser.page に固有の規則（PAGE-1、PAGE-2）は、hozoc が検査しないので、例を持たない規則に入れる。
      * @adr.alternative プラグインの診断を、そのプラグインのプロジェクトの仕様に置く: 重さなどの印を、どのプロジェクトからも見える語彙にするか、
-     *   プロジェクトごとに宣言し直すことになり、印の形（main/D175）が決まる前に、置き場だけが増える
+     *   プロジェクトごとに宣言し直すことになり、印の形（MAIN_D175）が決まる前に、置き場だけが増える
      * @adr.alternative 規則の索引（ID と、短い意味の表）を、文書にも置く: 規則の意味の持ち主が、仕様と文書の、二つになる
      * @adr.alternative 診断のケースに、説明のある文書と見出しを言う印（owner）を付ける: ケースの説明が、その見出しを、もう名指ししていて、
      *   同じ名指しが、二つになる
-     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     * @adr.said １（「REPO_D118、MAIN_D289、MAIN_D290、REPO_D119、GOCLI_D4、MAIN_D291、GODESIGN_D10、GO_D63、HTTP_D18、DB_D21、VALID_D5、MAIN_D296 と、REPO_D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
-    @adr.amends(Decision100.D160)
+    @adr.amends(Decision100.MAIN_D160)
     @adr.accepted
-    D291;
+    MAIN_D291;
 
     /**
      * 設定の [hozo] は、鍵 vocabularies（文字列の配列。既定は、空）を持つ: 語彙を読むプラグインの名前。書いた名前のプラグインの、マニフェストの
@@ -825,21 +825,21 @@ namespace hozo.decisions {
      *   語彙を使うすべてのプロジェクトに、約束の全文が読み込まれ、プラグインに渡す IR にも、毎回入る
      * @adr.alternative 入っているプラグインの vocabulary を、設定に書かなくても、すべて読む: 入れただけで、使っていないプラグインの宣言が、
      *   プロジェクトの名前に加わる
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.accepted
-    D292;
+    MAIN_D292;
 
     /**
      * 語彙のプラグインが、語彙を持つ: 語彙 http、db、valid の宣言（デコレータ、例外、model）と、実装に依らない範囲の意味（解説）は、
      * それぞれの語彙のプラグインが配るファイル（plugins/<語彙>/spec/<語彙>.hozo。マニフェストの vocabulary）が持つ。
      * 語彙を実装するプラグイン（go-http、go-sqlite、go-valid）の仕様は、その上に、その言語と保存先での具体の意味を重ねる。
      *
-     * 読み込み: プラグインの語彙を読むのは、(1) 使うプラグイン、(2) 使うトランスパイラが、依存に書いた、語彙のプラグイン（依存の書き方は、language/D99
+     * 読み込み: プラグインの語彙を読むのは、(1) 使うプラグイン、(2) 使うトランスパイラが、依存に書いた、語彙のプラグイン（依存の書き方は、LANG_D99
      * が決める）、(3) 設定の [hozo].vocabularies に名前を書いたプラグイン。語彙を使うのに、
      * 実装するトランスパイラを並べていないプロジェクト（設計だけの段階の仕様）は、vocabularies に書く。
      *
-     * 約束（http/D18、db/D21、valid/D5 の分類）は、同じファイルの、語彙の名前空間の下の <語彙>.contracts に置く: http.contracts.Wire、
+     * 約束（HTTP_D18、DB_D21、VALID_D5 の分類）は、同じファイルの、語彙の名前空間の下の <語彙>.contracts に置く: http.contracts.Wire、
      * db.contracts.Storage、valid.contracts.Constraint。マニフェストは、鍵 contracts（約束の名前空間の一覧。既定は、空）を持つ:
      * 語彙を読むプラグインが、ここに書いた名前空間と、その下は、どの単位の対象にもならない。語彙のプラグインは、自分の <語彙>.contracts を書く。
      *
@@ -849,11 +849,11 @@ namespace hozo.decisions {
      * @adr.consequence 語彙 http、db、valid を使う仕様は、その語彙のプラグインが入っていることが要る。読んでいない語彙のデコレータは RES-1。
      * 設定のないプロジェクトは、プラグインを探さないので、プラグインの語彙を読めない。設定を読めないとき（CFG-7）も、同じ理由で RES-1 が出る。
      * 語彙を読むプロジェクトには、語彙を使うだけでも、約束の名前空間 <語彙>.contracts が読み込まれる（プロジェクトの名前と、プラグインに渡す IR
-     * に入る。出力には、出ない）: main/D292 が、採らない理由に挙げた点で、約束を、別の名前空間に分けて、単位の対象から外すことで、受け入れる。
+     * に入る。出力には、出ない）: MAIN_D292 が、採らない理由に挙げた点で、約束を、別の名前空間に分けて、単位の対象から外すことで、受け入れる。
      * 語彙のファイルの Span.file は hozo:plugin/<語彙>/spec/<語彙>.hozo。別の語彙を使う語彙を配るプラグインは、依存に、
      * その語彙のプラグインを書く（サンプルの go-ratelimit は、語彙 rate が http.status を使うので、http を書く）。protocol
      * の合わないプラグイン（MAN-2）を報告するのは、語彙を読むプラグインで、語彙を配らない読み手は、頼むときにだけ報告する。語彙 browser、fs、
-     * prd の持ち主は、この決定では決めない（main/D294 が決める）。
+     * prd の持ち主は、この決定では決めない（MAIN_D294 が決める）。
      * @adr.alternative 語彙の宣言は、hozoc が同梱し、解説だけを、語彙のプラグインの仕様に置く: 宣言と解説が、別のファイルに分かれる
      * @adr.alternative 語彙の解説を、文書 vocab.md に置く: 語彙の持ち主が、プラグインにならない
      * @adr.alternative 語彙を使うプロジェクトは、実装するトランスパイラを並べていても、いつも、設定の vocabularies に書く:
@@ -868,31 +868,31 @@ namespace hozo.decisions {
      *   どの語彙のものでもない名前空間 contracts ができ、語彙のプラグインが配るものが、自分の名前空間の下に収まらない
      * @adr.alternative 約束を、単位の対象から外すことを、語彙を実装するプラグイン（go-http など）のマニフェストに書く: 出力するのは基底で、
      *   実装するトランスパイラを並べていない単位（http の型の置き場の単位）には、効かない
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.amends(Decision200.D292)
+    @adr.amends(Decision200.MAIN_D292)
     @adr.accepted
-    D293;
+    MAIN_D293;
 
     /**
-     * 語彙 prd、browser、fs の宣言と解説も、語彙のプラグインが配るファイルが持つ（http、db、valid の main/D293 と同じ形）: 語彙 prd（設計の図の語彙:
+     * 語彙 prd、browser、fs の宣言と解説も、語彙のプラグインが配るファイルが持つ（http、db、valid の MAIN_D293 と同じ形）: 語彙 prd（設計の図の語彙:
      * prd、prd.actor、prd.usecase、prd.business）は、語彙のプラグイン design の plugins/design/spec/prd.hozo、語彙 browser は、語彙のプラグイン
      * browser の plugins/browser/spec/browser.hozo、語彙 fs は、語彙のプラグイン fs の plugins/fs/spec/fs.hozo。**hozoc が同梱する語彙は、ない。
      * **
      *
      * 確かめる決まり（診断）を持たない語彙のプラグインは、本体（WASM）を持たない: マニフェストの wasm は、起動される口（[[transpiler]]、[read]、
-     * [import]）を持たないマニフェストでは、省ける（起動される口を持つのに、なければ MAN-4）。go-design は、requires に design を書く（language/D99）:
+     * [import]）を持たないマニフェストでは、省ける（起動される口を持つのに、なければ MAN-4）。go-design は、requires に design を書く（LANG_D99）:
      * go-design を並べたプロジェクトは、設定なしで、語彙 prd を読む。
      *
-     * この決定が一部を直す、ほかの持ち主の決定: design/D14
+     * この決定が一部を直す、ほかの持ち主の決定: DESIGN_D14
      *
      * @adr.context hozoc は、語彙 prd、browser、fs の宣言を、自分の中に同梱し（実行ファイルに埋め込み、どのプロジェクトでも、設定なしに読め
-     * た）、解説は、文書 vocab.md が持っていた。語彙 http、db、valid は、語彙のプラグインが持つ（main/D293）ので、語彙の持ち主が、
-     * 二つの形に分かれていた。design/D14 と design/D16 は、設計の図の語彙を、hozoc が同梱する、と決めていた（理由:
+     * た）、解説は、文書 vocab.md が持っていた。語彙 http、db、valid は、語彙のプラグインが持つ（MAIN_D293）ので、語彙の持ち主が、
+     * 二つの形に分かれていた。DESIGN_D14 と DESIGN_D16 は、設計の図の語彙を、hozoc が同梱する、と決めていた（理由:
      * テストを出すプラグインを入れていない間も、図と検査が、ユースケースを読めるように）。
      * @adr.consequence 語彙を使う仕様は、どの語彙も、その語彙のプラグインが入っていて、依存か設定で読まれることが要る。
      * 設定のないプロジェクトは、語彙を、一つも読めない。このリポジトリの本体のプロジェクトは、設定の vocabularies に browser、design、fs
-     * を書く。design/D14 と design/D16 の理由は、保たれる: 語彙 prd を持つのは、テストを出すプラグイン（go-design）ではなく、語彙のプラグイン design で、
+     * を書く。DESIGN_D14 と DESIGN_D16 の理由は、保たれる: 語彙 prd を持つのは、テストを出すプラグイン（go-design）ではなく、語彙のプラグイン design で、
      * go-design を入れていなくても、design を入れれば、読める。変わるのは、hozoc だけでは読めないこと。hozoc が語彙を埋め込む仕組み（パッケージ
      * vocab と、Span.file の hozo:vocab/ の形）は、ない。語彙のプラグインの定義は、「[read] を持つプラグイン」ではなく、
      * 「語彙を持つプラグイン（語彙を配り、決まりがあれば、確かめる）」。語彙のファイルの Span.file は hozo:plugin/<プラグインの名前>/… だけ。
@@ -902,13 +902,13 @@ namespace hozo.decisions {
      * @adr.alternative 語彙 prd を、それを実装するプラグイン go-design が持つ（語彙 cli を、go-cli が持つのと同じ形）: 設計の図の語彙は、Go
      *   に限らない。別の言語のテストを出すプラグインができたとき、置き直しになる
      * @adr.alternative 語彙 prd、browser、fs は、hozoc が同梱し続ける: 語彙の持ち主の形が、hozoc と、語彙のプラグインの、二つに分かれる
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
     @adr.accepted
-    D294;
+    MAIN_D294;
 
     /**
-     * 核の型 unknown（main/D190）は、値を、中身で分ける位置と、語彙が、中身を読む位置には、書けない。
+     * 核の型 unknown（MAIN_D190）は、値を、中身で分ける位置と、語彙が、中身を読む位置には、書けない。
      *
      * 言語: どの型の値も、unknown の位置に渡せる（main/docs/types.md「互換」の 15）。T? の値は、unknown? の位置に渡し、unknown
      * の位置には渡せない（値がないことは、ほかの型と同じに、? で言う）。レコードリテラルは、渡せない（照合する model がない）。scalar の元、
@@ -919,21 +919,21 @@ namespace hozo.decisions {
      * JSON を any に読んだ形（書いたときの型には、戻らない）。ヘッダ、クエリ、制約（valid）、コマンドラインの引数には、
      * 書けない（それぞれの型の決まり HTTP-4、VALID-1、CLI の型の決まりが、断る）。
      *
-     * @adr.context main/D190 が決めたのは、意味（どの型の値でも入る。仕様は、受け取って渡すだけ。通信の上では、どんな JSON の値でも）まで。語彙が、
+     * @adr.context MAIN_D190 が決めたのは、意味（どの型の値でも入る。仕様は、受け取って渡すだけ。通信の上では、どんな JSON の値でも）まで。語彙が、
      * 値の中身を読む位置での扱いは、決まっていなかった。
-     * @adr.consequence main/D190 の使い道（トランスパイラごとのオプション `{ [key: string]: unknown }`、LSP の data）は、この範囲で書ける。後から、
+     * @adr.consequence MAIN_D190 の使い道（トランスパイラごとのオプション `{ [key: string]: unknown }`、LSP の data）は、この範囲で書ける。後から、
      * 書ける位置を増やしても、すでにある仕様は、壊れない。
      * @adr.alternative プラグインが断る位置（クエリなど）にも、意味を決めて、書けるようにする（クエリの unknown は、文字列として読む、など）:
      *   位置ごとに、どう読むかという推論を、持ち込む（docs/requirements.md「出力を推論しない」）。後から、書けない位置に戻すと、仕様が壊れる
      * @adr.alternative unknown を、言語と IR にだけ入れ、プラグインは、どの位置の unknown も断る: オプションの表を、通信にも、保存にも、
-     *   載せられず、main/D190 の使い道が、書けない
+     *   載せられず、MAIN_D190 の使い道が、書けない
      * @adr.alternative T? の値も、unknown の位置に渡せるようにする: 値がないことを、unknown の中に隠すことになり、? が言う「ないことがある」が、
      *   型から読めなくなる
-     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     * @adr.said １（「書き直した文で、この 24 個（MAIN_D292、MAIN_D293、LANG_D99、MAIN_D294、DB_D22、DB_D23、MAIN_D295、LANG_D100、LANG_D101、GO_D64、LANG_D102、GO_D65、LANG_D103〜LANG_D105、GO_D66、LANG_D106〜LANG_D108、REPO_D120〜REPO_D124）を認めますか」という問いの、選択肢「認める」）
      */
-    @adr.amends(Decision100.D190)
+    @adr.amends(Decision100.MAIN_D190)
     @adr.accepted
-    D295;
+    MAIN_D295;
 
     /**
      * 言語サーバーが、何を話し、何を返すか（通信、ライフサイクル、プロジェクト、診断、プラグインの診断と許し、定義へジャンプ、ホバー、
@@ -942,9 +942,9 @@ namespace hozo.decisions {
      * どれかの要求の下で走る。要求の名前空間 hozo.lsp.server は、やり取りの形の名前空間 hozo.lsp とは、分ける。文書 main/docs/lsp.md
      * が持つのは、まだ作っていない機能。
      *
-     * この決定が一部を直す、ほかの持ち主の決定: repo/D118
+     * この決定が一部を直す、ほかの持ち主の決定: REPO_D118
      *
-     * @adr.context プラグインの振る舞いの持ち主は、プラグインの仕様の要求で（repo/D118）、要求とテストは、生成した口で結んである。
+     * @adr.context プラグインの振る舞いの持ち主は、プラグインの仕様の要求で（REPO_D118）、要求とテストは、生成した口で結んである。
      * 言語サーバーの振る舞いは、文書 lsp.md が持ち、テストとは、コメントの名指しでしか、結ばれていなかった。
      * @adr.consequence 要求を足せば、テストの入れ物を書くまで、テストがコンパイルできない。入口の op と、やり取りの形（名前空間 hozo.lsp、
      * hozo.operation、hozo.editor）は、手で書いた Go の型の写しで、持ち主ではない（持ち主にするのは、そこから、Go
@@ -954,10 +954,10 @@ namespace hozo.decisions {
      *   手で書いた main/internal/lsp/protocol とは別に、もう一組、出す
      * @adr.alternative 言語サーバーの振る舞いの持ち主を、文書にし、テストのコメントで、文書の見出しを名指しする: 見出しを足しても、
      *   テストが要ることを、何も強いない
-     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     * @adr.said １（「REPO_D118、MAIN_D289、MAIN_D290、REPO_D119、GOCLI_D4、MAIN_D291、GODESIGN_D10、GO_D63、HTTP_D18、DB_D21、VALID_D5、MAIN_D296 と、REPO_D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
-    D296;
+    MAIN_D296;
 
     /**
      * 基底の状態の形は `list` / `nullable` / `single` の三つで、列数の範囲で決まる。`post` / `put` / `delete` は列数の相対的な変化を表す組み込みの効果。`list` と `nullable` は組み込みの分類 `Empty` / `HasItems` を持つ
@@ -966,16 +966,16 @@ namespace hozo.decisions {
      * 持ち主: `docs/check.md`「状態の形」
      */
     @adr.accepted
-    D297;
+    MAIN_D297;
 
     /**
-     * 空になりうる状態は `nullable<T>` と書く。空にするのは `delete`（「`single<T?>` は書けない」は main/D314 が置き換えた: `single<T?>` は `nullable<T>` と同じ型）
+     * 空になりうる状態は `nullable<T>` と書く。空にするのは `delete`（「`single<T?>` は書けない」は MAIN_D314 が置き換えた: `single<T?>` は `nullable<T>` と同じ型）
      *
      * 元の節: §5.2、§6.2（`removeToken` の例）、§16（「single の `clear`」「`maybe<T>`」の廃案を覆す）
      * 持ち主: `docs/grammar.md`「決めたこと」、`docs/check.md`「状態の形」
      */
     @adr.accepted
-    D298;
+    MAIN_D298;
 
     /**
      * `classify` は一つ以上の基底の状態を対象にできる（状態の分類）
@@ -984,6 +984,6 @@ namespace hozo.decisions {
      * 持ち主: `docs/check.md`「状態の形」、`docs/grammar.md`「classify」
      */
     @adr.accepted
-    D299;
+    MAIN_D299;
   }
 }

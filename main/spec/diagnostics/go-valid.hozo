@@ -1,4 +1,4 @@
-// Hozo 自身の仕様: 診断の分類 hozo.diagnostics.GoValid（決定 main/D291。持ち主は、このファイル）。印の意味は main/spec/diagnostics.hozo。
+// Hozo 自身の仕様: 診断の分類 hozo.diagnostics.GoValid（決定 MAIN_D291。持ち主は、このファイル）。印の意味は main/spec/diagnostics.hozo。
 // ケースの名前は、ID の - を _ に替えたもの。もとの綴りは、説明の頭に書く。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
@@ -21,7 +21,7 @@ namespace hozo.diagnostics {
     /**
      * GOVALID-5: 標準でない `valid` の制約（ほかのプラグインの語彙のファイルが `valid` に足したデコレータ）が付いている。位置は、付いた scalar か model
      *
-     * 形を決めた、ほかの持ち主の決定: valid/D2
+     * 形を決めた、ほかの持ち主の決定: VALID_D2
      */
     @severity(Severity.Error)
     GOVALID_5;
@@ -38,25 +38,25 @@ namespace hozo.diagnostics {
     @severity(Severity.Error)
     GOVALID_7;
 
-    // 欠番: なくした ID。別の意味に、使い回さない（決定 repo/D5）
+    // 欠番: なくした ID。別の意味に、使い回さない（決定 REPO_D5）
 
     /**
-     * GOVALID-1: 欠番。`go-valid` が返していた、`valid` の制約の使い方の検査。言語に依らないので、語彙のプラグイン `valid` に移した（決定 language/D57）ときになくなった。行き先（VALID-1〜VALID-4）の対応は、持ち主の文書
+     * GOVALID-1: 欠番。`go-valid` が返していた、`valid` の制約の使い方の検査。言語に依らないので、語彙のプラグイン `valid` に移した（決定 LANG_D57）ときになくなった。行き先（VALID-1〜VALID-4）の対応は、持ち主の文書
      *
      * 経緯のある所: plugins/go-valid/docs/plugin-go-valid.md「診断」の「欠番」
      *
-     * 形を決めた、ほかの持ち主の決定: language/D57
+     * 形を決めた、ほかの持ち主の決定: LANG_D57
      */
     @retired
     GOVALID_1;
 
     /**
-     * GOVALID-2: 欠番。フィールドの既定値が、その型かフィールドの制約に合わないこと。フィールドの既定値を言語からなくした（決定 main/D317）ときになくなった
+     * GOVALID-2: 欠番。フィールドの既定値が、その型かフィールドの制約に合わないこと。フィールドの既定値を言語からなくした（決定 MAIN_D317）ときになくなった
      *
      * 経緯のある所: plugins/go-valid/docs/plugin-go-valid.md「診断」
      */
     @retired
-    @adr.decided(hozo.decisions.Decision300.D317)
+    @adr.decided(hozo.decisions.Decision300.MAIN_D317)
     GOVALID_2;
   }
 }

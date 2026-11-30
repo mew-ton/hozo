@@ -1,4 +1,4 @@
-# 語彙のプラグイン browser のマニフェスト（決定 main/D294。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙のプラグイン browser のマニフェスト（決定 MAIN_D294。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
 # 語彙 browser（browser と、その下の browser.page）の宣言と解説を配る。確かめる決まり（診断）も、トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。
 name     = "browser"
 protocol = "0.30"

@@ -1,4 +1,4 @@
-// Hozo 自身の仕様: 診断の分類 hozo.diagnostics.Db（決定 main/D291。持ち主は、このファイル）。印の意味は main/spec/diagnostics.hozo。
+// Hozo 自身の仕様: 診断の分類 hozo.diagnostics.Db（決定 MAIN_D291。持ち主は、このファイル）。印の意味は main/spec/diagnostics.hozo。
 // ケースの名前は、ID の - を _ に替えたもの。もとの綴りは、説明の頭に書く。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
@@ -9,7 +9,7 @@ namespace hozo.diagnostics {
     /**
      * DB-1: `@db.table` の付いた状態の要素の型が、model でないか、インデックスの model（plugins/db/docs/plugin-db.md「表」）。位置は状態
      *
-     * 形を決めた、ほかの持ち主の決定: language/D57
+     * 形を決めた、ほかの持ち主の決定: LANG_D57
      */
     @severity(Severity.Error)
     DB_1;

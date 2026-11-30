@@ -379,7 +379,7 @@ func TestCompatRule9RecordLiteral(t *testing.T) {
 	}
 }
 
-// TestRequiredFieldsOutsideCall は main/docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」（決定 main/D196）: 呼び出しの
+// TestRequiredFieldsOutsideCall は main/docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」（決定 MAIN_D196）: 呼び出しの
 // 引数の外で、当てはめたリテラルの必須のフィールドが埋まっていなければ BIND-4。パスは、リテラルのフィールドの名前から。
 // 省略可能なフィールドは、埋めなくてよい。
 func TestRequiredFieldsOutsideCall(t *testing.T) {

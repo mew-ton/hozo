@@ -1,4 +1,4 @@
-// go-cli 自身の要求（決定 repo/D118、go-cli/D4）。名前空間 hozo.gocli。**持ち主は、このファイル**: go-cli が生成する CLI の骨組みの
+// go-cli 自身の要求（決定 REPO_D118、GOCLI_D4）。名前空間 hozo.gocli。**持ち主は、このファイル**: go-cli が生成する CLI の骨組みの
 // 振る舞いは、ここのケースの説明が言う。go-cli のほかのことの持ち主は、plugins/go-cli/docs/plugin-go-cli.md「この文書が決めること」が並べる。
 //
 // plugins/go-cli/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/go-cli/internal/spec/goclitest の

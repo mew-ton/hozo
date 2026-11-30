@@ -1,33 +1,33 @@
-// トランスパイラ go-cli の決定の記録（go-cli/D1〜go-cli/D4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-cli の決定の記録（GOCLI_D1〜GOCLI_D4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-cli の決定。go-cli/D1〜go-cli/D4 */
+  /** トランスパイラ go-cli の決定。GOCLI_D1〜GOCLI_D4 */
   classify Decision000 of never {
     /**
-     * `go-cli` の `Main` は `package main` ではなく、`Presenter` で表示を差し替えられる（「`@proc.stdio` の付いた op は `select` の `stops` に入れる」は、language/D17 でなくなった。その op は、基底が、人が実装する葉として出す）
+     * `go-cli` の `Main` は `package main` ではなく、`Presenter` で表示を差し替えられる（「`@proc.stdio` の付いた op は `select` の `stops` に入れる」は、LANG_D17 でなくなった。その op は、基底が、人が実装する葉として出す）
      *
      * 持ち主: `docs/plugin-go-cli.md`「マニフェスト」「出力」
      */
     @adr.accepted
-    D1;
+    GOCLI_D1;
 
     /**
-     * `cli` の語彙: 位置引数は `@cli.arg(<位置>)`（1 から数える。重なりと抜けは、トランスパイラの error。残りを受け取る配列は、いちばん後ろの位置だけ）。名前を取る `@cli.flag` と `@cli.env` は、http/D2 の項目の形と同じ決まり（名前を省けば、フィールドの名前）
+     * `cli` の語彙: 位置引数は `@cli.arg(<位置>)`（1 から数える。重なりと抜けは、トランスパイラの error。残りを受け取る配列は、いちばん後ろの位置だけ）。名前を取る `@cli.flag` と `@cli.env` は、HTTP_D2 の項目の形と同じ決まり（名前を省けば、フィールドの名前）
      *
      * 持ち主: `docs/plugin-go-cli.md`「語彙」「対象」
      */
     @adr.accepted
-    D2;
+    GOCLI_D2;
 
     /**
-     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 7: **穴では、ない。今の形が、正しい。** 入口が、その例外に、どう答えるか（終了コード `@cli.exitCode`、HTTP のステータス `@http.status`）は、例外の宣言の隣に、書く。例外が、入口と、別の名前空間（投げるユースケースの側、型の名前空間）にあっても、同じ。入口が、二つあれば、印が、二つ、並ぶ（語彙ごとに、別のデコレータ: design/D22）。main/D162 の「語彙 `cli` のデコレータは、入口の名前空間 `hozo.cli` にだけ、現れる」は、コマンドと、フラグについて、と読む（終了コードは、例外の宣言に付く）。理由: ユースケースの関数（入口の関数）より、上の処理は、プラグインが作る。例外を、どう答えに直すかは、その、プラグインが作る所の話で、材料（印）は、定義の隣にある方が、読める（main/D188 の考え方）。採らなかった案: 入口の側で、例外を受けて、入口の例外に、言い換える。別の名前空間から、宣言に、印を、後付けできるようにする（main/D188 と、ぶつかる）。利用者の言葉: 「結局、ユースケース fn（エントリーポイント fn）より上位処理はプラグインが作るでしょ」
+     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 7: **穴では、ない。今の形が、正しい。** 入口が、その例外に、どう答えるか（終了コード `@cli.exitCode`、HTTP のステータス `@http.status`）は、例外の宣言の隣に、書く。例外が、入口と、別の名前空間（投げるユースケースの側、型の名前空間）にあっても、同じ。入口が、二つあれば、印が、二つ、並ぶ（語彙ごとに、別のデコレータ: DESIGN_D22）。MAIN_D162 の「語彙 `cli` のデコレータは、入口の名前空間 `hozo.cli` にだけ、現れる」は、コマンドと、フラグについて、と読む（終了コードは、例外の宣言に付く）。理由: ユースケースの関数（入口の関数）より、上の処理は、プラグインが作る。例外を、どう答えに直すかは、その、プラグインが作る所の話で、材料（印）は、定義の隣にある方が、読める（MAIN_D188 の考え方）。採らなかった案: 入口の側で、例外を受けて、入口の例外に、言い換える。別の名前空間から、宣言に、印を、後付けできるようにする（MAIN_D188 と、ぶつかる）。利用者の言葉: 「結局、ユースケース fn（エントリーポイント fn）より上位処理はプラグインが作るでしょ」
      *
      * 持ち主: `docs/plugin-go-cli.md`「語彙」、`docs/cli.md`「cli.hozo」
      */
     @adr.accepted
-    D3;
+    GOCLI_D3;
 
     /**
      * プラグイン go-cli の持ち主は、プラグインのファイル。生成する CLI の骨組みの形と振る舞いは、go-cli 自身の仕様
@@ -41,14 +41,14 @@ namespace hozo.decisions {
      * @adr.consequence 要求のケースを足すか変えれば、テストの口が変わり、テストを書くまで、コンパイルできない。
      * 生成したコードを動かすテスト（入力の behavior_test.go）は、どれも、どれかの要求から走る（TestEveryBehaviorIsRequired）。
      * 写しの一致の確かめ（TestDocsEmbedVocabulary の go-cli の分）と、要求と重なるテスト TestBehavior は、ない。
-     * 受け付けない書き方と診断の持ち主は、main/D291 が決める。
+     * 受け付けない書き方と診断の持ち主は、MAIN_D291 が決める。
      * @adr.alternative 要求のケースを、振る舞いごとに細かく分ける（フラグの形、位置引数、値の変換など）: 文書の見出しとの対応がなくなり、
      *   コードのコメントの名指しを、一つずつ選び直すことになる。テストの分け方とも合わない
      * @adr.alternative 要求のケースの説明を、文書の写しにし、持ち主は文書にする（go-http と go-sqlite の要求が、このとき、そうだった）:
-     *   持ち主が仕様にならず、repo/D118 に合わない
-     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     *   持ち主が仕様にならず、REPO_D118 に合わない
+     * @adr.said １（「REPO_D118、MAIN_D289、MAIN_D290、REPO_D119、GOCLI_D4、MAIN_D291、GODESIGN_D10、GO_D63、HTTP_D18、DB_D21、VALID_D5、MAIN_D296 と、REPO_D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
-    D4;
+    GOCLI_D4;
   }
 }

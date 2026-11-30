@@ -24,7 +24,7 @@ func Main(ctx context.Context, a *App, args []string, env func(string) string, s
 }
 
 // Renamed は、引数 args の先頭が、なくしたコマンドの名前（check、emit）なら、新しい書き方を示す文と true を返す
-// （main/spec/cli.hozo の build の説明の「古い名前」、決定 main/D139）。示すのは、残りの引数を付けたもの:
+// （main/spec/cli.hozo の build の説明の「古い名前」、決定 MAIN_D139）。示すのは、残りの引数を付けたもの:
 // check には hozoc build --no-emit、emit には hozoc build。
 func Renamed(args []string) (string, bool) {
 	if len(args) == 0 {

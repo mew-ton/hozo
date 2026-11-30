@@ -2,8 +2,8 @@
 
 // Package compiler は hozo の仕様を検査し、各言語のコードに展開するコンパイラの、ユースケース。
 // コマンドの行（入口）は、名前空間 hozo.cli で、フラグを知っているのは、そちらだけ: ユースケースの入力は、フラグに当たる項目を
-// 持たない（決定 main/D161、main/D162）。
+// 持たない（決定 MAIN_D161、MAIN_D162）。
 // 例外は、投げるユースケースの側（この名前空間）に宣言し、終了コード（@cli.exitCode）も、その宣言に付ける。go-cli は、コマンドの op が
 // 投げうる例外を、どの名前空間のものでも見分ける（plugins/go-cli/spec/go-cli.hozo の Requirement.CommandFunctions）。例外の名前の表示（--format json の
-// "error"）は、hozo.compiler.CheckFailed のように、名前空間から書く（決定 main/D263）。
+// "error"）は、hozo.compiler.CheckFailed のように、名前空間から書く（決定 MAIN_D263）。
 package compiler

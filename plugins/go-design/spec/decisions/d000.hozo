@@ -1,27 +1,27 @@
-// トランスパイラ go-design の決定の記録（go-design/D1〜go-design/D10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-design の決定の記録（GODESIGN_D1〜GODESIGN_D10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-design の決定。go-design/D1〜go-design/D10 */
+  /** トランスパイラ go-design の決定。GODESIGN_D1〜GODESIGN_D10 */
   classify Decision000 of never {
     /**
-     * テスト用の単位が出す形。フローの op は、ふつうの配線の op なので、配線のコードは、基底が作る。テストのプラグイン（仮の名前 `go-e2e`。基底に相乗りする）が足すのは、テストを受け取る口だけ: フローごとの、ケースの型（フローの引数、今の状態を用意する `Given`、後の状態と返り値を確かめる `Then`）、フローごとにケースを返すメソッドを並べたインターフェース、フローごとにテストを一つ走らせる関数（テストの名前は、フローの名前）。フローを足して、ケースを書かなければ、コンパイルできない。呼ぶ所は、Hozo が作り、`Given` と `Then` は、人か AI が書く。テストのラベルは、テストの名前（フローの名前）。今は、Go だけ（フロントエンドが、TS の基底で出るようになったら、同じ形を、TS で出す）。design/D4・design/D5 の、Screenplay パターンのインターフェース（人が実装するタスク）を、置き換える: タスクに当たるのは、作られる、操作の op そのもの。design/D5 の「シナリオのコードは、Hozo が作る」は、残る。採らなかった案: ユースケースごとに、テストを受け取る口だけを出す（画面を操作する E2E。中身は、すべて、人か AI）。テストの関数の雛形を、ファイルとして出す
+     * テスト用の単位が出す形。フローの op は、ふつうの配線の op なので、配線のコードは、基底が作る。テストのプラグイン（仮の名前 `go-e2e`。基底に相乗りする）が足すのは、テストを受け取る口だけ: フローごとの、ケースの型（フローの引数、今の状態を用意する `Given`、後の状態と返り値を確かめる `Then`）、フローごとにケースを返すメソッドを並べたインターフェース、フローごとにテストを一つ走らせる関数（テストの名前は、フローの名前）。フローを足して、ケースを書かなければ、コンパイルできない。呼ぶ所は、Hozo が作り、`Given` と `Then` は、人か AI が書く。テストのラベルは、テストの名前（フローの名前）。今は、Go だけ（フロントエンドが、TS の基底で出るようになったら、同じ形を、TS で出す）。DESIGN_D4・DESIGN_D5 の、Screenplay パターンのインターフェース（人が実装するタスク）を、置き換える: タスクに当たるのは、作られる、操作の op そのもの。DESIGN_D5 の「シナリオのコードは、Hozo が作る」は、残る。採らなかった案: ユースケースごとに、テストを受け取る口だけを出す（画面を操作する E2E。中身は、すべて、人か AI）。テストの関数の雛形を、ファイルとして出す
      *
      * 持ち主: `docs/ide-chain.md`「テストの規約」
      *
-     * この決定が一部を直す、ほかの持ち主の決定: design/D4、design/D5
+     * この決定が一部を直す、ほかの持ち主の決定: DESIGN_D4、DESIGN_D5
      */
     @adr.accepted
-    D1;
+    GODESIGN_D1;
 
     /**
-     * テストのプラグインの名前を、`go-design` にした（決定 go-design/D1、repo/D46 の、仮の名前 `go-e2e` から、変えた）。フローの E2E テストの口だけでなく、要求の入れ物の口も出し、読むのが、設計の図の語彙だから。診断の ID の前置きは、英字だけ（`GODESIGN-n`。`tests/codes_test.go` の形）で、`go-e2e` からは、そのままでは作れない。ファイルは `design.go`、文書は `docs/plugin-go-design.md`
+     * テストのプラグインの名前を、`go-design` にした（決定 GODESIGN_D1、REPO_D46 の、仮の名前 `go-e2e` から、変えた）。フローの E2E テストの口だけでなく、要求の入れ物の口も出し、読むのが、設計の図の語彙だから。診断の ID の前置きは、英字だけ（`GODESIGN-n`。`tests/codes_test.go` の形）で、`go-e2e` からは、そのままでは作れない。ファイルは `design.go`、文書は `docs/plugin-go-design.md`
      *
      * 別の案: `go-e2e` のままにして、ID の前置きだけ、別に決める。フローと、要求で、プラグインを二つに分ける
      */
     @adr.proposed
-    D2;
+    GODESIGN_D2;
 
     /**
      * `RunFlows` は、フローが、正常に終わったことを確かめてから、`Then` を呼ぶ。`Then` は `func(t, got)`（値を返さないフローは `func(t)`）。`docs/ide-chain.md` にあった案は、`Then func(t, got, err error)` で、走らせる側は、何も確かめなかった。変えたのは、ケースが、フロー一つに、ハッピーパスの一本で、段 2・段 3 の口（走らせる側が、結果の見分けを済ませてから、`Then` を呼ぶ）と、揃えるため。`Given` と `Then` は、`nil` なら呼ばない。`RunFlows(t, ops, c)` は、`ops` 一つを、すべてのフローで使う
@@ -29,15 +29,15 @@ namespace hozo.decisions {
      * 別の案: 案のまま、`err` を `Then` に渡し、成功の確かめは、人が書く。フローごとに、`ops` を作る関数を受け取る
      */
     @adr.proposed
-    D3;
+    GODESIGN_D3;
 
     /**
-     * フローの op の決まりを、error にした: `export` が要る（GODESIGN-1）。配線で、`never` を返さない（GODESIGN-2）。呼べるのは、`@prd.usecase.of` の付いた op だけ（GODESIGN-3。同じ名前空間の、`@prd.usecase.of` のない op も、別のフローも、`read` も、効果も、呼べない。状態を、名前で読むことは、見ない）。フローを持つ名前空間に、`@prd.usecase.of` の付いた op を置けない（GODESIGN-4。決定 design/D3、design/D16 の「操作の op とは、別の名前空間」）
+     * フローの op の決まりを、error にした: `export` が要る（GODESIGN-1）。配線で、`never` を返さない（GODESIGN-2）。呼べるのは、`@prd.usecase.of` の付いた op だけ（GODESIGN-3。同じ名前空間の、`@prd.usecase.of` のない op も、別のフローも、`read` も、効果も、呼べない。状態を、名前で読むことは、見ない）。フローを持つ名前空間に、`@prd.usecase.of` の付いた op を置けない（GODESIGN-4。決定 DESIGN_D3、DESIGN_D16 の「操作の op とは、別の名前空間」）
      *
      * 別の案: warning にする。同じ名前空間の、補助の op は、呼べるようにする。GODESIGN-4 を、置かない（検査しない）
      */
     @adr.proposed
-    D4;
+    GODESIGN_D4;
 
     /**
      * どこからも指されていない要求は、warning（要求ごとに、一つ）。入れ物の口は、出し、コメントは「指している設計: なし」。フローも、要求もない単位も、warning で、ファイルを出さない
@@ -45,7 +45,7 @@ namespace hozo.decisions {
      * 別の案: error にする（要求を先に書いて、設計を後から足す順が、止まる）。指されていない要求には、口を出さない
      */
     @adr.proposed
-    D5;
+    GODESIGN_D5;
 
     /**
      * 要求を指している設計は、仕様の全体から集める（単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない）。並びは、名前空間の FQN の辞書順、その中は、宣言順。`Requirements` のメソッドの名前は、ケースの名前の、先頭を大文字にしたもの。二つの要求の分類が、同じ名前のケースを持てば、GODESIGN-6（分類の名前を、前に付けない）
@@ -53,7 +53,7 @@ namespace hozo.decisions {
      * 別の案: 単位の対象の宣言だけを集める。ファイルに書かれた順に並べる。当たる名前には、分類の名前を前に付ける
      */
     @adr.proposed
-    D6;
+    GODESIGN_D6;
 
     /**
      * `go-design` が、見ないもの: `@prd.usecase.of` の引数（担い手。引数のない `@prd.usecase.of()` も、操作の op の印として数える）。`prd.actor` の語彙（担い手のケースが、種類を、一つ持つこと）。`@prd.ref` の引数が、`requirements` に並べた分類のケースであること（並べていない分類を指す `@prd.ref` は、読み飛ばす）。フローの名前空間が、アプリの単位の対象にも、なっていること
@@ -61,27 +61,27 @@ namespace hozo.decisions {
      * 別の案: それぞれ、診断にする
      */
     @adr.proposed
-    D7;
+    GODESIGN_D7;
 
     /**
-     * 決定 language/D42 に合わせて、`go-design` の `RunRequirements` が、要求の入れ物を、その場の関数で包んで呼ぶ形にした（`t.Run(<名前>, func(t *testing.T) { c.<メソッド>(t) })`）。`RunRequirements` の中に、要求ごとの行を持つため。人が書く側（`Requirements` の実装）は、変わらない
+     * 決定 LANG_D42 に合わせて、`go-design` の `RunRequirements` が、要求の入れ物を、その場の関数で包んで呼ぶ形にした（`t.Run(<名前>, func(t *testing.T) { c.<メソッド>(t) })`）。`RunRequirements` の中に、要求ごとの行を持つため。人が書く側（`Requirements` の実装）は、変わらない
      *
      * 別の案: メソッドを、そのまま渡す形のまま、要求のテストは、突き合わせの対象から外す
      */
     @adr.proposed
-    D8;
+    GODESIGN_D8;
 
     /**
      * 要求の分類は、`go-design` のオプション `requirements`（分類の FQN の並び）で言う。並べた分類のケースの一つずつが、要求。
      *
      * @adr.context 文書は、この決め方を「利用者が確かめていない」として、docs/open.md の、確かめていない決定の表を指していたが、
-     *   その表に、行はなかった。repo/D78 で、その表をなくしたので、決定として足した。
+     *   その表に、行はなかった。REPO_D78 で、その表をなくしたので、決定として足した。
      */
     @adr.proposed
-    D9;
+    GODESIGN_D9;
 
     /**
-     * プラグイン go-design の持ち主は、プラグインのファイル（形は、go-cli の go-cli/D4 と同じ）。出す口の形と振る舞いと、オプション requirements
+     * プラグイン go-design の持ち主は、プラグインのファイル（形は、go-cli の GOCLI_D4 と同じ）。出す口の形と振る舞いと、オプション requirements
      * の意味は、go-design 自身の仕様 plugins/go-design/spec/go-design.hozo の要求 hozo.godesign.Requirement のケース。マニフェストは
      * plugins/go-design/hozo-plugin.toml。plugins/go-design は、一つの Hozo のプロジェクトで、要求ごとのテストの口
      * （godesigntest.RunRequirements）を、go-design 自身が作り、go-design のテストが満たす。文書 plugins/go-design/docs/plugin-go-design.md
@@ -94,9 +94,9 @@ namespace hozo.decisions {
      * 生成した口を動かすテストは、要求のケースごとの関数に分け、要求の側から呼ぶ。
      * @adr.alternative 仕様と Go のコードの例を、要求のケースの説明に書く: 説明のコメントの中で、行の頭に来たデコレータの形（prd.business.flow
      *   など）が、タグとして読まれる。サンプルの期待する出力と、同じものを、二か所に持つことにもなる
-     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     * @adr.said １（「REPO_D118、MAIN_D289、MAIN_D290、REPO_D119、GOCLI_D4、MAIN_D291、GODESIGN_D10、GO_D63、HTTP_D18、DB_D21、VALID_D5、MAIN_D296 と、REPO_D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
-    D10;
+    GODESIGN_D10;
   }
 }
