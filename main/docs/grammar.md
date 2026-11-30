@@ -564,7 +564,7 @@ CoreType    = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "ti
 - `T on C.K` は、分類のケースで**絞り込んだ型**: 「`T` で、分類 `C` の、ケース `K` にあるもの」（`fn capture(payment: Payment on Standing.Held)`。決定 MAIN_ADR125）。いくつかのケースは、`|` で並べる（`Payment on Standing.Held | Standing.Prepaid`: 「`Held` か `Prepaid`」）。意味と、渡し方は `main/docs/types.md`「型の種類」「互換」。
 - `on` は、型の後ろ（`[]` と `?` の後ろ）に、一度だけ書ける。`on` の後ろには、`[]` も `?` も続けない: 絞り込んだ型の並びは、`list<Order on Stage.Draft>` と書く。`CaseRef` は、分類の名前と、ケースの名前を `.` でつないだもの（要素が一つだけの名前は、構文エラー）。
 - `on` の後ろの `|` は、「A か B」（「decorator の宣言」の `|` と、同じ読み方）。型そのものの union（`x: A | B`、`x: "a" | "b"`）は、書けない（SYN_REQ3）: `T on K1 | K2` は、型は `T` のままで、出力する言語では、ただの `T` になる。型の集まりは、名前を付けた `union` で書く（「union」）。
-- `T on C.K` は書けない（なくした書き方。「決めたこと」）。パーサーは、型の位置に、名前と、その直後の `<` が来たら、`T on C.K` と書くことをメッセージで示して SYN_REQ3 にする。`<>` は、形の語（`list<T>`、`nullable<T>`、`single<T>`）だけのもの。
+- `C.K<T>` は書けない（なくした書き方。「決めたこと」）。パーサーは、型の位置に、名前と、その直後の `<` が来たら、`T on C.K` と書くことをメッセージで示して SYN_REQ3 にする。`<>` は、形の語（`list<T>`、`nullable<T>`、`single<T>`）だけのもの。
 - その場で書く model（`ModelBody`）は `Type` ではなく、`ArmType`（ユニオンのアーム）にだけ置ける。
 - `void` は `ReturnType` にだけ書ける。
 - `never` は、値が一つもない型。書ける所は、四つ: `ReturnType`、`Override` の型（「model」）、`classify` の対象（「classify」）、`CaseKind` の `of` の後ろ（「decorator の宣言」）。どれも、同じ意味から読む（`main/docs/types.md`「型の種類」の「never」）。
@@ -752,7 +752,7 @@ DocComment の中身 = { 本文の行 } { タグの行 } ;
 | `default` は予約語のまま。`condition` は予約語から外す | `default` が書かれていた位置（ケースの名前、アームの頭）は `Ident` の位置で、予約を外すと、なくした書き方 `default;` が「`default` という名前のケース」として通る。`condition` が書かれていた位置は宣言の頭で、`Ident` で始まる宣言はないので、予約を外しても、なくした書き方が別の意味で通ることはない（`is` / `omit` と同じ扱い。パーサーは、宣言の頭の `condition` を、メッセージのために見分ける） |
 | `match` の「ほかのすべて」は `else => …`。`MatchArm` の後ろに、最後に一つだけ（決定 MAIN_ADR49） | 残りを言う語は、分類のケースの `as else` と同じ語にする。「ほかの」は、先に名前で並べたアームがあって決まるので、`else` だけの `match` と、`else` の後ろのアームは、文法で閉じる |
 | ケースの並びの区切りは `,`（アームの `A, B => …`、遷移の `effects C as A, B -> any`）。`\|` は、デコレータの丸括弧の中の、引数の型（`string \| int`）と、適用の引数の値（`ArgValue`）、絞り込んだ型の `on` の後ろのケース（`Payment on Standing.Held \| Standing.Prepaid`）にだけ書ける（決定 MAIN_ADR50、MAIN_ADR119、MAIN_ADR125） | `\|` は、その場で書く union（「このどれか」）。デコレータは、言語の基底によらない、プラグインが読む値なので、許す。`on` の後ろは、型は `T` のままで、ケースを絞るだけなので、許す。変数やフィールドの、型そのものには、書けない: 出力する言語が union を持たないことがある。ケースの並びは、「これらのケースのとき」を並べるだけで、節の並び（`throws A, B`。決定 MAIN_ADR318）と同じ。ケースを並べる位置は二つ（アーム、遷移）なので、同じ区切りにする |
-| 絞り込んだ型は `T on C.K`。いくつかのケースは `\|`。`T on C.K` は、なくした（決定 MAIN_ADR125） | `<>` は、型を作る語（形の語）の書き方で、絞り込みは、それとは別のもの。もとの型が、先に来る。`on` は、「〜に限る」（`any effect on users.post` と同じ役）。`as` は、分類のケースの型（`X: Order? as Order;`）と重なるので、使わない |
+| 絞り込んだ型は `T on C.K`。いくつかのケースは `\|`。`C.K<T>` は、なくした（決定 MAIN_ADR125） | `<>` は、型を作る語（形の語）の書き方で、絞り込みは、それとは別のもの。もとの型が、先に来る。`on` は、「〜に限る」（`any effect on users.post` と同じ役）。`as` は、分類のケースの型（`X: Order? as Order;`）と重なるので、使わない |
 | 行の遷移は、宛先の後ろの `as` の節に、後のケースだけを書く（`effects orders.put as Stage.InProduction`）。前のケースは、行の引数の型で言う（`order: Order on Stage.Accepted`）。状態の遷移（`effects Checkout as A -> B`）とは、宛先で分かれる（決定 MAIN_ADR52、MAIN_ADR112、MAIN_ADR126） | 効果は、二つの別のことを言う: どこに、何の操作で書くか（宛先）と、受け取った行の状態がどうなるか。前は、引数の性質で、後は、効果の約束。前を、型で言えば、呼ぶ側の確かめが、型の検査一つで済む。状態の遷移は、引数を持たないので、前も、`as` に書く |
 | 行の遷移のケースは、分類の名前から書く（`Stage.Accepted`）。ケースの名前だけの形（`as Accepted`）にしない | 絞り込んだ型の `Order on Stage.Accepted` と同じ綴りにする。行の型には分類がいくつもありうるので、ケースの名前だけでは、どの分類の話かが読めない |
 | 行の遷移で、後のケースを約束しないことは、`as else` と書く。`any` は、書かない | 後ろは、受け取るものではなく、決まっていない残りなので、残りを言う語（`as else`、`else => …`）にする。`any` を書けると、「どのケースにもなる」と読める。前が「どのケースでも」は、行の引数を絞り込まないことで言う |

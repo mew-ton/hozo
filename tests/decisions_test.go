@@ -108,7 +108,7 @@ func TestDecisionOwnersDocumented(t *testing.T) {
 }
 
 // TestDecisionProjects は、決定の置き場のプロジェクトが、どれも、hozoc の検査（build --no-emit）を通ることを確かめる
-// （決定のタグの書き誤り DEC-13、印が指す決定がないこと RES-1 など）。
+// （決定のタグの書き誤り DEC_REQ13、印が指す決定がないこと RES_REQ1 など）。
 func TestDecisionProjects(t *testing.T) {
 	for owner, o := range decisionOwners {
 		t.Run(owner, func(t *testing.T) {
