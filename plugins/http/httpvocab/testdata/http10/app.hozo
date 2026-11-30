@@ -1,4 +1,4 @@
-// HTTP-10: 位置は model。
+// HTTP_REQ16: 位置は model。
 namespace app {
   model Item { name: string; }
 

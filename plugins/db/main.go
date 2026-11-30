@@ -1,5 +1,5 @@
 // Command db は、語彙 db（plugins/db/spec/db.hozo）の、語彙のプラグイン（plugins/db/docs/plugin-db.md）: 仕様を受け取り、
-// その語彙の、言語にも保存先にも依らない決まりの診断（DB-*）を返す。読み解きの中身は、公開のライブラリ plugins/db/dbvocab
+// その語彙の、言語にも保存先にも依らない決まりの診断（DB_REQ*）を返す。読み解きの中身は、公開のライブラリ plugins/db/dbvocab
 // （db の語彙を出すプラグイン go-sqlite と、同じもの）。
 package main
 

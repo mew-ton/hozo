@@ -8,6 +8,7 @@ protocol = "0.31"
 # 語彙 http のファイル: 宣言（デコレータ、例外、model）と解説（名前空間 http）と、実装するトランスパイラが満たす約束（名前空間 http.contracts）。
 # 読むのは、http を requires に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に http と書いたプロジェクト
 # （main/docs/vocab.md「読み込み」）
+# 同じ spec/ の requirements.hozo（このプラグイン自身の要求: 語彙 http の、使い方の決まり。決定 LANG_ADR111）は、ここに並べない: 配らない
 vocabulary = ["spec/http.hozo"]
 # 約束の名前空間: どの単位の対象にもならない（単位の namespace = "http" が、下の名前空間も対象にしても、出力されない。
 # main/docs/config.md「単位の対象」）

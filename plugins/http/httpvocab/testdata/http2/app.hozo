@@ -1,4 +1,4 @@
-// HTTP-2: 位置は op。
+// HTTP_REQ8: 位置は op。
 namespace app {
   model A { @http.query a: string?; }
   model B { @http.query b: string?; }

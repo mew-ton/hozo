@@ -1,4 +1,4 @@
-// 入力 unknown の出力を動かす（plugins/go-http の要求のテスト TestRequirements の ValueJSON が、基底 go・go-valid・go-http の
+// 入力 unknown の出力を動かす（plugins/go-http の要求のテスト TestRequirements の HTTP_REQ2（値の JSON）が、基底 go・go-valid・go-http の
 // 出力を書いたモジュールのルートに置いて走らせる）。確かめること（持ち主は plugins/language/spec/language.hozo の Base.JSON の、unknown の行）:
 //
 //   - unknown の値は、通信の上では、どんな JSON の値でもよい: オブジェクト、配列、文字列、数、真偽を、読んで、そのまま書く。

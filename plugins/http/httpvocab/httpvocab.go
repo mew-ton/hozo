@@ -1,6 +1,6 @@
 // Package httpvocab は、語彙 http（plugins/http/spec/http.hozo）の、言語に依らない読み解き（plugins/http/docs/plugin-http.md）。
 //
-// 仕様（ir.Program）から、経路、入力の model のフィールドの読み方、通信に出る union を求め、書いたものの整合の検査（HTTP-*。
+// 仕様（ir.Program）から、経路、入力の model のフィールドの読み方、通信に出る union を求め、書いたものの整合の検査（HTTP_REQ*。
 // 同「診断」）を返す。読むのは、仕様だけ: 単位にも、言語にも、依らない。
 //
 // 語彙のプラグイン http（plugins/http）は、ここの診断を、そのまま返す。http の語彙を、ある言語に出すトランスパイラ
@@ -35,31 +35,31 @@ const (
 	Required  = "http.required"
 	Default   = "http.default"
 	Status    = "http.status"
-	// BadRequestAs は、例外を、op を呼ぶ前の失敗と同じ形（http.BadRequest）で返す印（plugins/http/spec/http.hozo の Wire.Failure）。
+	// BadRequestAs は、例外を、op を呼ぶ前の失敗と同じ形（http.BadRequest）で返す印（plugins/http/spec/http.hozo の Wire.HTTP_REQ5（失敗の応答））。
 	BadRequestAs = "http.badRequest"
 )
 
 // 診断の ID（plugins/http/docs/plugin-http.md「診断」）。
 const (
-	CodeExport     = "HTTP-1"  // @http.get / @http.post の付いた op に export がない
-	CodeParams     = "HTTP-2"  // 経路の op の引数が、0 個でも、フィールドを持つ model 一つでもない
-	CodePlace      = "HTTP-3"  // 入力の model のフィールドが、場所の六つのデコレータのどれも持たない、または二つ以上持つ
-	CodeFieldType  = "HTTP-4"  // ヘッダかクエリから読むフィールド（全体の形なら、その model のフィールド）の型が受け付けられない
-	CodeJSON       = "HTTP-5"  // 本文、結果、@http.status を持つ例外の引数の型に、通信に出せない union がある
-	CodeGetBody    = "HTTP-6"  // @http.get の op の入力が、本文のデコレータ（@http.body、@http.bodyObj）のフィールドを持つ
-	CodePath       = "HTTP-7"  // パスが / で始まらない、または { か } を含む
-	CodeDuplicate  = "HTTP-8"  // 一つの名前空間の中に、同じメソッドとパスの経路が二つある
-	CodeWholeType  = "HTTP-9"  // 全体の形を付けたフィールドの型が、フィールドを持つ model でない
-	CodeWholeMix   = "HTTP-10" // 一つの場所に、全体の形が二つ以上ある、または、全体の形と項目の形の両方がある
-	CodeNoItem     = "HTTP-11" // @http.required か @http.default の付いたフィールドが、項目の形を持たない
-	CodeOptional   = "HTTP-12" // @http.required か @http.default の付いたフィールドの型が、省略可能
-	CodeBoth       = "HTTP-13" // 一つのフィールドに、@http.required と @http.default の両方がある
-	CodeDefault    = "HTTP-14" // @http.default のリテラルが、フィールドの型に渡せない
-	CodeConstraint = "HTTP-15" // @http.default の値が、フィールドの制約（@valid.*）に合わない
-	CodeLiteral    = "HTTP-16" // 本文の項目のフィールドの型が、リテラルの型そのもの（項目を、リテラルの型で読む形を、まだ決めていない）
-	CodeShapeBoth  = "HTTP-17" // 一つの例外に、@http.status と @http.badRequest の両方がある
-	CodeBadStatus  = "HTTP-18" // @http.badRequest のステータスが、400 から 499 までにない
-	CodeTemplate   = "HTTP-19" // @http.badRequest の文言の中の {<名前>} が、例外の、型が string の引数を指していない（括弧の閉じ忘れを含む）
+	CodeExport     = "HTTP_REQ7"  // @http.get / @http.post の付いた op に export がない
+	CodeParams     = "HTTP_REQ8"  // 経路の op の引数が、0 個でも、フィールドを持つ model 一つでもない
+	CodePlace      = "HTTP_REQ9"  // 入力の model のフィールドが、場所の六つのデコレータのどれも持たない、または二つ以上持つ
+	CodeFieldType  = "HTTP_REQ10" // ヘッダかクエリから読むフィールド（全体の形なら、その model のフィールド）の型が受け付けられない
+	CodeJSON       = "HTTP_REQ11" // 本文、結果、@http.status を持つ例外の引数の型に、通信に出せない union がある
+	CodeGetBody    = "HTTP_REQ12" // @http.get の op の入力が、本文のデコレータ（@http.body、@http.bodyObj）のフィールドを持つ
+	CodePath       = "HTTP_REQ13" // パスが / で始まらない、または { か } を含む
+	CodeDuplicate  = "HTTP_REQ14" // 一つの名前空間の中に、同じメソッドとパスの経路が二つある
+	CodeWholeType  = "HTTP_REQ15" // 全体の形を付けたフィールドの型が、フィールドを持つ model でない
+	CodeWholeMix   = "HTTP_REQ16" // 一つの場所に、全体の形が二つ以上ある、または、全体の形と項目の形の両方がある
+	CodeNoItem     = "HTTP_REQ17" // @http.required か @http.default の付いたフィールドが、項目の形を持たない
+	CodeOptional   = "HTTP_REQ18" // @http.required か @http.default の付いたフィールドの型が、省略可能
+	CodeBoth       = "HTTP_REQ19" // 一つのフィールドに、@http.required と @http.default の両方がある
+	CodeDefault    = "HTTP_REQ20" // @http.default のリテラルが、フィールドの型に渡せない
+	CodeConstraint = "HTTP_REQ21" // @http.default の値が、フィールドの制約（@valid.*）に合わない
+	CodeLiteral    = "HTTP_REQ22" // 本文の項目のフィールドの型が、リテラルの型そのもの（項目を、リテラルの型で読む形を、まだ決めていない）
+	CodeShapeBoth  = "HTTP_REQ23" // 一つの例外に、@http.status と @http.badRequest の両方がある
+	CodeBadStatus  = "HTTP_REQ24" // @http.badRequest のステータスが、400 から 499 までにない
+	CodeTemplate   = "HTTP_REQ25" // @http.badRequest の文言の中の {<名前>} が、例外の、型が string の引数を指していない（括弧の閉じ忘れを含む）
 )
 
 // Place は、入力の model のフィールドを読む、通信の上の場所。
@@ -71,7 +71,7 @@ const (
 	InBody
 )
 
-// Word は、場所の、通信の上の名前（plugins/http/spec/http.hozo の Wire.BeforeOpの、違反の path の先頭）。
+// Word は、場所の、通信の上の名前（plugins/http/spec/http.hozo の Wire.HTTP_REQ6（op を呼ぶ前の失敗）の、違反の path の先頭）。
 func (p Place) Word() string {
 	return [...]string{"", "header", "query", "body"}[p]
 }
@@ -178,7 +178,7 @@ func NewReader(p *ir.Program) *Reader {
 	return &Reader{p: p, read: map[string][]Input{}, unionOf: map[string]*wireUnion{}, constOf: map[string]bool{}, seen: map[string]bool{}}
 }
 
-// Check は、仕様 p の、すべての名前空間の経路を読み解いて、診断（HTTP-*）を返す（plugins/http/docs/plugin-http.md「対象」、plugins/http/docs/plugin-http.md「診断」）。
+// Check は、仕様 p の、すべての名前空間の経路を読み解いて、診断（HTTP_REQ*）を返す（plugins/http/docs/plugin-http.md「対象」、plugins/http/docs/plugin-http.md「診断」）。
 // 並びは、名前空間の IR の順、その中は op の宣言順。
 func Check(p *ir.Program) []plugin.Diagnostic {
 	r := NewReader(p)
@@ -197,7 +197,7 @@ func Check(p *ir.Program) []plugin.Diagnostic {
 	return r.Errors()
 }
 
-// checkExceptionShape は、例外 x の、応答の形のデコレータ（@http.status、@http.badRequest）の整合（HTTP-17〜HTTP-19。
+// checkExceptionShape は、例外 x の、応答の形のデコレータ（@http.status、@http.badRequest）の整合（HTTP_REQ23〜HTTP_REQ25。
 // plugins/http/docs/plugin-http.md「対象」）。経路の op が投げるかどうかによらない。
 func (r *Reader) checkExceptionShape(x *ir.Exception) {
 	var status, bad *ir.Application
@@ -249,7 +249,7 @@ func (r *Reader) checkExceptionShape(x *ir.Exception) {
 	}
 }
 
-// Errors は、ここまでに読み解いたものの診断（HTTP-*）。返した順。同じ診断は、一度だけ。
+// Errors は、ここまでに読み解いたものの診断（HTTP_REQ*）。返した順。同じ診断は、一度だけ。
 func (r *Reader) Errors() []plugin.Diagnostic { return r.errs }
 
 // Unions は、ここまでに読み解いた経路の、本文、結果、@http.status を持つ例外の引数の型の中の、通信に出せる union。最初に現れた順。
@@ -278,7 +278,7 @@ func display(t ir.Type) string {
 }
 
 // Routes は、名前空間 namespace の op のうち、target が真のもの（nil なら、すべて）を宣言順に見て、経路を返し、診断を集める
-// （plugins/http/docs/plugin-http.md「対象」）。HTTP-8（同じメソッドとパス）は、この呼び出しが見た経路の中で比べる。
+// （plugins/http/docs/plugin-http.md「対象」）。HTTP_REQ14（同じメソッドとパス）は、この呼び出しが見た経路の中で比べる。
 func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 	ns := r.p.Namespace(namespace)
 	if ns == nil {
@@ -300,12 +300,12 @@ func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 		if len(apps) == 0 {
 			continue
 		}
-		// HTTP-1
+		// HTTP_REQ7
 		if !op.Exported {
 			r.errorf(CodeExport, op.Name, "op %s に @%s が付いているが、export がない（経路の op は、名前空間の外からの呼び出しが届く入口。経路を黙って飛ばすことはしない）",
 				op.Name, apps[0].Decorator)
 		}
-		// HTTP-2
+		// HTTP_REQ8
 		var model *ir.Model
 		switch len(op.Params) {
 		case 0:
@@ -325,13 +325,13 @@ func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 		}
 		route := Route{Op: op, Model: model}
 		if model != nil {
-			// HTTP-3、HTTP-4、HTTP-9〜HTTP-15（位置は model）
+			// HTTP_REQ9、HTTP_REQ10、HTTP_REQ15〜HTTP_REQ21（位置は model）
 			route.Inputs = r.inputs(model)
 		}
-		// HTTP-5: 本文、結果、@http.status を持つ例外の引数の型
+		// HTTP_REQ11: 本文、結果、@http.status を持つ例外の引数の型
 		for i := range route.Inputs {
 			if in := &route.Inputs[i]; in.Place == InBody {
-				// HTTP-16: 本文の項目のフィールドの型が、リテラルの型そのもの
+				// HTTP_REQ22: 本文の項目のフィールドの型が、リテラルの型そのもの
 				if lt, direct := in.Field.Type.(ir.LiteralType); direct {
 					r.errorf(CodeLiteral, op.Name, "経路の op %s の本文の項目（model %s のフィールド %s）の型が、リテラルの型 %s そのもの。本文の項目を、リテラルの型で読む形を、まだ決めていない",
 						op.Name, model.Name, in.Field.Name, display(lt))
@@ -353,19 +353,19 @@ func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 				route.Method = "POST"
 			}
 			route.Path, _ = stringArg(app, "path")
-			// HTTP-6
+			// HTTP_REQ12
 			if route.Method == "GET" && route.HasBody() {
 				r.errorf(CodeGetBody, op.Name, "@%s の op %s の入力 %s が、本文のデコレータ（@%s、@%s）のフィールドを持つ（GET の要求は、本文を持たない）",
 					Get, op.Name, model.Name, Body, BodyObj)
 			}
-			// HTTP-7
+			// HTTP_REQ13
 			switch {
 			case !strings.HasPrefix(route.Path, "/"):
 				r.errorf(CodePath, op.Name, "op %s の @%s のパス %q が / で始まらない", op.Name, app.Decorator, route.Path)
 			case strings.ContainsAny(route.Path, "{}"):
 				r.errorf(CodePath, op.Name, "op %s の @%s のパス %q が { か } を含む（パスの中の値を入力のフィールドに結ぶ語彙が、まだない）", op.Name, app.Decorator, route.Path)
 			}
-			// HTTP-8
+			// HTTP_REQ14
 			key := route.Method + " " + route.Path
 			if prev, dup := taken[key]; dup {
 				r.errorf(CodeDuplicate, op.Name, "経路 %s が二つある: op %s と op %s", key, prev, op.Name)
@@ -447,7 +447,7 @@ func (r *Reader) coreOf(t ir.Type) (ir.CoreName, bool) {
 }
 
 // inputs は、入力の model m のフィールドの読み方（フィールドの順）。model ごとに一度だけ調べ、診断も一度だけ返す。
-// 場所のデコレータをちょうど一つ持たないフィールド（HTTP-3）と、全体の形で model でないフィールド（HTTP-9）は、読み方に入れない。
+// 場所のデコレータをちょうど一つ持たないフィールド（HTTP_REQ9）と、全体の形で model でないフィールド（HTTP_REQ15）は、読み方に入れない。
 func (r *Reader) inputs(m *ir.Model) []Input {
 	if out, done := r.read[m.Name]; done {
 		return out
@@ -473,9 +473,9 @@ func (r *Reader) inputs(m *ir.Model) []Input {
 				}
 			}
 		}
-		// HTTP-11〜HTTP-15
+		// HTTP_REQ17〜HTTP_REQ21
 		in.Required, in.Default = r.checkMissing(m, f, item, "")
-		// HTTP-3
+		// HTTP_REQ9
 		switch len(found) {
 		case 0:
 			r.errorf(CodePlace, m.Name, "入力の model %s のフィールド %s が、要求のどこから読むかを言うデコレータ（@%s / @%s / @%s / @%s / @%s / @%s）のどれも持たない（ちょうど一つ要る）",
@@ -487,7 +487,7 @@ func (r *Reader) inputs(m *ir.Model) []Input {
 			continue
 		}
 		if in.Whole {
-			// HTTP-9
+			// HTTP_REQ15
 			whole := r.wholeModel(f.Type)
 			if whole == nil {
 				r.errorf(CodeWholeType, m.Name, "入力の model %s の @%s のフィールド %s の型 %s が、フィールドを持つ model でない（全体の形は、型が model のフィールドにだけ付けられる。省略可能な model、配列、インデックスの model には、付けられない）",
@@ -497,13 +497,13 @@ func (r *Reader) inputs(m *ir.Model) []Input {
 			// 全体の形では、その model のフィールドの一つずつを、同じ場所の項目として見る
 			for k := range whole.Fields {
 				inner := &whole.Fields[k]
-				// HTTP-4（本文の全体は、op の位置の HTTP-5）
+				// HTTP_REQ10（本文の全体は、op の位置の HTTP_REQ11）
 				r.checkPlaceType(whole, inner, in.Place, fmt.Sprintf("@%s で受け取る model %s のフィールド %s", in.Decorator, whole.Name, inner.Name))
-				// HTTP-11 ほか: 全体の形で受け取る model の中のフィールドには、付けられない
+				// HTTP_REQ17 ほか: 全体の形で受け取る model の中のフィールドには、付けられない
 				r.checkMissing(whole, inner, false, fmt.Sprintf("model %s が、この model を @%s（全体の形）で受け取る", m.Name, in.Decorator))
 			}
 		} else {
-			// HTTP-4
+			// HTTP_REQ10
 			r.checkPlaceType(m, f, in.Place, fmt.Sprintf("入力の model %s の @%s のフィールド %s", m.Name, in.Decorator, f.Name))
 		}
 		out = append(out, in)
@@ -527,8 +527,8 @@ func (r *Reader) wholeModel(t ir.Type) *ir.Model {
 	return m
 }
 
-// checkPlaceType は HTTP-4: model m のフィールド f を、ヘッダかクエリの項目として読むとき、型（scalar は元の核の型。省略可能は
-// 外して見る）が受け付けられるか（plugins/http/docs/plugin-http.md「対象」の表）。本文（JSON にできる型）は、op の位置の HTTP-5 が見る。
+// checkPlaceType は HTTP_REQ10: model m のフィールド f を、ヘッダかクエリの項目として読むとき、型（scalar は元の核の型。省略可能は
+// 外して見る）が受け付けられるか（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ10）。本文（JSON にできる型）は、op の位置の HTTP_REQ11 が見る。
 // subject は、メッセージに書く、そのフィールド。
 func (r *Reader) checkPlaceType(m *ir.Model, f *ir.Field, p Place, subject string) {
 	t := f.Type
@@ -548,7 +548,7 @@ func (r *Reader) checkPlaceType(m *ir.Model, f *ir.Field, p Place, subject strin
 	}
 }
 
-// checkWholes は HTTP-10: 入力の model m の一つの場所に、全体の形が二つ以上ある、または、全体の形と項目の形の両方がある。
+// checkWholes は HTTP_REQ16: 入力の model m の一つの場所に、全体の形が二つ以上ある、または、全体の形と項目の形の両方がある。
 func (r *Reader) checkWholes(m *ir.Model, inputs []Input) {
 	for _, p := range []Place{InHeader, InQuery, InBody} {
 		var wholes, items []string
@@ -596,7 +596,7 @@ func (r *Reader) checkMissing(m *ir.Model, f *ir.Field, item bool, via string) (
 		return false, nil
 	}
 	subject := fmt.Sprintf("model %s のフィールド %s", m.Name, f.Name)
-	// HTTP-11
+	// HTTP_REQ17
 	if !item {
 		why := fmt.Sprintf("項目の形（@%s / @%s / @%s）を持たない", Header, Query, Body)
 		if via != "" {
@@ -605,12 +605,12 @@ func (r *Reader) checkMissing(m *ir.Model, f *ir.Field, item bool, via string) (
 		r.errorf(CodeNoItem, m.Name, "%s に %s が付いているが、%s（全体の形の中の項目は、なければ、いつも零値のまま。扱いを言いたい項目は、項目の形で書く）",
 			subject, strings.Join(found, " と "), why)
 	}
-	// HTTP-12
+	// HTTP_REQ18
 	if _, optional := f.Type.(ir.OptionalType); optional {
 		r.errorf(CodeOptional, m.Name, "%s に %s が付いているが、型 %s が省略可能（型は「なくてよい」と言っている。なければ誤りにするか、値を入れるなら、省略可能にしない）",
 			subject, strings.Join(found, " と "), display(f.Type))
 	}
-	// HTTP-13
+	// HTTP_REQ19
 	if required && def != nil {
 		r.errorf(CodeBoth, m.Name, "%s に、@%s と @%s の両方が付いている（項目がなければ誤りにするか、値を入れるかの、どちらか）", subject, Required, Default)
 	}
@@ -622,17 +622,17 @@ func (r *Reader) checkMissing(m *ir.Model, f *ir.Field, item bool, via string) (
 
 // checkDefault は、@http.default のリテラル lit を、model m のフィールド f の宣言と突き合わせる。補う値についての検査は、ここだけ:
 //
-//   - HTTP-14: リテラルが、フィールドの型（scalar は元の核の型）に渡せない。
-//   - HTTP-15: 値が、フィールドの制約（フィールドに付いた @valid.* と、型の scalar に付いた @valid.*）に合わない。
+//   - HTTP_REQ20: リテラルが、フィールドの型（scalar は元の核の型）に渡せない。
+//   - HTTP_REQ21: 値が、フィールドの制約（フィールドに付いた @valid.* と、型の scalar に付いた @valid.*）に合わない。
 //     確かめるのは、go-cli の @cli.default と同じ validvocab.CheckLiteral。
 func (r *Reader) checkDefault(m *ir.Model, f *ir.Field, lit ir.Literal) {
-	// HTTP-14
+	// HTTP_REQ20
 	if !r.assignable(lit, f.Type) {
 		r.errorf(CodeDefault, m.Name, "model %s のフィールド %s の @%s のリテラル %s（%s）は、型 %s に渡せない",
 			m.Name, f.Name, Default, literalDisplay(lit), ir.KindOf(lit), display(f.Type))
 		return
 	}
-	// HTTP-15
+	// HTTP_REQ21
 	for _, x := range validvocab.CheckLiteral(r.p, f, lit) {
 		owner := "フィールドの制約"
 		if x.Scalar != "" {
@@ -690,14 +690,14 @@ func literalDisplay(lit ir.Literal) string {
 	return "nil"
 }
 
-// checkJSON は HTTP-5: 型 t（what: 本文、結果、例外の引数の、どの型か）の中の union が、どれも、通信に出せること。
+// checkJSON は HTTP_REQ11: 型 t（what: 本文、結果、例外の引数の、どの型か）の中の union が、どれも、通信に出せること。
 // 出せる union は、最初に現れた順に、r.unions に集まる。
 // 通信に出る、リテラルの型のフィールドを持つ model（r.consts）も、ここで集める。
 func (r *Reader) checkJSON(op *ir.Op, t ir.Type, what string) {
 	r.constsIn(t, map[string]bool{})
 	for _, u := range r.unionsIn(t, map[string]bool{}) {
 		if u.problem != "" {
-			r.errorf(CodeJSON, op.Name, "経路の op %s の%s %s が、通信に出せない union %s を中に持つ: %s（通信に出せる union の条件は、plugins/http/spec/http.hozo の Wire.Union）",
+			r.errorf(CodeJSON, op.Name, "経路の op %s の%s %s が、通信に出せない union %s を中に持つ: %s（通信に出せる union の条件は、plugins/http/spec/http.hozo の Wire.HTTP_REQ3（union））",
 				op.Name, what, display(t), u.decl.Name, u.problem)
 		}
 	}

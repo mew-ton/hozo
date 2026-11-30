@@ -114,7 +114,7 @@ type Requirements interface {
 	//   - Present: result を json.MarshalIndent(result, "", "  ") で標準出力に。nil なら、何も出さない。
 	//   - PresentError: Name があれば {"error": "<Name>", "value": <Value>}（Value が nil なら value を省く）を、なければ
 	//     {"error": "<Err.Error()>"} を標準エラーに。value は、例外の引数の名前をキーにしたオブジェクトで、形は go-http の失敗の応答と
-	//     同じ（plugins/http/spec/http.hozo の Wire.Failure）。
+	//     同じ（plugins/http/spec/http.hozo の Wire.HTTP_REQ5（失敗の応答））。
 	//
 	// 指している設計: なし
 	GOCLI_REQ4(t *testing.T)

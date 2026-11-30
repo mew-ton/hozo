@@ -1,4 +1,4 @@
-// HTTP-8: 位置は後ろの op。
+// HTTP_REQ14: 位置は後ろの op。
 namespace app {
   @http.get("/items")
   export fn first(): string;

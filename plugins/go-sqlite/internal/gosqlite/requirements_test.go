@@ -96,22 +96,21 @@ func (requirements) GOSQL_REQ22(t *testing.T) { noTables(t) }
 
 // ---- 語彙 db の、言語にも保存先にも依らない約束（db.contracts.Storage）
 
-func (requirements) Match(t *testing.T) {
+func (requirements) DB_REQ1(t *testing.T) { behave(t, "reads", "TestFind", "TestFindByTwoKeys") }
+func (requirements) DB_REQ2(t *testing.T) { behave(t, "reads", "TestList") }
+func (requirements) DB_REQ3(t *testing.T) { behave(t, "reads", "TestWhere") }
+func (requirements) DB_REQ4(t *testing.T) { behave(t, "reads", "TestLatestList", "TestLatestFind") }
+func (requirements) DB_REQ5(t *testing.T) { behave(t, "effects", "TestInsert") }
+func (requirements) DB_REQ6(t *testing.T) { behave(t, "effects", "TestUpdate", "TestUpdateByTwoKeys") }
+func (requirements) DB_REQ7(t *testing.T) { behave(t, "effects", "TestDelete") }
+func (requirements) DB_REQ8(t *testing.T) { behave(t, "effects", "TestConflict") }
+
+func (requirements) DB_REQ9(t *testing.T) {
 	behave(t, "reads", "TestColumnAndParam")
 	behave(t, "effects", "TestDeleteNullable")
 }
 
-func (requirements) Find(t *testing.T)   { behave(t, "reads", "TestFind", "TestFindByTwoKeys") }
-func (requirements) List(t *testing.T)   { behave(t, "reads", "TestList") }
-func (requirements) Where(t *testing.T)  { behave(t, "reads", "TestWhere") }
-func (requirements) Latest(t *testing.T) { behave(t, "reads", "TestLatestList", "TestLatestFind") }
-func (requirements) Insert(t *testing.T) { behave(t, "effects", "TestInsert") }
-func (requirements) Update(t *testing.T) { behave(t, "effects", "TestUpdate", "TestUpdateByTwoKeys") }
-func (requirements) Delete(t *testing.T) { behave(t, "effects", "TestDelete") }
-
-func (requirements) Conflict(t *testing.T) { behave(t, "effects", "TestConflict") }
-
-func (requirements) Atomic(t *testing.T) {
+func (requirements) DB_REQ10(t *testing.T) {
 	behave(t, "transaction", "TestCommitAndRollback")
 }
 

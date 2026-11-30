@@ -1,4 +1,4 @@
-// DB-17（plugins/db/docs/plugin-db.md「効果」）: @db.update を付けた効果の、行の引数の型が、行の分類で絞り込んだ型で、
+// DB_REQ27（plugins/db/docs/plugin-db.md「効果」）: @db.update を付けた効果の、行の引数の型が、行の分類で絞り込んだ型で、
 // 後のケースが、その並びにない。渡る行は前のケースにあり（呼ぶ側の TYPE-4、MATCH-4）、@db.update は、その行を、そのまま書くので、
 // 後のケースにならない。位置は効果。
 

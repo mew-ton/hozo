@@ -1,11 +1,8 @@
 package dbvocab
 
 import (
-	"bytes"
-	"os"
 	"path/filepath"
 	"reflect"
-	"strconv"
 	"testing"
 
 	"github.com/mew-ton/hozo/main/hozotest"
@@ -13,8 +10,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、db の語彙の、書いたものの整合の検査（plugins/db/docs/plugin-db.md「診断」の DB-1〜DB-19）と、読み解きの結果（同「表」
-// 「キーと参照」「read」「効果」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/db/dbvocab`）。
+// このファイルと requirements_test.go は、db の語彙の、使い方の決まり（plugins/db/spec/requirements.hozo の要求 hozo.db.Requirement）と、読み解きの結果
+// （plugins/db/docs/plugin-db.md「表」「キーと参照」「read」「効果」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/db/dbvocab`）。
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
 // （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
@@ -32,41 +29,6 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 		t.Fatalf("testdata/%s の仕様に、名前空間がない", name)
 	}
 	return spec
-}
-
-// codes は、main/spec/diagnostics/db.hozo の ID（DB-1〜DB-19。欠番はない）。入力は testdata/db<n>/ で、DB-<n> の診断だけを返す。
-const codes = 19
-
-// TestDiagnostics は plugins/db/docs/plugin-db.md「診断」の DB-1〜DB-19: どの ID も入力を一つ持ち、診断のコード・位置・メッセージが
-// ゴールデンと同じこと。入力は、その ID の診断だけを返す。同じ仕様から、同じ診断を返すこと（決定性）も確かめる。
-func TestDiagnostics(t *testing.T) {
-	for n := 1; n <= codes; n++ {
-		name, code := "db"+strconv.Itoa(n), "DB-"+strconv.Itoa(n)
-		t.Run(name, func(t *testing.T) {
-			diags := Check(&loadSpec(t, name).Program)
-			if len(diags) == 0 {
-				t.Fatal("診断がない")
-			}
-			var b bytes.Buffer
-			for _, d := range diags {
-				if d.Code != code {
-					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, code, d.Message)
-				}
-				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
-			}
-			path := filepath.Join("testdata", name, "expected", "errors.txt")
-			want, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if b.String() != string(want) {
-				t.Errorf("%s と違う:\n--- 期待\n%s--- 実際\n%s", path, want, b.String())
-			}
-			if again := Check(&loadSpec(t, name).Program); !reflect.DeepEqual(diags, again) {
-				t.Error("二度目の検査で、診断が変わった")
-			}
-		})
-	}
 }
 
 // TestClean は「対象」: 正しい使い方は、診断にならない。デコレータのない read と効果、@db.transaction、表の model でない model の
@@ -181,7 +143,7 @@ func TestReading(t *testing.T) {
 }
 
 // TestUnreadable は、診断を返した宣言の、読み解きの結果: 食い違いのある read と効果は OK でなく、デコレータの言うことが決まらない
-// もの（DB-8、DB-12、DB-13、DB-18）は、Reads と Effects に入らない。
+// もの（DB_REQ18、DB_REQ22、DB_REQ23、DB_REQ28）は、Reads と Effects に入らない。
 func TestUnreadable(t *testing.T) {
 	for name, want := range map[string]struct{ reads, effects int }{
 		"db8":  {0, 0}, // 効果のデコレータを二つ以上持つ効果
@@ -211,7 +173,7 @@ func TestUnreadable(t *testing.T) {
 	r := ReadNamespace(p, "app")
 	for _, d := range r.Errors {
 		if x := r.Reads[ir.Val(d.At)]; x == nil || x.OK {
-			t.Errorf("DB-6 を返した read %s が、OK", ir.Val(d.At))
+			t.Errorf("DB_REQ16 を返した read %s が、OK", ir.Val(d.At))
 		}
 	}
 }

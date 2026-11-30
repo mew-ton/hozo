@@ -150,7 +150,7 @@ func expectEmpty(t *testing.T, got response) {
 	}
 }
 
-// badRequest は、読めない要求の本文（plugins/http/spec/http.hozo の Wire.BeforeOp）。
+// badRequest は、読めない要求の本文（plugins/http/spec/http.hozo の Wire.HTTP_REQ6（op を呼ぶ前の失敗））。
 func badRequest(message string) string {
 	return `{"error":"http.BadRequest","value":{"message":"` + message + `","violations":[]}}`
 }
@@ -572,7 +572,7 @@ func (l *strictLeaves) Now(ctx context.Context) (string, error) {
 	return "now", nil
 }
 
-// invalid は、制約に合わない入力の本文（plugins/http/spec/http.hozo の Wire.BeforeOp）。violations は、path と constraint を交互に。
+// invalid は、制約に合わない入力の本文（plugins/http/spec/http.hozo の Wire.HTTP_REQ6（op を呼ぶ前の失敗））。violations は、path と constraint を交互に。
 func invalid(violations ...string) string {
 	var parts []string
 	for i := 0; i+1 < len(violations); i += 2 {
@@ -605,7 +605,7 @@ func TestValidate(t *testing.T) {
 	// 制約に合う入力は、op に届く
 	expectJSON(t, call(t, h, "POST", "/orders", `{"lines":[{"name":"a","quantity":1},{"name":"b","quantity":2}]}`), 200, `2`)
 	expectEmpty(t, call(t, h, "POST", "/edit", `{"item":{"name":"a","quantity":1}}`))
-	// @http.default の値（page は 1）は、制約に合う（語彙のプラグインが、確かめてある。HTTP-15）
+	// @http.default の値（page は 1）は、制約に合う（語彙のプラグインが、確かめてある。HTTP_REQ21）
 	if leaves.edit.Page != 1 || leaves.edit.Name != nil || leaves.edit.Extra != nil || leaves.edit.Item.Name != "a" {
 		t.Errorf("入力 = %+v", leaves.edit)
 	}

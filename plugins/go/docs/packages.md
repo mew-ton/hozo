@@ -205,7 +205,7 @@ type ClassificationError struct { Classify string; Hits []string }   // 分類�
 type CaseError struct { Effect, Param, Classify string; Want []string; Got string }   // 効果の入口の確かめの失敗（仕様の例外ではない）。Error() を持つ
 type Violation struct { Path, Constraint string } // 制約への違反一つ。String() を持つ（go-valid）
 type ValidationError struct { Violations []Violation }   // Validate が返す誤り。Error() を持つ（go-valid）
-func CheckFormat(name, v string) bool             // valid.format(name) の四つの形式（`plugins/valid/spec/valid.hozo` の `Constraint.Formats`）の、Go の実装
+func CheckFormat(name, v string) bool             // valid.format(name) の四つの形式（`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ2`）の、Go の実装
 type DBTxKey struct { DB *sql.DB }                // ctx が運ぶ DB のトランザクション（*sql.Tx）の鍵。DB ごとに一つ（go-sqlite）
 
 // 基底の型の値の、JSON の読み書き（plugins/go/spec/go.hozo の Requirement.GO_REQ5（JSON の表））

@@ -196,7 +196,7 @@ func otherDir(t *testing.T) {
 
 // diagnosticFixtures は、error を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」）。
 // 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
-// db の語彙の、言語にも保存先にも依らない検査（DB-*。前の ID の、GOSQL の 19 個）の入力は、plugins/db/dbvocab/testdata にある。
+// db の語彙の、言語にも保存先にも依らない検査（DB_REQ*。前の ID の、GOSQL の 19 個）の入力は、plugins/db/dbvocab/testdata にある。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"gosql3", codeSQLColumn},       // どのしまい方でも列にできない型のフィールドがある
 	{"gosql4", codeSQLCollision},    // 公開の名前が当たる（条件ごとに名前空間が一つ。当たらない名前空間には出ない）
@@ -326,13 +326,13 @@ func TestDiagnosedOutputsOnly(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec は plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」: db の語彙の、書いたものの整合の検査（DB-*。plugins/db/docs/plugin-db.md「診断」）は、語彙のプラグイン db が、
-// 先に断る。その検査を通っていない仕様（ここでは、表の状態の形を single に変えた View: DB-2。read の結果の型を変えた
-// View: DB-6）を受け取ったら、go-sqlite は、診断にせず、error で終わる
+// TestUncheckedSpec は plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」: db の語彙の、書いたものの整合の検査（DB_REQ*。plugins/db/docs/plugin-db.md「診断」）は、語彙のプラグイン db が、
+// 先に断る。その検査を通っていない仕様（ここでは、表の状態の形を single に変えた View: DB_REQ12。read の結果の型を変えた
+// View: DB_REQ16）を受け取ったら、go-sqlite は、診断にせず、error で終わる
 // （hozoc からは hozo.compiler.Crashed）。
 func TestUncheckedSpec(t *testing.T) {
 	for name, breakIt := range map[string]func(ns *ir.Namespace, _ *ir.Program) bool{
-		"DB-2": func(ns *ir.Namespace, _ *ir.Program) bool {
+		"DB_REQ12": func(ns *ir.Namespace, _ *ir.Program) bool {
 			for i, d := range ns.Decls {
 				if st, ok := ir.As[ir.State](d); ok && len(st.Decorators) > 0 {
 					st.Shape = ir.StateSingle
@@ -342,7 +342,7 @@ func TestUncheckedSpec(t *testing.T) {
 			}
 			return false
 		},
-		"DB-6": func(ns *ir.Namespace, _ *ir.Program) bool {
+		"DB_REQ16": func(ns *ir.Namespace, _ *ir.Program) bool {
 			for i, d := range ns.Decls {
 				if r, ok := ir.As[ir.Read](d); ok && len(r.Decorators) > 0 {
 					r.Returns = ir.String()

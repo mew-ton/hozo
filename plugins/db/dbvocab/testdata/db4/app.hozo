@@ -1,4 +1,4 @@
-// DB-4（plugins/db/docs/plugin-db.md「診断」）: 列を名指しするもの（read と @db.delete の効果の引数の名前、@db.where と
+// DB_REQ14（plugins/db/docs/plugin-db.md「診断」）: 列を名指しするもの（read と @db.delete の効果の引数の名前、@db.where と
 // @db.latest の column）が、表の model のフィールドにない。位置は、その read か効果。
 
 namespace app {

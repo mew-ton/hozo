@@ -1,4 +1,4 @@
-// HTTP-11: 位置は、そのフィールドを持つ model。
+// HTTP_REQ17: 位置は、そのフィールドを持つ model。
 namespace app {
   model Item { name: string; }
   // 全体の形で受け取る model の中のフィールド: 場所のデコレータがあっても、なくても、付けられない

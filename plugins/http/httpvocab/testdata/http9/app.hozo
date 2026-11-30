@@ -1,4 +1,4 @@
-// HTTP-9: 位置は model。
+// HTTP_REQ15: 位置は model。
 namespace app {
   scalar Name extends string;
   model Item { name: string; }

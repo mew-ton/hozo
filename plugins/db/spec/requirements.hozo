@@ -1,0 +1,283 @@
+// 語彙のプラグイン db 自身の要求（決定 LANG_ADR111）。名前空間 hozo.db。**持ち主は、このファイル**: 語彙 db を使う仕様が守る、使い方の決まり
+// （要求の分類 hozo.db.Requirement のケース）と、反した仕様の断り方（例外）。確かめるのは、語彙のプラグイン db 自身（読み解きのコードは
+// plugins/db/dbvocab）。このファイルは、配らない: 語彙のファイル（plugins/db/spec/db.hozo）と違って、マニフェストの vocabulary に並べないので、
+// 語彙 db を使うプロジェクトは、読まない。
+//
+// 番号は、語彙 db で一続き: DB_REQ1〜DB_REQ10 は、語彙を実装するトランスパイラが満たす約束（plugins/db/spec/db.hozo の分類
+// db.contracts.Storage のケース）で、ここのケースは、その続き（DB_REQ11〜）。
+//
+// plugins/db/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/db/internal/spec/dbtest の Requirements と
+// RunRequirements）を作る: ここの hozo.db.Requirement の、ケースごとに一つ。満たすのは、語彙のプラグイン db のテスト
+// （plugins/db/dbvocab/requirements_test.go）。決まりを足すか変えるときは、先に、ここのケースを直す。
+
+/**
+ * 語彙 db を使う仕様が、守ること。
+ *
+ * 語彙のプラグイン db は、仕様の、すべての名前空間を、一つずつ見て、表の状態（`@db.table` の付いた状態）と、表の model のフィールドの
+ * `@db.ref` と、`db` のデコレータの付いた `read` と効果を読み、ここの要求に反した仕様を断る。何を見るかと、言葉（表の状態、表の model、
+ * 条件）の持ち主は plugins/db/docs/plugin-db.md「対象」「表」「read」「効果」。以下、見ている名前空間を N、表の model を M とする。
+ */
+namespace hozo.db {
+  /**
+   * 要求: 語彙 db の、使い方の決まり（DB_REQ11〜。どれも、反した仕様を断る。書き方は plugins/language/docs/requirements.md
+   * 「誤りは、要求に反した例外」）
+   */
+  classify Requirement of never {
+    /**
+     * `@db.table` の付いた状態の要素の型は、フィールドを持つ model。
+     *
+     * 要素の型が、model でないか、インデックスの model（フィールドを持たない。`main/docs/types.md`「インデックスの model」）の仕様は、断る:
+     * 列にするフィールドが、ない。
+     *
+     * 形を決めた、ほかの持ち主の決定: LANG_ADR57
+     */
+    DB_REQ11;
+
+    /**
+     * `@db.table` の付いた状態の形は、`list`。
+     *
+     * `nullable` か `single` の状態に付けた仕様は、断る: 一行だけの表の形を、まだ決めていない（`docs/open.md`「語彙とプラグイン」）。
+     */
+    DB_REQ12;
+
+    /**
+     * `db` のデコレータを付けた `read` の `reads` の状態と、効果の宛先の状態は、N の表の状態。
+     *
+     * `@db.table` の付いていない状態を名指しした仕様は、断る: 引く表、書く表が、ない。
+     */
+    DB_REQ13;
+
+    /**
+     * 列を名指しするものは、表の model のフィールドの名前。
+     *
+     * 列を名指しするものは、`read` の引数の名前、`@db.delete` の効果の引数の名前、`@db.where` と `@db.latest` の `column`。M のフィールドに
+     * ない名前のある仕様は、断る: その名前の列が、ない。
+     */
+    DB_REQ14;
+
+    /**
+     * `read` と効果の引数は、デコレータの言うものに合う。
+     *
+     * 条件の引数（`read` の引数と、`@db.delete` の効果の引数）の型は、名前の同じ列の型に合う（合うかどうかの決まりの持ち主は
+     * `plugins/db/docs/plugin-db.md`「列と引数の型」: 列の型と等しいか、列の型が union なら、その一部）。`@db.insert` と `@db.update` の
+     * 効果の引数は、M の行一つ（引数は一つで、型は、M そのものか、M を分類のケースで絞り込んだ型 `M on C.K`）。合わない仕様は、断る:
+     * 条件に合う行、足す行、書き換える行が、宣言から決まらない。
+     */
+    DB_REQ15;
+
+    /**
+     * `read` の結果の型は、デコレータの言うもの。
+     *
+     * `@db.find` の `read` の結果の型は `M?`、`@db.list` の `read` の結果の型は `M[]`。ほかの型の仕様は、断る: 引くものが、宣言と
+     * 食い違う。
+     */
+    DB_REQ16;
+
+    /**
+     * 効果のデコレータは、効果の宛先に合う。
+     *
+     * `@db.insert`、`@db.update`、`@db.delete` を付けた効果の宛先は、組み込みの効果で、操作は、`@db.insert` が `post`、`@db.update` が
+     * `put`、`@db.delete` が `delete`。宛先が、分類の遷移（`effects Checkout as Shopping -> Ordered`）か、操作の合わない仕様は、断る:
+     * 一つの遷移が、どの表に何をするかは、宣言からは決まらない。その効果は、人が書く。
+     */
+    DB_REQ17;
+
+    /**
+     * 一つの効果が持つ `@db.insert`、`@db.update`、`@db.delete` は、高々一つ。
+     *
+     * 二つ以上持つ仕様は、断る: その効果が、表にすることが、一つに決まらない。
+     */
+    DB_REQ18;
+
+    /**
+     * `@db.find` の `read` は、一行に決まる。
+     *
+     * 一行に決まるのは、次のどれかを満たすとき。どれも満たさない仕様は、断る: 条件に合う行が二つ以上あるとき、どれを引くかが、
+     * 決まらない。
+     *
+     * 1. 条件の列が、M の `@db.key` のフィールドを、すべて含む（M が `@db.key` を一つ以上持つとき）。
+     * 2. 条件の列が、`@db.unique` のフィールドを、一つ以上含む。
+     * 3. `@db.latest` が付いている（条件に合う行のうち、いちばん新しい一行に決まる。条件がなくてもよい）。
+     *
+     * 条件は、引数と `@db.where`（`plugins/db/docs/plugin-db.md`「read」）。
+     */
+    DB_REQ19;
+
+    /**
+     * `@db.update` の表の model は、`@db.key` を一つ以上と、キーでない列を一つ以上持つ。
+     *
+     * 持たない仕様は、断る: 書き換える行を選べないか、書き換えるものがない。
+     */
+    DB_REQ20;
+
+    /**
+     * `@db.ref` の指す先は、一つに決まる。
+     *
+     * 表の model のフィールドの `@db.ref(M2)` の指す先は、要素の型が M2 の表の状態が、N に、ちょうど一つあり、M2 が `@db.key` を、
+     * ちょうど一つ持つとき、その表の、その列。表の状態がないか、二つ以上あるか、M2 の `@db.key` が一つでない仕様は、断る。黙って、参照を
+     * 省くことは、しない: 仕様に書いた参照が、気づかないうちに、表から消える。
+     */
+    DB_REQ21;
+
+    /**
+     * 一つの `read` に、`@db.find` と `@db.list` の両方は、付けない。
+     *
+     * 両方を付けた仕様は、断る: 一行を引くのか、合う行のすべてを引くのかが、決まらない。
+     */
+    DB_REQ22;
+
+    /**
+     * `@db.where` と `@db.latest` は、`@db.find` か `@db.list` の付いた `read` にだけ付ける。
+     *
+     * どちらも持たない `read` に付けた仕様は、断る: 条件と並べ方を足す先の、引き方が、ない。
+     */
+    DB_REQ23;
+
+    /**
+     * 一つの `read` の条件は、一つの列を、一度だけ名指しする。
+     *
+     * 同じ列を、二度名指しした仕様（引数と `@db.where`、二つの `@db.where`）は、断る: 条件は、どれも「列が、値と同じ」なので、二つの値が
+     * 同じなら、一つは要らず、違えば、合う行がない。
+     */
+    DB_REQ24;
+
+    /**
+     * `@db.where` のリテラルは、列の型に渡せる。
+     *
+     * 列のフィールドの型（scalar は、元の核の型。省略可能は、外して見る）に渡せないリテラルのある仕様は、断る: 列の値と、比べられない。
+     * 渡せるかどうかは、`main/docs/types.md`「互換」の 10（整数のリテラルは、`float` にも渡せる）。型が `datetime`、`date`、`time`、
+     * `duration`、`array`、model の列には、渡せるリテラルがない。
+     */
+    DB_REQ25;
+
+    /**
+     * `@db.delete` の効果は、引数を一つ以上持つ。
+     *
+     * 引数のない仕様は、断る: 「引数がなければ、すべての行」は、`@db.list` では決めたが、消す方では、まだ決めていない（書き忘れた引数が、
+     * 表を空にする。`plugins/db/docs/plugin-db.md`「効果」の「未決: 引数のない `@db.delete`」）。
+     */
+    DB_REQ26;
+
+    /**
+     * `@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある。
+     *
+     * 行の遷移（`Effect.row`。`main/docs/check.md`「行の遷移」）を持つ効果の、行の引数の型が、同じ分類で絞り込んだ型（`Order on
+     * Stage.Accepted`）で、後のケース（`as Stage.InProduction`）が、その並びにない仕様は、断る: `@db.update` は、渡された行を、そのまま書く
+     * ので、書いた後の行も、前のケースのままで、宣言した後のケースにならない。行を、後のケースにする書き方（どの列を、何に変えるか）は、
+     * 宣言から決まらないので、その効果は、人が書く。付けられるのは、行の引数を、その分類で絞り込んでいない形、後のケースが、前のケースの
+     * 並びにある形、`as else` の形。
+     */
+    DB_REQ27;
+
+    /**
+     * `@db.conflict` は、`@db.insert` か `@db.update` を持つ効果にだけ付ける。
+     *
+     * どちらも持たない効果に付けた仕様は、断る: 表の一意の制約に当たる操作が、ない。
+     */
+    DB_REQ28;
+
+    /**
+     * `@db.conflict` の例外は、その効果の `throws` にあり、引数を持たない。
+     *
+     * `throws` にない例外か、引数を持つ例外を名指しした仕様は、断る: 効果が、投げると言っていない例外か、引数の値を作れない例外。
+     */
+    DB_REQ29;
+  }
+
+  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+
+  /** メッセージに、要素の型を示す。位置は状態 */
+  @prd.ref(Requirement.DB_REQ11)
+  @error(Requirement.DB_REQ11)
+  exception TableOfNonModel;
+
+  /** メッセージに、状態の形を示す。位置は状態 */
+  @prd.ref(Requirement.DB_REQ12)
+  @error(Requirement.DB_REQ12)
+  exception TableNotList;
+
+  /** メッセージに、名指しした状態を示す。位置は、その `read` か効果 */
+  @prd.ref(Requirement.DB_REQ13)
+  @error(Requirement.DB_REQ13)
+  exception NotATable;
+
+  /** メッセージに、フィールドにない名前と、表の model を示す。位置は、その `read` か効果 */
+  @prd.ref(Requirement.DB_REQ14)
+  @error(Requirement.DB_REQ14)
+  exception UnknownColumn;
+
+  /** メッセージに、引数と、その型と、合うはずの型を示す。位置は、その `read` か効果 */
+  @prd.ref(Requirement.DB_REQ15)
+  @error(Requirement.DB_REQ15)
+  exception MismatchedParams;
+
+  /** メッセージに、結果の型と、デコレータの言う型を示す。位置は `read` */
+  @prd.ref(Requirement.DB_REQ16)
+  @error(Requirement.DB_REQ16)
+  exception MismatchedResult;
+
+  /** メッセージに、デコレータと、宛先を示す。位置は効果 */
+  @prd.ref(Requirement.DB_REQ17)
+  @error(Requirement.DB_REQ17)
+  exception MismatchedTarget;
+
+  /** メッセージに、付いているデコレータを示す。位置は効果 */
+  @prd.ref(Requirement.DB_REQ18)
+  @error(Requirement.DB_REQ18)
+  exception SeveralEffectDecorators;
+
+  /** 位置は `read` */
+  @prd.ref(Requirement.DB_REQ19)
+  @error(Requirement.DB_REQ19)
+  exception FindNotSingle;
+
+  /** メッセージに、表の model と、持たないもの（キーか、キーでない列）を示す。位置は効果 */
+  @prd.ref(Requirement.DB_REQ20)
+  @error(Requirement.DB_REQ20)
+  exception UnupdatableTable;
+
+  /** メッセージに、フィールドと、指す先が決まらない理由を示す。位置は、表の model */
+  @prd.ref(Requirement.DB_REQ21)
+  @error(Requirement.DB_REQ21)
+  exception AmbiguousRef;
+
+  /** 位置は `read` */
+  @prd.ref(Requirement.DB_REQ22)
+  @error(Requirement.DB_REQ22)
+  exception FindAndList;
+
+  /** メッセージに、付いているデコレータを示す。位置は `read` */
+  @prd.ref(Requirement.DB_REQ23)
+  @error(Requirement.DB_REQ23)
+  exception ConditionWithoutFindOrList;
+
+  /** メッセージに、二度名指しした列を示す。列ごとに、一つ。位置は `read` */
+  @prd.ref(Requirement.DB_REQ24)
+  @error(Requirement.DB_REQ24)
+  exception ColumnNamedTwice;
+
+  /** メッセージに、列、リテラル、型を示す。位置は `read` */
+  @prd.ref(Requirement.DB_REQ25)
+  @error(Requirement.DB_REQ25)
+  exception WhereOfWrongType;
+
+  /** 位置は効果 */
+  @prd.ref(Requirement.DB_REQ26)
+  @error(Requirement.DB_REQ26)
+  exception DeleteWithoutParams;
+
+  /** メッセージに、行の引数の型と、後のケースを示す。位置は効果 */
+  @prd.ref(Requirement.DB_REQ27)
+  @error(Requirement.DB_REQ27)
+  exception UpdateAcrossTransition;
+
+  /** 位置は効果 */
+  @prd.ref(Requirement.DB_REQ28)
+  @error(Requirement.DB_REQ28)
+  exception ConflictWithoutInsertOrUpdate;
+
+  /** メッセージに、例外と、使えない理由（`throws` にない。引数を持つ）を示す。位置は効果 */
+  @prd.ref(Requirement.DB_REQ29)
+  @error(Requirement.DB_REQ29)
+  exception UnusableConflictException;
+}

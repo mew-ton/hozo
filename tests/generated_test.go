@@ -84,11 +84,15 @@ func TestGeneratedUpToDate(t *testing.T) {
 }
 
 // pluginProjects は、プラグインのプロジェクト（plugins/<名前>/hozo.toml。tools/selfgen の pluginProjects と同じ）。
-// 置き場は plugins/<名前>/internal/spec（plugins/go-http/spec/go-http.hozo、plugins/go-sqlite/spec/go-sqlite.hozo、plugins/go-valid/spec/go-valid.hozo、plugins/go/spec/go.hozo、plugins/go-cli/spec/go-cli.hozo、plugins/go-design/spec/go-design.hozo）。
-var pluginProjects = []string{"go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid"}
+// 名前 → そのプラグイン自身の要求の仕様（plugins/<名前>/spec/ の下の、ファイルの名前）: トランスパイラは <名前>.hozo、語彙のプラグイン
+// （db、http、valid）は requirements.hozo。置き場は plugins/<名前>/internal/spec。
+var pluginProjects = map[string]string{
+	"db": "requirements.hozo", "go": "go.hozo", "go-cli": "go-cli.hozo", "go-design": "go-design.hozo", "go-http": "go-http.hozo",
+	"go-sqlite": "go-sqlite.hozo", "go-valid": "go-valid.hozo", "http": "requirements.hozo", "valid": "requirements.hozo",
+}
 
 // TestGeneratedPluginSpecsUpToDate は、プラグインのプロジェクトごとに、コミットされた plugins/<名前>/internal/spec/** が、
-// そのプラグイン自身の要求の仕様 plugins/<名前>/spec/<名前>.hozo から遅れていないこと（docs/testing.md「生成物の一致」）。
+// そのプラグイン自身の要求の仕様（pluginProjects）から遅れていないこと（docs/testing.md「生成物の一致」）。
 // リポジトリの中身を一時ディレクトリに、置き場への道の上のディレクトリだけを本物にし、仕様の置き場 plugins/<名前>/spec は複製し、
 // ほかをシンボリックリンクで足して（mirrorDir。置き場そのものは足さない）、その plugins/<名前> で hozoc build を走らせ、出た置き場の中身を、コミット済みのものとバイト単位で比べる。
 func TestGeneratedPluginSpecsUpToDate(t *testing.T) {
@@ -99,7 +103,7 @@ func TestGeneratedPluginSpecsUpToDate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range pluginProjects {
+	for name, source := range pluginProjects {
 		t.Run(name, func(t *testing.T) {
 			dirs := []string{"plugins/" + name + "/internal/spec"}
 			root := t.TempDir()
@@ -110,7 +114,7 @@ func TestGeneratedPluginSpecsUpToDate(t *testing.T) {
 			if code := hozocMainIn(t, filepath.Join(root, "plugins", name), []string{"build"}, &stdout, &stderr); code != 0 {
 				t.Fatalf("plugins/%s で hozoc build の終了コード %d\n%s%s", name, code, stdout.String(), stderr.String())
 			}
-			compareGenerated(t, repo, root, dirs, "plugins/"+name+"/spec/"+name+".hozo")
+			compareGenerated(t, repo, root, dirs, "plugins/"+name+"/spec/"+source)
 		})
 	}
 }

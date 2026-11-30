@@ -17,11 +17,11 @@
     {"name": "hozo.gohttp.Requirement.GOHTTP_REQ15", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 658, "end": 658}},
     {"name": "hozo.gohttp.Requirement.GOHTTP_REQ16", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 661, "end": 661}},
     {"name": "hozo.gohttp.Requirement.GOHTTP_REQ17", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 664, "end": 664}},
-    {"name": "http.contracts.Wire.Request", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 667, "end": 667}},
-    {"name": "http.contracts.Wire.ValueJSON", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 670, "end": 670}},
-    {"name": "http.contracts.Wire.Union", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 673, "end": 673}},
-    {"name": "http.contracts.Wire.Success", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 676, "end": 676}},
-    {"name": "http.contracts.Wire.Failure", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 679, "end": 679}},
-    {"name": "http.contracts.Wire.BeforeOp", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 682, "end": 682}}
+    {"name": "http.contracts.Wire.HTTP_REQ1", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 667, "end": 667}},
+    {"name": "http.contracts.Wire.HTTP_REQ2", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 670, "end": 670}},
+    {"name": "http.contracts.Wire.HTTP_REQ3", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 673, "end": 673}},
+    {"name": "http.contracts.Wire.HTTP_REQ4", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 676, "end": 676}},
+    {"name": "http.contracts.Wire.HTTP_REQ5", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 679, "end": 679}},
+    {"name": "http.contracts.Wire.HTTP_REQ6", "file": "internal/spec/gohttptest/design.go", "lines": {"start": 682, "end": 682}}
   ]
 }

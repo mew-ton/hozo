@@ -7,7 +7,7 @@ import (
 )
 
 // CheckFormat は valid.format(name) の、Go の実装（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。四つの形式が、何を通すかの持ち主は
-// plugins/valid/spec/valid.hozo の Constraint.Formats で、下の箇条は、その写し。
+// plugins/valid/spec/valid.hozo の Constraint.VALID_REQ2（形式） で、下の箇条は、その写し。
 // name は "email" / "uri" / "uuid" / "date-time" のどれかで、v がその形なら true。
 // 知らない name は false を返す（生成の時点で診断になるので、ここに来るのは生成器の不具合）。
 //

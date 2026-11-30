@@ -1,9 +1,7 @@
 package validvocab
 
 import (
-	"bytes"
 	"math"
-	"os"
 	"path/filepath"
 	"reflect"
 	"strconv"
@@ -15,8 +13,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 )
 
-// このファイルは、valid の語彙の、書いたものの整合の検査（plugins/valid/docs/plugin-valid.md「診断」の VALID-1〜VALID-4）と、制約の読み方
-// （同「制約」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/valid/validvocab`）。
+// このファイルと requirements_test.go は、valid の語彙の、使い方の決まり（plugins/valid/spec/requirements.hozo の要求 hozo.valid.Requirement）と、制約の読み方
+// （plugins/valid/docs/plugin-valid.md「制約」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/valid/validvocab`）。
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
 // （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
@@ -72,61 +70,6 @@ func addCustom(t *testing.T, p *ir.Program) {
 	}
 	if n != 2 {
 		t.Fatalf("clean の、フィールド code が %d 個（app.Form と、受け継いだ app.More の二つのはず）", n)
-	}
-}
-
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/）と、その診断のコード。
-var diagnosticFixtures = []struct{ name, code string }{
-	{"valid1", CodeTarget},   // 制約が、付けた先に合わない
-	{"valid2", CodeArgument}, // 制約の引数が、足りないか、先に合わない
-	{"valid3", CodePattern},  // pattern の regex を、RE2 で解釈できない
-	{"valid4", CodeFormat},   // format の name が、四つの形式のどれでもない
-}
-
-// TestDiagnosticCodes は、main/spec/diagnostics/valid.hozo の ID（VALID-1〜VALID-4。欠番はない）のどれもが、入力を一つ持つこと。
-func TestDiagnosticCodes(t *testing.T) {
-	seen := map[string]bool{}
-	for _, fx := range diagnosticFixtures {
-		seen[fx.code] = true
-	}
-	for n := 1; n <= 4; n++ {
-		if code := "VALID-" + strconv.Itoa(n); !seen[code] {
-			t.Errorf("%s の入力がない", code)
-		}
-	}
-	if len(seen) != 4 {
-		t.Errorf("診断の入力のコードが %d 種類（4 のはず）", len(seen))
-	}
-}
-
-// TestDiagnostics は plugins/valid/docs/plugin-valid.md「診断」の VALID-1〜VALID-4: 診断のコード・位置・メッセージがゴールデンと同じこと。
-// 同じ仕様から、同じ診断を返すこと（決定性）も確かめる。
-func TestDiagnostics(t *testing.T) {
-	for _, fx := range diagnosticFixtures {
-		t.Run(fx.name, func(t *testing.T) {
-			diags := Check(&loadSpec(t, fx.name).Program)
-			if len(diags) == 0 {
-				t.Fatal("診断がない")
-			}
-			var b bytes.Buffer
-			for _, d := range diags {
-				if d.Code != fx.code {
-					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
-				}
-				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
-			}
-			path := filepath.Join("testdata", fx.name, "expected", "errors.txt")
-			want, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if b.String() != string(want) {
-				t.Errorf("%s と違う:\n--- 期待\n%s--- 実際\n%s", path, want, b.String())
-			}
-			if again := Check(&loadSpec(t, fx.name).Program); !reflect.DeepEqual(diags, again) {
-				t.Error("二度目の検査で、診断が変わった")
-			}
-		})
 	}
 }
 
@@ -233,7 +176,7 @@ func TestNames(t *testing.T) {
 	}
 }
 
-// TestDiagnosticPositions は、診断の位置（plugins/valid/docs/plugin-valid.md「診断」）: 制約の付いた scalar か、フィールドを持つ model の FQN。
+// TestDiagnosticPositions は、診断の位置（plugins/valid/spec/requirements.hozo の、例外の説明）: 制約の付いた scalar か、フィールドを持つ model の FQN。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string][]string{
 		"valid1": {"app.Name", "app.Wait", "app.Count", "app.Flag", "app.At", "app.Alias", "app.Form"},
@@ -258,7 +201,7 @@ func TestDiagnosticPositions(t *testing.T) {
 }
 
 // TestIntBoundExact は「制約」: 元の型が int の先の min / max の value は、整数を、丸めずに読む（2^53 を超える値と、
-// int64 の最小値も）。整数の小数のリテラル（1.0）も、整数として読む。整数でない小数と、int64 に収まらない小数は VALID-2。
+// int64 の最小値も）。整数の小数のリテラル（1.0）も、整数として読む。整数でない小数と、int64 に収まらない小数は VALID_REQ4。
 func TestIntBoundExact(t *testing.T) {
 	read := func(lit ir.Literal) (Constraint, []Problem) {
 		s := &ir.Scalar{Name: "app.N", Decorators: []ir.Application{{
@@ -288,7 +231,7 @@ func TestIntBoundExact(t *testing.T) {
 	}
 	for _, f := range []float64{1.5, 1 << 63, math.Inf(1)} {
 		if _, problems := read(ir.FloatLiteral{Value: f}); len(problems) != 1 || problems[0].Code != CodeArgument {
-			t.Errorf("%v: 誤り %+v, want VALID-2", f, problems)
+			t.Errorf("%v: 誤り %+v, want VALID_REQ4", f, problems)
 		}
 	}
 	if c, problems := read(ir.FloatLiteral{Value: -(1 << 63)}); len(problems) != 0 || c.IntBound != math.MinInt64 {

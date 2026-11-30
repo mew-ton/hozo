@@ -171,7 +171,7 @@ func none(t *testing.T) {
 // diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-valid/docs/plugin-go-valid.md「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
-	// 前の ID の GOVALID-1 は、なくなった（制約の使い方の誤りは、語彙のプラグイン valid の VALID-1〜VALID-4 に移した。入力も、plugins/valid/validvocab/testdata に移した）
+	// 前の ID の GOVALID-1 は、なくなった（制約の使い方の誤りは、語彙のプラグイン valid の VALID_REQ3〜VALID_REQ6 に移した。入力も、plugins/valid/validvocab/testdata に移した）
 	// GOVALID-2 は欠番（フィールドの既定値を言語からなくした。plugins/go-valid/docs/plugin-go-valid.md「前の ID」）。番号は使い回さない
 	{"govalid3", codeValidHome},   // Validate を持つ別の名前空間の型の置き場の単位が、go-valid を並べていない
 	{"govalid4", codeValidUnion},  // フィールドの型が union で、そのアームの型が、Validate を持つ型そのものでなく、その中に Validate を持つ型がある
@@ -275,8 +275,8 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec は plugins/go-valid/docs/plugin-go-valid.md「診断」: 制約の使い方の誤り（VALID-*。plugins/valid/docs/plugin-valid.md「診断」）は、語彙のプラグイン valid が、先に断る。
-// その検査を通っていない仕様（ここでは、scalar と、model のフィールドに、min も max もない @valid.length を足した View: VALID-1 か VALID-2）を
+// TestUncheckedSpec は plugins/go-valid/docs/plugin-go-valid.md「診断」: 制約の使い方の誤り（VALID_REQ*。plugins/valid/docs/plugin-valid.md「診断」）は、語彙のプラグイン valid が、先に断る。
+// その検査を通っていない仕様（ここでは、scalar と、model のフィールドに、min も max もない @valid.length を足した View: VALID_REQ3 か VALID_REQ4）を
 // 受け取ったら、go-valid は、診断にせず、error で終わる（hozoc からは hozo.compiler.Crashed）。
 func TestUncheckedSpec(t *testing.T) {
 	bare := ir.Application{Decorator: validvocab.Length}
@@ -301,8 +301,8 @@ func TestUncheckedSpec(t *testing.T) {
 			t.Fatalf("入力 constraints の名前空間 %s に、%s がない", view.Viewer, kind)
 		}
 		resp, err := Handler{}.Emit(request(view, TranspilerName))
-		if err == nil || !strings.Contains(err.Error(), "VALID-") {
-			t.Fatalf("%s: resp = %+v, err = %v, want VALID-* を名指しした error", kind, resp, err)
+		if err == nil || !strings.Contains(err.Error(), "VALID_REQ") {
+			t.Fatalf("%s: resp = %+v, err = %v, want VALID_REQ* を名指しした error", kind, resp, err)
 		}
 	}
 }

@@ -1,4 +1,4 @@
-// VALID-3: pattern の regex を、RE2 で解釈できない。位置は、付いた scalar か model。
+// VALID_REQ5: pattern の regex を、RE2 で解釈できない。位置は、付いた scalar か model。
 namespace app {
   // 後読みは、RE2 にない
   @valid.pattern("(?<!a)b")

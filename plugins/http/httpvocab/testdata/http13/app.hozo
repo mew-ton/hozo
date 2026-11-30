@@ -1,4 +1,4 @@
-// HTTP-13: 位置は model。
+// HTTP_REQ19: 位置は model。
 namespace app {
   model In {
     @http.query @http.required @http.default(1) page: int;

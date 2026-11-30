@@ -51,9 +51,9 @@
   | 位置 | 今 | 持ち主 |
   |---|---|---|
   | request body と、結果の JSON | 書ける | `plugins/language/spec/language.hozo` の `Base.JSON` |
-  | ヘッダ、クエリ | 書けない（HTTP-4） | `plugins/http/docs/plugin-http.md`「対象」 |
+  | ヘッダ、クエリ | 書けない（HTTP_REQ10） | `plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ10`（ヘッダかクエリから読むフィールドの型は、文字列一つから読める型） |
   | 表の列 | `@db.json` だけ（ほかは GOSQL_REQ17） | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3` |
-  | 制約（`@valid.*`） | 付けられない（VALID-1） | `plugins/valid/docs/plugin-valid.md`「制約」 |
+  | 制約（`@valid.*`） | 付けられない（VALID_REQ3） | `plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`（制約は、付けられる先に付ける） |
   | コマンドラインの引数 | 書けない（GOCLI_REQ8） | `plugins/go-cli/docs/plugin-go-cli.md`「対象」 |
 - その言語の型に写すのは、基底（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）。
 

@@ -193,7 +193,7 @@ func TestRunResponseShape(t *testing.T) {
 func TestReadShape(t *testing.T) {
 	ok := []string{
 		`{"errors":[],"warnings":[]}`,
-		`{"errors":[{"code":"HTTP-1","at":"a.f","message":"m","severity":"warning"},{"code":"HTTP-2","message":"m","at":null}],"warnings":[{"message":"w"},{"at":"a.f","message":"w"}],"files":[1],"extra":true}`,
+		`{"errors":[{"code":"HTTP_REQ7","at":"a.f","message":"m","severity":"warning"},{"code":"HTTP_REQ8","message":"m","at":null}],"warnings":[{"message":"w"},{"at":"a.f","message":"w"}],"files":[1],"extra":true}`,
 	}
 	for _, in := range ok {
 		if err := checkShape([]byte(in), &protocol.ReadResponse{}); err != nil {

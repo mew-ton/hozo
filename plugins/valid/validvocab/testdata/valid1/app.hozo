@@ -1,4 +1,4 @@
-// VALID-1: 制約が、付けた先に合わない。位置は、付いた scalar か model。
+// VALID_REQ3: 制約が、付けた先に合わない。位置は、付いた scalar か model。
 namespace app {
   // 元の型に合わない（plugins/valid/docs/plugin-valid.md「制約」の表の「付けられる先」）
   @valid.min(1)

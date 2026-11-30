@@ -1,4 +1,4 @@
-// HTTP-7: 位置は op。
+// HTTP_REQ13: 位置は op。
 namespace app {
   // / で始まらない
   @http.get("items")

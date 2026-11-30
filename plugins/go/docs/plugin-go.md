@@ -63,7 +63,7 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 |---|---|---|
 | GOEMIT-1 | `out` の上に `go.mod` がない | GO-1（その後、なくなった: 上の表） |
 | GOEMIT-2 | 大文字化で名前が衝突する | GO-2（当たる名前の範囲を広げた。今は `GO_REQ16`） |
-| GOEMIT-3 | `valid` の制約が元の型に合わない、など | GOVALID-1。その後、VALID-1〜VALID-4 に移した（`plugins/go-valid/docs/plugin-go-valid.md`「前の ID」） |
+| GOEMIT-3 | `valid` の制約が元の型に合わない、など | GOVALID-1。その後、VALID_REQ3〜VALID_REQ6 に移した（`plugins/go-valid/docs/plugin-go-valid.md`「前の ID」） |
 | GOEMIT-4 | 既定値が `valid` の制約に合わない | GOVALID-2（同上。フィールドの既定値をなくしたときに、なくなった） |
 | GOEMIT-5 | 出力どうしの import が循環する | GO-3（今は `GO_REQ17`） |
 | GOEMIT-6 | 組み込みの出力が支えない書き方（移行の間だけの規則） | なし（基底は、検査を通ったすべての書き方を出す。支えないのは、`GO_REQ20` と `GO_REQ23` が断るものだけ） |

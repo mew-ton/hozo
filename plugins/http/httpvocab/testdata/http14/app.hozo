@@ -1,4 +1,4 @@
-// HTTP-14: 位置は model。
+// HTTP_REQ20: 位置は model。
 namespace app {
   scalar Token extends string;
   scalar Page extends int;

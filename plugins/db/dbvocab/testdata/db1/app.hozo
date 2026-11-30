@@ -1,4 +1,4 @@
-// DB-1（plugins/db/docs/plugin-db.md「表」）: @db.table の付いた状態の要素の型が、model でない（表の model は、状態の要素の型）。
+// DB_REQ11（plugins/db/docs/plugin-db.md「表」）: @db.table の付いた状態の要素の型が、model でない（表の model は、状態の要素の型）。
 // 位置は状態。
 
 namespace app {

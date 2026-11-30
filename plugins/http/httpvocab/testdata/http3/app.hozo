@@ -1,4 +1,4 @@
-// HTTP-3: 位置は model。
+// HTTP_REQ9: 位置は model。
 namespace app {
   model Paging { page: int?; }
 

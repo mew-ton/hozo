@@ -57,12 +57,12 @@ func (requirements) GOVALID_REQ11(t *testing.T) { rejects(t, "govalid7", codeVal
 
 // ---- 語彙 valid の、言語に依らない約束（valid.contracts.Constraint）
 
-func (requirements) Passes(t *testing.T) {
+func (requirements) VALID_REQ1(t *testing.T) {
 	behave(t, "constraints", "TestScalarConstraints", "TestArrayCount")
 }
 
 // 形式は、TestScalarConstraints の format の部分が確かめる。
-func (requirements) Formats(t *testing.T) { behave(t, "constraints", "TestScalarConstraints") }
+func (requirements) VALID_REQ2(t *testing.T) { behave(t, "constraints", "TestScalarConstraints") }
 
 // behaviorTests は、要求が走らせる、入力ごとの behavior_test.go のテスト。TestEveryBehaviorIsRequired が、入力の
 // behavior_test.go のテストと、ちょうど同じであることを確かめる。

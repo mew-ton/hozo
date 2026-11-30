@@ -89,35 +89,35 @@ func (requirements) GOHTTP_REQ17(t *testing.T) { blockedComposition(t) }
 
 // ---- 語彙 http の、言語に依らない約束（http.contracts.Wire）
 
-func (requirements) Request(t *testing.T) {
+func (requirements) HTTP_REQ1(t *testing.T) {
 	behave(t, "routes", "TestNoInput", "TestRouting", "TestHeadersAndBodies", "TestQuery", "TestWholeForms")
 }
 
-// ValueJSON は、値の JSON が、HTTP の本文と結果でも、言語の基底への約束の形（language.contracts.Base.JSON。満たすのは基底 go）で
+// HTTP_REQ2（値の JSON）は、値の JSON が、HTTP の本文と結果でも、言語の基底への約束の形（language.contracts.Base.JSON。満たすのは基底 go）で
 // あることと、HTTP が足す分: 読めない値は body: invalid JSON、op の結果そのものが空の配列なら []。
-func (requirements) ValueJSON(t *testing.T) {
+func (requirements) HTTP_REQ2(t *testing.T) {
 	behave(t, "literals", "TestRoundTrip", "TestItems", "TestUnreadable")
 	behave(t, "unknown", "TestUnknownJSON")
 	behave(t, "routes", "TestResults")
 }
 
-// Union は、union が、HTTP の本文と結果でも、同じ約束の形（Base.UnionJSON）であることと、HTTP が足す分: アームを決められない本文は
+// HTTP_REQ3（union）は、union が、HTTP の本文と結果でも、同じ約束の形（Base.UnionJSON）であることと、HTTP が足す分: アームを決められない本文は
 // body: invalid JSON。
-func (requirements) Union(t *testing.T) {
+func (requirements) HTTP_REQ3(t *testing.T) {
 	behave(t, "unions", "TestArms", "TestInside", "TestUnreadable")
 }
 
-func (requirements) Success(t *testing.T) {
+func (requirements) HTTP_REQ4(t *testing.T) {
 	behave(t, "routes", "TestResults")
 	behave(t, "unions", "TestResults")
 	behave(t, "literals", "TestResults")
 }
 
-func (requirements) Failure(t *testing.T) {
+func (requirements) HTTP_REQ5(t *testing.T) {
 	behave(t, "routes", "TestErrors", "TestNoStatus")
 }
 
-func (requirements) BeforeOp(t *testing.T) {
+func (requirements) HTTP_REQ6(t *testing.T) {
 	behave(t, "routes", "TestUnreadableRequests", "TestBadRequestShape")
 	behave(t, "unions", "TestUnreadable")
 	behave(t, "literals", "TestUnreadable")

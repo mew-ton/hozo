@@ -1,4 +1,4 @@
-// HTTP-15: 位置は model。サーバーが、制約を確かめる設定かどうかに、よらない。
+// HTTP_REQ21: 位置は model。サーバーが、制約を確かめる設定かどうかに、よらない。
 namespace app {
   @valid.min(1)
   scalar Page extends int;

@@ -1,7 +1,22 @@
-# 語彙のプラグイン http の決定の記録（spec/decisions/）を読むためのプロジェクト。決定の置き場と番号の決まりは、リポジトリのルートの spec/decisions/README.md。
-# 単位（[[emit]]）は、ない: コードには、ならない。
+# 語彙のプラグイン http 自身の要求（spec/requirements.hozo）と、決定の記録（spec/decisions/。置き場と番号の決まりは、リポジトリのルートの
+# spec/decisions/README.md）。このディレクトリを、一つの Hozo のプロジェクトにする。語彙のファイル spec/http.hozo は、sources に並べない:
+# 語彙の名前空間は、仕様からは足せない（RES-8）ので、vocabularies で読む
 [hozo]
-sources      = ["spec/decisions/**/*.hozo"]
+sources      = ["spec/requirements.hozo", "spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
-# 決定を書く語彙 adr（プラグイン design。plugins/design/spec/adr.hozo）
-vocabularies = ["design"]
+# 自分の語彙 http（番号が一続きの約束 http.contracts.Wire と、要求の説明が名指しするデコレータ）と、design（決定を書く語彙 adr と、例外を要求に
+# 結ぶ prd.ref）と、language（例外に付ける @error）
+vocabularies = ["design", "http", "language"]
+
+# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
+[options.go]
+module = "github.com/mew-ton/hozo/plugins/http"
+
+# 要求ごとの、テストの入れ物の口は go-design
+[[emit]]
+namespace   = "hozo.http"
+transpilers = ["go", "go-design"]
+out         = "internal/spec"
+
+[emit.options.go-design]
+requirements = ["hozo.http.Requirement"]

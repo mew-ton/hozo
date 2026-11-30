@@ -157,7 +157,7 @@ func wantVocabularyDiagnostics(t *testing.T, out, code string, lines []string) {
 
 // TestVocabularyDiagnosticsWithoutUnits は、語彙のプラグインが、出力の単位がなくても、働くこと（plugins/language/docs/plugin-protocol.md
 // 「語彙のプラグイン」、決定 LANG_ADR57）: 単位を一つも持たない設定の仕様が、通信に出せない union を、経路に
-// 使っていれば（HTTP-5。plugins/http/spec/http.hozo の Wire.Union）、hozoc build --no-emit が、本物の語彙のプラグイン http の診断を、
+// 使っていれば（HTTP_REQ11。plugins/http/spec/http.hozo の Wire.HTTP_REQ3（union））、hozoc build --no-emit が、本物の語彙のプラグイン http の診断を、
 // 位置と一緒に出して、0 でない終了コードで終わる。
 func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
 	root, lines := vocabularyProject(t, "httpvocab", "http5", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"browser\", \"db\", \"design\", \"fs\", \"http\", \"valid\"]\n")
@@ -166,7 +166,7 @@ func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
 	}
-	wantVocabularyDiagnostics(t, stderr.String(), "HTTP-5", lines)
+	wantVocabularyDiagnostics(t, stderr.String(), "HTTP_REQ11", lines)
 
 	// http の語彙を、正しく使っている仕様（plugins/http/httpvocab の入力 namespaces）は、単位がなくても、通る
 	root, _ = vocabularyProject(t, "httpvocab", "http5", "[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"browser\", \"db\", \"design\", \"fs\", \"http\", \"valid\"]\n")
@@ -184,7 +184,7 @@ func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
 	}
 }
 
-// TestVocabularyDiagnosticsBeforeEmit は、同じ仕様に、go-http の単位を足しても、語彙の使い方の診断（HTTP-5）が、一度だけ出ること
+// TestVocabularyDiagnosticsBeforeEmit は、同じ仕様に、go-http の単位を足しても、語彙の使い方の診断（HTTP_REQ11）が、一度だけ出ること
 // （plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 語彙のプラグインが error を返したら、emit は、頼まない。go-http は、同じ診断を、
 // 自分では返さない）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestVocabularyDiagnosticsBeforeEmit(t *testing.T) {
@@ -194,13 +194,13 @@ func TestVocabularyDiagnosticsBeforeEmit(t *testing.T) {
 	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 1 {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
 	}
-	wantVocabularyDiagnostics(t, stderr.String(), "HTTP-5", lines)
+	wantVocabularyDiagnostics(t, stderr.String(), "HTTP_REQ11", lines)
 	if strings.Contains(stderr.String(), "GOHTTP-") {
 		t.Errorf("語彙の使い方の誤りが、go-http の診断としても出た\n%s", stderr.String())
 	}
 	stdout.Reset()
 	stderr.Reset()
-	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[HTTP-5]") {
+	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[HTTP_REQ11]") {
 		t.Errorf("hozoc build の終了コード = %d\n%s", code, stderr.String())
 	}
 	if _, err := os.Stat(filepath.Join(root, "gen")); err == nil {
@@ -208,7 +208,7 @@ func TestVocabularyDiagnosticsBeforeEmit(t *testing.T) {
 	}
 }
 
-// TestValidVocabularyDiagnostics は、語彙のプラグイン valid が、制約の使い方の誤り（VALID-1。plugins/valid/docs/plugin-valid.md「診断」）を、
+// TestValidVocabularyDiagnostics は、語彙のプラグイン valid が、制約の使い方の誤り（VALID_REQ3。plugins/valid/docs/plugin-valid.md「診断」）を、
 // 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5）。同じ仕様に、go-valid の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-valid は、同じ診断を、自分では返さない。
 // plugins/go-valid/docs/plugin-go-valid.md「診断」）。hozoc build も、同じ診断で止まり、何も書き出さない。
@@ -218,7 +218,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 1 {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
 	}
-	wantVocabularyDiagnostics(t, stderr.String(), "VALID-1", lines)
+	wantVocabularyDiagnostics(t, stderr.String(), "VALID_REQ3", lines)
 
 	// 制約を、正しく使っている仕様（plugins/valid/validvocab の入力 clean）は、単位がなくても、通る
 	ok, err := os.ReadFile(filepath.Join("..", "plugins", "valid", "validvocab", "testdata", "clean", "app.hozo"))
@@ -244,13 +244,13 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 1 {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
 	}
-	wantVocabularyDiagnostics(t, stderr.String(), "VALID-1", lines)
+	wantVocabularyDiagnostics(t, stderr.String(), "VALID_REQ3", lines)
 	if strings.Contains(stderr.String(), "GOVALID_") || strings.Contains(stderr.String(), "PLG-") {
 		t.Errorf("制約の使い方の誤りが、go-valid からも出た\n%s", stderr.String())
 	}
 	stdout.Reset()
 	stderr.Reset()
-	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[VALID-1]") {
+	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[VALID_REQ3]") {
 		t.Errorf("hozoc build の終了コード = %d\n%s", code, stderr.String())
 	}
 	if _, err := os.Stat(filepath.Join(root, "gen")); !os.IsNotExist(err) {
@@ -258,7 +258,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 	}
 }
 
-// TestDBVocabularyDiagnostics は、語彙のプラグイン db が、db のデコレータと宣言の食い違い（DB-6。plugins/db/docs/plugin-db.md「診断」）を、
+// TestDBVocabularyDiagnostics は、語彙のプラグイン db が、db のデコレータと宣言の食い違い（DB_REQ16。plugins/db/docs/plugin-db.md「診断」）を、
 // 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5）。同じ仕様に、go-sqlite の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-sqlite は、同じ診断を、自分では返さない。
 // plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）。hozoc build も、同じ診断で止まり、何も書き出さない。
@@ -268,7 +268,7 @@ func TestDBVocabularyDiagnostics(t *testing.T) {
 	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 1 {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
 	}
-	wantVocabularyDiagnostics(t, stderr.String(), "DB-6", lines)
+	wantVocabularyDiagnostics(t, stderr.String(), "DB_REQ16", lines)
 
 	// db の語彙を、正しく使っている仕様（単位のない名前空間の、表の状態と read を含む。plugins/db/dbvocab の入力 clean）は、単位がなくても、通る
 	ok, err := os.ReadFile(filepath.Join("..", "plugins", "db", "dbvocab", "testdata", "clean", "app.hozo"))
@@ -294,13 +294,13 @@ func TestDBVocabularyDiagnostics(t *testing.T) {
 	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 1 {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
 	}
-	wantVocabularyDiagnostics(t, stderr.String(), "DB-6", lines)
+	wantVocabularyDiagnostics(t, stderr.String(), "DB_REQ16", lines)
 	if strings.Contains(stderr.String(), "GOSQL-") || strings.Contains(stderr.String(), "PLG-") {
 		t.Errorf("db の語彙の食い違いが、go-sqlite からも出た\n%s", stderr.String())
 	}
 	stdout.Reset()
 	stderr.Reset()
-	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[DB-6]") {
+	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[DB_REQ16]") {
 		t.Errorf("hozoc build の終了コード = %d\n%s", code, stderr.String())
 	}
 	if _, err := os.Stat(filepath.Join(root, "gen")); !os.IsNotExist(err) {

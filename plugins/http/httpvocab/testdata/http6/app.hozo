@@ -1,4 +1,4 @@
-// HTTP-6: 位置は op。
+// HTTP_REQ12: 位置は op。
 namespace app {
   model Item { name: string; }
   model In {

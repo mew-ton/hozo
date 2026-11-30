@@ -92,7 +92,7 @@ func TestCheckLiteral(t *testing.T) {
 		// 省略可能なフィールドは、中の型で見る
 		{"省略可能", constrainedField("f", ir.Optional(ir.Ref("type.Page"))), num(0),
 			[]Mismatch{{Decorator: "valid.min", Text: "@valid.min(1)", Scalar: "type.Page"}}},
-		// 確かめられないものは、合わないとは言わない: リテラルの型に当たらない制約と、解釈できない正規表現（VALID-3）、
+		// 確かめられないものは、合わないとは言わない: リテラルの型に当たらない制約と、解釈できない正規表現（VALID_REQ5）、
 		// 利用者が足した制約、valid の語彙でないデコレータ
 		{"型の合わない制約", constrainedField("f", ir.String(), fieldMin), str("x"), nil},
 		{"真偽値と期間には、当たる制約がない", constrainedField("f", ir.Boolean(), fieldMin, app("valid.length", "min", num(9))), ir.BooleanLiteral{Value: false}, nil},

@@ -29,8 +29,8 @@ type Mismatch struct {
 // フィールドに付いたもの。返す順は、元の scalar から自分の scalar へ、その後にフィールド。それぞれ、書かれた順。
 // 省略可能なフィールドは、中の型で見る（plugins/valid/docs/plugin-valid.md「値一つを確かめる」）。
 //
-// リテラルがフィールドの型に渡せることは、呼ぶ側が先に確かめる（http の HTTP-14）。ここで確かめられないものは、合わないとは
-// 言わない: リテラルの型に当たらない制約と、解釈できない正規表現（VALID-1、VALID-3 が、別に知らせる）、標準でない valid の制約。
+// リテラルがフィールドの型に渡せることは、呼ぶ側が先に確かめる（http の HTTP_REQ20）。ここで確かめられないものは、合わないとは
+// 言わない: リテラルの型に当たらない制約と、解釈できない正規表現（VALID_REQ3、VALID_REQ5 が、別に知らせる）、標準でない valid の制約。
 // p が nil なら、フィールドに付いた制約だけを確かめる。
 func CheckLiteral(p *ir.Program, field *ir.Field, lit ir.Literal) []Mismatch {
 	if field == nil || lit == nil {

@@ -4,13 +4,15 @@
 //   - http.contracts: 語彙 http を実装するトランスパイラが、振る舞いで満たす約束（通信の形）。実装するプラグイン（Go は go-http）の
 //     プロジェクトが、要求ごとの、テストの入れ物の口を作って、満たす。語彙を使うだけの仕様は、使わない。
 // 実装するプラグインの仕様（plugins/go-http/spec/go-http.hozo）は、ここの意味の上に、その言語での具体の意味を重ねる。
-// どの op が経路かと、書いたものの整合の検査は plugins/http/docs/plugin-http.md「対象」「診断」。
+// どの op が経路かは plugins/http/docs/plugin-http.md「対象」。語彙を使う仕様が守る、使い方の決まり（反した仕様は、語彙のプラグイン http が断る）の
+// 持ち主は、配らない仕様のファイル plugins/http/spec/requirements.hozo の要求 hozo.http.Requirement（決定 LANG_ADR111）。
+// 約束のケースの名前は、番号（HTTP_REQ1〜HTTP_REQ6。宣言の順）で、使い方の決まりの番号（HTTP_REQ7〜）は、その続き。
 //
 // ## 出典からの変更
 //
 // - `@http.get` / `@http.post` は、境界の入口（`@entry`）で、通信の途中の失敗（`ServerError`、`NetworkError`）は、fn の外で起きる例外（`outer throws`）として、宣言する（出典の `@external` は、なくした: `main/docs/grammar.md`「decorator の宣言」）。
-// - `http` には、出典にない例外を一つ足す: op を呼ぶ前の失敗（request を入力に読めない、入力が制約に合わない）を伝える `BadRequest`。運ぶ値は、例外の引数で書く（`main/docs/grammar.md`「exception / effect / read」）。HTTP のサーバーのトランスパイラが返し（`plugins/http/spec/http.hozo` の `Wire.BeforeOp`）、通信の上の名前 `http.BadRequest` と値の形の持ち主になる。`@http.get` / `@http.post` の `throws`（外から見たときに加わる例外）には、まだ入れない: 入れると、HTTP の op を呼ぶすべての配線が `http.BadRequest` を書くことになる。呼ぶ側のトランスパイラを作るときに決める。
-// - `http` には、出典にないデコレータを一つ足す: 例外を、op を呼ぶ前の失敗と同じ形（`http.BadRequest`）で返す印 `badRequest(code: int, message: string)`。意味と、書いたものの整合の決まりの持ち主は `plugins/http/spec/http.hozo` の `Wire.Failure`、`plugins/http/docs/plugin-http.md`「対象」。
+// - `http` には、出典にない例外を一つ足す: op を呼ぶ前の失敗（request を入力に読めない、入力が制約に合わない）を伝える `BadRequest`。運ぶ値は、例外の引数で書く（`main/docs/grammar.md`「exception / effect / read」）。HTTP のサーバーのトランスパイラが返し（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ6`（op を呼ぶ前の失敗））、通信の上の名前 `http.BadRequest` と値の形の持ち主になる。`@http.get` / `@http.post` の `throws`（外から見たときに加わる例外）には、まだ入れない: 入れると、HTTP の op を呼ぶすべての配線が `http.BadRequest` を書くことになる。呼ぶ側のトランスパイラを作るときに決める。
+// - `http` には、出典にないデコレータを一つ足す: 例外を、op を呼ぶ前の失敗と同じ形（`http.BadRequest`）で返す印 `badRequest(code: int, message: string)`。意味の持ち主は `plugins/http/spec/http.hozo` の `Wire.HTTP_REQ5`（失敗の応答）、書いたものの整合の決まりの持ち主は `plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ23`〜`HTTP_REQ25`。
 // - `http` は、request のどこから読むかを言うフィールドのデコレータを、出典から変える。
 //
 // ## 入力のフィールドのデコレータ
@@ -29,11 +31,11 @@
 //   - `@http.required`（`@http.required @http.body lines: OrderLine[]`）: op を呼ぶ前の失敗（`http.BadRequest`）。
 //   - `@http.default(<リテラル>)`（`@http.query @http.default(1) page: int`）: フィールドを、その値にする。`value` の型は、リテラルの型のすべて（`main/docs/grammar.md`「リテラル」の `Literal`）。
 //   - どちらもないフィールドは、零値のまま（省略可能なフィールドは、値がない）。
-// - **型の宣言に書く既定値（`page: int = 1`）は、言語にない**（決定 MAIN_ADR317）。共有の型の既定値は、その型を使うすべての名前空間（ブラウザも、サーバーも）が入れることになる。誰が入れるかは振る舞いなので、境界のデコレータと、それを読むプラグインが言う: HTTP の要求なら、読むサーバーが入れる（`plugins/http/spec/http.hozo` の `Wire.Request`）。
-// - 項目がないときの扱いは、フィールドの型（省略可能かどうか）からは決めない。型は、食い違いを確かめるのにだけ使う: 二つのデコレータは、項目の形を持たないフィールド（全体の形のフィールドと、その model の中のフィールドを含む）にも、省略可能なフィールド（`T?`）にも付けられず、一つのフィールドに両方は付けられず、`default` のリテラルは、フィールドの型に渡せなければならない（確かめるのは、語彙のプラグイン `http`: `plugins/http/docs/plugin-http.md`「対象」）。
+// - **型の宣言に書く既定値（`page: int = 1`）は、言語にない**（決定 MAIN_ADR317）。共有の型の既定値は、その型を使うすべての名前空間（ブラウザも、サーバーも）が入れることになる。誰が入れるかは振る舞いなので、境界のデコレータと、それを読むプラグインが言う: HTTP の request なら、読むサーバーが入れる（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ1`（request））。
+// - 項目がないときの扱いは、フィールドの型（省略可能かどうか）からは決めない。型は、食い違いを確かめるのにだけ使う: 二つのデコレータは、項目の形を持たないフィールド（全体の形のフィールドと、その model の中のフィールドを含む）にも、省略可能なフィールド（`T?`）にも付けられず、一つのフィールドに両方は付けられず、`default` のリテラルは、フィールドの型に渡せなければならない（確かめるのは、語彙のプラグイン `http`: `plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ17`〜`HTTP_REQ20`）。
 // - `default` は予約語だが、デコレータの名前には書ける（`main/docs/grammar.md`「識別子」の `DecoratorName`）。
 // - 出典（§4.2）から変えたところ: `header` の `name` を省けるようにし、`query` と `body` に、同じ `name` を足した。「`@http.body` が一つなら、本文がその値。二つ以上なら、フィールドの名前をキーにしたオブジェクト」という、数で形が変わる読み方は、やめた: 本文そのものを一つの model で受け取るなら `@http.bodyObj`、キー一つなら `@http.body`。
-// - 通信の上の形と、書いたものの整合の検査は、語彙のプラグイン `http` が持つ（`plugins/http/docs/plugin-http.md`「対象」、`plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`、`plugins/http/docs/plugin-http.md`「診断」）。
+// - 通信の上の形と、使い方の決まりは、語彙のプラグイン `http` が持つ（通信の上の形は、`plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`。使い方の決まりは、`plugins/http/spec/requirements.hozo` の要求 `hozo.http.Requirement`）。
 
 namespace http {
   /** サーバー側の失敗（5xx 全般） */
@@ -94,43 +96,43 @@ namespace http {
        * | `@http.query` のフィールド | クエリの `<名前>=<値>`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 HTTP_ADR16）、`boolean` は `true` / `false`。値がないなら、送らない |
        * | `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `<名前>` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |
        * | `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |
-       * | `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.ValueJSON）。フィールドの名前では包まない。`Content-Type: application/json` |
+       * | `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.HTTP_REQ2（値の JSON））。フィールドの名前では包まない。`Content-Type: application/json` |
        *
        * `<名前>` は、デコレータの引数。省いていれば、フィールドの名前（plugins/http/spec/http.hozo）。
        *
        * **request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**
        *
-       * `@http.body` の項目の値が `null`（`{"lines": null}`）なら、その項目を送らなかったものと読む（決定 HTTP_ADR15）。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.ValueJSON のとおり。
+       * `@http.body` の項目の値が `null`（`{"lines": null}`）なら、その項目を送らなかったものと読む（決定 HTTP_ADR15）。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.HTTP_REQ2（値の JSON） のとおり。
        *
        * | フィールド | 項目を送らないと |
        * |---|---|
-       * | `@http.required` | op は呼ばれず、400（Wire.BeforeOp）。呼ぶ側は、必ず送る |
+       * | `@http.required` | op は呼ばれず、400（Wire.HTTP_REQ6（op を呼ぶ前の失敗））。呼ぶ側は、必ず送る |
        * | `@http.default(v)` | サーバーが、v として読む。呼ぶ側は、v でよければ、送らなくてよい |
        * | どちらもない | サーバーは、零値として読む（省略可能なフィールドは、値がない） |
        *
        * 値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。
        */
-      Request;
+      HTTP_REQ1;
 
       /**
        * 値の JSON。
        *
        * 形は、`language.contracts.Base.JSON` のとおり（言語の基底が、満たす）。HTTP が足すのは、次の二つ。
        *
-       * - request の本文に、読めない値（リテラルの型と違う値、キーのない、リテラルの型のフィールド、など）があれば、`body: invalid JSON`（Wire.BeforeOp）。
-       * - op の結果そのものが空の配列なら、`[]` を返す（Wire.Success）。
+       * - request の本文に、読めない値（リテラルの型と違う値、キーのない、リテラルの型のフィールド、など）があれば、`body: invalid JSON`（Wire.HTTP_REQ6（op を呼ぶ前の失敗））。
+       * - op の結果そのものが空の配列なら、`[]` を返す（Wire.HTTP_REQ4（成功の応答））。
        */
-      ValueJSON;
+      HTTP_REQ2;
 
       /**
        * union。
        *
        * 形と、読むときのアームの決め方は、`language.contracts.Base.UnionJSON` のとおり（言語の基底が、満たす）。HTTP が足すのは、次の二つ。
        *
-       * - request の本文の union の値から、アームを決められなければ、`body: invalid JSON`（Wire.BeforeOp）。
-       * - **通信に出せる union** は、JSON から読める union（`Base.UnionJSON` の三つの条件）だけ。満たさない union が、本文、結果、`@http.status` を持つ例外の引数の型（の中）にあれば、HTTP-5。
+       * - request の本文の union の値から、アームを決められなければ、`body: invalid JSON`（Wire.HTTP_REQ6（op を呼ぶ前の失敗））。
+       * - **通信に出せる union** は、JSON から読める union（`Base.UnionJSON` の三つの条件）だけ。満たさない union が、本文、結果、`@http.status` を持つ例外の引数の型（の中）にある仕様は、`plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ11`（通信に出る型の中の union は、通信に出せる union）が断る。
        */
-      Union;
+      HTTP_REQ3;
 
       /**
        * 成功の応答。
@@ -143,7 +145,7 @@ namespace http {
        * - 一つの op が、呼び出しによって 200 も 204 も返す（省略可能な戻り値）。op の型では決まらず、返す値で決まる。`null` は返さない。
        * - 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で断る（`go-http` は GOHTTP_REQ13: plugins/go-http/docs/plugin-go-http.md「対象」）。
        */
-      Success;
+      HTTP_REQ4;
 
       /**
        * 失敗の応答。
@@ -154,21 +156,21 @@ namespace http {
        * { "error": "<例外の FQN>", "value": { "<引数の名前>": <その値の JSON>, … } }
        * ```
        *
-       * - `value` は、**例外の引数の名前をキーにしたオブジェクト**（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、宣言の引数の順。値の形はWire.ValueJSONで、省略可能な引数で値がなければ、キーを省く。引数が一つでも、オブジェクトで包む。
+       * - `value` は、**例外の引数の名前をキーにしたオブジェクト**（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、宣言の引数の順。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能な引数で値がなければ、キーを省く。引数が一つでも、オブジェクトで包む。
        * - `value` は、引数のない例外にはない。
        *
        * | 場合 | ステータス | 本文 |
        * |---|---|---|
        * | op が、`@http.status(n)` を持つ例外を投げた | n | `{"error":"<FQN>"}`。引数を持つ例外なら `value` を足す |
        * | op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{"error":"http.BadRequest","value":{"message":<m>,"violations":[]}}`。m の中の `{<引数の名前>}` は、例外の、その引数の値（文字列のまま）に替える |
-       * | op を呼ぶ前の失敗（Wire.BeforeOp） | 400（request body が上限を超えたときだけ 413） | `{"error":"http.BadRequest","value":{"message":…,"violations":[…]}}` |
+       * | op を呼ぶ前の失敗（Wire.HTTP_REQ6） | 400（request body が上限を超えたときだけ 413） | `{"error":"http.BadRequest","value":{"message":…,"violations":[…]}}` |
        * | それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{"error":"internal"}`（中身を出さない。`internal` は例外の FQN ではない） |
        *
-       * - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR17）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（n の範囲、m の中の名前、`@http.status` と一緒に書かないこと）は、このプラグインが確かめる（plugins/http/docs/plugin-http.md「対象」）。
+       * - **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR17）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。
        * - 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。
        * - 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。
        */
-      Failure;
+      HTTP_REQ5;
 
       /**
        * op を呼ぶ前の失敗。
@@ -185,7 +187,7 @@ namespace http {
        * - **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http` は、オプション `maxBodyBytes`: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ1）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。
        * - 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。
        */
-      BeforeOp;
+      HTTP_REQ6;
     }
   }
 }
