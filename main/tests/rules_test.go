@@ -20,10 +20,10 @@ import (
 
 // このファイルは docs/testing.md「規則ごとのテスト」をリポジトリの段で行う。
 //
-// main/tests/rules/<ID>/ に、規則 ID が通る例 ok_* と落ちる例 ng_* を置く。例は一つの .hozo（ok_1.hozo）か、
+// main/tests/rules/<エラーコード>/ に、その規則が通る例 ok_* と落ちる例 ng_* を置く。例は一つの .hozo（ok_1.hozo）か、
 // 複数のファイルが要るときはディレクトリ（ng_2/ の中に .hozo と、あれば hozo.toml）。例ごとに一時ディレクトリに
 // プロジェクトを組み、main/internal/project.Load（解析・解決・検査・設定・プラグインの探索まで全部）に通し、
-// 診断の集合を「ファイル、行、重さ、ID」の組で注釈と比べる。期待にない診断、出なかった期待はどちらも失敗。
+// 診断の集合を「ファイル、行、重さ、エラーコード」の組で注釈と比べる。期待にない診断、出なかった期待はどちらも失敗。
 // ok の例は注釈を持たず、診断が一つも出ないこと（その規則の診断だけでなく、ほかの診断も失敗）。
 //
 // 例ごとに一つのプロジェクトにするのは、ok と ng を同じプロジェクトに入れると宣言の名前が衝突する（RES_REQ6）ためと、
@@ -41,7 +41,7 @@ import (
 // 行 0 の期待にする。
 //
 // 規則のディレクトリに skip.txt があれば、その内容を理由にして飛ばす（実装か文書の誤りを見つけた例を、直るまで
-// 残しておくため。中身は理由と TODO(bug)）。ディレクトリの名前は <ID> か <ID>.<補足>（DOC_REQ1.external）で、
+// 残しておくため。中身は理由と TODO(bug)）。ディレクトリの名前は <エラーコード> か <エラーコード>.<補足>（DOC_REQ1.external）で、
 // 補足は同じ規則の例を分けて skip できるようにするためのもの。
 
 const rulesDir = "rules"
@@ -50,7 +50,7 @@ const rulesDir = "rules"
 // （別のファイルの行。注釈を書けない語彙のファイルに出る診断のため）。hozo.toml では `#` で始める。
 var annotRE = regexp.MustCompile(`(?://|#)\s*(ERROR|WARN)(?:\(([+-]\d+)\)|\(([^()\s]+):(\d+)\))?:\s*([A-Z0-9_-]+(?:\s*,\s*[A-Z0-9_-]+)*)`)
 
-// expectation は注釈一つ分の期待: ファイル（ルートからの相対パス）、行（hozo.toml は 0）、重さ、ID。
+// expectation は注釈一つ分の期待: ファイル（ルートからの相対パス）、行（hozo.toml は 0）、重さ、エラーコード。
 type expectation struct {
 	file string
 	line int
@@ -214,7 +214,7 @@ func buildSample(t testing.TB, ruleDir string, entry os.DirEntry) *sample {
 	return &sample{name: name, root: root, files: readSampleTree(t, root)}
 }
 
-// ruleID はディレクトリの名前から規則の ID（<ID> か <ID>.<補足> の ID の部分）を返す。
+// ruleID はディレクトリの名前から規則のエラーコード（<エラーコード> か <エラーコード>.<補足> の、エラーコードの部分）を返す。
 func ruleID(dirName string) string {
 	if i := strings.IndexByte(dirName, '.'); i >= 0 {
 		return dirName[:i]
@@ -228,12 +228,12 @@ var grammarClosed = map[string]bool{
 	"WIRE_REQ1": true, "WIRE_REQ5": true, "MATCH_REQ1": true, "MATCH_REQ3": true,
 }
 
-// reportedAs は、規則の診断が別の ID で出るもの（main/spec/diagnostics/rule.hozo の NS_REQ1 の「診断は RES_REQ1 として出る」など）。
+// reportedAs は、反した仕様を、別の要求が断るもの（main/spec/diagnostics/rule.hozo の NS_REQ1 の「反した仕様は、Rule.RES_REQ1 が断る」など）。
 var reportedAs = map[string]string{
 	"NS_REQ1": "RES_REQ1", // 解決の手続きそのもの
 }
 
-// codeFor は規則 ID の ng の例に少なくとも一つは現れるべき診断の ID。
+// codeFor は、規則 id の ng の例に少なくとも一つは現れるべき、診断のエラーコード。
 func codeFor(id string) string {
 	if grammarClosed[id] {
 		return "SYN_REQ3"
@@ -245,7 +245,7 @@ func codeFor(id string) string {
 }
 
 // runSample は例を project.Load に通し、注釈と比べる。ng なら期待の集合と診断の集合が等しいこと。
-// ok なら注釈がなく、診断も一つもないこと。code は ng の例に現れるべき ID で、現れたら true を返す。
+// ok なら注釈がなく、診断も一つもないこと。code は ng の例に現れるべきエラーコードで、現れたら true を返す。
 func runSample(t *testing.T, s *sample, ok bool, code string) bool {
 	t.Helper()
 	// Load は、プラグインを、起動しない: 見るのは、hozoc 自身の規則（fixture のプラグインは、マニフェストだけで、動かない）
@@ -289,7 +289,7 @@ func runSample(t *testing.T, s *sample, ok bool, code string) bool {
 	return seen
 }
 
-// TestRules は main/tests/rules/<ID>/ の各例を全パイプライン（project.Load）に通して注釈と比べる。
+// TestRules は main/tests/rules/<エラーコード>/ の各例を全パイプライン（project.Load）に通して注釈と比べる。
 func TestRules(t *testing.T) {
 	entries, err := os.ReadDir(rulesDir)
 	if err != nil {
@@ -361,15 +361,16 @@ var notTestable = map[string]string{
 	"DEC_REQ10":   "計算（手順 i の throws）。診断なし。DEC_REQ10 の意味は DOC_REQ1 の external の例で確かめる",
 	"BIND_REQ3":   "計算（Call.bound）。診断なし。BIND_REQ4 の ok の例で確かめる",
 	"CFG_REQ6":    "対象の手続き。診断なし（main/docs/config.md「単位の対象」）。CFG_REQ4 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG_REQ10 の例、internal/config の TestCovering で確かめる",
-	"TYPE_REQ2":   "DEC_REQ1 で検出される。ID は索引として残す（main/docs/types.md「診断」）",
-	"MATCH_REQ5":  "WIRE_REQ2 と同じ条件。ID は索引として残す（main/docs/check.md「classify / match」）",
+	"TYPE_REQ2":   "DEC_REQ1 で検出される。要求は索引として残す（main/docs/types.md「診断」）",
+	"MATCH_REQ5":  "WIRE_REQ2 と同じ条件。要求は索引として残す（main/docs/check.md「classify / match」）",
 	"CFG_REQ1":    "書き出すファイルの衝突は emit でしか起きない（.hozo と hozo.toml だけでは出ない。internal/app のテスト）",
 }
 
 // ruleClass は、言語と設定の規則の分類（main/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。docs/testing.md「規則ごとのテスト」の対象。
 const ruleClass = "Rule"
 
-// specRuleIDs は、仕様の分類 Rule のケースの ID を集める: live は、欠番でないもの、all は、欠番を含むすべて。
+// specRuleIDs は、仕様の分類 Rule の、要求のケースの名前（エラーコード）を集める。live と all は、今は、同じ集まり:
+// なくした要求（印 prd.retired を付けたケース）は、まだ、ないので、見分けていない。
 func specRuleIDs(t *testing.T) (live, all map[string]bool) {
 	t.Helper()
 	live, all = map[string]bool{}, map[string]bool{}
@@ -383,8 +384,8 @@ func specRuleIDs(t *testing.T) (live, all map[string]bool) {
 	return live, all
 }
 
-// TestRulesCoverDocs は、仕様の分類 Rule の、欠番でないすべてのケースに main/tests/rules/<ID>/ があることを確かめる。
-// notTestable の ID は除く（理由を持つ）。逆に、main/tests/rules のディレクトリの ID は、その分類のケースにあること。
+// TestRulesCoverDocs は、仕様の分類 Rule のすべてのケースに main/tests/rules/<エラーコード>/ があることを確かめる。
+// notTestable のものは除く（理由を持つ）。逆に、main/tests/rules のディレクトリの名前は、その分類のケースにあること。
 func TestRulesCoverDocs(t *testing.T) {
 	ids, all := specRuleIDs(t)
 	if len(ids) == 0 {
@@ -424,7 +425,7 @@ func TestRulesCoverDocs(t *testing.T) {
 			t.Errorf("notTestable の %s は、仕様の分類 %s の、欠番でないケースにない", id, ruleClass)
 		}
 	}
-	// 逆向き: ディレクトリの ID は、分類 Rule のケース（欠番を含む）にあること
+	// 逆向き: ディレクトリの名前は、分類 Rule のケースにあること
 	known := map[string]bool{"SYN_REQ3": true} // 構文エラーと、誤りのあるファイルでも残りを検査すること（main/docs/check.md「この文書が決めること」）
 	for id := range all {
 		known[id] = true

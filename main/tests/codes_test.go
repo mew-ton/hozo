@@ -22,8 +22,8 @@ import (
 //     Severity も書いてあれば、そのコードの重さとして覚える。
 //   - 引数 code を持つ補助関数（errorf、warnf、errorAt、warnAt、report、codedError、その場の errorf := func(code, ...)）の
 //     呼び出しの、その位置の引数。重さは、引数 sev があればその値、なければ関数の名前（error / warn）から。
-//   - それ以外の場所に書かれた、規則の ID の形（`CFG_REQ9`）の文字列リテラル（比較、代入など）。重さは分からない。
-//   - 文字列の頭の `PLG_REQ1: ` の形。診断ではなく例外のメッセージに書く ID（plugins/language/docs/plugin-protocol.md「診断」）。
+//   - それ以外の場所に書かれた、要求のケースの名前の形（`CFG_REQ9`）の文字列リテラル（比較、代入など）。重さは分からない。
+//   - 文字列の頭の `PLG_REQ1: ` の形。診断ではなく例外のメッセージに書くエラーコード（plugins/language/docs/plugin-protocol.md「診断」）。
 //
 // プラグイン（plugins/）のコードは、ここでは見ない: そのプラグインの統合テスト（TestErrorCodes）が、自分の仕様の例外と突き合わせる
 // （plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。
@@ -34,7 +34,7 @@ import (
 // codeUse はコードの側で見つけた一か所。
 type codeUse struct {
 	code string
-	sev  string // "error" / "warning" / ""（分からない） / "message"（例外のメッセージの中の ID）
+	sev  string // "error" / "warning" / ""（分からない） / "message"（例外のメッセージの中のエラーコード）
 	pos  string
 }
 
@@ -336,7 +336,7 @@ func docTables(t *testing.T) (all, noSeverity, withSeverity []string) {
 	return all, noSeverity, withSeverity
 }
 
-// documentedCodes は、仕様（名前空間 hozo.diagnostics。specDiagnostics）のケースを、ID から引ける形にする。欠番は入れない。
+// documentedCodes は、仕様（名前空間 hozo.diagnostics。specDiagnostics）のケースを、エラーコードから引ける形にする。
 func documentedCodes(t *testing.T) map[string]docCode {
 	t.Helper()
 	codes := map[string]docCode{}
@@ -389,7 +389,7 @@ func TestDiagnosticCodesAreDocumented(t *testing.T) {
 		t.Error(p.msg)
 	}
 	// 逆向き: ケースが error か warning と言うコードは、コードのどこかで出している。出さないものは、理由を持つ表にあること
-	// （文法で閉じる規則、別の ID で出る規則、索引として残す ID。main/tests/rules_test.go の grammarClosed / reportedAs / notTestable）。
+	// （文法で閉じる規則、別の要求が断る規則、索引として残す要求。main/tests/rules_test.go の grammarClosed / reportedAs / notTestable）。
 	for code, d := range docs {
 		if d.sev != "error" && d.sev != "warning" {
 			continue
