@@ -17,8 +17,9 @@ import (
 // 相対パス）。
 type decisionOwner struct{ prefix, dir string }
 
-// decisionOwners は、持ち主の名前 → 接頭語と置き場。持ち主の一覧と、接頭語の持ち主は spec/decisions/README.md「持ち主と置き場」
-// 「番号とファイル」: この表の持ち主と接頭語が、どれも、そこに名指しされていること（TestDecisionOwnersDocumented）。
+// decisionOwners は、持ち主の名前 → 接頭語と置き場。持ち主と接頭語の持ち主は spec/decisions/README.md「番号とファイル」の表:
+// この表の持ち主と接頭語の組が、どれも、そこにあること（TestDecisionOwnersDocumented）。置き場は、決定のファイルがあることで確かめる
+// （decisionCounts）。
 var decisionOwners = map[string]decisionOwner{
 	"main":      {"MAIN", "main"},
 	"repo":      {"REPO", "."},
@@ -121,7 +122,7 @@ func TestDecisionProjects(t *testing.T) {
 
 // 文の中の、決定の名前（spec/decisions/README.md「指し方」）。Go の正規表現は、後ろを見られないので、前の一文字を一緒に取る。
 var (
-	// 決定の名前: MAIN_D40。接頭語が、持ち主のものでない語は、後で、ふるい落とす。
+	// 決定の名前の形の語: 大文字、_D、数字（MAIN_D40）。
 	namedDecision = regexp.MustCompile(`(^|[^A-Za-z0-9_])([A-Z]+)_D([0-9]+)\b`)
 	// 接頭語のない番号: 振り直す前の番号の形（D と、三桁までの数字。設計書から離れた決定は S）。
 	bareDecision = regexp.MustCompile(`(^|[^A-Za-z0-9_./-])([DS][0-9]{1,3})\b`)
@@ -129,7 +130,7 @@ var (
 
 // bareAllowed は、接頭語のない番号を、書いてよい所。
 //   - パスが、prefixes のどれかで始まるファイル: 振り直す前の番号との対応の表、このテスト、決定と関わりのない仕様の例（テストの入力）。
-//   - 行が、lines のどれかを含むもの: 決定と関わりのない、仕様の例。
+//   - 行が、lines のどれかを含むもの: 仕様の例（決定を指していないもの）。
 var bareAllowed = struct {
 	prefixes []string
 	lines    []string
@@ -146,8 +147,8 @@ var bareAllowed = struct {
 	},
 }
 
-// TestDecisionReferences は、文書、コード、仕様の中の、決定の指し方を確かめる（spec/decisions/README.md「指し方」）: 決定の名前は、
-// その持ち主の、実在する決定を指す。接頭語のない番号は、決められた所のほかには、ない（「旧 D479」と書いた、振り直す前の番号は、よい）。
+// TestDecisionReferences は、文書、コード、仕様の中の、決定の指し方を確かめる（spec/decisions/README.md「指し方」）: 決定の名前の
+// 形の語（大文字、_D、数字）は、どれも、実在する決定の名前。接頭語のない番号は、決められた所のほかには、ない（「旧 D479」と書いた、振り直す前の番号は、よい）。
 func TestDecisionReferences(t *testing.T) {
 	counts := decisionCounts(t)
 	root, err := filepath.Abs("..")
@@ -181,10 +182,11 @@ func TestDecisionReferences(t *testing.T) {
 			for _, m := range namedDecision.FindAllStringSubmatch(line, -1) {
 				n, known := counts[m[2]]
 				if !known {
-					continue // 持ち主の接頭語でない語
+					t.Errorf("%s:%d: %s_D%s の %s は、決定の接頭語にない（spec/decisions/README.md「番号とファイル」）", rel, i+1, m[2], m[3], m[2])
+					continue
 				}
 				if num, _ := strconv.Atoi(m[3]); num < 1 || num > n {
-					t.Errorf("%s:%d: 決定 %s_D%s は、ない（%s の決定は、1〜%d）", rel, i+1, m[2], m[3], m[2], n)
+					t.Errorf("%s:%d: 決定 %s_D%s は、ない（あるのは、%s_D1〜%s_D%d）", rel, i+1, m[2], m[3], m[2], m[2], n)
 				}
 			}
 			if skipBare {

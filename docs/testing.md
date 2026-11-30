@@ -82,7 +82,7 @@ CI で `make generate`（モジュールごとの `go generate ./...` と、自�
 - 診断のコード: Go のコードが出しうる診断のコード（規則の ID と、`SYNTAX` / `IO` / `PLUGIN` / `GO-INTERNAL`。プラグインが `errors` で返すコードを含む）がどれも仕様（名前空間 `hozo.diagnostics`。`main/spec/diagnostics/`）のケースにあり、ケースの重さ（`Error` / `Warning`。診断にならない ID は `Silent`）がコードと合っていること（`main/tests/codes_test.go` の `TestDiagnosticCodesAreDocumented`。コードの側はソースを構文木で読んで集める）。文書が、診断の条件と重さの表を持たないことも確かめる（`TestDocsHaveNoDiagnosticTables`）。
 - 診断のメッセージ: Go のコードの文字列が「設計書」を引いていないこと（`main/docs/diagnostics.md`「構造」。`main/tests/codes_test.go` の `TestMessagesDoNotCiteDraft`。コメントは見ない）。
 - 依存の向き: `docs/packages.md`「依存の向き」の表が Go のパッケージの実際の import と同じで、箇条書きの規則がテストのファイルの import を含めて守られていること（`tests/deps_test.go`）。
-- 決定の記録（`tests/decisions_test.go`。決まりの持ち主は `spec/decisions/README.md`）: 持ち主ごとの置き場のプロジェクトが、どれも `hozoc build --no-emit` を通ること（`TestDecisionProjects`）。番号が、持ち主ごとに 1 から続き、百の位ごとのファイルと分類に入っていること（`TestDecisionNumbers`）。テストが持つ持ち主の一覧（`decisionOwners`）の持ち主が、どれも、`spec/decisions/README.md` に名指しされていること（`TestDecisionOwnersDocumented`）。文書、コード、仕様の中の、決定の名前（`GO_D12` の形）が、実在する決定を指し、接頭語のない番号が残っていないこと（`TestDecisionReferences`）。
+- 決定の記録（`tests/decisions_test.go`。決まりの持ち主は `spec/decisions/README.md`）: 持ち主ごとの置き場のプロジェクトが、どれも `hozoc build --no-emit` を通ること（`TestDecisionProjects`）。ケースの名前が、持ち主の接頭語と、1 から続く番号で、百の位ごとのファイルと分類に入っていること（`TestDecisionNumbers`）。テストが持つ持ち主の一覧（`decisionOwners`）の持ち主と接頭語の組が、どれも、`spec/decisions/README.md`「番号とファイル」の表にあること（`TestDecisionOwnersDocumented`）。文書、コード、仕様の中の、決定の名前の形の語（大文字、`_D`、数字。`GO_D12`）が、どれも、実在する決定の名前で、接頭語のない番号が残っていないこと（`TestDecisionReferences`）。
 - 予約語（下の「予約語の一致」）。
 
 ## 環境からの独立
