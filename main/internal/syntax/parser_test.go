@@ -373,7 +373,7 @@ func TestModelIndex(t *testing.T) {
 	if idx := m.Body.Index; idx == nil || idx.Name.Name != "sku" || typeString(idx.Key) != "type.Sku" || typeString(idx.Value) != "nullable<Count>" || m.Doc == nil || len(m.Decorators) != 1 {
 		t.Errorf("Index = %+v", m.Body.Index)
 	}
-	// キーの名前には、予約語も書ける（FieldName。決定 D510）
+	// キーの名前には、予約語も書ける（FieldName。決定 main/D182）
 	for _, word := range []string{"decorator", "namespace", "op", "read"} {
 		m := firstDecl[*ast.ModelDecl](t, "model Seams { ["+word+": string]: string; }")
 		if idx := m.Body.Index; idx == nil || idx.Name.Name != word {
@@ -1163,7 +1163,7 @@ func TestRestArguments(t *testing.T) {
 }
 
 // TestRelationObject は Relation = ( "prevents" | "keeps" ) "effects"（main/docs/grammar.md「decorator の宣言」）:
-// 目的語は `effects` だけで、効果の名前は書けない（main/docs/grammar.md「決めたこと」、決定 S9）。
+// 目的語は `effects` だけで、効果の名前は書けない（main/docs/grammar.md「決めたこと」、決定 main/D304）。
 func TestRelationObject(t *testing.T) {
 	tests := []struct{ name, src, want string }{
 		{"named effect on op", "fn f(): effects a throws X keeps a;", "目的語は「effects」だけ"},
@@ -2628,7 +2628,7 @@ func TestClassifyNeverAndCaseKind(t *testing.T) {
 			t.Errorf("Param %d = %+v", i, d.Params[i].Type)
 		}
 	}
-	// いちばん後ろの ? は、引数を省ける印（決定 D354）: 対象の型は M で、引数は省ける。
+	// いちばん後ろの ? は、引数を省ける印（決定 main/D115）: 対象の型は M で、引数は省ける。
 	// 内側の ? は、型の一部
 	for _, tt := range []struct {
 		i        int
@@ -2689,7 +2689,7 @@ func TestDecoratorTargets(t *testing.T) {
 	if len(d.For) != 3 || d.For[0].Kind != ast.TargetModel || d.For[1].Kind != ast.TargetState || d.For[2].Kind != ast.TargetOp || d.Fn {
 		t.Errorf("For = %+v, Fn = %v", d.For, d.Fn)
 	}
-	// union、classify（分類そのもの）、decorator の宣言も、付ける先（決定 D476）
+	// union、classify（分類そのもの）、decorator の宣言も、付ける先（決定 main/D165）
 	d = firstDecl[*ast.DecoratorDecl](t, "decorator decided for union, classify, decorator, case of never;")
 	if len(d.For) != 4 || d.For[0].Kind != ast.TargetUnion || d.For[1].Kind != ast.TargetClassify || d.For[2].Kind != ast.TargetDecorator || d.For[3].Kind != ast.TargetCase {
 		t.Errorf("For = %+v", d.For)

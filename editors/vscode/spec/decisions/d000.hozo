@@ -1,0 +1,32 @@
+// VS Code 拡張 の決定の記録（vscode/D1〜vscode/D3）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** VS Code 拡張 の決定。vscode/D1〜vscode/D3 */
+  classify Decision000 of never {
+    /**
+     * VS Code 拡張の、許し方（決定 main/D138）: 許すのは、ワークスペースが信頼されていて、設定 `hozo.pluginChecks`（既定は、入）が入のとき。信頼していないワークスペースでは、設定 `hozo.hozocPath` も、ワークスペースの設定からは、読まない（`capabilities.untrustedWorkspaces.restrictedConfigurations`）: 信頼していないリポジトリの `.vscode/settings.json` が、言語サーバーとして起動する実行ファイルを、決められた（決定の言い方には、ない。同じ穴なので、一緒に、ふさいだ）。決める関数は、`src/trust.ts` に切り出し、エディタを立ち上げずに、確かめる
+     *
+     * 別の案: 設定を、置かない（信頼だけで決める）。信頼していないワークスペースでは、言語サーバーも、起動しない（`supported: false`。hozoc 自身の診断も、出なくなる）
+     */
+    @adr.proposed
+    D1;
+
+    /**
+     * 決定 main/D148 の、エディタの色付け: 13 語は、型の位置の規則の中でだけ、核の型として塗る（`token.TypeNames` から作る、専用のパターン）。名前の位置（引数、`val`、関数の名前）は、塗らない。`:` の後ろは、レコードリテラルの値でも、型の位置として読むので、そこでは、値の名前でも塗られる。13 語をフィールド名に書いたとき（`string: string;`、`override string;`）は、scope を付けない（前は、予約語のフィールド名として `variable.other.property.hozo`）
+     *
+     * 別の案: フィールド名の位置の 13 語に、今までどおり、`variable.other.property.hozo` を付ける。どの位置でも、核の型として塗る
+     */
+    @adr.proposed
+    D2;
+
+    /**
+     * コメントの中のタグの、エディタでの見え方（決定 main/D167）: 色は、宣言の前のデコレータと、同じ scope。文字列を取らないデコレータ（DEC-29 になるもの）でも、行の頭の形が合えば、同じ色が付く（色付けは、宣言を、見ない）。言語サーバーのホバーと、定義へ移ることは、宣言の前の適用と、同じ道
+     *
+     * 別の案: 言語のタグ（`@param` など）と、同じ色にする
+     */
+    @adr.proposed
+    D3;
+  }
+}

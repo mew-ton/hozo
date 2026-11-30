@@ -5,3 +5,5 @@ out/**/*.map
 tsconfig.json
 syntaxes/generate.go
 .gitignore
+spec/**
+hozo.toml

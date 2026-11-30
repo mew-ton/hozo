@@ -4,7 +4,7 @@
 
 トランスパイラ `go-valid`（プラグインは `plugins/go-valid/`）について、`Validate` を呼ぶ相乗りが守ること（「ほかの相乗りとの約束」）と、診断の補足（「診断」）。`go-valid` は、`valid` の語彙の制約を確かめる Go の関数を出し、Go の基底 `go`（`plugins/go/spec/go.hozo`）に相乗りする。
 
-ほかのことの持ち主（決定 D818）:
+ほかのことの持ち主（決定 valid/D5）:
 
 - 生成する Go のコード（どの型が `Validate` を持つか、`validate.go` の形、制約の条件の Go の式、違反の形）: `plugins/go-valid/spec/go-valid.hozo` の要求 `hozo.govalid.Requirement`。
 - 制約が、どの値を通すか（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。go-valid の単体テストが、これも満たす。
@@ -28,7 +28,7 @@
 - 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。置き場を求められないので、GOVALID-3 は確かめない。ほかの診断は、そのときも返す。
 - 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
-この節の細部は、決定 D711、D741 が決めた。
+この節の細部は、決定 valid/D4、go-valid/D6 が決めた。
 
 ### 欠番
 
@@ -41,4 +41,4 @@
   | `pattern` が RE2 でない | VALID-3 |
   | `format` の名前を知らない | VALID-4 |
 
-- GOVALID-2 は欠番。「フィールドの既定値が、その型かフィールドの制約に合わない」という規則だったが、フィールドの既定値を言語からなくしたので、確かめるものがない（決定 S24）。値を入れるデコレータ（`@http.default`、`@cli.default`）の値は、それを読む相乗りが、生成するときに制約で確かめる（`plugins/http/docs/plugin-http.md`「補う値と制約」）。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
+- GOVALID-2 は欠番。「フィールドの既定値が、その型かフィールドの制約に合わない」という規則だったが、フィールドの既定値を言語からなくしたので、確かめるものがない（決定 main/D317）。値を入れるデコレータ（`@http.default`、`@cli.default`）の値は、それを読む相乗りが、生成するときに制約で確かめる（`plugins/http/docs/plugin-http.md`「補う値と制約」）。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。

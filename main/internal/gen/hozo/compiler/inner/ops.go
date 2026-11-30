@@ -24,7 +24,7 @@ type Ops interface {
 	//    plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
 	//    診断として、warnings を warning の診断（PLUGIN）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP-5 など）と、
-	//    トランスパイラが返す誤り（GOHTTP-16 など）は、ここで出る（決定 D404、D410、D416）。返ったファイルは、書かない: 同じ実行の、
+	//    トランスパイラが返す誤り（GOHTTP-16 など）は、ここで出る（決定 language/D55、language/D57、language/D61）。返ったファイルは、書かない: 同じ実行の、
 	//    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
 	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG-*、MAN-*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG-16 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
@@ -155,7 +155,7 @@ type Ops interface {
 	//
 	// 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/docs/plugin-protocol.md「テストの対応表」）。hozoc は、
 	// テストを走らせない: 利用者（か CI）が、プロジェクトのやり方で、カバレッジを取りながらテストを走らせ、そのファイルの場所を渡す。
-	// 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（docs/ide-chain.md「テストの規約」の「担保すること」）。
+	// 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（ide/docs/ide-chain.md「テストの規約」の「担保すること」）。
 	//
 	// 手順（check の後の、matchTests）:
 	//
@@ -228,7 +228,7 @@ type Leaves interface {
 	//    plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
 	//    診断として、warnings を warning の診断（PLUGIN）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP-5 など）と、
-	//    トランスパイラが返す誤り（GOHTTP-16 など）は、ここで出る（決定 D404、D410、D416）。返ったファイルは、書かない: 同じ実行の、
+	//    トランスパイラが返す誤り（GOHTTP-16 など）は、ここで出る（決定 language/D55、language/D57、language/D61）。返ったファイルは、書かない: 同じ実行の、
 	//    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
 	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG-*、MAN-*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG-16 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。

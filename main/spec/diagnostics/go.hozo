@@ -1,4 +1,4 @@
-// Hozo 自身の仕様: 診断の分類 hozo.diagnostics.Go（決定 D812。持ち主は、このファイル）。印の意味は main/spec/diagnostics.hozo。
+// Hozo 自身の仕様: 診断の分類 hozo.diagnostics.Go（決定 main/D291。持ち主は、このファイル）。印の意味は main/spec/diagnostics.hozo。
 // ケースの名前は、ID の - を _ に替えたもの。もとの綴りは、説明の頭に書く。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
@@ -44,9 +44,10 @@ namespace hozo.diagnostics {
 
     /**
      * GO-8: オプション `module` が、書かれていない、文字列でない、空（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」、plugins/go/hozo-plugin.toml）。位置なし。メッセージは、`hozo.toml` の `[options.go]` に、`go.mod` の `module` と同じ名前を書くことを、示す
+     *
+     * 形を決めた、ほかの持ち主の決定: language/D64
      */
     @severity(Severity.Error)
-    @adr.decided(hozo.decisions.Decision400.D425)
     GO_8;
 
     /**
@@ -61,13 +62,14 @@ namespace hozo.diagnostics {
     @severity(Severity.Error)
     GO_INTERNAL;
 
-    // 欠番: なくした ID。別の意味に、使い回さない（決定 D52）
+    // 欠番: なくした ID。別の意味に、使い回さない（決定 repo/D5）
 
     /**
-     * GO-1: 欠番。「Dir(U, N) の上に `go.mod` がない」という診断で、プラグインが `go.mod` を読まなくなったとき（決定 D425）に、なくなった。番号は、使い回さない
+     * GO-1: 欠番。「Dir(U, N) の上に `go.mod` がない」という診断で、プラグインが `go.mod` を読まなくなったとき（決定 language/D64）に、なくなった。番号は、使い回さない
+     *
+     * 形を決めた、ほかの持ち主の決定: language/D64
      */
     @retired
-    @adr.decided(hozo.decisions.Decision400.D425)
     GO_1;
   }
 }

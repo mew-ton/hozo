@@ -1,11 +1,11 @@
-// 語彙 fs（決定 D807、D819、D821）。**持ち主は、このファイル**: 語彙のプラグイン fs が、マニフェストの vocabulary で配る
+// 語彙 fs（決定 repo/D118、main/D293、main/D294）。**持ち主は、このファイル**: 語彙のプラグイン fs が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。
 // 語彙を実装するプラグインは、ない（main/docs/vocab.md「語彙の意味の実装」）。
 //
 // ## 出典
 //
 // - `fs` は `examples/hozoc.hozo` では同じファイルの中に語彙として書かれているが、hozoc 自身の境界（ファイル）なので、語彙のプラグインが配る。`main/spec/cli.hozo` からは、その宣言を外す（二重に宣言すると RES-6）。
-// - 出典の `examples/hozoc.hozo` の語彙 `proc`（外部プロセスの起動: `stdio`、`Crashed`、`MalformedOutput`）は、語彙にしない（決定 D434）: プラグインは、hozoc の中の WASM の実行環境で動き、外部プロセスを起動しない。二つの例外は、hozoc 自身の仕様の、名前空間 `hozo.compiler` の例外（`main/spec/cli.hozo` の `Crashed`、`MalformedOutput`）。
+// - 出典の `examples/hozoc.hozo` の語彙 `proc`（外部プロセスの起動: `stdio`、`Crashed`、`MalformedOutput`）は、語彙にしない（決定 main/D144）: プラグインは、hozoc の中の WASM の実行環境で動き、外部プロセスを起動しない。二つの例外は、hozoc 自身の仕様の、名前空間 `hozo.compiler` の例外（`main/spec/cli.hozo` の `Crashed`、`MalformedOutput`）。
 
 /** ファイルの語彙 */
 namespace fs {

@@ -65,7 +65,7 @@ tests/samples/<名前>/
 - `tests` は、サブテスト `tests` の `missing` の入力（「テスト」）: `skip` は、除いて走らせる Go のテストのパターン（`go test -skip` に渡す）。`missing` は、そのとき、走っていないと名指しされるはずのテスト（`<トランスパイラの名前>: <テストの名前>`）で、ちょうど、この集まりが名指しされる。期待する出力に、テストの対応表があるサンプルは、書く（なければ失敗）。対応表がないサンプルは、書けない。
 - ほかのキーはない（書けば、読むところで失敗する）。選ぶ宣言を代役に伝える `select` と、保留にするサブテストを書く `pending` は、なくした（`docs/testing.md`「サンプル」）。まだ通せないサブテストは、サンプルが申告するのではなく、テストが、足りないものを自分で調べて飛ばす（下の「飛ばす条件」）。
 
-この節の細部は、決定 D650 が決めた。
+この節の細部は、決定 repo/D90 が決めた。
 
 ## テスト
 
@@ -86,7 +86,7 @@ tests/samples/<名前>/
 - `go` は、サンプルの `go.sum` の通りの依存をモジュールキャッシュから使う（`GOFLAGS=-mod=readonly`、`GOTOOLCHAIN=local`、`GOWORK=off`）。キャッシュにあればネットワークは要らない。なければ `go` が `GOPROXY` から取りに行き、取れなければ（オフラインなど）失敗する。先に取っておくには、サンプルのディレクトリで `GOTOOLCHAIN=local go mod download`。
 - サンプルだけを手で確かめるには、サンプルのディレクトリで `GOTOOLCHAIN=local go vet ./... && GOTOOLCHAIN=local go test ./...`。
 
-この節の細部は、決定 D650 が決めた。
+この節の細部は、決定 repo/D90 が決めた。
 
 ### 飛ばす条件
 
@@ -142,13 +142,13 @@ tests/samples/<名前>/
 
 **その次の段階（同 R5: 基底は op の中身に立ち入らず、どの関数も `ctx` を取り、`error` を返す）も、文書とサンプルを、実装より先に書いた。** 言語も、文書の版も、変わらないので、飛ばすサブテストはない: 実装が入るまでの間は、`files` と `go`（手で書いた期待する出力と、人が書いたコード）が通り、`transpilers/go` と `transpilers/all` が、`gen/server/inner/ops.go`、`gen/server/inner/wiring.go`、`gen/server/ops.go` の違いで落ちる。実装が入った後は、すべてのサブテストが通る（`shop-server/README.md`「R5 で変えたこと」）。
 
-**残りのケース（決定 D152、D153）は、文書とサンプルと実装を、一緒に入れた。** 版は 0.7 になり（`CaseTyping.by` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` の期待する出力は、生成器より先に手で直し（`shop-server/README.md`「残りのケースで変えたこと」）、`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
+**残りのケース（決定 main/D46、repo/D20）は、文書とサンプルと実装を、一緒に入れた。** 版は 0.7 になり（`CaseTyping.by` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` の期待する出力は、生成器より先に手で直し（`shop-server/README.md`「残りのケースで変えたこと」）、`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
 
-**分類を閉じる決定（同 154〜162）は、文書と仕様を先に直し、実装を後に入れた。** 版は 0.8 になり（`Classify.hasDefault` などをなくし、`MatchArm` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「分類を閉じたときに変えたこと」）。サンプル `order-app` は、仕様を直した（`order-app/README.md` の F44〜F49）。`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
+**分類を閉じる決定（同 main/D47〜main/D51、language/D26、go/D24、repo/D21、repo/D22）は、文書と仕様を先に直し、実装を後に入れた。** 版は 0.8 になり（`Classify.hasDefault` などをなくし、`MatchArm` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「分類を閉じたときに変えたこと」）。サンプル `order-app` は、仕様を直した（`order-app/README.md` の F44〜F49）。`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
 
-**行の遷移（同 163〜173）は、文書と、仕様だけのサンプル `order-app` を先に直し、実装を後に入れた。** 版は 0.9 になり（`Effect.row`、`Classify.absent`、`CaseTyping.by` の `none`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `order-app` は、実装が入るまでの間、`check` が落ちた（行の遷移の `as` と、ケースの `as none` が SYNTAX。そこから、効果が見つからない RES-1 と、ケースが合わない MATCH-2 が続いて、60 の error）。実装が入った後は、`0 errors, 0 warnings`。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「行の遷移で変えたこと」）。
+**行の遷移（同 main/D52〜main/D56、language/D27、go/D25、go-sqlite/D12、repo/D23、main/D57、repo/D24）は、文書と、仕様だけのサンプル `order-app` を先に直し、実装を後に入れた。** 版は 0.9 になり（`Effect.row`、`Classify.absent`、`CaseTyping.by` の `none`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `order-app` は、実装が入るまでの間、`check` が落ちた（行の遷移の `as` と、ケースの `as none` が SYNTAX。そこから、効果が見つからない RES-1 と、ケースが合わない MATCH-2 が続いて、60 の error）。実装が入った後は、`0 errors, 0 warnings`。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「行の遷移で変えたこと」）。
 
-**R6 の、言語の部分（同 294〜344。`docs/requirements.md`「R6 の、言語の部分」）も、文書とサンプルを、実装より先に書いた。** 文書の版は 0.10（配線の `val`、`=`、`collect`、`disjoint`、`for`。対象のない分類。分類のケースのデコレータ）。サンプル `shop-server` は、仕様を新しい書き方にし、新しい文を使う op を二つ足して、期待する出力を、手で書いた（`shop-server/README.md`「R6 で変えたこと」）。仕様だけのサンプル `order-app` も、新しい書き方にした（`order-app/README.md`）。実装は、その後に入った: hozoc の版は、文書の版（`plugins/language/docs/ir.md`「版」の「今の版」）と同じで、飛ぶサブテストは、ない。
+**R6 の、言語の部分（同 旧 D294〜旧 D344（今の番号は spec/decisions/renumbered.md）。`docs/requirements.md`「R6 の、言語の部分」）も、文書とサンプルを、実装より先に書いた。** 文書の版は 0.10（配線の `val`、`=`、`collect`、`disjoint`、`for`。対象のない分類。分類のケースのデコレータ）。サンプル `shop-server` は、仕様を新しい書き方にし、新しい文を使う op を二つ足して、期待する出力を、手で書いた（`shop-server/README.md`「R6 で変えたこと」）。仕様だけのサンプル `order-app` も、新しい書き方にした（`order-app/README.md`）。実装は、その後に入った: hozoc の版は、文書の版（`plugins/language/docs/ir.md`「版」の「今の版」）と同じで、飛ぶサブテストは、ない。
 
 ## サンプルの一覧
 
@@ -159,36 +159,36 @@ tests/samples/<名前>/
 
 ## P の番号との対応
 
-サンプルを書きながら決めたこと P1〜P39 は、すべて文書に入れた。この節は、番号から移した先の決定（`main/spec/decisions/` のケース）を引くためのもの（サンプルとその `README.md` は、P の番号で引いている）。`docs/decisions.md` から移した（決定 D541）。きっかけは、サンプル `shop-server` の「分かったこと」25（人が書く葉の op が、保存先のトランスパイラの API に縛られる）。決定を当てはめた形は、サンプル `tests/samples/shop-server/`（仕様と、手で書いた期待する出力）。
+サンプルを書きながら決めたこと P1〜P39 は、すべて文書に入れた。この節は、番号から移した先の決定（持ち主ごとの `spec/decisions/` のケース）を引くためのもの（サンプルとその `README.md` は、P の番号で引いている）。`docs/decisions.md` から移した（決定 repo/D71）。きっかけは、サンプル `shop-server` の「分かったこと」25（人が書く葉の op が、保存先のトランスパイラの API に縛られる）。決定を当てはめた形は、サンプル `tests/samples/shop-server/`（仕様と、手で書いた期待する出力）。
 
-文書に入れた分のうち、言語についての決定（S15〜S23、D60〜D62）は実装も済んでいる。プラグイン、設定、生成するコードの形についての決定（D67〜D88）は、文書だけが先にあり、実装が追いつくまで、文書とコードの一致を見るテスト（`docs/testing.md`「文書とコードの一致」）は落ちる。
+文書に入れた分のうち、言語についての決定（main/D308〜main/D316、main/D28、repo/D8、main/D29）は実装も済んでいる。プラグイン、設定、生成するコードの形についての決定（旧 D67〜旧 D88（今の番号は spec/decisions/renumbered.md））は、文書だけが先にあり、実装が追いつくまで、文書とコードの一致を見るテスト（`docs/testing.md`「文書とコードの一致」）は落ちる。
 
 | P | 移した先 |
 |---|---|
-| P1、P19、P28 | S15 |
-| P2、P3 | S16 |
-| P4 | S17 |
-| P5、P23 | D61（書き方の指針） |
-| P6 | S18 |
-| P7、P8 | D67（P8 の「op は選ばれたものだけ」は、P11 が置き換えた: D69） |
-| P9 | D68 |
-| P10、P11 | D69（S11 を置き換えた） |
-| P12 | S19（基底が中身を出すことは D69） |
-| P13、P14 | S20 |
-| P15 | D71 |
-| P16 | D70 |
-| P17、P18 | D68 |
-| P20、P21、P22 | S21（P21 の「業務の名前を付けた分類が望ましい」は D61） |
-| P24、P25、P26、P27 | S22（基底が写す op の中身を出さないことは D69） |
-| P29 | D72 |
-| P30 | D60（Go の関数の形は D72。外部の入出力をする op の書き方は D61） |
-| P31、P32 | D73（P32 の「純粋で `throws` のない op は `error` を返さない」は D72） |
-| P33 | S23（基底の `Ops` の形は D74） |
-| P34 | D75 |
-| P35 | D74 |
-| P36 | D88（テストが先であることは D59） |
-| P37 | D84（D78 を置き換えた。途中の案「基底が op の先頭か終端で人の書いた処理を呼ぶ」「生成で担保するかテストで担保するかを選ぶ」は採らなかった） |
-| P38 | D85（Go での形は D86） |
-| P39 | D87 |
+| P1、P19、P28 | main/D308 |
+| P2、P3 | main/D309 |
+| P4 | main/D310 |
+| P5、P23 | repo/D8（書き方の指針） |
+| P6 | main/D311 |
+| P7、P8 | main/D32（P8 の「op は選ばれたものだけ」は、P11 が置き換えた: go/D10） |
+| P9 | main/D33 |
+| P10、P11 | go/D10（go/D68 を置き換えた） |
+| P12 | main/D312（基底が中身を出すことは go/D10） |
+| P13、P14 | main/D313 |
+| P15 | go-valid/D1 |
+| P16 | main/D34 |
+| P17、P18 | main/D33 |
+| P20、P21、P22 | main/D314（P21 の「業務の名前を付けた分類が望ましい」は repo/D8） |
+| P24、P25、P26、P27 | main/D315（基底が写す op の中身を出さないことは go/D10） |
+| P29 | go/D11 |
+| P30 | main/D28（Go の関数の形は go/D11。外部の入出力をする op の書き方は repo/D8） |
+| P31、P32 | go/D12（P32 の「純粋で `throws` のない op は `error` を返さない」は go/D11） |
+| P33 | main/D316（基底の `Ops` の形は go/D13） |
+| P34 | go/D14 |
+| P35 | go/D13 |
+| P36 | repo/D11（テストが先であることは repo/D7） |
+| P37 | language/D18（go/D15 を置き換えた。途中の案「基底が op の先頭か終端で人の書いた処理を呼ぶ」「生成で担保するかテストで担保するかを選ぶ」は採らなかった） |
+| P38 | language/D19（Go での形は go/D17） |
+| P39 | repo/D10 |
 
-P8 と P18 は「仮の決定」として決めたもので、D67 と D68 に入れた後も、使ってみて見直す対象。
+P8 と P18 は「仮の決定」として決めたもので、main/D32 と main/D33 に入れた後も、使ってみて見直す対象。

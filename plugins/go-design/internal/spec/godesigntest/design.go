@@ -14,10 +14,10 @@ type Requirements interface {
 	//   - 要求は、オプション requirements に並べた分類のケース（Requirement.RequirementPort）。分類は、どの名前空間のものでもよい（単位を
 	//     置かない名前空間のものも）。N のものである必要はない。
 	//   - フローも、要求もない単位（prd.business.flow の op がなく、requirements が空）は、ファイルを出さず、warning を一つ返す。
-	//   - フローの名前空間は、テスト用の単位だけの対象にする（docs/ide-chain.md「業務フロー図」）。go-design を並べる単位が、その
+	//   - フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）。go-design を並べる単位が、その
 	//     テスト用の単位。
 	//
-	// 決めた決定: D641。
+	// 決めた決定: go-design/D5。
 	// 指している設計: なし
 	Targets(t *testing.T)
 	// Output は、要求 hozo.godesign.Requirement.Output: 出力: 何を、どこに出すか。
@@ -40,11 +40,11 @@ type Requirements interface {
 	//     ケースの名前と説明、prd.ref の引数。型で、形を変えるのは、フローが値を返すかどうかだけ。
 	//   - 継ぎ目は宣言しない。基底の出力（配線、Ops、New）は、変えない。
 	//
-	// 決めた決定: D638。
+	// 決めた決定: go-design/D2。
 	// 指している設計: なし
 	Output(t *testing.T)
 	// FlowPort は、要求 hozo.godesign.Requirement.FlowPort: E2E テストの口: prd.business.flow の付いた op（フロー）ごとに、E2E テストのケースを一つ受け取る口と、それを走らせる関数を出す。
-	// Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は docs/ide-chain.md「テストの規約」の
+	// Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は ide/docs/ide-chain.md「テストの規約」の
 	// 「担保すること」）。
 	//
 	// 出すのは、フローごとの構造体 <Op>FlowCase、フローごとにメソッド一つ（宣言順）を持つインターフェース FlowCases、関数
@@ -70,11 +70,11 @@ type Requirements interface {
 	//     名前空間を、どうつなぐか）は、人が書く。
 	//   - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
 	//
-	// 決めた決定: D366、D367、D608、D639、D640、D642、D647。
+	// 決めた決定: design/D16、go-design/D1、ide/D100、go-design/D3、go-design/D4、go-design/D6、go-design/D8。
 	// 指している設計: なし
 	FlowPort(t *testing.T)
 	// RequirementPort は、要求 hozo.godesign.Requirement.RequirementPort: 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を
-	// 足したら、入れ物が要ることと、その中のテストが、通っていること（確かめる所は docs/ide-chain.md「テストの規約」の「担保すること」）。
+	// 足したら、入れ物が要ることと、その中のテストが、通っていること（確かめる所は ide/docs/ide-chain.md「テストの規約」の「担保すること」）。
 	//
 	// 要求の分類:
 	//
@@ -101,7 +101,7 @@ type Requirements interface {
 	//   - RunRequirements の引数は、t と、c（Requirements）。どの設計（入口、フロー）を通して確かめるかは、書く人が、要求ごとに選ぶので、
 	//     走らせる側は、アプリの口を、受け取らない。
 	//
-	// 決めた決定: D377、D641、D647、D787。
+	// 決めた決定: design/D17、go-design/D5、go-design/D8、go-design/D9。
 	// 指している設計: なし
 	RequirementPort(t *testing.T)
 	// Designs は、要求 hozo.godesign.Requirement.Designs: 指している設計: 要求のメソッドのコメントに、その要求を指している設計を、一行で書く。
@@ -111,11 +111,11 @@ type Requirements interface {
 	//   - コメントの一行は、`// 指している設計: <宣言の FQN を「、」で>`。並びは、名前空間の FQN の辞書順、その中は、宣言順。同じ宣言は、
 	//     一度だけ。
 	//   - どこからも指されていない要求は、コメントの一行が `// 指している設計: なし` になり、warning を一つ返す（要求ごとに。位置は、その
-	//     分類）。辿る先のない要求は、穴（docs/ide-chain.md「テストの規約」の「要求のテスト」）。error にしないのは、要求を先に書いて、設計を
+	//     分類）。辿る先のない要求は、穴（ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。error にしないのは、要求を先に書いて、設計を
 	//     後から足す順を、止めないため。入れ物の口は、指されていなくても、出す。
-	//   - prd.ref は、辿るための印で、テストの中身は、そこから作らない（docs/ide-chain.md「テストの規約」の「要求のテスト」）。
+	//   - prd.ref は、辿るための印で、テストの中身は、そこから作らない（ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。
 	//
-	// 決めた決定: D641、D642。
+	// 決めた決定: go-design/D5、go-design/D6。
 	// 指している設計: なし
 	Designs(t *testing.T)
 }

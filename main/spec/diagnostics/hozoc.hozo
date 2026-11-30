@@ -1,4 +1,4 @@
-// Hozo 自身の仕様: 診断の分類 hozo.diagnostics.Hozoc（決定 D812。持ち主は、このファイル）。印の意味は main/spec/diagnostics.hozo。
+// Hozo 自身の仕様: 診断の分類 hozo.diagnostics.Hozoc（決定 main/D291。持ち主は、このファイル）。印の意味は main/spec/diagnostics.hozo。
 // ケースの名前は、ID の - を _ に替えたもの。もとの綴りは、説明の頭に書く。どの単位の対象でもない: コードには、ならない。
 
 namespace hozo.diagnostics {
@@ -8,9 +8,10 @@ namespace hozo.diagnostics {
 
     /**
      * MAN-2: `protocol` が合わない（マニフェストの `protocol` が、`plugins/language/docs/plugin-protocol.md`「版の合わせ方」の決まりに合わない。または起動したプラグインが `code: "protocol"` で断った）
+     *
+     * 形を決めた、ほかの持ち主の決定: language/D63、language/D77
      */
     @severity(Severity.Error)
-    @adr.decided(hozo.decisions.Decision400.D421, hozo.decisions.Decision400.D467)
     @checkedBy(hozo.compiler.verify)
     MAN_2;
 
@@ -44,9 +45,10 @@ namespace hozo.diagnostics {
 
     /**
      * MAN-7: マニフェストの `[[transpiler]]` に `requires_vocabulary` がある（なくした鍵: 依存するプラグインの名前も、`requires` に書く。`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。メッセージは、`requires` に書くことを、示す。使っていないプラグインにも、報告する（MAN-4 と同じ）
+     *
+     * 形を決めた、ほかの持ち主の決定: language/D99
      */
     @severity(Severity.Error)
-    @adr.decided(hozo.decisions.Decision800.D820)
     @checkedBy(hozo.compiler.verify)
     MAN_7;
 
@@ -66,9 +68,10 @@ namespace hozo.diagnostics {
 
     /**
      * PLG-4: 応答の `files` の、テストの対応表の、名前か中身が、約束の形でない（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）
+     *
+     * 形を決めた、ほかの持ち主の決定: language/D42
      */
     @severity(Severity.Silent)
-    @adr.decided(hozo.decisions.Decision300.D380)
     @checkedBy(hozo.compiler.verify)
     PLG_4;
 
@@ -83,17 +86,19 @@ namespace hozo.diagnostics {
 
     /**
      * TESTS-1: 求めるテストが、走ったと確かめられない。二つの場合がある。（1）カバレッジが、そのテストの行を、実行済みと言っていない: テストを受け取る口を呼ぶテストを、書いていない。絞って走らせた。カバレッジを取るときに、測る範囲に、口のパッケージを入れていない（Go なら `-coverpkg`。plugins/go/spec/go.hozo の Requirement.UnitTestPort の「カバレッジを読む」）。（2）カバレッジが、そのファイルを測っていない。位置は、対応表の `file` と、`lines` の始まりの行
+     *
+     * 形を決めた、ほかの持ち主の決定: language/D42
      */
     @severity(Severity.Error)
-    @adr.decided(hozo.decisions.Decision300.D380)
     @checkedBy(hozo.compiler.confirmTests)
     TESTS_1;
 
     /**
      * TESTS-2: 対応表か、対応表が指すファイルが、置き場にない、または、今の仕様から集めたものと、内容が違う（`hozoc build` をやり直して、テストを走らせ直す）。位置は、そのファイル
+     *
+     * 形を決めた、ほかの持ち主の決定: language/D42
      */
     @severity(Severity.Error)
-    @adr.decided(hozo.decisions.Decision300.D380)
     @checkedBy(hozo.compiler.confirmTests)
     TESTS_2;
 
@@ -136,87 +141,89 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.verify)
     IO;
 
-    // 欠番: なくした ID。別の意味に、使い回さない（決定 D52）
+    // 欠番: なくした ID。別の意味に、使い回さない（決定 repo/D5）
 
     /**
-     * MAN-1: 欠番。マニフェストの `[emit]` の `entry` も `decorate` も空であること。`[emit]` を `[[transpiler]]` に替えた（決定 D28）ときになくなった
+     * MAN-1: 欠番。マニフェストの `[emit]` の `entry` も `decorate` も空であること。`[emit]` を `[[transpiler]]` に替えた（決定 language/D11）ときになくなった
      *
      * 経緯のある所: `plugins/language/docs/plugin-protocol.md`「診断」
+     *
+     * 形を決めた、ほかの持ち主の決定: language/D11
      */
     @retired
-    @adr.decided(hozo.decisions.Decision000.D28)
     MAN_1;
 
     /**
-     * PLG-3: 欠番。`emit` の応答の `select` が、選べない宣言を指していること。`select` をなくした（決定 D77）ときになくなった
+     * PLG-3: 欠番。`emit` の応答の `select` が、選べない宣言を指していること。`select` をなくした（決定 language/D17）ときになくなった
      *
      * 経緯のある所: `plugins/language/docs/plugin-protocol.md`「診断」
+     *
+     * 形を決めた、ほかの持ち主の決定: language/D17
      */
     @retired
-    @adr.decided(hozo.decisions.Decision000.D77)
     PLG_3;
 
     /**
-     * GOEMIT-1: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
+     * GOEMIT-1: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 main/D36）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
      * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
-    @adr.decided(hozo.decisions.Decision000.D80)
+    @adr.decided(hozo.decisions.Decision000.D36)
     GOEMIT_1;
 
     /**
-     * GOEMIT-2: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
+     * GOEMIT-2: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 main/D36）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
      * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
-    @adr.decided(hozo.decisions.Decision000.D80)
+    @adr.decided(hozo.decisions.Decision000.D36)
     GOEMIT_2;
 
     /**
-     * GOEMIT-3: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
+     * GOEMIT-3: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 main/D36）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
      * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
-    @adr.decided(hozo.decisions.Decision000.D80)
+    @adr.decided(hozo.decisions.Decision000.D36)
     GOEMIT_3;
 
     /**
-     * GOEMIT-4: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
+     * GOEMIT-4: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 main/D36）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
      * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
-    @adr.decided(hozo.decisions.Decision000.D80)
+    @adr.decided(hozo.decisions.Decision000.D36)
     GOEMIT_4;
 
     /**
-     * GOEMIT-5: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
+     * GOEMIT-5: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 main/D36）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
      * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
-    @adr.decided(hozo.decisions.Decision000.D80)
+    @adr.decided(hozo.decisions.Decision000.D36)
     GOEMIT_5;
 
     /**
-     * GOEMIT-6: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
+     * GOEMIT-6: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 main/D36）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
      * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
-    @adr.decided(hozo.decisions.Decision000.D80)
+    @adr.decided(hozo.decisions.Decision000.D36)
     GOEMIT_6;
 
     /**
-     * GOEMIT-INTERNAL: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 D80）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
+     * GOEMIT-INTERNAL: 欠番（GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL を、まとめて、なくした）。本体に組み込んだ Go の出力の規則。出力を基底のプラグインに移した（決定 main/D36）ときになくなった。行き先（GO-*、GOVALID-*）は持ち主の文書
      *
      * 経緯のある所: plugins/go/docs/plugin-go.md「診断」
      */
     @retired
-    @adr.decided(hozo.decisions.Decision000.D80)
+    @adr.decided(hozo.decisions.Decision000.D36)
     GOEMIT_INTERNAL;
   }
 }

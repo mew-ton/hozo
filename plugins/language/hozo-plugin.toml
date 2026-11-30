@@ -1,11 +1,11 @@
-# 語彙のプラグイン language のマニフェスト（決定 D829。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙のプラグイン language のマニフェスト（決定 language/D102。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
 # プラグインを呼ぶ側（hozoc）と、プラグインが、どちらも知らなければならない、口の形を配る: IR（名前空間 language.ir）、プラグインとの
 # やり取り（language.plugin）、言語の基底のトランスパイラが満たす約束（language.contracts）。デコレータも、確かめる決まり（診断）も、
 # トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。
 name     = "language"
 protocol = "0.30"
 
-# 語彙 language のファイル（決定 D831）: 基底への約束（language.hozo）、IR（ir.hozo）、やり取り（plugin.hozo）。読むのは、language を requires に書いたトランスパイラ
+# 語彙 language のファイル（決定 language/D103）: 基底への約束（language.hozo）、IR（ir.hozo）、やり取り（plugin.hozo）。読むのは、language を requires に書いたトランスパイラ
 # （言語の基底）を並べたプロジェクトと、設定の [hozo].vocabularies に language と書いたプロジェクト（main/docs/vocab.md「読み込み」）
 vocabulary = ["spec/language.hozo", "spec/ir.hozo", "spec/plugin.hozo"]
 # 約束の名前空間: どの単位の対象にもならない（main/docs/config.md「単位の対象」）

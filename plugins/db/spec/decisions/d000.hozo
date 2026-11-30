@@ -1,0 +1,258 @@
+// 語彙のプラグイン db の決定の記録（db/D1〜db/D23）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** 語彙のプラグイン db の決定。db/D1〜db/D23 */
+  classify Decision000 of never {
+    /**
+     * 読む op は、`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` で、表を状態の名前で、列を文字列で名指しする。デコレータが `reads` を運ぶので、op は `reads` を書かない。`go-sqlite` の、引数の型と等しい型のフィールドを列に結ぶ規則と、`reads`・効果の宛先・戻り値の型から SQL を選ぶ五つの規則は、やめた
+     *
+     * 持ち主: `docs/vocab.md`「`db` の読み書きのデコレータ」、`docs/plugin-go-sqlite.md`「op の中身」
+     */
+    @adr.superseded(Decision000.D10)
+    D1;
+
+    /**
+     * 書く方は、効果の宣言が、表に何をするかを `@db.insert(表)` / `@db.update(表)` / `@db.delete(表, "列")` で言う。表は、効果の宛先から読まずに、デコレータの引数でもう一度名指しする（出力を決めるのはデコレータの引数だけ。一つの効果が複数の状態に触れ、表がその一部であることがある: 状態の分類の遷移）。`@db.update` が書き換える行は、model の `@db.key` のフィールドで選ぶ
+     *
+     * 持ち主: 同上
+     */
+    @adr.superseded(Decision000.D12)
+    D2;
+
+    /**
+     * op は、行う効果を `@db.effects(e₁, …)` で並べる。デコレータが `effects` を運ぶので、op は `effects` を書かない。二つ以上なら、書いた順の、一つのトランザクション（すべてか、何もなしか）。n 番目の効果が、op の n 番目の引数を受け取る: `insert` / `update` の効果は表の model の行、`delete` の効果は名指しした列の型の値
+     *
+     * 持ち主: `docs/plugin-go-sqlite.md`「op の中身」「トランザクション」
+     */
+    @adr.accepted
+    D3;
+
+    /**
+     * 列は、デコレータごとに一つ（引数 `column: string`。`list` では省ける）。複数の列の条件は、要るサンプルが出るまで決めない（そのときは型を `string \| string[]` に広げ、今の書き方はそのまま通る）。引数の名前は、予約語の `by` を避けて `column`
+     *
+     * 持ち主: `docs/vocab.md`「`db` の読み書きのデコレータ」
+     */
+    @adr.superseded(Decision000.D10)
+    D4;
+
+    /**
+     * 表は、状態に `@db.table(<要素の model>)` を付けて言う。グローバルのデコレータ `db`（`@db state …`）は、なくす。状態の要素の型が、その model と違えば、トランスパイラの error
+     *
+     * 持ち主: `docs/vocab.md`「`db` の表と、しまい方」、`docs/plugin-go-sqlite.md`「表」
+     */
+    @adr.accepted
+    D5;
+
+    /**
+     * 表の model のフィールドは、しまい方のデコレータを、ちょうど一つ持つ（なければ、トランスパイラの error）: `@db.text` / `@db.int` / `@db.float` / `@db.bool` / `@db.time` / `@db.json`。名前は語彙が決めた、保存先の製品に依らない種類。`CREATE TABLE` の列の型と、値の読み書きは、このデコレータだけで決まり、フィールドの型は、種類に合うかの検査にだけ使う。一つの種類の中で、型によって変え方が分かれるなら、型で分けずに種類を足す（`Duration` は、`int` と同じ変え方で済むので、`@db.int`）。`@db.key` / `@db.unique` / `@db.ref` は変えない。列の名前は、フィールドの名前
+     *
+     * 持ち主: `docs/vocab.md`「`db` の表と、しまい方」、`docs/plugin-go-sqlite.md`「しまい方」
+     */
+    @adr.accepted
+    D6;
+
+    /**
+     * 列が値を持たなくてよいことは、表の model のフィールドの `@db.nullable` が言う。付けていない列は、どれも `NOT NULL`。`NOT NULL` を、フィールドの型（省略可能でない）から決めることは、やめた。型は、整合の検査にだけ使う: 省略可能でないフィールドの `@db.nullable` も、`@db.nullable` のない省略可能なフィールドも、トランスパイラの error。`@db.nullable` の列では、値のない省略可能な値（Go の `nil` のポインタ、スライス、マップ）を `NULL` で書き（`@db.json` でも、JSON の `null` という文字列にしない）、`NULL` を読めるのは、その列だけ。go-http/D3 が未決に置いた「省略可能な列（`NOT NULL`）」を閉じる
+     *
+     * 持ち主: `docs/vocab.md`「`db` の表と、しまい方」、`docs/plugin-go-sqlite.md`「表」「補助」
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: go-http/D3
+     */
+    @adr.superseded(Decision000.D9)
+    D7;
+
+    /**
+     * `db` の語彙の読む側を、書く側と同じ二段にする。`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` は、`read` の宣言に付け（`for read`。節は持たない）、op は、行う `read` を `@db.reads(<read>, …)` で並べる（`decorator reads(...targets: any read) for op reads targets;`。`reads` を op に運ぶのは、このデコレータ）。表は、`read` の `on <状態>` に書いてあっても、デコレータの引数でもう一度名指しし（db/D2 と同じ理由）、食い違いは、トランスパイラの error。db/D1 の「読む op は、`@db.find` / `@db.list` で、表と列を名指しする。デコレータが `reads` を運ぶ」を置き換える: `@db.find` / `@db.list` を op に付ける形は、なくなる
+     *
+     * 持ち主: `docs/vocab.md`「`db` の読み書きのデコレータ」、`docs/plugin-go-sqlite.md`「op の中身」
+     */
+    @adr.superseded(Decision000.D10)
+    @adr.amends(Decision000.D1)
+    D8;
+
+    /**
+     * `db` の語彙の表: `@db.table` は引数を持たず、表の行の model は、状態の要素の型（db/D5 の「`@db.table(<要素の model>)` で、もう一度名指しする」を置き換える）。`@db.nullable` は、なくす: 列が値を持たなくてよいかは、フィールドの型の `?` が言う。型に書いてあることで、当てるのではない（db/D7 を置き換える）。しまい方のデコレータ（db/D6）は、そのまま: 表の model のフィールドは、ちょうど一つ持ち、しまい方は、型からは当てない
+     *
+     * 持ち主: `docs/vocab.md`「`db` の表と、しまい方」、`docs/plugin-go-sqlite.md`「表」「しまい方」
+     */
+    @adr.accepted
+    @adr.amends(Decision000.D5)
+    D9;
+
+    /**
+     * `db` の語彙の読む側: `@db.find` / `@db.list` は、引数を持たず、`read` の宣言に付ける。表は、宣言の `on` の状態。列は、`read` の引数の名前（表の model の、同じ名前のフィールド。なければ、トランスパイラの error）。引数が二つ以上なら、どの列も同じ行（かつ）。`@db.list` は、引数がなければ、すべての行。結果の型は、`find` が `M?`、`list` が `M[]`。`@db.reads`（op が、行う `read` を並べる）は、なくす: op は、`read` を呼ぶ配線。db/D1、db/D4（列は、デコレータごとに一つの `column: string`）、db/D8、go-sqlite/D6（`read` を二つ以上並べた op と、戻り値の型の未決）を置き換える。go-sqlite/D6 の未決は、なくなった: 複数の `read` を使う op は、それらを呼ぶ配線で、返す値は、配線か、人が書く葉が作る
+     *
+     * 持ち主: `docs/vocab.md`「`db` の read と効果」、`docs/plugin-go-sqlite.md`「read の中身」
+     */
+    @adr.accepted
+    D10;
+
+    /**
+     * `db` の語彙の、`read` に足すデコレータ二つ。`@db.where(column, value)`: 引数にならない、決まった値の条件（列がリテラルと同じ）。`@repeatable` で、いくつでも書け、引数の条件と合わせて、どれも満たす行。同じ列を二度は書けない。`@db.latest(column)`: 列の新しい順（値の大きい順。同じ値なら、後から足した行が先。値のない行は最後）。`list` に足せば、その順のすべての行。`find` に足せば、条件に合う行のうち、いちばん新しい一行。列のしまい方は `time` / `int` / `float` だけ。**`find` は、一行に決まらなければ error**: 条件の列（引数と `where`）が、表の model の `@db.key` のすべてか、`@db.unique` の列を含むか、`latest` が付いている
+     *
+     * 持ち主: `docs/plugin-go-sqlite.md`「read の中身」
+     */
+    @adr.accepted
+    D11;
+
+    /**
+     * `db` の語彙の書く側: `@db.insert` / `@db.update` / `@db.delete` は、引数を持たず、効果の宣言に付ける。表は、効果の宛先の状態で、操作が合わなければ error（`insert` は `.post`、`update` は `.put`、`delete` は `.delete`）。`insert` と `update` の効果の引数は、表の model の行一つ。`delete` は、引数の名前が列で、どの列も同じ行を消す。分類の遷移を宛先にする効果には、付けられない（どの表に何をするかが、宣言から決まらない。人が書く）。`@db.effects`（op が、行う効果を並べる）は、なくす: op は、効果を呼ぶ配線。db/D2（表を、デコレータの引数でもう一度名指しする。遷移の効果にも付けられる）と、db/D3 の「op は、行う効果を `@db.effects` で並べ、n 番目の効果が n 番目の引数を受け取る」を置き換える。引数のない `@db.delete`（すべての行を消す）は、まだ決めていない（決まるまで error）
+     *
+     * 持ち主: `docs/vocab.md`「`db` の read と効果」、`docs/plugin-go-sqlite.md`「効果の中身」
+     */
+    @adr.accepted
+    @adr.amends(Decision000.D3)
+    D12;
+
+    /**
+     * `db` の語彙に、`@db.conflict(<例外>)` を足す。効果に付ける: その効果が、表の一意の制約（キーを含む）に当たったら、名指しした例外を投げる（`@db.insert @db.conflict(EmailTaken) effect fn createUser(user: User): throws EmailTaken effects users.post;`）。例外は、効果ごとに一つ。出力を決めるのは、デコレータの引数だけ（language/D20 の、推論しない）。例外が引数を持つときは、エラー（プラグインは、値を埋められない）: 引数を持つ例外を投げる効果は、デコレータを付けずに、人が書く。採らなかった案: フィールドの `@db.unique(EmailTaken)` に書く（制約ごとに、例外を分けられるが、どの効果が投げるかを、表の model から導くことになる。要る例が出たら、足す）。語彙には足さず、人が書く
+     *
+     * 持ち主: `docs/vocab.md`「`db` の read と効果」、`docs/plugin-go-sqlite.md`「効果の中身」
+     */
+    @adr.accepted
+    D13;
+
+    /**
+     * `db` の語彙の、しまい方の検査（表の model のフィールドが、しまい方を、ちょうど一つ持つこと。しまい方が、型に合うこと。`@db.latest` の列のしまい方。今の GOSQL-16、17、27 と、列にできない型の GOSQL-3）も、語彙のプラグイン `db` が、出力の単位に依らず、求める（同 http/D5 を、`db` にも、そのまま当てる）。しまい方を書いていない、手書きの仕様（サンプル `order-app` の `domain/`、コーパス `design`、`view`）は、仕様の側を直す。理由: しまい方は、保存先の製品に依らない語彙で、「足りないもの」の扱いを、`http`（場所のデコレータ: HTTP-3）と、一つに揃える。表を言いながら、列にできない型を持つ仕様が、表を出す単位を足すまで、見えないままになることを、なくす。採らなかった案: しまい方は、表を出すトランスパイラ（`go-sqlite`）が求める（設計だけの段階の仕様は、表、キー、参照までを言えば足りる、とする）
+     *
+     * 持ち主: `docs/plugin-db.md`
+     */
+    @adr.superseded(Decision000.D15)
+    D14;
+
+    /**
+     * db/D14 を置き換える。語彙のプラグインが、出力の単位に依らず求めるのは、**論理の決まり**（`http`: 経路と、入力の場所。`db`: 表、キー、参照、`read` と効果の条件）。**物理の決まり**（`db` の、列へのしまい方: フィールドが、しまい方を、ちょうど一つ持つこと、型に合うこと、`@db.latest` の列のしまい方、列にできない型。GOSQL-3、16、17、27）は、その表を、保存先に出すトランスパイラ（`go-sqlite`）が、求める。設計だけの段階の仕様は、しまい方を書かなくてよい（サンプル `order-app` の README「書けたが、書かなかったもの」の G1 は、そのまま）。http/D5 は、論理の決まりについて、そのまま。理由: 設計の段階でしまい方を求めると、通すためだけに、入れ子の値（model、配列、union）へ `@db.json` を付けることになる（関係の形のしまい方は、今の語彙にない）。それは、構造の設計の不備を、暫定で避けるだけになりうる。保存先を選ぶまで求めなければ、その判断を、実際に列を設計するときにできる。db/D14 は、`order-app` の README が、しまい方を、意図して書いていないこと（G1）を、確かめずに勧めた案だった。採らなかった案: db/D14 のまま求め、`order-app` の 104 のフィールドにしまい方を書き、union を `@db.json` の列にしまえるようにして、README に、意図した選択と書く。利用者の言葉: 「`@db.json` にするのも許容してよいのだが、一方でそれは構造設計不備を暫定的に回避しているだけでは？」
+     *
+     * 持ち主: `docs/plugin-db.md`「しまい方」
+     */
+    @adr.accepted
+    D15;
+
+    /**
+     * 語彙 `db` の、しまい方の名前と、`go-sqlite` が保存する値の形を、今のままにする: `@db.datetime`（瞬間）、`@db.date`、`@db.time`（一日の中の時刻）は、核の型の名前と、一対一。`go-sqlite` は、三つとも `TEXT` で、文字列の順が、値の順になる形（時刻の小数部は、いつも 9 桁）で入れる。`@db.conflict` は、`@db.insert` か `@db.update` を持つ効果に付け、一意の違反は、エラーの文面（`UNIQUE constraint failed` を含むか）で見分け、返す例外は、もとのエラーを包まない。理由: 型の名前と、しまい方の名前が、そろう。値の形は、どのドライバでも、同じに読み書きできる。文面で見分けるのは、弱いが、ドライバを固定せずに済み、変えるとしても、生成するコードの中の話で、仕様の書き方は、変わらない。値の形は、物理の決まり（db/D15）なので、ほかの保存先のトランスパイラは、別の形を選べる。採らなかった案: ドライバのエラーの型で見分ける。時刻を、数で入れる
+     *
+     * 持ち主: `docs/vocab.md`「`db` の表と、しまい方」、`docs/plugin-go-sqlite.md`「しまい方」「効果の中身」
+     */
+    @adr.accepted
+    D16;
+
+    /**
+     * GOSQL-* の仕分け: デコレータと宣言の整合の検査 19 個を、DB-1〜DB-19 に移し、番号は、もとの順のまま、1 から詰めて振り直した（対応は `docs/plugin-go-sqlite.md`「診断」の「欠番」）。残したのは、しまい方の四つ（利用者が、確かめた: 決定 db/D15）と、GOSQL-4、GOSQL-6、GOSQL-29（継ぎ目の実装を置くファイルがない: Go の出力の都合）、GOSQL-33（`throws` に、`@db.conflict` が名指ししていない例外: `docs/vocab.md` は、決まりとして言っていない。投げられないのは、このトランスパイラ）。GOSQL-15 の「キーでない列を一つも持たない」（書き換えるものがない）は、キーがないことと一緒に、移した
+     *
+     * 別の案: GOSQL-33 も、語彙の決まりとして移す（デコレータで中身が決まる効果は、ほかの例外を投げない）。GOSQL-15 の「キーでない列がない」は、SQL の都合として、`go-sqlite` に残す
+     */
+    @adr.proposed
+    D17;
+
+    /**
+     * 語彙のプラグイン `db` は、名前空間を、一つずつ見る: 表の状態も、`@db.ref` の指す先も、`read` と効果も、宣言した名前空間のもの（`go-sqlite` が、単位の名前空間 N で見ていたのと、同じ見方）。同じ model を、二つの名前空間が、表の model にしてよい。`@db.transaction` は、確かめない（表の状態のない名前空間の op に付いていることは、`go-sqlite` の GOSQL-29 のまま）
+     *
+     * 別の案: `@db.transaction` の付いた op の名前空間に、表の状態がないことも、語彙のプラグインが断る
+     */
+    @adr.proposed
+    D18;
+
+    /**
+     * DB-* のメッセージ: 型は、言語の綴り（`ir` の型の `String`。絞り込んだ型は `T on C.K`。`http` と同じ）。DB-19 の「引数を持つ」の文面から、「このトランスパイラは、値を埋められない」を外し、「`@db.conflict` は、値を埋める書き方を持たない」にした（語彙のプラグインは、トランスパイラでない）。ほかの文面は、GOSQL-* のまま
+     *
+     * 別の案: 前の文面のまま
+     */
+    @adr.proposed
+    D19;
+
+    /**
+     * db.transaction の約束は、呼ばれ方によらない: その op が失敗すれば、その op が DB にしたことは、入れ子でも、どれも残らない。
+     * 入れ子の内側が失敗すれば、内側がしたことだけが消え、外側がその失敗を受けて成功すれば、外側の残りは確定する。確定するのは、
+     * いちばん外側。意味は語彙の文書（docs/vocab.md）が持ち、go-sqlite は、入れ子の内側を SAVEPOINT（名前は、いつも "hozo"）で出す。
+     * go-sqlite 自身の要求 hozo.gosqlite.Requirement.NestedRollback に書き、そこから作るテストで確かめる。これまでの
+     * docs/plugin-go-sqlite.md「トランザクション」の、入れ子の内側は外側に加わるだけで、内側だけを取り消すこと（セーブポイント）は
+     * しない、という決まりを、置き換える。
+     *
+     * @adr.context 入れ子の内側の失敗を、途中のデコレータが受けて（catches … recovers）外側が成功すると、内側が失敗までに書いたものが
+     * 確定していた（#164 の 6）。入れ子のトランザクションの意味は、ほかの仕組みでも分かれる（Django の atomic と SQLAlchemy の
+     * begin_nested は SAVEPOINT、Rails の transaction は外側に加わるだけ、Spring の REQUIRED は外側ごと取り消す）ので、読む人の期待に
+     * 任せず、語彙の文書に意味を書く。一つの op は、直にも、入れ子でも呼ばれうるので、意味が呼ばれ方で変わらないものにする。
+     * @adr.consequence 入れ子の内側の失敗を受けて成功する外側は、内側の書き込みを、確定しなくなる。
+     * @adr.alternative 入れ子の内側は、外側に加わるだけ（これまでの形。Rails の既定と同じ）: 内側の失敗を受けると、途中の書き込みが、
+     * 黙って確定する
+     * @adr.alternative 入れ子の内側が失敗すれば、外側が受けても、いちばん外側を取り消す（Spring の REQUIRED に近い）: 途中の書き込みは
+     * 残らないが、失敗を受けて続ける外側の op も、失敗になる
+     * @adr.alternative db.transaction(nested: …) で書き分ける: op を書く人が、呼ばれ方を知って選ぶことになる
+     * @adr.alternative SAVEPOINT 用のデコレータ（db.savepoint）を足す: 一つの op が、直にも入れ子でも呼ばれうるので、どちらを付けるかが、
+     * 呼ばれ方で決まる
+     */
+    @adr.proposed
+    D20;
+
+    /**
+     * 語彙 db と、それを SQLite に出す相乗り go-sqlite の持ち主は、プラグインのファイル（形は、http の http/D18 と同じ）。語彙 db の、
+     * 言語にも保存先にも依らない約束は、語彙のプラグイン db が配る仕様 plugins/db/spec/db.hozo の分類 Storage のケース（マニフェストの
+     * vocabulary に書く。分類の名前空間は、main/D293 が db.contracts と決める）。この決定が置くケースは、二つ: Match（条件に合う行）と、
+     * Atomic（db.transaction の op の約束）。go-sqlite が出す Go のコードの形と振る舞い（出力するファイル、表、しまい方、状態ごとの型、read
+     * と効果の中身、条件の SQL、トランザクション、補助、コメント）は、go-sqlite 自身の仕様 plugins/go-sqlite/spec/go-sqlite.hozo の要求
+     * hozo.gosqlite.Requirement のケース。go-sqlite のプロジェクトは、設定の vocabularies に db と書いて（main/D292）、約束を読み、go-design が、
+     * 二つの分類のケースごとに、テストの口を作る。満たすのは、go-sqlite のテスト。マニフェストの持ち主は、それぞれの hozo-plugin.toml。文書
+     * plugins/db/docs/plugin-db.md が持つのは、db の語彙の使い方の決まり（どの状態が表か、read と効果のデコレータが、宣言の何と合うか）と、
+     * 診断の補足。文書 plugins/go-sqlite/docs/plugin-go-sqlite.md が持つのは、診断の補足だけ。
+     *
+     * @adr.context 文書 plugin-db.md は、ほとんどが、書いたものの整合の検査（DB-*）の決まりだった。保存先に出すトランスパイラが、
+     * 振る舞いで満たす約束は、条件に合う行の表と、transaction の約束（db/D20）の、二つだけだった。条件に合う行の表は、二つの文書（plugin-db.md と
+     * plugin-go-sqlite.md）に、同じものがあった。go-sqlite の要求のうち二つのケース（ForeignKeysOn、NestedRollback）は、文書の写しだった。
+     * @adr.consequence 語彙 db を、別の保存先か言語に出すトランスパイラも、同じ約束を読んで、同じ要求を満たす形にできる。
+     * 生成したコードを動かすテスト（入力の behavior_test.go）は、どれも、どれかの要求から走る（TestEveryBehaviorIsRequired）。テストの入力は、
+     * どれも、要求のケースを持つ（TestEveryFixtureIsRequired）。文書の写しだった二つのケースは、決まりの全文のあるケースを名指しする。read
+     * と効果のデコレータの意味の持ち主は、この決定では決めない（db/D22 が決める）。仕様の説明に、行頭がデコレータの名前だけの行を書けないので、
+     * 宣言の例は、一行のコードで書く。トランザクションの鍵の経緯は、go-sqlite/D11 が持つので、仕様に持たない。
+     * @adr.alternative 語彙 db には、約束の仕様を作らず、go-sqlite の仕様だけにする: transaction の約束と、条件に合う行は、
+     *   保存先によらないのに、go-sqlite の持ち物になる
+     * @adr.alternative read と効果のデコレータの意味（find、list、where、latest、insert、update、delete、conflict）も、同時に、
+     *   約束のケースにする: このときの持ち主は、語彙の解説の文書で、語彙の宣言と解説の持ち主を決める作業（main/D293）と重なる
+     * @adr.alternative トランザクションの約束のケースを、go-sqlite の要求のケースと同じ名前（Transaction）にする:
+     *   テストの口のメソッドの名前が当たる（GODESIGN-6）
+     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     */
+    @adr.accepted
+    D21;
+
+    /**
+     * 語彙 db の、read と効果のデコレータの意味（保存先に、何をするか）は、約束の分類 db.contracts.Storage のケースが持つ: Find、List、Where、
+     * Latest、Insert、Update、Delete、Conflict（ほかに、条件に合う行の Match と、トランザクションの Atomic。db/D21）。語彙 db
+     * を保存先に出すトランスパイラは、これを、テストで満たす。go-sqlite は、生成したコードを本物の SQLite の上で動かすテストを、
+     * これらのケースに結ぶ。go-sqlite 自身の要求（Requirement.Reads、Requirement.Effects）が持つのは、SQL とメソッドの形と、
+     * 約束が言っていない細部。語彙のファイルの解説（plugins/db/spec/db.hozo の「read と効果」）が持つのは、デコレータの付け方（何に付けるか、
+     * 何と一緒に付けるか）。
+     *
+     * @adr.context read と効果のデコレータの意味は、語彙のファイルの解説（散文）にあった。約束の分類が持っていたのは、Match と Atomic だけで、
+     * 「どの行を引くか」を確かめるテストは、go-sqlite 自身の要求に結ばれていて、go-sqlite の持ち物だった。
+     * @adr.consequence 別の保存先か言語のトランスパイラも、同じケースを、テストで満たす形にできる（http の http.contracts.Wire と、そろう）。
+     * 約束に入れるのは、語彙の宣言の説明と、解説が、すでに言っていたことだけ。go-sqlite の仕様だけが言っている細部（latest で、
+     * 値が同じ行の順と、値のない行の順。update と delete で、当たる行がないとき）は、この決定では、約束に入れない（後に、db/D23 が入れる）。
+     * @adr.alternative read と効果のデコレータの意味を、語彙のファイルの解説（散文）にだけ置く: 保存先によらない意味が、テストに結ばれない
+     * @adr.alternative go-sqlite の仕様だけが言っている細部も、同時に、約束に入れる: 保存先によらない、と言い切る根拠が、このときは、まだない
+     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     */
+    @adr.amends(Decision000.D21)
+    @adr.accepted
+    D22;
+
+    /**
+     * 語彙 db の約束（db.contracts.Storage）は、次の細部も決める。Storage.Latest: 列の値が同じ行は、後から足した行が先。値のない行は、最後。
+     * Storage.Update と Storage.Delete: 当たる行がなければ、何もしない（誤りにしない）。
+     *
+     * @adr.context この二つは、go-sqlite の仕様だけが決めていて、約束には、なかった（db/D22 は、保存先によらないと言い切る根拠がない、として、
+     * 入れなかった）。
+     * @adr.consequence 保存先を替えても、仕様を書く人から見える振る舞いが、変わらない。別の保存先のトランスパイラは、
+     * 値のない行を最後に並べることを、自分の側で実現する（保存先の既定の並びが、逆のことがある）。「後から足した行が先」は、保存先が、
+     * 足した順を覚えていることを求めるが、Storage.List が、足した順に引くことを、もう約束しているので、求めるものは増えない。
+     * @adr.alternative 「当たる行がなければ、何もしない」だけを約束にし、latest の行の順は、保存先ごとに決めてよいとする: 値のない行の順が、
+     *   保存先ごとに違ってよいことになり、同じ仕様の結果が、保存先で変わる
+     * @adr.alternative どちらも約束にせず、保存先のトランスパイラごとに決めてよいとする: 同じ仕様の振る舞いが、保存先で変わる
+     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     */
+    @adr.amends(Decision000.D22)
+    @adr.accepted
+    D23;
+  }
+}
