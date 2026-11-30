@@ -1,0 +1,18 @@
+// MATCH_REQ2（main/docs/check.md「アームが受けるケース」）: else のアームがあっても、名前で並べたケースは、その分類のケースで、
+// 一つの match に一度だけ（else のアームが消すのは「足りない」だけ）
+namespace a {
+  model M { id: string; }
+  classify D of M { A; B; C; D; E; }
+  fn use(m: M): void;
+  fn unknownWithElse(m: M): void {
+    match (m by D) {                     // ERROR: MATCH_REQ2
+      A, Z => use(m);
+      else => none;
+    };
+    match (m by D) {                     // ERROR: MATCH_REQ2
+      A => use(m);
+      B, A => none;
+      else => none;
+    };
+  }
+}

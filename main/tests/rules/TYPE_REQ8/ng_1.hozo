@@ -1,0 +1,24 @@
+// TYPE_REQ8（main/docs/types.md「診断」）: match のアームの型がそろわない。internal/sema/testdata/rules/TYPE_REQ8.hozo から
+namespace a {
+  model M { id: string; }
+  model N { name: string; }
+  classify C of M { A; B; }
+  fn m(x: M): M;
+  fn n(x: M): N;
+  fn v(x: M): void;
+  fn use(x: M?): void;
+  fn differ(x: M): void {
+    val r = match (x by C) {           // ERROR: TYPE_REQ8
+      A => m(x);
+      B => n(x);
+    };
+    use(r);
+  }
+  fn mixed(x: M): void {
+    val r = match (x by C) {           // ERROR: TYPE_REQ8
+      A => m(x);
+      B => v(x);
+    };
+    use(r);
+  }
+}

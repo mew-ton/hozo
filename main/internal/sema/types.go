@@ -120,7 +120,7 @@ func findField(m *ir.Model, name string) *ir.Field {
 	return nil
 }
 
-// lowerLiteral は ast.Literal を IR のリテラルにする（plugins/language/docs/ir.md「正規化」の `5m` → ナノ秒）。LIT-1 も確かめる。
+// lowerLiteral は ast.Literal を IR のリテラルにする（plugins/language/docs/ir.md「正規化」の `5m` → ナノ秒）。LIT_REQ1 も確かめる。
 func (a *analyzer) lowerLiteral(l *ast.Literal) ir.Literal {
 	a.checkLiteralRange(l)
 	switch l.Kind {
@@ -186,7 +186,7 @@ func (a *analyzer) lowerType(t ast.Type, sc *scope) (ir.Type, bool) {
 	return nil, false
 }
 
-// isStringLike は string か、継承を辿った元が string の scalar か（TYPE-11）。
+// isStringLike は string か、継承を辿った元が string の scalar か（TYPE_REQ11）。
 func (a *analyzer) isStringLike(t ir.Type) bool {
 	base := a.scalarBase(t)
 	c, ok := base.(ir.CoreType)
@@ -200,15 +200,15 @@ func (a *analyzer) lowerNamedType(t *ast.NamedType, sc *scope) (ir.Type, bool) {
 		return nil, false
 	}
 	if r.kind == rCase {
-		a.errorf("RES-4", t.Name.Span, "classify のケース %s は、そのままでは型にならない。絞り込んだ型は、T on %s と書く", t.Name.String(), t.Name.String())
+		a.errorf("RES_REQ4", t.Name.Span, "classify のケース %s は、そのままでは型にならない。絞り込んだ型は、T on %s と書く", t.Name.String(), t.Name.String())
 		return nil, false
 	}
 	return ir.Ref(r.sym.fqn), true
 }
 
 // lowerOnType は絞り込んだ型 T on C.K | C.K2（main/docs/types.md「型の種類」の「絞り込んだ型」）。C は値の分類か op の分類で、
-// どの名前空間のものでもよい（main/docs/resolve.md「位置ごとに受け付ける種類」）。対象のない分類なら RES-4。TYPE-12: 並べたケースが
-// 一つの分類のものでない、同じケースが二度ある。状態の分類（RES-4）と、対象の型との照合（TYPE-12）は、すべての宣言が
+// どの名前空間のものでもよい（main/docs/resolve.md「位置ごとに受け付ける種類」）。対象のない分類なら RES_REQ4。TYPE_REQ12: 並べたケースが
+// 一つの分類のものでない、同じケースが二度ある。状態の分類（RES_REQ4）と、対象の型との照合（TYPE_REQ12）は、すべての宣言が
 // 下りてから行う（checkPendingCaseTypes）。
 func (a *analyzer) lowerOnType(t *ast.OnType, sc *scope) (ir.Type, bool) {
 	of, ok := a.lowerType(t.Of, sc)
@@ -222,12 +222,12 @@ func (a *analyzer) lowerOnType(t *ast.OnType, sc *scope) (ir.Type, bool) {
 			continue
 		}
 		if d, isClassify := r.sym.node.(*ast.ClassifyDecl); isClassify && d.Never {
-			a.errorf("RES-4", qn.Span, "classify %s は、対象のない分類（of never）なので、型には書けない（当たる値がない）", r.sym.fqn)
+			a.errorf("RES_REQ4", qn.Span, "classify %s は、対象のない分類（of never）なので、型には書けない（当たる値がない）", r.sym.fqn)
 			ok = false
 			continue
 		}
 		if d, isClassify := r.sym.node.(*ast.ClassifyDecl); isClassify && d.Exception {
-			a.errorf("RES-4", qn.Span, "classify %s は、例外の分類（of any exception）なので、型には書けない（受けた例外は、値ではない）", r.sym.fqn)
+			a.errorf("RES_REQ4", qn.Span, "classify %s は、例外の分類（of any exception）なので、型には書けない（受けた例外は、値ではない）", r.sym.fqn)
 			ok = false
 			continue
 		}
@@ -235,12 +235,12 @@ func (a *analyzer) lowerOnType(t *ast.OnType, sc *scope) (ir.Type, bool) {
 		case classify == nil:
 			classify = r.sym
 		case classify != r.sym:
-			a.errorf("TYPE-12", qn.Span, "絞り込んだ型に、二つの分類（%s と %s）のケースがある。一つの on が言うのは、一つの分類のこと", classify.fqn, r.sym.fqn)
+			a.errorf("TYPE_REQ12", qn.Span, "絞り込んだ型に、二つの分類（%s と %s）のケースがある。一つの on が言うのは、一つの分類のこと", classify.fqn, r.sym.fqn)
 			ok = false
 			continue
 		}
 		if contains(cases, r.name) {
-			a.errorf("TYPE-12", qn.Span, "絞り込んだ型に、ケース %s が二度ある", r.name)
+			a.errorf("TYPE_REQ12", qn.Span, "絞り込んだ型に、ケース %s が二度ある", r.name)
 			ok = false
 			continue
 		}
@@ -270,7 +270,7 @@ func (a *analyzer) checkPendingCaseTypes() {
 	a.pendingCaseTypes = nil
 }
 
-// checkCaseType は RES-4（C が状態の分類）と TYPE-12（main/docs/types.md「診断」: T on C.Ks の T が C の対象の型に渡せない）。
+// checkCaseType は RES_REQ4（C が状態の分類）と TYPE_REQ12（main/docs/types.md「診断」: T on C.Ks の T が C の対象の型に渡せない）。
 func (a *analyzer) checkCaseType(p pendingCaseType) {
 	c, ok := a.lower(p.classify).(*ir.Classify)
 	if !ok || c.Subject == nil {
@@ -278,11 +278,11 @@ func (a *analyzer) checkCaseType(p pendingCaseType) {
 	}
 	subject := c.SubjectType()
 	if subject == nil {
-		a.errorf("RES-4", p.nameSpan, "classify %s は状態の分類で、ケースで絞り込んだ型は書けない（書けるのは値の分類と op の分類）", p.classify.fqn)
+		a.errorf("RES_REQ4", p.nameSpan, "classify %s は状態の分類で、ケースで絞り込んだ型は書けない（書けるのは値の分類と op の分類）", p.classify.fqn)
 		return
 	}
 	if !a.assignType(p.of, subject) {
-		a.errorf("TYPE-12", p.argSpan, "%s は classify %s の対象の型 %s に渡せない", typeName(p.of), p.classify.fqn, typeName(subject))
+		a.errorf("TYPE_REQ12", p.argSpan, "%s は classify %s の対象の型 %s に渡せない", typeName(p.of), p.classify.fqn, typeName(subject))
 	}
 }
 

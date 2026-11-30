@@ -23,7 +23,7 @@ type modelJob struct {
 	overrides [][]ir.Application
 	// base は元の model の仕事。元を持たない（extends がない、解決できない、循環している）なら nil。
 	base *modelJob
-	// cyclic は extends が循環しているか（TYPE-10 を出した）。本体の Override は重ねて報告しない。
+	// cyclic は extends が循環しているか（TYPE_REQ10 を出した）。本体の Override は重ねて報告しない。
 	cyclic bool
 	done   bool
 }
@@ -42,7 +42,7 @@ func (a *analyzer) addModelJob(j *modelJob) {
 }
 
 // finalizeModels は、継承した model のフィールドを作り（main/docs/types.md「継承した model」の「フィールド」）、
-// 本体に書けるものを確かめる（TYPE-10、TYPE-14、TYPE-15、TYPE-16）。
+// 本体に書けるものを確かめる（TYPE_REQ10、TYPE_REQ13、TYPE_REQ14、TYPE_REQ15）。
 func (a *analyzer) finalizeModels() {
 	byName := map[string]*modelJob{}
 	for _, j := range a.bodies {
@@ -60,11 +60,11 @@ func (a *analyzer) finalizeModels() {
 		j.base = byName[r.sym.fqn]
 		// インデックスの model は、元の model になれない（main/docs/types.md「インデックスの model」）
 		if j.base != nil && j.base.model.Index != nil {
-			a.errorf("TYPE-10", j.extends.Span, "model %s の extends の元 %s は、インデックスの model で、継承できない", j.model.Name, j.base.model.Name)
+			a.errorf("TYPE_REQ10", j.extends.Span, "model %s の extends の元 %s は、インデックスの model で、継承できない", j.model.Name, j.base.model.Name)
 			j.base = nil
 		}
 	}
-	// 循環（TYPE-10）: extends を辿って自分に戻る model は、元の model を持たないものとして続ける
+	// 循環（TYPE_REQ10）: extends を辿って自分に戻る model は、元の model を持たないものとして続ける
 	for _, j := range a.bodies {
 		for b, steps := j.base, 0; b != nil && steps <= len(a.bodies); b, steps = b.base, steps+1 {
 			if b == j {
@@ -75,7 +75,7 @@ func (a *analyzer) finalizeModels() {
 	}
 	for _, j := range a.bodies {
 		if j.cyclic {
-			a.errorf("TYPE-10", j.extends.Span, "model %s の extends が循環している（%s）", j.model.Name, j.base.model.Name)
+			a.errorf("TYPE_REQ10", j.extends.Span, "model %s の extends が循環している（%s）", j.model.Name, j.base.model.Name)
 		}
 	}
 	for _, j := range a.bodies {
@@ -123,12 +123,12 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 		}
 		bf := findField(base, o.Name.Name)
 		if bf == nil {
-			a.errorf("TYPE-10", o.Name.Span, "元の model %s にフィールド %s はないので override できない（足すフィールドには override を書かない）", base.Name, o.Name.Name)
+			a.errorf("TYPE_REQ10", o.Name.Span, "元の model %s にフィールド %s はないので override できない（足すフィールドには override を書かない）", base.Name, o.Name.Name)
 			continue
 		}
 		a.addRef(o.Name.Span, Target{Kind: TargetField, Decl: base.Name, Name: o.Name.Name, Span: a.fields[base.Name][o.Name.Name]})
 		if first, dup := touched[o.Name.Name]; dup {
-			a.errorf("TYPE-16", o.Name.Span, "model %s でフィールド %s への override が二度ある", name, o.Name.Name).Related = []diag.Related{related(first, "最初の override")}
+			a.errorf("TYPE_REQ15", o.Name.Span, "model %s でフィールド %s への override が二度ある", name, o.Name.Name).Related = []diag.Related{related(first, "最初の override")}
 			continue
 		}
 		touched[o.Name.Name] = o.Name.Span
@@ -138,7 +138,7 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 		}
 		if o.Never {
 			if len(o.Decorators) > 0 || o.Doc != nil {
-				a.errorf("TYPE-16", o.Name.Span, "なくすフィールド %s には、デコレータも説明も付けられない", o.Name.Name)
+				a.errorf("TYPE_REQ15", o.Name.Span, "なくすフィールド %s には、デコレータも説明も付けられない", o.Name.Name)
 			}
 			fields = append(fields[:at], fields[at+1:]...)
 			delete(spans, o.Name.Name)
@@ -157,7 +157,7 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 				_, can := a.changeable(bf.Type, t)
 				switch {
 				case !can:
-					a.errorf("TYPE-15", o.Type.NodeSpan(), "フィールド %s の型 %s を %s には変えられない（変えられるのは、元の型をアームに持つ union に広げるか、元の型を継承した型に差し替えるか。main/docs/types.md「変えられる型」）", o.Name.Name, typeName(bf.Type), typeName(t))
+					a.errorf("TYPE_REQ14", o.Type.NodeSpan(), "フィールド %s の型 %s を %s には変えられない（変えられるのは、元の型をアームに持つ union に広げるか、元の型を継承した型に差し替えるか。main/docs/types.md「変えられる型」）", o.Name.Name, typeName(bf.Type), typeName(t))
 					bad = true
 				case !ir.TypeEqual(bf.Type, t):
 					f.Type = t
@@ -173,7 +173,7 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 			if o.Type != nil {
 				what = "元と等しい型の override には、デコレータが一つ以上要る"
 			}
-			a.errorf("TYPE-16", o.Name.Span, "フィールド %s への override は何も変えない（%s。説明だけを変えることはできない）", o.Name.Name, what)
+			a.errorf("TYPE_REQ15", o.Name.Span, "フィールド %s への override は何も変えない（%s。説明だけを変えることはできない）", o.Name.Name, what)
 			continue
 		}
 		a.appendOverrideDecorators(f, o, j.overrides[i])
@@ -191,7 +191,7 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 	for _, f := range own {
 		if findField(base, f.Name) != nil {
 			span := a.fields[name][f.Name]
-			a.errorf("TYPE-14", span, "フィールド %s は元の model %s にある。元のフィールドに触れるときは override を書く（override %s ...）", f.Name, base.Name, f.Name)
+			a.errorf("TYPE_REQ13", span, "フィールド %s は元の model %s にある。元のフィールドに触れるときは override を書く（override %s ...）", f.Name, base.Name, f.Name)
 			continue
 		}
 		fields = append(fields, f)
@@ -202,7 +202,7 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 	a.fields[name] = spans
 }
 
-// rejectOverrides は TYPE-10 の「元の model を持たない model に書いた override」。extends のない model と、
+// rejectOverrides は TYPE_REQ10 の「元の model を持たない model に書いた override」。extends のない model と、
 // その場で書いた model に当たる。循環に入った model の Override は重ねて報告しない。
 func (a *analyzer) rejectOverrides(j *modelJob) {
 	if j.body == nil || j.cyclic {
@@ -216,12 +216,12 @@ func (a *analyzer) rejectOverrides(j *modelJob) {
 		if j.sym == nil {
 			what = "その場で書いた model"
 		}
-		a.errorf("TYPE-10", o.Name.Span, "%s %s には元の model がないので、override は書けない", what, j.model.Name)
+		a.errorf("TYPE_REQ10", o.Name.Span, "%s %s には元の model がないので、override は書けない", what, j.model.Name)
 	}
 }
 
 // appendOverrideDecorators は Override に付けたデコレータを、受け継いだものの後ろに書かれた順に足す。
-// 同じデコレータを重ねれば DEC-13（main/docs/types.md「継承した model」の「受け継ぐもの」）。
+// 同じデコレータを重ねれば DEC_REQ13（main/docs/types.md「継承した model」の「受け継ぐもの」）。
 func (a *analyzer) appendOverrideDecorators(f *ir.Field, o *ast.Override, apps []ir.Application) {
 	inherited := map[string]bool{}
 	for _, app := range f.Decorators {
@@ -229,7 +229,7 @@ func (a *analyzer) appendOverrideDecorators(f *ir.Field, o *ast.Override, apps [
 	}
 	for _, app := range apps {
 		if inherited[app.Decorator] {
-			a.errorf("DEC-13", a.decoratorSpan(o.Decorators, app), "デコレータ %s は、フィールド %s が元の model から受け継いでいる（同じデコレータは重ねられない）", app.Decorator, o.Name.Name)
+			a.errorf("DEC_REQ13", a.decoratorSpan(o.Decorators, app), "デコレータ %s は、フィールド %s が元の model から受け継いでいる（同じデコレータは重ねられない）", app.Decorator, o.Name.Name)
 			continue
 		}
 		f.Decorators = append(f.Decorators, app)

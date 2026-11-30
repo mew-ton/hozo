@@ -1,0 +1,10 @@
+// DEC_REQ3: catches には処理を書く
+namespace a {
+  state s: single<string>;
+  effect fn e(): effects s.put;
+  exception E;
+  decorator fn r(): catches E recovers;
+  decorator fn h(): catches E halts e;
+  decorator fn i(): catches E ignores;
+  fn f();
+}

@@ -20,7 +20,7 @@
 // - **語彙を、テストを出すプラグイン（go-design）が持たない理由**: 図と検査が、テストを出すプラグインを入れていなくても、担い手、ユースケース、フロー、要求を、読めるようにする（同 DESIGN_ADR14）。持つのは、語彙のプラグイン design（決定 MAIN_ADR294。前は、hozoc が同梱していた）。
 // - **担い手と、要求は、対象のない分類（`classify … of never`）のケース**（`main/docs/check.md`「分類」の「対象のない分類」）。使う人が、自分の名前空間に宣言する。語彙が持つのは、それに付けるデコレータと、それを指すデコレータだけ。なので、どのデコレータも、対象で絞る形（`case of never`）で、ケースを受ける（`main/docs/grammar.md`「decorator の宣言」）。
 // - **名前は、仮**。図に対応するデコレータの名前は、後で変えてよい（同 DESIGN_ADR14）。
-// - **検査が見るのは、付ける先（DEC-1）と、引数のケース（DEC-7）だけ。** 読むトランスパイラは「語彙の意味の実装」。
+// - **検査が見るのは、付ける先（DEC_REQ1）と、引数のケース（DEC_REQ7）だけ。** 読むトランスパイラは「語彙の意味の実装」。
 // - **七つのデコレータは、核の印 `@hint` を持つ**（`main/docs/vocab.md`main/docs/vocab.md「解釈されなくてよいデコレータ」）。
 //
 // 使う側の例:
@@ -58,7 +58,7 @@
 // - **`prd.business.flow`** は、op に付ける。その op の配線が呼べるのは、操作の op（`@prd.usecase.of` を付けた op）だけ、という決まり（同「業務フロー図」）は、検査器は見ない。見るのは、この語彙を読むプラグイン（`go-design` の GODESIGN_REQ8。`plugins/go-design/docs/plugin-go-design.md`「フローの op の決まり」）。
 // - **`prd.retired`** は、なくした要求のケースに付ける（決定 DESIGN_ADR29）。
 // - **`prd.ref`** は、op、model、状態、効果、`read`、例外に付ける（例外は、決定 DESIGN_ADR29）。辿るための印で、テストの中身は、ここから作らない（決定 DESIGN_ADR17）。
-// - 使う人は、`prd` と、その下の名前空間に、宣言を足せない（main/docs/vocab.md「語彙の名前空間」。RES-8）。要求に関する、自前の印は、自分の名前空間に宣言する（サンプル `order-app` の `@pact.promise`）。
+// - 使う人は、`prd` と、その下の名前空間に、宣言を足せない（main/docs/vocab.md「語彙の名前空間」。RES_REQ8）。要求に関する、自前の印は、自分の名前空間に宣言する（サンプル `order-app` の `@pact.promise`）。
 
 /** 製品の要求（PRD）の語彙: 要求を指す印と、担い手（prd.actor）、ユースケース（prd.usecase）、業務フロー（prd.business） */
 namespace prd {

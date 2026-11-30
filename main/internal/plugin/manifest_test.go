@@ -140,7 +140,7 @@ func TestLoadManifestWasm(t *testing.T) {
 	}
 }
 
-// plugins/language/docs/plugin-protocol.md「診断」の MAN-6: なくした書き方 command があれば、wasm に書き直すことを示す。wasm も書いてあっても、同じ。
+// plugins/language/docs/plugin-protocol.md「診断」の MAN_REQ5: なくした書き方 command があれば、wasm に書き直すことを示す。wasm も書いてあっても、同じ。
 func TestLoadManifestCommandIsGone(t *testing.T) {
 	for _, body := range []string{
 		"name = \"x\"\ncommand = [\"go\", \"run\", \"example.com/x\"]\nprotocol = \"0.31\"\n",
@@ -150,7 +150,7 @@ func TestLoadManifestCommandIsGone(t *testing.T) {
 		m, diags := LoadManifest(writeManifest(t, t.TempDir(), body))
 		var man6 []diag.Diagnostic
 		for _, d := range diags {
-			if d.Code == "MAN-6" {
+			if d.Code == "MAN_REQ5" {
 				man6 = append(man6, d)
 			}
 		}
@@ -175,7 +175,7 @@ func TestLoadManifestTranspilers(t *testing.T) {
 	}
 }
 
-// plugins/language/docs/plugin-protocol.md「診断」の MAN-2 / MAN-4。
+// plugins/language/docs/plugin-protocol.md「診断」の MAN_REQ1 / MAN_REQ3。
 func TestLoadManifestDiagnostics(t *testing.T) {
 	tr := "[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\n"
 	cases := []struct {
@@ -184,79 +184,79 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		want    []string
 		nilMani bool
 	}{
-		{"bad toml", "name = \n", []string{"MAN-4"}, true},
-		{"unknown key", base + "foo = 1\n", []string{"MAN-4"}, true},
-		{"unknown transpiler key", base + tr + "foo = 1\n", []string{"MAN-4"}, true},
-		{"unknown table", base + "[extra]\na = 1\n", []string{"MAN-4"}, true},
+		{"bad toml", "name = \n", []string{"MAN_REQ3"}, true},
+		{"unknown key", base + "foo = 1\n", []string{"MAN_REQ3"}, true},
+		{"unknown transpiler key", base + tr + "foo = 1\n", []string{"MAN_REQ3"}, true},
+		{"unknown table", base + "[extra]\na = 1\n", []string{"MAN_REQ3"}, true},
 		// wasm は、起動される口（[[transpiler]]、[read]、[import]）を持つマニフェストに、要る。語彙を配るだけなら、省ける
 		{"no wasm (vocabulary only)", "name = \"x\"\nprotocol = \"0.31\"\nvocabulary = [\"v.hozo\"]\n", nil, false},
-		{"no wasm with transpiler", "name = \"x\"\nprotocol = \"0.31\"\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\n", []string{"MAN-4"}, true},
-		{"no wasm with read", "name = \"x\"\nprotocol = \"0.31\"\n[read]\nnamespaces = [\"v\"]\n", []string{"MAN-4"}, true},
-		{"empty wasm", "name = \"x\"\nwasm = \"\"\nprotocol = \"0.31\"\n", []string{"MAN-4"}, true},
-		{"wasm is an array", "name = \"x\"\nwasm = [\"x.wasm\"]\nprotocol = \"0.31\"\n", []string{"MAN-4"}, true},
-		{"wasm wrong type", "name = \"x\"\nwasm = 1\nprotocol = \"0.31\"\n", []string{"MAN-4"}, true},
-		{"absolute wasm", "name = \"x\"\nwasm = \"/usr/lib/x.wasm\"\nprotocol = \"0.31\"\n", []string{"MAN-4"}, true},
-		{"wasm outside the directory", "name = \"x\"\nwasm = \"../x.wasm\"\nprotocol = \"0.31\"\n", []string{"MAN-4"}, true},
-		{"wasm outside the directory, hidden", "name = \"x\"\nwasm = \"bin/../../x.wasm\"\nprotocol = \"0.31\"\n", []string{"MAN-4"}, true},
-		{"wasm is the directory", "name = \"x\"\nwasm = \".\"\nprotocol = \"0.31\"\n", []string{"MAN-4"}, true},
-		{"command (MAN-6) and no wasm", "name = \"x\"\ncommand = \"x\"\nprotocol = \"0.31\"\n", []string{"MAN-6"}, true},
-		{"no name", "wasm = \"x.wasm\"\nprotocol = \"0.31\"\n", []string{"MAN-4"}, true},
+		{"no wasm with transpiler", "name = \"x\"\nprotocol = \"0.31\"\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\n", []string{"MAN_REQ3"}, true},
+		{"no wasm with read", "name = \"x\"\nprotocol = \"0.31\"\n[read]\nnamespaces = [\"v\"]\n", []string{"MAN_REQ3"}, true},
+		{"empty wasm", "name = \"x\"\nwasm = \"\"\nprotocol = \"0.31\"\n", []string{"MAN_REQ3"}, true},
+		{"wasm is an array", "name = \"x\"\nwasm = [\"x.wasm\"]\nprotocol = \"0.31\"\n", []string{"MAN_REQ3"}, true},
+		{"wasm wrong type", "name = \"x\"\nwasm = 1\nprotocol = \"0.31\"\n", []string{"MAN_REQ3"}, true},
+		{"absolute wasm", "name = \"x\"\nwasm = \"/usr/lib/x.wasm\"\nprotocol = \"0.31\"\n", []string{"MAN_REQ3"}, true},
+		{"wasm outside the directory", "name = \"x\"\nwasm = \"../x.wasm\"\nprotocol = \"0.31\"\n", []string{"MAN_REQ3"}, true},
+		{"wasm outside the directory, hidden", "name = \"x\"\nwasm = \"bin/../../x.wasm\"\nprotocol = \"0.31\"\n", []string{"MAN_REQ3"}, true},
+		{"wasm is the directory", "name = \"x\"\nwasm = \".\"\nprotocol = \"0.31\"\n", []string{"MAN_REQ3"}, true},
+		{"command (MAN_REQ5) and no wasm", "name = \"x\"\ncommand = \"x\"\nprotocol = \"0.31\"\n", []string{"MAN_REQ5"}, true},
+		{"no name", "wasm = \"x.wasm\"\nprotocol = \"0.31\"\n", []string{"MAN_REQ3"}, true},
 		// 版 0.22 でなくした [check]（plugins/language/docs/plugin-protocol.md「マニフェスト」）は、知らないキー
-		{"removed check table", base + "\n[check]\nenabled = true\n", []string{"MAN-4"}, true},
-		{"unsupported wrong type", base + tr + "unsupported = \"a\"\n", []string{"MAN-4"}, true},
+		{"removed check table", base + "\n[check]\nenabled = true\n", []string{"MAN_REQ3"}, true},
+		{"unsupported wrong type", base + tr + "unsupported = \"a\"\n", []string{"MAN_REQ3"}, true},
 		// 言語を持つのはトランスパイラ。トップレベルの language と [emit]（設計書 §4.6 の decorate / entry / stop を含む）は知らないキー
-		{"top-level language is unknown", base + "language = \"go\"\n", []string{"MAN-4"}, true},
-		{"emit table is unknown", base + "[emit]\nunsupported = []\n", []string{"MAN-4"}, true},
-		{"entry is unknown", base + tr + "entry = [\"cli.command\"]\n", []string{"MAN-4"}, true},
+		{"top-level language is unknown", base + "language = \"go\"\n", []string{"MAN_REQ3"}, true},
+		{"emit table is unknown", base + "[emit]\nunsupported = []\n", []string{"MAN_REQ3"}, true},
+		{"entry is unknown", base + tr + "entry = [\"cli.command\"]\n", []string{"MAN_REQ3"}, true},
 		// [[transpiler]] の誤り
-		{"transpiler without name", base + "[[transpiler]]\nlanguage = \"go\"\n", []string{"MAN-4"}, true},
-		{"transpiler without language", base + "[[transpiler]]\nname = \"t\"\n", []string{"MAN-4"}, true},
-		{"transpiler language empty", base + "[[transpiler]]\nname = \"t\"\nlanguage = \"\"\n", []string{"MAN-4"}, true},
+		{"transpiler without name", base + "[[transpiler]]\nlanguage = \"go\"\n", []string{"MAN_REQ3"}, true},
+		{"transpiler without language", base + "[[transpiler]]\nname = \"t\"\n", []string{"MAN_REQ3"}, true},
+		{"transpiler language empty", base + "[[transpiler]]\nname = \"t\"\nlanguage = \"\"\n", []string{"MAN_REQ3"}, true},
 		// 言語の名前は基底が決める。hozoc は一覧を持たない（plugins/language/docs/plugin-protocol.md「マニフェスト」）
 		{"any language name", base + "[[transpiler]]\nname = \"t\"\nlanguage = \"rust\"\n", nil, false},
 		// requires（plugins/language/docs/plugin-protocol.md「マニフェスト」）: 自分の名前、同じ名前が二度、文字列の配列でない
 		{"requires", base + tr + "requires = [\"go\", \"go-valid\"]\n", nil, false},
-		{"requires itself", base + tr + "requires = [\"go\", \"t\"]\n", []string{"MAN-4"}, true},
-		{"requires twice", base + tr + "requires = [\"go\", \"go\"]\n", []string{"MAN-4"}, true},
-		{"requires wrong type", base + tr + "requires = \"go\"\n", []string{"MAN-4"}, true},
-		{"requires element wrong type", base + tr + "requires = [1]\n", []string{"MAN-4"}, true},
-		{"requires empty string", base + tr + "requires = [\"\"]\n", []string{"MAN-4"}, true},
-		// requires_vocabulary は、なくした鍵（MAN-7。依存するプラグインの名前も、requires に書く）
-		{"requires_vocabulary", base + tr + "requires_vocabulary = [\"http\"]\n", []string{"MAN-7"}, true},
+		{"requires itself", base + tr + "requires = [\"go\", \"t\"]\n", []string{"MAN_REQ3"}, true},
+		{"requires twice", base + tr + "requires = [\"go\", \"go\"]\n", []string{"MAN_REQ3"}, true},
+		{"requires wrong type", base + tr + "requires = \"go\"\n", []string{"MAN_REQ3"}, true},
+		{"requires element wrong type", base + tr + "requires = [1]\n", []string{"MAN_REQ3"}, true},
+		{"requires empty string", base + tr + "requires = [\"\"]\n", []string{"MAN_REQ3"}, true},
+		// requires_vocabulary は、なくした鍵（MAN_REQ6。依存するプラグインの名前も、requires に書く）
+		{"requires_vocabulary", base + tr + "requires_vocabulary = [\"http\"]\n", []string{"MAN_REQ6"}, true},
 		// [read]（語彙のプラグイン）: namespaces は、一つ以上。空の文字列、同じ名前が二度、文字列の配列でない
 		{"read", base + "[read]\nnamespaces = [\"http\"]\n", nil, false},
 		{"read and transpiler", base + tr + "[read]\nnamespaces = [\"http\", \"db\"]\n", nil, false},
-		{"read without namespaces", base + "[read]\n", []string{"MAN-4"}, true},
-		{"read with no namespace", base + "[read]\nnamespaces = []\n", []string{"MAN-4"}, true},
-		{"read empty string", base + "[read]\nnamespaces = [\"\"]\n", []string{"MAN-4"}, true},
-		{"read twice", base + "[read]\nnamespaces = [\"http\", \"http\"]\n", []string{"MAN-4"}, true},
-		{"read wrong type", base + "[read]\nnamespaces = \"http\"\n", []string{"MAN-4"}, true},
-		{"read unknown key", base + "[read]\nnamespaces = [\"http\"]\ndecorators = []\n", []string{"MAN-4"}, true},
+		{"read without namespaces", base + "[read]\n", []string{"MAN_REQ3"}, true},
+		{"read with no namespace", base + "[read]\nnamespaces = []\n", []string{"MAN_REQ3"}, true},
+		{"read empty string", base + "[read]\nnamespaces = [\"\"]\n", []string{"MAN_REQ3"}, true},
+		{"read twice", base + "[read]\nnamespaces = [\"http\", \"http\"]\n", []string{"MAN_REQ3"}, true},
+		{"read wrong type", base + "[read]\nnamespaces = \"http\"\n", []string{"MAN_REQ3"}, true},
+		{"read unknown key", base + "[read]\nnamespaces = [\"http\"]\ndecorators = []\n", []string{"MAN_REQ3"}, true},
 		// seams: 空の文字列、同じ FQN が二度、文字列の配列でない。基底も書ける
 		{"seams", base + tr + "seams = [\"rate.limited\", \"trace.span\"]\n", nil, false},
-		{"seams empty string", base + tr + "seams = [\"\"]\n", []string{"MAN-4"}, true},
-		{"seams twice", base + tr + "seams = [\"rate.limited\", \"rate.limited\"]\n", []string{"MAN-4"}, true},
-		{"seams wrong type", base + tr + "seams = \"rate.limited\"\n", []string{"MAN-4"}, true},
+		{"seams empty string", base + tr + "seams = [\"\"]\n", []string{"MAN_REQ3"}, true},
+		{"seams twice", base + tr + "seams = [\"rate.limited\", \"rate.limited\"]\n", []string{"MAN_REQ3"}, true},
+		{"seams wrong type", base + tr + "seams = \"rate.limited\"\n", []string{"MAN_REQ3"}, true},
 		// interprets: 解釈するデコレータの FQN（plugins/language/docs/plugin-protocol.md「マニフェスト」）
 		{"interprets", base + tr + "interprets = [\"http.get\", \"http.post\"]\n", nil, false},
 		{"interprets and seams", base + tr + "seams = [\"rate.limited\"]\ninterprets = [\"http.get\"]\n", nil, false},
-		{"interprets empty string", base + tr + "interprets = [\"\"]\n", []string{"MAN-4"}, true},
-		{"interprets twice", base + tr + "interprets = [\"http.get\", \"http.get\"]\n", []string{"MAN-4"}, true},
-		{"interprets wrong type", base + tr + "interprets = \"http.get\"\n", []string{"MAN-4"}, true},
-		{"interprets overlaps seams", base + tr + "seams = [\"rate.limited\"]\ninterprets = [\"rate.limited\"]\n", []string{"MAN-4"}, true},
-		{"transpiler twice", base + tr + tr, []string{"MAN-4"}, true},
-		{"transpiler is a table", base + "[transpiler]\nname = \"t\"\nlanguage = \"go\"\n", []string{"MAN-4"}, true},
+		{"interprets empty string", base + tr + "interprets = [\"\"]\n", []string{"MAN_REQ3"}, true},
+		{"interprets twice", base + tr + "interprets = [\"http.get\", \"http.get\"]\n", []string{"MAN_REQ3"}, true},
+		{"interprets wrong type", base + tr + "interprets = \"http.get\"\n", []string{"MAN_REQ3"}, true},
+		{"interprets overlaps seams", base + tr + "seams = [\"rate.limited\"]\ninterprets = [\"rate.limited\"]\n", []string{"MAN_REQ3"}, true},
+		{"transpiler twice", base + tr + tr, []string{"MAN_REQ3"}, true},
+		{"transpiler is a table", base + "[transpiler]\nname = \"t\"\nlanguage = \"go\"\n", []string{"MAN_REQ3"}, true},
 		// トランスパイラはなくてもよい（emit を持たない）
 		{"no transpiler", base, nil, false},
 		{"one transpiler", base + tr, nil, false},
-		{"MAN-2", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.1\"\n", []string{"MAN-2"}, false},
-		{"MAN-2 missing protocol", "name = \"x\"\nwasm = \"x.wasm\"\n", []string{"MAN-2"}, false},
-		{"MAN-2 with transpiler", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"9\"\n" + tr, []string{"MAN-2"}, false},
-		// 版の合わせ方（plugins/language/docs/plugin-protocol.md「版の合わせ方」。hozoc は 0.31 で、0.x の間は、ぴったり同じ版だけ）: 小さい版が違う、大きい版が違う、は MAN-2
-		{"MAN-2 newer minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.32\"\n", []string{"MAN-2"}, false},
-		{"MAN-2 older minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.23\"\n", []string{"MAN-2"}, false},
-		{"MAN-2 newer major", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"1.0\"\n", []string{"MAN-2"}, false},
-		{"MAN-2 not a version", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.31.0\"\n", []string{"MAN-2"}, false},
+		{"MAN_REQ1", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.1\"\n", []string{"MAN_REQ1"}, false},
+		{"MAN_REQ1 missing protocol", "name = \"x\"\nwasm = \"x.wasm\"\n", []string{"MAN_REQ1"}, false},
+		{"MAN_REQ1 with transpiler", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"9\"\n" + tr, []string{"MAN_REQ1"}, false},
+		// 版の合わせ方（plugins/language/docs/plugin-protocol.md「版の合わせ方」。hozoc は 0.31 で、0.x の間は、ぴったり同じ版だけ）: 小さい版が違う、大きい版が違う、は MAN_REQ1
+		{"MAN_REQ1 newer minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.32\"\n", []string{"MAN_REQ1"}, false},
+		{"MAN_REQ1 older minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.23\"\n", []string{"MAN_REQ1"}, false},
+		{"MAN_REQ1 newer major", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"1.0\"\n", []string{"MAN_REQ1"}, false},
+		{"MAN_REQ1 not a version", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.31.0\"\n", []string{"MAN_REQ1"}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -279,7 +279,7 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 
 func TestLoadManifestMissing(t *testing.T) {
 	m, diags := LoadManifest(filepath.Join(t.TempDir(), ManifestFileName))
-	if m != nil || codes(diags)[0] != "MAN-4" {
+	if m != nil || codes(diags)[0] != "MAN_REQ3" {
 		t.Errorf("m=%v diags=%+v", m, diags)
 	}
 }
@@ -374,7 +374,7 @@ func TestDiscoverIgnoresProcessEnvironment(t *testing.T) {
 		t.Errorf("plugins=%v diags=%+v", names(plugins), diags)
 	}
 	// 渡せば読む
-	if _, diags := Discover(cfg, SearchEnv{PluginPath: hostile, Home: hostile}); !reflect.DeepEqual(codes(diags), []string{"MAN-4", "MAN-4"}) {
+	if _, diags := Discover(cfg, SearchEnv{PluginPath: hostile, Home: hostile}); !reflect.DeepEqual(codes(diags), []string{"MAN_REQ3", "MAN_REQ3"}) {
 		t.Errorf("diags=%+v", diags)
 	}
 }
@@ -386,14 +386,14 @@ func TestDiscoverNameMismatch(t *testing.T) {
 	cfg.Hozo.PluginDirs = []string{"plugins"}
 	p := writeManifest(t, filepath.Join(root, "plugins", "p"), "name = \"q\"\nwasm = \"q.wasm\"\nprotocol = \"0.31\"\n")
 	plugins, diags := Discover(cfg, env)
-	if len(plugins) != 0 || !reflect.DeepEqual(codes(diags), []string{"MAN-3"}) || diags[0].File != p {
+	if len(plugins) != 0 || !reflect.DeepEqual(codes(diags), []string{"MAN_REQ2"}) || diags[0].File != p {
 		t.Errorf("plugins=%v diags=%+v", names(plugins), diags)
 	}
 }
 
 func TestDiscoverBadManifest(t *testing.T) {
 	// 同じ名前は最初に見つかったものだけを使う: plugin_dirs のマニフェストが壊れていても HOME のものには進まない。
-	// 読めないマニフェスト（MAN-4）は、使っていなくても報告する
+	// 読めないマニフェスト（MAN_REQ3）は、使っていなくても報告する
 	root := t.TempDir()
 	home := t.TempDir()
 	env := SearchEnv{Home: home}
@@ -402,13 +402,13 @@ func TestDiscoverBadManifest(t *testing.T) {
 	writeManifest(t, filepath.Join(root, "plugins", "p"), "name = \n")
 	writeManifest(t, filepath.Join(home, ".hozo", "plugins", "p"), "name = \"p\"\nwasm = \"p.wasm\"\nprotocol = \"0.31\"\n")
 	plugins, diags := Discover(cfg, env)
-	if len(plugins) != 0 || !reflect.DeepEqual(codes(diags), []string{"MAN-4"}) {
+	if len(plugins) != 0 || !reflect.DeepEqual(codes(diags), []string{"MAN_REQ3"}) {
 		t.Errorf("plugins=%v diags=%+v", names(plugins), diags)
 	}
-	// protocol の不一致（MAN-2）はプラグインを返し、診断は Mismatch に置く（使うプラグインにだけ報告する）
+	// protocol の不一致（MAN_REQ1）はプラグインを返し、診断は Mismatch に置く（使うプラグインにだけ報告する）
 	writeManifest(t, filepath.Join(root, "plugins", "p"), "name = \"p\"\nwasm = \"p.wasm\"\nprotocol = \"0.1\"\n")
 	plugins, diags = Discover(cfg, env)
-	if len(plugins) != 1 || len(diags) != 0 || !reflect.DeepEqual(codes(plugins[0].Mismatch), []string{"MAN-2"}) {
+	if len(plugins) != 1 || len(diags) != 0 || !reflect.DeepEqual(codes(plugins[0].Mismatch), []string{"MAN_REQ1"}) {
 		t.Errorf("plugins=%v diags=%+v", names(plugins), diags)
 	}
 }

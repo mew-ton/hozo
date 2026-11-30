@@ -88,7 +88,7 @@ type Target struct {
 //
 // files の順は plugins/language/docs/ir.md「原則」に従って並べ直す（ユーザーのファイルをパスの辞書順、その後に "hozo:" のファイルを辞書順）。
 // 語彙のファイルもほかのファイルと同じ規則で扱う（main/docs/vocab.md「読み込み」）。設定は見ない
-// （CFG-* は main/internal/config、main/internal/check、main/internal/project）。
+// （CFG_REQ* は main/internal/config、main/internal/check、main/internal/project）。
 func Analyze(fs *source.FileSet, files []*ast.File) *Result {
 	return analyze(fs, files).result()
 }
@@ -116,7 +116,7 @@ type analyzer struct {
 	global  *namespace
 	nss     map[string]*namespace // FQN → 名前空間（暗黙の親を含む）
 	nsOrder []*namespace          // 出現順。先頭はグローバル
-	// vocabNS は、語彙のファイルが宣言した名前空間の FQN → はじめに宣言した語彙のファイル（RES-8）。
+	// vocabNS は、語彙のファイルが宣言した名前空間の FQN → はじめに宣言した語彙のファイル（RES_REQ8）。
 	vocabNS map[string]source.FileID
 	syms    map[string]*symbol   // FQN → 表に残った宣言
 	models  map[string]*ir.Model // すべての model（合成したものを含む）
@@ -132,10 +132,10 @@ type analyzer struct {
 	carriers         map[*ir.Op][]carrier
 	pendingCaseTypes []pendingCaseType
 
-	// callArgs は、評価している呼び出しの引数の深さ。レコードリテラルの必須のフィールド（BIND-4）は、呼び出しの引数の中なら、
+	// callArgs は、評価している呼び出しの引数の深さ。レコードリテラルの必須のフィールド（BIND_REQ4）は、呼び出しの引数の中なら、
 	// bind を見る main/internal/check が確かめ、外なら、ここ（fitRecord）が確かめる（main/docs/check.md「必須の入力」）。
 	callArgs int
-	// records は、当てはめているレコードリテラルの深さ（fitRecord の入れ子）。BIND-4 は、いちばん外のリテラルで、一度に報告する。
+	// records は、当てはめているレコードリテラルの深さ（fitRecord の入れ子）。BIND_REQ4 は、いちばん外のリテラルで、一度に報告する。
 	records int
 
 	diags []diag.Diagnostic

@@ -9,7 +9,7 @@ import (
 
 // Compute は main/docs/check.md「計算」を行い、すべての op の Op.Signature（= Sig(O, ns(O))。例外・効果・読む状態・
 // 純粋さ）とすべての呼び出しの Call.Bound を埋める。計算は呼び出しの依存の順に行い、循環に含まれる op は
-// 本体を無視して葉として計算する（WIRE-7）。
+// 本体を無視して葉として計算する（WIRE_REQ7）。
 func Compute(p *ir.Program) {
 	ix := newIndex(p)
 	c := newComputer(ix, &reporter{})
@@ -110,7 +110,7 @@ func (s *sigState) signature() ir.Signature {
 
 // relationState は ThrowsClause の relations から、例外 x のときの効果の状態を決める（葉の rel の規則）。
 // x を含む節に prevents があれば prevented、keeps があれば kept、どちらもなければ unknown、両方あれば
-// unknown（REL-5 は main/internal/sema が別に出す）。目的語は常にその op のすべての効果（`effects`）なので、
+// unknown（REL_REQ4 は main/internal/sema が別に出す）。目的語は常にその op のすべての効果（`effects`）なので、
 // 状態は効果によらない。
 func relationState(clauses []ir.ThrowsClause, x string, subst func(string) []string) ir.EffectState {
 	prevents, keeps := false, false
@@ -328,11 +328,11 @@ type bodyInfo struct {
 	// tries は、本体の、例外を受ける文。caught は、その文ごとの、受ける例外の集まり（main/docs/check.md「Sig(O, v)」の「例外を受ける文」）。
 	tries  []tryInfo
 	caught [][]string
-	// unclassified は、受けた例外の match で、分類のどのケースにも当たらない例外があったもの（MATCH-10）。
+	// unclassified は、受けた例外の match で、分類のどのケースにも当たらない例外があったもの（MATCH_REQ9）。
 	unclassified []unclassified
 }
 
-// unclassified は、MATCH-10 の一件: 受けた例外の match（span）と、その分類、当たらない例外。
+// unclassified は、MATCH_REQ9 の一件: 受けた例外の match（span）と、その分類、当たらない例外。
 type unclassified struct {
 	span       ir.Span
 	classify   string
@@ -363,7 +363,7 @@ func newComputer(ix *index, r *reporter) *computer {
 	return c
 }
 
-// computeAll は WIRE-7 の検出、全呼び出しの Call.Bound、全 op の Signature を順に行う。
+// computeAll は WIRE_REQ7 の検出、全呼び出しの Call.Bound、全 op の Signature を順に行う。
 // Call.Bound を先に埋めるのは、読む状態（R）が bind で埋まる位置の状態を含むため（main/docs/check.md「reads」の 2.2）。
 func (c *computer) computeAll() {
 	c.detectCycles()
@@ -383,7 +383,7 @@ func (c *computer) signature(o *ir.Op, viewer string) ir.Signature {
 }
 
 // detectCycles は配線の呼び出しのグラフの強連結成分を出現順に求め、循環（二つ以上の op、または自分を呼ぶ op）を
-// WIRE-7 にして、その op を葉として扱う印を付ける。
+// WIRE_REQ7 にして、その op を葉として扱う印を付ける。
 func (c *computer) detectCycles() {
 	ix := c.ix
 	index := map[string]int{}
@@ -454,7 +454,7 @@ func (c *computer) detectCycles() {
 	}
 }
 
-// reportCycle は WIRE-7 を出し、循環上の op に葉として扱う印を付ける。位置は循環上で出現順に最初の op、
+// reportCycle は WIRE_REQ7 を出し、循環上の op に葉として扱う印を付ける。位置は循環上で出現順に最初の op、
 // Related に循環上のすべての op。
 func (c *computer) reportCycle(scc []string) {
 	var members []*ir.Op
@@ -487,9 +487,9 @@ func (c *computer) sig(o *ir.Op, viewer string) *sigState {
 }
 
 // leafStep0 は手順 0（葉の op）。E = Declared(O)、F = O が直に持つ効果（デコレータが運ぶ Op.carried.effects。
-// STATE-5 に当たった葉は、節に書いた Op.effects を前に並べる。main/docs/check.md「デコレータが運ぶ reads と effects」）、
+// STATE_REQ5 に当たった葉は、節に書いた Op.effects を前に並べる。main/docs/check.md「デコレータが運ぶ reads と effects」）、
 // rel は Op.throws の relations、succ は kept。
-// 呼び出しが循環している op（WIRE-7）も、節を書いた葉と同じ: F = Op.effects（節に書いたもの）の後ろに、運ばれたもの。
+// 呼び出しが循環している op（WIRE_REQ7）も、節を書いた葉と同じ: F = Op.effects（節に書いたもの）の後ろに、運ばれたもの。
 func (c *computer) leafStep0(o *ir.Op, s *sigState) {
 	for _, x := range declared(o) {
 		s.addE(x)
@@ -520,17 +520,17 @@ func (c *computer) inCases(classify string, cases []string, x string) bool {
 	return hit && contains(cases, name)
 }
 
-// reportUnclassified は MATCH-10（main/docs/check.md「分類」の「例外の分類」）: 受けた例外の match で、try のブロックが投げうる例外に、
+// reportUnclassified は MATCH_REQ9（main/docs/check.md「分類」の「例外の分類」）: 受けた例外の match で、try のブロックが投げうる例外に、
 // 分類のどのケースにも当たらないものがある。app が nil でなければ、デコレータの本体の try で、位置は、その適用。
 func (c *computer) reportUnclassified(info *bodyInfo, o *ir.Op, app *ir.Application) {
 	for _, u := range info.unclassified {
 		data := map[string]any{"unclassified": u.exceptions}
 		if app != nil {
-			c.r.report(diag.Error, "MATCH-10", app.Span, sprintf("@%s の本体の、受けた例外の match で、op %s が投げうる例外 %s が、classify %s のどのケースにも当たらない", shortName(app.Decorator), o.Name, joinNames(u.exceptions), u.classify),
+			c.r.report(diag.Error, "MATCH_REQ9", app.Span, sprintf("@%s の本体の、受けた例外の match で、op %s が投げうる例外 %s が、classify %s のどのケースにも当たらない", shortName(app.Decorator), o.Name, joinNames(u.exceptions), u.classify),
 				[]related{{span: u.span, msg: "受けた例外の match"}}, data)
 			continue
 		}
-		c.r.report(diag.Error, "MATCH-10", u.span, sprintf("try のブロックが投げうる例外 %s が、classify %s のどのケースにも当たらない（ケースに足すか、残りのケース any exception as else を足す）", joinNames(u.exceptions), u.classify), nil, data)
+		c.r.report(diag.Error, "MATCH_REQ9", u.span, sprintf("try のブロックが投げうる例外 %s が、classify %s のどのケースにも当たらない（ケースに足すか、残りのケース any exception as else を足す）", joinNames(u.exceptions), u.classify), nil, data)
 	}
 }
 
@@ -581,7 +581,7 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 			}
 		}
 		if r.caught != "" {
-			// 受けた例外の match の漏れ（MATCH-10）
+			// 受けた例外の match の漏れ（MATCH_REQ9）
 			if cl, ok := ir.As[ir.Classify](c.ix.decls[r.classify]); ok && cl.IsExceptionClass() {
 				if t := r.tryOf(r.caught, info.tries); t >= 0 {
 					var missing []string
@@ -795,7 +795,7 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 }
 
 // effectsWithoutClause は、配線の op O が、effects の節を書かなかったものとして計算した、Sig(O, ns(O)) の F
-// （main/docs/check.md「状態と効果」の EFF-4 の「計算した分」）。メモ（memo、bodies）は、変えない。
+// （main/docs/check.md「状態と効果」の EFF_REQ2 の「計算した分」）。メモ（memo、bodies）は、変えない。
 func (c *computer) effectsWithoutClause(o *ir.Op, ns string) []ir.EffectRef {
 	bare := *o
 	bare.Effects = nil
@@ -976,7 +976,7 @@ func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit
 				c.reportUnclassified(info, o, app)
 			}
 			if viewer != ns {
-				applyThrows(d.OuterThrows) // DEC-10
+				applyThrows(d.OuterThrows) // DEC_REQ10
 			}
 			continue
 		}
@@ -1023,7 +1023,7 @@ func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit
 				}
 			}
 		}
-		// throws の節、次に outer throws の節。DEC-10: outer throws の例外（fn の外で起きる）は、境界の外から見たときだけ
+		// throws の節、次に outer throws の節。DEC_REQ10: outer throws の例外（fn の外で起きる）は、境界の外から見たときだけ
 		applyThrows(d.Throws)
 		if viewer != ns {
 			applyThrows(d.OuterThrows)
@@ -1078,7 +1078,7 @@ func refTargets(v ir.ArgValue) []string {
 }
 
 // decoratorSets は O に付いたデコレータの ∪Catches(dᵢ)、∪Throws(dᵢ, ns(O))（throws の節）、
-// outer throws の節の例外（main/docs/check.md「名前空間」の DOC-1 が使う）。`$param:` は置き換え済み。
+// outer throws の節の例外（main/docs/check.md「名前空間」の DOC_REQ1 が使う）。`$param:` は置き換え済み。
 func (c *computer) decoratorSets(o *ir.Op) (catches, throws, outerThrows []string) {
 	for _, app := range o.Decorators {
 		d, args := c.ix.decorator(app.Decorator)
@@ -1156,7 +1156,7 @@ func (c *computer) returningArms(r row) int {
 
 // readsOf は op が読む状態 R（main/docs/check.md「reads」）。基底の状態の FQN の列で、デコレータが R に足すのは、reads の節が
 // 運ぶものだけ（throws / catches の節は R を変えない）。葉の op は直に読む状態（デコレータが運ぶ Op.carried.reads の、
-// 要素ごとの状態。read の宣言は、その宛先の状態として数える。STATE-5 に当たった葉は、節に書いた Op.reads を前に並べる）。
+// 要素ごとの状態。read の宣言は、その宛先の状態として数える。STATE_REQ5 に当たった葉は、節に書いた Op.reads を前に並べる）。
 // 呼び出しが循環している op も、葉として同じ（Op.reads の要素の状態の後ろに、運ばれた状態）。
 // 配線の op は、本体を行の順に見て集め（名前で書いた状態、bind で埋まる位置の状態、呼んだ read の宛先の状態、
 // 呼んだ op の R）、その後ろに、節に書いた状態（Op.reads）、運ばれた状態を並べる。
@@ -1189,7 +1189,7 @@ func (c *computer) readsOf(o *ir.Op) []string {
 }
 
 // readsWithoutClause は、配線の op O が、reads の節を書かなかったものとして計算した R（main/docs/check.md「状態と効果」の
-// READS-3 の「計算した分」）: 本体が読む状態、本体のあるデコレータが読む状態、運ばれた状態。
+// READS_REQ2 の「計算した分」）: 本体が読む状態、本体のあるデコレータが読む状態、運ばれた状態。
 func (c *computer) readsWithoutClause(o *ir.Op) []string {
 	var out []string
 	add := func(states ...string) {

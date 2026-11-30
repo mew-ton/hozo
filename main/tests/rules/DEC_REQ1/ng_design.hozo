@@ -1,0 +1,21 @@
+// DEC_REQ1: 設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）を、付けられない先に付けた
+namespace a {
+  model Order { id: string; }
+  state orders: list<Order>;
+  classify Size of Order {
+    @prd.actor.human Small;                // ERROR: DEC_REQ1
+    Large;
+  }
+  classify Actor of never { Customer; }
+  classify Requirement of never { PRD_001; }
+  @prd.usecase.of(Actor.Customer)          // ERROR: DEC_REQ1
+  model Cart { id: string; }
+  @prd.business.flow                       // ERROR: DEC_REQ1
+  state carts: list<Cart>;
+  @prd.usecase.of(Actor.Customer)          // ERROR: DEC_REQ1
+  read fn all(): Order[] reads orders;
+  @prd.ref(Requirement.PRD_001)        // ERROR: DEC_REQ1
+  scalar Missing extends string;
+  @prd.actor.bot                           // ERROR: DEC_REQ1
+  fn f();
+}

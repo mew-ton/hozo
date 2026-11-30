@@ -39,13 +39,13 @@ func TestSelfCheck(t *testing.T) {
 	t.Logf("hozoc build --no-emit:\n%s", stdout.String())
 }
 
-// splitUninterpreted は、hozoc の text の出力 stdout から、CFG-26（解釈するトランスパイラがいないデコレータ。main/docs/config.md
+// splitUninterpreted は、hozoc の text の出力 stdout から、CFG_REQ19（解釈するトランスパイラがいないデコレータ。main/docs/config.md
 // 「解釈するトランスパイラ」）の warning の行と、それを数えた要約の行（"0 errors, N warnings"）を除いた残りと、除いた warning の行を返す。
-// warning が CFG-26 だけの出力に使う: ほかの診断の行と、要約の数の食い違いは、残りに残るので、呼ぶ側の比べで、失敗する。
+// warning が CFG_REQ19 だけの出力に使う: ほかの診断の行と、要約の数の食い違いは、残りに残るので、呼ぶ側の比べで、失敗する。
 func splitUninterpreted(stdout string) (rest string, warnings []string) {
 	var kept []string
 	for _, l := range strings.SplitAfter(stdout, "\n") {
-		if strings.Contains(l, ": warning[CFG-26]: @") {
+		if strings.Contains(l, ": warning[CFG_REQ19]: @") {
 			warnings = append(warnings, strings.TrimSuffix(l, "\n"))
 			continue
 		}
@@ -83,17 +83,17 @@ func TestSelfEmitDryRun(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("hozoc build --dry-run の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
 	}
-	// hozoc 自身の仕様の warning は、CFG-26 が二つ: @fs.files（状態 sources と config）。どのトランスパイラも
+	// hozoc 自身の仕様の warning は、CFG_REQ19 が二つ: @fs.files（状態 sources と config）。どのトランスパイラも
 	// 解釈せず、中身は、人が書いている（main/docs/vocab.md「解釈されなくてよいデコレータ」、決定 DESIGN_ADR18）
 	rest, warnings := splitUninterpreted(stdout.String())
 	var marks []string
 	for _, w := range warnings {
-		_, after, _ := strings.Cut(w, "warning[CFG-26]: ")
+		_, after, _ := strings.Cut(w, "warning[CFG_REQ19]: ")
 		mark, _, _ := strings.Cut(after, " ")
 		marks = append(marks, mark)
 	}
 	if got := strings.Join(marks, ","); got != "@fs.files,@fs.files" {
-		t.Errorf("CFG-26 の warning = %v, want [@fs.files @fs.files]", marks)
+		t.Errorf("CFG_REQ19 の warning = %v, want [@fs.files @fs.files]", marks)
 	}
 	var written []string
 	for _, l := range strings.Split(strings.TrimSpace(rest), "\n") {

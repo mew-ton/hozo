@@ -17,7 +17,7 @@ func parseSrc(t *testing.T, src string) (*ast.File, []diag.Diagnostic) {
 	id := fs.Add("t.hozo", []byte(src))
 	file, diags := Parse(fs, id)
 	for _, d := range diags {
-		if (d.Code != "SYNTAX" && d.Code != "LIT-1") || d.Severity != diag.Error || d.Span == nil {
+		if (d.Code != "SYN_REQ3" && d.Code != "LIT_REQ1") || d.Severity != diag.Error || d.Span == nil {
 			t.Errorf("診断の形が違う: %+v", d)
 		}
 	}
@@ -34,7 +34,7 @@ func mustParse(t *testing.T, src string) *ast.File {
 	return file
 }
 
-// mustFail は SYNTAX が一つ以上出て、最初のメッセージに want を含むことを確かめる。
+// mustFail は SYN_REQ3 が一つ以上出て、最初のメッセージに want を含むことを確かめる。
 func mustFail(t *testing.T, src, want string) []diag.Diagnostic {
 	t.Helper()
 	_, diags := parseSrc(t, src)
@@ -311,7 +311,7 @@ func TestModelExtends(t *testing.T) {
 	if o[1].Span.Start != o[1].Decorators[0].Span.Start || o[1].Span.End <= o[1].Name.Span.End {
 		t.Errorf("Override 1 Span = %+v", o[1].Span)
 	}
-	// 本体が空でもよい。extends のない model の Override も構文としては読める（検査 TYPE-10）。
+	// 本体が空でもよい。extends のない model の Override も構文としては読める（検査 TYPE_REQ10）。
 	empty := firstDecl[*ast.ModelDecl](t, "model Admin extends User { }")
 	if empty.Extends == nil || empty.Body == nil || len(empty.Body.Fields) != 0 || len(empty.Body.Overrides) != 0 {
 		t.Errorf("empty = %+v", empty)
@@ -368,7 +368,7 @@ func TestModelIndex(t *testing.T) {
 	if idx.Span.Start != source.Offset(strings.Index(src, "[")) || idx.Span.End != source.Offset(strings.Index(src, ";")+1) {
 		t.Errorf("Index の位置 = %+v", idx.Span)
 	}
-	// キーの型は scalar でも、値の型は、どの型でもよい（検査は、意味の解析: TYPE-11）
+	// キーの型は scalar でも、値の型は、どの型でもよい（検査は、意味の解析: TYPE_REQ11）
 	m = firstDecl[*ast.ModelDecl](t, "/** 在庫 */ @mark model Stock { [sku: type.Sku]: nullable<Count>; }")
 	if idx := m.Body.Index; idx == nil || idx.Name.Name != "sku" || typeString(idx.Key) != "type.Sku" || typeString(idx.Value) != "nullable<Count>" || m.Doc == nil || len(m.Decorators) != 1 {
 		t.Errorf("Index = %+v", m.Body.Index)
@@ -574,7 +574,7 @@ func TestEffect(t *testing.T) {
 	}
 	// なくした書き方（括弧なし）は、今の書き方をメッセージで示す
 	mustFail(t, "effect fn a: effects sessions.post;", "effect fn a の名前の後ろに、引数の括弧が要る（引数がなくても effect fn a(): effects … と書く")
-	// 戻り値（main/docs/grammar.md「関数の宣言」）: 書いたものを、そのまま持つ。void のほかを弾くのは、意味の解析（TYPE-18）
+	// 戻り値（main/docs/grammar.md「関数の宣言」）: 書いたものを、そのまま持つ。void のほかを弾くのは、意味の解析（TYPE_REQ17）
 	if e := firstDecl[*ast.EffectDecl](t, "effect fn a(): effects sessions.post;"); e.Return != nil {
 		t.Errorf("省いた戻り値: Return = %+v", e.Return)
 	}
@@ -808,7 +808,7 @@ func TestClassifySubject(t *testing.T) {
 	if typeStrings(c.Of) != "token" {
 		t.Errorf("Of = %s", typeStrings(c.Of))
 	}
-	// 構文は Type の並びなので、型と状態が混ざっていても読める。弾くのは検査 CLS-3。
+	// 構文は Type の並びなので、型と状態が混ざっていても読める。弾くのは検査 CLS_REQ3。
 	c = firstDecl[*ast.ClassifyDecl](t, "classify X of server.Item[], carts { A; }")
 	if typeStrings(c.Of) != "server.Item[],carts" {
 		t.Errorf("Of = %s", typeStrings(c.Of))
@@ -824,7 +824,7 @@ func TestClassifySubject(t *testing.T) {
 }
 
 // 分類を閉じたときになくした書き方（main/docs/grammar.md「classify」「exception / effect / read」「配線」）: 新しい書き方を
-// メッセージで示して SYNTAX にする。
+// メッセージで示して SYN_REQ3 にする。
 func TestRemovedClassifyForms(t *testing.T) {
 	for _, tt := range []struct{ name, src, want string }{
 		{"default case", "classify A of T { X; default; }", "名前のないケース default は書けない。ケースには名前を付ける"},
@@ -1334,7 +1334,7 @@ fn login(in: LoginInput, n: int): LoginOk
 
 // TestClauseSeparators は節の並び（main/docs/grammar.md「op」）: 区切りは "," で、effects の要素には直に書いた「状態.操作」、
 // reads の要素には read の名前か状態の名前を書ける（どちらかは名前の解決が決めるので、構文木では名前のまま）。
-// なくした書き方 "|" は SYNTAX にするが、"," として読み進めるので、宣言は残る。
+// なくした書き方 "|" は SYN_REQ3 にするが、"," として読み進めるので、宣言は残る。
 func TestClauseSeparators(t *testing.T) {
 	o := firstDecl[*ast.OpDecl](t, "fn f(): effects addUser, users.post, store.users.delete reads userByEmail, users, store.sessions throws A, b.B;")
 	if len(o.Clauses) != 3 {
@@ -1419,7 +1419,7 @@ func TestReadDecl(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { mustFail(t, tt.src, tt.want) })
 	}
-	// 戻り値（main/docs/grammar.md「関数の宣言」）: 書いたものを、そのまま持つ。省いた形、void、never を弾くのは、意味の解析（TYPE-18）
+	// 戻り値（main/docs/grammar.md「関数の宣言」）: 書いたものを、そのまま持つ。省いた形、void、never を弾くのは、意味の解析（TYPE_REQ17）
 	if r := firstDecl[*ast.ReadDecl](t, "read fn r(): reads users;"); r.Return != nil || r.Result != nil {
 		t.Errorf("省いた戻り値: Return = %+v, Result = %+v", r.Return, r.Result)
 	}
@@ -1815,7 +1815,7 @@ func TestMatchOnState(t *testing.T) {
 	if byList.Classifier.Span.End-byList.Classifier.Span.Start != source.Offset(len("list")) {
 		t.Errorf("Classifier Span = %+v", byList.Classifier.Span)
 	}
-	// 構文は対象の有無と by の後ろを別々に読む。組み合わせが合うかは検査 MATCH-7。
+	// 構文は対象の有無と by の後ろを別々に読む。組み合わせが合うかは検査 MATCH_REQ7。
 	o = firstDecl[*ast.OpDecl](t, "fn b() { match (by list) { Empty => f(); HasItems => g(); }; match (carts by Checkout) { A => f(); }; }")
 	if m := o.Body.Stmts[0].(*ast.MatchStmt).Match; m.Subject != nil || !m.Builtin {
 		t.Errorf("match by list = %+v", m)
@@ -1968,7 +1968,7 @@ func TestIdentAndQualifiedName(t *testing.T) {
 	}
 	mustFail(t, "model to {}", "to は予約語")
 	mustFail(t, "scalar A extends a.to;", "to は予約語で、名前には使えない")
-	// 核の型と形の名前は、予約語ではない（main/docs/grammar.md「予約語」）: 宣言の名前としても、構文は通る（断るのは、名前の解決の RES-7）。
+	// 核の型と形の名前は、予約語ではない（main/docs/grammar.md「予約語」）: 宣言の名前としても、構文は通る（断るのは、名前の解決の RES_REQ7）。
 	// 修飾した名前の要素にも書ける（a.string は、名前空間 a の string）
 	if m := firstDecl[*ast.ModelDecl](t, "model string {}"); m.Name.Name != "string" {
 		t.Errorf("model string の名前 = %+v", m.Name)
@@ -2434,7 +2434,7 @@ model N {}
 }
 
 // TestRecoverInsideRecord は、レコードリテラルの中の誤りからの回復: 読みかけのレコードリテラルを閉じてから
-// 次の ";" まで読み飛ばす。レコードの "}" をブロックの終わりと取り違えず、SYNTAX は一つで、後ろの文も宣言も残る。
+// 次の ";" まで読み飛ばす。レコードの "}" をブロックの終わりと取り違えず、SYN_REQ3 は一つで、後ろの文も宣言も残る。
 func TestRecoverInsideRecord(t *testing.T) {
 	src := `fn a(x: X): Y {
   val a = f({ op, state: x.state });
@@ -2732,7 +2732,7 @@ func TestDecoratorTargets(t *testing.T) {
 			t.Errorf("フィールド %d の型 = %q, want %q", i, got, want)
 		}
 	}
-	// 型の位置の void / never と、< のない形の語は、今までどおり、SYNTAX
+	// 型の位置の void / never と、< のない形の語は、今までどおり、SYN_REQ3
 	mustFail(t, "model M { x: void; }", "void は op の戻り値の型にだけ書ける")
 	mustFail(t, "model M { x: never; }", "never は op の戻り値の型と")
 	mustFail(t, "model M { x: list; }", "「<」が必要")
@@ -2776,7 +2776,7 @@ func TestDecoratorFn(t *testing.T) {
 		t.Errorf("核の印の付いた decorator fn = %+v", d)
 	}
 
-	// なくした書き方は、新しい書き方を示して SYNTAX にし、decorator fn として読み進める
+	// なくした書き方は、新しい書き方を示して SYN_REQ3 にし、decorator fn として読み進める
 	for _, tt := range []struct{ src, want string }{
 		{"decorator limited for op throws X prevents effects;", "decorator limited for op … という書き方はなくなった。関数に付けるデコレータは decorator fn limited(…) と書く"},
 		{"decorator limited throws X;", "付ける先を書かない decorator limited … という書き方はなくなった"},

@@ -1,0 +1,14 @@
+// TYPE_REQ7（main/docs/types.md「match の型」の 5.3）: アームがレコードリテラルと none だけの match は、return の式でなければ
+// 当てはめる先が決まらない
+namespace a {
+  model M { id: string; }
+  classify C of M { A; B; }
+  fn use(x: M?): void;
+  fn f(x: M): void {
+    val r = match (x by C) {           // ERROR: TYPE_REQ7
+      A => { id: "a" };
+      B => none;
+    };
+    use(r);
+  }
+}

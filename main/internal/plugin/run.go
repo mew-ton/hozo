@@ -58,8 +58,8 @@ func (e *MalformedOutputError) Unwrap() error { return ErrMalformedOutput }
 
 // ErrorCode は終了コード 2 の応答 { "error": { "code": ..., "message": ... } } の code。
 const (
-	CodeProtocol    = "protocol"    // MAN-2
-	CodeUnsupported = "unsupported" // MAN-5
+	CodeProtocol    = "protocol"    // MAN_REQ1
+	CodeUnsupported = "unsupported" // MAN_REQ4
 )
 
 // PluginError は終了コード 2 で返った { "error": { "code", "message" } }（plugins/language/docs/plugin-protocol.md「起動」）。
@@ -74,13 +74,13 @@ func (e *PluginError) Error() string {
 	return fmt.Sprintf("プラグイン %s: %s: %s", e.Plugin, e.Code, e.Message)
 }
 
-// Diagnostic はこのエラーの診断。code "protocol" は MAN-2、"unsupported" は MAN-5（plugins/language/docs/plugin-protocol.md「診断」）。
+// Diagnostic はこのエラーの診断。code "protocol" は MAN_REQ1、"unsupported" は MAN_REQ4（plugins/language/docs/plugin-protocol.md「診断」）。
 // file はマニフェストのパス（診断の File）。
 func (e *PluginError) Diagnostic(file string) diag.Diagnostic {
-	code := "MAN-5"
+	code := "MAN_REQ4"
 	msg := fmt.Sprintf("プラグイン %s はこの direction かトランスパイラを実装していない: %s", e.Plugin, e.Message)
 	if e.Code == CodeProtocol {
-		code = "MAN-2"
+		code = "MAN_REQ1"
 		msg = fmt.Sprintf("プラグイン %s の protocol が合わない: %s", e.Plugin, e.Message)
 	}
 	return diag.Diagnostic{Severity: diag.Error, Code: code, Message: msg, File: file}

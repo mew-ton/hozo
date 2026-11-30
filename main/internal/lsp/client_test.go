@@ -324,8 +324,8 @@ func loadCorpus(t *testing.T, root string) *project.Project {
 }
 
 // warnFile は corpusWithWarning が足すファイル。corpusWithWarning の写しには、ほかに診断がない（error も warning もない）ので、診断の発行と check との一致を空でない集合で
-// 確かめるために、意図した warning を一つ持たせる: 効果を持たない op の prevents effects（REL-2。main/docs/check.md「throws」）。
-const warnFile = `// main/internal/lsp のテストが足すファイル: 意図した warning（REL-2）を一つ出す
+// 確かめるために、意図した warning を一つ持たせる: 効果を持たない op の prevents effects（REL_REQ2。main/docs/check.md「throws」）。
+const warnFile = `// main/internal/lsp のテストが足すファイル: 意図した warning（REL_REQ2）を一つ出す
 namespace server {
   /** 手が空いている */
   exception Idle;
@@ -364,8 +364,8 @@ func corpusWithWarning(t *testing.T) string {
 	}
 	writeFile(t, filepath.Join(dir, "warn.hozo"), warnFile)
 	// 写しの設定に、コーパスのデコレータを解釈する、と名乗る相乗り marks を足す（マニフェストと、にせものの WASM だけ）。コーパス自身の
-	// 設定（基底 go だけ）では、語彙のデコレータごとに CFG-26（解釈するトランスパイラがいない）が出るので、診断のないファイルを
-	// 持つ写しにするため。CFG-26 を含む、そのままのコーパスは、testCheckAgreement の design が見る
+	// 設定（基底 go だけ）では、語彙のデコレータごとに CFG_REQ19（解釈するトランスパイラがいない）が出るので、診断のないファイルを
+	// 持つ写しにするため。CFG_REQ19 を含む、そのままのコーパスは、testCheckAgreement の design が見る
 	writeFile(t, filepath.Join(dir, "plugins", "marks", hostplugin.ManifestFileName),
 		"name = \"marks\"\nwasm = "+fakeplugin.WasmTOML+"\nprotocol = \""+hostplugin.Protocol+"\"\n\n[[transpiler]]\nname = \"marks\"\nlanguage = \"go\"\nrequires = [\"go\"]\n"+
 			fakeplugin.Interprets(fakeplugin.DesignDecorators...))

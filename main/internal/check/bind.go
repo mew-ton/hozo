@@ -29,7 +29,7 @@ func newBindTable(ix *index) *bindTable {
 
 // positions は Pos(b, O)（main/docs/check.md「bind」1〜4）。bi は Program.binds の添字。
 // 対象の名前空間に合わない、bind を書いた名前空間から呼べない（別の名前空間の、export のない op）、
-// 状態が list（BIND-6）、状態が引けない、のどれかなら空。τ は状態の element。
+// 状態が list（BIND_REQ6）、状態が引けない、のどれかなら空。τ は状態の element。
 func (t *bindTable) positions(bi int, o *ir.Op) []position {
 	key := bindOpKey{bi, o.Name}
 	if pos, ok := t.cache[key]; ok {
@@ -52,14 +52,14 @@ func (t *bindTable) compute(bi int, o *ir.Op) []position {
 		return nil
 	}
 	if ns != b.Namespace && !o.Exported {
-		// 別の名前空間の内部の op には位置を作らない（呼べない op のために BIND-1 / BIND-2 を出さない）
+		// 別の名前空間の内部の op には位置を作らない（呼べない op のために BIND_REQ1 / BIND_REQ2 を出さない）
 		return nil
 	}
 	st := ix.state(b.State)
 	if st == nil || st.Shape == ir.StateList || st.Element == nil {
 		return nil
 	}
-	tau := st.Element // optional にはならない（STATE-3。plugins/language/docs/ir.md「state / exception / effect」）
+	tau := st.Element // optional にはならない（STATE_REQ3。plugins/language/docs/ir.md「state / exception / effect」）
 	var out []position
 	visiting := map[string]bool{}
 	for _, p := range o.Params {
@@ -94,7 +94,7 @@ func (t *bindTable) collect(path []string, typ ir.Type, span ir.Span, tau ir.Typ
 	delete(visiting, m.Name)
 }
 
-// boundOf は名前空間 ns の配線の呼び出し call の Call.bound（main/docs/check.md「bind」の末尾。BIND-3）。
+// boundOf は名前空間 ns の配線の呼び出し call の Call.bound（main/docs/check.md「bind」の末尾。BIND_REQ3）。
 // ns のすべての Bind の Pos(b, callee) から、call が明示している位置を除く。同じ位置は最初の Bind のものだけ。
 // 位置を持つのは op だけで、read と効果の呼び出しの Call.bound は、いつも空。
 func (t *bindTable) boundOf(ns string, call *ir.Call) []ir.BoundPosition {
@@ -144,7 +144,7 @@ func explicitAtom(atom ir.Atom, rest []string) bool {
 	return false
 }
 
-// checkBinds は BIND-1 / BIND-2 / BIND-4 / BIND-5 / BIND-6（main/docs/check.md「bind」）。
+// checkBinds は BIND_REQ1 / BIND_REQ2 / BIND_REQ4 / BIND_REQ5 / BIND_REQ6（main/docs/check.md「bind」）。
 func checkBinds(ix *index, c *computer, r *reporter) {
 	for bi := range ix.p.Binds {
 		checkBind6(ix, bi, r)
@@ -171,15 +171,15 @@ func checkBinds(ix *index, c *computer, r *reporter) {
 	}
 }
 
-// checkBind6 は BIND-6: list の状態を bind に書いた（bind できるのは single と nullable）。位置は Bind。
+// checkBind6 は BIND_REQ6: list の状態を bind に書いた（bind できるのは single と nullable）。位置は Bind。
 func checkBind6(ix *index, bi int, r *reporter) {
 	b := ix.p.Binds[bi]
 	if st := ix.state(b.State); st != nil && st.Shape == ir.StateList {
-		r.errorAt("BIND-6", b.Span, sprintf("bind に list の状態 %s は書けない（bind できるのは single と nullable の状態だけ）", b.State))
+		r.errorAt("BIND_REQ6", b.Span, sprintf("bind に list の状態 %s は書けない（bind できるのは single と nullable の状態だけ）", b.State))
 	}
 }
 
-// checkBind1And2 は BIND-1（位置が二つ以上。Related に各位置）と BIND-2（状態の形が nullable で、位置の型が
+// checkBind1And2 は BIND_REQ1（位置が二つ以上。Related に各位置）と BIND_REQ2（状態の形が nullable で、位置の型が
 // optional でない）。計算「bind」5。位置は Bind。
 func checkBind1And2(ix *index, t *bindTable, bi int, o *ir.Op, r *reporter) {
 	b := ix.p.Binds[bi]
@@ -192,7 +192,7 @@ func checkBind1And2(ix *index, t *bindTable, bi int, o *ir.Op, r *reporter) {
 			rel = append(rel, related{span: p.span, msg: sprintf("位置: %s", joinPath(p.path))})
 			paths = append(paths, joinPath(p.path))
 		}
-		r.report(diag.Error, "BIND-1", b.Span,
+		r.report(diag.Error, "BIND_REQ1", b.Span,
 			sprintf("bind %s は %s の二つ以上の位置に当たる（%s）。意味の違う値には別の型を付ける", b.State, o.Name, joinNames(paths)),
 			rel, nil)
 	case len(pos) == 1:
@@ -202,14 +202,14 @@ func checkBind1And2(ix *index, t *bindTable, bi int, o *ir.Op, r *reporter) {
 		}
 		p := pos[0]
 		if !isOptional(p.typ) {
-			r.report(diag.Error, "BIND-2", b.Span,
+			r.report(diag.Error, "BIND_REQ2", b.Span,
 				sprintf("bind %s は nullable で空になりうるが、%s の位置 %s は省略できない", b.State, o.Name, joinPath(p.path)),
 				[]related{{span: p.span, msg: sprintf("位置: %s", joinPath(p.path))}}, nil)
 		}
 	}
 }
 
-// checkBind5 は BIND-5: 同じ名前空間の二つの Bind が同じ op の同じ位置に当たる。位置は後の Bind。計算「bind」6。
+// checkBind5 は BIND_REQ5: 同じ名前空間の二つの Bind が同じ op の同じ位置に当たる。位置は後の Bind。計算「bind」6。
 func checkBind5(ix *index, t *bindTable, o *ir.Op, r *reporter) {
 	binds := ix.p.Binds
 	for j := range binds {
@@ -228,7 +228,7 @@ func checkBind5(ix *index, t *bindTable, o *ir.Op, r *reporter) {
 			if len(dup) == 0 {
 				continue
 			}
-			r.report(diag.Error, "BIND-5", binds[j].Span,
+			r.report(diag.Error, "BIND_REQ5", binds[j].Span,
 				sprintf("bind %s と bind %s が %s の同じ位置 %s に当たる", binds[j].State, binds[i].State, o.Name, joinNames(dup)),
 				[]related{{span: binds[i].Span, msg: sprintf("もう一方の bind %s", binds[i].State)}}, nil)
 		}
@@ -267,7 +267,7 @@ func (ix *index) calleeParams(throw string, call *ir.Call) (params []ir.OpParam,
 			}
 			takesValue := e.Operation == ir.OpPost || (e.Operation == ir.OpPut && st.Shape != ir.StateList)
 			if st.Shape == ir.StateSingle && e.Operation != ir.OpPut {
-				takesValue = false // STATE-1 で報告済み
+				takesValue = false // STATE_REQ1 で報告済み
 			}
 			if takesValue {
 				params = []ir.OpParam{{Name: ir.DirectEffectParam, Type: st.Element}}
@@ -278,7 +278,7 @@ func (ix *index) calleeParams(throw string, call *ir.Call) (params []ir.OpParam,
 	return nil, "", false
 }
 
-// checkBind4 は BIND-4（main/docs/check.md「必須の入力」）。呼び出し先（op、read、効果、アームの本体の throw）の各引数 p に
+// checkBind4 は BIND_REQ4（main/docs/check.md「必須の入力」）。呼び出し先（op、read、効果、アームの本体の throw）の各引数 p に
 // ついて、optional でなく、args にも Call.bound の [p] にもなければ足りない。レコードリテラルで渡した引数は
 // 「当てはまる」の手続きで必須のフィールドを再帰的に確かめる。位置は呼び出し（throw なら、その throw）。
 // Data.missing に足りないパスの列。
@@ -318,7 +318,7 @@ func checkBind4(ix *index, throw string, call *ir.Call, r *reporter) {
 	for _, m := range missing {
 		names = append(names, joinPath(m))
 	}
-	r.report(diag.Error, "BIND-4", call.Span,
+	r.report(diag.Error, "BIND_REQ4", call.Span,
 		sprintf("%sで必須の入力 %s が明示でも bind でも埋まっていない", what, joinNames(names)),
 		nil, map[string]any{"missing": missing})
 }

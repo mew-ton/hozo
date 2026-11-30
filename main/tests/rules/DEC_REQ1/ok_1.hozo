@@ -1,0 +1,39 @@
+// DEC_REQ1（main/docs/check.md「デコレータ」）: for に書いた対象（省略は op）にだけ付ける。対象 effect は、効果の宣言。対象 read は、
+// read の宣言。対象 exception は、例外の宣言（op が使う三つの単位のどれにも、デコレータを付けられる）
+namespace a {
+  model M { @db.key @db.text id: string; @db.text name: string; }
+  @db.table
+  state s: list<M>;
+  @http.status(404)
+  exception NotFound;
+  @http.status(429)
+  exception Busy(wait: duration);
+  @valid.min(1)
+  scalar PosInt extends int;
+  decorator fn onlyOp();
+  decorator forField for field;
+  decorator forEffect for effect;
+  decorator opOrEffect for op, effect;
+  decorator forRead for read;
+  decorator readOrEffect for read, effect;
+  decorator forAll for exception, effect, read;
+  @onlyOp @opOrEffect
+  fn f(): void;
+  model N { @forField id: string; }
+  @forEffect @opOrEffect @db.insert
+  effect fn add(m: M): effects s.post;
+  @db.update
+  effect fn change(m: M): effects s.put;
+  @readOrEffect @db.delete @forAll
+  effect fn remove(id: string): effects s.delete;
+  @forRead @readOrEffect @db.find @forAll
+  read fn byId(id: string): M? reads s;
+  @db.list @db.where("name", "x") @db.where("id", "y") @db.latest("name")
+  read fn named(): M[] reads s;
+  @forAll
+  exception Marked;
+  @db.transaction
+  fn find(id: string): M? {
+    return byId(id);
+  }
+}

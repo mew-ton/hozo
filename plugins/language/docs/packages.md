@@ -40,7 +40,7 @@ func (v *View) Split() (*Spec, *OutputView)       // View を、出力に依ら�
 func (s *Spec) View(o *OutputView) *View           // 二つを合わせた View（同「まとめた形」の「合わせ方」）。s.Program は、変えない
 func (v *View) InUnit(fqn string) bool             // viewer の名前空間の宣言で、単位の対象か（span.file が View.files にある。main/docs/config.md「in」）
 func (o *Op) DirectReads() []ReadRef               // 葉の op が直に読むもの: Reads の後ろに Carried.Reads（重複は最初の出現に寄せる）。検査を通った仕様では、
-                                                   // 葉の Reads は空（STATE-5）なので、Carried.Reads と同じ（main/docs/check.md「デコレータが運ぶ reads と effects」）
+                                                   // 葉の Reads は空（STATE_REQ5）なので、Carried.Reads と同じ（main/docs/check.md「デコレータが運ぶ reads と effects」）
 func (o *Op) DirectEffects() []EffectRef           // 葉の op が直に持つ効果: Effects の後ろに Carried.Effects（同上）
 func (c Call) CalledOp() string                    // 呼び出し先が op なら、その FQN。read か効果の呼び出しなら ""（plugins/language/docs/ir.md「配線」の Callee）
 func (p *Program) ReadState(r ReadRef) string      // 要素が読む基底の状態の FQN: named なら read の宣言の state、direct ならその state。宣言がなければ ""

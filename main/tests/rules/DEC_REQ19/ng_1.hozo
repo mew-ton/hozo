@@ -1,0 +1,19 @@
+// DEC_REQ19（main/docs/check.md「デコレータ」）: デコレータの本体が、値として読めない引数を使った
+namespace a {
+  state log: list<string>;
+  fn note(text: string);
+  fn count(n: int);
+  decorator fn byState(next: fn, target: any state) {
+    note(target);                          // ERROR: DEC_REQ19
+    next();
+  }
+  decorator fn byUnion(next: fn, value: string | int) {
+    note(value);                           // ERROR: DEC_REQ19
+    next();
+  }
+  decorator fn byRest(next: fn, ...labels: string) {
+    note(labels);                          // ERROR: DEC_REQ19
+    next();
+  }
+  fn f();
+}

@@ -1,0 +1,12 @@
+// STATE_REQ3（main/docs/check.md「状態と効果」）: 当たった状態は、list<T> として残りの検査を続ける
+// （list の状態なので、bind には書けない: BIND_REQ6。post はできる）
+namespace a {
+  scalar Token extends string;
+  state tokens: list<Token?>;          // ERROR: STATE_REQ3
+  bind tokens to a.*;                  // ERROR: BIND_REQ6
+  effect fn add(): effects tokens.post;
+  fn g(t: Token);
+  fn all(): Token[] {
+    return tokens;
+  }
+}

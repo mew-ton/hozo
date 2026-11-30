@@ -1,0 +1,17 @@
+// DEC_REQ13（main/docs/check.md「デコレータ」、main/docs/grammar.md「decorator の宣言」）: 何度も付けられるのは、宣言に @repeatable を持つ
+// デコレータだけ。印は汎用デコレータのものを見る（印のないデコレータの別名を重ねても DEC_REQ13）
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  decorator once(column: string) for read, effect, exception;
+  decorator alias = once("id");
+  @once("a")
+  @once("b")                           // ERROR: DEC_REQ13
+  read fn twice(): M[] reads rows;
+  @alias
+  @alias                               // ERROR: DEC_REQ13
+  effect fn twiceEffect(m: M): effects rows.post;
+  @once("a")
+  @alias                               // ERROR: DEC_REQ13
+  exception Twice;
+}

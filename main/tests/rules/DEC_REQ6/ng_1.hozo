@@ -1,0 +1,6 @@
+// DEC_REQ6（main/docs/check.md「デコレータ」）: 一つの宣言で catches の例外と throws の例外に同じものがある（warning）
+namespace a {
+  exception E;
+  decorator fn d(): catches E recovers throws E; // WARN: DEC_REQ6
+  fn f();
+}

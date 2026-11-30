@@ -1,0 +1,12 @@
+// DEC_REQ7（main/docs/types.md「デコレータの引数」）: ユニオンへの ref の引数に、メンバーでない例外を渡した
+namespace a {
+  exception E;
+  exception F;
+  exception G;
+  union Errors { E; F; }
+  decorator fn onError(error: Errors);
+  @onError(G)                          // ERROR: DEC_REQ7
+  fn ng2(): void;
+  @onError(E | G)                      // ERROR: DEC_REQ7
+  fn ng3(): void;
+}

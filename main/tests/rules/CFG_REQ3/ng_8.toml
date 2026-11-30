@@ -1,0 +1,9 @@
+# 単位の out が絶対パス → CFG_REQ3（その単位は使わない）
+# ERROR: CFG_REQ3
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "/tmp/hozo-gen/a"

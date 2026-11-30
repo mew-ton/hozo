@@ -1,0 +1,6 @@
+// SYN_REQ1: デコレータは宣言の上に書く
+namespace a {
+  @browser.localStorage
+  state s: list<string>;
+  fn f();
+}

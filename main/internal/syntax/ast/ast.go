@@ -427,7 +427,7 @@ type EffectDecl struct {
 	Name       Ident
 	// Params は効果が受け取る値。括弧は必ず書く（引数がなければ空）。
 	Params []*OpParam
-	// Return は書いた戻り値（main/docs/grammar.md「関数の宣言」）。省いていれば nil。効果が返せるのは void だけ（TYPE-18）。
+	// Return は書いた戻り値（main/docs/grammar.md「関数の宣言」）。省いていれば nil。効果が返せるのは void だけ（TYPE_REQ17）。
 	Return *ReturnType
 	// Throws は、この効果が投げる例外（main/docs/grammar.md「exception / effect / read」の EffectThrows）。書いていなければ nil。
 	// 関係の節は書けないので、Relations は、いつも空。
@@ -453,7 +453,7 @@ type ReadDecl struct {
 	Name       Ident
 	// Params は読むときに受け取る値。括弧は必ず書く（引数がなければ空）。
 	Params []*OpParam
-	// Return は書いた戻り値（main/docs/grammar.md「関数の宣言」）。省いていれば nil。read は値を返す（省いた形、void、never は TYPE-18）。
+	// Return は書いた戻り値（main/docs/grammar.md「関数の宣言」）。省いていれば nil。read は値を返す（省いた形、void、never は TYPE_REQ17）。
 	Return *ReturnType
 	// Result は結果の型（Return.Type）。省いた形、void、never なら nil。
 	Result Type

@@ -1,0 +1,9 @@
+# 基底 go の language は "go"、それに相乗りする ts-on-go（plugins/mixed）の language は "ts" → CFG_REQ9
+# ERROR: CFG_REQ9
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go", "ts-on-go"]
+out         = "gen/a"

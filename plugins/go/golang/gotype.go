@@ -26,7 +26,7 @@ const RuntimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 //
 // ref の修飾は imports が決める: 見る側の名前空間 N の型は修飾なし（定義のパッケージでも、入口のパッケージでも。入口は別名を持つ）、
 // 別の名前空間 M の型は、M の型の置き場（main/docs/config.md「型の置き場」）の入口のパッケージを import して、その名前で修飾する。
-// 置き場がなければ、修飾なしの名前を返し、imports.Err がそれを報告する（CFG-22 が通したはずのもの。基底は GO-INTERNAL にする）。
+// 置き場がなければ、修飾なしの名前を返し、imports.Err がそれを報告する（CFG_REQ15 が通したはずのもの。基底は GO-INTERNAL にする）。
 // imports が nil なら import は記録せず、すべての ref を修飾なしの名前にする。nil の型（void）と never は "" を返す。
 func GoType(t ir.Type, imports *Imports) string {
 	switch x := t.(type) {
@@ -225,7 +225,7 @@ func qualify(imports *Imports, pkgPath, pkgName string) string {
 }
 
 // guessNamespace は FQN の名前空間を、先頭が大文字でないセグメントの先頭からの並びとみなす
-// （Program がないときの補い。宣言名は大文字で始まる慣習 NAME-1 に頼る）。
+// （Program がないときの補い。宣言名は大文字で始まる慣習 NAME_REQ1 に頼る）。
 // `server.OrderPage.Ready` → `server`、`server.admin.Report` → `server.admin`、`Db` → ""（空）。
 func guessNamespace(fqn string) string {
 	segs := strings.Split(fqn, ".")

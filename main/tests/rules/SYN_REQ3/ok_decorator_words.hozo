@@ -1,0 +1,57 @@
+// SYN_REQ3（main/docs/grammar.md「識別子」「decorator の宣言」「デコレータの適用」）: 予約語のデコレータ名（宣言、適用、別名の先、@see）、
+// 対象 effect、reads / effects の節、残りの引数
+namespace a {
+  model Row { @text @int id: string; }
+  @table(Row)
+  state rows: list<Row>;
+  state logs: list<Row>;
+  exception Busy;
+
+  // 予約語の名前の宣言（節の頭、核の型と形、宣言の頭）
+  decorator table(element: any model) for state;
+  decorator text for field;
+  decorator int for field;
+  decorator fn list(table: any state, column: string?): reads table;
+  decorator fn effects(...targets: any effect): effects targets;
+  decorator effect(table: any state) for effect;
+  decorator fn op();
+  decorator fn for();
+  // 節は何度でも、どの順でも書ける。prevents / keeps の目的語の effects の後ろに、effects の節
+  decorator fn both(extra: any state?, ...more: any effect):
+    reads logs, extra
+    throws Busy prevents effects effects more, add
+    reads rows;
+  decorator tags(first: string, ...more: string | int) for op, effect;
+  // 別名の先
+  decorator everything = list(rows);
+  decorator nothing = effects();
+
+  @effect(rows) @tags("a")
+  effect fn add(): effects rows.post;
+  @a.effect(logs)
+  effect fn log(): effects logs.post;
+
+  /**
+   * 全部を引く。
+   *
+   * @see list
+   * @see a.effects
+   */
+  @list(rows) @op @for
+  fn all(): Row[];
+  @a.list(rows, "id")
+  fn byId(id: string): Row[];
+  @effects(add, log)
+  fn write(row: Row, entry: Row);
+  @effects
+  fn idle();
+  @effects()
+  fn idle2();
+  @both(logs, log)
+  fn audited(entry: Row): throws Busy;
+  @tags("x", 1, "y")
+  @everything
+  fn tagged(): Row[];
+  @nothing
+  fn idle3();
+}

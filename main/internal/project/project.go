@@ -47,7 +47,7 @@ type Project struct {
 	// Units は解決した単位（Config.Units と同じ順）: 言語、基底、解決できたトランスパイラ、単位の継ぎ目、in に合ったファイル。
 	Units []Unit
 	// Readers は、頼む語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）: 入っているプラグインのうち、[read] の
-	// namespaces のどれかの名前空間のデコレータが、仕様のどこかに付いているもの。名前の辞書順。protocol の合わないもの（MAN-2 を
+	// namespaces のどれかの名前空間のデコレータが、仕様のどこかに付いているもの。名前の辞書順。protocol の合わないもの（MAN_REQ1 を
 	// 報告して、起動しない）も含む。設定なしなら空。
 	Readers []*hostplugin.Plugin
 	// Answers は、プラグインから受け取った答え（main/spec/cli.hozo の check の手順の 4、plugins/language/docs/plugin-protocol.md「起動」）: トランスパイラ一つの、
@@ -87,13 +87,13 @@ type Unit struct {
 	// Language は単位の言語（単位の基底の language。main/docs/config.md「基底と相乗り」）。基底が決まらなければ、解決できた最初の
 	// トランスパイラの language。一つも解決できなければ ""。
 	Language string
-	// Base は単位の基底のトランスパイラの名前（requires に、トランスパイラへの依存がない、ただ一つのトランスパイラ）。決まらなければ（CFG-20。
-	// CFG-14 / CFG-15 のある単位も）""。
+	// Base は単位の基底のトランスパイラの名前（requires に、トランスパイラへの依存がない、ただ一つのトランスパイラ）。決まらなければ（CFG_REQ13。
+	// CFG_REQ7 / CFG_REQ8 のある単位も）""。
 	Base string
 	// Transpilers は transpilers の名前のうち解決できたもの（書いた順）。
 	Transpilers []Transpiler
 	// Seams は単位の継ぎ目（main/docs/config.md「継ぎ目」）: 継ぎ目を持つデコレータの FQN → それをマニフェストの seams で宣言した
-	// 単位のトランスパイラの名前。二つ以上が宣言していれば（CFG-23）、設定の順で最初のもの。なければ空（nil ではない）。
+	// 単位のトランスパイラの名前。二つ以上が宣言していれば（CFG_REQ16）、設定の順で最初のもの。なければ空（nil ではない）。
 	Seams map[string]string
 	// Files は in に合ったユーザーのファイル（Project.Sources の形、辞書順）と、その後に、読み込んだすべての語彙のファイル
 	// （辞書順。main/docs/config.md「in」）。in を省いた単位なら、読み込んだすべてのファイル。
@@ -136,7 +136,7 @@ type Options struct {
 }
 
 // Load は root から hozo.toml を探して（configPath があればそれを読んで）プロジェクトを解析する
-// （main/docs/packages.md「`main/internal/project`」）。hozo.toml がなければ既定の設定で解析し、CFG-* の診断を除く。
+// （main/docs/packages.md「`main/internal/project`」）。hozo.toml がなければ既定の設定で解析し、CFG_REQ* の診断を除く。
 // overlay の内容はディスクの内容より優先し、ディスクにないファイルも足せる。
 // プラグインを探すのは [hozo].plugin_dirs だけ（HOZO_PLUGIN_PATH とホームは LoadWith の Options で渡す）。プラグインは、起動しない
 // （main/spec/cli.hozo の check の手順の 1〜3 だけ。4 を含めるのは LoadWith）。
@@ -201,7 +201,7 @@ func LoadWith(opts Options) *Project {
 			continue
 		}
 		if err := vocab.AddPluginTo(add, pl.Name, pl.Dir, pl.Manifest.Vocabulary); err != nil {
-			diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "MAN-4", Message: err.Error(), File: pl.ManifestPath()})
+			diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "MAN_REQ3", Message: err.Error(), File: pl.ManifestPath()})
 		}
 	}
 	diags = append(diags, p.matchUnitFiles()...)
@@ -213,10 +213,10 @@ func LoadWith(opts Options) *Project {
 	diags = append(diags, checker.Check(p.Sema.Program, p.Config)...)
 	diags = append(diags, p.checkPlugins(checker)...)
 	if !p.NoConfig {
-		// CFG-22（main/docs/config.md「型の置き場」）
+		// CFG_REQ15（main/docs/config.md「型の置き場」）
 		diags = append(diags, checker.CheckHomes(p.Sema.Program, p.Config, p.checkUnits())...)
 	}
-	// 頼む語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）。MAN-2 は、頼むものにだけ
+	// 頼む語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）。MAN_REQ1 は、頼むものにだけ
 	p.Readers = p.readers()
 	for _, pl := range p.Readers {
 		diags = append(diags, pl.Mismatch...)
@@ -264,8 +264,8 @@ func (p *Project) ManifestPath(pl *hostplugin.Plugin) string {
 }
 
 // vocabularyPlugins は、語彙を読むプラグイン（main/docs/vocab.md「読み込み」）: 使うプラグインと、使うトランスパイラが requires に、名前を
-// 書いたプラグイン（プラグインへの依存）のうち、語彙を配るもの（入っているもの。なければ CFG-25 は resolveUnits が返す）と、設定の [hozo].vocabularies に
-// 名前を書いたプラグイン（入っているもの。なければ CFG-27 は resolveUnits が返す）。名前の辞書順で、同じプラグインは一度だけ。
+// 書いたプラグイン（プラグインへの依存）のうち、語彙を配るもの（入っているもの。なければ CFG_REQ18 は resolveUnits が返す）と、設定の [hozo].vocabularies に
+// 名前を書いたプラグイン（入っているもの。なければ CFG_REQ20 は resolveUnits が返す）。名前の辞書順で、同じプラグインは一度だけ。
 func (p *Project) vocabularyPlugins() []*hostplugin.Plugin {
 	out := p.usedPlugins()
 	seen := map[*hostplugin.Plugin]bool{}
@@ -325,18 +325,18 @@ func (p *Project) usedPlugins() []*hostplugin.Plugin {
 
 // resolveUnits は入っているプラグインのマニフェストを探して読み（plugins/language/docs/plugin-protocol.md「探索」）、各単位の transpilers の
 // 名前をトランスパイラに解決して p.Units を作る（main/docs/config.md「単位」「基底と相乗り」「継ぎ目」）。設定なしなら探索しない。
-// 診断は MAN-3 / MAN-4（入っているプラグインのすべて）、MAN-2（使うプラグインだけ）、CFG-14（どのプラグインも提供して
-// いない）、CFG-15（二つ以上のプラグインが提供している。以降は探した順で最初のものを使う）、CFG-16（一つの単位の
-// トランスパイラの language がそろっていない）、CFG-19（requires の名前が単位の transpilers にない）、CFG-20（基底が
-// ちょうど一つでない）、CFG-23（二つ以上のトランスパイラが同じデコレータの継ぎ目を宣言している）、CFG-25（requires の
-// 名前の、トランスパイラも、プラグインも、入っていない）、CFG-28（requires の名前が、トランスパイラと、別のプラグインの両方に当たる）。
+// 診断は MAN_REQ2 / MAN_REQ3（入っているプラグインのすべて）、MAN_REQ1（使うプラグインだけ）、CFG_REQ7（どのプラグインも提供して
+// いない）、CFG_REQ8（二つ以上のプラグインが提供している。以降は探した順で最初のものを使う）、CFG_REQ9（一つの単位の
+// トランスパイラの language がそろっていない）、CFG_REQ12（requires の名前が単位の transpilers にない）、CFG_REQ13（基底が
+// ちょうど一つでない）、CFG_REQ16（二つ以上のトランスパイラが同じデコレータの継ぎ目を宣言している）、CFG_REQ18（requires の
+// 名前の、トランスパイラも、プラグインも、入っていない）、CFG_REQ21（requires の名前が、トランスパイラと、別のプラグインの両方に当たる）。
 func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 	var diags []diag.Diagnostic
 	if p.NoConfig {
 		return nil
 	}
 	p.Plugins, diags = hostplugin.Discover(p.Config, env)
-	// requires の名前を、相手が提供するもので、トランスパイラとプラグインに分ける。当たっている名前は CFG-28
+	// requires の名前を、相手が提供するもので、トランスパイラとプラグインに分ける。当たっている名前は CFG_REQ21
 	clashes := hostplugin.ResolveRequires(p.Plugins)
 	cfgFile := p.Config.Path
 	if cfgFile == "" {
@@ -353,8 +353,8 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 	for i := range p.Config.Units {
 		cu := &p.Config.Units[i]
 		u := Unit{Unit: cu, Seams: map[string]string{}}
-		// certain は、名前がただ一つのプラグインに解決できたトランスパイラ（CFG-14 でも CFG-15 でもない）。
-		// requires と seams を見るのは、これだけ（main/docs/config.md「診断」の CFG-19 / CFG-23）。
+		// certain は、名前がただ一つのプラグインに解決できたトランスパイラ（CFG_REQ7 でも CFG_REQ8 でもない）。
+		// requires と seams を見るのは、これだけ（main/docs/config.md「診断」の CFG_REQ12 / CFG_REQ16）。
 		var certain []Transpiler
 		unresolved := false
 		for _, name := range cu.Transpilers {
@@ -366,18 +366,18 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 			}
 			switch {
 			case len(providers) == 0:
-				// CFG-14
-				errorf("CFG-14", "%sの transpilers の %s を提供するプラグインが入っていない（plugin_dirs、%s、~/.hozo/plugins を探した）",
+				// CFG_REQ7
+				errorf("CFG_REQ7", "%sの transpilers の %s を提供するプラグインが入っていない（plugin_dirs、%s、~/.hozo/plugins を探した）",
 					cu.Label(), name, hostplugin.PluginPathEnv)
 				unresolved = true
 				continue
 			case len(providers) > 1:
-				// CFG-15
+				// CFG_REQ8
 				var where []string
 				for _, pl := range providers {
 					where = append(where, fmt.Sprintf("%s（%s）", pl.Name, p.ManifestPath(pl)))
 				}
-				errorf("CFG-15", "%sの transpilers の %s を、二つ以上のプラグインが提供している: %s", cu.Label(), name, strings.Join(where, "、"))
+				errorf("CFG_REQ8", "%sの transpilers の %s を、二つ以上のプラグインが提供している: %s", cu.Label(), name, strings.Join(where, "、"))
 				unresolved = true
 			}
 			t := Transpiler{Name: name, Plugin: providers[0], Decl: providers[0].Manifest.Transpiler(name)}
@@ -397,11 +397,11 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 				}
 			}
 			if mixed {
-				// CFG-16
-				errorf("CFG-16", "%sのトランスパイラの language がそろっていない: %s", cu.Label(), strings.Join(langs, "、"))
+				// CFG_REQ9
+				errorf("CFG_REQ9", "%sのトランスパイラの language がそろっていない: %s", cu.Label(), strings.Join(langs, "、"))
 			}
 		}
-		// CFG-19: requires の名前が、単位の transpilers にない。足りない名前ごとに一つ（要るトランスパイラを並べる）
+		// CFG_REQ12: requires の名前が、単位の transpilers にない。足りない名前ごとに一つ（要るトランスパイラを並べる）
 		listed := map[string]bool{}
 		for _, name := range cu.Transpilers {
 			listed[name] = true
@@ -420,10 +420,10 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 			}
 		}
 		for _, r := range missing {
-			errorf("CFG-19", "%sの %s は %s を要るが、transpilers にない（依存は、すべて transpilers に書く）",
+			errorf("CFG_REQ12", "%sの %s は %s を要るが、transpilers にない（依存は、すべて transpilers に書く）",
 				cu.Label(), strings.Join(needs[r], "、"), r)
 		}
-		// CFG-28: requires に書いた名前が、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある。単位と名前の組ごとに一つ
+		// CFG_REQ21: requires に書いた名前が、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある。単位と名前の組ごとに一つ
 		var doubled []string
 		doublers := map[string][]string{}
 		for _, t := range certain {
@@ -438,10 +438,10 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 			}
 		}
 		for _, r := range doubled {
-			errorf("CFG-28", "%sの %s が要る %s は、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある（どちらを指すか、決められない。どちらかの名前を変える）",
+			errorf("CFG_REQ21", "%sの %s が要る %s は、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある（どちらを指すか、決められない。どちらかの名前を変える）",
 				cu.Label(), strings.Join(doublers[r], "、"), r)
 		}
-		// CFG-25: requires に書いたプラグインが、入っていない。単位と名前の組ごとに一つ
+		// CFG_REQ18: requires に書いたプラグインが、入っていない。単位と名前の組ごとに一つ
 		var absent []string
 		wants := map[string][]string{}
 		for _, t := range certain {
@@ -458,10 +458,10 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 		for _, name := range absent {
 			// 入っていない相手は、トランスパイラかもしれない（そのときは、単位の基底が決まらない）
 			unresolved = true
-			errorf("CFG-25", "%sの %s は、%s を要るが、その名前のトランスパイラも、プラグインも、入っていない（plugin_dirs、%s、~/.hozo/plugins を探した）",
+			errorf("CFG_REQ18", "%sの %s は、%s を要るが、その名前のトランスパイラも、プラグインも、入っていない（plugin_dirs、%s、~/.hozo/plugins を探した）",
 				cu.Label(), strings.Join(wants[name], "、"), name, hostplugin.PluginPathEnv)
 		}
-		// CFG-20: 基底（requires に、トランスパイラがない）がちょうど一つでない。解決できなかった名前があれば出さない（それが基底かもしれない）
+		// CFG_REQ13: 基底（requires に、トランスパイラがない）がちょうど一つでない。解決できなかった名前があれば出さない（それが基底かもしれない）
 		if !unresolved {
 			var bases []string
 			for _, t := range certain {
@@ -474,13 +474,13 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 				u.Base = bases[0]
 				u.Language = p.transpilerOf(&u, u.Base).Decl.Language
 			case 0:
-				errorf("CFG-20", "%sの transpilers に、基底（マニフェストの requires に、トランスパイラへの依存がないトランスパイラ）が一つもない", cu.Label())
+				errorf("CFG_REQ13", "%sの transpilers に、基底（マニフェストの requires に、トランスパイラへの依存がないトランスパイラ）が一つもない", cu.Label())
 			default:
-				errorf("CFG-20", "%sの transpilers に、基底（マニフェストの requires に、トランスパイラへの依存がないトランスパイラ）が二つ以上ある: %s",
+				errorf("CFG_REQ13", "%sの transpilers に、基底（マニフェストの requires に、トランスパイラへの依存がないトランスパイラ）が二つ以上ある: %s",
 					cu.Label(), strings.Join(bases, "、"))
 			}
 		}
-		// 単位の継ぎ目と CFG-23: 二つ以上のトランスパイラが、同じデコレータを seams に書いている。単位とデコレータの組ごとに一つ
+		// 単位の継ぎ目と CFG_REQ16: 二つ以上のトランスパイラが、同じデコレータを seams に書いている。単位とデコレータの組ごとに一つ
 		var decorators []string
 		declarers := map[string][]string{}
 		for _, t := range certain {
@@ -494,22 +494,22 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 		}
 		for _, fqn := range decorators {
 			if len(declarers[fqn]) > 1 {
-				errorf("CFG-23", "%sの二つ以上のトランスパイラが、デコレータ %s の継ぎ目を宣言している: %s",
+				errorf("CFG_REQ16", "%sの二つ以上のトランスパイラが、デコレータ %s の継ぎ目を宣言している: %s",
 					cu.Label(), fqn, strings.Join(declarers[fqn], "、"))
 			}
 		}
 		p.Units[i] = u
 	}
-	// CFG-27: 設定の vocabularies の名前のプラグインが、入っていない、または、語彙を配らない
+	// CFG_REQ20: 設定の vocabularies の名前のプラグインが、入っていない、または、語彙を配らない
 	for _, name := range p.Config.Hozo.Vocabularies {
 		switch pl := p.pluginNamed(name); {
 		case pl == nil:
-			errorf("CFG-27", "hozo.vocabularies の %s という名前のプラグインが、入っていない", name)
+			errorf("CFG_REQ20", "hozo.vocabularies の %s という名前のプラグインが、入っていない", name)
 		case pl.Manifest == nil || len(pl.Manifest.Vocabulary) == 0:
-			errorf("CFG-27", "hozo.vocabularies の %s は、語彙を配らないプラグイン（マニフェストに vocabulary がない）", name)
+			errorf("CFG_REQ20", "hozo.vocabularies の %s は、語彙を配らないプラグイン（マニフェストに vocabulary がない）", name)
 		}
 	}
-	// MAN-2 は、使うプラグインと、語彙を読むプラグインにだけ
+	// MAN_REQ1 は、使うプラグインと、語彙を読むプラグインにだけ
 	for _, pl := range p.vocabularyPlugins() {
 		diags = append(diags, pl.Mismatch...)
 	}
@@ -528,7 +528,7 @@ func (p *Project) transpilerOf(u *Unit, name string) *Transpiler {
 
 // matchUnitFiles は各単位の in を読み込んだユーザーのファイル（p.Sources）に照らして Files を決める（main/docs/config.md「in」）。
 // in を省いた単位は Sources のすべて。語彙のファイル（"hozo:" のパス）は、in によらず、いつも合ったものとして後ろに足す。
-// in の glob がユーザーのファイルのどれにも合わなければ CFG-18。
+// in の glob がユーザーのファイルのどれにも合わなければ CFG_REQ11。
 func (p *Project) matchUnitFiles() []diag.Diagnostic {
 	var diags []diag.Diagnostic
 	var vocabFiles []string
@@ -550,8 +550,8 @@ func (p *Project) matchUnitFiles() []diag.Diagnostic {
 				}
 			}
 			if len(u.Files) == 0 {
-				// CFG-18
-				diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG-18", File: p.Config.Path,
+				// CFG_REQ11
+				diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ11", File: p.Config.Path,
 					Message: fmt.Sprintf("%sの in %s が、読み込んだファイルのどれにも合わない", u.Label(), quoteList(u.In))})
 				continue // 何にも合わない単位は、語彙の名前空間も出力しない
 			}
@@ -584,13 +584,13 @@ func (p *Project) readSources(overlay map[string][]byte) ([]sourceFile, []diag.D
 	patterns := p.Config.Hozo.Sources
 	paths, err := collectSources(p.Root, patterns, ex)
 	if err != nil {
-		diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "IO", Message: fmt.Sprintf("ソースを探せない: %v", err)})
+		diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "IO_REQ1", Message: fmt.Sprintf("ソースを探せない: %v", err)})
 	}
 	byPath := map[string][]byte{}
 	for _, rel := range paths {
 		content, err := os.ReadFile(filepath.Join(p.Root, filepath.FromSlash(rel)))
 		if err != nil {
-			diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "IO", Message: fmt.Sprintf("読めない: %v", err), File: rel})
+			diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "IO_REQ1", Message: fmt.Sprintf("読めない: %v", err), File: rel})
 			continue
 		}
 		byPath[rel] = content
@@ -638,9 +638,9 @@ func (p *Project) relPath(path string) string {
 	return config.CleanRel(path)
 }
 
-// checkPlugins は CFG-6（unsupported のデコレータ）と CFG-26（解釈されないデコレータ）: 各単位について、その単位が出力する
-// 名前空間の、単位の対象の宣言に付いたデコレータを、単位のトランスパイラのマニフェストの unsupported（CFG-6）と、設定の
-// すべての単位のトランスパイラの interprets と seams（CFG-26。main/docs/config.md「解釈するトランスパイラ」）に照らす。
+// checkPlugins は CFG_REQ2（unsupported のデコレータ）と CFG_REQ19（解釈されないデコレータ）: 各単位について、その単位が出力する
+// 名前空間の、単位の対象の宣言に付いたデコレータを、単位のトランスパイラのマニフェストの unsupported（CFG_REQ2）と、設定の
+// すべての単位のトランスパイラの interprets と seams（CFG_REQ19。main/docs/config.md「解釈するトランスパイラ」）に照らす。
 // 同じ位置の同じ診断は一度だけ。
 func (p *Project) checkPlugins(checker check.Checker) []diag.Diagnostic {
 	var diags []diag.Diagnostic
@@ -729,7 +729,7 @@ type jobOutput struct {
 
 // pluginJobs は、起動するプラグインと、それぞれが受け持つ出力（plugins/language/docs/plugin-protocol.md「起動」）。プラグインの並びは、最初に
 // 現れた順（単位の設定の順、名前空間の IR の順、transpilers に書いた順）。出力の並びは、単位の設定の順、名前空間の IR の順で、
-// 頼むトランスパイラは、その単位の transpilers のうち、そのプラグインのもの（書いた順）。protocol の合わないプラグイン（MAN-2）は、
+// 頼むトランスパイラは、その単位の transpilers のうち、そのプラグインのもの（書いた順）。protocol の合わないプラグイン（MAN_REQ1）は、
 // 入れない。受け持つ出力のないプラグインも、入らない。
 func (p *Project) pluginJobs() []*pluginJob {
 	var jobs []*pluginJob
@@ -858,8 +858,8 @@ func (p *Project) Spec() *ir.Spec {
 }
 
 // runReaders は、頼む語彙のプラグイン（p.Readers のうち、protocol の合うもの）ごとに一回、direction "read" を送り、その診断を返す
-// （plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「read」）。errors は error の診断、warnings は warning の診断（code がなければ、コードは PLUGIN で、メッセージの先頭に、
-// プラグインの名前）。code "protocol" / "unsupported" の応答は MAN-2 / MAN-5 の診断。hozo.compiler.Crashed / hozo.compiler.MalformedOutput なら、
+// （plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「read」）。errors は error の診断、warnings は warning の診断（code がなければ、コードは PLG_REQ4 で、メッセージの先頭に、
+// プラグインの名前）。code "protocol" / "unsupported" の応答は MAN_REQ1 / MAN_REQ4 の診断。hozo.compiler.Crashed / hozo.compiler.MalformedOutput なら、
 // そこで止めて、その誤りを返す。add は、同じ診断を、一度だけ足す口（emit の診断と、共有する）。
 func (p *Project) runReaders(opts Options, runner hostplugin.Runner, add func(diag.Diagnostic)) error {
 	var spec *ir.Spec
@@ -897,9 +897,9 @@ func (p *Project) runReaders(opts Options, runner hostplugin.Runner, add func(di
 // runPlugins は、はじめに、語彙のプラグインに direction "read" を送り（runReaders）、その応答に error がなければ、
 // 使うプラグインごとに一回、direction "emit" を送り、返った答えを p.Answers に置いて、その診断を返す
 // （main/spec/cli.hozo の check の手順の 4、plugins/language/docs/plugin-protocol.md「起動」「emit」）。一つの要求に、仕様を一度と、そのプラグインが受け持つ
-// 出力を並べる。errors は error の診断、warnings は warning の診断（コードは、warning の code。なければ PLUGIN）。重さ、code、位置、メッセージが、すべて同じ診断は、最初の
+// 出力を並べる。errors は error の診断、warnings は warning の診断（コードは、warning の code。なければ PLG_REQ4）。重さ、code、位置、メッセージが、すべて同じ診断は、最初の
 // 一つだけを残す（同じ名前空間を、二つの単位が出力しているとき）。
-// code "protocol" / "unsupported" の応答は MAN-2 / MAN-5 の診断（そのプラグインの答えは、ない）。hozo.compiler.Crashed /
+// code "protocol" / "unsupported" の応答は MAN_REQ1 / MAN_REQ4 の診断（そのプラグインの答えは、ない）。hozo.compiler.Crashed /
 // hozo.compiler.MalformedOutput なら、そこで止めて、その誤りを返す。応答の outputs と results の数が、要求と合わないのも、
 // hozo.compiler.MalformedOutput。
 func (p *Project) runPlugins(opts Options) ([]diag.Diagnostic, error) {
@@ -1014,9 +1014,9 @@ func (p *Project) PluginDiagnostic(plugin string, d protocol.Diagnostic) diag.Di
 
 // PluginWarning はトランスパイラの warning（plugins/language/docs/plugin-protocol.md「emit」の warnings）を診断にする。
 // warning が code を持てば、それがコードで、メッセージは、そのまま（errors と同じく、名前を付けない）。持たなければ（省いた、空の文字列）、
-// コードは PLUGIN で、メッセージの先頭にトランスパイラの名前（同「emit」の warnings の表、決定 LANG_ADR110）。
+// コードは PLG_REQ4 で、メッセージの先頭にトランスパイラの名前（同「emit」の warnings の表、決定 LANG_ADR110）。
 func (p *Project) PluginWarning(transpiler string, w protocol.Warning) diag.Diagnostic {
-	out := diag.Diagnostic{Severity: diag.Warning, Code: "PLUGIN", Message: transpiler + ": " + w.Message}
+	out := diag.Diagnostic{Severity: diag.Warning, Code: "PLG_REQ4", Message: transpiler + ": " + w.Message}
 	if code := ir.Val(w.Code); code != "" {
 		out.Code, out.Message = code, w.Message
 	}
@@ -1081,11 +1081,11 @@ func splitFileLineCol(s string) (file string, line, col int, ok bool) {
 	return s[:j], line, col, true
 }
 
-// finish は診断の File をルートからの相対パスにし、設定なしなら CFG-* を除き、並べ替える。
+// finish は診断の File をルートからの相対パスにし、設定なしなら CFG_REQ* を除き、並べ替える。
 func (p *Project) finish(diags []diag.Diagnostic) []diag.Diagnostic {
 	out := make([]diag.Diagnostic, 0, len(diags))
 	for _, d := range diags {
-		if p.NoConfig && strings.HasPrefix(d.Code, "CFG-") {
+		if p.NoConfig && strings.HasPrefix(d.Code, "CFG_REQ") {
 			continue
 		}
 		if d.Span == nil && d.File != "" && !vocab.IsVocab(d.File) {

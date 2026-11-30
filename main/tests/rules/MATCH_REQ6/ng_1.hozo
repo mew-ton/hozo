@@ -1,0 +1,17 @@
+// MATCH_REQ6（main/docs/check.md「classify / match」）: subject の型が Classify.subject に渡せない。internal/sema/testdata/rules/MATCH_REQ6.hozo から
+namespace a {
+  model M { id: string; }
+  model N { name: string; }
+  classify C of M { A; }
+  fn use(n: N): void;
+  fn f(n: N): void {
+    match (n by C) {                     // ERROR: MATCH_REQ6
+      A => use(n);
+    };
+  }
+  fn g(s: string): void {
+    match (s by C) {                     // ERROR: MATCH_REQ6
+      A => none;
+    };
+  }
+}

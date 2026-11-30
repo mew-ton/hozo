@@ -1,0 +1,10 @@
+// RES_REQ1（main/docs/resolve.md「診断」）: 別の名前空間の宣言は修飾しなければ見つからない（NS_REQ1）。知らない名前空間
+namespace a {
+  model User { id: string; }
+  fn ok(u: User): User;
+}
+namespace b {
+  fn j(u: User): a.User;               // ERROR: RES_REQ1
+  fn m(): a.Nothing;                   // ERROR: RES_REQ1
+  fn n(): c.User;                      // ERROR: RES_REQ1
+}

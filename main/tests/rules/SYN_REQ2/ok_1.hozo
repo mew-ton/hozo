@@ -1,0 +1,7 @@
+// SYN_REQ2: DocComment → デコレータ → 宣言の順
+namespace a {
+  /** 状態 */
+  @browser.localStorage
+  state s: list<string>;
+  fn f();
+}

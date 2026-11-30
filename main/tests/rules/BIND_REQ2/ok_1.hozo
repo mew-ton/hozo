@@ -1,0 +1,9 @@
+// BIND_REQ2（main/docs/check.md「bind」）: nullable の状態は省略できる位置（Token?）に埋める
+namespace a {
+  scalar Token extends string;
+  state token: nullable<Token>;
+  bind token to a.*;
+  model In { token: Token?; }
+  fn g(in: In);
+  fn h(t: Token?);
+}

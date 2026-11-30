@@ -71,7 +71,7 @@ func TestExampleLogout(t *testing.T) {
 		t.Errorf("logout succ(removeToken) = %s, want kept", got)
 	}
 
-	// server から見た server.logout は http の例外を投げない（DEC-10）
+	// server から見た server.logout は http の例外を投げない（DEC_REQ10）
 	sl := sigOf(t, p, "server.logout")
 	wantStrings(t, "server.logout.E", sl.Exceptions, nil)
 	if got := succOf(t, sl, "server.deleteSession"); got != ir.Kept {
@@ -110,7 +110,7 @@ func TestExampleLogout(t *testing.T) {
 
 // TestExamplePlaceOrder は §7.3 の placeOrder。設計書の原文は葉の op に
 // `effects createOrder | notifyUser throws NotificationFailed keeps createOrder prevents notifyUser` と書くが、
-// 葉の op は effects の節を書けず（STATE-5。main/docs/check.md「葉の op」）、prevents / keeps の目的語は effects だけ（決定 MAIN_ADR304）
+// 葉の op は effects の節を書けず（STATE_REQ5。main/docs/check.md「葉の op」）、prevents / keeps の目的語は effects だけ（決定 MAIN_ADR304）
 // なので、効果ごとの葉の op を配線でつなぐ。例外ごとの効果の状態は本体から計算され、原文が書いていた関係と同じになる。
 func TestExamplePlaceOrder(t *testing.T) {
 	base := func() []ir.Decl {
@@ -154,7 +154,7 @@ func TestExamplePlaceOrder(t *testing.T) {
 	if got := succOf(t, sig2, "server.createOrder"); got != ir.Kept {
 		t.Errorf("wired succ(createOrder) = %s, want kept", got)
 	}
-	// 関係は計算されるので書かない。書けば目的語はすべての効果で、kept と prevented が混ざるこの op ではどちらも食い違う（REL-4）
-	wantCodes(t, Check(wired(throws([]string{"server.NotificationFailed"}, prevents())), cfgFor("server")), "REL-4")
-	wantCodes(t, Check(wired(throws([]string{"server.NotificationFailed"}, keeps())), cfgFor("server")), "REL-4")
+	// 関係は計算されるので書かない。書けば目的語はすべての効果で、kept と prevented が混ざるこの op ではどちらも食い違う（REL_REQ3）
+	wantCodes(t, Check(wired(throws([]string{"server.NotificationFailed"}, prevents())), cfgFor("server")), "REL_REQ3")
+	wantCodes(t, Check(wired(throws([]string{"server.NotificationFailed"}, keeps())), cfgFor("server")), "REL_REQ3")
 }

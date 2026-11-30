@@ -37,10 +37,10 @@ type LanguageMismatch = types.LanguageMismatch
 // OutputConflict: 複数の出どころが同じファイルに書こうとした
 type OutputConflict = types.OutputConflict
 
-// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS-1）
+// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS_REQ1）
 type TestsNotRun = types.TestsNotRun
 
-// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS-2、TESTS-3）
+// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS_REQ2、TESTS_REQ3）
 type CoverageUnusable = types.CoverageUnusable
 
 // UnknownNamespace: 書き出す名前空間として指定されたものも、その子孫も、どの単位の対象でもない。build の引数の書き間違いを、何も書かずに成功したことにしない
@@ -57,7 +57,7 @@ type MalformedOutput = types.MalformedOutput
 type CheckResult = types.CheckResult
 
 // BuildResult は検査と書き出しのユースケース（verify、preview、write）の結果。検査だけ（verify）なら、written も removed も空。
-// 三つのユースケースの結果を同じ型にするのは、build の match のアームの型が、そろっていなければならないため（TYPE-8）
+// 三つのユースケースの結果を同じ型にするのは、build の match のアームの型が、そろっていなければならないため（TYPE_REQ8）
 type BuildResult = types.BuildResult
 
 // TestsResult は突き合わせの結果

@@ -1,0 +1,23 @@
+// TYPE_REQ4 / TYPE_REQ3（main/docs/types.md「互換」の 15 と「渡せないもの」）: unknown の値は、unknown の位置にだけ渡せる
+namespace a {
+  model Item { name: string; }
+  fn raw(): unknown;
+  fn maybe(): string?;
+  fn rawList(): unknown[];
+  fn takeText(text: string): void;
+  fn takeItem(item: Item): void;
+  fn takeTexts(texts: string[]): void;
+  fn keep(value: unknown): void;
+
+  fn pass(): string {
+    val r = raw();
+    val list = rawList();
+    val m = maybe();
+    takeText(r);                       // ERROR: TYPE_REQ4
+    takeItem(r);                       // ERROR: TYPE_REQ4
+    takeTexts(list);                   // ERROR: TYPE_REQ4
+    keep(m);                           // ERROR: TYPE_REQ4
+    keep({ name: "a" });               // ERROR: TYPE_REQ4
+    return r;                          // ERROR: TYPE_REQ3
+  }
+}

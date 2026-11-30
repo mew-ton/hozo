@@ -1,0 +1,9 @@
+// CFG_REQ2（main/docs/config.md「診断」）: フィールドに付いたデコレータも対象
+namespace a {
+  decorator legacy for field, op;
+  model M {
+    @legacy                            // WARN: CFG_REQ2, CFG_REQ19
+    id: string;
+  }
+  fn f(): M;
+}

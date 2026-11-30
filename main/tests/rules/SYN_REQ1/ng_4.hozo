@@ -1,0 +1,13 @@
+// SYN_REQ1（main/docs/grammar.md「ファイルと宣言」「決めたこと」。文法で閉じる）: namespace にデコレータは付けられない。
+// `for namespace` という対象もない。入れ子の namespace でも同じ
+namespace marks {
+  decorator context(name: string) for namespace;   // ERROR: SYN_REQ3
+  decorator mark for model;
+}
+namespace a {
+  @marks.mark                          // ERROR: SYN_REQ3
+  namespace sub {
+    fn f();
+  }
+  fn g();
+}

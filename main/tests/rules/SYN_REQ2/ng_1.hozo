@@ -1,0 +1,7 @@
+// SYN_REQ2（spec/diagnostics/rule.hozo。文法で閉じる）: ドキュメンテーションコメントはデコレータより上
+namespace a {
+  @browser.localStorage
+  /** 状態 */                          // ERROR: SYN_REQ3
+  state s: list<string>;
+  fn f();
+}

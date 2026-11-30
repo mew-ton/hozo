@@ -77,7 +77,7 @@ namespace api {
   @db.where("kind", "web")
   read fn sessionsOf(userId: UserId): Session[] reads sessions;
 
-  // main/docs/check.md「計算」手順 i の outer throws（DEC-10）: fn の外で起きる例外は、境界の外（web）から見たときだけ Sig に入る
+  // main/docs/check.md「計算」手順 i の outer throws（DEC_REQ10）: fn の外で起きる例外は、境界の外（web）から見たときだけ Sig に入る
   /** ネットワーク越しに呼ぶ */
   @entry
   decorator fn remote(): outer throws Timeout;
@@ -91,7 +91,7 @@ namespace api {
    *
    * @param in 認証と識別子
    * @throws NotFound 識別子のユーザーがいない
-   * @throws Timeout 応答が返らない（external の例外も @throws に書ける。main/docs/check.md DOC-1）
+   * @throws Timeout 応答が返らない（external の例外も @throws に書ける。main/docs/check.md DOC_REQ1）
    * @see PublicUser
    */
   @remote
@@ -107,7 +107,7 @@ namespace api {
   fn verify(id: UserId): throws ClientError;
 
   // main/docs/check.md「配線からの呼び出し」: 効果の呼び出し。main/docs/check.md「計算」手順 0（配線）: 上の行の issue が Invalid を
-  // 投げるとき、下の行の createSession は prevented（書いた relations は計算と照合する。REL-4）
+  // 投げるとき、下の行の createSession は prevented（書いた relations は計算と照合する。REL_REQ3）
   @remote
   export fn login(in: LoginInput): Session
     effects createSession
@@ -282,7 +282,7 @@ namespace api {
     rotate(id, name);
     return findByName(name);
   }
-  // 節を書いた配線は、運ばれたものを、書いても、書かなくてもよい（ここでは、書いている）。運ばれた効果の rel は、葉と同じに、書いた prevents から決まる（REL-4 は
+  // 節を書いた配線は、運ばれたものを、書いても、書かなくてもよい（ここでは、書いている）。運ばれた効果の rel は、葉と同じに、書いた prevents から決まる（REL_REQ3 は
   // 食い違わない）
   @find(motd)
   @effects(touchUser, renameUser)

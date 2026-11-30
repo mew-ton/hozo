@@ -1,8 +1,0 @@
-// TYPE-6: レコードリテラルに同じフィールドが二度（main/docs/types.md「診断」）
-namespace a {
-  model In { id: string; }
-  fn take(in: In): void;
-  fn f(): void {
-    take({ id: "x", id: "y" });        // ERROR: TYPE-6
-  }
-}

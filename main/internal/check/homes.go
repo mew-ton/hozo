@@ -8,14 +8,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// CheckHomes は CFG-22（main/docs/config.md「型の置き場」「診断」）。CheckHomes（メソッド）の零値の Checker での呼び出し。
+// CheckHomes は CFG_REQ15（main/docs/config.md「型の置き場」「診断」）。CheckHomes（メソッド）の零値の Checker での呼び出し。
 func CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []diag.Diagnostic {
 	return Checker{}.CheckHomes(p, cfg, units)
 }
 
-// CheckHomes は CFG-22（main/docs/config.md「型の置き場」）: 出力 (U, N) が使う宣言の名前空間 M が、U の基底の出力を持たない
+// CheckHomes は CFG_REQ15（main/docs/config.md「型の置き場」）: 出力 (U, N) が使う宣言の名前空間 M が、U の基底の出力を持たない
 // （基底が U と同じ単位のどれも M を出力しない）。単位と、足りない名前空間の組ごとに一つ。基底の決まらない単位
-// （Base が ""。CFG-20）では出さない。units は cfg.Units と同じ順で、Program は計算（Compute）が済んでいること
+// （Base が ""。CFG_REQ13）では出さない。units は cfg.Units と同じ順で、Program は計算（Compute）が済んでいること
 // （Op.Signature.Exceptions を見る）。位置は持たない（hozo.toml）。
 func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []diag.Diagnostic {
 	if p == nil || cfg == nil {
@@ -53,7 +53,7 @@ func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []d
 					continue
 				}
 				reported[use.namespace] = true
-				diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG-22", File: file,
+				diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ15", File: file,
 					Message: fmt.Sprintf("%d 番目の [[emit]]（namespace = %q）は %s を使うが、%s を出力する %s の単位がない。"+
 						"[[emit]] namespace = %q、transpilers = [%q] の単位を足す",
 						u.Index, u.Namespace, use.decl, displayNamespace(use.namespace), units[i].Base, use.namespace, units[i].Base)})

@@ -12,7 +12,7 @@ import (
 type Unit struct {
 	// Language は単位の言語（単位の基底の language。マニフェストから）。
 	Language string
-	// Base は単位の基底のトランスパイラの名前（マニフェストから）。基底が決まらない単位（CFG-20）では ""。
+	// Base は単位の基底のトランスパイラの名前（マニフェストから）。基底が決まらない単位（CFG_REQ13）では ""。
 	Base string
 	// Seams は単位の継ぎ目: 継ぎ目を持つデコレータの FQN → それを宣言した単位のトランスパイラの名前（マニフェストの seams から）。
 	Seams map[string]string

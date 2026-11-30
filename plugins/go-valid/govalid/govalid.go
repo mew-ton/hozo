@@ -165,7 +165,7 @@ const Transpiler = "go-valid"
 
 // Unlisted は、view の単位から見た、名前空間 namespace の型の置き場（main/docs/config.md「型の置き場」）の単位が、transpilers に
 // go-valid を並べていなければ、その単位が何番目の [[emit]] か（1 始まり）と true を返す。並べていれば、または置き場がなければ
-// （CFG-22 が通したはずのもの）、0 と false。
+// （CFG_REQ15 が通したはずのもの）、0 と false。
 //
 // Validate は、型の定義のパッケージにしか書けないので、別の名前空間の型の Validate を呼ぶコードは、その型の置き場の単位が go-valid を
 // 並べているときにだけコンパイルできる。呼ぶ側（go-valid の GOVALID_REQ7、go-http の GOHTTP_REQ12、go-cli の GOCLI_REQ14）は、これが true なら

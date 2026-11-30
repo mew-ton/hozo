@@ -26,7 +26,7 @@ type armInfo struct {
 	reads []string
 }
 
-// checkDisjoint は DISJ-1〜DISJ-3（main/docs/check.md「disjoint」の「検査」）。同じ disjoint の、別々のアームのすべての組と、
+// checkDisjoint は DISJ_REQ1〜DISJ_REQ3（main/docs/check.md「disjoint」の「検査」）。同じ disjoint の、別々のアームのすべての組と、
 // disjoint for のブロック（回どうしを、アームと見る）を確かめる。位置は、disjoint の文。当たった二つの呼び出しを Related に示す。
 func checkDisjoint(ix *index, c *computer, r *reporter) {
 	for _, o := range ix.ops {
@@ -133,21 +133,21 @@ func (ix *index) effectWrites(e ir.EffectRef) []string {
 }
 
 // checkArmPair は、アーム a、b（a ≠ b）の組を確かめる。loopVar が空でなければ、disjoint for のブロック（a と b は同じもの）で、
-// loopVar は、その for の変数。first は、対称な規則（DISJ-3）を、組ごとに一度だけ報告するための印。
+// loopVar は、その for の変数。first は、対称な規則（DISJ_REQ3）を、組ごとに一度だけ報告するための印。
 func (c *computer) checkArmPair(a, b *armInfo, first bool, at ir.Span, loopVar string, r *reporter) {
-	// DISJ-1: E(a) が空でなく、F(b) が空でない
+	// DISJ_REQ1: E(a) が空でなく、F(b) が空でない
 	if len(a.throwing) > 0 && len(b.effectful) > 0 {
 		x, e := a.throwing[0], b.effectful[0]
 		msg := "disjoint に、例外を出しうるアームと、効果を持つ、別のアームがある（順を入れ替えると、例外のときに、起きている効果が変わる。直列に書く）"
 		if loopVar != "" {
 			msg = "disjoint for のブロックが、例外を出しうるのに、効果を持つ（回の順を入れ替えると、例外のときに、起きている効果が変わる。disjoint を外して、直列の for にする）"
 		}
-		r.report(diag.Error, "DISJ-1", at, msg, []related{
+		r.report(diag.Error, "DISJ_REQ1", at, msg, []related{
 			{span: x.ref.call.Span, msg: sprintf("例外を出しうる: %s", strings.Join(x.sig.E, ", "))},
 			{span: e.ref.call.Span, msg: sprintf("効果を持つ: %s", joinEffects(e.sig.F))},
 		}, nil)
 	}
-	// DISJ-2: W(a) と R(b) に、同じ状態がある
+	// DISJ_REQ2: W(a) と R(b) に、同じ状態がある
 	for _, state := range a.states {
 		if !contains(b.reads, state) {
 			continue
@@ -156,11 +156,11 @@ func (c *computer) checkArmPair(a, b *armInfo, first bool, at ir.Span, loopVar s
 		if loopVar != "" {
 			msg = sprintf("disjoint for のブロックが、効果で書く状態 %s を、読んでいる（回の順を入れ替えると、読む値が変わる。disjoint を外して、直列の for にする）", state)
 		}
-		r.report(diag.Error, "DISJ-2", at, msg, []related{
+		r.report(diag.Error, "DISJ_REQ2", at, msg, []related{
 			{span: a.writes[state][0].ref.call.Span, msg: sprintf("%s に書く", state)},
 		}, nil)
 	}
-	// DISJ-3: W(a) と W(b) に、同じ状態 s があり、行で見て、通らない
+	// DISJ_REQ3: W(a) と W(b) に、同じ状態 s があり、行で見て、通らない
 	if !first {
 		return
 	}
@@ -173,7 +173,7 @@ func (c *computer) checkArmPair(a, b *armInfo, first bool, at ir.Span, loopVar s
 			if loopVar != "" {
 				msg = sprintf("disjoint for のブロックが、状態 %s に、効果を持つ: %s（回どうしが、同じ行に書きうる。disjoint を外して、直列の for にする）", state, reason)
 			}
-			r.report(diag.Error, "DISJ-3", at, msg, []related{{span: at2, msg: sprintf("%s に書く", state)}}, nil)
+			r.report(diag.Error, "DISJ_REQ3", at, msg, []related{{span: at2, msg: sprintf("%s に書く", state)}}, nil)
 		}
 	}
 }

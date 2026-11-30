@@ -1,0 +1,10 @@
+// UNION_REQ1（main/docs/check.md「名前空間」）: アーム（A: T）と参照（X;）が混ざる。internal/sema/testdata/rules/UNION_REQ1.hozo から
+namespace a {
+  model M { id: string; }
+  exception E;
+  union Mixed {                        // ERROR: UNION_REQ1
+    Ready: M;
+    E;
+  }
+  fn f(): M;
+}

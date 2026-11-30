@@ -30,7 +30,7 @@ type Requirements interface {
 	// Project は、要求 hozo.lsp.server.Requirement.Project: プロジェクト。
 	//
 	// - ワークスペースのディレクトリから親へ向かって `hozo.toml` を探す（`--config` があればそれ）。見つかったディレクトリがルート。
-	// - 見つからなければ、ワークスペースのディレクトリをルートにし、設定なしで動く: `sources` は既定、設定に関わる検査（CFG-*）は行わない。各ファイルの先頭（1 行 1 列）に warning LSP-1 を出す（Requirement.Diagnostics）。
+	// - 見つからなければ、ワークスペースのディレクトリをルートにし、設定なしで動く: `sources` は既定、設定に関わる検査（CFG-*）は行わない。各ファイルの先頭（1 行 1 列）に warning LSP_REQ1 を出す（Requirement.Diagnostics）。
 	// - 解析の単位はプロジェクト全体。`main/internal/project.LoadWith`（`main/docs/packages.md`「`main/internal/project`」）を呼び直す。`Overlay` は開いている文書の最新の内容（保存していなくても）で、ディスクより優先する。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH` とホーム。`plugins/language/docs/plugin-protocol.md`「探索」）は、`hozoc lsp` の入力から渡されたもの（`main/spec/cli.hozo` の `LspInput`、`main/internal/app`（パッケージ `app` の説明））。
 	// - `didOpen` / `didChange` / `didClose` / `didSave`、および `hozo.toml` の変更（`workspace/didChangeWatchedFiles` を、どのディレクトリの `hozo.toml` と、拡張子が `.hozo` のファイルにも当たる glob の二つで登録）で解析し直す。`didChange` は最後の変更から 150 ms 待ってまとめる。
 	// - 解析し直すたびに、診断のあるファイル（語彙のファイルと `hozo.toml` を含む）について `publishDiagnostics` を送る。前に診断を送っていて、今回は診断がなくなったファイルには、空の配列を送る。前回と同じ内容なら送らない。一度も診断を送っていないファイルには、空の配列を送らない（診断のないファイルと語彙のファイルの数だけ、最初に空の通知が並ぶのを避ける。クライアントは、通知の来ていないファイルを診断なしとして扱う）。
@@ -51,7 +51,7 @@ type Requirements interface {
 	// | `Data` | `data`（コードアクションが使う） |
 	// | 位置のない診断（`hozo.toml` の誤り） | `hozo.toml` の 1 行 1 列。ファイルもないものは `hozo.toml` の URI に付ける |
 	//
-	// `hozoc build --no-emit` と同じ `main/internal/check` の呼び出しなので、同じ入力に同じ診断が出る（`docs/testing.md`「言語サーバーと check の一致」）。設定とマニフェストだけで決まる診断（CFG-6、CFG-26 など。`main/docs/config.md`「診断」）も、プラグインを起動せずに、解析のたびに出る。違いは、二つ。
+	// `hozoc build --no-emit` と同じ `main/internal/check` の呼び出しなので、同じ入力に同じ診断が出る（`docs/testing.md`「言語サーバーと check の一致」）。設定とマニフェストだけで決まる診断（CFG_REQ2、CFG_REQ19 など。`main/docs/config.md`「診断」）も、プラグインを起動せずに、解析のたびに出る。違いは、二つ。
 	//
 	// - プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4。HTTP_REQ11 など、語彙のプラグインが返す誤りと、GOHTTP_REQ13 など、トランスパイラが返す誤りと、warning）は、解析のたびには出さず、後から足す（Requirement.PluginDiagnostics）。
 	// - 言語サーバーだけが出す診断（LSP-*）の、ID と条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` のケース。
@@ -80,7 +80,7 @@ type Requirements interface {
 	// - **裏の check は、一度に一つ。** 走っている間に、中身が変わったら、走っている check を、やめさせる（動いているプラグインも、その場で止める: `plugins/language/docs/plugin-protocol.md`「起動」）。やめさせた check の答えは、使わない。次の check は、前の check が終わってから、始める。待たせるのは、最後に求めた一つだけ。
 	// - **古い答えは、出さない。** 終わった check の答えが、今の中身のものでなければ、出さない（覚えておき、中身が、そこに戻ったときに、出す）。
 	// - **hozoc 自身の診断に、error があるとき**は、プラグインを起動しない。そのとき、前のプラグインの診断は、出ない（error を足した時点で、中身が変わっている）。
-	// - **プラグインの check が、最後まで走らなかったとき**（異常終了、形の違う応答）は、そこまでに返った診断と、LSP-2 を出す。サーバーは、止まらない。誤りは、ログにも残す。
+	// - **プラグインの check が、最後まで走らなかったとき**（異常終了、形の違う応答）は、そこまでに返った診断と、LSP_REQ2 を出す。サーバーは、止まらない。誤りは、ログにも残す。
 	// - **終わるとき**（`exit`、入力の終わり）は、走っている check を、やめさせて、それが止まるのを待つ（動いているプラグインは、その場で止まる。5 秒で、待つのをやめる）。
 	//
 	// - **`didSave` のために、クライアントに、足すものは、ない。** capabilities の `save`（Requirement.Lifecycle）で、送られる。
@@ -102,7 +102,7 @@ type Requirements interface {
 	// - **既定は、許していない。** `initializationOptions` がない、`pluginChecks` がない、真偽値でない、は、どれも、許していない、と読む（誤りには、しない。真偽値でなければ、ログに残す）。
 	// - **`workspace/didChangeConfiguration`** は、`settings.hozo.pluginChecks` が、真偽値のときだけ、許しを、その値に変える。なければ、変えない。ほかの項目は、読まない。
 	// - **許しが、与えられたとき**: 今の中身について、プラグインの check を、求める（`didOpen` と同じ条件: 今の中身の診断を、まだ持っていないとき）。
-	// - **許しが、なくなったとき**: 走っている check を、やめさせ、待たせている check を、捨てる。覚えている答えも、捨てて、診断を、hozoc 自身のものだけで、出し直す（プラグインの診断と、LSP-2 が、消える）。その後に届いた、裏の check の答えは、使わない。
+	// - **許しが、なくなったとき**: 走っている check を、やめさせ、待たせている check を、捨てる。覚えている答えも、捨てて、診断を、hozoc 自身のものだけで、出し直す（プラグインの診断と、LSP_REQ2 が、消える）。その後に届いた、裏の check の答えは、使わない。
 	// - **VS Code 拡張**が、いつ、許すかは、`editors/vscode/docs/editors.md`「VS Code 拡張」。
 	// - **ほかのクライアント**から `hozoc lsp` を使うときは、プロジェクトを信頼しているときに、起動の設定で、`initializationOptions` に `{ "pluginChecks": true }` を渡す。渡さなければ、プラグインの診断は、出ない（`hozoc build --no-emit` では、出る）。
 	//

@@ -1,0 +1,13 @@
+// REL_REQ4: 一つの ThrowsClause に prevents と keeps の両方がある（main/docs/check.md「throws」）
+namespace a {
+  state s: list<string>;
+  effect fn e(): effects s.post;
+  exception E;
+  exception F;
+  decorator fn doing(...targets: any effect): effects targets;
+  @doing(e) fn a1(): throws E prevents effects keeps effects;     // ERROR: REL_REQ4
+  @doing(e) fn a2(): throws E, F keeps effects prevents effects;  // ERROR: REL_REQ4
+  decorator fn d(): throws E keeps effects prevents effects;           // ERROR: REL_REQ4
+  @doing(e) fn ok(): throws E prevents effects throws F keeps effects;
+  @doing(e) fn same(): throws E prevents effects prevents effects;
+}

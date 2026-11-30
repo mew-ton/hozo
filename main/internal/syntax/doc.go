@@ -14,7 +14,7 @@ import (
 //   - 言語のタグは @param / @throws / @see。"@" と、"." を含む名前で始まり、その後ろが空白か行の終わりの行は、
 //     デコレータのタグ（DocApply）。ほかの "@" で始まる行は本文。
 //   - タグの行より後ろの、タグでない行は、直前のタグの説明の続きとして扱う（文法は「本文の行」の後に「タグの行」が並ぶとだけ決めている）。
-//   - 名前の形が合わないタグの行（"@param" だけ、"@see 1" など）は SYNTAX にし、本文として残す。
+//   - 名前の形が合わないタグの行（"@param" だけ、"@see 1" など）は SYN_REQ3 にし、本文として残す。
 func (p *parser) parseDocComment(tok token.Token) *ast.DocComment {
 	dc := &ast.DocComment{Span: tok.Span, Raw: tok.Text}
 	var body []string
@@ -106,7 +106,7 @@ func (p *parser) parseDocTag(text string, span source.Span) (*ast.DocTag, bool) 
 
 // parseDocApply は、デコレータのタグ "@接頭語.名前 文章" の行を読む（main/docs/grammar.md「ドキュメンテーションコメント」）。
 // head は、行の最初の語（"@adr.context"）。"." を含む DecoratorRef でなければ、タグではない（本文）。
-// 文章がなければ SYNTAX にして、本文として残す。
+// 文章がなければ SYN_REQ3 にして、本文として残す。
 func (p *parser) parseDocApply(text, head string, span source.Span) (*ast.DocTag, bool) {
 	if !strings.Contains(head, ".") {
 		return nil, false

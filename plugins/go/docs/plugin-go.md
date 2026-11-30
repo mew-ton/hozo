@@ -17,7 +17,7 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 
 この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go/spec/go.hozo` の、断る要求のケース（`Requirement.GO_REQ16`〜`GO_REQ23`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
 
-- **`GO-INTERNAL` は、生成器の不具合**（利用者の仕様の誤りではない）: 生成したコードを `go/format` で整形できない、検査を通った IR には来ないはずの形、`View` が欠けている、型の置き場がない（CFG-22 が通したはずのもの）。仕様の誤りではないので、要求も、例外も、持たない。コードは、この綴りのまま。重さは、失敗。
+- **`GO-INTERNAL` は、生成器の不具合**（利用者の仕様の誤りではない）: 生成したコードを `go/format` で整形できない、検査を通った IR には来ないはずの形、`View` が欠けている、型の置き場がない（CFG_REQ15 が通したはずのもの）。仕様の誤りではないので、要求も、例外も、持たない。コードは、この綴りのまま。重さは、失敗。
 - warning は返さない。`catches` を持つデコレータが配線の op に付いているときの warning は、やめた（基底はデコレータの節を見ない。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`（デコレータ））。
 
 ### 前の ID
@@ -78,7 +78,7 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 | これまで | 今 | 決定 |
 |---|---|---|
 | hozoc 本体が出す。トランスパイラが選んだ宣言だけ | 基底のプラグインが出す。型と状態はすべて、op は単位の対象のすべて | MAIN_ADR33、GO_ADR10 |
-| 別の言語の型と、どの出力にもない型は、使う側に複製する | 複製しない。置き場がなければ CFG-22 | MAIN_ADR32 |
+| 別の言語の型と、どの出力にもない型は、使う側に複製する | 複製しない。置き場がなければ CFG_REQ15 | MAIN_ADR32 |
 | `Validate` を基底が出す | `go-valid` が出す | GOVALID_ADR1 |
 | 生成するコードは `context` を取らない。その後の形では、純粋でない op だけが `ctx context.Context` を取り、純粋で例外のない op は `error` を返さない | 仕様の宣言を写した関数は、どれも、最初の引数に `ctx context.Context` を取り、最後の戻り値に `error` を返す。純粋かどうかは見ない | LANG_ADR25、GO_ADR22（GO_ADR11 の、純粋さで形を分ける部分を置き換えた） |
 | 分類の列挙は、`default` のための定数 `<C>Default` を持ち、判定関数は、真が一つもなければ `<C>Default` を返す。`default` のアームは `case <C>Default:` か、型の `switch` の `default:` | `<C>Default` はない。どのケースも述語を持ち、真がちょうど一つでなければ `*runtime.ClassificationError`。型で決まる分類の `match` は、どのケースにも当たらない値を、分類の誤りの枝で返す。`else` のアームは、受けるケースを並べたアームと同じコード | MAIN_ADR47、MAIN_ADR49、GO_ADR24 |

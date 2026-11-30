@@ -1,0 +1,14 @@
+# CLS_REQ3 の ng_4 は、状態の持ち主 other と、それを対象にしようとする a を使う
+
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"
+
+[[emit]]
+namespace   = "other"
+transpilers = ["go"]
+out         = "gen/other"

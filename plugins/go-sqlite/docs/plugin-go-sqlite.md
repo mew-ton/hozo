@@ -18,7 +18,7 @@
 
 この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-sqlite/spec/go-sqlite.hozo` の、断る要求のケース（`Requirement.GOSQL_REQ13`〜`GOSQL_REQ21`）、warning で知らせる要求のケース（`GOSQL_REQ22`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。同じフィールドに、どの診断を重ねて出さないかも、要求の説明が言う。
 
-- **`go-sqlite` は、`db` の語彙の検査（DB_REQ*。`plugins/db/docs/plugin-db.md`「診断」）を通っていない仕様を受け取ったら、診断にせず、異常終了する**（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。hozoc からは、起きない: 語彙のプラグイン `db` が error を返せば、`emit` は頼まれず、入っていなければ CFG-25（`plugins/go-sqlite/hozo-plugin.toml`）。見るのは、N の検査だけ（ほかの名前空間の DB_REQ* は、見ない）。
+- **`go-sqlite` は、`db` の語彙の検査（DB_REQ*。`plugins/db/docs/plugin-db.md`「診断」）を通っていない仕様を受け取ったら、診断にせず、異常終了する**（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。hozoc からは、起きない: 語彙のプラグイン `db` が error を返せば、`emit` は頼まれず、入っていなければ CFG_REQ18（`plugins/go-sqlite/hozo-plugin.toml`）。見るのは、N の検査だけ（ほかの名前空間の DB_REQ* は、見ない）。
 - **断る要求は、このトランスパイラが、出すときに要るもの**（語彙のプラグイン `db` に移さなかったもの。「前の ID」）:
 
   | 要るわけ | 要求 |

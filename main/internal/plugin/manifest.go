@@ -20,7 +20,7 @@ import (
 const ManifestFileName = "hozo-plugin.toml"
 
 // Protocol は hozoc が対応する plugins/language/docs/ir.md の version（ir.Version）。要求の protocol はこの値。マニフェストの protocol は、
-// この値と合わなければ MAN-2（ir.VersionAccepts。plugins/language/docs/plugin-protocol.md「版の合わせ方」）。
+// この値と合わなければ MAN_REQ1（ir.VersionAccepts。plugins/language/docs/plugin-protocol.md「版の合わせ方」）。
 const Protocol = ir.Version
 
 // Manifest は hozo-plugin.toml（plugins/language/docs/plugin-protocol.md「マニフェスト」）。プラグイン（入れるもの）一つ分。
@@ -45,13 +45,13 @@ type Transpiler struct {
 	// マニフェストを読んだ直後は、requires に書いた名前のすべて。入っているプラグインがそろってから、ResolveRequires が、プラグインへの
 	// 依存を RequiresPlugins に分ける（名前が、トランスパイラか、プラグインかは、相手のマニフェストが提供するもので決まる）
 	Requires    []string
-	Unsupported []string // 意味を保てない記法（デコレータの FQN）。使われていれば CFG-6
+	Unsupported []string // 意味を保てない記法（デコレータの FQN）。使われていれば CFG_REQ2
 	Seams       []string // 継ぎ目を要るデコレータの FQN（main/docs/config.md「継ぎ目」）
 	// Interprets は、解釈するデコレータの FQN（main/docs/config.md「解釈するトランスパイラ」）。Seams のものは、入っていない
 	// （解釈するものに数えるのは、Interprets と Seams の両方: [Transpiler.Interpreted]）
 	Interprets []string
 	// RequiresPlugins は、依存するプラグインの名前（requires に書いた名前のうち、トランスパイラでないもの。main/docs/config.md「基底と相乗り」）。
-	// 入っていなければ CFG-25。入っていれば、その語彙を読む（main/docs/vocab.md「読み込み」）。ResolveRequires が埋める
+	// 入っていなければ CFG_REQ18。入っていれば、その語彙を読む（main/docs/vocab.md「読み込み」）。ResolveRequires が埋める
 	RequiresPlugins []string
 }
 
@@ -111,7 +111,7 @@ func (m *Manifest) Transpiler(name string) *Transpiler {
 // HasImport は import を持つかどうか。
 func (m *Manifest) HasImport() bool { return len(m.Import.Formats) > 0 }
 
-// rawManifest は TOML の形。知らないキーは MetaData.Undecoded で拾う（MAN-4）。
+// rawManifest は TOML の形。知らないキーは MetaData.Undecoded で拾う（MAN_REQ3）。
 type rawManifest struct {
 	Name       string         `toml:"name"`
 	Wasm       toml.Primitive `toml:"wasm"`
@@ -139,14 +139,14 @@ type rawManifest struct {
 	} `toml:"coverage"`
 }
 
-// LoadManifest は path のマニフェストを読む。診断は MAN-6（なくした書き方 command がある）と、MAN-7（なくした鍵 requires_vocabulary がある）と、
-// MAN-4（TOML の誤り、知らないキー、wasm がない・空・文字列でない・相対パスでない・ディレクトリの外に出る、値の型違い、
+// LoadManifest は path のマニフェストを読む。診断は MAN_REQ5（なくした書き方 command がある）と、MAN_REQ6（なくした鍵 requires_vocabulary がある）と、
+// MAN_REQ3（TOML の誤り、知らないキー、wasm がない・空・文字列でない・相対パスでない・ディレクトリの外に出る、値の型違い、
 // [[transpiler]] に name か language がない、language が空、requires に自分の名前か同じ名前が二度ある、
 // seams に空の文字列か同じ FQN が二度ある、interprets に空の文字列か同じ FQN が二度ある、同じ FQN が seams と interprets の両方にある、
 // requires に空の文字列がある、同じ名前の [[transpiler]] が二つ、
 // [read] の namespaces がない・空・空の文字列がある・同じ名前が二度ある）と
-// MAN-2（protocol が Protocol と合わない: ir.VersionAccepts）。MAN-4 か MAN-6 なら Manifest は nil（MAN-7 のトランスパイラは、入れない）。MAN-2 だけなら Manifest も返す。
-// 設計書 §4.6 の [emit]（decorate / entry / stop）とトップレベルの language は持たないので、書いてあれば知らないキー（MAN-4）。
+// MAN_REQ1（protocol が Protocol と合わない: ir.VersionAccepts）。MAN_REQ3 か MAN_REQ5 なら Manifest は nil（MAN_REQ6 のトランスパイラは、入れない）。MAN_REQ1 だけなら Manifest も返す。
+// 設計書 §4.6 の [emit]（decorate / entry / stop）とトップレベルの language は持たないので、書いてあれば知らないキー（MAN_REQ3）。
 func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 	var diags []diag.Diagnostic
 	errorf := func(code, format string, args ...any) {
@@ -155,16 +155,16 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		errorf("MAN-4", "マニフェストを読めない: %v", err)
+		errorf("MAN_REQ3", "マニフェストを読めない: %v", err)
 		return nil, diags
 	}
 	var raw rawManifest
 	meta, err := toml.Decode(string(data), &raw)
 	if err != nil {
 		if pe, ok := err.(toml.ParseError); ok {
-			errorf("MAN-4", "マニフェストの %d 行目に誤りがある: %s", pe.Position.Line, pe.Message)
+			errorf("MAN_REQ3", "マニフェストの %d 行目に誤りがある: %s", pe.Position.Line, pe.Message)
 		} else {
-			errorf("MAN-4", "マニフェストを読めない: %v", err)
+			errorf("MAN_REQ3", "マニフェストを読めない: %v", err)
 		}
 		return nil, diags
 	}
@@ -182,12 +182,12 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 			if reported != "" && strings.HasPrefix(k, reported+".") {
 				continue // 知らないテーブルの中のキーは、そのテーブルで一度だけ報告する
 			}
-			errorf("MAN-4", "マニフェストに知らないキー %s がある", k)
+			errorf("MAN_REQ3", "マニフェストに知らないキー %s がある", k)
 			reported = k
 		}
 	}
 	if raw.Name == "" {
-		errorf("MAN-4", "マニフェストに name がない")
+		errorf("MAN_REQ3", "マニフェストに name がない")
 	}
 
 	m := &Manifest{Name: raw.Name, Protocol: raw.Protocol, Vocabulary: raw.Vocabulary, Contracts: raw.Contracts}
@@ -198,22 +198,22 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 		m.Contracts = []string{}
 	}
 	if meta.IsDefined("command") {
-		errorf("MAN-6", "マニフェストの command（子プロセスで起動するコマンド）は、なくなった。プラグインを WASM（WASI の、コマンドの形）にビルドして、wasm = \"<マニフェストのディレクトリからの、WASM のファイルの相対パス>\" と書く")
+		errorf("MAN_REQ5", "マニフェストの command（子プロセスで起動するコマンド）は、なくなった。プラグインを WASM（WASI の、コマンドの形）にビルドして、wasm = \"<マニフェストのディレクトリからの、WASM のファイルの相対パス>\" と書く")
 	}
 	// wasm は、起動される口（[[transpiler]]、[read]、[import]）を持つマニフェストに、要る。語彙を配るだけのプラグインは、省ける
 	if !meta.IsDefined("wasm") {
 		if len(raw.Transpiler) > 0 || raw.Read != nil || len(raw.Import.Formats) > 0 {
-			errorf("MAN-4", "マニフェストに wasm がない（[[transpiler]]、[read]、[import] を持つプラグインは、本体の WASM が要る）")
+			errorf("MAN_REQ3", "マニフェストに wasm がない（[[transpiler]]、[read]、[import] を持つプラグインは、本体の WASM が要る）")
 		}
 	} else {
 		var w string
 		switch err := meta.PrimitiveDecode(raw.Wasm, &w); {
 		case err != nil:
-			errorf("MAN-4", "マニフェストの wasm は文字列でなければならない")
+			errorf("MAN_REQ3", "マニフェストの wasm は文字列でなければならない")
 		case w == "":
-			errorf("MAN-4", "マニフェストの wasm が空")
+			errorf("MAN_REQ3", "マニフェストの wasm が空")
 		case !localPath(w):
-			errorf("MAN-4", "マニフェストの wasm %q は、マニフェストのディレクトリの中の、相対パスでなければならない", w)
+			errorf("MAN_REQ3", "マニフェストの wasm %q は、マニフェストのディレクトリの中の、相対パスでなければならない", w)
 		default:
 			m.Wasm = cleanSlash(w)
 		}
@@ -222,19 +222,19 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 	for i, t := range raw.Transpiler {
 		switch {
 		case t.Name == "":
-			errorf("MAN-4", "マニフェストの %d 番目の [[transpiler]] に name がない", i+1)
+			errorf("MAN_REQ3", "マニフェストの %d 番目の [[transpiler]] に name がない", i+1)
 			continue
 		case seen[t.Name]:
-			errorf("MAN-4", "マニフェストに同じ名前の [[transpiler]] %s が二つある", t.Name)
+			errorf("MAN_REQ3", "マニフェストに同じ名前の [[transpiler]] %s が二つある", t.Name)
 			continue
 		}
 		seen[t.Name] = true
 		switch {
 		case t.Language == nil:
-			errorf("MAN-4", "マニフェストの [[transpiler]] %s に language がない", t.Name)
+			errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s に language がない", t.Name)
 			continue
 		case *t.Language == "":
-			errorf("MAN-4", "マニフェストの [[transpiler]] %s の language が空", t.Name)
+			errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s の language が空", t.Name)
 			continue
 		}
 		bad := false
@@ -242,13 +242,13 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 		for _, r := range t.Requires {
 			switch {
 			case r == "":
-				errorf("MAN-4", "マニフェストの [[transpiler]] %s の requires に空の文字列がある", t.Name)
+				errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s の requires に空の文字列がある", t.Name)
 				bad = true
 			case r == t.Name:
-				errorf("MAN-4", "マニフェストの [[transpiler]] %s の requires に、自分の名前がある", t.Name)
+				errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s の requires に、自分の名前がある", t.Name)
 				bad = true
 			case required[r]:
-				errorf("MAN-4", "マニフェストの [[transpiler]] %s の requires に %s が二度ある", t.Name, r)
+				errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s の requires に %s が二度ある", t.Name, r)
 				bad = true
 			}
 			required[r] = true
@@ -257,10 +257,10 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 		for _, fqn := range t.Seams {
 			switch {
 			case fqn == "":
-				errorf("MAN-4", "マニフェストの [[transpiler]] %s の seams に空の文字列がある", t.Name)
+				errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s の seams に空の文字列がある", t.Name)
 				bad = true
 			case declared[fqn]:
-				errorf("MAN-4", "マニフェストの [[transpiler]] %s の seams に %s が二度ある", t.Name, fqn)
+				errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s の seams に %s が二度ある", t.Name, fqn)
 				bad = true
 			}
 			declared[fqn] = true
@@ -269,19 +269,19 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 		for _, fqn := range t.Interprets {
 			switch {
 			case fqn == "":
-				errorf("MAN-4", "マニフェストの [[transpiler]] %s の interprets に空の文字列がある", t.Name)
+				errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s の interprets に空の文字列がある", t.Name)
 				bad = true
 			case read[fqn]:
-				errorf("MAN-4", "マニフェストの [[transpiler]] %s の interprets に %s が二度ある", t.Name, fqn)
+				errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s の interprets に %s が二度ある", t.Name, fqn)
 				bad = true
 			case declared[fqn]:
-				errorf("MAN-4", "マニフェストの [[transpiler]] %s の %s が、seams と interprets の両方にある（seams に書いたデコレータは、解釈するものに数えるので、interprets には書かない）", t.Name, fqn)
+				errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s の %s が、seams と interprets の両方にある（seams に書いたデコレータは、解釈するものに数えるので、interprets には書かない）", t.Name, fqn)
 				bad = true
 			}
 			read[fqn] = true
 		}
 		if t.Vocabulary != nil {
-			errorf("MAN-7", "マニフェストの [[transpiler]] %s の requires_vocabulary は、なくなった。依存するプラグインの名前も、requires に書く（requires = [\"go\", \"http\"]）", t.Name)
+			errorf("MAN_REQ6", "マニフェストの [[transpiler]] %s の requires_vocabulary は、なくなった。依存するプラグインの名前も、requires に書く（requires = [\"go\", \"http\"]）", t.Name)
 			bad = true
 		}
 		if bad {
@@ -294,15 +294,15 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 	if raw.Read != nil {
 		// [read]: namespaces は、一つ以上、要る（plugins/language/docs/plugin-protocol.md「マニフェスト」）
 		if len(raw.Read.Namespaces) == 0 {
-			errorf("MAN-4", "マニフェストの [read] に namespaces がない（読み解く語彙の名前空間を、一つ以上、書く）")
+			errorf("MAN_REQ3", "マニフェストの [read] に namespaces がない（読み解く語彙の名前空間を、一つ以上、書く）")
 		}
 		read := map[string]bool{}
 		for _, ns := range raw.Read.Namespaces {
 			switch {
 			case ns == "":
-				errorf("MAN-4", "マニフェストの [read] の namespaces に空の文字列がある")
+				errorf("MAN_REQ3", "マニフェストの [read] の namespaces に空の文字列がある")
 			case read[ns]:
-				errorf("MAN-4", "マニフェストの [read] の namespaces に %s が二度ある", ns)
+				errorf("MAN_REQ3", "マニフェストの [read] の namespaces に %s が二度ある", ns)
 			}
 			read[ns] = true
 		}
@@ -315,7 +315,7 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 		return nil, diags
 	}
 	if !ir.VersionAccepts(Protocol, m.Protocol) {
-		errorf("MAN-2", "プラグイン %s の protocol %q は hozoc の %q と合わない（合うのは、大きい版が同じで、小さい版が hozoc 以下のもの）", m.Name, m.Protocol, Protocol)
+		errorf("MAN_REQ1", "プラグイン %s の protocol %q は hozoc の %q と合わない（合うのは、大きい版が同じで、小さい版が hozoc 以下のもの）", m.Name, m.Protocol, Protocol)
 	}
 	return m, diags
 }

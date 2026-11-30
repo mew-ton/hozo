@@ -1,0 +1,4 @@
+# CFG_REQ21 の fixture: 名前が go-x のプラグイン。トランスパイラ go-x は、提供しない（提供するのは、既定の fixture の std）
+name     = "go-x"
+wasm     = "plugin.wasm"
+protocol = "0.31"

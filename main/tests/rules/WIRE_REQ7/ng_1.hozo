@@ -1,0 +1,9 @@
+// WIRE_REQ7（main/docs/check.md「配線」）: 配線の呼び出しが循環している。位置は循環上で最初に現れる op
+namespace a {
+  fn f() {                             // ERROR: WIRE_REQ7
+    g();
+  }
+  fn g() {
+    f();
+  }
+}

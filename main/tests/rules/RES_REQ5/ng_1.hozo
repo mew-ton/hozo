@@ -1,0 +1,9 @@
+// RES_REQ5（main/docs/resolve.md「診断」）: effect fn の宛先（effects の後ろ）が別の名前空間の状態を指している。internal/sema/testdata/rules/RES_REQ5.hozo から
+namespace a {
+  state s: list<string>;
+  effect fn ok(): effects s.post;
+}
+namespace b {
+  effect fn e(): effects a.s.post;                // ERROR: RES_REQ5
+  fn f();
+}

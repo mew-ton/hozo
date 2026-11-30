@@ -1,0 +1,12 @@
+// RES_REQ6: 同じスコープに同じ名前の宣言が二つ（main/docs/resolve.md「名前空間の併合と重複」）。位置は後の方（b.hozo）
+namespace a {
+  model X { id: string; }
+  model Y { id: string; }
+  fn Y(): void;                        // ERROR: RES_REQ6
+}
+namespace a.sub {
+  exception ServerError;
+  exception ServerError;               // ERROR: RES_REQ6
+}
+model g { id: string; }                // WARN: NAME_REQ1
+fn g(): void;                          // ERROR: RES_REQ6

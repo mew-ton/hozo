@@ -80,7 +80,7 @@ func narrowKey(root string, fields []string) string {
 	return root + "\x00" + strings.Join(fields, ".")
 }
 
-// resolveError は解決の失敗。code は RES-1 〜 RES-5。
+// resolveError は解決の失敗。code は RES_REQ1 〜 RES_REQ5。
 type resolveError struct {
 	code       string
 	span       source.Span
@@ -145,7 +145,7 @@ func (a *analyzer) resolve(qn ast.QualifiedName, sc *scope, acc accept) (resolve
 
 func (a *analyzer) reportResolve(err *resolveError) {
 	d := a.errorf(err.code, err.span, "%s", err.msg)
-	if err.code == "RES-1" {
+	if err.code == "RES_REQ1" {
 		cands := err.candidates
 		if cands == nil {
 			cands = []string{}
@@ -157,7 +157,7 @@ func (a *analyzer) reportResolve(err *resolveError) {
 // resolveName は手続きの 1〜3 を行い、結果か失敗を返す。参照は成功したときだけ記録する。
 func (a *analyzer) resolveName(qn ast.QualifiedName, sc *scope, acc accept) (resolved, *resolveError) {
 	if len(qn.Segments) == 0 {
-		return resolved{}, &resolveError{code: "RES-1", span: qn.Span, msg: "名前がない"}
+		return resolved{}, &resolveError{code: "RES_REQ1", span: qn.Span, msg: "名前がない"}
 	}
 	var refs []Ref
 	r, rest, err := a.resolveHead(qn, sc, acc, &refs)
@@ -208,10 +208,10 @@ func (a *analyzer) resolveHead(qn ast.QualifiedName, sc *scope, acc accept, refs
 			*refs = append(*refs, Ref{Span: head.Span, Target: v.target})
 			v.markUsed()
 			if v.wrapped {
-				return resolved{}, nil, &resolveError{code: "DEC-19", span: head.Span, msg: fmt.Sprintf("包んだ関数の引数 %s は、呼び出し（%s();）としてだけ書ける。値としては、読めない", head.Name, head.Name)}
+				return resolved{}, nil, &resolveError{code: "DEC_REQ15", span: head.Span, msg: fmt.Sprintf("包んだ関数の引数 %s は、呼び出し（%s();）としてだけ書ける。値としては、読めない", head.Name, head.Name)}
 			}
 			if v.unusable != "" {
-				return resolved{}, nil, &resolveError{code: "DEC-23", span: head.Span, msg: fmt.Sprintf("デコレータの引数 %s は、%s なので、本体の中では、まだ使えない。本体で読めるのは、型を一つ書いた、値の引数だけ", head.Name, v.unusable)}
+				return resolved{}, nil, &resolveError{code: "DEC_REQ19", span: head.Span, msg: fmt.Sprintf("デコレータの引数 %s は、%s なので、本体の中では、まだ使えない。本体で読めるのは、型を一つ書いた、値の引数だけ", head.Name, v.unusable)}
 			}
 			if v.unassigned && sc.wiring.unassignedRead != nil {
 				sc.wiring.unassignedRead(v, head.Span)
@@ -241,7 +241,7 @@ func (a *analyzer) resolveHead(qn ast.QualifiedName, sc *scope, acc accept, refs
 			return resolved{kind: rNamespace, ns: ns}, rest, nil
 		}
 		if sc.asNamespace {
-			return resolved{}, nil, &resolveError{code: "RES-1", span: head.Span, msg: fmt.Sprintf("名前空間 %s が見つからない", head.Name), candidates: a.namespaceCandidates(head.Name)}
+			return resolved{}, nil, &resolveError{code: "RES_REQ1", span: head.Span, msg: fmt.Sprintf("名前空間 %s が見つからない", head.Name), candidates: a.namespaceCandidates(head.Name)}
 		}
 	}
 	// 1.5 現在の名前空間、1.6 グローバル
@@ -254,13 +254,13 @@ func (a *analyzer) resolveHead(qn ast.QualifiedName, sc *scope, acc accept, refs
 			return resolved{kind: rDecl, sym: s}, rest, nil
 		}
 	}
-	// 1.7 RES-1。なくした核の型の名前（Time、Duration）は、新しい語を示す（main/docs/resolve.md「手続き」の 1.7）
+	// 1.7 RES_REQ1。なくした核の型の名前（Time、Duration）は、新しい語を示す（main/docs/resolve.md「手続き」の 1.7）
 	msg := fmt.Sprintf("%s が見つからない", head.Name)
 	if now, ok := removedCoreTypes[head.Name]; ok {
 		msg += fmt.Sprintf("（核の型 %s は、%s に名前が変わった。main/docs/grammar.md「型」）", head.Name, now)
 	}
 	return resolved{}, nil, &resolveError{
-		code:       "RES-1",
+		code:       "RES_REQ1",
 		span:       head.Span,
 		msg:        msg,
 		candidates: a.candidates(head.Name, sc, acc, nil),
@@ -268,7 +268,7 @@ func (a *analyzer) resolveHead(qn ast.QualifiedName, sc *scope, acc accept, refs
 }
 
 // removedCoreTypes は、なくした核の型の名前と、今の語（決定 MAIN_ADR120）。今は、ふつうの名前なので、
-// 同じ名前の宣言があれば、それに解決する。なければ、RES-1 のメッセージに、今の語を足す。
+// 同じ名前の宣言があれば、それに解決する。なければ、RES_REQ1 のメッセージに、今の語を足す。
 var removedCoreTypes = map[string]string{"Time": "datetime", "Duration": "duration"}
 
 // resolveSegment は手続き 2（残りのセグメントを辿る）の表の一行。
@@ -293,14 +293,14 @@ func (a *analyzer) resolveSegment(prev resolved, seg ast.Ident, sc *scope, acc a
 				*refs = append(*refs, Ref{Span: seg.Span, Target: Target{Kind: TargetCase, Decl: prev.sym.fqn, Name: seg.Name, Span: span}})
 				return resolved{kind: rCase, sym: prev.sym, name: seg.Name}, nil
 			}
-			return resolved{}, &resolveError{code: "RES-3", span: seg.Span, msg: fmt.Sprintf("classify %s にケース %s はない", prev.sym.fqn, seg.Name)}
+			return resolved{}, &resolveError{code: "RES_REQ3", span: seg.Span, msg: fmt.Sprintf("classify %s にケース %s はない", prev.sym.fqn, seg.Name)}
 		case kindUnion:
 			if prev.sym.unionVariant == ir.UnionArms {
 				if span, ok := unionArmSpan(prev.sym, seg.Name); ok {
 					*refs = append(*refs, Ref{Span: seg.Span, Target: Target{Kind: TargetArm, Decl: prev.sym.fqn, Name: seg.Name, Span: span}})
 					return resolved{kind: rVariant, sym: prev.sym, name: seg.Name}, nil
 				}
-				return resolved{}, &resolveError{code: "RES-3", span: seg.Span, msg: fmt.Sprintf("union %s にアーム %s はない", prev.sym.fqn, seg.Name)}
+				return resolved{}, &resolveError{code: "RES_REQ3", span: seg.Span, msg: fmt.Sprintf("union %s にアーム %s はない", prev.sym.fqn, seg.Name)}
 			}
 		case kindState:
 			if op, ok := stateOperation(seg.Name); ok {
@@ -308,16 +308,16 @@ func (a *analyzer) resolveSegment(prev resolved, seg ast.Ident, sc *scope, acc a
 			}
 		}
 	}
-	return resolved{}, &resolveError{code: "RES-3", span: seg.Span, msg: fmt.Sprintf("%s から %s を辿れない", describe(prev), seg.Name)}
+	return resolved{}, &resolveError{code: "RES_REQ3", span: seg.Span, msg: fmt.Sprintf("%s から %s を辿れない", describe(prev), seg.Name)}
 }
 
-// resolveInNamespace は名前空間の次のセグメント: 子の名前空間か宣言。両方なら RES-2、どちらもなければ RES-1。
+// resolveInNamespace は名前空間の次のセグメント: 子の名前空間か宣言。両方なら RES_REQ2、どちらもなければ RES_REQ1。
 func (a *analyzer) resolveInNamespace(ns *namespace, seg ast.Ident, sc *scope, acc accept, refs *[]Ref) (resolved, *resolveError) {
 	child, hasChild := ns.children[seg.Name]
 	s, hasSym := ns.syms[seg.Name]
 	switch {
 	case hasChild && hasSym && child.declared:
-		return resolved{}, &resolveError{code: "RES-2", span: seg.Span, msg: fmt.Sprintf("%s は名前空間 %s の子の名前空間と宣言の両方に当たり曖昧", qualify(ns.fqn, seg.Name), ns.fqn)}
+		return resolved{}, &resolveError{code: "RES_REQ2", span: seg.Span, msg: fmt.Sprintf("%s は名前空間 %s の子の名前空間と宣言の両方に当たり曖昧", qualify(ns.fqn, seg.Name), ns.fqn)}
 	case hasSym:
 		*refs = append(*refs, Ref{Span: seg.Span, Target: declTarget(s)})
 		return resolved{kind: rDecl, sym: s}, nil
@@ -326,7 +326,7 @@ func (a *analyzer) resolveInNamespace(ns *namespace, seg ast.Ident, sc *scope, a
 		return resolved{kind: rNamespace, ns: child}, nil
 	}
 	return resolved{}, &resolveError{
-		code:       "RES-1",
+		code:       "RES_REQ1",
 		span:       seg.Span,
 		msg:        fmt.Sprintf("%s が名前空間 %s に見つからない", seg.Name, ns.fqn),
 		candidates: a.candidates(seg.Name, sc, acc, ns),
@@ -334,10 +334,10 @@ func (a *analyzer) resolveInNamespace(ns *namespace, seg ast.Ident, sc *scope, a
 }
 
 // stateValue は配線の値の位置で名前で書いた状態（main/docs/check.md「状態の参照」）。型はその状態の型。
-// 別の名前空間（かグローバル）の状態なら RES-5。span は診断の位置。
+// 別の名前空間（かグローバル）の状態なら RES_REQ5。span は診断の位置。
 func (a *analyzer) stateValue(s *symbol, sc *scope, span source.Span) (*valueRef, *resolveError) {
 	if s.ns != sc.ns {
-		return nil, &resolveError{code: "RES-5", span: span, msg: fmt.Sprintf("状態 %s は別の名前空間のもので、名前では読めない（状態を名前で読めるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通して読む）", s.fqn, nsName(s.ns))}
+		return nil, &resolveError{code: "RES_REQ5", span: span, msg: fmt.Sprintf("状態 %s は別の名前空間のもので、名前では読めない（状態を名前で読めるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通して読む）", s.fqn, nsName(s.ns))}
 	}
 	typ := unknownType()
 	if st, ok := a.lower(s).(*ir.State); ok && st.Type != nil {
@@ -347,7 +347,7 @@ func (a *analyzer) stateValue(s *symbol, sc *scope, span source.Span) (*valueRef
 	return &valueRef{path: strings.Split(s.fqn, "."), typ: sc.narrowed(root, nil, typ), root: root, state: s}, nil
 }
 
-// resolveField は値の参照の次のセグメント: 型のフィールド（model か model の optional）。それ以外は RES-3。
+// resolveField は値の参照の次のセグメント: 型のフィールド（model か model の optional）。それ以外は RES_REQ3。
 // 絞り込まれた型（case）は元の型に戻してから辿る（main/docs/types.md「アームの中の対象の型」）。
 func (a *analyzer) resolveField(prev resolved, seg ast.Ident, sc *scope, refs *[]Ref) (resolved, *resolveError) {
 	v := prev.value
@@ -359,7 +359,7 @@ func (a *analyzer) resolveField(prev resolved, seg ast.Ident, sc *scope, refs *[
 		return resolved{kind: rValue, value: next(unknownType())}, nil
 	}
 	if v.typ.kind != etValue {
-		return resolved{}, &resolveError{code: "RES-3", span: seg.Span, msg: fmt.Sprintf("%s の型からフィールド %s を辿れない", strings.Join(v.path, "."), seg.Name)}
+		return resolved{}, &resolveError{code: "RES_REQ3", span: seg.Span, msg: fmt.Sprintf("%s の型からフィールド %s を辿れない", strings.Join(v.path, "."), seg.Name)}
 	}
 	t := uncase(v.typ.typ)
 	optional := false
@@ -372,11 +372,11 @@ func (a *analyzer) resolveField(prev resolved, seg ast.Ident, sc *scope, refs *[
 		m = a.models[ref.Target]
 	}
 	if m == nil {
-		return resolved{}, &resolveError{code: "RES-3", span: seg.Span, msg: fmt.Sprintf("%s の型 %s は model ではないので、フィールド %s を辿れない", strings.Join(v.path, "."), typeName(v.typ.typ), seg.Name)}
+		return resolved{}, &resolveError{code: "RES_REQ3", span: seg.Span, msg: fmt.Sprintf("%s の型 %s は model ではないので、フィールド %s を辿れない", strings.Join(v.path, "."), typeName(v.typ.typ), seg.Name)}
 	}
 	f := findField(m, seg.Name)
 	if f == nil {
-		return resolved{}, &resolveError{code: "RES-3", span: seg.Span, msg: fmt.Sprintf("model %s にフィールド %s はない", m.Name, seg.Name)}
+		return resolved{}, &resolveError{code: "RES_REQ3", span: seg.Span, msg: fmt.Sprintf("model %s にフィールド %s はない", m.Name, seg.Name)}
 	}
 	ft := f.Type
 	if optional {
@@ -394,12 +394,12 @@ func uncase(t ir.Type) ir.Type {
 	return t
 }
 
-// checkAccept は手続き 3（位置が受け付ける種類か）。表にない種類なら RES-4。
+// checkAccept は手続き 3（位置が受け付ける種類か）。表にない種類なら RES_REQ4。
 func (a *analyzer) checkAccept(r resolved, acc accept, qn ast.QualifiedName) *resolveError {
 	if acc&resultAccept(r) != 0 {
 		return nil
 	}
-	return &resolveError{code: "RES-4", span: qn.Span, msg: fmt.Sprintf("この位置で %s は指せない（%s）", qn.String(), describe(r))}
+	return &resolveError{code: "RES_REQ4", span: qn.Span, msg: fmt.Sprintf("この位置で %s は指せない（%s）", qn.String(), describe(r))}
 }
 
 // resultAccept は結果の種類に対応する accept のビット。
@@ -522,7 +522,7 @@ func stateOperation(name string) (ir.Operation, bool) {
 	return nil, false
 }
 
-// --- RES-1 の候補（main/docs/resolve.md「診断」） ---
+// --- RES_REQ1 の候補（main/docs/resolve.md「診断」） ---
 
 // candidates は、同じ種類で編集距離 2 以内の名前と、修飾なしで別の名前空間に同じ名前があればその FQN。
 // within が nil でなければ、その名前空間の中だけを探す（名前空間に続くセグメント）。
@@ -603,7 +603,7 @@ func editDistance(a, b string) int {
 
 const (
 	// acTypePos は型の位置。classify のケースを書けるのは、絞り込んだ型 `T on C.K` の on の後ろだけ（型そのものの位置に
-	// 書いたケースは、lowerNamedType が RES-4 にする）。
+	// 書いたケースは、lowerNamedType が RES_REQ4 にする）。
 	acTypePos = acModel | acScalar | acUnionArms | acCase
 	// acThrowsPos は throws / catches の要素。デコレータの宣言の中では any exception の引数も（lowerExceptions が確かめる）。
 	acThrowsPos = acException | acUnionSet | acDecoParam

@@ -1,0 +1,6 @@
+// BIND_REQ6（main/docs/check.md「bind」2）: list の状態を bind に書いた（bind できるのは single と nullable）
+namespace a {
+  state items: list<string>;
+  bind items to a.*;                   // ERROR: BIND_REQ6
+  fn g();
+}

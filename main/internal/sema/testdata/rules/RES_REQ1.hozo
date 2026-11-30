@@ -1,0 +1,19 @@
+// RES_REQ1: 名前が見つからない（main/docs/resolve.md「診断」）
+namespace a {
+  model User { id: string; }
+  model Usr { id: string; }
+  fn f(u: Usre): User;                 // ERROR: RES_REQ1
+  fn g(): Nope;                        // ERROR: RES_REQ1
+  fn h(u: User): User {
+    return k(u);                       // ERROR: RES_REQ1
+  }
+  fn ok(u: User): User;
+  fn use(u: User): User {
+    return ok(u);
+  }
+}
+namespace b {
+  fn j(u: User): a.User;               // ERROR: RES_REQ1
+  fn m(): a.Nothing;                   // ERROR: RES_REQ1
+  fn n(): c.User;                      // ERROR: RES_REQ1
+}

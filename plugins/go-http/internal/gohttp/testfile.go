@@ -338,7 +338,7 @@ func (g *generator) renderTest(entries []entry) (string, error) {
 	second := &testFile{g: g, im: first.im.Canonical()}
 	text := second.draw(entries)
 	if err := second.im.Err(); err != nil {
-		return "", fmt.Errorf("%s: %w（CFG-22 が通したはずのもの）", where, err)
+		return "", fmt.Errorf("%s: %w（CFG_REQ15 が通したはずのもの）", where, err)
 	}
 	if len(second.renamed) > 0 {
 		return "", fmt.Errorf("%s: 補助が使うパッケージの import の名前が変わった（生成器の不具合）: %s", where, strings.Join(second.renamed, "、"))

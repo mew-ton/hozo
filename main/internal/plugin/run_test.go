@@ -296,7 +296,7 @@ func TestRunExitCodes(t *testing.T) {
 			if !errors.As(err, &pe) || pe.Code != CodeProtocol || pe.Message != "want 9.9" {
 				t.Fatalf("protocol: %v", err)
 			}
-			if d := pe.Diagnostic("m.toml"); d.Code != "MAN-2" || d.File != "m.toml" {
+			if d := pe.Diagnostic("m.toml"); d.Code != "MAN_REQ1" || d.File != "m.toml" {
 				t.Errorf("diagnostic = %+v", d)
 			}
 			if errors.Is(err, ErrCrashed) || errors.Is(err, ErrMalformedOutput) {
@@ -308,7 +308,7 @@ func TestRunExitCodes(t *testing.T) {
 			if !errors.As(err, &pe) || pe.Code != CodeUnsupported {
 				t.Fatalf("unsupported: %v", err)
 			}
-			if d := pe.Diagnostic(""); d.Code != "MAN-5" {
+			if d := pe.Diagnostic(""); d.Code != "MAN_REQ4" {
 				t.Errorf("diagnostic = %+v", d)
 			}
 		}},

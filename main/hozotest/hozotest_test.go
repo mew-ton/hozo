@@ -63,7 +63,7 @@ func TestSpec(t *testing.T) {
 }
 
 // TestSpecSources は、Options.Sources があれば、Spec が、その名前のファイルだけを読むこと: 同じディレクトリの、読めない .hozo
-// （語彙の名前空間を足すファイル。RES-8）は、読まない。
+// （語彙の名前空間を足すファイル。RES_REQ8）は、読まない。
 func TestSpecSources(t *testing.T) {
 	dir := t.TempDir()
 	for name, content := range map[string]string{

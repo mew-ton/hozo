@@ -233,7 +233,7 @@ func (f *fileGen) unit(u *unit) {
 	f.printf("func (t %s) Get(ctx context.Context) ([]%s, error) {\n\treturn %s(ctx, t.db, %s,\n\t\t`SELECT %s FROM %s ORDER BY rowid`)\n}\n\n",
 		name, f.goType(ir.Ref(m.decl.Name)), f.use(helperList), m.scanName, columnList(m), tbl)
 	for _, op := range u.builtins {
-		// 表の状態は list なので、単位に現れる形で決まる命令は Post だけ（list の put と delete は、直には呼べない。STATE-6）
+		// 表の状態は list なので、単位に現れる形で決まる命令は Post だけ（list の put と delete は、直には呼べない。STATE_REQ6）
 		params, results := golang.BuiltinSignature(u.table.state, op, f.im)
 		method := golang.BuiltinMethod(op)
 		f.printf("// %s は形で決まる命令: 表 %s に、引数 %s の行を足す。\n", method, tbl, ir.DirectEffectParam)

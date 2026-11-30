@@ -45,7 +45,7 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 
 // addCustom は、入力 clean の IR に、標準でない valid の制約 @valid.checkDigit を足す: scalar app.Jan と、app.Form / app.More の
 // フィールド code（受け継いだ、展開済みのフィールドにも）。標準でない valid の制約は、ほかのプラグインの語彙のファイルが、valid に
-// 足したもので、仕様（.hozo）からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES-8）ので、読んだ後の IR に足す。
+// 足したもので、仕様（.hozo）からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES_REQ8）ので、読んだ後の IR に足す。
 func addCustom(t *testing.T, p *ir.Program) {
 	t.Helper()
 	custom := ir.Application{Decorator: "valid.checkDigit"}

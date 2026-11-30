@@ -1,0 +1,9 @@
+// MATCH_REQ1: 対象は一つ
+namespace a {
+  model M { id: string; }
+  classify C of M { A; }
+  fn use(m: M);
+  fn f(m: M) {
+    match (m by C) { A => use(m); };
+  }
+}

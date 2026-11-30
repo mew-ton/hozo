@@ -1,0 +1,23 @@
+// MATCH_REQ2（main/docs/check.md「classify / match」）: 状態の分類での match も、どのケースも、ちょうど一つのアームが受けること
+namespace a {
+  state carts: list<string>;
+  state orders: list<string>;
+  state token: nullable<string>;
+  classify Checkout of carts, orders { Shopping; Ordered; }
+  classify Session of token { LoggedIn; LoggedOut; }
+  fn f();
+  fn ng() {
+    match (by Checkout) {                // ERROR: MATCH_REQ2
+      Shopping => f();
+    };
+    // 状態の分類のケースに、標準の分類のケースは混ざらない
+    match (by Checkout) {                // ERROR: MATCH_REQ2
+      Shopping => f();
+      Ordered => none;
+      Empty => none;
+    };
+    match (by Session) {                 // ERROR: MATCH_REQ2
+      LoggedIn => f();
+    };
+  }
+}

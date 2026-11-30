@@ -1,0 +1,13 @@
+// DEC_REQ15: 包んだ関数の引数を、呼び出しでない位置に書いた（値として読む: 呼び出しの引数、フィールドの読み出し）
+namespace a {
+  fn note(label: string);
+  decorator fn asArg(next: fn) {
+    note(next);                            // ERROR: DEC_REQ15
+    next();
+  }
+  decorator fn asRecord(next: fn) {
+    note(next.label);                      // ERROR: DEC_REQ15
+    next();
+  }
+  fn f();
+}

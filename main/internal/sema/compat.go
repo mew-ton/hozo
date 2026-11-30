@@ -13,17 +13,17 @@ type assignFailure string
 
 const (
 	assignOK assignFailure = ""
-	// failScalar は核の型（リテラルを含む）の値を scalar の位置に渡した（TYPE-1）。
-	failScalar assignFailure = "TYPE-1"
-	// failType はそれ以外（呼び出しの引数なら TYPE-4、return なら TYPE-3）。
-	failType assignFailure = "TYPE-4"
-	// failAmbiguous は、union の位置に渡した値が、アームの二つ以上の型に渡せる（TYPE-20。assignInto が、報告を済ませている）。
-	failAmbiguous assignFailure = "TYPE-20"
+	// failScalar は核の型（リテラルを含む）の値を scalar の位置に渡した（TYPE_REQ1）。
+	failScalar assignFailure = "TYPE_REQ1"
+	// failType はそれ以外（呼び出しの引数なら TYPE_REQ4、return なら TYPE_REQ3）。
+	failType assignFailure = "TYPE_REQ4"
+	// failAmbiguous は、union の位置に渡した値が、アームの二つ以上の型に渡せる（TYPE_REQ19。assignInto が、報告を済ませている）。
+	failAmbiguous assignFailure = "TYPE_REQ19"
 )
 
 // assignInto は、式の型 s の値を、型 t の位置に置けるか（main/docs/types.md「互換」の規則 1〜15）。値を、型の決まった位置に置く所
 // （同「union に入れる」の「入れられる位置」）が呼ぶ。規則 14 で入るなら、どのアームに入るかを返す（IR の arm）。
-// 二つ以上のアームに当たれば、span に TYPE-20 を出して、failAmbiguous を返す（呼び元は、重ねて報告しない）。
+// 二つ以上のアームに当たれば、span に TYPE_REQ19 を出して、failAmbiguous を返す（呼び元は、重ねて報告しない）。
 // dry なら、診断を出さず、IR にも書かない（アームを数えるための、試し）。
 func (a *analyzer) assignInto(s exprType, t ir.Type, span source.Span, dry bool) (assignFailure, *ir.ArmRef) {
 	un := a.unionArms(stripOptional(t))
@@ -58,7 +58,7 @@ func (a *analyzer) assignInto(s exprType, t ir.Type, span source.Span, dry bool)
 		for i, h := range hits {
 			names[i] = h.Name
 		}
-		a.errorf("TYPE-20", span, "%s は、union %s のアーム %s の、どの型にも渡せて、どのアームに入るかが、決まらない", exprName(s), un.Name, strings.Join(names, "、"))
+		a.errorf("TYPE_REQ19", span, "%s は、union %s のアーム %s の、どの型にも渡せて、どのアームに入るかが、決まらない", exprName(s), un.Name, strings.Join(names, "、"))
 	}
 	return failAmbiguous, nil
 }
@@ -76,7 +76,7 @@ func (a *analyzer) direct(s exprType, t ir.Type, dry bool) assignFailure {
 }
 
 // assign は式の型 s の値を型 t の位置に渡せるか（main/docs/types.md「互換」）。レコードリテラルは当てはめ（fitRecord）、
-// その診断（TYPE-5 / TYPE-6 と中の値）はここで出す。
+// その診断（TYPE_REQ5 / TYPE_REQ6 と中の値）はここで出す。
 func (a *analyzer) assign(s exprType, t ir.Type) assignFailure {
 	switch s.kind {
 	case etUnknown:
@@ -101,7 +101,7 @@ func (a *analyzer) assign(s exprType, t ir.Type) assignFailure {
 		return assignOK
 	}
 	if (isCore(s.typ) || isLiteralType(s.typ)) && a.isScalarRef(stripOptional(t)) {
-		return failScalar // 明示: 核の型（とリテラルの型）の値を scalar の位置に渡す（TYPE-1）
+		return failScalar // 明示: 核の型（とリテラルの型）の値を scalar の位置に渡す（TYPE_REQ1）
 	}
 	if a.assignType(s.typ, t) {
 		return assignOK
@@ -110,7 +110,7 @@ func (a *analyzer) assign(s exprType, t ir.Type) assignFailure {
 }
 
 // assignLiteral は、リテラルの式を渡す規則: 規則 10（対応する核の型に）、規則 13（同じ値の、リテラルの型に）と、規則 2 を通した
-// optional。scalar の位置は TYPE-1。
+// optional。scalar の位置は TYPE_REQ1。
 func (a *analyzer) assignLiteral(s exprType, t ir.Type) assignFailure {
 	target := stripOptional(t)
 	if a.isScalarRef(target) {
@@ -220,13 +220,13 @@ func (a *analyzer) assignType(s, t ir.Type) bool {
 	return false
 }
 
-// fitRecord は main/docs/types.md「当てはまる（レコードリテラルを model T に）」。TYPE-5 / TYPE-6 と、各値の互換を確かめる。
-// 必須のフィールドが埋まっているか（BIND-4）は、呼び出しの引数の中なら、bind を要するので main/internal/check が行い、
+// fitRecord は main/docs/types.md「当てはまる（レコードリテラルを model T に）」。TYPE_REQ5 / TYPE_REQ6 と、各値の互換を確かめる。
+// 必須のフィールドが埋まっているか（BIND_REQ4）は、呼び出しの引数の中なら、bind を要するので main/internal/check が行い、
 // 外（return、val、値を入れる文、集める文、match のアームの本体）なら、ここが、いちばん外のリテラルで行う
 // （main/docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」。bind は効かない）。
 // フィールドの値は、規則 14 の位置で、入ったアームを、IR のフィールド（recordFieldVal.out）に書く。
 // dry は、union のアームを数えるための、試し（main/docs/types.md「union に入れる」の「アームの決め方」）: 診断を出さず、IR に書かない。
-// 二度あるフィールド（TYPE-6）と、アームの決まらない値（TYPE-20）は、どの model に当てはめても同じなので、試しでは、当てはまる方に数える
+// 二度あるフィールド（TYPE_REQ6）と、アームの決まらない値（TYPE_REQ19）は、どの model に当てはめても同じなので、試しでは、当てはまる方に数える
 // （アームが決まった後の、本番の当てはめが、報告する）。
 func (a *analyzer) fitRecord(r *recordVal, m *ir.Model, dry bool) bool {
 	if !dry {
@@ -242,7 +242,7 @@ func (a *analyzer) fitRecord(r *recordVal, m *ir.Model, dry bool) bool {
 		f := &r.fields[i]
 		if seen[f.name] {
 			if !dry {
-				a.errorf("TYPE-6", f.span, "レコードリテラルにフィールド %s が二度ある", f.name)
+				a.errorf("TYPE_REQ6", f.span, "レコードリテラルにフィールド %s が二度ある", f.name)
 				ok = false
 			}
 			continue
@@ -251,7 +251,7 @@ func (a *analyzer) fitRecord(r *recordVal, m *ir.Model, dry bool) bool {
 		mf := findField(m, f.name)
 		if mf == nil {
 			if !dry {
-				a.errorf("TYPE-5", f.span, "model %s にフィールド %s はない", m.Name, f.name)
+				a.errorf("TYPE_REQ5", f.span, "model %s にフィールド %s はない", m.Name, f.name)
 			}
 			ok = false
 			continue
@@ -274,7 +274,7 @@ func (a *analyzer) fitRecord(r *recordVal, m *ir.Model, dry bool) bool {
 	return ok
 }
 
-// checkRequiredFields は、呼び出しの引数の外のレコードリテラル r を model m に当てはめたときの BIND-4（main/docs/check.md
+// checkRequiredFields は、呼び出しの引数の外のレコードリテラル r を model m に当てはめたときの BIND_REQ4（main/docs/check.md
 // 「必須の入力」）。位置は r。Data.missing に、r のフィールドの名前から始まる、足りないパスの列。
 func (a *analyzer) checkRequiredFields(r *recordVal, m *ir.Model) {
 	missing := a.missingFields(nil, r, m, nil)
@@ -285,7 +285,7 @@ func (a *analyzer) checkRequiredFields(r *recordVal, m *ir.Model) {
 	for i, p := range missing {
 		names[i] = strings.Join(p, ".")
 	}
-	d := a.errorf("BIND-4", r.span, "%s に当てはめたレコードリテラルで、必須のフィールド %s が埋まっていない", m.Name, strings.Join(names, "、"))
+	d := a.errorf("BIND_REQ4", r.span, "%s に当てはめたレコードリテラルで、必須のフィールド %s が埋まっていない", m.Name, strings.Join(names, "、"))
 	d.Data = map[string]any{"missing": missing}
 }
 
@@ -441,7 +441,7 @@ func contains(list []string, x string) bool {
 	return false
 }
 
-// failMessage は TYPE-4 / TYPE-1 の文言。
+// failMessage は TYPE_REQ4 / TYPE_REQ1 の文言。
 func failMessage(fail assignFailure, what string, got exprType, want ir.Type) string {
 	if fail == failScalar {
 		return fmt.Sprintf("%s: 核の型の値 %s を scalar %s の位置に渡せない（検証を通していない）", what, exprName(got), typeName(want))

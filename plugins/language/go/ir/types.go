@@ -606,7 +606,7 @@ type State struct {
 	Type Type `json:"type"`
 	// 列数の範囲。type の最も外側から決まる
 	Shape StateShape `json:"shape"`
-	// 要素の型。type から決まる。optional にはならない（STATE-3。当たった状態は optional を外して載せる）
+	// 要素の型。type から決まる。optional にはならない（STATE_REQ3。当たった状態は optional を外して載せる）
 	Element Type `json:"element"`
 }
 
@@ -815,13 +815,13 @@ type Decorator struct {
 	CaseTargets []CaseKind `json:"caseTargets"`
 	// 宣言に `@entry` が付いているか（このデコレータの付いた fn は、境界の入口。main/docs/grammar.md「decorator の宣言」）
 	Entry bool `json:"entry"`
-	// 宣言に `@hint` が付いているか（解釈されなくても、よい。DEC-26）
+	// 宣言に `@hint` が付いているか（解釈されなくても、よい。DEC_REQ22）
 	Hint bool `json:"hint"`
-	// 宣言に `@repeatable` が付いているか。偽なら、一つの宣言に一度だけ付けられる（DEC-13）
+	// 宣言に `@repeatable` が付いているか。偽なら、一つの宣言に一度だけ付けられる（DEC_REQ13）
 	Repeatable bool `json:"repeatable"`
 	// `throws` の節（包むことで、その fn が投げる）
 	Throws []ThrowsClause `json:"throws"`
-	// `outer throws` の節（fn の外で起きる例外。境界の外から見たときだけ、加わる: DEC-10）。書かれた順
+	// `outer throws` の節（fn の外で起きる例外。境界の外から見たときだけ、加わる: DEC_REQ10）。書かれた順
 	OuterThrows []ThrowsClause  `json:"outerThrows"`
 	Catches     []CatchesClause `json:"catches"`
 	// `reads` の節の要素（書かれた順。節が複数なら連結）。FQN の位置に、デコレータの引数名 "$param:名前" も来る: any state の引数は DirectRead の state に。
@@ -1397,7 +1397,7 @@ type StringLiteral struct {
 	Value string `json:"value"`
 }
 
-// IntLiteral は整数（plugins/language/docs/ir.md「配線」の Literal kind "int"）。64 ビットの範囲は LIT-1 が保証する
+// IntLiteral は整数（plugins/language/docs/ir.md「配線」の Literal kind "int"）。64 ビットの範囲は LIT_REQ1 が保証する
 type IntLiteral struct {
 	// kind は、いつも "int"（Go の項目は、ない）
 	Value int64 `json:"value"`

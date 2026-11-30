@@ -130,25 +130,25 @@ func TestTestsAllRan(t *testing.T) {
 	}
 }
 
-// 走っていないテストは、名前で並び、終了コードは 4（TESTS-1）。測っていないファイルのテストは、文面が違う。
+// 走っていないテストは、名前で並び、終了コードは 4（TESTS_REQ1）。測っていないファイルのテストは、文面が違う。
 func TestTestsNotRun(t *testing.T) {
 	// 二つ目のテストの行（8〜9）と重なる、実行された行がない。端の行だけが重なるものは、走った
 	dir := testsProject(t, coverageEnabled, baseWithMap, `{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[{"start":1,"end":3},{"start":6,"end":7},{"start":10,"end":10}]}]}`)
 	code, stdout, stderr := run(t, dir, nil, "tests", "--coverage", "cover.out")
-	want := leavesPath + ":8:1: error[TESTS-1]: 求めるテスト base: shop.issue/NotFound が、走っていない（カバレッジが、" + leavesPath + " の 8〜9 行目を、実行済みと言っていない）\n1 error, 0 warnings\n"
+	want := leavesPath + ":8:1: error[TESTS_REQ1]: 求めるテスト base: shop.issue/NotFound が、走っていない（カバレッジが、" + leavesPath + " の 8〜9 行目を、実行済みと言っていない）\n1 error, 0 warnings\n"
 	if code != exitTestsNotRun || stdout != "" || stderr != want {
 		t.Fatalf("code=%d stdout=%q\nstderr=%q\n  want=%q", code, stdout, stderr, want)
 	}
 	code, _, stderr = run(t, dir, nil, "tests", "--coverage", "cover.out", "--format=json")
-	if code != exitTestsNotRun || !strings.Contains(stderr, `"error": "hozo.compiler.TestsNotRun"`) || !strings.Contains(stderr, `"code": "TESTS-1"`) || !strings.Contains(stderr, `"errors": 1`) {
+	if code != exitTestsNotRun || !strings.Contains(stderr, `"error": "hozo.compiler.TestsNotRun"`) || !strings.Contains(stderr, `"code": "TESTS_REQ1"`) || !strings.Contains(stderr, `"errors": 1`) {
 		t.Fatalf("json: code=%d stderr=%s", code, stderr)
 	}
 
 	// 口を呼んでいない: 測っているが、どの行も実行されていない。二つとも、名指す
 	write(t, filepath.Join(dir, "plugins", "base", "coverage.json"), `{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[]}]}`)
 	code, _, stderr = run(t, dir, nil, "tests", "--coverage", "cover.out")
-	if code != exitTestsNotRun || !strings.Contains(stderr, ":3:1: error[TESTS-1]: 求めるテスト base: shop.issue/OK が、走っていない") ||
-		!strings.Contains(stderr, ":8:1: error[TESTS-1]: 求めるテスト base: shop.issue/NotFound が、走っていない") || !strings.Contains(stderr, "2 errors, 0 warnings") {
+	if code != exitTestsNotRun || !strings.Contains(stderr, ":3:1: error[TESTS_REQ1]: 求めるテスト base: shop.issue/OK が、走っていない") ||
+		!strings.Contains(stderr, ":8:1: error[TESTS_REQ1]: 求めるテスト base: shop.issue/NotFound が、走っていない") || !strings.Contains(stderr, "2 errors, 0 warnings") {
 		t.Fatalf("口を呼んでいない: code=%d stderr=%q", code, stderr)
 	}
 
@@ -160,7 +160,7 @@ func TestTestsNotRun(t *testing.T) {
 	}
 }
 
-// 置き場の出力が、今の仕様から集めたものと違えば、TESTS-2（終了コード 5）。カバレッジは、読まない。
+// 置き場の出力が、今の仕様から集めたものと違えば、TESTS_REQ2（終了コード 5）。カバレッジは、読まない。
 func TestTestsStaleOutputs(t *testing.T) {
 	dir := testsProject(t, coverageEnabled, baseWithMap, `{"recognized":true,"files":[]}`)
 	write(t, filepath.Join(dir, "gen", "shop", "shoptest", "leaves.txt"), "edited\n")
@@ -168,8 +168,8 @@ func TestTestsStaleOutputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr := run(t, dir, nil, "tests", "--coverage", "cover.out")
-	want := "gen/shop/shoptest/hozo-tests.base.json: error[TESTS-2]: gen/shop/shoptest/hozo-tests.base.json が、置き場にない（hozoc build をやり直して、テストを走らせ直す）\n" +
-		leavesPath + ": error[TESTS-2]: 置き場の " + leavesPath + " が、今の仕様から集めたものと違う（hozoc build をやり直して、テストを走らせ直す）\n2 errors, 0 warnings\n"
+	want := "gen/shop/shoptest/hozo-tests.base.json: error[TESTS_REQ2]: gen/shop/shoptest/hozo-tests.base.json が、置き場にない（hozoc build をやり直して、テストを走らせ直す）\n" +
+		leavesPath + ": error[TESTS_REQ2]: 置き場の " + leavesPath + " が、今の仕様から集めたものと違う（hozoc build をやり直して、テストを走らせ直す）\n2 errors, 0 warnings\n"
 	if code != exitCoverageUnusable || stdout != "" || stderr != want {
 		t.Fatalf("code=%d stdout=%q\nstderr=%q\n  want=%q", code, stdout, stderr, want)
 	}
@@ -177,17 +177,17 @@ func TestTestsStaleOutputs(t *testing.T) {
 		t.Errorf("置き場が違うのに、coverage を %d 回呼んだ", len(reqs))
 	}
 	code, _, stderr = run(t, dir, nil, "tests", "--coverage", "cover.out", "--format=json")
-	if code != exitCoverageUnusable || !strings.Contains(stderr, `"error": "hozo.compiler.CoverageUnusable"`) || !strings.Contains(stderr, `"code": "TESTS-2"`) {
+	if code != exitCoverageUnusable || !strings.Contains(stderr, `"error": "hozo.compiler.CoverageUnusable"`) || !strings.Contains(stderr, `"code": "TESTS_REQ2"`) {
 		t.Fatalf("json: code=%d stderr=%s", code, stderr)
 	}
 }
 
-// カバレッジを読めなければ、TESTS-3（終了コード 5）。
+// カバレッジを読めなければ、TESTS_REQ3（終了コード 5）。
 func TestTestsCoverageUnusable(t *testing.T) {
 	t.Run("no file", func(t *testing.T) {
 		dir := testsProject(t, coverageEnabled, baseWithMap, `{"recognized":true,"files":[]}`)
 		code, stdout, stderr := run(t, dir, nil, "tests", "--coverage", "nope.out")
-		if code != exitCoverageUnusable || stdout != "" || !strings.HasPrefix(stderr, "nope.out: error[TESTS-3]: カバレッジのファイル nope.out を読めない: ") || !strings.Contains(stderr, "1 error, 0 warnings") {
+		if code != exitCoverageUnusable || stdout != "" || !strings.HasPrefix(stderr, "nope.out: error[TESTS_REQ3]: カバレッジのファイル nope.out を読めない: ") || !strings.Contains(stderr, "1 error, 0 warnings") {
 			t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 		}
 		if reqs := coverageRequests(t, dir, "base"); len(reqs) != 0 {
@@ -200,14 +200,14 @@ func TestTestsCoverageUnusable(t *testing.T) {
 			t.Fatal(err)
 		}
 		code, _, stderr := run(t, dir, nil, "tests", "--coverage", "cover.out")
-		if code != exitCoverageUnusable || !strings.Contains(stderr, "cover.out: error[TESTS-3]: カバレッジのファイル cover.out が、UTF-8 の文字列でない") {
+		if code != exitCoverageUnusable || !strings.Contains(stderr, "cover.out: error[TESTS_REQ3]: カバレッジのファイル cover.out が、UTF-8 の文字列でない") {
 			t.Fatalf("code=%d stderr=%q", code, stderr)
 		}
 	})
 	t.Run("the base plugin does not read coverage", func(t *testing.T) {
 		dir := testsProject(t, "", baseWithMap, `{"recognized":true,"files":[]}`)
 		code, _, stderr := run(t, dir, nil, "tests", "--coverage", "cover.out")
-		if code != exitCoverageUnusable || !strings.Contains(stderr, "cover.out: error[TESTS-3]: 基底のプラグイン base は、カバレッジを読めない（マニフェストの [coverage] enabled が true でない）") {
+		if code != exitCoverageUnusable || !strings.Contains(stderr, "cover.out: error[TESTS_REQ3]: 基底のプラグイン base は、カバレッジを読めない（マニフェストの [coverage] enabled が true でない）") {
 			t.Fatalf("code=%d stderr=%q", code, stderr)
 		}
 		if reqs := coverageRequests(t, dir, "base"); len(reqs) != 0 {
@@ -217,7 +217,7 @@ func TestTestsCoverageUnusable(t *testing.T) {
 	t.Run("not recognized", func(t *testing.T) {
 		dir := testsProject(t, coverageEnabled, baseWithMap, `{"recognized":false,"files":[]}`)
 		code, _, stderr := run(t, dir, nil, "tests", "--coverage", "cover.out")
-		if code != exitCoverageUnusable || !strings.Contains(stderr, "cover.out: error[TESTS-3]: 基底のプラグイン base は、カバレッジのファイル cover.out を、読める形と認めなかった") {
+		if code != exitCoverageUnusable || !strings.Contains(stderr, "cover.out: error[TESTS_REQ3]: 基底のプラグイン base は、カバレッジのファイル cover.out を、読める形と認めなかった") {
 			t.Fatalf("code=%d stderr=%q", code, stderr)
 		}
 	})
@@ -273,8 +273,8 @@ func TestTestsRider(t *testing.T) {
 	_ = os.Remove(filepath.Join(dir, "plugins", "base", requestsFile))
 	code, stdout, stderr := run(t, dir, nil, "tests", "--coverage", "cover.out")
 	// warning は、走っていないテストの後ろに並ぶ
-	if code != exitTestsNotRun || stdout != "" || !strings.HasPrefix(stderr, "gen/shop/shoptest/http.txt:2:1: error[TESTS-1]: 求めるテスト rider: shop.issue/OK が、走っていない") ||
-		strings.Contains(stderr, "base: shop.issue") || !strings.Contains(stderr, "warning[PLUGIN]: rider: w") || !strings.Contains(stderr, "1 error, 1 warning") {
+	if code != exitTestsNotRun || stdout != "" || !strings.HasPrefix(stderr, "gen/shop/shoptest/http.txt:2:1: error[TESTS_REQ1]: 求めるテスト rider: shop.issue/OK が、走っていない") ||
+		strings.Contains(stderr, "base: shop.issue") || !strings.Contains(stderr, "warning[PLG_REQ4]: rider: w") || !strings.Contains(stderr, "1 error, 1 warning") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 	reqs := coverageRequests(t, dir, "base")
@@ -292,12 +292,12 @@ func TestTestsRider(t *testing.T) {
 	write(t, filepath.Join(dir, "plugins", "base", "coverage.json"),
 		`{"recognized":true,"files":[{"path":"`+leavesPath+`","lines":[{"start":3,"end":9}]},{"path":"gen/shop/shoptest/http.txt","lines":[{"start":4,"end":6}]}]}`)
 	code, stdout, stderr = run(t, dir, nil, "tests", "--coverage", "cover.out")
-	if code != 0 || !strings.HasSuffix(stdout, "ran: rider: shop.issue/OK\nran: base: shop.issue/OK\nran: base: shop.issue/NotFound\n3 tests ran\n") || !strings.Contains(stdout, "warning[PLUGIN]: rider: w") {
+	if code != 0 || !strings.HasSuffix(stdout, "ran: rider: shop.issue/OK\nran: base: shop.issue/OK\nran: base: shop.issue/NotFound\n3 tests ran\n") || !strings.Contains(stdout, "warning[PLG_REQ4]: rider: w") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 }
 
-// 対応表の名前か中身が、約束の形でなければ、PLG-4（hozo.compiler.MalformedOutput）。emit でも、tests でも。
+// 対応表の名前か中身が、約束の形でなければ、PLG_REQ3（hozo.compiler.MalformedOutput）。emit でも、tests でも。
 func TestTestMapMalformed(t *testing.T) {
 	file := `{"path":"@DIR@/shoptest/leaves.txt","content":"1\n"}`
 	for name, mapFile := range map[string]string{
@@ -314,7 +314,7 @@ func TestTestMapMalformed(t *testing.T) {
 			write(t, filepath.Join(dir, "cover.out"), "fake coverage\n")
 			for _, args := range [][]string{{"build"}, {"tests", "--coverage", "cover.out"}} {
 				code, stdout, stderr := run(t, dir, nil, args...)
-				if code != exitSoftwareOrCrash || stdout != "" || !strings.Contains(stderr, "PLG-4: files の、テストの対応表") {
+				if code != exitSoftwareOrCrash || stdout != "" || !strings.Contains(stderr, "PLG_REQ3: files の、テストの対応表") {
 					t.Fatalf("%v: code=%d stdout=%q stderr=%q", args, code, stdout, stderr)
 				}
 			}
@@ -325,7 +325,7 @@ func TestTestMapMalformed(t *testing.T) {
 	}
 }
 
-// --coverage がなければ、使い方の誤り（64）。hozo.toml がなければ、CFG-7（emit と同じ）。
+// --coverage がなければ、使い方の誤り（64）。hozo.toml がなければ、CFG_REQ3（emit と同じ）。
 func TestTestsUsage(t *testing.T) {
 	dir := testsProject(t, coverageEnabled, baseWithMap, `{"recognized":true,"files":[]}`)
 	if code, stdout, stderr := run(t, dir, nil, "tests"); code != exitUsage || stdout != "" || !strings.Contains(stderr, "coverage") {
@@ -334,7 +334,7 @@ func TestTestsUsage(t *testing.T) {
 	bare := t.TempDir()
 	write(t, filepath.Join(bare, "shop.hozo"), testsSpec)
 	write(t, filepath.Join(bare, "cover.out"), "fake coverage\n")
-	if code, _, stderr := run(t, bare, nil, "tests", "--coverage", "cover.out"); code != exitConfigInvalid || !strings.Contains(stderr, "hozo.toml: error[CFG-7]") {
+	if code, _, stderr := run(t, bare, nil, "tests", "--coverage", "cover.out"); code != exitConfigInvalid || !strings.Contains(stderr, "hozo.toml: error[CFG_REQ3]") {
 		t.Fatalf("設定なし: code=%d stderr=%q", code, stderr)
 	}
 }

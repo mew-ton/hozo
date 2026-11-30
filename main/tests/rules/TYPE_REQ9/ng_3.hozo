@@ -1,0 +1,6 @@
+// TYPE_REQ9（main/docs/types.md「リテラルの型」）: scalar の元に、リテラルの型は書けない
+namespace a {
+  scalar Fixed extends "fixed";        // ERROR: TYPE_REQ9
+  scalar Zero extends 0;               // ERROR: TYPE_REQ9
+  scalar Yes extends true;             // ERROR: TYPE_REQ9
+}

@@ -1,4 +1,0 @@
-// CFG-27（main/docs/vocab.md「読み込み」）: vocabularies に書いたプラグインが、語彙を配らない（ng_2.toml）
-namespace a {
-  model M { x: string; }
-}

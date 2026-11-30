@@ -1,0 +1,30 @@
+// NS_REQ4（main/docs/check.md「名前空間」「export」）: 別の名前空間の、export のない op（内部の op）を配線から呼んだ。
+// 位置は呼び出しの op の名前。親と子の名前空間も、互いに別の名前空間
+namespace a {
+  fn hidden(): string;
+  fn f(): string {
+    return b.internal();               // ERROR: NS_REQ4
+  }
+  fn g() {
+    val x = a.sub.inner();           // ERROR: NS_REQ4
+    b.take(x);                         // ERROR: NS_REQ4
+  }
+  fn h(x: string): string {
+    return match (x by b.Kind) {
+      A => b.internal();               // ERROR: NS_REQ4
+      B => b.open();
+    };
+  }
+}
+namespace a.sub {
+  fn inner(): string;
+  fn up(): string {
+    return a.hidden();                 // ERROR: NS_REQ4
+  }
+}
+namespace b {
+  classify Kind of string { A; B; }
+  fn internal(): string;
+  fn take(x: string);
+  export fn open(): string;
+}

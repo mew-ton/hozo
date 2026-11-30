@@ -1,0 +1,28 @@
+// TYPE_REQ3（main/docs/types.md「互換」）: 別の model の値が要るところでは写す op（人が中身を書く葉の op）を呼ぶ。
+// レコードリテラル（規則 9）、none を optional に（規則 3）。「返らない」式は、どの型の return にも書ける
+namespace a {
+  model User { id: string; hash: string; }
+  model PublicUser extends User { override hash: never; }
+  model Other { name: string; }
+  exception Gone;
+  classify Kind of User { A; B; }
+  fn user(): User;
+  fn toPublic(u: User): PublicUser;
+  fn gone(): never throws Gone;
+  fn mapped(): PublicUser {
+    val u = user();
+    return toPublic(u);
+  }
+  fn fromRecord(): Other {
+    return { name: "x" };
+  }
+  fn noneToOptional(): Other? {
+    return none;
+  }
+  fn never1(): Other throws Gone {
+    return gone();
+  }
+  fn never2(u: User): int throws Gone {
+    return match (u by Kind) { A => throw Gone; B => gone(); };
+  }
+}

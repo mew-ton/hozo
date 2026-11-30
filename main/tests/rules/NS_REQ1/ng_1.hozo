@@ -1,0 +1,11 @@
+// NS_REQ1（main/docs/check.md「名前空間」）: 別の名前空間の宣言は常に修飾して参照。外側を自動で探さない。診断は RES_REQ1 として出る
+namespace a {
+  model M { id: string; }
+  fn f(): M;
+}
+namespace b {
+  fn g(): M;                           // ERROR: RES_REQ1
+}
+namespace a.child {
+  fn h(): M;                           // ERROR: RES_REQ1
+}

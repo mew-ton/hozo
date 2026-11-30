@@ -119,7 +119,7 @@ func TestThrowArgsReads(t *testing.T) {
 	wantStrings(t, "R", sig.Reads, []string{"store.token"})
 }
 
-// TestBind4Callees は BIND-4 が、read、効果（宣言と、直に呼ぶ組み込みの効果）、アームの throw にも掛かること
+// TestBind4Callees は BIND_REQ4 が、read、効果（宣言と、直に呼ぶ組み込みの効果）、アームの throw にも掛かること
 // （main/docs/check.md「必須の入力」）。bind は、op でない呼び出し先の引数を埋めない。
 func TestBind4Callees(t *testing.T) {
 	missing := throwArm("store.LimitExceeded", "A")
@@ -143,10 +143,10 @@ func TestBind4Callees(t *testing.T) {
 	// bind token は string の位置に当たるが、read の引数は埋めない
 	p := callsProgram(*w)
 	p.Binds = []ir.Bind{bind("store", "store.token", "store", false)}
-	b4 := withCode(Check(p, cfgFor("store")), "BIND-4")
+	b4 := withCode(Check(p, cfgFor("store")), "BIND_REQ4")
 	want := []string{"email", "user", "user.email", "value", "value", "value", "wait"}
 	if len(b4) != len(want) {
-		t.Fatalf("BIND-4 count = %d, want %d\n%s", len(b4), len(want), messages(b4))
+		t.Fatalf("BIND_REQ4 count = %d, want %d\n%s", len(b4), len(want), messages(b4))
 	}
 	for i, d := range b4 {
 		paths := d.Data["missing"].([][]string)
@@ -154,7 +154,7 @@ func TestBind4Callees(t *testing.T) {
 		for _, path := range paths {
 			got = append(got, joinPath(path))
 		}
-		wantStrings(t, sprintf("BIND-4 #%d missing", i), got, []string{want[i]})
+		wantStrings(t, sprintf("BIND_REQ4 #%d missing", i), got, []string{want[i]})
 	}
 	// op でない呼び出し先の Call.bound は、いつも空
 	for _, st := range ir.Must[ir.Op](p.Lookup("store.w")).Body.Statements {

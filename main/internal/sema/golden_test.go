@@ -389,7 +389,7 @@ func TestNormalizeGolden(t *testing.T) {
 	res, fs := analyzeProject(t, normalizeSource, false)
 	noErrors(t, res, fs)
 	for _, d := range res.Diags {
-		if d.Code != "WIRE-8" { // w は使っていない（意図した warning）
+		if d.Code != "WIRE_REQ8" { // w は使っていない（意図した warning）
 			t.Errorf("想定しない診断: %s %s", d.Code, d.Message)
 		}
 	}
@@ -568,7 +568,7 @@ func TestNormalizeExpectations(t *testing.T) {
 	eq("reads（複数の節、重複は最初の出現に寄せる）", find2.Reads, ir.StateReads("a.users", "a.token"))
 	eq("reads を書いていなければ空", find.Reads, []ir.ReadRef(nil))
 	eq("never", ir.Must[ir.Op](p.Lookup("a.gone")).Returns, ir.Never())
-	// 効果のユニオンを書けるのは、節を書ける配線の op（葉は STATE-5）
+	// 効果のユニオンを書けるのは、節を書ける配線の op（葉は STATE_REQ5）
 	eq("effects のユニオン", ir.Must[ir.Op](p.Lookup("a.both")).Effects, ir.NamedEffects("a.add", "a.set"))
 	eq("Signature は零値", find.Signature, ir.Signature{})
 

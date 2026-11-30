@@ -20,7 +20,7 @@ type lexer struct {
 	diags []diag.Diagnostic
 }
 
-// lex はファイルを字句に分ける。最後は必ず EOF。読めなかった字句は Illegal にして SYNTAX を出す。
+// lex はファイルを字句に分ける。最後は必ず EOF。読めなかった字句は Illegal にして SYN_REQ3 を出す。
 func lex(file source.FileID, src []byte) ([]token.Token, []diag.Diagnostic) {
 	l := &lexer{file: file, src: src}
 	for {

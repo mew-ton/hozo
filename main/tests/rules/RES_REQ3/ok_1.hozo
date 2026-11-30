@@ -1,0 +1,10 @@
+// RES_REQ3（main/docs/resolve.md「診断」）: 値の参照から model のフィールドを辿る、classify からケースを辿る
+namespace a {
+  model Q { page: int; }
+  fn g(q: Q, n: int): int;
+  fn ok(q: Q): int {
+    return g(q, q.page);
+  }
+  classify C of Q { A; }
+  fn j(q: Q on C.A): int;
+}

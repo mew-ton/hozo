@@ -1,0 +1,18 @@
+// WIRE_REQ13: for のブロックと、disjoint のブロックのアームの中の return
+namespace a {
+  model M { id: string; }
+  fn one(m: M): M;
+  fn use(m: M);
+  fn f(m: M, ms: M[]): M {
+    for (val i of ms) {
+      return i;                        // ERROR: WIRE_REQ13
+    }
+    disjoint {
+      {
+        return m;                      // ERROR: WIRE_REQ13
+      }
+      use(m);
+    }
+    return one(m);
+  }
+}

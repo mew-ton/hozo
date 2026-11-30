@@ -34,7 +34,7 @@ func (s Severity) MarshalText() ([]byte, error) {
 // Diagnostic は一件の診断（main/docs/diagnostics.md「構造」）。
 type Diagnostic struct {
 	Severity Severity
-	// Code は規則の ID（"REL-4"、"RES-1"、"SYNTAX"、"PLUGIN"）。
+	// Code はエラーコード: 破られた要求のケースの名前（"RES_REQ1"、"SYN_REQ3"、"GOVALID_REQ8"。main/docs/diagnostics.md「構造」）。
 	Code string
 	// Message は一文。何が、どこで、どう違うか。名前は FQN で。
 	Message string
@@ -44,7 +44,7 @@ type Diagnostic struct {
 	File string
 	// Related は関連する位置（重複の相手、例外の出どころの行など）。
 	Related []Related
-	// Data は機械が読む補足（main/spec/diagnostics.hozo の、Data の model）。JSON にだけ出す。
+	// Data は機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。JSON にだけ出す。
 	Data map[string]any
 }
 

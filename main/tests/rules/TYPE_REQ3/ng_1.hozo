@@ -1,0 +1,29 @@
+// TYPE_REQ3（main/docs/types.md「診断」）: return の値の型が op の returns に渡せない。model の値は、別の model の位置には渡せない
+// （フィールドが同じでも、一方がもう一方を継承していても、どちらの向きにも。main/docs/types.md「互換」の「渡せないもの」）
+namespace a {
+  model User { id: string; hash: string; }
+  model PublicUser extends User { override hash: never; }
+  model Same { id: string; hash: string; }
+  model Other { name: string; }
+  fn user(): User;
+  fn publicUser(): PublicUser;
+  fn other(): Other;
+  fn projected(): PublicUser {
+    return user();                     // ERROR: TYPE_REQ3
+  }
+  fn back(): User {
+    return publicUser();               // ERROR: TYPE_REQ3
+  }
+  fn same(): Same {
+    return user();                     // ERROR: TYPE_REQ3
+  }
+  fn wrong(): PublicUser {
+    return other();                    // ERROR: TYPE_REQ3
+  }
+  fn core(): int {
+    return other();                    // ERROR: TYPE_REQ3
+  }
+  fn noneToRequired(): Other {
+    return none;                       // ERROR: TYPE_REQ3
+  }
+}

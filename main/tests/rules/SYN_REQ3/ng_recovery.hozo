@@ -1,0 +1,13 @@
+// 構文エラーのあるファイルでも、作れた部分には検査を行う（main/docs/check.md「この文書が決めること」）。
+// model は構文エラー（SYN_REQ3）、その下の配線は REL_REQ3 になる（効果の後に投げる例外を、prevents effects と書いている）
+namespace a {
+  exception E;
+  state s: list<string>;
+  effect fn e(): effects s.post;
+  fn leaf(): throws E;
+  model Broken { x: ; }                // ERROR: SYN_REQ3
+  fn wiring(): throws E prevents effects {  // ERROR: REL_REQ3
+    e();
+    leaf();
+  }
+}

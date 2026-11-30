@@ -1,5 +1,5 @@
 // DB_REQ18（plugins/db/docs/plugin-db.md「効果」）: 一つの効果が、@db.insert / @db.update / @db.delete のうち二つ以上を持つ。
-// 位置は効果。同じデコレータを二度付けるのは、hozoc の DEC-13。
+// 位置は効果。同じデコレータを二度付けるのは、hozoc の DEC_REQ13。
 
 namespace app {
   model Row { @db.key @db.text id: string; @db.text note: string; }

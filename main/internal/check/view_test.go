@@ -28,7 +28,7 @@ func TestViewsGolden(t *testing.T) {
 		*leaf("server.deep", ir.String(), param("in", ir.Ref("server.Outer")), param("t", ir.Optional(ir.Ref("server.Token")))),
 	)
 	// 単位は四つ: server、client（トランスパイラ react-router）、同じ client の二つ目（別のトランスパイラと out）、
-	// Program にない server.admin（CFG-10 は check の別の規則。出力はない）
+	// Program にない server.admin（CFG_REQ4 は check の別の規則。出力はない）
 	cfg := cfgFor("server", "client", "client", "server.admin")
 	cfg.Units[1].Transpilers = []string{"react-router"}
 	cfg.Units[2].Transpilers = []string{"vue-router", "pinia"}

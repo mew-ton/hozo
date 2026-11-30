@@ -26,7 +26,7 @@ type Options struct {
 	// Views は、使わない（プロジェクトの hozo.toml が、言う）。
 	Vocabularies []string
 	// Sources は、Spec が読む、dir の直下のファイルの名前。空なら、直下の .hozo のすべて。同じディレクトリに、読めない .hozo（語彙のファイル。
-	// 語彙の名前空間は、仕様からは足せない: RES-8）があるときに、読むものを選ぶ（語彙のプラグインの、自分の要求 spec/requirements.hozo）。
+	// 語彙の名前空間は、仕様からは足せない: RES_REQ8）があるときに、読むものを選ぶ（語彙のプラグインの、自分の要求 spec/requirements.hozo）。
 	// Views は、使わない（プロジェクトの hozo.toml が、言う）。
 	Sources []string
 }

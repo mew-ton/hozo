@@ -1,0 +1,7 @@
+// LIT_REQ1（main/docs/types.md「診断」）: duration がナノ秒で 64 ビット符号付きの範囲を超える
+namespace a {
+  decorator fn wait(d: duration);
+  fn g();
+  @wait(9223372037s)                   // ERROR: LIT_REQ1
+  fn f();
+}

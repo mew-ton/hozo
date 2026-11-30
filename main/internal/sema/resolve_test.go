@@ -166,7 +166,7 @@ namespace b {
 	}
 }
 
-// TestResolveStep1_7Candidates は 1.7: RES-1 の Data.candidates（同じ種類で編集距離 2 以内、別の名前空間の同じ名前の FQN）。
+// TestResolveStep1_7Candidates は 1.7: RES_REQ1 の Data.candidates（同じ種類で編集距離 2 以内、別の名前空間の同じ名前の FQN）。
 func TestResolveStep1_7Candidates(t *testing.T) {
 	res, _ := analyzeProject(t, project{"a.hozo": `
 namespace a {
@@ -181,7 +181,7 @@ namespace b {
 }`}, false)
 	var found int
 	for _, d := range res.Diags {
-		if d.Code != "RES-1" {
+		if d.Code != "RES_REQ1" {
 			continue
 		}
 		found++
@@ -200,11 +200,11 @@ namespace b {
 		}
 	}
 	if found != 2 {
-		t.Errorf("RES-1 が %d 件", found)
+		t.Errorf("RES_REQ1 が %d 件", found)
 	}
 }
 
-// TestResolveRemovedCoreTypes は 1.7 の、なくした核の型の名前（main/docs/resolve.md「手続き」）: 宣言がなければ、RES-1 のメッセージに、
+// TestResolveRemovedCoreTypes は 1.7 の、なくした核の型の名前（main/docs/resolve.md「手続き」）: 宣言がなければ、RES_REQ1 のメッセージに、
 // 今の語を足す。同じ名前の宣言があれば、それに解決する（もう、予約語ではない）。
 func TestResolveRemovedCoreTypes(t *testing.T) {
 	res, _ := analyzeProject(t, project{"a.hozo": `
@@ -213,7 +213,7 @@ namespace a {
 }`}, false)
 	want := map[string]string{"Time": "datetime", "Duration": "duration"}
 	for _, d := range res.Diags {
-		if d.Code != "RES-1" {
+		if d.Code != "RES_REQ1" {
 			t.Errorf("予期しない診断 %s: %s", d.Code, d.Message)
 			continue
 		}
@@ -227,7 +227,7 @@ namespace a {
 		}
 	}
 	if len(want) != 0 {
-		t.Errorf("RES-1 が出なかった名前: %v", want)
+		t.Errorf("RES_REQ1 が出なかった名前: %v", want)
 	}
 	res, _ = analyzeProject(t, project{"a.hozo": `
 namespace a {
@@ -261,7 +261,7 @@ namespace a {
   @d(s.post)
   fn bad(): void;
 }`}, false)
-	if got := strings.Join(codes(res), ","); got != "RES-4" {
+	if got := strings.Join(codes(res), ","); got != "RES_REQ4" {
 		var b strings.Builder
 		_ = diag.WriteText(&b, res.Diags, fs)
 		t.Fatalf("診断 = %s\n%s", got, b.String())
@@ -298,8 +298,8 @@ namespace client {
 	hasRef(t, res, fs, "a.hozo:5:8 decl client.token")
 }
 
-// TestDuplicatePosition は RES-6 の位置: ユーザーのファイルの側、両方ユーザーなら原則の順で後の方。NS-3 は両方が語彙。
-// 語彙とユーザーの重複は、グローバルで起こす（語彙の名前空間には、仕様から足せない: RES-8）。
+// TestDuplicatePosition は RES_REQ6 の位置: ユーザーのファイルの側、両方ユーザーなら原則の順で後の方。NS_REQ3 は両方が語彙。
+// 語彙とユーザーの重複は、グローバルで起こす（語彙の名前空間には、仕様から足せない: RES_REQ8）。
 func TestDuplicatePosition(t *testing.T) {
 	res, fs := analyzeProject(t, project{
 		"b.hozo":                   "namespace a { model X { id: string; } }\ndecorator mark for state;\n",
@@ -314,21 +314,21 @@ func TestDuplicatePosition(t *testing.T) {
 			t.Errorf("%s に Related がない", d.Code)
 		}
 	}
-	if got["RES-6"] == "" {
-		t.Fatalf("RES-6 がない: %v", codes(res))
+	if got["RES_REQ6"] == "" {
+		t.Fatalf("RES_REQ6 がない: %v", codes(res))
 	}
-	if got["NS-3"] != "hozo:plugin/q/vocab.hozo:2" { // 語彙どうしは順で後の方
-		t.Errorf("NS-3 の位置 = %s", got["NS-3"])
+	if got["NS_REQ3"] != "hozo:plugin/q/vocab.hozo:2" { // 語彙どうしは順で後の方
+		t.Errorf("NS_REQ3 の位置 = %s", got["NS_REQ3"])
 	}
 	// b.hozo の二つ: a.X（a.hozo が先なので b.hozo 側）と、グローバルの mark（ユーザーの側）
 	n := 0
 	for _, d := range res.Diags {
-		if d.Code == "RES-6" && fs.Path(d.Span.File) == "b.hozo" {
+		if d.Code == "RES_REQ6" && fs.Path(d.Span.File) == "b.hozo" {
 			n++
 		}
 	}
 	if n != 2 {
-		t.Errorf("b.hozo の RES-6 が %d 件", n)
+		t.Errorf("b.hozo の RES_REQ6 が %d 件", n)
 	}
 	// 表に残るのは語彙の側: グローバルの mark は語彙の宣言
 	if d := res.Program.Lookup("mark"); d == nil || !strings.HasPrefix(ir.Base(d).Span.File, "hozo:") {
@@ -336,8 +336,8 @@ func TestDuplicatePosition(t *testing.T) {
 	}
 }
 
-// TestClosedVocabularyNamespace は RES-8: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
-// 位置は、仕様の側の namespace の名前で、ブロック一つに、一つ。足した宣言は、表には残る（使う所に RES-1 を重ねない）。
+// TestClosedVocabularyNamespace は RES_REQ8: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
+// 位置は、仕様の側の namespace の名前で、ブロック一つに、一つ。足した宣言は、表には残る（使う所に RES_REQ1 を重ねない）。
 // 語彙のファイルどうし（プラグインの語彙が、別のプラグインの語彙の名前空間に足す）は、当たらない。
 func TestClosedVocabularyNamespace(t *testing.T) {
 	res, fs := analyzeProject(t, project{
@@ -363,13 +363,13 @@ namespace app {
 	}
 	sort.Strings(got)
 	// mine は、語彙が宣言したのが mine.sub だけなので、閉じていない。mine.sub.deep は、その下
-	want := []string{"a.hozo:1 RES-8", "a.hozo:2 RES-8", "a.hozo:3 RES-8", "a.hozo:4 RES-8", "b.hozo:2 RES-8"}
+	want := []string{"a.hozo:1 RES_REQ8", "a.hozo:2 RES_REQ8", "a.hozo:3 RES_REQ8", "a.hozo:4 RES_REQ8", "b.hozo:2 RES_REQ8"}
 	if strings.Join(got, ", ") != strings.Join(want, ", ") {
 		t.Errorf("error = %v, want %v", got, want)
 	}
 	for _, d := range res.Diags {
-		if d.Code == "RES-8" && fs.Path(d.Span.File) == "a.hozo" && fs.Position(d.Span.File, d.Span.Start).Line == 2 && !strings.Contains(d.Message, "browser の下") {
-			t.Errorf("下の名前空間の RES-8 の文面 = %q", d.Message)
+		if d.Code == "RES_REQ8" && fs.Path(d.Span.File) == "a.hozo" && fs.Position(d.Span.File, d.Span.Start).Line == 2 && !strings.Contains(d.Message, "browser の下") {
+			t.Errorf("下の名前空間の RES_REQ8 の文面 = %q", d.Message)
 		}
 	}
 	if res.Program.Lookup("http.Mine") == nil {
@@ -432,7 +432,7 @@ namespace a {
 
 // TestResolveStateValue は main/docs/resolve.md「手続き」の 1 と 2 の、配線の値の位置の状態: 束縛と引数が先（状態を隠す）、
 // なければ今の名前空間の状態（修飾して書いても同じ）。状態から先のセグメントはその値のフィールド。
-// 別の名前空間（かグローバル）の状態は RES-5、それ以外の宣言は RES-4。
+// 別の名前空間（かグローバル）の状態は RES_REQ5、それ以外の宣言は RES_REQ4。
 func TestResolveStateValue(t *testing.T) {
 	p := project{"a.hozo": `
 state shared: list<string>;
@@ -455,11 +455,11 @@ namespace a {
     takeOptString(maybe.id);
   }
   fn ng() {
-    takeToken(b.remote);                // ERROR: RES-5
-    takeToken(shared);                  // ERROR: RES-5
-    takeToken(Profile);                 // ERROR: RES-4
-    takeString(me.nope);                // ERROR: RES-3
-    takeString(token.value);            // ERROR: RES-3
+    takeToken(b.remote);                // ERROR: RES_REQ5
+    takeToken(shared);                  // ERROR: RES_REQ5
+    takeToken(Profile);                 // ERROR: RES_REQ4
+    takeString(me.nope);                // ERROR: RES_REQ3
+    takeString(token.value);            // ERROR: RES_REQ3
   }
 }
 namespace b {
@@ -621,8 +621,8 @@ namespace a {
 	for _, d := range res.Diags {
 		got = append(got, d.Code)
 	}
-	if strings.Join(got, ",") != "RES-3" {
-		t.Errorf("診断 = %v, want [RES-3]（引数 rows のフィールド post は辿れない）", got)
+	if strings.Join(got, ",") != "RES_REQ3" {
+		t.Errorf("診断 = %v, want [RES_REQ3]（引数 rows のフィールド post は辿れない）", got)
 	}
 }
 

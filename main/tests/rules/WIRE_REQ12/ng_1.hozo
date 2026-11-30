@@ -1,0 +1,10 @@
+// WIRE_REQ12: 空で宣言した val に、値を入れる文も、集める文も、ない
+namespace a {
+  model M { id: string; }
+  fn g();
+  fn f(m: M) {
+    val x;                             // ERROR: WIRE_REQ12
+    val y: M, z;                       // ERROR: WIRE_REQ12, WIRE_REQ12
+    g();
+  }
+}

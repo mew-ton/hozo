@@ -1,8 +1,0 @@
-// WIRE-2（main/docs/check.md「配線」）: return 式 で式が「値がない」
-namespace a {
-  model M { id: string; }
-  fn noValue(): void;
-  fn h(): M {
-    return noValue();                  // ERROR: WIRE-2
-  }
-}

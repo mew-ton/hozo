@@ -373,7 +373,7 @@ func (g *generator) checkHome(fqn, at, what string) {
 	}
 	if !ok {
 		if g.fatal == nil {
-			g.fatal = fmt.Errorf("名前空間 %s の型の置き場がない（CFG-22 が通したはずのもの）", m)
+			g.fatal = fmt.Errorf("名前空間 %s の型の置き場がない（CFG_REQ15 が通したはずのもの）", m)
 		}
 		return
 	}

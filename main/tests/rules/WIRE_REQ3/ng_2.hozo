@@ -1,0 +1,10 @@
+// WIRE_REQ3（main/docs/check.md「配線」）: returns が null でないのに、本体の最後の文が return でない
+namespace a {
+  model M { id: string; }
+  fn noValue(): void;
+  fn noReturn(): M {                   // ERROR: WIRE_REQ3
+    noValue();
+  }
+  fn empty(): M {                      // ERROR: WIRE_REQ3
+  }
+}

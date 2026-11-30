@@ -1,0 +1,20 @@
+// SYN_REQ3（main/docs/grammar.md「model」「決めたこと」）: フィールドの既定値（`page: int = 1`）はなくした書き方。
+// 値がないときに何を入れるかは、境界のデコレータで言う（@http.default(値)、@cli.default(値)）
+namespace a {
+  scalar PosInt extends int;
+  model Query {
+    id: string;
+    page: PosInt = 1;                  // ERROR: SYN_REQ3
+    name: string = "x";                // ERROR: SYN_REQ3
+    strict: boolean? = false;          // ERROR: SYN_REQ3
+    status: string?;
+  }
+  union Page {
+    Ready: { count: int = 0; };        // ERROR: SYN_REQ3
+  }
+  exception Bad: { reason: string = "?"; };    // ERROR: SYN_REQ3
+  model Sub extends Query {
+    override id = "x";                 // ERROR: SYN_REQ3
+  }
+  fn f(q: Query): Query;
+}

@@ -1,0 +1,9 @@
+// MATCH_REQ1（main/docs/check.md「classify / match」。文法で閉じる）: match の対象は一つ
+namespace a {
+  model M { id: string; }
+  classify C of M { A; }
+  fn use(m: M);
+  fn f(m: M, n: M) {
+    match m, n by C { A => use(m); };  // ERROR: SYN_REQ3
+  }
+}

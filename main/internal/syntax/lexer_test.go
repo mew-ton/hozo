@@ -13,8 +13,8 @@ func lexString(t *testing.T, src string) ([]token.Token, []string) {
 	toks, diags := lex(source.FileID(0), []byte(src))
 	var msgs []string
 	for _, d := range diags {
-		if d.Code != "SYNTAX" {
-			t.Errorf("Code = %q, want SYNTAX", d.Code)
+		if d.Code != "SYN_REQ3" {
+			t.Errorf("Code = %q, want SYN_REQ3", d.Code)
 		}
 		msgs = append(msgs, d.Message)
 	}

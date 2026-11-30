@@ -1,0 +1,4 @@
+// CFG_REQ13: 基底が二つ以上（ng_1.toml）
+namespace a {
+  fn f();
+}

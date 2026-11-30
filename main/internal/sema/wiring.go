@@ -37,7 +37,7 @@ type binding struct {
 	declType ir.Type
 	// unassigned は、代入が、まだ済んでいないか（main/docs/check.md「値の入れ物」の「代入が済んでいるか」）。
 	unassigned bool
-	// filled は、値を入れる文か、集める文が、一つでもあったか（なければ WIRE-12）。
+	// filled は、値を入れる文か、集める文が、一つでもあったか（なければ WIRE_REQ12）。
 	filled bool
 	// collected は、集める文で値が入る val か。collectTypes は、集めた式の型（型を書かない val の、型を導くため）。
 	collected    bool
@@ -46,13 +46,13 @@ type binding struct {
 	loops int
 	// irSpan は、IR の val の文の span（後から、型を入れるための鍵）。
 	irSpan ir.Span
-	// caught は、catch が受けた例外の名前（catch (e) の e）か。値ではない: 書けるのは、match (e by 分類) の対象と throw e だけ（WIRE-16）。
+	// caught は、catch が受けた例外の名前（catch (e) の e）か。値ではない: 書けるのは、match (e by 分類) の対象と throw e だけ（WIRE_REQ16）。
 	caught bool
 	// partial は、try か catch の、片方だけが、値を入れた val か（抜けた後、読めず、入れられない。main/docs/check.md「例外を受ける」）。
 	partial bool
-	// wrapped は、包んだ関数の引数か（main/docs/grammar.md「デコレータの本体」）。書けるのは、呼び出しとしてだけ（DEC-19）。
+	// wrapped は、包んだ関数の引数か（main/docs/grammar.md「デコレータの本体」）。書けるのは、呼び出しとしてだけ（DEC_REQ15）。
 	wrapped bool
-	// unusable は、デコレータの本体で、まだ使えない引数（any <種類>、型が二つ以上、残りの引数）なら、その引数の型の言い方（DEC-23）。
+	// unusable は、デコレータの本体で、まだ使えない引数（any <種類>、型が二つ以上、残りの引数）なら、その引数の型の言い方（DEC_REQ19）。
 	unusable string
 }
 
@@ -79,7 +79,7 @@ type wiringScope struct {
 	// narrow は、今見ているアームの中で絞り込まれた型（main/docs/types.md「アームの中の対象の型」）。キーは narrowKey。
 	// アームの本体を評価する間だけ持つ。
 	narrow map[string]exprType
-	// unassignedRead は、代入の済んでいない val を読んだときに呼ぶ（WIRE-10）。
+	// unassignedRead は、代入の済んでいない val を読んだときに呼ぶ（WIRE_REQ10）。
 	unassignedRead func(b *binding, at source.Span)
 }
 
@@ -129,7 +129,7 @@ type tryFrame struct {
 	catchDepth int
 	// never は、catch のブロックが「返らない」か（最後の文が throw か、「返らない」式の文）。
 	never bool
-	// first は、try のブロックの、最初の文の呼び出し（呼び出しの文でなければ nil）。包んだ関数の呼び出し を書けるのは、ここだけ（DEC-19）。
+	// first は、try のブロックの、最初の文の呼び出し（呼び出しの文でなければ nil）。包んだ関数の呼び出し を書けるのは、ここだけ（DEC_REQ15）。
 	first *ast.Call
 	// assigned は、今のブロック（try か catch）で、代入が済んだ val。
 	assigned []*binding
@@ -141,14 +141,14 @@ type disjointFrame struct {
 	arm int
 	// assigned は、このアームで、代入が済んだ val。
 	assigned []*binding
-	// by は、val ごとの、値を入れたアームの番号（別のアームが入れる val に、入れたら WIRE-11、集めたら WIRE-14）。
+	// by は、val ごとの、値を入れたアームの番号（別のアームが入れる val に、入れたら WIRE_REQ11、集めたら WIRE_REQ14）。
 	by map[*binding]int
-	// collectedBy は、val ごとの、集める文を書いたアームの番号の集まり（別のアームが集める val に、入れたら WIRE-11）。
+	// collectedBy は、val ごとの、集める文を書いたアームの番号の集まり（別のアームが集める val に、入れたら WIRE_REQ11）。
 	// 別のアームが集める val に、集めるのは、よい（main/docs/check.md「繰り返し」の「集める」）。
 	collectedBy map[*binding]map[int]bool
 }
 
-// lowerWiring は配線の本体（plugins/language/docs/ir.md「配線」）。WIRE-2 / WIRE-3 / WIRE-4 / WIRE-8〜WIRE-14 と式の型。
+// lowerWiring は配線の本体（plugins/language/docs/ir.md「配線」）。WIRE_REQ2 / WIRE_REQ3 / WIRE_REQ4 / WIRE_REQ8〜WIRE_REQ14 と式の型。
 func (a *analyzer) lowerWiring(j *wiringJob) {
 	if j.deco != nil {
 		a.lowerDecoratorBody(j)
@@ -156,7 +156,7 @@ func (a *analyzer) lowerWiring(j *wiringJob) {
 	}
 	ws := &wiringScope{op: j.sym.fqn, params: map[string]*binding{}}
 	ws.unassignedRead = func(b *binding, at source.Span) {
-		a.errorf("WIRE-10", at, "val %s は、まだ、代入が済んでいないので、読めない", b.name).Related = []diag.Related{related(b.span, "宣言")}
+		a.errorf("WIRE_REQ10", at, "val %s は、まだ、代入が済んでいないので、読めない", b.name).Related = []diag.Related{related(b.span, "宣言")}
 	}
 	for _, p := range j.op.Params {
 		var span source.Span
@@ -181,12 +181,12 @@ func (a *analyzer) lowerWiring(j *wiringJob) {
 
 // lowerDecoratorBody は、デコレータの本体（main/docs/grammar.md「デコレータの本体」、main/docs/check.md「デコレータの本体」）。
 // 配線と同じに下ろす。違うのは: 名前は、デコレータを宣言した名前空間で解決する。値の型の引数は、値として読める
-// （any <種類> と、型が二つ以上の引数と、残りの引数は、まだ読めない。DEC-23）。return は書けない（DEC-21）。
-// 包んだ関数の呼び出し は、文か、match のアームの本体にだけ書ける（DEC-19）。どの道も、包んだ関数の呼び出し をちょうど一度呼ぶか、例外を投げる（DEC-20）。
+// （any <種類> と、型が二つ以上の引数と、残りの引数は、まだ読めない。DEC_REQ19）。return は書けない（DEC_REQ17）。
+// 包んだ関数の呼び出し は、文か、match のアームの本体にだけ書ける（DEC_REQ15）。どの道も、包んだ関数の呼び出し をちょうど一度呼ぶか、例外を投げる（DEC_REQ16）。
 func (a *analyzer) lowerDecoratorBody(j *wiringJob) {
 	ws := &wiringScope{op: j.sym.fqn, params: map[string]*binding{}}
 	ws.unassignedRead = func(b *binding, at source.Span) {
-		a.errorf("WIRE-10", at, "val %s は、まだ、代入が済んでいないので、読めない", b.name).Related = []diag.Related{related(b.span, "宣言")}
+		a.errorf("WIRE_REQ10", at, "val %s は、まだ、代入が済んでいないので、読めない", b.name).Related = []diag.Related{related(b.span, "宣言")}
 	}
 	for i, p := range j.deco.Params {
 		var span source.Span
@@ -219,7 +219,7 @@ func (a *analyzer) lowerDecoratorBody(j *wiringJob) {
 		ws.params[p.Name] = b
 	}
 	if wp := j.decoDecl.Wrapped; wp != nil {
-		// 包んだ関数の引数: 本体の中で、同じ名前の op を隠す。ほかの引数と同じ名前（DEC-28）なら、本体の中では、こちらを指す
+		// 包んだ関数の引数: 本体の中で、同じ名前の op を隠す。ほかの引数と同じ名前（DEC_REQ24）なら、本体の中では、こちらを指す
 		ws.params[wp.Name.Name] = &binding{name: wp.Name.Name, typ: unknownType(), span: wp.Name.Span, isParam: true, used: true, wrapped: true,
 			target: Target{Kind: TargetDecoratorParam, Decl: j.sym.fqn, Name: wp.Name.Name, Span: wp.Name.Span}}
 	}
@@ -230,7 +230,7 @@ func (a *analyzer) lowerDecoratorBody(j *wiringJob) {
 	a.fillVals(w, body.Statements)
 	j.deco.Body = body
 	if j.decoDecl.Wrapped != nil {
-		// 包んだ関数の引数がなければ、DEC-28 が、宣言で言っている
+		// 包んだ関数の引数がなければ、DEC_REQ24 が、宣言で言っている
 		a.checkDEC20(j, body.Statements)
 	}
 }
@@ -255,7 +255,7 @@ func proceedCounts(stmts []ir.Statement) (counts map[int]bool, done bool) {
 	}
 	for _, st := range stmts {
 		if try, isTry := st.(ir.TryStmt); isTry {
-			// try の文は、try のブロックの中の回数で数える（包んだ関数の呼び出し は、try のブロックの最初の文で、catch のブロックには、ない: DEC-19）
+			// try の文は、try のブロックの中の回数で数える（包んだ関数の呼び出し は、try のブロックの最初の文で、catch のブロックには、ない: DEC_REQ15）
 			sub, _ := proceedCounts(try.Body)
 			add(sub)
 			continue
@@ -294,7 +294,7 @@ func proceedCounts(stmts []ir.Statement) (counts map[int]bool, done bool) {
 	return counts, false
 }
 
-// checkDEC20 は DEC-20（main/docs/check.md「デコレータ」）: デコレータの本体に、包んだ関数の呼び出し を、ちょうど一度呼ばずに終わる道がある。
+// checkDEC20 は DEC_REQ16（main/docs/check.md「デコレータ」）: デコレータの本体に、包んだ関数の呼び出し を、ちょうど一度呼ばずに終わる道がある。
 // never を返す op の呼び出しで終わる道は、ここでは見分けない（投げて終わる道として数えるのは、throw のアームだけ）。
 func (a *analyzer) checkDEC20(j *wiringJob, stmts []ir.Statement) {
 	counts, done := proceedCounts(stmts)
@@ -304,15 +304,15 @@ func (a *analyzer) checkDEC20(j *wiringJob, stmts []ir.Statement) {
 	name := j.decoDecl.Wrapped.Name.Name
 	switch {
 	case counts[0] && len(counts) == 1:
-		a.errorf("DEC-20", j.sym.nameSpan, "デコレータ %s の本体は、包んだ関数 %s() を呼ばない。どの道も、%s() を、ちょうど一度呼ぶか、例外を投げる", j.sym.fqn, name, name)
+		a.errorf("DEC_REQ16", j.sym.nameSpan, "デコレータ %s の本体は、包んだ関数 %s() を呼ばない。どの道も、%s() を、ちょうど一度呼ぶか、例外を投げる", j.sym.fqn, name, name)
 	case counts[0]:
-		a.errorf("DEC-20", j.sym.nameSpan, "デコレータ %s の本体に、包んだ関数 %s() を呼ばずに終わる道がある。どの道も、%s() を、ちょうど一度呼ぶか、例外を投げる", j.sym.fqn, name, name)
+		a.errorf("DEC_REQ16", j.sym.nameSpan, "デコレータ %s の本体に、包んだ関数 %s() を呼ばずに終わる道がある。どの道も、%s() を、ちょうど一度呼ぶか、例外を投げる", j.sym.fqn, name, name)
 	case counts[2]:
-		a.errorf("DEC-20", j.sym.nameSpan, "デコレータ %s の本体に、包んだ関数 %s() を二度以上呼ぶ道がある。どの道も、%s() を、ちょうど一度呼ぶか、例外を投げる", j.sym.fqn, name, name)
+		a.errorf("DEC_REQ16", j.sym.nameSpan, "デコレータ %s の本体に、包んだ関数 %s() を二度以上呼ぶ道がある。どの道も、%s() を、ちょうど一度呼ぶか、例外を投げる", j.sym.fqn, name, name)
 	}
 }
 
-// lowerBlock は、ブロック一つの文の並び。名前の枠を一つ足し、抜けるときに WIRE-12 を見る。
+// lowerBlock は、ブロック一つの文の並び。名前の枠を一つ足し、抜けるときに WIRE_REQ12 を見る。
 func (a *analyzer) lowerBlock(w *wiring, stmts []ast.Stmt) []ir.Statement {
 	frame := map[string]*binding{}
 	w.scope.frames = append(w.scope.frames, frame)
@@ -325,7 +325,7 @@ func (a *analyzer) lowerBlock(w *wiring, stmts []ast.Stmt) []ir.Statement {
 	w.scope.frames = w.scope.frames[:len(w.scope.frames)-1]
 	for _, b := range frame {
 		if b.empty && !b.filled {
-			a.errorf("WIRE-12", b.span, "空で宣言した val %s に、値を入れる文も、集める文も、ない", b.name)
+			a.errorf("WIRE_REQ12", b.span, "空で宣言した val %s に、値を入れる文も、集める文も、ない", b.name)
 		}
 		a.finishCollect(b)
 	}
@@ -363,21 +363,21 @@ func findAstParam(d *ast.OpDecl, name string) *ast.OpParam {
 	return nil
 }
 
-// checkWIRE3Last は WIRE-3（main/docs/check.md「配線」）の「returns が null でないのに、本体の最後の文が return でない」。
+// checkWIRE3Last は WIRE_REQ3（main/docs/check.md「配線」）の「returns が null でないのに、本体の最後の文が return でない」。
 func (a *analyzer) checkWIRE3Last(j *wiringJob, stmts []ast.Stmt) {
 	if j.op.Returns == nil {
 		return
 	}
 	if len(stmts) == 0 {
-		a.errorf("WIRE-3", j.sym.nameSpan, "op %s は値を返すが、本体に return がない", j.sym.fqn)
+		a.errorf("WIRE_REQ3", j.sym.nameSpan, "op %s は値を返すが、本体に return がない", j.sym.fqn)
 		return
 	}
 	if _, ok := stmts[len(stmts)-1].(*ast.ReturnStmt); !ok && !hasReturn(stmts) {
-		a.errorf("WIRE-3", j.sym.nameSpan, "op %s は値を返すので、本体の最後の文は return でなければならない", j.sym.fqn)
+		a.errorf("WIRE_REQ3", j.sym.nameSpan, "op %s は値を返すので、本体の最後の文は return でなければならない", j.sym.fqn)
 	}
 }
 
-// hasReturn は return の文があるか（最後以外にあれば lowerReturn が WIRE-3 を出している）。
+// hasReturn は return の文があるか（最後以外にあれば lowerReturn が WIRE_REQ3 を出している）。
 func hasReturn(stmts []ast.Stmt) bool {
 	for _, s := range stmts {
 		if _, ok := s.(*ast.ReturnStmt); ok {
@@ -387,11 +387,11 @@ func hasReturn(stmts []ast.Stmt) bool {
 	return false
 }
 
-// checkWIRE8 は WIRE-8（main/docs/check.md「配線」。warning）: 代入の済んだ val が、どこからも読まれていない。
+// checkWIRE8 は WIRE_REQ8（main/docs/check.md「配線」。warning）: 代入の済んだ val が、どこからも読まれていない。
 func (a *analyzer) checkWIRE8(ws *wiringScope) {
 	for _, b := range ws.order {
 		if !b.used && (!b.empty || b.filled) {
-			a.warnf("WIRE-8", b.span, "val %s は使われていない", b.name)
+			a.warnf("WIRE_REQ8", b.span, "val %s は使われていない", b.name)
 		}
 	}
 }
@@ -407,7 +407,7 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 		return a.lowerCollect(w, s)
 	case *ast.ReturnStmt:
 		if w.depth > 0 {
-			a.errorf("WIRE-13", s.Span, "for のブロック、disjoint のアーム、try と catch のブロックの中に、return は書けない")
+			a.errorf("WIRE_REQ13", s.Span, "for のブロック、disjoint のアーム、try と catch のブロックの中に、return は書けない")
 			a.evalExpr(w, s.Value, nil)
 			return nil, false
 		}
@@ -418,7 +418,7 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 		}
 		t, call, ok := a.evalCall(w, s.Call, nil)
 		if ok && hasValue(t) {
-			a.errorf("WIRE-2", s.Call.Span, "呼び出し %s は値を返すので、val に受けずに書けない", call.Callee)
+			a.errorf("WIRE_REQ2", s.Call.Span, "呼び出し %s は値を返すので、val に受けずに書けない", call.Callee)
 		}
 		a.checkWIRE9(w, t, s.Span, last)
 		if !ok {
@@ -431,7 +431,7 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 		}
 		t, m := a.evalMatch(w, s.Match, nil)
 		if hasValue(t) {
-			a.errorf("WIRE-2", s.Match.Span, "match は値を持つので、val に受けずに書けない")
+			a.errorf("WIRE_REQ2", s.Match.Span, "match は値を持つので、val に受けずに書けない")
 		}
 		a.checkWIRE9(w, t, s.Span, last)
 		return ir.MatchStmt{Match: m, Span: a.irSpan(s.Span)}, true
@@ -456,12 +456,12 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 }
 
 // lowerTry は例外を受ける文 `try { … } catch (e) { … }`、`try { … } catch (e by 分類) { アーム … }`
-// （main/docs/check.md「例外を受ける」）。WIRE-15（disjoint のアームの中）。代入の済んだ val は、同「値の入れ物」の表のとおりに数える:
+// （main/docs/check.md「例外を受ける」）。WIRE_REQ15（disjoint のアームの中）。代入の済んだ val は、同「値の入れ物」の表のとおりに数える:
 // catch のブロックは、try の前の集まりから始め、抜けたとき、両方が入れた val（catch が「返らない」なら、try が入れた val）を足す。
 // `catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにする（plugins/language/docs/ir.md「配線」の Catch）。
 func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
 	if len(w.arms) > 0 {
-		a.errorf("WIRE-15", s.Keyword, "try は、disjoint のアームの中には書けない")
+		a.errorf("WIRE_REQ15", s.Keyword, "try は、disjoint のアームの中には書けない")
 	}
 	f := &tryFrame{}
 	w.tries = append(w.tries, f)
@@ -491,7 +491,7 @@ func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
 		m := &ast.Match{Span: s.CatchSpan, Subject: &ast.NameAtom{Span: s.Name.Span, Name: ast.QualifiedName{Span: s.Name.Span, Segments: []ast.Ident{s.Name}}}, Classifier: *s.By, Arms: s.Arms}
 		t, im := a.evalCaughtMatch(w, m, e, false)
 		if hasValue(t) {
-			a.errorf("WIRE-2", s.By.Span, "catch (e by 分類) のアームは値を持つので、書けない（アームの本体は、値を返さない呼び出しか、none か、throw）")
+			a.errorf("WIRE_REQ2", s.By.Span, "catch (e by 分類) のアームは値を持つので、書けない（アームの本体は、値を返さない呼び出しか、none か、throw）")
 		}
 		f.never = t.kind == etNever
 		out.Catch.Body = []ir.Statement{ir.MatchStmt{Match: im, Span: a.irSpan(s.CatchSpan)}}
@@ -538,13 +538,13 @@ func (a *analyzer) caughtOf(w *wiring, atom ast.Atom) *binding {
 }
 
 // evalCaughtMatch は、受けた例外の match（`match (e by C)`、`catch (e by C)`。main/docs/check.md「分類」の「例外の分類」）。
-// MATCH-7: C が、例外の分類でない。MATCH-2 / MATCH-9 は、ほかの match と同じ。漏れ（MATCH-10）は、計算が確かめる。
+// MATCH_REQ7: C が、例外の分類でない。MATCH_REQ2 / MATCH_REQ8 は、ほかの match と同じ。漏れ（MATCH_REQ9）は、計算が確かめる。
 // stmt は、match の文として書いたか（偽なら、catch (e by C) の短い書き方）。
 func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt bool) (exprType, ir.Match) {
 	out := ir.Match{Span: a.irSpan(m.Span), Subject: ir.CaughtSubject{Name: e.name}}
 	if n, ok := m.Subject.(*ast.NameAtom); ok {
 		if len(n.Name.Segments) > 1 {
-			a.errorf("WIRE-16", n.Span, "受けた例外 %s は、値ではないので、フィールドは読めない", e.name)
+			a.errorf("WIRE_REQ16", n.Span, "受けた例外 %s は、値ではないので、フィールドは読めない", e.name)
 		}
 		if stmt {
 			a.refs = append(a.refs, Ref{Span: n.Name.Segments[0].Span, Target: e.target})
@@ -552,13 +552,13 @@ func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt boo
 	}
 	var class *matchClass
 	if m.Builtin {
-		a.errorf("MATCH-7", m.Classifier.Span, "受けた例外 %s の match に書ける分類は、例外の分類（classify … of any exception）だけ。標準の分類 %s は書けない", e.name, m.Classifier.String())
+		a.errorf("MATCH_REQ7", m.Classifier.Span, "受けた例外 %s の match に書ける分類は、例外の分類（classify … of any exception）だけ。標準の分類 %s は書けない", e.name, m.Classifier.String())
 	} else if c := a.resolveClassifier(w, m); c != nil {
 		if c.IsExceptionClass() {
 			class = classOf(c)
 			out.Classify = c.Name
 		} else {
-			a.errorf("MATCH-7", m.Classifier.Span, "受けた例外 %s の match に書ける分類は、例外の分類（classify … of any exception）だけ。classify %s は%s", e.name, c.Name, classifyKindName(c))
+			a.errorf("MATCH_REQ7", m.Classifier.Span, "受けた例外 %s の match に書ける分類は、例外の分類（classify … of any exception）だけ。classify %s は%s", e.name, c.Name, classifyKindName(c))
 		}
 	}
 	var rest []string
@@ -582,7 +582,7 @@ func hasValue(t exprType) bool {
 	return t.kind != etNoValue && t.kind != etNever && t.kind != etUnknown
 }
 
-// checkWIRE9 は WIRE-9（main/docs/check.md「配線」）: 「返らない」式の文が、本体の最後以外にある（下の行が評価されない）。
+// checkWIRE9 は WIRE_REQ9（main/docs/check.md「配線」）: 「返らない」式の文が、本体の最後以外にある（下の行が評価されない）。
 // for のブロックと、disjoint のアームの中では、どこにあっても。
 func (a *analyzer) checkWIRE9(w *wiring, t exprType, span source.Span, last bool) {
 	if t.kind != etNever {
@@ -593,18 +593,18 @@ func (a *analyzer) checkWIRE9(w *wiring, t exprType, span source.Span, last bool
 		if last {
 			w.tries[n-1].never = true
 		} else {
-			a.errorf("WIRE-9", span, "この文は決して返らないので、catch のブロックでは、最後にだけ書ける（下の行が評価されない）")
+			a.errorf("WIRE_REQ9", span, "この文は決して返らないので、catch のブロックでは、最後にだけ書ける（下の行が評価されない）")
 		}
 		return
 	}
 	if w.depth > 0 {
-		a.errorf("WIRE-9", span, "この文は決して返らないので、for のブロック、disjoint のアーム、try のブロックの中には書けない")
+		a.errorf("WIRE_REQ9", span, "この文は決して返らないので、for のブロック、disjoint のアーム、try のブロックの中には書けない")
 	} else if !last {
-		a.errorf("WIRE-9", span, "この文は決して返らないので、本体の最後にだけ書ける（下の行が評価されない）")
+		a.errorf("WIRE_REQ9", span, "この文は決して返らないので、本体の最後にだけ書ける（下の行が評価されない）")
 	}
 }
 
-// declareVal は、val か、for の変数を、今のブロックに足す。見えている名前と同じなら WIRE-4。
+// declareVal は、val か、for の変数を、今のブロックに足す。見えている名前と同じなら WIRE_REQ4。
 func (a *analyzer) declareVal(w *wiring, b *binding, what string) bool {
 	if prev, dup := w.scope.lookup(b.name); dup {
 		kind := "val"
@@ -616,7 +616,7 @@ func (a *analyzer) declareVal(w *wiring, b *binding, what string) bool {
 		case prev.caught:
 			kind = "受けた例外"
 		}
-		a.errorf("WIRE-4", b.span, "%s は既に%sの名前（見えている名前と同じ名前は、%sに使えない）", b.name, kind, what).Related = []diag.Related{related(prev.span, "最初の定義")}
+		a.errorf("WIRE_REQ4", b.span, "%s は既に%sの名前（見えている名前と同じ名前は、%sに使えない）", b.name, kind, what).Related = []diag.Related{related(prev.span, "最初の定義")}
 		return false
 	}
 	b.loops = len(w.loops)
@@ -638,7 +638,7 @@ func (w *wiring) markAssigned(b *binding) {
 	}
 }
 
-// valueOf は、val に入れる式（値と一緒の宣言、値を入れる文）を評価する。b の型を書いていれば、そこへ渡せること（TYPE-17）。
+// valueOf は、val に入れる式（値と一緒の宣言、値を入れる文）を評価する。b の型を書いていれば、そこへ渡せること（TYPE_REQ16）。
 // 書いていなければ、式の型を、b の型にする（main/docs/types.md「val の型」）。
 func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (ir.Expr, *ir.ArmRef, bool) {
 	var ctx *returnContext
@@ -648,14 +648,14 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 	t, expr, ok := a.evalExpr(w, value, ctx)
 	switch t.kind {
 	case etNoValue:
-		a.errorf("WIRE-2", value.NodeSpan(), "val %s に入れる式は値を持たない", name)
+		a.errorf("WIRE_REQ2", value.NodeSpan(), "val %s に入れる式は値を持たない", name)
 		t = unknownType()
 	case etNever:
-		a.errorf("WIRE-2", value.NodeSpan(), "val %s に入れる式は決して返らない（val に受けられない）", name)
+		a.errorf("WIRE_REQ2", value.NodeSpan(), "val %s に入れる式は決して返らない（val に受けられない）", name)
 		t = unknownType()
 	case etRecord:
 		if b.declType == nil {
-			a.errorf("TYPE-7", value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（val %s）。val に型を書くか、引数か return の位置に書く", name)
+			a.errorf("TYPE_REQ7", value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（val %s）。val に型を書くか、引数か return の位置に書く", name)
 			t = unknownType()
 		}
 	}
@@ -664,7 +664,7 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 		if t.kind != etUnknown {
 			fail, arm := a.assignInto(t, b.declType, value.NodeSpan(), false)
 			if fail != assignOK && fail != failAmbiguous {
-				a.errorf("TYPE-17", value.NodeSpan(), "式の型 %s は、val %s の型 %s に渡せない", exprName(t), name, typeName(b.declType))
+				a.errorf("TYPE_REQ16", value.NodeSpan(), "式の型 %s は、val %s の型 %s に渡せない", exprName(t), name, typeName(b.declType))
 			}
 			into = arm
 		}
@@ -675,7 +675,7 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 	return expr, into, ok
 }
 
-// lowerVal は val の宣言一つ（main/docs/check.md「値の入れ物」）。WIRE-4、WIRE-2、TYPE-7、TYPE-17。
+// lowerVal は val の宣言一つ（main/docs/check.md「値の入れ物」）。WIRE_REQ4、WIRE_REQ2、TYPE_REQ7、TYPE_REQ16。
 func (a *analyzer) lowerVal(w *wiring, s *ast.ValStmt) (ir.Statement, bool) {
 	name := s.Name.Name
 	b := &binding{name: name, typ: unknownType(), span: s.Name.Span, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: name, Span: s.Name.Span}}
@@ -705,12 +705,12 @@ func (a *analyzer) lowerVal(w *wiring, s *ast.ValStmt) (ir.Statement, bool) {
 	return ir.ValStmt{Name: name, Expr: expr, Arm: into, Span: span}, true
 }
 
-// lowerAssign は値を入れる文 `x = 式;`（main/docs/check.md「値の入れ物」の「値を入れる文」）。WIRE-11、WIRE-2、TYPE-17。
+// lowerAssign は値を入れる文 `x = 式;`（main/docs/check.md「値の入れ物」の「値を入れる文」）。WIRE_REQ11、WIRE_REQ2、TYPE_REQ16。
 func (a *analyzer) lowerAssign(w *wiring, s *ast.AssignStmt) (ir.Statement, bool) {
 	name := s.Name.Name
 	b, found := w.scope.lookup(name)
 	if !found {
-		a.errorf("RES-1", s.Name.Span, "名前 %s が見つからない（値を入れられるのは、空で宣言した val）", name)
+		a.errorf("RES_REQ1", s.Name.Span, "名前 %s が見つからない（値を入れられるのは、空で宣言した val）", name)
 		a.evalExpr(w, s.Value, nil)
 		return nil, false
 	}
@@ -745,7 +745,7 @@ func (a *analyzer) lowerAssign(w *wiring, s *ast.AssignStmt) (ir.Statement, bool
 		}
 	}
 	if bad != "" {
-		a.errorf("WIRE-11", s.Name.Span, "%s に値を入れられない: %s", name, bad).Related = []diag.Related{related(b.span, "宣言")}
+		a.errorf("WIRE_REQ11", s.Name.Span, "%s に値を入れられない: %s", name, bad).Related = []diag.Related{related(b.span, "宣言")}
 		a.evalExpr(w, s.Value, nil)
 		return nil, false
 	}
@@ -761,12 +761,12 @@ func (a *analyzer) lowerAssign(w *wiring, s *ast.AssignStmt) (ir.Statement, bool
 	return ir.AssignStmt{Name: name, Expr: expr, Arm: into, Span: a.irSpan(s.Span)}, true
 }
 
-// lowerCollect は集める文 `xs collect 式;`（main/docs/check.md「繰り返し」の「集める」）。WIRE-14、WIRE-2、TYPE-7、TYPE-17。
+// lowerCollect は集める文 `xs collect 式;`（main/docs/check.md「繰り返し」の「集める」）。WIRE_REQ14、WIRE_REQ2、TYPE_REQ7、TYPE_REQ16。
 func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bool) {
 	name := s.Name.Name
 	b, found := w.scope.lookup(name)
 	if !found {
-		a.errorf("RES-1", s.Name.Span, "名前 %s が見つからない（集められるのは、for の外で、空で宣言した val）", name)
+		a.errorf("RES_REQ1", s.Name.Span, "名前 %s が見つからない（集められるのは、for の外で、空で宣言した val）", name)
 		a.evalExpr(w, s.Value, nil)
 		return nil, false
 	}
@@ -793,7 +793,7 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 		}
 	}
 	if bad != "" {
-		a.errorf("WIRE-14", s.Name.Span, "%s に集められない: %s", name, bad).Related = []diag.Related{related(b.span, "宣言")}
+		a.errorf("WIRE_REQ14", s.Name.Span, "%s に集められない: %s", name, bad).Related = []diag.Related{related(b.span, "宣言")}
 		a.evalExpr(w, s.Value, nil)
 		return nil, false
 	}
@@ -801,7 +801,7 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 	if b.declType != nil {
 		arr, isArray := b.declType.(ir.ArrayType)
 		if !isArray {
-			a.errorf("TYPE-17", s.Name.Span, "集める先の val %s の型 %s は、並び（T[]）でない", name, typeName(b.declType))
+			a.errorf("TYPE_REQ16", s.Name.Span, "集める先の val %s の型 %s は、並び（T[]）でない", name, typeName(b.declType))
 		} else {
 			elem = arr.Of
 		}
@@ -813,14 +813,14 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 	t, expr, ok := a.evalExpr(w, s.Value, ctx)
 	switch t.kind {
 	case etNoValue:
-		a.errorf("WIRE-2", s.Value.NodeSpan(), "%s に集める式は値を持たない", name)
+		a.errorf("WIRE_REQ2", s.Value.NodeSpan(), "%s に集める式は値を持たない", name)
 		t = unknownType()
 	case etNever:
-		a.errorf("WIRE-2", s.Value.NodeSpan(), "%s に集める式は決して返らない", name)
+		a.errorf("WIRE_REQ2", s.Value.NodeSpan(), "%s に集める式は決して返らない", name)
 		t = unknownType()
 	case etRecord:
 		if elem == nil {
-			a.errorf("TYPE-7", s.Value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（%s に集める式）。集める先の val に型を書く", name)
+			a.errorf("TYPE_REQ7", s.Value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（%s に集める式）。集める先の val に型を書く", name)
 			t = unknownType()
 		}
 	}
@@ -829,7 +829,7 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 		if t.kind != etUnknown {
 			fail, arm := a.assignInto(t, elem, s.Value.NodeSpan(), false)
 			if fail != assignOK && fail != failAmbiguous {
-				a.errorf("TYPE-17", s.Value.NodeSpan(), "式の型 %s は、%s の要素の型 %s に渡せない", exprName(t), name, typeName(elem))
+				a.errorf("TYPE_REQ16", s.Value.NodeSpan(), "式の型 %s は、%s の要素の型 %s に渡せない", exprName(t), name, typeName(elem))
 			}
 			into = arm
 		}
@@ -864,7 +864,7 @@ func otherArm(arms map[int]bool, arm int) bool {
 }
 
 // finishCollect は、型を書かない、集める先の val の型を、集めた式の型から導く（main/docs/types.md「val の型」の 2）:
-// ほかのすべてが渡せる型 U の、並び。そういう型がなければ TYPE-17。
+// ほかのすべてが渡せる型 U の、並び。そういう型がなければ TYPE_REQ16。
 func (a *analyzer) finishCollect(b *binding) {
 	if !b.collected || b.declType != nil || len(b.collectTypes) == 0 {
 		return
@@ -893,11 +893,11 @@ func (a *analyzer) finishCollect(b *binding) {
 			return
 		}
 	}
-	a.errorf("TYPE-17", known[0].span, "val %s に集める式の型が、そろわない（ほかのすべてが渡せる型が、ない）", b.name)
+	a.errorf("TYPE_REQ16", known[0].span, "val %s に集める式の型が、そろわない（ほかのすべてが渡せる型が、ない）", b.name)
 }
 
 // lowerDisjoint は `disjoint { アーム … }`（main/docs/check.md「disjoint」）。どのアームも、disjoint の前の、代入の済んだ集まりから始める。
-// アームどうしの検査（DISJ-1〜DISJ-3）は、Signature が要るので、main/internal/check が行う。
+// アームどうしの検査（DISJ_REQ1〜DISJ_REQ3）は、Signature が要るので、main/internal/check が行う。
 func (a *analyzer) lowerDisjoint(w *wiring, s *ast.DisjointStmt) ir.Statement {
 	f := &disjointFrame{by: map[*binding]int{}, collectedBy: map[*binding]map[int]bool{}}
 	w.arms = append(w.arms, f)
@@ -923,7 +923,7 @@ func (a *analyzer) lowerDisjoint(w *wiring, s *ast.DisjointStmt) ir.Statement {
 	return out
 }
 
-// lowerFor は `[disjoint] for (val v of 並び) { … }`（main/docs/check.md「繰り返し」）。TYPE-17（並びでない）、WIRE-4（変数の名前）。
+// lowerFor は `[disjoint] for (val v of 並び) { … }`（main/docs/check.md「繰り返し」）。TYPE_REQ16（並びでない）、WIRE_REQ4（変数の名前）。
 func (a *analyzer) lowerFor(w *wiring, s *ast.ForStmt) (ir.Statement, bool) {
 	t, seq := a.evalAtom(w, s.Seq)
 	elem := unknownType()
@@ -934,10 +934,10 @@ func (a *analyzer) lowerFor(w *wiring, s *ast.ForStmt) (ir.Statement, bool) {
 		if arr, ok := t.typ.(ir.ArrayType); ok {
 			elem, elemType = valueType(arr.Of), arr.Of
 		} else {
-			a.errorf("TYPE-17", s.Seq.NodeSpan(), "for の並びの型 %s は、並び（T[]）でない", typeName(t.typ))
+			a.errorf("TYPE_REQ16", s.Seq.NodeSpan(), "for の並びの型 %s は、並び（T[]）でない", typeName(t.typ))
 		}
 	default:
-		a.errorf("TYPE-17", s.Seq.NodeSpan(), "for の並びは、型が並び（T[]）の値でなければならない")
+		a.errorf("TYPE_REQ16", s.Seq.NodeSpan(), "for の並びは、型が並び（T[]）の値でなければならない")
 	}
 	loop := &loopFrame{}
 	w.loops = append(w.loops, loop)
@@ -965,18 +965,18 @@ func (a *analyzer) lowerFor(w *wiring, s *ast.ForStmt) (ir.Statement, bool) {
 	return ir.ForStmt{Var: s.Var.Name, VarType: elemType, Of: seq, Body: body, Disjoint: s.Disjoint, Span: a.irSpan(s.Span)}, true
 }
 
-// lowerReturn は `return 式;`。WIRE-3（void の op に return、最後以外の行の return）、WIRE-2（値がない）、TYPE-3（returns に渡せない）。
+// lowerReturn は `return 式;`。WIRE_REQ3（void の op に return、最後以外の行の return）、WIRE_REQ2（値がない）、TYPE_REQ3（returns に渡せない）。
 // 「返らない」式は、どの型の return にも書ける（main/docs/types.md「式の型」）。
 func (a *analyzer) lowerReturn(w *wiring, s *ast.ReturnStmt, last bool) (ir.Statement, bool) {
 	if w.job.deco != nil {
-		a.errorf("DEC-21", s.Span, "デコレータの本体に return は書けない。包んだ op の結果が、そのまま、呼び元に返る")
+		a.errorf("DEC_REQ17", s.Span, "デコレータの本体に return は書けない。包んだ op の結果が、そのまま、呼び元に返る")
 		return nil, false
 	}
 	op := w.job.op
 	if op.Returns == nil {
-		a.errorf("WIRE-3", s.Span, "op %s は値を返さないので return を書けない", op.Name)
+		a.errorf("WIRE_REQ3", s.Span, "op %s は値を返さないので return を書けない", op.Name)
 	} else if !last {
-		a.errorf("WIRE-3", s.Span, "return は本体の最後の文にだけ書ける（下の行が評価されないため）")
+		a.errorf("WIRE_REQ3", s.Span, "return は本体の最後の文にだけ書ける（下の行が評価されないため）")
 	}
 	t, expr, ok := a.evalExpr(w, s.Value, &returnContext{returns: op.Returns})
 	if !ok {
@@ -984,11 +984,11 @@ func (a *analyzer) lowerReturn(w *wiring, s *ast.ReturnStmt, last bool) (ir.Stat
 	}
 	var into *ir.ArmRef
 	if t.kind == etNoValue {
-		a.errorf("WIRE-2", s.Value.NodeSpan(), "return の式は値を持たない")
+		a.errorf("WIRE_REQ2", s.Value.NodeSpan(), "return の式は値を持たない")
 	} else if op.Returns != nil {
 		fail, arm := a.assignInto(t, op.Returns, s.Value.NodeSpan(), false)
 		if fail != assignOK && fail != failAmbiguous {
-			a.errorf("TYPE-3", s.Value.NodeSpan(), "return の値の型 %s は op %s の戻り値の型 %s に渡せない", exprName(t), op.Name, typeName(op.Returns))
+			a.errorf("TYPE_REQ3", s.Value.NodeSpan(), "return の値の型 %s は op %s の戻り値の型 %s に渡せない", exprName(t), op.Name, typeName(op.Returns))
 		}
 		into = arm
 	}
@@ -1020,7 +1020,7 @@ func (a *analyzer) evalExpr(w *wiring, e ast.Expr, ret *returnContext) (exprType
 }
 
 // armContext は値を対象にした match のアームの本体の文脈。呼び出しに対象と同じ Atom をそのまま渡していて、
-// アームの中の対象の型では渡せなければ、TYPE-4 ではなく MATCH-4 にする。
+// アームの中の対象の型では渡せなければ、TYPE_REQ4 ではなく MATCH_REQ4 にする。
 type armContext struct {
 	// subject は対象の Atom の同一性（narrowKey）。対象が名前でなければ空。
 	subject string
@@ -1035,7 +1035,7 @@ type callTarget struct {
 }
 
 // wrappedCall は、呼び出し c が、デコレータの本体の、包んだ関数の引数の呼び出しか（main/docs/grammar.md「デコレータの本体」）。
-// そうなら、その名前を返し、引数への参照を残す。包んだ関数の引数を持たない、本体のあるデコレータ（DEC-28 が、宣言で
+// そうなら、その名前を返し、引数への参照を残す。包んだ関数の引数を持たない、本体のあるデコレータ（DEC_REQ24 が、宣言で
 // 言っている）では、なくした書き方 包んだ関数の呼び出し を、その名前の op が見えていなければ、包んだ関数の呼び出しとして読み進める。
 func (a *analyzer) wrappedCall(w *wiring, c *ast.Call) (string, bool) {
 	if w.job.deco == nil || len(c.Callee.Segments) != 1 {
@@ -1056,8 +1056,8 @@ func (a *analyzer) wrappedCall(w *wiring, c *ast.Call) (string, bool) {
 
 // evalCall は配線の呼び出し（main/docs/check.md「配線からの呼び出し」）。名前を解決し、行き着いたものの種類で、何を呼ぶかを
 // 決める（main/docs/resolve.md「呼び出しの読み分け」）: op、read、効果（effect の宣言）、直に呼ぶ組み込みの効果（状態.操作）。
-// 位置の引数を、呼び出し先の引数名に対応付け（plugins/language/docs/ir.md「正規化」）、型を照合する（TYPE-4、MATCH-4）。
-// 別の名前空間の、export のない op なら NS-5、別の名前空間の read か効果なら NS-6。Bound は nil のまま
+// 位置の引数を、呼び出し先の引数名に対応付け（plugins/language/docs/ir.md「正規化」）、型を照合する（TYPE_REQ4、MATCH_REQ4）。
+// 別の名前空間の、export のない op なら NS_REQ4、別の名前空間の read か効果なら NS_REQ5。Bound は nil のまま
 // （main/docs/check.md「bind」が、op の呼び出しにだけ埋める）。
 func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, ir.Call, bool) {
 	call := ir.Call{Span: a.irSpan(c.Span)}
@@ -1065,19 +1065,19 @@ func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, 
 		// 包んだ関数の引数の呼び出し: 包んだ op の中身（main/docs/grammar.md「デコレータの本体」）
 		call.Callee = ir.ProceedCallee{}
 		if len(c.Args) > 0 {
-			a.errorf("DEC-19", c.Args[0].NodeSpan(), "包んだ関数の呼び出し %s() に、引数は書かない。包んだ op は、呼ばれたときの引数のまま、動く", name)
+			a.errorf("DEC_REQ15", c.Args[0].NodeSpan(), "包んだ関数の呼び出し %s() に、引数は書かない。包んだ op は、呼ばれたときの引数のまま、動く", name)
 		}
 		switch {
 		case len(w.loops) > 0 || len(w.arms) > 0:
-			a.errorf("DEC-19", c.Span, "包んだ関数の呼び出し %s() は、for と disjoint の中には書けない。書けるのは、本体のいちばん外の文と、その match のアームの本体", name)
+			a.errorf("DEC_REQ15", c.Span, "包んだ関数の呼び出し %s() は、for と disjoint の中には書けない。書けるのは、本体のいちばん外の文と、その match のアームの本体", name)
 		default:
 			for _, f := range w.tries {
 				if f.inCatch {
-					a.errorf("DEC-19", c.Span, "包んだ関数の呼び出し %s() は、catch のブロックには書けない（受ける道が、包んだ op を、もう一度呼ぶことになる）", name)
+					a.errorf("DEC_REQ15", c.Span, "包んだ関数の呼び出し %s() は、catch のブロックには書けない（受ける道が、包んだ op を、もう一度呼ぶことになる）", name)
 					break
 				}
 				if f.first != c {
-					a.errorf("DEC-19", c.Span, "包んだ関数の呼び出し %s() を、try のブロックに書くなら、最初の文（try { %s(); … } catch (e) { … }）", name, name)
+					a.errorf("DEC_REQ15", c.Span, "包んだ関数の呼び出し %s() を、try のブロックに書くなら、最初の文（try { %s(); … } catch (e) { … }）", name, name)
 					break
 				}
 			}
@@ -1099,7 +1099,7 @@ func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, 
 		}
 		call.Callee = ir.EffectCallee{Effect: direct.effect}
 		if !direct.valid {
-			// 呼べない操作（STATE-1 / STATE-6）には、引数の誤りを重ねて報告しない
+			// 呼べない操作（STATE_REQ1 / STATE_REQ6）には、引数の誤りを重ねて報告しない
 			return noValue(), call, true
 		}
 		target, result = direct.target, noValue()
@@ -1138,13 +1138,13 @@ func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, 
 }
 
 // bindArgs は位置で渡した値を、呼び出し先の引数名に対応付け、型を照合する（main/docs/types.md「呼び出しの引数」）。
-// 渡した値の数が引数の数を超えれば TYPE-4（位置は、超えた最初の値）。足りない必須の引数と、引数に渡したレコードリテラルの
-// 必須のフィールド（BIND-4）は main/internal/check が見る。
+// 渡した値の数が引数の数を超えれば TYPE_REQ4（位置は、超えた最初の値）。足りない必須の引数と、引数に渡したレコードリテラルの
+// 必須のフィールド（BIND_REQ4）は main/internal/check が見る。
 func (a *analyzer) bindArgs(target callTarget, args []evaluatedArg, arm *armContext) []ir.CallArg {
 	var out []ir.CallArg
 	for i, arg := range args {
 		if i >= len(target.params) {
-			a.errorf("TYPE-4", arg.span, "%s の引数は %d 個で、渡した引数が多い", target.what, len(target.params))
+			a.errorf("TYPE_REQ4", arg.span, "%s の引数は %d 個で、渡した引数が多い", target.what, len(target.params))
 			break
 		}
 		p := target.params[i]
@@ -1157,16 +1157,16 @@ func (a *analyzer) bindArgs(target callTarget, args []evaluatedArg, arm *armCont
 type directCall struct {
 	effect ir.DirectEffect
 	target callTarget
-	// valid は、その状態の形で直に呼べる操作か（STATE-1 にも STATE-6 にも当たらない）。
+	// valid は、その状態の形で直に呼べる操作か（STATE_REQ1 にも STATE_REQ6 にも当たらない）。
 	valid bool
 }
 
-// directEffect は配線で直に呼んだ「状態.操作(…)」。状態は今の名前空間の基底の状態（別の名前空間のものなら RES-5）。
-// 操作がその状態の形になければ STATE-1、list の put / delete なら STATE-6（どの列かを引数から決める規則がない）。
+// directEffect は配線で直に呼んだ「状態.操作(…)」。状態は今の名前空間の基底の状態（別の名前空間のものなら RES_REQ5）。
+// 操作がその状態の形になければ STATE_REQ1、list の put / delete なら STATE_REQ6（どの列かを引数から決める規則がない）。
 // 引数は、値を取る操作なら状態の要素の型の値一つ（名前は ir.DirectEffectParam）、nullable の delete はなし。
 func (a *analyzer) directEffect(w *wiring, r resolved, callee ast.QualifiedName) (directCall, bool) {
 	if r.sym.ns != w.sc.ns {
-		a.errorf("RES-5", callee.Span, "状態 %s は別の名前空間のもので、その操作は直には呼べない（状態を書けるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通す）", r.sym.fqn, nsName(r.sym.ns))
+		a.errorf("RES_REQ5", callee.Span, "状態 %s は別の名前空間のもので、その操作は直には呼べない（状態を書けるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通す）", r.sym.fqn, nsName(r.sym.ns))
 		return directCall{}, false
 	}
 	st, ok := a.lower(r.sym).(*ir.State)
@@ -1182,7 +1182,7 @@ func (a *analyzer) directEffect(w *wiring, r resolved, callee ast.QualifiedName)
 		return out, true
 	}
 	if st.Shape == ir.StateList && r.op != ir.OpPost {
-		a.errorf("STATE-6", opSpan, "list の状態 %s の %s は、直には呼べない（どの列かを、引数から決める規則がない。名前を付けた effect を宣言して呼ぶ: effect fn 名前(…): effects %s.%s;。main/docs/check.md「直に呼ぶ組み込みの効果」）", st.Name, r.op, lastSegment(st.Name), r.op)
+		a.errorf("STATE_REQ6", opSpan, "list の状態 %s の %s は、直には呼べない（どの列かを、引数から決める規則がない。名前を付けた effect を宣言して呼ぶ: effect fn 名前(…): effects %s.%s;。main/docs/check.md「直に呼ぶ組み込みの効果」）", st.Name, r.op, lastSegment(st.Name), r.op)
 		return out, true
 	}
 	if r.op != ir.OpDelete && st.Element != nil {
@@ -1200,24 +1200,24 @@ func lastSegment(fqn string) string {
 	return fqn
 }
 
-// checkNS5 は NS-5（main/docs/check.md「名前空間」）: 別の名前空間の、export のない op を呼んだ。位置は呼び出しの op の名前
+// checkNS5 は NS_REQ4（main/docs/check.md「名前空間」）: 別の名前空間の、export のない op を呼んだ。位置は呼び出しの op の名前
 // （デコレータの引数ならその引数の値）。Related にその op の宣言。from は呼ぶ側の名前空間。
 func (a *analyzer) checkNS5(op *symbol, from *namespace, span source.Span) {
 	d, ok := op.node.(*ast.OpDecl)
 	if !ok || d.Export || op.ns == from {
 		return
 	}
-	a.errorf("NS-5", span, "op %s は名前空間 %s の内部の op で、別の名前空間 %s からは呼べない（呼べるようにするには export を付ける）", op.fqn, nsName(op.ns), nsName(from)).
+	a.errorf("NS_REQ4", span, "op %s は名前空間 %s の内部の op で、別の名前空間 %s からは呼べない（呼べるようにするには export を付ける）", op.fqn, nsName(op.ns), nsName(from)).
 		Related = []diag.Related{related(op.nameSpan, "op %s の宣言", op.fqn)}
 }
 
-// checkNS6 は NS-6（main/docs/check.md「名前空間」）: 配線が、別の名前空間の read か効果（effect の宣言）を呼んだ。
+// checkNS6 は NS_REQ5（main/docs/check.md「名前空間」）: 配線が、別の名前空間の read か効果（effect の宣言）を呼んだ。
 // read と効果を使えるのは、宣言した名前空間（状態の持ち主）の配線だけ。位置は呼び出しの名前。Related にその宣言。
 func (a *analyzer) checkNS6(decl *symbol, from *namespace, span source.Span) {
 	if decl.ns == from {
 		return
 	}
-	a.errorf("NS-6", span, "%s %s は名前空間 %s のもので、別の名前空間 %s の配線からは呼べない（read と効果を呼べるのは、宣言した名前空間の配線だけ。その名前空間の op を通す）", decl.kind, decl.fqn, nsName(decl.ns), nsName(from)).
+	a.errorf("NS_REQ5", span, "%s %s は名前空間 %s のもので、別の名前空間 %s の配線からは呼べない（read と効果を呼べるのは、宣言した名前空間の配線だけ。その名前空間の op を通す）", decl.kind, decl.fqn, nsName(decl.ns), nsName(from)).
 		Related = []diag.Related{related(decl.nameSpan, "%s %s の宣言", decl.kind, decl.fqn)}
 }
 
@@ -1243,8 +1243,8 @@ func (a *analyzer) evalArgs(w *wiring, atoms []ast.Atom) []evaluatedArg {
 	return out
 }
 
-// checkArg は引数の型の照合（TYPE-4 / TYPE-1）。アームの中の対象は、絞り込まれた型で評価されている。
-// 対象と同じ Atom をそのまま渡していて渡せなければ MATCH-4。引数の型が union で、値がアームに入るなら、そのアームを返す
+// checkArg は引数の型の照合（TYPE_REQ4 / TYPE_REQ1）。アームの中の対象は、絞り込まれた型で評価されている。
+// 対象と同じ Atom をそのまま渡していて渡せなければ MATCH_REQ4。引数の型が union で、値がアームに入るなら、そのアームを返す
 // （main/docs/types.md「union に入れる」）。
 func (a *analyzer) checkArg(what string, p ir.OpParam, arg evaluatedArg, arm *armContext) *ir.ArmRef {
 	if p.Type == nil {
@@ -1257,7 +1257,7 @@ func (a *analyzer) checkArg(what string, p ir.OpParam, arg evaluatedArg, arm *ar
 		return into
 	}
 	if arm != nil && arm.subject != "" && arg.key == arm.subject {
-		a.errorf("MATCH-4", arg.span, "アーム %s の中で %s の型は %s で、%s の引数 %s の型 %s に渡せない", arm.cases, arg.text, exprName(arg.typ), what, p.Name, typeName(p.Type))
+		a.errorf("MATCH_REQ4", arg.span, "アーム %s の中で %s の型は %s で、%s の引数 %s の型 %s に渡せない", arm.cases, arg.text, exprName(arg.typ), what, p.Name, typeName(p.Type))
 		return nil
 	}
 	a.errorf(string(fail), arg.span, "%s", failMessage(fail, fmt.Sprintf("%s の引数 %s", what, p.Name), arg.typ, p.Type))
@@ -1272,14 +1272,14 @@ func (a *analyzer) evalAtom(w *wiring, at ast.Atom) (exprType, ir.Atom) {
 
 // evalAtomKey は Atom の型と IR と、名前の Atom の同一性（narrowKey。名前でなければ空）。
 // 名前は束縛・引数・今の名前空間の状態と、そのフィールド（main/docs/resolve.md「位置ごとに受け付ける種類」の
-// 「配線の値の位置の Path」）。束縛と引数は Atom.name、状態は Atom.state になる。別の名前空間の状態は RES-5。
+// 「配線の値の位置の Path」）。束縛と引数は Atom.name、状態は Atom.state になる。別の名前空間の状態は RES_REQ5。
 // アームの中では、対象は絞り込まれた型になる（スコープが持つ）。
 func (a *analyzer) evalAtomKey(w *wiring, at ast.Atom) (exprType, ir.Atom, string) {
 	switch at := at.(type) {
 	case *ast.NameAtom:
 		span := a.irSpan(at.Span)
 		if e := a.caughtOf(w, at); e != nil {
-			a.errorf("WIRE-16", at.Span, "受けた例外 %s は、値ではない。書けるのは、match (%s by 分類) の対象と、throw %s だけ", e.name, e.name, e.name)
+			a.errorf("WIRE_REQ16", at.Span, "受けた例外 %s は、値ではない。書けるのは、match (%s by 分類) の対象と、throw %s だけ", e.name, e.name, e.name)
 			a.refs = append(a.refs, Ref{Span: at.Name.Segments[0].Span, Target: e.target})
 			return unknownType(), ir.NameAtom{Path: segmentsOf(at.Name), Span: span}, ""
 		}
@@ -1376,9 +1376,9 @@ func standardClass(name string) *matchClass {
 	return &matchClass{name: name, cases: ir.StandardCases(name)}
 }
 
-// evalMatch は match。形は三つ（main/docs/grammar.md「配線」の表。合わなければ MATCH-7）: 値を対象にした、値の分類か
+// evalMatch は match。形は三つ（main/docs/grammar.md「配線」の表。合わなければ MATCH_REQ7）: 値を対象にした、値の分類か
 // op の分類での match。値を対象にした、標準の分類での match（by list / by nullable）。状態の分類での match
-// （対象を書かない）。MATCH-2 と MATCH-9 はどの形にも、MATCH-4 / MATCH-6 は値を対象にした match に掛かる。
+// （対象を書かない）。MATCH_REQ2 と MATCH_REQ8 はどの形にも、MATCH_REQ4 / MATCH_REQ6 は値を対象にした match に掛かる。
 // アームの中の対象の型は main/docs/types.md「アームの中の対象の型」、アームの型の集め方は同「match の型」。
 // ret は match が `return` の式なら nil でない。
 func (a *analyzer) evalMatch(w *wiring, m *ast.Match, ret *returnContext) (exprType, ir.Match) {
@@ -1426,18 +1426,18 @@ type matchValue struct {
 	typ exprType
 }
 
-// matchSubject は `match [x] by C` の対象（C は classify。解決できていなければ nil）。MATCH-7 の
-// 「値の分類・op の分類なのに対象がない」「状態の分類なのに対象がある」と、値を対象にした match の MATCH-6。
+// matchSubject は `match [x] by C` の対象（C は classify。解決できていなければ nil）。MATCH_REQ7 の
+// 「値の分類・op の分類なのに対象がない」「状態の分類なのに対象がある」と、値を対象にした match の MATCH_REQ6。
 func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.MatchSubject, *matchValue) {
 	if c != nil && c.IsSubjectless() {
-		a.errorf("MATCH-7", m.Classifier.Span, "classify %s は、対象のない分類（of never）なので、match の by には書けない（当たる値がない）", c.Name)
+		a.errorf("MATCH_REQ7", m.Classifier.Span, "classify %s は、対象のない分類（of never）なので、match の by には書けない（当たる値がない）", c.Name)
 		if m.Subject != nil {
 			a.evalAtom(w, m.Subject)
 		}
 		return nil, nil
 	}
 	if c != nil && c.IsExceptionClass() {
-		a.errorf("MATCH-7", m.Classifier.Span, "classify %s は、例外の分類（of any exception）なので、受けた例外（catch (e) の e）の match にだけ書ける", c.Name)
+		a.errorf("MATCH_REQ7", m.Classifier.Span, "classify %s は、例外の分類（of any exception）なので、受けた例外（catch (e) の e）の match にだけ書ける", c.Name)
 		if m.Subject != nil {
 			a.evalAtom(w, m.Subject)
 		}
@@ -1447,16 +1447,16 @@ func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.Mat
 		if _, isStates := c.SubjectStates(); isStates {
 			if m.Subject != nil {
 				if n, ok := m.Subject.(*ast.NameAtom); ok {
-					a.peek(n.Name, w.vsc) // 束縛を書いていれば使ったことにする（WIRE-8 を重ねない）
+					a.peek(n.Name, w.vsc) // 束縛を書いていれば使ったことにする（WIRE_REQ8 を重ねない）
 				}
-				a.errorf("MATCH-7", m.Subject.NodeSpan(), "classify %s は状態の分類なので、match に対象は書けない（対象は分類の宣言が持つ。match by %s と書く）", c.Name, m.Classifier.String())
+				a.errorf("MATCH_REQ7", m.Subject.NodeSpan(), "classify %s は状態の分類なので、match に対象は書けない（対象は分類の宣言が持つ。match by %s と書く）", c.Name, m.Classifier.String())
 			}
 			return ir.ClassifyOwnedSubject{}, nil
 		}
 	}
 	if m.Subject == nil {
 		if c != nil && c.SubjectType() != nil {
-			a.errorf("MATCH-7", m.Classifier.Span, "classify %s は%sなので、match に対象が要る（match 値 by %s と書く）", c.Name, classifyKindName(c), m.Classifier.String())
+			a.errorf("MATCH_REQ7", m.Classifier.Span, "classify %s は%sなので、match に対象が要る（match 値 by %s と書く）", c.Name, classifyKindName(c), m.Classifier.String())
 		}
 		return nil, nil
 	}
@@ -1472,11 +1472,11 @@ func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.Mat
 }
 
 // standardSubject は `match x by list` / `by nullable` の対象: 型が list<T>（by list）か nullable<T>（by nullable）の値
-// （main/docs/check.md「標準の分類」）。状態に限らない。MATCH-7: 対象がない、対象の型が array / optional でない。
+// （main/docs/check.md「標準の分類」）。状態に限らない。MATCH_REQ7: 対象がない、対象の型が array / optional でない。
 func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *matchValue) {
 	name := m.Classifier.String()
 	if m.Subject == nil {
-		a.errorf("MATCH-7", m.Classifier.Span, "match by %s には対象の値が要る（match 値 by %s と書く）", name, name)
+		a.errorf("MATCH_REQ7", m.Classifier.Span, "match by %s には対象の値が要る（match 値 by %s と書く）", name, name)
 		return nil, nil
 	}
 	typ, atom, key := a.evalAtomKey(w, m.Subject)
@@ -1496,7 +1496,7 @@ func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *m
 			if name == ir.ClassifyNullable {
 				want = "nullable<T>（T?）"
 			}
-			a.errorf("MATCH-7", m.Subject.NodeSpan(), "match by %s の対象の型は %s でなければならないが、%s", name, want, exprName(typ))
+			a.errorf("MATCH_REQ7", m.Subject.NodeSpan(), "match by %s の対象の型は %s でなければならないが、%s", name, want, exprName(typ))
 			value.typ = unknownType()
 		}
 	}
@@ -1507,7 +1507,7 @@ func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *m
 }
 
 // resolveClassifier は `match x by C` / `match by C` の C: classify（値の分類、op の分類、状態の分類）。
-// どの名前空間のものでもよく、別の名前空間のものは修飾して書く。状態の分類が別の名前空間のものなら RES-5
+// どの名前空間のものでもよく、別の名前空間のものは修飾して書く。状態の分類が別の名前空間のものなら RES_REQ5
 // （読むのは状態で、状態を読めるのは持ち主の名前空間だけ。main/docs/check.md「置き場」）。
 func (a *analyzer) resolveClassifier(w *wiring, m *ast.Match) *ir.Classify {
 	r, ok := a.resolve(m.Classifier, &scope{ns: w.sc.ns}, acClassify)
@@ -1519,29 +1519,29 @@ func (a *analyzer) resolveClassifier(w *wiring, m *ast.Match) *ir.Classify {
 		return nil
 	}
 	if _, isStates := c.SubjectStates(); isStates && r.sym.ns != w.sc.ns {
-		a.errorf("RES-5", m.Classifier.Span, "classify %s は別の名前空間の状態の分類で、match by では読めない（状態を読めるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通して読む）", c.Name, nsName(r.sym.ns))
+		a.errorf("RES_REQ5", m.Classifier.Span, "classify %s は別の名前空間の状態の分類で、match by では読めない（状態を読めるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通して読む）", c.Name, nsName(r.sym.ns))
 		return nil
 	}
 	return c
 }
 
-// checkMATCH6 は MATCH-6（main/docs/check.md「classify / match」）: 値の分類か op の分類での match で、対象の型が分類の対象の型に渡せない。
+// checkMATCH6 は MATCH_REQ6（main/docs/check.md「classify / match」）: 値の分類か op の分類での match で、対象の型が分類の対象の型に渡せない。
 func (a *analyzer) checkMATCH6(subject exprType, c *ir.Classify, m *ast.Match) {
 	want := c.SubjectType()
 	if want == nil || subject.kind == etUnknown {
 		return
 	}
 	if a.assign(subject, want) != assignOK {
-		a.errorf("MATCH-6", m.Subject.NodeSpan(), "match の対象の型 %s は classify %s の対象の型 %s に渡せない", exprName(subject), c.Name, typeName(want))
+		a.errorf("MATCH_REQ6", m.Subject.NodeSpan(), "match の対象の型 %s は classify %s の対象の型 %s に渡せない", exprName(subject), c.Name, typeName(want))
 	}
 }
 
 // checkArmCases は、match のアームが受けるケースを確かめる（main/docs/check.md「アームが受けるケース」）。戻り値は、else のアームが
 // 受けるケース: 分類のケースのうち、どのアームも名前で並べなかったもの（宣言順）。else のアームがなければ nil。
 //
-// MATCH-2: 名前で並べたケースが分類のケース（標準の分類なら ir.StandardCases）でない、または二度並んでいる（Data.extra）。
+// MATCH_REQ2: 名前で並べたケースが分類のケース（標準の分類なら ir.StandardCases）でない、または二度並んでいる（Data.extra）。
 // else のアームがなく、どのアームも並べていないケースがある（Data.missing）。
-// MATCH-9: else のアームが受けるケースが一つもない。
+// MATCH_REQ8: else のアームが受けるケースが一つもない。
 func (a *analyzer) checkArmCases(c *matchClass, m *ast.Match) []string {
 	seen := map[string]bool{}
 	var extra []string
@@ -1588,11 +1588,11 @@ func (a *analyzer) checkArmCases(c *matchClass, m *ast.Match) []string {
 		problems = append(problems, "知らないか重複したケース: "+join(extra))
 	}
 	if len(problems) > 0 {
-		d := a.errorf("MATCH-2", m.Classifier.Span, "match のアームが %sのケース（%s）と合わない（%s）", c.label(), strings.Join(c.cases, " / "), strings.Join(problems, "。"))
+		d := a.errorf("MATCH_REQ2", m.Classifier.Span, "match のアームが %sのケース（%s）と合わない（%s）", c.label(), strings.Join(c.cases, " / "), strings.Join(problems, "。"))
 		d.Data = map[string]any{"missing": orEmpty(missing), "extra": orEmpty(extra)}
 	}
 	if elseArm != nil && len(rest) == 0 {
-		a.errorf("MATCH-9", elseArm.Span, "else のアームが受けるケースがない（ほかのアームが、%sのすべてのケース（%s）を並べている。else のアームは要らない）", c.label(), strings.Join(c.cases, " / "))
+		a.errorf("MATCH_REQ8", elseArm.Span, "else のアームが受けるケースがない（ほかのアームが、%sのすべてのケース（%s）を並べている。else のアームは要らない）", c.label(), strings.Join(c.cases, " / "))
 	}
 	return rest
 }
@@ -1663,7 +1663,7 @@ func (a *analyzer) evalArm(w *wiring, arm *ast.MatchArm, class *matchClass, valu
 }
 
 // lowerThrow はアームの本体の `throw E`、`throw E(値, …)`（main/docs/check.md「throw」）。E は例外一つ（どの名前空間の
-// ものでも。例外のユニオンとデコレータの引数は RES-4）。引数は、例外の宣言の引数に位置で対応付け、呼び出しと同じ規則で
+// ものでも。例外のユニオンとデコレータの引数は RES_REQ4）。引数は、例外の宣言の引数に位置で対応付け、呼び出しと同じ規則で
 // 確かめる（main/docs/types.md「呼び出しの引数」）。
 func (a *analyzer) lowerThrow(w *wiring, t *ast.Throw, arm *armContext) ir.ArmBody {
 	body := ir.ThrowBody{Span: a.irSpan(t.Span)}
@@ -1672,7 +1672,7 @@ func (a *analyzer) lowerThrow(w *wiring, t *ast.Throw, arm *armContext) ir.ArmBo
 		if e, found := w.scope.lookup(t.Exception.Segments[0].Name); found && e.caught {
 			a.refs = append(a.refs, Ref{Span: t.Exception.Segments[0].Span, Target: e.target})
 			if len(t.Args) > 0 {
-				a.errorf("WIRE-16", t.Exception.Span, "throw %s に、引数は書けない（受けた例外を、そのまま投げ直す）", e.name)
+				a.errorf("WIRE_REQ16", t.Exception.Span, "throw %s に、引数は書けない（受けた例外を、そのまま投げ直す）", e.name)
 				a.evalArgs(w, t.Args)
 			}
 			body.Caught = ir.Opt(e.name)
@@ -1699,7 +1699,7 @@ func (a *analyzer) narrowArm(isElse bool, cases []string, class *matchClass, val
 		return nil, nil
 	}
 	if len(cases) == 0 {
-		return nil, nil // 受けるケースがない else のアーム（MATCH-9）
+		return nil, nil // 受けるケースがない else のアーム（MATCH_REQ8）
 	}
 	if value != nil {
 		if value.typ.kind != etValue || value.key == "" {
@@ -1813,9 +1813,9 @@ func (a *analyzer) caseSpan(c *ir.Classify, name string) source.Span {
 }
 
 // matchType は main/docs/types.md「match の型」。「返らない」アームを除き、残りに値のある本体がなければ「値がない」。
-// 値のある本体と「値がない」が混ざれば TYPE-8。そろえる型 T は、型の決まった本体があれば、ほかのすべてが渡せる型
-// （なければ TYPE-8）。リテラルだけなら、その種類の核の型。レコードリテラルと none だけなら、return の式に限って
-// op の returns から決める（そうでなければ TYPE-7）。リテラルとレコードリテラルの本体は T に渡せること。
+// 値のある本体と「値がない」が混ざれば TYPE_REQ8。そろえる型 T は、型の決まった本体があれば、ほかのすべてが渡せる型
+// （なければ TYPE_REQ8）。リテラルだけなら、その種類の核の型。レコードリテラルと none だけなら、return の式に限って
+// op の returns から決める（そうでなければ TYPE_REQ7）。リテラルとレコードリテラルの本体は T に渡せること。
 // none の本体があれば optional(T)。
 func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext) exprType {
 	var typed, literals, records []armResult
@@ -1849,7 +1849,7 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext)
 		return noValue() // 3. 「値がない」と none だけ
 	}
 	if hasNoValue {
-		a.errorf("TYPE-8", m.Span, "match に値のある本体と値のない呼び出しが混ざっている")
+		a.errorf("TYPE_REQ8", m.Span, "match に値のある本体と値のない呼び出しが混ざっている")
 		return unknownType()
 	}
 	// 5. そろえる型
@@ -1886,20 +1886,20 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext)
 			}
 		}
 		if t == nil {
-			a.errorf("TYPE-8", m.Span, "match のアームの型がそろわない（ほかのすべてのアームの型が渡せる型がない）: %s", armTypeNames(typed))
+			a.errorf("TYPE_REQ8", m.Span, "match のアームの型がそろわない（ほかのすべてのアームの型が渡せる型がない）: %s", armTypeNames(typed))
 			return unknownType()
 		}
 	case len(literals) > 0:
 		t = literals[0].typ.typ
 		for _, l := range literals[1:] {
 			if !ir.TypeEqual(l.typ.typ, t) {
-				a.errorf("TYPE-8", m.Span, "match のアームのリテラルの種類がそろわない: %s", armTypeNames(literals))
+				a.errorf("TYPE_REQ8", m.Span, "match のアームのリテラルの種類がそろわない: %s", armTypeNames(literals))
 				return unknownType()
 			}
 		}
 	default:
 		if ret == nil || ret.returns == nil || ir.IsNever(ret.returns) {
-			a.errorf("TYPE-7", m.Span, "match のアームのレコードリテラルの当てはめる先が決まらない（return の式に書くか、型の決まったアームを書く）")
+			a.errorf("TYPE_REQ7", m.Span, "match のアームのレコードリテラルの当てはめる先が決まらない（return の式に書くか、型の決まったアームを書く）")
 			return unknownType()
 		}
 		t = stripOptional(ret.returns)
@@ -1909,9 +1909,9 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext)
 		switch a.assign(arm.typ, t) {
 		case assignOK:
 		case failScalar:
-			a.errorf("TYPE-1", arm.span, "アームの値 %s を scalar %s の位置に渡せない（検証を通していない）", exprName(arm.typ), typeName(t))
+			a.errorf("TYPE_REQ1", arm.span, "アームの値 %s を scalar %s の位置に渡せない（検証を通していない）", exprName(arm.typ), typeName(t))
 		default:
-			a.errorf("TYPE-8", arm.span, "アームの値 %s は、match の型 %s に渡せない", exprName(arm.typ), typeName(t))
+			a.errorf("TYPE_REQ8", arm.span, "アームの値 %s は、match の型 %s に渡せない", exprName(arm.typ), typeName(t))
 		}
 	}
 	// 7. none の本体があれば optional(T)

@@ -1,0 +1,10 @@
+// DEC_REQ5（main/docs/check.md「デコレータ」）: F が空なら起きない
+namespace a {
+  exception E;
+  decorator fn recoverE(): catches E recovers;
+  fn fail(): throws E;
+  @recoverE
+  fn wiring() {
+    fail();
+  }
+}

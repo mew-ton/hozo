@@ -1,0 +1,9 @@
+// RES_REQ3（main/docs/types.md「型の種類」の「unknown」）: unknown の値の先に、フィールドは書けない
+namespace a {
+  fn raw(): unknown;
+  fn take(text: string): void;
+  fn f(): void {
+    val r = raw();
+    take(r.name);                      // ERROR: RES_REQ3
+  }
+}

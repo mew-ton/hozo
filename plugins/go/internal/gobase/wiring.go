@@ -1149,7 +1149,7 @@ func (b *bodyGen) targetOf(c *ir.Call) (target, bool) {
 		}
 		return t, true
 	case ir.ReadCallee:
-		// read は、読む状態の単位の問い合わせ（read を呼べるのは、宣言した名前空間の配線だけ。NS-6）
+		// read は、読む状態の単位の問い合わせ（read を呼べるのは、宣言した名前空間の配線だけ。NS_REQ5）
 		r := e.read(callee.Read)
 		u, placed := e.unitOf[callee.Read]
 		if r == nil || !placed {
@@ -1609,7 +1609,7 @@ func (b *bodyGen) tryStmt(x ir.TryStmt) {
 	b.line("}(ctx); " + caught + " != nil {")
 	b.depth++
 	b.push()
-	// 受けた例外の名前は、val と同じに、先に押さえてある（newBodyOf）。見えている名前と当たらない（WIRE-4）
+	// 受けた例外の名前は、val と同じに、先に押さえてある（newBodyOf）。見えている名前と当たらない（WIRE_REQ4）
 	exc := golang.LocalName(x.Catch.Name, b.e.reserved)
 	b.line("// catch (" + x.Catch.Name + ")")
 	b.line("var " + exc + " " + b.f.im.Add(runtimePath, "runtime") + ".Exception")
@@ -1683,7 +1683,7 @@ func (b *bodyGen) block(stmts []ir.Statement) {
 	}
 }
 
-// markUnused は、束縛が下の行で使われていなければ `_ = x` を足す（WIRE-8 は warning。Go は、使わない変数をコンパイルしない）。
+// markUnused は、束縛が下の行で使われていなければ `_ = x` を足す（WIRE_REQ8 は warning。Go は、使わない変数をコンパイルしない）。
 func (b *bodyGen) markUnused(goName, hozoName string, rest []ir.Statement) {
 	if !usesName(rest, hozoName) {
 		b.line("_ = " + goName)

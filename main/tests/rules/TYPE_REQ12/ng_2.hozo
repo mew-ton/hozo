@@ -1,0 +1,8 @@
+// TYPE_REQ12（main/docs/types.md「診断」）: op の分類の対象の型は、その op の returns
+namespace a {
+  model M { id: string; }
+  model N { name: string; }
+  fn find(): M?;
+  classify Found of find { Hit; Other; }
+  fn ng(n: N on Found.Hit): void;        // ERROR: TYPE_REQ12
+}

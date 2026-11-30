@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// siteKind はデコレータを付けた先の種類（DEC-1 の照合に使う）。
+// siteKind はデコレータを付けた先の種類（DEC_REQ1 の照合に使う）。
 type siteKind int
 
 const (
@@ -110,7 +110,7 @@ func (a *analyzer) lowerApplications() {
 	}
 }
 
-// carrier は、reads か effects を運んだ適用の位置（THROWS-3 の条件 5 の位置に使う）。
+// carrier は、reads か effects を運んだ適用の位置（THROWS_REQ1 の条件 5 の位置に使う）。
 type carrier struct {
 	span source.Span
 }
@@ -123,8 +123,8 @@ type carrier struct {
 //
 // 付いた op は、葉でも配線でもよい。運ばれたものは、付いた op の名前空間のものでなければならない（どれも Signature を
 // 要しない）。位置はその適用。
-//   - READS-1: op に運ばれた状態（か、その read）が、別の名前空間のもの。
-//   - STATE-2: op に運ばれた効果が、別の名前空間のもの。
+//   - READS_REQ1: op に運ばれた状態（か、その read）が、別の名前空間のもの。
+//   - STATE_REQ2: op に運ばれた効果が、別の名前空間のもの。
 func (a *analyzer) carry(site *opSite, app ir.Application, d *ast.Decorator) {
 	sym := a.syms[app.Decorator]
 	if sym == nil {
@@ -144,7 +144,7 @@ func (a *analyzer) carry(site *opSite, app ir.Application, d *ast.Decorator) {
 			}
 			op.Carried.Reads = append(op.Carried.Reads, read)
 			if rs := a.syms[ir.Text(read)]; rs != nil && rs.ns != site.sym.ns {
-				a.errorf("READS-1", d.Span, "op %s に、デコレータ %s が別の名前空間の%sを reads として運んでいる（デコレータの処理が読めるのは、付いた op の名前空間 %s の状態だけ。別の名前空間の状態は、その名前空間の op を通して読む）", name, dec.Name, readRefText(read), nsName(site.sym.ns))
+				a.errorf("READS_REQ1", d.Span, "op %s に、デコレータ %s が別の名前空間の%sを reads として運んでいる（デコレータの処理が読めるのは、付いた op の名前空間 %s の状態だけ。別の名前空間の状態は、その名前空間の op を通して読む）", name, dec.Name, readRefText(read), nsName(site.sym.ns))
 			}
 		}
 	}
@@ -156,7 +156,7 @@ func (a *analyzer) carry(site *opSite, app ir.Application, d *ast.Decorator) {
 			}
 			op.Carried.Effects = append(op.Carried.Effects, effect)
 			if owner := a.effectOwner(effect); owner != nil && owner != site.sym.ns {
-				a.errorf("STATE-2", d.Span, "op %s に、デコレータ %s が別の名前空間の効果 %s を運んでいる（%s は名前空間 %s の持ち主ではない）", name, dec.Name, effect, name, nsName(owner))
+				a.errorf("STATE_REQ2", d.Span, "op %s に、デコレータ %s が別の名前空間の効果 %s を運んでいる（%s は名前空間 %s の持ち主ではない）", name, dec.Name, effect, name, nsName(owner))
 			}
 		}
 	}
@@ -228,7 +228,7 @@ func argTargets(v ir.ArgValue) []string {
 	return nil
 }
 
-// checkDEC13 は DEC-13（main/docs/check.md「デコレータ」）: @repeatable の印のないデコレータが、同じ宣言に二度付いている
+// checkDEC13 は DEC_REQ13（main/docs/check.md「デコレータ」）: @repeatable の印のないデコレータが、同じ宣言に二度付いている
 // （引数が違っても）。名前付きデコレータは展開後の汎用デコレータで比べ、印も汎用デコレータのものを見る。
 func (a *analyzer) checkDEC13(app ir.Application, d *ast.Decorator, seen map[string]source.Span) {
 	if sym := a.syms[app.Decorator]; sym != nil {
@@ -237,7 +237,7 @@ func (a *analyzer) checkDEC13(app ir.Application, d *ast.Decorator, seen map[str
 		}
 	}
 	if first, dup := seen[app.Decorator]; dup {
-		a.errorf("DEC-13", d.Name.Span, "デコレータ %s が同じ宣言に二度付いている（何度も付けられるのは、宣言に @repeatable を持つデコレータだけ）", app.Decorator).Related = append([]diag.Related{}, related(first, "最初の適用"))
+		a.errorf("DEC_REQ13", d.Name.Span, "デコレータ %s が同じ宣言に二度付いている（何度も付けられるのは、宣言に @repeatable を持つデコレータだけ）", app.Decorator).Related = append([]diag.Related{}, related(first, "最初の適用"))
 		return
 	}
 	seen[app.Decorator] = d.Name.Span
@@ -254,11 +254,11 @@ func (a *analyzer) lowerApplication(d *ast.Decorator, site *appSite) (ir.Applica
 		return ir.Application{}, false
 	}
 	if d.FromDoc && !dec.Hint {
-		a.errorf("DEC-29", d.Name.Span, "説明のコメントの中に、タグとして書けるのは、@hint の付いたデコレータ（解釈されなくてよい、注記）だけ。%s は、宣言の前に @%s(…) と書く", dec.Name, d.Name.String())
+		a.errorf("DEC_REQ25", d.Name.Span, "説明のコメントの中に、タグとして書けるのは、@hint の付いたデコレータ（解釈されなくてよい、注記）だけ。%s は、宣言の前に @%s(…) と書く", dec.Name, d.Name.String())
 		return ir.Application{}, false
 	}
 	if d.FromDoc && !takesOneString(dec) {
-		a.errorf("DEC-29", d.Name.Span, "説明のコメントの中に、タグとして書けるのは、文章を一つ取るデコレータ（引数が string の一つ）だけ。%s は、宣言の前に @%s(…) と書く", dec.Name, d.Name.String())
+		a.errorf("DEC_REQ25", d.Name.Span, "説明のコメントの中に、タグとして書けるのは、文章を一つ取るデコレータ（引数が string の一つ）だけ。%s は、宣言の前に @%s(…) と書く", dec.Name, d.Name.String())
 		return ir.Application{}, false
 	}
 	app := ir.Application{Decorator: dec.Name, Span: a.irSpan(d.Span)}
@@ -271,10 +271,10 @@ func (a *analyzer) lowerApplication(d *ast.Decorator, site *appSite) (ir.Applica
 		app.Decorator, app.Via = generic.Name, ir.Opt(dec.Name)
 		app.Args = append([]ir.Arg{}, dec.Alias.Args...)
 		if len(d.Args) > 0 {
-			a.errorf("DEC-11", d.Span, "名前付きデコレータ %s は引数を固定しているので、引数を渡せない", dec.Name)
+			a.errorf("DEC_REQ11", d.Span, "名前付きデコレータ %s は引数を固定しているので、引数を渡せない", dec.Name)
 		}
 	} else {
-		app.Args = a.lowerArgs(d.Args, dec, site.sc, d.Span, "DEC-11")
+		app.Args = a.lowerArgs(d.Args, dec, site.sc, d.Span, "DEC_REQ11")
 	}
 	a.checkDEC1(generic, site, d)
 	return app, true
@@ -294,7 +294,7 @@ func takesOneString(dec *ir.Decorator) bool {
 	return ok && core.Name == ir.CoreString
 }
 
-// aliasTarget は名前付きデコレータの汎用デコレータ。別名の別名（DEC-12）なら ok は false。
+// aliasTarget は名前付きデコレータの汎用デコレータ。別名の別名（DEC_REQ12）なら ok は false。
 func (a *analyzer) aliasTarget(dec *ir.Decorator) (*ir.Decorator, bool) {
 	s := a.syms[dec.Alias.Target]
 	if s == nil {
@@ -307,9 +307,9 @@ func (a *analyzer) aliasTarget(dec *ir.Decorator) (*ir.Decorator, bool) {
 	return g, true
 }
 
-// checkDEC1 は DEC-1（main/docs/check.md「デコレータ」）: 付けた先の種類が targets にない。
+// checkDEC1 は DEC_REQ1（main/docs/check.md「デコレータ」）: 付けた先の種類が targets にない。
 // union / classify / decorator の宣言も、targets に、その種類があれば、付けられる（namespace / bind は文法で閉じる）。
-// 分類のケースに付けたときは、targets に、そのケースを含む、分類のケース（CaseKind）がなければ DEC-1。
+// 分類のケースに付けたときは、targets に、そのケースを含む、分類のケース（CaseKind）がなければ DEC_REQ1。
 func (a *analyzer) checkDEC1(dec *ir.Decorator, site *appSite, d *ast.Decorator) {
 	kind := site.kind
 	t, ok := kind.target()
@@ -326,7 +326,7 @@ func (a *analyzer) checkDEC1(dec *ir.Decorator, site *appSite, d *ast.Decorator)
 			}
 		}
 	}
-	a.errorf("DEC-1", d.Name.Span, "デコレータ %s は %s に付けられない（for: %s）", dec.Name, kind, targetsString(dec))
+	a.errorf("DEC_REQ1", d.Name.Span, "デコレータ %s は %s に付けられない（for: %s）", dec.Name, kind, targetsString(dec))
 }
 
 // caseKindString は、分類のケースの絞りを、もとの形（case of …）で書く（main/docs/grammar.md「decorator の宣言」）。
@@ -358,7 +358,7 @@ func targetsString(dec *ir.Decorator) string {
 
 // --- 引数（main/docs/types.md「デコレータの引数」） ---
 
-// lowerArgs は適用の引数を Param に対応付ける。数と名前の違反は code（適用なら DEC-11、別名なら DEC-12）。
+// lowerArgs は適用の引数を Param に対応付ける。数と名前の違反は code（適用なら DEC_REQ11、別名なら DEC_REQ12）。
 //
 // 宣言が残りの引数（Param.rest）を持てば、ほかの Param の数を超えて位置で渡した値は、書いた順に、残りの引数の値になる。
 // 残りの引数は、いつも一つの Arg で、value は list（0 個なら items が空。plugins/language/docs/ir.md「デコレータの適用」）。値は一つずつ、
@@ -421,7 +421,7 @@ func restParam(dec *ir.Decorator) (ir.Param, bool) {
 }
 
 // paramFor は位置か名前で Param を引く。位置で渡した引数が、残りの引数のほかの Param の数を超えていれば、残りの引数。
-// 残りの引数には名前では渡せない（DEC-11。main/docs/types.md「デコレータの引数」）。
+// 残りの引数には名前では渡せない（DEC_REQ11。main/docs/types.md「デコレータの引数」）。
 func (a *analyzer) paramFor(arg *ast.Arg, index int, dec *ir.Decorator, code string) (ir.Param, bool) {
 	rest, hasRest := restParam(dec)
 	fixed := dec.Params
@@ -456,7 +456,7 @@ func (a *analyzer) lowerArgValue(v *ast.ArgValue, p ir.Param, sc *scope) (ir.Arg
 	switch pt := p.Type.(type) {
 	case ir.AnyParam:
 		if v.IsList {
-			a.errorf("TYPE-4", v.Span, "引数 %s（any %s）にリストは渡せない", p.Name, pt.Of)
+			a.errorf("TYPE_REQ4", v.Span, "引数 %s（any %s）にリストは渡せない", p.Name, pt.Of)
 			return nil, false
 		}
 		return a.lowerAnyArg(v, p, pt, &scope{ns: sc.ns, decoParams: sc.decoParams})
@@ -489,14 +489,14 @@ func (a *analyzer) unionParam(pt ir.TypeParam) *ir.Union {
 // lowerAnyArg は `any ...` の引数: 宣言への参照。exception / effect は `|` と union の展開で refs になる。
 func (a *analyzer) lowerAnyArg(v *ast.ArgValue, p ir.Param, pt ir.AnyParam, sc *scope) (ir.ArgValue, bool) {
 	if len(v.Terms) > 1 && pt.Of != ir.AnyException && pt.Of != ir.AnyEffect {
-		a.errorf("TYPE-4", v.Span, "引数 %s（any %s）に `|` の集合は渡せない（集合になるのは例外と効果だけ）", p.Name, pt.Of)
+		a.errorf("TYPE_REQ4", v.Span, "引数 %s（any %s）に `|` の集合は渡せない（集合になるのは例外と効果だけ）", p.Name, pt.Of)
 		return nil, false
 	}
 	var targets []string
 	sawUnion := false
 	for _, term := range v.Terms {
 		if term.Literal != nil {
-			a.errorf("TYPE-4", term.Span, "引数 %s（any %s）にリテラルは渡せない", p.Name, pt.Of)
+			a.errorf("TYPE_REQ4", term.Span, "引数 %s（any %s）にリテラルは渡せない", p.Name, pt.Of)
 			return nil, false
 		}
 		if term.Name == nil {
@@ -510,10 +510,10 @@ func (a *analyzer) lowerAnyArg(v *ast.ArgValue, p ir.Param, pt ir.AnyParam, sc *
 			return ir.VariantValue{Union: r.sym.fqn, Arm: r.name}, true
 		}
 		if pt.Of == ir.AnyClassifyCase {
-			// 分類のケース。絞り（分類の名前、対象の型）に合わなければ DEC-7（main/docs/types.md「デコレータの引数」）
+			// 分類のケース。絞り（分類の名前、対象の型）に合わなければ DEC_REQ7（main/docs/types.md「デコレータの引数」）
 			if pt.Case != nil {
 				if c, _ := a.lower(r.sym).(*ir.Classify); c != nil && !pt.Case.Matches(c) {
-					a.errorf("DEC-7", term.Span, "引数 %s は、%s を受け取るが、%s.%s は、それに当たらない分類のケース", p.Name, caseKindString(*pt.Case), r.sym.fqn, r.name)
+					a.errorf("DEC_REQ7", term.Span, "引数 %s は、%s を受け取るが、%s.%s は、それに当たらない分類のケース", p.Name, caseKindString(*pt.Case), r.sym.fqn, r.name)
 				}
 			}
 			return ir.CaseValue{Classify: r.sym.fqn, Case: r.name}, true
@@ -571,7 +571,7 @@ func kindOf(of ir.AnyOf) declKind {
 	return kindException
 }
 
-// checkEffectOn は DEC-7（main/docs/types.md「デコレータの引数」）: `any effect on s.op` が受け付けるのは、宛先が
+// checkEffectOn は DEC_REQ7（main/docs/types.md「デコレータの引数」）: `any effect on s.op` が受け付けるのは、宛先が
 // 組み込みの効果で、その state が s、operation が op のものだけ。遷移の効果は、書き込む状態が同じでも受け付けない
 // （操作が宣言から決まらない）。
 func (a *analyzer) checkEffectOn(targets []string, pt ir.AnyParam, p ir.Param, span source.Span) {
@@ -587,24 +587,24 @@ func (a *analyzer) checkEffectOn(targets []string, pt ir.AnyParam, p ir.Param, s
 		switch target := e.Target.(type) {
 		case ir.BuiltinTarget:
 			if target.State != pt.On.State || target.Operation != pt.On.Operation {
-				a.errorf("DEC-7", span, "引数 %s は %s.%s への効果だけを受け付けるが、%s は %s.%s への効果", p.Name, pt.On.State, pt.On.Operation, t, target.State, target.Operation)
+				a.errorf("DEC_REQ7", span, "引数 %s は %s.%s への効果だけを受け付けるが、%s は %s.%s への効果", p.Name, pt.On.State, pt.On.Operation, t, target.State, target.Operation)
 			}
 		case ir.TransitionTarget:
-			a.errorf("DEC-7", span, "引数 %s は %s.%s への効果だけを受け付けるが、%s は %s の遷移", p.Name, pt.On.State, pt.On.Operation, t, target.Of)
+			a.errorf("DEC_REQ7", span, "引数 %s は %s.%s への効果だけを受け付けるが、%s は %s の遷移", p.Name, pt.On.State, pt.On.Operation, t, target.Of)
 		}
 	}
 }
 
-// lowerUnionArg は Param.type が set のユニオンへの ref のとき: そのユニオンのメンバーに含まれる例外か効果（DEC-7）。
+// lowerUnionArg は Param.type が set のユニオンへの ref のとき: そのユニオンのメンバーに含まれる例外か効果（DEC_REQ7）。
 func (a *analyzer) lowerUnionArg(v *ast.ArgValue, p ir.Param, u *ir.Union, sc *scope) (ir.ArgValue, bool) {
 	if v.IsList {
-		a.errorf("TYPE-4", v.Span, "引数 %s（%s）にリストは渡せない", p.Name, u.Name)
+		a.errorf("TYPE_REQ4", v.Span, "引数 %s（%s）にリストは渡せない", p.Name, u.Name)
 		return nil, false
 	}
 	var targets []string
 	for _, term := range v.Terms {
 		if term.Name == nil {
-			a.errorf("TYPE-4", term.Span, "引数 %s（%s）にリテラルは渡せない", p.Name, u.Name)
+			a.errorf("TYPE_REQ4", term.Span, "引数 %s（%s）にリテラルは渡せない", p.Name, u.Name)
 			return nil, false
 		}
 		r, ok := a.resolve(*term.Name, sc, acException|acEffect|acUnionSet)
@@ -613,7 +613,7 @@ func (a *analyzer) lowerUnionArg(v *ast.ArgValue, p ir.Param, u *ir.Union, sc *s
 		}
 		for _, m := range a.expandMember(r.sym, r, term.Span) {
 			if !unionHas(u, m.fqn) {
-				a.errorf("DEC-7", term.Span, "%s は union %s のメンバーではない（引数 %s）", m.fqn, u.Name, p.Name)
+				a.errorf("DEC_REQ7", term.Span, "%s は union %s のメンバーではない（引数 %s）", m.fqn, u.Name, p.Name)
 				continue
 			}
 			targets = append(targets, m.fqn)
@@ -637,14 +637,14 @@ func unionHas(u *ir.Union, fqn string) bool {
 	return false
 }
 
-// lowerTypeArg は型で受ける引数: リテラル（型が渡せること。scalar の位置は TYPE-1）、`[ ]` は array の位置に、
+// lowerTypeArg は型で受ける引数: リテラル（型が渡せること。scalar の位置は TYPE_REQ1）、`[ ]` は array の位置に、
 // op の引数名なら `$param:名前`（手続き 1.3）で、その引数の型が渡せること。
 func (a *analyzer) lowerTypeArg(v *ast.ArgValue, p ir.Param, pt ir.TypeParam, sc *scope) (ir.ArgValue, bool) {
 	if v.IsList {
 		return a.lowerListArg(v, p, pt, sc)
 	}
 	if len(v.Terms) != 1 {
-		a.errorf("TYPE-4", v.Span, "引数 %s は型 %s で受けるので、`|` の集合は渡せない", p.Name, typesString(pt.Types))
+		a.errorf("TYPE_REQ4", v.Span, "引数 %s は型 %s で受けるので、`|` の集合は渡せない", p.Name, typesString(pt.Types))
 		return nil, false
 	}
 	term := v.Terms[0]
@@ -663,9 +663,9 @@ func (a *analyzer) lowerTypeArg(v *ast.ArgValue, p ir.Param, pt ir.TypeParam, sc
 		switch a.anyAssignable(valueType(info.typ), pt.Types, term.Span) {
 		case assignOK:
 		case failAmbiguous:
-			return nil, false // TYPE-20 を、報告済み
+			return nil, false // TYPE_REQ19 を、報告済み
 		default:
-			a.errorf("TYPE-4", term.Span, "op の引数 %s の型 %s は、デコレータの引数 %s の型 %s に渡せない", r.name, typeName(info.typ), p.Name, typesString(pt.Types))
+			a.errorf("TYPE_REQ4", term.Span, "op の引数 %s の型 %s は、デコレータの引数 %s の型 %s に渡せない", r.name, typeName(info.typ), p.Name, typesString(pt.Types))
 			return nil, false
 		}
 	}
@@ -681,7 +681,7 @@ func (a *analyzer) lowerListArg(v *ast.ArgValue, p ir.Param, pt ir.TypeParam, sc
 		}
 	}
 	if len(elems) == 0 {
-		a.errorf("TYPE-4", v.Span, "引数 %s の型 %s は array ではないので、リストは渡せない", p.Name, typesString(pt.Types))
+		a.errorf("TYPE_REQ4", v.Span, "引数 %s の型 %s は array ではないので、リストは渡せない", p.Name, typesString(pt.Types))
 		return nil, false
 	}
 	elemParam := ir.Param{Name: p.Name, Type: ir.TypeParam{Types: elems}}
@@ -708,7 +708,7 @@ func (a *analyzer) lowerLiteralArg(l *ast.Literal, p ir.Param, pt ir.TypeParam) 
 			return ir.LiteralValue{Literal: value}, true
 		}
 		if f == failAmbiguous {
-			return nil, false // TYPE-20 を、報告済み
+			return nil, false // TYPE_REQ19 を、報告済み
 		}
 		if f == failScalar {
 			fail = failScalar
@@ -719,7 +719,7 @@ func (a *analyzer) lowerLiteralArg(l *ast.Literal, p ir.Param, pt ir.TypeParam) 
 }
 
 // anyAssignable は s が types のどれかに渡せるか（デコレータの引数は、規則 14 の位置: main/docs/types.md「union に入れる」）。
-// どれかの union で、アームが決まらなければ、span に TYPE-20 を出して、failAmbiguous を返す。
+// どれかの union で、アームが決まらなければ、span に TYPE_REQ19 を出して、failAmbiguous を返す。
 func (a *analyzer) anyAssignable(s exprType, types []ir.Type, span source.Span) assignFailure {
 	for _, t := range types {
 		if f, _ := a.assignInto(s, t, span, false); f == assignOK || f == failAmbiguous {
@@ -791,7 +791,7 @@ func (a *analyzer) lowerDecoratorDecl(s *symbol, d *ast.DecoratorDecl, sc *scope
 	a.checkREL1(s.fqn, dec.Throws, d.Span)
 	a.checkREL1(s.fqn, dec.OuterThrows, d.Span)
 	if d.Hint {
-		// DEC-26: @hint を、付けられない宣言（main/docs/check.md「デコレータ」）
+		// DEC_REQ22: @hint を、付けられない宣言（main/docs/check.md「デコレータ」）
 		var why []string
 		if len(d.Clauses) > 0 {
 			why = append(why, "振る舞いを言う節（throws、outer throws、catches、reads、effects）を持つ")
@@ -803,22 +803,22 @@ func (a *analyzer) lowerDecoratorDecl(s *symbol, d *ast.DecoratorDecl, sc *scope
 			why = append(why, "@entry を持つ（入口は、解釈されることを期待する）")
 		}
 		if len(why) > 0 {
-			a.errorf("DEC-26", d.HintSpan, "デコレータ %s に @hint は付けられない: %s。@hint は、解釈されなくても、よいデコレータの印", s.fqn, strings.Join(why, "。"))
+			a.errorf("DEC_REQ22", d.HintSpan, "デコレータ %s に @hint は付けられない: %s。@hint は、解釈されなくても、よいデコレータの印", s.fqn, strings.Join(why, "。"))
 		}
 	}
-	// DEC-28: 包んだ関数の引数と、本体が、そろっていない（main/docs/check.md「デコレータ」）
+	// DEC_REQ24: 包んだ関数の引数と、本体が、そろっていない（main/docs/check.md「デコレータ」）
 	switch wp := d.Wrapped; {
 	case d.Body != nil && wp == nil:
-		a.errorf("DEC-28", d.Name.Span, "本体のあるデコレータ %s は、包んだ関数を、最初の引数で受け取る（decorator fn %s(next: fn) { next(); … }。名前は、自由）。前の書き方 proceed() は、なくなった", s.fqn, d.Name.Name)
+		a.errorf("DEC_REQ24", d.Name.Span, "本体のあるデコレータ %s は、包んだ関数を、最初の引数で受け取る（decorator fn %s(next: fn) { next(); … }。名前は、自由）。前の書き方 proceed() は、なくなった", s.fqn, d.Name.Name)
 	case d.Body == nil && wp != nil:
-		a.errorf("DEC-28", wp.Span, "本体のないデコレータ %s は、包んだ関数の引数 %s: fn を持てない（プラグインが解釈するので、呼ぶ所がない）。本体を書くか、この引数を外す", s.fqn, wp.Name.Name)
+		a.errorf("DEC_REQ24", wp.Span, "本体のないデコレータ %s は、包んだ関数の引数 %s: fn を持てない（プラグインが解釈するので、呼ぶ所がない）。本体を書くか、この引数を外す", s.fqn, wp.Name.Name)
 	case wp != nil && params.params[wp.Name.Name] != nil:
-		a.errorf("DEC-28", wp.Name.Span, "包んだ関数の引数 %s は、デコレータ %s の、ほかの引数と同じ名前", wp.Name.Name, s.fqn)
+		a.errorf("DEC_REQ24", wp.Name.Span, "包んだ関数の引数 %s は、デコレータ %s の、ほかの引数と同じ名前", wp.Name.Name, s.fqn)
 	}
 	if d.Body != nil {
 		for _, c := range d.Clauses {
 			if cc, ok := c.(*ast.CatchesClause); ok {
-				a.errorf("DEC-22", cc.Span, "本体のあるデコレータ %s に、catches の節は書けない（例外を受ける処理は、本体に書けない。例外を受けるデコレータは、本体を持たない形で宣言する）", s.fqn)
+				a.errorf("DEC_REQ18", cc.Span, "本体のあるデコレータ %s に、catches の節は書けない（例外を受ける処理は、本体に書けない。例外を受けるデコレータは、本体を持たない形で宣言する）", s.fqn)
 			}
 		}
 		a.wirings = append(a.wirings, &wiringJob{sym: s, deco: dec, decoDecl: d})
@@ -836,7 +836,7 @@ func setOf(m map[string]*ast.Param) map[string]bool {
 
 // lowerDecoReads はデコレータの宣言の reads の一節（plugins/language/docs/ir.md「decorator」の reads）。要素は op の節と同じ（read か、
 // 直に書いた state。どの名前空間のものでも解決する）か、any state の引数（残りの引数でもよい。`$param:名前` を、
-// 直に書いた要素の位置に置く）。どれでもなければ RES-4。
+// 直に書いた要素の位置に置く）。どれでもなければ RES_REQ4。
 func (a *analyzer) lowerDecoReads(c *ast.ReadsClause, sc *scope) []ir.ReadRef {
 	var out []ir.ReadRef
 	for _, n := range c.Reads {
@@ -910,7 +910,7 @@ func (a *analyzer) lowerParamType(t ast.Type, sc *scope) (ir.Type, bool) {
 		return nil, false
 	}
 	if r.kind == rCase {
-		a.errorf("RES-4", nt.Name.Span, "classify のケース %s は、そのままでは型にならない。絞り込んだ型は、T on %s と書く", nt.Name.String(), nt.Name.String())
+		a.errorf("RES_REQ4", nt.Name.Span, "classify のケース %s は、そのままでは型にならない。絞り込んだ型は、T on %s と書く", nt.Name.String(), nt.Name.String())
 		return nil, false
 	}
 	return ir.Ref(r.sym.fqn), true
@@ -918,7 +918,7 @@ func (a *analyzer) lowerParamType(t ast.Type, sc *scope) (ir.Type, bool) {
 
 // lowerCaseKind は、デコレータの宣言の、分類のケース（`case of …`。main/docs/grammar.md「decorator の宣言」）。
 // of の後ろの名前が、classify（どの名前空間のものでも）なら、その分類で絞る。型なら、対象の型で絞る。
-// どちらでもなければ（op、状態など）RES-4。
+// どちらでもなければ（op、状態など）RES_REQ4。
 func (a *analyzer) lowerCaseKind(k *ast.CaseKind, sc *scope) ir.CaseKind {
 	out := ir.CaseKind{}
 	switch {
@@ -998,7 +998,7 @@ func (a *analyzer) lowerCatches(c *ast.CatchesClause, sc *scope) ir.CatchesClaus
 	return cc
 }
 
-// lowerAlias は名前付きデコレータ `decorator X = Y(args);`。DEC-12: Y が別名、または args が Y の Param に合わない。
+// lowerAlias は名前付きデコレータ `decorator X = Y(args);`。DEC_REQ12: Y が別名、または args が Y の Param に合わない。
 func (a *analyzer) lowerAlias(s *symbol, al *ast.DecoratorAlias, sc *scope) *ir.DecoratorAlias {
 	r, ok := a.resolve(al.Name, sc, acDecorator)
 	if !ok {
@@ -1006,8 +1006,8 @@ func (a *analyzer) lowerAlias(s *symbol, al *ast.DecoratorAlias, sc *scope) *ir.
 	}
 	target, ok := a.lower(r.sym).(*ir.Decorator)
 	if !ok || target.Alias != nil {
-		a.errorf("DEC-12", al.Name.Span, "名前付きデコレータ %s の元 %s も名前付きデコレータ（別名の別名は作れない）", s.fqn, r.sym.fqn)
+		a.errorf("DEC_REQ12", al.Name.Span, "名前付きデコレータ %s の元 %s も名前付きデコレータ（別名の別名は作れない）", s.fqn, r.sym.fqn)
 		return nil
 	}
-	return &ir.DecoratorAlias{Target: target.Name, Args: a.lowerArgs(al.Args, target, sc, al.Span, "DEC-12")}
+	return &ir.DecoratorAlias{Target: target.Name, Args: a.lowerArgs(al.Args, target, sc, al.Span, "DEC_REQ12")}
 }

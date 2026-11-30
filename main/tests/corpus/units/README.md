@@ -38,7 +38,7 @@
 | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「内側のフォルダと入口」 | `stock`（op は `export` の `reserve` だけ）と `shop`（op はどれも内部） | `gen/stock` は一つのパッケージで、`inner/` を持たない。`gen/api` は定義が `inner/` にあり、入口の `Ops` はメソッドを持たない |
 | `main/spec/cli.hozo` の `write` の手順の 1 | `hozoc build shop`、`hozoc build t` | 引数は名前空間。`shop` とその子孫を出力する単位 2・3・4 の分を書き出し、内容はすべてを対象にしたときと同じ。どの単位の対象でもない `t` は `UnknownNamespace` |
 
-単位の規則のうち設定だけで決まるもの（CFG-12、CFG-14〜CFG-23）は `main/tests/rules/` が、出力どうしの import の循環（GO_REQ17）は `plugins/go` の単体テストが確かめる。
+単位の規則のうち設定だけで決まるもの（CFG_REQ5、CFG_REQ7〜CFG_REQ16）は `main/tests/rules/` が、出力どうしの import の循環（GO_REQ17）は `plugins/go` の単体テストが確かめる。
 
 ## 想定する診断
 

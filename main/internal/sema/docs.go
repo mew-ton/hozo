@@ -13,14 +13,14 @@ type docContext struct {
 	ns *namespace
 	// span は付いた先の名前の位置（@throws の所属など、後の検査の位置に使う）。
 	span source.Span
-	// params は @param が指せる名前（op の引数名、デコレータの Param 名）。hasParams が false なら @param は常に DOC-1。
+	// params は @param が指せる名前（op の引数名、デコレータの Param 名）。hasParams が false なら @param は常に DOC_REQ1。
 	params    map[string]bool
 	hasParams bool
 }
 
 // lowerDoc は DocComment → Doc（plugins/language/docs/ir.md「Doc」）。summary は最初の段落、body は全文（タグの行を含まない）。
-// タグ: @param は引数名に（DOC-1）、@throws は例外の FQN に（解決できなければ DOC-1。Signature.exceptions に含まれるかは
-// main/internal/check が確かめる）、@see はどの宣言でも（DOC-1）。同じ @param 名・同じ @throws 例外が二度あれば DOC-2。
+// タグ: @param は引数名に（DOC_REQ1）、@throws は例外の FQN に（解決できなければ DOC_REQ1。Signature.exceptions に含まれるかは
+// main/internal/check が確かめる）、@see はどの宣言でも（DOC_REQ1）。同じ @param 名・同じ @throws 例外が二度あれば DOC_REQ2。
 func (a *analyzer) lowerDoc(dc *ast.DocComment, ctx docContext) *ir.Doc {
 	doc := &ir.Doc{Body: dc.Body, Summary: firstParagraph(dc.Body)}
 	seenParam := map[string]bool{}
@@ -34,7 +34,7 @@ func (a *analyzer) lowerDoc(dc *ast.DocComment, ctx docContext) *ir.Doc {
 			a.lowerDocThrows(tag, ctx, doc, seenThrows)
 		case ast.DocSee:
 			if r, err := a.resolveName(tag.Name, &scope{ns: ctx.ns}, acAnyDecl); err != nil {
-				a.errorf("DOC-1", tag.Name.Span, "@see の %s を解決できない: %s", tag.Name.String(), err.msg)
+				a.errorf("DOC_REQ1", tag.Name.Span, "@see の %s を解決できない: %s", tag.Name.String(), err.msg)
 			} else {
 				doc.See = append(doc.See, r.sym.fqn)
 			}
@@ -43,31 +43,31 @@ func (a *analyzer) lowerDoc(dc *ast.DocComment, ctx docContext) *ir.Doc {
 	return doc
 }
 
-// lowerDocParam は DOC-1 / DOC-2（main/docs/check.md「名前空間」）の @param。
+// lowerDocParam は DOC_REQ1 / DOC_REQ2（main/docs/check.md「名前空間」）の @param。
 func (a *analyzer) lowerDocParam(tag *ast.DocTag, ctx docContext, doc *ir.Doc, seen map[string]bool) {
 	name := tag.Name.String()
 	if !ctx.hasParams || !ctx.params[name] {
-		a.errorf("DOC-1", tag.Name.Span, "@param の %s は引数名にない", name)
+		a.errorf("DOC_REQ1", tag.Name.Span, "@param の %s は引数名にない", name)
 		return
 	}
 	if seen[name] {
-		a.errorf("DOC-2", tag.Name.Span, "@param %s が二度ある", name)
+		a.errorf("DOC_REQ2", tag.Name.Span, "@param %s が二度ある", name)
 		return
 	}
 	seen[name] = true
 	doc.Params = append(doc.Params, ir.DocParam{Name: name, Text: tag.Text})
 }
 
-// lowerDocThrows は @throws。例外の名前の解決だけを行う。その op の Signature.exceptions に含まれるか（DOC-1 の後半）は
+// lowerDocThrows は @throws。例外の名前の解決だけを行う。その op の Signature.exceptions に含まれるか（DOC_REQ1 の後半）は
 // Signature を要するので main/internal/check が確かめる。
 func (a *analyzer) lowerDocThrows(tag *ast.DocTag, ctx docContext, doc *ir.Doc, seen map[string]bool) {
 	r, err := a.resolveName(tag.Name, &scope{ns: ctx.ns}, acException)
 	if err != nil {
-		a.errorf("DOC-1", tag.Name.Span, "@throws の %s は例外として解決できない: %s", tag.Name.String(), err.msg)
+		a.errorf("DOC_REQ1", tag.Name.Span, "@throws の %s は例外として解決できない: %s", tag.Name.String(), err.msg)
 		return
 	}
 	if seen[r.sym.fqn] {
-		a.errorf("DOC-2", tag.Name.Span, "@throws %s が二度ある", r.sym.fqn)
+		a.errorf("DOC_REQ2", tag.Name.Span, "@throws %s が二度ある", r.sym.fqn)
 		return
 	}
 	seen[r.sym.fqn] = true

@@ -104,7 +104,7 @@ func units(pairs ...string) string {
 	return b.String()
 }
 
-// main/docs/config.md「単位の対象」の手続き（CFG-13）。
+// main/docs/config.md「単位の対象」の手続き（CFG_REQ6）。
 func TestCovering(t *testing.T) {
 	// 0: server、1: browser、2: server（同じ名前空間の二つ目の単位）、3: server.admin（子孫を名指しする単位）
 	cfg, diags := Load(write(t, units("server", "gen/api", "browser", "gen/web", "server", "gen/cli", "server.admin", "gen/admin")))
@@ -175,57 +175,57 @@ func TestDiagnostics(t *testing.T) {
 		want  []string
 		units int // 残る単位の数
 	}{
-		{"bad toml", "[[emit\nnamespace = \"go\"\n", []string{"CFG-7"}, 0},
-		{"unknown top-level key", "foo = 1\n", []string{"CFG-7"}, 0},
+		{"bad toml", "[[emit\nnamespace = \"go\"\n", []string{"CFG_REQ3"}, 0},
+		{"unknown top-level key", "foo = 1\n", []string{"CFG_REQ3"}, 0},
 		// 名前空間ごとのテーブルはない: [hozo] と [[emit]] 以外のトップレベルのキーは知らないキー
-		{"namespace table", "[server]\nlanguage = \"go\"\nout = \"x\"\n", []string{"CFG-7"}, 0},
-		{"table named language", "[language]\nout = \"x\"\n", []string{"CFG-7"}, 0},
-		{"unknown hozo key", "[hozo]\nfoo = 1\n", []string{"CFG-7"}, 0},
-		{"unknown unit key", unit + "language = \"go\"\n", []string{"CFG-7"}, 0},
-		{"emit is a table", "[emit]\nnamespace = \"server\"\ntranspilers = [\"t\"]\nout = \"x\"\n", []string{"CFG-7"}, 0},
-		{"emit is a value", "emit = 1\n", []string{"CFG-7"}, 0},
-		{"namespace wrong type", "[[emit]]\nnamespace = 1\ntranspilers = [\"t\"]\nout = \"x\"\n", []string{"CFG-7"}, 0},
-		{"out wrong type", "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\"]\nout = [\"x\"]\n", []string{"CFG-7"}, 0},
-		{"transpilers wrong type", "[[emit]]\nnamespace = \"a\"\ntranspilers = \"t\"\nout = \"x\"\n", []string{"CFG-7"}, 0},
-		{"transpilers element wrong type", "[[emit]]\nnamespace = \"a\"\ntranspilers = [1]\nout = \"x\"\n", []string{"CFG-7"}, 0},
-		{"transpilers twice", "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\", \"t\"]\nout = \"x\"\n", []string{"CFG-7"}, 0},
-		{"in wrong type", unit + "in = \"*.hozo\"\n", []string{"CFG-7"}, 0},
-		{"sources wrong type", "[hozo]\nsources = \"**/*.hozo\"\n", []string{"CFG-7"}, 0},
-		{"plugin_dirs wrong type", "[hozo]\nplugin_dirs = [1]\n", []string{"CFG-7"}, 0},
-		{"max_bindings wrong type", "[hozo]\nmax_bindings = \"5\"\n", []string{"CFG-7"}, 0},
-		{"max_bindings negative", "[hozo]\nmax_bindings = -1\n", []string{"CFG-7"}, 0},
-		{"hozo not a table", "hozo = 1\n", []string{"CFG-7"}, 0},
-		// CFG-12: 必須のキーがない、または空
-		{"no namespace", "[[emit]]\ntranspilers = [\"t\"]\nout = \"x\"\n", []string{"CFG-12"}, 0},
-		{"no transpilers", "[[emit]]\nnamespace = \"a\"\nout = \"x\"\n", []string{"CFG-12"}, 0},
-		{"no out", "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\"]\n", []string{"CFG-12"}, 0},
-		{"empty unit", "[[emit]]\n", []string{"CFG-12"}, 0},
-		{"empty namespace", "[[emit]]\nnamespace = \"\"\ntranspilers = [\"t\"]\nout = \"x\"\n", []string{"CFG-12"}, 0},
-		{"empty transpilers", "[[emit]]\nnamespace = \"a\"\ntranspilers = []\nout = \"x\"\n", []string{"CFG-12"}, 0},
-		{"empty transpiler name", "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"\"]\nout = \"x\"\n", []string{"CFG-12"}, 0},
-		{"empty out", "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\"]\nout = \"\"\n", []string{"CFG-12"}, 0},
-		// CFG-12 の単位は使わないが、ほかの単位は残る
-		{"one bad unit", unit + "[[emit]]\nnamespace = \"b\"\n", []string{"CFG-12"}, 1},
-		// CFG-17: 二つの単位の out が同じか、一方が他方の下
-		{"same out", units("a", "gen", "b", "gen"), []string{"CFG-17"}, 2},
-		{"same out after cleaning", units("a", "gen/x", "b", "./gen//x/"), []string{"CFG-17"}, 2},
-		{"nested out", units("a", "gen", "b", "gen/b"), []string{"CFG-17"}, 2},
-		{"nested out the other way", units("a", "gen/a/deep", "b", "gen/a"), []string{"CFG-17"}, 2},
-		{"descendant unit under ancestor out", units("server", "gen", "server.admin", "gen/admin"), []string{"CFG-17"}, 2},
-		{"same namespace same out", units("a", "gen", "a", "gen"), []string{"CFG-17"}, 2},
-		// CFG-7: out はルートの下のディレクトリ。ルートそのもの、ルートの外、絶対パスは使えない（その単位は使わない）
-		{"root out", units("a", ".", "b", "gen"), []string{"CFG-7"}, 1},
-		{"root out after cleaning", units("a", "gen/..", "b", "gen"), []string{"CFG-7"}, 1},
-		{"root out written as ./", units("a", "./"), []string{"CFG-7"}, 0},
-		{"out above root", units("a", "../x"), []string{"CFG-7"}, 0},
-		{"out is parent", units("a", ".."), []string{"CFG-7"}, 0},
-		{"out leaves root after cleaning", units("a", "gen/../../x"), []string{"CFG-7"}, 0},
-		{"absolute out", units("a", "/tmp/x"), []string{"CFG-7"}, 0},
+		{"namespace table", "[server]\nlanguage = \"go\"\nout = \"x\"\n", []string{"CFG_REQ3"}, 0},
+		{"table named language", "[language]\nout = \"x\"\n", []string{"CFG_REQ3"}, 0},
+		{"unknown hozo key", "[hozo]\nfoo = 1\n", []string{"CFG_REQ3"}, 0},
+		{"unknown unit key", unit + "language = \"go\"\n", []string{"CFG_REQ3"}, 0},
+		{"emit is a table", "[emit]\nnamespace = \"server\"\ntranspilers = [\"t\"]\nout = \"x\"\n", []string{"CFG_REQ3"}, 0},
+		{"emit is a value", "emit = 1\n", []string{"CFG_REQ3"}, 0},
+		{"namespace wrong type", "[[emit]]\nnamespace = 1\ntranspilers = [\"t\"]\nout = \"x\"\n", []string{"CFG_REQ3"}, 0},
+		{"out wrong type", "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\"]\nout = [\"x\"]\n", []string{"CFG_REQ3"}, 0},
+		{"transpilers wrong type", "[[emit]]\nnamespace = \"a\"\ntranspilers = \"t\"\nout = \"x\"\n", []string{"CFG_REQ3"}, 0},
+		{"transpilers element wrong type", "[[emit]]\nnamespace = \"a\"\ntranspilers = [1]\nout = \"x\"\n", []string{"CFG_REQ3"}, 0},
+		{"transpilers twice", "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\", \"t\"]\nout = \"x\"\n", []string{"CFG_REQ3"}, 0},
+		{"in wrong type", unit + "in = \"*.hozo\"\n", []string{"CFG_REQ3"}, 0},
+		{"sources wrong type", "[hozo]\nsources = \"**/*.hozo\"\n", []string{"CFG_REQ3"}, 0},
+		{"plugin_dirs wrong type", "[hozo]\nplugin_dirs = [1]\n", []string{"CFG_REQ3"}, 0},
+		{"max_bindings wrong type", "[hozo]\nmax_bindings = \"5\"\n", []string{"CFG_REQ3"}, 0},
+		{"max_bindings negative", "[hozo]\nmax_bindings = -1\n", []string{"CFG_REQ3"}, 0},
+		{"hozo not a table", "hozo = 1\n", []string{"CFG_REQ3"}, 0},
+		// CFG_REQ5: 必須のキーがない、または空
+		{"no namespace", "[[emit]]\ntranspilers = [\"t\"]\nout = \"x\"\n", []string{"CFG_REQ5"}, 0},
+		{"no transpilers", "[[emit]]\nnamespace = \"a\"\nout = \"x\"\n", []string{"CFG_REQ5"}, 0},
+		{"no out", "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\"]\n", []string{"CFG_REQ5"}, 0},
+		{"empty unit", "[[emit]]\n", []string{"CFG_REQ5"}, 0},
+		{"empty namespace", "[[emit]]\nnamespace = \"\"\ntranspilers = [\"t\"]\nout = \"x\"\n", []string{"CFG_REQ5"}, 0},
+		{"empty transpilers", "[[emit]]\nnamespace = \"a\"\ntranspilers = []\nout = \"x\"\n", []string{"CFG_REQ5"}, 0},
+		{"empty transpiler name", "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"\"]\nout = \"x\"\n", []string{"CFG_REQ5"}, 0},
+		{"empty out", "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\"]\nout = \"\"\n", []string{"CFG_REQ5"}, 0},
+		// CFG_REQ5 の単位は使わないが、ほかの単位は残る
+		{"one bad unit", unit + "[[emit]]\nnamespace = \"b\"\n", []string{"CFG_REQ5"}, 1},
+		// CFG_REQ10: 二つの単位の out が同じか、一方が他方の下
+		{"same out", units("a", "gen", "b", "gen"), []string{"CFG_REQ10"}, 2},
+		{"same out after cleaning", units("a", "gen/x", "b", "./gen//x/"), []string{"CFG_REQ10"}, 2},
+		{"nested out", units("a", "gen", "b", "gen/b"), []string{"CFG_REQ10"}, 2},
+		{"nested out the other way", units("a", "gen/a/deep", "b", "gen/a"), []string{"CFG_REQ10"}, 2},
+		{"descendant unit under ancestor out", units("server", "gen", "server.admin", "gen/admin"), []string{"CFG_REQ10"}, 2},
+		{"same namespace same out", units("a", "gen", "a", "gen"), []string{"CFG_REQ10"}, 2},
+		// CFG_REQ3: out はルートの下のディレクトリ。ルートそのもの、ルートの外、絶対パスは使えない（その単位は使わない）
+		{"root out", units("a", ".", "b", "gen"), []string{"CFG_REQ3"}, 1},
+		{"root out after cleaning", units("a", "gen/..", "b", "gen"), []string{"CFG_REQ3"}, 1},
+		{"root out written as ./", units("a", "./"), []string{"CFG_REQ3"}, 0},
+		{"out above root", units("a", "../x"), []string{"CFG_REQ3"}, 0},
+		{"out is parent", units("a", ".."), []string{"CFG_REQ3"}, 0},
+		{"out leaves root after cleaning", units("a", "gen/../../x"), []string{"CFG_REQ3"}, 0},
+		{"absolute out", units("a", "/tmp/x"), []string{"CFG_REQ3"}, 0},
 		{"out with dots inside root is fine", units("a", "gen/../gen2/./a", "b", "..gen"), nil, 2},
-		// ルートの下でない out の単位は使わないので、ほかの単位との CFG-17 にもならない
-		{"bad out does not overlap", units("a", "../gen", "b", "gen"), []string{"CFG-7"}, 1},
+		// ルートの下でない out の単位は使わないので、ほかの単位との CFG_REQ10 にもならない
+		{"bad out does not overlap", units("a", "../gen", "b", "gen"), []string{"CFG_REQ3"}, 1},
 		{"sibling outs are fine", units("a", "gen/a", "b", "gen/b", "a", "gen/ab"), nil, 3},
-		{"several", "[server]\n" + unit + "foo = 1\n[[emit]]\nout = \"y\"\n", []string{"CFG-12", "CFG-7", "CFG-7"}, 0},
+		{"several", "[server]\n" + unit + "foo = 1\n[[emit]]\nout = \"y\"\n", []string{"CFG_REQ3", "CFG_REQ3", "CFG_REQ5"}, 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -261,7 +261,7 @@ func TestLoadKeepsValidParts(t *testing.T) {
 
 func TestLoadMissing(t *testing.T) {
 	cfg, diags := Load(filepath.Join(t.TempDir(), FileName))
-	if cfg == nil || len(diags) != 1 || diags[0].Code != "CFG-7" {
+	if cfg == nil || len(diags) != 1 || diags[0].Code != "CFG_REQ3" {
 		t.Errorf("cfg=%v diags=%+v", cfg, diags)
 	}
 }
@@ -350,7 +350,7 @@ out         = "gen/type"
 	}
 }
 
-// main/docs/config.md「診断」の CFG-21: [emit.options.<名前>] の <名前> が、その単位の transpilers にない。単位は使う。
+// main/docs/config.md「診断」の CFG_REQ14: [emit.options.<名前>] の <名前> が、その単位の transpilers にない。単位は使う。
 func TestOptionsUnknownTranspiler(t *testing.T) {
 	cfg, diags := Load(write(t, `
 [[emit]]
@@ -364,14 +364,14 @@ validate = true
 [emit.options.go-http]
 validate = true
 `))
-	if got := codes(diags); !reflect.DeepEqual(got, []string{"CFG-21"}) {
+	if got := codes(diags); !reflect.DeepEqual(got, []string{"CFG_REQ14"}) {
 		t.Fatalf("codes = %v: %+v", got, diags)
 	}
 	if !strings.Contains(diags[0].Message, "go-htpp") || !strings.Contains(diags[0].Message, "1 番目の [[emit]]") {
 		t.Errorf("メッセージに名前と単位がない: %s", diags[0].Message)
 	}
 	if len(cfg.Units) != 1 {
-		t.Fatalf("CFG-21 の単位は使う: %+v", cfg.Units)
+		t.Fatalf("CFG_REQ14 の単位は使う: %+v", cfg.Units)
 	}
 	if _, ok := cfg.Units[0].Options["go-htpp"]; ok {
 		t.Errorf("transpilers にない名前のオプションは持たない: %#v", cfg.Units[0].Options)
@@ -381,7 +381,7 @@ validate = true
 	}
 }
 
-// main/docs/config.md「オプション」「診断」の CFG-7: options がテーブルのテーブルでない、オプションの値が日時。その単位は使わない。
+// main/docs/config.md「オプション」「診断」の CFG_REQ3: options がテーブルのテーブルでない、オプションの値が日時。その単位は使わない。
 func TestOptionsShape(t *testing.T) {
 	head := "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\n"
 	for name, body := range map[string]string{
@@ -394,11 +394,11 @@ func TestOptionsShape(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			cfg, diags := Load(write(t, head+body))
-			if got := codes(diags); !reflect.DeepEqual(got, []string{"CFG-7"}) {
+			if got := codes(diags); !reflect.DeepEqual(got, []string{"CFG_REQ3"}) {
 				t.Fatalf("codes = %v: %+v", got, diags)
 			}
 			if len(cfg.Units) != 0 {
-				t.Errorf("CFG-7 の単位は使わない: %+v", cfg.Units)
+				t.Errorf("CFG_REQ3 の単位は使わない: %+v", cfg.Units)
 			}
 		})
 	}
@@ -450,16 +450,16 @@ out         = "gen/web"
 	}
 }
 
-// main/docs/config.md「診断」の CFG-24: [options.<名前>] の <名前> が、どの単位の transpilers にもない。単位のない設定でも。
-// 形の決まりは、単位のオプションと同じ（CFG-7）。
+// main/docs/config.md「診断」の CFG_REQ17: [options.<名前>] の <名前> が、どの単位の transpilers にもない。単位のない設定でも。
+// 形の決まりは、単位のオプションと同じ（CFG_REQ3）。
 func TestProjectOptionsDiagnostics(t *testing.T) {
 	unit := "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"go\"]\nout = \"gen\"\n"
 	for name, tc := range map[string]struct{ body, code string }{
-		"どの単位にもない名前":            {"[options.go-htpp]\nvalidate = true\n" + unit, "CFG-24"},
-		"単位のない設定":               {"[options.go]\nmodule = \"m\"\n", "CFG-24"},
-		"options がテーブルでない":      {"options = 1\n" + unit, "CFG-7"},
-		"options.<名前> がテーブルでない": {"[options]\ngo = true\n" + unit, "CFG-7"},
-		"値が日時":                  {"[options.go]\nat = 2024-01-02T03:04:05Z\n" + unit, "CFG-7"},
+		"どの単位にもない名前":            {"[options.go-htpp]\nvalidate = true\n" + unit, "CFG_REQ17"},
+		"単位のない設定":               {"[options.go]\nmodule = \"m\"\n", "CFG_REQ17"},
+		"options がテーブルでない":      {"options = 1\n" + unit, "CFG_REQ3"},
+		"options.<名前> がテーブルでない": {"[options]\ngo = true\n" + unit, "CFG_REQ3"},
+		"値が日時":                  {"[options.go]\nat = 2024-01-02T03:04:05Z\n" + unit, "CFG_REQ3"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, diags := Load(write(t, tc.body))

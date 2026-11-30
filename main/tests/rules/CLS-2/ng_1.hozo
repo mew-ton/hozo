@@ -1,6 +1,0 @@
-// CLS-2（main/docs/check.md「classify / match」）: ケースが一つもない。internal/sema/testdata/rules/CLS-2.hozo から
-namespace a {
-  model M { id: string; }
-  classify D of M { }                  // ERROR: CLS-2
-  fn use(m: M);
-}

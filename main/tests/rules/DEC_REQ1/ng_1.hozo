@@ -1,0 +1,22 @@
+// DEC_REQ1（main/docs/check.md「デコレータ」）: 付けられる対象は for で決まる。internal/sema/testdata/rules/DEC_REQ1.hozo から
+namespace a {
+  model M { id: string; }
+  state s: list<M>;
+  @http.status(400)                    // ERROR: DEC_REQ1
+  fn f(): void;
+  @db.table                            // ERROR: DEC_REQ1
+  union U { Ready: M; }
+  @http.retry(3)                       // ERROR: DEC_REQ1
+  model N { @http.get("/x") id: string; }   // ERROR: DEC_REQ1
+  @db.table
+  state okState: list<M>;
+  decorator fn onlyOp();
+  @onlyOp                              // ERROR: DEC_REQ1
+  effect fn e(): effects s.post;
+  @onlyOp                              // ERROR: DEC_REQ1
+  classify C of M { A; }
+  @onlyOp                              // ERROR: DEC_REQ1
+  decorator fn other();
+  @onlyOp
+  fn ok(): void;
+}

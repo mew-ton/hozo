@@ -17,7 +17,7 @@
 // 状態が表であること、フィールドを列にどうしまうか（「表と、しまい方」）、`read` が表から何を引き、効果が表に何をするか、op のすることを一つのトランザクションにするか（「read と効果」）を、仕様が言うためのデコレータ（決定 DB_ADR9〜DB_ADR12、GOSQL_ADR8）。出典にあるのは `key` / `unique` / `ref` だけ。
 //
 // - `int`、`float`、`list` は予約語、`delete` は文脈キーワードだが、デコレータの名前には書ける（`main/docs/grammar.md`「識別子」の `DecoratorName`）。
-// - hozoc が確かめるのは、付ける対象（`for`）と、引数の種類と型（`main/docs/types.md`「デコレータの引数」）と、`@repeatable` のないデコレータを一つの宣言に二度付けていないこと（DEC-13）だけ。書いたものどうしの整合（表は `@db.table` の状態か、列はあるか、型は合うか）は、語彙のプラグイン `db` が確かめる（`plugins/db/spec/requirements.hozo` の要求 `hozo.db.Requirement`）。
+// - hozoc が確かめるのは、付ける対象（`for`）と、引数の種類と型（`main/docs/types.md`「デコレータの引数」）と、`@repeatable` のないデコレータを一つの宣言に二度付けていないこと（DEC_REQ13）だけ。書いたものどうしの整合（表は `@db.table` の状態か、列はあるか、型は合うか）は、語彙のプラグイン `db` が確かめる（`plugins/db/spec/requirements.hozo` の要求 `hozo.db.Requirement`）。
 //
 // ## 表と、しまい方
 //

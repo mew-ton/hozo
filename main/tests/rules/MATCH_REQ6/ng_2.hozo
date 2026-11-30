@@ -1,0 +1,14 @@
+// MATCH_REQ6（main/docs/check.md「classify / match」）: op の分類での match の対象の型が、その op の returns に渡せない
+namespace a {
+  model M { id: string; }
+  model N { id: string; }
+  fn find(): M?;
+  fn other(): N?;
+  fn g();
+  classify Found of find { Hit: find as M; Other: find as else; }
+  fn f(s: string) {
+    val n = other();
+    match (n by Found) { Hit => g(); else => none; };        // ERROR: MATCH_REQ6
+    match (s by Found) { Hit => g(); else => none; };        // ERROR: MATCH_REQ6
+  }
+}

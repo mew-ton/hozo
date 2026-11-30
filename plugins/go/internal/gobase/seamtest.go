@@ -281,7 +281,7 @@ func (e *emitter) genSeamCatches(f *fileGen, o *ir.Op, fqn string, d *ir.Decorat
 			ret = "return " + f.zero(o.Returns) + ", " + f.goType(ir.Ref(x)) + "{}"
 		}
 		f.printf("t.Run(%s, func(t *%s.T) {\nk := cases.OK()\ncalls := 0\n%s%s\n})\n", strconv.Quote(results[i].name), testing, head, ret)
-		thrown := false // 受けた例外が、デコレータの throws にもある（DEC-6 の warning が出る宣言）
+		thrown := false // 受けた例外が、デコレータの throws にもある（DEC_REQ6 の warning が出る宣言）
 		for _, y := range throws {
 			thrown = thrown || y == x
 		}

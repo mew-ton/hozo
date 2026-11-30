@@ -1,0 +1,4 @@
+// CFG_REQ5（main/docs/config.md「診断」）: 単位の必須のキー namespace / transpilers / out（ng_2.toml）
+namespace a {
+  fn f();
+}

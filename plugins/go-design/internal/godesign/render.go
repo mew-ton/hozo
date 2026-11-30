@@ -52,7 +52,7 @@ func (g *generator) render(flows []flow, classes []class) (string, error) {
 	second := &file{g: g, im: first.im.Canonical()}
 	text := second.draw(flows, classes)
 	if err := second.im.Err(); err != nil {
-		return "", fmt.Errorf("%s: %w（CFG-22 が通したはずのもの）", where, err)
+		return "", fmt.Errorf("%s: %w（CFG_REQ15 が通したはずのもの）", where, err)
 	}
 	if len(second.renamed) > 0 {
 		return "", fmt.Errorf("%s: 決まった名前で書くパッケージの import の名前が変わった（生成器の不具合）: %s", where, strings.Join(second.renamed, "、"))

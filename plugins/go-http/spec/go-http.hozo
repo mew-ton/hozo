@@ -216,7 +216,7 @@ namespace hozo.gohttp {
      *
      * - 確かめるのは、単位のオプション `validate = true` のときだけ。確かめる相手は、入力。結果は確かめない。
      * - **入力が `Validate` を持つかどうかで、出すコードを変えない。** 入力を持つどの経路にも、同じ `httpValidate(w, r, o, in, …)` を出し、補助が、実行時に、`in` が `Validate() error` を持つかを見る（持たなければ、確かめるものがない）。
-     * - 入力の model が**別の名前空間のもの**のときの、型の置き場の単位の決まりは、`Requirement.GOHTTP_REQ12`（別の名前空間の入力の model の、型の置き場の単位は、go-valid を並べている）。N の model は、自分の単位が `go-valid` を並べている（CFG-19）。
+     * - 入力の model が**別の名前空間のもの**のときの、型の置き場の単位の決まりは、`Requirement.GOHTTP_REQ12`（別の名前空間の入力の model の、型の置き場の単位は、go-valid を並べている）。N の model は、自分の単位が `go-valid` を並べている（CFG_REQ12）。
      * - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（`@http.get` / `@http.post` の `throws` に、まだ入れていない。main/docs/vocab.md「語彙のプラグインが配る語彙」）。
      */
     GOHTTP_REQ3;

@@ -91,7 +91,7 @@ func (OutputConflict) HozoException() string { return "hozo.compiler.OutputConfl
 
 var _ runtime.Exception = OutputConflict{}
 
-// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS-1）
+// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS_REQ1）
 type TestsNotRun struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -101,7 +101,7 @@ func (TestsNotRun) HozoException() string { return "hozo.compiler.TestsNotRun" }
 
 var _ runtime.Exception = TestsNotRun{}
 
-// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS-2、TESTS-3）
+// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS_REQ2、TESTS_REQ3）
 type CoverageUnusable struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }
@@ -142,7 +142,7 @@ type CheckResult struct {
 }
 
 // BuildResult は検査と書き出しのユースケース（verify、preview、write）の結果。検査だけ（verify）なら、written も removed も空。
-// 三つのユースケースの結果を同じ型にするのは、build の match のアームの型が、そろっていなければならないため（TYPE-8）
+// 三つのユースケースの結果を同じ型にするのは、build の match のアームの型が、そろっていなければならないため（TYPE_REQ8）
 type BuildResult struct {
 	Warnings []Diagnostic `json:"warnings"`
 	// 書いたファイル（新規と更新）

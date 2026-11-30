@@ -1,0 +1,24 @@
+// SYN_REQ3（main/docs/grammar.md「識別子」「decorator の宣言」）: デコレータを指す名前で予約語を書けるのは、最後の要素だけ。
+// 残りの引数は最後に一つだけで、型は渡す値一つの型（? も [] も付けない）。op の引数には書けない。
+// reads と effects の節の区切りは ","（"|" は、なくした書き方。main/docs/grammar.md「op」）
+namespace a {
+  state rows: list<string>;
+  effect fn add(): effects rows.post;
+  decorator fn ok(...targets: any effect): effects targets;
+  decorator fn notLast(...xs: any effect, y: string);                 // ERROR: SYN_REQ3
+  decorator fn twoRests(...xs: any effect, ...ys: any state);         // ERROR: SYN_REQ3
+  decorator fn optionalRest(...xs: any effect?);                      // ERROR: SYN_REQ3
+  decorator fn optionalRest2(...xs: string?);                         // ERROR: SYN_REQ3
+  decorator fn arrayRest(...xs: string[]);                            // ERROR: SYN_REQ3
+  decorator fn keywordParam(...to: string);                           // ERROR: SYN_REQ3
+  decorator fn readsPipe(a: any state, b: any state): reads a | b;     // ERROR: SYN_REQ3
+  decorator fn effectsPipe(a: any effect, b: any effect): effects a | b;   // ERROR: SYN_REQ3
+  decorator fn noElement(): reads;                                       // ERROR: SYN_REQ3
+  decorator a.qualified;                                           // ERROR: SYN_REQ3
+  decorator badTarget for namespace;                               // ERROR: SYN_REQ3
+  fn rest(...xs: string);                                          // ERROR: SYN_REQ3
+  @a.op.x                                                          // ERROR: SYN_REQ3
+  fn middle();
+  @ok(add)
+  fn good(x: string);
+}

@@ -1,0 +1,10 @@
+// DEC_REQ2（main/docs/check.md「デコレータ」。文法で閉じる）: targets に op を含まない宣言が reads か effects の節を持つ
+namespace a {
+  state s: list<string>;
+  effect fn e(): effects s.post;
+  decorator r(table: any state) for effect reads table;            // ERROR: SYN_REQ3
+  decorator w(...targets: any effect) for state effects targets;   // ERROR: SYN_REQ3
+  decorator r2 for field, effect reads s;                         // ERROR: SYN_REQ3
+  decorator w2 for model effects e;                                // ERROR: SYN_REQ3
+  fn f();
+}

@@ -1,8 +1,0 @@
-// CLS-3（main/docs/check.md「classify / match」）: 同じ状態が二度ある
-namespace a {
-  state carts: list<string>;
-  state orders: list<string>;
-  classify Twice of carts, carts { A; }          // ERROR: CLS-3
-  classify Apart of carts, orders, carts { A; }  // ERROR: CLS-3
-  classify Cond of orders, orders { Cond; NotCond; } // ERROR: CLS-3
-}

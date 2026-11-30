@@ -38,7 +38,7 @@ interface DeclBase {
   kind: "model" | "scalar" | "union" | "state" | "exception" | "effect" | "read" | "classify" | "decorator" | "op";
   name: string;                   // FQN
   description?: Doc;
-  decorators: Application[];      // 付いたデコレータ。順序の意味は「デコレータの適用」。付けられる宣言は Decorator.targets の種類（DEC-1）
+  decorators: Application[];      // 付いたデコレータ。順序の意味は「デコレータの適用」。付けられる宣言は Decorator.targets の種類（DEC_REQ1）
   span: Span;
 }
 
@@ -118,7 +118,7 @@ interface Scalar extends DeclBase {
 
 interface Union extends DeclBase {
   kind: "union";
-  variant: "arms" | "set";        // arms: model のバリアント。set: 例外か効果の集合。混在は検査 UNION-1 のエラー
+  variant: "arms" | "set";        // arms: model のバリアント。set: 例外か効果の集合。混在は検査 UNION_REQ1 のエラー
   arms: { name: string; type: Type; description?: Doc; span: Span }[];   // variant が arms のとき
   members: { target: string; description?: Doc; span: Span }[];   // variant が set のとき。target は例外か効果の FQN。メンバーがユニオンなら展開済み
 }
@@ -135,7 +135,7 @@ interface State extends DeclBase {
   shape: "list" | "nullable" | "single";   // 列数の範囲。type の最も外側から決まる（main/docs/check.md「状態の形」）:
                                            // array なら list、optional なら nullable、それ以外は single
   element: Type;                  // type から決まる: list と nullable なら type の of、single なら type そのもの。
-                                  // optional にはならない（STATE-3。当たった状態は optional を外して載せる）
+                                  // optional にはならない（STATE_REQ3。当たった状態は optional を外して載せる）
 }
 
 interface Exception extends DeclBase {
@@ -197,7 +197,7 @@ interface Classify extends DeclBase {
   cases: { name: string; description?: Doc; decorators: Application[]; as: CaseTyping[]; exceptions?: string[]; rest?: boolean; span: Span }[];
                                   // 宣言したケースのすべて（main/docs/check.md「閉じた分類」）。宣言順。as は書かれた順（なければ []）。
                                   // decorators は、ケースの前に書いたデコレータ（書かれた順。なければ []）。付けられるのは、
-                                  // Decorator.caseTargets に、そのケースを含む CaseKind を持つデコレータ（DEC-1）
+                                  // Decorator.caseTargets に、そのケースを含む CaseKind を持つデコレータ（DEC_REQ1）
                                   // exceptions と rest は、例外の分類のケースだけが持つ（as は []）: exceptions は、そのケースに当たる例外の
                                   // FQN（書かれた順。例外のユニオンは、展開済み）。rest は、`any exception as else` と書いたケースで true
   decidedBy: "type" | "predicate" | "none";   // ケースが何で決まるか（main/docs/check.md「ケースの判定」）。type なら述語を持たない。
@@ -228,10 +228,10 @@ interface Decorator extends DeclBase {
                                   // `decorator fn` なら ["op"]。case は、分類のケース。classify は、分類の宣言そのもの
   caseTargets: CaseKind[];        // targets の "case" ごとの、絞り（書かれた順）。なければ []
   entry: boolean;                 // @entry が付いているか（このデコレータの付いた fn は、境界の入口。main/docs/grammar.md「decorator の宣言」）
-  hint: boolean;                  // @hint が付いているか（解釈されなくても、よい。DEC-26）
-  repeatable: boolean;            // @repeatable が付いているか。偽なら、一つの宣言に一度だけ付けられる（DEC-13）
+  hint: boolean;                  // @hint が付いているか（解釈されなくても、よい。DEC_REQ22）
+  repeatable: boolean;            // @repeatable が付いているか。偽なら、一つの宣言に一度だけ付けられる（DEC_REQ13）
   throws: ThrowsClause[];         // `throws` の節（包むことで、その fn が投げる）
-  outerThrows: ThrowsClause[];    // `outer throws` の節（fn の外で起きる。境界の外から見たときだけ、加わる: DEC-10）。書かれた順。なければ []
+  outerThrows: ThrowsClause[];    // `outer throws` の節（fn の外で起きる。境界の外から見たときだけ、加わる: DEC_REQ10）。書かれた順。なければ []
   catches: CatchesClause[];
   reads: ReadRef[];               // `reads` の節の要素（書かれた順。節が複数なら連結）。なければ []。形は「op」の ReadRef で、FQN の位置に
                                   // デコレータの引数名 "$param:名前" も来る: any state の引数は direct の state に
@@ -289,7 +289,7 @@ interface Op extends DeclBase {
   params: OpParam[];
   returns?: Type;                 // ないのは void。決して返さない op は { kind: "never" }
   effects: EffectRef[];           // 節に書かれた effects（書かれた順。ユニオンは展開済み）。書いていなければ []。
-                                  // 書けるのは配線の op だけ（葉は STATE-5）。本体が行う効果は、body の呼び出しと signature にある。
+                                  // 書けるのは配線の op だけ（葉は STATE_REQ5）。本体が行う効果は、body の呼び出しと signature にある。
                                   // デコレータが運ぶものは含まない
   reads: ReadRef[];               // 節に書かれた reads（書かれた順、重複は最初の出現に寄せる）。書いていなければ []。同上
   carried: {                      // デコレータの reads / effects の節が、この op に運ぶもの（main/docs/check.md「デコレータが運ぶ reads と effects」）。
@@ -508,7 +508,7 @@ interface Bind {
 | `effect fn e(o: T): effects s.put as else` | `row` に `{ param: "o" }`（`classify` も `to` も持たない） |
 | `effect fn e(o: T): effects s.delete as C.N` | `row` に `{ param: "o", classify: C の FQN, to: "N" }` |
 | アームの `A, B => …` | `cases: ["A", "B"]`（書かれた順）、`else: false` |
-| アームの `else => …` | `cases` に、ほかのアームが並べなかったケースを宣言の順で、`else: true`。受けるケースがなければ（MATCH-9）`cases: []` |
+| アームの `else => …` | `cases` に、ほかのアームが並べなかったケースを宣言の順で、`else: true`。受けるケースがなければ（MATCH_REQ8）`cases: []` |
 | アームの本体の `none` | `body` の `none`（`atom` にはしない） |
 | ユニオンのアームのその場の model `Ready: { ... }` | `<ユニオンの FQN>.Ready` という FQN の `Model`（`synthesizedFrom` にユニオンの FQN）を同じ名前空間に足し、アームの型を `ref` にする。宣言の位置はユニオンの直後 |
 | `exception X;` | `params: []` |
@@ -598,7 +598,7 @@ interface NamespaceConfig {       // 単位 U での名前空間 N の設定
                                   // 値は hozo.toml のテーブルを JSON に写したもの（整数と小数は number）。オプションを書いていないトランスパイラのキーはない。
                                   // 順序は、キーの辞書順（入れ子のテーブルも）
   seams: Record<string, string>;  // U の継ぎ目（main/docs/config.md「継ぎ目」）。キーは、継ぎ目を持つデコレータの FQN、値は、それをマニフェストの seams で
-                                  // 宣言した U のトランスパイラの名前（一つに決まる。CFG-23）。順序は、キーの辞書順。なければ {}
+                                  // 宣言した U のトランスパイラの名前（一つに決まる。CFG_REQ16）。順序は、キーの辞書順。なければ {}
 }
 
 interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
@@ -652,7 +652,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 - フィールド名はこの文書の通り（lowerCamelCase）。`kind` が判別子。読み書きの決まりは、言語の基底への約束（`plugins/language/spec/language.hozo` の `language.contracts.Base` の `JSON` と `UnionJSON`）で、IR は、そのうち、書く側を、次のとおりに絞る。
 - 省略可能（`?`）のフィールドは、値がなければキーごと省く。空の列は `[]` で出す（省かない）。`null` は、出さない（決定 LANG_ADR80: `Op.returns` は void なら、`Op.body` は葉なら、ほかの省略可能な項目と同じに、キーごと省く）。読む側は、`null` を、キーがないことと同じに読む。
-- 数値は JSON の number。`duration` は整数（ナノ秒）。`int` は 64 ビットの範囲に収まることを検査 LIT-1（`main/docs/types.md`「診断」）で保証する。
+- 数値は JSON の number。`duration` は整数（ナノ秒）。`int` は 64 ビットの範囲に収まることを検査 LIT_REQ1（`main/docs/types.md`「診断」）で保証する。
 - 列の順序はこの文書の「原則」の通りで、同じ入力から同じバイト列になる。`ops` のキーの順序は FQN の辞書順。
 - 版の照合は `plugins/language/docs/plugin-protocol.md`「要求と応答」。
 
@@ -668,22 +668,22 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
-| 0.31 | やり取りの形: 応答の warning（`emit`、`read`、`import` の応答の `warnings` の要素）に、省ける `code` を足した。あれば、hozoc は、それを、warning の診断のコードにする（`warning[GOSQL_REQ22]`。なければ `PLUGIN`。`plugins/language/docs/plugin-protocol.md`「emit」、決定 LANG_ADR110）。足すだけの変更（IR の構造は、0.30 と同じ） |
+| 0.31 | やり取りの形: 応答の warning（`emit`、`read`、`import` の応答の `warnings` の要素）に、省ける `code` を足した。あれば、hozoc は、それを、warning の診断のコードにする（`warning[GOSQL_REQ22]`。なければ `PLG_REQ4`。`plugins/language/docs/plugin-protocol.md`「emit」、決定 LANG_ADR110）。足すだけの変更（IR の構造は、0.30 と同じ） |
 | 0.30 | `CaseSet`（`TransitionTarget` の `from` / `to`）を、印 `kind` で見分ける形にした: `"any"` は `{ "kind": "any" }` に、ケース名の列 `["A", "B"]` は `{ "kind": "cases", "cases": ["A", "B"] }` に。IR の union は、これで、すべて、印 `kind` を持つオブジェクトで見分ける（「JSON」、決定 LANG_ADR104）。壊す変更 |
 | 0.29 | 核の型に、`unknown` を足した（`Type` の `core` の `name`。形を、仕様が知らない値: `main/docs/types.md`「型の種類」の「unknown」、決定 MAIN_ADR190、MAIN_ADR295）。足すだけの変更（構造と、やり取りの形は、0.28 と同じ） |
 | 0.28 | IR の JSON から、`null` をなくした: `Op.returns`（void）と `Op.body`（葉）は、値がなければ、キーごと省く（「JSON」、決定 LANG_ADR80）。行の範囲を、長さ二つの配列（`[159, 161]`）から、名前の付いた項目（`{ "start": 159, "end": 161 }`）にした: `coverage` の応答の `lines` の要素と、テストの対応表の `lines`（`plugins/language/docs/plugin-protocol.md`「coverage」「テストの対応表」、決定 LANG_ADR81）。インデックスの model のキーの名前に、予約語を書けるようにした（`main/docs/grammar.md`「model」、決定 MAIN_ADR182。IR の形は、同じ） |
 | 0.27 | 値を置く位置に、`arm`（`ArmRef`）を足した: `val`、`assign`、`collect`、`return` の文、`Call.args` と `throw` の `args` の要素、`record` の `fields` の要素。union（`arms`）の位置に、アームの型の値を入れた所が、どのアームに入るかを持つ（`main/docs/types.md`「union に入れる」、決定 MAIN_ADR171）。`View` と、やり取りの形は、0.26 と同じ |
 | 0.26 | `Type` に、リテラルの型（`kind: "literal"`）を足した。`CaseTyping.by` に、`literal` を足した（`main/docs/types.md`「リテラルの型」「型で決まる絞り込み」、決定 MAIN_ADR169、MAIN_ADR170）。`View` と、やり取りの形は、0.25 と同じ |
 | 0.25 | `Decorator.targets` に、`union`、`classify`、`decorator` を足した: `union` の宣言、`classify` の宣言、デコレータの宣言の `decorators` が、空でなくなりうる（`main/docs/grammar.md`「decorator の宣言」、決定 MAIN_ADR165）。構造は、0.24 と同じ（宣言の `decorators` は、どの種類の宣言も、前から持っている）。`View` とやり取りの形も、同じ |
-| 0.24 | 版の数字を、1.0 から戻した（決定 LANG_ADR77）。合わせ方は、ぴったり、に戻した。1.0 と名乗っていた間に、版を上げずに入れた変更を含む: 同梱の語彙 `proc` をなくした（同 MAIN_ADR144）。語彙の名前空間を、付け直した（`page` を `browser.page` に、`localStorage` を `browser.localStorage` に、`actor`、`usecase`、`business` を `prd` の下に。同 MAIN_ADR154、BROWSER_ADR2）。語彙の名前空間を、閉じた（RES-8。同 MAIN_ADR155、VALID_ADR2）。IR の構造と、要求と応答の形は、1.0 と名乗っていた版と同じ |
-| 1.0 | （未公開のまま、名乗った版。0.24 が、置き換えた）プラグインの作り直し（`plugins/language/docs/requirements.md`「作り直しの段」）が済んだ版。マニフェストの `[[transpiler]]` に `interprets`（解釈するデコレータ。`plugins/language/docs/plugin-protocol.md`「マニフェスト」）を足した。hozoc が、設定のどのトランスパイラも解釈しないデコレータに、warning を出す（CFG-26。`main/docs/config.md`「解釈するトランスパイラ」、決定 MAIN_ADR141、MAIN_ADR143）。版の合わせ方を、ぴったりから、「大きい版が同じで、プラグインの小さい版が、hozoc 以下」に変えた（同 LANG_ADR63）。IR の構造と、要求と応答の形は、0.23 と同じ |
+| 0.24 | 版の数字を、1.0 から戻した（決定 LANG_ADR77）。合わせ方は、ぴったり、に戻した。1.0 と名乗っていた間に、版を上げずに入れた変更を含む: 同梱の語彙 `proc` をなくした（同 MAIN_ADR144）。語彙の名前空間を、付け直した（`page` を `browser.page` に、`localStorage` を `browser.localStorage` に、`actor`、`usecase`、`business` を `prd` の下に。同 MAIN_ADR154、BROWSER_ADR2）。語彙の名前空間を、閉じた（RES_REQ8。同 MAIN_ADR155、VALID_ADR2）。IR の構造と、要求と応答の形は、1.0 と名乗っていた版と同じ |
+| 1.0 | （未公開のまま、名乗った版。0.24 が、置き換えた）プラグインの作り直し（`plugins/language/docs/requirements.md`「作り直しの段」）が済んだ版。マニフェストの `[[transpiler]]` に `interprets`（解釈するデコレータ。`plugins/language/docs/plugin-protocol.md`「マニフェスト」）を足した。hozoc が、設定のどのトランスパイラも解釈しないデコレータに、warning を出す（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」、決定 MAIN_ADR141、MAIN_ADR143）。版の合わせ方を、ぴったりから、「大きい版が同じで、プラグインの小さい版が、hozoc 以下」に変えた（同 LANG_ADR63）。IR の構造と、要求と応答の形は、0.23 と同じ |
 | 0.23 | やり取りの形: 語彙のプラグインへの頼みごと direction `read` を足した（`spec` を受け取り、`errors` と `warnings` を返す。`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」、決定 LANG_ADR57、LANG_ADR61）。マニフェストの `[read]` と、`[[transpiler]]` の `requires_vocabulary`。`go-http` の診断のうち、言語に依らないものを、語彙のプラグイン `http` の診断（今のエラーコードは HTTP_REQ*）に移した（`plugins/go-http/docs/plugin-go-http.md`「診断」の「前の ID」）。IR の構造は、変えていない |
 | 0.22 | やり取りの形: プラグインの起動を、プラグインごとに一回にまとめた。`emit` の要求は、`spec`（`Spec`）と `outputs`（頼むトランスパイラの名前の並びと、`OutputView`）、応答は、出力ごと、トランスパイラごとの答えの並び（「まとめた形」、`plugins/language/docs/plugin-protocol.md`「emit」）。検査のための頼みごと direction `check` と、マニフェストの `[check]` をなくした（同「検査のための頼みごとを、なくしたこと」）。`coverage` の要求に `outputs`（出力の設定の並び）。起動のときに足していた環境変数 `HOZO_PROJECT_ROOT` と `HOZO_PLUGIN_DIR` をなくした（同「起動」）。`Program` の構造と、`View` の中身は、0.21 と同じ（決定 LANG_ADR58、LANG_ADR61、LANG_ADR63、LANG_ADR64） |
 | 0.21 | `View.entries`（`Entry`、`EntrySource`、`EntryStep`）を足した: 入口ごとの、求めるケースを、本体が求めて、プラグインに渡す（`main/docs/check.md`「入口ごとの、求めるケース」、決定 MAIN_ADR137） |
 | 0.20 | 配線の文（`Statement`）に `try`（`Catch`）と `throw` を足した。`Match.subject` に `caught`。アームの本体の `throw` に `caught`（`throw e`）。`Classify.subject` に `exception`、`Classify.cases[]` に `exceptions` と `rest`（例外の分類）（`main/docs/check.md`「例外を受ける」「例外の分類」。決定 MAIN_ADR140、MAIN_ADR142）。`View` とやり取りの形は 0.19 のまま |
 | 0.19 | `Decorator.external` をなくし、`Decorator.outerThrows`（節 `outer throws`）と、`Decorator.entry`、`Decorator.hint`（核の印 `@entry`、`@hint`）を足した（`main/docs/grammar.md`「decorator の宣言」。決定 MAIN_ADR135、MAIN_ADR136、MAIN_ADR141） |
 | 0.18 | `Decorator.fn` と `Decorator.body` を足した（関数に付けるデコレータ `decorator fn` と、その本体。`main/docs/grammar.md`「decorator の宣言」「デコレータの本体」、決定 MAIN_ADR130〜MAIN_ADR132）。`Callee` に `proceed` を足した（デコレータの本体の `proceed()`）。`View` とやり取りの形は 0.17 と同じ |
-| 0.17 | やり取りに、direction `coverage` を足した（`plugins/language/docs/plugin-protocol.md`「coverage」、決定 LANG_ADR42）。マニフェストの `[coverage]`。`emit` の応答の `files` のうち、名前が `hozo-tests.<トランスパイラの名前>.json` のものを、テストの対応表として読み、形を確かめる（同「テストの対応表」、PLG-4）。`Program` と `View` の構造、`emit` / `check` / `import` の要求と応答の形は、0.16 と同じ |
+| 0.17 | やり取りに、direction `coverage` を足した（`plugins/language/docs/plugin-protocol.md`「coverage」、決定 LANG_ADR42）。マニフェストの `[coverage]`。`emit` の応答の `files` のうち、名前が `hozo-tests.<トランスパイラの名前>.json` のものを、テストの対応表として読み、形を確かめる（同「テストの対応表」、PLG_REQ3）。`Program` と `View` の構造、`emit` / `check` / `import` の要求と応答の形は、0.16 と同じ |
 | 0.16 | `RowTransition.from` をなくした: 効果の前のケースは、行の引数の型（`case`）が言う（`main/docs/check.md`「行の遷移」、決定 MAIN_ADR126）。値の分類と op の分類の `match` のアームの `narrowed` の型は、いつも `case`（型を書いたケースのアームと、`else` のアームでも。`main/docs/types.md`「アームの中の対象の型」、同 MAIN_ADR127）。`View` とやり取りの形は 0.15 と同じ |
 | 0.15 | 標準の分類 `nullable` のケースの名前が、`Empty` / `HasItems` から、`None` / `Some` になった（`main/docs/check.md`「分類」の「標準の分類」、決定 MAIN_ADR123）。変わるのは、`Match.classify` が `"nullable"` の `MatchArm.cases` と、形が `nullable` の状態を宛先にする `TransitionTarget` の `from` / `to` に載る、名前の値。構造は、0.14 と同じ。値だけの変更で版を上げるのは、基底が、この名前でアームを選ぶため: 前の版の名前を待つプラグインは、アームを見つけられない |
 | 0.14 | 型の種類 `record` をなくし、`Model.index`（インデックスの model: キーの名前、キーの型、値の型）を足した。`Record<K, V>` は、インデックスの model を宣言して、その名前（`ref`）で書く（`main/docs/grammar.md`「model」、`main/docs/types.md`「インデックスの model」） |
@@ -694,7 +694,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 | 0.9 | `Effect.row`（`RowTransition`: 行の遷移。`main/docs/check.md`「行の遷移」）。`CaseTyping.by` に `none`（ない側のケース `対象 as none`。同「ない側のケース」）。`Classify.absent`。述語で決まる分類（`decidedBy` が `predicate`）が、述語を持たないケース（`absent` のケース）を持ちうる。`View` とやり取りの形は 0.8 と同じ |
 | 0.8 | `Classify.hasDefault`、`Classify.defaultDescription`、`Classify.fromCondition` をなくした（分類を閉じた。`main/docs/check.md`「閉じた分類」）。`MatchArm.cases` は、いつもケース名の列（`"default"` をなくした）。`MatchArm.else`（`else` のアーム。`cases` は、それが受けるケース）。`View` とやり取りの形は 0.7 と同じ |
 | 0.7 | `CaseTyping.by` に `else`（残りのケース `対象 as else`。`main/docs/check.md`「残りのケース」）。そのときの `CaseTyping.type` は、書いた型ではなく、そのケースでの対象の型（`main/docs/types.md`「残りのケースでの対象の型」）。残りのケースは `Classify.cases` に入り、`hasDefault` には数えない。`View` とやり取りの形は 0.6 と同じ |
-| 0.6 | 宣言の種類 `read`（`Read`: `params`、`returns`、`state`）。`Exception.value` をやめて `Exception.params`（例外のその場の model `<例外の FQN>.Value` は、もう合成しない）。`Effect.params`。`Call.op` をやめて `Call.callee`（`op` / `read` / `effect`）。`Match.arms[].body` の `throw` に `args`。`Decorator.targets` に `read`。`Decorator.repeatable`（同じデコレータの `Application` が、一つの宣言に複数並びうる）。`reads` と `effects` の要素が、文字列（FQN）から `ReadRef` / `EffectRef` に変わった: `Op.reads`、`Op.effects`、`Op.carried`、`Decorator.reads`、`Decorator.effects`、`Signature.effects`、`Signature.relations[].effect`、`Signature.successEffects[].effect`。`Signature.reads` は、基底の状態の FQN の列のまま。葉の op の `Op.reads` / `Op.effects` は、いつも空になった（STATE-5）。`View` とやり取りの形は 0.5 と同じ |
+| 0.6 | 宣言の種類 `read`（`Read`: `params`、`returns`、`state`）。`Exception.value` をやめて `Exception.params`（例外のその場の model `<例外の FQN>.Value` は、もう合成しない）。`Effect.params`。`Call.op` をやめて `Call.callee`（`op` / `read` / `effect`）。`Match.arms[].body` の `throw` に `args`。`Decorator.targets` に `read`。`Decorator.repeatable`（同じデコレータの `Application` が、一つの宣言に複数並びうる）。`reads` と `effects` の要素が、文字列（FQN）から `ReadRef` / `EffectRef` に変わった: `Op.reads`、`Op.effects`、`Op.carried`、`Decorator.reads`、`Decorator.effects`、`Signature.effects`、`Signature.relations[].effect`、`Signature.successEffects[].effect`。`Signature.reads` は、基底の状態の FQN の列のまま。葉の op の `Op.reads` / `Op.effects` は、いつも空になった（STATE_REQ5）。`View` とやり取りの形は 0.5 と同じ |
 | 0.5 | `Decorator.targets` に `effect`（効果の宣言の `decorators` が空でなくなりうる）。`Decorator.reads`、`Decorator.effects`。`Param.rest` と、残りの引数の `Arg`（`list`）。`Op.carried`。`Signature.reads` / `Signature.effects` が、デコレータが運ぶものを含む。`Field.default` をなくした（フィールドの既定値を、言語からなくした。`main/docs/grammar.md`「決めたこと」）。`View` とやり取りの形は 0.4 と同じ |
 | 0.4 | `NamespaceConfig` に `index`、`base`、`options`、`seams`。`View.files` に語彙のファイル。`Program` の構造は 0.3 と同じ。`emit` の応答から `select` をなくした（`plugins/language/docs/plugin-protocol.md`「選択をなくしたこと」） |
 | 0.3 | `Type` に `never`。`Model.derivedFrom` をやめて `Model.extends`。`State.type`。`Classify.subject` に `op`、`cases[].as`、`decidedBy`。`Op.exported`、`Op.reads`。`Signature.reads`、`Signature.pure`。`Atom` に `state`。`Match.subject` の `state` をやめる（`value` の `atom` が `state`）。`Match.arms[].body` に `atom` と `throw`、`Match.arms[].narrowed` |

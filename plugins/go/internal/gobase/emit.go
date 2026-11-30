@@ -477,7 +477,7 @@ func (f *fileGen) render() (string, bool) {
 		return "", false
 	}
 	if err := f.im.Err(); err != nil {
-		f.e.errorf(codeInternal, "", "%s: %v（CFG-22 が通したはずのもの）", path.Join(f.dir(), f.name), err)
+		f.e.errorf(codeInternal, "", "%s: %v（CFG_REQ15 が通したはずのもの）", path.Join(f.dir(), f.name), err)
 		return "", false
 	}
 	var b strings.Builder

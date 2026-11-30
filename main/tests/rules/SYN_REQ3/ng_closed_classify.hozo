@@ -1,0 +1,47 @@
+// SYN_REQ3（main/docs/grammar.md「classify」「exception / effect / read」「配線」）: 分類を閉じたときになくした書き方は、新しい書き方を
+// メッセージで示して構文エラーにする。誤りのあるケースと宣言は捨てられ、残りは検査される
+namespace a {
+  model M { id: string; }
+  state carts: list<M>;
+  state orders: list<M>;
+  fn find(): M?;
+  fn use(m: M);
+  fn f();
+  // 名前のないケース default は書けない: ケースには名前を付ける。値がない側なら、残りのケース（<名前>: <対象> as else;）
+  classify K of M {
+    A;
+    B;
+    default;                                     // ERROR: SYN_REQ3
+  }
+  classify Hit of find {
+    Found: find as M;
+    /** 見つからなかった */
+    default;                                     // ERROR: SYN_REQ3
+  }
+  classify WithAs of find {
+    Found: find as M;
+    default: find as else;                       // ERROR: SYN_REQ3
+  }
+  // condition の宣言は書けない: 両側に名前を付けた classify で書く
+  condition Fresh of M;                          // ERROR: SYN_REQ3
+  /** 説明 */
+  condition CartFilled of carts, orders;         // ERROR: SYN_REQ3
+  // default のアームは書けない: 受けるケースを名前で並べるか、最後のアームを else => … と書く
+  fn oldDefault(m: M) {
+    match (m by K) {
+      A       => use(m);
+      default => none;                           // ERROR: SYN_REQ3
+    };
+  }
+  // ケースの並びの区切りは ","（"|" は、なくした書き方）。"," として読み進めるので、op と効果は残る
+  classify Checkout of carts, orders { Shopping; Ordered; Shipped; }
+  effect fn touch(): effects Checkout as Shopping | Ordered -> any;                 // ERROR: SYN_REQ3
+  effect fn move(): effects Checkout as any -> Ordered | Shipped;                   // ERROR: SYN_REQ3
+  fn oldPipe(m: M): effects touch, move {
+    match (m by K) {
+      A | B => use(m);                           // ERROR: SYN_REQ3
+    };
+    touch();
+    move();
+  }
+}

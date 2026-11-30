@@ -1,0 +1,10 @@
+// CLS_REQ5（main/docs/check.md「残りのケース」）: 残りのケース（as else）の as の前も、その分類の対象
+namespace a {
+  model M { id: string; }
+  fn find(): M?;
+  fn other(): M?;
+  classify Hit of find {
+    Found: find as M;
+    Missing: other as else;            // ERROR: CLS_REQ5
+  }
+}

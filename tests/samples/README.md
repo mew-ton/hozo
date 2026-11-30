@@ -95,8 +95,8 @@ tests/samples/<名前>/
 | 足りないもの | 調べ方 |
 |---|---|
 | 設計文書の版が、今の hozoc の版より先にある（言語か IR を変える決定を、文書とサンプルに先に入れた。サンプルは、文書の版の言語と出力で書く） | `plugins/language/docs/ir.md`「版」の「今の版」と、今の hozoc の版（`main/internal/plugin` の `Protocol`）が違う。理由には、二つの版を書く |
-| 今の hozoc が、サンプルの `hozo.toml` を読めない | `main/internal/config` で読んで、診断（CFG-7 など）が返る。理由には、その診断を書く |
-| 今の hozoc が、サンプルの中のプラグインのマニフェストを読めない | `main/internal/plugin` で読んで、診断（MAN-4、MAN-2）が返る |
+| 今の hozoc が、サンプルの `hozo.toml` を読めない | `main/internal/config` で読んで、診断（CFG_REQ3 など）が返る。理由には、その診断を書く |
+| 今の hozoc が、サンプルの中のプラグインのマニフェストを読めない | `main/internal/plugin` で読んで、診断（MAN_REQ3、MAN_REQ1）が返る |
 | トランスパイラがまだない | `sample.json` の名前のトランスパイラを、サンプルの `plugin_dirs` と、リポジトリの `plugins/` の、今の hozoc が読めるどのマニフェストも提供していない |
 | プラグインの実装がまだない | マニフェストはあるが、マニフェストのディレクトリに、テストでない Go のファイルも、マニフェストの `wasm` のファイルもない（マニフェストと語彙だけを先に書いた、サンプルの中のプラグイン） |
 
@@ -146,7 +146,7 @@ tests/samples/<名前>/
 
 **分類を閉じる決定（同 MAIN_ADR47〜MAIN_ADR51、LANG_ADR26、GO_ADR24、REPO_ADR21、REPO_ADR22）は、文書と仕様を先に直し、実装を後に入れた。** 版は 0.8 になり（`Classify.hasDefault` などをなくし、`MatchArm` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「分類を閉じたときに変えたこと」）。サンプル `order-app` は、仕様を直した（`order-app/README.md` の F44〜F49）。`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
 
-**行の遷移（同 MAIN_ADR52〜MAIN_ADR56、LANG_ADR27、GO_ADR25、GOSQL_ADR12、REPO_ADR23、MAIN_ADR57、REPO_ADR24）は、文書と、仕様だけのサンプル `order-app` を先に直し、実装を後に入れた。** 版は 0.9 になり（`Effect.row`、`Classify.absent`、`CaseTyping.by` の `none`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `order-app` は、実装が入るまでの間、`check` が落ちた（行の遷移の `as` と、ケースの `as none` が SYNTAX。そこから、効果が見つからない RES-1 と、ケースが合わない MATCH-2 が続いて、60 の error）。実装が入った後は、`0 errors, 0 warnings`。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「行の遷移で変えたこと」）。
+**行の遷移（同 MAIN_ADR52〜MAIN_ADR56、LANG_ADR27、GO_ADR25、GOSQL_ADR12、REPO_ADR23、MAIN_ADR57、REPO_ADR24）は、文書と、仕様だけのサンプル `order-app` を先に直し、実装を後に入れた。** 版は 0.9 になり（`Effect.row`、`Classify.absent`、`CaseTyping.by` の `none`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `order-app` は、実装が入るまでの間、`check` が落ちた（行の遷移の `as` と、ケースの `as none` が SYN_REQ3。そこから、効果が見つからない RES_REQ1 と、ケースが合わない MATCH_REQ2 が続いて、60 の error）。実装が入った後は、`0 errors, 0 warnings`。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「行の遷移で変えたこと」）。
 
 **R6 の、言語の部分（同、旧 D294〜旧 D344（今の番号は spec/decisions/renumbered.md）。`docs/requirements.md`「R6 の、言語の部分」）も、文書とサンプルを、実装より先に書いた。** 文書の版は 0.10（配線の `val`、`=`、`collect`、`disjoint`、`for`。対象のない分類。分類のケースのデコレータ）。サンプル `shop-server` は、仕様を新しい書き方にし、新しい文を使う op を二つ足して、期待する出力を、手で書いた（`shop-server/README.md`「R6 で変えたこと」）。仕様だけのサンプル `order-app` も、新しい書き方にした（`order-app/README.md`）。実装は、その後に入った: hozoc の版は、文書の版（`plugins/language/docs/ir.md`「版」の「今の版」）と同じで、飛ぶサブテストは、ない。
 

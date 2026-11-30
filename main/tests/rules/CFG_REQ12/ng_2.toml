@@ -1,0 +1,9 @@
+# go-x は go を要るが、transpilers にない → CFG_REQ12。基底が一つもない → CFG_REQ13
+# ERROR: CFG_REQ12, CFG_REQ13
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go-x"]
+out         = "gen/a"

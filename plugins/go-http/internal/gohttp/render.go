@@ -64,7 +64,7 @@ func (g *generator) render(routes []route) (string, error) {
 	}
 	text := second.draw(routes)
 	if err := second.im.Err(); err != nil {
-		return "", fmt.Errorf("%s: %w（CFG-22 が通したはずのもの）", FileName, err)
+		return "", fmt.Errorf("%s: %w（CFG_REQ15 が通したはずのもの）", FileName, err)
 	}
 	if len(second.renamed) > 0 {
 		return "", fmt.Errorf("%s: 補助が使うパッケージの import の名前が変わった（生成器の不具合）: %s", FileName, strings.Join(second.renamed, "、"))

@@ -1,0 +1,10 @@
+# absent は、入っていない → CFG_REQ20
+# ERROR: CFG_REQ20
+[hozo]
+plugin_dirs  = ["plugins"]
+vocabularies = ["absent"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"

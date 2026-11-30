@@ -1,0 +1,27 @@
+// NS_REQ4（main/docs/check.md「export」）: 「呼ぶ」に当たらないもの: 分類の対象にする（classify C of ns.op）、@see、
+// bind の対象の名前空間に含まれること（別の名前空間の内部の op には、bind は位置を作らない）。
+// デコレータの引数には、同じ名前空間の内部の op と、別の名前空間の export の付いた op を渡せる
+namespace a {
+  scalar Token extends string;
+  state token: nullable<Token>;
+  bind token to b.*;
+  decorator fn fallback(target: any op);
+  decorator toOpen = fallback(b.open);
+  fn local();
+  // 対象にすることは呼び出しではない
+  classify Found of b.find { Hit; Other; }
+  /**
+   * @see b.find
+   */
+  @fallback(local)
+  fn f();
+  @toOpen
+  fn g();
+  @fallback(b.open)
+  fn h();
+}
+namespace b {
+  // 内部の op。二つの Token の位置を持つが、a から呼べないので、a の bind は位置を作らない（BIND_REQ1 にならない）
+  fn find(x: a.Token, y: a.Token): string?;
+  export fn open();
+}

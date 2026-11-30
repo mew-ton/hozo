@@ -1,4 +1,0 @@
-// CFG-7（main/docs/config.md「診断」）: 単位の out がプロジェクトのルートそのもの（ng_7.toml）
-namespace a {
-  fn f();
-}

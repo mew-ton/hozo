@@ -195,7 +195,7 @@ type Requirements interface {
 	// `Requirement.GOVALID_REQ1`（Validate を持つ型））なのに、M の型の置き場（`main/docs/config.md`「型の置き場」）の単位が、`transpilers` に
 	// `go-valid` を並べていない仕様は、断る: `Validate` のメソッドが出ないので、入力が、確かめられないまま op に渡る（`cli.go` は、どの入力
 	// にも同じ補助を呼び、補助は、入力が `Validate` を持つかを実行時に見るので、コンパイルはできてしまう。`Requirement.GOCLI_REQ2`
-	// （引数の解釈））。確かめ方は、go-valid と同じ `govalid.Unlisted`。N の model は、自分の単位が `go-valid` を並べている（CFG-19）。
+	// （引数の解釈））。確かめ方は、go-valid と同じ `govalid.Unlisted`。N の model は、自分の単位が `go-valid` を並べている（CFG_REQ12）。
 	// 出力は変えない。
 	// 指している設計: hozo.gocli.InputValidateHomeWithoutGoValid
 	GOCLI_REQ14(t *testing.T)

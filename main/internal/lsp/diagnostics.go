@@ -12,15 +12,15 @@ import (
 // diagnosticSource は LSP の Diagnostic.source。
 const diagnosticSource = "hozoc"
 
-// LSP-1 は hozo.toml が見つからないときの warning（main/spec/lsp.hozo の Requirement.Project）。各 .hozo の 1 行 1 列に出す。
+// LSP_REQ1 は hozo.toml が見つからないときの warning（main/spec/lsp.hozo の Requirement.Project）。各 .hozo の 1 行 1 列に出す。
 const (
-	codeNoConfig    = "LSP-1"
+	codeNoConfig    = "LSP_REQ1"
 	messageNoConfig = "hozo.toml が見つからない。設定の検査は行っていない"
 )
 
-// LSP-2 は、プラグインの check が、最後まで走らなかったときの warning（main/spec/lsp.hozo の Requirement.Diagnostics）。hozo.toml の 1 行 1 列に出す。
+// LSP_REQ2 は、プラグインの check が、最後まで走らなかったときの warning（main/spec/lsp.hozo の Requirement.Diagnostics）。hozo.toml の 1 行 1 列に出す。
 const (
-	codePluginCheck    = "LSP-2"
+	codePluginCheck    = "LSP_REQ2"
 	messagePluginCheck = "プラグインの check が、最後まで走らなかった（プラグインの診断は、出ていない）: "
 )
 

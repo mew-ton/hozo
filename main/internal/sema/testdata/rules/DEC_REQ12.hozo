@@ -1,0 +1,11 @@
+// DEC_REQ12: 別名の別名、別名の引数が合わない（main/docs/check.md「デコレータ」）
+namespace a {
+  decorator fn d(code: int);
+  decorator a1 = d(1);
+  decorator a2 = a1();                 // ERROR: DEC_REQ12
+  decorator a3 = d();                  // ERROR: DEC_REQ12
+  decorator a4 = d("x");               // ERROR: TYPE_REQ4
+  decorator a5 = d(1, 2);              // ERROR: DEC_REQ12
+  @a1
+  fn ok(): void;
+}

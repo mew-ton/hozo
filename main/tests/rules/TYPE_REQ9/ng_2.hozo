@@ -1,0 +1,6 @@
+// TYPE_REQ9（main/docs/types.md「診断」）: scalar の継承が循環している
+namespace a {
+  scalar A extends B;
+  scalar B extends A;                  // ERROR: TYPE_REQ9
+  fn f(): A;
+}

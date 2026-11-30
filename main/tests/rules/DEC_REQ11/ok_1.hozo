@@ -1,0 +1,11 @@
+// DEC_REQ11（main/docs/types.md「デコレータの引数」）: 位置と名前で渡す。省略可能な引数は省ける
+namespace a {
+  decorator fn d(code: int, name: string?);
+  @d(1)
+  fn ok1(): void;
+  @d(name: "x", code: 1)
+  fn ok2(): void;
+  decorator alias = d(1);
+  @alias
+  fn ok3(): void;
+}

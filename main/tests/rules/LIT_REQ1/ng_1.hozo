@@ -1,0 +1,7 @@
+// LIT_REQ1（main/docs/types.md「診断」）: 整数リテラルが 64 ビット符号付きの範囲を超える
+namespace a {
+  model M { id: string; }
+  decorator fn limit(max: int);
+  @limit(9223372036854775808)          // ERROR: LIT_REQ1
+  fn f(): M;
+}

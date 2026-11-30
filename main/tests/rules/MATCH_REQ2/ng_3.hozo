@@ -1,0 +1,12 @@
+// MATCH_REQ2（main/docs/check.md「classify / match」）: ケースの重複
+namespace a {
+  model M { id: string; }
+  classify C of M { A; B; }
+  fn use(m: M): void;
+  fn dup(m: M): void {
+    match (m by C) {                     // ERROR: MATCH_REQ2
+      A => use(m);
+      B, A => use(m);
+    };
+  }
+}

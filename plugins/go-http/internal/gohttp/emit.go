@@ -272,7 +272,7 @@ func (g *generator) check() ([]route, error) {
 // 型の定義のパッケージにしか書けない）。並べていなくても、生成したコードはコンパイルできる（補助 httpValidate は、入力が Validate を
 // 持つかを実行時に見る）が、確かめると書いた入力が、確かめられないまま op に渡る。書いたものの食い違いなので、error にする
 // （plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ3（制約の検査））。型（Validate を持つか）を使うのは、この整合の検査だけで、出力は変えない。
-// N の model は、自分の単位が go-valid を並べている（CFG-19）。置き場は、View だけから求まる（govalid.Unlisted）。
+// N の model は、自分の単位が go-valid を並べている（CFG_REQ12）。置き場は、View だけから求まる（govalid.Unlisted）。
 func (g *generator) checkValidateHome(op *ir.Op, m *ir.Model) {
 	ns := g.declNS[m.Name]
 	if ns == g.view.Viewer || !govalid.HasValidate(g.p, m.Name) {

@@ -208,7 +208,7 @@ func TestImportsQualifier(t *testing.T) {
 	if got := im.Qualifier("type"); got != "pkgtype." || im.Err() != nil {
 		t.Errorf("Qualifier(type) = %q, %v", got, im.Err())
 	}
-	// 置き場のない名前空間: 修飾なしの名前を返し、Err が報告する（CFG-22 が通したはずのもの）
+	// 置き場のない名前空間: 修飾なしの名前を返し、Err が報告する（CFG_REQ15 が通したはずのもの）
 	v.Program.Namespaces = append(v.Program.Namespaces, namespace("lost", *model("lost.M")))
 	im = NewImports(v, l, true)
 	if got := GoType(ir.Ref("lost.M"), im); got != "M" || im.Err() == nil || !strings.Contains(im.Err().Error(), "lost") {

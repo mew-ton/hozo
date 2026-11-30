@@ -22,7 +22,7 @@
 | GOVALID_REQ8 | `catalog.Product` のフィールド `fulfilment` | union のアームに、制約を持つ型がある |
 | GOVALID-1（当時の ID。今は VALID_REQ3〜VALID_REQ6 に分かれた: `plugins/go-valid/docs/plugin-go-valid.md`「前の ID」） | `ordering.Checkout` のフィールド `lines` | `@valid.length` が、配列そのものに付いている |
 
-単位を足す前に、CFG-22 も出た: 外の仕組みの名前空間（`psp`、`carriergw`、`assets`、`mailer`）と、語彙の名前空間（`http`、`webhook`）が、型と例外を持つので、同じ基底の単位が要る。足すと、外の仕組みの op は、その単位の、葉の op になる（単位のない名前空間の op ではなくなる）。
+単位を足す前に、CFG_REQ15 も出た: 外の仕組みの名前空間（`psp`、`carriergw`、`assets`、`mailer`）と、語彙の名前空間（`http`、`webhook`）が、型と例外を持つので、同じ基底の単位が要る。足すと、外の仕組みの op は、その単位の、葉の op になる（単位のない名前空間の op ではなくなる）。
 
 ### 数えた道
 

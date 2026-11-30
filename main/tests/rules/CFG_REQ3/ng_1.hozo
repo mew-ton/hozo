@@ -1,0 +1,4 @@
+// CFG_REQ3（main/docs/config.md「診断」）: hozo.toml に知らないキーがある（ng_1.toml）
+namespace a {
+  fn f();
+}

@@ -1,0 +1,20 @@
+// MATCH_REQ2（main/docs/check.md「classify / match」）: 標準の分類のケース（list は Empty / HasItems、nullable は None / Some）が足りない・知らない名前・重複
+namespace a {
+  state carts: list<string>;
+  state token: nullable<string>;
+  fn f();
+  fn ng() {
+    match (carts by list) {              // ERROR: MATCH_REQ2
+      Empty => f();
+    };
+    // nullable に、list のケースの名前を書いた（知らない名前。メッセージが None / Some を並べる）
+    match (token by nullable) {          // ERROR: MATCH_REQ2
+      Empty => f();
+      HasItems => none;
+    };
+    match (carts by list) {              // ERROR: MATCH_REQ2
+      Empty => f();
+      HasItems, Empty => none;
+    };
+  }
+}

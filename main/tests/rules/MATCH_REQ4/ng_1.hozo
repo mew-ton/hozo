@@ -1,0 +1,20 @@
+// MATCH_REQ4（main/docs/check.md「classify / match」）: アームの中で subject は絞り込まれた型になる。internal/sema/testdata/rules/MATCH_REQ4.hozo から
+namespace a {
+  model M { id: string; }
+  classify C of M { A; B; }
+  fn onA(m: M on C.A): void;
+  fn onB(m: M on C.B): void;
+  fn wide2(m: M): void;
+  fn f(m: M): void {
+    match (m by C) {
+      A => onB(m);                     // ERROR: MATCH_REQ4
+      B => onB(m);
+    };
+  }
+  fn h(m: M, n: M): void {
+    match (m by C) {
+      A => onA(n);                     // ERROR: TYPE_REQ4
+      B => wide2(m);
+    };
+  }
+}

@@ -1,0 +1,7 @@
+// STATE_REQ1（main/docs/check.md「状態と効果」）: single の状態に post / delete。internal/sema/testdata/rules/STATE_REQ1.hozo から
+namespace a {
+  state s: single<string>;
+  effect fn put(): effects s.put;
+  effect fn post(): effects s.post;               // ERROR: STATE_REQ1
+  effect fn del(): effects s.delete;              // ERROR: STATE_REQ1
+}

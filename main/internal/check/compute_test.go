@@ -27,7 +27,7 @@ func serverWith(decls ...ir.Decl) *ir.Program {
 }
 
 // TestSigLeaf は手順 0（葉の op）の表の各行: E = Declared、F = effects、rel は relations から、succ は kept。
-// relations の目的語は常にすべての効果なので、rel は効果によらない。.hozo の葉の op は effects の節を書けない（STATE-5 は
+// relations の目的語は常にすべての効果なので、rel は効果によらない。.hozo の葉の op は effects の節を書けない（STATE_REQ5 は
 // main/internal/sema が出す）が、手順 0 はデコレータが運ぶ効果を持つ葉と、循環に含まれる配線の op（本体を無視して葉として計算する）にも
 // 使うので、効果が複数の IR で確かめる。
 func TestSigLeaf(t *testing.T) {
@@ -55,7 +55,7 @@ func TestSigLeaf(t *testing.T) {
 			t.Errorf("rel(Y, %s) = %s, want kept (keeps effects)", e, got)
 		}
 		if got := relOf(t, sig, "server.Z", e); got != ir.Unknown {
-			t.Errorf("rel(Z, %s) = %s, want unknown (both prevents and keeps; REL-5)", e, got)
+			t.Errorf("rel(Z, %s) = %s, want unknown (both prevents and keeps; REL_REQ4)", e, got)
 		}
 		if got := relOf(t, sig, "server.W", e); got != ir.Unknown {
 			t.Errorf("rel(W, %s) = %s, want unknown (no relation)", e, got)
@@ -254,7 +254,7 @@ func TestSigStateMatch(t *testing.T) {
 			if got := relOf(t, sig, "server.X", "server.drain"); got != ir.Prevented {
 				t.Errorf("rel(X, drain) = %s, want prevented (下の行)", got)
 			}
-			// 規則の検査も通る（STATE-2 は宛先の形によらない）
+			// 規則の検査も通る（STATE_REQ2 は宛先の形によらない）
 			for _, dg := range Check(p, cfgFor("server")) {
 				if dg.Severity == diag.Error {
 					t.Errorf("想定しない error: %s %s", dg.Code, dg.Message)
@@ -291,7 +291,7 @@ func TestSigSuccPrevented(t *testing.T) {
 	}
 }
 
-// TestSigCatchesRecovers は手順 i の catches recovers: rel(X, e) ≠ kept の e は succ が unknown になり（DEC-5）、X は E から消える。
+// TestSigCatchesRecovers は手順 i の catches recovers: rel(X, e) ≠ kept の e は succ が unknown になり（DEC_REQ5）、X は E から消える。
 func TestSigCatchesRecovers(t *testing.T) {
 	r := decorator("server.recover")
 	r.Catches = []ir.CatchesClause{catches(ir.Recovers, "", "server.X")}
@@ -315,24 +315,24 @@ func TestSigCatchesRecovers(t *testing.T) {
 	if got := succOf(t, sig, "server.e2"); got != ir.Unknown {
 		t.Errorf("succ(e2) = %s, want unknown (X と e2 の関係は不明)", got)
 	}
-	d := wantOneCode(t, diags, "DEC-5")
+	d := wantOneCode(t, diags, "DEC_REQ5")
 	if d.Severity.String() != "warning" {
-		t.Errorf("DEC-5 severity = %s", d.Severity)
+		t.Errorf("DEC_REQ5 severity = %s", d.Severity)
 	}
 	wantNoErrors(t, diags)
 
-	// すべて kept なら DEC-5 は出ない
+	// すべて kept なら DEC_REQ5 は出ない
 	l.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, keeps()), throws([]string{"server.Y"})}
 	p2 := serverWith(*r, *first, *l, *w)
-	wantNoCode(t, Check(p2, cfgFor("server")), "DEC-5")
+	wantNoCode(t, Check(p2, cfgFor("server")), "DEC_REQ5")
 	// F が空なら起きない
 	first.Effects = nil
 	l.Effects = nil
 	p3 := serverWith(*r, *first, *l, *w)
-	wantNoCode(t, Check(p3, cfgFor("server")), "DEC-5")
+	wantNoCode(t, Check(p3, cfgFor("server")), "DEC_REQ5")
 }
 
-// TestSigCatchesIgnores は ignores: recovers と同じく succ は unknown になるが DEC-5 は出ない。値を返す op なら DEC-4。
+// TestSigCatchesIgnores は ignores: recovers と同じく succ は unknown になるが DEC_REQ5 は出ない。値を返す op なら DEC_REQ4。
 func TestSigCatchesIgnores(t *testing.T) {
 	ig := decorator("server.ignore")
 	ig.Catches = []ir.CatchesClause{catches(ir.Ignores, "", "server.X")}
@@ -348,14 +348,14 @@ func TestSigCatchesIgnores(t *testing.T) {
 	if got := succOf(t, sig, "server.e1"); got != ir.Unknown {
 		t.Errorf("succ(e1) = %s, want unknown", got)
 	}
-	wantNoCode(t, diags, "DEC-5")
-	wantNoCode(t, diags, "DEC-4")
+	wantNoCode(t, diags, "DEC_REQ5")
+	wantNoCode(t, diags, "DEC_REQ4")
 
 	w2 := wire("server.w2", ir.String(), nil, ret(call("server.l2")))
 	l2 := leaf("server.l2", ir.String())
 	l2.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 	w2.Decorators = []ir.Application{app("server.ignore")}
-	wantOneCode(t, Check(serverWith(*ig, *l2, *w2), cfgFor("server")), "DEC-4")
+	wantOneCode(t, Check(serverWith(*ig, *l2, *w2), cfgFor("server")), "DEC_REQ4")
 }
 
 // TestSigCatchesHalts は halts h: X が消え、h が F になければ末尾に足して残りの Y との rel と succ を prevented に、あればそのまま。
@@ -437,7 +437,7 @@ func TestSigThrowsClause(t *testing.T) {
 	}
 }
 
-// TestSigOuterThrows は DEC-10: デコレータの outer throws は v = ns(O) なら飛ばし、別の名前空間から見れば加わる。
+// TestSigOuterThrows は DEC_REQ10: デコレータの outer throws は v = ns(O) なら飛ばし、別の名前空間から見れば加わる。
 func TestSigOuterThrows(t *testing.T) {
 	getMe := leaf("server.getMe", ir.String())
 	getMe.Decorators = []ir.Application{app("http.get", ir.Arg{Param: "path", Value: ir.LiteralValue{Literal: ir.StringLiteral{Value: "/me"}}})}
@@ -507,7 +507,7 @@ func TestSigDecoratorOrder(t *testing.T) {
 	addX.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 	catchX := decorator("server.catchX")
 	catchX.Catches = []ir.CatchesClause{catches(ir.Recovers, "", "server.X")}
-	// 書いた順: @addX @catchX → catchX が内側。葉は X を投げないので DEC-16、その後 addX が足す → E = [X]
+	// 書いた順: @addX @catchX → catchX が内側。葉は X を投げないので DEC_REQ14、その後 addX が足す → E = [X]
 	a := leaf("server.a", ir.String())
 	a.Decorators = []ir.Application{app("server.addX"), app("server.catchX")}
 	// 書いた順: @catchX @addX → addX が内側で X を足し、catchX が吸収 → E = []
@@ -517,13 +517,13 @@ func TestSigDecoratorOrder(t *testing.T) {
 	diags := Check(p, cfgFor("server"))
 	wantStrings(t, "a.E", sigOf(t, p, "server.a").Exceptions, []string{"server.X"})
 	wantStrings(t, "b.E", sigOf(t, p, "server.b").Exceptions, nil)
-	d := wantOneCode(t, diags, "DEC-16")
+	d := wantOneCode(t, diags, "DEC_REQ14")
 	if d.File != "server.hozo" {
-		t.Errorf("DEC-16 file = %q", d.File)
+		t.Errorf("DEC_REQ14 file = %q", d.File)
 	}
 }
 
-// TestSigCycle は WIRE-7: 配線の呼び出しの循環。循環上の op は葉として計算し、Related に循環上のすべての op を示す。
+// TestSigCycle は WIRE_REQ7: 配線の呼び出しの循環。循環上の op は葉として計算し、Related に循環上のすべての op を示す。
 func TestSigCycle(t *testing.T) {
 	a := wire("server.a", nil, nil, cs(call("server.b")))
 	a.Effects = ir.NamedEffects("server.e1")
@@ -535,15 +535,15 @@ func TestSigCycle(t *testing.T) {
 	d.Throws = []ir.ThrowsClause{throws([]string{"server.Y"})}
 	p := serverWith(*a, *b, *c, *self, *d)
 	diags := Checker{Locate: locatorFor()}.Check(p, cfgFor("server"))
-	w7 := withCode(diags, "WIRE-7")
+	w7 := withCode(diags, "WIRE_REQ7")
 	if len(w7) != 2 {
-		t.Fatalf("WIRE-7 count = %d, want 2 (a→b→c→a and self)\n%s", len(w7), messages(diags))
+		t.Fatalf("WIRE_REQ7 count = %d, want 2 (a→b→c→a and self)\n%s", len(w7), messages(diags))
 	}
 	if len(w7[0].Related) != 3 {
-		t.Errorf("WIRE-7 related = %d, want 3", len(w7[0].Related))
+		t.Errorf("WIRE_REQ7 related = %d, want 3", len(w7[0].Related))
 	}
 	if w7[0].Span == nil {
-		t.Errorf("WIRE-7 has no span with locator")
+		t.Errorf("WIRE_REQ7 has no span with locator")
 	}
 	sa := sigOf(t, p, "server.a")
 	wantStrings(t, "a.E (as leaf)", sa.Exceptions, []string{"server.X"})
@@ -551,7 +551,7 @@ func TestSigCycle(t *testing.T) {
 	wantStrings(t, "b.E", sigOf(t, p, "server.b").Exceptions, nil)
 	wantStrings(t, "d.E", sigOf(t, p, "server.d").Exceptions, []string{"server.X", "server.Y"})
 	// 節についての診断は、ない: throws の節を書いた d は、a の X を書いていないが、X は、計算した例外として、d の E に入る
-	wantCodes(t, diags, "WIRE-7", "WIRE-7")
+	wantCodes(t, diags, "WIRE_REQ7", "WIRE_REQ7")
 }
 
 // TestComputeIdempotent は Compute を二度呼んでも同じ結果になること（Check は Compute を含む）。
@@ -573,7 +573,7 @@ func TestComputeIdempotent(t *testing.T) {
 
 // TestSigCarried は main/docs/check.md「デコレータが運ぶ reads と effects」: 葉の op の F は直に持つ効果（Op.effects の後ろに
 // Op.carried.effects。重複は最初の出現）、R は直に読む状態（Op.reads の後ろに Op.carried.reads）。呼び出し元へは、op が
-// 書いたものと同じに伝わる（EFF-1）。手順 i（catches / throws）は、運ばれた効果を op の中身の分として扱う。
+// 書いたものと同じに伝わる（EFF_REQ1）。手順 i（catches / throws）は、運ばれた効果を op の中身の分として扱う。
 // 配線の op も、運ばれたものを持つ（本体が行き着くものの後ろ。細かい場合は TestSigCarriedWiring）。循環していて葉として
 // 計算する op は、節を書いた葉と同じ: 書いたものの後ろに、運ばれたもの。
 func TestSigCarried(t *testing.T) {
@@ -671,7 +671,7 @@ func TestSigCarriedWiring(t *testing.T) {
 	// prevents: 本体から決めた e1（prevented）と同じ。運ばれただけの e2 は、書いたとおり
 	prevented := body("server.prevented")
 	prevented.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
-	// keeps: 本体から決めた e1（prevented）と違うので unknown になり、REL-4
+	// keeps: 本体から決めた e1（prevented）と違うので unknown になり、REL_REQ3
 	kept := body("server.kept")
 	kept.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, keeps())}
 	// 節を書く: 運ばれたものを、含んでいても、落としていても、通る
@@ -734,9 +734,9 @@ func TestSigCarriedWiring(t *testing.T) {
 		}
 		return out
 	}
-	wantStrings(t, "REL-4（keeps と書いたが、本体も行き着く e1 は unknown）", byOp("REL-4"), []string{"server.kept"})
-	// 節についての診断は、REL-4 だけ: 運ばれたものを落とした節（dropped、callerDropped）は、通る
-	wantCodes(t, diags, "REL-4")
+	wantStrings(t, "REL_REQ3（keeps と書いたが、本体も行き着く e1 は unknown）", byOp("REL_REQ3"), []string{"server.kept"})
+	// 節についての診断は、REL_REQ3 だけ: 運ばれたものを落とした節（dropped、callerDropped）は、通る
+	wantCodes(t, diags, "REL_REQ3")
 }
 
 // TestSigCarriedSucc は手順 0（配線の op）の「運ばれた効果」の succ: 本体も行き着く効果は、本体から決めた状態（一部のアームに

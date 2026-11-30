@@ -115,7 +115,7 @@ func (g *generator) render(commands []command) (string, error) {
 	}
 	text := second.draw(commands)
 	if err := second.im.Err(); err != nil {
-		return "", fmt.Errorf("%s: %w（CFG-22 が通したはずのもの）", OutputPath, err)
+		return "", fmt.Errorf("%s: %w（CFG_REQ15 が通したはずのもの）", OutputPath, err)
 	}
 	src, err := format.Source([]byte(text))
 	if err != nil {

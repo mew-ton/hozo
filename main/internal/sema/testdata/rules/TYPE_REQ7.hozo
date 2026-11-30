@@ -1,0 +1,9 @@
+// TYPE_REQ7: レコードリテラルの当てはめる先が決まらない（main/docs/types.md「診断」）
+namespace a {
+  model In { id: string; }
+  fn take(in: In): void;
+  fn f(): void {
+    val x = { id: "x" };             // ERROR: TYPE_REQ7
+    take(x);
+  }
+}

@@ -46,8 +46,8 @@ func write(t *testing.T, path, content string) {
 // warnFile は copyCorpus が足すファイル。設計書のコーパスには warning がない（error も warning もない。
 // main/tests/corpus/design/README.md の想定）ので、warning の表示と受け渡し（check の text / json、
 // 例外の値、EmitResult.warnings）を確かめるために、意図した warning を一つ持たせる: 効果を持たない op の
-// prevents effects（REL-2。main/docs/check.md「throws」）。
-const warnFile = `// main/internal/app のテストが足すファイル: 意図した warning（REL-2）を一つ出す
+// prevents effects（REL_REQ2。main/docs/check.md「throws」）。
+const warnFile = `// main/internal/app のテストが足すファイル: 意図した warning（REL_REQ2）を一つ出す
 namespace server {
   /** 手が空いている */
   exception Idle;
@@ -183,7 +183,7 @@ func TestCheckFailed(t *testing.T) {
 	if code != exitCheckFailed || stdout != "" {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
-	if !strings.Contains(stderr, "bad.hozo:2:") || !strings.Contains(stderr, "error[RES-1]") || !strings.Contains(stderr, "1 error, 1 warning") {
+	if !strings.Contains(stderr, "bad.hozo:2:") || !strings.Contains(stderr, "error[RES_REQ1]") || !strings.Contains(stderr, "1 error, 1 warning") {
 		t.Fatalf("stderr=%q", stderr)
 	}
 	code, stdout, stderr = run(t, dir, nil, "build", "--no-emit", "--format", "json")
@@ -207,25 +207,25 @@ func TestCheckFailed(t *testing.T) {
 	if f.Error != "hozo.compiler.CheckFailed" || f.Value.Errors != 1 || f.Value.Warnings != 1 {
 		t.Fatalf("%+v", f)
 	}
-	// Diagnostic.Data（main/spec/diagnostics.hozo の、Data の modelの RES-1 の candidates）は境界（main/spec/cli.hozo の Diagnostic.data）を越えて json に出る
+	// Diagnostic.Data（RES_REQ1 の例外 NameNotFound の引数 candidates）は境界（main/spec/cli.hozo の Diagnostic.data）を越えて json に出る
 	found := false
 	for _, d := range f.Value.Diagnostics {
-		if d.Code == "RES-1" {
+		if d.Code == "RES_REQ1" {
 			found = true
 			if _, ok := d.Data["candidates"]; !ok {
-				t.Errorf("RES-1 の data に candidates がない: %s", stderr)
+				t.Errorf("RES_REQ1 の data に candidates がない: %s", stderr)
 			}
 		}
 	}
 	if !found {
-		t.Errorf("RES-1 がない: %s", stderr)
+		t.Errorf("RES_REQ1 がない: %s", stderr)
 	}
 }
 
 // TestCheckWithoutConfig は main/docs/config.md「置き場と探し方」の「設定なし」: hozo.toml が見つからず、--config も
-// HOZO_CONFIG もなければ、check は作業ディレクトリをルートに既定の sources で検査し、CFG-* を出さない。
-// 終了コードは診断だけで決まる。emit は書き出すものがないので CFG-7（ConfigInvalid、2）。
-// 指定したファイルが読めないのは設定なしではなく CFG-7。
+// HOZO_CONFIG もなければ、check は作業ディレクトリをルートに既定の sources で検査し、CFG_REQ* を出さない。
+// 終了コードは診断だけで決まる。emit は書き出すものがないので CFG_REQ3（ConfigInvalid、2）。
+// 指定したファイルが読めないのは設定なしではなく CFG_REQ3。
 func TestCheckWithoutConfig(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a { fn f(); }\n")
@@ -236,16 +236,16 @@ func TestCheckWithoutConfig(t *testing.T) {
 	// warning は出る（終了コードは 0 のまま）
 	write(t, filepath.Join(dir, "w.hozo"), "namespace a { model lower { id: string; } }\n")
 	code, stdout, stderr = run(t, dir, nil, "build", "--no-emit")
-	if code != 0 || stderr != "" || !strings.Contains(stdout, "warning[NAME-1]") || !strings.Contains(stdout, "0 errors, 1 warning") {
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "warning[NAME_REQ1]") || !strings.Contains(stdout, "0 errors, 1 warning") {
 		t.Fatalf("check: code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
-	// emit は CFG-7（check の warning も一緒に運ぶ）。何も書かない
+	// emit は CFG_REQ3（check の warning も一緒に運ぶ）。何も書かない
 	code, stdout, stderr = run(t, dir, nil, "build")
-	if code != exitConfigInvalid || stdout != "" || !strings.Contains(stderr, "hozo.toml: error[CFG-7]") || !strings.Contains(stderr, "1 error, 1 warning") {
+	if code != exitConfigInvalid || stdout != "" || !strings.Contains(stderr, "hozo.toml: error[CFG_REQ3]") || !strings.Contains(stderr, "1 error, 1 warning") {
 		t.Fatalf("emit: code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 	code, _, stderr = run(t, dir, nil, "build", "--dry-run", "--format=json")
-	if code != exitConfigInvalid || !strings.Contains(stderr, `"error": "hozo.compiler.ConfigInvalid"`) || !strings.Contains(stderr, `"code": "CFG-7"`) {
+	if code != exitConfigInvalid || !strings.Contains(stderr, `"error": "hozo.compiler.ConfigInvalid"`) || !strings.Contains(stderr, `"code": "CFG_REQ3"`) {
 		t.Fatalf("emit json: code=%d stderr=%q", code, stderr)
 	}
 	if files := listFiles(t, dir); len(files) != 2 {
@@ -254,33 +254,33 @@ func TestCheckWithoutConfig(t *testing.T) {
 	// error があれば CheckFailed（1）。設定の誤りではない
 	write(t, filepath.Join(dir, "bad.hozo"), "namespace a { fn g(): Nope; }\n")
 	code, _, stderr = run(t, dir, nil, "build", "--no-emit")
-	if code != exitCheckFailed || !strings.Contains(stderr, "error[RES-1]") || strings.Contains(stderr, "CFG-") {
+	if code != exitCheckFailed || !strings.Contains(stderr, "error[RES_REQ1]") || strings.Contains(stderr, "CFG_REQ") {
 		t.Fatalf("check: code=%d stderr=%q", code, stderr)
 	}
-	// emit でも、検査の error が先（check の例外。CFG-7 にはならない）
-	if code, _, stderr = run(t, dir, nil, "build"); code != exitCheckFailed || strings.Contains(stderr, "CFG-7") {
+	// emit でも、検査の error が先（check の例外。CFG_REQ3 にはならない）
+	if code, _, stderr = run(t, dir, nil, "build"); code != exitCheckFailed || strings.Contains(stderr, "CFG_REQ3") {
 		t.Fatalf("emit: code=%d stderr=%q", code, stderr)
 	}
 	if err := os.Remove(filepath.Join(dir, "bad.hozo")); err != nil {
 		t.Fatal(err)
 	}
-	// 指定したファイルが読めなければ、設定なしではなく CFG-7（2）
+	// 指定したファイルが読めなければ、設定なしではなく CFG_REQ3（2）
 	for _, args := range [][]string{{"build", "--no-emit", "--config", "nope.toml"}, {"build", "--config", "nope.toml"}} {
-		if code, _, stderr = run(t, dir, nil, args...); code != exitConfigInvalid || !strings.Contains(stderr, "nope.toml: error[CFG-7]") {
+		if code, _, stderr = run(t, dir, nil, args...); code != exitConfigInvalid || !strings.Contains(stderr, "nope.toml: error[CFG_REQ3]") {
 			t.Fatalf("%v: code=%d stderr=%q", args, code, stderr)
 		}
 	}
-	if code, _, stderr = run(t, dir, map[string]string{"HOZO_CONFIG": "nope.toml"}, "build", "--no-emit"); code != exitConfigInvalid || !strings.Contains(stderr, "error[CFG-7]") {
+	if code, _, stderr = run(t, dir, map[string]string{"HOZO_CONFIG": "nope.toml"}, "build", "--no-emit"); code != exitConfigInvalid || !strings.Contains(stderr, "error[CFG_REQ3]") {
 		t.Fatalf("HOZO_CONFIG: code=%d stderr=%q", code, stderr)
 	}
 	// 設定なしの App.Check は例外なしで結果（warning）を返す
 	l := &App{Dir: dir}
 	ctx := context.Background()
 	res, err := l.Check(ctx, compiler.CheckInput{})
-	if err != nil || len(res.Warnings) != 1 || res.Warnings[0].Code != "NAME-1" {
+	if err != nil || len(res.Warnings) != 1 || res.Warnings[0].Code != "NAME_REQ1" {
 		t.Fatalf("Check = %+v, %v", res, err)
 	}
-	// ユースケース write と preview は ConfigInvalid（CFG-7）: 配線の collectOutputs（葉の op）が投げる。
+	// ユースケース write と preview は ConfigInvalid（CFG_REQ3）: 配線の collectOutputs（葉の op）が投げる。
 	// 述語 UpToDate と OutOfDate も、生成し直せないので同じ例外
 	cfg7 := func(what string, err error) {
 		t.Helper()
@@ -288,8 +288,8 @@ func TestCheckWithoutConfig(t *testing.T) {
 		if !errors.As(err, &ci) {
 			t.Fatalf("%s err = %v, want ConfigInvalid", what, err)
 		}
-		if diags, _ := carriedBy(ci); len(diags) != 2 || diags[0].Code != "CFG-7" || diags[1].Code != "NAME-1" {
-			t.Fatalf("%s の診断 = %+v, want CFG-7 と、check の warning", what, diags)
+		if diags, _ := carriedBy(ci); len(diags) != 2 || diags[0].Code != "CFG_REQ3" || diags[1].Code != "NAME_REQ1" {
+			t.Fatalf("%s の診断 = %+v, want CFG_REQ3 と、check の warning", what, diags)
 		}
 	}
 	_, err = l.CollectOutputs(ctx, compiler.EmitInput{}, res)
@@ -307,15 +307,15 @@ func TestCheckWithoutConfig(t *testing.T) {
 func TestCheckInvalidConfig(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a { fn f(); }\n")
-	// 設定の誤り（CFG-12: 単位に out がない）は 2
+	// 設定の誤り（CFG_REQ5: 単位に out がない）は 2
 	write(t, filepath.Join(dir, "hozo.toml"), "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\"]\n")
 	code, _, stderr := run(t, dir, nil, "build", "--no-emit")
-	if code != exitConfigInvalid || !strings.Contains(stderr, "hozo.toml: error[CFG-12]") {
+	if code != exitConfigInvalid || !strings.Contains(stderr, "hozo.toml: error[CFG_REQ5]") {
 		t.Fatalf("code=%d stderr=%q", code, stderr)
 	}
-	// 名前空間ごとのテーブル（前の形）は知らないキー（CFG-7）
+	// 名前空間ごとのテーブル（前の形）は知らないキー（CFG_REQ3）
 	write(t, filepath.Join(dir, "old.toml"), "[a]\nlanguage = \"go\"\nout = \"gen\"\n")
-	if code, _, stderr := run(t, dir, nil, "build", "--no-emit", "--config", "old.toml"); code != exitConfigInvalid || !strings.Contains(stderr, "error[CFG-7]") {
+	if code, _, stderr := run(t, dir, nil, "build", "--no-emit", "--config", "old.toml"); code != exitConfigInvalid || !strings.Contains(stderr, "error[CFG_REQ3]") {
 		t.Fatalf("old form: code=%d stderr=%q", code, stderr)
 	}
 	// HOZO_CONFIG と --config
@@ -329,14 +329,14 @@ func TestCheckInvalidConfig(t *testing.T) {
 	}
 }
 
-// TestCheckLanguageMismatch は CFG-16（main/docs/config.md「基底と相乗り」「診断」）: 一つの単位のトランスパイラの language がそろって
+// TestCheckLanguageMismatch は CFG_REQ9（main/docs/config.md「基底と相乗り」「診断」）: 一つの単位のトランスパイラの language がそろって
 // いなければ LanguageMismatch（終了コード 2）。ほかの設定の誤りと一緒なら ConfigInvalid。
 func TestCheckLanguageMismatch(t *testing.T) {
 	dir := copyCorpus(t)
 	fakeRider(t, dir, "tsp", "ts", `"base"`, `{"files":[],"warnings":[]}`, 0)
 	write(t, filepath.Join(dir, "hozo.toml"), corpusConfig(`"base", "tsp"`))
 	code, _, stderr := run(t, dir, nil, "build", "--no-emit")
-	if code != exitConfigInvalid || !strings.Contains(stderr, "hozo.toml: error[CFG-16]") {
+	if code != exitConfigInvalid || !strings.Contains(stderr, "hozo.toml: error[CFG_REQ9]") {
 		t.Fatalf("code=%d stderr=%q", code, stderr)
 	}
 	if code, _, stderr = run(t, dir, nil, "build", "--no-emit", "--format=json"); code != exitConfigInvalid || !strings.Contains(stderr, `"error": "hozo.compiler.LanguageMismatch"`) {
@@ -348,22 +348,22 @@ func TestCheckLanguageMismatch(t *testing.T) {
 	if !errors.As(err, &lm) {
 		t.Fatalf("err = %v", err)
 	}
-	if diags, ok := carriedBy(lm); !ok || len(diags) == 0 || diags[0].Code != "CFG-16" {
+	if diags, ok := carriedBy(lm); !ok || len(diags) == 0 || diags[0].Code != "CFG_REQ9" {
 		t.Fatalf("LanguageMismatch の診断 = %+v", diags)
 	}
-	// 知らないトランスパイラ（CFG-14）も一緒なら、設定の誤り（ConfigInvalid）
+	// 知らないトランスパイラ（CFG_REQ7）も一緒なら、設定の誤り（ConfigInvalid）
 	write(t, filepath.Join(dir, "hozo.toml"), corpusConfig(`"base", "tsp", "nope"`))
 	_, err = l.Check(context.Background(), compiler.CheckInput{})
 	var ci compiler.ConfigInvalid
 	if !errors.As(err, &ci) {
 		t.Fatalf("err = %v, want ConfigInvalid", err)
 	}
-	// 基底のない単位（CFG-20）、足りない依存（CFG-19）、型の置き場のない単位（CFG-22）も、設定の誤り
+	// 基底のない単位（CFG_REQ13）、足りない依存（CFG_REQ12）、型の置き場のない単位（CFG_REQ15）も、設定の誤り
 	for cfg, want := range map[string]string{
-		corpusConfig(`"tsp"`): "error[CFG-19]",
+		corpusConfig(`"tsp"`): "error[CFG_REQ12]",
 		pluginDirs + unit("server", "gen/server", `"base", "none"`) + unit("client", "gen/client", `"base"`) +
-			unit("http", "gen/http", `"base"`) + unit("browser.page", "gen/page", `"base"`): "error[CFG-20]",
-		pluginDirs + unit("client", "gen/client", `"base"`): "error[CFG-22]",
+			unit("http", "gen/http", `"base"`) + unit("browser.page", "gen/page", `"base"`): "error[CFG_REQ13]",
+		pluginDirs + unit("client", "gen/client", `"base"`): "error[CFG_REQ15]",
 	} {
 		write(t, filepath.Join(dir, "hozo.toml"), cfg)
 		if code, _, stderr = run(t, dir, nil, "build", "--no-emit"); code != exitConfigInvalid || !strings.Contains(stderr, want) {
@@ -476,7 +476,7 @@ func TestEmit(t *testing.T) {
 	}
 }
 
-// TestEmitStaleAndConflict はトランスパイラの出力の書き出し、単位から外したあとの古いファイルの削除、CFG-5、PLG-*、errors、compiler.Crashed。
+// TestEmitStaleAndConflict はトランスパイラの出力の書き出し、単位から外したあとの古いファイルの削除、CFG_REQ1、PLG_REQ*、errors、compiler.Crashed。
 func TestEmitStaleAndConflict(t *testing.T) {
 	dir := copyCorpus(t)
 	// fake は server の単位の二つ目のトランスパイラ（基底 base に相乗りする）
@@ -485,7 +485,7 @@ func TestEmitStaleAndConflict(t *testing.T) {
 	// fake が gen/server/extra.txt を書く（warning も一つ）
 	fakeRider(t, dir, "fake", "go", `"base"`, `{"files":[{"path":"gen/server/extra.txt","content":"hi"}],"warnings":[{"at":"server.placeOrder","message":"careful"}]}`, 0)
 	code, stdout, stderr := run(t, dir, nil, "build")
-	if code != 0 || !strings.Contains(stdout, "written: gen/server/extra.txt\n") || !strings.Contains(stdout, "warning[PLUGIN]: fake: careful") {
+	if code != 0 || !strings.Contains(stdout, "written: gen/server/extra.txt\n") || !strings.Contains(stdout, "warning[PLG_REQ4]: fake: careful") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 	if b, err := os.ReadFile(filepath.Join(dir, "gen", "server", "extra.txt")); err != nil || string(b) != "hi" {
@@ -502,12 +502,12 @@ func TestEmitStaleAndConflict(t *testing.T) {
 		t.Fatal("extra.txt が残っている")
 	}
 
-	// CFG-5: 同じ出力の二つのトランスパイラが同じパスを返す → 3、何も書かない
+	// CFG_REQ1: 同じ出力の二つのトランスパイラが同じパスを返す → 3、何も書かない
 	write(t, filepath.Join(dir, "hozo.toml"), corpusConfig(`"base", "fake"`))
 	fakeRider(t, dir, "fake", "go", `"base"`, `{"files":[{"path":"gen/server/out.txt","content":"x"}],"warnings":[]}`, 0)
 	before := mtimes(t, filepath.Join(dir, "gen"))
 	code, stdout, stderr = run(t, dir, nil, "build")
-	if code != exitOutputConflict || stdout != "" || !strings.Contains(stderr, "gen/server/out.txt: error[CFG-5]") ||
+	if code != exitOutputConflict || stdout != "" || !strings.Contains(stderr, "gen/server/out.txt: error[CFG_REQ1]") ||
 		!strings.Contains(stderr, "トランスパイラ fake（1 番目の [[emit]] の名前空間 server）") || !strings.Contains(stderr, "トランスパイラ base（1 番目の [[emit]] の名前空間 server）") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
@@ -517,14 +517,14 @@ func TestEmitStaleAndConflict(t *testing.T) {
 		}
 	}
 
-	// PLG-1 → compiler.MalformedOutput → 70。files の path は、その起動の Dir(U, N)（ここでは gen/server）の下でなければ
+	// PLG_REQ1 → compiler.MalformedOutput → 70。files の path は、その起動の Dir(U, N)（ここでは gen/server）の下でなければ
 	// ならない（plugins/language/docs/plugin-protocol.md「emit」）: ルートの外、絶対パス、ルートの中の別のディレクトリ、別の出力の
 	// Dir、Dir そのもの。何も書かない。
 	outside := filepath.Join(filepath.Dir(dir), "x.go")
 	for _, path := range []string{"../x.go", "gen/server/../../../x.go", "/abs/x.go", "", "x.go", "gen/x.go", "gen/client/x.go", "gen/server", "gen/server/"} {
 		fakeRider(t, dir, "fake", "go", `"base"`, `{"files":[{"path":"`+path+`","content":"x"}],"warnings":[]}`, 0)
 		before := mtimes(t, dir)
-		if code, stdout, stderr = run(t, dir, nil, "build"); code != exitSoftwareOrCrash || stdout != "" || !strings.Contains(stderr, "PLG-1") {
+		if code, stdout, stderr = run(t, dir, nil, "build"); code != exitSoftwareOrCrash || stdout != "" || !strings.Contains(stderr, "PLG_REQ1") {
 			t.Fatalf("path %q: code=%d stdout=%q stderr=%q", path, code, stdout, stderr)
 		}
 		after := mtimes(t, dir)
@@ -545,9 +545,9 @@ func TestEmitStaleAndConflict(t *testing.T) {
 	if code, stdout, stderr = run(t, dir, nil, "build"); code != 0 || !strings.Contains(stdout, "written: gen/server/deep/a.txt\n") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
-	// PLG-2: 同じ応答の中で同じ path が二度 → compiler.MalformedOutput → 70
+	// PLG_REQ2: 同じ応答の中で同じ path が二度 → compiler.MalformedOutput → 70
 	fakeRider(t, dir, "fake", "go", `"base"`, `{"files":[{"path":"gen/server/a.txt","content":"1"},{"path":"gen/server/./a.txt","content":"2"}],"warnings":[]}`, 0)
-	if code, _, stderr = run(t, dir, nil, "build"); code != exitSoftwareOrCrash || !strings.Contains(stderr, "PLG-2") {
+	if code, _, stderr = run(t, dir, nil, "build"); code != exitSoftwareOrCrash || !strings.Contains(stderr, "PLG_REQ2") {
 		t.Fatalf("code=%d stderr=%q", code, stderr)
 	}
 	// 応答の形が違う（必須の files / warnings がない、型が違う）→ 終了コード 0 でも compiler.MalformedOutput → 70
@@ -578,7 +578,7 @@ func TestEmitErrors(t *testing.T) {
 	fakeRider(t, dir, "fake2", "go", `"base"`, `{"files":[],"warnings":[],"errors":[{"code":"FAKE-2","message":"again"}]}`, 0)
 	code, stdout, stderr := run(t, dir, nil, "build")
 	if code != exitCheckFailed || stdout != "" || !strings.Contains(stderr, "server.hozo:281:3: error[FAKE-1]: nope") ||
-		!strings.Contains(stderr, "error[FAKE-2]: again") || !strings.Contains(stderr, "warning[PLUGIN]: fake: w") {
+		!strings.Contains(stderr, "error[FAKE-2]: again") || !strings.Contains(stderr, "warning[PLG_REQ4]: fake: w") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "gen")); !os.IsNotExist(err) {
@@ -597,7 +597,7 @@ func TestEmitErrors(t *testing.T) {
 	}
 }
 
-// TestEmitNestedOutput は PLG-1 の「別の出力の Dir」: 単位が子孫の名前空間も出力するとき、Dir(U, N.child) は Dir(U, N) の下にある。
+// TestEmitNestedOutput は PLG_REQ1 の「別の出力の Dir」: 単位が子孫の名前空間も出力するとき、Dir(U, N.child) は Dir(U, N) の下にある。
 // N の出力のトランスパイラは、そこには書けない。記録は出力ごとで、消したファイルのディレクトリが空になれば、それも消す
 // （main/spec/cli.hozo の write の手順の 5）。
 func TestEmitNestedOutput(t *testing.T) {
@@ -650,17 +650,17 @@ func TestEmitNestedOutput(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "gen", "a", "inner", "deep")); !os.IsNotExist(err) {
 		t.Error("空になった gen/a/inner/deep が残っている")
 	}
-	// a の出力のトランスパイラが、子の出力の Dir（gen/a/child）の下に書けば PLG-1
+	// a の出力のトランスパイラが、子の出力の Dir（gen/a/child）の下に書けば PLG_REQ1
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/a", `"base", "fake"`))
 	for _, path := range []string{"gen/a/child/x.txt", "gen/a/child/deep/x.txt", "gen/a/child"} {
 		fakeRider(t, dir, "fake", "go", `"base"`, `{"files":[{"path":"`+path+`","content":"x"}],"warnings":[]}`, 0)
-		if code, stdout, stderr = run(t, dir, nil, "build", "a.child"); code != exitSoftwareOrCrash || stdout != "" || !strings.Contains(stderr, "PLG-1") {
+		if code, stdout, stderr = run(t, dir, nil, "build", "a.child"); code != exitSoftwareOrCrash || stdout != "" || !strings.Contains(stderr, "PLG_REQ1") {
 			if path != "gen/a/child" { // a.child の出力から見れば、gen/a/child/x.txt は自分の Dir の下
 				continue
 			}
 			t.Fatalf("path %q: code=%d stdout=%q stderr=%q", path, code, stdout, stderr)
 		}
-		if code, stdout, stderr = run(t, dir, nil, "build"); code != exitSoftwareOrCrash || stdout != "" || !strings.Contains(stderr, "PLG-1") {
+		if code, stdout, stderr = run(t, dir, nil, "build"); code != exitSoftwareOrCrash || stdout != "" || !strings.Contains(stderr, "PLG_REQ1") {
 			t.Fatalf("path %q: code=%d stdout=%q stderr=%q", path, code, stdout, stderr)
 		}
 	}
@@ -773,7 +773,7 @@ func TestEmitNothing(t *testing.T) {
 	if code != 0 || strings.Contains(stdout, "written: ") || !strings.Contains(stdout, "removed: gen/server/out.txt\n") || !strings.Contains(stdout, "removed: gen/client/out.txt\n") {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
-	// warning は check のもの（warn.hozo の REL-2）だけ
+	// warning は check のもの（warn.hozo の REL_REQ2）だけ
 	if strings.Count(stdout, "warning[") != 1 {
 		t.Fatalf("stdout=%q", stdout)
 	}
@@ -956,11 +956,11 @@ func TestWriteOutputsSteps(t *testing.T) {
 	}
 	plugins := 0
 	for _, w := range plan.Warnings {
-		if w.Code == "PLUGIN" {
+		if w.Code == "PLG_REQ4" {
 			plugins++
 		}
 	}
-	if !reflect.DeepEqual(plan.Warnings, checked.Warnings) || plugins != 1 || plan.Warnings[0].Code != "PLUGIN" {
+	if !reflect.DeepEqual(plan.Warnings, checked.Warnings) || plugins != 1 || plan.Warnings[0].Code != "PLG_REQ4" {
 		t.Fatalf("plan.Warnings = %+v（want check の %d 個と同じで、基底の warning が、一つ）", plan.Warnings, len(checked.Warnings))
 	}
 
@@ -1082,7 +1082,7 @@ func TestCacheDirEnvironment(t *testing.T) {
 	}
 }
 
-// TestManifestCommandIsGone は plugins/language/docs/plugin-protocol.md「診断」の MAN-6: なくした書き方 command のマニフェストがあれば、
+// TestManifestCommandIsGone は plugins/language/docs/plugin-protocol.md「診断」の MAN_REQ5: なくした書き方 command のマニフェストがあれば、
 // hozoc build は、設定の誤り（ConfigInvalid）で止まり、新しい書き方を示す。プラグインは、起動しない。
 func TestManifestCommandIsGone(t *testing.T) {
 	dir := t.TempDir()
@@ -1092,7 +1092,7 @@ func TestManifestCommandIsGone(t *testing.T) {
 	manifest := filepath.Join(dir, "plugins", "base", "hozo-plugin.toml")
 	write(t, manifest, strings.Replace(readFile(t, manifest), "wasm = "+fakeplugin.WasmTOML, `command = ["go", "run", "example.com/base"]`, 1))
 	code, _, stderr := run(t, dir, nil, "build", "--no-emit")
-	if code != exitConfigInvalid || !strings.Contains(stderr, "error[MAN-6]") || !strings.Contains(stderr, `wasm = "`) {
+	if code != exitConfigInvalid || !strings.Contains(stderr, "error[MAN_REQ5]") || !strings.Contains(stderr, `wasm = "`) {
 		t.Errorf("code=%d stderr=%q", code, stderr)
 	}
 	if n := strings.Count(readFile(t, filepath.Join(dir, "plugins", "base", "launches")), "\n"); n != 0 {
@@ -1123,12 +1123,12 @@ func TestPluginSearchEnvironment(t *testing.T) {
 	fakeplugin.Install(t, filepath.Join(envDir, "from-env"))
 	fakeplugin.Install(t, filepath.Join(home, ".hozo", "plugins", "from-home"))
 
-	// プロセスの環境に向けても、渡していなければ見つからない（CFG-14）
+	// プロセスの環境に向けても、渡していなければ見つからない（CFG_REQ7）
 	t.Setenv("HOZO_PLUGIN_PATH", envDir)
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	code, _, stderr := run(t, dir, nil, "build", "--no-emit")
-	if code != exitConfigInvalid || strings.Count(stderr, "error[CFG-14]") != 2 {
+	if code != exitConfigInvalid || strings.Count(stderr, "error[CFG_REQ7]") != 2 {
 		t.Fatalf("渡していない: code=%d stderr=%q", code, stderr)
 	}
 	// 渡せば見つかる。check も emit も lsp も同じ入力を持つ
@@ -1150,9 +1150,9 @@ func TestPluginSearchEnvironment(t *testing.T) {
 	if code, _, stderr = runHome(t, dir, home, nil, "build", "--no-emit"); code != exitConfigInvalid || !strings.Contains(stderr, "from-env を提供するプラグインが入っていない") {
 		t.Fatalf("HOZO_PLUGIN_PATH なし: code=%d stderr=%q", code, stderr)
 	}
-	// 外の場所の壊れたマニフェストは、使っていなくても報告する（MAN-4 → ConfigInvalid）
+	// 外の場所の壊れたマニフェストは、使っていなくても報告する（MAN_REQ3 → ConfigInvalid）
 	write(t, filepath.Join(home, ".hozo", "plugins", "broken", "hozo-plugin.toml"), "name = \n")
-	if code, _, stderr = runHome(t, dir, home, env, "build", "--no-emit"); code != exitConfigInvalid || !strings.Contains(stderr, "error[MAN-4]") {
+	if code, _, stderr = runHome(t, dir, home, env, "build", "--no-emit"); code != exitConfigInvalid || !strings.Contains(stderr, "error[MAN_REQ3]") {
 		t.Fatalf("壊れたマニフェスト: code=%d stderr=%q", code, stderr)
 	}
 }
@@ -1244,7 +1244,7 @@ func fakeTranspiler(t *testing.T, dir, name, lang, extra, transpilerExtra, stdou
 	fakeplugin.Install(t, pluginDir)
 	write(t, filepath.Join(pluginDir, "response.json"), stdout)
 	write(t, filepath.Join(pluginDir, "exit"), string(rune('0'+exit)))
-	// にせもののトランスパイラは、設計書のコーパスのデコレータを、解釈する、と名乗る（fakeplugin.DesignDecorators: CFG-26 を出さない）
+	// にせもののトランスパイラは、設計書のコーパスのデコレータを、解釈する、と名乗る（fakeplugin.DesignDecorators: CFG_REQ19 を出さない）
 	manifest := "name = \"" + name + "\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.31\"\n" + extra +
 		"\n[[transpiler]]\nname = \"" + name + "\"\nlanguage = \"" + lang + "\"\n" + transpilerExtra +
 		fakeplugin.Interprets(fakeplugin.DesignDecorators...)
@@ -1941,26 +1941,26 @@ func TestBuildNoEmit(t *testing.T) {
 		t.Errorf("build: code=%d stdout=%q", code, stdout)
 	}
 
-	// 集めて確かめるところは、--no-emit でも、行う: 出力先の外の path は PLG-1（compiler.MalformedOutput。70）
+	// 集めて確かめるところは、--no-emit でも、行う: 出力先の外の path は PLG_REQ1（compiler.MalformedOutput。70）
 	write(t, filepath.Join(dir, "plugins", "rider", "response.json"), `{"files":[{"path":"elsewhere/x.txt","content":"x"}],"warnings":[]}`)
-	if code, _, stderr := run(t, dir, nil, "build", "--no-emit"); code != exitSoftwareOrCrash || !strings.Contains(stderr, "PLG-1") {
-		t.Errorf("PLG-1: code=%d stderr=%q", code, stderr)
+	if code, _, stderr := run(t, dir, nil, "build", "--no-emit"); code != exitSoftwareOrCrash || !strings.Contains(stderr, "PLG_REQ1") {
+		t.Errorf("PLG_REQ1: code=%d stderr=%q", code, stderr)
 	}
 	// 名前空間の引数は、確かめる範囲を選ぶ: rider の出力（単位 1 の shop）を含まない範囲なら、通る
 	if code, _, stderr := run(t, dir, nil, "build", "--no-emit", "shop.admin"); code != 0 {
-		t.Errorf("範囲の外の PLG-1 を、見た: code=%d stderr=%q", code, stderr)
+		t.Errorf("範囲の外の PLG_REQ1 を、見た: code=%d stderr=%q", code, stderr)
 	}
 }
 
 // TestBuildNoEmitWithoutConfig は main/spec/cli.hozo の build の説明の「hozo.toml がないとき」: build --no-emit は、設定なしで検査する。build は、
-// 書き出す単位がないので、CFG-7。
+// 書き出す単位がないので、CFG_REQ3。
 func TestBuildNoEmitWithoutConfig(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f();\n}\n")
 	if code, stdout, stderr := run(t, dir, nil, "build", "--no-emit"); code != 0 || stdout != "0 errors, 0 warnings\n" || stderr != "" {
 		t.Errorf("build --no-emit: code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
-	if code, _, stderr := run(t, dir, nil, "build"); code != exitConfigInvalid || !strings.Contains(stderr, "hozo.toml: error[CFG-7]") {
+	if code, _, stderr := run(t, dir, nil, "build"); code != exitConfigInvalid || !strings.Contains(stderr, "hozo.toml: error[CFG_REQ3]") {
 		t.Errorf("build: code=%d stderr=%q", code, stderr)
 	}
 }

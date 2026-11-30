@@ -20,6 +20,6 @@ hozoc 自身の仕様の持ち主は、`main/spec/cli.hozo`（決定 REPO_ADR118
 
 ## 診断
 
-`hozoc tests`（`main/spec/cli.hozo` の `confirmTests`）が出す診断（TESTS-*）の、ID と条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` のケース。
+`hozoc tests`（`main/spec/cli.hozo` の `confirmTests`）が出す診断（TESTS_REQ*）の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` の、要求のケースと、断り方の例外。
 
 - メッセージは、テストを `<トランスパイラの名前>: <テストの名前>` で名指す（`go-http: server.login/OK`）。同じ名前のテストが、二つのトランスパイラの対応表にあってよい（葉の op に経路を付ければ、単体テストと、インテグレーションテストが、同じ `<op の FQN>/<結果>` になる）。

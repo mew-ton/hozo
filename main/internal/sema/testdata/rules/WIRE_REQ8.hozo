@@ -1,0 +1,11 @@
+// WIRE_REQ8: 束縛した名前が使われていない（main/docs/check.md「配線」。warning）
+namespace a {
+  model M { id: string; }
+  fn value(): M;
+  fn use(m: M): void;
+  fn f(): void {
+    val x = value();                 // WARN: WIRE_REQ8
+    val y = value();
+    use(y);
+  }
+}

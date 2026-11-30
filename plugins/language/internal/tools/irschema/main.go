@@ -201,7 +201,7 @@ var descriptions = map[string]string{
 	"CoveredFile":          "カバレッジが測っていたファイル一つの、実行された所の行の範囲（plugins/language/docs/plugin-protocol.md「coverage」）。lines の要素は、始まりの行と終わりの行。",
 	"TestMap":              "テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）。emit の応答の files に足すファイル hozo-tests.<トランスパイラの名前>.json の中身。",
 	"RequiredTest":         "対応表のテスト一つ（plugins/language/docs/plugin-protocol.md「テストの対応表」）。lines は、始まりの行と終わりの行。",
-	"File":                 "書き出す（取り込む）ファイル（plugins/language/docs/plugin-protocol.md「emit」）。path はルートからの相対パス（emit の応答では、その出力の view.config.dir の下。そうでなければ PLG-1）、content は UTF-8 の文字列。",
+	"File":                 "書き出す（取り込む）ファイル（plugins/language/docs/plugin-protocol.md「emit」）。path はルートからの相対パス（emit の応答では、その出力の view.config.dir の下。そうでなければ PLG_REQ1）、content は UTF-8 の文字列。",
 	"Warning":              "warning の診断（plugins/language/docs/plugin-protocol.md「emit」）。at は FQN か \"file:line:col\"。",
 	"Diagnostic":           "emit の errors の要素（plugins/language/docs/plugin-protocol.md「emit」）。severity は省ける（常に error）。",
 	"PluginError":          "終了コード 2 のときの標準出力（plugins/language/docs/plugin-protocol.md「起動」）。",

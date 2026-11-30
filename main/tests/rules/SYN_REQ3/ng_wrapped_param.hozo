@@ -1,0 +1,14 @@
+// SYN_REQ3（main/docs/grammar.md「デコレータの本体」）: fn を、型の位置に書けるのは、decorator fn の、最初の引数（包んだ関数の引数）だけ
+namespace a {
+  // 二つ目以降の引数、残りの引数
+  decorator fn second(max: int, next: fn);                  // ERROR: SYN_REQ3
+  decorator fn rest(...next: fn);                           // ERROR: SYN_REQ3
+  // ? も [] も、付けられない
+  decorator fn optional(next: fn?);                         // ERROR: SYN_REQ3
+  decorator fn many(next: fn[]);                            // ERROR: SYN_REQ3
+  // for の形のデコレータの引数
+  decorator tagged(next: fn) for state;                     // ERROR: SYN_REQ3
+  // 関数の引数、フィールド
+  fn takes(callback: fn);                                   // ERROR: SYN_REQ3
+  model M { callback: fn; }                                 // ERROR: SYN_REQ3
+}
