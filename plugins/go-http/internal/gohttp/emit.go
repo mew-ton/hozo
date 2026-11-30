@@ -14,9 +14,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断のコード（plugins/go-http/docs/plugin-go-http.md「診断」）。
+// 診断のコード: 断る要求のケースの名前（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ10〜GOHTTP_REQ15。plugins/go-http/docs/plugin-go-http.md「診断」）。
 const (
-	codeHTTPOption   = "GOHTTP_REQ10"  // [emit.options.go-http] に、知らないキーか、型の違う値がある
+	codeHTTPOption   = "GOHTTP_REQ10" // [emit.options.go-http] に、知らないキーか、型の違う値がある
 	codeHTTPName     = "GOHTTP_REQ11" // 入口のパッケージに足す公開の名前が、N の定義のパッケージの名前と当たる
 	codeHTTPValidate = "GOHTTP_REQ12" // validate = true で、Validate を持つ入力の model の置き場の単位が、go-valid を並べていない
 	codeHTTPResult   = "GOHTTP_REQ13" // 経路の op の結果の型が、省略可能な配列か、省略可能な、インデックスの model
@@ -93,7 +93,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	g := &generator{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	g.prepare()
 
-	// GOHTTP_REQ10
+	// GOHTTP_REQ10（オプションのキーと値）
 	g.opts = g.options(req)
 
 	// 置き場。基底のオプション module がなければ、基底が GO-8 を返すので、ここでは何も返さない（診断は、そのときも返す）
@@ -115,7 +115,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	}
 	entries := g.entries(routes)
 	if len(routes) > 0 {
-		// GOHTTP_REQ14、GOHTTP_REQ15
+		// GOHTTP_REQ14（テストのパッケージの名前の当たり）、GOHTTP_REQ15（出力先の重なり）
 		g.checkTestNames(entries)
 		g.checkTestDir(entries)
 	}
@@ -234,10 +234,10 @@ type status struct {
 	code      int64
 }
 
-// check は、N の単位の対象の op の経路を返し、Go に固有の診断（GOHTTP_REQ11、GOHTTP_REQ12、GOHTTP_REQ13）を集める（plugins/go-http/docs/plugin-go-http.md「対象」）。
+// check は、N の単位の対象の op の経路を返し、Go に固有の診断（GOHTTP_REQ11（入口のパッケージの名前の当たり）、GOHTTP_REQ12（入力の置き場の go-valid）、GOHTTP_REQ13（省略可能な配列の結果））を集める（plugins/go-http/docs/plugin-go-http.md「対象」）。
 // 経路と、入力の読み方と、通信に出る union を読み解くのは、語彙のプラグインと同じライブラリ plugins/http/httpvocab。http の語彙の使い方の
 // 誤り（HTTP-*。plugins/http/docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断っている: ここで見つかれば、検査を通っていない仕様を
-// 受け取ったことになるので、診断にせず、誤りを返す（異常終了）。テストのパッケージの診断（GOHTTP_REQ14、GOHTTP_REQ15）は、testfile.go。
+// 受け取ったことになるので、診断にせず、誤りを返す（異常終了）。テストのパッケージの診断（GOHTTP_REQ14（名前の当たり）、GOHTTP_REQ15（出力先の重なり））は、testfile.go。
 func (g *generator) check() ([]route, error) {
 	reader := httpvocab.NewReader(g.p)
 	read := reader.Routes(g.view.Viewer, func(op *ir.Op) bool { return g.files[op.Span.File] })
@@ -249,11 +249,11 @@ func (g *generator) check() ([]route, error) {
 	for i := range read {
 		r := &read[i]
 		routes[i] = route{op: r.Op, method: r.Method, path: r.Path, model: r.Model, inputs: inputsOf(r.Inputs)}
-		// GOHTTP_REQ12
+		// GOHTTP_REQ12（入力の置き場の go-valid）
 		if r.Model != nil && g.opts.Validate {
 			g.checkValidateHome(r.Op, r.Model)
 		}
-		// GOHTTP_REQ13
+		// GOHTTP_REQ13（省略可能な配列の結果）
 		g.checkResult(r.Op)
 	}
 	g.unions, g.consts = len(reader.Unions()) > 0, len(reader.LiteralModels()) > 0

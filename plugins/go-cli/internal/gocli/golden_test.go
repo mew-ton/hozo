@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/hozotest"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
@@ -312,7 +313,7 @@ func outputDir(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/）。期待する診断は testdata/<名前>/expected/errors.txt
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-cli/docs/plugin-go-cli.md「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"cli1", codeCLIParams},       // @cli.command の op の引数が、0 個でも model 一つでもない
@@ -331,31 +332,80 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"cli14", codeCLIDefault},     // @cli.default の値が、フィールドの制約（@valid.*）に合わない
 }
 
-// TestDiagnostics は plugins/go-cli/docs/plugin-go-cli.md「診断」の GOCLI_REQ6〜GOCLI_REQ19:診断のコード・位置・メッセージがゴールデンと同じで、
-// 診断を返した出力がファイルも warning も返さないこと（emitViews が確かめる）。
-func TestDiagnostics(t *testing.T) {
+// TestErrorCodes は、go-cli が返すエラーコードが、仕様（plugins/go-cli/spec/go-cli.hozo）の、デコレータ error の付いた例外が指す
+// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 返さず、仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。go-cli の例外は、どれも、失敗にする重さ（warning は、
+// @cli.command の op が一つもないときの一つだけで、エラーコードを持たない: plugins/go-cli/docs/plugin-go-cli.md「診断」）。
+// go-cli では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
+func TestErrorCodes(t *testing.T) {
+	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
+		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
+		Vocabularies: []string{"design", "language"},
+	})
+	want := map[string]string{}
+	for _, c := range hozotest.ErrorCodes(spec, "hozo.gocli") {
+		if c.Warning {
+			t.Errorf("例外 %s の重さが warning（go-cli が、エラーコードを付けて返すのは、失敗にする診断だけ）", c.Exception)
+		}
+		if other, dup := want[c.Code]; dup {
+			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other, c.Exception)
+		}
+		want[c.Code] = c.Exception
+	}
+	if len(want) == 0 {
+		t.Fatal("仕様に、デコレータ error の付いた例外がない")
+	}
+	got := map[string]bool{}
 	for _, fx := range diagnosticFixtures {
-		t.Run(fx.name, func(t *testing.T) {
-			_, diags, _ := emitViews(t, newRoot(t), loadViews(t, fx.name))
-			if len(diags) == 0 {
-				t.Fatal("診断がない")
-			}
-			var b bytes.Buffer
-			for _, d := range diags {
-				if d.Code != fx.code {
-					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
-				}
-				if d.Message == "" {
-					t.Errorf("%s（%s）にメッセージがない", d.Code, ir.Val(d.At))
-				}
-				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
-			}
-			compareTree(t, fx.name, map[string]string{"errors.txt": b.String()})
-		})
+		got[fx.code] = true
+		if _, ok := want[fx.code]; !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
+		}
+	}
+	for code, exception := range want {
+		if !got[code] {
+			t.Errorf("例外 %s（%s）の入力がない", exception, code)
+		}
 	}
 }
 
-// TestDiagnosticPositions は、診断の位置と数（main/spec/diagnostics/go-cli.hozo のケースの説明）: 説明に書いた宣言の FQN。GOCLI_REQ12 と GOCLI_REQ13 は位置なし。
+// TestEveryDiagnosticFixtureIsRequired は、診断の入力（diagnosticFixtures）が、どれも、断る要求のテスト（requirements_test.go の
+// GOCLI_REQ6〜GOCLI_REQ19）から、同じコードで走ること: 要求に結ばない入力を足せば、ここで落ちる。
+func TestEveryDiagnosticFixtureIsRequired(t *testing.T) {
+	src, err := os.ReadFile("requirements_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fx := range diagnosticFixtures {
+		if !regexp.MustCompile(`func \(requirements\) ` + fx.code + `\(t \*testing\.T\)\s*\{ rejects\(t, "` + fx.name + `", `).Match(src) {
+			t.Errorf("入力 %s（%s）を、要求 %s のテストが走らせていない", fx.name, fx.code, fx.code)
+		}
+	}
+}
+
+// rejects は、断る要求のテスト（requirements_test.go の GOCLI_REQ6〜GOCLI_REQ19）が呼ぶ: 入力 name が、エラーコード code だけで断られ、
+// 診断（コード、位置、メッセージ）がゴールデンと同じであること。診断を返した出力が、ファイルも warning も返さないことは、
+// emitViews が確かめる。
+func rejects(t *testing.T, name, code string) {
+	t.Helper()
+	_, diags, _ := emitViews(t, newRoot(t), loadViews(t, name))
+	if len(diags) == 0 {
+		t.Fatal("診断がない")
+	}
+	var b bytes.Buffer
+	for _, d := range diags {
+		if d.Code != code {
+			t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, code, d.Message)
+		}
+		if d.Message == "" {
+			t.Errorf("%s（%s）にメッセージがない", d.Code, ir.Val(d.At))
+		}
+		b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
+	}
+	compareTree(t, name, map[string]string{"errors.txt": b.String()})
+}
+
+// TestDiagnosticPositions は、診断の位置と数（plugins/go-cli/spec/go-cli.hozo の、例外の説明）: 説明に書いた宣言の FQN。GOCLI_REQ12 と GOCLI_REQ13 は位置なし。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string][]string{
 		"cli1":  {"app.two", "app.core", "app.named", "app.optional", "app.many"},

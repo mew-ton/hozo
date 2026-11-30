@@ -29,7 +29,7 @@ type Handler struct {
 
 var _ sdk.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の db.go を作る（plugins/go-sqlite/spec/go-sqlite.hozo）。診断（GOSQL-*）があれば Files は空で、Errors に
+// Emit は View.viewer の名前空間の db.go を作る（plugins/go-sqlite/spec/go-sqlite.hozo）。診断（GOSQL_REQ*）があれば Files は空で、Errors に
 // それを入れる。要求の transpiler が [TranspilerName] でなければ sdk.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req == nil || req.View == nil {

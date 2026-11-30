@@ -6,10 +6,10 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/hozotest"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
@@ -329,8 +329,9 @@ func requirementContents(t *testing.T) {
 // designContents は、hozo.godesign.Requirement.GODESIGN_REQ5（指している設計） の、行として確かめるもの。
 func designContents(t *testing.T) {
 	wantLines(t,
-		// 指している設計: 名前空間の FQN の辞書順、その中は宣言順。同じ宣言は、一度だけ。op のほかの宣言（model、状態、read、効果）も
-		"\t// 指している設計: act.buy、act.count、flows.checkout\n", "\t// 指している設計: data.Row、data.rows、data.first、data.add\n",
+		// 指している設計: 名前空間の FQN の辞書順、その中は宣言順。同じ宣言は、一度だけ。op のほかの宣言（model、状態、read、効果、例外）も
+		// 例外も
+		"\t// 指している設計: act.buy、act.count、flows.checkout\n", "\t// 指している設計: data.Row、data.rows、data.first、data.add、data.Missing\n",
 		"\t// 指している設計: なし\n", "\t// 指している設計: data.first、flows.checkout\n",
 	)
 }
@@ -373,7 +374,8 @@ func warnUnreferenced(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力と、そのコード。期待する診断は testdata/<名前>/expected/errors.txt
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-design/docs/plugin-go-design.md「前の ID」）と、
+// そのコード。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"godesign1", codeFlowExport}, // @prd.business.flow の付いた op に export がない
@@ -385,44 +387,63 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"godesign7", codeTestDir},    // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
 }
 
-// TestDiagnosticCodes は、main/spec/diagnostics/go-design.hozo の ID（GODESIGN_REQ6〜GODESIGN_REQ12。欠番はない）のどれもが、入力を一つ持つこと。
-func TestDiagnosticCodes(t *testing.T) {
-	seen := map[string]bool{}
-	for _, fx := range diagnosticFixtures {
-		seen[fx.code] = true
+// TestErrorCodes は、go-design が返すエラーコードが、仕様（plugins/go-design/spec/go-design.hozo）の、デコレータ error の付いた例外が指す
+// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 返さず、仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。go-design の例外は、どれも、失敗にする重さ（warning の二つは、
+// エラーコードを持たない知らせで、例外にしない）。
+// go-design では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
+func TestErrorCodes(t *testing.T) {
+	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
+		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
+		Vocabularies: []string{"design", "language"},
+	})
+	want := map[string]string{}
+	for _, c := range hozotest.ErrorCodes(spec, "hozo.godesign") {
+		if c.Warning {
+			t.Errorf("例外 %s の重さが warning（go-design が、エラーコードを付けて返すのは、失敗にする診断だけ）", c.Exception)
+		}
+		if other, dup := want[c.Code]; dup {
+			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other, c.Exception)
+		}
+		want[c.Code] = c.Exception
 	}
-	for n := 1; n <= 7; n++ {
-		if code := "GODESIGN-" + strconv.Itoa(n); !seen[code] {
-			t.Errorf("%s の入力がない", code)
+	if len(want) == 0 {
+		t.Fatal("仕様に、デコレータ error の付いた例外がない")
+	}
+	got := map[string]bool{}
+	for _, fx := range diagnosticFixtures {
+		got[fx.code] = true
+		if _, ok := want[fx.code]; !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
 		}
 	}
-	if len(seen) != 7 {
-		t.Errorf("診断の入力のコードが %d 種類（7 のはず）", len(seen))
+	for code, exception := range want {
+		if !got[code] {
+			t.Errorf("例外 %s（%s）の入力がない", exception, code)
+		}
 	}
 }
 
-// TestDiagnostics は plugins/go-design/docs/plugin-go-design.md「診断」の GODESIGN_REQ6〜GODESIGN_REQ12: 診断のコード・位置・メッセージがゴールデンと同じで、
-// 診断を返した出力がファイルも warning も返さないこと（emitViews が確かめる）。
-func TestDiagnostics(t *testing.T) {
-	for _, fx := range diagnosticFixtures {
-		t.Run(fx.name, func(t *testing.T) {
-			_, diags, _ := emitViews(t, newRoot(t), loadViews(t, fx.name))
-			if len(diags) == 0 {
-				t.Fatal("診断がない")
-			}
-			var b bytes.Buffer
-			for _, d := range diags {
-				if d.Code != fx.code {
-					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
-				}
-				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
-			}
-			compareTree(t, fx.name, map[string]string{"errors.txt": b.String()})
-		})
+// rejects は、断る要求のテスト（requirements_test.go の GODESIGN_REQ6〜GODESIGN_REQ12）が呼ぶ: 入力 name が、エラーコード code だけで断られ、
+// 診断（コード、位置、メッセージ）がゴールデンと同じであること。診断を返した出力が、ファイルも warning も返さないことは、emitViews が
+// 確かめる。
+func rejects(t *testing.T, name, code string) {
+	t.Helper()
+	_, diags, _ := emitViews(t, newRoot(t), loadViews(t, name))
+	if len(diags) == 0 {
+		t.Fatal("診断がない")
 	}
+	var b bytes.Buffer
+	for _, d := range diags {
+		if d.Code != code {
+			t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, code, d.Message)
+		}
+		b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
+	}
+	compareTree(t, name, map[string]string{"errors.txt": b.String()})
 }
 
-// TestDiagnosticPositions は、診断の位置（main/spec/diagnostics/go-design.hozo のケースの説明）と、その数。GODESIGN_REQ10 は位置なし。
+// TestDiagnosticPositions は、診断の位置（plugins/go-design/spec/go-design.hozo の、例外の説明）と、その数。GODESIGN_REQ10 は位置なし。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string]map[string]int{
 		"godesign1": {"flows.hidden": 1, "flows.also": 1},
@@ -455,9 +476,9 @@ func TestDiagnosticPositions(t *testing.T) {
 	}
 }
 
-// TestFlowShapeMessages は GODESIGN_REQ7 の二つの条件: 本体を持たない op と、never を返す op は、別のメッセージ（never を返す op も、
+// flowShapeMessages は GODESIGN_REQ7 の二つの条件: 本体を持たない op と、never を返す op は、別のメッセージ（never を返す op も、
 // 本体を持たないので、never を先に見る）。
-func TestFlowShapeMessages(t *testing.T) {
+func flowShapeMessages(t *testing.T) {
 	_, diags, _ := emitViews(t, newRoot(t), loadViews(t, "godesign2"))
 	for _, d := range diags {
 		switch ir.Val(d.At) {
@@ -473,9 +494,9 @@ func TestFlowShapeMessages(t *testing.T) {
 	}
 }
 
-// TestTestDir は GODESIGN_REQ12 の条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO-4 を返すので、重ねて返さない。
-// 置き場が要るので、module がないときも、返さない（基底が GO-8 を返す）。
-func TestTestDir(t *testing.T) {
+// testDirSkipped は GODESIGN_REQ12 の、確かめない条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO-4 を返すので、
+// 重ねて返さない。置き場が要るので、module がないときも、返さない（基底が GO-8 を返す）。
+func testDirSkipped(t *testing.T) {
 	views := loadViews(t, "godesign7")
 	_, diags, _ := emitViews(t, newRoot(t), views)
 	if len(diags) != 2 || diags[0].Code != codeTestDir || ir.Val(diags[0].At) != "n.first" || ir.Val(diags[1].At) != "design.Req" {

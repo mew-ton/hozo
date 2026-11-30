@@ -2,7 +2,7 @@ package gosqlite
 
 import "github.com/mew-ton/hozo/plugins/go/golang"
 
-// このファイルは GOSQL_REQ14（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）: このトランスパイラの公開の名前（Schema、CreateTables、Querier、Conn、
+// このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ14: このトランスパイラの公開の名前（Schema、CreateTables、Querier、Conn、
 // <状態>Table、New<状態>Table、出すなら DbSeams、NewDbSeams）が、N の定義のパッケージの名前（plugins/go/spec/go.hozo の Requirement.Names）と、
 // または互いに当たる。db.go は入口のパッケージに置くが、入口は定義のすべての名前を再公開するので、当たる相手は定義のパッケージの名前。
 

@@ -14,12 +14,13 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断のコード（plugins/go-design/docs/plugin-go-design.md「診断」）。
+// エラーコード: 仕様（plugins/go-design/spec/go-design.hozo）の、断る要求のケースの名前。条件の持ち主は、その要求。返してよいコードが、仕様の
+// 例外（デコレータ error）の指す要求と、ちょうど同じであることは、golden_test.go の TestErrorCodes が確かめる。
 const (
-	codeFlowExport = "GODESIGN_REQ6" // @prd.business.flow の付いた op に export がない
-	codeFlowShape  = "GODESIGN_REQ7" // @prd.business.flow の付いた op が、本体を持たない（葉）、または never を返す
-	codeFlowCalls  = "GODESIGN_REQ8" // フローの op の配線が、操作の op（@prd.usecase.of の付いた op）でないものを呼ぶ
-	codeFlowHome   = "GODESIGN_REQ9" // フローを持つ名前空間に、@prd.usecase.of の付いた op がある
+	codeFlowExport = "GODESIGN_REQ6"  // @prd.business.flow の付いた op に export がない
+	codeFlowShape  = "GODESIGN_REQ7"  // @prd.business.flow の付いた op が、本体を持たない（葉）、または never を返す
+	codeFlowCalls  = "GODESIGN_REQ8"  // フローの op の配線が、操作の op（@prd.usecase.of の付いた op）でないものを呼ぶ
+	codeFlowHome   = "GODESIGN_REQ9"  // フローを持つ名前空間に、@prd.usecase.of の付いた op がある
 	codeOption     = "GODESIGN_REQ10" // [emit.options.go-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
 	codeTestName   = "GODESIGN_REQ11" // テストのパッケージに足す名前が、当たる、または Go の公開の名前にならない
 	codeTestDir    = "GODESIGN_REQ12" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
@@ -184,7 +185,7 @@ func (f *flow) fields() []string {
 }
 
 // flows は、N の単位の対象の op を宣言順に見て、フローを集め、診断（GODESIGN_REQ6〜GODESIGN_REQ9）を集める
-// （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ1（対象）、plugins/go-design/docs/plugin-go-design.md「フローの op の決まり」）。
+// （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ1（対象））。
 func (g *generator) flows() []flow {
 	var flows []flow
 	for _, d := range g.ns.Decls {
@@ -322,7 +323,7 @@ func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 
 // designs は、要求の名前（<分類の FQN>.<ケース>）→ それを指している設計（@prd.ref の引数に、その要求を持つ宣言の FQN）。
 // 仕様の全体から集める。並びは、名前空間の FQN の辞書順、その中は宣言順。同じ宣言は、一度だけ
-// （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。
+// （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ5（指している設計））。宣言の種類は、選ばない（例外も、数える）。
 func (g *generator) designs() map[string][]string {
 	namespaces := make([]*ir.Namespace, 0, len(g.p.Namespaces))
 	for i := range g.p.Namespaces {

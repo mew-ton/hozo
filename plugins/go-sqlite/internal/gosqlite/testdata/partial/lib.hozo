@@ -53,7 +53,7 @@ namespace lib {
   @db.list
   read fn notesWith(stars: int): Note[] reads notes;
 
-  /** 基底の状態の遷移を宛先にする効果には、db のデコレータを付けられない（付ければ GOSQL-11）。人が書く */
+  /** 基底の状態の遷移を宛先にする効果には、db のデコレータを付けられない（付ければ、語彙のプラグイン db の DB-7）。人が書く */
   effect fn firstNote(note: Note): effects notes as Empty -> HasItems;
 
   // ---- stamps: すべてに付けた（消すだけ） ----

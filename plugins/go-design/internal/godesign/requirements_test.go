@@ -16,29 +16,44 @@ func TestRequirements(t *testing.T) {
 // requirements は、要求ごとの、テストの入れ物。確かめる中身は golden_test.go の関数。
 type requirements struct{}
 
-func (requirements) Targets(t *testing.T) {
+func (requirements) GODESIGN_REQ1(t *testing.T) {
 	t.Run("unitTargets", unitTargets)
 	t.Run("warnNothing", warnNothing)
 }
 
-func (requirements) Output(t *testing.T) {
+func (requirements) GODESIGN_REQ2(t *testing.T) {
 	t.Run("contents", outputContents)
 }
 
-func (requirements) FlowPort(t *testing.T) {
+func (requirements) GODESIGN_REQ3(t *testing.T) {
 	t.Run("contents", flowContents)
 	t.Run("behavior", flowBehavior)
 	t.Run("mismatch", flowMismatch)
 	t.Run("incomplete", func(t *testing.T) { incomplete(t, flowOmissions) })
 }
 
-func (requirements) RequirementPort(t *testing.T) {
+func (requirements) GODESIGN_REQ4(t *testing.T) {
 	t.Run("contents", requirementContents)
 	t.Run("behavior", requirementBehavior)
 	t.Run("incomplete", func(t *testing.T) { incomplete(t, requirementOmissions) })
 }
 
-func (requirements) Designs(t *testing.T) {
+func (requirements) GODESIGN_REQ5(t *testing.T) {
 	t.Run("contents", designContents)
 	t.Run("warnUnreferenced", warnUnreferenced)
+}
+
+// 仕様を断る要求: 反した入力が、そのエラーコードだけで断られ、診断がゴールデンと同じ
+func (requirements) GODESIGN_REQ6(t *testing.T) { rejects(t, "godesign1", codeFlowExport) }
+func (requirements) GODESIGN_REQ7(t *testing.T) {
+	rejects(t, "godesign2", codeFlowShape)
+	t.Run("messages", flowShapeMessages)
+}
+func (requirements) GODESIGN_REQ8(t *testing.T)  { rejects(t, "godesign3", codeFlowCalls) }
+func (requirements) GODESIGN_REQ9(t *testing.T)  { rejects(t, "godesign4", codeFlowHome) }
+func (requirements) GODESIGN_REQ10(t *testing.T) { rejects(t, "godesign5", codeOption) }
+func (requirements) GODESIGN_REQ11(t *testing.T) { rejects(t, "godesign6", codeTestName) }
+func (requirements) GODESIGN_REQ12(t *testing.T) {
+	rejects(t, "godesign7", codeTestDir)
+	t.Run("skipped", testDirSkipped)
 }

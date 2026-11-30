@@ -1,6 +1,7 @@
 package gosqlite
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -24,24 +25,23 @@ type requirements struct{}
 
 // ---- go-sqlite 自身の要求（hozo.gosqlite.Requirement）
 
-func (requirements) Output(t *testing.T) {
-	golden(t, "Output")
-	t.Run("noTables", noTables)
+func (requirements) GOSQL_REQ1(t *testing.T) {
+	golden(t, "GOSQL_REQ1")
 	t.Run("otherDir", otherDir)
 }
 
-func (requirements) Tables(t *testing.T) {
-	golden(t, "Tables")
+func (requirements) GOSQL_REQ2(t *testing.T) {
+	golden(t, "GOSQL_REQ2")
 	behave(t, "columns", "TestNotNull", "TestPair", "TestLink")
 }
 
-func (requirements) Storing(t *testing.T) {
-	golden(t, "Storing")
+func (requirements) GOSQL_REQ3(t *testing.T) {
+	golden(t, "GOSQL_REQ3")
 	behave(t, "columns", "TestCore", "TestNamed", "TestDoc", "TestLoose", "TestSparse", "TestNullWithoutNullable", "TestDateAndTime")
 }
 
-func (requirements) StateTypes(t *testing.T) {
-	golden(t, "StateTypes")
+func (requirements) GOSQL_REQ4(t *testing.T) {
+	golden(t, "GOSQL_REQ4")
 	t.Run("incomplete", incomplete)
 	behave(t, "columns", "TestUnits")
 	behave(t, "partial", "TestUnits", "TestCompleted", "TestStamps")
@@ -49,34 +49,49 @@ func (requirements) StateTypes(t *testing.T) {
 	behave(t, "effects", "TestPost")
 }
 
-// Reads と Effects は、SQL とメソッドの形（ゴールデン）。どの行を引くか、足すか、書き換えるか、消すかは、語彙 db の約束（Find など）。
-func (requirements) Reads(t *testing.T) { golden(t, "Reads") }
+// GOSQL_REQ5（read の中身）と GOSQL_REQ6（効果の中身）は、SQL とメソッドの形（ゴールデン）。どの行を引くか、足すか、書き換えるか、消すかは、語彙 db の約束（Find など）。
+func (requirements) GOSQL_REQ5(t *testing.T) { golden(t, "GOSQL_REQ5") }
 
-func (requirements) Effects(t *testing.T) {
-	golden(t, "Effects")
+func (requirements) GOSQL_REQ6(t *testing.T) {
+	golden(t, "GOSQL_REQ6")
 	behave(t, "effects", "TestCancelled")
 	behave(t, "rows", "TestInsertDoesNotCheckTheCase", "TestUpdateDoesNotCheckTheCase", "TestHumanWrittenTransition")
 }
 
-func (requirements) Conditions(t *testing.T) { golden(t, "Conditions") }
+func (requirements) GOSQL_REQ7(t *testing.T) { golden(t, "GOSQL_REQ7") }
 
-func (requirements) Transaction(t *testing.T) {
-	golden(t, "Transaction")
+func (requirements) GOSQL_REQ8(t *testing.T) {
+	golden(t, "GOSQL_REQ8")
 	t.Run("seamsUniform", seamsUniform)
 	behave(t, "transaction", "TestReturns", "TestLeaf", "TestNested", "TestAcrossNamespaces", "TestSeparateDB", "TestPanic", "TestBeginFails",
 		"TestBodyValues", "TestOtherContext", "TestMixed")
 	behave(t, "partial", "TestHumanJoinsTransaction", "TestHumanBypassesConn")
 }
 
-func (requirements) Helpers(t *testing.T) {
-	golden(t, "Helpers")
+func (requirements) GOSQL_REQ9(t *testing.T) {
+	golden(t, "GOSQL_REQ9")
 	behave(t, "names", "TestSecrets", "TestEntries", "TestSeams")
 }
 
-func (requirements) Comments(t *testing.T) { golden(t, "Comments") }
+func (requirements) GOSQL_REQ10(t *testing.T) { golden(t, "GOSQL_REQ10") }
 
-func (requirements) ForeignKeysOn(t *testing.T)  { behave(t, "columns", "TestForeignKeysOn") }
-func (requirements) NestedRollback(t *testing.T) { behave(t, "transaction", "TestNestedRollback") }
+func (requirements) GOSQL_REQ11(t *testing.T) { behave(t, "columns", "TestForeignKeysOn") }
+func (requirements) GOSQL_REQ12(t *testing.T) { behave(t, "transaction", "TestNestedRollback") }
+
+// ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）
+
+func (requirements) GOSQL_REQ13(t *testing.T) { rejects(t, "gosql3", codeSQLColumn) }
+func (requirements) GOSQL_REQ14(t *testing.T) { rejects(t, "gosql4", codeSQLCollision) }
+func (requirements) GOSQL_REQ15(t *testing.T) { rejects(t, "gosql6", codeSQLOption) }
+func (requirements) GOSQL_REQ16(t *testing.T) { rejects(t, "gosql16", codeSQLStorage) }
+func (requirements) GOSQL_REQ17(t *testing.T) { rejects(t, "gosql17", codeSQLFit) }
+func (requirements) GOSQL_REQ18(t *testing.T) { rejects(t, "gosql27", codeSQLLatest) }
+func (requirements) GOSQL_REQ19(t *testing.T) { rejects(t, "gosql29", codeSQLTransaction) }
+func (requirements) GOSQL_REQ20(t *testing.T) { rejects(t, "gosql33", codeSQLThrows) }
+func (requirements) GOSQL_REQ21(t *testing.T) { rejects(t, "gosql34", codeSQLLiteral) }
+
+// GOSQL_REQ22 は、断らずに、warning で知らせる要求。入力は、warning のゴールデン（testdata/none/expected/warnings.txt）
+func (requirements) GOSQL_REQ22(t *testing.T) { noTables(t) }
 
 // ---- 語彙 db の、言語にも保存先にも依らない約束（db.contracts.Storage）
 
@@ -139,9 +154,10 @@ func TestEveryBehaviorIsRequired(t *testing.T) {
 // TestEveryFixtureIsRequired は、入力（goldenFixtures）の req と also が、どれも、要求のケースであること: ケースでない名前の入力は、
 // どの要求からも走らない。
 func TestEveryFixtureIsRequired(t *testing.T) {
-	cases := map[string]bool{
-		"Output": true, "Tables": true, "Storing": true, "StateTypes": true, "Reads": true, "Effects": true, "Conditions": true,
-		"Transaction": true, "Helpers": true, "Comments": true,
+	// ゴールデンで確かめる要求: 生成したコードの形の要求（GOSQL_REQ1〜GOSQL_REQ10）
+	cases := map[string]bool{}
+	for n := 1; n <= 10; n++ {
+		cases[fmt.Sprintf("GOSQL_REQ%d", n)] = true
 	}
 	for _, fx := range goldenFixtures {
 		for _, req := range append([]string{fx.req}, fx.also...) {

@@ -12,12 +12,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断のコード（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）。欠番（語彙のプラグイン db に移した 19 個と、GOSQL-5、GOSQL-14、GOSQL-18、GOSQL-19、
-// GOSQL-21、GOSQL-23）は、使い回さない。
+// エラーコード: 断る要求のケースの名前（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ13〜GOSQL_REQ21 と、それを指す例外）。
+// 前の ID（GOSQL-3 の形）との対応は、plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」。
+// warning の要求 Requirement.GOSQL_REQ22（表の状態が一つもない）は、コードを返さない: 応答の warning は、コードを運ばない
+// （plugins/language/spec/plugin.hozo の model Warning）。
 const (
-	codeSQLColumn      = "GOSQL_REQ13"  // どのしまい方でも列にできない型のフィールドがある
-	codeSQLCollision   = "GOSQL_REQ14"  // 公開の名前が当たる
-	codeSQLOption      = "GOSQL_REQ15"  // [emit.options.go-sqlite] に知らないキーがある
+	codeSQLColumn      = "GOSQL_REQ13" // どのしまい方でも列にできない型のフィールドがある
+	codeSQLCollision   = "GOSQL_REQ14" // 公開の名前が当たる
+	codeSQLOption      = "GOSQL_REQ15" // [emit.options.go-sqlite] に知らないキーがある
 	codeSQLStorage     = "GOSQL_REQ16" // フィールドが、しまい方のデコレータを、ちょうど一つ持たない
 	codeSQLFit         = "GOSQL_REQ17" // しまい方が、フィールドの型に合わない
 	codeSQLLatest      = "GOSQL_REQ18" // @db.latest の列のしまい方が、@db.datetime / @db.date / @db.time / @db.int / @db.float のどれでもない
@@ -78,7 +80,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 				s.Op, s.Decorator, view.Viewer, FileName)
 		}
 		if len(e.errs) == 0 {
-			// ファイルを出さず、warning を一つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ1（出力するファイル））
+			// ファイルを出さず、warning を一つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ22（go-sqlite を並べた単位の名前空間は、表の状態を持つ））
 			return &plugin.TranspilerResult{Warnings: []plugin.Warning{{
 				At: ir.Opt(view.Viewer), Message: fmt.Sprintf("名前空間 %s に @db.table の付いた状態がないので、%s を出していない", view.Viewer, FileName),
 			}}}, nil

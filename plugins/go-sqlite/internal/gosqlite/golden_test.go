@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/hozotest"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
@@ -23,14 +24,14 @@ var goldenFixtures = []struct {
 	covers   string
 	behavior bool
 }{
-	{name: "columns", req: "Storing", also: []string{"Tables"}, covers: "しまい方の表の各行（六つのしまい方。核の型と scalar）、省略可能なフィールドの列（しまい方ごと）、表の制約（複数の @db.key、@db.unique、@db.ref）", behavior: true},
-	{name: "reads", req: "Reads", also: []string{"Conditions", "Comments"}, covers: "read のデコレータの各行（@db.find、@db.list、@db.where、@db.latest と、その組み合わせ。二つ以上の引数）、条件の SQL、read の句", behavior: true},
-	{name: "effects", req: "Effects", also: []string{"Comments"}, covers: "効果のデコレータの各行（@db.insert、@db.update、一つと二つ以上の列の @db.delete）と、@db.conflict（補助 dbConflict）、形で決まる命令 Post、効果の句", behavior: true},
-	{name: "transaction", req: "Transaction", covers: "継ぎ目のメソッドの二つの形、確定と取り消し、入れ子、同じ db の上の二つの名前空間、var _ Seams を出すとき", behavior: true},
-	{name: "partial", req: "StateTypes", covers: "デコレータを付けていない read と効果があるとき（var _ を出さない、付けていないものの句、warning を出さない。人が埋め込んで書き足し、Conn を通す）と、型を出さない単位", behavior: true},
-	{name: "rows", req: "Effects", covers: "行の遷移を持つ効果（SQL は変わらない。コメントの「確かめない」の一文）と、デコレータを付けられない行の遷移の効果（人が書き足す）", behavior: true},
-	{name: "names", req: "Helpers", covers: "当たる名前（引数、同じ名前の model、局所の名前と同じ名前のパッケージ）と、内側のフォルダを持つ出力", behavior: true},
-	{name: "minimal", req: "Helpers", also: []string{"Output"}, covers: "使うものだけを出すこと（read も効果も持たない表。出る補助と import が、いちばん少ない）"},
+	{name: "columns", req: "GOSQL_REQ3", also: []string{"GOSQL_REQ2"}, covers: "しまい方の表の各行（六つのしまい方。核の型と scalar）、省略可能なフィールドの列（しまい方ごと）、表の制約（複数の @db.key、@db.unique、@db.ref）", behavior: true},
+	{name: "reads", req: "GOSQL_REQ5", also: []string{"GOSQL_REQ7", "GOSQL_REQ10"}, covers: "read のデコレータの各行（@db.find、@db.list、@db.where、@db.latest と、その組み合わせ。二つ以上の引数）、条件の SQL、read の句", behavior: true},
+	{name: "effects", req: "GOSQL_REQ6", also: []string{"GOSQL_REQ10"}, covers: "効果のデコレータの各行（@db.insert、@db.update、一つと二つ以上の列の @db.delete）と、@db.conflict（補助 dbConflict）、形で決まる命令 Post、効果の句", behavior: true},
+	{name: "transaction", req: "GOSQL_REQ8", covers: "継ぎ目のメソッドの二つの形、確定と取り消し、入れ子、同じ db の上の二つの名前空間、var _ Seams を出すとき", behavior: true},
+	{name: "partial", req: "GOSQL_REQ4", covers: "デコレータを付けていない read と効果があるとき（var _ を出さない、付けていないものの句、warning を出さない。人が埋め込んで書き足し、Conn を通す）と、型を出さない単位", behavior: true},
+	{name: "rows", req: "GOSQL_REQ6", covers: "行の遷移を持つ効果（SQL は変わらない。コメントの「確かめない」の一文）と、デコレータを付けられない行の遷移の効果（人が書き足す）", behavior: true},
+	{name: "names", req: "GOSQL_REQ9", covers: "当たる名前（引数、同じ名前の model、局所の名前と同じ名前のパッケージ）と、内側のフォルダを持つ出力", behavior: true},
+	{name: "minimal", req: "GOSQL_REQ9", also: []string{"GOSQL_REQ1"}, covers: "使うものだけを出すこと（read も効果も持たない表。出る補助と import が、いちばん少ない）"},
 }
 
 // golden は、要求のケース req の入力（goldenFixtures の req と also）ごとに、出力（db.go と warning）がゴールデン testdata/<名前>/expected/ と
@@ -157,16 +158,20 @@ func incomplete(t *testing.T) {
 	}
 }
 
-// noTables は、表の状態が一つもない名前空間（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ1（出力するファイル））: ファイルを出さず、warning を一つ返す。
+// noTables は、表の状態が一つもない名前空間（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ22）: ファイルを出さず、warning を一つ返す
+// （error ではない: 仕様の例外 NoTables の重さは warning。TestErrorCodes が、重さを、仕様と突き合わせる）。位置は、名前空間。
 func noTables(t *testing.T) {
-	res := emitViews(t, newRoot(t), ours(t, loadViews(t, "none")))
+	res := emitViews(t, newRoot(t), ours(t, loadViews(t, warningFixture)))
 	if len(res.files) != 0 || len(res.errors) != 0 {
 		t.Fatalf("files=%v errors=%v, want どちらも空", sortedPaths(res.files), res.errors)
 	}
 	if len(res.warnings) != 1 {
 		t.Fatalf("warning が %d 件（期待は 1）: %v", len(res.warnings), res.warnings)
 	}
-	compareTree(t, "none", map[string]string{"warnings.txt": warningsText(res.warnings)})
+	if at := ir.Val(res.warnings[0].At); at != "app" {
+		t.Errorf("warning の位置 = %q, want 名前空間 app", at)
+	}
+	compareTree(t, warningFixture, map[string]string{"warnings.txt": warningsText(res.warnings)})
 }
 
 // otherDir は、同じ名前空間を別の out に出力しても、ファイルの中身が、パスを除いて同じこと（db.go は、自分のパッケージの
@@ -186,43 +191,108 @@ func otherDir(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/）。期待する診断は testdata/<名前>/expected/errors.txt
-// （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。main/spec/diagnostics/go-sqlite.hozo のケースの説明の行ごとに一つ。
-// db の語彙の、言語にも保存先にも依らない検査（DB-*。前は、GOSQL の 19 個）の入力は、plugins/db/dbvocab/testdata に移した
-// （同「診断」の「欠番」）。
+// diagnosticFixtures は、error を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」）。
+// 期待する診断は testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
+// db の語彙の、言語にも保存先にも依らない検査（DB-*。前の ID の、GOSQL の 19 個）の入力は、plugins/db/dbvocab/testdata にある。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"gosql3", codeSQLColumn},       // どのしまい方でも列にできない型のフィールドがある
 	{"gosql4", codeSQLCollision},    // 公開の名前が当たる（条件ごとに名前空間が一つ。当たらない名前空間には出ない）
 	{"gosql6", codeSQLOption},       // [emit.options.go-sqlite] に、知らないキーがある
 	{"gosql16", codeSQLStorage},     // フィールドが、しまい方のデコレータを、ちょうど一つ持たない
 	{"gosql17", codeSQLFit},         // しまい方が、フィールドの型に合わない
-	{"gosql27", codeSQLLatest},      // @db.latest の列のしまい方が、@db.datetime / @db.int / @db.float のどれでもない
+	{"gosql27", codeSQLLatest},      // @db.latest の列のしまい方が、@db.datetime / @db.date / @db.time / @db.int / @db.float のどれでもない
 	{"gosql29", codeSQLTransaction}, // op に @db.transaction が付いているのに、N に表の状態が一つもない
 	{"gosql33", codeSQLThrows},      // db のデコレータで中身を作る効果の throws に、@db.conflict が名指ししていない例外がある
 	{"gosql34", codeSQLLiteral},     // リテラルの型のフィールドを持つ model を中に持つ型のフィールドがある
 }
 
-// TestDiagnostics は main/spec/diagnostics/go-sqlite.hozo のケースの説明の各行: 診断のコード・位置・メッセージがゴールデンと同じで、
-// 診断を返した出力がファイルを返さないこと（emitViews が確かめる）。入力は、そのコードの診断だけを返す。
-func TestDiagnostics(t *testing.T) {
-	for _, fx := range diagnosticFixtures {
-		t.Run(fx.name, func(t *testing.T) {
-			res := emitViews(t, newRoot(t), ours(t, loadViews(t, fx.name)))
-			if len(res.errors) == 0 {
-				t.Fatal("診断がない")
-			}
-			// 診断を返すとき、warning は返さない（表の状態が一つもないことの warning は、GOSQL_REQ19 のときは出さない）
-			for _, w := range res.warnings {
-				t.Errorf("warning を返した（%s）: %s", ir.Val(w.At), w.Message)
-			}
-			for _, d := range res.errors {
-				if d.Code != fx.code {
-					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
-				}
-			}
-			compareTree(t, fx.name, map[string]string{"errors.txt": errorsText(res.errors)})
-		})
+// warningFixture は、warning を返す入力と、その要求のコード（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ22: 表の状態が
+// 一つもない）。応答の warning は、コードを運ばない（plugins/language/spec/plugin.hozo の model Warning）ので、コードは、ここに書く。
+const (
+	warningFixture = "none"
+	warningCode    = "GOSQL_REQ22"
+)
+
+// TestErrorCodes は、go-sqlite が返すエラーコードと重さが、仕様（plugins/go-sqlite/spec/go-sqlite.hozo）の、デコレータ error の付いた例外が
+// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
+// コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixture）を一つ持つ。重さが error の例外のコードは、
+// 入力が、応答の errors で返し、warning の例外のコードは、入力が、応答の warnings で返す（errors は、空）。
+// go-sqlite では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
+func TestErrorCodes(t *testing.T) {
+	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
+		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
+		Vocabularies: []string{"design", "language", "db"},
+	})
+	type want struct {
+		exception string
+		warning   bool
 	}
+	wants := map[string]want{}
+	for _, c := range hozotest.ErrorCodes(spec, "hozo.gosqlite") {
+		if other, dup := wants[c.Code]; dup {
+			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other.exception, c.Exception)
+		}
+		wants[c.Code] = want{c.Exception, c.Warning}
+	}
+	if len(wants) == 0 {
+		t.Fatal("仕様に、デコレータ error の付いた例外がない")
+	}
+	got := map[string]bool{}
+	for _, fx := range diagnosticFixtures {
+		got[fx.code] = true
+		w, ok := wants[fx.code]
+		if !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
+			continue
+		}
+		if w.warning {
+			t.Errorf("入力 %s のコード %s の例外 %s の重さは warning（入力は、error を返す）", fx.name, fx.code, w.exception)
+		}
+		// error として返していること: 応答の errors に、そのコードがある
+		res := emitViews(t, newRoot(t), ours(t, loadViews(t, fx.name)))
+		found := false
+		for _, d := range res.errors {
+			found = found || d.Code == fx.code
+		}
+		if !found {
+			t.Errorf("入力 %s が、コード %s を、errors で返さない", fx.name, fx.code)
+		}
+	}
+	got[warningCode] = true
+	if w, ok := wants[warningCode]; !ok {
+		t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", warningFixture, warningCode)
+	} else if !w.warning {
+		t.Errorf("入力 %s のコード %s の例外 %s の重さは error（入力は、warning を返す）", warningFixture, warningCode, w.exception)
+	}
+	// warning として返していること: 応答の warnings に一つあり、errors は空
+	if res := emitViews(t, newRoot(t), ours(t, loadViews(t, warningFixture))); len(res.warnings) != 1 || len(res.errors) != 0 {
+		t.Errorf("入力 %s: warnings=%v errors=%v, want warning が一つで、errors は空", warningFixture, res.warnings, res.errors)
+	}
+	for code, w := range wants {
+		if !got[code] {
+			t.Errorf("例外 %s（%s）の入力がない", w.exception, code)
+		}
+	}
+}
+
+// rejects は、断る要求のテスト（requirements_test.go の GOSQL_REQ13〜GOSQL_REQ21）が呼ぶ: 入力 name が、エラーコード code だけで断られ、
+// 診断（コード、位置、メッセージ）がゴールデンと同じで、診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
+func rejects(t *testing.T, name, code string) {
+	t.Helper()
+	res := emitViews(t, newRoot(t), ours(t, loadViews(t, name)))
+	if len(res.errors) == 0 {
+		t.Fatal("診断がない")
+	}
+	// 診断を返すとき、warning は返さない（表の状態が一つもないことの warning は、GOSQL_REQ19 のときは出さない）
+	for _, w := range res.warnings {
+		t.Errorf("warning を返した（%s）: %s", ir.Val(w.At), w.Message)
+	}
+	for _, d := range res.errors {
+		if d.Code != code {
+			t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, code, d.Message)
+		}
+	}
+	compareTree(t, name, map[string]string{"errors.txt": errorsText(res.errors)})
 }
 
 // TestDiagnosedOutputsOnly は、診断が、条件に当たった出力にだけ出ること: GOSQL_REQ14 の入力の、当たらない名前空間 clean は、
@@ -238,7 +308,7 @@ func TestDiagnosedOutputsOnly(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec はdocs/plugin-go-sqlite.md「診断」: db の語彙の、書いたものの整合の検査（DB-*。plugins/db/docs/plugin-db.md「診断」）は、語彙のプラグイン db が、
+// TestUncheckedSpec は plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」: db の語彙の、書いたものの整合の検査（DB-*。plugins/db/docs/plugin-db.md「診断」）は、語彙のプラグイン db が、
 // 先に断る。その検査を通っていない仕様（ここでは、表の状態の形を single に変えた View: DB-2。read の結果の型を変えた
 // View: DB-6）を受け取ったら、go-sqlite は、診断にせず、error で終わる
 // （hozoc からは hozo.compiler.Crashed）。
