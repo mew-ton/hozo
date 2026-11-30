@@ -1,10 +1,10 @@
-// WIRE_REQ2: 値を返す呼び出しを束縛せずに書く、値を返さない呼び出しを束縛する（main/docs/check.md「配線」）
+// WIRE_REQ2: 値を返さない呼び出しを束縛する、返す。値を返す呼び出しと match は、文として書ける（値を捨てる。決定 MAIN_ADR179、MAIN_ADR334）（main/docs/check.md「配線」）
 namespace a {
   model M { id: string; }
   fn value(): M;
   fn noValue(): void;
   fn f(): void {
-    value();                           // ERROR: WIRE_REQ2
+    value();
   }
   fn g(): void {
     val x = noValue();               // ERROR: WIRE_REQ2 // WARN: WIRE_REQ8
@@ -14,7 +14,7 @@ namespace a {
   }
   classify C of M { A; }
   fn i(m: M): void {
-    match (m by C) { A => value(); };    // ERROR: WIRE_REQ2
+    match (m by C) { A => value(); };
   }
   fn ok(): M {
     noValue();

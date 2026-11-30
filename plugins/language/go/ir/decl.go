@@ -28,6 +28,8 @@ func Base(d Decl) DeclBase {
 		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
 	case Op:
 		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+	case Ambient:
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
 	}
 	panic(fmt.Sprintf("ir: 宣言でない値 %T（宣言は、値で持つ。ポインタは、入れない）", d))
 }
@@ -54,6 +56,8 @@ func NameOf(d Decl) string {
 	case Decorator:
 		return x.Name
 	case Op:
+		return x.Name
+	case Ambient:
 		return x.Name
 	}
 	panic(fmt.Sprintf("ir: 宣言でない値 %T（宣言は、値で持つ。ポインタは、入れない）", d))

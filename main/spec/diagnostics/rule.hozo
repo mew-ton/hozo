@@ -1350,16 +1350,6 @@ namespace hozo.diagnostics {
     TYPE_REQ22;
 
     /**
-     * `ambient` の型は、値の型。
-     *
-     * `ambient` の型に `never` を書いた仕様は、断る（値がない）。
-     *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR331。`main/docs/check.md`「ambient」
-     */
-    @checkedBy(hozo.compiler.verify)
-    TYPE_REQ23;
-
-    /**
      * 整数リテラルは、64 ビット符号付きの範囲に収まり、`duration` のリテラルは、ナノ秒で同じ範囲に収まる。
      *
      * 整数リテラルが 64 ビット符号付きの範囲を超える仕様は、断る。`duration` のリテラルがナノ秒で同じ範囲を超える仕様も、断る。
@@ -2221,11 +2211,6 @@ namespace hozo.diagnostics {
   @prd.ref(Rule.TYPE_REQ22)
   @error(Rule.TYPE_REQ22)
   exception CoalesceMismatch;
-
-  /** 位置は、その型 */
-  @prd.ref(Rule.TYPE_REQ23)
-  @error(Rule.TYPE_REQ23)
-  exception AmbientWithoutValue;
 
   /** 位置は、そのリテラル */
   @prd.ref(Rule.LIT_REQ1)

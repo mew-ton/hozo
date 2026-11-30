@@ -15,6 +15,9 @@ type wiringJob struct {
 	sym  *symbol
 	decl *ast.OpDecl
 	op   *ir.Op
+	// exc は、例外の本体を下ろす仕事のとき、その例外（main/docs/check.md「例外の形と本体」）。op は、本体を下ろすための、
+	// 引数を受け取り、形を返す op で、Program には入らない。本体に書けない文は WIRE_REQ17。
+	exc *ir.Exception
 	// deco と decoDecl は、デコレータの本体を下ろす仕事のとき（main/docs/grammar.md「デコレータの本体」）。そのとき decl と op は nil。
 	deco     *ir.Decorator
 	decoDecl *ast.DecoratorDecl
@@ -81,6 +84,9 @@ type wiringScope struct {
 	narrow map[string]exprType
 	// unassignedRead は、代入の済んでいない val を読んだときに呼ぶ（WIRE_REQ10）。
 	unassignedRead func(b *binding, at source.Span)
+	// caughtArms は、受けた例外の match の、残りのケースを含まないアームの中で、受けた例外の名前 → そこで、それでありうる例外
+	// （main/docs/check.md「例外を受ける」）。アームの本体を評価する間だけ持つ。
+	caughtArms map[string][]string
 }
 
 // lookup は、そこで見えている val、for の変数、引数。
@@ -98,6 +104,9 @@ func (w *wiringScope) lookup(name string) (*binding, bool) {
 func (a *analyzer) lowerWirings() {
 	for _, j := range a.wirings {
 		a.lowerWiring(j)
+		if j.exc != nil {
+			j.exc.Body = j.op.Body
+		}
 	}
 }
 
@@ -176,6 +185,7 @@ func (a *analyzer) lowerWiring(j *wiringJob) {
 	a.checkWIRE3Last(j, stmts)
 	a.checkWIRE8(ws)
 	a.fillVals(w, body.Statements)
+	a.fixLists(body.Statements)
 	j.op.Body = body
 }
 
@@ -228,6 +238,7 @@ func (a *analyzer) lowerDecoratorBody(j *wiringJob) {
 	body.Statements = a.lowerBlock(w, j.decoDecl.Body.Stmts)
 	a.checkWIRE8(ws)
 	a.fillVals(w, body.Statements)
+	a.fixLists(body.Statements)
 	j.deco.Body = body
 	if j.decoDecl.Wrapped != nil {
 		// 包んだ関数の引数がなければ、DEC_REQ24 が、宣言で言っている
@@ -398,6 +409,14 @@ func (a *analyzer) checkWIRE8(ws *wiringScope) {
 
 // lowerStmt は一つの文。last は、今のブロックの最後の文か。
 func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bool) {
+	if w.job.exc != nil {
+		// 例外の本体に書けるのは、val と return（main/docs/check.md「例外の形と本体」）
+		switch s.(type) {
+		case *ast.CollectStmt, *ast.DisjointStmt, *ast.ForStmt, *ast.TryStmt, *ast.ThrowStmt:
+			a.errorf("WIRE_REQ17", s.NodeSpan(), "例外 %s の本体に、この文は書けない（書けるのは、val と return。本体は、引数から、形の値を作るだけ）", w.job.sym.fqn)
+			return nil, false
+		}
+	}
 	switch s := s.(type) {
 	case *ast.ValStmt:
 		return a.lowerVal(w, s)
@@ -416,10 +435,8 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 		if s.Call == nil {
 			return nil, false
 		}
+		// 値を返す呼び出しも、文として書ける。値は、捨てる（決定 MAIN_ADR179）
 		t, call, ok := a.evalCall(w, s.Call, nil)
-		if ok && hasValue(t) {
-			a.errorf("WIRE_REQ2", s.Call.Span, "呼び出し %s は値を返すので、val に受けずに書けない", call.Callee)
-		}
 		a.checkWIRE9(w, t, s.Span, last)
 		if !ok {
 			return nil, false
@@ -429,10 +446,8 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 		if s.Match == nil {
 			return nil, false
 		}
+		// 値を持つ match も、文として書ける。値は、捨てる（決定 MAIN_ADR334）
 		t, m := a.evalMatch(w, s.Match, nil)
-		if hasValue(t) {
-			a.errorf("WIRE_REQ2", s.Match.Span, "match は値を持つので、val に受けずに書けない")
-		}
 		a.checkWIRE9(w, t, s.Span, last)
 		return ir.MatchStmt{Match: m, Span: a.irSpan(s.Span)}, true
 	case *ast.DisjointStmt:
@@ -489,10 +504,8 @@ func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
 	switch {
 	case s.By != nil:
 		m := &ast.Match{Span: s.CatchSpan, Subject: &ast.NameAtom{Span: s.Name.Span, Name: ast.QualifiedName{Span: s.Name.Span, Segments: []ast.Ident{s.Name}}}, Classifier: *s.By, Arms: s.Arms}
-		t, im := a.evalCaughtMatch(w, m, e, false)
-		if hasValue(t) {
-			a.errorf("WIRE_REQ2", s.By.Span, "catch (e by 分類) のアームは値を持つので、書けない（アームの本体は、値を返さない呼び出しか、none か、throw）")
-		}
+		// アームの値は、match の文と同じに、捨てる（決定 MAIN_ADR334。catch (e by C) は catch (e) { match (e by C) { … } } の短い書き方）
+		t, im := a.evalCaughtMatch(w, m, e, false, nil)
 		f.never = t.kind == etNever
 		out.Catch.Body = []ir.Statement{ir.MatchStmt{Match: im, Span: a.irSpan(s.CatchSpan)}}
 	case s.Catch != nil:
@@ -540,7 +553,7 @@ func (a *analyzer) caughtOf(w *wiring, atom ast.Atom) *binding {
 // evalCaughtMatch は、受けた例外の match（`match (e by C)`、`catch (e by C)`。main/docs/check.md「分類」の「例外の分類」）。
 // MATCH_REQ7: C が、例外の分類でない。MATCH_REQ2 / MATCH_REQ8 は、ほかの match と同じ。漏れ（MATCH_REQ9）は、計算が確かめる。
 // stmt は、match の文として書いたか（偽なら、catch (e by C) の短い書き方）。
-func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt bool) (exprType, ir.Match) {
+func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt bool, ret *returnContext) (exprType, ir.Match) {
 	out := ir.Match{Span: a.irSpan(m.Span), Subject: ir.CaughtSubject{Name: e.name}}
 	if n, ok := m.Subject.(*ast.NameAtom); ok {
 		if len(n.Name.Segments) > 1 {
@@ -570,11 +583,34 @@ func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt boo
 		if arm == nil {
 			continue
 		}
+		prev, had := w.scope.caughtArms[e.name]
+		if class != nil {
+			cases := rest
+			if !arm.Else {
+				cases = nil
+				for _, cs := range arm.Cases {
+					cases = append(cases, cs.Name)
+				}
+			}
+			if cands, ok := caughtCandidates(class.classify, cases); ok {
+				if w.scope.caughtArms == nil {
+					w.scope.caughtArms = map[string][]string{}
+				}
+				w.scope.caughtArms[e.name] = cands
+			} else {
+				delete(w.scope.caughtArms, e.name)
+			}
+		}
 		t, ia := a.evalArm(w, arm, class, nil, rest)
+		if had {
+			w.scope.caughtArms[e.name] = prev
+		} else {
+			delete(w.scope.caughtArms, e.name)
+		}
 		arms = append(arms, armResult{typ: t, span: arm.Span})
 		out.Arms = append(out.Arms, ia)
 	}
-	return a.matchType(arms, m, nil), out
+	return a.matchType(arms, m, ret, out.Arms), out
 }
 
 // hasValue は式に値があるか（「値がない」「返らない」と、解決できなかった式を除く）。
@@ -643,7 +679,7 @@ func (w *wiring) markAssigned(b *binding) {
 func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (ir.Expr, *ir.ArmRef, bool) {
 	var ctx *returnContext
 	if b.declType != nil {
-		ctx = &returnContext{returns: b.declType}
+		ctx = &returnContext{returns: b.declType, code: "TYPE_REQ16"}
 	}
 	t, expr, ok := a.evalExpr(w, value, ctx)
 	switch t.kind {
@@ -657,6 +693,10 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 		if b.declType == nil {
 			a.errorf("TYPE_REQ7", value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（val %s）。val に型を書くか、引数か return の位置に書く", name)
 			t = unknownType()
+		}
+	case etList:
+		if b.declType == nil {
+			t = a.settle(t, value.NodeSpan(), "val "+name)
 		}
 	}
 	var into *ir.ArmRef
@@ -808,7 +848,7 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 	}
 	var ctx *returnContext
 	if elem != nil {
-		ctx = &returnContext{returns: elem}
+		ctx = &returnContext{returns: elem, code: "TYPE_REQ16"}
 	}
 	t, expr, ok := a.evalExpr(w, s.Value, ctx)
 	switch t.kind {
@@ -822,6 +862,10 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 		if elem == nil {
 			a.errorf("TYPE_REQ7", s.Value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（%s に集める式）。集める先の val に型を書く", name)
 			t = unknownType()
+		}
+	case etList:
+		if elem == nil {
+			t = a.settle(t, s.Value.NodeSpan(), name+" に集める式")
 		}
 	}
 	var into *ir.ArmRef
@@ -926,6 +970,7 @@ func (a *analyzer) lowerDisjoint(w *wiring, s *ast.DisjointStmt) ir.Statement {
 // lowerFor は `[disjoint] for (val v of 並び) { … }`（main/docs/check.md「繰り返し」）。TYPE_REQ16（並びでない）、WIRE_REQ4（変数の名前）。
 func (a *analyzer) lowerFor(w *wiring, s *ast.ForStmt) (ir.Statement, bool) {
 	t, seq := a.evalAtom(w, s.Seq)
+	t = a.settle(t, s.Seq.NodeSpan(), "for の並び")
 	elem := unknownType()
 	var elemType ir.Type
 	switch {
@@ -978,7 +1023,7 @@ func (a *analyzer) lowerReturn(w *wiring, s *ast.ReturnStmt, last bool) (ir.Stat
 	} else if !last {
 		a.errorf("WIRE_REQ3", s.Span, "return は本体の最後の文にだけ書ける（下の行が評価されないため）")
 	}
-	t, expr, ok := a.evalExpr(w, s.Value, &returnContext{returns: op.Returns})
+	t, expr, ok := a.evalExpr(w, s.Value, &returnContext{returns: op.Returns, code: "TYPE_REQ3"})
 	if !ok {
 		return nil, false
 	}
@@ -999,6 +1044,8 @@ func (a *analyzer) lowerReturn(w *wiring, s *ast.ReturnStmt, last bool) (ir.Stat
 // op の returns から決めるために渡す（main/docs/types.md「match の型」の 5.3）。
 type returnContext struct {
 	returns ir.Type
+	// code は、受ける側の型に渡せないときの診断（return なら TYPE_REQ3、val なら TYPE_REQ16。main/docs/types.md「match の型」の 8）。
+	code string
 }
 
 // evalExpr は式の型（main/docs/types.md「式の型」）と IR の式。ret は式が `return` の式なら nil でない。
@@ -1061,6 +1108,10 @@ func (a *analyzer) wrappedCall(w *wiring, c *ast.Call) (string, bool) {
 // （main/docs/check.md「bind」が、op の呼び出しにだけ埋める）。
 func (a *analyzer) evalCall(w *wiring, c *ast.Call, arm *armContext) (exprType, ir.Call, bool) {
 	call := ir.Call{Span: a.irSpan(c.Span)}
+	if w.job.exc != nil {
+		a.errorf("WIRE_REQ17", c.Span, "例外 %s の本体に、呼び出しは書けない（本体は、引数から、形の値を作るだけ）", w.job.sym.fqn)
+		return unknownType(), call, false
+	}
 	if name, ok := a.wrappedCall(w, c); ok {
 		// 包んだ関数の引数の呼び出し: 包んだ op の中身（main/docs/grammar.md「デコレータの本体」）
 		call.Callee = ir.ProceedCallee{}
@@ -1276,18 +1327,45 @@ func (a *analyzer) evalAtom(w *wiring, at ast.Atom) (exprType, ir.Atom) {
 // アームの中では、対象は絞り込まれた型になる（スコープが持つ）。
 func (a *analyzer) evalAtomKey(w *wiring, at ast.Atom) (exprType, ir.Atom, string) {
 	switch at := at.(type) {
+	case *ast.ListLit:
+		t, atom := a.evalList(w, at)
+		return t, atom, ""
+	case *ast.Coalesce:
+		t, atom := a.evalCoalesce(w, at)
+		return t, atom, ""
 	case *ast.NameAtom:
 		span := a.irSpan(at.Span)
+		if e := a.caughtOf(w, at); e != nil && len(at.Name.Segments) > 1 {
+			return a.caughtField(w, at, e)
+		}
 		if e := a.caughtOf(w, at); e != nil {
 			a.errorf("WIRE_REQ16", at.Span, "受けた例外 %s は、値ではない。書けるのは、match (%s by 分類) の対象と、throw %s だけ", e.name, e.name, e.name)
 			a.refs = append(a.refs, Ref{Span: at.Name.Segments[0].Span, Target: e.target})
 			return unknownType(), ir.NameAtom{Path: segmentsOf(at.Name), Span: span}, ""
 		}
-		r, ok := a.resolve(at.Name, w.vsc, acValue|acState)
+		r, ok := a.resolve(at.Name, w.vsc, acValue|acState|acAmbient|acVariant)
 		if !ok {
 			return unknownType(), ir.NameAtom{Path: segmentsOf(at.Name), Span: span}, ""
 		}
+		if r.kind == rVariant {
+			t, atom := a.enumValue(r, at.Span)
+			if atom == nil {
+				atom = ir.NameAtom{Path: segmentsOf(at.Name), Span: span}
+			}
+			return t, atom, ""
+		}
+		if r.kind == rDecl && r.sym.kind == kindAmbient {
+			av, err := a.ambientValue(r.sym, w.vsc, at.Name.Span)
+			if err != nil {
+				a.reportResolve(err)
+				return unknownType(), ir.NameAtom{Path: segmentsOf(at.Name), Span: span}, ""
+			}
+			r = resolved{kind: rValue, value: av}
+		}
 		v := r.value
+		if v != nil && v.ambient != nil {
+			return v.typ, ir.AmbientAtom{Ambient: v.ambient.fqn, Path: orEmpty(v.fields), Span: span}, narrowKey(v.root, v.fields)
+		}
 		if r.kind == rDecl {
 			// 状態そのもの
 			sv, err := a.stateValue(r.sym, w.vsc, at.Name.Span)
@@ -1384,7 +1462,7 @@ func standardClass(name string) *matchClass {
 func (a *analyzer) evalMatch(w *wiring, m *ast.Match, ret *returnContext) (exprType, ir.Match) {
 	if m.Subject != nil {
 		if e := a.caughtOf(w, m.Subject); e != nil {
-			return a.evalCaughtMatch(w, m, e, true)
+			return a.evalCaughtMatch(w, m, e, true, ret)
 		}
 	}
 	out := ir.Match{Span: a.irSpan(m.Span)}
@@ -1415,7 +1493,7 @@ func (a *analyzer) evalMatch(w *wiring, m *ast.Match, ret *returnContext) (exprT
 		arms = append(arms, armResult{typ: t, span: arm.Span})
 		out.Arms = append(out.Arms, ia)
 	}
-	return a.matchType(arms, m, ret), out
+	return a.matchType(arms, m, ret, out.Arms), out
 }
 
 // matchValue は値を対象にした match の対象。
@@ -1461,6 +1539,7 @@ func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.Mat
 		return nil, nil
 	}
 	typ, atom, key := a.evalAtomKey(w, m.Subject)
+	typ = a.settle(typ, m.Subject.NodeSpan(), "match の対象")
 	value := &matchValue{typ: typ, key: key}
 	if c != nil {
 		a.checkMATCH6(typ, c, m)
@@ -1480,6 +1559,7 @@ func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *m
 		return nil, nil
 	}
 	typ, atom, key := a.evalAtomKey(w, m.Subject)
+	typ = a.settle(typ, m.Subject.NodeSpan(), "match の対象")
 	value := &matchValue{typ: typ, key: key}
 	if typ.kind != etUnknown {
 		ok := false
@@ -1667,6 +1747,10 @@ func (a *analyzer) evalArm(w *wiring, arm *ast.MatchArm, class *matchClass, valu
 // 確かめる（main/docs/types.md「呼び出しの引数」）。
 func (a *analyzer) lowerThrow(w *wiring, t *ast.Throw, arm *armContext) ir.ArmBody {
 	body := ir.ThrowBody{Span: a.irSpan(t.Span)}
+	if w.job.exc != nil {
+		a.errorf("WIRE_REQ17", t.Span, "例外 %s の本体に、throw は書けない（本体は、引数から、形の値を作るだけ）", w.job.sym.fqn)
+		return body
+	}
 	if len(t.Exception.Segments) == 1 {
 		// throw e: 見えている、受けた例外の名前が、例外の宣言より先（main/docs/resolve.md「位置ごとに受け付ける種類」）
 		if e, found := w.scope.lookup(t.Exception.Segments[0].Name); found && e.caught {
@@ -1817,7 +1901,7 @@ func (a *analyzer) caseSpan(c *ir.Classify, name string) source.Span {
 // （なければ TYPE_REQ8）。リテラルだけなら、その種類の核の型。レコードリテラルと none だけなら、return の式に限って
 // op の returns から決める（そうでなければ TYPE_REQ7）。リテラルとレコードリテラルの本体は T に渡せること。
 // none の本体があれば optional(T)。
-func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext) exprType {
+func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext, outArms []ir.MatchArm) exprType {
 	var typed, literals, records []armResult
 	hasNone, hasNoValue, unknown, returning := false, false, false, false
 	for _, arm := range arms {
@@ -1836,6 +1920,12 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext)
 			literals = append(literals, arm)
 		case etRecord:
 			records = append(records, arm)
+		case etList:
+			if arm.typ.typ != nil {
+				typed = append(typed, armResult{typ: valueType(arm.typ.typ), span: arm.span})
+			} else {
+				records = append(records, arm) // 当てはめる先で決まる（レコードリテラルと同じ）
+			}
 		}
 		returning = true
 	}
@@ -1851,6 +1941,9 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext)
 	if hasNoValue {
 		a.errorf("TYPE_REQ8", m.Span, "match に値のある本体と値のない呼び出しが混ざっている")
 		return unknownType()
+	}
+	if t, ok := a.matchIntoUnion(arms, ret, outArms); ok {
+		return t // 8. 受ける側の型が union の位置
 	}
 	// 5. そろえる型
 	var t ir.Type

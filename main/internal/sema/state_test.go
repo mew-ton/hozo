@@ -444,7 +444,7 @@ namespace a {
   }
   // 値がある match を束縛せずに書けない
   fn unbound(): void {
-    match(items by list){ Empty => m(); HasItems => m(); };            // ERROR: WIRE_REQ2
+    match(items by list){ Empty => m(); HasItems => m(); };            // 値は、捨てる（決定 MAIN_ADR334）
   }
 }`}, false)
 }
