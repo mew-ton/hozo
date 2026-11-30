@@ -9,25 +9,44 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 - どんな仕様に対しても、何を出すか（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目、テストの口、コメント）: `plugins/go/spec/go.hozo` の要求 `hozo.gobase.Requirement`。
 - マニフェストと、オプション `module`: `plugins/go/hozo-plugin.toml`。
 - 生成したコードが import するパッケージ `runtime`: そのパッケージの説明（`plugins/go/runtime/doc.go`）。
-- 診断（GO-*）の ID と条件と重さ: `main/spec/diagnostics/go.hozo`（「診断」）。
+- 仕様を断る決まり（エラーコードと、条件と、重さ）: `plugins/go/spec/go.hozo` の、断る要求（`Requirement.GO_REQ16`〜`GO_REQ23`）と、それを指す例外（「診断」）。
 
 ## 診断
 
-`emit` の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（どれも error の診断になり、`CheckFailed`。`plugins/language/docs/plugin-protocol.md`「起動」「emit」）。位置は、ケースの説明に書いた宣言の FQN。
+`emit` の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（どれも error の診断になり、`CheckFailed`。`plugins/language/docs/plugin-protocol.md`「起動」「emit」）。位置は、例外の説明に書いた宣言の FQN。
 
-この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/go.hozo` の分類 `hozo.diagnostics.Go` のケース。
+この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go/spec/go.hozo` の、断る要求のケース（`Requirement.GO_REQ16`〜`GO_REQ23`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
 
+- **`GO-INTERNAL` は、生成器の不具合**（利用者の仕様の誤りではない）: 生成したコードを `go/format` で整形できない、検査を通った IR には来ないはずの形、`View` が欠けている、型の置き場がない（CFG-22 が通したはずのもの）。仕様の誤りではないので、要求も、例外も、持たない。コードは、この綴りのまま。重さは、失敗。
 - warning は返さない。`catches` を持つデコレータが配線の op に付いているときの warning は、やめた（基底はデコレータの節を見ない。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`（デコレータ））。
-- GOEMIT-1〜GOEMIT-6 と GOEMIT-INTERNAL は欠番。本体に組み込んだ Go の出力（「既定の出力」）の規則で、出力を基底のプラグインに移したときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。行き先:
+
+### 前の ID
+
+エラーコードは、前は、診断の ID（`GO-2` の形）だった。前の ID は、コミットの記録や、認めた決定の本文に出てくる。
+
+| 前の ID | 今 |
+|---|---|
+| GO-1 | なくなった。「Dir(U, N) の上に `go.mod` がない」という規則で、プラグインが `go.mod` を読まなくなったので、確かめるものがない（ほかの持ち主の決定 LANG_ADR64）。モジュールの名前は、オプション `module` に書き、ないことは `GO_REQ22` |
+| GO-2 | `GO_REQ16` |
+| GO-3 | `GO_REQ17` |
+| GO-4 | `GO_REQ18` |
+| GO-5 | `GO_REQ19` |
+| GO-6 | `GO_REQ20` |
+| GO-7 | `GO_REQ21` |
+| GO-8 | `GO_REQ22` |
+| GO-9 | `GO_REQ23` |
+| GO-INTERNAL | `GO-INTERNAL`（変えていない。生成器の不具合で、要求ではない） |
+
+その前の ID、GOEMIT-1〜GOEMIT-6 と GOEMIT-INTERNAL は、本体に組み込んだ Go の出力（「既定の出力」）の規則で、出力を基底のプラグインに移したときになくなった。行き先:
 
 | なくなった ID | 規則 | 行き先 |
 |---|---|---|
-| GOEMIT-1 | `out` の上に `go.mod` がない | GO-1（その後、欠番: `main/spec/diagnostics/go.hozo`） |
-| GOEMIT-2 | 大文字化で名前が衝突する | GO-2（当たる名前の範囲を広げた） |
+| GOEMIT-1 | `out` の上に `go.mod` がない | GO-1（その後、なくなった: 上の表） |
+| GOEMIT-2 | 大文字化で名前が衝突する | GO-2（当たる名前の範囲を広げた。今は `GO_REQ16`） |
 | GOEMIT-3 | `valid` の制約が元の型に合わない、など | GOVALID-1。その後、VALID-1〜VALID-4 に移した（`plugins/go-valid/docs/plugin-go-valid.md`「前の ID」） |
-| GOEMIT-4 | 既定値が `valid` の制約に合わない | GOVALID-2（同上。フィールドの既定値をなくしたときに、欠番になった） |
-| GOEMIT-5 | 出力どうしの import が循環する | GO-3 |
-| GOEMIT-6 | 組み込みの出力が支えない書き方（移行の間だけの規則） | なし（基底は、検査を通ったすべての書き方を出す。支えないのは GO-6 だけ） |
+| GOEMIT-4 | 既定値が `valid` の制約に合わない | GOVALID-2（同上。フィールドの既定値をなくしたときに、なくなった） |
+| GOEMIT-5 | 出力どうしの import が循環する | GO-3（今は `GO_REQ17`） |
+| GOEMIT-6 | 組み込みの出力が支えない書き方（移行の間だけの規則） | なし（基底は、検査を通ったすべての書き方を出す。支えないのは、`GO_REQ20` と `GO_REQ23` が断るものだけ） |
 | GOEMIT-INTERNAL | 生成器の不具合 | GO-INTERNAL |
 
 この節の細部は、決定 GO_ADR42、GO_ADR50、GO_ADR60 が決めた。
