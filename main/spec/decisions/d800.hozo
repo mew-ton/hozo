@@ -1,4 +1,4 @@
-// 決定の記録（800〜899）。名前空間 hozo.decisions。書き方は spec/decisions/adr.hozo の頭のコメント。
+// 決定の記録（800〜899）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。このディレクトリの決まりは README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
@@ -1063,5 +1063,31 @@ namespace hozo.decisions {
     @adr.amends(hozo.decisions.Decision500.D535)
     @adr.accepted
     D843;
+
+    /**
+     * 決定の記録の語彙 adr（タグ adr.context、adr.consequence、adr.alternative、adr.said と、状態の印、決定を指す印）の持ち主は、
+     * 語彙のプラグイン design が配るファイル plugins/design/spec/adr.hozo。決定を書くプロジェクトは、設定の [hozo].vocabularies に
+     * design と書いて読む。決定の書き方（どのタグに、何を書くか）も、そのファイルの頭のコメントが持つ。
+     *
+     * @adr.context 語彙 adr は、hozoc 本体の仕様（main/spec/decisions/adr.hozo）が、自分のものとして宣言していた（D479: まず、自前の
+     * ものとして宣言し、使ってから、どのプロジェクトからも読める語彙にするかを、決める）。プラグインのプロジェクトからは、本体の仕様が
+     * 見えないので、プラグインは、自分の決定を、自分の仕様に書けなかった。決定は、持ち主（プラグインなど）の spec/decisions/ に置く
+     * （D807）ので、どのプロジェクトからも読める語彙にする必要がある。
+     * @adr.consequence design を読むプロジェクト（設定の vocabularies に design と書いたものと、design を requires に書いたトランスパイラ
+     * go-design を並べたもの）には、名前空間 adr が読み込まれる（プロジェクトの名前と、プラグインに渡す IR に入る。どれも、解釈されなくて
+     * よい印なので、出力には、出ない）。語彙のファイルは、ほかのプロジェクトも読むので、adr の宣言は、本体の決定を指す印
+     * （adr.decided）を、持たない: 語彙の形を決めた決定は、ファイルの頭のコメントが、番号で言う。印 adr.amends、adr.superseded、
+     * adr.decided が指せるのは、同じプロジェクトから見える決定だけで、別のプロジェクトの決定は、説明の文で、名指しする。
+     * 本体の決定のディレクトリの決まり（ファイルの分け方、番号ごとの本文の形）は、main/spec/decisions/README.md が持つ。
+     * @adr.alternative 決定の語彙だけを配る、新しい語彙のプラグイン adr を作る: プラグインが一つ増え、決定を書くプロジェクトは、設定に、
+     *   もう一つ名前を足す。設計を説明するための、解釈されなくてよい印、という性質は、design が配る設計の図の語彙 prd と同じ
+     * @adr.alternative 語彙のプラグイン language に入れる: どのプロジェクトも language を読むので、設定を足さずに済むが、language が
+     *   持つのは、本体とプラグインの間の約束（IR、やり取りの形、言語の基底への約束）で、決定の記録は、それに当たらない
+     * @adr.alternative 語彙 adr を、本体の仕様に置き、プラグインの決定も、本体の決定のディレクトリに書く: 決定の持ち主が、置き場から
+     *   読めない
+     */
+    @adr.amends(hozo.decisions.Decision400.D479)
+    @adr.proposed
+    D844;
   }
 }
