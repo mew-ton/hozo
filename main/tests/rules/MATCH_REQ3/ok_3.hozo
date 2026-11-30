@@ -1,0 +1,13 @@
+// MATCH_REQ3（main/docs/check.md「classify / match」。文法で閉じる）: アームの本体には、ブロックを書ける（決定 MAIN_ADR336）。
+// ブロックの中には、どの文も書ける
+namespace a {
+  model M { id: string; }
+  classify C of M { A; B; }
+  fn use(m: M);
+  fn f(m: M) {
+    match (m by C) {
+      A => { use(m); use(m); };
+      B => use(m);
+    }
+  }
+}

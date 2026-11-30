@@ -24,6 +24,7 @@ const FileName = "hozo.toml"
 // 既定値（main/docs/config.md「形」）。
 const (
 	DefaultMaxBindings = 5 // WIRE_REQ6 の閾値（main/docs/check.md「配線」）
+	DefaultMaxNesting  = 3 // WIRE_REQ18 の閾値（main/docs/check.md「入れ子の深さ」）
 )
 
 // DefaultSources は [hozo].sources の既定。
@@ -54,6 +55,7 @@ type HozoTable struct {
 	// Vocabularies は、語彙を読むプラグインの名前（main/docs/vocab.md「読み込み」）。既定は []。同じ名前は、二度ない（CFG_REQ3）。
 	Vocabularies []string
 	MaxBindings  int // WIRE_REQ6 の閾値。既定は DefaultMaxBindings
+	MaxNesting   int // WIRE_REQ18 の閾値（本体の入れ子の点数の上限）。既定は DefaultMaxNesting
 }
 
 // Unit は出力の単位一つ（main/docs/config.md「単位」）: どのファイルを、どの名前空間から見て、どのトランスパイラで、どこへ書き出すか。
@@ -84,7 +86,7 @@ func (u *Unit) Label() string {
 func Default(root string) *Config {
 	return &Config{
 		Root:    root,
-		Hozo:    HozoTable{Sources: append([]string(nil), DefaultSources...), PluginDirs: []string{}, Vocabularies: []string{}, MaxBindings: DefaultMaxBindings},
+		Hozo:    HozoTable{Sources: append([]string(nil), DefaultSources...), PluginDirs: []string{}, Vocabularies: []string{}, MaxBindings: DefaultMaxBindings, MaxNesting: DefaultMaxNesting},
 		Options: map[string]map[string]any{},
 	}
 }
@@ -364,6 +366,17 @@ func (l *loader) loadHozo(t map[string]any) {
 				continue
 			}
 			l.cfg.Hozo.MaxBindings = int(n)
+		case "max_nesting":
+			n, ok := value.(int64)
+			if !ok {
+				l.errorf("CFG_REQ3", "hozo.max_nesting は整数でなければならない（%s）", typeName(value))
+				continue
+			}
+			if n < 0 {
+				l.errorf("CFG_REQ3", "hozo.max_nesting は 0 以上でなければならない（%d）", n)
+				continue
+			}
+			l.cfg.Hozo.MaxNesting = int(n)
 		default:
 			l.errorf("CFG_REQ3", "知らないキー hozo.%s", key)
 		}

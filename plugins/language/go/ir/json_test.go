@@ -203,6 +203,11 @@ func TestRoundTripExprsAndStatements(t *testing.T) {
 		`{"kind":"atom","atom":{"kind":"name","path":["session"],`+spJSON+`}}`)
 	unionRoundTrip(t, ArmBody(ThrowBody{Exception: "type.Unauthorized", Span: sp()}),
 		`{"kind":"throw","exception":"type.Unauthorized","args":[],`+spJSON+`}`)
+	// アームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind "block"）: value は、値を返すアームのときだけ持つ
+	unionRoundTrip(t, ArmBody(BlockBody{Statements: []Statement{CallStmt{Call: call, Span: sp()}}, Value: AtomExpr{Atom: NoneAtom{Span: sp()}}}),
+		`{"kind":"block","statements":[{"kind":"call","call":`+callJSON+`,`+spJSON+`}],"value":{"kind":"atom","atom":{"kind":"none",`+spJSON+`}},"never":false}`)
+	unionRoundTrip(t, ArmBody(BlockBody{Statements: []Statement{ThrowStmt{Throw: ThrowBody{Exception: "shop.Sold", Span: sp()}, Span: sp()}}, Never: true}),
+		`{"kind":"block","statements":[{"kind":"throw","throw":{"kind":"throw","exception":"shop.Sold","args":[],`+spJSON+`},`+spJSON+`}],"never":true}`)
 	// 引数を持つ throw（plugins/language/docs/ir.md「配線」の MatchArm の body）
 	unionRoundTrip(t, ArmBody(ThrowBody{Exception: "rate.LimitExceeded", Args: []CallArg{{Param: "wait", Value: NameAtom{Path: []string{"wait"}, Span: sp()}}}, Span: sp()}),
 		`{"kind":"throw","exception":"rate.LimitExceeded","args":[{"param":"wait","value":{"kind":"name","path":["wait"],`+spJSON+`}}],`+spJSON+`}`)
@@ -631,7 +636,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"version":"0.32","namespaces":[],"binds":[]}`
+	want := `{"version":"0.33","namespaces":[],"binds":[]}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -639,7 +644,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `{"version":"0.32","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}},"files":[],"namespaces":{},"program":{"version":"0.32","namespaces":[],"binds":[]},"entries":[],"ops":{}}`
+	want = `{"version":"0.33","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}},"files":[],"namespaces":{},"program":{"version":"0.33","namespaces":[],"binds":[]},"entries":[],"ops":{}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -846,7 +851,7 @@ func kindJSON(t *testing.T, v any) string {
 func TestKinds(t *testing.T) {
 	cases := map[string]any{
 		"core": CoreType{}, "ref": RefType{}, "optional": OptionalType{}, "array": ArrayType{}, "case": CaseType{}, "never": NeverType{},
-		"throw": ThrowBody{},
+		"throw": ThrowBody{}, "block": BlockBody{},
 		"type":  TypeParam{}, "any": AnyParam{},
 		"val": ValStmt{}, "assign": AssignStmt{}, "collect": CollectStmt{}, "disjoint": DisjointStmt{}, "for": ForStmt{}, "return": ReturnStmt{},
 		"try": TryStmt{}, "caught": CaughtSubject{},

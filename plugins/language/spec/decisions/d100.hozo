@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR111）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR112）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR111 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR112 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -339,5 +339,26 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR111;
+    /**
+     * `match` のアームの本体（`MatchArm.body`）に、ブロック `{ kind: "block"; statements: Statement[]; value?: Expr; never: boolean }` を足す。
+     * IR の版は 0.33。
+     *
+     * - `statements` は、ブロックの文の並び。値を返す `match` のアームの、最後の `return 式;` は、ここに入れず、その式を `value` に入れる。
+     *   `value` を持つのは、値を返す `match` のアームのブロックで、最後の文が `return` のときだけ。
+     * - `never` は、ブロックが「返らない」か（最後の文が `throw` か、「返らない」式の文）。`Catch.never` と同じ決め方。
+     * - `catch (e by 分類)` のアームのブロックも、同じ形（`Catch.body` の、受けた例外の `match` の文のアーム）。
+     *
+     * @adr.context アームの本体は、呼び出し（`call`）、値（`atom`）、`none`、`throw` の四つで、文の並びを持てなかった。決定 MAIN_ADR336 で、
+     *   アームの本体に、ブロックを書けるようになる。文の並びは、ほかの所（`for` の `body`、`Catch.body`、`disjoint` の `Arm.statements`）では、
+     *   `Statement[]` で持ち、`return` の文（`kind: "return"`）は、op から返ることを言う。
+     * @adr.consequence アームのブロックの中の文に入る道具（基底の出力、`ir.WalkStatements`）は、アームの本体の `block` にも入る。
+     *   `return` の文が、op から返る以外の意味を持つことは、ない。
+     * @adr.alternative アームの値を返す `return` を、`statements` の最後の `return` の文として持つ: `return` の文が、置かれた所によって、op から
+     *   返るか、アームの値になるかが変わり、プラグインが、囲んでいるものを見て、読み分けることになる
+     * @adr.alternative アームの本体を、ブロック一つにそろえる（呼び出し一つのアームも、文一つのブロックにする）: 壊す変更が大きく、
+     *   呼び出し一つのアームを、式として出す基底の出力（Go の `switch` の中の、一行の代入）を、プラグインが、形から推し量ることになる
+     */
+    @adr.proposed
+    LANG_ADR112;
   }
 }

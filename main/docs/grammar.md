@@ -492,7 +492,7 @@ export fn post(in: PostInput): PostOk { … }
 - **`fn` を型の位置に書けるのは、ここだけ**: `decorator fn` の、最初の引数。二つ目以降の引数、残りの引数、`for` の形のデコレータの引数、関数の引数、フィールド、`val` の型に書けば、SYN_REQ3（Hozo に、関数を値として渡す書き方は、ない）。`?` も `[]` も、付けられない（同）。
 - **この引数の呼び出し（`next()`）が、包んだ op の中身を呼ぶ。** 二つ以上のデコレータを重ねた op では、外側の呼び出しは、内側のデコレータごと、先へ進める。
 - **本体の中では、この名前が、同じ名前の op、`read`、効果を隠す**（`main/docs/resolve.md`「手続き」の 1.1）。本体の外では、この名前に、何の意味もない。`proceed` も、ふつうの名前（前は、`proceed()` という決まった書き方だった。同 MAIN_ADR147 が、なくした）。
-- **書ける位置は、二つだけ**: 文（`next();`）と、`match` のアームの本体（`Allowed => next();`）。引数は、書かない。値は、ない: `val` に入れる、`return` する、呼び出しの引数にする、は、書けない（`main/docs/check.md`「デコレータ」の DEC_REQ15）。呼び出しでない位置（`val x = next;`）にも、書けない（同）。`for` と `disjoint` の中にも、書けない（同）。 `try` のブロックに書くなら、最初の文（`try { next(); } catch (e) { noteFailure(); throw e; }`）。`catch` のブロックには、書けない（同）。
+- **書ける位置は、二つだけ**: 文（`next();`。アームのブロックの中の文も）と、`match` のアームの本体（`Allowed => next();`）。引数は、書かない。値は、ない: `val` に入れる、`return` する、呼び出しの引数にする、は、書けない（`main/docs/check.md`「デコレータ」の DEC_REQ15）。呼び出しでない位置（`val x = next;`）にも、書けない（同）。`for` と `disjoint` の中にも、書けない（同）。 `try` のブロックに書くなら、最初の文（`try { next(); } catch (e) { noteFailure(); throw e; }`）。`catch` のブロックには、書けない（同）。
 - **本体に、`return` は、書けない**（同 DEC_REQ17）。op の結果は、そのまま、呼び元に返る。
 - **どの道も、包んだ関数を、ちょうど一度呼ぶか、例外を投げる**（同 DEC_REQ16）。
 - **本体の中の名前は、デコレータを宣言した名前空間で、解決する**（`main/docs/resolve.md`「スコープ」）。包んだ関数の引数のほかの引数のうち、値の型のもの（`max: int`）は、本体の中で、値として読める。`any <種類>` の引数は、本体では、まだ、使えない（同 DEC_REQ19）。
@@ -602,7 +602,8 @@ RecordField = FieldName ":" Atom | Ident ;
 Match    = "match" "(" [ Atom ] "by" ( QualifiedName | "list" | "nullable" ) ")" "{" MatchArm { MatchArm } [ ElseArm ] "}" ;
 MatchArm = Ident { "," Ident } "=>" ArmBody ";" ;
 ElseArm  = "else" "=>" ArmBody ";" ;
-ArmBody  = Call | Atom | Throw ;
+ArmBody  = Call | Atom | Throw | ArmBlock ;
+ArmBlock = "{" { Stmt } [ Throw ";" ] "}" ;                   (* アームのブロック。最後にだけ、throw の文を書ける *)
 Throw    = "throw" QualifiedName [ "(" Atom { "," Atom } ")" ] ;   (* 例外の名前か、catch が受けた例外の名前（throw e） *)
 
 Disjoint = "disjoint" "{" Arm Arm { Arm } "}" ;      (* アームは二つ以上 *)
@@ -634,9 +635,8 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 - **`for` は、並びの要素の一つずつに、ブロックを行う。** 頭は、`(val 名前 of 並び)` の形だけ。並びは `Atom`（呼び出しは、先に `val` に受ける）。数を増やしながら回す形（`for (初め; 条件; 増やし方)`）は、ない。前に `disjoint` を書くと、回どうしが、互いに触れない繰り返し（`disjoint for (…) { … }`）。
 - **`try { … } catch (e) { … }` は、`try` のブロックが投げた、仕様の例外を、`catch` のブロックで受ける**（決定 MAIN_ADR140、MAIN_ADR142）。`e` は、受けた例外の名前で、書けるのは、`match (e by 分類)` の対象と、`throw e`（受けた例外を、そのまま投げ直す）と、分類で分けたアームの中の、例外の値（`e.status`。決定 MAIN_ADR184、MAIN_ADR332。読める所は `main/docs/check.md`「例外を受ける」）だけ。`catch` のブロックは、ふつうのブロックで、最後の文にだけ、`throw` の文（`throw e;`、`throw 例外;`、`throw 例外(値, …);`）を書ける。空のブロック（`catch (e) { }`）は、受けて、何もしない。
 - **`catch (e by 分類) { ケース => 本体; … }` は、`catch (e) { match (e by 分類) { ケース => 本体; … } }` の、短い書き方。** 意味は、同じ。`by` の後ろは、例外の分類（「classify」）。波括弧の中は、`match` のアーム（`MatchArm`、`ElseArm`）で、文は書けない。
-- `try` は、op の本体のいちばん外、`for` のブロック、ほかの `try` と `catch` のブロックに、書ける。`disjoint` のアームの中には、書けない（`main/docs/check.md`「例外を受ける」の WIRE_REQ15）。`disjoint` の、文の一つのアーム（`ArmStmt`）にも、ない（文法で閉じる）。`finally` に当たる節は、ない。
-- `for` と `disjoint` は、互いの中に、どの深さにも、書ける。`match` のアームの本体は、ブロックを持たない（`ArmBody`）ので、`match` のアームの中に、`for` と `disjoint` は、書けない。
-- `return` は、`Block` のどこにでも、構文としては書けるが、書いてよいのは、op の本体の、いちばん外だけ（`for` のブロックと、`disjoint` のアームの中の `return` は WIRE_REQ13。`main/docs/check.md`「繰り返し」「disjoint」）。
+- **どの文も、どのブロックの中にも、書ける**（決定 MAIN_ADR336）: op の本体、`for` のブロック、`disjoint` のアーム、`try` と `catch` のブロック、`match` のアームのブロック（`ArmBlock`）。`disjoint` の、文の一つのアーム（`ArmStmt`）にだけは、`try` と `val` と `return` が、ない（文法で閉じる: ブロックのアームに書く）。`finally` に当たる節は、ない。深すぎる入れ子は、warning（`main/docs/check.md`「入れ子の深さ」の WIRE_REQ18）。
+- `return` は、`Block` のどこにでも、構文としては書けるが、書いてよいのは、二か所だけ: op の本体の、いちばん外（op から返る）と、値を返す `match` のアームのブロックの、いちばん外の、最後の文（アームの値になる。下の「アームの本体」）。ほかの所の `return` は WIRE_REQ13（`main/docs/check.md`「値を返すアーム」）。
 - 文の頭が `Ident` のときは、次の字句で分かれる: `=` なら `Assign`、`collect` なら `Collect`、ほか（`.` か `(`）なら `Call`。`disjoint` のアームの頭が `{` なら、ブロック（レコードリテラルは、文の頭に来ない）。
 - なくした書き方は、新しい書き方をメッセージで示して SYN_REQ3 にする: 文の頭の `const 名前 = 式;`（`val 名前 = 式;` と書く）、丸括弧のない `match` の頭（`match x by C { … }`。頭の全体を、丸括弧で囲む: `match (x by C) { … }`）。
 
@@ -668,16 +668,20 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 - `MatchArm` は、受けるケースを名前で並べる。複数なら `,` で区切る（`Draft, Cancelled => throw NotAccepted;`）。
 - `ElseArm` は、ほかのアームが並べなかったケースのすべてを受ける（`Accepted => ship(order); else => throw NotAccepted;`）。書けるのは、`MatchArm` を一つ以上書いた後ろに、最後に一つだけ（文法で閉じる）。受けるケースと規則は `main/docs/check.md`「アームが受けるケース」。
 - なくした書き方は、新しい書き方をメッセージで示して SYN_REQ3 にする: `default => …`（`default` のアーム。受けるケースを名前で並べるか、最後のアームを `else => …` と書く）、`A | B => …`（ケースの後ろの `|`。区切りは `,`: `A, B => …`）。
-- アームの本体（`ArmBody`）は三つのどれか一つ。文法で閉じる。
+- アームの本体（`ArmBody`）は四つのどれか一つ。文法で閉じる。
 
   | 本体 | 例 | 意味 |
   |---|---|---|
   | `Call` | `Registered => issueSession(user, in.body.password);` | 呼び出し一つ |
   | `Atom` | `LoggedIn => session;`、`None => none;`、`Standard => 1;` | 値そのもの。`none` もここに入る |
   | `Throw` | `Absent => throw type.Unauthorized;`、`Exceeded => throw rate.LimitExceeded(wait);` | その例外を投げる。引数は、例外の宣言の引数に、位置で渡す値。引数のない例外には括弧を書かない（`throw X()` は構文エラー）。書ける例外と引数の規則は `main/docs/check.md`「throw」 |
+  | `ArmBlock` | `Delivery => { val zone = zoneOf(order.address); return feeFor(zone); };`、`Missing => { note(order); throw NotFound; };` | 文の並び（決定 MAIN_ADR336）。中には、どの文も書ける。値を返す `match` のアームなら、最後の文の `return 式;` の式が、アームの値（`main/docs/check.md`「値を返すアーム」） |
+
+- アームの本体に、ブロックで囲まずに、`match`、`for`、`disjoint`、`try` は、書けない（文法で閉じる）。入れ子の `match` は、`A => { match (…) { … } };` と書く。
+- `=>` の次が `{` なら、レコードリテラル（`Atom`）か `ArmBlock` で、その次の字句で分かれる: `}`（`{ }`）か、名前（予約語も）の後ろが `:`、`,`、`}` なら、レコードリテラル（`Packed => { shipment: shipment, parcel: packed };`、`A => { id };`）。ほかは `ArmBlock`。文は、名前と `:` で始まらず、名前一つだけの文もないので、読み分けは、一つに決まる。何もしないアームは、空のブロックではなく、`none` と書く（`{ }` は、空のレコードリテラル）。
 
 - `Path` の直後が `(` なら `Call`、そうでなければ `Atom`。
-- `throw` を書けるのは、アームの本体と、`catch` のブロックの最後の文（`CatchBlock`）だけ。ほかの文の位置や、`return` の式には書けない。`throw e` の `e` は、囲んでいる `catch` が受けた例外の名前（引数は、書けない）。
+- `throw` を書けるのは、アームの本体と、`catch` のブロックとアームのブロックの最後の文（`CatchBlock`、`ArmBlock`）だけ。ほかの文の位置や、`return` の式には書けない。`throw e` の `e` は、囲んでいる `catch` が受けた例外の名前（引数は、書けない）。
 - `match` の頭は、全体を、丸括弧で囲む（`for` と同じ並び: キーワード、丸括弧に入った頭、ブロック）。`val warranty = match (…) { … }` の、`}` の後ろの `;` は、省ける（`End`）。
 
 この節の細部は、決定 MAIN_ADR211 が決めた。
@@ -757,7 +761,7 @@ DocComment の中身 = { 本文の行 } { タグの行 } ;
 | 行の遷移のケースは、分類の名前から書く（`Stage.Accepted`）。ケースの名前だけの形（`as Accepted`）にしない | 絞り込んだ型の `Order on Stage.Accepted` と同じ綴りにする。行の型には分類がいくつもありうるので、ケースの名前だけでは、どの分類の話かが読めない |
 | 行の遷移で、後のケースを約束しないことは、`as else` と書く。`any` は、書かない | 後ろは、受け取るものではなく、決まっていない残りなので、残りを言う語（`as else`、`else => …`）にする。`any` を書けると、「どのケースにもなる」と読める。前が「どのケースでも」は、行の引数を絞り込まないことで言う |
 | ケースの `as none` は、「値がない」を言う（決定 MAIN_ADR54） | 「値がない」を言う語は、配線の値の `none` で、もうある。`null` を足さない。`as else`（残り）は、残りがたまたま「値がない」ときにも書けるが、「ない」ことを名指しする語ではない |
-| `throw` を書けるのは、アームの本体と、`catch` のブロックの最後だけ | 「この場合は失敗」を書くためのもの。本体のどこにでも書ける文にすると、下の行が評価されない配線を書ける |
+| `throw` を書けるのは、アームの本体と、`catch` のブロックとアームのブロックの最後だけ | 「この場合は失敗」を書くためのもの。本体のどこにでも書ける文にすると、下の行が評価されない配線を書ける |
 | `throw` は、例外の引数に値を渡せる（`throw E(a, b)`）。値は `Atom` | 値を運ぶ例外も、配線から投げられるようにする（以前は、値を運ぶ例外を投げられるのは葉の op だけだった）。引数は呼び出しと同じ形（位置で渡す `Atom`）にして、書ける値を位置ごとに分けない |
 | アームの本体の値は `Atom` のすべて（名前、リテラル、`none`、レコードリテラル） | 呼び出しの引数と同じ集合にして、位置ごとに書ける値を分けない |
 | `match` の分類の名前は修飾できる | 分類はどの名前空間からも使える（決定 MAIN_ADR311） |

@@ -21,7 +21,7 @@ TypeScript 風の記法で書く。`?` は省略可（JSON での扱いは「JSO
 
 ```ts
 interface Program {
-  version: "0.32";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
+  version: "0.33";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
   namespaces: Namespace[];        // グローバルは name "" の Namespace として先頭に置く
   binds: Bind[];
 }
@@ -353,7 +353,7 @@ type Statement =
                                   // 繰り返し（main/docs/check.md「繰り返し」）。var は変数の名前、varType はその型（並びの要素の型）、of は並び。
                                   // disjoint は、前に `disjoint` を書いたか（回どうしが、互いに触れない）
   | { kind: "try"; body: Statement[]; catch: Catch; span: Span }  // 例外を受ける文（main/docs/check.md「例外を受ける」）。body は try のブロック
-  | { kind: "throw"; throw: Throw; span: Span };                  // catch のブロックの、最後の文の `throw`
+  | { kind: "throw"; throw: Throw; span: Span };                  // catch のブロックと、アームのブロックの、最後の文の `throw`
 
 interface Catch {
   name: string;                   // 受けた例外の名前（`catch (e)` の e）
@@ -445,7 +445,12 @@ interface MatchArm {
   body: { kind: "call"; call: Call }
       | { kind: "atom"; atom: Atom }                // 値（main/docs/grammar.md「配線」の ArmBody の Atom）。none はここに入れず、下の none にする
       | { kind: "none" }
-      | Throw;                                      // `throw E`、`throw E(値, …)`、`throw e`（上の Throw）
+      | Throw                                       // `throw E`、`throw E(値, …)`、`throw e`（上の Throw）
+      | { kind: "block"; statements: Statement[]; value?: Expr; never: boolean };
+                                                    // アームのブロック（main/docs/grammar.md「配線」の ArmBlock。決定 MAIN_ADR336、LANG_ADR112）。
+                                                    // statements は、ブロックの文。値を返す match のアームの、最後の `return 式;` は、ここに入れず、
+                                                    // その式を value に入れる（main/docs/check.md「値を返すアーム」）。value を持つのは、そのときだけ。
+                                                    // never は、ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch.never と同じ）
   narrowed: Narrowing[];          // このアームの中で、外と型が違う対象（main/docs/types.md「アームの中の対象の型」）。なければ []
   arm?: ArmRef;                   // 受ける側の型が union の位置の match（main/docs/types.md「match の型」の 8。決定 MAIN_ADR335）で、本体の値を入れた
                                   // union のアーム。そのときの match を持つ文（val、assign、collect、return）は、arm を持たない
@@ -563,7 +568,7 @@ interface Bind {
 
 ```ts
 interface View {
-  version: "0.32"; 
+  version: "0.33"; 
   viewer: string;                 // 見る側の名前空間の FQN
   config: NamespaceConfig;        // この View の単位での viewer の設定
   files: string[];                // この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル
@@ -653,7 +658,7 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 
 ```ts
 interface Spec {                  // 出力に依らない部分。要求に、一度だけ
-  version: "0.32";                 // View.version
+  version: "0.33";                 // View.version
   namespaces: Record<string, NamespaceConfig[]>;   // View.namespaces
   program: Program;               // 全体そのまま。合成した model（ViewedSignature.params）は、含まない
 }
@@ -682,7 +687,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.32"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 MAIN_ADR45）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.33"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 MAIN_ADR45）は、0.6 の中にある。
 
 **版が覆うもの**（決定 LANG_ADR67）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
@@ -692,6 +697,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
+| 0.33 | `MatchArm.body` に、アームのブロック（`kind: "block"`）を足した（決定 MAIN_ADR336、LANG_ADR112）。ブロックの文は、ほかのブロックと同じ `Statement[]` で、`disjoint` のアームの中に、`try` の文が現れうる。足すだけの変更（ほかの構造と、やり取りの形は、0.32 と同じ） |
 | 0.32 | 宣言に `Ambient`（`kind: "ambient"`）を足した。`Exception` に、省ける `shape` と `body` を足した。`Atom` に、`list`、`coalesce`、`ambient`、`caught` を足した。`MatchArm` に、省ける `arm` を足した（決定 MAIN_ADR178、MAIN_ADR328〜MAIN_ADR333、MAIN_ADR335）。列挙のアームの値は、`literal` で渡すので、形は増えない |
 | 0.31 | やり取りの形: 応答の warning（`emit`、`read`、`import` の応答の `warnings` の要素）に、省ける `code` を足した。あれば、hozoc は、それを、warning の診断のコードにする（`warning[GOSQL_REQ22]`。なければ `PLG_REQ4`。`plugins/language/docs/plugin-protocol.md`「emit」、決定 LANG_ADR110）。足すだけの変更（IR の構造は、0.30 と同じ） |
 | 0.30 | `CaseSet`（`TransitionTarget` の `from` / `to`）を、印 `kind` で見分ける形にした: `"any"` は `{ "kind": "any" }` に、ケース名の列 `["A", "B"]` は `{ "kind": "cases", "cases": ["A", "B"] }` に。IR の union は、これで、すべて、印 `kind` を持つオブジェクトで見分ける（「JSON」、決定 LANG_ADR104）。壊す変更 |

@@ -1,0 +1,10 @@
+# 入れ子の点数の上限を 1 にする（main/docs/config.md「形」の max_nesting）
+
+[hozo]
+plugin_dirs = ["plugins"]
+max_nesting = 1
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"

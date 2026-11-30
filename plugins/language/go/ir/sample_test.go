@@ -498,8 +498,10 @@ func sampleProgram() *Program {
 									Classify: "server.IsAdmin",
 									Arms: []MatchArm{
 										{Cases: []string{"IsAdmin"}, Body: CallExpr{Call: Call{Callee: OpCallee{Op: "server.notify"}, Args: []CallArg{{Param: "in", Value: NameAtom{Path: []string{"user"}, Span: span(f, 55, 30, 55, 34)}}}, Span: span(f, 55, 16, 55, 35)}}, Span: span(f, 55, 5, 55, 36)},
-										// else のアーム: cases は、それが受けるケース（plugins/language/docs/ir.md「配線」）
-										{Cases: []string{"NotAdmin"}, Else: true, Body: NoneBody{}, Span: span(f, 56, 5, 56, 17)},
+										// else のアーム: cases は、それが受けるケース（plugins/language/docs/ir.md「配線」）。本体は、アームのブロック（決定 LANG_ADR112）
+										{Cases: []string{"NotAdmin"}, Else: true, Body: BlockBody{Statements: []Statement{
+											CallStmt{Call: Call{Callee: OpCallee{Op: "server.notify"}, Span: span(f, 56, 15, 56, 30)}, Span: span(f, 56, 15, 56, 31)},
+										}}, Span: span(f, 56, 5, 56, 34)},
 									},
 									Span: span(f, 54, 3, 57, 4),
 								},

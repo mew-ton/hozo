@@ -58,7 +58,7 @@ func TestLoadExample(t *testing.T) {
 	if cfg.Root != filepath.Dir(p) || cfg.Path != p {
 		t.Errorf("Root=%q Path=%q", cfg.Root, cfg.Path)
 	}
-	wantHozo := HozoTable{Sources: []string{"**/*.hozo"}, PluginDirs: []string{"plugins"}, Vocabularies: []string{}, MaxBindings: 5}
+	wantHozo := HozoTable{Sources: []string{"**/*.hozo"}, PluginDirs: []string{"plugins"}, Vocabularies: []string{}, MaxBindings: 5, MaxNesting: 3}
 	if !reflect.DeepEqual(cfg.Hozo, wantHozo) {
 		t.Errorf("Hozo = %+v, want %+v", cfg.Hozo, wantHozo)
 	}
@@ -194,6 +194,8 @@ func TestDiagnostics(t *testing.T) {
 		{"plugin_dirs wrong type", "[hozo]\nplugin_dirs = [1]\n", []string{"CFG_REQ3"}, 0},
 		{"max_bindings wrong type", "[hozo]\nmax_bindings = \"5\"\n", []string{"CFG_REQ3"}, 0},
 		{"max_bindings negative", "[hozo]\nmax_bindings = -1\n", []string{"CFG_REQ3"}, 0},
+		{"max_nesting wrong type", "[hozo]\nmax_nesting = \"3\"\n", []string{"CFG_REQ3"}, 0},
+		{"max_nesting negative", "[hozo]\nmax_nesting = -1\n", []string{"CFG_REQ3"}, 0},
 		{"hozo not a table", "hozo = 1\n", []string{"CFG_REQ3"}, 0},
 		// CFG_REQ5: 必須のキーがない、または空
 		{"no namespace", "[[emit]]\ntranspilers = [\"t\"]\nout = \"x\"\n", []string{"CFG_REQ5"}, 0},

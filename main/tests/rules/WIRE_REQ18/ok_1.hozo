@@ -1,0 +1,25 @@
+// WIRE_REQ18（main/docs/check.md「入れ子の深さ」。warning）: 点数が、既定の上限 3 以下なら、出ない。
+// for の中の try（1 + 2 = 3 点）。catch (e by 分類) のアームは、try の点に含める。アームのブロック一つの match は 2 点
+namespace a {
+  model M { id: string; }
+  exception Failed;
+  classify Fail of any exception { Any: any exception as Failed; }
+  classify C of M { A; B; }
+  fn send(m: M): throws Failed;
+  fn note(m: M);
+  fn f(ms: M[]) {
+    for (val m of ms) {
+      try {
+        send(m);
+      } catch (e by Fail) {
+        Any => { note(m); throw e; };
+      }
+    }
+  }
+  fn g(m: M) {
+    match (m by C) {
+      A => { note(m); note(m); };
+      B => note(m);
+    }
+  }
+}

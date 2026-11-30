@@ -1719,7 +1719,48 @@ func TestMatch(t *testing.T) {
 	}
 }
 
-// アームの本体（main/docs/grammar.md「配線」の ArmBody = Call | Atom | Throw）と、修飾した分類の名前。
+// アームのブロック（main/docs/grammar.md「配線」の ArmBlock）と、レコードリテラルの読み分け: "{" の次が "}" か、名前（予約語も）の
+// 後ろが ":"、","、"}" ならレコードリテラル。ほかはブロックで、最後にだけ throw の文を書ける。
+func TestMatchArmBlock(t *testing.T) {
+	o := firstDecl[*ast.OpDecl](t, `fn a(m: M): M {
+  return match (m by K) {
+    A => { val y = f(m); return y; };
+    B => { g(m); throw Missing; };
+    C => { };
+    D => { id };
+    E => { id, name };
+    F => { op: 1 };
+    G => { match (m by K) { A => g(m); }; return m; };
+  };
+}`)
+	m := o.Body.Stmts[0].(*ast.ReturnStmt).Value.(*ast.Match)
+	blockLen := func(i int) int {
+		b, ok := m.Arms[i].Body.(*ast.ArmBlock)
+		if !ok {
+			t.Fatalf("Arm %d body = %T, want *ast.ArmBlock", i, m.Arms[i].Body)
+		}
+		return len(b.Block.Stmts)
+	}
+	if n := blockLen(0); n != 2 {
+		t.Errorf("Arm 0 stmts = %d", n)
+	}
+	if n := blockLen(1); n != 2 {
+		t.Errorf("Arm 1 stmts = %d", n)
+	}
+	if _, ok := m.Arms[1].Body.(*ast.ArmBlock).Block.Stmts[1].(*ast.ThrowStmt); !ok {
+		t.Errorf("Arm 1 last = %T, want *ast.ThrowStmt", m.Arms[1].Body.(*ast.ArmBlock).Block.Stmts[1])
+	}
+	for _, i := range []int{2, 3, 4, 5} {
+		if _, ok := m.Arms[i].Body.(*ast.RecordLit); !ok {
+			t.Errorf("Arm %d body = %T, want *ast.RecordLit", i, m.Arms[i].Body)
+		}
+	}
+	if n := blockLen(6); n != 2 {
+		t.Errorf("Arm 6 stmts = %d", n)
+	}
+}
+
+// アームの本体（main/docs/grammar.md「配線」の ArmBody = Call | Atom | Throw | ArmBlock）と、修飾した分類の名前。
 func TestMatchArmBody(t *testing.T) {
 	o := firstDecl[*ast.OpDecl](t, `fn a(user: User?): Session {
   return match (user by store.Registration) {
@@ -1883,15 +1924,17 @@ func TestBlockReject(t *testing.T) {
 		{"nested call", "fn a() { val x = f(g()); }", "呼び出しの引数に呼び出しは書けない"},
 		{"match without arms", "fn a() { match (x by K) { }; }", "match にはアームが一つ以上要る"},
 		{"call without semicolon", "fn a() { f() g(); }", "「;」が必要"},
-		{"arm body match", "fn a() { match (x by K) { A => match (y by L) { B => none; }; }; }", "アームの本体に match は書けない"},
-		{"arm body missing", "fn a() { match (x by K) { A => ; }; }", "アームの本体（呼び出しか値か throw）"},
+		{"arm body match", "fn a() { match (x by K) { A => match (y by L) { B => none; }; }; }", "アームの本体に、ブロックで囲まずに match は書けない"},
+		{"arm body for", "fn a() { match (x by K) { A => for (val i of xs) { f(i); }; }; }", "アームの本体に、ブロックで囲まずに for は書けない"},
+		{"arm body missing", "fn a() { match (x by K) { A => ; }; }", "アームの本体（呼び出しか値か throw かブロック）"},
+		{"arm block throw not last", "fn a() { match (x by K) { A => { throw X; f(); }; }; }", "throw の文は、アームのブロックの最後にだけ書ける"},
 		{"arm throw without name", "fn a() { match (x by K) { A => throw; }; }", "名前が必要"},
 		{"arm throw empty parens", "fn a() { match (x by K) { A => throw f(); }; }", "引数のない例外は括弧を書かない（throw f と書く"},
 		{"arm throw call in args", "fn a() { match (x by K) { A => throw f(g()); }; }", "呼び出しの引数に呼び出しは書けない"},
 		{"arm throw value", "fn a() { match (x by K) { A => throw 5; }; }", "名前が必要"},
-		{"throw statement", "fn a() { throw X; }", "throw を書けるのは、match のアームの本体と、catch のブロックの最後の文だけ"},
-		{"return throw", "fn a(): T { return throw X; }", "throw を書けるのは、match のアームの本体と、catch のブロックの最後の文だけ"},
-		{"const throw", "fn a() { val x = throw X; }", "throw を書けるのは、match のアームの本体と、catch のブロックの最後の文だけ"},
+		{"throw statement", "fn a() { throw X; }", "throw を書けるのは、match のアームの本体と、catch のブロックとアームのブロックの最後の文だけ"},
+		{"return throw", "fn a(): T { return throw X; }", "throw を書けるのは、match のアームの本体と、catch のブロックとアームのブロックの最後の文だけ"},
+		{"const throw", "fn a() { val x = throw X; }", "throw を書けるのは、match のアームの本体と、catch のブロックとアームのブロックの最後の文だけ"},
 		{"arm without arrow", "fn a() { match (x by K) { A f(); }; }", "「=>」が必要"},
 		{"if", "fn a() { if (x) { } }", "「;」が必要だが「{」がある"},
 		{"literal statement", "fn a() { 5; }", "文（val / 値を入れる / 集める / return / 呼び出し / match / disjoint / for / try）が必要"},
@@ -2128,7 +2171,7 @@ func TestReservedWordReject(t *testing.T) {
 		{"reads as param", "fn f(reads: string);", "reads は予約語で、識別子には使えない"},
 		{"as as const", "fn f() { val as = g(); }", "as は予約語で、識別子には使えない"},
 		{"keyword as type name", "model A { x: a.match; }", "match は予約語で、名前には使えない"},
-		{"throw as callee", "fn f() { throw(); }", "throw を書けるのは、match のアームの本体と、catch のブロックの最後の文だけ"},
+		{"throw as callee", "fn f() { throw(); }", "throw を書けるのは、match のアームの本体と、catch のブロックとアームのブロックの最後の文だけ"},
 		{"external on reserved field", "model A { @external decorator: string; }", "@external はデコレータの宣言の直前にだけ書ける"},
 		{"member not a field", "model A { fn f(); }", "「:」が必要だが識別子 fがある"},
 	}

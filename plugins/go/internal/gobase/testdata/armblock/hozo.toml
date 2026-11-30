@@ -1,0 +1,13 @@
+[options.go]
+module = "example.com/app"
+
+# plugins/go の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」の
+# ブロックの行と、disjoint のアームの中の try。入れ子の match と、disjoint の中の try（どちらも 4 点。main/docs/check.md「入れ子の深さ」）を
+# 書くので、上限を 4 にする
+[hozo]
+max_nesting = 4
+
+[[emit]]
+namespace   = "app"
+transpilers = ["go"]
+out         = "gen/app"

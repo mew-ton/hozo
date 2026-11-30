@@ -1,0 +1,108 @@
+// plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」の、ブロックの行を、一か所ずつ使う（決定 MAIN_ADR336）。
+// 各 op の上のコメントが、その op が確かめる形。op はどれも export（出力は一つのパッケージ）。
+
+/** アームのブロックを持つ配線 */
+namespace app {
+  /** 注文 */
+  model Order {
+    /** 識別子 */
+    id: string;
+    /** 届け先の地域。ないなら、店で受け取る */
+    zone: string?;
+  }
+
+  /** 見つからない */
+  exception Missing;
+  /** 送れなかった */
+  exception Failed;
+
+  /** 受け取り方 */
+  classify Shipping of Order {
+    Pickup: Order as Order;
+    Delivery: Order as Order;
+  }
+  /** 地域の遠さ */
+  classify Distance of Order {
+    Near: Order as Order;
+    Far: Order as Order;
+    Unknown: Order as Order;
+  }
+
+  export fn zoneOf(order: Order): string;
+  export fn feeFor(zone: string): int;
+  export fn surcharge(zone: string): int;
+  export fn note(text: string);
+  export fn send(order: Order): throws Failed;
+
+  // return match のブロック: 文の後に、return の式（呼び出し）。最後が throw のブロック
+  export fn fee(order: Order): int {
+    return match (order by Distance) {
+      Near => 0;
+      Far => {
+        val zone = zoneOf(order);
+        note(zone);
+        return feeFor(zone);
+      };
+      Unknown => {
+        note(order.id);
+        throw Missing;
+      };
+    };
+  }
+
+  // val x = match のブロック: return の式（val の名前と、none）を、x に入れる
+  export fn label(order: Order): string? {
+    val text = match (order by Shipping) {
+      Pickup => none;
+      Delivery => {
+        val zone = zoneOf(order);
+        return zone;
+      };
+    };
+    return text;
+  }
+
+  // 文の match のブロック: どのアームも、外の val に入れる
+  export fn total(order: Order): int {
+    val sum;
+    match (order by Shipping) {
+      Pickup => {
+        sum = feeFor("store");
+      };
+      Delivery => {
+        val zone = zoneOf(order);
+        note(zone);
+        sum = surcharge(zone);
+      };
+    }
+    return sum;
+  }
+
+  // ブロックの中の、値を返す match（return match）
+  export fn nested(order: Order): int {
+    return match (order by Shipping) {
+      Pickup => 0;
+      Delivery => {
+        val zone = zoneOf(order);
+        return match (order by Distance) {
+          Near => feeFor(zone);
+          else => surcharge(zone);
+        };
+      };
+    };
+  }
+
+  // disjoint のアームの中の try: 受けて、記録する
+  export fn notify(order: Order) {
+    disjoint {
+      note(order.id);
+      {
+        try {
+          send(order);
+        } catch (e) {
+          note("failed");
+        }
+      }
+    }
+  }
+}

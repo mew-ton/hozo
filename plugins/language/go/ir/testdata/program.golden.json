@@ -1,5 +1,5 @@
 {
-  "version": "0.32",
+  "version": "0.33",
   "namespaces": [
     {
       "name": "",
@@ -2906,7 +2906,43 @@
                       ],
                       "else": true,
                       "body": {
-                        "kind": "none"
+                        "kind": "block",
+                        "statements": [
+                          {
+                            "kind": "call",
+                            "call": {
+                              "callee": {
+                                "kind": "op",
+                                "op": "server.notify"
+                              },
+                              "args": [],
+                              "bound": [],
+                              "span": {
+                                "file": "server.hozo",
+                                "start": {
+                                  "line": 56,
+                                  "col": 15
+                                },
+                                "end": {
+                                  "line": 56,
+                                  "col": 30
+                                }
+                              }
+                            },
+                            "span": {
+                              "file": "server.hozo",
+                              "start": {
+                                "line": 56,
+                                "col": 15
+                              },
+                              "end": {
+                                "line": 56,
+                                "col": 31
+                              }
+                            }
+                          }
+                        ],
+                        "never": false
                       },
                       "narrowed": [],
                       "span": {
@@ -2917,7 +2953,7 @@
                         },
                         "end": {
                           "line": 56,
-                          "col": 17
+                          "col": 34
                         }
                       }
                     }

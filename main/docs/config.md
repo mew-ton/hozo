@@ -19,6 +19,7 @@ sources      = ["**/*.hozo"]        # ルートからの glob。既定はこの�
 plugin_dirs  = ["plugins"]          # プラグインを探すディレクトリ（plugins/language/docs/plugin-protocol.md「探索」）。ルートからの相対パス。既定は []
 vocabularies = ["acme"]             # 語彙を読むプラグインの名前（`main/docs/vocab.md`「読み込み」）。既定は []
 max_bindings = 5                    # WIRE_REQ6 の閾値（main/docs/check.md「配線」）。既定はそこに書いた値
+max_nesting  = 3                    # WIRE_REQ18 の閾値: 本体の入れ子の点数の上限（main/docs/check.md「入れ子の深さ」）。既定は WIRE_REQ18 に書いた値
 
 [options.go]                        # トランスパイラ go への、プロジェクト全体のオプション（「オプション」）
 module = "example.com/shop-server"

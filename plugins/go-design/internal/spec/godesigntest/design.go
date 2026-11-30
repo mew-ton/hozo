@@ -138,7 +138,7 @@ type Requirements interface {
 	// GODESIGN_REQ8 は、要求 hozo.godesign.Requirement.GODESIGN_REQ8: フローの op の配線が呼ぶのは、操作の op（`@prd.usecase.of` の付いた op）だけ。
 	//
 	// 配線の呼び出し（`Call.callee`）の先に、`@prd.usecase.of` のない op（同じ名前空間のものも、別のフローも）、`read`、効果（直に呼ぶ
-	// 組み込みの効果を含む）がある仕様は、断る。`match` のアームの本体の呼び出しと、`for`、`disjoint` の中の呼び出しも、見る。
+	// 組み込みの効果を含む）がある仕様は、断る。`match` のアームの本体の呼び出し（アームのブロックの中の呼び出しも）と、`for`、`disjoint`、`try` の中の呼び出しも、見る。
 	//
 	// - `@prd.usecase.of` の引数（担い手）は、見ない。引数のない `@prd.usecase.of()` も、操作の op の印として数える。
 	// - フローと、操作の op の役の持ち主は `ide/docs/ide-chain.md`「業務フロー図」。

@@ -1,0 +1,19 @@
+// WIRE_REQ10（main/docs/check.md「値の入れ物」の「代入が済んでいるか」）: match の一部のアームだけが入れた val は、抜けた後、読めない。
+// 返らないアームは、数えない
+namespace a {
+  model M { id: string; }
+  exception Missing;
+  classify C of M { A; B; D; }
+  fn one(m: M): M;
+  fn use(m: M);
+  fn f(m: M) {
+    val x, y;
+    match (m by C) {
+      A => { x = one(m); y = one(m); };
+      B => { y = one(m); };
+      D => { use(m); throw Missing; };
+    }
+    use(y);
+    use(x);                            // ERROR: WIRE_REQ10
+  }
+}

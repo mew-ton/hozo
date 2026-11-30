@@ -100,6 +100,12 @@ func proceedTail(stmts []ir.Statement) (call, next ir.Span, ok bool) {
 			}
 			call = s.Span
 		default:
+			// match のアームのブロックの中に、後ろの文があれば、それ
+			for _, b := range ir.StatementArmBlocks(st) {
+				if call, next, ok = proceedTail(b.Body.Statements); ok {
+					return call, next, true
+				}
+			}
 			found = proceeds(st)
 			_, call, _ = stmtExpr(st)
 		}
@@ -125,8 +131,15 @@ func proceeds(st ir.Statement) bool {
 		return e.Call.IsProceed()
 	case ir.MatchExpr:
 		for _, arm := range e.Match.Arms {
-			if c, isCall := arm.Body.(ir.CallExpr); isCall && c.Call.IsProceed() {
-				return true
+			switch b := arm.Body.(type) {
+			case ir.CallExpr:
+				if b.Call.IsProceed() {
+					return true
+				}
+			case ir.BlockBody:
+				if hasProceed(b.Statements) {
+					return true
+				}
 			}
 		}
 	}
