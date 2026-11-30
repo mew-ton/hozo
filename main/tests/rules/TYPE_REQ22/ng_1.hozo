@@ -1,0 +1,9 @@
+// TYPE_REQ22（main/docs/types.md「??」）: a ?? b の a は省略可能な型で、b は、その型か省略可能な型に渡せる
+namespace a {
+  fn use(text: string);
+  fn count(size: int);
+  fn f(text: string, size: int?) {
+    use(text ?? "x");                  // ERROR: TYPE_REQ22
+    count(size ?? "x");                // ERROR: TYPE_REQ22
+  }
+}

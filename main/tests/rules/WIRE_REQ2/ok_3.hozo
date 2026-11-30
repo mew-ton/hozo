@@ -1,0 +1,20 @@
+// WIRE_REQ2（main/docs/check.md「配線」）: 値のある呼び出しと match を、val に受けずに、文として書ける。値は、捨てる（決定 MAIN_ADR179、MAIN_ADR334）
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  read fn byId(id: string): M? reads rows;
+  fn value(): M;
+  fn f(): void {
+    value();
+  }
+  classify C of M { A; B; }
+  fn i(m: M): void {
+    match (m by C) { A => value(); B => value(); };
+  }
+  fn h(m: M): void {
+    match (m by C) { A => m; B => none; };
+  }
+  fn r(m: M): void {
+    byId(m.id);
+  }
+}

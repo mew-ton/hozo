@@ -62,6 +62,9 @@ type sampleProject struct {
 	files map[string][]string
 	// owner は、期待する出力のファイル → それを出すトランスパイラの名前（files の逆）。
 	owner map[string]string
+	// handwritten は sample.json の "handwritten": 単位の out の下に、人が書いて置くファイル（サンプルのルートからの相対パス）。
+	// どのトランスパイラの出力でもなく、記録にも載らない（tests/samples/README.md「sample.json」）。
+	handwritten map[string]bool
 	// tests は sample.json の tests（サブテスト tests の missing の入力）。期待する出力に、テストの対応表があるサンプルだけが持つ。
 	tests *sampleTests
 
@@ -153,7 +156,8 @@ func loadSample(t *testing.T, name string) *sampleProject {
 		Transpilers map[string]struct {
 			Files []string `json:"files"`
 		} `json:"transpilers"`
-		Tests *sampleTests `json:"tests"`
+		Handwritten []string     `json:"handwritten"`
+		Tests       *sampleTests `json:"tests"`
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields() // ほかのキー（これまでの pending、select）は書けない
@@ -178,6 +182,16 @@ func loadSample(t *testing.T, name string) *sampleProject {
 			}
 			s.owner[f] = name
 		}
+	}
+	s.handwritten = map[string]bool{}
+	for _, f := range m.Handwritten {
+		if s.owner[f] != "" {
+			t.Errorf("%s: %s は、handwritten と、%s のファイルの両方になっている", sampleManifestFile, f, s.owner[f])
+		}
+		if _, err := os.Stat(filepath.Join(s.dir, filepath.FromSlash(f))); err != nil {
+			t.Errorf("%s: handwritten の %s がない", sampleManifestFile, f)
+		}
+		s.handwritten[f] = true
 	}
 	// tests は、期待する出力に、テストの対応表があるサンプルだけが、書く
 	s.tests = m.Tests
@@ -438,7 +452,7 @@ func (s *sampleProject) expected(t *testing.T) map[string][]byte {
 }
 
 // copyInputs は、サンプルの入力を root に写す: hozo.toml、.hozo、go.mod、go.sum と、サンプルの中のプラグイン（hozo.toml の
-// plugin_dirs の下のすべて）。期待する出力（単位の out の下）と、人が書いたコードは写さない。
+// plugin_dirs の下のすべて）。期待する出力（単位の out の下）と、人が書いたコードは写さない。ただし、出力先に人が書いて置くファイル（sample.json の handwritten）は、出力のコードがコンパイルできるように写す。
 // go.mod は、生成したコードを、go の道具で確かめるのに要る（import パスは、hozo.toml の [options.go] の module から決まる:
 // plugins/go/spec/go.hozo の Requirement.GO_REQ2（配置）の「パッケージと import パス」）。その replace は
 // リポジトリへの相対パスなので、絶対パスに書き換える（root で、生成したコードを、go の道具で確かめられるように）。
@@ -471,13 +485,16 @@ func (s *sampleProject) copyInputs(t *testing.T, root string) {
 		}
 		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if under(rel, outs) {
+			if under(rel, outs) && !s.holdsHandwritten(rel) {
 				return filepath.SkipDir
 			}
 			return nil
 		}
+		if under(rel, outs) && !s.handwritten[rel] {
+			return nil // 期待する出力は、写さない。人が書いて置くファイルは、出力のコードのために写す
+		}
 		name := d.Name()
-		isInput := name == hozotest.ConfigFile || name == "go.mod" || name == "go.sum" || strings.HasSuffix(name, ".hozo")
+		isInput := name == hozotest.ConfigFile || name == "go.mod" || name == "go.sum" || strings.HasSuffix(name, ".hozo") || s.handwritten[rel]
 		if !isInput && !under(rel, pluginDirs) {
 			return nil
 		}
@@ -504,6 +521,16 @@ func (s *sampleProject) copyInputs(t *testing.T, root string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// holdsHandwritten は、ディレクトリ dir（サンプルのルートからの相対パス）の下に、人が書いて置くファイルがあるか。
+func (s *sampleProject) holdsHandwritten(dir string) bool {
+	for f := range s.handwritten {
+		if pathUnder(f, dir) {
+			return true
+		}
+	}
+	return false
 }
 
 // copySpecs は、サンプルのすべての .hozo（サンプルの中のプラグインの語彙を含む）を、同じ相対パスで root に写す。
@@ -671,8 +698,8 @@ func (s *sampleProject) testCheck(t *testing.T) {
 //
 //   - 単位に書いたトランスパイラは、どれも sample.json にあり、sample.json のトランスパイラは、どれかの単位が使っている。
 //   - sample.json のファイルは、どれもあり、どれかの単位の out の下にある。
-//   - 単位の out の下のファイルは、記録を除いて、どれも sample.json のどれかのトランスパイラのファイル
-//     （hozoc 本体はコードを出力しない。出どころのないファイルを置かせない）。
+//   - 単位の out の下のファイルは、記録と、人が書いて置くファイル（handwritten）を除いて、どれも sample.json のどれかの
+//     トランスパイラのファイル（hozoc 本体はコードを出力しない。出どころのないファイルを置かせない）。
 //   - 記録は、そのディレクトリの下のファイル（もっと深い記録のあるディレクトリの下のものを除く）のパスを、
 //     辞書順に並べた JSON の配列（main/spec/cli.hozo の write の手順の 6）。記録の下にないファイルはない。
 //
@@ -714,7 +741,7 @@ func (s *sampleProject) testFiles(t *testing.T) {
 		}
 	}
 	for _, p := range sortedKeys(want) {
-		if path.Base(p) == hozotest.OutputsFile {
+		if path.Base(p) == hozotest.OutputsFile || s.handwritten[p] {
 			continue
 		}
 		if s.owner[p] == "" {

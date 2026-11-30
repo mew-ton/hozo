@@ -265,6 +265,34 @@ type Requirements interface {
 	// - 二つのメソッドが返すのは例外の FQN（引数の値は入れない: 決定 GO_ADR62。`Error()` の文言は、ログにそのまま出るので、引数の秘密（トークンなど）を出さない。引数は、値を `errors.As` で取り出して読む）。`var _ runtime.Exception = <型>{}` は、引数があっても、零値のリテラルで書く。
 	// - 例外は**値で**返し、値の型で見分ける（`errors.As(err, &e)` の `e` は `InvalidCredentials`）。生成したコードはポインタで返さない。人が書く葉も、値で返す。
 	// - 配線の `throw E(<値>, …)` は、この構造体のリテラルを作る（Requirement.GO_REQ8（配線の本体）の「match」の「アームの本体」）。
+	// - **形と本体を持つ例外**（`exception NotFound(message: string?): HttpError { … }`。`Exception.shape`。決定 GO_ADR70）は、形の model の Go の型を元にした、定義した型（`type NotFound HttpError`）。型は、形の model のフィールドを、そのまま持つ。二つのメソッドと `var _` の行は、ほかの例外と同じ。その後ろに、本体を訳した、作る関数を出す。
+	//
+	// ```go
+	// // NotFound: 注文が見つからない
+	// type NotFound HttpError
+	//
+	// func (NotFound) Error() string         { return "shop.NotFound" }
+	// func (NotFound) HozoException() string { return "shop.NotFound" }
+	//
+	// var _ runtime.Exception = NotFound{}
+	//
+	// // NewNotFound は、例外 shop.NotFound を作る。
+	//
+	//	func NewNotFound(message *string) NotFound {
+	//		v, _ := newNotFound(message)
+	//		return v
+	//	}
+	//
+	//	func newNotFound(message *string) (NotFound, error) {
+	//		… // 本体を、配線と同じ規則（Requirement.GO_REQ8（配線の本体））で訳したもの。戻り値の型は NotFound
+	//	}
+	//
+	// ```
+	//
+	// - 作る関数の引数は、`Exception.params` の順で、型は、op の引数と同じ（Requirement.GO_REQ6（op の形））。`ctx` は、取らない（本体は、呼び出しを持たない）。内側の関数 `new<例外>` は、配線の訳を、そのまま使うための形で、`error` は、いつも `nil`。
+	// - 配線の `throw E(<値>, …)` は、形と本体を持つ例外なら、`New<例外>(<値>, …)` を返す（値は、引数の型を当てはめる型にして「値」の規則で書く。渡されていない省略可能な引数は `nil`）。人が書く葉も、`New<例外>` で作る。
+	// - 形と本体を持つ例外の型と、作る関数は、例外の型と同じ置き場（型のパッケージ）。入口のパッケージは、型の別名と、作る関数を受ける変数（`var NewNotFound = inner.NewNotFound`）を、再公開する。
+	// - **ambient**（`ambient defaultMessage: string;`。決定 MAIN_ADR331、GO_ADR69）は、基底は、何も出さない。人が、その名前空間の型のパッケージに、ファイル `ambient.go` を置き、Go の名前（Requirement.GO_REQ3（名前）。`DefaultMessage`）の定数か変数を、宣言の型の Go の型で書く。生成したコードは、その名前を直に使う（書き忘れれば、`undefined` のコンパイルエラー）。基底は、`ambient.go` という名前のファイルを、どの置き場にも出さない。
 	//
 	// ### effect
 	//
@@ -639,6 +667,10 @@ type Requirements interface {
 	// | `literal` | 文字列は Go の文字列リテラル（`strconv.Quote`）、整数は 10 進、小数は `strconv.FormatFloat(v, 'g', -1, 64)`（`.` も `e` も含まなければ `.0` を足す）、真偽値は `true` / `false`、`duration` は `time.Duration(<ナノ秒>)` |
 	// | `none` | `nil` |
 	// | `record` | 当てはめる model の構造体リテラル `<型>{<フィールド>: <値>, …}`。並びは model のフィールドの順。書かれていないフィールド（省略可能なフィールドだけ。`main/docs/types.md`「当てはまる」）は書かず、零値のまま。当てはめる型が省略可能なら `&<型>{…}`。インデックスの model に当てはまるのは、空のリテラルだけで、`<型>{}`（空のマップ。省略可能でも、`&` を付けない） |
+	// | `list` | `List.type` のスライスのリテラル `<型>{<値>, …}`。要素は、要素の型を当てはめる型にして、この表で書く（要素が `arm` を持てば「union に入れる」）。空なら `<型>{}`（`nil` ではない）。当てはめる型が省略可能でも、そのまま（スライスは `nil` が「なし」） |
+	// | `coalesce` | 文の前に、`var v<n> <Coalesce.type の Go の型>` を置き、`value` が `nil` でなければ、`v<n>` に、その値（Go の型が `*T` なら `*<式>`）を、`nil` なら `fallback`（`Coalesce.type` か、その `optional` を外した型を当てはめる型にして。`arm` があれば「union に入れる」）を入れる。式は `v<n>` |
+	// | `ambient` | 宣言した名前空間の型のパッケージの、Go の名前（決定 GO_ADR69: `DefaultMessage`）と、パス。人が `ambient.go` に書く。同じパッケージなら修飾しない |
+	// | `caught` | 文の前に、`var v<n> <フィールドの Go の型>` と、受けた例外の型の switch を置く: `Caught.exceptions` の例外ごとに `case <例外の型>: v<n> = x.<フィールド>…`（パスの残りは、`name` のパスと同じ）。式は `v<n>` |
 	//
 	// - **絞り込まれた対象**（`match` のアームの中の、対象と同じ `Atom`。`main/docs/types.md`「アームの中の対象の型」）は、「match」の「絞り込んだ値」の式に置き換えてから、上の表を当てる。
 	// - **型をそろえる**: 値の型が、当てはめる型と Go で違うとき（`main/docs/types.md`「互換」の規則で渡せる組）は、次のように包む。
@@ -653,6 +685,7 @@ type Requirements interface {
 	// | `array` で、要素の型をそろえる必要があるもの | 同じ長さのスライスを作り、要素ごとにそろえて写すループを、その文の前に置く。値が `nil` なら `nil` のまま |
 	// | `case(…)` → `of`、`case` どうし | そのまま（Go では同じ型） |
 	//
+	// - **受ける側の型が union の `match`**（`MatchArm.arm` を持つアーム。`main/docs/types.md`「match の型」の 8）: アームの本体の値を、そのアームの `arm` で、下の「union に入れる」の規則で入れる。`match` を持つ文（`val`、値を入れる文、集める文、`return`）は、`arm` を持たないので、入れ直さない。
 	// - **union に入れる**: 値を置く位置が、`arm` を持つとき（`plugins/language/docs/ir.md`「配線」の `ArmRef`。`main/docs/types.md`「union に入れる」）、当てはめる型は、位置の型（union）ではなく、**そのアームの型**。上の規則で、アームの型の式を作ってから、アームの Go の型（Requirement.GO_REQ4（型）の「union」）に合わせる。どのアームかは、`arm` を読むだけで、型から、選び直さない。リテラルの型のアームは、`<Union><アーム名>{}`（値を持たない、包む型。アームの型の式は、書かない: 値は、型で決まっている）。そのアームに入れる式が、呼び出しか `match` なら、受けた `v<n>` を使わないので、`_ = v<n>` を置く。
 	// - **リテラルの型のフィールド**（Requirement.GO_REQ4（型）の「model」）: フィールドを読む式（`x.kind`）は、そのリテラルの式（`"core"`。上の、リテラルの規則で、当てはめる型に合わせる）。レコードリテラルが、そのフィールドに書いた値は、Go の構造体のリテラルに、書かない（項目が、ない。値が合うことは、検査が確かめている: `main/docs/types.md`「互換」）。
 	//

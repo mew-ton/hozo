@@ -1,0 +1,9 @@
+// RES_REQ9（main/docs/types.md「式の型」）: 列挙のアームの値は、アームの型がリテラルの型のアームだけ
+namespace a {
+  model Dog { name: string; }
+  union Pet { D: Dog; Count: 1; }
+  fn keep(pet: Pet);
+  fn f() {
+    keep(Pet.D);                       // ERROR: RES_REQ9
+  }
+}

@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR129）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR130）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR129 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR130 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -516,5 +516,20 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision100.REPO_ADR127)
     REPO_ADR129;
+
+    /**
+     * サンプルの `sample.json` の鍵 `handwritten` は、単位の出力先の下に、人が書いて置くファイルの並び。そのファイルは、どのトランスパイラの
+     * `files` にも書かず、出力先の記録（`.hozoc-outputs.json`）にも載らない。書いたファイルは、どれもなければならない。
+     *
+     * @adr.context サンプルの出力先の下のファイルは、出力先の記録を除いて、どれも、どれかのトランスパイラの `files` にあると決めていた
+     *   （`tests/samples/README.md`「sample.json」。決定 REPO_ADR90）。基底 `go` の、仕様の外の値（`ambient`）は、人が、生成した型のパッケージに
+     *   ファイル `ambient.go` を置いて与える（ほかの持ち主の決定 GO_ADR69）。出力のコードは、そのファイルがないとコンパイルできない。
+     * @adr.consequence サンプルは、`ambient` を使う出力を、人の書くファイルと一緒に、置ける。`TestSamples` の `files` のサブテストは、`handwritten` の
+     *   ファイルを、出力でないものとして扱う。
+     * @adr.alternative 人の書くファイルを、出力先の外に置き、テストのときに写す: 出力先の中に置くという、使う人の形と、サンプルの形が違う
+     * @adr.alternative 人の書くファイルを、出力先の下のファイルの決まりから、名前（`ambient.go`）で外す: 基底 `go` の決まりが、サンプルのテストに入る
+     */
+    @adr.proposed
+    REPO_ADR130;
   }
 }

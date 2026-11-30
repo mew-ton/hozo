@@ -4,9 +4,11 @@ package client
 
 import (
 	"context"
+	"errors"
 
 	server "example.com/shop-server/gen/server/types"
 	pkgtype "example.com/shop-server/gen/type"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // SignIn は客が、ログインする
@@ -37,6 +39,93 @@ func (o *ops) Order(ctx context.Context, token pkgtype.Token, lines []pkgtype.Or
 // Reads: store.sessions, store.orders
 func (o *ops) ViewOrders(ctx context.Context, token pkgtype.Token) ([]pkgtype.Order, error) {
 	return o.server.GetOrders(ctx, server.GetOrdersInput{Token: ptr(token), Page: 1})
+}
+
+// requireLines は品物の並びを確かめる。空なら、注文を出さない
+//
+// Throws: client.OrderRejected
+func (o *ops) requireLines(ctx context.Context, lines []pkgtype.OrderLine) ([]pkgtype.OrderLine, error) {
+	// match (lines by list)
+	if len(lines) != 0 {
+		// HasItems
+		return lines, nil
+	} else {
+		// Empty
+		return nil, NewOrderRejected(nil)
+	}
+}
+
+// TryOrder は客が、品物を並べて注文する。注文を出せなければ、知らせを返す
+//
+// Throws: client.SignInAgain, type.NotificationFailed, http.ServerError, http.NetworkError
+// Reads: store.sessions
+// Effects: store.createOrder, store.notifyUser
+func (o *ops) TryOrder(ctx context.Context, token pkgtype.Token, lines []pkgtype.OrderLine) (Outcome, error) {
+	var outcome Outcome
+	// try
+	if caught := func(ctx context.Context) error {
+		placing, err := o.requireLines(ctx, lines)
+		if err != nil {
+			return err
+		}
+		v1, err := o.Order(ctx, token, placing)
+		if err != nil {
+			return err
+		}
+		outcome = OutcomePlaced{Value: v1}
+		return nil
+	}(ctx); caught != nil {
+		// catch (e)
+		var e runtime.Exception
+		if !errors.As(caught, &e) {
+			return nil, caught
+		}
+		// match (e by client.Trouble)
+		switch e.(type) {
+		case OrderRejected, SignInAgain: // Rejected
+			var v2 Level
+			switch x := e.(type) {
+			case OrderRejected:
+				v2 = x.Level
+			case SignInAgain:
+				v2 = x.Level
+			}
+			var v3 string
+			switch x := e.(type) {
+			case OrderRejected:
+				v3 = x.Message
+			case SignInAgain:
+				v3 = x.Message
+			}
+			outcome = Notice{Level: v2, Message: v3}
+		case pkgtype.Unauthorized: // Expired
+			return nil, NewSignInAgain()
+		default: // Other
+			return nil, caught
+		}
+	}
+	return outcome, nil
+}
+
+// OrderOne は客が、品物を一つだけ注文する
+//
+// Throws: client.SignInAgain, type.NotificationFailed, http.ServerError, http.NetworkError
+// Reads: store.sessions
+// Effects: store.createOrder, store.notifyUser
+func (o *ops) OrderOne(ctx context.Context, token pkgtype.Token, line pkgtype.OrderLine) (Outcome, error) {
+	return o.TryOrder(ctx, token, []pkgtype.OrderLine{line})
+}
+
+// CheckSignIn は客が、ログインできるかだけを確かめる（トークンは、使わない）
+//
+// Throws: type.InvalidCredentials, rate.LimitExceeded, http.ServerError, http.NetworkError
+// Reads: store.users
+// Effects: store.createSession
+func (o *ops) CheckSignIn(ctx context.Context, email pkgtype.Email, password pkgtype.Password) error {
+	if _, err := o.server.Login(ctx, server.LoginInput{Body: server.Credentials{Email: email, Password: password}}); err != nil {
+		return err
+	}
+	return nil
 }
 
 func ptr[T any](v T) *T { return &v }

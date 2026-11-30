@@ -3,7 +3,8 @@
 // （ide/docs/ide-chain.md「ユースケース図」の、層の表）。画面の側は、操作を受けたら、この関数を呼ぶだけになる。
 // 機能入口は、HTTP の入口なので、呼ぶ側には、通信の失敗（http.ServerError、http.NetworkError）も、起こりうる例外として伝わる。
 // 状態は、持たない: ログインのトークンは、引数で受け取り、戻り値で返す（覚えておくのは、呼ぶ側）。
-// 三つの op は、どれも export で、中身は、基底が作る配線。人が書く op は、ない。
+// op は、どれも、中身を基底が作る配線。人が書く op は、ない。
+// 知らせの既定の文言（defaultNotice）は、仕様の外の値（ambient）で、実装が gen/client/types/ambient.go に書く。
 
 /** 画面の側。客の、一つずつの操作（ユースケース） */
 namespace client {
@@ -24,5 +25,73 @@ namespace client {
   @prd.usecase.of(design.Actor.Customer)
   export fn viewOrders(token: type.Token): type.Order[] {
     return server.getOrders({ token: token, page: 1 });
+  }
+
+  /** 画面に出す、失敗の知らせの、既定の文言。言語ごとに、実装が与える */
+  ambient defaultNotice: string;
+
+  /** 知らせの重さ */
+  union Level { Error: "error"; Warning: "warning"; }
+
+  /** 画面に出す、失敗の知らせ */
+  model Notice { level: Level; message: string; }
+
+  /** 注文の結果: 受け付けた注文か、知らせ */
+  union Outcome { Placed: type.Order; Notified: Notice; }
+
+  /** 注文を出せなかった。文言を省けば、既定の文言 */
+  exception OrderRejected(message: string?): Notice {
+    return { level: Level.Error, message: message ?? defaultNotice };
+  }
+
+  /** ログインし直してほしい */
+  exception SignInAgain: Notice {
+    return { level: Level.Warning, message: defaultNotice };
+  }
+
+  /** 注文の失敗の分け方 */
+  classify Trouble of any exception {
+    /** 知らせにして返すもの */
+    Rejected: any exception as OrderRejected | SignInAgain;
+    /** ログインの期限が切れた */
+    Expired: any exception as type.Unauthorized;
+    Other: any exception as else;
+  }
+
+  /** 品物の並びを確かめる。空なら、注文を出さない */
+  fn requireLines(lines: type.OrderLine[]): type.OrderLine[] {
+    return match (lines by list) {
+      HasItems => lines;
+      Empty => throw OrderRejected(none);
+    };
+  }
+
+  /** 客が、品物を並べて注文する。注文を出せなければ、知らせを返す */
+  @prd.usecase.of(design.Actor.Customer)
+  export fn tryOrder(token: type.Token, lines: type.OrderLine[]): Outcome {
+    val outcome: Outcome;
+    try {
+      val placing = requireLines(lines);
+      outcome = order(token, placing);
+    } catch (e) {
+      outcome = match (e by Trouble) {
+        Rejected => { level: e.level, message: e.message };
+        Expired => throw SignInAgain;
+        else => throw e;
+      };
+    }
+    return outcome;
+  }
+
+  /** 客が、品物を一つだけ注文する */
+  @prd.usecase.of(design.Actor.Customer)
+  export fn orderOne(token: type.Token, line: type.OrderLine): Outcome {
+    return tryOrder(token, [line]);
+  }
+
+  /** 客が、ログインできるかだけを確かめる（トークンは、使わない） */
+  @prd.usecase.of(design.Actor.Customer)
+  export fn checkSignIn(email: type.Email, password: type.Password) {
+    server.login({ body: { email: email, password: password } });
   }
 }

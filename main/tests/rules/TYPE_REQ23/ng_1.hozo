@@ -1,0 +1,4 @@
+// TYPE_REQ23（main/docs/check.md「ambient」）: ambient の型は、値の型
+namespace a {
+  ambient nothing: never;              // ERROR: TYPE_REQ23
+}

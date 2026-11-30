@@ -1,0 +1,6 @@
+// SYN_REQ3（main/docs/grammar.md「ambient」）: ambient に、値は書けない（値は、実装が与える）。例外の形と本体は、両方を書く
+namespace a {
+  model Body { note: string; }
+  ambient label: string = "x";                      // ERROR: SYN_REQ3
+  exception NoBody: Body;                           // ERROR: SYN_REQ3
+}
