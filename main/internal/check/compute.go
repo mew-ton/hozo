@@ -188,12 +188,14 @@ type row struct {
 	caught   string
 	classify string
 	span     ir.Span
+	// match は、この行の match が、アームのブロックを持つなら、その match の番号（region.match）。なければ -1。
+	match int
 }
 
 // catcher は、この行の例外を受ける、例外を受ける文の番号: 囲んでいるブロックの、いちばん内側の、try のブロック。なければ -1。
 func (r row) catcher() int {
 	for k := len(r.regions) - 1; k >= 0; k-- {
-		if !r.regions[k].catch {
+		if !r.regions[k].isArm() && !r.regions[k].catch {
 			return r.regions[k].try
 		}
 	}
@@ -203,7 +205,7 @@ func (r row) catcher() int {
 // tryOf は、この行から見える、受けた例外 name の、例外を受ける文の番号（囲んでいる catch のブロックの、いちばん内側）。なければ -1。
 func (r row) tryOf(name string, tries []tryInfo) int {
 	for k := len(r.regions) - 1; k >= 0; k-- {
-		if r.regions[k].catch && tries[r.regions[k].try].name == name {
+		if !r.regions[k].isArm() && r.regions[k].catch && tries[r.regions[k].try].name == name {
 			return r.regions[k].try
 		}
 	}
@@ -238,9 +240,9 @@ func rowsAndTries(w *ir.Wiring) ([]row, []tryInfo) {
 		return nil, nil
 	}
 	rows := make([]row, 0, len(w.Statements))
-	tries := walkAll(w.Statements, func(st ir.Statement, loops []int, regions []region) {
+	tries := walkAll(w.Statements, func(st ir.Statement, loops []int, regions []region, match int) {
 		if ts, isThrow := st.(ir.ThrowStmt); isThrow {
-			r := row{loops: loops, regions: regions}
+			r := row{loops: loops, regions: regions, match: -1}
 			if cr, ok := throwRef(len(rows), -1, ts.Throw, ts.Span); ok {
 				r.calls = append(r.calls, cr)
 			}
@@ -252,7 +254,7 @@ func rowsAndTries(w *ir.Wiring) ([]row, []tryInfo) {
 			return
 		}
 		i := len(rows)
-		r := row{loops: loops, regions: regions}
+		r := row{loops: loops, regions: regions, match: match}
 		switch e := expr.(type) {
 		case ir.CallExpr:
 			r.calls = append(r.calls, callRef{row: i, arm: -1, call: e.Call, stmt: span})
@@ -286,13 +288,21 @@ func mapCalls(w *ir.Wiring, fn func(c *ir.Call)) {
 	if w == nil {
 		return
 	}
-	mapExpr := func(e ir.Expr) ir.Expr {
+	var mapExpr func(e ir.Expr) ir.Expr
+	mapStmt := func(st ir.Statement) ir.Statement {
+		expr, _, ok := stmtExpr(st)
+		if !ok {
+			return st
+		}
+		return withExpr(st, mapExpr(expr))
+	}
+	mapExpr = func(e ir.Expr) ir.Expr {
 		switch x := e.(type) {
 		case ir.CallExpr:
 			fn(&x.Call)
 			return x
 		case ir.MatchExpr:
-			arms := append([]ir.MatchArm(nil), x.Match.Arms...)
+			arms := mapArmBlocks(x.Match.Arms, mapStmt, mapExpr)
 			for j := range arms {
 				if ce, ok := arms[j].Body.(ir.CallExpr); ok {
 					fn(&ce.Call)
@@ -304,13 +314,7 @@ func mapCalls(w *ir.Wiring, fn func(c *ir.Call)) {
 		}
 		return e
 	}
-	mapStmts(w.Statements, func(st ir.Statement) ir.Statement {
-		expr, _, ok := stmtExpr(st)
-		if !ok {
-			return st
-		}
-		return withExpr(st, mapExpr(expr))
-	})
+	mapStmts(w.Statements, mapStmt)
 }
 
 // source は例外の出どころ（行 i, 呼び出し c）。
@@ -650,12 +654,22 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 	tryRel := func(j, i int) int {
 		res := ranSurely
 		for _, rg := range info.rows[j].regions {
+			if rg.isArm() {
+				// match のアームのブロック（main/docs/check.md「Sig(O, v)」の「match のアームのブロック」）: 文 i が、同じ match の
+				// 別のアームの中なら、通らない。同じアームの中か、match の外なら、囲まれていないのと同じ
+				for _, ri := range info.rows[i].regions {
+					if ri.isArm() && ri.match == rg.match && ri.arm != rg.arm {
+						return ranNever
+					}
+				}
+				continue
+			}
 			same, sameTry := false, false
 			for _, ri := range info.rows[i].regions {
 				if ri == rg {
 					same = true
 				}
-				if ri.try == rg.try {
+				if !ri.isArm() && ri.try == rg.try {
 					sameTry = true
 				}
 			}
@@ -733,15 +747,32 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 		}
 	}
 	// succ。本体が「返らない」アーム（throw、never を返す op の呼び出し）は、成功しないので数えない
+	// matchRows は、アームのブロックを持つ match の番号から、その行
+	matchRows := map[int]int{}
+	for i, r := range info.rows {
+		if r.match >= 0 {
+			matchRows[r.match] = i
+		}
+	}
 	for _, e := range s.F {
 		kept, prevented, other := 0, 0, 0
 		partial := false
+		// armsWith は、match の行ごとの、e を持つ呼び出しを、本体か、ブロックの中に持つアーム（「返らない」呼び出しは、数えない）
+		armsWith := map[int]map[int]bool{}
+		markArm := func(i, arm int) {
+			if armsWith[i] == nil {
+				armsWith[i] = map[int]bool{}
+			}
+			armsWith[i][arm] = true
+		}
 		for i, r := range info.rows {
-			inArms := 0
 			// 例外を受ける文の中の呼び出し: 「返らない」catch のブロックの中なら prevented（成功したなら、動いていない）。
 			// 「返らない」でない catch を持つ文の、try か catch のブロックの中なら unknown
 			inFailing, inUnsure := false, false
 			for _, rg := range r.regions {
+				if rg.isArm() {
+					continue
+				}
 				switch {
 				case rg.catch && info.tries[rg.try].never:
 					inFailing = true
@@ -753,7 +784,14 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 				if sc == nil || !sc.hasF(e) || c.neverReturns(r.calls[j]) {
 					continue
 				}
-				inArms++
+				if r.isMatch && r.calls[j].arm >= 0 {
+					markArm(i, r.calls[j].arm)
+				}
+				for _, rg := range r.regions {
+					if rg.isArm() {
+						markArm(matchRows[rg.match], rg.arm)
+					}
+				}
 				if inFailing {
 					prevented++
 					continue
@@ -776,7 +814,9 @@ func (c *computer) blockStep(body *ir.Wiring, ns string, s *sigState, written []
 					other++
 				}
 			}
-			if r.isMatch && inArms > 0 && inArms < c.returningArms(r) {
+		}
+		for i, arms := range armsWith {
+			if len(arms) < c.returningArms(info.rows[i]) {
 				partial = true
 			}
 		}
@@ -1144,6 +1184,10 @@ func (c *computer) returningArms(r row) int {
 		switch b := body.(type) {
 		case ir.ThrowBody:
 			continue
+		case ir.BlockBody:
+			if b.Never {
+				continue
+			}
 		case ir.CallExpr:
 			if callee := c.ix.op(b.Call.CalledOp()); callee != nil && ir.IsNever(callee.Returns) {
 				continue

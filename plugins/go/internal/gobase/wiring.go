@@ -2003,7 +2003,12 @@ func armStates(a *ir.MatchArm) []string {
 // armType は、アームの本体の型（main/docs/types.md「match の型」の 1）: 値のある呼び出し（op か read）はその戻り値、名前の Atom は
 // その型（そのアームの絞り込みを掛けた後）、リテラルはその型。それ以外（返らない、値がない、none、レコードリテラル）は nil。
 func (b *bodyGen) armType(p *matchPlan, a *ir.MatchArm) ir.Type {
-	switch body := a.Body.(type) {
+	var body any = a.Body
+	if blk, ok := a.Body.(ir.BlockBody); ok {
+		// ブロックは、値の式の型（呼び出しか、値）
+		body = blk.Value
+	}
+	switch body := body.(type) {
 	case ir.CallExpr:
 		switch callee := body.Call.Callee.(type) {
 		case ir.OpCallee:
@@ -2041,7 +2046,11 @@ func (b *bodyGen) matchType(p *matchPlan) ir.Type {
 			hasNone = true
 			continue
 		}
-		if ae, ok := a.Body.(ir.AtomExpr); ok {
+		var body any = a.Body
+		if blk, ok := a.Body.(ir.BlockBody); ok {
+			body = blk.Value
+		}
+		if ae, ok := body.(ir.AtomExpr); ok {
 			switch ae.Atom.(type) {
 			case ir.NoneAtom:
 				hasNone = true
@@ -2096,6 +2105,46 @@ func (b *bodyGen) matchType(p *matchPlan) ir.Type {
 // armBody は、アームの本体を書く（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」の表）。x は、`const x = match` の変数（その型は t）。
 func (b *bodyGen) armBody(p *matchPlan, a *ir.MatchArm, mode matchMode, x string, t ir.Type) {
 	switch body := a.Body.(type) {
+	case ir.BlockBody:
+		// ブロック: 文を「文」の表のまま書き、値の式を、呼び出しか値の本体と同じに書く（値がなければ、文だけ）。
+		// val が読まれるかの判定（markUnused）には、値の式も、後ろの文として含める
+		all := body.Statements
+		if body.Value != nil {
+			all = append(append([]ir.Statement(nil), body.Statements...), ir.ArmValueStmt{Expr: body.Value, Span: a.Span})
+		}
+		for i, st := range body.Statements {
+			b.stmt(st, all[i+1:])
+		}
+		if body.Value == nil || mode == modeStmt {
+			return
+		}
+		var states []string
+		switch v := body.Value.(type) {
+		case ir.CallExpr:
+			statesOfCall(&v.Call, &states)
+		case ir.AtomExpr:
+			statesOfAtom(v.Atom, &states)
+		case ir.MatchExpr:
+			switch mode {
+			case modeReturn:
+				b.match(&v.Match, modeReturn, "", nil, nil)
+			case modeConst:
+				tmp := b.temp()
+				b.matchInto(&v.Match, tmp, t)
+				b.line(x + " = " + tmp)
+			}
+			return
+		}
+		b.read(states, nil)
+		b.armValue(body.Value, mode, x, t)
+	default:
+		b.armValue(a.Body, mode, x, t)
+	}
+}
+
+// armValue は、アームの本体のうち、ブロックでないもの（呼び出し、値、none、throw）か、ブロックの値の式（呼び出しか値）を書く。
+func (b *bodyGen) armValue(body any, mode matchMode, x string, t ir.Type) {
+	switch body := body.(type) {
 	case ir.CallExpr:
 		ci := b.call(&body.Call)
 		switch {

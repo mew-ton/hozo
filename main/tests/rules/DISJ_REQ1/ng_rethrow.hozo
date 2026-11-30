@@ -13,7 +13,7 @@ namespace a {
   effect fn addLine(line: Line): effects lines.post;
   fn charge(order: Order): throws Declined, Busy;
   fn note();
-  fn f(a: Order, l: Line): throws Busy {
+  fn f(a: Order, l: Line): throws Busy {   // WARN: WIRE_REQ17
     try {
       charge(a);
     } catch (e) {

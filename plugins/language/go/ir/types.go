@@ -351,7 +351,7 @@ type EntryTargetKindClassify struct{}
 
 // Program は IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/docs/ir.md「原則」の「宣言の順序は出現順」に従う
 type Program struct {
-	// この文書の版（今は "0.31"）
+	// この文書の版（今は "0.32"）
 	Version string `json:"version"`
 	// 名前空間の列。グローバルは name "" として先頭
 	Namespaces []Namespace `json:"namespaces"`
@@ -1131,7 +1131,7 @@ type TryStmt struct {
 	Span  Span        `json:"span"`
 }
 
-// ThrowStmt は catch のブロックの最後の文の `throw`（plugins/language/docs/ir.md「配線」の Statement kind "throw"）
+// ThrowStmt は catch のブロックと、アームのブロックの、最後の文の `throw`（plugins/language/docs/ir.md「配線」の Statement kind "throw"）
 type ThrowStmt struct {
 	// kind は、いつも "throw"（Go の項目は、ない）
 	Throw ThrowBody `json:"throw"`
@@ -1362,17 +1362,29 @@ type MatchArm struct {
 	Span     Span        `json:"span"`
 }
 
-// ArmBody はアームの本体。JSON では、印 kind（"call"、"atom"、"none"、"throw"）で見分ける
+// ArmBody はアームの本体。JSON では、印 kind（"call"、"atom"、"none"、"throw"、"block"）で見分ける
 type ArmBody interface{ isArmBody() }
 
 func (CallExpr) isArmBody()  {}
 func (AtomExpr) isArmBody()  {}
 func (NoneBody) isArmBody()  {}
 func (ThrowBody) isArmBody() {}
+func (BlockBody) isArmBody() {}
 
 // NoneBody はアームの本体の `none`（plugins/language/docs/ir.md「配線」の MatchArm の body kind "none"）
 // kind は、いつも "none"（Go の項目は、ない）
 type NoneBody struct{}
+
+// BlockBody はアームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind "block"。決定 LANG_ADR112）
+type BlockBody struct {
+	// kind は、いつも "block"（Go の項目は、ない）
+	// ブロックの文。値を返す match のアームの、最後の `return 式;` は、ここに入れず、その式を value に入れる
+	Statements []Statement `json:"statements"`
+	// 値を返す match のアームの、最後の `return 式;` の式。そのときだけ持つ
+	Value Expr `json:"value,omitempty"`
+	// ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch の never と同じ決め方）
+	Never bool `json:"never"`
+}
 
 // Narrowing はアームの中で絞り込まれた対象の型（plugins/language/docs/ir.md「配線」の Narrowing）
 type Narrowing struct {
@@ -1858,6 +1870,7 @@ func init() {
 		{Type: reflect.TypeFor[AtomExpr](), Tag: "kind", Value: `"atom"`},
 		{Type: reflect.TypeFor[NoneBody](), Tag: "kind", Value: `"none"`},
 		{Type: reflect.TypeFor[ThrowBody](), Tag: "kind", Value: `"throw"`},
+		{Type: reflect.TypeFor[BlockBody](), Tag: "kind", Value: `"block"`},
 	})
 	runtime.RegisterJSONUnion(reflect.TypeFor[Literal](), []runtime.JSONArm{
 		{Type: reflect.TypeFor[StringLiteral](), Tag: "kind", Value: `"string"`},
@@ -2047,6 +2060,9 @@ func init() {
 	})
 	runtime.RegisterJSONConsts(reflect.TypeFor[NoneBody](), []runtime.JSONConst{
 		{At: 0, Key: "kind", Value: `"none"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[BlockBody](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"block"`},
 	})
 	runtime.RegisterJSONConsts(reflect.TypeFor[StringLiteral](), []runtime.JSONConst{
 		{At: 0, Key: "kind", Value: `"string"`},

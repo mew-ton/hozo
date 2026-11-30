@@ -139,7 +139,7 @@
       "type": "object"
     },
     "ArmBody": {
-      "description": "match のアームの本体（plugins/language/docs/ir.md「配線」）。call、atom、none、throw のどれか。",
+      "description": "match のアームの本体（plugins/language/docs/ir.md「配線」）。call、atom、none、throw、block のどれか。",
       "oneOf": [
         {
           "$ref": "#/$defs/CallExpr"
@@ -152,6 +152,9 @@
         },
         {
           "$ref": "#/$defs/ThrowBody"
+        },
+        {
+          "$ref": "#/$defs/BlockBody"
         }
       ]
     },
@@ -291,6 +294,33 @@
       "required": [
         "namespace",
         "deep"
+      ],
+      "type": "object"
+    },
+    "BlockBody": {
+      "additionalProperties": false,
+      "description": "アームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind \"block\"）。value は、値を返す match のアームの、最後の return の式。never は、ブロックが「返らない」か。",
+      "properties": {
+        "kind": {
+          "const": "block"
+        },
+        "never": {
+          "type": "boolean"
+        },
+        "statements": {
+          "items": {
+            "$ref": "#/$defs/Statement"
+          },
+          "type": "array"
+        },
+        "value": {
+          "$ref": "#/$defs/Expr"
+        }
+      },
+      "required": [
+        "kind",
+        "statements",
+        "never"
       ],
       "type": "object"
     },
@@ -850,7 +880,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.31"
+          "const": "0.32"
         }
       },
       "required": [
@@ -1414,7 +1444,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.31"
+          "const": "0.32"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -1791,7 +1821,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.31"
+          "const": "0.32"
         }
       },
       "required": [
@@ -2710,7 +2740,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.31"
+          "const": "0.32"
         }
       },
       "required": [
@@ -2798,7 +2828,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.31"
+          "const": "0.32"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -3379,7 +3409,7 @@
     },
     "ThrowStmt": {
       "additionalProperties": false,
-      "description": "catch のブロックの最後の throw の文（plugins/language/docs/ir.md「配線」の Statement kind \"throw\"）。",
+      "description": "catch のブロックと、アームのブロックの、最後の throw の文（plugins/language/docs/ir.md「配線」の Statement kind \"throw\"）。",
       "properties": {
         "kind": {
           "const": "throw"
@@ -3774,7 +3804,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.31"
+          "const": "0.32"
         },
         "viewer": {
           "type": "string"

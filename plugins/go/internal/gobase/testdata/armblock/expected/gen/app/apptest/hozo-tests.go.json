@@ -1,0 +1,15 @@
+{
+  "tests": [
+    {"name": "app.zoneOf/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 96, "end": 103}},
+    {"name": "app.feeFor/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 109, "end": 116}},
+    {"name": "app.surcharge/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 122, "end": 129}},
+    {"name": "app.note/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 135, "end": 142}},
+    {"name": "app.send/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 148, "end": 155}},
+    {"name": "app.send/Failed", "file": "gen/app/apptest/leaves.go", "lines": {"start": 158, "end": 166}},
+    {"name": "app.Shipping/Pickup", "file": "gen/app/apptest/classify.go", "lines": {"start": 26, "end": 32}},
+    {"name": "app.Shipping/Delivery", "file": "gen/app/apptest/classify.go", "lines": {"start": 35, "end": 41}},
+    {"name": "app.Distance/Near", "file": "gen/app/apptest/classify.go", "lines": {"start": 62, "end": 68}},
+    {"name": "app.Distance/Far", "file": "gen/app/apptest/classify.go", "lines": {"start": 71, "end": 77}},
+    {"name": "app.Distance/Unknown", "file": "gen/app/apptest/classify.go", "lines": {"start": 80, "end": 86}}
+  ]
+}

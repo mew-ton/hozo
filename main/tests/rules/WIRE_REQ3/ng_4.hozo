@@ -1,0 +1,19 @@
+// WIRE_REQ3（main/docs/check.md「値を返すアーム」）: 値を返す match のアームのブロックの、最後の文が return でない。最後でない return
+namespace a {
+  model M { id: string; }
+  classify C of M { A; B; }
+  fn one(m: M): M;
+  fn use(m: M);
+  fn f(m: M): M {
+    val x = match (m by C) {
+      A => {                           // ERROR: WIRE_REQ3
+        use(m);
+      };
+      B => {
+        return m;                      // ERROR: WIRE_REQ3
+        use(m);
+      };
+    };
+    return one(x);
+  }
+}

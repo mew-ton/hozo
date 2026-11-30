@@ -1988,7 +1988,7 @@ func (p *parser) parseStmt(arm bool) []ast.Stmt {
 	case token.DocComment:
 		p.fail(p.tok().Span, "付く先のないドキュメンテーションコメント（main/docs/grammar.md「決めたこと」）")
 	case token.Throw:
-		p.fail(p.tok().Span, "throw を書けるのは、match のアームの本体と、catch のブロックの最後の文だけ（main/docs/grammar.md「配線」）")
+		p.fail(p.tok().Span, "throw を書けるのは、match のアームの本体と、catch のブロックとアームのブロックの最後の文だけ（main/docs/grammar.md「配線」）")
 	case token.Semicolon:
 		p.fail(p.tok().Span, "「何もしない文」は、ない。; は、文の終わりに、一つだけ書く（main/docs/grammar.md「配線」）")
 	}
@@ -2100,7 +2100,7 @@ func (p *parser) parseExpr() ast.Expr {
 		return p.parseCall()
 	}
 	if p.at(token.Throw) {
-		p.fail(p.tok().Span, "throw を書けるのは、match のアームの本体と、catch のブロックの最後の文だけ（main/docs/grammar.md「配線」）")
+		p.fail(p.tok().Span, "throw を書けるのは、match のアームの本体と、catch のブロックとアームのブロックの最後の文だけ（main/docs/grammar.md「配線」）")
 	}
 	return p.parseAtom()
 }
@@ -2301,25 +2301,7 @@ func (p *parser) parseTry() ast.Stmt {
 			p.errorAt(closing.Span, "catch (e by 分類) にはアームが一つ以上要る（main/docs/grammar.md「配線」）")
 		}
 	} else {
-		bstart := p.expect(token.LBrace).Span.Start
-		b := &ast.Block{Stmts: []ast.Stmt{}}
-		p.parseMembers(func() {
-			if p.at(token.Throw) {
-				tstart := p.tok().Span.Start
-				t := &ast.ThrowStmt{Throw: p.parseThrow()}
-				p.expect(token.Semicolon)
-				t.Span = p.spanFrom(tstart)
-				if !p.at(token.RBrace) {
-					p.fail(t.Span, "throw の文は、catch のブロックの最後にだけ書ける（下の文が、評価されない。main/docs/grammar.md「配線」）")
-				}
-				b.Stmts = append(b.Stmts, t)
-				return
-			}
-			b.Stmts = append(b.Stmts, p.parseStmt(false)...)
-		})
-		p.expect(token.RBrace)
-		b.Span = p.spanFrom(bstart)
-		s.Catch = b
+		s.Catch = p.parseThrowingBlock("catch のブロック")
 	}
 	s.CatchSpan = p.spanFrom(cstart)
 	p.end()
@@ -2327,14 +2309,58 @@ func (p *parser) parseTry() ast.Stmt {
 	return s
 }
 
+// parseThrowingBlock は、最後の文にだけ throw の文を書けるブロックを読む（main/docs/grammar.md「配線」の CatchBlock と ArmBlock）。
+// what は、誤りのメッセージに出す、ブロックの呼び名。
+//
+//	"{" { Stmt } [ Throw ";" ] "}"
+func (p *parser) parseThrowingBlock(what string) *ast.Block {
+	bstart := p.expect(token.LBrace).Span.Start
+	b := &ast.Block{Stmts: []ast.Stmt{}}
+	p.parseMembers(func() {
+		if p.at(token.Throw) {
+			tstart := p.tok().Span.Start
+			t := &ast.ThrowStmt{Throw: p.parseThrow()}
+			p.expect(token.Semicolon)
+			t.Span = p.spanFrom(tstart)
+			if !p.at(token.RBrace) {
+				p.fail(t.Span, fmt.Sprintf("throw の文は、%sの最後にだけ書ける（下の文が、評価されない。main/docs/grammar.md「配線」）", what))
+			}
+			b.Stmts = append(b.Stmts, t)
+			return
+		}
+		b.Stmts = append(b.Stmts, p.parseStmt(false)...)
+	})
+	p.expect(token.RBrace)
+	b.Span = p.spanFrom(bstart)
+	return b
+}
+
+// atRecordLit は、今の字句 "{" が、レコードリテラルの始まりか（偽なら、アームのブロック。main/docs/grammar.md「配線」）:
+// 次が "}" か、名前（予約語も）の後ろが ":"、","、"}" なら、レコードリテラル。
+func (p *parser) atRecordLit() bool {
+	next := p.peek(1)
+	if next.Kind == token.RBrace {
+		return true
+	}
+	if next.Kind != token.Ident && !next.Kind.IsKeyword() {
+		return false
+	}
+	switch p.peek(2).Kind {
+	case token.Colon, token.Comma, token.RBrace:
+		return true
+	}
+	return false
+}
+
 // parseMatchArm は MatchArm と ElseArm を読む。
 //
 //	MatchArm = Ident { "," Ident } "=>" ArmBody ";" ;
 //	ElseArm  = "else" "=>" ArmBody ";" ;
-//	ArmBody  = Call | Atom | Throw ;
+//	ArmBody  = Call | Atom | Throw | ArmBlock ;
+//	ArmBlock = "{" { Stmt } [ Throw ";" ] "}" ;
 //	Throw    = "throw" QualifiedName ;
 //
-// Path の直後が "(" なら Call、そうでなければ Atom。`default => …` はなくした書き方で、今の書き方を示して SYN_REQ3 にし、
+// Path の直後が "(" なら Call、そうでなければ Atom。"{" は、atRecordLit で、レコードリテラル（Atom）か ArmBlock に読み分ける。`default => …` はなくした書き方で、今の書き方を示して SYN_REQ3 にし、
 // else のアームとして読み進める。ケースの後ろの "|" も、なくした書き方（parseCaseList）。
 func (p *parser) parseMatchArm() *ast.MatchArm {
 	start := p.tok().Span.Start
@@ -2354,12 +2380,17 @@ func (p *parser) parseMatchArm() *ast.MatchArm {
 		a.Body = p.parseThrow()
 	case p.atName() && p.peek(1).Kind == token.LParen:
 		a.Body = p.parseCall()
+	case p.at(token.LBrace) && !p.atRecordLit():
+		bstart := p.tok().Span.Start
+		b := &ast.ArmBlock{Block: p.parseThrowingBlock("アームのブロック")}
+		b.Span = p.spanFrom(bstart)
+		a.Body = b
 	case p.atName(), p.tok().Kind.IsLiteral(), p.at(token.None), p.at(token.LBrace):
 		a.Body = p.parseAtom()
-	case p.at(token.Match):
-		p.fail(p.tok().Span, "アームの本体に match は書けない（呼び出し一つか、値一つか、throw 一つ。main/docs/grammar.md「配線」）")
+	case p.at(token.Match), p.at(token.For), p.at(token.Disjoint), p.at(token.Try):
+		p.fail(p.tok().Span, fmt.Sprintf("アームの本体に、ブロックで囲まずに %s は書けない（{ … } で囲む。main/docs/grammar.md「配線」）", p.tok().Text))
 	default:
-		p.failExpected("アームの本体（呼び出しか値か throw）")
+		p.failExpected("アームの本体（呼び出しか値か throw かブロック）")
 	}
 	p.expect(token.Semicolon)
 	a.Span = p.spanFrom(start)

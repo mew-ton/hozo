@@ -48,7 +48,8 @@ type binding struct {
 	irSpan ir.Span
 	// caught は、catch が受けた例外の名前（catch (e) の e）か。値ではない: 書けるのは、match (e by 分類) の対象と throw e だけ（WIRE_REQ16）。
 	caught bool
-	// partial は、try か catch の、片方だけが、値を入れた val か（抜けた後、読めず、入れられない。main/docs/check.md「例外を受ける」）。
+	// partial は、分かれ道（try と catch、match のアーム）の、一部の道だけが、値を入れた val か（抜けた後、読めず、入れられない。
+	// main/docs/check.md「値の入れ物」の「代入が済んでいるか」）。
 	partial bool
 	// wrapped は、包んだ関数の引数か（main/docs/grammar.md「デコレータの本体」）。書けるのは、呼び出しとしてだけ（DEC_REQ15）。
 	wrapped bool
@@ -117,9 +118,37 @@ type wiring struct {
 	arms []*disjointFrame
 	// tries は、今、中にいる try の文（外から内へ）。
 	tries []*tryFrame
+	// armBlocks は、今、中にいる match のアームのブロック（外から内へ。main/docs/check.md「値を返すアーム」）。
+	armBlocks []*armBlockFrame
+	// sinks は、今、中にいる分かれ道（disjoint のアーム、try と catch のブロック、match のアーム）の、代入の済んだ val の入れ物
+	// （外から内へ）。代入が済んだ val は、いちばん内側にだけ足し、分かれ道を抜けるときに、すべての道が入れた val を、外へ足す。
+	sinks []*[]*binding
 	// vals は、IR の val の文の span から、その束縛（後から、型を入れる）。
 	vals map[ir.Span]*binding
 }
+
+// armBlockFrame は、今、中にいる match のアームのブロック一つ（main/docs/grammar.md「配線」の ArmBlock）。
+type armBlockFrame struct {
+	// depth は、ブロックの、直の文の深さ（wiring.depth）。
+	depth int
+	// value は、値を返す match のアームか（偽なら、文としての match か、catch (e by 分類) のアーム）。ret は、その match の、
+	// 当てはめる先（main/docs/types.md「match の型」の 5.3）。
+	value bool
+	ret   *returnContext
+	// never は、ブロックが「返らない」か（最後の文が throw か、「返らない」式の文）。
+	never bool
+	// returned は、最後の文が return か。typ と expr は、その式の型と IR。sawReturn は、最後でない所を含めて、return があったか。
+	returned  bool
+	sawReturn bool
+	typ      exprType
+	expr     ir.Expr
+}
+
+// pushSink は、分かれ道の、代入の済んだ val の入れ物を、いちばん内側に足す。
+func (w *wiring) pushSink(sink *[]*binding) { w.sinks = append(w.sinks, sink) }
+
+// popSink は、いちばん内側の入れ物を外す。
+func (w *wiring) popSink() { w.sinks = w.sinks[:len(w.sinks)-1] }
 
 // tryFrame は、今、中にいる try の文一つ（main/docs/check.md「例外を受ける」）。
 type tryFrame struct {
@@ -281,6 +310,15 @@ func proceedCounts(stmts []ir.Statement) (counts map[int]bool, done bool) {
 					} else {
 						next[0] = true
 					}
+				case ir.BlockBody:
+					// アームのブロック: 中の文を、同じに数える。「返らない」ブロックは、投げて終わる道
+					sub, done := proceedCounts(body.Statements)
+					if body.Never || done {
+						continue
+					}
+					for n := range sub {
+						next[n] = true
+					}
 				default:
 					next[0] = true
 				}
@@ -334,13 +372,14 @@ func (a *analyzer) lowerBlock(w *wiring, stmts []ast.Stmt) []ir.Statement {
 
 // fillVals は、IR の val の文に、解決した型と、collected を入れる（plugins/language/docs/ir.md「配線」）。
 func (a *analyzer) fillVals(w *wiring, stmts []ir.Statement) {
-	for i, s := range stmts {
-		switch s := s.(type) {
+	for i, st := range stmts {
+		switch s := st.(type) {
 		case ir.ValStmt:
 			if b, ok := w.vals[s.Span]; ok {
 				s.Type, s.Collected = b.typ.typ, b.collected
 				stmts[i] = s
 			}
+			a.fillArmBlockVals(w, s)
 		case ir.DisjointStmt:
 			for _, arm := range s.Arms {
 				a.fillVals(w, arm.Statements)
@@ -350,6 +389,18 @@ func (a *analyzer) fillVals(w *wiring, stmts []ir.Statement) {
 		case ir.TryStmt:
 			a.fillVals(w, s.Body)
 			a.fillVals(w, s.Catch.Body)
+		default:
+			a.fillArmBlockVals(w, st)
+		}
+	}
+}
+
+// fillArmBlockVals は、文の式の match の、アームのブロックの中の val の文に、fillVals を当てる（値の式の中の match も）。
+func (a *analyzer) fillArmBlockVals(w *wiring, st ir.Statement) {
+	for _, b := range ir.StatementArmBlocks(st) {
+		a.fillVals(w, b.Body.Statements)
+		if v, ok := b.ValueStmt(); ok {
+			a.fillArmBlockVals(w, v)
 		}
 	}
 }
@@ -406,8 +457,12 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 	case *ast.CollectStmt:
 		return a.lowerCollect(w, s)
 	case *ast.ReturnStmt:
+		if ab := w.directArmBlock(); ab != nil {
+			a.lowerArmReturn(w, ab, s, last)
+			return nil, false
+		}
 		if w.depth > 0 {
-			a.errorf("WIRE_REQ13", s.Span, "for のブロック、disjoint のアーム、try と catch のブロックの中に、return は書けない")
+			a.errorf("WIRE_REQ13", s.Span, "for のブロック、disjoint のアーム、try と catch のブロックの中に、return は書けない（書けるのは、本体のいちばん外と、値を返す match のアームのブロックのいちばん外）")
 			a.evalExpr(w, s.Value, nil)
 			return nil, false
 		}
@@ -429,7 +484,7 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 		if s.Match == nil {
 			return nil, false
 		}
-		t, m := a.evalMatch(w, s.Match, nil)
+		t, m := a.evalMatch(w, s.Match, nil, false)
 		if hasValue(t) {
 			a.errorf("WIRE_REQ2", s.Match.Span, "match は値を持つので、val に受けずに書けない")
 		}
@@ -447,7 +502,10 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 			return nil, false
 		}
 		body, _ := a.lowerThrow(w, s.Throw, nil).(ir.ThrowBody)
-		if n := len(w.tries); n > 0 {
+		// 最後の文の throw（文法で閉じる）: 直に囲んでいるブロック（アームのブロックか、catch のブロック）が「返らない」
+		if ab := w.directArmBlock(); ab != nil {
+			ab.never = true
+		} else if n := len(w.tries); n > 0 {
 			w.tries[n-1].never = true
 		}
 		return ir.ThrowStmt{Throw: body, Span: a.irSpan(s.Span)}, true
@@ -456,15 +514,13 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 }
 
 // lowerTry は例外を受ける文 `try { … } catch (e) { … }`、`try { … } catch (e by 分類) { アーム … }`
-// （main/docs/check.md「例外を受ける」）。WIRE_REQ15（disjoint のアームの中）。代入の済んだ val は、同「値の入れ物」の表のとおりに数える:
+// （main/docs/check.md「例外を受ける」）。代入の済んだ val は、同「値の入れ物」の表のとおりに数える:
 // catch のブロックは、try の前の集まりから始め、抜けたとき、両方が入れた val（catch が「返らない」なら、try が入れた val）を足す。
 // `catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにする（plugins/language/docs/ir.md「配線」の Catch）。
 func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
-	if len(w.arms) > 0 {
-		a.errorf("WIRE_REQ15", s.Keyword, "try は、disjoint のアームの中には書けない")
-	}
 	f := &tryFrame{}
 	w.tries = append(w.tries, f)
+	w.pushSink(&f.assigned)
 	w.depth++
 	out := ir.TryStmt{Span: a.irSpan(s.Span)}
 	if s.Body != nil {
@@ -489,7 +545,7 @@ func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
 	switch {
 	case s.By != nil:
 		m := &ast.Match{Span: s.CatchSpan, Subject: &ast.NameAtom{Span: s.Name.Span, Name: ast.QualifiedName{Span: s.Name.Span, Segments: []ast.Ident{s.Name}}}, Classifier: *s.By, Arms: s.Arms}
-		t, im := a.evalCaughtMatch(w, m, e, false)
+		t, im := a.evalCaughtMatch(w, m, e, false, false)
 		if hasValue(t) {
 			a.errorf("WIRE_REQ2", s.By.Span, "catch (e by 分類) のアームは値を持つので、書けない（アームの本体は、値を返さない呼び出しか、none か、throw）")
 		}
@@ -501,6 +557,7 @@ func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
 	out.Catch.Never = f.never
 	w.scope.frames = w.scope.frames[:len(w.scope.frames)-1]
 	w.depth--
+	w.popSink()
 	w.tries = w.tries[:len(w.tries)-1]
 	caught := f.assigned
 	inTry, inCatch := map[*binding]bool{}, map[*binding]bool{}
@@ -539,8 +596,8 @@ func (a *analyzer) caughtOf(w *wiring, atom ast.Atom) *binding {
 
 // evalCaughtMatch は、受けた例外の match（`match (e by C)`、`catch (e by C)`。main/docs/check.md「分類」の「例外の分類」）。
 // MATCH_REQ7: C が、例外の分類でない。MATCH_REQ2 / MATCH_REQ8 は、ほかの match と同じ。漏れ（MATCH_REQ9）は、計算が確かめる。
-// stmt は、match の文として書いたか（偽なら、catch (e by C) の短い書き方）。
-func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt bool) (exprType, ir.Match) {
+// stmt は、match の文として書いたか（偽なら、catch (e by C) の短い書き方）。value は、値を返す match か。
+func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt, value bool) (exprType, ir.Match) {
 	out := ir.Match{Span: a.irSpan(m.Span), Subject: ir.CaughtSubject{Name: e.name}}
 	if n, ok := m.Subject.(*ast.NameAtom); ok {
 		if len(n.Name.Segments) > 1 {
@@ -565,15 +622,8 @@ func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt boo
 	if class != nil {
 		rest = a.checkArmCases(class, m)
 	}
-	var arms []armResult
-	for _, arm := range m.Arms {
-		if arm == nil {
-			continue
-		}
-		t, ia := a.evalArm(w, arm, class, nil, rest)
-		arms = append(arms, armResult{typ: t, span: arm.Span})
-		out.Arms = append(out.Arms, ia)
-	}
+	arms, irArms := a.evalArms(w, m, class, nil, rest, value, nil)
+	out.Arms = irArms
 	return a.matchType(arms, m, nil), out
 }
 
@@ -586,6 +636,15 @@ func hasValue(t exprType) bool {
 // for のブロックと、disjoint のアームの中では、どこにあっても。
 func (a *analyzer) checkWIRE9(w *wiring, t exprType, span source.Span, last bool) {
 	if t.kind != etNever {
+		return
+	}
+	if ab := w.directArmBlock(); ab != nil {
+		// アームのブロックの、直の文: 最後の文なら、書ける（ブロックが「返らない」。main/docs/check.md「値を返すアーム」）
+		if last {
+			ab.never = true
+		} else {
+			a.errorf("WIRE_REQ9", span, "この文は決して返らないので、アームのブロックでは、最後にだけ書ける（下の行が評価されない）")
+		}
 		return
 	}
 	if n := len(w.tries); n > 0 && w.tries[n-1].inCatch && w.depth == w.tries[n-1].catchDepth {
@@ -627,14 +686,12 @@ func (a *analyzer) declareVal(w *wiring, b *binding, what string) bool {
 	return true
 }
 
-// markAssigned は、val の代入が済んだことにする。disjoint のアームの中なら、そのアームの分として覚える。
+// markAssigned は、val の代入が済んだことにする。分かれ道（disjoint のアーム、try と catch のブロック、match のアーム）の中なら、
+// いちばん内側の分かれ道の、今の道の分として覚える（外の分かれ道へは、その分かれ道を抜けるときに足す）。
 func (w *wiring) markAssigned(b *binding) {
 	b.unassigned, b.partial = false, false
-	for _, f := range w.arms {
-		f.assigned = append(f.assigned, b)
-	}
-	for _, f := range w.tries {
-		f.assigned = append(f.assigned, b)
+	if n := len(w.sinks); n > 0 {
+		*w.sinks[n-1] = append(*w.sinks[n-1], b)
 	}
 }
 
@@ -724,7 +781,7 @@ func (a *analyzer) lowerAssign(w *wiring, s *ast.AssignStmt) (ir.Statement, bool
 	case b.caught:
 		bad = "受けた例外には、値を入れられない"
 	case b.partial:
-		bad = "try か catch の、片方だけが、値を入れた val には、もう、値を入れられない"
+		bad = "分かれ道（try と catch、match のアーム）の、一部の道だけが値を入れた val には、もう、値を入れられない"
 	case !b.empty:
 		bad = "値と一緒に宣言した val には、もう、値を入れられない"
 	case !b.unassigned:
@@ -778,7 +835,7 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 	case b.isParam, b.isLoopVar, !b.empty:
 		bad = "集められるのは、空で宣言した val だけ"
 	case b.partial:
-		bad = "try か catch の、片方だけが、値を入れた val には、集められない"
+		bad = "分かれ道（try と catch、match のアーム）の、一部の道だけが値を入れた val には、集められない"
 	case !b.unassigned:
 		bad = "もう、代入が済んでいる（一つの val に集められるのは、一つの for の中からだけ）"
 	case len(w.loops) <= b.loops:
@@ -901,6 +958,7 @@ func (a *analyzer) finishCollect(b *binding) {
 func (a *analyzer) lowerDisjoint(w *wiring, s *ast.DisjointStmt) ir.Statement {
 	f := &disjointFrame{by: map[*binding]int{}, collectedBy: map[*binding]map[int]bool{}}
 	w.arms = append(w.arms, f)
+	w.pushSink(&f.assigned)
 	w.depth++
 	out := ir.DisjointStmt{Span: a.irSpan(s.Span)}
 	var all []*binding
@@ -915,8 +973,9 @@ func (a *analyzer) lowerDisjoint(w *wiring, s *ast.DisjointStmt) ir.Statement {
 		all = append(all, f.assigned...)
 	}
 	w.depth--
+	w.popSink()
 	w.arms = w.arms[:len(w.arms)-1]
-	// 抜けたら、どのアームが入れた val も、済んでいる（外の disjoint のアームの分としても、覚える）
+	// 抜けたら、どのアームが入れた val も、済んでいる（外の分かれ道の、今の道の分としても、覚える）
 	for _, b := range all {
 		w.markAssigned(b)
 	}
@@ -1010,7 +1069,7 @@ func (a *analyzer) evalExpr(w *wiring, e ast.Expr, ret *returnContext) (exprType
 		t, call, ok := a.evalCall(w, e, nil)
 		return t, ir.CallExpr{Call: call}, ok
 	case *ast.Match:
-		t, m := a.evalMatch(w, e, ret)
+		t, m := a.evalMatch(w, e, ret, true)
 		return t, ir.MatchExpr{Match: m}, true
 	case ast.Atom:
 		t, atom := a.evalAtom(w, e)
@@ -1380,42 +1439,86 @@ func standardClass(name string) *matchClass {
 // op の分類での match。値を対象にした、標準の分類での match（by list / by nullable）。状態の分類での match
 // （対象を書かない）。MATCH_REQ2 と MATCH_REQ8 はどの形にも、MATCH_REQ4 / MATCH_REQ6 は値を対象にした match に掛かる。
 // アームの中の対象の型は main/docs/types.md「アームの中の対象の型」、アームの型の集め方は同「match の型」。
-// ret は match が `return` の式なら nil でない。
-func (a *analyzer) evalMatch(w *wiring, m *ast.Match, ret *returnContext) (exprType, ir.Match) {
+// ret は match が `return` の式なら nil でない。value は、値を返す match か（偽なら、文としての match）。
+func (a *analyzer) evalMatch(w *wiring, m *ast.Match, ret *returnContext, value bool) (exprType, ir.Match) {
 	if m.Subject != nil {
 		if e := a.caughtOf(w, m.Subject); e != nil {
-			return a.evalCaughtMatch(w, m, e, true)
+			return a.evalCaughtMatch(w, m, e, true, value)
 		}
 	}
 	out := ir.Match{Span: a.irSpan(m.Span)}
 	var class *matchClass
-	var value *matchValue
+	var subject *matchValue
 	if m.Builtin {
 		class = standardClass(m.Classifier.String())
 		out.Classify = class.name
-		out.Subject, value = a.standardSubject(w, m)
+		out.Subject, subject = a.standardSubject(w, m)
 	} else {
 		c := a.resolveClassifier(w, m)
 		if c != nil {
 			class = classOf(c)
 			out.Classify = c.Name
 		}
-		out.Subject, value = a.matchSubject(w, m, c)
+		out.Subject, subject = a.matchSubject(w, m, c)
 	}
 	var rest []string
 	if class != nil {
 		rest = a.checkArmCases(class, m)
 	}
+	arms, irArms := a.evalArms(w, m, class, subject, rest, value, ret)
+	out.Arms = irArms
+	return a.matchType(arms, m, ret), out
+}
+
+// evalArms は match のアームのすべて。代入の済んだ val は、main/docs/check.md「値の入れ物」の「代入が済んでいるか」の表のとおりに
+// 数える: どのアームも、match の前の集まりから始め、抜けたとき、「返らない」アームを除く、すべてのアームが入れた val を足す。
+// 一部のアームだけが入れた val は、抜けた後、読めず、入れられず、集められない。
+func (a *analyzer) evalArms(w *wiring, m *ast.Match, class *matchClass, subject *matchValue, rest []string, value bool, ret *returnContext) ([]armResult, []ir.MatchArm) {
 	var arms []armResult
+	var out []ir.MatchArm
+	var sink []*binding
+	w.pushSink(&sink)
+	var assigned [][]*binding
 	for _, arm := range m.Arms {
 		if arm == nil {
 			continue
 		}
-		t, ia := a.evalArm(w, arm, class, value, rest)
+		sink = nil
+		t, ia := a.evalArm(w, arm, class, subject, rest, value, ret)
 		arms = append(arms, armResult{typ: t, span: arm.Span})
-		out.Arms = append(out.Arms, ia)
+		out = append(out, ia)
+		if t.kind != etNever {
+			assigned = append(assigned, sink)
+		}
+		// 次のアームからは、このアームが入れた val は、済んでいない
+		for _, b := range sink {
+			b.unassigned = true
+		}
 	}
-	return a.matchType(arms, m, ret), out
+	w.popSink()
+	count := map[*binding]int{}
+	var order []*binding
+	for _, list := range assigned {
+		seen := map[*binding]bool{}
+		for _, b := range list {
+			if seen[b] {
+				continue
+			}
+			seen[b] = true
+			if count[b] == 0 {
+				order = append(order, b)
+			}
+			count[b]++
+		}
+	}
+	for _, b := range order {
+		if count[b] == len(assigned) {
+			w.markAssigned(b)
+		} else {
+			b.unassigned, b.partial = true, true
+		}
+	}
+	return arms, out
 }
 
 // matchValue は値を対象にした match の対象。
@@ -1610,9 +1713,11 @@ type armResult struct {
 	span source.Span
 }
 
-// evalArm はアーム。本体は呼び出し一つ、値一つ、throw 一つのどれか（main/docs/grammar.md「配線」の ArmBody）。
-// 本体は、アームの中の対象の型（narrowArm）のもとで評価する。rest は、else のアームが受けるケース（checkArmCases）。
-func (a *analyzer) evalArm(w *wiring, arm *ast.MatchArm, class *matchClass, value *matchValue, rest []string) (exprType, ir.MatchArm) {
+// evalArm はアーム。本体は呼び出し一つ、値一つ、throw 一つ、ブロック一つのどれか（main/docs/grammar.md「配線」の ArmBody）。
+// 本体は、アームの中の対象の型（narrowArm）のもとで評価する。外のアームの絞り込みの上に重ねる（main/docs/types.md
+// 「ケースが分かっている値」）。rest は、else のアームが受けるケース（checkArmCases）。isValue と ret は、ブロックのアームの
+// return の扱い（main/docs/check.md「値を返すアーム」）。
+func (a *analyzer) evalArm(w *wiring, arm *ast.MatchArm, class *matchClass, value *matchValue, rest []string, isValue bool, ret *returnContext) (exprType, ir.MatchArm) {
 	out := ir.MatchArm{Span: a.irSpan(arm.Span), Else: arm.Else}
 	var cases []string
 	label := ""
@@ -1637,10 +1742,24 @@ func (a *analyzer) evalArm(w *wiring, arm *ast.MatchArm, class *matchClass, valu
 	}
 	narrow, narrowed := a.narrowArm(arm.Else, cases, class, value)
 	out.Narrowed = narrowed
-	w.scope.narrow = narrow
-	defer func() { w.scope.narrow = nil }()
+	outer := w.scope.narrow
+	if len(narrow) > 0 {
+		merged := map[string]exprType{}
+		for k, v := range outer {
+			merged[k] = v
+		}
+		for k, v := range narrow {
+			merged[k] = v
+		}
+		w.scope.narrow = merged
+	}
+	defer func() { w.scope.narrow = outer }()
 
 	switch body := arm.Body.(type) {
+	case *ast.ArmBlock:
+		t, block := a.lowerArmBlock(w, body, isValue, ret)
+		out.Body = block
+		return t, out
 	case *ast.Call:
 		t, call, _ := a.evalCall(w, body, ctx)
 		out.Body = ir.CallExpr{Call: call}
@@ -1660,6 +1779,77 @@ func (a *analyzer) evalArm(w *wiring, arm *ast.MatchArm, class *matchClass, valu
 		return t, out
 	}
 	return unknownType(), out
+}
+
+// directArmBlock は、今の文を、直に囲んでいるのが、match のアームのブロックなら、その枠。そうでなければ nil。
+func (w *wiring) directArmBlock() *armBlockFrame {
+	if n := len(w.armBlocks); n > 0 && w.armBlocks[n-1].depth == w.depth {
+		return w.armBlocks[n-1]
+	}
+	return nil
+}
+
+// lowerArmBlock は、アームのブロック（main/docs/grammar.md「配線」の ArmBlock）。文の並びを、ほかのブロックと同じに下ろす。
+// 値を返す match のアームなら、最後の文の return の式が、アームの値（main/docs/check.md「値を返すアーム」）。最後の文が、
+// return でも、throw の文でも、「返らない」式の文でもなければ WIRE_REQ3。型は main/docs/types.md「match の型」の 1。
+func (a *analyzer) lowerArmBlock(w *wiring, b *ast.ArmBlock, value bool, ret *returnContext) (exprType, ir.BlockBody) {
+	w.depth++
+	f := &armBlockFrame{depth: w.depth, value: value, ret: ret}
+	w.armBlocks = append(w.armBlocks, f)
+	var stmts []ir.Statement
+	if b.Block != nil {
+		stmts = a.lowerBlock(w, b.Block.Stmts)
+	}
+	w.armBlocks = w.armBlocks[:len(w.armBlocks)-1]
+	w.depth--
+	out := ir.BlockBody{Statements: orEmptyStmts(stmts), Never: f.never}
+	switch {
+	case f.never:
+		return neverType(), out
+	case !value:
+		return noValue(), out
+	case f.returned:
+		out.Value = f.expr
+		return f.typ, out
+	case f.sawReturn:
+		// 最後でない return は、lowerArmReturn が WIRE_REQ3 を出している
+		return unknownType(), out
+	}
+	a.errorf("WIRE_REQ3", b.Span, "値を返す match のアームのブロックは、最後の文に、return（アームの値）か、throw か、返らない式の文を書く")
+	return unknownType(), out
+}
+
+func orEmptyStmts(s []ir.Statement) []ir.Statement {
+	if s == nil {
+		return []ir.Statement{}
+	}
+	return s
+}
+
+// lowerArmReturn は、アームのブロックの、直の文の `return 式;`。文としての match のアームなら WIRE_REQ13、最後の文でなければ
+// WIRE_REQ3、式が「値がない」なら WIRE_REQ2。式は、ブロックの値（ir.BlockBody の value）になり、文の並びには、入れない。
+func (a *analyzer) lowerArmReturn(w *wiring, f *armBlockFrame, s *ast.ReturnStmt, last bool) {
+	if !f.value {
+		a.errorf("WIRE_REQ13", s.Span, "文としての match のアームのブロックに、return は書けない（値は、外で空で宣言した val に入れて渡す）")
+		a.evalExpr(w, s.Value, nil)
+		return
+	}
+	f.sawReturn = true
+	if !last {
+		a.errorf("WIRE_REQ3", s.Span, "return は、アームのブロックの最後の文にだけ書ける（下の行が評価されないため）")
+	}
+	t, expr, ok := a.evalExpr(w, s.Value, f.ret)
+	if t.kind == etNoValue {
+		a.errorf("WIRE_REQ2", s.Value.NodeSpan(), "return の式は値を持たない")
+		t = unknownType()
+	}
+	if !ok || !last {
+		return
+	}
+	f.returned, f.typ, f.expr = true, t, expr
+	if t.kind == etNever {
+		f.never = true
+	}
 }
 
 // lowerThrow はアームの本体の `throw E`、`throw E(値, …)`（main/docs/check.md「throw」）。E は例外一つ（どの名前空間の

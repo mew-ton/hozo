@@ -75,7 +75,8 @@ func (c *computer) rethrowSigs(o *ir.Op, ns string) map[ir.Span]*sigState {
 	return out
 }
 
-// armInfo は、アームの文の並び（中の for と disjoint も含む）から、E、F、W、R を集める。throw e の Sc は、rethrown から引く。
+// armInfo は、アームの文の並び（中の for、disjoint、try、match のアームのブロックも含む）から、E、F、W、R を集める。throw e の Sc は、
+// rethrown から引く。E は、アームの外へ出ていく例外: アームの中の try のブロックの中の呼び出しは、入れない。
 func (c *computer) armInfo(stmts []ir.Statement, ns string, rethrown map[ir.Span]*sigState) armInfo {
 	info := armInfo{writes: map[string][]armCall{}}
 	for _, row := range rowsOf(&ir.Wiring{Statements: stmts}) {
@@ -88,7 +89,8 @@ func (c *computer) armInfo(stmts []ir.Statement, ns string, rethrown map[ir.Span
 				continue
 			}
 			ac := armCall{ref: cr, sig: sig}
-			if len(sig.E) > 0 {
+			// アームの中の try のブロックの中の呼び出しの例外は、その try が受ける（アームの外へ、出ていかない）
+			if len(sig.E) > 0 && row.catcher() < 0 {
 				info.throwing = append(info.throwing, ac)
 			}
 			if len(sig.F) > 0 {

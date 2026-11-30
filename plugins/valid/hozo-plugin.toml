@@ -3,7 +3,7 @@
 # 単位の transpilers に書く名前を持たない。
 name     = "valid"
 wasm     = "plugin.wasm"
-protocol = "0.31"
+protocol = "0.32"
 
 # 語彙 valid のファイル: 宣言（デコレータ）と解説（名前空間 valid）と、実装するトランスパイラが満たす約束（名前空間 valid.contracts）。
 # 読むのは、valid を requires に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に valid と書いたプロジェクト

@@ -1,0 +1,31 @@
+// WIRE_REQ3（main/docs/check.md「値を返すアーム」）: 値を返す match のアームのブロックは、最後の文の return の式がアームの値。
+// 最後の文は、throw の文でもよい（アームは返らない）。中の、値を返す match のアームの return は、内側のアームの値。
+// 入れ子の match（4 点。WIRE_REQ17）を書くので、ok_2.toml で上限を 4 にする
+namespace a {
+  model M { id: string; }
+  exception Missing;
+  classify C of M { A; B; D; }
+  fn one(m: M): M;
+  fn use(m: M);
+  fn f(m: M): M {
+    return match (m by C) {
+      A => {
+        use(m);
+        return one(m);
+      };
+      B => {
+        use(m);
+        throw Missing;
+      };
+      D => {
+        val y = match (m by C) {
+          A => m;
+          else => {
+            return one(m);
+          };
+        };
+        return y;
+      };
+    };
+  }
+}

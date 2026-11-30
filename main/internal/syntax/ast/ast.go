@@ -1279,7 +1279,7 @@ type Match struct {
 func (n *Match) NodeSpan() source.Span { return n.Span }
 func (n *Match) exprNode()             {}
 
-// ArmBody はアームの本体（main/docs/grammar.md「配線」の ArmBody）。*Call、Atom の各構造体、*Throw が実装する。
+// ArmBody はアームの本体（main/docs/grammar.md「配線」の ArmBody）。*Call、Atom の各構造体、*Throw、*ArmBlock が実装する。
 type ArmBody interface {
 	Node
 	armBodyNode()
@@ -1297,7 +1297,17 @@ type Throw struct {
 func (n *Throw) NodeSpan() source.Span { return n.Span }
 func (n *Throw) armBodyNode()          {}
 
-// MatchArm は "A, B => ArmBody;"（MatchArm）か "else => ArmBody;"（ElseArm）。Body は *Call か Atom か *Throw。
+// ArmBlock はアームのブロック "{ 文 … }"（main/docs/grammar.md「配線」の ArmBlock）。最後の文は *ThrowStmt でありうる。
+type ArmBlock struct {
+	Span  source.Span
+	Block *Block
+}
+
+// NodeSpan は Node の実装。
+func (n *ArmBlock) NodeSpan() source.Span { return n.Span }
+func (n *ArmBlock) armBodyNode()          {}
+
+// MatchArm は "A, B => ArmBody;"（MatchArm）か "else => ArmBody;"（ElseArm）。Body は *Call か Atom か *Throw か *ArmBlock。
 type MatchArm struct {
 	Span source.Span
 	// Cases は名前で並べたケース。else のアームなら空。

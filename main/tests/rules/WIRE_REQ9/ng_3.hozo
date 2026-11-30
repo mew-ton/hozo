@@ -1,0 +1,20 @@
+// WIRE_REQ9（main/docs/check.md「値を返すアーム」）: アームのブロックで、返らない式の文を、最後以外に書いた
+namespace a {
+  model M { id: string; }
+  exception Missing;
+  classify C of M { A; B; }
+  fn fail(): never throws Missing;
+  fn use(m: M);
+  fn f(m: M) {
+    match (m by C) {
+      A => {
+        fail();                        // ERROR: WIRE_REQ9
+        use(m);
+      };
+      B => {
+        use(m);
+        fail();
+      };
+    }
+  }
+}

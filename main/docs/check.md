@@ -734,7 +734,7 @@ val fee = match (order by Shipping) {
 | `try`（`catch (e by 分類)` のアームを含む） | 2 |
 | `disjoint`（`disjoint for` を含む） | 2 |
 
-- **本体の点数**は、入れ子の道筋ごとに、外から内へ、点を足した和のうち、最大のもの。`match` の点は、アームの本体がブロックでなくても、数える（`match` 一つで 2 点）。
+- **本体の点数**は、入れ子の道筋ごとに、外から内へ、点を足した和のうち、最大のもの。`match` の点は、アームの本体がブロックでなくても、数える（`match` 一つで 2 点）。`catch` のブロックが、受けた例外の `match` 一つだけなら（`catch (e by 分類)` と同じ形）、その `match` は、`try` の点に含める（足さない）。
 - **上限**は、`hozo.toml` の `[hozo].max_nesting`（`main/docs/config.md`「形」）。既定は 3。本体の点数が上限を超えたら、warning を、本体ごとに一つ（位置は、op の名前。デコレータの本体なら、デコレータの名前）。メッセージに、点数と、上限と、いちばん深い道筋を示す。
 - 例: `match` の中の `match` は 4 点、`disjoint` の中の `try` と `match` は 4 点（warning）。`for` の中の `try` は 3 点（通る）。
 

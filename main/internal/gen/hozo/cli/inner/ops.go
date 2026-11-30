@@ -34,7 +34,7 @@ type Ops interface {
 	Build(ctx context.Context, in BuildInput) (compiler.BuildResult, error)
 
 	// WriteOrPreview は --no-emit の付いていない build: --dry-run なら、書き出す予定を見る。そうでなければ、書き出す。
-	// build の、二つ目の分かれ道。アームの本体に、match は書けないので、op を、一つ、分けてある。
+	// build の、二つ目の分かれ道。二つのフラグを、一つの分類（verify、preview、write）にまとめる書き直し（docs/requirements.md「書き方の指針」）は、#136。
 	//
 	// 引数:
 	//   - in: コマンドの入力

@@ -1,0 +1,10 @@
+# 入れ子の点数の上限を 4 にする（main/docs/config.md「形」の max_nesting）: disjoint の中の try（4 点）を、warning なしに書く
+
+[hozo]
+plugin_dirs = ["plugins"]
+max_nesting = 4
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"

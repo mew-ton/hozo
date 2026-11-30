@@ -899,10 +899,12 @@ type Requirements interface {
 	// | `none` | `return nil, nil` | 何も書かない（`x` は零値の `nil` のまま） | 何も書かない |
 	// | `throw E` | `return <零値>, <E の型>{}` | 同じ | 同じ |
 	// | `throw E(<値>, …)` | `return <零値>, <E の型>{<F>: <値>, …}`。`<F>` は例外の引数のフィールド名（Requirement.GO_REQ4（型）の「exception」）で、並びは `Exception.params` の順。値は、引数の型を当てはめる型にして「値」の規則で書く | 同じ | 同じ |
+	// | ブロック（`MatchArm.body` の `block`。決定 MAIN_ADR328） | ブロックの文（`statements`）を「文」の表のまま書き、その後に、`value` を、この表の「呼び出し」か「値」の行と同じに書く（`value` が `none` のアトムなら「`none`」の行）。`value` がなければ（「返らない」ブロック）、文だけ | 同じ（`value` は、`x` に入れる） | ブロックの文だけ |
 	//
 	// - `val x = match` は、分ける前に `var x <match の型>`（`main/docs/types.md`「match の型」。型を書いた `val` なら、その型）を置く。アームの値は、その型にそろえる。`val` が、どこからも読まれていなければ、`match` の後ろに `_ = x`。
 	// - `x = match` は、`val x = match` と同じで、`var x` の行を置かない（空の宣言の所に、もう、ある）。`xs collect match` は、`v<n>` に、`val v<n> = match` と同じに受けてから、`xs = append(xs, v<n>)`。
 	// - アームの呼び出しの `err` は、その枝の中の変数（`:=`）で、失敗の扱いも枝の中に置く。
+	// - ブロックのアームの中の `val` と、中の `match`、`for`、`disjoint`、`try` は、その枝の中に、外の配線と同じ規則で書く。枝の頭のコメントは、ほかのアームと同じ。
 	// - 例外は値で作る（Requirement.GO_REQ4（型）の「exception」）。`throw` の引数（`MatchArm.body` の `args`）は、数も型も、検査が例外の宣言と照らしてある（`main/docs/check.md`「throw」）ので、フィールドは、いつもすべて書く。
 	//
 	// この節の細部は、決定 GO_ADR36、GO_ADR37、GO_ADR55、GO_ADR59 が決めた。
