@@ -570,21 +570,28 @@ namespace hozo.decisions {
     MAIN_ADR338;
 
     /**
-     * 行の遷移（`main/docs/check.md`「行の遷移」）に、後のケースを、引数の値で分けて言う書き方は、足さない。後のケースが、引数の値で
-     * 決まるなら、後のケースごとに効果を分け、どれを呼ぶかを、配線の `match` で分ける。
+     * 行の遷移（`main/docs/check.md`「行の遷移」）に、後のケースを、引数の値で分けて言う書き方は、足さない。後のケースごとに、効果を
+     * 分ける。どの効果を呼ぶかは、op を分けて決める（使う、止める、の二つの入口）か、配線の `match` で決める。
      *
      * ```
-     * effect fn enableCarrier(carrier: Carrier): effects carriers.put as Use.InUse;
-     * effect fn suspendCarrier(carrier: Carrier): effects carriers.put as Use.Suspended;
+     * effect fn markInUse(carrier: Carrier): effects carriers.put as Use.InUse;
+     * effect fn markSuspended(carrier: Carrier): effects carriers.put as Use.Suspended;
+     *
+     * export fn enable(code: CarrierCode): Carrier { … markInUse(found); … }
+     * export fn suspend(code: CarrierCode): Carrier { … markSuspended(found); … }
      * ```
+     *
+     * `match` で決めるときの分類は、書き方の指針（決定 MAIN_ADR338）のとおり、結果の分類にする: 引数の真偽値をそのまま分ける分類
+     * （`classify Switch of boolean { On; Off; }`）ではなく、切り替えなら、「使うようにしなければならない」「止めなければならない」の
+     * 分類（`classify Toggle of Carrier { MustTurnOn; MustTurnOff; }`）。
      *
      * 何も約束しない `as else` は、後のケースが、宣言から決まらない遷移（残りの品目の数で決まる、など）のために使う。
      *
-     * @adr.context 行の遷移は、効果が、行をどのケースへ動かすかを、宣言で言う。サンプル `order-app` の配送業者の切り替えは、真偽値の
-     *   引数で、後のケースが `InUse` にも `Suspended` にもなるので、何も約束しない `as else` で書いていた。そのときは、配線が真偽値で
-     *   道を分けられなかった。今は、真偽値の分類（決定 MAIN_ADR170）と、アームのブロック（決定 MAIN_ADR336）で、分けられる。
+     * @adr.context 行の遷移は、効果が、行をどのケースへ動かすかを、宣言で言う。サンプル `order-app` の配送業者の切り替え
+     *   （`switchCarrier(carrier, enabled: boolean)`）は、真偽値の引数で、後のケースが `InUse` にも `Suspended` にもなるので、何も
+     *   約束しない `as else` で書いていた。使う、止めるの二つの操作を、真偽値一つで、一つの入口に詰めていた。
      * @adr.consequence 行のケースが変わる道は、宣言した遷移と、何も約束しない `as else` だけで、効果の宣言の中に分かれ道は、ない。
-     *   言語は、変わらない。サンプル `order-app` の配送業者の切り替えは、書き直す。
+     *   言語は、変わらない。サンプル `order-app` の配送業者の切り替えは、使う、止めるの二つの入口に、書き直す。
      * @adr.alternative 効果の節に、引数による分かれ道を書けるようにする（`effects carriers.put as (enabled by Switch) { On: Use.InUse;
      *   Off: Use.Suspended }`）: 文法、IR の行の遷移の節、行の遷移の検査、基底の出力（効果の入口の確かめ）、後のケースの確かめが、
      *   どれも広がり、配線の `match` と同じことを、効果の宣言の中に、もう一つ書く道ができる
