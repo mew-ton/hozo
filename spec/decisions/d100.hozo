@@ -495,8 +495,9 @@ namespace hozo.decisions {
      * @adr.alternative 依存の向きの表も、持ち主ごとに分ける: 向きは、パッケージの間の決まりで、一つの表でないと、輪がないことを読めない
      * @adr.alternative 未決の点の一覧も、持ち主ごとの文書に分ける: 一覧は、問いの中身を持たず、持ち主の文書と見出しを名指しするだけの表で、
      *   分けると、まだ決めていないことを知るのに、すべての持ち主の文書を開くことになる
+     * @adr.said １（「決定 REPO_D128 を、認めますか」という問いの、選択肢「認める」）
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_D124)
     REPO_D128;
   }
