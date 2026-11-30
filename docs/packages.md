@@ -88,7 +88,7 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 | `tools/selfgen` | `github.com/mew-ton/hozo/tools/selfgen` | 自己生成の道具 |
 
 - **モジュールが、リポジトリの別のモジュールを使うときは、自分の `go.mod` に、`require`（版は `v0.0.0`）と、相対パスの `replace` を書く。** `replace` は、間接に使うモジュールの分も要る（Go は、依存先の `replace` を読まない）。`require` と `replace` が合っていることは `tests/deps_test.go` が確かめる。足りない行は `make tidy` が教える。
-- プラグイン go-sqlite の単体テスト（`plugins/go-sqlite/internal/gosqlite/fixtures_test.go` の `addDriver`）は、SQLite のドライバの版を、サンプルの `tests/samples/shop-server/go.mod` から読む（未決: #253）。
+- プラグインの単体テストが、生成したコードを動かすのに要る外の依存は、プラグインのテストの置き場に、自分で持つ（`go-sqlite` の SQLite のドライバは `plugins/go-sqlite/internal/gosqlite/testdata/driver/go.mod`。決定 REPO_ADR132）。サンプルの依存は、サンプルが持ち、版は、そろえない。
 - **`go.work` は、置かない**（`.gitignore` に入れてある。`Makefile` は `GOWORK=off` で走る）。`go.work` があると、`require` に書いていないモジュールも見えて、ビルドが通る: モジュールが、自分の `go.mod` だけでビルドできることを、ふだんのビルドが隠す。
 - **プラグインのモジュールが `require` してよいのは、マニフェストの `requires` に書いたプラグインと、`plugins/language` と、`plugins/go/runtime` と、テストの補助のための、本体（`main`）**（「依存の向き」の、プラグインの規則と同じ線引き）。Go のビルドが、`require` にないモジュールの import を止める。
 - **`plugins/go/runtime` が、プラグイン `go` と別のモジュールである理由**: 使うのは、生成した Go のコード（利用者のアプリと、`plugins/language` の生成した型）で、依存は標準ライブラリだけ。`go` のモジュールの中にあると、`language` と `go` のモジュールが互いを `require` し、利用者のアプリの依存に、トランスパイラの全部が現れる。

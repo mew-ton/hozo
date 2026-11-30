@@ -549,5 +549,25 @@ namespace hozo.decisions {
      */
     @adr.proposed
     REPO_ADR131;
+
+    /**
+     * プラグインの単体テストが、生成したコードを動かすのに要る外の依存（`go-sqlite` なら、SQLite の `database/sql` のドライバ）は、
+     * プラグインのテストの置き場に、自分で持つ（`plugins/go-sqlite/internal/gosqlite/testdata/driver/go.mod` と `go.sum`）。サンプルは、
+     * サンプルの `go.mod` に、自分で持つ。どちらも、その依存を持ち、版は、それぞれが決める（そろえない。そろっていることも確かめない）。
+     *
+     * @adr.context `go-sqlite` の単体テストは、生成したコードを本物の SQLite の上で動かすために、ドライバを要るが、それをどこにも
+     *   書かず、テストを走らせるときに、サンプル `tests/samples/shop-server` の `go.mod` と `go.sum` を写して借りていた。サンプルの依存を
+     *   直すと、プラグインのテストが変わり、直した人には見えなかった。プラグインのモジュールが `require` してよいものは、決まっている
+     *   （`docs/packages.md`「モジュール」）。
+     * @adr.consequence プラグインのテストは、サンプルのファイルに頼らない。ドライバは、`testdata` の下なので、プラグインのモジュールの
+     *   依存にならない。生成したコードは、ドライバを import しない（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ1`）ので、
+     *   生成物が要るものは、テストにもサンプルにも、別々に要る。
+     * @adr.alternative プラグインの `go.mod` に、ドライバを `require` する: Go の `go.mod` は、テストだけの依存を分けられず、プラグインの
+     *   本体が使わないドライバを、本体の依存として見せる。プラグインが `require` してよいものの決まりにも、例外が要る
+     * @adr.alternative テストとサンプルの版がそろっていることを、テストで確かめる: 二つが同じ版である必要を言う決まりはなく、片方を
+     *   上げるたびに、もう片方も上げる手間が増えるだけで、捕まえるものがない
+     */
+    @adr.proposed
+    REPO_ADR132;
   }
 }
