@@ -1,13 +1,13 @@
 {
   "tests": [
-    {"name": "hozo.lsp.server.Requirement.Transport", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 197, "end": 197}},
-    {"name": "hozo.lsp.server.Requirement.Lifecycle", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 200, "end": 200}},
-    {"name": "hozo.lsp.server.Requirement.Project", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 203, "end": 203}},
-    {"name": "hozo.lsp.server.Requirement.Diagnostics", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 206, "end": 206}},
-    {"name": "hozo.lsp.server.Requirement.PluginDiagnostics", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 209, "end": 209}},
-    {"name": "hozo.lsp.server.Requirement.Permission", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 212, "end": 212}},
-    {"name": "hozo.lsp.server.Requirement.Definition", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 215, "end": 215}},
-    {"name": "hozo.lsp.server.Requirement.Hover", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 218, "end": 218}},
-    {"name": "hozo.lsp.server.Requirement.DocumentSymbols", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 221, "end": 221}}
+    {"name": "hozo.lsp.server.Requirement.Transport", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 198, "end": 198}},
+    {"name": "hozo.lsp.server.Requirement.Lifecycle", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 201, "end": 201}},
+    {"name": "hozo.lsp.server.Requirement.Project", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 204, "end": 204}},
+    {"name": "hozo.lsp.server.Requirement.Diagnostics", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 207, "end": 207}},
+    {"name": "hozo.lsp.server.Requirement.PluginDiagnostics", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 210, "end": 210}},
+    {"name": "hozo.lsp.server.Requirement.Permission", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 213, "end": 213}},
+    {"name": "hozo.lsp.server.Requirement.Definition", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 216, "end": 216}},
+    {"name": "hozo.lsp.server.Requirement.Hover", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 219, "end": 219}},
+    {"name": "hozo.lsp.server.Requirement.DocumentSymbols", "file": "internal/gen/hozo/lsp/server/servertest/design.go", "lines": {"start": 222, "end": 222}}
   ]
 }

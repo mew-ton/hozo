@@ -64,6 +64,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
   - その名前空間が、宣言されているかは、確かめない（使われていなければ、頼まれないだけ）。
 - `language` は、出力する言語の名前。中身は基底が決める（`"go"`、`"ts"`）。hozoc は、単位の中でそろっていること（CFG_REQ9）だけを確かめ、名前の一覧を持たない。空の文字列は MAN_REQ3。
 - **`interprets`** は、このトランスパイラが解釈する（読んで、出力に使う）デコレータの FQN の一覧。hozoc は、これで、設定のどのトランスパイラも解釈しないデコレータを見つける（CFG_REQ19。決まりの持ち主は `main/docs/config.md`「解釈するトランスパイラ」）。
+  - hozoc は、申告のとおりに解釈しているかを、確かめない（申告と実装の食い違いを、テストで確かめる道: 未決: #369）。
   - `seams` に書いたデコレータは、解釈するものに数えるので、`interprets` には書かない。同じ FQN を、`seams` と `interprets` の両方に書けば MAN_REQ3。
   - 書くのは、汎用のデコレータの FQN か、名前付きデコレータの FQN。その FQN のデコレータが宣言されているかは、確かめない（`seams` と同じ）。ワイルドカードはない。
   - 文字列の配列でない、空の文字列がある、同じ FQN を二度書く、は MAN_REQ3。
@@ -190,7 +191,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 - **WASM にして、十倍ほど、遅くなった。** 掛かっているのは、WASM の中での、プラグインの計算（プラグイン一つに、0.5 秒ほど）: Go を WASM にしたコードは、じかに動かすより、遅い。覚えたものを、ディスクから読むのは、六つで、0.6 秒ほど。
 - **途中で止められる形は、さらに、五倍ほど、遅い。** Go を WASM にしたコードは、関数の中の飛び先ごとに、止まったかを見る点を通る。
-- 速くする手は、決めていない（`docs/open.md`「語彙とプラグイン」）。
+- 速くする手は、決めていない（未決: #131）。
 
 終了コードと応答の読み方:
 
@@ -222,7 +223,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 | きっかけ | 起動するか |
 |---|---|
 | `hozoc build`（`--no-emit` も）、`hozoc tests` | する |
-| 言語サーバー（`hozoc lsp`） | クライアントが、許したときだけ（`main/spec/lsp.hozo` の `Requirement.Permission`）。既定は、しない（サンドボックスが入る前に決めた形のまま。既定を変えるかは、決めていない: `docs/open.md`「文書と道具」） |
+| 言語サーバー（`hozoc lsp`） | クライアントが、許したときだけ（`main/spec/lsp.hozo` の `Requirement.Permission`）。既定は、しない（サンドボックスが入る前に決めた形のまま。既定を変えるかは、決めていない: 未決: #367） |
 
 ## 版の合わせ方
 
@@ -325,6 +326,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - `at` は FQN（その宣言の位置に付ける）か `"file:line:col"`。どちらでもなければ（省いたときも）位置なしで報告する。
 - **同じ診断は、一度だけ報告する。** 同じ名前空間を、二つの単位が出力していれば、同じトランスパイラが、出力ごとに、同じ診断を返しうる。重さ、`code`、位置、メッセージが、すべて同じ診断は、hozoc が、最初の一つだけを残す。
 - 応答は、同じ要求から同じバイト列でなければならない（`docs/requirements.md`「品質の要件」の決定性）。時刻、乱数、環境変数、実行する人の環境に入っているものに依らない。
+- 要求の大きさに、上限は置いていない（WASM のメモリが天井）。測った値と、小さくする道: 未決: #131
 
 ### coverage
 
@@ -350,6 +352,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - 要求の `outputs` は、`files` を出した出力（単位と名前空間の組）の設定（`plugins/language/docs/ir.md`「その名前空間から見た IR」の `NamespaceConfig`。単位の設定の順、その中は名前空間の IR の順）。プラグインは、ファイルを読まないので、言語のパッケージの名前など、設定から決まるものは、ここから取る（Go なら、`options.go.module`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「カバレッジを読む」）。
 - `coverage` はトランスパイラごとではなくプラグインごとの処理で、要求は `spec` も、トランスパイラの名前も、持たない。
 - 応答は、同じ要求から同じバイト列（「emit」と同じ）。
+- `coverage` を持つ基底は、今、`go` だけ。TS の基底の対応表と、読むカバレッジの形: 未決: #321
 
 ### import
 

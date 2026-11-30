@@ -56,7 +56,7 @@ namespace valid {
       VALID_REQ1;
 
       /**
-       * 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る）。
+       * 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る。形式を足す道: 未決: #355）。
        *
        * | `name` | 通す文字列 |
        * |---|---|

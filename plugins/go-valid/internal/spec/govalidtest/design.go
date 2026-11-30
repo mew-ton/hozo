@@ -119,7 +119,7 @@ type Requirements interface {
 	//
 	// - 「元の型」は、`plugins/valid/docs/plugin-valid.md`「制約」の言うもの。
 	// - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ1`（通す値と、違反の名前） の表のもの。
-	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない。使われた仕様は、`Requirement.GOVALID_REQ9` が断る。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES_REQ8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR2）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
+	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない（未決: #355）。使われた仕様は、`Requirement.GOVALID_REQ9` が断る。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES_REQ8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR2）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
 	// 指している設計: なし
 	GOVALID_REQ5(t *testing.T)
 	// GOVALID_REQ6 は、要求 hozo.govalid.Requirement.GOVALID_REQ6: 違反の形。
@@ -190,7 +190,7 @@ type Requirements interface {
 	// このケースの細部は、決定 GOVALID_ADR2、VALID_ADR1、VALID_ADR3 が決めた。
 	// 指している設計: なし
 	VALID_REQ1(t *testing.T)
-	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る）。
+	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る。形式を足す道: 未決: #355）。
 	//
 	// | `name` | 通す文字列 |
 	// |---|---|

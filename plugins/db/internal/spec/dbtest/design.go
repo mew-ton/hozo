@@ -17,7 +17,7 @@ type Requirements interface {
 	DB_REQ11(t *testing.T)
 	// DB_REQ12 は、要求 hozo.db.Requirement.DB_REQ12: `@db.table` の付いた状態の形は、`list`。
 	//
-	// `nullable` か `single` の状態に付けた仕様は、断る: 一行だけの表の形を、まだ決めていない（`docs/open.md`「語彙とプラグイン」）。
+	// `nullable` か `single` の状態に付けた仕様は、断る: 一行だけの表の形を、まだ決めていない（未決: #339）。
 	// 指している設計: hozo.db.TableNotList
 	DB_REQ12(t *testing.T)
 	// DB_REQ13 は、要求 hozo.db.Requirement.DB_REQ13: `db` のデコレータを付けた `read` の `reads` の状態と、効果の宛先の状態は、同じ名前空間の、表の状態。
@@ -107,7 +107,7 @@ type Requirements interface {
 	// DB_REQ26 は、要求 hozo.db.Requirement.DB_REQ26: `@db.delete` の効果は、引数を一つ以上持つ。
 	//
 	// 引数のない仕様は、断る: 「引数がなければ、すべての行」は、`@db.list` では決めたが、消す方では、まだ決めていない（書き忘れた引数が、
-	// 表を空にする。`plugins/db/docs/plugin-db.md`「効果」の「未決: 引数のない `@db.delete`」）。
+	// 表を空にする。未決: #333）。
 	// 指している設計: hozo.db.DeleteWithoutParams
 	DB_REQ26(t *testing.T)
 	// DB_REQ27 は、要求 hozo.db.Requirement.DB_REQ27: `@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある。

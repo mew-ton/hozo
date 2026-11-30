@@ -368,14 +368,14 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### 言語が言えなかったこと
 
-この問題の中心で、仕様に書けなかったもの。それぞれの持ち主は「分かったこと」。
+この問題の中心で、仕様に書けなかったもの。それぞれの持ち主は「分かったこと」。ここと「分かったこと」のうち、まだ問いにしていないもの: 未決: #312
 
 | 言えなかったこと | 代わりにしたこと | 項目 |
 |---|---|---|
 | 請求は上限を超えない、請求する送料 = min(送料, 上限) | 葉のコメントと、印 `@pact.promise` | F11 |
 | 行のケースを、宣言した向きのほかには変えないこと | 効果の中身は、人が書く。宣言と、呼ぶ側の検査（引数の型: TYPE_REQ4、MATCH_REQ4）まで | F1、F51 |
 | いくつかの行のケースを、一度に変える | 時計で、一行ずつ | F50 |
-| 後のケースが、引数の値で決まる遷移 | 何も約束しない `as else`（行の引数は、絞り込まない） | F53 |
+| 後のケースが、引数の値で決まる遷移（未決: #300） | 何も約束しない `as else`（行の引数は、絞り込まない） | F53 |
 | 一つの行の、二つの分類を一度に言う | 片方だけを書く | F52 |
 | 荷物は、そろった出荷からしか作れない | 荷物を返す葉 `weighed` の引数の型。効果 `createParcel` は、どの荷物でも受け取る | F10 |
 | 混ざった注文の行を、種類ごとに分ける | 葉 `ordering.sort`。分けた結果の形（`Sorted`）だけが仕様 | F2 |
@@ -400,7 +400,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **F9 「この段階では、この値がある」を、一つの model では言えない。** `model Packed extends Shipment { override parcel: Parcel; }` は TYPE_REQ14。model を別の model に絞るケースは CLS_REQ6。→ 事実を別の表にして（`parcels`、`labels`）、存在の分類（`Packing`、`Labelling`）で絞り、そろった組を model にした（`Sealed`、`Dispatched`）。
 - **F10 `T on C.Case` の引数は、別の名前空間からも効いた。作り方は縛れない。** `shipping.boxOptions(shipment: Shipment on Gathered.Complete)` を `fulfilment.optionsIfGathered` が呼ぶ。そろっていない出荷を渡すと MATCH_REQ4（`Awaiting` のアームから `boxOptions(shipment)` を呼んで確かめた）。ただし、効果 `createParcel(parcel: Parcel)` は、どの `Parcel` でも受け取る。「荷物は、そろった出荷からしか作れない」は、`Parcel` を返す葉が `weighed` だけであることに依り、検査されない。
 - **F11 不変条件を書けない。** 「請求は上限を超えない」「請求する送料 = min(送料, 上限)」「`limit` = `itemsTotal` + `shippingCeiling`」「見積もり ≤ 上限」は、葉（`payment.charged`、`shipping.foresee`）のコメント。→ 印 `@pact.promise` を、約束を守る op に付けた。約束と op が結ばれるだけで、中身は確かめない。この仕様でいちばん大事な客への約束が、検査の外にある。
-- **F12 分類の対象に `read` を書けない**（RES_REQ4）。op の分類にするには、`read` をそのまま呼ぶ op が要る（`shop-server/README.md` の N119）。→ 型の分類にした（`classify Known of Order?`）。「引いたものがあるか」の分類が、名前空間ごとに並ぶ（`Known` が四つ、`Held`、`Stocked`、`Registered`、`Account`、`Entitlement`、`Login`）。どれも同じ意味（同 N4）。「ない」側の名前も、分類ごとに付けた（F44）。
+- **F12 分類の対象に `read` を書けない**（RES_REQ4。未決: #289）。op の分類にするには、`read` をそのまま呼ぶ op が要る（`shop-server/README.md` の N119）。→ 型の分類にした（`classify Known of Order?`）。「引いたものがあるか」の分類が、名前空間ごとに並ぶ（`Known` が四つ、`Held`、`Stocked`、`Registered`、`Account`、`Entitlement`、`Login`）。どれも同じ意味（同 N4）。「ない」側の名前も、分類ごとに付けた（F44）。
 - **F13 空でない一覧の型がない。** `carrier.Fleet`（使っている配送業者があるか）は、述語で決まる分類になり、「空でない」（`Available`）と「空」（`Unavailable`）を、人が二つとも書く（F45）。`by list` なら書かずに済むが、場合に業務の名前が付かない。
 - **F14 設定の値を言う宣言がない。** → `single` の状態にした（`ordering.paymentWindow`、`payment.holdMargin`、`download.grantLifetime`、`shopApi.site`、`shipping.origin`）。誰が書き込むのかは、仕様にない。時計の間隔だけは、デコレータの引数に数字で書いた（`@clock.tick(every: 5m)`）。PRD の数字を、どちらに書くかの基準がない。
 - **F15 識別子と鍵を作る葉は、仕様の上では、乱数を使っていない。** 時刻は `clock.now()` で配線に出したが、識別子（`ordering.draft`、`storefront.newRequestId`）は出していない（`shop-server/README.md` の N9 と同じ）。
@@ -414,21 +414,21 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 ### 語彙
 
 - **F22 プラグインの語彙は、設計だけの段階では使えない。** 読まれるのは、単位の `transpilers` に書いたトランスパイラのプラグインの語彙だけ（`main/docs/vocab.md`「読み込み」）。単位のないプロジェクトで、`plugin_dirs` のプラグインの語彙を使うと RES_REQ1。→ 語彙を、プロジェクトの仕様（`vocab/*.hozo`）として書いた。マニフェスト（継ぎ目の宣言など）は書いていない: 読む者がいないものは、確かめられない。 後で、設定の `[hozo].vocabularies` で読めるようになった（Q6）。
-- **F23 `http` の語彙に足りなかったもの。** パスの中の引数（`/orders/:key`）→ クエリにした。POST と GET のほかのメソッド → POST にした。外へ呼ぶときの、相手の場所、鍵、やり直しても二度起きないための識別子のヘッダ、待つ長さ → 書いていない。`@http.retry` は、金が動く呼び出しに、その識別子なしでは付けられないので、使っていない。
+- **F23 `http` の語彙に足りなかったもの。**（未決: #357。パスの中の引数は #272） パスの中の引数（`/orders/:key`）→ クエリにした。POST と GET のほかのメソッド → POST にした。外へ呼ぶときの、相手の場所、鍵、やり直しても二度起きないための識別子のヘッダ、待つ長さ → 書いていない。`@http.retry` は、金が動く呼び出しに、その識別子なしでは付けられないので、使っていない。
 - **F24 外へ呼ぶ HTTP は、相手の名前空間の op に `@http.post` を付けて書けた。こちらの入口と、相手の口が、同じ書き方になる。** `@http.post` の `outer throws`（前は、核の印 `@external`）が、呼ぶ側に `http.NetworkError` と `http.ServerError` を足す（`external/psp.hozo`、`external/carriergw.hozo`）。違いは、`hozo.toml` に単位があるかだけ。このサンプルには単位がないので、どれがこちらのサーバーかは、ディレクトリの名前と、この文書にしかない。
 - **F25 二度届く通知は、配線で書けた。届く順は、書けない。** `payment.seen` と分類 `Redelivery`、`payment.Securing`。「もう扱った」と記録する行と、扱う行が、一つのトランザクションに入ることは、F19 のとおり、仕様の外。
 - **F26 時刻。** `clock.now()` と `@clock.tick` を作った。「期限の N 日前」は、時刻を作る葉（`ordering.before`、`payment.ahead`）と、比較を人が書く `read`（`oldestUnpaidBefore`、`nextExpiringHold`）。`duration` の上限は、`valid` で言えない（`@valid.max(45d)` は TYPE_REQ4）。
-- **F27 `db` の語彙で言えなかった読み書き。** サーバーの 34 の `read` のうち 7、30 の効果のうち 21 に、デコレータを付けられなかった: 集合に入っているか（`productsBySkus`、`levelsOf`）、比較（`oldestUnpaidBefore`）、値がないこと（`toPick`、`shipmentsInHouse`、`openJobs`）、まとめて書く（`saveLevels`、`addJobs`）、キーでない列で書き換える（`confirmReservations`）。効果の 21 のうち 16 は、行のケースを変える効果で、`@db.update` と `@db.delete` の形に合わない（F51、F54）。列のしまい方（`@db.text` など）は、一つも書いていない（G1）。
-- **F28 「後で、必ず」がない。** 通知の入口は、受け付けて、分けて、メールを送るまでを、その場で行う（`hooks.paymentEvent`）。失敗したら、相手がもう一度送ることに頼る。
+- **F27 `db` の語彙で言えなかった読み書き。**（未決: #357） サーバーの 34 の `read` のうち 7、30 の効果のうち 21 に、デコレータを付けられなかった: 集合に入っているか（`productsBySkus`、`levelsOf`）、比較（`oldestUnpaidBefore`）、値がないこと（`toPick`、`shipmentsInHouse`、`openJobs`）、まとめて書く（`saveLevels`、`addJobs`）、キーでない列で書き換える（`confirmReservations`）。効果の 21 のうち 16 は、行のケースを変える効果で、`@db.update` と `@db.delete` の形に合わない（F51、F54）。列のしまい方（`@db.text` など）は、一つも書いていない（G1）。
+- **F28 「後で、必ず」がない。** 通知の入口は、受け付けて、分けて、メールを送るまでを、その場で行う（`hooks.paymentEvent`）。失敗したら、相手がもう一度送ることに頼る（未決: #264）。
 - **F29 金額。** `type.Yen` は整数の scalar。足し算も比較も配線にないので、合計と差額は、どれも葉（`payment.limitOf`、`payment.charged`、`payment.refundOf`）。
-- **F30 `browser.page` の語彙。**
+- **F30 `browser.page` の語彙。**（未決: #357）
   - `@browser.page.fallback` は、一つの op に一つ（DEC_REQ13）。→ 二つ目は、内側の op に付けた（`storefront.filledCart` の `@outdatedOnFailure`）。
   - `@browser.page.interaction` も一つの op に一つで、`when` はアーム一つ。→ **ページの union のアームを、できる操作で切ることになった**（`storefront.OrderPage.Accepted` は、進み具合を、アームではなく中の値に畳んだ）。
   - 状態が変わったとき、ページを描き直すかを言えない。→ 効果 `reload()`（`location.put`）を、操作の最後に呼ぶ。
   - 待つ、定期的に見直す、がない。→ 同意の通知を待つ間は、客が `onRefresh` を押す。
   - 操作の op が投げた例外が、画面でどうなるかを言う語彙がない。→ `recover(error, then)` を、画面の名前空間ごとに作った。
   - 操作の結果を画面に出すには、それを受け取る葉が要る（`backoffice.seen`、`placedIn`、`sealed`）: 値を返す呼び出しは束縛しなければならず（WIRE_REQ2）、使わない束縛は WIRE_REQ8。
-- **F31 認証を、入口ごとに一行書いた**（`staffApi` の 13 の op の一行目が、`staff.asMaker`、`asPacker`、`asAdmin` のどれか）。デコレータにすれば一語で書ける（`decorator fn packerOnly(): throws type.Unauthorized, type.Forbidden prevents effects;`）。そうしなかったのは、確かめるために `staff` のセッションを読むことが、仕様から消えるから: 別の名前空間の状態を読むことは、デコレータの `reads` に書けない（READS_REQ1。`main/docs/check.md`「デコレータが運ぶ reads と effects」）。配線なら、`staff.sessions` が、入口の op の読む状態に現れる。
+- **F31 認証を、入口ごとに一行書いた**（未決: #285）（`staffApi` の 13 の op の一行目が、`staff.asMaker`、`asPacker`、`asAdmin` のどれか）。デコレータにすれば一語で書ける（`decorator fn packerOnly(): throws type.Unauthorized, type.Forbidden prevents effects;`）。そうしなかったのは、確かめるために `staff` のセッションを読むことが、仕様から消えるから: 別の名前空間の状態を読むことは、デコレータの `reads` に書けない（READS_REQ1。`main/docs/check.md`「デコレータが運ぶ reads と effects」）。配線なら、`staff.sessions` が、入口の op の読む状態に現れる。
 - **F32 一つの述語を、二つの担い手が要る。** `shipping.Gathered` をブラウザでも使うと、述語の実装が、二つの言語に要る。分類の結果を、値として運ぶ型はない。→ サーバーが、結果を、値の形で運ぶ（`fulfilment.Station.options` があるか）。
 
 ### 検査器
@@ -470,7 +470,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **F56 一つの op が、場合によって二つのケースへ進めていたところは、分類が一つ増えた。** 客の同意を記録する `payment.markSecured` は、箱で送るものがあれば `Held`、なければ `Settled` にしていた（葉 `securedBy` の中）。後のケースは一つなので、効果を二つにし（`holdSecured`、`chargeSecured`）、どちらを呼ぶかを分ける分類 `Billing { Deferred; Immediate; }` を足した。葉の中にあった分かれ道が、仕様に出た。`as else` で一つにまとめることもできたが、「決まっていない」のではなく、「二つのどちらかに、決まる」ので、そうしなかった（`recordPlacement` の `as else` は、残りの品目で決まり、宣言からは決まらないので、`else`）。
 - **F57 `post` の「前」は、書かない。** `createParcel` は、`post as Packing.Packed`。`post` の前は、いつも「行がない」で、操作が言っている（`main/docs/check.md`「行の遷移」の「操作ごとに書ける形」）。渡す行は、入る行で、「まだない」ことを示す値ではないので、「梱包は一度だけ」は、効果の宣言からは、守られない。一度だけであることは、今までどおり、`shipping.pack` の `match (existing by Packing) { Packed => throw AlreadyPacked; … }` が担う。
 - **F58 呼ぶ側の検査（行の引数の型: TYPE_REQ4、MATCH_REQ4）は、行の遷移への書き直しの間、error を一つも出さなかった。** 行を進める op は、もともと、`match` のアームの中で、絞り込んだ型（`Job on Progress.Queued`）の葉を呼ぶ形だった（F10）。その葉を効果に置き換えただけで、検査を通った。確かめたのは、逆の向き: アームの外に効果の呼び出しを出すと、絞り込んでいない行を渡すことになり、TYPE_REQ4（このサンプルの外の小さな仕様で確かめた）。検査が守るのは「どの行に対して呼べるか」までで、効果の中身が、宣言したとおりに行を変えることは、まだ誰も確かめない（`docs/requirements.md`「段階」の、行の遷移の保証）。
-- **F59 一つの値は、二つの分類の絞り込みを、同時には持てない。** `payment.markSecured(payment: Payment on Standing.Pending, …)` は、請求のしかた（`Billing`）で分けて、`Standing.Pending` の行を受け取る効果（`holdSecured`、`chargeSecured`）を呼ぶ。`match (payment by Billing)` のアームの中で、`payment` は `Payment on Billing.Deferred` になり、`Standing.Pending` の絞り込みを持たなくなる（`main/docs/types.md`「アームの中の対象の型」）ので、そのままでは、効果に渡せない（MATCH_REQ4）。→ 分ける対象を、別の名前に受けた（`val billed = payment; match (billed by Billing) { Deferred => holdSecured(payment, …); … }`）。絞り込みが掛かるのは、対象と同じ名前だけなので、`payment` は、アームの中でも、もとの型のまま。回り道で、読む人には、理由が要る（`docs/open.md`「言語」）。
+- **F59 一つの値は、二つの分類の絞り込みを、同時には持てない。** `payment.markSecured(payment: Payment on Standing.Pending, …)` は、請求のしかた（`Billing`）で分けて、`Standing.Pending` の行を受け取る効果（`holdSecured`、`chargeSecured`）を呼ぶ。`match (payment by Billing)` のアームの中で、`payment` は `Payment on Billing.Deferred` になり、`Standing.Pending` の絞り込みを持たなくなる（`main/docs/types.md`「アームの中の対象の型」）ので、そのままでは、効果に渡せない（MATCH_REQ4）。→ 分ける対象を、別の名前に受けた（`val billed = payment; match (billed by Billing) { Deferred => holdSecured(payment, …); … }`）。絞り込みが掛かるのは、対象と同じ名前だけなので、`payment` は、アームの中でも、もとの型のまま。回り道で、読む人には、理由が要る（未決: #269）。
 
 ## 粒度: 仕様は、どこまで書くか
 
@@ -526,7 +526,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### 規則の候補
 
-どれも決めていない。それぞれ、説明できる事例と、外れる事例。
+どれを採るかは、決めていない（未決: #268）。それぞれ、説明できる事例と、外れる事例。
 
 **R1 境界だけ。** 名前空間の外から見えるもの（`export` の op と、その引数、戻り値、例外、効果）だけを書き、中は葉一つにする。
 - 説明できる: G1、G6、H1〜H5 が、仕様から消える。地図が、PRD の概念の一覧と同じ大きさになる。
@@ -548,7 +548,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ## 利用者への問い
 
-残りを止めている順。それぞれ、一つで読める問いと、選択肢と、勧め。
+このサンプルが出した問い。決まった問いは、決まったことを残す。決まっていない問いの中身（選択肢と、勧め）は、`未決: #N` が指す GitHub の issue が持つ。
 
 ### Q1 表の一行の進み具合を、遷移として書けるようにするか
 
@@ -556,34 +556,16 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 残っている問い（どれも、決めていない）:
 
-- **行の並びを受け取る効果に、行の遷移を書けるようにするか**（F50）。今は、一行ずつ。
-- **一つの効果が、二つの分類について言えるようにするか**（F52）。今は、一つの `as` に、一つの分類。
-- **行のケースを変える効果の中身を、`db` の語彙で言えるようにするか**（F51、F54）。今は、人が書く。
+- 行の並びを受け取る効果と、二つの分類について言う効果（F50、F52）。未決: #297
+- **行のケースを変える効果の中身を、`db` の語彙で言えるようにするか**（F51、F54。未決: #243）。今は、人が書く。
 
 ### Q2 仕様に書く深さの規則を、どれにするか
 
-「規則の候補」の R1〜R4。今の言語は R2 を強いている。
-
-- **(a) R2 を指針にする。** 言語は変えない。
-- **(b) R1 に寄せる。** 葉が、読む状態と効果を宣言できる形に戻す（STATE_REQ5 をやめる）。
-  ```ts
-  fn pack(id: ShipmentId, box: BoxCode, weight: type.Grams): Parcel
-    reads shipments, boxes, tariffs effects createParcel
-    throws NotGathered, AlreadyPacked;
-  ```
-- **(c) R2 を下限、R3 を上限にする。** 配線は、約束（`@pact.promise` のような印）から辿れるところまで下ろし、その先は、葉にしてよい。
-
-勧め: **(c)**。(b) は、`plugins/language/docs/requirements.md`「出力を推論しない」の「人が書くコードを、できるだけ減らす」と当たる。(c) は、どこで止めるかに、理由を書かせる。
+未決: #268（候補は「規則の候補」）
 
 ### Q3 分けて送ることを、作るものに入れるか
 
-入れると、支払いのモデルが変わる（「難しい問題」の「分けて送ること」）。
-
-- **(a) 入れない。** 一つの注文に、出荷は一つ。
-- **(b) 店が決めて分ける。** 増えた送料は店が持つ。請求の確定は、最後の箱のとき。客の額は変わらない。
-- **(c) 客が頼んで分ける。** 上限を出し直して、同意を取り直す。請求は、上限の額で先に確定して、後で返す。
-
-勧め: **(a)** のまま、粒度の問い（Q2）を先に決める。入れるなら **(b)**: 客への約束を変えずに済む。
+未決: #377
 
 ### Q4 例外が運ぶ値を、受ける側で使えるようにするか
 
@@ -605,19 +587,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q5 配線に、一覧の要素ごとの呼び出しを入れるか
 
-今は、一覧を受け取る効果か、葉か、時計で一件ずつ（F2）。
-
-- **(a) 今のまま。**
-- **(b) 要素ごとに op を一つ呼ぶ行だけを足す。**
-  ```ts
-  each line of part.made => production.enqueueOne(orderId, line);
-  ```
-- **(c) 要素ごとの分類だけを足す**（混ざった注文を、配線で分けられる）。
-  ```ts
-  const sorted = partition lines by catalog.Kind;
-  ```
-
-勧め: **(a)**。一覧を受け取る op で、足りた。困ったのは、外部の仕組みを要素ごとに呼ぶ一か所（`payment.prepayExpiring`）だけ。
+**決まった: 配線の繰り返し（`for`）が、言語に入った**（`main/docs/grammar.md`「配線」の `For`。F2）。残りの、要素ごとの処理を書き直すか: 未決: #309
 
 ### Q6 設計だけの段階で、プラグインの語彙を読めるようにするか
 
@@ -638,48 +608,19 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q7 概念の名前空間が、状態を持ってよいか
 
-指針は「DB の状態は、別の名前空間に切り出す」。このサンプルは、従っていない（F38）。
-
-- **(a) 指針のまま。** 概念ごとに、状態の名前空間を切り出す（`shipping` と `shipping.store`）。
-- **(b) 指針を、「状態は、それを守る規則と同じ名前空間に置き、ほかの概念は `export` の op を通す」に変える。**
-- **(c) 指針を、小さな仕様（`shop-server`）のためのものと書き足す。**
-
-勧め: **(b)**。切り出す目的（ほかの名前空間が op を通すしかなくなる）は、概念の境界で、もう満たされている。
+未決: #291
 
 ### Q8 上限を超えた送料を、店が持つ、でよいか
 
-作るものの問い。今は、上限までを請求し、超えた分を店が持つ（「送料が、見せた額と違ったとき」）。
-
-- **(a) 店が持つ。**
-- **(b) 客に、追加の同意を求める。** 梱包した箱が、同意を待つ。
-- **(c) 上限を超える箱は、選べない。** 梱包の担当が、管理の担当に渡す。
-
-勧め: **(a)**。客への約束が一つ（「上限を超えない」）で済む。
+未決: #377
 
 ### Q9 例外の言い換えを、吸収と別のものにするか
 
-`catches A recovers throws B` は、効果を持つ op で DEC_REQ5 になる（F5）。
-
-- **(a) 今のまま。** 境界で、名前をそろえない。
-- **(b) 言い換えの節を足す。** 効果の状態は、元の例外のものを引き継ぐ。
-  ```ts
-  decorator fn failsAs(error: any exception): catches http.NetworkError, http.ServerError rethrows error;
-  ```
-
-勧め: **(b)**。入口の応答（`@http.status`）を、相手ごとに決められる。
+**決まった: 例外を受ける文で、言い換えを書ける**（`catch (e by 分類) { A => throw B; }`。決定 MAIN_ADR140、MAIN_ADR152）。残り（言い換えた後の効果。デコレータの節で言えるようにするか）: 未決: #306
 
 ### Q10 不変条件を、検査できる形で書けるようにするか
 
-今は、葉のコメントと、印 `@pact.promise`（F11）。
-
-- **(a) 印のまま。** 約束と op を結ぶだけ。
-- **(b) 葉の op に、結果の条件を書ける。** アサーションの材料にする。
-  ```ts
-  fn charged(payment: Payment, fee: type.Yen, now: datetime): Payment
-    ensures result.captured <= payment.limit;
-  ```
-
-勧め: **(a)** から始める。(b) は、式の言語が要る。印の文を、テストの名前にするところまでなら、言語を変えずにできる。
+未決: #151
 
 ### Q11 宣言したケースの外の値を、仕様の上で受けられるようにするか
 

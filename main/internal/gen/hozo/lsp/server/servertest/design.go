@@ -85,14 +85,15 @@ type Requirements interface {
 	//
 	// - **`didSave` のために、クライアントに、足すものは、ない。** capabilities の `save`（Requirement.Lifecycle）で、送られる。
 	//
-	// 決めていないこと（`docs/open.md`「文書と道具」）: 打つのを止めてから、少し後に、走らせる形。プラグインの check の速さ。既定を、許す、に変えるか。
+	// 決めていないこと: 打つのを止めてから、少し後に、走らせる形と、プラグインを起動したままにする形（未決: #349）。プラグインの check の速さ（#131）。
+	// 既定を、許す、に変えるか（Requirement.Permission）。
 	//
 	// この節の細部は、決定 MAIN_ADR236、MAIN_ADR237、MAIN_ADR238、MAIN_ADR240、MAIN_ADR249 が決めた。
 	// 指している設計: hozo.lsp.exit、hozo.lsp.didOpen、hozo.lsp.didSave、hozo.lsp.didChangeWatchedFiles
 	PluginDiagnostics(t *testing.T)
 	// Permission は、要求 hozo.lsp.server.Requirement.Permission: 許し（プラグインを起動してよいか）。
 	//
-	// 決定 MAIN_ADR138、LANG_ADR65。プラグインを起動してよいかは、クライアントが、言う。この形は、プラグインが、利用者と同じ権限で動いていた間に、決めた: エディタで、ファイルを開いただけで、プロジェクトの中のマニフェストが決めたコードが、動かないようにするため。今は、プラグインは、サンドボックスの中で動く（`plugins/language/docs/plugin-protocol.md`「信頼の前提」）が、この形は、変えていない（同 LANG_ADR65）。既定を変えるかは、決めていない（`docs/open.md`「文書と道具」）。
+	// 決定 MAIN_ADR138、LANG_ADR65。プラグインを起動してよいかは、クライアントが、言う。この形は、プラグインが、利用者と同じ権限で動いていた間に、決めた: エディタで、ファイルを開いただけで、プロジェクトの中のマニフェストが決めたコードが、動かないようにするため。今は、プラグインは、サンドボックスの中で動く（`plugins/language/docs/plugin-protocol.md`「信頼の前提」）が、この形は、変えていない（同 LANG_ADR65）。既定を変えるかは、決めていない（未決: #367）。
 	//
 	// | 口 | 形 | いつ |
 	// |---|---|---|
