@@ -218,8 +218,9 @@ namespace hozo.decisions {
      * @adr.consequence 同じ形の例外は、通信の上でも、同じ形の `value` を持つ。今ある、引数だけの例外の応答は、変わらない。
      * @adr.alternative `value` を、引数の名前をキーにしたオブジェクトのままにする: 形を持つ例外では、受けた側が読む値（形）と、通信に載る値
      *   （作り方の引数）が、違う
+     * @adr.said これを定めてしまうとフレームワークになってしまうので却下。（「この 12 個を認めますか」という問いの、HTTP_ADR19「失敗の応答の value は、例外の形の JSON」への答え）
      */
-    @adr.proposed
+    @adr.rejected
     HTTP_ADR19;
   }
 }
