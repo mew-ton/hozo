@@ -462,8 +462,9 @@ namespace hozo.decisions {
      *   どちらの番号かを、読むたびに、確かめることになる
      * @adr.alternative 名前空間を、持ち主ごとに変える（例: `hozo.gobase.decisions`）: 決定を、ほかの持ち主へ移すたびに、名前空間と、
      *   それを指す印を、書き換えることになる。プロジェクトが別なので、同じ名前空間でも、ぶつからない
+     * @adr.said １（「決定 REPO_D127 を、認めますか」という問いの、選択肢「認める」）
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.REPO_D67, Decision000.REPO_D68, Decision000.REPO_D71, Decision100.REPO_D125)
     REPO_D127;
   }
