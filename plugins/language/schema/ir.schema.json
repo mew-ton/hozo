@@ -1,5 +1,66 @@
 {
   "$defs": {
+    "Ambient": {
+      "additionalProperties": false,
+      "properties": {
+        "decorators": {
+          "items": {
+            "$ref": "#/$defs/Application"
+          },
+          "type": "array"
+        },
+        "description": {
+          "$ref": "#/$defs/Doc"
+        },
+        "kind": {
+          "const": "ambient"
+        },
+        "name": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "decorators",
+        "span",
+        "type"
+      ],
+      "type": "object"
+    },
+    "AmbientAtom": {
+      "additionalProperties": false,
+      "properties": {
+        "ambient": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "ambient"
+        },
+        "path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "ambient",
+        "path",
+        "span"
+      ],
+      "type": "object"
+    },
     "AnyCases": {
       "additionalProperties": false,
       "description": "どのケースでも（plugins/language/docs/ir.md「state / exception / effect」の CaseSet kind \"any\"）。",
@@ -233,6 +294,18 @@
         },
         {
           "$ref": "#/$defs/RecordAtom"
+        },
+        {
+          "$ref": "#/$defs/ListAtom"
+        },
+        {
+          "$ref": "#/$defs/CoalesceAtom"
+        },
+        {
+          "$ref": "#/$defs/AmbientAtom"
+        },
+        {
+          "$ref": "#/$defs/CaughtAtom"
         }
       ]
     },
@@ -630,6 +703,40 @@
       ],
       "type": "object"
     },
+    "CaughtAtom": {
+      "additionalProperties": false,
+      "properties": {
+        "exceptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "caught"
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "path",
+        "exceptions",
+        "span"
+      ],
+      "type": "object"
+    },
     "CaughtSubject": {
       "additionalProperties": false,
       "description": "受けた例外の match（plugins/language/docs/ir.md「配線」の subject kind \"caught\"）。name は Catch.name。",
@@ -768,6 +875,37 @@
           "$ref": "#/$defs/ExceptionSubject"
         }
       ]
+    },
+    "CoalesceAtom": {
+      "additionalProperties": false,
+      "properties": {
+        "arm": {
+          "$ref": "#/$defs/ArmRef"
+        },
+        "fallback": {
+          "$ref": "#/$defs/Atom"
+        },
+        "kind": {
+          "const": "coalesce"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        },
+        "value": {
+          "$ref": "#/$defs/Atom"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "fallback",
+        "type",
+        "span"
+      ],
+      "type": "object"
     },
     "CollectStmt": {
       "additionalProperties": false,
@@ -943,6 +1081,9 @@
         },
         {
           "$ref": "#/$defs/Op"
+        },
+        {
+          "$ref": "#/$defs/Ambient"
         }
       ]
     },
@@ -1610,6 +1751,9 @@
       "additionalProperties": false,
       "description": "exception 宣言（plugins/language/docs/ir.md「state / exception / effect」）。",
       "properties": {
+        "body": {
+          "$ref": "#/$defs/Wiring"
+        },
         "decorators": {
           "items": {
             "$ref": "#/$defs/Application"
@@ -1630,6 +1774,9 @@
             "$ref": "#/$defs/OpParam"
           },
           "type": "array"
+        },
+        "shape": {
+          "type": "string"
         },
         "span": {
           "$ref": "#/$defs/Span"
@@ -1854,6 +2001,48 @@
       ],
       "type": "object"
     },
+    "ListAtom": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ListItem"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "list"
+        },
+        "span": {
+          "$ref": "#/$defs/Span"
+        },
+        "type": {
+          "$ref": "#/$defs/Type"
+        }
+      },
+      "required": [
+        "kind",
+        "type",
+        "items",
+        "span"
+      ],
+      "type": "object"
+    },
+    "ListItem": {
+      "additionalProperties": false,
+      "properties": {
+        "arm": {
+          "$ref": "#/$defs/ArmRef"
+        },
+        "value": {
+          "$ref": "#/$defs/Atom"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
     "ListValue": {
       "additionalProperties": false,
       "properties": {
@@ -1998,6 +2187,9 @@
       "additionalProperties": false,
       "description": "match のアーム（plugins/language/docs/ir.md「配線」）。cases は、このアームが受けるケース（else のアームなら、ほかのアームが並べなかったケース）。narrowed は、アームの中で外と型が違う対象（なければ []）。",
       "properties": {
+        "arm": {
+          "$ref": "#/$defs/ArmRef"
+        },
         "body": {
           "$ref": "#/$defs/ArmBody"
         },

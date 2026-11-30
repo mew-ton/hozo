@@ -1,0 +1,82 @@
+// plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の list、coalesce、ambient、caught の行、受ける側の型が union の match、
+// 値を捨てる呼び出しの文と、Requirement.GO_REQ4 の「exception」の、形と本体を持つ例外（決定 MAIN_ADR178〜MAIN_ADR180、MAIN_ADR328〜MAIN_ADR335、
+// GO_ADR69、GO_ADR70）。各 op の上のコメントが、その op が確かめる行。op はどれも export（入口と型のパッケージ）。
+
+/** 新しい書き方 */
+namespace app {
+  /** 既定の文言（人が handwritten/gen/app/types/ambient.go に書く） */
+  ambient fallback: string;
+  /** 上限（model の ambient。フィールドを辿る） */
+  ambient bounds: Limits;
+  model Limits { max: int; }
+
+  union Level { Low: 1; High: 2; }
+  model Body { level: Level; note: string; tags: string[]; }
+  model Dog { name: string; }
+  union Pet { D: Dog; Note: string; }
+
+  /** 形と本体を持つ例外。?? と、列挙のアームの値と、ambient と、並びのリテラル */
+  exception Broken(note: string?): Body {
+    return { level: Level.High, note: note ?? fallback, tags: ["broken"] };
+  }
+  /** 引数のない、形と本体を持つ例外 */
+  exception Gone: Body {
+    return { level: Level.Low, note: fallback, tags: [] };
+  }
+  classify Failure of any exception {
+    Known: any exception as Broken | Gone;
+    Other: any exception as else;
+  }
+
+  export fn send(note: string?): int throws Broken;
+  export fn keep(pet: Pet, notes: string[]);
+  export fn findDog(): Dog;
+  export fn count(n: int);
+
+  // 並びのリテラル: 引数（空と、要素）、for の並び、unknown の位置。ambient を、配線から読む（型のパッケージの名前で修飾）
+  export fn lists(a: string, b: string?) {
+    keep("x", []);
+    keep(a, [a, b ?? fallback]);
+    for (val n of [a, "c"]) {
+      keep(n, [n]);
+    }
+    count(bounds.max);
+    send(b);
+  }
+
+  // ?? の型が T?（右も省略可能）
+  export fn maybe(a: string?, b: string?): string? {
+    return a ?? b;
+  }
+
+  // 受けた例外の値（でありうる例外が二つ）と、受ける側の型が union の match（呼び出しのアーム、値のアーム）
+  export fn caught(note: string?): Pet {
+    val out: Pet;
+    try {
+      send(note);
+      out = findDog();
+    } catch (e) {
+      out = match (e by Failure) {
+        Known => e.note;
+        else => throw e;
+      };
+    }
+    return out;
+  }
+
+  // 受ける側の型が union の return match: 呼び出しのアームと、値のアーム
+  export fn pick(dog: Dog?): Pet {
+    return match (dog by nullable) {
+      Some => "has";
+      None => findDog();
+    };
+  }
+
+  // 形と本体を持つ例外を投げる
+  export fn fail(note: string?): int throws Broken, Gone {
+    return match (note by nullable) {
+      Some => throw Broken(note);
+      None => throw Gone;
+    };
+  }
+}

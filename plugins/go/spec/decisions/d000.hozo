@@ -678,6 +678,8 @@ namespace hozo.decisions {
      * @adr.consequence 同じ形の例外は、Go でも、同じフィールドを持つ。形の JSON の形は、model と同じ（Requirement.GO_REQ5）。`type NotFound HttpError` は、
      *   `HttpError` のメソッドを受け継がないので、例外のメソッド（`runtime.Exception` を満たすもの）は、例外の型に出す。人のコードが、構造体のリテラル
      *   で作れば、本体を通らない値ができる: 防ぐ形（フィールドを隠す）は、取らない（形を、通信と受ける側が、そのまま読むため）。
+     *   作る関数は、`ctx` を取らず、`error` を返さないので、仕様の宣言を写した関数が `ctx` を取り `error` を返す決まり（`plugins/go/spec/go.hozo` の
+     *   Requirement.GO_REQ6 の「op の形」）の、例外の並び（`New`、`ptr`、`Error()` など）に入る。
      * @adr.alternative 例外の構造体に、形の model を埋め込む（`type NotFound struct { HttpError }`）: JSON の形と、フィールドの読み方が、形の model と
      *   変わる
      * @adr.alternative 作る関数を、出さず、本体の訳を、`throw` の所に、毎回書く: 人のコードが、本体どおりに作る手段がない

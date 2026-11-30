@@ -1,0 +1,9 @@
+{
+  "tests": [
+    {"name": "app.send/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 82, "end": 89}},
+    {"name": "app.send/Broken", "file": "gen/app/apptest/leaves.go", "lines": {"start": 92, "end": 100}},
+    {"name": "app.keep/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 106, "end": 113}},
+    {"name": "app.findDog/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 119, "end": 126}},
+    {"name": "app.count/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 132, "end": 139}}
+  ]
+}
