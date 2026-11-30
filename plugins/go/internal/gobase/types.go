@@ -147,6 +147,10 @@ func (e *emitter) genTypes() *fileGen {
 		case ir.Exception:
 			name := e.typeName(x.Name)
 			f.print(e.exceptionComment(&x))
+			if x.Shape != nil && x.Body != nil {
+				e.genShapedException(f, &x)
+				break
+			}
 			// 引数ごとにフィールド一つ（Exception.params の順）。名前とタグは model のフィールドと同じ。引数のない例外は struct{}
 			if len(x.Params) == 0 {
 				f.printf("type %s struct{}\n\n", name)
@@ -170,6 +174,32 @@ func (e *emitter) genTypes() *fileGen {
 	}
 	e.genJSONTables(f)
 	return f
+}
+
+// genShapedException は、形と本体を持つ例外（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR70）: 形の model の
+// Go の型を元にした、定義した型と、二つのメソッドと、本体を訳した作る関数 New<例外>（外側）と new<例外>（内側。戻り値の型が形の op の、
+// 配線の訳）。コメントは、呼ぶ側が書いている。
+func (e *emitter) genShapedException(f *fileGen, x *ir.Exception) {
+	name := e.typeName(x.Name)
+	shape := ir.Ref(*x.Shape)
+	shapeGo := f.goType(shape)
+	f.printf("type %s %s\n\n", name, shapeGo)
+	f.printf("func (%s) Error() string { return %s }\n", name, strconv.Quote(x.Name))
+	f.printf("func (%s) HozoException() string { return %s }\n\n", name, strconv.Quote(x.Name))
+	f.printf("var _ %s.Exception = %s{}\n\n", f.im.Add(runtimePath, "runtime"), name)
+	var params, args []string
+	for _, p := range x.Params {
+		local := golang.LocalName(p.Name, e.reserved)
+		params = append(params, local+" "+f.goType(p.Type))
+		args = append(args, local)
+	}
+	inner := "new" + name
+	f.print(comment("New" + name + " は、例外 " + x.Name + " を作る。"))
+	f.printf("func New%s(%s) %s {\n\tv, _ := %s(%s)\n\treturn %s(v)\n}\n\n", name, strings.Join(params, ", "), name, inner, strings.Join(args, ", "), name)
+	o := &ir.Op{Name: x.Name, Params: x.Params, Returns: shape, Body: x.Body, Span: x.Span}
+	b := newBodyOf(e, f, golang.OpShape{FQN: x.Name, Method: inner}, o)
+	b.block(o.Body.Statements)
+	f.printf("func %s(%s) (%s, error) {\n%s}\n\n", inner, strings.Join(params, ", "), shapeGo, b.buf.String())
 }
 
 // genJSONTables は、types.go の末尾の init（plugins/go/spec/go.hozo の Requirement.GO_REQ5）: N が宣言した union（arms）、リテラルの型の
@@ -394,6 +424,11 @@ func (e *emitter) genReexportTypes(toDef bool) *fileGen {
 			}
 		case ir.Exception:
 			alias(e.exceptionComment(&x), e.typeName(x.Name))
+			if x.Shape != nil && x.Body != nil {
+				ctor := "New" + e.typeName(x.Name)
+				f.print(comment(ctor + " は、例外 " + x.Name + " を作る。"))
+				f.printf("var %s = %s.%s\n\n", ctor, inner, ctor)
+			}
 		case ir.Effect:
 			f.print(e.effectComment(&x))
 			f.printf("const %s = %s.%s\n\n", golang.EffectConst(x.Name), inner, golang.EffectConst(x.Name))

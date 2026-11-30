@@ -992,6 +992,9 @@ func (s *sampleProject) testTranspilers(t *testing.T) {
 				strings.Join(s.absentReasons(), "\n  - "))
 		}
 		for _, p := range sortedKeys(want, got) {
+			if s.handwritten[p] {
+				continue // 人が書いて置くファイル（sample.json の handwritten）は、出力ではない
+			}
 			w, inWant := want[p]
 			g, inGot := got[p]
 			isRecord := path.Base(p) == hozotest.OutputsFile

@@ -41,20 +41,6 @@ func (o *ops) ViewOrders(ctx context.Context, token pkgtype.Token) ([]pkgtype.Or
 	return o.server.GetOrders(ctx, server.GetOrdersInput{Token: ptr(token), Page: 1})
 }
 
-// requireLines は品物の並びを確かめる。空なら、注文を出さない
-//
-// Throws: client.OrderRejected
-func (o *ops) requireLines(ctx context.Context, lines []pkgtype.OrderLine) ([]pkgtype.OrderLine, error) {
-	// match (lines by list)
-	if len(lines) != 0 {
-		// HasItems
-		return lines, nil
-	} else {
-		// Empty
-		return nil, NewOrderRejected(nil)
-	}
-}
-
 // TryOrder は客が、品物を並べて注文する。注文を出せなければ、知らせを返す
 //
 // Throws: client.SignInAgain, type.NotificationFailed, http.ServerError, http.NetworkError
@@ -64,15 +50,20 @@ func (o *ops) TryOrder(ctx context.Context, token pkgtype.Token, lines []pkgtype
 	var outcome Outcome
 	// try
 	if caught := func(ctx context.Context) error {
-		placing, err := o.requireLines(ctx, lines)
+		// match (lines by list)
+		var placing []pkgtype.OrderLine
+		if len(lines) != 0 {
+			// HasItems
+			placing = lines
+		} else {
+			// Empty
+			return NewOrderRejected(nil)
+		}
+		v0, err := o.Order(ctx, token, placing)
 		if err != nil {
 			return err
 		}
-		v1, err := o.Order(ctx, token, placing)
-		if err != nil {
-			return err
-		}
-		outcome = OutcomePlaced{Value: v1}
+		outcome = OutcomePlaced{Value: v0}
 		return nil
 	}(ctx); caught != nil {
 		// catch (e)
@@ -83,21 +74,21 @@ func (o *ops) TryOrder(ctx context.Context, token pkgtype.Token, lines []pkgtype
 		// match (e by client.Trouble)
 		switch e.(type) {
 		case OrderRejected, SignInAgain: // Rejected
-			var v2 Level
+			var v1 Level
 			switch x := e.(type) {
 			case OrderRejected:
-				v2 = x.Level
+				v1 = x.Level
 			case SignInAgain:
-				v2 = x.Level
+				v1 = x.Level
 			}
-			var v3 string
+			var v2 string
 			switch x := e.(type) {
 			case OrderRejected:
-				v3 = x.Message
+				v2 = x.Message
 			case SignInAgain:
-				v3 = x.Message
+				v2 = x.Message
 			}
-			outcome = Notice{Level: v2, Message: v3}
+			outcome = Notice{Level: v1, Message: v2}
 		case pkgtype.Unauthorized: // Expired
 			return nil, NewSignInAgain()
 		default: // Other

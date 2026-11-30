@@ -36,7 +36,7 @@ func (Notice) isOutcome()        {}
 // OutcomePlaced は union client.Outcome のアーム Placed（type.Order）を包む型。
 type OutcomePlaced struct{ Value pkgtype.Order }
 
-// OrderRejected は注文を出せなかった。文言を省けば、既定の文言
+// OrderRejected: 注文を出せなかった。文言を省けば、既定の文言
 type OrderRejected Notice
 
 func (OrderRejected) Error() string         { return "client.OrderRejected" }
@@ -51,16 +51,16 @@ func NewOrderRejected(message *string) OrderRejected {
 }
 
 func newOrderRejected(message *string) (Notice, error) {
-	var v1 string
+	var v0 string
 	if message != nil {
-		v1 = *message
+		v0 = *message
 	} else {
-		v1 = DefaultNotice
+		v0 = DefaultNotice
 	}
-	return Notice{Level: LevelError{}, Message: v1}, nil
+	return Notice{Level: LevelError{}, Message: v0}, nil
 }
 
-// SignInAgain はログインし直してほしい
+// SignInAgain: ログインし直してほしい
 type SignInAgain Notice
 
 func (SignInAgain) Error() string         { return "client.SignInAgain" }
@@ -85,7 +85,7 @@ func init() {
 		{Type: reflect.TypeFor[LevelWarning](), Value: `"warning"`},
 	})
 	runtime.RegisterJSONUnion(reflect.TypeFor[Outcome](), []runtime.JSONArm{
-		{Type: reflect.TypeFor[OutcomePlaced](), Wrap: true},
-		{Type: reflect.TypeFor[Notice]()},
+		{Type: reflect.TypeFor[OutcomePlaced](), Keys: []string{"id", "userId", "lines", "placedAt"}, Wrap: true},
+		{Type: reflect.TypeFor[Notice](), Keys: []string{"level", "message"}},
 	})
 }

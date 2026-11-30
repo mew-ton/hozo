@@ -58,20 +58,15 @@ namespace client {
     Other: any exception as else;
   }
 
-  /** 品物の並びを確かめる。空なら、注文を出さない */
-  fn requireLines(lines: type.OrderLine[]): type.OrderLine[] {
-    return match (lines by list) {
-      HasItems => lines;
-      Empty => throw OrderRejected(none);
-    };
-  }
-
   /** 客が、品物を並べて注文する。注文を出せなければ、知らせを返す */
   @prd.usecase.of(design.Actor.Customer)
   export fn tryOrder(token: type.Token, lines: type.OrderLine[]): Outcome {
     val outcome: Outcome;
     try {
-      val placing = requireLines(lines);
+      val placing = match (lines by list) {
+        HasItems => lines;
+        Empty => throw OrderRejected(none);
+      };
       outcome = order(token, placing);
     } catch (e) {
       outcome = match (e by Trouble) {

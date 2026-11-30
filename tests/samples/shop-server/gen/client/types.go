@@ -22,13 +22,13 @@ type Outcome = types.Outcome
 // OutcomePlaced は union client.Outcome のアーム Placed（type.Order）を包む型。
 type OutcomePlaced = types.OutcomePlaced
 
-// OrderRejected は注文を出せなかった。文言を省けば、既定の文言
+// OrderRejected: 注文を出せなかった。文言を省けば、既定の文言
 type OrderRejected = types.OrderRejected
 
 // NewOrderRejected は、例外 client.OrderRejected を作る。
 var NewOrderRejected = types.NewOrderRejected
 
-// SignInAgain はログインし直してほしい
+// SignInAgain: ログインし直してほしい
 type SignInAgain = types.SignInAgain
 
 // NewSignInAgain は、例外 client.SignInAgain を作る。
