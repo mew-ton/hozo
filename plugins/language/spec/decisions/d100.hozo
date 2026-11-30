@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR111）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR112）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR111 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR112 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -339,5 +339,22 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR111;
+
+    /**
+     * 例外の値を、通信の上（response body など）に、どう載せるかは、Hozo が決めることの対象外。例外の決まり（言語）にも、語彙のデコレータにも、
+     * 書かない。どうあるべきかは、実装（フレームワークと、それを使うコード）が決める。
+     *
+     * @adr.context 例外が、作り方（引数）と別に、形（model）を持てるようになった（ほかの持ち主の決定 MAIN_ADR328）。そのとき、失敗の応答の
+     *   `value` を、例外の形の JSON にする、という決定（HTTP_ADR19）は、却下された。通信の上の形は、どの値を、どう見せるか（隠すフィールド、
+     *   ステータスとの対応、エラーの書式の流儀）まで含み、例外の宣言に付けるデコレータで、言い尽くせない。
+     * @adr.consequence Hozo は、例外の値の、通信の上の形を決めない。今ある、語彙 `http` の失敗の応答の決まり（`plugins/http/spec/http.hozo` の
+     *   Wire.HTTP_REQ5: `value` は、例外の引数の名前をキーにしたオブジェクト）を、この方針に合わせて外すかは、決めていない（`docs/open.md`
+     *   「語彙とプラグイン」）。
+     * @adr.alternative 例外の形を、そのまま通信に載せると決める（HTTP_ADR19）: Hozo が、フレームワークの決まりを持つことになる
+     * @adr.alternative 載せ方を、語彙のデコレータで言えるようにする（隠すフィールド、書式）: デコレータで担える範囲を超え、決まりが、
+     *   フレームワークの設定の写しになる
+     */
+    @adr.proposed
+    LANG_ADR112;
   }
 }

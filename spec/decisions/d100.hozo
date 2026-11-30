@@ -528,8 +528,9 @@ namespace hozo.decisions {
      *   ファイルを、出力でないものとして扱う。
      * @adr.alternative 人の書くファイルを、出力先の外に置き、テストのときに写す: 出力先の中に置くという、使う人の形と、サンプルの形が違う
      * @adr.alternative 人の書くファイルを、出力先の下のファイルの決まりから、名前（`ambient.go`）で外す: 基底 `go` の決まりが、サンプルのテストに入る
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR130;
   }
 }

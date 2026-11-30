@@ -651,8 +651,9 @@ namespace hozo.decisions {
      * @adr.alternative 人が、別のパッケージに書き、その import パスを、設定（`[options.go]`）で渡す: 設定が一つ増え、そのパッケージは、生成した
      *   パッケージを import できない
      * @adr.alternative 生成したパッケージの変数（`var DefaultMessage func() string`）にし、起動時に、人が入れる: 入れ忘れが、実行時まで分からない
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR69;
 
     /**
@@ -686,8 +687,9 @@ namespace hozo.decisions {
      * @adr.alternative 作る関数を、出さず、本体の訳を、`throw` の所に、毎回書く: 人のコードが、本体どおりに作る手段がない
      * @adr.alternative 作る関数も、ほかの関数と同じに、`ctx` を取り `error` を返す（`func NewNotFound(ctx context.Context, message *string) (NotFound, error)`）:
      *   配線の `throw` と、人のコードの、例外を作るたびに、失敗の扱いが要る。本体は、言語の決まりで、失敗しない
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR70;
 
     /**
@@ -702,8 +704,9 @@ namespace hozo.decisions {
      *   出力する言語の名前の決まりに、合わせない）。
      * @adr.alternative 名前を変える決まりを足す（`AmbientLimits` のように、頭に語を付ける）: 人が書く名前が、宣言から読み取りにくくなる
      * @adr.alternative 言語の検査（hozoc）で、大文字化で同じになる名前を、断る: 出力する言語の名前の決まりを、言語に持ち込む
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR71;
   }
 }

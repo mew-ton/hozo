@@ -314,7 +314,7 @@ namespace hozo.decisions {
      *   `for`、`disjoint`、集める文は、書けない。本体は、`return` で終わる。
      * - 形と本体を省いた宣言（`exception Busy(wait: duration, note: string?);`）は、引数を、同じ名前と型のフィールドにした形を持ち、引数を、
      *   同じ名前のフィールドに入れて作る。値を運ばない例外（`exception Unauthorized;`）は、形を持たない。
-     * - 受けた側が読むのも（MAIN_ADR332）、通信に載る値も、形。
+     * - 受けた側が読むのも、形（MAIN_ADR332）。
      *
      * @adr.context 例外は、引数だけを宣言していた（MAIN_ADR319: `exception Busy(wait: duration);`、`throw Busy(wait)`）。その引数が、そのまま、例外が運ぶ
      *   値の形として使われていた: Go の基底は、引数ごとにフィールドを持つ構造体を出し、go-http の失敗の応答の `value` は、引数の名前をキーにした
@@ -331,9 +331,10 @@ namespace hozo.decisions {
      * @adr.alternative 形のフィールドに、引数から作る式を書く（`exception NotFound(message: string?) { message: string = message ?? …; }`）:
      *   model の本体に、値の式が入り、同じ形を、ほかの例外と共有できない
      * @adr.alternative 本体に、op の呼び出しを許す: 例外を作るだけで、状態に触れたり、別の例外が起きたりしうる
+     * @adr.said その一文を、MAIN_ADR328 と check.md から外してから、MAIN_ADR328 を認める。（「MAIN_ADR328 の「通信に載る値も、形」を、どうしますか」という問いへの答え）
      */
     @adr.amends(Decision300.MAIN_ADR319)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR328;
 
     /**
@@ -352,8 +353,9 @@ namespace hozo.decisions {
      * @adr.alternative `??` を、例外の本体だけに足す: 同じことの書き方が、場所で違う
      * @adr.alternative 引数の既定の値で言う（`exception NotFound(message: string = "見つからない")`）: 既定の値が、リテラルに限られ、仕様の外の値
      *   （MAIN_ADR331）を使えない
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR329;
 
     /**
@@ -371,8 +373,9 @@ namespace hozo.decisions {
      * @adr.consequence 仕様でも、生成したコードでも、同じ名前で、値を読める。IR では、リテラルの値（`plugins/language/docs/ir.md`「配線」の Atom kind
      *   "literal"）と、同じ形で渡す。
      * @adr.alternative 書けるようにしない: 仕様では `404`、生成したコードでは `StatusNotFound` と、同じ値を、別の名前で読む
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR330;
 
     /**
@@ -392,8 +395,9 @@ namespace hozo.decisions {
      * @adr.alternative `extern 名前: 型;`: C の、別の翻訳単位から、リンクで来るもの、の色が強い
      * @adr.alternative 名前空間に、値まで書いた定数を置く: Hozo が、実装（値）を持つことになる
      * @adr.alternative 本体のない関数で書く: 「一つに決まった値」を言えず、例外の本体から、呼び出しを許すことになる
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR331;
 
     /**
@@ -411,9 +415,10 @@ namespace hozo.decisions {
      *   （`docs/open.md`「言語」）。
      * @adr.alternative MAIN_ADR184 のとおり、`by` のない `catch` でも読む: 投げうる例外の計算を、式の型を決める段の前へ移す作り直しが要り、呼ぶ先の
      *   配線を変えると、受ける側が、通らなくなることがある
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
     @adr.amends(Decision100.MAIN_ADR184)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR332;
 
     /**
@@ -432,8 +437,9 @@ namespace hozo.decisions {
      * @adr.alternative 当てはめる先がないときは、いつも TYPE_REQ7: `for (val x of [a, b])` が書けない
      * @adr.alternative IR に、型を持たせない（レコードリテラルと同じ）: `for` の並びのような、当てはめる先のない所で、プラグインが、要素から型を
      *   計算し直すことになる
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR333;
 
     /**
@@ -446,9 +452,10 @@ namespace hozo.decisions {
      *   としても、今までどおり TYPE_REQ8（`main/docs/types.md`「match の型」の 4）。
      * @adr.alternative 文の `match` には、値を持たせない（値のある `match` の文は、WIRE_REQ2）: WIRE_REQ2 の条件を、呼び出しにだけ外すことになり、
      *   アームに呼び出しを書いた `match` と、呼び出しの文で、決まりが違う
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
     @adr.amends(Decision100.MAIN_ADR179)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR334;
 
     /**
@@ -470,9 +477,10 @@ namespace hozo.decisions {
      *   `MatchArm.arm`）。決め方が一つになる。
      * @adr.alternative まず、アームの型をそろえ、そろわないときだけ、アームごとに入れる: 同じ `match` が、アームの型しだいで、二つの決め方の
      *   どちらかになる
+     * @adr.said ソレ以外は問題なしに思えました（「この 12 個（MAIN_ADR328〜MAIN_ADR335、GO_ADR69〜GO_ADR71、HTTP_ADR19、REPO_ADR130）を認めますか」という問いへの答え。ソレは、却下した HTTP_ADR19）
      */
     @adr.amends(Decision100.MAIN_ADR180)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR335;
   }
 }

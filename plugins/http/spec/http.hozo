@@ -156,13 +156,13 @@ namespace http {
        * { "error": "<例外の FQN>", "value": { "<引数の名前>": <その値の JSON>, … } }
        * ```
        *
-       * - `value` は、**例外の形（`main/docs/check.md`「例外の形と本体」）の JSON**（決定 HTTP_ADR19）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。
-       * - `value` は、形を持たない例外（引数も本体もない例外）にはない。
+       * - `value` は、**例外の引数の名前をキーにしたオブジェクト**（`exception LimitExceeded(retryAfter: duration);` なら `{"error":"rate.LimitExceeded","value":{"retryAfter":30000000000}}`）。キーの並びは、宣言の引数の順。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能な引数で値がなければ、キーを省く。引数が一つでも、オブジェクトで包む。
+       * - `value` は、引数のない例外にはない。
        *
        * | 場合 | ステータス | 本文 |
        * |---|---|---|
-       * | op が、`@http.status(n)` を持つ例外を投げた | n | `{"error":"<FQN>"}`。形を持つ例外なら `value` を足す |
-       * | op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{"error":"http.BadRequest","value":{"message":<m>,"violations":[]}}`。m の中の `{<名前>}` は、例外の形の、そのフィールドの値（文字列のまま）に替える（引数だけの例外なら、その引数の値） |
+       * | op が、`@http.status(n)` を持つ例外を投げた | n | `{"error":"<FQN>"}`。引数を持つ例外なら `value` を足す |
+       * | op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{"error":"http.BadRequest","value":{"message":<m>,"violations":[]}}`。m の中の `{<引数の名前>}` は、例外の、その引数の値（文字列のまま）に替える |
        * | op を呼ぶ前の失敗（Wire.HTTP_REQ6） | 400（request body が上限を超えたときだけ 413） | `{"error":"http.BadRequest","value":{"message":…,"violations":[…]}}` |
        * | それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{"error":"internal"}`（中身を出さない。`internal` は例外の FQN ではない） |
        *
