@@ -15,7 +15,7 @@ namespace a {
   @prd.usecase.of(Actor.Customer)          // ERROR: DEC-1
   read fn all(): Order[] reads orders;
   @prd.ref(Requirement.PRD_001)        // ERROR: DEC-1
-  exception Missing;
+  scalar Missing extends string;
   @prd.actor.bot                           // ERROR: DEC-1
   fn f();
 }

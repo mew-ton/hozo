@@ -2,8 +2,8 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
-# 語彙 http の、言語に依らない約束（plugins/http/spec/http.hozo の http.contracts.Wire）を、読む
-vocabularies = ["http"]
+# 語彙 language の error（仕様を断る例外の、エラーコード。plugins/language/spec/error.hozo）と、語彙 http の、言語に依らない約束（plugins/http/spec/http.hozo の http.contracts.Wire）を、読む
+vocabularies = ["language", "http"]
 
 # Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]
@@ -14,7 +14,7 @@ module = "github.com/mew-ton/hozo/plugins/go-http"
 namespace   = "hozo.gohttp"
 transpilers = ["go", "go-design"]
 out         = "internal/spec"
-# 補助の設計（spec/runtime.hozo。名前空間 hozo.gohttp.runtime）は、まだコードにしない（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助の設計」）
+# 補助の設計（spec/runtime.hozo。名前空間 hozo.gohttp.runtime）は、まだコードにしない（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助の設計」）
 in          = ["spec/go-http.hozo"]
 
 [emit.options.go-design]

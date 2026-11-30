@@ -3,10 +3,12 @@ package govalid
 import (
 	"bytes"
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/hozotest"
 	"github.com/mew-ton/hozo/plugins/go-valid/govalid"
 	"github.com/mew-ton/hozo/plugins/go/golang"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
@@ -26,8 +28,8 @@ var goldenFixtures = []struct {
 	covers   string
 	behavior bool
 }{
-	{name: "constraints", req: "Output", also: []string{"Conditions"}, covers: "制約の条件の表の各行、scalar と model の Validate（省略可能、array、record）、置き場と補助の関数、Validate を持つ型（その場で書いた model、union と exception）", behavior: true},
-	{name: "locals", req: "Output", covers: "元の scalar のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の import の名前）"},
+	{name: "constraints", req: "GOVALID_REQ2", also: []string{"GOVALID_REQ5"}, covers: "制約の条件の表の各行、scalar と model の Validate（省略可能、array、record）、置き場と補助の関数、Validate を持つ型（その場で書いた model、union と exception）", behavior: true},
+	{name: "locals", req: "GOVALID_REQ2", covers: "元の scalar のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の import の名前）"},
 }
 
 // golden は、要求のケース req の入力（goldenFixtures の req と also）ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で
@@ -60,7 +62,7 @@ func golden(t *testing.T, req string) {
 	}
 }
 
-// placement はplugins/go-valid/spec/go-valid.hozo の Requirement.Output の置き場: validate.go は、N の、型のパッケージに一つ（plugins/go/spec/go.hozo の Requirement.Layout の「型のパッケージ」）。関数を持つ
+// placement はplugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2 の置き場: validate.go は、N の、型のパッケージに一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「型のパッケージ」）。関数を持つ
 // 名前空間では <Dir>/types/（パッケージ types）、持たない名前空間では入口と同じパッケージ。
 func placement(t *testing.T) {
 	_, files := emitFixture(t, "constraints")
@@ -79,7 +81,7 @@ func placement(t *testing.T) {
 	}
 }
 
-// targets はplugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate: メソッドを出すのは、N の scalar と model だけ。その場で書いた model（union のアームの
+// targets はplugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1: メソッドを出すのは、N の scalar と model だけ。その場で書いた model（union のアームの
 // `{ … }`）は、普通の model として数える。union と exception には出さない: 例外は、引数の型が Validate を持つ型でも（scalar、model、
 // 別の名前空間の型、包まれた型）、持たない（例外の値を確かめる者は、いない）。
 func targets(t *testing.T) {
@@ -119,7 +121,7 @@ func targets(t *testing.T) {
 		}
 	}
 	// メソッドのレシーバは、Validate を持つ N の scalar と model と、union の、包む型のアームのうち、アームの型が Validate を持つ型への
-	// ref のもの（plugins/go-valid/spec/go-valid.hozo の Requirement.Output）の、ちょうどすべて（宣言順。包む型は、union の位置に、アームの順）
+	// ref のもの（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2）の、ちょうどすべて（宣言順。包む型は、union の位置に、アームの順）
 	var want, got []string
 	for _, d := range view.Program.Namespace("app").Decls {
 		switch x := d.(type) {
@@ -150,7 +152,7 @@ func targets(t *testing.T) {
 	}
 }
 
-// none はplugins/go-valid/spec/go-valid.hozo の Requirement.Output: Validate を持つ型が N に一つもなければ、何も出さない（診断も warning もない）。
+// none はplugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2: Validate を持つ型が N に一つもなければ、何も出さない（診断も warning もない）。
 func none(t *testing.T) {
 	root := newRoot(t)
 	files, diags := emitViews(t, root, loadViews(t, "none"))
@@ -166,11 +168,11 @@ func none(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/）。期待する診断は testdata/<名前>/expected/errors.txt
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-valid/docs/plugin-go-valid.md「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
-	// GOVALID-1 は欠番（制約の使い方の誤りは、語彙のプラグイン valid の VALID-1〜VALID-4 に移した。入力も、plugins/valid/validvocab/testdata に移した）
-	// GOVALID-2 は欠番（フィールドの既定値を言語からなくした。plugins/go-valid/docs/plugin-go-valid.md「診断」）。番号は使い回さない
+	// 前の ID の GOVALID-1 は、なくなった（制約の使い方の誤りは、語彙のプラグイン valid の VALID-1〜VALID-4 に移した。入力も、plugins/valid/validvocab/testdata に移した）
+	// GOVALID-2 は欠番（フィールドの既定値を言語からなくした。plugins/go-valid/docs/plugin-go-valid.md「前の ID」）。番号は使い回さない
 	{"govalid3", codeValidHome},   // Validate を持つ別の名前空間の型の置き場の単位が、go-valid を並べていない
 	{"govalid4", codeValidUnion},  // フィールドの型が union で、そのアームの型が、Validate を持つ型そのものでなく、その中に Validate を持つ型がある
 	{"govalid5", codeValidCustom}, // 標準でない valid の制約が付いている
@@ -178,49 +180,60 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"govalid7", codeValidOption}, // [emit.options.go-valid] に、知らないキーがある
 }
 
-// TestDiagnosticCodes は、main/spec/diagnostics/go-valid.hozo の ID（GOVALID-3〜GOVALID-7。GOVALID-1 と GOVALID-2 は欠番）のどれもが、入力を一つ持つこと。
-func TestDiagnosticCodes(t *testing.T) {
-	seen := map[string]bool{}
+// TestErrorCodes は、go-valid が返すエラーコードが、仕様（plugins/go-valid/spec/go-valid.hozo）の、デコレータ error の付いた例外が指す
+// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 返さず、仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。go-valid の例外は、どれも、失敗にする重さ。
+// go-valid では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
+func TestErrorCodes(t *testing.T) {
+	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
+		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
+		Vocabularies: []string{"design", "language", "valid"},
+	})
+	want := map[string]string{}
+	for _, c := range hozotest.ErrorCodes(spec, "hozo.govalid") {
+		if c.Warning {
+			t.Errorf("例外 %s の重さが warning（go-valid が返すのは、失敗にする診断だけ）", c.Exception)
+		}
+		if other, dup := want[c.Code]; dup {
+			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other, c.Exception)
+		}
+		want[c.Code] = c.Exception
+	}
+	if len(want) == 0 {
+		t.Fatal("仕様に、デコレータ error の付いた例外がない")
+	}
+	got := map[string]bool{}
 	for _, fx := range diagnosticFixtures {
-		seen[fx.code] = true
-	}
-	for _, code := range []string{codeValidHome, codeValidUnion, codeValidCustom, codeValidField, codeValidOption} {
-		if !seen[code] {
-			t.Errorf("%s の入力がない", code)
+		got[fx.code] = true
+		if _, ok := want[fx.code]; !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
 		}
 	}
-	for _, retired := range []string{"GOVALID-1", "GOVALID-2"} {
-		if seen[retired] {
-			t.Errorf("欠番の %s の入力がある", retired)
+	for code, exception := range want {
+		if !got[code] {
+			t.Errorf("例外 %s（%s）の入力がない", exception, code)
 		}
-	}
-	if len(seen) != 5 {
-		t.Errorf("診断の入力のコードが %d 種類（5 のはず）", len(seen))
 	}
 }
 
-// TestDiagnostics は plugins/go-valid/docs/plugin-go-valid.md「診断」の GOVALID-3〜GOVALID-7: 診断のコード・位置・メッセージがゴールデンと同じで、
-// 診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
-func TestDiagnostics(t *testing.T) {
-	for _, fx := range diagnosticFixtures {
-		t.Run(fx.name, func(t *testing.T) {
-			_, diags := emitViews(t, newRoot(t), loadViews(t, fx.name))
-			if len(diags) == 0 {
-				t.Fatal("診断がない")
-			}
-			var b bytes.Buffer
-			for _, d := range diags {
-				if d.Code != fx.code {
-					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
-				}
-				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
-			}
-			compareTree(t, fx.name, map[string]string{"errors.txt": b.String()})
-		})
+// rejects は、断る要求のテスト（requirements_test.go の GOVALID_REQ7〜GOVALID_REQ11）が呼ぶ: 入力 name が、エラーコード code だけで断られ、診断（コード、位置、メッセージ）がゴールデンと同じであること。
+func rejects(t *testing.T, name, code string) {
+	t.Helper()
+	_, diags := emitViews(t, newRoot(t), loadViews(t, name))
+	if len(diags) == 0 {
+		t.Fatal("診断がない")
 	}
+	var b bytes.Buffer
+	for _, d := range diags {
+		if d.Code != code {
+			t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, code, d.Message)
+		}
+		b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
+	}
+	compareTree(t, name, map[string]string{"errors.txt": b.String()})
 }
 
-// TestDiagnosticPositions は、診断の位置（main/spec/diagnostics/go-valid.hozo のケースの説明）: 付いた scalar か model の FQN。GOVALID-7 は位置なし。
+// TestDiagnosticPositions は、診断の位置（plugins/go-valid/spec/go-valid.hozo の、例外の説明）: 付いた scalar か model の FQN。GOVALID_REQ11 は位置なし。
 func TestDiagnosticPositions(t *testing.T) {
 	at := func(name string) map[string]bool {
 		_, diags := emitViews(t, newRoot(t), loadViews(t, name))
@@ -249,20 +262,20 @@ func TestDiagnosticPositions(t *testing.T) {
 	}
 }
 
-// TestNoModule: 基底のオプション module がないとき（基底が GO-8 を返す）、go-valid は、ファイルも診断も返さない。
+// TestNoModule: 基底のオプション module がないとき（基底が GO_REQ22 を返す）、go-valid は、ファイルも診断も返さない。
 // 仕様だけで決まる診断は、module がなくても返す。
 func TestNoModule(t *testing.T) {
 	files, diags := emitViews(t, "", noModule(loadViews(t, "constraints")))
 	if len(files) != 0 || len(diags) != 0 {
-		t.Errorf("files=%v 診断=%+v, want どちらも空（GO-8 は基底が返す）", sortedPaths(files), diags)
+		t.Errorf("files=%v 診断=%+v, want どちらも空（GO_REQ22 は基底が返す）", sortedPaths(files), diags)
 	}
 	_, diags = emitViews(t, "", noModule(loadViews(t, "govalid5")))
 	if len(diags) == 0 || diags[0].Code != codeValidCustom {
-		t.Errorf("診断 = %+v, want GOVALID-5", diags)
+		t.Errorf("診断 = %+v, want GOVALID_REQ9", diags)
 	}
 }
 
-// TestUncheckedSpec はdocs/plugin-go-valid.md「診断」: 制約の使い方の誤り（VALID-*。plugins/valid/docs/plugin-valid.md「診断」）は、語彙のプラグイン valid が、先に断る。
+// TestUncheckedSpec は plugins/go-valid/docs/plugin-go-valid.md「診断」: 制約の使い方の誤り（VALID-*。plugins/valid/docs/plugin-valid.md「診断」）は、語彙のプラグイン valid が、先に断る。
 // その検査を通っていない仕様（ここでは、scalar と、model のフィールドに、min も max もない @valid.length を足した View: VALID-1 か VALID-2）を
 // 受け取ったら、go-valid は、診断にせず、error で終わる（hozoc からは hozo.compiler.Crashed）。
 func TestUncheckedSpec(t *testing.T) {
@@ -332,7 +345,7 @@ func TestHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(resp.Files) != 0 || len(resp.Errors) != 2 || resp.Errors[0].Code != codeValidOption {
-		t.Errorf("files=%d errors=%+v, want GOVALID-7 が二つ", len(resp.Files), resp.Errors)
+		t.Errorf("files=%d errors=%+v, want GOVALID_REQ11 が二つ", len(resp.Files), resp.Errors)
 	}
 	// ほかのトランスパイラの名前は unsupported
 	if _, err := h.Emit(request(view, "go")); !errors.Is(err, sdk.ErrUnsupported) {
@@ -346,8 +359,8 @@ func TestHandler(t *testing.T) {
 	}
 }
 
-// arrayCountAndUnionText は、配列のフィールドの length と、union のアームの検証の、出力のテキスト（plugins/go-valid/spec/go-valid.hozo の Requirement.Models
-// の表、plugins/go-valid/spec/go-valid.hozo の Requirement.Output の、包む型の Validate）を、文書から手で書いたものと比べる。
+// arrayCountAndUnionText は、配列のフィールドの length と、union のアームの検証の、出力のテキスト（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ4
+// の表、plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2 の、包む型の Validate）を、文書から手で書いたものと比べる。
 func arrayCountAndUnionText(t *testing.T) {
 	_, files := emitFixture(t, "constraints")
 	got := files["gen/app/validate.go"]

@@ -1,8 +1,8 @@
-// 語彙 language（決定 GO_D64、LANG_D102）。**持ち主は、このファイル**: 語彙のプラグイン language が、マニフェストの vocabulary で配る
+// 語彙 language（決定 GO_ADR64、LANG_ADR102）。**持ち主は、このファイル**: 語彙のプラグイン language が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。デコレータは、持たない。持つのは、約束だけ。
 //   - language.contracts: 言語の基底のトランスパイラ（その言語の型を出すもの。Go は go）が、どの言語でも、振る舞いで満たす約束。
 //     基底のプロジェクトが、要求ごとの、テストの入れ物の口を作って、満たす。仕様を書くだけの人は、使わない。
-//     Go で満たしているのは、基底 go（plugins/go/hozo.toml。出すものは plugins/go/spec/go.hozo の Requirement.JSONTables）。
+//     Go で満たしているのは、基底 go（plugins/go/hozo.toml。出すものは plugins/go/spec/go.hozo の Requirement.GO_REQ5）。
 // 基底の仕様（Go は plugins/go/spec/go.hozo）は、ここの約束の上に、その言語での形（どんなコードを出すか）を重ねる。
 // 語彙の約束（<語彙>.contracts）が、語彙を実装するトランスパイラへの約束であるのと、同じ形: こちらは、基底への約束。
 
@@ -44,7 +44,7 @@ namespace language {
       /**
        * union の JSON。
        *
-       * 決定 GOHTTP_D9。union（`arms`）の値は、**アームの値の JSON を、そのまま**書く。どのアームかを言うキーは、足さない（リテラルの型のフィールドは、model の、ふつうのフィールドとして、書く）。
+       * 決定 GOHTTP_ADR9。union（`arms`）の値は、**アームの値の JSON を、そのまま**書く。どのアームかを言うキーは、足さない（リテラルの型のフィールドは、model の、ふつうのフィールドとして、書く）。
        *
        * - **読む側は、JSON の値から、アームを決める**。決められなければ、読めない値。
        *   - JSON が、オブジェクトでない（文字列、数、真偽）なら、**リテラルの型のアーム**のうち、そのリテラルの JSON が、同じ値のもの（比べ方は、Base.JSON の表の、リテラルの型の行）。なければ、読めない値（配列も）。
@@ -63,7 +63,7 @@ namespace language {
        * - 縛るのは、JSON から読む union だけ。JSON に出ない union（画面の状態の union など）は、同じ構造のアームを、名前で分けてよい: プロセスの中の値は、自分のアームを持っている。
        * - 条件は、仕様だけから決まる。見分ける必要があるかは、受け取った側が判断し、要るときに、`classify` を定義して、型で分ける（`main/docs/check.md`「ケースの判定」の、型で決まる分類）。
        *
-       * この節の細部は、決定 HTTP_D7、HTTP_D13 が決めた。
+       * この節の細部は、決定 HTTP_ADR7、HTTP_ADR13 が決めた。
        */
       UnionJSON;
     }

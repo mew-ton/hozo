@@ -9,21 +9,21 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Tables、Requirement.Storing: 表の状態と、表の model の列（しまい方、値がなくてよいか、制約）と、
+// このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ2（表）、Requirement.GOSQL_REQ3（しまい方）: 表の状態と、表の model の列（しまい方、値がなくてよいか、制約）と、
 // Schema の SQL。どの状態が表で、どのフィールドが列か、キーと参照は、語彙の読み解き（plugins/db/dbvocab。plugins/db/docs/plugin-db.md「表」
 // 「キーと参照」）が決める。しまい方は、ここが読む: 型からは当てず、フィールドのデコレータが言い、型は、それに合うかを確かめるのに
-// だけ使う（GOSQL-3、GOSQL-16、GOSQL-17）。
+// だけ使う（GOSQL_REQ13、GOSQL_REQ16、GOSQL_REQ17）。
 
-// storage は、しまい方一つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing の表の行）。
+// storage は、しまい方一つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ3（しまい方） の表の行）。
 type storage struct {
 	decorator string // デコレータの FQN
-	helper    string // しまい方の補助の名前（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Helpers）
+	helper    string // しまい方の補助の名前（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助））
 	sqlType   string // SQLite の列の型
 	fits      string // 合うフィールドの型（診断のメッセージ用）
 	classes   []string
 }
 
-// storages は、しまい方のすべて（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing の表の順。補助を出す順でもある）。classes は、合うフィールドの型の種類（typeClass）。
+// storages は、しまい方のすべて（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ3（しまい方） の表の順。補助を出す順でもある）。classes は、合うフィールドの型の種類（typeClass）。
 var storages = []*storage{
 	{decorator: "db.text", helper: "dbText", sqlType: "TEXT", fits: "string", classes: []string{"string"}},
 	{decorator: "db.int", helper: "dbInt", sqlType: "INTEGER", fits: "int、duration", classes: []string{"int", "duration"}},
@@ -40,7 +40,7 @@ type column struct {
 	name     string   // 列の名前（= フィールドの名前）
 	field    string   // Go のフィールドの名前
 	typ      ir.Type  // フィールドの型（省略可能なら optional のまま）
-	store    *storage // しまい方（ちょうど一つでなければ nil。GOSQL-16）
+	store    *storage // しまい方（ちょうど一つでなければ nil。GOSQL_REQ16）
 	nullable bool     // フィールドの型が省略可能（T?）: 列は、値がなくてよい
 	key      bool     // @db.key
 	unique   bool     // @db.unique
@@ -110,9 +110,9 @@ func (e *emitter) collectTables() (marked int) {
 }
 
 // columns は、表の model m の列を、語彙の読み解きの列（vm.Columns。フィールドの順）から作り、しまい方を読んで、フィールドの
-// デコレータと型の食い違いを確かめる（どれも、位置は model）: どのしまい方でも列にできない型（union と、union を中に持つ型）は GOSQL-3、
-// リテラルの型のフィールドを持つ model を中に持つ型は GOSQL-34、
-// しまい方がちょうど一つでなければ GOSQL-16、しまい方が型に合わなければ GOSQL-17。
+// デコレータと型の食い違いを確かめる（どれも、位置は model）: どのしまい方でも列にできない型（union と、union を中に持つ型）は GOSQL_REQ13、
+// リテラルの型のフィールドを持つ model を中に持つ型は GOSQL_REQ21、
+// しまい方がちょうど一つでなければ GOSQL_REQ16、しまい方が型に合わなければ GOSQL_REQ17。
 func (e *emitter) columns(m *model, vm *dbvocab.Model) {
 	for i, f := range m.decl.Fields {
 		vc := vm.Columns[i]
@@ -140,7 +140,7 @@ func (e *emitter) columns(m *model, vm *dbvocab.Model) {
 			e.errorf(codeSQLColumn, m.decl.Name, "model %s のフィールド %s の型 %s は、どのしまい方でも列にできない（union と、union を中に持つ型。JSON での union の形を、まだ決めていない）",
 				m.decl.Name, f.Name, golang.TypeDisplay(f.Type))
 		}
-		// GOSQL-34: リテラルの型のフィールドを持つ model を中に持つ型（基底の構造体が、その項目を持たない）
+		// GOSQL_REQ21: リテラルの型のフィールドを持つ model を中に持つ型（基底の構造体が、その項目を持たない）
 		literal := !union && e.hasLiteralField(inner, map[string]bool{})
 		if literal {
 			e.errorf(codeSQLLiteral, m.decl.Name, "model %s のフィールド %s の型 %s は、列にできない（リテラルの型のフィールドを持つ model を中に持つ型。JSON での、リテラルの型の形を、まだ決めていない）",
@@ -170,7 +170,7 @@ func storageNames(list []*storage) string {
 	return strings.Join(names, " / ")
 }
 
-// fits は、しまい方 s が、種類 class の型に合うか（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing の表）。
+// fits は、しまい方 s が、種類 class の型に合うか（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ3（しまい方） の表）。
 func fits(s *storage, class string) bool {
 	for _, c := range s.classes {
 		if c == class {
@@ -181,7 +181,7 @@ func fits(s *storage, class string) bool {
 }
 
 // hasLiteralField は、型 t が、リテラルの型のフィールドを持つ model か、それを中に持つ array / model（インデックスの model を含む）か。
-// seen は、辿った model（自分を指す model で止まる）。union は、辿らない（GOSQL-3 が、先に断る）。
+// seen は、辿った model（自分を指す model で止まる）。union は、辿らない（GOSQL_REQ13 が、先に断る）。
 func (e *emitter) hasLiteralField(t ir.Type, seen map[string]bool) bool {
 	switch x := t.(type) {
 	case ir.OptionalType:
@@ -264,7 +264,7 @@ func columnList(m *model) string {
 	return strings.Join(names, ", ")
 }
 
-// hasRefs は、表の列のどれかが、外部キー（@db.ref。REFERENCES）を持つか（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Tables）。
+// hasRefs は、表の列のどれかが、外部キー（@db.ref。REFERENCES）を持つか（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ2（表））。
 func (e *emitter) hasRefs() bool {
 	for _, t := range e.tables {
 		for _, c := range t.model.cols {
@@ -276,7 +276,7 @@ func (e *emitter) hasRefs() bool {
 	return false
 }
 
-// schema は Schema の SQL: 表の状態ごとの CREATE TABLE IF NOT EXISTS（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Tables）。列の定義は
+// schema は Schema の SQL: 表の状態ごとの CREATE TABLE IF NOT EXISTS（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ2（表））。列の定義は
 // `"<名前>" <型>[ NOT NULL][ PRIMARY KEY][ UNIQUE][ REFERENCES …]`。NOT NULL は、フィールドの型が省略可能でない、すべての列に付ける。
 func (e *emitter) schema() string {
 	var b strings.Builder

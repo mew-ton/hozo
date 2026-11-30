@@ -24,11 +24,11 @@ type requirements struct{}
 
 // ---- go-http 自身の要求（hozo.gohttp.Requirement）
 
-func (requirements) Options(t *testing.T) {
+func (requirements) GOHTTP_REQ1(t *testing.T) {
 	t.Run("optionValidate", optionValidate)
 }
 
-func (requirements) Output(t *testing.T) {
+func (requirements) GOHTTP_REQ2(t *testing.T) {
 	t.Run("goldens", goldens)
 	t.Run("placement", placement)
 	t.Run("helpers", helpers)
@@ -39,12 +39,11 @@ func (requirements) Output(t *testing.T) {
 	t.Run("unitTargets", unitTargets)
 }
 
-func (requirements) Validation(t *testing.T) {
-	t.Run("validateHome", validateHome)
+func (requirements) GOHTTP_REQ3(t *testing.T) {
 	behave(t, "routes", "TestValidate")
 }
 
-func (requirements) IntegrationPort(t *testing.T) {
+func (requirements) GOHTTP_REQ4(t *testing.T) {
 	t.Run("httpCaseResults", httpCaseResults)
 	t.Run("httpCaseLines", httpCaseLines)
 	t.Run("httpCaseHelpers", httpCaseHelpers)
@@ -55,16 +54,38 @@ func (requirements) IntegrationPort(t *testing.T) {
 	t.Run("blockedComposition", blockedComposition)
 	t.Run("httpMismatch", httpMismatch)
 	t.Run("incompleteHTTPCasesDoNotCompile", incompleteHTTPCasesDoNotCompile)
-	t.Run("httpCaseDir", httpCaseDir)
 	behave(t, "literals", "TestRunHTTP")
 	behave(t, "unions", "TestRunHTTP")
 }
 
-func (requirements) BodyLimit(t *testing.T)         { behave(t, "limits", "TestBodyLimit") }
-func (requirements) NullIsAbsent(t *testing.T)      { behave(t, "routes", "TestNullIsAbsent") }
-func (requirements) FiniteFloat(t *testing.T)       { behave(t, "routes", "TestFiniteFloat") }
-func (requirements) InternalErrorHook(t *testing.T) { behave(t, "routes", "TestInternalErrorHook") }
-func (requirements) ScalarJSON(t *testing.T)        { behave(t, "scalars", "TestScalarJSON") }
+func (requirements) GOHTTP_REQ5(t *testing.T) { behave(t, "limits", "TestBodyLimit") }
+func (requirements) GOHTTP_REQ6(t *testing.T) { behave(t, "routes", "TestNullIsAbsent") }
+func (requirements) GOHTTP_REQ7(t *testing.T) { behave(t, "routes", "TestFiniteFloat") }
+func (requirements) GOHTTP_REQ8(t *testing.T) { behave(t, "routes", "TestInternalErrorHook") }
+func (requirements) GOHTTP_REQ9(t *testing.T) { behave(t, "scalars", "TestScalarJSON") }
+
+// ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）
+
+func (requirements) GOHTTP_REQ10(t *testing.T) { rejects(t, "gohttp9", codeHTTPOption) }
+func (requirements) GOHTTP_REQ11(t *testing.T) { rejects(t, "gohttp10", codeHTTPName) }
+
+func (requirements) GOHTTP_REQ12(t *testing.T) {
+	rejects(t, "gohttp11", codeHTTPValidate)
+	t.Run("validateHome", validateHome)
+}
+
+func (requirements) GOHTTP_REQ13(t *testing.T) { rejects(t, "gohttp16", codeHTTPResult) }
+func (requirements) GOHTTP_REQ14(t *testing.T) { rejects(t, "gohttp20", codeHTTPTestName) }
+
+func (requirements) GOHTTP_REQ15(t *testing.T) {
+	rejects(t, "gohttp21", codeHTTPTestDir)
+	t.Run("httpCaseDir", httpCaseDir)
+}
+
+// ---- 断らずに、warning で知らせる要求
+
+func (requirements) GOHTTP_REQ16(t *testing.T) { noRoutes(t) }
+func (requirements) GOHTTP_REQ17(t *testing.T) { blockedComposition(t) }
 
 // ---- 語彙 http の、言語に依らない約束（http.contracts.Wire）
 

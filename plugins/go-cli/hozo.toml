@@ -1,7 +1,9 @@
 # go-cli 自身の要求（plugins/go-cli/spec/go-cli.hozo）。このディレクトリを、一つの Hozo のプロジェクトにする
 [hozo]
-sources     = ["spec/**/*.hozo"]
-plugin_dirs = [".."]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = [".."]
+# デコレータ error（plugins/language/spec/error.hozo）を読む
+vocabularies = ["language"]
 
 # Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]

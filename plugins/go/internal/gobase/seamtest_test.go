@@ -109,7 +109,7 @@ func TestSkipping(t *testing.T) { desktest.RunSeams(t, deskCases{skipping{}}) }
 `
 
 // catchCasesFail は、継ぎ目の実装が、デコレータの宣言に反すれば、RunSeams が、受ける例外ごとのテストを落とすこと
-// （plugins/go/spec/go.hozo の Requirement.UnitTestPort の「デコレータのテストの口」の「受けるケース」の、扱いごとの確かめ）: 受けるはずの例外を、そのまま返す。
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「デコレータのテストの口」の「受けるケース」の、扱いごとの確かめ）: 受けるはずの例外を、そのまま返す。
 // ignores と、throws のない recovers なのに、別の失敗を返す。throws を持つ recovers なのに、その throws にない例外を返す。
 // 中身を、呼ばない。宣言どおりのところは、同じ走りの中でも、通る。
 func catchCasesFail(t *testing.T) {

@@ -1,4 +1,4 @@
-// plugins/go/spec/go.hozo の Requirement.Types の、unknown の行（Go の any）と、Requirement.Wiring の「値」の「型をそろえる」の、
+// plugins/go/spec/go.hozo の Requirement.GO_REQ4 の、unknown の行（Go の any）と、Requirement.GO_REQ8 の「値」の「型をそろえる」の、
 // unknown に入れる行: どの型の値も、そのまま入る。リテラルは、型の付いた式。T? の値は、unknown? の位置に、nil のポインタを包まずに入る。
 // op はどれも export（出力は一つのパッケージ）。
 

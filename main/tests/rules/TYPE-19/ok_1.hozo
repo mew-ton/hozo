@@ -26,7 +26,7 @@ namespace a {
   model Inner { leaf: Leaf; }
   model Leaf { n: int; }
 
-  // 名前空間をまたぐ輪も、切れていれば、言語は、止めない（基底 go は、型どうしの輪を GO-3 で止める。ここの単位の go は、代役）
+  // 名前空間をまたぐ輪も、切れていれば、言語は、止めない（基底 go は、型どうしの輪を GO_REQ17 で止める。ここの単位の go は、代役）
   model Here { there: b.There?; }
 }
 namespace b {

@@ -61,3 +61,41 @@ func TestSpec(t *testing.T) {
 		t.Errorf("spec の名前空間 = %v。app と、語彙 valid が、要る", names)
 	}
 }
+
+// TestErrorCodes は、ErrorCodes が、デコレータ error の付いた例外から、エラーコード（指した要求のケースの名前）と、重さを引くこと
+// （plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。error のない例外と、ほかの名前空間の例外は、入らない。
+func TestErrorCodes(t *testing.T) {
+	dir := t.TempDir()
+	src := `namespace app {
+  classify Requirement of never { APP_REQ1; APP_REQ2; }
+  @prd.ref(Requirement.APP_REQ1)
+  @error(Requirement.APP_REQ1)
+  exception Bad;
+  @error(Requirement.APP_REQ2, error.Severity.Warning)
+  exception Note;
+  exception Plain;
+}
+namespace other {
+  classify Requirement of never { OTHER_REQ1; }
+  @error(Requirement.OTHER_REQ1)
+  exception Elsewhere;
+}
+`
+	if err := os.WriteFile(filepath.Join(dir, "app.hozo"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	spec := hozotest.Spec(t, dir, hozotest.Options{PluginDirs: []string{repoPlugins}, Vocabularies: []string{"design", "language"}})
+	got := hozotest.ErrorCodes(spec, "app")
+	want := []hozotest.ErrorCode{
+		{Exception: "app.Bad", Code: "APP_REQ1", Requirement: "app.Requirement.APP_REQ1"},
+		{Exception: "app.Note", Code: "APP_REQ2", Requirement: "app.Requirement.APP_REQ2", Warning: true},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("ErrorCodes = %+v。%+v のはず", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("ErrorCodes[%d] = %+v。%+v のはず", i, got[i], want[i])
+		}
+	}
+}

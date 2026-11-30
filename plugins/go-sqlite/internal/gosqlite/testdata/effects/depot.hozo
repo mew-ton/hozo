@@ -1,4 +1,4 @@
-// plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Effects の表の各行と、plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.StateTypes の、形で決まる命令 Post、plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Comments の効果の句。
+// plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ6（効果の中身） の表の各行と、plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ4（状態ごとの型） の、形で決まる命令 Post、plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ10（メソッドの形とコメント） の効果の句。
 // 表は、効果の宛先の状態。@db.insert と @db.update の引数は、表の model の行一つ。@db.delete の引数は、条件（名前が列）。
 // @db.conflict: 一意の制約（キーと、@db.unique）に当たったら、名指しした例外を返す（@db.insert と、@db.update）。
 

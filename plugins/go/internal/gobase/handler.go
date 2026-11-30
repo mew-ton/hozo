@@ -2,7 +2,7 @@
 //
 // Handler が sdk.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、View.config.dir の下の
 // ファイルを作る。形（置き場、名前、型、op の置き場と形、継ぎ目）は公開の SDK plugins/go/golang で求め、ここでは、
-// ファイルのテキストを作り、当たる名前（GO-2）や import の循環（GO-3）などの診断（GO-*）を返す。
+// ファイルのテキストを作り、当たる名前（GO_REQ16）や import の循環（GO_REQ17）などの、仕様を断る診断（エラーコードは、plugins/go/spec/go.hozo の、断る要求の名前）を返す。
 package gobase
 
 import (
@@ -25,7 +25,7 @@ type Handler struct {
 
 var _ sdk.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の出力を作る（plugins/go/spec/go.hozo）。診断（GO-*）があれば Files は空で、Errors にそれを入れる。
+// Emit は View.viewer の名前空間の出力を作る（plugins/go/spec/go.hozo）。診断があれば Files は空で、Errors にそれを入れる。
 // 要求の transpiler が [TranspilerName] でなければ sdk.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req == nil || req.View == nil {
@@ -51,7 +51,7 @@ func (Handler) Import(*plugin.ImportRequest) (*plugin.ImportResponse, error) {
 }
 
 // Coverage は、go test -coverprofile の形のカバレッジから、要求のファイルの、実行された行を取り出す
-// （plugins/go/spec/go.hozo の Requirement.UnitTestPort の「カバレッジを読む」）。
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「カバレッジを読む」）。
 func (h Handler) Coverage(req *plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
 	if req == nil {
 		return nil, fmt.Errorf("coverage: no request")

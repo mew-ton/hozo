@@ -2,11 +2,11 @@
 
 ## この文書が決めること
 
-語彙のプラグイン db が外へ出す Go のパッケージ（`plugins/db/dbvocab`）の、責務と、主な API。プラグインの `main` と `internal/` の下は `docs/packages.md`「`plugins/<名前>`」。ディレクトリ、モジュール、依存の向きの持ち主は `docs/packages.md` の、同じ名前の見出し。外へ出すパッケージの形を約束しないこと（決定 LANG_D76）は、同「パッケージ」。
+語彙のプラグイン db が外へ出す Go のパッケージ（`plugins/db/dbvocab`）の、責務と、主な API。プラグインの `main` と `internal/` の下は `docs/packages.md`「`plugins/<名前>`」。ディレクトリ、モジュール、依存の向きの持ち主は `docs/packages.md` の、同じ名前の見出し。外へ出すパッケージの形を約束しないこと（決定 LANG_ADR76）は、同「パッケージ」。
 
 ## `plugins/db/dbvocab`（外へ出す）
 
-`plugins/db/docs/plugin-db.md`「対象」「表」「キーと参照」「read」「効果」「列と引数の型」「診断」の写し: 語彙 `db` の、言語にも保存先にも依らない読み解き。語彙のプラグイン `db`（`plugins/db`）と、`db` の語彙を出すプラグイン（`go-sqlite`）が共有する（決定 LANG_D66）。読むのは `ir.Program` だけで、単位にも、言語にも、保存先にも、依らない。
+`plugins/db/docs/plugin-db.md`「対象」「表」「キーと参照」「read」「効果」「列と引数の型」「診断」の写し: 語彙 `db` の、言語にも保存先にも依らない読み解き。語彙のプラグイン `db`（`plugins/db`）と、`db` の語彙を出すプラグイン（`go-sqlite`）が共有する（決定 LANG_ADR66）。読むのは `ir.Program` だけで、単位にも、言語にも、保存先にも、依らない。
 
 ```go
 const Namespace = "db"                                 // この語彙の名前空間

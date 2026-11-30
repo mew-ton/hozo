@@ -1,4 +1,4 @@
-// GOVALID-3: 位置は model（scalar の元の型なら、その scalar）。
+// GOVALID_REQ7: 位置は model（scalar の元の型なら、その scalar）。
 namespace type {
   @valid.format("email")
   scalar Email extends string;

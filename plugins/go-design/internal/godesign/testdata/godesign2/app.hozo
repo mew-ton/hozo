@@ -1,4 +1,4 @@
-// GODESIGN-2: 位置は、その op。
+// GODESIGN_REQ7: 位置は、その op。
 namespace design {
   classify Actor of never { @prd.actor.human User; }
 }

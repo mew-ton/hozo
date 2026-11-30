@@ -1,4 +1,4 @@
-// plugins/go/spec/go.hozo の Requirement.JSONTables: union（決め手で見分けるもの、印で見分けるもの、リテラルの型のアームを持つもの、
+// plugins/go/spec/go.hozo の Requirement.GO_REQ5: union（決め手で見分けるもの、印で見分けるもの、リテラルの型のアームを持つもの、
 // JSON から読めないもの）、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar を、パッケージ runtime に登録する。
 // 生成したコードを動かすテスト（behavior_test.go）は、言語の基底への約束（plugins/language/spec/language.hozo の Base.JSON、Base.UnionJSON）。
 

@@ -117,7 +117,7 @@ func TestCheckFormat(t *testing.T) {
 	}
 }
 
-// TestDBTxKey は、ctx が運ぶトランザクションの鍵（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）: 同じ *sql.DB から作った鍵は等しく
+// TestDBTxKey は、ctx が運ぶトランザクションの鍵（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8）: 同じ *sql.DB から作った鍵は等しく
 // （どのパッケージで作っても、同じ値を引く）、別の *sql.DB の鍵は別。
 func TestDBTxKey(t *testing.T) {
 	db, other := new(sql.DB), new(sql.DB)

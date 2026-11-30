@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction（plugins/go-sqlite/spec/go-sqlite.hozo）を、
+// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8（トランザクション）（plugins/go-sqlite/spec/go-sqlite.hozo）を、
 // 本物の SQLite の上で確かめる: 確定と取り消し、戻り値のある op、葉の op、入れ子、同じ db の上の二つの名前空間、別の db、panic、
 // 始められないとき、別の ctx、継ぎ目を宣言したトランスパイラが二つの単位。plugins/go-sqlite の要求のテスト（requirements_test.go の behave）が、基底の出力と
 // go-sqlite の出力を置いたモジュールのルートに置いて走らせる。
@@ -281,7 +281,7 @@ func TestNested(t *testing.T) {
 	}
 }
 
-// TestNestedRollback は、要求 hozo.gosqlite.Requirement.NestedRollback（plugins/go-sqlite/spec/go-sqlite.hozo）: 入れ子の内側が失敗すれば、
+// TestNestedRollback は、要求 hozo.gosqlite.Requirement.GOSQL_REQ12（入れ子の内側だけを取り消す）（plugins/go-sqlite/spec/go-sqlite.hozo）: 入れ子の内側が失敗すれば、
 // 内側がしたことだけが消える（SAVEPOINT）。外側がその失敗を受けて成功すれば、外側の残りは確定する。確定するのは、いちばん外側。
 // 失敗を受ける道（catches … recovers の継ぎ目）は、外側の継ぎ目の body の中で、内側の継ぎ目のエラーを捨てることで作る。
 func TestNestedRollback(t *testing.T) {

@@ -1,4 +1,4 @@
-// GOHTTP-10: 位置は、当たった宣言。当たるのは、入口のパッケージに足す三つの公開の名前（HandlerOption、WithInternalError、NewHandler）。
+// GOHTTP_REQ11: 位置は、当たった宣言。当たるのは、入口のパッケージに足す三つの公開の名前（HandlerOption、WithInternalError、NewHandler）。
 namespace app {
   // model の名前そのもの
   model NewHandler { retries: int; }

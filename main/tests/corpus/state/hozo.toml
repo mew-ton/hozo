@@ -1,5 +1,5 @@
-# 状態を分類で表す決定（決定 MAIN_D297〜MAIN_D301）のコーパス（docs/testing.md「コーパス」、README.md）。
-# check と、Go の基底 go の出力（plugins/go/spec/go.hozo の Requirement.Ports の「状態の単位」、Requirement.Wiring の「分類」、Requirement.Wiring の「match」）のゴールデンを確かめる。
+# 状態を分類で表す決定（決定 MAIN_ADR297〜MAIN_ADR301）のコーパス（docs/testing.md「コーパス」、README.md）。
+# check と、Go の基底 go の出力（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」、Requirement.GO_REQ8 の「分類」、Requirement.GO_REQ8 の「match」）のゴールデンを確かめる。
 # go は、リポジトリの plugins/ のプラグイン。テストが HOZO_PLUGIN_PATH として渡す。
 
 # Go のモジュールの名前（go.mod の module と同じもの。plugins/go/hozo-plugin.toml）。プロジェクト全体のオプション

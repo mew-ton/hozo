@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、plugins/go/spec/go.hozo の Requirement.OpShape が一通りであること: 基底が出す、仕様の宣言を写した関数（op のメソッド、状態の単位の
+// このファイルは、plugins/go/spec/go.hozo の Requirement.GO_REQ6 が一通りであること: 基底が出す、仕様の宣言を写した関数（op のメソッド、状態の単位の
 // メソッド、分類の述語と判定関数、継ぎ目のメソッドと body）は、どれも、最初の引数に ctx context.Context を取り、最後の戻り値に
 // error を返す。純粋かどうか（Op.signature.pure）でも、throws の有無でも、形は変わらない。テストのパッケージ（同「単体テストの口」）の
 // 関数は、仕様の宣言を写したものではなく、testing がその形を決めているので、確かめない。

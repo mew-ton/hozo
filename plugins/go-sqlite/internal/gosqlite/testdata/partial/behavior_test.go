@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.StateTypes（plugins/go-sqlite/spec/go-sqlite.hozo）の、
+// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ4（状態ごとの型）（plugins/go-sqlite/spec/go-sqlite.hozo）の、
 // db の語彙のデコレータを付けていない read と効果があるとき: その型は、単位を満たさず、人が、型を埋め込んで、足りないメソッドを
 // 書き足す。人のメソッドは、文を Conn を通して実行すれば、トランザクションに入る。plugins/go-sqlite の要求のテスト（requirements_test.go の behave）が、基底の出力と
 // go-sqlite の出力を置いたモジュールのルートに置いて走らせる。足りないままの型がコンパイルできないことは、requirements_test.go の StateTypes の incomplete が確かめる。

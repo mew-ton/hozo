@@ -174,11 +174,11 @@ func emitFixture(t *testing.T, name string) (root string, res result) {
 	return root, res
 }
 
-// warningsText は、warning を一行ずつ（位置、メッセージをタブで区切って）書いたもの。
+// warningsText は、warning を一行ずつ（コード、位置、メッセージをタブで区切って）書いたもの。
 func warningsText(ws []plugin.Warning) string {
 	var b strings.Builder
 	for _, w := range ws {
-		b.WriteString(ir.Val(w.At) + "\t" + w.Message + "\n")
+		b.WriteString(ir.Val(w.Code) + "\t" + ir.Val(w.At) + "\t" + w.Message + "\n")
 	}
 	return b.String()
 }
@@ -284,7 +284,7 @@ func firstDiff(want, got string) string {
 	return "  （違いなし）"
 }
 
-// checkFormatted は、生成した Go が go/format を通した形で、一行目がヘッダであること（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Output）を確かめる。
+// checkFormatted は、生成した Go が go/format を通した形で、一行目がヘッダであること（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ1（出力するファイル））を確かめる。
 func checkFormatted(t *testing.T, files map[string]string) {
 	t.Helper()
 	for _, p := range sortedPaths(files) {
@@ -434,7 +434,7 @@ func vet(t *testing.T, root, name string, files map[string]string) {
 	}
 }
 
-// noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO-8 を返す設定。
+// noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO_REQ22 を返す設定。
 // plugins/go/docs/plugin-go.md「診断」）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {

@@ -15,23 +15,24 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断のコード（plugins/go/docs/plugin-go.md「診断」）。
+// 仕様を断るエラーコード: plugins/go/spec/go.hozo の、断る要求のケースの名前（例外が、デコレータ error で指す。TestErrorCodes が、
+// 仕様と突き合わせる）。codeInternal だけは、要求ではない: 生成器の不具合（plugins/go/docs/plugin-go.md「診断」）。
 const (
-	codeNoModule    = "GO-8"        // オプション module が、書かれていない、文字列でない、空（GO-1 は欠番）
-	codeLiteralType = "GO-9"        // 宣言が、リテラルの型を、Go の形のない位置に使う（基底は、まだ、その Go の形を持たない）
-	codeCollision   = "GO-2"        // 生成する名前が当たる
-	codeImportCycle = "GO-3"        // 出力どうしの import が循環する
-	codeInnerDir    = "GO-4"        // 内側のフォルダが、子の名前空間 N.inner の出力先と重なる
-	codeOption      = "GO-5"        // トランスパイラ go へのオプションに、知らないキーがある
-	codeVariant     = "GO-6"        // variant の絞り込みの as の型と等しい型のアームが、union に二つ以上ある
-	codeSeamOnBody  = "GO-7"        // 単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している
+	codeCollision   = "GO_REQ16"    // 生成する名前が当たる
+	codeImportCycle = "GO_REQ17"    // 型のパッケージどうしの import が循環する
+	codeInnerDir    = "GO_REQ18"    // 基底が作るディレクトリ（inner、types、テストのパッケージ）が、子の名前空間の出力先と重なる
+	codeOption      = "GO_REQ19"    // トランスパイラ go へのオプションに、知らないキーがある
+	codeVariant     = "GO_REQ20"    // variant の絞り込みの as の型と等しい型のアームが、union に二つ以上ある
+	codeSeamOnBody  = "GO_REQ21"    // 単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している
+	codeNoModule    = "GO_REQ22"    // オプション module が、書かれていない、文字列でない、空
+	codeLiteralType = "GO_REQ23"    // 宣言が、リテラルの型を、Go の形のない位置に使う（基底は、まだ、その Go の形を持たない）
 	codeInternal    = "GO-INTERNAL" // 生成器の不具合
 )
 
 // runtimePath は、生成したコードが import する runtime パッケージ（パッケージ runtime の説明（plugins/go/runtime/doc.go））。
 const runtimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 
-// 基底のファイル名（plugins/go/spec/go.hozo の Requirement.Layout の「ファイル」）。
+// 基底のファイル名（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）。
 const (
 	fileDoc      = "doc.go"
 	fileTypes    = "types.go"
@@ -50,7 +51,7 @@ func Emit(req *sdk.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.
 		e.errorf(codeInternal, "", "View に、名前空間 %s の Program がない", view.Viewer)
 		return nil, e.errs
 	}
-	// GO-5: オプションは module だけ。module の値（型と、空でないこと）は、ModuleOf が確かめる（GO-8）
+	// GO_REQ19: オプションは module だけ。module の値（型と、空でないこと）は、ModuleOf が確かめる（GO_REQ22）
 	var known struct {
 		Module any `json:"module"`
 	}
@@ -61,7 +62,7 @@ func Emit(req *sdk.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.
 	for _, key := range unknown {
 		e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ go へのオプションに、知らないキー %s がある（あるのは module）", int(view.Config.Index), key)
 	}
-	// GO-8
+	// GO_REQ22
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
@@ -102,7 +103,7 @@ type emitter struct {
 	stderr io.Writer
 	layout *golang.Layout
 	shape  *golang.Shape
-	// kit は、テストのにせものと、テストの中の組み立ての形（plugins/go/spec/go.hozo の Requirement.Fakes）。
+	// kit は、テストのにせものと、テストの中の組み立ての形（plugins/go/spec/go.hozo の Requirement.GO_REQ13）。
 	kit *golang.TestKit
 	p   *ir.Program
 	ns  *ir.Namespace // N
@@ -114,7 +115,7 @@ type emitter struct {
 	unitOf map[string]golang.StateUnit
 	fields fieldNames // New の引数（= 構造体 ops のフィールド）の名前
 
-	// reserved は、局所の名前が避ける名前（plugins/go/spec/go.hozo の Requirement.Names の「局所の名前」）: o、ctx、err、ptr と、定義のパッケージの
+	// reserved は、局所の名前が避ける名前（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「局所の名前」）: o、ctx、err、ptr と、定義のパッケージの
 	// ops.go と wiring.go が import するパッケージの名前。
 	reserved map[string]bool
 	// imports は、ファイル（"def/ops.go"、"entry/ops.go" の形のキー）ごとの、名前を決めた import（一度目の生成の後で作る）。
@@ -175,7 +176,7 @@ func (e *emitter) prepare() {
 			e.unitOf[fqn] = u
 		}
 	}
-	// N の read と効果は、どれも、N の状態の単位のメソッド（plugins/go/spec/go.hozo の Requirement.Ports の「状態の単位」）。単位が決まらないものは、検査を通った
+	// N の read と効果は、どれも、N の状態の単位のメソッド（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」）。単位が決まらないものは、検査を通った
 	// IR には来ない（read の宛先も、効果の宛先も、宣言した名前空間の状態）
 	for _, d := range e.ns.Decls {
 		switch d.(type) {
@@ -204,7 +205,7 @@ func (e *emitter) prepare() {
 	}
 	e.reserved = baseReserved()
 	e.imports = map[string]*golang.Imports{}
-	// GO-7: 単位の継ぎ目にあるデコレータが、本体を持つ（plugins/go/spec/go.hozo の Requirement.Wraps）。デコレータの FQN の辞書順
+	// GO_REQ21: 単位の継ぎ目にあるデコレータが、本体を持つ（plugins/go/spec/go.hozo の Requirement.GO_REQ11）。デコレータの FQN の辞書順
 	var seamed []string
 	for fqn := range e.view.Config.Seams {
 		seamed = append(seamed, fqn)
@@ -217,7 +218,7 @@ func (e *emitter) prepare() {
 	}
 }
 
-// baseReserved は、生成したコードがメソッドの中で使う名前（plugins/go/spec/go.hozo の Requirement.Names の「局所の名前」）。
+// baseReserved は、生成したコードがメソッドの中で使う名前（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「局所の名前」）。
 func baseReserved() map[string]bool {
 	return map[string]bool{"o": true, "ctx": true, "err": true, "ptr": true}
 }
@@ -264,11 +265,11 @@ func short(fqn string) string {
 // typeName は宣言 fqn の Go の型の名前（修飾なし）。
 func (e *emitter) typeName(fqn string) string { return golang.TypeName(fqn, e.declNS[fqn]) }
 
-// checkInnerDir は GO-4: 内側のフォルダ inner が、同じ単位が出力する子の名前空間 N.inner の出力先と重なる。
+// checkInnerDir は GO_REQ18: 内側のフォルダ inner が、同じ単位が出力する子の名前空間 N.inner の出力先と重なる。
 // 位置は、名前空間の最初の内部の op。
 func (e *emitter) checkInnerDir() {
 	if e.layout.HasTypes {
-		// 型のパッケージ types と、子の名前空間 N.types（plugins/go/spec/go.hozo の Requirement.Layout の「型のパッケージ」）
+		// 型のパッケージ types と、子の名前空間 N.types（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「型のパッケージ」）
 		child := e.view.Viewer + ".types"
 		for _, c := range e.view.Namespaces[child] {
 			if int(c.Index) == int(e.view.Config.Index) {
@@ -300,7 +301,7 @@ func (e *emitter) checkInnerDir() {
 }
 
 // generate は、すべてのファイルを作る。import の名前と、局所の名前が避ける名前を決めるために、二度走らせる
-// （plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の「import の名前」、「名前」の「局所の名前」）: 一度目で、ファイルごとの import の集まりを
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」、「名前」の「局所の名前」）: 一度目で、ファイルごとの import の集まりを
 // 知り、名前を文書の順で決め直す（golang.Imports.Canonical）。二度目は、その名前で作る。
 func (e *emitter) generate() []plugin.File {
 	e.build()
@@ -337,7 +338,7 @@ func (e *emitter) build() []plugin.File {
 	def := e.layout.DefDir
 	add(def, e.genDoc(true))
 	if e.layout.HasTypes {
-		// 型のパッケージ（plugins/go/spec/go.hozo の Requirement.Layout の「型のパッケージ」）と、定義のパッケージの、その再公開
+		// 型のパッケージ（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「型のパッケージ」）と、定義のパッケージの、その再公開
 		types, classify := e.genTypes(), e.genClassify(classifyTypes)
 		if types != nil || classify != nil {
 			add(e.layout.TypesDir, e.genTypesDoc())
@@ -363,14 +364,14 @@ func (e *emitter) build() []plugin.File {
 		add(entry, e.genEntryStates())
 		add(entry, e.genEntryClassify())
 	}
-	// テストのパッケージ（plugins/go/spec/go.hozo の Requirement.UnitTestPort）
+	// テストのパッケージ（plugins/go/spec/go.hozo の Requirement.GO_REQ12）
 	test := e.layout.TestDir
 	add(test, e.genTestDoc())
 	add(test, e.genTestLeaves())
 	add(test, e.genTestClassify())
 	add(test, e.genTestSeams())
 	add(test, e.genTestFakes())
-	// テストの対応表（plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」）: 出したテキストから作る
+	// テストの対応表（plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「テストの対応表」）: 出したテキストから作る
 	var tests []plugin.RequiredTest
 	for _, f := range files {
 		if path.Dir(f.Path) != test {
@@ -395,15 +396,15 @@ type fileGen struct {
 	name  string
 	key   string // "def/<name>" か "entry/<name>" か "test/<name>"
 	inDef bool
-	// inTest は、テストのパッケージのファイルか（plugins/go/spec/go.hozo の Requirement.UnitTestPort）。
+	// inTest は、テストのパッケージのファイルか（plugins/go/spec/go.hozo の Requirement.GO_REQ12）。
 	inTest bool
-	// inTypes は、型のパッケージのファイルか（plugins/go/spec/go.hozo の Requirement.Layout の「型のパッケージ」）。
+	// inTypes は、型のパッケージのファイルか（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「型のパッケージ」）。
 	inTypes bool
 	pkg     string
 	doc     string // パッケージのコメント（doc.go だけ）
 	im      *golang.Imports
 	body    strings.Builder
-	// usesPtr は、このファイルが補助 ptr を使ったか（wiring.go だけが使う。plugins/go/spec/go.hozo の Requirement.Wiring の「値」）。
+	// usesPtr は、このファイルが補助 ptr を使ったか（wiring.go だけが使う。plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」）。
 	usesPtr bool
 }
 
@@ -439,7 +440,7 @@ func (e *emitter) newTypesFile(name string) *fileGen {
 	return f
 }
 
-// genTypesDoc は、型のパッケージの doc.go（plugins/go/spec/go.hozo の Requirement.Layout の「型のパッケージ」）。
+// genTypesDoc は、型のパッケージの doc.go（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「型のパッケージ」）。
 func (e *emitter) genTypesDoc() *fileGen {
 	f := e.newTypesFile(fileDoc)
 	f.doc = fmt.Sprintf("// Package types は名前空間 %s の型: 別の名前空間の出力は、ここを import する。使う側は入口のパッケージ %s を import する（入口は、同じ型を、同じ名前で持つ）。\n",
@@ -449,7 +450,7 @@ func (e *emitter) genTypesDoc() *fileGen {
 
 // bodyNames は、基底が、関数の本体の中で決まった名前で使う識別子のうち、本体が名前空間のパッケージの型を書きうるもの: メソッドの
 // レシーバ o と、ctx、err。その名前の局所の変数が、同じ名前のパッケージを隠すので、基底のファイルでは、import の名前に使わない
-// （plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の「import の名前」）。パッケージに宣言する ops と ptr は、plugins/go/golang が、
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」）。パッケージに宣言する ops と ptr は、plugins/go/golang が、
 // どのファイルでも避ける。
 var bodyNames = []string{"o", "ctx", "err"}
 
@@ -462,17 +463,17 @@ func (f *fileGen) goType(t ir.Type) string { return golang.GoType(t, f.im) }
 // zero は型 t の零値の式。
 func (f *fileGen) zero(t ir.Type) string { return golang.Zero(t, f.im) }
 
-// ptr は、式 expr を補助 ptr で包み、このファイルが ptr を使ったことを覚える（plugins/go/spec/go.hozo の Requirement.Wiring の「値」）。
+// ptr は、式 expr を補助 ptr で包み、このファイルが ptr を使ったことを覚える（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」）。
 func (f *fileGen) ptr(expr string) string {
 	f.usesPtr = true
 	return "ptr(" + expr + ")"
 }
 
-// render は、ヘッダ、package 節、import、本体をつなぎ、go/format で整形する（plugins/go/spec/go.hozo の Requirement.Layout の「ファイル」）。
+// render は、ヘッダ、package 節、import、本体をつなぎ、go/format で整形する（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）。
 // 整形に失敗したら GO-INTERNAL で、整形前の内容を標準エラーに出す。
 func (f *fileGen) render() (string, bool) {
 	if len(f.e.errs) > 0 {
-		// 診断が出ている（GO-6 など）: ファイルは返さないので、整形もしない（途中で止めた本体を、整形の失敗として重ねて報告しない）
+		// 診断が出ている（GO_REQ20 など）: ファイルは返さないので、整形もしない（途中で止めた本体を、整形の失敗として重ねて報告しない）
 		return "", false
 	}
 	if err := f.im.Err(); err != nil {
@@ -513,7 +514,7 @@ func (f *fileGen) dir() string {
 	return f.e.layout.Dir
 }
 
-// genDoc は doc.go（plugins/go/spec/go.hozo の Requirement.Comments のパッケージの行）。def は、定義のパッケージのものか。
+// genDoc は doc.go（plugins/go/spec/go.hozo の Requirement.GO_REQ14 のパッケージの行）。def は、定義のパッケージのものか。
 func (e *emitter) genDoc(def bool) *fileGen {
 	f := e.newFile(fileDoc, def)
 	if def && e.layout.HasInner {

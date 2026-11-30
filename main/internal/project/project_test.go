@@ -344,7 +344,7 @@ func fakePlugin(t *testing.T, dir, name, lang, extra, result string, exit int, t
 	fakeplugin.Install(t, pluginDir)
 	write(t, filepath.Join(pluginDir, "response.json"), result)
 	write(t, filepath.Join(pluginDir, "exit"), string(rune('0'+exit)))
-	manifest := "name = \"" + name + "\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.30\"\n" + extra
+	manifest := "name = \"" + name + "\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.31\"\n" + extra
 	for _, tr := range transpilers {
 		manifest += "\n[[transpiler]]\nname = \"" + tr + "\"\nlanguage = \"" + lang + "\"\n"
 	}
@@ -390,7 +390,8 @@ func asked(t *testing.T, dir, name string) string {
 }
 
 // TestPluginAnswers はプラグインの探索、使うプラグインの語彙の読み込み、プラグインへの頼みごと（direction "emit"）と、その答えと
-// 診断（main/spec/cli.hozo の check の手順の 4、plugins/language/docs/plugin-protocol.md「起動」「emit」）: errors は error の診断、warnings は PLUGIN の warning。
+// 診断（main/spec/cli.hozo の check の手順の 4、plugins/language/docs/plugin-protocol.md「起動」「emit」）: errors は error の診断、warnings は warning の診断
+// （コードは、warning の code。code がなければ、PLUGIN で、メッセージの先頭に、トランスパイラの名前）。
 // 答え（files を含む）は、Project.Answers に残る。
 func TestPluginAnswers(t *testing.T) {
 	dir := t.TempDir()
@@ -401,7 +402,7 @@ func TestPluginAnswers(t *testing.T) {
 		return pluginDirs + unit("server", "gen/server", serverTranspilers...) + unit("client", "gen/client", "pick")
 	}
 	write(t, filepath.Join(dir, "hozo.toml"), config("chk"))
-	resp := `{"files":[],"warnings":[{"at":"server.placeOrder","message":"by fqn"}],"errors":[{"code":"CHK-2","at":"server.hozo:3:5","message":"by pos"},{"severity":"warning","code":"CHK-3","at":"nowhere","message":"unknown"}]}`
+	resp := `{"files":[],"warnings":[{"at":"server.placeOrder","message":"by fqn"},{"code":"CHK_REQ7","at":"server.placeOrder","message":"coded"},{"code":"","message":"empty code"}],"errors":[{"code":"CHK-2","at":"server.hozo:3:5","message":"by pos"},{"severity":"warning","code":"CHK-3","at":"nowhere","message":"unknown"}]}`
 	fakePlugin(t, dir, "chk", "go", "vocabulary = [\"v.hozo\"]\n", resp, 0)
 	write(t, filepath.Join(dir, "plugins", "chk", "v.hozo"), "/** 語彙 */\nnamespace chk {\n  decorator fn mark();\n}\n")
 	// hozoc 自身の warning（NAME-1）を一つ足し、プラグインの診断と一緒に出ることを確かめる
@@ -425,7 +426,9 @@ func TestPluginAnswers(t *testing.T) {
 	}
 	got := text(p)
 	for _, want := range []string{
-		"server.hozo:4:3: warning[PLUGIN]: chk: by fqn", // warnings は PLUGIN の warning（トランスパイラの名前を付ける）。FQN → 宣言の位置
+		"server.hozo:4:3: warning[PLUGIN]: chk: by fqn", // code のない warning は PLUGIN（トランスパイラの名前を付ける）。FQN → 宣言の位置
+		"server.hozo:4:3: warning[CHK_REQ7]: coded",     // code のある warning は、そのコード（名前を付けない。errors と同じ）
+		"hozoc: warning[PLUGIN]: chk: empty code",       // 空の code は、ないのと同じ
 		"server.hozo:3:5: error[CHK-2]: by pos",         // errors は error。file:line:col
 		"hozoc: error[CHK-3]: unknown",                  // 位置なし。errors の severity は、読まない（いつも error）
 		"extra.hozo:2:9: warning[NAME-1]",               // hozoc の診断と一緒に並ぶ
@@ -459,7 +462,7 @@ func TestPluginAnswers(t *testing.T) {
 	// 起動は、一回（TestPluginAnswersPerOutput）で、答えは、出力ごとに、残る
 	write(t, filepath.Join(dir, "hozo.toml"), config("chk")+unit("server", "gen/server2", "chk"))
 	p = LoadWith(Options{Root: dir})
-	for _, code := range []string{"warning[PLUGIN]", "error[CHK-2]", "error[CHK-3]"} {
+	for _, code := range []string{"warning[PLUGIN]: chk: by fqn", "warning[PLUGIN]: chk: empty code", "warning[CHK_REQ7]", "error[CHK-2]", "error[CHK-3]"} {
 		if n := strings.Count(text(p), code); n != 1 {
 			t.Errorf("%s が %d 回出た（want 1）:\n%s", code, n, text(p))
 		}
@@ -527,7 +530,7 @@ func TestPluginAnswersPerOutput(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f();\n}\nnamespace b {\n  fn g();\n}\n")
 	fakePlugin(t, dir, "chk", "go", "", `{"files":[{"path":"@DIR@/@T@.txt","content":"@NS@"}],"warnings":[]}`, 0)
-	m := "name = \"chk\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.30\"\n" +
+	m := "name = \"chk\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.31\"\n" +
 		"\n[[transpiler]]\nname = \"chk\"\nlanguage = \"go\"\n\n[[transpiler]]\nname = \"chk2\"\nlanguage = \"go\"\nrequires = [\"chk\"]\n"
 	write(t, filepath.Join(dir, "plugins", "chk", "hozo-plugin.toml"), m)
 
@@ -627,7 +630,7 @@ func (c *cancelAfterFirst) Err() error {
 // （name と language のほかの行: requires、seams など）を、トランスパイラの名前 → 行で。
 func manifest(t *testing.T, dir, name string, transpilers ...[2]string) {
 	t.Helper()
-	m := "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.30\"\n"
+	m := "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.31\"\n"
 	for _, tr := range transpilers {
 		lang := "go"
 		if strings.HasPrefix(tr[0], "ts") {
@@ -865,7 +868,7 @@ func TestDiscoveryEnvironmentComesFromCaller(t *testing.T) {
 	envDir, home := t.TempDir(), t.TempDir()
 	// env-t と home-t は、基底 t に相乗りする（一つの単位は、基底をちょうど一つ持つ）
 	manifest := func(name, transpiler string) string {
-		return "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.30\"\n\n[[transpiler]]\nname = \"" + transpiler + "\"\nlanguage = \"go\"\nrequires = [\"t\"]\n"
+		return "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.31\"\n\n[[transpiler]]\nname = \"" + transpiler + "\"\nlanguage = \"go\"\nrequires = [\"t\"]\n"
 	}
 	write(t, filepath.Join(envDir, "from-env", "hozo-plugin.toml"), manifest("from-env", "env-t"))
 	write(t, filepath.Join(envDir, "t", "hozo-plugin.toml"), "name = \n") // plugin_dirs の t が先なので読まない
@@ -914,13 +917,13 @@ func TestManifestDiagnosticsOfInstalledPlugins(t *testing.T) {
 	// 読めないマニフェストと name の違うマニフェストは、使っていなくても報告する
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/a"))
 	write(t, filepath.Join(dir, "plugins", "broken", "hozo-plugin.toml"), "name = \n")
-	write(t, filepath.Join(dir, "plugins", "renamed", "hozo-plugin.toml"), "name = \"other\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.30\"\n")
+	write(t, filepath.Join(dir, "plugins", "renamed", "hozo-plugin.toml"), "name = \"other\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.31\"\n")
 	p = Load(dir, "", nil)
 	if got := strings.Join(codes(p.Diags), ","); got != "MAN-4,MAN-3" {
 		t.Fatalf("codes = %v, want [MAN-4 MAN-3]\n%s", got, text(p))
 	}
 	// なくした書き方 command のマニフェスト（MAN-6）も、使っていなくても報告する。メッセージは、新しい書き方（wasm）を示す
-	write(t, filepath.Join(dir, "plugins", "legacy", "hozo-plugin.toml"), "name = \"legacy\"\ncommand = [\"go\", \"run\", \"example.com/legacy\"]\nwasm = \"plugin.wasm\"\nprotocol = \"0.30\"\n")
+	write(t, filepath.Join(dir, "plugins", "legacy", "hozo-plugin.toml"), "name = \"legacy\"\ncommand = [\"go\", \"run\", \"example.com/legacy\"]\nwasm = \"plugin.wasm\"\nprotocol = \"0.31\"\n")
 	p = Load(dir, "", nil)
 	if got := strings.Join(codes(p.Diags), ","); got != "MAN-4,MAN-6,MAN-3" {
 		t.Fatalf("codes = %v, want [MAN-4 MAN-6 MAN-3]\n%s", got, text(p))
@@ -1049,7 +1052,7 @@ func TestUninterpreted(t *testing.T) {
 func TestUnsupported(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "plugins", "t", "hozo-plugin.toml"),
-		"name = \"t\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.30\"\n\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\nunsupported = [\"a.legacy\"]\n\n[[transpiler]]\nname = \"u\"\nlanguage = \"go\"\n")
+		"name = \"t\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.31\"\n\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\nunsupported = [\"a.legacy\"]\n\n[[transpiler]]\nname = \"u\"\nlanguage = \"go\"\n")
 	// legacy は @hint: どのトランスパイラも解釈しないが、CFG-26 は出ない（このテストが見るのは CFG-6 だけ）
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  @hint decorator fn legacy();\n  @legacy fn f();\n}\n")
 	write(t, filepath.Join(dir, "b.hozo"), "namespace a {\n  @legacy fn g();\n}\n")
@@ -1095,14 +1098,14 @@ func readerPlugin(t *testing.T, dir, name, protocol, response string, namespaces
 }
 
 // TestVocabularyPlugins は plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「read」: 頼むのは、仕様が、その語彙のデコレータを使っている
-// ときだけで、単位がなくても頼む。一度の実行で、一回。errors は error の診断、warnings は PLUGIN の warning。語彙のプラグインが
+// ときだけで、単位がなくても頼む。一度の実行で、一回。errors は error の診断、warnings は warning の診断（code がなければ PLUGIN、あれば、そのコード）。語彙のプラグインが
 // error を返したら、emit は、頼まない。protocol の合わない語彙のプラグイン（MAN-2）は、頼むときにだけ、報告する。
 func TestVocabularyPlugins(t *testing.T) {
 	// 印は @hint: トランスパイラ pick は解釈しないが、CFG-26 は出ない（このテストが見るのは、語彙のプラグインへの頼みごと）
 	const vocabulary = "namespace voc {\n  /** 印 */\n  @hint\n  decorator fn mark();\n  /** フィールドの印 */\n  @hint\n  decorator tag for field;\n}\n"
 	const marked = "namespace a {\n  /** f */\n  @voc.mark\n  export fn f();\n}\n"
 	const plain = "namespace a {\n  /** f */\n  export fn f();\n}\n"
-	const bad = `{"errors":[{"code":"VOC-1","at":"a.f","message":"bad use"}],"warnings":[{"at":"a.f","message":"hint"}]}`
+	const bad = `{"errors":[{"code":"VOC-1","at":"a.f","message":"bad use"}],"warnings":[{"at":"a.f","message":"hint"},{"code":"VOC_REQ2","at":"a.f","message":"coded hint"}]}`
 	const good = `{"errors":[],"warnings":[{"at":"a.f","message":"hint"}]}`
 	setup := func(t *testing.T, spec, response, protocol string, units bool) string {
 		dir := t.TempDir()
@@ -1129,7 +1132,7 @@ func TestVocabularyPlugins(t *testing.T) {
 			t.Fatalf("Readers = %+v, NeedsPlugins = %v", p.Readers, p.NeedsPlugins())
 		}
 		got := text(p)
-		for _, want := range []string{"a.hozo:3:3: error[VOC-1]: bad use", "a.hozo:3:3: warning[PLUGIN]: reader: hint"} {
+		for _, want := range []string{"a.hozo:3:3: error[VOC-1]: bad use", "a.hozo:3:3: warning[PLUGIN]: reader: hint", "a.hozo:3:3: warning[VOC_REQ2]: coded hint"} {
 			if !strings.Contains(got, want) {
 				t.Errorf("診断に %q がない:\n%s", want, got)
 			}

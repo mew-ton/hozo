@@ -1,4 +1,4 @@
-// plugins/go-http/spec/go-http.hozo の Requirement.Output、Requirement.Output の「入力の読み方」、Requirement.Output の「補助」「通信の形」の各行を、一か所ずつ使う。
+// plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）、Requirement.GOHTTP_REQ2（出力）の「入力の読み方」、Requirement.GOHTTP_REQ2（出力）の「補助」「通信の形」の各行を、一か所ずつ使う。
 
 /** 共有の型と例外 */
 namespace type {
@@ -232,7 +232,7 @@ namespace bare {
 }
 
 namespace flow {
-  // Hozo が作る、例外のケース（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「必要なケース」）が、走って、通ることを見る入口:
+  // Hozo が作る、例外のケース（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「必要なケース」）が、走って、通ることを見る入口:
   // 述語で決まる分類の match の、throw のアーム（判定のにせものが、そのケースだと言う）と、effect fn が投げる例外（端のにせものが、投げる）
   model Item { id: string; }
 
@@ -260,7 +260,7 @@ namespace flow {
     }
   }
 
-  // 本体のあるデコレータ（plugins/go/spec/go.hozo の Requirement.Wraps）を付けた入口: 本体は、本物を通すので、本体の中の、例外の出どころ
+  // 本体のあるデコレータ（plugins/go/spec/go.hozo の Requirement.GO_REQ11）を付けた入口: 本体は、本物を通すので、本体の中の、例外の出どころ
   // （throw のアームと、本体が呼ぶ葉）も、Hozo が、ケースを作る。next() のアームの先（op の中身）の出どころも、同じ
   @http.status(503)
   exception Shut;

@@ -1,4 +1,4 @@
-# plugins/go-cli の単体テストの入力（docs/testing.md「単体テスト」）: CLI-9（Validate を持つ入力の model が別の名前空間のもので、
+# plugins/go-cli の単体テストの入力（docs/testing.md「単体テスト」）: GOCLI_REQ14（Validate を持つ入力の model が別の名前空間のもので、
 # その型の置き場の単位が go-valid を並べていない）。
 
 [options.go]

@@ -1,9 +1,9 @@
-# 語彙のプラグイン valid のマニフェスト（決定 VALID_D5。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙のプラグイン valid のマニフェスト（決定 VALID_ADR5。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
 # 語彙 valid の、言語に依らない決まり（plugins/valid/docs/plugin-valid.md）を確かめる。トランスパイラは、提供しない: ファイルを出さず、
 # 単位の transpilers に書く名前を持たない。
 name     = "valid"
 wasm     = "plugin.wasm"
-protocol = "0.30"
+protocol = "0.31"
 
 # 語彙 valid のファイル: 宣言（デコレータ）と解説（名前空間 valid）と、実装するトランスパイラが満たす約束（名前空間 valid.contracts）。
 # 読むのは、valid を requires に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に valid と書いたプロジェクト

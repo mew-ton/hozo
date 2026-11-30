@@ -3,10 +3,11 @@ package gohttp
 import (
 	"bytes"
 	"errors"
-	"strconv"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/hozotest"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
@@ -20,14 +21,14 @@ var goldenFixtures = []struct {
 	behavior bool
 }{
 	{name: "routes", covers: "「出力」のハンドラの中の 1〜5、「入力の読み方」の二つの表の各行（三つの場所の二つの形、名前を書いた項目と省いた項目、項目がないときの三つの扱い）、「補助」（使うものだけ）、「通信の形」、「制約の検査」", behavior: true},
-	{name: "locals", covers: "名前空間のパッケージの名前が、NewHandler とハンドラの中の局所の名前や、標準ライブラリのパッケージの名前と当たるとき（「出力」。plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の import の名前）"},
+	{name: "locals", covers: "名前空間のパッケージの名前が、NewHandler とハンドラの中の局所の名前や、標準ライブラリのパッケージの名前と当たるとき（「出力」。plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の import の名前）"},
 	{name: "uniforma", covers: "型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」）の一つ目: 核の型、省略可能でないフィールド、引数のない例外、戻り値のある op"},
 	{name: "uniformb", covers: "同、二つ目: scalar、省略可能なフィールド、引数を持つ例外（一つと、二つ以上。省略可能な引数）、省略可能な戻り値の op。uniforma と同じテキストになる（TestUniform）"},
 	{name: "unions", covers: "「通信の形」の「union」（印を書かない。決め手のキーで、アームを決める。包む型は、その Value）と、「補助」の「union の読み書き」（二つの http.go の補助が、パッケージ runtime の読み書きを使う）", behavior: true},
 	{name: "literals", covers: "「補助」の「union の読み書き」の、リテラルの型: リテラルの型のフィールドを持つ model、リテラルの型のアームと、印で見分ける union。合わない値と、決められないアームは 400", behavior: true},
-	{name: "limits", covers: "要求 BodyLimit（「go-http 自身の要求」）: オプション maxBodyBytes を書いた出力と、書かない出力（既定の 1 MiB）の、NewHandler の http.MaxBytesHandler と、上限を超えた request body の 413", behavior: true},
+	{name: "limits", covers: "要求 GOHTTP_REQ5（request body の上限）（「go-http 自身の要求」）: オプション maxBodyBytes を書いた出力と、書かない出力（既定の 1 MiB）の、NewHandler の http.MaxBytesHandler と、上限を超えた request body の 413", behavior: true},
 	{name: "unknown", covers: "plugins/language/spec/language.hozo の Base.JSON の、unknown の行: request body と結果の、どんな JSON の値も、そのまま読み書きする（省略可能、配列、インデックスの model の中でも）"},
-	{name: "scalars", covers: "要求 ScalarJSON（「go-http 自身の要求」）: 元が日時の核の型の scalar（一段と二段、date と time）の、request body、結果、例外の値の読み書き", behavior: true},
+	{name: "scalars", covers: "要求 GOHTTP_REQ9（日時の scalar の JSON）（「go-http 自身の要求」）: 元が日時の核の型の scalar（一段と二段、date と time）の、request body、結果、例外の値の読み書き", behavior: true},
 	{name: "cases", covers: "「インテグレーションテストの口」のうち、routes が使わない場合: 結果の名前が当たるとき、never を返す op、Given・Request・Then と当たる引数の名前、基底が、テストのパッケージを作らない出力"},
 }
 
@@ -319,7 +320,7 @@ func thrown(t *testing.T) {
 			t.Errorf("httpThrown に、%q がない", line)
 		}
 	}
-	// 例外の構造体のフィールドを、名前で引かない（値を一つに包むフィールド Value は、もうない。plugins/go/spec/go.hozo の Requirement.Types の「exception」）
+	// 例外の構造体のフィールドを、名前で引かない（値を一つに包むフィールド Value は、もうない。plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」）
 	for _, banned := range []string{"FieldByName", `"Value"`, ".Field("} {
 		if strings.Contains(thrown(api), banned) {
 			t.Errorf("httpThrown が、%q を書いている（例外の値は、そのまま JSON にする）", banned)
@@ -385,15 +386,15 @@ func handlerLines(t *testing.T) {
 	}
 }
 
-// noRoutes は「対象」: 経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
+// noRoutes は「対象」と、Requirement.GOHTTP_REQ16: 経路の op が一つもなければ、ファイルを出さず warning（コードは GOHTTP_REQ16）を一つ返す。
 func noRoutes(t *testing.T) {
 	root := newRoot(t)
 	files, diags, warnings := emitViews(t, root, loadViews(t, "noroutes"))
 	if len(files) != 0 || len(diags) != 0 || len(warnings) != 1 {
 		t.Fatalf("files=%v 診断=%+v warnings=%+v, want warning が一つだけ", sortedPaths(files), diags, warnings)
 	}
-	if ir.Val(warnings[0].At) != "app" || !strings.Contains(warnings[0].Message, "@http.get") {
-		t.Errorf("warning = %+v", warnings[0])
+	if ir.Val(warnings[0].Code) != codeHTTPNoRoutes || ir.Val(warnings[0].At) != "app" || !strings.Contains(warnings[0].Message, "@http.get") {
+		t.Errorf("warning = %+v, want コードが %s、At が app", warnings[0], codeHTTPNoRoutes)
 	}
 	resp, err := Handler{}.Emit(request(loadViews(t, "noroutes")[0], TranspilerName))
 	if err != nil {
@@ -426,57 +427,109 @@ func unitTargets(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/）。期待する診断は testdata/<名前>/expected/errors.txt
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-http/docs/plugin-go-http.md「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"gohttp9", codeHTTPOption},    // [emit.options.go-http] に、知らないキーか、型の違う値がある
-	{"gohttp10", codeHTTPName},     // NewHandler が、N の定義のパッケージの名前と当たる
+	{"gohttp10", codeHTTPName},     // 入口のパッケージに足す公開の名前が、N の定義のパッケージの名前と当たる
 	{"gohttp11", codeHTTPValidate}, // validate = true で、Validate を持つ入力の model の置き場の単位が、go-valid を並べていない
-	{"gohttp16", codeHTTPResult},   // 経路の op の結果の型が、省略可能な配列か、省略可能な record
+	{"gohttp16", codeHTTPResult},   // 経路の op の結果の型が、省略可能な配列か、省略可能な、インデックスの model
 	{"gohttp20", codeHTTPTestName}, // テストのパッケージに足す公開の名前が、基底の公開の名前か、自分のほかの名前と当たる
 	{"gohttp21", codeHTTPTestDir},  // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
 }
 
-// TestDiagnosticCodes は、main/spec/diagnostics/go-http.hozo の ID（GOHTTP-9〜GOHTTP-11、GOHTTP-16、GOHTTP-20、GOHTTP-21）のどれもが、入力を一つ持つこと。
-// ほかの番号は欠番（語彙のプラグイン http の HTTP-* に移した。plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」。その入力は plugins/http/httpvocab）。
-func TestDiagnosticCodes(t *testing.T) {
-	seen := map[string]bool{}
-	for _, fx := range diagnosticFixtures {
-		seen[fx.code] = true
+// warningFixtures は、warning を返す入力（testdata/<名前>/）と、そのコード。viewer が空でなければ、その名前空間の View だけを出力する。
+var warningFixtures = []struct{ name, viewer, code string }{
+	{"noroutes", "", codeHTTPNoRoutes},  // 経路の op が一つもない
+	{"blocked", "app", codeHTTPTestKit}, // N の出力の、テストの中の組み立てを、作れない
+}
+
+// TestErrorCodes は、go-http が返すエラーコードと重さが、仕様（plugins/go-http/spec/go-http.hozo）の、デコレータ error の付いた例外が
+// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
+// コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。重さが error の例外のコードは、
+// 入力が、応答の errors で返し（断る要求のテストの rejects が確かめる）、warning の例外のコードは、入力が、応答の warnings の
+// 要素の code で返す（errors は、空）。
+// go-http では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
+// 前の ID のうち、語彙のプラグイン http に移したもの（HTTP-*）の入力は、plugins/http/httpvocab にある。
+func TestErrorCodes(t *testing.T) {
+	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
+		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
+		Vocabularies: []string{"design", "language", "http"},
+	})
+	type want struct {
+		exception string
+		warning   bool
 	}
-	live := []int{9, 10, 11, 16, 20, 21}
-	for _, n := range live {
-		if code := "GOHTTP-" + strconv.Itoa(n); !seen[code] {
-			t.Errorf("%s の入力がない", code)
+	wants := map[string]want{}
+	for _, c := range hozotest.ErrorCodes(spec, "hozo.gohttp") {
+		if other, dup := wants[c.Code]; dup {
+			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other.exception, c.Exception)
+		}
+		wants[c.Code] = want{c.Exception, c.Warning}
+	}
+	if len(wants) == 0 {
+		t.Fatal("仕様に、デコレータ error の付いた例外がない")
+	}
+	got := map[string]bool{}
+	for _, fx := range diagnosticFixtures {
+		got[fx.code] = true
+		if w, ok := wants[fx.code]; !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
+		} else if w.warning {
+			t.Errorf("入力 %s のコード %s の例外 %s の重さは warning（入力は、error を返す）", fx.name, fx.code, w.exception)
 		}
 	}
-	if len(seen) != len(live) {
-		t.Errorf("診断の入力のコードが %d 種類（%d のはず: 欠番の入力が、残っている）", len(seen), len(live))
+	for _, fx := range warningFixtures {
+		got[fx.code] = true
+		if w, ok := wants[fx.code]; !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
+		} else if !w.warning {
+			t.Errorf("入力 %s のコード %s の例外 %s の重さは error（入力は、warning を返す）", fx.name, fx.code, w.exception)
+		}
+		// warning として返していること: errors は空で、応答の warnings の、どの要素も、そのコードを持つ。warning の数は、ここでは見ない:
+		// 要求ごとのテスト（noRoutes、blockedComposition）が確かめる
+		var views []*ir.View
+		for _, v := range loadViews(t, fx.name) {
+			if fx.viewer == "" || v.Viewer == fx.viewer {
+				views = append(views, v)
+			}
+		}
+		_, diags, warnings := emitViews(t, newRoot(t), views)
+		if len(diags) != 0 || len(warnings) == 0 {
+			t.Errorf("入力 %s: 診断=%+v warnings=%+v, want warning が一つ以上で、errors は空", fx.name, diags, warnings)
+		}
+		for _, warning := range warnings {
+			if code := ir.Val(warning.Code); code != fx.code {
+				t.Errorf("入力 %s の warning のコード = %q, want %s（%s）", fx.name, code, fx.code, warning.Message)
+			}
+		}
+	}
+	for code, w := range wants {
+		if !got[code] {
+			t.Errorf("例外 %s（%s）の入力がない", w.exception, code)
+		}
 	}
 }
 
-// TestDiagnostics は main/spec/diagnostics/go-http.hozo のケースの説明の GOHTTP-*: 診断のコード・位置・メッセージがゴールデンと同じで、
-// 診断を返した出力がファイルも warning も返さないこと（emitViews が確かめる）。
-func TestDiagnostics(t *testing.T) {
-	for _, fx := range diagnosticFixtures {
-		t.Run(fx.name, func(t *testing.T) {
-			_, diags, _ := emitViews(t, newRoot(t), loadViews(t, fx.name))
-			if len(diags) == 0 {
-				t.Fatal("診断がない")
-			}
-			var b bytes.Buffer
-			for _, d := range diags {
-				if d.Code != fx.code {
-					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
-				}
-				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
-			}
-			compareTree(t, fx.name, map[string]string{"errors.txt": b.String()})
-		})
+// rejects は、断る要求のテスト（requirements_test.go の GOHTTP_REQ10〜GOHTTP_REQ15）が呼ぶ: 入力 name が、エラーコード code だけで断られ、
+// 診断（コード、位置、メッセージ）がゴールデンと同じであること。診断を返した出力が、ファイルも warning も返さないことは、emitViews が確かめる。
+func rejects(t *testing.T, name, code string) {
+	t.Helper()
+	_, diags, _ := emitViews(t, newRoot(t), loadViews(t, name))
+	if len(diags) == 0 {
+		t.Fatal("診断がない")
 	}
+	var b bytes.Buffer
+	for _, d := range diags {
+		if d.Code != code {
+			t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, code, d.Message)
+		}
+		b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
+	}
+	compareTree(t, name, map[string]string{"errors.txt": b.String()})
 }
 
-// TestDiagnosticPositions は、診断の位置（main/spec/diagnostics/go-http.hozo のケースの説明）: 説明に書いた宣言の FQN。GOHTTP-9 は位置なし。
+// TestDiagnosticPositions は、診断の位置（plugins/go-http/spec/go-http.hozo の、例外の説明）: 説明に書いた宣言の FQN。GOHTTP_REQ10 は位置なし。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string][]string{
 		"gohttp9":  {""},
@@ -504,7 +557,7 @@ func TestDiagnosticPositions(t *testing.T) {
 	}
 }
 
-// validateHome は GOHTTP-11 の条件: 診断を返すのは、validate = true の単位の出力だけ。同じ名前空間を validate = false で出力する
+// validateHome は GOHTTP_REQ12 の条件: 診断を返すのは、validate = true の単位の出力だけ。同じ名前空間を validate = false で出力する
 // 単位は、制約を確かめないので、診断なしにファイルを返す。置き場は View だけから求まるので、module がなくても返す。
 func validateHome(t *testing.T) {
 	views := loadViews(t, "gohttp11")
@@ -516,7 +569,7 @@ func validateHome(t *testing.T) {
 		t.Error("validate = false の出力が、制約の検査を持つ")
 	}
 	if len(diags) != 2 {
-		t.Errorf("診断 = %+v, want GOHTTP-11 が二つ", diags)
+		t.Errorf("診断 = %+v, want GOHTTP_REQ12 が二つ", diags)
 	}
 	for _, d := range diags {
 		if !strings.Contains(d.Message, "1 番目の [[emit]]") || !strings.Contains(d.Message, "plain.In") {
@@ -524,7 +577,7 @@ func validateHome(t *testing.T) {
 		}
 	}
 	if _, diags, _ = emitViews(t, "", noModule(views)); len(diags) != 2 || diags[0].Code != codeHTTPValidate {
-		t.Errorf("module がないとき: 診断 = %+v, want GOHTTP-11 が二つ", diags)
+		t.Errorf("module がないとき: 診断 = %+v, want GOHTTP_REQ12 が二つ", diags)
 	}
 }
 
@@ -571,16 +624,16 @@ func optionValidate(t *testing.T) {
 	}
 }
 
-// TestNoModule: 基底のオプション module がないとき（基底が GO-8 を返す）、go-http は、ファイルも診断も返さない。
+// TestNoModule: 基底のオプション module がないとき（基底が GO_REQ22 を返す）、go-http は、ファイルも診断も返さない。
 // 仕様だけで決まる診断は、module がなくても返す。
 func TestNoModule(t *testing.T) {
 	files, diags, warnings := emitViews(t, "", noModule(loadViews(t, "routes")))
 	if len(files) != 0 || len(diags) != 0 || len(warnings) != 0 {
-		t.Errorf("files=%v 診断=%+v warnings=%+v, want どれも空（GO-8 は基底が返す）", sortedPaths(files), diags, warnings)
+		t.Errorf("files=%v 診断=%+v warnings=%+v, want どれも空（GO_REQ22 は基底が返す）", sortedPaths(files), diags, warnings)
 	}
 	_, diags, _ = emitViews(t, "", noModule(loadViews(t, "gohttp16")))
 	if len(diags) == 0 || diags[0].Code != codeHTTPResult {
-		t.Errorf("診断 = %+v, want GOHTTP-16", diags)
+		t.Errorf("診断 = %+v, want GOHTTP_REQ13", diags)
 	}
 }
 
@@ -651,7 +704,7 @@ func TestHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(resp.Files) != 0 || len(resp.Errors) == 0 || resp.Errors[0].Code != codeHTTPOption {
-		t.Errorf("files=%d errors=%+v, want GOHTTP-9", len(resp.Files), resp.Errors)
+		t.Errorf("files=%d errors=%+v, want GOHTTP_REQ10", len(resp.Files), resp.Errors)
 	}
 	// ほかのトランスパイラの名前は unsupported
 	if _, err := h.Emit(request(view, "go-valid")); !errors.Is(err, sdk.ErrUnsupported) {

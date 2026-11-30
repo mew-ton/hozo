@@ -1,0 +1,27 @@
+// 語彙 error（決定 LANG_ADR109）。**持ち主は、このファイル**: 語彙のプラグイン language が、マニフェストの vocabulary で配る。
+// 仕様を、誤りとして断る決まりの書き方（要求がコードを持ち、例外が、その要求を指す）の持ち主は
+// plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+//
+// デコレータ error は、名前空間の下に置かない（@error と書く）: 語彙のデコレータのうち、これだけ（main/docs/vocab.md「語彙のプラグインが
+// 配る語彙」）。重さの値は、名前空間 error の下。
+
+/**
+ * この例外は、この要求に反した仕様を、断るときのもの。表示するエラーコードは、指した要求のケースの名前（`GOVALID_REQ8` など）。
+ * 仕様を断るときの例外一つに、一つ付ける。設計のつながり（どの要求のための宣言か）は、別に、`@prd.ref` で言う。
+ *
+ * @param requirement 反した要求。対象のない分類のケース。その名前が、エラーコード
+ * @param severity 重さ。書かなければ、error.Severity.Error
+ */
+@hint
+decorator error(requirement: any case of never, severity: any case of error.Severity?) for exception;
+
+/** 語彙 error の値 */
+namespace error {
+  /** 断るときの重さ */
+  classify Severity of never {
+    /** 終了コードを、失敗にする */
+    Error;
+    /** 知らせるだけ。終了コードは、変えない */
+    Warning;
+  }
+}

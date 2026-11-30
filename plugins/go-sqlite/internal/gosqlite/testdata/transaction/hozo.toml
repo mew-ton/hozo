@@ -1,4 +1,4 @@
-# plugins/go-sqlite の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction
+# plugins/go-sqlite の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8（トランザクション）
 # （継ぎ目のメソッドの二つの形、入れ子、同じ db の上の二つの名前空間、var _ Seams を出すとき）。
 [hozo]
 plugin_dirs = ["plugins"]

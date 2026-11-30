@@ -1,4 +1,4 @@
-// CLI-9: 位置は op。
+// GOCLI_REQ14: 位置は op。
 namespace plain {
   // Validate を持つ model（制約の付いたフィールド）。置き場の単位は go-valid を並べていない
   model In {

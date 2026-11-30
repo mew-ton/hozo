@@ -1,4 +1,4 @@
-// GOHTTP-9: 位置なし。
+// GOHTTP_REQ10: 位置なし。
 namespace app {
   @http.get("/items")
   export fn all(): string;

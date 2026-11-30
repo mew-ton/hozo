@@ -3,7 +3,7 @@
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
 # 語彙 valid の、言語に依らない約束（plugins/valid/spec/valid.hozo の valid.contracts.Constraint）を読む
-vocabularies = ["valid"]
+vocabularies = ["language", "valid"]
 
 # Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]

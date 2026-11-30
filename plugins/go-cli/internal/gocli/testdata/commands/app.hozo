@@ -1,4 +1,4 @@
-// plugins/go-cli/spec/go-cli.hozo の Requirement.Output、Requirement.Arguments、Requirement.CommandFunctions、Requirement.Run、Requirement.Usage を、三つの名前空間（tool、demo、bare）で一通り使う。
+// plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5 を、三つの名前空間（tool、demo、bare）で一通り使う。
 // 振る舞いは behavior_test.go が、生成した cli.Main を動かして確かめる。
 
 namespace fail {

@@ -850,7 +850,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.30"
+          "const": "0.31"
         }
       },
       "required": [
@@ -1414,7 +1414,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.30"
+          "const": "0.31"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -1791,7 +1791,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.30"
+          "const": "0.31"
         }
       },
       "required": [
@@ -2710,7 +2710,7 @@
           "type": "array"
         },
         "version": {
-          "const": "0.30"
+          "const": "0.31"
         }
       },
       "required": [
@@ -2798,7 +2798,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.30"
+          "const": "0.31"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -3774,7 +3774,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.30"
+          "const": "0.31"
         },
         "viewer": {
           "type": "string"
@@ -3859,6 +3859,9 @@
       "description": "warning の診断（plugins/language/docs/plugin-protocol.md「emit」）。at は FQN か \"file:line:col\"。",
       "properties": {
         "at": {
+          "type": "string"
+        },
+        "code": {
           "type": "string"
         },
         "message": {

@@ -1,5 +1,5 @@
 // 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: 八つのしまい方（列の型と、値の変え方）、
-// 省略可能なフィールドの列（NULL の読み書きと、NOT NULL の有無）、制約（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Tables、Requirement.Storing、Requirement.Helpers）を、
+// 省略可能なフィールドの列（NULL の読み書きと、NOT NULL の有無）、制約（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ2（表）、Requirement.GOSQL_REQ3（しまい方）、Requirement.GOSQL_REQ9（補助））を、
 // 本物の SQLite の上で確かめる。plugins/go-sqlite の要求のテスト（requirements_test.go の behave）が、基底の出力と go-sqlite の出力を置いたモジュールのルートに
 // 置いて走らせる。
 package behavior
@@ -422,7 +422,7 @@ func TestLink(t *testing.T) {
 	}
 }
 
-// TestDateAndTime は、@db.date と @db.time の列（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing）: どちらも TEXT で、日付は 2006-01-02、
+// TestDateAndTime は、@db.date と @db.time の列（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ3（しまい方））: どちらも TEXT で、日付は 2006-01-02、
 // 時刻は、小数部がいつも 9 桁の 15:04:05.000000000。文字列の順が、値の順になる。省略可能な列は、値がなければ NULL。
 func TestDateAndTime(t *testing.T) {
 	db, ctx := openDB(t)
@@ -456,7 +456,7 @@ func TestDateAndTime(t *testing.T) {
 	}
 }
 
-// TestForeignKeysOn は、要求 hozo.gosqlite.Requirement.ForeignKeysOn（plugins/go-sqlite/spec/go-sqlite.hozo）: Schema が外部キーを持つので、
+// TestForeignKeysOn は、要求 hozo.gosqlite.Requirement.GOSQL_REQ11（外部キーが効いていなければ、表を作らない）（plugins/go-sqlite/spec/go-sqlite.hozo）: Schema が外部キーを持つので、
 // PRAGMA foreign_keys が効いていない db では、CreateTables は、表を作らずにエラーを返す。効いていれば、表を作り、参照の違反を断る。
 func TestForeignKeysOn(t *testing.T) {
 	ctx := context.Background()

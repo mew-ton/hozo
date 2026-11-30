@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// このファイルは、実装の漏れがコンパイルエラーになること（plugins/go/spec/go.hozo の Requirement.Ports: メソッドが一つでも足りない値は、
+// このファイルは、実装の漏れがコンパイルエラーになること（plugins/go/spec/go.hozo の Requirement.GO_REQ7: メソッドが一つでも足りない値は、
 // 渡すところでコンパイルできない）を、生成したコードを実際にコンパイルして確かめる。漏れを、実行のときに見つける道はない。
 
 // linesMethods は、入力 states の状態 app.lines の単位 LinesState のメソッドの、すべての実装（メソッド名 → ソース）。
@@ -120,7 +120,7 @@ func leavesImpl(replace map[string]string) string {
 	return b.String()
 }
 
-// leafOfAnotherShapeDoesNotCompile は、葉の実装の漏れと、形の違いが、渡すところでコンパイルできないこと（plugins/go/spec/go.hozo の Requirement.Ports
+// leafOfAnotherShapeDoesNotCompile は、葉の実装の漏れと、形の違いが、渡すところでコンパイルできないこと（plugins/go/spec/go.hozo の Requirement.GO_REQ7
 // 「op の形」）。仕様の上で純粋な葉（make、note）と、純粋で throws のある葉（parse）も、ctx を取り、error を
 // 返す形でなければ、Leaves を満たさない: 前の形（ctx を取らない、error を返さない）の実装は、通らない。
 func leafOfAnotherShapeDoesNotCompile(t *testing.T) {

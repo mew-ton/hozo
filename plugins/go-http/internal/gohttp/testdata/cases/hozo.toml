@@ -1,4 +1,4 @@
-# plugins/go-http の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort のうち、
+# plugins/go-http の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）のうち、
 # 入力 routes が使わない場合: 結果の名前が当たるとき、never を返す op、Given・Request・Then と当たる引数の名前、
 # 基底が、テストのパッケージを作らない出力。
 
@@ -23,7 +23,7 @@ namespace   = "wired"
 transpilers = ["go", "go-valid", "go-http"]
 out         = "gen/wired"
 
-# にせものにするものがない出力: 口は、Fakes を使わない形（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「口の形」）
+# にせものにするものがない出力: 口は、Fakes を使わない形（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「口の形」）
 [[emit]]
 namespace   = "plain"
 transpilers = ["go", "go-valid", "go-http"]

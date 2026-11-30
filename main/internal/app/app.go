@@ -6,7 +6,7 @@
 //
 //   - 葉の op（状態に触れない）check、collectOutputs、verifyOutputs、plannedChanges、matchTests、serve、runEmit は compiler.Leaves の
 //     メソッドで、*App がそれを満たす。
-//   - 状態に触れるのは、状態の単位のメソッドだけ（plugins/go/spec/go.hozo の Requirement.Ports の「状態の単位」）。read outputChanges は、その状態 outputs の単位
+//   - 状態に触れるのは、状態の単位のメソッドだけ（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「状態の単位」）。read outputChanges は、その状態 outputs の単位
 //     （compiler.OutputsState）の問い合わせで、形で決まる問い合わせ（IsEmpty と Get）と一緒に、[App.Outputs] が返す値が持つ。
 //     効果 syncOutputs は、その宛先の状態の分類 OutputsSync の単位（compiler.OutputsSyncState）の命令で、同じ単位の問い合わせ
 //     （述語 UpToDate と OutOfDate）と一緒に、[App.OutputsSync] が返す値が持つ。
@@ -21,7 +21,7 @@
 // 境界の型は生成したもの（compiler.CheckInput、compiler.Diagnostic、compiler.CheckFailed など）で、中の豊かな型
 // （main/internal/project.Project、main/internal/diag.Diagnostic）は App の中にとどめる。例外は生成した exception の型を値で
 // 返す（診断を運ぶ六つの例外は、このパッケージの exceptions.go の関数で作る。Crashed と MalformedOutput も、生成した hozoc の型）。cli.go は
-// それを errors.As で見分けて @cli.exitCode の終了コードにする（plugins/go-cli/spec/go-cli.hozo の Requirement.Run）。
+// それを errors.As で見分けて @cli.exitCode の終了コードにする（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ4）。
 package app
 
 import (

@@ -15,25 +15,27 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// 診断のコード（plugins/go-cli/docs/plugin-go-cli.md「診断」）。
+// 診断のコード（plugins/go-cli/spec/go-cli.hozo の、断る要求 Requirement.GOCLI_REQ6〜GOCLI_REQ19 と、warning で知らせる要求 GOCLI_REQ20 の名前）。
+// warning のコードは、応答の warnings の要素の code で返す。
 const (
-	codeCLIParams      = "CLI-1"  // @cli.command の op の引数が、0 個でも model 一つでもない
-	codeCLISource      = "CLI-2"  // 入力の model のフィールドに値の出どころ（@cli.arg、@cli.flag、@cli.env）がない、または @cli.arg と @cli.flag の両方がある
-	codeCLIFieldType   = "CLI-3"  // フィールドの型が受け付けられない
-	codeCLIArrayArg    = "CLI-4"  // array の @cli.arg が、いちばん後ろの位置でない
-	codeCLIDuplicate   = "CLI-5"  // フラグ名かコマンド名の重複
-	codeCLIExport      = "CLI-6"  // @cli.command の付いた op に export がない
-	codeCLIDir         = "CLI-7"  // ディレクトリ cli が、同じ単位が出力する子の名前空間 N.cli の出力先と重なる
-	codeCLIOption      = "CLI-8"  // [emit.options.go-cli] に、知らないキーがある
-	codeCLIValidate    = "CLI-9"  // Validate を持つ入力の model の置き場の単位が、go-valid を並べていない
-	codeCLIPosition    = "CLI-10" // @cli.arg の位置が、1 から、重なりも抜けもなく続いていない
-	codeCLIOptional    = "CLI-11" // @cli.required か @cli.default の付いたフィールドの型が、省略可能
-	codeCLIBoth        = "CLI-12" // 一つのフィールドに、@cli.required と @cli.default の両方がある
-	codeCLIDefaultType = "CLI-13" // @cli.default のリテラルが、フィールドの型に渡せない
-	codeCLIDefault     = "CLI-14" // @cli.default の値が、フィールドの制約（@valid.*）に合わない
+	codeCLIParams      = "GOCLI_REQ6"  // @cli.command の op の引数が、0 個でも model 一つでもない
+	codeCLISource      = "GOCLI_REQ7"  // 入力の model のフィールドに値の出どころ（@cli.arg、@cli.flag、@cli.env）がない、または @cli.arg と @cli.flag の両方がある
+	codeCLIFieldType   = "GOCLI_REQ8"  // フィールドの型が受け付けられない
+	codeCLIArrayArg    = "GOCLI_REQ9"  // array の @cli.arg が、いちばん後ろの位置でない
+	codeCLIDuplicate   = "GOCLI_REQ10" // フラグ名かコマンド名の重複
+	codeCLIExport      = "GOCLI_REQ11" // @cli.command の付いた op に export がない
+	codeCLIDir         = "GOCLI_REQ12" // ディレクトリ cli が、同じ単位が出力する子の名前空間 N.cli の出力先と重なる
+	codeCLIOption      = "GOCLI_REQ13" // [emit.options.go-cli] に、知らないキーがある
+	codeCLIValidate    = "GOCLI_REQ14" // Validate を持つ入力の model の置き場の単位が、go-valid を並べていない
+	codeCLIPosition    = "GOCLI_REQ15" // @cli.arg の位置が、1 から、重なりも抜けもなく続いていない
+	codeCLIOptional    = "GOCLI_REQ16" // @cli.required か @cli.default の付いたフィールドの型が、省略可能
+	codeCLIBoth        = "GOCLI_REQ17" // 一つのフィールドに、@cli.required と @cli.default の両方がある
+	codeCLIDefaultType = "GOCLI_REQ18" // @cli.default のリテラルが、フィールドの型に渡せない
+	codeCLIDefault     = "GOCLI_REQ19" // @cli.default の値が、フィールドの制約（@valid.*）に合わない
+	codeCLINoCommands  = "GOCLI_REQ20" // warning: N の単位の対象に、@cli.command の付いた op が一つもない
 )
 
-// このトランスパイラが出すただ一つのファイルの置き場（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）: Dir(U, N) の下のディレクトリ DirName
+// このトランスパイラが出すただ一つのファイルの置き場（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）: Dir(U, N) の下のディレクトリ DirName
 // （パッケージの名前でもある）の FileName。OutputPath は、Dir(U, N) からの相対パス。
 const (
 	DirName    = "cli"
@@ -52,7 +54,7 @@ const (
 	cliExitCode = "cli.exitCode"
 )
 
-// defaultExitCode は、@cli.exitCode のない例外と、見分けられなかった誤りの終了コード（plugins/go-cli/spec/go-cli.hozo の Requirement.Run）。
+// defaultExitCode は、@cli.exitCode のない例外と、見分けられなかった誤りの終了コード（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ4）。
 const defaultExitCode = 70
 
 // Output は、一つの出力 (U, N) についての応答の中身。Errors が一つでもあれば、Files も Warnings も空。
@@ -62,7 +64,7 @@ type Output struct {
 	Errors   []plugin.Diagnostic
 }
 
-// Emit は、要求の View の出力 (U, N) の cli/cli.go を作る（plugins/go-cli/spec/go-cli.hozo の Requirement.Output）。読むのは、要求だけ
+// Emit は、要求の View の出力 (U, N) の cli/cli.go を作る（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1）。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。@cli.command の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *sdk.TranspileRequest) (*Output, error) {
@@ -77,7 +79,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	g := &generator{view: view, p: &view.Program}
 	g.prepare()
 
-	// CLI-8: オプションはない
+	// GOCLI_REQ13: オプションはない
 	var none struct{}
 	unknown, err := sdk.Options(req, &none)
 	if err != nil {
@@ -93,10 +95,10 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 		return &Output{Errors: g.errs}, nil
 	}
 	if len(targets) == 0 {
-		return &Output{Warnings: []plugin.Warning{{At: ir.Opt(view.Viewer),
+		return &Output{Warnings: []plugin.Warning{{Code: ir.Opt(codeCLINoCommands), At: ir.Opt(view.Viewer),
 			Message: fmt.Sprintf("名前空間 %s の単位の対象に @%s の付いた op がないので、%s を出さない", view.Viewer, cliCommand, OutputPath)}}}, nil
 	}
-	// 置き場。基底のオプション module がなければ、基底が GO-8 を返すので、ここでは何も返さない
+	// 置き場。基底のオプション module がなければ、基底が GO_REQ22 を返すので、ここでは何も返さない
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
@@ -160,7 +162,7 @@ type command struct {
 	method  string // Ops のメソッドの名前
 	summary string // Op.description.summary を一行にしたもの
 	input   *model // 入力の model。引数のない op なら nil
-	// void は、呼ぶ相手の、基底のメソッドの形: 結果の値がないか（returns が null か never。plugins/go/spec/go.hozo の Requirement.OpShape）。
+	// void は、呼ぶ相手の、基底のメソッドの形: 結果の値がないか（returns が null か never。plugins/go/spec/go.hozo の Requirement.GO_REQ6）。
 	void       bool
 	exceptions []exception
 }
@@ -180,7 +182,7 @@ type field struct {
 	lines   []line // デコレータを書いた順
 }
 
-// line は、cli のデコレータ一つが出す、run<Op> の一行（plugins/go-cli/spec/go-cli.hozo の Requirement.CommandFunctions）: `line.<method>(…)`。
+// line は、cli のデコレータ一つが出す、run<Op> の一行（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ3）: `line.<method>(…)`。
 type line struct {
 	method string // cliLine のメソッド: flag / env / arg / required / orDefault
 	arg    string // デコレータの引数の、Go での書き方: 名前の文字列、位置、補う値のリテラル。required は ""
@@ -201,8 +203,8 @@ type exception struct {
 	exitCode int64
 }
 
-// check は、対象の op（@cli.command の付いた、単位の対象の op。宣言順）を見て、診断（CLI-1〜CLI-7、CLI-9〜CLI-14）を集め、
-// サブコマンドを返す（plugins/go-cli/docs/plugin-go-cli.md「対象」）。
+// check は、対象の op（@cli.command の付いた、単位の対象の op。宣言順）を見て、診断（GOCLI_REQ6〜GOCLI_REQ12、GOCLI_REQ14〜GOCLI_REQ19）を集め、
+// サブコマンドを返す（対象は plugins/go-cli/docs/plugin-go-cli.md「対象」）。
 func (g *generator) check(targets []string) []command {
 	var commands []command
 	taken := map[string]string{} // コマンド名 → 先に使った op
@@ -220,18 +222,18 @@ func (g *generator) check(targets []string) []command {
 		if op.Description != nil {
 			c.summary = oneLine(op.Description.Summary)
 		}
-		// CLI-6
+		// GOCLI_REQ11
 		if !op.Exported {
 			g.errorf(codeCLIExport, op.Name, "op %s に @%s が付いているが、export がない（Main は、入口の Ops のメソッドとして op を呼ぶ。サブコマンドを黙って飛ばすことはしない）",
 				op.Name, cliCommand)
 		}
-		// CLI-5: コマンド名
+		// GOCLI_REQ10: コマンド名
 		if prev, dup := taken[c.name]; dup {
 			g.errorf(codeCLIDuplicate, op.Name, "コマンド名 %q が重複している: op %s と op %s", c.name, prev, op.Name)
 		} else {
 			taken[c.name] = op.Name
 		}
-		// CLI-1
+		// GOCLI_REQ6
 		var decl *ir.Model
 		switch len(op.Params) {
 		case 0:
@@ -248,7 +250,7 @@ func (g *generator) check(targets []string) []command {
 		}
 		if decl != nil {
 			c.input = g.model(decl)
-			// CLI-9
+			// GOCLI_REQ14
 			g.checkValidateHome(op, decl)
 		}
 		for _, x := range op.Signature.Exceptions {
@@ -272,7 +274,7 @@ func (g *generator) check(targets []string) []command {
 	return commands
 }
 
-// checkDir は CLI-7: このトランスパイラのディレクトリ cli が、同じ単位が出力する子の名前空間 N.cli の出力先と重なる
+// checkDir は GOCLI_REQ12: このトランスパイラのディレクトリ cli が、同じ単位が出力する子の名前空間 N.cli の出力先と重なる
 // （Dir(U, N.cli) は `<Dir(U, N)>/cli`）。位置なし。cli.go を出すとき（@cli.command の op があるとき）だけ確かめる。
 func (g *generator) checkDir() {
 	child := g.view.Viewer + "." + DirName
@@ -286,10 +288,10 @@ func (g *generator) checkDir() {
 	}
 }
 
-// checkValidateHome は CLI-9: 入力の model m が Validate を持ち（govalid.HasValidate）、別の名前空間 M のものなら、M の型の置き場
+// checkValidateHome は GOCLI_REQ14: 入力の model m が Validate を持ち（govalid.HasValidate）、別の名前空間 M のものなら、M の型の置き場
 // （main/docs/config.md「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない。並べていなければ、その入力は、
 // 確かめられないまま op に渡る（cli.go は、どの入力にも同じ補助を呼び、補助は、入力が Validate を持つかを実行時に見るので、
-// コンパイルはできてしまう）。書いたものの整合の検査で、出力は変えない（plugins/go-cli/spec/go-cli.hozo の Requirement.Arguments）。N の model は、
+// コンパイルはできてしまう）。書いたものの整合の検査で、出力は変えない（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ2）。N の model は、
 // 自分の単位が go-valid を並べている（CFG-19）。置き場は、View だけから求まる（govalid.Unlisted）。
 func (g *generator) checkValidateHome(op *ir.Op, m *ir.Model) {
 	ns := g.declNS[m.Name]
@@ -302,7 +304,7 @@ func (g *generator) checkValidateHome(op *ir.Op, m *ir.Model) {
 	}
 }
 
-// model は、入力の model decl のフィールドごとの行。CLI-2〜CLI-5 のフラグ名、CLI-10〜CLI-14 を報告する（位置は model）。
+// model は、入力の model decl のフィールドごとの行。GOCLI_REQ7〜GOCLI_REQ10 のフラグ名、GOCLI_REQ15〜GOCLI_REQ19 を報告する（位置は model）。
 // 同じ model は、一度だけ確かめる。
 func (g *generator) model(decl *ir.Model) *model {
 	if m, ok := g.models[decl.Name]; ok {
@@ -342,7 +344,7 @@ func (g *generator) model(decl *ir.Model) *model {
 			}
 		}
 		m.fields = append(m.fields, f)
-		// CLI-2
+		// GOCLI_REQ7
 		if arg == nil && flag == nil && env == nil {
 			also := ""
 			if required != nil || def != nil {
@@ -354,7 +356,7 @@ func (g *generator) model(decl *ir.Model) *model {
 		if arg != nil && flag != nil {
 			g.errorf(codeCLISource, decl.Name, "入力の model %s のフィールド %s が、@%s と @%s の両方を持つ（位置引数か、フラグか、どちらか一つ）", decl.Name, fd.Name, cliArg, cliFlag)
 		}
-		// CLI-5: フラグ名
+		// GOCLI_REQ10: フラグ名
 		if flag != nil {
 			name := nameArg(flag, fd.Name)
 			if prev, dup := flags[name]; dup {
@@ -363,11 +365,11 @@ func (g *generator) model(decl *ir.Model) *model {
 				flags[name] = fd.Name
 			}
 		}
-		// CLI-12
+		// GOCLI_REQ17
 		if required != nil && def != nil {
 			g.errorf(codeCLIBoth, decl.Name, "入力の model %s のフィールド %s が、@%s と @%s の両方を持つ（値が与えられなかったときの扱いは、どちらか一つ）", decl.Name, fd.Name, cliRequired, cliDefault)
 		}
-		// CLI-3、CLI-11、CLI-13、CLI-14: 型についての決まり。書いたものの整合の検査で、出力（f.lines）は変えない
+		// GOCLI_REQ8、GOCLI_REQ16、GOCLI_REQ18、GOCLI_REQ19: 型についての決まり。書いたものの整合の検査で、出力（f.lines）は変えない
 		shape, accepted := g.checkType(decl, fd, arg != nil)
 		if arg != nil {
 			position, _ := intArg(arg, "position")
@@ -399,8 +401,8 @@ type placed struct {
 	array    bool
 }
 
-// checkPositions は CLI-10 と CLI-4: @cli.arg の位置は、1 から、重なりも抜けもなく続く。array の @cli.arg は、いちばん後ろの
-// 位置の一つだけ（plugins/go-cli/docs/plugin-go-cli.md「対象」）。
+// checkPositions は GOCLI_REQ15 と GOCLI_REQ9: @cli.arg の位置は、1 から、重なりも抜けもなく続く。array の @cli.arg は、いちばん後ろの
+// 位置の一つだけ。
 func (g *generator) checkPositions(decl *ir.Model, args []placed) {
 	taken := map[int64]string{} // 位置 → 先に使ったフィールド
 	var last int64
@@ -427,7 +429,7 @@ func (g *generator) checkPositions(decl *ir.Model, args []placed) {
 	if len(missing) > 0 {
 		g.errorf(codeCLIPosition, decl.Name, "入力の model %s の @%s の位置が、1 から %d まで続いていない: 位置 %s がない", decl.Name, cliArg, last, strings.Join(missing, "、"))
 	}
-	// CLI-4
+	// GOCLI_REQ9
 	for _, a := range args {
 		if a.array && a.position >= 1 && a.position != last {
 			g.errorf(codeCLIArrayArg, decl.Name, "入力の model %s の array の @%s(%d) のフィールド %s が、いちばん後ろの位置（%d）でない（array は、残りの位置引数をすべて受け取るので、いちばん後ろの一つだけ）",
@@ -436,7 +438,7 @@ func (g *generator) checkPositions(decl *ir.Model, args []placed) {
 	}
 }
 
-// kind は、フィールドの値の、元の核の型（plugins/go-cli/docs/plugin-go-cli.md「対象」: string / boolean / int / float）。検査にだけ使う。
+// kind は、フィールドの値の、元の核の型（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ8: string / boolean / int / float）。検査にだけ使う。
 type kind int
 
 const (
@@ -446,18 +448,18 @@ const (
 	kindFloat
 )
 
-// shape は、受け付けたフィールドの型の形。検査（CLI-4、CLI-11、CLI-13）にだけ使い、出力には渡さない。
+// shape は、受け付けたフィールドの型の形。検査（GOCLI_REQ9、GOCLI_REQ16、GOCLI_REQ18）にだけ使い、出力には渡さない。
 type shape struct {
 	kind     kind // 値（array なら要素）の、元の核の型
 	array    bool // string（か string の scalar）の array。@cli.arg だけ
 	optional bool // 型が省略可能
 }
 
-// acceptedTypes は、受け付ける型の一覧（CLI-3 のメッセージ用）。
+// acceptedTypes は、受け付ける型の一覧（GOCLI_REQ8 のメッセージ用）。
 const acceptedTypes = "string / boolean / int / float、元がこれらの scalar、その省略可能、@cli.arg に限り string の array"
 
-// checkType は、フィールド fd の型を確かめる（plugins/go-cli/docs/plugin-go-cli.md「対象」）。arg は、@cli.arg が付いているか。受け付けなければ
-// CLI-3 を報告して false。
+// checkType は、フィールド fd の型を確かめる（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ8）。arg は、@cli.arg が付いているか。受け付けなければ
+// GOCLI_REQ8 を報告して false。
 func (g *generator) checkType(decl *ir.Model, fd *ir.Field, arg bool) (shape, bool) {
 	reject := func(reason string) (shape, bool) {
 		g.errorf(codeCLIFieldType, decl.Name, "入力の model %s のフィールド %s の型 %s は受け付けられない: %s（受け付けるのは、%s）",
@@ -495,8 +497,8 @@ func (g *generator) checkType(decl *ir.Model, fd *ir.Field, arg bool) (shape, bo
 }
 
 // checkDefault は、@cli.default（適用 def）の値を確かめる: リテラルが、フィールドの型（scalar は元の核の型）に渡せること
-// （CLI-13。main/docs/types.md「互換」の 10。array のフィールドに渡せるリテラルはない）と、フィールドの制約（@valid.*）に合うこと
-// （CLI-14。plugins/go-cli/docs/plugin-go-cli.md「補う値と制約」）。補う値の検査は、ここだけ。
+// （GOCLI_REQ18。main/docs/types.md「互換」の 10。array のフィールドに渡せるリテラルはない）と、フィールドの制約（@valid.*）に合うこと
+// （GOCLI_REQ19）。補う値の検査は、ここだけ。
 func (g *generator) checkDefault(decl *ir.Model, fd *ir.Field, def *ir.Application, s shape) {
 	lit := literalArg(def, "value")
 	if lit == nil {
@@ -602,7 +604,7 @@ func nameArg(app *ir.Application, fieldName string) string {
 	return fieldName
 }
 
-// goLiteral は、リテラル l の Go での書き方。基底と同じ（plugins/go/spec/go.hozo の Requirement.Wiring の「値」の表の literal の行）: 文字列は strconv.Quote、
+// goLiteral は、リテラル l の Go での書き方。基底と同じ（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の表の literal の行）: 文字列は strconv.Quote、
 // 整数は 10 進、小数は strconv.FormatFloat(v, 'g', -1, 64)（`.` も `e` も含まなければ `.0` を足す）、真偽値は true / false。
 // フィールドの型への変換は書かない（補助が、実行時に、読む先の型に変える）。
 func goLiteral(l ir.Literal) string {
@@ -624,7 +626,7 @@ func goLiteral(l ir.Literal) string {
 }
 
 // oneLine は、summary を使い方の一行にする: 改行と連続する空白を一つの空白にし、末尾の句点を落とす
-// （plugins/go-cli/spec/go-cli.hozo の Requirement.Usage の例は「仕様を検査する。ファイルは書き出さない」と、末尾に句点がない）。
+// （plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ5 の例は「仕様を検査する。ファイルは書き出さない」と、末尾に句点がない）。
 func oneLine(s string) string {
 	s = strings.Join(strings.Fields(s), " ")
 	s = strings.TrimSuffix(s, "。")

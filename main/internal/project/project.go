@@ -858,7 +858,7 @@ func (p *Project) Spec() *ir.Spec {
 }
 
 // runReaders は、頼む語彙のプラグイン（p.Readers のうち、protocol の合うもの）ごとに一回、direction "read" を送り、その診断を返す
-// （plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「read」）。errors は error の診断、warnings は PLUGIN の warning（メッセージの先頭に、
+// （plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「read」）。errors は error の診断、warnings は warning の診断（code がなければ、コードは PLUGIN で、メッセージの先頭に、
 // プラグインの名前）。code "protocol" / "unsupported" の応答は MAN-2 / MAN-5 の診断。hozo.compiler.Crashed / hozo.compiler.MalformedOutput なら、
 // そこで止めて、その誤りを返す。add は、同じ診断を、一度だけ足す口（emit の診断と、共有する）。
 func (p *Project) runReaders(opts Options, runner hostplugin.Runner, add func(diag.Diagnostic)) error {
@@ -897,7 +897,7 @@ func (p *Project) runReaders(opts Options, runner hostplugin.Runner, add func(di
 // runPlugins は、はじめに、語彙のプラグインに direction "read" を送り（runReaders）、その応答に error がなければ、
 // 使うプラグインごとに一回、direction "emit" を送り、返った答えを p.Answers に置いて、その診断を返す
 // （main/spec/cli.hozo の check の手順の 4、plugins/language/docs/plugin-protocol.md「起動」「emit」）。一つの要求に、仕様を一度と、そのプラグインが受け持つ
-// 出力を並べる。errors は error の診断、warnings は PLUGIN の warning。重さ、code、位置、メッセージが、すべて同じ診断は、最初の
+// 出力を並べる。errors は error の診断、warnings は warning の診断（コードは、warning の code。なければ PLUGIN）。重さ、code、位置、メッセージが、すべて同じ診断は、最初の
 // 一つだけを残す（同じ名前空間を、二つの単位が出力しているとき）。
 // code "protocol" / "unsupported" の応答は MAN-2 / MAN-5 の診断（そのプラグインの答えは、ない）。hozo.compiler.Crashed /
 // hozo.compiler.MalformedOutput なら、そこで止めて、その誤りを返す。応答の outputs と results の数が、要求と合わないのも、
@@ -1013,9 +1013,13 @@ func (p *Project) PluginDiagnostic(plugin string, d protocol.Diagnostic) diag.Di
 }
 
 // PluginWarning はトランスパイラの warning（plugins/language/docs/plugin-protocol.md「emit」の warnings）を診断にする。
-// コードは PLUGIN、メッセージの先頭にトランスパイラの名前。
+// warning が code を持てば、それがコードで、メッセージは、そのまま（errors と同じく、名前を付けない）。持たなければ（省いた、空の文字列）、
+// コードは PLUGIN で、メッセージの先頭にトランスパイラの名前（同「emit」の warnings の表、決定 LANG_ADR110）。
 func (p *Project) PluginWarning(transpiler string, w protocol.Warning) diag.Diagnostic {
 	out := diag.Diagnostic{Severity: diag.Warning, Code: "PLUGIN", Message: transpiler + ": " + w.Message}
+	if code := ir.Val(w.Code); code != "" {
+		out.Code, out.Message = code, w.Message
+	}
 	out.Span, out.File = p.Locate(ir.Val(w.At))
 	return out
 }

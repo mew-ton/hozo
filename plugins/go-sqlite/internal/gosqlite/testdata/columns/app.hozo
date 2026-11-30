@@ -1,4 +1,4 @@
-// plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Tables、Requirement.Storing: 八つのしまい方（表の各行。核の型と scalar）、省略可能なフィールドの列（しまい方ごと。
+// plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ2（表）、Requirement.GOSQL_REQ3（しまい方）: 八つのしまい方（表の各行。核の型と scalar）、省略可能なフィールドの列（しまい方ごと。
 // NOT NULL が付かない）、制約。どの表にも、行を足す効果を置く（dbArgs<Model> が出る）。読むのは、形で決まる問い合わせ Get。
 
 namespace kinds {

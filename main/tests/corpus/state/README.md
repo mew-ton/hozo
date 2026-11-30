@@ -1,6 +1,6 @@
 # コーパス `state`
 
-状態を分類で表す決定（決定 MAIN_D297〜MAIN_D301、GO_D67、MAIN_D303）の構文を、一つの名前空間で一か所ずつ使うプロジェクト（`docs/testing.md`「コーパス」）。`hozoc build --no-emit` が error なしで通ること、IR（`plugins/language/docs/ir.md`）に載る形、Go の基底 `go` の出力（`plugins/go/spec/go.hozo`）の形を確かめる。
+状態を分類で表す決定（決定 MAIN_ADR297〜MAIN_ADR301、GO_ADR67、MAIN_ADR303）の構文を、一つの名前空間で一か所ずつ使うプロジェクト（`docs/testing.md`「コーパス」）。`hozoc build --no-emit` が error なしで通ること、IR（`plugins/language/docs/ir.md`）に載る形、Go の基底 `go` の出力（`plugins/go/spec/go.hozo`）の形を確かめる。
 
 | ファイル | 中身 |
 |---|---|
@@ -55,4 +55,4 @@
 | 「match」の `match by C` | `checkout`（値の形。`none` のアームがあるので `*Order`）、`add`（値の分類の値の形と、状態の分類の文の形。`else` のアーム） | `wiring.go`: `k<n>, err := Classify<C>(...)` と `switch` |
 | 「New」 | すべて | `New(leaves, carts, orders, token, title, checkout, loggedIn, lineKind)`: 状態の単位（基底の状態、状態の分類の順）と、述語で決まる分類の述語を、引数で受け取る |
 
-出力の細かい形（`bind` で埋まる位置、アームの本体の組、継ぎ目、GO-* の診断）は、`plugins/go` の統合テスト（`internal/gobase` のゴールデンと、生成したコードを動かす振る舞いのテスト）が確かめる（`docs/testing.md`「プラグインの統合テスト」）。
+出力の細かい形（`bind` で埋まる位置、アームの本体の組、継ぎ目、GO_REQ* の診断）は、`plugins/go` の統合テスト（`internal/gobase` のゴールデンと、生成したコードを動かす振る舞いのテスト）が確かめる（`docs/testing.md`「プラグインの統合テスト」）。

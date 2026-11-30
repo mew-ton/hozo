@@ -1,5 +1,5 @@
 {
-  "version": "0.30",
+  "version": "0.31",
   "viewer": "web",
   "config": {
     "index": 2,
@@ -69,7 +69,7 @@
     ]
   },
   "program": {
-    "version": "0.30",
+    "version": "0.31",
     "namespaces": [
       {
         "name": "",
@@ -15618,7 +15618,7 @@
                 "name": "Latest",
                 "description": {
                   "summary": "`@db.latest(column)`。並べ方: 列 column の新しい順（値の大きい順。瞬間、日付、時刻なら、後のものが先）。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。",
-                  "body": "`@db.latest(column)`。並べ方: 列 column の新しい順（値の大きい順。瞬間、日付、時刻なら、後のものが先）。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。\n\ncolumn の値が同じ行は、後から足した行が先。column が値を持たない行（省略可能な列）は、最後。\n\n前の段落の順は、決定 DB_D23 が決めた。",
+                  "body": "`@db.latest(column)`。並べ方: 列 column の新しい順（値の大きい順。瞬間、日付、時刻なら、後のものが先）。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。\n\ncolumn の値が同じ行は、後から足した行が先。column が値を持たない行（省略可能な列）は、最後。\n\n前の段落の順は、決定 DB_ADR23 が決めた。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -15664,7 +15664,7 @@
                 "name": "Update",
                 "description": {
                   "summary": "`@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。",
-                  "body": "`@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。\n\nそういう行がなければ、何もしない（誤りにしない。決定 DB_D23）。",
+                  "body": "`@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。\n\nそういう行がなければ、何もしない（誤りにしない。決定 DB_ADR23）。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -15687,7 +15687,7 @@
                 "name": "Delete",
                 "description": {
                   "summary": "`@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.Match。",
-                  "body": "`@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.Match。\n\n条件に合う行がなければ、何もしない（誤りにしない。決定 DB_D23）。",
+                  "body": "`@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.Match。\n\n条件に合う行がなければ、何もしない（誤りにしない。決定 DB_ADR23）。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -15710,7 +15710,7 @@
                 "name": "Conflict",
                 "description": {
                   "summary": "`@db.conflict(error)`。付けた効果（`@db.insert` か `@db.update`）が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、例外 error を投げる。当たらなければ、付けていない効果と同じ。",
-                  "body": "`@db.conflict(error)`。付けた効果（`@db.insert` か `@db.update`）が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、例外 error を投げる。当たらなければ、付けていない効果と同じ。\n\nこのケースの細部は、決定 DB_D13 が決めた。",
+                  "body": "`@db.conflict(error)`。付けた効果（`@db.insert` か `@db.update`）が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、例外 error を投げる。当たらなければ、付けていない効果と同じ。\n\nこのケースの細部は、決定 DB_ADR13 が決めた。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -15733,7 +15733,7 @@
                 "name": "Match",
                 "description": {
                   "summary": "条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。",
-                  "body": "条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。\n\n| 列の型 | 引数の型 | 合う行 |\n|---|---|---|\n| `T` | `T` | 列の値が、引数と同じ行 |\n| `T?` | `T` | 列の値が、引数と同じ行。値のない行は、どの値にも合わない |\n| `T?` | `T?` | 引数に値があれば、列の値が、引数と同じ行。値がなければ、値のない行 |\n\n引数の型が、列の型に合うかの検査（列より広い引数は DB-5）の持ち主は `plugins/db/docs/plugin-db.md`「列と引数の型」。\n\n引数に値がないとき、問い合わせをやめて「ない」を返すことはしない。値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める（`match … by nullable` か、場合に名前を付けた分類。`docs/requirements.md`「書き方の指針」）。\n\nこのケースの細部は、決定 GOSQL_D1 が決めた。",
+                  "body": "条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。\n\n| 列の型 | 引数の型 | 合う行 |\n|---|---|---|\n| `T` | `T` | 列の値が、引数と同じ行 |\n| `T?` | `T` | 列の値が、引数と同じ行。値のない行は、どの値にも合わない |\n| `T?` | `T?` | 引数に値があれば、列の値が、引数と同じ行。値がなければ、値のない行 |\n\n引数の型が、列の型に合うかの検査（列より広い引数は DB-5）の持ち主は `plugins/db/docs/plugin-db.md`「列と引数の型」。\n\n引数に値がないとき、問い合わせをやめて「ない」を返すことはしない。値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める（`match … by nullable` か、場合に名前を付けた分類。`docs/requirements.md`「書き方の指針」）。\n\nこのケースの細部は、決定 GOSQL_ADR1 が決めた。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -15756,7 +15756,7 @@
                 "name": "Atomic",
                 "description": {
                   "summary": "すべて起きるか、どれも起きない。`@db.transaction` を付けた op が DB にすることは、一つのトランザクションで起きる。",
-                  "body": "すべて起きるか、どれも起きない。`@db.transaction` を付けた op が DB にすることは、一つのトランザクションで起きる。\n\n**約束は、呼ばれ方によらない**: その op が失敗すれば、その op が DB にしたことは、どれも残らない。\n\n`@db.transaction` の op の中から、別の `@db.transaction` の op を呼んでも（入れ子）、同じ: 内側が失敗すれば、内側がしたことだけが消え、その失敗を外側が受けて（`catches … recovers`）成功すれば、外側の残りは確定する。確定するのは、いちばん外側の op が成功したとき。\n\nどこまでがトランザクションに入るかと、それをどう実現するかは、語彙を読むトランスパイラが決める（go-sqlite は `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）。\n\nこのケースの細部は、決定 DB_D20 が決めた。",
+                  "body": "すべて起きるか、どれも起きない。`@db.transaction` を付けた op が DB にすることは、一つのトランザクションで起きる。\n\n**約束は、呼ばれ方によらない**: その op が失敗すれば、その op が DB にしたことは、どれも残らない。\n\n`@db.transaction` の op の中から、別の `@db.transaction` の op を呼んでも（入れ子）、同じ: 内側が失敗すれば、内側がしたことだけが消え、その失敗を外側が受けて（`catches … recovers`）成功すれば、外側の残りは確定する。確定するのは、いちばん外側の op が成功したとき。\n\nどこまでがトランザクションに入るかと、それをどう実現するかは、語彙を読むトランスパイラが決める（go-sqlite は `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ8`）。\n\nこのケースの細部は、決定 DB_ADR20 が決めた。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -16441,12 +16441,12 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 69,
+                "line": 70,
                 "col": 3
               },
               "end": {
-                "line": 70,
-                "col": 88
+                "line": 71,
+                "col": 99
               }
             },
             "params": [
@@ -16471,9 +16471,73 @@
               "model",
               "state",
               "effect",
-              "read"
+              "read",
+              "exception"
             ],
             "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "prd.retired",
+            "description": {
+              "summary": "なくした要求。番号（ケースの名前）は、別の意味に、使い回さない: 要求をなくすときは、ケースを消さずに、この印を付け、説明に、\nなくした経緯を書く（決定 DESIGN_ADR29）。",
+              "body": "なくした要求。番号（ケースの名前）は、別の意味に、使い回さない: 要求をなくすときは、ケースを消さずに、この印を付け、説明に、\nなくした経緯を書く（決定 DESIGN_ADR29）。",
+              "params": [
+                {
+                  "name": "replacedBy",
+                  "text": "置き換えた先の要求（なければ、書かない）"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 79,
+                "col": 3
+              },
+              "end": {
+                "line": 80,
+                "col": 73
+              }
+            },
+            "params": [
+              {
+                "name": "replacedBy",
+                "type": {
+                  "kind": "any",
+                  "of": "case",
+                  "case": {
+                    "subject": {
+                      "kind": "never"
+                    }
+                  }
+                },
+                "optional": false,
+                "rest": true
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
             "entry": false,
             "hint": true,
             "repeatable": false,
@@ -16509,11 +16573,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 75,
+                "line": 85,
                 "col": 5
               },
               "end": {
-                "line": 76,
+                "line": 86,
                 "col": 39
               }
             },
@@ -16552,11 +16616,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 79,
+                "line": 89,
                 "col": 5
               },
               "end": {
-                "line": 80,
+                "line": 90,
                 "col": 37
               }
             },
@@ -16595,11 +16659,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 83,
+                "line": 93,
                 "col": 5
               },
               "end": {
-                "line": 84,
+                "line": 94,
                 "col": 36
               }
             },
@@ -16655,11 +16719,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 94,
+                "line": 104,
                 "col": 5
               },
               "end": {
-                "line": 95,
+                "line": 105,
                 "col": 51
               }
             },
@@ -16719,11 +16783,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 101,
+                "line": 111,
                 "col": 5
               },
               "end": {
-                "line": 102,
+                "line": 112,
                 "col": 25
               }
             },
@@ -17642,7 +17706,7 @@
             "name": "http.contracts.Wire",
             "description": {
               "summary": "通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http: plugins/go-http/spec/go-http.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。",
-              "body": "通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http: plugins/go-http/spec/go-http.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。\n\nこの分類の細部は、決定 HTTP_D7、HTTP_D12、HTTP_D13、HTTP_D14 が決めた。",
+              "body": "通信の形: `@http.get` / `@http.post` の付いた op を HTTP で呼ぶとき、request と応答は、この分類のケースが言う形をしていなければならない。サーバーを出すトランスパイラ（Go は go-http: plugins/go-http/spec/go-http.hozo）も、クライアントを出すトランスパイラも、これに合わせる。その言語のコードの都合では、変えない。\n\nこの分類の細部は、決定 HTTP_ADR7、HTTP_ADR12、HTTP_ADR13、HTTP_ADR14 が決めた。",
               "params": [],
               "throws": [],
               "see": []
@@ -17670,7 +17734,7 @@
                 "name": "Request",
                 "description": {
                   "summary": "request。",
-                  "body": "request。\n\n| 部分 | 形 |\n|---|---|\n| メソッドとパス | `@http.get(path)` は `GET \u003cpath\u003e`、`@http.post(path)` は `POST \u003cpath\u003e` |\n| `@http.header` のフィールド | ヘッダ `\u003c名前\u003e`。値は、フィールドの値の文字列そのまま（数は、クエリの行と同じ形）。値がない（省略可能で、ない）なら、ヘッダを送らない。空の文字列のヘッダは、ないものとして読まれる |\n| `@http.query` のフィールド | クエリの `\u003c名前\u003e=\u003c値\u003e`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 HTTP_D16）、`boolean` は `true` / `false`。値がないなら、送らない |\n| `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `\u003c名前\u003e` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |\n| `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |\n| `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.ValueJSON）。フィールドの名前では包まない。`Content-Type: application/json` |\n\n`\u003c名前\u003e` は、デコレータの引数。省いていれば、フィールドの名前（plugins/http/spec/http.hozo）。\n\n**request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**\n\n`@http.body` の項目の値が `null`（`{\"lines\": null}`）なら、その項目を送らなかったものと読む（決定 HTTP_D15）。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.ValueJSON のとおり。\n\n| フィールド | 項目を送らないと |\n|---|---|\n| `@http.required` | op は呼ばれず、400（Wire.BeforeOp）。呼ぶ側は、必ず送る |\n| `@http.default(v)` | サーバーが、v として読む。呼ぶ側は、v でよければ、送らなくてよい |\n| どちらもない | サーバーは、零値として読む（省略可能なフィールドは、値がない） |\n\n値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。",
+                  "body": "request。\n\n| 部分 | 形 |\n|---|---|\n| メソッドとパス | `@http.get(path)` は `GET \u003cpath\u003e`、`@http.post(path)` は `POST \u003cpath\u003e` |\n| `@http.header` のフィールド | ヘッダ `\u003c名前\u003e`。値は、フィールドの値の文字列そのまま（数は、クエリの行と同じ形）。値がない（省略可能で、ない）なら、ヘッダを送らない。空の文字列のヘッダは、ないものとして読まれる |\n| `@http.query` のフィールド | クエリの `\u003c名前\u003e=\u003c値\u003e`。`string` はそのまま（URL のエンコードだけ）、`int` は 10 進、`float` は 10 進の小数か指数（有限の値だけ。`NaN` と無限大は、送れない: 決定 HTTP_ADR16）、`boolean` は `true` / `false`。値がないなら、送らない |\n| `@http.body` のフィールド | 本文が、JSON のオブジェクトで、キー `\u003c名前\u003e` の値が、フィールドの値の JSON。`@http.body` のフィールドが一つでも、オブジェクトで包む。省略可能で値がないフィールドは、キーを省く。`Content-Type: application/json` |\n| `@http.headerObj` / `@http.queryObj` のフィールド | その model のフィールドの一つずつが、フィールドの名前の、ヘッダ一つ、クエリの項目一つ（上の二行と同じ） |\n| `@http.bodyObj` のフィールド | 本文が、その model の JSON（Wire.ValueJSON）。フィールドの名前では包まない。`Content-Type: application/json` |\n\n`\u003c名前\u003e` は、デコレータの引数。省いていれば、フィールドの名前（plugins/http/spec/http.hozo）。\n\n**request に項目がないときに、サーバーがどう読むかは、フィールドのデコレータで決まる。**\n\n`@http.body` の項目の値が `null`（`{\"lines\": null}`）なら、その項目を送らなかったものと読む（決定 HTTP_ADR15）。`@http.required` の項目なら 400、`@http.default(v)` の項目なら v。項目の中の値（model のフィールド、配列の要素）の `null` は、Wire.ValueJSON のとおり。\n\n| フィールド | 項目を送らないと |\n|---|---|\n| `@http.required` | op は呼ばれず、400（Wire.BeforeOp）。呼ぶ側は、必ず送る |\n| `@http.default(v)` | サーバーが、v として読む。呼ぶ側は、v でよければ、送らなくてよい |\n| どちらもない | サーバーは、零値として読む（省略可能なフィールドは、値がない） |\n\n値を入れるのは、request を読むサーバーで、呼ぶ側は、`@http.default` の値を自分では入れない。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -17739,7 +17803,7 @@
                 "name": "Success",
                 "description": {
                   "summary": "成功の応答。",
-                  "body": "成功の応答。\n\n| 返す値 | ステータス | 本文 |\n|---|---|---|\n| ある | 200 | その JSON。`Content-Type: application/json`。空の配列は値で、`[]` |\n| ない（戻り値のない op。省略可能な戻り値で、値がない） | 204 | なし |\n\n- 一つの op が、呼び出しによって 200 も 204 も返す（省略可能な戻り値）。op の型では決まらず、返す値で決まる。`null` は返さない。\n- 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で断る（`go-http` は GOHTTP-16: plugins/go-http/docs/plugin-go-http.md「対象」）。",
+                  "body": "成功の応答。\n\n| 返す値 | ステータス | 本文 |\n|---|---|---|\n| ある | 200 | その JSON。`Content-Type: application/json`。空の配列は値で、`[]` |\n| ない（戻り値のない op。省略可能な戻り値で、値がない） | 204 | なし |\n\n- 一つの op が、呼び出しによって 200 も 204 も返す（省略可能な戻り値）。op の型では決まらず、返す値で決まる。`null` は返さない。\n- 空の配列は `[]`、空の、インデックスの model は `{}` を返す（値がある）。値がないことと、空であることを、分けて持てない言語のトランスパイラは、省略可能な配列と、省略可能な、インデックスの model（`T[]?`、`Attrs?`）を返す op を、自分の診断で断る（`go-http` は GOHTTP_REQ13: plugins/go-http/docs/plugin-go-http.md「対象」）。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -17762,7 +17826,7 @@
                 "name": "Failure",
                 "description": {
                   "summary": "失敗の応答。",
-                  "body": "失敗の応答。\n\n本文は、どれも `Content-Type: application/json` の、例外の形:\n\n```json\n{ \"error\": \"\u003c例外の FQN\u003e\", \"value\": { \"\u003c引数の名前\u003e\": \u003cその値の JSON\u003e, … } }\n```\n\n- `value` は、**例外の引数の名前をキーにしたオブジェクト**（`exception LimitExceeded(retryAfter: duration);` なら `{\"error\":\"rate.LimitExceeded\",\"value\":{\"retryAfter\":30000000000}}`）。キーの並びは、宣言の引数の順。値の形はWire.ValueJSONで、省略可能な引数で値がなければ、キーを省く。引数が一つでも、オブジェクトで包む。\n- `value` は、引数のない例外にはない。\n\n| 場合 | ステータス | 本文 |\n|---|---|---|\n| op が、`@http.status(n)` を持つ例外を投げた | n | `{\"error\":\"\u003cFQN\u003e\"}`。引数を持つ例外なら `value` を足す |\n| op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{\"error\":\"http.BadRequest\",\"value\":{\"message\":\u003cm\u003e,\"violations\":[]}}`。m の中の `{\u003c引数の名前\u003e}` は、例外の、その引数の値（文字列のまま）に替える |\n| op を呼ぶ前の失敗（Wire.BeforeOp） | 400（request body が上限を超えたときだけ 413） | `{\"error\":\"http.BadRequest\",\"value\":{\"message\":…,\"violations\":[…]}}` |\n| それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{\"error\":\"internal\"}`（中身を出さない。`internal` は例外の FQN ではない） |\n\n- **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_D17）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助の設計」）。書いたものの整合（n の範囲、m の中の名前、`@http.status` と一緒に書かないこと）は、このプラグインが確かめる（plugins/http/docs/plugin-http.md「対象」）。\n- 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。\n- 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.Output）。",
+                  "body": "失敗の応答。\n\n本文は、どれも `Content-Type: application/json` の、例外の形:\n\n```json\n{ \"error\": \"\u003c例外の FQN\u003e\", \"value\": { \"\u003c引数の名前\u003e\": \u003cその値の JSON\u003e, … } }\n```\n\n- `value` は、**例外の引数の名前をキーにしたオブジェクト**（`exception LimitExceeded(retryAfter: duration);` なら `{\"error\":\"rate.LimitExceeded\",\"value\":{\"retryAfter\":30000000000}}`）。キーの並びは、宣言の引数の順。値の形はWire.ValueJSONで、省略可能な引数で値がなければ、キーを省く。引数が一つでも、オブジェクトで包む。\n- `value` は、引数のない例外にはない。\n\n| 場合 | ステータス | 本文 |\n|---|---|---|\n| op が、`@http.status(n)` を持つ例外を投げた | n | `{\"error\":\"\u003cFQN\u003e\"}`。引数を持つ例外なら `value` を足す |\n| op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{\"error\":\"http.BadRequest\",\"value\":{\"message\":\u003cm\u003e,\"violations\":[]}}`。m の中の `{\u003c引数の名前\u003e}` は、例外の、その引数の値（文字列のまま）に替える |\n| op を呼ぶ前の失敗（Wire.BeforeOp） | 400（request body が上限を超えたときだけ 413） | `{\"error\":\"http.BadRequest\",\"value\":{\"message\":…,\"violations\":[…]}}` |\n| それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{\"error\":\"internal\"}`（中身を出さない。`internal` は例外の FQN ではない） |\n\n- **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR17）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（n の範囲、m の中の名前、`@http.status` と一緒に書かないこと）は、このプラグインが確かめる（plugins/http/docs/plugin-http.md「対象」）。\n- 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。\n- 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -17785,7 +17849,7 @@
                 "name": "BeforeOp",
                 "description": {
                   "summary": "op を呼ぶ前の失敗。",
-                  "body": "op を呼ぶ前の失敗。\n\nop を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`で伝える。`value` は、その二つの引数: `{\"message\": string, \"violations\": [{\"path\": string, \"constraint\": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。\n\n| 場合 | `message` | `violations` |\n|---|---|---|\n| request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `\u003c場所\u003e: \u003c理由\u003e` の決まった文言: `body: invalid JSON`、`query \u003c名前\u003e: invalid int`（`float`、`boolean`）、`\u003c場所\u003e \u003c名前\u003e: missing`（場所は `header`、`query`、`body`） | `[]` |\n| request body が、サーバーの上限より大きい（ステータスは 413） | `body: too large` | `[]` |\n| 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http` では `validate = true`: plugins/go-http/spec/go-http.hozo の Requirement.Validation） | `invalid input` | 違反の一覧。確かめた順 |\n\n- 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `header.\u003c名前\u003e`、`query.\u003c名前\u003e`、`body.\u003c名前\u003e`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。\n- **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http` は、オプション `maxBodyBytes`: plugins/go-http/spec/go-http.hozo の Requirement.Options）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。\n- 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。",
+                  "body": "op を呼ぶ前の失敗。\n\nop を呼ぶ前の失敗は、`http` の語彙の例外 `http.BadRequest`で伝える。`value` は、その二つの引数: `{\"message\": string, \"violations\": [{\"path\": string, \"constraint\": string}]}`（`violations` は、空でも `[]`）。op は呼ばない。\n\n| 場合 | `message` | `violations` |\n|---|---|---|\n| request を入力に読めない（本文が JSON として読めない・型が違う、クエリかヘッダの値が読めない（`float` の `NaN` と無限大を含む）、`@http.required` の付いた項目がない） | `\u003c場所\u003e: \u003c理由\u003e` の決まった文言: `body: invalid JSON`、`query \u003c名前\u003e: invalid int`（`float`、`boolean`）、`\u003c場所\u003e \u003c名前\u003e: missing`（場所は `header`、`query`、`body`） | `[]` |\n| request body が、サーバーの上限より大きい（ステータスは 413） | `body: too large` | `[]` |\n| 読んだ入力が制約に合わない（サーバーが、入力の制約を確かめる設定のときだけ。`go-http` では `validate = true`: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ3） | `invalid input` | 違反の一覧。確かめた順 |\n\n- 違反の `path` は、**通信の上の場所**と、その中のパス（`body.email`、`body.lines[1].quantity`、`query.page`）。通信の上の場所は、項目の形が `header.\u003c名前\u003e`、`query.\u003c名前\u003e`、`body.\u003c名前\u003e`、全体の形が `header`、`query`、`body`。入力の model のフィールド名（通信に現れない名前）は出さない。`constraint` は、`valid` の語彙のデコレータの名前（`min`、`length`、…）。\n- **request body の大きさには、上限がある。** 値は、サーバーを出すトランスパイラが決める（`go-http` は、オプション `maxBodyBytes`: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ1）。上限を超えた request は、本文を読まずに 413 で断り、op は呼ばない。ステータスのほかは、ほかの読めない request と同じ形（`http.BadRequest`）で、新しい例外は足さない。\n- 読めない request が先で、次に制約の検査、その後に op。認証を op の中で確かめる仕様では、トークンのない request でも、本文が制約に合わなければ 400 が先になる。",
                   "params": [],
                   "throws": [],
                   "see": []

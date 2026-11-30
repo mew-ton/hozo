@@ -1,5 +1,5 @@
 // 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 核の型 unknown（plugins/go/spec/go.hozo の
-// Requirement.Types の、unknown の行と、Requirement.Wiring の「値」の「型をそろえる」の、unknown に入れる行）。
+// Requirement.GO_REQ4 の、unknown の行と、Requirement.GO_REQ8 の「値」の「型をそろえる」の、unknown に入れる行）。
 // どの型の値も、入れた側の Go の値のまま、葉に届くこと。整数のリテラルが int64 で届くこと。並びが、要素ごとに入ること。
 // T? の値が、値があれば中の値で、なければ any の nil で届くこと（nil のポインタを包まない）。
 // plugins/go の TestBehavior が、生成したコードのモジュールのルートに置いて走らせる。

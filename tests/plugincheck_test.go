@@ -11,7 +11,7 @@ import (
 )
 
 // このファイルは、プラグインの診断が、hozoc build --no-emit で出ることを、本物のプラグインで確かめる（main/spec/cli.hozo の check の手順の 4、
-// plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「起動」「read」「emit」、決定 LANG_D55、LANG_D57、LANG_D61）。
+// plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「起動」「read」「emit」、決定 LANG_ADR55、LANG_ADR57、LANG_ADR61）。
 //
 // 検査は、プラグインに emit を頼み、その答えの診断を使う。SDK が、要求の並びを回すことは、plugin の TestRunEmitBatch、hozoc が、
 // プラグインごとに一回、受け持つ出力を並べて頼むことは、main/internal/project の TestPluginAnswersPerOutput。ここは、その二つが、
@@ -46,7 +46,7 @@ func pluginCheckProject(t *testing.T, plugin, pkg, name string) string {
 	return root
 }
 
-// TestPluginDiagnosticsAtCheck は、トランスパイラの診断（省略可能な配列を返す経路の GOHTTP-16。plugins/go-http/docs/plugin-go-http.md「対象」）が、
+// TestPluginDiagnosticsAtCheck は、トランスパイラの診断（省略可能な配列を返す経路の GOHTTP_REQ13。plugins/go-http/docs/plugin-go-http.md「対象」）が、
 // hozoc build --no-emit で、位置と一緒に出て、0 でない終了コードで終わること。hozoc build も、同じ診断で止まり、何も書き出さない。
 // この入力は、http の語彙の検査（語彙のプラグイン http）を通る: 語彙のプラグインの後に、go-http が、頼まれている。
 func TestPluginDiagnosticsAtCheck(t *testing.T) {
@@ -64,13 +64,13 @@ func TestPluginDiagnosticsAtCheck(t *testing.T) {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, out)
 	}
 	// プラグインの統合テストが待つ診断（コード、位置の宣言、文面）が、すべて、位置（ファイル、行、列）と一緒に出る
-	located := regexp.MustCompile(`(?m)^app\.hozo:\d+:\d+: error\[GOHTTP-16\]: `)
+	located := regexp.MustCompile(`(?m)^app\.hozo:\d+:\d+: error\[GOHTTP_REQ13\]: `)
 	if got := len(located.FindAllString(out, -1)); got != len(lines) {
-		t.Errorf("位置の付いた GOHTTP-16 が %d 件（期待は %d 件）\n%s", got, len(lines), out)
+		t.Errorf("位置の付いた GOHTTP_REQ13 が %d 件（期待は %d 件）\n%s", got, len(lines), out)
 	}
 	for _, l := range lines {
 		f := strings.SplitN(l, "\t", 3)
-		if len(f) != 3 || !strings.Contains(out, "error[GOHTTP-16]: "+f[2]) {
+		if len(f) != 3 || !strings.Contains(out, "error[GOHTTP_REQ13]: "+f[2]) {
 			t.Errorf("診断が出ない: %s", l)
 		}
 	}
@@ -81,7 +81,7 @@ func TestPluginDiagnosticsAtCheck(t *testing.T) {
 	// emit も、同じ診断で止まり、何も書き出さない
 	stdout.Reset()
 	stderr.Reset()
-	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[GOHTTP-16]") {
+	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[GOHTTP_REQ13]") {
 		t.Errorf("hozoc build の終了コード = %d\n%s", code, stderr.String())
 	}
 	if _, err := os.Stat(filepath.Join(root, "gen")); err == nil {
@@ -156,7 +156,7 @@ func wantVocabularyDiagnostics(t *testing.T, out, code string, lines []string) {
 }
 
 // TestVocabularyDiagnosticsWithoutUnits は、語彙のプラグインが、出力の単位がなくても、働くこと（plugins/language/docs/plugin-protocol.md
-// 「語彙のプラグイン」、決定 LANG_D57）: 単位を一つも持たない設定の仕様が、通信に出せない union を、経路に
+// 「語彙のプラグイン」、決定 LANG_ADR57）: 単位を一つも持たない設定の仕様が、通信に出せない union を、経路に
 // 使っていれば（HTTP-5。plugins/http/spec/http.hozo の Wire.Union）、hozoc build --no-emit が、本物の語彙のプラグイン http の診断を、
 // 位置と一緒に出して、0 でない終了コードで終わる。
 func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
@@ -209,7 +209,7 @@ func TestVocabularyDiagnosticsBeforeEmit(t *testing.T) {
 }
 
 // TestValidVocabularyDiagnostics は、語彙のプラグイン valid が、制約の使い方の誤り（VALID-1。plugins/valid/docs/plugin-valid.md「診断」）を、
-// 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_D5）。同じ仕様に、go-valid の単位を足しても、
+// 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5）。同じ仕様に、go-valid の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-valid は、同じ診断を、自分では返さない。
 // plugins/go-valid/docs/plugin-go-valid.md「診断」）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestValidVocabularyDiagnostics(t *testing.T) {
@@ -245,7 +245,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
 	}
 	wantVocabularyDiagnostics(t, stderr.String(), "VALID-1", lines)
-	if strings.Contains(stderr.String(), "GOVALID-") || strings.Contains(stderr.String(), "PLG-") {
+	if strings.Contains(stderr.String(), "GOVALID_") || strings.Contains(stderr.String(), "PLG-") {
 		t.Errorf("制約の使い方の誤りが、go-valid からも出た\n%s", stderr.String())
 	}
 	stdout.Reset()
@@ -259,7 +259,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 }
 
 // TestDBVocabularyDiagnostics は、語彙のプラグイン db が、db のデコレータと宣言の食い違い（DB-6。plugins/db/docs/plugin-db.md「診断」）を、
-// 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_D5）。同じ仕様に、go-sqlite の単位を足しても、
+// 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5）。同じ仕様に、go-sqlite の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-sqlite は、同じ診断を、自分では返さない。
 // plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestDBVocabularyDiagnostics(t *testing.T) {

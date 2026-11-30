@@ -1,4 +1,4 @@
-// GOSQL-3（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing）: 表の model に、どのしまい方でも列にできない型のフィールドがある
+// GOSQL_REQ13（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ3（しまい方））: 表の model に、どのしまい方でも列にできない型のフィールドがある
 // （union と、union を中に持つ array / model。model は、インデックスの model を含む）。位置は model。フィールドごとに一つ。同じ model の表の状態が二つあっても、一度だけ。
 
 namespace app {
@@ -21,7 +21,7 @@ namespace app {
     @db.json byName: ShapesByName;
     @db.json frame: Frame;
     @db.json albums: Album[]?;
-    // しまい方が @db.json でなくても、同じ（合わないしまい方 GOSQL-17 とは、重ねて報告しない）
+    // しまい方が @db.json でなくても、同じ（合わないしまい方 GOSQL_REQ17 とは、重ねて報告しない）
     @db.text text: Shape;
     // 通るもの
     @db.json tree: Tree;

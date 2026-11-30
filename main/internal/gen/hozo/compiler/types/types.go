@@ -25,7 +25,7 @@ type Position struct {
 	Col  int64 `json:"col"`
 }
 
-// DiagnosticData は指摘の、機械が読む補足（main/spec/diagnostics.hozo の、Data の model）。項目の名前から、値の並びを引く。形を決めた、ほかの持ち主の決定: BROWSER_D3
+// DiagnosticData は指摘の、機械が読む補足（main/spec/diagnostics.hozo の、Data の model）。項目の名前から、値の並びを引く。形を決めた、ほかの持ち主の決定: BROWSER_ADR3
 type DiagnosticData map[string][]string
 
 // Diagnostic は検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md）
@@ -235,7 +235,7 @@ type EmitOutput struct {
 	View        OutputView `json:"view"`
 }
 
-// EmitRequest は展開のときのプラグインへの入力（同「emit」の要求）。仕様を一度と、プラグインが受け持つ出力の並び。形を決めた、ほかの持ち主の決定: LANG_D58
+// EmitRequest は展開のときのプラグインへの入力（同「emit」の要求）。仕様を一度と、プラグインが受け持つ出力の並び。形を決めた、ほかの持ち主の決定: LANG_ADR58
 type EmitRequest struct {
 	Protocol  string       `json:"protocol"`
 	Direction string       `json:"direction"`
@@ -245,6 +245,7 @@ type EmitRequest struct {
 
 // PluginWarning はトランスパイラの warning（同「emit」の応答の warnings の要素）
 type PluginWarning struct {
+	Code    string `json:"code"`
 	At      string `json:"at"`
 	Message string `json:"message"`
 }

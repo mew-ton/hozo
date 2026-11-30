@@ -1,12 +1,17 @@
 {
   "tests": [
-    {"name": "hozo.govalid.Requirement.HasValidate", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 175, "end": 175}},
-    {"name": "hozo.govalid.Requirement.Output", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 178, "end": 178}},
-    {"name": "hozo.govalid.Requirement.Scalars", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 181, "end": 181}},
-    {"name": "hozo.govalid.Requirement.Models", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 184, "end": 184}},
-    {"name": "hozo.govalid.Requirement.Conditions", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 187, "end": 187}},
-    {"name": "hozo.govalid.Requirement.Violations", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 190, "end": 190}},
-    {"name": "valid.contracts.Constraint.Passes", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 193, "end": 193}},
-    {"name": "valid.contracts.Constraint.Formats", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 196, "end": 196}}
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ1", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 208, "end": 208}},
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ2", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 211, "end": 211}},
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ3", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 214, "end": 214}},
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ4", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 217, "end": 217}},
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ5", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 220, "end": 220}},
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ6", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 223, "end": 223}},
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ7", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 226, "end": 226}},
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ8", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 229, "end": 229}},
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ9", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 232, "end": 232}},
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ10", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 235, "end": 235}},
+    {"name": "hozo.govalid.Requirement.GOVALID_REQ11", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 238, "end": 238}},
+    {"name": "valid.contracts.Constraint.Passes", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 241, "end": 241}},
+    {"name": "valid.contracts.Constraint.Formats", "file": "internal/spec/govalidtest/design.go", "lines": {"start": 244, "end": 244}}
   ]
 }

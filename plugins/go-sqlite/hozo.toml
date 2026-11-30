@@ -2,8 +2,8 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
-# 語彙 db の、言語にも保存先にも依らない約束（plugins/db/spec/db.hozo の db.contracts.Storage）を読む
-vocabularies = ["db"]
+# 語彙 db の、言語にも保存先にも依らない約束（plugins/db/spec/db.hozo の db.contracts.Storage）を読む。language は、例外に付ける @error を読むため
+vocabularies = ["db", "language"]
 
 # Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]

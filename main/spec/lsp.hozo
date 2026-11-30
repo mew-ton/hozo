@@ -1,15 +1,15 @@
-// Hozo 自身の仕様（決定 REPO_D51）。言語サーバー: 入口の名前空間 hozo.lsp、その相手（文面のエディタ）の
+// Hozo 自身の仕様（決定 REPO_ADR51）。言語サーバー: 入口の名前空間 hozo.lsp、その相手（文面のエディタ）の
 // 名前空間 hozo.editor、入口から入る操作の名前空間 hozo.operation。
 // この三つは、**写し。持ち主は、文書（editors/vscode/docs/editors.md、ide/docs/tools.md「ユースケース」「操作」）と、Go の型（main/internal/lsp/protocol）。
 // 生成に使うようになるまで。** 食い違えば、持ち主が正しい。どの単位の対象でもない: コードには、ならない。
 // 言語サーバーが、何を話し、何を返すか（振る舞い）の持ち主は、このファイルの末尾の、名前空間 hozo.lsp.server の要求（写しではない）。
 //
-// 分け方（同 MAIN_D161、MAIN_D162 の線: 入口と、ユースケースを分ける。フラグや、やり取りの形を知っているのは、入口だけ）:
+// 分け方（同 MAIN_ADR161、MAIN_ADR162 の線: 入口と、ユースケースを分ける。フラグや、やり取りの形を知っているのは、入口だけ）:
 //   hozo.lsp        入口。LSP の要求と通知。位置の数え方、URI、Markdown など、LSP の形を知っているのは、ここだけ
 //   hozo.operation  入口から入る操作（ide/docs/tools.md「操作」: 道具は、同じ操作への、別々の口）。担い手は、ここに結ぶ
 //   hozo.editor     hozoc の外: 言語サーバーのクライアント（文面のエディタ）。サーバーから送る通知を、op として言う（main/spec/flows.hozo の
-//                   hozo.toolchain と同じ形）。担い手ではなく、入口の相手（同 MAIN_D163）
-// 操作は、本来は、ユースケースの名前空間 hozo.compiler に置くもの（同 MAIN_D162）。hozo.compiler は、単位の対象で、op を足すと、生成物が変わる
+//                   hozo.toolchain と同じ形）。担い手ではなく、入口の相手（同 MAIN_ADR163）
+// 操作は、本来は、ユースケースの名前空間 hozo.compiler に置くもの（同 MAIN_ADR162）。hozo.compiler は、単位の対象で、op を足すと、生成物が変わる
 // ので、この一切れでは、別の名前空間に書いた。main/spec/cli.hozo の hozo.compiler.serve（葉。「言語サーバーとして動く」）は、ここに書いた入口と操作の
 // 全体を、一つの op にしたもの: 重なっている（どちらに寄せるかは、決めていない: docs/open.md）。
 //
@@ -19,7 +19,7 @@
 //   前の穴に、ここでも当たったもの: 6（真偽の値で、道を分ける）、9（空の並び）、14（null の結果）、15（形の決まっていない値: LSP の data）、
 //   18（運び方: 標準入出力の JSON-RPC）
 //   決まった値の項目（MarkupContent の kind、capabilities）と、列挙（重さ、シンボルの種類、位置の数え方）は、リテラルの型で書いてある
-//   （決定 MAIN_D169。前は、穴 12 と 13）
+//   （決定 MAIN_ADR169。前は、穴 12 と 13）
 
 /** 入口から入る操作。言語サーバー、IDE、MCP サーバーは、同じ操作への、別々の口（ide/docs/tools.md「操作」） */
 namespace hozo.operation {
@@ -530,7 +530,7 @@ namespace hozo.lsp {
 }
 
 /**
- * 言語サーバー（`hozoc lsp`）が、満たし続けること。**持ち主は、この名前空間**（決定 REPO_D118、MAIN_D296）: Language Server Protocol（3.17）の
+ * 言語サーバー（`hozoc lsp`）が、満たし続けること。**持ち主は、この名前空間**（決定 REPO_ADR118、MAIN_ADR296）: Language Server Protocol（3.17）の
  * どの範囲を話し、各機能が、何を返すか。機能の一覧と、本体への前提条件の持ち主は main/docs/lsp.md「機能と、本体への前提条件」。
  *
  * 本体の main/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（main/internal/gen/hozo/lsp/server/servertest の Requirements と
@@ -593,19 +593,19 @@ namespace hozo.lsp.server {
      *
      * `hozoc build --no-emit` と同じ `main/internal/check` の呼び出しなので、同じ入力に同じ診断が出る（`docs/testing.md`「言語サーバーと check の一致」）。設定とマニフェストだけで決まる診断（CFG-6、CFG-26 など。`main/docs/config.md`「診断」）も、プラグインを起動せずに、解析のたびに出る。違いは、二つ。
      *
-     * - プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4。HTTP-5 など、語彙のプラグインが返す誤りと、GOHTTP-16 など、トランスパイラが返す誤りと、warning）は、解析のたびには出さず、後から足す（Requirement.PluginDiagnostics）。
+     * - プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4。HTTP-5 など、語彙のプラグインが返す誤りと、GOHTTP_REQ13 など、トランスパイラが返す誤りと、warning）は、解析のたびには出さず、後から足す（Requirement.PluginDiagnostics）。
      * - 言語サーバーだけが出す診断（LSP-*）の、ID と条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` のケース。
      *
-     * この節の細部は、決定 MAIN_D239 が決めた。
+     * この節の細部は、決定 MAIN_ADR239 が決めた。
      */
     Diagnostics;
 
     /**
      * プラグインの診断。
      *
-     * 決定 MAIN_D134、MAIN_D138。プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4）は、プラグインを起動する（頼むのは、`hozoc build --no-emit` と同じ: 語彙のプラグインへの `read` と、トランスパイラへの `emit`。使うのは、応答の診断だけで、ファイルは、書かない: `plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「起動」）ので、解析より、桁が違って遅い: サンプル `shop-server` で、解析が 5 ミリ秒、プラグインを足すと、13.7 秒（実測。同「起動」の「速さ」。言語サーバーは、途中で止められる形で、動かすので、`hozoc build --no-emit` の 3.7 秒より、遅い）。なので、解析と、分ける。この見出しは、プラグインを起動して、診断を求めることを、「プラグインの check」と呼ぶ。
+     * 決定 MAIN_ADR134、MAIN_ADR138。プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4）は、プラグインを起動する（頼むのは、`hozoc build --no-emit` と同じ: 語彙のプラグインへの `read` と、トランスパイラへの `emit`。使うのは、応答の診断だけで、ファイルは、書かない: `plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「起動」）ので、解析より、桁が違って遅い: サンプル `shop-server` で、解析が 5 ミリ秒、プラグインを足すと、13.7 秒（実測。同「起動」の「速さ」。言語サーバーは、途中で止められる形で、動かすので、`hozoc build --no-emit` の 3.7 秒より、遅い）。なので、解析と、分ける。この見出しは、プラグインを起動して、診断を求めることを、「プラグインの check」と呼ぶ。
      *
-     * - **プラグインを起動するのは、クライアントが、許したときだけ**（同 MAIN_D138。Requirement.Permission）。既定は、許していない: プラグインは、どのきっかけでも、起動せず、出るのは、hozoc 自身の診断だけ。この見出しの、ほかの決まりは、許されているときのもの。
+     * - **プラグインを起動するのは、クライアントが、許したときだけ**（同 MAIN_ADR138。Requirement.Permission）。既定は、許していない: プラグインは、どのきっかけでも、起動せず、出るのは、hozoc 自身の診断だけ。この見出しの、ほかの決まりは、許されているときのもの。
      * - **解析（Requirement.Project の、解析し直し）は、プラグインを起動しない。** hozoc 自身の診断を、すぐ出す。
      * - **プラグインの check は、裏で走らせる。** 走っている間も、要求（ホバー、定義へジャンプ、次の解析）は、待たない。終わったら、hozoc 自身の診断に、プラグインの診断を足したもの（`hozoc build --no-emit` と同じ診断）を、出し直す。
      * - **走らせるきっかけ**は、解析の中身（下の「中身」）が、ディスクに書かれたと分かるとき:
@@ -629,14 +629,14 @@ namespace hozo.lsp.server {
      *
      * 決めていないこと（`docs/open.md`「文書と道具」）: 打つのを止めてから、少し後に、走らせる形。プラグインの check の速さ。既定を、許す、に変えるか。
      *
-     * この節の細部は、決定 MAIN_D236、MAIN_D237、MAIN_D238、MAIN_D240、MAIN_D249 が決めた。
+     * この節の細部は、決定 MAIN_ADR236、MAIN_ADR237、MAIN_ADR238、MAIN_ADR240、MAIN_ADR249 が決めた。
      */
     PluginDiagnostics;
 
     /**
      * 許し（プラグインを起動してよいか）。
      *
-     * 決定 MAIN_D138、LANG_D65。プラグインを起動してよいかは、クライアントが、言う。この形は、プラグインが、利用者と同じ権限で動いていた間に、決めた: エディタで、ファイルを開いただけで、プロジェクトの中のマニフェストが決めたコードが、動かないようにするため。今は、プラグインは、サンドボックスの中で動く（`plugins/language/docs/plugin-protocol.md`「信頼の前提」）が、この形は、変えていない（同 LANG_D65）。既定を変えるかは、決めていない（`docs/open.md`「文書と道具」）。
+     * 決定 MAIN_ADR138、LANG_ADR65。プラグインを起動してよいかは、クライアントが、言う。この形は、プラグインが、利用者と同じ権限で動いていた間に、決めた: エディタで、ファイルを開いただけで、プロジェクトの中のマニフェストが決めたコードが、動かないようにするため。今は、プラグインは、サンドボックスの中で動く（`plugins/language/docs/plugin-protocol.md`「信頼の前提」）が、この形は、変えていない（同 LANG_ADR65）。既定を変えるかは、決めていない（`docs/open.md`「文書と道具」）。
      *
      * | 口 | 形 | いつ |
      * |---|---|---|
@@ -650,7 +650,7 @@ namespace hozo.lsp.server {
      * - **VS Code 拡張**が、いつ、許すかは、`editors/vscode/docs/editors.md`「VS Code 拡張」。
      * - **ほかのクライアント**から `hozoc lsp` を使うときは、プロジェクトを信頼しているときに、起動の設定で、`initializationOptions` に `{ "pluginChecks": true }` を渡す。渡さなければ、プラグインの診断は、出ない（`hozoc build --no-emit` では、出る）。
      *
-     * この節の細部は、決定 MAIN_D240 が決めた。
+     * この節の細部は、決定 MAIN_ADR240 が決めた。
      */
     Permission;
 
@@ -694,7 +694,7 @@ namespace hozo.lsp.server {
      *
      * 解決できなければ `null`。
      *
-     * この節の細部は、決定 MAIN_D203、VSCODE_D3 が決めた。
+     * この節の細部は、決定 MAIN_ADR203、VSCODE_ADR3 が決めた。
      */
     Definition;
 
@@ -703,7 +703,7 @@ namespace hozo.lsp.server {
      *
      * Markdown の `MarkupContent`。順に:
      *
-     * 1. Hozo の構文で書いた宣言の見出し（コードブロック、言語 `hozo`）。IR から組み立てる: `fn login(in: LoginInput): LoginOk`、`export fn login(in: LoginInput): LoginOk`（`Op.exported`）、`fn unauthorized(): never`、`model User`、`model PublicUser extends User`（`Model.extends.base`）、インデックスの model なら `model Attrs { [name: string]: string[] }`（`Model.index`）、`scalar Email extends string`、`exception InvalidCredentials`、`exception LimitExceeded(wait: duration)`、`effect fn createSession(session: Session on Stage.Accepted): effects sessions.post`、`effect fn placeOrder(): effects Checkout as Shopping -> Ordered`、例外を投げる効果なら `effect fn createUser(user: User): throws EmailTaken effects users.post`（`Effect.throws`。例外は、見ている名前空間から見た名前）、行の遷移を持つ効果なら `effect fn startProduction(order: Order): effects orders.put as Stage.InProduction`（`Effect.row` から、`plugins/go/spec/go.hozo` の `Requirement.Comments` の「行の遷移の表示」と同じ形で組み立てる。分類の名前は、見ている名前空間から見た修飾）、`read fn userByEmail(email: Email): User? reads users`、`decorator validated throws ClientError prevents effects`、`decorator limit(counter: any state) reads counter`、`decorator effects(...targets: any effect) effects targets`（残りの引数は `...名前: 型`。節は `throws`、`catches`、`reads`、`effects` の順にまとめて書き、並びの区切りは `,`）、`decorator insert for effect`、`decorator find for read`、`decorator human for case of Actor`、`decorator of(who: any case of never)`、`decorator note for case of any`（分類のケースは、`Decorator.caseTargets` と、`ParamType` の `case` の絞りごとに、もとの形 `case of …` で書く。絞りがなければ `case of any`）、`@repeatable decorator where(column: string, value: string | int | float | boolean) for read`（核の印 `@repeatable` / `@entry` / `@hint` は、`decorator` の前に、この順で。`outer throws` の節は、`throws` の節の後ろに）、`state users: list<User>`、`classify WarrantyKind of server.Item`、`classify Registration of findUser`（op の分類）、`classify Checkout of carts, orders`、フィールドなら `token: Token?`、`as` を持つケースなら `Registered: findUser as type.User`、残りのケース（`main/docs/check.md`「残りのケース」）なら `Unregistered: findUser as else`、`as none` のケース（同「ない側のケース」）なら `Absent: Order? as none`。名前は見ている名前空間から見た修飾（同じなら修飾なし）。
+     * 1. Hozo の構文で書いた宣言の見出し（コードブロック、言語 `hozo`）。IR から組み立てる: `fn login(in: LoginInput): LoginOk`、`export fn login(in: LoginInput): LoginOk`（`Op.exported`）、`fn unauthorized(): never`、`model User`、`model PublicUser extends User`（`Model.extends.base`）、インデックスの model なら `model Attrs { [name: string]: string[] }`（`Model.index`）、`scalar Email extends string`、`exception InvalidCredentials`、`exception LimitExceeded(wait: duration)`、`effect fn createSession(session: Session on Stage.Accepted): effects sessions.post`、`effect fn placeOrder(): effects Checkout as Shopping -> Ordered`、例外を投げる効果なら `effect fn createUser(user: User): throws EmailTaken effects users.post`（`Effect.throws`。例外は、見ている名前空間から見た名前）、行の遷移を持つ効果なら `effect fn startProduction(order: Order): effects orders.put as Stage.InProduction`（`Effect.row` から、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「行の遷移の表示」と同じ形で組み立てる。分類の名前は、見ている名前空間から見た修飾）、`read fn userByEmail(email: Email): User? reads users`、`decorator validated throws ClientError prevents effects`、`decorator limit(counter: any state) reads counter`、`decorator effects(...targets: any effect) effects targets`（残りの引数は `...名前: 型`。節は `throws`、`catches`、`reads`、`effects` の順にまとめて書き、並びの区切りは `,`）、`decorator insert for effect`、`decorator find for read`、`decorator human for case of Actor`、`decorator of(who: any case of never)`、`decorator note for case of any`（分類のケースは、`Decorator.caseTargets` と、`ParamType` の `case` の絞りごとに、もとの形 `case of …` で書く。絞りがなければ `case of any`）、`@repeatable decorator where(column: string, value: string | int | float | boolean) for read`（核の印 `@repeatable` / `@entry` / `@hint` は、`decorator` の前に、この順で。`outer throws` の節は、`throws` の節の後ろに）、`state users: list<User>`、`classify WarrantyKind of server.Item`、`classify Registration of findUser`（op の分類）、`classify Checkout of carts, orders`、フィールドなら `token: Token?`、`as` を持つケースなら `Registered: findUser as type.User`、残りのケース（`main/docs/check.md`「残りのケース」）なら `Unregistered: findUser as else`、`as none` のケース（同「ない側のケース」）なら `Absent: Order? as none`。名前は見ている名前空間から見た修飾（同じなら修飾なし）。
      *    - 型は `T?` と `T[]` で書く。状態の見出しだけは、形の語で書く（`State.shape` と `State.element` から `list<T>` / `nullable<T>` / `single<T>`）。絞り込んだ型（`case`）の形は、`main/docs/types.md`「型の種類」の「絞り込んだ型」。リテラルの型（`literal`）は、仕様の綴りで書く（`severity: "error"`、`times: 3`、`boolean as true`。`main/docs/grammar.md`「型」の `LiteralType`）。
      *    - デコレータの見出しは、宣言の形のまま（`main/docs/grammar.md`「decorator の宣言」）: 関数に付けるデコレータは `decorator fn limited(): throws LimitExceeded prevents effects`（節は、`:` の後ろに、`throws`、`catches`、`reads`、`effects` の順。本体は、出さない）。そのほかは `decorator table for state`。
      *    - デコレータの本体の中の名前（呼び出し、`val`、値の引数）も、op の配線の中と同じに、ホバーと、定義への移動が働く。値の引数の定義は、そのデコレータの宣言の引数。包んだ関数の引数（`main/docs/grammar.md`「デコレータの本体」）の呼び出しも、定義は、宣言のその引数で、ホバーは、見出し（デコレータの宣言。付ける側が書く引数だけ）と、`<名前>: fn` の一行。
@@ -714,7 +714,7 @@ namespace hozo.lsp.server {
      * 3. op なら `throws:` と `effects:` の一覧（`Signature`）。例外ごとの効果の状態（`relations`）が `unknown` でないものを添える。効果は、宣言なら見ている名前空間から見た名前、直に書いた効果なら `状態.操作`。続けて、`Signature.reads` が空でなければ `reads:` の一覧（基底の状態）、`Signature.pure` が真なら `純粋` の一行。どれも、計算した結果（`main/docs/check.md`「計算」）で、配線の op が、`throws`、`reads`、`effects` の節を書いていなくても、出る: 節を書かなくてよい op（同「状態に触れるもの」の「節に書く要素」）の関数の型を、見る所。
      * 4. デコレータの適用なら、適用先ではなくデコレータの宣言の 1〜2 と、固定した引数。
      *
-     * この節の細部は、決定 MAIN_D212、MAIN_D217、MAIN_D256 が決めた。
+     * この節の細部は、決定 MAIN_ADR212、MAIN_ADR217、MAIN_ADR256 が決めた。
      */
     Hover;
 

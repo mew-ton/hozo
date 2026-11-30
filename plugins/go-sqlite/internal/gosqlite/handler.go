@@ -20,7 +20,7 @@ import (
 // TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（plugins/go-sqlite/hozo-plugin.toml）。
 const TranspilerName = "go-sqlite"
 
-// FileName は、このトランスパイラが、入口のパッケージに置くファイルの名前（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。
+// FileName は、このトランスパイラが、入口のパッケージに置くファイルの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。
 const FileName = "db.go"
 
 // Handler は go-sqlite の sdk.Handler。emit と、emit と同じ検査で答える check を実装する。
@@ -29,7 +29,7 @@ type Handler struct {
 
 var _ sdk.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の db.go を作る（plugins/go-sqlite/spec/go-sqlite.hozo）。診断（GOSQL-*）があれば Files は空で、Errors に
+// Emit は View.viewer の名前空間の db.go を作る（plugins/go-sqlite/spec/go-sqlite.hozo）。診断（GOSQL_REQ*）があれば Files は空で、Errors に
 // それを入れる。要求の transpiler が [TranspilerName] でなければ sdk.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req == nil || req.View == nil {

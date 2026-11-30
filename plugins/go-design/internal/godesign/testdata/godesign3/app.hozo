@@ -1,4 +1,4 @@
-// GODESIGN-3: 位置は、フローの op。呼んだ先ごとに、一つ（同じ先を二度呼んでも、一つ）。
+// GODESIGN_REQ8: 位置は、フローの op。呼んだ先ごとに、一つ（同じ先を二度呼んでも、一つ）。
 namespace design {
   classify Actor of never { @prd.actor.human User; }
 }

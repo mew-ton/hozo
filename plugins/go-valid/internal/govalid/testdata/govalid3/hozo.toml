@@ -1,4 +1,4 @@
-# plugins/go-valid の単体テストの入力（docs/testing.md「単体テスト」）: GOVALID-3（Validate を持つ別の名前空間の型をフィールドに
+# plugins/go-valid の単体テストの入力（docs/testing.md「単体テスト」）: GOVALID_REQ7（Validate を持つ別の名前空間の型をフィールドに
 # 持つが、その名前空間の型の置き場の単位が go-valid を並べていない）。
 
 [options.go]

@@ -9,11 +9,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Reads、Requirement.Effects、Requirement.Conditions、Requirement.StateTypes: read と効果に付けた db の語彙の
+// このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ5（read の中身）、Requirement.GOSQL_REQ6（効果の中身）、Requirement.GOSQL_REQ7（列と引数の型）、Requirement.GOSQL_REQ4（状態ごとの型）: read と効果に付けた db の語彙の
 // デコレータの言うことと、それを、どの型のメソッドにするか。read と効果は op ではないので、中身は、宣言の全体（on の状態、引数の
 // 名前と型、結果の型）から作る。デコレータが言うのは、宣言が言っていないことだけ（plugins/language/docs/requirements.md「出力を推論しない」）。
 // デコレータと宣言の読み解きと、その食い違いの検査（DB-*）は、語彙の読み解き（plugins/db/dbvocab。plugins/db/docs/plugin-db.md「read」「効果」）。
-// ここは、その結果を、このトランスパイラの表と列に結ぶ。しまい方に依る検査は GOSQL-27、このトランスパイラが出せないものは GOSQL-33。
+// ここは、その結果を、このトランスパイラの表と列に結ぶ。しまい方に依る検査は GOSQL_REQ18、このトランスパイラが出せないものは GOSQL_REQ20。
 
 // condition は、条件一つ: 列 column が、引数 param（read か、@db.delete の効果の引数）か、リテラル literal（@db.where）と同じ。
 type condition struct {
@@ -61,7 +61,7 @@ func conditions(t *table, conds []dbvocab.Condition) []condition {
 }
 
 // collectReads は、N の read のうち、@db.find か @db.list を付けたもの（語彙の読み解きの Reads）を、このトランスパイラの表と列に
-// 結ぶ（e.reads）。宣言順に、GOSQL-27 を確かめる: @db.latest の列のしまい方が、新しい順に並べられるものでない（位置は read）。
+// 結ぶ（e.reads）。宣言順に、GOSQL_REQ18 を確かめる: @db.latest の列のしまい方が、新しい順に並べられるものでない（位置は read）。
 // 付けていない read には、何も出さない（warning も出さない）。
 func (e *emitter) collectReads() {
 	for _, d := range e.ns.Decls {
@@ -87,7 +87,7 @@ func (e *emitter) collectReads() {
 	}
 }
 
-// goLiteral は、@db.where のリテラル lit の Go での書き方（plugins/go/spec/go.hozo の Requirement.Wiring の「値」の表の literal の行と同じ）。@db.float の列に
+// goLiteral は、@db.where のリテラル lit の Go での書き方（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の表の literal の行と同じ）。@db.float の列に
 // 渡した整数のリテラルは、小数のリテラルで書く（`1.0`）。
 func goLiteral(lit ir.Literal, c *column) string {
 	float := func(v float64) string {
@@ -114,7 +114,7 @@ func goLiteral(lit ir.Literal, c *column) string {
 }
 
 // collectEffects は、N の効果のうち、効果のデコレータ（@db.insert / @db.update / @db.delete）を付けたもの（語彙の読み解きの Effects）を、
-// このトランスパイラの表と列に結ぶ（e.effects。配線が呼んでいない効果も、同じ）。宣言順に、GOSQL-33 を確かめる: 効果の throws に、
+// このトランスパイラの表と列に結ぶ（e.effects。配線が呼んでいない効果も、同じ）。宣言順に、GOSQL_REQ20 を確かめる: 効果の throws に、
 // @db.conflict が名指ししていない例外がある（このトランスパイラは、それを投げるコードを出せない。位置は効果）。
 func (e *emitter) collectEffects() {
 	for _, d := range e.ns.Decls {
@@ -140,7 +140,7 @@ func (e *emitter) collectEffects() {
 }
 
 // unit は、出す型一つ（<状態>Table）: 表の状態の単位（基底の <状態>State）のメソッドのうち、形で決まるもの（IsEmpty、Get、単位に
-// あれば Post）と、db の語彙のデコレータを付けた read と効果を、メソッドに持つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.StateTypes）。
+// あれば Post）と、db の語彙のデコレータを付けた read と効果を、メソッドに持つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ4（状態ごとの型））。
 type unit struct {
 	goName string // 型の名前
 	fqn    string // 状態の FQN

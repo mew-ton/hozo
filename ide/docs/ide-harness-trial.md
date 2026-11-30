@@ -2,15 +2,15 @@
 
 ## この文書が決めること
 
-何も決めない。ハーネスのプレビューについて決めたこと（決定 IDE_D25〜IDE_D32。中身は `ide-screens.md`「仕様の図」「ハーネスのプレビュー」）を、サンプル `order-app`（`tests/samples/order-app/`。`main` の `618740b`）に当てて、数えた記録。
+何も決めない。ハーネスのプレビューについて決めたこと（決定 IDE_ADR25〜IDE_ADR32。中身は `ide-screens.md`「仕様の図」「ハーネスのプレビュー」）を、サンプル `order-app`（`tests/samples/order-app/`。`main` の `618740b`）に当てて、数えた記録。
 
 - 見本（`tools.md`「IDE の設計の段階」の段 4）ではない: 図は、描いていない。
-- 当てるために、文書が決めていない点を、仮に決めた（「当て方」）。**仮の決めは、案**で、利用者が確かめていない（決定 IDE_D90）。
+- 当てるために、文書が決めていない点を、仮に決めた（「当て方」）。**仮の決めは、案**で、利用者が確かめていない（決定 IDE_ADR90）。
 - 分かったことから出た、決める点は、`docs/open.md`「次の段」「Hozo の側の改善する点」に置いた。
 
 ## 当て方
 
-この節の細部は、決定 IDE_D90 が決めた。
+この節の細部は、決定 IDE_ADR90 が決めた。
 
 ### 節と線
 
@@ -31,7 +31,7 @@
 | 配線の op | 作られる | 中身は、仕様の配線 |
 | 葉の op（外の仕組みの名前空間のもの、`clock.now`） | 約束なし | 中身は、こちらが作らない |
 | 葉の op（そのほか） | 形だけ | 仕様が言うのは、型と、返す例外だけ |
-| `@db.insert`、`@db.delete` の付いた効果。`@db.find`、`@db.list`、`@db.where` の付いた read | 作られる | 中身は、プラグインが作る（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Reads`、`Requirement.Effects`） |
+| `@db.insert`、`@db.delete` の付いた効果。`@db.find`、`@db.list`、`@db.where` の付いた read | 作られる | 中身は、プラグインが作る（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ5`、`Requirement.GOSQL_REQ6`） |
 | 行の遷移が、後のケースを言う効果。状態の分類の遷移を言う効果。`as` のない `put` で、その表に行の分類があるもの | 確かめられる | テストで確かめる、と決めてある（`main/docs/check.md`「検査器が確かめないこと」） |
 | 行の遷移が、後のケースを言わない効果 | 約束なし | — |
 | そのほかの効果と read | 形だけ | 仕様が言うのは、宛先と型だけ |

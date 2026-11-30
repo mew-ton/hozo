@@ -1,13 +1,13 @@
 // 入力 constraints の出力を動かす（plugins/go-valid の要求のテスト（requirements_test.go の behave）が、基底 go の出力と go-valid の出力を書いたモジュールの
 // ルートに置いて走らせる）。確かめること（plugins/go-valid/spec/go-valid.hozo）:
 //
-//   - plugins/go-valid/spec/go-valid.hozo の Requirement.Conditions の表の各行の条件（min / max / length / pattern / format）と、違反の Constraint（デコレータの名前）。
+//   - plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ5 の表の各行の条件（min / max / length / pattern / format）と、違反の Constraint（デコレータの名前）。
 //   - 違反がなければ nil、あれば *runtime.ValidationError。違反は、確かめた順にすべて集める（最初の一つで止めない）。
-//   - plugins/go-valid/spec/go-valid.hozo の Requirement.Scalars: 元の scalar の Validate が先、次に自分の制約。Path は ""。
-//   - plugins/go-valid/spec/go-valid.hozo の Requirement.Models: フィールドの順に、型の Validate（1）、フィールドの制約（2）。Path はフィールド名を . でつないだもの。
+//   - plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ3: 元の scalar の Validate が先、次に自分の制約。Path は ""。
+//   - plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ4: フィールドの順に、型の Validate（1）、フィールドの制約（2）。Path はフィールド名を . でつないだもの。
 //   - 省略可能（nil は確かめない）、array（Path に添字）、record（キーの辞書順。Path にキー）。
 //   - Validate を持たない型には、メソッドがない。入口のパッケージの別名からも、そのまま呼べる。
-//   - plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate: その場で書いた model（union のアーム）は、普通の model。union と exception は Validate を持たない
+//   - plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1: その場で書いた model（union のアーム）は、普通の model。union と exception は Validate を持たない
 //     （例外の引数の型が Validate を持つ型でも）。
 package behavior
 
@@ -130,7 +130,7 @@ func TestModel(t *testing.T) {
 	// 継承した model は、受け継いだ制約と、足したフィールドの制約を確かめる
 	expect(t, app.PublicItem{Sku: "AB-1", Name: "pen", Color: "#00ff00", Image: "https://example.com/", Code: "abc",
 		Seller: "s@example.com", From: pkgtype.Address{City: "Tokyo"}, Stock: 0}, "stock: min")
-	// 制約に合う値と、零値（初めの値を入れる関数はない。plugins/go/spec/go.hozo の Requirement.Types のplugins/go-valid/spec/go-valid.hozo の Requirement.Models）
+	// 制約に合う値と、零値（初めの値を入れる関数はない。plugins/go/spec/go.hozo の Requirement.GO_REQ4 のplugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ4）
 	expect(t, app.Paging{Page: 1, Size: 20, Sort: "id", Link: "https://example.com/"})
 	expect(t, app.Paging{}, "page: min", "size: min", "sort: length", "link: format")
 	expect(t, app.Drawing{Layer: 0}, "layer: min")
@@ -171,7 +171,7 @@ func TestArray(t *testing.T) {
 		"children[1].leaf.weight: min", "children[1].leaf.parent.leaf.weight: min")
 }
 
-// TestRecord は、インデックスの model を型に持つフィールド（plugins/go-valid/spec/go-valid.hozo の Requirement.Models の表）。
+// TestRecord は、インデックスの model を型に持つフィールド（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ4 の表）。
 func TestRecord(t *testing.T) {
 	expect(t, app.Maps{})
 	item := validItem()

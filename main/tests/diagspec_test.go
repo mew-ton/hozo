@@ -19,7 +19,7 @@ const diagnosticsNamespace = "hozo.diagnostics"
 type specDiagnostic struct {
 	// id は診断の ID（ケースの名前の _ を - に戻したもの。main/spec/diagnostics.hozo の「穴 30」）。
 	id string
-	// class は分類の名前（Rule、Hozoc、GoHttp など）。
+	// class は分類の名前（Rule、Hozoc、Http など）。
 	class string
 	// sev は重さ: "error" / "warning" / "—"（診断を出さない）。欠番なら空。
 	sev string
@@ -112,7 +112,7 @@ func severityArg(app ir.Application) string {
 }
 
 // TestDocsHaveNoDiagnosticTables は、文書（docs/）が、診断の条件と重さの表を持たないこと: 持ち主は、仕様のケース
-// （決定 MAIN_D291）で、文書に表を足せば、持ち主が二つになる。
+// （決定 MAIN_ADR291）で、文書に表を足せば、持ち主が二つになる。
 func TestDocsHaveNoDiagnosticTables(t *testing.T) {
 	_, noSeverity, withSeverity := docTables(t)
 	for _, at := range append(withSeverity, noSeverity...) {

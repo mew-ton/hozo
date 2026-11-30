@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは http.go のテキスト（plugins/go-http/spec/go-http.hozo の Requirement.Output、Requirement.Output の「入力の読み方」、Requirement.Output の「補助」）。検査（emit.go、inputs.go）を通った入力だけを
+// このファイルは http.go のテキスト（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）、Requirement.GOHTTP_REQ2（出力）の「入力の読み方」、Requirement.GOHTTP_REQ2（出力）の「補助」）。検査（emit.go、inputs.go）を通った入力だけを
 // 描く。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/server/http.go。
 //
 // 経路ごと、フィールドごとに出す行は、デコレータの引数（と、フィールドの名前）だけから作る: ここでは、フィールドの型も、戻り値の型も、
@@ -19,7 +19,7 @@ import (
 // メソッドの形（引数と戻り値を持つか）だけ（「出力」のハンドラの中の 4）。
 
 // runtimePath は、生成したコードが import する runtime パッケージ（*runtime.ValidationError、runtime.Exception。
-// plugins/go-valid/spec/go-valid.hozo の Requirement.Violations、パッケージ runtime の説明（plugins/go/runtime/doc.go））。
+// plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6、パッケージ runtime の説明（plugins/go/runtime/doc.go））。
 const runtimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // file は、描いている途中の http.go。
@@ -33,7 +33,7 @@ type file struct {
 }
 
 // local は、関数の中の局所の名前。このファイルが import するパッケージの名前と当たれば、当たらなくなるまで末尾に _ を足す
-// （plugins/go-http/spec/go-http.hozo の Requirement.Output。plugins/go/spec/go.hozo の Requirement.Names の「局所の名前」と同じ扱い）。
+// （plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）。plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「局所の名前」と同じ扱い）。
 func (f *file) local(name string) string {
 	for f.reserved[name] {
 		name += "_"
@@ -54,7 +54,7 @@ func (f *file) use(path string) string {
 func (f *file) http() string { return f.use("net/http") }
 
 // render は http.go の全体を作り、go/format で整形する。import の名前を文書の決まりの順で決めるために、二度描く
-// （plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の「import の名前」。基底と同じ手順）。
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」。基底と同じ手順）。
 func (g *generator) render(routes []route) (string, error) {
 	first := &file{g: g, im: golang.NewImports(g.view, g.layout, false)}
 	first.draw(routes)
@@ -100,17 +100,17 @@ func pattern(r *route) string {
 	return p
 }
 
-// locals は、NewHandler とハンドラの中の局所の名前（plugins/go-http/spec/go-http.hozo の Requirement.Output）。
+// locals は、NewHandler とハンドラの中の局所の名前（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））。
 type locals struct {
 	ops, opts, o, mux, w, r, in, req, out, err string
 }
 
-// handler は NewHandler（plugins/go-http/spec/go-http.hozo の Requirement.Output）: コメント（経路の一覧）と、経路ごとの mux.HandleFunc。
+// handler は NewHandler（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））: コメント（経路の一覧）と、経路ごとの mux.HandleFunc。
 func (f *file) handler(routes []route) string {
 	l := locals{ops: f.local("ops"), opts: f.local("opts"), o: f.local("o"), mux: f.local("mux"), w: f.local("w"), r: f.local("r"),
 		in: f.local("in"), req: f.local("req"), out: f.local("out"), err: f.local("err")}
 	var b strings.Builder
-	// 設定（plugins/go-http/spec/go-http.hozo の Requirement.Output）: HandlerOption と WithInternalError。中身は、出力によらない（net/http の名前だけ）
+	// 設定（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））: HandlerOption と WithInternalError。中身は、出力によらない（net/http の名前だけ）
 	fmt.Fprintf(&b, "// %s は、%s の設定。\ntype %s func(*httpOptions)\n\n", optionName, handlerName, optionName)
 	fmt.Fprintf(&b, "// %s は、ハンドラが 500（{\"error\":\"internal\"}）を返す前に、f を、その要求と、op が返したエラーで呼ぶ。\n", internalName)
 	b.WriteString("// 応答は変えない（エラーの中身は、応答に出さない）。記録や通知は、f が決める。\n")
@@ -141,7 +141,7 @@ func (f *file) handler(routes []route) string {
 	return b.String()
 }
 
-// route は、経路一つのハンドラの中（plugins/go-http/spec/go-http.hozo の Requirement.Output の 1〜5）。1、2、3、5 の行は、入力の model の宣言と、フィールドの
+// route は、経路一つのハンドラの中（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の 1〜5）。1、2、3、5 の行は、入力の model の宣言と、フィールドの
 // 型と、戻り値の型によらず、同じ形。4 だけが、呼ぶ相手の、基底のメソッドの形（引数と戻り値を持つか）を写した二つの形を持つ。
 func (f *file) route(r *route, l *locals) string {
 	var b strings.Builder
@@ -183,7 +183,7 @@ func (f *file) route(r *route, l *locals) string {
 	return b.String()
 }
 
-// read は、入力のフィールド一つを読む一行（plugins/go-http/spec/go-http.hozo の Requirement.Output の「入力の読み方」の二つの表）。デコレータと、その引数（か、
+// read は、入力のフィールド一つを読む一行（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「入力の読み方」の二つの表）。デコレータと、その引数（か、
 // フィールドの名前）だけで決まる: メソッドはデコレータの名前、項目の形は最初の引数に項目の名前、@http.required と @http.default は
 // 最後の引数。フィールドの型で変わるものは、何も足さない。
 func (f *file) read(x *input, l *locals) string {
@@ -202,7 +202,7 @@ func (f *file) read(x *input, l *locals) string {
 	return fmt.Sprintf("%s.%s(%s)\n", l.req, method, strings.Join(args, ", "))
 }
 
-// literal は、@http.default のリテラルの、Go での書き方（plugins/go/spec/go.hozo の Requirement.Wiring の「値」の表の literal の行。基底と同じ）。
+// literal は、@http.default のリテラルの、Go での書き方（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の表の literal の行。基底と同じ）。
 // Duration は time.Duration(<ナノ秒>)。フィールドの型への変換は書かない（補助が、実行時に、読む先の型に変える）。
 func (f *file) literal(lit ir.Literal) string {
 	if _, ok := lit.(ir.DurationLiteral); ok {
@@ -211,7 +211,7 @@ func (f *file) literal(lit ir.Literal) string {
 	return literalBody(lit)
 }
 
-// helpers は、NewHandler の後ろの補助（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」）: 使うものだけを、決まった順で出す。どれを使うかは、経路の
+// helpers は、NewHandler の後ろの補助（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」）: 使うものだけを、決まった順で出す。どれを使うかは、経路の
 // 入力のデコレータと、単位のオプションだけで決まる。
 func (f *file) helpers(routes []route) string {
 	// ハンドラが呼ぶ httpRequest のメソッド
@@ -282,7 +282,7 @@ func (f *file) helpers(routes []route) string {
 	return strings.TrimSuffix(b.String(), "\n")
 }
 
-// writeError は補助 httpWriteError（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」）: @http.status を持つ例外を、最初に現れた順に、例外ごとに一行
+// writeError は補助 httpWriteError（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」）: @http.status を持つ例外を、最初に現れた順に、例外ごとに一行
 // `case httpThrown[<例外の型>](w, err, <code>):`。引数を持つ例外も、持たない例外も、同じ形で、引数の数と型は、行を変えない
 // （例外の値をどう応答にするかは、補助 httpThrown が、実行時に見る）。
 // 一つもなければ、switch を書かず、いつも 500（補助 httpInternal）。引数の名前（w、r、err、o）は、例外の名前空間のパッケージの名前と

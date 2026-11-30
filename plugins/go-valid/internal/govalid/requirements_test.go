@@ -24,28 +24,36 @@ type requirements struct{}
 
 // ---- go-valid 自身の要求（hozo.govalid.Requirement）
 
-func (requirements) HasValidate(t *testing.T) {
+func (requirements) GOVALID_REQ1(t *testing.T) {
 	t.Run("targets", targets)
 	behave(t, "constraints", "TestNoValidate", "TestUnionArms")
 }
 
-func (requirements) Output(t *testing.T) {
-	golden(t, "Output")
+func (requirements) GOVALID_REQ2(t *testing.T) {
+	golden(t, "GOVALID_REQ2")
 	t.Run("placement", placement)
 	t.Run("none", none)
 	behave(t, "constraints", "TestEntryAlias")
 }
 
-func (requirements) Scalars(t *testing.T) { behave(t, "constraints", "TestScalarBase") }
+func (requirements) GOVALID_REQ3(t *testing.T) { behave(t, "constraints", "TestScalarBase") }
 
-func (requirements) Models(t *testing.T) {
+func (requirements) GOVALID_REQ4(t *testing.T) {
 	t.Run("arrayCountAndUnionText", arrayCountAndUnionText)
 	behave(t, "constraints", "TestOptional", "TestArray", "TestRecord")
 }
 
-func (requirements) Conditions(t *testing.T) { golden(t, "Conditions") }
+func (requirements) GOVALID_REQ5(t *testing.T) { golden(t, "GOVALID_REQ5") }
 
-func (requirements) Violations(t *testing.T) { behave(t, "constraints", "TestModel") }
+func (requirements) GOVALID_REQ6(t *testing.T) { behave(t, "constraints", "TestModel") }
+
+// ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）
+
+func (requirements) GOVALID_REQ7(t *testing.T)  { rejects(t, "govalid3", codeValidHome) }
+func (requirements) GOVALID_REQ8(t *testing.T)  { rejects(t, "govalid4", codeValidUnion) }
+func (requirements) GOVALID_REQ9(t *testing.T)  { rejects(t, "govalid5", codeValidCustom) }
+func (requirements) GOVALID_REQ10(t *testing.T) { rejects(t, "govalid6", codeValidField) }
+func (requirements) GOVALID_REQ11(t *testing.T) { rejects(t, "govalid7", codeValidOption) }
 
 // ---- 語彙 valid の、言語に依らない約束（valid.contracts.Constraint）
 
@@ -89,7 +97,7 @@ func TestEveryBehaviorIsRequired(t *testing.T) {
 // TestEveryFixtureIsRequired は、入力（goldenFixtures）の req と also が、どれも、要求のケースであること: ケースでない名前の入力は、
 // どの要求からも走らない。
 func TestEveryFixtureIsRequired(t *testing.T) {
-	cases := map[string]bool{"HasValidate": true, "Output": true, "Scalars": true, "Models": true, "Conditions": true, "Violations": true}
+	cases := map[string]bool{"GOVALID_REQ1": true, "GOVALID_REQ2": true, "GOVALID_REQ3": true, "GOVALID_REQ4": true, "GOVALID_REQ5": true, "GOVALID_REQ6": true}
 	for _, fx := range goldenFixtures {
 		for _, req := range append([]string{fx.req}, fx.also...) {
 			if !cases[req] {

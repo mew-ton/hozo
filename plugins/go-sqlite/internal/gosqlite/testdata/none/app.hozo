@@ -1,4 +1,4 @@
-// plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Output: @db.table の付いた状態が一つもなければ、ファイルを出さず warning を一つ。
+// plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ1（出力するファイル）: @db.table の付いた状態が一つもなければ、ファイルを出さず warning を一つ。
 // db の語彙のデコレータを付けていない read と効果には、何も出さない（warning も、この一つだけ）。
 
 namespace app {

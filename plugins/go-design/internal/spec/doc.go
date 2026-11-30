@@ -3,8 +3,8 @@
 // Package godesign は go-design が、出した口（テストのパッケージの design.go）について、満たし続けること。
 //
 // go-design は、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）のうち、prd.business.flow、prd.usecase.of、prd.ref を読んで、テストを
-// 受け取る口を出す: フローごとの E2E テストを受け取る口（Requirement.FlowPort）と、要求ごとの、テストの入れ物を受け取る口
-// （Requirement.RequirementPort）。言語によらない決まり（何を担保するか、誰が何を書くか）の持ち主は ide/docs/ide-chain.md「テストの規約」の
+// 受け取る口を出す: フローごとの E2E テストを受け取る口（Requirement.GODESIGN_REQ3（E2E テストの口））と、要求ごとの、テストの入れ物を受け取る口
+// （Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。言語によらない決まり（何を担保するか、誰が何を書くか）の持ち主は ide/docs/ide-chain.md「テストの規約」の
 // 「E2E テスト」「要求のテスト」で、ここは、その Go の形。期待する出力の実物は、サンプル tests/samples/shop-server/ の
 // gen/flows/flowstest/design.go。
 //

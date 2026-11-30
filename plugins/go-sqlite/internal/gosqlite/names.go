@@ -2,8 +2,8 @@ package gosqlite
 
 import "github.com/mew-ton/hozo/plugins/go/golang"
 
-// このファイルは GOSQL-4（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）: このトランスパイラの公開の名前（Schema、CreateTables、Querier、Conn、
-// <状態>Table、New<状態>Table、出すなら DbSeams、NewDbSeams）が、N の定義のパッケージの名前（plugins/go/spec/go.hozo の Requirement.Names）と、
+// このファイルは plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ14: このトランスパイラの公開の名前（Schema、CreateTables、Querier、Conn、
+// <状態>Table、New<状態>Table、出すなら DbSeams、NewDbSeams）が、N の定義のパッケージの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ3）と、
 // または互いに当たる。db.go は入口のパッケージに置くが、入口は定義のすべての名前を再公開するので、当たる相手は定義のパッケージの名前。
 
 // owned は、パッケージの名前一つと、それを生んだもの。
@@ -13,7 +13,7 @@ type owned struct {
 	ours bool   // このトランスパイラの名前か（そうでなければ、基底の名前）
 }
 
-// baseNames は、基底 go が N の定義のパッケージに出す公開の名前（plugins/go/spec/go.hozo の Requirement.Names の「名前が当たれば GO-2」が並べるもの。
+// baseNames は、基底 go が N の定義のパッケージに出す公開の名前（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「名前が当たれば GO_REQ16」が並べるもの。
 // 一覧は、基底と共有する golang.PublicNames）。同じ名前が二つあれば、先のもの。
 func (e *emitter) baseNames() map[string]owned {
 	names := map[string]owned{}
@@ -25,7 +25,7 @@ func (e *emitter) baseNames() map[string]owned {
 	return names
 }
 
-// checkNames は GOSQL-4。位置は、当たった宣言: 基底の名前を生んだ宣言。このトランスパイラの名前どうしなら、後ろの宣言
+// checkNames は GOSQL_REQ14。位置は、当たった宣言: 基底の名前を生んだ宣言。このトランスパイラの名前どうしなら、後ろの宣言
 // （型を出させた状態。DbSeams と NewDbSeams は、それを出させた最初の op）。
 func (e *emitter) checkNames() {
 	if len(e.units) == 0 {

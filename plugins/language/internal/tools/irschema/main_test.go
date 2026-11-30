@@ -274,7 +274,7 @@ func TestNegative(t *testing.T) {
 		{"plugin error other code", "PluginError", `{"error":{"code":"crash","message":"m"}}`, false},
 		{"plugin error no message", "PluginError", `{"error":{"code":"protocol"}}`, false},
 		{"emit response", "TranspilerResult", `{"files":[{"path":"a/b.go","content":"x"}],"warnings":[{"at":"a.b","message":"m"}]}`, true},
-		{"emit response with errors", "TranspilerResult", `{"files":[],"warnings":[],"errors":[{"code":"CLI-1","at":"a.b","message":"m"}]}`, true},
+		{"emit response with errors", "TranspilerResult", `{"files":[],"warnings":[],"errors":[{"code":"GOCLI_REQ6","at":"a.b","message":"m"}]}`, true},
 		{"emit response missing warnings", "TranspilerResult", `{"files":[]}`, false},
 		// emit の要求と応答は、出力ごと、トランスパイラごとの並び（plugins/language/docs/plugin-protocol.md「emit」）
 		{"emit batch response", "EmitResponse", `{"outputs":[{"results":[{"files":[],"warnings":[]},{"files":[],"warnings":[],"errors":[{"code":"X-1","at":"a.b","message":"m"}]}]},{"results":[]}]}`, true},
@@ -283,11 +283,11 @@ func TestNegative(t *testing.T) {
 		{"emit batch response no results", "EmitResponse", `{"outputs":[{}]}`, false},
 		{"emit batch response bad result", "EmitResponse", `{"outputs":[{"results":[{"files":[]}]}]}`, false},
 		{"emit output no view", "EmitOutput", `{"transpilers":["go"]}`, false},
-		{"emit batch wrong protocol", "EmitRequest", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.30","namespaces":{},"program":{"version":"0.30","namespaces":[],"binds":[]}},"outputs":[]}`, false},
-		{"emit batch", "EmitRequest", `{"protocol":"0.30","direction":"emit","spec":{"version":"0.30","namespaces":{},"program":{"version":"0.30","namespaces":[],"binds":[]}},"outputs":[]}`, true},
-		{"emit batch wrong direction", "EmitRequest", `{"protocol":"0.30","direction":"check","spec":{"version":"0.30","namespaces":{},"program":{"version":"0.30","namespaces":[],"binds":[]}},"outputs":[]}`, false},
-		{"import request", "ImportRequest", `{"protocol":"0.30","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
-		{"import request wrong direction", "ImportRequest", `{"protocol":"0.30","direction":"emit","format":"openapi","files":[]}`, false},
+		{"emit batch wrong protocol", "EmitRequest", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.31","namespaces":{},"program":{"version":"0.31","namespaces":[],"binds":[]}},"outputs":[]}`, false},
+		{"emit batch", "EmitRequest", `{"protocol":"0.31","direction":"emit","spec":{"version":"0.31","namespaces":{},"program":{"version":"0.31","namespaces":[],"binds":[]}},"outputs":[]}`, true},
+		{"emit batch wrong direction", "EmitRequest", `{"protocol":"0.31","direction":"check","spec":{"version":"0.31","namespaces":{},"program":{"version":"0.31","namespaces":[],"binds":[]}},"outputs":[]}`, false},
+		{"import request", "ImportRequest", `{"protocol":"0.31","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
+		{"import request wrong direction", "ImportRequest", `{"protocol":"0.31","direction":"emit","format":"openapi","files":[]}`, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -334,7 +334,7 @@ func TestNegativeMutations(t *testing.T) {
 		{"program with other version", func() any { p := program(); p["version"] = "0.1"; return p }},
 		{"program with extra key", func() any { p := program(); p["extra"] = 1; return p }},
 		{"program binds null", func() any { p := program(); p["binds"] = nil; return p }},
-		// null は出さない（plugins/language/docs/ir.md「JSON」、決定 LANG_D80）: void の returns と、葉の body は、キーごと省く
+		// null は出さない（plugins/language/docs/ir.md「JSON」、決定 LANG_ADR80）: void の returns と、葉の body は、キーごと省く
 		{"op returns null", func() any { p := program(); firstDecl(p, "op")["returns"] = nil; return p }},
 		{"op body null", func() any { p := program(); firstDecl(p, "op")["body"] = nil; return p }},
 		{"op body as string", func() any { p := program(); firstDecl(p, "op")["body"] = "leaf"; return p }},
@@ -365,7 +365,7 @@ func TestNegativeMutations(t *testing.T) {
 		{"state bad shape", func() any { p := program(); firstDecl(p, "state")["shape"] = "map"; return p }},
 		{"decorator bad target", func() any {
 			p := program()
-			firstDecl(p, "decorator")["targets"] = []any{"op", "namespace"} // namespace には、付けられない（union は、付ける先: 決定 MAIN_D165）
+			firstDecl(p, "decorator")["targets"] = []any{"op", "namespace"} // namespace には、付けられない（union は、付ける先: 決定 MAIN_ADR165）
 			return p
 		}},
 		{"view without ops", func() any { w := view(); delete(w, "ops"); return w }},

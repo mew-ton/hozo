@@ -1,4 +1,4 @@
-// GOHTTP-16: 位置は op。
+// GOHTTP_REQ13: 位置は op。
 namespace app {
   model Item { name: string; }
   model ItemsByName { [name: string]: Item; }

@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort のテスト: テストのパッケージの http.go の中身（必要なケース、
+// このファイルは plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）のテスト: テストのパッケージの http.go の中身（必要なケース、
 // 要求の組み立て、補助）と、生成した口を、一時のモジュールで動かしたときの振る舞い。ゴールデンとの比較と、コンパイルできることは、
 // TestGolden（入口のパッケージの http.go と、同じ入力）。
 
@@ -440,7 +440,7 @@ func httpMadeCases(t *testing.T) {
 	}
 }
 
-// blockedComposition は「置き場と名前」: N の出力の、テストの中の組み立てを、作れない（呼ぶ先の名前空間を、同じ基底の単位が、二つ
+// blockedComposition は「置き場と名前」と、Requirement.GOHTTP_REQ17: N の出力の、テストの中の組み立てを、作れない（呼ぶ先の名前空間を、同じ基底の単位が、二つ
 // 出力する）とき、ハンドラは出すが、テストのパッケージの http.go と、対応表は、出さず、warning を一つ返す。
 func blockedComposition(t *testing.T) {
 	root := newRoot(t)
@@ -461,10 +461,10 @@ func blockedComposition(t *testing.T) {
 		t.Errorf("files = %s, want gen/app/http.go だけ（口と、対応表は、出さない）", paths)
 	}
 	const want = "名前空間 app の、テストの中の組み立てを作れないので、インテグレーションテストの口（apptest/http.go）を出さない: 名前空間 other を出力する、基底 go の単位が、二つ以上ある"
-	if ir.Val(warnings[0].At) != "app" || warnings[0].Message != want {
-		t.Errorf("warning = %+v, want At が app、文面が %q", warnings[0], want)
+	if ir.Val(warnings[0].Code) != codeHTTPTestKit || ir.Val(warnings[0].At) != "app" || warnings[0].Message != want {
+		t.Errorf("warning = %+v, want コードが %s、At が app、文面が %q", warnings[0], codeHTTPTestKit, want)
 	}
-	// 応答でも、warning（コードは、hozoc が PLUGIN を付ける: plugins/go-http/docs/plugin-go-http.md「診断」）で、errors は、ない
+	// 応答でも、warning（コードは GOHTTP_REQ17: plugins/go-http/docs/plugin-go-http.md「診断」）で、errors は、ない
 	resp, err := Handler{}.Emit(request(app, TranspilerName))
 	if err != nil {
 		t.Fatal(err)
@@ -611,13 +611,13 @@ func incompleteHTTPCasesDoNotCompile(t *testing.T) {
 	}
 }
 
-// httpCaseDir は GOHTTP-21 の条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO-4 を返すので、重ねて返さない。
-// 置き場が要るので、module がないときも、返さない（基底が GO-8 を返す）。
+// httpCaseDir は GOHTTP_REQ15 の条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO_REQ18 を返すので、重ねて返さない。
+// 置き場が要るので、module がないときも、返さない（基底が GO_REQ22 を返す）。
 func httpCaseDir(t *testing.T) {
 	views := loadViews(t, "gohttp21")
 	_, diags, _ := emitViews(t, newRoot(t), views)
 	if len(diags) != 1 || diags[0].Code != codeHTTPTestDir || ir.Val(diags[0].At) != "n.first" {
-		t.Errorf("診断 = %+v, want n.first の GOHTTP-21 が一つ（m は、基底が GO-4 を返す）", diags)
+		t.Errorf("診断 = %+v, want n.first の GOHTTP_REQ15 が一つ（m は、基底が GO_REQ18 を返す）", diags)
 	}
 	if _, diags, _ = emitViews(t, "", noModule(views)); len(diags) != 0 {
 		t.Errorf("module がないとき: 診断 = %+v, want なし", diags)

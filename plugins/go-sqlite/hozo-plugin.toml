@@ -1,9 +1,9 @@
-# go-sqlite のマニフェスト（決定 LANG_D91、DB_D21。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-sqlite のマニフェスト（決定 LANG_ADR91、DB_ADR21。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-sqlite"
 wasm     = "plugin.wasm"
-protocol = "0.30"
+protocol = "0.31"
 
-# 提供するトランスパイラは一つ。Go の基底 go に相乗りする。語彙は提供しない。オプションはない（[emit.options.go-sqlite] にキーがあれば GOSQL-6）
+# 提供するトランスパイラは一つ。Go の基底 go に相乗りする。語彙は提供しない。オプションはない（[emit.options.go-sqlite] にキーがあれば GOSQL_REQ15）
 [[transpiler]]
 name     = "go-sqlite"
 language = "go"
@@ -11,7 +11,7 @@ language = "go"
 # plugins/db/docs/plugin-db.md「診断」）を通った仕様だけを、受け取る。入っていなければ CFG-25
 requires = ["go", "db"]
 # @db.transaction は継ぎ目（main/docs/config.md「継ぎ目」）: このトランスパイラを並べた単位では、基底が、付いた op を二層で出し、継ぎ目の口
-# （Seams のメソッド）を出す。中身（DbSeams）は、このトランスパイラが出す（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）。
+# （Seams のメソッド）を出す。中身（DbSeams）は、このトランスパイラが出す（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8（トランザクション））。
 # 並べていない単位では、@db.transaction は印で、何も起きない（同「継ぎ目」の「読む者がなければ、何も出ない」）
 seams    = ["db.transaction"]
 # 読むのは、語彙 db の二十のデコレータ: 状態の db.table、フィールドの、しまい方（db.text / db.int / db.float / db.bool /

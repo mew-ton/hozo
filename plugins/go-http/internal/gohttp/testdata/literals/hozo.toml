@@ -1,4 +1,4 @@
-# plugins/go-http の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の「union の読み書き」の、
+# plugins/go-http の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」の「union の読み書き」の、
 # リテラルの型（表 httpConsts、リテラルの型のアーム、印で見分ける union）。
 
 [options.go]

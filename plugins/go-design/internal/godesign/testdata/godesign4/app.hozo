@@ -1,4 +1,4 @@
-// GODESIGN-4: 位置は、@prd.usecase.of の付いた op。
+// GODESIGN_REQ9: 位置は、@prd.usecase.of の付いた op。
 namespace design {
   classify Actor of never { @prd.actor.human User; }
 }

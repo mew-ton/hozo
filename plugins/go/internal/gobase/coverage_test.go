@@ -23,7 +23,7 @@ func coverOutput(index int, dir, module string) ir.NamespaceConfig {
 	return c
 }
 
-// direction "coverage"（plugins/go/spec/go.hozo の Requirement.UnitTestPort の「カバレッジを読む」）: 要求のファイルごとに、<そのディレクトリの import パス>/<ファイル名>
+// direction "coverage"（plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「カバレッジを読む」）: 要求のファイルごとに、<そのディレクトリの import パス>/<ファイル名>
 // の行を探し、回数が 1 以上の区切りの行の範囲を返す。測られていないファイルは、出さない。モジュールの名前は、要求の outputs
 // （ファイルを出した出力の設定）から取る: ファイルは、読まない。
 func coverageLines(t *testing.T) {

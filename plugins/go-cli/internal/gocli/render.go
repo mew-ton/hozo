@@ -12,17 +12,17 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは cli.go のテキスト（plugins/go-cli/spec/go-cli.hozo の Requirement.Output、Requirement.Arguments、Requirement.CommandFunctions、Requirement.Run、Requirement.Usage）。検査（emit.go）を
+// このファイルは cli.go のテキスト（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5）。検査（emit.go）を
 // 通った入力だけを描く。
 //
-// cli.go は自分のパッケージ（cli）なので、非公開の名前に前置きの決まりはない（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。ただし、
+// cli.go は自分のパッケージ（cli）なので、非公開の名前に前置きの決まりはない（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。ただし、
 // import する名前空間のパッケージの名前（小文字と数字だけ）と当たらないように、パッケージの非公開の名前は、どれも大文字を含む形に
 // する: コマンドごとの run<Op> / fail<Op> / usage<Op> と、補助の cli<名前>（コマンドごとの名前と当たらないように、前置きを分ける）。
 //
 // コマンドごと、フィールドごと、例外ごとに出すテキストは、名前と、デコレータの引数と、説明だけから作る（どの型でも同じ形）。型で変わる
 // 振る舞いは、補助（helpers）の中にあり、実行時に決める（plugins/language/docs/requirements.md「出力を推論しない」）。
 
-// runtimePath は、生成したコードが import する runtime パッケージ（*runtime.ValidationError。plugins/go-valid/spec/go-valid.hozo の Requirement.Violations）。
+// runtimePath は、生成したコードが import する runtime パッケージ（*runtime.ValidationError。plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。
 const runtimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // file は、描いている途中の cli.go。
@@ -48,7 +48,7 @@ func (g *generator) newFile() *file {
 }
 
 // local は、関数の中の局所の名前。このファイルが import するパッケージの名前と当たれば、当たらなくなるまで末尾に _ を足す
-// （plugins/go/spec/go.hozo の Requirement.Names の「局所の名前」と同じ扱い）。
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「局所の名前」と同じ扱い）。
 func (f *file) local(name string) string {
 	for f.reserved[name] {
 		name += "_"
@@ -57,7 +57,7 @@ func (f *file) local(name string) string {
 }
 
 // pkg は、標準ライブラリか runtime のパッケージを import に足して、その名前を返す（名前は変わらない。
-// plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」）。
+// plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」）。
 func (f *file) pkg(importPath string) string {
 	f.std[importPath] = true
 	return f.im.Add(importPath, path.Base(importPath))
@@ -84,7 +84,7 @@ func (f *file) decl(fqn string) string {
 }
 
 // render は cli.go の全体を作り、go/format で整形する。import の名前を文書の決まりの順で決めるために、二度描く
-// （plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の「import の名前」）: 一度目で、使う import の集まりを知り、二度目は、標準ライブラリと
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」）: 一度目で、使う import の集まりを知り、二度目は、標準ライブラリと
 // runtime を先に、その後に名前空間のパッケージ（N の入口を含む）を FQN の辞書順に足した名前で描く。
 func (g *generator) render(commands []command) (string, error) {
 	first := g.newFile()
@@ -150,7 +150,7 @@ func (f *file) draw(commands []command) string {
 	return b.String()
 }
 
-// presenter は Presenter、Failure、JSONPresenter（plugins/go-cli/spec/go-cli.hozo の Requirement.Output、Requirement.Run）。
+// presenter は Presenter、Failure、JSONPresenter（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ4）。
 func (f *file) presenter() string {
 	io, json, fmt_ := f.pkg("io"), f.pkg("encoding/json"), f.pkg("fmt")
 	return `// Presenter は結果と例外の表示。既定は JSON（JSONPresenter）。
@@ -218,7 +218,7 @@ func (f *file) signature() signature {
 	return signature{f.local("ctx"), f.local("ops"), f.local("p"), f.local("prog"), f.local("args"), f.local("env"), f.local("stdout"), f.local("stderr")}
 }
 
-// main は Main と、全体の使い方（plugins/go-cli/spec/go-cli.hozo の Requirement.Output、Requirement.Arguments、Requirement.Usage）。
+// main は Main と、全体の使い方（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ5）。
 func (f *file) main(commands []command) string {
 	s := f.signature()
 	context, io, fmt_ := f.pkg("context"), f.pkg("io"), f.pkg("fmt")
@@ -252,7 +252,7 @@ func (f *file) main(commands []command) string {
 	return b.String()
 }
 
-// command は、サブコマンド一つの run<Op>、fail<Op>、usage<Op>（plugins/go-cli/spec/go-cli.hozo の Requirement.CommandFunctions、Requirement.Run）。
+// command は、サブコマンド一つの run<Op>、fail<Op>、usage<Op>（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4）。
 // 中は、フィールドの型と、例外が引数を持つかどうかによらず、同じ形: 出すテキストは、名前と、デコレータの引数と、説明だけから作る。
 func (f *file) command(c *command) string {
 	s := f.signature()
@@ -317,7 +317,7 @@ func (f *file) command(c *command) string {
 	return b.String()
 }
 
-// fail は fail<Op>（plugins/go-cli/spec/go-cli.hozo の Requirement.Run の 3 と 4）: 例外を、Signature.exceptions の順に、例外ごとに一行の同じ形
+// fail は fail<Op>（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ4 の 3 と 4）: 例外を、Signature.exceptions の順に、例外ごとに一行の同じ形
 // （型引数に例外の型を、引数に終了コードを渡す cliThrown）で見分けて Failure を作り、終了コードを決めてから、p.PresentError を呼ぶ。
 // 引数を持つ例外かどうかは、書かない（補助が、実行時に見る）。
 func (f *file) fail(c *command, s signature) string {
@@ -340,7 +340,7 @@ func (f *file) fail(c *command, s signature) string {
 	return b.String()
 }
 
-// usage は usage<Op>（plugins/go-cli/spec/go-cli.hozo の Requirement.Usage）: 使い方に出す説明だけを返す。コマンドの名前と一行の説明と、
+// usage は usage<Op>（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ5）: 使い方に出す説明だけを返す。コマンドの名前と一行の説明と、
 // 入力のフィールドの順に、フィールドの名前と一行の説明。フラグ、位置引数、環境変数の並びは、補助 cliLine が、並べた行から
 // 実行時に作る（値を取らないフラグか、残りの位置引数かは、読む先の型で決まるので、ここには書かない）。
 func (f *file) usage(c *command) string {
@@ -384,10 +384,10 @@ func (l *cliLine) orDefault(dst any, value any) { l.field(dst).fallback = value 
 
 // helpers は、コマンドごとの関数の後ろの補助。cliProgramName、cliUsageError、cliHelp、cliField、cliLine（と read、parse、usage）は
 // いつも、ほかは使うものだけを出す。型で変わる振る舞い（値を取らないフラグか、残りの位置引数か、省略可能か、文字列の読み方、
-// 入力が Validate を持つか、例外が引数を持つか）は、どれもここにあり、実行時に決める（plugins/go-cli/spec/go-cli.hozo の Requirement.CommandFunctions）。
+// 入力が Validate を持つか、例外が引数を持つか）は、どれもここにあり、実行時に決める（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ3）。
 func (f *file) helpers() string {
 	// 補助のテキストは、標準ライブラリと runtime のパッケージを、その名前のまま書く: 最後に描くとき（render の二度目）は、それらを
-	// 先に import に足すので、名前は変わらない（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の「import の名前」）。
+	// 先に import に足すので、名前は変わらない（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の「import の名前」）。
 	for _, p := range []string{"os", "path/filepath", "strings", "fmt", "io", "reflect", "strconv", "sort"} {
 		f.pkg(p)
 	}

@@ -2,7 +2,7 @@
 // （go-http、go-cli）が共有する: 呼ぶ側は、go-valid の出力を見ずに、ここの関数で、どの型が Validate を持つかを求める
 // （plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
-// 規則の持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate で、API の形は plugins/go-valid/docs/packages.md「`plugins/go-valid/govalid`（外へ出す）」。
+// 規則の持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 で、API の形は plugins/go-valid/docs/packages.md「`plugins/go-valid/govalid`（外へ出す）」。
 package govalid
 
 import (
@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// HasValidate は、宣言 typeFQN（scalar か model）が Validate を持つか（plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate）。
+// HasValidate は、宣言 typeFQN（scalar か model）が Validate を持つか（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1）。
 // 仕様だけから決まり、設定によらない。次のどれかに当たるものが持ち、当たるものがなくなるまで繰り返して決める
 // （互いを参照する model があってもよい）:
 //
@@ -24,7 +24,7 @@ import (
 //
 // 継承した model は、展開済みのフィールド（受け継いだデコレータを含む）で判定する。union と exception は持たない（例外の引数の型が
 // Validate を持つ型でも、例外の構造体には出さない）。
-// View が見る側のために合成した model（synthesizedFrom が op の FQN。Go の型にならない。plugins/go/spec/go.hozo の Requirement.Targets）も持たない。
+// View が見る側のために合成した model（synthesizedFrom が op の FQN。Go の型にならない。plugins/go/spec/go.hozo の Requirement.GO_REQ1）も持たない。
 // scalar でも model でもない宣言、Program にない FQN は false。
 func HasValidate(p *ir.Program, typeFQN string) bool {
 	if p == nil {
@@ -126,7 +126,7 @@ func constrained(decorators []ir.Application) bool {
 }
 
 // Through は、フィールドの型を、optional、array と、インデックスの model の値を通して見た型（`T?`、`T[]`、
-// `model Items { [name: string]: T; }` の Items から T。plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の 4）。
+// `model Items { [name: string]: T; }` の Items から T。plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 の 4）。
 // インデックスの model だけを辿って、同じ model に戻ったら（値を持たない循環）、その ref を返す。
 func Through(p *ir.Program, t ir.Type) ir.Type {
 	seen := map[string]bool{}
@@ -168,7 +168,7 @@ const Transpiler = "go-valid"
 // （CFG-22 が通したはずのもの）、0 と false。
 //
 // Validate は、型の定義のパッケージにしか書けないので、別の名前空間の型の Validate を呼ぶコードは、その型の置き場の単位が go-valid を
-// 並べているときにだけコンパイルできる。呼ぶ側（go-valid の GOVALID-3、go-http の GOHTTP-11、go-cli の CLI-9）は、これが true なら
+// 並べているときにだけコンパイルできる。呼ぶ側（go-valid の GOVALID_REQ7、go-http の GOHTTP_REQ12、go-cli の GOCLI_REQ14）は、これが true なら
 // 診断にする。置き場は View だけから求まる（plugins/language/docs/ir.md「その名前空間から見た IR」: View.namespaces の要素のうち、index が
 // config.index と同じもの、なければ base が config.base と同じ最初のもの）。namespace が view.Viewer なら、View.config を見る。
 func Unlisted(view *ir.View, namespace string) (unit int, ok bool) {

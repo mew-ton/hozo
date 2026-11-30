@@ -7,17 +7,17 @@ import (
 
 // Effect は効果の名前（FQN）。生成したコードは効果ごとに
 // `const EffectCreateSession runtime.Effect = "server.createSession"` を出す
-// （plugins/go/spec/go.hozo の Requirement.Types の「effect」）。
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「effect」）。
 type Effect string
 
-// Exception は、生成した例外の型が満たすインターフェース（plugins/go/spec/go.hozo の Requirement.Types の「exception」）。
+// Exception は、生成した例外の型が満たすインターフェース（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」）。
 // HozoException は例外の FQN を返す。
 type Exception interface {
 	error
 	HozoException() string
 }
 
-// Violation は valid.* の制約への違反が一つ（plugins/go-valid/spec/go-valid.hozo の Requirement.Violations）。
+// Violation は valid.* の制約への違反が一つ（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。
 // Path は違反したフィールドへの道（scalar 自身なら ""、model なら "body.email" や "items[2].id"）、
 // Constraint は制約の名前（"min"、"length"、"pattern"、"format"、ユーザーが足した制約の名前）。
 type Violation struct {
@@ -33,7 +33,7 @@ func (v Violation) String() string {
 }
 
 // ValidationError は Validate が返す誤り。Violations は検査した順で、空にはならない
-// （違反がなければ Validate は nil を返す。plugins/go-valid/spec/go-valid.hozo の Requirement.Violations）。
+// （違反がなければ Validate は nil を返す。plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。
 type ValidationError struct {
 	Violations []Violation
 }
@@ -47,7 +47,7 @@ func (e *ValidationError) Error() string {
 	return "validation failed: " + strings.Join(parts, "; ")
 }
 
-// ClassificationError は分類の誤り（plugins/go/spec/go.hozo の Requirement.Wiring の「分類」、Requirement.Wiring の「match」の「分類の誤りの枝」）: 値が、分類が宣言したケースの
+// ClassificationError は分類の誤り（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「分類」、Requirement.GO_REQ8 の「match」の「分類の誤りの枝」）: 値が、分類が宣言したケースの
 // どれにも当たらないか、二つ以上の述語が真になった。判定関数と、型で決まる分類の match が返す。
 // Classify は分類の FQN、Hits は真になったケースの名前（書かれた順）。どのケースにも当たらなければ空、
 // 真が二つ以上ならそのすべて。
@@ -65,7 +65,7 @@ func (e *ClassificationError) Error() string {
 	return fmt.Sprintf("classification %s: %d cases matched (%s)", e.Classify, len(e.Hits), strings.Join(e.Hits, ", "))
 }
 
-// CaseError は、効果の入口の確かめの失敗（plugins/go/spec/go.hozo の Requirement.Ports の「効果の入口の確かめ」）: 絞り込んだ引数が、言ったとおりのケースに
+// CaseError は、効果の入口の確かめの失敗（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）: 絞り込んだ引数が、言ったとおりのケースに
 // ない。仕様の例外ではない（Exception を満たさない）。効果は、起きていない。
 // Effect は効果の FQN、Param は引数の名前、Classify は分類の FQN、Want は、引数の型が言うケース（型に書かれた順）、
 // Got は、判定関数が返したケース。

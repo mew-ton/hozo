@@ -1,4 +1,4 @@
-// GODESIGN-7: 位置は、最初のフローの op。フローがなければ、最初の要求の分類。
+// GODESIGN_REQ12: 位置は、最初のフローの op。フローがなければ、最初の要求の分類。
 namespace design {
   classify Actor of never { @prd.actor.human User; }
   classify Req of never { R1; }
@@ -30,7 +30,7 @@ namespace r.rtest {
 }
 
 namespace m {
-  // 葉の op がある: 基底が GO-4 を返す
+  // 葉の op がある: 基底が GO_REQ18 を返す
   fn helper(): int;
   @prd.business.flow
   export fn run() { act.touch(); }

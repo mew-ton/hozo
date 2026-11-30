@@ -424,7 +424,7 @@ func TestDiagnostics(t *testing.T) {
 	}
 }
 
-// TestNoModule は、基底のオプション module がないとき: 報告するのは基底（GO-8）で、go-ratelimit は、ファイルも診断も返さない。
+// TestNoModule は、基底のオプション module がないとき: 報告するのは基底（GO_REQ22）で、go-ratelimit は、ファイルも診断も返さない。
 func TestNoModule(t *testing.T) {
 	files, diags := emitViews(t, "", noModule(ours(t, loadViews(t, "seams"))))
 	if len(files) != 0 || len(diags) != 0 {
@@ -459,7 +459,7 @@ func TestHandler(t *testing.T) {
 	}
 }
 
-// noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO-8 を返す設定。
+// noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO_REQ22 を返す設定。
 // plugins/go/docs/plugin-go.md「診断」）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {

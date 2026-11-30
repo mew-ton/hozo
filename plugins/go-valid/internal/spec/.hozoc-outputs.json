@@ -1,5 +1,6 @@
 [
   "internal/spec/doc.go",
   "internal/spec/govalidtest/design.go",
-  "internal/spec/govalidtest/hozo-tests.go-design.json"
+  "internal/spec/govalidtest/hozo-tests.go-design.json",
+  "internal/spec/types.go"
 ]

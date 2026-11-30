@@ -71,8 +71,10 @@ type File struct {
 	Content string `json:"content"`
 }
 
-// Warning は warning。at は、FQN か "file:line:col"。省けば、位置なし
+// Warning は warning。code は、プラグインが決めるコード（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前）。
+// 省けば、hozoc が表示するコードは PLUGIN。at は、FQN か "file:line:col"。省けば、位置なし
 type Warning struct {
+	Code    *string `json:"code,omitempty"`
 	At      *string `json:"at,omitempty"`
 	Message string  `json:"message"`
 }
