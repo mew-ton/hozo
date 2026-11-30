@@ -26,7 +26,7 @@ type Ops interface {
 	//    診断として、warnings を warning の診断（コードは、要素の code。なければ PLG_REQ4）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP_REQ11 など）と、
 	//    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る（決定 LANG_ADR55、LANG_ADR57、LANG_ADR61）。返ったファイルは、書かない: 同じ実行の、
 	//    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
-	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG-*、MAN-*）が一つでもあれば
+	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG_REQ*、MAN_REQ*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG_REQ9 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
 	//
 	// 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は main/docs/diagnostics.md。
@@ -230,7 +230,7 @@ type Leaves interface {
 	//    診断として、warnings を warning の診断（コードは、要素の code。なければ PLG_REQ4）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP_REQ11 など）と、
 	//    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る（決定 LANG_ADR55、LANG_ADR57、LANG_ADR61）。返ったファイルは、書かない: 同じ実行の、
 	//    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
-	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG-*、MAN-*）が一つでもあれば
+	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG_REQ*、MAN_REQ*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG_REQ9 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
 	//
 	// 構文エラーのあるファイルも、読めた宣言は、解決と検査に進める。診断の順序は main/docs/diagnostics.md。

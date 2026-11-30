@@ -30,7 +30,7 @@ type Requirements interface {
 	// Project は、要求 hozo.lsp.server.Requirement.Project: プロジェクト。
 	//
 	// - ワークスペースのディレクトリから親へ向かって `hozo.toml` を探す（`--config` があればそれ）。見つかったディレクトリがルート。
-	// - 見つからなければ、ワークスペースのディレクトリをルートにし、設定なしで動く: `sources` は既定、設定に関わる検査（CFG-*）は行わない。各ファイルの先頭（1 行 1 列）に warning LSP_REQ1 を出す（Requirement.Diagnostics）。
+	// - 見つからなければ、ワークスペースのディレクトリをルートにし、設定なしで動く: `sources` は既定、設定に関わる検査（CFG_REQ*）は行わない。各ファイルの先頭（1 行 1 列）に warning LSP_REQ1 を出す（Requirement.Diagnostics）。
 	// - 解析の単位はプロジェクト全体。`main/internal/project.LoadWith`（`main/docs/packages.md`「`main/internal/project`」）を呼び直す。`Overlay` は開いている文書の最新の内容（保存していなくても）で、ディスクより優先する。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH` とホーム。`plugins/language/docs/plugin-protocol.md`「探索」）は、`hozoc lsp` の入力から渡されたもの（`main/spec/cli.hozo` の `LspInput`、`main/internal/app`（パッケージ `app` の説明））。
 	// - `didOpen` / `didChange` / `didClose` / `didSave`、および `hozo.toml` の変更（`workspace/didChangeWatchedFiles` を、どのディレクトリの `hozo.toml` と、拡張子が `.hozo` のファイルにも当たる glob の二つで登録）で解析し直す。`didChange` は最後の変更から 150 ms 待ってまとめる。
 	// - 解析し直すたびに、診断のあるファイル（語彙のファイルと `hozo.toml` を含む）について `publishDiagnostics` を送る。前に診断を送っていて、今回は診断がなくなったファイルには、空の配列を送る。前回と同じ内容なら送らない。一度も診断を送っていないファイルには、空の配列を送らない（診断のないファイルと語彙のファイルの数だけ、最初に空の通知が並ぶのを避ける。クライアントは、通知の来ていないファイルを診断なしとして扱う）。
@@ -54,7 +54,7 @@ type Requirements interface {
 	// `hozoc build --no-emit` と同じ `main/internal/check` の呼び出しなので、同じ入力に同じ診断が出る（`docs/testing.md`「言語サーバーと check の一致」）。設定とマニフェストだけで決まる診断（CFG_REQ2、CFG_REQ19 など。`main/docs/config.md`「診断」）も、プラグインを起動せずに、解析のたびに出る。違いは、二つ。
 	//
 	// - プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4。HTTP_REQ11 など、語彙のプラグインが返す誤りと、GOHTTP_REQ13 など、トランスパイラが返す誤りと、warning）は、解析のたびには出さず、後から足す（Requirement.PluginDiagnostics）。
-	// - 言語サーバーだけが出す診断（LSP-*）の、ID と条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` のケース。
+	// - 言語サーバーだけが出す診断（LSP_REQ*）の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` の、要求のケースと、断り方の例外。
 	//
 	// この節の細部は、決定 MAIN_ADR239 が決めた。
 	// 指している設計: hozo.lsp.publish

@@ -25,21 +25,21 @@ type Position struct {
 	Col  int64 `json:"col"`
 }
 
-// DiagnosticData は指摘の、機械が読む補足（main/spec/diagnostics.hozo の、Data の model）。項目の名前から、値の並びを引く。形を決めた、ほかの持ち主の決定: BROWSER_ADR3
+// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。項目の名前から、値の並びを引く。形を決めた、ほかの持ち主の決定: BROWSER_ADR3
 type DiagnosticData map[string][]string
 
 // Diagnostic は検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md）
 type Diagnostic struct {
 	// error か warning
 	Severity string `json:"severity"`
-	// 規則の ID
+	// エラーコード: 破られた要求のケースの名前（main/docs/diagnostics.md「構造」）
 	Code    string        `json:"code"`
 	Message string        `json:"message"`
 	File    *Path         `json:"file,omitempty"`
 	Start   *Position     `json:"start,omitempty"`
 	End     *Position     `json:"end,omitempty"`
 	Related []RelatedInfo `json:"related"`
-	// 機械が読む補足（main/spec/diagnostics.hozo の、Data の model）。json にだけ出す
+	// 機械が読む補足（DiagnosticData）。json にだけ出す
 	Data DiagnosticData `json:"data,omitempty"`
 }
 
@@ -61,7 +61,7 @@ func (CheckFailed) HozoException() string { return "hozo.compiler.CheckFailed" }
 
 var _ runtime.Exception = CheckFailed{}
 
-// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG-*）
+// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG_REQ*）
 type ConfigInvalid struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 }

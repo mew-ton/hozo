@@ -79,7 +79,7 @@ type Warning struct {
 	Message string  `json:"message"`
 }
 
-// Diagnostic は error。code は、プラグインが決める規則の ID
+// Diagnostic は error。code は、プラグインが決めるエラーコード（要求と例外の形のプラグインでは、例外が指す、要求のケースの名前）
 type Diagnostic struct {
 	Code    string  `json:"code"`
 	At      *string `json:"at,omitempty"`

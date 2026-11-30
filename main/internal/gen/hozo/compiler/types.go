@@ -16,7 +16,7 @@ type OutputFile = inner.OutputFile
 // Position は位置（1 始まりの行と列）
 type Position = inner.Position
 
-// DiagnosticData は指摘の、機械が読む補足（main/spec/diagnostics.hozo の、Data の model）。項目の名前から、値の並びを引く。形を決めた、ほかの持ち主の決定: BROWSER_ADR3
+// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。項目の名前から、値の並びを引く。形を決めた、ほかの持ち主の決定: BROWSER_ADR3
 type DiagnosticData = inner.DiagnosticData
 
 // Diagnostic は検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md）
@@ -28,7 +28,7 @@ type RelatedInfo = inner.RelatedInfo
 // CheckFailed: 仕様に構文か型の誤りがある
 type CheckFailed = inner.CheckFailed
 
-// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG-*）
+// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG_REQ*）
 type ConfigInvalid = inner.ConfigInvalid
 
 // LanguageMismatch: 一つの単位のトランスパイラの language がそろっていない

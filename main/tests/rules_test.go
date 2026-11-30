@@ -369,8 +369,8 @@ var notTestable = map[string]string{
 // ruleClass は、言語と設定の規則の分類（main/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。docs/testing.md「規則ごとのテスト」の対象。
 const ruleClass = "Rule"
 
-// specRuleIDs は、仕様の分類 Rule の、要求のケースの名前（エラーコード）を集める。live と all は、今は、同じ集まり:
-// なくした要求（印 prd.retired を付けたケース）は、まだ、ないので、見分けていない。
+// specRuleIDs は、仕様の分類 Rule の、要求のケースの名前（エラーコード）を集める: live は、なくした要求（印 prd.retired を付けたケース）を
+// 除いたもの、all は、それを含むすべて。
 func specRuleIDs(t *testing.T) (live, all map[string]bool) {
 	t.Helper()
 	live, all = map[string]bool{}, map[string]bool{}
@@ -379,7 +379,9 @@ func specRuleIDs(t *testing.T) (live, all map[string]bool) {
 			continue
 		}
 		all[d.id] = true
-		live[d.id] = true
+		if !d.retired {
+			live[d.id] = true
+		}
 	}
 	return live, all
 }
@@ -389,7 +391,7 @@ func specRuleIDs(t *testing.T) (live, all map[string]bool) {
 func TestRulesCoverDocs(t *testing.T) {
 	ids, all := specRuleIDs(t)
 	if len(ids) == 0 {
-		t.Fatal("仕様から規則の ID を一つも拾えなかった")
+		t.Fatal("仕様から、規則の要求のケースを一つも拾えなかった")
 	}
 	entries, err := os.ReadDir(rulesDir)
 	if err != nil {
@@ -422,7 +424,7 @@ func TestRulesCoverDocs(t *testing.T) {
 	}
 	for id := range notTestable {
 		if !ids[id] {
-			t.Errorf("notTestable の %s は、仕様の分類 %s の、欠番でないケースにない", id, ruleClass)
+			t.Errorf("notTestable の %s は、仕様の分類 %s のケースにない", id, ruleClass)
 		}
 	}
 	// 逆向き: ディレクトリの名前は、分類 Rule のケースにあること

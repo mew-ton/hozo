@@ -341,6 +341,9 @@ func documentedCodes(t *testing.T) map[string]docCode {
 	t.Helper()
 	codes := map[string]docCode{}
 	for _, d := range specDiagnostics(t) {
+		if d.retired {
+			continue
+		}
 		codes[d.id] = docCode{sev: d.sev, doc: d.class}
 	}
 	return codes

@@ -26,6 +26,8 @@ type specDiagnostic struct {
 	class string
 	// sev は重さ: "error" / "warning"（そのケースを指す例外の、デコレータ error の重さ）。例外を持たないケース（診断を出さない要求）は "—"。
 	sev string
+	// retired は、なくした要求（印 prd.retired）か。
+	retired bool
 }
 
 var (
@@ -104,12 +106,18 @@ func specDiagnostics(t *testing.T) []specDiagnostic {
 				class := strings.TrimPrefix(c.Name, diagnosticsNamespace+".")
 				for _, cs := range c.Cases {
 					sd := specDiagnostic{id: cs.Name, class: class, sev: "—"}
+					for _, app := range cs.Decorators {
+						sd.retired = sd.retired || app.Decorator == "prd.retired"
+					}
 					if !requirementNameRE.MatchString(cs.Name) {
 						problems = append(problems, class+"."+cs.Name+" は、要求のケースの名前の形（<接頭語>_REQ<番号>）でない")
 					}
 					if sev, ok := sevOf[c.Name+"."+cs.Name]; ok {
 						sd.sev = sev
 						used[c.Name+"."+cs.Name] = true
+					}
+					if sd.retired && sd.sev != "—" {
+						problems = append(problems, class+"."+cs.Name+" は、なくした要求（@prd.retired）なのに、それを指す例外がある")
 					}
 					if prev, dup := seen[sd.id]; dup {
 						problems = append(problems, sd.id+" が、二つの分類にある（"+prev+" と "+sd.class+"）")

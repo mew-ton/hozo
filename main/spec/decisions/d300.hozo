@@ -270,7 +270,8 @@ namespace hozo.decisions {
      * - 例外を持たないケースは、診断を出さない要求: 計算や正規化で守るもの、文法で閉じるもの、ほかの要求が断るもの。
      * - 構文エラー、ファイルを読めないこと、プラグインがコードを付けずに返した warning も、要求のケースで、エラーコードは、同じ形
      *   （`SYN_REQ3`、`IO_REQ1`、`PLG_REQ4`）。
-     * - 設定とマニフェストの誤り（終了コード 2）は、エラーコードの接頭語 `CFG_REQ` と `MAN_REQ` で見分ける。
+     * - 設定とマニフェストの誤り（終了コード 2）は、エラーコードの接頭語 `CFG_REQ` と `MAN_REQ` で見分ける（書き出すファイルの衝突
+     *   `CFG_REQ1` は、除く: 終了コード 3）。
      *
      * @adr.context 本体の規則は、`main/spec/diagnostics/` の分類 `Rule` と `Hozoc` のケースとして書いていた（MAIN_ADR291）。ケースの名前は、
      *   規則の ID の `-` を `_` に替えたもの（`RES_1`。表示は `RES-1`）で、重さは、`main/spec/diagnostics.hozo` の印 severity（Error、Warning、

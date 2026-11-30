@@ -245,7 +245,7 @@ namespace hozo.diagnostics {
   @error(Hozoc.LSP_REQ2, error.Severity.Warning)
   exception LspPluginCheckIncomplete;
 
-  // main/docs/diagnostics.md「規則の ID でないコード」が説明する規則
+  // 構文と、ファイルの読み込みの規則
 
   /** 位置は、文法に合わない箇所 */
   @prd.ref(Hozoc.SYN_REQ3)
