@@ -1,0 +1,10 @@
+// WIRE_REQ3（main/docs/check.md「配線」）: return が最後以外の文にある（下の行が評価されない）
+namespace a {
+  model M { id: string; }
+  fn value(): M;
+  fn noValue(): void;
+  fn notLast(): M {
+    return value();                    // ERROR: WIRE_REQ3
+    noValue();
+  }
+}

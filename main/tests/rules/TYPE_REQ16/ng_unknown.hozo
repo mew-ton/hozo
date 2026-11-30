@@ -1,0 +1,11 @@
+// TYPE_REQ16（main/docs/types.md「型の種類」の「unknown」）: unknown の値は、for で回せない
+namespace a {
+  fn raw(): unknown;
+  fn take(value: unknown): void;
+  fn f(): void {
+    val r = raw();
+    for (val v of r) {                 // ERROR: TYPE_REQ16
+      take(v);
+    }
+  }
+}

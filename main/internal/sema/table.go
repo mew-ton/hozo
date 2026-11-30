@@ -75,7 +75,7 @@ type symbol struct {
 }
 
 // buildTable はすべてのファイルから名前空間の表を作る（main/docs/resolve.md「名前空間の併合と重複」）。
-// 先に、語彙のファイルが宣言した名前空間を集める（RES-8 が、ファイルの順によらないように）。
+// 先に、語彙のファイルが宣言した名前空間を集める（RES_REQ8 が、ファイルの順によらないように）。
 func (a *analyzer) buildTable() {
 	a.vocabNS = map[string]source.FileID{}
 	for _, f := range a.files {
@@ -119,7 +119,7 @@ func (a *analyzer) vocabOwner(fqn string) string {
 }
 
 // collectDecls は宣言の列を名前空間 ns に登録する。namespace は再帰、bind は Binds に足す。
-// closed は、外側の namespace のブロックが、もう RES-8 を報告したか（内側のブロックで、重ねて報告しない）。
+// closed は、外側の namespace のブロックが、もう RES_REQ8 を報告したか（内側のブロックで、重ねて報告しない）。
 func (a *analyzer) collectDecls(ns *namespace, decls []ast.Decl, file source.FileID, closed bool) {
 	for _, d := range decls {
 		switch d := d.(type) {
@@ -127,15 +127,15 @@ func (a *analyzer) collectDecls(ns *namespace, decls []ast.Decl, file source.Fil
 		case *ast.NamespaceDecl:
 			child := a.declareNamespace(ns, d, file)
 			inner := closed
-			// RES-8（main/docs/resolve.md「名前空間の併合と重複」）: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
-			// 宣言は、表には登録する（その宣言を使う所に、RES-1 を重ねない）
+			// RES_REQ8（main/docs/resolve.md「名前空間の併合と重複」）: 語彙の名前空間と、その下には、仕様から、宣言も、名前空間も、足せない。
+			// 宣言は、表には登録する（その宣言を使う所に、RES_REQ1 を重ねない）
 			if !closed && !a.isVocab(file) {
 				if owner := a.vocabOwner(child.fqn); owner != "" {
 					where := "の名前空間"
 					if child.fqn != owner {
 						where = "の名前空間 " + owner + " の下"
 					}
-					a.errorf("RES-8", d.Name.Span, "名前空間 %s は、%s%sで、仕様からは、宣言を足せない（語彙の名前空間は、使うだけ。自分の名前空間に宣言する）", child.fqn, a.vocabSource(a.vocabNS[owner]), where)
+					a.errorf("RES_REQ8", d.Name.Span, "名前空間 %s は、%s%sで、仕様からは、宣言を足せない（語彙の名前空間は、使うだけ。自分の名前空間に宣言する）", child.fqn, a.vocabSource(a.vocabNS[owner]), where)
 					inner = true
 				}
 			}
@@ -148,7 +148,7 @@ func (a *analyzer) collectDecls(ns *namespace, decls []ast.Decl, file source.Fil
 	}
 }
 
-// declareNamespace は `namespace a.b { }` を表に登録し、その名前空間を返す（NS-2: 同じ FQN は一つにする）。
+// declareNamespace は `namespace a.b { }` を表に登録し、その名前空間を返す（NS_REQ2: 同じ FQN は一つにする）。
 func (a *analyzer) declareNamespace(parent *namespace, d *ast.NamespaceDecl, file source.FileID) *namespace {
 	ns := parent
 	for _, seg := range d.Name.Segments {
@@ -179,7 +179,7 @@ func (a *analyzer) child(ns *namespace, name string) *namespace {
 	return c
 }
 
-// declare は一つの宣言を表に登録する。重複は RES-6（両方が語彙なら NS-3）。
+// declare は一つの宣言を表に登録する。重複は RES_REQ6（両方が語彙なら NS_REQ3）。
 func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 	kind, name, ok := declInfo(d)
 	if !ok {
@@ -208,7 +208,7 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 	a.checkName(s)
 }
 
-// reportDuplicate は RES-6 / NS-3（main/docs/resolve.md「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
+// reportDuplicate は RES_REQ6 / NS_REQ3（main/docs/resolve.md「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
 // 報告した側を落とし、もう一方を表に残す。
 func (a *analyzer) reportDuplicate(prev, s *symbol) {
 	loser := s
@@ -221,10 +221,10 @@ func (a *analyzer) reportDuplicate(prev, s *symbol) {
 	if loser == prev {
 		other = s
 	}
-	code := "RES-6"
+	code := "RES_REQ6"
 	msg := "%s は同じスコープに二度宣言されている（%s）"
 	if prev.vocab && s.vocab {
-		code = "NS-3"
+		code = "NS_REQ3"
 		msg = "%s は複数の語彙がグローバルに宣言している（%s）: " + a.vocabSource(prev.file) + " と " + a.vocabSource(s.file)
 	}
 	d := a.errorf(code, loser.nameSpan, msg, loser.fqn, loser.kind)
@@ -291,7 +291,7 @@ func declInfo(d ast.Decl) (declKind, ast.Ident, bool) {
 }
 
 // unionVariantOf はユニオンの種類を構文から決める。アームが一つでもあれば arms、そうでなければ set。
-// 混在は UNION-1 として lowerUnion が報告する。
+// 混在は UNION_REQ1 として lowerUnion が報告する。
 func unionVariantOf(u *ast.UnionDecl) ir.UnionVariant {
 	for _, m := range u.Members {
 		if m.Arm != nil {

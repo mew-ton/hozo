@@ -1,0 +1,11 @@
+# テストの fixture: トランスパイラ goplug は a.legacy に対応しない（どのトランスパイラも解釈しないので、CFG_REQ19 も出る）。
+# a.wrap は、解釈する。起動しない
+name     = "goplug"
+wasm     = "plugin.wasm"
+protocol = "0.31"
+
+[[transpiler]]
+name        = "goplug"
+language    = "go"
+unsupported = ["a.legacy"]
+interprets  = ["a.wrap"]

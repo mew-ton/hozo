@@ -1,0 +1,4 @@
+// CFG_REQ11（main/docs/config.md「in」）: 単位の in が読み込んだファイル（この ok_1.hozo）に合う（ok_1.toml）
+namespace a {
+  fn f();
+}

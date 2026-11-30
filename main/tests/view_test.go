@@ -172,10 +172,10 @@ func TestViewFromEntry(t *testing.T) {
 			See:    []string{"api.getUser"},
 		})
 		expect(t, "api.getUser の @see", opOf(t, prog, "api.getUser").Description.See, []string{"api.PublicUser"})
-		// main/docs/check.md「名前空間」DOC-1、決定 MAIN_ADR22: external なデコレータの例外（Signature.exceptions にはない）も @throws に書ける
+		// main/docs/check.md「名前空間」DOC_REQ1、決定 MAIN_ADR22: external なデコレータの例外（Signature.exceptions にはない）も @throws に書ける
 		expect(t, "api.getUser の @throws（external の Timeout を含む）", opOf(t, prog, "api.getUser").Description.Throws, []ir.DocThrows{
 			{Exception: "api.NotFound", Text: "識別子のユーザーがいない"},
-			{Exception: "api.Timeout", Text: "応答が返らない（external の例外も @throws に書ける。main/docs/check.md DOC-1）"},
+			{Exception: "api.Timeout", Text: "応答が返らない（external の例外も @throws に書ける。main/docs/check.md DOC_REQ1）"},
 		})
 		expect(t, "フィールドの説明", docOf(fieldOf(t, prog, "api.User", "secret").Description), "表に出さない")
 		expect(t, "ユニオンのアームの説明", docOf(ir.Must[ir.Union](declOf(t, prog, "web.UserPage")).Arms[0].Description), "表示できる")
@@ -651,7 +651,7 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("check.md 計算/Sig external", func(t *testing.T) {
-		// DEC-10: external の throws は v = ns(O) では飛ばし、境界の外（web）から見たときだけ E に入る
+		// DEC_REQ10: external の throws は v = ns(O) では飛ばし、境界の外（web）から見たときだけ E に入る
 		expect(t, "Program の api.getUser.signature（デコレータは内側から: requiresAuth の Unauthorized）", sigOf(opOf(t, prog, "api.getUser").Signature), sig{
 			E: []string{"api.NotFound", "api.Unauthorized"}, F: []string{}, Rel: []string{}, Succ: []string{},
 		})
@@ -678,7 +678,7 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("check.md 計算/配線 recovers", func(t *testing.T) {
-		// §8.2: Timeout のとき createSession は unknown なので、recovers で吸収すると成功のアームでも unknown（DEC-5）。
+		// §8.2: Timeout のとき createSession は unknown なので、recovers で吸収すると成功のアームでも unknown（DEC_REQ5）。
 		// Offline は throws の節に relations がないので unknown
 		expect(t, "web.login", sigOf(opOf(t, prog, "web.login").Signature), sig{
 			E: []string{"api.Invalid", "web.Offline"}, F: []string{"api.createSession"},
@@ -798,7 +798,7 @@ func TestViewFromEntry(t *testing.T) {
 	})
 
 	t.Run("check.md bind/Call.bound", func(t *testing.T) {
-		// 配線の呼び出しの Call.bound: 明示していない位置だけ（BIND-3）
+		// 配線の呼び出しの Call.bound: 明示していない位置だけ（BIND_REQ3）
 		expect(t, "fetchUser の api.getUser({ id: q.id })", renderBody(opOf(t, prog, "web.fetchUser").Body), []string{
 			"return api.getUser(in: {id: q.id}) bound[in.token <- web.token]",
 		})
@@ -909,7 +909,7 @@ func TestStateCorpusIR(t *testing.T) {
 		expect(t, "list", ir.Must[ir.State](declOf(t, prog, "shop.carts")).Shape, ir.StateList)
 		expect(t, "nullable", ir.Must[ir.State](declOf(t, prog, "shop.token")).Shape, ir.StateNullable)
 		expect(t, "single", ir.Must[ir.State](declOf(t, prog, "shop.title")).Shape, ir.StateSingle)
-		// element は optional にならない（STATE-3）
+		// element は optional にならない（STATE_REQ3）
 		expect(t, "nullable の element", typeStr(ir.Must[ir.State](declOf(t, prog, "shop.token")).Element), "shop.Token")
 	})
 
@@ -1055,7 +1055,7 @@ func TestStateCorpusIR(t *testing.T) {
 		})
 	})
 
-	t.Run("check.md 状態と効果/STATE-5、計算/手順 0（配線）", func(t *testing.T) {
+	t.Run("check.md 状態と効果/STATE_REQ5、計算/手順 0（配線）", func(t *testing.T) {
 		// 葉の op は状態に触れない（reads / effects の節を書けない）。効果を持つのは、効果を呼ぶ配線
 		for _, ns := range prog.Namespaces {
 			for _, d := range ns.Decls {
@@ -1145,8 +1145,8 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 		expect(t, "hozoc build が書いたファイル", written, []string{"gen/api/view.json", "gen/page/view.json", "gen/web/view.json"})
 	})
 
-	// plugins/language/docs/plugin-protocol.md「要求と応答」: protocol が合わなければ code "protocol"（MAN-2）、direction か、頼まれたトランスパイラを
-	// 実装していなければ code "unsupported"（MAN-5）で、どちらも終了コード 2。同じプラグインを main/internal/plugin.Runner で直接起動して確かめる。
+	// plugins/language/docs/plugin-protocol.md「要求と応答」: protocol が合わなければ code "protocol"（MAN_REQ1）、direction か、頼まれたトランスパイラを
+	// 実装していなければ code "unsupported"（MAN_REQ4）で、どちらも終了コード 2。同じプラグインを main/internal/plugin.Runner で直接起動して確かめる。
 	// 動かすのは、マニフェストの wasm（hozoc が起動するものと同じ）。
 	t.Run("plugin-protocol.md 要求と応答/protocol", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
@@ -1157,7 +1157,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 		if !errors.As(err, &pe) || pe.Code != hostplugin.CodeProtocol {
 			t.Fatalf("protocol 9.9 の要求に対する誤り = %v, want *PluginError{Code: %q}", err, hostplugin.CodeProtocol)
 		}
-		expect(t, "診断は MAN-2", pe.Diagnostic("plugins/view-dump/hozo-plugin.toml").Code, "MAN-2")
+		expect(t, "診断は MAN_REQ1", pe.Diagnostic("plugins/view-dump/hozo-plugin.toml").Code, "MAN_REQ1")
 	})
 	t.Run("plugin-protocol.md 要求と応答/unsupported", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
@@ -1168,7 +1168,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 		if !errors.As(err, &pe) || pe.Code != hostplugin.CodeUnsupported {
 			t.Fatalf("import の要求に対する誤り = %v, want *PluginError{Code: %q}", err, hostplugin.CodeUnsupported)
 		}
-		expect(t, "診断は MAN-5", pe.Diagnostic("plugins/view-dump/hozo-plugin.toml").Code, "MAN-5")
+		expect(t, "診断は MAN_REQ4", pe.Diagnostic("plugins/view-dump/hozo-plugin.toml").Code, "MAN_REQ4")
 	})
 	t.Run("plugin-protocol.md 要求と応答/知らない transpiler", func(t *testing.T) {
 		name, wasm := viewDumpBuilt(t, root)
@@ -1179,7 +1179,7 @@ func TestViewDeliveredToPlugin(t *testing.T) {
 		if !errors.As(err, &pe) || pe.Code != hostplugin.CodeUnsupported || !strings.Contains(pe.Message, "view-nope") {
 			t.Fatalf("知らない transpiler の要求に対する誤り = %v, want *PluginError{Code: %q}", err, hostplugin.CodeUnsupported)
 		}
-		expect(t, "診断は MAN-5", pe.Diagnostic("plugins/view-dump/hozo-plugin.toml").Code, "MAN-5")
+		expect(t, "診断は MAN_REQ4", pe.Diagnostic("plugins/view-dump/hozo-plugin.toml").Code, "MAN_REQ4")
 	})
 }
 

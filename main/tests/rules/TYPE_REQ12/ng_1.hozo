@@ -1,0 +1,7 @@
+// TYPE_REQ12（main/docs/types.md「診断」）: T on C.Case の T が C の subject に渡せない。internal/sema/testdata/rules/TYPE_REQ12.hozo から
+namespace a {
+  model M { id: string; }
+  model N { name: string; }
+  classify C of M { A; }
+  fn ng(n: N on C.A): void;              // ERROR: TYPE_REQ12
+}

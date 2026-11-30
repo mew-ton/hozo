@@ -29,7 +29,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 
 | 文書 | 決めること | 写す場所 |
 |---|---|---|
-| [`requirements.md`](requirements.md) | 価値と、そこから導く要件、作るもの、段階、自己展開、品質の要件、検査の規則の ID | — |
+| [`requirements.md`](requirements.md) | 価値と、そこから導く要件、作るもの、段階、自己展開、品質の要件、検査の規則の持ち主 | — |
 | [`plugins/language/docs/requirements.md`](../plugins/language/docs/requirements.md) | プラグインの要件（役割の分け、流れ、動かし方、宣言に書くこと）と、プラグインを書く側が守る原則（出力を推論しない、op の中身に立ち入らない） | プラグイン |
 | [`main/docs/grammar.md`](../main/docs/grammar.md) | 字句と構文（EBNF） | `main/internal/syntax` |
 | [`plugins/language/docs/ir.md`](../plugins/language/docs/ir.md) | IR の構造、正規化、JSON、その名前空間から見た IR | `plugins/language/go/ir`、`main/internal/sema` |

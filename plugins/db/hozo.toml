@@ -1,6 +1,6 @@
 # 語彙のプラグイン db 自身の要求（spec/requirements.hozo）と、決定の記録（spec/decisions/。置き場と番号の決まりは、リポジトリのルートの
 # spec/decisions/README.md）。このディレクトリを、一つの Hozo のプロジェクトにする。語彙のファイル spec/db.hozo は、sources に並べない:
-# 語彙の名前空間は、仕様からは足せない（RES-8）ので、vocabularies で読む
+# 語彙の名前空間は、仕様からは足せない（RES_REQ8）ので、vocabularies で読む
 [hozo]
 sources      = ["spec/requirements.hozo", "spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]

@@ -7,19 +7,19 @@
 //
 // # 手順
 //
-//  1. 名前空間の表を作る（table.go）。同じ FQN の名前空間を一つにし（NS-2）、重複を RES-6 / NS-3 にする。
+//  1. 名前空間の表を作る（table.go）。同じ FQN の名前空間を一つにし（NS_REQ2）、重複を RES_REQ6 / NS_REQ3 にする。
 //  2. 宣言を IR に下ろす（decls.go、types.go）。scalar の継承、ユニオンの展開、`is X omit` は別の宣言の中身を要するので、
-//     必要になったときに下ろす（lower）。循環はそこで検出する。状態の形（STATE-1 / STATE-3）、classify の対象
-//     （型か状態か。CLS-3）、効果の宛先（組み込みの効果か遷移か。STATE-4、RES-5）と Effect.writes もここ
+//     必要になったときに下ろす（lower）。循環はそこで検出する。状態の形（STATE_REQ1 / STATE_REQ3）、classify の対象
+//     （型か状態か。CLS_REQ3）、効果の宛先（組み込みの効果か遷移か。STATE_REQ4、RES_REQ5）と Effect.writes もここ
 //     （main/docs/check.md「状態の形」。どれも Signature を要しない）。
-//  3. デコレータの適用を下ろす（decorators.go）。DEC-1 / DEC-7 / DEC-11 / DEC-12 / DEC-13。op に付けた適用は、
+//  3. デコレータの適用を下ろす（decorators.go）。DEC_REQ1 / DEC_REQ7 / DEC_REQ11 / DEC_REQ12 / DEC_REQ13。op に付けた適用は、
 //     そのデコレータの reads / effects の節が運ぶものを Op.carried に集める（main/docs/check.md「デコレータが運ぶ reads と
-//     effects」。付く先は葉でも配線でもよく、運ばれたものの READS-1 / STATE-2 を出す）。
-//  4. 配線の本体を下ろし、式の型を決める（wiring.go、compat.go）。WIRE-* / MATCH-* / TYPE-*。match の三つの形
-//     （値、基底の状態の組み込みの分類、状態の分類。MATCH-7）を見分け、絞り込み（MATCH-4 / MATCH-6）は値の match にだけ掛ける。
+//     effects」。付く先は葉でも配線でもよく、運ばれたものの READS_REQ1 / STATE_REQ2 を出す）。
+//  4. 配線の本体を下ろし、式の型を決める（wiring.go、compat.go）。WIRE_REQ* / MATCH_REQ* / TYPE_REQ*。match の三つの形
+//     （値、基底の状態の組み込みの分類、状態の分類。MATCH_REQ7）を見分け、絞り込み（MATCH_REQ4 / MATCH_REQ6）は値の match にだけ掛ける。
 //
 // main/docs/check.md「計算」が埋める Op.Signature と Call.Bound は零値のまま残す。Signature を要する規則
-// （REL-2/4、DEC-4/5/6/14/16、WIRE-6/7、BIND-*、DOC-1 の @throws の所属、CFG-*）は main/internal/check が行う。
-// STATE-2 は、op にデコレータが運ぶ効果の分をここで、デコレータの halts の効果の分を
+// （REL_REQ2/3、DEC_REQ4/5/6/14、WIRE_REQ6/7、BIND_REQ*、DOC_REQ1 の @throws の所属、CFG_REQ*）は main/internal/check が行う。
+// STATE_REQ2 は、op にデコレータが運ぶ効果の分をここで、デコレータの halts の効果の分を
 // main/internal/check が出す。
 package sema

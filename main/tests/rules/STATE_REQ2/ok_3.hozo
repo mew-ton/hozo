@@ -1,0 +1,15 @@
+// STATE_REQ2（main/docs/check.md「状態と効果」）: デコレータが運ぶ効果が、付けた op と同じ名前空間のもの。別の名前空間の配線には
+// 伝播する（EFF_REQ1）
+namespace a {
+  state s: list<string>;
+  effect fn e(x: string): effects s.post;
+  effect fn f(id: string): effects s.delete;
+  decorator fn doing(...targets: any effect): effects targets;
+  @doing(f, e)
+  export fn replace(id: string, x: string);
+}
+namespace b {
+  fn wiring(id: string, x: string): effects a.f, a.e {
+    a.replace(id, x);
+  }
+}

@@ -1,0 +1,11 @@
+// CLS_REQ1（main/docs/check.md「classify / match」）: 同じケース名が三度。位置は、二度目からの名前のそれぞれ
+namespace a {
+  model M { id: string; }
+  classify C of M {
+    A;
+    B;
+    A;                                 // ERROR: CLS_REQ1
+    A;                                 // ERROR: CLS_REQ1
+  }
+  fn use(m: M);
+}

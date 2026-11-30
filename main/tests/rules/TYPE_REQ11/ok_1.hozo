@@ -1,0 +1,7 @@
+// TYPE_REQ11（main/docs/types.md「診断」「インデックスの model」）: インデックスのキーの型は string か、元が string の scalar
+namespace a {
+  scalar Key extends string;
+  model Ok1 { [name: string]: int; }
+  model Ok2 { [key: Key]: int?; }
+  fn f(a: Ok1): Ok2;
+}

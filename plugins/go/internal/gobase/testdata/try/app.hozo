@@ -129,7 +129,7 @@ namespace app {
       throw e;
     }
   }
-  // 本体のあるデコレータの catch (e by 分類): 値を返さない op にだけ付く（DEC-27）
+  // 本体のあるデコレータの catch (e by 分類): 値を返さない op にだけ付く（DEC_REQ23）
   decorator fn bestEffort(next: fn) {
     try {
       next();

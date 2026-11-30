@@ -94,7 +94,7 @@ type Constraint struct {
 	Count bool
 }
 
-// Problem は、制約の使い方の誤り一つ（plugins/valid/docs/plugin-valid.md「診断」）: 診断の ID と、メッセージ。
+// Problem は、制約の使い方の誤り一つ（plugins/valid/docs/plugin-valid.md「診断」）: エラーコードと、メッセージ。
 type Problem struct{ Code, Message string }
 
 // CoreOf は、型 t の元の型（plugins/valid/docs/plugin-valid.md「制約」: scalar ならその継承を辿った核の型）。核の型を元に持たなければ false。

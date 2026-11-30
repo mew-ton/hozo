@@ -33,7 +33,7 @@ namespace app {
   @http.get("/d")
   export fn d(in: checked.In): string;
 
-  // 自分の名前空間の model（自分の単位は go-valid を並べている。CFG-19）
+  // 自分の名前空間の model（自分の単位は go-valid を並べている。CFG_REQ12）
   model Own {
     @valid.length(min: 1) @http.query name: string;
   }

@@ -16,7 +16,7 @@ import (
 //   - --no-emit と --dry-run を、両方書けば、--no-emit（書き出す予定も、表示しない）: build が、先に noEmit を見て、verify に入るので、
 //     dryRun は、見ない。
 //   - 名前空間の引数は、--no-emit でも、集めて確かめるファイルの範囲を選ぶ（write の手順の 1。UnknownNamespace も、同じ）。
-//   - hozo.toml がないとき: build --no-emit は、設定なしで検査する（check の手順の 1）。build は、書き出す単位がないので、CFG-7 で
+//   - hozo.toml がないとき: build --no-emit は、設定なしで検査する（check の手順の 1）。build は、書き出す単位がないので、CFG_REQ3 で
 //     ConfigInvalid（write の手順の 0）。
 //   - 古い名前: hozoc check と hozoc emit は、なくした。その名前で呼ばれたら、何もせずに、新しい書き方を標準エラーに示して、使い方の誤りの
 //     終了コード（64。main/docs/diagnostics.md「終了コード」）で終わる。示すのは、残りの引数を付けたもの: hozoc check --format json には

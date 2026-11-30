@@ -1,0 +1,16 @@
+// NAME_REQ1: 命名規則（main/docs/check.md「名前空間」。warning）
+namespace a {
+  model user { id: string; }           // WARN: NAME_REQ1
+  scalar token extends string;         // WARN: NAME_REQ1
+  exception notFound;                  // WARN: NAME_REQ1
+  union page { Ready: user; }          // WARN: NAME_REQ1
+  classify kind of user { big; }       // WARN: NAME_REQ1, NAME_REQ1
+  state Users: list<user>;             // WARN: NAME_REQ1
+  fn Find(): user;                     // WARN: NAME_REQ1
+  effect fn Added(): effects Users.post;        // WARN: NAME_REQ1
+  read fn First(): user? reads Users;        // WARN: NAME_REQ1
+  decorator fn Tag();                       // WARN: NAME_REQ1
+  model _Hidden { id: string; }        // WARN: NAME_REQ1
+  model Ok { id: string; }
+  fn ok(): Ok;
+}

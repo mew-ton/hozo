@@ -1,0 +1,6 @@
+// CLS_REQ2: ケースが一つもない（main/docs/check.md「classify / match」）
+namespace a {
+  model M { id: string; }
+  classify D of M { }                  // ERROR: CLS_REQ2
+  classify Ok of M { A; }
+}

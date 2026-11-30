@@ -1,0 +1,9 @@
+# transpilers が空 → CFG_REQ5
+# ERROR: CFG_REQ5
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = []
+out         = "gen/a"

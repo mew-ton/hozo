@@ -20,37 +20,37 @@ import (
 
 // このファイルは docs/testing.md「規則ごとのテスト」をリポジトリの段で行う。
 //
-// main/tests/rules/<ID>/ に、規則 ID が通る例 ok_* と落ちる例 ng_* を置く。例は一つの .hozo（ok_1.hozo）か、
+// main/tests/rules/<エラーコード>/ に、その規則が通る例 ok_* と落ちる例 ng_* を置く。例は一つの .hozo（ok_1.hozo）か、
 // 複数のファイルが要るときはディレクトリ（ng_2/ の中に .hozo と、あれば hozo.toml）。例ごとに一時ディレクトリに
 // プロジェクトを組み、main/internal/project.Load（解析・解決・検査・設定・プラグインの探索まで全部）に通し、
-// 診断の集合を「ファイル、行、重さ、ID」の組で注釈と比べる。期待にない診断、出なかった期待はどちらも失敗。
+// 診断の集合を「ファイル、行、重さ、エラーコード」の組で注釈と比べる。期待にない診断、出なかった期待はどちらも失敗。
 // ok の例は注釈を持たず、診断が一つも出ないこと（その規則の診断だけでなく、ほかの診断も失敗）。
 //
-// 例ごとに一つのプロジェクトにするのは、ok と ng を同じプロジェクトに入れると宣言の名前が衝突する（RES-6）ためと、
-// hozo.toml の側の期待（CFG-*）が例ごとに違うため。
+// 例ごとに一つのプロジェクトにするのは、ok と ng を同じプロジェクトに入れると宣言の名前が衝突する（RES_REQ6）ためと、
+// hozo.toml の側の期待（CFG_REQ*）が例ごとに違うため。
 //
 // 設定は、例の隣の <名前>.toml（ng_1.hozo なら ng_1.toml）、なければ規則のディレクトリの hozo.toml、なければ
 // main/tests/rules/hozo.toml（既定: 名前空間 a を、トランスパイラ go で gen/a に出力する単位が一つ）。ディレクトリの例は中の
 // hozo.toml が最優先。プラグインの探索のための fixture は二段: main/tests/rules/plugins/（既定。トランスパイラ go / go-b / ts を
 // 提供する std）と、規則のディレクトリの plugins/（その規則のためのプラグイン）。どちらも各例のプロジェクトの plugins/ に写す
-// （[hozo].plugin_dirs = ["plugins"] と組み合わせて CFG-6 / CFG-11 / CFG-14〜CFG-16 / NS-3 を起こす）。
+// （[hozo].plugin_dirs = ["plugins"] と組み合わせて CFG_REQ2 / CFG_REQ7〜CFG_REQ9 / NS_REQ3 を起こす）。
 //
 // 注釈の形は main/internal/sema/annot_test.go と同じ: `// ERROR: A, B`、`// WARN: A`、`// ERROR(-1): A`（相対の行）。
-// 加えて `// ERROR(hozo:plugin/vocplug2/v.hozo:2): NS-3` で別のファイルの行を指せる（語彙のファイルに出る診断のため）。
-// hozo.toml の診断は位置（行）を持たないので、hozo.toml の中では `# ERROR: CFG-12` と書き、ファイル hozo.toml の
+// 加えて `// ERROR(hozo:plugin/vocplug2/v.hozo:2): NS_REQ3` で別のファイルの行を指せる（語彙のファイルに出る診断のため）。
+// hozo.toml の診断は位置（行）を持たないので、hozo.toml の中では `# ERROR: CFG_REQ5` と書き、ファイル hozo.toml の
 // 行 0 の期待にする。
 //
 // 規則のディレクトリに skip.txt があれば、その内容を理由にして飛ばす（実装か文書の誤りを見つけた例を、直るまで
-// 残しておくため。中身は理由と TODO(bug)）。ディレクトリの名前は <ID> か <ID>.<補足>（DOC-1.external）で、
+// 残しておくため。中身は理由と TODO(bug)）。ディレクトリの名前は <エラーコード> か <エラーコード>.<補足>（DOC_REQ1.external）で、
 // 補足は同じ規則の例を分けて skip できるようにするためのもの。
 
 const rulesDir = "rules"
 
 // annotRE は `// ERROR: A, B` / `// WARN: A` / `// ERROR(-1): A`（相対の行）/ `// ERROR(hozo:plugin/vocplug2/v.hozo:2): A`
 // （別のファイルの行。注釈を書けない語彙のファイルに出る診断のため）。hozo.toml では `#` で始める。
-var annotRE = regexp.MustCompile(`(?://|#)\s*(ERROR|WARN)(?:\(([+-]\d+)\)|\(([^()\s]+):(\d+)\))?:\s*([A-Z0-9-]+(?:\s*,\s*[A-Z0-9-]+)*)`)
+var annotRE = regexp.MustCompile(`(?://|#)\s*(ERROR|WARN)(?:\(([+-]\d+)\)|\(([^()\s]+):(\d+)\))?:\s*([A-Z0-9_-]+(?:\s*,\s*[A-Z0-9_-]+)*)`)
 
-// expectation は注釈一つ分の期待: ファイル（ルートからの相対パス）、行（hozo.toml は 0）、重さ、ID。
+// expectation は注釈一つ分の期待: ファイル（ルートからの相対パス）、行（hozo.toml は 0）、重さ、エラーコード。
 type expectation struct {
 	file string
 	line int
@@ -214,7 +214,7 @@ func buildSample(t testing.TB, ruleDir string, entry os.DirEntry) *sample {
 	return &sample{name: name, root: root, files: readSampleTree(t, root)}
 }
 
-// ruleID はディレクトリの名前から規則の ID（<ID> か <ID>.<補足> の ID の部分）を返す。
+// ruleID はディレクトリの名前から規則のエラーコード（<エラーコード> か <エラーコード>.<補足> の、エラーコードの部分）を返す。
 func ruleID(dirName string) string {
 	if i := strings.IndexByte(dirName, '.'); i >= 0 {
 		return dirName[:i]
@@ -222,21 +222,21 @@ func ruleID(dirName string) string {
 	return dirName
 }
 
-// grammarClosed は「文法で閉じる」規則。例は構文エラー（SYNTAX）で確かめる（docs/testing.md「規則ごとのテスト」）。
+// grammarClosed は「文法で閉じる」規則。例は構文エラー（SYN_REQ3）で確かめる（docs/testing.md「規則ごとのテスト」）。
 var grammarClosed = map[string]bool{
-	"SYN-1": true, "SYN-2": true, "DEC-2": true, "DEC-3": true, "DEC-8": true,
-	"WIRE-1": true, "WIRE-5": true, "MATCH-1": true, "MATCH-3": true,
+	"SYN_REQ1": true, "SYN_REQ2": true, "DEC_REQ2": true, "DEC_REQ3": true, "DEC_REQ8": true,
+	"WIRE_REQ1": true, "WIRE_REQ5": true, "MATCH_REQ1": true, "MATCH_REQ3": true,
 }
 
-// reportedAs は、規則の診断が別の ID で出るもの（main/spec/diagnostics/rule.hozo の NS-1 の「診断は RES-1 として出る」など）。
+// reportedAs は、反した仕様を、別の要求が断るもの（main/spec/diagnostics/rule.hozo の NS_REQ1 の「反した仕様は、Rule.RES_REQ1 が断る」など）。
 var reportedAs = map[string]string{
-	"NS-1": "RES-1", // 解決の手続きそのもの
+	"NS_REQ1": "RES_REQ1", // 解決の手続きそのもの
 }
 
-// codeFor は規則 ID の ng の例に少なくとも一つは現れるべき診断の ID。
+// codeFor は、規則 id の ng の例に少なくとも一つは現れるべき、診断のエラーコード。
 func codeFor(id string) string {
 	if grammarClosed[id] {
-		return "SYNTAX"
+		return "SYN_REQ3"
 	}
 	if alt, ok := reportedAs[id]; ok {
 		return alt
@@ -245,7 +245,7 @@ func codeFor(id string) string {
 }
 
 // runSample は例を project.Load に通し、注釈と比べる。ng なら期待の集合と診断の集合が等しいこと。
-// ok なら注釈がなく、診断も一つもないこと。code は ng の例に現れるべき ID で、現れたら true を返す。
+// ok なら注釈がなく、診断も一つもないこと。code は ng の例に現れるべきエラーコードで、現れたら true を返す。
 func runSample(t *testing.T, s *sample, ok bool, code string) bool {
 	t.Helper()
 	// Load は、プラグインを、起動しない: 見るのは、hozoc 自身の規則（fixture のプラグインは、マニフェストだけで、動かない）
@@ -289,7 +289,7 @@ func runSample(t *testing.T, s *sample, ok bool, code string) bool {
 	return seen
 }
 
-// TestRules は main/tests/rules/<ID>/ の各例を全パイプライン（project.Load）に通して注釈と比べる。
+// TestRules は main/tests/rules/<エラーコード>/ の各例を全パイプライン（project.Load）に通して注釈と比べる。
 func TestRules(t *testing.T) {
 	entries, err := os.ReadDir(rulesDir)
 	if err != nil {
@@ -349,27 +349,28 @@ func TestRules(t *testing.T) {
 }
 
 // notTestable は .hozo と hozo.toml だけでは起こせない、または診断を持たない規則と、その理由。
-// docs/testing.md「規則ごとのテスト」の「文法で閉じている規則（— のもの）は … SYNTAX で確かめる」に従い、
-// 文法で閉じる規則はここに入れず、SYNTAX の例を置く。
+// docs/testing.md「規則ごとのテスト」の「文法で閉じている規則（— のもの）は … SYN_REQ3 で確かめる」に従い、
+// 文法で閉じる規則はここに入れず、SYN_REQ3 の例を置く。
 var notTestable = map[string]string{
-	"PAGE-1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（main/docs/check.md「語彙に固有の規則」）。診断なし",
-	"PAGE-2":   "同じく、hozoc は検査しない（main/docs/check.md「語彙に固有の規則」）。診断なし",
-	"NS-2":     "正規化で行う。診断なし（main/docs/check.md「名前空間」）",
-	"EFF-1":    "計算（Sig の F）で行う。診断なし（main/docs/check.md「状態と効果」）",
-	"THROWS-4": "計算（Sig の E）で行う。診断なし（main/docs/check.md「throws」）。節に書いていない例外も、多めに書いた例外も、通ることは、REL-4 の ok の例（ok_4）で確かめる",
-	"DEC-9":    "正規化（plugins/language/docs/ir.md「デコレータの適用」）。診断なし",
-	"DEC-10":   "計算（手順 i の throws）。診断なし。DEC-10 の意味は DOC-1 の external の例で確かめる",
-	"BIND-3":   "計算（Call.bound）。診断なし。BIND-4 の ok の例で確かめる",
-	"CFG-13":   "対象の手続き。診断なし（main/docs/config.md「単位の対象」）。CFG-10 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG-17 の例、internal/config の TestCovering で確かめる",
-	"TYPE-2":   "DEC-1 で検出される。ID は索引として残す（main/docs/types.md「診断」）",
-	"MATCH-5":  "WIRE-2 と同じ条件。ID は索引として残す（main/docs/check.md「classify / match」）",
-	"CFG-5":    "書き出すファイルの衝突は emit でしか起きない（.hozo と hozo.toml だけでは出ない。internal/app のテスト）",
+	"PAGE_REQ1":   "hozoc は検査しない。語彙 browser.page のプラグインの受け持ち（main/docs/check.md「語彙に固有の規則」）。診断なし",
+	"PAGE_REQ2":   "同じく、hozoc は検査しない（main/docs/check.md「語彙に固有の規則」）。診断なし",
+	"NS_REQ2":     "正規化で行う。診断なし（main/docs/check.md「名前空間」）",
+	"EFF_REQ1":    "計算（Sig の F）で行う。診断なし（main/docs/check.md「状態と効果」）",
+	"THROWS_REQ2": "計算（Sig の E）で行う。診断なし（main/docs/check.md「throws」）。節に書いていない例外も、多めに書いた例外も、通ることは、REL_REQ3 の ok の例（ok_4）で確かめる",
+	"DEC_REQ9":    "正規化（plugins/language/docs/ir.md「デコレータの適用」）。診断なし",
+	"DEC_REQ10":   "計算（手順 i の throws）。診断なし。DEC_REQ10 の意味は DOC_REQ1 の external の例で確かめる",
+	"BIND_REQ3":   "計算（Call.bound）。診断なし。BIND_REQ4 の ok の例で確かめる",
+	"CFG_REQ6":    "対象の手続き。診断なし（main/docs/config.md「単位の対象」）。CFG_REQ4 の ok の例（子孫は対象、対象でない名前空間は診断なし）と CFG_REQ10 の例、internal/config の TestCovering で確かめる",
+	"TYPE_REQ2":   "DEC_REQ1 で検出される。要求は索引として残す（main/docs/types.md「診断」）",
+	"MATCH_REQ5":  "WIRE_REQ2 と同じ条件。要求は索引として残す（main/docs/check.md「classify / match」）",
+	"CFG_REQ1":    "書き出すファイルの衝突は emit でしか起きない（.hozo と hozo.toml だけでは出ない。internal/app のテスト）",
 }
 
 // ruleClass は、言語と設定の規則の分類（main/spec/diagnostics/rule.hozo の hozo.diagnostics.Rule）。docs/testing.md「規則ごとのテスト」の対象。
 const ruleClass = "Rule"
 
-// specRuleIDs は、仕様の分類 Rule のケースの ID を集める: live は、欠番でないもの、all は、欠番を含むすべて。
+// specRuleIDs は、仕様の分類 Rule の、要求のケースの名前（エラーコード）を集める: live は、なくした要求（印 prd.retired を付けたケース）を
+// 除いたもの、all は、それを含むすべて。
 func specRuleIDs(t *testing.T) (live, all map[string]bool) {
 	t.Helper()
 	live, all = map[string]bool{}, map[string]bool{}
@@ -385,12 +386,12 @@ func specRuleIDs(t *testing.T) (live, all map[string]bool) {
 	return live, all
 }
 
-// TestRulesCoverDocs は、仕様の分類 Rule の、欠番でないすべてのケースに main/tests/rules/<ID>/ があることを確かめる。
-// notTestable の ID は除く（理由を持つ）。逆に、main/tests/rules のディレクトリの ID は、その分類のケースにあること。
+// TestRulesCoverDocs は、仕様の分類 Rule のすべてのケースに main/tests/rules/<エラーコード>/ があることを確かめる。
+// notTestable のものは除く（理由を持つ）。逆に、main/tests/rules のディレクトリの名前は、その分類のケースにあること。
 func TestRulesCoverDocs(t *testing.T) {
 	ids, all := specRuleIDs(t)
 	if len(ids) == 0 {
-		t.Fatal("仕様から規則の ID を一つも拾えなかった")
+		t.Fatal("仕様から、規則の要求のケースを一つも拾えなかった")
 	}
 	entries, err := os.ReadDir(rulesDir)
 	if err != nil {
@@ -423,11 +424,11 @@ func TestRulesCoverDocs(t *testing.T) {
 	}
 	for id := range notTestable {
 		if !ids[id] {
-			t.Errorf("notTestable の %s は、仕様の分類 %s の、欠番でないケースにない", id, ruleClass)
+			t.Errorf("notTestable の %s は、仕様の分類 %s のケースにない", id, ruleClass)
 		}
 	}
-	// 逆向き: ディレクトリの ID は、分類 Rule のケース（欠番を含む）にあること
-	known := map[string]bool{"SYNTAX": true} // 構文エラーと、誤りのあるファイルでも残りを検査すること（main/docs/check.md「この文書が決めること」）
+	// 逆向き: ディレクトリの名前は、分類 Rule のケースにあること
+	known := map[string]bool{"SYN_REQ3": true} // 構文エラーと、誤りのあるファイルでも残りを検査すること（main/docs/check.md「この文書が決めること」）
 	for id := range all {
 		known[id] = true
 	}

@@ -1,0 +1,16 @@
+// UNION_REQ2（main/docs/types.md「リテラルの型」）: 一つの union の、二つのアームが、等しいリテラルの型を持つ
+namespace a {
+  union Severity {
+    Error: "error";
+    Fatal: "error";                    // ERROR: UNION_REQ2
+  }
+  union Count {
+    Zero: 0;
+    None: 0;                           // ERROR: UNION_REQ2
+  }
+  union Flag {
+    On: true;
+    Yes: true;                         // ERROR: UNION_REQ2
+  }
+  fn f(s: Severity, c: Count, g: Flag): void;
+}

@@ -1,0 +1,12 @@
+# go-x は、この単位の transpilers にない → CFG_REQ14
+# ERROR: CFG_REQ14
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"
+
+[emit.options.go-x]
+validate = true

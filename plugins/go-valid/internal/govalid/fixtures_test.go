@@ -344,7 +344,7 @@ func compose(t *testing.T, root string, views []*ir.View, files map[string]strin
 	base := baseFiles(t, root, views)
 	for p := range files {
 		if _, clash := base[p]; clash {
-			t.Errorf("基底 go と同じパス %s を返した（CFG-5）", p)
+			t.Errorf("基底 go と同じパス %s を返した（CFG_REQ1）", p)
 		}
 	}
 	writeFiles(t, root, base)

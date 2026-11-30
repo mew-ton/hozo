@@ -1,0 +1,18 @@
+// RES_REQ3: 直前のものから次のセグメントを辿れない（main/docs/resolve.md「診断」）
+namespace a {
+  model Q { page: int; }
+  fn g(q: Q, n: int): int;
+  fn f(q: Q): int {
+    return g(q, q.size);               // ERROR: RES_REQ3
+  }
+  fn h(q: Q): int {
+    return g(q, q.page.x);             // ERROR: RES_REQ3
+  }
+  scalar S extends string;
+  fn i(): S.foo;                       // ERROR: RES_REQ3
+  classify C of Q { A; }
+  fn j(q: Q on C.B): int;                // ERROR: RES_REQ3
+  fn ok(q: Q): int {
+    return g(q, q.page);
+  }
+}

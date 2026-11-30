@@ -1,0 +1,10 @@
+// SYN_REQ1（spec/diagnostics/rule.hozo。文法で閉じる）: アノテーションは宣言の上だけ。bind には付けられない
+namespace a {
+  state s: nullable<string>;
+  fn f();
+  @browser.localStorage                        // ERROR: SYN_REQ3
+  bind s to b.*;
+}
+namespace b {
+  fn g();
+}

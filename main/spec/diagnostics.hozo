@@ -1,103 +1,33 @@
-// Hozo 自身の仕様（決定 MAIN_ADR146、REPO_ADR51、MAIN_ADR160、MAIN_ADR291）。診断を、要求として持つ名前空間 hozo.diagnostics の、印と、Data の形。
-// **検査の規則と診断の持ち主は、この名前空間の分類のケース**（main/spec/diagnostics/ の下の、分類ごとのファイル）: ID、条件（ケースの説明）、
-// 重さ、欠番。形を決めた決定は、ケースの @adr.decided が指す。文書（docs/）は、規則の背景と、手続きの全体を説明し、条件と重さの表を
-// 持たない。どの単位の対象でもない: コードには、ならない。
-// ここにあるのは、本体の分（分類 Rule と Hozoc）だけ。プラグイン（トランスパイラの go、go-valid、go-sqlite、go-http、go-cli、go-design と、語彙のプラグインの http、db、valid）の分は、
-// ここにない: 仕様を断る決まりを、プラグインの仕様の、要求と例外で書く形に移した（決定 LANG_ADR109、LANG_ADR111。
-// plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。本体の規則も、その形に移す。
+// Hozo 自身の仕様（決定 MAIN_ADR146、REPO_ADR51、MAIN_ADR160、MAIN_ADR291、MAIN_ADR327）。本体の規則を、要求として持つ名前空間 hozo.diagnostics の、印。
+// **本体の規則の持ち主は、この名前空間の、要求の分類のケースと、断り方の例外**（main/spec/diagnostics/ の下の、分類ごとのファイル）。
+// 書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」:
+//   - エラーコードは、要求のケースの名前（RES_REQ1）。条件は、ケースの説明。形を決めた決定は、ケースの @adr.decided が指す。
+//   - 断り方は、例外。例外の @error が、要求のケースと、重さ（書かなければ error。warning は error.Severity.Warning）を指す。
+//     診断の Data（機械が読む形の値）は、例外の引数。
+//   - 例外を持たないケースは、診断を出さない要求: 計算や、正規化で守るもの、文法で閉じるもの、ほかの要求が断るもの。
+// 文書（docs/）は、規則の背景と、手続きの全体を説明し、条件と重さの表を持たない。どの単位の対象でもない: コードには、ならない。
+// プラグインの分は、ここにない: それぞれのプラグインの仕様が持つ（決定 LANG_ADR109、LANG_ADR111）。
+// 前の ID（RES-1 の形）と、今のエラーコードの対応は main/docs/diagnostics.md「前の ID」。
 //
 // 診断の文言（メッセージ）は、ここにない: 今の文言は、Go のコードが組み立てる日本語（英語にするのは、後: 決定 MAIN_ADR146）。
-// Go のコードが出す診断のコードと重さが、ここのケースと合うことは main/tests/codes_test.go が、言語と設定の規則（分類 Rule）のケースが
+// Go のコードが出す診断のコードと重さが、ここのケースと例外に合うことは main/tests/codes_test.go が、言語と設定の規則（分類 Rule）のケースが
 // 例を持つことは main/tests/rules_test.go が確かめる。
 //
-// 書けなかった所の持ち主は docs/open.md「サンプルと、hozoc 自身の仕様」（「穴 30」などは、その番号）:
-//   穴 30: 診断の ID を、そのままの綴りで書けない（RES-1 の - は、名前に書けない）。RES_1 と書き、もとの綴りは、説明の頭に書いた
-//   穴 31: 印の付け方の決まり（どのケースにも、重さか欠番の、どちらかが、ちょうど一つ）を、言えない（main/tests/codes_test.go が確かめる）
+// 書けなかった所の持ち主は docs/open.md「サンプルと、hozoc 自身の仕様」（「穴 32」などは、その番号）:
 //   穴 32: 要求を、それを確かめる内部の op（main/spec/cli.hozo の check、collectOutputs、matchTests）に、結べない。自前の印 @checkedBy で、
 //          外から呼べるユースケース（verify、confirmTests、serve）に結んだ
-//   穴 33: プラグインの診断を、そのプラグインに結べない（プラグインは、別の製品で、Hozo の宣言を持たない）。今は、どこにも
-//          結んでいない: やり取りの op（plugins/language/spec/plugin.hozo の readVocabulary、emit）に @prd.ref で結んでいたが、口の仕様を
-//          語彙のプラグイン language に移した（決定 LANG_ADR103）ので、外した（語彙のファイルは、ルートの診断の分類を、名指しできない）。
-//          どのプラグインかは、分類の名前が言うだけ
 //   穴 34: 規則の例（通る例と、落ちる例）を、要求に結ぶ書き方が、ない
-//   穴 35: 文言の型（どの値を埋めるか）は、Data を持つ診断にしか、書けていない
-//   穴 10（兄弟の名前空間を、短く引けない）は、ここでも当たった。重さ（Severity）は、リテラルの型（決定 MAIN_ADR169）が
-//   入った後も、対象のない分類のケースのまま: 名前の付いた、リテラルの型の union を、印の引数の型にすると、リテラルを渡せない（TYPE-4）。
-//   Silent は、JSON の上の値でもない（診断の JSON の severity は "error" か "warning"）
+//   穴 35: 文言の型（どの値を埋めるか）は、Data を持つ診断（引数を持つ例外）にしか、書けていない
 
-/** 診断を、要求として持つ。番号（ID）が、ケースの名前。番号を鍵に、条件（説明）、重さ、決めた決定、文言に埋める値を引く */
+/** 本体の規則を、要求として持つ。エラーコードが、要求のケースの名前 */
 namespace hozo.diagnostics {
-  /** 診断の重さ（main/docs/diagnostics.md「構造」）。Silent は、診断を出さない規則 */
-  classify Severity of never {
-    /** 終了コードを、失敗にする */
-    Error;
-    /** 知らせるだけ。終了コードは、変えない */
-    Warning;
-    /** 診断を出さない。決まりを言うだけの行（計算や、正規化で行う）か、診断にならず、例外になる誤り */
-    Silent;
-  }
-
   /**
-   * 重さ。欠番でないケースに、ちょうど一つ付ける（その決まりは、仕様では、言えない: 穴 31）。
-   *
-   * @param level 重さ
-   */
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR160)
-  @hint
-  decorator severity(level: any case of Severity) for case of never;
-
-  /**
-   * 欠番。なくした ID で、別の意味に、使い回さない（CLAUDE.md「番号は使い回さない」）。ID をなくすときは、ケースを消さずに、重さの印を、
-   * この印に替え、説明に、なくした経緯を書く。
-   *
-   * @param replacedBy 置き換えた先の ID（なければ、書かない）
-   */
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR160)
-  @hint
-  decorator retired(...replacedBy: any case of never) for case of never;
-
-  /**
-   * 文言に埋める値のうち、機械が読む形で持つもの（Diagnostic.data）。
-   *
-   * @param data 値の形
-   */
-  @adr.decided(hozo.decisions.Decision100.MAIN_ADR160)
-  @hint
-  decorator carries(data: any model) for case of never;
-
-  /**
-   * その診断を出すユースケース（main/spec/cli.hozo の hozo.compiler の、外から呼べる op）。確かめる op そのもの（内部の check など）は、
-   * 別の名前空間からは、指せない（NS-5: 穴 32）。
+   * その要求を確かめるユースケース（main/spec/cli.hozo の hozo.compiler の、外から呼べる op）。確かめる op そのもの（内部の check など）は、
+   * 別の名前空間からは、指せない（`Rule.NS_REQ4`: 別の名前空間の、export のない op は、呼べない。穴 32）。
    *
    * @param ops ユースケースの op
    */
   @adr.decided(hozo.decisions.Decision100.MAIN_ADR160)
   @hint
   decorator checkedBy(...ops: any op) for case of never;
-
-  /** RES-1 の Data: 候補の名前 */
-  model Candidates {
-    /** 候補の FQN */
-    candidates: string[];
-  }
-
-  /** MATCH-2 の Data: アームが受けるケースの、足りないものと、余分なもの */
-  model CaseMismatch {
-    /** 足りないケースの名前 */
-    missing: string[];
-    /** 余分なケースの名前 */
-    extra: string[];
-  }
-
-  /** MATCH-10 の Data: どのケースにも当たらない例外 */
-  model Unclassified {
-    /** 例外の FQN */
-    unclassified: string[];
-  }
-
-  /** BIND-4 の Data: 埋まっていない、必須の入力 */
-  model MissingPaths {
-    /** 入力のパス */
-    missing: string[];
-  }
 }

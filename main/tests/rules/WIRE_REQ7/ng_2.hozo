@@ -1,0 +1,6 @@
+// WIRE_REQ7（main/docs/check.md「配線」）: 自分を呼ぶ配線も循環
+namespace a {
+  fn f() {                             // ERROR: WIRE_REQ7
+    f();
+  }
+}

@@ -1,0 +1,10 @@
+// WIRE_REQ5: 呼び出しの結果は束縛してから渡す
+namespace a {
+  model M { id: string; }
+  fn v(): M;
+  fn use(m: M);
+  fn f() {
+    val m = v();
+    use(m);
+  }
+}

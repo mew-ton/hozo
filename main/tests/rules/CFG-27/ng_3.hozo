@@ -1,5 +1,0 @@
-// CFG-27 の裏: vocabularies に書かなければ、入っているだけのプラグインの語彙は、読まない（既定の設定。words.mark は、見つからない）
-namespace a {
-  @words.mark // ERROR: RES-1
-  model M { x: string; }
-}

@@ -167,7 +167,7 @@ namespace hozo.flows {
   /**
    * 設計する人の、仕事の流れ（ide/docs/tools.md「仕事の流れ」）。どの段も、IDE の中で起きる。IDE は、まだ、ない: 呼んでいるのは、
    * main/spec/ide.hozo に、設計として書いた操作（hozo.operation）と、チャットの AI（hozo.assistant。hozoc の外）。
-   * 二つに分けてあるのは、一つの op の val の数の上限（WIRE-6）のため。
+   * 二つに分けてあるのは、一つの op の val の数の上限（WIRE_REQ6）のため。
    *
    * @param project 開くプロジェクト
    * @param prompt AI に言うこと

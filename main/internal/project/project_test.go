@@ -98,7 +98,7 @@ func copyCorpus(t *testing.T) string {
 	return dir
 }
 
-// TestDesignCorpus は設計書のコーパス（docs/testing.md「コーパス」）: error はなく、warning は CFG-26 だけ（単位のトランスパイラは
+// TestDesignCorpus は設計書のコーパス（docs/testing.md「コーパス」）: error はなく、warning は CFG_REQ19 だけ（単位のトランスパイラは
 // 基底 go だけで、語彙のデコレータを、どのトランスパイラも解釈しない。一覧は、ゴールデン testdata/expected/check.txt が持つ。
 // main/tests/corpus/design/README.md の想定。§7.3 の placeOrder を配線に直した経緯はその表の 14）。
 func TestDesignCorpus(t *testing.T) {
@@ -110,12 +110,12 @@ func TestDesignCorpus(t *testing.T) {
 		t.Fatalf("errors:\n%s", text(p))
 	}
 	for _, d := range p.Diags {
-		if d.Code != "CFG-26" || d.Severity != diag.Warning {
-			t.Fatalf("codes = %v, want CFG-26 の warning だけ\n%s", strings.Join(codes(p.Diags), ","), text(p))
+		if d.Code != "CFG_REQ19" || d.Severity != diag.Warning {
+			t.Fatalf("codes = %v, want CFG_REQ19 の warning だけ\n%s", strings.Join(codes(p.Diags), ","), text(p))
 		}
 	}
 	if len(p.Diags) == 0 {
-		t.Fatal("CFG-26 が一つも出ていない（基底 go だけの単位で、語彙のデコレータは、解釈されない）")
+		t.Fatal("CFG_REQ19 が一つも出ていない（基底 go だけの単位で、語彙のデコレータは、解釈されない）")
 	}
 	if got := strings.Join(p.Sources, ","); got != "client.hozo,server.hozo" {
 		t.Fatalf("Sources = %v", p.Sources)
@@ -150,20 +150,20 @@ func TestConfigPath(t *testing.T) {
 	if abs, _ := filepath.EvalSymlinks(dir); filepath.Clean(p.Root) != filepath.Clean(abs) && filepath.Clean(p.Root) != filepath.Clean(dir) {
 		t.Fatalf("Root = %q, want %q", p.Root, dir)
 	}
-	// 読めない configPath は CFG-7
+	// 読めない configPath は CFG_REQ3
 	p = Load(dir, "nope.toml", nil)
-	if p.NoConfig || !strings.Contains(strings.Join(codes(p.Diags), ","), "CFG-7") {
-		t.Fatalf("want CFG-7, got %v (NoConfig=%v)", codes(p.Diags), p.NoConfig)
+	if p.NoConfig || !strings.Contains(strings.Join(codes(p.Diags), ","), "CFG_REQ3") {
+		t.Fatalf("want CFG_REQ3, got %v (NoConfig=%v)", codes(p.Diags), p.NoConfig)
 	}
-	// 設定を読めないので、語彙のプラグインの語彙（vocabularies）も読めず、RES-1 も出る。見るのは、CFG-7 の File
+	// 設定を読めないので、語彙のプラグインの語彙（vocabularies）も読めず、RES_REQ1 も出る。見るのは、CFG_REQ3 の File
 	for _, d := range p.Diags {
-		if d.Code == "CFG-7" && d.File != "nope.toml" {
+		if d.Code == "CFG_REQ3" && d.File != "nope.toml" {
 			t.Fatalf("File = %q, want ルートからの相対パス", d.File)
 		}
 	}
 }
 
-// TestNoConfig は hozo.toml がないとき: 既定の設定で解析し、CFG-* を除く。プラグインも探さない。
+// TestNoConfig は hozo.toml がないとき: 既定の設定で解析し、CFG_REQ* を除く。プラグインも探さない。
 func TestNoConfig(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f();\n}\n")
@@ -172,8 +172,8 @@ func TestNoConfig(t *testing.T) {
 		t.Fatal("NoConfig = false")
 	}
 	for _, c := range codes(p.Diags) {
-		if strings.HasPrefix(c, "CFG-") {
-			t.Fatalf("CFG-* が残っている: %v", codes(p.Diags))
+		if strings.HasPrefix(c, "CFG_REQ") {
+			t.Fatalf("CFG_REQ* が残っている: %v", codes(p.Diags))
 		}
 	}
 	if p.Errors() != 0 {
@@ -186,20 +186,20 @@ func TestNoConfig(t *testing.T) {
 	if n := len(p.Views()); n != 0 || len(p.Units) != 0 || len(p.Plugins) != 0 {
 		t.Fatalf("Views = %d, Units = %d, Plugins = %d, want 0", n, len(p.Units), len(p.Plugins))
 	}
-	// 設定なしでも検査は掛かる（CFG-* 以外の診断はそのまま）。名前空間の名前に使えない名前はない（out も language も書ける）
+	// 設定なしでも検査は掛かる（CFG_REQ* 以外の診断はそのまま）。名前空間の名前に使えない名前はない（out も language も書ける）
 	write(t, filepath.Join(dir, "b.hozo"), "namespace out {\n  fn g(): Nope;\n}\nnamespace language { fn h(); }\n")
 	p = Load(dir, "", nil)
-	if got := strings.Join(codes(p.Diags), ","); !p.NoConfig || got != "RES-1" {
-		t.Fatalf("codes = %v, want [RES-1]（NoConfig=%v）\n%s", got, p.NoConfig, text(p))
+	if got := strings.Join(codes(p.Diags), ","); !p.NoConfig || got != "RES_REQ1" {
+		t.Fatalf("codes = %v, want [RES_REQ1]（NoConfig=%v）\n%s", got, p.NoConfig, text(p))
 	}
 	if err := os.Remove(filepath.Join(dir, "b.hozo")); err != nil {
 		t.Fatal(err)
 	}
-	// 単位を書けば設定の検査が掛かる: out のない単位は CFG-12
+	// 単位を書けば設定の検査が掛かる: out のない単位は CFG_REQ5
 	write(t, filepath.Join(dir, "hozo.toml"), "[[emit]]\nnamespace = \"a\"\ntranspilers = [\"t\"]\n")
 	p = Load(dir, "", nil)
-	if p.NoConfig || strings.Join(codes(p.Diags), ",") != "CFG-12" {
-		t.Fatalf("want CFG-12, got %v", codes(p.Diags))
+	if p.NoConfig || strings.Join(codes(p.Diags), ",") != "CFG_REQ5" {
+		t.Fatalf("want CFG_REQ5, got %v", codes(p.Diags))
 	}
 	if p.Diags[0].File != "hozo.toml" {
 		t.Fatalf("File = %q, want hozo.toml", p.Diags[0].File)
@@ -239,12 +239,12 @@ func TestUncoveredNamespace(t *testing.T) {
 	if vs, ok := views[0]["app"].Ops["user.write"]; !ok || strings.Join(vs.Exceptions, ",") != "app.Busy" {
 		t.Fatalf("View(app).ops[user.write] = %+v", vs)
 	}
-	// 単位の対象でない名前空間にも検査は同じに掛かる: 効果の後に投げる例外を prevents effects と書けば REL-4
+	// 単位の対象でない名前空間にも検査は同じに掛かる: 効果の後に投げる例外を prevents effects と書けば REL_REQ3
 	write(t, filepath.Join(dir, "user.hozo"), "namespace user {\n  state memo: list<string>;\n  effect fn keep(text: string): effects memo.post;\n"+
 		"  fn write(text: string): throws app.Busy prevents effects {\n    keep(text);\n    app.save(text);\n  }\n}\n")
 	p = Load(dir, "", nil)
-	if got := strings.Join(codes(p.Diags), ","); got != "REL-4" {
-		t.Fatalf("codes = %v, want [REL-4]\n%s", got, text(p))
+	if got := strings.Join(codes(p.Diags), ","); got != "REL_REQ3" {
+		t.Fatalf("codes = %v, want [REL_REQ3]\n%s", got, text(p))
 	}
 }
 
@@ -261,7 +261,7 @@ func TestOverlay(t *testing.T) {
 	if got := strings.Join(p.Sources, ","); got != "client.hozo,extra.hozo,server.hozo" {
 		t.Fatalf("Sources = %v", p.Sources)
 	}
-	if p.Errors() == 0 || !strings.Contains(strings.Join(codes(p.Diags), ","), "SYNTAX") {
+	if p.Errors() == 0 || !strings.Contains(strings.Join(codes(p.Diags), ","), "SYN_REQ3") {
 		t.Fatalf("overlay の構文エラーが出ていない: %v", codes(p.Diags))
 	}
 	for i := 0; i < p.Files.Len(); i++ {
@@ -391,7 +391,7 @@ func asked(t *testing.T, dir, name string) string {
 
 // TestPluginAnswers はプラグインの探索、使うプラグインの語彙の読み込み、プラグインへの頼みごと（direction "emit"）と、その答えと
 // 診断（main/spec/cli.hozo の check の手順の 4、plugins/language/docs/plugin-protocol.md「起動」「emit」）: errors は error の診断、warnings は warning の診断
-// （コードは、warning の code。code がなければ、PLUGIN で、メッセージの先頭に、トランスパイラの名前）。
+// （コードは、warning の code。code がなければ、PLG_REQ4 で、メッセージの先頭に、トランスパイラの名前）。
 // 答え（files を含む）は、Project.Answers に残る。
 func TestPluginAnswers(t *testing.T) {
 	dir := t.TempDir()
@@ -405,7 +405,7 @@ func TestPluginAnswers(t *testing.T) {
 	resp := `{"files":[],"warnings":[{"at":"server.placeOrder","message":"by fqn"},{"code":"CHK_REQ7","at":"server.placeOrder","message":"coded"},{"code":"","message":"empty code"}],"errors":[{"code":"CHK-2","at":"server.hozo:3:5","message":"by pos"},{"severity":"warning","code":"CHK-3","at":"nowhere","message":"unknown"}]}`
 	fakePlugin(t, dir, "chk", "go", "vocabulary = [\"v.hozo\"]\n", resp, 0)
 	write(t, filepath.Join(dir, "plugins", "chk", "v.hozo"), "/** 語彙 */\nnamespace chk {\n  decorator fn mark();\n}\n")
-	// hozoc 自身の warning（NAME-1）を一つ足し、プラグインの診断と一緒に出ることを確かめる
+	// hozoc 自身の warning（NAME_REQ1）を一つ足し、プラグインの診断と一緒に出ることを確かめる
 	write(t, filepath.Join(dir, "extra.hozo"), "namespace server {\n  model lowerName { id: string; }\n}\n")
 	hasFile := func(p *Project, path string) bool {
 		for i := 0; i < p.Files.Len(); i++ {
@@ -426,12 +426,12 @@ func TestPluginAnswers(t *testing.T) {
 	}
 	got := text(p)
 	for _, want := range []string{
-		"server.hozo:4:3: warning[PLUGIN]: chk: by fqn", // code のない warning は PLUGIN（トランスパイラの名前を付ける）。FQN → 宣言の位置
-		"server.hozo:4:3: warning[CHK_REQ7]: coded",     // code のある warning は、そのコード（名前を付けない。errors と同じ）
-		"hozoc: warning[PLUGIN]: chk: empty code",       // 空の code は、ないのと同じ
-		"server.hozo:3:5: error[CHK-2]: by pos",         // errors は error。file:line:col
-		"hozoc: error[CHK-3]: unknown",                  // 位置なし。errors の severity は、読まない（いつも error）
-		"extra.hozo:2:9: warning[NAME-1]",               // hozoc の診断と一緒に並ぶ
+		"server.hozo:4:3: warning[PLG_REQ4]: chk: by fqn", // code のない warning は PLG_REQ4（トランスパイラの名前を付ける）。FQN → 宣言の位置
+		"server.hozo:4:3: warning[CHK_REQ7]: coded",       // code のある warning は、そのコード（名前を付けない。errors と同じ）
+		"hozoc: warning[PLG_REQ4]: chk: empty code",       // 空の code は、ないのと同じ
+		"server.hozo:3:5: error[CHK-2]: by pos",           // errors は error。file:line:col
+		"hozoc: error[CHK-3]: unknown",                    // 位置なし。errors の severity は、読まない（いつも error）
+		"extra.hozo:2:9: warning[NAME_REQ1]",              // hozoc の診断と一緒に並ぶ
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("want %q in:\n%s", want, got)
@@ -462,7 +462,7 @@ func TestPluginAnswers(t *testing.T) {
 	// 起動は、一回（TestPluginAnswersPerOutput）で、答えは、出力ごとに、残る
 	write(t, filepath.Join(dir, "hozo.toml"), config("chk")+unit("server", "gen/server2", "chk"))
 	p = LoadWith(Options{Root: dir})
-	for _, code := range []string{"warning[PLUGIN]: chk: by fqn", "warning[PLUGIN]: chk: empty code", "warning[CHK_REQ7]", "error[CHK-2]", "error[CHK-3]"} {
+	for _, code := range []string{"warning[PLG_REQ4]: chk: by fqn", "warning[PLG_REQ4]: chk: empty code", "warning[CHK_REQ7]", "error[CHK-2]", "error[CHK-3]"} {
 		if n := strings.Count(text(p), code); n != 1 {
 			t.Errorf("%s が %d 回出た（want 1）:\n%s", code, n, text(p))
 		}
@@ -512,12 +512,12 @@ func TestPluginAnswers(t *testing.T) {
 			t.Errorf("応答 %s: RunErr = %v, want hozo.compiler.MalformedOutput（%s）", raw, p.RunErr, want)
 		}
 	}
-	// 終了コード 2 の unsupported は MAN-5 の診断（RunErr ではない）。ほかのプラグインは、起動する
+	// 終了コード 2 の unsupported は MAN_REQ4 の診断（RunErr ではない）。ほかのプラグインは、起動する
 	write(t, filepath.Join(dir, "plugins", "chk", "raw-response"), `{"error":{"code":"unsupported","message":"no such transpiler"}}`)
 	write(t, filepath.Join(dir, "plugins", "chk", "exit"), "2")
 	launches(t, dir, "pick")
 	p = LoadWith(Options{Root: dir})
-	if p.RunErr != nil || !strings.Contains(text(p), "error[MAN-5]") || launches(t, dir, "pick") != 1 || p.Answer(1, "client", "pick") == nil || p.Answer(0, "server", "chk") != nil {
+	if p.RunErr != nil || !strings.Contains(text(p), "error[MAN_REQ4]") || launches(t, dir, "pick") != 1 || p.Answer(1, "client", "pick") == nil || p.Answer(0, "server", "chk") != nil {
 		t.Errorf("unsupported: RunErr = %v\n%s", p.RunErr, text(p))
 	}
 }
@@ -642,9 +642,9 @@ func manifest(t *testing.T, dir, name string, transpilers ...[2]string) {
 }
 
 // TestResolveTranspilers は main/docs/config.md「単位」「基底と相乗り」と plugins/language/docs/plugin-protocol.md「探索」: 単位の transpilers の名前を、
-// 入っているすべてのプラグインのトランスパイラから探す。CFG-14（どのプラグインも提供していない）、CFG-15（二つ以上の
-// プラグインが提供している）、CFG-16（一つの単位の言語がそろっていない）、CFG-19（requires の名前が transpilers にない）、
-// CFG-20（基底がちょうど一つでない）。
+// 入っているすべてのプラグインのトランスパイラから探す。CFG_REQ7（どのプラグインも提供していない）、CFG_REQ8（二つ以上の
+// プラグインが提供している）、CFG_REQ9（一つの単位の言語がそろっていない）、CFG_REQ12（requires の名前が transpilers にない）、
+// CFG_REQ13（基底がちょうど一つでない）。
 func TestResolveTranspilers(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f();\n}\n")
@@ -663,7 +663,7 @@ func TestResolveTranspilers(t *testing.T) {
 			t.Errorf("codes = %v, want %v\n%s", got, wantCodes, text(p))
 		}
 		for _, d := range p.Diags {
-			if strings.HasPrefix(d.Code, "CFG-") && d.File != "hozo.toml" {
+			if strings.HasPrefix(d.Code, "CFG_REQ") && d.File != "hozo.toml" {
 				t.Errorf("%s の File = %q, want hozo.toml", d.Code, d.File)
 			}
 		}
@@ -676,50 +676,50 @@ func TestResolveTranspilers(t *testing.T) {
 	if u := p.Units[0]; u.Language != "go" || u.Base != "go" || len(u.Transpilers) != 3 || u.Transpilers[0].Plugin.Name != "kit" || u.Transpilers[1].Decl.Name != "go-x" {
 		t.Errorf("Units[0] = %+v", u)
 	}
-	// CFG-14: プラグインの名前（kit）はトランスパイラの名前ではない。解決できない名前のある単位では、CFG-20 を出さない
+	// CFG_REQ7: プラグインの名前（kit）はトランスパイラの名前ではない。解決できない名前のある単位では、CFG_REQ13 を出さない
 	p = load(unit("a", "gen/a", "kit", "go-x", "nope"))
-	want(p, "CFG-14,CFG-14,CFG-19")
+	want(p, "CFG_REQ12,CFG_REQ7,CFG_REQ7")
 	if !strings.Contains(text(p), `1 番目の [[emit]]（namespace = "a"、out = "gen/a"）の transpilers の kit を提供するプラグインが入っていない`) {
-		t.Errorf("CFG-14 のメッセージ:\n%s", text(p))
+		t.Errorf("CFG_REQ7 のメッセージ:\n%s", text(p))
 	}
 	if len(p.Units[0].Transpilers) != 1 || p.Units[0].Base != "" { // 解決できたものだけが残る。基底は決まらない
 		t.Errorf("Units[0] = %+v", p.Units[0])
 	}
-	// CFG-16: 一つの単位に go と ts
+	// CFG_REQ9: 一つの単位に go と ts
 	p = load(unit("a", "gen/a", "go", "ts-on-go"))
-	want(p, "CFG-16")
+	want(p, "CFG_REQ9")
 	if !strings.Contains(text(p), `go は "go"、ts-on-go は "ts"`) {
-		t.Errorf("CFG-16 のメッセージ:\n%s", text(p))
+		t.Errorf("CFG_REQ9 のメッセージ:\n%s", text(p))
 	}
-	// 単位が違えば言語が違ってよい。言語の名前の一覧は持たない（CFG-11 は欠番）
+	// 単位が違えば言語が違ってよい。言語の名前の一覧は持たない（main/docs/config.md「診断」の、前の ID の CFG-11）
 	p = load(unit("a", "gen/a", "go") + unit("a", "gen/ts", "ts", "ts-x"))
 	want(p, "")
 	if p.Units[1].Language != "ts" || p.Units[1].Base != "ts" {
 		t.Errorf("Units[1] = %+v", p.Units[1])
 	}
-	// CFG-19: requires の名前が transpilers にない。足りない名前ごとに一つで、要るトランスパイラを示す
+	// CFG_REQ12: requires の名前が transpilers にない。足りない名前ごとに一つで、要るトランスパイラを示す
 	p = load(unit("a", "gen/a", "go-y"))
-	want(p, "CFG-19,CFG-19,CFG-20")
+	want(p, "CFG_REQ12,CFG_REQ12,CFG_REQ13")
 	if !strings.Contains(text(p), "go-y は go-x を要るが、transpilers にない") || !strings.Contains(text(p), "go-y は go を要るが、transpilers にない") {
-		t.Errorf("CFG-19 のメッセージ:\n%s", text(p))
+		t.Errorf("CFG_REQ12 のメッセージ:\n%s", text(p))
 	}
 	p = load(unit("a", "gen/a", "go", "go-y"))
-	want(p, "CFG-19")
-	// CFG-20: 基底がない（相乗りだけ）、基底が二つ
+	want(p, "CFG_REQ12")
+	// CFG_REQ13: 基底がない（相乗りだけ）、基底が二つ
 	p = load(unit("a", "gen/a", "go-b", "go-x"))
-	want(p, "CFG-19")
+	want(p, "CFG_REQ12")
 	p = load(unit("a", "gen/a", "go", "go-b"))
-	want(p, "CFG-20")
+	want(p, "CFG_REQ13")
 	if !strings.Contains(text(p), "基底（マニフェストの requires に、トランスパイラへの依存がないトランスパイラ）が二つ以上ある: go、go-b") || p.Units[0].Base != "" {
-		t.Errorf("CFG-20 のメッセージ:\n%s", text(p))
+		t.Errorf("CFG_REQ13 のメッセージ:\n%s", text(p))
 	}
-	// CFG-15: 同じ名前のトランスパイラを二つのプラグインが提供している。使っていなければ出ない
+	// CFG_REQ8: 同じ名前のトランスパイラを二つのプラグインが提供している。使っていなければ出ない
 	manifest(t, dir, "other", [2]string{"go-x", "requires = [\"missing\"]\n"})
 	want(load(unit("a", "gen/a", "go")), "")
 	p = load(unit("a", "gen/a", "go", "go-x"))
-	want(p, "CFG-15") // 解決できなかったトランスパイラの requires は見ず（CFG-19 なし）、CFG-20 も出さない
+	want(p, "CFG_REQ8") // 解決できなかったトランスパイラの requires は見ず（CFG_REQ12 なし）、CFG_REQ13 も出さない
 	if !strings.Contains(text(p), "kit（plugins/kit/hozo-plugin.toml）、other（plugins/other/hozo-plugin.toml）") {
-		t.Errorf("CFG-15 のメッセージ:\n%s", text(p))
+		t.Errorf("CFG_REQ8 のメッセージ:\n%s", text(p))
 	}
 	if p.Units[0].Transpilers[1].Plugin.Name != "kit" { // 以降の処理は、探した順で最初のプラグインのもの
 		t.Errorf("Plugin = %s", p.Units[0].Transpilers[1].Plugin.Name)
@@ -727,7 +727,7 @@ func TestResolveTranspilers(t *testing.T) {
 }
 
 // TestSeams は main/docs/config.md「継ぎ目」: 単位の継ぎ目は、単位のトランスパイラのマニフェストの seams を合わせたもの。
-// 同じ単位の二つのトランスパイラが同じデコレータを宣言していれば CFG-23（単位とデコレータの組ごとに一つ）。別の単位なら
+// 同じ単位の二つのトランスパイラが同じデコレータを宣言していれば CFG_REQ16（単位とデコレータの組ごとに一つ）。別の単位なら
 // 重なってよい。解決できなかったトランスパイラの seams は見ない。View の config に、単位ごとの継ぎ目が載る。
 func TestSeams(t *testing.T) {
 	dir := t.TempDir()
@@ -762,19 +762,19 @@ func TestSeams(t *testing.T) {
 	if got := views[0]["a"].Namespaces["a"]; len(got) != 3 || got[1].Seams["rate.limited"] != "go-trace" || len(got[2].Seams) != 1 {
 		t.Errorf("View.namespaces[a] = %+v", got)
 	}
-	// CFG-23: 同じ単位の二つのトランスパイラが rate.limited を宣言している。継ぎ目は、設定の順で最初のもの
+	// CFG_REQ16: 同じ単位の二つのトランスパイラが rate.limited を宣言している。継ぎ目は、設定の順で最初のもの
 	p = load(unit("a", "gen/a", "go", "go-trace", "go-rate"))
-	if got := strings.Join(codes(p.Diags), ","); got != "CFG-23" || p.Diags[0].File != "hozo.toml" {
-		t.Fatalf("codes = %v, want [CFG-23]\n%s", got, text(p))
+	if got := strings.Join(codes(p.Diags), ","); got != "CFG_REQ16" || p.Diags[0].File != "hozo.toml" {
+		t.Fatalf("codes = %v, want [CFG_REQ16]\n%s", got, text(p))
 	}
 	if !strings.Contains(text(p), "デコレータ rate.limited の継ぎ目を宣言している: go-trace、go-rate") || p.Units[0].Seams["rate.limited"] != "go-trace" {
-		t.Errorf("CFG-23 のメッセージ:\n%s（Seams = %v）", text(p), p.Units[0].Seams)
+		t.Errorf("CFG_REQ16 のメッセージ:\n%s（Seams = %v）", text(p), p.Units[0].Seams)
 	}
-	// 解決できなかった（CFG-15 の）トランスパイラの seams は見ない
+	// 解決できなかった（CFG_REQ8 の）トランスパイラの seams は見ない
 	manifest(t, dir, "other", [2]string{"go-rate", "requires = [\"go\"]\nseams = [\"trace.span\"]\n"})
 	p = load(unit("a", "gen/a", "go", "go-trace", "go-rate"))
-	if got := strings.Join(codes(p.Diags), ","); got != "CFG-15" {
-		t.Fatalf("codes = %v, want [CFG-15]\n%s", got, text(p))
+	if got := strings.Join(codes(p.Diags), ","); got != "CFG_REQ8" {
+		t.Fatalf("codes = %v, want [CFG_REQ8]\n%s", got, text(p))
 	}
 }
 
@@ -787,7 +787,7 @@ func TestViewConfig(t *testing.T) {
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/first")+
 		unit("a", "gen/a", "go-x", "go")+"\n[emit.options.go-x]\nvalidate = true\nmax = 3\n")
 	p := LoadWith(Options{Root: dir})
-	if len(p.Diags) != 1 || p.Diags[0].Code != "CFG-14" { // 一つ目の単位のトランスパイラ t はない
+	if len(p.Diags) != 1 || p.Diags[0].Code != "CFG_REQ7" { // 一つ目の単位のトランスパイラ t はない
 		t.Fatalf("diags:\n%s", text(p))
 	}
 	c := p.Views()[1]["a"].Config
@@ -798,13 +798,13 @@ func TestViewConfig(t *testing.T) {
 	}
 }
 
-// TestHomes は CFG-22（main/docs/config.md「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
+// TestHomes は CFG_REQ15（main/docs/config.md「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
 // 語彙の名前空間の型も同じ規則で、使うなら、その名前空間の単位を置く。表の各行は main/internal/check の TestCfg22。
 func TestHomes(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "type.hozo"), "namespace type {\n  model User { id: string; }\n}\n")
 	write(t, filepath.Join(dir, "server.hozo"), "namespace server {\n  @http.status(404)\n  exception Gone;\n  export fn get(): type.User throws Gone, http.BadRequest;\n}\n")
-	// go は @http.status を解釈する（解釈するトランスパイラがいなければ CFG-26: このテストが見るものではない）
+	// go は @http.status を解釈する（解釈するトランスパイラがいなければ CFG_REQ19: このテストが見るものではない）
 	manifest(t, dir, "kit", [2]string{"go", "interprets = [\"http.status\"]\n"}, [2]string{"go-b", "interprets = [\"http.status\"]\n"})
 	// 語彙 http の宣言は、語彙を配るだけのプラグインから読む（main/docs/vocab.md「読み込み」）
 	vocabtest.Install(t, filepath.Join(dir, "plugins"), "http")
@@ -813,8 +813,8 @@ func TestHomes(t *testing.T) {
 		return Load(dir, "", nil)
 	}
 	p := load(unit("server", "gen/server", "go"))
-	if got := strings.Join(codes(p.Diags), ","); got != "CFG-22,CFG-22" {
-		t.Fatalf("codes = %v, want [CFG-22 CFG-22]\n%s", got, text(p))
+	if got := strings.Join(codes(p.Diags), ","); got != "CFG_REQ15,CFG_REQ15" {
+		t.Fatalf("codes = %v, want [CFG_REQ15 CFG_REQ15]\n%s", got, text(p))
 	}
 	for _, want := range []string{
 		`1 番目の [[emit]]（namespace = "server"）は type.User を使うが、type を出力する go の単位がない。[[emit]] namespace = "type"、transpilers = ["go"] の単位を足す`,
@@ -824,7 +824,7 @@ func TestHomes(t *testing.T) {
 			t.Errorf("want %q in:\n%s", want, text(p))
 		}
 	}
-	// 型だけの名前空間と、語彙の名前空間に単位を置けば通る（CFG-8 は欠番）
+	// 型だけの名前空間と、語彙の名前空間に単位を置けば通る（main/docs/config.md「単位の対象」）
 	p = load(unit("server", "gen/server", "go") + unit("type", "gen/type", "go") + unit("http", "gen/http", "go"))
 	if len(p.Diags) != 0 {
 		t.Fatalf("diags:\n%s", text(p))
@@ -834,8 +834,8 @@ func TestHomes(t *testing.T) {
 	}
 	// 基底の違う単位は、置き場にならない
 	p = load(unit("server", "gen/server", "go") + unit("type", "gen/type", "go-b") + unit("http", "gen/http", "go"))
-	if got := strings.Join(codes(p.Diags), ","); got != "CFG-22" {
-		t.Fatalf("codes = %v, want [CFG-22]\n%s", got, text(p))
+	if got := strings.Join(codes(p.Diags), ","); got != "CFG_REQ15" {
+		t.Fatalf("codes = %v, want [CFG_REQ15]\n%s", got, text(p))
 	}
 }
 
@@ -848,7 +848,7 @@ func TestDiscoveryEnvironmentComesFromCaller(t *testing.T) {
 	fakePlugin(t, dir, "t", "go", "", okResult, 0)
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/a"))
 
-	// プロセスの環境に、壊れたマニフェストのあるディレクトリを向ける。読めば MAN-4 が出る
+	// プロセスの環境に、壊れたマニフェストのあるディレクトリを向ける。読めば MAN_REQ3 が出る
 	hostilePath, hostileHome := t.TempDir(), t.TempDir()
 	write(t, filepath.Join(hostilePath, "broken", "hozo-plugin.toml"), "name = \n")
 	write(t, filepath.Join(hostileHome, ".hozo", "plugins", "broken-home", "hozo-plugin.toml"), "name = \n")
@@ -884,19 +884,19 @@ func TestDiscoveryEnvironmentComesFromCaller(t *testing.T) {
 	if len(p.Diags) != 0 || strings.Join(names, ",") != "t,from-env,from-home" || len(p.Units) != 1 || len(p.Units[0].Transpilers) != 3 {
 		t.Errorf("plugins = %v\n%s", names, text(p))
 	}
-	// 渡さなければ、env-t と home-t を提供するプラグインは入っていない（CFG-14）
-	if got := strings.Join(codes(Load(dir, "", nil).Diags), ","); got != "CFG-14,CFG-14" {
-		t.Errorf("codes = %v, want CFG-14,CFG-14", got)
+	// 渡さなければ、env-t と home-t を提供するプラグインは入っていない（CFG_REQ7）
+	if got := strings.Join(codes(Load(dir, "", nil).Diags), ","); got != "CFG_REQ7,CFG_REQ7" {
+		t.Errorf("codes = %v, want CFG_REQ7,CFG_REQ7", got)
 	}
-	// 渡した場所の壊れたマニフェストは、使っていなくても報告する（MAN-4）
+	// 渡した場所の壊れたマニフェストは、使っていなくても報告する（MAN_REQ3）
 	p = LoadWith(Options{Root: dir, PluginPath: hostilePath, Home: hostileHome})
-	if got := strings.Join(codes(p.Diags), ","); !strings.Contains(got, "MAN-4,MAN-4") {
-		t.Errorf("codes = %v, want MAN-4 が二つ\n%s", got, text(p))
+	if got := strings.Join(codes(p.Diags), ","); !strings.Contains(got, "MAN_REQ3,MAN_REQ3") {
+		t.Errorf("codes = %v, want MAN_REQ3 が二つ\n%s", got, text(p))
 	}
 }
 
-// TestManifestDiagnosticsOfInstalledPlugins は plugins/language/docs/plugin-protocol.md「探索」: 読めないマニフェスト（MAN-4）と name の違う
-// マニフェスト（MAN-3）は使っていなくても報告し、protocol の不一致（MAN-2）は使うプラグインにだけ報告する。
+// TestManifestDiagnosticsOfInstalledPlugins は plugins/language/docs/plugin-protocol.md「探索」: 読めないマニフェスト（MAN_REQ3）と name の違う
+// マニフェスト（MAN_REQ2）は使っていなくても報告し、protocol の不一致（MAN_REQ1）は使うプラグインにだけ報告する。
 func TestManifestDiagnosticsOfInstalledPlugins(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f();\n}\n")
@@ -908,33 +908,33 @@ func TestManifestDiagnosticsOfInstalledPlugins(t *testing.T) {
 	if len(p.Diags) != 0 {
 		t.Fatalf("使っていない古いプラグインに診断が出た:\n%s", text(p))
 	}
-	// 使えば MAN-2（CFG-14 ではない: 名前は解決できている）
+	// 使えば MAN_REQ1（CFG_REQ7 ではない: 名前は解決できている）
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/a", "old"))
 	p = Load(dir, "", nil)
-	if got := strings.Join(codes(p.Diags), ","); got != "MAN-2" || p.Diags[0].File != "plugins/old/hozo-plugin.toml" {
-		t.Fatalf("codes = %v, want [MAN-2]\n%s", got, text(p))
+	if got := strings.Join(codes(p.Diags), ","); got != "MAN_REQ1" || p.Diags[0].File != "plugins/old/hozo-plugin.toml" {
+		t.Fatalf("codes = %v, want [MAN_REQ1]\n%s", got, text(p))
 	}
 	// 読めないマニフェストと name の違うマニフェストは、使っていなくても報告する
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/a"))
 	write(t, filepath.Join(dir, "plugins", "broken", "hozo-plugin.toml"), "name = \n")
 	write(t, filepath.Join(dir, "plugins", "renamed", "hozo-plugin.toml"), "name = \"other\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.31\"\n")
 	p = Load(dir, "", nil)
-	if got := strings.Join(codes(p.Diags), ","); got != "MAN-4,MAN-3" {
-		t.Fatalf("codes = %v, want [MAN-4 MAN-3]\n%s", got, text(p))
+	if got := strings.Join(codes(p.Diags), ","); got != "MAN_REQ3,MAN_REQ2" {
+		t.Fatalf("codes = %v, want [MAN_REQ3 MAN_REQ2]\n%s", got, text(p))
 	}
-	// なくした書き方 command のマニフェスト（MAN-6）も、使っていなくても報告する。メッセージは、新しい書き方（wasm）を示す
+	// なくした書き方 command のマニフェスト（MAN_REQ5）も、使っていなくても報告する。メッセージは、新しい書き方（wasm）を示す
 	write(t, filepath.Join(dir, "plugins", "legacy", "hozo-plugin.toml"), "name = \"legacy\"\ncommand = [\"go\", \"run\", \"example.com/legacy\"]\nwasm = \"plugin.wasm\"\nprotocol = \"0.31\"\n")
 	p = Load(dir, "", nil)
-	if got := strings.Join(codes(p.Diags), ","); got != "MAN-4,MAN-6,MAN-3" {
-		t.Fatalf("codes = %v, want [MAN-4 MAN-6 MAN-3]\n%s", got, text(p))
+	if got := strings.Join(codes(p.Diags), ","); got != "MAN_REQ3,MAN_REQ5,MAN_REQ2" {
+		t.Fatalf("codes = %v, want [MAN_REQ3 MAN_REQ5 MAN_REQ2]\n%s", got, text(p))
 	}
 	if d := p.Diags[1]; d.File != "plugins/legacy/hozo-plugin.toml" || !strings.Contains(d.Message, "wasm = ") || p.Errors() != 3 {
-		t.Errorf("MAN-6 = %+v（errors = %d）", d, p.Errors())
+		t.Errorf("MAN_REQ5 = %+v（errors = %d）", d, p.Errors())
 	}
 }
 
 // TestUnitIn は main/docs/config.md「in」: in は読むファイルを変えず、単位の対象の宣言（Unit.Files、View.files）だけを絞る。
-// in に合うファイルに宣言を持たない名前空間は、その単位では出力しない。どのファイルにも合わなければ CFG-18。
+// in に合うファイルに宣言を持たない名前空間は、その単位では出力しない。どのファイルにも合わなければ CFG_REQ11。
 func TestUnitIn(t *testing.T) {
 	dir := t.TempDir()
 	fakePlugin(t, dir, "t", "go", "", okResult, 0)
@@ -981,12 +981,12 @@ func TestUnitIn(t *testing.T) {
 	if p = Load(dir, "", nil); len(p.Diags) != 0 || userFiles(p.Units[0].Files) != "shop/api.hozo,shop/batch.hozo" {
 		t.Errorf("glob: Files = %v\n%s", p.Units[0].Files, text(p))
 	}
-	// CFG-18: in がどのファイルにも合わない（空の in も同じ）
+	// CFG_REQ11: in がどのファイルにも合わない（空の in も同じ）
 	for _, globs := range []string{`"api/**/*.hozo"`, `"shop/api.txt", "nope.hozo"`, ``} {
 		write(t, filepath.Join(dir, "hozo.toml"), in(globs))
 		p = Load(dir, "", nil)
-		if got := strings.Join(codes(p.Diags), ","); got != "CFG-18" || p.Diags[0].File != "hozo.toml" {
-			t.Errorf("in = [%s]: codes = %v, want [CFG-18]\n%s", globs, got, text(p))
+		if got := strings.Join(codes(p.Diags), ","); got != "CFG_REQ11" || p.Diags[0].File != "hozo.toml" {
+			t.Errorf("in = [%s]: codes = %v, want [CFG_REQ11]\n%s", globs, got, text(p))
 		}
 		if len(p.Views()[0]) != 0 {
 			t.Errorf("in = [%s]: 何にも合わない単位が出力を持つ", globs)
@@ -1005,10 +1005,10 @@ func userFiles(files []string) string {
 	return strings.Join(out, ",")
 }
 
-// TestUninterpreted は CFG-26（main/docs/config.md「解釈するトランスパイラ」）: 本体のない、@hint でないデコレータが、単位の対象の宣言に
+// TestUninterpreted は CFG_REQ19（main/docs/config.md「解釈するトランスパイラ」）: 本体のない、@hint でないデコレータが、単位の対象の宣言に
 // 付いているが、設定のどの単位のトランスパイラも、解釈しない。見るのは、設定の全体（別の単位のトランスパイラが解釈していれば、
 // 出ない）。同じ宣言を二つの単位が対象にしていても一度だけ。in の外の宣言と、単位のない設定には、出ない。
-// 場合ごとの例は main/tests/rules/CFG-26。
+// 場合ごとの例は main/tests/rules/CFG_REQ19。
 func TestUninterpreted(t *testing.T) {
 	dir := t.TempDir()
 	manifest(t, dir, "kit", [2]string{"plain", ""}, [2]string{"reads", "requires = [\"plain\"]\ninterprets = [\"a.mark\"]\nseams = [\"a.wrap\"]\n"})
@@ -1021,7 +1021,7 @@ func TestUninterpreted(t *testing.T) {
 		p := Load(dir, "", nil)
 		var out []string
 		for _, d := range p.Diags {
-			if d.Code != "CFG-26" || d.Severity != diag.Warning || d.Span == nil {
+			if d.Code != "CFG_REQ19" || d.Severity != diag.Warning || d.Span == nil {
 				t.Fatalf("diags:\n%s", text(p))
 			}
 			pos := p.Files.Position(d.Span.File, d.Span.Start)
@@ -1042,18 +1042,18 @@ func TestUninterpreted(t *testing.T) {
 	}
 	for _, c := range cases {
 		if got := warnings(c.units); strings.Join(got, ",") != strings.Join(c.want, ",") {
-			t.Errorf("%s: CFG-26 = %v, want %v", c.name, got, c.want)
+			t.Errorf("%s: CFG_REQ19 = %v, want %v", c.name, got, c.want)
 		}
 	}
 }
 
-// TestUnsupported は CFG-6（main/docs/config.md「診断」）: 単位のトランスパイラの unsupported にあるデコレータが、その単位の
+// TestUnsupported は CFG_REQ2（main/docs/config.md「診断」）: 単位のトランスパイラの unsupported にあるデコレータが、その単位の
 // 対象の宣言に付いている。同じ宣言を二つの単位が対象にしていても一度だけ。in の外の宣言には出ない。
 func TestUnsupported(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "plugins", "t", "hozo-plugin.toml"),
 		"name = \"t\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.31\"\n\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\nunsupported = [\"a.legacy\"]\n\n[[transpiler]]\nname = \"u\"\nlanguage = \"go\"\n")
-	// legacy は @hint: どのトランスパイラも解釈しないが、CFG-26 は出ない（このテストが見るのは CFG-6 だけ）
+	// legacy は @hint: どのトランスパイラも解釈しないが、CFG_REQ19 は出ない（このテストが見るのは CFG_REQ2 だけ）
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  @hint decorator fn legacy();\n  @legacy fn f();\n}\n")
 	write(t, filepath.Join(dir, "b.hozo"), "namespace a {\n  @legacy fn g();\n}\n")
 	count := func(units string) int {
@@ -1062,7 +1062,7 @@ func TestUnsupported(t *testing.T) {
 		p := Load(dir, "", nil)
 		n := 0
 		for _, d := range p.Diags {
-			if d.Code != "CFG-6" || d.Severity != diag.Warning {
+			if d.Code != "CFG_REQ2" || d.Severity != diag.Warning {
 				t.Fatalf("diags:\n%s", text(p))
 			}
 			n++
@@ -1070,19 +1070,19 @@ func TestUnsupported(t *testing.T) {
 		return n
 	}
 	if n := count(unit("a", "gen/a")); n != 2 {
-		t.Errorf("CFG-6 = %d, want 2（f と g）", n)
+		t.Errorf("CFG_REQ2 = %d, want 2（f と g）", n)
 	}
 	// 二つの単位が同じ宣言を対象にしていても、同じ位置の診断は一度だけ
 	if n := count(unit("a", "gen/a") + unit("a", "gen/a2")); n != 2 {
-		t.Errorf("CFG-6 with two units = %d, want 2", n)
+		t.Errorf("CFG_REQ2 with two units = %d, want 2", n)
 	}
 	// in の外の宣言（b.hozo の g）には出ない
 	if n := count("[[emit]]\nin = [\"a.hozo\"]\nnamespace = \"a\"\ntranspilers = [\"t\"]\nout = \"gen/a\"\n"); n != 1 {
-		t.Errorf("CFG-6 with in = %d, want 1（f だけ）", n)
+		t.Errorf("CFG_REQ2 with in = %d, want 1（f だけ）", n)
 	}
 	// unsupported を持たないトランスパイラだけの単位には出ない
 	if n := count(unit("a", "gen/a", "u")); n != 0 {
-		t.Errorf("CFG-6 with another transpiler = %d, want 0", n)
+		t.Errorf("CFG_REQ2 with another transpiler = %d, want 0", n)
 	}
 }
 
@@ -1098,10 +1098,10 @@ func readerPlugin(t *testing.T, dir, name, protocol, response string, namespaces
 }
 
 // TestVocabularyPlugins は plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「read」: 頼むのは、仕様が、その語彙のデコレータを使っている
-// ときだけで、単位がなくても頼む。一度の実行で、一回。errors は error の診断、warnings は warning の診断（code がなければ PLUGIN、あれば、そのコード）。語彙のプラグインが
-// error を返したら、emit は、頼まない。protocol の合わない語彙のプラグイン（MAN-2）は、頼むときにだけ、報告する。
+// ときだけで、単位がなくても頼む。一度の実行で、一回。errors は error の診断、warnings は warning の診断（code がなければ PLG_REQ4、あれば、そのコード）。語彙のプラグインが
+// error を返したら、emit は、頼まない。protocol の合わない語彙のプラグイン（MAN_REQ1）は、頼むときにだけ、報告する。
 func TestVocabularyPlugins(t *testing.T) {
-	// 印は @hint: トランスパイラ pick は解釈しないが、CFG-26 は出ない（このテストが見るのは、語彙のプラグインへの頼みごと）
+	// 印は @hint: トランスパイラ pick は解釈しないが、CFG_REQ19 は出ない（このテストが見るのは、語彙のプラグインへの頼みごと）
 	const vocabulary = "namespace voc {\n  /** 印 */\n  @hint\n  decorator fn mark();\n  /** フィールドの印 */\n  @hint\n  decorator tag for field;\n}\n"
 	const marked = "namespace a {\n  /** f */\n  @voc.mark\n  export fn f();\n}\n"
 	const plain = "namespace a {\n  /** f */\n  export fn f();\n}\n"
@@ -1132,7 +1132,7 @@ func TestVocabularyPlugins(t *testing.T) {
 			t.Fatalf("Readers = %+v, NeedsPlugins = %v", p.Readers, p.NeedsPlugins())
 		}
 		got := text(p)
-		for _, want := range []string{"a.hozo:3:3: error[VOC-1]: bad use", "a.hozo:3:3: warning[PLUGIN]: reader: hint", "a.hozo:3:3: warning[VOC_REQ2]: coded hint"} {
+		for _, want := range []string{"a.hozo:3:3: error[VOC-1]: bad use", "a.hozo:3:3: warning[PLG_REQ4]: reader: hint", "a.hozo:3:3: warning[VOC_REQ2]: coded hint"} {
 			if !strings.Contains(got, want) {
 				t.Errorf("診断に %q がない:\n%s", want, got)
 			}
@@ -1193,7 +1193,7 @@ func TestVocabularyPlugins(t *testing.T) {
 	t.Run("error がなければ、emit を頼む", func(t *testing.T) {
 		dir := setup(t, marked, good, ir.Version, true)
 		p := LoadWith(Options{Root: dir})
-		if p.Errors() != 0 || len(p.Answers) != 1 || !strings.Contains(text(p), "warning[PLUGIN]: reader: hint") {
+		if p.Errors() != 0 || len(p.Answers) != 1 || !strings.Contains(text(p), "warning[PLG_REQ4]: reader: hint") {
 			t.Errorf("診断 = %v, Answers = %d\n%s", codes(p.Diags), len(p.Answers), text(p))
 		}
 		if n, m := launches(t, dir, "reader"), launches(t, dir, "pick"); n != 1 || m != 1 {
@@ -1218,11 +1218,11 @@ func TestVocabularyPlugins(t *testing.T) {
 		}
 	})
 
-	t.Run("protocol の合わないものは、頼むときにだけ MAN-2", func(t *testing.T) {
+	t.Run("protocol の合わないものは、頼むときにだけ MAN_REQ1", func(t *testing.T) {
 		dir := setup(t, marked, good, "0.1", true)
 		p := LoadWith(Options{Root: dir})
-		if got := codes(p.Diags); len(got) != 1 || got[0] != "MAN-2" {
-			t.Errorf("使っているとき: 診断 = %v（期待は MAN-2 だけ）\n%s", got, text(p))
+		if got := codes(p.Diags); len(got) != 1 || got[0] != "MAN_REQ1" {
+			t.Errorf("使っているとき: 診断 = %v（期待は MAN_REQ1 だけ）\n%s", got, text(p))
 		}
 		if n, m := launches(t, dir, "reader"), launches(t, dir, "pick"); n != 0 || m != 0 || p.NeedsPlugins() == false {
 			t.Errorf("起動 = reader %d 回、pick %d 回（期待は、どちらも 0 回）。NeedsPlugins = %v", n, m, p.NeedsPlugins())
@@ -1241,12 +1241,12 @@ func TestVocabularyPlugins(t *testing.T) {
 		}
 	})
 
-	t.Run("read を実装していなければ MAN-5", func(t *testing.T) {
+	t.Run("read を実装していなければ MAN_REQ4", func(t *testing.T) {
 		dir := setup(t, marked, `{"error":{"code":"unsupported","message":"direction \"read\" is not supported"}}`, ir.Version, true)
 		write(t, filepath.Join(dir, "plugins", "reader", "exit"), "2")
 		p := LoadWith(Options{Root: dir})
-		if got := codes(p.Diags); p.RunErr != nil || len(got) != 1 || got[0] != "MAN-5" || launches(t, dir, "pick") != 0 {
-			t.Errorf("診断 = %v, RunErr = %v（期待は MAN-5 だけ。emit は、頼まない）\n%s", got, p.RunErr, text(p))
+		if got := codes(p.Diags); p.RunErr != nil || len(got) != 1 || got[0] != "MAN_REQ4" || launches(t, dir, "pick") != 0 {
+			t.Errorf("診断 = %v, RunErr = %v（期待は MAN_REQ4 だけ。emit は、頼まない）\n%s", got, p.RunErr, text(p))
 		}
 	})
 
@@ -1262,9 +1262,9 @@ func TestVocabularyPlugins(t *testing.T) {
 	})
 }
 
-// TestRequiresPlugins は CFG-25 と CFG-28（main/docs/config.md「基底と相乗り」「診断」）: requires に書いた名前が、トランスパイラか、プラグインかは、
-// 相手のマニフェストが提供するもので決まる。トランスパイラでない名前のプラグインが、入っていなければ CFG-25（仕様が、その語彙を
-// 使っているかには、よらない）。トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあれば CFG-28。
+// TestRequiresPlugins は CFG_REQ18 と CFG_REQ21（main/docs/config.md「基底と相乗り」「診断」）: requires に書いた名前が、トランスパイラか、プラグインかは、
+// 相手のマニフェストが提供するもので決まる。トランスパイラでない名前のプラグインが、入っていなければ CFG_REQ18（仕様が、その語彙を
+// 使っているかには、よらない）。トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあれば CFG_REQ21。
 func TestRequiresPlugins(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  /** f */\n  export fn f();\n}\n")
@@ -1276,15 +1276,15 @@ func TestRequiresPlugins(t *testing.T) {
 	p := LoadWith(Options{Root: dir, NoPlugins: true})
 	got := text(p)
 	for _, want := range []string{
-		"hozo.toml: error[CFG-25]: 1 番目の [[emit]]（namespace = \"a\"、out = \"gen/a\"）の x、y は、voc を要るが、その名前のトランスパイラも、プラグインも、入っていない",
-		"hozo.toml: error[CFG-25]: 1 番目の [[emit]]（namespace = \"a\"、out = \"gen/a\"）の x は、db を要るが、その名前のトランスパイラも、プラグインも、入っていない",
+		"hozo.toml: error[CFG_REQ18]: 1 番目の [[emit]]（namespace = \"a\"、out = \"gen/a\"）の x、y は、voc を要るが、その名前のトランスパイラも、プラグインも、入っていない",
+		"hozo.toml: error[CFG_REQ18]: 1 番目の [[emit]]（namespace = \"a\"、out = \"gen/a\"）の x は、db を要るが、その名前のトランスパイラも、プラグインも、入っていない",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("診断に %q がない:\n%s", want, got)
 		}
 	}
 	if n := strings.Count(got, "error["); n != 2 {
-		t.Errorf("診断が %d 件（期待は、CFG-25 が、名前ごとに一つ: 2 件。基底は base 一つなので、CFG-20 は出ない）\n%s", n, got)
+		t.Errorf("診断が %d 件（期待は、CFG_REQ18 が、名前ごとに一つ: 2 件。基底は base 一つなので、CFG_REQ13 は出ない）\n%s", n, got)
 	}
 	// その名前のプラグインを入れれば、出ない。語彙を配らないプラグインは、protocol が合うかを見ない（入っているかだけ）
 	readerPlugin(t, dir, "voc", "0.1", `{"errors":[],"warnings":[]}`, "voc")
@@ -1303,8 +1303,8 @@ func TestRequiresPlugins(t *testing.T) {
 	readerPlugin(t, dir, "x", ir.Version, `{"errors":[],"warnings":[]}`, "xs")
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/a", "base", "x", "y", "z"))
 	p = LoadWith(Options{Root: dir, NoPlugins: true})
-	if got := strings.Join(codes(p.Diags), ","); got != "CFG-28" {
-		t.Errorf("名前が当たったときの診断 = %s（期待は CFG-28 一つ）\n%s", got, text(p))
+	if got := strings.Join(codes(p.Diags), ","); got != "CFG_REQ21" {
+		t.Errorf("名前が当たったときの診断 = %s（期待は CFG_REQ21 一つ）\n%s", got, text(p))
 	}
 }
 

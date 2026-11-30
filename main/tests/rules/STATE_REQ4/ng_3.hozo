@@ -1,0 +1,8 @@
+// STATE_REQ4（main/docs/check.md「状態と効果」）: 宛先が single の状態（組み込みの分類がない。常に一列）
+namespace a {
+  state title: single<string>;
+  effect fn rename(): effects title as HasItems -> HasItems;     // ERROR: STATE_REQ4
+  effect fn touch(): effects title as any -> any;                // ERROR: STATE_REQ4
+  // single を変えるのは組み込みの効果 put
+  effect fn put(): effects title.put;
+}

@@ -1,0 +1,36 @@
+// TYPE_REQ16: 渡せない型。並びでない、集める先。並びでない、for の頭。そろわない、集める式
+namespace a {
+  model M { id: string; }
+  model N { n: int; }
+  fn one(m: M): M;
+  fn other(m: M): N;
+  fn maybe(m: M): M?;
+  fn use(m: M);
+  fn useN(n: N);
+  fn useNs(ns: N[]);
+  fn f(m: M, ms: M[], opt: M[]?) {
+    val x: M = maybe(m);               // ERROR: TYPE_REQ16
+    val y: N;
+    y = one(m);                        // ERROR: TYPE_REQ16
+    val xs: M;
+    val ys: N[];
+    val zs;
+    for (val i of ms) {
+      xs collect one(i);               // ERROR: TYPE_REQ16
+      ys collect one(i);               // ERROR: TYPE_REQ16
+      zs collect one(i);               // ERROR: TYPE_REQ16
+      zs collect other(i);
+    }
+    for (val i of m) {                 // ERROR: TYPE_REQ16
+      use(i);
+    }
+    for (val i of opt) {               // ERROR: TYPE_REQ16
+      use(i);
+    }
+    use(x);
+    useN(y);
+    useNs(ys);
+    use(xs);
+    useNs(zs);
+  }
+}

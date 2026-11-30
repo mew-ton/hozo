@@ -1,0 +1,8 @@
+// TYPE_REQ5（main/docs/types.md「当てはまる」）: リテラルの各フィールドが model にある
+namespace a {
+  model In { id: string; name: string?; }
+  fn take(in: In): void;
+  fn f(): void {
+    take({ id: "x", name: "y" });
+  }
+}

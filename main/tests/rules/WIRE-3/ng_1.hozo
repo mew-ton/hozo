@@ -1,8 +1,0 @@
-// WIRE-3（main/docs/check.md「配線」）: returns が null なのに return がある。internal/sema/testdata/rules/WIRE-3.hozo から
-namespace a {
-  model M { id: string; }
-  fn value(): M;
-  fn voidReturns(): void {
-    return value();                    // ERROR: WIRE-3
-  }
-}

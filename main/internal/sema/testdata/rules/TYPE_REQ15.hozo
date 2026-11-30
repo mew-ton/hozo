@@ -1,0 +1,38 @@
+// TYPE_REQ15（tests/rules/TYPE_REQ15/ng_1.hozo と同じ。main/docs/types.md「診断」「本体に書けるもの」）: override の形が合わない: 何も変えない（説明だけを変えるのも含む）、
+// never にデコレータか説明を付けた、同じフィールドへの override が二度ある
+namespace a {
+  scalar Email extends string;
+  decorator mark for field;
+  model User {
+    /** 識別子 */
+    id: string;
+    email: Email;
+    name: string;
+    hash: string;
+    salt: string;
+  }
+  model D extends User {
+    // 型を書かず、デコレータもない
+    override id;                       // ERROR: TYPE_REQ15
+    // 元と等しい型で、デコレータもない
+    override email: Email;             // ERROR: TYPE_REQ15
+    // 説明だけを変える
+    /** 新しい説明 */
+    override name;                     // ERROR: TYPE_REQ15
+    // なくすフィールドには何も足せない
+    @mark
+    override hash: never;              // ERROR: TYPE_REQ15
+    /** もう要らない */
+    override salt: never;              // ERROR: TYPE_REQ15
+  }
+  model D2 extends User {
+    /** 説明だけ（型は元と等しい） */
+    override name: string;             // ERROR: TYPE_REQ15
+    // 同じフィールドへの override が二度
+    @mark override id;
+    override id: Email;                // ERROR: TYPE_REQ15
+    override hash: never;
+    override hash: never;              // ERROR: TYPE_REQ15
+  }
+  fn f(): User;
+}

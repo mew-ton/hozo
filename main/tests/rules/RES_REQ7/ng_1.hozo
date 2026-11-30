@@ -1,0 +1,18 @@
+// RES_REQ7（main/docs/resolve.md「名前空間の併合と重複」）: 核の型と形の名前（main/docs/grammar.md「予約語」の 13 語）は、
+// 型と分類の宣言（model、scalar、union、exception、classify）の名前にできない。小文字で始まるので、NAME_REQ1 も出る
+namespace a {
+  model P { p: string; }
+  model Q { q: string; }
+  union U { One: P; Two: Q; }
+
+  model time { at: string; }                           // ERROR: RES_REQ7 // WARN: NAME_REQ1
+  scalar date extends string;                          // ERROR: RES_REQ7 // WARN: NAME_REQ1
+  union list { One: P; Two: Q; }                       // ERROR: RES_REQ7 // WARN: NAME_REQ1
+  exception void;                                      // ERROR: RES_REQ7 // WARN: NAME_REQ1
+  classify nullable of U {                             // ERROR: RES_REQ7 // WARN: NAME_REQ1
+    One: U as P;
+    Two: U as Q;
+  }
+  model never { n: string; }                           // ERROR: RES_REQ7 // WARN: NAME_REQ1
+  model single { s: string; }                          // ERROR: RES_REQ7 // WARN: NAME_REQ1
+}

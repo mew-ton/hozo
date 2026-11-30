@@ -1,0 +1,6 @@
+// REL_REQ4（main/docs/check.md「throws」）: デコレータの throws でも同じ
+namespace a {
+  exception E;
+  decorator fn d(): throws E keeps effects prevents effects;  // ERROR: REL_REQ4
+  fn f();
+}

@@ -2,7 +2,7 @@
 // `namespace: string;` のフィールドは予約語なので `namespaceName` に直した。
 // `emit` の三つの効果（`addOutputs | replaceOutputs | removeStaleOutputs`）は、`outputs` を対象にした分類 `OutputsSync` の遷移
 // `syncOutputs` 一つに直した（決定 MAIN_ADR303）。
-// このファイルは構文だけを確かめる入力: 葉の op に書いた `effects` の節は、パーサーは受け取り、検査が STATE-5 にする（main/docs/check.md「葉の op」）。
+// このファイルは構文だけを確かめる入力: 葉の op に書いた `effects` の節は、パーサーは受け取り、検査が STATE_REQ5 にする（main/docs/check.md「葉の op」）。
 // hozoc 自身の設計を Hozo で書いた叩き台。
 //
 // ../README.md §14（適用範囲）の「合わないものは境界だけを書く」に従い、書くのは境界

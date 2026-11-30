@@ -190,12 +190,12 @@ namespace server {
   @http.status(409)
   exception AlreadyLoggedIn;
 
-  // 追加: login の、状態に触れない部分（入力の照合）。葉の op は reads / effects を書けない（STATE-5。README.md の表の 20）
+  // 追加: login の、状態に触れない部分（入力の照合）。葉の op は reads / effects を書けない（STATE_REQ5。README.md の表の 20）
   fn authenticate(in: LoginInput): LoginOk
     throws InvalidCredentials, NotVerified, Suspended, AlreadyLoggedIn;
 
   // §7.1 の原文は葉の op。効果を持つので、葉 authenticate と効果 createSession を呼ぶ配線にした。
-  // 上の行の例外のとき、下の行の効果が起きていないこと（prevents effects）は、検査器が本体から確かめる（REL-4）
+  // 上の行の例外のとき、下の行の効果が起きていないこと（prevents effects）は、検査器が本体から確かめる（REL_REQ3）
   @http.post("/login")
   @validated
   export fn login(in: LoginInput): LoginOk

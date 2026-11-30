@@ -1,0 +1,21 @@
+// WIRE_REQ9（main/docs/check.md「配線」）: 「返らない」式の文（never を返す op の呼び出し、すべてのアームが返らない match）が、
+// 本体の最後以外にある（下の行が評価されない）。位置はその文
+namespace a {
+  model M { id: string; }
+  exception E;
+  classify Kind of M { A; B; }
+  fn fail(): never throws E;
+  fn g();
+  fn f(): throws E {
+    fail();                            // ERROR: WIRE_REQ9
+    g();
+  }
+  fn h(m: M): throws E {
+    match (m by Kind) { A => throw E; B => fail(); };    // ERROR: WIRE_REQ9
+    g();
+  }
+  fn twice(): throws E {
+    fail();                            // ERROR: WIRE_REQ9
+    fail();
+  }
+}

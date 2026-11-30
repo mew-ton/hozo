@@ -30,7 +30,7 @@ namespace trace {
   decorator fn stopped(error: any exception, then: any effect): catches error halts then;
   /** 渡した例外を受けて、別の例外にして、返す。何度でも、付けられる */
   @repeatable decorator fn swapped(error: any exception, into: any exception): catches error recovers throws into;
-  /** 落ちたのを受けるが、自分でも、落ちたと言う（DEC-6 の warning） */
+  /** 落ちたのを受けるが、自分でも、落ちたと言う（DEC_REQ6 の warning） */
   decorator fn echoed(): catches Down recovers throws Down;
   /** 渡した例外を、いくつでも受けて、何もなかったことにする */
   decorator fn muted(...errors: any exception): catches errors ignores;
@@ -175,7 +175,7 @@ namespace desk {
   @trace.stopped(trace.Cut, light)
   export fn dial(): throws trace.Cut;
 
-  // 受ける例外が、op の計算した例外にない（DEC-16 の warning）: それでも、テストは、作る
+  // 受ける例外が、op の計算した例外にない（DEC_REQ14 の warning）: それでも、テストは、作る
   /** 待つ（人が書く） */
   @trace.quiet
   export fn idle();
@@ -189,7 +189,7 @@ namespace desk {
   @trace.swapped(trace.Down, trace.Late) @trace.swapped(Down, trace.Odd)
   export fn relay(): string throws trace.Down, Down;
 
-  // 受けた例外が、デコレータの throws にもある（DEC-6 の warning）: 「受けた例外が、返らない」は、確かめない
+  // 受けた例外が、デコレータの throws にもある（DEC_REQ6 の warning）: 「受けた例外が、返らない」は、確かめない
   /** 繰り返す（人が書く） */
   @trace.echoed
   export fn echo(): throws trace.Down;

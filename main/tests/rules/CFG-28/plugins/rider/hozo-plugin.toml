@@ -1,9 +1,0 @@
-# CFG-28 の fixture: go-r は、go-x を要る。go-x は、既定の fixture（std）のトランスパイラの名前で、別のプラグイン go-x の名前でもある
-name     = "rider"
-wasm     = "plugin.wasm"
-protocol = "0.31"
-
-[[transpiler]]
-name     = "go-r"
-language = "go"
-requires = ["go", "go-x"]

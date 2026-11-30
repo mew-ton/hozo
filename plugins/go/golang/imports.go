@@ -262,7 +262,7 @@ func (im *Imports) Qualifier(namespace string) string {
 }
 
 // Err は、GoType / Zero / Qualifier が、型の置き場を求められなかった名前空間があれば、その誤り（最初の一つ）。なければ nil。
-// 置き場があることは hozoc が確かめている（CFG-22）ので、基底は GO-INTERNAL にする。module がないとき（ErrNoModule）もここに出る。
+// 置き場があることは hozoc が確かめている（CFG_REQ15）ので、基底は GO-INTERNAL にする。module がないとき（ErrNoModule）もここに出る。
 func (im *Imports) Err() error {
 	if im == nil {
 		return nil

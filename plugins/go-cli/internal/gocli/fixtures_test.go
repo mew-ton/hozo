@@ -362,7 +362,7 @@ func compose(t *testing.T, root string, views []*ir.View, files map[string]strin
 	deps := dependencyFiles(t, root, views)
 	for p := range files {
 		if _, clash := deps[p]; clash {
-			t.Errorf("依存するトランスパイラと同じパス %s を返した（CFG-5）", p)
+			t.Errorf("依存するトランスパイラと同じパス %s を返した（CFG_REQ1）", p)
 		}
 	}
 	writeFiles(t, root, deps)

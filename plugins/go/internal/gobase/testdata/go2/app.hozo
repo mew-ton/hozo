@@ -1,5 +1,5 @@
 // plugins/go/spec/go.hozo の Requirement.GO_REQ16 の条件を、名前空間ごとに一つずつ。どれも hozoc の検査は通る
-// （NAME-1 は warning）。直すのは仕様の名前。
+// （NAME_REQ1 は warning）。直すのは仕様の名前。
 
 // 葉の op は reads / effects の節を書けない（main/docs/check.md「葉の op」）ので、葉が状態に触れることは、運ぶ節を持つデコレータで言う
 // （main/docs/check.md「デコレータが運ぶ reads と effects」）

@@ -1,0 +1,34 @@
+// SYN_REQ3（main/docs/grammar.md「decorator の宣言」の CoreMark）: 核の印 @repeatable / @entry / @hint は、デコレータの宣言の直前にだけ書け、
+// 引数を取らず、同じ印は一度まで。別名の形には付けられない。@entry は、decorator fn にだけ。なくした @external は、新しい書き方を示す
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  exception Offline;
+  @repeatable                                    // ERROR: SYN_REQ3
+  model N { id: string; }
+  @repeatable()                                  // ERROR: SYN_REQ3
+  decorator withArgs for read;
+  @repeatable @repeatable                        // ERROR: SYN_REQ3
+  decorator twice for read;
+  @entry @repeatable @entry                      // ERROR: SYN_REQ3
+  decorator fn twiceEntry();
+  decorator plain(column: string) for read;
+  @repeatable                                    // ERROR: SYN_REQ3
+  decorator alias = plain("id");
+  @hint                                          // ERROR: SYN_REQ3
+  decorator hinted = plain("id");
+  @repeatable                                    // ERROR: SYN_REQ3
+  read fn marked(): M[] reads rows;
+  @entry                                         // ERROR: SYN_REQ3
+  fn opened();
+  model F { @repeatable x: int; }                // ERROR: SYN_REQ3
+  model G { @hint x: int; }                      // ERROR: SYN_REQ3
+  @entry                                         // ERROR: SYN_REQ3
+  decorator onRead for read;
+  @external                                      // ERROR: SYN_REQ3
+  decorator fn viaNetwork(): throws Offline;
+  decorator outerOnFor for read outer throws Offline;   // ERROR: SYN_REQ3
+  @repeatable decorator ok(column: string) for read;
+  @ok("a") @ok("b")
+  read fn all(): M[] reads rows;
+}

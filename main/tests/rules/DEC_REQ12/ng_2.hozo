@@ -1,0 +1,8 @@
+// DEC_REQ12（main/docs/check.md「デコレータ」）: 別名の args が target の Param に合わない（DEC_REQ11 と同じ手続き。型違いは TYPE_REQ4）
+namespace a {
+  decorator fn d(code: int);
+  decorator a3 = d();                  // ERROR: DEC_REQ12
+  decorator a4 = d("x");               // ERROR: TYPE_REQ4
+  decorator a5 = d(1, 2);              // ERROR: DEC_REQ12
+  fn ok(): void;
+}

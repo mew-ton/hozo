@@ -29,8 +29,8 @@ type outputKey struct {
 type output struct {
 	path    string // ルートからの相対パス（"/" 区切り）
 	content []byte
-	source  string // 出どころ（CFG-5 のメッセージ用）: 「トランスパイラ <名前>」
-	where   string // どの出力のものか（CFG-5 のメッセージ用）: 何番目の [[emit]] かと名前空間
+	source  string // 出どころ（CFG_REQ1 のメッセージ用）: 「トランスパイラ <名前>」
+	where   string // どの出力のものか（CFG_REQ1 のメッセージ用）: 何番目の [[emit]] かと名前空間
 	dir     string // その出力の Dir(U, N)。記録（.hozoc-outputs.json）の置き場
 }
 
@@ -41,13 +41,13 @@ type output struct {
 // （Program、設定、マニフェスト）は Check が a.checked に置いた Project から取る。集めるファイルは、どれもトランスパイラが
 // 返したもの。
 //
-//  0. 設定なし（hozo.toml が見つからない。main/docs/config.md「置き場と探し方」）なら、書き出すものがないので CFG-7 を
+//  0. 設定なし（hozo.toml が見つからない。main/docs/config.md「置き場と探し方」）なら、書き出すものがないので CFG_REQ3 を
 //     一つ作って ConfigInvalid（main/spec/cli.hozo の write の手順の 0）。check の warning も一緒に運ぶ。
 //  1. namespaces が空でなければ、名前空間がそのどれかと同じか子孫である出力だけを対象にする。引数とその子孫のどれも、
 //     どの単位の対象でもなければ UnknownNamespace。
 //  2. 対象の各出力について、単位の各トランスパイラの答えから、files を集める（path とテストの対応表を確かめる:
-//     PLG-1 / PLG-2 / PLG-4 は compiler.MalformedOutput）。
-//  3. すべての出力のファイルを集めてからパスの重複を確かめる（CFG-5 → OutputConflict）。
+//     PLG_REQ1 / PLG_REQ2 / PLG_REQ3 は compiler.MalformedOutput）。
+//  3. すべての出力のファイルを集めてからパスの重複を確かめる（CFG_REQ1 → OutputConflict）。
 //
 // 1〜3 は [App.collect]。返す予定（compiler.EmitPlan）は、warning と、ファイル（パスの辞書順）。置き場を含む形は
 // a.planned に置く（[App.plannedFor]）。
@@ -129,9 +129,9 @@ func (a *App) PlannedChanges(ctx context.Context, plan compiler.EmitPlan) (compi
 	return result, nil
 }
 
-// noConfig は、設定なしで emit しようとしたときの ConfigInvalid（CFG-7。main/docs/config.md「置き場と探し方」）。
+// noConfig は、設定なしで emit しようとしたときの ConfigInvalid（CFG_REQ3。main/docs/config.md「置き場と探し方」）。
 func noConfig(p *project.Project) error {
-	missing := diag.Diagnostic{Severity: diag.Error, Code: "CFG-7", File: config.FileName,
+	missing := diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ3", File: config.FileName,
 		Message: "hozo.toml が見つからないので、書き出す単位がない（作業ディレクトリから親へ向かって探した。--config か HOZO_CONFIG で指定できる）"}
 	return configInvalid(append([]diag.Diagnostic{missing}, p.Diags...), p.Files)
 }
@@ -195,7 +195,7 @@ func (pl *outputPlan) record(dir string) []byte {
 //
 // トランスパイラの files の path はルートからの相対パスで、その出力の Dir(U, N) の下でなければならない
 // （plugins/language/docs/plugin-protocol.md「emit」）。そうでないもの（`..`、絶対パス、別のディレクトリ、別の出力の Dir、Dir(U, N) そのもの）は
-// PLG-1、同じ応答の中の重複は PLG-2 で、どちらも compiler.MalformedOutput。
+// PLG_REQ1、同じ応答の中の重複は PLG_REQ2 で、どちらも compiler.MalformedOutput。
 func (a *App) collect(ctx context.Context, p *project.Project, namespaces []string) (*outputPlan, error) {
 	views := p.Views()
 
@@ -229,7 +229,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 		return fmt.Sprintf("%d 番目の [[emit]] の名前空間 %s", p.Units[k.unit].Index, k.ns)
 	}
 	// otherDirs は、出力 k の Dir(U, N) の下にある、別の出力の Dir（同じ単位の子孫の名前空間のもの）。そこは k のトランスパイラの
-	// 置き場ではない（PLG-1 の「別の出力の Dir」）。
+	// 置き場ではない（PLG_REQ1 の「別の出力の Dir」）。
 	otherDirs := func(k outputKey) []string {
 		dir := p.Config.Dir(k.unit, k.ns)
 		var out []string
@@ -241,7 +241,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 		return out
 	}
 
-	// warnings は check の warning（p.Diags）: トランスパイラの warning（コードは、warning の code か PLUGIN）も、Check が、もう足している
+	// warnings は check の warning（p.Diags）: トランスパイラの warning（コードは、warning の code か PLG_REQ4）も、Check が、もう足している
 	// （main/spec/cli.hozo の check の手順の 4）。
 	warnings := append([]diag.Diagnostic{}, p.Diags...)
 	var outputs []output
@@ -272,15 +272,15 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 				}
 				if !ok {
 					return nil, asProc(&hostplugin.MalformedOutputError{Plugin: t.Plugin.Name,
-						Reason: fmt.Sprintf("PLG-1: files の path %q が、%s の出力先 %s の下にない", f.Path, where(k), dir)})
+						Reason: fmt.Sprintf("PLG_REQ1: files の path %q が、%s の出力先 %s の下にない", f.Path, where(k), dir)})
 				}
 				if seen[rel] {
-					return nil, asProc(&hostplugin.MalformedOutputError{Plugin: t.Plugin.Name, Reason: fmt.Sprintf("PLG-2: files の path %q が二度ある", f.Path)})
+					return nil, asProc(&hostplugin.MalformedOutputError{Plugin: t.Plugin.Name, Reason: fmt.Sprintf("PLG_REQ2: files の path %q が二度ある", f.Path)})
 				}
 				seen[rel] = true
 				outputs = append(outputs, output{path: rel, content: []byte(f.Content), source: "トランスパイラ " + t.Name, where: where(k), dir: dir})
 			}
-			// テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）: 形を確かめて、求めるテストに足す。違えば PLG-4
+			// テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）: 形を確かめて、求めるテストに足す。違えば PLG_REQ3
 			for _, f := range resp.Files {
 				rel, _ := pluginPath(f.Path, dir)
 				if !testmap.IsMap(rel) {
@@ -297,7 +297,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 				m, err := testmap.Parse(protocol.File{Path: rel, Content: f.Content}, t.Name, paths)
 				if err != nil {
 					return nil, asProc(&hostplugin.MalformedOutputError{Plugin: t.Plugin.Name,
-						Reason: fmt.Sprintf("PLG-4: files の、テストの対応表 %q が、約束の形でない: %v", f.Path, err)})
+						Reason: fmt.Sprintf("PLG_REQ3: files の、テストの対応表 %q が、約束の形でない: %v", f.Path, err)})
 				}
 				for _, e := range m.Tests {
 					e.File, _ = pluginPath(e.File, dir)
@@ -308,7 +308,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 	}
 	sort.SliceStable(outputs, func(i, j int) bool { return outputs[i].path < outputs[j].path })
 
-	// 3. CFG-5
+	// 3. CFG_REQ1
 	if conflicts := findConflicts(outputs); len(conflicts) > 0 {
 		all := append(conflicts, warnings...)
 		return nil, outputConflict(all, p.Files)
@@ -369,7 +369,7 @@ func underAny(ns string, names []string, matched map[string]bool) bool {
 }
 
 // pluginPath はトランスパイラの files の path をルートからの相対パスに正規化する。その起動の Dir(U, N)（dir）の下に
-// なければ false（PLG-1。plugins/language/docs/plugin-protocol.md「emit」）: 空、絶対パス、`..` で外へ出るもの、別のディレクトリ、dir そのもの。
+// なければ false（PLG_REQ1。plugins/language/docs/plugin-protocol.md「emit」）: 空、絶対パス、`..` で外へ出るもの、別のディレクトリ、dir そのもの。
 func pluginPath(p, dir string) (string, bool) {
 	if p == "" || filepath.IsAbs(p) || strings.HasPrefix(p, "/") || strings.HasPrefix(p, "\\") || filepath.VolumeName(p) != "" {
 		return "", false
@@ -381,7 +381,7 @@ func pluginPath(p, dir string) (string, bool) {
 	return clean, true
 }
 
-// findConflicts は同じパスが二つ以上の出どころから出ていれば CFG-5 の診断を作る（main/docs/config.md「診断」）。
+// findConflicts は同じパスが二つ以上の出どころから出ていれば CFG_REQ1 の診断を作る（main/docs/config.md「診断」）。
 // outputs はパスの順に並んでいること。
 func findConflicts(outputs []output) []diag.Diagnostic {
 	var diags []diag.Diagnostic
@@ -395,7 +395,7 @@ func findConflicts(outputs []output) []diag.Diagnostic {
 			for _, o := range outputs[i:j] {
 				sources = append(sources, fmt.Sprintf("%s（%s）", o.source, o.where))
 			}
-			diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG-5", File: outputs[i].path,
+			diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ1", File: outputs[i].path,
 				Message: fmt.Sprintf("%s に二つ以上の出どころが書こうとした: %s", outputs[i].path, strings.Join(sources, "、"))})
 		}
 		i = j

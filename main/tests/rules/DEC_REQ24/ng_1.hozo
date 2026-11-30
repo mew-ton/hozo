@@ -1,0 +1,12 @@
+// DEC_REQ24（main/docs/check.md「デコレータ」）: 本体のある decorator fn が、包んだ関数の引数を持たない（なくした書き方 proceed() も、ここで断る）
+namespace a {
+  fn record();
+  decorator fn audited() {                 // ERROR: DEC_REQ24
+    record();
+  }
+  decorator fn counted(times: int) {       // ERROR: DEC_REQ24
+    proceed();
+    record();
+  }
+  fn f();
+}

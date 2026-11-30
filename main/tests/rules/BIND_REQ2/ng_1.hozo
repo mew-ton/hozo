@@ -1,0 +1,7 @@
+// BIND_REQ2（main/docs/check.md「bind」5）: 状態の形が nullable（空になりうる）で、位置が省略できず default もない
+namespace a {
+  scalar Token extends string;
+  state token: nullable<Token>;
+  bind token to a.*;                   // ERROR: BIND_REQ2
+  fn g(t: Token);
+}

@@ -76,7 +76,7 @@ func (e expectation) String() string {
 
 // annotRE は `// ERROR: A, B` / `// WARN: A`。`// ERROR(-1): A` のように相対の行を付けると、その行数だけずらした行の期待になる
 // （ドキュメンテーションコメントの @see のように、同じ行に注釈を書けない場所のため）。一行に複数の注釈を書ける。
-var annotRE = regexp.MustCompile(`//\s*(ERROR|WARN)(?:\(([+-]\d+)\))?:\s*([A-Z0-9-]+(?:\s*,\s*[A-Z0-9-]+)*)`)
+var annotRE = regexp.MustCompile(`//\s*(ERROR|WARN)(?:\(([+-]\d+)\))?:\s*([A-Z0-9_-]+(?:\s*,\s*[A-Z0-9_-]+)*)`)
 
 // expectations は注釈を読む。
 func expectations(p project) map[expectation]bool {

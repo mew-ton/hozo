@@ -1,0 +1,6 @@
+// DEC_REQ2（main/docs/check.md「デコレータ」。文法で閉じる）: targets に op を含まない宣言が throws を持つ。internal/sema/testdata/rules/DEC_REQ2.hozo から
+namespace a {
+  exception E;
+  decorator d for field throws E;                  // ERROR: SYN_REQ3
+  fn f();
+}

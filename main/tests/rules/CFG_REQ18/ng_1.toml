@@ -1,0 +1,9 @@
+# go-w は、プラグイン absent も要るが、入っていない → CFG_REQ18（voc は、入っている）
+# ERROR: CFG_REQ18
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go", "go-w"]
+out         = "gen/a"

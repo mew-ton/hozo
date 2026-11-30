@@ -26,7 +26,7 @@ type finiteEdge struct {
 	to   *finiteNode
 }
 
-// checkFiniteTypes は TYPE-19（main/docs/types.md「値を、有限に作れない型」）: 省略できないフィールドと、union のアームを辿って、
+// checkFiniteTypes は TYPE_REQ18（main/docs/types.md「値を、有限に作れない型」）: 省略できないフィールドと、union のアームを辿って、
 // 自分に戻る型は、値を、有限に作れない。持てるかは、宣言を辿って、漏れなく決める（辿る回数の上限は、ない）。
 // 診断は、互いに辿り合える宣言のまとまりごとに一つ: 位置は、その中で、最初に現れる宣言。Related に、示した輪の上の宣言。
 func (a *analyzer) checkFiniteTypes() {
@@ -173,7 +173,7 @@ func (a *analyzer) checkFiniteTypes() {
 		if steps[len(steps)-1] != start.fqn {
 			steps = append(steps, start.fqn)
 		}
-		a.errorf("TYPE-19", start.span,
+		a.errorf("TYPE_REQ18", start.span,
 			"%s %s は、値を、有限に作れない（%s と辿って、自分に戻る）。輪の上のフィールドを、省略できる型（T?）か、並び（T[]）にするか、union に、戻らないアームを足す",
 			finiteKind(start), start.fqn, strings.Join(steps, " → ")).Related = rel
 	}

@@ -1,6 +1,0 @@
-// DEC-2（main/docs/check.md「デコレータ」。文法で閉じる）: targets に op を含まない宣言が throws を持つ。internal/sema/testdata/rules/DEC-2.hozo から
-namespace a {
-  exception E;
-  decorator d for field throws E;                  // ERROR: SYNTAX
-  fn f();
-}

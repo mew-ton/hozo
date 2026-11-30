@@ -14,7 +14,7 @@
 
 ## ほかの相乗りとの約束
 
-- `Validate` を呼ぶ相乗りは、`requires` に `go-valid` を書く。**呼ぶコードの形を、相手の型が `Validate` を持つかどうかで変えない**（`plugins/language/docs/requirements.md`「出力を推論しない」）: どの入力にも同じ補助の呼び出しを出し、補助が、実行時に、値が `Validate() error` を持つかを見る（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ3`、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。自分の単位は `go-valid` を並べている（CFG-19）ので、N の、`Validate` を持つ型のメソッドは必ずある。
+- `Validate` を呼ぶ相乗りは、`requires` に `go-valid` を書く。**呼ぶコードの形を、相手の型が `Validate` を持つかどうかで変えない**（`plugins/language/docs/requirements.md`「出力を推論しない」）: どの入力にも同じ補助の呼び出しを出し、補助が、実行時に、値が `Validate() error` を持つかを見る（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ3`、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。自分の単位は `go-valid` を並べている（CFG_REQ12）ので、N の、`Validate` を持つ型のメソッドは必ずある。
 - どの型が `Validate` を持つか（`govalid.HasValidate(program, <型の FQN>)`。`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）を相乗りが使うのは、書いたものの整合の検査だけ: **別の名前空間 M の型**が `Validate` を持つのに、M の型の置き場の単位が `go-valid` を並べていなければ、その値は、確かめられないまま通る。呼ぶ側が自分の診断にする（`go-http` の GOHTTP_REQ12、`go-cli` の GOCLI_REQ14）。確かめ方は、`go-valid` と同じ `govalid.Unlisted(view, <名前空間>)`。
 - 違反を自分の語彙の形にするのは、呼ぶ側（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ6`（op を呼ぶ前の失敗））。
 
@@ -24,7 +24,7 @@
 
 この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-valid/spec/go-valid.hozo` の、断る要求のケース（`Requirement.GOVALID_REQ7`〜`GOVALID_REQ11`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
 
-- **`go-valid` は、VALID_REQ* の検査を通っていない仕様を受け取ったら、診断にせず、異常終了する**（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。hozoc からは、起きない: 語彙のプラグイン `valid` が error を返せば、`emit` は頼まれず、入っていなければ CFG-25（`plugins/go-valid/hozo-plugin.toml`）。
+- **`go-valid` は、VALID_REQ* の検査を通っていない仕様を受け取ったら、診断にせず、異常終了する**（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。hozoc からは、起きない: 語彙のプラグイン `valid` が error を返せば、`emit` は頼まれず、入っていなければ CFG_REQ18（`plugins/go-valid/hozo-plugin.toml`）。
 - 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。置き場を求められないので、GOVALID_REQ7 は確かめない。ほかの診断は、そのときも返す。
 - 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 

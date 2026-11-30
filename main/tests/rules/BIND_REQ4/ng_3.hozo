@@ -1,0 +1,14 @@
+// BIND_REQ4（main/docs/check.md「必須の入力」）: bind は対象の名前空間（b.*）の op だけを埋めるので、a の op の位置は埋まらない
+namespace a {
+  scalar Token extends string;
+  state token: single<Token>;
+  bind token to b.*;
+  model In { id: string; token: Token; }
+  fn take(in: In);
+  fn f() {
+    take({ id: "x" });                 // ERROR: BIND_REQ4
+  }
+}
+namespace b {
+  fn h();
+}

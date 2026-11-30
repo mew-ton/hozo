@@ -1,0 +1,16 @@
+// DEC_REQ13: 同じデコレータが同じ宣言に二度（main/docs/check.md「デコレータ」）
+namespace a {
+  decorator fn d(code: int);
+  decorator alias = d(1);
+  @d(1)
+  @d(2)                                // ERROR: DEC_REQ13
+  fn twice(): void;
+  @d(1)
+  @alias                               // ERROR: DEC_REQ13
+  fn viaAlias(): void;
+  model M {
+    @db.key
+    @db.key                            // ERROR: DEC_REQ13
+    id: string;
+  }
+}

@@ -1,0 +1,17 @@
+// DEC_REQ15（main/docs/check.md「デコレータ」）: next() を、書けない所に書いた: 引数を書いた。for か disjoint の中
+namespace a {
+  fn notify(id: string);
+  fn ids(): string[];
+  decorator fn withArgs(next: fn) {
+    next("x");                          // ERROR: DEC_REQ15
+  }
+  decorator fn inLoop(next: fn) {
+    val all = ids();
+    for (val id of all) {
+      notify(id);
+      next();                           // ERROR: DEC_REQ15
+    }
+    next();
+  }
+  fn f();
+}

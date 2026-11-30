@@ -1,0 +1,11 @@
+// WIRE_REQ7（main/docs/check.md「配線」）: 呼び出しが一方向なら循環ではない
+namespace a {
+  fn leaf();
+  fn g() {
+    leaf();
+  }
+  fn f() {
+    g();
+    leaf();
+  }
+}

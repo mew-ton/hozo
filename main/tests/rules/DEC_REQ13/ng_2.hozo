@@ -1,0 +1,8 @@
+// DEC_REQ13（main/docs/check.md「デコレータ」）: 名前付きデコレータは展開した汎用デコレータで比べる
+namespace a {
+  decorator fn d(code: int);
+  decorator alias = d(1);
+  @d(1)
+  @alias                               // ERROR: DEC_REQ13
+  fn viaAlias(): void;
+}

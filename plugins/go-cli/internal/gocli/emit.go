@@ -292,7 +292,7 @@ func (g *generator) checkDir() {
 // （main/docs/config.md「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない。並べていなければ、その入力は、
 // 確かめられないまま op に渡る（cli.go は、どの入力にも同じ補助を呼び、補助は、入力が Validate を持つかを実行時に見るので、
 // コンパイルはできてしまう）。書いたものの整合の検査で、出力は変えない（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ2）。N の model は、
-// 自分の単位が go-valid を並べている（CFG-19）。置き場は、View だけから求まる（govalid.Unlisted）。
+// 自分の単位が go-valid を並べている（CFG_REQ12）。置き場は、View だけから求まる（govalid.Unlisted）。
 func (g *generator) checkValidateHome(op *ir.Op, m *ir.Model) {
 	ns := g.declNS[m.Name]
 	if ns == g.view.Viewer || !govalid.HasValidate(g.p, m.Name) {

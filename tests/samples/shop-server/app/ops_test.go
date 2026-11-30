@@ -42,7 +42,7 @@ func methodNames(typ reflect.Type) []string {
 //     （server.StoreOps）は、その中にある。read と効果は op ではないので、Ops にはない（状態の単位のメソッド）。
 //
 // 確かめるのは、インターフェースのメソッド。内部の op を、入口の New が返す値から取り出せないことは、約束していない
-// （守るのは Hozo の検査 NS-5。生成したコードは、置き方で分けるだけ）。
+// （守るのは Hozo の検査 NS_REQ4。生成したコードは、置き方で分けるだけ）。
 func TestOpsHoldExportedOpsOnly(t *testing.T) {
 	t.Parallel()
 	entries := []string{"GetLatestOrder", "GetMe", "GetMyPage", "GetOrders", "Login", "Logout", "PlaceOrder", "ResendNotices"}

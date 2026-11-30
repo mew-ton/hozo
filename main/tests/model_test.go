@@ -21,21 +21,21 @@ const modelCorpus = "corpus/model"
 // designCorpus は main/tests/corpus/design（設計書の例）。
 const designCorpus = "corpus/design"
 
-// loadClean はコーパス root を main/internal/project で解析する。CFG-26 の warning のほかに、診断が一つでもあれば失敗。
+// loadClean はコーパス root を main/internal/project で解析する。CFG_REQ19 の warning のほかに、診断が一つでもあれば失敗。
 func loadClean(t *testing.T, root string) *project.Project {
 	t.Helper()
 	p := project.LoadWith(project.Options{Root: root, Stderr: io.Discard, PluginPath: repoPlugins(t)})
-	// CFG-26（解釈するトランスパイラがいないデコレータ。main/docs/config.md「解釈するトランスパイラ」）は、コーパスの想定のうち: 単位の
+	// CFG_REQ19（解釈するトランスパイラがいないデコレータ。main/docs/config.md「解釈するトランスパイラ」）は、コーパスの想定のうち: 単位の
 	// トランスパイラは、基底だけで、語彙のデコレータを解釈しない。その一覧は、ゴールデン testdata/expected/check.txt が持つ
 	var b strings.Builder
 	for _, d := range p.Diags {
-		if d.Code == "CFG-26" && d.Severity == diag.Warning {
+		if d.Code == "CFG_REQ19" && d.Severity == diag.Warning {
 			continue
 		}
 		fmt.Fprintf(&b, "%s[%s]: %s\n", d.Severity, d.Code, d.Message)
 	}
 	if b.Len() > 0 {
-		t.Fatalf("tests/%s に、CFG-26 の warning のほかの診断がある（想定しない）:\n%s", root, b.String())
+		t.Fatalf("tests/%s に、CFG_REQ19 の warning のほかの診断がある（想定しない）:\n%s", root, b.String())
 	}
 	return p
 }
@@ -234,7 +234,7 @@ func TestModelCorpus(t *testing.T) {
 		}
 		var stdout, stderr bytes.Buffer
 		code := hozocMainIn(dir, []string{"build"}, &stdout, &stderr)
-		// warning は、@marks.requirement の CFG-26 が一つ（README.md の marks.hozo の行）
+		// warning は、@marks.requirement の CFG_REQ19 が一つ（README.md の marks.hozo の行）
 		rest, warnings := splitUninterpreted(stdout.String())
 		if code != 0 || rest != "removed: gen/shop/ops.go\n" || len(warnings) != 1 || !strings.Contains(warnings[0], "@marks.requirement ") || stderr.String() != "" {
 			t.Fatalf("hozoc build: code=%d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
@@ -269,7 +269,7 @@ func TestModelCorpus(t *testing.T) {
 		}
 		stdout.Reset()
 		stderr.Reset()
-		if code := hozocMainIn(dir, []string{"build"}, &stdout, &stderr); code != 2 || !strings.Contains(stderr.String(), "error[CFG-7]") {
+		if code := hozocMainIn(dir, []string{"build"}, &stdout, &stderr); code != 2 || !strings.Contains(stderr.String(), "error[CFG_REQ3]") {
 			t.Errorf("hozoc build（設定なし）: code=%d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
 		}
 	})

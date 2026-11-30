@@ -267,7 +267,7 @@ func (e *emitter) implExpr(os golang.OpShape) string {
 	return "nil"
 }
 
-// neverException は、never を返す op が投げる例外の FQN（throws の例外は、ちょうど一つ。THROWS-3）。
+// neverException は、never を返す op が投げる例外の FQN（throws の例外は、ちょうど一つ。THROWS_REQ1）。
 func neverException(o *ir.Op) string {
 	for _, c := range o.Throws {
 		if len(c.Exceptions) > 0 {

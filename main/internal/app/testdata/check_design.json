@@ -2,7 +2,7 @@
   "warnings": [
     {
       "severity": "warning",
-      "code": "REL-2",
+      "code": "REL_REQ2",
       "message": "server.ping は効果を持たないので、throws の prevents / keeps に意味がない",
       "file": "warn.hozo",
       "start": {

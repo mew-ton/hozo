@@ -14,7 +14,7 @@ namespace app {
     rank: int?;
     // 二つ以上
     @db.text @db.json doc: Tag;
-    // 三つ（同じものを二度付けるのは、hozoc の DEC-13）
+    // 三つ（同じものを二度付けるのは、hozoc の DEC_REQ13）
     @db.int @db.float @db.bool count: int;
     // 通るもの
     @db.json tag: Tag;

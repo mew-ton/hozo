@@ -1,0 +1,19 @@
+// DEC_REQ13（main/docs/check.md「デコレータ」）: @repeatable の印を持つデコレータは、一つの宣言に何度でも付けられる。印は、展開した
+// 汎用デコレータのものを見る
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  @repeatable
+  decorator tag(name: string) for read, op;
+  decorator once(name: string) for read, op;
+  decorator hot = tag("hot");
+  decorator cold = once("cold");
+  @tag("a") @tag("b") @hot @hot
+  read fn some(): M[] reads rows;
+  @once("a")
+  @once("b")                           // ERROR: DEC_REQ13
+  read fn twice(): M[] reads rows;
+  @cold
+  @once("x")                           // ERROR: DEC_REQ13
+  fn f(): M[];
+}

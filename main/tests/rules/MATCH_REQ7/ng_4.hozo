@@ -1,0 +1,18 @@
+// MATCH_REQ7（main/docs/check.md「classify / match」）: by list の対象の型が array でない、by nullable の対象の型が optional でない
+namespace a {
+  model M { id: string; }
+  state carts: list<M>;
+  fn f();
+  fn g(m: M);
+  fn ng(m: M) {
+    match (m by list) { Empty => f(); HasItems => none; };             // ERROR: MATCH_REQ7
+    match (1 by nullable) { None => f(); Some => none; };         // ERROR: MATCH_REQ7
+    match (none by list) { Empty => f(); HasItems => none; };          // ERROR: MATCH_REQ7
+    // 対象を書いていない
+    match (by list) { Empty => f(); HasItems => none; };               // ERROR: MATCH_REQ7
+  }
+  // 引数が状態と同じ名前なら、そちらを指す（main/docs/resolve.md「手続き」1.1）。その値の型で照合する
+  fn shadow(carts: M) {
+    match (carts by list) { Empty => f(); HasItems => g(carts); };     // ERROR: MATCH_REQ7
+  }
+}

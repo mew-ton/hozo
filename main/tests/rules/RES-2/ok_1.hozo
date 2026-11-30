@@ -1,8 +1,0 @@
-// RES-2（main/docs/resolve.md「診断」）: 子の名前空間と宣言の名前が違えば曖昧でない
-namespace a {
-  fn y(): void;
-  namespace x { model Y { id: string; } }
-}
-namespace b {
-  fn f(): a.x.Y;
-}

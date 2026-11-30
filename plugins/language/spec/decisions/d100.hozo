@@ -230,8 +230,8 @@ namespace hozo.decisions {
      *   欠番のケース（印 retired の付いた `GOVALID_1`、`GOVALID_2`）も、その分類と一緒に、なくなる: なくした ID を、ケースとして残す決まり
      *   （REPO_ADR5）は、この形に移した持ち主では、印 prd.retired が引き継ぐ。形と振る舞いの要求のケースも、中身を言う名前
      *   （go-valid の `Requirement.Output`）を持たず、番号の名前（`GOVALID_REQ2`）。この形に移したのは、トランスパイラの六つ（go、go-valid、go-sqlite、
-     *   go-http、go-cli、go-design）と、語彙のプラグインの三つ（http、db、valid。要求と例外の置き場は LANG_ADR111）。本体の規則（`RES-1` など）は、
-     *   `main/spec/diagnostics/` の分類に残っている。
+     *   go-http、go-cli、go-design）と、語彙のプラグインの三つ（http、db、valid。要求と例外の置き場は LANG_ADR111）。本体の規則を、この形に
+     *   することは、ほかの持ち主の決定 MAIN_ADR327 が決める。
      *   プラグインの文書が持つ、としていた、受け付けない書き方（ほかの持ち主の決定 GOCLI_ADR4、GODESIGN_ADR10、HTTP_ADR18）の持ち主は、
      *   仕様の、断る要求になる。プラグインの統合テストは、自分の仕様の例外から、
      *   返してよいエラーコードを引く（`main/hozotest` の `ErrorCodes`）。断る要求も、要求ごとのテストの口を持つ。
@@ -257,8 +257,9 @@ namespace hozo.decisions {
      *
      * - `code` があれば、hozoc は、それを、warning の診断のコードにする（表示は `warning[GOSQL_REQ22]: …`）。メッセージは、
      *   `message` そのままで、プラグインの名前を付けない（応答の `errors` から作る、error の診断と同じ）。
-     * - `code` がなければ（省いた、`null`、空の文字列）、診断のコードは `PLUGIN` で、メッセージの先頭に、返したトランスパイラ
-     *   （語彙のプラグインなら、プラグイン）の名前が付く（表示は `warning[PLUGIN]: go-x: …`）。
+     * - `code` がなければ（省いた、`null`、空の文字列）、診断のコードは `PLG_REQ4`（本体の要求のケースの名前。ほかの持ち主の決定
+     *   MAIN_ADR327）で、メッセージの先頭に、返したトランスパイラ（語彙のプラグインなら、プラグイン）の名前が付く
+     *   （表示は `warning[PLG_REQ4]: go-x: …`）。
      * - どちらの warning も、仕様を断らず、書き出しを止めない。
      * - 仕様を断る決まりを、要求と例外で書くプラグイン（LANG_ADR109: 要求のケースの名前が、エラーコード。例外は、デコレータ
      *   error で、要求と重さを指す）は、返す warning を、どれも、重さが warning の例外（`@error(要求, error.Severity.Warning)`）
@@ -268,18 +269,18 @@ namespace hozo.decisions {
      *   「誤りは、要求に反した例外」。
      *
      * @adr.context 版 0.30 までは、応答の warning は、位置 `at` と、文言 `message` だけで、hozoc は、どのプラグインの warning も、
-     *   コード `PLUGIN` で表示していた。重さが warning の例外を、仕様に書いても（LANG_ADR109）、指した要求の名前は、表示に出ず、
+     *   一つのコード（当時の綴りは `PLUGIN`。今は `PLG_REQ4`）で表示していた。重さが warning の例外を、仕様に書いても（LANG_ADR109）、指した要求の名前は、表示に出ず、
      *   表示から、要求を引けなかった。そのため、プラグインの扱いが分かれていた: go-sqlite は、「表の状態が一つもない」を、要求
-     *   `GOSQL_REQ22` と、重さが warning の例外 `NoTables` にしていた（表示は `warning[PLUGIN]`）。go-http（経路の op が一つもない。
+     *   `GOSQL_REQ22` と、重さが warning の例外 `NoTables` にしていた（表示は `warning[PLUGIN]`。今の綴りなら `warning[PLG_REQ4]`）。go-http（経路の op が一つもない。
      *   テストの中の組み立てを、作れない）、go-cli（`@cli.command` の付いた op が一つもない）、go-design（フローも、要求もない単位。
      *   どこからも指されていない要求）は、warning を、要求にも、例外にもせず、条件を、ほかの要求の説明の中の文で言っていた。
      * @adr.consequence warning の表示から、仕様の要求を引ける。warning を返す条件の持ち主が、要求のケースになる: go-http の
      *   `GOHTTP_REQ16`、`GOHTTP_REQ17`、go-cli の `GOCLI_REQ20`、go-design の `GODESIGN_REQ13`、`GODESIGN_REQ14` と、それを指す、重さが
-     *   warning の例外。go-sqlite、go-http、go-cli、go-design の warning の表示は、`warning[PLUGIN]: go-sqlite: …` の形から、`warning[GOSQL_REQ22]: …`
+     *   warning の例外。go-sqlite、go-http、go-cli、go-design の warning の表示は、`warning[PLG_REQ4]: go-sqlite: …`（当時の綴りは `warning[PLUGIN]: …`）の形から、`warning[GOSQL_REQ22]: …`
      *   の形に変わる（出る条件と、数は、同じ）。プラグインの統合テスト（`TestErrorCodes`）は、warning のコードと重さも、仕様の例外と
      *   突き合わせる。語彙のプラグイン（http、db、valid）は、warning を返さない。
-     *   コード `PLUGIN` は、コードのない warning のために残る。0.x の間は、版を、ぴったり合わせるので（LANG_ADR77）、0.30
-     *   のプラグインは、MAN-2 で断られ、すべてのプラグインのマニフェストの `protocol` が、0.31 になる。
+     *   コード `PLG_REQ4` は、コードのない warning のために残る。0.x の間は、版を、ぴったり合わせるので（LANG_ADR77）、0.30
+     *   のプラグインは、`MAN_REQ1`（プラグインの `protocol` は、hozoc と合う）で断られ、すべてのプラグインのマニフェストの `protocol` が、0.31 になる。
      * @adr.alternative warning は、位置と文言だけを運び、要求のコードを、文言の先頭に書く（例: 「GOSQL_REQ22: 名前空間 …」）:
      *   コードが、表示の、コードの位置（`warning[…]`）にも、`--format json` の `code` にも出ず、道具が、コードで絞れない
      * @adr.alternative warning を、応答の `errors` と同じ並びで返し、要素に重さを持たせる: `errors` の要素は、一つでもあれば

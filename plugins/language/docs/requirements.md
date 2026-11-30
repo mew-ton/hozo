@@ -21,7 +21,7 @@
 | ある言語での、型と関数の形 | 言語の基底 | Go の型、関数の形、実装を受け取る口、にせもの |
 | ある語彙の、ある言語への出し方 | 相乗り | Go の HTTP のハンドラ、Go の SQL |
 
-- **語彙のプラグインは、その語彙を使っている仕様なら、出力の単位がなくても、働く。** 設計の誤りは、どの言語に出すかを決める前に、見つかる。診断の ID に、言語の名前は、付かない。
+- **語彙のプラグインは、その語彙を使っている仕様なら、出力の単位がなくても、働く。** 設計の誤りは、どの言語に出すかを決める前に、見つかる。エラーコードに、言語の名前は、付かない。
 - **語彙ごとの IR（語彙を読み解いた結果）は、プラグインの内側のもの**（同 LANG_ADR66）。形は、決めない。本体は、プラグインの間で、それを運ばない。同じ読み解きを、語彙のプラグインと、言語のプラグインで、分け合うのは、ライブラリで行う。基底と相乗りの約束も、同じ言語のライブラリ。
 - **IDE が、語彙の中身を見せるときは、その語彙のプラグインが、UI を用意する**（同 LANG_ADR66）。IDE は、語彙の IR を、読み解かない。
 
@@ -64,7 +64,7 @@
 | `try { … } catch (e) { … }` | 例外を、一括で受ける。関数の本体でも、デコレータの本体でも | MAIN_ADR140、MAIN_ADR142 |
 | `classify C of any exception { … }` と、`catch (e by C) { ケース => …; }` | 例外を、名前の付いた区分に分けておき、受ける所で、その区分で分ける | MAIN_ADR142 |
 
-- **解釈するトランスパイラが、いないとき**（同 MAIN_ADR141、MAIN_ADR143）: 本体がなく、`@hint` でもないデコレータを、単位の対象の宣言に付けて、設定のどの単位のトランスパイラも、それを解釈しなければ、warning（CFG-26）。トランスパイラは、解釈するデコレータを、マニフェストの `interprets` で、名指しする。決まりの持ち主は `main/docs/config.md`「解釈するトランスパイラ」。標準の語彙で `@hint` を持つのは、設計の注記の六つ（同 DESIGN_ADR18。`main/docs/vocab.md`「解釈されなくてよいデコレータ」）。
+- **解釈するトランスパイラが、いないとき**（同 MAIN_ADR141、MAIN_ADR143）: 本体がなく、`@hint` でもないデコレータを、単位の対象の宣言に付けて、設定のどの単位のトランスパイラも、それを解釈しなければ、warning（CFG_REQ19）。トランスパイラは、解釈するデコレータを、マニフェストの `interprets` で、名指しする。決まりの持ち主は `main/docs/config.md`「解釈するトランスパイラ」。標準の語彙で `@hint` を持つのは、設計の注記の六つ（同 DESIGN_ADR18。`main/docs/vocab.md`「解釈されなくてよいデコレータ」）。
 
 ### 版
 
@@ -86,7 +86,7 @@
 | 4 | サンドボックス: WASM の実行環境を、本体に組み込む。プラグインを WASM にする（子プロセスで起動する道は、残さない）。WASM を、機械の言葉に直したものを、覚える。プラグインの答えを覚えることと、言語サーバーの縛り（MAIN_ADR138）の見直しは、後（同 LANG_ADR65） | LANG_ADR59、LANG_ADR60、LANG_ADR65 |
 | 5 | 語彙のプラグイン: 言語に依らない検査（`http`、`valid`、`db` の順。診断の ID の移し替え）。語彙の IR は、決めない | LANG_ADR57、LANG_ADR66 |
 | 6 | （入れない。同 LANG_ADR66: 基底と相乗りの約束は、今までどおり、ライブラリ） | — |
-| 7 | 解釈するデコレータの名指し（マニフェストの `interprets`）と、warning（CFG-26）。標準の語彙の `@hint`。版の合わせ方（このとき、版を 1.0 と名乗ったが、LANG_ADR77 で、0.24 に戻した） | MAIN_ADR141、LANG_ADR63、MAIN_ADR143、DESIGN_ADR18、LANG_ADR77 |
+| 7 | 解釈するデコレータの名指し（マニフェストの `interprets`）と、warning（CFG_REQ19）。標準の語彙の `@hint`。版の合わせ方（このとき、版を 1.0 と名乗ったが、LANG_ADR77 で、0.24 に戻した） | MAIN_ADR141、LANG_ADR63、MAIN_ADR143、DESIGN_ADR18、LANG_ADR77 |
 
 - **入った段**は、1、2、3、4、5、7（すべて。段 6 は、入れない）。段 7 の持ち主は、`main/docs/config.md`「解釈するトランスパイラ」と、`plugins/language/docs/plugin-protocol.md`「マニフェスト」「版の合わせ方」。段 5 の持ち主は、`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」（語彙のプラグインの種類。マニフェストの `[read]` と `requires_vocabulary`。版 0.23）と、`plugins/http/docs/plugin-http.md`（`http` の語彙の、言語に依らない決まり。診断 HTTP_REQ*。`go-http` から移した ID の対応は `plugins/go-http/docs/plugin-go-http.md`「診断」の「前の ID」）、`plugins/valid/docs/plugin-valid.md`（`valid` の語彙の、言語に依らない決まり。診断 VALID_REQ*。`go-valid` から移した ID の対応は `plugins/go-valid/docs/plugin-go-valid.md`「診断」の「前の ID」）、`plugins/db/docs/plugin-db.md`（`db` の語彙の、言語にも保存先にも依らない決まり。診断 DB_REQ*。`go-sqlite` から移した ID の対応は `plugins/go-sqlite/docs/plugin-go-sqlite.md`「診断」の「前の ID」。しまい方の検査は、`go-sqlite` に残した）。段 4 の持ち主は、`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」（`wasm`）、「起動」（プラグインに渡すものと、渡さないもの。途中で止めること。機械の言葉に直したものを、覚えること）、「信頼の前提」。段 2 の、本体の計算の持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。段 3 の、やり取りの形の持ち主は、`plugins/language/docs/plugin-protocol.md`「起動」「emit」と、`plugins/language/docs/ir.md`「まとめた形」（プラグインごとに、一度の起動。検査のための頼みごとを、なくしたこと。版 0.22）、`main/docs/config.md`「プロジェクト全体のオプション」と `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「パッケージと import パス」（プラグインは、ファイルも、環境変数も、読まない。Go のモジュールの名前は、設定に）、`main/spec/cli.hozo` の `build`（`hozoc build` と `hozoc build --no-emit`）。
 
@@ -183,6 +183,6 @@ exception UncheckableArm;
   | 約束（`http.contracts.Wire`、`db.contracts.Storage`、`valid.contracts.Constraint`） | その語彙を実装するトランスパイラが、振る舞いで満たすこと。満たす側（go-http、go-sqlite、go-valid）のプロジェクトが、要求ごとのテストの口を持つ | 語彙のファイル（`plugins/<名前>/spec/<名前>.hozo`。語彙を使うプロジェクトに、配る） |
   | 使い方の決まり（`hozo.http.Requirement`、`hozo.db.Requirement`、`hozo.valid.Requirement`） | その語彙を使う仕様が守ること。どれも、断る要求で、断り方の例外も、同じ名前空間に置く。確かめるのは、語彙のプラグイン自身で、そのプロジェクト（`plugins/<名前>/hozo.toml`）が、要求ごとのテストの口を持つ | 語彙のプラグイン自身の、配らない仕様のファイル（`plugins/<名前>/spec/requirements.hozo`） |
 
-- **まだ、この形になっていないもの**: 本体の規則は、診断の一覧（`main/spec/diagnostics/`）に、前の形の ID（`RES-1`）で残っている（`docs/open.md`「語彙とプラグイン」）。移したのは、プラグインの九つ: トランスパイラの go、go-valid、go-sqlite、go-http、go-cli、go-design と、語彙のプラグインの http、db、valid。
-- **warning も、コードを運ぶ**（決定 LANG_ADR110）: 重さが warning の例外に当たったら、プラグインは、応答の warning に、`@error` が指す要求のケースの名前を、`code` として付けて返す（`plugins/language/spec/plugin.hozo` の `Warning`）。表示は `warning[GOSQL_REQ22]: …`。この形のプラグイン（「まだ、この形になっていないもの」に並べた九つ）は、コードのない warning を返さない（語彙のプラグインの三つは、warning を返さない）。`code` のない warning の表示は `warning[PLUGIN]`（`plugins/language/docs/plugin-protocol.md`「emit」）で、返すのは、この形になっていない、外のプラグイン。
+- **この形で書いてあるもの**: 本体の規則（`main/spec/diagnostics/`。分類は `Requirement` 一つではなく、`Rule` と `Hozoc` の二つ: 決定 MAIN_ADR327）と、プラグインの九つ（トランスパイラの go、go-valid、go-sqlite、go-http、go-cli、go-design と、語彙のプラグインの http、db、valid）。
+- **warning も、コードを運ぶ**（決定 LANG_ADR110）: 重さが warning の例外に当たったら、プラグインは、応答の warning に、`@error` が指す要求のケースの名前を、`code` として付けて返す（`plugins/language/spec/plugin.hozo` の `Warning`）。表示は `warning[GOSQL_REQ22]: …`。この形のプラグイン（「この形で書いてあるもの」に並べた九つ）は、コードのない warning を返さない（語彙のプラグインの三つは、warning を返さない）。`code` のない warning の表示は `warning[PLG_REQ4]`（`plugins/language/docs/plugin-protocol.md`「emit」）で、返すのは、この形になっていない、外のプラグイン。
 

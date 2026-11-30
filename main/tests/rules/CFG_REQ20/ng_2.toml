@@ -1,0 +1,10 @@
+# silent は、入っているが、マニフェストが vocabulary を持たない → CFG_REQ20
+# ERROR: CFG_REQ20
+[hozo]
+plugin_dirs  = ["plugins"]
+vocabularies = ["silent"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"

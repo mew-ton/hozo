@@ -1,0 +1,18 @@
+// STATE_REQ5（main/docs/check.md「状態と効果」「葉の op」）: 葉の op（本体を持たない op）は reads と effects の節を書けない。
+// 節ごとに一つ。位置はその節
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  effect fn add(m: M): effects rows.post;
+  read fn byId(id: string): M? reads rows;
+  fn find(id: string): M? reads rows;                  // ERROR: STATE_REQ5
+  fn named(id: string): M? reads byId;                 // ERROR: STATE_REQ5
+  fn insert(m: M): effects add;                         // ERROR: STATE_REQ5
+  fn direct(m: M): effects rows.post;                   // ERROR: STATE_REQ5
+  fn upsert(m: M):
+    reads rows                                         // ERROR: STATE_REQ5
+    effects add;                                       // ERROR: STATE_REQ5
+  export fn twice(): M[]
+    reads rows                                         // ERROR: STATE_REQ5
+    reads byId;                                        // ERROR: STATE_REQ5
+}

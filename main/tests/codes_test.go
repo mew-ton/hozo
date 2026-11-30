@@ -16,37 +16,38 @@ import (
 
 // このファイルは、Go のコードが出しうる診断のコードと、仕様（名前空間 hozo.diagnostics）のケースを突き合わせる。
 //
-// コードの側は、テストでない Go のソース（internal、plugin、plugins、cmd。生成物と go generate の道具は除く）を構文木で読んで集める:
+// コードの側は、本体の、テストでない Go のソース（main/internal、main/cmd。生成物と go generate の道具は除く）を構文木で読んで集める:
 //
-//   - 診断の構造体リテラルの Code（`diag.Diagnostic{Severity: diag.Error, Code: "MAN-3", ...}`。定数も辿る）。
+//   - 診断の構造体リテラルの Code（`diag.Diagnostic{Severity: diag.Error, Code: "MAN_REQ2", ...}`。定数も辿る）。
 //     Severity も書いてあれば、そのコードの重さとして覚える。
 //   - 引数 code を持つ補助関数（errorf、warnf、errorAt、warnAt、report、codedError、その場の errorf := func(code, ...)）の
 //     呼び出しの、その位置の引数。重さは、引数 sev があればその値、なければ関数の名前（error / warn）から。
-//   - それ以外の場所に書かれた、規則の ID の形（`CFG-16`）の文字列リテラル（比較、代入など）。重さは分からない。
-//   - 文字列の頭の `PLG-1: ` の形。診断ではなく例外のメッセージに書く ID（plugins/language/docs/plugin-protocol.md「診断」）。
+//   - それ以外の場所に書かれた、要求のケースの名前の形（`CFG_REQ9`）の文字列リテラル（比較、代入など）。重さは分からない。
+//   - 文字列の頭の `PLG_REQ1: ` の形。診断ではなく例外のメッセージに書くエラーコード（plugins/language/docs/plugin-protocol.md「診断」）。
 //
-// 要求のケースの名前の形のコード（GOVALID_REQ8。要求と例外の形に移したプラグイン: トランスパイラの go、go-valid、go-sqlite、go-http、go-cli、go-design と、語彙のプラグインの http、db、valid。plugins/language/docs/requirements.md「誤りは、要求に反した例外」）は、形（anyCodeRE は、_ を
-// 通さない）で外れ、ここでは見ない: そのプラグインの統合テストが、自分の仕様の例外と突き合わせる。
+// プラグイン（plugins/）のコードは、ここでは見ない: そのプラグインの統合テスト（TestErrorCodes）が、自分の仕様の例外と突き合わせる
+// （plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。
 //
-// 仕様の側は、名前空間 hozo.diagnostics の分類のケース（main/tests/diagspec_test.go の specDiagnostics）。重さは @severity。
+// 仕様の側は、名前空間 hozo.diagnostics の、要求の分類のケースと、断り方の例外（main/tests/diagspec_test.go の specDiagnostics）。
+// 重さは、例外のデコレータ error。例外を持たないケースは、診断を出さない要求。
 
 // codeUse はコードの側で見つけた一か所。
 type codeUse struct {
 	code string
-	sev  string // "error" / "warning" / ""（分からない） / "message"（例外のメッセージの中の ID）
+	sev  string // "error" / "warning" / ""（分からない） / "message"（例外のメッセージの中のエラーコード）
 	pos  string
 }
 
 var (
-	ruleCodeRE    = regexp.MustCompile(`^[A-Z]+-[0-9]+$`)
-	messageCodeRE = regexp.MustCompile(`^([A-Z]+-[0-9]+): `)
+	ruleCodeRE    = regexp.MustCompile(`^[A-Z]+_REQ[0-9]+$`)
+	messageCodeRE = regexp.MustCompile(`^([A-Z]+_REQ[0-9]+): `)
 	// anyCodeRE は診断のコードの形（大文字と数字と -）。引数 code を持つ関数には、診断でない code を取るもの
 	// （プロトコルの error の code "protocol" など）もあるので、形で見分ける。
-	anyCodeRE = regexp.MustCompile(`^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$`)
+	anyCodeRE = regexp.MustCompile(`^[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)*$`)
 )
 
 // scanDirs は診断を出しうる Go のソースの置き場（リポジトリのルートから）。
-var scanDirs = []string{"main/internal", "plugins", "main/cmd"}
+var scanDirs = []string{"main/internal", "main/cmd"}
 
 // skipDirs は読まないディレクトリ: 生成物、go generate / make generate の道具、テストの入力。
 var skipDirs = map[string]bool{"testdata": true, "node_modules": true}
@@ -335,7 +336,7 @@ func docTables(t *testing.T) (all, noSeverity, withSeverity []string) {
 	return all, noSeverity, withSeverity
 }
 
-// documentedCodes は、仕様（名前空間 hozo.diagnostics。specDiagnostics）のケースを、ID から引ける形にする。欠番は入れない。
+// documentedCodes は、仕様（名前空間 hozo.diagnostics。specDiagnostics）のケースを、エラーコードから引ける形にする。
 func documentedCodes(t *testing.T) map[string]docCode {
 	t.Helper()
 	codes := map[string]docCode{}
@@ -348,14 +349,9 @@ func documentedCodes(t *testing.T) map[string]docCode {
 	return codes
 }
 
-// ownedByPlugin は、ここで拾えるが、持ち主が、プラグインの文書にあるコード: 要求と例外の形に移したプラグインの、要求でないコード。
-// GO-INTERNAL（基底 go の、生成器の不具合）の持ち主は plugins/go/docs/plugin-go.md「診断」で、plugins/go の統合テスト（TestInternal）が確かめる。
-var ownedByPlugin = map[string]bool{"GO-INTERNAL": true}
-
 // TestDiagnosticCodesAreDocumented は、Go のコードが出しうる診断のコードがどれも仕様（hozo.diagnostics）のケースにあり、
-// ケースの重さがコードの重さと合っていることを確かめる。規則の ID でないコード（SYNTAX、IO、PLUGIN）も同じ。GO-INTERNAL は、拾うが、
-// 突き合わせない（ownedByPlugin）。
-// 例外のメッセージにだけ書く ID（PLG-*）は、ケースの重さが Silent（診断にならない）であること。
+// ケースの重さがコードの重さと合っていることを確かめる。実行の失敗のメッセージにだけ書くコード（PLG_REQ1 など）は、
+// 例外を持たないケース（診断にならない要求）であること。
 func TestDiagnosticCodesAreDocumented(t *testing.T) {
 	uses := collectCodeUses(t)
 	docs := documentedCodes(t)
@@ -364,7 +360,7 @@ func TestDiagnosticCodesAreDocumented(t *testing.T) {
 		seen[u.code] = true
 	}
 	// 拾えていることの確かめ: 作り方の違う代表が入っている
-	for _, want := range []string{"SYNTAX", "IO", "PLUGIN", "GO-INTERNAL", "LSP-1", "CFG-7", "CFG-5", "MAN-5", "PLG-1", "PLG-2", "CFG-19", "CFG-22", "REL-4", "RES-1", "WIRE-8"} {
+	for _, want := range []string{"SYN_REQ3", "IO_REQ1", "PLG_REQ4", "LSP_REQ1", "CFG_REQ3", "CFG_REQ1", "MAN_REQ4", "PLG_REQ1", "PLG_REQ2", "CFG_REQ12", "CFG_REQ15", "REL_REQ3", "RES_REQ1", "WIRE_REQ8"} {
 		if !seen[want] {
 			t.Errorf("コードから %s を拾えていない（集め方が合っていない）", want)
 		}
@@ -374,18 +370,15 @@ func TestDiagnosticCodesAreDocumented(t *testing.T) {
 	reported := map[string]bool{}
 	sort.Slice(uses, func(i, j int) bool { return uses[i].pos < uses[j].pos })
 	for _, u := range uses {
-		if ownedByPlugin[u.code] {
-			continue
-		}
 		d, ok := docs[u.code]
 		var msg string
 		switch {
 		case !ok:
-			msg = "は、仕様（spec/diagnostics/）のどの分類のケースにもない"
+			msg = "は、仕様（main/spec/diagnostics/）のどの分類のケースにもない"
 		case u.sev == "message" && d.sev != "—":
-			msg = "は例外のメッセージに書く ID で診断にならないのに、分類 " + d.doc + " のケースの重さが " + d.sev
+			msg = "は、実行の失敗のメッセージに書くコードで、診断にならないのに、分類 " + d.doc + " のケースを指す例外（重さ " + d.sev + "）がある"
 		case (u.sev == "error" || u.sev == "warning") && d.sev != u.sev:
-			msg = "を " + u.sev + " で出しているのに、分類 " + d.doc + " のケースの重さは " + d.sev
+			msg = "を " + u.sev + " で出しているのに、分類 " + d.doc + " のケースを指す例外の重さは " + d.sev + "（— は、例外がない）"
 		default:
 			continue
 		}
@@ -399,7 +392,7 @@ func TestDiagnosticCodesAreDocumented(t *testing.T) {
 		t.Error(p.msg)
 	}
 	// 逆向き: ケースが error か warning と言うコードは、コードのどこかで出している。出さないものは、理由を持つ表にあること
-	// （文法で閉じる規則、別の ID で出る規則、索引として残す ID。main/tests/rules_test.go の grammarClosed / reportedAs / notTestable）。
+	// （文法で閉じる規則、別の要求が断る規則、索引として残す要求。main/tests/rules_test.go の grammarClosed / reportedAs / notTestable）。
 	for code, d := range docs {
 		if d.sev != "error" && d.sev != "warning" {
 			continue

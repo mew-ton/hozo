@@ -1,0 +1,11 @@
+// MATCH_REQ2（main/docs/check.md「classify / match」）: 知らないケース名
+namespace a {
+  model M { id: string; }
+  classify C of M { A; B; }
+  fn use(m: M): void;
+  fn unknown(m: M): void {
+    match (m by C) {                     // ERROR: MATCH_REQ2
+      A, B, Z => use(m);
+    };
+  }
+}

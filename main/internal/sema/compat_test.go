@@ -159,7 +159,7 @@ func TestCompatRule8Gone(t *testing.T) {
 			t.Errorf("%s は %s に渡せない（別の型）", p[0], p[1])
 		}
 		if a.assign(valueType(p[0]), p[1]) != failType {
-			t.Errorf("%s → %s は TYPE-4 / TYPE-3", p[0], p[1])
+			t.Errorf("%s → %s は TYPE_REQ4 / TYPE_REQ3", p[0], p[1])
 		}
 	}
 	// union（arms）に、アームの型の値が入るのは、規則 14 だけ（TestCompatRule14Union）。規則 1〜13（assignType）では、渡せない
@@ -240,9 +240,9 @@ namespace a {
 		}
 		wantDiags := 0
 		if c.want == failAmbiguous {
-			wantDiags = 1 // TYPE-20 は、assignInto が出す
+			wantDiags = 1 // TYPE_REQ19 は、assignInto が出す
 		}
-		if len(a.diags) != wantDiags || (wantDiags == 1 && a.diags[0].Code != "TYPE-20") {
+		if len(a.diags) != wantDiags || (wantDiags == 1 && a.diags[0].Code != "TYPE_REQ19") {
 			t.Errorf("%s: 診断 %+v", c.name, a.diags)
 		}
 	}
@@ -363,12 +363,12 @@ func TestCompatRule9RecordLiteral(t *testing.T) {
 	rec := &recordVal{fields: []recordFieldVal{
 		{name: "id", typ: literalType(0, ir.StringLiteral{Value: "x"})},
 	}}
-	// 呼び出しの引数の位置で見る: 必須のフィールド（BIND-4）は、そこでは main/internal/check が確かめる（TestRequiredFieldsOutsideCall）。
+	// 呼び出しの引数の位置で見る: 必須のフィールド（BIND_REQ4）は、そこでは main/internal/check が確かめる（TestRequiredFieldsOutsideCall）。
 	a.callArgs = 1
-	// 当てはめの違反は fitRecord が TYPE-5 / TYPE-6 として報告し、呼び手には渡せた扱いで返す（二重に報告しないため）。
+	// 当てはめの違反は fitRecord が TYPE_REQ5 / TYPE_REQ6 として報告し、呼び手には渡せた扱いで返す（二重に報告しないため）。
 	a.assign(exprType{kind: etRecord, rec: rec}, ir.Optional(other))
-	if len(a.diags) != 1 || a.diags[0].Code != "TYPE-5" {
-		t.Errorf("TYPE-5 が出る: %+v", a.diags)
+	if len(a.diags) != 1 || a.diags[0].Code != "TYPE_REQ5" {
+		t.Errorf("TYPE_REQ5 が出る: %+v", a.diags)
 	}
 	a.diags = nil
 	if a.assign(exprType{kind: etRecord, rec: rec}, ir.Ref("a.HasDefault")) != assignOK || len(a.diags) != 0 {
@@ -380,7 +380,7 @@ func TestCompatRule9RecordLiteral(t *testing.T) {
 }
 
 // TestRequiredFieldsOutsideCall は main/docs/check.md「必須の入力」の「呼び出しの引数の外の、レコードリテラル」（決定 MAIN_ADR196）: 呼び出しの
-// 引数の外で、当てはめたリテラルの必須のフィールドが埋まっていなければ BIND-4。パスは、リテラルのフィールドの名前から。
+// 引数の外で、当てはめたリテラルの必須のフィールドが埋まっていなければ BIND_REQ4。パスは、リテラルのフィールドの名前から。
 // 省略可能なフィールドは、埋めなくてよい。
 func TestRequiredFieldsOutsideCall(t *testing.T) {
 	a := compatAnalyzer(t)
@@ -388,8 +388,8 @@ func TestRequiredFieldsOutsideCall(t *testing.T) {
 		{name: "id", typ: literalType(0, ir.StringLiteral{Value: "x"})},
 	}}
 	a.assign(exprType{kind: etRecord, rec: rec}, ir.Ref("a.HasDefault"))
-	if len(a.diags) != 1 || a.diags[0].Code != "BIND-4" {
-		t.Fatalf("BIND-4 が一つ出る: %+v", a.diags)
+	if len(a.diags) != 1 || a.diags[0].Code != "BIND_REQ4" {
+		t.Fatalf("BIND_REQ4 が一つ出る: %+v", a.diags)
 	}
 	if got, want := a.diags[0].Data["missing"], [][]string{{"limit"}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("missing = %v, want %v", got, want)
@@ -456,7 +456,7 @@ func TestCompatRule11ScalarBase(t *testing.T) {
 		t.Error("scalar を別の scalar に渡せない")
 	}
 	if a.assign(valueType(ir.String()), email) != failScalar {
-		t.Error("核の型の値を scalar に渡すのは TYPE-1")
+		t.Error("核の型の値を scalar に渡すのは TYPE_REQ1")
 	}
 }
 

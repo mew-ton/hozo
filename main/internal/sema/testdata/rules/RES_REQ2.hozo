@@ -1,0 +1,8 @@
+// RES_REQ2: 名前空間の子と宣言の両方に当たって曖昧（main/docs/resolve.md「診断」）
+namespace a {
+  fn x(): void;
+  namespace x { model Y { id: string; } }
+}
+namespace b {
+  fn f(): a.x.Y;                       // ERROR: RES_REQ2
+}

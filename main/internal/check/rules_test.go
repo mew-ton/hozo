@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// TestWrittenThrows は、配線の op に書いた throws の節（main/docs/check.md「状態に触れるもの」の「節に書く要素」、「throws」の THROWS-4）:
+// TestWrittenThrows は、配線の op に書いた throws の節（main/docs/check.md「状態に触れるもの」の「節に書く要素」、「throws」の THROWS_REQ2）:
 // 節に書いた例外は、計算した例外（呼び出し先の例外から、デコレータが吸収したものを除き、足したものを加えたもの）に、足される。
 // 計算した例外を、節に書いていなくても、節に、本体から出ない例外を書いていても、診断は出ない。
 func TestWrittenThrows(t *testing.T) {
@@ -55,7 +55,7 @@ func TestWrittenThrows(t *testing.T) {
 		wantStrings(t, "E", sigOf(t, p, "server.w").Exceptions, []string{"server.X", "server.Z"})
 	})
 	t.Run("outer throws are not added inside (main/docs/check.md「throws」)", func(t *testing.T) {
-		// デコレータの outer throws は Sig(O, ns(O)) に入らない（DEC-10）。本体から出る Z は、節に書いていなくても、E に入る
+		// デコレータの outer throws は Sig(O, ns(O)) に入らない（DEC_REQ10）。本体から出る Z は、節に書いていなくても、E に入る
 		w := wire("server.w", nil, nil, cs(call("server.a")), cs(call("server.b")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 		w.Decorators = []ir.Application{app("server.throwZ"), app("server.catchY")}
@@ -63,7 +63,7 @@ func TestWrittenThrows(t *testing.T) {
 		wantCodes(t, Check(p, cfgFor("server")))
 		wantStrings(t, "E", sigOf(t, p, "server.w").Exceptions, []string{"server.X", "server.Z"})
 	})
-	t.Run("over-declared is allowed (THROWS-4)", func(t *testing.T) {
+	t.Run("over-declared is allowed (THROWS_REQ2)", func(t *testing.T) {
 		w := wire("server.w", nil, nil, cs(call("server.a")))
 		w.Throws = []ir.ThrowsClause{throws([]string{"server.X", "server.Y", "server.W"})}
 		p := serverWith(*a, *w)
@@ -72,19 +72,19 @@ func TestWrittenThrows(t *testing.T) {
 	})
 }
 
-// TestRel2 は REL-2: 効果を持たない op の throws に relations。デコレータの throws は対象外。
+// TestRel2 は REL_REQ2: 効果を持たない op の throws に relations。デコレータの throws は対象外。
 func TestRel2(t *testing.T) {
 	o := leaf("server.o", nil)
 	o.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
-	wantOneCode(t, Check(serverWith(*o), cfgFor("server")), "REL-2")
+	wantOneCode(t, Check(serverWith(*o), cfgFor("server")), "REL_REQ2")
 	o.Effects = ir.NamedEffects("server.e1")
-	wantNoCode(t, Check(serverWith(*o), cfgFor("server")), "REL-2")
+	wantNoCode(t, Check(serverWith(*o), cfgFor("server")), "REL_REQ2")
 	d := decorator("server.d")
 	d.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
-	wantNoCode(t, Check(serverWith(*d), cfgFor("server")), "REL-2")
+	wantNoCode(t, Check(serverWith(*d), cfgFor("server")), "REL_REQ2")
 }
 
-// TestRel4 は REL-4: 配線の throws に書いた prevents / keeps が計算と食い違う。目的語は常にすべての効果。
+// TestRel4 は REL_REQ3: 配線の throws に書いた prevents / keeps が計算と食い違う。目的語は常にすべての効果。
 func TestRel4(t *testing.T) {
 	a := leaf("server.a", nil)
 	a.Effects = ir.NamedEffects("server.e1")
@@ -104,26 +104,26 @@ func TestRel4(t *testing.T) {
 		return serverWith(*a, *b, *k, *w)
 	}
 	// a; b の計算: rel(X, e1) = kept（上の行）、rel(X, e2) = prevented（b の宣言）。どちらを書いても片方が食い違う
-	d := wantOneCode(t, Check(mk(throws([]string{"server.X"}, prevents()), "server.a", "server.b"), cfgFor("server")), "REL-4")
+	d := wantOneCode(t, Check(mk(throws([]string{"server.X"}, prevents()), "server.a", "server.b"), cfgFor("server")), "REL_REQ3")
 	if !strings.Contains(d.Message, "server.e1") || !strings.Contains(d.Message, "kept") {
-		t.Errorf("REL-4 message = %q", d.Message)
+		t.Errorf("REL_REQ3 message = %q", d.Message)
 	}
-	d = wantOneCode(t, Check(mk(throws([]string{"server.X"}, keeps()), "server.a", "server.b"), cfgFor("server")), "REL-4")
+	d = wantOneCode(t, Check(mk(throws([]string{"server.X"}, keeps()), "server.a", "server.b"), cfgFor("server")), "REL_REQ3")
 	if !strings.Contains(d.Message, "server.e2") || !strings.Contains(d.Message, "prevented") {
-		t.Errorf("REL-4 message = %q", d.Message)
+		t.Errorf("REL_REQ3 message = %q", d.Message)
 	}
 	// 計算と一致すれば出ない: b だけなら e2 は prevented、a; k なら e1 も e2 も kept
-	wantNoCode(t, Check(mk(throws([]string{"server.X"}, prevents()), "server.b"), cfgFor("server")), "REL-4")
-	wantNoCode(t, Check(mk(throws([]string{"server.X"}, keeps()), "server.a", "server.k"), cfgFor("server")), "REL-4")
-	wantOneCode(t, Check(mk(throws([]string{"server.X"}, keeps()), "server.b"), cfgFor("server")), "REL-4")
+	wantNoCode(t, Check(mk(throws([]string{"server.X"}, prevents()), "server.b"), cfgFor("server")), "REL_REQ3")
+	wantNoCode(t, Check(mk(throws([]string{"server.X"}, keeps()), "server.a", "server.k"), cfgFor("server")), "REL_REQ3")
+	wantOneCode(t, Check(mk(throws([]string{"server.X"}, keeps()), "server.b"), cfgFor("server")), "REL_REQ3")
 	// 関係を書かなければ比較しない
-	wantNoCode(t, Check(mk(throws([]string{"server.X"}), "server.a", "server.b"), cfgFor("server")), "REL-4")
+	wantNoCode(t, Check(mk(throws([]string{"server.X"}), "server.a", "server.b"), cfgFor("server")), "REL_REQ3")
 }
 
 // TestWrittenEffects は、配線の op に書いた effects の節（main/docs/check.md「Sig(O, v)」の手順 0 の「節に書いた効果」）: 本体が行き着く
 // 効果を、書いていなくてよく、本体が行き着かない効果を書けば、F の末尾に足される。足した効果の rel は、葉と同じに、
 // throws の relations から決まり、succ は kept。本体が、もう行き着いている効果を書いても、何も変わらない。
-// 本体も、呼ぶ先も、デコレータも行わない効果を書けば、EFF-4（warning。main/docs/check.md「状態と効果」）: 行き着いている効果と、
+// 本体も、呼ぶ先も、デコレータも行わない効果を書けば、EFF_REQ2（warning。main/docs/check.md「状態と効果」）: 行き着いている効果と、
 // halts の効果を書いても、出ない。
 func TestWrittenEffects(t *testing.T) {
 	a := leaf("server.a", nil)
@@ -132,11 +132,11 @@ func TestWrittenEffects(t *testing.T) {
 	w := wire("server.w", nil, nil, cs(call("server.a")))
 	w.Effects = ir.NamedEffects("server.e2", "server.e3")
 	p := serverWith(*a, *w)
-	// 書いた e2 は、本体が行き着く。e3 は、どこも行わないので、EFF-4 が、e3 に一つ
-	if d := wantOneCode(t, Check(p, cfgFor("server")), "EFF-4"); d.Severity != diag.Warning || !strings.Contains(d.Message, "server.e3") || strings.Contains(d.Message, "server.e2") {
-		t.Errorf("EFF-4 = %s %q", d.Severity, d.Message)
+	// 書いた e2 は、本体が行き着く。e3 は、どこも行わないので、EFF_REQ2 が、e3 に一つ
+	if d := wantOneCode(t, Check(p, cfgFor("server")), "EFF_REQ2"); d.Severity != diag.Warning || !strings.Contains(d.Message, "server.e3") || strings.Contains(d.Message, "server.e2") {
+		t.Errorf("EFF_REQ2 = %s %q", d.Severity, d.Message)
 	}
-	wantCodes(t, Check(p, cfgFor("server")), "EFF-4")
+	wantCodes(t, Check(p, cfgFor("server")), "EFF_REQ2")
 	sig := sigOf(t, p, "server.w")
 	wantStrings(t, "F（本体の e1、e2 の後ろに、書いた e3）", effectNames(sig.Effects), []string{"server.e1", "server.e2", "server.e3"})
 	// 本体が行き着く e2 は、書いても、本体から決めた状態のまま。足した e3 は、関係を書いていないので unknown
@@ -148,19 +148,19 @@ func TestWrittenEffects(t *testing.T) {
 	if got := succOf(t, sig, "server.e3"); got != ir.Kept {
 		t.Errorf("succ(e3) = %s, want kept", got)
 	}
-	// 関係を付けて書けば、足した効果の rel は、書いたとおり（REL-4 にも当たらない: 本体の e1、e2 も prevented）
+	// 関係を付けて書けば、足した効果の rel は、書いたとおり（REL_REQ3 にも当たらない: 本体の e1、e2 も prevented）
 	w.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
 	p = serverWith(*a, *w)
-	wantCodes(t, Check(p, cfgFor("server")), "EFF-4")
+	wantCodes(t, Check(p, cfgFor("server")), "EFF_REQ2")
 	if got := relOf(t, sigOf(t, p, "server.w"), "server.X", "server.e3"); got != ir.Prevented {
 		t.Errorf("rel(X, e3) = %s, want prevented（書いた prevents）", got)
 	}
-	// 呼び出し元へも、伝わる。呼び出し元が、それを書いても、呼ぶ先のものなので、EFF-4 は、書いた w にだけ
+	// 呼び出し元へも、伝わる。呼び出し元が、それを書いても、呼ぶ先のものなので、EFF_REQ2 は、書いた w にだけ
 	outer := wire("server.outer", nil, nil, cs(call("server.w")))
 	outer.Effects = ir.NamedEffects("server.e3")
 	p = serverWith(*a, *w, *outer)
-	if d := wantOneCode(t, Check(p, cfgFor("server")), "EFF-4"); !strings.Contains(d.Message, "server.w ") {
-		t.Errorf("EFF-4 は、書いた op に出る: %q", d.Message)
+	if d := wantOneCode(t, Check(p, cfgFor("server")), "EFF_REQ2"); !strings.Contains(d.Message, "server.w ") {
+		t.Errorf("EFF_REQ2 は、書いた op に出る: %q", d.Message)
 	}
 	wantStrings(t, "outer.F", effectNames(sigOf(t, p, "server.outer").Effects), []string{"server.e1", "server.e2", "server.e3"})
 	// 節を書かなければ、本体の分だけ
@@ -179,9 +179,9 @@ func TestWrittenEffects(t *testing.T) {
 	wantStrings(t, "F（halts）", effectNames(sigOf(t, p, "server.w2").Effects), []string{"server.e1", "server.e2", "server.h"})
 }
 
-// TestState2 は STATE-2 のうち、このパッケージが出す分: デコレータの halts の効果が、付けた op の名前空間と違う。
+// TestState2 は STATE_REQ2 のうち、このパッケージが出す分: デコレータの halts の効果が、付けた op の名前空間と違う。
 // 葉の op が直に持つ効果（自分で書いたものと、デコレータが運ぶもの）の分は、名前の位置を持つ main/internal/sema が出す
-// （main/internal/sema の testdata/rules/STATE-2.hozo と main/tests/rules/STATE-2 が確かめる）ので、ここでは重ねて出さない。
+// （main/internal/sema の testdata/rules/STATE_REQ2.hozo と main/tests/rules/STATE_REQ2 が確かめる）ので、ここでは重ねて出さない。
 func TestState2(t *testing.T) {
 	foreign := leaf("client.l", nil)
 	foreign.Effects = ir.NamedEffects("server.e1")
@@ -200,17 +200,17 @@ func TestState2(t *testing.T) {
 	wiring.Effects = ir.NamedEffects("server.e1")
 	p := program(nil, namespace("server", append(serverBase(), *own, *h, *ok)...), namespace("client", *foreign, *decorated, *wiring))
 	diags := Check(p, cfgFor("server", "client"))
-	s2 := withCode(diags, "STATE-2")
+	s2 := withCode(diags, "STATE_REQ2")
 	if len(s2) != 1 {
-		t.Fatalf("STATE-2 count = %d, want 1\n%s", len(s2), messages(diags))
+		t.Fatalf("STATE_REQ2 count = %d, want 1\n%s", len(s2), messages(diags))
 	}
 	if !strings.Contains(s2[0].Message, "client.m") {
-		t.Errorf("STATE-2 message: %q", s2[0].Message)
+		t.Errorf("STATE_REQ2 message: %q", s2[0].Message)
 	}
 }
 
-// TestDec6 は DEC-6（catches と throws に同じ例外）。別名の宣言は対象外。outer throws だけを持つ宣言、節のない入口の宣言に、
-// 診断は出ない（DEC-14 は、欠番: main/docs/check.md「デコレータ」）。
+// TestDec6 は DEC_REQ6（catches と throws に同じ例外）。別名の宣言は対象外。outer throws だけを持つ宣言、節のない入口の宣言に、
+// 診断は出ない（main/docs/check.md「デコレータ」の、前の ID の DEC-14 は、なくなった）。
 func TestDec6(t *testing.T) {
 	same := decorator("server.same")
 	same.Catches = []ir.CatchesClause{catches(ir.Recovers, "", "server.X")}
@@ -226,36 +226,36 @@ func TestDec6(t *testing.T) {
 	fallback.Catches = []ir.CatchesClause{catches(ir.Recovers, "", "server.X")}
 	fallback.Throws = []ir.ThrowsClause{throws([]string{"server.Y"})}
 	diags := Check(serverWith(*same, *ext, *extOK, *alias, *fallback), cfgFor("server"))
-	wantCodes(t, diags, "DEC-6")
+	wantCodes(t, diags, "DEC_REQ6")
 }
 
-// TestWire6 は WIRE-6: const の数が [hozo].max_bindings を超える。
+// TestWire6 は WIRE_REQ6: const の数が [hozo].max_bindings を超える。
 func TestWire6(t *testing.T) {
 	a := leaf("server.a", ir.String())
 	stmts := []ir.Statement{cst("x1", call("server.a")), cst("x2", call("server.a")), cst("x3", call("server.a"))}
 	w := wire("server.w", nil, nil, stmts...)
 	cfg := cfgFor("server")
 	cfg.Hozo.MaxBindings = 2
-	wantOneCode(t, Check(serverWith(*a, *w), cfg), "WIRE-6")
+	wantOneCode(t, Check(serverWith(*a, *w), cfg), "WIRE_REQ6")
 	cfg.Hozo.MaxBindings = 3
-	wantNoCode(t, Check(serverWith(*a, *w), cfg), "WIRE-6")
-	wantNoCode(t, Check(serverWith(*a, *w), nil), "WIRE-6") // 既定の 5
+	wantNoCode(t, Check(serverWith(*a, *w), cfg), "WIRE_REQ6")
+	wantNoCode(t, Check(serverWith(*a, *w), nil), "WIRE_REQ6") // 既定の 5
 }
 
-// TestDoc1Throws は DOC-1: @throws の例外が Signature.exceptions にない。
+// TestDoc1Throws は DOC_REQ1: @throws の例外が Signature.exceptions にない。
 func TestDoc1Throws(t *testing.T) {
 	o := leaf("server.o", nil)
 	o.Throws = []ir.ThrowsClause{throws([]string{"server.X"})}
 	o.Description = &ir.Doc{Summary: "s", Body: "s", Throws: []ir.DocThrows{{Exception: "server.X", Text: "x"}}}
-	wantNoCode(t, Check(serverWith(*o), cfgFor("server")), "DOC-1")
+	wantNoCode(t, Check(serverWith(*o), cfgFor("server")), "DOC_REQ1")
 	o.Description.Throws = append(o.Description.Throws, ir.DocThrows{Exception: "server.Y", Text: "y"})
-	d := wantOneCode(t, Check(serverWith(*o), cfgFor("server")), "DOC-1")
+	d := wantOneCode(t, Check(serverWith(*o), cfgFor("server")), "DOC_REQ1")
 	if !strings.Contains(d.Message, "server.Y") {
-		t.Errorf("DOC-1 message = %q", d.Message)
+		t.Errorf("DOC_REQ1 message = %q", d.Message)
 	}
 }
 
-// TestCfg13 は main/docs/config.md「単位の対象」（CFG-13。診断なし）: どの単位の対象でもない名前空間（グローバルを含む）は
+// TestCfg13 は main/docs/config.md「単位の対象」（CFG_REQ6。診断なし）: どの単位の対象でもない名前空間（グローバルを含む）は
 // 出力しないだけで、state や op を持っていても診断は出ない。語彙も対象外。
 func TestCfg13(t *testing.T) {
 	// 単位の対象でない名前空間は、state や op を持っていても診断なし（対象の名前空間と並んでいても、単位が一つもなくても）
@@ -268,8 +268,8 @@ func TestCfg13(t *testing.T) {
 	wantCodes(t, Check(mixed, cfgFor("server", "server", "server.admin")))
 }
 
-// TestCfg10 は CFG-10（.hozo にも語彙のファイルにもない名前空間を単位の namespace に書いた）。語彙の名前空間と、
-// state も op も持たない型だけの名前空間は、単位の namespace に書ける（CFG-8 は欠番。main/docs/config.md「単位の対象」）。
+// TestCfg10 は CFG_REQ4（.hozo にも語彙のファイルにもない名前空間を単位の namespace に書いた）。語彙の名前空間と、
+// state も op も持たない型だけの名前空間は、単位の namespace に書ける（main/docs/config.md「単位の対象」）。
 func TestCfg10(t *testing.T) {
 	p := program(nil,
 		httpVocab(),
@@ -281,15 +281,15 @@ func TestCfg10(t *testing.T) {
 	diags := Check(p, cfg)
 	wantNoCode(t, diags, "CFG-8")
 	// 同じ namespace の単位が二つあっても一度だけ。設定ファイルのパスが File になる
-	d10 := wantOneCode(t, diags, "CFG-10")
+	d10 := wantOneCode(t, diags, "CFG_REQ4")
 	if !strings.Contains(d10.Message, "nowhere") || d10.File != "/root/hozo.toml" || d10.Span != nil {
-		t.Errorf("CFG-10 = %+v", d10)
+		t.Errorf("CFG_REQ4 = %+v", d10)
 	}
 	// server の単位は、子孫 server.admin があるのでよい。語彙の http、型だけの types もよい
 	wantCodes(t, Check(p, cfgFor("http", "server", "server.admin", "types")))
 }
 
-// TestCfg22 は CFG-22（main/docs/config.md「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
+// TestCfg22 は CFG_REQ15（main/docs/config.md「型の置き場」）: 出力が使う宣言の名前空間が、その単位の基底の出力を持たない。
 // 表の行（何を数えるか）ごとに一つ。
 func TestCfg22(t *testing.T) {
 	const T = "types.T"
@@ -322,7 +322,7 @@ func TestCfg22(t *testing.T) {
 	cases := []struct {
 		name  string
 		decls []ir.Decl
-		want  bool // CFG-22 が出るか
+		want  bool // CFG_REQ15 が出るか
 	}{
 		// 1: N のすべての model / scalar / union / exception
 		{"フィールドの型", []ir.Decl{*model("server.M", field("f", ref))}, true},
@@ -384,22 +384,22 @@ func TestCfg22(t *testing.T) {
 				wantCodes(t, diags)
 				return
 			}
-			d := wantOneCode(t, diags, "CFG-22")
+			d := wantOneCode(t, diags, "CFG_REQ15")
 			if d.Severity != diag.Error || d.File != "/root/hozo.toml" || d.Span != nil ||
 				!strings.Contains(d.Message, "1 番目の [[emit]]") || !strings.Contains(d.Message, `namespace = "types"`) {
-				t.Errorf("CFG-22 = %+v", d)
+				t.Errorf("CFG_REQ15 = %+v", d)
 			}
 			// types を出力する同じ基底の単位を足せば出ない。基底が違う単位では足りない
 			cfg2 := cfgFor("server", "types")
 			both := []Unit{units[0], {Language: "go", Base: "go", Files: units[0].Files}}
 			wantCodes(t, Checker{}.CheckHomes(p, cfg2, both))
 			both[1].Base = "go-b"
-			wantOneCode(t, Checker{}.CheckHomes(p, cfg2, both), "CFG-22")
+			wantOneCode(t, Checker{}.CheckHomes(p, cfg2, both), "CFG_REQ15")
 		})
 	}
 }
 
-// TestCfg22Units は CFG-22 の数え方: 単位と、足りない名前空間の組ごとに一つ。基底の決まらない単位（CFG-20）では出さない。
+// TestCfg22Units は CFG_REQ15 の数え方: 単位と、足りない名前空間の組ごとに一つ。基底の決まらない単位（CFG_REQ13）では出さない。
 // 祖先の単位が対象にしている名前空間は、出力を持つ。
 func TestCfg22Units(t *testing.T) {
 	lineCounter = 3000
@@ -413,8 +413,8 @@ func TestCfg22Units(t *testing.T) {
 	unit := Unit{Language: "go", Base: "go", Files: files}
 	// server の単位は server と server.admin を出力し、どちらも shop.types を使う: shop.types について一つ、lib について一つ
 	diags := Checker{}.CheckHomes(p, cfgFor("server"), []Unit{unit})
-	if got := withCode(diags, "CFG-22"); len(got) != 2 || len(diags) != 2 {
-		t.Fatalf("CFG-22 = %d\n%s", len(got), messages(diags))
+	if got := withCode(diags, "CFG_REQ15"); len(got) != 2 || len(diags) != 2 {
+		t.Fatalf("CFG_REQ15 = %d\n%s", len(got), messages(diags))
 	}
 	// 祖先の単位（shop）が shop.types を出力する
 	diags = Checker{}.CheckHomes(p, cfgFor("server", "shop", "lib"), []Unit{unit, unit, unit})
@@ -423,12 +423,12 @@ func TestCfg22Units(t *testing.T) {
 	wantCodes(t, Checker{}.CheckHomes(p, cfgFor("server"), []Unit{{Language: "go", Files: files}}))
 	// in のせいで出力でない名前空間は、置き場にならない
 	diags = Checker{}.CheckHomes(p, cfgFor("server", "shop", "lib"), []Unit{unit, {Language: "go", Base: "go", Files: []string{"server.hozo"}}, unit})
-	if d := wantOneCode(t, diags, "CFG-22"); !strings.Contains(d.Message, "shop.types") {
-		t.Errorf("CFG-22 = %+v", d)
+	if d := wantOneCode(t, diags, "CFG_REQ15"); !strings.Contains(d.Message, "shop.types") {
+		t.Errorf("CFG_REQ15 = %+v", d)
 	}
 }
 
-// TestCfg6 は CFG-6: unsupported にあるデコレータが、名前空間の宣言（フィールドを含む）のうち単位の対象のものに付いている。
+// TestCfg6 は CFG_REQ2: unsupported にあるデコレータが、名前空間の宣言（フィールドを含む）のうち単位の対象のものに付いている。
 // 付いた位置に出す。
 func TestCfg6(t *testing.T) {
 	m := model("server.M", field("f", ir.String()))
@@ -444,18 +444,18 @@ func TestCfg6(t *testing.T) {
 	unsupported := []string{"http.get", "valid.min", "client.redirectToLogin"}
 	// files が nil なら名前空間のすべての宣言
 	diags := CheckUnsupported(p, "server", nil, unsupported)
-	if n := len(withCode(diags, "CFG-6")); n != 4 {
-		t.Fatalf("CFG-6 count = %d, want 4\n%s", n, messages(diags))
+	if n := len(withCode(diags, "CFG_REQ2")); n != 4 {
+		t.Fatalf("CFG_REQ2 count = %d, want 4\n%s", n, messages(diags))
 	}
 	for _, d := range diags {
 		if d.Severity != diag.Warning {
-			t.Errorf("CFG-6 severity = %s", d.Severity)
+			t.Errorf("CFG_REQ2 severity = %s", d.Severity)
 		}
 	}
 	// 単位の in に合うファイルの宣言だけ（batch.hozo の server.batch は単位の対象でない）
 	diags = CheckUnsupported(p, "server", []string{"server.hozo"}, unsupported)
-	if n := len(withCode(diags, "CFG-6")); n != 3 {
-		t.Fatalf("CFG-6 count with in = %d, want 3\n%s", n, messages(diags))
+	if n := len(withCode(diags, "CFG_REQ2")); n != 3 {
+		t.Fatalf("CFG_REQ2 count with in = %d, want 3\n%s", n, messages(diags))
 	}
 	if n := len(CheckUnsupported(p, "server", []string{}, unsupported)); n != 0 {
 		t.Errorf("no file in the unit → %d diagnostics", n)
@@ -492,7 +492,7 @@ func TestFileSetLocator(t *testing.T) {
 	// Checker に渡すと Span が付き、File は空
 	o := leaf("server.o", nil)
 	o.Throws = []ir.ThrowsClause{throws([]string{"server.X"}, prevents())}
-	d := wantOneCode(t, Checker{Locate: locatorFor()}.Check(serverWith(*o), cfgFor("server")), "REL-2")
+	d := wantOneCode(t, Checker{Locate: locatorFor()}.Check(serverWith(*o), cfgFor("server")), "REL_REQ2")
 	if d.Span == nil || d.File != "" {
 		t.Errorf("with locator: span=%v file=%q", d.Span, d.File)
 	}

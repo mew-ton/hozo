@@ -73,7 +73,7 @@ namespace web {
    * @throws Offline オフラインで取れなかった
    * @see api.getUser
    */
-  // main/docs/check.md「bind」: 明示していない位置 in.token が Call.bound に入る（BIND-3）
+  // main/docs/check.md「bind」: 明示していない位置 in.token が Call.bound に入る（BIND_REQ3）
   @offlineFallback
   fn fetchUser(q: Query): api.PublicUser
     throws api.NotFound, api.Unauthorized
@@ -137,7 +137,7 @@ namespace web {
 
 // plugins/language/docs/ir.md「正規化」: 複数回の `namespace web { }` は一つの Namespace になり、decls は出現順に連結する
 namespace web {
-  // main/docs/check.md「計算」手順 i の recovers: Timeout のとき createSession が不明なので succ(createSession) = unknown（DEC-5 の warning。README.md）
+  // main/docs/check.md「計算」手順 i の recovers: Timeout のとき createSession が不明なので succ(createSession) = unknown（DEC_REQ5 の warning。README.md）
   model LoginForm { name: string; password: string; }
   @offlineFallback
   fn login(form: LoginForm): api.Session

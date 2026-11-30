@@ -1,0 +1,10 @@
+# 値の型違い → CFG_REQ3
+# ERROR: CFG_REQ3
+[hozo]
+max_bindings = "many"
+plugin_dirs  = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"

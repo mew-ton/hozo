@@ -1,0 +1,11 @@
+// DOC_REQ1（main/docs/check.md「名前空間」）: @throws の例外が Signature.exceptions にない（internal/check が出す）
+namespace a {
+  exception E;
+  exception F;
+  /**
+   * 何かする。
+   *
+   * @throws F 投げない例外
+   */
+  fn f(): throws E;                     // ERROR: DOC_REQ1
+}

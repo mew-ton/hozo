@@ -12,7 +12,7 @@ namespace carrier {
   /** 営業時間外 */
   exception Closed;
 
-  // 出力しない名前空間にも、状態の持ち主の規則（STATE-2）などの検査は同じに掛かる
+  // 出力しない名前空間にも、状態の持ち主の規則（STATE_REQ2）などの検査は同じに掛かる
   /** 荷物を引き受ける */
   @marks.context("配送")
   export fn pickup(order: shop.Order):

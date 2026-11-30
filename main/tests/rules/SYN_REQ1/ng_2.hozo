@@ -1,0 +1,9 @@
+// SYN_REQ1（spec/diagnostics/rule.hozo。文法で閉じる）: 配線の文には付けられない
+namespace a {
+  decorator fn mark();
+  fn g();
+  fn f() {
+    @mark                              // ERROR: SYN_REQ3
+    g();
+  }
+}

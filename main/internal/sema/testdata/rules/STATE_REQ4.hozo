@@ -1,0 +1,35 @@
+// STATE_REQ4: 遷移のケースの所属、single の状態への遷移、ケースの重複（main/docs/check.md「状態と効果」）
+namespace a {
+  state carts: list<string>;
+  state token: nullable<string>;
+  state clock: single<string>;
+  state orders: list<string>;
+  classify Checkout of carts, orders { Shopping; Ordered; Shipped; }
+  classify CartFilled of carts { CartFilled; NotCartFilled; }
+
+  // 通る例: 分類の遷移、基底の状態の組み込みの分類の遷移、any、ケースの和
+  effect fn placeOrder(): effects Checkout as Shopping -> Ordered;
+  effect fn ship(): effects Checkout as Ordered -> Shipped;
+  effect fn reset(): effects Checkout as any -> Shopping;
+  effect fn touch(): effects Checkout as Shopping, Ordered -> any;
+  effect fn same(): effects Checkout as Shopping -> Shopping;
+  effect fn clearCart(): effects carts as HasItems -> Empty;
+  effect fn login(): effects token as None -> Some;
+  effect fn anyCart(): effects carts as any -> Empty, HasItems;
+  effect fn fill(): effects CartFilled as any -> CartFilled;
+
+  // 前か後のケースが、宛先の分類のケースでない
+  effect fn ng1(): effects Checkout as Browsing -> Ordered;          // ERROR: STATE_REQ4
+  effect fn ng2(): effects Checkout as Shopping -> Paid;             // ERROR: STATE_REQ4
+  effect fn ng3(): effects Checkout as Empty -> HasItems;            // ERROR: STATE_REQ4
+  // 宛先が基底の状態なら、その形のケース（list は Empty / HasItems、nullable は None / Some）
+  effect fn ng4(): effects carts as Shopping -> Empty;               // ERROR: STATE_REQ4
+  effect fn ng5(): effects token as Some -> Empty;                   // ERROR: STATE_REQ4
+  // 宛先が single の状態（組み込みの分類がない）
+  effect fn ng6(): effects clock as Empty -> HasItems;               // ERROR: STATE_REQ4
+  effect fn ng7(): effects clock as any -> any;                      // ERROR: STATE_REQ4
+  // 前と後のどちらかのケースの並びに重複がある
+  effect fn ng8(): effects Checkout as Shopping, Shopping -> Ordered;         // ERROR: STATE_REQ4
+  effect fn ng9(): effects Checkout as Shopping -> Ordered, Shipped, Ordered;     // ERROR: STATE_REQ4
+  effect fn ng10(): effects carts as any -> Empty, Empty;            // ERROR: STATE_REQ4
+}

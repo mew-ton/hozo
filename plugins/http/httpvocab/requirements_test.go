@@ -70,7 +70,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 }
 
 // requirementsSpec は、このプラグイン自身の要求の仕様（plugins/http/spec/requirements.hozo）。同じディレクトリの語彙のファイル http.hozo は、
-// 仕様としては読めない（語彙の名前空間は、仕様からは足せない: RES-8）ので、語彙として読む。
+// 仕様としては読めない（語彙の名前空間は、仕様からは足せない: RES_REQ8）ので、語彙として読む。
 func requirementsSpec(t *testing.T) *ir.Spec {
 	t.Helper()
 	return hozotest.Spec(t, filepath.Join("..", "spec"), hozotest.Options{

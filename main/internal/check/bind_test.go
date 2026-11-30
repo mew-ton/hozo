@@ -74,7 +74,7 @@ func TestBindPositions(t *testing.T) {
 }
 
 // TestBindShapes は main/docs/check.md「bind」2〜3: bind できるのは single と nullable で、どちらも τ は状態の element。
-// 位置は型が τ か optional(τ) のところ。list は位置を持たない（BIND-6）。
+// 位置は型が τ か optional(τ) のところ。list は位置を持たない（BIND_REQ6）。
 func TestBindShapes(t *testing.T) {
 	ops := []ir.Decl{
 		*leaf("server.login", nil, param("in", ir.Ref("server.LoginInput"))),
@@ -96,7 +96,7 @@ func TestBindShapes(t *testing.T) {
 	}
 }
 
-// TestBindRules は BIND-1 / BIND-2 / BIND-5 / BIND-6 と、それぞれの通る例。
+// TestBindRules は BIND_REQ1 / BIND_REQ2 / BIND_REQ5 / BIND_REQ6 と、それぞれの通る例。
 func TestBindRules(t *testing.T) {
 	ops := []ir.Decl{
 		*leaf("server.login", nil, param("in", ir.Ref("server.LoginInput"))),
@@ -106,51 +106,51 @@ func TestBindRules(t *testing.T) {
 	t.Run("ok", func(t *testing.T) {
 		p := bindFixture([]ir.Decl{ops[0]}, nil, bind("client", "client.token", "server", false))
 		diags := Check(p, cfgFor("server", "client"))
-		for _, c := range []string{"BIND-1", "BIND-2", "BIND-5", "BIND-6"} {
+		for _, c := range []string{"BIND_REQ1", "BIND_REQ2", "BIND_REQ5", "BIND_REQ6"} {
 			wantNoCode(t, diags, c)
 		}
 	})
-	t.Run("BIND-1", func(t *testing.T) {
+	t.Run("BIND_REQ1", func(t *testing.T) {
 		p := bindFixture([]ir.Decl{ops[1]}, nil, bind("client", "client.token", "server", false))
-		d := wantOneCode(t, Checker{Locate: locatorFor()}.Check(p, cfgFor("server", "client")), "BIND-1")
+		d := wantOneCode(t, Checker{Locate: locatorFor()}.Check(p, cfgFor("server", "client")), "BIND_REQ1")
 		if len(d.Related) != 2 {
-			t.Errorf("BIND-1 related = %d, want 2 positions", len(d.Related))
+			t.Errorf("BIND_REQ1 related = %d, want 2 positions", len(d.Related))
 		}
 		if d.Span == nil || d.Severity != diag.Error {
-			t.Errorf("BIND-1 span/severity: %+v", d)
+			t.Errorf("BIND_REQ1 span/severity: %+v", d)
 		}
 	})
-	t.Run("BIND-2", func(t *testing.T) {
+	t.Run("BIND_REQ2", func(t *testing.T) {
 		// 状態の形が nullable で、位置（StrictInput.token）が optional でない
 		p := bindFixture([]ir.Decl{ops[2]}, nil, bind("client", "client.token", "server", false))
-		wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND-2")
-		// 状態の形が single なら、同じ位置でも BIND-2 にならない（常に一列）
+		wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND_REQ2")
+		// 状態の形が single なら、同じ位置でも BIND_REQ2 にならない（常に一列）
 		p2 := bindFixture([]ir.Decl{ops[2]}, nil, bind("client", "client.session", "server", false))
-		wantNoCode(t, Check(p2, cfgFor("server", "client")), "BIND-2")
+		wantNoCode(t, Check(p2, cfgFor("server", "client")), "BIND_REQ2")
 		// nullable でも、位置が optional（LoginInput.token）なら通る
 		p3 := bindFixture([]ir.Decl{ops[0]}, nil, bind("client", "client.token", "server", false))
-		wantNoCode(t, Check(p3, cfgFor("server", "client")), "BIND-2")
+		wantNoCode(t, Check(p3, cfgFor("server", "client")), "BIND_REQ2")
 	})
-	t.Run("BIND-5", func(t *testing.T) {
+	t.Run("BIND_REQ5", func(t *testing.T) {
 		p := bindFixture([]ir.Decl{ops[0]}, nil,
 			bind("client", "client.token", "server", false), bind("client", "client.token2", "server", false))
-		d := wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND-5")
+		d := wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND_REQ5")
 		if d.File != "client.hozo" {
-			t.Errorf("BIND-5 file = %q", d.File)
+			t.Errorf("BIND_REQ5 file = %q", d.File)
 		}
 		// 別の名前空間の bind は衝突しない
 		p2 := bindFixture([]ir.Decl{ops[0]}, nil,
 			bind("client", "client.token", "server", false), bind("other", "client.token2", "server", false))
-		wantNoCode(t, Check(p2, cfgFor("server", "client")), "BIND-5")
+		wantNoCode(t, Check(p2, cfgFor("server", "client")), "BIND_REQ5")
 	})
-	t.Run("BIND-6", func(t *testing.T) {
+	t.Run("BIND_REQ6", func(t *testing.T) {
 		p := bindFixture([]ir.Decl{ops[0]}, nil, bind("client", "client.tokens", "server", false))
-		wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND-6")
+		wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND_REQ6")
 		wantPaths(t, "list state has no positions", positionsOf(t, p, 0, "server.login"))
 		// bind できるのは single と nullable
 		for _, s := range []string{"client.token", "client.session"} {
 			ok := bindFixture([]ir.Decl{ops[0]}, nil, bind("client", s, "server", false))
-			wantNoCode(t, Check(ok, cfgFor("server", "client")), "BIND-6")
+			wantNoCode(t, Check(ok, cfgFor("server", "client")), "BIND_REQ6")
 		}
 	})
 }
@@ -195,7 +195,7 @@ func TestCallBound(t *testing.T) {
 	}
 }
 
-// TestBind4 は BIND-4: 必須の引数が args にも bound にもない、レコードリテラルの必須のフィールドが入れ子でも埋まっていない。
+// TestBind4 は BIND_REQ4: 必須の引数が args にも bound にもない、レコードリテラルの必須のフィールドが入れ子でも埋まっていない。
 func TestBind4(t *testing.T) {
 	login := leaf("server.login", nil, param("in", ir.Ref("server.LoginInput")))
 	tok := leaf("server.tok", nil, param("t", ir.Ref("server.Token")), param("o", ir.Optional(ir.Int())))
@@ -213,9 +213,9 @@ func TestBind4(t *testing.T) {
 	)
 	p := bindFixture([]ir.Decl{*login, *tok, *deep, *outer, *inner}, []ir.Decl{*w}, bind("client", "client.token", "server", false))
 	diags := Check(p, cfgFor("server", "client"))
-	b4 := withCode(diags, "BIND-4")
+	b4 := withCode(diags, "BIND_REQ4")
 	if len(b4) != 4 {
-		t.Fatalf("BIND-4 count = %d, want 4\n%s", len(b4), messages(diags))
+		t.Fatalf("BIND_REQ4 count = %d, want 4\n%s", len(b4), messages(diags))
 	}
 	want := [][]string{{"in.body"}, {"in.body.email"}, {"in"}, {"in.inner.email"}}
 	for i, d := range b4 {
@@ -224,9 +224,9 @@ func TestBind4(t *testing.T) {
 		for _, p := range paths {
 			got = append(got, joinPath(p))
 		}
-		wantStrings(t, sprintf("BIND-4 #%d missing", i), got, want[i])
+		wantStrings(t, sprintf("BIND_REQ4 #%d missing", i), got, want[i])
 		if d.File != "server.hozo" { // 呼び出しの位置
-			t.Errorf("BIND-4 #%d file = %q", i, d.File)
+			t.Errorf("BIND_REQ4 #%d file = %q", i, d.File)
 		}
 	}
 }

@@ -267,7 +267,7 @@ func (s *sampleProject) findTranspilers(t *testing.T) {
 			seen[plugin] = true
 			m, problems := hozotest.LoadManifest(p)
 			if len(problems) > 0 || m == nil {
-				// 読めない（MAN-4）か、protocol が合わない（MAN-2）。どちらも、今の hozoc はこのプラグインを使えない
+				// 読めない（MAN_REQ3）か、protocol が合わない（MAN_REQ1）。どちらも、今の hozoc はこのプラグインを使えない
 				for _, why := range problems {
 					unreadable = append(unreadable, fmt.Sprintf("今の hozoc が、マニフェスト %s を読めない: %s", filepath.ToSlash(filepath.Clean(p)), why))
 				}
@@ -642,7 +642,7 @@ func TestSamples(t *testing.T) {
 // まだないトランスパイラは、代役に置き換える（project）。代役は、マニフェストだけが要る（check はトランスパイラを起動しない）。
 //
 // 本物の hozo.toml を今の hozoc が読めない（blocked）間は、**言語の検査だけ**に落とす: すべての .hozo（サンプルの中の
-// プラグインの語彙を含む）だけを写し、設定なしで hozoc build --no-emit を通す（hozo.toml がなければ、hozoc は設定の検査 CFG-* を
+// プラグインの語彙を含む）だけを写し、設定なしで hozoc build --no-emit を通す（hozo.toml がなければ、hozoc は設定の検査 CFG_REQ* を
 // しない。main/docs/config.md「置き場と探し方」）。落としたことと、足りないものは、ログに書く。足りないものがそろえば、本物の設定での
 // 検査に戻る。
 func (s *sampleProject) testCheck(t *testing.T) {
@@ -884,8 +884,8 @@ func (s *sampleProject) testTests(t *testing.T) {
 				continue
 			}
 			label, _, ok := strings.Cut(strings.TrimPrefix(d.Message, "求めるテスト "), " が、")
-			if d.Code != "TESTS-1" || !strings.HasPrefix(d.Message, "求めるテスト ") || !ok {
-				t.Errorf("TESTS-1 でない error: %s: %s", d.Code, d.Message)
+			if d.Code != "TESTS_REQ1" || !strings.HasPrefix(d.Message, "求めるテスト ") || !ok {
+				t.Errorf("TESTS_REQ1 でない error: %s: %s", d.Code, d.Message)
 				continue
 			}
 			named = append(named, label)

@@ -1,0 +1,9 @@
+// DEC_REQ11（main/docs/types.md「デコレータの引数」）: 同じ引数に二度渡す。別名に引数を渡す
+namespace a {
+  decorator fn d(code: int, name: string?);
+  @d(1, code: 2)                       // ERROR: DEC_REQ11
+  fn twice(): void;
+  decorator alias = d(1);
+  @alias(2)                            // ERROR: DEC_REQ11
+  fn aliasArgs(): void;
+}

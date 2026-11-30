@@ -8,7 +8,7 @@ protocol = "0.31"
 name     = "go-sqlite"
 language = "go"
 # db は、語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 db の宣言を読み、このトランスパイラは、db の語彙の検査（DB_REQ*。
-# plugins/db/docs/plugin-db.md「診断」）を通った仕様だけを、受け取る。入っていなければ CFG-25
+# plugins/db/docs/plugin-db.md「診断」）を通った仕様だけを、受け取る。入っていなければ CFG_REQ18
 requires = ["go", "db"]
 # @db.transaction は継ぎ目（main/docs/config.md「継ぎ目」）: このトランスパイラを並べた単位では、基底が、付いた op を二層で出し、継ぎ目の口
 # （Seams のメソッド）を出す。中身（DbSeams）は、このトランスパイラが出す（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8（トランザクション））。

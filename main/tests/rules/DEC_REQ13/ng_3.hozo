@@ -1,0 +1,9 @@
+// DEC_REQ13（main/docs/check.md「デコレータ」）: フィールドでも同じ
+namespace a {
+  model M {
+    @db.key
+    @db.key                            // ERROR: DEC_REQ13
+    id: string;
+  }
+  fn f(): M;
+}

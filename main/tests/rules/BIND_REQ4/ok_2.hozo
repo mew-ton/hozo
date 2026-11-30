@@ -1,0 +1,11 @@
+// BIND_REQ4（main/docs/check.md「必須の入力」）: 省略可能な引数と、省略可能なフィールドは埋めなくてよい
+namespace a {
+  model In { id: string; page: int?; status: string?; }
+  fn take(in: In, extra: string?);
+  fn f() {
+    take({ id: "x" });
+  }
+}
+namespace b {
+  fn h();
+}

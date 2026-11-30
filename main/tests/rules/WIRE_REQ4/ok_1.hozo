@@ -1,0 +1,11 @@
+// WIRE_REQ4（main/docs/check.md「配線」）: 束縛は一度だけ、名前は使う前に上で定義する
+namespace a {
+  model M { id: string; }
+  fn value(): M;
+  fn use(m: M): void;
+  fn ok(m: M): void {
+    val x = value();
+    use(x);
+    use(m);
+  }
+}

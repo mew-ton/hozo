@@ -1,0 +1,5 @@
+// NS_REQ3（main/docs/check.md「名前空間」）: 語彙のプラグインを読まなければ（単位が、そのトランスパイラを書いていない）、衝突しない
+namespace a {
+  @browser.localStorage
+  state s: list<string>;
+}

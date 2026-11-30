@@ -13,7 +13,7 @@ namespace shop {
   state carts: list<Line>;
   /** 注文 */
   state orders: list<Order>;
-  // main/docs/grammar.md「state」: 空になりうる状態は nullable<T> とだけ書く（single<T?> は STATE-3）
+  // main/docs/grammar.md「state」: 空になりうる状態は nullable<T> とだけ書く（single<T?> は STATE_REQ3）
   /** 手元のトークン。空ならログインしていない */
   state token: nullable<Token>;
   /** 店の名前。常に一つある */
@@ -110,7 +110,7 @@ namespace shop {
     };
   }
 
-  // 同じく by list。ケースは Empty / HasItems（MATCH-2）
+  // 同じく by list。ケースは Empty / HasItems（MATCH_REQ2）
   // main/docs/check.md「計算」手順 0（配線）: 一部のアームにしかない効果（clearCart）は succ が unknown
   fn openCart()
   {

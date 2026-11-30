@@ -1,0 +1,4 @@
+// CFG_REQ12: 足りない名前ごとに一つ。基底（go）が足りなければ、基底が一つもないので CFG_REQ13 も出る（ng_2.toml）
+namespace a {
+  fn f();
+}

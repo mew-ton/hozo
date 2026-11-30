@@ -72,14 +72,14 @@ type File struct {
 }
 
 // Warning は warning。code は、プラグインが決めるコード（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前）。
-// 省けば、hozoc が表示するコードは PLUGIN。at は、FQN か "file:line:col"。省けば、位置なし
+// 省けば、hozoc が表示するコードは PLG_REQ4。at は、FQN か "file:line:col"。省けば、位置なし
 type Warning struct {
 	Code    *string `json:"code,omitempty"`
 	At      *string `json:"at,omitempty"`
 	Message string  `json:"message"`
 }
 
-// Diagnostic は error。code は、プラグインが決める規則の ID
+// Diagnostic は error。code は、プラグインが決めるエラーコード（要求と例外の形のプラグインでは、例外が指す、要求のケースの名前）
 type Diagnostic struct {
 	Code    string  `json:"code"`
 	At      *string `json:"at,omitempty"`

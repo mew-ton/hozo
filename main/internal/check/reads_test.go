@@ -236,33 +236,33 @@ func TestThrowArm(t *testing.T) {
 		p := serverWith(*issue, *catchX, *w)
 		diags := Check(p, cfgFor("server"))
 		wantNoErrors(t, diags)
-		wantNoCode(t, diags, "DEC-16")
+		wantNoCode(t, diags, "DEC_REQ14")
 		wantStrings(t, "E", sigOf(t, p, "server.w").Exceptions, []string{"server.Y"})
 	})
 }
 
 // TestBindExport は main/docs/check.md「bind」の 1: 別の名前空間の、export のない op には位置を作らない
-// （呼べない op のために BIND-1 / BIND-2 を出さない）。同じ名前空間の op には export がなくても作る。
+// （呼べない op のために BIND_REQ1 / BIND_REQ2 を出さない）。同じ名前空間の op には export がなくても作る。
 func TestBindExport(t *testing.T) {
 	token := ir.Ref("client.Token")
 	exported := leaf("server.exported", nil, param("token", ir.Optional(token)))
-	hidden := internal(leaf("server.hidden", nil, param("a", token), param("b", token))) // 位置が二つ（export なら BIND-1）
+	hidden := internal(leaf("server.hidden", nil, param("a", token), param("b", token))) // 位置が二つ（export なら BIND_REQ1）
 	own := internal(leaf("client.own", nil, param("token", ir.Optional(token))))
 	p := program([]ir.Bind{bind("client", "client.token", "server", false), bind("client", "client.token", "client", false)},
 		namespace("server", *exported, *hidden),
 		namespace("client", *scalar("client.Token", ir.String()), *state("client.token", ir.StateNullable, token), *own),
 	)
 	diags := Check(p, cfgFor("server", "client"))
-	wantNoCode(t, diags, "BIND-1")
-	wantNoCode(t, diags, "BIND-2")
+	wantNoCode(t, diags, "BIND_REQ1")
+	wantNoCode(t, diags, "BIND_REQ2")
 	wantPaths(t, "export の付いた op", positionsOf(t, p, 0, "server.exported"), "token")
 	wantPaths(t, "別の名前空間の内部の op", positionsOf(t, p, 0, "server.hidden"))
 	wantPaths(t, "同じ名前空間の内部の op", positionsOf(t, p, 1, "client.own"), "token")
 
-	// export を付ければ BIND-1 が出る
+	// export を付ければ BIND_REQ1 が出る
 	hidden.Exported = true
 	p.Replace(*hidden)
-	wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND-1")
+	wantOneCode(t, Check(p, cfgFor("server", "client")), "BIND_REQ1")
 }
 
 // TestCallBoundStateAtom は、引数に状態を名前で渡した位置は明示した位置で、bind は埋めないこと（main/docs/check.md「状態の参照」）。

@@ -1,0 +1,10 @@
+// CLS_REQ3（main/docs/check.md「classify / match」）: 対象が別の名前空間の状態（効果が書き込む状態を宣言から直接読めるようにするため）
+namespace other {
+  state remote: list<string>;
+}
+namespace a {
+  state carts: list<string>;
+  classify Remote of other.remote { A; }         // ERROR: CLS_REQ3
+  classify Both of carts, other.remote { A; }    // ERROR: CLS_REQ3
+  classify Cond of other.remote { Cond; NotCond; } // ERROR: CLS_REQ3
+}

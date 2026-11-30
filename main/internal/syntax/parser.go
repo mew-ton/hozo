@@ -12,8 +12,8 @@ import (
 )
 
 // Parse はファイルを構文解析し、構文木と診断を返す（main/docs/packages.md「`main/internal/syntax/token`、`main/internal/syntax/ast`、`main/internal/syntax`」）。
-// 構文エラーの Code は "SYNTAX"。誤りがあっても読めた宣言は構文木に残す。
-// 誤りからの回復は、宣言の中なら次の ";" か "}" まで、ブロックの中なら次の ";" まで読み飛ばし、SYNTAX を一つ出して続ける。
+// 構文エラーの Code は "SYN_REQ3"。誤りがあっても読めた宣言は構文木に残す。
+// 誤りからの回復は、宣言の中なら次の ";" か "}" まで、ブロックの中なら次の ";" まで読み飛ばし、SYN_REQ3 を一つ出して続ける。
 func Parse(fs *source.FileSet, f source.FileID) (*ast.File, []diag.Diagnostic) {
 	src := fs.Content(f)
 	toks, diags := lex(f, src)
@@ -131,9 +131,9 @@ func (p *parser) fail(span source.Span, message string) {
 	panic(bailout{})
 }
 
-// failLiteral はリテラルが 64 ビットに収まらない誤り（LIT-1。main/docs/types.md「診断」）を記録して回復へ抜ける。
+// failLiteral はリテラルが 64 ビットに収まらない誤り（LIT_REQ1。main/docs/types.md「診断」）を記録して回復へ抜ける。
 func (p *parser) failLiteral(span source.Span, message string) {
-	p.diags = append(p.diags, codedError("LIT-1", span, message))
+	p.diags = append(p.diags, codedError("LIT_REQ1", span, message))
 	panic(bailout{})
 }
 
@@ -328,7 +328,7 @@ func (p *parser) parseDecl() ast.Decl {
 }
 
 // expectFn は、関数の種類の語（read、effect）の後ろの fn を読む。なくした書き方（read r()、effect e(): 種類の語の直後に名前）は、
-// 新しい書き方をメッセージで示して SYNTAX にする（main/docs/grammar.md「関数の宣言」）。
+// 新しい書き方をメッセージで示して SYN_REQ3 にする（main/docs/grammar.md「関数の宣言」）。
 func (p *parser) expectFn(kind string) {
 	if p.at(token.Fn) {
 		p.advance()
@@ -372,7 +372,7 @@ type coreMarks struct {
 	repeatable *source.Span
 	entry      *source.Span
 	hint       *source.Span
-	// external は、なくした印 @external（SYNTAX にして、読み進める。その宣言の throws は、outer throws として読む）。
+	// external は、なくした印 @external（SYN_REQ3 にして、読み進める。その宣言の throws は、outer throws として読む）。
 	external *source.Span
 }
 
@@ -792,7 +792,7 @@ func (p *parser) parseState(start source.Offset, doc *ast.DocComment, decorators
 
 // parseException は ExceptionDecl = "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ";" を読む
 // （main/docs/grammar.md「exception / effect / read」）。引数は例外が運ぶ値。引数がなければ括弧を書かない（`exception X();` は誤り）。
-// なくした書き方 `exception X: T;` は、引数で書くことをメッセージで示して SYNTAX にする。
+// なくした書き方 `exception X: T;` は、引数で書くことをメッセージで示して SYN_REQ3 にする。
 func (p *parser) parseException(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ExceptionDecl {
 	p.expect(token.Exception)
 	e := &ast.ExceptionDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
@@ -816,7 +816,7 @@ func (p *parser) parseException(start source.Offset, doc *ast.DocComment, decora
 //	":" ( ReturnType { 節 } | 節 { 節 } )
 //
 // 「)」の後ろに、戻り値か節を書くなら、「:」で始める。戻り値を省けば、nil（void と同じ）。節そのものは、呼ぶ側が読む。
-// なくした書き方（「:」のない節: fn f() throws E）と、「:」の後ろに何もない形（fn f():;）は、SYNTAX。
+// なくした書き方（「:」のない節: fn f() throws E）と、「:」の後ろに何もない形（fn f():;）は、SYN_REQ3。
 // head は、メッセージに出す宣言の頭（"fn f"、"read fn r"、"effect fn e"）。
 func (p *parser) parseFnType(head string) *ast.ReturnType {
 	if !p.at(token.Colon) {
@@ -858,10 +858,10 @@ func (p *parser) failStateTouchingClause(kind, name, want string) {
 
 // parseEffect は EffectDecl = "effect" FnHead ":" [ ReturnType ] [ EffectThrows ] "effects" ( BuiltinEffect [ RowClause ] | Transition ) ";" を読む
 // （main/docs/grammar.md「関数の宣言」「exception / effect / read」）。引数がなくても括弧を書く。戻り値は、書いたものを、そのまま持つ
-// （void のほかは TYPE-18。意味の解析が出す）。
+// （void のほかは TYPE_REQ17。意味の解析が出す）。
 // 宛先の QualifiedName の最後の要素が StateOp なら BuiltinEffect、そうでなければ Transition（状態か、状態の分類の、遷移）。
 // 行の遷移（RowClause）は BuiltinEffect の後ろにだけ書ける。
-// なくした書き方（括弧のない effect fn e: …、on、宛先の後ろの「:」）は、新しい書き方をメッセージで示して SYNTAX にする。
+// なくした書き方（括弧のない effect fn e: …、on、宛先の後ろの「:」）は、新しい書き方をメッセージで示して SYN_REQ3 にする。
 func (p *parser) parseEffect(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.EffectDecl {
 	p.expect(token.Effect)
 	p.expectFn("effect")
@@ -980,7 +980,7 @@ func (p *parser) parseRowCase() ast.QualifiedName {
 
 // parseRead は ReadDecl = "read" FnHead ":" [ ReturnType ] "reads" QualifiedName ";" を読む
 // （main/docs/grammar.md「関数の宣言」「exception / effect / read」）。引数がなくても括弧を書く。戻り値は、書いたものを、そのまま持つ
-// （省いた形、void、never は TYPE-18。意味の解析が出す）。reads の後ろは状態の名前一つで、操作は書かない。
+// （省いた形、void、never は TYPE_REQ17。意味の解析が出す）。reads の後ろは状態の名前一つで、操作は書かない。
 func (p *parser) parseRead(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ReadDecl {
 	p.expect(token.Read)
 	p.expectFn("read")
@@ -1041,7 +1041,7 @@ func (p *parser) parseCaseSet() *ast.CaseSet {
 
 // parseCaseList はケースの並び Ident { "," Ident } を読む（アームの頭と、遷移の CaseSet）。what は並びの呼び名、
 // example は今の書き方の例、section は main/docs/grammar.md の見出し。ケースの後ろに "|" が来たら（なくした書き方）、
-// 区切りが "," であることをメッセージで示して SYNTAX にし、"," として読み進める。
+// 区切りが "," であることをメッセージで示して SYN_REQ3 にし、"," として読み進める。
 func (p *parser) parseCaseList(what, example, section string) []ast.Ident {
 	cases := []ast.Ident{p.parseIdent()}
 	for {
@@ -1283,7 +1283,7 @@ func (p *parser) parseDecoratorDecl(start source.Offset, doc *ast.DocComment, de
 	}
 	forSpan := p.advance().Span
 	// 付ける先の並び: Target { "," Target }。"|" は、なくした書き方（main/docs/grammar.md「decorator の宣言」）:
-	// 区切りが "," であることをメッセージで示して SYNTAX にし、"," として読み進める
+	// 区切りが "," であることをメッセージで示して SYN_REQ3 にし、"," として読み進める
 	d.For = append(d.For, p.parseTarget())
 	for {
 		if p.at(token.Pipe) {
@@ -1400,7 +1400,7 @@ func (p *parser) parseOldDecoratorClauses(d *ast.DecoratorDecl) {
 //
 // fnParams が true なら、decorator fn の FnParams: 最初の引数に、包んだ関数の引数（WrappedParam = Ident ":" "fn"）を書ける
 // （main/docs/grammar.md「デコレータの本体」）。それを、二つ目の戻り値で返す（なければ nil）。Params には、入れない。
-// 型の位置の fn は、そこにしか書けない: ほかの引数、残りの引数、for の形のデコレータの引数に書けば、SYNTAX。
+// 型の位置の fn は、そこにしか書けない: ほかの引数、残りの引数、for の形のデコレータの引数に書けば、SYN_REQ3。
 func (p *parser) parseParams(fnParams bool) ([]*ast.Param, *ast.WrappedParam) {
 	p.expect(token.LParen)
 	params := []*ast.Param{}
@@ -1576,7 +1576,7 @@ func (p *parser) atCaseKind() bool { return p.at(token.Case) }
 //
 // 型で絞る形の対象に、省略可能な型（いちばん外が ? か nullable<…>）は、書けない（決定 MAIN_ADR115）。
 // 引数の種類（param が true。any の後ろ）では、いちばん後ろの ? を、引数を省ける印として読み（CaseKind.Optional）、対象の型から外す。
-// 付ける先（for の後ろ）には、省ける印がないので、SYNTAX。
+// 付ける先（for の後ろ）には、省ける印がないので、SYN_REQ3。
 func (p *parser) parseCaseKind(param bool) *ast.CaseKind {
 	start := p.expect(token.Case).Span.Start
 	k := &ast.CaseKind{}
@@ -1680,7 +1680,7 @@ func (p *parser) parseCatchesClause() *ast.CatchesClause {
 
 // parseNameList は節の並び QualifiedName { "," QualifiedName } を読む。clause は節の頭の語（throws / catches / effects / reads）。
 // 区切りはどの節も ","（main/docs/grammar.md「op」）。要素の後ろに "|" が来たら（なくした書き方）、区切りが "," であることを
-// メッセージで示して SYNTAX にし、"," として読み進める。
+// メッセージで示して SYN_REQ3 にし、"," として読み進める。
 func (p *parser) parseNameList(clause string) []ast.QualifiedName {
 	names := []ast.QualifiedName{p.parseQualifiedName()}
 	for {
@@ -2181,7 +2181,7 @@ func (p *parser) parseRecordLit() *ast.RecordLit {
 
 // parseMatch は Match = "match" [ Atom ] "by" ( QualifiedName | "list" | "nullable" ) "{" MatchArm { MatchArm } [ ElseArm ] "}" を読む。
 // 対象を書かない形（match by C）は状態の分類、by list / by nullable は標準の分類。
-// どの形がどの分類に合うかは検査（MATCH-7）が決める。
+// どの形がどの分類に合うかは検査（MATCH_REQ7）が決める。
 // ElseArm は、MatchArm を一つ以上書いた後ろに、最後に一つだけ（文法で閉じる）: else のアームの後ろのアームは、誤りにして捨てる。
 // MatchArm より前の else のアームは、誤りにして残す（ほかのアームがないので、すべてのケースを受ける）。
 func (p *parser) parseMatch() *ast.Match {
@@ -2334,7 +2334,7 @@ func (p *parser) parseTry() ast.Stmt {
 //	ArmBody  = Call | Atom | Throw ;
 //	Throw    = "throw" QualifiedName ;
 //
-// Path の直後が "(" なら Call、そうでなければ Atom。`default => …` はなくした書き方で、今の書き方を示して SYNTAX にし、
+// Path の直後が "(" なら Call、そうでなければ Atom。`default => …` はなくした書き方で、今の書き方を示して SYN_REQ3 にし、
 // else のアームとして読み進める。ケースの後ろの "|" も、なくした書き方（parseCaseList）。
 func (p *parser) parseMatchArm() *ast.MatchArm {
 	start := p.tok().Span.Start

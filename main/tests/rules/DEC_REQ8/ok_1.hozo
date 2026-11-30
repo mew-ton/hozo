@@ -1,0 +1,7 @@
+// DEC_REQ8: 汎用のデコレータに引数を固定した別名
+namespace a {
+  decorator fn d(code: int);
+  decorator alias = d(1);
+  @alias
+  fn f();
+}

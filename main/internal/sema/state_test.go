@@ -78,7 +78,7 @@ func analyzeState(t *testing.T) *ir.Program {
 	res, fs := analyzeProject(t, project{"shop.hozo": stateSource}, false)
 	noErrors(t, res, fs)
 	for _, d := range res.Diags {
-		if d.Code != "WIRE-8" { // who と kind は使っていない（意図した warning）
+		if d.Code != "WIRE_REQ8" { // who と kind は使っていない（意図した warning）
 			t.Errorf("想定しない診断: %s %s", d.Code, d.Message)
 		}
 	}
@@ -107,13 +107,13 @@ func TestStateShapes(t *testing.T) {
 	jsonEq(t, "nullable の要素は中身の型", ir.Must[ir.State](p.Lookup("shop.token")).Element, ir.Ref("shop.Token"))
 }
 
-// TestStateElementOptional は STATE-3 のときの IR: 当たるのは list の状態だけで、list<T> として載る
+// TestStateElementOptional は STATE_REQ3 のときの IR: 当たるのは list の状態だけで、list<T> として載る
 // （element は optional にならない）。single<T?> と nullable<T?> は nullable<T> と同じ型なので当たらない。
 func TestStateElementOptional(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
 namespace a {
-  state tokens: list<string?>;         // ERROR: STATE-3
-  state marks: string?[];              // ERROR: STATE-3
+  state tokens: list<string?>;         // ERROR: STATE_REQ3
+  state marks: string?[];              // ERROR: STATE_REQ3
   state token: single<string?>;
   state other: nullable<string?>;
   state rows: list<string>?;
@@ -169,16 +169,16 @@ namespace a {
 	hasRef(t, res, fs, "a.hozo:5:20 decl a.x")
 }
 
-// TestClassifySubjectInvalid は CLS-3 のときの IR: 対象は決まらない（null）。重複だけなら重複を除いた状態の分類。
+// TestClassifySubjectInvalid は CLS_REQ3 のときの IR: 対象は決まらない（null）。重複だけなら重複を除いた状態の分類。
 func TestClassifySubjectInvalid(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
 namespace a {
   model M { id: string; }
   state x: list<M>;
-  classify Mixed of x, M { A; }        // ERROR: CLS-3
-  classify Twice of x, x { A; }        // ERROR: CLS-3
+  classify Mixed of x, M { A; }        // ERROR: CLS_REQ3
+  classify Twice of x, x { A; }        // ERROR: CLS_REQ3
   fn f(): void;
-  // 対象が決まらなかった分類での match には、MATCH-7 を重ねない
+  // 対象が決まらなかった分類での match には、MATCH_REQ7 を重ねない
   fn g(): void {
     match(by Mixed){ A => f(); };
     match(by Twice){ A => f(); };
@@ -246,7 +246,7 @@ namespace a {
 }
 
 // TestStandardCaseNames は、標準の分類のケースの名前が、形ごとに違うこと（main/docs/check.md「分類」の「標準の分類」）: list は
-// Empty / HasItems、nullable は None / Some。形に合わない名前を書けば、アームは MATCH-2、状態の遷移は STATE-4 で、
+// Empty / HasItems、nullable は None / Some。形に合わない名前を書けば、アームは MATCH_REQ2、状態の遷移は STATE_REQ4 で、
 // メッセージが、その形のケースを並べる。
 func TestStandardCaseNames(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
@@ -256,22 +256,22 @@ namespace a {
   fn f();
   effect fn fill(): effects items as Empty -> HasItems;
   effect fn save(): effects token as None -> Some;
-  effect fn oldNames(): effects token as Empty -> HasItems;   // ERROR: STATE-4
-  effect fn otherShape(): effects items as None -> Some;      // ERROR: STATE-4
+  effect fn oldNames(): effects token as Empty -> HasItems;   // ERROR: STATE_REQ4
+  effect fn otherShape(): effects items as None -> Some;      // ERROR: STATE_REQ4
   fn ok() {
     match (items by list) { Empty => f(); HasItems => none; }
     match (token by nullable) { None => f(); Some => none; }
   }
   fn ng() {
-    match (token by nullable) { Empty => f(); HasItems => none; }   // ERROR: MATCH-2
-    match (items by list) { None => f(); Some => none; }            // ERROR: MATCH-2
+    match (token by nullable) { Empty => f(); HasItems => none; }   // ERROR: MATCH_REQ2
+    match (items by list) { None => f(); Some => none; }            // ERROR: MATCH_REQ2
   }
 }`}, false)
 	for _, want := range []struct{ code, part string }{
-		{"STATE-4", "（nullable）の組み込みの分類のケースではない（None / Some）"},
-		{"STATE-4", "（list）の組み込みの分類のケースではない（Empty / HasItems）"},
-		{"MATCH-2", "標準の分類 nullable のケース（None / Some）"},
-		{"MATCH-2", "標準の分類 list のケース（Empty / HasItems）"},
+		{"STATE_REQ4", "（nullable）の組み込みの分類のケースではない（None / Some）"},
+		{"STATE_REQ4", "（list）の組み込みの分類のケースではない（Empty / HasItems）"},
+		{"MATCH_REQ2", "標準の分類 nullable のケース（None / Some）"},
+		{"MATCH_REQ2", "標準の分類 list のケース（Empty / HasItems）"},
 	} {
 		found := false
 		for _, d := range res.Diags {
@@ -293,10 +293,10 @@ namespace a {
   state clock: single<string>;
   state items: list<M>;
   classify Kind of M { A; B; }
-  effect fn onSingle(): effects clock as Empty -> HasItems; // ERROR: STATE-4
-  effect fn value(): effects Kind as A -> B;                // ERROR: RES-4
-  effect fn unknown(): effects nothing as A -> B;           // ERROR: RES-1
-  effect fn badCase(): effects items as Empty -> Full;      // ERROR: STATE-4
+  effect fn onSingle(): effects clock as Empty -> HasItems; // ERROR: STATE_REQ4
+  effect fn value(): effects Kind as A -> B;                // ERROR: RES_REQ4
+  effect fn unknown(): effects nothing as A -> B;           // ERROR: RES_REQ1
+  effect fn badCase(): effects items as Empty -> Full;      // ERROR: STATE_REQ4
 }`}, false)
 	for _, name := range []string{"a.onSingle", "a.value", "a.unknown"} {
 		e := ir.Must[ir.Effect](res.Program.Lookup(name))
@@ -398,7 +398,7 @@ namespace a {
 }
 
 // TestMatchStateTyping は main/docs/types.md「match の型」: 状態を対象にした match の型は、値の match と同じ決め方。
-// 対象と関係のない引数は、そのままの型で照合する（TYPE-4）。
+// 対象と関係のない引数は、そのままの型で照合する（TYPE_REQ4）。
 func TestMatchStateTyping(t *testing.T) {
 	runAnnotated(t, project{"a.hozo": `
 namespace a {
@@ -421,7 +421,7 @@ namespace a {
   fn optional(): void {
     val   x = match(token by nullable){ None => none; Some => m(); };
     takeOptM(x);
-    takeM(x);                                                          // ERROR: TYPE-4
+    takeM(x);                                                          // ERROR: TYPE_REQ4
   }
   fn byClassify(): M {
     return match(by Stock){ None => m(); Some => m(); };
@@ -429,22 +429,22 @@ namespace a {
   // 値のある呼び出しがなければ「値がない」
   fn noValue(): void {
     match(items by list){ Empty => nothing(); HasItems => none; };
-    val   y = match(by Stock){ None => nothing(); Some => none; };     // ERROR: WIRE-2 // WARN: WIRE-8
+    val   y = match(by Stock){ None => nothing(); Some => none; };     // ERROR: WIRE_REQ2 // WARN: WIRE_REQ8
   }
   // 型がそろわない、値のある呼び出しと値のない呼び出しが混ざる
   fn mixed(): void {
-    val   a = match(items by list){ Empty => m(); HasItems => n(); };          // ERROR: TYPE-8 // WARN: WIRE-8
-    val   b = match(by Stock){ None => m(); Some => nothing(); };              // ERROR: TYPE-8 // WARN: WIRE-8
-    val   c = match(token by nullable){ None => m(); Some => m(); };      // WARN: WIRE-8
+    val   a = match(items by list){ Empty => m(); HasItems => n(); };          // ERROR: TYPE_REQ8 // WARN: WIRE_REQ8
+    val   b = match(by Stock){ None => m(); Some => nothing(); };              // ERROR: TYPE_REQ8 // WARN: WIRE_REQ8
+    val   c = match(token by nullable){ None => m(); Some => m(); };      // WARN: WIRE_REQ8
   }
   // 対象でない引数は、アームの中でもそのままの型で照合する
   fn args(v: M): void {
-    match(items by list){ Empty => takeM(v); HasItems => takeN(v); };  // ERROR: TYPE-4
-    match(by Stock){ None => takeM(v); Some => takeN(v); };            // ERROR: TYPE-4
+    match(items by list){ Empty => takeM(v); HasItems => takeN(v); };  // ERROR: TYPE_REQ4
+    match(by Stock){ None => takeM(v); Some => takeN(v); };            // ERROR: TYPE_REQ4
   }
   // 値がある match を束縛せずに書けない
   fn unbound(): void {
-    match(items by list){ Empty => m(); HasItems => m(); };            // ERROR: WIRE-2
+    match(items by list){ Empty => m(); HasItems => m(); };            // ERROR: WIRE_REQ2
   }
 }`}, false)
 }
@@ -460,7 +460,7 @@ namespace a {
   decorator fn nav(target: any effect on location.put);
   @nav(go)
   fn ok(): void;
-  @nav(leave)                          // ERROR: DEC-7
+  @nav(leave)                          // ERROR: DEC_REQ7
   fn ng(): void;
 }`}, false)
 	nav := ir.Must[ir.Decorator](res.Program.Lookup("a.nav"))
@@ -468,8 +468,8 @@ namespace a {
 	jsonEq(t, "引数", ir.Must[ir.Op](res.Program.Lookup("a.ok")).Decorators[0].Args[0].Value, ir.RefValue{Target: "a.go"})
 }
 
-// TestMatchStateClassifyWithSubject は「状態の分類なのに対象がある」（MATCH-7）のとき、対象に書いた束縛を使ったことにして
-// WIRE-8 を重ねないこと。
+// TestMatchStateClassifyWithSubject は「状態の分類なのに対象がある」（MATCH_REQ7）のとき、対象に書いた束縛を使ったことにして
+// WIRE_REQ8 を重ねないこと。
 func TestMatchStateClassifyWithSubject(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
 namespace a {
@@ -480,7 +480,7 @@ namespace a {
   fn f(): void;
   fn g(): void {
     val   m = get();
-    match(m by Stock){ None => f(); Some => none; };   // ERROR: MATCH-7
+    match(m by Stock){ None => f(); Some => none; };   // ERROR: MATCH_REQ7
   }
 }`}, false)
 	// 対象は分類の宣言が持つ形で IR に載る
@@ -491,15 +491,15 @@ namespace a {
 	}
 }
 
-// TestClassifySubjectUnresolved は、対象の名前が見つからないときは CLS-3 ではなく RES-1 になること
+// TestClassifySubjectUnresolved は、対象の名前が見つからないときは CLS_REQ3 ではなく RES_REQ1 になること
 // （状態か型かが決まらない。main/docs/resolve.md「手続き」1.7）。
 func TestClassifySubjectUnresolved(t *testing.T) {
 	res := runAnnotated(t, project{"a.hozo": `
 namespace a {
   state carts: list<string>;
-  classify One of nothing { A; }                 // ERROR: RES-1
-  classify Two of carts, nothing { A; }          // ERROR: RES-1
-  classify Qualified of carts, b.nothing { A; }  // ERROR: RES-1
+  classify One of nothing { A; }                 // ERROR: RES_REQ1
+  classify Two of carts, nothing { A; }          // ERROR: RES_REQ1
+  classify Qualified of carts, b.nothing { A; }  // ERROR: RES_REQ1
 }`}, false)
 	for _, name := range []string{"a.One", "a.Two", "a.Qualified"} {
 		if s := ir.Must[ir.Classify](res.Program.Lookup(name)).Subject; s != nil {

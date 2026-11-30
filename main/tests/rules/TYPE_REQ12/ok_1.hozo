@@ -1,0 +1,6 @@
+// TYPE_REQ12（main/docs/types.md「診断」）: T が subject に渡せる
+namespace a {
+  model M { id: string; }
+  classify C of M { A; }
+  fn ok(m: M on C.A): void;
+}

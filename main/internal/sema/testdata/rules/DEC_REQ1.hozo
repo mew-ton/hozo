@@ -1,0 +1,43 @@
+// DEC_REQ1: 付けられる対象は for で決まる（main/docs/check.md「デコレータ」）。対象 effect は、効果の宣言に付けるデコレータ
+namespace a {
+  model M { id: string; }
+  state s: list<M>;
+  @http.status(400)                    // ERROR: DEC_REQ1
+  fn f(): void;
+  @db.table                            // ERROR: DEC_REQ1
+  union U { Ready: M; }
+  @http.retry(3)                       // ERROR: DEC_REQ1
+  model N { @http.get("/x") id: string; }   // ERROR: DEC_REQ1
+  @db.table
+  state okState: list<M>;
+  decorator fn onlyOp();
+  @onlyOp                              // ERROR: DEC_REQ1
+  effect fn e(): effects s.post;
+  @onlyOp                              // ERROR: DEC_REQ1
+  classify C of M { A; }
+  @onlyOp                              // ERROR: DEC_REQ1
+  decorator fn other();
+  @onlyOp
+  fn ok(): void;
+  // 対象 effect: 効果の宣言に付けられ、宣言にない対象（op、state）には付けられない
+  decorator onlyEffect for effect;
+  decorator opOrEffect for op, effect;
+  @onlyEffect @opOrEffect @db.insert
+  effect fn okEffect(): effects s.post;
+  @db.update @db.delete
+  effect fn okEffect2(): effects s.put;
+  @onlyEffect                          // ERROR: DEC_REQ1
+  fn notEffect(): void;
+  @db.insert                           // ERROR: DEC_REQ1
+  state notEffect2: list<M>;
+  @opOrEffect
+  fn ok2(): void;
+  @db.find                             // ERROR: DEC_REQ1
+  effect fn notOp(): effects s.delete;
+  @onlyEffect                          // ERROR: DEC_REQ1
+  union V { Ready: M; }
+  @onlyEffect                          // ERROR: DEC_REQ1
+  classify D of M { A; }
+  @onlyEffect                          // ERROR: DEC_REQ1
+  decorator fn another();
+}

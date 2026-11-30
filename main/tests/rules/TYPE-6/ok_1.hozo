@@ -1,8 +1,0 @@
-// TYPE-6（main/docs/types.md「当てはまる」）: フィールドは一度ずつ
-namespace a {
-  model In { id: string; }
-  fn take(in: In): void;
-  fn f(): void {
-    take({ id: "x" });
-  }
-}

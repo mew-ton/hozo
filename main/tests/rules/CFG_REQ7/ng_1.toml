@@ -1,0 +1,9 @@
+# nope というトランスパイラを提供するプラグインは入っていない → CFG_REQ7
+# ERROR: CFG_REQ7
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go", "nope"]
+out         = "gen/a"

@@ -1,0 +1,11 @@
+// MATCH_REQ6（main/docs/check.md「classify / match」）: subject の型が classify の of に渡せる
+namespace a {
+  model M { id: string; }
+  classify C of M { A; }
+  fn use(m: M): void;
+  fn f(m: M): void {
+    match (m by C) {
+      A => use(m);
+    };
+  }
+}

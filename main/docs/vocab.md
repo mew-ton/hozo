@@ -14,20 +14,20 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 1. 使うプラグイン（そのプラグインのトランスパイラが、どれかの単位の `transpilers` に書かれている。`plugins/language/docs/plugin-protocol.md`「探索」）。
 2. 使うトランスパイラが、マニフェストの `requires` に、名前を書いたプラグイン（プラグインへの依存。`main/docs/config.md`「基底と相乗り」）。`go-http` を並べれば、`go-http` が `requires` に書いた、語彙のプラグイン `http` の語彙を読む。
-3. 設定の `[hozo].vocabularies` に、名前を書いたプラグイン。語彙を使うのに、それを実装するトランスパイラを並べていないプロジェクト（設計だけの段階の仕様など）が、語彙を読むための道。名前は、入っているプラグインの名前で、そのマニフェストが `vocabulary` を一つ以上持つこと（そうでなければ CFG-27）。同じ名前を二度書けば CFG-7。
+3. 設定の `[hozo].vocabularies` に、名前を書いたプラグイン。語彙を使うのに、それを実装するトランスパイラを並べていないプロジェクト（設計だけの段階の仕様など）が、語彙を読むための道。名前は、入っているプラグインの名前で、そのマニフェストが `vocabulary` を一つ以上持つこと（そうでなければ CFG_REQ20）。同じ名前を二度書けば CFG_REQ3。
 
-- **入っているだけのプラグインの語彙は、読まない。** 入れただけで、使っていないプラグインの宣言がプロジェクトの名前に加わらないようにするため（名前の衝突は NS-3 / RES-6）。
-- **読んでいない語彙のデコレータを書けば、RES-1**（`@http.get` を書いたのに、三つのどれにも当たらない）。設定のないプロジェクト（`hozo.toml` がない）は、プラグインを探さないので、語彙を読めない。
-- **語彙の名前空間には、仕様から、宣言を足せない**（「語彙の名前空間」。RES-8）。出発点の例（§3.2、§6.5: `valid` に、自前の制約を足す）は、書けない: 自前の宣言は、自分の名前空間に置く（決定 MAIN_ADR155、VALID_ADR2）。語彙のファイルどうしは、同じ名前空間に宣言できる（プラグインの語彙が、標準の語彙の名前空間に足す。名前が当たれば RES-6 / NS-3）。
+- **入っているだけのプラグインの語彙は、読まない。** 入れただけで、使っていないプラグインの宣言がプロジェクトの名前に加わらないようにするため（名前の衝突は NS_REQ3 / RES_REQ6）。
+- **読んでいない語彙のデコレータを書けば、RES_REQ1**（`@http.get` を書いたのに、三つのどれにも当たらない）。設定のないプロジェクト（`hozo.toml` がない）は、プラグインを探さないので、語彙を読めない。
+- **語彙の名前空間には、仕様から、宣言を足せない**（「語彙の名前空間」。RES_REQ8）。出発点の例（§3.2、§6.5: `valid` に、自前の制約を足す）は、書けない: 自前の宣言は、自分の名前空間に置く（決定 MAIN_ADR155、VALID_ADR2）。語彙のファイルどうしは、同じ名前空間に宣言できる（プラグインの語彙が、標準の語彙の名前空間に足す。名前が当たれば RES_REQ6 / NS_REQ3）。
 - 語彙のファイルは `hozoc lsp` の定義へジャンプの飛び先になる。内容を読み取り専用の仮想文書として返す（`main/spec/lsp.hozo` の `Requirement.Project`）。
 
 ## 語彙の名前空間
 
 **語彙の名前空間**は、語彙のファイル（`Span.file` が `hozo:` で始まる。`plugins/language/docs/ir.md`「Program」）が、`namespace` のブロックで宣言した名前空間と、その下の名前空間。語彙のプラグインが配る語彙（`http`、`browser`、`prd` など）も、トランスパイラを提供するプラグインの語彙（`cli`）も、同じに数える。
 
-**語彙の名前空間は、閉じている**（決定 MAIN_ADR155）: プロジェクトの仕様のファイルは、語彙の名前空間と、その下に、宣言も、名前空間も、足せない（`namespace http { … }`、`namespace browser.shop { … }` は RES-8。`main/docs/resolve.md`「名前空間の併合と重複」）。使うこと（`@http.post`、`throws http.BadRequest`、単位の `namespace = "http"`）は、できる。
+**語彙の名前空間は、閉じている**（決定 MAIN_ADR155）: プロジェクトの仕様のファイルは、語彙の名前空間と、その下に、宣言も、名前空間も、足せない（`namespace http { … }`、`namespace browser.shop { … }` は RES_REQ8。`main/docs/resolve.md`「名前空間の併合と重複」）。使うこと（`@http.post`、`throws http.BadRequest`、単位の `namespace = "http"`）は、できる。
 
-- 理由: 語彙に宣言を足しても、仕様が、重複（RES-6）で壊れない（足すのは、小さい版: `plugins/language/docs/ir.md`「版」）。
+- 理由: 語彙に宣言を足しても、仕様が、重複（RES_REQ6）で壊れない（足すのは、小さい版: `plugins/language/docs/ir.md`「版」）。
 - 語彙が宣言したのが、下の名前空間だけなら、上は、閉じない（プラグインの語彙が `namespace acme.auth` を宣言しても、仕様は `namespace acme` を書ける）。
 - 語彙のファイルどうしが、同じ名前空間を宣言したときは、今は、併合する（決めていない点: `docs/open.md`「語彙とプラグイン」）。
 
@@ -58,11 +58,11 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 ### 解釈されなくてよいデコレータ
 
-語彙のプラグインが配る語彙で、核の印 `@hint`（`main/docs/grammar.md`「decorator の宣言」）を持つのは、語彙のプラグイン design が配る二つの語彙: 設計の図の語彙の七つ（`prd.ref`、`prd.retired`、`prd.actor.human`、`prd.actor.bot`、`prd.actor.ai`、`prd.usecase.of`、`prd.business.flow`。決定 DESIGN_ADR18、DESIGN_ADR29）と、決定の記録の語彙 `adr` の、すべて。読むトランスパイラ（`go-design`）を並べていない設定で書いても、warning（CFG-26。`main/docs/config.md`「解釈するトランスパイラ」）は、出ない。
+語彙のプラグインが配る語彙で、核の印 `@hint`（`main/docs/grammar.md`「decorator の宣言」）を持つのは、語彙のプラグイン design が配る二つの語彙: 設計の図の語彙の七つ（`prd.ref`、`prd.retired`、`prd.actor.human`、`prd.actor.bot`、`prd.actor.ai`、`prd.usecase.of`、`prd.business.flow`。決定 DESIGN_ADR18、DESIGN_ADR29）と、決定の記録の語彙 `adr` の、すべて。読むトランスパイラ（`go-design`）を並べていない設定で書いても、warning（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」）は、出ない。
 
 - 理由: どれも、振る舞いにも、出力の中身にも効かず、設計を説明するだけ。読まれなくても、落ちるものがない。
 - 語彙のプラグイン language が配るデコレータ `error` も、`@hint` を持つ。理由は、別: 読むのは、プラグインのテスト（`main/hozotest` の `ErrorCodes`）で、トランスパイラではない。
-- ほかの語彙のデコレータ（`db`、`http`、`valid`、`browser`、`browser.page`、`fs`）は、持たない。状態の置き場（`fs.files`、`browser.localStorage`）も、振る舞いに効くので、持たない: 解釈するトランスパイラのいない設定で、単位の対象に書けば、CFG-26 が出る（人が中身を書いている、という事実の提示）。
+- ほかの語彙のデコレータ（`db`、`http`、`valid`、`browser`、`browser.page`、`fs`）は、持たない。状態の置き場（`fs.files`、`browser.localStorage`）も、振る舞いに効くので、持たない: 解釈するトランスパイラのいない設定で、単位の対象に書けば、CFG_REQ19 が出る（人が中身を書いている、という事実の提示）。
 
 ## 語彙のプラグインが配らない語彙
 
@@ -78,10 +78,10 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `valid`（言語に依らない決まり: 制約の意味、使い方の検査） | 語彙のプラグイン `valid`（制約の意味は `plugins/valid/spec/valid.hozo`、使い方の検査は `plugins/valid/docs/plugin-valid.md`） |
 | `valid` の標準の制約（確かめる関数） | `go-valid`（`plugins/go-valid/spec/go-valid.hozo`） |
 | `cli`（go-cli の語彙） | `plugins/go-cli/`（`plugins/go-cli/docs/plugin-go-cli.md`） |
-| `fs` | 語彙を実装するプラグインはない。`@fs.files` は読むトランスパイラがなく、印のまま（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`）。解釈するトランスパイラがないので、単位の対象に書けば、CFG-26 の warning が出る（hozoc 自身の仕様で、二か所。「解釈されなくてよいデコレータ」） |
+| `fs` | 語彙を実装するプラグインはない。`@fs.files` は読むトランスパイラがなく、印のまま（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`）。解釈するトランスパイラがないので、単位の対象に書けば、CFG_REQ19 の warning が出る（hozoc 自身の仕様で、二か所。「解釈されなくてよいデコレータ」） |
 | `http`（言語に依らない決まり: 経路、通信の上の形、使い方の検査） | 語彙のプラグイン `http`（`plugins/http/docs/plugin-http.md`） |
 | `http`（サーバー） | `go-http`（`plugins/go-http/spec/go-http.hozo`） |
 | `db` | `go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`） |
 | `http`（クライアント）/ `browser.localStorage` / `browser.page` | 段階 5 のプラグイン |
 | `prd.usecase` / `prd.business` / `prd` | `go-design`（`plugins/go-design/docs/plugin-go-design.md`）: `prd.business.flow` の op に、E2E テストの口。`prd.usecase.of` は、フローが呼べる op の印。`prd.ref` は、要求を指している設計の一覧（要求ごとの、テストの入れ物の口のコメントと、どこからも指されていない要求の warning）。`go-design` を並べない単位では、印のまま |
-| `prd.actor` | まだ、ない。読むトランスパイラがなく、印のまま（`@hint` を持つので、CFG-26 は出ない。「解釈されなくてよいデコレータ」） |
+| `prd.actor` | まだ、ない。読むトランスパイラがなく、印のまま（`@hint` を持つので、CFG_REQ19 は出ない。「解釈されなくてよいデコレータ」） |

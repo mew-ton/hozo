@@ -1,0 +1,4 @@
+# TOML の構文エラー → CFG_REQ3（設定は既定値になり、単位は一つもない）
+# ERROR: CFG_REQ3
+[[emit]
+namespace = "a"

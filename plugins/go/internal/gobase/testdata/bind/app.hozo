@@ -52,7 +52,7 @@ namespace web {
     return api.ping();
   }
 
-  // 3: 形が nullable の状態が埋まるのは、省略可能な位置だけ（省略可能でない位置に埋めることは、ない。BIND-2）。
+  // 3: 形が nullable の状態が埋まるのは、省略可能な位置だけ（省略可能でない位置に埋めることは、ない。BIND_REQ2）。
   // 読んだ値を、そのまま、構造体リテラルのフィールドに書く
   export fn enter(id: string): string
   {

@@ -48,7 +48,7 @@ func checkKeys(p *project.Project) map[diagKey]bool {
 }
 
 // lspKeys は publishDiagnostics から戻した集合。LSP の位置（enc の単位）はファイルの内容でコードポイントの列に戻す。
-// LSP-1 は言語サーバーにしか出ないので除く。
+// LSP_REQ1 は言語サーバーにしか出ないので除く。
 func lspKeys(t *testing.T, p *project.Project, enc encoding, byURI map[string][]protocol.Diagnostic) map[diagKey]bool {
 	t.Helper()
 	out := map[diagKey]bool{}
@@ -128,7 +128,7 @@ func testCheckAgreement(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			want := checkKeys(loadCorpus(t, root))
 			if name == "design+warning" && len(want) == 0 {
-				t.Fatal("コーパスに診断がない（warn.hozo の REL-2 の warning があるはず）")
+				t.Fatal("コーパスに診断がない（warn.hozo の REL_REQ2 の warning があるはず）")
 			}
 			if len(want) > 0 {
 				nonEmpty++
@@ -186,9 +186,9 @@ func testSession(t *testing.T) {
 	serverURI, browserURI := fileURI(serverPath), fileURI(browserPath)
 	serverText, browserText := readFile(t, serverPath), readFile(t, browserPath)
 
-	// 最初の発行: warn.hozo の REL-2 だけ（corpusWithWarning）。診断のないファイルは最初は送らない。
+	// 最初の発行: warn.hozo の REL_REQ2 だけ（corpusWithWarning）。診断のないファイルは最初は送らない。
 	warnURI := fileURI(filepath.Join(root, "warn.hozo"))
-	if got := codes(byURI[warnURI]); strings.Join(got, ",") != "REL-2" {
+	if got := codes(byURI[warnURI]); strings.Join(got, ",") != "REL_REQ2" {
 		t.Fatalf("warn.hozo の最初の診断 = %v", got)
 	}
 	for _, uri := range []string{serverURI, browserURI} {
@@ -213,21 +213,21 @@ func testSession(t *testing.T) {
 		ContentChanges: []protocol.TextDocumentContentChangeEvent{{Text: broken}},
 	})
 	diags := c.waitDiagnostics(browserURI)
-	if !hasCode(diags, "RES-1") {
+	if !hasCode(diags, "RES_REQ1") {
 		t.Fatalf("didChange の後の client.hozo の診断 = %v", codes(diags))
 	}
 	var res1 protocol.Diagnostic
 	for _, d := range diags {
-		if d.Code == "RES-1" {
+		if d.Code == "RES_REQ1" {
 			res1 = d
 		}
 	}
 	wantPos := positionOf(t, enc, broken, "Nope", 0)
 	if res1.Range.Start != wantPos || res1.Severity != protocol.SeverityError || res1.Source != diagnosticSource || res1.Message == "" {
-		t.Fatalf("RES-1 = %+v, want start %+v", res1, wantPos)
+		t.Fatalf("RES_REQ1 = %+v, want start %+v", res1, wantPos)
 	}
 	if res1.Range.End.Character != wantPos.Character+len("Nope") {
-		t.Fatalf("RES-1 end = %+v", res1.Range.End)
+		t.Fatalf("RES_REQ1 end = %+v", res1.Range.End)
 	}
 
 	// 直す → 空の配列（main/spec/lsp.hozo の Requirement.Project: 診断がなくなったファイルには空の配列を送る）
@@ -426,8 +426,8 @@ func testSession(t *testing.T) {
 	}
 }
 
-// testNoConfig は hozo.toml のないワークスペースで LSP-1 が各 .hozo の 1 行 1 列に出ること
-// （docs/testing.md「単体テスト」の main/internal/lsp、main/spec/lsp.hozo の Requirement.Project）。CFG-* は出ない。
+// testNoConfig は hozo.toml のないワークスペースで LSP_REQ1 が各 .hozo の 1 行 1 列に出ること
+// （docs/testing.md「単体テスト」の main/internal/lsp、main/spec/lsp.hozo の Requirement.Project）。CFG_REQ* は出ない。
 func testNoConfig(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "a.hozo"), "namespace a {\n  fn f();\n}\n")
@@ -443,7 +443,7 @@ func testNoConfig(t *testing.T) {
 	}
 	for uri, diags := range byURI {
 		for _, d := range diags {
-			if strings.HasPrefix(d.Code, "CFG-") {
+			if strings.HasPrefix(d.Code, "CFG_REQ") {
 				t.Fatalf("%s: CFG の診断 %+v", uri, d)
 			}
 		}
@@ -461,18 +461,18 @@ func testConfigDiagnostic(t *testing.T) {
 	_, byURI := c.initialize(root, protocol.ClientCapabilities{})
 	tomlURI := fileURI(filepath.Join(root, "conf", "hozo.toml"))
 	diags := byURI[tomlURI]
-	if len(diags) == 0 || !strings.HasPrefix(diags[0].Code, "CFG-") || diags[0].Range != (protocol.Range{}) {
+	if len(diags) == 0 || !strings.HasPrefix(diags[0].Code, "CFG_REQ") || diags[0].Range != (protocol.Range{}) {
 		t.Fatalf("hozo.toml の診断 = %+v (all: %v)", diags, keysOf(byURI))
 	}
 	for uri, ds := range byURI {
 		if hasCode(ds, codeNoConfig) {
-			t.Fatalf("%s: 設定があるのに LSP-1", uri)
+			t.Fatalf("%s: 設定があるのに LSP_REQ1", uri)
 		}
 	}
 	c.shutdown()
 }
 
-// testFiniteTypeDiagnostic は、値を有限に作れない型（TYPE-19。main/docs/types.md「値を、有限に作れない型」）が、ほかの規則と同じ道で、
+// testFiniteTypeDiagnostic は、値を有限に作れない型（TYPE_REQ18。main/docs/types.md「値を、有限に作れない型」）が、ほかの規則と同じ道で、
 // エディタに出ること: 位置は、輪の上で最初に現れる宣言の名前。
 func testFiniteTypeDiagnostic(t *testing.T) {
 	root := t.TempDir()
@@ -482,13 +482,13 @@ func testFiniteTypeDiagnostic(t *testing.T) {
 	c := startServer(t, Options{})
 	_, byURI := c.initialize(root, protocol.ClientCapabilities{})
 	diags := byURI[uri]
-	if len(diags) != 1 || diags[0].Code != "TYPE-19" || diags[0].Range.Start.Line != 1 {
-		t.Fatalf("a.hozo の診断 = %+v（期待は、2 行目の TYPE-19 が一つ）", diags)
+	if len(diags) != 1 || diags[0].Code != "TYPE_REQ18" || diags[0].Range.Start.Line != 1 {
+		t.Fatalf("a.hozo の診断 = %+v（期待は、2 行目の TYPE_REQ18 が一つ）", diags)
 	}
 	c.shutdown()
 }
 
-// testUnionArmDiagnostic は、union の位置に渡した値のアームが決まらない診断（TYPE-20。main/docs/types.md「union に入れる」）が、
+// testUnionArmDiagnostic は、union の位置に渡した値のアームが決まらない診断（TYPE_REQ19。main/docs/types.md「union に入れる」）が、
 // ほかの規則と同じ道で、エディタに出ること: 位置は、渡した値。アームが一つに決まる行（adopt(c)）には、出ない。
 func testUnionArmDiagnostic(t *testing.T) {
 	root := t.TempDir()
@@ -499,8 +499,8 @@ func testUnionArmDiagnostic(t *testing.T) {
 	c := startServer(t, Options{})
 	_, byURI := c.initialize(root, protocol.ClientCapabilities{})
 	diags := byURI[uri]
-	if len(diags) != 1 || diags[0].Code != "TYPE-20" || diags[0].Range.Start.Line != 8 || diags[0].Range.Start.Character != 10 {
-		t.Fatalf("a.hozo の診断 = %+v（期待は、9 行目の、渡した値の位置の TYPE-20 が一つ）", diags)
+	if len(diags) != 1 || diags[0].Code != "TYPE_REQ19" || diags[0].Range.Start.Line != 8 || diags[0].Range.Start.Character != 10 {
+		t.Fatalf("a.hozo の診断 = %+v（期待は、9 行目の、渡した値の位置の TYPE_REQ19 が一つ）", diags)
 	}
 	c.shutdown()
 }
@@ -529,16 +529,16 @@ func testPositionEncoding(t *testing.T) {
 		}
 		var res1 *protocol.Diagnostic
 		for i := range byURI[uri] {
-			if byURI[uri][i].Code == "RES-1" {
+			if byURI[uri][i].Code == "RES_REQ1" {
 				res1 = &byURI[uri][i]
 			}
 		}
 		if res1 == nil {
-			t.Fatalf("%s: RES-1 がない: %v", tc.enc, byURI)
+			t.Fatalf("%s: RES_REQ1 がない: %v", tc.enc, byURI)
 		}
 		want := protocol.Position{Line: 1, Character: tc.char}
 		if res1.Range.Start != want || res1.Range.End != (protocol.Position{Line: 1, Character: tc.char + 4}) {
-			t.Fatalf("%s: RES-1 range = %+v, want start %+v", tc.enc, res1.Range, want)
+			t.Fatalf("%s: RES_REQ1 range = %+v, want start %+v", tc.enc, res1.Range, want)
 		}
 		if want != positionOf(t, tc.enc, text, "Nope", 0) {
 			t.Fatalf("%s: positionOf = %+v", tc.enc, positionOf(t, tc.enc, text, "Nope", 0))
@@ -1043,7 +1043,7 @@ namespace store {
 }
 
 // testRowTransitionAndAbsentCase は、版 0.9 の構文（行の遷移 `effect fn …: effects s.op as …`、ない側のケース `対象 as none`）について、
-// ホバーの見出し（main/spec/lsp.hozo の Requirement.Hover）、定義へジャンプ（同 Requirement.Definition の表）、ドキュメントのシンボル、診断（呼ぶ側の TYPE-4）を確かめる。
+// ホバーの見出し（main/spec/lsp.hozo の Requirement.Hover）、定義へジャンプ（同 Requirement.Definition の表）、ドキュメントのシンボル、診断（呼ぶ側の TYPE_REQ4）を確かめる。
 func testRowTransitionAndAbsentCase(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace kind {
@@ -1088,19 +1088,19 @@ namespace shop {
 	c := startServer(t, Options{})
 	_, byURI := c.initialize(root, protocol.ClientCapabilities{})
 	uri, enc := fileURI(path), encUTF16
-	// 診断は、絞り込んでいない行を、絞り込んだ行の引数に渡した TYPE-4 が一つ（位置は、渡した値。main/docs/check.md「行の遷移」の「呼ぶ側」）
+	// 診断は、絞り込んでいない行を、絞り込んだ行の引数に渡した TYPE_REQ4 が一つ（位置は、渡した値。main/docs/check.md「行の遷移」の「呼ぶ側」）
 	var mismatch []protocol.Diagnostic
 	for _, d := range byURI[uri] {
 		switch d.Code {
 		case codeNoConfig:
-		case "TYPE-4":
+		case "TYPE_REQ4":
 			mismatch = append(mismatch, d)
 		default:
 			t.Fatalf("診断が出た: %+v", d)
 		}
 	}
 	if want := shift(positionOf(t, enc, text, "ship(order, at);\n  }\n}", 0), len("ship(")); len(mismatch) != 1 || mismatch[0].Range.Start != want {
-		t.Errorf("TYPE-4 = %+v, want 一つ（位置 %+v）", mismatch, want)
+		t.Errorf("TYPE_REQ4 = %+v, want 一つ（位置 %+v）", mismatch, want)
 	}
 	at := func(needle string, shiftBy int) protocol.TextDocumentPositionParams {
 		return protocol.TextDocumentPositionParams{TextDocument: textDoc(uri), Position: shift(positionOf(t, enc, text, needle, 0), shiftBy)}
@@ -1614,7 +1614,7 @@ namespace store {
 }
 
 // testIndexModel は、インデックスの model（main/docs/grammar.md「model」、main/spec/lsp.hozo の Requirement.Hover、Requirement.DocumentSymbols）: 見出しは
-// インデックスまで出す。使う所の型の名前は、宣言へ飛ぶ。なくした Record<K, V> は SYNTAX。
+// インデックスまで出す。使う所の型の名前は、宣言へ飛ぶ。なくした Record<K, V> は SYN_REQ3。
 func testIndexModel(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace a {
@@ -1636,12 +1636,12 @@ func testIndexModel(t *testing.T) {
 			continue
 		}
 		codes = append(codes, d.Code)
-		if d.Code == "SYNTAX" && !strings.Contains(d.Message, "インデックスの model を宣言して") {
-			t.Errorf("SYNTAX のメッセージ = %q, want 新しい書き方を示す", d.Message)
+		if d.Code == "SYN_REQ3" && !strings.Contains(d.Message, "インデックスの model を宣言して") {
+			t.Errorf("SYN_REQ3 のメッセージ = %q, want 新しい書き方を示す", d.Message)
 		}
 	}
-	if strings.Join(codes, ",") != "SYNTAX" {
-		t.Fatalf("診断 = %v, want [SYNTAX]（Record<K, V>）", codes)
+	if strings.Join(codes, ",") != "SYN_REQ3" {
+		t.Fatalf("診断 = %v, want [SYN_REQ3]（Record<K, V>）", codes)
 	}
 	at := func(needle string, shiftBy int) protocol.TextDocumentPositionParams {
 		return protocol.TextDocumentPositionParams{TextDocument: textDoc(uri), Position: shift(positionOf(t, enc, text, needle, 0), shiftBy)}
@@ -1771,7 +1771,7 @@ func testDecoratorBody(t *testing.T) {
 
 // testCoreMarkHover は、核の印（@repeatable、@entry、@hint）と、節 outer throws が、ホバーの見出しに出ること
 // （main/spec/lsp.hozo の Requirement.Hover: 印は、decorator の前に、この順で。outer throws の節は、throws の節の後ろに）。
-// @hint を、節を持つ宣言に付けたときの診断（DEC-26）が、言語サーバーにも出ること。
+// @hint を、節を持つ宣言に付けたときの診断（DEC_REQ22）が、言語サーバーにも出ること。
 func testCoreMarkHover(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace gate {
@@ -1800,8 +1800,8 @@ func testCoreMarkHover(t *testing.T) {
 			codes = append(codes, d.Code)
 		}
 	}
-	if len(codes) != 1 || codes[0] != "DEC-26" {
-		t.Fatalf("診断 = %v, want [DEC-26]", codes)
+	if len(codes) != 1 || codes[0] != "DEC_REQ22" {
+		t.Fatalf("診断 = %v, want [DEC_REQ22]", codes)
 	}
 	for _, tt := range []struct{ what, needle, want string }{
 		{"入口の適用", "@door(\"/a\")", "@repeatable @entry decorator fn door(path: string): throws TooLarge prevents effects outer throws Offline"},
@@ -1915,7 +1915,7 @@ func testDeclarationTargets(t *testing.T) {
 
 // testDocDecoratorTag は、説明のコメントの中の、デコレータのタグ（main/docs/grammar.md「ドキュメンテーションコメント」、
 // main/spec/lsp.hozo の Requirement.Definition）: タグの名前の上のホバーと、定義への移動は、宣言の前に書いた適用と、同じ。
-// 文字列を一つ取らないデコレータのタグは、タグの名前の位置に DEC-29。
+// 文字列を一つ取らないデコレータのタグは、タグの名前の位置に DEC_REQ25。
 func testDocDecoratorTag(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace note {
@@ -1951,12 +1951,12 @@ namespace a {
 			continue
 		}
 		got = append(got, d.Code)
-		if d.Code != "DEC-29" || d.Range.Start.Line != tagWeight.Line {
-			t.Errorf("診断 %s が、行 %d にある（want DEC-29 が、行 %d）: %s", d.Code, d.Range.Start.Line, tagWeight.Line, d.Message)
+		if d.Code != "DEC_REQ25" || d.Range.Start.Line != tagWeight.Line {
+			t.Errorf("診断 %s が、行 %d にある（want DEC_REQ25 が、行 %d）: %s", d.Code, d.Range.Start.Line, tagWeight.Line, d.Message)
 		}
 	}
 	if len(got) != 1 {
-		t.Errorf("診断 = %v, want DEC-29 が一つ", got)
+		t.Errorf("診断 = %v, want DEC_REQ25 が一つ", got)
 	}
 	decl := positionOf(t, enc, text, "decorator context", 0)
 	at := shift(positionOf(t, enc, text, "@note.context 二つ", 0), 7)

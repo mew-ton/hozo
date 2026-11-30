@@ -1,0 +1,10 @@
+// REL_REQ1: throws の全節を通して同じ例外が二度ある（main/docs/check.md「throws」）
+namespace a {
+  exception E;
+  exception F;
+  union Errors { E; F; }
+  fn f(): throws E, F throws E;        // ERROR: REL_REQ1
+  fn g(): throws E, Errors;            // ERROR: REL_REQ1
+  fn ok(): throws E throws F;
+  decorator fn d(): throws E throws E;       // ERROR: REL_REQ1
+}

@@ -23,10 +23,10 @@ type CoverageTable = types.CoverageTable
 type File = types.File
 
 // Warning は warning。code は、プラグインが決めるコード（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前）。
-// 省けば、hozoc が表示するコードは PLUGIN。at は、FQN か "file:line:col"。省けば、位置なし
+// 省けば、hozoc が表示するコードは PLG_REQ4。at は、FQN か "file:line:col"。省けば、位置なし
 type Warning = types.Warning
 
-// Diagnostic は error。code は、プラグインが決める規則の ID
+// Diagnostic は error。code は、プラグインが決めるエラーコード（要求と例外の形のプラグインでは、例外が指す、要求のケースの名前）
 type Diagnostic = types.Diagnostic
 
 // Refusal は断りの応答（終了コード 2 のときの、標準出力）。code は "protocol"（版が合わない）か "unsupported"（その頼みごとを、実装していない）

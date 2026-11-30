@@ -16,7 +16,7 @@ type OutputFile = inner.OutputFile
 // Position は位置（1 始まりの行と列）
 type Position = inner.Position
 
-// DiagnosticData は指摘の、機械が読む補足（main/spec/diagnostics.hozo の、Data の model）。項目の名前から、値の並びを引く。形を決めた、ほかの持ち主の決定: BROWSER_ADR3
+// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。項目の名前から、値の並びを引く。形を決めた、ほかの持ち主の決定: BROWSER_ADR3
 type DiagnosticData = inner.DiagnosticData
 
 // Diagnostic は検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md）
@@ -28,7 +28,7 @@ type RelatedInfo = inner.RelatedInfo
 // CheckFailed: 仕様に構文か型の誤りがある
 type CheckFailed = inner.CheckFailed
 
-// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG-*）
+// ConfigInvalid: hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG_REQ*）
 type ConfigInvalid = inner.ConfigInvalid
 
 // LanguageMismatch: 一つの単位のトランスパイラの language がそろっていない
@@ -37,10 +37,10 @@ type LanguageMismatch = inner.LanguageMismatch
 // OutputConflict: 複数の出どころが同じファイルに書こうとした
 type OutputConflict = inner.OutputConflict
 
-// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS-1）
+// TestsNotRun: 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS_REQ1）
 type TestsNotRun = inner.TestsNotRun
 
-// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS-2、TESTS-3）
+// CoverageUnusable: カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS_REQ2、TESTS_REQ3）
 type CoverageUnusable = inner.CoverageUnusable
 
 // UnknownNamespace: 書き出す名前空間として指定されたものも、その子孫も、どの単位の対象でもない。build の引数の書き間違いを、何も書かずに成功したことにしない
@@ -57,7 +57,7 @@ type MalformedOutput = inner.MalformedOutput
 type CheckResult = inner.CheckResult
 
 // BuildResult は検査と書き出しのユースケース（verify、preview、write）の結果。検査だけ（verify）なら、written も removed も空。
-// 三つのユースケースの結果を同じ型にするのは、build の match のアームの型が、そろっていなければならないため（TYPE-8）
+// 三つのユースケースの結果を同じ型にするのは、build の match のアームの型が、そろっていなければならないため（TYPE_REQ8）
 type BuildResult = inner.BuildResult
 
 // TestsResult は突き合わせの結果

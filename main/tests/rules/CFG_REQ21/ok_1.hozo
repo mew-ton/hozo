@@ -1,0 +1,5 @@
+// CFG_REQ21（main/docs/config.md「基底と相乗り」）: 名前の当たるプラグインが入っていても、その名前を requires に書いたトランスパイラを、単位に
+// 並べていなければ、出ない（ok_1.toml）
+namespace a {
+  fn f();
+}

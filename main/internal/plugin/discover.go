@@ -32,7 +32,7 @@ type Plugin struct {
 	Dir string
 	// Manifest は読んだマニフェスト。
 	Manifest *Manifest
-	// Mismatch は protocol の不一致（MAN-2）の診断。使うプラグインにだけ報告するので、Discover の診断には入れない。
+	// Mismatch は protocol の不一致（MAN_REQ1）の診断。使うプラグインにだけ報告するので、Discover の診断には入れない。
 	// 空でなければ、このプラグインは起動しない。
 	Mismatch []diag.Diagnostic
 }
@@ -64,8 +64,8 @@ func SearchDirs(cfg *config.Config, env SearchEnv) []string {
 // SearchDirs の各ディレクトリ d の直下で `<d>/<p>/hozo-plugin.toml` を持つディレクトリ p がプラグインで、同じ名前 p は
 // 最初に見つかったものだけを使う。返す順は、探したディレクトリの順、その中は名前の辞書順。
 //
-// 診断は、読めないマニフェスト（MAN-4）と、name がディレクトリの名前と違うマニフェスト（MAN-3）。どちらも
-// そのプラグインは返さない。protocol の不一致（MAN-2）はプラグインを返し、診断は Plugin.Mismatch に置く
+// 診断は、読めないマニフェスト（MAN_REQ3）と、name がディレクトリの名前と違うマニフェスト（MAN_REQ2）。どちらも
+// そのプラグインは返さない。protocol の不一致（MAN_REQ1）はプラグインを返し、診断は Plugin.Mismatch に置く
 // （使うプラグインにだけ報告する）。
 func Discover(cfg *config.Config, env SearchEnv) ([]*Plugin, []diag.Diagnostic) {
 	var plugins []*Plugin
@@ -98,7 +98,7 @@ func Discover(cfg *config.Config, env SearchEnv) ([]*Plugin, []diag.Diagnostic) 
 				continue
 			}
 			if m.Name != name {
-				diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "MAN-3",
+				diags = append(diags, diag.Diagnostic{Severity: diag.Error, Code: "MAN_REQ2",
 					Message: fmt.Sprintf("マニフェストの name %q がディレクトリ名 %q と違う", m.Name, name), File: path})
 				continue
 			}
@@ -110,9 +110,9 @@ func Discover(cfg *config.Config, env SearchEnv) ([]*Plugin, []diag.Diagnostic) 
 
 // ResolveRequires は、入っているプラグイン plugins のトランスパイラの requires を、相手が提供するもので分ける（main/docs/config.md
 // 「基底と相乗り」）: 名前のトランスパイラを、どれかのプラグインが提供していれば、トランスパイラへの依存（Requires に残す）。
-// なければ、プラグインへの依存（RequiresPlugins へ移す。その名前のプラグインが、入っていなくても: 入っていないことは、CFG-25 が知らせる）。
+// なければ、プラグインへの依存（RequiresPlugins へ移す。その名前のプラグインが、入っていなくても: 入っていないことは、CFG_REQ18 が知らせる）。
 // 返すのは、当たっている名前（名前の辞書順）: トランスパイラの名前で、それを提供しない、別のプラグインの名前でもあるもの。どちらを
-// 指すか決められないので、呼ぶ側が、診断にする（CFG-28）。当たっている名前は、トランスパイラへの依存として残す。
+// 指すか決められないので、呼ぶ側が、診断にする（CFG_REQ21）。当たっている名前は、トランスパイラへの依存として残す。
 func ResolveRequires(plugins []*Plugin) (clashes []string) {
 	providers := map[string]map[*Plugin]bool{}
 	for _, pl := range plugins {

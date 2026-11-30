@@ -1,0 +1,20 @@
+// DEC_REQ23（main/docs/check.md「デコレータの本体」）: next() を try のブロックに持ち、catch のブロックが「返らない」でない
+// デコレータを、値を返す op（と、never を返す op）に付けた
+namespace a {
+  exception Failed;
+  model M { id: string; }
+  fn note();
+  decorator fn quiet(next: fn) {
+    try {
+      next();
+    } catch (e) {
+      note();
+    }
+  }
+  @quiet                                 // ERROR: DEC_REQ23
+  fn load(): M
+    throws Failed;
+  @quiet                                 // ERROR: DEC_REQ23
+  fn fail(): never
+    throws Failed;
+}

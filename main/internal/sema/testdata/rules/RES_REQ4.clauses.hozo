@@ -1,0 +1,34 @@
+// main/docs/resolve.md「位置ごとに受け付ける種類」の、デコレータの宣言の reads / effects の要素: reads は state（基底の状態。どの
+// 名前空間のものでも）か any state の引数、effects は effect、効果の union、any effect の引数（どちらも残りの引数でよい）。
+// それ以外は RES_REQ4（状態の分類も書けない）
+namespace a {
+  model M { id: string; }
+  state rows: list<M>;
+  state cur: nullable<M>;
+  effect fn add(): effects rows.post;
+  effect fn set(): effects cur.post;
+  exception E;
+  union Writes { add; set; }
+  union Errors { E; }
+  classify Both of rows, cur { Ready; Other; }
+  decorator fn ok(t: any state, u: any state?, e: any effect, ...es: any effect on rows.post):
+    reads t, u, rows, b.other
+    effects e, es, add, Writes;
+  decorator fn okRest(...ts: any state): reads ts;
+  decorator fn r1(m: any model): reads m;            // ERROR: RES_REQ4
+  decorator fn r2(s: string): reads s;               // ERROR: RES_REQ4
+  decorator fn r3(e: any effect): reads e;           // ERROR: RES_REQ4
+  decorator fn r4(): reads Both;                       // ERROR: RES_REQ4
+  decorator fn r5(): reads add;                        // ERROR: RES_REQ4
+  decorator fn r6(): reads nope;                       // ERROR: RES_REQ1
+  decorator fn r7(): reads rows.post;                  // ERROR: RES_REQ4
+  decorator fn e1(t: any state): effects t;          // ERROR: RES_REQ4
+  decorator fn e2(): effects rows;                     // ERROR: RES_REQ4
+  decorator fn e3(): effects Errors;                   // ERROR: RES_REQ4
+  decorator fn e4(): effects E;                        // ERROR: RES_REQ4
+  decorator fn e5(x: any exception): effects x;      // ERROR: RES_REQ4
+  decorator fn e6(...xs: string): effects xs;        // ERROR: RES_REQ4
+}
+namespace b {
+  state other: list<string>;
+}

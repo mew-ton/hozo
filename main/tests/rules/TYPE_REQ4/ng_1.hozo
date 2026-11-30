@@ -1,0 +1,30 @@
+// TYPE_REQ4（main/docs/types.md「診断」）: 引数の値の型が引数の型に渡せない。internal/sema/testdata/rules/TYPE_REQ4.hozo から
+namespace a {
+  model M { id: string; }
+  model N { id: string; extra: int; }
+  model O { name: string; }
+  fn takeM(m: M): void;
+  fn takeInt(n: int): void;
+  fn takeList(l: M[]): void;
+  fn n(): N;
+  fn o(): O;
+  fn f(): void {
+    val x = o();
+    takeM(x);                          // ERROR: TYPE_REQ4
+  }
+  fn g(): void {
+    takeInt("x");                      // ERROR: TYPE_REQ4
+  }
+  fn h(): void {
+    takeInt(1, 2);                     // ERROR: TYPE_REQ4
+  }
+  // model の値は、別の model の位置には渡せない（フィールドを含んでいても。暗黙の射影はない）
+  fn i(): void {
+    val x = n();
+    takeM(x);                          // ERROR: TYPE_REQ4
+    takeList(x);                       // ERROR: TYPE_REQ4
+  }
+  fn j(): void {
+    takeInt(none);                     // ERROR: TYPE_REQ4
+  }
+}

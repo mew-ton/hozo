@@ -1,0 +1,8 @@
+// DEC_REQ18（main/docs/check.md「デコレータ」）: 本体のあるデコレータは、catches の節を持てない
+namespace a {
+  exception E;
+  decorator fn d(next: fn): catches E recovers {   // ERROR: DEC_REQ18
+    next();
+  }
+  fn f();
+}

@@ -66,9 +66,9 @@ func (l *toolLeaves) Check(ctx context.Context, in tool.CheckInput) (tool.CheckR
 	case "x1":
 		return tool.CheckResult{}, tool.CheckFailed{Notes: notes("T-1")}
 	case "x2":
-		return tool.CheckResult{}, fmt.Errorf("wrapped: %w", tool.ConfigInvalid{File: "x2", Notes: notes("CFG-12")}) // 包んでも見分ける
+		return tool.CheckResult{}, fmt.Errorf("wrapped: %w", tool.ConfigInvalid{File: "x2", Notes: notes("CFG_REQ5")}) // 包んでも見分ける
 	case "x3":
-		return tool.CheckResult{}, &tool.ConfigInvalid{File: "x3", Notes: notes("CFG-12")} // ポインタで返した例外は見分けない（例外は値で返す）
+		return tool.CheckResult{}, &tool.ConfigInvalid{File: "x3", Notes: notes("CFG_REQ5")} // ポインタで返した例外は見分けない（例外は値で返す）
 	case "x5":
 		return tool.CheckResult{}, fail.Crashed{}
 	case "x6":
@@ -233,7 +233,7 @@ func TestTool(t *testing.T) {
 		{name: "成功は Present して 0", args: []string{"check", "--format", "json"}, code: 0, stdout: []string{`"warnings"`, "config= format=json path="}, stderrEmpty: true, calls: "check"},
 		{name: "--name=value", args: []string{"check", "--format=text"}, code: 0, stdout: []string{"format=text"}},
 		{name: "引数を持つ例外と @cli.exitCode", args: []string{"check", "--config", "x1"}, code: 1, stdoutEmpty: true, stderr: []string{"{\n  \"error\": \"tool.CheckFailed\",\n  \"value\": {\n    \"notes\": [\n      {\n        \"code\": \"T-1\",\n        \"message\": \"m\"\n      }\n    ]\n  }\n}\n"}},
-		{name: "包んだ例外も見分ける（引数が三つ。値のない省略可能な引数は、キーを省く）", args: []string{"check", "--config", "x2"}, code: 2, stderr: []string{"{\n  \"error\": \"tool.ConfigInvalid\",\n  \"value\": {\n    \"file\": \"x2\",\n    \"notes\": [\n", `"CFG-12"`}, notStderr: []string{`"hint"`}},
+		{name: "包んだ例外も見分ける（引数が三つ。値のない省略可能な引数は、キーを省く）", args: []string{"check", "--config", "x2"}, code: 2, stderr: []string{"{\n  \"error\": \"tool.ConfigInvalid\",\n  \"value\": {\n    \"file\": \"x2\",\n    \"notes\": [\n", `"CFG_REQ5"`}, notStderr: []string{`"hint"`}},
 		{name: "ポインタで返した例外は見分けない", args: []string{"check", "--config", "x3"}, code: 70, stderr: []string{`"error": "tool.ConfigInvalid"`}, notStderr: []string{`"value"`}},
 		{name: "別の名前空間の例外（終了コードなし）", args: []string{"check", "--config", "x5"}, code: 70, stderr: []string{`"error": "fail.Crashed"`}},
 		{name: "宣言にない誤り", args: []string{"check", "--config", "x6"}, code: 70, stderr: []string{`"error": "boom"`}},
@@ -524,7 +524,7 @@ func TestPresenter(t *testing.T) {
 		t.Fatalf("例外: code=%d stdout=%q stderr=%q", code, out, errOut)
 	}
 	// Value は、引数を持つ例外の、値そのもの（包んだ error ではなく、見分けた例外の値）
-	if v, ok := rec.failure.Value.(tool.ConfigInvalid); rec.failure.Name != "tool.ConfigInvalid" || !ok || v.File != "x2" || v.Notes[0].Code != "CFG-12" || v.Hint != nil {
+	if v, ok := rec.failure.Value.(tool.ConfigInvalid); rec.failure.Name != "tool.ConfigInvalid" || !ok || v.File != "x2" || v.Notes[0].Code != "CFG_REQ5" || v.Hint != nil {
 		t.Errorf("Failure = %+v", rec.failure)
 	}
 	if rec.failure.Err == nil || rec.failure.Err.Error() != "wrapped: tool.ConfigInvalid" {

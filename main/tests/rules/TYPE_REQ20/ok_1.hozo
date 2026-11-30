@@ -1,0 +1,48 @@
+// TYPE_REQ20（main/docs/types.md「型の種類」の「unknown」）: unknown を書ける位置と、渡し方（同「互換」の 15）
+namespace a {
+  model Options { [key: string]: unknown; }
+  model Item { name: string; }
+  model Envelope {
+    data: unknown;
+    extra: unknown?;
+    items: unknown[];
+    options: Options;
+  }
+  union Pet { Dog: Item; Cat: string; }
+
+  fn text(): string;
+  fn item(): Item;
+  fn items(): Item[];
+  fn maybe(): string?;
+  fn pet(): Pet;
+  fn keep(value: unknown): unknown;
+  fn take(value: unknown): void;
+  fn takeAll(values: unknown[]): void;
+  fn takeMaybe(value: unknown?): void;
+
+  // どの型の値も、unknown の位置に渡せる
+  fn passValues(): void {
+    val t = text();
+    val i = item();
+    val list = items();
+    val p = pet();
+    take(t);
+    take(i);
+    take(list);
+    take(p);
+    take("literal");
+    take(1);
+    takeAll(list);
+  }
+
+  // T? の値は、unknown? の位置に。unknown の値は、unknown の位置に
+  fn passMaybe(): unknown {
+    val t = text();
+    val m = maybe();
+    takeMaybe(m);
+    takeMaybe(none);
+    takeMaybe(t);
+    val kept = keep(t);
+    return kept;
+  }
+}

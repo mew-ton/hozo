@@ -1550,7 +1550,7 @@
                 },
                 {
                   "exception": "api.Timeout",
-                  "text": "応答が返らない（external の例外も @throws に書ける。main/docs/check.md DOC-1）"
+                  "text": "応答が返らない（external の例外も @throws に書ける。main/docs/check.md DOC_REQ1）"
                 }
               ],
               "see": [

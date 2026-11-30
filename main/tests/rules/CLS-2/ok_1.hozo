@@ -1,6 +1,0 @@
-// CLS-2（main/docs/check.md「classify / match」）: ケースがある。一つでもよい（そのケースでない値は、分類の誤り。main/docs/check.md「閉じた分類」）
-namespace a {
-  model M { id: string; }
-  classify Ok of M { A; }
-  fn use(m: M);
-}

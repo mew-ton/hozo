@@ -21,7 +21,7 @@ import (
 //   - 省ける項目（errors、at、errors の severity）は、なくても null でもよい。
 //   - 知らない項目は、どの階層でも無視する（版 0.3 までの select を書いたままの応答も、読まれないだけで通る）。
 //
-// emit の応答の数が、要求と合うか（outputs と、その results）、path が Dir(U, N) の下か（PLG-1）、重複（PLG-2）は、形が
+// emit の応答の数が、要求と合うか（outputs と、その results）、path が Dir(U, N) の下か（PLG_REQ1）、重複（PLG_REQ2）は、形が
 // 合った後に呼ぶ側が確かめる。
 
 // checkShape は終了コード 0 の標準出力 data が、resp の型の応答の形をしているかを確かめる。

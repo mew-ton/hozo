@@ -37,7 +37,7 @@
 
 それぞれの制約が、どの値を通すかと、違反の名前の持ち主は、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ1`（通す値と、違反の名前）。
 
-- 元の型が `int` の先に付けた `min` / `max` の `value` の、整数の範囲は、整数のリテラルの範囲（64 ビット符号付き。`main/docs/types.md`「診断」の LIT-1）。値は、丸めずに読む（決定 VALID_ADR3）。
+- 元の型が `int` の先に付けた `min` / `max` の `value` の、整数の範囲は、整数のリテラルの範囲（64 ビット符号付き。`main/docs/types.md`「診断」の LIT_REQ1）。値は、丸めずに読む（決定 VALID_ADR3）。
 - **配列の要素に制約を掛ける道は、一つ**（決定 VALID_ADR1）: 要素の型を scalar にして、そちらに付ける（`@valid.length(min: 1, max: 20) scalar Tag extends string;` と `@valid.length(max: 10) tags: Tag[];`）。warning も、出さない。
 - 一つの先に、制約をいくつ付けてもよい。制約どうしの食い違い（`min` が `max` より大きい、など）は、確かめない。
 

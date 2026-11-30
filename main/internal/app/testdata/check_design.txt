@@ -1,2 +1,2 @@
-warn.hozo:5:3: warning[REL-2]: server.ping は効果を持たないので、throws の prevents / keeps に意味がない
+warn.hozo:5:3: warning[REL_REQ2]: server.ping は効果を持たないので、throws の prevents / keeps に意味がない
 0 errors, 1 warning

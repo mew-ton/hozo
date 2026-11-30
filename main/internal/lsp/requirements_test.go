@@ -65,7 +65,7 @@ var requirementTests = map[string][]named{
 		{"testSession", testSession},
 		{"testLifecycleErrors", testLifecycleErrors},
 	},
-	// hozo.toml のないワークスペース（LSP-1）と、didChange をまとめること。解析し直しと、診断の出し直しは、台本どおりのセッション
+	// hozo.toml のないワークスペース（LSP_REQ1）と、didChange をまとめること。解析し直しと、診断の出し直しは、台本どおりのセッション
 	"Project": {
 		{"testNoConfig", testNoConfig},
 		{"testDebounce", testDebounce},

@@ -9,7 +9,7 @@ import (
 
 // このファイルは、閉じた分類（main/docs/check.md「閉じた分類」「ケースの判定」「アームが受けるケース」）の IR: else のアームの
 // cases と else（plugins/language/docs/ir.md「配線」の MatchArm）、else のアームの中の対象の型（main/docs/types.md「アームの中の対象の型」の 1）、
-// 残りのケースを書かない分類の decidedBy。診断（MATCH-2、MATCH-9、CLS-1、CLS-2）は testdata/rules が確かめる。
+// 残りのケースを書かない分類の decidedBy。診断（MATCH_REQ2、MATCH_REQ8、CLS_REQ1、CLS_REQ2）は testdata/rules が確かめる。
 
 const closedSource = `
 namespace a {

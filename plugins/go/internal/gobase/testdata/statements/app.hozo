@@ -28,7 +28,7 @@ namespace app {
   // never を返す op
   export fn fail(): never throws Gone;
 
-  // 「文」val x = 呼び出し（純粋でない op と、純粋な op。どちらも失敗の扱いを置く）、使っていない束縛（WIRE-8）、val x = 値、呼び出しの文
+  // 「文」val x = 呼び出し（純粋でない op と、純粋な op。どちらも失敗の扱いを置く）、使っていない束縛（WIRE_REQ8）、val x = 値、呼び出しの文
   @mark export fn consts(id: Id): Item
   {
     val a = load(id);
@@ -100,7 +100,7 @@ namespace app {
   }
 
   // 「文」val x;（名前を並べた宣言は、名前ごとに一行）、x = 呼び出し（その位置で err が見えていないので、直前に var err error）、
-  // 型をそろえる x = 呼び出し（Item → Item?）、x = 値、読まれていない空の val（WIRE-8: 宣言の直後に _ = x）
+  // 型をそろえる x = 呼び出し（Item → Item?）、x = 値、読まれていない空の val（WIRE_REQ8: 宣言の直後に _ = x）
   @mark export fn fill(id: Id): Item?
   {
     val a, b: Item?, unused: Item;
