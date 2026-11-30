@@ -274,6 +274,7 @@
 | 同 35: **文言の型（どの値を埋めるか）を、書けたのは、Data を持つ診断だけ。** 機械が読む値の形は、断り方の例外の引数で、言えた（RES_REQ1 の例外 `NameNotFound(candidates: string[])`。引数を持つ例外は、四つ: `main/spec/diagnostics/rule.hozo`）。ほかの診断（TYPE_REQ4 など）は、メッセージに、名前や、型を埋めているが、どの値を埋めるかは、Go のコードが決めていて、文書にも、仕様にも、ない。番号を鍵に、文言を引く（同 MAIN_ADR146）には、診断ごとに、埋める値の形が要る。言語の穴ではなく、**文書に、まだない事実**。診断の位置（「位置は op」「位置なし」）は、要求のケースの説明が言っているだけで、例外の説明には、写していない | 文書（事実が、まだない） | `main/docs/diagnostics.md`「構造」、`main/spec/diagnostics/rule.hozo` |
 | 同 32〜35 の一切れ（`main/spec/diagnostics.hozo` と `main/spec/diagnostics/`）で、**穴では、なかったもの**（`hozoc build --no-emit` が通る）: 対象のない分類のケースを、印の引数で指すこと（`@prd.ref(Rule.RES_REQ1)`、`@error(Hozoc.PLG_REQ4, error.Severity.Warning)`。重さは、対象のない分類 `error.Severity` のケース）。op を、いくつでも受ける引数（`decorator checkedBy(...ops: any op)`）。機械が読む値を、例外の引数で言うこと（`exception NameNotFound(candidates: string[]);`） | — | `main/spec/diagnostics.hozo` |
 | 本体の規則の、要求の説明が、実装（Go）の断る条件を、言い切れていない、または、古い所がある（30 件。条件を変えずに、書き方を、要求と例外の形に移したときに、見つけた）。一件ずつ、説明を、実装に照らして直すか、実装を直すかを、決める | 判断と、文書（仕様の説明）か実装 | この文書「本体の規則の説明と、実装の食い違い」 |
+| 外からのレビュー（2026-11-30）が挙げた、不具合の疑いと、設計の課題。四件は、コードで確かめた。ほかは、確かめていない: 一件ずつ、確かめてから、直すか、決める | 判断と、作業 | 「外からのレビューが挙げた点」 |
 | 同 36（`main/spec/decisions/`: 決定の記録を、Hozo で写す一切れ。決定 REPO_ADR52、MAIN_ADR165〜MAIN_ADR167、DESIGN_ADR20、MAIN_ADR168）: 決定どうしの関係のうち、「一部だけを、置き換える」と、「条件を足す」を、印で言えなかったこと。**解けた**: 語彙 `adr` に、印 `@adr.amends(…)` を足した（同 DESIGN_ADR21。言語の穴では、なかった）。MAIN_ADR161 → MAIN_ADR139 と、MAIN_ADR168 → MAIN_ADR167 を、この印に直した。残り: 「どの部分か」は、今も、説明の本文（印では、言わない） | 済み（語彙） | `main/spec/decisions/` |
 | 同 37（**言語の穴では、ない**: 結ぶ相手の宣言がない決定は、結ばずに、置く。名前空間に結ぶ分は、決定 MAIN_ADR188）: **決定を結ぶ先が、宣言でないとき、結べない。** 書いた 13 の決定（REPO_ADR51、MAIN_ADR160、DESIGN_ADR19、REPO_ADR52、MAIN_ADR161〜MAIN_ADR167、DESIGN_ADR20、MAIN_ADR168）のうち、形を決めた宣言に結べたのは、七つ（MAIN_ADR160、DESIGN_ADR19、MAIN_ADR161、MAIN_ADR162、MAIN_ADR163、MAIN_ADR164、DESIGN_ADR20）。結べなかった六つ: 言語そのものの決定（MAIN_ADR165: 印を付けられる先。MAIN_ADR166、MAIN_ADR167、MAIN_ADR168: コメントの中のタグ。結ぶ先は、文法と、検査の規則で、Hozo の上に、宣言がない）。名前空間についての決定（REPO_ADR51: `hozo` の下の入れ子。MAIN_ADR162: 入口は `hozo.cli`。`namespace` には、印を付けられない: SYN_REQ3「namespace にデコレータは付けられない」。上の ADR の行と、同じ根）。進め方と文書についての決定（REPO_ADR52）。設定と、生成物の置き場についての決定（確かめていない決定 `GeneratedUnderHozo`: `hozo.toml` の単位と、ディレクトリ）。代わりにしたこと: 結ばない決定として、置いた（決定 DESIGN_ADR19 の、全体についての要求と、同じ扱い）。「どこにも結ばれていない」が、「言語の決定」なのか、「結び忘れ」なのかは、見分けられない。言語の決定は、Hozo 自身の決定の、大半（`decisions.md` の行の持ち主の列は、ほとんどが `main/docs/grammar.md`、`main/docs/check.md` の見出し） | 言語の穴ではない（結ぶ先が、Hozo の仕様に、ない。診断を、要求として書けば（穴 32〜35 の一切れ）、検査の規則は、ケースとして、結ぶ先になる。文法には、まだ、ない） | `main/spec/decisions/`、`main/docs/grammar.md`「decorator の宣言」 |
 | 同 38（**言語の穴では、ない**: 写すもとの、`docs/decisions.md`（今は、持ち主ごとの `spec/decisions/` に移した）の書き方の話）: **もとの `docs/decisions.md` の一行が、いくつもの決定を含むとき、一つのケースに、まとめて書くことになる。** MAIN_ADR163 は、担い手の分け方と、業務の流れを見て「今の構成で、問題ない」としたことの、二つ。MAIN_ADR165 は、「一巡、書いた」ことと、印を付けられる先を広げること。REPO_ADR51 は、進め方、名前空間の付け方、最初の一切れ。代わりにしたこと: 行のとおり、一つのケースの本文に、並べて書いた（行を、こちらで、分けていない）。`@adr.decided` で結ぶと、その宣言に関わらない部分まで、一緒に付いてくる | 文書の側（決定の行の、切り方。言語の穴ではない） | `main/spec/decisions/` |
@@ -422,6 +423,48 @@ classify Gathered of Shipment { Complete; Awaiting: not Complete; }
 - CLS_REQ3: 実装は、状態の分類を対象にした場合に check.md「状態の形」を指す。説明が指すのは「分類」の「対象」
 - BIND_REQ4: 例外の引数 missing は string[] だが、main/internal/check/bind.go が Data に入れるのは、パスの配列の配列
 - BIND_REQ5: check.md「bind」6 は「二つの Bind」とだけ言い、実装は、同じ名前空間の Bind どうしだけを比べる
+
+### 外からのレビューが挙げた点
+
+2026-11-30 に、リポジトリの全体を、外の読み手がレビューして挙げた点。**「確かめた」と書いた四件のほかは、コードで確かめていない**: 直す前に、一件ずつ、再現するかを確かめる。生成するコードの不具合は、仕様（要求）と、それを確かめるテストを先に直してから、実装を直す（`CLAUDE.md`「順番: 文書、期待する出力、テスト、実装」）。確かめて、違っていた点と、直した点は、ここから消す。
+
+生成するコードと、実行時のライブラリ:
+
+- go-sqlite: `@db.json` の読み書き（`plugins/go-sqlite/internal/gosqlite/helpers.go` の `dbJSON`）が、`encoding/json` を使う（確かめた）。日時の scalar（`datetime`、`date`、`time` を元にしたもの）を持つ値は、`{}` と書かれ、読み戻すと、零値になる、という指摘
+- go-sqlite: 入れ子のトランザクション（`SAVEPOINT`）が、panic と、`RELEASE` の失敗で、巻き戻さない。一意の制約の違反を、ドライバのメッセージの文字列で見分けている
+- go-valid: 省ける配列とマップ（`T[]?`）が、渡されていない（nil）とき、`@valid.length` などで断られる。範囲の検査が、`NaN` を通す（go-cli の既定値の検査も、`NaN` と無限大を断らない）
+- go-http: `@http.bodyObj` に、JSON の `null` を送ると、リテラルの型のフィールドの検査を通らずに、零値が渡る。`@http.badRequest` を、go-http が解釈しない（投げると 500）。`encoding/json` と `runtime.MarshalJSON` を切り替えるので、nil のスライスが、`null` になったり `[]` になったりする。応答の JSON を作れなかったとき、内部の誤りを知らせる口を呼ばない
+- go-cli: 結果を JSON で出す所が、`runtime.MarshalJSON` を使わない（union と、日時の scalar を持つ結果が、壊れる）
+- go-design: `@prd.retired` の付いた要求にも、テストの口と、指されていない要求の warning を出す
+- 基底 go: 配線の変数の名前の付け直し（`plugins/go/gobase` の `wrapStatements`）が、`result_` と `result` の順と、op の引数の名前 `result` で、ぶつかる
+- `plugins/go/runtime` の JSON: 渡した先が nil か、ポインタでないと、panic する。`json:"-"` を飛ばさない。2^53 を超える整数のリテラルの比べが、`float64` を通る
+
+本体:
+
+- `BIND_REQ4` の Data の `missing`: 仕様（例外 `RequiredInputMissing` の引数）は `string[]`、実装（`main/internal/check/bind.go`）は、パスの配列の配列。CLI の JSON と、言語サーバーで、形が違う（「本体の規則の説明と、実装の食い違い」にも、ある）
+- `main/internal/app` の `Check` などが、受け取った `ctx` を、プロジェクトの読み込みに渡していない
+- 言語サーバー: ホバー（`main/internal/lsp/hover.go`）が、`s.proj.Sema` が nil でないかを見ずに、`Sema.Program` を読む（確かめた）。`Content-Length` に、上限がない
+- プラグインの実行（`main/internal/plugin`）: WASM のメモリ、標準出力の大きさ、実行の時間に、上限がない。読み込んだ実行環境を、放さない（言語サーバーが動いている間、プラグインを作り直すたびに、増える）。テストでないコード（`wasm.go`）が、パッケージ `testing` を import している（確かめた）。応答を `ir.Unmarshal` でなく `json.Unmarshal` で読む
+- Windows: 排他のためのファイルが、異常終了で残る。URI のドライブの文字の大文字と小文字、UNC のパス。位置の `at` を、`:` の有無で見分ける所が、絶対パスで誤る。CRLF の行の終わり。`tools/selfgen` の、シンボリックリンクと、`.exe`。VS Code 拡張の、`~` と、`hozoc.exe`
+- 速さ: プラグインを、並べて動かさない（結果を、頼んだ順に集めれば、順は決まる、という提案）。同じ頼みの結果を、覚えない。`project.Views()` を、一度の実行で、何度も計算する。`ir.Program.Lookup` が、端から探す
+- 大きいファイル: `plugins/go/gobase/wiring.go`、`main/internal/syntax/parser.go`、`main/internal/sema/wiring.go`、`main/internal/sema/decls.go`
+
+設計:
+
+- 要求と例外の形（決定 MAIN_ADR327、LANG_ADR109〜LANG_ADR111）: 仕様から、Go の、エラーコードの定数と、Data の型が出ないので、実装は、文字列と `map[string]any` のまま（「語彙とプラグイン」の、エラーコードを Go の定数として手で写していること、の行）。例外ごとに、`@prd.ref` と `@error` を、二つ書く
+- プロジェクトをまたいで、仕様を読めない（「語彙とプラグイン」の `main/spec/ide.hozo` の行）。持ち主をまたぐ決定の関係（約 116 件）が、印でなく、決まった一行の文になっている（`spec/decisions/README.md`「指し方」）
+- hozoc 自身の実装（`main/internal/app`）が、仕様の値（`CheckResult`、`EmitPlan`）に載らない実体を、非公開のフィールドで持ち回る。中身を見ない値を、配線に通す型が、要るか
+- 言語: `match` のアームに、ブロックを書けない。深い葉に例外を足すと、文面を変えずに、`export fn` の `throws` が広がる。一つの値が、二つの分類の絞り込みを持てない。効果の事後の条件（`as Stage.X`）を、確かめていない。`extends` の意味が、scalar と model で違う
+- 語彙 db: 並びの順の約束（`DB_REQ2`、`DB_REQ4`）が、SQLite の `rowid` に寄っている。言語に依らないはずの `plugins/valid/validvocab` が、`plugins/go/runtime` を見ている
+- 文書: 決定の数と、判断待ちの決定の数、この文書の大きさ。一つの決まりを読むのに、いくつものファイルを辿ること
+
+使い心地:
+
+- テストの口: ケースごとに、空の struct の型が要る。認証の失敗のケースを、経路ごとに書く。葉のテストに、ケースごとの用意の口がない。人のコードを通らない結合テストが、多い
+- 設定: 語彙の例外を使うだけのために、語彙の名前空間の単位を足す。Go のモジュールの名前を、二か所に書く
+- 仕様: `read` と効果を、直に `export` できず、一行の op で包む。`disjoint` を「並行」と紹介しているが、出すコードは、順に実行する
+- エディタ: 補完、コードアクション、名前の変更、参照の検索が、ない。プラグインの診断が、遅い
+- README: 英語の README があるが、CLI と診断は、日本語だけ。ライセンスの書き方が、README と `editors/vscode/package.json` で違う。図でレビューする、という価値を、確かめる軽い試しが、まだ、ない（「次の段」の、図を今出すか、の行）
 
 ### 持ち主を仕様へ移す作業
 
