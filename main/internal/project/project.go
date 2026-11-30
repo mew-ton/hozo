@@ -107,7 +107,7 @@ type Transpiler struct {
 	Decl   *hostplugin.Transpiler
 }
 
-// Options は Load の入力のうち、docs/packages.md の Load の引数にないもの。
+// Options は Load の入力のうち、main/docs/packages.md「`main/internal/project`」の Load の引数にないもの。
 type Options struct {
 	// Root は hozo.toml を探し始めるディレクトリ。設定がなければプロジェクトのルートにもなる。空なら作業ディレクトリ。
 	Root string

@@ -3,7 +3,7 @@
 // Package govalid は go-valid が、生成したコードについて、満たし続けること。
 //
 // go-valid は、valid の語彙（plugins/valid/spec/valid.hozo）の制約を確かめる Go の関数を出す、標準の検証のトランスパイラ。Go の基底 go
-// （plugins/go/spec/go.hozo）に相乗りする。ほかの相乗りが使う規則の写しは、公開の plugins/go-valid/govalid（docs/packages.md）。期待する出力の実物は、
+// （plugins/go/spec/go.hozo）に相乗りする。ほかの相乗りが使う規則の写しは、公開の plugins/go-valid/govalid（plugins/go-valid/docs/packages.md）。期待する出力の実物は、
 // サンプル tests/samples/shop-server/ の gen/type/validate.go と gen/server/inner/validate.go。
 //
 // go-valid が出すのは、**確かめる関数**だけ。**いつ確かめるか**（HTTP の request を受けたとき、コマンドの引数を読んだとき）は、境界を持つ

@@ -372,7 +372,7 @@ type Requirements interface {
 	//
 	// - **`never` を返す op**（正常のケースがない）の例外は、どれも、人か AI が書く。
 	// - **例外は、デコレータが運ぶものも数える**（`@rate.limited` の `rate.LimitExceeded`）。数える集合は、`httpWriteError` が見分ける例外（Requirement.Output の「補助」）と同じ `Op.signature.exceptions`。
-	// - **`BadRequest` を数える op は、デコレータだけで決める**（型は見ない。`docs/requirements.md`「出力を推論しない」）。本文のデコレータがあれば、読めない本文を送れる。`@http.required` があれば、その項目を省ける。どちらも、`Request` で、いつでも作れる。ヘッダと、`@http.required` のないクエリだけの入力（`AuthInput`）は、どう送っても、読めない request にならないので、数えない。クエリの値が読めない（`query page: invalid int`）ことと、制約の違反（`validate = true`）は、型で決まるので、数える理由にしない。`BadRequest` を持つ op のケースを、制約に合わない入力の値で書くことは、できる（`Request` は要らない）。
+	// - **`BadRequest` を数える op は、デコレータだけで決める**（型は見ない。`plugins/language/docs/requirements.md`「出力を推論しない」）。本文のデコレータがあれば、読めない本文を送れる。`@http.required` があれば、その項目を省ける。どちらも、`Request` で、いつでも作れる。ヘッダと、`@http.required` のないクエリだけの入力（`AuthInput`）は、どう送っても、読めない request にならないので、数えない。クエリの値が読めない（`query page: invalid int`）ことと、制約の違反（`validate = true`）は、型で決まるので、数える理由にしない。`BadRequest` を持つ op のケースを、制約に合わない入力の値で書くことは、できる（`Request` は要らない）。
 	// - **`@http.status` を持たない例外は、応答では、見分けられない**（どれも、500 と `internal`）。走らせる側が確かめるのは、そこまで。
 	// - 人か AI が書く出どころが増えるか、`@http.required` を初めて付ければ、`<Op>HTTPCases` のメソッドが一つ増え、口を満たしていた型は、`RunHTTP` に渡すところで、コンパイルできなくなる。Hozo が作れる出どころが増えたときは、テストが、増えるだけ。
 	// - `@http.*` の付かない `export` の op には、この口は、出ない（`docs/open.md`「語彙とプラグイン」）。

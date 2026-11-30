@@ -16,7 +16,7 @@ import (
 // gen/flows/flowstest/design.go。
 //
 // フローごと、要求ごとに出す行は、宣言（op の名前、引数、戻り値の型、説明。ケースの名前、説明。@prd.ref の引数）だけから作る
-// （docs/requirements.md「出力を推論しない」）。型で、形を変えるのは、フローが値を返すかどうかだけ。
+// （plugins/language/docs/requirements.md「出力を推論しない」）。型で、形を変えるのは、フローが値を返すかどうかだけ。
 
 // bodyNames は、design.go の関数の本体が、決まった名前で使う識別子（plugins/go-design/spec/go-design.hozo の Requirement.Output）。import の名前に使わない。
 var bodyNames = []string{"t", "c", "k", "ops", "ctx", "got", "err"}

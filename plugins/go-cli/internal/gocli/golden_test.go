@@ -238,7 +238,7 @@ func functionHelpers(t *testing.T) {
 	}
 }
 
-// functionSameShape は、型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」、docs/requirements.md「出力を推論しない」）: 入力 shapes の
+// functionSameShape は、型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」、plugins/language/docs/requirements.md「出力を推論しない」）: 入力 shapes の
 // 二つの名前空間は、宣言の名前と cli のデコレータが同じで、型だけが違う（核の型と scalar、省略可能とそうでないもの、文字列と真偽値、
 // 一つの値と array、引数を持つ例外と持たない例外、戻り値と省略可能な戻り値、制約を持つ入力と持たない入力）。出る cli.go は、
 // 名前空間の名前のほかは、同じテキスト。違いが実行時に出ることは、testdata/shapes/behavior_test.go が確かめる。

@@ -16,9 +16,9 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 
 | 置き場 | 置く文書 |
 |---|---|
-| `main/docs/` | 言語の決まり（構文、名前の解決、型、検査、語彙の読み込み）と、本体 hozoc の振る舞い（設定、診断、コマンド、言語サーバー） |
-| `plugins/language/docs/` | 本体とプラグインの間の約束（IR、プラグインとのやり取り） |
-| `plugins/<名前>/docs/` | そのプラグインの文書 |
+| `main/docs/` | 言語の決まり（構文、名前の解決、型、検査、語彙の読み込み）と、本体 hozoc の振る舞い（設定、診断、コマンド、言語サーバー）、本体のパッケージの責務と API（`packages.md`） |
+| `plugins/language/docs/` | 本体とプラグインの間の約束（IR、プラグインとのやり取り）、プラグインの要件と、プラグインを書く側が守る原則（`requirements.md`） |
+| `plugins/<名前>/docs/` | そのプラグインの文書。外へ出すパッケージがあれば、その責務と API（`packages.md`） |
 | `editors/vscode/docs/` | VS Code 拡張の文書 |
 | `ide/docs/` | まだ作っていない IDE の設計と、その確かめの記録。道具の境目 |
 | `docs/`（ここ） | どれか一つの持ち物でないもの: この入口、価値と要件、リポジトリの構成、テスト、未決の点。言語とサンプルの、確かめの記録 |
@@ -30,6 +30,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 文書 | 決めること | 写す場所 |
 |---|---|---|
 | [`requirements.md`](requirements.md) | 価値と、そこから導く要件、作るもの、段階、自己展開、品質の要件、検査の規則の ID | — |
+| [`plugins/language/docs/requirements.md`](../plugins/language/docs/requirements.md) | プラグインの要件（役割の分け、流れ、動かし方、宣言に書くこと）と、プラグインを書く側が守る原則（出力を推論しない、op の中身に立ち入らない） | プラグイン |
 | [`main/docs/grammar.md`](../main/docs/grammar.md) | 字句と構文（EBNF） | `main/internal/syntax` |
 | [`plugins/language/docs/ir.md`](../plugins/language/docs/ir.md) | IR の構造、正規化、JSON、その名前空間から見た IR | `plugins/language/go/ir`、`main/internal/sema` |
 | [`main/docs/resolve.md`](../main/docs/resolve.md) | 名前の解決 | `main/internal/sema` |
@@ -50,7 +51,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`main/docs/diagnostics.md`](../main/docs/diagnostics.md) | 診断の形、表示、終了コード | `main/internal/diag` |
 | [`main/docs/cli.md`](../main/docs/cli.md) | `hozoc` の振る舞いと `main/spec/cli.hozo` | `main/spec/cli.hozo`、`main/internal/app`、`main/cmd/hozoc` |
 | [`main/docs/lsp.md`](../main/docs/lsp.md) | 言語サーバーの、まだ作っていない機能。話す範囲と、各機能の中身の持ち主は `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` | `main/internal/lsp` |
-| [`packages.md`](packages.md) | ディレクトリ、Go のモジュール、依存の向き、生成するもの。パッケージごとの責務と API は、持ち主の `docs/packages.md`（`packages.md`「パッケージ」の表） | 全体 |
+| [`packages.md`](packages.md) | ディレクトリ、Go のモジュール、依存の向き、生成するもの。パッケージごとの責務と API の文書（持ち主ごとに一つ）の一覧は、`packages.md`「パッケージ」の表 | 全体 |
 | [`testing.md`](testing.md) | テストの置き場と書き方、CI | `tests/`、`.github/workflows` |
 | [`editors/vscode/docs/editors.md`](../editors/vscode/docs/editors.md) | VS Code 拡張と TextMate の文法 | `editors/vscode` |
 | [`ide/docs/tools.md`](../ide/docs/tools.md) | 誰が、何のために、どの道具（IDE、MCP サーバー、言語サーバー、VS Code 拡張、CLI）で、何をするか。道具の境目と、共有する操作、作る順（前提のほかは、案） | — |
@@ -106,8 +107,8 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 強度（op、効果、read の一つずつに出す、中身の強度と、設計を守る強度）、穴 | `ide/docs/ide-screens.md`「ハーネスのプレビュー」 |
 | テストの規約、書かなければならないテスト（設計から決まるテスト。必要なテストケースが、用意されていて、通っていることを、Hozo が担保する。確かめる所は、三つに分かれる: 「担保すること」） | `ide/docs/ide-chain.md`「テストの規約」 |
 | 要求（システムが、守らなければならないこと。約束と、同じもの。DESIGN_D12 より前の文書は、「約束」と書いている） | `ide/docs/ide-chain.md`「要求の文書」「要求トレーサビリティマトリクス」 |
-| 出力を推論しない（プラグインの原則: op のデコレータは包むだけで、出すコードは型に依らない。op 以外は、宣言の全体から作る） | `requirements.md`「出力を推論しない」 |
-| op の中身に立ち入らない（基底の原則: op の中身に何が要るかを判定せず、言語の作法で関数に付くものを、どの関数にも同じ形で与える） | `requirements.md`「op の中身に立ち入らない」 |
+| 出力を推論しない（プラグインの原則: op のデコレータは包むだけで、出すコードは型に依らない。op 以外は、宣言の全体から作る） | `plugins/language/docs/requirements.md`「出力を推論しない」 |
+| op の中身に立ち入らない（基底の原則: op の中身に何が要るかを判定せず、言語の作法で関数に付くものを、どの関数にも同じ形で与える） | `plugins/language/docs/requirements.md`「op の中身に立ち入らない」 |
 | 表の状態、表の model | `plugins/db/docs/plugin-db.md`「対象」「表」（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
 | しまい方 | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
 | 項目の形、全体の形（要求のどこから読むか） | `plugins/http/docs/plugin-http.md`「対象」（語彙は `plugins/http/spec/http.hozo`） |

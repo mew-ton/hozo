@@ -202,6 +202,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 |---|---|
 | `main/hozotest`（外へ出す）と、`main/internal/` の下 | `main/docs/packages.md` |
 | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk`（外へ出す） | `plugins/language/docs/packages.md` |
+| `plugins/language/go/languagevocab`（外へ出す） | まだ、ない（上の「ディレクトリ」の一行だけ） |
 | `plugins/go/golang`、`plugins/go/runtime`（外へ出す） | `plugins/go/docs/packages.md` |
 | `plugins/http/httpvocab`（外へ出す） | `plugins/http/docs/packages.md` |
 | `plugins/valid/validvocab`（外へ出す） | `plugins/valid/docs/packages.md` |

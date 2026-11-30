@@ -6,7 +6,7 @@
 
 `hozoc build --no-emit` と `hozoc lsp` が IR（`plugins/language/docs/ir.md`）の上で行う計算と、規則ごとの検査の手続きを決める。規則の ID と条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース（「診断」）。名前の解決（`RES-*`）と型（`TYPE-*`、`LIT-1`）の手続きは、それぞれ `main/docs/resolve.md`、`main/docs/types.md`。
 
-検査は IR が作れた後に行う。IR を作る途中（解析、解決、正規化）の誤りがあるファイルでも、作れた部分には検査を行う（`docs/requirements.md`「言語サーバー」）。一つの検査で見つかる誤りはすべて報告する。
+検査は IR が作れた後に行う。IR を作る途中（解析、解決、正規化）の誤りがあるファイルでも、作れた部分には検査を行う（`main/docs/lsp.md`「機能と、本体への前提条件」）。一つの検査で見つかる誤りはすべて報告する。
 
 ## 状態の形
 
@@ -72,7 +72,7 @@
 
 - **宣言の `reads` と `effects` は、その関数が、直に触れる先を言う。** `read fn` は、`reads` の状態を、ちょうど一つ読む。`effect fn` は、`effects` の宛先を、ちょうど一つ変える（`main/docs/grammar.md`「関数の宣言」）。op の節の `reads` と `effects` は、同じ関係を、本体が呼ぶものの合わせたものとして言う（「節に書く要素」）。
 - `read` と `effect` の宣言は本体を持たない。中身は、デコレータを読むトランスパイラが出すか（`@db.find` など）、人が書く。どちらになるかは、言語は決めない。
-- 宣言の引数と、`read` の結果の型は、書かれたままの約束で、検査器は宛先の状態の型と照らさない（`read fn count(): int reads orders;` も書ける）。照らすのは、デコレータを読むトランスパイラ（`docs/requirements.md`「出力を推論しない」）。
+- 宣言の引数と、`read` の結果の型は、書かれたままの約束で、検査器は宛先の状態の型と照らさない（`read fn count(): int reads orders;` も書ける）。照らすのは、デコレータを読むトランスパイラ（`plugins/language/docs/requirements.md`「出力を推論しない」）。
 - **効果は、仕様の例外を投げられる。`read` は、投げない**（決定 MAIN_D114）。効果の宣言の `throws`（`effect fn createUser(user: User): throws EmailTaken effects users.post;`）は、その効果が投げうる例外の並び（`Effect.throws`）。投げたとき、その効果は、起きていない: 状態は、変わっていない。同じ例外を二度書けば REL-1。いつ投げるかは、中身（トランスパイラが出すか、人が書く）が決め、言語は決めない。
 - `read` と効果を使えるのは、宣言した名前空間（状態の持ち主）の配線だけ。別の名前空間は、その名前空間の op を通す（「配線からの呼び出し」の NS-6）。`export` は op にだけ付けられる（「op の宣言と本体」の「export」）。
 - どの配線も呼んでいない `read` と効果は診断しない。
@@ -195,7 +195,7 @@
   | 効果の遷移の宛先（`effect fn …: effects C as A -> B`） | RES-4 |
   | 行の遷移のケース（`as C.K`） | STATE-7（対象の型が、状態の要素の型でない。「行の遷移」の「結びつき」） |
 
-- **何を出すかは、プラグインが決める。** 検査器も、基底も、対象のない分類から、何も導かない（`docs/requirements.md`「出力を推論しない」。Go の基底は、何も出さない: `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「分類」）。
+- **何を出すかは、プラグインが決める。** 検査器も、基底も、対象のない分類から、何も導かない（`plugins/language/docs/requirements.md`「出力を推論しない」。Go の基底は、何も出さない: `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「分類」）。
 
 この節の細部は、決定 MAIN_D206 が決めた。
 

@@ -4,7 +4,7 @@
 
 この文書の細部は、決定 MAIN_D256、VSCODE_D3 が決めた。
 
-VS Code 拡張（`editors/vscode/`）の中身と、TextMate の文法。要件の持ち主は `docs/requirements.md`「シンタックスハイライト」「言語サーバー」。
+VS Code 拡張（`editors/vscode/`）の中身と、TextMate の文法。色を付けるものと、その理由（「シンタックスハイライト」）。言語サーバーの機能の持ち主は `main/docs/lsp.md`「機能と、本体への前提条件」。
 
 ## VS Code 拡張
 
@@ -30,6 +30,14 @@ editors/vscode/
 - 言語の知識（キーワード、検査）は持たない。
 
 この節の細部は、決定 VSCODE_D1 が決めた。
+
+## シンタックスハイライト
+
+TextMate の文法（`editors/vscode/syntaxes/hozo.tmLanguage.json`）で色を付ける。VS Code のほかに GitHub の表示（linguist）など、言語サーバーがない場所でも使える形だから。言語サーバーの semantic tokens による色分けは、段階 4 の後に足してよいが、TextMate の文法を置き換えるものではない。
+
+色を分けるもの: 予約語と文脈キーワード（`main/docs/grammar.md`「予約語」）、デコレータ（`@` から名前まで。名前空間の修飾を含む）、型の位置の名前と値・実行の位置の名前（§3.3 の命名規則に沿う）、リテラル（`main/docs/grammar.md`「リテラル」）、コメントとドキュメンテーションコメント（中の `@param` / `@throws` / `@see` も分ける）。文脈キーワードは、その位置（`for` の後ろ、`any` の後ろ、`on 状態.` の後ろ、`effects` の節の要素の最後の `.` の後ろ）でだけ色を付ける。
+
+予約語と文脈キーワードの一覧は `main/docs/grammar.md`「予約語」が持ち主。字句解析器はそこから書き写し、TextMate の文法の予約語の部分は字句解析器の一覧から生成する（`docs/packages.md`「生成するもの」）。一覧の一致は `docs/testing.md`「予約語の一致」で確かめる。
 
 ## TextMate の文法
 
@@ -69,4 +77,4 @@ editors/vscode/
 
 ## ほかのエディタ
 
-Neovim / Zed などは各エディタの設定で `hozoc lsp` を起動する（`docs/requirements.md`「言語サーバー」）。linguist への登録は段階 4 の後に検討する。
+Neovim / Zed などは各エディタの設定で `hozoc lsp` を起動する（`main/docs/lsp.md`「機能と、本体への前提条件」）。linguist への登録は段階 4 の後に検討する。

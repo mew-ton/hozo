@@ -1043,7 +1043,7 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 
 #### op の中身に立ち入らない（決定 LANG_D25、GO_D22、GO_D23、REPO_D17）
 
-- **N126 メソッドの形が、一通りになった**。基底は、どの関数に `ctx` と `error` が要るかを判定しない（`docs/requirements.md`「op の中身に立ち入らない」）。`server` の七つの葉は、仕様の上では今も純粋だが、メソッドは `ctx` を取り、`error` を返す（`gen/server/inner/ops.go` の `Leaves`）。N8 の「メソッドの形で、保存先に触れないことが分かる」は、もう言えない。N9 の「純粋と判定された op が、時計と乱数を使う」は、形の上の食い違いではなくなった（判定が、形に出ない）。N12 と N60 の「宣言を一つ変えると、メソッドの形が変わる」は、起きない: デコレータ、`reads`、効果、`throws` を足し引きしても、人が書いた本体と、`Ops` を呼ぶコードは、そのまま通る。N13 の「純粋さの判定を使うのは、基底だけ」は、「誰も使わない」になった。
+- **N126 メソッドの形が、一通りになった**。基底は、どの関数に `ctx` と `error` が要るかを判定しない（`plugins/language/docs/requirements.md`「op の中身に立ち入らない」）。`server` の七つの葉は、仕様の上では今も純粋だが、メソッドは `ctx` を取り、`error` を返す（`gen/server/inner/ops.go` の `Leaves`）。N8 の「メソッドの形で、保存先に触れないことが分かる」は、もう言えない。N9 の「純粋と判定された op が、時計と乱数を使う」は、形の上の食い違いではなくなった（判定が、形に出ない）。N12 と N60 の「宣言を一つ変えると、メソッドの形が変わる」は、起きない: デコレータ、`reads`、効果、`throws` を足し引きしても、人が書いた本体と、`Ops` を呼ぶコードは、そのまま通る。N13 の「純粋さの判定を使うのは、基底だけ」は、「誰も使わない」になった。
 - **N127 `error` のない葉が、なくなった**（N60 の一つ目の続き）。`newSession` と `newOrder` は、トークンと識別子を作れなければ、その `error` を返す（`app/leaves.go` の `NewSession`、`NewOrder`）。仕様に `throws` を書かなくてよい: 仕様の例外でない `error` は、配線が、そのまま呼び出し元へ返し（`app/server_test.go` の `TestLeafErrorIsReturned`）、`go-http` は 500 `{"error":"internal"}` にする。main の `randomHex` の panic は、なくした。
 - **N128 決して失敗しない写しの後でも、配線は `err` を確かめる**（N10 が解いたことの、逆戻り）。`publicUser, err := o.ToPublicUser(ctx, user)` と、失敗の扱いの三行（`gen/server/inner/wiring.go` の `IssueSession`）。`toPublicUser` の本体は、いつも `nil` を返す。引き換えに得たのは、N126 と N127。
 - **N129 `ctx` を受け取って、使わない本体が七つある**（`app/leaves.go` の、引数 `_ context.Context`）。どれも待たないので、中断を見ない。見るかどうかは、本体を書く人が決める。

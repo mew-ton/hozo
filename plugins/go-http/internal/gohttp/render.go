@@ -15,7 +15,7 @@ import (
 // 描く。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/server/http.go。
 //
 // 経路ごと、フィールドごとに出す行は、デコレータの引数（と、フィールドの名前）だけから作る: ここでは、フィールドの型も、戻り値の型も、
-// 例外の引数（数も、名前も、型も）も、入力が Validate を持つかも、見ない（docs/requirements.md「出力を推論しない」）。見るのは、呼ぶ相手の、基底の
+// 例外の引数（数も、名前も、型も）も、入力が Validate を持つかも、見ない（plugins/language/docs/requirements.md「出力を推論しない」）。見るのは、呼ぶ相手の、基底の
 // メソッドの形（引数と戻り値を持つか）だけ（「出力」のハンドラの中の 4）。
 
 // runtimePath は、生成したコードが import する runtime パッケージ（*runtime.ValidationError、runtime.Exception。

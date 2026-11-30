@@ -5,7 +5,7 @@
 // plugins/go/golang で求める（基底と go-valid の出力は見ない。plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
 // 経路ごと、フィールドごとに出すコードは、デコレータの引数だけから作り、どの型でも同じ補助の呼び出しにする
-// （docs/requirements.md「出力を推論しない」）: 値で変わる振る舞いは、http.go の補助（helpers.go）が、実行時に決める。
+// （plugins/language/docs/requirements.md「出力を推論しない」）: 値で変わる振る舞いは、http.go の補助（helpers.go）が、実行時に決める。
 // 型を見るのは、書いたものの整合の検査（emit.go）だけで、食い違いは、診断（GOHTTP-*）で返す。http の語彙の使い方の検査（HTTP-*）は、
 // 語彙のプラグイン http が持ち、ここは、同じライブラリ plugins/http/httpvocab で、経路と入力の読み方を求める。どの型が `Validate` を
 // 持つか（GOHTTP-11）は、plugins/go-valid/govalid で求める。

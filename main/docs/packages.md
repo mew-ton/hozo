@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-本体 hozoc の Go のパッケージ（`main/hozotest` と `main/internal/` の下）が、何を持ち、何を外へ出すか。リポジトリのディレクトリ、モジュール、パッケージどうしの依存の向き、外へ出すパッケージの扱い（見本の SDK で、形は約束しない）の持ち主は `docs/packages.md`「ディレクトリ」「モジュール」「依存の向き」「パッケージ」。
+本体 hozoc の Go のパッケージ（`main/hozotest` と、`main/internal/` の下）の、責務と、主な API。ディレクトリ、モジュール、依存の向きの持ち主は `docs/packages.md` の、同じ名前の見出し。外へ出すパッケージの形を約束しないこと（決定 LANG_D76）は、同「パッケージ」。
 
 ## `main/hozotest`（外へ出す）
 
@@ -22,7 +22,7 @@ func Spec(t testing.TB, dir string, opts Options) *ir.Spec
 
 - 仕様が検査を通らなければ、テストを落とす（`View` が一つもないときも）。
 - プラグインを探すのは、プロジェクトの `plugin_dirs` と、`PluginDirs` だけ。ホームと、環境変数は、見ない（`docs/testing.md`「環境からの独立」）。
-- 形は、約束しない（上の、外へ出すパッケージの決まりと同じ）。
+- 形は、約束しない（`docs/packages.md`「パッケージ」の、外へ出すパッケージの決まりと同じ。決定 LANG_D76）。
 
 リポジトリのルートの `tests/`（本体と、全部のプラグインを通すテスト。`docs/testing.md`「テストの置き場」）のための、段取りの口も持つ（決定 REPO_D123）。どれも、読むだけか、置くだけ。`hozoc` を走らせる口は、置かない（そのテストは、実行ファイルで走らせる）。
 
@@ -87,7 +87,7 @@ var Contextual = []string{"field", "variant", "post", "put", "delete"}
 func Parse(fs *source.FileSet, f source.FileID) (*ast.File, []diag.Diagnostic)
 ```
 
-パーサーは再帰下降。誤りからの回復は、宣言の中なら次の `;` か `}` まで、ブロックの中なら次の `;` まで読み飛ばし、`SYNTAX` を一つ出して続ける。読めた宣言は `ast.File` に残す（`docs/requirements.md`「言語サーバー」の前提条件）。
+パーサーは再帰下降。誤りからの回復は、宣言の中なら次の `;` か `}` まで、ブロックの中なら次の `;` まで読み飛ばし、`SYNTAX` を一つ出して続ける。読めた宣言は `ast.File` に残す（`main/docs/lsp.md`「機能と、本体への前提条件」の前提条件）。
 
 ## `main/internal/sema`
 

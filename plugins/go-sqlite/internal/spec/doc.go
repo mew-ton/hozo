@@ -6,7 +6,7 @@
 // 相乗りし、基底の状態の単位（<状態>State）を満たす型と、db.transaction の継ぎ目の実装を出す。期待する出力の実物は、サンプル
 // tests/samples/shop-server/ の gen/store/db.go。
 //
-// 出すものは、付ける先で二つに分かれる（原則の持ち主は docs/requirements.md「出力を推論しない」）。
+// 出すものは、付ける先で二つに分かれる（原則の持ち主は plugins/language/docs/requirements.md「出力を推論しない」）。
 //
 // | 付ける先 | go-sqlite がすること |
 // |---|---|

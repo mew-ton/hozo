@@ -217,7 +217,7 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// uniform は、型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」、docs/requirements.md「出力を推論しない」）: 入力 uniforma と
+// uniform は、型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」、plugins/language/docs/requirements.md「出力を推論しない」）: 入力 uniforma と
 // uniformb は、同じ名前のフィールドと op に、同じデコレータを書き、型だけを変えてある（核の型と scalar、省略可能とそうでないもの、
 // 引数を持つ例外（一つと、二つ以上。省略可能な引数）と持たない例外、戻り値のある op と省略可能な戻り値の op、配列と record の結果）。
 // 二つの http.go は、フィールドごと・op ごと・例外ごとの行だけでなく、ファイルの全体が、同じテキストになる。違いが実行時に出ることは、

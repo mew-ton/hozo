@@ -1,5 +1,5 @@
 // Package lsp は hozoc lsp の中身（Language Server Protocol 3.17 のサーバー。振る舞いの持ち主は main/spec/lsp.hozo の hozo.lsp.server.Requirement）。
-// 提供する機能と本体への前提条件は docs/requirements.md「言語サーバー」にある。
+// 提供する機能と本体への前提条件は main/docs/lsp.md「機能と、本体への前提条件」にある。
 //
 // 入口は [Serve]。標準入出力（テストでは任意の io.Reader / io.Writer）の上で Content-Length 付きの
 // JSON-RPC 2.0（main/internal/lsp/jsonrpc）を話し、要求の型は main/internal/lsp/protocol にある。
