@@ -440,7 +440,7 @@ func httpMadeCases(t *testing.T) {
 	}
 }
 
-// blockedComposition は「置き場と名前」: N の出力の、テストの中の組み立てを、作れない（呼ぶ先の名前空間を、同じ基底の単位が、二つ
+// blockedComposition は「置き場と名前」と、Requirement.GOHTTP_REQ17: N の出力の、テストの中の組み立てを、作れない（呼ぶ先の名前空間を、同じ基底の単位が、二つ
 // 出力する）とき、ハンドラは出すが、テストのパッケージの http.go と、対応表は、出さず、warning を一つ返す。
 func blockedComposition(t *testing.T) {
 	root := newRoot(t)
@@ -461,10 +461,10 @@ func blockedComposition(t *testing.T) {
 		t.Errorf("files = %s, want gen/app/http.go だけ（口と、対応表は、出さない）", paths)
 	}
 	const want = "名前空間 app の、テストの中の組み立てを作れないので、インテグレーションテストの口（apptest/http.go）を出さない: 名前空間 other を出力する、基底 go の単位が、二つ以上ある"
-	if ir.Val(warnings[0].At) != "app" || warnings[0].Message != want {
-		t.Errorf("warning = %+v, want At が app、文面が %q", warnings[0], want)
+	if ir.Val(warnings[0].Code) != codeHTTPTestKit || ir.Val(warnings[0].At) != "app" || warnings[0].Message != want {
+		t.Errorf("warning = %+v, want コードが %s、At が app、文面が %q", warnings[0], codeHTTPTestKit, want)
 	}
-	// 応答でも、warning（コードは、hozoc が PLUGIN を付ける: plugins/go-http/docs/plugin-go-http.md「診断」）で、errors は、ない
+	// 応答でも、warning（コードは GOHTTP_REQ17: plugins/go-http/docs/plugin-go-http.md「診断」）で、errors は、ない
 	resp, err := Handler{}.Emit(request(app, TranspilerName))
 	if err != nil {
 		t.Fatal(err)

@@ -15,7 +15,7 @@
 ```toml
 name     = "go-http"            # プラグインの名前
 wasm     = "plugin.wasm"        # プラグインの本体（WASM）。マニフェストのディレクトリからの相対パス。語彙を配るだけのプラグインは、省く
-protocol = "0.30"               # このプラグインが話す plugins/language/docs/ir.md の version。0.x の間は、hozoc の版と、ぴったり同じ（「版の合わせ方」）
+protocol = "0.31"               # このプラグインが話す plugins/language/docs/ir.md の version。0.x の間は、hozoc の版と、ぴったり同じ（「版の合わせ方」）
 
 vocabulary = []                 # このプラグインが提供する語彙。マニフェストからの相対パス。省略時は []
 contracts  = []                 # 約束の名前空間: どの単位の対象にもならない名前空間。省略時は []
@@ -228,7 +228,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 **今は、0.x で、ぴったり合わせる**（決定 LANG_ADR77）: マニフェストの `protocol` が、hozoc の版と、同じでなければ MAN-2。要求の `protocol` が、プラグインの話す版と、同じでなければ、`code: "protocol"` の `error`。下の表の合わせ方（小さい版の大小）は、1.0（最初に、外へ出す版）から効く: 大きい版が 0 の間は、hozoc も SDK も、同じ版だけを、合う、とする。
 
-版は「大きい版.小さい版」（`0.30`）で、hozoc の版は `plugins/language/docs/ir.md`「版」が持つ。足すだけの変更は、小さい版を上げ、壊す変更は、大きい版を上げる（上げ方の持ち主は、同じ見出し。決定 LANG_ADR63）。
+版は「大きい版.小さい版」（`0.31`）で、hozoc の版は `plugins/language/docs/ir.md`「版」が持つ。足すだけの変更は、小さい版を上げ、壊す変更は、大きい版を上げる（上げ方の持ち主は、同じ見出し。決定 LANG_ADR63）。
 
 | 比べる所 | 合う | 合わなければ |
 |---|---|---|
@@ -253,7 +253,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 - 応答は JSON のオブジェクト。
 - **必須の項目**がある。`null` は「ない」と同じに扱う。`emit` の応答の `outputs`、その要素の `results`、その要素（トランスパイラ一つの答え）の `files` と `warnings`、`read` の応答の `errors` と `warnings`、`coverage` の応答の `recognized` と `files`（配列は、どれも、空でも `[]` で出す）。要素では、`files` の要素の `path` と `content`、`warnings` の要素の `message`、`errors` の要素の `code` と `message`、`coverage` の応答の `files` の要素の `path` と `lines`。
-- **省ける項目**は、なくても `null` でもよい。`emit` の、トランスパイラ一つの答えの `errors`、`warnings` / `errors` の要素の `at`（省けば位置なし）。`errors` の要素の `severity` は見ない（常に error）。
+- **省ける項目**は、なくても `null` でもよい。`emit` の、トランスパイラ一つの答えの `errors`、`warnings` / `errors` の要素の `at`（省けば位置なし）、`warnings` の要素の `code`（省けば、コードなし。空の文字列も、ないのと同じ: 「emit」）。`errors` の要素の `severity` は見ない（常に error）。
 - 書かれた項目の**型**が合う: 上の配列は配列、その要素はオブジェクト、`path` / `content` / `message` / `code` / `at` は文字列。`coverage` の応答の `recognized` は真偽値、`lines` は、行の範囲（`{ "start": 始まりの行, "end": 終わりの行 }`。どちらも 1 以上の整数で、始まり ≦ 終わり。決定 LANG_ADR81）の配列。
 - **知らない項目は無視する**。応答のどの階層でも、ここにない名前の項目があってよい（プラグインが新しい版の項目を書いていても、古い hozoc はそれを読まないだけ。版 0.3 までの `select` を書いたままの応答も、読まれないだけで通る）。項目の名前は大文字と小文字を区別する。
 
@@ -267,9 +267,9 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ```jsonc
 // 要求
-{ "protocol": "0.30", "direction": "read",
+{ "protocol": "0.31", "direction": "read",
   "spec": {                               // 仕様: emit の spec と同じ形（plugins/language/docs/ir.md「まとめた形」の Spec）
-    "version": "0.30",
+    "version": "0.31",
     "namespaces": { /* 名前空間の FQN → その名前空間を出力する単位ごとの設定。単位がなければ {} */ },
     "program": { /* plugins/language/docs/ir.md の Program */ } } }
 
@@ -280,7 +280,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 - **`spec` は、`emit` の要求の `spec` と、同じもの**（同じ実行の中で、同じ中身）。出力ごとの部分（`outputs`）は、ない: 語彙のプラグインは、単位に依らない決まりだけを、確かめる。
 - `errors` と `warnings` の要素は、`emit` の応答のものと、同じ形で、同じに扱う（「emit」: `at` の読み方、`errors` は error の診断で `CheckFailed`、同じ診断は、一度だけ）。`code` は、語彙のプラグインが決め、言語の名前を付けない（HTTP-*。`plugins/http/docs/plugin-http.md`「診断」）。
-- `warnings` は warning の診断（コード `PLUGIN`、メッセージの先頭にプラグインの名前）。
+- `warnings` の要素は、省ける `code` を持てる（「emit」の表）。省いた要素は、コードが `PLUGIN` の warning の診断になり、メッセージの先頭に、プラグインの名前が付く。今の語彙のプラグイン（http、db、valid）は、`code` を付けない。
 - ファイルは、返せない（`files` を書いても、読まれない）。
 - 応答は、同じ要求から同じバイト列でなければならない（「emit」と同じ）。
 
@@ -288,9 +288,9 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ```jsonc
 // 要求
-{ "protocol": "0.30", "direction": "emit",
+{ "protocol": "0.31", "direction": "emit",
   "spec": {                               // 仕様: 出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。一度だけ
-    "version": "0.30",
+    "version": "0.31",
     "namespaces": { /* 名前空間の FQN → その名前空間を出力する単位ごとの設定 */ },
     "program": { /* plugins/language/docs/ir.md の Program */ } },
   "outputs": [                            // このプラグインが受け持つ出力（「起動」）。単位の設定の順、名前空間の IR の順
@@ -302,7 +302,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 { "outputs": [                            // 要求の outputs と、同じ数、同じ順
     { "results": [                        // その出力の transpilers と、同じ数、同じ順。トランスパイラ一つの答え
         { "files": [ { "path": "gen/server/validate.go", "content": "..." } ],   // path はプロジェクトのルートからの相対パスで、その出力の config.dir（Dir(U, N)）の下
-          "warnings": [ { "at": "server.login", "message": "..." } ],            // at は FQN か、"file:line:col" の文字列
+          "warnings": [ { "code": "GOSQL_REQ22", "at": "server", "message": "..." } ],   // code は、省ける。at は FQN か、"file:line:col" の文字列
           "errors":   [ { "code": "GOHTTP_REQ13", "at": "server.login", "message": "..." } ] },   // 省略可。一つでもあれば書き出さない
         { "files": [], "warnings": [] } ] }
   ] }
@@ -315,7 +315,12 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - `path` は、その出力 (U, N) の出力先 Dir(U, N)（要求の、その出力の `view.config.dir`。`main/docs/config.md`「単位の対象」）の下のファイルでなければならない。そうでなければ PLG-1: 絶対パス、`..` でルートや Dir(U, N) の外へ出るパス、ルートの中の別のディレクトリ、別の出力の Dir、Dir(U, N) そのもの。比べるのは `./` や `..` を畳んだパス。出力先ごとの記録（`main/spec/cli.hozo` の `write`の `.hozoc-outputs.json`）と、出力先の持ち主を一つに決める規則（CFG-17）が、どの出力のファイルもその Dir の下にあることを前提にしているため。トランスパイラ一つの答えの中で同じ `path` が二度あれば PLG-2。どちらも `MalformedOutput` として終了する。同じ出力の二つのトランスパイラが同じ `path` を返せば CFG-5（`main/docs/config.md`「診断」）。
 - `content` は UTF-8 の文字列。バイナリは出せない。
 - `outputs`、`results`、`files`、`warnings` は空でも `[]` で出す。省けるのは `errors`（「応答の形」）。
-- `warnings` は warning の診断（コード `PLUGIN`、メッセージの先頭にトランスパイラの名前）。**検査だけの実行でも、出る**（前は、書き出す実行でだけ出た）。
+- `warnings` は warning の診断。**検査だけの実行でも、出る**（前は、書き出す実行でだけ出た）。仕様は断らず、書き出しも止めない。コードとメッセージは、要素の `code` で決まる（決定 LANG_ADR110）:
+
+  | 要素の `code` | 診断のコード | メッセージ | 表示の例 |
+  |---|---|---|---|
+  | ある（空でない文字列） | その `code`。プラグインが決める（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」） | 要素の `message` そのまま（`errors` と同じく、名前を付けない） | `warning[GOSQL_REQ22]: 名前空間 app に …` |
+  | ない（省いた、`null`、空の文字列） | `PLUGIN` | 先頭に、トランスパイラの名前と `: ` を付ける | `warning[PLUGIN]: go-x: …` |
 - `errors` は、トランスパイラがその入力を変換できない理由（語彙の使い方の誤り、オプションの誤り、その言語で形にできない宣言。`plugins/go/docs/plugin-go.md`「診断」の GO_REQ*、`plugins/go-cli/docs/plugin-go-cli.md`「診断」の GOCLI_REQ* など）。`code` はプラグインが決める。error の診断として報告し、`CheckFailed` になる（`main/docs/diagnostics.md`「終了コード」）。メッセージには、名前を付けない（`code` が、プラグインの規則を示す）。どれかのトランスパイラが `errors` を返せば、検査は通らず、何も書き出さない（`main/spec/cli.hozo` の `check` の手順の 4 と 5）。
 - `at` は FQN（その宣言の位置に付ける）か `"file:line:col"`。どちらでもなければ（省いたときも）位置なしで報告する。
 - **同じ診断は、一度だけ報告する。** 同じ名前空間を、二つの単位が出力していれば、同じトランスパイラが、出力ごとに、同じ診断を返しうる。重さ、`code`、位置、メッセージが、すべて同じ診断は、hozoc が、最初の一つだけを残す。
@@ -325,7 +330,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ```jsonc
 // 要求
-{ "protocol": "0.30", "direction": "coverage",
+{ "protocol": "0.31", "direction": "coverage",
   "coverage": { "path": "/home/me/shop/cover.out", "content": "mode: set\n..." },   // hozoc tests に渡された、カバレッジのファイル
   "files": [ "gen/server/servertest/http.go", "gen/server/servertest/leaves.go" ],  // 実行された行を知りたいファイル
   "outputs": [ { "index": 5, "base": "go", "dir": "gen/server", "options": { "go": { "module": "example.com/shop-server" } }, /* … */ } ] } // files を出した出力の設定
@@ -349,7 +354,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 ### import
 
 ```jsonc
-{ "protocol": "0.30", "direction": "import", "format": "openapi", "files": [ { "path": "openapi.yaml", "content": "..." } ] }
+{ "protocol": "0.31", "direction": "import", "format": "openapi", "files": [ { "path": "openapi.yaml", "content": "..." } ] }
 
 { "ir": { /* plugins/language/docs/ir.md の Program */ }, "warnings": [ /* 同上 */ ] }
 ```

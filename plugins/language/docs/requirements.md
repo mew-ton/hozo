@@ -68,7 +68,7 @@
 
 ### 版
 
-決定 LANG_ADR63。今の版は、0.30 で、hozoc とプラグインは、版を、ぴったり合わせる。1.0 は、最初に、外へ出す版が名乗り（同 LANG_ADR77）、そこから先は、足すだけの変更で、古いプラグインが、止まらない: 版の上げ方の持ち主は `plugins/language/docs/ir.md`「版」、合わせ方と、知らない項目の扱いの持ち主は `plugins/language/docs/plugin-protocol.md`「版の合わせ方」。
+決定 LANG_ADR63。今の版は、0.31 で、hozoc とプラグインは、版を、ぴったり合わせる。1.0 は、最初に、外へ出す版が名乗り（同 LANG_ADR77）、そこから先は、足すだけの変更で、古いプラグインが、止まらない: 版の上げ方の持ち主は `plugins/language/docs/ir.md`「版」、合わせ方と、知らない項目の扱いの持ち主は `plugins/language/docs/plugin-protocol.md`「版の合わせ方」。
 
 ### 決めていないこと
 
@@ -176,5 +176,5 @@ exception UncheckableArm;
 - デコレータ `error` と、重さ `error.Severity` の宣言の持ち主は `plugins/language/spec/error.hozo`、`prd.ref` と `prd.retired` は `plugins/design/spec/prd.hozo`。
 - **テスト**: プラグインの統合テストが、自分の仕様を読み（`main/hozotest` の `Spec` と `ErrorCodes`）、返すエラーコードが、仕様の例外のコードと、ちょうど同じであることを確かめる。断る要求も、要求なので、要求ごとのテストの口（go-design が作る）を持つ: 口を埋めなければ、コンパイルできない。
 - **まだ、この形になっていないもの**: 語彙のプラグイン（http、db、valid）と、本体の規則は、診断の一覧（`main/spec/diagnostics/`）に、前の形の ID（`HTTP-3`、`RES-1`）で残っている（`docs/open.md`「語彙とプラグイン」）。移したのは、トランスパイラの六つ: go、go-valid、go-sqlite、go-http、go-cli、go-design。
-- **warning は、コードを運ばない**: プラグインが返す応答の warning は、位置と文言だけ（`plugins/language/spec/plugin.hozo` の `Warning`）で、表示は `warning[PLUGIN]`。重さが warning の例外を書いても、要求のコードは、表示に出ない（`docs/open.md`「語彙とプラグイン」）。
+- **warning も、コードを運ぶ**（決定 LANG_ADR110）: 重さが warning の例外に当たったら、プラグインは、応答の warning に、`@error` が指す要求のケースの名前を、`code` として付けて返す（`plugins/language/spec/plugin.hozo` の `Warning`）。表示は `warning[GOSQL_REQ22]: …`。この形のプラグイン（上の六つ）は、コードのない warning を返さない。`code` のない warning の表示は `warning[PLUGIN]`（`plugins/language/docs/plugin-protocol.md`「emit」）で、返すのは、まだ、この形になっていない、語彙のプラグインと、外のプラグイン。
 

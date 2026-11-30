@@ -9,7 +9,7 @@
 - 生成する CLI の骨組みの形と振る舞い: `plugins/go-cli/spec/go-cli.hozo` の要求 `hozo.gocli.Requirement`（`Requirement.GOCLI_REQ1`〜`GOCLI_REQ5`）。
 - 語彙 `cli` の宣言と意味: `plugins/go-cli/cli.hozo`。
 - マニフェスト: `plugins/go-cli/hozo-plugin.toml`。
-- 仕様を断る決まり（エラーコードと、条件と、重さ）: `plugins/go-cli/spec/go-cli.hozo` の、断る要求（`Requirement.GOCLI_REQ6`〜`GOCLI_REQ19`）と、それを指す例外（「診断」）。
+- 仕様を断る決まり（エラーコードと、条件と、重さ）: `plugins/go-cli/spec/go-cli.hozo` の、断る要求（`Requirement.GOCLI_REQ6`〜`GOCLI_REQ19`）、warning で知らせる要求（`GOCLI_REQ20`）と、それを指す例外（「診断」）。
 
 ## 対象
 
@@ -38,11 +38,11 @@
 
 ## 診断
 
-`emit` の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（`plugins/language/docs/plugin-protocol.md`「起動」「emit」）ので、どれも error の診断になる。
+`emit` の応答の `errors`（重さが warning のものは、`warnings`）で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（`plugins/language/docs/plugin-protocol.md`「起動」「emit」）。
 
-この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-cli/spec/go-cli.hozo` の、断る要求のケース（`Requirement.GOCLI_REQ6`〜`GOCLI_REQ19`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
+この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-cli/spec/go-cli.hozo` の、断る要求のケース（`Requirement.GOCLI_REQ6`〜`GOCLI_REQ19`）、warning で知らせる要求のケース（`GOCLI_REQ20`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
 
-warning（コードは `PLUGIN`）は一つ: `@cli.command` の op が一つもない（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ1`（出力））。仕様を断らないので、断る要求も、例外も、持たない。
+warning は一つ: GOCLI_REQ20（`@cli.command` の op が一つもない）。応答の `warnings` で、コードを付けて返す（表示は `warning[GOCLI_REQ20]: …`。`plugins/language/docs/plugin-protocol.md`「emit」）。
 
 - 入力の model の診断（GOCLI_REQ7〜GOCLI_REQ9、GOCLI_REQ10 のフラグの名前、GOCLI_REQ15〜GOCLI_REQ19）は、同じ model を二つのサブコマンドが使っていても、一度だけ返す。
 - 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。上の診断は、そのときも返す。
@@ -68,6 +68,7 @@ warning（コードは `PLUGIN`）は一つ: `@cli.command` の op が一つも�
 | CLI-12 | `GOCLI_REQ17` |
 | CLI-13 | `GOCLI_REQ18` |
 | CLI-14 | `GOCLI_REQ19` |
+| （ID なし。`@cli.command` の op が一つもないことの warning） | `GOCLI_REQ20` |
 
 要求の分類 `hozo.gocli.Requirement` の、形と振る舞いのケースの名前も、前は、中身を言う名前だった:
 

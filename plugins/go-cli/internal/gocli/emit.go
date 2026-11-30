@@ -15,7 +15,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// 診断のコード（plugins/go-cli/spec/go-cli.hozo の、断る要求 Requirement.GOCLI_REQ6〜GOCLI_REQ19 の名前）。
+// 診断のコード（plugins/go-cli/spec/go-cli.hozo の、断る要求 Requirement.GOCLI_REQ6〜GOCLI_REQ19 と、warning で知らせる要求 GOCLI_REQ20 の名前）。
+// warning のコードは、応答の warnings の要素の code で返す。
 const (
 	codeCLIParams      = "GOCLI_REQ6"  // @cli.command の op の引数が、0 個でも model 一つでもない
 	codeCLISource      = "GOCLI_REQ7"  // 入力の model のフィールドに値の出どころ（@cli.arg、@cli.flag、@cli.env）がない、または @cli.arg と @cli.flag の両方がある
@@ -31,6 +32,7 @@ const (
 	codeCLIBoth        = "GOCLI_REQ17" // 一つのフィールドに、@cli.required と @cli.default の両方がある
 	codeCLIDefaultType = "GOCLI_REQ18" // @cli.default のリテラルが、フィールドの型に渡せない
 	codeCLIDefault     = "GOCLI_REQ19" // @cli.default の値が、フィールドの制約（@valid.*）に合わない
+	codeCLINoCommands  = "GOCLI_REQ20" // warning: N の単位の対象に、@cli.command の付いた op が一つもない
 )
 
 // このトランスパイラが出すただ一つのファイルの置き場（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）: Dir(U, N) の下のディレクトリ DirName
@@ -93,7 +95,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 		return &Output{Errors: g.errs}, nil
 	}
 	if len(targets) == 0 {
-		return &Output{Warnings: []plugin.Warning{{At: ir.Opt(view.Viewer),
+		return &Output{Warnings: []plugin.Warning{{Code: ir.Opt(codeCLINoCommands), At: ir.Opt(view.Viewer),
 			Message: fmt.Sprintf("名前空間 %s の単位の対象に @%s の付いた op がないので、%s を出さない", view.Viewer, cliCommand, OutputPath)}}}, nil
 	}
 	// 置き場。基底のオプション module がなければ、基底が GO_REQ22 を返すので、ここでは何も返さない

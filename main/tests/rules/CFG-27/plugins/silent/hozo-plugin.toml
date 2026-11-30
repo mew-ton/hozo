@@ -1,4 +1,4 @@
 # テストの fixture: 語彙を配らないプラグイン（vocabulary を持たない）。起動しない
 name     = "silent"
 wasm     = "plugin.wasm"
-protocol = "0.30"
+protocol = "0.31"

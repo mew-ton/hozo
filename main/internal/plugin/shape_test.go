@@ -58,6 +58,7 @@ func TestEmitShape(t *testing.T) {
 		// 省ける項目は、なくても null でもよい
 		`{"files":[],"warnings":[],"errors":null,"select":null}`,
 		`{"files":[],"warnings":[{"message":"at は省ける"}],"errors":[{"code":"X-1","message":"m"}]}`,
+		`{"files":[],"warnings":[{"code":"X_REQ1","at":"a.f","message":"code は省ける"},{"code":null,"message":"m"},{"code":"","message":"m"}]}`,
 		`{"files":[],"warnings":[],"select":{}}`,
 		`{"files":[],"warnings":[],"select":{"roots":["a.f"]}}`,
 		`{"files":[],"warnings":[],"select":{"roots":null,"wraps":null}}`,
@@ -96,6 +97,7 @@ func TestEmitShape(t *testing.T) {
 		`{"files":[],"warnings":["careful"]}`:                    "warnings[0] がオブジェクトでない",
 		`{"files":[],"warnings":[{"at":"a.f"}]}`:                 "warnings[0] に message がない",
 		`{"files":[],"warnings":[{"at":3,"message":"m"}]}`:       "warnings[0] の at が文字列でない",
+		`{"files":[],"warnings":[{"code":7,"message":"m"}]}`:     "warnings[0] の code が文字列でない",
 		`{"files":[],"warnings":[],"errors":{}}`:                 "errors が配列でない",
 		`{"files":[],"warnings":[],"errors":[{"message":"m"}]}`:  "errors[0] に code がない",
 		`{"files":[],"warnings":[],"errors":[{"code":"X-1"}]}`:   "errors[0] に message がない",
@@ -209,6 +211,7 @@ func TestReadShape(t *testing.T) {
 		`{"errors":[{"code":"X"}],"warnings":[]}`:                      "errors[0] に message がない",
 		`{"errors":[{"code":"X","message":"m","at":1}],"warnings":[]}`: "errors[0] の at が文字列でない",
 		`{"errors":[],"warnings":[{"at":"a.f"}]}`:                      "warnings[0] に message がない",
+		`{"errors":[],"warnings":[{"code":["X"],"message":"m"}]}`:      "warnings[0] の code が文字列でない",
 	}
 	for in, want := range ng {
 		err := checkShape([]byte(in), &protocol.ReadResponse{})

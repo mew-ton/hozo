@@ -60,3 +60,19 @@ func (TestDirOverlap) Error() string         { return "hozo.godesign.TestDirOver
 func (TestDirOverlap) HozoException() string { return "hozo.godesign.TestDirOverlap" }
 
 var _ runtime.Exception = TestDirOverlap{}
+
+// NothingToTest: 位置は、名前空間 N
+type NothingToTest struct{}
+
+func (NothingToTest) Error() string         { return "hozo.godesign.NothingToTest" }
+func (NothingToTest) HozoException() string { return "hozo.godesign.NothingToTest" }
+
+var _ runtime.Exception = NothingToTest{}
+
+// UnreferencedRequirement: メッセージに、その要求を示す。位置は、その要求の分類
+type UnreferencedRequirement struct{}
+
+func (UnreferencedRequirement) Error() string         { return "hozo.godesign.UnreferencedRequirement" }
+func (UnreferencedRequirement) HozoException() string { return "hozo.godesign.UnreferencedRequirement" }
+
+var _ runtime.Exception = UnreferencedRequirement{}

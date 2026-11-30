@@ -76,8 +76,11 @@ namespace language.plugin {
   /** 生成したファイル、取り込むファイル、カバレッジのファイル */
   model File { path: string; content: string; }
 
-  /** warning。at は、FQN か "file:line:col"。省けば、位置なし */
-  model Warning { at: string?; message: string; }
+  /**
+   * warning。code は、プラグインが決めるコード（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前）。
+   * 省けば、hozoc が表示するコードは PLUGIN。at は、FQN か "file:line:col"。省けば、位置なし
+   */
+  model Warning { code: string?; at: string?; message: string; }
 
   /** error。code は、プラグインが決める規則の ID */
   model Diagnostic { code: string; at: string?; message: string; }

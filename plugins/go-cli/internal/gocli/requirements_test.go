@@ -65,6 +65,10 @@ func (requirements) GOCLI_REQ17(t *testing.T) { rejects(t, "cli12", codeCLIBoth)
 func (requirements) GOCLI_REQ18(t *testing.T) { rejects(t, "cli13", codeCLIDefaultType) }
 func (requirements) GOCLI_REQ19(t *testing.T) { rejects(t, "cli14", codeCLIDefault) }
 
+// ---- 断らずに、warning で知らせる要求
+
+func (requirements) GOCLI_REQ20(t *testing.T) { outputNoCommands(t) }
+
 // behaviorTests は、要求が走らせる、入力ごとの behavior_test.go のテスト。TestEveryBehaviorIsRequired が、入力の
 // behavior_test.go のテストと、ちょうど同じであることを確かめる。
 var behaviorTests = map[string][]string{

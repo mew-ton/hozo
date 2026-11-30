@@ -7,7 +7,7 @@
 //
 // 出すコードは、宣言だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）: フローの op の引数と戻り値の型、名前、説明。
 // 要求のケースの名前と説明、`@prd.ref` の引数。フローの配線を見るのは、書いたものの整合の検査（emit.go の GODESIGN_REQ8）だけで、
-// 食い違いは、診断（GODESIGN_REQ6〜GODESIGN_REQ12）で返す。
+// 食い違いは、診断（GODESIGN_REQ6〜GODESIGN_REQ12）で、知らせるだけのことは、warning（GODESIGN_REQ13、GODESIGN_REQ14）で返す。
 package godesign
 
 import (

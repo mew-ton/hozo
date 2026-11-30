@@ -386,15 +386,15 @@ func handlerLines(t *testing.T) {
 	}
 }
 
-// noRoutes は「対象」: 経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
+// noRoutes は「対象」と、Requirement.GOHTTP_REQ16: 経路の op が一つもなければ、ファイルを出さず warning（コードは GOHTTP_REQ16）を一つ返す。
 func noRoutes(t *testing.T) {
 	root := newRoot(t)
 	files, diags, warnings := emitViews(t, root, loadViews(t, "noroutes"))
 	if len(files) != 0 || len(diags) != 0 || len(warnings) != 1 {
 		t.Fatalf("files=%v 診断=%+v warnings=%+v, want warning が一つだけ", sortedPaths(files), diags, warnings)
 	}
-	if ir.Val(warnings[0].At) != "app" || !strings.Contains(warnings[0].Message, "@http.get") {
-		t.Errorf("warning = %+v", warnings[0])
+	if ir.Val(warnings[0].Code) != codeHTTPNoRoutes || ir.Val(warnings[0].At) != "app" || !strings.Contains(warnings[0].Message, "@http.get") {
+		t.Errorf("warning = %+v, want コードが %s、At が app", warnings[0], codeHTTPNoRoutes)
 	}
 	resp, err := Handler{}.Emit(request(loadViews(t, "noroutes")[0], TranspilerName))
 	if err != nil {
@@ -438,9 +438,17 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"gohttp21", codeHTTPTestDir},  // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
 }
 
-// TestErrorCodes は、go-http が返すエラーコードが、仕様（plugins/go-http/spec/go-http.hozo）の、デコレータ error の付いた例外が指す
-// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
-// 返さず、仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。go-http の例外は、どれも、失敗にする重さ。
+// warningFixtures は、warning を返す入力（testdata/<名前>/）と、そのコード。viewer が空でなければ、その名前空間の View だけを出力する。
+var warningFixtures = []struct{ name, viewer, code string }{
+	{"noroutes", "", codeHTTPNoRoutes},  // 経路の op が一つもない
+	{"blocked", "app", codeHTTPTestKit}, // N の出力の、テストの中の組み立てを、作れない
+}
+
+// TestErrorCodes は、go-http が返すエラーコードと重さが、仕様（plugins/go-http/spec/go-http.hozo）の、デコレータ error の付いた例外が
+// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
+// コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。重さが error の例外のコードは、
+// 入力が、応答の errors で返し（断る要求のテストの rejects が確かめる）、warning の例外のコードは、入力が、応答の warnings の
+// 要素の code で返す（errors は、空）。
 // go-http では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 // 前の ID のうち、語彙のプラグイン http に移したもの（HTTP-*）の入力は、plugins/http/httpvocab にある。
 func TestErrorCodes(t *testing.T) {
@@ -448,29 +456,56 @@ func TestErrorCodes(t *testing.T) {
 		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
 		Vocabularies: []string{"design", "language", "http"},
 	})
-	want := map[string]string{}
-	for _, c := range hozotest.ErrorCodes(spec, "hozo.gohttp") {
-		if c.Warning {
-			t.Errorf("例外 %s の重さが warning（go-http が、エラーコードを付けて返すのは、失敗にする診断だけ）", c.Exception)
-		}
-		if other, dup := want[c.Code]; dup {
-			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other, c.Exception)
-		}
-		want[c.Code] = c.Exception
+	type want struct {
+		exception string
+		warning   bool
 	}
-	if len(want) == 0 {
+	wants := map[string]want{}
+	for _, c := range hozotest.ErrorCodes(spec, "hozo.gohttp") {
+		if other, dup := wants[c.Code]; dup {
+			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other.exception, c.Exception)
+		}
+		wants[c.Code] = want{c.Exception, c.Warning}
+	}
+	if len(wants) == 0 {
 		t.Fatal("仕様に、デコレータ error の付いた例外がない")
 	}
 	got := map[string]bool{}
 	for _, fx := range diagnosticFixtures {
 		got[fx.code] = true
-		if _, ok := want[fx.code]; !ok {
+		if w, ok := wants[fx.code]; !ok {
 			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
+		} else if w.warning {
+			t.Errorf("入力 %s のコード %s の例外 %s の重さは warning（入力は、error を返す）", fx.name, fx.code, w.exception)
 		}
 	}
-	for code, exception := range want {
+	for _, fx := range warningFixtures {
+		got[fx.code] = true
+		if w, ok := wants[fx.code]; !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
+		} else if !w.warning {
+			t.Errorf("入力 %s のコード %s の例外 %s の重さは error（入力は、warning を返す）", fx.name, fx.code, w.exception)
+		}
+		// warning として返していること: errors は空で、応答の warnings の、どの要素も、そのコードを持つ
+		var views []*ir.View
+		for _, v := range loadViews(t, fx.name) {
+			if fx.viewer == "" || v.Viewer == fx.viewer {
+				views = append(views, v)
+			}
+		}
+		_, diags, warnings := emitViews(t, newRoot(t), views)
+		if len(diags) != 0 || len(warnings) == 0 {
+			t.Errorf("入力 %s: 診断=%+v warnings=%+v, want warning が一つ以上で、errors は空", fx.name, diags, warnings)
+		}
+		for _, warning := range warnings {
+			if code := ir.Val(warning.Code); code != fx.code {
+				t.Errorf("入力 %s の warning のコード = %q, want %s（%s）", fx.name, code, fx.code, warning.Message)
+			}
+		}
+	}
+	for code, w := range wants {
 		if !got[code] {
-			t.Errorf("例外 %s（%s）の入力がない", exception, code)
+			t.Errorf("例外 %s（%s）の入力がない", w.exception, code)
 		}
 	}
 }

@@ -13,8 +13,8 @@ type Requirements interface {
 	//     付いたもの。宣言順。
 	//   - 要求は、オプション requirements に並べた分類のケース（Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。分類は、どの名前空間のものでもよい（単位を
 	//     置かない名前空間のものも）。N のものである必要はない。
-	//   - フローも、要求もない単位（prd.business.flow の op がなく、requirements が空）は、ファイルを出さず、warning を一つ返す（エラーコードを
-	//     持たない知らせ。位置は、N）。
+	//   - フローも、要求もない単位（prd.business.flow の op がなく、requirements が空）は、ファイルを出さない（Requirement.GODESIGN_REQ13
+	//     が、warning で知らせる）。
 	//   - フローの op の形と、呼べる先と、置き場の決まりに反した仕様は、Requirement.GODESIGN_REQ6（フローは export を持つ）〜
 	//     Requirement.GODESIGN_REQ9（フローの名前空間は、操作の op を持たない）が断る。
 	//   - フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）。go-design を並べる単位が、その
@@ -116,9 +116,8 @@ type Requirements interface {
 	//     全体（View.program）から集める: 単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない。
 	//   - コメントの一行は、`// 指している設計: <宣言の FQN を「、」で>`。並びは、名前空間の FQN の辞書順、その中は、宣言順。同じ宣言は、
 	//     一度だけ。
-	//   - どこからも指されていない要求は、コメントの一行が `// 指している設計: なし` になり、warning を一つ返す（エラーコードを持たない知らせ。要求ごとに。位置は、その
-	//     分類）。辿る先のない要求は、穴（ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。error にしないのは、要求を先に書いて、設計を
-	//     後から足す順を、止めないため。入れ物の口は、指されていなくても、出す。
+	//   - どこからも指されていない要求は、コメントの一行が `// 指している設計: なし` になる（Requirement.GODESIGN_REQ14 が、warning で
+	//     知らせる）。入れ物の口は、指されていなくても、出す。
 	//   - prd.ref は、辿るための印で、テストの中身は、そこから作らない（ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。
 	//
 	// 決めた決定: GODESIGN_ADR5、GODESIGN_ADR6。
@@ -183,6 +182,22 @@ type Requirements interface {
 	// - 置き場が要るので、基底のオプション `module` がないとき（基底が GO_REQ22 を返す）も、確かめない。
 	// 指している設計: hozo.godesign.TestDirOverlap
 	GODESIGN_REQ12(t *testing.T)
+	// GODESIGN_REQ13 は、要求 hozo.godesign.Requirement.GODESIGN_REQ13: go-design を並べた単位の名前空間は、フローか、要求を持つ。
+	//
+	// フローも、要求もない単位（N の単位の対象の op に、prd.business.flow の付いたものがなく、オプション requirements が空。
+	// Requirement.GODESIGN_REQ1（対象））の仕様は、断らずに、warning を一つ返す（ファイルは、出さない）。error を返すときは、
+	// 出さない。基底のオプション module がないときも、返す。
+	// 指している設計: hozo.godesign.NothingToTest
+	GODESIGN_REQ13(t *testing.T)
+	// GODESIGN_REQ14 は、要求 hozo.godesign.Requirement.GODESIGN_REQ14: 要求は、どれかの設計から指される。
+	//
+	// オプション requirements に並べた分類のケース（要求）のうち、指している設計（Requirement.GODESIGN_REQ5（指している設計））が
+	// 一つもないものがある仕様は、断らずに、その要求ごとに、warning を一つ返す。辿る先のない要求は、穴
+	// （ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、
+	// 止めないため。入れ物の口は、指されていなくても、出す。error を返すときは、出さない。基底のオプション module が
+	// ないときも、返す。
+	// 指している設計: hozo.godesign.UnreferencedRequirement
+	GODESIGN_REQ14(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -222,5 +237,11 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.godesign.Requirement.GODESIGN_REQ12", func(t *testing.T) {
 		c.GODESIGN_REQ12(t)
+	})
+	t.Run("hozo.godesign.Requirement.GODESIGN_REQ13", func(t *testing.T) {
+		c.GODESIGN_REQ13(t)
+	})
+	t.Run("hozo.godesign.Requirement.GODESIGN_REQ14", func(t *testing.T) {
+		c.GODESIGN_REQ14(t)
 	})
 }

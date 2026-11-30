@@ -14,16 +14,19 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// エラーコード: 仕様（plugins/go-design/spec/go-design.hozo）の、断る要求のケースの名前。条件の持ち主は、その要求。返してよいコードが、仕様の
+// エラーコード: 仕様（plugins/go-design/spec/go-design.hozo）の、断る要求と、warning で知らせる要求のケースの名前。条件の持ち主は、その要求。
+// warning のコード（GODESIGN_REQ13、GODESIGN_REQ14）は、応答の warnings の要素の code で返す。返してよいコードが、仕様の
 // 例外（デコレータ error）の指す要求と、ちょうど同じであることは、golden_test.go の TestErrorCodes が確かめる。
 const (
-	codeFlowExport = "GODESIGN_REQ6"  // @prd.business.flow の付いた op に export がない
-	codeFlowShape  = "GODESIGN_REQ7"  // @prd.business.flow の付いた op が、本体を持たない（葉）、または never を返す
-	codeFlowCalls  = "GODESIGN_REQ8"  // フローの op の配線が、操作の op（@prd.usecase.of の付いた op）でないものを呼ぶ
-	codeFlowHome   = "GODESIGN_REQ9"  // フローを持つ名前空間に、@prd.usecase.of の付いた op がある
-	codeOption     = "GODESIGN_REQ10" // [emit.options.go-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
-	codeTestName   = "GODESIGN_REQ11" // テストのパッケージに足す名前が、当たる、または Go の公開の名前にならない
-	codeTestDir    = "GODESIGN_REQ12" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
+	codeFlowExport   = "GODESIGN_REQ6"  // @prd.business.flow の付いた op に export がない
+	codeFlowShape    = "GODESIGN_REQ7"  // @prd.business.flow の付いた op が、本体を持たない（葉）、または never を返す
+	codeFlowCalls    = "GODESIGN_REQ8"  // フローの op の配線が、操作の op（@prd.usecase.of の付いた op）でないものを呼ぶ
+	codeFlowHome     = "GODESIGN_REQ9"  // フローを持つ名前空間に、@prd.usecase.of の付いた op がある
+	codeOption       = "GODESIGN_REQ10" // [emit.options.go-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
+	codeTestName     = "GODESIGN_REQ11" // テストのパッケージに足す名前が、当たる、または Go の公開の名前にならない
+	codeTestDir      = "GODESIGN_REQ12" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
+	codeNothing      = "GODESIGN_REQ13" // warning: フローも、要求もない単位
+	codeUnreferenced = "GODESIGN_REQ14" // warning: どこからも指されていない要求
 )
 
 // FileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。
@@ -86,7 +89,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 		return &Output{Errors: g.errs}, nil
 	}
 	if len(flows) == 0 && len(classes) == 0 {
-		return &Output{Warnings: []plugin.Warning{{At: ir.Opt(view.Viewer),
+		return &Output{Warnings: []plugin.Warning{{Code: ir.Opt(codeNothing), At: ir.Opt(view.Viewer),
 			Message: fmt.Sprintf("名前空間 %s の単位の対象に @%s の付いた op がなく、[emit.options.%s] の requirements も空なので、%s を出さない",
 				view.Viewer, businessFlow, TranspilerName, FileName)}}}, nil
 	}
@@ -94,7 +97,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	for _, c := range classes {
 		for i := range c.cases {
 			if k := &c.cases[i]; len(k.designs) == 0 {
-				warnings = append(warnings, plugin.Warning{At: ir.Opt(c.decl.Name),
+				warnings = append(warnings, plugin.Warning{Code: ir.Opt(codeUnreferenced), At: ir.Opt(c.decl.Name),
 					Message: fmt.Sprintf("要求 %s は、どこからも指されていない（@%s で指す設計がない）", k.label, prdRef)})
 			}
 		}

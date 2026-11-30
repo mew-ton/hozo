@@ -57,3 +57,7 @@ func (requirements) GODESIGN_REQ12(t *testing.T) {
 	rejects(t, "godesign7", codeTestDir)
 	t.Run("skipped", testDirSkipped)
 }
+
+// 断らずに、warning で知らせる要求
+func (requirements) GODESIGN_REQ13(t *testing.T) { warnNothing(t) }
+func (requirements) GODESIGN_REQ14(t *testing.T) { warnUnreferenced(t) }

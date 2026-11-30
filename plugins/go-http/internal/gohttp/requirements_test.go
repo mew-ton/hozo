@@ -82,6 +82,11 @@ func (requirements) GOHTTP_REQ15(t *testing.T) {
 	t.Run("httpCaseDir", httpCaseDir)
 }
 
+// ---- 断らずに、warning で知らせる要求
+
+func (requirements) GOHTTP_REQ16(t *testing.T) { noRoutes(t) }
+func (requirements) GOHTTP_REQ17(t *testing.T) { blockedComposition(t) }
+
 // ---- 語彙 http の、言語に依らない約束（http.contracts.Wire）
 
 func (requirements) Request(t *testing.T) {

@@ -125,3 +125,11 @@ func (DefaultViolatesConstraint) HozoException() string {
 }
 
 var _ runtime.Exception = DefaultViolatesConstraint{}
+
+// NoCommands: 位置は、名前空間 N
+type NoCommands struct{}
+
+func (NoCommands) Error() string         { return "hozo.gocli.NoCommands" }
+func (NoCommands) HozoException() string { return "hozo.gocli.NoCommands" }
+
+var _ runtime.Exception = NoCommands{}

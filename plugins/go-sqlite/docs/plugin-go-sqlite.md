@@ -14,7 +14,7 @@
 
 ## 診断
 
-`emit` の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（`plugins/language/docs/plugin-protocol.md`「起動」「emit」）。
+`emit` の応答の `errors`（重さが warning のものは、`warnings`）で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（`plugins/language/docs/plugin-protocol.md`「起動」「emit」）。
 
 この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-sqlite/spec/go-sqlite.hozo` の、断る要求のケース（`Requirement.GOSQL_REQ13`〜`GOSQL_REQ22`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。同じフィールドに、どの診断を重ねて出さないかも、要求の説明が言う。
 
@@ -27,7 +27,7 @@
   | 出力の形と設定 | GOSQL_REQ14（公開の名前が当たらない）、GOSQL_REQ15（設定は、キーを持たない） |
   | このトランスパイラが出せないもの | GOSQL_REQ19（継ぎ目の実装を置くファイルがない）、GOSQL_REQ20（投げるコードを出せない例外） |
 
-- **warning は一つ**: GOSQL_REQ22（表の状態が一つもない）。hozoc が表示するコードは `PLUGIN`: 応答の warning は、コードを運ばない（`plugins/language/spec/plugin.hozo` の model `Warning`）。`db` のデコレータを付けていない `read` と効果には、warning を出さない（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ4`（状態ごとの型））。
+- **warning は一つ**: GOSQL_REQ22（表の状態が一つもない）。応答の `warnings` で、コードを付けて返す（表示は `warning[GOSQL_REQ22]: …`。`plugins/language/docs/plugin-protocol.md`「emit」）。`db` のデコレータを付けていない `read` と効果には、warning を出さない（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ4`（状態ごとの型））。
 - 基底のオプション `module` がないことは、基底が報告する（GO_REQ22。`plugins/go/docs/plugin-go.md`「診断」）。このトランスパイラは、型のパッケージの import パスを求められないので、ファイルも診断も返さない。
 - `@db.table` は、どの保存先かを言わない。同じ `@db.table` の状態を別の保存先にするのは、別のトランスパイラを並べた別の単位（か、人が書く実装）。`@db.key` / `@db.unique` / `@db.ref` の意味（重なれば失敗する、など）は、このトランスパイラの出力にしかなく、ほかの実装が同じ振る舞いをすることは、仕様からは言えない。`@db.transaction` の約束（`plugins/db/spec/db.hozo` の `Storage.Atomic`）は、語彙を出すトランスパイラが満たすもので、人が書く実装が同じ振る舞いをすることは、仕様からは言えない。
 

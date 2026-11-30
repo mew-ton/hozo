@@ -336,7 +336,8 @@ func designContents(t *testing.T) {
 	)
 }
 
-// warnNothing は、hozo.godesign.Requirement.GODESIGN_REQ1（対象） の warning: フローも、要求もない単位は、ファイルを出さず warning を一つ。
+// warnNothing は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）と GODESIGN_REQ13 の warning: フローも、要求もない単位は、ファイルを出さず
+// warning（コードは GODESIGN_REQ13）を一つ。
 func warnNothing(t *testing.T) {
 	root := newRoot(t)
 	files, diags, warnings := emitViews(t, root, loadViews(t, "empty"))
@@ -344,8 +345,8 @@ func warnNothing(t *testing.T) {
 		t.Fatalf("empty: files=%v 診断=%+v warnings=%+v, want warning が二つだけ", sortedPaths(files), diags, warnings)
 	}
 	for i, at := range []string{"app", "other"} {
-		if ir.Val(warnings[i].At) != at || !strings.Contains(warnings[i].Message, "@prd.business.flow") || !strings.Contains(warnings[i].Message, "requirements") {
-			t.Errorf("empty: warning = %+v", warnings[i])
+		if ir.Val(warnings[i].Code) != codeNothing || ir.Val(warnings[i].At) != at || !strings.Contains(warnings[i].Message, "@prd.business.flow") || !strings.Contains(warnings[i].Message, "requirements") {
+			t.Errorf("empty: warning = %+v, want コードが %s、At が %s", warnings[i], codeNothing, at)
 		}
 	}
 	resp, err := Handler{}.Emit(request(loadViews(t, "empty")[0], TranspilerName))
@@ -357,16 +358,16 @@ func warnNothing(t *testing.T) {
 	}
 }
 
-// warnUnreferenced は、hozo.godesign.Requirement.GODESIGN_REQ5（指している設計） の warning: どこからも指されていない要求は、要求ごとに、それを並べた単位ごとに、
-// warning を一つ（位置は、その分類）で、口は、出す。
+// warnUnreferenced は、hozo.godesign.Requirement.GODESIGN_REQ5（指している設計）と GODESIGN_REQ14 の warning: どこからも指されていない要求は、
+// 要求ごとに、それを並べた単位ごとに、warning（コードは GODESIGN_REQ14）を一つ（位置は、その分類）で、口は、出す。
 func warnUnreferenced(t *testing.T) {
 	files, diags, warnings := emitViews(t, newRoot(t), loadViews(t, "flows"))
 	if len(diags) != 0 || len(warnings) != 2 {
 		t.Fatalf("flows: 診断=%+v warnings=%+v, want warning が二つだけ（design.Req を並べた、flows と reqonly の単位）", diags, warnings)
 	}
 	for _, w := range warnings {
-		if ir.Val(w.At) != "design.Req" || !strings.Contains(w.Message, "design.Req.r3") {
-			t.Errorf("flows: warning = %+v", w)
+		if ir.Val(w.Code) != codeUnreferenced || ir.Val(w.At) != "design.Req" || !strings.Contains(w.Message, "design.Req.r3") {
+			t.Errorf("flows: warning = %+v, want コードが %s、At が design.Req", w, codeUnreferenced)
 		}
 	}
 	if !strings.Contains(files["gen/reqonly/reqonlytest/design.go"], "\tR3(t *testing.T)\n") {
@@ -387,39 +388,73 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"godesign7", codeTestDir},    // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
 }
 
-// TestErrorCodes は、go-design が返すエラーコードが、仕様（plugins/go-design/spec/go-design.hozo）の、デコレータ error の付いた例外が指す
-// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
-// 返さず、仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。go-design の例外は、どれも、失敗にする重さ（warning の二つは、
-// エラーコードを持たない知らせで、例外にしない）。
+// warningFixtures は、warning を返す入力（testdata/<名前>/）と、そのコード。viewer が空でなければ、その名前空間の View だけを出力する。
+var warningFixtures = []struct{ name, viewer, code string }{
+	{"empty", "", codeNothing},      // フローも、要求もない単位
+	{"flows", "", codeUnreferenced}, // どこからも指されていない要求
+}
+
+// TestErrorCodes は、go-design が返すエラーコードと重さが、仕様（plugins/go-design/spec/go-design.hozo）の、デコレータ error の付いた例外が
+// 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
+// コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。重さが error の例外のコードは、
+// 入力が、応答の errors で返し（断る要求のテストの rejects が確かめる）、warning の例外のコードは、入力が、応答の warnings の
+// 要素の code で返す（errors は、空）。
 // go-design では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 func TestErrorCodes(t *testing.T) {
 	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
 		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
 		Vocabularies: []string{"design", "language"},
 	})
-	want := map[string]string{}
-	for _, c := range hozotest.ErrorCodes(spec, "hozo.godesign") {
-		if c.Warning {
-			t.Errorf("例外 %s の重さが warning（go-design が、エラーコードを付けて返すのは、失敗にする診断だけ）", c.Exception)
-		}
-		if other, dup := want[c.Code]; dup {
-			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other, c.Exception)
-		}
-		want[c.Code] = c.Exception
+	type want struct {
+		exception string
+		warning   bool
 	}
-	if len(want) == 0 {
+	wants := map[string]want{}
+	for _, c := range hozotest.ErrorCodes(spec, "hozo.godesign") {
+		if other, dup := wants[c.Code]; dup {
+			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other.exception, c.Exception)
+		}
+		wants[c.Code] = want{c.Exception, c.Warning}
+	}
+	if len(wants) == 0 {
 		t.Fatal("仕様に、デコレータ error の付いた例外がない")
 	}
 	got := map[string]bool{}
 	for _, fx := range diagnosticFixtures {
 		got[fx.code] = true
-		if _, ok := want[fx.code]; !ok {
+		if w, ok := wants[fx.code]; !ok {
 			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
+		} else if w.warning {
+			t.Errorf("入力 %s のコード %s の例外 %s の重さは warning（入力は、error を返す）", fx.name, fx.code, w.exception)
 		}
 	}
-	for code, exception := range want {
+	for _, fx := range warningFixtures {
+		got[fx.code] = true
+		if w, ok := wants[fx.code]; !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
+		} else if !w.warning {
+			t.Errorf("入力 %s のコード %s の例外 %s の重さは error（入力は、warning を返す）", fx.name, fx.code, w.exception)
+		}
+		// warning として返していること: errors は空で、応答の warnings の、どの要素も、そのコードを持つ
+		var views []*ir.View
+		for _, v := range loadViews(t, fx.name) {
+			if fx.viewer == "" || v.Viewer == fx.viewer {
+				views = append(views, v)
+			}
+		}
+		_, diags, warnings := emitViews(t, newRoot(t), views)
+		if len(diags) != 0 || len(warnings) == 0 {
+			t.Errorf("入力 %s: 診断=%+v warnings=%+v, want warning が一つ以上で、errors は空", fx.name, diags, warnings)
+		}
+		for _, warning := range warnings {
+			if code := ir.Val(warning.Code); code != fx.code {
+				t.Errorf("入力 %s の warning のコード = %q, want %s（%s）", fx.name, code, fx.code, warning.Message)
+			}
+		}
+	}
+	for code, w := range wants {
 		if !got[code] {
-			t.Errorf("例外 %s（%s）の入力がない", exception, code)
+			t.Errorf("例外 %s（%s）の入力がない", w.exception, code)
 		}
 	}
 }

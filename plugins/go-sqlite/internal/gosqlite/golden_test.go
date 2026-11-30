@@ -171,6 +171,9 @@ func noTables(t *testing.T) {
 	if at := ir.Val(res.warnings[0].At); at != "app" {
 		t.Errorf("warning の位置 = %q, want 名前空間 app", at)
 	}
+	if code := ir.Val(res.warnings[0].Code); code != codeSQLNoTables {
+		t.Errorf("warning のコード = %q, want %s", code, codeSQLNoTables)
+	}
 	compareTree(t, warningFixture, map[string]string{"warnings.txt": warningsText(res.warnings)})
 }
 
@@ -206,17 +209,14 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"gosql34", codeSQLLiteral},     // リテラルの型のフィールドを持つ model を中に持つ型のフィールドがある
 }
 
-// warningFixture は、warning を返す入力と、その要求のコード（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ22: 表の状態が
-// 一つもない）。応答の warning は、コードを運ばない（plugins/language/spec/plugin.hozo の model Warning）ので、コードは、ここに書く。
-const (
-	warningFixture = "none"
-	warningCode    = "GOSQL_REQ22"
-)
+// warningFixture は、warning を返す入力（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ22: 表の状態が一つもない）。
+// コードは、ここに書かない: TestErrorCodes が、応答の warning の code を、仕様の例外と突き合わせる。
+const warningFixture = "none"
 
 // TestErrorCodes は、go-sqlite が返すエラーコードと重さが、仕様（plugins/go-sqlite/spec/go-sqlite.hozo）の、デコレータ error の付いた例外が
 // 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
 // コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixture）を一つ持つ。重さが error の例外のコードは、
-// 入力が、応答の errors で返し、warning の例外のコードは、入力が、応答の warnings で返す（errors は、空）。
+// 入力が、応答の errors で返し、warning の例外のコードは、入力が、応答の warnings の要素の code で返す（errors は、空）。
 // go-sqlite では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 func TestErrorCodes(t *testing.T) {
 	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
@@ -258,15 +258,19 @@ func TestErrorCodes(t *testing.T) {
 			t.Errorf("入力 %s が、コード %s を、errors で返さない", fx.name, fx.code)
 		}
 	}
-	got[warningCode] = true
-	if w, ok := wants[warningCode]; !ok {
-		t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", warningFixture, warningCode)
-	} else if !w.warning {
-		t.Errorf("入力 %s のコード %s の例外 %s の重さは error（入力は、warning を返す）", warningFixture, warningCode, w.exception)
-	}
-	// warning として返していること: 応答の warnings に一つあり、errors は空
-	if res := emitViews(t, newRoot(t), ours(t, loadViews(t, warningFixture))); len(res.warnings) != 1 || len(res.errors) != 0 {
+	// warning として返していること: 応答の warnings に一つあり、errors は空。コードは、応答の warning の code から引く
+	res := emitViews(t, newRoot(t), ours(t, loadViews(t, warningFixture)))
+	if len(res.warnings) != 1 || len(res.errors) != 0 {
 		t.Errorf("入力 %s: warnings=%v errors=%v, want warning が一つで、errors は空", warningFixture, res.warnings, res.errors)
+	}
+	for _, warning := range res.warnings {
+		code := ir.Val(warning.Code)
+		got[code] = true
+		if w, ok := wants[code]; !ok {
+			t.Errorf("入力 %s の warning のコード %q は、仕様の、どの例外のコードでもない", warningFixture, code)
+		} else if !w.warning {
+			t.Errorf("入力 %s の warning のコード %s の例外 %s の重さは error（入力は、warning を返す）", warningFixture, code, w.exception)
+		}
 	}
 	for code, w := range wants {
 		if !got[code] {

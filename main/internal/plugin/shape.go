@@ -51,9 +51,9 @@ func readShape(data []byte) error {
 	}); err != nil {
 		return err
 	}
-	// warnings: 必須。要素は { at?, message }
+	// warnings: 必須。要素は { code?, at?, message }
 	return eachElement(top, "warnings", true, func(el map[string]json.RawMessage, where string) error {
-		return firstErr(optionalString(el, "at", where), requireString(el, "message", where))
+		return firstErr(optionalString(el, "code", where), optionalString(el, "at", where), requireString(el, "message", where))
 	})
 }
 
@@ -127,9 +127,9 @@ func resultShape(top map[string]json.RawMessage, at string) error {
 	}); err != nil {
 		return err
 	}
-	// warnings: 必須。要素は { at?, message }
+	// warnings: 必須。要素は { code?, at?, message }
 	if err := eachElementAt(top, "warnings", in("warnings"), true, func(el map[string]json.RawMessage, where string) error {
-		return firstErr(optionalString(el, "at", where), requireString(el, "message", where))
+		return firstErr(optionalString(el, "code", where), optionalString(el, "at", where), requireString(el, "message", where))
 	}); err != nil {
 		return err
 	}

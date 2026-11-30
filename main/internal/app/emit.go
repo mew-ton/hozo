@@ -241,7 +241,7 @@ func (a *App) collect(ctx context.Context, p *project.Project, namespaces []stri
 		return out
 	}
 
-	// warnings は check の warning（p.Diags）: トランスパイラの warning（PLUGIN）も、Check が、もう足している
+	// warnings は check の warning（p.Diags）: トランスパイラの warning（コードは、warning の code か PLUGIN）も、Check が、もう足している
 	// （main/spec/cli.hozo の check の手順の 4）。
 	warnings := append([]diag.Diagnostic{}, p.Diags...)
 	var outputs []output
@@ -344,7 +344,7 @@ func (a *App) RunEmit(ctx context.Context, plugin compiler.Plugin, req compiler.
 				result.Files = append(result.Files, compiler.OutputFile{Path: compiler.Path(f.Path), Content: f.Content})
 			}
 			for _, w := range r.Warnings {
-				result.Warnings = append(result.Warnings, compiler.PluginWarning{At: ir.Val(w.At), Message: w.Message})
+				result.Warnings = append(result.Warnings, compiler.PluginWarning{Code: ir.Val(w.Code), At: ir.Val(w.At), Message: w.Message})
 			}
 			for _, e := range r.Errors {
 				result.Errors = append(result.Errors, compiler.PluginError{Code: e.Code, At: ir.Val(e.At), Message: e.Message})

@@ -76,7 +76,7 @@ namespace hozo.diagnostics {
     PLG_4;
 
     /**
-     * PLUGIN: トランスパイラの `warnings`（`plugins/language/docs/plugin-protocol.md`「emit」）と、語彙のプラグインの `warnings`（`plugins/language/docs/plugin-protocol.md`「read」）
+     * PLUGIN: トランスパイラの `warnings`（`plugins/language/docs/plugin-protocol.md`「emit」）と、語彙のプラグインの `warnings`（`plugins/language/docs/plugin-protocol.md`「read」）のうち、`code` のない要素（`code` のある要素は、そのコードの warning の診断になる）
      */
     @severity(Severity.Warning)
     @checkedBy(hozo.compiler.verify)

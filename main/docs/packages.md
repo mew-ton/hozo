@@ -223,7 +223,7 @@ func (p *Project) ManifestPath(pl *plugin.Plugin) string                        
 func (p *Project) Locate(at string) (*source.Span, string)                      // プラグインの at（FQN か "file:line:col"）を診断の位置に
 func (p *Project) Answer(unit int, namespace, transpiler string) *sdk.EmitResponse    // 単位 unit（Units の添字）の、名前空間 namespace の出力への、トランスパイラ transpiler の答え。なければ nil
 func (p *Project) PluginDiagnostic(plugin string, d sdk.Diagnostic) diag.Diagnostic   // プラグインの診断（emit の errors）を診断に
-func (p *Project) PluginWarning(transpiler string, w sdk.Warning) diag.Diagnostic     // トランスパイラの warning を PLUGIN の診断に
+func (p *Project) PluginWarning(transpiler string, w sdk.Warning) diag.Diagnostic     // トランスパイラの warning を診断に（コードは、warning の code。なければ PLUGIN）
 ```
 
 `hozoc` の検査の op `check`（`main/internal/app`。`hozoc build` と `hozoc tests` が、はじめに呼ぶ）と言語サーバー（`main/internal/lsp`）は `LoadWith` を呼ぶ。`Project` は `Root`、`Sources`、`RunErr`（プラグインが `Crashed` / `MalformedOutput` で終わったときの誤り）も持つ。`Covered` 以下の六つは、`main/internal/app` が `emit` の手順（`main/spec/cli.hozo` の `write`）で使うためのもの。

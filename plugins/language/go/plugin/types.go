@@ -22,7 +22,8 @@ type CoverageTable = types.CoverageTable
 // File は生成したファイル、取り込むファイル、カバレッジのファイル
 type File = types.File
 
-// Warning は warning。at は、FQN か "file:line:col"。省けば、位置なし
+// Warning は warning。code は、プラグインが決めるコード（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前）。
+// 省けば、hozoc が表示するコードは PLUGIN。at は、FQN か "file:line:col"。省けば、位置なし
 type Warning = types.Warning
 
 // Diagnostic は error。code は、プラグインが決める規則の ID

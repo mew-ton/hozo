@@ -12,10 +12,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// エラーコード: 断る要求のケースの名前（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ13〜GOSQL_REQ21 と、それを指す例外）。
-// 前の ID（GOSQL_REQ13 の形）との対応は、plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」。
-// warning の要求 Requirement.GOSQL_REQ22（表の状態が一つもない）は、コードを返さない: 応答の warning は、コードを運ばない
-// （plugins/language/spec/plugin.hozo の model Warning）。
+// エラーコード: 断る要求のケースの名前（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ13〜GOSQL_REQ22 と、それを指す例外）。
+// 前の ID（GOSQL-13 の形）との対応は、plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」。
+// 重さが warning の例外のコード（GOSQL_REQ22）は、応答の warnings の要素の code で返す（plugins/language/docs/plugin-protocol.md「emit」）。
 const (
 	codeSQLColumn      = "GOSQL_REQ13" // どのしまい方でも列にできない型のフィールドがある
 	codeSQLCollision   = "GOSQL_REQ14" // 公開の名前が当たる
@@ -26,6 +25,7 @@ const (
 	codeSQLTransaction = "GOSQL_REQ19" // op に @db.transaction が付いているのに、N に表の状態が一つもない
 	codeSQLThrows      = "GOSQL_REQ20" // db のデコレータで中身を作る効果の throws に、@db.conflict が名指ししていない例外がある
 	codeSQLLiteral     = "GOSQL_REQ21" // リテラルの型のフィールドを持つ model を中に持つ型のフィールドがある
+	codeSQLNoTables    = "GOSQL_REQ22" // warning: N に、表の状態が一つもない
 )
 
 // 出力で名指しする、db の語彙のデコレータの FQN（語彙の持ち主は plugins/db/dbvocab）。
@@ -82,7 +82,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 		if len(e.errs) == 0 {
 			// ファイルを出さず、warning を一つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ22（go-sqlite を並べた単位の名前空間は、表の状態を持つ））
 			return &plugin.TranspilerResult{Warnings: []plugin.Warning{{
-				At: ir.Opt(view.Viewer), Message: fmt.Sprintf("名前空間 %s に @db.table の付いた状態がないので、%s を出していない", view.Viewer, FileName),
+				Code: ir.Opt(codeSQLNoTables), At: ir.Opt(view.Viewer), Message: fmt.Sprintf("名前空間 %s に @db.table の付いた状態がないので、%s を出していない", view.Viewer, FileName),
 			}}}, nil
 		}
 	}

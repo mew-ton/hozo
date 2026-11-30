@@ -52,3 +52,19 @@ func (TestPackageOverlap) Error() string         { return "hozo.gohttp.TestPacka
 func (TestPackageOverlap) HozoException() string { return "hozo.gohttp.TestPackageOverlap" }
 
 var _ runtime.Exception = TestPackageOverlap{}
+
+// NoRoutes: 位置は、名前空間 N
+type NoRoutes struct{}
+
+func (NoRoutes) Error() string         { return "hozo.gohttp.NoRoutes" }
+func (NoRoutes) HozoException() string { return "hozo.gohttp.NoRoutes" }
+
+var _ runtime.Exception = NoRoutes{}
+
+// TestCompositionBlocked: メッセージに、出さない口と、作れない理由を示す。位置は、名前空間 N
+type TestCompositionBlocked struct{}
+
+func (TestCompositionBlocked) Error() string         { return "hozo.gohttp.TestCompositionBlocked" }
+func (TestCompositionBlocked) HozoException() string { return "hozo.gohttp.TestCompositionBlocked" }
+
+var _ runtime.Exception = TestCompositionBlocked{}

@@ -245,6 +245,7 @@ type EmitRequest struct {
 
 // PluginWarning はトランスパイラの warning（同「emit」の応答の warnings の要素）
 type PluginWarning struct {
+	Code    string `json:"code"`
 	At      string `json:"at"`
 	Message string `json:"message"`
 }

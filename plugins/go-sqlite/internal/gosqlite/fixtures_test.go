@@ -174,11 +174,11 @@ func emitFixture(t *testing.T, name string) (root string, res result) {
 	return root, res
 }
 
-// warningsText は、warning を一行ずつ（位置、メッセージをタブで区切って）書いたもの。
+// warningsText は、warning を一行ずつ（コード、位置、メッセージをタブで区切って）書いたもの。
 func warningsText(ws []plugin.Warning) string {
 	var b strings.Builder
 	for _, w := range ws {
-		b.WriteString(ir.Val(w.At) + "\t" + w.Message + "\n")
+		b.WriteString(ir.Val(w.Code) + "\t" + ir.Val(w.At) + "\t" + w.Message + "\n")
 	}
 	return b.String()
 }

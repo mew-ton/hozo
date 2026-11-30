@@ -8,7 +8,7 @@
 
 - 出す口の形と振る舞い、オプション `requirements` の意味: `plugins/go-design/spec/go-design.hozo` の要求 `hozo.godesign.Requirement`（`GODESIGN_REQ1`〜`GODESIGN_REQ5`）。
 - マニフェスト: `plugins/go-design/hozo-plugin.toml`。
-- 仕様を断る決まり（エラーコードと、条件と、重さ）: `plugins/go-design/spec/go-design.hozo` の、断る要求（`Requirement.GODESIGN_REQ6`〜`GODESIGN_REQ12`）と、それを指す例外（「診断」）。
+- 仕様を断る決まり（エラーコードと、条件と、重さ）: `plugins/go-design/spec/go-design.hozo` の、断る要求（`Requirement.GODESIGN_REQ6`〜`GODESIGN_REQ12`）、warning で知らせる要求（`GODESIGN_REQ13`、`GODESIGN_REQ14`）と、それを指す例外（「診断」）。
 
 ## フローの op の決まり
 
@@ -27,9 +27,9 @@
 
 `emit` の応答の `errors` と `warnings` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（`plugins/language/docs/plugin-protocol.md`「起動」「emit」）。
 
-この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-design/spec/go-design.hozo` の、断る要求のケース（`Requirement.GODESIGN_REQ6`〜`GODESIGN_REQ12`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。どれも、error。
+この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-design/spec/go-design.hozo` の、断る要求のケース（`Requirement.GODESIGN_REQ6`〜`GODESIGN_REQ12`）、warning で知らせる要求のケース（`GODESIGN_REQ13`、`GODESIGN_REQ14`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
 
-warning は二つで、エラーコードを持たない（表示のコードは `PLUGIN`）ので、断る要求にしていない: フローも、要求もない（`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ1`（対象））。どこからも指されていない要求（同 `Requirement.GODESIGN_REQ5`（指している設計））。
+warning は二つ: GODESIGN_REQ13（フローも、要求もない単位）、GODESIGN_REQ14（どこからも指されていない要求。要求ごとに一つ）。応答の `warnings` で、コードを付けて返す（表示は `warning[GODESIGN_REQ14]: …`。`plugins/language/docs/plugin-protocol.md`「emit」）。
 
 - error が一つでもあれば、ファイルも warning も返さない。
 - 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。置き場を求められないので、GODESIGN_REQ12 は確かめない。ほかの診断は、そのときも返す。warning も、返す。
@@ -50,6 +50,8 @@ warning は二つで、エラーコードを持たない（表示のコードは
 | GODESIGN-5 | `GODESIGN_REQ10` |
 | GODESIGN-6 | `GODESIGN_REQ11` |
 | GODESIGN-7 | `GODESIGN_REQ12` |
+| （ID なし。フローも、要求もないことの warning） | `GODESIGN_REQ13` |
+| （ID なし。どこからも指されていない要求の warning） | `GODESIGN_REQ14` |
 
 要求のケースの名前も、前は、中身を言う名前だった。
 

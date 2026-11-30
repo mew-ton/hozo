@@ -14,7 +14,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断のコード: 断る要求のケースの名前（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ10〜GOHTTP_REQ15。plugins/go-http/docs/plugin-go-http.md「診断」）。
+// 診断のコード: 断る要求と、warning で知らせる要求のケースの名前（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ10〜GOHTTP_REQ17。
+// plugins/go-http/docs/plugin-go-http.md「診断」）。warning のコード（GOHTTP_REQ16、GOHTTP_REQ17）は、応答の warnings の要素の code で返す。
 const (
 	codeHTTPOption   = "GOHTTP_REQ10" // [emit.options.go-http] に、知らないキーか、型の違う値がある
 	codeHTTPName     = "GOHTTP_REQ11" // 入口のパッケージに足す公開の名前が、N の定義のパッケージの名前と当たる
@@ -22,6 +23,8 @@ const (
 	codeHTTPResult   = "GOHTTP_REQ13" // 経路の op の結果の型が、省略可能な配列か、省略可能な、インデックスの model
 	codeHTTPTestName = "GOHTTP_REQ14" // テストのパッケージに足す公開の名前が、基底の公開の名前か、自分のほかの名前と当たる
 	codeHTTPTestDir  = "GOHTTP_REQ15" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
+	codeHTTPNoRoutes = "GOHTTP_REQ16" // warning: N の単位の対象に、経路の op が一つもない
+	codeHTTPTestKit  = "GOHTTP_REQ17" // warning: N の出力の、テストの中の組み立てを、作れない
 )
 
 // FileName は、このトランスパイラが、入口のパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。
@@ -123,7 +126,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 		return &Output{Errors: g.errs}, nil
 	}
 	if len(routes) == 0 {
-		return &Output{Warnings: []plugin.Warning{{At: ir.Opt(view.Viewer),
+		return &Output{Warnings: []plugin.Warning{{Code: ir.Opt(codeHTTPNoRoutes), At: ir.Opt(view.Viewer),
 			Message: fmt.Sprintf("名前空間 %s の単位の対象に @%s か @%s の付いた op がないので、%s を出さない", view.Viewer, httpGet, httpPost, FileName)}}}, nil
 	}
 	if g.layout == nil {
@@ -136,7 +139,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	if g.kit.Blocked != "" {
 		// テストの中の組み立てを、作れない: 口を出さない（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「置き場と名前」）
 		return &Output{Files: []plugin.File{{Path: path.Join(layout.Dir, FileName), Content: content}},
-			Warnings: []plugin.Warning{{At: ir.Opt(view.Viewer),
+			Warnings: []plugin.Warning{{Code: ir.Opt(codeHTTPTestKit), At: ir.Opt(view.Viewer),
 				Message: fmt.Sprintf("名前空間 %s の、テストの中の組み立てを作れないので、インテグレーションテストの口（%s/%s）を出さない: %s", view.Viewer, layout.TestName, TestFileName, g.kit.Blocked)}}}, nil
 	}
 	test, err := g.renderTest(entries)
