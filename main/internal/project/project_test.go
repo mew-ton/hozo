@@ -304,6 +304,28 @@ func TestExcludesOutAndPluginDirs(t *testing.T) {
 	}
 }
 
+// TestSymlinksNotRead は、sources が、シンボリックリンクに、glob でも決まったパスでも合わないこと（main/docs/config.md「in」。決定 MAIN_ADR340）。
+func TestSymlinksNotRead(t *testing.T) {
+	dir := t.TempDir()
+	outside := t.TempDir()
+	write(t, filepath.Join(dir, "spec", "a.hozo"), "namespace a { fn f(); }\n")
+	write(t, filepath.Join(outside, "b.hozo"), "namespace b { fn g(); }\n")
+	write(t, filepath.Join(outside, "deep", "c.hozo"), "namespace c { fn h(); }\n")
+	if err := os.Symlink(filepath.Join(outside, "b.hozo"), filepath.Join(dir, "spec", "b.hozo")); err != nil {
+		t.Skipf("シンボリックリンクを作れない: %v", err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "deep"), filepath.Join(dir, "spec", "deep")); err != nil {
+		t.Fatal(err)
+	}
+	for _, sources := range []string{`["**/*.hozo"]`, `["spec/a.hozo", "spec/b.hozo", "spec/deep/c.hozo"]`} {
+		write(t, filepath.Join(dir, "hozo.toml"), "[hozo]\nsources = "+sources+"\n")
+		p := Load(dir, "", nil)
+		if got := strings.Join(p.Sources, ","); got != "spec/a.hozo" {
+			t.Fatalf("sources = %s: Sources = %v", sources, p.Sources)
+		}
+	}
+}
+
 func TestMatchGlob(t *testing.T) {
 	tests := []struct {
 		pattern, name string

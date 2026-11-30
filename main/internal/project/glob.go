@@ -63,6 +63,26 @@ func (e excluder) excluded(rel string) bool {
 	return false
 }
 
+// regularNoLinks は、root の下の相対パス rel（"/" 区切り）が、シンボリックリンクを一つも通らずに届く、普通のファイルか。
+func regularNoLinks(root, rel string) bool {
+	parts := strings.Split(rel, "/")
+	p := root
+	for i, part := range parts {
+		p = filepath.Join(p, part)
+		info, err := os.Lstat(p)
+		if err != nil || info.Mode()&os.ModeSymlink != 0 {
+			return false
+		}
+		if i == len(parts)-1 {
+			return info.Mode().IsRegular()
+		}
+		if !info.IsDir() {
+			return false
+		}
+	}
+	return false
+}
+
 // collectSources は root の下で patterns に合うファイルの相対パス（"/" 区切り）を辞書順に返す。
 // メタ文字のない pattern はそのパスのファイルがあるかだけを見る。メタ文字のある pattern があれば root を一度だけ歩く。
 // 除くディレクトリ（ex）の中には入らない。
@@ -78,8 +98,8 @@ func collectSources(root string, patterns []string, ex excluder) ([]string, erro
 			walk = append(walk, clean)
 			continue
 		}
-		info, err := os.Stat(filepath.Join(root, filepath.FromSlash(clean)))
-		if err != nil || info.IsDir() || ex.excluded(clean) {
+		// 普通のファイルだけ。シンボリックリンクは、glob と同じく、道の途中のディレクトリでも、合わない（main/docs/config.md「in」。決定 MAIN_ADR340）
+		if !regularNoLinks(root, clean) || ex.excluded(clean) {
 			continue
 		}
 		seen[clean] = true
