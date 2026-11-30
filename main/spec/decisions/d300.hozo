@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR338）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR342）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR338 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR342 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -655,8 +655,6 @@ namespace hozo.decisions {
      *   引数は `next: fn` の一つの形だけ）。
      * - 例外になったかどうかに関係なく、後の処理を要するデコレータは、デコレータの本体に `try` と `catch` を書く（`try { next(); … } catch (e) { …; throw e; }`）。
      *
-     * この決定が一部を直す決定: MAIN_ADR198（`never` を返す op に付けたとき、`try` の文の下にも届かないとした所）。
-     *
      * @adr.context DEC_REQ21 は、包んだ関数の呼び出しの後ろに文を持つデコレータを、`never` を返す op には付けられない、と断っていた
      *   （包んだ op は、いつも例外を投げるので、後ろの文が評価されない、という理由）。決定 MAIN_ADR341 は、デコレータは付けた関数の型に
      *   情報を足し、付けた関数はデコレータに情報を足さない、という一つの向きを決めた。DEC_REQ21 は、付けた先の型（`never`）から、
@@ -668,6 +666,7 @@ namespace hozo.decisions {
      * @adr.alternative DEC_REQ21 を残す: 付けた先の型から、デコレータの本体を断ることになり、一つの向きと食い違う
      */
     @adr.proposed
+    @adr.amends(Decision100.MAIN_ADR198)
     MAIN_ADR342;
   }
 }

@@ -1,9 +1,9 @@
-// 語彙のプラグイン valid の決定の記録（VALID_ADR1〜VALID_ADR5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン valid の決定の記録（VALID_ADR1〜VALID_ADR6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン valid の決定。VALID_ADR1〜VALID_ADR5 */
+  /** 語彙のプラグイン valid の決定。VALID_ADR1〜VALID_ADR6 */
   classify Decision000 of never {
     /**
      * 配列の要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`@valid.length(min: 1, max: 20) scalar Tag: string;` と、`@valid.length(max: 10) tags: Tag[];`）。`string[]` のままでは、要素の長さは、確かめられない（デコレータを付けられるのは、宣言だけで、型の式の途中には、付けられない）。要素向けのデコレータ（`@valid.each.length` の形）は、足さない: 語彙が増え、同じ制約を書く道が、二つになる。要素が `string` などのままの配列に `@valid.length` を付けても、warning は、出さない: 要素の数のつもりで、正しく書いた人にも、毎回出て、消す方法がない。意図と違うまま通ることへの手当ては、違反の文言の言い分け（GOVALID_ADR2）と、`valid.length` の説明（配列のフィールドに付けると、要素の数に掛かる。要素に掛けるなら、要素の型に付ける）。利用者の言葉: 「scalar があるなら良し。それが一番直感的」
