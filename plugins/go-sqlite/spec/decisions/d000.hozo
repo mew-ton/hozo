@@ -138,13 +138,13 @@ namespace hozo.decisions {
 
     /**
      * `CreateTables` は、いつも、まず、受け取った `db` で `SELECT sqlite_version()` を実行し、失敗すれば、表を作らずに、`db` が SQLite で
-     * ないことを言うエラーを返す。表を引く、書くメソッドは、確かめない。ドライバの名前と版は、確かめない。
+     * ないことを言うエラーを返す。表を引く、書くメソッドは、確かめない。ドライバの名前と版は、確かめない。トランスパイラは、生成物が
+     * 要るドライバ（使う側が入れるもの）を、トランスパイルのときに確かめない。
      *
      * @adr.context go-sqlite が生成するコードは、ドライバを import せず、SQL は SQLite のもの（`PRAGMA foreign_keys`、一意の違反を
      *   `UNIQUE constraint failed` の文で見分ける）。使う側が、SQLite でないドライバの `*sql.DB` を渡すと、最初の文で、そのデータベースの
      *   構文のエラーになるか、一意の違反を見分けられずに、別の失敗として返り、原因が分からなかった。ドライバが一つもないことは、使う側の
-     *   `sql.Open` が、もう、エラーにしている。生成物が要るドライバ（node の peerDependencies に当たるもの）は、トランスパイルのときには
-     *   見ない。
+     *   `sql.Open` が、もう、エラーにしている。
      * @adr.consequence SQLite でない `db` は、アプリの起動時の `CreateTables` で、分かるエラーになる。`CreateTables` を呼ばずに、表を自分で
      *   作るアプリでは、効かない。`CreateTables` の文が、一つ増える。
      * @adr.alternative 確かめを足さず、使う側に求めることを文書に書くだけにする: SQLite でない `db` の失敗が、最初の文の、原因の分からない

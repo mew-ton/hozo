@@ -84,7 +84,7 @@ func regularNoLinks(root, rel string) bool {
 }
 
 // collectSources は root の下で patterns に合うファイルの相対パス（"/" 区切り）を辞書順に返す。
-// メタ文字のない pattern はそのパスのファイルがあるかだけを見る。メタ文字のある pattern があれば root を一度だけ歩く。
+// メタ文字のない pattern は、そのパスが、シンボリックリンクを通らずに届く普通のファイルかだけを見る（regularNoLinks）。メタ文字のある pattern があれば root を一度だけ歩く。
 // 除くディレクトリ（ex）の中には入らない。
 func collectSources(root string, patterns []string, ex excluder) ([]string, error) {
 	seen := map[string]bool{}

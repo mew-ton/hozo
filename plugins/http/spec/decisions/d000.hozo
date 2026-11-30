@@ -247,7 +247,7 @@ namespace hozo.decisions {
      *   書いていた。入力のフィールドを、request のどこから読むかは、フィールドに付ける場所のデコレータ（ヘッダ、クエリ、本文の三つ）が
      *   言う（決定 HTTP_ADR2〜HTTP_ADR4）。
      * @adr.consequence 語彙 `http` に、デコレータ `path(name: string?) for field` と、使い方の決まり（HTTP_REQ26 から）が増え、HTTP_REQ13 の
-     *   断る範囲は、7 の形に狭まる。`go-http` は、`http.ServeMux` のパターンに、パスをそのまま入れ、値を `r.PathValue` で読む。
+     *   断る範囲は、7 の形に狭まる。
      *   サンプル `order-app` の、パスの引数をクエリにした経路は、書き直せる。
      * @adr.alternative パスの `{key}` と同じ名前のフィールドに、デコレータなしで結ぶ: 名前の一致から読み方を決めることになり、出力を
      *   推論しない決まり（`plugins/language/docs/requirements.md`「出力を推論しない」）に反する。フィールドの名前を変えただけで、どこからも

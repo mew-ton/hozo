@@ -78,18 +78,16 @@ namespace hozo.decisions {
      *   `boolean`。`throws`、読む状態、効果を持たない（純粋）。反した仕様は、語彙のプラグイン `valid` が断る。
      * - 違反の名前は、`format`（標準の形式と同じ）。
      * - 一つの先に、`format` と `formatBy` を、両方付けてよい（値は、どちらも通らなければならない）。
-     * - 型に付けた制約は、今と同じく、入口の層（HTTP なら、op を呼ぶ前）で確かめる。配線の中で、制約を通るかで道を分けたいときは、
-     *   制約から述語を作る分類（仮の名前 `@valid.judge`。`classify EmailInput of string { Valid: string as Email; Invalid; }`）を使う。
-     *   その形は、ケースの判定をどう作るかを言う語彙の設計（未決: #366）と、一緒に決める。
-     * - 通らない値を、仕様の例外として扱うアプリに固有の確かめは、述語で決まる分類と、配線の `match` と `throw` でも書ける（今の言語で
-     *   書ける。例外に `@http.badRequest` を付ければ、通信の上で、op を呼ぶ前の失敗と同じ形になる）。
+     * - `formatBy` も、ほかの制約と同じく、入口の層（HTTP なら、op を呼ぶ前）で確かめる。配線の中で、制約を通るかで道を分ける形は、
+     *   未決: #366。
      *
      * @adr.context `valid` の制約は、標準の五つで、形式は四つだった。名前空間 `valid` は語彙の名前空間で、利用者は宣言を足せない（決定
      *   VALID_ADR2）。そのため、チェックディジットのような、アプリに固有の形式を、入力の確かめに入れる道がなく、アプリの名前空間の
-     *   デコレータ（`@server.checkDigit`）は、どのトランスパイラも読まなかった（CFG_REQ19）。
+     *   デコレータ（`@server.checkDigit`）は、どのトランスパイラも読まなかった（CFG_REQ19）。通らない値を、仕様の例外として扱う確かめは、
+     *   述語で決まる分類と、配線の `match` と `throw` で書けた（例外に `@http.badRequest` を付ければ、通信の上で、op を呼ぶ前の失敗と同じ
+     *   形になる）が、入力の確かめ（違反の一覧）には入らなかった。
      * @adr.consequence `valid` に、デコレータ `formatBy` と、その使い方の決まり（要求）が増える。`check` の op は、葉の op として、Hozo の
-     *   単体テストの口に乗る。Go の出力で、実装をどう渡すかは、`go-valid` の決定 GOVALID_ADR7。標準の四つのほかの名前を `format` に
-     *   書いた仕様は、今と同じく VALID_REQ6 が断る。
+     *   単体テストの口に乗る。`format` に、標準の四つのほかの名前を書いた仕様を VALID_REQ6 が断る決まりは、変わらない。
      * @adr.alternative `format` の二つめの引数に op を渡す（`@valid.format("productCode", verifyProductCode)`）か、一つの引数に名前と op の
      *   どちらも渡せるようにする（`format(name: string | any op)`）: 引数の型に、文字列と op を並べて書く文法がなく、言語の変更になる
      * @adr.alternative 形式の名前を、op に登録する（`@valid.format("productCode")` と `@valid.regist("productCode") fn verifyProductCode(…)`）:
