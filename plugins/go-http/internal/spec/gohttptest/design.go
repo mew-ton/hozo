@@ -115,7 +115,7 @@ type Requirements interface {
 	// - **項目がないとき**（ヘッダ、クエリ、本文の項目のどれも同じ）: 行に `httpRequired` があれば、読めない request で、文言 `<場所> <名前>: missing`（`header Authorization: missing`、`body lines: missing`）。`httpDefault(v)` があれば、読む先を v にする（`reflect` で、読む先の型に変える）。どちらもなければ、読む先に何も書かない（1 で置いた零値のまま）。読む先の型は、見ない。
 	// - **本文の項目**（`req.body`）: 本文は JSON のオブジェクトで、初めて呼ばれたときに一度だけ読む。キーの値を、`encoding/json` で読む先に読む。キーがないか、値が `null` なら、項目がない（上。plugins/http/spec/http.hozo の Wire.HTTP_REQ1（request））。本文が JSON のオブジェクトとして読めない（空の本文、配列、本文の全体が `null` のときを含む）、キーの値の型が合わないときは、文言 `body: invalid JSON`。
 	// - **本文の全体**（`req.bodyObj`）: 本文を、`encoding/json` で、読む先の model に読む。読めなければ `body: invalid JSON`。知らないキーは無視し、ないキーのフィールドは零値のままにする（`encoding/json` の既定）。
-	// - **ヘッダとクエリの全体**（`req.headerObj`、`req.queryObj`）: 読む先の model（Go の構造体）のフィールドごとに、その `json` タグの名前（仕様のフィールドの名前。基底が付ける）の項目を、項目の形と同じに読む。その項目には、`httpRequired` も `httpDefault` も渡らないので、なければ、零値のまま（付けていれば HTTP_REQ17: plugins/http/docs/plugin-http.md「対象」）。
+	// - **ヘッダとクエリの全体**（`req.headerObj`、`req.queryObj`）: 読む先の model（Go の構造体）のフィールドごとに、その `json` タグの名前（仕様のフィールドの名前。基底が付ける）の項目を、項目の形と同じに読む。その項目には、`httpRequired` も `httpDefault` も渡らないので、なければ、零値のまま（付けた仕様は、plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ17（`@http.required` と `@http.default` は、項目の形を持つフィールドにだけ付ける）が断る）。
 	// - **request body の上限**: 本文は、`NewHandler` が包んだ `http.MaxBytesHandler` を通して読む。読む途中で上限を超えたら（`*http.MaxBytesError`）、読めない request で、文言 `body: too large`、ステータス 413（ほかの読めない request は 400）。`req.body` と `req.bodyObj` は、本文を、同じ補助 `read` で読む。
 	// - 場所（`httpPlace` の二つ目と、違反の `path` の先頭）は、項目の形が `header.<名前>`、`query.<名前>`、`body.<名前>`、全体の形が `header`、`query`、`body`。
 	//
@@ -174,7 +174,7 @@ type Requirements interface {
 	// - **union の読み書き**（と、リテラルの型のフィールドと、日時の scalar の読み書き）: 経路の op の、本文、結果、`@http.status` を持つ例外の引数の型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型（`datetime`、`date`、`time`。何段の scalar を経ても）の scalar が、一つでもあれば、補助の中の `json.Unmarshal(…, dst)`（`body`、`bodyObj`）を `runtime.UnmarshalJSON(…, dst)` に、`json.Marshal(v)`（`httpWriteJSON`）を `runtime.MarshalJSON(v)` に替える。一つもなければ、補助のテキストは、`encoding/json` を、そのまま使う。
 	//   - 読み書きの中身と、それが要る表（union のアーム、リテラルの型のフィールド、日時の scalar）は、基底が持つ（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ5`（JSON の表）。パッケージ runtime の説明（plugins/go/runtime/doc.go）の `MarshalJSON`、`UnmarshalJSON`。決定 GO_ADR64、GO_ADR65）。go-http は、表も、読み書きの補助も、出さない。形の約束は、`plugins/language/spec/language.hozo` の `language.contracts.Base` と、HTTP が足す分（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ2`（値の JSON）、`Wire.HTTP_REQ3`（union））。
 	//
-	// - 補助に、受け付けない型の値が渡ることは、HTTP_REQ10、HTTP_REQ11、HTTP_REQ22（plugins/http/docs/plugin-http.md「診断」）が先に断るので、ない（そのときの振る舞いは、決めない）。読む先を型引数にしないのは、省略可能な読む先（`**T`）と、そうでない読む先（`*T`）を、一つの関数で、型を書かずに受け取れないため（Go は、その二つの和の制約から T を推論できない）。
+	// - 補助に、受け付けない型の値が渡ることは、plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ10（ヘッダかクエリから読むフィールドの型は、文字列一つから読める型）、HTTP_REQ11（通信に出る型の中の union は、通信に出せる union）、HTTP_REQ22（本文の項目のフィールドの型は、リテラルの型そのものでない）が先に断るので、ない（そのときの振る舞いは、決めない）。読む先を型引数にしないのは、省略可能な読む先（`**T`）と、そうでない読む先（`*T`）を、一つの関数で、型を書かずに受け取れないため（Go は、その二つの和の制約から T を推論できない）。
 	//
 	// この節の細部は、決定 GOHTTP_ADR11、GOHTTP_ADR22、HTTP_ADR14 が決めた。
 	//
@@ -396,7 +396,7 @@ type Requirements interface {
 	// - ヘッダとクエリの値の文字列は、補助 `httpText` が、実行時に、値の型で決める（文字列はそのまま、整数は 10 進、小数は `strconv.FormatFloat(v, 'g', -1, 64)`、真偽値は `true` / `false`）。クエリは、URL のエンコードをする。
 	// - 本文の項目（`@http.body`）があれば、本文は、JSON のオブジェクトで、キーは、フィールドの順。項目が一つも送られなくても、`{}` を送る。本文の全体（`@http.bodyObj`）は、その model の JSON。どちらも、`Content-Type: application/json` を付ける。値の JSON は、`encoding/json` と、基底の型のタグが決める（「値の JSON」）。
 	// - **union か、リテラルの型のフィールドを持つ model が、通信に出る入口があるとき**（`Requirement.GOHTTP_REQ2`（出力）の「補助」の「union の読み書き」と同じ条件）は、テストのパッケージの `http.go` の補助も、本文の組み立てと、成功の応答と、例外の値の読み取りに、`runtime.MarshalJSON` と `runtime.UnmarshalJSON` を使う。
-	// - 入力の値から、組み立てられない request は、ない: 入力の model のフィールドは、どれも、六つのデコレータの一つを持ち（HTTP_REQ9）、型は、その場所が受け付けるもの（HTTP_REQ10、HTTP_REQ11、HTTP_REQ15。plugins/http/docs/plugin-http.md「診断」）。
+	// - 入力の値から、組み立てられない request は、ない: 入力の model のフィールドは、どれも、六つのデコレータの一つを持ち（HTTP_REQ9）、型は、その場所が受け付けるもの（HTTP_REQ10、HTTP_REQ11、HTTP_REQ15）。反した仕様は、語彙のプラグイン http が、先に断っている（要求の持ち主は plugins/http/spec/requirements.hozo の hozo.http.Requirement）。
 	// - 送り方は、`httptest.NewRequest` と `httptest.NewRecorder` で、`handler.ServeHTTP` を、直に呼ぶ。ネットワークは、使わない。
 	//
 	// この節の細部は、決定 GOHTTP_ADR14 が決めた。

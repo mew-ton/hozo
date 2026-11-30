@@ -43,7 +43,7 @@
 ## キーと参照
 
 - `@db.key` は、行を一つに決める列（の組）。`@db.unique` は、その列だけで行が一つに決まる列（意味の持ち主は `plugins/db/spec/db.hozo`「表と、しまい方」）。
-- **`@db.ref(M2)` の指す先**は、要素の型が M2 の表の状態が N に**ちょうど一つ**あり、M2 が `@db.key` をちょうど一つ持つとき、その表の、その列。指す先が、一つに決まらない仕様は、`Requirement.DB_REQ21`（`@db.ref` の指す先は、一つに決まる）が断る。
+- **`@db.ref(M2)` の指す先**は、要素の型が M2 の表の、`@db.key` の列。指す先が、一つに決まる条件の持ち主は、`Requirement.DB_REQ21`（`@db.ref` の指す先は、一つに決まる）で、決まらない仕様は、その要求が断る。
 
 ## read
 
@@ -53,7 +53,7 @@
 
 | 宣言の部分 | 読むこと | 合わない仕様を断る要求（`plugins/db/spec/requirements.hozo`） |
 |---|---|---|
-| `reads T` | 表。T は、N の表の状態 | `Requirement.DB_REQ13`（`reads` の状態と、効果の宛先の状態は、N の表の状態） |
+| `reads T` | 表。T は、N の表の状態 | `Requirement.DB_REQ13`（`reads` の状態と、効果の宛先の状態は、同じ名前空間の、表の状態） |
 | 引数（`Read.params`） | **条件**。引数ごとに、その名前の列が、引数の値と同じ。引数の名前は、M のフィールドの名前で、型は、その列に合う（「列と引数の型」） | 名前は `Requirement.DB_REQ14`（列を名指しするものは、表の model のフィールドの名前）、型は `Requirement.DB_REQ15`（`read` と効果の引数は、デコレータの言うものに合う） |
 | 結果の型（`Read.returns`） | 引くもの。`@db.find` なら `M?`、`@db.list` なら `M[]` | `Requirement.DB_REQ16`（`read` の結果の型は、デコレータの言うもの） |
 
@@ -82,11 +82,11 @@
 
 | 何の決まりか | 要求 |
 |---|---|
-| 宛先 | `Requirement.DB_REQ13`（`reads` の状態と、効果の宛先の状態は、N の表の状態）、`Requirement.DB_REQ17`（効果のデコレータは、効果の宛先に合う） |
+| 宛先 | `Requirement.DB_REQ13`（`reads` の状態と、効果の宛先の状態は、同じ名前空間の、表の状態）、`Requirement.DB_REQ17`（効果のデコレータは、効果の宛先に合う） |
 | デコレータの数 | `Requirement.DB_REQ18`（一つの効果が持つ `@db.insert`、`@db.update`、`@db.delete` は、高々一つ） |
 | 引数 | `Requirement.DB_REQ15`（`read` と効果の引数は、デコレータの言うものに合う）、`Requirement.DB_REQ14`（列を名指しするものは、表の model のフィールドの名前）、`Requirement.DB_REQ26`（`@db.delete` の効果は、引数を一つ以上持つ） |
 | `@db.update` | `Requirement.DB_REQ20`（`@db.update` の表の model は、`@db.key` を一つ以上と、キーでない列を一つ以上持つ）、`Requirement.DB_REQ27`（`@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある） |
-| `@db.conflict(E)`（`@db.insert` か `@db.update` と一緒に付ける。`plugins/db/spec/db.hozo`「read と効果」） | `Requirement.DB_REQ28`（`@db.conflict` は、`@db.insert` か `@db.update` を持つ効果にだけ付ける）、`Requirement.DB_REQ29`（`@db.conflict` の例外は、その効果の `throws` にあり、引数を持たない） |
+| `@db.conflict(E)`（意味の持ち主は `plugins/db/spec/db.hozo`「read と効果」） | `Requirement.DB_REQ28`（`@db.conflict` は、`@db.insert` か `@db.update` を持つ効果にだけ付ける）、`Requirement.DB_REQ29`（`@db.conflict` の例外は、その効果の `throws` にあり、引数を持たない） |
 
 - **未決: 引数のない `@db.delete`**。「引数がなければ、すべての行」は、`@db.list` では決めたが、消す方では決めていない（書き忘れた引数が、表を空にする）。決まるまで、`Requirement.DB_REQ26` が断る。
 - **`@db.delete` は、行の遷移を持つ効果に、付けられない**: 行の遷移を持つ効果は、行を引数に取る（STATE-7）。`@db.delete` の引数は、列の条件で、行の引数の名前の列は、ない（`Requirement.DB_REQ14` が断る）。**未決: 行を受け取る `@db.delete`**（キーが、引数の行と同じ行を消す）。決まるまで、今の規則のまま。

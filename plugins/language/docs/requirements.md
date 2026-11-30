@@ -159,7 +159,7 @@ IR の構造の持ち主は、仕様 `plugins/language/spec/ir.hozo`、意味（
 
 | 書くもの | 書き方 | 例 |
 |---|---|---|
-| 要求 | 持ち主の仕様の、要求の分類（`classify Requirement of never`）のケース。名前は、持ち主の接頭語（`spec/decisions/README.md`「番号とファイル」の表のもの。本体の規則だけは、持ち主ではなく、分野: `RES`、`CFG`、`TYPE` など）、`_REQ`、番号（足した順。使い回さない）。形と振る舞いの要求も、断る要求も、同じ分類に、同じ形の名前で並ぶ。断る要求の説明の一行めは、守ること（「`Validate` を持つ model は、`validate` という名前のフィールドを持たない。」）。二行めから、反した仕様（「…仕様は、断る」）と、断る理由。断らずに知らせるだけの要求（warning で知らせる要求）は、「…仕様は、断らずに、warning を返す」と書く。断る条件と、warning を返す条件は、この説明にだけ書く | `GOVALID_REQ8` |
+| 要求 | 持ち主の仕様の、要求の分類（`classify Requirement of never`）のケース。名前は、持ち主の接頭語（`spec/decisions/README.md`「番号とファイル」の表のもの。本体の規則だけは、持ち主ではなく、分野: `RES`、`CFG`、`TYPE` など）、`_REQ`、番号（足した順。使い回さない）。形と振る舞いの要求も、断る要求も、同じ分類に、同じ形の名前で並ぶ（語彙のプラグインだけは、分類を二つに分ける: 下の「語彙のプラグイン（http、db、valid）は、要求を、二つの分類に持つ」）。断る要求の説明の一行めは、守ること（「`Validate` を持つ model は、`validate` という名前のフィールドを持たない。」）。二行めから、反した仕様（「…仕様は、断る」）と、断る理由。断らずに知らせるだけの要求（warning で知らせる要求）は、「…仕様は、断らずに、warning を返す」と書く。断る条件と、warning を返す条件は、この説明にだけ書く | `GOVALID_REQ8` |
 | 断り方（知らせ方も） | `exception` の宣言。名前は、中身を言う。説明に書くのは、位置（診断が指す宣言）と、メッセージに示すものだけ。条件は、書かない（持ち主は、指した要求） | `exception UncheckableArm;` |
 | 例外と要求のつながり | 例外に、デコレータを二つ付ける。`@prd.ref(要求)` は、設計のつながり（どの要求のための宣言か）。`@error(要求, 重さ)` は、表示するエラーコードと、重さ | 下 |
 
@@ -184,5 +184,5 @@ exception UncheckableArm;
   | 使い方の決まり（`hozo.http.Requirement`、`hozo.db.Requirement`、`hozo.valid.Requirement`） | その語彙を使う仕様が守ること。どれも、断る要求で、断り方の例外も、同じ名前空間に置く。確かめるのは、語彙のプラグイン自身で、そのプロジェクト（`plugins/<名前>/hozo.toml`）が、要求ごとのテストの口を持つ | 語彙のプラグイン自身の、配らない仕様のファイル（`plugins/<名前>/spec/requirements.hozo`） |
 
 - **まだ、この形になっていないもの**: 本体の規則は、診断の一覧（`main/spec/diagnostics/`）に、前の形の ID（`RES-1`）で残っている（`docs/open.md`「語彙とプラグイン」）。移したのは、プラグインの九つ: トランスパイラの go、go-valid、go-sqlite、go-http、go-cli、go-design と、語彙のプラグインの http、db、valid。
-- **warning も、コードを運ぶ**（決定 LANG_ADR110）: 重さが warning の例外に当たったら、プラグインは、応答の warning に、`@error` が指す要求のケースの名前を、`code` として付けて返す（`plugins/language/spec/plugin.hozo` の `Warning`）。表示は `warning[GOSQL_REQ22]: …`。この形のプラグイン（上の九つ）は、コードのない warning を返さない（語彙のプラグインの三つは、warning を返さない）。`code` のない warning の表示は `warning[PLUGIN]`（`plugins/language/docs/plugin-protocol.md`「emit」）で、返すのは、この形になっていない、外のプラグイン。
+- **warning も、コードを運ぶ**（決定 LANG_ADR110）: 重さが warning の例外に当たったら、プラグインは、応答の warning に、`@error` が指す要求のケースの名前を、`code` として付けて返す（`plugins/language/spec/plugin.hozo` の `Warning`）。表示は `warning[GOSQL_REQ22]: …`。この形のプラグイン（「まだ、この形になっていないもの」に並べた九つ）は、コードのない warning を返さない（語彙のプラグインの三つは、warning を返さない）。`code` のない warning の表示は `warning[PLUGIN]`（`plugins/language/docs/plugin-protocol.md`「emit」）で、返すのは、この形になっていない、外のプラグイン。
 

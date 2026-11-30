@@ -22,7 +22,7 @@
 
 - **入力の model** は、経路の op の、ただ一つの引数の型の model。
 - **場所**は、三つ（ヘッダ、クエリ、本文）。入力の model のフィールドを、request のどこから読むかを言うデコレータは、六つで、場所ごとに、**項目の形**（`@http.header` / `@http.query` / `@http.body`）と、**全体の形**（`@http.headerObj` / `@http.queryObj` / `@http.bodyObj`）。意味の持ち主は `plugins/http/spec/http.hozo`。
-- **JSON にできる型**は、核の型、scalar、リテラルの型、model（インデックスの model を含む）、`optional`、`array`、通信に出せる union（`plugins/language/spec/language.hozo` の `Base.UnionJSON`）と、それらの組み合わせ。本文から読むフィールドの型と、結果の型と、`@http.status` を持つ例外の引数の型は、JSON にできる型でなければならない。
+- **JSON にできる型**は、核の型、scalar、リテラルの型、model（インデックスの model を含む）、`optional`、`array`、通信に出せる union（`plugins/language/spec/language.hozo` の `Base.UnionJSON`）と、それらの組み合わせ。JSON にできない型は、通信に出せない union と、それを中に持つ型だけで、通信に出る型（本文から読むフィールドの型、結果の型、`@http.status` を持つ例外の引数の型）にある仕様は、`Requirement.HTTP_REQ11`（通信に出る型の中の union は、通信に出せる union）が断る。
 
 **使い方の決まり**は、次の表の要求（`plugins/http/spec/requirements.hozo` の `hozo.http.Requirement`）。条件の持ち主は、要求の説明で、反した仕様は、その要求が断る:
 

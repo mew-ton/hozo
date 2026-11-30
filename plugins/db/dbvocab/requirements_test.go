@@ -50,7 +50,7 @@ func (requirements) DB_REQ29(t *testing.T) { rejects(t, "DB_REQ29") }
 var diagnosticFixtures = []struct{ name, code string }{
 	{"db1", CodeElement},      // @db.table の状態の要素の型が、model でないか、インデックスの model
 	{"db2", CodeShape},        // @db.table の状態の形が list でない
-	{"db3", CodeTable},        // read の reads の状態か、効果の宛先の状態が、N の表の状態でない
+	{"db3", CodeTable},        // read の reads の状態か、効果の宛先の状態が、同じ名前空間の、表の状態でない
 	{"db4", CodeName},         // 列を名指しするものが、表の model のフィールドにない
 	{"db5", CodeParams},       // 引数が、デコレータの言うものと合わない
 	{"db6", CodeReturns},      // read の結果の型が、デコレータの言うものと合わない

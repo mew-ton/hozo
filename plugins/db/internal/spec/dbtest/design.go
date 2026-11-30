@@ -20,29 +20,29 @@ type Requirements interface {
 	// `nullable` か `single` の状態に付けた仕様は、断る: 一行だけの表の形を、まだ決めていない（`docs/open.md`「語彙とプラグイン」）。
 	// 指している設計: hozo.db.TableNotList
 	DB_REQ12(t *testing.T)
-	// DB_REQ13 は、要求 hozo.db.Requirement.DB_REQ13: `db` のデコレータを付けた `read` の `reads` の状態と、効果の宛先の状態は、N の表の状態。
+	// DB_REQ13 は、要求 hozo.db.Requirement.DB_REQ13: `db` のデコレータを付けた `read` の `reads` の状態と、効果の宛先の状態は、同じ名前空間の、表の状態。
 	//
 	// `@db.table` の付いていない状態を名指しした仕様は、断る: 引く表、書く表が、ない。
 	// 指している設計: hozo.db.NotATable
 	DB_REQ13(t *testing.T)
 	// DB_REQ14 は、要求 hozo.db.Requirement.DB_REQ14: 列を名指しするものは、表の model のフィールドの名前。
 	//
-	// 列を名指しするものは、`read` の引数の名前、`@db.delete` の効果の引数の名前、`@db.where` と `@db.latest` の `column`。M のフィールドに
-	// ない名前のある仕様は、断る: その名前の列が、ない。
+	// 列を名指しするものは、`read` の引数の名前、`@db.delete` の効果の引数の名前、`@db.where` と `@db.latest` の `column`。表の model の
+	// フィールドにない名前のある仕様は、断る: その名前の列が、ない。
 	// 指している設計: hozo.db.UnknownColumn
 	DB_REQ14(t *testing.T)
 	// DB_REQ15 は、要求 hozo.db.Requirement.DB_REQ15: `read` と効果の引数は、デコレータの言うものに合う。
 	//
 	// 条件の引数（`read` の引数と、`@db.delete` の効果の引数）の型は、名前の同じ列の型に合う（合うかどうかの決まりの持ち主は
 	// `plugins/db/docs/plugin-db.md`「列と引数の型」: 列の型と等しいか、列の型が union なら、その一部）。`@db.insert` と `@db.update` の
-	// 効果の引数は、M の行一つ（引数は一つで、型は、M そのものか、M を分類のケースで絞り込んだ型 `M on C.K`）。合わない仕様は、断る:
-	// 条件に合う行、足す行、書き換える行が、宣言から決まらない。
+	// 効果の引数は、表の model の行一つ（引数は一つで、型は、表の model M そのものか、M を分類のケースで絞り込んだ型 `M on C.K`）。
+	// 合わない仕様は、断る: 条件に合う行、足す行、書き換える行が、宣言から決まらない。
 	// 指している設計: hozo.db.MismatchedParams
 	DB_REQ15(t *testing.T)
 	// DB_REQ16 は、要求 hozo.db.Requirement.DB_REQ16: `read` の結果の型は、デコレータの言うもの。
 	//
-	// `@db.find` の `read` の結果の型は `M?`、`@db.list` の `read` の結果の型は `M[]`。ほかの型の仕様は、断る: 引くものが、宣言と
-	// 食い違う。
+	// 表の model を M として、`@db.find` の `read` の結果の型は `M?`、`@db.list` の `read` の結果の型は `M[]`。ほかの型の仕様は、
+	// 断る: 引くものが、宣言と食い違う。
 	// 指している設計: hozo.db.MismatchedResult
 	DB_REQ16(t *testing.T)
 	// DB_REQ17 は、要求 hozo.db.Requirement.DB_REQ17: 効果のデコレータは、効果の宛先に合う。
@@ -62,7 +62,7 @@ type Requirements interface {
 	// 一行に決まるのは、次のどれかを満たすとき。どれも満たさない仕様は、断る: 条件に合う行が二つ以上あるとき、どれを引くかが、
 	// 決まらない。
 	//
-	// 1. 条件の列が、M の `@db.key` のフィールドを、すべて含む（M が `@db.key` を一つ以上持つとき）。
+	// 1. 条件の列が、表の model の `@db.key` のフィールドを、すべて含む（表の model が `@db.key` を一つ以上持つとき）。
 	// 2. 条件の列が、`@db.unique` のフィールドを、一つ以上含む。
 	// 3. `@db.latest` が付いている（条件に合う行のうち、いちばん新しい一行に決まる。条件がなくてもよい）。
 	//
@@ -76,8 +76,8 @@ type Requirements interface {
 	DB_REQ20(t *testing.T)
 	// DB_REQ21 は、要求 hozo.db.Requirement.DB_REQ21: `@db.ref` の指す先は、一つに決まる。
 	//
-	// 表の model のフィールドの `@db.ref(M2)` の指す先は、要素の型が M2 の表の状態が、N に、ちょうど一つあり、M2 が `@db.key` を、
-	// ちょうど一つ持つとき、その表の、その列。表の状態がないか、二つ以上あるか、M2 の `@db.key` が一つでない仕様は、断る。黙って、参照を
+	// 表の model のフィールドの `@db.ref(M2)` の指す先は、要素の型が M2 の表の状態が、同じ名前空間に、ちょうど一つあり、M2 が
+	// `@db.key` を、ちょうど一つ持つとき、その表の、その列。表の状態がないか、二つ以上あるか、M2 の `@db.key` が一つでない仕様は、断る。黙って、参照を
 	// 省くことは、しない: 仕様に書いた参照が、気づかないうちに、表から消える。
 	// 指している設計: hozo.db.AmbiguousRef
 	DB_REQ21(t *testing.T)
