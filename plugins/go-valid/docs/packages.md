@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-トランスパイラ go-valid が外へ出す Go のパッケージ（`plugins/go-valid/govalid`）の、責務と、主な API。プラグインの `main` と `internal/` の下は `docs/packages.md`「`plugins/<名前>`」。ディレクトリ、モジュール、依存の向きの持ち主は `docs/packages.md` の、同じ名前の見出し。外へ出すパッケージの形を約束しないこと（決定 LANG_D76）は、同「パッケージ」。
+トランスパイラ go-valid が外へ出す Go のパッケージ（`plugins/go-valid/govalid`）の、責務と、主な API。プラグインの `main` と `internal/` の下は `docs/packages.md`「`plugins/<名前>`」。ディレクトリ、モジュール、依存の向きの持ち主は `docs/packages.md` の、同じ名前の見出し。外へ出すパッケージの形を約束しないこと（決定 LANG_ADR76）は、同「パッケージ」。
 
 ## `plugins/go-valid/govalid`（外へ出す）
 

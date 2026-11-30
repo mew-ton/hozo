@@ -1,7 +1,7 @@
-// プラグインとのやり取り（決定 REPO_D51、LANG_D103）。名前空間 language.plugin。語彙のプラグイン language が、マニフェストの vocabulary で配る:
+// プラグインとのやり取り（決定 REPO_ADR51、LANG_ADR103）。名前空間 language.plugin。語彙のプラグイン language が、マニフェストの vocabulary で配る:
 // プラグインを呼ぶ側（hozoc）と、プラグインが、同じ口の形を知るための、置き場。
 // **要求と応答の形と、頼みごとの口の持ち主は、ここ。** Go の型（plugins/language/go/plugin/types/）と口（plugins/language/go/plugin/ops.go の Leaves）は、ここから、基底 go が
-// 出す（プロジェクト plugins/language/hozo.toml の単位。決定 LANG_D100、LANG_D103、LANG_D108、REPO_D120）。手で書いた SDK（plugins/language/go/sdk/plugin.go の Handler と Run）は、その口を
+// 出す（プロジェクト plugins/language/hozo.toml の単位。決定 LANG_ADR100、LANG_ADR103、LANG_ADR108、REPO_ADR120）。手で書いた SDK（plugins/language/go/sdk/plugin.go の Handler と Run）は、その口を
 // 満たす。plugins/language/docs/plugin-protocol.md は、意味（起動、終了コード、版の合わせ方、項目ごとの決まり）の持ち主で、そこにある形の書き方は、
 // ここの写し（食い違えば、ここが正しい）。
 // マニフェスト（Manifest など）だけは、まだ、写し: 読んでいるのは、手で書いた main/internal/plugin/manifest.go（穴 19）。
@@ -91,7 +91,7 @@ namespace language.plugin {
 
   // どの要求も、protocol（IR の版）と direction（頼みごとの名前）を持つ。direction は、頼みごとごとに、決まった値
   // （"read"、"emit"、"coverage"、"import"）で、hozoc とプラグインは、これで、頼みごとを見分ける。
-  // 下の要求の model では、direction を、リテラルの型の項目で書いてある（決定 MAIN_D169）。
+  // 下の要求の model では、direction を、リテラルの型の項目で書いてある（決定 MAIN_ADR169）。
 
   // ---- read（語彙のプラグインへの、ただ一つの頼みごと） ----
 
@@ -158,7 +158,7 @@ namespace language.plugin {
   // 穴 18: 運び方を言う語彙が、ない。hozoc は、プラグインの WASM を、一度動かし、標準入力に、要求を JSON で渡す。
   // 終了コード 0 なら、標準出力の JSON が、応答。2 なら、標準出力は、断りの応答（Refusal）。ほかは、異常終了
   // （plugins/language/docs/plugin-protocol.md「起動」）。どの頼みごとに入るかは、要求の direction で決まる。
-  // 外部プロセスの語彙 proc は、なくした（決定 MAIN_D144）。JSON の上の形を言う決まりは、
+  // 外部プロセスの語彙 proc は、なくした（決定 MAIN_ADR144）。JSON の上の形を言う決まりは、
   // 今は、語彙 http の中にしか、ない（plugins/http/spec/http.hozo の分類 http.contracts.Wire）。
 
   /**

@@ -171,7 +171,7 @@ func TestRunEmitBatch(t *testing.T) {
 }
 
 // TestRunIgnoresUnknownFields は plugins/language/docs/plugin-protocol.md「要求と応答」: プラグインは、要求の、知らない項目を、どの階層でも、
-// 無視する（決定 LANG_D63）。知らない項目を足した要求への応答は、足さない要求への応答と、同じ。
+// 無視する（決定 LANG_ADR63）。知らない項目を足した要求への応答は、足さない要求への応答と、同じ。
 func TestRunIgnoresUnknownFields(t *testing.T) {
 	decl := func(extra string) string {
 		return `{"kind":"model","name":"a.M","span":{"file":"a.hozo","start":{"line":1,"col":1` + extra + `},"end":{"line":1,"col":2}},"decorators":[],"fields":[` +

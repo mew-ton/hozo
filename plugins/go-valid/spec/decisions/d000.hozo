@@ -1,9 +1,9 @@
-// トランスパイラ go-valid の決定の記録（GOVALID_D1〜GOVALID_D6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-valid の決定の記録（GOVALID_ADR1〜GOVALID_ADR6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-valid の決定。GOVALID_D1〜GOVALID_D6 */
+  /** トランスパイラ go-valid の決定。GOVALID_ADR1〜GOVALID_ADR6 */
   classify Decision000 of never {
     /**
      * 制約（`@valid.*`）は型に一度だけ書き、それ自体は何も起こさない。確かめる関数を出すのは標準の検証のトランスパイラ `go-valid` で、いつ確かめるかは、境界を持つ相乗り（`go-http` は `validate = true` のとき、`go-cli` はいつも）が決め、失敗をその語彙の形で伝える（P15）
@@ -11,7 +11,7 @@ namespace hozo.decisions {
      * 持ち主: `docs/plugin-go-valid.md`「この文書が決めること」、`docs/plugin-go-http.md`「制約の検査」「op を呼ぶ前の失敗」
      */
     @adr.accepted
-    GOVALID_D1;
+    GOVALID_ADR1;
 
     /**
      * 配列のフィールドに付けた `@valid.length` は、配列そのもの（要素の数）に掛かる。配列に付けられる制約は、`length` だけ。要素に制約を掛けるときは、要素の型（scalar）に付ける（今のまま）。違反のメッセージは、文字列の長さと、配列の要素の数とで、言い分ける。プラグインの設計なので、デコレータの書き心地・直感と、エラーの妥当さから、決めた（Hozo そのものが、どうあるべきか、ではなく）。GOVALID-1 の「配列そのものに、制約が付いている」は、`length` のほかの制約に、狭める。インデックスの model そのものに付けた制約は、今のまま、error。採らなかった案: 今のまま、書けない。利用者の言葉: 「プラグインの設計の話なので、hozo そのものがどうあるべきかというよりは、プラグインによるデコレータの描き心地・直感性とエラーの妥当性から判断するのが妥当」「valid.length を文字列・配列につけたときのそれぞれのエラーの方針自体は違和感はないが、エラー文言だけはちゃんと文字列か配列で分けたほうが良い」
@@ -19,23 +19,23 @@ namespace hozo.decisions {
      * 持ち主: `docs/plugin-go-valid.md`「制約」
      */
     @adr.accepted
-    GOVALID_D2;
+    GOVALID_ADR2;
 
     /**
-     * union のアームに、制約を持つ型（`Validate` を持つ型）があるとき、`go-valid` は、値が当たっているアームの検証を呼ぶ（入った。前は、どのアームでも GOVALID-4 で、error だった。GOVALID-4 は、確かめる形のないアーム（`ref` でない、インデックスの model、別の union）にだけ、残る。決定 GOHTTP_D9 で、union が、通信に出せるようになるのに合わせて、決めた）
+     * union のアームに、制約を持つ型（`Validate` を持つ型）があるとき、`go-valid` は、値が当たっているアームの検証を呼ぶ（入った。前は、どのアームでも GOVALID-4 で、error だった。GOVALID-4 は、確かめる形のないアーム（`ref` でない、インデックスの model、別の union）にだけ、残る。決定 GOHTTP_ADR9 で、union が、通信に出せるようになるのに合わせて、決めた）
      *
      * 別の案: 今のまま、error（union のアームの制約は、葉の op の中で、人が確かめる）
      */
     @adr.proposed
-    GOVALID_D3;
+    GOVALID_ADR3;
 
     /**
-     * union のアームの検証の、形（決定 HTTP_D7 の続き）: union をフィールドに持つ model の `Validate` が、実行時に、値が `Validate() error` を持つかを見て、呼ぶ。包む型のアーム（別の名前空間の model、scalar）で、アームの型が `Validate` を持つ型への `ref` のものに、`go-valid` が、`Validate` を出す。違反の `Path` に、アームの名前は、入れない（通信の上にも、アームの名前は、ない）。`Validate` を持つ型の決まりに、5（アームが `Validate` を持つ union を、フィールドに持つ model）を足した。GOVALID-4 は、欠番にせず、狭めた: アームの型が、`ref` でない（`optional`、配列）か、インデックスの model か、別の union で、その中に `Validate` を持つ型があるとき
+     * union のアームの検証の、形（決定 HTTP_ADR7 の続き）: union をフィールドに持つ model の `Validate` が、実行時に、値が `Validate() error` を持つかを見て、呼ぶ。包む型のアーム（別の名前空間の model、scalar）で、アームの型が `Validate` を持つ型への `ref` のものに、`go-valid` が、`Validate` を出す。違反の `Path` に、アームの名前は、入れない（通信の上にも、アームの名前は、ない）。`Validate` を持つ型の決まりに、5（アームが `Validate` を持つ union を、フィールドに持つ model）を足した。GOVALID-4 は、欠番にせず、狭めた: アームの型が、`ref` でない（`optional`、配列）か、インデックスの model か、別の union で、その中に `Validate` を持つ型があるとき
      *
      * 別の案: アームごとに、型の `switch` を出す。`Path` に、アームの名前を入れる（`buyer(Named).name`）
      */
     @adr.proposed
-    GOVALID_D4;
+    GOVALID_ADR4;
 
     /**
      * `requires_vocabulary = ["valid"]` を書くのは、`go-valid` だけ。`go-http` と `go-cli` は、`@valid.*` を読む（補う値の検査、`Validate` を持つ型）が、`requires` に `go-valid` を持ち、単位に `go-valid` が並ぶので、書かない。`go-sqlite`、`go-design`、基底 `go` は、`valid` を読まない
@@ -43,14 +43,14 @@ namespace hozo.decisions {
      * 別の案: `valid` を読むトランスパイラの、すべてに書く
      */
     @adr.proposed
-    GOVALID_D5;
+    GOVALID_ADR5;
 
     /**
-     * GOVALID-5（標準でない `valid` の制約。決定 VALID_D2 で、残した）の、起こし方と文面: 仕様からは、`valid` に足せないので、単体テストの入力 `govalid5` は、fixture のプラグイン `morevalid` の語彙のファイルが、`valid` に足す形にした（場合は、同じ四つ）。メッセージの括弧は、「（valid の、標準の五つのほかの制約を確かめる形は、まだない）」に変えた（前は「利用者が valid に足した制約を…」）。`plugin/validvocab` の入力 `clean` は、設定なしで読む（単位に依らない）ので、プラグインの語彙を足せない: 仕様からは、制約の宣言と、二つの使い方を外し、単体テストが、読んだ後の IR に、`@valid.checkDigit` を足す（`addCustom`。確かめる場合は、同じ）
+     * GOVALID-5（標準でない `valid` の制約。決定 VALID_ADR2 で、残した）の、起こし方と文面: 仕様からは、`valid` に足せないので、単体テストの入力 `govalid5` は、fixture のプラグイン `morevalid` の語彙のファイルが、`valid` に足す形にした（場合は、同じ四つ）。メッセージの括弧は、「（valid の、標準の五つのほかの制約を確かめる形は、まだない）」に変えた（前は「利用者が valid に足した制約を…」）。`plugin/validvocab` の入力 `clean` は、設定なしで読む（単位に依らない）ので、プラグインの語彙を足せない: 仕様からは、制約の宣言と、二つの使い方を外し、単体テストが、読んだ後の IR に、`@valid.checkDigit` を足す（`addCustom`。確かめる場合は、同じ）
      *
      * 別の案: GOVALID-5 を欠番にする（ほかのプラグインの語彙が `valid` に足す場合を、決めていない点として、扱わない）。`clean` の入力を、設定つきで読めるように、fixture のテストを広げる
      */
     @adr.proposed
-    GOVALID_D6;
+    GOVALID_ADR6;
   }
 }

@@ -1,4 +1,4 @@
-# go-sqlite のマニフェスト（決定 LANG_D91、DB_D21。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-sqlite のマニフェスト（決定 LANG_ADR91、DB_ADR21。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-sqlite"
 wasm     = "plugin.wasm"
 protocol = "0.30"

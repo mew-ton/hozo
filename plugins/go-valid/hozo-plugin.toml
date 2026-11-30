@@ -1,4 +1,4 @@
-# go-valid のマニフェスト（決定 GOVALID_D5、LANG_D91、VALID_D5。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-valid のマニフェスト（決定 GOVALID_ADR5、LANG_ADR91、VALID_ADR5。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-valid"
 wasm     = "plugin.wasm"
 protocol = "0.30"

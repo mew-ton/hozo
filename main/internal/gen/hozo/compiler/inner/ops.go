@@ -24,7 +24,7 @@ type Ops interface {
 	//    plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
 	//    診断として、warnings を warning の診断（PLUGIN）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP-5 など）と、
-	//    トランスパイラが返す誤り（GOHTTP-16 など）は、ここで出る（決定 LANG_D55、LANG_D57、LANG_D61）。返ったファイルは、書かない: 同じ実行の、
+	//    トランスパイラが返す誤り（GOHTTP-16 など）は、ここで出る（決定 LANG_ADR55、LANG_ADR57、LANG_ADR61）。返ったファイルは、書かない: 同じ実行の、
 	//    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
 	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG-*、MAN-*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG-16 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
@@ -228,7 +228,7 @@ type Leaves interface {
 	//    plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
 	//    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
 	//    診断として、warnings を warning の診断（PLUGIN）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP-5 など）と、
-	//    トランスパイラが返す誤り（GOHTTP-16 など）は、ここで出る（決定 LANG_D55、LANG_D57、LANG_D61）。返ったファイルは、書かない: 同じ実行の、
+	//    トランスパイラが返す誤り（GOHTTP-16 など）は、ここで出る（決定 LANG_ADR55、LANG_ADR57、LANG_ADR61）。返ったファイルは、書かない: 同じ実行の、
 	//    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
 	// 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG-*、MAN-*）が一つでもあれば
 	//    ConfigInvalid、ただし、それがすべて CFG-16 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。

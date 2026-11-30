@@ -65,7 +65,7 @@ tests/samples/<名前>/
 - `tests` は、サブテスト `tests` の `missing` の入力（「テスト」）: `skip` は、除いて走らせる Go のテストのパターン（`go test -skip` に渡す）。`missing` は、そのとき、走っていないと名指しされるはずのテスト（`<トランスパイラの名前>: <テストの名前>`）で、ちょうど、この集まりが名指しされる。期待する出力に、テストの対応表があるサンプルは、書く（なければ失敗）。対応表がないサンプルは、書けない。
 - ほかのキーはない（書けば、読むところで失敗する）。選ぶ宣言を代役に伝える `select` と、保留にするサブテストを書く `pending` は、なくした（`docs/testing.md`「サンプル」）。まだ通せないサブテストは、サンプルが申告するのではなく、テストが、足りないものを自分で調べて飛ばす（下の「飛ばす条件」）。
 
-この節の細部は、決定 REPO_D90 が決めた。
+この節の細部は、決定 REPO_ADR90 が決めた。
 
 ## テスト
 
@@ -86,7 +86,7 @@ tests/samples/<名前>/
 - `go` は、サンプルの `go.sum` の通りの依存をモジュールキャッシュから使う（`GOFLAGS=-mod=readonly`、`GOTOOLCHAIN=local`、`GOWORK=off`）。キャッシュにあればネットワークは要らない。なければ `go` が `GOPROXY` から取りに行き、取れなければ（オフラインなど）失敗する。先に取っておくには、サンプルのディレクトリで `GOTOOLCHAIN=local go mod download`。
 - サンプルだけを手で確かめるには、サンプルのディレクトリで `GOTOOLCHAIN=local go vet ./... && GOTOOLCHAIN=local go test ./...`。
 
-この節の細部は、決定 REPO_D90 が決めた。
+この節の細部は、決定 REPO_ADR90 が決めた。
 
 ### 飛ばす条件
 
@@ -142,11 +142,11 @@ tests/samples/<名前>/
 
 **その次の段階（同 R5: 基底は op の中身に立ち入らず、どの関数も `ctx` を取り、`error` を返す）も、文書とサンプルを、実装より先に書いた。** 言語も、文書の版も、変わらないので、飛ばすサブテストはない: 実装が入るまでの間は、`files` と `go`（手で書いた期待する出力と、人が書いたコード）が通り、`transpilers/go` と `transpilers/all` が、`gen/server/inner/ops.go`、`gen/server/inner/wiring.go`、`gen/server/ops.go` の違いで落ちる。実装が入った後は、すべてのサブテストが通る（`shop-server/README.md`「R5 で変えたこと」）。
 
-**残りのケース（決定 MAIN_D46、REPO_D20）は、文書とサンプルと実装を、一緒に入れた。** 版は 0.7 になり（`CaseTyping.by` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` の期待する出力は、生成器より先に手で直し（`shop-server/README.md`「残りのケースで変えたこと」）、`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
+**残りのケース（決定 MAIN_ADR46、REPO_ADR20）は、文書とサンプルと実装を、一緒に入れた。** 版は 0.7 になり（`CaseTyping.by` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` の期待する出力は、生成器より先に手で直し（`shop-server/README.md`「残りのケースで変えたこと」）、`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
 
-**分類を閉じる決定（同 MAIN_D47〜MAIN_D51、LANG_D26、GO_D24、REPO_D21、REPO_D22）は、文書と仕様を先に直し、実装を後に入れた。** 版は 0.8 になり（`Classify.hasDefault` などをなくし、`MatchArm` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「分類を閉じたときに変えたこと」）。サンプル `order-app` は、仕様を直した（`order-app/README.md` の F44〜F49）。`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
+**分類を閉じる決定（同 MAIN_ADR47〜MAIN_ADR51、LANG_ADR26、GO_ADR24、REPO_ADR21、REPO_ADR22）は、文書と仕様を先に直し、実装を後に入れた。** 版は 0.8 になり（`Classify.hasDefault` などをなくし、`MatchArm` に `else`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「分類を閉じたときに変えたこと」）。サンプル `order-app` は、仕様を直した（`order-app/README.md` の F44〜F49）。`TestSamples` は、すべてのサブテストが、飛ばしも、代役もなく通る。
 
-**行の遷移（同 MAIN_D52〜MAIN_D56、LANG_D27、GO_D25、GOSQL_D12、REPO_D23、MAIN_D57、REPO_D24）は、文書と、仕様だけのサンプル `order-app` を先に直し、実装を後に入れた。** 版は 0.9 になり（`Effect.row`、`Classify.absent`、`CaseTyping.by` の `none`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `order-app` は、実装が入るまでの間、`check` が落ちた（行の遷移の `as` と、ケースの `as none` が SYNTAX。そこから、効果が見つからない RES-1 と、ケースが合わない MATCH-2 が続いて、60 の error）。実装が入った後は、`0 errors, 0 warnings`。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「行の遷移で変えたこと」）。
+**行の遷移（同 MAIN_ADR52〜MAIN_ADR56、LANG_ADR27、GO_ADR25、GOSQL_ADR12、REPO_ADR23、MAIN_ADR57、REPO_ADR24）は、文書と、仕様だけのサンプル `order-app` を先に直し、実装を後に入れた。** 版は 0.9 になり（`Effect.row`、`Classify.absent`、`CaseTyping.by` の `none`）、hozoc と、すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）を、一緒に上げた。サンプル `order-app` は、実装が入るまでの間、`check` が落ちた（行の遷移の `as` と、ケースの `as none` が SYNTAX。そこから、効果が見つからない RES-1 と、ケースが合わない MATCH-2 が続いて、60 の error）。実装が入った後は、`0 errors, 0 warnings`。サンプル `shop-server` は、仕様も、期待する出力も、変わらない（`shop-server/README.md`「行の遷移で変えたこと」）。
 
 **R6 の、言語の部分（同、旧 D294〜旧 D344（今の番号は spec/decisions/renumbered.md）。`docs/requirements.md`「R6 の、言語の部分」）も、文書とサンプルを、実装より先に書いた。** 文書の版は 0.10（配線の `val`、`=`、`collect`、`disjoint`、`for`。対象のない分類。分類のケースのデコレータ）。サンプル `shop-server` は、仕様を新しい書き方にし、新しい文を使う op を二つ足して、期待する出力を、手で書いた（`shop-server/README.md`「R6 で変えたこと」）。仕様だけのサンプル `order-app` も、新しい書き方にした（`order-app/README.md`）。実装は、その後に入った: hozoc の版は、文書の版（`plugins/language/docs/ir.md`「版」の「今の版」）と同じで、飛ぶサブテストは、ない。
 
@@ -159,36 +159,36 @@ tests/samples/<名前>/
 
 ## P の番号との対応
 
-サンプルを書きながら決めたこと P1〜P39 は、すべて文書に入れた。この節は、番号から移した先の決定（持ち主ごとの `spec/decisions/` のケース）を引くためのもの（サンプルとその `README.md` は、P の番号で引いている）。`docs/decisions.md` から移した（決定 REPO_D71）。きっかけは、サンプル `shop-server` の「分かったこと」25（人が書く葉の op が、保存先のトランスパイラの API に縛られる）。決定を当てはめた形は、サンプル `tests/samples/shop-server/`（仕様と、手で書いた期待する出力）。
+サンプルを書きながら決めたこと P1〜P39 は、すべて文書に入れた。この節は、番号から移した先の決定（持ち主ごとの `spec/decisions/` のケース）を引くためのもの（サンプルとその `README.md` は、P の番号で引いている）。`docs/decisions.md` から移した（決定 REPO_ADR71）。きっかけは、サンプル `shop-server` の「分かったこと」25（人が書く葉の op が、保存先のトランスパイラの API に縛られる）。決定を当てはめた形は、サンプル `tests/samples/shop-server/`（仕様と、手で書いた期待する出力）。
 
-文書に入れた分のうち、言語についての決定（MAIN_D308〜MAIN_D316、MAIN_D28、REPO_D8、MAIN_D29）は実装も済んでいる。プラグイン、設定、生成するコードの形についての決定（旧 D67〜旧 D88（今の番号は spec/decisions/renumbered.md））は、文書だけが先にあり、実装が追いつくまで、文書とコードの一致を見るテスト（`docs/testing.md`「文書とコードの一致」）は落ちる。
+文書に入れた分のうち、言語についての決定（MAIN_ADR308〜MAIN_ADR316、MAIN_ADR28、REPO_ADR8、MAIN_ADR29）は実装も済んでいる。プラグイン、設定、生成するコードの形についての決定（旧 D67〜旧 D88（今の番号は spec/decisions/renumbered.md））は、文書だけが先にあり、実装が追いつくまで、文書とコードの一致を見るテスト（`docs/testing.md`「文書とコードの一致」）は落ちる。
 
 | P | 移した先 |
 |---|---|
-| P1、P19、P28 | MAIN_D308 |
-| P2、P3 | MAIN_D309 |
-| P4 | MAIN_D310 |
-| P5、P23 | REPO_D8（書き方の指針） |
-| P6 | MAIN_D311 |
-| P7、P8 | MAIN_D32（P8 の「op は選ばれたものだけ」は、P11 が置き換えた: GO_D10） |
-| P9 | MAIN_D33 |
-| P10、P11 | GO_D10（GO_D68 を置き換えた） |
-| P12 | MAIN_D312（基底が中身を出すことは GO_D10） |
-| P13、P14 | MAIN_D313 |
-| P15 | GOVALID_D1 |
-| P16 | MAIN_D34 |
-| P17、P18 | MAIN_D33 |
-| P20、P21、P22 | MAIN_D314（P21 の「業務の名前を付けた分類が望ましい」は REPO_D8） |
-| P24、P25、P26、P27 | MAIN_D315（基底が写す op の中身を出さないことは GO_D10） |
-| P29 | GO_D11 |
-| P30 | MAIN_D28（Go の関数の形は GO_D11。外部の入出力をする op の書き方は REPO_D8） |
-| P31、P32 | GO_D12（P32 の「純粋で `throws` のない op は `error` を返さない」は GO_D11） |
-| P33 | MAIN_D316（基底の `Ops` の形は GO_D13） |
-| P34 | GO_D14 |
-| P35 | GO_D13 |
-| P36 | REPO_D11（テストが先であることは REPO_D7） |
-| P37 | LANG_D18（GO_D15 を置き換えた。途中の案「基底が op の先頭か終端で人の書いた処理を呼ぶ」「生成で担保するかテストで担保するかを選ぶ」は採らなかった） |
-| P38 | LANG_D19（Go での形は GO_D17） |
-| P39 | REPO_D10 |
+| P1、P19、P28 | MAIN_ADR308 |
+| P2、P3 | MAIN_ADR309 |
+| P4 | MAIN_ADR310 |
+| P5、P23 | REPO_ADR8（書き方の指針） |
+| P6 | MAIN_ADR311 |
+| P7、P8 | MAIN_ADR32（P8 の「op は選ばれたものだけ」は、P11 が置き換えた: GO_ADR10） |
+| P9 | MAIN_ADR33 |
+| P10、P11 | GO_ADR10（GO_ADR68 を置き換えた） |
+| P12 | MAIN_ADR312（基底が中身を出すことは GO_ADR10） |
+| P13、P14 | MAIN_ADR313 |
+| P15 | GOVALID_ADR1 |
+| P16 | MAIN_ADR34 |
+| P17、P18 | MAIN_ADR33 |
+| P20、P21、P22 | MAIN_ADR314（P21 の「業務の名前を付けた分類が望ましい」は REPO_ADR8） |
+| P24、P25、P26、P27 | MAIN_ADR315（基底が写す op の中身を出さないことは GO_ADR10） |
+| P29 | GO_ADR11 |
+| P30 | MAIN_ADR28（Go の関数の形は GO_ADR11。外部の入出力をする op の書き方は REPO_ADR8） |
+| P31、P32 | GO_ADR12（P32 の「純粋で `throws` のない op は `error` を返さない」は GO_ADR11） |
+| P33 | MAIN_ADR316（基底の `Ops` の形は GO_ADR13） |
+| P34 | GO_ADR14 |
+| P35 | GO_ADR13 |
+| P36 | REPO_ADR11（テストが先であることは REPO_ADR7） |
+| P37 | LANG_ADR18（GO_ADR15 を置き換えた。途中の案「基底が op の先頭か終端で人の書いた処理を呼ぶ」「生成で担保するかテストで担保するかを選ぶ」は採らなかった） |
+| P38 | LANG_ADR19（Go での形は GO_ADR17） |
+| P39 | REPO_ADR10 |
 
-P8 と P18 は「仮の決定」として決めたもので、MAIN_D32 と MAIN_D33 に入れた後も、使ってみて見直す対象。
+P8 と P18 は「仮の決定」として決めたもので、MAIN_ADR32 と MAIN_ADR33 に入れた後も、使ってみて見直す対象。

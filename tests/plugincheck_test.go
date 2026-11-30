@@ -11,7 +11,7 @@ import (
 )
 
 // このファイルは、プラグインの診断が、hozoc build --no-emit で出ることを、本物のプラグインで確かめる（main/spec/cli.hozo の check の手順の 4、
-// plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「起動」「read」「emit」、決定 LANG_D55、LANG_D57、LANG_D61）。
+// plugins/language/docs/plugin-protocol.md「語彙のプラグイン」「起動」「read」「emit」、決定 LANG_ADR55、LANG_ADR57、LANG_ADR61）。
 //
 // 検査は、プラグインに emit を頼み、その答えの診断を使う。SDK が、要求の並びを回すことは、plugin の TestRunEmitBatch、hozoc が、
 // プラグインごとに一回、受け持つ出力を並べて頼むことは、main/internal/project の TestPluginAnswersPerOutput。ここは、その二つが、
@@ -156,7 +156,7 @@ func wantVocabularyDiagnostics(t *testing.T, out, code string, lines []string) {
 }
 
 // TestVocabularyDiagnosticsWithoutUnits は、語彙のプラグインが、出力の単位がなくても、働くこと（plugins/language/docs/plugin-protocol.md
-// 「語彙のプラグイン」、決定 LANG_D57）: 単位を一つも持たない設定の仕様が、通信に出せない union を、経路に
+// 「語彙のプラグイン」、決定 LANG_ADR57）: 単位を一つも持たない設定の仕様が、通信に出せない union を、経路に
 // 使っていれば（HTTP-5。plugins/http/spec/http.hozo の Wire.Union）、hozoc build --no-emit が、本物の語彙のプラグイン http の診断を、
 // 位置と一緒に出して、0 でない終了コードで終わる。
 func TestVocabularyDiagnosticsWithoutUnits(t *testing.T) {
@@ -209,7 +209,7 @@ func TestVocabularyDiagnosticsBeforeEmit(t *testing.T) {
 }
 
 // TestValidVocabularyDiagnostics は、語彙のプラグイン valid が、制約の使い方の誤り（VALID-1。plugins/valid/docs/plugin-valid.md「診断」）を、
-// 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_D5）。同じ仕様に、go-valid の単位を足しても、
+// 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5）。同じ仕様に、go-valid の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-valid は、同じ診断を、自分では返さない。
 // plugins/go-valid/docs/plugin-go-valid.md「診断」）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestValidVocabularyDiagnostics(t *testing.T) {
@@ -259,7 +259,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 }
 
 // TestDBVocabularyDiagnostics は、語彙のプラグイン db が、db のデコレータと宣言の食い違い（DB-6。plugins/db/docs/plugin-db.md「診断」）を、
-// 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_D5）。同じ仕様に、go-sqlite の単位を足しても、
+// 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5）。同じ仕様に、go-sqlite の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-sqlite は、同じ診断を、自分では返さない。
 // plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestDBVocabularyDiagnostics(t *testing.T) {

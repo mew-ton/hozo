@@ -1,4 +1,4 @@
-# 語彙のプラグイン language 自身のプロジェクト: 自分が配る仕様（spec/ir.hozo、spec/plugin.hozo）から、Go の型を出す（決定 LANG_D101、LANG_D108、REPO_D120）。
+# 語彙のプラグイン language 自身のプロジェクト: 自分が配る仕様（spec/ir.hozo、spec/plugin.hozo）から、Go の型を出す（決定 LANG_ADR101、LANG_ADR108、REPO_ADR120）。
 # 仕様のファイルは、語彙として読む（[hozo].vocabularies）ので、sources が読むのは、決定の記録（spec/decisions/）だけ。
 # 決定を書く語彙 adr は、プラグイン design が配る。
 [hozo]

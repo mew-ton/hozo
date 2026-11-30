@@ -4,7 +4,7 @@
 
 トランスパイラ `go-http`（プラグインは `plugins/go-http/`）が、どの op をハンドラにし、何を受け付けないか（「対象」）と、診断の補足（「診断」）。`go-http` は、`http` の語彙の付いた op を、`net/http` のハンドラにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）と、検証の `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）に相乗りする。
 
-ほかのことの持ち主（決定 HTTP_D18）:
+ほかのことの持ち主（決定 HTTP_ADR18）:
 
 - 生成する Go のコード（ハンドラ、補助）、オプション、制約の検査、インテグレーションテストの口: `plugins/go-http/spec/go-http.hozo` の要求 `hozo.gohttp.Requirement`。
 - 通信の上の形（request と応答の形。言語に依らない約束）: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`。go-http の単体テストが、これも満たす。
@@ -36,11 +36,11 @@ warning（コードは `PLUGIN`）は二つ: 経路の op が一つもない。N
 - 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。上の診断は、GOHTTP-21 のほかは、そのときも返す。
 - 生成器の不具合（`View` が欠けている、`http` の語彙の検査（HTTP-*）を通っていない仕様を受け取った、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
-この節の細部は、決定 GOHTTP_D18、GOHTTP_D20、HTTP_D8 が決めた。
+この節の細部は、決定 GOHTTP_ADR18、GOHTTP_ADR20、HTTP_ADR8 が決めた。
 
 ### 欠番
 
-言語に依らない検査は、語彙のプラグイン `http` に移し、ID を HTTP-* にした（決定 LANG_D57）。移した GOHTTP-* は欠番で、別の意味に使い回さない。残したのは、Go の出力（名前、置き場、Go の値の形）か、このトランスパイラのオプションにだけ関わるもの。
+言語に依らない検査は、語彙のプラグイン `http` に移し、ID を HTTP-* にした（決定 LANG_ADR57）。移した GOHTTP-* は欠番で、別の意味に使い回さない。残したのは、Go の出力（名前、置き場、Go の値の形）か、このトランスパイラのオプションにだけ関わるもの。
 
 | 欠番 | 移した先（`plugins/http/docs/plugin-http.md`「診断」） | 言語に依らない理由 |
 |---|---|---|
@@ -68,4 +68,4 @@ warning（コードは `PLUGIN`）は二つ: 経路の op が一つもない。N
 | GOHTTP-16 | Go では、`nil` が「値がない」と「空」の両方を表すこと。通信の上の形は、二つを分けられる（`plugins/http/spec/http.hozo` の `Wire.Success`） |
 | GOHTTP-20、GOHTTP-21 | Go のテストのパッケージの、名前と置き場 |
 
-この節の細部は、決定 HTTP_D8 が決めた。
+この節の細部は、決定 HTTP_ADR8 が決めた。

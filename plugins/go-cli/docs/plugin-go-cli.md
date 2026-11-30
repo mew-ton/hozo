@@ -4,7 +4,7 @@
 
 トランスパイラ `go-cli`（プラグインは `plugins/go-cli/`）が受け付けない書き方。`go-cli` は、語彙 `cli` を Go の CLI の骨組みにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）と、検証の `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）に相乗りする。hozoc 自身の骨組みも、これで生成する（`docs/requirements.md`「自己展開」）。
 
-ほかのことの持ち主は、プラグインのファイル（決定 GOCLI_D4）:
+ほかのことの持ち主は、プラグインのファイル（決定 GOCLI_ADR4）:
 
 - 生成する CLI の骨組みの形と振る舞い: `plugins/go-cli/spec/go-cli.hozo` の要求 `hozo.gocli.Requirement`。
 - 語彙 `cli` の宣言と意味: `plugins/go-cli/cli.hozo`。
@@ -31,7 +31,7 @@
 
 CLI-* は emit の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（`plugins/language/docs/plugin-protocol.md`「起動」「emit」）ので、どれも error の診断になる。
 
-この節の細部は、決定 HTTP_D11 が決めた。
+この節の細部は、決定 HTTP_ADR11 が決めた。
 
 ## 補う値と制約
 

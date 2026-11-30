@@ -1,4 +1,4 @@
-# 語彙のプラグイン http のマニフェスト（決定 HTTP_D18。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙のプラグイン http のマニフェスト（決定 HTTP_ADR18。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
 # 語彙 http の、言語に依らない決まりを確かめる。トランスパイラは、提供しない: ファイルを出さず、単位の transpilers に書く名前を
 # 持たない。
 name     = "http"

@@ -1,4 +1,4 @@
-// go-design 自身の要求（決定 REPO_D118、GODESIGN_D10）。名前空間 hozo.godesign。**持ち主は、このファイル**: go-design が出す、テストを受け取る口の
+// go-design 自身の要求（決定 REPO_ADR118、GODESIGN_ADR10）。名前空間 hozo.godesign。**持ち主は、このファイル**: go-design が出す、テストを受け取る口の
 // 形と振る舞いは、ここのケースの説明が言う。go-design のほかのことの持ち主は、plugins/go-design/docs/plugin-go-design.md「この文書が決めること」が並べる。
 //
 // plugins/go-design/hozo.toml の単位が、go-design 自身で、要求ごとの、テストの入れ物の口（plugins/go-design/internal/spec/godesigntest の
@@ -32,7 +32,7 @@ namespace hozo.godesign {
      * - フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）。go-design を並べる単位が、その
      *   テスト用の単位。
      *
-     * 決めた決定: GODESIGN_D5。
+     * 決めた決定: GODESIGN_ADR5。
      */
     Targets;
     /**
@@ -56,7 +56,7 @@ namespace hozo.godesign {
      *   ケースの名前と説明、prd.ref の引数。型で、形を変えるのは、フローが値を返すかどうかだけ。
      * - 継ぎ目は宣言しない。基底の出力（配線、Ops、New）は、変えない。
      *
-     * 決めた決定: GODESIGN_D2。
+     * 決めた決定: GODESIGN_ADR2。
      */
     Output;
     /**
@@ -87,7 +87,7 @@ namespace hozo.godesign {
      *   名前空間を、どうつなぐか）は、人が書く。
      * - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
      *
-     * 決めた決定: DESIGN_D16、GODESIGN_D1、IDE_D100、GODESIGN_D3、GODESIGN_D4、GODESIGN_D6、GODESIGN_D8。
+     * 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、IDE_ADR100、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8。
      */
     FlowPort;
     /**
@@ -119,7 +119,7 @@ namespace hozo.godesign {
      * - RunRequirements の引数は、t と、c（Requirements）。どの設計（入口、フロー）を通して確かめるかは、書く人が、要求ごとに選ぶので、
      *   走らせる側は、アプリの口を、受け取らない。
      *
-     * 決めた決定: DESIGN_D17、GODESIGN_D5、GODESIGN_D8、GODESIGN_D9。
+     * 決めた決定: DESIGN_ADR17、GODESIGN_ADR5、GODESIGN_ADR8、GODESIGN_ADR9。
      */
     RequirementPort;
     /**
@@ -134,7 +134,7 @@ namespace hozo.godesign {
      *   後から足す順を、止めないため。入れ物の口は、指されていなくても、出す。
      * - prd.ref は、辿るための印で、テストの中身は、そこから作らない（ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。
      *
-     * 決めた決定: GODESIGN_D5、GODESIGN_D6。
+     * 決めた決定: GODESIGN_ADR5、GODESIGN_ADR6。
      */
     Designs;
   }

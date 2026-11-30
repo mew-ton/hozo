@@ -4,7 +4,7 @@
 
 トランスパイラ `go-design`（プラグインは `plugins/go-design/`）が受け付けない書き方。`go-design` は、設計の図の語彙（`plugins/design/spec/prd.hozo`「設計の図の語彙」）を読んで、テストを受け取る口を出し、Go の基底 `go`（`plugins/go/spec/go.hozo`）に相乗りする。
 
-ほかのことの持ち主は、プラグインのファイル（決定 GODESIGN_D10）:
+ほかのことの持ち主は、プラグインのファイル（決定 GODESIGN_ADR10）:
 
 - 出す口の形と振る舞い、オプション `requirements` の意味: `plugins/go-design/spec/go-design.hozo` の要求 `hozo.godesign.Requirement`。
 - マニフェスト: `plugins/go-design/hozo-plugin.toml`。
@@ -21,7 +21,7 @@
 
 `@prd.usecase.of` の引数（担い手）は、見ない。引数のない `@prd.usecase.of()` も、操作の op の印として数える。
 
-この節の細部は、決定 GODESIGN_D4、GODESIGN_D7 が決めた。
+この節の細部は、決定 GODESIGN_ADR4、GODESIGN_ADR7 が決めた。
 
 ## 診断
 
@@ -33,4 +33,4 @@ warning（コードは `PLUGIN`）は二つ: フローも、要求もない（`p
 - 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。上の診断は、GODESIGN-7 のほかは、そのときも返す。warning も、返す。
 - 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
-この節の細部は、決定 GOHTTP_D18 が決めた。
+この節の細部は、決定 GOHTTP_ADR18 が決めた。

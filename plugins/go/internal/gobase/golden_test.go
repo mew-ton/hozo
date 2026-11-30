@@ -233,7 +233,7 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// readsNothing は、プラグインが、ファイルも、環境変数も、読まないこと（決定 LANG_D64、
+// readsNothing は、プラグインが、ファイルも、環境変数も、読まないこと（決定 LANG_ADR64、
 // plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」）: go.mod のない、空の作業ディレクトリで、環境変数を空にしても、出力が同じ。
 func readsNothing(t *testing.T) {
 	views := loadViews(t, "statements")

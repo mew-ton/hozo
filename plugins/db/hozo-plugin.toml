@@ -1,4 +1,4 @@
-# 語彙のプラグイン db のマニフェスト（決定 DB_D21。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙のプラグイン db のマニフェスト（決定 DB_ADR21。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
 # 語彙 db の、言語にも保存先にも依らない決まり（plugins/db/docs/plugin-db.md）を確かめる。トランスパイラは、提供しない: ファイルを出さず、
 # 単位の transpilers に書く名前を持たない。
 name     = "db"

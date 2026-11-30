@@ -134,7 +134,7 @@ func TestViewFromEntry(t *testing.T) {
 		expect(t, "fetchUser が呼ぶ op（修飾なしの参照も FQN）", renderBody(opOf(t, prog, "web.openUser").Body)[0], "val user = web.fetchUser(q: {id: id})")
 		expect(t, "web.goLogin の宛先（状態は FQN）", ir.Must[ir.Effect](declOf(t, prog, "web.goLogin")).Target, ir.EffectTarget(ir.BuiltinTarget{State: "web.location", Operation: ir.OpPut}))
 		expect(t, "web.goLogin が書き込む状態", ir.Must[ir.Effect](declOf(t, prog, "web.goLogin")).Writes, []string{"web.location"})
-		// 空にするのは delete（決定 MAIN_D298）
+		// 空にするのは delete（決定 MAIN_ADR298）
 		expect(t, "web.removeToken の宛先", ir.Must[ir.Effect](declOf(t, prog, "web.removeToken")).Target, ir.EffectTarget(ir.BuiltinTarget{State: "web.token", Operation: ir.OpDelete}))
 		// 複数回の `namespace web { }` は一つの Namespace。二つ目のブロックの宣言（LoginForm、login）は一つ目の末尾に続く
 		expect(t, "web は一つの Namespace", countNamespaces(prog, "web"), 1)
@@ -172,7 +172,7 @@ func TestViewFromEntry(t *testing.T) {
 			See:    []string{"api.getUser"},
 		})
 		expect(t, "api.getUser の @see", opOf(t, prog, "api.getUser").Description.See, []string{"api.PublicUser"})
-		// main/docs/check.md「名前空間」DOC-1、決定 MAIN_D22: external なデコレータの例外（Signature.exceptions にはない）も @throws に書ける
+		// main/docs/check.md「名前空間」DOC-1、決定 MAIN_ADR22: external なデコレータの例外（Signature.exceptions にはない）も @throws に書ける
 		expect(t, "api.getUser の @throws（external の Timeout を含む）", opOf(t, prog, "api.getUser").Description.Throws, []ir.DocThrows{
 			{Exception: "api.NotFound", Text: "識別子のユーザーがいない"},
 			{Exception: "api.Timeout", Text: "応答が返らない（external の例外も @throws に書ける。main/docs/check.md DOC-1）"},
@@ -875,7 +875,7 @@ func TestViewFromEntry(t *testing.T) {
 // stateCorpus は main/tests/corpus/state（その README.md に見出し → 構文の対応がある）。
 const stateCorpus = "corpus/state"
 
-// TestStateCorpusIR は、状態を分類で表す決定（決定 MAIN_D297〜MAIN_D301）の構文が、文書どおりの形で
+// TestStateCorpusIR は、状態を分類で表す決定（決定 MAIN_ADR297〜MAIN_ADR301）の構文が、文書どおりの形で
 // IR（main/internal/project の Load → Sema.Program）に載ることを確かめる。サブテストの名前は要求の文書の見出し。
 // このコーパスは check だけを確かめる（emit は main/tests/corpus/state/README.md「emit のゴールデンがない理由」）。
 func TestStateCorpusIR(t *testing.T) {

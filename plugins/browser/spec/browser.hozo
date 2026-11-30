@@ -1,10 +1,10 @@
-// 語彙 browser（決定 REPO_D118、MAIN_D293、MAIN_D294）。**持ち主は、このファイル**: 語彙のプラグイン browser が、マニフェストの vocabulary で配る
+// 語彙 browser（決定 REPO_ADR118、MAIN_ADR293、MAIN_ADR294）。**持ち主は、このファイル**: 語彙のプラグイン browser が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。名前空間は browser と、その下の browser.page。
 // 語彙を実装するプラグインは、まだ、ない（main/docs/vocab.md「語彙の意味の実装」）。
 //
 // ## 出典
 //
-// - §4.2。出典は、グローバルの `localStorage` と、名前空間 `page`。`browser` の下に動かした（決定 MAIN_D154、BROWSER_D2）
+// - §4.2。出典は、グローバルの `localStorage` と、名前空間 `page`。`browser` の下に動かした（決定 MAIN_ADR154、BROWSER_ADR2）
 
 /** ブラウザの語彙: ブラウザが持つ状態の置き場と、ページ（名前空間 browser.page） */
 namespace browser {
