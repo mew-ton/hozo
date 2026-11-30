@@ -156,7 +156,7 @@ namespace hozo.diagnostics {
     /**
      * デコレータが op O（葉でも配線でも）に運ぶ `reads` の状態は、ns(O) のものだけ。
      *
-     * 見るのは、`Op.carried.reads` の要素の状態（`read` の宣言なら、その宛先）。その名前空間が ns(O) と違う仕様は、断る（計算`main/docs/check.md`「デコレータが運ぶ reads と effects」。`Signature` を要しないので `main/internal/sema` が出す）。
+     * 見るのは、`Op.carried.reads` の要素の状態（`read` の宣言なら、その宛先）。その名前空間が ns(O) と違う仕様は、断る（計算は、`main/docs/check.md`「デコレータが運ぶ reads と effects」。`Signature` を要しないので `main/internal/sema` が出す）。
      */
     @checkedBy(hozo.compiler.verify)
     READS_REQ1;
@@ -687,7 +687,7 @@ namespace hozo.diagnostics {
      * - 集める文が、`for` の中にない。
      * - `xs` が、空で宣言した `val` でない。
      * - 宣言と、この文の間に、`for` がない。
-     * - `xs` は、もう、代入が済んでいる（同じ `disjoint` の、別のアームが値を入れる `val`、`try` か `catch` の片方だけが入れた `val` を含む）。
+     * - `xs` が、もう、代入が済んでいる（同じ `disjoint` の、別のアームが値を入れる `val`、`try` か `catch` の片方だけが入れた `val` を含む）。
      */
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ14;
@@ -773,7 +773,7 @@ namespace hozo.diagnostics {
     /**
      * `classify` の対象の並びは、`never`、型一つ、op 一つ、今の名前空間の基底の状態の並び（`main/docs/check.md`「分類」の「対象」）のどれか。
      *
-     * どれでもない仕様は、断る。
+     * どれでもない仕様は、断る。どれでもないのは、次のもの。
      *
      * - 対象が二つ以上なのに、状態でないもの（型、op）がある。
      * - 型や op と、状態が混ざっている。
@@ -815,9 +815,9 @@ namespace hozo.diagnostics {
      *
      * 次のどれかに当たる仕様は、断る。
      *
-     * - 残りのケースを除いたケースが、一つもないか、同 1 も、同 2 も満たさない。
-     *   - 同 1: `main/docs/check.md`「ケースの判定」の条件 1〜3（対象が二つ以上、`as` を持たないケース、述語の要る絞り込み、同じ型を書いたケース）。
-     *   - 同 2: 値の分類か op の分類で、対象の型が `T?`、ほかのケースが、どれも `T? as T`。
+     * - 残りのケースを除いたケースが、一つもないか、`main/docs/check.md`「分類」の「残りのケース」の 1 も、2 も満たさない。
+     *   - 1: `main/docs/check.md`「ケースの判定」の条件 1〜3（対象が二つ以上、`as` を持たないケース、述語の要る絞り込み、同じ型を書いたケース）。
+     *   - 2: 値の分類か op の分類で、対象の型が `T?`、ほかのケースが、どれも `T? as T`。
      * - 絞り込みが `variant` で、残りのアームがない。
      * - 同じ分類に `as none` がある（残りがない）。
      *
@@ -997,7 +997,7 @@ namespace hozo.diagnostics {
     /**
      * 必須の入力は、すべての呼び出しで、明示か `bind` で埋まっている。呼び出しの引数の外のレコードリテラルも、必須のフィールドが埋まっている。
      *
-     * 埋まっていない仕様は、断る。計算は、「必須の入力」。
+     * 埋まっていない仕様は、断る。計算は、`main/docs/check.md`「必須の入力」。
      *
      * 決めた所と、説明のある所: 決定 MAIN_ADR196: `main/docs/check.md`「必須の入力」
      */
@@ -1058,8 +1058,7 @@ namespace hozo.diagnostics {
     /**
      * 現在の名前空間の状態（か状態の分類）しか書けない位置は、現在の名前空間のものを指す。
      *
-     * その位置は: `effect ... on`、`read ... on`、配線の値の位置の状態の名前、配線で直に呼ぶ `状態.操作(…)` の状態、`match by C` の状態の分類。
-     * これらが、別の名前空間のものを指している仕様は、断る。
+     * 次の位置が、別の名前空間のものを指している仕様は、断る: `effect ... on`、`read ... on`、配線の値の位置の状態の名前、配線で直に呼ぶ `状態.操作(…)` の状態、`match by C` の状態の分類。
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ5;
@@ -1125,8 +1124,7 @@ namespace hozo.diagnostics {
     /**
      * 引数の値の型は、引数の型に渡せ、渡す値の数は、引数の数を超えない。
      *
-     * 引数の値の型が引数の型に渡せない仕様と、渡した値の数が引数の数を超える仕様は、断る。
-     * 見るのは、op、`read`、効果の呼び出しと、`throw` の引数（`main/docs/types.md`「呼び出しの引数」）、デコレータの引数の値（`main/docs/types.md`「デコレータの引数」）。
+     * 引数の値の型が引数の型に渡せない仕様と、渡した値の数が引数の数を超える仕様は、断る。見るのは、op、`read`、効果の呼び出しと、`throw` の引数（`main/docs/types.md`「呼び出しの引数」）、デコレータの引数の値（`main/docs/types.md`「デコレータの引数」）。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ4;
@@ -1255,7 +1253,7 @@ namespace hozo.diagnostics {
      * - 効果（`effect fn`）の戻り値が、`void` でも、省いた形でもない。
      * - `read fn` の戻り値を、省いた、または、`void` か `never`。
      *
-     * `Signature` を要しないので `main/internal/sema` が確かめる。
+     * `Signature` を要しないので `main/internal/sema` が出す。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ17;
@@ -1301,7 +1299,7 @@ namespace hozo.diagnostics {
     /**
      * 一つのファイルに書き出すトランスパイラは、一つだけ。
      *
-     * 書き出すファイルのパス（ルートからの相対パスに正規化したもの）が、二つ以上のトランスパイラから出た仕様は、断る。何も書き出さない。例外は `OutputConflict`
+     * 書き出すファイルのパス（ルートからの相対パスに正規化したもの）が、二つ以上のトランスパイラから出た仕様は、断る。何も書き出さない。コマンドが投げる例外は、`main/spec/cli.hozo` の `OutputConflict`。
      *
      * 決めた所と、説明のある所: MAIN_ADR307: `main/docs/config.md`「診断」
      */
@@ -1312,7 +1310,7 @@ namespace hozo.diagnostics {
     /**
      * 単位の対象の宣言は、その単位のトランスパイラの `unsupported` にあるデコレータを持たない。
      *
-     * 単位のトランスパイラのマニフェストの `unsupported` にあるデコレータの FQN が、その単位の対象の宣言に付いている仕様は、断らずに、warning を返す
+     * 単位のトランスパイラのマニフェストの `unsupported` にあるデコレータの FQN が、その単位の対象の宣言に付いている仕様は、断らずに、warning を返す。
      *
      * 決めた所と、説明のある所: MAIN_ADR307: `main/docs/config.md`「診断」
      */
@@ -1340,7 +1338,7 @@ namespace hozo.diagnostics {
     /**
      * 単位の `namespace` の名前空間か、その子孫が、`.hozo` にある。
      *
-     * 名前空間も、その子孫も、`.hozo` にない設定は、断る。語彙のファイルにあれば、あるものに数える（断るのは、語彙のファイルにもないとき）
+     * 名前空間も、その子孫も、`.hozo` にない設定は、断る。語彙のファイルにあれば、あるものに数える（断るのは、語彙のファイルにもないとき）。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ4;
@@ -1348,7 +1346,7 @@ namespace hozo.diagnostics {
     /**
      * 単位は、`namespace`、`transpilers`、`out` を、どれも、空でなく持つ。
      *
-     * どれかがない、または空（空の文字列、空の配列）の設定は、断る。その単位は使わない
+     * どれかがない、または空（空の文字列、空の配列）の設定は、断る。その単位は使わない。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ5;
@@ -1356,7 +1354,7 @@ namespace hozo.diagnostics {
     /**
      * 単位の対象は、対象の手続き（`main/docs/config.md`「単位の対象」）で決まる。
      *
-     * 診断なし
+     * 診断なし。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ6;
@@ -1364,7 +1362,7 @@ namespace hozo.diagnostics {
     /**
      * `transpilers` の名前のトランスパイラは、入っているプラグインのどれかが提供する。
      *
-     * 入っているどのプラグインも提供していない設定は、断る（探し方は `plugins/language/docs/plugin-protocol.md`「探索」）
+     * 入っているどのプラグインも提供していない設定は、断る（探し方は `plugins/language/docs/plugin-protocol.md`「探索」）。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ7;
@@ -1372,7 +1370,7 @@ namespace hozo.diagnostics {
     /**
      * `transpilers` の名前のトランスパイラを提供するプラグインは、一つだけ。
      *
-     * 二つ以上のプラグインが提供している設定は、断る（探し方は `plugins/language/docs/plugin-protocol.md`「探索」）
+     * 二つ以上のプラグインが提供している設定は、断る（探し方は `plugins/language/docs/plugin-protocol.md`「探索」）。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ8;
@@ -1380,7 +1378,7 @@ namespace hozo.diagnostics {
     /**
      * 一つの単位のトランスパイラの `language` は、そろっている。
      *
-     * そろっていない設定は、断る。例外は `LanguageMismatch`
+     * そろっていない設定は、断る。コマンドが投げる例外は、`main/spec/cli.hozo` の `LanguageMismatch`。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ9;
@@ -1388,7 +1386,7 @@ namespace hozo.diagnostics {
     /**
      * 二つの単位の `out` は、重ならない。
      *
-     * 二つの単位の `out` が同じか、一方が他方の下にある設定は、断る
+     * 二つの単位の `out` が同じか、一方が他方の下にある設定は、断る。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ10;
@@ -1396,7 +1394,7 @@ namespace hozo.diagnostics {
     /**
      * 単位の `in` の glob は、読み込んだファイルのどれかに合う。
      *
-     * どれにも合わない設定は、断る
+     * どれにも合わない設定は、断る。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ11;
@@ -1417,7 +1415,7 @@ namespace hozo.diagnostics {
      *
      * 基底は、`requires` に、トランスパイラへの依存がないトランスパイラ。ちょうど一つでない設定は、断る。
      *
-     * `Rule.CFG_REQ7`（トランスパイラは、入っているプラグインのどれかが提供する）か、`Rule.CFG_REQ8`（提供するプラグインは、一つだけ）に反した単位では出さない（解決できなかった名前が基底かもしれない）
+     * `Rule.CFG_REQ7`（トランスパイラは、入っているプラグインのどれかが提供する）か、`Rule.CFG_REQ8`（提供するプラグインは、一つだけ）に反した単位では出さない（解決できなかった名前が基底かもしれない）。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ13;
@@ -1425,7 +1423,7 @@ namespace hozo.diagnostics {
     /**
      * `[emit.options.<名前>]` の `<名前>` は、その単位の `transpilers` にある（`main/docs/config.md`「オプション」）。
      *
-     * `transpilers` にない設定は、断る
+     * `transpilers` にない設定は、断る。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ14;
@@ -1435,7 +1433,7 @@ namespace hozo.diagnostics {
      *
      * 持たない設定は、断る。単位と、足りない名前空間の組ごとに一つ。
      *
-     * `Rule.CFG_REQ13`（単位の基底は、ちょうど一つ）に反した単位では出さない（基底が決まらない）
+     * `Rule.CFG_REQ13`（単位の基底は、ちょうど一つ）に反した単位では出さない（基底が決まらない）。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ15;
@@ -1445,7 +1443,7 @@ namespace hozo.diagnostics {
      *
      * 一つの単位の二つ以上のトランスパイラが、同じデコレータを書いている設定は、断る。単位とデコレータの組ごとに一つ。
      *
-     * 解決できなかったトランスパイラ（`Rule.CFG_REQ7`（トランスパイラは、入っているプラグインのどれかが提供する）か、`Rule.CFG_REQ8`（提供するプラグインは、一つだけ）に反したもの）の `seams` は見ない
+     * 解決できなかったトランスパイラ（`Rule.CFG_REQ7`（トランスパイラは、入っているプラグインのどれかが提供する）か、`Rule.CFG_REQ8`（提供するプラグインは、一つだけ）に反したもの）の `seams` は見ない。
      */
     @checkedBy(hozo.compiler.verify)
     CFG_REQ16;
@@ -1453,7 +1451,7 @@ namespace hozo.diagnostics {
     /**
      * `[options.<名前>]` の `<名前>` は、どれかの単位の `transpilers` にある（`main/docs/config.md`「プロジェクト全体のオプション」）。
      *
-     * どの単位の `transpilers` にもない設定は、断る
+     * どの単位の `transpilers` にもない設定は、断る。
      *
      * 形を決めた、ほかの持ち主の決定: LANG_ADR64
      */
@@ -1474,7 +1472,7 @@ namespace hozo.diagnostics {
     /**
      * 設定の `[hozo].vocabularies` に書いた名前のプラグインは、入っていて、そのマニフェストが `vocabulary` を持つ（main/docs/vocab.md「読み込み」）。
      *
-     * プラグインが、入っていない、または、そのマニフェストが `vocabulary` を一つも持たない設定は、断る。名前ごとに一つ
+     * プラグインが、入っていない、または、そのマニフェストが `vocabulary` を一つも持たない設定は、断る。名前ごとに一つ。
      */
     @adr.decided(hozo.decisions.Decision200.MAIN_ADR292)
     @checkedBy(hozo.compiler.verify)
@@ -1485,7 +1483,7 @@ namespace hozo.diagnostics {
      *
      * 名前が、トランスパイラの名前で、それを提供しない、別のプラグインの名前でもある設定は、断る: どちらを指すか、決められない（優先はしない）。単位と名前の組ごとに一つ。
      *
-     * プラグインが、自分と同じ名前のトランスパイラを提供するのは、当たりに数えない
+     * プラグインが、自分と同じ名前のトランスパイラを提供するのは、当たりに数えない。
      *
      * 形を決めた、ほかの持ち主の決定: LANG_ADR99
      */
@@ -1495,7 +1493,7 @@ namespace hozo.diagnostics {
     /**
      * 単位の対象の宣言に付けた、本体のない、`@hint` でないデコレータは、設定のどれかの単位のトランスパイラが解釈する（`main/docs/config.md`「解釈するトランスパイラ」）。
      *
-     * 本体のない、`@hint` でないデコレータが、単位の対象の宣言（フィールド、分類のケースを含む）に付いているが、設定のどの単位のトランスパイラも、それを解釈しない仕様は、断らずに、warning を返す。同じ位置には、一度だけ
+     * 本体のない、`@hint` でないデコレータが、単位の対象の宣言（フィールド、分類のケースを含む）に付いているが、設定のどの単位のトランスパイラも、それを解釈しない仕様は、断らずに、warning を返す。同じ位置には、一度だけ。
      *
      * 決めた所と、説明のある所: 決定 MAIN_ADR141、MAIN_ADR143: `main/docs/config.md`「解釈するトランスパイラ」
      */
@@ -1508,7 +1506,7 @@ namespace hozo.diagnostics {
     /**
      * アノテーションは、宣言の上だけ。
      *
-     * 文法で閉じる（`main/docs/grammar.md`「ファイルと宣言」）
+     * 文法で閉じる（`main/docs/grammar.md`「ファイルと宣言」）。
      */
     @checkedBy(hozo.compiler.verify)
     SYN_REQ1;
@@ -1516,7 +1514,7 @@ namespace hozo.diagnostics {
     /**
      * ドキュメンテーションコメントは、デコレータより上。
      *
-     * 文法で閉じる（`main/docs/grammar.md`「ファイルと宣言」）
+     * 文法で閉じる（`main/docs/grammar.md`「ファイルと宣言」）。
      */
     @checkedBy(hozo.compiler.verify)
     SYN_REQ2;
@@ -1524,21 +1522,21 @@ namespace hozo.diagnostics {
     /**
      * `@browser.page.fallback` の `view` は、付けた op の出力のアームの型。
      *
-     * 語彙に固有。プラグインの `check` が検査する（`plugins/language/docs/plugin-protocol.md`「check」）
+     * 語彙に固有。プラグインの `check` が検査する（`plugins/language/docs/plugin-protocol.md`「check」）。
      */
     PAGE_REQ1;
 
     /**
      * ルートのキャッチオールの有無と、パターンの重複は、語彙のプラグインが見る。
      *
-     * 語彙に固有（`plugins/language/docs/plugin-protocol.md`「check」）
+     * 語彙に固有（`plugins/language/docs/plugin-protocol.md`「check」）。
      */
     PAGE_REQ2;
   }
 
   // main/docs/check.md「名前空間」が説明する規則
 
-  /** 位置は、後から登録した方の宣言の名前。`Related` に、もう一方の宣言。メッセージに、語彙の出どころ（標準か、どのプラグインか）を示す */
+  /** 位置は、後から登録した方の宣言の名前。`Related` に、もう一方の宣言を示す。メッセージに、語彙の出どころ（標準か、どのプラグインか）を示す */
   @prd.ref(Rule.NS_REQ3)
   @error(Rule.NS_REQ3)
   exception VocabularyGlobalNameClash;
@@ -1605,12 +1603,12 @@ namespace hozo.diagnostics {
   @error(Rule.READS_REQ1)
   exception CarriedReadOutsideOwner;
 
-  /** 効果ごとに一つ。位置は op。メッセージに、本体が、それを行わないことと、呼び出しを書くか、節から外すことを示す */
+  /** 効果ごとに一つ。位置は、op。メッセージに、本体が、それを行わないことと、呼び出しを書くか、節から外すことを示す */
   @prd.ref(Rule.EFF_REQ2)
   @error(Rule.EFF_REQ2, error.Severity.Warning)
   exception DeclaredEffectNotComputed;
 
-  /** 状態ごとに一つ。位置は op。メッセージは、例外 `DeclaredEffectNotComputed` と同じ形 */
+  /** 状態ごとに一つ。位置は、op。メッセージは、例外 `DeclaredEffectNotComputed` と同じ形 */
   @prd.ref(Rule.READS_REQ2)
   @error(Rule.READS_REQ2, error.Severity.Warning)
   exception DeclaredReadNotComputed;
@@ -1647,12 +1645,12 @@ namespace hozo.diagnostics {
   @error(Rule.REL_REQ1)
   exception ThrowsExceptionRepeated;
 
-  /** 位置は op */
+  /** 位置は、op */
   @prd.ref(Rule.REL_REQ2)
   @error(Rule.REL_REQ2, error.Severity.Warning)
   exception RelationsWithoutEffects;
 
-  /** 位置は op。メッセージに、`prevents` なのに `prevented` でない、`keeps` なのに `kept` でない組を示す */
+  /** 位置は、op。メッセージに、`prevents` なのに `prevented` でない、`keeps` なのに `kept` でない組を示す */
   @prd.ref(Rule.REL_REQ3)
   @error(Rule.REL_REQ3)
   exception RelationContradictsComputed;
@@ -1800,7 +1798,7 @@ namespace hozo.diagnostics {
   @error(Rule.WIRE_REQ8, error.Severity.Warning)
   exception UnusedBinding;
 
-  /** 位置はその文 */
+  /** 位置は、その文 */
   @prd.ref(Rule.WIRE_REQ9)
   @error(Rule.WIRE_REQ9)
   exception NeverReturningStatementMisplaced;
@@ -1830,7 +1828,7 @@ namespace hozo.diagnostics {
   @error(Rule.WIRE_REQ14)
   exception BindingNotCollectable;
 
-  /** 位置は `try` の語 */
+  /** 位置は、`try` の語 */
   @prd.ref(Rule.WIRE_REQ15)
   @error(Rule.WIRE_REQ15)
   exception TryInDisjointArm;
@@ -1874,27 +1872,27 @@ namespace hozo.diagnostics {
   @error(Rule.CLS_REQ3)
   exception ClassifySubjectsMalformed;
 
-  /** 位置は対象の名前 */
+  /** 位置は、対象の名前 */
   @prd.ref(Rule.CLS_REQ4)
   @error(Rule.CLS_REQ4)
   exception ClassifySubjectOpWithoutValue;
 
-  /** 位置は `as` の前の名前 */
+  /** 位置は、`as` の前の名前 */
   @prd.ref(Rule.CLS_REQ5)
   @error(Rule.CLS_REQ5)
   exception CaseSubjectNotClassifySubject;
 
-  /** 位置は `as` の後ろの型 */
+  /** 位置は、`as` の後ろの型 */
   @prd.ref(Rule.CLS_REQ6)
   @error(Rule.CLS_REQ6)
   exception CaseTypeNotNarrowable;
 
-  /** 位置は `else` */
+  /** 位置は、`else` */
   @prd.ref(Rule.CLS_REQ7)
   @error(Rule.CLS_REQ7)
   exception ElseCaseNotAllowed;
 
-  /** 位置は `none` */
+  /** 位置は、`none` */
   @prd.ref(Rule.CLS_REQ8)
   @error(Rule.CLS_REQ8)
   exception NoneCaseNotAllowed;
@@ -1909,14 +1907,13 @@ namespace hozo.diagnostics {
   @error(Rule.CLS_REQ10)
   exception ExceptionClassifyCaseMalformed;
 
-  /** 位置は `as` の後ろの型 */
+  /** 位置は、`as` の後ろの型 */
   @prd.ref(Rule.CLS_REQ11)
   @error(Rule.CLS_REQ11)
   exception LiteralCaseTypeNotDividing;
 
   /**
-   * 位置は `by` の後ろの分類の名前。名前で並べたケースのうち、その分類のケースでないものと、二度並んだものを extra に、どのアームも並べていない
-   * ケースを missing に入れ、メッセージに示す
+   * 位置は、`by` の後ろの分類の名前。名前で並べたケースのうち、その分類のケースでないものと、二度並んだものを extra に、どのアームも並べていないケースを missing に入れ、メッセージに示す
    */
   @prd.ref(Rule.MATCH_REQ2)
   @error(Rule.MATCH_REQ2)
@@ -1937,14 +1934,13 @@ namespace hozo.diagnostics {
   @error(Rule.MATCH_REQ7)
   exception MatchFormClassifyMismatch;
 
-  /** 位置は `else` のアーム */
+  /** 位置は、`else` のアーム */
   @prd.ref(Rule.MATCH_REQ8)
   @error(Rule.MATCH_REQ8)
   exception ElseArmWithoutCases;
 
   /**
-   * 位置は、その `match`（`catch (e by C)` なら、`catch` の節）。デコレータの本体の `try` なら、適用（その `match` を `Related` に示す）。
-   * 当たらない例外を unclassified に入れ、メッセージに示す
+   * 位置は、その `match`（`catch (e by C)` なら、`catch` の節）。デコレータの本体の `try` なら、適用（その `match` を `Related` に示す）。当たらない例外を unclassified に入れ、メッセージに示す
    */
   @prd.ref(Rule.MATCH_REQ9)
   @error(Rule.MATCH_REQ9)
@@ -1952,30 +1948,29 @@ namespace hozo.diagnostics {
 
   // main/docs/check.md「bind」が説明する規則
 
-  /** 位置は `Bind`。`Related` に各位置 */
+  /** 位置は、`Bind`。`Related` に、各位置を示す */
   @prd.ref(Rule.BIND_REQ1)
   @error(Rule.BIND_REQ1)
   exception BindPositionAmbiguous;
 
-  /** 位置は `Bind`。`Related` に、省略できない位置を示す */
+  /** 位置は、`Bind`。`Related` に、省略できない位置を示す */
   @prd.ref(Rule.BIND_REQ2)
   @error(Rule.BIND_REQ2)
   exception BindNullableToRequiredPosition;
 
   /**
-   * 位置は呼び出し（`throw` なら、その `throw`）。呼び出しの引数の外のレコードリテラルなら、そのリテラル。埋まっていない入力のパスを
-   * missing に入れ、メッセージに示す
+   * 位置は、呼び出し（`throw` なら、その `throw`）。呼び出しの引数の外のレコードリテラルなら、そのリテラル。埋まっていない入力のパスを missing に入れ、メッセージに示す
    */
   @prd.ref(Rule.BIND_REQ4)
   @error(Rule.BIND_REQ4)
   exception RequiredInputMissing(missing: string[]);
 
-  /** 位置は後の `Bind`。`Related` に、もう一方の `Bind` を示す */
+  /** 位置は、後の `Bind`。`Related` に、もう一方の `Bind` を示す */
   @prd.ref(Rule.BIND_REQ5)
   @error(Rule.BIND_REQ5)
   exception BindPositionConflict;
 
-  /** 位置は `Bind` */
+  /** 位置は、`Bind` */
   @prd.ref(Rule.BIND_REQ6)
   @error(Rule.BIND_REQ6)
   exception BindListState;
@@ -1983,8 +1978,7 @@ namespace hozo.diagnostics {
   // main/docs/resolve.md「診断」が説明する規則
 
   /**
-   * 位置は、その名前。メッセージに、候補（candidates）を示す: 同じ種類で編集距離 2 以内の名前と、修飾なしで別の名前空間に同じ名前が
-   * あれば、その FQN
+   * 位置は、その名前。メッセージに、候補（candidates）を示す: 同じ種類で編集距離 2 以内の名前と、修飾なしで別の名前空間に同じ名前があれば、その FQN
    */
   @prd.ref(Rule.RES_REQ1)
   @error(Rule.RES_REQ1)
@@ -2023,8 +2017,7 @@ namespace hozo.diagnostics {
   exception CoreTypeNameDeclared;
 
   /**
-   * 位置は、仕様の側の `namespace` の名前。ブロックごとに一つ（入れ子では、いちばん外側）。メッセージに、どの語彙のものか（標準の語彙か、
-   * どのプラグインか）を示す
+   * 位置は、仕様の側の `namespace` の名前。ブロックごとに一つ（入れ子では、いちばん外側）。メッセージに、どの語彙のものか（標準の語彙か、どのプラグインか）を示す
    */
   @prd.ref(Rule.RES_REQ8)
   @error(Rule.RES_REQ8)
@@ -2103,8 +2096,7 @@ namespace hozo.diagnostics {
   exception OverrideShapeNotAllowed;
 
   /**
-   * 位置は、入れる式か、集める式。集める先の `val` の型が `list` でないときは、集める先の名前。集める式の型がそろわないときは、型の分かる、
-   * 最初の集める式。`for` の頭の並びのときは、その並びの式
+   * 位置は、入れる式か、集める式。集める先の `val` の型が `list` でないときは、集める先の名前。集める式の型がそろわないときは、型の分かる、最初の集める式。`for` の頭の並びのときは、その並びの式
    */
   @prd.ref(Rule.TYPE_REQ16)
   @error(Rule.TYPE_REQ16)
@@ -2224,12 +2216,12 @@ namespace hozo.diagnostics {
   @error(Rule.CFG_REQ18)
   exception RequiredNameNotInstalled;
 
-  /** 位置は `hozo.toml` */
+  /** 位置は、設定のファイル（`hozo.toml`） */
   @prd.ref(Rule.CFG_REQ20)
   @error(Rule.CFG_REQ20)
   exception VocabularyPluginNotFound;
 
-  /** 位置は `hozo.toml`。メッセージに、その名前を要るトランスパイラを並べる */
+  /** 位置は、設定のファイル（`hozo.toml`）。メッセージに、その名前を要るトランスパイラを並べる */
   @prd.ref(Rule.CFG_REQ21)
   @error(Rule.CFG_REQ21)
   exception RequiredNameAmbiguous;

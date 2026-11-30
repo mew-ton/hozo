@@ -33,7 +33,7 @@ import (
 // main/tests/rules/hozo.toml（既定: 名前空間 a を、トランスパイラ go で gen/a に出力する単位が一つ）。ディレクトリの例は中の
 // hozo.toml が最優先。プラグインの探索のための fixture は二段: main/tests/rules/plugins/（既定。トランスパイラ go / go-b / ts を
 // 提供する std）と、規則のディレクトリの plugins/（その規則のためのプラグイン）。どちらも各例のプロジェクトの plugins/ に写す
-// （[hozo].plugin_dirs = ["plugins"] と組み合わせて CFG_REQ2 / CFG-11 / CFG_REQ7〜CFG_REQ9 / NS_REQ3 を起こす）。
+// （[hozo].plugin_dirs = ["plugins"] と組み合わせて CFG_REQ2 / CFG_REQ7〜CFG_REQ9 / NS_REQ3 を起こす）。
 //
 // 注釈の形は main/internal/sema/annot_test.go と同じ: `// ERROR: A, B`、`// WARN: A`、`// ERROR(-1): A`（相対の行）。
 // 加えて `// ERROR(hozo:plugin/vocplug2/v.hozo:2): NS_REQ3` で別のファイルの行を指せる（語彙のファイルに出る診断のため）。

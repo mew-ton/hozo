@@ -261,8 +261,8 @@ namespace hozo.decisions {
      * 本体の規則（言語と設定の規則と、hozoc 自身が守らせること）は、要求と例外で書く（書き方の持ち主は、ほかの持ち主の決定 LANG_ADR109:
      * エラーコードを持つのは、要求のケース。断り方は、デコレータ prd.ref と error を付けた例外）。
      *
-     * - 要求のケースの名前は、分野の接頭語と、番号（`RES_REQ1`、`CFG_REQ19`）。分野は、規則の ID の接頭語だったもの（NS、RES、TYPE、CFG、MAN など）と、
-     *   ファイルの読み込みの IO。番号は、分野ごとに、1 から続く。表示するエラーコードは、この名前（`error[RES_REQ1]`）。
+     * - 要求のケースの名前は、分野の接頭語と、番号（`RES_REQ1`、`CFG_REQ19`）。分野は、規則が見るものごと（名前空間の NS、名前解決の RES、型の TYPE、設定の CFG、
+     *   マニフェストの MAN など）と、ファイルの読み込みの IO。番号は、分野ごとに、1 から続く。表示するエラーコードは、この名前（`error[RES_REQ1]`）。
      * - 要求の分類は、名前空間 `hozo.diagnostics` の二つ: 言語と設定の規則の `Rule`（`main/spec/diagnostics/rule.hozo`。ケースごとに、
      *   `main/tests/rules/<エラーコード>/` に、通る例と落ちる例を持つ）と、そのほかの `Hozoc`（`main/spec/diagnostics/hozoc.hozo`）。
      * - 断り方の例外は、同じファイルの、分類の下に置く。重さは、デコレータ error の二つめの引数（書かなければ error。warning は
@@ -278,7 +278,8 @@ namespace hozo.decisions {
      *   診断を出さない Silent）、欠番は、印 retired、診断の Data の形は、印 carries が指す model で付けていた（MAIN_ADR160）。構文エラーなどの
      *   三つは、番号のないコード（`SYNTAX`、`IO`、`PLUGIN`）だった。プラグインの九つは、要求と例外の形に移してあり（LANG_ADR109、LANG_ADR111）、
      *   エラーコードの形と、重さの書き方が、本体とプラグインで違っていた。
-     * @adr.consequence エラーコードの綴りが、すべて変わる（`RES-1` は `RES_REQ1`、`CFG-26` は `CFG_REQ19`、`SYNTAX` は `SYN_REQ3`）。前の ID は、
+     * @adr.consequence エラーコードの綴りが、すべて変わる（`RES-1` は `RES_REQ1`、`CFG-26` は `CFG_REQ19`、`SYNTAX` は `SYN_REQ3`）。分野の接頭語は、
+     *   前の ID の接頭語と同じ（`SYNTAX` は `SYN`、`PLUGIN` は `PLG` に入り、`IO` は、そのまま）。前の ID は、
      *   欠番（31 個）も含めて、引き継がない: 対応は `main/docs/diagnostics.md`「前の ID」の表で引く。規則ごとの例の置き場の名前も、エラーコード
      *   （`main/tests/rules/RES_REQ1/`）。`main/spec/diagnostics.hozo` の分類 Severity と、印 severity、retired、carries、Data の model
      *   （Candidates など）は、ない。残る印は、要求を、確かめるユースケースに結ぶ checkedBy だけ。なくす要求は、ケースを消さずに、印 prd.retired を
@@ -289,8 +290,8 @@ namespace hozo.decisions {
      *   はじめから混ざる。プラグインの九つは、欠番を引き継がずに、番号を振り直している
      * @adr.alternative 分類を、プラグインと同じ名前の一つ（`Requirement`）にまとめる: 例を持つ規則（`Rule`）と、持たないもの（`Hozoc`）を、
      *   分類で見分けられなくなり、例を持つことを確かめるテストが、ケースの一覧を、別に持つことになる
-     * @adr.alternative 構文エラーなどの三つは、番号のないコードのままにする: エラーコードは、要求のケースの名前、という決まりに、本体だけの
-     *   例外ができる
+     * @adr.alternative 構文エラー、ファイルを読めないこと、コードのない warning の三つには、要求のケースでない、番号のないコード（`SYNTAX`、`IO`、
+     *   `PLUGIN`）を使う: エラーコードは、要求のケースの名前、という決まりに、本体だけの例外ができる
      * @adr.alternative 診断の Data の形を、要求のケースに付ける印で言う: 値を運ぶのは、断り方（例外）で、例外は、引数を宣言できる
      */
     @adr.amends(Decision100.MAIN_ADR160, Decision200.MAIN_ADR291)

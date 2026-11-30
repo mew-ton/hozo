@@ -397,6 +397,7 @@ classify Gathered of Shipment { Complete; Awaiting: not Complete; }
 - LSP_REQ1 の説明が指すのは lsp.hozo の Requirement.Project だが、節の見出しは Requirement.Diagnostics
 - CFG_REQ3: 「`hozo` と `emit` 以外のトップレベルのキー」を知らないキーとするが、実装は `[options.<名前>]` も受ける。`hozo.max_bindings` が整数でない、0 より小さい、も CFG_REQ3 で断るが、説明にない
 - CFG_REQ6、PAGE_REQ2: 守ることを言っていない（「対象の手続き」「有無とパターンの重複」と言うだけ）
+- PAGE_REQ1、PAGE_REQ2: 説明と、`main/docs/check.md`「診断」の「語彙に固有の規則」が、プラグインの `check`（`plugins/language/docs/plugin-protocol.md`「check」）が検査する、と言うが、その見出しも、頼みごと `check` も、ない（同「検査のための頼みごとを、なくしたこと」: 語彙の規則は、それを読むトランスパイラが、`emit` の `errors` で返す）
 - CFG_REQ1: 条件は「二つ以上のトランスパイラ」だが、実装のメッセージは「二つ以上の出どころ」
 - CFG_REQ18: 条件は「トランスパイラも、プラグインも、入っていない」だが、実装が見るのは、requires のうち、プラグインへの依存に分けた名前だけ
 - DEC_REQ13: 実装は、フィールドが、元の model から受け継いだデコレータと重なるときも出す（main/internal/sema/models.go）。説明の条件にない
@@ -416,7 +417,7 @@ classify Gathered of Shipment { Complete; Awaiting: not Complete; }
 - STATE_REQ2、REL_REQ2: 説明が「§6.2」「§7.3」（出発点のアイデア集の節番号）を引いている
 - WIRE_REQ2: 実装は、`catch (e by 分類)` のアームが値を持つ場合にも出す。説明の三つの場合にない
 - WIRE_REQ16: 実装は、受けた例外 e のフィールドを読んだ場合にも出す。説明の並びにない
-- CLS_REQ7: 「同 1」「同 2」が何の 1、2 か、説明だけでは読めない。「条件 1〜3」と言いながら、四つを並べている
+- CLS_REQ7: 「ケースの判定」の「条件 1〜3」と言いながら、四つを並べている
 - CLS_REQ3: 実装は、状態の分類を対象にした場合に check.md「状態の形」を指す。説明が指すのは「分類」の「対象」
 - BIND_REQ4: 例外の引数 missing は string[] だが、main/internal/check/bind.go が Data に入れるのは、パスの配列の配列
 - BIND_REQ5: check.md「bind」6 は「二つの Bind」とだけ言い、実装は、同じ名前空間の Bind どうしだけを比べる

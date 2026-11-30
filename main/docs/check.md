@@ -1117,7 +1117,7 @@ EFF_REQ2 と READS_REQ2（決定 MAIN_ADR151）の「計算した分」は、O �
 
 ### disjoint
 
-決定 MAIN_ADR68、MAIN_ADR90、MAIN_ADR104、MAIN_ADR105 の検査。手続きの持ち主は「op の宣言と本体」の「disjoint」。位置は、`disjoint` の語で、当たった二つの呼び出しを `Related` に示す。
+決定 MAIN_ADR68、MAIN_ADR90、MAIN_ADR104、MAIN_ADR105 の検査。手続きの持ち主は「op の宣言と本体」の「disjoint」。位置と `Related` の持ち主は、断り方の例外（`main/spec/diagnostics/rule.hozo` の `DisjointThrowWithEffect`、`DisjointReadsWrittenState`、`DisjointRowConflict`）の説明。
 
 ### classify / match
 

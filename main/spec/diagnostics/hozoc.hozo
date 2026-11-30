@@ -10,7 +10,7 @@ namespace hozo.diagnostics {
     /**
      * プラグインの `protocol` は、hozoc と合う。
      *
-     * 合わないのは、次のどちらか。
+     * 次のどちらかに当たるプラグインは、断る。
      *
      * - マニフェストの `protocol` が、`plugins/language/docs/plugin-protocol.md`「版の合わせ方」の決まりに合わない。
      * - 起動したプラグインが `code: "protocol"` で断った。
@@ -22,6 +22,8 @@ namespace hozo.diagnostics {
 
     /**
      * マニフェストの `name` は、ディレクトリ名と同じ。
+     *
+     * `name` がディレクトリ名と違うマニフェストは、断る。
      */
     @checkedBy(hozo.compiler.verify)
     MAN_REQ2;
@@ -29,7 +31,7 @@ namespace hozo.diagnostics {
     /**
      * マニフェストは、読める。
      *
-     * 読めないのは、次のどれか。
+     * 次のどれかに当たるマニフェストは、断る。
      *
      * - ファイルを開けない。
      * - TOML の構文の誤り。
@@ -45,7 +47,7 @@ namespace hozo.diagnostics {
      * - 同じ名前の `[[transpiler]]` が二つある。
      * - `[read]` の `namespaces` がない・空・空の文字列がある・同じ名前が二度ある。
      *
-     * 使うプラグインの `vocabulary` のファイルを読めないときも、この要求に反する。
+     * 使うプラグインの `vocabulary` のファイルを読めないときも、この要求で断る。
      */
     @checkedBy(hozo.compiler.verify)
     MAN_REQ3;
@@ -53,7 +55,7 @@ namespace hozo.diagnostics {
     /**
      * プラグインは、マニフェストに書いた `direction` と、トランスパイラを、実装している。
      *
-     * 反するのは、プラグインが、その `direction`（`[read]` を書いたプラグインの `read` を含む）か、頼まれたトランスパイラを、マニフェストに書いてあるのに、実装していないとき: 起動したプラグインが `code: "unsupported"` で断った。
+     * その `direction`（`[read]` を書いたプラグインの `read` を含む）か、頼まれたトランスパイラを、マニフェストに書いてあるのに、実装していない（起動したプラグインが `code: "unsupported"` で断った）プラグインは、断る。
      */
     @checkedBy(hozo.compiler.verify)
     MAN_REQ4;
@@ -61,7 +63,7 @@ namespace hozo.diagnostics {
     /**
      * マニフェストは、`command` を持たない。
      *
-     * `command` は、子プロセスで起動するコマンドで、なくした書き方（今の書き方は、「マニフェスト」の `wasm`）。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
+     * `command` を持つマニフェストは、断る。`command` は、子プロセスで起動するコマンドで、なくした書き方（今の書き方は、`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」の `wasm`）。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
      */
     @checkedBy(hozo.compiler.verify)
     MAN_REQ5;
@@ -69,7 +71,7 @@ namespace hozo.diagnostics {
     /**
      * マニフェストの `[[transpiler]]` は、`requires_vocabulary` を持たない。
      *
-     * `requires_vocabulary` は、なくした鍵: 依存するプラグインの名前も、`requires` に書く（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
+     * `[[transpiler]]` に `requires_vocabulary` があるマニフェストは、断る。`requires_vocabulary` は、なくした鍵: 依存するプラグインの名前も、`requires` に書く（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。使っていないプラグインにも、報告する（`Hozoc.MAN_REQ3`（マニフェストは、読める）と同じ）。
      *
      * 形を決めた、ほかの持ち主の決定: LANG_ADR99
      */
@@ -99,7 +101,7 @@ namespace hozo.diagnostics {
     /**
      * プラグインの `warnings` の要素は、`code` を持つ。
      *
-     * 見るのは、トランスパイラの `warnings`（`plugins/language/docs/plugin-protocol.md`「emit」）と、語彙のプラグインの `warnings`（`plugins/language/docs/plugin-protocol.md`「read」）。反するのは、そのうち、`code` のない要素（`code` のある要素は、そのコードの warning の診断になる）。
+     * 見るのは、トランスパイラの `warnings`（`plugins/language/docs/plugin-protocol.md`「emit」）と、語彙のプラグインの `warnings`（`plugins/language/docs/plugin-protocol.md`「read」）。そのうち、`code` のない要素は、断らずに、warning を返す（`code` のある要素は、そのコードの warning の診断になる）。
      */
     @checkedBy(hozo.compiler.verify)
     PLG_REQ4;
@@ -109,7 +111,7 @@ namespace hozo.diagnostics {
     /**
      * 求めるテストは、走ったと確かめられる。
      *
-     * 確かめられないのは、二つの場合。
+     * 次のどちらかの場合は、断る。
      *
      * 1. カバレッジが、そのテストの行を、実行済みと言っていない: テストを受け取る口を呼ぶテストを、書いていない。絞って走らせた。カバレッジを取るときに、測る範囲に、口のパッケージを入れていない（Go なら `-coverpkg`。plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「カバレッジを読む」）。
      * 2. カバレッジが、そのファイルを測っていない。
@@ -122,7 +124,7 @@ namespace hozo.diagnostics {
     /**
      * 対応表と、対応表が指すファイルは、置き場にあり、今の仕様から集めたものと、内容が同じ。
      *
-     * 反したときは、`hozoc build` をやり直して、テストを走らせ直す。
+     * 対応表か、対応表が指すファイルが、置き場にない、または、今の仕様から集めたものと、内容が違うときは、断る（`hozoc build` をやり直して、テストを走らせ直す）。
      *
      * 形を決めた、ほかの持ち主の決定: LANG_ADR42
      */
@@ -132,7 +134,7 @@ namespace hozo.diagnostics {
     /**
      * カバレッジは、読める。
      *
-     * 読めないのは、次のどれか。
+     * 次のどれかに当たるときは、断る。
      *
      * - `coverage` のファイルを開けない。
      * - `coverage` のファイルが、UTF-8 の文字列でない。
@@ -142,12 +144,12 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.confirmTests)
     TESTS_REQ3;
 
-    // main/spec/lsp.hozo の Requirement.Diagnosticsが説明する規則
+    // main/spec/lsp.hozo の Requirement.Diagnostics が説明する規則
 
     /**
      * 言語サーバーが開くプロジェクトは、`hozo.toml` を持つ。
      *
-     * 反するのは、`hozo.toml` が見つからないとき。設定の検査は行っていない（main/spec/lsp.hozo の Requirement.Project）。
+     * `hozo.toml` が見つからないときは、断らずに、warning を返す。設定の検査は行っていない（main/spec/lsp.hozo の Requirement.Project）。
      */
     @checkedBy(hozo.compiler.serve)
     LSP_REQ1;
@@ -155,7 +157,7 @@ namespace hozo.diagnostics {
     /**
      * プラグインの check は、最後まで走る。
      *
-     * 走らないのは、プラグインの異常終了と、形の違う応答（`plugins/language/docs/plugin-protocol.md`「応答の形」）。そのとき、プラグインの診断は、出ていない。
+     * 最後まで走らなかったとき（プラグインの異常終了、形の違う応答。`plugins/language/docs/plugin-protocol.md`「応答の形」）は、断らずに、warning を返す。そのとき、プラグインの診断は、出ていない。
      */
     @checkedBy(hozo.compiler.serve)
     LSP_REQ2;
@@ -165,7 +167,7 @@ namespace hozo.diagnostics {
     /**
      * ソースは、`main/docs/grammar.md` の文法に合う。
      *
-     * 合わなければ、構文エラー。誤りのある箇所を読み飛ばして続ける（回復のしかたは `docs/packages.md`「パッケージ」の `main/internal/syntax` の項）。
+     * 文法に合わないソースは、断る（構文エラー）。誤りのある箇所を読み飛ばして続ける（回復のしかたは `docs/packages.md`「パッケージ」の `main/internal/syntax` の項）。
      */
     @checkedBy(hozo.compiler.verify)
     SYN_REQ3;
@@ -173,7 +175,7 @@ namespace hozo.diagnostics {
     /**
      * `sources` に合うファイルは、探せて、読める（`main/spec/cli.hozo` の `check` の手順の 2）。
      *
-     * 読めたファイルの検査は続ける。
+     * 探せない、または読めないときは、断る。読めたファイルの検査は続ける。
      */
     @checkedBy(hozo.compiler.verify)
     IO_REQ1;
@@ -233,14 +235,14 @@ namespace hozo.diagnostics {
   @error(Hozoc.TESTS_REQ3)
   exception CoverageUnreadable;
 
-  // main/spec/lsp.hozo の Requirement.Diagnosticsが説明する規則
+  // main/spec/lsp.hozo の Requirement.Diagnostics が説明する規則
 
-  /** ユーザーの各 `.hozo` の 1 行 1 列に出す */
+  /** 位置は、ユーザーの各 `.hozo` の 1 行 1 列 */
   @prd.ref(Hozoc.LSP_REQ1)
   @error(Hozoc.LSP_REQ1, error.Severity.Warning)
   exception LspConfigNotFound;
 
-  /** `hozo.toml` の 1 行 1 列に出す。メッセージに、その誤りを入れる */
+  /** 位置は、`hozo.toml` の 1 行 1 列。メッセージに、その誤りを入れる */
   @prd.ref(Hozoc.LSP_REQ2)
   @error(Hozoc.LSP_REQ2, error.Severity.Warning)
   exception LspPluginCheckIncomplete;
@@ -252,7 +254,7 @@ namespace hozo.diagnostics {
   @error(Hozoc.SYN_REQ3)
   exception SyntaxError;
 
-  /** 位置は持たず、読めなかったファイルが分かればそのファイル */
+  /** 位置は、持たない。読めなかったファイルが分かれば、そのファイルを示す */
   @prd.ref(Hozoc.IO_REQ1)
   @error(Hozoc.IO_REQ1)
   exception SourceUnreadable;
