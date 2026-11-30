@@ -27,4 +27,4 @@ func CheckLiteral(p *ir.Program, field *ir.Field, lit ir.Literal) []Mismatch   /
 ```
 
 - 制約を出すトランスパイラは、`Scalar` と `Field` で、自分の出力の型の制約を読む。誤り（`Problem`）が返れば、語彙のプラグインの検査を通っていない仕様で、トランスパイラは、診断にせず、異常終了する（`plugins/go-valid/docs/plugin-go-valid.md`「診断」）。
-- `CheckLiteral` は、値一つを制約で確かめる、ただ一つの写し（`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」）。境界のデコレータが補う値（`@http.default`、`@cli.default`）を、`http` の HTTP-15 と、`go-cli` の CLI-14 が、これで確かめる。リテラルがフィールドの型に渡せることは、呼ぶ側が先に確かめる（HTTP-14、CLI-13）。`format` は `runtime.CheckFormat` を、そのまま呼ぶ（`runtime` に依存するのは、このため）。
+- `CheckLiteral` は、値一つを制約で確かめる、ただ一つの写し（`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」）。境界のデコレータが補う値（`@http.default`、`@cli.default`）を、`http` の HTTP-15 と、`go-cli` の GOCLI_REQ19 が、これで確かめる。リテラルがフィールドの型に渡せることは、呼ぶ側が先に確かめる（HTTP-14、GOCLI_REQ18）。`format` は `runtime.CheckFormat` を、そのまま呼ぶ（`runtime` に依存するのは、このため）。

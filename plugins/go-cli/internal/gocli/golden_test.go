@@ -25,7 +25,7 @@ var goldenFixtures = []struct {
 }{
 	{name: "commands", covers: "hozo.gocli.Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5 の各行", behavior: true},
 	{name: "shapes", covers: "hozo.gocli.Requirement.GOCLI_REQ3: フィールドの型と、例外が引数を持つかどうかによらず、同じ形（docs/testing.md「プラグインの統合テスト」の「型に依らない形の確かめ」）", behavior: true},
-	{name: "locals", covers: "名前空間のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の import の名前）", behavior: true},
+	{name: "locals", covers: "名前空間のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の import の名前）", behavior: true},
 }
 
 // TestGolden は、入力ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を通した形で
@@ -448,12 +448,12 @@ func TestAllErrorsAreReported(t *testing.T) {
 	}
 }
 
-// TestNoModule: 基底のオプション module がないとき（基底が GO-8 を返す）、go-cli は、ファイルも診断も返さない。
+// TestNoModule: 基底のオプション module がないとき（基底が GO_REQ22 を返す）、go-cli は、ファイルも診断も返さない。
 // 仕様だけで決まる診断は、module がなくても返す。
 func TestNoModule(t *testing.T) {
 	files, diags, warnings := emitViews(t, "", noModule(loadViews(t, "commands")))
 	if len(files) != 0 || len(diags) != 0 || len(warnings) != 0 {
-		t.Errorf("files=%v 診断=%+v warnings=%+v, want どれも空（GO-8 は基底が返す）", sortedPaths(files), diags, warnings)
+		t.Errorf("files=%v 診断=%+v warnings=%+v, want どれも空（GO_REQ22 は基底が返す）", sortedPaths(files), diags, warnings)
 	}
 	_, diags, _ = emitViews(t, "", noModule(loadViews(t, "cli6")))
 	if len(diags) == 0 || diags[0].Code != codeCLIExport {

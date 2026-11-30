@@ -22,7 +22,7 @@ const (
 	codeValidOption = "GOVALID_REQ11" // [emit.options.go-valid] に、知らないキーがある
 )
 
-// FileName は、このトランスパイラが出すただ一つのファイルの名前（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。定義のパッケージに置く。
+// FileName は、このトランスパイラが出すただ一つのファイルの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。定義のパッケージに置く。
 const FileName = "validate.go"
 
 // vocabulary は、制約のデコレータを持つ語彙の名前空間。
@@ -53,7 +53,7 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error)
 			int(view.Config.Index), TranspilerName, key, TranspilerName)
 	}
 
-	// 置き場。基底のオプション module がなければ、基底が GO-8 を返すので、ここでは、仕様だけで決まる診断を返して終わる
+	// 置き場。基底のオプション module がなければ、基底が GO_REQ22 を返すので、ここでは、仕様だけで決まる診断を返して終わる
 	layout, layoutErr := golang.LayoutOf(view)
 	if layoutErr != nil && !errors.Is(layoutErr, golang.ErrNoModule) {
 		return nil, nil, fmt.Errorf("名前空間 %s の出力先 %q の import パスを求められない: %w", view.Viewer, view.Config.Dir, layoutErr)
@@ -183,7 +183,7 @@ func (g *generator) check() []target {
 		case ir.Model:
 			if x.SynthesizedFrom != nil {
 				if _, isOp := ir.As[ir.Op](g.p.Lookup(ir.Val(x.SynthesizedFrom))); isOp {
-					continue // View が見る側のために合成した model は、Go の型にならない（plugins/go/spec/go.hozo の Requirement.Targets）
+					continue // View が見る側のために合成した model は、Go の型にならない（plugins/go/spec/go.hozo の Requirement.GO_REQ1）
 				}
 			}
 			g.checkModel(&x)
@@ -320,7 +320,7 @@ func (g *generator) validatedIn(t ir.Type, visited map[string]bool) (string, boo
 }
 
 // wrappedArms は、N の union u の、包む型のアームのうち、Validate を出すもの（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2）: アームの型が、
-// Validate を持つ型への ref で、アームの値が、包む型（u と同じ名前空間の model でない。plugins/go/spec/go.hozo の Requirement.Types の「union」）。
+// Validate を持つ型への ref で、アームの値が、包む型（u と同じ名前空間の model でない。plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「union」）。
 func (g *generator) wrappedArms(u *ir.Union) []*ir.UnionArm {
 	var out []*ir.UnionArm
 	ns := g.declNS[u.Name]

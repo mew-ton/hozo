@@ -9,7 +9,7 @@ namespace   = "n"
 transpilers = ["go", "go-valid", "go-http"]
 out         = "gen/n"
 
-# 基底も、テストのパッケージを作る出力（葉の op がある）: 基底が、同じことを GO-4 で返すので、go-http は、返さない
+# 基底も、テストのパッケージを作る出力（葉の op がある）: 基底が、同じことを GO_REQ18 で返すので、go-http は、返さない
 [[emit]]
 namespace   = "m"
 transpilers = ["go", "go-valid", "go-http"]

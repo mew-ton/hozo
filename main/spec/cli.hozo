@@ -3,7 +3,7 @@
  * コマンドの行（入口）は、名前空間 hozo.cli で、フラグを知っているのは、そちらだけ: ユースケースの入力は、フラグに当たる項目を
  * 持たない（決定 MAIN_ADR161、MAIN_ADR162）。
  * 例外は、投げるユースケースの側（この名前空間）に宣言し、終了コード（@cli.exitCode）も、その宣言に付ける。go-cli は、コマンドの op が
- * 投げうる例外を、どの名前空間のものでも見分ける（plugins/go-cli/spec/go-cli.hozo の Requirement.CommandFunctions）。例外の名前の表示（--format json の
+ * 投げうる例外を、どの名前空間のものでも見分ける（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ3）。例外の名前の表示（--format json の
  * "error"）は、hozo.compiler.CheckFailed のように、名前空間から書く（決定 MAIN_ADR263）。
  */
 namespace hozo.compiler {
@@ -277,7 +277,7 @@ namespace hozo.compiler {
    *    plugins/language/docs/plugin-protocol.md「語彙のプラグイン」: 仕様が使っている語彙のもの。単位がなくても、頼む）。その応答に error がなければ、
    *    使うプラグインごとに一回、direction "emit" を送る（相手と、受け持つ出力は、同「起動」）。どちらの応答も、返った errors を error の
    *    診断として、warnings を warning の診断（PLUGIN）として、足す（同じ診断は、一度だけ。同「emit」）。語彙の使い方の誤り（HTTP-5 など）と、
-   *    トランスパイラが返す誤り（GOHTTP-16 など）は、ここで出る（決定 LANG_ADR55、LANG_ADR57、LANG_ADR61）。返ったファイルは、書かない: 同じ実行の、
+   *    トランスパイラが返す誤り（GOHTTP_REQ13 など）は、ここで出る（決定 LANG_ADR55、LANG_ADR57、LANG_ADR61）。返ったファイルは、書かない: 同じ実行の、
    *    後の段（collectOutputs、matchTests）が使う。プラグインの異常終了は Crashed、形の違う応答は MalformedOutput。
    * 5. error が一つでもあれば、例外（値は error と warning のすべて）。設定かマニフェストの error（CFG-*、MAN-*）が一つでもあれば
    *    ConfigInvalid、ただし、それがすべて CFG-16 なら LanguageMismatch。それ以外は CheckFailed。error がなければ CheckResult（warning）。
@@ -400,7 +400,7 @@ namespace hozo.compiler {
    *      書いたものではなく、記録が壊れているか、手で直されている。壊れた記録で、出力先の外や、プロジェクトの外のファイルを消さないための
    *      規則。黙って無視するのは、単位を消したときの、前の出力先と同じ扱い（hozoc が持ち主だと言えないファイルには触れず、何も言わない）。
    *    - 消したファイルのディレクトリが空になれば、Dir(U, N) の下の範囲で、そのディレクトリも消す（Go の基底の内側のフォルダ inner が
-   *      要らなくなったとき。plugins/go/spec/go.hozo の Requirement.Layout の「内側のフォルダと入口」）。
+   *      要らなくなったとき。plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「内側のフォルダと入口」）。
    * 6. ファイルを書く。内容が同じなら、書き直さない（written には入れる）。ディレクトリは作る。
    * 7. .hozoc-outputs.json を書く。書くものが一つもない出力（どのトランスパイラも、ファイルを返さなかった）には作らず、前回のものが
    *    あれば消す。
@@ -558,7 +558,7 @@ namespace hozo.compiler {
  * hozoc のコマンドの行（入口）。引数とフラグを読んで、名前空間 hozo.compiler のユースケースに入る。
  * フラグ（--no-emit、--dry-run、--format）を知っているのは、ここだけ: コマンドの op が、入力から、レコードリテラルで、ユースケースの
  * 入力を組んで渡す（決定 MAIN_ADR161、MAIN_ADR162）。
- * コマンドの op は export: go-cli の Main が、名前空間の外から、入口の Ops を通して呼ぶ（plugins/go-cli/docs/plugin-go-cli.md「対象」の CLI-6）。
+ * コマンドの op は export: go-cli の Main が、名前空間の外から、入口の Ops を通して呼ぶ（plugins/go-cli/docs/plugin-go-cli.md「対象」の GOCLI_REQ11）。
  */
 namespace hozo.cli {
   /** 表示の形式。text か json。json は、診断を機械が読むためのもの（main/docs/diagnostics.md「json」） */

@@ -23,13 +23,13 @@ out         = "gen/r"
 [emit.options.go-design]
 requirements = ["design.Req"]
 
-# 基底も、テストのパッケージを作る出力（葉の op がある）: 基底が、同じことを GO-4 で返すので、go-design は、返さない
+# 基底も、テストのパッケージを作る出力（葉の op がある）: 基底が、同じことを GO_REQ18 で返すので、go-design は、返さない
 [[emit]]
 namespace   = "m"
 transpilers = ["go", "go-design"]
 out         = "gen/m"
 
-# act を、もう一つの単位にも出す: n の、テストの中の組み立ては、作れない（通す出力を、選ばない。plugins/go/spec/go.hozo の Requirement.Fakes の
+# act を、もう一つの単位にも出す: n の、テストの中の組み立ては、作れない（通す出力を、選ばない。plugins/go/spec/go.hozo の Requirement.GO_REQ13 の
 # 「別の名前空間」）ので、基底は、n に、テストのパッケージを作らない
 [[emit]]
 namespace   = "act"

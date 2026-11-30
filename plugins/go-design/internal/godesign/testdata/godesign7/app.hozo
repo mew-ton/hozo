@@ -30,7 +30,7 @@ namespace r.rtest {
 }
 
 namespace m {
-  // 葉の op がある: 基底が GO-4 を返す
+  // 葉の op がある: 基底が GO_REQ18 を返す
   fn helper(): int;
   @prd.business.flow
   export fn run() { act.touch(); }

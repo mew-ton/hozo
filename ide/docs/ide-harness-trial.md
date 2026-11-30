@@ -31,7 +31,7 @@
 | 配線の op | 作られる | 中身は、仕様の配線 |
 | 葉の op（外の仕組みの名前空間のもの、`clock.now`） | 約束なし | 中身は、こちらが作らない |
 | 葉の op（そのほか） | 形だけ | 仕様が言うのは、型と、返す例外だけ |
-| `@db.insert`、`@db.delete` の付いた効果。`@db.find`、`@db.list`、`@db.where` の付いた read | 作られる | 中身は、プラグインが作る（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Reads`、`Requirement.Effects`） |
+| `@db.insert`、`@db.delete` の付いた効果。`@db.find`、`@db.list`、`@db.where` の付いた read | 作られる | 中身は、プラグインが作る（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ5`、`Requirement.GOSQL_REQ6`） |
 | 行の遷移が、後のケースを言う効果。状態の分類の遷移を言う効果。`as` のない `put` で、その表に行の分類があるもの | 確かめられる | テストで確かめる、と決めてある（`main/docs/check.md`「検査器が確かめないこと」） |
 | 行の遷移が、後のケースを言わない効果 | 約束なし | — |
 | そのほかの効果と read | 形だけ | 仕様が言うのは、宛先と型だけ |

@@ -6,7 +6,7 @@
 
 ## `plugins/language/go/ir`（外へ出す）
 
-IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` から、基底 `go` が出したもの**（プロジェクト `plugins/language/hozo.toml` の単位。決定 LANG_ADR101、REPO_ADR120）で、手では書かない。形は、基底の出力の形（`plugins/go/spec/go.hozo` の `Requirement.Types`）:
+IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` から、基底 `go` が出したもの**（プロジェクト `plugins/language/hozo.toml` の単位。決定 LANG_ADR101、REPO_ADR120）で、手では書かない。形は、基底の出力の形（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）:
 
 - union（`Type`、`Decl`、`Statement` など）は、インターフェースで、アームは、値（`CoreType`、`Op`。ポインタではない）。JSON の印（`kind`）は、Go の項目を持たない。
 - 決まった値の集まり（`CoreName`、`Operation` など）も、union: 値は、アームの型の値（`CoreNameString{}`）。
@@ -14,7 +14,7 @@ IR の型。**型（`types.go`）は、仕様 `plugins/language/spec/ir.hozo` �
 
 同じパッケージの、ほかのファイルは、手で書いた補助（決定 LANG_ADR106）: 下の関数と、決まった値の名前（`values.go`: `ir.CoreString`、`ir.OpPost` など。値の文字列 `String()` も）。
 
-**JSON は、`ir.Marshal` と `ir.Unmarshal` で読み書きする**（`encoding/json` に、IR の型を、直に渡さない: 印 `kind` と、決まった値が、出ない）。中身は、パッケージ `runtime` の読み書き（`plugins/go/spec/go.hozo` の `Requirement.JSONTables`）。
+**JSON は、`ir.Marshal` と `ir.Unmarshal` で読み書きする**（`encoding/json` に、IR の型を、直に渡さない: 印 `kind` と、決まった値が、出ない）。中身は、パッケージ `runtime` の読み書き（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ5`）。
 
 **宣言は、値**（決定 LANG_ADR105）: `Lookup` や `Decls` から取り出した宣言は、写しで、書き換えても、`Program` には反映しない。反映するには、`Replace` で戻す。型で取り出すときは、`ir.As[ir.Op](d)`（写しへのポインタ）か、`d.(ir.Op)`。`d.(*ir.Op)` は、決して当たらない（コンパイルは通る）ので、書かない: `tests/irdecl_test.go` が、確かめる。
 
@@ -95,12 +95,12 @@ func OpsWith(view *ir.View, decorator string) []string             // view.viewe
 func Options(req *TranspileRequest, into any) ([]string, error)    // req.View.Config.Options[req.Transpiler] を into（構造体へのポインタ。フィールドは json タグで結ぶ）に読む。
                                                                    // 書かれていなければ into はそのまま。戻り値は、into にないキー（辞書順）。型の違う値は error。
                                                                    // 知らないキーと error を診断にするのは呼ぶ側（main/docs/config.md「オプション」）
-const Version = "0.0.0-dev"                                         // このリポジトリのプラグインの版。生成したファイルのヘッダに書く（`plugins/go/spec/go.hozo` の `Requirement.Layout` の「ファイル」）
+const Version = "0.0.0-dev"                                         // このリポジトリのプラグインの版。生成したファイルのヘッダに書く（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「ファイル」）
 
 // テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」。型 TestMap と RequiredTest は、生成物）
 func TestMapName(transpiler string) string                          // "hozo-tests.<transpiler>.json"
 func TestMapTranspiler(path string) (string, bool)                  // path の名前が、対応表のもの（hozo-tests.<名前>.json）なら、その <名前>
-func TestMapFile(dir, transpiler string, tests []RequiredTest) File  // dir の下の、対応表のファイル。テスト一つを一行に書く（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」の並びと字下げ）
+func TestMapFile(dir, transpiler string, tests []RequiredTest) File  // dir の下の、対応表のファイル。テスト一つを一行に書く（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「テストの対応表」の並びと字下げ）
 
 // Main は標準入力の要求を読み、protocol を確かめ、h を呼び、標準出力に応答を書く。終了コードを返す
 // （plugins/language/docs/plugin-protocol.md「要求と応答」「起動」。文字列でない protocol も「合わない」で code "protocol"）。

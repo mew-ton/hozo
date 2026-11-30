@@ -122,7 +122,7 @@ func SingleResult(data []byte) (*plugin.TranspilerResult, error) {
 // ポインタで持つので、値どうしの ==（と、写像の鍵）は、番地の比べになる: 同じかどうかは、これで比べる。
 func DiagnosticKey(d plugin.Diagnostic) [3]string { return [3]string{d.Code, ir.Val(d.At), d.Message} }
 
-// Version は、このリポジトリのプラグインの版。生成したファイルのヘッダに書く（plugins/go/spec/go.hozo の Requirement.Layout の「ファイル」）。
+// Version は、このリポジトリのプラグインの版。生成したファイルのヘッダに書く（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）。
 const Version = "0.0.0-dev"
 
 // Options は、起動されたトランスパイラへのオプション req.View.Config.Options[req.Transpiler]（main/docs/config.md「オプション」、

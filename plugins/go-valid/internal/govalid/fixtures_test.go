@@ -360,7 +360,7 @@ func vet(t *testing.T, root string, views []*ir.View, files map[string]string) {
 	}
 }
 
-// noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO-8 を返す設定。
+// noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO_REQ22 を返す設定。
 // plugins/go/docs/plugin-go.md「診断」）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {

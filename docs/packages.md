@@ -147,7 +147,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/go/runtime` | — |
 | `plugins/go` | `plugins/go/internal/gobase`、`plugins/language/go/sdk` |
 | `plugins/go/internal/gobase` | `plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/languagevocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
-| `plugins/go/internal/spec` | — |
+| `plugins/go/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/go/internal/spec/gobasetest` | — |
 | `plugins/go-valid` | `plugins/go-valid/internal/govalid`、`plugins/language/go/sdk` |
 | `plugins/go-valid/internal/govalid` | `plugins/go-valid/govalid`、`plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk`、`plugins/valid/validvocab` |
@@ -155,22 +155,22 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/go-valid/internal/spec/govalidtest` | — |
 | `plugins/go-sqlite` | `plugins/go-sqlite/internal/gosqlite`、`plugins/language/go/sdk` |
 | `plugins/go-sqlite/internal/gosqlite` | `plugins/db/dbvocab`、`plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
-| `plugins/go-sqlite/internal/spec` | — |
+| `plugins/go-sqlite/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/go-sqlite/internal/spec/gosqlitetest` | — |
 | `plugins/go-http` | `plugins/go-http/internal/gohttp`、`plugins/language/go/sdk` |
 | `plugins/go-http/internal/gohttp` | `plugins/go-valid/govalid`、`plugins/go/golang`、`plugins/http/httpvocab`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
-| `plugins/go-http/internal/spec` | — |
+| `plugins/go-http/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/go-http/internal/spec/gohttptest` | — |
 | `plugins/http` | `plugins/http/httpvocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | `plugins/valid` | `plugins/language/go/plugin`、`plugins/language/go/sdk`、`plugins/valid/validvocab` |
 | `plugins/db` | `plugins/db/dbvocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | `plugins/go-cli` | `plugins/go-cli/internal/gocli`、`plugins/language/go/sdk` |
 | `plugins/go-cli/internal/gocli` | `plugins/go-valid/govalid`、`plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk`、`plugins/valid/validvocab` |
-| `plugins/go-cli/internal/spec` | — |
+| `plugins/go-cli/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/go-cli/internal/spec/goclitest` | — |
 | `plugins/go-design` | `plugins/go-design/internal/godesign`、`plugins/language/go/sdk` |
 | `plugins/go-design/internal/godesign` | `plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
-| `plugins/go-design/internal/spec` | — |
+| `plugins/go-design/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/go-design/internal/spec/godesigntest` | — |
 | `main/tests/corpus/view/plugins/view-dump` | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | `plugins/language/schema` | — |
@@ -216,15 +216,15 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 
 | プラグイン | 文書 | 中身 |
 |---|---|---|
-| `plugins/go` | `plugins/go/spec/go.hozo` | `internal/gobase`: 形は `plugins/go/golang` で求め、ファイルのテキストを作る。GO-* |
+| `plugins/go` | `plugins/go/spec/go.hozo` | `internal/gobase`: 形は `plugins/go/golang` で求め、ファイルのテキストを作る。GO_REQ* |
 | `plugins/go-valid` | `plugins/go-valid/spec/go-valid.hozo` | `internal/govalid`: `validate.go`。GOVALID_REQ* |
-| `plugins/go-sqlite` | `plugins/go-sqlite/spec/go-sqlite.hozo` | `internal/gosqlite`: `db.go`。表、列、`read` と効果は、`plugins/db/dbvocab` の `ReadNamespace` で読む。GOSQL-* |
-| `plugins/go-http` | `plugins/go-http/spec/go-http.hozo` | `internal/gohttp`: 入口のパッケージの `http.go` と、テストのパッケージの `http.go`。GOHTTP-* |
+| `plugins/go-sqlite` | `plugins/go-sqlite/spec/go-sqlite.hozo` | `internal/gosqlite`: `db.go`。表、列、`read` と効果は、`plugins/db/dbvocab` の `ReadNamespace` で読む。GOSQL_REQ* |
+| `plugins/go-http` | `plugins/go-http/spec/go-http.hozo` | `internal/gohttp`: 入口のパッケージの `http.go` と、テストのパッケージの `http.go`。GOHTTP_REQ* |
 | `plugins/http` | `plugins/http/docs/plugin-http.md`、`plugins/http/spec/http.hozo`（通信の上の形） | 語彙のプラグイン: `main` が `sdk.Main(sdk.ReadOnly(…))` を呼び、`plugins/http/httpvocab` の `Check` の診断を返す。HTTP-* |
 | `plugins/valid` | `plugins/valid/docs/plugin-valid.md`、`plugins/valid/spec/valid.hozo`（制約の意味） | 語彙のプラグイン: 同じ形で、`plugins/valid/validvocab` の `Check` の診断を返す。VALID-* |
 | `plugins/db` | `plugins/db/docs/plugin-db.md`、`plugins/db/spec/db.hozo`（保存の上の約束） | 語彙のプラグイン: 同じ形で、`plugins/db/dbvocab` の `Check` の診断を返す。DB-* |
-| `plugins/go-cli` | `plugins/go-cli/spec/go-cli.hozo`、`plugins/go-cli/docs/plugin-go-cli.md`（受け付けない書き方と診断） | `internal/gocli`: `cli/cli.go`。CLI-* |
-| `plugins/go-design` | `plugins/go-design/spec/go-design.hozo`、`plugins/go-design/docs/plugin-go-design.md`（受け付けない書き方） | `internal/godesign`: テストのパッケージの `design.go`。GODESIGN-* |
+| `plugins/go-cli` | `plugins/go-cli/spec/go-cli.hozo`、`plugins/go-cli/docs/plugin-go-cli.md`（受け付けない書き方と診断） | `internal/gocli`: `cli/cli.go`。GOCLI_REQ* |
+| `plugins/go-design` | `plugins/go-design/spec/go-design.hozo`、`plugins/go-design/docs/plugin-go-design.md`（受け付けない書き方） | `internal/godesign`: テストのパッケージの `design.go`。GODESIGN_REQ* |
 
 ## 生成するもの
 

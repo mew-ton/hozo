@@ -55,7 +55,7 @@
 //
 // - **`prd.actor.human` / `prd.actor.bot` / `prd.actor.ai`** は、担い手のケースに付ける。分けるのは、何が、処理を呼び出すことを決めるか（`ide/docs/ide-chain.md`「ユースケース図」）。
 // - **`prd.usecase.of`** は、op に付ける。担い手は、一つのユースケースに、いくつでも書ける。
-// - **`prd.business.flow`** は、op に付ける。その op の配線が呼べるのは、操作の op（`@prd.usecase.of` を付けた op）だけ、という決まり（同「業務フロー図」）は、検査器は見ない。見るのは、この語彙を読むプラグイン（`go-design` の GODESIGN-3。`plugins/go-design/docs/plugin-go-design.md`「フローの op の決まり」）。
+// - **`prd.business.flow`** は、op に付ける。その op の配線が呼べるのは、操作の op（`@prd.usecase.of` を付けた op）だけ、という決まり（同「業務フロー図」）は、検査器は見ない。見るのは、この語彙を読むプラグイン（`go-design` の GODESIGN_REQ8。`plugins/go-design/docs/plugin-go-design.md`「フローの op の決まり」）。
 // - **`prd.retired`** は、なくした要求のケースに付ける（決定 DESIGN_ADR29）。
 // - **`prd.ref`** は、op、model、状態、効果、`read`、例外に付ける（例外は、決定 DESIGN_ADR29）。辿るための印で、テストの中身は、ここから作らない（決定 DESIGN_ADR17）。
 // - 使う人は、`prd` と、その下の名前空間に、宣言を足せない（main/docs/vocab.md「語彙の名前空間」。RES-8）。要求に関する、自前の印は、自分の名前空間に宣言する（サンプル `order-app` の `@pact.promise`）。

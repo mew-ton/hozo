@@ -45,7 +45,7 @@
 warning（コードは `PLUGIN`）は一つ: `@cli.command` の op が一つもない（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ1`（出力））。仕様を断らないので、断る要求も、例外も、持たない。
 
 - 入力の model の診断（GOCLI_REQ7〜GOCLI_REQ9、GOCLI_REQ10 のフラグの名前、GOCLI_REQ15〜GOCLI_REQ19）は、同じ model を二つのサブコマンドが使っていても、一度だけ返す。
-- 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。上の診断は、そのときも返す。
+- 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。上の診断は、そのときも返す。
 - 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
 ### 前の ID

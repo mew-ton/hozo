@@ -182,10 +182,10 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 | 仕様の中のつながりの検査（例外と効果の伝播、状態の持ち主、`bind`） | `main/docs/check.md`「計算」「診断」 |
 | op の中身に立ち入らない: 守るのは、仕様に書いたこと | `plugins/language/docs/requirements.md`「op の中身に立ち入らない」 |
 | 出力を推論しない: op から作るのは関数の枠だけで、デコレータは包むだけ | `plugins/language/docs/requirements.md`「出力を推論しない」 |
-| 実装の漏れは、コンパイルエラーになる | `plugins/go/spec/go.hozo` の `Requirement.Ports`（Go の基底） |
+| 実装の漏れは、コンパイルエラーになる | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7`（Go の基底） |
 | 閉じた分類: 宣言したケースの外の値は、誤り | `main/docs/check.md`「閉じた分類」 |
 | 行の遷移: 宣言と、呼ぶ側の検査 | `main/docs/check.md`「行の遷移」 |
-| テストの口（求めるケースが欠ければ、コンパイルエラー）と、例外の出どころごとのテスト | `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`、`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`、`plugins/go-design/spec/go-design.hozo` の `Requirement.FlowPort`、`Requirement.RequirementPort` |
+| テストの口（求めるケースが欠ければ、コンパイルエラー）と、例外の出どころごとのテスト | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4` |
 | テストの生成の残り（行の遷移の保証、アサーション）。**まだない** | 「段階」 |
 
 ### PRD の水準の記述
@@ -207,7 +207,7 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 |---|---|---|
 | 出力しない op | op は、どの言語にも出力されなくてよい。ブラウザを操作する利用者の行動のような、人の操作を op として書ける | 書ける。出力するのは、単位の対象の op だけ（単位を置かない名前空間の op と、`in` で外した op は出力しない。`main/docs/config.md`「単位の対象」「in」）。人そのものを担い手とする名前空間は、`hozo.toml` のどの単位の対象にもしなければ出力されない（「決まったこと」） |
 | 出力しない名前空間 | 名前空間は、出力先を持たなくてよい。検査は出力する名前空間と同じに掛かる | 「決まったこと」 |
-| 何も生成しないデコレータ | どのトランスパイラからも読まれないデコレータを、印として付けられる。要求（PRD）、ドメイン、分かれた文脈（境界づけられたコンテキスト）の管理に使う | 書ける。基底はデコレータについて何も生成せず、意味を形にするのは、それを読む相乗りだけ（`plugins/go/spec/go.hozo` の `Requirement.Decorators`）。付ける先は宣言で、名前空間には付けられない（「決まったこと」） |
+| 何も生成しないデコレータ | どのトランスパイラからも読まれないデコレータを、印として付けられる。要求（PRD）、ドメイン、分かれた文脈（境界づけられたコンテキスト）の管理に使う | 書ける。基底はデコレータについて何も生成せず、意味を形にするのは、それを読む相乗りだけ（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`）。付ける先は宣言で、名前空間には付けられない（「決まったこと」） |
 | 設定なしの検査 | 設計だけの段階では、`hozo.toml` がなくても `hozoc build --no-emit` できる | できる（`main/docs/config.md`。`hozoc build` は CFG-7）。言語サーバーも設定なしで動く（`main/spec/lsp.hozo` の `Requirement.Project`） |
 
 ### 決まったこと
@@ -216,8 +216,8 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 |---|---|
 | `hozo.toml` は出力の単位（`[[emit]]`）の一覧で、単位はトランスパイラを名前で選ぶ。プラグインは入れるもので、トランスパイラを提供する | `main/docs/config.md`「単位」、`plugins/language/docs/plugin-protocol.md`「この文書が決めること」「マニフェスト」 |
 | どの単位の対象でもない名前空間は出力しない。エラーにもしない | `main/docs/config.md`「単位の対象」 |
-| 出力するものは、設定だけで決まる。基底は、出力する名前空間の型のすべてと、単位の対象の op のすべてを出す。コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す | `main/docs/config.md`「in」「型の置き場」、`plugins/go/spec/go.hozo` の `Requirement.Targets` |
-| どのトランスパイラも読まないデコレータは印で、何も生成しない。`throws` / `catches` を宣言していても同じ | `plugins/go/spec/go.hozo` の `Requirement.Decorators` |
+| 出力するものは、設定だけで決まる。基底は、出力する名前空間の型のすべてと、単位の対象の op のすべてを出す。コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す | `main/docs/config.md`「in」「型の置き場」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ1` |
+| どのトランスパイラも読まないデコレータは印で、何も生成しない。`throws` / `catches` を宣言していても同じ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ9` |
 | デコレータは名前空間には付けられない。印は中の宣言（op、model など）に付ける（理由は持ち主の文書） | `main/docs/grammar.md`「ファイルと宣言」「決めたこと」 |
 | 人の操作を、担い手ごとの名前空間として書くか、op に印を付けて書くかは、言語が決めない。書いてみて分かりやすい方を選ぶ | — |
 | `hozo.toml` がなくても `hozoc build --no-emit` できる | `main/docs/config.md`「置き場と探し方」 |
@@ -328,9 +328,9 @@ hozoc は自分自身の境界（コマンド、ファイル、プラグイン�
 |---|---|---|
 | R1 | 言語の変更（決定 MAIN_ADR308〜MAIN_ADR316） | 済み。`reads`、純粋さ、op の分類、ケースの型、`throw`、`never`、状態の参照、形の型、model の継承、`export` を、解析・検査・IR が持つ |
 | R2 | 基底と相乗りのプラグイン（同「決めたこと」旧 D67〜旧 D88（今の番号は spec/decisions/renumbered.md）） | 済み。hozoc 本体が、特定の言語のコードを持たない（`internal/emit` がない）。Go のコードは、基底 `go` と、相乗りの `go-valid`、`go-sqlite`、`go-http`、`go-cli` が出す。サンプル `shop-server` の `TestSamples` が、飛ばしも、言語の検査だけへの落としもなく、すべて通る（サンプルの中のプラグイン `go-ratelimit` の分を含む）。hozoc 自身の骨組み（`main/internal/gen/`）を、`go` + `go-valid` + `go-cli` で生成し直してある。文書とコードの一致を見るテスト（`docs/testing.md`「文書とコードの一致」）が通る |
-| R3 | デコレータで言う読み書きと、型に依らない出力（同「決めたこと」旧 D91〜旧 D123（今の番号は spec/decisions/renumbered.md）、「設計書から離れた決定」MAIN_ADR317） | 済み。文書とサンプルを先に書き、その後に実装を入れた。条件: 言語（デコレータの対象 `effect`、`reads` / `effects` の節、残りの引数、予約語のデコレータ名、DEC-17、`Op.carried`、版 0.5。フィールドの既定値がないこと）を、解析・検査・IR・スキーマ・SDK が持つ。語彙のファイルが、文書の形になる: `vocab/db.hozo`（`plugins/db/spec/db.hozo`「read と効果」の全文）、`vocab/http.hozo`（同「`http` の語彙」）、`plugins/go-cli/cli.hozo`（`plugins/go-cli/cli.hozo`）。三つとも、値がないときの扱いのデコレータ（`db.nullable`、`http.required` / `http.default`、`cli.required` / `cli.default`）を持つ。今の語彙で書いてある仕様を、それに合わせて直す: リポジトリ直下の `main/spec/cli.hozo` と、その写し（`main/docs/cli.md`「cli.hozo」の `@cli.arg(1)`）、コーパスと規則ごとのテストとプラグインの単体テストの入力のうち、`@db state …`、引数のない `@cli.arg`、一つの `@http.body` を「本文そのもの」と読ませているもの、フィールドの既定値（`= 1`）、`@db.nullable` のない省略可能な列、`@http.required` / `@cli.required` を書かずに「なければ誤り」を当てにしているもの。基底 `go` が op の置き場を直に持つ効果と読む状態で決め（`SharedState` の命令）、`New<Model>` を出さず、`go-sqlite`、`go-http`、`go-cli` が、それぞれの文書の通りに出す（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`「op の中身」、`Requirement.Helpers`、`plugins/go-http/spec/go-http.hozo` の `Requirement.Output`、`Requirement.Output` の「入力の読み方」「通信の形」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.Arguments`、`Requirement.CommandFunctions`）。`go-valid` が GOVALID-2 を返さない。hozoc 自身の骨組み（`main/internal/gen/`）を、生成し直してある。すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）の `protocol` が 0.5 になる。サンプル `shop-server` の `TestSamples` が、飛ばしなしで、すべて通る（`tests/samples/README.md`「移行の間」）。残っていた二点は決めた（決定 GOHTTP_ADR7） |
-| R4 | 例外、効果、`read` を同じ書き方にする（同「決めたこと」MAIN_ADR41、LANG_ADR23 の（a）、LANG_ADR24、MAIN_ADR44、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、GOSQL_ADR10、REPO_ADR16、GOSQL_ADR11、「設計書から離れた決定」MAIN_ADR318〜MAIN_ADR321） | 済み。文書とサンプルを先に書き、その後に実装を入れた。条件: 言語（節の区切りの `,`、引数を持つ `exception` / `effect` / `read` の宣言、配線からの `read` と効果の呼び出しと、直に呼ぶ組み込みの効果、引数を持つ `throw`、葉の op が `reads` / `effects` を書けないこと、核の印 `@repeatable`、版）を、解析・検査・IR・スキーマ・SDK が持つ（`main/docs/grammar.md`「exception / effect / read」「decorator の宣言」「配線」、`main/docs/check.md`「状態に触れるもの」、`plugins/language/docs/ir.md`「版」）。語彙のファイルが、文書の形になる: `vocab/db.hozo`（`plugins/db/spec/db.hozo`の全文）、`vocab/http.hozo`（同「同梱する語彙」の `BadRequest`）。今の語彙と言語で書いてある、サンプル `shop-server` の外の、すべての仕様（リポジトリ直下の `main/spec/cli.hozo` と、その写し `main/docs/cli.md`「cli.hozo」、コーパス、規則ごとのテスト、プラグインの単体テストの入力と、その `views.json`。サンプルの中の `go-ratelimit` の `views.json` と、それに合わせる `testdata/seams/behavior_test.go` を含む）を、新しい書き方と版に直す。基底 `go` が、`read` と効果を状態の単位のメソッドにし、配線からそれを呼び、`SharedState` を出さず、例外を引数ごとのフィールドで出す（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「op の置き場」、`Requirement.Ports` の「状態の単位」、`Requirement.Wiring` の「呼び出し」、`Requirement.Types` の「exception」）。`go-sqlite` が、`read` と効果の中身を宣言から作り、`@db.transaction` の継ぎ目を宣言して、その実装を出す（`plugins/go-sqlite/hozo-plugin.toml`、`Requirement.Reads`、`Requirement.Effects`、`Requirement.Transaction`「診断」）。`go-http` と `go-cli` が、例外の値を、引数の名前をキーにしたオブジェクトで返す（`plugins/http/spec/http.hozo` の `Wire.Failure`、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.Run`）。hozoc 自身の骨組み（`main/internal/gen/`）を、生成し直してある。すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）の `protocol` が、`plugins/language/docs/ir.md`「版」の今の版になる。サンプル `shop-server` の `TestSamples` が、飛ばしなしで、すべて通る（`tests/samples/README.md`「移行の間」） |
-| R5 | op の中身に立ち入らない: 基底 `go` の関数の形を一通りにする（同「決めたこと」LANG_ADR25、GO_ADR22、GO_ADR23、REPO_ADR17） | 済み。文書とサンプルを先に書き、その後に実装を入れた。条件: 基底 `go` が、仕様の宣言を写した関数（op、`read` と効果のメソッド、分類の述語と判定関数、継ぎ目のメソッドと `body`）のすべてに、最初の引数 `ctx context.Context` と、最後の戻り値 `error` を出し、純粋さで形を分けない。判定の誤りを `panic` にするコードを出さない（`plugins/go/spec/go.hozo` の `Requirement.OpShape`、`Requirement.Wiring` の「呼び出し」、`Requirement.Wiring` の「分類」）。`plugins/go/golang` が、その形を写す（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。相乗り（`go-valid`、`go-sqlite`、`go-http`、`go-cli`、サンプルの中の `go-ratelimit`）の出力と入力が、その形に合う。hozoc 自身の骨組み（`main/internal/gen/`）を生成し直し、`main/internal/app` の葉が `ctx` を取る（`main/internal/app`（パッケージ `app` の説明））。`hozoc` の外から見える振る舞い（コマンド、フラグ、環境変数、終了コード、出力）は変わらない。サンプル `shop-server` の `TestSamples` が、飛ばしなしで、すべて通る |
+| R3 | デコレータで言う読み書きと、型に依らない出力（同「決めたこと」旧 D91〜旧 D123（今の番号は spec/decisions/renumbered.md）、「設計書から離れた決定」MAIN_ADR317） | 済み。文書とサンプルを先に書き、その後に実装を入れた。条件: 言語（デコレータの対象 `effect`、`reads` / `effects` の節、残りの引数、予約語のデコレータ名、DEC-17、`Op.carried`、版 0.5。フィールドの既定値がないこと）を、解析・検査・IR・スキーマ・SDK が持つ。語彙のファイルが、文書の形になる: `vocab/db.hozo`（`plugins/db/spec/db.hozo`「read と効果」の全文）、`vocab/http.hozo`（同「`http` の語彙」）、`plugins/go-cli/cli.hozo`（`plugins/go-cli/cli.hozo`）。三つとも、値がないときの扱いのデコレータ（`db.nullable`、`http.required` / `http.default`、`cli.required` / `cli.default`）を持つ。今の語彙で書いてある仕様を、それに合わせて直す: リポジトリ直下の `main/spec/cli.hozo` と、その写し（`main/docs/cli.md`「cli.hozo」の `@cli.arg(1)`）、コーパスと規則ごとのテストとプラグインの単体テストの入力のうち、`@db state …`、引数のない `@cli.arg`、一つの `@http.body` を「本文そのもの」と読ませているもの、フィールドの既定値（`= 1`）、`@db.nullable` のない省略可能な列、`@http.required` / `@cli.required` を書かずに「なければ誤り」を当てにしているもの。基底 `go` が op の置き場を直に持つ効果と読む状態で決め（`SharedState` の命令）、`New<Model>` を出さず、`go-sqlite`、`go-http`、`go-cli` が、それぞれの文書の通りに出す（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3`「op の中身」、`Requirement.Helpers`、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2`、`Requirement.GOHTTP_REQ2` の「入力の読み方」「通信の形」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`、`Requirement.GOCLI_REQ3`）。`go-valid` が GOVALID-2 を返さない。hozoc 自身の骨組み（`main/internal/gen/`）を、生成し直してある。すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）の `protocol` が 0.5 になる。サンプル `shop-server` の `TestSamples` が、飛ばしなしで、すべて通る（`tests/samples/README.md`「移行の間」）。残っていた二点は決めた（決定 GOHTTP_ADR7） |
+| R4 | 例外、効果、`read` を同じ書き方にする（同「決めたこと」MAIN_ADR41、LANG_ADR23 の（a）、LANG_ADR24、MAIN_ADR44、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、GOSQL_ADR10、REPO_ADR16、GOSQL_ADR11、「設計書から離れた決定」MAIN_ADR318〜MAIN_ADR321） | 済み。文書とサンプルを先に書き、その後に実装を入れた。条件: 言語（節の区切りの `,`、引数を持つ `exception` / `effect` / `read` の宣言、配線からの `read` と効果の呼び出しと、直に呼ぶ組み込みの効果、引数を持つ `throw`、葉の op が `reads` / `effects` を書けないこと、核の印 `@repeatable`、版）を、解析・検査・IR・スキーマ・SDK が持つ（`main/docs/grammar.md`「exception / effect / read」「decorator の宣言」「配線」、`main/docs/check.md`「状態に触れるもの」、`plugins/language/docs/ir.md`「版」）。語彙のファイルが、文書の形になる: `vocab/db.hozo`（`plugins/db/spec/db.hozo`の全文）、`vocab/http.hozo`（同「同梱する語彙」の `BadRequest`）。今の語彙と言語で書いてある、サンプル `shop-server` の外の、すべての仕様（リポジトリ直下の `main/spec/cli.hozo` と、その写し `main/docs/cli.md`「cli.hozo」、コーパス、規則ごとのテスト、プラグインの単体テストの入力と、その `views.json`。サンプルの中の `go-ratelimit` の `views.json` と、それに合わせる `testdata/seams/behavior_test.go` を含む）を、新しい書き方と版に直す。基底 `go` が、`read` と効果を状態の単位のメソッドにし、配線からそれを呼び、`SharedState` を出さず、例外を引数ごとのフィールドで出す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「op の置き場」、`Requirement.Ports` の「状態の単位」、`Requirement.Wiring` の「呼び出し」、`Requirement.Types` の「exception」）。`go-sqlite` が、`read` と効果の中身を宣言から作り、`@db.transaction` の継ぎ目を宣言して、その実装を出す（`plugins/go-sqlite/hozo-plugin.toml`、`Requirement.Reads`、`Requirement.Effects`、`Requirement.Transaction`「診断」）。`go-http` と `go-cli` が、例外の値を、引数の名前をキーにしたオブジェクトで返す（`plugins/http/spec/http.hozo` の `Wire.Failure`、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ4`）。hozoc 自身の骨組み（`main/internal/gen/`）を、生成し直してある。すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）の `protocol` が、`plugins/language/docs/ir.md`「版」の今の版になる。サンプル `shop-server` の `TestSamples` が、飛ばしなしで、すべて通る（`tests/samples/README.md`「移行の間」） |
+| R5 | op の中身に立ち入らない: 基底 `go` の関数の形を一通りにする（同「決めたこと」LANG_ADR25、GO_ADR22、GO_ADR23、REPO_ADR17） | 済み。文書とサンプルを先に書き、その後に実装を入れた。条件: 基底 `go` が、仕様の宣言を写した関数（op、`read` と効果のメソッド、分類の述語と判定関数、継ぎ目のメソッドと `body`）のすべてに、最初の引数 `ctx context.Context` と、最後の戻り値 `error` を出し、純粋さで形を分けない。判定の誤りを `panic` にするコードを出さない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`、`Requirement.GO_REQ8` の「呼び出し」、`Requirement.Wiring` の「分類」）。`plugins/go/golang` が、その形を写す（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。相乗り（`go-valid`、`go-sqlite`、`go-http`、`go-cli`、サンプルの中の `go-ratelimit`）の出力と入力が、その形に合う。hozoc 自身の骨組み（`main/internal/gen/`）を生成し直し、`main/internal/app` の葉が `ctx` を取る（`main/internal/app`（パッケージ `app` の説明））。`hozoc` の外から見える振る舞い（コマンド、フラグ、環境変数、終了コード、出力）は変わらない。サンプル `shop-server` の `TestSamples` が、飛ばしなしで、すべて通る |
 | R6 | IDE の設計から出た、言語と語彙の変更（同「決めたこと」DESIGN_ADR1、IDE_ADR45、IDE_ADR46、IDE_ADR49、MAIN_ADR58、IDE_ADR60、DESIGN_ADR7、MAIN_ADR59、MAIN_ADR60〜MAIN_ADR62、DESIGN_ADR9、DESIGN_ADR12、REPO_ADR38、MAIN_ADR63〜MAIN_ADR65、LANG_ADR28、DESIGN_ADR13、REPO_ADR39、MAIN_ADR67〜MAIN_ADR72、MAIN_ADR75、MAIN_ADR76、旧 D307〜旧 D381（今の番号は spec/decisions/renumbered.md）） | **まだ。** 二つに分けて入れる（同 REPO_ADR41）: 言語の部分と、プラグインの部分。言語の部分は、文書、サンプル、実装が、入った（下の「R6 の、言語の部分」。終わったと言える条件は、案のままで、利用者が確かめていない）。プラグインの部分は、設計が決まり、四つの段が、入った: ユースケースと、フローと、テスト用の単位が出す形は、決まった（同 DESIGN_ADR14〜DESIGN_ADR16、GODESIGN_ADR1）。効果の入口の確かめの形も、決まった（同 LANG_ADR38、GO_ADR27）。テストの段と、作る役（単体テストは基底、インテグレーションテストと E2E テストは、デコレータを読むプラグイン）と、必要なケースの数え方も、決まった（同 REPO_ADR45、LANG_ADR39〜LANG_ADR41）。要求のテストの形（要求ごとに、入れ物を一つ）も、決まった（同 DESIGN_ADR17）。終わったと言える条件は、下の「R6 の、プラグインの部分」（同 REPO_ADR46）。四つの段は、すべて、入った: 段 1（条件と、標準の語彙）、段 2（基底 `go`: 単体テストの口と、効果の入口の確かめ）、段 3（`go-http`: インテグレーションテストの口）、段 4（テストのプラグイン `go-design` と、サンプル）。条件の一つずつを、どこが満たしているかは、同じ見出しの「条件を満たしている所」。残るのは、利用者が、聞かずに決めた細部（持ち主ごとの `spec/decisions/` の、`@adr.proposed` の決定）と、言語の部分の条件を、確かめること。どちらも、文書とサンプルを先に書き、その後に実装を入れる。入れるものは、下の「R6 に入れるもの」 |
 
 R6 に入れるもの（決定 REPO_ADR38、MAIN_ADR63〜MAIN_ADR65、LANG_ADR28、DESIGN_ADR13、REPO_ADR39、MAIN_ADR67〜MAIN_ADR72、MAIN_ADR75、MAIN_ADR76、旧 D307〜旧 D381（今の番号は spec/decisions/renumbered.md））。一つずつ足すと、互いの整合が、点ごとに決まってしまうので、部分（言語、プラグイン）ごとにまとめて、一度に見る。それぞれの、決まっていることと、決めていないことの持ち主は、右の列:
@@ -396,7 +396,7 @@ R6 のうち、言語（解析、検査、IR）が変わる部分。「R6 に入
 | `main/docs/resolve.md`「スコープ」「手続き」「位置ごとに受け付ける種類」 | ブロックの中の名前。`=` と `collect` の左。分類のケース |
 | `main/docs/types.md`「式の型」「val の型」「デコレータの引数」「診断」 | `val` の型。`for` の変数の型。`any` の後ろの、分類のケース。TYPE-17 |
 | `plugins/language/docs/ir.md`「classify」「decorator」「配線」「デコレータの適用」「正規化」「版」 | 文の種類。ケースのデコレータ。`CaseKind`。引数の値の、ケース。版（R6 の言語の部分は 0.10。`CaseKind.subject` を型にした 0.11 は、同 MAIN_ADR111。`Effect.throws` を足した 0.12 は、同 MAIN_ADR114。核の型の名前を替えた 0.13 は、同 MAIN_ADR120。型の種類 `record` をなくして、`Model.index` を足した 0.14 は、同 MAIN_ADR121。標準の分類 `nullable` のケースの名前を替えた 0.15 は、同 MAIN_ADR123。`RowTransition.from` をなくした 0.16 は、同 MAIN_ADR126） |
-| `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「文」、`Requirement.Wiring` の「match」、`Requirement.Wiring` の「分類」 | 新しい文の Go。`disjoint` は、直列。対象のない分類は、何も出さない |
+| `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「文」、`Requirement.Wiring` の「match」、`Requirement.Wiring` の「分類」 | 新しい文の Go。`disjoint` は、直列。対象のない分類は、何も出さない |
 | `main/spec/lsp.hozo` の `Requirement.Definition` の表、`docs/packages.md`、`main/docs/cli.md` | `val`、分類のケースの、飛び先。例の書き換え |
 
 
@@ -411,8 +411,8 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 | 段 | 入れるもの | 状態 |
 |---|---|---|
 | 1 | この見出しの条件と、標準の語彙（`prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`） | 入った |
-| 2 | 基底 `go`: 単体テストの口と、効果の入口の確かめ | 入った（形の持ち主は `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`、`Requirement.Ports` の「効果の入口の確かめ」。聞かずに決めた細部は `main/spec/decisions/` の、`@adr.proposed` の決定） |
-| 3 | `go-http`: インテグレーションテストの口 | 入った（形の持ち主は `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`。聞かずに決めた細部は `main/spec/decisions/` の、`@adr.proposed` の決定） |
+| 2 | 基底 `go`: 単体テストの口と、効果の入口の確かめ | 入った（形の持ち主は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`Requirement.GO_REQ7` の「効果の入口の確かめ」。聞かずに決めた細部は `main/spec/decisions/` の、`@adr.proposed` の決定） |
+| 3 | `go-http`: インテグレーションテストの口 | 入った（形の持ち主は `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。聞かずに決めた細部は `main/spec/decisions/` の、`@adr.proposed` の決定） |
 | 4 | テストのプラグイン: フローの E2E テストの口と、要求の入れ物の口。サンプル `shop-server` に、担い手、操作の op、フロー、要求を足す | 入った（プラグインの名前は `go-design`。形の持ち主は `plugins/go-design/docs/plugin-go-design.md`。サンプルに足したものは `tests/samples/shop-server/README.md`「R6 のプラグインの部分で足したこと」。聞かずに決めた細部は `main/spec/decisions/` の、`@adr.proposed` の決定） |
 
 終わったと言える条件:
@@ -432,11 +432,11 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 | 条件 | 満たしている所 |
 |---|---|
 | 語彙 | `plugins/design/spec/prd.hozo`（`prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`。語彙のプラグイン `design` が配る） |
-| 基底 `go`、単体テスト | `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`。サンプルの `gen/server/servertest/leaves.go` |
-| 基底 `go`、入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.Ports` の「効果の入口の確かめ」。`plugins/go` の単体テスト |
-| `go-http` | `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`。サンプルの `gen/server/servertest/http.go` |
-| テストのプラグイン、フロー | `plugins/go-design/spec/go-design.hozo` の `Requirement.FlowPort`。操作の op のほかを呼ぶフローは GODESIGN-3（error） |
-| テストのプラグイン、要求 | `plugins/go-design/spec/go-design.hozo` の `Requirement.RequirementPort`。どこからも指されていない要求は、warning（同 `Requirement.Designs`） |
+| 基底 `go`、単体テスト | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。サンプルの `gen/server/servertest/leaves.go` |
+| 基底 `go`、入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「効果の入口の確かめ」。`plugins/go` の単体テスト |
+| `go-http` | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。サンプルの `gen/server/servertest/http.go` |
+| テストのプラグイン、フロー | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`。操作の op のほかを呼ぶフローは GODESIGN_REQ8（error） |
+| テストのプラグイン、要求 | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4`。どこからも指されていない要求は、warning（同 `Requirement.Designs`） |
 | サンプル | `tests/samples/shop-server/` の `design.hozo`（担い手、要求）、`client.hozo`（操作の op）、`flows.hozo`（フロー）。四つの口の期待する出力は、`gen/server/servertest/leaves.go`（単体）、`gen/server/servertest/http.go`（インテグレーション）、`gen/flows/flowstest/design.go`（E2E と、要求）。`TestSamples` が、hozoc の出力と比べる |
 | サンプルのテスト | `tests/samples/shop-server/app/` のテスト（`README.md`「R6 のプラグインの部分で足したこと」）。口を一つ欠いた実装が、コンパイルできないことは、サンプルでは、口のメソッドの数を、リフレクションで数え、コンパイルそのものは、プラグインの単体テストが確かめる（`plugins/go` の単体テスト、`plugins/go-http` の `TestIncompleteHTTPCasesDoNotCompile`、`plugins/go-design` の `TestIncompleteDoNotCompile`） |
 | 確かめ | `docs/testing.md`「文書とコードの一致」「CI」の確かめを、手元で走らせた。`main` の先頭（`13e7633`）で、CI（GitHub Actions）も緑 |
@@ -454,13 +454,13 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 - **テスト用の単位と、アプリの単位の、基底の違い**: 今回は、どちらも Go なので、当たらない。画面が、TS の基底で出るようになるときに、決める（使う型の名前空間は、同じ基底の出力を持つ、という決まりは `main/docs/config.md` の CFG-22）。
 - **入口の確かめと、`plugins/language/docs/requirements.md`「出力を推論しない」**: 確かめは、宣言（引数の型）から決まる。推論ではない。判定は、今ある口を使い、述語で決まる分類では、述語が正しければ、という前提が残る。
 - **サンプルの期待する出力を、手で書く決まり**（`docs/testing.md`「トランスパイラのテスト」）: テストの口も、期待する出力に含める。
-- **要求が、どのケースかを、どう見分けるか**: 段 4 で、設定で言う、と決めた（`go-design` のオプション `requirements`。`plugins/go-design/spec/go-design.hozo` の `Requirement.RequirementPort`。利用者は、確かめていない: 決定 GODESIGN_ADR9）。
+- **要求が、どのケースかを、どう見分けるか**: 段 4 で、設定で言う、と決めた（`go-design` のオプション `requirements`。`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4`。利用者は、確かめていない: 決定 GODESIGN_ADR9）。
 
 段を作るときに決める点（`docs/open.md`「Hozo の側の改善する点」）:
 
-- 基底が、単体テストの口を、どのパッケージに出すか（`plugins/go/spec/go.hozo` の `Requirement.Ports`との関係）。op を包むデコレータと、継ぎ目を持つ op を、単体テストで、どう呼ぶか（段 2）。
-- 相乗りするプラグイン（`go-http`）が、テストのコードを足すこと（段 3）。決めた形は、`plugins/go/spec/go.hozo` の `Requirement.Layout` の「相乗りのファイル」（テストのパッケージに、プラグインごとのファイル一つ）。
-- E2E テストの口と、要求の入れ物の口の、置き場と名前（段 4）。決めた形は、`plugins/go-design/spec/go-design.hozo` の `Requirement.Output`（フローの名前空間の、テストのパッケージに、`design.go`）。
+- 基底が、単体テストの口を、どのパッケージに出すか（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ7`との関係）。op を包むデコレータと、継ぎ目を持つ op を、単体テストで、どう呼ぶか（段 2）。
+- 相乗りするプラグイン（`go-http`）が、テストのコードを足すこと（段 3）。決めた形は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「相乗りのファイル」（テストのパッケージに、プラグインごとのファイル一つ）。
+- E2E テストの口と、要求の入れ物の口の、置き場と名前（段 4）。決めた形は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2`（フローの名前空間の、テストのパッケージに、`design.go`）。
 
 手で書いた配線の op（`generated` と `slot`）は、この部分には、入れない（同 LANG_ADR36）。
 
@@ -470,8 +470,8 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 
 | 入れたもの | 持ち主 |
 |---|---|
-| テストの対応表（走らせる関数の、どの行が、どのテストか）を、口を出すトランスパイラ（基底 `go`、`go-http`、`go-design`）が、出力と一緒に出す | `plugins/language/docs/plugin-protocol.md`「テストの対応表」、`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」 |
-| カバレッジのファイルを読む direction `coverage`（基底のプラグインが実装する。Go は、`go test -coverprofile` の形） | `plugins/language/docs/plugin-protocol.md`「coverage」、`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「カバレッジを読む」 |
+| テストの対応表（走らせる関数の、どの行が、どのテストか）を、口を出すトランスパイラ（基底 `go`、`go-http`、`go-design`）が、出力と一緒に出す | `plugins/language/docs/plugin-protocol.md`「テストの対応表」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「テストの対応表」 |
+| カバレッジのファイルを読む direction `coverage`（基底のプラグインが実装する。Go は、`go test -coverprofile` の形） | `plugins/language/docs/plugin-protocol.md`「coverage」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「カバレッジを読む」 |
 | コマンド `hozoc tests --coverage <パス>`（TESTS-1〜TESTS-3） | `main/spec/cli.hozo` の `confirmTests`、`main/docs/cli.md`「診断」 |
 | 担保の言い方を、三つ（欠けていない、走った、通った）に分けること | `ide/docs/ide-chain.md`「テストの規約」の「担保すること」 |
 | サンプル `shop-server` の、対応表の期待する出力と、突き合わせのテスト | `tests/samples/README.md`、`docs/testing.md`「サンプル」 |

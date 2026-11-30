@@ -1,6 +1,6 @@
 // Package runtime は、hozoc が生成した Go のコードが import する型と関数を持つ（決定 GO_ADR63。持ち主は、このパッケージ）。
 //
-// Violation、ValidationError、CheckFormat の形は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6、DBTxKey は plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction。
+// Violation、ValidationError、CheckFormat の形は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6、DBTxKey は plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8。
 // 生成したコードのヘッダに書く版（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）と合わせて互換を保つので、API を変えるときは
 // そちらも見る。標準ライブラリにだけ依存する（docs/packages.md「依存の向き」）。
 //
@@ -57,6 +57,6 @@
 //
 // - `Effect` と `Exception` は `types.go`、`ClassificationError` は `classify.go` と `wiring.go` が使う。`CaseError` は、`states.go` の、入口の確かめが使う: `Effect` は効果の FQN、`Param` は引数の名前、`Classify` は分類の FQN、`Want` は、引数の型が言うケース（型に書かれた順）、`Got` は、判定関数が返したケース。仕様の例外ではない（`Exception` を満たさない）。`ops.go` と `states.go` が `runtime` を import するのは、関数の引数か戻り値に、`date` か `time` があるときと、`states.go` が、入口の確かめを持つとき。
 // - `MissingError` はなくした（plugins/go/spec/go.hozo の Requirement.GO_REQ7）。
-// - `runtime` には、標準の相乗りが使う型も置く: `Violation`、`ValidationError`、`CheckFormat` は `go-valid` のもの（持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。`DBTxKey`（`ctx` が運ぶ DB のトランザクションの鍵。`struct { DB *sql.DB }`）は `go-sqlite` のもの（持ち主は plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）。Go の出力が import するライブラリを一つにするため。`DBTxKey` は、それに加えて、同じ DB を使う二つの名前空間の出力が、同じ鍵を使うため（出力のパッケージごとの型では、共有できない）。
+// - `runtime` には、標準の相乗りが使う型も置く: `Violation`、`ValidationError`、`CheckFormat` は `go-valid` のもの（持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。`DBTxKey`（`ctx` が運ぶ DB のトランザクションの鍵。`struct { DB *sql.DB }`）は `go-sqlite` のもの（持ち主は plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8）。Go の出力が import するライブラリを一つにするため。`DBTxKey` は、それに加えて、同じ DB を使う二つの名前空間の出力が、同じ鍵を使うため（出力のパッケージごとの型では、共有できない）。
 // - API を変えるときは、生成したコードのヘッダに書く版（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）と合わせて互換を保つ。
 package runtime

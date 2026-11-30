@@ -20,8 +20,8 @@
 | ハーネス | 意味 | 持ち主 |
 |---|---|---|
 | 検査 | 仕様の中のつながりを、検査器が確かめる | `main/docs/check.md`「計算」「診断」 |
-| 枠 | コードの形（型、関数の形、実装を受け取る口）になる。欠ければ、コンパイルエラー | `plugins/go/spec/go.hozo` の `Requirement.Types`、`Requirement.Ports` |
-| 作られる | 中身ごと、仕様から作られる。人は、書かない | `plugins/go/spec/go.hozo` の `Requirement.Wiring`、`plugins/go-sqlite/spec/go-sqlite.hozo`、`plugins/go-http/spec/go-http.hozo` |
+| 枠 | コードの形（型、関数の形、実装を受け取る口）になる。欠ければ、コンパイルエラー | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`、`Requirement.GO_REQ7` |
+| 作られる | 中身ごと、仕様から作られる。人は、書かない | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8`、`plugins/go-sqlite/spec/go-sqlite.hozo`、`plugins/go-http/spec/go-http.hozo` |
 | テスト | 破られたら落ちるテストを、仕様から作れる。**作っているのは、テストの口と、例外の出どころごとのテスト。行の遷移の保証は、まだない** | `docs/requirements.md`「ハーネス」 |
 | テストの規約 | 仕様から、書かなければならないテストが、決まる。Hozo が担保するのは、必要なテストケースが、用意されていて、走っていること。通ったかは、テストの実行の結果が言う（「テストの規約」の「担保すること」）。テストの中身は、作れるなら、作り、作れない分だけ、人か AI が書く。人が責任を持つのは、人か AI が書いた分（「テストの規約」） | 「テストの規約」 |
 | なし | 仕様に書けるが、何も縛らない（印だけ。または、その語彙のプラグインが、ない） | — |
@@ -62,7 +62,7 @@
 
 ラベルと、見込み（同 IDE_ADR60、GODESIGN_ADR1、LANG_ADR40）:
 
-- **ラベルは、テストの名前。** 書かなければならないテストと、テストコードを、名前で結ぶ。E2E テストのラベルは、フローの名前（下の「E2E テスト」）。要求のテストのラベルは、要求の名前（下の「要求のテスト」）。どちらも、Go の形は `plugins/go-design/docs/plugin-go-design.md`。単体テストのラベルは、`<op の FQN>/<結果>` と、`<分類の FQN>/<ケース>`（Go の形は `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`）。インテグレーションテストのラベルも、`<op の FQN>/<結果>`（HTTP の入口の形は `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`）。
+- **ラベルは、テストの名前。** 書かなければならないテストと、テストコードを、名前で結ぶ。E2E テストのラベルは、フローの名前（下の「E2E テスト」）。要求のテストのラベルは、要求の名前（下の「要求のテスト」）。どちらも、Go の形は `plugins/go-design/docs/plugin-go-design.md`。単体テストのラベルは、`<op の FQN>/<結果>` と、`<分類の FQN>/<ケース>`（Go の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`）。インテグレーションテストのラベルも、`<op の FQN>/<結果>`（HTTP の入口の形は `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`）。
 - **ラベルから、対応するコードへ、飛べる。**
 - **テストカバレッジで、確かめられる。** 求めるテストが、走ったかを、カバレッジと突き合わせる（下の「担保すること」の二つ目）。
 - **テストコードは、実装がある前提で、書ける。** op から、コードの枠が作れるので、テストコードは、中身がなくても、枠に対して書ける。
@@ -89,13 +89,13 @@
 決定 LANG_ADR39、LANG_ADR40。
 
 - **必要なケースは、関数の結果ごとに、一つ**: 正常と、`throws` の例外ごと。例外を一つ足せば、ケースが一つ足りなくなり、コンパイルできない。
-- **ケースを求めるのは、人か AI が中身を書く関数**: 葉の op と、分類の判定（述語。「ステートマシン図」）。基底が口を作る関数（状態の判定のための関数など）は、なるべく、テストの対象として、支える。基底 `go` が、今、対象にしているのは、葉の op と、値の分類・op の分類の判定（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`）。状態の単位の、人が書くメソッドと、継ぎ目と、状態の分類の判定を、対象に入れるかは、決めていない（`docs/open.md`「Hozo の側の改善する点」）。
+- **ケースを求めるのは、人か AI が中身を書く関数**: 葉の op と、分類の判定（述語。「ステートマシン図」）。基底が口を作る関数（状態の判定のための関数など）は、なるべく、テストの対象として、支える。基底 `go` が、今、対象にしているのは、葉の op と、値の分類・op の分類の判定（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`）。状態の単位の、人が書くメソッドと、継ぎ目と、状態の分類の判定を、対象に入れるかは、決めていない（`docs/open.md`「Hozo の側の改善する点」）。
 - **中身が作られる op（配線の op）には、ケースを求めない。** 作れたものには、人の責任は、要らない（同 REPO_ADR45）。配線の op が、正しくつながっていることは、インテグレーションテストと、E2E テストが、通して確かめる。
 - **走らせる所は、基底が作る。** ケースごとに、関数を呼び、結果が、そのケースのものであることを確かめる: 例外のケースなら、返ってきた失敗が、その例外であること。返り値が、絞り込んだ型（`main/docs/types.md`「絞り込んだ型」）なら、その判定も当てる。
 - **葉の op の単体テストは、引数と、結果だけで書ける。** 葉の op は、状態に触れない（`main/docs/check.md`「状態に触れるもの」の「葉の op」）。
 - **目標: 呼ぶ先の op を、にせものに差し替えて、テストの対象の op だけを、単体で試せるようにする。** 効率がよいが、実測に基づいて判断することなので、いったん、目標として置く。
 
-基底 `go` が出す口の形（口の置き場、`<Op>Cases` と `<Op>Case`、分類の判定の `<C>Examples`、走らせる関数）の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`。
+基底 `go` が出す口の形（口の置き場、`<Op>Cases` と `<Op>Case`、分類の判定の `<C>Examples`、走らせる関数）の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。
 
 ### インテグレーションテスト
 
@@ -107,11 +107,11 @@
 - **人か AI が書くのは、入力の値、流れの端が返す値（`Given`）、足りない確かめ（`Then`）。** 呼び方、結果の見分け、通信の形、組み立ては、書かない。書くケースは、正常と、入口の層が断る結果と、Hozo が作れない例外のケースだけ。
 - **入口のデコレータを持つプラグインが、その層のテストを足す**: HTTP なら `go-http`。CLI の入口（`go-cli`）には、まだ、ない（`docs/open.md`「Hozo の側の改善する点」）。
 
-`go-http` が出す口の形（口の置き場、`<Op>HTTPCases` と `<Op>HTTPCase`、まとめの `HTTPCases`、走らせる `RunHTTP`、テストの名前、要求の組み立て）の持ち主は、`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`。にせものと、組み立て（`Fakes`、`NewOps`）の、Go での形の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.Fakes`。
+`go-http` が出す口の形（口の置き場、`<Op>HTTPCases` と `<Op>HTTPCase`、まとめの `HTTPCases`、走らせる `RunHTTP`、テストの名前、要求の組み立て）の持ち主は、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。にせものと、組み立て（`Fakes`、`NewOps`）の、Go での形の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`。
 
 ### インテグレーションテストの作り直し
 
-決定 LANG_ADR43〜LANG_ADR47、LANG_ADR49〜LANG_ADR51。Go では、基底 `go` のにせもの（`plugins/go/spec/go.hozo` の `Requirement.Fakes`）と、`go-http` の口（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`）が、この決まりを、形にしている。
+決定 LANG_ADR43〜LANG_ADR47、LANG_ADR49〜LANG_ADR51。Go では、基底 `go` のにせもの（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`）と、`go-http` の口（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`）が、この決まりを、形にしている。
 
 **対象**（同 LANG_ADR44）:
 
@@ -135,14 +135,14 @@
 
 **継ぎ目に置くもの**（同 LANG_ADR50、LANG_ADR52）:
 
-- **本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、本物を通す。** 外側は、op の一部で、にせものにする口が、ない（Go の形は `plugins/go/spec/go.hozo` の `Requirement.Wraps`）。本体の中の、例外の出どころ（`throw` のアーム、呼ぶ先）も、配線と同じに辿る。
+- **本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、本物を通す。** 外側は、op の一部で、にせものにする口が、ない（Go の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ11`）。本体の中の、例外の出どころ（`throw` のアーム、呼ぶ先）も、配線と同じに辿る。
 - **本体のないデコレータの継ぎ目は、にせもの。** ふだんは、op の中身を、そのまま呼び、例外のケースのときだけ、投げる。Hozo が作る。
 - **にせものにする理由**: 継ぎ目の本物が、流れの端に触れるかを、Hozo は、知らない。継ぎ目の本物は、デコレータのテスト（「デコレータのテスト」）が、確かめる。
 
 **Hozo が作る、例外のケース**（同 LANG_ADR47、LANG_ADR49、MAIN_ADR137）。例外のケースは、出どころごとに、一つで、Hozo が、作れる限り、中身ごと作る。作るケースは、正常のケースの用意のまま、にせものに、言うことを、足したもの。作れるかは、仕様だけから、決める（走らせて、決めない）。
 
 - **出どころと、そこへ入らせる方法は、本体が求める。** 決まりの持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」: 出どころの種類と、例外の起こし方（同「出どころ」）、`match` のアームに入らせる方法（同「入らせる方法」「値を、ないにする」）、`try` と `catch` の中（同「例外を受ける文の中」）。
-- **Hozo が作れるのは**、本体が、入れると言い、その差し替えを、どれも、その言語のにせものに、言える出どころ。にせものに言えるかは、プラグインが決める（Go は `plugins/go/spec/go.hozo` の `Requirement.Fakes` の「求めるケースを、にせものに当てる」）。作れないケースは、人か AI が書く（口に、その出どころのケースが出る）。
+- **Hozo が作れるのは**、本体が、入れると言い、その差し替えを、どれも、その言語のにせものに、言える出どころ。にせものに言えるかは、プラグインが決める（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「求めるケースを、にせものに当てる」）。作れないケースは、人か AI が書く（口に、その出どころのケースが出る）。
 - **例外は、にせもので起こす**（同 LANG_ADR45）。差し込む場所は、流れの端（`effect fn`、外の仕組みの op、相手の入口の op）、流れの中の葉の op、継ぎ目。`match` の `throw` のアームは、アームの決め手を、にせもので変えて、入らせる。
 - **呼ぶ先の境界で起きる例外**（呼ぶ先の op に付いたデコレータの `outer throws`。同 MAIN_ADR135）は、その op が、流れの端なら、そのにせものが、投げる。
 - **出どころが、見つからない例外**のケースは、人か AI が書く。
@@ -156,7 +156,7 @@
 
 ### デコレータのテスト
 
-決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。Go での口の形（`<D>Cases` と `<D>Case`、まとめの `SeamCases`、走らせる `RunSeams`）の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「デコレータのテストの口」。
+決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。Go での口の形（`<D>Cases` と `<D>Case`、まとめの `SeamCases`、走らせる `RunSeams`）の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「デコレータのテストの口」。
 
 - **対象は、中身がなく、プラグインが包むデコレータ**（単位の継ぎ目にあるもの。`main/docs/config.md`「継ぎ目」）。中身のあるデコレータ（`main/docs/grammar.md`「decorator の宣言」）には、口を出さない: 作られたものには、テストを求めない（同 REPO_ADR45）。語彙として読むだけのデコレータにも、出さない。
 - **必要なケースは、デコレータの宣言ごとに、結果ごとに、一つ**: 正常と、`throws` の例外ごと。付けた op の数で、人が書く量は、増えない。
@@ -193,7 +193,7 @@
 
 テスト用の単位が出す形。フローの名前空間を対象にした単位に、基底と、テストのプラグイン（`go-design`。基底に相乗りする）を並べる。プラグインが足すのは、テストを受け取る口だけ: フローごとの、ケースの型（フローの引数、`Given`、`Then`）、フローごとにケースを返すメソッドを並べたインターフェース、フローごとにテストを一つ走らせる関数。今は、Go だけ（フロントエンドが、TS の基底で出るようになったら、同じ形を、TS で出す）。
 
-`go-design` が出す口の形（口の置き場、`<Op>FlowCase`、まとめの `FlowCases`、走らせる `RunFlows`）の持ち主は、`plugins/go-design/spec/go-design.hozo` の `Requirement.Output` と `Requirement.FlowPort`。フローの op の決まりは、`plugins/go-design/docs/plugin-go-design.md`「フローの op の決まり」。
+`go-design` が出す口の形（口の置き場、`<Op>FlowCase`、まとめの `FlowCases`、走らせる `RunFlows`）の持ち主は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2` と `Requirement.FlowPort`。フローの op の決まりは、`plugins/go-design/docs/plugin-go-design.md`「フローの op の決まり」。
 
 担保の仕方（`CLAUDE.md`「実装の漏れは、コンパイルエラーにする」の当てはめ）:
 
@@ -216,7 +216,7 @@
 
 **どの分類のケースが、要求かは、設定で言う**: テストのプラグインのオプションに、要求の分類を並べる。語彙の印にしないのは、同じ、対象のない分類のケースでも、担い手は、要求でないから。
 
-`go-design` が出す口の形（要求の分類の言い方、口の置き場、`Requirements`、走らせる `RunRequirements`、指している設計の一覧、どこからも指されていない要求の扱い）の持ち主は、`plugins/go-design/spec/go-design.hozo` の `Requirement.RequirementPort` と `Requirement.Designs`。人か AI が書く側は、`Requirements` を満たす型の、要求ごとのメソッド（要求ごとに、一ファイルにするのが、書き方の勧め）。
+`go-design` が出す口の形（要求の分類の言い方、口の置き場、`Requirements`、走らせる `RunRequirements`、指している設計の一覧、どこからも指されていない要求の扱い）の持ち主は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` と `Requirement.Designs`。人か AI が書く側は、`Requirements` を満たす型の、要求ごとのメソッド（要求ごとに、一ファイルにするのが、書き方の勧め）。
 
 三つの段と、要求のテストに共通して、決めていないこと: テストの名前の細かい形、ラベルから飛ぶ先、カバレッジで何を確かめるか、テストのコードの置き場、仕様から決まる確かめを、どこまで作れるか（`docs/open.md`「Hozo の側の改善する点」）。
 
@@ -273,7 +273,7 @@
 | クラス図 | クラス、属性、関連 | `model`、フィールド、フィールドの型 | — | 枠（型） |
 | クラス図 | 値の制約 | `@valid.*` | — | 作られる（`plugins/go-valid/spec/go-valid.hozo`） |
 | クラス図 | 操作（メソッド） | —（op は、名前空間のもの） | — | — |
-| ER 図、テーブル定義 | 表、列、主キー、一意 | 状態（`state`）、`model`、`@db.table`、`@db.key`、`@db.unique` | — | 作られる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Tables`） |
+| ER 図、テーブル定義 | 表、列、主キー、一意 | 状態（`state`）、`model`、`@db.table`、`@db.key`、`@db.unique` | — | 作られる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ2`） |
 | ER 図 | 表の間の関連 | `@db.ref`（識別子の型だけでは、関連と言えない） | — | — |
 | CRUD 表 | 作る、変える、消す | 効果と、その宛先 | 効果 | 検査（状態の持ち主）。`@db.*` があれば、作られる |
 | CRUD 表 | 読む | `read` と、その宛先 | read | 同上 |
@@ -290,7 +290,7 @@
 | 外部インタフェース一覧（「外部インタフェース一覧、バッチ一覧、エラー一覧」） | 行（外の仕組みへの呼び出し） | 外の仕組みの op と、`@http.*` | op | 枠 |
 | バッチ一覧 | 行（時刻で動く処理） | サンプルの語彙 `@clock.tick` の付いた op | op | なし（その語彙のプラグインが、ない） |
 | エラー一覧 | 行（例外） | 例外（`exception`）の宣言。応答は、`@http.status` | — | 枠（型）。応答は、作られる（`plugins/go-http/spec/go-http.hozo`） |
-| API の設計 | 経路、入力 | `@http.get`、`@http.post`、`@http.body` など | op | 作られる（ハンドラ。`plugins/go-http/spec/go-http.hozo` の `Requirement.Output`） |
+| API の設計 | 経路、入力 | `@http.get`、`@http.post`、`@http.body` など | op | 作られる（ハンドラ。`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2`） |
 
 ### 画面
 
@@ -700,12 +700,12 @@ namespace web {                               // フロントエンド
 
 - **状態と、その分類、始まりと終わりの状態の分類、状態の変化は、分類（`classify`）と、状態を変える効果に、そのまま反映される。**
 - **この図から、テストも作れる**: 状態への直の書き込みで、想定していない遷移が起きたら、エラーになること。それを、確かめるテスト。
-- **想定していない遷移は、動いているときに、いつも、エラーにする。** テストのときだけ、ではない。作り方は、効果の入口の確かめ（効果の validator）: 作られるコードが、効果の入口で、引数のケースを確かめる（Go の形は `plugins/go/spec/go.hozo` の `Requirement.Ports` の「効果の入口の確かめ」）。テストは、その確かめが効くことを、確かめる。
+- **想定していない遷移は、動いているときに、いつも、エラーにする。** テストのときだけ、ではない。作り方は、効果の入口の確かめ（効果の validator）: 作られるコードが、効果の入口で、引数のケースを確かめる（Go の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「効果の入口の確かめ」）。テストは、その確かめが効くことを、確かめる。
 - **デコレータは、対象のある分類のケースにも、付けられる。** どのケースに付けられるかは、デコレータの宣言が決める。
 - **流れ（配線）は、概念。条件は、中身。** op の配線が言うのは、「どの場合に、何をするか」まで。「どうやって、その場合だと分かるか」（値から、ケースを決める関数）は、葉の処理の中身に当たる。言語の核にも、配線にも、条件の式は、書かない。
 - **確かめるのは、入口で、引数が、言ったとおりのケースにあるか**（LANG_ADR38）。行の遷移の、前のケースは、行の引数の型が言う（`effect fn accept(order: Order on Stage.Draft): effects orders.put as Stage.Accepted;`。`main/docs/check.md`「行の遷移」）。作られるコードが、渡ってきた行に、ケースの判定を当て、`Draft` でなければ、仕様の例外でない失敗にする（分類の誤りと、同じ扱い。`throws` には、出ない）。書いた後の行が、後のケースにあるかは、見ない。仕様に要るのは、ケースの名前と、引数の型と、`as` だけ。
 - **入れるのは、効果だけ**（GO_ADR27）。op と `read` の入口には、入れない: op に渡る値は、`match` の所で、同じ判定を、もう通っている。効果の入口が、葉の op が絞り込んだ型で返した値や、読んでから時間が経った行を、最後に確かめる所。
-- **判定には、今ある口を使う**（GO_ADR27）: 基底が、分類ごとに出している、判定の口（Go は `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「分類」）。新しい口は、足さない。型で決まる分類は、値の型から決まるので、確かめは要らない。
+- **判定には、今ある口を使う**（GO_ADR27）: 基底が、分類ごとに出している、判定の口（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「分類」）。新しい口は、足さない。型で決まる分類は、値の型から決まるので、確かめは要らない。
 - **ケースの判定を、どう作るかを言う語彙（判定の語彙）は、要件としてだけ、残す**（GO_ADR27）。R6 には、入れず、形は、決めていない。述語は、人か AI が書く（今のまま）。付けるかどうかを、設計する人が選べる語彙にする、という向きは、そのまま（MAIN_ADR64、MAIN_ADR65）: 状態を、値として持つかどうかは、データの設計で、Hozo は、それを許してよい場合と、いけない場合を、見分けられない。
 - その語彙は、`db` のものではなく、汎用の語彙のもの（MAIN_ADR64）。model のフィールドに、分類を指すデコレータは、付けない。
 - 語彙を使うと、判定が作られ、状態を更新する効果も、自動で、書ける。
@@ -719,7 +719,7 @@ classify Standing of Payment {
 }
 ```
 
-判定の語彙を使ったときに、今の語彙 `db` と、変わること（案。`plugins/db/docs/plugin-db.md`「効果」と `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Effects`が、今の決まりの持ち主）:
+判定の語彙を使ったときに、今の語彙 `db` と、変わること（案。`plugins/db/docs/plugin-db.md`「効果」と `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ6`が、今の決まりの持ち主）:
 
 | こと | 今 | 判定の語彙を使うと |
 |---|---|---|
@@ -745,7 +745,7 @@ classify Standing of Payment {
 
 - 効果の入口の確かめの、残り: 書くたびの費用（効果を呼ぶたびに、判定が走る）。確かめが効くことを見るテストを、誰が、どう出すか。`post` の、入る行のケース（`as X`）と、`delete` を、確かめるか。
 - 判定の語彙の形（GO_ADR27 で、R6 から外した）: 汎用の語彙の名前と、デコレータの形。条件を、どこまで言えるようにするか。行の遷移を持つ効果の中身を、作ること。
-- 人か AI が書く判定の、単体テスト（決定 IDE_ADR78、LANG_ADR40。「テストの規約」の「単体テスト」）で、判定のケースごとに求める例の数。今は、ケースごとに、当たる値を一つ（判定関数は、すべての述語を呼ぶので、その一つが、ほかのケースの述語が偽を返すことも確かめる。`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「分類の判定」）。当たらない値は求めない、を、利用者が確かめていない（決定 GO_ADR61）。
+- 人か AI が書く判定の、単体テスト（決定 IDE_ADR78、LANG_ADR40。「テストの規約」の「単体テスト」）で、判定のケースごとに求める例の数。今は、ケースごとに、当たる値を一つ（判定関数は、すべての述語を呼ぶので、その一つが、ほかのケースの述語が偽を返すことも確かめる。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「分類の判定」）。当たらない値は求めない、を、利用者が確かめていない（決定 GO_ADR61）。
 - 終わりの状態を、仕様で、どう言うか（出ていく遷移のないケースとして導くか、宣言するか）。
 - 引き金、ガード、入れ子の状態、並行の領域、履歴を、支えるか。
 
@@ -791,7 +791,7 @@ classify Standing of Payment {
 
 | 部品 | 描くと、仕様に反映されるもの | ハーネス |
 |---|---|---|
-| エンティティ（表） | 状態（並びの形）と `@db.table`、その要素の `model` | 作られる（表。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Tables`） |
+| エンティティ（表） | 状態（並びの形）と `@db.table`、その要素の `model` | 作られる（表。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ2`） |
 | 属性（列） | その `model` のフィールド | 作られる（列） |
 | 主キー | フィールドの `@db.key` | 作られる（`PRIMARY KEY`）。検査（キーで引く `read` が、一行に決まること） |
 | 一意（代わりのキー） | フィールドの `@db.unique` | 作られる（`UNIQUE`） |
@@ -1000,7 +1000,7 @@ namespace flows {
 
 `docs/open.md`「次の段」に置いた。
 
-- フローの op が、操作の op のほかを呼んだときの診断は、テストのプラグインが出す（決定 REPO_ADR46。検査器は、語彙の意味を知らない。`go-design` の GODESIGN-3: `plugins/go-design/docs/plugin-go-design.md`「フローの op の決まり」）。プラグインを使っていない間は、誰も出さない。IDE や、検査器の側でも出すかは、決めていない。
+- フローの op が、操作の op のほかを呼んだときの診断は、テストのプラグインが出す（決定 REPO_ADR46。検査器は、語彙の意味を知らない。`go-design` の GODESIGN_REQ8: `plugins/go-design/docs/plugin-go-design.md`「フローの op の決まり」）。プラグインを使っていない間は、誰も出さない。IDE や、検査器の側でも出すかは、決めていない。
 - ケースを、フロー一つに、一本より多く書けるようにするか。ハッピーパスのほか（代わりの流れ、例外の流れ）は、入口の op の、結果ごとのインテグレーションテスト（「テストの規約」の「インテグレーションテスト」）が受け持つ見込みで、フローの側でも求めるかは、決めていない。
 - 仕様から決まる確かめ（呼んだ先の効果の、行の遷移の、後のケース）は、Hozo が、ケースの確かめに足す向き（決定 REPO_ADR45）。どこまで作れるかは、作るときに確かめる。
 - フローの op の配線に、書けるもの（分かれ道、繰り返し、`disjoint`）を、絞るか。

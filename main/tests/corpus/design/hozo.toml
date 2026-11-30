@@ -1,7 +1,7 @@
 # 設計書 §5〜§11 の例のコーパス（docs/testing.md「コーパス」）。
 # 設計書 §4.5 では、ブラウザの側の名前空間（設計書では browser。ここでは client: README.md の 24）は TS だが、TS の基底はまだないので、今は両方とも Go の基底 go で出力する（README.md）。
 # go は、リポジトリの plugins/ のプラグイン。テストが HOZO_PLUGIN_PATH として渡す（docs/testing.md「コーパス」）。
-# 設計書のプラグイン（http のサーバー、ルーター、db）は並べないので、語彙のデコレータは、出力では、印のまま（plugins/go/spec/go.hozo の Requirement.Decorators）。
+# 設計書のプラグイン（http のサーバー、ルーター、db）は並べないので、語彙のデコレータは、出力では、印のまま（plugins/go/spec/go.hozo の Requirement.GO_REQ9）。
 # http、valid、db の語彙の検査は、語彙のプラグイン http、valid、db が、単位に依らず、行う（plugins/http/docs/plugin-http.md、plugins/valid/docs/plugin-valid.md、plugins/db/docs/plugin-db.md）。
 
 [hozo]

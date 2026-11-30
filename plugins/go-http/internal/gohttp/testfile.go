@@ -19,7 +19,7 @@ import (
 // 入口ごと、結果ごと、フィールドごとに出す行は、デコレータの引数（と、フィールドの名前）と、op が投げうる例外の集まりだけから作る
 // （plugins/language/docs/requirements.md「出力を推論しない」）。型を書くのは、口の宣言（入力の model と、結果の型）と、例外の見分けの型引数だけ。
 
-// TestFileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。
+// TestFileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。
 const TestFileName = "http.go"
 
 // テストのパッケージに足す、決まった公開の名前（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「置き場と名前」）。
@@ -293,8 +293,8 @@ func (g *generator) checkTestNames(entries []entry) {
 }
 
 // checkTestDir は GOHTTP_REQ15: テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間 N.<テストのパッケージの名前> の
-// 出力先と重なる。基底が、同じことを GO-4 で返す出力（基底も、テストのパッケージを作る）では、返さない。位置は、最初の経路の op。
-// 置き場が要るので、module がない（layout が nil）ときは、見ない（基底が GO-8 を返し、何も書き出されない）。
+// 出力先と重なる。基底が、同じことを GO_REQ18 で返す出力（基底も、テストのパッケージを作る）では、返さない。位置は、最初の経路の op。
+// 置き場が要るので、module がない（layout が nil）ときは、見ない（基底が GO_REQ22 を返し、何も書き出されない）。
 func (g *generator) checkTestDir(entries []entry) {
 	if g.layout == nil || len(golang.PublicTestNames(g.view)) > 0 {
 		return

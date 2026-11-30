@@ -25,7 +25,7 @@ import (
 //   - それ以外の場所に書かれた、規則の ID の形（`CFG-16`）の文字列リテラル（比較、代入など）。重さは分からない。
 //   - 文字列の頭の `PLG-1: ` の形。診断ではなく例外のメッセージに書く ID（plugins/language/docs/plugin-protocol.md「診断」）。
 //
-// 要求のケースの名前の形のコード（GOVALID_REQ8。plugins/language/docs/requirements.md「誤りは、要求に反した例外」）は、形（anyCodeRE は、_ を
+// 要求のケースの名前の形のコード（GOVALID_REQ8。要求と例外の形に移したプラグイン: go、go-valid、go-sqlite、go-http、go-cli、go-design。plugins/language/docs/requirements.md「誤りは、要求に反した例外」）は、形（anyCodeRE は、_ を
 // 通さない）で外れ、ここでは見ない: そのプラグインの統合テストが、自分の仕様の例外と突き合わせる。
 //
 // 仕様の側は、名前空間 hozo.diagnostics の分類のケース（main/tests/diagspec_test.go の specDiagnostics）。重さは @severity。
@@ -348,6 +348,10 @@ func documentedCodes(t *testing.T) map[string]docCode {
 	return codes
 }
 
+// ownedByPlugin は、ここで拾えるが、持ち主が、プラグインの文書にあるコード: 要求と例外の形に移したプラグインの、要求でないコード。
+// GO-INTERNAL（基底 go の、生成器の不具合）の持ち主は plugins/go/docs/plugin-go.md「診断」で、plugins/go の統合テスト（TestInternal）が確かめる。
+var ownedByPlugin = map[string]bool{"GO-INTERNAL": true}
+
 // TestDiagnosticCodesAreDocumented は、Go のコードが出しうる診断のコードがどれも仕様（hozo.diagnostics）のケースにあり、
 // ケースの重さがコードの重さと合っていることを確かめる。規則の ID でないコード（SYNTAX、IO、PLUGIN、GO-INTERNAL）も同じ。
 // 例外のメッセージにだけ書く ID（PLG-*）は、ケースの重さが Silent（診断にならない）であること。
@@ -359,7 +363,7 @@ func TestDiagnosticCodesAreDocumented(t *testing.T) {
 		seen[u.code] = true
 	}
 	// 拾えていることの確かめ: 作り方の違う代表が入っている
-	for _, want := range []string{"SYNTAX", "IO", "PLUGIN", "GO-INTERNAL", "LSP-1", "CFG-7", "CFG-5", "MAN-5", "PLG-1", "PLG-2", "CFG-19", "CFG-22", "REL-4", "RES-1", "WIRE-8", "GO-3", "GO-6", "CLI-1"} {
+	for _, want := range []string{"SYNTAX", "IO", "PLUGIN", "GO-INTERNAL", "LSP-1", "CFG-7", "CFG-5", "MAN-5", "PLG-1", "PLG-2", "CFG-19", "CFG-22", "REL-4", "RES-1", "WIRE-8"} {
 		if !seen[want] {
 			t.Errorf("コードから %s を拾えていない（集め方が合っていない）", want)
 		}
@@ -369,6 +373,9 @@ func TestDiagnosticCodesAreDocumented(t *testing.T) {
 	reported := map[string]bool{}
 	sort.Slice(uses, func(i, j int) bool { return uses[i].pos < uses[j].pos })
 	for _, u := range uses {
+		if ownedByPlugin[u.code] {
+			continue
+		}
 		d, ok := docs[u.code]
 		var msg string
 		switch {

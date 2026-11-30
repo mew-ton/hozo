@@ -55,4 +55,4 @@
 | 「match」の `match by C` | `checkout`（値の形。`none` のアームがあるので `*Order`）、`add`（値の分類の値の形と、状態の分類の文の形。`else` のアーム） | `wiring.go`: `k<n>, err := Classify<C>(...)` と `switch` |
 | 「New」 | すべて | `New(leaves, carts, orders, token, title, checkout, loggedIn, lineKind)`: 状態の単位（基底の状態、状態の分類の順）と、述語で決まる分類の述語を、引数で受け取る |
 
-出力の細かい形（`bind` で埋まる位置、アームの本体の組、継ぎ目、GO-* の診断）は、`plugins/go` の統合テスト（`internal/gobase` のゴールデンと、生成したコードを動かす振る舞いのテスト）が確かめる（`docs/testing.md`「プラグインの統合テスト」）。
+出力の細かい形（`bind` で埋まる位置、アームの本体の組、継ぎ目、GO_REQ* の診断）は、`plugins/go` の統合テスト（`internal/gobase` のゴールデンと、生成したコードを動かす振る舞いのテスト）が確かめる（`docs/testing.md`「プラグインの統合テスト」）。

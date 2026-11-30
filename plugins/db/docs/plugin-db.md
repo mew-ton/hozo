@@ -18,7 +18,7 @@
 
 - **表の状態**は、N に宣言した、`@db.table` の付いた状態。
 - **`read` と効果**は、N に宣言したもののうち、`db` のデコレータの付いたもの。`read` の `reads` の状態も、効果の宛先の状態も、N の状態（`main/docs/check.md`「read の宛先」「効果の宛先」）。付いていない `read` と効果は、見ない（中身は、人が書く）。
-- **`@db.transaction`**（op に付ける）は、このプラグインは、確かめない: op の中身を決めないデコレータで、書いたものどうしの整合が、ない。どこまでがトランザクションに入るかは、語彙を出すトランスパイラが決める（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）。
+- **`@db.transaction`**（op に付ける）は、このプラグインは、確かめない: op の中身を決めないデコレータで、書いたものどうしの整合が、ない。どこまでがトランザクションに入るかは、語彙を出すトランスパイラが決める（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ8`）。
 - **しまい方のデコレータ**（`@db.text` など）は、このプラグインは、確かめない（「しまい方」）。
 - 表の model でない model のフィールドに付いた `@db.key`、`@db.unique`、`@db.ref` は、読まない（確かめない）。
 - `db` のデコレータを、付けられない宣言に付けたとき（`@db.find` を op に、など）は、hozoc が先に DEC-1 を返す（`main/docs/check.md`「デコレータ」）。
@@ -35,7 +35,7 @@
 
 ## しまい方
 
-**このプラグインは、しまい方のデコレータ（`@db.text` / `@db.int` / `@db.float` / `@db.bool` / `@db.datetime` / `@db.date` / `@db.time` / `@db.json`。意味の持ち主は `plugins/db/spec/db.hozo`「表と、しまい方」）を、読まない。** 表の model のフィールドが、しまい方を持つか、それが型に合うかは、その表を、保存先に出すトランスパイラが確かめる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` の GOSQL-3、GOSQL-16、GOSQL-17、GOSQL-27）。
+**このプラグインは、しまい方のデコレータ（`@db.text` / `@db.int` / `@db.float` / `@db.bool` / `@db.datetime` / `@db.date` / `@db.time` / `@db.json`。意味の持ち主は `plugins/db/spec/db.hozo`「表と、しまい方」）を、読まない。** 表の model のフィールドが、しまい方を持つか、それが型に合うかは、その表を、保存先に出すトランスパイラが確かめる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3` の GOSQL_REQ13、GOSQL_REQ16、GOSQL_REQ17、GOSQL_REQ18）。
 
 - 理由: しまい方は、列を、保存先に、どうしまうかで、表を出すときに、要る。設計だけの段階の仕様（出力の単位がない名前空間）は、表、キー、参照、引き方までを言い、しまい方を、まだ言わない（サンプル `tests/samples/order-app` の `domain/`）。このプラグインが、しまい方を求めると、その段階の仕様が、通らない。
 - 線の引き方: このプラグインが、単位に依らず求めるのは、論理の決まり（表、キー、参照、`read` と効果の条件）。物理の決まり（列へのしまい方）は、保存先を出すトランスパイラが求める（決定 DB_ADR15）。
@@ -64,7 +64,7 @@
 | `@db.find` | `@db.list` と一緒には付けられない（DB-12）。一行に決まらなければ DB-9 |
 | `@db.list` | `@db.find` と一緒には付けられない（DB-12） |
 | `@db.where("c", v)`（何度でも） | `@db.find` か `@db.list` の付いた `read` にだけ（DB-13）。c は M のフィールドの名前（DB-4）。v は、列 c の型に渡せる（DB-15） |
-| `@db.latest("c")` | `@db.find` か `@db.list` の付いた `read` にだけ（DB-13）。c は M のフィールドの名前（DB-4）。c のしまい方が、新しい順に並べられるものかは、トランスパイラが確かめる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Reads` の GOSQL-27） |
+| `@db.latest("c")` | `@db.find` か `@db.list` の付いた `read` にだけ（DB-13）。c は M のフィールドの名前（DB-4）。c のしまい方が、新しい順に並べられるものかは、トランスパイラが確かめる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ5` の GOSQL_REQ18） |
 
 - **条件**は、引数（宣言の順）の後ろに、`@db.where`（書いた順）を並べたもの。一つの列を、二つの条件に書けない（引数と `@db.where`、二つの `@db.where`）。書いていれば DB-14。
 - **`@db.find` は、一行に決まる**ものでなければならない。次のどれかを満たさなければ DB-9:
@@ -102,8 +102,8 @@
 条件に合う行（引数に値がないときを含む）の持ち主は、`plugins/db/spec/db.hozo` の `Storage.Match`。
 
 - 「等しい」は `main/docs/types.md`「等しい」。scalar は名前で比べる（`type.Token` の列に `string` の引数は渡せない）。
-- 今、列にできる union は `T?` だけ（アームを持つ union の列を、しまえるトランスパイラは、ない。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing` の GOSQL-3）。
-- この規則は、書いたものの整合の検査で、出力を変えない（条件の出し方は、トランスパイラの仕様: `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Conditions`）。
+- 今、列にできる union は `T?` だけ（アームを持つ union の列を、しまえるトランスパイラは、ない。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3` の GOSQL_REQ13）。
+- この規則は、書いたものの整合の検査で、出力を変えない（条件の出し方は、トランスパイラの仕様: `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ7`）。
 
 ## 診断
 

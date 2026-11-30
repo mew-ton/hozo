@@ -28,8 +28,8 @@ var goldenFixtures = []struct {
 	covers   string
 	behavior bool
 }{
-	{name: "constraints", req: "Output", also: []string{"Conditions"}, covers: "制約の条件の表の各行、scalar と model の Validate（省略可能、array、record）、置き場と補助の関数、Validate を持つ型（その場で書いた model、union と exception）", behavior: true},
-	{name: "locals", req: "Output", covers: "元の scalar のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の import の名前）"},
+	{name: "constraints", req: "GOVALID_REQ2", also: []string{"GOVALID_REQ5"}, covers: "制約の条件の表の各行、scalar と model の Validate（省略可能、array、record）、置き場と補助の関数、Validate を持つ型（その場で書いた model、union と exception）", behavior: true},
+	{name: "locals", req: "GOVALID_REQ2", covers: "元の scalar のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の import の名前）"},
 }
 
 // golden は、要求のケース req の入力（goldenFixtures の req と also）ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で
@@ -62,7 +62,7 @@ func golden(t *testing.T, req string) {
 	}
 }
 
-// placement はplugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2 の置き場: validate.go は、N の、型のパッケージに一つ（plugins/go/spec/go.hozo の Requirement.Layout の「型のパッケージ」）。関数を持つ
+// placement はplugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2 の置き場: validate.go は、N の、型のパッケージに一つ（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「型のパッケージ」）。関数を持つ
 // 名前空間では <Dir>/types/（パッケージ types）、持たない名前空間では入口と同じパッケージ。
 func placement(t *testing.T) {
 	_, files := emitFixture(t, "constraints")
@@ -262,12 +262,12 @@ func TestDiagnosticPositions(t *testing.T) {
 	}
 }
 
-// TestNoModule: 基底のオプション module がないとき（基底が GO-8 を返す）、go-valid は、ファイルも診断も返さない。
+// TestNoModule: 基底のオプション module がないとき（基底が GO_REQ22 を返す）、go-valid は、ファイルも診断も返さない。
 // 仕様だけで決まる診断は、module がなくても返す。
 func TestNoModule(t *testing.T) {
 	files, diags := emitViews(t, "", noModule(loadViews(t, "constraints")))
 	if len(files) != 0 || len(diags) != 0 {
-		t.Errorf("files=%v 診断=%+v, want どちらも空（GO-8 は基底が返す）", sortedPaths(files), diags)
+		t.Errorf("files=%v 診断=%+v, want どちらも空（GO_REQ22 は基底が返す）", sortedPaths(files), diags)
 	}
 	_, diags = emitViews(t, "", noModule(loadViews(t, "govalid5")))
 	if len(diags) == 0 || diags[0].Code != codeValidCustom {

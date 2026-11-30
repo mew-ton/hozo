@@ -23,7 +23,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 | 語彙 `http` の `required` と `default`（項目がないときの扱い）。言語から、フィールドの既定値がなくなる | `server.hozo` の `@http.required @http.body lines`、`@http.query @http.default(1) page: int`（前は `page: int = 1`） | `plugins/http/spec/http.hozo`、`main/docs/grammar.md`「model」 |
 | 語彙 `db` の `nullable`（値を持たなくてよい列） | 使っていない（表の model に、省略可能なフィールドがない）。`gen/store/db.go` の補助が、それを受け取る形（`dbOption`）になっているだけ | `plugins/db/spec/db.hozo`「表と、しまい方」 |
 | `go-sqlite`: デコレータの引数だけから中身を出す。複数の効果は一つのトランザクション。`SharedTable`。列ごとのコードは、型に依らず、しまい方の補助の呼び出し | `gen/store/db.go` | `plugins/go-sqlite/docs/plugin-go-sqlite.md`「op の中身」「トランザクション」「状態をまたぐ単位の型」「しまい方」「補助」 |
-| `go-http`: フィールドごと・経路ごとのコードは、型に依らず、同じ補助の呼び出し。項目がないときの扱いは、デコレータが足す引数（`httpRequired`、`httpDefault(1)`）で決まる。成功の応答は、実行時に、返す値で決める | `gen/server/http.go` | `plugins/go-http/spec/go-http.hozo` の `Requirement.Output`、`Requirement.Output` の「入力の読み方」、`Requirement.Output` の「補助」 |
+| `go-http`: フィールドごと・経路ごとのコードは、型に依らず、同じ補助の呼び出し。項目がないときの扱いは、デコレータが足す引数（`httpRequired`、`httpDefault(1)`）で決まる。成功の応答は、実行時に、返す値で決める | `gen/server/http.go` | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2`、`Requirement.GOHTTP_REQ2` の「入力の読み方」、`Requirement.Output` の「補助」 |
 | 版 0.5 | `plugins/go-ratelimit/hozo-plugin.toml` の `protocol` は `"0.5"`。hozoc と、リポジトリのプラグインのマニフェストと、一緒に上げた | `plugins/language/docs/ir.md`「版」 |
 
 **この表のどれにも、実装がある**（版 0.5 の hozoc。`docs/requirements.md`「作り直しの段階」の R3）。`TestSamples` のサブテストは、最後の形で書いてあり、足りないものがあれば、名指しして飛ばす（`../README.md`「飛ばす条件」「移行の間」）。R4 の書き方を入れる前のこのサンプルでは、`check`、`files`、`go`（このモジュールの `go vet` と `go test`）と、六つの `transpilers/*` が、飛ばしも、代役もなく、すべて通っていた。今の状態は、この節の「R4 で、まだないもの」。`sample.json` に、保留を書くところはない。
@@ -39,8 +39,8 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 | 言語: `throws` / `catches` / `effects` / `reads` の節の区切りの `,` | `server.hozo` の `placeOrder` の `throws type.Unauthorized, type.NotificationFailed`（この仕様で、節に二つ以上を並べているのは、ここだけ） | `main/docs/grammar.md`「op」「decorator の宣言」 |
 | 言語: 引数を持つ `read` と `effect` の宣言、配線からの呼び出し。葉の op が `reads` / `effects` を書けないこと | `store.hozo` の五つの `read` と五つの効果と、それを呼ぶ九つの配線 | `main/docs/grammar.md`「exception / effect / read」「配線」、`main/docs/check.md`「状態に触れるもの」 |
 | 語彙 `db`: 引数のない `table` / `find` / `list` / `insert` / `delete`、`latest`、`transaction` | `store.hozo` の四つの状態、五つの `read`、五つの効果、`placeOrder` | `plugins/db/spec/db.hozo` |
-| 基底 `go`: `read` と効果が、状態の単位のメソッド。配線がそれを呼ぶ。`SharedState` がない | `gen/store` と `gen/storemem` の `states.go`、`ops.go`、`wiring.go` | `plugins/go/spec/go.hozo` の `Requirement.Ports` の「op の置き場」、`Requirement.Ports` の「状態の単位」、`Requirement.Wiring` の「呼び出し」 |
-| `go-sqlite`: `read` と効果の中身を、宣言から作る。`@db.transaction` の継ぎ目（マニフェストの `seams`）と、その実装 | `gen/store/db.go`、`gen/store/ops.go` の `Seams` | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Reads`、`Requirement.Effects`、`Requirement.Transaction` |
+| 基底 `go`: `read` と効果が、状態の単位のメソッド。配線がそれを呼ぶ。`SharedState` がない | `gen/store` と `gen/storemem` の `states.go`、`ops.go`、`wiring.go` | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「op の置き場」、`Requirement.Ports` の「状態の単位」、`Requirement.Wiring` の「呼び出し」 |
+| `go-sqlite`: `read` と効果の中身を、宣言から作る。`@db.transaction` の継ぎ目（マニフェストの `seams`）と、その実装 | `gen/store/db.go`、`gen/store/ops.go` の `Seams` | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ5`、`Requirement.GOSQL_REQ6`、`Requirement.GOSQL_REQ8` |
 | `go-http`: 例外の値を、引数の名前をキーにしたオブジェクトで返す | `gen/server/http.go` の `httpThrown`（この仕様の例外は、どれも引数を持たないので、応答は変わらない） | `plugins/http/spec/http.hozo` の `Wire.Failure` |
 | 文書の版（`plugins/language/docs/ir.md`「版」） | `plugins/go-ratelimit/hozo-plugin.toml` の `protocol`。hozoc と、リポジトリのプラグインのマニフェストと、一緒に上げる | `plugins/language/docs/ir.md`「版」 |
 
@@ -55,7 +55,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
-| `gen/server/inner/ops.go` | 七つの葉のメソッド（`Ops`、`Leaves`、構造体 `ops`）が、`ctx` を取り、`error` を返す。コメントの「純粋…」の行が、ない。`MailerOps` と `StoreOps` のコメントの二行目 | `plugins/go/spec/go.hozo` の `Requirement.OpShape`、`Requirement.Comments` |
+| `gen/server/inner/ops.go` | 七つの葉のメソッド（`Ops`、`Leaves`、構造体 `ops`）が、`ctx` を取り、`error` を返す。コメントの「純粋…」の行が、ない。`MailerOps` と `StoreOps` のコメントの二行目 | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`、`Requirement.GO_REQ14` |
 | `gen/server/inner/wiring.go` | 葉を呼ぶ八つの行が、`ctx` を渡し、`error` を受ける（`session, err := o.NewSession(ctx, user)` と失敗の扱い。`return o.ToPublicUser(ctx, *user)`） | 同「呼び出し」「文」「match」 |
 | `gen/server/ops.go` | `MailerOps` と `StoreOps` の別名のコメントの二行目 | 同「別の名前空間の op」 |
 | `app/leaves.go` と、その葉を書くテスト | 七つのメソッドが、同じ形。`NewToken` と `NewOrderID`（`app.Leaves` のフィールド）は、`error` も返す | 「人が書いたもの」 |
@@ -72,7 +72,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 |---|---|---|
 | `store.hozo` | 三つの分類の `default;` を、残りのケースに: `Registration` は `Unregistered: findUser as else;`、`Account` は `Missing: findUserById as else;`、`Login` は `LoggedOut: findSession as else;` | `main/docs/check.md`「残りのケース」 |
 | `server.hozo` | 分類 `Credential` の `default;` を `Absent: type.Token? as else;` に。四つの `match`（`login`、`authenticate`、`sessionOf`、`getMe`）の `default =>` のアームを、残りのケースの名前のアームに | 同、`main/docs/check.md`「classify / match」の MATCH-2 |
-| `gen/server/inner/wiring.go` | 四つの `match` の、値がない側の枝の頭のコメントが、`// default` から、残りのケースの名前に（`// Unregistered`、`// Absent`、`// LoggedOut`、`// Missing`）。ほかの行は同じ | `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「match」 |
+| `gen/server/inner/wiring.go` | 四つの `match` の、値がない側の枝の頭のコメントが、`// default` から、残りのケースの名前に（`// Unregistered`、`// Absent`、`// LoggedOut`、`// Missing`）。ほかの行は同じ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「match」 |
 | `app/inner_test.go` | いないユーザーのログインの説明のコメント一行（「`default` のアーム」を「残りのケース `Unregistered` のアーム」に） | 「人が書いたもの」 |
 | `plugins/go-ratelimit/hozo-plugin.toml`、`plugins/go-ratelimit/testdata/**/views.json`、`testdata/seams/plugins/tracer/hozo-plugin.toml` | `protocol` と `View` の版が `"0.7"`（`CaseTyping.by` に `else` が足された） | `plugins/language/docs/ir.md`「版」 |
 
@@ -89,7 +89,7 @@ P1〜P33 を当てはめる前の形（一つの名前空間 `server` を三つ�
 | `plugins/go-ratelimit/hozo-plugin.toml`、`plugins/go-ratelimit/testdata/**/views.json`、`testdata/seams/plugins/tracer/hozo-plugin.toml` | `protocol` と `View` の版が `"0.8"`（`Classify.hasDefault` などがなくなり、`MatchArm` に `else` が足された） | `plugins/language/docs/ir.md`「版」 |
 
 - 仕様（`.hozo`）は、変えていない: 四つの分類は、どれも、残りのケースを持つ、型で決まる分類で、なくした書き方（`default;`、`condition`、`default =>`、アームの `|`）を使っていなかった。
-- 期待する出力（`gen/**`）と、人が書いたもの（`app/**`）も、変えていない: `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「match」、`Requirement.Wiring` の「分類」で変わったのは、述語で決まる分類の列挙と判定関数、型の `switch`、残りのケースを書かない分類の `match` で、このサンプルは、どれも持たない。その形の期待する出力は、基底 `go` の単体テストの入力（`plugins/go/internal/gobase/testdata/` の `matchswitch`、`matchclosed`）が持つ。
+- 期待する出力（`gen/**`）と、人が書いたもの（`app/**`）も、変えていない: `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「match」、`Requirement.Wiring` の「分類」で変わったのは、述語で決まる分類の列挙と判定関数、型の `switch`、残りのケースを書かない分類の `match` で、このサンプルは、どれも持たない。その形の期待する出力は、基底 `go` の単体テストの入力（`plugins/go/internal/gobase/testdata/` の `matchswitch`、`matchclosed`）が持つ。
 - `TestSamples` は、`check`、`files`、`go` と、六つの `transpilers/*` が、飛ばしも、代役もなく通る: `gen/**` は、`hozoc build` の出力と、バイト単位で同じ。
 
 ### 行の遷移で変えたこと
@@ -114,11 +114,11 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 | `server.hozo` | `getMyPage`（`GET /me/page`）: 名前を並べた、空の `val`。`disjoint`（ブロックのアームが一つ、文のアームが二つ。ブロックのアームの中で、`match` の値を、外の `val` に入れ、もう一方のアームは `throw`）。`disjoint for` と `collect`。葉 `summarize`、`myPage`。model `OrderSummary`、`MyPage` | `main/docs/check.md`「値の入れ物」「繰り返し」「disjoint」。決定 REPO_ADR43 |
 | `server.hozo` | `resendNotices`（`POST /orders/notices`）: 直列の `for`。中に、例外を出しうる呼び出し（`mailer.send`）と、効果を持つ呼び出し（`store.recordNotice`）と、`collect` | 同上 |
 | `store.hozo` | `recordNotice`: 通知の記録を、一つ足す op（効果 `notifyUser` を呼ぶだけの配線） | — |
-| `gen/server/inner/wiring.go` | `// match (<対象> by <分類>)` の一行に、丸括弧。`GetMyPage` と `ResendNotices` の本体: 空の `val` は `var` の一行ずつ。`disjoint` は、`// disjoint` の一行と、一つの Go のブロックで、直列。`disjoint for` は、`// disjoint` の一行と `for`。集める文は `append` | `plugins/go/spec/go.hozo` の `Requirement.Wiring` の「文」、`Requirement.Wiring` の「match」 |
-| `gen/server/inner/ops.go`、`gen/server/ops.go`、`gen/server/inner/types.go`、`gen/server/types.go` | 足した op と model の分（`Ops`、`Leaves`、`StoreOps`、葉を呼ぶメソッド、型と、その別名） | `plugins/go/spec/go.hozo` の `Requirement.Ports`、`Requirement.Types` |
+| `gen/server/inner/wiring.go` | `// match (<対象> by <分類>)` の一行に、丸括弧。`GetMyPage` と `ResendNotices` の本体: 空の `val` は `var` の一行ずつ。`disjoint` は、`// disjoint` の一行と、一つの Go のブロックで、直列。`disjoint for` は、`// disjoint` の一行と `for`。集める文は `append` | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「文」、`Requirement.Wiring` の「match」 |
+| `gen/server/inner/ops.go`、`gen/server/ops.go`、`gen/server/inner/types.go`、`gen/server/types.go` | 足した op と model の分（`Ops`、`Leaves`、`StoreOps`、葉を呼ぶメソッド、型と、その別名） | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7`、`Requirement.GO_REQ4` |
 | `gen/server/inner/validate.go` | `MyPage` の `Validate`（`user` と、省略可能な `latest`） | `plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ1`、`Requirement.Models` |
 | `gen/server/http.go` | 二つの経路（`GET /me/page`、`POST /orders/notices`） | `plugins/go-http/spec/go-http.hozo` |
-| `gen/store/ops.go`、`gen/store/wiring.go`、`gen/storemem/ops.go`、`gen/storemem/wiring.go` | `RecordNotice` | `plugins/go/spec/go.hozo` の `Requirement.Wiring` |
+| `gen/store/ops.go`、`gen/store/wiring.go`、`gen/storemem/ops.go`、`gen/storemem/wiring.go` | `RecordNotice` | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` |
 | `app/leaves.go`、`app/server_test.go`、`app/both_test.go` | 葉 `Summarize`、`MyPage` の本体。`getMyPage` と `resendNotices` のテスト（集まる順、注文がないとき、アームの中の例外で止まること、繰り返しが、失敗した回で止まり、前の回の記録が残ること）。メソッドの一覧 | 「人が書いたもの」 |
 
 - `plugins/go-ratelimit` の、マニフェストと、テストの入力（`testdata/**`）は、変えていない: 版と、`.hozo` の書き換えは、実装と一緒に入れる（`views.json` が、実装の出す IR と、組になっているため）。
@@ -135,15 +135,15 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 |---|---|---|
 | `type.hozo` | 例外 `EmailTaken`。`@http.status` は、付けない（投げる `store.addUser` は、HTTP の入口から呼ばれない） | `main/docs/grammar.md`「exception / effect / read」 |
 | `store.hozo` | 効果 `createUser` に、`@db.conflict(type.EmailTaken)` と、`throws type.EmailTaken`。それを呼ぶ配線 `addUser` の `throws` に、同じ例外 | `main/docs/check.md`「read と効果」、`plugins/db/spec/db.hozo`「read と効果」 |
-| `gen/type/types.go` | 例外の型 `EmailTaken` | `plugins/go/spec/go.hozo` の `Requirement.Types` の「exception」 |
-| `gen/store/states.go`、`gen/storemem/states.go` | `CreateUser` のコメントに、`throws type.EmailTaken`。メソッドの形は、同じ | `plugins/go/spec/go.hozo` の `Requirement.Comments` の「状態の単位のメソッド」 |
-| `gen/store/ops.go`、`gen/store/wiring.go`、`gen/storemem/ops.go`、`gen/storemem/wiring.go` | `AddUser` のコメントに、`Throws: type.EmailTaken`。本体は、同じ（効果の失敗を、そのまま返す） | `plugins/go/spec/go.hozo` の `Requirement.Comments` |
+| `gen/type/types.go` | 例外の型 `EmailTaken` | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「exception」 |
+| `gen/store/states.go`、`gen/storemem/states.go` | `CreateUser` のコメントに、`throws type.EmailTaken`。メソッドの形は、同じ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「状態の単位のメソッド」 |
+| `gen/store/ops.go`、`gen/store/wiring.go`、`gen/storemem/ops.go`、`gen/storemem/wiring.go` | `AddUser` のコメントに、`Throws: type.EmailTaken`。本体は、同じ（効果の失敗を、そのまま返す） | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` |
 | `gen/store/types.go`、`gen/storemem/types.go` | 効果の定数のコメント（説明を変えた分） | — |
-| `gen/store/db.go` | `CreateUser` が、`dbExec` を `dbConflict(…, pkgtype.EmailTaken{})` で包む。補助 `dbConflict` と、`strings` の import | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Effects`、`Requirement.Helpers`、`Requirement.Comments` |
+| `gen/store/db.go` | `CreateUser` が、`dbExec` を `dbConflict(…, pkgtype.EmailTaken{})` で包む。補助 `dbConflict` と、`strings` の import | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ6`、`Requirement.GOSQL_REQ9`、`Requirement.GOSQL_REQ10` |
 | `app/memstore/memstore.go`、`app/storetest/storetest.go` | 人が書いた `CreateUser` も、同じ鍵か、同じ email で、`type.EmailTaken` を返す。二つの実装に共通のテストが、それを確かめる（前は、「どのエラーかは決まっていない」） | 「人が書いたもの」 |
 
 - 表 `users` の一意の制約は、前から、ある（`id` の `@db.key` と、`email` の `@db.unique`）。DDL は、変えていない。
-- `@db.conflict` が当たるのは、その表の、どの一意の制約でも（キーを含む）。なので、同じ識別子の二人めも、`type.EmailTaken` になる。制約ごとに例外を分けるなら、その効果は、人が書く（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Effects`）。
+- `@db.conflict` が当たるのは、その表の、どの一意の制約でも（キーを含む）。なので、同じ識別子の二人めも、`type.EmailTaken` になる。制約ごとに例外を分けるなら、その効果は、人が書く（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ6`）。
 
 ### 日時の型で変えたこと
 
@@ -153,8 +153,8 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 |---|---|---|
 | `type.hozo`、`server.hozo`、`store.hozo` ほか | 型の名前の書き換え: `Time` を `datetime` に。しまい方の `@db.time` を `@db.datetime` に | `main/docs/grammar.md`「型」、`plugins/db/spec/db.hozo`「表と、しまい方」 |
 | `type.hozo` | `Order` に、省略可能なフィールドを二つ: `@db.date deliverOn: date?`、`@db.time deliverFrom: time?`。`date` と `time` の Go の形を、確かめるための、いちばん小さな追加（どの op も、まだ、値を入れない） | `main/docs/grammar.md`「型」 |
-| `gen/type/types.go` | `Order` の `DeliverOn *runtime.Date` と `DeliverFrom *runtime.TimeOfDay` | `plugins/go/spec/go.hozo` の `Requirement.Types`、パッケージ `runtime` の説明（`plugins/go/runtime/doc.go`） |
-| `gen/store/db.go` | 表 `orders` の二つの列（`TEXT`。`NOT NULL` なし）。`SELECT` と `INSERT` の列の並び。`dbArgsOrder` と `dbScanOrder` の `dbDate(…, dbNullable)` と `dbTime(…, dbNullable)`。補助の名前 `dbTime` を `dbDatetime` に（`dbDatetimeLayout`）。補助 `dbDate` と、新しい `dbTime` | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`、`Requirement.Helpers` |
+| `gen/type/types.go` | `Order` の `DeliverOn *runtime.Date` と `DeliverFrom *runtime.TimeOfDay` | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`、パッケージ `runtime` の説明（`plugins/go/runtime/doc.go`） |
+| `gen/store/db.go` | 表 `orders` の二つの列（`TEXT`。`NOT NULL` なし）。`SELECT` と `INSERT` の列の並び。`dbArgsOrder` と `dbScanOrder` の `dbDate(…, dbNullable)` と `dbTime(…, dbNullable)`。補助の名前 `dbTime` を `dbDatetime` に（`dbDatetimeLayout`）。補助 `dbDate` と、新しい `dbTime` | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3`、`Requirement.GOSQL_REQ9` |
 | `app/onsqlite/store_test.go` | 二つの列が、値がなければ `NULL`、あれば、決まった形の文字列で、読み戻すと、同じ値になること | 「人が書いたもの」 |
 
 この節の細部は、決定 REPO_ADR83 が決めた。
@@ -165,7 +165,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
-| `gen/server/http.go` | 補助 `httpWriteResult` のコメントの一行（「値のない record」を、「値のない、インデックスの model（nil のマップ）」に） | `plugins/go-http/spec/go-http.hozo` の `Requirement.Output` の「補助」 |
+| `gen/server/http.go` | 補助 `httpWriteResult` のコメントの一行（「値のない record」を、「値のない、インデックスの model（nil のマップ）」に） | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「補助」 |
 
 ### 単体テストの口で変えたこと
 
@@ -173,7 +173,7 @@ R6 の、プラグインの部分の、段 2（`docs/requirements.md`「R6 の�
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
-| `gen/server/servertest/doc.go`、`leaves.go` | 足した: `server` の九つの葉の、`<Op>Cases` と `<Op>Case`、まとめの `LeafCases`、走らせる `RunLeaves` | `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` |
+| `gen/server/servertest/doc.go`、`leaves.go` | 足した: `server` の九つの葉の、`<Op>Cases` と `<Op>Case`、まとめの `LeafCases`、走らせる `RunLeaves` | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` |
 | `sample.json`、`gen/server/.hozoc-outputs.json` | 上の二つのファイルを、`go` のファイルと、`gen/server` の記録に足した | `../README.md`「sample.json」 |
 | `app/leafcases_test.go` | 足した: 口を満たす型と、`TestLeafCases`、`TestIncompleteCasesAreRejected`（「人が書いたもの」） | — |
 
@@ -186,13 +186,13 @@ R6 の、プラグインの部分の、段 3（`docs/requirements.md`「R6 の�
 
 | 変えたもの | 変えたこと | 文書 |
 |---|---|---|
-| `gen/server/servertest/http.go` | 足した: 八つの入口の、`<Op>HTTPCases` と `<Op>HTTPCase`、まとめの `HTTPCases`、走らせる `RunHTTP`、補助 | `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` |
+| `gen/server/servertest/http.go` | 足した: 八つの入口の、`<Op>HTTPCases` と `<Op>HTTPCase`、まとめの `HTTPCases`、走らせる `RunHTTP`、補助 | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4` |
 | `sample.json`、`gen/server/.hozoc-outputs.json` | 上のファイルを、`go-http` のファイルと、`gen/server` の記録に足した | `../README.md`「sample.json」 |
 | `app/handlertest/httpcases.go` | 足した: 口を満たす型 `HTTPCases` と、`RunCases`、`RunIncomplete`（「人が書いたもの」） | — |
 | `app/onmem/compose_test.go`、`app/onsqlite/compose_test.go` | 足した: `TestHTTPCases`、`TestIncompleteHTTPCasesAreRejected` | — |
 
 - **ほかの `gen/` のファイルは、変わらない。** 入口のパッケージの `gen/server/http.go` も、同じ。
-- 入口ごとの結果（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「必要なケース」）:
+- 入口ごとの結果（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4` の「必要なケース」）:
 
 | 入口 | 結果 |
 |---|---|
@@ -214,11 +214,11 @@ R6 の、プラグインの部分の、段 4（`docs/requirements.md`「R6 の�
 | `client.hozo` | 名前空間 `client`: 操作の op（ユースケース）三つ（`signIn`、`order`、`viewOrders`。どれも `@prd.usecase.of(design.Actor.Customer)` と `export`）。どれも、機能入口の op（`server.login`、`server.placeOrder`、`server.getOrders`）を、一つ呼ぶ配線 | `ide/docs/ide-chain.md`「ユースケース図」 |
 | `flows.hozo` | 名前空間 `flows`: フロー `signInAndOrder`（`@prd.business.flow` と `export`）と、その結果の model `Ordered`。三つの操作の op を、順に呼ぶ配線 | `ide/docs/ide-chain.md`「業務フロー図」 |
 | `server.hozo` | `@prd.ref` を、三つの op に付けた: `authenticate`（`PRD_001`）、`getOrders`（`PRD_002`）、`placeOrder`（`PRD_001` と `PRD_002`）。op の宣言と配線は、変えていない | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
-| `hozo.toml` | 単位を三つ足した（6: `http`、7: `client`、8: `flows`）。単位 8 に、`[emit.options.go-design]` の `requirements = ["design.Requirement"]` | `plugins/go-design/spec/go-design.hozo` の `Requirement.RequirementPort` |
-| `gen/http/doc.go`、`types.go` | 標準の語彙 `http` の型（例外三つと、model `Violation`） | `plugins/go/spec/go.hozo` の `Requirement.Types` |
-| `gen/client/doc.go`、`ops.go`、`wiring.go` | 操作の op の `Ops`、`server` の口 `ServerOps`、`New`、三つの配線の本体 | `plugins/go/spec/go.hozo` の `Requirement.Ports`、`Requirement.Wiring` |
+| `hozo.toml` | 単位を三つ足した（6: `http`、7: `client`、8: `flows`）。単位 8 に、`[emit.options.go-design]` の `requirements = ["design.Requirement"]` | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` |
+| `gen/http/doc.go`、`types.go` | 標準の語彙 `http` の型（例外三つと、model `Violation`） | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` |
+| `gen/client/doc.go`、`ops.go`、`wiring.go` | 操作の op の `Ops`、`server` の口 `ServerOps`、`New`、三つの配線の本体 | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7`、`Requirement.GO_REQ8` |
 | `gen/flows/doc.go`、`types.go`、`ops.go`、`wiring.go` | model `Ordered`、フローの `Ops`、`client` の口 `ClientOps`、`New`、フローの配線の本体 | 同上 |
-| `gen/flows/flowstest/design.go` | `go-design` の出力: `SignInAndOrderFlowCase`、`FlowCases`、`RunFlows`、`Requirements`（`PRD_001`、`PRD_002`）、`RunRequirements` | `plugins/go-design/spec/go-design.hozo` の `Requirement.FlowPort`、`Requirement.RequirementPort` |
+| `gen/flows/flowstest/design.go` | `go-design` の出力: `SignInAndOrderFlowCase`、`FlowCases`、`RunFlows`、`Requirements`（`PRD_001`、`PRD_002`）、`RunRequirements` | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4` |
 | `sample.json`、`gen/http/.hozoc-outputs.json`、`gen/client/.hozoc-outputs.json`、`gen/flows/.hozoc-outputs.json` | 上のファイルを、`go` と `go-design` のファイルと、出力先ごとの記録に足した | `../README.md`「sample.json」 |
 | `app/flowtest/flowtest.go` | 足した: 二つの口を満たす型 `FlowCases`、`Requirements` と、`RunFlows`、`RunRequirements`、`RunIncomplete`（「人が書いたもの」） | — |
 | `app/onmem/compose.go`、`app/onsqlite/compose.go` | 足した: `NewFlows`（同じ `store` と `server` の上に、`client` と `flows` を重ねる） | — |
@@ -240,10 +240,10 @@ R6 の、プラグインの部分の、段 4（`docs/requirements.md`「R6 の�
 
 | 足した、変えたもの | 中身 | 文書 |
 |---|---|---|
-| `gen/server/servertest/hozo-tests.go.json` | 基底 `go` の、テストの対応表: `RunLeaves` の、11 のテスト（`server.checkPassword/OK` など）と、`leaves.go` の行 | `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストの対応表」 |
-| `gen/server/servertest/hozo-tests.go-http.json` | `go-http` の、テストの対応表: `RunHTTP` の、21 のテスト（`server.login/OK` など）と、テストのパッケージの `http.go` の行 | `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「置き場と名前」 |
-| `gen/flows/flowstest/hozo-tests.go-design.json` | `go-design` の、テストの対応表: `RunFlows` の `flows.signInAndOrder` と、`RunRequirements` の `design.Requirement.PRD_001`、`PRD_002` と、`design.go` の行 | `plugins/go-design/spec/go-design.hozo` の `Requirement.Output` |
-| `gen/flows/flowstest/design.go` | `RunRequirements` が、要求の入れ物を、その場の関数で包んで呼ぶ形にした（`t.Run("design.Requirement.PRD_001", func(t *testing.T) { c.PRD_001(t) })`。行は、三つに分かれる）。`RunRequirements` の中に、要求ごとの行を持つため | `plugins/go-design/spec/go-design.hozo` の `Requirement.RequirementPort` |
+| `gen/server/servertest/hozo-tests.go.json` | 基底 `go` の、テストの対応表: `RunLeaves` の、11 のテスト（`server.checkPassword/OK` など）と、`leaves.go` の行 | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「テストの対応表」 |
+| `gen/server/servertest/hozo-tests.go-http.json` | `go-http` の、テストの対応表: `RunHTTP` の、21 のテスト（`server.login/OK` など）と、テストのパッケージの `http.go` の行 | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4` の「置き場と名前」 |
+| `gen/flows/flowstest/hozo-tests.go-design.json` | `go-design` の、テストの対応表: `RunFlows` の `flows.signInAndOrder` と、`RunRequirements` の `design.Requirement.PRD_001`、`PRD_002` と、`design.go` の行 | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2` |
+| `gen/flows/flowstest/design.go` | `RunRequirements` が、要求の入れ物を、その場の関数で包んで呼ぶ形にした（`t.Run("design.Requirement.PRD_001", func(t *testing.T) { c.PRD_001(t) })`。行は、三つに分かれる）。`RunRequirements` の中に、要求ごとの行を持つため | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` |
 | `gen/server/.hozoc-outputs.json`、`gen/flows/.hozoc-outputs.json`、`sample.json` | 三つの対応表を、出力先ごとの記録と、トランスパイラの `files` に足した。`sample.json` に、`tests`（`skip` と `missing`）を足した | `../README.md`「sample.json」 |
 
 - **対応表は、手で書いた**（ほかの期待する出力と同じ）: 置いてある `leaves.go`、`http.go`、`design.go` の字面から、いちばん内側の `t.Run` の、`{` の次の行と、`})` の前の行を、数えた。`hozoc build` の出力と、バイト単位で同じことは、`transpilers/<名前>` が確かめる。
@@ -262,7 +262,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 ```
 
 - **口を渡す一行を、書かなかったとき**: `app/onmem/compose_test.go` と `app/onsqlite/compose_test.go` の `TestFlows`（`flowstest.RunFlows` を呼ぶ一行）を除いて走らせる（`go test -skip '^TestFlows$'`）と、`hozoc tests` は、`go-design: flows.signInAndOrder` が走っていない、と名指しして、終了コード 4 で終わる。`sample.json` の `tests` が、この組。
-- `-coverpkg=./...` を付けなければ、テストのパッケージ（`gen/server/servertest`、`gen/flows/flowstest`）の行は、カバレッジに、0 回として載るだけで、35 のテストが、すべて、走っていない、と出る（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「カバレッジを読む」）。
+- `-coverpkg=./...` を付けなければ、テストのパッケージ（`gen/server/servertest`、`gen/flows/flowstest`）の行は、カバレッジに、0 回として載るだけで、35 のテストが、すべて、走っていない、と出る（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「カバレッジを読む」）。
 - `store`、`storemem`、`type`、`rate`、`http`、`client` の出力は、テストを受け取る口を持たないので、対応表もない。
 
 ### 配線の op の `throws` を消したこと
@@ -307,13 +307,13 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### テストのにせもので足したこと
 
-決定 LANG_ADR45、LANG_ADR46、LANG_ADR50、LANG_ADR51。基底 `go` が、出力ごとに、実装を受け取る口のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる `NewOps` を出す（`plugins/go/spec/go.hozo` の `Requirement.Fakes`）。
+決定 LANG_ADR45、LANG_ADR46、LANG_ADR50、LANG_ADR51。基底 `go` が、出力ごとに、実装を受け取る口のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる `NewOps` を出す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`）。
 
 | ファイル | 中身 |
 |---|---|
 | `gen/store/storetest/doc.go`、`fakes.go` | 足した: 四つの状態の単位のにせもの（`UsersStateFake` など）、継ぎ目のにせもの（`SeamsFake`: `placeOrder` の `@db.transaction`）、`Fakes`、`NewOps` |
 | `gen/server/servertest/fakes.go` | 足した: 葉のにせもの（`LeavesFake`。本物を包む）、`mailer` の op のにせもの（`MailerOpsFake`。`mailer` には、単位がない）、継ぎ目のにせもの（`SeamsFake`: `login` の `@rate.limited`）、`Fakes`（`Store` は `storetest.Fakes`）、`NewOps` |
-| `gen/client/clienttest/doc.go`、`fakes.go` | 足した: `Fakes` と `NewOps`。`New` の引数は、`server` の op だけ。その op は、どれも、相手の入口（`@http.*`）なので、流れの端で、`Server` は、にせもの `ServerOpsFake`（`plugins/go/spec/go.hozo` の `Requirement.Fakes` の「別の名前空間」。作り直しの段 2 で、`servertest.Fakes` を通す形から、変えた） |
+| `gen/client/clienttest/doc.go`、`fakes.go` | 足した: `Fakes` と `NewOps`。`New` の引数は、`server` の op だけ。その op は、どれも、相手の入口（`@http.*`）なので、流れの端で、`Server` は、にせもの `ServerOpsFake`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13` の「別の名前空間」。作り直しの段 2 で、`servertest.Fakes` を通す形から、変えた） |
 | `gen/flows/flowstest/doc.go`、`fakes.go` | 足した: `Fakes`（`Client` は `clienttest.Fakes`）と `NewOps` |
 | `gen/server/servertest/doc.go` | パッケージのコメント（単体テストの口と、にせもの、の両方を言う） |
 | `sample.json`、四つの `.hozoc-outputs.json` | 足したファイルの分 |
@@ -325,7 +325,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### インテグレーションテストの作り直しで変えたこと
 
-決定 LANG_ADR43〜LANG_ADR48、REPO_ADR47、LANG_ADR49〜LANG_ADR51。`go-http` の口が、にせものの上に、流れを組み立て、例外のケースを、出どころごとに、作れる限り、作る（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`）。
+決定 LANG_ADR43〜LANG_ADR48、REPO_ADR47、LANG_ADR49〜LANG_ADR51。`go-http` の口が、にせものの上に、流れを組み立て、例外のケースを、出どころごとに、作れる限り、作る（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`）。
 
 | ファイル | 変えたこと |
 |---|---|
@@ -354,12 +354,12 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### 本体のあるデコレータと、デコレータのテストで足したこと
 
-決定 MAIN_ADR130〜MAIN_ADR132、LANG_ADR52。仕様の書き方（`decorator fn`）の持ち主は `main/docs/grammar.md`「decorator の宣言」「デコレータの本体」、出力の形の持ち主は `plugins/go/spec/go.hozo` の `Requirement.Wraps`、`Requirement.UnitTestPort` の「デコレータのテストの口」。
+決定 MAIN_ADR130〜MAIN_ADR132、LANG_ADR52。仕様の書き方（`decorator fn`）の持ち主は `main/docs/grammar.md`「decorator の宣言」「デコレータの本体」、出力の形の持ち主は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ11`、`Requirement.GO_REQ12` の「デコレータのテストの口」。
 
 | ファイル | 変えたこと | 持ち主 |
 |---|---|---|
 | `server.hozo`、`plugins/go-ratelimit/rate.hozo` | op に付けるデコレータの宣言を、`decorator fn` に（`decorator fn limited(): throws LimitExceeded prevents effects;`）。足した: 本体のあるデコレータ `server.audited`（`next(); recordAudit();`）と、それが呼ぶ葉 `server.recordAudit`。`logout` に `@audited` を付けた | `main/docs/grammar.md`「decorator の宣言」「デコレータの本体」 |
-| `gen/server/inner/ops.go`、`wiring.go` | `Logout` が二層になった: 外側 `Logout` が `o.logoutServerAudited` を呼び、それ（デコレータの本体から作った外側）が、中身 `o.logoutBody` と、葉 `o.RecordAudit` を、順に呼ぶ。`Leaves` と、内側の `Ops` に、`RecordAudit` | `plugins/go/spec/go.hozo` の `Requirement.Wraps` |
+| `gen/server/inner/ops.go`、`wiring.go` | `Logout` が二層になった: 外側 `Logout` が `o.logoutServerAudited` を呼び、それ（デコレータの本体から作った外側）が、中身 `o.logoutBody` と、葉 `o.RecordAudit` を、順に呼ぶ。`Leaves` と、内側の `Ops` に、`RecordAudit` | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ11` |
 | `gen/server/servertest/leaves.go`、`fakes.go` | 葉 `recordAudit` の口（`RecordAuditCases`、`RecordAuditCase`）と、にせもの（`LeavesFake.RecordAudit`） | 同「単体テストの口」「テストのにせもの」 |
 | `gen/server/servertest/seams.go`、`gen/store/storetest/seams.go` | 足した: デコレータのテストの口。`server` は `rate.limited`（結果は `OK` と `LimitExceeded`）、`store` は `db.transaction`（結果は `OK` だけ: 宣言が `throws` を持たない） | 同「デコレータのテストの口」 |
 | `gen/server/servertest/hozo-tests.go.json`、`gen/store/storetest/hozo-tests.go.json` | テストの対応表に、`server.recordAudit/OK`、`server.login@rate.limited/OK`、`server.login@rate.limited/LimitExceeded`、`store.placeOrder@db.transaction/OK`。`store` の対応表は、新しいファイル | 同「テストの対応表」 |
@@ -374,7 +374,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### 型のパッケージで変えたこと
 
-決定 GO_ADR28（`plugins/go/spec/go.hozo` の `Requirement.Layout` の「型のパッケージ」）。関数を持つ名前空間（`store`、`server`、`client`、`flows`）の出力は、型を、`types/` のパッケージに置く。型だけの名前空間（`type`、`rate`、`http`）の出力は、変わらない。
+決定 GO_ADR28（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「型のパッケージ」）。関数を持つ名前空間（`store`、`server`、`client`、`flows`）の出力は、型を、`types/` のパッケージに置く。型だけの名前空間（`type`、`rate`、`http`）の出力は、変わらない。
 
 | ファイル | 変えたこと |
 |---|---|
@@ -390,7 +390,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### 例外を受ける文で足したこと
 
-決定 MAIN_ADR140、MAIN_ADR142（`main/docs/check.md`「例外を受ける」、`plugins/go/spec/go.hozo` の `Requirement.Wiring` の「例外を受ける文」）。`resendNotices` の、配送（`mailer.send`）を、例外を受ける文で囲んだ: 受けて、葉 `recordAudit` で記録して、`throw e` で、そのまま投げ直す。
+決定 MAIN_ADR140、MAIN_ADR142（`main/docs/check.md`「例外を受ける」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「例外を受ける文」）。`resendNotices` の、配送（`mailer.send`）を、例外を受ける文で囲んだ: 受けて、葉 `recordAudit` で記録して、`throw e` で、そのまま投げ直す。
 
 | ファイル | 足したこと |
 |---|---|
@@ -488,7 +488,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ## サンプルの中のプラグイン `go-ratelimit`
 
-継ぎ目（`main/docs/config.md`「継ぎ目」、Go での形は `plugins/go/spec/go.hozo` の `Requirement.Seams`）の、いちばん小さな例。プロジェクトが、自分のデコレータに継ぎ目を持たせるには、それを宣言するプラグインをプロジェクトの中に置く。このサンプルでは `plugins/go-ratelimit/` で、`hozo.toml` の `plugin_dirs = ["plugins"]` が、そこを探索の場所にする（`plugins/language/docs/plugin-protocol.md`「探索」の 1）。**このプラグインの規則の持ち主は、この節**（リポジトリの `docs/` には、文書を持たない）。
+継ぎ目（`main/docs/config.md`「継ぎ目」、Go での形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ10`）の、いちばん小さな例。プロジェクトが、自分のデコレータに継ぎ目を持たせるには、それを宣言するプラグインをプロジェクトの中に置く。このサンプルでは `plugins/go-ratelimit/` で、`hozo.toml` の `plugin_dirs = ["plugins"]` が、そこを探索の場所にする（`plugins/language/docs/plugin-protocol.md`「探索」の 1）。**このプラグインの規則の持ち主は、この節**（リポジトリの `docs/` には、文書を持たない）。
 
 | ファイル | 中身 | 今 |
 |---|---|---|
@@ -506,7 +506,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### 出力の規則
 
-`go-ratelimit` は、Go の基底 `go` に相乗りし、`plugins/go/spec/go.hozo` の `Requirement.Layout` の「相乗りのファイル」の決まりに従う。
+`go-ratelimit` は、Go の基底 `go` に相乗りし、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「相乗りのファイル」の決まりに従う。
 
 - **対象**は、基底の `Seams` のメソッドのうち、自分が宣言した継ぎ目のもの: `plugins/go/golang` の `ShapeOf(view).Seams` のうち、`Transpiler` が `go-ratelimit` のもの（この仕様では、`server.login` の `@rate.limited` の一つ）。一つもなければ、ファイルを出さない。
 - **ファイル**は、N の入口のパッケージに `ratelimit.go` を一つ。先頭は `// Code generated by hozoc go-ratelimit <版>; DO NOT EDIT.`。公開の名前は `RateLimiter`、`RateSeams`、`NewRateSeams` の三つ。非公開の名前を足すなら、前置きは `rate`。
@@ -522,11 +522,11 @@ func (s RateSeams) <Op>RateLimited(<op の形の引数>, body func(<op の形の
 }
 ```
 
-- 戻り値のない op では、`return rate.LimitExceeded{}` と `return body(ctx, <引数>)`。零値は、基底の規則（`plugins/go/spec/go.hozo` の `Requirement.Wiring` の「呼び出し」）。例外の型は、`rate` の型の置き場の入口のパッケージから import し（`plugins/go/golang` の `HomeOf`）、値で返す。
-- **`var _ Seams = RateSeams{}`** は、基底の `Seams` のメソッドが、すべて自分の対象のときだけ出す（単位に、継ぎ目を宣言したほかのトランスパイラがいれば、`RateSeams` だけでは `Seams` を満たさない。そのときは、人が、それぞれの型を一つの構造体に埋め込む。`plugins/go/spec/go.hozo` の `Requirement.Seams` の「継ぎ目の実装」）。
+- 戻り値のない op では、`return rate.LimitExceeded{}` と `return body(ctx, <引数>)`。零値は、基底の規則（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「呼び出し」）。例外の型は、`rate` の型の置き場の入口のパッケージから import し（`plugins/go/golang` の `HomeOf`）、値で返す。
+- **`var _ Seams = RateSeams{}`** は、基底の `Seams` のメソッドが、すべて自分の対象のときだけ出す（単位に、継ぎ目を宣言したほかのトランスパイラがいれば、`RateSeams` だけでは `Seams` を満たさない。そのときは、人が、それぞれの型を一つの構造体に埋め込む。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ10` の「継ぎ目の実装」）。
 - op の入力と出力の値は変えない（`docs/requirements.md`「書き方の指針」）: 受け取った引数を、そのまま `body` に渡し、`body` の戻り値を、そのまま返す。
 - コメントは、期待する出力のとおり（`RateLimiter` と、そのメソッド、`RateSeams`、`NewRateSeams` は決まった文。メソッドは `// <メソッド名> は op <FQN> に付いた @rate.limited の継ぎ目: limiter が許さなければ、中身を呼ばずに rate.LimitExceeded。許せば、中身をそのまま呼ぶ。`）。
-- オプションはない。診断は二つで、どちらも error（`emit` の応答の `errors`）: **GORATE-1** は、`[emit.options.go-ratelimit]` に、知らないキーがある（位置なし）。**GORATE-2** は、公開の名前（`RateLimiter`、`RateSeams`、`NewRateSeams`）が、N の定義のパッケージの名前（型など。`plugins/go/spec/go.hozo` の `Requirement.Names`）と当たる（位置は当たった宣言。対象がなく、ファイルを出さない出力には出ない）。warning は返さない。Dir(U, N) の上に `go.mod` がないことは、基底が報告し（GO-1）、このトランスパイラは何も返さない。
+- オプションはない。診断は二つで、どちらも error（`emit` の応答の `errors`）: **GORATE-1** は、`[emit.options.go-ratelimit]` に、知らないキーがある（位置なし）。**GORATE-2** は、公開の名前（`RateLimiter`、`RateSeams`、`NewRateSeams`）が、N の定義のパッケージの名前（型など。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3`）と当たる（位置は当たった宣言。対象がなく、ファイルを出さない出力には出ない）。warning は返さない。Dir(U, N) の上に `go.mod` がないことは、基底が報告し（GO-1）、このトランスパイラは何も返さない。
 
 ### 数え方は、人が渡す
 
@@ -541,7 +541,7 @@ func (s RateSeams) <Op>RateLimited(<op の形の引数>, body func(<op の形の
 - 入力の `View` は、本体の、テストの補助（`main/hozotest` の `Views`）が、`testdata/<名前>/` の仕様を解析して返す（`docs/testing.md`「プラグインの統合テスト」）。そのために、このモジュールの `go.mod` は、本体（`github.com/mew-ton/hozo/main`）を `require` する。ゴールデンを置き直すのは、このディレクトリで `GOTOOLCHAIN=local go test ./plugins/go-ratelimit -update`。
 - `testdata/seams/app.hozo` の、状態に触れる op（`add`、`lookup`）は、`read`（`itemById`）と効果（`addItem`）を呼ぶ配線（「R4 で、まだないもの」）。`testdata/seams/behavior_test.go` の、状態の単位の見立て `items` は、単位 `shop.ItemsState` のメソッド（形で決まる `IsEmpty` と `Get`、`ItemById`、`AddItem`）を、すべて自分で書く。葉の見立て `leaves` も同じで、どちらも、生成したインターフェースを埋め込まない: メソッドが足りないか、名前が違えば、`New` に渡すところでコンパイルできない（埋め込んでいた間は、名前の違うメソッドが、実行のときの nil の呼び出しになっていた）。ゴールデン（`expected/`）は、R4 で変わっていない: `add` と `lookup` の op の形は、同じ。
 
-本体の側に要るもの（マニフェストの `seams` と `requires`、`View.config.seams`、基底 `go` の二層と `Seams`）は、できている（「まだないもの」）。継ぎ目を宣言する二つ目の例は、リポジトリの `go-sqlite` の `@db.transaction`（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）。
+本体の側に要るもの（マニフェストの `seams` と `requires`、`View.config.seams`、基底 `go` の二層と `Seams`）は、できている（「まだないもの」）。継ぎ目を宣言する二つ目の例は、リポジトリの `go-sqlite` の `@db.transaction`（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ8`）。
 
 ## ファイルの出どころ
 
@@ -555,18 +555,18 @@ func (s RateSeams) <Op>RateLimited(<op の形の引数>, body func(<op の形の
 | `gen/type/validate.go` | `go-valid` |
 | `gen/rate/doc.go` `types.go` | `go` |
 | `gen/store/doc.go` `types.go` `ops.go` `states.go` `wiring.go` | `go`（`types.go` は、型のパッケージの再公開） |
-| `gen/store/types/doc.go` `types.go` | `go`（型のパッケージ: `store` は関数を持つので、型（ここでは、効果の定数）を、分けて置く。`plugins/go/spec/go.hozo` の `Requirement.Layout` の「型のパッケージ」） |
+| `gen/store/types/doc.go` `types.go` | `go`（型のパッケージ: `store` は関数を持つので、型（ここでは、効果の定数）を、分けて置く。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「型のパッケージ」） |
 | `gen/store/db.go` | `go-sqlite` |
-| `gen/store/storetest/doc.go` `fakes.go` | `go`（テストのパッケージ: `store` の、状態の単位と継ぎ目の、にせものと、`NewOps`。`plugins/go/spec/go.hozo` の `Requirement.Fakes`） |
+| `gen/store/storetest/doc.go` `fakes.go` | `go`（テストのパッケージ: `store` の、状態の単位と継ぎ目の、にせものと、`NewOps`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`） |
 | `gen/server/servertest/fakes.go` | `go`（`server` の、葉と、`mailer` の op と、継ぎ目の、にせものと、`NewOps`） |
 | `gen/server/inner/doc.go` `types.go` `ops.go` `wiring.go` | `go`（内側のパッケージ: すべての定義。`server` は内部の op を持つので、出力を二つに分ける） |
 | `gen/server/types/doc.go` `types.go` | `go`（型のパッケージ: `server` の型の定義。内側の `types.go` は、その再公開） |
 | `gen/server/types/validate.go` | `go-valid`（型にメソッドを足すので、型のパッケージ） |
 | `gen/server/doc.go` `types.go` `ops.go` | `go`（入口のパッケージ: 内側の再公開と、`export` の op だけの `Ops`） |
 | `gen/server/http.go` | `go-http`（入口のパッケージ） |
-| `gen/server/servertest/http.go` `hozo-tests.go-http.json` | `go-http`（テストのパッケージ: 八つの入口の、インテグレーションテストの口と、その、テストの対応表。`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`） |
+| `gen/server/servertest/http.go` `hozo-tests.go-http.json` | `go-http`（テストのパッケージ: 八つの入口の、インテグレーションテストの口と、その、テストの対応表。`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`） |
 | `gen/server/ratelimit.go` | `go-ratelimit`（入口のパッケージ） |
-| `gen/server/servertest/doc.go` `leaves.go` `hozo-tests.go.json` | `go`（テストのパッケージ: `server` の葉の op の、単体テストの口と、その、テストの対応表。`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`。`type`、`rate`、`http` は、葉の op も、述語で決まる値の分類も、にせものにするものも持たないので、テストのパッケージを持たない） |
+| `gen/server/servertest/doc.go` `leaves.go` `hozo-tests.go.json` | `go`（テストのパッケージ: `server` の葉の op の、単体テストの口と、その、テストの対応表。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。`type`、`rate`、`http` は、葉の op も、述語で決まる値の分類も、にせものにするものも持たないので、テストのパッケージを持たない） |
 | `gen/http/doc.go` `types.go` | `go` |
 | `gen/client/doc.go` `ops.go` `wiring.go` | `go`（`client` は、内部の op を持たないので、出力を分けない。型も持たないので、`types.go` はない） |
 | `gen/client/clienttest/doc.go` `fakes.go` | `go`（テストのパッケージ: `Fakes` と `NewOps`。`server` の op は、相手の入口なので、にせもの） |
@@ -603,7 +603,7 @@ GOTOOLCHAIN=local go run ./app/cmd/shop-sqlite   # http://localhost:8080。ユ�
 
 | 前の項目 | 文書の見出し |
 |---|---|
-| 出すもの、`in` | `plugins/go/spec/go.hozo` の `Requirement.Targets` |
+| 出すもの、`in` | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1` |
 | ヘッダ、ファイル、パッケージ | 同「配置」 |
 | 継承した model | 同「model」 |
 | 実装はインターフェースで受け取る、`Ops`、`Leaves`、状態の単位（`read` と効果のメソッド）、`<Ns>Ops` | 同「実装を受け取る口」 |
@@ -618,7 +618,7 @@ GOTOOLCHAIN=local go run ./app/cmd/shop-sqlite   # http://localhost:8080。ユ�
 
 この仕様が使っていない規則（文書にはある）: `nullable` と `single` の状態、状態を名前で読む配線、直に呼ぶ組み込みの効果（形で決まる命令 `Post` / `Put` / `Delete`）、遷移を宛先にする効果、述語で決まる分類、union、値のアーム、`const x = match`、`bind`、`never` を返す op、引数を持つ例外と `throw E(値)`。継ぎ目では: 葉と `never` を返す op の継ぎ目、一つの op の二つ以上の継ぎ目（入れ子）、内部の op の継ぎ目、継ぎ目を宣言したトランスパイラが二つ以上の単位。
 
-この仕様での、op ごとの形（`plugins/go/spec/go.hozo` の `Requirement.OpShape`、`Requirement.Ports` の「op の置き場」、`Requirement.Seams`を当てはめたもの）:
+この仕様での、op ごとの形（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`、`Requirement.GO_REQ7` の「op の置き場」、`Requirement.Seams`を当てはめたもの）:
 
 | op（`server`） | 種類 | `export` | 純粋か（言語の事実。形には効かない） | `throws` | メソッドの形（どれも同じ） | Go で現れるところ |
 |---|---|---|---|---|---|---|
@@ -628,9 +628,9 @@ GOTOOLCHAIN=local go run ./app/cmd/shop-sqlite   # http://localhost:8080。ユ�
 | `checkPassword`、`requireFresh` | 葉 | ない | はい（デコレータも `reads` も効果もない） | ある | `ctx` を取り、`error` を返す | `Leaves` のメソッド（`CheckPassword`。人が実装する）と、内側の `Ops` のメソッド。`ops` のメソッドは、`o.leaves.CheckPassword(…)` を呼ぶだけ（`inner/ops.go`） |
 | `newSession`、`toPublicUser`、`pageOf`、`newOrder`、`composeNotice` | 葉 | ない | はい（同じ） | ない | `ctx` を取り、`error` を返す（`(T, error)`） | 同じ（`Leaves` の `NewSession` と、内側の `Ops` の `NewSession`） |
 
-`store` の十の op は、どれも `export` を付けた配線で、`read` か効果を呼ぶ（九つは一つだけ、`placeOrder` は効果を二つ）。本体は `gen/store/wiring.go` の、`ops` のメソッド（`return o.users.UserByEmail(ctx, email)`）。どれも、`ctx` を取り、`error` を返す（`throws` を書いている op は、ない。`addUser` だけが、呼ぶ効果 `createUser` から、例外 `type.EmailTaken` を、計算で持つ）。**五つの `read` と五つの効果は、op ではなく、読む状態・宛先の状態の単位（`<状態>State`）のメソッド**（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「状態の単位」。`gen/store/states.go`）: `users` に `UserByEmail`、`UserById`、`CreateUser`、`sessions` に `SessionByToken`、`CreateSession`、`DeleteSession`、`orders` に `OrdersOfUser`、`LatestOrderOf`、`CreateOrder`、`notifications` に `NotifyUser`。`placeOrder` の二つの効果は、宛先が `orders` と `notifications` に分かれるが、それぞれの状態の単位のメソッドで、二つをまたぐ口は要らない。`placeOrder` は、継ぎ目を持つので二層（外側は `gen/store/ops.go` の `ops.PlaceOrder`、中身は `gen/store/wiring.go` の `placeOrderBody`）。`mailer.send` は、デコレータ `@smtp.sendMail` を持つ葉なので純粋でない（`mailer.hozo`）。`server.MailerOps` と `server.StoreOps` のメソッド（`mailer.send` と、`store` の九つ）は、相手がどれも純粋でないので、`ctx` を取り、`error` を返す。`mailer` に Go の単位を置けば、そこに出る `Ops` の `Send` も同じ判定で同じ形になり、その `Ops` は `server.MailerOps` をそのまま満たす。
+`store` の十の op は、どれも `export` を付けた配線で、`read` か効果を呼ぶ（九つは一つだけ、`placeOrder` は効果を二つ）。本体は `gen/store/wiring.go` の、`ops` のメソッド（`return o.users.UserByEmail(ctx, email)`）。どれも、`ctx` を取り、`error` を返す（`throws` を書いている op は、ない。`addUser` だけが、呼ぶ効果 `createUser` から、例外 `type.EmailTaken` を、計算で持つ）。**五つの `read` と五つの効果は、op ではなく、読む状態・宛先の状態の単位（`<状態>State`）のメソッド**（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「状態の単位」。`gen/store/states.go`）: `users` に `UserByEmail`、`UserById`、`CreateUser`、`sessions` に `SessionByToken`、`CreateSession`、`DeleteSession`、`orders` に `OrdersOfUser`、`LatestOrderOf`、`CreateOrder`、`notifications` に `NotifyUser`。`placeOrder` の二つの効果は、宛先が `orders` と `notifications` に分かれるが、それぞれの状態の単位のメソッドで、二つをまたぐ口は要らない。`placeOrder` は、継ぎ目を持つので二層（外側は `gen/store/ops.go` の `ops.PlaceOrder`、中身は `gen/store/wiring.go` の `placeOrderBody`）。`mailer.send` は、デコレータ `@smtp.sendMail` を持つ葉なので純粋でない（`mailer.hozo`）。`server.MailerOps` と `server.StoreOps` のメソッド（`mailer.send` と、`store` の九つ）は、相手がどれも純粋でないので、`ctx` を取り、`error` を返す。`mailer` に Go の単位を置けば、そこに出る `Ops` の `Send` も同じ判定で同じ形になり、その `Ops` は `server.MailerOps` をそのまま満たす。
 
-**デコレータごとの、出力への効き方**（`plugins/go/spec/go.hozo` の `Requirement.Decorators` の四つの形）:
+**デコレータごとの、出力への効き方**（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9` の四つの形）:
 
 | デコレータ | 読むトランスパイラ | 形 | 基底の出力への効き方 |
 |---|---|---|---|
@@ -688,11 +688,11 @@ v1 の規則から変えたのは三つ: `r.Context()` を渡す（P29）、制�
 - **要求は二つ**（同「要求の、テストの入れ物の口」）: オプション `requirements` に並べた分類 `design.Requirement` のケース `PRD_001`、`PRD_002`。分類 `design.Actor` は、並べていないので、要求ではない。
 - **指している設計**（同「指している設計」）は、`server` の三つの op から: `PRD_001` は `server.authenticate`、`server.placeOrder`。`PRD_002` は `server.getOrders`、`server.placeOrder`（宣言順）。どちらも指されているので、warning は、出ない。
 - `flows` は、葉の op も、述語で決まる値の分類も持たないので、基底が、テストのパッケージに出すのは、`doc.go` と `fakes.go`（「テストのにせもので足したこと」）だけ。`flowstest` の、テストの口は、`design.go` で、対応表は、`go-design` のものだけ。
-- この仕様が使っていない規則: 値を返さないフロー、引数のないフロー、`Given`・`Then` と当たる引数の名前、二つ以上の要求の分類、どこからも指されていない要求、op のほかの宣言からの `@prd.ref`、要求だけの単位、基底が、テストのパッケージを作る出力、診断（GODESIGN-*）。`plugins/go-design` の単体テストが確かめる（`docs/testing.md`「プラグインの統合テスト」）。
+- この仕様が使っていない規則: 値を返さないフロー、引数のないフロー、`Given`・`Then` と当たる引数の名前、二つ以上の要求の分類、どこからも指されていない要求、op のほかの宣言からの `@prd.ref`、要求だけの単位、基底が、テストのパッケージを作る出力、診断（GODESIGN_REQ*）。`plugins/go-design` の単体テストが確かめる（`docs/testing.md`「プラグインの統合テスト」）。
 
 ## 人が書いたもの
 
-- **`app/leaves.go`**: `server` の葉の op 十の本体。型 `app.Leaves` のメソッドで、`*app.Leaves` が生成された `server.Leaves` を満たす（`app/leaves.go:38`。メソッドが足りなければ、ここでコンパイルできない）。`server.New` の引数 `leaves` に、そのまま渡す。時計、トークンと注文の識別子の作り方、セッションの有効期間、1 ページの件数は `app.Leaves` のフィールドで、テストが差し替える。**どのメソッドも、最初の引数に `ctx` を取り、最後の戻り値に `error` を返す**（`plugins/go/spec/go.hozo` の `Requirement.OpShape`）: `server.Leaves` のメソッドの形（`gen/server/inner/ops.go` の `Leaves`）がそう決めていて、違う形のメソッドでは満たせない（コンパイルのときの事実。`app/server_test.go` の先頭の `var` が、メソッド式の代入で確かめる）。七つとも内部の op（`export` がない）で、入口の `server.Ops` にはない。葉の本体のテスト（`app/leaves_test.go` の `TestLeaves`）は、`server.Leaves` として持った `*app.Leaves` のメソッドを直に呼ぶ。`RequireFresh` は、今が期限より前ならセッションをそのまま返し、期限ちょうどから先は `type.Unauthorized`（`app/leaves.go:69-74`）。トークンと識別子を作る関数（`app.Leaves` の `NewToken`、`NewOrderID`）は `error` も返し、`NewSession` と `NewOrder` が、それをそのまま返す: main（`app/cmd/shop-sqlite`）は、乱数を読めないときに、panic にせず、その `error` を返す（ハンドラが 500 にする）。
+- **`app/leaves.go`**: `server` の葉の op 十の本体。型 `app.Leaves` のメソッドで、`*app.Leaves` が生成された `server.Leaves` を満たす（`app/leaves.go:38`。メソッドが足りなければ、ここでコンパイルできない）。`server.New` の引数 `leaves` に、そのまま渡す。時計、トークンと注文の識別子の作り方、セッションの有効期間、1 ページの件数は `app.Leaves` のフィールドで、テストが差し替える。**どのメソッドも、最初の引数に `ctx` を取り、最後の戻り値に `error` を返す**（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`）: `server.Leaves` のメソッドの形（`gen/server/inner/ops.go` の `Leaves`）がそう決めていて、違う形のメソッドでは満たせない（コンパイルのときの事実。`app/server_test.go` の先頭の `var` が、メソッド式の代入で確かめる）。七つとも内部の op（`export` がない）で、入口の `server.Ops` にはない。葉の本体のテスト（`app/leaves_test.go` の `TestLeaves`）は、`server.Leaves` として持った `*app.Leaves` のメソッドを直に呼ぶ。`RequireFresh` は、今が期限より前ならセッションをそのまま返し、期限ちょうどから先は `type.Unauthorized`（`app/leaves.go:69-74`）。トークンと識別子を作る関数（`app.Leaves` の `NewToken`、`NewOrderID`）は `error` も返し、`NewSession` と `NewOrder` が、それをそのまま返す: main（`app/cmd/shop-sqlite`）は、乱数を読めないときに、panic にせず、その `error` を返す（ハンドラが 500 にする）。
 - **`app/leafcases_test.go`**: 十の葉の、結果ごとの単体テスト。型 `leafCases` が、基底の出した口 `servertest.LeafCases` を満たし、`TestLeafCases` が、`servertest.RunLeaves(t, leaves, leafCases{})` に渡す。書いてあるのは、引数の値と、返り値の確かめ（`Then`）だけ: 葉を呼ぶ所と、結果の見分け（正常か、どの例外か）は、生成したコードが持つ。テストの名前は、`TestLeafCases/<op の FQN>/<結果>`（`TestLeafCases/server.checkPassword/InvalidCredentials`）。結果が二つあるのは、`checkPassword`（`type.InvalidCredentials`）と `requireFresh`（`type.Unauthorized`）で、ほかの七つは、正常のケースだけ。**ケースを欠いた型は、口を満たさない**（`TestIncompleteCasesAreRejected`: 欠いた型を渡す行は、コンパイルできないので、口が求めるメソッドを、リフレクションで確かめる。コンパイルできないことそのものは、リポジトリの `plugins/go` の単体テストが確かめる: `docs/testing.md`「プラグインの統合テスト」）。
 - **`app/fakes_test.go`**: 基底が出した、にせものの上のテスト。`TestFakesPlaceOrder`: 端が返す値（セッション）を言うと、`server.placeOrder` の流れが、配線と葉の本物で通り、効果（`createOrder`、`notifyUser`）と `mailer.send` が、言ったとおりの値で、一度ずつ呼ばれる。`TestFakesThrow`: にせもので、例外を起こす四つの道（流れの端が投げる、葉が投げる、端が「ない」を返す、継ぎ目が投げる）。`TestFakesFlow`: `flowstest.NewOps` が、`flows` と `client` の配線を重ね、`client` が呼ぶ `server` の op（相手の入口。流れの端）は、にせものが、言った値を返す。フローが、サーバーなしで通る。`TestFakesFlowThrow`: 相手の入口の境界で起きる例外（`@http.post` の `outer throws` の `http.NetworkError`）を、そのにせもので起こす。`server` の流れのテストには、葉は、人が書いた本物（`app.Leaves`）を渡す。
 - **`app/mailer.go`**: `mailer.send` の実装。`*app.Mailer` が `server.MailerOps` を満たし、`server.New` の引数 `mailer` に、そのまま渡す。受け取った `ctx` は、届ける関数（`Deliver`）に渡す。届けられなければ `type.NotificationFailed`。届け方（`Deliver`）はテストが差し替える。`@smtp.sendMail` は、読むトランスパイラがなく、`mailer` には単位もないので、基底は何も出さない: デコレータの意味（SMTP で送る）を実装するのは、`server.MailerOps` を満たす型を書く人。
@@ -726,7 +726,7 @@ v1 の規則から変えたのは三つ: `r.Context()` を渡す（P29）、制�
   - `TestInternalWirings`: 内部の配線 `issueSession`、`authenticate`、`sessionOf` を、`inner.New(…)` の戻り値から直に呼ぶ（パスワード違い、トークンなし、知らないトークン、期限切れ）。**トークンのない `authenticate` は、`store.findSession` を呼ばずに `type.Unauthorized`**（分類 `server.Credential` の、残りのケース `Absent` のアーム）。継ぎ目を持つ op を呼ばないので、`seams` は `nil` のまま。
   - `TestBodyBehindSeam`: 継ぎ目を持つ op の**中身だけ**を試す。継ぎ目を素通しにする `inner.Seams`（テストが書いた型 `through`）を渡すと、制限なしに、配線の本体の結果がそのまま返る。外側は、呼ばれるたびに継ぎ目を一度通る。
   - `TestSeamOwnsBeforeAndAfter`: 継ぎ目は、中身の前と後の両方を持つ（中身に渡す値と、返す値を、継ぎ目の実装が決める。基底の外側は、何も足さない）。
-- **`app/ops_test.go`**: **入口の `Ops` に並ぶのは `export` を付けた op だけ**（`TestOpsHoldExportedOpsOnly`。インターフェースの型のリフレクションで確かめる）: `server.Ops` のメソッドはちょうど八つ、内側の `inner.Ops` は二十のすべて、`server.Seams` は `LoginRateLimited` の一つ、`store.Seams` は `PlaceOrderDbTransaction` の一つ。`store.Ops` は十とも持ち、`server.StoreOps`（そのうちの九つ）を満たす。`read` と効果は、どの `Ops` にもない。内部の op を持たない出力（`store`、`type`、`rate`）に、内側のフォルダはない。内部の op を、入口の `New` が返す値から取り出せないことは、確かめない（約束していない。`plugins/go/spec/go.hozo` の `Requirement.Layout` の「内側のフォルダと入口」）。前の名前は `app/both_test.go`（「メモリ版の `store` をなくしたこと」）。
+- **`app/ops_test.go`**: **入口の `Ops` に並ぶのは `export` を付けた op だけ**（`TestOpsHoldExportedOpsOnly`。インターフェースの型のリフレクションで確かめる）: `server.Ops` のメソッドはちょうど八つ、内側の `inner.Ops` は二十のすべて、`server.Seams` は `LoginRateLimited` の一つ、`store.Seams` は `PlaceOrderDbTransaction` の一つ。`store.Ops` は十とも持ち、`server.StoreOps`（そのうちの九つ）を満たす。`read` と効果は、どの `Ops` にもない。内部の op を持たない出力（`store`、`type`、`rate`）に、内側のフォルダはない。内部の op を、入口の `New` が返す値から取り出せないことは、確かめない（約束していない。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「内側のフォルダと入口」）。前の名前は `app/both_test.go`（「メモリ版の `store` をなくしたこと」）。
 
 この節の細部は、決定 REPO_ADR86 が決めた。
 
@@ -897,7 +897,7 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 #### 名前の衝突
 
 - **N49 プラグインが足す公開の名前**。基底: `New`、`Ops`、`Leaves`、`SharedState`、`<Ns>Ops`、`<状態>State`、`Effect<効果>`、`New<Model>`（P31、P32 でなくなったもの: `Deps`、`States`、`StateSet`、`<Op>Func`、`<Ns><Op>Func`）。`go-valid`: メソッド `Validate`（N33）。`go-sqlite`: `Schema`、`CreateTables`、`<状態>Table`、`New<状態>Table`。`go-http`: `NewHandler`。利用者の宣言と当たる例: model `Schema`、model `UsersTable`（状態 `users` の型と当たる）、既定値を持つ model `Handler`（基底の `NewHandler()` と `go-http` の `NewHandler` が当たる）、既定値を持つ model `UsersTable`（基底の `NewUsersTable()` と `go-sqlite` の `NewUsersTable` が当たる）。プラグインをまたぐ衝突を見つける者がいないのは、v1 の「分かったこと」48 のまま。その後: 基底に `Seams` が加わった（継ぎ目を持つ op があるときだけ）。サンプルの中のプラグイン `go-ratelimit` は `RateLimiter`、`RateSeams`、`NewRateSeams` を足す。当たる例: model `Seams`、既定値を持つ model `RateSeams`（基底の `NewRateSeams()` と当たる）。
-- **N50 非公開の名前とファイル名**。前置きは `valid`、`db`、`http`、ファイルは `validate.go`、`db.go`、`http.go`。どれも、プラグインどうしの約束がないまま、当たらないように選んだだけ（v1 の「分かったこと」47、49）。その後: 標準の相乗りの分は、`plugins/go/spec/go.hozo` の `Requirement.Layout` の「相乗りのファイル」の表が約束になった。表にないトランスパイラ（`go-ratelimit` の `ratelimit.go` と前置き `rate`）は、表を避けて自分で選ぶ。プロジェクトの中のプラグインどうしが当たらないことを確かめる者は、今もいない（ファイルが当たれば CFG-5、名前が当たればコンパイルエラー）。
+- **N50 非公開の名前とファイル名**。前置きは `valid`、`db`、`http`、ファイルは `validate.go`、`db.go`、`http.go`。どれも、プラグインどうしの約束がないまま、当たらないように選んだだけ（v1 の「分かったこと」47、49）。その後: 標準の相乗りの分は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「相乗りのファイル」の表が約束になった。表にないトランスパイラ（`go-ratelimit` の `ratelimit.go` と前置き `rate`）は、表を避けて自分で選ぶ。プロジェクトの中のプラグインどうしが当たらないことを確かめる者は、今もいない（ファイルが当たれば CFG-5、名前が当たればコンパイルエラー）。
 
 #### 設定とテスト
 
@@ -911,7 +911,7 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
   - **取り違えは、型が違えばコンパイルエラー**。ただし、**メソッドの並びが同じ二つの状態**（同じ形、同じ要素の型で、どちらにも、それを読み書きする葉の op がない。例: `state drafts: list<type.Order>` と `state archive: list<type.Order>`）は、インターフェースの中身が同じになり、入れ替えて渡してもコンパイルが通る。フィールドに名前で入れる形（P32 の前）では、起きなかった取り違え。
   - **並びは宣言順**なので、仕様で状態の宣言を入れ替えると、`New` を呼ぶすべての行が変わる。状態か、呼ぶ名前空間を一つ足しても同じ（こちらは、渡し忘れをコンパイルエラーにする、という狙いどおり）。別の名前空間を辞書順にしたのは、配線の本体を書き換えただけで並びが変わらないようにするため。
   - → サンプルでは、四つを一行に並べた（`app/onsqlite/compose.go:22`、`app/onmem/compose.go:18`）。P32 の「フィールドは省けるが、引数は省けない」と引き換えに、名前を失った。
-- **N55 `New` の引数の名前**。`leaves`、状態の名前、別の名前空間の名前を、そのまま引数の名前にした。当たる例: `leaves` や `shared` という名前の状態、自分の状態と同じ名前の別の名前空間（`mailer` という状態を持つ名前空間が、名前空間 `mailer` を呼ぶ）、Go の予約語の名前空間（`type` の op を呼ぶ名前空間の `New` は、引数 `type` を持てない）。基底の、末尾に `_` を付ける規則（`docs/emit-go.md`「名前」）に足すことになる。非公開の構造体 `ops` のフィールドも同じ名前を使う。P33 の後は、そのフィールドが、内部の op の非公開のメソッドとも当たる（N68）。この仕様では、どれも起きない。その後: 引数 `seams` が加わった。`seams` という名前の状態か、呼ぶ名前空間があれば当たり、後ろの `seams` の方に `_` が付く（引数の規則のまま）。内部の op の非公開のメソッドはなくなった（N68）が、継ぎ目を持つ op の中身のメソッド（`loginBody`）が、フィールドと当たりうる（GO-2）。
+- **N55 `New` の引数の名前**。`leaves`、状態の名前、別の名前空間の名前を、そのまま引数の名前にした。当たる例: `leaves` や `shared` という名前の状態、自分の状態と同じ名前の別の名前空間（`mailer` という状態を持つ名前空間が、名前空間 `mailer` を呼ぶ）、Go の予約語の名前空間（`type` の op を呼ぶ名前空間の `New` は、引数 `type` を持てない）。基底の、末尾に `_` を付ける規則（`docs/emit-go.md`「名前」）に足すことになる。非公開の構造体 `ops` のフィールドも同じ名前を使う。P33 の後は、そのフィールドが、内部の op の非公開のメソッドとも当たる（N68）。この仕様では、どれも起きない。その後: 引数 `seams` が加わった。`seams` という名前の状態か、呼ぶ名前空間があれば当たり、後ろの `seams` の方に `_` が付く（引数の規則のまま）。内部の op の非公開のメソッドはなくなった（N68）が、継ぎ目を持つ op の中身のメソッド（`loginBody`）が、フィールドと当たりうる（GO_REQ16）。
 - **N56 `nil` は、書けば渡せる**。`server.New(nil, nil, nil, nil)` はコンパイルが通る（四つ目は、後で加わった継ぎ目の `seams`）。型のある `nil`（`(*app.Leaves)(nil)`）、プラグインの型の零値（`store.UsersTable{}`: `db` が `nil`）、フィールドを入れていない人の型（`&app.Leaves{}`: `Now` が `nil`）も同じ。`New` は確かめないので、その実装を使う op が呼ばれたところで panic になる（`app/server_test.go` の `TestNilIsNotChecked`: `nil` の `leaves` と、`nil` の `seams`）。使わない実装は `nil` のままでよく、テストは、それを使っている（内部の配線だけを呼ぶテストは、`seams` を渡さない。`app/inner_test.go` の `TestInternalWirings`）。`*runtime.MissingError` のような、見分けられるエラーにはならない。`net/http` のサーバーは、ハンドラの panic を受け止めて、その接続を切る（500 の `internal` は返らない）。P32 が防ぐのは「書き忘れ」で、「`nil` と書くこと」ではない。`New` が `nil` を確かめるなら、panic するか、`New` が `(Ops, error)` を返す形になる。→ 確かめない、とした（生成したコードから、実行のときの「ない」をなくす方を取った）。人の型のフィールド（`app.Leaves` の `Now` など）の入れ忘れには、P32 は届かない。
 - **N57 葉の op は、すべて一つの値のメソッドになる**。`server.Leaves` は七つのメソッドを持つ一つのインターフェースで、`New` の引数は一つ。→ 一つの型 `app.Leaves` に七つを書いた（`app/leaves.go:22-88`）。分かったこと:
   - **外から何も受け取らない葉も、メソッドになる**。`checkPassword`、`toPublicUser`、`composeNotice` はレシーバを使わない（P32 の前は、ただの関数を口に入れていた）。
@@ -948,7 +948,7 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
   - **Go の予約語と当たるのは、P33 から**。op の名前は小文字で始めるので、`go`、`select`、`range`、`import`、`default` のような名前の内部の op は、そのままではメソッドにできない（先頭を大文字にする `export` の op では起きない）。→ 末尾に `_`（`docs/emit-go.md`「名前」の規則のまま）。同じ op が、`export` を付ければ `Select`、外せば `select_` になる。
   - **`ops` のフィールドと当たる**（N55 の続き）。フィールドは `New` の引数の名前（`leaves`、`shared`、状態の名前、呼ぶ名前空間の名前）なので、名前空間 `mailer` を呼ぶ `server` に、内部の op `mailer` や `leaves` があれば当たる。→ メソッドの方に `_` を付ける、とした。パッケージの名前（プラグインの `httpWriteJSON` など。N50）とは、メソッドなので当たらない。
   - **先頭の大文字・小文字だけが違う二つの op**（`foo` と `Foo`）は、P33 の前から GOEMIT-2（先頭を大文字にした名前で比べる）。一方が内部なら、`ops` のメソッドは `Foo` と `foo` で当たらなくなるが、`Leaves` と状態の単位では、内部の op も公開の名前になるので、この規則は `export` によらず、そのままにする。
-  - **その後（P35）: 非公開のメソッドにする形は、やめた。** 内部の op も、`ops` の公開のメソッド（`Authenticate`）で、内側のパッケージ `gen/server/inner` の `Ops` に並ぶ。入口のパッケージの `Ops` には並ばない（`plugins/go/spec/go.hozo` の `Requirement.Layout` の「内側のフォルダと入口」）。この項目の下の四つ（付け外しで名前が変わる、予約語、フィールドとの衝突、`foo` と `Foo`）は、起きなくなった: メソッドの名前は、`export` によらず、op 名の先頭を大文字にしたもの。「パッケージの外からは、どうやっても呼べない」は、手放した: `inner` を import すれば呼べる。別の名前空間から呼べないことを守るのは、Hozo の検査（NS-5）。`export` を付け外しして変わるのは、入口の `Ops` のメソッドの有無と、内部の op が一つもなくなれば、内側のフォルダの有無（N76）。
+  - **その後（P35）: 非公開のメソッドにする形は、やめた。** 内部の op も、`ops` の公開のメソッド（`Authenticate`）で、内側のパッケージ `gen/server/inner` の `Ops` に並ぶ。入口のパッケージの `Ops` には並ばない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「内側のフォルダと入口」）。この項目の下の四つ（付け外しで名前が変わる、予約語、フィールドとの衝突、`foo` と `Foo`）は、起きなくなった: メソッドの名前は、`export` によらず、op 名の先頭を大文字にしたもの。「パッケージの外からは、どうやっても呼べない」は、手放した: `inner` を import すれば呼べる。別の名前空間から呼べないことを守るのは、Hozo の検査（NS-5）。`export` を付け外しして変わるのは、入口の `Ops` のメソッドの有無と、内部の op が一つもなくなれば、内側のフォルダの有無（N76）。
 - **N69 「内部」が隠すのは配線だけで、人が書く葉は、Go の上では公開のまま**。P33 は「内部の op も、人が書くものは実装を受け取るインターフェースに並ぶ」と決めている。`server.Leaves` の七つは内部の op だが、人が別のパッケージで実装するので、メソッドは公開の名前（`CheckPassword`）で、`app.Leaves` の公開のメソッドになる。実装の値を持つ者は、誰でも呼べる: 葉のテストは `leaves.CheckPassword(…)` と直に呼ぶ（`app/leaves_test.go:66`）。→ 矛盾ではない、と読んだ: 仕様の「内部」は「別の名前空間の配線から呼べず、`Ops` に載らない」で、「その本体を、パッケージの外の Go のコードが実行できない」ではない。本体は人のもので、基底は、それを `Ops` から配らないだけ。ただし:
   - **`Leaves` を見ても、どの op が内部かは分からない**。`export` を付けた葉（この仕様の `server` にはない）も、同じ `Leaves` に、同じ形で並ぶ。メソッドのコメントに「内部」とは書いていない。
   - **状態の単位でも同じことが起きる**（この仕様では、`store` の九つがすべて `export` なので、起きていない）。`store` の内部の葉は、`store.Ops` からは消えるが、`<状態>State` のメソッドと、`go-sqlite` が出す公開の型のメソッドには残る: `store.NewUsersTable(db).FindUser(ctx, …)` は、どのパッケージからも呼べる。`store` の op を内部にしても、保存先を読み書きする口は閉じない。
@@ -991,7 +991,7 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 
 - **N87 列を渡す引数の名前を `by` にできなかった**。決定の書き方は `find(table: any state, by: string)` だったが、`by` は予約語（`match … by`）で、デコレータの引数の名前（`Ident`）に書けない。→ `column` にした（`plugins/db/spec/db.hozo`「read と効果」）。位置で渡すので、仕様の書き方（`@db.find(users, "email")`）は変わらない。
 - **N88 `@db.find` の列は、一行に決まる列でなければならない**（GOSQL-13）。決定が並べた整合の検査にはなかった。足さなければ、一意でない列を名指しした `find` が、合う行のうちのどれか一つを黙って返す。前の規則の「対応した列のどれかが `@db.key` か `@db.unique`」を、検査として残した形。
-- **N89 `T?` の列と `T?` の引数で、値がないときの意味**。決定 GOSQL_ADR1 は「型が等しければよい」までで、値のない引数が何に合うかは言っていない。→ 等しい型どうしの比較として、値のない行に合う、と決めた（`"c" IS ?n`。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Conditions`）。この仕様には、省略可能な列がないので、期待する出力には現れない。
+- **N89 `T?` の列と `T?` の引数で、値がないときの意味**。決定 GOSQL_ADR1 は「型が等しければよい」までで、値のない引数が何に合うかは言っていない。→ 等しい型どうしの比較として、値のない行に合う、と決めた（`"c" IS ?n`。`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ7`）。この仕様には、省略可能な列がないので、期待する出力には現れない。
 - **N90 配送に失敗したときに、通知の記録が残るようになった**。前は、`mailer.send` の後で `store.addNotification` を呼んでいたので、配送に失敗すれば記録は残らなかった。二つの書き込みを一つの op にまとめるには、記録を配送の前に置くしかない（配送は別の名前空間の op で、トランザクションに入らない）。記録が「送った通知」ではなく「送るべき通知」になり、送れたかどうかは、どこにも残らない（`app/handlertest/handlertest.go:227-238`）。配送の前に注文だけを書き、配送の後で通知を書く形に戻すなら、二つの効果を一つの op にする理由がなくなる。
 - **N91 メモリの上の実装では、「一体」を人が守る**（`app/memstore/memstore.go` の `Shared.PlaceOrder`）。`gen/storemem` の単位には `@db.effects` を読むトランスパイラがいないので、「一つのトランザクション」は、デコレータの説明のコメントにしかない。二つ目の効果だけが失敗する場合（SQLite では外部キーの違反で起こせる。`TestPlaceOrderIsOneTransaction`）は、メモリの上では起こせないので、二つの実装が共に走らせるテスト（`storetest` の `placeOrder`）は、一つ目が失敗する場合だけを確かめる。N42 と同じ: 状態の単位のインターフェースが保証するのは、メソッドの形まで。
 - **N92 トークンがない場合を仕様に書くと、配線が一つ増える**。アームに書けるのは呼び出し一つ（N1）なので、「トークンがあれば、セッションを引いて、分ける」は、`authenticate` のアームから呼ぶ別の配線 `sessionOf` になった（`server.hozo:95-103`）。分類 `Credential` は、`by nullable` と同じ判定で、場合に名前を付けただけ（N4 と同じ）。
@@ -1005,9 +1005,9 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 - **N97 表の model を言う引数の名前を `model` にできなかった**。`model` は予約語で、デコレータの引数の名前（`Ident`）に書けない（N87 と同じ）。→ `element` にした（`plugins/db/spec/db.hozo`「表と、しまい方」）。位置で渡すので、仕様の書き方（`@db.table(type.Order)`）は変わらない。
 - **N98 しまい方の名前のうち、`int` と `float` は予約語**。デコレータの名前には書ける（決定 MAIN_ADR39 の、予約語のデコレータ名）が、今の hozoc は、まだ読めない（「まだないもの」）。この仕様は `@db.text`、`@db.datetime`、`@db.json` しか使わないので、予約語の名前のしまい方は、期待する出力に現れない。
 - **N99 配列そのものを、本文にできなくなった**。全体の形（`@http.bodyObj`）は model だけなので、`@http.body lines: type.OrderLine[]` は、キー `lines` のオブジェクトになる（「下書きから変えたこと」の 14）。配列や文字列一つを本文そのものにする API は、今の語彙では書けない。
-- **N100 省略可能なものと、そうでないものを、一つの型引数の関数では受け取れない**。`*pkgtype.Token`（省略可能）と `pkgtype.Token` を同じ補助に渡す形を、Go の型引数と制約では書けなかった（`P interface{ *T | **T }` という制約は書けるが、呼び出しから T を推論できず、行ごとに型を書くことになる。その型は、フィールドの型）。→ 読む先を `any` で受け取り、実行時に `reflect` で見る形にした（`gen/server/http.go` の `httpRequest.text`、`gen/store/db.go` の `dbCol`）。受け付けない型を渡すことが、コンパイルエラーにならない。防ぐのは、整合の検査（HTTP-4、GOSQL-17）。例外（`httpThrown[E]`）は、型引数で書けた。
+- **N100 省略可能なものと、そうでないものを、一つの型引数の関数では受け取れない**。`*pkgtype.Token`（省略可能）と `pkgtype.Token` を同じ補助に渡す形を、Go の型引数と制約では書けなかった（`P interface{ *T | **T }` という制約は書けるが、呼び出しから T を推論できず、行ごとに型を書くことになる。その型は、フィールドの型）。→ 読む先を `any` で受け取り、実行時に `reflect` で見る形にした（`gen/server/http.go` の `httpRequest.text`、`gen/store/db.go` の `dbCol`）。受け付けない型を渡すことが、コンパイルエラーにならない。防ぐのは、整合の検査（HTTP-4、GOSQL_REQ17）。例外（`httpThrown[E]`）は、型引数で書けた。
 - **N101（解決: 決定 HTTP_ADR3、HTTP_ADR4、MAIN_ADR317）実行時には、「既定値が零値」と「既定値がない」を見分けられなかった**。要るヘッダやクエリがないことを、補助は、読む先がポインタでなく零値のままかどうかで見ていた。`page: int = 1` は足りないことにならないが、`= 0` と書けば、既定値なしと同じになった。→ 補助は、読む先の値も型も見ない。なければ誤りか、何を入れるかは、デコレータが、行の引数で言う（`httpRequired`、`httpDefault(0)`）。
-- **N102（解決: 決定 GOHTTP_ADR4）省略可能な配列は、実行時には、空の配列と見分けられない**。Go で、どちらも `nil` のスライス。`httpWriteResult` は、`nil` の配列を、いつも `[]` で 200 にする。この仕様の `getOrders` は `type.Order[]` なので、それで正しい。→ 省略可能な配列と record を返す op は、経路にできない（GOHTTP-16）。
+- **N102（解決: 決定 GOHTTP_ADR4）省略可能な配列は、実行時には、空の配列と見分けられない**。Go で、どちらも `nil` のスライス。`httpWriteResult` は、`nil` の配列を、いつも `[]` で 200 にする。この仕様の `getOrders` は `type.Order[]` なので、それで正しい。→ 省略可能な配列と record を返す op は、経路にできない（GOHTTP_REQ13）。
 - **N103（解決: 決定 GO_ADR20、MAIN_ADR317）入力の初めの値だけは、ハンドラの形が二つあった**（`in := NewGetOrdersInput()` と `var in AuthInput`）。既定値を持つ model だけが `New<Model>` を持つという、基底の形に合わせていた。→ 既定値が言語からなくなり、基底は `New<Model>` を出さない。六つのハンドラは、どれも `var in <Model>`。
 - **N104 条件を `IS` にそろえても、この仕様の振る舞いは変わらない**。五つの条件の列は、どれも省略可能でなく、引数も同じ型なので、`=` と同じ行に合う。変わったのは SQL の文字だけ（`gen/store/db.go` の `FindUser` など）。
 - **N105 `gen/server/http.go` は、今の hozoc では確かめられない**。今の `go-http` は、型で形を変える前の出力を出す。新しい `http.go` は、文書から手で書き、確かめたのは、コンパイルできることと、`app/handlertest` が通ること（204 と、項目の名前を含む）まで。`gen/server` のほかのファイルは、今の hozoc の出力と比べてある（「まだないもの」の末尾）。
@@ -1018,14 +1018,14 @@ N1〜N96 のうち、解決は 16: N3（仕様の直し）、N11（直した P30
 - **N107 `lines` のない注文が、400 になった**。前の `http.go` は、本文の項目がなくても誤りにしなかったので、`{}` の `POST /orders` は、空の注文を作って 200 を返していた（サブテスト `names` が、それを確かめていた）。`lines` は省略可能でも既定値持ちでもなかったが、「なければ誤り」は、ヘッダとクエリにしか掛かっていなかった。`@http.required` を付けたので、400 `body lines: missing`（「下書きから変えたこと」の 16）。キーがあって空の配列（`{"lines":[]}`）は、今も、空の注文を作る: 「一行は要る」は、`@valid` の制約で言うことで、この仕様は言っていない。
 - **N108 既定値を入れる者が、型から、ハンドラに移った**。`page` の 1 を入れるのは、`req.query("page", &in.Page, httpDefault(1))` で、`server.GetOrdersInput{}` を自分で作る者（op を直に呼ぶテスト、別の入口）には、入らない（`Page` は 0）。`app/server_test.go` の `TestMissingItems` は、ハンドラを通した入力で 1 を確かめる。葉 `pageOf` に 0 が渡ったときの振る舞いは、仕様が言っていない。
 - **N109 `httpDefault` の値は、`any` で渡る**。`httpDefault(1)` の 1 は Go の `int` で、補助が、実行時に、読む先の型（`int64`。scalar なら、その名前付きの型）に `reflect` で変える。フィールドの型への変換を行に書かないのは、型で形を変えないため（N100 と同じ事情）。型に合わないリテラル（`int` のフィールドに `"x"`）は、コンパイルエラーにならず、防ぐのは GOHTTP-18。
-- **N110（解決: 基底 `go` の R3 の実装）基底のファイルの一部は、手で直した後、道具で確かめていなかった**。`gen/server/inner/types.go` と `gen/server/types.go` から `NewGetOrdersInput` を外したのは、手。この直しのときは、リポジトリが言語の実装の途中でビルドできず、`hozoc build` を掛けていなかった。→ `New<Model>` を出さない基底 `go`（`plugins/go/spec/go.hozo` の `Requirement.Types` の「model」）で、この仕様のまま `hozoc build` を掛けると、二つのファイルを含む基底の十九のファイルは、どれも、期待する出力とバイト単位で同じ。手の直しに、食い違いはなかった。
+- **N110（解決: 基底 `go` の R3 の実装）基底のファイルの一部は、手で直した後、道具で確かめていなかった**。`gen/server/inner/types.go` と `gen/server/types.go` から `NewGetOrdersInput` を外したのは、手。この直しのときは、リポジトリが言語の実装の途中でビルドできず、`hozoc build` を掛けていなかった。→ `New<Model>` を出さない基底 `go`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「model」）で、この仕様のまま `hozoc build` を掛けると、二つのファイルを含む基底の十九のファイルは、どれも、期待する出力とバイト単位で同じ。手の直しに、食い違いはなかった。
 - **N111 この仕様には、`@db.nullable` の列がない**。表の model のフィールドは、どれも省略可能でない。`gen/store/db.go` に現れるのは、補助が `dbNullable` を受け取れる形（`dbOption`、しまい方の補助の `opts`、`dbCol` の `Value` と `Scan`）だけで、`dbNullable` を渡す行も、`NOT NULL` のない列も、期待する出力にない（`go-sqlite` の単体テストが、小さな入力で確かめることになる。`docs/testing.md`「プラグインの統合テスト」）。先の決まらない `@db.ref`（GOSQL-20）も、この仕様では起きない。
 - **N112 `default` の値を、制約で確かめる者がいない**。`@http.default(1)` の 1 が、フィールドの制約（`@valid.*`）に合うかは、生成するときには確かめられない（前は、`go-valid` が、既定値を GOVALID-2 で確かめていた）。`validate = true` のこの単位では、入れた値も、実行時に `httpValidate` を通る。`page` に制約はないので、この仕様では起きない。その後、生成するときに確かめると決めた（`plugins/http/docs/plugin-http.md`「補う値と制約」。GOHTTP-19）。
-- **N113 `@cli.required` と `@cli.default` の、期待する出力は、ここにない**。この仕様に CLI はない。`go-cli` の形（`line.required(&in.<F>)`、`line.orDefault(&in.<F>, <リテラル>)`）を固定するのは、`go-cli` の単体テストのゴールデンと、hozoc 自身の生成物（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.CommandFunctions`）で、hozoc 自身の `cli.hozo` も、この二つを使わない。
+- **N113 `@cli.required` と `@cli.default` の、期待する出力は、ここにない**。この仕様に CLI はない。`go-cli` の形（`line.required(&in.<F>)`、`line.orDefault(&in.<F>, <リテラル>)`）を固定するのは、`go-cli` の単体テストのゴールデンと、hozoc 自身の生成物（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ3`）で、hozoc 自身の `cli.hozo` も、この二つを使わない。
 
 #### 例外、効果、`read` を同じ書き方に（決定 MAIN_ADR41〜MAIN_ADR43、LANG_ADR23、DB_ADR8、GOSQL_ADR6、GOSQL_ADR7、REPO_ADR15、MAIN_ADR318。MAIN_ADR42、MAIN_ADR43、LANG_ADR23、DB_ADR8、GOSQL_ADR6、GOSQL_ADR7、REPO_ADR15 は、次の節の決定が置き換えた）
 
-- **N114 期待する出力は、コメントの四行しか変わらなかった**。`read` に名前を付けても、基底の出力は変わらない: op が読む状態（`Signature.reads`。`Reads: store.users`）も、op の置き場も、状態の単位のメソッドのコメント（`// FindUser は問い合わせ: store.users を読む（reads）葉の op store.findUser。`）も、`read` の名前を持たない。`read` の名前が出るのは、`go-sqlite` の四つのメソッドのコメントだけ。基底のコメントに `read` の名前を書くかどうかは、決めていない（`plugins/go/spec/go.hozo` の `Requirement.Comments` の未決）。
+- **N114 期待する出力は、コメントの四行しか変わらなかった**。`read` に名前を付けても、基底の出力は変わらない: op が読む状態（`Signature.reads`。`Reads: store.users`）も、op の置き場も、状態の単位のメソッドのコメント（`// FindUser は問い合わせ: store.users を読む（reads）葉の op store.findUser。`）も、`read` の名前を持たない。`read` の名前が出るのは、`go-sqlite` の四つのメソッドのコメントだけ。基底のコメントに `read` の名前を書くかどうかは、決めていない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の未決）。
 - **N115 表を、二度書く**。`@db.find(users, "email") read userByEmail on users;` は、表 `users` を、デコレータの引数と、`on` の後ろの両方に書く。効果（`@db.insert(users) effect createUser on users.post;`）と同じ形で、食い違いは GOSQL-21。出力を決めるのがデコレータの引数だけ、という原則の帰結。
 - **N116 読む op の説明と、`read` の説明が、ほとんど同じ文になる**。`read userByEmail`（「email が同じユーザー」）と `op findUser`（「email からユーザーを引く」）。`read` を一つだけ行い、引いたものをそのまま返す op では、二つの宣言が同じことを言う。書く側の `effect createUser` と `op addUser` も同じ。`read` を二つ以上並べる op が書けるようになれば、分かれる（`plugins/go-sqlite/docs/plugin-go-sqlite.md`「未決: 複数の `read` と、戻り値の型」）。
 - **N117 この段階の期待する出力は、道具で確かめていない**。書いたときの hozoc は、この仕様を読めない（節の `,` と、`read` の宣言）。確かめたのは、このモジュールの `go vet` と `go test` が通ることまで（変えたのは、コメントだけ）。

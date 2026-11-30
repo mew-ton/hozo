@@ -1,4 +1,4 @@
-// GO_REQ23（plugins/go/docs/plugin-go.md「診断」）: リテラルの型を、Go の形のない位置に使う宣言ごとに、一つ: optional の中（Maybe）、array の中（Many）、
+// plugins/go/spec/go.hozo の Requirement.GO_REQ23: リテラルの型を、Go の形のない位置に使う宣言ごとに、一つ: optional の中（Maybe）、array の中（Many）、
 // union のアームの array の中（Loose）、インデックスの model の値（Table）、例外の引数（Bad）、op の引数（retry）、op の戻り値（fixed）。
 // Go の形のある使い方には、出ない: リテラルの型を使わない宣言（Plain、plain）、model のフィールドの型そのもの（Report）、
 // union のアームの型そのもの（Severity）、分類のケースの as（Level、Done、Flag）。位置は、その宣言。

@@ -28,7 +28,7 @@
   | このトランスパイラが出せないもの | GOSQL_REQ19（継ぎ目の実装を置くファイルがない）、GOSQL_REQ20（投げるコードを出せない例外） |
 
 - **warning は一つ**: GOSQL_REQ22（表の状態が一つもない）。hozoc が表示するコードは `PLUGIN`: 応答の warning は、コードを運ばない（`plugins/language/spec/plugin.hozo` の model `Warning`）。`db` のデコレータを付けていない `read` と効果には、warning を出さない（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ4`（状態ごとの型））。
-- 基底のオプション `module` がないことは、基底が報告する（GO-8。`plugins/go/docs/plugin-go.md`「診断」）。このトランスパイラは、型のパッケージの import パスを求められないので、ファイルも診断も返さない。
+- 基底のオプション `module` がないことは、基底が報告する（GO_REQ22。`plugins/go/docs/plugin-go.md`「診断」）。このトランスパイラは、型のパッケージの import パスを求められないので、ファイルも診断も返さない。
 - `@db.table` は、どの保存先かを言わない。同じ `@db.table` の状態を別の保存先にするのは、別のトランスパイラを並べた別の単位（か、人が書く実装）。`@db.key` / `@db.unique` / `@db.ref` の意味（重なれば失敗する、など）は、このトランスパイラの出力にしかなく、ほかの実装が同じ振る舞いをすることは、仕様からは言えない。`@db.transaction` の約束（`plugins/db/spec/db.hozo` の `Storage.Atomic`）は、語彙を出すトランスパイラが満たすもので、人が書く実装が同じ振る舞いをすることは、仕様からは言えない。
 
 この節の細部は、決定 GO_ADR34、DB_ADR17、HTTP_ADR11 が決めた。
@@ -42,7 +42,7 @@
 | GOSQL-1、GOSQL-2 | なくなった。語彙のプラグイン `db` の診断に移した（下の表） |
 | GOSQL-3 | `GOSQL_REQ13` |
 | GOSQL-4 | `GOSQL_REQ14` |
-| GOSQL-5 | なくなった。「状態の単位のメソッドの名前が、`db.go` の型のフィールド `db` と当たる（op `db`）」という規則で、起きない: メソッドの名前は先頭を大文字にしたもの（`Db`。`plugins/go/spec/go.hozo` の `Requirement.Names`）で、フィールド `db` とは別の名前 |
+| GOSQL-5 | なくなった。「状態の単位のメソッドの名前が、`db.go` の型のフィールド `db` と当たる（op `db`）」という規則で、起きない: メソッドの名前は先頭を大文字にしたもの（`Db`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3`）で、フィールド `db` とは別の名前 |
 | GOSQL-6 | `GOSQL_REQ15` |
 | GOSQL-7〜GOSQL-13 | なくなった。語彙のプラグイン `db` の診断に移した（下の表） |
 | GOSQL-14 | なくなった。「op が、`db` の op のデコレータ（`@db.reads`、`@db.effects`）の言う以外のものを読み書きする」という規則で、op の中身を言うデコレータを、なくした（op は、`read` と効果を呼ぶ配線。決定 DB_ADR9〜DB_ADR12） |

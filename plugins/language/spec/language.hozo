@@ -2,7 +2,7 @@
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。デコレータは、持たない。持つのは、約束だけ。
 //   - language.contracts: 言語の基底のトランスパイラ（その言語の型を出すもの。Go は go）が、どの言語でも、振る舞いで満たす約束。
 //     基底のプロジェクトが、要求ごとの、テストの入れ物の口を作って、満たす。仕様を書くだけの人は、使わない。
-//     Go で満たしているのは、基底 go（plugins/go/hozo.toml。出すものは plugins/go/spec/go.hozo の Requirement.JSONTables）。
+//     Go で満たしているのは、基底 go（plugins/go/hozo.toml。出すものは plugins/go/spec/go.hozo の Requirement.GO_REQ5）。
 // 基底の仕様（Go は plugins/go/spec/go.hozo）は、ここの約束の上に、その言語での形（どんなコードを出すか）を重ねる。
 // 語彙の約束（<語彙>.contracts）が、語彙を実装するトランスパイラへの約束であるのと、同じ形: こちらは、基底への約束。
 

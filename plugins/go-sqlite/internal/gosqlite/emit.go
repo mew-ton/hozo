@@ -13,7 +13,7 @@ import (
 )
 
 // エラーコード: 断る要求のケースの名前（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ13〜GOSQL_REQ21 と、それを指す例外）。
-// 前の ID（GOSQL-3 の形）との対応は、plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」。
+// 前の ID（GOSQL_REQ13 の形）との対応は、plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」。
 // warning の要求 Requirement.GOSQL_REQ22（表の状態が一つもない）は、コードを返さない: 応答の warning は、コードを運ばない
 // （plugins/language/spec/plugin.hozo の model Warning）。
 const (
@@ -95,7 +95,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
-			// 基底のオプション module がない。報告するのは基底（GO-8。plugins/go/docs/plugin-go.md「診断」）で、ここは何も出さない
+			// 基底のオプション module がない。報告するのは基底（GO_REQ22。plugins/go/docs/plugin-go.md「診断」）で、ここは何も出さない
 			return &plugin.TranspilerResult{}, nil
 		}
 		return nil, fmt.Errorf("emit: 名前空間 %s の出力先 %q の import パスを求められない: %w", view.Viewer, view.Config.Dir, err)

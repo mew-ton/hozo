@@ -78,7 +78,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `valid`（言語に依らない決まり: 制約の意味、使い方の検査） | 語彙のプラグイン `valid`（制約の意味は `plugins/valid/spec/valid.hozo`、使い方の検査は `plugins/valid/docs/plugin-valid.md`） |
 | `valid` の標準の制約（確かめる関数） | `go-valid`（`plugins/go-valid/spec/go-valid.hozo`） |
 | `cli`（go-cli の語彙） | `plugins/go-cli/`（`plugins/go-cli/docs/plugin-go-cli.md`） |
-| `fs` | 語彙を実装するプラグインはない。`@fs.files` は読むトランスパイラがなく、印のまま（`plugins/go/spec/go.hozo` の `Requirement.Decorators`）。解釈するトランスパイラがないので、単位の対象に書けば、CFG-26 の warning が出る（hozoc 自身の仕様で、二か所。「解釈されなくてよいデコレータ」） |
+| `fs` | 語彙を実装するプラグインはない。`@fs.files` は読むトランスパイラがなく、印のまま（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`）。解釈するトランスパイラがないので、単位の対象に書けば、CFG-26 の warning が出る（hozoc 自身の仕様で、二か所。「解釈されなくてよいデコレータ」） |
 | `http`（言語に依らない決まり: 経路、通信の上の形、使い方の検査） | 語彙のプラグイン `http`（`plugins/http/docs/plugin-http.md`） |
 | `http`（サーバー） | `go-http`（`plugins/go-http/spec/go-http.hozo`） |
 | `db` | `go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`） |

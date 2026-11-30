@@ -17,7 +17,7 @@
 
 | 診断 | 止まった所 | 中身 |
 |---|---|---|
-| GO-3 | `shipping` と `carrier`、`inventory` と `ordering`、`carrier` と `carriergw` | 出力どうしの import が、循環している（互いの型を使う） |
+| GO_REQ17 | `shipping` と `carrier`、`inventory` と `ordering`、`carrier` と `carriergw` | 出力どうしの import が、循環している（互いの型を使う） |
 | GOHTTP-5 | `shopApi.products`、`shopApi.product` | 経路の op の結果の型が、union（`catalog.Fulfilment`）を中に持つ |
 | GOVALID_REQ8 | `catalog.Product` のフィールド `fulfilment` | union のアームに、制約を持つ型がある |
 | GOVALID-1 | `ordering.Checkout` のフィールド `lines` | `@valid.length` が、配列そのものに付いている |
@@ -29,7 +29,7 @@
 数えたのは、IR から。写しを、設定ごと読み、入口ごとに、Go の SDK の `TestKitOf` と `ThrowSources`（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）を呼ぶ、一時の道具で数えた（リポジトリには、残していない）。
 
 - **この記録の後に、出どころの計算は、変わった**（`main/docs/check.md`「入口ごとの、求めるケース」: 本体が求める。呼ぶ先の境界の例外と、読む者のないデコレータの例外が、名前のある出どころになり、相手の入口が、流れの端になり、受ける道のケースが、足された）。下の数字は、変わる前のもので、数え直していない。
-- **ケースの数**は、`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「必要なケース」の決まりを、道具に写して数えた: 正常、入口の層が断る結果（入力が、本文のフィールドか、`@http.required` のフィールドを持つ op）、例外の出どころごと。
+- **ケースの数**は、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4` の「必要なケース」の決まりを、道具に写して数えた: 正常、入口の層が断る結果（入力が、本文のフィールドか、`@http.required` のフィールドを持つ op）、例外の出どころごと。
 - **道具の確かめ**: 同じ道具を `shop-server` に掛けると、38 のケース（人か AI が書く 18、Hozo が作る 20）になり、期待する出力の対応表（`gen/server/servertest/hozo-tests.go-http.json`）と合う。
 - **写しに足した単位**は、どれも、基底 `go`: `type`、`http`、`webhook`、外の仕組みの四つ、`domain/` の十一、入口の三つ（`shopApi`、`staffApi`、`hooks`）。画面（`storefront`、`backoffice`）には、単位を置いていない。
 
@@ -229,7 +229,7 @@
 
 - **届く**: 入口（25）の本体から、op の呼び出しを辿って、行き着く。辿るのは、配線の本体の中の、op の呼び出しと、op に付いた、本体のあるデコレータの、本体の中の呼び出し。`read fn` と `effect fn` は、op でないので、辿る相手にしない。
 - **数えた道**: IR（`Program`）を、一時の道具で、JSON に書き出し（リポジトリには、残していない）、呼び出しを辿った。出どころと例外の組（61）と、葉から行き着く `export` の op は、「結果: 例外の広がり」を数えたときの結果を、そのまま使い、行き着く先の op を、三つに分けた。
-- **入口から届く op に、例外が増えたとき**: その例外の出どころには、入口からも届くので、途中で受けられない限り、入口の、出どころごとのケース（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「必要なケース」）が、一つ増える。
+- **入口から届く op に、例外が増えたとき**: その例外の出どころには、入口からも届くので、途中で受けられない限り、入口の、出どころごとのケース（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4` の「必要なケース」）が、一つ増える。
 - **仮の決め**（決定 IDE_ADR107）: 届くかは、呼び出しを辿って行き着くかだけで決めた。その道が、実際に通るか（アームの決め手）は、見ていない。
 
 ### `export` の op の、三つの分け
@@ -255,7 +255,7 @@
 | `payment.prepayExpiring` | `@clock.tick(every: 10m)` | 5 | 2（`payment.ahead`、`payment.limitCaptureOf`） | ない |
 
 - **どちらの頭も、時刻で起きる入口**（`@clock.tick`）。このデコレータを読んで、インテグレーションテストの口を出すトランスパイラは、ない。
-- **流れの中の葉（5）には、単体テストの口が出る**（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`。葉の単体テストは、流れに依らない）。
+- **流れの中の葉（5）には、単体テストの口が出る**（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。葉の単体テストは、流れに依らない）。
 - **この流れの葉に、例外を一つ足すと**、途中で受けられない限り、頭の、計算した例外が、空から、一つになる。それに気づくテストのケースは、葉の単体テストの一つだけ。
 
 ### 例外の広がりの、分け直し
@@ -296,7 +296,7 @@
 | 確かめ | 結果 |
 |---|---|
 | `hozoc build --no-emit` | 0 errors, 0 warnings |
-| `hozoc build` | 最後まで、通る。四つの診断（GO-3、GOHTTP-5、GOVALID_REQ8、GOVALID-1）は、出ない |
+| `hozoc build` | 最後まで、通る。四つの診断（GO_REQ17、GOHTTP-5、GOVALID_REQ8、GOVALID-1）は、出ない |
 | 出力の `go build` と `go vet` | 通る（Go のファイルは 265） |
 
 - **テストの対応表から、数え直した数**は、IR から数えた数（「結果: インテグレーションテスト」の「全体」）と、合う: `go-http` のテストは 186、そのうち、口にメソッドが出る（人か AI が書く）ものは 79。基底 `go` の対応表のテスト（葉の op と、分類の判定の、単体テスト）は 101。
@@ -324,7 +324,7 @@
 
 ## 分かったこと
 
-- **`order-app` は、今の基底とプラグインでは、出せない。** 止めたのは、名前空間どうしの型の循環（GO-3）、union の通信の上の形（GOHTTP-5）、union の値の制約（GOVALID_REQ8）、配列そのものの制約（GOVALID-1）。
+- **`order-app` は、今の基底とプラグインでは、出せない。** 止めたのは、名前空間どうしの型の循環（GO_REQ17）、union の通信の上の形（GOHTTP-5）、union の値の制約（GOVALID_REQ8）、配列そのものの制約（GOVALID-1）。
 - **外の仕組みの名前空間が、型を持つと、単位が要り、その op は、葉になる。** `shop-server` の `mailer` は、型を `type` に置いているので、単位がなく、外の仕組みの op として、にせものになる。`order-app` の `psp` や `carriergw` は、自分の型を持つ。
 - **出どころごとに分けると、ケースは、例外の数の、およそ 1.5 倍になる**（96 が 142）。増える分は、ほぼ、`staffApi` の認証（四つの出どころが、13 の入口に）。
 - **Hozo が作るケースは、全体の半分を超える**（186 のうち 107）。人か AI が書く例外のケースは 35 で、そのうち 11 は、出どころが見つからない例外。

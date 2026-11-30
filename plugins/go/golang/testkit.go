@@ -7,7 +7,7 @@ import (
 )
 
 // このファイルは、テストのにせものと、テストの中の組み立て（plugins/go/spec/go.hozo の Requirement.GO_REQ13）の形。基底は、ここから fakes.go を
-// 作り、その組み立てを使う相乗り（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort）は、同じ値から、名前と並びを求める。
+// 作り、その組み立てを使う相乗り（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）は、同じ値から、名前と並びを求める。
 
 // KitKind は、New の引数の種類（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「New」の表）。
 type KitKind int

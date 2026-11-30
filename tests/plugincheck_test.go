@@ -46,7 +46,7 @@ func pluginCheckProject(t *testing.T, plugin, pkg, name string) string {
 	return root
 }
 
-// TestPluginDiagnosticsAtCheck は、トランスパイラの診断（省略可能な配列を返す経路の GOHTTP-16。plugins/go-http/docs/plugin-go-http.md「対象」）が、
+// TestPluginDiagnosticsAtCheck は、トランスパイラの診断（省略可能な配列を返す経路の GOHTTP_REQ13。plugins/go-http/docs/plugin-go-http.md「対象」）が、
 // hozoc build --no-emit で、位置と一緒に出て、0 でない終了コードで終わること。hozoc build も、同じ診断で止まり、何も書き出さない。
 // この入力は、http の語彙の検査（語彙のプラグイン http）を通る: 語彙のプラグインの後に、go-http が、頼まれている。
 func TestPluginDiagnosticsAtCheck(t *testing.T) {
@@ -64,13 +64,13 @@ func TestPluginDiagnosticsAtCheck(t *testing.T) {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, out)
 	}
 	// プラグインの統合テストが待つ診断（コード、位置の宣言、文面）が、すべて、位置（ファイル、行、列）と一緒に出る
-	located := regexp.MustCompile(`(?m)^app\.hozo:\d+:\d+: error\[GOHTTP-16\]: `)
+	located := regexp.MustCompile(`(?m)^app\.hozo:\d+:\d+: error\[GOHTTP_REQ13\]: `)
 	if got := len(located.FindAllString(out, -1)); got != len(lines) {
-		t.Errorf("位置の付いた GOHTTP-16 が %d 件（期待は %d 件）\n%s", got, len(lines), out)
+		t.Errorf("位置の付いた GOHTTP_REQ13 が %d 件（期待は %d 件）\n%s", got, len(lines), out)
 	}
 	for _, l := range lines {
 		f := strings.SplitN(l, "\t", 3)
-		if len(f) != 3 || !strings.Contains(out, "error[GOHTTP-16]: "+f[2]) {
+		if len(f) != 3 || !strings.Contains(out, "error[GOHTTP_REQ13]: "+f[2]) {
 			t.Errorf("診断が出ない: %s", l)
 		}
 	}
@@ -81,7 +81,7 @@ func TestPluginDiagnosticsAtCheck(t *testing.T) {
 	// emit も、同じ診断で止まり、何も書き出さない
 	stdout.Reset()
 	stderr.Reset()
-	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[GOHTTP-16]") {
+	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[GOHTTP_REQ13]") {
 		t.Errorf("hozoc build の終了コード = %d\n%s", code, stderr.String())
 	}
 	if _, err := os.Stat(filepath.Join(root, "gen")); err == nil {

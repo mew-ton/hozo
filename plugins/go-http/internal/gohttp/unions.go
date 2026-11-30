@@ -7,7 +7,7 @@ import (
 )
 
 // このファイルは、通信に出る型の中に、union、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar が、あるかを求める:
-// あれば、補助の JSON の読み書きを、基底の型の値の読み書き（パッケージ runtime。plugins/go/spec/go.hozo の Requirement.JSONTables）に替える。
+// あれば、補助の JSON の読み書きを、基底の型の値の読み書き（パッケージ runtime。plugins/go/spec/go.hozo の Requirement.GO_REQ5）に替える。
 // どの union が、通信に出せるか（HTTP-5）を求めるのは、plugins/http/httpvocab。
 
 // wireScalar は、通信に出る、元が日時の核の型（datetime、date、time）の scalar 一つと、その元の核の型。
@@ -101,7 +101,7 @@ func (g *generator) timeCore(s *ir.Scalar) (ir.CoreName, bool) {
 }
 
 // withUnions は、補助 h の中の、encoding/json の読み書きを、基底の型の値の読み書き（パッケージ runtime の UnmarshalJSON、MarshalJSON。
-// plugins/go/spec/go.hozo の Requirement.JSONTables）に替えたもの: union、リテラルの型のフィールド、元が日時の scalar を、読み書きできる。
+// plugins/go/spec/go.hozo の Requirement.GO_REQ5）に替えたもの: union、リテラルの型のフィールド、元が日時の scalar を、読み書きできる。
 func withUnions(h helper) helper {
 	text := h.text
 	for _, r := range [][2]string{

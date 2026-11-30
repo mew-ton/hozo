@@ -88,7 +88,7 @@
 | 6 | （入れない。同 LANG_ADR66: 基底と相乗りの約束は、今までどおり、ライブラリ） | — |
 | 7 | 解釈するデコレータの名指し（マニフェストの `interprets`）と、warning（CFG-26）。標準の語彙の `@hint`。版の合わせ方（このとき、版を 1.0 と名乗ったが、LANG_ADR77 で、0.24 に戻した） | MAIN_ADR141、LANG_ADR63、MAIN_ADR143、DESIGN_ADR18、LANG_ADR77 |
 
-- **入った段**は、1、2、3、4、5、7（すべて。段 6 は、入れない）。段 7 の持ち主は、`main/docs/config.md`「解釈するトランスパイラ」と、`plugins/language/docs/plugin-protocol.md`「マニフェスト」「版の合わせ方」。段 5 の持ち主は、`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」（語彙のプラグインの種類。マニフェストの `[read]` と `requires_vocabulary`。版 0.23）と、`plugins/http/docs/plugin-http.md`（`http` の語彙の、言語に依らない決まり。診断 HTTP-*。`go-http` から移した ID の対応は `plugins/go-http/docs/plugin-go-http.md`「診断」の「欠番」）、`plugins/valid/docs/plugin-valid.md`（`valid` の語彙の、言語に依らない決まり。診断 VALID-*。`go-valid` から移した ID の対応は `plugins/go-valid/docs/plugin-go-valid.md`「診断」の「欠番」）、`plugins/db/docs/plugin-db.md`（`db` の語彙の、言語にも保存先にも依らない決まり。診断 DB-*。`go-sqlite` から移した ID の対応は `plugins/go-sqlite/docs/plugin-go-sqlite.md`「診断」の「欠番」。しまい方の検査は、`go-sqlite` に残した）。段 4 の持ち主は、`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」（`wasm`）、「起動」（プラグインに渡すものと、渡さないもの。途中で止めること。機械の言葉に直したものを、覚えること）、「信頼の前提」。段 2 の、本体の計算の持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。段 3 の、やり取りの形の持ち主は、`plugins/language/docs/plugin-protocol.md`「起動」「emit」と、`plugins/language/docs/ir.md`「まとめた形」（プラグインごとに、一度の起動。検査のための頼みごとを、なくしたこと。版 0.22）、`main/docs/config.md`「プロジェクト全体のオプション」と `plugins/go/spec/go.hozo` の `Requirement.Layout` の「パッケージと import パス」（プラグインは、ファイルも、環境変数も、読まない。Go のモジュールの名前は、設定に）、`main/spec/cli.hozo` の `build`（`hozoc build` と `hozoc build --no-emit`）。
+- **入った段**は、1、2、3、4、5、7（すべて。段 6 は、入れない）。段 7 の持ち主は、`main/docs/config.md`「解釈するトランスパイラ」と、`plugins/language/docs/plugin-protocol.md`「マニフェスト」「版の合わせ方」。段 5 の持ち主は、`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」（語彙のプラグインの種類。マニフェストの `[read]` と `requires_vocabulary`。版 0.23）と、`plugins/http/docs/plugin-http.md`（`http` の語彙の、言語に依らない決まり。診断 HTTP-*。`go-http` から移した ID の対応は `plugins/go-http/docs/plugin-go-http.md`「診断」の「欠番」）、`plugins/valid/docs/plugin-valid.md`（`valid` の語彙の、言語に依らない決まり。診断 VALID-*。`go-valid` から移した ID の対応は `plugins/go-valid/docs/plugin-go-valid.md`「診断」の「欠番」）、`plugins/db/docs/plugin-db.md`（`db` の語彙の、言語にも保存先にも依らない決まり。診断 DB-*。`go-sqlite` から移した ID の対応は `plugins/go-sqlite/docs/plugin-go-sqlite.md`「診断」の「欠番」。しまい方の検査は、`go-sqlite` に残した）。段 4 の持ち主は、`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」（`wasm`）、「起動」（プラグインに渡すものと、渡さないもの。途中で止めること。機械の言葉に直したものを、覚えること）、「信頼の前提」。段 2 の、本体の計算の持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。段 3 の、やり取りの形の持ち主は、`plugins/language/docs/plugin-protocol.md`「起動」「emit」と、`plugins/language/docs/ir.md`「まとめた形」（プラグインごとに、一度の起動。検査のための頼みごとを、なくしたこと。版 0.22）、`main/docs/config.md`「プロジェクト全体のオプション」と `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「パッケージと import パス」（プラグインは、ファイルも、環境変数も、読まない。Go のモジュールの名前は、設定に）、`main/spec/cli.hozo` の `build`（`hozoc build` と `hozoc build --no-emit`）。
 
 段 7 は、済んだ。1.0 を名乗るのは、最初に、外へ出す版（「版」。同 LANG_ADR77）。
 
@@ -123,10 +123,10 @@ IR の構造の持ち主は、仕様 `plugins/language/spec/ir.hozo`、意味（
 - **op 以外でも、型に書いていないことは、当てない。** 列のしまい方は、フィールドの型からは選ばない（`string` を、文字列の列にも JSON の列にもしまえる。`@db.text` を書く）。引数の型と等しい型のフィールドを探して列に結ぶこともしない（列は、引数の名前）。当たらなかったときに黙って何も出さない（か warning にする）形も取らない: 書いた人は、どの規則に当たったか（当たらなかったか）を、出力を見るまで知れない。食い違いは、トランスパイラの error。
 - **デコレータを付けていない宣言には、何も生成しない。** warning も出さない: 付けないのは、中身を人が書くと、仕様を書いた人が選んだこと。デコレータのない `read` と効果は、口（メソッド）だけが出て、足りない実装は、コンパイルエラーで分かる。
 - **例外、効果、`read` に付けたデコレータは、それを投げる、行う、読む op の実装に働く。** 例外の `@http.status(401)` は、その例外を投げる op のハンドラの応答を決める。効果の `@db.insert` と、`read` の `@db.find` は、その効果と `read` の中身になり、それを呼ぶ配線の op が、その中身を通る（決定 LANG_ADR23 の（a））。
-- 言語が形から決めている約束（状態の形ごとの組み込みの分類と、形で決まる問い合わせと命令。`main/docs/check.md`「状態の形」）を出力にするのは、デコレータが言うことではない。型そのものを出す基底（`plugins/go/spec/go.hozo` の `Requirement.Types`）も同じ。
+- 言語が形から決めている約束（状態の形ごとの組み込みの分類と、形で決まる問い合わせと命令。`main/docs/check.md`「状態の形」）を出力にするのは、デコレータが言うことではない。型そのものを出す基底（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）も同じ。
 - 相乗りが、基底の出したものを名指しする（op のメソッドを呼ぶ、型の名前を書く）のは、型で出力を決めることではない。名前と形は、基底の規則の写し（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）から求める。
 
-当てはめたプラグイン: op を包む側は `go-http`（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output`）、`go-cli`（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.CommandFunctions`）、`go-sqlite` の `@db.transaction`（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）と、継ぎ目の中身を出す相乗り。宣言から作る側は `go-sqlite` の表と `read` と効果（同「表」「read の中身」「効果の中身」）、`go-valid`（`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ1`: `Validate` を持つ型を、型の構造から決める）、基底 `go`（`plugins/go/spec/go.hozo`）。
+当てはめたプラグイン: op を包む側は `go-http`（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2`）、`go-cli`（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ3`）、`go-sqlite` の `@db.transaction`（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ8`）と、継ぎ目の中身を出す相乗り。宣言から作る側は `go-sqlite` の表と `read` と効果（同「表」「read の中身」「効果の中身」）、`go-valid`（`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ1`: `Validate` を持つ型を、型の構造から決める）、基底 `go`（`plugins/go/spec/go.hozo`）。
 
 ### op の中身に立ち入らない
 
@@ -136,7 +136,7 @@ IR の構造の持ち主は、仕様 `plugins/language/spec/ir.hozo`、意味（
 
 そこから、基底は、op の中身に何が要るかを判定しない。出力する言語の作法で関数に付くもの（Go なら `context.Context` と `error`）は、仕様ではない。基底は、それが「この op には要る、この op には要らない」を、仕様から当てず、**仕様の宣言を写した関数のすべてに、同じ形で与える**。中身を書き直した結果、中断を見るようになった、失敗を返すようになった、というだけで、関数の形と、それを呼ぶコードが変わらないようにするため。
 
-- 当てはめた基底: `go`（`plugins/go/spec/go.hozo` の `Requirement.OpShape`: どの関数も、最初の引数に `ctx context.Context` を取り、最後の戻り値に `error` を返す）。
+- 当てはめた基底: `go`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`: どの関数も、最初の引数に `ctx context.Context` を取り、最後の戻り値に `error` を返す）。
 - op が純粋かどうか（`main/docs/check.md`「純粋」）は、言語が仕様から割り出す事実として残る。基底が、それで関数の形を分けないだけ。
 
 ### 出力に、Hozo の概念の名前を出さない
@@ -175,5 +175,6 @@ exception UncheckableArm;
 - **要求をなくすとき**は、ケースを消さずに、`@prd.retired` を付ける（番号は、使い回さない）。
 - デコレータ `error` と、重さ `error.Severity` の宣言の持ち主は `plugins/language/spec/error.hozo`、`prd.ref` と `prd.retired` は `plugins/design/spec/prd.hozo`。
 - **テスト**: プラグインの統合テストが、自分の仕様を読み（`main/hozotest` の `Spec` と `ErrorCodes`）、返すエラーコードが、仕様の例外のコードと、ちょうど同じであることを確かめる。断る要求も、要求なので、要求ごとのテストの口（go-design が作る）を持つ: 口を埋めなければ、コンパイルできない。
-- **まだ、この形になっていないもの**: go-valid のほかのプラグインと、本体の規則は、診断の一覧（`main/spec/diagnostics/`）に、前の形の ID（`GOSQL-3`、`RES-1`）で残っている（`docs/open.md`「語彙とプラグイン」）。要求のケースの名前も、go-valid のほかは、中身を言う名前（`Requirement.Output`）のまま。
+- **まだ、この形になっていないもの**: 語彙のプラグイン（http、db、valid）と、本体の規則は、診断の一覧（`main/spec/diagnostics/`）に、前の形の ID（`HTTP-3`、`RES-1`）で残っている（`docs/open.md`「語彙とプラグイン」）。移したのは、トランスパイラの六つ: go、go-valid、go-sqlite、go-http、go-cli、go-design。
+- **warning は、コードを運ばない**: プラグインが返す応答の warning は、位置と文言だけ（`plugins/language/spec/plugin.hozo` の `Warning`）で、表示は `warning[PLUGIN]`。重さが warning の例外を書いても、要求のコードは、表示に出ない（`docs/open.md`「語彙とプラグイン」）。
 

@@ -611,13 +611,13 @@ func incompleteHTTPCasesDoNotCompile(t *testing.T) {
 	}
 }
 
-// httpCaseDir は GOHTTP_REQ15 の条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO-4 を返すので、重ねて返さない。
-// 置き場が要るので、module がないときも、返さない（基底が GO-8 を返す）。
+// httpCaseDir は GOHTTP_REQ15 の条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO_REQ18 を返すので、重ねて返さない。
+// 置き場が要るので、module がないときも、返さない（基底が GO_REQ22 を返す）。
 func httpCaseDir(t *testing.T) {
 	views := loadViews(t, "gohttp21")
 	_, diags, _ := emitViews(t, newRoot(t), views)
 	if len(diags) != 1 || diags[0].Code != codeHTTPTestDir || ir.Val(diags[0].At) != "n.first" {
-		t.Errorf("診断 = %+v, want n.first の GOHTTP_REQ15 が一つ（m は、基底が GO-4 を返す）", diags)
+		t.Errorf("診断 = %+v, want n.first の GOHTTP_REQ15 が一つ（m は、基底が GO_REQ18 を返す）", diags)
 	}
 	if _, diags, _ = emitViews(t, "", noModule(views)); len(diags) != 0 {
 		t.Errorf("module がないとき: 診断 = %+v, want なし", diags)

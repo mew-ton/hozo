@@ -30,7 +30,7 @@ func (requirements) GOVALID_REQ1(t *testing.T) {
 }
 
 func (requirements) GOVALID_REQ2(t *testing.T) {
-	golden(t, "Output")
+	golden(t, "GOVALID_REQ2")
 	t.Run("placement", placement)
 	t.Run("none", none)
 	behave(t, "constraints", "TestEntryAlias")
@@ -43,7 +43,7 @@ func (requirements) GOVALID_REQ4(t *testing.T) {
 	behave(t, "constraints", "TestOptional", "TestArray", "TestRecord")
 }
 
-func (requirements) GOVALID_REQ5(t *testing.T) { golden(t, "Conditions") }
+func (requirements) GOVALID_REQ5(t *testing.T) { golden(t, "GOVALID_REQ5") }
 
 func (requirements) GOVALID_REQ6(t *testing.T) { behave(t, "constraints", "TestModel") }
 
@@ -97,7 +97,7 @@ func TestEveryBehaviorIsRequired(t *testing.T) {
 // TestEveryFixtureIsRequired は、入力（goldenFixtures）の req と also が、どれも、要求のケースであること: ケースでない名前の入力は、
 // どの要求からも走らない。
 func TestEveryFixtureIsRequired(t *testing.T) {
-	cases := map[string]bool{"HasValidate": true, "Output": true, "Scalars": true, "Models": true, "Conditions": true, "Violations": true}
+	cases := map[string]bool{"GOVALID_REQ1": true, "GOVALID_REQ2": true, "GOVALID_REQ3": true, "GOVALID_REQ4": true, "GOVALID_REQ5": true, "GOVALID_REQ6": true}
 	for _, fx := range goldenFixtures {
 		for _, req := range append([]string{fx.req}, fx.also...) {
 			if !cases[req] {

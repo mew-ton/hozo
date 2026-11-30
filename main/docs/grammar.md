@@ -521,7 +521,7 @@ CoreType    = "string" | "boolean" | "int" | "float" | "datetime" | "date" | "ti
   | `time` | 一日の中の時刻（時刻帯を持たない） |
   | `duration` | 時間の長さ。リテラル `5m`、`30s` の型（「字句」の `Duration`） |
 
-  その言語の型、通信の上の形、保存の形に写すのは、基底とプラグイン（Go は `plugins/go/spec/go.hozo` の `Requirement.Types`、`plugins/go-http/spec/go-http.hozo`、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`）。
+  その言語の型、通信の上の形、保存の形に写すのは、基底とプラグイン（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`、`plugins/go-http/spec/go-http.hozo`、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3`）。
 - **`unknown`** は、形を、仕様が知らない値の型（決定 MAIN_ADR190）。意味、渡し方、書けない位置は `main/docs/types.md`「型の種類」の「unknown」。
 - `Time` と `Duration` は、核の型の名前ではなくなった。ふつうの名前として読み、宣言がなければ、RES-1 が、今の語を示す（`main/docs/resolve.md`「手続き」の 1.7）。
 - **リテラルの型**（`LiteralType`）は、値が、そのリテラル一つだけの型（`severity: "error";`、`fn retry(times: 3): void;`）。書けるのは、文字列、整数、小数、真偽のリテラル（「リテラル」）で、`Type` を書けるどの位置にも書ける。`Duration` のリテラルは、型にならない（SYNTAX。理由は「決めたこと」）。意味と、渡し方は `main/docs/types.md`「リテラルの型」「互換」。値の集まり（`"error"` か `"warning"`）は、リテラルの型をアームに持つ `union` で書く（「union」）。

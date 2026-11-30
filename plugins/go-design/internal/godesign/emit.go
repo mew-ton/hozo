@@ -26,7 +26,7 @@ const (
 	codeTestDir    = "GODESIGN_REQ12" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
 )
 
-// FileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。
+// FileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」）。
 const FileName = "design.go"
 
 // 読む語彙（標準の business、usecase、prd。plugins/go-design/hozo-plugin.toml）。actor の語彙は読まない（印）。
@@ -68,7 +68,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	// GODESIGN_REQ10
 	classes := g.requirementClasses(req)
 
-	// 置き場。基底のオプション module がなければ、基底が GO-8 を返すので、ここでは何も返さない（診断と warning は、そのときも返す）
+	// 置き場。基底のオプション module がなければ、基底が GO_REQ22 を返すので、ここでは何も返さない（診断と warning は、そのときも返す）
 	layout, err := golang.LayoutOf(view)
 	if err != nil && !errors.Is(err, golang.ErrNoModule) {
 		return nil, fmt.Errorf("名前空間 %s の出力先 %q の import パスを求められない: %w", view.Viewer, view.Config.Dir, err)
@@ -459,8 +459,8 @@ func short(fqn string) string {
 }
 
 // checkTestDir は GODESIGN_REQ12: テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間 N.<テストのパッケージの名前> の
-// 出力先と重なる。基底が、同じことを GO-4 で返す出力（基底も、テストのパッケージを作る）では、返さない。位置は、最初のフローの op。
-// フローがなければ、最初の要求の分類。置き場が要るので、module がない（layout が nil）ときは、見ない（基底が GO-8 を返し、何も
+// 出力先と重なる。基底が、同じことを GO_REQ18 で返す出力（基底も、テストのパッケージを作る）では、返さない。位置は、最初のフローの op。
+// フローがなければ、最初の要求の分類。置き場が要るので、module がない（layout が nil）ときは、見ない（基底が GO_REQ22 を返し、何も
 // 書き出されない）。
 func (g *generator) checkTestDir(flows []flow, classes []class) {
 	if g.layout == nil || len(golang.PublicTestNames(g.view)) > 0 {

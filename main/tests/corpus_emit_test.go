@@ -161,7 +161,7 @@ func requireGo(t *testing.T) {
 
 // copyCorpusAsModule はコーパス name を一時ディレクトリに写し、そこを Go のモジュールのルートにする: go.mod（goModFor。module は、
 // コーパスの hozo.toml の [options.go] の module と同じ github.com/mew-ton/hozo）を置く。こうすると、生成したコード（import パスは、
-// その module から決まる。plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」）を、go の道具で確かめられる。
+// その module から決まる。plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」）を、go の道具で確かめられる。
 // プラグインは、マニフェストの wasm（TestMain がビルドしたもの）を動かすので、作業ディレクトリにも、go.mod にも、依らない。
 // `testdata/`（ゴールデン）は写さない。戻り値は一時ディレクトリと、emit の前にあったファイル（readTree の形）。
 func copyCorpusAsModule(t *testing.T, name string) (string, map[string][]byte) {

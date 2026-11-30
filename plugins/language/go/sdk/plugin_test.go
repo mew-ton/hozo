@@ -314,14 +314,14 @@ func TestEmitErrorsAndWarnings(t *testing.T) {
 	h := &fake{emit: func(r *TranspileRequest) (*plugin.TranspilerResult, error) {
 		return &plugin.TranspilerResult{
 			Warnings: []plugin.Warning{{At: ir.Opt("hozoc.emit"), Message: "w"}},
-			Errors:   []plugin.Diagnostic{{Code: "CLI-1", At: ir.Opt("hozoc.check"), Message: "e"}},
+			Errors:   []plugin.Diagnostic{{Code: "GOCLI_REQ6", At: ir.Opt("hozoc.check"), Message: "e"}},
 		}, nil
 	}}
 	code, out, _ := run(t, h, emitJSON(outputJSON("hozoc", "go-cli")))
 	if code != 0 {
 		t.Fatalf("code = %d", code)
 	}
-	want := `{"outputs":[{"results":[{"files":[],"warnings":[{"at":"hozoc.emit","message":"w"}],"errors":[{"code":"CLI-1","at":"hozoc.check","message":"e"}]}]}]}` + "\n"
+	want := `{"outputs":[{"results":[{"files":[],"warnings":[{"at":"hozoc.emit","message":"w"}],"errors":[{"code":"GOCLI_REQ6","at":"hozoc.check","message":"e"}]}]}]}` + "\n"
 	if out != want {
 		t.Errorf("stdout = %s\nwant %s", out, want)
 	}
@@ -453,7 +453,7 @@ func TestCoverage(t *testing.T) {
 	}
 }
 
-// テストの対応表のファイル（plugins/language/docs/plugin-protocol.md「テストの対応表」、plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」の並びと字下げ）。
+// テストの対応表のファイル（plugins/language/docs/plugin-protocol.md「テストの対応表」、plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「テストの対応表」の並びと字下げ）。
 func TestTestMapFile(t *testing.T) {
 	f := TestMapFile("gen/server/servertest", "go-http", []plugin.RequiredTest{
 		{Name: "server.login/OK", File: "gen/server/servertest/http.go", Lines: plugin.LineRange{Start: 216, End: 222}},

@@ -494,25 +494,25 @@ func flowShapeMessages(t *testing.T) {
 	}
 }
 
-// testDirSkipped は GODESIGN_REQ12 の、確かめない条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO-4 を返すので、
-// 重ねて返さない。置き場が要るので、module がないときも、返さない（基底が GO-8 を返す）。
+// testDirSkipped は GODESIGN_REQ12 の、確かめない条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO_REQ18 を返すので、
+// 重ねて返さない。置き場が要るので、module がないときも、返さない（基底が GO_REQ22 を返す）。
 func testDirSkipped(t *testing.T) {
 	views := loadViews(t, "godesign7")
 	_, diags, _ := emitViews(t, newRoot(t), views)
 	if len(diags) != 2 || diags[0].Code != codeTestDir || ir.Val(diags[0].At) != "n.first" || ir.Val(diags[1].At) != "design.Req" {
-		t.Errorf("診断 = %+v, want n.first と design.Req の GODESIGN_REQ12（m は、基底が GO-4 を返す）", diags)
+		t.Errorf("診断 = %+v, want n.first と design.Req の GODESIGN_REQ12（m は、基底が GO_REQ18 を返す）", diags)
 	}
 	if _, diags, _ = emitViews(t, "", noModule(views)); len(diags) != 0 {
 		t.Errorf("module がないとき: 診断 = %+v, want なし", diags)
 	}
 }
 
-// TestNoModule: 基底のオプション module がないとき（基底が GO-8 を返す）、go-design は、ファイルを返さない。仕様だけで決まる診断と、
+// TestNoModule: 基底のオプション module がないとき（基底が GO_REQ22 を返す）、go-design は、ファイルを返さない。仕様だけで決まる診断と、
 // warning は、module がなくても返す。
 func TestNoModule(t *testing.T) {
 	files, diags, warnings := emitViews(t, "", noModule(loadViews(t, "flows")))
 	if len(files) != 0 || len(diags) != 0 || len(warnings) != 2 {
-		t.Errorf("files=%v 診断=%+v warnings=%+v, want ファイルも診断もなく、warning が二つ（GO-8 は基底が返す）", sortedPaths(files), diags, warnings)
+		t.Errorf("files=%v 診断=%+v warnings=%+v, want ファイルも診断もなく、warning が二つ（GO_REQ22 は基底が返す）", sortedPaths(files), diags, warnings)
 	}
 	_, diags, _ = emitViews(t, "", noModule(loadViews(t, "godesign1")))
 	if len(diags) == 0 || diags[0].Code != codeFlowExport {

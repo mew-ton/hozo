@@ -32,7 +32,7 @@
 warning は二つで、エラーコードを持たない（表示のコードは `PLUGIN`）ので、断る要求にしていない: フローも、要求もない（`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ1`（対象））。どこからも指されていない要求（同 `Requirement.GODESIGN_REQ5`（指している設計））。
 
 - error が一つでもあれば、ファイルも warning も返さない。
-- 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。置き場を求められないので、GODESIGN_REQ12 は確かめない。ほかの診断は、そのときも返す。warning も、返す。
+- 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。置き場を求められないので、GODESIGN_REQ12 は確かめない。ほかの診断は、そのときも返す。warning も、返す。
 - 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
 この節の細部は、決定 GOHTTP_ADR18 が決めた。

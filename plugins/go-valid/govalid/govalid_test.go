@@ -149,7 +149,7 @@ func TestHasValidateExtends(t *testing.T) {
 	}
 }
 
-// plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2 の GOVALID_REQ7 と、それを前提にする相乗り（GOHTTP-11、CLI-9）が共有する規則: 別の名前空間の型の
+// plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2 の GOVALID_REQ7 と、それを前提にする相乗り（GOHTTP_REQ12、GOCLI_REQ14）が共有する規則: 別の名前空間の型の
 // Validate を呼べるのは、その名前空間の型の置き場（main/docs/config.md「型の置き場」）の単位が go-valid を並べているときだけ。
 func TestUnlisted(t *testing.T) {
 	conf := func(index int, base string, transpilers ...string) ir.NamespaceConfig {

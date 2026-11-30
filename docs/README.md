@@ -81,18 +81,18 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 入っているプラグイン、使うプラグイン | `plugins/language/docs/plugin-protocol.md`「探索」 |
 | 単位 | `main/docs/config.md`「単位」 |
 | 基底、相乗り、単位の基底、単位の言語 | `main/docs/config.md`「基底と相乗り」 |
-| 継ぎ目、単位の継ぎ目（op の「中身」と「外側」） | `main/docs/config.md`「継ぎ目」。Go での形（`Seams`、中身の名前）は `plugins/go/spec/go.hozo` の `Requirement.Seams` |
+| 継ぎ目、単位の継ぎ目（op の「中身」と「外側」） | `main/docs/config.md`「継ぎ目」。Go での形（`Seams`、中身の名前）は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ10` |
 | 解釈する（トランスパイラが、デコレータを）、設定が解釈するデコレータ | `main/docs/config.md`「解釈するトランスパイラ」 |
 | 型の置き場、「名前空間が基底の出力を持つ」 | `main/docs/config.md`「型の置き場」 |
 | 単位の対象（単位が対象にする名前空間）、Dir(U, N) | `main/docs/config.md`「単位の対象」 |
 | 単位の対象の宣言、出力（単位と、その単位が出力する名前空間の組） | `main/docs/config.md`「in」 |
-| 出力の対象（基底が一つの出力に出す宣言） | `plugins/go/spec/go.hozo` の `Requirement.Targets` |
-| 定義のパッケージ、入口のパッケージ、内側のフォルダ | `plugins/go/spec/go.hozo` の `Requirement.Layout` の「内側のフォルダと入口」 |
-| op の置き場、形で決まる問い合わせ、問い合わせ、命令 | `plugins/go/spec/go.hozo` の `Requirement.Ports` の「op の置き場」、`Requirement.Ports` の「状態の単位」 |
-| テストのパッケージ、単体テストの口（人か AI が中身を書く関数の、結果ごとのケースを受け取る口）、効果の入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`、`Requirement.Ports` の「効果の入口の確かめ」。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」「ステートマシン図」 |
+| 出力の対象（基底が一つの出力に出す宣言） | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1` |
+| 定義のパッケージ、入口のパッケージ、内側のフォルダ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「内側のフォルダと入口」 |
+| op の置き場、形で決まる問い合わせ、問い合わせ、命令 | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「op の置き場」、`Requirement.Ports` の「状態の単位」 |
+| テストのパッケージ、単体テストの口（人か AI が中身を書く関数の、結果ごとのケースを受け取る口）、効果の入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`Requirement.GO_REQ7` の「効果の入口の確かめ」。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」「ステートマシン図」 |
 | 通信の形（HTTP の要求と応答の JSON） | `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire` |
-| インテグレーションテストの口（入口のデコレータを持つ op の、結果ごとのケースを受け取る口。HTTP の入口のもの） | `plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort`。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテスト」 |
-| E2E テストの口（フローの op の、ケースを受け取る口）、要求の、テストの入れ物の口、要求の分類、指している設計 | `plugins/go-design/spec/go-design.hozo` の `Requirement.FlowPort`、`Requirement.RequirementPort`、`Requirement.Designs`。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」の「E2E テスト」「要求のテスト」 |
+| インテグレーションテストの口（入口のデコレータを持つ op の、結果ごとのケースを受け取る口。HTTP の入口のもの） | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテスト」 |
+| E2E テストの口（フローの op の、ケースを受け取る口）、要求の、テストの入れ物の口、要求の分類、指している設計 | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4`、`Requirement.GODESIGN_REQ5`。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」の「E2E テスト」「要求のテスト」 |
 |書き出しの対象（一度の `hozoc build` が書き出す出力） | `main/spec/cli.hozo` の `write` |
 | 基底の状態、状態の分類、値の分類 | `main/docs/check.md`「状態の形」 |
 | op の分類、標準の分類、型で決まる分類、述語で決まる分類 | `main/docs/check.md`「分類」 |
@@ -110,14 +110,14 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 出力を推論しない（プラグインの原則: op のデコレータは包むだけで、出すコードは型に依らない。op 以外は、宣言の全体から作る） | `plugins/language/docs/requirements.md`「出力を推論しない」 |
 | op の中身に立ち入らない（基底の原則: op の中身に何が要るかを判定せず、言語の作法で関数に付くものを、どの関数にも同じ形で与える） | `plugins/language/docs/requirements.md`「op の中身に立ち入らない」 |
 | 表の状態、表の model | `plugins/db/docs/plugin-db.md`「対象」「表」（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
-| しまい方 | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Storing`（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
+| しまい方 | `plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3`（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
 | 項目の形、全体の形（要求のどこから読むか） | `plugins/http/docs/plugin-http.md`「対象」（語彙は `plugins/http/spec/http.hozo`） |
 | 形の語、状態の型 | `main/docs/types.md`「形の書き方」 |
 | 継承した model、元の model、継承している | `main/docs/types.md`「継承した model」 |
 | インデックスの model（本体にインデックス `[名前: K]: V;` を書いた model。キーが決まっていない構造） | `main/docs/types.md`「インデックスの model」 |
 | 絞り込み、型で決まる絞り込み、述語の要る絞り込み | `main/docs/types.md`「絞り込み」 |
 | 「値がない」「返らない」（式の型） | `main/docs/types.md`「型の種類」 |
-| 状態の単位（生成した Go の中の、状態ごとのインターフェース。設定の単位とは別） | `plugins/go/spec/go.hozo` の `Requirement.Ports` の「状態の単位」 |
+| 状態の単位（生成した Go の中の、状態ごとのインターフェース。設定の単位とは別） | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「状態の単位」 |
 | 語彙の名前空間 | `main/docs/vocab.md`「語彙の名前空間」 |
 | `main/spec/cli.hozo`（hozoc 自身の仕様）と `plugins/go-cli/cli.hozo`（go-cli の語彙） | `main/docs/cli.md`「cli.hozo」 |
 | hozoc の担い手（`Actor`）と、hozoc の要求（`Requirement`） | `main/spec/cli.hozo` の、その名前の分類 |

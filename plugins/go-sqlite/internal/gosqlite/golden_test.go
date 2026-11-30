@@ -346,7 +346,7 @@ func TestUncheckedSpec(t *testing.T) {
 	}
 }
 
-// TestNoModule は、基底のオプション module がないとき: 報告するのは基底（GO-8。plugins/go/docs/plugin-go.md「診断」）で、go-sqlite は、
+// TestNoModule は、基底のオプション module がないとき: 報告するのは基底（GO_REQ22。plugins/go/docs/plugin-go.md「診断」）で、go-sqlite は、
 // ファイルも診断も返さない（型のパッケージの import パスを求められないので、何も出せない）。
 func TestNoModule(t *testing.T) {
 	res := emitViews(t, "", noModule(ours(t, loadViews(t, "reads"))))

@@ -129,9 +129,9 @@ type Requirements interface {
 	// | `go-valid` | `validate.go` | 型 | `valid` | `plugins/go-valid/spec/go-valid.hozo` |
 	// | `go-sqlite` | `db.go` | 入口 | `db` | `plugins/go-sqlite/spec/go-sqlite.hozo` |
 	// | `go-http` | `http.go` | 入口 | `http` | plugins/go-http/spec/go-http.hozo |
-	// | `go-http` | `http.go` | テスト | `http` | plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort |
+	// | `go-http` | `http.go` | テスト | `http` | plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4 |
 	// | `go-cli` | `cli/cli.go`（パッケージ `cli`） | 自分のパッケージ | — | `plugins/go-cli/docs/plugin-go-cli.md` |
-	// | `go-design` | `design.go` | テスト | `design` | `plugins/go-design/spec/go-design.hozo` の `Requirement.Output` |
+	// | `go-design` | `design.go` | テスト | `design` | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ2` |
 	//
 	// - テストのコードを置く相乗り（表の、置くパッケージが「テスト」の行）は、同じディレクトリに、自分の、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` も置く（`hozo-tests.go-http.json`、`hozo-tests.go-design.json`。Requirement.GO_REQ12（単体テストの口）の「テストの対応表」）。
 	// - 相乗りは、置き場と名前を `plugins/go/golang`（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）で求める。この仕様の規則を自分で書き写さない（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
@@ -204,9 +204,9 @@ type Requirements interface {
 	// - フィールドは `Model.fields` の順。フィールドの説明は、フィールドの前の行のコメント。
 	// - **継承した model**（`Model.extends`）は、元の model とは別の、普通の構造体。フィールドは展開済みの `fields`（なくしたフィールドは、もうない）。元の model から写す関数は出さない。コメントに継承の一行を足す（Requirement.GO_REQ14（コメント））。
 	// - union のアームの合成 model には、union のマーカーメソッドを足す（「union」）。
-	// - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.GO_REQ8（配線の本体）の「値」。JSON などの、外の形に、その値を読み書きするのは、その形を持つ相乗り（`go-http` は plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の「union の読み書き」）。
+	// - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.GO_REQ8（配線の本体）の「値」。JSON などの、外の形に、その値を読み書きするのは、その形を持つ相乗り（`go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助」の「union の読み書き」）。
 	// - **インデックスの model**（`Model.index`。`main/docs/types.md`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。値のないマップ（`nil`）は、空の構造と同じに扱う。
-	// - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 MAIN_ADR317）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（plugins/go-http/spec/go-http.hozo の Requirement.Output の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.Arguments`）。
+	// - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 MAIN_ADR317）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
 	//
 	// この節の細部は、決定 GO_ADR57 が決めた。
 	//
@@ -352,7 +352,7 @@ type Requirements interface {
 	//
 	// - **基底は、どの関数に `ctx` と `error` が要るかを判定しない**（原則の持ち主は `plugins/language/docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」）、分類の述語と判定関数（Requirement.GO_REQ8（配線の本体）の「分類」）、継ぎ目のメソッドとその `body`（Requirement.GO_REQ10（継ぎ目）の「Seams」）。
 	// - 仕様の宣言を写したものでない関数は、Go がその形を決めているので、この形にしない: `New`（Requirement.GO_REQ7（実装を受け取る口）の「New」）、補助 `ptr`（Requirement.GO_REQ8（配線の本体）の「値」）、union のマーカーメソッド（Requirement.GO_REQ4（型）の「union」）、例外の `Error()` と `HozoException()`（Requirement.GO_REQ4（型）の「exception」）、JSON の表を登録する `init`（Requirement.GO_REQ5（JSON の表））、テストのパッケージの関数とインターフェース（`testing` が形を決める。Requirement.GO_REQ12（単体テストの口））。
-	// - `ctx` は、中断と期限を伝えるための、標準の `context.Context`（Go の作法）。自前のコンテキスト型は作らず、基底は、値を載せて引数の代わりにすることには使わない。生成したコードは、受け取った `ctx` を、呼ぶ先にそのまま渡す（継ぎ目の実装が、`body` に渡す `ctx` に、呼び出しの間だけのものを載せることはある: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）。
+	// - `ctx` は、中断と期限を伝えるための、標準の `context.Context`（Go の作法）。自前のコンテキスト型は作らず、基底は、値を載せて引数の代わりにすることには使わない。生成したコードは、受け取った `ctx` を、呼ぶ先にそのまま渡す（継ぎ目の実装が、`body` に渡す `ctx` に、呼び出しの間だけのものを載せることはある: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8）。
 	// - 純粋さ（`main/docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない: 関数の形にも、コメントにも使わない。
 	// - `throws` を持たない op の実装も、`error` を返せる。仕様の例外でない `error`（中断、入出力の失敗）は、配線がそのまま呼び出し元へ返す（Requirement.GO_REQ8（配線の本体）の「呼び出し」の「失敗の扱い」）。
 	// - **`never` を返す op** は、値を返さず `error` だけを返す（`Unauthorized(ctx context.Context) error`）。中身は基底が出す（Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」）。
@@ -471,7 +471,7 @@ type Requirements interface {
 	// - **絞り込んだ引数を持つ効果**は、入口で、引数のケースを確かめる（「効果の入口の確かめ」）。単位のインターフェースの形は、変わらない。
 	// - **述語で決まる状態の分類** C も、同じ形の単位 `<C>State` を持つ。メソッドは、ケースごとの述語（宣言順。どのケースも持つ: Requirement.GO_REQ8（配線の本体）の「分類」。`<ケース名>(ctx context.Context) (bool, error)`）、命令（その分類の遷移を宛先にする効果。宣言順）。型で決まる状態の分類は、単位を持たない。
 	// - 二つの基底の状態にまたがるものは、ない: `read` の宛先は基底の状態一つ（`main/docs/check.md`「read の宛先」）、効果の宛先は一つの状態の一つの変化（同「効果の宛先」）。二つの状態を一緒に変える処理は、二つの効果を呼ぶ配線で書く。
-	// - 単位のメソッドの実装は、その `read` か効果のデコレータを読む相乗りが出すか（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.StateTypes）、人が書く。デコレータのない `read` と効果、形で決まる命令のうち、相乗りが出さなかったものは、人が、相乗りの型を埋め込んで書き足す。
+	// - 単位のメソッドの実装は、その `read` か効果のデコレータを読む相乗りが出すか（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ4）、人が書く。デコレータのない `read` と効果、形で決まる命令のうち、相乗りが出さなかったものは、人が、相乗りの型を埋め込んで書き足す。
 	//
 	// この節の細部は、決定 GO_ADR36 が決めた。
 	//
@@ -1428,7 +1428,7 @@ type Requirements interface {
 	// - **結果**は、正常（`OK`）と、デコレータの宣言の `throws` の例外ごと（書かれた順。同じ例外は、一度だけ）。名前の決まりは、葉の op の結果と同じ（「葉の op」: 例外の宣言の名前。当たれば、名前空間のセグメントを前に付ける）。`throws` に、デコレータの引数の名前で書いた例外（`throws error`）は、結果にしない（`docs/open.md`「Hozo の側の改善する点」）。`catches` の節も、結果にしない: 受ける例外ごとのテストは、口のメソッドなしに、`RunSeams` が作る（「受けるケース」）。`throws` を持たず、`catches` だけのデコレータの結果は、`OK` だけ。
 	// - **`<D>Case` のフィールドは、`Seams` 一つ**: その結果になる状態の、継ぎ目の実装を返す関数。型は、N の `Seams`（単位の継ぎ目の、すべてのメソッドを持つ）。
 	// - **`SeamCases`** は、対象のデコレータごとに、メソッド一つ（名前は `<D>`）。**`RunSeams`** の引数は、`t` と `c SeamCases` だけ。
-	// - **走らせる単位は、`Seams` のメソッドごと**（付けた op と、デコレータの組）。テストの名前は、`<op の FQN>@<デコレータの FQN>/<結果>`（インテグレーションテストの、出どころの書き方と、同じ。plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort）。対応表（「テストの対応表」）に、この名前で載る。
+	// - **走らせる単位は、`Seams` のメソッドごと**（付けた op と、デコレータの組）。テストの名前は、`<op の FQN>@<デコレータの FQN>/<結果>`（インテグレーションテストの、出どころの書き方と、同じ。plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）。対応表（「テストの対応表」）に、この名前で載る。
 	// - **継ぎ目に渡すもの**: `context.Background()`、op の引数ごとの零値（Requirement.GO_REQ8（配線の本体）の「値」）、にせものの中身。にせものの中身は、呼ばれた回数（`calls`）を数え、零値と `nil` を返す関数リテラルで、形は、`Seams` のメソッドの `body` の型。
 	// - **確かめること**は、結果と、その `throws` の節の関係で決まる。
 	//
@@ -1546,7 +1546,7 @@ type Requirements interface {
 	GO_REQ12(t *testing.T)
 	// GO_REQ13 は、要求 hozo.gobase.Requirement.GO_REQ13: テストのにせもの。
 	//
-	// 基底は、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR45、LANG_ADR46、LANG_ADR50、LANG_ADR51）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/store/storetest/fakes.go` と `gen/server/servertest/fakes.go`。
+	// 基底は、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR45、LANG_ADR46、LANG_ADR50、LANG_ADR51）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/store/storetest/fakes.go` と `gen/server/servertest/fakes.go`。
 	//
 	// ```go
 	// f := new(servertest.Fakes)                           // 零値のまま、使える
@@ -1675,7 +1675,7 @@ type Requirements interface {
 	//
 	// ### 求めるケースを、にせものに当てる
 	//
-	// 本体が求めたケース（`View.entries`。`main/docs/check.md`「入口ごとの、求めるケース」）の、差し替えに言うこと（`EntryStep`）を、`Fakes` の、にせものに言うことに直す（`golang.ThrowSources`、`golang.CaughtSources`。`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。出どころを求める計算は、ここでは、しない。使うのは、入口のデコレータのプラグイン（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「必要なケース」）。
+	// 本体が求めたケース（`View.entries`。`main/docs/check.md`「入口ごとの、求めるケース」）の、差し替えに言うこと（`EntryStep`）を、`Fakes` の、にせものに言うことに直す（`golang.ThrowSources`、`golang.CaughtSources`。`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。出どころを求める計算は、ここでは、しない。使うのは、入口のデコレータのプラグイン（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4 の「必要なケース」）。
 	//
 	// | `EntryStep` の `kind`（と `verb`） | 言う先（`Fakes` からの、フィールドの道） | 言うこと |
 	// |---|---|---|
@@ -1690,7 +1690,7 @@ type Requirements interface {
 	// - **`via`** の名前空間は、順に、その名前空間を通す出力の `Fakes`（フィールド `<M>`）へ進み、言う先の道の前に付く（`Store.Sessions.SessionByToken`）。
 	// - **Hozo が作れる**（`ThrowSource.Made`）のは、本体が、入れると言い（`EntrySource.why` が空）、`steps` のどれも、表で、言う先が見つかる出どころ。
 	// - **言う先が見つからないのは**: `op` の名前空間を、本物で通している（「別の名前空間」）。`decorator` の継ぎ目が、この単位にない（そのデコレータを読むプラグインが、単位にない: Requirement.GO_REQ10（継ぎ目））。`via` の先の出力が、`fakes.go` を持たない。作れない理由は、`ThrowSource.Why`（日本語の句）。
-	// - **口のメソッドの名前の、出どころの部分**（`ThrowSource.Ident`）の持ち主は、plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「必要なケース」。
+	// - **口のメソッドの名前の、出どころの部分**（`ThrowSource.Ident`）の持ち主は、plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4 の「必要なケース」。
 	// 指している設計: なし
 	GO_REQ13(t *testing.T)
 	// GO_REQ14 は、要求 hozo.gobase.Requirement.GO_REQ14: コメント。

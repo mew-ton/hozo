@@ -230,7 +230,7 @@ func isTestMap(p string) bool { return path.Base(p) == sdk.TestMapName(Transpile
 
 // scanTestRuns は、Go のソース src（置き場は file）の、いちばん内側の `t.Run(<名前>, func(t *testing.T) {` … `})` を、
 // 字下げだけを頼りに探す（go/parser を使う golang.TestMap とは、別の読み方）: 名前は、外の段から / でつなぎ、行は、
-// 開く行の次の行から、閉じる行の前の行まで（plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」）。
+// 開く行の次の行から、閉じる行の前の行まで（plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「テストの対応表」）。
 func scanTestRuns(t *testing.T, file, src string) []plugin.RequiredTest {
 	t.Helper()
 	type run struct {
@@ -279,7 +279,7 @@ func scanTestRuns(t *testing.T, file, src string) []plugin.RequiredTest {
 
 // checkTestMaps は、出力のテストの対応表を、出力の Go のテキストに当てて確かめる: テストのパッケージのファイル（http.go）が
 // あるディレクトリにだけ、一つあり、中身は、そのファイルの、いちばん内側の t.Run を、行の順に、テスト一つを一行で並べたもの
-// （plugins/go/spec/go.hozo の Requirement.UnitTestPort の「テストの対応表」）。
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「テストの対応表」）。
 func checkTestMaps(t *testing.T, files map[string]string) {
 	t.Helper()
 	want := map[string]string{} // 対応表のパス → 中身
@@ -473,7 +473,7 @@ func vet(t *testing.T, root string, views []*ir.View, files map[string]string) {
 	}
 }
 
-// noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO-8 を返す設定。
+// noModule は、views の写しで、どの出力の設定も、基底へのオプション module を持たないもの（基底が GO_REQ22 を返す設定。
 // plugins/go/docs/plugin-go.md「診断」）。
 func noModule(views []*ir.View) []*ir.View {
 	strip := func(c ir.NamespaceConfig) ir.NamespaceConfig {

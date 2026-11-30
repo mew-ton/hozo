@@ -24,7 +24,7 @@ import (
 //
 // 継承した model は、展開済みのフィールド（受け継いだデコレータを含む）で判定する。union と exception は持たない（例外の引数の型が
 // Validate を持つ型でも、例外の構造体には出さない）。
-// View が見る側のために合成した model（synthesizedFrom が op の FQN。Go の型にならない。plugins/go/spec/go.hozo の Requirement.Targets）も持たない。
+// View が見る側のために合成した model（synthesizedFrom が op の FQN。Go の型にならない。plugins/go/spec/go.hozo の Requirement.GO_REQ1）も持たない。
 // scalar でも model でもない宣言、Program にない FQN は false。
 func HasValidate(p *ir.Program, typeFQN string) bool {
 	if p == nil {
@@ -168,7 +168,7 @@ const Transpiler = "go-valid"
 // （CFG-22 が通したはずのもの）、0 と false。
 //
 // Validate は、型の定義のパッケージにしか書けないので、別の名前空間の型の Validate を呼ぶコードは、その型の置き場の単位が go-valid を
-// 並べているときにだけコンパイルできる。呼ぶ側（go-valid の GOVALID_REQ7、go-http の GOHTTP-11、go-cli の CLI-9）は、これが true なら
+// 並べているときにだけコンパイルできる。呼ぶ側（go-valid の GOVALID_REQ7、go-http の GOHTTP_REQ12、go-cli の GOCLI_REQ14）は、これが true なら
 // 診断にする。置き場は View だけから求まる（plugins/language/docs/ir.md「その名前空間から見た IR」: View.namespaces の要素のうち、index が
 // config.index と同じもの、なければ base が config.base と同じ最初のもの）。namespace が view.Viewer なら、View.config を見る。
 func Unlisted(view *ir.View, namespace string) (unit int, ok bool) {
