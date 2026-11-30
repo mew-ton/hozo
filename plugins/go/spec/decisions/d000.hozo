@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR68）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR70）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR68 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR70 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -624,5 +624,65 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GO_ADR68;
+
+    /**
+     * 仕様の外の値（`ambient 名前: 型;`。ほかの持ち主の決定 MAIN_ADR331）は、人が、その名前空間の型のパッケージ（`plugins/go/spec/go.hozo` の
+     * Requirement.GO_REQ2 の「型のパッケージ」）に置くファイル `ambient.go` に、Go の定数か変数として書く。生成したコードは、その名前を、直に使う。
+     *
+     * ```go
+     * // 人が書く: <型のパッケージ>/ambient.go
+     * package app
+     *
+     * const DefaultMessage = "見つからない"
+     * ```
+     *
+     * - 名前は、宣言の名前を、Go の公開する名前にしたもの（Requirement.GO_REQ3 の名前の決まり。`defaultMessage` は `DefaultMessage`）。
+     * - 型は、宣言の型の Go の型（Requirement.GO_REQ4）。`string`、`int`、`float`、`boolean` なら `const` で書け、ほかの型（model、並び、日時など）は
+     *   `var` で書く。
+     * - 基底は、`ambient.go` という名前のファイルを、どの置き場にも出さない。hozoc は、前回書いたと記録したファイルだけを消すので、人のファイルは
+     *   残る。
+     *
+     * @adr.context ambient は、プログラムが動く間、一つに決まった、グローバルな値（MAIN_ADR331）。人が書くものは、これまで、口（`Leaves`、状態の単位）を
+     *   満たして `New` に渡す形だけで、生成の置き場に、人のファイルを置く形は、なかった。
+     * @adr.consequence 書き忘れれば、生成したコードの、その名前の所で、`undefined` のコンパイルエラーになる。名前空間に、初めての関数を足して、
+     *   型のパッケージが `types/` に動いたときは、人が、`ambient.go` を移す（移さなければ、コンパイルエラーで分かる）。テストで、値を差し替える
+     *   ことは、できない（グローバルな値という意図どおり）。
+     * @adr.alternative 口 `Ambient` を出し、`New` で受け取る: グローバルな値を、持ち回すことになり、例外を作る関数（GO_ADR70）にも、渡す必要が出る
+     * @adr.alternative 人が、別のパッケージに書き、その import パスを、設定（`[options.go]`）で渡す: 設定が一つ増え、そのパッケージは、生成した
+     *   パッケージを import できない
+     * @adr.alternative 生成したパッケージの変数（`var DefaultMessage func() string`）にし、起動時に、人が入れる: 入れ忘れが、実行時まで分からない
+     */
+    @adr.proposed
+    GO_ADR69;
+
+    /**
+     * 形と本体を持つ例外（ほかの持ち主の決定 MAIN_ADR328）は、形の model の Go の型を元にした、定義した型（`type NotFound HttpError`）で、本体を
+     * 訳した、作る関数 `New<例外>` を持つ。
+     *
+     * ```go
+     * type NotFound HttpError
+     *
+     * // NewNotFound は、例外 shop.NotFound を作る。
+     * func NewNotFound(message *string) NotFound
+     * ```
+     *
+     * - 型と、作る関数は、例外の型と同じ置き場（型のパッケージ）。入口のパッケージは、型の別名と同じく、関数も、再公開する。
+     * - 作る関数の引数は、例外の引数（`Exception.params` の順。型は、op の引数と同じ決まり: Requirement.GO_REQ6）。戻り値は、例外の値だけ（`ctx` も
+     *   `error` も、ない: 本体は、呼び出しを持たない）。中身は、本体を、配線と同じ規則（Requirement.GO_REQ8）で訳したもの。
+     * - 配線の `throw NotFound(m)` は、`New<例外>` を呼んだ値を返す。葉の中身（人のコード）も、`New<例外>` で作る。
+     * - 形と本体を省いた例外（引数だけの例外）は、今までどおり、引数ごとにフィールドを持つ構造体で、作る関数を、出さない。
+     * - 受けた例外の値（`e.f`。MAIN_ADR332）は、`e` でありうる例外の型ごとの、型の switch で、途中の値に読む。
+     *
+     * @adr.context 例外は、引数ごとにフィールドを持つ構造体で、配線も人も、構造体のリテラル（`Busy{Wait: w}`）で作っていた。形と本体を持つ例外は、
+     *   形（model）が、作り方（引数）と別で、値は、本体が引数から作る。
+     * @adr.consequence 同じ形の例外は、Go でも、同じフィールドを持つ。形の JSON の形は、model と同じ（Requirement.GO_REQ5）。`type NotFound HttpError` は、
+     *   `HttpError` のメソッドを受け継がないので、例外のメソッド（`runtime.Exception` を満たすもの）は、例外の型に出す。人のコードが、構造体のリテラル
+     *   で作れば、本体を通らない値ができる: 防ぐ形（フィールドを隠す）は、取らない（形を、通信と受ける側が、そのまま読むため）。
+     * @adr.alternative 例外の構造体に、形の model を埋め込む（`type NotFound struct { HttpError }`）: JSON の形と、フィールドの読み方が、形の model と
+     *   変わる
+     * @adr.alternative 作る関数を、出さず、本体の訳を、`throw` の所に、毎回書く: 人のコードが、本体どおりに作る手段がない
+     */
+    @adr.proposed
+    GO_ADR70;
   }
 }
