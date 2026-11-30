@@ -135,5 +135,25 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GOSQL_ADR14;
+
+    /**
+     * `CreateTables` は、いつも、まず、受け取った `db` で `SELECT sqlite_version()` を実行し、失敗すれば、表を作らずに、`db` が SQLite で
+     * ないことを言うエラーを返す。表を引く、書くメソッドは、確かめない。ドライバの名前と版は、確かめない。
+     *
+     * @adr.context go-sqlite が生成するコードは、ドライバを import せず、SQL は SQLite のもの（`PRAGMA foreign_keys`、一意の違反を
+     *   `UNIQUE constraint failed` の文で見分ける）。使う側が、SQLite でないドライバの `*sql.DB` を渡すと、最初の文で、そのデータベースの
+     *   構文のエラーになるか、一意の違反を見分けられずに、別の失敗として返り、原因が分からなかった。ドライバが一つもないことは、使う側の
+     *   `sql.Open` が、もう、エラーにしている。生成物が要るドライバ（node の peerDependencies に当たるもの）は、トランスパイルのときには
+     *   見ない。
+     * @adr.consequence SQLite でない `db` は、アプリの起動時の `CreateTables` で、分かるエラーになる。`CreateTables` を呼ばずに、表を自分で
+     *   作るアプリでは、効かない。`CreateTables` の文が、一つ増える。
+     * @adr.alternative 確かめを足さず、使う側に求めることを文書に書くだけにする: SQLite でない `db` の失敗が、最初の文の、原因の分からない
+     *   エラーのまま
+     * @adr.alternative 表の状態の単位を作る `New<状態>Table` でも確かめる: `CreateTables` を呼ばないアプリでも効くが、確かめる所が、表の
+     *   数だけ増え、`New<状態>Table` が、エラーを返す形に変わる
+     * @adr.alternative ドライバの版の下限も確かめる: 生成物が、ドライバや SQLite の特定の版を要る理由が、今は、ない
+     */
+    @adr.proposed
+    GOSQL_ADR15;
   }
 }
