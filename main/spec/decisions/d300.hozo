@@ -364,7 +364,7 @@ namespace hozo.decisions {
      *   アームは二つない（UNION_REQ2）ので、入る先は一つに決まる）。
      * - アームの型が、リテラルの型でないアーム（`union Pet { D: Dog; }` の `Pet.D`）は、値がないので、書けない（RES_REQ9）。
      * - 名前の読み方: 頭の名前が、`val`、`for` の変数、引数、受けた例外、今の名前空間の状態と `ambient` の、どれでもなく、修飾した名前の全体から
-     *   最後の要素を除いたものが、union に解決するとき、そのアームの値と読む（`main/docs/resolve.md`「値の位置の名前」）。
+     *   最後の要素を除いたものが、union に解決するとき、そのアームの値と読む（`main/docs/resolve.md`「手続き」「位置ごとに受け付ける種類」）。
      *
      * @adr.context 列挙は、リテラルの型をアームに持つ union（`union Status { NotFound: 404; Gone: 410; }`）で書き、アームの名前は、生成するコードの
      *   名前（`StatusNotFound`）になる（MAIN_ADR169）。仕様の配線で、値を書くときは、リテラル（`404`）でしか書けなかった。

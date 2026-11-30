@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR18）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR19）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR18 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR19 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -207,5 +207,19 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR18;
+
+    /**
+     * 失敗の応答の `value` は、例外の形（ほかの持ち主の決定 MAIN_ADR328）の JSON。形と本体を省いた例外（引数だけの例外）の形は、引数を、同じ名前と型の
+     * フィールドにしたものなので、`value` は、引数の名前をキーにしたオブジェクトのまま。`@http.badRequest(n, m)` の `m` の中の `{<名前>}` は、
+     * 形の、そのフィールドの値に替える。
+     *
+     * @adr.context 失敗の応答の `value` は、例外の引数の名前をキーにしたオブジェクトと決めていた（`plugins/http/spec/http.hozo` の Wire.HTTP_REQ5）。
+     *   例外が、作り方（引数）と別に、形（model）を持てるようになり、引数と、運ぶ値が、一致しなくなった。
+     * @adr.consequence 同じ形の例外は、通信の上でも、同じ形の `value` を持つ。今ある、引数だけの例外の応答は、変わらない。
+     * @adr.alternative `value` を、引数の名前をキーにしたオブジェクトのままにする: 形を持つ例外では、受けた側が読む値（形）と、通信に載る値
+     *   （作り方の引数）が、違う
+     */
+    @adr.proposed
+    HTTP_ADR19;
   }
 }

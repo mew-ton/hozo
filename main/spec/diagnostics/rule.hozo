@@ -558,12 +558,12 @@ namespace hozo.diagnostics {
     WIRE_REQ1;
 
     /**
-     * 値を返す呼び出しは、`val` に受け、値を返さない（か、決して返らない）呼び出しは、`val` に受けない。
+     * 値を返さない（か、決して返らない）呼び出しは、`val` に受けず、`return` しない。
      *
-     * 次のどれかに当たる仕様は、断る。式の型は `main/docs/types.md`「式の型」。
+     * 次のどれかに当たる仕様は、断る。式の型は `main/docs/types.md`「式の型」。値を返す呼び出しと `match` を、`val` に受けずに、文として書くのは、
+     * 断らない（値を捨てる。決定 MAIN_ADR179、MAIN_ADR334）。
      *
      * - `val x = 式`、`x = 式`、`xs collect 式` で、式が「値がない」か「返らない」。
-     * - `式;` の行で、式に値がある。
      * - `return 式` で、式が「値がない」。
      *
      * 決めた所と、説明のある所: MAIN_ADR312: `main/docs/types.md`「式の型」
@@ -701,15 +701,34 @@ namespace hozo.diagnostics {
     WIRE_REQ15;
 
     /**
-     * `catch` が受けた例外の名前 `e` は、値の位置に書かず、`throw e` に引数を書かない（`main/docs/check.md`「例外を受ける」）。
+     * `catch` が受けた例外の名前 `e` は、値の位置に書かず、`throw e` に引数を書かない。例外の値（`e.f`）は、分類で分けたアームの中で、
+     * `e` でありうる例外のどれもが、形に、等しい型で持つフィールドだけを、読む（`main/docs/check.md`「例外を受ける」）。
      *
      * 次のどれかに当たる仕様は、断る。
      *
-     * - `e` を、値の位置に書いた: 呼び出しの引数、`val` に入れる式、`return` の式、`for` の並び、受けた例外のものでない `match` の対象。
+     * - `e` を、フィールドを続けずに、値の位置に書いた: 呼び出しの引数、`val` に入れる式、`return` の式、`for` の並び、受けた例外のものでない
+     *   `match` の対象。
+     * - `e.f` を、`by` のない `catch` のブロックか、残りのケース（`as else`）を受けるアームの中に書いた。
+     * - `e.f` の `f` を、形に持たない例外（形を持たない例外を含む）が、`e` でありうる例外にある。持つ例外どうしで、`f` の型が等しくない。
      * - `throw e` に、引数を書いた。
+     *
+     * 決めた所と、説明のある所: 決定 MAIN_ADR184、MAIN_ADR332。`main/docs/check.md`「例外を受ける」
      */
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ16;
+
+    /**
+     * 例外の本体は、引数から、形の値を作るだけ。
+     *
+     * 例外の本体（`main/docs/check.md`「例外の形と本体」）に、次のどれかを書いた仕様は、断る。
+     *
+     * - 呼び出し（op、`read`、効果、組み込みの効果）。
+     * - `throw`、`try`、`for`、`disjoint`、集める文。
+     *
+     * 決めた所と、説明のある所: 決定 MAIN_ADR328。`main/docs/check.md`「例外の形と本体」
+     */
+    @checkedBy(hozo.compiler.verify)
+    WIRE_REQ17;
 
     // main/docs/check.md「disjoint」が説明する規則
 
@@ -1095,6 +1114,26 @@ namespace hozo.diagnostics {
     @checkedBy(hozo.compiler.verify)
     RES_REQ8;
 
+    /**
+     * 値の位置に書いた、列挙のアームの値（`U.A`）は、アームの型が、リテラルの型のアーム。
+     *
+     * アームの型が、リテラルの型でないアーム（`union Pet { D: Dog; }` の `Pet.D`）を、値の位置に書いた仕様は、断る（値がない）。
+     *
+     * 決めた所と、説明のある所: 決定 MAIN_ADR330。`main/docs/types.md`「式の型」、`main/docs/resolve.md`「手続き」
+     */
+    @checkedBy(hozo.compiler.verify)
+    RES_REQ9;
+
+    /**
+     * `ambient` を読むのは、同じ名前空間だけ。
+     *
+     * 別の名前空間（かグローバル）の `ambient` を、配線か、例外の本体の値の位置に書いた仕様は、断る。
+     *
+     * 決めた所と、説明のある所: 決定 MAIN_ADR331。`main/docs/check.md`「ambient」
+     */
+    @checkedBy(hozo.compiler.verify)
+    RES_REQ10;
+
     // main/docs/types.md「診断」が説明する規則
 
     /**
@@ -1146,9 +1185,13 @@ namespace hozo.diagnostics {
     TYPE_REQ6;
 
     /**
-     * レコードリテラルは、当てはめる先が決まる。
+     * レコードリテラルは、当てはめる先が決まり、並びのリテラルは、型が決まる。
      *
-     * レコードリテラルの当てはめる先が決まらない仕様は、断る。
+     * 次のどれかに当たる仕様は、断る。
+     *
+     * - レコードリテラルの当てはめる先が決まらない（型を書かない `val x = { … }`）。
+     * - 並びのリテラルに、当てはめる先がなく、要素からも型が決まらない（空の並び、レコードリテラルと `none` だけの並び、要素の型がそろわない
+     *   並び。`main/docs/types.md`「並びのリテラル」）。
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ7;
@@ -1285,6 +1328,36 @@ namespace hozo.diagnostics {
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ20;
+
+    /**
+     * 例外の形（`exception X(…): T { … }` の `T`）は、model への参照。
+     *
+     * 形に、model への参照でない型（その場で書く model、union、核の型、リテラルの型、省略可能な型、並び、絞り込んだ型）を書いた仕様は、断る。
+     *
+     * 決めた所と、説明のある所: 決定 MAIN_ADR328。`main/docs/check.md`「例外の形と本体」
+     */
+    @checkedBy(hozo.compiler.verify)
+    TYPE_REQ21;
+
+    /**
+     * `a ?? b` の `a` は、省略可能な型 `T?` で、`b` は、`T` か `T?` の位置に渡せる。
+     *
+     * `a` の型が、省略可能な型でない仕様と、`b` が、`T` にも `T?` にも渡せない仕様は、断る（`main/docs/types.md`「??」）。
+     *
+     * 決めた所と、説明のある所: 決定 MAIN_ADR329
+     */
+    @checkedBy(hozo.compiler.verify)
+    TYPE_REQ22;
+
+    /**
+     * `ambient` の型は、値の型。
+     *
+     * `ambient` の型に `never` を書いた仕様は、断る（値がない）。
+     *
+     * 決めた所と、説明のある所: 決定 MAIN_ADR331。`main/docs/check.md`「ambient」
+     */
+    @checkedBy(hozo.compiler.verify)
+    TYPE_REQ23;
 
     /**
      * 整数リテラルは、64 ビット符号付きの範囲に収まり、`duration` のリテラルは、ナノ秒で同じ範囲に収まる。
@@ -1838,6 +1911,11 @@ namespace hozo.diagnostics {
   @error(Rule.WIRE_REQ16)
   exception CaughtExceptionMisused;
 
+  /** 位置は、その文か、呼び出し */
+  @prd.ref(Rule.WIRE_REQ17)
+  @error(Rule.WIRE_REQ17)
+  exception ExceptionBodyNotPure;
+
   // main/docs/check.md「disjoint」が説明する規則
 
   /** 位置は、その `disjoint`（`disjoint for` なら、その `for`）の文。`Related` に、例外を出しうる呼び出しと、効果を持つ呼び出しを示す */
@@ -2023,6 +2101,16 @@ namespace hozo.diagnostics {
   @error(Rule.RES_REQ8)
   exception VocabularyNamespaceExtended;
 
+  /** 位置は、その名前 */
+  @prd.ref(Rule.RES_REQ9)
+  @error(Rule.RES_REQ9)
+  exception UnionArmWithoutValue;
+
+  /** 位置は、その名前 */
+  @prd.ref(Rule.RES_REQ10)
+  @error(Rule.RES_REQ10)
+  exception AmbientOutsideNamespace;
+
   // main/docs/types.md「診断」が説明する規則
 
   /** 位置は、渡した値 */
@@ -2123,6 +2211,21 @@ namespace hozo.diagnostics {
   @prd.ref(Rule.TYPE_REQ20)
   @error(Rule.TYPE_REQ20)
   exception UnknownAtDiscriminatedPosition;
+
+  /** 位置は、形の型 */
+  @prd.ref(Rule.TYPE_REQ21)
+  @error(Rule.TYPE_REQ21)
+  exception ExceptionShapeNotModel;
+
+  /** 位置は、`a` の型が合わなければ `a`、`b` が渡せなければ `b` */
+  @prd.ref(Rule.TYPE_REQ22)
+  @error(Rule.TYPE_REQ22)
+  exception CoalesceMismatch;
+
+  /** 位置は、その型 */
+  @prd.ref(Rule.TYPE_REQ23)
+  @error(Rule.TYPE_REQ23)
+  exception AmbientWithoutValue;
 
   /** 位置は、そのリテラル */
   @prd.ref(Rule.LIT_REQ1)
