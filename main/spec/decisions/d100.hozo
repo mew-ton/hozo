@@ -696,7 +696,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `docs/requirements.md`「書き方の指針」、`docs/cli.md`「cli.hozo」
      */
-    @adr.accepted
+    @adr.superseded(Decision300.MAIN_ADR328)
     MAIN_ADR181;
 
     /**

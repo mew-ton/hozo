@@ -121,7 +121,7 @@ namespace language.ir {
 
   /** IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/docs/ir.md「原則」の「宣言の順序は出現順」に従う */
   model Program {
-    /** この文書の版（今は "0.31"） */
+    /** この文書の版（今は "0.32"） */
     version: string;
     /** 名前空間の列。グローバルは name "" として先頭 */
     namespaces: Namespace[];
@@ -818,7 +818,7 @@ namespace language.ir {
     catch: Catch;
     span: Span;
   }
-  /** catch のブロックの最後の文の `throw`（plugins/language/docs/ir.md「配線」の Statement kind "throw"） */
+  /** catch のブロックと、アームのブロックの、最後の文の `throw`（plugins/language/docs/ir.md「配線」の Statement kind "throw"） */
   model ThrowStmt { kind: "throw"; throw: ThrowBody; span: Span; }
 
   /** catch のブロック（plugins/language/docs/ir.md「配線」の Catch）。`catch (e by C) { アーム … }` は、`match (e by C) { アーム … }` の文一つにして、body に入れる */
@@ -998,15 +998,26 @@ namespace language.ir {
     span: Span;
   }
 
-  /** アームの本体。JSON では、印 kind（"call"、"atom"、"none"、"throw"）で見分ける */
+  /** アームの本体。JSON では、印 kind（"call"、"atom"、"none"、"throw"、"block"）で見分ける */
   union ArmBody {
     Call: CallExpr;
     Atom: AtomExpr;
     None: NoneBody;
     Throw: ThrowBody;
+    Block: BlockBody;
   }
   /** アームの本体の `none`（plugins/language/docs/ir.md「配線」の MatchArm の body kind "none"） */
   model NoneBody { kind: "none"; }
+  /** アームのブロック（plugins/language/docs/ir.md「配線」の MatchArm の body kind "block"。決定 LANG_ADR112） */
+  model BlockBody {
+    kind: "block";
+    /** ブロックの文。値を返す match のアームの、最後の `return 式;` は、ここに入れず、その式を value に入れる */
+    statements: Statement[];
+    /** 値を返す match のアームの、最後の `return 式;` の式。そのときだけ持つ */
+    value: Expr?;
+    /** ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch の never と同じ決め方） */
+    never: boolean;
+  }
   /** アームの中で絞り込まれた対象の型（plugins/language/docs/ir.md「配線」の Narrowing） */
   model Narrowing {
     /** 状態の分類での match（subject が classify）のとき、絞り込まれる状態の FQN。subject が value なら持たない（絞り込まれるのは subject の atom） */
