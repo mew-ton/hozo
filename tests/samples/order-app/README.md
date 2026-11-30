@@ -573,7 +573,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
   ```
 - **(c) R2 を下限、R3 を上限にする。** 配線は、約束（`@pact.promise` のような印）から辿れるところまで下ろし、その先は、葉にしてよい。
 
-勧め: **(c)**。(b) は、`docs/requirements.md`「出力を推論しない」の「人が書くコードを、できるだけ減らす」と当たる。(c) は、どこで止めるかに、理由を書かせる。
+勧め: **(c)**。(b) は、`plugins/language/docs/requirements.md`「出力を推論しない」の「人が書くコードを、できるだけ減らす」と当たる。(c) は、どこで止めるかに、理由を書かせる。
 
 ### Q3 分けて送ることを、作るものに入れるか
 

@@ -11,7 +11,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/syntax/token"
 )
 
-// Parse はファイルを構文解析し、構文木と診断を返す（docs/packages.md「main/internal/syntax/token、main/internal/syntax/ast、main/internal/syntax」）。
+// Parse はファイルを構文解析し、構文木と診断を返す（main/docs/packages.md「`main/internal/syntax/token`、`main/internal/syntax/ast`、`main/internal/syntax`」）。
 // 構文エラーの Code は "SYNTAX"。誤りがあっても読めた宣言は構文木に残す。
 // 誤りからの回復は、宣言の中なら次の ";" か "}" まで、ブロックの中なら次の ";" まで読み飛ばし、SYNTAX を一つ出して続ける。
 func Parse(fs *source.FileSet, f source.FileID) (*ast.File, []diag.Diagnostic) {
@@ -178,7 +178,7 @@ func (p *parser) recover(fn func()) (ok bool) {
 }
 
 // skip は次の ";"（読む）か、対応のない "}"（読まない）か、ファイルの終わりまで読み飛ばす
-// （docs/packages.md「main/internal/syntax/token、main/internal/syntax/ast、main/internal/syntax」の回復）。
+// （main/docs/packages.md「`main/internal/syntax/token`、`main/internal/syntax/ast`、`main/internal/syntax`」の回復）。
 // 読み飛ばす途中で開いた "{" は、閉じるまで ";" を区切りにしない。閉じたらそこで止まる
 // （本体を持つ宣言や match の終わり）。その直後の ";" は一緒に読む。
 // 誤りがレコードリテラルの中で起きたときは、先に読みかけのレコードリテラルを閉じるまで読む

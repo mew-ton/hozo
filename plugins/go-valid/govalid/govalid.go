@@ -2,7 +2,7 @@
 // （go-http、go-cli）が共有する: 呼ぶ側は、go-valid の出力を見ずに、ここの関数で、どの型が Validate を持つかを求める
 // （plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
-// 規則の持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate で、API の形は docs/packages.md「`plugins/go-valid/govalid`（外へ出す）」。
+// 規則の持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate で、API の形は plugins/go-valid/docs/packages.md「`plugins/go-valid/govalid`（外へ出す）」。
 package govalid
 
 import (

@@ -1,9 +1,9 @@
 // Package sema は名前の解決（main/docs/resolve.md）、型（main/docs/types.md）、IR への正規化（plugins/language/docs/ir.md「正規化」）を行う
-// （docs/packages.md「main/internal/sema」）。
+// （main/docs/packages.md「`main/internal/sema`」）。
 //
 // 入口は [Analyze]。構文木（main/internal/syntax の ast.File）の列から ir.Program を作り、解決した参照の列（[Ref]）と
 // 診断を返す。解決と型の誤りがあっても Program は作る: 作れなかった宣言は落とし、解決できなかった参照は IR から省く
-// （docs/packages.md「main/internal/sema」）。
+// （main/docs/packages.md「`main/internal/sema`」）。
 //
 // # 手順
 //

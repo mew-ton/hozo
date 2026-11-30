@@ -2,7 +2,7 @@
 
 // Package gobase は Go の基底のトランスパイラ go（main/docs/config.md「基底と相乗り」）が、出したコードについて、満たし続けること。
 //
-// 形の規則を写した公開の SDK は plugins/go/golang（docs/packages.md）、生成したコードが import するのは runtime。入力は plugins/language/docs/ir.md の
+// 形の規則を写した公開の SDK は plugins/go/golang（plugins/go/docs/packages.md）、生成したコードが import するのは runtime。入力は plugins/language/docs/ir.md の
 // View（出力ごとに一つ。見る側は出力する名前空間）、出力は View.config.dir の下のファイル（パスは、ルートからの相対）。
 //
 // 基底が出すのは、語彙を知らなくても、仕様と設定だけから一通りに決まるもの: 型、op の関数の形、実装を受け取る口（インターフェース。

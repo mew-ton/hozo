@@ -13,7 +13,7 @@ type Diagnostic struct {
     Severity Severity
     Code     string          // 規則の ID（"REL-4"、"RES-1"）か、規則の ID でないコード（"SYNTAX"、"PLUGIN"）
     Message  string          // 一文。何が、どこで、どう違うか。名前は FQN で
-    Span     *source.Span    // 位置（バイトのオフセット。docs/packages.md「main/internal/source」）。位置がなければ nil
+    Span     *source.Span    // 位置（バイトのオフセット。main/docs/packages.md「`main/internal/source`」）。位置がなければ nil
     File     string          // Span が nil のときのファイル（hozo.toml など）。空なら全体
     Related  []Related       // 関連する位置（重複の相手、例外の出どころの行など）
     Data     map[string]any  // 機械が読む補足。中身は main/spec/diagnostics.hozo の、Data の model。JSON に出し、コードアクション（main/docs/lsp.md「段階 4 の後」）が使う
@@ -36,7 +36,7 @@ type Related struct {
 
 ## 位置
 
-`Span` はバイトのオフセットで持ち、表示するときに `source.FileSet.Position`（`docs/packages.md`「main/internal/source」）で 1 始まりの行と、Unicode のコードポイントで数えた 1 始まりの列にする（`plugins/language/docs/ir.md` の `Pos` と同じ）。`End` は含まない。テキスト表示は `Start` だけを使う。
+`Span` はバイトのオフセットで持ち、表示するときに `source.FileSet.Position`（`main/docs/packages.md`「`main/internal/source`」）で 1 始まりの行と、Unicode のコードポイントで数えた 1 始まりの列にする（`plugins/language/docs/ir.md` の `Pos` と同じ）。`End` は含まない。テキスト表示は `Start` だけを使う。
 
 ## 表示
 

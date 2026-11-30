@@ -19,7 +19,7 @@ import (
 	"github.com/mew-ton/hozo/main/internal/vocab"
 )
 
-// Options は Serve の設定（docs/packages.md「main/internal/lsp」）。
+// Options は Serve の設定（main/docs/packages.md「`main/internal/lsp`」）。
 type Options struct {
 	// Root はクライアントが rootUri も workspaceFolders も送らなかったときのワークスペース。空なら作業ディレクトリ。
 	Root string

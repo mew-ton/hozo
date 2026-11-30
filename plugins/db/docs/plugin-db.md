@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `db`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/db/`）が持つ、`db` の語彙の、**言語にも、保存先の製品にも依らない決まり**: どの状態が表で、どのフィールドが列か（「対象」「表」「キーと参照」）、`read` と効果のデコレータが、宣言の何と合っていなければならないか（「read」「効果」「列と引数の型」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/db/dbvocab`（`docs/packages.md`「`plugins/db/dbvocab`（外へ出す）」）で、このプラグインと、`db` の語彙を SQLite と Go に出す `go-sqlite` が、同じものを使う。
+語彙のプラグイン `db`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/db/`）が持つ、`db` の語彙の、**言語にも、保存先の製品にも依らない決まり**: どの状態が表で、どのフィールドが列か（「対象」「表」「キーと参照」）、`read` と効果のデコレータが、宣言の何と合っていなければならないか（「read」「効果」「列と引数の型」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/db/dbvocab`（`plugins/db/docs/packages.md`「`plugins/db/dbvocab`（外へ出す）」）で、このプラグインと、`db` の語彙を SQLite と Go に出す `go-sqlite` が、同じものを使う。
 
 ほかのことの持ち主（決定 DB_D21）:
 
@@ -111,7 +111,7 @@
 
 この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/db.hozo` の分類 `hozo.diagnostics.Db` のケース。
 
-- **どの診断も、書いたものの整合の検査**: デコレータと宣言が食い違っていれば、error にする（`docs/requirements.md`「出力を推論しない」）。
+- **どの診断も、書いたものの整合の検査**: デコレータと宣言が食い違っていれば、error にする（`plugins/language/docs/requirements.md`「出力を推論しない」）。
 - **一つの食い違いを、重ねて報告しない**: 表にならなかった状態（DB-1 か DB-2 を返した）を `reads` の状態か宛先にする `read` と効果に、DB-3 は出さない。DB-8、DB-12、DB-13 を返した宣言と、宛先が分類の遷移の効果（DB-7）は、ほかの検査をしない（デコレータが何を言っているのかが、決まらない）。DB-18 を返した効果も、同じ。条件の列がフィールドになかった（DB-4）`@db.find` に、DB-9 は出さない（一行に決まるかどうかを、言えない）。一つの `read` が同じ列を三度名指ししていても、DB-14 は、列ごとに一つ。
 - **メッセージの型は、言語の綴り**（`main/docs/grammar.md`「型」。絞り込んだ型は `T on C.K`）。
 - **DB-* は、`go-sqlite` の診断（GOSQL-*）のうち、言語にも保存先にも依らないものを、移したもの。** 番号の対応は `plugins/go-sqlite/docs/plugin-go-sqlite.md`「診断」の「欠番」。

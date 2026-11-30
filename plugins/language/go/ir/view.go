@@ -14,7 +14,7 @@ func (v *View) Entry(fqn string) *Entry {
 	return nil
 }
 
-// Signature は op の FQN から viewer から見た関数の型を引く（docs/packages.md「`plugins/language/go/ir`（外へ出す）」）。なければ nil。戻り値は、写しを指す。
+// Signature は op の FQN から viewer から見た関数の型を引く（plugins/language/docs/packages.md「`plugins/language/go/ir`（外へ出す）」）。なければ nil。戻り値は、写しを指す。
 func (v *View) Signature(op string) *ViewedSignature {
 	if v == nil {
 		return nil

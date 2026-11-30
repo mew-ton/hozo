@@ -20,7 +20,7 @@ N の単位の対象の op（`main/docs/config.md`「in」）のうち、**経�
 - **経路の op の結果の型は、省略可能な配列（`T[]?`）でも、省略可能な、インデックスの model（`Attrs?`。`main/docs/types.md`「インデックスの model」）でもいけない。** そうなら GOHTTP-16。Go では、どちらも `nil` が「値がない」を表すので、補助は、実行時に、値がない（204）ことと、空である（200）ことを見分けられない（二つの応答の持ち主は `plugins/http/spec/http.hozo` の `Wire.Success`）。省略可能な model と scalar（`type.Order?`）は、結果にできる。
 - 値のない配列（Go の `nil`）は、空の配列で、`[]` を返す。値のない、インデックスの model（Go の `nil` のマップ）は、空の構造で、`{}` を返す。
 - 経路にない要求（404）と、メソッドの合わない要求（405）は、`net/http` の既定の応答（JSON ではない）。
-- `http` の語彙を、自分では読み解かない: 経路、入力の読み方、通信に出る union は、語彙のプラグインと同じライブラリ `plugins/http/httpvocab` で求める（`docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
+- `http` の語彙を、自分では読み解かない: 経路、入力の読み方、通信に出る union は、語彙のプラグインと同じライブラリ `plugins/http/httpvocab` で求める（`plugins/http/docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
 
 ## 診断
 
@@ -32,7 +32,7 @@ N の単位の対象の op（`main/docs/config.md`「in」）のうち、**経�
 
 warning（コードは `PLUGIN`）は二つ: 経路の op が一つもない。N の出力の、テストの中の組み立てを、作れない（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「置き場と名前」。メッセージに、理由を入れる。テストのパッケージの `http.go` と、対応表は、出さない）。
 
-- GOHTTP-11 と GOHTTP-16 は、書いたものの整合の検査: 書いたものが、Go の出力と食い違っていれば、出力を型に合わせて変えずに error にする（`docs/requirements.md`「出力を推論しない」）。
+- GOHTTP-11 と GOHTTP-16 は、書いたものの整合の検査: 書いたものが、Go の出力と食い違っていれば、出力を型に合わせて変えずに error にする（`plugins/language/docs/requirements.md`「出力を推論しない」）。
 - 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。上の診断は、GOHTTP-21 のほかは、そのときも返す。
 - 生成器の不具合（`View` が欠けている、`http` の語彙の検査（HTTP-*）を通っていない仕様を受け取った、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 

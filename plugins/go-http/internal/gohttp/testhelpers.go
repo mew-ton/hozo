@@ -3,7 +3,7 @@ package gohttp
 // このファイルは、テストのパッケージの http.go の補助のテキスト（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「テストの補助」）。
 // 中身は、サンプル tests/samples/shop-server/ の gen/server/servertest/http.go の通りで、型にも、仕様にも依らない（どの出力でも、同じ
 // テキスト）。出力ごとに変わるのは、どれを出すか（使うものだけ。testfile.go の helpers）だけ。値で変わる振る舞い（値がなければ送らない、
-// 文字列の形、204 でもよい結果）は、この補助が、実行時に決める（docs/requirements.md「出力を推論しない」）。
+// 文字列の形、204 でもよい結果）は、この補助が、実行時に決める（plugins/language/docs/requirements.md「出力を推論しない」）。
 //
 // 補助の中のパッケージの名前（bytes、context、json、http、httptest、url、reflect、strconv、strings、testing、runtime）は、そのまま書く
 // （helpers.go の先頭のコメントと同じ）。

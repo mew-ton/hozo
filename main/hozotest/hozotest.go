@@ -1,4 +1,4 @@
-// Package hozotest は、プラグインの統合テストの補助（docs/testing.md「プラグインの統合テスト」、docs/packages.md「`main/hozotest`（外へ出す）」）:
+// Package hozotest は、プラグインの統合テストの補助（docs/testing.md「プラグインの統合テスト」、main/docs/packages.md「`main/hozotest`（外へ出す）」）:
 // 小さなプロジェクト（hozo.toml と .hozo）を、hozoc と同じに解析して、hozoc がプラグインに渡すのと同じ入力を返す。プラグインは、
 // 起動しない。プラグインのテストは、これを import して、自分の出力の関数を、テストのコードの中で呼ぶ（hozoc の実行ファイルを通さない）。
 //

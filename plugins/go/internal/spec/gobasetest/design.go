@@ -122,7 +122,7 @@ type Requirements interface {
 	// - ファイルは、**入口のパッケージ**（`<Dir(U, N)>/`）に、プラグインごとに決めた名前のファイル一つで置く。型にメソッドを足すもの（`go-valid` の `Validate`）だけは、Go がメソッドを、型を定義したパッケージにしか書かせないので、**型のパッケージ**（「型のパッケージ」。関数を持たない名前空間では、入口のパッケージ）に置く。自分のパッケージを持つもの（`go-cli`）は、`<Dir(U, N)>/` の下の、プラグインごとに決めたディレクトリに置く。
 	// - 基底のファイル名（`doc.go`、`types.go`、`ops.go`、`states.go`、`classify.go`、`wiring.go`）と、ディレクトリ名 `inner`、`types` は使わない。テストのパッケージ（Requirement.UnitTestPort の「テストのパッケージ」）の中では、基底のファイル名 `doc.go`、`leaves.go`、`classify.go`、`fakes.go`、`hozo-tests.go.json` を使わない。
 	// - パッケージに足す非公開の名前には、プラグインごとの前置きを付ける。公開の名前は、プラグインの文書に並べる。
-	// - **テストのコード**（`testing` を import するコード。自分の層を通すテストを受け取る口と、それを走らせる関数）は、入口にも、定義のパッケージにも置かず、N の**テストのパッケージ**（Requirement.UnitTestPort の「テストのパッケージ」）に、プラグインごとに決めた名前のファイル一つで置く。ファイルの決まり（N の入口のパッケージを、いつも名前を書いて import する。import の名前に使わない識別子を、`Imports.Reserve` に渡す。失敗の文面は英語）は、基底のファイルと同じで、非公開の名前の前置きも、同じものを使う。基底が、そのパッケージを作らない出力でも、置いてよい（`doc.go` は、基底が、口か、にせものを出すときにだけ、ある）。テストのパッケージの、基底の公開の名前の一覧は、`golang.PublicTestNames`（`docs/packages.md`「`plugins/go/golang`（外へ出す）」）で求め、当たれば、自分の診断で報告する。
+	// - **テストのコード**（`testing` を import するコード。自分の層を通すテストを受け取る口と、それを走らせる関数）は、入口にも、定義のパッケージにも置かず、N の**テストのパッケージ**（Requirement.UnitTestPort の「テストのパッケージ」）に、プラグインごとに決めた名前のファイル一つで置く。ファイルの決まり（N の入口のパッケージを、いつも名前を書いて import する。import の名前に使わない識別子を、`Imports.Reserve` に渡す。失敗の文面は英語）は、基底のファイルと同じで、非公開の名前の前置きも、同じものを使う。基底が、そのパッケージを作らない出力でも、置いてよい（`doc.go` は、基底が、口か、にせものを出すときにだけ、ある）。テストのパッケージの、基底の公開の名前の一覧は、`golang.PublicTestNames`（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）で求め、当たれば、自分の診断で報告する。
 	//
 	// | トランスパイラ | ファイル | 置くパッケージ | 非公開の名前の前置き | 文書 |
 	// |---|---|---|---|---|
@@ -134,10 +134,10 @@ type Requirements interface {
 	// | `go-design` | `design.go` | テスト | `design` | `plugins/go-design/spec/go-design.hozo` の `Requirement.Output` |
 	//
 	// - テストのコードを置く相乗り（表の、置くパッケージが「テスト」の行）は、同じディレクトリに、自分の、テストの対応表 `hozo-tests.<トランスパイラの名前>.json` も置く（`hozo-tests.go-http.json`、`hozo-tests.go-design.json`。Requirement.UnitTestPort の「テストの対応表」）。
-	// - 相乗りは、置き場と名前を `plugins/go/golang`（`docs/packages.md`「`plugins/go/golang`（外へ出す）」）で求める。この仕様の規則を自分で書き写さない（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
+	// - 相乗りは、置き場と名前を `plugins/go/golang`（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）で求める。この仕様の規則を自分で書き写さない（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
 	// - 表にないトランスパイラ（プロジェクトの中のプラグインのものなど）も、同じ決まりに従う: 表のファイル名、前置き、公開の名前を避け、自分のものを自分の文書に書く。
 	// - 関数の引数の並び（最初の `ctx` を含む。Requirement.OpShape）を決めるのは基底だけで、相乗りは変えられない。相乗りが基底の出力に足せるのは、自分のファイルと、宣言した継ぎ目（Requirement.Seams）だけ。
-	// - 基底の名前と、相乗りの公開の名前、利用者の宣言の名前が当たること（model `Schema` と `go-sqlite` の `Schema` など）は、当たった名前を足すトランスパイラが、自分の診断で報告する（基底は GO-2）。当たる相手（定義のパッケージの公開の名前）の一覧は、`golang.PublicNames`（`docs/packages.md`「`plugins/go/golang`（外へ出す）」）で求める。
+	// - 基底の名前と、相乗りの公開の名前、利用者の宣言の名前が当たること（model `Schema` と `go-sqlite` の `Schema` など）は、当たった名前を足すトランスパイラが、自分の診断で報告する（基底は GO-2）。当たる相手（定義のパッケージの公開の名前）の一覧は、`golang.PublicNames`（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）で求める。
 	// 指している設計: なし
 	Layout(t *testing.T)
 	// Names は、要求 hozo.gobase.Requirement.Names: 名前。
@@ -350,7 +350,7 @@ type Requirements interface {
 	// | 戻り値 | `returns` が型なら、その型。ない（void）か、`never` なら、値はない |
 	// | `error` | 最後の戻り値に、**いつも** `error` を返す。値があれば `(T, error)`、なければ `error` だけ |
 	//
-	// - **基底は、どの関数に `ctx` と `error` が要るかを判定しない**（原則の持ち主は `docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.Ports の「状態の単位」）、分類の述語と判定関数（Requirement.Wiring の「分類」）、継ぎ目のメソッドとその `body`（Requirement.Seams の「Seams」）。
+	// - **基底は、どの関数に `ctx` と `error` が要るかを判定しない**（原則の持ち主は `plugins/language/docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.Ports の「状態の単位」）、分類の述語と判定関数（Requirement.Wiring の「分類」）、継ぎ目のメソッドとその `body`（Requirement.Seams の「Seams」）。
 	// - 仕様の宣言を写したものでない関数は、Go がその形を決めているので、この形にしない: `New`（Requirement.Ports の「New」）、補助 `ptr`（Requirement.Wiring の「値」）、union のマーカーメソッド（Requirement.Types の「union」）、例外の `Error()` と `HozoException()`（Requirement.Types の「exception」）、JSON の表を登録する `init`（Requirement.JSONTables）、テストのパッケージの関数とインターフェース（`testing` が形を決める。Requirement.UnitTestPort）。
 	// - `ctx` は、中断と期限を伝えるための、標準の `context.Context`（Go の作法）。自前のコンテキスト型は作らず、基底は、値を載せて引数の代わりにすることには使わない。生成したコードは、受け取った `ctx` を、呼ぶ先にそのまま渡す（継ぎ目の実装が、`body` に渡す `ctx` に、呼び出しの間だけのものを載せることはある: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction）。
 	// - 純粋さ（`main/docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない: 関数の形にも、コメントにも使わない。
@@ -369,7 +369,7 @@ type Requirements interface {
 	//
 	// ### op の置き場
 	//
-	// **op は、関数の枠だけを作る**（`docs/requirements.md`「出力を推論しない」）。状態に触れるのは `read` と効果で、op ではない（`main/docs/check.md`「状態に触れるもの」）。だから、op の実装のある場所は、三つだけ。上から順に、最初に当たる行。
+	// **op は、関数の枠だけを作る**（`plugins/language/docs/requirements.md`「出力を推論しない」）。状態に触れるのは `read` と効果で、op ではない（`main/docs/check.md`「状態に触れるもの」）。だから、op の実装のある場所は、三つだけ。上から順に、最初に当たる行。
 	//
 	// | # | op | 実装のある場所 |
 	// |---|---|---|
@@ -966,7 +966,7 @@ type Requirements interface {
 	//
 	// **デコレータの適用が何を出力するかは、そのデコレータを読むトランスパイラが決める。** 基底は語彙を知らないので、デコレータの名前からも、宣言の節（`throws`、`catches … recovers` / `halts` / `ignores`）からも、何も生成しない。デコレータが基底の出力に効くのは、検査が計算した `Throws:` などのコメントと、単位のトランスパイラが宣言した継ぎ目（Requirement.Seams）の二つだけ。op のメソッドの形は、デコレータの有無で変わらない（Requirement.OpShape）。
 	//
-	// **付ける先で、デコレータのできることが分かれる**（原則の持ち主は `docs/requirements.md`「出力を推論しない」）。
+	// **付ける先で、デコレータのできることが分かれる**（原則の持ち主は `plugins/language/docs/requirements.md`「出力を推論しない」）。
 	//
 	// | 付ける先 | デコレータのすること | 基底が出すもの |
 	// |---|---|---|
@@ -1186,7 +1186,7 @@ type Requirements interface {
 	// - **別の名前空間 M の型**も、テストのパッケージのファイルは、M の型の置き場の、**入口のパッケージ**から書く（型のパッケージからでは、ない: Requirement.Layout の「パッケージと import パス」の、別の名前空間の型の決まりの、ただ一つの例外）。入口は、型のすべての別名を持ち、通す出力の `Leaves` と `Ops` も、同じ import で書ける。
 	// - ファイルは、`doc.go`、`leaves.go`（葉の op が、一つでもあるとき）、`classify.go`（述語で決まる値の分類か op の分類が、N に、一つでもあるとき）、`seams.go`（「デコレータのテストの口」の対象が、一つでもあるとき）、`fakes.go`（Requirement.Fakes の「出すとき」）。四つとも、なければ、パッケージを作らない。`doc.go` のコメントは、`// Package <名前> は、名前空間 <N> の、テストのためのもの: 単体テストの口と、にせもの（plugins/go/docs/plugin-go.md「単体テストの口」「テストのにせもの」）。`
 	// - import の名前の決まり（Requirement.Layout の「パッケージと import パス」の「import の名前」）は、同じ。違うのは二つ。（1）N の入口のパッケージは、名前が、import パスの最後の要素と同じでも、**いつも、名前を書いて** import する（`server "example.com/shop-server/gen/server"`）: 出力先のディレクトリの名前で、ファイルの中身が変わらないようにする（Requirement.Determinism の、同じ名前空間の二つの単位）。（2）import の名前に使わないのは、テストのパッケージの関数の本体が、決まった名前で使う識別子: `t`、`c`、`x`、`k`、`cases`、`leaves`、`got`、`err`、`want`、`kind`、`none`（と、どのファイルでも使わない `ops`、`ptr`）。`fakes.go` では、`f`、`o`、`ctx`、`k`（Requirement.Fakes）。
-	// - テストのパッケージの、公開の名前どうしが当たれば、GO-2（op `leaf` の `LeafCases` と、まとめの `LeafCases` など）。同じ単位が、子の名前空間 `N.<N のパッケージ名>test` を出力するなら、GO-4。基底の公開の名前の一覧は、`golang.PublicTestNames`（`docs/packages.md`「`plugins/go/golang`（外へ出す）」）。相乗りが、このパッケージに足すファイルの決まりは、Requirement.Layout の「相乗りのファイル」。
+	// - テストのパッケージの、公開の名前どうしが当たれば、GO-2（op `leaf` の `LeafCases` と、まとめの `LeafCases` など）。同じ単位が、子の名前空間 `N.<N のパッケージ名>test` を出力するなら、GO-4。基底の公開の名前の一覧は、`golang.PublicTestNames`（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。相乗りが、このパッケージに足すファイルの決まりは、Requirement.Layout の「相乗りのファイル」。
 	// - 失敗の文面（`t.Fatalf`）は、`runtime` の誤りと同じに、英語で書く。
 	//
 	// この節の細部は、決定 GO_D41、GO_D42、GO_D49、GO_D53 が決めた。
@@ -1519,7 +1519,7 @@ type Requirements interface {
 	// - **`name`** は、外の段から、その `t.Run` までの、名前の文字列を、`/` でつないだもの（`server.checkPassword/OK`）。口の文書が「テストの名前」と呼ぶものと、同じ。
 	// - **`lines`** は、その場の関数の本体の、`{` の次の行から、`}` の前の行まで。`{` の行と `}` の行を入れないのは、Go のカバレッジが、外の段の文（`t.Run(` の行。その場の関数の `{` まで）を、別の区切りとして数え、その区切りは、絞って走らせて、中の関数が呼ばれなかったときにも、実行済みになるため。本体の中の区切りは、どれも、`{` の次の行より後ろに届く（本体は、空でなく、`{` の後ろで改行する）。
 	// - 並びは、ファイルの順（基底は `leaves.go`、`classify.go`）、その中は、行の順。テスト一つを、一行に書く。項目の順は `name`、`file`、`lines`。字下げは空白二つで、末尾に改行を一つ。
-	// - 対応表は、出したファイルのテキストから作る: 整形した後の Go のソースを読み、上の形の `t.Run` を探す（`golang.TestMap`。`docs/packages.md`「`plugins/go/golang`（外へ出す）」）。仕様からは、作らない（行は、整形した結果で決まる）。走らせる関数の `t.Run` の、名前が文字列のリテラルでない、中身がその場の関数でない、本体が空、は、生成器の不具合（GO-INTERNAL。相乗りは、`emit` の誤り）。
+	// - 対応表は、出したファイルのテキストから作る: 整形した後の Go のソースを読み、上の形の `t.Run` を探す（`golang.TestMap`。`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。仕様からは、作らない（行は、整形した結果で決まる）。走らせる関数の `t.Run` の、名前が文字列のリテラルでない、中身がその場の関数でない、本体が空、は、生成器の不具合（GO-INTERNAL。相乗りは、`emit` の誤り）。
 	// - 走らせる関数を一つも出さなければ（テストのパッケージを作らないとき）、対応表も出さない。
 	//
 	// ### カバレッジを読む
@@ -1563,7 +1563,7 @@ type Requirements interface {
 	//
 	// - ファイルは、テストのパッケージ（Requirement.UnitTestPort の「テストのパッケージ」）の `fakes.go`。テストの対応表（Requirement.UnitTestPort の「テストの対応表」）には、載らない（テストではない）。import の名前に使わない識別子は、`f`、`o`、`ctx`、`k`（本体が、決まった名前で使う）。口を満たす型のメソッドの、引数の局所の名前は、`o`、`ctx` と、このファイルの import の名前を避ける（Requirement.Names の「局所の名前」）。
 	// - **出すのは、`New` が、引数を一つでも取り、テストの中の組み立てを、作れる出力**。`New` が引数を取らない出力には、にせものにするものがない（使う側は、`New()` を、そのまま呼ぶ）。op が一つもない出力（`New` がない: Requirement.Layout の「ファイル」）にも、出さない。
-	// - **組み立てを作れない出力**（下の「別の名前空間」の表の、最後の行に当たる別の名前空間を、一つでも持つ出力）には、`fakes.go` を出さない。診断も、出さない: 設定は、正しい。その出力の組み立てを要るプラグインが、自分の診断で、報告する（`golang.TestKitOf` の `Blocked`。`docs/packages.md`「`plugins/go/golang`（外へ出す）」）。
+	// - **組み立てを作れない出力**（下の「別の名前空間」の表の、最後の行に当たる別の名前空間を、一つでも持つ出力）には、`fakes.go` を出さない。診断も、出さない: 設定は、正しい。その出力の組み立てを要るプラグインが、自分の診断で、報告する（`golang.TestKitOf` の `Blocked`。`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。
 	//
 	// この節の細部は、決定 GO_D47 が決めた。
 	//
@@ -1675,7 +1675,7 @@ type Requirements interface {
 	//
 	// ### 求めるケースを、にせものに当てる
 	//
-	// 本体が求めたケース（`View.entries`。`main/docs/check.md`「入口ごとの、求めるケース」）の、差し替えに言うこと（`EntryStep`）を、`Fakes` の、にせものに言うことに直す（`golang.ThrowSources`、`golang.CaughtSources`。`docs/packages.md`「`plugins/go/golang`（外へ出す）」）。出どころを求める計算は、ここでは、しない。使うのは、入口のデコレータのプラグイン（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「必要なケース」）。
+	// 本体が求めたケース（`View.entries`。`main/docs/check.md`「入口ごとの、求めるケース」）の、差し替えに言うこと（`EntryStep`）を、`Fakes` の、にせものに言うことに直す（`golang.ThrowSources`、`golang.CaughtSources`。`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。出どころを求める計算は、ここでは、しない。使うのは、入口のデコレータのプラグイン（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「必要なケース」）。
 	//
 	// | `EntryStep` の `kind`（と `verb`） | 言う先（`Fakes` からの、フィールドの道） | 言うこと |
 	// |---|---|---|

@@ -1,4 +1,4 @@
-// 型に依らない形の確かめ（docs/requirements.md「出力を推論しない」）の二つ目: scalar、省略可能なフィールド、
+// 型に依らない形の確かめ（plugins/language/docs/requirements.md「出力を推論しない」）の二つ目: scalar、省略可能なフィールド、
 // 引数を持つ例外（一つと、二つ以上。省略可能な引数）、省略可能な戻り値の op。uniforma/app.hozo と、型だけが違う。
 namespace app {
   scalar Token extends string;

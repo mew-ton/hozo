@@ -27,7 +27,7 @@ namespace hozo.compiler {
 
   /**
    * 要求: hozoc が満たすこと。どの宣言が、どの要求のためのものかは、@prd.ref が言う
-   * （docs/requirements.md「ただ一つの正」「もとの考えと、Hozo が守るもの」「言語サーバー」「品質の要件」）
+   * （docs/requirements.md「ただ一つの正」「もとの考えと、Hozo が守るもの」「品質の要件」、main/docs/lsp.md「機能と、本体への前提条件」）
    */
   classify Requirement of never {
     /** ただ一つの正: 設計を言うものは、仕様（.hozo）だけ。生成するコードの枠と、テストは、仕様から作る */

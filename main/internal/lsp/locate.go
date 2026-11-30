@@ -11,7 +11,7 @@ import (
 )
 
 // declEntry は宣言（とその中身）の名前のトークンの位置。宣言の名前の上でのホバーと、名前空間のブロックの位置に使う。
-// sema の Ref は参照の側だけを持つ（docs/packages.md「main/internal/sema」）ので、宣言の側は構文木から引く。
+// sema の Ref は参照の側だけを持つ（main/docs/packages.md「`main/internal/sema`」）ので、宣言の側は構文木から引く。
 type declEntry struct {
 	// span は名前のトークン。
 	span source.Span

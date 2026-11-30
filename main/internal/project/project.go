@@ -24,7 +24,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// Project は一度の解析のすべて（docs/packages.md「main/internal/project」）。
+// Project は一度の解析のすべて（main/docs/packages.md「`main/internal/project`」）。
 type Project struct {
 	// Root はプロジェクトのルート（絶対パス）。hozo.toml のあるディレクトリ（main/docs/config.md「置き場と探し方」）。
 	// 設定がなければ Load に渡された root。
@@ -107,7 +107,7 @@ type Transpiler struct {
 	Decl   *hostplugin.Transpiler
 }
 
-// Options は Load の入力のうち、docs/packages.md の Load の引数にないもの。
+// Options は Load の入力のうち、main/docs/packages.md「`main/internal/project`」の Load の引数にないもの。
 type Options struct {
 	// Root は hozo.toml を探し始めるディレクトリ。設定がなければプロジェクトのルートにもなる。空なら作業ディレクトリ。
 	Root string
@@ -136,7 +136,7 @@ type Options struct {
 }
 
 // Load は root から hozo.toml を探して（configPath があればそれを読んで）プロジェクトを解析する
-// （docs/packages.md「main/internal/project」）。hozo.toml がなければ既定の設定で解析し、CFG-* の診断を除く。
+// （main/docs/packages.md「`main/internal/project`」）。hozo.toml がなければ既定の設定で解析し、CFG-* の診断を除く。
 // overlay の内容はディスクの内容より優先し、ディスクにないファイルも足せる。
 // プラグインを探すのは [hozo].plugin_dirs だけ（HOZO_PLUGIN_PATH とホームは LoadWith の Options で渡す）。プラグインは、起動しない
 // （main/spec/cli.hozo の check の手順の 1〜3 だけ。4 を含めるのは LoadWith）。

@@ -400,7 +400,7 @@ func TestFileOrder(t *testing.T) {
 	}
 }
 
-// TestErrorTolerance は解決の誤りがあっても Program を作り、解決できた部分を残すこと（docs/packages.md「main/internal/sema」）。
+// TestErrorTolerance は解決の誤りがあっても Program を作り、解決できた部分を残すこと（main/docs/packages.md「`main/internal/sema`」）。
 func TestErrorTolerance(t *testing.T) {
 	res, _ := analyzeProject(t, project{"a.hozo": `
 namespace a {

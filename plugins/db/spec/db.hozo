@@ -46,7 +46,7 @@
 // effect fn deleteSession(token: type.Token): effects sessions.delete;
 // ```
 //
-// - **デコレータは、宣言がすでに言っていることを、もう一度言わない**（`docs/requirements.md`「出力を推論しない」）: 表は、`read` なら `reads` の状態、効果なら宛先（`effects` の後ろ）の状態。列は、引数の名前（表の model の、同じ名前のフィールド）。引くものの型は、`read` の結果の型。表を引数でもう一度名指しする書き方（`@db.find(users, "email")`）は、なくした。
+// - **デコレータは、宣言がすでに言っていることを、もう一度言わない**（`plugins/language/docs/requirements.md`「出力を推論しない」）: 表は、`read` なら `reads` の状態、効果なら宛先（`effects` の後ろ）の状態。列は、引数の名前（表の model の、同じ名前のフィールド）。引くものの型は、`read` の結果の型。表を引数でもう一度名指しする書き方（`@db.find(users, "email")`）は、なくした。
 // - **`where`** は、引数にならない、決まった値の条件。`find` か `list` を付けた `read` に、いくつでも足せる（`@repeatable`）。
 // - **`latest`** は、並べ方。`find` か `list` を付けた `read` に足す。
 // - **`find`** は、一行に決まるものでなければならない（決まるかどうかの確かめ方は `plugins/db/docs/plugin-db.md`「read」）。

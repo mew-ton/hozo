@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `http`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/http/`）が確かめる、`http` の語彙の使い方: どの op が経路か（「対象」）、補う値と制約（「補う値と制約」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/http/httpvocab`（`docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
+語彙のプラグイン `http`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/http/`）が確かめる、`http` の語彙の使い方: どの op が経路か（「対象」）、補う値と制約（「補う値と制約」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/http/httpvocab`（`plugins/http/docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
 
 ほかのことの持ち主（決定 HTTP_D18）:
 
@@ -59,7 +59,7 @@
 
 この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/http.hozo` の分類 `hozo.diagnostics.Http` のケース。
 
-- **どの診断も、書いたものの整合の検査**: デコレータが言ったことと、model と op の宣言が食い違っていれば、error にする。出し方を、型に合わせて変える言語のトランスパイラは、ない（`docs/requirements.md`「出力を推論しない」）。
+- **どの診断も、書いたものの整合の検査**: デコレータが言ったことと、model と op の宣言が食い違っていれば、error にする。出し方を、型に合わせて変える言語のトランスパイラは、ない（`plugins/language/docs/requirements.md`「出力を推論しない」）。
 - **HTTP-* は、`go-http` の診断から移したもの。** どの GOHTTP-n が、どの HTTP-n になったかの表は `plugins/go-http/docs/plugin-go-http.md`「診断」の「欠番」。
 - 仕様が、検査の前提を欠くとき（要求に `spec` がない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 

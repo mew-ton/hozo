@@ -4,7 +4,7 @@
 
 この文書の細部は、決定 MAIN_D256、VSCODE_D3 が決めた。
 
-VS Code 拡張（`editors/vscode/`）の中身と、TextMate の文法。要件の持ち主は `docs/requirements.md`「シンタックスハイライト」「言語サーバー」。
+VS Code 拡張（`editors/vscode/`）の中身と、TextMate の文法。色を付けるものと、その理由（「シンタックスハイライト」）。この文書の「§n」は、出発点のアイデア集の節番号（`docs/README.md`「設計書という呼び名」）。考えの出どころを指すだけで、仕様の持ち主ではない。言語サーバーの機能の持ち主は `main/docs/lsp.md`「機能と、本体への前提条件」。
 
 ## VS Code 拡張
 
@@ -30,6 +30,14 @@ editors/vscode/
 - 言語の知識（キーワード、検査）は持たない。
 
 この節の細部は、決定 VSCODE_D1 が決めた。
+
+## シンタックスハイライト
+
+TextMate の文法（`editors/vscode/syntaxes/hozo.tmLanguage.json`）で色を付ける。VS Code のほかに GitHub の表示（linguist）など、言語サーバーがない場所でも使える形だから。言語サーバーの semantic tokens による色分けは、段階 4 の後に足してよいが、TextMate の文法を置き換えるものではない。
+
+色を分けるもの: 予約語と文脈キーワード（`main/docs/grammar.md`「予約語」）、デコレータ（`@` から名前まで。名前空間の修飾を含む）、型の位置の名前と値・実行の位置の名前（§3.3 の命名規則に沿う）、リテラル（`main/docs/grammar.md`「リテラル」）、コメントとドキュメンテーションコメント（中の `@param` / `@throws` / `@see` も分ける）。文脈キーワードは、決まった位置でだけ色を付ける（位置は「TextMate の文法」の表）。
+
+予約語と文脈キーワードの一覧は `main/docs/grammar.md`「予約語」が持ち主。文法の予約語の部分を、そこから作る道は「TextMate の文法」。一覧の一致は `docs/testing.md`「予約語の一致」で確かめる。
 
 ## TextMate の文法
 
@@ -63,10 +71,10 @@ editors/vscode/
 - 予約語の部分は `main/internal/tools/tmgrammar` が `token.Keywords` から生成する（`docs/packages.md`「生成するもの」）。それ以外のパターンも同じ道具の中（`grammar.go`）に手で書き、ファイル全体を `cd main && go generate ./internal/tools/tmgrammar`（道具の `main.go` の `go:generate`）で決定的に生成する。生成物とのずれは `main/internal/tools/tmgrammar` のテストと CI が見る（`docs/testing.md`「生成物の一致」）。
 - `is`、`omit`、`condition` は予約語ではない（`main/docs/grammar.md`「予約語」）ので、どのパターンにも現れない。
 - 文法のテストは `editors/vscode/test/`。`vscode-textmate` + `vscode-oniguruma` で、コーパス・語彙のプラグインの語彙・`main/spec/cli.hozo` を字句に分け、選んだ字句の scope がこの表の通りであることを `npm test` で確かめる。
-- 型の位置と値の位置の区別は TextMate では位置の規則でしか付けられない。残りは命名規則（§3.3）に頼り、正確な区別は段階 4 の後の semantic tokens に任せる（`main/docs/lsp.md`「段階 4 の後」）。
+- 型の位置と値の位置の区別は TextMate では位置の規則でしか付けられない。残りは命名規則（§3.3）に頼り、正確な区別は、semantic tokens に任せる（「シンタックスハイライト」、`main/docs/lsp.md`「段階 4 の後」）。
 
 この節の細部は、決定 MAIN_D217、VSCODE_D2 が決めた。
 
 ## ほかのエディタ
 
-Neovim / Zed などは各エディタの設定で `hozoc lsp` を起動する（`docs/requirements.md`「言語サーバー」）。linguist への登録は段階 4 の後に検討する。
+Neovim / Zed などは各エディタの設定で `hozoc lsp` を起動する（`main/docs/lsp.md`「機能と、本体への前提条件」）。linguist への登録は段階 4 の後に検討する。

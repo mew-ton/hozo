@@ -1,6 +1,6 @@
 // Command irschema は ir パッケージと plugin パッケージの Go の型から
 // plugins/language/schema/ir.schema.json（JSON Schema draft 2020-12）を生成する
-// （docs/packages.md「生成するもの」、docs/requirements.md「プラグインの書き方」）。
+// （docs/packages.md「生成するもの」、plugins/language/docs/requirements.md「プラグインの書き方」）。
 //
 // 構造体のフィールド（名前、省略可能か、型）は reflect で機械的に写す。
 // union のアームの一覧、決まった値の集まりの値、印（kind）の値は、仕様から生成した型が登録した表
