@@ -280,16 +280,16 @@ type Requirements interface {
 	//
 	//	func NewNotFound(message *string) NotFound {
 	//		v, _ := newNotFound(message)
-	//		return v
+	//		return NotFound(v)
 	//	}
 	//
-	//	func newNotFound(message *string) (NotFound, error) {
-	//		… // 本体を、配線と同じ規則（Requirement.GO_REQ8（配線の本体））で訳したもの。戻り値の型は NotFound
+	//	func newNotFound(message *string) (HttpError, error) {
+	//		… // 本体を、戻り値の型が形の op の配線と同じ規則（Requirement.GO_REQ8（配線の本体））で訳したもの
 	//	}
 	//
 	// ```
 	//
-	// - 作る関数の引数は、`Exception.params` の順で、型は、op の引数と同じ（Requirement.GO_REQ6（op の形））。`ctx` は、取らない（本体は、呼び出しを持たない）。内側の関数 `new<例外>` は、配線の訳を、そのまま使うための形で、`error` は、いつも `nil`。
+	// - 作る関数の引数は、`Exception.params` の順で、型は、op の引数と同じ（Requirement.GO_REQ6（op の形））。`ctx` は、取らない（本体は、呼び出しを持たない）。内側の関数 `new<例外>`（名前は、作る関数の名前の頭を小文字にしたもの）は、戻り値の型が形の op の配線の訳を、そのまま使うための形で、`error` は、いつも `nil`。外側は、その値を、例外の型に変換して返す。
 	// - 配線の `throw E(<値>, …)` は、形と本体を持つ例外なら、`New<例外>(<値>, …)` を返す（値は、引数の型を当てはめる型にして「値」の規則で書く。渡されていない省略可能な引数は `nil`）。人が書く葉も、`New<例外>` で作る。
 	// - 形と本体を持つ例外の型と、作る関数は、例外の型と同じ置き場（型のパッケージ）。入口のパッケージは、型の別名と、作る関数を受ける変数（`var NewNotFound = inner.NewNotFound`）を、再公開する。
 	// - **ambient**（`ambient defaultMessage: string;`。決定 MAIN_ADR331、GO_ADR69）は、基底は、何も出さない。人が、その名前空間の型のパッケージに、ファイル `ambient.go` を置き、Go の名前（Requirement.GO_REQ3（名前）。`DefaultMessage`）の定数か変数を、宣言の型の Go の型で書く。生成したコードは、その名前を直に使う（書き忘れれば、`undefined` のコンパイルエラー）。基底は、`ambient.go` という名前のファイルを、どの置き場にも出さない。
@@ -380,6 +380,7 @@ type Requirements interface {
 	//
 	// - **基底は、どの関数に `ctx` と `error` が要るかを判定しない**（原則の持ち主は `plugins/language/docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: 最初の引数が `ctx context.Context`、最後の戻り値が `error`。op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」）、分類の述語と判定関数（Requirement.GO_REQ8（配線の本体）の「分類」）、継ぎ目のメソッドとその `body`（Requirement.GO_REQ10（継ぎ目）の「Seams」）。
 	// - 仕様の宣言を写したものでない関数は、Go がその形を決めているので、この形にしない: `New`（Requirement.GO_REQ7（実装を受け取る口）の「New」）、補助 `ptr`（Requirement.GO_REQ8（配線の本体）の「値」）、union のマーカーメソッド（Requirement.GO_REQ4（型）の「union」）、例外の `Error()` と `HozoException()`（Requirement.GO_REQ4（型）の「exception」）、JSON の表を登録する `init`（Requirement.GO_REQ5（JSON の表））、テストのパッケージの関数とインターフェース（`testing` が形を決める。Requirement.GO_REQ12（単体テストの口））。
+	// - **ただ一つの例外は、形と本体を持つ例外の、作る関数 `New<例外>` と、その内側の関数 `new<例外>`**（Requirement.GO_REQ4（型）の「exception」。決定 GO_ADR70）: 例外の本体を写すが、`ctx` を取らず、`New<例外>` は `error` も返さない。本体に、呼び出しを書けないこと（`main/docs/check.md`「例外の形と本体」の WIRE_REQ17）を、言語が決めているので、失敗しないことは、中身を見て判定するのではなく、宣言の種類で決まる。
 	// - `ctx` は、中断と期限を伝えるための、標準の `context.Context`（Go の作法）。自前のコンテキスト型は作らず、基底は、値を載せて引数の代わりにすることには使わない。生成したコードは、受け取った `ctx` を、呼ぶ先にそのまま渡す（継ぎ目の実装が、`body` に渡す `ctx` に、呼び出しの間だけのものを載せることはある: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8）。
 	// - 純粋さ（`main/docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない: 関数の形にも、コメントにも使わない。
 	// - `throws` を持たない op の実装も、`error` を返せる。仕様の例外でない `error`（中断、入出力の失敗）は、配線がそのまま呼び出し元へ返す（Requirement.GO_REQ8（配線の本体）の「呼び出し」の「失敗の扱い」）。
