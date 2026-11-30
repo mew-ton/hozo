@@ -19,6 +19,7 @@
     "web.hozo",
     "hozo:plugin/browser/spec/browser.hozo",
     "hozo:plugin/db/spec/db.hozo",
+    "hozo:plugin/design/spec/adr.hozo",
     "hozo:plugin/design/spec/prd.hozo",
     "hozo:plugin/fs/spec/fs.hozo",
     "hozo:plugin/http/spec/http.hozo"
@@ -15776,6 +15777,638 @@
               }
             ],
             "decidedBy": "none"
+          }
+        ]
+      },
+      {
+        "name": "adr",
+        "description": {
+          "summary": "決定の記録（ADR）の語彙。決定は、対象のない分類（classify … of never）のケースに書き、このデコレータで、状況、起きること、\n採らなかった案、状態を言う。どれも、解釈されなくてよい印（@hint）。文章を一つ取る四つ（context、consequence、alternative、said）は、\n説明のコメントの中に、タグとして書ける。",
+          "body": "決定の記録（ADR）の語彙。決定は、対象のない分類（classify … of never）のケースに書き、このデコレータで、状況、起きること、\n採らなかった案、状態を言う。どれも、解釈されなくてよい印（@hint）。文章を一つ取る四つ（context、consequence、alternative、said）は、\n説明のコメントの中に、タグとして書ける。",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "decorator",
+            "name": "adr.context",
+            "description": {
+              "summary": "状況と、理由: なぜ、決める必要があったか。なぜ、こう決めたか",
+              "body": "状況と、理由: なぜ、決める必要があったか。なぜ、こう決めたか",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "文章"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 36,
+                "col": 3
+              },
+              "end": {
+                "line": 37,
+                "col": 53
+              }
+            },
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "adr.consequence",
+            "description": {
+              "summary": "結果: 決めたことで、何が起きるか。何を、受け入れるか",
+              "body": "結果: 決めたことで、何が起きるか。何を、受け入れるか",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "文章"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 44,
+                "col": 3
+              },
+              "end": {
+                "line": 45,
+                "col": 57
+              }
+            },
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "adr.alternative",
+            "description": {
+              "summary": "採らなかった案と、採らなかった理由。案ごとに、一つ",
+              "body": "採らなかった案と、採らなかった理由。案ごとに、一つ",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "文章"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 52,
+                "col": 3
+              },
+              "end": {
+                "line": 54,
+                "col": 57
+              }
+            },
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": true,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "adr.said",
+            "description": {
+              "summary": "決めた人の言葉",
+              "body": "決めた人の言葉",
+              "params": [
+                {
+                  "name": "text",
+                  "text": "言葉（書かれたまま）"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 61,
+                "col": 3
+              },
+              "end": {
+                "line": 63,
+                "col": 50
+              }
+            },
+            "params": [
+              {
+                "name": "text",
+                "type": {
+                  "kind": "type",
+                  "types": [
+                    {
+                      "kind": "core",
+                      "name": "string"
+                    }
+                  ]
+                },
+                "optional": false,
+                "rest": false
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": true,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "adr.amends",
+            "description": {
+              "summary": "この決定が、一部を直す決定（一部だけを、置き換える。条件を足す）。直された決定は、直された部分のほかは、効いたまま。\nどの部分かは、説明の本文に書く",
+              "body": "この決定が、一部を直す決定（一部だけを、置き換える。条件を足す）。直された決定は、直された部分のほかは、効いたまま。\nどの部分かは、説明の本文に書く",
+              "params": [
+                {
+                  "name": "decisions",
+                  "text": "一部を直す決定"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 71,
+                "col": 3
+              },
+              "end": {
+                "line": 72,
+                "col": 71
+              }
+            },
+            "params": [
+              {
+                "name": "decisions",
+                "type": {
+                  "kind": "any",
+                  "of": "case",
+                  "case": {
+                    "subject": {
+                      "kind": "never"
+                    }
+                  }
+                },
+                "optional": false,
+                "rest": true
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "adr.decided",
+            "description": {
+              "summary": "この宣言の形を、決めた決定。宣言の側に付ける",
+              "body": "この宣言の形を、決めた決定。宣言の側に付ける",
+              "params": [
+                {
+                  "name": "decisions",
+                  "text": "形を決めた決定"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 79,
+                "col": 3
+              },
+              "end": {
+                "line": 81,
+                "col": 100
+              }
+            },
+            "params": [
+              {
+                "name": "decisions",
+                "type": {
+                  "kind": "any",
+                  "of": "case",
+                  "case": {
+                    "subject": {
+                      "kind": "never"
+                    }
+                  }
+                },
+                "optional": false,
+                "rest": true
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "op",
+              "model",
+              "state",
+              "effect",
+              "read",
+              "exception",
+              "scalar",
+              "field",
+              "union",
+              "classify",
+              "decorator",
+              "case"
+            ],
+            "caseTargets": [
+              {}
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "adr.proposed",
+            "description": {
+              "summary": "状態: 提案。出したが、まだ、利用者が認めていない。会話から生まれた決定と、聞かずに決めた決定は、これで入れる",
+              "body": "状態: 提案。出したが、まだ、利用者が認めていない。会話から生まれた決定と、聞かずに決めた決定は、これで入れる",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 86,
+                "col": 3
+              },
+              "end": {
+                "line": 87,
+                "col": 40
+              }
+            },
+            "params": [],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "adr.accepted",
+            "description": {
+              "summary": "状態: 採用。利用者が認め、効いている",
+              "body": "状態: 採用。利用者が認め、効いている",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 90,
+                "col": 3
+              },
+              "end": {
+                "line": 91,
+                "col": 40
+              }
+            },
+            "params": [],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "adr.rejected",
+            "description": {
+              "summary": "状態: 却下。提案したが、利用者が採らなかった。ケースは消さず、番号も使い回さない",
+              "body": "状態: 却下。提案したが、利用者が採らなかった。ケースは消さず、番号も使い回さない",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 94,
+                "col": 3
+              },
+              "end": {
+                "line": 95,
+                "col": 40
+              }
+            },
+            "params": [],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "adr.deprecated",
+            "description": {
+              "summary": "状態: 廃止。もう効いていない。置き換える決定は、ない",
+              "body": "状態: 廃止。もう効いていない。置き換える決定は、ない",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 98,
+                "col": 3
+              },
+              "end": {
+                "line": 99,
+                "col": 42
+              }
+            },
+            "params": [],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "adr.superseded",
+            "description": {
+              "summary": "状態: 置き換え済み。もう効いていない。古い決定の側に付け、置き換えた新しい決定を指す",
+              "body": "状態: 置き換え済み。もう効いていない。古い決定の側に付け、置き換えた新しい決定を指す",
+              "params": [
+                {
+                  "name": "decisions",
+                  "text": "置き換えた決定"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/adr.hozo",
+              "start": {
+                "line": 106,
+                "col": 3
+              },
+              "end": {
+                "line": 107,
+                "col": 75
+              }
+            },
+            "params": [
+              {
+                "name": "decisions",
+                "type": {
+                  "kind": "any",
+                  "of": "case",
+                  "case": {
+                    "subject": {
+                      "kind": "never"
+                    }
+                  }
+                },
+                "optional": false,
+                "rest": true
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
           }
         ]
       },

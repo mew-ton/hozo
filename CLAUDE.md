@@ -12,7 +12,7 @@ Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕�
 | どの文書が、どこにあって、何を決めているか。言葉の持ち主 | `docs/README.md`「文書の置き場」「読む順」「言葉」 |
 | プラグインが守る原則 | `docs/requirements.md`「出力を推論しない」「op の中身に立ち入らない」 |
 | 仕様（`.hozo`）の書き方の勧め | `docs/requirements.md`「書き方の指針」 |
-| 決めたこと | `main/spec/decisions/`（決定ごとに、一つのケース。書き方は `main/spec/decisions/adr.hozo` の頭のコメント） |
+| 決めたこと | `main/spec/decisions/`（決定ごとに、一つのケース。書き方は `plugins/design/spec/adr.hozo` の頭のコメント。ファイルの分け方は `main/spec/decisions/README.md`） |
 | まだ決めていないこと。次に何をするか | `docs/open.md` |
 | テストの置き場と、CI が確かめること | `docs/testing.md` |
 | サンプル（手で書いた、期待する出力）の扱い | `tests/samples/README.md` |
@@ -49,7 +49,7 @@ Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕�
 
 ### 決定は、main/spec/decisions/ に足す
 
-決定の持ち主は、`main/spec/decisions/` のケース（決定 D533、D541）。番号の百の位ごとに、ファイルと分類が一つ（`main/spec/decisions/d500.hozo` の `Decision500` など）。書き方は、`main/spec/decisions/adr.hozo` の頭のコメント。
+決定の持ち主は、`main/spec/decisions/` のケース（決定 D533、D541）。番号の百の位ごとに、ファイルと分類が一つ（`main/spec/decisions/d500.hozo` の `Decision500` など）。決定を書く語彙 `adr` と、書き方の持ち主は、`plugins/design/spec/adr.hozo`（決定 D844）。ファイルの分け方は `main/spec/decisions/README.md`。
 
 - 足すとき: 次の番号を振り（`D<番号>`。百の位のファイルがなければ、作る）、状態の印を、ちょうど一つ付ける。会話から生まれた決定も、聞かずに決めた決定も、`@adr.proposed` で入れる。
 - 認める、却下するとき: `@adr.proposed` を `@adr.accepted` か `@adr.rejected` に替えるのは、利用者が、自分の言葉で、決定を名指しして、認めた、または、却下したときだけ。その言葉（会話でも、issue でもよい）を `@adr.said` に写してから、印を替える。

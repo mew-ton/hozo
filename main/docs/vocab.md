@@ -44,7 +44,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `http` | `plugins/http/spec/http.hozo` | `http`（宣言と解説）、`http.contracts`（実装するトランスパイラが満たす約束） | 持つ（HTTP-*） |
 | `db` | `plugins/db/spec/db.hozo` | `db`、`db.contracts` | 持つ（DB-*） |
 | `valid` | `plugins/valid/spec/valid.hozo` | `valid`、`valid.contracts` | 持つ（VALID-*） |
-| `design` | `plugins/design/spec/prd.hozo` | `prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`（設計の図の語彙） | 持たない |
+| `design` | `plugins/design/spec/prd.hozo`、`plugins/design/spec/adr.hozo` | `prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`（設計の図の語彙）。`adr`（決定の記録の語彙。決定 D844） | 持たない |
 | `browser` | `plugins/browser/spec/browser.hozo` | `browser` と、その下の `browser.page` | 持たない |
 | `fs` | `plugins/fs/spec/fs.hozo` | `fs` | 持たない |
 | `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo` | `language.contracts`（言語の基底のトランスパイラが満たす約束。決定 D829）、`language.ir`（IR）、`language.plugin`（プラグインとのやり取り）。プラグインを呼ぶ側と、プラグインが、どちらも知る、口の形（決定 D831）。デコレータは、持たない | 持たない |
@@ -58,9 +58,9 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 ### 解釈されなくてよいデコレータ
 
-語彙のプラグインが配る語彙で、核の印 `@hint`（`main/docs/grammar.md`「decorator の宣言」）を持つのは、設計の図の語彙の六つ: `prd.ref`、`prd.actor.human`、`prd.actor.bot`、`prd.actor.ai`、`prd.usecase.of`、`prd.business.flow`（決定 D433）。読むトランスパイラ（`go-design`）を並べていない設定で書いても、warning（CFG-26。`main/docs/config.md`「解釈するトランスパイラ」）は、出ない。
+語彙のプラグインが配る語彙で、核の印 `@hint`（`main/docs/grammar.md`「decorator の宣言」）を持つのは、語彙のプラグイン design が配る二つの語彙: 設計の図の語彙の六つ（`prd.ref`、`prd.actor.human`、`prd.actor.bot`、`prd.actor.ai`、`prd.usecase.of`、`prd.business.flow`。決定 D433）と、決定の記録の語彙 `adr` の、すべて。読むトランスパイラ（`go-design`）を並べていない設定で書いても、warning（CFG-26。`main/docs/config.md`「解釈するトランスパイラ」）は、出ない。
 
-- 理由: 六つは、振る舞いにも、出力の中身にも効かず、設計を説明するだけ。読まれなくても、落ちるものがない。
+- 理由: どれも、振る舞いにも、出力の中身にも効かず、設計を説明するだけ。読まれなくても、落ちるものがない。
 - ほかの語彙のデコレータ（`db`、`http`、`valid`、`browser`、`browser.page`、`fs`）は、持たない。状態の置き場（`fs.files`、`browser.localStorage`）も、振る舞いに効くので、持たない: 解釈するトランスパイラのいない設定で、単位の対象に書けば、CFG-26 が出る（人が中身を書いている、という事実の提示）。
 
 ## 語彙のプラグインが配らない語彙

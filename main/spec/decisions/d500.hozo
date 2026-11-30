@@ -1,6 +1,6 @@
-// 決定の記録（500〜599）。名前空間 hozo.decisions。書き方は spec/decisions/adr.hozo の頭のコメント。
+// 決定の記録（500〜599）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。このディレクトリの決まりは README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
-// 533 までと 534 からで、本文の形が違う（spec/decisions/adr.hozo の頭のコメント）。
+// 533 までと 534 からで、本文の形が違う（README.md「本文の形が、番号で違う」）。
 
 namespace hozo.decisions {
   /** 決めたこと。500〜599 */

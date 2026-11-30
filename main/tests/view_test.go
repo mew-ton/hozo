@@ -96,7 +96,7 @@ func TestViewFromEntry(t *testing.T) {
 		// files は、単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル。web の単位は in を省いているので、
 		// 読み込んだすべてのファイル（ユーザーのファイルを辞書順に、その後に語彙のファイルを辞書順に）
 		expect(t, "files", v.Files, []string{"api.hozo", "t.hozo", "web.hozo",
-			"hozo:plugin/browser/spec/browser.hozo", "hozo:plugin/db/spec/db.hozo", "hozo:plugin/design/spec/prd.hozo", "hozo:plugin/fs/spec/fs.hozo", "hozo:plugin/http/spec/http.hozo"})
+			"hozo:plugin/browser/spec/browser.hozo", "hozo:plugin/db/spec/db.hozo", "hozo:plugin/design/spec/adr.hozo", "hozo:plugin/design/spec/prd.hozo", "hozo:plugin/fs/spec/fs.hozo", "hozo:plugin/http/spec/http.hozo"})
 		expect(t, "InUnit（viewer の宣言で、span.file が files にある）", []bool{v.InUnit("web.openUser"), v.InUnit("api.getUser"), v.InUnit("web.nope")}, []bool{true, false, false})
 		// namespaces は出力のあるすべての名前空間（viewer を含む）。値は、その名前空間を出力する単位ごとの設定。
 		// t はどの単位の対象でもないので入らない。page は、web が使う語彙の型（browser.page.Route）の置き場の単位が出力する
@@ -127,7 +127,7 @@ func TestViewFromEntry(t *testing.T) {
 		}
 		// グローバルが先頭、ユーザーのファイル（api.hozo、t.hozo、web.hozo）の順、その後に語彙のファイルの、パスの辞書順
 		// （設定の vocabularies で読んだ、語彙のプラグインの hozo:plugin/<プラグインの名前>/…）
-		expect(t, "名前空間の順", names, []string{"", "api", "t", "web", "browser", "browser.page", "db", "db.contracts", "prd", "prd.actor", "prd.usecase", "prd.business", "fs", "http", "http.contracts"})
+		expect(t, "名前空間の順", names, []string{"", "api", "t", "web", "browser", "browser.page", "db", "db.contracts", "adr", "prd", "prd.actor", "prd.usecase", "prd.business", "fs", "http", "http.contracts"})
 		// nullable<api.Token>: 空になりうることは形が持ち、要素の型は optional にならない（plugins/language/docs/ir.md「state / exception / effect」）
 		expect(t, "web.token の要素（別の名前空間の scalar は FQN）", typeStr(ir.Must[ir.State](declOf(t, prog, "web.token")).Element), "api.Token")
 		expect(t, "web.location の要素（語彙の型は FQN）", typeStr(ir.Must[ir.State](declOf(t, prog, "web.location")).Element), "browser.page.Route")

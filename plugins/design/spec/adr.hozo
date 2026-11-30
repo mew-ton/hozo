@@ -1,0 +1,108 @@
+// 語彙 adr（決定の記録の語彙。決定 D479、D534、D844）。**持ち主は、このファイル**: 語彙のプラグイン design が、マニフェストの vocabulary で配る
+// （読み込みの規則は main/docs/vocab.md「読み込み」）。決定を書くプロジェクトは、設定の [hozo].vocabularies に design と書く
+// （design を requires に書いたトランスパイラを並べていれば、書かなくてよい）。
+//
+// ## 決定の書き方（D477、D479、D534）
+//
+// 決定一つが、対象のない分類のケース一つ。ケースの説明のコメントに、次を書く。
+//
+//   決めたこと            → ケースの説明の本文
+//   状況と、理由          → タグ adr.context
+//   決めたことで起きること → タグ adr.consequence
+//   採らなかった案        → タグ adr.alternative（一つずつ）
+//   決めた人の言葉        → タグ adr.said（認める、却下するときに、足す）
+//   状態                  → ケースに、印を、ちょうど一つ: adr.proposed、adr.accepted、adr.rejected、adr.deprecated、adr.superseded(…)
+//   置き換えられた決定    → 古い決定の側に、印 adr.superseded(新しい決定)
+//   一部を直す決定        → 新しい決定の側に、印 adr.amends(…)
+//   形を決めた宣言        → その宣言の側に、印 adr.decided(…)
+//
+// 文の書き方（それだけで読めるように書く）と、状態の替え方（認め方、書き直してよい間）は、このリポジトリでは CLAUDE.md
+// 「決定は、main/spec/decisions/ に足す」「決定の文は、それだけで読めるように書く」（決定 D533、D535、D843）。
+//
+// - 説明の中で、行の頭に、@ で始まるタグの名前を置くと、タグとして読まれる。文の中で印を言うときは、@ を付けずに書く（「印 adr.decided」）。
+// - 印 adr.amends、adr.superseded、adr.decided が指せるのは、同じプロジェクトから見える決定だけ。別のプロジェクトの決定は、説明の文で、名指しする。
+
+/**
+ * 決定の記録（ADR）の語彙。決定は、対象のない分類（classify … of never）のケースに書き、このデコレータで、状況、起きること、
+ * 採らなかった案、状態を言う。どれも、解釈されなくてよい印（@hint）。文章を一つ取る四つ（context、consequence、alternative、said）は、
+ * 説明のコメントの中に、タグとして書ける。
+ */
+namespace adr {
+  /**
+   * 状況と、理由: なぜ、決める必要があったか。なぜ、こう決めたか
+   *
+   * @param text 文章
+   */
+  @hint
+  decorator context(text: string) for case of never;
+
+  /**
+   * 結果: 決めたことで、何が起きるか。何を、受け入れるか
+   *
+   * @param text 文章
+   */
+  @hint
+  decorator consequence(text: string) for case of never;
+
+  /**
+   * 採らなかった案と、採らなかった理由。案ごとに、一つ
+   *
+   * @param text 文章
+   */
+  @hint
+  @repeatable
+  decorator alternative(text: string) for case of never;
+
+  /**
+   * 決めた人の言葉
+   *
+   * @param text 言葉（書かれたまま）
+   */
+  @hint
+  @repeatable
+  decorator said(text: string) for case of never;
+
+  /**
+   * この決定が、一部を直す決定（一部だけを、置き換える。条件を足す）。直された決定は、直された部分のほかは、効いたまま。
+   * どの部分かは、説明の本文に書く
+   *
+   * @param decisions 一部を直す決定
+   */
+  @hint
+  decorator amends(...decisions: any case of never) for case of never;
+
+  /**
+   * この宣言の形を、決めた決定。宣言の側に付ける
+   *
+   * @param decisions 形を決めた決定
+   */
+  @hint
+  decorator decided(...decisions: any case of never)
+    for op, model, state, effect, read, exception, scalar, field, union, classify, decorator, case;
+
+  // 状態（D534）。どの決定にも、ちょうど一つ付ける。
+
+  /** 状態: 提案。出したが、まだ、利用者が認めていない。会話から生まれた決定と、聞かずに決めた決定は、これで入れる */
+  @hint
+  decorator proposed for case of never;
+
+  /** 状態: 採用。利用者が認め、効いている */
+  @hint
+  decorator accepted for case of never;
+
+  /** 状態: 却下。提案したが、利用者が採らなかった。ケースは消さず、番号も使い回さない */
+  @hint
+  decorator rejected for case of never;
+
+  /** 状態: 廃止。もう効いていない。置き換える決定は、ない */
+  @hint
+  decorator deprecated for case of never;
+
+  /**
+   * 状態: 置き換え済み。もう効いていない。古い決定の側に付け、置き換えた新しい決定を指す
+   *
+   * @param decisions 置き換えた決定
+   */
+  @hint
+  decorator superseded(...decisions: any case of never) for case of never;
+}
