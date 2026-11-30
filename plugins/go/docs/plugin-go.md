@@ -9,7 +9,7 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 - どんな仕様に対しても、何を出すか（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目、テストの口、コメント）: `plugins/go/spec/go.hozo` の要求 `hozo.gobase.Requirement`。
 - マニフェストと、オプション `module`: `plugins/go/hozo-plugin.toml`。
 - 生成したコードが import するパッケージ `runtime`: そのパッケージの説明（`plugins/go/runtime/doc.go`）。
-- 仕様を断る決まり（エラーコードと、条件と、重さ）: `plugins/go/spec/go.hozo` の、断る要求（`Requirement.GO_REQ16`〜`GO_REQ23`）と、それを指す例外（「診断」）。
+- 仕様を断る決まり（エラーコードと、条件と、重さ）: 「診断」が指す。
 
 ## 診断
 
@@ -36,6 +36,26 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 | GO-8 | `GO_REQ22` |
 | GO-9 | `GO_REQ23` |
 | GO-INTERNAL | `GO-INTERNAL`（変えていない。生成器の不具合で、要求ではない） |
+
+要求の分類 `hozo.gobase.Requirement` の、形と振る舞いのケースの名前も、前は、中身を言う名前だった:
+
+| 前の名前 | 今 |
+|---|---|
+| `Requirement.Targets` | `GO_REQ1` |
+| `Requirement.Layout` | `GO_REQ2` |
+| `Requirement.Names` | `GO_REQ3` |
+| `Requirement.Types` | `GO_REQ4` |
+| `Requirement.JSONTables` | `GO_REQ5` |
+| `Requirement.OpShape` | `GO_REQ6` |
+| `Requirement.Ports` | `GO_REQ7` |
+| `Requirement.Wiring` | `GO_REQ8` |
+| `Requirement.Decorators` | `GO_REQ9` |
+| `Requirement.Seams` | `GO_REQ10` |
+| `Requirement.Wraps` | `GO_REQ11` |
+| `Requirement.UnitTestPort` | `GO_REQ12` |
+| `Requirement.Fakes` | `GO_REQ13` |
+| `Requirement.Comments` | `GO_REQ14` |
+| `Requirement.Determinism` | `GO_REQ15` |
 
 その前の ID、GOEMIT-1〜GOEMIT-6 と GOEMIT-INTERNAL は、本体に組み込んだ Go の出力（「既定の出力」）の規則で、出力を基底のプラグインに移したときになくなった。行き先:
 

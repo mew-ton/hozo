@@ -90,7 +90,8 @@ func (requirements) GOSQL_REQ19(t *testing.T) { rejects(t, "gosql29", codeSQLTra
 func (requirements) GOSQL_REQ20(t *testing.T) { rejects(t, "gosql33", codeSQLThrows) }
 func (requirements) GOSQL_REQ21(t *testing.T) { rejects(t, "gosql34", codeSQLLiteral) }
 
-// GOSQL_REQ22 は、断らずに、warning で知らせる要求。入力は、warning のゴールデン（testdata/none/expected/warnings.txt）
+// ---- 断らずに、warning で知らせる要求。入力は、warning のゴールデン（testdata/none/expected/warnings.txt）
+
 func (requirements) GOSQL_REQ22(t *testing.T) { noTables(t) }
 
 // ---- 語彙 db の、言語にも保存先にも依らない約束（db.contracts.Storage）

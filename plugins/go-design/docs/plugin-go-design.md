@@ -8,7 +8,7 @@
 
 - 出す口の形と振る舞い、オプション `requirements` の意味: `plugins/go-design/spec/go-design.hozo` の要求 `hozo.godesign.Requirement`（`GODESIGN_REQ1`〜`GODESIGN_REQ5`）。
 - マニフェスト: `plugins/go-design/hozo-plugin.toml`。
-- 仕様を断る決まり（エラーコードと、条件と、重さ）: `plugins/go-design/spec/go-design.hozo` の、断る要求（`Requirement.GODESIGN_REQ6`〜`GODESIGN_REQ12`）、warning で知らせる要求（`GODESIGN_REQ13`、`GODESIGN_REQ14`）と、それを指す例外（「診断」）。
+- 仕様を断る決まりと、warning で知らせる決まり（エラーコードと、条件と、重さ）: 「診断」が指す。
 
 ## フローの op の決まり
 
@@ -29,10 +29,9 @@
 
 この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-design/spec/go-design.hozo` の、断る要求のケース（`Requirement.GODESIGN_REQ6`〜`GODESIGN_REQ12`）、warning で知らせる要求のケース（`GODESIGN_REQ13`、`GODESIGN_REQ14`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
 
-warning は二つ: GODESIGN_REQ13（フローも、要求もない単位）、GODESIGN_REQ14（どこからも指されていない要求。要求ごとに一つ）。応答の `warnings` で、コードを付けて返す（表示は `warning[GODESIGN_REQ14]: …`。`plugins/language/docs/plugin-protocol.md`「emit」）。
+warning は二つ: GODESIGN_REQ13（go-design を並べた単位の名前空間は、フローか、要求を持つ）、GODESIGN_REQ14（要求は、どれかの設計から指される）。応答の `warnings` で、コードを付けて返す（表示は `warning[GODESIGN_REQ14]: …`。`plugins/language/docs/plugin-protocol.md`「emit」）。
 
-- error が一つでもあれば、ファイルも warning も返さない。
-- 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。置き場を求められないので、GODESIGN_REQ12 は確かめない。ほかの診断は、そのときも返す。warning も、返す。
+- 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。置き場を求められないので、GODESIGN_REQ12 は確かめない（その要求の説明が言う）。ほかの診断は、そのときも返す。warning も、返す。
 - 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
 この節の細部は、決定 GOHTTP_ADR18 が決めた。

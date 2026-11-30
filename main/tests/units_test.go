@@ -65,7 +65,7 @@ func TestUnitsCorpus(t *testing.T) {
 			}
 		}
 	})
-	t.Run("config.md in と go の Requirement.Targets/in が絞るのは op だけ", func(t *testing.T) {
+	t.Run("config.md in と go の Requirement.GO_REQ1/in が絞るのは op だけ", func(t *testing.T) {
 		// 単位 2 の in は shop/api.hozo だけ。型（Report は batch.hozo の宣言）と状態は、in によらずすべて出る（上のサブテスト）。
 		// op は、単位の対象のもの（open、save、issue）と、単位の対象の配線 open が呼んでいる nightly（batch.hozo の配線）。
 		// nightly は、本体を出さず、人が実装する葉（Leaves の口）として出す。nightly が呼ぶ sweep と、呼ばれていない report は出ない
@@ -100,7 +100,7 @@ func TestUnitsCorpus(t *testing.T) {
 			}
 		}
 	})
-	t.Run("go の Requirement.Layout 内側のフォルダと入口/内部の op を持たない出力は分けない", func(t *testing.T) {
+	t.Run("go の Requirement.GO_REQ2 内側のフォルダと入口/内部の op を持たない出力は分けない", func(t *testing.T) {
 		// stock の op は reserve だけで、export。一つのパッケージがすべての定義を持つ
 		want(t, "gen/stock/ops.go", []string{"package stock", "\tReserve(ctx context.Context, id ItemId) error"}, nil)
 		for p := range got {

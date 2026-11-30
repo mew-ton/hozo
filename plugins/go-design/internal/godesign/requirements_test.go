@@ -43,7 +43,8 @@ func (requirements) GODESIGN_REQ5(t *testing.T) {
 	t.Run("warnUnreferenced", warnUnreferenced)
 }
 
-// 仕様を断る要求: 反した入力が、そのエラーコードだけで断られ、診断がゴールデンと同じ
+// ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）
+
 func (requirements) GODESIGN_REQ6(t *testing.T) { rejects(t, "godesign1", codeFlowExport) }
 func (requirements) GODESIGN_REQ7(t *testing.T) {
 	rejects(t, "godesign2", codeFlowShape)
@@ -58,6 +59,7 @@ func (requirements) GODESIGN_REQ12(t *testing.T) {
 	t.Run("skipped", testDirSkipped)
 }
 
-// 断らずに、warning で知らせる要求
+// ---- 断らずに、warning で知らせる要求
+
 func (requirements) GODESIGN_REQ13(t *testing.T) { warnNothing(t) }
 func (requirements) GODESIGN_REQ14(t *testing.T) { warnUnreferenced(t) }

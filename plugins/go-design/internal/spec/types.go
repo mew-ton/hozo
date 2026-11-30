@@ -44,7 +44,8 @@ func (InvalidOption) HozoException() string { return "hozo.godesign.InvalidOptio
 
 var _ runtime.Exception = InvalidOption{}
 
-// UnusableTestName: メッセージに、当たった二つの名前の出どころを示す。位置は、当たった自分の名前を生んだフローの op か、要求の分類。決まった名前
+// UnusableTestName: 名前が、当たるだけでなく、Go の公開の名前にならない場合（`_` で始まる）も含むので、go-http の TestNameCollision と、名前を分ける。
+// メッセージに、当たった二つの名前の出どころを示す。位置は、当たった自分の名前を生んだフローの op か、要求の分類。決まった名前
 // （`FlowCases`、`RunFlows`、`Requirements`、`RunRequirements`）が当たったなら、相手の名前を生んだ宣言
 type UnusableTestName struct{}
 
@@ -53,13 +54,13 @@ func (UnusableTestName) HozoException() string { return "hozo.godesign.UnusableT
 
 var _ runtime.Exception = UnusableTestName{}
 
-// TestDirOverlap: メッセージに、テストのパッケージのディレクトリと、子の名前空間を示す。位置は、最初のフローの op。フローがなければ、最初の要求の分類
-type TestDirOverlap struct{}
+// TestPackageOverlap: メッセージに、テストのパッケージのディレクトリと、子の名前空間を示す。位置は、最初のフローの op。フローがなければ、最初の要求の分類
+type TestPackageOverlap struct{}
 
-func (TestDirOverlap) Error() string         { return "hozo.godesign.TestDirOverlap" }
-func (TestDirOverlap) HozoException() string { return "hozo.godesign.TestDirOverlap" }
+func (TestPackageOverlap) Error() string         { return "hozo.godesign.TestPackageOverlap" }
+func (TestPackageOverlap) HozoException() string { return "hozo.godesign.TestPackageOverlap" }
 
-var _ runtime.Exception = TestDirOverlap{}
+var _ runtime.Exception = TestPackageOverlap{}
 
 // NothingToTest: 位置は、名前空間 N
 type NothingToTest struct{}

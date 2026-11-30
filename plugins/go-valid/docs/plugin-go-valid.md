@@ -10,7 +10,7 @@
 - 制約が、どの値を通すか（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。go-valid の単体テストが、これも満たす。
 - 制約を何に付けられるかと、その検査（VALID-*）: `plugins/valid/docs/plugin-valid.md`。
 - マニフェスト: `plugins/go-valid/hozo-plugin.toml`。
-- 仕様を断る決まり（エラーコードと、条件と、重さ）: `plugins/go-valid/spec/go-valid.hozo` の、断る要求（`Requirement.GOVALID_REQ7`〜`GOVALID_REQ11`）と、それを指す例外（「診断」）。
+- 仕様を断る決まり（エラーコードと、条件と、重さ）: 「診断」が指す。
 
 ## ほかの相乗りとの約束
 
@@ -43,6 +43,19 @@
 | GOVALID-5 | `GOVALID_REQ9` |
 | GOVALID-6 | `GOVALID_REQ10` |
 | GOVALID-7 | `GOVALID_REQ11` |
+
+要求の分類 `hozo.govalid.Requirement` の、形と振る舞いのケースの名前も、前は、中身を言う名前だった:
+
+| 前の名前 | 今 |
+|---|---|
+| `Requirement.HasValidate` | `GOVALID_REQ1` |
+| `Requirement.Output` | `GOVALID_REQ2` |
+| `Requirement.Scalars` | `GOVALID_REQ3` |
+| `Requirement.Models` | `GOVALID_REQ4` |
+| `Requirement.Conditions` | `GOVALID_REQ5` |
+| `Requirement.Violations` | `GOVALID_REQ6` |
+
+GOVALID-1 を分けた先:
 
 | GOVALID-1 の条件 | 移した先 |
 |---|---|

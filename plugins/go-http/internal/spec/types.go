@@ -20,13 +20,17 @@ func (HandlerNameCollision) HozoException() string { return "hozo.gohttp.Handler
 
 var _ runtime.Exception = HandlerNameCollision{}
 
-// InputHomeWithoutGoValid: メッセージに、go-valid を並べていない単位（何番目の `[[emit]]` か）と、入力の model を示す。位置は op
-type InputHomeWithoutGoValid struct{}
+// InputValidateHomeWithoutGoValid: メッセージに、go-valid を並べていない単位（何番目の `[[emit]]` か）と、入力の model を示す。位置は op
+type InputValidateHomeWithoutGoValid struct{}
 
-func (InputHomeWithoutGoValid) Error() string         { return "hozo.gohttp.InputHomeWithoutGoValid" }
-func (InputHomeWithoutGoValid) HozoException() string { return "hozo.gohttp.InputHomeWithoutGoValid" }
+func (InputValidateHomeWithoutGoValid) Error() string {
+	return "hozo.gohttp.InputValidateHomeWithoutGoValid"
+}
+func (InputValidateHomeWithoutGoValid) HozoException() string {
+	return "hozo.gohttp.InputValidateHomeWithoutGoValid"
+}
 
-var _ runtime.Exception = InputHomeWithoutGoValid{}
+var _ runtime.Exception = InputValidateHomeWithoutGoValid{}
 
 // OptionalCollectionResult: 位置は op
 type OptionalCollectionResult struct{}

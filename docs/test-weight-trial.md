@@ -18,9 +18,9 @@
 | 診断 | 止まった所 | 中身 |
 |---|---|---|
 | GO_REQ17 | `shipping` と `carrier`、`inventory` と `ordering`、`carrier` と `carriergw` | 出力どうしの import が、循環している（互いの型を使う） |
-| GOHTTP-5 | `shopApi.products`、`shopApi.product` | 経路の op の結果の型が、union（`catalog.Fulfilment`）を中に持つ |
+| GOHTTP-5（当時の ID。今は HTTP-5: `plugins/go-http/docs/plugin-go-http.md`「前の ID」） | `shopApi.products`、`shopApi.product` | 経路の op の結果の型が、union（`catalog.Fulfilment`）を中に持つ |
 | GOVALID_REQ8 | `catalog.Product` のフィールド `fulfilment` | union のアームに、制約を持つ型がある |
-| GOVALID-1 | `ordering.Checkout` のフィールド `lines` | `@valid.length` が、配列そのものに付いている |
+| GOVALID-1（当時の ID。今は VALID-1〜VALID-4 に分かれた: `plugins/go-valid/docs/plugin-go-valid.md`「前の ID」） | `ordering.Checkout` のフィールド `lines` | `@valid.length` が、配列そのものに付いている |
 
 単位を足す前に、CFG-22 も出た: 外の仕組みの名前空間（`psp`、`carriergw`、`assets`、`mailer`）と、語彙の名前空間（`http`、`webhook`）が、型と例外を持つので、同じ基底の単位が要る。足すと、外の仕組みの op は、その単位の、葉の op になる（単位のない名前空間の op ではなくなる）。
 
@@ -296,7 +296,7 @@
 | 確かめ | 結果 |
 |---|---|
 | `hozoc build --no-emit` | 0 errors, 0 warnings |
-| `hozoc build` | 最後まで、通る。四つの診断（GO_REQ17、GOHTTP-5、GOVALID_REQ8、GOVALID-1）は、出ない |
+| `hozoc build` | 最後まで、通る。四つの診断（GO_REQ17、GOHTTP-5、GOVALID_REQ8、GOVALID-1。`GOHTTP-5` と `GOVALID-1` は、当時の ID。今は HTTP-5 と、VALID-1〜VALID-4）は、出ない |
 | 出力の `go build` と `go vet` | 通る（Go のファイルは 265） |
 
 - **テストの対応表から、数え直した数**は、IR から数えた数（「結果: インテグレーションテスト」の「全体」）と、合う: `go-http` のテストは 186、そのうち、口にメソッドが出る（人か AI が書く）ものは 79。基底 `go` の対応表のテスト（葉の op と、分類の判定の、単体テスト）は 101。
@@ -324,7 +324,7 @@
 
 ## 分かったこと
 
-- **`order-app` は、今の基底とプラグインでは、出せない。** 止めたのは、名前空間どうしの型の循環（GO_REQ17）、union の通信の上の形（GOHTTP-5）、union の値の制約（GOVALID_REQ8）、配列そのものの制約（GOVALID-1）。
+- **`order-app` は、今の基底とプラグインでは、出せない。** 止めたのは、名前空間どうしの型の循環（GO_REQ17）、union の通信の上の形（GOHTTP-5。当時の ID。今は HTTP-5）、union の値の制約（GOVALID_REQ8）、配列そのものの制約（GOVALID-1。当時の ID。今は VALID-1〜VALID-4 に分かれた）。
 - **外の仕組みの名前空間が、型を持つと、単位が要り、その op は、葉になる。** `shop-server` の `mailer` は、型を `type` に置いているので、単位がなく、外の仕組みの op として、にせものになる。`order-app` の `psp` や `carriergw` は、自分の型を持つ。
 - **出どころごとに分けると、ケースは、例外の数の、およそ 1.5 倍になる**（96 が 142）。増える分は、ほぼ、`staffApi` の認証（四つの出どころが、13 の入口に）。
 - **Hozo が作るケースは、全体の半分を超える**（186 のうち 107）。人か AI が書く例外のケースは 35 で、そのうち 11 は、出どころが見つからない例外。

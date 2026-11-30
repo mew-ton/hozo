@@ -88,7 +88,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 単位の対象の宣言、出力（単位と、その単位が出力する名前空間の組） | `main/docs/config.md`「in」 |
 | 出力の対象（基底が一つの出力に出す宣言） | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1` |
 | 定義のパッケージ、入口のパッケージ、内側のフォルダ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「内側のフォルダと入口」 |
-| op の置き場、形で決まる問い合わせ、問い合わせ、命令 | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「op の置き場」、`Requirement.Ports` の「状態の単位」 |
+| op の置き場、形で決まる問い合わせ、問い合わせ、命令 | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「op の置き場」、`Requirement.GO_REQ7` の「状態の単位」 |
 | テストのパッケージ、単体テストの口（人か AI が中身を書く関数の、結果ごとのケースを受け取る口）、効果の入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`Requirement.GO_REQ7` の「効果の入口の確かめ」。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」「ステートマシン図」 |
 | 通信の形（HTTP の要求と応答の JSON） | `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire` |
 | インテグレーションテストの口（入口のデコレータを持つ op の、結果ごとのケースを受け取る口。HTTP の入口のもの） | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテスト」 |

@@ -353,7 +353,8 @@ func documentedCodes(t *testing.T) map[string]docCode {
 var ownedByPlugin = map[string]bool{"GO-INTERNAL": true}
 
 // TestDiagnosticCodesAreDocumented は、Go のコードが出しうる診断のコードがどれも仕様（hozo.diagnostics）のケースにあり、
-// ケースの重さがコードの重さと合っていることを確かめる。規則の ID でないコード（SYNTAX、IO、PLUGIN、GO-INTERNAL）も同じ。
+// ケースの重さがコードの重さと合っていることを確かめる。規則の ID でないコード（SYNTAX、IO、PLUGIN）も同じ。GO-INTERNAL は、拾うが、
+// 突き合わせない（ownedByPlugin）。
 // 例外のメッセージにだけ書く ID（PLG-*）は、ケースの重さが Silent（診断にならない）であること。
 func TestDiagnosticCodesAreDocumented(t *testing.T) {
 	uses := collectCodeUses(t)

@@ -12,8 +12,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// エラーコード: 断る要求のケースの名前（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ13〜GOSQL_REQ22 と、それを指す例外）。
-// 前の ID（GOSQL-13 の形）との対応は、plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」。
+// エラーコード: 断る要求（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ13〜GOSQL_REQ21）と、warning で知らせる要求（GOSQL_REQ22）の
+// ケースの名前。
+// 前の ID（GOSQL-3 の形）との対応は、plugins/go-sqlite/docs/plugin-go-sqlite.md「前の ID」。
 // 重さが warning の例外のコード（GOSQL_REQ22）は、応答の warnings の要素の code で返す（plugins/language/docs/plugin-protocol.md「emit」）。
 const (
 	codeSQLColumn      = "GOSQL_REQ13" // どのしまい方でも列にできない型のフィールドがある

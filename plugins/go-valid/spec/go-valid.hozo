@@ -205,9 +205,7 @@ namespace hozo.govalid {
     GOVALID_REQ11;
   }
 
-  // ---- 仕様を断るときの例外（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。
-  // 表示するエラーコードは、@error が指す要求のケースの名前。断る条件の持ち主は、指した要求。例外の説明が言うのは、位置
-  // （診断が指す宣言）と、メッセージに示すもの。
+  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
 
   /** メッセージに、go-valid を並べていない単位（何番目の `[[emit]]` か）を示す。位置は、その型を使う model（元の型なら、scalar） */
   @prd.ref(Requirement.GOVALID_REQ7)

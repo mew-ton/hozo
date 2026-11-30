@@ -13,8 +13,8 @@ type Requirements interface {
 	//     付いたもの。宣言順。
 	//   - 要求は、オプション requirements に並べた分類のケース（Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。分類は、どの名前空間のものでもよい（単位を
 	//     置かない名前空間のものも）。N のものである必要はない。
-	//   - フローも、要求もない単位（prd.business.flow の op がなく、requirements が空）は、ファイルを出さない（Requirement.GODESIGN_REQ13
-	//     が、warning で知らせる）。
+	//   - フローも、要求もない単位は、ファイルを出さない（Requirement.GODESIGN_REQ13（go-design を並べた単位の名前空間は、フローか、
+	//     要求を持つ））。
 	//   - フローの op の形と、呼べる先と、置き場の決まりに反した仕様は、Requirement.GODESIGN_REQ6（フローは export を持つ）〜
 	//     Requirement.GODESIGN_REQ9（フローの名前空間は、操作の op を持たない）が断る。
 	//   - フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）。go-design を並べる単位が、その
@@ -33,7 +33,7 @@ type Requirements interface {
 	//     名前（design.Requirement.PRD_001）。並びは、design.go の行の順。
 	//   - 中身は、この順: フローごとの <Op>FlowCase（宣言順）、まとめの FlowCases、走らせる RunFlows（ここまでは、フローが一つでもあるとき）、
 	//     Requirements、走らせる RunRequirements（この二つは、requirements に、分類が一つでもあるとき）。
-	//   - 公開の名前は、その五つ。<Op> は、op のメソッドの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ3）。非公開の名前は、出さない（足すなら、design で
+	//   - 公開の名前は、その五つ。<Op> は、op のメソッドの名前（plugins/go/spec/go.hozo の Requirement.GO_REQ3（名前））。非公開の名前は、出さない（足すなら、design で
 	//     始める）。公開の名前が当たるか、Go の公開の名前にならない仕様は、Requirement.GODESIGN_REQ11（足す名前は、当たらない）が断る。
 	//   - テストのパッケージのディレクトリが、子の名前空間の出力先と重なる仕様は、Requirement.GODESIGN_REQ12（テストのパッケージの
 	//     ディレクトリは、重ならない）が断る。
@@ -66,7 +66,7 @@ type Requirements interface {
 	//   - Given（func(ctx context.Context) error。nil なら、呼ばない）は、今の状態を用意する。走らせる側は、フローを呼ぶ前に、呼ぶ。失敗を
 	//     返せば、そのテストは、そこで失敗する。状態には、テストを書く側が持っている道具（差し替えた状態の単位）で、触れる。
 	//   - 走らせる側は、フローが、正常に終わったことを確かめる。フローが失敗を返せば（仕様の例外でも、そうでなくても）、そのテストは、
-	//     そこで失敗する。例外の道は、ここでは確かめない: 入口ごとの、結果ごとのケース（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）が、
+	//     そこで失敗する。例外の道は、ここでは確かめない: 入口ごとの、結果ごとのケース（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口））が、
 	//     確かめる。
 	//   - Then（nil なら、呼ばない）は、値を返すフローなら func(t *testing.T, got <結果の型>)、返さないフローなら func(t *testing.T)。フローが、
 	//     正常に終わったと確かめた後に、呼ばれる。後の状態と、返り値が、要件どおりであることを、ここで確かめる。
@@ -85,7 +85,7 @@ type Requirements interface {
 	//
 	//   - どの分類のケースが、要求かは、設定で言う: オプション requirements（[emit.options.go-design] の、文字列の配列。既定は、空）に、
 	//     分類の FQN を並べる。並べるのは、対象のない分類（classify … of never。main/docs/check.md「分類」の「対象のない分類」）。ほかの
-	//     ものを並べた設定は、Requirement.GODESIGN_REQ10（設定の形）が断る。
+	//     ものを並べた設定は、Requirement.GODESIGN_REQ10（設定のキーは、`requirements` だけ）が断る。
 	//   - 語彙の印（ケースか、分類に付けるデコレータ）にしないのは、同じ、対象のない分類のケースでも、担い手（design.Actor）は、要求で
 	//     ないから: prd.ref が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
 	//     出力の話なので、出力の設定に置く。
@@ -116,7 +116,7 @@ type Requirements interface {
 	//     全体（View.program）から集める: 単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない。
 	//   - コメントの一行は、`// 指している設計: <宣言の FQN を「、」で>`。並びは、名前空間の FQN の辞書順、その中は、宣言順。同じ宣言は、
 	//     一度だけ。
-	//   - どこからも指されていない要求は、コメントの一行が `// 指している設計: なし` になる（Requirement.GODESIGN_REQ14 が、warning で
+	//   - どこからも指されていない要求は、コメントの一行が `// 指している設計: なし` になる（Requirement.GODESIGN_REQ14（要求は、どれかの設計から指される）が、warning で
 	//     知らせる）。入れ物の口は、指されていなくても、出す。
 	//   - prd.ref は、辿るための印で、テストの中身は、そこから作らない（ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。
 	//
@@ -178,15 +178,19 @@ type Requirements interface {
 	// テストのパッケージ（`Requirement.GODESIGN_REQ2`（出力））のディレクトリが、同じ単位が出力する、子の名前空間
 	// `N.<テストのパッケージの名前>` の出力先と重なる仕様は、断る。
 	//
-	// - 基底も、テストのパッケージを作る出力では、基底が、同じことを GO_REQ18 で断るので、重ねて断らない。
-	// - 置き場が要るので、基底のオプション `module` がないとき（基底が GO_REQ22 を返す）も、確かめない。
-	// 指している設計: hozo.godesign.TestDirOverlap
+	//   - 基底も、テストのパッケージを作る出力では、基底が、同じことを、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ18`
+	//     （基底のディレクトリは、子の名前空間の出力先と重ならない）で断るので、重ねて断らない。
+	//   - 置き場が要るので、基底のオプション `module` がないとき（基底が、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ22`
+	//     （オプション `module` は、空でない文字列）で断る）も、確かめない。
+	//
+	// 指している設計: hozo.godesign.TestPackageOverlap
 	GODESIGN_REQ12(t *testing.T)
 	// GODESIGN_REQ13 は、要求 hozo.godesign.Requirement.GODESIGN_REQ13: go-design を並べた単位の名前空間は、フローか、要求を持つ。
 	//
 	// フローも、要求もない単位（N の単位の対象の op に、prd.business.flow の付いたものがなく、オプション requirements が空。
-	// Requirement.GODESIGN_REQ1（対象））の仕様は、断らずに、warning を一つ返す（ファイルは、出さない）。error を返すときは、
-	// 出さない。基底のオプション module がないときも、返す。
+	// Requirement.GODESIGN_REQ1（対象））の仕様は、断らずに、warning を一つ返す（ファイルは、出さない）。go-design が、断る要求
+	// （Requirement.GODESIGN_REQ6〜GODESIGN_REQ12）の error を一つでも返すときは、warning を返さない。基底のオプション module が
+	// ないときも、返す。
 	// 指している設計: hozo.godesign.NothingToTest
 	GODESIGN_REQ13(t *testing.T)
 	// GODESIGN_REQ14 は、要求 hozo.godesign.Requirement.GODESIGN_REQ14: 要求は、どれかの設計から指される。
@@ -194,8 +198,8 @@ type Requirements interface {
 	// オプション requirements に並べた分類のケース（要求）のうち、指している設計（Requirement.GODESIGN_REQ5（指している設計））が
 	// 一つもないものがある仕様は、断らずに、その要求ごとに、warning を一つ返す。辿る先のない要求は、穴
 	// （ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、
-	// 止めないため。入れ物の口は、指されていなくても、出す。error を返すときは、出さない。基底のオプション module が
-	// ないときも、返す。
+	// 止めないため。入れ物の口は、指されていなくても、出す。go-design が、断る要求（Requirement.GODESIGN_REQ6〜GODESIGN_REQ12）の error を
+	// 一つでも返すときは、warning を返さない。基底のオプション module がないときも、返す。
 	// 指している設計: hozo.godesign.UnreferencedRequirement
 	GODESIGN_REQ14(t *testing.T)
 }

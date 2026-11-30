@@ -120,7 +120,7 @@ namespace hozo.decisions {
     /**
      * go-sqlite の CreateTables は、Schema が外部キー（REFERENCES）を持つとき、先に db の接続で PRAGMA foreign_keys を読み、
      * 効いていなければ、表を作らずにエラーを返す。効かせるのは、使う側（ドライバの DSN）。go-sqlite も、go-http と同じく、
-     * 自分の hozo.toml を持つ一つの Hozo のプロジェクトにし、go-sqlite 自身の要求 hozo.gosqlite.Requirement.ForeignKeysOn に書いて、
+     * 自分の hozo.toml を持つ一つの Hozo のプロジェクトにし、go-sqlite 自身の要求 hozo.gosqlite.Requirement.GOSQL_REQ11 に書いて、
      * そこから作るテストで確かめる（GOHTTP_ADR23 と同じ形）。自己生成は、プラグインのプロジェクトを並べて扱う。
      *
      * @adr.context go-sqlite は REFERENCES を出すが、SQLite は既定で外部キーを確かめない（#164 の 5）。PRAGMA foreign_keys は

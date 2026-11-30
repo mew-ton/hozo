@@ -216,7 +216,7 @@ namespace hozo.decisions {
      * WithInternalError(f) 一つで、ハンドラが 500 を返す前に、f を、その要求と、op が返したエラーで呼ぶ。応答は変えない。
      * 設定は、ハンドラの中にしかない情報を、外に渡す口だけにする: ログの形、メトリクス、認証、ミドルウェアの順は、net/http の
      * 組み合わせで、使う側が決め、生成するコードは、そのための仕組みを持たない。go-http 自身の要求
-     * hozo.gohttp.Requirement.InternalErrorHook に書き、そこから作るテストで確かめる（GOHTTP_ADR23）。
+     * hozo.gohttp.Requirement.GOHTTP_REQ8 に書き、そこから作るテストで確かめる（GOHTTP_ADR23）。
      *
      * @adr.context 生成したハンドラは、想定していない失敗を 500 にするだけで、エラーの中身を、どこにも渡していなかった（#164 の 4）。
      * NewHandler の外を包んでも、エラーは見えないので、使う側は、記録も通知もできない。生成するコードが、ロガーやミドルウェアの仕組みを
@@ -233,7 +233,7 @@ namespace hozo.decisions {
      * go-http は、元が日時の核の型（datetime、date、time。何段の scalar を経ても）の scalar の値を、通信の形のとおり、元の型の JSON で
      * 読み書きする。基底 go の scalar の形（type Stamp time.Time）は、変えない。読み書きの補助に、表 httpScalars（scalar の Go の型から、
      * 元の型の Go の型へ）を足し、union とリテラルの型と同じ補助（httpMarshal、httpUnmarshal）で読み書きする。go-http 自身の要求
-     * hozo.gohttp.Requirement.ScalarJSON に書き、そこから作るテストで確かめる。
+     * hozo.gohttp.Requirement.GOHTTP_REQ9 に書き、そこから作るテストで確かめる。
      *
      * @adr.context 基底 go の名前付きの型は、元の型の JSON の読み書き（MarshalJSON など）を引き継がないので、encoding/json に任せると、
      * 日時の scalar の値が、文字列にならなかった（#164 の 7）。JSON の形は、型ではなく、http の語彙の通信の形が持つ（MAIN_ADR287）ので、

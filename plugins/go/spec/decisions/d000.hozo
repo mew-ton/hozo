@@ -530,7 +530,7 @@ namespace hozo.decisions {
      * @adr.consequence ケースは、文書の大きな見出し一つに、一つで、説明は、その見出しの本文を、そのまま持つ（小見出しは、説明の中の見出し）。
      * テストの入力は、どれも、要求のケースを一つ持ち、そのケースから、ゴールデンとの比較、go vet、
      * 振る舞いのテストが走る（ほかのケースにも関わる入力は、そのケースからも、ゴールデンとの比較だけが走る）。名指しは、
-     * 「plugins/go/spec/go.hozo の Requirement.Wiring の「match」」の形。要求の説明の全文が、生成した口（gobasetest の design.go）
+     * 「plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」」の形。要求の説明の全文が、生成した口（gobasetest の design.go）
      * のコメントに写る。
      * @adr.alternative 要求のケースを、小見出しごとに分ける（45 ほど）: テストの入力は、いくつもの小見出しにまたがっていて、
      *   入力とケースの対応を、作り直すことになる
@@ -590,7 +590,7 @@ namespace hozo.decisions {
 
     /**
      * 基底 go の、値の JSON の書き方: 空の配列（array(T)）と、空のインデックスの model は、Go の値がなくても（nil でも）、[] と {} で書く。null
-     * では、書かない（パッケージ runtime の MarshalJSON。plugins/go/spec/go.hozo の Requirement.JSONTables）。
+     * では、書かない（パッケージ runtime の MarshalJSON。plugins/go/spec/go.hozo の Requirement.GO_REQ5）。
      *
      * @adr.context 言語の基底への約束（language.contracts.Base.JSON）は、空の配列を、[] でも null でも書けると言う。IR は、空の列を、いつも []
      * で書き、null を出さない（plugins/language/docs/ir.md「JSON」、LANG_ADR80）。IR の JSON を、基底 go の読み書きで書く（LANG_ADR101、GO_ADR64）には、

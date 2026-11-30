@@ -52,13 +52,13 @@ func (CommandNotExported) HozoException() string { return "hozo.gocli.CommandNot
 
 var _ runtime.Exception = CommandNotExported{}
 
-// DirectoryCollision: 位置なし
-type DirectoryCollision struct{}
+// DirectoryOverlap: 位置なし
+type DirectoryOverlap struct{}
 
-func (DirectoryCollision) Error() string         { return "hozo.gocli.DirectoryCollision" }
-func (DirectoryCollision) HozoException() string { return "hozo.gocli.DirectoryCollision" }
+func (DirectoryOverlap) Error() string         { return "hozo.gocli.DirectoryOverlap" }
+func (DirectoryOverlap) HozoException() string { return "hozo.gocli.DirectoryOverlap" }
 
-var _ runtime.Exception = DirectoryCollision{}
+var _ runtime.Exception = DirectoryOverlap{}
 
 // UnknownOption: 位置なし
 type UnknownOption struct{}

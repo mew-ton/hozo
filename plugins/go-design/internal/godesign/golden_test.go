@@ -435,7 +435,8 @@ func TestErrorCodes(t *testing.T) {
 		} else if !w.warning {
 			t.Errorf("入力 %s のコード %s の例外 %s の重さは error（入力は、warning を返す）", fx.name, fx.code, w.exception)
 		}
-		// warning として返していること: errors は空で、応答の warnings の、どの要素も、そのコードを持つ
+		// warning として返していること: errors は空で、応答の warnings の、どの要素も、そのコードを持つ。warning の数は、ここでは見ない:
+		// 要求ごとのテスト（warnNothing、warnUnreferenced）が確かめる
 		var views []*ir.View
 		for _, v := range loadViews(t, fx.name) {
 			if fx.viewer == "" || v.Viewer == fx.viewer {

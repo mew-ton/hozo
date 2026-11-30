@@ -19,7 +19,7 @@ const diagnosticsNamespace = "hozo.diagnostics"
 type specDiagnostic struct {
 	// id は診断の ID（ケースの名前の _ を - に戻したもの。main/spec/diagnostics.hozo の「穴 30」）。
 	id string
-	// class は分類の名前（Rule、Hozoc、GoHttp など）。
+	// class は分類の名前（Rule、Hozoc、Http など）。
 	class string
 	// sev は重さ: "error" / "warning" / "—"（診断を出さない）。欠番なら空。
 	sev string

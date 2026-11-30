@@ -9,7 +9,7 @@
 - 生成する CLI の骨組みの形と振る舞い: `plugins/go-cli/spec/go-cli.hozo` の要求 `hozo.gocli.Requirement`（`Requirement.GOCLI_REQ1`〜`GOCLI_REQ5`）。
 - 語彙 `cli` の宣言と意味: `plugins/go-cli/cli.hozo`。
 - マニフェスト: `plugins/go-cli/hozo-plugin.toml`。
-- 仕様を断る決まり（エラーコードと、条件と、重さ）: `plugins/go-cli/spec/go-cli.hozo` の、断る要求（`Requirement.GOCLI_REQ6`〜`GOCLI_REQ19`）、warning で知らせる要求（`GOCLI_REQ20`）と、それを指す例外（「診断」）。
+- 仕様を断る決まりと、warning で知らせる決まり（エラーコードと、条件と、重さ）: 「診断」が指す。
 
 ## 対象
 
@@ -34,7 +34,7 @@
 
 ## 補う値と制約
 
-`@cli.default` の値は、生成するときに、そのフィールドの制約（`@valid.*`）で確かめる（合わない仕様は、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ19` が断る）。確かめ方の持ち主は `plugins/valid/docs/plugin-valid.md`「値一つを確かめる」。生成するときに確かめる理由は、語彙のプラグイン `http` と同じ（`plugins/http/docs/plugin-http.md`「補う値と制約」）。
+`@cli.default` の値は、生成するときに、そのフィールドの制約（`@valid.*`）で確かめる（合わない仕様は、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ19`（`@cli.default` の値は、フィールドの制約に合う）が断る）。確かめ方の持ち主は `plugins/valid/docs/plugin-valid.md`「値一つを確かめる」。生成するときに確かめる理由は、語彙のプラグイン `http` と同じ（`plugins/http/docs/plugin-http.md`「補う値と制約」）。
 
 ## 診断
 
@@ -42,7 +42,7 @@
 
 この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-cli/spec/go-cli.hozo` の、断る要求のケース（`Requirement.GOCLI_REQ6`〜`GOCLI_REQ19`）、warning で知らせる要求のケース（`GOCLI_REQ20`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
 
-warning は一つ: GOCLI_REQ20（`@cli.command` の op が一つもない）。応答の `warnings` で、コードを付けて返す（表示は `warning[GOCLI_REQ20]: …`。`plugins/language/docs/plugin-protocol.md`「emit」）。
+warning は一つ: GOCLI_REQ20（go-cli を並べた単位の名前空間は、`@cli.command` の付いた op を持つ）。応答の `warnings` で、コードを付けて返す（表示は `warning[GOCLI_REQ20]: …`。`plugins/language/docs/plugin-protocol.md`「emit」）。
 
 - 入力の model の診断（GOCLI_REQ7〜GOCLI_REQ9、GOCLI_REQ10 のフラグの名前、GOCLI_REQ15〜GOCLI_REQ19）は、同じ model を二つのサブコマンドが使っていても、一度だけ返す。
 - 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。上の診断は、そのときも返す。

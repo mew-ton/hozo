@@ -166,7 +166,7 @@ namespace hozo.decisions {
      * db.transaction の約束は、呼ばれ方によらない: その op が失敗すれば、その op が DB にしたことは、入れ子でも、どれも残らない。
      * 入れ子の内側が失敗すれば、内側がしたことだけが消え、外側がその失敗を受けて成功すれば、外側の残りは確定する。確定するのは、
      * いちばん外側。意味は語彙の文書（docs/vocab.md）が持ち、go-sqlite は、入れ子の内側を SAVEPOINT（名前は、いつも "hozo"）で出す。
-     * go-sqlite 自身の要求 hozo.gosqlite.Requirement.NestedRollback に書き、そこから作るテストで確かめる。これまでの
+     * go-sqlite 自身の要求 hozo.gosqlite.Requirement.GOSQL_REQ12 に書き、そこから作るテストで確かめる。これまでの
      * docs/plugin-go-sqlite.md「トランザクション」の、入れ子の内側は外側に加わるだけで、内側だけを取り消すこと（セーブポイント）は
      * しない、という決まりを、置き換える。
      *
@@ -220,7 +220,7 @@ namespace hozo.decisions {
      * 語彙 db の、read と効果のデコレータの意味（保存先に、何をするか）は、約束の分類 db.contracts.Storage のケースが持つ: Find、List、Where、
      * Latest、Insert、Update、Delete、Conflict（ほかに、条件に合う行の Match と、トランザクションの Atomic。DB_ADR21）。語彙 db
      * を保存先に出すトランスパイラは、これを、テストで満たす。go-sqlite は、生成したコードを本物の SQLite の上で動かすテストを、
-     * これらのケースに結ぶ。go-sqlite 自身の要求（Requirement.Reads、Requirement.Effects）が持つのは、SQL とメソッドの形と、
+     * これらのケースに結ぶ。go-sqlite 自身の要求（Requirement.GOSQL_REQ5、Requirement.GOSQL_REQ6）が持つのは、SQL とメソッドの形と、
      * 約束が言っていない細部。語彙のファイルの解説（plugins/db/spec/db.hozo の「read と効果」）が持つのは、デコレータの付け方（何に付けるか、
      * 何と一緒に付けるか）。
      *

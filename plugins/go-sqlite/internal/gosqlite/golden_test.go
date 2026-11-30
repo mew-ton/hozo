@@ -161,7 +161,7 @@ func incomplete(t *testing.T) {
 // noTables は、表の状態が一つもない名前空間（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ22）: ファイルを出さず、warning を一つ返す
 // （error ではない: 仕様の例外 NoTables の重さは warning。TestErrorCodes が、重さを、仕様と突き合わせる）。位置は、名前空間。
 func noTables(t *testing.T) {
-	res := emitViews(t, newRoot(t), ours(t, loadViews(t, warningFixture)))
+	res := emitViews(t, newRoot(t), ours(t, loadViews(t, noTablesFixture)))
 	if len(res.files) != 0 || len(res.errors) != 0 {
 		t.Fatalf("files=%v errors=%v, want どちらも空", sortedPaths(res.files), res.errors)
 	}
@@ -174,7 +174,7 @@ func noTables(t *testing.T) {
 	if code := ir.Val(res.warnings[0].Code); code != codeSQLNoTables {
 		t.Errorf("warning のコード = %q, want %s", code, codeSQLNoTables)
 	}
-	compareTree(t, warningFixture, map[string]string{"warnings.txt": warningsText(res.warnings)})
+	compareTree(t, noTablesFixture, map[string]string{"warnings.txt": warningsText(res.warnings)})
 }
 
 // otherDir は、同じ名前空間を別の out に出力しても、ファイルの中身が、パスを除いて同じこと（db.go は、自分のパッケージの
@@ -209,13 +209,17 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"gosql34", codeSQLLiteral},     // リテラルの型のフィールドを持つ model を中に持つ型のフィールドがある
 }
 
-// warningFixture は、warning を返す入力（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ22: 表の状態が一つもない）。
-// コードは、ここに書かない: TestErrorCodes が、応答の warning の code を、仕様の例外と突き合わせる。
-const warningFixture = "none"
+// warningFixtures は、warning を返す入力（testdata/<名前>/）と、そのコード。viewer が空でなければ、その名前空間の View だけを出力する。
+var warningFixtures = []struct{ name, viewer, code string }{
+	{"none", "", codeSQLNoTables}, // 表の状態が一つもない
+}
+
+// noTablesFixture は、表の状態が一つもない入力（warningFixtures の、ただ一つの行）。
+const noTablesFixture = "none"
 
 // TestErrorCodes は、go-sqlite が返すエラーコードと重さが、仕様（plugins/go-sqlite/spec/go-sqlite.hozo）の、デコレータ error の付いた例外が
 // 指す要求のコードと重さと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にない
-// コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixture）を一つ持つ。重さが error の例外のコードは、
+// コードを返さず、仕様の例外のどれもが、入力（diagnosticFixtures と warningFixtures）を一つ持つ。重さが error の例外のコードは、
 // 入力が、応答の errors で返し、warning の例外のコードは、入力が、応答の warnings の要素の code で返す（errors は、空）。
 // go-sqlite では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 func TestErrorCodes(t *testing.T) {
@@ -258,18 +262,28 @@ func TestErrorCodes(t *testing.T) {
 			t.Errorf("入力 %s が、コード %s を、errors で返さない", fx.name, fx.code)
 		}
 	}
-	// warning として返していること: 応答の warnings に一つあり、errors は空。コードは、応答の warning の code から引く
-	res := emitViews(t, newRoot(t), ours(t, loadViews(t, warningFixture)))
-	if len(res.warnings) != 1 || len(res.errors) != 0 {
-		t.Errorf("入力 %s: warnings=%v errors=%v, want warning が一つで、errors は空", warningFixture, res.warnings, res.errors)
-	}
-	for _, warning := range res.warnings {
-		code := ir.Val(warning.Code)
-		got[code] = true
-		if w, ok := wants[code]; !ok {
-			t.Errorf("入力 %s の warning のコード %q は、仕様の、どの例外のコードでもない", warningFixture, code)
+	for _, fx := range warningFixtures {
+		got[fx.code] = true
+		if w, ok := wants[fx.code]; !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", fx.name, fx.code)
 		} else if !w.warning {
-			t.Errorf("入力 %s の warning のコード %s の例外 %s の重さは error（入力は、warning を返す）", warningFixture, code, w.exception)
+			t.Errorf("入力 %s のコード %s の例外 %s の重さは error（入力は、warning を返す）", fx.name, fx.code, w.exception)
+		}
+		// warning として返していること: errors は空で、応答の warnings は一つで、そのコードを持つ
+		var views []*ir.View
+		for _, v := range ours(t, loadViews(t, fx.name)) {
+			if fx.viewer == "" || v.Viewer == fx.viewer {
+				views = append(views, v)
+			}
+		}
+		res := emitViews(t, newRoot(t), views)
+		if len(res.warnings) != 1 || len(res.errors) != 0 {
+			t.Errorf("入力 %s: warnings=%v errors=%v, want warning が一つで、errors は空", fx.name, res.warnings, res.errors)
+		}
+		for _, warning := range res.warnings {
+			if code := ir.Val(warning.Code); code != fx.code {
+				t.Errorf("入力 %s の warning のコード = %q, want %s", fx.name, code, fx.code)
+			}
 		}
 	}
 	for code, w := range wants {

@@ -159,8 +159,8 @@ IR の構造の持ち主は、仕様 `plugins/language/spec/ir.hozo`、意味（
 
 | 書くもの | 書き方 | 例 |
 |---|---|---|
-| 要求 | 持ち主の仕様の、要求の分類（`classify Requirement of never`）のケース。名前は、持ち主の接頭語（`spec/decisions/README.md`「番号とファイル」の表のもの。本体の規則だけは、持ち主ではなく、分野: `RES`、`CFG`、`TYPE` など）、`_REQ`、番号（足した順。使い回さない）。形と振る舞いの要求も、断る要求も、同じ分類に、同じ形の名前で並ぶ | `GOVALID_REQ8` |
-| 断り方 | `exception` の宣言。名前は、中身を言う。説明に、位置（診断が指す宣言）を書く | `exception UncheckableArm;` |
+| 要求 | 持ち主の仕様の、要求の分類（`classify Requirement of never`）のケース。名前は、持ち主の接頭語（`spec/decisions/README.md`「番号とファイル」の表のもの。本体の規則だけは、持ち主ではなく、分野: `RES`、`CFG`、`TYPE` など）、`_REQ`、番号（足した順。使い回さない）。形と振る舞いの要求も、断る要求も、同じ分類に、同じ形の名前で並ぶ。断る要求の説明の一行めは、守ること（「`Validate` を持つ model は、`validate` という名前のフィールドを持たない。」）。二行めから、反した仕様（「…仕様は、断る」）と、断る理由。断らずに知らせるだけの要求（warning で知らせる要求）は、「…仕様は、断らずに、warning を返す」と書く。断る条件と、warning を返す条件は、この説明にだけ書く | `GOVALID_REQ8` |
+| 断り方（知らせ方も） | `exception` の宣言。名前は、中身を言う。説明に書くのは、位置（診断が指す宣言）と、メッセージに示すものだけ。条件は、書かない（持ち主は、指した要求） | `exception UncheckableArm;` |
 | 例外と要求のつながり | 例外に、デコレータを二つ付ける。`@prd.ref(要求)` は、設計のつながり（どの要求のための宣言か）。`@error(要求, 重さ)` は、表示するエラーコードと、重さ | 下 |
 
 ```
@@ -169,12 +169,13 @@ IR の構造の持ち主は、仕様 `plugins/language/spec/ir.hozo`、意味（
 exception UncheckableArm;
 ```
 
+- **断る要求を指す側は、条件を言わない。** 形と振る舞いの要求の説明と、プラグインの文書は、断る要求を名指しするだけにする。名指しには、その要求の説明の一行め（長ければ、縮めたもの）を、括弧で添える（「公開の名前が当たる仕様は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る」）。
 - **表示するエラーコードは、`@error` が指す要求のケースの名前**（`error[GOVALID_REQ8]: …`）。仕様の中の名前と、表示と、文書の中の書き方は、同じ綴り。
 - **重さ**は、`@error` の二つめの引数。書かなければ、失敗にする（`error.Severity.Error`）。知らせるだけなら `error.Severity.Warning`。
 - **仕様を断るときの例外一つに、`@error` は、一つ**（二つめを断る検査は、まだ、ない）。一つの要求を、二つ以上の例外が指してもよい（反し方が違うとき）。`@prd.ref` は、いくつ指してもよい。
 - **要求をなくすとき**は、ケースを消さずに、`@prd.retired` を付ける（番号は、使い回さない）。
 - デコレータ `error` と、重さ `error.Severity` の宣言の持ち主は `plugins/language/spec/error.hozo`、`prd.ref` と `prd.retired` は `plugins/design/spec/prd.hozo`。
-- **テスト**: プラグインの統合テストが、自分の仕様を読み（`main/hozotest` の `Spec` と `ErrorCodes`）、返すエラーコードが、仕様の例外のコードと、ちょうど同じであることを確かめる。断る要求も、要求なので、要求ごとのテストの口（go-design が作る）を持つ: 口を埋めなければ、コンパイルできない。
+- **テスト**: プラグインの統合テストが、自分の仕様を読み（`main/hozotest` の `Spec` と `ErrorCodes`）、返すエラーコードが、仕様の例外のコードと、ちょうど同じであることを確かめる。断る要求も、要求なので、要求ごとのテストの口（go-design が作る）を持つ: 口を埋めなければ、コンパイルできない。生成器の不具合のコード（基底 go の `GO-INTERNAL`）は、仕様の誤りではないので、要求も例外も持たず、この突き合わせに入らない（持ち主は `plugins/go/docs/plugin-go.md`「診断」）。
 - **まだ、この形になっていないもの**: 語彙のプラグイン（http、db、valid）と、本体の規則は、診断の一覧（`main/spec/diagnostics/`）に、前の形の ID（`HTTP-3`、`RES-1`）で残っている（`docs/open.md`「語彙とプラグイン」）。移したのは、トランスパイラの六つ: go、go-valid、go-sqlite、go-http、go-cli、go-design。
 - **warning も、コードを運ぶ**（決定 LANG_ADR110）: 重さが warning の例外に当たったら、プラグインは、応答の warning に、`@error` が指す要求のケースの名前を、`code` として付けて返す（`plugins/language/spec/plugin.hozo` の `Warning`）。表示は `warning[GOSQL_REQ22]: …`。この形のプラグイン（上の六つ）は、コードのない warning を返さない。`code` のない warning の表示は `warning[PLUGIN]`（`plugins/language/docs/plugin-protocol.md`「emit」）で、返すのは、まだ、この形になっていない、語彙のプラグインと、外のプラグイン。
 
