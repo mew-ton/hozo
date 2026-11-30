@@ -2,7 +2,7 @@ package golang
 
 import "github.com/mew-ton/hozo/plugins/language/go/ir"
 
-// このファイルは、定義のパッケージの公開の名前（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「名前が当たれば GO_REQ16」が並べるもの）の写し。
+// このファイルは、定義のパッケージの公開の名前（plugins/go/spec/go.hozo の Requirement.GO_REQ16が並べるもの）の写し。
 // 基底は、この一覧の中で名前が当たれば GO_REQ16 を返し、入口か定義のパッケージに公開の名前を足す相乗りは、自分の名前がこの一覧の
 // 名前と当たれば、自分の診断で報告する（同「相乗りのファイル」）。入口のパッケージは、定義のすべての名前を再公開するので、
 // どちらのパッケージに足す名前も、当たる相手はこの一覧。
@@ -51,7 +51,7 @@ type PublicName struct {
 	What string
 }
 
-// PublicNames は、view の出力 (U, N) の定義のパッケージの公開の名前のすべて（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「名前が当たれば GO_REQ16」）。
+// PublicNames は、view の出力 (U, N) の定義のパッケージの公開の名前のすべて（plugins/go/spec/go.hozo の Requirement.GO_REQ16）。
 // 並びは、N の宣言順（宣言ごとに、型、アームを包む型。分類は、列挙の型、ケースの定数、判定関数、述語の
 // インターフェース）、状態の単位（宣言順）、`Ops`、`New`、`Leaves`、`Seams`、別の名前空間の口（FQN の辞書順）。
 // 当たる名前も、そのまま二つ返す（当たっているかを見るのは呼ぶ側）。View が見る側のために合成した model、`set` の union、

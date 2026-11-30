@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは GO_REQ16（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「名前が当たれば GO_REQ16」）: 生成する名前が当たる。当たった二つの宣言を
+// このファイルは plugins/go/spec/go.hozo の Requirement.GO_REQ16: 生成する名前が当たる。当たった二つの宣言を
 // メッセージに示し、位置は後ろの宣言。直すのは仕様の名前。
 
 // nameSet は、一つの場所（パッケージ、構造体、インターフェース）の名前と、それを生んだ宣言。

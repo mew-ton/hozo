@@ -10,7 +10,7 @@ import (
 	"sync"
 )
 
-// このファイルは、基底 go が出した型の値の、JSON の読み書き（plugins/go/spec/go.hozo の Requirement.JSON。形の約束は
+// このファイルは、基底 go が出した型の値の、JSON の読み書き（plugins/go/spec/go.hozo の Requirement.GO_REQ5。形の約束は
 // plugins/language/spec/language.hozo の language.contracts.Base）。Go の標準の encoding/json が、基底の型の形のために、
 // そのままでは読み書きできないものを、補う: union（Go では、インターフェース。アームの一覧を持たない）、リテラルの型の
 // フィールド（Go の構造体は、持たない）、元が日時の核の型の scalar（元の型の JSON の読み書きを、受け継がない）。
