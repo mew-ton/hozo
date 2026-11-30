@@ -441,7 +441,7 @@ classify Gathered of Shipment { Complete; Awaiting: not Complete; }
 
 本体:
 
-- `BIND_REQ4` の Data の `missing`: 仕様（例外 `RequiredInputMissing` の引数）は `string[]`、実装（`main/internal/check/bind.go`）は、パスの配列の配列。CLI の JSON と、言語サーバーで、形が違う（「本体の規則の説明と、実装の食い違い」にも、ある）
+- `BIND_REQ4` の Data の `missing`: 仕様（例外 `RequiredInputMissing` の引数）は `string[]`、実装（`main/internal/check/bind.go`）は、パスの配列の配列。仕様と実装の形が違うことは、確かめた（「本体の規則の説明と、実装の食い違い」にも、ある）。CLI の JSON と、言語サーバーで、出る形が違う、という指摘は、確かめていない
 - `main/internal/app` の `Check` などが、受け取った `ctx` を、プロジェクトの読み込みに渡していない
 - 言語サーバー: ホバー（`main/internal/lsp/hover.go`）が、`s.proj.Sema` が nil でないかを見ずに、`Sema.Program` を読む（確かめた）。`Content-Length` に、上限がない
 - プラグインの実行（`main/internal/plugin`）: WASM のメモリ、標準出力の大きさ、実行の時間に、上限がない。読み込んだ実行環境を、放さない（言語サーバーが動いている間、プラグインを作り直すたびに、増える）。テストでないコード（`wasm.go`）が、パッケージ `testing` を import している（確かめた）。応答を `ir.Unmarshal` でなく `json.Unmarshal` で読む
