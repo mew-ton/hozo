@@ -511,7 +511,7 @@ namespace hozo.decisions {
      * @adr.alternative アームの値を渡す、別の語を足す（例: `yield g(y);`）: 予約語が増え、op から返る `return` との違いを、書く人が覚える
      * @adr.alternative 値を返す `match` のアームには、ブロックを書かせず、値は、外で空で宣言した `val` に、文としての `match` のアームから
      *   入れさせる（`disjoint` と `try` の形）: アームの値を、アームの中で言えず、`val` の宣言と、値を入れる文が、離れる
-     * @adr.alternative `try` は、`disjoint` のアームの中に、書かせないままにする: 入れ子の決まりに、一つだけ例外が残る。アームの外へ
+     * @adr.alternative `try` を、`disjoint` のアームの中には書けないとする: 入れ子の決まりに、一つだけ例外が残る。アームの外へ
      *   出ていく例外と、アームの効果は、`try` を含むアームでも、Sig の計算（`main/docs/check.md`「Sig(O, v)」）で決まる
      */
     @adr.proposed
@@ -532,7 +532,7 @@ namespace hozo.decisions {
      *
      * @adr.context 入れ子は、`for`、`disjoint`、`try` のブロックの中にしか書けず、`match` のアームには書けなかった。決定 MAIN_ADR336 で、
      *   どのブロックにも、どの文も書けるようになる。書けることと、勧めることを分け、勧めないものを、検査器が、書いたその場で知らせる
-     *   必要が生じた。リポジトリの `.hozo` では、いちばん深い本体は、`for`、`try`、`match` の三つを重ねた、検査の規則のテストだった。
+     *   必要が生じた。
      * @adr.consequence 本体ごとに、warning は、一つ（位置は、op の名前。メッセージに、点数と、上限と、いちばん深い道筋を示す）。
      *   サンプル `shop-server` の `server.getMyPage`（`disjoint` のアームの中の `match`）と、`client.tryOrder`（`try` のブロックの中の `match`）は、4 点になる。点の重みは、仕様の側からは変えられない
      *   （変えられるのは、上限だけ）。

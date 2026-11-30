@@ -587,7 +587,7 @@ fn bad(order: Order) {
 
 代入の済んでいない `val` は、読めない（WIRE_REQ10）。読むとは、値の位置（`Atom`）に、その名前を書くこと。
 
-済んでいるかは、文の位置だけで決まる。分かれ道（`match` のアーム、`try` と `catch`）の中で入れた `val` は、抜けたとき、すべての道が入れていれば、済んでいる。一部の道だけが入れた `val` は、抜けた後、読めず（WIRE_REQ10）、入れられず（WIRE_REQ11）、集められない（WIRE_REQ14）。
+済んでいるかは、文の位置だけで決まる。分かれ道（`match` のアーム、`try` と `catch`）の中で入れた `val` が、抜けたときに済んでいるかは、下の表の、その文の行のとおり（「返らない」道は、数えない）。済んでいない道があれば、その `val` は、抜けた後、読めず（WIRE_REQ10）、入れられず（WIRE_REQ11）、集められない（WIRE_REQ14）。
 
 文を、上から順に見て、代入の済んだ `val` の集まりを、次のように変える。
 
@@ -753,7 +753,7 @@ val fee = match (order by Shipping) {
 | `disjoint`（`disjoint for` を含む） | 2 |
 
 - **本体の点数**は、入れ子の道筋ごとに、外から内へ、点を足した和のうち、最大のもの。`match` の点は、アームの本体がブロックでなくても、数える（`match` 一つで 2 点）。`catch` のブロックが、受けた例外の `match` 一つだけなら（`catch (e by 分類)` と同じ形）、その `match` は、`try` の点に含める（足さない）。
-- **上限**は、`hozo.toml` の `[hozo].max_nesting`（`main/docs/config.md`「形」。既定の値は WIRE_REQ18）。本体の点数が上限を超えたら、warning を、本体ごとに一つ（位置は、op の名前。デコレータの本体なら、デコレータの名前）。メッセージに、点数と、上限と、いちばん深い道筋を示す。
+- **上限**は、`hozo.toml` の `[hozo].max_nesting`（`main/docs/config.md`「形」。既定の値は WIRE_REQ18）。本体の点数が上限を超えたら、warning を、本体ごとに一つ（位置とメッセージは、`main/spec/diagnostics/rule.hozo` の例外 `NestingTooDeep`）。
 - 例: `match` の中の `match` は 4 点、`disjoint` の中の `try` と `match` は 4 点（warning）。`for` の中の `try` は 3 点（通る）。
 
 ### 例外を受ける
@@ -773,7 +773,7 @@ val fee = match (order by Shipping) {
 
 - **`throw e` は、受けた例外を、そのまま、投げ直す。** 引数は、書かない（書けば WIRE_REQ16）。`throw 例外` は、別の例外を投げる（「throw」）。`catch` のブロックの `throw` の文は、最後の文にだけ書ける（文法で閉じる）。アームの本体の `throw e` は、`e` が見える所なら、書ける。
 - **`catch` のブロックが「返らない」**とは、最後の文が、`throw` の文か、「返らない」式の文（`main/docs/types.md`「式の型」）であること（`Catch.never`。`plugins/language/docs/ir.md`「配線」）。「返らない」文は、`catch` のブロックでは、最後にだけ書ける（WIRE_REQ9）。
-- **書ける所**: どのブロックにも（`main/docs/grammar.md`「配線」。決定 MAIN_ADR336）。`disjoint` のアームの中の `try` が受けた例外は、そのアームの外へ出ていかない（「disjoint」の「検査」の E(a)）。前の WIRE_REQ15（`disjoint` のアームの中には書けない）は、欠番。
+- **書ける所**: どのブロックにも（`main/docs/grammar.md`「配線」。決定 MAIN_ADR336）。`disjoint` のアームの中の `try` が受けた例外は、そのアームの外へ出ていかない（「disjoint」の「検査」の E(a)）。
 - **`try` と `catch` のブロックに、`return` は書けない**（WIRE_REQ13。`for` と同じ）。値は、外で宣言した `val` に入れて、渡す。`try` と `catch` のブロックの中の、値を返す `match` のアームのブロックの最後の `return` は、別（「値を返すアーム」）。
 - **`val` の見える範囲**は、ほかのブロックと同じ（「値の入れ物」の「見える範囲」）。
 - **値を入れる文**（`x = 式;`）は、`try` と `catch` の、どちらのブロックにも書ける。`catch` のブロックは、`try` の前の集まりから始める（`try` が、どこで止まったかは、決まらない）ので、`try` が入れた `val` に、`catch` も、入れられる。抜けた後に、代入が済んでいる `val` は、「値の入れ物」の「代入が済んでいるか」の表。片方だけが入れた `val` は、抜けた後、読めず（WIRE_REQ10）、入れられず（WIRE_REQ11）、集められない（WIRE_REQ14）。
@@ -883,7 +883,7 @@ R と pure は v によらない（どの名前空間から見ても同じ）。
   6. それ以外（`match` の文 i の別のアーム、文 j > i、どこにもない） → `prevented`
 - rel(X, e) = すべての出どころで同じ状態ならその状態、違えば `unknown`。出どころのない X（`Declared(O)` だけにあるもの）は葉と同じく `Op.throws` の `relations` から決める。
 - succ(e) = e を持つ呼び出し c ごとに、状態を集める: c が `for` に囲まれていれば `unknown`（0 回かもしれない）、そうでなければ Sc.succ(e)。集めたものが、すべて `kept` なら `kept`、すべて `prevented` なら `prevented`、それ以外は `unknown`。`match` の文で、一部のアームにしかない e は `unknown`。ただし本体が「返らない」アーム（`throw`、`never` を返す op の呼び出し。`main/docs/types.md`「式の型」）は、成功しないので数えない（`Registered => issueSession(...); Unregistered => throw X;` の `issueSession` の効果は、すべてのアームにあるものとして扱う）。
-- **`match` のアームのブロック**（決定 MAIN_ADR336）の中の呼び出しと `throw` は、そのアームの本体の呼び出しと同じに数える: 文 i が、同じ `match` の別のアームのブロックの中なら、6 と同じ（`prevented`。その道は、通らない）。文 i が、その `match` より後ろなら、囲まれていないのと同じ（アームの本体の呼び出しと同じ扱い。`docs/open.md`「言語」）。同じアームのブロックの中なら、ほかの文と同じ。succ(e) は、`match` ごとに、「返らない」アームを除く、e を持つ呼び出しを中に持つアームの数が、すべてのアームの数より少なければ `unknown`（「一部のアームにしかない e」）。
+- **`match` のアームのブロック**（決定 MAIN_ADR336）の中の呼び出しと `throw` は、そのアームの本体の呼び出しと同じに数える: 文 i が、同じ `match` の別のアームのブロックの中なら、6 と同じ（`prevented`。その道は、通らない）。文 i が、その `match` より後ろなら、囲まれていないのと同じ（アームの本体の呼び出しと同じ扱い。`docs/open.md`「言語」）。同じアームのブロックの中なら、ほかの文と同じ。上の succ(e) の「一部のアームにしかない e」の判定では、アームのブロックの中の呼び出しも、そのアームのものとして数える。
 - `disjoint` のアームを、どの順に辿っても、rel と succ は、変わらない: 例外を出しうるアームと、効果を持つ、別のアームは、同じ `disjoint` に、書けない（DISJ_REQ1。「op の宣言と本体」の「disjoint」）。
 - `for` の中に効果を持つ op は、その効果について、「例外のとき、起きていない」（`prevents effects`）を、言えない（4 で `unknown` になり、REL_REQ3）。
 - **例外を受ける文**（`try { B } catch (e) { H }`。「op の宣言と本体」の「例外を受ける」）:

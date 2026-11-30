@@ -933,7 +933,7 @@ type Requirements interface {
 	// | `none` | `return nil, nil` | 何も書かない（`x` は零値の `nil` のまま） | 何も書かない |
 	// | `throw E` | `return <零値>, <E の型>{}` | 同じ | 同じ |
 	// | `throw E(<値>, …)` | `return <零値>, <E の型>{<F>: <値>, …}`。`<F>` は例外の引数のフィールド名（Requirement.GO_REQ4（型）の「exception」）で、並びは `Exception.params` の順。値は、引数の型を当てはめる型にして「値」の規則で書く | 同じ | 同じ |
-	// | ブロック（`MatchArm.body` の `block`。決定 MAIN_ADR336） | ブロックの文（`statements`）を「文」の表のまま書き、その後に、`value` を、この表の「呼び出し」か「値」の行と同じに書く（`value` が `none` のアトムなら「`none`」の行）。`value` がなければ（「返らない」ブロック）、文だけ | 同じ（`value` は、`x` に入れる） | ブロックの文だけ |
+	// | ブロック（`MatchArm.body` の `block`。決定 MAIN_ADR336） | ブロックの文（`statements`）を「文」の表のまま書き、その後に、`value` を、この表の「呼び出し」か「値」の行と同じに書く（`value` が `none` のアトムなら「`none`」の行）。`value` が `match` の式なら、その `match` を、`return match` と同じに書く。`value` がなければ（「返らない」ブロック）、文だけ | 同じ（`value` は、`x` に入れる。`value` が `match` の式なら、`v<n>` に `val v<n> = match` と同じに受けてから、`x = v<n>`） | ブロックの文だけ |
 	//
 	// - `val x = match` は、分ける前に `var x <match の型>`（`main/docs/types.md`「match の型」。型を書いた `val` なら、その型）を置く。アームの値は、その型にそろえる。`val` が、どこからも読まれていなければ、`match` の後ろに `_ = x`。
 	// - `x = match` は、`val x = match` と同じで、`var x` の行を置かない（空の宣言の所に、もう、ある）。`xs collect match` は、`v<n>` に、`val v<n> = match` と同じに受けてから、`xs = append(xs, v<n>)`。
