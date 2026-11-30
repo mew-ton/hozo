@@ -67,7 +67,16 @@ namespace prd {
    * @param requirements 指す要求。対象のない分類のケース
    */
   @hint
-  decorator ref(...requirements: any case of never) for op, model, state, effect, read;
+  decorator ref(...requirements: any case of never) for op, model, state, effect, read, exception;
+
+  /**
+   * なくした要求。番号（ケースの名前）は、別の意味に、使い回さない: 要求をなくすときは、ケースを消さずに、この印を付け、説明に、
+   * なくした経緯を書く（決定 DESIGN_ADR29）。
+   *
+   * @param replacedBy 置き換えた先の要求（なければ、書かない）
+   */
+  @hint
+  decorator retired(...replacedBy: any case of never) for case of never;
 
   /** 担い手の種類の語彙（ユースケース図）。担い手は、対象のない分類のケースで、種類は、そのケースに付ける */
   namespace actor {

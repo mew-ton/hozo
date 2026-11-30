@@ -15,11 +15,11 @@ import (
 
 // 診断のコード（plugins/go-valid/docs/plugin-go-valid.md「診断」）。
 const (
-	codeValidHome   = "GOVALID-3" // Validate を持つ別の名前空間の型の置き場の単位が、go-valid を並べていない
-	codeValidUnion  = "GOVALID-4" // フィールドの型が union で、そのアームに Validate を持つ型がある
-	codeValidCustom = "GOVALID-5" // 標準でない valid の制約が付いている
-	codeValidField  = "GOVALID-6" // Validate を持つ model が、validate という名前のフィールドを持つ
-	codeValidOption = "GOVALID-7" // [emit.options.go-valid] に、知らないキーがある
+	codeValidHome   = "GOVALID_REQ7"  // Validate を持つ別の名前空間の型の置き場の単位が、go-valid を並べていない
+	codeValidUnion  = "GOVALID_REQ8"  // フィールドの型が union で、そのアームに Validate を持つ型がある
+	codeValidCustom = "GOVALID_REQ9"  // 標準でない valid の制約が付いている
+	codeValidField  = "GOVALID_REQ10" // Validate を持つ model が、validate という名前のフィールドを持つ
+	codeValidOption = "GOVALID_REQ11" // [emit.options.go-valid] に、知らないキーがある
 )
 
 // FileName は、このトランスパイラが出すただ一つのファイルの名前（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。定義のパッケージに置く。
@@ -31,7 +31,7 @@ const vocabulary = "valid"
 // method は、このトランスパイラが型に足すメソッドの名前。
 const method = "Validate"
 
-// Emit は、要求の View の出力 (U, N) の validate.go を作る（plugins/go-valid/spec/go-valid.hozo の Requirement.Output）。読むのは、要求だけ
+// Emit は、要求の View の出力 (U, N) の validate.go を作る（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2）。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。`Validate` を持つ型が N に一つもなければ、何も返さない。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error) {
@@ -42,7 +42,7 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error)
 	g := &generator{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	g.prepare()
 
-	// GOVALID-7: オプションはない
+	// GOVALID_REQ11: オプションはない
 	var none struct{}
 	unknown, err := sdk.Options(req, &none)
 	if err != nil {
@@ -131,7 +131,7 @@ func (g *generator) prepare() {
 	}
 }
 
-// validated は、宣言 fqn が Validate を持つか（govalid.HasValidate。plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate）。
+// validated は、宣言 fqn が Validate を持つか（govalid.HasValidate。plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1）。
 func (g *generator) validated(fqn string) bool {
 	v, ok := g.has[fqn]
 	if !ok {
@@ -159,7 +159,7 @@ func (g *generator) checked(t ir.Type) bool {
 }
 
 // through は、フィールドの型を、optional、array と、インデックスの model の値を通して見た型
-// （plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の 4）。
+// （plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 の 4）。
 func (g *generator) through(t ir.Type) ir.Type { return govalid.Through(g.p, t) }
 
 // target は、Validate を出す型一つ: N の scalar か model か、union のアームを包む型（union と、そのアーム）。
@@ -170,7 +170,7 @@ type target struct {
 	arm    *ir.UnionArm
 }
 
-// check は、N の scalar と model を宣言順に見て、診断（GOVALID-3〜GOVALID-6）を集め、Validate を出す型を返す。
+// check は、N の scalar と model を宣言順に見て、診断（GOVALID_REQ7〜GOVALID_REQ10）を集め、Validate を出す型を返す。
 func (g *generator) check() []target {
 	var targets []target
 	for _, d := range g.ns.Decls {
@@ -216,7 +216,7 @@ func (g *generator) scalarConstraints(s *ir.Scalar) []constraint {
 	return wrap(cons)
 }
 
-// checkScalar は scalar s の診断: 自分に付いた、標準でない制約（GOVALID-5）と、元の scalar の置き場（GOVALID-3）。
+// checkScalar は scalar s の診断: 自分に付いた、標準でない制約（GOVALID_REQ9）と、元の scalar の置き場（GOVALID_REQ7）。
 func (g *generator) checkScalar(s *ir.Scalar) {
 	subject := "scalar " + s.Name
 	for i := range s.Decorators {
@@ -231,14 +231,14 @@ func (g *generator) checkScalar(s *ir.Scalar) {
 	}
 }
 
-// custom は GOVALID-5: 標準でない valid の制約 app が、at（subject）に付いている。
+// custom は GOVALID_REQ9: 標準でない valid の制約 app が、at（subject）に付いている。
 func (g *generator) custom(app *ir.Application, at, subject string) {
 	g.errorf(codeValidCustom, at, "%s に、標準でない %s の制約 @%s が付いている（%s の、標準の五つのほかの制約を確かめる形は、まだない）",
 		subject, vocabulary, app.Decorator, vocabulary)
 }
 
-// checkModel は model m の診断を、フィールドの順に: フィールドに付いた、標準でない制約（GOVALID-5）、フィールドの型
-// （GOVALID-4、GOVALID-3）。最後に、フィールドの名前（GOVALID-6）。
+// checkModel は model m の診断を、フィールドの順に: フィールドに付いた、標準でない制約（GOVALID_REQ9）、フィールドの型
+// （GOVALID_REQ8、GOVALID_REQ7）。最後に、フィールドの名前（GOVALID_REQ10）。
 func (g *generator) checkModel(m *ir.Model) {
 	for i := range m.Fields {
 		f := &m.Fields[i]
@@ -277,9 +277,9 @@ func (g *generator) fieldConstraints(m *ir.Model, f *ir.Field) []constraint {
 	return wrap(cons)
 }
 
-// checkUnion は、model at のフィールド（subject）の型の union u の診断（plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の、
-// union のアームの検証）: アームの型が、Validate を持つ型への ref なら、その型の置き場（GOVALID-3。包む型の Validate は、
-// union を宣言した名前空間の、定義のパッケージに出るので、その単位も）。確かめる形のないアームは GOVALID-4。
+// checkUnion は、model at のフィールド（subject）の型の union u の診断（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 の、
+// union のアームの検証）: アームの型が、Validate を持つ型への ref なら、その型の置き場（GOVALID_REQ7。包む型の Validate は、
+// union を宣言した名前空間の、定義のパッケージに出るので、その単位も）。確かめる形のないアームは GOVALID_REQ8。
 func (g *generator) checkUnion(u *ir.Union, at, subject string) {
 	direct := false
 	for _, a := range u.Arms {
@@ -319,7 +319,7 @@ func (g *generator) validatedIn(t ir.Type, visited map[string]bool) (string, boo
 	return "", false
 }
 
-// wrappedArms は、N の union u の、包む型のアームのうち、Validate を出すもの（plugins/go-valid/spec/go-valid.hozo の Requirement.Output）: アームの型が、
+// wrappedArms は、N の union u の、包む型のアームのうち、Validate を出すもの（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2）: アームの型が、
 // Validate を持つ型への ref で、アームの値が、包む型（u と同じ名前空間の model でない。plugins/go/spec/go.hozo の Requirement.Types の「union」）。
 func (g *generator) wrappedArms(u *ir.Union) []*ir.UnionArm {
 	var out []*ir.UnionArm
@@ -338,7 +338,7 @@ func (g *generator) wrappedArms(u *ir.Union) []*ir.UnionArm {
 }
 
 // unionValidated は、型 t が、union（arms）への ref で、そのアームの型のどれかが、Validate を持つ型への ref か
-// （plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の 5）。
+// （plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 の 5）。
 func (g *generator) unionValidated(t ir.Type) bool {
 	r, ok := t.(ir.RefType)
 	if !ok {
@@ -356,7 +356,7 @@ func (g *generator) unionValidated(t ir.Type) bool {
 	return false
 }
 
-// checkHome は GOVALID-3: Validate を持つ型 fqn が別の名前空間 M のものなら、M の型の置き場（main/docs/config.md「型の置き場」）の
+// checkHome は GOVALID_REQ7: Validate を持つ型 fqn が別の名前空間 M のものなら、M の型の置き場（main/docs/config.md「型の置き場」）の
 // 単位が、transpilers に go-valid を並べていなければならない（メソッドは、型の定義のパッケージにしか書けない）。
 // at は診断の位置、what は、その型を使う場所（メッセージ用）。
 func (g *generator) checkHome(fqn, at, what string) {

@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate の規則の各行を、手で組み立てた小さな IR で確かめる
+// このファイルは plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 の規則の各行を、手で組み立てた小さな IR で確かめる
 // （docs/testing.md「単体テスト」の `plugins/go-valid/govalid`）。
 
 // applied は、デコレータ decorators（FQN）の適用の列。
@@ -52,7 +52,7 @@ func TestHasValidate(t *testing.T) {
 		"type": {
 			// 1: @valid.* が付いた scalar
 			*scalar("type.Email", ir.String(), "valid.format"),
-			// 標準でない valid の制約（ほかのプラグインの語彙が足したもの）も、@valid.* の一つ（使われていれば、go-valid が GOVALID-5 を返す）
+			// 標準でない valid の制約（ほかのプラグインの語彙が足したもの）も、@valid.* の一つ（使われていれば、go-valid が GOVALID_REQ9 を返す）
 			*scalar("type.Code", ir.String(), "valid.checkDigit"),
 			// valid の語彙でないデコレータは数えない（名前空間 valid.sub、valid で始まるだけの名前空間、グローバル）
 			*scalar("type.Plain", ir.String(), "db.key", "valid.sub.x", "validx.min", "valid"),
@@ -149,7 +149,7 @@ func TestHasValidateExtends(t *testing.T) {
 	}
 }
 
-// plugins/go-valid/spec/go-valid.hozo の Requirement.Output の GOVALID-3 と、それを前提にする相乗り（GOHTTP-11、CLI-9）が共有する規則: 別の名前空間の型の
+// plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2 の GOVALID_REQ7 と、それを前提にする相乗り（GOHTTP-11、CLI-9）が共有する規則: 別の名前空間の型の
 // Validate を呼べるのは、その名前空間の型の置き場（main/docs/config.md「型の置き場」）の単位が go-valid を並べているときだけ。
 func TestUnlisted(t *testing.T) {
 	conf := func(index int, base string, transpilers ...string) ir.NamespaceConfig {

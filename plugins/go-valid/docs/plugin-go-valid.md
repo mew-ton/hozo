@@ -10,7 +10,7 @@
 - 制約が、どの値を通すか（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。go-valid の単体テストが、これも満たす。
 - 制約を何に付けられるかと、その検査（VALID-*）: `plugins/valid/docs/plugin-valid.md`。
 - マニフェスト: `plugins/go-valid/hozo-plugin.toml`。
-- 診断（GOVALID-*）の ID と条件と重さ: `main/spec/diagnostics/go-valid.hozo`（「診断」）。
+- 仕様を断る決まり（エラーコードと、条件と、重さ）: `plugins/go-valid/spec/go-valid.hozo` の、断る要求（`Requirement.GOVALID_REQ7`〜`GOVALID_REQ11`）と、それを指す例外（「診断」）。
 
 ## ほかの相乗りとの約束
 
@@ -22,23 +22,31 @@
 
 `emit` の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（`plugins/language/docs/plugin-protocol.md`「起動」「emit」）。
 
-この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/go-valid.hozo` の分類 `hozo.diagnostics.GoValid` のケース。
+この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go-valid/spec/go-valid.hozo` の、断る要求のケース（`Requirement.GOVALID_REQ7`〜`GOVALID_REQ11`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
 
 - **`go-valid` は、VALID-* の検査を通っていない仕様を受け取ったら、診断にせず、異常終了する**（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。hozoc からは、起きない: 語彙のプラグイン `valid` が error を返せば、`emit` は頼まれず、入っていなければ CFG-25（`plugins/go-valid/hozo-plugin.toml`）。
-- 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。置き場を求められないので、GOVALID-3 は確かめない。ほかの診断は、そのときも返す。
+- 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。置き場を求められないので、GOVALID_REQ7 は確かめない。ほかの診断は、そのときも返す。
 - 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
 この節の細部は、決定 VALID_ADR4、GOVALID_ADR6 が決めた。
 
-### 欠番
+### 前の ID
 
-- **GOVALID-1 は欠番。** 制約の使い方の誤りで、言語に依らないので、語彙のプラグイン `valid` の診断に、四つに分けて移した（`plugins/valid/docs/plugin-valid.md`「診断」）。
+エラーコードは、前は、診断の ID（`GOVALID-3` の形）だった。前の ID は、コミットの記録や、認めた決定の本文に出てくる。
 
-  | GOVALID-1 の条件 | 移した先 |
-  |---|---|
-  | 制約が元の型に合わない。配列のフィールドに `length` のほかの制約が付いている。インデックスの model を型に持つフィールドに制約が付いている | VALID-1 |
-  | 元の型が `int` の `min` / `max` の `value` が整数でない。`length` に `min` も `max` もない | VALID-2 |
-  | `pattern` が RE2 でない | VALID-3 |
-  | `format` の名前を知らない | VALID-4 |
+| 前の ID | 今 |
+|---|---|
+| GOVALID-1 | なくなった。制約の使い方の誤りで、言語に依らないので、語彙のプラグイン `valid` の診断（`plugins/valid/docs/plugin-valid.md`「診断」の VALID-1〜VALID-4）に、四つに分けて移した（下の表） |
+| GOVALID-2 | なくなった。「フィールドの既定値が、その型かフィールドの制約に合わない」という規則で、フィールドの既定値を言語からなくしたので、確かめるものがない（決定 MAIN_ADR317）。値を入れるデコレータ（`@http.default`、`@cli.default`）の値は、それを読む相乗りが、生成するときに制約で確かめる（`plugins/http/docs/plugin-http.md`「補う値と制約」）。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。 |
+| GOVALID-3 | `GOVALID_REQ7` |
+| GOVALID-4 | `GOVALID_REQ8` |
+| GOVALID-5 | `GOVALID_REQ9` |
+| GOVALID-6 | `GOVALID_REQ10` |
+| GOVALID-7 | `GOVALID_REQ11` |
 
-- GOVALID-2 は欠番。「フィールドの既定値が、その型かフィールドの制約に合わない」という規則だったが、フィールドの既定値を言語からなくしたので、確かめるものがない（決定 MAIN_ADR317）。値を入れるデコレータ（`@http.default`、`@cli.default`）の値は、それを読む相乗りが、生成するときに制約で確かめる（`plugins/http/docs/plugin-http.md`「補う値と制約」）。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。
+| GOVALID-1 の条件 | 移した先 |
+|---|---|
+| 制約が元の型に合わない。配列のフィールドに `length` のほかの制約が付いている。インデックスの model を型に持つフィールドに制約が付いている | VALID-1 |
+| 元の型が `int` の `min` / `max` の `value` が整数でない。`length` に `min` も `max` もない | VALID-2 |
+| `pattern` が RE2 でない | VALID-3 |
+| `format` の名前を知らない | VALID-4 |

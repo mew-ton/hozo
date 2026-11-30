@@ -1,4 +1,4 @@
-// GOVALID-6: 位置は model。
+// GOVALID_REQ10: 位置は model。
 namespace app {
   model Form { @valid.length(min: 1) validate: string; }
   // Validate を持たない model なら、当たらない（メソッドがない）

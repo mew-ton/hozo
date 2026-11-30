@@ -1,4 +1,4 @@
-// GOVALID-4: 位置は model。アームの型が、Validate を持つ型そのもの（ref）でなく、その中に Validate を持つ型がある union。
+// GOVALID_REQ8: 位置は model。アームの型が、Validate を持つ型そのもの（ref）でなく、その中に Validate を持つ型がある union。
 namespace app {
   @valid.format("email")
   scalar Email extends string;

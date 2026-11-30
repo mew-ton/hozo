@@ -18,6 +18,9 @@ type Options struct {
 func Views(t testing.TB, dir string, opts Options) []*ir.View
 // dir の直下の .hozo を、単位のないプロジェクトとして読んだ、仕様。dir の hozo.toml は、読まない
 func Spec(t testing.TB, dir string, opts Options) *ir.Spec
+// 仕様の、名前空間 namespace（と、その下）の例外のうち、デコレータ error の付いたもの: 例外の FQN、表示するエラーコード
+// （error が指す要求のケースの名前）、要求の FQN、重さが warning か（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）
+func ErrorCodes(spec *ir.Spec, namespace string) []ErrorCode
 ```
 
 - 仕様が検査を通らなければ、テストを落とす（`View` が一つもないときも）。

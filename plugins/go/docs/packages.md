@@ -196,7 +196,7 @@ func (p *CoverProfile) Lines(name string) (lines [][2]int, measured bool)   // <
 
 ## `plugins/go/runtime`（外へ出す）
 
-パッケージ `runtime` の説明（`plugins/go/runtime/doc.go`）と `plugins/go-valid/spec/go-valid.hozo` の `Requirement.Violations`、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`。`MissingError` はなくした。公開の名前はここに並べたものがすべて。
+パッケージ `runtime` の説明（`plugins/go/runtime/doc.go`）と `plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ6`、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`。`MissingError` はなくした。公開の名前はここに並べたものがすべて。
 
 ```go
 type Effect string                                // 効果の名前（FQN）

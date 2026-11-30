@@ -19,7 +19,7 @@ import (
 // メソッドの形（引数と戻り値を持つか）だけ（「出力」のハンドラの中の 4）。
 
 // runtimePath は、生成したコードが import する runtime パッケージ（*runtime.ValidationError、runtime.Exception。
-// plugins/go-valid/spec/go-valid.hozo の Requirement.Violations、パッケージ runtime の説明（plugins/go/runtime/doc.go））。
+// plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6、パッケージ runtime の説明（plugins/go/runtime/doc.go））。
 const runtimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 
 // file は、描いている途中の http.go。

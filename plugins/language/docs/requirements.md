@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-プラグイン（語彙のプラグイン、言語の基底、相乗り）に求めること（「プラグインの要件」）と、プラグインを書く側が守る原則（「プラグインの書き方」: 出力を推論しない、op の中身に立ち入らない、出力に、Hozo の概念の名前を出さない）。今の実装の、やり取りの形の持ち主は `plugins/language/docs/plugin-protocol.md`、IR の持ち主は `plugins/language/docs/ir.md`。リポジトリ全体の価値と要件、段階の持ち主は `docs/requirements.md`。
+プラグイン（語彙のプラグイン、言語の基底、相乗り）に求めること（「プラグインの要件」）と、プラグインを書く側が守る原則（「プラグインの書き方」: 出力を推論しない、op の中身に立ち入らない、出力に、Hozo の概念の名前を出さない、誤りは、要求に反した例外）。今の実装の、やり取りの形の持ち主は `plugins/language/docs/plugin-protocol.md`、IR の持ち主は `plugins/language/docs/ir.md`。リポジトリ全体の価値と要件、段階の持ち主は `docs/requirements.md`。
 
 この文書の「設計書」と「§n」は、出発点のアイデア集と、その節番号（`docs/README.md`「設計書という呼び名」）。考えの出どころを指すだけで、仕様の持ち主ではない。
 
@@ -126,7 +126,7 @@ IR の構造の持ち主は、仕様 `plugins/language/spec/ir.hozo`、意味（
 - 言語が形から決めている約束（状態の形ごとの組み込みの分類と、形で決まる問い合わせと命令。`main/docs/check.md`「状態の形」）を出力にするのは、デコレータが言うことではない。型そのものを出す基底（`plugins/go/spec/go.hozo` の `Requirement.Types`）も同じ。
 - 相乗りが、基底の出したものを名指しする（op のメソッドを呼ぶ、型の名前を書く）のは、型で出力を決めることではない。名前と形は、基底の規則の写し（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）から求める。
 
-当てはめたプラグイン: op を包む側は `go-http`（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output`）、`go-cli`（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.CommandFunctions`）、`go-sqlite` の `@db.transaction`（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）と、継ぎ目の中身を出す相乗り。宣言から作る側は `go-sqlite` の表と `read` と効果（同「表」「read の中身」「効果の中身」）、`go-valid`（`plugins/go-valid/spec/go-valid.hozo` の `Requirement.HasValidate`: `Validate` を持つ型を、型の構造から決める）、基底 `go`（`plugins/go/spec/go.hozo`）。
+当てはめたプラグイン: op を包む側は `go-http`（`plugins/go-http/spec/go-http.hozo` の `Requirement.Output`）、`go-cli`（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.CommandFunctions`）、`go-sqlite` の `@db.transaction`（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.Transaction`）と、継ぎ目の中身を出す相乗り。宣言から作る側は `go-sqlite` の表と `read` と効果（同「表」「read の中身」「効果の中身」）、`go-valid`（`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ1`: `Validate` を持つ型を、型の構造から決める）、基底 `go`（`plugins/go/spec/go.hozo`）。
 
 ### op の中身に立ち入らない
 
@@ -152,3 +152,28 @@ IR の構造の持ち主は、仕様 `plugins/language/spec/ir.hozo`、意味（
   ```ts
   export const login = decorate(rateLimit, …)(loginBody);
   ```
+
+### 誤りは、要求に反した例外
+
+仕様を、誤りとして断る決まりは、要求から書く（決定 LANG_ADR109）。考える順は、要求が先、断り方が後: 「こう書かれた仕様は、受け付けない」が要求で、エラーコードは、その要求のもの。実装が返す診断の一覧を、別に持たない。
+
+| 書くもの | 書き方 | 例 |
+|---|---|---|
+| 要求 | 持ち主の仕様の、要求の分類（`classify Requirement of never`）のケース。名前は、持ち主の接頭語、`_REQ`、番号。形と振る舞いの要求も、断る要求も、同じ分類に、同じ形の名前で並ぶ | `GOVALID_REQ8` |
+| 断り方 | `exception` の宣言。名前は、中身を言う。説明に、位置（診断が指す宣言）を書く | `exception UncheckableArm;` |
+| 例外と要求のつながり | 例外に、デコレータを二つ付ける。`@prd.ref(要求)` は、設計のつながり（どの要求のための宣言か）。`@error(要求, 重さ)` は、表示するエラーコードと、重さ | 下 |
+
+```
+@prd.ref(Requirement.GOVALID_REQ8)
+@error(Requirement.GOVALID_REQ8)
+exception UncheckableArm;
+```
+
+- **表示するエラーコードは、`@error` が指す要求のケースの名前**（`error[GOVALID_REQ8]: …`）。仕様の中の名前と、表示と、文書の中の書き方は、同じ綴り。
+- **重さ**は、`@error` の二つめの引数。書かなければ、失敗にする（`error.Severity.Error`）。知らせるだけなら `error.Severity.Warning`。
+- **`@error` は、例外に、ちょうど一つ。** 一つの要求を、二つ以上の例外が指してもよい（反し方が違うとき）。`@prd.ref` は、いくつ指してもよい。
+- **要求をなくすとき**は、ケースを消さずに、`@prd.retired` を付ける（番号は、使い回さない）。
+- デコレータ `error` と、重さ `error.Severity` の宣言の持ち主は `plugins/language/spec/error.hozo`、`prd.ref` と `prd.retired` は `plugins/design/spec/prd.hozo`。
+- **テスト**: プラグインの統合テストが、自分の仕様を読み（`main/hozotest` の `Spec` と `ErrorCodes`）、返すエラーコードが、仕様の例外のコードと、ちょうど同じであることを確かめる。断る要求も、要求なので、要求ごとのテストの口（go-design が作る）を持つ: 口を埋めなければ、コンパイルできない。
+- **まだ、この形になっていないもの**: go-valid のほかのプラグインと、本体の規則は、診断の一覧（`main/spec/diagnostics/`）に、前の形の ID（`GOSQL-3`、`RES-1`）で残っている（`docs/open.md`「語彙とプラグイン」）。本体の規則の接頭語は、持ち主ではなく、分野（`RES`、`CFG`、`TYPE` など）にする。
+

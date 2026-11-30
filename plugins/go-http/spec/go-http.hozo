@@ -211,7 +211,7 @@ namespace hozo.gohttp {
      *
      * - 確かめるのは、単位のオプション `validate = true` のときだけ。確かめる相手は、入力。結果は確かめない。
      * - **入力が `Validate` を持つかどうかで、出すコードを変えない。** 入力を持つどの経路にも、同じ `httpValidate(w, r, o, in, …)` を出し、補助が、実行時に、`in` が `Validate() error` を持つかを見る（持たなければ、確かめるものがない）。
-     * - 入力の model が**別の名前空間 M のもの**で、`Validate` を持つ型（`govalid.HasValidate`。plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate）なら、`Validate` は M の型の置き場（`main/docs/config.md`「型の置き場」）の定義のパッケージのメソッドなので、その単位も `transpilers` に `go-valid` を並べていなければならない。並べていなければ GOHTTP-11: 生成したコードはコンパイルできるが、`validate = true` と書いたのに、その入力は確かめられないまま op に渡る。書いたものの食い違いなので、error にする。置き場の単位の `transpilers` は `View.namespaces` にあるので、`View` だけから分かる（`govalid.Unlisted`。`plugins/go-valid/docs/packages.md`「`plugins/go-valid/govalid`（外へ出す）」）。N の model は、自分の単位が `go-valid` を並べている（CFG-19）。
+     * - 入力の model が**別の名前空間 M のもの**で、`Validate` を持つ型（`govalid.HasValidate`。plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1）なら、`Validate` は M の型の置き場（`main/docs/config.md`「型の置き場」）の定義のパッケージのメソッドなので、その単位も `transpilers` に `go-valid` を並べていなければならない。並べていなければ GOHTTP-11: 生成したコードはコンパイルできるが、`validate = true` と書いたのに、その入力は確かめられないまま op に渡る。書いたものの食い違いなので、error にする。置き場の単位の `transpilers` は `View.namespaces` にあるので、`View` だけから分かる（`govalid.Unlisted`。`plugins/go-valid/docs/packages.md`「`plugins/go-valid/govalid`（外へ出す）」）。N の model は、自分の単位が `go-valid` を並べている（CFG-19）。
      * - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（`@http.get` / `@http.post` の `throws` に、まだ入れていない。main/docs/vocab.md「語彙のプラグインが配る語彙」）。
      */
     Validation;

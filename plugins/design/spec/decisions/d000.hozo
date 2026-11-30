@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR28）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR29）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR28 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR29 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -278,5 +278,19 @@ namespace hozo.decisions {
     @adr.amends(Decision000.DESIGN_ADR20)
     @adr.proposed
     DESIGN_ADR28;
+
+    /**
+     * 印 prd.ref は、例外にも付けられる（その例外が、どの要求に反したことを言うものか）。印 prd.retired は、なくした要求のケースに付ける:
+     * 要求の番号（ケースの名前）は、別の意味に、使い回さないので、要求をなくすときは、ケースを消さずに、この印を付ける。
+     *
+     * @adr.context 印 prd.ref を付けられるのは、op、model、状態、効果、read だった。仕様を断る決まりを、要求と、それに反したことを
+     *   言う例外で書く（ほかの持ち主の決定 LANG_ADR109）と、例外から、要求を指すことになる。要求のケースの名前が、エラーコードに
+     *   なるので、なくした要求の番号を、後の要求が使わないための印も、要る。
+     * @adr.consequence 例外に prd.ref を付けた仕様は、DEC-1 にならない。語彙 prd の印は、七つになる。
+     * @adr.alternative なくした要求の印を、語彙 error（語彙のプラグイン language）に置く: 要求は、仕様を断る決まりのほかにも
+     *   あり（形と振る舞いの要求）、なくすことは、要求そのものの話
+     */
+    @adr.proposed
+    DESIGN_ADR29;
   }
 }

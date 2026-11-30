@@ -16408,7 +16408,7 @@
               },
               "end": {
                 "line": 70,
-                "col": 88
+                "col": 99
               }
             },
             "params": [
@@ -16433,9 +16433,73 @@
               "model",
               "state",
               "effect",
-              "read"
+              "read",
+              "exception"
             ],
             "caseTargets": [],
+            "entry": false,
+            "hint": true,
+            "repeatable": false,
+            "throws": [],
+            "outerThrows": [],
+            "catches": [],
+            "reads": [],
+            "effects": []
+          },
+          {
+            "kind": "decorator",
+            "name": "prd.retired",
+            "description": {
+              "summary": "なくした要求。番号（ケースの名前）は、別の意味に、使い回さない: 要求をなくすときは、ケースを消さずに、この印を付け、説明に、\nなくした経緯を書く（決定 DESIGN_ADR29）。",
+              "body": "なくした要求。番号（ケースの名前）は、別の意味に、使い回さない: 要求をなくすときは、ケースを消さずに、この印を付け、説明に、\nなくした経緯を書く（決定 DESIGN_ADR29）。",
+              "params": [
+                {
+                  "name": "replacedBy",
+                  "text": "置き換えた先の要求（なければ、書かない）"
+                }
+              ],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 78,
+                "col": 3
+              },
+              "end": {
+                "line": 79,
+                "col": 73
+              }
+            },
+            "params": [
+              {
+                "name": "replacedBy",
+                "type": {
+                  "kind": "any",
+                  "of": "case",
+                  "case": {
+                    "subject": {
+                      "kind": "never"
+                    }
+                  }
+                },
+                "optional": false,
+                "rest": true
+              }
+            ],
+            "fn": false,
+            "targets": [
+              "case"
+            ],
+            "caseTargets": [
+              {
+                "subject": {
+                  "kind": "never"
+                }
+              }
+            ],
             "entry": false,
             "hint": true,
             "repeatable": false,
@@ -16471,11 +16535,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 75,
+                "line": 84,
                 "col": 5
               },
               "end": {
-                "line": 76,
+                "line": 85,
                 "col": 39
               }
             },
@@ -16514,11 +16578,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 79,
+                "line": 88,
                 "col": 5
               },
               "end": {
-                "line": 80,
+                "line": 89,
                 "col": 37
               }
             },
@@ -16557,11 +16621,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 83,
+                "line": 92,
                 "col": 5
               },
               "end": {
-                "line": 84,
+                "line": 93,
                 "col": 36
               }
             },
@@ -16617,11 +16681,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 94,
+                "line": 103,
                 "col": 5
               },
               "end": {
-                "line": 95,
+                "line": 104,
                 "col": 51
               }
             },
@@ -16681,11 +16745,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 101,
+                "line": 110,
                 "col": 5
               },
               "end": {
-                "line": 102,
+                "line": 111,
                 "col": 25
               }
             },

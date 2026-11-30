@@ -23,7 +23,7 @@ type Handler struct {
 
 var _ sdk.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の validate.go を作る（plugins/go-valid/spec/go-valid.hozo の Requirement.Output）。診断（GOVALID-*）があれば Files は
+// Emit は View.viewer の名前空間の validate.go を作る（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ2）。診断（GOVALID-*）があれば Files は
 // 空で、Errors にそれを入れる。`Validate` を持つ型がなければ、何も返さない（warning もない）。
 // 要求の transpiler が [TranspilerName] でなければ sdk.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {

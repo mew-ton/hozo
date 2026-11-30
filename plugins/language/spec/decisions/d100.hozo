@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR108）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR109）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR108 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR109 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -200,5 +200,40 @@ namespace hozo.decisions {
     @adr.amends(Decision100.LANG_ADR103)
     @adr.accepted
     LANG_ADR108;
+
+    /**
+     * 仕様を、誤りとして断る決まりは、要求と、それに反したことを言う例外で書く。
+     *
+     * - エラーコードを持つのは、要求。要求の分類のケースの名前は、どれも、持ち主の接頭語、`_REQ`、番号（`GOVALID_REQ8`）。
+     *   形と振る舞いの要求も、断る要求も、同じ形の名前。本体の規則の接頭語は、持ち主ではなく、分野（`RES`、`CFG`、`TYPE` など）。
+     * - 断り方は、`exception` の宣言。名前は、中身を言う。
+     * - 例外は、デコレータを二つ持つ: `prd.ref(要求)`（設計のつながり）と、`error(要求, 重さ)`（表示するエラーコードと、重さ）。
+     *   表示するエラーコードは、デコレータ error が指す要求のケースの名前。重さは、書かなければ、失敗にする。知らせるだけなら
+     *   `error.Severity.Warning`。
+     * - デコレータ error は、語彙のプラグイン language が配り、名前空間の下に置かない（`@error` と書く）。
+     * - なくした要求は、ケースを消さずに、印 prd.retired を付ける。
+     * - 書き方の持ち主は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」。
+     *
+     * @adr.context 仕様を断る決まり（診断）は、実装が返す結果の一覧として、本体の `main/spec/diagnostics/` に、プラグインの分も
+     *   含めて、まとめて書いていた。ケースの名前が、診断の ID（`GOVALID_4`。表示は `GOVALID-4`）で、重さは、印 severity で付けていた。
+     *   プラグインの要求は、断る条件を、文の中で、ID を引いて言うだけ（「…があれば GOVALID-4」）で、同じ条件が、要求と一覧の
+     *   二か所にあり、ID の持ち主が、プラグインの外だった。設計が先（要求があり、実装は、それを満たす）という考えの順とも、逆だった。
+     * @adr.consequence 診断の一覧と、そのための印（severity、retired）は、この形に移したプラグインから、なくなる。エラーコードの
+     *   綴りが変わる（`GOVALID-4` は `GOVALID_REQ8`）。前の ID は、欠番も含めて、引き継がず、プラグインの文書の「前の ID」の表で引く。
+     *   今ある要求のケースの名前（`Requirement.Output` など）は、番号の名前に替わる。プラグインの統合テストは、自分の仕様の例外から、
+     *   返してよいエラーコードを引く（`main/hozotest` の `ErrorCodes`）。断る要求も、要求ごとのテストの口を持つ。
+     *   語彙のデコレータのうち、error だけが、名前空間を持たない。
+     * @adr.alternative 断る決まりだけを集めた分類を作り、そのケースの名前を、エラーコードにする: 誤りを言う宣言（`exception`）が、
+     *   言語に、もうあるのに、診断のためだけの入れ物を、別に持つことになる
+     * @adr.alternative 表示するエラーコードを、印 prd.ref が指す要求から決める: prd.ref は、設計のつながりを言うだけの印で、要求を、
+     *   いくつ指してもよい。コードを、一つに決められない
+     * @adr.alternative 番号の名前にするのは、例外が指す要求だけにする: 一つの分類の中に、中身を言う名前と、番号の名前が、混ざる
+     * @adr.alternative 重さごとに、別のデコレータにする（例: 失敗にするものと、知らせるだけのもの）: 重さのほかは、同じことを言う
+     *   デコレータが、二つになる
+     * @adr.alternative 前の ID の欠番を、なくした要求のケースとして、引き継ぐ: 新しい番号の並びに、はじめから、中身のない番号が混ざる。
+     *   綴りが違う（`GOVALID-1` と `GOVALID_REQ1`）ので、前の ID と、ぶつからない
+     */
+    @adr.proposed
+    LANG_ADR109;
   }
 }

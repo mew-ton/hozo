@@ -151,7 +151,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/go/internal/spec/gobasetest` | — |
 | `plugins/go-valid` | `plugins/go-valid/internal/govalid`、`plugins/language/go/sdk` |
 | `plugins/go-valid/internal/govalid` | `plugins/go-valid/govalid`、`plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk`、`plugins/valid/validvocab` |
-| `plugins/go-valid/internal/spec` | — |
+| `plugins/go-valid/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/go-valid/internal/spec/govalidtest` | — |
 | `plugins/go-sqlite` | `plugins/go-sqlite/internal/gosqlite`、`plugins/language/go/sdk` |
 | `plugins/go-sqlite/internal/gosqlite` | `plugins/db/dbvocab`、`plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
