@@ -51,7 +51,7 @@ namespace app {
     return findTag();
   }
 
-  // return match: v<n> に受けてから
+  // return match: アームごとに、union に入れる（決定 MAIN_ADR335）
   export fn matched(dog: Dog?): Pet {
     return match (dog by nullable) {
       Some => dog;

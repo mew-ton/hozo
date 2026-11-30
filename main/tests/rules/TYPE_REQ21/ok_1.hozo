@@ -1,0 +1,6 @@
+// TYPE_REQ21（main/docs/check.md「例外の形と本体」）: 例外の形は、model への参照。同じ形を、いくつもの例外が持てる
+namespace a {
+  model Body { note: string; }
+  exception First: Body { return { note: "first" }; }
+  exception Second(note: string): Body { return { note: note }; }
+}

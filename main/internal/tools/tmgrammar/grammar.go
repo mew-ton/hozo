@@ -151,7 +151,7 @@ var asRule = Rule{
 // groupOf は予約語の Kind を KeywordGroups の添字に写す。
 func groupOf(k token.Kind) int {
 	switch {
-	case k >= token.Namespace && k <= token.Bind: // 宣言の頭
+	case k >= token.Namespace && k <= token.Ambient: // 宣言の頭
 		return 0
 	case k >= token.Export && k <= token.Override: // 修飾
 		return 1

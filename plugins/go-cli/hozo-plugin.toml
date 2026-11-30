@@ -2,7 +2,7 @@
 name     = "go-cli"
 # 作り方は、ほかの Go のプラグインと同じ（plugins/go/hozo-plugin.toml）
 wasm     = "plugin.wasm"
-protocol = "0.31"
+protocol = "0.32"
 
 vocabulary = ["cli.hozo"]       # cli の語彙はこのプラグインが提供する（main/docs/vocab.md「語彙のプラグインが配らない語彙」）
 

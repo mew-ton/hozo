@@ -21,7 +21,7 @@ TypeScript 風の記法で書く。`?` は省略可（JSON での扱いは「JSO
 
 ```ts
 interface Program {
-  version: "0.31";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
+  version: "0.32";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
   namespaces: Namespace[];        // グローバルは name "" の Namespace として先頭に置く
   binds: Bind[];
 }
@@ -32,10 +32,10 @@ interface Namespace {
   decls: Decl[];                  // 出現順
 }
 
-type Decl = Model | Scalar | Union | State | Exception | Effect | Read | Classify | Decorator | Op;
+type Decl = Model | Scalar | Union | State | Exception | Effect | Read | Classify | Decorator | Op | Ambient;
 
 interface DeclBase {
-  kind: "model" | "scalar" | "union" | "state" | "exception" | "effect" | "read" | "classify" | "decorator" | "op";
+  kind: "model" | "scalar" | "union" | "state" | "exception" | "effect" | "read" | "classify" | "decorator" | "op" | "ambient";
   name: string;                   // FQN
   description?: Doc;
   decorators: Application[];      // 付いたデコレータ。順序の意味は「デコレータの適用」。付けられる宣言は Decorator.targets の種類（DEC_REQ1）
@@ -140,7 +140,15 @@ interface State extends DeclBase {
 
 interface Exception extends DeclBase {
   kind: "exception";
-  params: OpParam[];              // 運ぶ値（`exception X(a: T, b: U);`）。値を運ばない例外は []。OpParam は「op」
+  params: OpParam[];              // 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は []。OpParam は「op」
+  shape?: string;                 // 形（`exception X(…): T { … }` の T）の model の FQN（main/docs/check.md「例外の形と本体」。決定 MAIN_ADR328）。
+                                  // 形と本体を省いた例外は、持たない: そのときの形は、params を、同じ名前と型のフィールドにしたもの
+  body?: Wiring;                  // 形の値を作る本体。shape を持つときだけ、持つ。書ける文は、val と return だけ（呼び出しは、ない）
+}
+
+interface Ambient extends DeclBase {   // `ambient 名前: 型;`（main/docs/check.md「ambient」。決定 MAIN_ADR331）。値は、実装が与える
+  kind: "ambient";                // decorators は、いつも []（付けられない）
+  type: Type;
 }
 
 interface Effect extends DeclBase {
@@ -395,10 +403,24 @@ type Atom =
                                                                     // path はその値のフィールドのパス（状態そのものなら []）
   | { kind: "literal"; literal: Literal; span: Span }
   | { kind: "none"; span: Span }
-  | { kind: "record"; fields: { name: string; value: Atom; arm?: ArmRef }[]; span: Span };   // { item } は { item: item } に展開済み
+  | { kind: "record"; fields: { name: string; value: Atom; arm?: ArmRef }[]; span: Span }    // { item } は { item: item } に展開済み
+  | { kind: "list"; type: Type; items: { value: Atom; arm?: ArmRef }[]; span: Span }
+                                  // 並びのリテラル（main/docs/types.md「並びのリテラル」。決定 MAIN_ADR178、MAIN_ADR333）。type は、決まった型
+                                  // （array。当てはめる先が optional(array) でも、array）。items は、書かれた順で、要素の型の位置に置いた値
+  | { kind: "coalesce"; value: Atom; fallback: Atom; arm?: ArmRef; type: Type; span: Span }
+                                  // `value ?? fallback`（main/docs/types.md「??」。決定 MAIN_ADR329）。value の型は optional(T)。arm は、fallback を
+                                  // T の位置に入れたときの、union のアーム。type は、式の型（T か optional(T)）。`a ?? b ?? c` は、fallback が coalesce
+  | { kind: "ambient"; ambient: string; path: string[]; span: Span }
+                                  // ambient の参照（main/docs/check.md「ambient」）。ambient は FQN、path は、その値のフィールドのパス（そのものなら []）
+  | { kind: "caught"; name: string; path: string[]; exceptions: string[]; span: Span };
+                                  // 受けた例外の値 `e.f`（main/docs/check.md「例外を受ける」。決定 MAIN_ADR332）。name は Catch.name、path は、
+                                  // 形のフィールドから始まるパス（一つ以上）。exceptions は、そこで e でありうる例外の FQN（そのアームが受ける
+                                  // ケースに書いた例外を、分類の宣言の順に。ユニオンは展開済み）
+// 列挙のアームの値（`Status.NotFound`。決定 MAIN_ADR330）は、そのアームのリテラルの literal（span は、書いた名前）。
 
 // union（arms）の位置に、アームの型の値を入れた所（main/docs/types.md「互換」の規則 14、「union に入れる」。決定 MAIN_ADR171）。
-// 値を置く位置（val、assign、collect、return、Call.args と throw の args の要素、record の fields の要素）が、arm で持つ。
+// 値を置く位置（val、assign、collect、return、Call.args と throw の args の要素、record の fields の要素、list の items の要素、
+// coalesce の fallback、受ける側の型が union の match の、MatchArm）が、arm で持つ。
 // 入れていなければ、arm は、ない。プラグインは、どのアームに入るかを、型から計算し直さない。
 interface ArmRef {
   union: string;                  // 入れる先の union の FQN（位置の型が optional(union) でも、union そのもの）
@@ -425,6 +447,8 @@ interface MatchArm {
       | { kind: "none" }
       | Throw;                                      // `throw E`、`throw E(値, …)`、`throw e`（上の Throw）
   narrowed: Narrowing[];          // このアームの中で、外と型が違う対象（main/docs/types.md「アームの中の対象の型」）。なければ []
+  arm?: ArmRef;                   // 受ける側の型が union の位置の match（main/docs/types.md「match の型」の 8。決定 MAIN_ADR335）で、本体の値を入れた
+                                  // union のアーム。そのときの match を持つ文（val、assign、collect、return）は、arm を持たない
   span: Span;
 }
 
@@ -539,7 +563,7 @@ interface Bind {
 
 ```ts
 interface View {
-  version: "0.31"; 
+  version: "0.32"; 
   viewer: string;                 // 見る側の名前空間の FQN
   config: NamespaceConfig;        // この View の単位での viewer の設定
   files: string[];                // この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル
@@ -629,7 +653,7 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 
 ```ts
 interface Spec {                  // 出力に依らない部分。要求に、一度だけ
-  version: "0.31";                 // View.version
+  version: "0.32";                 // View.version
   namespaces: Record<string, NamespaceConfig[]>;   // View.namespaces
   program: Program;               // 全体そのまま。合成した model（ViewedSignature.params）は、含まない
 }
@@ -658,7 +682,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.31"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 MAIN_ADR45）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.32"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 MAIN_ADR45）は、0.6 の中にある。
 
 **版が覆うもの**（決定 LANG_ADR67）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
@@ -668,6 +692,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
+| 0.32 | 宣言に `Ambient`（`kind: "ambient"`）を足した。`Exception` に、省ける `shape` と `body` を足した。`Atom` に、`list`、`coalesce`、`ambient`、`caught` を足した。`MatchArm` に、省ける `arm` を足した（決定 MAIN_ADR178、MAIN_ADR328〜MAIN_ADR333、MAIN_ADR335）。列挙のアームの値は、`literal` で渡すので、形は増えない |
 | 0.31 | やり取りの形: 応答の warning（`emit`、`read`、`import` の応答の `warnings` の要素）に、省ける `code` を足した。あれば、hozoc は、それを、warning の診断のコードにする（`warning[GOSQL_REQ22]`。なければ `PLG_REQ4`。`plugins/language/docs/plugin-protocol.md`「emit」、決定 LANG_ADR110）。足すだけの変更（IR の構造は、0.30 と同じ） |
 | 0.30 | `CaseSet`（`TransitionTarget` の `from` / `to`）を、印 `kind` で見分ける形にした: `"any"` は `{ "kind": "any" }` に、ケース名の列 `["A", "B"]` は `{ "kind": "cases", "cases": ["A", "B"] }` に。IR の union は、これで、すべて、印 `kind` を持つオブジェクトで見分ける（「JSON」、決定 LANG_ADR104）。壊す変更 |
 | 0.29 | 核の型に、`unknown` を足した（`Type` の `core` の `name`。形を、仕様が知らない値: `main/docs/types.md`「型の種類」の「unknown」、決定 MAIN_ADR190、MAIN_ADR295）。足すだけの変更（構造と、やり取りの形は、0.28 と同じ） |

@@ -1,7 +1,7 @@
 # CFG_REQ18 の fixture: go-v は、プラグイン voc を要る（入っている）。go-w は、プラグイン absent も要る（入っていない）
 name     = "needs"
 wasm     = "plugin.wasm"
-protocol = "0.31"
+protocol = "0.32"
 
 [[transpiler]]
 name     = "go-v"

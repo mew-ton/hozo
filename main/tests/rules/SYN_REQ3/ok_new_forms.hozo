@@ -1,0 +1,11 @@
+// SYN_REQ3（main/docs/grammar.md「配線」「exception / effect / read」「ambient」）: 並びのリテラル、??、ambient、例外の形と本体
+namespace a {
+  model Body { note: string; }
+  ambient fallback: string;
+  exception Broken(note: string?): Body { return { note: note ?? fallback }; }
+  fn use(notes: string[]);
+  fn f(note: string?) {
+    use([]);
+    use([note ?? fallback, "b",]);
+  }
+}

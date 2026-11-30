@@ -31,6 +31,7 @@ const (
 	acDecoParam // デコレータの宣言の引数（$param:）
 	acOpParam   // op の引数（デコレータの適用の引数。$param:）
 	acNamespace // 名前空間（bind の対象）
+	acAmbient   // ambient の宣言（配線の値の位置。main/docs/check.md「ambient」）
 	acStateOp   // 状態への操作（effects の要素に直に書いた「状態.操作」と、配線で直に呼ぶ「状態.操作(…)」。手続き 2 の表）
 
 	acAnyDecl = acModel | acScalar | acUnionArms | acUnionSet | acState | acException | acEffect | acRead | acClassify | acDecorator | acOp
@@ -73,6 +74,8 @@ type valueRef struct {
 	fields []string
 	// state は起点が状態（配線の値の位置で名前で書いた状態）ならその宣言。束縛・引数なら nil。
 	state *symbol
+	// ambient は起点が ambient（main/docs/check.md「ambient」）ならその宣言。
+	ambient *symbol
 }
 
 // narrowKey は絞り込みの表のキー: 起点とフィールドのパス。
@@ -287,6 +290,14 @@ func (a *analyzer) resolveSegment(prev resolved, seg ast.Ident, sc *scope, acc a
 			}
 			return a.resolveField(resolved{kind: rValue, value: v}, seg, sc, refs)
 		}
+		if prev.sym.kind == kindAmbient && sc.values {
+			// 配線の値の位置: ambient は値で、次のセグメントはその値のフィールド
+			v, err := a.ambientValue(prev.sym, sc, seg.Span)
+			if err != nil {
+				return resolved{}, err
+			}
+			return a.resolveField(resolved{kind: rValue, value: v}, seg, sc, refs)
+		}
 		switch prev.sym.kind {
 		case kindClassify:
 			if span, ok := classifyCaseSpan(prev.sym, seg.Name); ok {
@@ -347,13 +358,26 @@ func (a *analyzer) stateValue(s *symbol, sc *scope, span source.Span) (*valueRef
 	return &valueRef{path: strings.Split(s.fqn, "."), typ: sc.narrowed(root, nil, typ), root: root, state: s}, nil
 }
 
+// ambientValue は、ambient を値として読む（main/docs/check.md「ambient」）。別の名前空間（かグローバル）の ambient は RES_REQ10。
+func (a *analyzer) ambientValue(s *symbol, sc *scope, span source.Span) (*valueRef, *resolveError) {
+	if s.ns != sc.ns {
+		return nil, &resolveError{code: "RES_REQ10", span: span, msg: fmt.Sprintf("ambient %s は別の名前空間のもので、読めない（ambient を読めるのは、宣言した名前空間 %s の配線と、例外の本体だけ）", s.fqn, nsName(s.ns))}
+	}
+	typ := unknownType()
+	if am, ok := a.lower(s).(*ir.Ambient); ok && am.Type != nil {
+		typ = valueType(am.Type)
+	}
+	root := "a:" + s.fqn
+	return &valueRef{path: strings.Split(s.fqn, "."), typ: sc.narrowed(root, nil, typ), root: root, ambient: s}, nil
+}
+
 // resolveField は値の参照の次のセグメント: 型のフィールド（model か model の optional）。それ以外は RES_REQ3。
 // 絞り込まれた型（case）は元の型に戻してから辿る（main/docs/types.md「アームの中の対象の型」）。
 func (a *analyzer) resolveField(prev resolved, seg ast.Ident, sc *scope, refs *[]Ref) (resolved, *resolveError) {
 	v := prev.value
 	next := func(t exprType) *valueRef {
 		fields := append(append([]string{}, v.fields...), seg.Name)
-		return &valueRef{path: append(append([]string{}, v.path...), seg.Name), typ: sc.narrowed(v.root, fields, t), root: v.root, fields: fields, state: v.state}
+		return &valueRef{path: append(append([]string{}, v.path...), seg.Name), typ: sc.narrowed(v.root, fields, t), root: v.root, fields: fields, state: v.state, ambient: v.ambient}
 	}
 	if v.typ.kind == etUnknown {
 		return resolved{kind: rValue, value: next(unknownType())}, nil
@@ -451,6 +475,8 @@ func symAccept(s *symbol) accept {
 		return acDecorator
 	case kindOp:
 		return acOp
+	case kindAmbient:
+		return acAmbient
 	}
 	return 0
 }

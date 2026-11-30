@@ -225,9 +225,10 @@ func (r *Reader) checkExceptionShape(x *ir.Exception) {
 		return
 	}
 	text := map[string]bool{}
-	for _, prm := range x.Params {
-		if c, ok := r.coreOf(prm.Type); ok && c == ir.CoreString {
-			text[prm.Name] = true
+	// 文言に差し込めるのは、例外の形の、文字列のフィールド（形と本体を省いた例外は、引数。Wire.HTTP_REQ5）
+	for _, f := range r.p.ShapeFields(x) {
+		if c, ok := r.coreOf(f.Type); ok && c == ir.CoreString {
+			text[f.Name] = true
 		}
 	}
 	for i := 0; i < len(message); i++ {
@@ -342,9 +343,9 @@ func (r *Reader) Routes(namespace string, target func(op *ir.Op) bool) []Route {
 		}
 		r.checkJSON(op, op.Returns, "結果の型")
 		for _, s := range Statuses(r.p, []Route{route}) {
-			// 例外の value は、引数の名前をキーにしたオブジェクト（「通信の形」の「失敗の応答」）: 引数（Exception.params）の型を、一つずつ見る
-			for _, p := range s.Exception.Params {
-				r.checkJSON(op, p.Type, fmt.Sprintf("例外 %s の引数 %s の型", s.Exception.Name, p.Name))
+			// 例外の value は、例外の形の JSON（「通信の形」の「失敗の応答」）: 形のフィールド（形と本体を省いた例外は、引数）の型を、一つずつ見る
+			for _, f := range r.p.ShapeFields(s.Exception) {
+				r.checkJSON(op, f.Type, fmt.Sprintf("例外 %s の形のフィールド %s の型", s.Exception.Name, f.Name))
 			}
 		}
 		for _, app := range apps {

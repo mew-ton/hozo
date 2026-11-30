@@ -1,4 +1,4 @@
-// WIRE_REQ2（main/docs/check.md「配線」）: 「返らない」式は束縛できない。値のあるアーム（値そのもの）を持つ match を文に書けない
+// WIRE_REQ2（main/docs/check.md「配線」）: 「返らない」式は束縛できない
 namespace a {
   model M { id: string; }
   exception E;
@@ -12,8 +12,5 @@ namespace a {
   fn g(m: M): void throws E {
     val y = match (m by C) { A => throw E; B => fail(); };   // ERROR: WIRE_REQ2
     use(y);
-  }
-  fn h(m: M): void {
-    match (m by C) { A => m; B => none; };                     // ERROR: WIRE_REQ2
   }
 }

@@ -24,11 +24,12 @@ const (
 	kindClassify
 	kindDecorator
 	kindOp
+	kindAmbient
 )
 
 // String は設計書の語（"model" など）。
 func (k declKind) String() string {
-	return [...]string{"model", "scalar", "union", "state", "exception", "effect", "read", "classify", "decorator", "op"}[k]
+	return [...]string{"model", "scalar", "union", "state", "exception", "effect", "read", "classify", "decorator", "op", "ambient"}[k]
 }
 
 // namespace は表の一つの名前空間。暗黙の親（`namespace a.b {}` の a）も持つが、declared が false なら Program には出さない。
@@ -286,6 +287,8 @@ func declInfo(d ast.Decl) (declKind, ast.Ident, bool) {
 		return kindDecorator, d.Name, true
 	case *ast.OpDecl:
 		return kindOp, d.Name, true
+	case *ast.AmbientDecl:
+		return kindAmbient, d.Name, true
 	}
 	return 0, ast.Ident{}, false
 }
@@ -335,6 +338,8 @@ func frozen(b building) ir.Decl {
 	case *ir.Decorator:
 		return *x
 	case *ir.Op:
+		return *x
+	case *ir.Ambient:
 		return *x
 	}
 	panic(fmt.Sprintf("sema: 組み立てた宣言でない値 %T", b))

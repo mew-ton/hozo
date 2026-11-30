@@ -32,6 +32,8 @@ func KindOf(v any) string {
 		return "decorator"
 	case Op:
 		return "op"
+	case Ambient:
+		return "ambient"
 	case OpCallee:
 		return "op"
 	case ReadCallee:
