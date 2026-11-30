@@ -314,7 +314,7 @@ namespace hozo.decisions {
      *   `for`、`disjoint`、集める文は、書けない。本体は、`return` で終わる。
      * - 形と本体を省いた宣言（`exception Busy(wait: duration, note: string?);`）は、引数を、同じ名前と型のフィールドにした形を持ち、引数を、
      *   同じ名前のフィールドに入れて作る。値を運ばない例外（`exception Unauthorized;`）は、形を持たない。
-     * - 受けた側が読むのも（MAIN_ADR332）、通信に載る値も、形。
+     * - 受けた側が読むのも、形（MAIN_ADR332）。
      *
      * @adr.context 例外は、引数だけを宣言していた（MAIN_ADR319: `exception Busy(wait: duration);`、`throw Busy(wait)`）。その引数が、そのまま、例外が運ぶ
      *   値の形として使われていた: Go の基底は、引数ごとにフィールドを持つ構造体を出し、go-http の失敗の応答の `value` は、引数の名前をキーにした
@@ -331,9 +331,10 @@ namespace hozo.decisions {
      * @adr.alternative 形のフィールドに、引数から作る式を書く（`exception NotFound(message: string?) { message: string = message ?? …; }`）:
      *   model の本体に、値の式が入り、同じ形を、ほかの例外と共有できない
      * @adr.alternative 本体に、op の呼び出しを許す: 例外を作るだけで、状態に触れたり、別の例外が起きたりしうる
+     * @adr.said その一文を、MAIN_ADR328 と check.md から外してから、MAIN_ADR328 を認める。（「MAIN_ADR328 の「通信に載る値も、形」を、どうしますか」という問いへの答え）
      */
     @adr.amends(Decision300.MAIN_ADR319)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR328;
 
     /**

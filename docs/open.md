@@ -159,7 +159,7 @@
 | 受けた例外の値（`e.項目`）を、`by` のない `catch` のブロックと、残りのケースを受けるアームでも、読めるようにするか（決定 MAIN_ADR332 は、分類で分けたアームの中だけにした。広げるには、`try` のブロックが投げうる例外を、式の型を決める段で計算する必要がある）。`order-app` の Q4 を、今の決まりで、書き直す | 判断。書き直しは、作業 | `main/docs/check.md`「例外を受ける」、`tests/samples/order-app/README.md`「利用者への問い」の Q4 |
 | `ambient` を、別の名前空間から読めるようにするか（今は RES_REQ10）。読めるようにするなら、`export` を付けた `ambient` だけにする（利用者の考え。op の `export` と同じ） | 判断 | `main/docs/check.md`「ambient」 |
 | Go の基底で、人のコードが、形と本体を持つ例外を、構造体のリテラル（`NotFound{…}`）で作ると、本体を通らない値ができる。防ぐか（フィールドを隠すと、形を、通信と受ける側が、そのまま読めなくなる） | 判断 | 決定 GO_ADR70 |
-| 例外の HTTP のステータスを、形のフィールド（`status: Status.NotFound`）から決められるようにするか。今は、例外に付けるデコレータ `@http.status(n)`。ステータスの値の集まりは、今ある列挙（`union Status { NotFound: 404; }`）で書く（利用者の考え） | 判断 | `plugins/http/spec/http.hozo` の `Wire.HTTP_REQ5`（決定 HTTP_ADR19） |
+| 例外の HTTP のステータスを、形のフィールド（`status: Status.NotFound`）から決められるようにするか。今は、例外に付けるデコレータ `@http.status(n)`。ステータスの値の集まりは、今ある列挙（`union Status { NotFound: 404; }`）で書く（利用者の考え） | 判断 | `plugins/http/spec/http.hozo` の `Wire.HTTP_REQ5`。通信の上の形は、Hozo の対象外とする方針（決定 LANG_ADR112）に、当たるかも見る |
 | 例外の言い換え（受けた例外ごとに、別の例外を投げる）は、例外を受ける文で、書ける（`catch (e by 分類) { A => throw B; }`。決定 MAIN_ADR140、MAIN_ADR152）。残り: 言い換えた後の、例外と効果の関係（元の例外のものを、引き継ぐか）を、どう計算しているかの確かめと、デコレータの節（`catches A recovers throws B` は、効果を持つ op で DEC_REQ5）で言えるようにするか。README の Q9 は、例外を受ける文が入る前の問いのまま | 判断 | `tests/samples/order-app/README.md`「利用者への問い」の Q9、`main/docs/check.md`「例外を受ける」 |
 | 配線の繰り返し（`for (val x of xs) { … }`。`main/docs/grammar.md`「配線」の `For`）は、言語に入っている。残り: サンプル `order-app` の、要素ごとの処理（今は、一覧を受け取る効果か、葉か、時計で一件ずつ）を、それで書き直すか。README の「利用者への問い」の Q5 は、繰り返しが入る前の問いのまま | 判断（サンプル） | `tests/samples/order-app/README.md`「利用者への問い」の Q5、「分かったこと」の F2 |
 | 不変条件を、検査できる形で書けるようにするか | 判断 | 同 Q10 |
@@ -180,6 +180,7 @@
 
 | 点 | 要るもの | 持ち主 |
 |---|---|---|
+| 語彙 `http` の失敗の応答の `value`（`Wire.HTTP_REQ5`: 例外の引数の名前をキーにしたオブジェクト）を、例外の値の通信の上の形は対象外、という方針（決定 LANG_ADR112）に合わせて、外すか。あわせて、今の食い違い: go-http は、例外の値を、例外の構造体の JSON で書くので、形と本体を持つ例外（決定 MAIN_ADR328）では、応答に、引数ではなく、形のフィールドが出る（`Wire.HTTP_REQ5` の文と違う） | 判断 | `plugins/http/spec/http.hozo` の `Wire.HTTP_REQ5`、`plugins/go-http/spec/go-http.hozo` |
 | 補助の設計（`plugins/go-http/spec/runtime.hozo`。`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「補助の設計」）で、書けなかった所: (1) バイト列や、中身を見ない値（JSON の値そのもの）を表す型が、核の型にない。`RawBody` と `ItemJSON` は、文字列で写した。(2) 葉の op は、どれも `ctx` を取り、`error` を返す形になる（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`）ので、補助の呼び出しが、今より重くなる | 設計 | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「補助の設計」 |
 | `sources` と `in` の glob が、シンボリックリンクをたどるか（`main/docs/config.md` に書いていない）。今の実装は、たどらない: シンボリックリンクのディレクトリの下のファイルは、glob に合わない（決まったパスなら、読める）。自己生成は、プラグインのプロジェクトの `spec/` を、シンボリックリンクでなく、複製して足す（`packages.md`「自己生成の手順」） | 設計 | `main/docs/config.md`「単位」 |
 | `@http.badRequest`（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ5`（失敗の応答））を、`go-http` が、まだ読まない。経路の op が、それを持つ例外を投げると、500 になる（読むトランスパイラがないので、CFG_REQ19 の warning が出る）。`plugins/go-http/spec/runtime.hozo` の補助を生成する段で、`httpWriteError` が読む | 実装 | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「補助の設計」 |
