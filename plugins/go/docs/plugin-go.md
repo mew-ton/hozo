@@ -4,7 +4,7 @@
 
 Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相乗り」。プラグインは `plugins/go/`）の、診断の補足（「診断」）と、形を変えてきた経緯（「これまでの形から変えたこと」）。
 
-ほかのことの持ち主（決定 go/D63）:
+ほかのことの持ち主（決定 GO_D63）:
 
 - どんな仕様に対しても、何を出すか（置き場、名前、型、op の形、実装を受け取る口、配線の本体、継ぎ目、テストの口、コメント）: `plugins/go/spec/go.hozo` の要求 `hozo.gobase.Requirement`。
 - マニフェストと、オプション `module`: `plugins/go/hozo-plugin.toml`。
@@ -30,7 +30,7 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 | GOEMIT-6 | 組み込みの出力が支えない書き方（移行の間だけの規則） | なし（基底は、検査を通ったすべての書き方を出す。支えないのは GO-6 だけ） |
 | GOEMIT-INTERNAL | 生成器の不具合 | GO-INTERNAL |
 
-この節の細部は、決定 go/D42、go/D50、go/D60 が決めた。
+この節の細部は、決定 GO_D42、GO_D50、GO_D60 が決めた。
 
 ## これまでの形から変えたこと
 
@@ -38,19 +38,19 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 
 | これまで | 今 | 決定 |
 |---|---|---|
-| hozoc 本体が出す。トランスパイラが選んだ宣言だけ | 基底のプラグインが出す。型と状態はすべて、op は単位の対象のすべて | main/D33、go/D10 |
-| 別の言語の型と、どの出力にもない型は、使う側に複製する | 複製しない。置き場がなければ CFG-22 | main/D32 |
-| `Validate` を基底が出す | `go-valid` が出す | go-valid/D1 |
-| 生成するコードは `context` を取らない。その後の形では、純粋でない op だけが `ctx context.Context` を取り、純粋で例外のない op は `error` を返さない | 仕様の宣言を写した関数は、どれも、最初の引数に `ctx context.Context` を取り、最後の戻り値に `error` を返す。純粋かどうかは見ない | language/D25、go/D22（go/D11 の、純粋さで形を分ける部分を置き換えた） |
-| 分類の列挙は、`default` のための定数 `<C>Default` を持ち、判定関数は、真が一つもなければ `<C>Default` を返す。`default` のアームは `case <C>Default:` か、型の `switch` の `default:` | `<C>Default` はない。どのケースも述語を持ち、真がちょうど一つでなければ `*runtime.ClassificationError`。型で決まる分類の `match` は、どのケースにも当たらない値を、分類の誤りの枝で返す。`else` のアームは、受けるケースを並べたアームと同じコード | main/D47、main/D49、go/D24 |
-| 分類の述語は、値だけを取って `bool` を返す。判定の誤りを返す先がない配線は、`panic` する | 述語も判定関数も、`ctx` を取り、`error` を返す。判定の誤りは、配線が返す。基底は `panic` を出さない | go/D22、go/D23（main/D38 の帰結を置き換えた） |
-| 実装は、関数のフィールドを持つ構造体（`Leaves`、`Deps`、`Wrappers`、`Classifiers`）と、パッケージの変数 `States` | インターフェースと、`New` の位置引数。未設定の `*runtime.MissingError` はない | go/D12 |
-| `Ops` はすべての op | 入口の `Ops` は `export` の op だけ。内部の op は内側のフォルダから | go/D13 |
-| 別の名前空間への呼び出しの `bind` の位置は、`Deps` を埋める者が埋める | 配線が埋める | go/D16 |
-| `wraps` で引き受けたデコレータに、包む関数を生成する | デコレータの出力は、読むトランスパイラが決める。基底が出すのは、単位のトランスパイラがマニフェストで宣言した継ぎ目（二層と `Seams`）だけ。読む者がなければ何も出さない | language/D18、language/D19、go/D17（go/D15 を置き換えた） |
-| `match s by list` / `by nullable` は `IsEmpty` を呼ぶ | 状態は `Get` で読み、値として分ける | go/D11（状態は名前で書いた値。main/D314） |
-| union を `optional` にすると `*<Union>` | インターフェースのまま（`nil` が「なし」） | go/D10 |
-| 状態に触れる葉の op を、読む状態と効果で、状態の単位か、複数の状態にまたがる口 `SharedState` に置く | 状態に触れるのは `read` と効果で、どちらも状態の単位のメソッド。葉の op は `Leaves` だけ。`SharedState` はない | go/D21（go/D19 を置き換えた） |
-| 値を運ぶ例外は `struct{ Value <型> }` | 引数ごとにフィールド一つ | go/D21 |
-| 述語で決まる分類は、どのケースも述語を持つ。効果のコメントの宛先は、`<状態>.<操作>` か、状態の分類の遷移 | ない側のケース（`Classify.absent`）は、述語を持たず、判定関数が、値がないことで決める。行の遷移を持つ効果は、コメントに、行の遷移の表示を持つ。効果のメソッドの形は変わらない | go/D25 |
-| 行の引数のケースは、どこでも確かめない。テストを受け取る口は、ない | 絞り込んだ引数を持つ効果は、`New` が包んだ単位が、入口で、引数のケースを確かめる（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「効果の入口の確かめ」）。人か AI が中身を書く関数（葉の op、分類の判定）に、結果ごとの単体テストを受け取る口を、テストのパッケージに出す（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`） | language/D38、go/D27、repo/D45、language/D39、language/D40 |
+| hozoc 本体が出す。トランスパイラが選んだ宣言だけ | 基底のプラグインが出す。型と状態はすべて、op は単位の対象のすべて | MAIN_D33、GO_D10 |
+| 別の言語の型と、どの出力にもない型は、使う側に複製する | 複製しない。置き場がなければ CFG-22 | MAIN_D32 |
+| `Validate` を基底が出す | `go-valid` が出す | GOVALID_D1 |
+| 生成するコードは `context` を取らない。その後の形では、純粋でない op だけが `ctx context.Context` を取り、純粋で例外のない op は `error` を返さない | 仕様の宣言を写した関数は、どれも、最初の引数に `ctx context.Context` を取り、最後の戻り値に `error` を返す。純粋かどうかは見ない | LANG_D25、GO_D22（GO_D11 の、純粋さで形を分ける部分を置き換えた） |
+| 分類の列挙は、`default` のための定数 `<C>Default` を持ち、判定関数は、真が一つもなければ `<C>Default` を返す。`default` のアームは `case <C>Default:` か、型の `switch` の `default:` | `<C>Default` はない。どのケースも述語を持ち、真がちょうど一つでなければ `*runtime.ClassificationError`。型で決まる分類の `match` は、どのケースにも当たらない値を、分類の誤りの枝で返す。`else` のアームは、受けるケースを並べたアームと同じコード | MAIN_D47、MAIN_D49、GO_D24 |
+| 分類の述語は、値だけを取って `bool` を返す。判定の誤りを返す先がない配線は、`panic` する | 述語も判定関数も、`ctx` を取り、`error` を返す。判定の誤りは、配線が返す。基底は `panic` を出さない | GO_D22、GO_D23（MAIN_D38 の帰結を置き換えた） |
+| 実装は、関数のフィールドを持つ構造体（`Leaves`、`Deps`、`Wrappers`、`Classifiers`）と、パッケージの変数 `States` | インターフェースと、`New` の位置引数。未設定の `*runtime.MissingError` はない | GO_D12 |
+| `Ops` はすべての op | 入口の `Ops` は `export` の op だけ。内部の op は内側のフォルダから | GO_D13 |
+| 別の名前空間への呼び出しの `bind` の位置は、`Deps` を埋める者が埋める | 配線が埋める | GO_D16 |
+| `wraps` で引き受けたデコレータに、包む関数を生成する | デコレータの出力は、読むトランスパイラが決める。基底が出すのは、単位のトランスパイラがマニフェストで宣言した継ぎ目（二層と `Seams`）だけ。読む者がなければ何も出さない | LANG_D18、LANG_D19、GO_D17（GO_D15 を置き換えた） |
+| `match s by list` / `by nullable` は `IsEmpty` を呼ぶ | 状態は `Get` で読み、値として分ける | GO_D11（状態は名前で書いた値。MAIN_D314） |
+| union を `optional` にすると `*<Union>` | インターフェースのまま（`nil` が「なし」） | GO_D10 |
+| 状態に触れる葉の op を、読む状態と効果で、状態の単位か、複数の状態にまたがる口 `SharedState` に置く | 状態に触れるのは `read` と効果で、どちらも状態の単位のメソッド。葉の op は `Leaves` だけ。`SharedState` はない | GO_D21（GO_D19 を置き換えた） |
+| 値を運ぶ例外は `struct{ Value <型> }` | 引数ごとにフィールド一つ | GO_D21 |
+| 述語で決まる分類は、どのケースも述語を持つ。効果のコメントの宛先は、`<状態>.<操作>` か、状態の分類の遷移 | ない側のケース（`Classify.absent`）は、述語を持たず、判定関数が、値がないことで決める。行の遷移を持つ効果は、コメントに、行の遷移の表示を持つ。効果のメソッドの形は変わらない | GO_D25 |
+| 行の引数のケースは、どこでも確かめない。テストを受け取る口は、ない | 絞り込んだ引数を持つ効果は、`New` が包んだ単位が、入口で、引数のケースを確かめる（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「効果の入口の確かめ」）。人か AI が中身を書く関数（葉の op、分類の判定）に、結果ごとの単体テストを受け取る口を、テストのパッケージに出す（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`） | LANG_D38、GO_D27、REPO_D45、LANG_D39、LANG_D40 |

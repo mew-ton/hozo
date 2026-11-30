@@ -13,25 +13,30 @@ import (
 	"testing"
 )
 
-// decisionOwners は、決定の記録の持ち主 → その置き場のプロジェクトのルート（リポジトリのルートからの相対パス）。
-// 持ち主の一覧の持ち主は spec/decisions/README.md「持ち主と置き場」: この表の持ち主が、どれも、そこに名指しされていること（TestDecisionOwnersDocumented）。
-var decisionOwners = map[string]string{
-	"main":      "main",
-	"repo":      ".",
-	"language":  "plugins/language",
-	"ide":       "ide",
-	"go":        "plugins/go",
-	"go-http":   "plugins/go-http",
-	"go-sqlite": "plugins/go-sqlite",
-	"go-valid":  "plugins/go-valid",
-	"go-cli":    "plugins/go-cli",
-	"go-design": "plugins/go-design",
-	"http":      "plugins/http",
-	"db":        "plugins/db",
-	"valid":     "plugins/valid",
-	"browser":   "plugins/browser",
-	"design":    "plugins/design",
-	"vscode":    "editors/vscode",
+// decisionOwner は、決定の記録の持ち主: 決定の名前の接頭語（GO_D12 の GO）と、置き場のプロジェクトのルート（リポジトリのルートからの
+// 相対パス）。
+type decisionOwner struct{ prefix, dir string }
+
+// decisionOwners は、持ち主の名前 → 接頭語と置き場。持ち主と接頭語の持ち主は spec/decisions/README.md「番号とファイル」の表:
+// この表の持ち主と接頭語の組が、どれも、そこにあること（TestDecisionOwnersDocumented）。置き場は、決定のファイルがあることで確かめる
+// （decisionCounts）。
+var decisionOwners = map[string]decisionOwner{
+	"main":      {"MAIN", "main"},
+	"repo":      {"REPO", "."},
+	"language":  {"LANG", "plugins/language"},
+	"ide":       {"IDE", "ide"},
+	"go":        {"GO", "plugins/go"},
+	"go-http":   {"GOHTTP", "plugins/go-http"},
+	"go-sqlite": {"GOSQL", "plugins/go-sqlite"},
+	"go-valid":  {"GOVALID", "plugins/go-valid"},
+	"go-cli":    {"GOCLI", "plugins/go-cli"},
+	"go-design": {"GODESIGN", "plugins/go-design"},
+	"http":      {"HTTP", "plugins/http"},
+	"db":        {"DB", "plugins/db"},
+	"valid":     {"VALID", "plugins/valid"},
+	"browser":   {"BROWSER", "plugins/browser"},
+	"design":    {"DESIGN", "plugins/design"},
+	"vscode":    {"VSCODE", "editors/vscode"},
 }
 
 var (
@@ -39,18 +44,18 @@ var (
 	decisionClass = regexp.MustCompile(`(?m)^\s*classify (\w+) of never \{`)
 )
 
-// decisionCounts は、持ち主ごとの、決定の数を返す。途中で、番号とファイルの決まり（spec/decisions/README.md「番号とファイル」）を
-// 確かめる: ケースの名前は D1 から続き、ファイル d<百の位>.hozo が、分類 Decision<百の位> 一つに、その百の位の決定を持つ。
+// decisionCounts は、接頭語ごとの、決定の数を返す。途中で、番号とファイルの決まり（spec/decisions/README.md「番号とファイル」）を
+// 確かめる: ケースの名前は <接頭語>_D1 から続き、ファイル d<百の位>.hozo が、分類 Decision<百の位> 一つに、その百の位の決定を持つ。
 func decisionCounts(t *testing.T) map[string]int {
 	t.Helper()
 	counts := map[string]int{}
-	for owner, dir := range decisionOwners {
-		files, err := filepath.Glob(filepath.Join("..", dir, "spec", "decisions", "*.hozo"))
+	for owner, o := range decisionOwners {
+		files, err := filepath.Glob(filepath.Join("..", o.dir, "spec", "decisions", "*.hozo"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if len(files) == 0 {
-			t.Errorf("持ち主 %s: %s/spec/decisions/ に、決定のファイルがない", owner, dir)
+			t.Errorf("持ち主 %s: %s/spec/decisions/ に、決定のファイルがない", owner, o.dir)
 			continue
 		}
 		sort.Strings(files)
@@ -70,16 +75,16 @@ func decisionCounts(t *testing.T) map[string]int {
 			}
 			for _, m := range decisionCase.FindAllSubmatch(data, -1) {
 				name := string(m[1])
-				if name != "D"+strconv.Itoa(next) {
-					t.Errorf("%s: ケース %s は、D%d のはず（番号は、D1 から、続く）", f, name, next)
+				if name != o.prefix+"_D"+strconv.Itoa(next) {
+					t.Errorf("%s: ケース %s は、%s_D%d のはず（番号は、1 から、続く）", f, name, o.prefix, next)
 				}
 				if next/100 != i {
-					t.Errorf("%s: 決定 D%d は、d%03d.hozo に置く", f, next, next/100*100)
+					t.Errorf("%s: 決定 %s_D%d は、d%03d.hozo に置く", f, o.prefix, next, next/100*100)
 				}
 				next++
 			}
 		}
-		counts[owner] = next - 1
+		counts[o.prefix] = next - 1
 	}
 	return counts
 }
@@ -89,16 +94,15 @@ func TestDecisionNumbers(t *testing.T) {
 	decisionCounts(t)
 }
 
-// TestDecisionOwnersDocumented は、spec/decisions/README.md「持ち主と置き場」の表が、decisionOwners の持ち主を、すべて名指しして
-// いることを確かめる。
+// TestDecisionOwnersDocumented は、spec/decisions/README.md が、decisionOwners の持ち主と接頭語を、すべて名指ししていることを確かめる。
 func TestDecisionOwnersDocumented(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "spec", "decisions", "README.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for owner := range decisionOwners {
-		if !bytes.Contains(data, []byte("`"+owner+"`")) {
-			t.Errorf("spec/decisions/README.md が、持ち主 %s を名指ししていない", owner)
+	for owner, o := range decisionOwners {
+		if !bytes.Contains(data, []byte("| `"+owner+"` | `"+o.prefix+"` |")) {
+			t.Errorf("spec/decisions/README.md「番号とファイル」の表に、持ち主 %s と、その接頭語 %s の組がない", owner, o.prefix)
 		}
 	}
 }
@@ -106,47 +110,45 @@ func TestDecisionOwnersDocumented(t *testing.T) {
 // TestDecisionProjects は、決定の置き場のプロジェクトが、どれも、hozoc の検査（build --no-emit）を通ることを確かめる
 // （決定のタグの書き誤り DEC-13、印が指す決定がないこと RES-1 など）。
 func TestDecisionProjects(t *testing.T) {
-	for owner, dir := range decisionOwners {
+	for owner, o := range decisionOwners {
 		t.Run(owner, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			if code := hozocMainIn(t, filepath.Join("..", dir), []string{"build", "--no-emit"}, &stdout, &stderr); code != 0 {
-				t.Errorf("%s で hozoc build --no-emit が、終了コード %d:\n%s%s", dir, code, stdout.String(), stderr.String())
+			if code := hozocMainIn(t, filepath.Join("..", o.dir), []string{"build", "--no-emit"}, &stdout, &stderr); code != 0 {
+				t.Errorf("%s で hozoc build --no-emit が、終了コード %d:\n%s%s", o.dir, code, stdout.String(), stderr.String())
 			}
 		})
 	}
 }
 
-// 文の中の、決定の番号（spec/decisions/README.md「指し方」）。Go の正規表現は、後ろを見られないので、前の一文字を一緒に取る。
+// 文の中の、決定の名前（spec/decisions/README.md「指し方」）。Go の正規表現は、後ろを見られないので、前の一文字を一緒に取る。
 var (
-	// 持ち主つきの番号: main/D40。パスの途中（plugins/go/D…）は、取らない。
-	qualifiedDecision = regexp.MustCompile(`(^|[^A-Za-z0-9_./-])([a-z][a-z-]*)/D([0-9]+)\b`)
-	// 持ち主のない番号: D479、S13。
+	// 決定の名前の形の語: 大文字、_D、数字（MAIN_D40）。
+	namedDecision = regexp.MustCompile(`(^|[^A-Za-z0-9_])([A-Z]+)_D([0-9]+)\b`)
+	// 接頭語のない番号: 振り直す前の番号の形（D と、三桁までの数字。設計書から離れた決定は S）。
 	bareDecision = regexp.MustCompile(`(^|[^A-Za-z0-9_./-])([DS][0-9]{1,3})\b`)
 )
 
-// bareAllowed は、持ち主のない番号（D と数字だけ）を、書いてよい所。決定のファイルの中の、ケースの名前と、印の引数のほか。
-//   - パスが、この並びのどれかで始まるファイル: 決定と関わりのない、仕様の例（テストの入力）。前の番号の対応の表と、番号の決まりの文書。
-//   - 行が、lines のどれかを含むもの: 決定の書き方の例。
+// bareAllowed は、接頭語のない番号を、書いてよい所。
+//   - パスが、prefixes のどれかで始まるファイル: 振り直す前の番号との対応の表、このテスト、決定と関わりのない仕様の例（テストの入力）。
+//   - 行が、lines のどれかを含むもの: 仕様の例（決定を指していないもの）。
 var bareAllowed = struct {
 	prefixes []string
 	lines    []string
 }{
 	prefixes: []string{
-		"spec/decisions/renumbered.md", // 前の番号の対応の表
-		"spec/decisions/README.md",     // 持ち主ごとの、番号の並びの表
-		"tests/decisions_test.go",      // このテスト（番号の形の説明）
+		"spec/decisions/renumbered.md",
+		"tests/decisions_test.go",
 		"main/tests/rules/", "main/internal/sema/testdata/", "main/internal/syntax/testdata/",
 	},
 	lines: []string{
-		"D168;",                                       // README.md、README.ja.md の、決定の書き方の例
 		"{ D447; }", "Decision.D447", "Decision.D392", // docs/open.md の、当時の書き方の例
 		"classify Decision of never { D1; }", // main/internal/lsp/server_test.go の入力
 		"@note.mark\\n  D1;",                 // main/internal/syntax/parser_test.go の入力
 	},
 }
 
-// TestDecisionReferences は、文の中の、決定の指し方を確かめる（spec/decisions/README.md「指し方」）: 持ち主つきの番号は、その持ち主の、
-// 実在する決定を指す。持ち主のない番号は、決められた所のほかには、ない（「旧 D479」と書いた、前の番号は、よい）。
+// TestDecisionReferences は、文書、コード、仕様の中の、決定の指し方を確かめる（spec/decisions/README.md「指し方」）: 決定の名前の
+// 形の語（大文字、_D、数字）は、どれも、実在する決定の名前。接頭語のない番号は、決められた所のほかには、ない（「旧 D479」と書いた、振り直す前の番号は、よい）。
 func TestDecisionReferences(t *testing.T) {
 	counts := decisionCounts(t)
 	root, err := filepath.Abs("..")
@@ -154,8 +156,6 @@ func TestDecisionReferences(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := map[string]bool{".md": true, ".hozo": true, ".go": true, ".toml": true, ".json": true, ".yml": true, ".ts": true, ".js": true}
-	inDecisions := regexp.MustCompile(`(^|/)spec/decisions/d[0-9]{3}\.hozo$`)
-	caseOrTag := regexp.MustCompile(`^\s*(D[0-9]+;|@adr\.(amends|superseded|decided)\(.*\))\s*$`)
 	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -179,16 +179,17 @@ func TestDecisionReferences(t *testing.T) {
 			skipBare = skipBare || strings.HasPrefix(rel, prefix)
 		}
 		for i, line := range strings.Split(string(data), "\n") {
-			for _, m := range qualifiedDecision.FindAllStringSubmatch(line, -1) {
+			for _, m := range namedDecision.FindAllStringSubmatch(line, -1) {
 				n, known := counts[m[2]]
 				if !known {
-					continue // 持ち主の名前でない語（パスの一部など）
+					t.Errorf("%s:%d: %s_D%s の %s は、決定の接頭語にない（spec/decisions/README.md「番号とファイル」）", rel, i+1, m[2], m[3], m[2])
+					continue
 				}
 				if num, _ := strconv.Atoi(m[3]); num < 1 || num > n {
-					t.Errorf("%s:%d: 決定 %s/D%s は、ない（%s の決定は、D1〜D%d）", rel, i+1, m[2], m[3], m[2], n)
+					t.Errorf("%s:%d: 決定 %s_D%s は、ない（あるのは、%s_D1〜%s_D%d）", rel, i+1, m[2], m[3], m[2], m[2], n)
 				}
 			}
-			if skipBare || (inDecisions.MatchString(rel) && caseOrTag.MatchString(line)) {
+			if skipBare {
 				continue
 			}
 			allowed := false
@@ -202,7 +203,7 @@ func TestDecisionReferences(t *testing.T) {
 				if strings.HasSuffix(line[:loc[4]], "旧 ") {
 					continue
 				}
-				t.Errorf("%s:%d: 持ち主のない決定の番号 %s（持ち主を付けて書く: spec/decisions/README.md「指し方」）", rel, i+1, line[loc[4]:loc[5]])
+				t.Errorf("%s:%d: 接頭語のない決定の番号 %s（決定の名前で書く: spec/decisions/README.md「指し方」）", rel, i+1, line[loc[4]:loc[5]])
 			}
 		}
 		return nil

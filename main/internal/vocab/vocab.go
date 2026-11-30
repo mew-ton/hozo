@@ -1,4 +1,4 @@
-// Package vocab は、プラグインの語彙の読み込み（main/docs/vocab.md「読み込み」）。hozoc が同梱する語彙は、ない（決定 main/D294）。
+// Package vocab は、プラグインの語彙の読み込み（main/docs/vocab.md「読み込み」）。hozoc が同梱する語彙は、ない（決定 MAIN_D294）。
 //
 // パスの形は plugins/language/docs/ir.md「Program」の Span.file: "hozo:plugin/<プラグイン名>/<マニフェストからの相対パス>"。
 //

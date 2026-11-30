@@ -1,11 +1,11 @@
-// IR（決定 repo/D51、language/D103）。名前空間 language.ir。語彙のプラグイン language が、マニフェストの vocabulary で配る: プラグインを呼ぶ側
+// IR（決定 REPO_D51、LANG_D103）。名前空間 language.ir。語彙のプラグイン language が、マニフェストの vocabulary で配る: プラグインを呼ぶ側
 // （hozoc）と、プラグインが、同じ口の形を知るための、置き場。
 // **IR の構造（どの型が、どの項目を持つか。JSON の項目の名前と、順）の持ち主は、ここ。** Go の型（plugins/language/go/ir/types.go）は、ここから、基底 go が
-// 出す（プロジェクト plugins/language/hozo.toml の単位。決定 language/D100、language/D101、language/D103、repo/D120）。JSON Schema（plugins/language/schema/ir.schema.json）は、その型が登録する表から
+// 出す（プロジェクト plugins/language/hozo.toml の単位。決定 LANG_D100、LANG_D101、LANG_D103、REPO_D120）。JSON Schema（plugins/language/schema/ir.schema.json）は、その型が登録する表から
 // 作る。plugins/language/docs/ir.md は、意味（正規化、版、JSON の決まり）の持ち主で、そこにある構造の書き方は、ここの写し（食い違えば、ここが正しい）。
 //
 // 決まった値を持つ項目（印 kind: "core" など）と、決まった値の集まり（列挙）は、リテラルの型で書いてある
-// （決定 main/D169。前は、書けなかった所の 12 と 13 で、コメントと、scalar と @valid.pattern だった）。
+// （決定 MAIN_D169。前は、書けなかった所の 12 と 13 で、コメントと、scalar と @valid.pattern だった）。
 // 列挙は、リテラルの型をアームに持つ、名前の付いた union。印で見分ける union は、アームの model が、kind の項目を持つ。
 // 項目の順は、JSON での順（宣言の model は、印 kind が先頭。model DeclBase の説明）。項目と値の説明は、生成した Go の型のコメントになる。
 

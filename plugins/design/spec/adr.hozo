@@ -1,8 +1,8 @@
-// 語彙 adr（決定の記録の語彙。決定 design/D20、design/D25、design/D28）。**持ち主は、このファイル**: 語彙のプラグイン design が、マニフェストの vocabulary で配る
+// 語彙 adr（決定の記録の語彙。決定 DESIGN_D20、DESIGN_D25、DESIGN_D28）。**持ち主は、このファイル**: 語彙のプラグイン design が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。決定を書くプロジェクトは、設定の [hozo].vocabularies に design と書く
 // （design を requires に書いたトランスパイラを並べていれば、書かなくてよい）。
 //
-// ## 決定の書き方（main/D166、design/D20、design/D25）
+// ## 決定の書き方（MAIN_D166、DESIGN_D20、DESIGN_D25）
 //
 // 決定一つが、対象のない分類のケース一つ。ケースの説明のコメントに、次を書く。
 //
@@ -17,11 +17,11 @@
 //   形を決めた宣言        → その宣言の側に、印 adr.decided(…)
 //
 // 文の書き方（それだけで読めるように書く）と、状態の替え方（認め方、書き直してよい間）は、このリポジトリでは CLAUDE.md
-// 「決定は、持ち主の spec/decisions/ に足す」「決定の文は、それだけで読めるように書く」（決定 repo/D67、repo/D68、repo/D125）。
+// 「決定は、持ち主の spec/decisions/ に足す」「決定の文は、それだけで読めるように書く」（決定 REPO_D67、REPO_D68、REPO_D125）。
 //
 // - 説明の中で、行の頭に、@ で始まるタグの名前を置くと、タグとして読まれる。文の中で印を言うときは、@ を付けずに書く（「印 adr.decided」）。
 // - 印 adr.amends、adr.superseded、adr.decided が指せるのは、同じプロジェクトから見える決定だけ。別のプロジェクトの決定は、説明の文で、名指しする
-//   （このリポジトリでの、決定の置き場と、番号と、指し方は、リポジトリのルートの spec/decisions/README.md。決定 repo/D127）。
+//   （このリポジトリでの、決定の置き場と、番号と、指し方は、リポジトリのルートの spec/decisions/README.md。決定 REPO_D127）。
 
 /**
  * 決定の記録（ADR）の語彙。決定は、対象のない分類（classify … of never）のケースに書き、このデコレータで、状況、起きること、
@@ -81,7 +81,7 @@ namespace adr {
   decorator decided(...decisions: any case of never)
     for op, model, state, effect, read, exception, scalar, field, union, classify, decorator, case;
 
-  // 状態（design/D25）。どの決定にも、ちょうど一つ付ける。
+  // 状態（DESIGN_D25）。どの決定にも、ちょうど一つ付ける。
 
   /** 状態: 提案。出したが、まだ、利用者が認めていない。会話から生まれた決定と、聞かずに決めた決定は、これで入れる */
   @hint

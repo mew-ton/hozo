@@ -1,4 +1,4 @@
-// Package runtime は、hozoc が生成した Go のコードが import する型と関数を持つ（決定 go/D63。持ち主は、このパッケージ）。
+// Package runtime は、hozoc が生成した Go のコードが import する型と関数を持つ（決定 GO_D63。持ち主は、このパッケージ）。
 //
 // Violation、ValidationError、CheckFormat の形は plugins/go-valid/spec/go-valid.hozo の Requirement.Violations、DBTxKey は plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction。
 // 生成したコードのヘッダに書く版（plugins/go/spec/go.hozo の Requirement.Layout の「ファイル」）と合わせて互換を保つので、API を変えるときは
@@ -45,7 +45,7 @@
 //
 // - `Call` は、生成したコードが呼ぶ: `args` を `Calls` に足し（呼ばれた順）、`Returns` か `Throws` が言われていれば、そのとおりに返す。言われていなくて、`impl` が `nil` でなければ、`impl` を呼んで、その結果を返す。`nil` なら、零値を返す（失敗は、ない）。
 // - `Returns` と `Throws` は、後に言った方が、効く。どちらも、すべての呼び出しに、同じ結果を返す。
-// - **呼び出しごとに、違う結果を返させるには、`ReturnsAt` と `ThrowsAt`**（`Fake` には、`ReturnsAt(n int, v R)` と `ThrowsAt(n int, err error)`。決定 go/D29）。`n` は、何回目の呼び出しか（1 から数える）。その回だけ、言われた結果を返し、本物は、呼ばない。ほかの回は、`Returns` か `Throws`、どちらも言われていなければ、本物か、零値（今までどおり）。同じ回に、二度言えば、後に言った方が、効く。同じ流れの端を、二度呼ぶ流れ（`try` の外と中。繰り返しの中）で、「一度目は成功、二度目は失敗」を、言うためのもの。
+// - **呼び出しごとに、違う結果を返させるには、`ReturnsAt` と `ThrowsAt`**（`Fake` には、`ReturnsAt(n int, v R)` と `ThrowsAt(n int, err error)`。決定 GO_D29）。`n` は、何回目の呼び出しか（1 から数える）。その回だけ、言われた結果を返し、本物は、呼ばない。ほかの回は、`Returns` か `Throws`、どちらも言われていなければ、本物か、零値（今までどおり）。同じ回に、二度言えば、後に言った方が、効く。同じ流れの端を、二度呼ぶ流れ（`try` の外と中。繰り返しの中）で、「一度目は成功、二度目は失敗」を、言うためのもの。
 // - 零値のまま、使える。同時に呼ばれることは、守らない（テストの中で、一つの流れが呼ぶためのもの）。
 //
 // - 核の型 `date` と `time` の値の型も、ここに置く（plugins/go/spec/go.hozo の Requirement.Types）。どちらも、時刻帯を持たず、`==` で比べられ、`encoding/json` では、文字列になる（`MarshalText` / `UnmarshalText`）。

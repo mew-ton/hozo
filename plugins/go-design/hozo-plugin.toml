@@ -1,4 +1,4 @@
-# go-design のマニフェスト（決定 go-design/D2、go-design/D7、language/D91、go-design/D10。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-design のマニフェスト（決定 GODESIGN_D2、GODESIGN_D7、LANG_D91、GODESIGN_D10。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-design"
 wasm     = "plugin.wasm"
 protocol = "0.30"

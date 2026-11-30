@@ -1,4 +1,4 @@
-# go-cli のマニフェスト（決定 language/D91、go-cli/D4。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-cli のマニフェスト（決定 LANG_D91、GOCLI_D4。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-cli"
 # 作り方は、ほかの Go のプラグインと同じ（plugins/go/hozo-plugin.toml）
 wasm     = "plugin.wasm"

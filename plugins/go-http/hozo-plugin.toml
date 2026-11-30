@@ -1,4 +1,4 @@
-# go-http のマニフェスト（決定 language/D91、http/D18。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-http のマニフェスト（決定 LANG_D91、HTTP_D18。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-http"
 wasm     = "plugin.wasm"
 protocol = "0.30"

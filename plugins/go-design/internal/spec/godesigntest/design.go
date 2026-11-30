@@ -17,7 +17,7 @@ type Requirements interface {
 	//   - フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）。go-design を並べる単位が、その
 	//     テスト用の単位。
 	//
-	// 決めた決定: go-design/D5。
+	// 決めた決定: GODESIGN_D5。
 	// 指している設計: なし
 	Targets(t *testing.T)
 	// Output は、要求 hozo.godesign.Requirement.Output: 出力: 何を、どこに出すか。
@@ -40,7 +40,7 @@ type Requirements interface {
 	//     ケースの名前と説明、prd.ref の引数。型で、形を変えるのは、フローが値を返すかどうかだけ。
 	//   - 継ぎ目は宣言しない。基底の出力（配線、Ops、New）は、変えない。
 	//
-	// 決めた決定: go-design/D2。
+	// 決めた決定: GODESIGN_D2。
 	// 指している設計: なし
 	Output(t *testing.T)
 	// FlowPort は、要求 hozo.godesign.Requirement.FlowPort: E2E テストの口: prd.business.flow の付いた op（フロー）ごとに、E2E テストのケースを一つ受け取る口と、それを走らせる関数を出す。
@@ -70,7 +70,7 @@ type Requirements interface {
 	//     名前空間を、どうつなぐか）は、人が書く。
 	//   - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
 	//
-	// 決めた決定: design/D16、go-design/D1、ide/D100、go-design/D3、go-design/D4、go-design/D6、go-design/D8。
+	// 決めた決定: DESIGN_D16、GODESIGN_D1、IDE_D100、GODESIGN_D3、GODESIGN_D4、GODESIGN_D6、GODESIGN_D8。
 	// 指している設計: なし
 	FlowPort(t *testing.T)
 	// RequirementPort は、要求 hozo.godesign.Requirement.RequirementPort: 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を
@@ -101,7 +101,7 @@ type Requirements interface {
 	//   - RunRequirements の引数は、t と、c（Requirements）。どの設計（入口、フロー）を通して確かめるかは、書く人が、要求ごとに選ぶので、
 	//     走らせる側は、アプリの口を、受け取らない。
 	//
-	// 決めた決定: design/D17、go-design/D5、go-design/D8、go-design/D9。
+	// 決めた決定: DESIGN_D17、GODESIGN_D5、GODESIGN_D8、GODESIGN_D9。
 	// 指している設計: なし
 	RequirementPort(t *testing.T)
 	// Designs は、要求 hozo.godesign.Requirement.Designs: 指している設計: 要求のメソッドのコメントに、その要求を指している設計を、一行で書く。
@@ -115,7 +115,7 @@ type Requirements interface {
 	//     後から足す順を、止めないため。入れ物の口は、指されていなくても、出す。
 	//   - prd.ref は、辿るための印で、テストの中身は、そこから作らない（ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。
 	//
-	// 決めた決定: go-design/D5、go-design/D6。
+	// 決めた決定: GODESIGN_D5、GODESIGN_D6。
 	// 指している設計: なし
 	Designs(t *testing.T)
 }

@@ -1,4 +1,4 @@
-// go-sqlite 自身の要求（決定 go-sqlite/D14、repo/D118、db/D21）。名前空間 hozo.gosqlite。**持ち主は、このファイル**: go-sqlite が出す Go のコード（表を作る SQL、
+// go-sqlite 自身の要求（決定 GOSQL_D14、REPO_D118、DB_D21）。名前空間 hozo.gosqlite。**持ち主は、このファイル**: go-sqlite が出す Go のコード（表を作る SQL、
 // 状態の単位の実装、継ぎ目の実装、補助）の形と振る舞いは、ここのケースの説明が言う。保存先によらない約束（read と効果が、表に何をするか。
 // 条件に合う行、トランザクション）は、
 // 語彙 db の約束で、持ち主は plugins/db/spec/db.hozo の分類 db.contracts.Storage。go-sqlite のほかのことの持ち主は、
@@ -73,7 +73,7 @@ namespace hozo.gosqlite {
      * `
      * ```
      *
-     * - **外部キーは、効いていなければ、表を作らない**（決定 go-sqlite/D14）: SQLite は、既定では外部キーを確かめず、`PRAGMA foreign_keys` は接続ごとの設定なので、プールの接続のすべてに効かせるのは、使う側（ドライバの DSN。`modernc.org/sqlite` なら `?_pragma=foreign_keys(1)`）。go-sqlite は、ドライバを import しないので、効かせはしない。`Schema` が `REFERENCES` を持つときだけ、`CreateTables` は、先に `db` の接続で `PRAGMA foreign_keys` を読み、効いていなければ、表を作らずに、エラー `db: PRAGMA foreign_keys is off; enable it in the driver's DSN so that every connection checks REFERENCES` を返す（DSN で効かせれば、どの接続も同じなので、一つを確かめれば足りる）。`REFERENCES` がなければ、確かめない。
+     * - **外部キーは、効いていなければ、表を作らない**（決定 GOSQL_D14）: SQLite は、既定では外部キーを確かめず、`PRAGMA foreign_keys` は接続ごとの設定なので、プールの接続のすべてに効かせるのは、使う側（ドライバの DSN。`modernc.org/sqlite` なら `?_pragma=foreign_keys(1)`）。go-sqlite は、ドライバを import しないので、効かせはしない。`Schema` が `REFERENCES` を持つときだけ、`CreateTables` は、先に `db` の接続で `PRAGMA foreign_keys` を読み、効いていなければ、表を作らずに、エラー `db: PRAGMA foreign_keys is off; enable it in the driver's DSN so that every connection checks REFERENCES` を返す（DSN で効かせれば、どの接続も同じなので、一つを確かめれば足りる）。`REFERENCES` がなければ、確かめない。
      *
      * ```go
      * func CreateTables(ctx context.Context, db *sql.DB) error {
@@ -118,7 +118,7 @@ namespace hozo.gosqlite {
      * - 表の model でない model のフィールドに付いた、しまい方のデコレータは、読まない（何も出さず、確かめない）。`@db.key`、`@db.unique`、`@db.ref` も同じ（`plugins/db/docs/plugin-db.md`「対象」）。
      * - **しまい方は、語彙のプラグイン `db` が確かめない**（`plugins/db/docs/plugin-db.md`「しまい方」）: 設計だけの段階の仕様は、しまい方を、まだ言わない。表を、SQLite に出す go-sqlite が、出す単位の表の model に、求める。
      *
-     * このケースの細部は、決定 go-http/D10 が決めた。
+     * このケースの細部は、決定 GOHTTP_D10 が決めた。
      */
     Storing;
 
@@ -200,7 +200,7 @@ namespace hozo.gosqlite {
      * | `@db.delete` | `T.delete`。引数は条件 | `DELETE FROM "<表>" WHERE <条件>`。消す行は、`Storage.Delete` のとおり |
      *
      * - `@db.delete` の条件の値の渡し方は、`read` と同じ（`Requirement.Reads`）。
-     * - **`@db.conflict(E)`**（付けられる効果と、E の決まりは `plugins/db/docs/plugin-db.md`「効果」。決定 db/D13）: 文が、表の一意の制約（`@db.key` の `PRIMARY KEY` と、`@db.unique` の `UNIQUE`。`Requirement.Tables`）に当たったら、例外 E を返す。当たらなければ、SQL は、デコレータごとの SQL の表のまま。例（ユーザーを登録する。同じ email のユーザーが、もういれば、投げる）: `@db.insert @db.conflict(type.EmailTaken) effect fn createUser(user: type.User): throws type.EmailTaken effects users.post;`
+     * - **`@db.conflict(E)`**（付けられる効果と、E の決まりは `plugins/db/docs/plugin-db.md`「効果」。決定 DB_D13）: 文が、表の一意の制約（`@db.key` の `PRIMARY KEY` と、`@db.unique` の `UNIQUE`。`Requirement.Tables`）に当たったら、例外 E を返す。当たらなければ、SQL は、デコレータごとの SQL の表のまま。例（ユーザーを登録する。同じ email のユーザーが、もういれば、投げる）: `@db.insert @db.conflict(type.EmailTaken) effect fn createUser(user: type.User): throws type.EmailTaken effects users.post;`
      *   - **一意の違反の見分け方**: 文を実行したエラーの文（`err.Error()`）が、`UNIQUE constraint failed` を含むこと。SQLite そのものが出す文で、`PRIMARY KEY` の違反も、この文で出る。`database/sql` のドライバの型には、依らない（生成したコードは、ドライバを import しない）。ほかの失敗は、今までどおり、そのまま返す。
      *   - 返すのは、例外の値（`<型>{}`。`plugins/go/spec/go.hozo` の `Requirement.Types` の「exception」）。もとのエラーは、包まない。
      * - **`db` のデコレータで中身を作る効果の `throws` は、`@db.conflict` が名指しした例外だけ。** ほかの例外が `throws` にあれば GOSQL-33（go-sqlite は、それを投げるコードを出せない）。
@@ -353,7 +353,7 @@ namespace hozo.gosqlite {
      * | `db` を直に使う人のコード | `Conn` を通していない |
      * | ほかの保存先の実装（人がメモリの上に書いた単位など） | DB ではない |
      *
-     * - **入れ子**（トランザクションの中の op が、`@db.transaction` の付いた op を呼ぶ。同じ `db`。内側が、別の名前空間の op でも同じ）: 内側は、新しいトランザクションを始めずに、外側のものの中に SAVEPOINT を置く（決定 db/D20。意味の持ち主は plugins/db/spec/db.hozo「read と効果」の `transaction`）。確定するのは、いちばん外側。内側が失敗すれば、内側がしたことだけが取り消される（`ROLLBACK TO`）。その失敗がいちばん外側の op の失敗になれば、すべてが取り消される。内側の失敗を、途中のデコレータが吸収して（`catches … recovers`）、外側が成功したときは、内側がしたことは残らず、外側の残りだけが確定する。
+     * - **入れ子**（トランザクションの中の op が、`@db.transaction` の付いた op を呼ぶ。同じ `db`。内側が、別の名前空間の op でも同じ）: 内側は、新しいトランザクションを始めずに、外側のものの中に SAVEPOINT を置く（決定 DB_D20。意味の持ち主は plugins/db/spec/db.hozo「read と効果」の `transaction`）。確定するのは、いちばん外側。内側が失敗すれば、内側がしたことだけが取り消される（`ROLLBACK TO`）。その失敗がいちばん外側の op の失敗になれば、すべてが取り消される。内側の失敗を、途中のデコレータが吸収して（`catches … recovers`）、外側が成功したときは、内側がしたことは残らず、外側の残りだけが確定する。
      * - 別の `db` の `DbSeams` を入れ子にすれば、`db` ごとに別のトランザクションになる（二つを一緒に確定する仕組みは、ない）。
      * - トランザクションの分離のしかたは、`BeginTx(ctx, nil)`（ドライバの既定）。
      * - **継ぎ目が掛かるのは、op の持ち主の名前空間の出力**（`plugins/go/spec/go.hozo` の `Requirement.Seams` の「内側のフォルダと、別の名前空間」）で、これは変わらない: 別の名前空間 M の op を呼ぶ側（N）は、M の op の継ぎ目を持たない。名前空間をまたぐのは、トランザクションそのもの（`ctx` が運ぶ `*sql.Tx`）だけ。N の `@db.transaction` の op が M の op を呼べば、M の表のメソッドは、N の継ぎ目が始めたトランザクションで文を実行し、M の op が自分の `@db.transaction` を持っていれば、M の継ぎ目は、その中に SAVEPOINT を置く（入れ子）。
@@ -513,7 +513,7 @@ namespace hozo.gosqlite {
      *
      * 補助のコメントは、サンプルの通り。
      *
-     * このケースの細部は、決定 go-sqlite/D13 が決めた。
+     * このケースの細部は、決定 GOSQL_D13 が決めた。
      */
     Comments;
 
