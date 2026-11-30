@@ -85,6 +85,8 @@ CI で `make generate`（モジュールごとの `go generate ./...` と、自�
 - 決定の記録（`tests/decisions_test.go`。決まりの持ち主は `spec/decisions/README.md`）: 持ち主ごとの置き場のプロジェクトが、どれも `hozoc build --no-emit` を通ること（`TestDecisionProjects`）。ケースの名前が、持ち主の接頭語と、1 から続く番号で、百の位ごとのファイルと分類に入っていること（`TestDecisionNumbers`）。テストが持つ持ち主の一覧（`decisionOwners`）の持ち主と接頭語の組が、どれも、`spec/decisions/README.md`「番号とファイル」の表にあること（`TestDecisionOwnersDocumented`）。文書、コード、仕様の中の、決定の名前の形の語（大文字、`_ADR`、数字。`GO_ADR12`）が、どれも、実在する決定の名前で、接頭語のない番号が残っていないこと（`TestDecisionReferences`）。
 - 予約語（下の「予約語の一致」）。
 
+確かめていないもの: 文書の「…」の引用が、実在する見出しを指すこと（未決: #263）。README の Hozo のコードが `hozoc build --no-emit` を通り、英語版と日本語版で同じであること（未決: #144）。
+
 ## 環境からの独立
 
 テストの結果は、実行する人の環境に入っているプラグインに左右されない。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH` とホーム。`plugins/language/docs/plugin-protocol.md`「探索」）は、探索が自分では読まず呼ぶ側が渡すもので、プロジェクトを読むテストはどれも、それを渡さない（`project.Load`、`Home` が空の `app.App`、環境変数を返さない関数を渡した `cli.Main`）か、テストが作った一時ディレクトリか、リポジトリの `plugins/`（コーパス、サンプル、プラグインの統合テストの入力。単位のトランスパイラが、リポジトリの本物のプラグインだから）を渡す。確かめ方は、壊れたマニフェストを置いたディレクトリを `HOZO_PLUGIN_PATH` に、`.hozo/plugins` に壊れたマニフェストを置いたディレクトリを `HOME` に向けて、`go test ./...` がすべて通ること（`HOME` を変えるときは、`GOCACHE` / `GOMODCACHE` / `GOPATH` を元の値で明示する）。渡したときに探すことと、渡さなければプロセスの環境を読まないことは、`main/internal/plugin`、`main/internal/project`、`main/internal/app` のテストが確かめる。
@@ -195,7 +197,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 
 - **秘密の検出。** ジョブ `secretlint` が、リポジトリのすべてのファイルを、SecretLint（推奨の規則の組 `@secretlint/secretlint-rule-preset-recommend`）で調べる。一つでも見つかれば、落ちる。道具の版と、規則の設定は `tools/secretlint/`（`package.json` と `package-lock.json` で版を固め、`npm ci` で入れる。設定は `.secretlintrc.json`）。手元では `(cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"`。
 - **実行は、同時に一つだけ。** `main` への push と、どの PR の実行も、一つの組（`concurrency` の `group: ci`）に入れる。新しい実行が始まると、動いている実行と、待っている実行は、止まる（`cancel-in-progress`）。止められた実行は、緑ではない。
-- **決めていないこと: `hozoc tests --coverage`（`main/spec/cli.hozo` の `confirmTests`）を、CI の確かめに入れるか**（外からの指摘）。hozoc 自身に掛けると、今は、`compilertest` の口を満たすテストがないので、走っていないと出る（`docs/open.md`「サンプルと、hozoc 自身の仕様」）。
+- `hozoc tests --coverage`（`main/spec/cli.hozo` の `confirmTests`）を、CI の確かめに入れるかは、未決: #260。
 
 ## トランスパイラのテスト
 
@@ -211,6 +213,8 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 トランスパイラの形についての問いを具体的な組で決めるために、**サンプル**を先に書く: `tests/samples/<名前>/` に置いた、仕様（`hozo.toml` と `.hozo`）と、手で書いた完成したコード（各トランスパイラが出すべきファイルと、人が書く部分）の組。置き方、`sample.json`、テストの使い方の持ち主は `tests/samples/README.md`。
 
 `tests/samples_test.go` の `TestSamples` が、サンプルごとに、仕様と設定が `hozoc build --no-emit` を通ること（`check`）、期待する出力のファイルの持ち主がそろっていること（`files`）、期待するコードが本当に動くこと（`go`）、`hozoc build` の出力が期待する出力とバイト単位で同じこと（`transpilers/<名前>` と `transpilers/all`）、求めるテストが走ったかを、カバレッジと突き合わせられること（`tests`）を確かめる。サブテストの中身と、飛ばす条件の持ち主は `tests/samples/README.md`「テスト」。
+
+仕様だけのサンプル（`tests/samples/README.md`「仕様だけのサンプル」）で作るサブテストを、この段落は、まだ言っていない（未決: #275）。
 
 - `transpilers/<名前>` をトランスパイラごとに分けるのは、失敗がどのトランスパイラのものかが分かり、一つ実装するごとに、その分が通るようにするため。
 - これまでの `shared`（期待する出力のうち、本体に組み込んだ出力のファイルが、今の `hozoc build` の出力と同じ）と、選ぶ宣言を代役に伝える `sample.json` の `select`、まだ読めない書き方のサンプルを保留にする `pending` は、なくす。本体に組み込んだ出力がなくなり、代役が要らなくなったため。

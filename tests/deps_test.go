@@ -312,7 +312,7 @@ func TestModulesInMakefile(t *testing.T) {
 	}
 }
 
-// knownUnrequired は、マニフェストの requires に書かずに、別のプラグインのパッケージを見ている、今の例外（docs/open.md「依存の向き」の行）。
+// knownUnrequired は、マニフェストの requires に書かずに、別のプラグインのパッケージを見ている、今の例外（未決: #249）。
 // 増やさない: 新しく見るときは、requires に書く。
 var knownUnrequired = map[string]bool{
 	"go-cli -> valid": true, // go-cli は、制約の読み解き（validvocab）を、直に使う

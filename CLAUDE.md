@@ -128,7 +128,7 @@ make generate && git diff --exit-code
 - `make build` / `make vet` / `make test` は、Go のモジュールごとに回す。一つだけ見るなら、そのモジュールのディレクトリで `go test ./...`（ルートでは、走らない）。
 - サンプルだけを見るなら `(cd tests && go test . -run TestSamples -count=1 -v)`。
 - モジュールのディレクトリで `go test ./... -update` が置き直すのは、コーパスと、プラグインの統合テストと、単体テストのゴールデン。置き直した差分は、文書に照らして読む（`docs/testing.md`「コーパス」）。
-- `make generate` が、生成物の形の変わる変更で止まったら、`docs/open.md`「自己生成が越えられない変更」。
+- `make generate` が、生成物の形の変わる変更で止まったら、issue #267（自己生成が越えられない変更）。
 
 ## `main` に入れるまで
 
