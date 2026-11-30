@@ -159,7 +159,7 @@
 | 受けた例外の値（`e.項目`）を、`by` のない `catch` のブロックと、残りのケースを受けるアームでも、読めるようにするか（決定 MAIN_ADR332 は、分類で分けたアームの中だけにした。広げるには、`try` のブロックが投げうる例外を、式の型を決める段で計算する必要がある）。`order-app` の Q4 を、今の決まりで、書き直す | 判断。書き直しは、作業 | `main/docs/check.md`「例外を受ける」、`tests/samples/order-app/README.md`「利用者への問い」の Q4 |
 | `ambient` を、別の名前空間から読めるようにするか（今は RES_REQ10）。読めるようにするなら、`export` を付けた `ambient` だけにする（利用者の考え。op の `export` と同じ） | 判断 | `main/docs/check.md`「ambient」 |
 | Go の基底で、人のコードが、形と本体を持つ例外を、構造体のリテラル（`NotFound{…}`）で作ると、本体を通らない値ができる。防ぐか（フィールドを隠すと、形を、通信と受ける側が、そのまま読めなくなる） | 判断 | 決定 GO_ADR70 |
-| 例外の HTTP のステータスを、形のフィールド（`status: Status.NotFound`）から決められるようにするか。今は、例外に付けるデコレータ `@http.status(n)`。利用者の考え: ステータスを、数で分ける分類（`classify Status by number { … }` のような形）で書けたらうれしい | 判断、設計 | `plugins/http/spec/http.hozo` の `Wire.HTTP_REQ5`（決定 HTTP_ADR19） |
+| 例外の HTTP のステータスを、形のフィールド（`status: Status.NotFound`）から決められるようにするか。今は、例外に付けるデコレータ `@http.status(n)`。ステータスの値の集まりは、今ある列挙（`union Status { NotFound: 404; }`）で書く（利用者の考え） | 判断 | `plugins/http/spec/http.hozo` の `Wire.HTTP_REQ5`（決定 HTTP_ADR19） |
 | 例外の言い換え（受けた例外ごとに、別の例外を投げる）は、例外を受ける文で、書ける（`catch (e by 分類) { A => throw B; }`。決定 MAIN_ADR140、MAIN_ADR152）。残り: 言い換えた後の、例外と効果の関係（元の例外のものを、引き継ぐか）を、どう計算しているかの確かめと、デコレータの節（`catches A recovers throws B` は、効果を持つ op で DEC_REQ5）で言えるようにするか。README の Q9 は、例外を受ける文が入る前の問いのまま | 判断 | `tests/samples/order-app/README.md`「利用者への問い」の Q9、`main/docs/check.md`「例外を受ける」 |
 | 配線の繰り返し（`for (val x of xs) { … }`。`main/docs/grammar.md`「配線」の `For`）は、言語に入っている。残り: サンプル `order-app` の、要素ごとの処理（今は、一覧を受け取る効果か、葉か、時計で一件ずつ）を、それで書き直すか。README の「利用者への問い」の Q5 は、繰り返しが入る前の問いのまま | 判断（サンプル） | `tests/samples/order-app/README.md`「利用者への問い」の Q5、「分かったこと」の F2 |
 | 不変条件を、検査できる形で書けるようにするか | 判断 | 同 Q10 |
