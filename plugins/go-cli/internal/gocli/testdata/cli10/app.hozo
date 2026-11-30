@@ -1,4 +1,4 @@
-// CLI-10: 位置は model。
+// GOCLI_REQ15: 位置は model。
 namespace app {
   // 1 より小さい位置
   model Zero {

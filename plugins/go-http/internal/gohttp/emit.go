@@ -16,26 +16,26 @@ import (
 
 // 診断のコード（plugins/go-http/docs/plugin-go-http.md「診断」）。
 const (
-	codeHTTPOption   = "GOHTTP-9"  // [emit.options.go-http] に、知らないキーか、型の違う値がある
-	codeHTTPName     = "GOHTTP-10" // 入口のパッケージに足す公開の名前が、N の定義のパッケージの名前と当たる
-	codeHTTPValidate = "GOHTTP-11" // validate = true で、Validate を持つ入力の model の置き場の単位が、go-valid を並べていない
-	codeHTTPResult   = "GOHTTP-16" // 経路の op の結果の型が、省略可能な配列か、省略可能な、インデックスの model
-	codeHTTPTestName = "GOHTTP-20" // テストのパッケージに足す公開の名前が、基底の公開の名前か、自分のほかの名前と当たる
-	codeHTTPTestDir  = "GOHTTP-21" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
+	codeHTTPOption   = "GOHTTP_REQ10"  // [emit.options.go-http] に、知らないキーか、型の違う値がある
+	codeHTTPName     = "GOHTTP_REQ11" // 入口のパッケージに足す公開の名前が、N の定義のパッケージの名前と当たる
+	codeHTTPValidate = "GOHTTP_REQ12" // validate = true で、Validate を持つ入力の model の置き場の単位が、go-valid を並べていない
+	codeHTTPResult   = "GOHTTP_REQ13" // 経路の op の結果の型が、省略可能な配列か、省略可能な、インデックスの model
+	codeHTTPTestName = "GOHTTP_REQ14" // テストのパッケージに足す公開の名前が、基底の公開の名前か、自分のほかの名前と当たる
+	codeHTTPTestDir  = "GOHTTP_REQ15" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
 )
 
 // FileName は、このトランスパイラが、入口のパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。
 // テストのパッケージに出すファイルの名前は TestFileName（testfile.go）。
 const FileName = "http.go"
 
-// handlerName、optionName、internalName は、このトランスパイラが入口のパッケージに足す公開の名前（plugins/go-http/spec/go-http.hozo の Requirement.Output）。
+// handlerName、optionName、internalName は、このトランスパイラが入口のパッケージに足す公開の名前（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））。
 const (
 	handlerName  = "NewHandler"
 	optionName   = "HandlerOption"
 	internalName = "WithInternalError"
 )
 
-// publicNames は、入口のパッケージに足す公開の名前（GOHTTP-10 が見る）。
+// publicNames は、入口のパッケージに足す公開の名前（GOHTTP_REQ11 が見る）。
 var publicNames = map[string]string{handlerName: "関数", optionName: "型", internalName: "関数"}
 
 // 読む語彙（標準の http。plugins/go-http/hozo-plugin.toml）のデコレータの FQN。持ち主は plugins/http/httpvocab。
@@ -51,7 +51,7 @@ const (
 	httpStatus    = httpvocab.Status
 )
 
-// options は [emit.options.go-http]（plugins/go-http/spec/go-http.hozo の Requirement.Options）。
+// options は [emit.options.go-http]（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ1（オプション））。
 type options struct {
 	// Validate が true なら、入力を読んだ後、op を呼ぶ前に、入力の制約（@valid.*）を確かめる。
 	Validate bool `json:"validate"`
@@ -77,7 +77,7 @@ type Output struct {
 	Errors   []plugin.Diagnostic
 }
 
-// Emit は、要求の View の出力 (U, N) の、入口のパッケージの http.go（plugins/go-http/spec/go-http.hozo の Requirement.Output）と、テストのパッケージの http.go
+// Emit は、要求の View の出力 (U, N) の、入口のパッケージの http.go（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））と、テストのパッケージの http.go
 // （同「インテグレーションテストの口」）を作る。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルは返さない。経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
@@ -93,7 +93,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	g := &generator{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	g.prepare()
 
-	// GOHTTP-9
+	// GOHTTP_REQ10
 	g.opts = g.options(req)
 
 	// 置き場。基底のオプション module がなければ、基底が GO-8 を返すので、ここでは何も返さない（診断は、そのときも返す）
@@ -115,7 +115,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	}
 	entries := g.entries(routes)
 	if len(routes) > 0 {
-		// GOHTTP-20、GOHTTP-21
+		// GOHTTP_REQ14、GOHTTP_REQ15
 		g.checkTestNames(entries)
 		g.checkTestDir(entries)
 	}
@@ -134,7 +134,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 		return nil, err
 	}
 	if g.kit.Blocked != "" {
-		// テストの中の組み立てを、作れない: 口を出さない（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「置き場と名前」）
+		// テストの中の組み立てを、作れない: 口を出さない（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「置き場と名前」）
 		return &Output{Files: []plugin.File{{Path: path.Join(layout.Dir, FileName), Content: content}},
 			Warnings: []plugin.Warning{{At: ir.Opt(view.Viewer),
 				Message: fmt.Sprintf("名前空間 %s の、テストの中の組み立てを作れないので、インテグレーションテストの口（%s/%s）を出さない: %s", view.Viewer, layout.TestName, TestFileName, g.kit.Blocked)}}}, nil
@@ -144,7 +144,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 		return nil, err
 	}
 	testFile := plugin.File{Path: path.Join(layout.TestDir, TestFileName), Content: test}
-	// テストの対応表（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「置き場と名前」）: 出したテキストから作る
+	// テストの対応表（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「置き場と名前」）: 出したテキストから作る
 	tests, err := golang.TestMap(testFile.Path, testFile.Content)
 	if err != nil {
 		return nil, fmt.Errorf("テストの対応表を作れない（生成器の不具合）: %w", err)
@@ -234,10 +234,10 @@ type status struct {
 	code      int64
 }
 
-// check は、N の単位の対象の op の経路を返し、Go に固有の診断（GOHTTP-10、GOHTTP-11、GOHTTP-16）を集める（plugins/go-http/docs/plugin-go-http.md「対象」）。
+// check は、N の単位の対象の op の経路を返し、Go に固有の診断（GOHTTP_REQ11、GOHTTP_REQ12、GOHTTP_REQ13）を集める（plugins/go-http/docs/plugin-go-http.md「対象」）。
 // 経路と、入力の読み方と、通信に出る union を読み解くのは、語彙のプラグインと同じライブラリ plugins/http/httpvocab。http の語彙の使い方の
 // 誤り（HTTP-*。plugins/http/docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断っている: ここで見つかれば、検査を通っていない仕様を
-// 受け取ったことになるので、診断にせず、誤りを返す（異常終了）。テストのパッケージの診断（GOHTTP-20、GOHTTP-21）は、testfile.go。
+// 受け取ったことになるので、診断にせず、誤りを返す（異常終了）。テストのパッケージの診断（GOHTTP_REQ14、GOHTTP_REQ15）は、testfile.go。
 func (g *generator) check() ([]route, error) {
 	reader := httpvocab.NewReader(g.p)
 	read := reader.Routes(g.view.Viewer, func(op *ir.Op) bool { return g.files[op.Span.File] })
@@ -249,11 +249,11 @@ func (g *generator) check() ([]route, error) {
 	for i := range read {
 		r := &read[i]
 		routes[i] = route{op: r.Op, method: r.Method, path: r.Path, model: r.Model, inputs: inputsOf(r.Inputs)}
-		// GOHTTP-11
+		// GOHTTP_REQ12
 		if r.Model != nil && g.opts.Validate {
 			g.checkValidateHome(r.Op, r.Model)
 		}
-		// GOHTTP-16
+		// GOHTTP_REQ13
 		g.checkResult(r.Op)
 	}
 	g.unions, g.consts = len(reader.Unions()) > 0, len(reader.LiteralModels()) > 0
@@ -264,11 +264,11 @@ func (g *generator) check() ([]route, error) {
 	return routes, nil
 }
 
-// checkValidateHome は GOHTTP-11: validate = true の単位で、経路の op の入力の model m が、別の名前空間 M のもので、Validate を持つ
+// checkValidateHome は GOHTTP_REQ12: validate = true の単位で、経路の op の入力の model m が、別の名前空間 M のもので、Validate を持つ
 // なら、M の型の置き場（main/docs/config.md「型の置き場」）の単位が、transpilers に go-valid を並べていなければならない（Validate は、
 // 型の定義のパッケージにしか書けない）。並べていなくても、生成したコードはコンパイルできる（補助 httpValidate は、入力が Validate を
 // 持つかを実行時に見る）が、確かめると書いた入力が、確かめられないまま op に渡る。書いたものの食い違いなので、error にする
-// （plugins/go-http/spec/go-http.hozo の Requirement.Validation）。型（Validate を持つか）を使うのは、この整合の検査だけで、出力は変えない。
+// （plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ3（制約の検査））。型（Validate を持つか）を使うのは、この整合の検査だけで、出力は変えない。
 // N の model は、自分の単位が go-valid を並べている（CFG-19）。置き場は、View だけから求まる（govalid.Unlisted）。
 func (g *generator) checkValidateHome(op *ir.Op, m *ir.Model) {
 	ns := g.declNS[m.Name]
@@ -281,7 +281,7 @@ func (g *generator) checkValidateHome(op *ir.Op, m *ir.Model) {
 	}
 }
 
-// checkResult は GOHTTP-16: 経路の op の結果の型が、省略可能な配列か、省略可能な、インデックスの model。Go では、どちらも nil が「値がない」を
+// checkResult は GOHTTP_REQ13: 経路の op の結果の型が、省略可能な配列か、省略可能な、インデックスの model。Go では、どちらも nil が「値がない」を
 // 表すので、補助 httpWriteResult は、実行時に、値がない（204）ことと、空である（200）ことを見分けられない。
 func (g *generator) checkResult(op *ir.Op) {
 	t := op.Returns
@@ -321,7 +321,7 @@ func argLiteral(app *ir.Application, param string) (ir.Literal, bool) {
 }
 
 // statuses は、経路 routes の op のどれかが投げうる例外（Op.signature.exceptions）のうち、@http.status を持つもの。
-// 最初に現れた順（op の宣言順、その中は exceptions の順。plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」）。求めるのは httpvocab.Statuses。
+// 最初に現れた順（op の宣言順、その中は exceptions の順。plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」）。求めるのは httpvocab.Statuses。
 func (g *generator) statuses(routes []route) []status {
 	read := make([]httpvocab.Route, len(routes))
 	for i := range routes {
@@ -334,7 +334,7 @@ func (g *generator) statuses(routes []route) []status {
 	return out
 }
 
-// checkName は GOHTTP-10: 入口のパッケージに足す公開の名前（publicNames）が、N の定義のパッケージの公開の名前（plugins/go/spec/go.hozo の Requirement.Names。入口のパッケージは、その
+// checkName は GOHTTP_REQ11: 入口のパッケージに足す公開の名前（publicNames）が、N の定義のパッケージの公開の名前（plugins/go/spec/go.hozo の Requirement.Names。入口のパッケージは、その
 // すべてを再公開する）と当たる。位置は、当たった宣言。名前の一覧は、基底と共有する golang.PublicNames。
 func (g *generator) checkName() {
 	for _, n := range golang.PublicNames(g.view) {
@@ -371,7 +371,7 @@ func isArray(t ir.Type) bool {
 	return ok
 }
 
-// options は [emit.options.go-http]（plugins/go-http/spec/go-http.hozo の Requirement.Options）を読む。GOHTTP-9 を集める: 知らないキーと、型の違う値
+// options は [emit.options.go-http]（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ1（オプション））を読む。GOHTTP_REQ10 を集める: 知らないキーと、型の違う値
 // （maxBodyBytes では、正の整数でない値も）。型の違うキーは、ないものとして（既定で）読む。
 func (g *generator) options(req *sdk.TranspileRequest) options {
 	var opts options

@@ -1,4 +1,4 @@
-// GODESIGN-7: 位置は、最初のフローの op。フローがなければ、最初の要求の分類。
+// GODESIGN_REQ12: 位置は、最初のフローの op。フローがなければ、最初の要求の分類。
 namespace design {
   classify Actor of never { @prd.actor.human User; }
   classify Req of never { R1; }

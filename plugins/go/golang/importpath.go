@@ -29,7 +29,7 @@ func ModuleOf(cfg ir.NamespaceConfig) (string, error) {
 }
 
 // ImportPath は、モジュール module の、ディレクトリ dir（プロジェクトのルートからの相対パス。出力先 Dir(U, N) か、その下）に置く
-// パッケージの import パス（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」）: module に、dir を `/` でつないだもの。dir がルート
+// パッケージの import パス（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」）: module に、dir を `/` でつないだもの。dir がルート
 // そのもの（"."、""）なら module。モジュールのルートは、プロジェクトのルート。
 func ImportPath(module, dir string) string {
 	dir = path.Clean(filepath.ToSlash(dir))

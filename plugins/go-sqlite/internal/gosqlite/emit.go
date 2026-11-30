@@ -15,15 +15,15 @@ import (
 // 診断のコード（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）。欠番（語彙のプラグイン db に移した 19 個と、GOSQL-5、GOSQL-14、GOSQL-18、GOSQL-19、
 // GOSQL-21、GOSQL-23）は、使い回さない。
 const (
-	codeSQLColumn      = "GOSQL-3"  // どのしまい方でも列にできない型のフィールドがある
-	codeSQLCollision   = "GOSQL-4"  // 公開の名前が当たる
-	codeSQLOption      = "GOSQL-6"  // [emit.options.go-sqlite] に知らないキーがある
-	codeSQLStorage     = "GOSQL-16" // フィールドが、しまい方のデコレータを、ちょうど一つ持たない
-	codeSQLFit         = "GOSQL-17" // しまい方が、フィールドの型に合わない
-	codeSQLLatest      = "GOSQL-27" // @db.latest の列のしまい方が、@db.datetime / @db.date / @db.time / @db.int / @db.float のどれでもない
-	codeSQLTransaction = "GOSQL-29" // op に @db.transaction が付いているのに、N に表の状態が一つもない
-	codeSQLThrows      = "GOSQL-33" // db のデコレータで中身を作る効果の throws に、@db.conflict が名指ししていない例外がある
-	codeSQLLiteral     = "GOSQL-34" // リテラルの型のフィールドを持つ model を中に持つ型のフィールドがある
+	codeSQLColumn      = "GOSQL_REQ13"  // どのしまい方でも列にできない型のフィールドがある
+	codeSQLCollision   = "GOSQL_REQ14"  // 公開の名前が当たる
+	codeSQLOption      = "GOSQL_REQ15"  // [emit.options.go-sqlite] に知らないキーがある
+	codeSQLStorage     = "GOSQL_REQ16" // フィールドが、しまい方のデコレータを、ちょうど一つ持たない
+	codeSQLFit         = "GOSQL_REQ17" // しまい方が、フィールドの型に合わない
+	codeSQLLatest      = "GOSQL_REQ18" // @db.latest の列のしまい方が、@db.datetime / @db.date / @db.time / @db.int / @db.float のどれでもない
+	codeSQLTransaction = "GOSQL_REQ19" // op に @db.transaction が付いているのに、N に表の状態が一つもない
+	codeSQLThrows      = "GOSQL_REQ20" // db のデコレータで中身を作る効果の throws に、@db.conflict が名指ししていない例外がある
+	codeSQLLiteral     = "GOSQL_REQ21" // リテラルの型のフィールドを持つ model を中に持つ型のフィールドがある
 )
 
 // 出力で名指しする、db の語彙のデコレータの FQN（語彙の持ち主は plugins/db/dbvocab）。
@@ -51,7 +51,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	e := &emitter{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	e.prepare()
 
-	// GOSQL-6: オプションはない
+	// GOSQL_REQ15: オプションはない
 	var none struct{}
 	unknown, err := sdk.Options(req, &none)
 	if err != nil {
@@ -72,13 +72,13 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	e.collectEffects()
 	e.collectSeams()
 	if marked == 0 {
-		// 表の状態が一つもない。継ぎ目の実装を出せないので、@db.transaction の付いた op があれば GOSQL-29
+		// 表の状態が一つもない。継ぎ目の実装を出せないので、@db.transaction の付いた op があれば GOSQL_REQ19
 		for _, s := range e.seams {
 			e.errorf(codeSQLTransaction, s.Op, "op %s に @%s が付いているが、名前空間 %s に @db.table の付いた状態が一つもない（継ぎ目の実装を出す %s がない）",
 				s.Op, s.Decorator, view.Viewer, FileName)
 		}
 		if len(e.errs) == 0 {
-			// ファイルを出さず、warning を一つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Output）
+			// ファイルを出さず、warning を一つ（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ1（出力するファイル））
 			return &plugin.TranspilerResult{Warnings: []plugin.Warning{{
 				At: ir.Opt(view.Viewer), Message: fmt.Sprintf("名前空間 %s に @db.table の付いた状態がないので、%s を出していない", view.Viewer, FileName),
 			}}}, nil
@@ -155,7 +155,7 @@ func (e *emitter) prepare() {
 	e.reads, e.effects = map[string]*read{}, map[string]*effect{}
 }
 
-// collectSeams は、このトランスパイラが中身を出す継ぎ目（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Transaction の「対象」）: 基底の Seams の
+// collectSeams は、このトランスパイラが中身を出す継ぎ目（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8（トランザクション） の「対象」）: 基底の Seams の
 // メソッド（golang.ShapeOf(view).Seams）のうち、宣言したトランスパイラが go-sqlite のもの（マニフェストが宣言する継ぎ目は
 // @db.transaction だけ）。並びは、基底のまま。
 func (e *emitter) collectSeams() {

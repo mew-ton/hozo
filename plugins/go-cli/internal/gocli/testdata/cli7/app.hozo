@@ -1,4 +1,4 @@
-// CLI-7: 位置なし。
+// GOCLI_REQ12: 位置なし。
 namespace app {
   @cli.command("run")
   export fn run();

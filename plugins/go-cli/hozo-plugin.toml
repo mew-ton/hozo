@@ -8,7 +8,7 @@ vocabulary = ["cli.hozo"]       # cli の語彙はこのプラグインが提供
 
 # 提供するトランスパイラは go-cli の一つ（頼まれたトランスパイラがそれ以外なら code "unsupported"。plugins/language/docs/plugin-protocol.md「要求と応答」）。
 # Go の基底 go に相乗りし、解釈した入力の制約を確かめるために、検証の go-valid に依存する。オプションはない（[emit.options.go-cli] に
-# キーがあれば CLI-8）。
+# キーがあれば GOCLI_REQ13）。
 [[transpiler]]
 name     = "go-cli"
 language = "go"

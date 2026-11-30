@@ -130,7 +130,7 @@ func seamsUniform(t *testing.T) {
 	}
 }
 
-// incomplete は、db の語彙のデコレータを付けていない read か効果のある型が、基底の単位を満たさないこと（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.StateTypes
+// incomplete は、db の語彙のデコレータを付けていない read か効果のある型が、基底の単位を満たさないこと（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ4（状態ごとの型）
 // : 足りなければコンパイルエラーになる。warning は出さない）: 入力 partial の BooksTable（read newestBooks、countBooks と
 // 効果 retitle、clearBooks を持たない）を lib.BooksState の位置に置いたファイルは、コンパイルできない。すべてを持つ StampsTable は、通る。
 func incomplete(t *testing.T) {
@@ -157,7 +157,7 @@ func incomplete(t *testing.T) {
 	}
 }
 
-// noTables は、表の状態が一つもない名前空間（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Output）: ファイルを出さず、warning を一つ返す。
+// noTables は、表の状態が一つもない名前空間（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ1（出力するファイル））: ファイルを出さず、warning を一つ返す。
 func noTables(t *testing.T) {
 	res := emitViews(t, newRoot(t), ours(t, loadViews(t, "none")))
 	if len(res.files) != 0 || len(res.errors) != 0 {
@@ -211,7 +211,7 @@ func TestDiagnostics(t *testing.T) {
 			if len(res.errors) == 0 {
 				t.Fatal("診断がない")
 			}
-			// 診断を返すとき、warning は返さない（表の状態が一つもないことの warning は、GOSQL-29 のときは出さない）
+			// 診断を返すとき、warning は返さない（表の状態が一つもないことの warning は、GOSQL_REQ19 のときは出さない）
 			for _, w := range res.warnings {
 				t.Errorf("warning を返した（%s）: %s", ir.Val(w.At), w.Message)
 			}
@@ -225,8 +225,8 @@ func TestDiagnostics(t *testing.T) {
 	}
 }
 
-// TestDiagnosedOutputsOnly は、診断が、条件に当たった出力にだけ出ること: GOSQL-4 の入力の、当たらない名前空間 clean は、
-// ファイルを返す（model DbSeams を持つが、DbSeams を出さないので、当たらない）。GOSQL-29 の入力の、表の状態を持つ名前空間 ok も同じ。
+// TestDiagnosedOutputsOnly は、診断が、条件に当たった出力にだけ出ること: GOSQL_REQ14 の入力の、当たらない名前空間 clean は、
+// ファイルを返す（model DbSeams を持つが、DbSeams を出さないので、当たらない）。GOSQL_REQ19 の入力の、表の状態を持つ名前空間 ok も同じ。
 func TestDiagnosedOutputsOnly(t *testing.T) {
 	for fixture, clean := range map[string]string{"gosql4": "clean", "gosql29": "ok"} {
 		for _, v := range ours(t, loadViews(t, fixture)) {
@@ -322,7 +322,7 @@ func TestHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(resp.Files) != 0 || len(resp.Errors) != 2 || resp.Errors[0].Code != codeSQLOption {
-		t.Errorf("files=%d errors=%+v, want GOSQL-6 が二つ", len(resp.Files), resp.Errors)
+		t.Errorf("files=%d errors=%+v, want GOSQL_REQ15 が二つ", len(resp.Files), resp.Errors)
 	}
 	// warning は warnings で返す
 	resp, err = h.Emit(request(ours(t, loadViews(t, "none"))[0]))

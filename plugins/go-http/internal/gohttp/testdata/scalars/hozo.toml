@@ -1,7 +1,7 @@
 [options.go]
 module = "example.com/app"
 
-# plugins/go-http の単体テストの入力（plugins/go-http/spec/go-http.hozoの ScalarJSON）: 元が日時の核の型の scalar
+# plugins/go-http の単体テストの入力（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ9（日時の scalar の JSON））: 元が日時の核の型の scalar
 # （一段と二段）を、request body、結果、例外の値に持つ。通信の上では、元の型の JSON。
 [[emit]]
 namespace   = "app"

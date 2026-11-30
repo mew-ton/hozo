@@ -12,7 +12,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、テストのパッケージの http.go（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort）: 経路の op ごとの、結果ごとの
+// このファイルは、テストのパッケージの http.go（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口））: 経路の op ごとの、結果ごとの
 // インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数。検査（emit.go、inputs.go）を通った入力だけを描く。
 // 期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/server/servertest/http.go。
 //
@@ -22,7 +22,7 @@ import (
 // TestFileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。
 const TestFileName = "http.go"
 
-// テストのパッケージに足す、決まった公開の名前（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「置き場と名前」）。
+// テストのパッケージに足す、決まった公開の名前（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「置き場と名前」）。
 const (
 	casesName = "HTTPCases" // 入口のケースのまとめ。入口ごとの口は <Op>HTTPCases、ケース一つは <Op>HTTPCase
 	runName   = "RunHTTP"   // 走らせる関数
@@ -127,7 +127,7 @@ func (g *generator) entries(routes []route) []entry {
 	return out
 }
 
-// tests は、入口 e のテストを決める（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「必要なケース」）: 正常（never を返す op には、
+// tests は、入口 e のテストを決める（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「必要なケース」）: 正常（never を返す op には、
 // ない）。op を呼ぶ前の失敗（入力が、本文のデコレータのフィールドか、@http.required の付いたフィールドを、一つでも持つ op だけ。
 // 型は見ない）。op が投げうる例外（Op.signature.exceptions の順。デコレータが運ぶ例外を含む）の、出どころごと（golang.ThrowSources）。
 // 例外の名前は、宣言の名前。その op の中で名前が当たるもの（別の名前空間の、同じ名前の例外。例外 OK、BadRequest）は、名前空間の
@@ -240,7 +240,7 @@ func inputField(e *entry) string {
 	return name
 }
 
-// checkTestNames は GOHTTP-20: テストのパッケージに足す公開の名前が、そのパッケージの、基底の公開の名前（golang.PublicTestNames）か、
+// checkTestNames は GOHTTP_REQ14: テストのパッケージに足す公開の名前が、そのパッケージの、基底の公開の名前（golang.PublicTestNames）か、
 // 自分のほかの名前と当たる。<Op>HTTPCases のメソッドの名前（結果の名前）どうしが当たるときも。位置は、当たった自分の名前を生んだ
 // 経路の op。決まった名前（HTTPCases、RunHTTP）が当たったなら、相手の名前を生んだ宣言。
 func (g *generator) checkTestNames(entries []entry) {
@@ -292,7 +292,7 @@ func (g *generator) checkTestNames(entries []entry) {
 	}
 }
 
-// checkTestDir は GOHTTP-21: テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間 N.<テストのパッケージの名前> の
+// checkTestDir は GOHTTP_REQ15: テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間 N.<テストのパッケージの名前> の
 // 出力先と重なる。基底が、同じことを GO-4 で返す出力（基底も、テストのパッケージを作る）では、返さない。位置は、最初の経路の op。
 // 置き場が要るので、module がない（layout が nil）ときは、見ない（基底が GO-8 を返し、何も書き出されない）。
 func (g *generator) checkTestDir(entries []entry) {
@@ -368,7 +368,7 @@ func (f *testFile) draw(entries []entry) string {
 	return b.String()
 }
 
-// cases は、入口一つの口（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「口の形」）: 人か AI が書くケースごとのメソッドを持つ
+// cases は、入口一つの口（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「口の形」）: 人か AI が書くケースごとのメソッドを持つ
 // <Op>HTTPCases と、ケース一つの <Op>HTTPCase。
 func (f *testFile) cases(e *entry) string {
 	m := e.method()

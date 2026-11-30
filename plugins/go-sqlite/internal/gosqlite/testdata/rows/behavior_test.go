@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Effects の「行の遷移を持つ効果」
+// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ6（効果の中身） の「行の遷移を持つ効果」
 // （plugins/go-sqlite/spec/go-sqlite.hozo）: db のデコレータを付けた効果の SQL は、行の遷移があっても変わらず、行のケースを確かめない
 // （前のケースも、後のケースも）。デコレータを付けられない行の遷移の効果（後のケースが前の並びにない put、行を受け取る delete）は、
 // 人が、型を埋め込んで書き足す。plugins/go-sqlite の要求のテスト（requirements_test.go の behave）が、基底の出力と go-sqlite の出力を置いたモジュールのルートに

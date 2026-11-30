@@ -11,14 +11,14 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、テストのパッケージの design.go（plugins/go-design/spec/go-design.hozo の Requirement.Output、Requirement.FlowPort、Requirement.RequirementPort）を
+// このファイルは、テストのパッケージの design.go（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力）、Requirement.GODESIGN_REQ3（E2E テストの口）、Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））を
 // 描く。検査（emit.go）を通った入力だけを描く。期待する出力の実物は、サンプル tests/samples/shop-server/ の
 // gen/flows/flowstest/design.go。
 //
 // フローごと、要求ごとに出す行は、宣言（op の名前、引数、戻り値の型、説明。ケースの名前、説明。@prd.ref の引数）だけから作る
 // （plugins/language/docs/requirements.md「出力を推論しない」）。型で、形を変えるのは、フローが値を返すかどうかだけ。
 
-// bodyNames は、design.go の関数の本体が、決まった名前で使う識別子（plugins/go-design/spec/go-design.hozo の Requirement.Output）。import の名前に使わない。
+// bodyNames は、design.go の関数の本体が、決まった名前で使う識別子（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））。import の名前に使わない。
 var bodyNames = []string{"t", "c", "k", "ops", "ctx", "got", "err"}
 
 // stdPackages は、design.go が、決まった名前で書く、標準ライブラリのパッケージ（import パス → 名前）。
@@ -107,7 +107,7 @@ func continued(b *strings.Builder, lines []string) {
 	}
 }
 
-// flowCase は、フロー一つのケースの型 <Op>FlowCase（plugins/go-design/spec/go-design.hozo の Requirement.FlowPort）: フローの引数、Given、Then。
+// flowCase は、フロー一つのケースの型 <Op>FlowCase（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ3（E2E テストの口））: フローの引数、Given、Then。
 func (f *file) flowCase(fl *flow) string {
 	name := fl.method() + flowCaseSuffix
 	var b strings.Builder
@@ -177,7 +177,7 @@ func (f *file) runFlows(flows []flow) string {
 	return b.String()
 }
 
-// requirements は、要求ごとの、テストの入れ物 Requirements（plugins/go-design/spec/go-design.hozo の Requirement.RequirementPort）:
+// requirements は、要求ごとの、テストの入れ物 Requirements（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））:
 // 要求ごとに、メソッド一つ（requirements に書いた分類の順、その中は、ケースの宣言順）。
 func (f *file) requirements(classes []class) string {
 	testing := f.use("testing")

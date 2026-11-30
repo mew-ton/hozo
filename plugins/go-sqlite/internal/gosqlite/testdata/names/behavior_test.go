@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: 当たる名前を避けたコード（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Helpers
+// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: 当たる名前を避けたコード（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助）
 // の末尾）が、コンパイルできて、仕様の通りに動くこと。出力は、内側のフォルダと入口に分かれている（db.go は入口のパッケージ）。
 // plugins/go-sqlite の要求のテスト（requirements_test.go の behave）が、基底の出力と go-sqlite の出力を置いたモジュールのルートに置いて走らせる。
 package behavior

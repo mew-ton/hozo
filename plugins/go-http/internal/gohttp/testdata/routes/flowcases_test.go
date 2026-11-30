@@ -1,5 +1,5 @@
 // 入力 routes の、名前空間 flow の、インテグレーションテストの口を動かす（plugins/go-http の TestHTTPMadeCases が、モジュールのルートに
-// 置いて走らせる）。確かめること（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort の「必要なケース」）: 人が書くのは、正常と、
+// 置いて走らせる）。確かめること（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口）の「必要なケース」）: 人が書くのは、正常と、
 // op を呼ぶ前の失敗だけ。例外のケースは、Hozo が、正常のケースから作り、走って、通る:
 //
 //   - flow.add/TooBig/flow.add.Big: 述語で決まる分類の match の、throw のアーム。判定のにせものが、値によらず、Big だと言う

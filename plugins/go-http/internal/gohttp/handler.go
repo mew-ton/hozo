@@ -8,7 +8,7 @@
 // （plugins/language/docs/requirements.md「出力を推論しない」）: 値で変わる振る舞いは、http.go の補助（helpers.go）が、実行時に決める。
 // 型を見るのは、書いたものの整合の検査（emit.go）だけで、食い違いは、診断（GOHTTP-*）で返す。http の語彙の使い方の検査（HTTP-*）は、
 // 語彙のプラグイン http が持ち、ここは、同じライブラリ plugins/http/httpvocab で、経路と入力の読み方を求める。どの型が `Validate` を
-// 持つか（GOHTTP-11）は、plugins/go-valid/govalid で求める。
+// 持つか（GOHTTP_REQ12）は、plugins/go-valid/govalid で求める。
 package gohttp
 
 import (
@@ -28,7 +28,7 @@ type Handler struct {
 
 var _ sdk.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の http.go を作る（plugins/go-http/spec/go-http.hozo の Requirement.Output）。診断（GOHTTP-*）があれば Files は空で、
+// Emit は View.viewer の名前空間の http.go を作る（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））。診断（GOHTTP-*）があれば Files は空で、
 // Errors にそれを入れる。経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 要求の transpiler が [TranspilerName] でなければ sdk.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {

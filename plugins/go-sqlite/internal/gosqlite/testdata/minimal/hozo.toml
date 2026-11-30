@@ -1,7 +1,7 @@
 [options.go]
 module = "example.com/app"
 
-# plugins/go-sqlite の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Helpers の「使うものだけ」。
+# plugins/go-sqlite の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助） の「使うものだけ」。
 # read も効果も一つも持たない表一つ: 出る補助と import が、いちばん少ない（使わない import が残れば、コンパイルできない）。
 [[emit]]
 namespace   = "app"

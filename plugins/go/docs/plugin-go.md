@@ -17,7 +17,7 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 
 この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/go.hozo` の分類 `hozo.diagnostics.Go` のケース。
 
-- warning は返さない。`catches` を持つデコレータが配線の op に付いているときの warning は、やめた（基底はデコレータの節を見ない。`plugins/go/spec/go.hozo` の `Requirement.Decorators`）。
+- warning は返さない。`catches` を持つデコレータが配線の op に付いているときの warning は、やめた（基底はデコレータの節を見ない。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`（デコレータ））。
 - GOEMIT-1〜GOEMIT-6 と GOEMIT-INTERNAL は欠番。本体に組み込んだ Go の出力（「既定の出力」）の規則で、出力を基底のプラグインに移したときになくなった。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。行き先:
 
 | なくなった ID | 規則 | 行き先 |
@@ -53,4 +53,4 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 | 状態に触れる葉の op を、読む状態と効果で、状態の単位か、複数の状態にまたがる口 `SharedState` に置く | 状態に触れるのは `read` と効果で、どちらも状態の単位のメソッド。葉の op は `Leaves` だけ。`SharedState` はない | GO_ADR21（GO_ADR19 を置き換えた） |
 | 値を運ぶ例外は `struct{ Value <型> }` | 引数ごとにフィールド一つ | GO_ADR21 |
 | 述語で決まる分類は、どのケースも述語を持つ。効果のコメントの宛先は、`<状態>.<操作>` か、状態の分類の遷移 | ない側のケース（`Classify.absent`）は、述語を持たず、判定関数が、値がないことで決める。行の遷移を持つ効果は、コメントに、行の遷移の表示を持つ。効果のメソッドの形は変わらない | GO_ADR25 |
-| 行の引数のケースは、どこでも確かめない。テストを受け取る口は、ない | 絞り込んだ引数を持つ効果は、`New` が包んだ単位が、入口で、引数のケースを確かめる（`plugins/go/spec/go.hozo` の `Requirement.Ports` の「効果の入口の確かめ」）。人か AI が中身を書く関数（葉の op、分類の判定）に、結果ごとの単体テストを受け取る口を、テストのパッケージに出す（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort`） | LANG_ADR38、GO_ADR27、REPO_ADR45、LANG_ADR39、LANG_ADR40 |
+| 行の引数のケースは、どこでも確かめない。テストを受け取る口は、ない | 絞り込んだ引数を持つ効果は、`New` が包んだ単位が、入口で、引数のケースを確かめる（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ7`（実装を受け取る口）の「効果の入口の確かめ」）。人か AI が中身を書く関数（葉の op、分類の判定）に、結果ごとの単体テストを受け取る口を、テストのパッケージに出す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`（単体テストの口）） | LANG_ADR38、GO_ADR27、REPO_ADR45、LANG_ADR39、LANG_ADR40 |

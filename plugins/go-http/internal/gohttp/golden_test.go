@@ -25,9 +25,9 @@ var goldenFixtures = []struct {
 	{name: "uniformb", covers: "同、二つ目: scalar、省略可能なフィールド、引数を持つ例外（一つと、二つ以上。省略可能な引数）、省略可能な戻り値の op。uniforma と同じテキストになる（TestUniform）"},
 	{name: "unions", covers: "「通信の形」の「union」（印を書かない。決め手のキーで、アームを決める。包む型は、その Value）と、「補助」の「union の読み書き」（二つの http.go の補助が、パッケージ runtime の読み書きを使う）", behavior: true},
 	{name: "literals", covers: "「補助」の「union の読み書き」の、リテラルの型: リテラルの型のフィールドを持つ model、リテラルの型のアームと、印で見分ける union。合わない値と、決められないアームは 400", behavior: true},
-	{name: "limits", covers: "要求 BodyLimit（「go-http 自身の要求」）: オプション maxBodyBytes を書いた出力と、書かない出力（既定の 1 MiB）の、NewHandler の http.MaxBytesHandler と、上限を超えた request body の 413", behavior: true},
+	{name: "limits", covers: "要求 GOHTTP_REQ5（request body の上限）（「go-http 自身の要求」）: オプション maxBodyBytes を書いた出力と、書かない出力（既定の 1 MiB）の、NewHandler の http.MaxBytesHandler と、上限を超えた request body の 413", behavior: true},
 	{name: "unknown", covers: "plugins/language/spec/language.hozo の Base.JSON の、unknown の行: request body と結果の、どんな JSON の値も、そのまま読み書きする（省略可能、配列、インデックスの model の中でも）"},
-	{name: "scalars", covers: "要求 ScalarJSON（「go-http 自身の要求」）: 元が日時の核の型の scalar（一段と二段、date と time）の、request body、結果、例外の値の読み書き", behavior: true},
+	{name: "scalars", covers: "要求 GOHTTP_REQ9（日時の scalar の JSON）（「go-http 自身の要求」）: 元が日時の核の型の scalar（一段と二段、date と time）の、request body、結果、例外の値の読み書き", behavior: true},
 	{name: "cases", covers: "「インテグレーションテストの口」のうち、routes が使わない場合: 結果の名前が当たるとき、never を返す op、Given・Request・Then と当たる引数の名前、基底が、テストのパッケージを作らない出力"},
 }
 
@@ -437,7 +437,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"gohttp21", codeHTTPTestDir},  // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
 }
 
-// TestDiagnosticCodes は、main/spec/diagnostics/go-http.hozo の ID（GOHTTP-9〜GOHTTP-11、GOHTTP-16、GOHTTP-20、GOHTTP-21）のどれもが、入力を一つ持つこと。
+// TestDiagnosticCodes は、main/spec/diagnostics/go-http.hozo の ID（GOHTTP_REQ10〜GOHTTP_REQ12、GOHTTP_REQ13、GOHTTP_REQ14、GOHTTP_REQ15）のどれもが、入力を一つ持つこと。
 // ほかの番号は欠番（語彙のプラグイン http の HTTP-* に移した。plugins/go-http/docs/plugin-go-http.md「診断」の「欠番」。その入力は plugins/http/httpvocab）。
 func TestDiagnosticCodes(t *testing.T) {
 	seen := map[string]bool{}
@@ -476,7 +476,7 @@ func TestDiagnostics(t *testing.T) {
 	}
 }
 
-// TestDiagnosticPositions は、診断の位置（main/spec/diagnostics/go-http.hozo のケースの説明）: 説明に書いた宣言の FQN。GOHTTP-9 は位置なし。
+// TestDiagnosticPositions は、診断の位置（main/spec/diagnostics/go-http.hozo のケースの説明）: 説明に書いた宣言の FQN。GOHTTP_REQ10 は位置なし。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string][]string{
 		"gohttp9":  {""},
@@ -504,7 +504,7 @@ func TestDiagnosticPositions(t *testing.T) {
 	}
 }
 
-// validateHome は GOHTTP-11 の条件: 診断を返すのは、validate = true の単位の出力だけ。同じ名前空間を validate = false で出力する
+// validateHome は GOHTTP_REQ12 の条件: 診断を返すのは、validate = true の単位の出力だけ。同じ名前空間を validate = false で出力する
 // 単位は、制約を確かめないので、診断なしにファイルを返す。置き場は View だけから求まるので、module がなくても返す。
 func validateHome(t *testing.T) {
 	views := loadViews(t, "gohttp11")
@@ -516,7 +516,7 @@ func validateHome(t *testing.T) {
 		t.Error("validate = false の出力が、制約の検査を持つ")
 	}
 	if len(diags) != 2 {
-		t.Errorf("診断 = %+v, want GOHTTP-11 が二つ", diags)
+		t.Errorf("診断 = %+v, want GOHTTP_REQ12 が二つ", diags)
 	}
 	for _, d := range diags {
 		if !strings.Contains(d.Message, "1 番目の [[emit]]") || !strings.Contains(d.Message, "plain.In") {
@@ -524,7 +524,7 @@ func validateHome(t *testing.T) {
 		}
 	}
 	if _, diags, _ = emitViews(t, "", noModule(views)); len(diags) != 2 || diags[0].Code != codeHTTPValidate {
-		t.Errorf("module がないとき: 診断 = %+v, want GOHTTP-11 が二つ", diags)
+		t.Errorf("module がないとき: 診断 = %+v, want GOHTTP_REQ12 が二つ", diags)
 	}
 }
 
@@ -580,7 +580,7 @@ func TestNoModule(t *testing.T) {
 	}
 	_, diags, _ = emitViews(t, "", noModule(loadViews(t, "gohttp16")))
 	if len(diags) == 0 || diags[0].Code != codeHTTPResult {
-		t.Errorf("診断 = %+v, want GOHTTP-16", diags)
+		t.Errorf("診断 = %+v, want GOHTTP_REQ13", diags)
 	}
 }
 
@@ -651,7 +651,7 @@ func TestHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(resp.Files) != 0 || len(resp.Errors) == 0 || resp.Errors[0].Code != codeHTTPOption {
-		t.Errorf("files=%d errors=%+v, want GOHTTP-9", len(resp.Files), resp.Errors)
+		t.Errorf("files=%d errors=%+v, want GOHTTP_REQ10", len(resp.Files), resp.Errors)
 	}
 	// ほかのトランスパイラの名前は unsupported
 	if _, err := h.Emit(request(view, "go-valid")); !errors.Is(err, sdk.ErrUnsupported) {

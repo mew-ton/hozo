@@ -6,8 +6,8 @@
 // （基底の出力は見ない。plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
 // 出すコードは、宣言だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）: フローの op の引数と戻り値の型、名前、説明。
-// 要求のケースの名前と説明、`@prd.ref` の引数。フローの配線を見るのは、書いたものの整合の検査（emit.go の GODESIGN-3）だけで、
-// 食い違いは、診断（GODESIGN-*）で返す。
+// 要求のケースの名前と説明、`@prd.ref` の引数。フローの配線を見るのは、書いたものの整合の検査（emit.go の GODESIGN_REQ8）だけで、
+// 食い違いは、診断（GODESIGN_REQ6〜GODESIGN_REQ12）で返す。
 package godesign
 
 import (
@@ -27,7 +27,7 @@ type Handler struct {
 
 var _ sdk.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の、テストのパッケージの design.go を作る（plugins/go-design/spec/go-design.hozo の Requirement.Output）。診断（GODESIGN-*）が
+// Emit は View.viewer の名前空間の、テストのパッケージの design.go を作る（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））。診断（GODESIGN_REQ6〜GODESIGN_REQ12）が
 // あれば Files も Warnings も空で、Errors にそれを入れる。フローも、要求もなければ、ファイルを出さず warning を一つ返す。
 // 要求の transpiler が [TranspilerName] でなければ sdk.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {

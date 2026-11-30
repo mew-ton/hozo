@@ -1,4 +1,4 @@
-// CLI-4: 位置は model。
+// GOCLI_REQ9: 位置は model。
 namespace app {
   // array の @cli.arg(1) の後ろの位置に、@cli.arg(2) がある
   model Early {

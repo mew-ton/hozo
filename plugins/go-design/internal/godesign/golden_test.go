@@ -16,14 +16,14 @@ import (
 )
 
 // このファイルは plugins/go-design/docs/plugin-go-design.md のテスト: テストのパッケージの design.go の中身（ゴールデン）と、生成した口を、一時のモジュールで
-// 動かしたときの振る舞いと、診断（GODESIGN-*）と、warning。入力と、ゴールデンの比べ方は fixtures_test.go。
+// 動かしたときの振る舞いと、診断（GODESIGN_REQ6〜GODESIGN_REQ12）と、warning。入力と、ゴールデンの比べ方は fixtures_test.go。
 
 // goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/go-design/docs/plugin-go-design.md の見出し。
 var goldenFixtures = []struct {
 	name   string
 	covers string
 }{
-	{name: "flows", covers: "hozo.godesign.Requirement.Output、Requirement.FlowPort、Requirement.RequirementPort: 値を返すフローと、返さないフロー、引数のないフロー、説明のないフロー、" +
+	{name: "flows", covers: "hozo.godesign.Requirement.GODESIGN_REQ2（出力）、Requirement.GODESIGN_REQ3（E2E テストの口）、Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口）: 値を返すフローと、返さないフロー、引数のないフロー、説明のないフロー、" +
 		"Given・Then と当たる引数の名前、match・for・disjoint の中から操作の op を呼ぶフロー、二つの要求の分類、説明のない要求、どこからも" +
 		"指されていない要求、op のほかの宣言からの @prd.ref、要求だけの単位、フローだけの単位、基底が、テストのパッケージを作る出力と、作らない出力"},
 }
@@ -102,7 +102,7 @@ func requirementBehavior(t *testing.T) {
 		"TestReqOnly/design.Req.R1", "TestReqOnly/design.Req.R2", "TestReqOnly/design.Req.r3")
 }
 
-// flowMismatch は、走らせる側の確かめ（hozo.godesign.Requirement.FlowPort）: Given が失敗を返せば、フローを呼ばずに落ちる。フローが失敗を
+// flowMismatch は、走らせる側の確かめ（hozo.godesign.Requirement.GODESIGN_REQ3（E2E テストの口））: Given が失敗を返せば、フローを呼ばずに落ちる。フローが失敗を
 // 返せば、落ちる。どちらも、Then は呼ばれない（testdata/flows/mismatch_test.go）。差し替えていないケースは、通る。
 func flowMismatch(t *testing.T) {
 	t.Parallel()
@@ -251,7 +251,7 @@ func wantLines(t *testing.T, lines ...string) {
 	}
 }
 
-// outputContents は、hozo.godesign.Requirement.Output: 出すファイルと、置き場、import の名前、公開の名前。
+// outputContents は、hozo.godesign.Requirement.GODESIGN_REQ2（出力）: 出すファイルと、置き場、import の名前、公開の名前。
 func outputContents(t *testing.T) {
 	_, files := emitFixture(t, "flows")
 	// 出すファイルは、go-design を並べた単位ごとに、テストのパッケージの design.go と、その、テストの対応表（act の単位は、
@@ -297,7 +297,7 @@ func outputContents(t *testing.T) {
 	}
 }
 
-// flowContents は、hozo.godesign.Requirement.FlowPort の、行として確かめるもの。
+// flowContents は、hozo.godesign.Requirement.GODESIGN_REQ3（E2E テストの口） の、行として確かめるもの。
 func flowContents(t *testing.T) {
 	wantLines(t,
 		// 引数のフィールド: Given、Then と当たれば、末尾に _
@@ -314,19 +314,19 @@ func flowContents(t *testing.T) {
 	)
 }
 
-// requirementContents は、hozo.godesign.Requirement.RequirementPort の、行として確かめるもの。
+// requirementContents は、hozo.godesign.Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口） の、行として確かめるもの。
 func requirementContents(t *testing.T) {
 	wantLines(t,
 		// 要求: 分類の順、その中は、ケースの宣言順。メソッドの名前は、先頭を大文字に。テストの名前は、もとのケースの名前
 		"// Requirements は、要求ごとの、テストの入れ物。要求（design.Req、design.Extra のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。\n",
-		// 走らせる側は、入れ物を、その場の関数で包んで呼ぶ（hozo.godesign.Requirement.RequirementPort）
+		// 走らせる側は、入れ物を、その場の関数で包んで呼ぶ（hozo.godesign.Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））
 		"\tt.Run(\"design.Req.r3\", func(t *testing.T) {\n\t\tc.R3(t)\n\t})\n", "func RunRequirements(t *testing.T, c Requirements) {\n",
 		// 説明のない要求と、二行以上の説明
 		"\t// R2 は、要求 design.Req.R2。\n", "\t// X1 は、要求 design.Extra.X1: 二行以上の説明を持つ要求。\n\t// 二行目。\n\t//\n\t// 空行の後の行。\n",
 	)
 }
 
-// designContents は、hozo.godesign.Requirement.Designs の、行として確かめるもの。
+// designContents は、hozo.godesign.Requirement.GODESIGN_REQ5（指している設計） の、行として確かめるもの。
 func designContents(t *testing.T) {
 	wantLines(t,
 		// 指している設計: 名前空間の FQN の辞書順、その中は宣言順。同じ宣言は、一度だけ。op のほかの宣言（model、状態、read、効果）も
@@ -335,7 +335,7 @@ func designContents(t *testing.T) {
 	)
 }
 
-// warnNothing は、hozo.godesign.Requirement.Targets の warning: フローも、要求もない単位は、ファイルを出さず warning を一つ。
+// warnNothing は、hozo.godesign.Requirement.GODESIGN_REQ1（対象） の warning: フローも、要求もない単位は、ファイルを出さず warning を一つ。
 func warnNothing(t *testing.T) {
 	root := newRoot(t)
 	files, diags, warnings := emitViews(t, root, loadViews(t, "empty"))
@@ -356,7 +356,7 @@ func warnNothing(t *testing.T) {
 	}
 }
 
-// warnUnreferenced は、hozo.godesign.Requirement.Designs の warning: どこからも指されていない要求は、要求ごとに、それを並べた単位ごとに、
+// warnUnreferenced は、hozo.godesign.Requirement.GODESIGN_REQ5（指している設計） の warning: どこからも指されていない要求は、要求ごとに、それを並べた単位ごとに、
 // warning を一つ（位置は、その分類）で、口は、出す。
 func warnUnreferenced(t *testing.T) {
 	files, diags, warnings := emitViews(t, newRoot(t), loadViews(t, "flows"))
@@ -385,7 +385,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"godesign7", codeTestDir},    // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
 }
 
-// TestDiagnosticCodes は、main/spec/diagnostics/go-design.hozo の ID（GODESIGN-1〜GODESIGN-7。欠番はない）のどれもが、入力を一つ持つこと。
+// TestDiagnosticCodes は、main/spec/diagnostics/go-design.hozo の ID（GODESIGN_REQ6〜GODESIGN_REQ12。欠番はない）のどれもが、入力を一つ持つこと。
 func TestDiagnosticCodes(t *testing.T) {
 	seen := map[string]bool{}
 	for _, fx := range diagnosticFixtures {
@@ -401,7 +401,7 @@ func TestDiagnosticCodes(t *testing.T) {
 	}
 }
 
-// TestDiagnostics は plugins/go-design/docs/plugin-go-design.md「診断」の GODESIGN-1〜GODESIGN-7: 診断のコード・位置・メッセージがゴールデンと同じで、
+// TestDiagnostics は plugins/go-design/docs/plugin-go-design.md「診断」の GODESIGN_REQ6〜GODESIGN_REQ12: 診断のコード・位置・メッセージがゴールデンと同じで、
 // 診断を返した出力がファイルも warning も返さないこと（emitViews が確かめる）。
 func TestDiagnostics(t *testing.T) {
 	for _, fx := range diagnosticFixtures {
@@ -422,7 +422,7 @@ func TestDiagnostics(t *testing.T) {
 	}
 }
 
-// TestDiagnosticPositions は、診断の位置（main/spec/diagnostics/go-design.hozo のケースの説明）と、その数。GODESIGN-5 は位置なし。
+// TestDiagnosticPositions は、診断の位置（main/spec/diagnostics/go-design.hozo のケースの説明）と、その数。GODESIGN_REQ10 は位置なし。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string]map[string]int{
 		"godesign1": {"flows.hidden": 1, "flows.also": 1},
@@ -455,7 +455,7 @@ func TestDiagnosticPositions(t *testing.T) {
 	}
 }
 
-// TestFlowShapeMessages は GODESIGN-2 の二つの条件: 本体を持たない op と、never を返す op は、別のメッセージ（never を返す op も、
+// TestFlowShapeMessages は GODESIGN_REQ7 の二つの条件: 本体を持たない op と、never を返す op は、別のメッセージ（never を返す op も、
 // 本体を持たないので、never を先に見る）。
 func TestFlowShapeMessages(t *testing.T) {
 	_, diags, _ := emitViews(t, newRoot(t), loadViews(t, "godesign2"))
@@ -473,13 +473,13 @@ func TestFlowShapeMessages(t *testing.T) {
 	}
 }
 
-// TestTestDir は GODESIGN-7 の条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO-4 を返すので、重ねて返さない。
+// TestTestDir は GODESIGN_REQ12 の条件: 基底も、テストのパッケージを作る出力（葉の op がある）では、基底が GO-4 を返すので、重ねて返さない。
 // 置き場が要るので、module がないときも、返さない（基底が GO-8 を返す）。
 func TestTestDir(t *testing.T) {
 	views := loadViews(t, "godesign7")
 	_, diags, _ := emitViews(t, newRoot(t), views)
 	if len(diags) != 2 || diags[0].Code != codeTestDir || ir.Val(diags[0].At) != "n.first" || ir.Val(diags[1].At) != "design.Req" {
-		t.Errorf("診断 = %+v, want n.first と design.Req の GODESIGN-7（m は、基底が GO-4 を返す）", diags)
+		t.Errorf("診断 = %+v, want n.first と design.Req の GODESIGN_REQ12（m は、基底が GO-4 を返す）", diags)
 	}
 	if _, diags, _ = emitViews(t, "", noModule(views)); len(diags) != 0 {
 		t.Errorf("module がないとき: 診断 = %+v, want なし", diags)
@@ -495,11 +495,11 @@ func TestNoModule(t *testing.T) {
 	}
 	_, diags, _ = emitViews(t, "", noModule(loadViews(t, "godesign1")))
 	if len(diags) == 0 || diags[0].Code != codeFlowExport {
-		t.Errorf("診断 = %+v, want GODESIGN-1", diags)
+		t.Errorf("診断 = %+v, want GODESIGN_REQ6", diags)
 	}
 }
 
-// unitTargets は、hozo.godesign.Requirement.Targets: フローは、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）だけ。
+// unitTargets は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）: フローは、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）だけ。
 // 単位の対象でない op は、@prd.business.flow が付いていても、フローにならない。
 func unitTargets(t *testing.T) {
 	var flows *ir.View
@@ -582,7 +582,7 @@ func TestHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(resp.Files) != 0 || len(resp.Warnings) != 0 || len(resp.Errors) == 0 || resp.Errors[0].Code != codeOption {
-		t.Errorf("files=%d warnings=%v errors=%+v, want GODESIGN-5", len(resp.Files), resp.Warnings, resp.Errors)
+		t.Errorf("files=%d warnings=%v errors=%+v, want GODESIGN_REQ10", len(resp.Files), resp.Warnings, resp.Errors)
 	}
 	// ほかのトランスパイラの名前は unsupported
 	if _, err := h.Emit(request(view, "go-http")); !errors.Is(err, sdk.ErrUnsupported) {

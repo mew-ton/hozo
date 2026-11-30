@@ -1,4 +1,4 @@
-// CLI-5: 位置は、フラグ名なら model、コマンド名なら後ろの op。
+// GOCLI_REQ10: 位置は、フラグ名なら model、コマンド名なら後ろの op。
 namespace app {
   model In {
     @cli.flag("name") first: string?;

@@ -1,4 +1,4 @@
-// GOSQL-17（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing の表）: しまい方が、フィールドの型に合わない。位置は model。フィールドごとに一つ。
+// GOSQL_REQ17（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ3（しまい方） の表）: しまい方が、フィールドの型に合わない。位置は model。フィールドごとに一つ。
 
 namespace app {
   scalar Name extends string;

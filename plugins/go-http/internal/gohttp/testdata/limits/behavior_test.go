@@ -1,6 +1,6 @@
 // 入力 limits の出力を動かす（plugins/go-http の TestBehavior と、要求のテスト TestRequirements の BodyLimit が、基底 go・
-// go-valid・go-http の出力を書いたモジュールのルートに置いて走らせる）。確かめること（要求 hozo.gohttp.Requirement.BodyLimit。
-// 持ち主は plugins/go-http/spec/go-http.hozo の Requirement.Options の maxBodyBytes と「入力の読み方」、plugins/http/spec/http.hozo の Wire.BeforeOp）:
+// go-valid・go-http の出力を書いたモジュールのルートに置いて走らせる）。確かめること（要求 hozo.gohttp.Requirement.GOHTTP_REQ5（request body の上限）。
+// 持ち主は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ1（オプション）の maxBodyBytes と「入力の読み方」、plugins/http/spec/http.hozo の Wire.BeforeOp）:
 //
 //   - request body が上限を超えた要求は、op を呼ばずに、413 と http.BadRequest の "body: too large"。本文の項目の形と、全体の形の、どちらも。
 //   - 上限ちょうどの request body は、読む（op を呼ぶ）。
@@ -46,7 +46,7 @@ func post(h http.Handler, path, body string) *httptest.ResponseRecorder {
 	return rec
 }
 
-// TestBodyLimit は、要求 hozo.gohttp.Requirement.BodyLimit（plugins/go-http/spec/go-http.hozo）。
+// TestBodyLimit は、要求 hozo.gohttp.Requirement.GOHTTP_REQ5（request body の上限）（plugins/go-http/spec/go-http.hozo）。
 func TestBodyLimit(t *testing.T) {
 	const tooLarge = `{"error":"http.BadRequest","value":{"message":"body: too large","violations":[]}}`
 	sl, pl := &smallLeaves{}, &plainLeaves{}

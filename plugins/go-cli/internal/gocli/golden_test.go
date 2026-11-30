@@ -22,8 +22,8 @@ var goldenFixtures = []struct {
 	covers   string
 	behavior bool
 }{
-	{name: "commands", covers: "hozo.gocli.Requirement.Output、Requirement.Arguments、Requirement.CommandFunctions、Requirement.Run、Requirement.Usage の各行", behavior: true},
-	{name: "shapes", covers: "hozo.gocli.Requirement.CommandFunctions: フィールドの型と、例外が引数を持つかどうかによらず、同じ形（docs/testing.md「プラグインの統合テスト」の「型に依らない形の確かめ」）", behavior: true},
+	{name: "commands", covers: "hozo.gocli.Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5 の各行", behavior: true},
+	{name: "shapes", covers: "hozo.gocli.Requirement.GOCLI_REQ3: フィールドの型と、例外が引数を持つかどうかによらず、同じ形（docs/testing.md「プラグインの統合テスト」の「型に依らない形の確かめ」）", behavior: true},
 	{name: "locals", covers: "名前空間のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」の import の名前）", behavior: true},
 }
 
@@ -53,7 +53,7 @@ func TestGolden(t *testing.T) {
 	}
 }
 
-// outputPlacement は hozo.gocli.Requirement.Output の置き場と、公開の名前: cli.go は、Dir(U, N) の下のディレクトリ cli に一つ（パッケージ cli）。
+// outputPlacement は hozo.gocli.Requirement.GOCLI_REQ1 の置き場と、公開の名前: cli.go は、Dir(U, N) の下のディレクトリ cli に一つ（パッケージ cli）。
 // N の入口のパッケージを import し、内側のパッケージは import しない。公開の名前は Main、Presenter、Failure、JSONPresenter。
 // 非公開の名前は、パッケージ名になりうる形（小文字と数字だけ）にしない（名前空間のパッケージの import の名前と当たらないように）。
 func outputPlacement(t *testing.T) {
@@ -109,7 +109,7 @@ func outputPlacement(t *testing.T) {
 	}
 }
 
-// functionLines は hozo.gocli.Requirement.CommandFunctions: run<Op> は `var in <Model>` と `line := cliLine{…}` で始まり、フィールドに付いた cli の
+// functionLines は hozo.gocli.Requirement.GOCLI_REQ3: run<Op> は `var in <Model>` と `line := cliLine{…}` で始まり、フィールドに付いた cli の
 // デコレータごとに一行を、フィールドの順、その中はデコレータを書いた順に並べる。行に書くのは、デコレータの引数（名前を省いて
 // いれば、フィールドの名前）と、読む先だけ。fail<Op> は、Signature.exceptions の順に、例外ごとに一行。
 func functionLines(t *testing.T) {
@@ -256,7 +256,7 @@ func functionSameShape(t *testing.T) {
 	}
 }
 
-// outputNoCommands は hozo.gocli.Requirement.Output: @cli.command の op が一つもなければ、ファイルを出さず warning を一つ返す。
+// outputNoCommands は hozo.gocli.Requirement.GOCLI_REQ1: @cli.command の op が一つもなければ、ファイルを出さず warning を一つ返す。
 func outputNoCommands(t *testing.T) {
 	root := newRoot(t)
 	files, diags, warnings := emitViews(t, root, loadViews(t, "nocommands"))
@@ -290,7 +290,7 @@ func TestUnitTargets(t *testing.T) {
 	}
 }
 
-// outputDir は hozo.gocli.Requirement.Output: 置き場と import パスは View.config.dir（Dir(U, N)）から求める。単位の namespace の子孫では、dir が out の
+// outputDir は hozo.gocli.Requirement.GOCLI_REQ1: 置き場と import パスは View.config.dir（Dir(U, N)）から求める。単位の namespace の子孫では、dir が out の
 // サブディレクトリになっている。
 func outputDir(t *testing.T) {
 	var demo *ir.View
@@ -331,7 +331,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"cli14", codeCLIDefault},     // @cli.default の値が、フィールドの制約（@valid.*）に合わない
 }
 
-// TestDiagnostics は plugins/go-cli/docs/plugin-go-cli.md「診断」の CLI-1〜CLI-14:診断のコード・位置・メッセージがゴールデンと同じで、
+// TestDiagnostics は plugins/go-cli/docs/plugin-go-cli.md「診断」の GOCLI_REQ6〜GOCLI_REQ19:診断のコード・位置・メッセージがゴールデンと同じで、
 // 診断を返した出力がファイルも warning も返さないこと（emitViews が確かめる）。
 func TestDiagnostics(t *testing.T) {
 	for _, fx := range diagnosticFixtures {
@@ -355,7 +355,7 @@ func TestDiagnostics(t *testing.T) {
 	}
 }
 
-// TestDiagnosticPositions は、診断の位置と数（main/spec/diagnostics/go-cli.hozo のケースの説明）: 説明に書いた宣言の FQN。CLI-7 と CLI-8 は位置なし。
+// TestDiagnosticPositions は、診断の位置と数（main/spec/diagnostics/go-cli.hozo のケースの説明）: 説明に書いた宣言の FQN。GOCLI_REQ12 と GOCLI_REQ13 は位置なし。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string][]string{
 		"cli1":  {"app.two", "app.core", "app.named", "app.optional", "app.many"},
@@ -393,7 +393,7 @@ func TestAllErrorsAreReported(t *testing.T) {
 	for _, d := range diags {
 		codes = append(codes, d.Code)
 	}
-	if got := strings.Join(codes, " "); got != "CLI-8 CLI-6 CLI-6" {
+	if got := strings.Join(codes, " "); got != "GOCLI_REQ13 GOCLI_REQ11 GOCLI_REQ11" {
 		t.Errorf("診断 = %s", got)
 	}
 }
@@ -407,7 +407,7 @@ func TestNoModule(t *testing.T) {
 	}
 	_, diags, _ = emitViews(t, "", noModule(loadViews(t, "cli6")))
 	if len(diags) == 0 || diags[0].Code != codeCLIExport {
-		t.Errorf("診断 = %+v, want CLI-6", diags)
+		t.Errorf("診断 = %+v, want GOCLI_REQ11", diags)
 	}
 }
 
@@ -449,7 +449,7 @@ func TestHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(resp.Files) != 0 || len(resp.Errors) == 0 || resp.Errors[0].Code != codeCLIOption {
-		t.Errorf("files=%d errors=%+v, want CLI-8", len(resp.Files), resp.Errors)
+		t.Errorf("files=%d errors=%+v, want GOCLI_REQ13", len(resp.Files), resp.Errors)
 	}
 	// ほかのトランスパイラの名前は unsupported
 	for _, name := range []string{"", "go", "go-http"} {
@@ -494,7 +494,7 @@ func TestProtocol(t *testing.T) {
 	}
 	// 診断: files は []
 	out = run(loadViews(t, "cli6")[0])
-	if want := `{"outputs":[{"results":[{"files":[],"warnings":[],"errors":[{"code":"CLI-6","at":"app.hidden","message":`; !strings.HasPrefix(out, want) {
+	if want := `{"outputs":[{"results":[{"files":[],"warnings":[],"errors":[{"code":"GOCLI_REQ11","at":"app.hidden","message":`; !strings.HasPrefix(out, want) {
 		t.Errorf("応答 = %s\nwant 先頭が %s", out, want)
 	}
 	// 実装しない direction。check は、なくした direction（plugins/language/docs/plugin-protocol.md「検査のための頼みごとを、なくしたこと」）

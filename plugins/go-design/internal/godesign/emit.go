@@ -16,13 +16,13 @@ import (
 
 // 診断のコード（plugins/go-design/docs/plugin-go-design.md「診断」）。
 const (
-	codeFlowExport = "GODESIGN-1" // @prd.business.flow の付いた op に export がない
-	codeFlowShape  = "GODESIGN-2" // @prd.business.flow の付いた op が、本体を持たない（葉）、または never を返す
-	codeFlowCalls  = "GODESIGN-3" // フローの op の配線が、操作の op（@prd.usecase.of の付いた op）でないものを呼ぶ
-	codeFlowHome   = "GODESIGN-4" // フローを持つ名前空間に、@prd.usecase.of の付いた op がある
-	codeOption     = "GODESIGN-5" // [emit.options.go-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
-	codeTestName   = "GODESIGN-6" // テストのパッケージに足す名前が、当たる、または Go の公開の名前にならない
-	codeTestDir    = "GODESIGN-7" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
+	codeFlowExport = "GODESIGN_REQ6" // @prd.business.flow の付いた op に export がない
+	codeFlowShape  = "GODESIGN_REQ7" // @prd.business.flow の付いた op が、本体を持たない（葉）、または never を返す
+	codeFlowCalls  = "GODESIGN_REQ8" // フローの op の配線が、操作の op（@prd.usecase.of の付いた op）でないものを呼ぶ
+	codeFlowHome   = "GODESIGN_REQ9" // フローを持つ名前空間に、@prd.usecase.of の付いた op がある
+	codeOption     = "GODESIGN_REQ10" // [emit.options.go-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
+	codeTestName   = "GODESIGN_REQ11" // テストのパッケージに足す名前が、当たる、または Go の公開の名前にならない
+	codeTestDir    = "GODESIGN_REQ12" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
 )
 
 // FileName は、このトランスパイラが、N のテストのパッケージに出すファイルの名前（plugins/go/spec/go.hozo の Requirement.Layout の「相乗りのファイル」）。
@@ -35,7 +35,7 @@ const (
 	prdRef       = "prd.ref"
 )
 
-// options は [emit.options.go-design]（plugins/go-design/spec/go-design.hozo の Requirement.RequirementPort）。
+// options は [emit.options.go-design]（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。
 type options struct {
 	// Requirements は、要求の分類の FQN（書かれた順）。
 	Requirements []string `json:"requirements"`
@@ -48,7 +48,7 @@ type Output struct {
 	Errors   []plugin.Diagnostic
 }
 
-// Emit は、要求の View の出力 (U, N) の、テストのパッケージの design.go（plugins/go-design/spec/go-design.hozo の Requirement.Output）を作る。読むのは、要求だけ
+// Emit は、要求の View の出力 (U, N) の、テストのパッケージの design.go（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））を作る。読むのは、要求だけ
 // （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。フローも、要求もなければ、ファイルを
 // 出さず warning を一つ返す。どこからも指されていない要求ごとに、warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
@@ -64,7 +64,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	g := &generator{view: view, p: &view.Program, ns: view.Program.Namespace(view.Viewer)}
 	g.prepare()
 
-	// GODESIGN-5
+	// GODESIGN_REQ10
 	classes := g.requirementClasses(req)
 
 	// 置き場。基底のオプション module がなければ、基底が GO-8 を返すので、ここでは何も返さない（診断と warning は、そのときも返す）
@@ -74,10 +74,10 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	}
 	g.layout = layout // module がなければ nil
 
-	// GODESIGN-1〜GODESIGN-4
+	// GODESIGN_REQ6〜GODESIGN_REQ9
 	flows := g.flows()
 	if len(flows) > 0 || len(classes) > 0 {
-		// GODESIGN-6、GODESIGN-7
+		// GODESIGN_REQ11、GODESIGN_REQ12
 		g.checkTestNames(flows, classes)
 		g.checkTestDir(flows, classes)
 	}
@@ -106,7 +106,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 		return nil, err
 	}
 	file := plugin.File{Path: path.Join(layout.TestDir, FileName), Content: content}
-	// テストの対応表（plugins/go-design/spec/go-design.hozo の Requirement.Output）: 出したテキストから作る
+	// テストの対応表（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））: 出したテキストから作る
 	tests, err := golang.TestMap(file.Path, file.Content)
 	if err != nil {
 		return nil, fmt.Errorf("テストの対応表を作れない（生成器の不具合）: %w", err)
@@ -170,7 +170,7 @@ func (f *flow) method() string { return golang.MethodName(f.op.Name) }
 func (f *flow) hasValue() bool { return f.op.Returns != nil && !ir.IsNever(f.op.Returns) }
 
 // fields は、<Op>FlowCase の、フローの引数のフィールドの名前（Op.params の順）: 引数の名前を、フィールド名と同じ決まりで。
-// Given、Then と当たれば、末尾に _（plugins/go-design/spec/go-design.hozo の Requirement.FlowPort）。
+// Given、Then と当たれば、末尾に _（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ3（E2E テストの口））。
 func (f *flow) fields() []string {
 	names := make([]string, len(f.op.Params))
 	for i, p := range f.op.Params {
@@ -183,8 +183,8 @@ func (f *flow) fields() []string {
 	return names
 }
 
-// flows は、N の単位の対象の op を宣言順に見て、フローを集め、診断（GODESIGN-1〜GODESIGN-4）を集める
-// （plugins/go-design/spec/go-design.hozo の Requirement.Targets、plugins/go-design/docs/plugin-go-design.md「フローの op の決まり」）。
+// flows は、N の単位の対象の op を宣言順に見て、フローを集め、診断（GODESIGN_REQ6〜GODESIGN_REQ9）を集める
+// （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ1（対象）、plugins/go-design/docs/plugin-go-design.md「フローの op の決まり」）。
 func (g *generator) flows() []flow {
 	var flows []flow
 	for _, d := range g.ns.Decls {
@@ -193,18 +193,18 @@ func (g *generator) flows() []flow {
 			continue
 		}
 		flows = append(flows, flow{op: op})
-		// GODESIGN-1
+		// GODESIGN_REQ6
 		if !op.Exported {
 			g.errorf(codeFlowExport, op.Name, "op %s に @%s が付いているが、export がない（走らせる側は、入口の Ops のメソッドとして、フローを呼ぶ）", op.Name, businessFlow)
 		}
-		// GODESIGN-2
+		// GODESIGN_REQ7
 		switch {
 		case ir.IsNever(op.Returns):
 			g.errorf(codeFlowShape, op.Name, "フローの op %s が、never を返す（正常に終わる道がないので、E2E テストのケースを、書けない）", op.Name)
 		case op.Body == nil:
 			g.errorf(codeFlowShape, op.Name, "フローの op %s が、本体を持たない（フローは、操作の op を、順に呼ぶ配線）", op.Name)
 		}
-		// GODESIGN-3
+		// GODESIGN_REQ8
 		if op.Body != nil {
 			g.checkCalls(op)
 		}
@@ -212,7 +212,7 @@ func (g *generator) flows() []flow {
 	if len(flows) == 0 {
 		return nil
 	}
-	// GODESIGN-4: N の op のすべて（単位の対象でないものも）
+	// GODESIGN_REQ9: N の op のすべて（単位の対象でないものも）
 	for _, d := range g.ns.Decls {
 		if op, ok := ir.As[ir.Op](d); ok && has(ir.Base(*op), usecaseOf) {
 			g.errorf(codeFlowHome, op.Name, "op %s に @%s が付いているが、名前空間 %s は、フロー（%s）を持つ（操作の op は、フローとは、別の名前空間に置く）",
@@ -222,7 +222,7 @@ func (g *generator) flows() []flow {
 	return flows
 }
 
-// checkCalls は GODESIGN-3: フロー op の配線の呼び出し（文と、match のアームの本体。for と disjoint の中も）の先が、どれも、
+// checkCalls は GODESIGN_REQ8: フロー op の配線の呼び出し（文と、match のアームの本体。for と disjoint の中も）の先が、どれも、
 // @prd.usecase.of の付いた op であること。呼んだ先ごとに、診断を一つ（同じ先を二度呼んでも、一つ）。
 func (g *generator) checkCalls(op *ir.Op) {
 	check := func(call ir.Call) {
@@ -274,7 +274,7 @@ type requirement struct {
 }
 
 // requirementClasses は、オプション requirements を読み、要求の分類と、そのケースと、指している設計を返す
-// （plugins/go-design/spec/go-design.hozo の Requirement.RequirementPort）。GODESIGN-5 を集める。
+// （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。GODESIGN_REQ10 を集める。
 func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 	var opts options
 	index := int(g.view.Config.Index)
@@ -322,7 +322,7 @@ func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 
 // designs は、要求の名前（<分類の FQN>.<ケース>）→ それを指している設計（@prd.ref の引数に、その要求を持つ宣言の FQN）。
 // 仕様の全体から集める。並びは、名前空間の FQN の辞書順、その中は宣言順。同じ宣言は、一度だけ
-// （plugins/go-design/spec/go-design.hozo の Requirement.RequirementPort）。
+// （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。
 func (g *generator) designs() map[string][]string {
 	namespaces := make([]*ir.Namespace, 0, len(g.p.Namespaces))
 	for i := range g.p.Namespaces {
@@ -372,7 +372,7 @@ func caseValues(v ir.ArgValue) []ir.CaseValue {
 	return nil
 }
 
-// テストのパッケージに足す、決まった公開の名前（plugins/go-design/spec/go-design.hozo の Requirement.Output）。フローごとのケースは <Op>FlowCase。
+// テストのパッケージに足す、決まった公開の名前（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））。フローごとのケースは <Op>FlowCase。
 const (
 	flowCaseSuffix   = "FlowCase"
 	flowCasesName    = "FlowCases"       // フローのケースのまとめ
@@ -381,7 +381,7 @@ const (
 	runReqsName      = "RunRequirements" // 要求の入れ物を走らせる関数
 )
 
-// checkTestNames は GODESIGN-6: テストのパッケージに足す公開の名前が、そのパッケージの、基底の公開の名前（golang.PublicTestNames）か、
+// checkTestNames は GODESIGN_REQ11: テストのパッケージに足す公開の名前が、そのパッケージの、基底の公開の名前（golang.PublicTestNames）か、
 // 自分のほかの名前と当たる。<Op>FlowCase のフィールドの名前どうし、Requirements のメソッドの名前どうしが当たるときも。フローの op の
 // 名前か、要求のケースの名前が _ で始まるときも（Go の公開の名前にならない）。位置は、当たった自分の名前を生んだフローの op か、
 // 要求の分類。決まった名前が当たったなら、相手の名前を生んだ宣言。
@@ -457,7 +457,7 @@ func short(fqn string) string {
 	return fqn
 }
 
-// checkTestDir は GODESIGN-7: テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間 N.<テストのパッケージの名前> の
+// checkTestDir は GODESIGN_REQ12: テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間 N.<テストのパッケージの名前> の
 // 出力先と重なる。基底が、同じことを GO-4 で返す出力（基底も、テストのパッケージを作る）では、返さない。位置は、最初のフローの op。
 // フローがなければ、最初の要求の分類。置き場が要るので、module がない（layout が nil）ときは、見ない（基底が GO-8 を返し、何も
 // 書き出されない）。

@@ -1,8 +1,8 @@
 [options.go]
 module = "example.com/app"
 
-# plugins/go-sqlite の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Reads の各行
-# （@db.find、@db.list、@db.where、@db.latest と、その組み合わせ）、plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Conditions、plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Comments の read の句。
+# plugins/go-sqlite の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ5（read の中身） の各行
+# （@db.find、@db.list、@db.where、@db.latest と、その組み合わせ）、plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ7（列と引数の型）、plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ10（メソッドの形とコメント） の read の句。
 [[emit]]
 namespace   = "shop"
 transpilers = ["go", "go-sqlite"]

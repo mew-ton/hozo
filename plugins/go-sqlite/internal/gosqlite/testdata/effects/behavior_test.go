@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Effects の表の各行（@db.insert、
+// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ6（効果の中身） の表の各行（@db.insert、
 // @db.update、一つと二つ以上の列の @db.delete）と、形で決まる命令 Post（plugins/go-sqlite/spec/go-sqlite.hozo）を、本物の SQLite の上で確かめる。
 // plugins/go-sqlite の要求のテスト（requirements_test.go の behave）が、基底の出力と go-sqlite の出力を置いたモジュールのルートに置いて走らせる。
 package behavior
@@ -226,7 +226,7 @@ func TestPost(t *testing.T) {
 	}
 }
 
-// TestConflict は、@db.conflict（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Effects）: 一意の制約（キーと、@db.unique）に当たった効果は、
+// TestConflict は、@db.conflict（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ6（効果の中身））: 一意の制約（キーと、@db.unique）に当たった効果は、
 // 名指しした例外を、値で返す。当たらなければ、ふつうに書く。一意の違反でない失敗は、例外にしない。@db.conflict のない効果の
 // 一意の違反も、例外にしない。
 func TestConflict(t *testing.T) {

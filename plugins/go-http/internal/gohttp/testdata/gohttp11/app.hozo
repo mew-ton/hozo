@@ -1,4 +1,4 @@
-// GOHTTP-11: 位置は op。
+// GOHTTP_REQ12: 位置は op。
 namespace plain {
   // Validate を持つ model（制約の付いたフィールド）。置き場の単位は go-valid を並べていない
   model In {

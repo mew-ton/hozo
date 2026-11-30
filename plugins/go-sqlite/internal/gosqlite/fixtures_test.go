@@ -284,7 +284,7 @@ func firstDiff(want, got string) string {
 	return "  （違いなし）"
 }
 
-// checkFormatted は、生成した Go が go/format を通した形で、一行目がヘッダであること（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Output）を確かめる。
+// checkFormatted は、生成した Go が go/format を通した形で、一行目がヘッダであること（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ1（出力するファイル））を確かめる。
 func checkFormatted(t *testing.T, files map[string]string) {
 	t.Helper()
 	for _, p := range sortedPaths(files) {

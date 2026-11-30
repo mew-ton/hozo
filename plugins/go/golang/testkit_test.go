@@ -23,7 +23,7 @@ func kitView() *ir.View {
 	)
 }
 
-// plugins/go/spec/go.hozo の Requirement.Fakes の「別の名前空間」: 別の名前空間に渡すものは、それを出力する、同じ基底の単位の数で決まる。
+// plugins/go/spec/go.hozo の Requirement.GO_REQ13 の「別の名前空間」: 別の名前空間に渡すものは、それを出力する、同じ基底の単位の数で決まる。
 func TestTestKitDeps(t *testing.T) {
 	// 単位がない（外の仕組み）: どちらも、にせもの
 	k, err := TestKitOf(kitView())

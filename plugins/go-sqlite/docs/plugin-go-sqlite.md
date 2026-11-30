@@ -21,7 +21,7 @@
 - **`go-sqlite` は、`db` の語彙の検査（DB-*。`plugins/db/docs/plugin-db.md`「診断」）を通っていない仕様を受け取ったら、診断にせず、異常終了する**（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。hozoc からは、起きない: 語彙のプラグイン `db` が error を返せば、`emit` は頼まれず、入っていなければ CFG-25（`plugins/go-sqlite/hozo-plugin.toml`）。見るのは、N の検査だけ（ほかの名前空間の DB-* は、見ない）。
 - **残した診断は、このトランスパイラが、出すときに要るもの**: しまい方（GOSQL-3、GOSQL-16、GOSQL-17、GOSQL-27、GOSQL-34。語彙のプラグイン `db` は、しまい方を確かめない: `plugins/db/docs/plugin-db.md`「しまい方」）、出力の形と設定（GOSQL-4、GOSQL-6）、このトランスパイラが出せないもの（GOSQL-29: 継ぎ目の実装を置くファイルがない。GOSQL-33: 投げるコードを出せない例外）。
 - GOSQL-3 か GOSQL-34 を返したフィールドに、GOSQL-17 は、重ねて出さない。GOSQL-3 を返したフィールドに、GOSQL-34 は、重ねて出さない。
-- warning（コードは `PLUGIN`）は一つ: 表の状態が一つもない（GOSQL-29 のときは出さない）。`db` のデコレータを付けていない `read` と効果には、warning を出さない（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.StateTypes`）。
+- warning（コードは `PLUGIN`）は一つ: 表の状態が一つもない（GOSQL-29 のときは出さない）。`db` のデコレータを付けていない `read` と効果には、warning を出さない（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ4`（状態ごとの型））。
 - 基底のオプション `module` がないことは、基底が報告する（GO-8。`plugins/go/docs/plugin-go.md`「診断」）。このトランスパイラは、型のパッケージの import パスを求められないので、ファイルも診断も返さない。
 - `@db.table` は、どの保存先かを言わない。同じ `@db.table` の状態を別の保存先にするのは、別のトランスパイラを並べた別の単位（か、人が書く実装）。`@db.key` / `@db.unique` / `@db.ref` の意味（重なれば失敗する、など）は、このトランスパイラの出力にしかなく、ほかの実装が同じ振る舞いをすることは、仕様からは言えない。`@db.transaction` の約束（`plugins/db/spec/db.hozo` の `Storage.Atomic`）は、語彙を出すトランスパイラが満たすもので、人が書く実装が同じ振る舞いをすることは、仕様からは言えない。
 

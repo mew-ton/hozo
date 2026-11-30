@@ -7,7 +7,7 @@ import (
 )
 
 // このファイルは、入口ごとの、求めるケース（main/docs/check.md「入口ごとの、求めるケース」）を、Go のにせものに、当てる
-// （plugins/go/spec/go.hozo の Requirement.Fakes の「求めるケースを、にせものに当てる」）。出どころと、そこへ入らせる方法を求めるのは、
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ13 の「求めるケースを、にせものに当てる」）。出どころと、そこへ入らせる方法を求めるのは、
 // 本体で（View.entries）、ここは、差し替えに言うこと（ir.EntryStep）を、テストの中の組み立て（TestKit）の、にせもののフィールドに、
 // 直すだけ。入口のデコレータの相乗り（plugins/go-http/spec/go-http.hozo の Requirement.IntegrationPort）が、ケースを作るのに使う。
 

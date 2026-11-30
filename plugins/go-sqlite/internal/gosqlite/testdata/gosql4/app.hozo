@@ -1,4 +1,4 @@
-// GOSQL-4（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）: このトランスパイラの公開の名前（Schema、CreateTables、Querier、Conn、<状態>Table、
+// GOSQL_REQ14（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）: このトランスパイラの公開の名前（Schema、CreateTables、Querier、Conn、<状態>Table、
 // New<状態>Table、出すなら DbSeams、NewDbSeams）が、N の定義のパッケージの名前と、または互いに当たる。
 // 位置は当たった宣言（このトランスパイラの名前どうしなら、後ろの宣言）。
 

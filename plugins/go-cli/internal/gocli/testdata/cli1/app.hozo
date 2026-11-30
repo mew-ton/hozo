@@ -1,4 +1,4 @@
-// CLI-1: 位置は op。
+// GOCLI_REQ6: 位置は op。
 namespace app {
   model In { @cli.flag("x") x: string?; }
   scalar Name extends string;

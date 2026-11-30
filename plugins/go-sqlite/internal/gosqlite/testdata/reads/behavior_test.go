@@ -1,4 +1,4 @@
-// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Reads の各行（@db.find、
+// 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go-sqlite`）: plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ5（read の中身） の各行（@db.find、
 // @db.list、二つ以上の引数、@db.where、@db.latest）と、合う行（plugins/db/spec/db.hozo の Storage.Match）を、本物の
 // SQLite の上で確かめる。plugins/go-sqlite の要求のテスト（requirements_test.go の behave）が、基底の出力と go-sqlite の出力を置いたモジュールのルートに置いて走らせる。
 package behavior

@@ -1,9 +1,16 @@
 {
   "tests": [
-    {"name": "hozo.godesign.Requirement.Targets", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 126, "end": 126}},
-    {"name": "hozo.godesign.Requirement.Output", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 129, "end": 129}},
-    {"name": "hozo.godesign.Requirement.FlowPort", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 132, "end": 132}},
-    {"name": "hozo.godesign.Requirement.RequirementPort", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 135, "end": 135}},
-    {"name": "hozo.godesign.Requirement.Designs", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 138, "end": 138}}
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ1", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 191, "end": 191}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ2", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 194, "end": 194}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ3", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 197, "end": 197}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ4", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 200, "end": 200}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ5", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 203, "end": 203}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ6", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 206, "end": 206}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ7", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 209, "end": 209}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ8", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 212, "end": 212}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ9", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 215, "end": 215}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ10", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 218, "end": 218}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ11", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 221, "end": 221}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ12", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 224, "end": 224}}
   ]
 }

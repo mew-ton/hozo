@@ -1,4 +1,4 @@
-// CLI-13: 位置は model。リテラルが、フィールドの型（scalar は元の核の型）に渡せない（main/docs/types.md「互換」の 10）。
+// GOCLI_REQ18: 位置は model。リテラルが、フィールドの型（scalar は元の核の型）に渡せない（main/docs/types.md「互換」の 10）。
 namespace app {
   scalar Name extends string;
   scalar Count extends int;

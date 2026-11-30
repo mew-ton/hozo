@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// literalTypeDecls は plugins/go/spec/go.hozo の Requirement.Types の「model」のリテラルの型のフィールド（構造体に項目を持たず、コメントの行を置く）と、
+// literalTypeDecls は plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「model」のリテラルの型のフィールド（構造体に項目を持たず、コメントの行を置く）と、
 // 「union」のリテラルの型のアーム（値を持たない、包む型）、印で見分ける union（ふつうの、model のアームの union）:
 // testdata/literals の型の宣言が、文書から、手で書いた、下のコードを含むこと。
 func literalTypeDecls(t *testing.T) {
@@ -98,7 +98,7 @@ type ShapeYes struct{}
 	}
 }
 
-// literalTypeBodies は plugins/go/spec/go.hozo の Requirement.Wiring の「値」の、リテラルの型のアームに入れる式（<Union><アーム名>{}）、リテラルの型の
+// literalTypeBodies は plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の、リテラルの型のアームに入れる式（<Union><アーム名>{}）、リテラルの型の
 // フィールドを読む式（リテラルの式）と、レコードリテラル（そのフィールドを書かない）、「match」の variant（リテラルの型の
 // アーム）と、三つに分ける形（対象の型が boolean?）: testdata/literals の op の本体が、文書から、手で書いた、下のコードと同じこと。
 func literalTypeBodies(t *testing.T) {
@@ -207,7 +207,7 @@ func literalTypeBodies(t *testing.T) {
 	}
 }
 
-// optionalLiteralPredicateGuard は plugins/go/spec/go.hozo の Requirement.Wiring の「分類」の、literal の確かめの、対象の型が boolean?（v は *bool）のもの:
+// optionalLiteralPredicateGuard は plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「分類」の、literal の確かめの、対象の型が boolean?（v は *bool）のもの:
 // 判定関数の中で、as true のケースの述語は `if v != nil && *v`、as false のケースの述語は `if v != nil && !*v` で包む。
 // 期待は、文書から、手で書いた。
 func optionalLiteralPredicateGuard(t *testing.T) {

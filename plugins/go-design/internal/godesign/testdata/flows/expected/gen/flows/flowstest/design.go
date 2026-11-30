@@ -163,7 +163,7 @@ type Requirements interface {
 	// 指している設計: act.buy、act.count、flows.checkout
 	R1(t *testing.T)
 	// R2 は、要求 design.Req.R2。
-	// 指している設計: data.Row、data.rows、data.first、data.add
+	// 指している設計: data.Row、data.rows、data.first、data.add、data.Missing
 	R2(t *testing.T)
 	// R3 は、要求 design.Req.r3: どこからも指されていない要求（warning）
 	// 指している設計: なし

@@ -1,4 +1,4 @@
-# plugins/go-cli の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-cli/spec/go-cli.hozo の Requirement.Output、Requirement.Arguments、Requirement.CommandFunctions、Requirement.Run、Requirement.Usage の各行。
+# plugins/go-cli の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5 の各行。
 
 [options.go]
 module = "example.com/app"

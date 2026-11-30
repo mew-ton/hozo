@@ -30,7 +30,7 @@ N の単位の対象の op（`main/docs/config.md`「in」）のうち、**経�
 
 この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/go-http.hozo` の分類 `hozo.diagnostics.GoHttp` のケース。
 
-warning（コードは `PLUGIN`）は二つ: 経路の op が一つもない。N の出力の、テストの中の組み立てを、作れない（`plugins/go-http/spec/go-http.hozo` の `Requirement.IntegrationPort` の「置き場と名前」。メッセージに、理由を入れる。テストのパッケージの `http.go` と、対応表は、出さない）。
+warning（コードは `PLUGIN`）は二つ: 経路の op が一つもない。N の出力の、テストの中の組み立てを、作れない（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`（インテグレーションテストの口）の「置き場と名前」。メッセージに、理由を入れる。テストのパッケージの `http.go` と、対応表は、出さない）。
 
 - GOHTTP-11 と GOHTTP-16 は、書いたものの整合の検査: 書いたものが、Go の出力と食い違っていれば、出力を型に合わせて変えずに error にする（`plugins/language/docs/requirements.md`「出力を推論しない」）。
 - 基底のオプション `module` がないとき（同じ単位の基底が GO-8 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO-8 も重ねて返さない。上の診断は、GOHTTP-21 のほかは、そのときも返す。

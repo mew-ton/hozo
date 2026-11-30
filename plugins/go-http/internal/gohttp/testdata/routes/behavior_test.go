@@ -3,7 +3,7 @@
 //
 //   - 「入力の読み方」と「通信の形」の「要求」: 三つの場所（ヘッダ、クエリ、本文）の、項目の形（名前を書いたものと、省いたもの）と、
 //     全体の形。項目がないときの三つの扱い（@http.required は 400、@http.default はその値、どちらもなければ零値）を、三つの場所で。
-//     ヘッダの空の文字列は、ないもの。クエリの同じ名前が二度あれば最初の値。本文の項目の値が null なら、ないもの（要求 NullIsAbsent）。
+//     ヘッダの空の文字列は、ないもの。クエリの同じ名前が二度あれば最初の値。本文の項目の値が null なら、ないもの（要求 GOHTTP_REQ6（null の項目））。
 //     読み方（文字列、整数、小数、真偽値。省略可能と scalar）は、補助が、実行時に、読む先の型で決める。
 //   - 「op を呼ぶ前の失敗」: 読めない要求は 400 `http.BadRequest` と決まった文言で、op を呼ばない。読めない要求が先で、次に制約の検査。
 //   - 「制約の検査」: validate = true のときだけ。違反の path は、通信の上の場所。validate = false なら、確かめずに op を呼ぶ。
@@ -213,7 +213,7 @@ func TestRouting(t *testing.T) {
 }
 
 // ヘッダと本文の項目: 名前を書いたものと省いたもの、項目がないときの三つの扱い。
-// TestNullIsAbsent は、要求 hozo.gohttp.Requirement.NullIsAbsent（plugins/go-http/spec/go-http.hozo）: 本文の項目の値が null なら、
+// TestNullIsAbsent は、要求 hozo.gohttp.Requirement.GOHTTP_REQ6（null の項目）（plugins/go-http/spec/go-http.hozo）: 本文の項目の値が null なら、
 // その項目を送らなかったものと読む。@http.required の項目は 400 の missing、@http.default の項目は、その値、どちらもなければ零値。
 func TestNullIsAbsent(t *testing.T) {
 	leaves, h := newAPI()
@@ -385,7 +385,7 @@ func TestQuery(t *testing.T) {
 	expectJSON(t, call(t, h, "GET", "/items?q=x&min=1", ""), 200, `[]`)
 }
 
-// TestFiniteFloat は、要求 hozo.gohttp.Requirement.FiniteFloat（plugins/go-http/spec/go-http.hozo）: クエリの float の値は、有限の値だけを
+// TestFiniteFloat は、要求 hozo.gohttp.Requirement.GOHTTP_REQ7（有限の float）（plugins/go-http/spec/go-http.hozo）: クエリの float の値は、有限の値だけを
 // 読む。strconv.ParseFloat が読む NaN と無限大は、読めない値で、op を呼ばずに 400 の "query <名前>: invalid float"。核の型、省略可能、
 // scalar の、どれも。有限の値は、指数の形でも、読む。
 func TestFiniteFloat(t *testing.T) {
@@ -644,7 +644,7 @@ var (
 	_                                                  = api.NewHandler(api.New(&apiLeaves{}))
 )
 
-// TestInternalErrorHook は、要求 hozo.gohttp.Requirement.InternalErrorHook（plugins/go-http/spec/go-http.hozo）: WithInternalError の関数は、
+// TestInternalErrorHook は、要求 hozo.gohttp.Requirement.GOHTTP_REQ8（WithInternalError）（plugins/go-http/spec/go-http.hozo）: WithInternalError の関数は、
 // ハンドラが 500 を返すときだけ、その要求と、op が返したエラーで、一度呼ばれる。応答は、渡さないときと同じ。@http.status を持つ例外と、
 // op を呼ぶ前の失敗では、呼ばれない。@http.status を持つ例外のない出力（bare）でも、同じ。
 func TestInternalErrorHook(t *testing.T) {

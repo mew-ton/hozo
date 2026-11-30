@@ -1,4 +1,4 @@
-// GOSQL-16（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.Storing）: 表の model のフィールドが、しまい方のデコレータ（@db.text / @db.int /
+// GOSQL_REQ16（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ3（しまい方））: 表の model のフィールドが、しまい方のデコレータ（@db.text / @db.int /
 // @db.float / @db.bool / @db.datetime / @db.json）を一つも持たないか、二つ以上持つ。位置は model。フィールドごとに一つ。
 
 namespace app {

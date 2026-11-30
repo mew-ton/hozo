@@ -1,6 +1,6 @@
 // 入力 scalars の出力を動かす（plugins/go-http の TestBehavior と、要求のテスト TestRequirements の ScalarJSON が、基底 go・
-// go-valid・go-http の出力を書いたモジュールのルートに置いて走らせる）。確かめること（要求 hozo.gohttp.Requirement.ScalarJSON。
-// 持ち主は plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の「union の読み書き」、plugins/language/spec/language.hozo の Base.JSON）:
+// go-valid・go-http の出力を書いたモジュールのルートに置いて走らせる）。確かめること（要求 hozo.gohttp.Requirement.GOHTTP_REQ9（日時の scalar の JSON）。
+// 持ち主は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」の「union の読み書き」、plugins/language/spec/language.hozo の Base.JSON）:
 //
 //   - 元が日時の核の型の scalar（一段の Stamp、二段の Moment、date の Day、time の Clock）の値は、通信の上では、元の型の JSON。
 //     request body を読むとき、結果を書くとき、例外の値を書くとき、省略可能と配列の中でも。
@@ -44,7 +44,7 @@ func post(h http.Handler, path, body string) *httptest.ResponseRecorder {
 
 const event = `{"at":"2026-01-02T03:04:05Z","moment":"2026-01-02T03:04:05.5+09:00","day":"2026-11-21","clock":"09:30:00.25","count":3,"later":"2027-01-01T00:00:00Z","days":["2026-01-01","2026-01-02"]}`
 
-// TestScalarJSON は、要求 hozo.gohttp.Requirement.ScalarJSON（plugins/go-http/spec/go-http.hozo）。
+// TestScalarJSON は、要求 hozo.gohttp.Requirement.GOHTTP_REQ9（日時の scalar の JSON）（plugins/go-http/spec/go-http.hozo）。
 func TestScalarJSON(t *testing.T) {
 	l := &leaves{}
 	h := app.NewHandler(app.New(l))

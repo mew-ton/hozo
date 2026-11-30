@@ -1,6 +1,6 @@
 package gohttp
 
-// このファイルは、http.go の補助のテキスト（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」）。中身は、サンプル tests/samples/shop-server/ の
+// このファイルは、http.go の補助のテキスト（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」）。中身は、サンプル tests/samples/shop-server/ の
 // gen/server/http.go の通りで、型にも、仕様にも依らない（どの出力でも、同じテキスト）。出力ごとに変わるのは、どれを出すか
 // （使うものだけ）と、httpWriteError の例外の並びだけ（render.go の helpers）。値で変わる振る舞い（項目がないときの扱い、文字列の
 // 読み方、値がなければ 204）は、この補助が、実行時に決める（plugins/language/docs/requirements.md「出力を推論しない」）。

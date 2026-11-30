@@ -10,7 +10,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、単体テストの口（plugins/go/spec/go.hozo の Requirement.UnitTestPort）を、生成したコードを実際にコンパイルして、走らせて確かめる:
+// このファイルは、単体テストの口（plugins/go/spec/go.hozo の Requirement.GO_REQ12）を、生成したコードを実際にコンパイルして、走らせて確かめる:
 // ケースの漏れは、コンパイルエラーになる。テストの名前は、<FQN>/<結果>。結果がケースのものと違えば、口が、テストを落とす。
 // 口を満たす型が、すべてのケースで通ることと、効果の入口の確かめは、入力 unittest の behavior_test.go（TestBehavior）。
 
@@ -242,7 +242,7 @@ func unitTestSeamFails(t *testing.T) {
 	}
 }
 
-// unitTestSplitOutput は、分けた出力（plugins/go/spec/go.hozo の Requirement.Layout の「内側のフォルダと入口」）でも、単体テストの口と、効果の入口の確かめが
+// unitTestSplitOutput は、分けた出力（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「内側のフォルダと入口」）でも、単体テストの口と、効果の入口の確かめが
 // 同じに働くこと: 入力 unittest の葉 log を、内部の op にする。包む型は、内側のパッケージの states.go に出て、テストのパッケージは、
 // 入口のパッケージだけを import する。同じ behavior_test.go が、入口の New と、テストのパッケージを通して、通る。
 func unitTestSplitOutput(t *testing.T) {

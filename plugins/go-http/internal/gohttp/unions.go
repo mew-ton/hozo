@@ -16,7 +16,7 @@ type wireScalar struct {
 	core ir.CoreName
 }
 
-// codec は、補助の JSON の読み書きを、パッケージ runtime のもの（UnmarshalJSON、MarshalJSON）に替えるか（plugins/go-http/spec/go-http.hozo の Requirement.Output の「補助」の
+// codec は、補助の JSON の読み書きを、パッケージ runtime のもの（UnmarshalJSON、MarshalJSON）に替えるか（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」の
 // 「union の読み書き」）: 通信に出る型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar があるとき。
 func (g *generator) codec() bool {
 	return g.unions || g.consts || len(g.scalars) > 0

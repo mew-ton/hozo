@@ -1,7 +1,7 @@
 [options.go]
 module = "example.com/app"
 
-# plugins/go-design の単体テストの入力（docs/testing.md「単体テスト」）: GODESIGN-6（テストのパッケージに足す名前が、基底の公開の名前か、
+# plugins/go-design の単体テストの入力（docs/testing.md「単体テスト」）: GODESIGN_REQ11（テストのパッケージに足す名前が、基底の公開の名前か、
 # 自分のほかの名前と当たる、または Go の公開の名前にならない）。
 [[emit]]
 namespace   = "act"

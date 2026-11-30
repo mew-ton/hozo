@@ -2,7 +2,7 @@ package gosqlite
 
 import "github.com/mew-ton/hozo/plugins/go/golang"
 
-// このファイルは GOSQL-4（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）: このトランスパイラの公開の名前（Schema、CreateTables、Querier、Conn、
+// このファイルは GOSQL_REQ14（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）: このトランスパイラの公開の名前（Schema、CreateTables、Querier、Conn、
 // <状態>Table、New<状態>Table、出すなら DbSeams、NewDbSeams）が、N の定義のパッケージの名前（plugins/go/spec/go.hozo の Requirement.Names）と、
 // または互いに当たる。db.go は入口のパッケージに置くが、入口は定義のすべての名前を再公開するので、当たる相手は定義のパッケージの名前。
 
@@ -25,7 +25,7 @@ func (e *emitter) baseNames() map[string]owned {
 	return names
 }
 
-// checkNames は GOSQL-4。位置は、当たった宣言: 基底の名前を生んだ宣言。このトランスパイラの名前どうしなら、後ろの宣言
+// checkNames は GOSQL_REQ14。位置は、当たった宣言: 基底の名前を生んだ宣言。このトランスパイラの名前どうしなら、後ろの宣言
 // （型を出させた状態。DbSeams と NewDbSeams は、それを出させた最初の op）。
 func (e *emitter) checkNames() {
 	if len(e.units) == 0 {

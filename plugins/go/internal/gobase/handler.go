@@ -51,7 +51,7 @@ func (Handler) Import(*plugin.ImportRequest) (*plugin.ImportResponse, error) {
 }
 
 // Coverage は、go test -coverprofile の形のカバレッジから、要求のファイルの、実行された行を取り出す
-// （plugins/go/spec/go.hozo の Requirement.UnitTestPort の「カバレッジを読む」）。
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「カバレッジを読む」）。
 func (h Handler) Coverage(req *plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
 	if req == nil {
 		return nil, fmt.Errorf("coverage: no request")

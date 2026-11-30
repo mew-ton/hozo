@@ -1,4 +1,4 @@
-// GODESIGN-6: 位置は、当たった自分の名前を生んだフローの op か、要求の分類。決まった名前（FlowCases、RunFlows、RunRequirements）が
+// GODESIGN_REQ11: 位置は、当たった自分の名前を生んだフローの op か、要求の分類。決まった名前（FlowCases、RunFlows、RunRequirements）が
 // 当たったなら、相手の名前を生んだ宣言。
 namespace design {
   classify Actor of never { @prd.actor.human User; }

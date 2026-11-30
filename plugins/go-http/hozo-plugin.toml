@@ -13,7 +13,7 @@ language = "go"
 requires = ["go", "go-valid", "http"]
 # 読むのは、語彙 http の十一のデコレータ: op の http.get / http.post、フィールドの http.header / http.query / http.body（項目の形）と
 # http.headerObj / http.queryObj / http.bodyObj（全体の形）、http.required と http.default（項目がないときの扱い）、例外の http.status。
-# http.retry は、書かない（読まない。印）。http.badRequest も、まだ書かない（plugins/go-http/spec/go-http.hozo の Requirement.Output の
+# http.retry は、書かない（読まない。印）。http.badRequest も、まだ書かない（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の
 # 「補助の設計」）: 経路の op が、それを持つ例外を投げれば、今は、http.status を持たない例外と同じに、500 になる
 interprets = [
   "http.get", "http.post", "http.status", "http.header",

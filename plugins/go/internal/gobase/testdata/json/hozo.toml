@@ -1,7 +1,7 @@
 [options.go]
 module = "example.com/app"
 
-# plugins/go の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go/spec/go.hozo の Requirement.JSONTables と、
+# plugins/go の単体テストの入力（docs/testing.md「単体テスト」）: plugins/go/spec/go.hozo の Requirement.GO_REQ5 と、
 # 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）。
 [[emit]]
 namespace   = "app"

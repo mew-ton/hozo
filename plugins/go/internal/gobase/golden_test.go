@@ -69,7 +69,7 @@ func runFixtures(t *testing.T, req string) {
 }
 
 // golden は、入力 name の出力がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を通した形であること、
-// 同じ View から同じバイト列を返すこと（hozo.gobase.Requirement.Determinism）を確かめる。compile なら、生成したコードがコンパイルできる
+// 同じ View から同じバイト列を返すこと（hozo.gobase.Requirement.GO_REQ15）を確かめる。compile なら、生成したコードがコンパイルできる
 // （一時のモジュールで go vet を通る）ことも確かめる。
 func golden(t *testing.T, name string, compile bool) {
 	t.Helper()
@@ -120,7 +120,7 @@ func behaveOnly(t *testing.T, name, run string) {
 }
 
 // sameNamespaceOtherDir は、同じ名前空間の二つの単位の基底のファイルが、in と単位の継ぎ目が同じなら、import パスに
-// 現れる自分のディレクトリを除いて、バイト単位で同じこと（plugins/go/spec/go.hozo の Requirement.Determinism）。
+// 現れる自分のディレクトリを除いて、バイト単位で同じこと（plugins/go/spec/go.hozo の Requirement.GO_REQ15）。
 func sameNamespaceOtherDir(t *testing.T) {
 	for _, name := range []string{"statements", "seams"} {
 		view := loadViews(t, name)[0]
@@ -234,7 +234,7 @@ func TestNoModule(t *testing.T) {
 }
 
 // readsNothing は、プラグインが、ファイルも、環境変数も、読まないこと（決定 LANG_ADR64、
-// plugins/go/spec/go.hozo の Requirement.Layout の「パッケージと import パス」）: go.mod のない、空の作業ディレクトリで、環境変数を空にしても、出力が同じ。
+// plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」）: go.mod のない、空の作業ディレクトリで、環境変数を空にしても、出力が同じ。
 func readsNothing(t *testing.T) {
 	views := loadViews(t, "statements")
 	want, diags := emitViews(t, "", views)
