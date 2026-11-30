@@ -47,7 +47,7 @@ func (e *emitter) caseConsts(c *ir.Classify) (names, comments []string) {
 	return names, comments
 }
 
-// variantArm は、union u のアームのうち、型が t と等しいもの。二つ以上あれば GO-6（どのアームかを、型で分けられない）。
+// variantArm は、union u のアームのうち、型が t と等しいもの。二つ以上あれば GO_REQ20（どのアームかを、型で分けられない）。
 // at は分類の FQN（診断の位置）。
 func (e *emitter) variantArm(u *ir.Union, t ir.Type, at string) (armType, bool) {
 	var found []armType

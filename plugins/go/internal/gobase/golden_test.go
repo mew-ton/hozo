@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mew-ton/hozo/main/hozotest"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
@@ -25,29 +26,29 @@ var goldenFixtures = []struct {
 	covers   string
 	behavior bool
 }{
-	{name: "matchliteral", req: "Wiring", covers: "「match」の、絞り込みが literal の分け方（if <対象>）と、ケースのない側の、分類の誤りの枝", behavior: true},
-	{name: "literals", req: "Types", covers: "「型」の、リテラルの型の行: 「model」のリテラルの型のフィールド、「union」のリテラルの型のアーム、「値」の、リテラルの型のアームに入れる式とフィールドを読む式、「match」の variant（リテラルの型のアーム）と三つに分ける形（対象が boolean?）、「分類」の、対象が boolean? の literal の確かめ", behavior: true},
-	{name: "unknown", req: "Types", covers: "「型」の、unknown の行（any）と、「値」の「型をそろえる」の、unknown に入れる行（そのまま、リテラル、並び、T? から unknown?）", behavior: true},
-	{name: "json", req: "JSONTables", covers: "「JSON の表」: union（決め手、印、リテラルの型のアーム、包む型、JSON から読めないもの）、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar の登録。別の名前空間の型は、その名前空間の出力が登録する"},
-	{name: "types", req: "Types", also: []string{"Targets", "Comments"}, covers: "「型」（model、scalar、union、exception、effect）と「コメント」、予約語の名前空間のパッケージ名、op のない名前空間の状態の単位、「分類」の、対象のない分類（何も出さない）"},
-	{name: "names", req: "Names", also: []string{"Fakes"}, covers: "「名前」の局所の名前、「パッケージと import パス」の import の名前、「New」の引数の名前、「別の名前空間の op」"},
-	{name: "pkgnames", req: "Layout", also: []string{"Fakes"}, covers: "「パッケージと import パス」の import の名前のうち、名前空間のパッケージ名が、基底が決まった名前で使う識別子（ops、ptr、o、ctx、err）や、途中の値（v0、k0）と同じとき。「New」の引数の名前 ops"},
-	{name: "statements", req: "Wiring", covers: "「呼び出し」「文」の表の各行（空の val、値を入れる文、集める文、for、disjoint を含む）、「match」の x = match と xs collect match、失敗の扱いの零値"},
-	{name: "values", req: "Wiring", covers: "「値」の表の各行、「型をそろえる」、「省略可能を通るパス」"},
-	{name: "unionarm", req: "Wiring", covers: "「値」の「union に入れる」（引数、レコードリテラルのフィールド、return、val、値を入れる文、集める文、throw の引数。構造体のアームと、包む型のアーム）", behavior: true},
-	{name: "states", req: "Ports", also: []string{"Comments"}, covers: "「op の置き場」（デコレータが reads と effects を運ぶ葉も Leaves）、「コメント」の Reads / Effects（配線に運ばれたものを含む）、「状態の単位」（read、効果、形で決まる命令）、「呼び出し」の read・効果・直に呼ぶ組み込みの効果、「状態の参照」", behavior: true},
-	{name: "bind", req: "Wiring", also: []string{"Targets", "Ports"}, covers: "「bind で埋まる位置」の 1〜4、「別の名前空間の op」"},
-	{name: "matchif", req: "Wiring", covers: "「match」の二つに分ける形（nullable、list、presence）と、アームの本体の組"},
-	{name: "matchswitch", req: "Wiring", covers: "「match」の switch の形（variant、述語で決まる分類）と、その「分類の誤りの枝」（型の switch の default:）、else のアーム、「絞り込んだ値」、「分類」", behavior: true},
-	{name: "matchelse", req: "Wiring", covers: "「match」の、残りのケース（対象 as else）を持つ型で決まる分類: 二つに分ける形のもう一方の枝（presence）、残りのアームを並べた case と絞り込んだ値（variant）。「分類」（何も出さない）", behavior: true},
-	{name: "matchclosed", req: "Wiring", covers: "「match」の、二つに分ける形の「分類の誤りの枝」（残りのケースを書かない presence の分類）と、else のアーム（受けるケースを名前で並べたアームと同じコード）", behavior: true},
-	{name: "rowstate", req: "Ports", also: []string{"Comments"}, covers: "「effect」「状態の単位」「コメント」の、行の遷移を持つ効果（メソッドの形は変わらず、コメントに行の遷移の表示。行の引数を絞り込んだ効果は「効果の入口の確かめ」）と、「分類」の、ない側のケース（述語を持たない。判定関数が、値がないことで決める）、「match」の、ない側のケースを as none で書いた presence の分類", behavior: true},
-	{name: "throws", req: "Wiring", covers: "「exception」（引数ごとにフィールド一つ）と、「match」のアームの本体の throw E(<値>, …)、例外を投げる効果（「状態の単位」と、単位のメソッドのコメントの throws）", behavior: true},
-	{name: "try", req: "Wiring", covers: "「例外を受ける文」の各行（try のブロックの関数、catch (e)、throw e、throw 例外(値)、空の catch、catch (e by 分類) の型の switch と default、try と catch が入れる val、for の中の try、入れ子、本体のあるデコレータの try { next(); }）", behavior: true},
-	{name: "seams", req: "Seams", also: []string{"Layout", "Decorators"}, covers: "「継ぎ目」の各行、「内側のフォルダと入口」", behavior: true},
-	{name: "wraps", req: "Wraps", also: []string{"Decorators", "UnitTestPort"}, covers: "「本体のあるデコレータ」の各行（外側のメソッド、包んだ関数の呼び出しの式、値を返す op の result、値の引数、別の名前空間の op と分類の述語、継ぎ目との入れ子、包んだ関数の呼び出しのアームを持つ match の後ろの文、never を返す op）と、「デコレータのテストの口」の、関係ごとの確かめと、「受けるケース」（名前空間 desk: ignores、recovers、halts、引数で渡した例外、残りの引数、ユニオン、同じデコレータを二度、当たる名前、受けた例外が throws にもあるもの、op の例外にない例外）", behavior: true},
-	{name: "typespkg", req: "Layout", also: []string{"Fakes"}, covers: "「型のパッケージ」（関数を持つ名前空間の型を、types/ に置く。定義のパッケージの再公開。別の名前空間は、型のパッケージを import する。型だけの名前空間は、分けない）と、「パッケージと import パス」（互いの型を使う二つの名前空間が、輪にならない）", behavior: true},
-	{name: "unittest", req: "UnitTestPort", also: []string{"Ports"}, covers: "「単体テストの口」（葉の op の結果ごとのケース、当たる結果の名前、Then_、絞り込んだ戻り値の確かめ、分類の判定の例、口を持たないもの）と、「効果の入口の確かめ」（包む型、New が包むこと、別の名前空間の分類の述語）", behavior: true},
+	{name: "matchliteral", req: "GO_REQ8", covers: "「match」の、絞り込みが literal の分け方（if <対象>）と、ケースのない側の、分類の誤りの枝", behavior: true},
+	{name: "literals", req: "GO_REQ4", covers: "「型」の、リテラルの型の行: 「model」のリテラルの型のフィールド、「union」のリテラルの型のアーム、「値」の、リテラルの型のアームに入れる式とフィールドを読む式、「match」の variant（リテラルの型のアーム）と三つに分ける形（対象が boolean?）、「分類」の、対象が boolean? の literal の確かめ", behavior: true},
+	{name: "unknown", req: "GO_REQ4", covers: "「型」の、unknown の行（any）と、「値」の「型をそろえる」の、unknown に入れる行（そのまま、リテラル、並び、T? から unknown?）", behavior: true},
+	{name: "json", req: "GO_REQ5", covers: "「JSON の表」: union（決め手、印、リテラルの型のアーム、包む型、JSON から読めないもの）、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar の登録。別の名前空間の型は、その名前空間の出力が登録する"},
+	{name: "types", req: "GO_REQ4", also: []string{"GO_REQ1", "GO_REQ14"}, covers: "「型」（model、scalar、union、exception、effect）と「コメント」、予約語の名前空間のパッケージ名、op のない名前空間の状態の単位、「分類」の、対象のない分類（何も出さない）"},
+	{name: "names", req: "GO_REQ3", also: []string{"GO_REQ13"}, covers: "「名前」の局所の名前、「パッケージと import パス」の import の名前、「New」の引数の名前、「別の名前空間の op」"},
+	{name: "pkgnames", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「パッケージと import パス」の import の名前のうち、名前空間のパッケージ名が、基底が決まった名前で使う識別子（ops、ptr、o、ctx、err）や、途中の値（v0、k0）と同じとき。「New」の引数の名前 ops"},
+	{name: "statements", req: "GO_REQ8", covers: "「呼び出し」「文」の表の各行（空の val、値を入れる文、集める文、for、disjoint を含む）、「match」の x = match と xs collect match、失敗の扱いの零値"},
+	{name: "values", req: "GO_REQ8", covers: "「値」の表の各行、「型をそろえる」、「省略可能を通るパス」"},
+	{name: "unionarm", req: "GO_REQ8", covers: "「値」の「union に入れる」（引数、レコードリテラルのフィールド、return、val、値を入れる文、集める文、throw の引数。構造体のアームと、包む型のアーム）", behavior: true},
+	{name: "states", req: "GO_REQ7", also: []string{"GO_REQ14"}, covers: "「op の置き場」（デコレータが reads と effects を運ぶ葉も Leaves）、「コメント」の Reads / Effects（配線に運ばれたものを含む）、「状態の単位」（read、効果、形で決まる命令）、「呼び出し」の read・効果・直に呼ぶ組み込みの効果、「状態の参照」", behavior: true},
+	{name: "bind", req: "GO_REQ8", also: []string{"GO_REQ1", "GO_REQ7"}, covers: "「bind で埋まる位置」の 1〜4、「別の名前空間の op」"},
+	{name: "matchif", req: "GO_REQ8", covers: "「match」の二つに分ける形（nullable、list、presence）と、アームの本体の組"},
+	{name: "matchswitch", req: "GO_REQ8", covers: "「match」の switch の形（variant、述語で決まる分類）と、その「分類の誤りの枝」（型の switch の default:）、else のアーム、「絞り込んだ値」、「分類」", behavior: true},
+	{name: "matchelse", req: "GO_REQ8", covers: "「match」の、残りのケース（対象 as else）を持つ型で決まる分類: 二つに分ける形のもう一方の枝（presence）、残りのアームを並べた case と絞り込んだ値（variant）。「分類」（何も出さない）", behavior: true},
+	{name: "matchclosed", req: "GO_REQ8", covers: "「match」の、二つに分ける形の「分類の誤りの枝」（残りのケースを書かない presence の分類）と、else のアーム（受けるケースを名前で並べたアームと同じコード）", behavior: true},
+	{name: "rowstate", req: "GO_REQ7", also: []string{"GO_REQ14"}, covers: "「effect」「状態の単位」「コメント」の、行の遷移を持つ効果（メソッドの形は変わらず、コメントに行の遷移の表示。行の引数を絞り込んだ効果は「効果の入口の確かめ」）と、「分類」の、ない側のケース（述語を持たない。判定関数が、値がないことで決める）、「match」の、ない側のケースを as none で書いた presence の分類", behavior: true},
+	{name: "throws", req: "GO_REQ8", covers: "「exception」（引数ごとにフィールド一つ）と、「match」のアームの本体の throw E(<値>, …)、例外を投げる効果（「状態の単位」と、単位のメソッドのコメントの throws）", behavior: true},
+	{name: "try", req: "GO_REQ8", covers: "「例外を受ける文」の各行（try のブロックの関数、catch (e)、throw e、throw 例外(値)、空の catch、catch (e by 分類) の型の switch と default、try と catch が入れる val、for の中の try、入れ子、本体のあるデコレータの try { next(); }）", behavior: true},
+	{name: "seams", req: "GO_REQ10", also: []string{"GO_REQ2", "GO_REQ9"}, covers: "「継ぎ目」の各行、「内側のフォルダと入口」", behavior: true},
+	{name: "wraps", req: "GO_REQ11", also: []string{"GO_REQ9", "GO_REQ12"}, covers: "「本体のあるデコレータ」の各行（外側のメソッド、包んだ関数の呼び出しの式、値を返す op の result、値の引数、別の名前空間の op と分類の述語、継ぎ目との入れ子、包んだ関数の呼び出しのアームを持つ match の後ろの文、never を返す op）と、「デコレータのテストの口」の、関係ごとの確かめと、「受けるケース」（名前空間 desk: ignores、recovers、halts、引数で渡した例外、残りの引数、ユニオン、同じデコレータを二度、当たる名前、受けた例外が throws にもあるもの、op の例外にない例外）", behavior: true},
+	{name: "typespkg", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「型のパッケージ」（関数を持つ名前空間の型を、types/ に置く。定義のパッケージの再公開。別の名前空間は、型のパッケージを import する。型だけの名前空間は、分けない）と、「パッケージと import パス」（互いの型を使う二つの名前空間が、輪にならない）", behavior: true},
+	{name: "unittest", req: "GO_REQ12", also: []string{"GO_REQ7"}, covers: "「単体テストの口」（葉の op の結果ごとのケース、当たる結果の名前、Then_、絞り込んだ戻り値の確かめ、分類の判定の例、口を持たないもの）と、「効果の入口の確かめ」（包む型、New が包むこと、別の名前空間の分類の述語）", behavior: true},
 }
 
 // runFixtures は、要求のケース req の入力を走らせる: req を持つ入力は、ゴールデンとの比較、go vet、あれば振る舞いのテスト。
@@ -152,8 +153,9 @@ func sameNamespaceOtherDir(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/）。期待する診断は testdata/<名前>/expected/errors.txt
-// （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go/docs/plugin-go.md「前の ID」）。期待する診断は
+// testdata/<名前>/expected/errors.txt（一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
+// 走らせるのは、断る要求のテスト（requirements_test.go の GO_REQ16〜GO_REQ23 の rejects）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"go2", codeCollision},   // 生成する名前が当たる（条件ごとに名前空間が一つ）
 	{"go3", codeImportCycle}, // 出力どうしの import が循環する（輪に入る出力ごとに出る。輪に入らない出力には出ない）
@@ -164,25 +166,61 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"go9", codeLiteralType}, // 宣言が、リテラルの型を、Go の形のない位置に使う
 }
 
-// TestDiagnostics は plugins/go/docs/plugin-go.md「診断」の GO-2〜GO-7、GO-9: 診断のコード・位置・メッセージがゴールデンと同じで、
-// 診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
-func TestDiagnostics(t *testing.T) {
-	for _, fx := range diagnosticFixtures {
-		t.Run(fx.name, func(t *testing.T) {
-			_, diags := emitViews(t, newRoot(t), loadViews(t, fx.name))
-			if len(diags) == 0 {
-				t.Fatal("診断がない")
-			}
-			var b bytes.Buffer
-			for _, d := range diags {
-				if d.Code != fx.code {
-					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
-				}
-				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
-			}
-			compareTree(t, fx.name, map[string]string{"errors.txt": b.String()})
-		})
+// TestErrorCodes は、go が返す、仕様を断るエラーコードが、仕様（plugins/go/spec/go.hozo）の、デコレータ error の付いた例外が指す
+// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 返さず、仕様の例外のどれもが、確かめる入力を一つ持つ（diagnosticFixtures。入力のディレクトリを持たない GO_REQ22 は、noModule）。
+// go の例外は、どれも、失敗にする重さ。go では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
+// 生成器の不具合のコード GO-INTERNAL（codeInternal）は、仕様の誤りではないので、仕様に例外を持たず、ここでは見ない（TestInternal）。
+func TestErrorCodes(t *testing.T) {
+	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
+		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
+		Vocabularies: []string{"design", "language"},
+	})
+	want := map[string]string{}
+	for _, c := range hozotest.ErrorCodes(spec, "hozo.gobase") {
+		if c.Warning {
+			t.Errorf("例外 %s の重さが warning（go が返すのは、失敗にする診断だけ）", c.Exception)
+		}
+		if other, dup := want[c.Code]; dup {
+			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other, c.Exception)
+		}
+		want[c.Code] = c.Exception
 	}
+	if len(want) == 0 {
+		t.Fatal("仕様に、デコレータ error の付いた例外がない")
+	}
+	got := map[string]string{codeNoModule: "noModule"}
+	for _, fx := range diagnosticFixtures {
+		got[fx.code] = fx.name
+	}
+	for code, input := range got {
+		if _, ok := want[code]; !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", input, code)
+		}
+	}
+	for code, exception := range want {
+		if _, ok := got[code]; !ok {
+			t.Errorf("例外 %s（%s）の入力がない", exception, code)
+		}
+	}
+}
+
+// rejects は、断る要求のテスト（requirements_test.go の GO_REQ16〜GO_REQ23）が呼ぶ: 入力 name が、エラーコード code だけで断られ、
+// 診断（コード、位置、メッセージ）がゴールデンと同じで、診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
+func rejects(t *testing.T, name, code string) {
+	t.Helper()
+	_, diags := emitViews(t, newRoot(t), loadViews(t, name))
+	if len(diags) == 0 {
+		t.Fatal("診断がない")
+	}
+	var b bytes.Buffer
+	for _, d := range diags {
+		if d.Code != code {
+			t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, code, d.Message)
+		}
+		b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
+	}
+	compareTree(t, name, map[string]string{"errors.txt": b.String()})
 }
 
 // withoutModule は、view の写しで、基底へのオプション module を持たないもの（Namespaces の、どの出力の設定も）。
@@ -208,9 +246,9 @@ func withoutModule(view *ir.View) *ir.View {
 	return &v
 }
 
-// TestNoModule は GO-8: オプション module が、書かれていない、文字列でない、空。位置なし。ファイルは返さない。
-// メッセージは、hozo.toml の [options.go] に書くことを示す（plugins/go/docs/plugin-go.md「診断」）。
-func TestNoModule(t *testing.T) {
+// noModule は plugins/go/spec/go.hozo の Requirement.GO_REQ22: オプション module が、書かれていない、文字列でない、空。位置なし。ファイルは返さない。
+// メッセージは、hozo.toml の [options.go] に書くことを示す（同じ仕様の、例外 MissingModule の説明）。
+func noModule(t *testing.T) {
 	view := loadViews(t, "statements")[0]
 	for name, value := range map[string]any{"書かれていない": nil, "文字列でない": 1.0, "空": ""} {
 		v := withoutModule(view)
@@ -218,18 +256,21 @@ func TestNoModule(t *testing.T) {
 			v.Config.Options[TranspilerName] = map[string]any{"module": value}
 		}
 		files, diags := emitViews(t, "", []*ir.View{v})
-		if len(files) != 0 || len(diags) != 1 || diags[0].Code != "GO-8" || diags[0].At != nil {
-			t.Fatalf("%s: files=%d 診断 = %+v, want GO-8 が一つ（位置なし）", name, len(files), diags)
+		if len(files) != 0 || len(diags) != 1 || diags[0].Code != codeNoModule || diags[0].At != nil {
+			t.Fatalf("%s: files=%d 診断 = %+v, want %s が一つ（位置なし）", name, len(files), diags, codeNoModule)
 		}
 		if !strings.Contains(diags[0].Message, "[options.go]") || !strings.Contains(diags[0].Message, "module") {
 			t.Errorf("%s: メッセージが、[options.go] の module を示さない: %s", name, diags[0].Message)
 		}
 	}
-	// 知らないキーは GO-5（module は、知っているキー）
-	v := withoutModule(view)
+}
+
+// unknownKeyBesideModule は plugins/go/spec/go.hozo の Requirement.GO_REQ19: module のほかのキーは、知らないキー（module は、知っているキー）。
+func unknownKeyBesideModule(t *testing.T) {
+	v := withoutModule(loadViews(t, "statements")[0])
 	v.Config.Options[TranspilerName] = map[string]any{"module": "example.com/app", "modul": "x"}
 	if _, diags := emitViews(t, "", []*ir.View{v}); len(diags) != 1 || diags[0].Code != codeOption || !strings.Contains(diags[0].Message, "modul") {
-		t.Errorf("知らないキー: 診断 = %+v, want GO-5 が一つ", diags)
+		t.Errorf("知らないキー: 診断 = %+v, want %s が一つ", diags, codeOption)
 	}
 }
 
@@ -285,13 +326,13 @@ func TestHandler(t *testing.T) {
 			t.Errorf("%s が Emit の結果と違う", f.Path)
 		}
 	}
-	// module のない設定: GO-8 を errors で返し、ファイルは返さない
+	// module のない設定: GO_REQ22 を errors で返し、ファイルは返さない
 	resp, err = h.Emit(request(withoutModule(view)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(resp.Files) != 0 || len(resp.Errors) != 1 || resp.Errors[0].Code != codeNoModule {
-		t.Errorf("files=%d errors=%+v, want GO-8", len(resp.Files), resp.Errors)
+		t.Errorf("files=%d errors=%+v, want %s", len(resp.Files), resp.Errors, codeNoModule)
 	}
 	// ほかのトランスパイラの名前は unsupported
 	other := request(view)

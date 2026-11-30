@@ -16,21 +16,21 @@ func TestRequirements(t *testing.T) {
 // ケースに固有の確かめを足す。
 type requirements struct{}
 
-func (requirements) Targets(t *testing.T) { runFixtures(t, "Targets") }
+func (requirements) GO_REQ1(t *testing.T) { runFixtures(t, "GO_REQ1") }
 
-func (requirements) Layout(t *testing.T) {
-	runFixtures(t, "Layout")
+func (requirements) GO_REQ2(t *testing.T) {
+	runFixtures(t, "GO_REQ2")
 	t.Run("typesPackageText", typesPackageText)
 }
 
-func (requirements) Names(t *testing.T) { runFixtures(t, "Names") }
+func (requirements) GO_REQ3(t *testing.T) { runFixtures(t, "GO_REQ3") }
 
-func (requirements) Types(t *testing.T) {
-	runFixtures(t, "Types")
+func (requirements) GO_REQ4(t *testing.T) {
+	runFixtures(t, "GO_REQ4")
 	t.Run("literalTypeDecls", literalTypeDecls)
 }
 
-func (requirements) JSONTables(t *testing.T) { runFixtures(t, "JSONTables") }
+func (requirements) GO_REQ5(t *testing.T) { runFixtures(t, "GO_REQ5") }
 
 // ---- 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）: 入力 json の出力を、パッケージ runtime の
 // MarshalJSON と UnmarshalJSON で、動かす
@@ -42,19 +42,19 @@ func (requirements) UnionJSON(t *testing.T) {
 	behaveOnly(t, "json", "TestUnionArms|TestUnionInside|TestUnreadableUnion")
 }
 
-func (requirements) OpShape(t *testing.T) {
+func (requirements) GO_REQ6(t *testing.T) {
 	t.Run("everyFunctionTakesCtxAndReturnsError", everyFunctionTakesCtxAndReturnsError)
 	t.Run("pureOpsHaveTheSameShape", pureOpsHaveTheSameShape)
 }
 
-func (requirements) Ports(t *testing.T) {
-	runFixtures(t, "Ports")
+func (requirements) GO_REQ7(t *testing.T) {
+	runFixtures(t, "GO_REQ7")
 	t.Run("incompleteUnitDoesNotCompile", incompleteUnitDoesNotCompile)
 	t.Run("leafOfAnotherShapeDoesNotCompile", leafOfAnotherShapeDoesNotCompile)
 }
 
-func (requirements) Wiring(t *testing.T) {
-	runFixtures(t, "Wiring")
+func (requirements) GO_REQ8(t *testing.T) {
+	runFixtures(t, "GO_REQ8")
 	t.Run("elseArmSameCode", elseArmSameCode)
 	t.Run("literalMatchBodies", literalMatchBodies)
 	t.Run("literalPredicateGuard", literalPredicateGuard)
@@ -63,14 +63,14 @@ func (requirements) Wiring(t *testing.T) {
 	t.Run("noGeneratedPanic", noGeneratedPanic)
 }
 
-func (requirements) Decorators(t *testing.T) { runFixtures(t, "Decorators") }
+func (requirements) GO_REQ9(t *testing.T) { runFixtures(t, "GO_REQ9") }
 
-func (requirements) Seams(t *testing.T) { runFixtures(t, "Seams") }
+func (requirements) GO_REQ10(t *testing.T) { runFixtures(t, "GO_REQ10") }
 
-func (requirements) Wraps(t *testing.T) { runFixtures(t, "Wraps") }
+func (requirements) GO_REQ11(t *testing.T) { runFixtures(t, "GO_REQ11") }
 
-func (requirements) UnitTestPort(t *testing.T) {
-	runFixtures(t, "UnitTestPort")
+func (requirements) GO_REQ12(t *testing.T) {
+	runFixtures(t, "GO_REQ12")
 	t.Run("incompleteCasesDoNotCompile", incompleteCasesDoNotCompile)
 	t.Run("unitTestNames", unitTestNames)
 	t.Run("unitTestSeamFails", unitTestSeamFails)
@@ -79,21 +79,35 @@ func (requirements) UnitTestPort(t *testing.T) {
 	t.Run("coverageLines", coverageLines)
 }
 
-func (requirements) Fakes(t *testing.T) { runFixtures(t, "Fakes") }
+func (requirements) GO_REQ13(t *testing.T) { runFixtures(t, "GO_REQ13") }
 
-func (requirements) Comments(t *testing.T) { runFixtures(t, "Comments") }
+func (requirements) GO_REQ14(t *testing.T) { runFixtures(t, "GO_REQ14") }
 
-func (requirements) Determinism(t *testing.T) {
+func (requirements) GO_REQ15(t *testing.T) {
 	t.Run("sameNamespaceOtherDir", sameNamespaceOtherDir)
 	t.Run("readsNothing", readsNothing)
 }
+
+// ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）。GO_REQ22 は、設定を手で変えた View（noModule）
+
+func (requirements) GO_REQ16(t *testing.T) { rejects(t, "go2", codeCollision) }
+func (requirements) GO_REQ17(t *testing.T) { rejects(t, "go3", codeImportCycle) }
+func (requirements) GO_REQ18(t *testing.T) { rejects(t, "go4", codeInnerDir) }
+func (requirements) GO_REQ19(t *testing.T) {
+	rejects(t, "go5", codeOption)
+	t.Run("unknownKeyBesideModule", unknownKeyBesideModule)
+}
+func (requirements) GO_REQ20(t *testing.T) { rejects(t, "go6", codeVariant) }
+func (requirements) GO_REQ21(t *testing.T) { rejects(t, "go7", codeSeamOnBody) }
+func (requirements) GO_REQ22(t *testing.T) { noModule(t) }
+func (requirements) GO_REQ23(t *testing.T) { rejects(t, "go9", codeLiteralType) }
 
 // TestEveryFixtureIsRequired は、入力（goldenFixtures）が、どれも、要求のケースを一つ持つこと: req のない入力は、どの要求からも
 // 走らない。
 func TestEveryFixtureIsRequired(t *testing.T) {
 	cases := map[string]bool{
-		"Targets": true, "Layout": true, "Names": true, "Types": true, "JSONTables": true, "OpShape": true, "Ports": true, "Wiring": true, "Decorators": true,
-		"Seams": true, "Wraps": true, "UnitTestPort": true, "Fakes": true, "Comments": true, "Determinism": true,
+		"GO_REQ1": true, "GO_REQ2": true, "GO_REQ3": true, "GO_REQ4": true, "GO_REQ5": true, "GO_REQ6": true, "GO_REQ7": true, "GO_REQ8": true, "GO_REQ9": true,
+		"GO_REQ10": true, "GO_REQ11": true, "GO_REQ12": true, "GO_REQ13": true, "GO_REQ14": true, "GO_REQ15": true,
 	}
 	for _, fx := range goldenFixtures {
 		if !cases[fx.req] {

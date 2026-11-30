@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは GO-2（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「名前が当たれば GO-2」）: 生成する名前が当たる。当たった二つの宣言を
+// このファイルは GO_REQ16（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「名前が当たれば GO_REQ16」）: 生成する名前が当たる。当たった二つの宣言を
 // メッセージに示し、位置は後ろの宣言。直すのは仕様の名前。
 
 // nameSet は、一つの場所（パッケージ、構造体、インターフェース）の名前と、それを生んだ宣言。
@@ -23,7 +23,7 @@ func (e *emitter) names(where string) *nameSet {
 }
 
 // add は、名前 name を足す。owner は、それを生んだもの（メッセージ用）、at は診断の位置（宣言の FQN。生成したコードが決めた
-// 名前なら ""）。当たれば GO-2 で、位置は後ろの宣言（後ろが宣言でなければ、前の宣言）。
+// 名前なら ""）。当たれば GO_REQ16 で、位置は後ろの宣言（後ろが宣言でなければ、前の宣言）。
 func (s *nameSet) add(name, owner, at string) {
 	if prev, taken := s.owner[name]; taken {
 		if prev != owner {
@@ -41,7 +41,7 @@ func (s *nameSet) add(name, owner, at string) {
 	s.owner[name], s.at[name] = owner, at
 }
 
-// checkNames は GO-2。
+// checkNames は GO_REQ16。
 func (e *emitter) checkNames() {
 	s := e.shape
 	// 定義のパッケージの公開の名前どうし（一覧は、相乗りと共有する golang.PublicNames）

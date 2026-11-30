@@ -38,7 +38,7 @@ func RowDisplay(e *ir.Effect) string              // コメントの中の行の
 func NarrowedParamsDisplay(e *ir.Effect) string   // コメントの中の、絞り込んだ引数（同「コメント」の「絞り込んだ引数の表示」）。なければ ""
 
 // 置き場（同「配置」）
-func ModuleOf(cfg ir.NamespaceConfig) (string, error) // 出力の設定の、Go のモジュールの名前（基底へのオプション module。同「マニフェスト」）。なければ ErrNoModule（GO-8）
+func ModuleOf(cfg ir.NamespaceConfig) (string, error) // 出力の設定の、Go のモジュールの名前（基底へのオプション module。同「マニフェスト」）。なければ ErrNoModule（GO_REQ22）
 func ImportPath(module, dir string) string        // module に、dir（プロジェクトのルートからの相対パス）を `/` でつないだもの。ファイルは、読まない
 var ErrNoModule error
 type Layout struct {                              // 一つの出力 (U, N) の置き場
@@ -118,7 +118,7 @@ func CheckedParams(p *ir.Program, e *ir.Effect) []CheckedParam        // 効果 
 func PredicateNarrowing(p *ir.Program, t ir.Type) (classify string, cases []string, ok bool)   // t が、そのまま、述語で決まる値の分類か op の分類で絞り込んだ型なら、その分類と、ケース
 func CheckedUnitName(stateOrClassify string) string                   // 入口の確かめを持つ単位を包む、非公開の型: checked<状態>State
 
-// 定義のパッケージの公開の名前（同「名前」の「名前が当たれば GO-2」）
+// 定義のパッケージの公開の名前（同「名前」の「名前が当たれば GO_REQ16」）
 type PublicName struct {
     Name   string                                 // Go の名前
     Kind   PublicKind                             // PublicType / PublicArm / PublicEffect / PublicClassify / PublicCase / PublicClassifyFunc / PublicCases /
@@ -189,9 +189,9 @@ func (p *CoverProfile) Lines(name string) (lines [][2]int, measured bool)   // <
 - op の置き場（`OpShape.Place`）は三つだけで、状態の単位に op のメソッドはない: `Shape.Leaves` は、置き場が `Leaf` の op のすべて。これまでの、状態の単位の `Queries` / `Commands`、`Shape.Shared`（`SharedState`）、`OpShape.Unit`、置き場 `StateCommand` / `SharedCommand` / `StateQuery` / `SharedQuery`、`PublicShared` は、なくした（決定 GO_ADR21）。
 - 例外の値を作るか読む相乗り（`go-http`、`go-cli`、サンプルの `go-ratelimit`）は、例外の構造体のフィールドを、`Exception.params` の順に、`FieldName(<引数名>)` で求める（型は `GoType(<引数の型>)`、タグは `json:"<引数名>"`、省略可能なら `,omitempty`）。引数のない例外は `struct{}`。値を一つに包むフィールド `Value` は、もうない。
 - これまでの `Resolver`（複製した型をローカルにする判断）はなくした。別の名前空間の型は、いつも置き場の入口のパッケージ。
-- 当たる名前（GO-2）と import の循環（GO-3）を見つけるのは基底のプラグイン（`plugins/go/internal/gobase`）で、このパッケージは、当たらない前提で名前を返す。
-- `PublicNames` は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3`（名前）の「名前が当たれば GO-2」が並べる、定義のパッケージの公開の名前の、ただ一つの写し。並びは、N の宣言順（宣言ごとに、型、アームを包む型。分類は、列挙の型、ケースの定数、判定関数、述語のインターフェース）、状態の単位（宣言順）、`Ops`、`New`、`Leaves`、`Seams`、別の名前空間の口（FQN の辞書順）。基底は、この一覧の中で名前が当たれば GO-2 を返す。入口か定義のパッケージに公開の名前を足す相乗り（`go-sqlite` の GOSQL-4、`go-http` の GOHTTP-10、サンプルの `go-ratelimit` の GORATE-2）は、自分の名前がこの一覧の名前と当たるかを確かめる（入口のパッケージは、定義のすべての名前を再公開するので、どちらに足す名前も、当たる相手はこの一覧）。一覧を自分で書き写さない。
-- `PublicTestNames` は、テストのパッケージの、基底の公開の名前（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`（単体テストの口）: `LeafCases`、`RunLeaves`、葉ごとの `<Op>Cases` と `<Op>Case`、分類ごとの `<C>Examples` と `Run<C>`。同「テストのにせもの」: にせものの型、`Fakes`、`NewOps`）の、ただ一つの写し。基底は、この一覧の中で名前が当たれば GO-2 を返す。テストのパッケージにファイルを足す相乗り（`go-http` の GOHTTP-20）は、自分の名前が、この一覧の名前と当たるかを確かめる。空かどうかは、基底が、テストのパッケージを作るかどうか。
+- 当たる名前（GO_REQ16）と import の循環（GO_REQ17）を見つけるのは基底のプラグイン（`plugins/go/internal/gobase`）で、このパッケージは、当たらない前提で名前を返す。
+- `PublicNames` は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3`（名前）の「名前が当たれば GO_REQ16」が並べる、定義のパッケージの公開の名前の、ただ一つの写し。並びは、N の宣言順（宣言ごとに、型、アームを包む型。分類は、列挙の型、ケースの定数、判定関数、述語のインターフェース）、状態の単位（宣言順）、`Ops`、`New`、`Leaves`、`Seams`、別の名前空間の口（FQN の辞書順）。基底は、この一覧の中で名前が当たれば GO_REQ16 を返す。入口か定義のパッケージに公開の名前を足す相乗り（`go-sqlite` の GOSQL-4、`go-http` の GOHTTP-10、サンプルの `go-ratelimit` の GORATE-2）は、自分の名前がこの一覧の名前と当たるかを確かめる（入口のパッケージは、定義のすべての名前を再公開するので、どちらに足す名前も、当たる相手はこの一覧）。一覧を自分で書き写さない。
+- `PublicTestNames` は、テストのパッケージの、基底の公開の名前（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`（単体テストの口）: `LeafCases`、`RunLeaves`、葉ごとの `<Op>Cases` と `<Op>Case`、分類ごとの `<C>Examples` と `Run<C>`。同「テストのにせもの」: にせものの型、`Fakes`、`NewOps`）の、ただ一つの写し。基底は、この一覧の中で名前が当たれば GO_REQ16 を返す。テストのパッケージにファイルを足す相乗り（`go-http` の GOHTTP-20）は、自分の名前が、この一覧の名前と当たるかを確かめる。空かどうかは、基底が、テストのパッケージを作るかどうか。
 - `TestKitOf` は、テストのにせものと、テストの中の組み立て（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`（テストのにせもの））の、ただ一つの写し。基底は、ここから `fakes.go` を作り、組み立てを使う相乗り（`go-http` の `RunHTTP`）は、同じ値から、`Fakes` のフィールドの名前と、`NewOps` の引数を求める。別の単位の出力の形は、`HomeOf` と同じに、その単位の `in` を省いたものとして求める。
 
 ## `plugins/go/runtime`（外へ出す）

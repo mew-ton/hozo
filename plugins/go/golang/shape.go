@@ -292,7 +292,7 @@ func shapeOf(p *ir.Program, viewer string, inUnit func(*ir.Op) bool, seams map[s
 		if target {
 			for _, app := range o.Decorators {
 				// 本体のあるデコレータは、基底が、本体から外側を作る。継ぎ目には、しない（単位のトランスパイラが、
-				// 継ぎ目を宣言していても。基底が GO-7 で報告する）
+				// 継ぎ目を宣言していても。基底が GO_REQ21 で報告する）
 				if dec, ok := ir.As[ir.Decorator](p.Lookup(app.Decorator)); ok && dec.Body != nil {
 					if !hasLayer(os.Layers, app.Decorator) {
 						os.Layers = append(os.Layers, Layer{Decorator: app.Decorator, Bodied: true, Method: WrapMethod(o.Name, app.Decorator), Args: app.Args})

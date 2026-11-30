@@ -285,7 +285,7 @@ func (e *emitter) genTestClassify() *fileGen {
 	return f
 }
 
-// checkTestNames は GO-2 のうち、テストのパッケージの分: 公開の名前どうしと、<Op>Case のフィールドどうし。公開の名前の一覧は、
+// checkTestNames は GO_REQ16 のうち、テストのパッケージの分: 公開の名前どうしと、<Op>Case のフィールドどうし。公開の名前の一覧は、
 // このパッケージにファイルを足す相乗りと共有する golang.PublicTestNames。
 func (e *emitter) checkTestNames() {
 	if !e.hasTests() {
@@ -304,7 +304,7 @@ func (e *emitter) checkTestNames() {
 	}
 }
 
-// checkTestDir は GO-4 のうち、テストのパッケージの分: テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間
+// checkTestDir は GO_REQ18 のうち、テストのパッケージの分: テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間
 // N.<テストのパッケージの名前> の出力先と重なる。位置は、口を持つ最初の宣言。
 func (e *emitter) checkTestDir() {
 	if !e.hasTests() {

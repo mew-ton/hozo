@@ -3,7 +3,7 @@
 // （plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
 // 規則の持ち主は plugins/go/spec/go.hozo で、API の形は plugins/go/docs/packages.md「`plugins/go/golang`（外へ出す）」。それぞれの関数のコメントに、
-// 写した見出しを書く。当たる名前（GO-2）と import の循環（GO-3）を見つけるのは基底のプラグインで、このパッケージは、
+// 写した見出しを書く。当たる名前（GO_REQ16）と import の循環（GO_REQ17）を見つけるのは基底のプラグインで、このパッケージは、
 // 当たらない前提で名前を返す。
 package golang
 
@@ -111,7 +111,7 @@ func TypeName(fqn, namespace string) string {
 // FieldName はフィールド名を Go の公開フィールドの名前にする（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「フィールド名」「例外の引数名」）。
 // 先頭だけを大文字にする（`id` → `Id`、`userId` → `UserId`）。JSON のタグは元の名前のまま呼ぶ側が付ける。
 // 例外の構造体のフィールド（引数ごとに一つ。同「exception」）も、引数名から、これで作る（`retryAfter` → `RetryAfter`）。
-// 大文字化で当たる二つの名前（`id` と `Id`）を見つける（GO-2）のは、基底のプラグイン。
+// 大文字化で当たる二つの名前（`id` と `Id`）を見つける（GO_REQ16）のは、基底のプラグイン。
 func FieldName(name string) string { return escapeKeyword(Capitalize(name)) }
 
 // MethodName は op、read、効果の名前を Go のメソッド名にする（plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「op 名」「read 名」「effect 名」）:

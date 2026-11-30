@@ -2,7 +2,7 @@
 //
 // Handler が sdk.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、View.config.dir の下の
 // ファイルを作る。形（置き場、名前、型、op の置き場と形、継ぎ目）は公開の SDK plugins/go/golang で求め、ここでは、
-// ファイルのテキストを作り、当たる名前（GO-2）や import の循環（GO-3）などの診断（GO-*）を返す。
+// ファイルのテキストを作り、当たる名前（GO_REQ16）や import の循環（GO_REQ17）などの診断（GO-*）を返す。
 package gobase
 
 import (

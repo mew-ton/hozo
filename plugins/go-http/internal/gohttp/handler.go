@@ -28,7 +28,7 @@ type Handler struct {
 
 var _ sdk.Handler = Handler{}
 
-// Emit は View.viewer の名前空間の http.go を作る（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））。診断（GOHTTP-*）があれば Files は空で、
+// Emit は View.viewer の名前空間の http.go を作る（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力））。診断（断る要求のエラーコード）があれば Files は空で、
 // Errors にそれを入れる。経路の op が一つもなければ、ファイルを出さず warning を一つ返す。
 // 要求の transpiler が [TranspilerName] でなければ sdk.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {

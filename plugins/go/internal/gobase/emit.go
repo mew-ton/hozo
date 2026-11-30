@@ -15,16 +15,17 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// 診断のコード（plugins/go/docs/plugin-go.md「診断」）。
+// 仕様を断るエラーコード: plugins/go/spec/go.hozo の、断る要求のケースの名前（例外が、デコレータ error で指す。TestErrorCodes が、
+// 仕様と突き合わせる）。codeInternal だけは、要求ではない: 生成器の不具合（plugins/go/docs/plugin-go.md「診断」）。
 const (
-	codeNoModule    = "GO-8"        // オプション module が、書かれていない、文字列でない、空（GO-1 は欠番）
-	codeLiteralType = "GO-9"        // 宣言が、リテラルの型を、Go の形のない位置に使う（基底は、まだ、その Go の形を持たない）
-	codeCollision   = "GO-2"        // 生成する名前が当たる
-	codeImportCycle = "GO-3"        // 出力どうしの import が循環する
-	codeInnerDir    = "GO-4"        // 内側のフォルダが、子の名前空間 N.inner の出力先と重なる
-	codeOption      = "GO-5"        // トランスパイラ go へのオプションに、知らないキーがある
-	codeVariant     = "GO-6"        // variant の絞り込みの as の型と等しい型のアームが、union に二つ以上ある
-	codeSeamOnBody  = "GO-7"        // 単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している
+	codeCollision   = "GO_REQ16"    // 生成する名前が当たる
+	codeImportCycle = "GO_REQ17"    // 型のパッケージどうしの import が循環する
+	codeInnerDir    = "GO_REQ18"    // 基底が作るディレクトリ（inner、types、テストのパッケージ）が、子の名前空間の出力先と重なる
+	codeOption      = "GO_REQ19"    // トランスパイラ go へのオプションに、知らないキーがある
+	codeVariant     = "GO_REQ20"    // variant の絞り込みの as の型と等しい型のアームが、union に二つ以上ある
+	codeSeamOnBody  = "GO_REQ21"    // 単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している
+	codeNoModule    = "GO_REQ22"    // オプション module が、書かれていない、文字列でない、空
+	codeLiteralType = "GO_REQ23"    // 宣言が、リテラルの型を、Go の形のない位置に使う（基底は、まだ、その Go の形を持たない）
 	codeInternal    = "GO-INTERNAL" // 生成器の不具合
 )
 
@@ -50,7 +51,7 @@ func Emit(req *sdk.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.
 		e.errorf(codeInternal, "", "View に、名前空間 %s の Program がない", view.Viewer)
 		return nil, e.errs
 	}
-	// GO-5: オプションは module だけ。module の値（型と、空でないこと）は、ModuleOf が確かめる（GO-8）
+	// GO_REQ19: オプションは module だけ。module の値（型と、空でないこと）は、ModuleOf が確かめる（GO_REQ22）
 	var known struct {
 		Module any `json:"module"`
 	}
@@ -61,7 +62,7 @@ func Emit(req *sdk.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.
 	for _, key := range unknown {
 		e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ go へのオプションに、知らないキー %s がある（あるのは module）", int(view.Config.Index), key)
 	}
-	// GO-8
+	// GO_REQ22
 	layout, err := golang.LayoutOf(view)
 	if err != nil {
 		if errors.Is(err, golang.ErrNoModule) {
@@ -204,7 +205,7 @@ func (e *emitter) prepare() {
 	}
 	e.reserved = baseReserved()
 	e.imports = map[string]*golang.Imports{}
-	// GO-7: 単位の継ぎ目にあるデコレータが、本体を持つ（plugins/go/spec/go.hozo の Requirement.GO_REQ11）。デコレータの FQN の辞書順
+	// GO_REQ21: 単位の継ぎ目にあるデコレータが、本体を持つ（plugins/go/spec/go.hozo の Requirement.GO_REQ11）。デコレータの FQN の辞書順
 	var seamed []string
 	for fqn := range e.view.Config.Seams {
 		seamed = append(seamed, fqn)
@@ -264,7 +265,7 @@ func short(fqn string) string {
 // typeName は宣言 fqn の Go の型の名前（修飾なし）。
 func (e *emitter) typeName(fqn string) string { return golang.TypeName(fqn, e.declNS[fqn]) }
 
-// checkInnerDir は GO-4: 内側のフォルダ inner が、同じ単位が出力する子の名前空間 N.inner の出力先と重なる。
+// checkInnerDir は GO_REQ18: 内側のフォルダ inner が、同じ単位が出力する子の名前空間 N.inner の出力先と重なる。
 // 位置は、名前空間の最初の内部の op。
 func (e *emitter) checkInnerDir() {
 	if e.layout.HasTypes {
@@ -472,7 +473,7 @@ func (f *fileGen) ptr(expr string) string {
 // 整形に失敗したら GO-INTERNAL で、整形前の内容を標準エラーに出す。
 func (f *fileGen) render() (string, bool) {
 	if len(f.e.errs) > 0 {
-		// 診断が出ている（GO-6 など）: ファイルは返さないので、整形もしない（途中で止めた本体を、整形の失敗として重ねて報告しない）
+		// 診断が出ている（GO_REQ20 など）: ファイルは返さないので、整形もしない（途中で止めた本体を、整形の失敗として重ねて報告しない）
 		return "", false
 	}
 	if err := f.im.Err(); err != nil {

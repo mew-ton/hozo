@@ -21,7 +21,7 @@ const RuntimePath = "github.com/mew-ton/hozo/plugins/go/runtime"
 //	array(T)                         → []T
 //	ref                              → 型の名前（model は構造体、インデックスの model は名前付きのマップ、scalar は名前付きの型、union はインターフェース）
 //	case(C, cases, of)               → of の型（絞り込みは Go の型にしない）
-//	literal                          → 対応する核の型の Go の型（配線の本体の中の値）。model のフィールドの型と、union のアームの型は、基底が、別の形にする（同「model」「union」）。ほかの位置は、基底が GO-9 で断る（同「診断」）。
+//	literal                          → 対応する核の型の Go の型（配線の本体の中の値）。model のフィールドの型と、union のアームの型は、基底が、別の形にする（同「model」「union」）。ほかの位置は、基底が GO_REQ23 で断る（同「診断」）。
 //	                                   断られる位置の型にも、形を返すのは、相乗りのプラグインが、同じ View で、止まらないため
 //
 // ref の修飾は imports が決める: 見る側の名前空間 N の型は修飾なし（定義のパッケージでも、入口のパッケージでも。入口は別名を持つ）、

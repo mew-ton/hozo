@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkLiteralTypes は GO-9（plugins/go/docs/plugin-go.md「診断」）: 名前空間 N の宣言が、基底が、まだ Go の形を持たない、リテラルの型の
+// checkLiteralTypes は GO_REQ23（plugins/go/docs/plugin-go.md「診断」）: 名前空間 N の宣言が、基底が、まだ Go の形を持たない、リテラルの型の
 // 使い方をしていれば、その宣言を断る。形を当て推量して、コードを出さない。断るのは、次の二つ。
 //
 //   - リテラルの型（ir.LiteralType）を、Go の形のない位置に使う: op・read・効果・デコレータの引数と戻り値、例外の引数、状態の型、

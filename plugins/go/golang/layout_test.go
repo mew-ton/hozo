@@ -21,7 +21,7 @@ func TestImportPath(t *testing.T) {
 }
 
 // plugins/go/hozo-plugin.tomlのオプション module: 出力の設定の、基底へのオプションから取る。書かれていない、文字列でない、
-// 空なら ErrNoModule（GO-8）。
+// 空なら ErrNoModule（GO_REQ22）。
 func TestModuleOf(t *testing.T) {
 	c := conf(1, "gen/a")
 	if got, err := ModuleOf(c); err != nil || got != "example.com/app" {

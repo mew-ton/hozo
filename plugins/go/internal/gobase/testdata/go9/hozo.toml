@@ -1,7 +1,7 @@
 [options.go]
 module = "example.com/app"
 
-# plugins/go の単体テストの入力（docs/testing.md「単体テスト」）: GO-9（宣言が、リテラルの型か、literal の絞り込みを使う）。
+# plugins/go の単体テストの入力（docs/testing.md「単体テスト」）: GO_REQ23（宣言が、リテラルの型か、literal の絞り込みを使う）。
 [[emit]]
 namespace   = "a"
 transpilers = ["go"]

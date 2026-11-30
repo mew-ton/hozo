@@ -46,7 +46,7 @@ type Layout struct {
 }
 
 // LayoutOf は、この View の出力 (U, N) の置き場（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」、Requirement.GO_REQ2 の「内側のフォルダと入口」）。
-// import パスは、設定のオプション module から作る（ModuleOf）。module がなければ ErrNoModule を包んだ誤り（GO-8）。
+// import パスは、設定のオプション module から作る（ModuleOf）。module がなければ ErrNoModule を包んだ誤り（GO_REQ22）。
 func LayoutOf(view *ir.View) (*Layout, error) {
 	hasInner := false
 	for _, o := range ShapeOf(view).Ops {

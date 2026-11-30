@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「名前が当たれば GO-2」が並べる、定義のパッケージの公開の名前を、種類ごとに一つずつ。
+// plugins/go/spec/go.hozo の Requirement.GO_REQ3 の「名前が当たれば GO_REQ16」が並べる、定義のパッケージの公開の名前を、種類ごとに一つずつ。
 // 並びは、宣言順（宣言ごとの名前）、状態の単位、Ops、New、Leaves、Seams、別の名前空間の口。
 func TestPublicNames(t *testing.T) {
 	// model から出す名前は、構造体の型だけ（値を作る関数 New<Model> は出さない。plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「model」）

@@ -33,9 +33,9 @@ func TestFieldName(t *testing.T) {
 			t.Errorf("FieldName(%q) = %q, want %q", tt.in, got, tt.want)
 		}
 	}
-	// 大文字化だけでは、当たる名前を見つけない（GO-2 は基底のプラグイン）。
+	// 大文字化だけでは、当たる名前を見つけない（GO_REQ16 は基底のプラグイン）。
 	if FieldName("id") != FieldName("Id") {
-		t.Error("id and Id must map to the same name so the base can detect GO-2")
+		t.Error("id and Id must map to the same name so the base can detect GO_REQ16")
 	}
 }
 
@@ -163,7 +163,7 @@ func TestSeamNames(t *testing.T) {
 		{"login", "rate.limited", "LoginRateLimited"},
 		{"server.login", "rate.limited", "LoginRateLimited"},
 		{"foo", "trace.span", "FooTraceSpan"},
-		{"loginRate", "limited", "LoginRateLimited"}, // op login の @rate.limited と当たる（GO-2 は基底のプラグイン）
+		{"loginRate", "limited", "LoginRateLimited"}, // op login の @rate.limited と当たる（GO_REQ16 は基底のプラグイン）
 	} {
 		if got := SeamMethod(tt.op, tt.decorator); got != tt.want {
 			t.Errorf("SeamMethod(%q, %q) = %q, want %q", tt.op, tt.decorator, got, tt.want)

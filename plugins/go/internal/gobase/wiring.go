@@ -1824,7 +1824,7 @@ func (b *bodyGen) plan(m *ir.Match) *matchPlan {
 				if len(cs.As) > 0 && cs.As[0].By == ir.NarrowLiteral {
 					p.form = "bool" // 対象が boolean の値
 					if _, optional := strip(c.SubjectType()).(ir.OptionalType); optional {
-						p.form = "optbool" // 対象が boolean?（状態の分類は、GO-9 が断っている）
+						p.form = "optbool" // 対象が boolean?（状態の分類は、GO_REQ23 が断っている）
 					}
 				}
 			}
