@@ -29,7 +29,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 - 理由: 語彙に宣言を足しても、仕様が、重複（RES_REQ6）で壊れない（足すのは、小さい版: `plugins/language/docs/ir.md`「版」）。
 - 語彙が宣言したのが、下の名前空間だけなら、上は、閉じない（プラグインの語彙が `namespace acme.auth` を宣言しても、仕様は `namespace acme` を書ける）。
-- 語彙のファイルどうしが、同じ名前空間を宣言したときは、今は、併合する（決めていない点: `docs/open.md`「語彙とプラグイン」）。
+- 語彙のファイルどうしが、同じ名前空間を宣言したときは、今は、併合する。二つのプラグインが同じ名前空間を持てば、読み込むときに error にすると決めた（決定 MAIN_ADR174）。実装は、まだ（#134）。
 
 語彙の名前空間も、単位の `namespace` に書ける（`main/docs/config.md`「単位の対象」）。語彙の型（`http` の例外、`browser.page.Route` など）を使う出力は、その語彙の名前空間に、同じ基底の単位を要る（`main/docs/config.md`「型の置き場」）。語彙のファイルの宣言は、単位の `in` によらず、いつも単位の対象の宣言（`main/docs/config.md`「in」）。デコレータだけの語彙（`valid`、`db`、`cli` など）は、型を持たないので、単位は要らない。
 
@@ -54,6 +54,8 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 - **ファイルは、いちばん外側の名前空間ごとに、一つ**（`browser.hozo` が `browser` と `browser.page`、`prd.hozo` が `prd` と、その下の三つ）。下の名前空間は、入れ子の `namespace` で書く。大きい語彙は、下の名前空間ごとに、ファイルを分けてよい（`language` は、`language.hozo`、`ir.hozo`、`plugin.hozo` の三つ。`error.hozo` は、別: 名前空間のないデコレータ `error` と、名前空間 `error`。前の三つは、どれも、いちばん外側は `language`）。
 - 出典（設計書 §4.2 と `examples/hozoc.hozo`。`docs/README.md`「設計書という呼び名」）にある語彙は、ファイルの中身に、出典の宣言を、そのまま写す。ドキュメンテーションコメントも写す（ホバーに出るため）。ただし、出典の書き方のうち、言語からなくしたものは直す: 省略可能な引数の `x?: T` は `x: T?` に（`length(min: int?, max: int?)`、`route(path: string, from: any state?, onInvalid: any effect?)`）、節に並べるものの区切りの `|` は `,` に（`decorator fn get(path: string): throws ServerError, NetworkError;`。決定 MAIN_ADR318）。どちらも `main/docs/grammar.md`「決めたこと」。
 - **約束は、語彙の名前空間の下の `<語彙>.contracts` に置く**: 語彙のプラグインが配るものは、自分の名前空間の下にある。例外は、デコレータ `error` だけ: 名前空間の下に置かず、`@error` と書く（重さの値は、名前空間 `error` の下。決定 LANG_ADR109）。語彙を使うだけの仕様は、`<語彙>.contracts` を使わない。
+- どの語彙を、標準のプラグインとして配るか（基準と、配り方）は、決めていない。今の並びは、出発点の例から来たもの（未決: #324）。
+- やり取りの運び方（標準入出力の JSON、JSON-RPC など）を言う語彙と、ファイルの形（TOML）と鍵を省いたときの値を言う語彙は、ない（未決: #337、#340）。
 - **約束の名前空間は、どの単位の対象にもならない**: 語彙のプラグインが、マニフェストの `contracts` に書く（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。単位の `namespace = "http"` は、下の名前空間も対象にするが（`main/docs/config.md`「単位の対象」）、`http.contracts` は、出力されない: `http` の型の置き場の単位を持つプロジェクトに、約束の出力が出ない。名前で指すこと（実装するプラグインのプロジェクトの、`go-design` のオプション `requirements`）は、できる。
 
 ### 解釈されなくてよいデコレータ

@@ -35,7 +35,8 @@
 | フィールドの型と、通信に出る型 | `Requirement.HTTP_REQ10`（ヘッダかクエリから読むフィールドの型は、文字列一つから読める型）、`Requirement.HTTP_REQ11`（通信に出る型の中の union は、通信に出せる union）、`Requirement.HTTP_REQ22`（本文の項目のフィールドの型は、リテラルの型そのものでない） |
 | 例外の、応答の形のデコレータ（`@http.status`、`@http.badRequest`。意味の持ち主は `plugins/http/spec/http.hozo` の `Wire.HTTP_REQ5`（失敗の応答）） | `Requirement.HTTP_REQ23`（一つの例外に、両方は、付けない）、`Requirement.HTTP_REQ24`（`@http.badRequest` のステータスは、400 から 499 まで）、`Requirement.HTTP_REQ25`（文言の中の `{<名前>}` は、その例外の、型が `string` の引数を指す） |
 
-- ヘッダとクエリのフィールドの型が、リテラルの型の仕様は、`Requirement.HTTP_REQ10` が断る（`Requirement.HTTP_REQ22` が見るのは、本文の項目だけ）。
+- ヘッダとクエリのフィールドの型が、リテラルの型の仕様は、`Requirement.HTTP_REQ10` が断る（`Requirement.HTTP_REQ22` が見るのは、本文の項目だけ。読む形: 未決: #129）。
+- パスの中の値（`/orders/{key}`）は、`Requirement.HTTP_REQ13` が断る（入力のフィールドに結ぶ語彙: 未決: #272）。
 - **入力の model の検査は、model ごとに一度。** 二つの経路の op が、同じ model を入力にしていても、その model の診断（HTTP_REQ9、HTTP_REQ10、HTTP_REQ15〜HTTP_REQ21）は、一度だけ返す。
 
 この節の細部は、決定 GOHTTP_ADR10、HTTP_ADR9 が決めた。

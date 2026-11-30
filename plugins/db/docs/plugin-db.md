@@ -28,7 +28,7 @@
 ## 表
 
 - 表の状態ごとに、表一つ。**表の model** M は、状態の要素の型（`State.element`。`@db.table state orders: list<type.Order>;` なら `type.Order`）で、列は、M のフィールド（フィールドごとに列一つ。名前は、フィールドの名前）。要素の型が、フィールドを持つ model でない仕様は、`Requirement.DB_REQ11`（`@db.table` の付いた状態の要素の型は、フィールドを持つ model）が断る。
-- 表の状態の形は `list` だけ: ほかの形の状態に `@db.table` を付けた仕様は、`Requirement.DB_REQ12`（`@db.table` の付いた状態の形は、`list`）が断る。
+- 表の状態の形は `list` だけ: ほかの形の状態に `@db.table` を付けた仕様は、`Requirement.DB_REQ12`（`@db.table` の付いた状態の形は、`list`）が断る。一行だけの表の形: 未決: #339
 - 列が、値を持たなくてよいかは、フィールドの型の `?`（`plugins/db/spec/db.hozo`「表と、しまい方」）。
 
 この節の細部は、決定 GOHTTP_ADR10 が決めた。
@@ -88,8 +88,8 @@
 | `@db.update` | `Requirement.DB_REQ20`（`@db.update` の表の model は、`@db.key` を一つ以上と、キーでない列を一つ以上持つ）、`Requirement.DB_REQ27`（`@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある） |
 | `@db.conflict(E)`（意味の持ち主は `plugins/db/spec/db.hozo`「read と効果」） | `Requirement.DB_REQ28`（`@db.conflict` は、`@db.insert` か `@db.update` を持つ効果にだけ付ける）、`Requirement.DB_REQ29`（`@db.conflict` の例外は、その効果の `throws` にあり、引数を持たない） |
 
-- **未決: 引数のない `@db.delete`**。「引数がなければ、すべての行」は、`@db.list` では決めたが、消す方では決めていない（書き忘れた引数が、表を空にする）。決まるまで、`Requirement.DB_REQ26` が断る。
-- **`@db.delete` は、行の遷移を持つ効果に、付けられない**: 行の遷移を持つ効果は、行を引数に取る（STATE_REQ7）。`@db.delete` の引数は、列の条件で、行の引数の名前の列は、ない（`Requirement.DB_REQ14` が断る）。**未決: 行を受け取る `@db.delete`**（キーが、引数の行と同じ行を消す）。決まるまで、今の規則のまま。
+- **引数のない `@db.delete`** は、`Requirement.DB_REQ26` が断る（未決: #333）。
+- **`@db.delete` は、行の遷移を持つ効果に、付けられない**: 行の遷移を持つ効果は、行を引数に取る（STATE_REQ7）。`@db.delete` の引数は、列の条件で、行の引数の名前の列は、ない（`Requirement.DB_REQ14` が断る）。行を受け取る `@db.delete`: 未決: #333
 
 この節の細部は、決定 GOSQL_ADR13 が決めた。
 

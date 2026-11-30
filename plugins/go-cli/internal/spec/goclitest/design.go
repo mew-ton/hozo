@@ -111,7 +111,8 @@ type Requirements interface {
 	//
 	// JSONPresenter:
 	//
-	//   - Present: result を json.MarshalIndent(result, "", "  ") で標準出力に。nil なら、何も出さない。
+	//   - Present: result を json.MarshalIndent(result, "", "  ") で標準出力に。nil なら、何も出さない。値の JSON の形は、Go の型から encoding/json が決める
+	//     （形の持ち主を語彙に置くか: 未決: #294）。
 	//   - PresentError: Name があれば {"error": "<Name>", "value": <Value>}（Value が nil なら value を省く）を、なければ
 	//     {"error": "<Err.Error()>"} を標準エラーに。value は、例外の形の JSON（引数だけの例外なら、引数の名前をキーにしたオブジェクト）で、形は go-http の失敗の応答と
 	//     同じ（plugins/http/spec/http.hozo の Wire.HTTP_REQ5（失敗の応答））。
@@ -154,7 +155,7 @@ type Requirements interface {
 	//   - `@cli.arg` の付いていない `array` と、要素が `string`（か `string` の scalar）でない `array`。
 	//   - `@cli.arg` の付いた `boolean`。
 	//   - リテラルの型（`main/docs/types.md`「リテラルの型」）と、リテラルの型のアームを持つ union。まだ、受け付けない: 値の集まりを、フラグや
-	//     引数の値として読む形（合わない値の扱いを含む）を、決めていない（`docs/open.md`「語彙とプラグイン」）。
+	//     引数の値として読む形（合わない値の扱いを含む）を、決めていない（未決: #129）。
 	//
 	// 書いたものの整合の検査で、出力を変えない（どの型でも、同じ補助の呼び出しになる。`Requirement.GOCLI_REQ3`（コマンドごとの関数））。
 	// 指している設計: hozo.gocli.UnreadableFieldType

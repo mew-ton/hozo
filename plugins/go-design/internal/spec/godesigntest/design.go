@@ -72,7 +72,7 @@ type Requirements interface {
 	//     正常に終わったと確かめた後に、呼ばれる。後の状態と、返り値が、要件どおりであることを、ここで確かめる。
 	//   - RunFlows の引数は、t、ops（N の入口の Ops。New の戻り値）、c（FlowCases）。ops を、すべてのフローで使う: フローの間で、状態は、
 	//     引き継がれる（前のフローの状態に依らないようにするのは、Given の役目）。ops を、どう組み立てるか（操作の op の名前空間と、機能入口の
-	//     名前空間を、どうつなぐか）は、人が書く。
+	//     名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #351）。
 	//   - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
 	//
 	// 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、IDE_ADR100、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8。
@@ -106,6 +106,7 @@ type Requirements interface {
 	//     付けて続ける）。説明がなければ、`// <メソッド名> は、要求 <要求の名前>。`。その後ろに、指している設計の一行（Requirement.GODESIGN_REQ5（指している設計））。
 	//   - RunRequirements の引数は、t と、c（Requirements）。どの設計（入口、フロー）を通して確かめるかは、書く人が、要求ごとに選ぶので、
 	//     走らせる側は、アプリの口を、受け取らない。
+	//   - 要求を、それを確かめる内部の op と、規則の例に結ぶ形: 未決: #176
 	//
 	// 決めた決定: DESIGN_ADR17、GODESIGN_ADR5、GODESIGN_ADR8、GODESIGN_ADR9。
 	// 指している設計: なし

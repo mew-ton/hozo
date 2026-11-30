@@ -130,6 +130,7 @@ func (a *App) PlannedChanges(ctx context.Context, plan compiler.EmitPlan) (compi
 }
 
 // noConfig は、設定なしで emit しようとしたときの ConfigInvalid（CFG_REQ3。main/docs/config.md「置き場と探し方」）。
+// 葉の op collectOutputs の宣言と、ConfigInvalid を返すことの食い違いは、未決: #328。
 func noConfig(p *project.Project) error {
 	missing := diag.Diagnostic{Severity: diag.Error, Code: "CFG_REQ3", File: config.FileName,
 		Message: "hozo.toml が見つからないので、書き出す単位がない（作業ディレクトリから親へ向かって探した。--config か HOZO_CONFIG で指定できる）"}

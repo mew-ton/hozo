@@ -201,7 +201,7 @@ R6 の、プラグインの部分の、段 3（`docs/requirements.md`「R6 の�
 | `placeOrder` | `OK`、`BadRequest`（`@http.required` の、本文の項目 `lines`）、`Unauthorized`（401）、`NotificationFailed`（`@http.status` を持たないので、500 と `internal`） |
 | `resendNotices` | `OK`、`Unauthorized`（401）、`NotificationFailed`（500 と `internal`） |
 
-- `store` の `export` の op（`addUser` など）は、`@http.*` を持たないので、この口を持たない（`docs/open.md`「語彙とプラグイン」）。
+- `store` の `export` の op（`addUser` など）は、`@http.*` を持たないので、この口を持たない（未決: #345）。
 - テストのパッケージ `servertest` を import するのは、テストのファイルと、テストを支えるパッケージ `app/handlertest`（`testing` を import する）だけ。
 
 ### R6 のプラグインの部分で足したこと
@@ -228,7 +228,7 @@ R6 の、プラグインの部分の、段 4（`docs/requirements.md`「R6 の�
 - **単位 6（`http`）が要るのは、型の置き場のため**（`main/docs/config.md`「型の置き場」）: 機能入口は `@http.post` / `@http.get` の op で、別の名前空間から呼ぶと、通信の失敗（`http.ServerError`、`http.NetworkError`）が、起こりうる例外に加わる（`main/docs/check.md`「計算」の、`external` なデコレータの `throws`）。操作の op と、フローは、それを `throws` に書くので、その例外の型の置き場が要る。単位がなければ CFG_REQ15。
 - **四つの口**（`docs/requirements.md`「R6 の、プラグインの部分」の条件）: 単体テスト（`gen/server/servertest/leaves.go`。基底）、インテグレーションテスト（`gen/server/servertest/http.go`。`go-http`）、E2E テストと、要求のテスト（`gen/flows/flowstest/design.go`。`go-design`）。`client` は、葉も、入口のデコレータも、フローも持たないので、口を持たない: 操作の op の中身は、基底が作る配線で、つながっていることは、フローの E2E テストが、通して確かめる。
 - **フローは、`flows` の単位だけの対象**（テスト用の単位。`ide/docs/ide-chain.md`「業務フロー図」）。サーバーの main（`app/cmd/`）は、`gen/client` も `gen/flows` も import しない。
-- **人のテストは、操作の op と、機能入口を、Go の上で、直につなぐ**（`client.New(server.New(…))`）: `server.Ops` は、`client.ServerOps` を、そのまま満たす。HTTP の層は、通らないので、二つの通信の例外は、`throws` に出るが、起きない。HTTP の層は、インテグレーションテストが通す（`docs/open.md`「語彙とプラグイン」に、通信の層を通す E2E の点を置いた）。
+- **人のテストは、操作の op と、機能入口を、Go の上で、直につなぐ**（`client.New(server.New(…))`）: `server.Ops` は、`client.ServerOps` を、そのまま満たす。HTTP の層は、通らないので、二つの通信の例外は、`throws` に出るが、起きない。HTTP の層は、インテグレーションテストが通す（通信の層を通す E2E: 未決: #351）。
 - 操作の op は、状態を持たない: ログインのトークンは、`signIn` の戻り値で受け取り、`order` と `viewOrders` の引数で渡す。
 - テストのパッケージ `flowstest` を import するのは、テストを支えるパッケージ `app/flowtest`（`testing` を import する）だけ。
 
@@ -279,13 +279,13 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 - **`throws` を書いているのは、定義する所だけ**: 葉の op 三つ（`server.checkPassword`、`server.requireFresh`、`mailer.send`）と、効果 `store.createUser`。語彙 `rate` のデコレータ `limited` の `throws` は、サンプルの中のプラグインの語彙が持つ（「サンプルの中のプラグイン `go-ratelimit`」）。
 - **この README の、消す前の記録は、書き直していない。** 配線の op の `throws` を言う所（「R4 で、まだないもの」の表の `server.placeOrder`、「例外を投げる効果で変えたこと」の表の `addUser`、「下書きから変えたこと」の 18）は、書いたときの仕様の記録。
 - **単位 6（`http`）は、今も要る。** 「R6 のプラグインの部分で足したこと」は、理由を「操作の op と、フローは、それを `throws` に書くので」と言うが、型の置き場が要るのは、op の例外（`Op.signature.exceptions`）が使う型（`main/docs/config.md`「型の置き場」の表の 3）で、節を書くかどうかには、よらない。
-- 消した行の分、`server.hozo` の 60 行目から後ろの行番号は、前に詰まった。この README が引く `server.hozo:<行>` は、前から、ずれていて、直していない（`docs/open.md`「サンプルと、hozoc 自身の仕様」の、行番号の点）。
+- 消した行の分、`server.hozo` の 60 行目から後ろの行番号は、前に詰まった。この README が引く `server.hozo:<行>` は、前から、ずれていて、直していない（未決: #381）。
 
 この節の細部は、決定 REPO_ADR89 が決めた。
 
 ### メモリ版の `store` をなくしたこと
 
-決定 REPO_ADR47。`store` を、DB なしで出す単位（`gen/storemem`。トランスパイラは `go` だけ）と、その上に人が書いたものを、なくした。`store` の単位は、`gen/store`（`go`、`go-sqlite`）の一つ。
+決定 REPO_ADR47。同じ名前空間を二つの単位に出した出力が、一つの `server` の下で動くことを確かめるサンプルは、そのため、ない（未決: #379）。`store` を、DB なしで出す単位（`gen/storemem`。トランスパイラは `go` だけ）と、その上に人が書いたものを、なくした。`store` の単位は、`gen/store`（`go`、`go-sqlite`）の一つ。
 
 | なくしたもの | 中身だったもの |
 |---|---|

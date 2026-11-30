@@ -275,7 +275,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `docs/open.md`「この文書が決めること」「一覧の直し方」、`CLAUDE.md`「進め方の決まり」
      */
-    @adr.accepted
+    @adr.superseded(Decision100.REPO_ADR131)
     REPO_ADR33;
 
     /**

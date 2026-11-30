@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR130）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR131）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR130 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR131 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -531,5 +531,23 @@ namespace hozo.decisions {
      */
     @adr.proposed
     REPO_ADR130;
+
+    /**
+     * 未決の点は、GitHub の issue（リポジトリ mew-ton/hozo）に置く。一つの点を、一つの issue が持つ。問いの中身（何が決まっていないか、選択肢、勧め）は、
+     * issue の本文が持つ。持ち主の文書（`.md` と、`.hozo` のコメント）は、決めたことだけを持ち、未決の点がある所には、`未決: #N` を置いて、issue を指す。
+     * issue には、その点を閉じるのに要るものを、ラベル「要るもの: 判断」「要るもの: 設計」「要るもの: 確かめ」「要るもの: 作業」のうち、ちょうど一つで付ける。
+     * 点が決まったら、決定を持ち主の `spec/decisions/` に足し、文書の `未決: #N` を消して文書を直し、issue を閉じる。
+     *
+     * @adr.context 未決の点は、文書 `docs/open.md` の表に、一行ずつ並べていた（決定 REPO_ADR33）。問いの中身は、行が名指しする持ち主の文書の見出し
+     *   （「決めていないこと」「残る問い」）が持ち、持ち主のない点だけは、`docs/open.md` の見出しが持った。表は 240 行ほどになり、優先度と進み具合は、
+     *   別に GitHub の issue が持っていたので、同じ点が、表の行と issue の二か所に書かれていた。
+     * @adr.consequence 文書 `docs/open.md` は、ない。決定と文書の本文にある「`docs/open.md`「…」」は、書いた当時の置き場を指す。未決の点は、issue を
+     *   ラベル「要るもの: …」で絞って探す。表の行数に上限を置き、超えたら CI で落とす案（issue #170）は、表がなくなるので、要らない。
+     * @adr.alternative 表を残し、見出しごとに行数の上限を置いて、超えたら CI で落とす: 増え方は止まるが、同じ点を表と issue の二か所に書くことは、なくならない。
+     * @adr.alternative 問いの中身は、持ち主の文書に残し、issue は、優先度と進み具合だけを持って、文書の見出しを指す: 文書と issue の二か所を、合わせ続けることになる。
+     *   未決の点は、決めたことではないので、契約である文書が持たなくてよい。
+     */
+    @adr.proposed
+    REPO_ADR131;
   }
 }
