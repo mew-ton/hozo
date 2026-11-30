@@ -581,9 +581,9 @@ namespace hozo.decisions {
      * export fn suspend(code: CarrierCode): Carrier { … markSuspended(found); … }
      * ```
      *
-     * `match` で決めるときの分類は、書き方の指針（決定 MAIN_ADR338）のとおり、結果の分類にする: 引数の真偽値をそのまま分ける分類
-     * （`classify Switch of boolean { On; Off; }`）ではなく、切り替えなら、「使うようにしなければならない」「止めなければならない」の
-     * 分類（`classify Toggle of Carrier { MustTurnOn; MustTurnOff; }`）。
+     * `match` で決めるときの分類は、書き方の指針（決定 MAIN_ADR338）のとおり、結果の分類にする: 値の有無や、引数の真偽値を、そのまま
+     * 分ける分類（`classify Switch of boolean { On; Off; }`）にはしない。ケースは、その場合に、なすべき結果で分け、名前は、その領域の
+     * 言葉で付ける（たとえば、今の状態を反転する操作なら、ケースは「入れなければならない」と「切らなければならない」に当たる）。
      *
      * 何も約束しない `as else` は、後のケースが、宣言から決まらない遷移（残りの品目の数で決まる、など）のために使う。
      *
