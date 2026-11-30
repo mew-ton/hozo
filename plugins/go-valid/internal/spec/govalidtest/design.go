@@ -21,11 +21,11 @@ type Requirements interface {
 	//
 	// - 継承した model は、展開済みのフィールド（受け継いだデコレータを含む）で判定する。受け継いだ制約は外せない。
 	// - union と exception は `Validate` を持たない（例外の引数の型が `Validate` を持つ型でも、例外の構造体には出さない。例外の値を確かめる者は、いない）。union のインターフェースには、メソッドを足せない。
-	// - **union のアームの検証**は、値が当たっているアームのものを、呼ぶ（決定 GOHTTP_ADR9 に合わせて決めた。決定 GOVALID_ADR3、GOVALID_ADR4）: union をフィールドに持つ model の `Validate`（この一覧の 5）が、実行時に、値が `Validate() error` を持つかを見て、呼ぶ（`Requirement.GOVALID_REQ4` の表）。アームの値の Go の型（`plugins/go/spec/go.hozo` の `Requirement.Types` の「union」）が `Validate` を持つのは、次の二つ:
+	// - **union のアームの検証**は、値が当たっているアームのものを、呼ぶ（決定 GOHTTP_ADR9 に合わせて決めた。決定 GOVALID_ADR3、GOVALID_ADR4）: union をフィールドに持つ model の `Validate`（この一覧の 5）が、実行時に、値が `Validate() error` を持つかを見て、呼ぶ（`Requirement.GOVALID_REQ4`（model の Validate） の表）。アームの値の Go の型（`plugins/go/spec/go.hozo` の `Requirement.Types` の「union」）が `Validate` を持つのは、次の二つ:
 	//   - アームの型が、union と同じ名前空間の model で、その model が `Validate` を持つ（その構造体が、アームの値）。
-	//   - アームの型が、`Validate` を持つ型への `ref` で、アームの値が、包む型（別の名前空間の model、scalar）。包む型に、`Validate` を出す（`Requirement.GOVALID_REQ2`）。
+	//   - アームの型が、`Validate` を持つ型への `ref` で、アームの値が、包む型（別の名前空間の model、scalar）。包む型に、`Validate` を出す（`Requirement.GOVALID_REQ2`（出力するファイル））。
 	//
-	// - アームの型が、`ref` でなく（`optional`、`array`）、または、インデックスの model か、別の union への `ref` で、その中（4 と同じに、通して見たもの。union なら、そのアームも）に `Validate` を持つ型があれば、GOVALID_REQ8（その形のアームを、確かめる形が、まだない）。
+	// - そのほかの形のアームの中に、`Validate` を持つ型がある仕様は、`Requirement.GOVALID_REQ8` が断る。
 	// - 結果の型にも出る（入力にしか使わない型かどうかは見ない）。
 	// - その場で書いた model（union のアームの `{ … }`。`plugins/language/docs/ir.md`「正規化」）は、普通の model として数える。例外は、その場の model を持たない: 運ぶ値は、引数（`main/docs/grammar.md`「exception / effect / read」）。`View` が見る側のために合成した model（`plugins/go/spec/go.hozo` の `Requirement.Targets`）は、Go の型にならないので、数えない。
 	//
@@ -38,9 +38,9 @@ type Requirements interface {
 	//
 	// - メソッドは、宣言順に、型ごとに一つ: `func (v <Scalar>) Validate() error`、`func (m <Model>) Validate() error`。値のレシーバ。入口のパッケージの別名からも、そのまま呼べる。
 	// - N の union（`arms`）の、包む型のアーム（`plugins/go/spec/go.hozo` の `Requirement.Types` の「union」）で、アームの型が `Validate` を持つ型への `ref` のものには、union の宣言の位置に、アームの順で、`func (v <Union><アーム名>) Validate() error { return v.Value.Validate() }` を出す（コメントは `// Validate は union <FQN> のアーム <名前>（<型>）の制約を確かめる。違反がなければ nil。`）。
-	// - 違反は `*runtime.ValidationError`（`Requirement.GOVALID_REQ6`）で返す。違反がなければ `nil`。違反は、確かめた順にすべて集める（最初の一つで止めない）。
-	// - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の置き場（`main/docs/config.md`「型の置き場」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていなければ GOVALID_REQ7（黙って確かめずに済ませない）。scalar の元の型（`Requirement.GOVALID_REQ3`）が、別の名前空間の scalar のときも同じ。
-	// - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.GOVALID_REQ6`）と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.GOVALID_REQ4`）の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
+	// - 違反は `*runtime.ValidationError`（`Requirement.GOVALID_REQ6`（違反の形））で返す。違反がなければ `nil`。違反は、確かめた順にすべて集める（最初の一つで止めない）。
+	// - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の置き場（`main/docs/config.md`「型の置き場」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていない仕様は、`Requirement.GOVALID_REQ7` が断る（黙って確かめずに済ませない）。
+	// - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.GOVALID_REQ6`（違反の形））と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.GOVALID_REQ4`（model の Validate））の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
 	// - メソッドの中の局所の名前（レシーバ `v` / `m`、違反を集める `violations`）が、このファイルが import するパッケージの名前（元の scalar の名前空間のパッケージ）と当たれば、局所の名前の方の末尾に `_` を足す（`plugins/go/spec/go.hozo` の `Requirement.Names` の「局所の名前」と同じ扱い）。
 	// 指している設計: なし
 	GOVALID_REQ2(t *testing.T)
@@ -94,8 +94,8 @@ type Requirements interface {
 	// | フィールドの型 | 形 |
 	// |---|---|
 	// | `optional(T)`（Go でポインタ） | `if m.<F> != nil { … }` の中で、値を `*m.<F>` として、フィールドごとの 1 と 2 |
-	// | `array(T)` | `for i0, x0 := range m.<F> { … }` の中で、要素 `x0` について 1。`Path` は `"<フィールド名>["+strconv.Itoa(i0)+"]"`。入れ子の配列は `i1`、`x1`、…。その後に、配列のフィールドに付いた `@valid.length`（要素の数に掛かる。`Requirement.GOVALID_REQ5`）を、2 として確かめる（`Path` は、フィールド名） |
-	// | union（`arms`）への `ref`（`Requirement.GOVALID_REQ1` の 5） | `if u0, ok := m.<F>.(interface{ Validate() error }); ok { violations = validAppend(violations, "<フィールド名>", u0.Validate()) }`。値が当たっているアームの値が、`Validate` を持てば、呼ぶ（値のない、省略可能な union は、当たらない）。`Path` に、アームの名前は、入れない。配列やインデックスの model の中では、番号は、その深さ（`u1`、…） |
+	// | `array(T)` | `for i0, x0 := range m.<F> { … }` の中で、要素 `x0` について 1。`Path` は `"<フィールド名>["+strconv.Itoa(i0)+"]"`。入れ子の配列は `i1`、`x1`、…。その後に、配列のフィールドに付いた `@valid.length`（要素の数に掛かる。`Requirement.GOVALID_REQ5`（制約の条件の、Go の式））を、2 として確かめる（`Path` は、フィールド名） |
+	// | union（`arms`）への `ref`（`Requirement.GOVALID_REQ1`（Validate を持つ型） の 5） | `if u0, ok := m.<F>.(interface{ Validate() error }); ok { violations = validAppend(violations, "<フィールド名>", u0.Validate()) }`。値が当たっているアームの値が、`Validate` を持てば、呼ぶ（値のない、省略可能な union は、当たらない）。`Path` に、アームの名前は、入れない。配列やインデックスの model の中では、番号は、その深さ（`u1`、…） |
 	// | インデックスの model への `ref`（値の型が T） | `for _, k0 := range validKeys(m.<F>) { x0 := m.<F>[k0]; … }`（キーの辞書順に回す。`validKeys` は、キーを並べ替えて返す補助の関数）の中で、値 `x0` について 1。`Path` は `"<フィールド名>["+string(k0)+"]"`。キーは確かめない |
 	//
 	// - 省略可能な array と、省略可能な、インデックスの model は、Go でポインタにならない（`plugins/go/spec/go.hozo` の `Requirement.Types`）ので、`nil` を確かめずに、`array(T)` の行と、インデックスの model の行のまま回す。
@@ -115,11 +115,11 @@ type Requirements interface {
 	// | `length(min?, max?)` | `l := utf8.RuneCountInString(string(<値>)); l < <min> \|\| l > <max>`（片方だけなら、その比較だけ） | `string` |
 	// | `length(min?, max?)`（配列のフィールドに付けたもの） | `l := len(<値>); l < <min> \|\| l > <max>`（片方だけなら、その比較だけ） | 配列（`T[]`、`T[]?`）のフィールド |
 	// | `pattern(regex)` | `!validPattern….MatchString(string(<値>))`（標準ライブラリの `regexp`。文法は RE2） | `string` |
-	// | `format(name)` | `!runtime.CheckFormat("<name>", string(<値>))`（`Requirement.GOVALID_REQ6`） | `string` |
+	// | `format(name)` | `!runtime.CheckFormat("<name>", string(<値>))`（`Requirement.GOVALID_REQ6`（違反の形）） | `string` |
 	//
 	// - 「元の型」は、`plugins/valid/docs/plugin-valid.md`「制約」の言うもの。
 	// - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.Passes` の表のもの。
-	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない。使われていれば GOVALID_REQ9。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES-8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR2）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
+	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない。使われた仕様は、`Requirement.GOVALID_REQ9` が断る。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES-8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR2）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
 	// 指している設計: なし
 	GOVALID_REQ5(t *testing.T)
 	// GOVALID_REQ6 は、要求 hozo.govalid.Requirement.GOVALID_REQ6: 違反の形。
@@ -138,23 +138,24 @@ type Requirements interface {
 	// GOVALID_REQ7 は、要求 hozo.govalid.Requirement.GOVALID_REQ7: `Validate` を持つ、別の名前空間の型を使うなら、その型の置き場の単位は、go-valid を並べている。
 	//
 	// 別の名前空間 M の、`Validate` を持つ型を、フィールドに持つか、scalar の元の型にする仕様は、M の型の置き場の単位（`main/docs/config.md`
-	// 「型の置き場」）が go-valid を並べていなければ、断る: `Validate` は、型の定義のパッケージにしか書けず（`Requirement.GOVALID_REQ2`）、
+	// 「型の置き場」）が go-valid を並べていなければ、断る: `Validate` は、型の定義のパッケージにしか書けず（`Requirement.GOVALID_REQ2`（出力するファイル））、
 	// その単位が出さなければ、呼ぶ先がない。
 	// 指している設計: hozo.govalid.ValidateHomeWithoutGoValid
 	GOVALID_REQ7(t *testing.T)
 	// GOVALID_REQ8 は、要求 hozo.govalid.Requirement.GOVALID_REQ8: union のアームの中の、`Validate` を持つ型は、確かめられる形のものだけ。
 	//
-	// フィールドの型が union で、そのアームの型が、`ref` でないか（`optional`、`array`）、インデックスの model か、別の union への `ref` で、
-	// その中に `Validate` を持つ型がある仕様は、断る: その形のアームを確かめる書き方が、まだない（`Requirement.GOVALID_REQ1` の
-	// 「union のアームの検証」）。
+	// フィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）が union で、そのアームの型が、`ref` でないか
+	// （`optional`、`array`）、インデックスの model か、別の union への `ref` で、その中（同じに、通して見たもの。union なら、
+	// そのアームも）に `Validate` を持つ型がある仕様は、断る: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、
+	// `Requirement.GOVALID_REQ1`（Validate を持つ型） の「union のアームの検証」が言う二つ。
 	// 指している設計: hozo.govalid.UncheckableArm
 	GOVALID_REQ8(t *testing.T)
 	// GOVALID_REQ9 は、要求 hozo.govalid.Requirement.GOVALID_REQ9: 確かめる制約は、語彙 `valid` の、標準の五つだけ。
 	//
 	// 標準でない `valid` の制約（ほかのプラグインの語彙のファイルが、名前空間 `valid` に足したデコレータ）が付いた仕様は、断る:
-	// 中身を人が書く制約に、実装を渡す形が、まだない（`Requirement.GOVALID_REQ5`）。
+	// 中身を人が書く制約に、実装を渡す形が、まだない（`Requirement.GOVALID_REQ5`（制約の条件の、Go の式））。
 	//
-	// 形を決めた、ほかの持ち主の決定: VALID_ADR2
+	// 名前空間 `valid` に、デコレータを足せるのが、ほかのプラグインの語彙のファイルだけであることは、ほかの持ち主の決定 VALID_ADR2。
 	// 指している設計: hozo.govalid.CustomConstraint
 	GOVALID_REQ9(t *testing.T)
 	// GOVALID_REQ10 は、要求 hozo.govalid.Requirement.GOVALID_REQ10: `Validate` を持つ model は、`validate` という名前のフィールドを持たない。

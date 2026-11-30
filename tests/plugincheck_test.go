@@ -245,7 +245,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
 	}
 	wantVocabularyDiagnostics(t, stderr.String(), "VALID-1", lines)
-	if strings.Contains(stderr.String(), "GOVALID-") || strings.Contains(stderr.String(), "PLG-") {
+	if strings.Contains(stderr.String(), "GOVALID_") || strings.Contains(stderr.String(), "PLG-") {
 		t.Errorf("制約の使い方の誤りが、go-valid からも出た\n%s", stderr.String())
 	}
 	stdout.Reset()

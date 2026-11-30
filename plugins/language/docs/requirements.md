@@ -159,7 +159,7 @@ IR の構造の持ち主は、仕様 `plugins/language/spec/ir.hozo`、意味（
 
 | 書くもの | 書き方 | 例 |
 |---|---|---|
-| 要求 | 持ち主の仕様の、要求の分類（`classify Requirement of never`）のケース。名前は、持ち主の接頭語、`_REQ`、番号。形と振る舞いの要求も、断る要求も、同じ分類に、同じ形の名前で並ぶ | `GOVALID_REQ8` |
+| 要求 | 持ち主の仕様の、要求の分類（`classify Requirement of never`）のケース。名前は、持ち主の接頭語（`spec/decisions/README.md`「番号とファイル」の表のもの。本体の規則だけは、持ち主ではなく、分野: `RES`、`CFG`、`TYPE` など）、`_REQ`、番号（足した順。使い回さない）。形と振る舞いの要求も、断る要求も、同じ分類に、同じ形の名前で並ぶ | `GOVALID_REQ8` |
 | 断り方 | `exception` の宣言。名前は、中身を言う。説明に、位置（診断が指す宣言）を書く | `exception UncheckableArm;` |
 | 例外と要求のつながり | 例外に、デコレータを二つ付ける。`@prd.ref(要求)` は、設計のつながり（どの要求のための宣言か）。`@error(要求, 重さ)` は、表示するエラーコードと、重さ | 下 |
 
@@ -171,9 +171,9 @@ exception UncheckableArm;
 
 - **表示するエラーコードは、`@error` が指す要求のケースの名前**（`error[GOVALID_REQ8]: …`）。仕様の中の名前と、表示と、文書の中の書き方は、同じ綴り。
 - **重さ**は、`@error` の二つめの引数。書かなければ、失敗にする（`error.Severity.Error`）。知らせるだけなら `error.Severity.Warning`。
-- **`@error` は、例外に、ちょうど一つ。** 一つの要求を、二つ以上の例外が指してもよい（反し方が違うとき）。`@prd.ref` は、いくつ指してもよい。
+- **仕様を断るときの例外一つに、`@error` は、一つ**（二つめを断る検査は、まだ、ない）。一つの要求を、二つ以上の例外が指してもよい（反し方が違うとき）。`@prd.ref` は、いくつ指してもよい。
 - **要求をなくすとき**は、ケースを消さずに、`@prd.retired` を付ける（番号は、使い回さない）。
 - デコレータ `error` と、重さ `error.Severity` の宣言の持ち主は `plugins/language/spec/error.hozo`、`prd.ref` と `prd.retired` は `plugins/design/spec/prd.hozo`。
 - **テスト**: プラグインの統合テストが、自分の仕様を読み（`main/hozotest` の `Spec` と `ErrorCodes`）、返すエラーコードが、仕様の例外のコードと、ちょうど同じであることを確かめる。断る要求も、要求なので、要求ごとのテストの口（go-design が作る）を持つ: 口を埋めなければ、コンパイルできない。
-- **まだ、この形になっていないもの**: go-valid のほかのプラグインと、本体の規則は、診断の一覧（`main/spec/diagnostics/`）に、前の形の ID（`GOSQL-3`、`RES-1`）で残っている（`docs/open.md`「語彙とプラグイン」）。本体の規則の接頭語は、持ち主ではなく、分野（`RES`、`CFG`、`TYPE` など）にする。
+- **まだ、この形になっていないもの**: go-valid のほかのプラグインと、本体の規則は、診断の一覧（`main/spec/diagnostics/`）に、前の形の ID（`GOSQL-3`、`RES-1`）で残っている（`docs/open.md`「語彙とプラグイン」）。要求のケースの名前も、go-valid のほかは、中身を言う名前（`Requirement.Output`）のまま。
 

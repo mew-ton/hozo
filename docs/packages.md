@@ -217,7 +217,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | プラグイン | 文書 | 中身 |
 |---|---|---|
 | `plugins/go` | `plugins/go/spec/go.hozo` | `internal/gobase`: 形は `plugins/go/golang` で求め、ファイルのテキストを作る。GO-* |
-| `plugins/go-valid` | `plugins/go-valid/spec/go-valid.hozo` | `internal/govalid`: `validate.go`。GOVALID-* |
+| `plugins/go-valid` | `plugins/go-valid/spec/go-valid.hozo` | `internal/govalid`: `validate.go`。GOVALID_REQ* |
 | `plugins/go-sqlite` | `plugins/go-sqlite/spec/go-sqlite.hozo` | `internal/gosqlite`: `db.go`。表、列、`read` と効果は、`plugins/db/dbvocab` の `ReadNamespace` で読む。GOSQL-* |
 | `plugins/go-http` | `plugins/go-http/spec/go-http.hozo` | `internal/gohttp`: 入口のパッケージの `http.go` と、テストのパッケージの `http.go`。GOHTTP-* |
 | `plugins/http` | `plugins/http/docs/plugin-http.md`、`plugins/http/spec/http.hozo`（通信の上の形） | 語彙のプラグイン: `main` が `sdk.Main(sdk.ReadOnly(…))` を呼び、`plugins/http/httpvocab` の `Check` の診断を返す。HTTP-* |

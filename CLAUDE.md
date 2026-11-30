@@ -45,7 +45,7 @@ Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕�
 
 ### 番号は使い回さない
 
-規則と診断の ID（`STATE-9`、`GOSQL-30` など）は、なくしても、別の意味に使い回さない。なくした ID は欠番にする: 仕様のケースを消さずに、`@retired` を付ける（`main/spec/diagnostics.hozo` の `retired`）。
+規則と診断の ID（`STATE-9`、`GOSQL-30` など）は、なくしても、別の意味に使い回さない。なくした ID は欠番にする: 仕様のケースを消さずに、`@retired` を付ける（`main/spec/diagnostics.hozo` の `retired`）。仕様を断る決まりを、要求と例外で書く形（`plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）に移した持ち主では、要求のケースに `@prd.retired` を付ける（`plugins/design/spec/prd.hozo`）。
 
 ### 決定は、持ち主の spec/decisions/ に足す
 

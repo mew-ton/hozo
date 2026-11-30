@@ -25,14 +25,14 @@ type Related struct {
 }
 ```
 
-- `Code` は、仕様の名前空間 `hozo.diagnostics` の分類のケースの ID（`main/spec/diagnostics/`）。トランスパイラが `emit` の応答の `errors` で返したコード（`plugins/language/docs/plugin-protocol.md`「emit」）は、そのまま `Code` になる。規則の ID でないコードは下の「規則の ID でないコード」。コードが出しうる `Code` がどれかの表にあり、表の重さがコードと合っていることは `main/tests/codes_test.go` が確かめる。
+- `Code` は、仕様の名前空間 `hozo.diagnostics` の分類のケースの ID（`main/spec/diagnostics/`）か、要求と例外の形に移したプラグイン（今は go-valid）では、要求のケースの名前（`GOVALID_REQ8`。`plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。トランスパイラが `emit` の応答の `errors` で返したコード（`plugins/language/docs/plugin-protocol.md`「emit」）は、そのまま `Code` になる。規則の ID でないコードは下の「規則の ID でないコード」。コードが出しうる `Code` がどれかの表にあり、表の重さがコードと合っていることは `main/tests/codes_test.go` が確かめる。
 - `Message` は、`docs/` の文書の言葉で書く。例: BIND-4 → `openOrders の呼び出しで必須の入力 token が明示でも bind でも埋まっていない`。
 - `Message` は、設計書（`docs/README.md`「設計書という呼び名」）と、その節番号（「§n」）を引かない。設計書は仕様の持ち主ではなく、利用者が読んで確かめる先にならない。文書を引くなら、`docs/` の文書と見出しを引く（`main/docs/check.md`「残りのケース」）。
 - `Data` の中身は `main/spec/diagnostics.hozo` の、Data の model。
 
 ### 規則の ID でないコード
 
-規則の ID の形（`<語>-<番号>`）でないコードが、四つある: 構文エラーの `SYNTAX`、ファイルを読めない `IO`、トランスパイラの warning の `PLUGIN`、Go の基底の不具合の `GO-INTERNAL`。条件と重さの持ち主は、ほかの診断と同じく、仕様の名前空間 `hozo.diagnostics` のケース（`main/spec/diagnostics/hozoc.hozo` と `main/spec/diagnostics/go.hozo`）。
+規則の ID の形（`<語>-<番号>`）でないコードは、要求のケースの名前の形（`<接頭語>_REQ<番号>`。上の箇条）のほかに、四つある: 構文エラーの `SYNTAX`、ファイルを読めない `IO`、トランスパイラの warning の `PLUGIN`、Go の基底の不具合の `GO-INTERNAL`。条件と重さの持ち主は、ほかの診断と同じく、仕様の名前空間 `hozo.diagnostics` のケース（`main/spec/diagnostics/hozoc.hozo` と `main/spec/diagnostics/go.hozo`）。
 
 ## 位置
 
@@ -82,7 +82,7 @@ hozo.toml: error[CFG-12]: 2 番目の [[emit]]（namespace = "server"）に out 
 | コード | 例外 | 中身 |
 |---|---|---|
 | 0 | — | 成功。warning はあってよい |
-| 1 | `CheckFailed` | error の診断が一つ以上で、設定とマニフェストの error（下の 2）がない。トランスパイラの `errors`（GO-*、GOVALID-*、GOSQL-*、GOHTTP-*、CLI-* など。それぞれのプラグインの文書の「診断」）を含む |
+| 1 | `CheckFailed` | error の診断が一つ以上で、設定とマニフェストの error（下の 2）がない。トランスパイラの `errors`（GO-*、GOVALID_REQ*、GOSQL-*、GOHTTP-*、CLI-* など。それぞれのプラグインの文書の「診断」）を含む |
 | 2 | `ConfigInvalid` / `LanguageMismatch` | 設定とマニフェストの error の診断が一つ以上: CFG-*（CFG-5 を除く。`main/docs/config.md`「診断」）と MAN-*（`plugins/language/docs/plugin-protocol.md`「診断」）。それがすべて CFG-16 なら `LanguageMismatch`、そうでなければ `ConfigInvalid`（`main/spec/cli.hozo` の `check` の手順の 5） |
 | 3 | `OutputConflict` | CFG-5 |
 | 4 | `TestsNotRun` | 求めるテストのうち、走ったと確かめられないものがある（TESTS-1。`main/spec/cli.hozo` の `confirmTests`） |

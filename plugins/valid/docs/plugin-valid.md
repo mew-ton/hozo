@@ -56,7 +56,7 @@
 この見出しの診断の、ID と条件と重さの持ち主は、`main/spec/diagnostics/valid.hozo` の分類 `hozo.diagnostics.Valid` のケース。
 
 - **どの診断も、書いたものの整合の検査**: 制約が言ったことと、付けた先の型が食い違っていれば、error にする。
-- **VALID-* は、`go-valid` の GOVALID-1 を、四つに分けて移したもの。** 分け方の表は `plugins/go-valid/docs/plugin-go-valid.md`「診断」の「欠番」。
+- **VALID-* は、`go-valid` の GOVALID-1 を、四つに分けて移したもの。** 分け方の表は `plugins/go-valid/docs/plugin-go-valid.md`「前の ID」。
 - 仕様が、検査の前提を欠くとき（要求に `spec` がない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
 この節の細部は、決定 VALID_ADR4 が決めた。

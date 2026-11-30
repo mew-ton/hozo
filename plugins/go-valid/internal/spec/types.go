@@ -4,7 +4,7 @@ package govalid
 
 import "github.com/mew-ton/hozo/plugins/go/runtime"
 
-// ValidateHomeWithoutGoValid: `Validate` を持つ型の置き場の単位が、go-valid を並べていない。メッセージに、その単位（何番目の `[[emit]]` か）を示す。位置は、その型を使う model（元の型なら、scalar）
+// ValidateHomeWithoutGoValid: メッセージに、go-valid を並べていない単位（何番目の `[[emit]]` か）を示す。位置は、その型を使う model（元の型なら、scalar）
 type ValidateHomeWithoutGoValid struct{}
 
 func (ValidateHomeWithoutGoValid) Error() string { return "hozo.govalid.ValidateHomeWithoutGoValid" }
@@ -14,7 +14,7 @@ func (ValidateHomeWithoutGoValid) HozoException() string {
 
 var _ runtime.Exception = ValidateHomeWithoutGoValid{}
 
-// UncheckableArm: union のアームの中の、`Validate` を持つ型を、確かめられない。位置は model
+// UncheckableArm: 位置は model
 type UncheckableArm struct{}
 
 func (UncheckableArm) Error() string         { return "hozo.govalid.UncheckableArm" }
@@ -22,7 +22,7 @@ func (UncheckableArm) HozoException() string { return "hozo.govalid.UncheckableA
 
 var _ runtime.Exception = UncheckableArm{}
 
-// CustomConstraint: 標準でない `valid` の制約が付いている。位置は、付いた scalar か model
+// CustomConstraint: 位置は、制約の付いた scalar か model
 type CustomConstraint struct{}
 
 func (CustomConstraint) Error() string         { return "hozo.govalid.CustomConstraint" }
@@ -30,7 +30,7 @@ func (CustomConstraint) HozoException() string { return "hozo.govalid.CustomCons
 
 var _ runtime.Exception = CustomConstraint{}
 
-// FieldNamedValidate: `Validate` を持つ model が、`validate` という名前のフィールドを持つ。位置は model
+// FieldNamedValidate: 位置は model
 type FieldNamedValidate struct{}
 
 func (FieldNamedValidate) Error() string         { return "hozo.govalid.FieldNamedValidate" }
@@ -38,7 +38,7 @@ func (FieldNamedValidate) HozoException() string { return "hozo.govalid.FieldNam
 
 var _ runtime.Exception = FieldNamedValidate{}
 
-// UnknownOption: `[emit.options.go-valid]` に、知らないキーがある。位置なし
+// UnknownOption: 位置なし
 type UnknownOption struct{}
 
 func (UnknownOption) Error() string         { return "hozo.govalid.UnknownOption" }

@@ -37,7 +37,7 @@
 | 前の ID | 今 |
 |---|---|
 | GOVALID-1 | なくなった。制約の使い方の誤りで、言語に依らないので、語彙のプラグイン `valid` の診断（`plugins/valid/docs/plugin-valid.md`「診断」の VALID-1〜VALID-4）に、四つに分けて移した（下の表） |
-| GOVALID-2 | なくなった。「フィールドの既定値が、その型かフィールドの制約に合わない」という規則で、フィールドの既定値を言語からなくしたので、確かめるものがない（決定 MAIN_ADR317）。値を入れるデコレータ（`@http.default`、`@cli.default`）の値は、それを読む相乗りが、生成するときに制約で確かめる（`plugins/http/docs/plugin-http.md`「補う値と制約」）。番号は別の意味に使い回さない（欠番は、`main/spec/diagnostics/` のケースの `@retired`）。 |
+| GOVALID-2 | なくなった。「フィールドの既定値が、その型かフィールドの制約に合わない」という規則で、フィールドの既定値を言語からなくしたので、確かめるものがない（決定 MAIN_ADR317）。値を入れるデコレータ（`@http.default`、`@cli.default`）の値は、それを読む相乗りが、生成するときに制約で確かめる（`plugins/http/docs/plugin-http.md`「補う値と制約」）。 |
 | GOVALID-3 | `GOVALID_REQ7` |
 | GOVALID-4 | `GOVALID_REQ8` |
 | GOVALID-5 | `GOVALID_REQ9` |

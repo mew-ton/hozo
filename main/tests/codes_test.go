@@ -25,6 +25,9 @@ import (
 //   - それ以外の場所に書かれた、規則の ID の形（`CFG-16`）の文字列リテラル（比較、代入など）。重さは分からない。
 //   - 文字列の頭の `PLG-1: ` の形。診断ではなく例外のメッセージに書く ID（plugins/language/docs/plugin-protocol.md「診断」）。
 //
+// 要求のケースの名前の形のコード（GOVALID_REQ8。plugins/language/docs/requirements.md「誤りは、要求に反した例外」）は、形（anyCodeRE は、_ を
+// 通さない）で外れ、ここでは見ない: そのプラグインの統合テストが、自分の仕様の例外と突き合わせる。
+//
 // 仕様の側は、名前空間 hozo.diagnostics の分類のケース（main/tests/diagspec_test.go の specDiagnostics）。重さは @severity。
 
 // codeUse はコードの側で見つけた一か所。

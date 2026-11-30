@@ -168,7 +168,7 @@ func none(t *testing.T) {
 	}
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/）。期待する診断は testdata/<名前>/expected/errors.txt
+// diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-valid/docs/plugin-go-valid.md「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
 	// 前の ID の GOVALID-1 は、なくなった（制約の使い方の誤りは、語彙のプラグイン valid の VALID-1〜VALID-4 に移した。入力も、plugins/valid/validvocab/testdata に移した）
@@ -183,6 +183,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 // TestErrorCodes は、go-valid が返すエラーコードが、仕様（plugins/go-valid/spec/go-valid.hozo）の、デコレータ error の付いた例外が指す
 // 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、入力（diagnosticFixtures）を一つ持つ。go-valid の例外は、どれも、失敗にする重さ。
+// go-valid では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
 func TestErrorCodes(t *testing.T) {
 	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
 		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
@@ -215,15 +216,7 @@ func TestErrorCodes(t *testing.T) {
 	}
 }
 
-// TestDiagnostics は、断る要求（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ7〜GOVALID_REQ11）の入力ごとに: 診断のコード・位置・メッセージがゴールデンと同じで、
-// 診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
-func TestDiagnostics(t *testing.T) {
-	for _, fx := range diagnosticFixtures {
-		t.Run(fx.name, func(t *testing.T) { rejects(t, fx.name, fx.code) })
-	}
-}
-
-// rejects は、入力 name が、エラーコード code だけで断られ、診断（コード、位置、メッセージ）がゴールデンと同じであること。
+// rejects は、断る要求のテスト（requirements_test.go の GOVALID_REQ7〜GOVALID_REQ11）が呼ぶ: 入力 name が、エラーコード code だけで断られ、診断（コード、位置、メッセージ）がゴールデンと同じであること。
 func rejects(t *testing.T, name, code string) {
 	t.Helper()
 	_, diags := emitViews(t, newRoot(t), loadViews(t, name))
