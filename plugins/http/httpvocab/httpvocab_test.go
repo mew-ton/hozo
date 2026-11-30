@@ -1,22 +1,17 @@
 package httpvocab
 
 import (
-	"bytes"
-	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/mew-ton/hozo/main/hozotest"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
-	"github.com/mew-ton/hozo/plugins/language/go/plugin"
-	"github.com/mew-ton/hozo/plugins/language/go/sdk"
 )
 
-// このファイルは、http の語彙の、書いたものの整合の検査（plugins/http/docs/plugin-http.md「診断」の HTTP-1〜HTTP-19）の統合テスト
-// （docs/testing.md「プラグインの統合テスト」の `plugins/http/httpvocab`）。
+// このファイルと requirements_test.go は、http の語彙の、使い方の決まり（plugins/http/spec/requirements.hozo の要求 hozo.http.Requirement）と、経路の読み方
+// （plugins/http/docs/plugin-http.md「対象」）の統合テスト（docs/testing.md「プラグインの統合テスト」の `plugins/http/httpvocab`）。
 //
 // 入力は testdata/<名前>/ の .hozo。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
 // （main/hozotest の Spec）に解析させて、hozoc が語彙のプラグインに渡すのと同じ仕様（plugins/language/docs/plugin-protocol.md「read」の spec）を得る（loadSpec）。
@@ -36,90 +31,7 @@ func loadSpec(t *testing.T, name string) *ir.Spec {
 	return spec
 }
 
-// diagnosticFixtures は、診断を返す入力（testdata/<名前>/）と、その診断のコード。
-var diagnosticFixtures = []struct{ name, code string }{
-	{"http1", CodeExport},      // @http.get / @http.post の付いた op に export がない
-	{"http2", CodeParams},      // 経路の op の引数が、0 個でも model 一つでもない
-	{"http3", CodePlace},       // 入力の model のフィールドが、場所の六つのデコレータのどれも持たない、または二つ以上持つ
-	{"http4", CodeFieldType},   // ヘッダかクエリから読むフィールド（全体の形なら、その model のフィールド）の型が受け付けられない
-	{"http5", CodeJSON},        // 本文、結果、@http.status を持つ例外の引数の型に、通信に出せない union がある
-	{"http6", CodeGetBody},     // @http.get の op の入力が、本文のデコレータのフィールドを持つ
-	{"http7", CodePath},        // パスが / で始まらない、または { か } を含む
-	{"http8", CodeDuplicate},   // 一つの名前空間の中に、同じメソッドとパスの経路が二つある
-	{"http9", CodeWholeType},   // 全体の形を付けたフィールドの型が、model でない
-	{"http10", CodeWholeMix},   // 一つの場所に、全体の形が二つ以上ある、または、全体の形と項目の形の両方がある
-	{"http11", CodeNoItem},     // @http.required か @http.default の付いたフィールドが、項目の形を持たない
-	{"http12", CodeOptional},   // @http.required か @http.default の付いたフィールドの型が、省略可能
-	{"http13", CodeBoth},       // 一つのフィールドに、@http.required と @http.default の両方がある
-	{"http14", CodeDefault},    // @http.default のリテラルが、フィールドの型に渡せない
-	{"http15", CodeConstraint}, // @http.default の値が、フィールドの制約（@valid.*）に合わない
-	{"http16", CodeLiteral},    // 本文の項目のフィールドの型が、リテラルの型そのもの
-	{"http17", CodeShapeBoth},  // 一つの例外に、@http.status と @http.badRequest の両方がある
-	{"http18", CodeBadStatus},  // @http.badRequest のステータスが、400 から 499 までにない
-	{"http19", CodeTemplate},   // @http.badRequest の文言の中の {<名前>} が、例外の、型が string の引数を指していない
-}
-
-// TestDiagnosticCodes は、main/spec/diagnostics/http.hozo の ID（HTTP-1〜HTTP-19。欠番はない）のどれもが、入力を一つ持つこと。
-func TestDiagnosticCodes(t *testing.T) {
-	seen := map[string]bool{}
-	for _, fx := range diagnosticFixtures {
-		seen[fx.code] = true
-	}
-	for n := 1; n <= 19; n++ {
-		if code := "HTTP-" + strconv.Itoa(n); !seen[code] {
-			t.Errorf("%s の入力がない", code)
-		}
-	}
-	if len(seen) != 19 {
-		t.Errorf("診断の入力のコードが %d 種類（19 のはず）", len(seen))
-	}
-}
-
-// TestDiagnostics は plugins/http/docs/plugin-http.md「診断」の HTTP-1〜HTTP-19: 診断のコード・位置・メッセージがゴールデンと同じこと。
-// 同じ仕様から、同じ診断を返すこと（決定性）も確かめる。
-func TestDiagnostics(t *testing.T) {
-	for _, fx := range diagnosticFixtures {
-		t.Run(fx.name, func(t *testing.T) {
-			spec := loadSpec(t, fx.name)
-			diags := Check(&spec.Program)
-			if len(diags) == 0 {
-				t.Fatal("診断がない")
-			}
-			var b bytes.Buffer
-			for _, d := range diags {
-				if d.Code != fx.code {
-					t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, fx.code, d.Message)
-				}
-				b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
-			}
-			path := filepath.Join("testdata", fx.name, "expected", "errors.txt")
-			want, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if b.String() != string(want) {
-				t.Errorf("%s と違う:\n--- 期待\n%s--- 実際\n%s", path, want, b.String())
-			}
-			if again := Check(&loadSpec(t, fx.name).Program); !sameDiagnostics(diags, again) {
-				t.Error("二度目の検査で、診断が変わった")
-			}
-		})
-	}
-}
-
-func sameDiagnostics(a, b []plugin.Diagnostic) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if sdk.DiagnosticKey(a[i]) != sdk.DiagnosticKey(b[i]) {
-			return false
-		}
-	}
-	return true
-}
-
-// TestDiagnosticPositions は、診断の位置（main/spec/diagnostics/http.hozo のケースの説明）: 説明に書いた宣言の FQN。
+// TestDiagnosticPositions は、診断の位置（plugins/http/spec/requirements.hozo の、例外の説明）: 説明に書いた宣言の FQN。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string][]string{
 		"http1": {"app.hidden", "app.also"},
@@ -159,7 +71,7 @@ func TestDiagnosticPositions(t *testing.T) {
 	}
 }
 
-// TestRoutesByNamespace は「対象」: 経路は、名前空間ごとに読み、HTTP-8（同じメソッドとパス）は、一つの名前空間の中でだけ比べる。
+// TestRoutesByNamespace は「対象」: 経路は、名前空間ごとに読み、HTTP_REQ14（同じメソッドとパス）は、一つの名前空間の中でだけ比べる。
 // target で絞れば、絞った op だけが、経路になる（トランスパイラが、自分の出力の op だけを読むときの形）。
 func TestRoutesByNamespace(t *testing.T) {
 	spec := loadSpec(t, "namespaces")

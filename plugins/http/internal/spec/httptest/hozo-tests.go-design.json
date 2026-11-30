@@ -1,0 +1,23 @@
+{
+  "tests": [
+    {"name": "hozo.http.Requirement.HTTP_REQ7", "file": "internal/spec/httptest/design.go", "lines": {"start": 141, "end": 141}},
+    {"name": "hozo.http.Requirement.HTTP_REQ8", "file": "internal/spec/httptest/design.go", "lines": {"start": 144, "end": 144}},
+    {"name": "hozo.http.Requirement.HTTP_REQ9", "file": "internal/spec/httptest/design.go", "lines": {"start": 147, "end": 147}},
+    {"name": "hozo.http.Requirement.HTTP_REQ10", "file": "internal/spec/httptest/design.go", "lines": {"start": 150, "end": 150}},
+    {"name": "hozo.http.Requirement.HTTP_REQ11", "file": "internal/spec/httptest/design.go", "lines": {"start": 153, "end": 153}},
+    {"name": "hozo.http.Requirement.HTTP_REQ12", "file": "internal/spec/httptest/design.go", "lines": {"start": 156, "end": 156}},
+    {"name": "hozo.http.Requirement.HTTP_REQ13", "file": "internal/spec/httptest/design.go", "lines": {"start": 159, "end": 159}},
+    {"name": "hozo.http.Requirement.HTTP_REQ14", "file": "internal/spec/httptest/design.go", "lines": {"start": 162, "end": 162}},
+    {"name": "hozo.http.Requirement.HTTP_REQ15", "file": "internal/spec/httptest/design.go", "lines": {"start": 165, "end": 165}},
+    {"name": "hozo.http.Requirement.HTTP_REQ16", "file": "internal/spec/httptest/design.go", "lines": {"start": 168, "end": 168}},
+    {"name": "hozo.http.Requirement.HTTP_REQ17", "file": "internal/spec/httptest/design.go", "lines": {"start": 171, "end": 171}},
+    {"name": "hozo.http.Requirement.HTTP_REQ18", "file": "internal/spec/httptest/design.go", "lines": {"start": 174, "end": 174}},
+    {"name": "hozo.http.Requirement.HTTP_REQ19", "file": "internal/spec/httptest/design.go", "lines": {"start": 177, "end": 177}},
+    {"name": "hozo.http.Requirement.HTTP_REQ20", "file": "internal/spec/httptest/design.go", "lines": {"start": 180, "end": 180}},
+    {"name": "hozo.http.Requirement.HTTP_REQ21", "file": "internal/spec/httptest/design.go", "lines": {"start": 183, "end": 183}},
+    {"name": "hozo.http.Requirement.HTTP_REQ22", "file": "internal/spec/httptest/design.go", "lines": {"start": 186, "end": 186}},
+    {"name": "hozo.http.Requirement.HTTP_REQ23", "file": "internal/spec/httptest/design.go", "lines": {"start": 189, "end": 189}},
+    {"name": "hozo.http.Requirement.HTTP_REQ24", "file": "internal/spec/httptest/design.go", "lines": {"start": 192, "end": 192}},
+    {"name": "hozo.http.Requirement.HTTP_REQ25", "file": "internal/spec/httptest/design.go", "lines": {"start": 195, "end": 195}}
+  ]
+}

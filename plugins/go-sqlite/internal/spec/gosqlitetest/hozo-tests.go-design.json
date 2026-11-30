@@ -22,15 +22,15 @@
     {"name": "hozo.gosqlite.Requirement.GOSQL_REQ20", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 705, "end": 705}},
     {"name": "hozo.gosqlite.Requirement.GOSQL_REQ21", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 708, "end": 708}},
     {"name": "hozo.gosqlite.Requirement.GOSQL_REQ22", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 711, "end": 711}},
-    {"name": "db.contracts.Storage.Find", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 714, "end": 714}},
-    {"name": "db.contracts.Storage.List", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 717, "end": 717}},
-    {"name": "db.contracts.Storage.Where", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 720, "end": 720}},
-    {"name": "db.contracts.Storage.Latest", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 723, "end": 723}},
-    {"name": "db.contracts.Storage.Insert", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 726, "end": 726}},
-    {"name": "db.contracts.Storage.Update", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 729, "end": 729}},
-    {"name": "db.contracts.Storage.Delete", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 732, "end": 732}},
-    {"name": "db.contracts.Storage.Conflict", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 735, "end": 735}},
-    {"name": "db.contracts.Storage.Match", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 738, "end": 738}},
-    {"name": "db.contracts.Storage.Atomic", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 741, "end": 741}}
+    {"name": "db.contracts.Storage.DB_REQ1", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 714, "end": 714}},
+    {"name": "db.contracts.Storage.DB_REQ2", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 717, "end": 717}},
+    {"name": "db.contracts.Storage.DB_REQ3", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 720, "end": 720}},
+    {"name": "db.contracts.Storage.DB_REQ4", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 723, "end": 723}},
+    {"name": "db.contracts.Storage.DB_REQ5", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 726, "end": 726}},
+    {"name": "db.contracts.Storage.DB_REQ6", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 729, "end": 729}},
+    {"name": "db.contracts.Storage.DB_REQ7", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 732, "end": 732}},
+    {"name": "db.contracts.Storage.DB_REQ8", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 735, "end": 735}},
+    {"name": "db.contracts.Storage.DB_REQ9", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 738, "end": 738}},
+    {"name": "db.contracts.Storage.DB_REQ10", "file": "internal/spec/gosqlitetest/design.go", "lines": {"start": 741, "end": 741}}
   ]
 }

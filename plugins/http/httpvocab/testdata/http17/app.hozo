@@ -1,4 +1,4 @@
-// HTTP-17: 位置は例外。
+// HTTP_REQ23: 位置は例外。
 namespace app {
   @http.status(409) @http.badRequest(400, "body: taken")
   exception Taken;

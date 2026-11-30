@@ -10,7 +10,7 @@ package gohttp
 
 var (
 	// 送る要求一つと、本文の項目一つ
-	testHelperCall = helper{imports: []string{"net/http", "net/url"}, text: `// httpCall は、送る要求一つ。入口の入力から、通信の上の形（plugins/http/spec/http.hozo の Wire.Request）で組み立てる。
+	testHelperCall = helper{imports: []string{"net/http", "net/url"}, text: `// httpCall は、送る要求一つ。入口の入力から、通信の上の形（plugins/http/spec/http.hozo の Wire.HTTP_REQ1（request））で組み立てる。
 type httpCall struct {
 	method, path string
 	headers      http.Header
@@ -159,7 +159,7 @@ func httpFields(v any, item func(name string, v any)) {
 
 `}
 	// 応答が、結果のものであることの確かめ
-	testHelperWantResult = helper{imports: []string{"bytes", "encoding/json", "net/http", "net/http/httptest", "reflect", "testing"}, text: `// httpWantResult は、応答 res が、成功の応答（plugins/http/spec/http.hozo の Wire.Success）であることを確かめ、返った値を dst に読む。
+	testHelperWantResult = helper{imports: []string{"bytes", "encoding/json", "net/http", "net/http/httptest", "reflect", "testing"}, text: `// httpWantResult は、応答 res が、成功の応答（plugins/http/spec/http.hozo の Wire.HTTP_REQ4）であることを確かめ、返った値を dst に読む。
 // 返す値がない（dst が nil: 値を返さない op。dst の指す先がポインタ: 省略可能な結果）なら、204 で本文なし。
 // あれば、200 と、dst に読める JSON（null は、値ではない）。
 func httpWantResult(t *testing.T, res *httptest.ResponseRecorder, dst any) {
@@ -183,7 +183,7 @@ func httpWantResult(t *testing.T, res *httptest.ResponseRecorder, dst any) {
 }
 
 `}
-	testHelperWantBadRequest = helper{imports: []string{"encoding/json", "net/http", "net/http/httptest", "testing"}, text: `// httpWantBadRequest は、応答 res が、op を呼ぶ前の失敗（plugins/http/spec/http.hozo の Wire.BeforeOp）であることを確かめる:
+	testHelperWantBadRequest = helper{imports: []string{"encoding/json", "net/http", "net/http/httptest", "testing"}, text: `// httpWantBadRequest は、応答 res が、op を呼ぶ前の失敗（plugins/http/spec/http.hozo の Wire.HTTP_REQ6）であることを確かめる:
 // 400、error が http.BadRequest、value に、message（空でない）と、violations（配列）。
 func httpWantBadRequest(t *testing.T, res *httptest.ResponseRecorder) {
 	t.Helper()
@@ -228,7 +228,7 @@ func httpWantInternal(t *testing.T, res *httptest.ResponseRecorder) {
 }
 
 `}
-	testHelperWantFailure = helper{imports: []string{"encoding/json", "net/http/httptest", "testing"}, text: `// httpWantFailure は、応答 res が、ステータス status の、失敗の応答（plugins/http/spec/http.hozo の Wire.Failure）で、error が name で
+	testHelperWantFailure = helper{imports: []string{"encoding/json", "net/http/httptest", "testing"}, text: `// httpWantFailure は、応答 res が、ステータス status の、失敗の応答（plugins/http/spec/http.hozo の Wire.HTTP_REQ5）で、error が name で
 // あることを確かめ、value を返す（なければ nil）。
 func httpWantFailure(t *testing.T, res *httptest.ResponseRecorder, status int, name string) json.RawMessage {
 	t.Helper()

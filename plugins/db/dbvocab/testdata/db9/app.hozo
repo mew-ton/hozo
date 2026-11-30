@@ -1,4 +1,4 @@
-// DB-9（plugins/db/docs/plugin-db.md「read」）: @db.find の read が、一行に決まらない: 条件の列（引数と @db.where）が、
+// DB_REQ19（plugins/db/docs/plugin-db.md「read」）: @db.find の read が、一行に決まらない: 条件の列（引数と @db.where）が、
 // 表の model の @db.key のすべても、@db.unique の列も含まず、@db.latest もない。位置は read。
 
 namespace app {

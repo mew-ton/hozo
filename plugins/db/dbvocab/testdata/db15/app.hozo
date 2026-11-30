@@ -1,4 +1,4 @@
-// DB-15（plugins/db/docs/plugin-db.md「read」）: @db.where のリテラルが、列の型（scalar は元の核の型。省略可能は外して見る）に
+// DB_REQ25（plugins/db/docs/plugin-db.md「read」）: @db.where のリテラルが、列の型（scalar は元の核の型。省略可能は外して見る）に
 // 渡せない。しまい方が @db.datetime と @db.json の列には、渡せるリテラルがない。位置は read。
 
 namespace app {

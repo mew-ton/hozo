@@ -12,11 +12,12 @@
 type Options struct {
     PluginDirs   []string // hozo.toml の plugin_dirs のほかに、プラグインを探すディレクトリ（HOZO_PLUGIN_PATH と同じ）
     Vocabularies []string // Spec が足す設定の [hozo].vocabularies
+    Sources      []string // Spec が読む、dir の直下のファイルの名前。空なら、直下の .hozo のすべて
 }
 
 // dir のプロジェクト（hozo.toml と .hozo）の、View の列。単位の順、その中は名前空間の辞書順
 func Views(t testing.TB, dir string, opts Options) []*ir.View
-// dir の直下の .hozo を、単位のないプロジェクトとして読んだ、仕様。dir の hozo.toml は、読まない
+// dir の直下の .hozo（opts.Sources があれば、その名前のファイルだけ）を、単位のないプロジェクトとして読んだ、仕様。dir の hozo.toml は、読まない
 func Spec(t testing.TB, dir string, opts Options) *ir.Spec
 // 仕様の、名前空間 namespace（と、その下）の例外のうち、デコレータ error の付いたもの: 例外の FQN、表示するエラーコード
 // （error が指す要求のケースの名前）、要求の FQN、重さが warning か（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）

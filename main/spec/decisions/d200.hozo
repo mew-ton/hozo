@@ -915,7 +915,7 @@ namespace hozo.decisions {
      * 値の分類の対象、union のアームの型に書けば、TYPE-21（unknown? も同じ）。
      *
      * 出力: Go の型は any で、基底は、入れた値を作り変えない。*T の値を unknown? に入れるときは、nil のポインタを包まず、any の nil にする。
-     * 通信の上（語彙 http の約束 Wire.ValueJSON）では、どんな JSON の値でもよく、null は、値がない。表の列は、`@db.json` だけで、読んだ値は、
+     * 通信の上（語彙 http の約束 Wire.HTTP_REQ2）では、どんな JSON の値でもよく、null は、値がない。表の列は、`@db.json` だけで、読んだ値は、
      * JSON を any に読んだ形（書いたときの型には、戻らない）。ヘッダ、クエリ、制約（valid）、コマンドラインの引数には、
      * 書けない（それぞれの型の決まり HTTP-4、VALID-1、CLI の型の決まりが、断る）。
      *

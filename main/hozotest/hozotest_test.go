@@ -62,6 +62,27 @@ func TestSpec(t *testing.T) {
 	}
 }
 
+// TestSpecSources は、Options.Sources があれば、Spec が、その名前のファイルだけを読むこと: 同じディレクトリの、読めない .hozo
+// （語彙の名前空間を足すファイル。RES-8）は、読まない。
+func TestSpecSources(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range map[string]string{
+		"app.hozo":   "namespace app {\n  model Item {\n    @valid.min(1) count: int;\n  }\n}\n",
+		"valid.hozo": "namespace valid {\n  decorator more for field;\n}\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	spec := hozotest.Spec(t, dir, hozotest.Options{PluginDirs: []string{repoPlugins}, Vocabularies: []string{"valid"}, Sources: []string{"app.hozo"}})
+	if spec.Program.Lookup("app.Item") == nil {
+		t.Error("Sources に書いた app.hozo の app.Item がない")
+	}
+	if spec.Program.Lookup("valid.more") != nil {
+		t.Error("Sources に書いていない valid.hozo を読んだ")
+	}
+}
+
 // TestErrorCodes は、ErrorCodes が、デコレータ error の付いた例外から、エラーコード（指した要求のケースの名前）と、重さを引くこと
 // （plugins/language/docs/requirements.md「誤りは、要求に反した例外」）。error のない例外と、ほかの名前空間の例外は、入らない。
 func TestErrorCodes(t *testing.T) {

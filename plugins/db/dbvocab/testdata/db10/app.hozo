@@ -1,4 +1,4 @@
-// DB-10（plugins/db/docs/plugin-db.md「効果」）: @db.update の表の model が、@db.key を一つも持たないか、キーでない列を
+// DB_REQ20（plugins/db/docs/plugin-db.md「効果」）: @db.update の表の model が、@db.key を一つも持たないか、キーでない列を
 // 一つも持たない。位置は効果。
 
 namespace app {

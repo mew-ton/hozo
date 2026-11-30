@@ -118,7 +118,7 @@ type Requirements interface {
 	// | `format(name)` | `!runtime.CheckFormat("<name>", string(<値>))`（`Requirement.GOVALID_REQ6`（違反の形）） | `string` |
 	//
 	// - 「元の型」は、`plugins/valid/docs/plugin-valid.md`「制約」の言うもの。
-	// - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.Passes` の表のもの。
+	// - 違反は `violations = append(violations, runtime.Violation{Path: "<パス>", Constraint: "<違反の名前>"})`。違反の名前は、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ1`（通す値と、違反の名前） の表のもの。
 	// - **標準でない `valid` の制約**（名前空間 `valid` の、標準の五つのほかのデコレータ）は、中身を人が書くもので、`Validate()` に実装を渡す形がまだない。使われた仕様は、`Requirement.GOVALID_REQ9` が断る。`valid` は、語彙の名前空間なので、仕様からは、足せない（main/docs/vocab.md「語彙の名前空間」。RES-8）: 足せるのは、ほかのプラグインの語彙のファイルだけ（決定 VALID_ADR2）。設計書 §6.5 の、利用者の自前の制約は、利用者の名前空間のデコレータ（`@server.checkDigit`）で、go-valid は、読まない。
 	// 指している設計: なし
 	GOVALID_REQ5(t *testing.T)
@@ -129,7 +129,7 @@ type Requirements interface {
 	// ```go
 	// type Violation struct { Path, Constraint string }       // Path は違反した値への道（scalar 自身なら ""、model なら "body.email"、"lines[2].quantity"）
 	// type ValidationError struct { Violations []Violation }  // Error() を持つ。Violations は確かめた順で、空にはならない
-	// func CheckFormat(name, v string) bool                   // valid.format の四つの形式（`plugins/valid/spec/valid.hozo` の `Constraint.Formats`）。知らない name は false
+	// func CheckFormat(name, v string) bool                   // valid.format の四つの形式（`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ2`）。知らない name は false
 	// ```
 	//
 	// `validAppend(dst, path, err)` は、`err` が `*runtime.ValidationError` なら、その違反の `Path` に `path` を前置して（元が空なら `path` だけ、そうでなければ `path + "." + 元`）`dst` に足す。それ以外のエラーは、`Constraint` にその文言を入れた違反一つにする。
@@ -168,7 +168,7 @@ type Requirements interface {
 	// 知らないキーのある設定は、断る（go-valid のオプションは、ない）。
 	// 指している設計: hozo.govalid.UnknownOption
 	GOVALID_REQ11(t *testing.T)
-	// Passes は、要求 valid.contracts.Constraint.Passes: 通す値と、違反の名前。
+	// VALID_REQ1 は、要求 valid.contracts.Constraint.VALID_REQ1: 通す値と、違反の名前。
 	//
 	// | 制約 | 付けた先 | 通す値 | 違反の名前 |
 	// |---|---|---|---|
@@ -177,9 +177,9 @@ type Requirements interface {
 	// | `length(min?, max?)` | 元の型が `string` | 文字の数（Unicode の符号位置の数）が、`min` 以上、`max` 以下。書かなかった側は、限らない | `length` |
 	// | `length(min?, max?)` | 型が配列（`T[]`、`T[]?`）のフィールド | **要素の数**が、`min` 以上、`max` 以下 | `count` |
 	// | `pattern(regex)` | 元の型が `string` | 正規表現 `regex` が、値のどこかに当たる（値の全体に当てるなら、`^` と `$` を書く） | `pattern` |
-	// | `format(name)` | 元の型が `string` | 名前 `name` の形式（Constraint.Formats）の文字列 | `format` |
+	// | `format(name)` | 元の型が `string` | 名前 `name` の形式（Constraint.VALID_REQ2）の文字列 | `format` |
 	//
-	// 「元の型」と、制約を付けられる先の検査（VALID-1、VALID-2、VALID-3）の持ち主は `plugins/valid/docs/plugin-valid.md`「制約」。
+	// 「元の型」の決め方の持ち主は `plugins/valid/docs/plugin-valid.md`「制約」。制約の使い方の決まり（付けられる先、引数、正規表現、形式の名前）の持ち主は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`〜`VALID_REQ6`。
 	//
 	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
 	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/docs/plugin-valid.md`「制約」）。
@@ -189,8 +189,8 @@ type Requirements interface {
 	//
 	// このケースの細部は、決定 GOVALID_ADR2、VALID_ADR1、VALID_ADR3 が決めた。
 	// 指している設計: なし
-	Passes(t *testing.T)
-	// Formats は、要求 valid.contracts.Constraint.Formats: 形式。`format(name)` の `name` は、次の四つ（ほかの名前は VALID-4）。
+	VALID_REQ1(t *testing.T)
+	// VALID_REQ2 は、要求 valid.contracts.Constraint.VALID_REQ2: 形式。`format(name)` の `name` は、次の四つ（ほかの名前の仕様は、`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ6`（`format` の `name` は、決まった四つの形式の名前のどれか）が断る）。
 	//
 	// | `name` | 通す文字列 |
 	// |---|---|
@@ -199,7 +199,7 @@ type Requirements interface {
 	// | `uuid` | RFC 4122 の文字列の形（8-4-4-4-12 の 16 進。大文字と小文字は、問わない）。版は、確かめない |
 	// | `date-time` | RFC 3339 の date-time。`T` と `Z` は、小文字でもよい。閏秒（秒が 60）も通す。時刻帯は必須（`2024-01-02T03:04:05` は、通さない） |
 	// 指している設計: なし
-	Formats(t *testing.T)
+	VALID_REQ2(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -237,10 +237,10 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("hozo.govalid.Requirement.GOVALID_REQ11", func(t *testing.T) {
 		c.GOVALID_REQ11(t)
 	})
-	t.Run("valid.contracts.Constraint.Passes", func(t *testing.T) {
-		c.Passes(t)
+	t.Run("valid.contracts.Constraint.VALID_REQ1", func(t *testing.T) {
+		c.VALID_REQ1(t)
 	})
-	t.Run("valid.contracts.Constraint.Formats", func(t *testing.T) {
-		c.Formats(t)
+	t.Run("valid.contracts.Constraint.VALID_REQ2", func(t *testing.T) {
+		c.VALID_REQ2(t)
 	})
 }

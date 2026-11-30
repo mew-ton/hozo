@@ -274,13 +274,13 @@ enabled = false                 # true なら hozoc tests で direction "coverag
     "program": { /* plugins/language/docs/ir.md の Program */ } } }
 
 // 応答
-{ "errors":   [ { "code": "HTTP-5", "at": "server.login", "message": "..." } ],
+{ "errors":   [ { "code": "HTTP_REQ11", "at": "server.login", "message": "..." } ],
   "warnings": [ { "at": "server.login", "message": "..." } ] }
 ```
 
 - **`spec` は、`emit` の要求の `spec` と、同じもの**（同じ実行の中で、同じ中身）。出力ごとの部分（`outputs`）は、ない: 語彙のプラグインは、単位に依らない決まりだけを、確かめる。
-- `errors` と `warnings` の要素は、`emit` の応答のものと、同じ形で、同じに扱う（「emit」: `at` の読み方、`errors` は error の診断で `CheckFailed`、同じ診断は、一度だけ）。`code` は、語彙のプラグインが決め、言語の名前を付けない（HTTP-*。`plugins/http/docs/plugin-http.md`「診断」）。
-- `warnings` の要素は、省ける `code` を持てる（「emit」の表）。省いた要素は、コードが `PLUGIN` の warning の診断になり、メッセージの先頭に、プラグインの名前が付く。今の語彙のプラグイン（http、db、valid）は、`code` を付けない。
+- `errors` と `warnings` の要素は、`emit` の応答のものと、同じ形で、同じに扱う（「emit」: `at` の読み方、`errors` は error の診断で `CheckFailed`、同じ診断は、一度だけ）。`code` は、語彙のプラグインが決め、言語の名前を付けない（HTTP_REQ*: 語彙のプラグインの、要求のケースの名前。`plugins/http/docs/plugin-http.md`「診断」）。
+- `warnings` の要素は、省ける `code` を持てる（「emit」の表）。省いた要素は、コードが `PLUGIN` の warning の診断になり、メッセージの先頭に、プラグインの名前が付く。今の語彙のプラグイン（http、db、valid）は、warning を返さない（返すことになれば、`code` を付ける: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」の「warning も、コードを運ぶ」）。
 - ファイルは、返せない（`files` を書いても、読まれない）。
 - 応答は、同じ要求から同じバイト列でなければならない（「emit」と同じ）。
 

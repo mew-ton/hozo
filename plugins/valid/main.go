@@ -1,5 +1,5 @@
 // Command valid は、語彙 valid（plugins/valid/spec/valid.hozo）の、語彙のプラグイン（plugins/valid/docs/plugin-valid.md）: 仕様を受け取り、
-// その語彙の、言語に依らない決まりの診断（VALID-*）を返す。読み解きの中身は、公開のライブラリ plugins/valid/validvocab
+// その語彙の、言語に依らない決まりの診断（VALID_REQ*）を返す。読み解きの中身は、公開のライブラリ plugins/valid/validvocab
 // （valid の制約を読む、ほかのプラグインと、同じもの）。
 package main
 

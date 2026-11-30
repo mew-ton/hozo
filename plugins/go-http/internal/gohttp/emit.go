@@ -239,7 +239,7 @@ type status struct {
 
 // check は、N の単位の対象の op の経路を返し、Go に固有の診断（GOHTTP_REQ11（入口のパッケージの名前の当たり）、GOHTTP_REQ12（入力の置き場の go-valid）、GOHTTP_REQ13（省略可能な配列の結果））を集める（plugins/go-http/docs/plugin-go-http.md「対象」）。
 // 経路と、入力の読み方と、通信に出る union を読み解くのは、語彙のプラグインと同じライブラリ plugins/http/httpvocab。http の語彙の使い方の
-// 誤り（HTTP-*。plugins/http/docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断っている: ここで見つかれば、検査を通っていない仕様を
+// 誤り（HTTP_REQ*。plugins/http/docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断っている: ここで見つかれば、検査を通っていない仕様を
 // 受け取ったことになるので、診断にせず、誤りを返す（異常終了）。テストのパッケージの診断（GOHTTP_REQ14（名前の当たり）、GOHTTP_REQ15（出力先の重なり））は、testfile.go。
 func (g *generator) check() ([]route, error) {
 	reader := httpvocab.NewReader(g.p)

@@ -56,9 +56,10 @@ var (
 	// mainUsers は、本体の生成物を置き換えたつもりでビルドするパッケージ（main/ のモジュールの中）: 生成物そのものと、それを import するもの。
 	mainUsers = []string{"./internal/gen/...", "./internal/app/...", "./cmd/hozoc"}
 
-	// pluginProjects は、プラグインのプロジェクト（plugins/ の下の名前。plugins/<名前>/spec/<名前>.hozo）。置き場は
+	// pluginProjects は、プラグインのプロジェクト（plugins/ の下の名前）。仕様は、トランスパイラが plugins/<名前>/spec/<名前>.hozo、語彙の
+	// プラグイン（db、http、valid）が plugins/<名前>/spec/requirements.hozo。置き場は
 	// plugins/<名前>/internal/spec で、置き換えたつもりでビルドするのは、そのプラグインのモジュールの、全部。
-	pluginProjects = []string{"go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid"}
+	pluginProjects = []string{"db", "go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid", "http", "valid"}
 	// languageDirs は、語彙のプラグイン language のプロジェクト（plugins/language/hozo.toml）の置き場: IR の型（go/ir。手で書いたファイルも
 	// 置いてある）と、プラグインとのやり取りの形（go/plugin）。
 	languageDirs = []string{filepath.Join("plugins", "language", "go", "ir"), filepath.Join("plugins", "language", "go", "plugin")}

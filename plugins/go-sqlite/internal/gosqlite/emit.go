@@ -64,7 +64,7 @@ func Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 		e.errorf(codeSQLOption, "", "%d 番目の [[emit]] の [emit.options.go-sqlite] に、知らないキー %s がある（go-sqlite にオプションはない）", int(view.Config.Index), key)
 	}
 
-	// db の語彙の、書いたものの整合の検査（DB-*。plugins/db/docs/plugin-db.md「診断」）は、語彙のプラグイン db が、先に断る。その検査を
+	// db の語彙の、書いたものの整合の検査（DB_REQ*。plugins/db/docs/plugin-db.md「診断」）は、語彙のプラグイン db が、先に断る。その検査を
 	// 通っていない仕様を受け取ったら、診断にせず、誤りで終わる（plugins/go-sqlite/docs/plugin-go-sqlite.md「診断」）
 	e.vocab = dbvocab.ReadNamespace(e.p, view.Viewer)
 	if errs := e.vocab.Errors; len(errs) > 0 {

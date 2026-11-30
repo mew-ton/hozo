@@ -179,7 +179,7 @@ func TestDelete(t *testing.T) {
 	}
 }
 
-// TestDeleteNullable は、省略可能な列に T? の引数の @db.delete（合う行。plugins/db/spec/db.hozo の Storage.Match）: 値があれば、同じ値の行。値がなければ、値のない行。
+// TestDeleteNullable は、省略可能な列に T? の引数の @db.delete（合う行。plugins/db/spec/db.hozo の Storage.DB_REQ9（条件に合う行））: 値があれば、同じ値の行。値がなければ、値のない行。
 func TestDeleteNullable(t *testing.T) {
 	tb, ctx := open(t)
 	seed(t, tb, ctx)

@@ -1,4 +1,4 @@
-// DB-12（plugins/db/docs/plugin-db.md「read」）: 一つの read が、@db.find と @db.list の両方を持つ。位置は read。
+// DB_REQ22（plugins/db/docs/plugin-db.md「read」）: 一つの read が、@db.find と @db.list の両方を持つ。位置は read。
 // ほかの食い違い（結果の型、条件）は、どちらを言っているのかが決まらないので、重ねて報告しない。
 
 namespace app {

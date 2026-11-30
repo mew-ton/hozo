@@ -1,6 +1,6 @@
 // Package validvocab は、語彙 valid（plugins/valid/spec/valid.hozo）の、言語に依らない読み解き（plugins/valid/docs/plugin-valid.md）。
 //
-// 仕様（ir.Program）から、scalar と、model のフィールドに付いた標準の制約を読み、書いたものの整合の検査（VALID-*。同「診断」）を返す。
+// 仕様（ir.Program）から、scalar と、model のフィールドに付いた標準の制約を読み、書いたものの整合の検査（VALID_REQ*。同「診断」）を返す。
 // 値一つを制約で確かめる関数（CheckLiteral。同「値一つを確かめる」）も、ここに置く。読むのは、仕様だけ: 単位にも、言語にも、依らない。
 //
 // 語彙のプラグイン valid（plugins/valid）は、ここの診断を、そのまま返す。制約を読むプラグイン（plugins/go-valid、plugins/go-cli、
@@ -34,10 +34,10 @@ const (
 
 // 診断の ID（plugins/valid/docs/plugin-valid.md「診断」）。
 const (
-	CodeTarget   = "VALID-1" // 制約が、付けた先に合わない
-	CodeArgument = "VALID-2" // 制約の引数が、足りないか、先に合わない
-	CodePattern  = "VALID-3" // pattern の regex を、RE2 で解釈できない
-	CodeFormat   = "VALID-4" // format の name が、四つの形式のどれでもない
+	CodeTarget   = "VALID_REQ3" // 制約が、付けた先に合わない
+	CodeArgument = "VALID_REQ4" // 制約の引数が、足りないか、先に合わない
+	CodePattern  = "VALID_REQ5" // pattern の regex を、RE2 で解釈できない
+	CodeFormat   = "VALID_REQ6" // format の name が、四つの形式のどれでもない
 )
 
 // NameCount は、配列のフィールドに付けた length の、違反の名前（plugins/valid/docs/plugin-valid.md「制約」。ほかの違反の名前は、デコレータの名前）。
@@ -57,10 +57,10 @@ func Applied(decorator string) bool {
 	return ok && name != "" && !strings.Contains(name, ".")
 }
 
-// formats は、format の name（plugins/valid/spec/valid.hozo の Constraint.Formats の四つ）。
+// formats は、format の name（plugins/valid/spec/valid.hozo の Constraint.VALID_REQ2（形式） の四つ）。
 var formats = []string{"email", "uri", "uuid", "date-time"}
 
-// Formats は、format の name として書ける名前（plugins/valid/spec/valid.hozo の Constraint.Formats の表の順）。
+// Formats は、format の name として書ける名前（plugins/valid/spec/valid.hozo の Constraint.VALID_REQ2（形式） の表の順）。
 func Formats() []string { return append([]string(nil), formats...) }
 
 func knownFormat(name string) bool {
@@ -294,7 +294,7 @@ func parse(app *ir.Application, core ir.CoreName, coreOK bool, subject string) (
 	return c, nil
 }
 
-// Check は、仕様 p の、すべての名前空間の scalar と model のフィールドに付いた標準の制約を読み解いた診断（VALID-*。
+// Check は、仕様 p の、すべての名前空間の scalar と model のフィールドに付いた標準の制約を読み解いた診断（VALID_REQ*。
 // plugins/valid/docs/plugin-valid.md「診断」）。順は、名前空間の IR の順、その中は、宣言順、フィールドの順、制約の書かれた順。
 // 位置は、制約の付いた scalar か、フィールドを持つ model の FQN。同じ診断は、一度だけ。
 func Check(p *ir.Program) []plugin.Diagnostic {

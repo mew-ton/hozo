@@ -22,7 +22,7 @@
  *
  * | 付ける先 | go-sqlite がすること |
  * |---|---|
- * | op 以外（状態、表の model のフィールド、read、効果） | **宣言の全体から、中身を作る。** 表は、read なら reads の状態、効果なら宛先（effects の後ろ）の状態。列は、引数の名前。引くものは、read の結果の型。列が値を持たなくてよいかは、フィールドの型の `?`。デコレータが言うのは、宣言が言っていないことだけ（表であること、しまい方、キー、引くか足すか消すか、決まった値の条件、並べ方）。書いたものが食い違っていれば、語彙のプラグイン db の error（plugins/db/docs/plugin-db.md「診断」の DB-*）か、go-sqlite の、断る要求（Requirement.GOSQL_REQ13〜GOSQL_REQ21）の error |
+ * | op 以外（状態、表の model のフィールド、read、効果） | **宣言の全体から、中身を作る。** 表は、read なら reads の状態、効果なら宛先（effects の後ろ）の状態。列は、引数の名前。引くものは、read の結果の型。列が値を持たなくてよいかは、フィールドの型の `?`。デコレータが言うのは、宣言が言っていないことだけ（表であること、しまい方、キー、引くか足すか消すか、決まった値の条件、並べ方）。書いたものが食い違っていれば、語彙のプラグイン db の error（plugins/db/docs/plugin-db.md「診断」の DB_REQ*）か、go-sqlite の、断る要求（Requirement.GOSQL_REQ13〜GOSQL_REQ21）の error |
  * | op（db.transaction） | **op の中身は決めない。** 中身の前後に、トランザクションの始めと終わりを足すだけ（継ぎ目）。出すコードは、op の型に依らない |
  *
  * db のデコレータを付けていない read と効果の中身は出さず、人が書き足す（足りなければコンパイルエラーになる。Requirement.GOSQL_REQ4（状態ごとの型））。
@@ -161,17 +161,17 @@ namespace hozo.gosqlite {
      *
      * 例（そのユーザーの、いちばん新しい注文。まだ注文がなければ、ない）: `@db.find @db.latest("placedAt") read fn latestOrderOf(userId: type.UserId): type.Order? reads orders;`
      *
-     * 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `plugins/db/docs/plugin-db.md`「read」。どの行を引くか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Find`、`Storage.List`、`Storage.Where`、`Storage.Latest`。このケースが決めるのは、その `read` を、どの SQL にするか。
+     * 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `plugins/db/docs/plugin-db.md`「read」。どの行を引くか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.DB_REQ1`（`@db.find` の read）、`Storage.DB_REQ2`（`@db.list` の read）、`Storage.DB_REQ3`（`@db.where`）、`Storage.DB_REQ4`（`@db.latest`）。このケースが決めるのは、その `read` を、どの SQL にするか。
      *
      * | デコレータ | 約束 | go-sqlite が足すこと |
      * |---|---|---|
-     * | `@db.find` | `Storage.Find` | 行がなければ `nil` |
-     * | `@db.list` | `Storage.List` | — |
-     * | `@db.where("c", v)`（何度でも） | `Storage.Where` | — |
-     * | `@db.latest("c")` | `Storage.Latest` | c のしまい方は、新しい順に並べられるもの。そうでない仕様は、`Requirement.GOSQL_REQ18`（`@db.latest` の列のしまい方は、新しい順に並べられるもの）が断る |
+     * | `@db.find` | `Storage.DB_REQ1`（`@db.find` の read） | 行がなければ `nil` |
+     * | `@db.list` | `Storage.DB_REQ2`（`@db.list` の read） | — |
+     * | `@db.where("c", v)`（何度でも） | `Storage.DB_REQ3`（`@db.where`） | — |
+     * | `@db.latest("c")` | `Storage.DB_REQ4`（`@db.latest`） | c のしまい方は、新しい順に並べられるもの。そうでない仕様は、`Requirement.GOSQL_REQ18`（`@db.latest` の列のしまい方は、新しい順に並べられるもの）が断る |
      *
      * - **条件**は、引数（宣言の順）の後ろに、`@db.where`（書いた順）を並べたもの。**どれも満たす行**が合う（`AND`）。
-     * - **`@db.latest("c")` の順**（値が同じ行、値のない行を含む）は、`Storage.Latest` のとおり。`@db.find` に足せば、その順の最初の一行（条件が、`plugins/db/docs/plugin-db.md`「read」の、一行に決まる条件の 1 か 2 も満たしていれば、合う行は一つなので、結果は変わらない）。`@db.latest` のない `@db.list` は、足した順。
+     * - **`@db.latest("c")` の順**（値が同じ行、値のない行を含む）は、`Storage.DB_REQ4`（`@db.latest`） のとおり。`@db.find` に足せば、その順の最初の一行（条件が、`plugins/db/docs/plugin-db.md`「read」の、一行に決まる条件の 1 か 2 も満たしていれば、合う行は一つなので、結果は変わらない）。`@db.latest` のない `@db.list` は、足した順。
      * - **SQL** は、この形。`<条件>` は、条件ごとの `"<列>" IS ?<n>` を ` AND ` でつないだもの（n は 1 からの通し番号）で、条件がなければ `WHERE` ごと書かない。
      *
      * | デコレータ | SQL |
@@ -195,13 +195,13 @@ namespace hozo.gosqlite {
      * - 例（注文を作る）: `@db.insert effect fn createOrder(order: type.Order): effects orders.post;`
      * - 例（ログインセッションを消す）: `@db.delete effect fn deleteSession(token: type.Token): effects sessions.delete;`
      *
-     * 宛先と引数の決まり（どの操作の宛先に付けられるか、引数が何か、効果のデコレータは高々一つ）の持ち主は `plugins/db/docs/plugin-db.md`「効果」。表に何をするか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Insert`、`Storage.Update`、`Storage.Delete`、`Storage.Conflict`。このケースが決めるのは、その効果を、どの SQL にするか。
+     * 宛先と引数の決まり（どの操作の宛先に付けられるか、引数が何か、効果のデコレータは高々一つ）の持ち主は `plugins/db/docs/plugin-db.md`「効果」。表に何をするか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.DB_REQ5`（`@db.insert` の効果）、`Storage.DB_REQ6`（`@db.update` の効果）、`Storage.DB_REQ7`（`@db.delete` の効果）、`Storage.DB_REQ8`（`@db.conflict`）。このケースが決めるのは、その効果を、どの SQL にするか。
      *
      * | デコレータ | 宛先と引数 | SQL |
      * |---|---|---|
      * | `@db.insert` | `T.post`。M の行一つ | `INSERT INTO "<表>" (<すべての列>) VALUES (?1, …)` |
-     * | `@db.update` | `T.put`。M の行一つ | `UPDATE "<表>" SET <キーでない列> = ?… WHERE <キーの列> IS ?…`。書き換える行は、`Storage.Update` のとおり |
-     * | `@db.delete` | `T.delete`。引数は条件 | `DELETE FROM "<表>" WHERE <条件>`。消す行は、`Storage.Delete` のとおり |
+     * | `@db.update` | `T.put`。M の行一つ | `UPDATE "<表>" SET <キーでない列> = ?… WHERE <キーの列> IS ?…`。書き換える行は、`Storage.DB_REQ6`（`@db.update` の効果） のとおり |
+     * | `@db.delete` | `T.delete`。引数は条件 | `DELETE FROM "<表>" WHERE <条件>`。消す行は、`Storage.DB_REQ7`（`@db.delete` の効果） のとおり |
      *
      * - `@db.delete` の条件の値の渡し方は、`read` と同じ（`Requirement.GOSQL_REQ5`（read の中身））。
      * - **`@db.conflict(E)`**（付けられる効果と、E の決まりは `plugins/db/docs/plugin-db.md`「効果」。決定 DB_ADR13）: 文が、表の一意の制約（`@db.key` の `PRIMARY KEY` と、`@db.unique` の `UNIQUE`。`Requirement.GOSQL_REQ2`（表））に当たったら、例外 E を返す。当たらなければ、SQL は、デコレータごとの SQL の表のまま。例（ユーザーを登録する。同じ email のユーザーが、もういれば、投げる）: `@db.insert @db.conflict(type.EmailTaken) effect fn createUser(user: type.User): throws type.EmailTaken effects users.post;`
@@ -218,7 +218,7 @@ namespace hozo.gosqlite {
      * | `@db.update`（`put`） | 引数の行のすべての列を、キーが同じ行に書く | 保存してある行が、前のケースにあること（`WHERE` に足すものがない）。書いた後の行が、後のケースにあること |
      * | `@db.delete`（`delete`） | 付けられない（`plugins/db/docs/plugin-db.md`「効果」） | — |
      *
-     * - `@db.update` を、行のケースを変える効果に付けられない条件（後のケースが、行の引数の型の言う、前のケースの並びにない）の持ち主は `plugins/db/docs/plugin-db.md`「効果」（DB-17）。
+     * - `@db.update` を、行のケースを変える効果に付けられない条件（後のケースが、行の引数の型の言う、前のケースの並びにない）の持ち主は `plugins/db/spec/requirements.hozo` の `Requirement.DB_REQ27`（`@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある）。
      * - 生成するメソッドのコメントは、行の遷移を確かめないことを言う（`Requirement.GOSQL_REQ10`（メソッドの形とコメント） の「効果の句」）。確かめないのは、このメソッド。絞り込んだ引数（効果の前のケース）は、基底が、`New` で包んだ単位の入口で確かめる（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「効果の入口の確かめ」）ので、コメントの「（<絞り込んだ引数の表示>、…）は、確かめない。」は、前のケースについては、このメソッドの中のことだけを言う。文を直すかは、決めていない（`docs/open.md`「語彙とプラグイン」）。
      */
     GOSQL_REQ6;
@@ -226,7 +226,7 @@ namespace hozo.gosqlite {
     /**
      * 列と引数の型。
      *
-     * 引数の型が、列の型に合うかの規則の持ち主は `plugins/db/docs/plugin-db.md`「列と引数の型」（引数の型は、列の型と等しいか、列が `T?` なら `T`）。この規則は、出力を変えない。**条件の SQL は、型によらず、いつも `"c" IS ?n`**（`@db.update` のキーの条件と、`@db.where` の条件も同じ）。SQLite の `IS` は、両辺に値があれば `=` と同じで、両辺が `NULL` のとき真になる。引数に値があるかどうかは、実行時に補助が見る（値のないポインタは `NULL`）。その結果、合う行は、`plugins/db/spec/db.hozo` の `Storage.Match` のとおりになる（値のない行は、SQLite では `NULL`）。
+     * 引数の型が、列の型に合うかの規則の持ち主は `plugins/db/docs/plugin-db.md`「列と引数の型」（引数の型は、列の型と等しいか、列が `T?` なら `T`）。この規則は、出力を変えない。**条件の SQL は、型によらず、いつも `"c" IS ?n`**（`@db.update` のキーの条件と、`@db.where` の条件も同じ）。SQLite の `IS` は、両辺に値があれば `=` と同じで、両辺が `NULL` のとき真になる。引数に値があるかどうかは、実行時に補助が見る（値のないポインタは `NULL`）。その結果、合う行は、`plugins/db/spec/db.hozo` の `Storage.DB_REQ9`（条件に合う行） のとおりになる（値のない行は、SQLite では `NULL`）。
      */
     GOSQL_REQ7;
 
@@ -407,7 +407,7 @@ namespace hozo.gosqlite {
      * - **値がないこと（`NULL`）は、`dbCol` が、実行時に、渡された Go の値と `dbNullable` を見て決める**（`reflect`）。
      *   - 書くとき: 値のないポインタは `NULL`（省略可能なフィールドの、値のない値。列と比べる、値のない引数）。`dbNullable` の列では、値のないスライスとマップ（`T[]?` と、省略可能な、インデックスの model の `nil`）と、値のない `any`（`unknown?` の `nil`）も `NULL` で、`@db.json` でも、JSON の `null` という文字列にはしない。`dbNullable` のない列の、値のないスライスとマップと `any` は、しまい方のまま書く（`@db.json` なら、`encoding/json` が出す文字列 `null`）。
      *   - 読むとき: `NULL` を読めるのは、`dbNullable` の列だけで、読む先は、値がない（`nil`）。ほかの列に `NULL` があれば、エラー（その列は `NOT NULL` なので、`Schema` で作った表では起きない）。値があれば、読む先がポインタなら、置く先を作って読む。
-     * - しまい方の補助に、合わない型の値が渡ることは、`Requirement.GOSQL_REQ17`（しまい方は、フィールドの型に合う）と、語彙のプラグイン `db` の DB-15 が先に断るので、ない（そのときの振る舞いは、決めない）。型の食い違いをコンパイルエラーにする形（型引数）にしないのは、省略可能な値と、そうでない値を、一つの関数で、型を書かずに受け取れないため（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「補助」の末尾と同じ理由）。
+     * - しまい方の補助に、合わない型の値が渡ることは、`Requirement.GOSQL_REQ17`（しまい方は、フィールドの型に合う）と、語彙のプラグイン `db` の `Requirement.DB_REQ25`（`@db.where` のリテラルは、列の型に渡せる。`plugins/db/spec/requirements.hozo`）が先に断るので、ない（そのときの振る舞いは、決めない）。型の食い違いをコンパイルエラーにする形（型引数）にしないのは、省略可能な値と、そうでない値を、一つの関数で、型を書かずに受け取れないため（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「補助」の末尾と同じ理由）。
      * - 補助の中身は、サンプルの `gen/store/db.go` の通り（`dbInt`、`dbFloat`、`dbBool` は、サンプルが使わないので、`go-sqlite` の単体テストのゴールデンが固定する。`docs/testing.md`「プラグインの統合テスト」）。
      *
      * メソッドの引数の名前は、基底と同じ規則で仕様の引数名から作る。このファイルが使う名前（表のメソッドのレシーバ `t`、継ぎ目のメソッドのレシーバ `s`、`ctx`、`args`、`err`、import するパッケージの名前、このファイルの非公開の名前）と当たれば、末尾に `_` を付ける。`dbArgs<Model>` と `dbScan<Model>` の中の局所の名前（`row`、`r`、`err`）と、継ぎ目のメソッドの中の局所の名前（レシーバ `s`、`ctx`、`err`、`body`）は、import するパッケージの名前と当たれば、当たらなくなるまで末尾に `_` を付ける（その名前のパッケージの型を、本体が書けなくなるため: 継ぎ目のメソッドの本体は、関数リテラルに、op の戻り値の型を書く。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「パッケージと import パス」の「import の名前」の、相乗りの側の決まり）。継ぎ目のメソッドでは、引数の局所の名前とも当たらないようにする（名前空間 `s` の型を返し、引数 `s` を持つ op なら、引数が `s_`、レシーバが `s__`）。基底の `Seams` のメソッドとは、引数の名前だけが違い、形（型の並び）は同じ。`<Model>` は model の Go の型の名前で、別の名前空間の同じ名前の model と当たれば、後の方に `2`、`3`、… を付ける。
@@ -509,7 +509,7 @@ namespace hozo.gosqlite {
      *
      * `@db.conflict(E)` を付けた効果は、効果の句の後ろに、空白なしで一文を足す: `一意の制約に当たれば、例外 <E の FQN> を返す。`。行の遷移の一文も足すときは、こちらが先。
      *
-     * 行の遷移を持つ効果（`Effect.row`）は、効果の句の後ろに、空白なしで一文を足す: `行の遷移（<行の遷移の表示>）は、確かめない。`（表示の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「行の遷移の表示」）。絞り込んだ引数があれば、その表示を、前に、`、` でつなぐ: `行の遷移（<絞り込んだ引数の表示>、<行の遷移の表示>）は、確かめない。`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「絞り込んだ引数の表示」。行の引数なら、効果の前のケース）。DB-17 のメッセージも、同じ並びで言う。
+     * 行の遷移を持つ効果（`Effect.row`）は、効果の句の後ろに、空白なしで一文を足す: `行の遷移（<行の遷移の表示>）は、確かめない。`（表示の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「行の遷移の表示」）。絞り込んだ引数があれば、その表示を、前に、`、` でつなぐ: `行の遷移（<絞り込んだ引数の表示>、<行の遷移の表示>）は、確かめない。`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「絞り込んだ引数の表示」。行の引数なら、効果の前のケース）。DB_REQ27 のメッセージも、同じ並びで言う。
      *
      * ```go
      * // AcceptOrder は効果 shop.acceptOrder（@db.insert）: 表 "orders" に、引数 order の行を足す。行の遷移（as shop.Stage.Accepted）は、確かめない。
@@ -531,7 +531,7 @@ namespace hozo.gosqlite {
     /**
      * 入れ子の内側だけを取り消す: db.transaction の op の中から、別の db.transaction の op を呼んだとき（入れ子。同じ db）、内側が
      * 失敗すれば、内側がしたことだけが消える。外側がその失敗を受けて成功すれば、外側の残りは確定する。確定するのは、いちばん外側。
-     * 決まりの全文: 約束は plugins/db/spec/db.hozo の Storage.Atomic、SQLite での実現は Requirement.GOSQL_REQ8（トランザクション） の「入れ子」
+     * 決まりの全文: 約束は plugins/db/spec/db.hozo の Storage.DB_REQ10（すべて起きるか、どれも起きない）、SQLite での実現は Requirement.GOSQL_REQ8（トランザクション） の「入れ子」
      */
     GOSQL_REQ12;
 

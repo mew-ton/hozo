@@ -1,4 +1,4 @@
-// HTTP-1: 位置は op。
+// HTTP_REQ7: 位置は op。
 namespace app {
   @http.get("/hidden")
   fn hidden(): string;

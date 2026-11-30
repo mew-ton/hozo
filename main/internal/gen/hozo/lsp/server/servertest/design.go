@@ -53,7 +53,7 @@ type Requirements interface {
 	//
 	// `hozoc build --no-emit` と同じ `main/internal/check` の呼び出しなので、同じ入力に同じ診断が出る（`docs/testing.md`「言語サーバーと check の一致」）。設定とマニフェストだけで決まる診断（CFG-6、CFG-26 など。`main/docs/config.md`「診断」）も、プラグインを起動せずに、解析のたびに出る。違いは、二つ。
 	//
-	// - プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4。HTTP-5 など、語彙のプラグインが返す誤りと、GOHTTP_REQ13 など、トランスパイラが返す誤りと、warning）は、解析のたびには出さず、後から足す（Requirement.PluginDiagnostics）。
+	// - プラグインの診断（`main/spec/cli.hozo` の `check` の手順の 4。HTTP_REQ11 など、語彙のプラグインが返す誤りと、GOHTTP_REQ13 など、トランスパイラが返す誤りと、warning）は、解析のたびには出さず、後から足す（Requirement.PluginDiagnostics）。
 	// - 言語サーバーだけが出す診断（LSP-*）の、ID と条件と重さの持ち主は、`main/spec/diagnostics/hozoc.hozo` の分類 `hozo.diagnostics.Hozoc` のケース。
 	//
 	// この節の細部は、決定 MAIN_ADR239 が決めた。

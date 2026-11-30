@@ -450,7 +450,7 @@ var warningFixtures = []struct{ name, viewer, code string }{
 // 入力が、応答の errors で返し（断る要求のテストの rejects が確かめる）、warning の例外のコードは、入力が、応答の warnings の
 // 要素の code で返す（errors は、空）。
 // go-http では、要求一つに、例外は一つ（入力を、コードで引くため。言語の決まりではない）。
-// 前の ID のうち、語彙のプラグイン http に移したもの（HTTP-*）の入力は、plugins/http/httpvocab にある。
+// 前の ID のうち、語彙のプラグイン http に移したもの（HTTP_REQ*）の入力は、plugins/http/httpvocab にある。
 func TestErrorCodes(t *testing.T) {
 	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
 		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
@@ -637,8 +637,8 @@ func TestNoModule(t *testing.T) {
 	}
 }
 
-// TestUncheckedSpec は「診断」: http の語彙の使い方の誤り（HTTP-*。plugins/http/docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断る。
-// その検査を通っていない仕様（ここでは、経路の op から export を外した View: HTTP-1）を受け取ったら、go-http は、同じ診断を
+// TestUncheckedSpec は「診断」: http の語彙の使い方の誤り（HTTP_REQ*。plugins/http/docs/plugin-http.md「診断」）は、語彙のプラグインが、先に断る。
+// その検査を通っていない仕様（ここでは、経路の op から export を外した View: HTTP_REQ7）を受け取ったら、go-http は、同じ診断を
 // 重ねて返さず、error で終わる（hozoc からは hozo.compiler.Crashed）。
 func TestUncheckedSpec(t *testing.T) {
 	var view *ir.View
@@ -658,8 +658,8 @@ func TestUncheckedSpec(t *testing.T) {
 		t.Fatal("入力 routes の名前空間 bare に、経路の op がない")
 	}
 	resp, err := Handler{}.Emit(request(view, TranspilerName))
-	if err == nil || !strings.Contains(err.Error(), "HTTP-1") {
-		t.Fatalf("resp = %+v, err = %v, want HTTP-1 を名指しした error", resp, err)
+	if err == nil || !strings.Contains(err.Error(), "HTTP_REQ7") {
+		t.Fatalf("resp = %+v, err = %v, want HTTP_REQ7 を名指しした error", resp, err)
 	}
 }
 

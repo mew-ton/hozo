@@ -1,4 +1,4 @@
-# plugins/go-http の単体テストの入力（docs/testing.md「単体テスト」）: plugins/http/spec/http.hozo の Wire.Union と、
+# plugins/go-http の単体テストの入力（docs/testing.md「単体テスト」）: plugins/http/spec/http.hozo の Wire.HTTP_REQ3（union） と、
 # 「補助」の「union の読み書き」。
 
 [options.go]

@@ -1,4 +1,4 @@
-// HTTP-18: 位置は例外。経路の op が投げなくても、当たる。
+// HTTP_REQ24: 位置は例外。経路の op が投げなくても、当たる。
 namespace app {
   @http.badRequest(500, "body: broken")
   exception Broken;

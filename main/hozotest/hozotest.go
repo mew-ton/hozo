@@ -25,6 +25,10 @@ type Options struct {
 	// Vocabularies は、Spec が足す設定の [hozo].vocabularies（main/docs/vocab.md「読み込み」）: 仕様が使う語彙を配るプラグインの名前。
 	// Views は、使わない（プロジェクトの hozo.toml が、言う）。
 	Vocabularies []string
+	// Sources は、Spec が読む、dir の直下のファイルの名前。空なら、直下の .hozo のすべて。同じディレクトリに、読めない .hozo（語彙のファイル。
+	// 語彙の名前空間は、仕様からは足せない: RES-8）があるときに、読むものを選ぶ（語彙のプラグインの、自分の要求 spec/requirements.hozo）。
+	// Views は、使わない（プロジェクトの hozo.toml が、言う）。
+	Sources []string
 }
 
 // Views は、ディレクトリ dir のプロジェクト（hozo.toml と .hozo）を解析して、hozoc がトランスパイラに渡すのと同じ View の列を返す
@@ -50,7 +54,7 @@ func Views(t testing.TB, dir string, opts Options) []*ir.View {
 	return out
 }
 
-// Spec は、ディレクトリ dir の直下の .hozo を、単位のないプロジェクトとして解析して、hozoc が語彙のプラグインに渡すのと同じ仕様を返す
+// Spec は、ディレクトリ dir の直下の .hozo（opts.Sources があれば、その名前のファイルだけ）を、単位のないプロジェクトとして解析して、hozoc が語彙のプラグインに渡すのと同じ仕様を返す
 // （plugins/language/docs/plugin-protocol.md「read」の spec）。dir の hozo.toml は、読まない: 語彙の決まりは、単位に依らないので、設定は、語彙を読むこと
 // （opts.Vocabularies）だけを言う。仕様が検査を通らなければ、t を落とす。
 func Spec(t testing.TB, dir string, opts Options) *ir.Spec {
@@ -58,6 +62,12 @@ func Spec(t testing.TB, dir string, opts Options) *ir.Spec {
 	sources, err := filepath.Glob(filepath.Join(dir, "*.hozo"))
 	if err != nil || len(sources) == 0 {
 		t.Fatalf("%s に .hozo がない（%v）", dir, err)
+	}
+	if len(opts.Sources) > 0 {
+		sources = sources[:0]
+		for _, name := range opts.Sources {
+			sources = append(sources, filepath.Join(dir, name))
+		}
 	}
 	// 親のディレクトリの hozo.toml を拾わないように、一時ディレクトリに写して読む
 	root := t.TempDir()

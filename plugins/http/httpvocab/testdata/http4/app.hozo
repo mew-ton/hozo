@@ -1,4 +1,4 @@
-// HTTP-4: 位置は、そのフィールドを持つ model。
+// HTTP_REQ10: 位置は、そのフィールドを持つ model。
 namespace app {
   scalar Count extends int;
   scalar When extends datetime;

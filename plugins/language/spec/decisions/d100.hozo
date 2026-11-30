@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR110）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR111）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR110 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR111 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -49,14 +49,14 @@ namespace hozo.decisions {
      * 言語の基底のトランスパイラが、どの言語でも満たす約束の置き場は、語彙のプラグイン language が配る、名前空間 language.contracts の分類
      * Base。語彙の約束（<語彙>.contracts。MAIN_ADR293）と同じ仕組みで、満たす者のプロジェクトが、テストを結ぶ。language は、デコレータを持たず、
      * 約束だけを配る。Base が持つのは、値の JSON の形（Base.JSON）と、union の JSON の形と、読むときのアームの決め方（Base.UnionJSON）。語彙
-     * http の約束の、対応するケース（Wire.ValueJSON、Wire.Union）は、Base を名指しし、HTTP が足す分（読めない本文は body: invalid JSON、
+     * http の約束の、対応するケース（Wire.HTTP_REQ2、Wire.HTTP_REQ3）は、Base を名指しし、HTTP が足す分（読めない本文は body: invalid JSON、
      * 通信に出せない union は HTTP-5）だけを持つ。
      *
      * この決定が一部を直す、ほかの持ち主の決定: GO_ADR64
      *
      * @adr.context 言語に依らない約束の置き場は、語彙にはあった（http.contracts など）が、基底には、なかった。基底が満たすことは、
      * その基底の仕様（Go は plugins/go/spec/go.hozo）にしか書けず、別の言語の基底に、同じことを求める場所が、なかった。値の JSON の形と、union
-     * の読み方は、語彙 http の約束（Wire.ValueJSON、Wire.Union）にあった。値を JSON で読み書きできることは、基底が ir を出す道具になる（LANG_ADR101、
+     * の読み方は、語彙 http の約束（Wire.HTTP_REQ2、Wire.HTTP_REQ3）にあった。値を JSON で読み書きできることは、基底が ir を出す道具になる（LANG_ADR101、
      * GO_ADR64）と、どの言語の基底にも求めること。
      * @adr.consequence Go で Base を満たすのは、JSON の読み書きを出す者: 基底 go（GO_ADR64）。基底が出すようになるまでの間は、go-http で、
      * そのテストを、Base に結ぶ。文書に散っている、基底に共通の約束（main/docs/config.md「基底と相乗り」など）を Base に寄せるのは、別の作業。
@@ -230,7 +230,8 @@ namespace hozo.decisions {
      *   欠番のケース（印 retired の付いた `GOVALID_1`、`GOVALID_2`）も、その分類と一緒に、なくなる: なくした ID を、ケースとして残す決まり
      *   （REPO_ADR5）は、この形に移した持ち主では、印 prd.retired が引き継ぐ。形と振る舞いの要求のケースも、中身を言う名前
      *   （go-valid の `Requirement.Output`）を持たず、番号の名前（`GOVALID_REQ2`）。この形に移したのは、トランスパイラの六つ（go、go-valid、go-sqlite、
-     *   go-http、go-cli、go-design）。語彙のプラグイン（http、db、valid）と、本体の規則（`RES-1` など）は、`main/spec/diagnostics/` の分類に残っている。
+     *   go-http、go-cli、go-design）と、語彙のプラグインの三つ（http、db、valid。要求と例外の置き場は LANG_ADR111）。本体の規則（`RES-1` など）は、
+     *   `main/spec/diagnostics/` の分類に残っている。
      *   プラグインの文書が持つ、としていた、受け付けない書き方（ほかの持ち主の決定 GOCLI_ADR4、GODESIGN_ADR10、HTTP_ADR18）の持ち主は、
      *   仕様の、断る要求になる。プラグインの統合テストは、自分の仕様の例外から、
      *   返してよいエラーコードを引く（`main/hozotest` の `ErrorCodes`）。断る要求も、要求ごとのテストの口を持つ。
@@ -276,7 +277,7 @@ namespace hozo.decisions {
      *   `GOHTTP_REQ16`、`GOHTTP_REQ17`、go-cli の `GOCLI_REQ20`、go-design の `GODESIGN_REQ13`、`GODESIGN_REQ14` と、それを指す、重さが
      *   warning の例外。go-sqlite、go-http、go-cli、go-design の warning の表示は、`warning[PLUGIN]: go-sqlite: …` の形から、`warning[GOSQL_REQ22]: …`
      *   の形に変わる（出る条件と、数は、同じ）。プラグインの統合テスト（`TestErrorCodes`）は、warning のコードと重さも、仕様の例外と
-     *   突き合わせる。語彙のプラグイン（http、db、valid）は、要求と例外の形に移っていないので、warning に、コードを付けない。
+     *   突き合わせる。語彙のプラグイン（http、db、valid）は、warning を返さない。
      *   コード `PLUGIN` は、コードのない warning のために残る。0.x の間は、版を、ぴったり合わせるので（LANG_ADR77）、0.30
      *   のプラグインは、MAN-2 で断られ、すべてのプラグインのマニフェストの `protocol` が、0.31 になる。
      * @adr.alternative warning は、位置と文言だけを運び、要求のコードを、文言の先頭に書く（例: 「GOSQL_REQ22: 名前空間 …」）:
@@ -293,5 +294,49 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR110;
+
+    /**
+     * 語彙のプラグイン（http、db、valid）の要求は、二つの分類に分かれ、番号は、語彙ごとに一続き。
+     *
+     * - 約束（その語彙を実装するトランスパイラが、振る舞いで満たすこと）は、語彙のファイル（`plugins/http/spec/http.hozo` など。
+     *   マニフェストの `vocabulary` が名指しし、語彙を使うプロジェクトに配る）の、約束の名前空間の分類のケース: `http.contracts.Wire`、
+     *   `db.contracts.Storage`、`valid.contracts.Constraint`。ケースの名前は、持ち主の接頭語、`_REQ`、番号（`HTTP_REQ1`。宣言の順に、1 から）。
+     * - 使い方の決まり（その語彙を使う仕様が守ること。反した仕様は、語彙のプラグインが断る）は、語彙のプラグイン自身の、配らない
+     *   仕様のファイル `plugins/<名前>/spec/requirements.hozo` に書く。名前空間は `hozo.<語彙>`（`hozo.http`、`hozo.db`、`hozo.valid`）で、
+     *   要求の分類 `Requirement` のケースと、断り方の例外（デコレータ prd.ref と error で、要求を指す。LANG_ADR109 の書き方）を置く。
+     *   番号は、約束の続き（http は、約束が `HTTP_REQ1`〜`HTTP_REQ6`、使い方の決まりが `HTTP_REQ7`〜）。
+     * - 語彙のプラグインのプロジェクト（`plugins/<名前>/hozo.toml`）は、`sources` で、`spec/requirements.hozo` と、決定を読み、名前空間
+     *   `hozo.<語彙>` を対象にする単位（`transpilers` は `go` と `go-design`。`out` は `internal/spec`）を持つ。go-design が、分類
+     *   `Requirement` のケースごとに、テストの入れ物の口を作り、語彙のプラグインのテストが、それを埋める（埋めなければ、コンパイル
+     *   できない）。同じ `spec/` にある語彙のファイルは、`sources` に並べず、設定の `vocabularies` で読む。
+     * - 約束のケースの、要求ごとのテストの口は、約束を満たすトランスパイラ（go-http、go-sqlite、go-valid）のプロジェクトが持つ。
+     *
+     * @adr.context 語彙のプラグインが確かめる、使い方の決まりは、本体の `main/spec/diagnostics/` の分類（`hozo.diagnostics.Http`、
+     *   `hozo.diagnostics.Db`、`hozo.diagnostics.Valid`）のケースで、名前が、診断の ID（`HTTP_3`。表示は `HTTP-3`）だった。条件は、その
+     *   説明と、プラグインの文書（`plugins/http/docs/plugin-http.md`「対象」など）の両方にあった。約束のケースは、中身を言う名前
+     *   （`Wire.Union`、`Storage.Update`、`Constraint.Passes`）だった。トランスパイラは、自分の仕様（`plugins/go-valid/spec/go-valid.hozo`
+     *   など）に、要求と例外を書けた（LANG_ADR109）が、語彙のプラグインのプロジェクトは、決定を読むだけで、単位も、仕様も持たず、
+     *   仕様のファイルは、語彙を使うすべてのプロジェクトに配る、語彙のファイルだけだった。語彙のプラグインの要求と例外を、どこに
+     *   書くかを、決める必要があった。
+     * @adr.consequence 分類 `hozo.diagnostics.Http`、`hozo.diagnostics.Db`、`hozo.diagnostics.Valid` は、ない。`main/spec/diagnostics/` に
+     *   残るのは、本体の分（分類 `Rule`、`Hozoc`）だけ。エラーコードの綴りが変わる（`HTTP-3` は `HTTP_REQ9`、`DB-3` は `DB_REQ13`、
+     *   `VALID-1` は `VALID_REQ3`）。前の ID と、約束の前の名前は、プラグインの文書の「前の ID」の表で引く（`plugins/http/docs/plugin-http.md`、
+     *   `plugins/db/docs/plugin-db.md`、`plugins/valid/docs/plugin-valid.md`）。約束を満たすトランスパイラのテストのメソッドの名前と、
+     *   生成するコードのコメントの中の、約束の名指しも、番号の名前になる（`Wire.Success` は `Wire.HTTP_REQ4`）。プラグインの文書は、
+     *   使い方の決まりの条件を持たず、要求を名指しする。語彙のプラグインのモジュールは、生成した例外の型が使う `plugins/go/runtime` を
+     *   require する。自己生成（`make generate`）と、生成物の一致の検査は、語彙のプラグインの三つのプロジェクトも回る。
+     *   `main/hozotest` の `Spec` は、読むファイルを選べる（`Options.Sources`）: 語彙のプラグインのテストが、語彙のファイルと同じ
+     *   ディレクトリの `requirements.hozo` だけを読む。要求と例外の形に移っていないのは、本体の規則だけ。
+     * @adr.alternative 使い方の決まりの要求と例外を、語彙のファイルに書いて、語彙を使うすべてのプロジェクトに配る: 使う人の
+     *   プロジェクトに、プラグインの内側の要求と例外の宣言が、混ざる
+     * @adr.alternative 約束のケースは、中身を言う名前（例: `Wire.Union`）で書き、使い方の決まりだけを、番号の名前にする: 一つの語彙の
+     *   要求に、二つの形の名前が混ざる
+     * @adr.alternative 約束と、使い方の決まりで、番号を、別々に 1 から振る: 同じ名前（`HTTP_REQ1`）のケースが、二つの分類にあり、
+     *   エラーコードと、文書の名指しが、どちらを指すかを、分類の名前なしには言えない
+     * @adr.alternative 語彙のプラグインは、要求ごとのテストの口を持たず、返すエラーコードが、仕様の例外のコードと同じであること
+     *   だけを、テストで確かめる: 要求を足して、テストを書き忘れても、コンパイルが通る
+     */
+    @adr.proposed
+    LANG_ADR111;
   }
 }

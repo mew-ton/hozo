@@ -1,4 +1,4 @@
-// HTTP-19: 位置は例外。
+// HTTP_REQ25: 位置は例外。
 namespace app {
   scalar Place extends string;
   // 引数でない名前と、型が string でない引数

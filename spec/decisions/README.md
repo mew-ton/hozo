@@ -38,7 +38,7 @@
 | `go-sqlite` | `GOSQL` | `vscode` | `VSCODE` |
 | `go-valid` | `GOVALID` | `go-cli` | `GOCLI` |
 
-- 診断の ID の、仕様の中の綴り（`DB_3` は、診断 DB-3）とは、`ADR` で見分ける（`DB_ADR5` は、決定。決定 REPO_ADR129）。`_REQ` は、要求（`GOVALID_REQ8`。エラーコードにもなる: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。
+- 同じ接頭語で始まる名前は、接頭語の次の語で見分ける: `_ADR` は、決定（`DB_ADR5`。決定 REPO_ADR129）、`_REQ` は、要求（`DB_REQ13`。エラーコードにもなる: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。接頭語の次が、すぐ番号のもの（`RES_1`）は、本体の診断の ID（RES-1）の、仕様の中の綴り。
 - ファイルは、番号の百の位ごとに一つ（`d000.hozo` に 1〜99、`d100.hozo` に 100〜199）。分類も、ファイルごとに一つ（`Decision000`、`Decision100`）。
 
 ## 指し方

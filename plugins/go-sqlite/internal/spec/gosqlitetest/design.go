@@ -126,17 +126,17 @@ type Requirements interface {
 	//
 	// 例（そのユーザーの、いちばん新しい注文。まだ注文がなければ、ない）: `@db.find @db.latest("placedAt") read fn latestOrderOf(userId: type.UserId): type.Order? reads orders;`
 	//
-	// 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `plugins/db/docs/plugin-db.md`「read」。どの行を引くか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Find`、`Storage.List`、`Storage.Where`、`Storage.Latest`。このケースが決めるのは、その `read` を、どの SQL にするか。
+	// 宣言とデコレータの、何が、何を言うか（表は `reads` の状態、条件は引数と `@db.where`、引くものは結果の型）と、その決まり（`@db.find` が一行に決まる条件、`@db.where` のリテラルと列の型、一つの列に条件は一つ）の持ち主は `plugins/db/docs/plugin-db.md`「read」。どの行を引くか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.DB_REQ1`（`@db.find` の read）、`Storage.DB_REQ2`（`@db.list` の read）、`Storage.DB_REQ3`（`@db.where`）、`Storage.DB_REQ4`（`@db.latest`）。このケースが決めるのは、その `read` を、どの SQL にするか。
 	//
 	// | デコレータ | 約束 | go-sqlite が足すこと |
 	// |---|---|---|
-	// | `@db.find` | `Storage.Find` | 行がなければ `nil` |
-	// | `@db.list` | `Storage.List` | — |
-	// | `@db.where("c", v)`（何度でも） | `Storage.Where` | — |
-	// | `@db.latest("c")` | `Storage.Latest` | c のしまい方は、新しい順に並べられるもの。そうでない仕様は、`Requirement.GOSQL_REQ18`（`@db.latest` の列のしまい方は、新しい順に並べられるもの）が断る |
+	// | `@db.find` | `Storage.DB_REQ1`（`@db.find` の read） | 行がなければ `nil` |
+	// | `@db.list` | `Storage.DB_REQ2`（`@db.list` の read） | — |
+	// | `@db.where("c", v)`（何度でも） | `Storage.DB_REQ3`（`@db.where`） | — |
+	// | `@db.latest("c")` | `Storage.DB_REQ4`（`@db.latest`） | c のしまい方は、新しい順に並べられるもの。そうでない仕様は、`Requirement.GOSQL_REQ18`（`@db.latest` の列のしまい方は、新しい順に並べられるもの）が断る |
 	//
 	// - **条件**は、引数（宣言の順）の後ろに、`@db.where`（書いた順）を並べたもの。**どれも満たす行**が合う（`AND`）。
-	// - **`@db.latest("c")` の順**（値が同じ行、値のない行を含む）は、`Storage.Latest` のとおり。`@db.find` に足せば、その順の最初の一行（条件が、`plugins/db/docs/plugin-db.md`「read」の、一行に決まる条件の 1 か 2 も満たしていれば、合う行は一つなので、結果は変わらない）。`@db.latest` のない `@db.list` は、足した順。
+	// - **`@db.latest("c")` の順**（値が同じ行、値のない行を含む）は、`Storage.DB_REQ4`（`@db.latest`） のとおり。`@db.find` に足せば、その順の最初の一行（条件が、`plugins/db/docs/plugin-db.md`「read」の、一行に決まる条件の 1 か 2 も満たしていれば、合う行は一つなので、結果は変わらない）。`@db.latest` のない `@db.list` は、足した順。
 	// - **SQL** は、この形。`<条件>` は、条件ごとの `"<列>" IS ?<n>` を ` AND ` でつないだもの（n は 1 からの通し番号）で、条件がなければ `WHERE` ごと書かない。
 	//
 	// | デコレータ | SQL |
@@ -158,13 +158,13 @@ type Requirements interface {
 	// - 例（注文を作る）: `@db.insert effect fn createOrder(order: type.Order): effects orders.post;`
 	// - 例（ログインセッションを消す）: `@db.delete effect fn deleteSession(token: type.Token): effects sessions.delete;`
 	//
-	// 宛先と引数の決まり（どの操作の宛先に付けられるか、引数が何か、効果のデコレータは高々一つ）の持ち主は `plugins/db/docs/plugin-db.md`「効果」。表に何をするか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.Insert`、`Storage.Update`、`Storage.Delete`、`Storage.Conflict`。このケースが決めるのは、その効果を、どの SQL にするか。
+	// 宛先と引数の決まり（どの操作の宛先に付けられるか、引数が何か、効果のデコレータは高々一つ）の持ち主は `plugins/db/docs/plugin-db.md`「効果」。表に何をするか（保存先によらない約束）の持ち主は `plugins/db/spec/db.hozo` の `Storage.DB_REQ5`（`@db.insert` の効果）、`Storage.DB_REQ6`（`@db.update` の効果）、`Storage.DB_REQ7`（`@db.delete` の効果）、`Storage.DB_REQ8`（`@db.conflict`）。このケースが決めるのは、その効果を、どの SQL にするか。
 	//
 	// | デコレータ | 宛先と引数 | SQL |
 	// |---|---|---|
 	// | `@db.insert` | `T.post`。M の行一つ | `INSERT INTO "<表>" (<すべての列>) VALUES (?1, …)` |
-	// | `@db.update` | `T.put`。M の行一つ | `UPDATE "<表>" SET <キーでない列> = ?… WHERE <キーの列> IS ?…`。書き換える行は、`Storage.Update` のとおり |
-	// | `@db.delete` | `T.delete`。引数は条件 | `DELETE FROM "<表>" WHERE <条件>`。消す行は、`Storage.Delete` のとおり |
+	// | `@db.update` | `T.put`。M の行一つ | `UPDATE "<表>" SET <キーでない列> = ?… WHERE <キーの列> IS ?…`。書き換える行は、`Storage.DB_REQ6`（`@db.update` の効果） のとおり |
+	// | `@db.delete` | `T.delete`。引数は条件 | `DELETE FROM "<表>" WHERE <条件>`。消す行は、`Storage.DB_REQ7`（`@db.delete` の効果） のとおり |
 	//
 	// - `@db.delete` の条件の値の渡し方は、`read` と同じ（`Requirement.GOSQL_REQ5`（read の中身））。
 	// - **`@db.conflict(E)`**（付けられる効果と、E の決まりは `plugins/db/docs/plugin-db.md`「効果」。決定 DB_ADR13）: 文が、表の一意の制約（`@db.key` の `PRIMARY KEY` と、`@db.unique` の `UNIQUE`。`Requirement.GOSQL_REQ2`（表））に当たったら、例外 E を返す。当たらなければ、SQL は、デコレータごとの SQL の表のまま。例（ユーザーを登録する。同じ email のユーザーが、もういれば、投げる）: `@db.insert @db.conflict(type.EmailTaken) effect fn createUser(user: type.User): throws type.EmailTaken effects users.post;`
@@ -182,13 +182,13 @@ type Requirements interface {
 	// | `@db.update`（`put`） | 引数の行のすべての列を、キーが同じ行に書く | 保存してある行が、前のケースにあること（`WHERE` に足すものがない）。書いた後の行が、後のケースにあること |
 	// | `@db.delete`（`delete`） | 付けられない（`plugins/db/docs/plugin-db.md`「効果」） | — |
 	//
-	// - `@db.update` を、行のケースを変える効果に付けられない条件（後のケースが、行の引数の型の言う、前のケースの並びにない）の持ち主は `plugins/db/docs/plugin-db.md`「効果」（DB-17）。
+	// - `@db.update` を、行のケースを変える効果に付けられない条件（後のケースが、行の引数の型の言う、前のケースの並びにない）の持ち主は `plugins/db/spec/requirements.hozo` の `Requirement.DB_REQ27`（`@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある）。
 	// - 生成するメソッドのコメントは、行の遷移を確かめないことを言う（`Requirement.GOSQL_REQ10`（メソッドの形とコメント） の「効果の句」）。確かめないのは、このメソッド。絞り込んだ引数（効果の前のケース）は、基底が、`New` で包んだ単位の入口で確かめる（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「効果の入口の確かめ」）ので、コメントの「（<絞り込んだ引数の表示>、…）は、確かめない。」は、前のケースについては、このメソッドの中のことだけを言う。文を直すかは、決めていない（`docs/open.md`「語彙とプラグイン」）。
 	// 指している設計: なし
 	GOSQL_REQ6(t *testing.T)
 	// GOSQL_REQ7 は、要求 hozo.gosqlite.Requirement.GOSQL_REQ7: 列と引数の型。
 	//
-	// 引数の型が、列の型に合うかの規則の持ち主は `plugins/db/docs/plugin-db.md`「列と引数の型」（引数の型は、列の型と等しいか、列が `T?` なら `T`）。この規則は、出力を変えない。**条件の SQL は、型によらず、いつも `"c" IS ?n`**（`@db.update` のキーの条件と、`@db.where` の条件も同じ）。SQLite の `IS` は、両辺に値があれば `=` と同じで、両辺が `NULL` のとき真になる。引数に値があるかどうかは、実行時に補助が見る（値のないポインタは `NULL`）。その結果、合う行は、`plugins/db/spec/db.hozo` の `Storage.Match` のとおりになる（値のない行は、SQLite では `NULL`）。
+	// 引数の型が、列の型に合うかの規則の持ち主は `plugins/db/docs/plugin-db.md`「列と引数の型」（引数の型は、列の型と等しいか、列が `T?` なら `T`）。この規則は、出力を変えない。**条件の SQL は、型によらず、いつも `"c" IS ?n`**（`@db.update` のキーの条件と、`@db.where` の条件も同じ）。SQLite の `IS` は、両辺に値があれば `=` と同じで、両辺が `NULL` のとき真になる。引数に値があるかどうかは、実行時に補助が見る（値のないポインタは `NULL`）。その結果、合う行は、`plugins/db/spec/db.hozo` の `Storage.DB_REQ9`（条件に合う行） のとおりになる（値のない行は、SQLite では `NULL`）。
 	// 指している設計: なし
 	GOSQL_REQ7(t *testing.T)
 	// GOSQL_REQ8 は、要求 hozo.gosqlite.Requirement.GOSQL_REQ8: トランザクション。
@@ -376,7 +376,7 @@ type Requirements interface {
 	//   - 書くとき: 値のないポインタは `NULL`（省略可能なフィールドの、値のない値。列と比べる、値のない引数）。`dbNullable` の列では、値のないスライスとマップ（`T[]?` と、省略可能な、インデックスの model の `nil`）と、値のない `any`（`unknown?` の `nil`）も `NULL` で、`@db.json` でも、JSON の `null` という文字列にはしない。`dbNullable` のない列の、値のないスライスとマップと `any` は、しまい方のまま書く（`@db.json` なら、`encoding/json` が出す文字列 `null`）。
 	//   - 読むとき: `NULL` を読めるのは、`dbNullable` の列だけで、読む先は、値がない（`nil`）。ほかの列に `NULL` があれば、エラー（その列は `NOT NULL` なので、`Schema` で作った表では起きない）。値があれば、読む先がポインタなら、置く先を作って読む。
 	//
-	// - しまい方の補助に、合わない型の値が渡ることは、`Requirement.GOSQL_REQ17`（しまい方は、フィールドの型に合う）と、語彙のプラグイン `db` の DB-15 が先に断るので、ない（そのときの振る舞いは、決めない）。型の食い違いをコンパイルエラーにする形（型引数）にしないのは、省略可能な値と、そうでない値を、一つの関数で、型を書かずに受け取れないため（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「補助」の末尾と同じ理由）。
+	// - しまい方の補助に、合わない型の値が渡ることは、`Requirement.GOSQL_REQ17`（しまい方は、フィールドの型に合う）と、語彙のプラグイン `db` の `Requirement.DB_REQ25`（`@db.where` のリテラルは、列の型に渡せる。`plugins/db/spec/requirements.hozo`）が先に断るので、ない（そのときの振る舞いは、決めない）。型の食い違いをコンパイルエラーにする形（型引数）にしないのは、省略可能な値と、そうでない値を、一つの関数で、型を書かずに受け取れないため（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「補助」の末尾と同じ理由）。
 	// - 補助の中身は、サンプルの `gen/store/db.go` の通り（`dbInt`、`dbFloat`、`dbBool` は、サンプルが使わないので、`go-sqlite` の単体テストのゴールデンが固定する。`docs/testing.md`「プラグインの統合テスト」）。
 	//
 	// メソッドの引数の名前は、基底と同じ規則で仕様の引数名から作る。このファイルが使う名前（表のメソッドのレシーバ `t`、継ぎ目のメソッドのレシーバ `s`、`ctx`、`args`、`err`、import するパッケージの名前、このファイルの非公開の名前）と当たれば、末尾に `_` を付ける。`dbArgs<Model>` と `dbScan<Model>` の中の局所の名前（`row`、`r`、`err`）と、継ぎ目のメソッドの中の局所の名前（レシーバ `s`、`ctx`、`err`、`body`）は、import するパッケージの名前と当たれば、当たらなくなるまで末尾に `_` を付ける（その名前のパッケージの型を、本体が書けなくなるため: 継ぎ目のメソッドの本体は、関数リテラルに、op の戻り値の型を書く。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「パッケージと import パス」の「import の名前」の、相乗りの側の決まり）。継ぎ目のメソッドでは、引数の局所の名前とも当たらないようにする（名前空間 `s` の型を返し、引数 `s` を持つ op なら、引数が `s_`、レシーバが `s__`）。基底の `Seams` のメソッドとは、引数の名前だけが違い、形（型の並び）は同じ。`<Model>` は model の Go の型の名前で、別の名前空間の同じ名前の model と当たれば、後の方に `2`、`3`、… を付ける。
@@ -484,7 +484,7 @@ type Requirements interface {
 	//
 	// `@db.conflict(E)` を付けた効果は、効果の句の後ろに、空白なしで一文を足す: `一意の制約に当たれば、例外 <E の FQN> を返す。`。行の遷移の一文も足すときは、こちらが先。
 	//
-	// 行の遷移を持つ効果（`Effect.row`）は、効果の句の後ろに、空白なしで一文を足す: `行の遷移（<行の遷移の表示>）は、確かめない。`（表示の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「行の遷移の表示」）。絞り込んだ引数があれば、その表示を、前に、`、` でつなぐ: `行の遷移（<絞り込んだ引数の表示>、<行の遷移の表示>）は、確かめない。`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「絞り込んだ引数の表示」。行の引数なら、効果の前のケース）。DB-17 のメッセージも、同じ並びで言う。
+	// 行の遷移を持つ効果（`Effect.row`）は、効果の句の後ろに、空白なしで一文を足す: `行の遷移（<行の遷移の表示>）は、確かめない。`（表示の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「行の遷移の表示」）。絞り込んだ引数があれば、その表示を、前に、`、` でつなぐ: `行の遷移（<絞り込んだ引数の表示>、<行の遷移の表示>）は、確かめない。`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「絞り込んだ引数の表示」。行の引数なら、効果の前のケース）。DB_REQ27 のメッセージも、同じ並びで言う。
 	//
 	// ```go
 	// // AcceptOrder は効果 shop.acceptOrder（@db.insert）: 表 "orders" に、引数 order の行を足す。行の遷移（as shop.Stage.Accepted）は、確かめない。
@@ -502,7 +502,7 @@ type Requirements interface {
 	GOSQL_REQ11(t *testing.T)
 	// GOSQL_REQ12 は、要求 hozo.gosqlite.Requirement.GOSQL_REQ12: 入れ子の内側だけを取り消す: db.transaction の op の中から、別の db.transaction の op を呼んだとき（入れ子。同じ db）、内側が
 	// 失敗すれば、内側がしたことだけが消える。外側がその失敗を受けて成功すれば、外側の残りは確定する。確定するのは、いちばん外側。
-	// 決まりの全文: 約束は plugins/db/spec/db.hozo の Storage.Atomic、SQLite での実現は Requirement.GOSQL_REQ8（トランザクション） の「入れ子」
+	// 決まりの全文: 約束は plugins/db/spec/db.hozo の Storage.DB_REQ10（すべて起きるか、どれも起きない）、SQLite での実現は Requirement.GOSQL_REQ8（トランザクション） の「入れ子」
 	// 指している設計: なし
 	GOSQL_REQ12(t *testing.T)
 	// GOSQL_REQ13 は、要求 hozo.gosqlite.Requirement.GOSQL_REQ13: 表の model のフィールドの型は、union を、中に持たない。
@@ -576,45 +576,45 @@ type Requirements interface {
 	// error を返すときは、出さない。基底のオプション `module` がないときも、返す。
 	// 指している設計: hozo.gosqlite.NoTables
 	GOSQL_REQ22(t *testing.T)
-	// Find は、要求 db.contracts.Storage.Find: `@db.find` の read。reads の状態の表から、条件に合う一行を引く。なければ、ない。
+	// DB_REQ1 は、要求 db.contracts.Storage.DB_REQ1: `@db.find` の read。reads の状態の表から、条件に合う一行を引く。なければ、ない。
 	//
-	// 条件は、引数（引数の名前の列が、引数の値と同じ）と、`@db.where`（Storage.Where）。二つ以上あれば、どれも満たす行。`@db.latest` が付いていれば、Storage.Latest。値と列の比べ方は、Storage.Match。
+	// 条件は、引数（引数の名前の列が、引数の値と同じ）と、`@db.where`（Storage.DB_REQ3）。二つ以上あれば、どれも満たす行。`@db.latest` が付いていれば、Storage.DB_REQ4（`@db.latest`）。値と列の比べ方は、Storage.DB_REQ9（条件に合う行）。
 	// 指している設計: なし
-	Find(t *testing.T)
-	// List は、要求 db.contracts.Storage.List: `@db.list` の read。reads の状態の表から、条件に合う行を、すべて引く。条件が一つもなければ、すべての行。並びは、足した順（`@db.latest` が付いていれば、Storage.Latest）。
+	DB_REQ1(t *testing.T)
+	// DB_REQ2 は、要求 db.contracts.Storage.DB_REQ2: `@db.list` の read。reads の状態の表から、条件に合う行を、すべて引く。条件が一つもなければ、すべての行。並びは、足した順（`@db.latest` が付いていれば、Storage.DB_REQ4（`@db.latest`））。
 	//
-	// 条件は、Storage.Find と同じ。
+	// 条件は、Storage.DB_REQ1（`@db.find` の read） と同じ。
 	// 指している設計: なし
-	List(t *testing.T)
-	// Where は、要求 db.contracts.Storage.Where: `@db.where(column, value)`。条件を足す: 列 column が、リテラル value と同じ。引数の条件と、ほかの `@db.where` と合わせて、どれも満たす行。
+	DB_REQ2(t *testing.T)
+	// DB_REQ3 は、要求 db.contracts.Storage.DB_REQ3: `@db.where(column, value)`。条件を足す: 列 column が、リテラル value と同じ。引数の条件と、ほかの `@db.where` と合わせて、どれも満たす行。
 	// 指している設計: なし
-	Where(t *testing.T)
-	// Latest は、要求 db.contracts.Storage.Latest: `@db.latest(column)`。並べ方: 列 column の新しい順（値の大きい順。瞬間、日付、時刻なら、後のものが先）。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。
+	DB_REQ3(t *testing.T)
+	// DB_REQ4 は、要求 db.contracts.Storage.DB_REQ4: `@db.latest(column)`。並べ方: 列 column の新しい順（値の大きい順。瞬間、日付、時刻なら、後のものが先）。`@db.list` に足せば、条件に合う行のすべてを、その順で引く。`@db.find` に足せば、条件に合う行のうち、いちばん新しい一行を引く（条件がなくてもよい）。
 	//
 	// column の値が同じ行は、後から足した行が先。column が値を持たない行（省略可能な列）は、最後。
 	//
 	// 前の段落の順は、決定 DB_ADR23 が決めた。
 	// 指している設計: なし
-	Latest(t *testing.T)
-	// Insert は、要求 db.contracts.Storage.Insert: `@db.insert` の効果。宛先の状態の表に、引数の行を足す。
+	DB_REQ4(t *testing.T)
+	// DB_REQ5 は、要求 db.contracts.Storage.DB_REQ5: `@db.insert` の効果。宛先の状態の表に、引数の行を足す。
 	// 指している設計: なし
-	Insert(t *testing.T)
-	// Update は、要求 db.contracts.Storage.Update: `@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。
+	DB_REQ5(t *testing.T)
+	// DB_REQ6 は、要求 db.contracts.Storage.DB_REQ6: `@db.update` の効果。宛先の状態の表の、キー（`@db.key` の列のすべて）が引数の行と同じ行を、引数の行に書き換える。
 	//
 	// そういう行がなければ、何もしない（誤りにしない。決定 DB_ADR23）。
 	// 指している設計: なし
-	Update(t *testing.T)
-	// Delete は、要求 db.contracts.Storage.Delete: `@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.Match。
+	DB_REQ6(t *testing.T)
+	// DB_REQ7 は、要求 db.contracts.Storage.DB_REQ7: `@db.delete` の効果。宛先の状態の表から、条件に合う行を、すべて消す。条件は、引数（引数の名前の列が、引数の値と同じ）で、二つ以上あれば、どれも満たす行。値と列の比べ方は、Storage.DB_REQ9（条件に合う行）。
 	//
 	// 条件に合う行がなければ、何もしない（誤りにしない。決定 DB_ADR23）。
 	// 指している設計: なし
-	Delete(t *testing.T)
-	// Conflict は、要求 db.contracts.Storage.Conflict: `@db.conflict(error)`。付けた効果（`@db.insert` か `@db.update`）が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、例外 error を投げる。当たらなければ、付けていない効果と同じ。
+	DB_REQ7(t *testing.T)
+	// DB_REQ8 は、要求 db.contracts.Storage.DB_REQ8: `@db.conflict(error)`。付けた効果（`@db.insert` か `@db.update`）が、表の一意の制約（`@db.key` と `@db.unique`）に当たったら、例外 error を投げる。当たらなければ、付けていない効果と同じ。
 	//
 	// このケースの細部は、決定 DB_ADR13 が決めた。
 	// 指している設計: なし
-	Conflict(t *testing.T)
-	// Match は、要求 db.contracts.Storage.Match: 条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。
+	DB_REQ8(t *testing.T)
+	// DB_REQ9 は、要求 db.contracts.Storage.DB_REQ9: 条件に合う行。値を、名前の同じ列と比べるところ（read と、`@db.delete` の効果の、引数の条件）のすべてに掛かる。
 	//
 	// | 列の型 | 引数の型 | 合う行 |
 	// |---|---|---|
@@ -622,14 +622,14 @@ type Requirements interface {
 	// | `T?` | `T` | 列の値が、引数と同じ行。値のない行は、どの値にも合わない |
 	// | `T?` | `T?` | 引数に値があれば、列の値が、引数と同じ行。値がなければ、値のない行 |
 	//
-	// 引数の型が、列の型に合うかの検査（列より広い引数は DB-5）の持ち主は `plugins/db/docs/plugin-db.md`「列と引数の型」。
+	// 引数の型が、列の型に合うかの決まりの持ち主は `plugins/db/docs/plugin-db.md`「列と引数の型」。合わない仕様（列より広い引数）は、`plugins/db/spec/requirements.hozo` の `Requirement.DB_REQ15`（`read` と効果の引数は、デコレータの言うものに合う）が断る。
 	//
 	// 引数に値がないとき、問い合わせをやめて「ない」を返すことはしない。値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める（`match … by nullable` か、場合に名前を付けた分類。`docs/requirements.md`「書き方の指針」）。
 	//
 	// このケースの細部は、決定 GOSQL_ADR1 が決めた。
 	// 指している設計: なし
-	Match(t *testing.T)
-	// Atomic は、要求 db.contracts.Storage.Atomic: すべて起きるか、どれも起きない。`@db.transaction` を付けた op が DB にすることは、一つのトランザクションで起きる。
+	DB_REQ9(t *testing.T)
+	// DB_REQ10 は、要求 db.contracts.Storage.DB_REQ10: すべて起きるか、どれも起きない。`@db.transaction` を付けた op が DB にすることは、一つのトランザクションで起きる。
 	//
 	// **約束は、呼ばれ方によらない**: その op が失敗すれば、その op が DB にしたことは、どれも残らない。
 	//
@@ -639,7 +639,7 @@ type Requirements interface {
 	//
 	// このケースの細部は、決定 DB_ADR20 が決めた。
 	// 指している設計: なし
-	Atomic(t *testing.T)
+	DB_REQ10(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -710,34 +710,34 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("hozo.gosqlite.Requirement.GOSQL_REQ22", func(t *testing.T) {
 		c.GOSQL_REQ22(t)
 	})
-	t.Run("db.contracts.Storage.Find", func(t *testing.T) {
-		c.Find(t)
+	t.Run("db.contracts.Storage.DB_REQ1", func(t *testing.T) {
+		c.DB_REQ1(t)
 	})
-	t.Run("db.contracts.Storage.List", func(t *testing.T) {
-		c.List(t)
+	t.Run("db.contracts.Storage.DB_REQ2", func(t *testing.T) {
+		c.DB_REQ2(t)
 	})
-	t.Run("db.contracts.Storage.Where", func(t *testing.T) {
-		c.Where(t)
+	t.Run("db.contracts.Storage.DB_REQ3", func(t *testing.T) {
+		c.DB_REQ3(t)
 	})
-	t.Run("db.contracts.Storage.Latest", func(t *testing.T) {
-		c.Latest(t)
+	t.Run("db.contracts.Storage.DB_REQ4", func(t *testing.T) {
+		c.DB_REQ4(t)
 	})
-	t.Run("db.contracts.Storage.Insert", func(t *testing.T) {
-		c.Insert(t)
+	t.Run("db.contracts.Storage.DB_REQ5", func(t *testing.T) {
+		c.DB_REQ5(t)
 	})
-	t.Run("db.contracts.Storage.Update", func(t *testing.T) {
-		c.Update(t)
+	t.Run("db.contracts.Storage.DB_REQ6", func(t *testing.T) {
+		c.DB_REQ6(t)
 	})
-	t.Run("db.contracts.Storage.Delete", func(t *testing.T) {
-		c.Delete(t)
+	t.Run("db.contracts.Storage.DB_REQ7", func(t *testing.T) {
+		c.DB_REQ7(t)
 	})
-	t.Run("db.contracts.Storage.Conflict", func(t *testing.T) {
-		c.Conflict(t)
+	t.Run("db.contracts.Storage.DB_REQ8", func(t *testing.T) {
+		c.DB_REQ8(t)
 	})
-	t.Run("db.contracts.Storage.Match", func(t *testing.T) {
-		c.Match(t)
+	t.Run("db.contracts.Storage.DB_REQ9", func(t *testing.T) {
+		c.DB_REQ9(t)
 	})
-	t.Run("db.contracts.Storage.Atomic", func(t *testing.T) {
-		c.Atomic(t)
+	t.Run("db.contracts.Storage.DB_REQ10", func(t *testing.T) {
+		c.DB_REQ10(t)
 	})
 }

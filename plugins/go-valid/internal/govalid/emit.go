@@ -201,7 +201,7 @@ func (g *generator) check() []target {
 	return targets
 }
 
-// unchecked は、制約の使い方の誤り problems（VALID-*）を見つけたとき: 語彙のプラグイン valid の検査を通っていない仕様なので、
+// unchecked は、制約の使い方の誤り problems（VALID_REQ*）を見つけたとき: 語彙のプラグイン valid の検査を通っていない仕様なので、
 // 診断にせず、異常終了にする（plugins/go-valid/docs/plugin-go-valid.md「診断」）。
 func (g *generator) unchecked(problems []validvocab.Problem) {
 	if len(problems) > 0 && g.fatal == nil {

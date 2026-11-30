@@ -1,4 +1,4 @@
-// DB-8（plugins/db/docs/plugin-db.md「効果」）: 一つの効果が、@db.insert / @db.update / @db.delete のうち二つ以上を持つ。
+// DB_REQ18（plugins/db/docs/plugin-db.md「効果」）: 一つの効果が、@db.insert / @db.update / @db.delete のうち二つ以上を持つ。
 // 位置は効果。同じデコレータを二度付けるのは、hozoc の DEC-13。
 
 namespace app {
