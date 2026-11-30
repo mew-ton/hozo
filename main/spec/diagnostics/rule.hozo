@@ -743,7 +743,7 @@ namespace hozo.diagnostics {
     /**
      * 配線の本体の入れ子の点数は、上限を超えない。
      *
-     * 本体の入れ子の点数（`main/docs/check.md`「入れ子の深さ」: `for` 1 点、`match` 2 点、`try` 2 点、`disjoint` 2 点を、入れ子の道筋ごとに足した和の最大）が、`hozo.toml` の `[hozo].max_nesting`（`main/docs/config.md`「形」）を超える仕様は、断らずに、warning を返す。既定は 3。
+     * 本体の入れ子の点数（数え方は `main/docs/check.md`「入れ子の深さ」）が、`hozo.toml` の `[hozo].max_nesting`（`main/docs/config.md`「形」）を超える仕様は、断らずに、warning を返す。既定は 3（ここで決めた値）。
      *
      * 決めた所と、説明のある所: MAIN_ADR337: `main/docs/check.md`「入れ子の深さ」
      */
