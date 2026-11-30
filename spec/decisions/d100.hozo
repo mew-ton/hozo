@@ -477,18 +477,21 @@ namespace hozo.decisions {
      * プラグインの要件と、プラグインを書く側が守る原則（出力を推論しない、op の中身に立ち入らない、出力に、Hozo の概念の名前を出さない）
      * の持ち主は `plugins/language/docs/requirements.md`。言語サーバーの機能と、本体への前提条件の持ち主は `main/docs/lsp.md`。
      * シンタックスハイライトの要件の持ち主は `editors/vscode/docs/editors.md`。価値と位置づけ、書き方の指針、作るもの、段階、品質の要件の
-     * 持ち主は、ルートの `docs/requirements.md`。未決の点の一覧 `docs/open.md` は、分けない。
+     * 持ち主は、ルートの `docs/requirements.md`: どの持ち主にも、またがる。未決の点の一覧 `docs/open.md` は、分けない。
      *
      * @adr.context 文書を、決めていることの持ち主の `docs/` に分けたとき（REPO_D124）、`docs/packages.md` は、依存の向きの表を
      *   `tests/deps_test.go` が読むので、分けずに、ルートに残した。その中の「パッケージ」の見出しは、本体のパッケージの 13 の節と、
      *   プラグインが外へ出す 9 のパッケージの説明を、一つずつ持っていて、文書の七割を占めていた。`docs/requirements.md` も、
      *   ルートに残したが、プラグインの要件と書き方、言語サーバー、シンタックスハイライトの見出しは、どれも、一つの持ち主の決まりだった。
      * @adr.consequence REPO_D124 が、分けない、としていたパッケージごとの節は、持ち主へ分かれる。分けない理由だった依存の向きの表は、
-     *   ルートに残るので、テストは変わらない。`docs/packages.md`「`plugins/go/golang`（外へ出す）」や、`docs/requirements.md`
+     *   ルートに残るので、`tests/deps_test.go` は、変わらない。`docs/packages.md`「`plugins/go/golang`（外へ出す）」や、`docs/requirements.md`
      *   「出力を推論しない」などの見出しは、持ち主の文書に移り、引く側は、その文書を名指しする。`docs/requirements.md`「言語サーバー」は、
-     *   `main/docs/lsp.md`「機能と、本体への前提条件」になる。
+     *   `main/docs/lsp.md`「機能と、本体への前提条件」になる。認めた決定の本文に残る、`docs/packages.md` と `docs/requirements.md` の、
+     *   移した見出しへの引用は、書き直さない: 移した先の文書の、同じ名前の見出しで読む。
      * @adr.alternative パッケージごとの説明を、すべて、ルートの一つの文書に置く: プラグインの API を直す人が、そのプラグインのディレクトリの
      *   外の文書を、一緒に直すことになる
+     * @adr.alternative プラグインの要件と原則を、ルートの `docs/requirements.md` に置く: プラグインの原則を直す人が、プラグインの
+     *   ディレクトリの外の文書を直すことになり、引く側は、一つの文書の中の、どの持ち主の見出しかを、見出しの名前から読み分けることになる
      * @adr.alternative 依存の向きの表も、持ち主ごとに分ける: 向きは、パッケージの間の決まりで、一つの表でないと、輪がないことを読めない
      * @adr.alternative 未決の点の一覧も、持ち主ごとの文書に分ける: 一覧は、問いの中身を持たず、持ち主の文書と見出しを名指しするだけの表で、
      *   分けると、まだ決めていないことを知るのに、すべての持ち主の文書を開くことになる

@@ -270,13 +270,13 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 |---|---|---|
 | 本体のライブラリ | パーサー、IR、検査器、設定の解決、プラグインの起動。特定の言語のコードは出力しない（`plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。`hozoc` と言語サーバーが共有する | §2 |
 | `hozoc` | CLI。サブコマンドは `build`（検査して、書き出す。`--no-emit` で、検査だけ。前の `check` / `emit`。決定 MAIN_D139）/ `tests` / `import` / `extract` と、言語サーバーとして動く `lsp` | §17.1 |
-| 言語サーバー | `hozoc lsp`。文面のエディタに診断・定義へのジャンプ・ホバーなどを提供する（LSP） | この文書の`main/docs/lsp.md`「機能と、本体への前提条件」 |
-| エディタの対応 | シンタックスハイライトの文法と、`hozoc lsp` に接続する薄いクライアント。最初は VS Code | この文書の`editors/vscode/docs/editors.md`「シンタックスハイライト」 |
+| 言語サーバー | `hozoc lsp`。文面のエディタに診断・定義へのジャンプ・ホバーなどを提供する（LSP） | `main/docs/lsp.md`「機能と、本体への前提条件」 |
+| エディタの対応 | シンタックスハイライトの文法と、`hozoc lsp` に接続する薄いクライアント。最初は VS Code | `editors/vscode/docs/editors.md`「シンタックスハイライト」「VS Code 拡張」 |
 | IDE | エンジニアでない人が、プロジェクトを開いて、仕様を読み、直し、AI に頼み、ハーネスの状況を見る道具（決定 IDE_D4）。手元のアプリで、殻は Tauri 2、裏方は `hozoc`（同 IDE_D5、IDE_D6）。**まだない** | `ide/docs/tools.md`「道具」「作る順」 |
 | MCP サーバー | `hozoc mcp`。AI が仕様を扱うための口（検査、宣言を引く、足りない宣言を足す、枠を出す、言語の手引き）。**まだない** | `ide/docs/tools.md`「道具」「操作」 |
 | プラグイン | 展開・取り込みのプログラム。「標準入出力で JSON をやり取りする実行ファイル」（§4.6）から、形を変えた: モノレポの中で、一つずつ、別の main パッケージとして作り、WASM にビルドしたものを、hozoc が、サンドボックスの中で動かす（`plugins/language/docs/plugin-protocol.md`「起動」）。プラグインはトランスパイラ（`hozo.toml` の単位が名前で選ぶ変換）を提供し、トランスパイラは自分のファイルを返す（`plugins/language/docs/plugin-protocol.md`）。トランスパイラは、言語ごとの基底と、それに相乗りするものに分かれる（`main/docs/config.md`「基底と相乗り」）。Go は、基底 `go`（`plugins/go/spec/go.hozo`）と、相乗りの `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）、`go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`）、`go-http`（`plugins/go-http/spec/go-http.hozo`）、`go-cli`（`plugins/go-cli/docs/plugin-go-cli.md`） | §4.3、§4.6 |
 | 標準の語彙 | `valid` などの語彙の `.hozo` | §4.2、§6.5 |
-| プラグイン SDK | プラグインが IR を受け取り、ファイルと warning と error を返すための型と読み書き。Go（`plugins/language/go/` の下の `ir`、`plugin`、`sdk`）。TS の SDK は、外した（決定 REPO_D48） | この文書の`plugins/language/docs/requirements.md`「プラグインの書き方」 |
+| プラグイン SDK | プラグインが IR を受け取り、ファイルと warning と error を返すための型と読み書き。Go（`plugins/language/go/` の下の `ir`、`plugin`、`sdk`）。TS の SDK は、外した（決定 REPO_D48） | `plugins/language/docs/requirements.md`「プラグインの書き方」 |
 | 生成したコードと Go のプラグインが使う公開のパッケージ | `plugins/go/runtime`（生成した Go のコードが import する型）、`plugins/go/golang`（Go の基底の形の規則。基底と相乗りが共有する）、`plugins/go-valid/govalid`（`go-valid` の形の規則） | パッケージ `runtime` の説明（`plugins/go/runtime/doc.go`）、`Requirement.Layout` の「相乗りのファイル」、`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」 |
 
 ## 自己展開
@@ -486,7 +486,7 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 
 §4.4「`hozoc` は特定の実行環境に依存しない」と、§16 で TypeSpec を廃案にした理由「Node.js の上で動き、特定の実行環境に依存しない方針と合わない」から、本体は実行環境を要求しない単一のバイナリにする。候補は Rust と Go で、どちらも満たす。
 
-Go にした理由は`plugins/language/docs/requirements.md`「プラグインの書き方」に依る。設計書の例は最初から `browser` が TS、`server` が Go（§4.5）で、Go 向けの一次プラグインを初期から持つ。本体が Go なら、Go のプラグインは IR の型を本体から直接 import でき、SDK の生成は TS 向けだけで済み、モノレポのツールチェーンは Go と Node の二つで済む。Rust なら SDK を TS と Go の両方に生成し、ツールチェーンは三つになる。Rust の利点（WASM / napi で Node のプロセス内に本体を載せやすい）は、今は必要になっていない。
+Go にした理由は `plugins/language/docs/requirements.md`「プラグインの書き方」に依る。設計書の例は最初から `browser` が TS、`server` が Go（§4.5）で、Go 向けの一次プラグインを初期から持つ。本体が Go なら、Go のプラグインは IR の型を本体から直接 import でき、SDK の生成は TS 向けだけで済み、モノレポのツールチェーンは Go と Node の二つで済む。Rust なら SDK を TS と Go の両方に生成し、ツールチェーンは三つになる。Rust の利点（WASM / napi で Node のプロセス内に本体を載せやすい）は、今は必要になっていない。
 
 言語に関わるもの（解析、検査、展開、言語サーバー）はすべて Go の `hozoc` に集約する。エディタの対応は、そのエディタの拡張が要求する言語で書き、`hozoc lsp` を起動して接続する薄いクライアントにとどめて言語の知識を持たせない。初期は VS Code 拡張（TypeScript）だけ（`editors/vscode/docs/editors.md`「VS Code 拡張」）。
 

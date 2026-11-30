@@ -288,6 +288,8 @@
 |---|---|---|
 | README の、折りたたみの中の Hozo を、頼る宣言を足して、`hozoc build --no-emit` に通すテストが、ない。英語版と日本語版で、コードの塊が同じことも、テストでは、確かめていない（今は、手で確かめた: 決定 REPO_D61。外からの指摘） | 作業（頼る宣言の置き場を、決める） | `testing.md`「文書とコードの一致」 |
 | `hozoc tests --coverage` を、CI の確かめに入れるか | 判断 | `testing.md`「CI」 |
+| 文書の「…」の引用に、指す先の文書に、その名前の見出しがないものがある（文書を移す前からのもの）: `plugins/language/docs/plugin-protocol.md`「マニフェスト」を引く 4 か所（`plugins/language/docs/requirements.md`、`requirements.md`、この文書）と、`requirements.md` とこの文書の、ほかの 9 か所ほど。引用が実在する見出しを指すことを確かめるテストも、ない | 作業 | `testing.md`「文書とコードの一致」 |
+| `plugins/language/docs/requirements.md`「プラグインの要件」の頭の「作り直しは、まだ、済んでいない」と、同「作り直しの段」の「段 7 は、済んだ」が、食い違う | 作業 | `plugins/language/docs/requirements.md`「プラグインの要件」 |
 | `make generate` が、生成物の形の変わる変更を、一度では越えられない | 判断 | この文書「自己生成が越えられない変更」 |
 | 設計書との違いを並べた箇所が、決定 REPO_D18 の後も残っている | 判断 | この文書「設計書との違いの一覧の残り」 |
 | 検査できる約束を、文書から仕様（`.hozo`）へ移す、残り（決定 REPO_D118） | 作業 | この文書「持ち主を仕様へ移す作業」 |

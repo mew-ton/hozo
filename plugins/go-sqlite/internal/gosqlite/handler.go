@@ -2,7 +2,7 @@
 //
 // Handler が sdk.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、N の入口のパッケージの db.go を
 // 作る: @db.table の付いた状態（表の状態）ごとの表（Schema、CreateTables）と、基底 go の状態の単位（<状態>State）を満たす型
-// （<状態>Table）と、@db.transaction の継ぎ目の実装（DbSeams）。出すものは、付ける先で二つに分かれる（docs/requirements.md
+// （<状態>Table）と、@db.transaction の継ぎ目の実装（DbSeams）。出すものは、付ける先で二つに分かれる（plugins/language/docs/requirements.md
 // 「出力を推論しない」）: op 以外（状態、表の model のフィールド、read、効果）は、宣言の全体から中身を作り、デコレータは、宣言が
 // 言っていないことだけを言う。op（@db.transaction）は、中身を決めず、前後にトランザクションの始めと終わりを足すだけで、出すコードは
 // 型に依らない。基底の形（置き場、名前、型、状態の単位のメソッド、継ぎ目）は、公開の SDK plugins/go/golang で求める。基底の応答は
