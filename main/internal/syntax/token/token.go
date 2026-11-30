@@ -42,6 +42,7 @@ const (
 	Classify
 	Decorator
 	Bind
+	Ambient
 
 	// 修飾（宣言やフィールドの前に置く）。
 	Export
@@ -124,6 +125,7 @@ var Keywords = map[string]Kind{
 	"classify":  Classify,
 	"decorator": Decorator,
 	"bind":      Bind,
+	"ambient":   Ambient,
 
 	"export":   Export,
 	"override": Override,

@@ -22,6 +22,34 @@ func inTestPackage(path, pkg string) bool {
 	return strings.HasSuffix(pkg, "test") && filepath.Base(filepath.Dir(path)) == pkg
 }
 
+// exceptionCtor は、name が、ファイル f の、形と本体を持つ例外（定義した型 `type <例外> <形>`）の、作る関数（New<例外>）か、その内側の
+// 関数（new<例外>）か（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR70）。
+func exceptionCtor(f *ast.File, name string) bool {
+	var exc string
+	switch {
+	case strings.HasPrefix(name, "New"):
+		exc = strings.TrimPrefix(name, "New")
+	case strings.HasPrefix(name, "new"):
+		exc = strings.TrimPrefix(name, "new")
+	default:
+		return false
+	}
+	for _, d := range f.Decls {
+		g, ok := d.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, sp := range g.Specs {
+			if ts, ok := sp.(*ast.TypeSpec); ok && ts.Name.Name == exc {
+				_, isIdent := ts.Type.(*ast.Ident)
+				_, isSel := ts.Type.(*ast.SelectorExpr)
+				return isIdent || isSel
+			}
+		}
+	}
+	return false
+}
+
 // specFunc は、仕様の宣言を写した関数でないもの（同「op の形」: Go がその形を決めているもの）を除く: New、補助 ptr、union の
 // マーカーメソッド（is<Union>）、例外の Error と HozoException、JSON の表を登録する init。
 func specFunc(name string) bool {
@@ -68,6 +96,9 @@ func everyFunctionTakesCtxAndReturnsError(t *testing.T) {
 			ast.Inspect(f, func(n ast.Node) bool {
 				switch x := n.(type) {
 				case *ast.FuncDecl:
+					if x.Recv == nil && exceptionCtor(f, x.Name.Name) {
+						return true // 例外を作る関数（同「op の形」の、ctx も error も持たないもの）
+					}
 					if specFunc(x.Name.Name) {
 						checked++
 						if !uniform(x.Type) {

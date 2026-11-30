@@ -30,6 +30,27 @@ type Ops interface {
 	// Throws: type.Unauthorized, http.ServerError, http.NetworkError
 	// Reads: store.sessions, store.orders
 	ViewOrders(ctx context.Context, token pkgtype.Token) ([]pkgtype.Order, error)
+
+	// TryOrder は客が、品物を並べて注文する。注文を出せなければ、知らせを返す
+	//
+	// Throws: client.SignInAgain, type.NotificationFailed, http.ServerError, http.NetworkError
+	// Reads: store.sessions
+	// Effects: store.createOrder, store.notifyUser
+	TryOrder(ctx context.Context, token pkgtype.Token, lines []pkgtype.OrderLine) (Outcome, error)
+
+	// OrderOne は客が、品物を一つだけ注文する
+	//
+	// Throws: client.SignInAgain, type.NotificationFailed, http.ServerError, http.NetworkError
+	// Reads: store.sessions
+	// Effects: store.createOrder, store.notifyUser
+	OrderOne(ctx context.Context, token pkgtype.Token, line pkgtype.OrderLine) (Outcome, error)
+
+	// CheckSignIn は客が、ログインできるかだけを確かめる（トークンは、使わない）
+	//
+	// Throws: type.InvalidCredentials, rate.LimitExceeded, http.ServerError, http.NetworkError
+	// Reads: store.users
+	// Effects: store.createSession
+	CheckSignIn(ctx context.Context, email pkgtype.Email, password pkgtype.Password) error
 }
 
 // ServerOps は名前空間 server の op のうち、この名前空間の配線が呼ぶもの。実装は New の引数 server に渡す。

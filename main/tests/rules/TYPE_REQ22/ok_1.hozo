@@ -1,0 +1,10 @@
+// TYPE_REQ22（main/docs/types.md「??」）: 右が T なら式の型は T、右も T? なら T?。右へ結ぶ
+namespace a {
+  fn use(text: string);
+  fn maybe(text: string?);
+  fn f(first: string?, second: string?) {
+    use(first ?? "none");
+    maybe(first ?? second);
+    use(first ?? second ?? "none");
+  }
+}

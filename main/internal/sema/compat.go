@@ -65,6 +65,9 @@ func (a *analyzer) assignInto(s exprType, t ir.Type, span source.Span, dry bool)
 
 // direct は、規則 1〜13（assign）。dry なら、レコードリテラルの当てはめの診断を出さず、当てはまらなければ failType を返す。
 func (a *analyzer) direct(s exprType, t ir.Type, dry bool) assignFailure {
+	if dry && s.kind == etList {
+		return a.assignList(s.list, t, true)
+	}
 	if !dry || s.kind != etRecord {
 		return a.assign(s, t)
 	}
@@ -96,6 +99,8 @@ func (a *analyzer) assign(s exprType, t ir.Type) assignFailure {
 		return a.assignLiteral(s, t)
 	case etRecord:
 		return a.assignRecord(s.rec, t)
+	case etList:
+		return a.assignList(s.list, t, false)
 	}
 	if s.typ == nil || t == nil {
 		return assignOK

@@ -1,5 +1,5 @@
 {
-  "version": "0.31",
+  "version": "0.32",
   "namespaces": [
     {
       "name": "",
@@ -742,6 +742,157 @@
             }
           },
           "params": []
+        },
+        {
+          "kind": "ambient",
+          "name": "server.defaultMessage",
+          "decorators": [],
+          "span": {
+            "file": "server.hozo",
+            "start": {
+              "line": 23,
+              "col": 1
+            },
+            "end": {
+              "line": 23,
+              "col": 35
+            }
+          },
+          "type": {
+            "kind": "core",
+            "name": "string"
+          }
+        },
+        {
+          "kind": "exception",
+          "name": "server.Missing",
+          "decorators": [],
+          "span": {
+            "file": "server.hozo",
+            "start": {
+              "line": 24,
+              "col": 1
+            },
+            "end": {
+              "line": 24,
+              "col": 60
+            }
+          },
+          "params": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "optional",
+                "of": {
+                  "kind": "core",
+                  "name": "string"
+                }
+              },
+              "span": {
+                "file": "server.hozo",
+                "start": {
+                  "line": 24,
+                  "col": 19
+                },
+                "end": {
+                  "line": 24,
+                  "col": 35
+                }
+              }
+            }
+          ],
+          "shape": "server.OrderPage.Ready",
+          "body": {
+            "statements": [
+              {
+                "kind": "return",
+                "expr": {
+                  "kind": "atom",
+                  "atom": {
+                    "kind": "record",
+                    "fields": [
+                      {
+                        "name": "userName",
+                        "value": {
+                          "kind": "coalesce",
+                          "value": {
+                            "kind": "name",
+                            "path": [
+                              "message"
+                            ],
+                            "span": {
+                              "file": "server.hozo",
+                              "start": {
+                                "line": 24,
+                                "col": 40
+                              },
+                              "end": {
+                                "line": 24,
+                                "col": 47
+                              }
+                            }
+                          },
+                          "fallback": {
+                            "kind": "ambient",
+                            "ambient": "server.defaultMessage",
+                            "path": [],
+                            "span": {
+                              "file": "server.hozo",
+                              "start": {
+                                "line": 24,
+                                "col": 51
+                              },
+                              "end": {
+                                "line": 24,
+                                "col": 58
+                              }
+                            }
+                          },
+                          "type": {
+                            "kind": "core",
+                            "name": "string"
+                          },
+                          "span": {
+                            "file": "server.hozo",
+                            "start": {
+                              "line": 24,
+                              "col": 40
+                            },
+                            "end": {
+                              "line": 24,
+                              "col": 58
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "span": {
+                      "file": "server.hozo",
+                      "start": {
+                        "line": 24,
+                        "col": 38
+                      },
+                      "end": {
+                        "line": 24,
+                        "col": 59
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "file": "server.hozo",
+                  "start": {
+                    "line": 24,
+                    "col": 31
+                  },
+                  "end": {
+                    "line": 24,
+                    "col": 60
+                  }
+                }
+              }
+            ]
+          }
         },
         {
           "kind": "exception",

@@ -1,0 +1,8 @@
+// WIRE_REQ17（main/docs/check.md「例外の形と本体」）: 例外の本体に書けるのは、val と return（式に match を書ける）
+namespace a {
+  model Body { note: string; size: int; }
+  exception Broken(note: string?, items: string[]): Body {
+    val size = match (items by list) { Empty => 0; HasItems => 1; };
+    return { note: note ?? "broken", size: size };
+  }
+}

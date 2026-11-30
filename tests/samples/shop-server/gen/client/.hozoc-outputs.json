@@ -3,5 +3,8 @@
   "gen/client/clienttest/fakes.go",
   "gen/client/doc.go",
   "gen/client/ops.go",
+  "gen/client/types.go",
+  "gen/client/types/doc.go",
+  "gen/client/types/types.go",
   "gen/client/wiring.go"
 ]

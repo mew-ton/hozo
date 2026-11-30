@@ -49,17 +49,14 @@ func (o *ops) Tagged(ctx context.Context) (Pet, error) {
 // Matched は op app.matched。
 func (o *ops) Matched(ctx context.Context, dog *Dog) (Pet, error) {
 	// match (dog by nullable)
-	var v0 Dog
 	if dog != nil {
 		// Some: dog は app.Dog
-		v0 = *dog
-	} else {
-		// None
-		v1, err := o.FindDog(ctx)
-		if err != nil {
-			return nil, err
-		}
-		v0 = v1
+		return *dog, nil
+	}
+	// None
+	v0, err := o.FindDog(ctx)
+	if err != nil {
+		return nil, err
 	}
 	return v0, nil
 }

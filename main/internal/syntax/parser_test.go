@@ -491,8 +491,18 @@ func TestException(t *testing.T) {
 	}
 	mustFail(t, "exception X", "「;」が必要")
 	// なくした書き方と、括弧だけの書き方は、今の書き方をメッセージで示す
-	mustFail(t, "exception ClientError: Violations;", "例外が運ぶ値は引数で書く（exception ClientError(value: T);")
-	mustFail(t, "exception X: { items: Violation[]; };", "exception X: T という書き方はなくなった")
+	mustFail(t, "exception ClientError: Violations;", "運ぶ値は引数で書く（exception ClientError(value: T);）か、形の値を作る本体を書く（exception ClientError: T { return …; }")
+	mustFail(t, "exception X: { items: Violation[]; };", "例外の形には、その場で書く model は書けない")
+	// 形と本体（決定 MAIN_ADR328）
+	e = firstDecl[*ast.ExceptionDecl](t, "exception NotFound(message: string?): HttpError { return { message: message }; }")
+	if len(e.Params) != 1 || typeString(e.Shape) != "HttpError" || e.Body == nil || len(e.Body.Stmts) != 1 {
+		t.Errorf("Exception = %+v", e)
+	}
+	e = firstDecl[*ast.ExceptionDecl](t, "exception Gone: HttpError { return { status: 410 }; }")
+	if len(e.Params) != 0 || e.Shape == nil || e.Body == nil {
+		t.Errorf("Exception = %+v", e)
+	}
+	mustFail(t, "exception X(a: int): T;", "exception X: T; という書き方はなくなった")
 	mustFail(t, "exception X();", "引数のない例外は括弧を書かない（exception X; と書く")
 	mustFail(t, "exception X(a);", "「:」が必要")
 	// 括弧だけの誤りの後ろの宣言は残る
@@ -2110,7 +2120,7 @@ func TestReservedWordReject(t *testing.T) {
 		{"effect state", "effect fn e(): effects s.default;", "default は予約語で、名前には使えない"},
 		{"bind target", "bind s to a.model.*;", "model は予約語で、名前には使えない"},
 		{"decorator argument", "@d(a.op) fn f();", "op は予約語で、名前には使えない"},
-		{"path head", "fn f() { g(op.x); }", "値（名前・リテラル・none・レコード）が必要だが「op」がある"},
+		{"path head", "fn f() { g(op.x); }", "値（名前・リテラル・none・レコード・並び）が必要だが「op」がある"},
 		{"shorthand record key", "fn f() { g({ op }); }", "op は予約語なので、値を省いた形（{ op }）では書けない"},
 		{"shorthand record key after field", "fn f() { g({ a: 1, state, b }); }", "state は予約語なので、値を省いた形"},
 		{"qualified record key", "fn f() { g({ a.op: 1 }); }", "修飾しない識別子"},
@@ -2866,4 +2876,35 @@ func TestTry(t *testing.T) {
 	if th, ok := short.Arms[1].Body.(*ast.Throw); !ok || !short.Arms[1].Else || th.Exception.String() != "Broken" || len(th.Args) != 1 {
 		t.Errorf("else のアームが throw Broken(1) でない: %+v", short.Arms[1])
 	}
+}
+
+// --- ambient、並びのリテラル、?? ---
+
+func TestAmbient(t *testing.T) {
+	a := firstDecl[*ast.AmbientDecl](t, "/** 既定の文言 */ ambient defaultMessage: string;")
+	if a.Name.Name != "defaultMessage" || typeString(a.Type) != "string" || a.Doc == nil {
+		t.Errorf("Ambient = %+v", a)
+	}
+	mustFail(t, `ambient x: string = "a";`, "ambient x に、値は書けない")
+	mustFail(t, "ambient x;", "「:」が必要")
+}
+
+func TestListAndCoalesce(t *testing.T) {
+	o := firstDecl[*ast.OpDecl](t, "fn f(a: string?) { use([], [a, \"b\",], a ?? b ?? \"c\"); }")
+	call := o.Body.Stmts[0].(*ast.CallStmt).Call
+	if l, ok := call.Args[0].(*ast.ListLit); !ok || len(l.Items) != 0 {
+		t.Errorf("args[0] = %#v", call.Args[0])
+	}
+	if l, ok := call.Args[1].(*ast.ListLit); !ok || len(l.Items) != 2 {
+		t.Errorf("args[1] = %#v", call.Args[1])
+	}
+	c, ok := call.Args[2].(*ast.Coalesce)
+	if !ok {
+		t.Fatalf("args[2] = %#v", call.Args[2])
+	}
+	if inner, ok := c.Fallback.(*ast.Coalesce); !ok || inner.Value == nil {
+		t.Errorf("右へ結ぶ: fallback = %#v", c.Fallback)
+	}
+	// 間を空けた "? ?" は、"??" ではない
+	mustFail(t, "fn f(a: string?) { use(a ? ? b); }", "")
 }

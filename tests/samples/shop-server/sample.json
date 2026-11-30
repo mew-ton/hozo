@@ -34,6 +34,9 @@
         "gen/http/doc.go",
         "gen/http/types.go",
         "gen/client/doc.go",
+        "gen/client/types.go",
+        "gen/client/types/doc.go",
+        "gen/client/types/types.go",
         "gen/client/ops.go",
         "gen/client/wiring.go",
         "gen/client/clienttest/doc.go",
@@ -64,6 +67,7 @@
       "files": ["gen/flows/flowstest/design.go", "gen/flows/flowstest/hozo-tests.go-design.json"]
     }
   },
+  "handwritten": ["gen/client/types/ambient.go"],
   "tests": {
     "skip": "^TestFlows$",
     "missing": ["go-design: flows.signInAndOrder"]

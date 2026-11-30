@@ -37,8 +37,9 @@ func (g *generator) wireScalars(routes []route) {
 		g.scalarsIn(routes[i].op.Returns, visited)
 	}
 	for _, st := range g.statuses(routes) {
-		for _, p := range st.exception.Params {
-			g.scalarsIn(p.Type, visited)
+		// 例外の value は、例外の形（plugins/http/spec/http.hozo の Wire.HTTP_REQ5。形と本体を省いた例外は、引数）
+		for _, f := range g.p.ShapeFields(st.exception) {
+			g.scalarsIn(f.Type, visited)
 		}
 	}
 }

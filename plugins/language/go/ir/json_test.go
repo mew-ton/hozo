@@ -631,7 +631,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"version":"0.31","namespaces":[],"binds":[]}`
+	want := `{"version":"0.32","namespaces":[],"binds":[]}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -639,7 +639,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `{"version":"0.31","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}},"files":[],"namespaces":{},"program":{"version":"0.31","namespaces":[],"binds":[]},"entries":[],"ops":{}}`
+	want = `{"version":"0.32","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}},"files":[],"namespaces":{},"program":{"version":"0.32","namespaces":[],"binds":[]},"entries":[],"ops":{}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -856,6 +856,13 @@ func TestKinds(t *testing.T) {
 		"refs": RefsValue{}, "variant": VariantValue{}, "list": ListValue{},
 		"builtin": BuiltinTarget{}, "transition": TransitionTarget{}, "states": StatesSubject{}, "value": ValueSubject{},
 		"model": Model{}, "scalar": Scalar{}, "union": Union{}, "state": State{}, "exception": Exception{}, "effect": Effect{}, "read": Read{}, "classify": Classify{}, "decorator": Decorator{}, "op": Op{},
+		"ambient": Ambient{}, "coalesce": CoalesceAtom{},
+	}
+	// 同じ印を、別の union のアームが持つもの（並びのリテラルと ListValue、ambient の参照と宣言、受けた例外の値と CaughtSubject）
+	for want, v := range map[string]any{"list": ListAtom{}, "ambient": AmbientAtom{}, "caught": CaughtAtom{}} {
+		if kindJSON(t, v) != want {
+			t.Errorf("%T の kind = %q, want %q", v, kindJSON(t, v), want)
+		}
 	}
 	for want, v := range cases {
 		if kindJSON(t, v) != want {

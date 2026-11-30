@@ -22,7 +22,7 @@
 名前 `a.b.c`（セグメントの列）を位置 P で解決する。位置が受け付ける種類は「位置ごとに受け付ける種類」の表。
 
 1. **先頭のセグメント `a` を決める。** 次の順で最初に当たったもの。
-   1. P が配線の中で、`a` が、そこで見えている `val` の名前、`for` の変数、または op の引数名 → 値の参照（`Atom.name`）。P が、デコレータの本体（`main/docs/grammar.md`「デコレータの本体」）の中なら、op の引数名の代わりに、そのデコレータの引数名: 型を一つ書いた、値の引数は、値の参照。`any <種類>` の引数、型を二つ以上書いた引数、残りの引数は、DEC_REQ19（`main/docs/check.md`「デコレータ」）。デコレータの本体の中の名前は、そのデコレータを宣言した名前空間で、解決する（付けた op の名前空間では、ない）。包んだ関数の引数（`main/docs/grammar.md`「デコレータの本体」）の名前の、修飾のない呼び出しは、包んだ op の中身の呼び出しにする（同じ名前の op、`read`、効果が、見えていても、この引数が勝つ。修飾して書けば、その op を呼ぶ）。呼び出しでない位置に書けば DEC_REQ15。代入が済んでいるか（WIRE_REQ10）は、解決の後で、検査が見る（`main/docs/check.md`「値の入れ物」の「代入が済んでいるか」）。
+   1. P が配線の中で、`a` が、そこで見えている `val` の名前、`for` の変数、または op の引数名 → 値の参照（`Atom.name`）。P が、デコレータの本体（`main/docs/grammar.md`「デコレータの本体」）の中なら、op の引数名の代わりに、そのデコレータの引数名: 型を一つ書いた、値の引数は、値の参照。`any <種類>` の引数、型を二つ以上書いた引数、残りの引数は、DEC_REQ19（`main/docs/check.md`「デコレータ」）。デコレータの本体の中の名前は、そのデコレータを宣言した名前空間で、解決する（付けた op の名前空間では、ない）。包んだ関数の引数（`main/docs/grammar.md`「デコレータの本体」）の名前の、修飾のない呼び出しは、包んだ op の中身の呼び出しにする（同じ名前の op、`read`、効果が、見えていても、この引数が勝つ。修飾して書けば、その op を呼ぶ）。呼び出しでない位置に書けば DEC_REQ15。代入が済んでいるか（WIRE_REQ10）は、解決の後で、検査が見る（`main/docs/check.md`「値の入れ物」の「代入が済んでいるか」）。`catch` が受けた例外の名前（`catch (e)` の `e`）も、ここで当たる: 受けた例外（値では、ない。書ける所は `main/docs/check.md`「例外を受ける」）。P が例外の本体（`main/docs/check.md`「例外の形と本体」）の中なら、`val` の名前と、例外の引数名。
    2. P がデコレータの宣言の `throws` / `catches` / `reads` / `effects` の中で、`a` がそのデコレータの引数名 → `$param:a`。
    3. P が op に付いたデコレータの引数の値で、その引数の `Param.type` が `type`（`any ...` でない）で、`a` がその op の引数名 → `$param:a`。`any ...` の引数ではこの段を飛ばす（§11.2 の `@browser.page.route(from: query)` は状態 `browser.query` を指すため）。
    4. セグメントが二つ以上あり、`a` がルートの名前空間の名前 → 名前空間のパス。以降のセグメントは名前空間の子か、その名前空間の宣言。セグメントが一つだけのとき名前空間は候補にならない（`@browser.localStorage` はグローバルのデコレータ `localStorage`。§3.2）。
@@ -36,9 +36,10 @@
    | 直前 | 次のセグメントが指すもの |
    |---|---|
    | 名前空間 | 子の名前空間、またはその名前空間の宣言。両方あれば `RES_REQ2`。どちらもなければ `RES_REQ1` |
-   | 値の参照（`val`・`for` の変数・引数。配線の値の位置では、現在の名前空間の `state` も） | その値の型のフィールド（型が model、または model の `optional`）。それ以外の型なら `RES_REQ3`。`match` のアームの中では、絞り込まれた型から辿る（`main/docs/types.md`「アームの中の対象の型」） |
+   | 値の参照（`val`・`for` の変数・引数。配線の値の位置では、現在の名前空間の `state` と `ambient` も） | その値の型のフィールド（型が model、または model の `optional`）。それ以外の型なら `RES_REQ3`。`match` のアームの中では、絞り込まれた型から辿る（`main/docs/types.md`「アームの中の対象の型」） |
    | `classify` | ケース名 → 絞り込まれた型の元（`Type.case`）。デコレータの引数の値の位置では、分類のケース（`ArgValue.case`） |
-   | `union`（`arms`） | アーム名 → `ArgValue.variant` |
+   | 受けた例外 | 例外の形のフィールド（`main/docs/check.md`「例外を受ける」。読めない所なら WIRE_REQ16）。その次からは、値の参照と同じ |
+| `union`（`arms`） | アーム名 → デコレータの引数の値の位置では `ArgValue.variant`。配線の値の位置では、列挙のアームの値（決定 MAIN_ADR330。アームの型がリテラルの型でなければ `RES_REQ9`）。アームの後ろに、セグメントは続かない（続けば `RES_REQ3`） |
    | `state`（値の位置でないとき） | `post` / `put` / `delete` → 状態への操作（`effect ... on`、`any effect on`、`effects` の要素、配線の呼び出しの位置でだけ） |
    | それ以外 | `RES_REQ3` |
 
@@ -76,7 +77,7 @@
 | `match (x by list)` / `(x by nullable)` の `list` / `nullable` | 解決しない（標準の分類の名前。要素が一つの `list` / `nullable` は、この位置で、いつも、標準の分類: `main/docs/grammar.md`「型」） |
 | `match` のアームのケース名 | その分類のケース。標準の分類なら、`main/docs/check.md`「分類」の「標準の分類」の表のケース |
 | 配線の呼び出しの名前（`Call` の `QualifiedName`） | `op`、`read`、`effect`、現在の名前空間の `state`（基底の状態）から辿った `post` / `put` / `delete`（下の「呼び出しの読み分け」）。別の名前空間の、`export` のない op なら NS_REQ4、別の名前空間の `read` か `effect` なら NS_REQ5（`main/docs/check.md`「名前空間」）、別の名前空間の状態の操作なら RES_REQ5。効果の `union`、操作を付けない `state`、`classify` は RES_REQ4 |
-| 配線の値の位置の `Path`（呼び出しの引数、レコードリテラルの値、`val`・`=`・`collect`・`return` の値、`match` の対象、アームの本体の値、`for` の頭の並び） | `val`、`for` の変数、引数、現在の名前空間の `state`（基底の状態。修飾して書いても同じ）と、そのフィールドのパス。`val`、`for` の変数、引数は `Atom.name`、状態は `Atom.state` になる（`plugins/language/docs/ir.md`「配線」）。別の名前空間（かグローバル）の `state` に解決できたら `RES_REQ5`。それ以外の宣言なら RES_REQ4 |
+| 配線の値の位置の `Path`（呼び出しの引数、レコードリテラルの値、並びのリテラルの要素、`??` の両辺、`val`・`=`・`collect`・`return` の値、`match` の対象、アームの本体の値、`for` の頭の並び。例外の本体の値の位置も） | `val`、`for` の変数、引数、受けた例外の値（`e.f`）、現在の名前空間の `state`（基底の状態。修飾して書いても同じ）と `ambient`（同じ）と、そのフィールドのパス、列挙のアームの値（`union` とアーム名。どの名前空間の union でもよい）。`val`、`for` の変数、引数は `Atom.name`、状態は `Atom.state`、`ambient` は `Atom.ambient`、受けた例外の値は `Atom.caught`、列挙のアームの値は `Atom.literal` になる（`plugins/language/docs/ir.md`「配線」）。別の名前空間（かグローバル）の `state` に解決できたら `RES_REQ5`、`ambient` なら `RES_REQ10`。それ以外の宣言なら RES_REQ4 |
 | 値を入れる文の左（`x = 式`）、集める文の左（`xs collect 式`） | そこで見えている `val`（「スコープ」の「配線」）。見えている名前でなければ `RES_REQ1`。引数や、`for` の変数を指していれば、WIRE_REQ11（値を入れる文）か WIRE_REQ14（集める文）（`main/docs/check.md`「値の入れ物」「繰り返し」） |
 | アームの本体と、`catch` のブロックの最後の `throw E`、`throw E(…)` の `E` | 要素が一つの名前で、見えている、受けた例外の名前（`catch (e)` の `e`）なら、それ（`throw e`）。そうでなければ `exception`（どの名前空間のものでも）。ユニオン（`set`）とデコレータの引数は RES_REQ4 |
 | `bind s to ns.*` の `s` | 現在の名前空間の `state`。`ns` は名前空間 |

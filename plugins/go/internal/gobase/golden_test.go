@@ -35,6 +35,7 @@ var goldenFixtures = []struct {
 	{name: "pkgnames", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「パッケージと import パス」の import の名前のうち、名前空間のパッケージ名が、基底が決まった名前で使う識別子（ops、ptr、o、ctx、err）や、途中の値（v0、k0）と同じとき。「New」の引数の名前 ops"},
 	{name: "statements", req: "GO_REQ8", covers: "「呼び出し」「文」の表の各行（空の val、値を入れる文、集める文、for、disjoint を含む）、「match」の x = match と xs collect match、失敗の扱いの零値"},
 	{name: "values", req: "GO_REQ8", covers: "「値」の表の各行、「型をそろえる」、「省略可能を通るパス」"},
+	{name: "newforms", req: "GO_REQ8", also: []string{"GO_REQ4"}, covers: "「値」の list、coalesce、ambient、caught の行と、受ける側の型が union の match、値を捨てる呼び出しの文。「型」の exception の、形と本体を持つ例外と、作る関数", behavior: true},
 	{name: "unionarm", req: "GO_REQ8", covers: "「値」の「union に入れる」（引数、レコードリテラルのフィールド、return、val、値を入れる文、集める文、throw の引数。構造体のアームと、包む型のアーム）", behavior: true},
 	{name: "states", req: "GO_REQ7", also: []string{"GO_REQ14"}, covers: "「op の置き場」（デコレータが reads と effects を運ぶ葉も Leaves）、「コメント」の Reads / Effects（配線に運ばれたものを含む）、「状態の単位」（read、効果、形で決まる命令）、「呼び出し」の read・効果・直に呼ぶ組み込みの効果、「状態の参照」", behavior: true},
 	{name: "bind", req: "GO_REQ8", also: []string{"GO_REQ1", "GO_REQ7"}, covers: "「bind で埋まる位置」の 1〜4、「別の名前空間の op」"},
@@ -88,7 +89,36 @@ func golden(t *testing.T, name string, compile bool) {
 		}
 	}
 	if compile {
+		writeHandwritten(t, name, root)
 		vet(t, root, files)
+	}
+}
+
+// writeHandwritten は、入力 name の、人が書いて出力先に置くファイル（testdata/<名前>/handwritten/ の下。ambient の値の ambient.go:
+// plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」）を、生成したコードのモジュールの、同じ相対パスに置く。なければ、何もしない。
+func writeHandwritten(t *testing.T, name, root string) {
+	t.Helper()
+	dir := filepath.Join("testdata", name, "handwritten")
+	if _, err := os.Stat(dir); err != nil {
+		return
+	}
+	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(dir, p)
+		if err != nil {
+			return err
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		writeFile(t, filepath.Join(root, rel), string(data))
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -102,6 +132,7 @@ func behaveOnly(t *testing.T, name, run string) {
 	t.Helper()
 	root, files := emitFixture(t, name)
 	writeFiles(t, root, files)
+	writeHandwritten(t, name, root)
 	test, err := os.ReadFile(filepath.Join("testdata", name, "behavior_test.go"))
 	if err != nil {
 		t.Fatal(err)

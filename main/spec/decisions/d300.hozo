@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR327）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR335）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR327 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR335 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -297,5 +297,182 @@ namespace hozo.decisions {
     @adr.amends(Decision100.MAIN_ADR160, Decision200.MAIN_ADR291)
     @adr.proposed
     MAIN_ADR327;
+
+    /**
+     * 例外は、作り方（引数）と、形（戻り値の型）と、形の値を作る本体を、持てる。形は、model への参照で、いくつもの例外が、同じ形を持てる。
+     *
+     * ```
+     * model HttpError { status: Status; message: string; }
+     * exception NotFound(message: string?): HttpError {
+     *   return { status: Status.NotFound, message: message ?? defaultMessage };
+     * }
+     * throw NotFound(m);
+     * ```
+     *
+     * - 形と本体は、両方を書くか、どちらも書かない（文法で閉じる）。引数は、なくてもよい（`exception Gone: HttpError { … }`。投げるときは `throw Gone`）。
+     * - 本体は、引数から、形の値を作るだけ: 書ける文は、`val` と、`return`（式に `match` を書ける）。呼び出し（op、`read`、効果）、`throw`、`try`、
+     *   `for`、`disjoint`、集める文は、書けない。本体は、`return` で終わる。
+     * - 形と本体を省いた宣言（`exception Busy(wait: duration, note: string?);`）は、引数を、同じ名前と型のフィールドにした形を持ち、引数を、
+     *   同じ名前のフィールドに入れて作る。値を運ばない例外（`exception Unauthorized;`）は、形を持たない。
+     * - 受けた側が読むのも（MAIN_ADR332）、通信に載る値も、形。
+     *
+     * @adr.context 例外は、引数だけを宣言していた（MAIN_ADR319: `exception Busy(wait: duration);`、`throw Busy(wait)`）。その引数が、そのまま、例外が運ぶ
+     *   値の形として使われていた: Go の基底は、引数ごとにフィールドを持つ構造体を出し、go-http の失敗の応答の `value` は、引数の名前をキーにした
+     *   オブジェクト。受けた例外の値を読む決まり（MAIN_ADR184）も、引数を読む。Java や TypeScript の例外（`throw new FooException(bar)`）は、
+     *   形（クラス）と作り方（コンストラクタの引数）が別で、固定の値（HTTP のステータス）と、引数から作る値（文言）を、分けて書ける。Hozo には、
+     *   形を書く所がなく、同じ形の例外を、まとめて扱えなかった。
+     * @adr.consequence 今ある、引数だけの例外の宣言は、書き直さずに、同じ意味で読める。本体が、値の既定を言うために、式 `??`（MAIN_ADR329）、
+     *   列挙のアームの値（MAIN_ADR330）、仕様の外の値（MAIN_ADR331）を使う。形に書ける型は、model への参照だけ（その場で書く model、union、核の型、
+     *   省略可能な型は、書けない: TYPE_REQ21）。本体に書けない文は WIRE_REQ17。`exception X: T;`（本体のない、運ぶ値を `:` の後ろに書く形）は、
+     *   今までどおり書けない（SYN_REQ3）。
+     * @adr.alternative 例外を、model と同じ本体で書く（`exception NotFound { status: int; message: string?; }`）: 作り方の引数を持てず、固定の値と、
+     *   引数から作る値を、分けられない
+     * @adr.alternative 既存の model を、例外の形として名指しするだけにする（`exception NotFound of HttpError;`）: 引数から、形の値を作る道がない
+     * @adr.alternative 形のフィールドに、引数から作る式を書く（`exception NotFound(message: string?) { message: string = message ?? …; }`）:
+     *   model の本体に、値の式が入り、同じ形を、ほかの例外と共有できない
+     * @adr.alternative 本体に、op の呼び出しを許す: 例外を作るだけで、状態に触れたり、別の例外が起きたりしうる
+     */
+    @adr.amends(Decision300.MAIN_ADR319)
+    @adr.proposed
+    MAIN_ADR328;
+
+    /**
+     * 式 `a ?? b` は、`a` に値があれば `a` の値、なければ `b` の値。配線の値の位置（呼び出しの引数、レコードリテラルのフィールドの値、並びの
+     * リテラルの要素、`val` に入れる式、`return` の式、`match` のアームの本体）と、例外の本体（MAIN_ADR328）に、書ける。
+     *
+     * - 両辺に書けるのは、値（名前、リテラル、`none`、レコードリテラル、並びのリテラル、列挙のアームの値）で、呼び出しは、書けない。右へ結ぶ:
+     *   `a ?? b ?? c` は `a ?? (b ?? c)`。
+     * - `a` の型は、省略可能な型 `T?`（でなければ TYPE_REQ22）。`b` は、`T` か `T?` に渡せる（渡せなければ TYPE_REQ22）。式の型は、`b` が `T` に
+     *   渡せれば `T`、そうでなければ `T?`。`b` がレコードリテラルか、並びのリテラルなら、`T` に当てはめる。
+     *
+     * @adr.context 値がないときに、別の値を使うには、`match (x by nullable) { None => "（なし）"; Some => x; }` と書いていた。配線には、演算子が
+     *   一つもなかった。例外の形を、引数から作る本体（MAIN_ADR328）でも、引数を省いたときの値を言う必要が、生じた。
+     * @adr.consequence 呼び出しの引数に、呼び出しを書けない決まり（A 正規形）は、変わらない: `??` の両辺も、値だけ。`??` を、`match` の短い書き方
+     *   として読むのではなく、値の式として、IR に持つ（`plugins/language/docs/ir.md`「配線」の Atom kind "coalesce"）。
+     * @adr.alternative `??` を、例外の本体だけに足す: 同じことの書き方が、場所で違う
+     * @adr.alternative 引数の既定の値で言う（`exception NotFound(message: string = "見つからない")`）: 既定の値が、リテラルに限られ、仕様の外の値
+     *   （MAIN_ADR331）を使えない
+     */
+    @adr.proposed
+    MAIN_ADR329;
+
+    /**
+     * 列挙（アームの型が、リテラルの型の union）のアームを、`U.A` と、名前で、値として書ける（`Status.NotFound`）。値は、そのアームのリテラルと
+     * 同じで、型は、そのリテラルの型。
+     *
+     * - 書けるのは、値の位置（`??` の両辺を含む）。union の位置に置けば、そのアームに入る（`main/docs/types.md`「union に入れる」。同じ値の
+     *   アームは二つない（UNION_REQ2）ので、入る先は一つに決まる）。
+     * - アームの型が、リテラルの型でないアーム（`union Pet { D: Dog; }` の `Pet.D`）は、値がないので、書けない（RES_REQ9）。
+     * - 名前の読み方: 頭の名前が、`val`、`for` の変数、引数、受けた例外、今の名前空間の状態と `ambient` の、どれでもなく、修飾した名前の全体から
+     *   最後の要素を除いたものが、union に解決するとき、そのアームの値と読む（`main/docs/resolve.md`「手続き」「位置ごとに受け付ける種類」）。
+     *
+     * @adr.context 列挙は、リテラルの型をアームに持つ union（`union Status { NotFound: 404; Gone: 410; }`）で書き、アームの名前は、生成するコードの
+     *   名前（`StatusNotFound`）になる（MAIN_ADR169）。仕様の配線で、値を書くときは、リテラル（`404`）でしか書けなかった。
+     * @adr.consequence 仕様でも、生成したコードでも、同じ名前で、値を読める。IR では、リテラルの値（`plugins/language/docs/ir.md`「配線」の Atom kind
+     *   "literal"）と、同じ形で渡す。
+     * @adr.alternative 書けるようにしない: 仕様では `404`、生成したコードでは `StatusNotFound` と、同じ値を、別の名前で読む
+     */
+    @adr.proposed
+    MAIN_ADR330;
+
+    /**
+     * `ambient 名前: 型;` は、名前と型だけを宣言し、値は、実装（仕様の外）が与える、プログラムが動く間、一つに決まった値。仕様は、値を持たない。
+     *
+     * - 値は、書けない（文法で閉じる）。書けるのは、名前空間の中（model、例外と同じ）。
+     * - 同じ名前空間の、配線と、例外の本体（MAIN_ADR328）から、名前で読む（`defaultMessage`、`limits.max`）。別の名前空間からは、読めない
+     *   （RES_REQ10）。
+     * - 型は、値の型（`never` は、型の位置のうち書ける所が決まっていて、ここには書けない: 文法で閉じる）。
+     *
+     * @adr.context Hozo は、実装を持たない: 仕様に、値は書かない。例外の形の、既定の文言のような、実装が決める値を、仕様から指す手段が、
+     *   なかった。近いものは、中身を人が書く、本体のない関数（`fn defaultMessage(): string;`）で、呼ぶたびに動き、失敗しうる。
+     * @adr.consequence `ambient` は、予約語。名前の決まりは、ほかの宣言と同じ。別の名前空間から
+     *   読めるようにするかは、決めていない（`docs/open.md`「言語」）。Go での値の与え方は、ほかの持ち主の決定 GO_ADR69。
+     * @adr.alternative `const 名前: 型;`: 値を書けると読まれ、仕様の中で値を作る道を開く。配線の `val`（値が一度だけ入る入れ物）と、役が重なる
+     * @adr.alternative `declare 名前: 型;`（TypeScript のアンビエント宣言の語）: 語が一般的で、model や例外の宣言と、語で見分けにくい
+     * @adr.alternative `extern 名前: 型;`: C の、別の翻訳単位から、リンクで来るもの、の色が強い
+     * @adr.alternative 名前空間に、値まで書いた定数を置く: Hozo が、実装（値）を持つことになる
+     * @adr.alternative 本体のない関数で書く: 「一つに決まった値」を言えず、例外の本体から、呼び出しを許すことになる
+     */
+    @adr.proposed
+    MAIN_ADR331;
+
+    /**
+     * 受けた例外の値を読めるのは、`match (e by 分類)` と `catch (e by 分類)` の、アームの中だけ。そのアームが受けるケースに、残りのケース
+     * （`as else`）を含まないとき。
+     *
+     * - `e` でありうる例外は、そのアームが受けるケースに書いた例外（例外のユニオンは、要素に展開する）。
+     * - `e.f` は、そのどれもが、形（MAIN_ADR328）に、フィールド `f` を、等しい型で持つときに、読める。`e.f.g` と、続けて読める。
+     * - `by` のない `catch` のブロックと、残りのケースを受けるアームでは、読めない（WIRE_REQ16）。
+     *
+     * @adr.context MAIN_ADR184 は、`by` のない `catch` でも、`try` のブロックが投げうる例外のすべてを、`e` でありうる例外として、値を読めるとして
+     *   いた。その集まりは、op の関数の型を、呼び出しの依存の順に計算する検査の段（`main/docs/check.md`「計算」）で決まり、式の型を決める段では、
+     *   分からない（`val s = e.status;` の `s` の型を、決められない）。
+     * @adr.consequence 読める範囲が、書いた分類だけで決まり、呼ぶ先の配線を変えても、変わらない。`by` のない `catch` に広げるかは、決めていない
+     *   （`docs/open.md`「言語」）。
+     * @adr.alternative MAIN_ADR184 のとおり、`by` のない `catch` でも読む: 投げうる例外の計算を、式の型を決める段の前へ移す作り直しが要り、呼ぶ先の
+     *   配線を変えると、受ける側が、通らなくなることがある
+     */
+    @adr.amends(Decision100.MAIN_ADR184)
+    @adr.proposed
+    MAIN_ADR332;
+
+    /**
+     * 並びのリテラル（MAIN_ADR178）の型は、当てはめる先があれば、その型。なければ、要素の型から決める。
+     *
+     * - 当てはめる先は、レコードリテラルと同じ位置（呼び出しの引数、`return`、型を書いた `val` に入れる式、レコードリテラルのフィールドの値、
+     *   並びのリテラルの要素）で決まる。先の型は、`T[]` か `T[]?`（でなければ、その位置の型の診断: TYPE_REQ4、TYPE_REQ3、TYPE_REQ16）で、要素を、
+     *   一つずつ、`T` の位置に置く（union に入れる規則 14 も、要素ごとに使う）。
+     * - 当てはめる先がなければ（型を書かない `val`、`for` の並び、`match` の対象、`??` の左）、要素の型を、`match` の型の 5 と 7 と同じに
+     *   そろえて、`T[]` とする。決まらなければ（空の並び、レコードリテラルと `none` だけの並び、要素の型がそろわない並び）、TYPE_REQ7
+     *   （レコードリテラルと同じ要求を、並びのリテラルに広げる）。
+     * - IR は、要素と、決まった型を持つ（`plugins/language/docs/ir.md`「配線」の Atom kind "list"）。プラグインは、型を、計算し直さない。
+     *
+     * @adr.context MAIN_ADR178 は、書ける所と、要素に書けるものを決め、型の決め方と、IR の形は、決めていなかった。
+     * @adr.consequence 空の並び `[]` は、当てはめる先のある所でだけ書ける。
+     * @adr.alternative 当てはめる先がないときは、いつも TYPE_REQ7: `for (val x of [a, b])` が書けない
+     * @adr.alternative IR に、型を持たせない（レコードリテラルと同じ）: `for` の並びのような、当てはめる先のない所で、プラグインが、要素から型を
+     *   計算し直すことになる
+     */
+    @adr.proposed
+    MAIN_ADR333;
+
+    /**
+     * 値を持つ `match` も、文として書ける（`match (x by C) { A => compute(x); B => other(x); };`）。値は、捨てる。`catch (e by 分類)` の、値を持つ
+     * アームも、同じ（`catch (e) { match (e by 分類) { … } }` の短い書き方なので）。
+     *
+     * @adr.context MAIN_ADR179 は、値を返す呼び出しを、`val` に受けずに、文として書けるとし、WIRE_REQ2 の条件「`式;` の行で、式に値がある」を
+     *   なくした。その条件は、呼び出しと `match` の文の両方に当たっていた。
+     * @adr.consequence WIRE_REQ2 は、文の式に値があることを、断らない。アームの本体に、値のある呼び出しと、値のない呼び出しが混ざる `match` は、文
+     *   としても、今までどおり TYPE_REQ8（`main/docs/types.md`「match の型」の 4）。
+     * @adr.alternative 文の `match` には、値を持たせない（値のある `match` の文は、WIRE_REQ2）: WIRE_REQ2 の条件を、呼び出しにだけ外すことになり、
+     *   アームに呼び出しを書いた `match` と、呼び出しの文で、決まりが違う
+     */
+    @adr.amends(Decision100.MAIN_ADR179)
+    @adr.proposed
+    MAIN_ADR334;
+
+    /**
+     * `match` を、受ける側の型を決めている位置に置き、その型（から、省略可能を外した型）が、アームを持つ union なら、アームの本体を、一つずつ、
+     * その位置に置く（MAIN_ADR180）。
+     *
+     * - 受ける側の型を決めている位置は、`return`（op の戻り値の型）と、型を書いた `val` に入れる式、その `val` に値を入れる文、集める文（要素の
+     *   型）。
+     * - アームの本体は、それぞれ、互換の規則 1〜14 で、その型に渡す（どのアームに入るかは、本体ごとに決まり、IR の `MatchArm.arm` に持つ）。
+     *   渡せなければ、その本体の位置に、その位置の診断（TYPE_REQ3、TYPE_REQ16、二つ以上のアームに当たれば TYPE_REQ19）。
+     * - `match` の型の 5 と 6（アームの型を、一つにそろえる）は、使わない。`match` の型は、受ける側の型。「返らない」アームと、TYPE_REQ8 の、値と
+     *   「値がない」の混在は、今までどおり。
+     * - アームを持つ union でない位置と、受ける側の型を決めていない位置では、今までどおり、アームの型を、一つにそろえる。
+     *
+     * @adr.context MAIN_ADR180 は、受ける側が union なら、アームごとに、union のアームの型を返せる、と決め、どの位置で、どう決めるかを決めて
+     *   いなかった。それまでは、アームの型を一つにそろえてから、`match` の全体を、union の位置に入れていた（`return match` の型が `Dog` で、
+     *   戻り値の型が `Pet` なら、全体が `Pet` のアーム `D` に入る）。
+     * @adr.consequence アームの型が、そろっている `match` でも、受ける側が union なら、アームごとに入る（IR では、`ReturnStmt.arm` などではなく、
+     *   `MatchArm.arm`）。決め方が一つになる。
+     * @adr.alternative まず、アームの型をそろえ、そろわないときだけ、アームごとに入れる: 同じ `match` が、アームの型しだいで、二つの決め方の
+     *   どちらかになる
+     */
+    @adr.amends(Decision100.MAIN_ADR180)
+    @adr.proposed
+    MAIN_ADR335;
   }
 }

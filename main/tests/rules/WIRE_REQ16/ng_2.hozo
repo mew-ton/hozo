@@ -1,0 +1,41 @@
+// WIRE_REQ16（main/docs/check.md「例外を受ける」）: 例外の値（e.f）を、読めない所で読んだ（決定 MAIN_ADR332）
+namespace a {
+  model Body { status: int; note: string; }
+  model Other { status: string; }
+  exception Missing(status: int);
+  exception Gone: Body { return { status: 410, note: "gone" }; }
+  exception Wrong: Other { return { status: "x" }; }
+  exception Plain;
+  classify Lost of any exception { Found: any exception as Missing | Gone; Rest: any exception as else; }
+  classify Mixed of any exception { Found: any exception as Missing | Wrong; Rest: any exception as else; }
+  classify Bare of any exception { Found: any exception as Plain | Gone; Rest: any exception as else; }
+  fn send(): throws Missing, Gone, Wrong, Plain;
+  fn use(code: int);
+  fn note(text: string);
+  fn f() {
+    try {
+      send();
+    } catch (e) {
+      use(e.status);                   // ERROR: WIRE_REQ16
+      throw e;
+    }
+    try {
+      send();
+    } catch (e by Lost) {
+      Found => note(e.note);           // ERROR: WIRE_REQ16
+      Rest => use(e.status);           // ERROR: WIRE_REQ16
+    }
+    try {
+      send();
+    } catch (e by Mixed) {
+      Found => use(e.status);          // ERROR: WIRE_REQ16
+      Rest => throw e;
+    }
+    try {
+      send();
+    } catch (e by Bare) {
+      Found => use(e.status);          // ERROR: WIRE_REQ16
+      Rest => throw e;
+    }
+  }
+}

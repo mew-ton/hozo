@@ -1,6 +1,10 @@
 package golang
 
-import "github.com/mew-ton/hozo/plugins/language/go/ir"
+import (
+	"strings"
+
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+)
 
 // このファイルは、定義のパッケージの公開の名前（plugins/go/spec/go.hozo の Requirement.GO_REQ16が並べるもの）の写し。
 // 基底は、この一覧の中で名前が当たれば GO_REQ16 を返し、入口か定義のパッケージに公開の名前を足す相乗りは、自分の名前がこの一覧の
@@ -34,6 +38,10 @@ const (
 	PublicSeams
 	// PublicDep は別の名前空間の口 `<Ns>Ops`。
 	PublicDep
+	// PublicExceptionNew は、形と本体を持つ例外の、作る関数 `New<例外>`。
+	PublicExceptionNew
+	// PublicAmbient は ambient の名前（人が ambient.go に書く。plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」）。
+	PublicAmbient
 )
 
 // PublicName は、定義のパッケージの公開の名前一つ。
@@ -95,8 +103,15 @@ func PublicNames(view *ir.View) []PublicName {
 			}
 			// model から出す名前は、構造体の型だけ（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「model」: 値を作る関数は出さない）
 			add(typeName(name), PublicType, name, "", "model "+name)
-		case ir.Scalar, ir.Exception:
+		case ir.Scalar:
 			add(typeName(name), PublicType, name, "", ir.KindOf(d)+" "+name)
+		case ir.Exception:
+			add(typeName(name), PublicType, name, "", ir.KindOf(d)+" "+name)
+			if x.Shape != nil && x.Body != nil {
+				add("New"+typeName(name), PublicExceptionNew, name, "", "exception "+name+" の作る関数")
+			}
+		case ir.Ambient:
+			add(FieldName(name[strings.LastIndex(name, ".")+1:]), PublicAmbient, name, "", "ambient "+name+"（人が ambient.go に書く名前）")
 		case ir.Union:
 			if x.Variant != ir.UnionArms {
 				continue
