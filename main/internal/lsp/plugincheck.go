@@ -196,9 +196,17 @@ func (s *server) stopPluginChecks() {
 	c.queued = nil
 	if c.running {
 		c.cancel()
-		select {
-		case <-c.results:
-		case <-time.After(exitWait):
+		// exitWait が 0 以下なら、待たない: 止まった答えが、もう届いていても、待ちきれなかった、とする（select は、両方が
+		// 用意できていると、どちらを選ぶかが、決まらない）
+		stopped := false
+		if exitWait > 0 {
+			select {
+			case <-c.results:
+				stopped = true
+			case <-time.After(exitWait):
+			}
+		}
+		if !stopped {
 			s.log.Printf("plugin check: 止まるのを、待ちきれなかった")
 		}
 		c.running = false
