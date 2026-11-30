@@ -52,5 +52,28 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GOVALID_ADR6;
+
+    /**
+     * `@valid.formatBy(op)`（決定 VALID_ADR6）の op の実装は、`Validate` の引数で受け取る。
+     *
+     * - 型のパッケージに、そのパッケージの型が使う `formatBy` の op を集めたインターフェース `Formats` を出す。メソッドの形は、葉の op
+     *   と同じ（`VerifyProductCode(ctx context.Context, raw string) (bool, error)`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`）。
+     *   そのため、名前空間の `New` に渡す葉の実装（`Leaves`）の値を、そのまま渡せる。
+     * - `formatBy` を、自分か、入れ子の中に持つ型だけ、`Validate(ctx context.Context, f Formats) error` の形になる。持たない型は、
+     *   `Validate() error` のまま。
+     * - `go-http` は、入力の型が `Formats` を要る名前空間だけ、`NewHandler` に `formats` の引数を足し、op を呼ぶ前の確かめで渡す。
+     * - `check` の op が `error` を返したら、違反ではなく、仕様の例外でない失敗として返す。
+     *
+     * @adr.context `Validate()` は、値の型のメソッドで、引数を取らない。人が書く葉の op の実装は、名前空間の `New(leaves Leaves, …)` に
+     *   渡し、`Validate()` からは見えない。決定 VALID_ADR6 で、形式の中身を、人が書く op で言えるようになる。
+     * @adr.consequence 形が変わるかは、宣言（`formatBy` を書いたか）だけで決まり、`formatBy` を使わない仕様の出力は、変わらない。実装を
+     *   渡し忘れると、コンパイルできない。`go-valid` の出力の形の要求（GOVALID_REQ5 など）と、`go-http` の `NewHandler` の形の要求が増える。
+     * @adr.alternative どの型の `Validate` も、いつも `Validate(ctx, f Formats)` にそろえる: 形は一つになるが、`formatBy` を使わない仕様を
+     *   含めて、今の出力が、すべて変わる
+     * @adr.alternative パッケージの変数に、実装を入れておく（`pkgtype.SetFormats(impl)`）: 出力の形は変わらないが、入れ忘れが、
+     *   コンパイルエラーにならず、実行時まで分からない
+     */
+    @adr.proposed
+    GOVALID_ADR7;
   }
 }
