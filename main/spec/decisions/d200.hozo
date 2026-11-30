@@ -1,9 +1,9 @@
-// 本体（言語と hozoc） の決定の記録（main/D200〜main/D299）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（main/D200〜main/D299）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc） の決定。main/D200〜main/D299 */
+  /** 本体（言語と hozoc）の決定。main/D200〜main/D299 */
   classify Decision200 of never {
     /**
      * 型で決まる分類の条件から「残りを受けるものがある」をなくした。残りのケースのない型の分類は、述語を持たず、どのケースの型にも当たらない値は、分類の誤り

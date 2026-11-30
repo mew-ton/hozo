@@ -1,9 +1,9 @@
-// 本体（言語と hozoc） の決定の記録（main/D100〜main/D199）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（main/D100〜main/D199）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc） の決定。main/D100〜main/D199 */
+  /** 本体（言語と hozoc）の決定。main/D100〜main/D199 */
   classify Decision100 of never {
     /**
      * 分類のケースの、二つの絞り方（main/D99）は、分類の宣言の頭（`classify 名前 of 対象`）を、そのまま書いて、後ろに `case` を付けて、書き分ける。`classify case` は、どの分類でもよい、そのケース。`classify Actor case` は、分類 `Actor` の、ケース（名前で絞る）。`classify of never case` は、対象が `never` の分類の、ケース（対象で絞る）。`classify` だけなら、分類そのもの。付ける先は、`for` の後ろに（`for classify of never case`）、引数の種類は、`any` の後ろに（`any classify of never case`）、書く。`of` の後ろは、宣言でも、ここでも、いつも、対象。採らなかった案: 後ろに付ける語を変える（`classify case of Actor` と、`classify case for never`）

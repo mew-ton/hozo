@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り） の決定の記録（language/D1〜language/D99）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（language/D1〜language/D99）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り） の決定。language/D1〜language/D99 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。language/D1〜language/D99 */
   classify Decision000 of never {
     /**
      * 当面の展開先は Go と TS。プラグインは展開先の言語で書き、SDK も Go と TS

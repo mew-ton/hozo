@@ -12,7 +12,7 @@
 //   採らなかった案        → タグ adr.alternative（一つずつ）
 //   決めた人の言葉        → タグ adr.said（認める、却下するときに、足す）
 //   状態                  → ケースに、印を、ちょうど一つ: adr.proposed、adr.accepted、adr.rejected、adr.deprecated、adr.superseded(…)
-//   置き換えられた決定    → 古い決定の側に、印 adr.superseded(新しい決定)
+//   置き換えられた決定    → 古い決定の側に、印 adr.superseded(新しい決定)。新しい決定が、別のプロジェクトにあるときは、引数なしで付ける
 //   一部を直す決定        → 新しい決定の側に、印 adr.amends(…)
 //   形を決めた宣言        → その宣言の側に、印 adr.decided(…)
 //

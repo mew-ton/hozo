@@ -14,7 +14,7 @@ import (
 )
 
 // decisionOwners は、決定の記録の持ち主 → その置き場のプロジェクトのルート（リポジトリのルートからの相対パス）。
-// 持ち主の一覧の持ち主は spec/decisions/README.md「持ち主と置き場」: この表は、そこと同じもの（TestDecisionOwnersDocumented）。
+// 持ち主の一覧の持ち主は spec/decisions/README.md「持ち主と置き場」: この表の持ち主が、どれも、そこに名指しされていること（TestDecisionOwnersDocumented）。
 var decisionOwners = map[string]string{
 	"main":      "main",
 	"repo":      ".",
@@ -126,7 +126,7 @@ var (
 
 // bareAllowed は、持ち主のない番号（D と数字だけ）を、書いてよい所。決定のファイルの中の、ケースの名前と、印の引数のほか。
 //   - パスが、この並びのどれかで始まるファイル: 決定と関わりのない、仕様の例（テストの入力）。前の番号の対応の表と、番号の決まりの文書。
-//   - 行が、linesAllowed の並びを含むもの: 決定の書き方の例。
+//   - 行が、lines のどれかを含むもの: 決定の書き方の例。
 var bareAllowed = struct {
 	prefixes []string
 	lines    []string

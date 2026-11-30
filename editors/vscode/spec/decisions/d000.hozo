@@ -1,9 +1,9 @@
-// VS Code 拡張 の決定の記録（vscode/D1〜vscode/D3）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// VS Code 拡張の決定の記録（vscode/D1〜vscode/D3）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** VS Code 拡張 の決定。vscode/D1〜vscode/D3 */
+  /** VS Code 拡張の決定。vscode/D1〜vscode/D3 */
   classify Decision000 of never {
     /**
      * VS Code 拡張の、許し方（決定 main/D138）: 許すのは、ワークスペースが信頼されていて、設定 `hozo.pluginChecks`（既定は、入）が入のとき。信頼していないワークスペースでは、設定 `hozo.hozocPath` も、ワークスペースの設定からは、読まない（`capabilities.untrustedWorkspaces.restrictedConfigurations`）: 信頼していないリポジトリの `.vscode/settings.json` が、言語サーバーとして起動する実行ファイルを、決められた（決定の言い方には、ない。同じ穴なので、一緒に、ふさいだ）。決める関数は、`src/trust.ts` に切り出し、エディタを立ち上げずに、確かめる

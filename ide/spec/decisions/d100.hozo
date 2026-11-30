@@ -1,9 +1,9 @@
-// IDE の設計 の決定の記録（ide/D100〜ide/D108）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// IDE の設計の決定の記録（ide/D100〜ide/D108）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** IDE の設計 の決定。ide/D100〜ide/D108 */
+  /** IDE の設計の決定。ide/D100〜ide/D108 */
   classify Decision100 of never {
     /**
      * テスト用の単位が出す形（決定 go-design/D1）の、言語によらない決まりの持ち主は、`docs/ide-chain.md`「テストの規約」の「E2E テスト」。担保の仕方は、表にした（書かれていること、その順で呼んでいること、通っていること、ラベル）。Go の形は、プラグインを作ったときに、プラグインの文書（`docs/plugin-go-design.md`「E2E テストの口」）へ移し、`docs/ide-chain.md` の Go の例は、消した

@@ -1,9 +1,9 @@
-// IDE の設計 の決定の記録（ide/D1〜ide/D99）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// IDE の設計の決定の記録（ide/D1〜ide/D99）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** IDE の設計 の決定。ide/D1〜ide/D99 */
+  /** IDE の設計の決定。ide/D1〜ide/D99 */
   classify Decision000 of never {
     /**
      * 書き戻しは変えた宣言の範囲だけを書き換える。できなければファイル全体を作り直してよい
