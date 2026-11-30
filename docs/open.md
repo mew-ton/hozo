@@ -240,7 +240,7 @@
 
 | 点 | 要るもの | 持ち主 |
 |---|---|---|
-| サンプル `shop-server` の `server.getMyPage` が、入れ子の点数の warning（WIRE_REQ18。`disjoint` のアームの中の `match` で 4 点）に当たる。書き方の指針（決定 MAIN_ADR338）どおりに、アームの中の「利用者を引いて、見せる形にする」を、名前を持つ関数に分けて書き直すと、期待する出力（`wiring.go`、`ops.go`、テストの口）が変わる。サンプル `order-app` の `payment.hozo` の 7 つに分かれた関数（アームのブロックで、まとめられる。決定 MAIN_ADR336）も、同じ | 実装（サンプルの書き直し） | `tests/samples/shop-server/server.hozo`、`tests/samples/order-app/domain/payment.hozo` |
+| サンプル `shop-server` の二つの op が、入れ子の点数の warning（WIRE_REQ18）に当たる: `server.getMyPage`（`disjoint` のアームの中の `match` で 4 点）と、`client.tryOrder`（`try` のブロックの中の `match` と、`catch` のブロックの中の、値を返す `match (e by Trouble)` で、どちらも 4 点）。書き方の指針（決定 MAIN_ADR338）どおりに、名前を持つ関数に分けて書き直すと、期待する出力（`wiring.go`、`ops.go`、テストの口）が変わる。サンプル `order-app` の `payment.hozo` の 7 つに分かれた関数（アームのブロックで、まとめられる。決定 MAIN_ADR336）も、同じ | 実装（サンプルの書き直し） | `tests/samples/shop-server/server.hozo`、`tests/samples/shop-server/client.hozo`、`tests/samples/order-app/domain/payment.hozo` |
 | サンプル `order-app` の、作るものの問い（分けて送ること、上限を超えた送料） | 判断 | `tests/samples/order-app/README.md`「利用者への問い」の Q3、Q8 |
 | プラグイン自身の要求（`hozo.gohttp.Requirement`、`hozo.gosqlite.Requirement`）を結ぶ宣言が、仕様にない。振る舞いを決める宣言は、仕様の外（文書と、語彙の宣言）にあるので、go-design が、要求ごとに「指している設計: なし」の warning を返す。要求を、語彙の宣言（`vocab/http.hozo`、`vocab/db.hozo`）などの本物の宣言に結べる形を考えるか | 設計 | `plugins/go-http/spec/go-http.hozo` の頭のコメント |
 | サンプル `shop-server` に、引数を持つ例外を足すか | 判断 | この文書「`shop-server` の、引数を持つ例外」 |
