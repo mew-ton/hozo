@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-語彙のプラグイン `valid`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/valid/`）が持つ、`valid` の語彙の、**言語に依らない決まり**のうち、書いたものの整合に当たるもの: 制約を、何に付けられるか（「対象」「制約」）、値一つを制約で確かめる方法（「値一つを確かめる」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/valid/validvocab`（`docs/packages.md`「`plugins/valid/validvocab`（外へ出す）」）で、このプラグインと、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、語彙のプラグイン `http`）が、同じものを使う。
+語彙のプラグイン `valid`（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」。プラグインは `plugins/valid/`）が持つ、`valid` の語彙の、**言語に依らない決まり**のうち、書いたものの整合に当たるもの: 制約を、何に付けられるか（「対象」「制約」）、値一つを制約で確かめる方法（「値一つを確かめる」）、診断の補足（「診断」）。決まりを読み解くコードは、Go のライブラリ `plugins/valid/validvocab`（`plugins/valid/docs/packages.md`「`plugins/valid/validvocab`（外へ出す）」）で、このプラグインと、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、語彙のプラグイン `http`）が、同じものを使う。
 
 ほかのことの持ち主（決定 VALID_D5）:
 

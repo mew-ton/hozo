@@ -1,4 +1,4 @@
-// Package project は一度の解析のすべて（docs/packages.md「main/internal/project」）。CLI（main/internal/app）と
+// Package project は一度の解析のすべて（main/docs/packages.md「`main/internal/project`」）。CLI（main/internal/app）と
 // 言語サーバー（main/internal/lsp）の共通の入口で、main/spec/cli.hozo の check の手順の 1〜4 をこの順に行う:
 //
 //  1. hozo.toml を読む（main/docs/config.md「置き場と探し方」）。なければ既定の設定で動き（Project.NoConfig）、

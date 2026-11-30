@@ -164,7 +164,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 プラグイン一つを、hozoc の解析と合わせて確かめるテスト。入力は、小さなプロジェクト（仕様）で、確かめるのは、プラグインの出力（ファイルと診断）。置き場は、そのプラグインのモジュール（「テストの置き場」）。
 
 - **入力は、`testdata/<名前>/` の小さなプロジェクト**: トランスパイラは `hozo.toml` と `.hozo`、語彙のプラグインの読み解き（`plugins/http/httpvocab` など）は `.hozo` だけ（語彙の決まりは、単位に依らない）。期待する出力は、その `expected/`。
-- **プラグインは、`.hozo` を自分では解析しない。テストが、本体の、テストの補助（`main/hozotest`。`docs/packages.md`「`main/hozotest`（外へ出す）」）に解析させる**: `hozotest.Views` が、hozoc がトランスパイラに渡すのと同じ `View` の列を、`hozotest.Spec` が、語彙のプラグインに渡すのと同じ仕様（`plugins/language/docs/plugin-protocol.md`「read」の `spec`）を返す。プラグインは、起動しない。テストは、それを、プラグインの出力の関数に、テストのコードの中で渡す。
+- **プラグインは、`.hozo` を自分では解析しない。テストが、本体の、テストの補助（`main/hozotest`。`main/docs/packages.md`「`main/hozotest`（外へ出す）」）に解析させる**: `hozotest.Views` が、hozoc がトランスパイラに渡すのと同じ `View` の列を、`hozotest.Spec` が、語彙のプラグインに渡すのと同じ仕様（`plugins/language/docs/plugin-protocol.md`「read」の `spec`）を返す。プラグインは、起動しない。テストは、それを、プラグインの出力の関数に、テストのコードの中で渡す。
 - **`hozoc` の実行ファイルは、通さない**: 通せば、確かめる範囲が、本体とプラグインの全部（E2E）に広がり、遅くなる。全部を通すのは、サンプル（「トランスパイラのテスト」）と、プラグインの診断が `hozoc build --no-emit` で出ることのテスト（「単体テスト」の、その箇条）。
 - 仕様は、hozoc の検査を通ること（error があれば、`hozotest` が、テストを落とす）。プラグインが返す診断の条件は、検査を通る仕様で書く。
 - サンプルの中のプラグイン（`tests/samples/README.md`「置き方」）の `testdata/<名前>/` も、同じに扱う。

@@ -1,0 +1,30 @@
+# 語彙のプラグイン valid のパッケージ
+
+## この文書が決めること
+
+語彙のプラグイン valid の Go のパッケージ（`plugins/valid/validvocab`）が、何を持ち、何を外へ出すか。リポジトリのディレクトリ、モジュール、パッケージどうしの依存の向き、外へ出すパッケージの扱い（見本の SDK で、形は約束しない）の持ち主は `docs/packages.md`「ディレクトリ」「モジュール」「依存の向き」「パッケージ」。
+
+## `plugins/valid/validvocab`（外へ出す）
+
+`plugins/valid/docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.Formats`、`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」「診断」の写し: 語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugins/http/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 LANG_D66）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+
+```go
+const Namespace = "valid"                              // この語彙の名前空間
+const Min, Max, Length, Pattern, Format                // 標準の制約のデコレータの FQN
+const NameCount = "count"                              // 配列のフィールドに付けた length の、違反の名前
+func Standard(decorator string) bool                   // valid の標準の制約（min / max / length / pattern / format）の FQN か
+func Applied(decorator string) bool                    // `@valid.*` か（標準の制約と、標準でない valid の制約）
+func Formats() []string                                // format の name として書ける名前
+func Check(p *ir.Program) []plugin.Diagnostic          // すべての名前空間の scalar と model のフィールドの制約を読み解いた診断（VALID-*）
+type Constraint struct { Decorator, Name string; Core ir.CoreName; Bound float64; BoundText string; HasMin, HasMax bool; Min, Max int64; Regex, Format string; Count bool }   // 読んだ制約一つ。Name は、違反の名前
+type Problem struct { Code, Message string }           // 制約の使い方の誤り一つ（VALID-* の ID と、メッセージ）
+func Scalar(p *ir.Program, s *ir.Scalar) ([]Constraint, []Problem)             // scalar に付いた標準の制約（書かれた順）と、誤り
+func Field(p *ir.Program, m *ir.Model, f *ir.Field) ([]Constraint, []Problem)  // model のフィールドに付いた標準の制約（書かれた順）と、誤り
+func CoreOf(p *ir.Program, t ir.Type) (ir.CoreName, bool)                      // 元の型（scalar の継承を辿った核の型）
+type Mismatch struct { Decorator, Text, Scalar string } // 値が合わなかった制約一つ: デコレータの FQN（valid.min）、書き方（@valid.min(1)）、
+                                                       // scalar に付いた制約なら、その scalar の FQN（フィールドに付いたものなら ""）
+func CheckLiteral(p *ir.Program, field *ir.Field, lit ir.Literal) []Mismatch   // リテラル lit が、フィールド field の制約に合うか。合わなかった制約を返す
+```
+
+- 制約を出すトランスパイラは、`Scalar` と `Field` で、自分の出力の型の制約を読む。誤り（`Problem`）が返れば、語彙のプラグインの検査を通っていない仕様で、トランスパイラは、診断にせず、異常終了する（`plugins/go-valid/docs/plugin-go-valid.md`「診断」）。
+- `CheckLiteral` は、値一つを制約で確かめる、ただ一つの写し（`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」）。境界のデコレータが補う値（`@http.default`、`@cli.default`）を、`http` の HTTP-15 と、`go-cli` の CLI-14 が、これで確かめる。リテラルがフィールドの型に渡せることは、呼ぶ側が先に確かめる（HTTP-14、CLI-13）。`format` は `runtime.CheckFormat` を、そのまま呼ぶ（`runtime` に依存するのは、このため）。

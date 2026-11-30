@@ -2,7 +2,7 @@
 // Go のトランスパイラが共有する: 相乗りは、基底の出力を見ずに、ここの関数で基底の置き場と名前を求める
 // （plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
-// 規則の持ち主は plugins/go/spec/go.hozo で、API の形は docs/packages.md「`plugins/go/golang`（外へ出す）」。それぞれの関数のコメントに、
+// 規則の持ち主は plugins/go/spec/go.hozo で、API の形は plugins/go/docs/packages.md「`plugins/go/golang`（外へ出す）」。それぞれの関数のコメントに、
 // 写した見出しを書く。当たる名前（GO-2）と import の循環（GO-3）を見つけるのは基底のプラグインで、このパッケージは、
 // 当たらない前提で名前を返す。
 package golang

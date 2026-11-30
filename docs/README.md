@@ -50,7 +50,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`main/docs/diagnostics.md`](../main/docs/diagnostics.md) | 診断の形、表示、終了コード | `main/internal/diag` |
 | [`main/docs/cli.md`](../main/docs/cli.md) | `hozoc` の振る舞いと `main/spec/cli.hozo` | `main/spec/cli.hozo`、`main/internal/app`、`main/cmd/hozoc` |
 | [`main/docs/lsp.md`](../main/docs/lsp.md) | 言語サーバーの、まだ作っていない機能。話す範囲と、各機能の中身の持ち主は `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` | `main/internal/lsp` |
-| [`packages.md`](packages.md) | ディレクトリ、Go のパッケージと API、依存の向き、生成するもの | 全体 |
+| [`packages.md`](packages.md) | ディレクトリ、Go のモジュール、依存の向き、生成するもの。パッケージごとの責務と API は、持ち主の `docs/packages.md`（`packages.md`「パッケージ」の表） | 全体 |
 | [`testing.md`](testing.md) | テストの置き場と書き方、CI | `tests/`、`.github/workflows` |
 | [`editors/vscode/docs/editors.md`](../editors/vscode/docs/editors.md) | VS Code 拡張と TextMate の文法 | `editors/vscode` |
 | [`ide/docs/tools.md`](../ide/docs/tools.md) | 誰が、何のために、どの道具（IDE、MCP サーバー、言語サーバー、VS Code 拡張、CLI）で、何をするか。道具の境目と、共有する操作、作る順（前提のほかは、案） | — |

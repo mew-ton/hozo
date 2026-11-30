@@ -11,7 +11,7 @@ import (
 // checkConfig は設定に関わる検査のうち、プログラムだけが要るもの（main/docs/config.md「診断」）: CFG-10。
 // CFG-6 は CheckUnsupported、CFG-26 は CheckUninterpreted、CFG-22 は CheckHomes。CFG-7 / CFG-12 / CFG-17 / CFG-21 は main/internal/config、
 // CFG-14〜CFG-16 / CFG-18〜CFG-20 / CFG-23 はマニフェストと読んだファイルが要るので main/internal/project、
-// CFG-5 は書き出すとき（main/internal/app）に出る（docs/packages.md「main/internal/config」の表）。
+// CFG-5 は書き出すとき（main/internal/app）に出る（main/docs/packages.md「`main/internal/config`」の表）。
 func checkConfig(ix *index, cfg *config.Config, r *reporter) {
 	file := cfg.Path
 	if file == "" {

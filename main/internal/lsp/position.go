@@ -56,7 +56,7 @@ func lineStart(content []byte, off int) int {
 }
 
 // toPosition はバイトのオフセットを LSP の Position（0 始まりの行、エンコーディングの単位の桁）にする。
-// 行は FileSet.Position（docs/packages.md「main/internal/source」）で、桁は行頭から off までの内容を数える。
+// 行は FileSet.Position（main/docs/packages.md「`main/internal/source`」）で、桁は行頭から off までの内容を数える。
 func (e encoding) toPosition(fs *source.FileSet, id source.FileID, off source.Offset) protocol.Position {
 	content := fs.Content(id)
 	o := int(off)

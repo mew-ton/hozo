@@ -132,7 +132,7 @@ func isJSON(input any) bool {
 }
 
 // rendered は main/spec/cli.hozo の model Diagnostic の列を、表示する形（main/internal/diag.Rendered）に写す。位置は既に行と列なので
-// 写すだけ。text と json の形そのものは main/internal/diag が持つ（docs/packages.md「main/internal/diag」）。
+// 写すだけ。text と json の形そのものは main/internal/diag が持つ（main/docs/packages.md「`main/internal/diag`」）。
 func rendered(diags []compiler.Diagnostic) []diag.Rendered {
 	out := make([]diag.Rendered, 0, len(diags))
 	for i := range diags {

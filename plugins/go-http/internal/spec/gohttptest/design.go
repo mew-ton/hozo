@@ -195,7 +195,7 @@ type Requirements interface {
 	//
 	// - 確かめるのは、単位のオプション `validate = true` のときだけ。確かめる相手は、入力。結果は確かめない。
 	// - **入力が `Validate` を持つかどうかで、出すコードを変えない。** 入力を持つどの経路にも、同じ `httpValidate(w, r, o, in, …)` を出し、補助が、実行時に、`in` が `Validate() error` を持つかを見る（持たなければ、確かめるものがない）。
-	// - 入力の model が**別の名前空間 M のもの**で、`Validate` を持つ型（`govalid.HasValidate`。plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate）なら、`Validate` は M の型の置き場（`main/docs/config.md`「型の置き場」）の定義のパッケージのメソッドなので、その単位も `transpilers` に `go-valid` を並べていなければならない。並べていなければ GOHTTP-11: 生成したコードはコンパイルできるが、`validate = true` と書いたのに、その入力は確かめられないまま op に渡る。書いたものの食い違いなので、error にする。置き場の単位の `transpilers` は `View.namespaces` にあるので、`View` だけから分かる（`govalid.Unlisted`。`docs/packages.md`「`plugins/go-valid/govalid`（外へ出す）」）。N の model は、自分の単位が `go-valid` を並べている（CFG-19）。
+	// - 入力の model が**別の名前空間 M のもの**で、`Validate` を持つ型（`govalid.HasValidate`。plugins/go-valid/spec/go-valid.hozo の Requirement.HasValidate）なら、`Validate` は M の型の置き場（`main/docs/config.md`「型の置き場」）の定義のパッケージのメソッドなので、その単位も `transpilers` に `go-valid` を並べていなければならない。並べていなければ GOHTTP-11: 生成したコードはコンパイルできるが、`validate = true` と書いたのに、その入力は確かめられないまま op に渡る。書いたものの食い違いなので、error にする。置き場の単位の `transpilers` は `View.namespaces` にあるので、`View` だけから分かる（`govalid.Unlisted`。`plugins/go-valid/docs/packages.md`「`plugins/go-valid/govalid`（外へ出す）」）。N の model は、自分の単位が `go-valid` を並べている（CFG-19）。
 	// - 制約に合わない入力で投げる `http.BadRequest` は、設定で増える例外で、呼ぶ側の名前空間が仕様から計算する `throws` には現れない。読めない request の `http.BadRequest` も同じ（`@http.get` / `@http.post` の `throws` に、まだ入れていない。main/docs/vocab.md「語彙のプラグインが配る語彙」）。
 	// 指している設計: なし
 	Validation(t *testing.T)
@@ -219,7 +219,7 @@ type Requirements interface {
 	//   - 組み立てを作れない出力（同「別の名前空間」: 呼ぶ先の名前空間に、同じ基底の単位が、二つ以上ある、など）: `http.go` と、テストの対応表を、出さず、warning を一つ返す（plugins/go-http/docs/plugin-go-http.md「診断」）。ハンドラ（入口のパッケージの `http.go`）は、出す。二つの単位を、どう組み合わせて通すかは、決めていない（`docs/open.md`「Hozo の側の改善する点」）。
 	//
 	// - 公開の名前は、入口ごとの `<Op>HTTPCases` と `<Op>HTTPCase`、まとめの `HTTPCases`、走らせる `RunHTTP`。`<Op>` は、op のメソッドの名前（`plugins/go/spec/go.hozo` の `Requirement.Names`）。基底の `<Op>Cases` と分けるのは、経路の op が、葉でもありうるため（`export` の付いた、本体のない op に、`@http.get` を付けたもの）。非公開の名前は `http` で始める。
-	// - 公開の名前が、テストのパッケージの、基底の公開の名前（`golang.PublicTestNames`。`docs/packages.md`「`plugins/go/golang`（外へ出す）」）か、自分のほかの名前と当たれば、GOHTTP-20（葉 `fooHTTP` の `FooHTTPCases` と、経路の op `foo` の `FooHTTPCases`。分類 `HTTP` の `RunHTTP`）。
+	// - 公開の名前が、テストのパッケージの、基底の公開の名前（`golang.PublicTestNames`。`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）か、自分のほかの名前と当たれば、GOHTTP-20（葉 `fooHTTP` の `FooHTTPCases` と、経路の op `foo` の `FooHTTPCases`。分類 `HTTP` の `RunHTTP`）。
 	// - 同じ単位が、子の名前空間 `N.<N のパッケージ名>test` を出力するなら、GOHTTP-21（基底が、同じことを GO-4 で返す出力では、重ねて返さない。`plugins/go/docs/plugin-go.md`「診断」）。
 	// - import の名前の決まりは、テストのパッケージのもの（`plugins/go/spec/go.hozo` の `Requirement.UnitTestPort` の「テストのパッケージ」: N の入口のパッケージは、いつも、名前を書いて import する）。import の名前に使わないのは、このファイルの関数の本体が、決まった名前で使う識別子: `t`、`c`、`k`、`f`、`cases`、`send`、`force`、`call`、`res`、`got`、`method`、`path`。
 	// - 失敗の文面（`t.Fatalf`）は、英語で書く（基底と同じ）。
@@ -344,7 +344,7 @@ type Requirements interface {
 	// | 例外（出どころが、見つからない） | `<op>/<例外の名前>` | 流れを辿っても、投げるものが見つからない例外（読む者のないデコレータが運ぶ例外など） | 人か AI（口のメソッド `<例外の名前>`） | 同じ |
 	// | 受ける道（出どころごと） | `<op>/caught/<例外の名前>/<出どころ>` | 正常のケースがある op の、受ける道ごと（`Entry.caught`。同じ例外の名前のものを、続けて並べ、その中は、`Entry.caught` の順） | Hozo が作れる道: Hozo。作れない道: 人か AI（口のメソッド `Caught<例外の名前><出どころの名前>`） | 成功の応答（「正常」の行と同じ） |
 	//
-	// - **出どころ**と、**Hozo が作れるか**は、`golang.ThrowSources` と `golang.CaughtSources`（`docs/packages.md`「`plugins/go/golang`（外へ出す）」）で読む。出どころの決まりの持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。Hozo が作れるかの決まりの持ち主は、`plugins/go/spec/go.hozo` の `Requirement.Fakes` の「求めるケースを、にせものに当てる」。
+	// - **出どころ**と、**Hozo が作れるか**は、`golang.ThrowSources` と `golang.CaughtSources`（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）で読む。出どころの決まりの持ち主は、`main/docs/check.md`「入口ごとの、求めるケース」。Hozo が作れるかの決まりの持ち主は、`plugins/go/spec/go.hozo` の `Requirement.Fakes` の「求めるケースを、にせものに当てる」。
 	// - **Hozo が作るのは**、作れる出どころ（`ThrowSource.Made`）で、op に、正常のケースがあり、にせものに言うことがあるなら、その出力が `fakes.go` を持つもの。
 	// - **テストの名前の `<出どころ>`** は、出どころの名前（`EntrySource.label`。`main/docs/check.md`「入口ごとの、求めるケース」の「出どころ」）。
 	// - **口のメソッドの `<出どころの名前>`**（`ThrowSource.Ident`）:

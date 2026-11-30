@@ -1,4 +1,4 @@
-// Package source はファイルの集合と位置を持つ（docs/packages.md「main/internal/source」）。
+// Package source はファイルの集合と位置を持つ（main/docs/packages.md「`main/internal/source`」）。
 //
 // 構文木と診断はバイトのオフセット（Span）で位置を持ち、
 // 表示や IR の Span を作るときに Position で 1 始まりの行・列に直す。

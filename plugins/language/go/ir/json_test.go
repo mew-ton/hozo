@@ -999,7 +999,7 @@ func TestVersion05Fields(t *testing.T) {
 }
 
 // TestVersion06Refs は版 0.6 の reads / effects の要素（plugins/language/docs/ir.md「op」の ReadRef / EffectRef）と、その引き方
-// （docs/packages.md「`plugins/language/go/ir`（外へ出す）」）。名前で書いた要素と直に書いた要素は kind で分かれ、== で比べられる。
+// （plugins/language/docs/packages.md「`plugins/language/go/ir`（外へ出す）」）。名前で書いた要素と直に書いた要素は kind で分かれ、== で比べられる。
 func TestVersion06Refs(t *testing.T) {
 	unionRoundTrip(t, ReadRef(NamedRead{Read: "s.userByEmail"}), `{"kind":"named","read":"s.userByEmail"}`)
 	unionRoundTrip(t, ReadRef(DirectRead{State: "s.users"}), `{"kind":"direct","state":"s.users"}`)

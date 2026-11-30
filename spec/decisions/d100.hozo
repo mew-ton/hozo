@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_D100〜REPO_D127）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_D100〜REPO_D128）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_D100〜REPO_D127 */
+  /** リポジトリ全体の決定。REPO_D100〜REPO_D128 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -467,5 +467,23 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.REPO_D67, Decision000.REPO_D68, Decision000.REPO_D71, Decision100.REPO_D125)
     REPO_D127;
+
+    /**
+     * Go のパッケージごとの説明（責務と、主な API）は、そのパッケージの持ち主の `docs/packages.md` に置く: 本体は `main/docs/packages.md`、
+     * プラグインが外へ出すパッケージは `plugins/<名前>/docs/packages.md`。リポジトリのルートの `docs/packages.md` が持つのは、
+     * ディレクトリ、モジュール、依存の向き、生成するものと、パッケージごとの説明の置き場の表。プラグインの `main` と `internal/` の下は、
+     * どのプラグインも同じ形なので、ルートの `docs/packages.md`「`plugins/<名前>`」が、まとめて持つ。
+     *
+     * @adr.context 文書を、決めていることの持ち主の `docs/` に分けたとき（REPO_D124）、`docs/packages.md` は、どれか一つの持ち物でない
+     *   文書として、ルートに残した。その中の「パッケージ」の見出しは、本体のパッケージの 13 の節と、プラグインが外へ出す 9 のパッケージの
+     *   説明を、一つずつ持っていて、文書の七割を占めていた。プラグインの API を直すのに、ルートの文書を開くことになっていた。
+     * @adr.consequence `docs/packages.md`「`plugins/go/golang`（外へ出す）」などの見出しは、持ち主の `docs/packages.md` に移り、引く側は、
+     *   その文書を名指しする。依存の向きの表は、パッケージをまたぐので、ルートに残る（`tests/deps_test.go` が読む）。
+     * @adr.alternative パッケージごとの説明を、すべて、ルートの一つの文書に置く: 持ち主のモジュールの外に、その API の説明がある
+     * @adr.alternative 依存の向きの表も、持ち主ごとに分ける: 向きは、パッケージの間の決まりで、一つの表でないと、輪がないことを読めない
+     */
+    @adr.proposed
+    @adr.amends(Decision100.REPO_D124)
+    REPO_D128;
   }
 }
