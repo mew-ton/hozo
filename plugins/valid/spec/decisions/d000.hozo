@@ -1,0 +1,71 @@
+// 語彙のプラグイン valid の決定の記録（valid/D1〜valid/D5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** 語彙のプラグイン valid の決定。valid/D1〜valid/D5 */
+  classify Decision000 of never {
+    /**
+     * 配列の要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`@valid.length(min: 1, max: 20) scalar Tag: string;` と、`@valid.length(max: 10) tags: Tag[];`）。`string[]` のままでは、要素の長さは、確かめられない（デコレータを付けられるのは、宣言だけで、型の式の途中には、付けられない）。要素向けのデコレータ（`@valid.each.length` の形）は、足さない: 語彙が増え、同じ制約を書く道が、二つになる。要素が `string` などのままの配列に `@valid.length` を付けても、warning は、出さない: 要素の数のつもりで、正しく書いた人にも、毎回出て、消す方法がない。意図と違うまま通ることへの手当ては、違反の文言の言い分け（go-valid/D2）と、`valid.length` の説明（配列のフィールドに付けると、要素の数に掛かる。要素に掛けるなら、要素の型に付ける）。利用者の言葉: 「scalar があるなら良し。それが一番直感的」
+     *
+     * 持ち主: `docs/plugin-go-valid.md`「制約」、`docs/vocab.md` の `valid` の語彙
+     */
+    @adr.accepted
+    D1;
+
+    /**
+     * main/D155（語彙の名前空間を、閉じる）は、`valid` も含めて、そのまま。出発点の例にある、「利用者が、`valid` に、自前の制約を足す」（`namespace valid { decorator checkDigit for scalar, field; }`、`@valid.checkDigit`）は、書けなくなる: 自前の制約は、アプリの名前空間に宣言する（`@server.checkDigit`）。設計のコーパスの `checkDigit` は、`server` に移し、`docs/vocab.md`「読み込み」の「利用者は、同じ名前空間に、宣言を足せる」を、置き換える。GOVALID-5（標準でない `valid` の制約）は、残す: プラグインが持ってくる語彙のファイルが、`valid` に制約を足した場合には、起きうる。理由: 今も、`valid` に足した制約は、`go-valid` が解釈できず（GOVALID-5）、検査のコードにならない。失うのは、名前を `valid` の下に置ける、という見た目だけ。アプリの名前空間に置けば、解釈するトランスパイラがいないとき、CFG-26（main/D143）が出て、今より正確な知らせになる。採らなかった案: `valid` だけ、開けたままにする。main/D155 を見直す。利用者の言葉: 「namespace は今はクローズのままでお願いしたい」。実装は、まだ
+     *
+     * 持ち主: `docs/vocab.md`「読み込み」、`docs/plugin-go-valid.md`「診断」
+     */
+    @adr.accepted
+    D2;
+
+    /**
+     * valid の min / max の value は、元の型が int の先では、丸めずに読み、64 ビット符号付きの範囲の整数なら、よい（小数のリテラル 1.0 も）。
+     * 整数でないか、範囲の外なら VALID-2。
+     *
+     * @adr.context value を float64 に直して比べていたので、2^53 を超える整数が丸まり、int64 の最小値を、誤って断っていた。
+     * 整数の小数のリテラルを受けることは、前から、そうしていたが、決めたものとして、書かれていなかった。
+     */
+    @adr.proposed
+    D3;
+
+    /**
+     * GOVALID-* の仕分け: GOVALID-1（制約の使い方の誤り）を、条件ごとに、四つの VALID-1〜VALID-4 に分けて、語彙のプラグイン `valid` に移した（メッセージは、同じ）。GOVALID-5（利用者が `valid` に足した制約）は、Go に固有として、残した: 足した制約を、受け取る形がないのは、`go-valid` の都合で、語彙のプラグイン `valid` は、足した制約を、読まない（診断にも、しない）。GOVALID-3、4、6、7 は、Go の出力の形の診断で、残した
+     *
+     * 別の案: GOVALID-1 を、一つの VALID-1 のまま移す。GOVALID-5 も移す（足した制約を、言語に依らず、断る）
+     */
+    @adr.proposed
+    D4;
+
+    /**
+     * 語彙 valid と、その制約を Go で確かめる相乗り go-valid の持ち主は、プラグインのファイル（形は、http/D18、db/D21 と同じ）。語彙 valid の、
+     * 言語に依らない約束（制約の意味）は、語彙のプラグイン valid が配る仕様 plugins/valid/spec/valid.hozo の分類 Constraint
+     * のケース（マニフェストの vocabulary に書く。分類の名前空間は、main/D293 が valid.contracts と決める）。ケースは二つ: Passes（制約ごとの、
+     * 通す値と、違反の名前）と、Formats（format の四つの形式）。go-valid は、自分の仕様を持つ、一つの Hozo
+     * のプロジェクト（plugins/go-valid/hozo.toml）。go-valid が出す Go のコードの形と振る舞い（Validate を持つ型、出力するファイル、scalar と
+     * model の Validate、制約の条件の Go の式、違反の形）は、仕様 plugins/go-valid/spec/go-valid.hozo の要求 hozo.govalid.Requirement のケース。
+     * go-valid のプロジェクトは、設定の vocabularies に valid と書いて（main/D292）、約束を読み、go-design が、二つの分類のケースごとに、
+     * テストの口を作る。満たすのは、go-valid のテスト。マニフェストの持ち主は、それぞれの hozo-plugin.toml。
+     *
+     * 制約の決まりは、二つに分けて持つ: 制約を何に付けられるか（検査 VALID-1 の決まり）は、文書に。通す値と、違反の名前は、
+     * 約束に（どの先に付けたときの値かを言うために、約束の表も、付けた先の列を持つ）。文書 plugins/valid/docs/plugin-valid.md が持つのは、
+     * 制約を何に付けられるか、値一つを制約で確かめる方法、診断の補足。文書 plugins/go-valid/docs/plugin-go-valid.md が持つのは、Validate
+     * を呼ぶ相乗りが守ること（ほかの相乗りとの約束）と、診断の補足。
+     *
+     * @adr.context 文書 plugin-valid.md「制約」の表は、一つの表に、書いたものの整合の検査（付けられる先）と、
+     * 確かめるコードが振る舞いで満たす約束（通す値、違反の名前）を、並べていた。go-valid は、Go のプラグインのうち、自分の要求の仕様を持たない、
+     * ただ一つのものだった。
+     * @adr.consequence 語彙 valid を実装する、別の言語のトランスパイラも、同じ約束を読んで、同じ要求を満たす形にできる。ほかの相乗りとの約束は、
+     * go-valid の出力の振る舞いではなく、呼ぶ側の相乗りが守ることなので、要求のケースにしない。形式の、Go の実装（runtime.CheckFormat）
+     * の単体テストは、パッケージ runtime にあり、約束の Formats を満たすのは、go-valid の、生成したコードを動かすテスト（四つの形式の、
+     * 通さない値を一つずつ）。
+     * @adr.alternative 制約の表を、一つのまま、文書に置く: 通す値は、確かめるコードの約束なのに、テストに結ばれない
+     * @adr.alternative 制約の表を、一つのまま、約束に置く: 付けられる先の検査（VALID-1）の決まりが、トランスパイラの満たす要求に混ざる
+     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     */
+    @adr.accepted
+    D5;
+  }
+}

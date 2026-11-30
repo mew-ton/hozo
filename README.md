@@ -161,11 +161,11 @@ export fn signInAndOrder() {
 
 A decision is a named case. Its context and its rejected options are tags in the comment, and its status and its relation to another decision are decorators.
 
-> **480. Only an annotation can be written as a tag inside a comment**
+> **main/D168. Only an annotation can be written as a tag inside a comment**
 >
 > Status: Accepted
 >
-> Amends: 478
+> Amends: main/D167
 >
 > Context: Otherwise a decorator that decides behaviour would take effect from inside a comment.
 >
@@ -179,8 +179,8 @@ A decision is a named case. Its context and its rejected options are tags in the
  * @adr.alternative Leave it as it is.
  */
 @adr.accepted
-@adr.amends(Decision400.D478)
-D480;
+@adr.amends(Decision100.D167)
+D168;
 ```
 
 **You get**: An annotation: it constrains nothing. The decisions behind a declaration are shown with it.

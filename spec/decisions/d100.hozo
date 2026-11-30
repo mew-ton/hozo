@@ -1,0 +1,467 @@
+// リポジトリ全体の決定の記録（repo/D100〜repo/D127）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** リポジトリ全体の決定。repo/D100〜repo/D127 */
+  classify Decision100 of never {
+    /**
+     * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
+     *
+     * 別の案: これも、WASM で走らせる（テストが、遅くなる）
+     * （元の行の、コメントを閉じる二字（* と /）は、コメントが、そこで終わるので、`*／` と書いた）
+     */
+    @adr.proposed
+    D100;
+
+    /**
+     * 決定 http/D5 で直した仕様の、直し方: サンプル `order-app` の、外の仕組みの、依頼の model の 20 のフィールドは、すべて `@http.body`（どれも `@http.post` の経路）。コーパス `tests/corpus/design` の `requestPasswordReset` の入力の model は、`PasswordResetInput`（フィールドは `@http.body email: Email` 一つ）
+     *
+     * 別の案: 相手の API の実際の形に合わせて、一部を、ヘッダかクエリにする（冪等性のキーを、ヘッダにする、など）
+     *
+     * 持ち主: `tests/samples/order-app/external/`、`tests/corpus/design/server.hozo`
+     */
+    @adr.proposed
+    D101;
+
+    /**
+     * コーパス `tests/corpus/view` の直し（決定 http/D5 の当てはめ）: `read api.sessionsOf` の `@db.where("revoked", false)`、`@db.where("kind", "web")` が、表の model `api.Session` にない列を名指ししていた（DB-4）ので、`api.Session` に、フィールド `revoked: boolean`、`kind: string` を足した（期待する View は、その二つのフィールドの分だけ変わった）
+     *
+     * 別の案: `@db.where` の列を、今あるフィールドに変える（`tests/view_test.go` が、二つのリテラルの種類を、名指しで確かめているので、テストも変わる）
+     *
+     * 持ち主: `tests/corpus/view/api.hozo`
+     */
+    @adr.proposed
+    D102;
+
+    /**
+     * コーパス（`tests/corpus/design`、`view`、`units`、`model`）は、単位を基底だけのままにし、CFG-26 を、ゴールデン（`check.txt`）に持たせた（64、35、5、1）。`model` の、印のデコレータ `marks.context` と `marks.manual` に `@hint` を付けた（`marks.requirement` は、節を持つので、付けられず、warning が一つ残る）。コーパスを、診断のない入力として使うテストは、にせもののトランスパイラに `interprets` を名乗らせた（`internal/fakeplugin` の `DesignDecorators`）。規則の例（`tests/rules`）は、既定の fixture の `go` に、例のデコレータ（105 個）を `interprets` として並べた
+     *
+     * 別の案: コーパスの単位に、解釈するトランスパイラを並べて、warning をなくす。規則の例の、既定の設定から、単位を外す
+     */
+    @adr.proposed
+    D103;
+
+    /**
+     * `internal/syntax/testdata/hozoc.hozo`（設計書の `examples/hozoc.hozo` を写した、構文解析のテストの入力。自分で `namespace proc` を宣言し、`@proc.stdio("{plugin.command}")` を書く）は、そのまま残した: 標準の語彙を使わない、解析の入力で、出典の写し
+     *
+     * 別の案: 出典から離して、`proc` を外す
+     *
+     * 持ち主: `internal/syntax/testdata_test.go`
+     */
+    @adr.proposed
+    D104;
+
+    /**
+     * 決定 main/D151 で、規則の例 `tests/rules/STATE-5/ok_2.hozo` から、本体にないものを節に書く op（`extra`）を外し、`carried` の `reads rows` を、デコレータが運ぶ `reads seen` に変えた（通る例に、診断は置けない）。本体にないものを書いても、エラーにならず、warning だけが出ることは、`tests/rules/EFF-4/ng_1.hozo` と `tests/rules/READS-3/ng_1.hozo` が確かめる
+     *
+     * 別の案: 例を、そのまま残せるように、通る例にも、warning の注釈を許す
+     */
+    @adr.proposed
+    D105;
+
+    /**
+     * 付け直し（決定 main/D154、browser/D2）の後の、語彙の型の置き場の単位: コーパス `design` と `view` は、`namespace = "browser.page"`、`out = "gen/page"`（Go のパッケージ名は、名前空間の最後の要素 `page` のままで、生成物の置き場も、import も、変わらない）。例外の、通信の上の名前は `browser.page.Aborted`
+     *
+     * 別の案: `namespace = "browser"`、`out = "gen/browser"`（`browser` と `browser.page` を、一つの単位で出す。`browser` の直下は、デコレータだけで、型がない）
+     *
+     * 持ち主: `tests/corpus/design/hozo.toml`、`tests/corpus/view/hozo.toml`
+     */
+    @adr.proposed
+    D106;
+
+    /**
+     * サンプル `order-app` の `@prd.promise` の移し先（決定 main/D155）: 名前空間 `pact`（`vocab/pact.hozo`、`@pact.promise`）。デコレータの名前 `promise` は、README が、何度も名指しするので、変えていない
+     *
+     * 別の案: 名前空間を `promise` にして、デコレータの名前を変える（`@promise.made` など）。`order-app` の、業務の名前空間の一つに置く
+     *
+     * 持ち主: `tests/samples/order-app/vocab/pact.hozo`
+     */
+    @adr.proposed
+    D107;
+
+    /**
+     * 設計のコーパスの `checkDigit`（決定 valid/D2）: `server.hozo` の先頭の `namespace valid { … }` のブロックを、そのままの位置で、`namespace server { … }` に替えた（同じ名前空間を、二度書く形。後ろの行番号が、変わらない）。使う側は `@checkDigit`
+     *
+     * 別の案: `server` の、はじめのブロックの中に、移す（テストが名指しする行番号が、ずれる）
+     *
+     * 持ち主: `tests/corpus/design/server.hozo`、`tests/corpus/design/README.md` の表の 10
+     */
+    @adr.proposed
+    D108;
+
+    /**
+     * NS-3（語彙どうしが、同じ名前を、グローバルに宣言）の例: 標準の語彙が、グローバルに宣言を持たなくなった（`@localStorage` を `browser` の下に動かした）ので、二つのプラグインの語彙のファイル（`vocplug`、`vocplug2`）で、起こす。`internal/sema` の `TestDuplicatePosition` も、同じ
+     *
+     * 別の案: 標準の語彙に、グローバルの宣言を、一つ残す
+     *
+     * 持ち主: `tests/rules/NS-3`
+     */
+    @adr.proposed
+    D109;
+
+    /**
+     * 持ち主の移し方（決定 repo/D51 の 5）: `docs/requirements.md`「品質の要件」の四つ（配布、共有、決定性、診断）は、要求の文面を消して、`cli.hozo` の `Requirement` のケースを引き、理由と補足だけを残した。`docs/requirements.md`「ただ一つの正」と「書く人と、読む人」は、移していない（言語の、いちばん元の考えと、決定 repo/D27 の理由なので、そこで読めないと、文書が読みにくくなる）: `cli.hozo` を引く一文を、足しただけ。決定 repo/D45（必要なテストケースが、用意されていて、通っていること）も、文書の側は、変えていない
+     *
+     * 別の案: 「ただ一つの正」の要件の文も、`cli.hozo` を引く形にする。何も移さず、仕様の側のコメントを、文書を引く形にする
+     */
+    @adr.proposed
+    D110;
+
+    /**
+     * 決定の記録の写し（決定 main/D166、main/D167、design/D20、main/D168 の、最初の一切れ）の形: ファイルは `decisions/`。語彙の名前空間は `adr`（自前。決定 design/D20）、決定の分類は `hozo.decisions.Decision`（名前空間の名前は、こちらが付けた）。ケースの名前は `D<番号>`。確かめていない決定は、中身を言う名前（穴 39）。`@adr.decided` は、`@repeatable` にせず、一度の適用に、決定を並べる。付ける先は、op、model、状態、効果、`read`、例外、scalar、フィールド、`union`、`classify`、`decorator`、分類のケース（どの分類のものも）。タグと、`supersedes`、`proposed` の先は、対象のない分類のケース（`supersedes` は、決定 design/D25 で、なくした。状態の印は、5 つになった）。`@adr.said` は、利用者の言葉の、一部を、書かれたまま、抜いた（言い換えていない）。置き換えた側の main/D139 は、main/D161 の先として要る分だけの、短い写し。結んだ先: main/D161・main/D162 → `hozo.cli.build`、分類 `Flag`（書いたときは `Request`）と、内部の op `writeOrPreview`、`hozo.compiler` の五つのユースケース。main/D163 → 分類 `Actor` と `serve`。design/D19 → 要求 `SingleBinary`。main/D164 → `hozo.flows` の四つの流れと `hozo.toolchain.runTests`。main/D160 → `diagnostics.hozo` の、自前の印の宣言。design/D20 → `adr` の、七つの印の宣言
+     *
+     * 別の案: 決定の分類を、名前空間ごとに分ける。`decided` を `@repeatable` にする。main/D139 も、全文を写す。確かめていない決定に、仮の番号を振る
+     *
+     * 持ち主: `decisions/`
+     */
+    @adr.proposed
+    D111;
+
+    /**
+     * 自己生成の道具（`internal/tools/selfgen`）と、同じ組み立てのテスト（`tests/generated_test.go`）は、ルートの `*.hozo` を、すべて、一時のディレクトリに写す（前は、`cli.hozo` だけ）。`hozo.toml` の `sources` を、読んでは、いない（道具は、このモジュールのパッケージを import しない決まり: `docs/packages.md`「依存の向き」）。ルートに、`sources` にない `.hozo` を置いても、害はない（`hozo.toml` が、読むファイルを決める）
+     *
+     * 別の案: `hozo.toml` の `sources` を読んで、そのファイルだけを写す
+     */
+    @adr.proposed
+    D112;
+
+    /**
+     * 決定 main/D167 で、今の仕様のコメントのうち、タグとして読まれるようになる行（行の頭が `@名前.名前` で、直後が空白のもの）は、30 行（利用者に伝えた 43 は、直後が空白でないものを含む数）。どれも、プラグインのテストの入力（`plugins/go-sqlite/…/testdata`、`plugin/dbvocab/testdata`、サンプルの中のプラグイン `go-ratelimit` の `testdata`）で、名前を、バッククォートで囲んで直した（`/** @db.table が… *／` → ``/** `@db.table` が… *／``）。仕様を写した fixture 12 個は、置き直した（差分は、バッククォートだけ）。サンプルの期待する出力と、hozoc 自身の仕様には、当たる行が、なかった
+     *
+     * 別の案: 「印 @db.table が…」のように、語を前に置く
+     *
+     * 持ち主: 各 `testdata`
+     * （元の行の、コメントを閉じる二字（* と /）は、コメントが、そこで終わるので、`*／` と書いた）
+     */
+    @adr.proposed
+    D113;
+
+    /**
+     * docs/open.md「スコープ外にした設計書の例」の表（2 行）を、decisions/ に移し、その見出しを、なくす。一行を、一つの決定にする: repo/D115、repo/D116。
+     * 状態の印は @adr.accepted（repo/D71 で docs/decisions.md から、決めたこととして移した行で、repo/D71 が移した、ほかの行と同じ）。
+     * 本文は、表の頭の文と、行の「例」の列。行の「理由」の列は @adr.context。
+     *
+     * @adr.context 決めたことが、未決の点の一覧（docs/open.md）に、置かれていた。決定の持ち主は、decisions/（repo/D71、repo/D78 と同じ理由）。
+     * @adr.consequence 文書、コーパス、テストのデータのコメントからの参照は、決定の番号（repo/D115、repo/D116）に、直す。repo/D71 の本文の中の、その見出しの名前は、書き直さない（repo/D68）。
+     * @adr.said その2つも出しちゃおう
+     */
+    @adr.proposed
+    D114;
+
+    /**
+     * 設計書の §8.1 の `redirectOn` / `redirectToLogin` と、それを使う §11.1 の `fetchMe` / `fetchOrders` は、今の段階では扱わず、コーパスからも外す。
+     * 段階 5（TS 向けの一次プラグイン）で、react-router / vue-router / Next / Nuxt などのプラグインの設計と一緒に決める。
+     *
+     * @adr.context ルーターのプラグインが提供するデコレータの話で、引数名 `to` の予約語との衝突もそのときに決める
+     */
+    @adr.accepted
+    D115;
+
+    /**
+     * 設計書の §4.2 の `cache` と、§11.1 の `@cache` は、今の段階では扱わず、コーパスからも外す。
+     * 段階 5（TS 向けの一次プラグイン）で、react-router / vue-router / Next / Nuxt などのプラグインの設計と一緒に決める。
+     *
+     * @adr.context キャッシュのプラグインの話
+     */
+    @adr.accepted
+    D116;
+
+    /**
+     * このリポジトリの Hozo のプロジェクト（ルートと、plugins/go-http、plugins/go-sqlite）は、仕様を、そのプロジェクトの spec/ の下に
+     * 置き、hozo.toml の sources は、spec/ の下の、すべての .hozo を読む glob 一つにする。決定の記録も、ルートの spec/decisions/ に置く。hozoc が同梱する語彙
+     * （vocab/）と、プラグインが提供する語彙のファイルは、プロジェクトの仕様ではないので、動かさない。go-http の補助の設計
+     * （plugins/go-http/spec/runtime.hozo）は、単位の in で出力から外し、まだコードにしない。
+     *
+     * @adr.context 仕様のファイルが、プロジェクトのルートにほかのファイルと並び、sources が、ファイルを一つずつ並べていた。ファイルを
+     * 足すたびに sources を直す必要があり、プラグイン自身の仕様も、プラグインのコードと同じ所に置かれていた。補助の設計を、go-http の
+     * 要求と同じプロジェクトに置けば、要求を、補助の op に結べる。
+     * @adr.consequence 古い決定の本文の中のパス（cli.hozo、decisions/ など）は、書き直さない決まりなので、古いまま残る。
+     * 自己生成は、プラグインのプロジェクトの spec/ を、シンボリックリンクでなく、複製して足す（sources の glob は、
+     * シンボリックリンクをたどらない）。
+     * @adr.alternative decisions/ は、ルートに残す: パスの書き換えは減るが、ルートの sources が二つになり、本体の仕様が spec/ の下だけ、
+     *   とは言えなくなる
+     * @adr.alternative 組み替えを、別の変更に分ける: 補助の設計を、プラグインのプロジェクトへ移すことと、組み替えが、二度に分かれる
+     */
+    @adr.proposed
+    D117;
+
+    /**
+     * 言語と実装の事実のうち、検査できる約束（要求、検査の規則と診断、hozoc のコマンドの振る舞い、プラグインが出すものの約束）の持ち主は、Hozo
+     * の仕様（.hozo）。設計文書ではない。文書が持つのは、言語の意味（文法、型の意味）と、書き方の指針と、解説。仕様が持ち主の事実を、文書は、
+     * 写さない: 仕様の宣言を名指しする一行だけを置く。仕様で言うのに足りない印は、語彙（adr など）に、デコレータを足してよい。持ち主を、
+     * 文書から仕様へ移すときの、一度に移す単位は、repo/D119 が決める。
+     *
+     * 決定の置き場: 決定は、いずれ、持ち主（プラグインなど）の spec/decisions/ に置く。それまでは、本体の main/spec/decisions/ に、
+     * 一つの番号の列で足す（すでにある決定の振り分けと、番号の振り直しは、別の作業）。
+     *
+     * @adr.context 設計文書は 37 個、およそ 1 万 5 千行あり、一つの事実を、文書と仕様の両方が持つ所があった（例: hozoc 自身の仕様 cli.hozo
+     * の全文を、文書 cli.md が写していた。プラグインとのやり取りの仕様 plugin.hozo は、「写し。持ち主は、文書」と言っていた）。散文の約束は、
+     * 読む人が守るしかなく、並行する作業が同じ事実を書き換えても、食い違いが見えない。仕様に置いた約束は、hozoc の検査と、
+     * 仕様から作るテストの口に結べる。
+     * @adr.consequence 持ち主を移し終えるまで、持ち主の向きが、ファイルごとに違う（仕様が持ち主のものと、仕様が文書の写しのもの）。
+     * どこまで移したかは、docs/open.md「持ち主を仕様へ移す作業」。言語の意味を文書が持つのは、Hozo の言語自身の約束を Hozo で書くと、
+     * 言語を変えたときに、その仕様が読めなくなることがあるため（docs/open.md「自己生成が越えられない変更」）。
+     * @adr.alternative すべての事実の持ち主を仕様にし、文書は、読む順と、事実を持たない解説だけにする: 文法と型の意味を書く語彙が、新しく要り、
+     *   言語を変えたときに、その仕様が読めなくなることが、起きやすい
+     * @adr.alternative 持ち主は文書にして、文書の構成だけを整理し直す: 手間は小さいが、並行する作業が増えると、同じ事実を、
+     *   文書と仕様の両方が持つ所が、また増える
+     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     */
+    @adr.accepted
+    D118;
+
+    /**
+     * 事実の持ち主を、文書から仕様へ移す（repo/D118）ときの、一度に移す単位は、関連するまとまり（一つのプラグインと、その語彙と文書。
+     * 検査の規則と診断の全体、など）。一つのまとまりは、一つの変更で、移し終える。
+     *
+     * @adr.context 文書ごと、節ごとに分けて移すと、変更の数だけ、レビューの手間と、作業の会話が増える。一つのまとまりの中の、
+     * 文書と仕様とテストは、互いを名指ししていて、分けて移すと、一部だけが移った名指しを、何度も作ることになる。
+     * @adr.consequence 一つの変更が大きくなる。移すまとまりを決めたら、その範囲を、全部移してから出す。
+     * @adr.alternative 文書一つごと、節一つごとに、別々の変更で移す: 一つの変更は小さいが、変更の数が増え、まとまりの中の名指しが、変更ごとに、
+     *   一部だけ移った形になる
+     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     */
+    @adr.amends(Decision100.D118)
+    @adr.accepted
+    D119;
+
+    /**
+     * プラグインが使う、共有の Go のパッケージは、持ち主のプラグインの下に置く。プラグインが外へ出すパッケージは、plugins/<名前>/ の下の、
+     * internal/ の外に置いたもの。
+     *
+     * | 置き場 | 中身 | 持ち主である理由 |
+     * |---|---|---|
+     * | plugins/language/go/ir/ | IR の型 | 仕様 language.ir から出た型 |
+     * | plugins/language/go/plugin/ | やり取りの型と口（生成物） | 仕様 language.plugin から出た型と口 |
+     * | plugins/language/go/sdk/ | Go でプラグインを書くための、手で書いた層（Handler、Run） | 口（language）を、Go で実装するための入り口 |
+     * | plugins/language/go/languagevocab/ | 言語の基底への約束の読み解き | language の約束 |
+     * | plugins/go/golang/、plugins/go/runtime/ | 基底 go の出力の形の規則と、その出力が使うライブラリ | 基底 go の持ち物 |
+     * | plugins/go-valid/govalid/ | go-valid の出力の形の規則 | go-valid の持ち物 |
+     * | plugins/http/httpvocab/、plugins/valid/validvocab/、plugins/db/dbvocab/ | 語彙の読み解き | それぞれの語彙のプラグインの持ち物 |
+     *
+     * language の Go の型は、language 自身のプロジェクト（plugins/language/hozo.toml）が出す。
+     *
+     * 依存の決まり: プラグインが、別のプラグインのパッケージを import してよいのは、マニフェストの requires に書いたプラグインが、
+     * 外へ出すパッケージだけ。requires に書かずに見てよいのは、plugins/language/go/ の下と、plugins/go/runtime だけ。本体が見てよいのは、
+     * plugins/language/go/ の下だけ（特定の言語の出力のコードも、語彙ごとの決まりも、持たない。テストが確かめる）。
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: language/D103
+     *
+     * @adr.context リポジトリのルートに、本体（cmd/、internal/）と、プラグインが使う共有のパッケージ（ir/、runtime/、plugin/ と、その下の
+     * golang、govalid、httpvocab、validvocab、dbvocab、languagevocab）が、平たく並んでいて、どれが本体のもので、どれがプラグインの間の約束かが、
+     * 置き場から読めなかった。プラグインは、ルートの plugin/ の下を直に見ていて、言語に依らない形（language の持ち物）と、Go の基底の持ち物が、
+     * 同じ場所に混ざっていた。依存の決まりは、「プラグインは、別のプラグインのパッケージを import しない。共有するものは、
+     * ルートの共有のパッケージに置く」だった。language の Go の型は、本体のプロジェクトの単位が出していた（language/D103）。
+     * @adr.consequence 外へ出すかどうかは、Go の internal の仕組みと、同じ線引き。Go でプラグインを書くための層（sdk）は、基底 go ではなく、
+     * language の下に置く: 基底 go は、Hozo を Go に変換するトランスパイラで、プラグインを書くための基盤ではない。語彙のプラグインも、sdk
+     * を使う。別の言語の SDK を足すときは、plugins/language/<言語>/ が増える。生成したコードが import する runtime のパスは
+     * github.com/mew-ton/hozo/plugins/go/runtime（ルートにあったときは github.com/mew-ton/hozo/runtime）。この決定の時点では、Go
+     * のモジュールは、リポジトリに一つ（後に、repo/D121 が分ける）。
+     * @adr.alternative この決定と同時に、プラグインごとに、Go のモジュールを分ける: 別々の版で配れるが、リポジトリの中で互いを指す設定と、
+     *   生成・CI・WASM のビルドの作り直しが要る。リリースの前で、版を別々に上げる必要が、まだない
+     * @adr.alternative 生成した Go の型を、基底 go の下に置く: Go で書かれた本体が、言語の基底のプラグインの中を見ることになり、
+     *   別の言語の基底ができたとき、同じ仕様の型が、言語ごとのプラグインに散らばる
+     * @adr.alternative Go でプラグインを書くための層を、どのプラグインの下でもない場所（リポジトリのルートの sdk/go/）に置く: 口の仕様と、
+     *   その実装の入り口が、別の場所になる
+     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     */
+    @adr.accepted
+    D120;
+
+    /**
+     * hozoc 本体は、リポジトリの main/ の下に置く。Go のモジュールは、本体と、プラグインごとに、別。リポジトリのルートは、Go
+     * のモジュールではない（go.mod を持たない）: モノレポの枠（Makefile、docs/、plugins/、editors/、tools/、tests/）だけを持つ。
+     *
+     * | ディレクトリ | module | 中身 |
+     * |---|---|---|
+     * | main | github.com/mew-ton/hozo/main | 本体（cmd、internal、spec、hozo.toml）と、本体のテスト（main/tests） |
+     * | plugins/<名前> | github.com/mew-ton/hozo/plugins/<名前> | Go の実装を持つプラグイン、一つずつ |
+     * | plugins/go/runtime | github.com/mew-ton/hozo/plugins/go/runtime | 生成した Go のコードが使うライブラリ。持ち主は、プラグイン go |
+     * | tests | github.com/mew-ton/hozo/tests | リポジトリ全体の決まりを確かめるテスト |
+     * | tools/selfgen | github.com/mew-ton/hozo/tools/selfgen | 自己生成の道具 |
+     *
+     * モジュールが、リポジトリの別のモジュールを使うときは、自分の go.mod に、require と、相対パスの replace を書く。go.work は、置かない。IR
+     * の JSON スキーマと、それを作る道具は、持ち主の plugins/language の下に置く（schema/、internal/tools/irschema）。
+     *
+     * テストは、確かめるものの持ち主の、モジュールに置く: 本体のテストは main/ の下、プラグインのテストは、そのプラグインの下、
+     * リポジトリ全体の決まりは、ルートの tests/。ルートの tests/ は、本体の中を import できないので、本体を使うときは、hozoc
+     * の実行ファイルを通す。
+     *
+     * @adr.context リポジトリのルートに、本体のコード（cmd/、internal/、spec/、hozo.toml）と、モノレポの枠が、平たく並んでいて、
+     * どれが本体のものかが、置き場から読めなかった。Go のモジュールは、ルートに一つで、プラグインが、単体でビルドできることを、
+     * 確かめる手立てがなく、プラグインどうしの決まり（見てよいのは、マニフェストの requires に書いたプラグインだけ。repo/D120）は、テストが、import
+     * を読んで確かめていた。ルートの tests/ は、一つのパッケージで、本体の中を import しながら、プラグインと、リポジトリ全体の決まりも、
+     * 確かめていた。
+     * @adr.consequence プラグインが、自分の go.mod だけでビルドできることを、ふだんのビルド（make build。GOWORK=off）が確かめる。go.mod の
+     * require が、マニフェストの requires と同じ線引きになり、書いていないプラグインの import は、Go のビルドが止める。本体の中（main/internal）
+     * を、外から見ないことも、Go が確かめる（ルートの tests/ は、別のモジュールなので、見られない）。runtime が、誰にも依らない葉になるので、
+     * language と go のモジュールは、輪にならず、生成したコードだけを使うアプリの依存に、本体の依存（WASM の実行環境）も、トランスパイラも、
+     * 現れない。リポジトリのルートで go build ./... は、走らない: make が、モジュールごとに回す。本体の生成物の import パスは
+     * github.com/mew-ton/hozo/main/internal/gen/...。replace は、このリポジトリの中でだけ効くので、外の利用者がモジュールを取るには、
+     * モジュールごとの版のタグが要る（決めていない）。
+     * @adr.alternative Go のモジュールは、リポジトリに一つにして、本体の置き場だけを main/ にする: プラグインが、単体でビルドできることを、
+     *   確かめられない
+     * @adr.alternative モジュールを、粗く分ける（本体、language、runtime、残りのプラグインで一つ）: プラグインどうしが、requires
+     *   に書かずに互いを見ても、Go が止めない
+     * @adr.alternative runtime を、プラグイン go と同じモジュールに入れる: language と go のモジュールが、互いを require し、版を上げる順番が、
+     *   決められない
+     * @adr.alternative ルートに go.work を置く: require に書いていないモジュールも見えて、ビルドが通るので、単体でビルドできることを、
+     *   ふだんのビルドが隠す
+     * @adr.alternative go.mod に replace を書かず、go.work だけで解く: go mod tidy が動かず、単体でのビルドも、できない
+     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     */
+    @adr.amends(Decision100.D120)
+    @adr.accepted
+    D121;
+
+    /**
+     * 本体は、プラグインの統合テストの補助（main/hozotest）を、外へ出す。プラグインのテストは、これを import して、
+     * 小さなプロジェクト（hozo.toml と .hozo）を解析させ、hozoc がプラグインに渡すのと同じ入力（トランスパイラへの View の列、
+     * 語彙のプラグインへの仕様）を得て、自分の出力の関数に、テストのコードの中で渡す。プラグインは、起動しない。hozoc の実行ファイルも、
+     * 通さない。
+     *
+     * プラグインと、プラグインが外へ出すパッケージが、本体を import してよいのは、テストのファイルから、main/hozotest だけ。そのために、
+     * プラグインの go.mod は、本体を require する。plugins/language と plugins/go/runtime は、できない（本体が、この二つを require する）。
+     *
+     * 仕様から機械的に作れる入力（hozoc がプラグインに渡すものの写し）は、コミットしない。入力が仕様で、確かめるのが出力のテストを、
+     * プラグインの統合テストと呼ぶ。
+     *
+     * @adr.context プラグインのテストは、入力が仕様で、確かめるのが出力なのに、本体の中を import できないので、
+     * 仕様を解析した結果の写し（testdata/<名前>/ の views.json と spec.json）を、本体の側のテスト（main/tests/pluginviews_test.go）が作って、
+     * コミットしていた。写しが、hozoc の渡すものと、ずれていないことは、そのテストが見張っていた。本体の側のテストが、プラグインの testdata/
+     * に、書き込んでいた。このテストは、単体テストと呼ばれていた。
+     * @adr.consequence 写し（views.json、spec.json）と、それを作るテストは、ない。プラグインの go.mod に、本体と、本体の依存（WASM の実行環境）
+     * が、現れる。プラグインのビルド（WASM）には、入らない: 本体を import するのは、テストのファイルだけで、
+     * テストでないファイルが本体を見ないことは、tests/deps_test.go が確かめる。サンプルの中のプラグインも、同じ補助を使うので、サンプルの
+     * go.mod も、本体を require する。外のプラグインの作者も、同じ補助で、自分のテストの入力を作れる。View を、
+     * 分けて送っても中身が変わらないことの確かめは、プラグインの入力の全部ではなく、コーパスと、サンプルの View で行う。
+     * @adr.alternative hozoc に、プラグインへ渡すものを書き出す口（サブコマンドか、フラグ）を足して、写しを、コミットし続ける: プラグインは、
+     *   本体に依らないが、仕様から機械的に作れる写しを、コミットし続け、ずれを見張り続ける
+     * @adr.alternative プラグインのテストが、hozoc の実行ファイルを走らせる: 確かめる範囲が、本体とプラグインの全部（E2E）に広がり、WASM
+     *   を通すので、遅くなる
+     * @adr.alternative 写しを、コミットし続け、写しを作るテストを、本体のテスト（main/tests/）に置く: 本体のテストが、プラグインの testdata/
+     *   に書き込む
+     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     */
+    @adr.amends(Decision100.D121)
+    @adr.accepted
+    D122;
+
+    /**
+     * 本体と、全部のプラグインを通すテスト（サンプルの TestSamples と、プラグインの診断が hozoc build --no-emit で出ることのテスト）は、
+     * リポジトリのルートの tests/ に置く。hozoc は、実行ファイルで走らせる（利用者と同じ道）。段取り（サンプルの設定とマニフェストを読む、
+     * まだ動かせないトランスパイラの代役を置く）は、本体の、テストの補助 main/hozotest の口（LoadConfig、LoadManifest、PlaceStandIn）から得る。
+     * 補助に、hozoc を走らせる口は、置かない。
+     *
+     * @adr.context サンプルのテストが確かめたいのは、プラグインの出力が、人が先に書いた期待する出力と、同じこと。本体は、
+     * その出力を得るための道具。この決定の前、テストは、本体のモジュール（main/tests/）にあって、本体の中を import し、
+     * 設定とマニフェストの読み込みと、代役の用意に、本体の中の関数を、直に使っていた。
+     * @adr.consequence 出力は、hozoc build が、実際に書いたもので確かめる。設定とマニフェストの読み方は、本体のものを使うので、
+     * テストの側の読み方が、本体と、ずれない。ルートの tests/ のモジュールは、補助のために、本体を require する。
+     * 本体のモジュールにあったときと、走るサブテスト（24 個）と、飛ぶサブテスト（なし）は、同じ。
+     * @adr.alternative テストが、hozo.toml と hozo-plugin.toml を、自分で読む: 確かめたいことではない段取りのために、読み方を、もう一度書き、
+     *   本体と、ずれる
+     * @adr.alternative 補助に、hozoc を、テストのコードの中で走らせる口を足す: 補助が外へ出すものが、プラグインのテストに要らない所まで、
+     *   広がり、出力を、利用者と同じ道で確かめなくなる
+     * @adr.alternative サンプルのテストを、本体のモジュール（main/tests/）に置く: 本体のテストが、プラグインの出力を確かめることになる
+     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     */
+    @adr.amends(Decision100.D122)
+    @adr.accepted
+    D123;
+
+    /**
+     * 設計文書は、決めていることの持ち主の、ディレクトリの docs/ に置く。引くときは、リポジトリのルートからのパスで書く。
+     *
+     * | 置き場 | 置く文書 |
+     * |---|---|
+     * | main/docs/ | 言語の決まり（grammar、resolve、types、check、vocab）と、本体の振る舞い（config、diagnostics、cli、lsp） |
+     * | plugins/language/docs/ | 本体とプラグインの間の約束（ir、plugin-protocol） |
+     * | plugins/<名前>/docs/ | そのプラグインの文書（plugin-<名前>） |
+     * | editors/vscode/docs/ | VS Code 拡張の文書（editors） |
+     * | docs/ | どれか一つの持ち物でないもの（入口の README、requirements、packages、testing、open）と、まだ作っていないもの（IDE）の設計、確かめの記録 |
+     *
+     * 言語の決まりの持ち主は、本体: 実装しているのも、テストで確かめているのも、本体だけ。
+     *
+     * @adr.context 設計文書は、すべて、リポジトリのルートの docs/ に、平たく並んでいて、どれが、本体のもので、どれが、どのプラグインのものかが、
+     * 置き場から読めなかった。コードは、本体と、プラグインごとに、モジュールが別（repo/D121）なのに、文書だけが、一つの場所にあった。
+     * @adr.consequence 文書と、それを実装してテストで確かめる場所が、同じモジュールに揃う。文書とコードの中の引用は、ルートからのパスで書く。
+     * 旧 D806 までの決定の本文の、docs/ の下のパスは、この決定の前の置き場のもの。docs/packages.md は、パッケージごとの節を、
+     * 持ち主へ分けていない（依存の表を、テストが読む）。
+     * @adr.alternative 言語の決まりの文書を、plugins/language/docs/ に置く: language が持つのは、本体とプラグインの間の約束で、
+     *   構文や型の規則は、プラグインからは、見えない（プラグインが見るのは、IR だけ）
+     * @adr.alternative 言語の決まりの文書を、どのモジュールの下でもない、ルートの docs/ に置く: いちばん大きい五つの文書について、持ち主が、
+     *   置き場から読めない
+     * @adr.said １（「書き直した文で、この 24 個（main/D292、main/D293、language/D99、main/D294、db/D22、db/D23、main/D295、language/D100、language/D101、go/D64、language/D102、go/D65、language/D103〜language/D105、go/D66、language/D106〜language/D108、repo/D120〜repo/D124）を認めますか」という問いの、選択肢「認める」）
+     */
+    @adr.amends(Decision100.D121)
+    @adr.accepted
+    D124;
+
+    /**
+     * 決定の、説明の本文とタグを、書き直さないのは、認めた（@adr.accepted）後と、却下した（@adr.rejected）後。@adr.proposed の間は、
+     * 決めた中身を変えない書き直しを、してよい: 会話や、当時の作業を知らない人が、それだけで読める形に直す。
+     *
+     * 決定の本文は、今の決まりとして、現在形で書く（「移した」「なくした」と、作業の差分として書かない）。それまでの状態は、状況のタグ
+     * （adr.context）に、具体的に書く（「今のまま」「前の」と書かない）。採らなかった案は、考えとして書き、当時だけあった名前は、
+     * 例として添える。
+     *
+     * @adr.context repo/D68 は、決定を、入れた後は、状態の印のほか、何も書き直さない、と決めていた。その結果、会話の中で、作業の差分として
+     * 書いた文（「鍵 requires_vocabulary は、なくした」のように、当時だけあったものの名前で書いた文）が、認める前でも、直せなかった。
+     * 認めた決定は、ほかの決定や文書が寄りかかるので、動かせない。認める前の決定には、まだ、誰も寄りかかっていない。
+     * @adr.consequence 決定を認める前に、読める形かを見て、直せる。認めた後は、repo/D68 のとおり、新しいケースを足して変える。
+     * @adr.alternative 認める前でも、書き直さない: 読めない文のまま認めることになり、認めた後は、もう直せない
+     * @adr.alternative 認めた後でも、決めた中身を変えなければ、書き直してよいとする: 「中身を変えていない」を、確かめる人がいない所で、
+     *   認めた決定の文が動く
+     * @adr.said １（「repo/D118、main/D289、main/D290、repo/D119、go-cli/D4、main/D291、go-design/D10、go/D63、http/D18、db/D21、valid/D5、main/D296 と、repo/D125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     */
+    @adr.amends(Decision000.D68)
+    @adr.accepted
+    D125;
+
+    /**
+     * Hozo の価値はエンジニアでなくても設計できること。UML に当たる記述を検査できる仕様として持ち、将来は UI で編集する
+     *
+     * 元の節: §1、§14
+     * 持ち主: `docs/requirements.md`「価値と位置づけ」
+     */
+    @adr.accepted
+    D126;
+
+    /**
+     * 決定は、その決まりが効くものの持ち主（本体、プラグイン、IDE の設計、VS Code 拡張、リポジトリ全体）のプロジェクトの、
+     * `spec/decisions/` に置く。番号は、持ち主ごとに、1 から振る。文では、同じ持ち主の決定を指すときも、いつも、持ち主を付けて
+     * 指す（`go/D12` の形）。ほかの持ち主の決定との関係は、印ではなく、決まった一行で言う（一部を直す、置き換えたは、決定の本文に。
+     * 形を決めたは、宣言の説明に）。決定の名前空間は、どの持ち主でも `hozo.decisions`。
+     * 番号を振り直すときは、認めた決定の本文の中の番号も、書き換える（番号のほかは、変えない）。
+     * 持ち主の一覧、置き場、指し方の持ち主は `spec/decisions/README.md`。振り直す前の番号との対応の持ち主は `spec/decisions/renumbered.md`。
+     *
+     * @adr.context 決定は、877 個すべてが、本体のプロジェクトの `main/spec/decisions/` に、リポジトリで一続きの番号（旧 D1〜旧 D844、設計書から
+     *   離れた決定 旧 S1〜旧 S30、番号のない三つ）で並んでいた。コード、テスト、文書は、持ち主のモジュールへ分けた（repo/D121〜repo/D124）のに、
+     *   決定だけが本体に残り、プラグインの決定を読むにも、足すにも、本体のプロジェクトを開くことになっていた。
+     *   決定の持ち主を、一つのプロジェクトの分類のケースにする決まり（repo/D67）と、番号の百の位ごとのファイルと分類（repo/D71）は、
+     *   置き場と番号を、リポジトリで一つとしていた。認めた決定の本文を書き直さない決まり（repo/D68、repo/D125）は、番号の書き換えを、
+     *   除いていなかった。
+     *   文書から移した決定の本文は、ほかの決定を、数字だけで指していた（「302 の、アームの」の形）。
+     * @adr.consequence リポジトリで一続きの番号は、ない。設計書から離れた決定（S）と、番号のない決定も、持ち主の D の番号を持つ。
+     *   決定を読むだけのプロジェクト（単位のない `hozo.toml`）が、リポジトリのルート、`ide/`、`editors/vscode/` と、語彙のプラグイン
+     *   http、db、valid、design、browser にある。語彙のプラグイン language のプロジェクトは、`sources` で、決定を読む。
+     *   持ち主をまたいでいた印（`adr.amends` と `adr.superseded` の引数の 46 か所、本体の仕様の `adr.decided` の 70 か所ほど）は、
+     *   本文と、宣言の説明の一行に替わった。数字だけの引用は、持ち主つきの番号に替わった。
+     *   `tests/decisions_test.go` が、どのプロジェクトも検査を通ること、番号が 1 から続くこと、文の中の持ち主つきの番号が実在すること、
+     *   持ち主のない番号が残っていないことを、確かめる。コミットの記録、PR、issue の中の番号は、振り直す前の番号のまま。
+     * @adr.alternative 番号を、リポジトリで一続きのままにして、置き場だけを分ける: 次の番号を知るのに、すべての持ち主の決定を調べることになり、
+     *   プラグインが、単独で、決定を足せない
+     * @adr.alternative 文では、同じ持ち主の決定を、持ち主を付けずに指す: 同じ番号が、書かれたファイルの置き場で、別の決定を指す。
+     *   文を、ほかの持ち主のファイルへ写すと、気づかないまま、指す先が変わる
+     * @adr.alternative 認めた決定の本文の中の番号は、振り直す前の番号のまま残す: 一つの本文に、振り直す前の番号と、今の番号が混ざり、
+     *   どちらの番号かを、読むたびに、確かめることになる
+     * @adr.alternative 名前空間を、持ち主ごとに変える（例: `hozo.gobase.decisions`）: 決定を、ほかの持ち主へ移すたびに、名前空間と、
+     *   それを指す印を、書き換えることになる。プロジェクトが別なので、同じ名前空間でも、ぶつからない
+     */
+    @adr.proposed
+    @adr.amends(Decision000.D67, Decision000.D68, Decision000.D71, Decision100.D125)
+    D127;
+  }
+}

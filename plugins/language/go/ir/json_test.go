@@ -554,7 +554,7 @@ func TestCaseKindMatches(t *testing.T) {
 		{"case of any", CaseKind{}, all},
 		{"case of Size", CaseKind{Classify: Opt("a.Size")}, []*Classify{value}},
 		{"case of Order", CaseKind{Subject: Ref("a.Order")}, []*Classify{value}},
-		// 省略可能な型の絞りは、仕様には書けない（決定 D354）。IR の上では、等しい型に当たる
+		// 省略可能な型の絞りは、仕様には書けない（決定 main/D115）。IR の上では、等しい型に当たる
 		{"対象が Order? の絞り", CaseKind{Subject: Optional(Ref("a.Order"))}, []*Classify{optional}},
 		{"case of never", CaseKind{Subject: Never()}, []*Classify{never}},
 	} {
@@ -698,7 +698,7 @@ func TestEmptySlicesAndOptionals(t *testing.T) {
 	}
 }
 
-// TestNoNull は、IR の JSON が null を出さないこと（plugins/language/docs/ir.md「JSON」、決定 D503）: void の returns も、葉の body も、キーごと省く。
+// TestNoNull は、IR の JSON が null を出さないこと（plugins/language/docs/ir.md「JSON」、決定 language/D80）: void の returns も、葉の body も、キーごと省く。
 func TestNoNull(t *testing.T) {
 	b, err := Marshal(sampleView())
 	if err != nil {

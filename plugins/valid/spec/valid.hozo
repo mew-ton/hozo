@@ -1,4 +1,4 @@
-// 語彙 valid（決定 D807、D815、D818、D819）。**持ち主は、このファイル**: 語彙のプラグイン valid が、マニフェストの vocabulary で配る
+// 語彙 valid（決定 repo/D118、main/D292、valid/D5、main/D293）。**持ち主は、このファイル**: 語彙のプラグイン valid が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。名前空間は二つ。
 //   - valid: 語彙の宣言（制約のデコレータ）と、その意味。語彙を使う仕様が読む。
 //   - valid.contracts: 語彙 valid を実装するトランスパイラが、振る舞いで満たす約束（制約の意味）。実装するプラグイン（Go は go-valid）の
@@ -8,7 +8,7 @@
 //
 // ## length が数えるもの
 //
-// - `valid.length` は、付けた先で、数えるものが変わる: 文字列（scalar か、フィールド）なら、文字の数。配列のフィールドなら、要素の数。配列の要素に掛けるなら、要素の型（scalar）に付ける。意味の持ち主は `plugins/valid/docs/plugin-valid.md`「制約」（決定 D400、D401）。
+// - `valid.length` は、付けた先で、数えるものが変わる: 文字列（scalar か、フィールド）なら、文字の数。配列のフィールドなら、要素の数。配列の要素に掛けるなら、要素の型（scalar）に付ける。意味の持ち主は `plugins/valid/docs/plugin-valid.md`「制約」（決定 go-valid/D2、valid/D1）。
 
 namespace valid {
   decorator min(value: int | float) for scalar, field;
@@ -49,7 +49,7 @@ namespace valid {
        * - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。
        * - 一つの先に付けた制約は、値が、すべてを通らなければならない。
        *
-       * このケースの細部は、決定 D400、D401、D552 が決めた。
+       * このケースの細部は、決定 go-valid/D2、valid/D1、valid/D3 が決めた。
        */
       Passes;
 

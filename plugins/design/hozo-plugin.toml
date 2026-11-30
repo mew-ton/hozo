@@ -1,5 +1,5 @@
-# 語彙のプラグイン design のマニフェスト（決定 D821。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
-# 語彙 prd（設計の図の語彙: prd、prd.actor、prd.usecase、prd.business）と、語彙 adr（決定の記録の語彙。決定 D844）の宣言と解説を配る。確かめる決まり（診断）も、トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。
+# 語彙のプラグイン design のマニフェスト（決定 main/D294。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙 prd（設計の図の語彙: prd、prd.actor、prd.usecase、prd.business）と、語彙 adr（決定の記録の語彙。決定 design/D28）の宣言と解説を配る。確かめる決まり（診断）も、トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。
 name     = "design"
 protocol = "0.30"
 

@@ -334,7 +334,7 @@ func TestNegativeMutations(t *testing.T) {
 		{"program with other version", func() any { p := program(); p["version"] = "0.1"; return p }},
 		{"program with extra key", func() any { p := program(); p["extra"] = 1; return p }},
 		{"program binds null", func() any { p := program(); p["binds"] = nil; return p }},
-		// null は出さない（plugins/language/docs/ir.md「JSON」、決定 D503）: void の returns と、葉の body は、キーごと省く
+		// null は出さない（plugins/language/docs/ir.md「JSON」、決定 language/D80）: void の returns と、葉の body は、キーごと省く
 		{"op returns null", func() any { p := program(); firstDecl(p, "op")["returns"] = nil; return p }},
 		{"op body null", func() any { p := program(); firstDecl(p, "op")["body"] = nil; return p }},
 		{"op body as string", func() any { p := program(); firstDecl(p, "op")["body"] = "leaf"; return p }},
@@ -365,7 +365,7 @@ func TestNegativeMutations(t *testing.T) {
 		{"state bad shape", func() any { p := program(); firstDecl(p, "state")["shape"] = "map"; return p }},
 		{"decorator bad target", func() any {
 			p := program()
-			firstDecl(p, "decorator")["targets"] = []any{"op", "namespace"} // namespace には、付けられない（union は、付ける先: 決定 476）
+			firstDecl(p, "decorator")["targets"] = []any{"op", "namespace"} // namespace には、付けられない（union は、付ける先: 決定 main/D165）
 			return p
 		}},
 		{"view without ops", func() any { w := view(); delete(w, "ops"); return w }},

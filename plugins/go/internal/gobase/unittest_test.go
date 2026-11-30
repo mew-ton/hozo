@@ -109,7 +109,7 @@ func writeBehavior(t *testing.T) string {
 }
 
 // unitTestNames は、走らせる関数が付けるテストの名前（ラベル）が、<op の FQN>/<結果> と、<分類の FQN>/<ケース> であること
-// （同「葉の op」「分類の判定」。docs/ide-chain.md「テストの規約」）。ない側のケースのテストは、例なしで、基底が作る。
+// （同「葉の op」「分類の判定」。ide/docs/ide-chain.md「テストの規約」）。ない側のケースのテストは、例なしで、基底が作る。
 func unitTestNames(t *testing.T) {
 	root := writeBehavior(t)
 	out, err := runGo(t, root, "test", "-count=1", "-v", "-run", "^(TestLeafCases|TestStage|TestLife|TestLookup|TestLevel)$", ".")

@@ -1,9 +1,10 @@
-# 語彙のプラグイン language 自身のプロジェクト: 自分が配る仕様（spec/ir.hozo、spec/plugin.hozo）から、Go の型を出す（決定 D827、D837、D838）。
-# 仕様のファイルは、語彙として読む（[hozo].vocabularies）ので、sources は、空。
+# 語彙のプラグイン language 自身のプロジェクト: 自分が配る仕様（spec/ir.hozo、spec/plugin.hozo）から、Go の型を出す（決定 language/D101、language/D108、repo/D120）。
+# 仕様のファイルは、語彙として読む（[hozo].vocabularies）ので、sources が読むのは、決定の記録（spec/decisions/）だけ。
+# 決定を書く語彙 adr は、プラグイン design が配る。
 [hozo]
-sources      = []
+sources      = ["spec/decisions/**/*.hozo"]
 plugin_dirs  = [".."]
-vocabularies = ["language"]
+vocabularies = ["design", "language"]
 
 # Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]

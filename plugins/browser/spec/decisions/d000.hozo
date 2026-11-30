@@ -1,0 +1,45 @@
+// 語彙のプラグイン browser の決定の記録（browser/D1〜browser/D4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** 語彙のプラグイン browser の決定。browser/D1〜browser/D4 */
+  classify Decision000 of never {
+    /**
+     * main/D154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。main/D154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる main/D155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。main/D154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
+     *
+     * 持ち主: `vocab/`、`docs/vocab.md`「同梱する語彙」
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: main/D154
+     */
+    @adr.superseded(Decision000.D2)
+    D1;
+
+    /**
+     * browser/D1 を、置き換える: `page` と `localStorage` は、main/D154 のとおり、`browser` の下に動かす（`@browser.page.route` など、`@browser.localStorage`）。早めに、行う。設計のコーパス（`tests/corpus/design`）の、アプリの側の名前空間 `browser` は、`client` に付け直す（サンプル `shop-server` が、同じ役割の名前空間を `client` と書いている。`server` と対になる）。browser/D1 は、利用者の答えを、取り違えて書いた行: こちらが、別の問い（CLI）への答えを待っている間に、`page` と `localStorage` の問いを重ねて出し、その後に届いた「A」を、後の問いへの答えとして、記録した。利用者は、後の問いには、答えていなかった。利用者の言葉: 「返答してないのに勝手に決まってたけど、browser namespace に page, localstorage を移動するのは早めにやったほうがよさそう」。browser/D1 が理由に挙げた事実（出発点の例は、ブラウザの側のアプリの名前空間を `browser` と書く。役割の名前と、技術の名前の線）は、事実のまま: 利用者は、それを見たうえで、動かす方を選んだ。実装は、まだ
+     *
+     * 持ち主: `vocab/`、`docs/vocab.md`「同梱する語彙」、`tests/corpus/design`
+     */
+    @adr.accepted
+    D2;
+
+    /**
+     * 標準の語彙 `browser.page` に、インデックスの model `browser.page.Query`（URL のクエリ。名前から、値の並びを引く）を足し、`@browser.page.query` を付ける状態の型にした（コーパスと、サンプル `order-app` の、`state query: single<browser.page.Query>;`）。`cli.hozo` には、`DiagnosticData` を足した
+     *
+     * 別の案: 使う名前空間ごとに、インデックスの model を宣言する
+     */
+    @adr.proposed
+    D3;
+
+    /**
+     * 同梱の語彙の、名前空間のブロックに、説明のコメントを足した（`/** ブラウザの語彙: … *／ namespace browser`、`/** ページの語彙: … *／ namespace page`、`/** 製品の要求（PRD）の語彙: … *／ namespace prd`）。基底 `go` が出す `doc.go` の、パッケージの説明が、それになる（前は「Package page は名前空間 page。」）
+     *
+     * 別の案: コメントを足さない
+     *
+     * 持ち主: `vocab/browser.hozo`、`vocab/prd.hozo`
+     * （元の行の、コメントを閉じる二字（* と /）は、コメントが、そこで終わるので、`*／` と書いた）
+     */
+    @adr.proposed
+    D4;
+  }
+}

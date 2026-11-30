@@ -2,7 +2,7 @@
 
 ## この文書が決めること
 
-IR（中間表現）の構造と、表面の構文から IR への正規化、JSON での形、「その名前空間から見た IR」を決める。IR を正とし、表面の構文は糖衣を許すが、IR は一つの形に正規化する（出どころは設計書 §2）。構造（どの型が、どの項目を持つか）の持ち主は、仕様 `plugins/language/spec/ir.hozo`（名前空間 `language.ir`）で、この文書の「構造」の書き方は、その写し（食い違えば、仕様が正しい。決定 D827、D831）。Go の型（`ir` パッケージの `types.go`）は、その仕様から生成し、JSON スキーマ（`plugins/language/schema/ir.schema.json`）は、その型から生成する（`docs/packages.md`「生成するもの」）。この文書が持ち主なのは、意味: 正規化、JSON の決まり、版。
+IR（中間表現）の構造と、表面の構文から IR への正規化、JSON での形、「その名前空間から見た IR」を決める。IR を正とし、表面の構文は糖衣を許すが、IR は一つの形に正規化する（出どころは設計書 §2）。構造（どの型が、どの項目を持つか）の持ち主は、仕様 `plugins/language/spec/ir.hozo`（名前空間 `language.ir`）で、この文書の「構造」の書き方は、その写し（食い違えば、仕様が正しい。決定 language/D101、language/D103）。Go の型（`ir` パッケージの `types.go`）は、その仕様から生成し、JSON スキーマ（`plugins/language/schema/ir.schema.json`）は、その型から生成する（`docs/packages.md`「生成するもの」）。この文書が持ち主なのは、意味: 正規化、JSON の決まり、版。
 
 構文の形は `main/docs/grammar.md`、名前の解決は `main/docs/resolve.md`、型の互換は `main/docs/types.md`、IR の上で計算する集合（例外・効果）は `main/docs/check.md`「計算」が持ち主。この文書はそれらの結果を IR のどこに置くかを決める。
 
@@ -214,7 +214,7 @@ interface CaseTyping {            // ケースの `対象 as T`、`対象 as els
 }
 ```
 
-この節の細部は、決定 D768 が決めた。
+この節の細部は、決定 main/D281 が決めた。
 
 ### decorator
 
@@ -278,7 +278,7 @@ interface CatchesClause {
 }
 ```
 
-この節の細部は、決定 D589 が決めた。
+この節の細部は、決定 main/D214 が決めた。
 
 ### op
 
@@ -397,7 +397,7 @@ type Atom =
   | { kind: "none"; span: Span }
   | { kind: "record"; fields: { name: string; value: Atom; arm?: ArmRef }[]; span: Span };   // { item } は { item: item } に展開済み
 
-// union（arms）の位置に、アームの型の値を入れた所（main/docs/types.md「互換」の規則 14、「union に入れる」。決定 D484）。
+// union（arms）の位置に、アームの型の値を入れた所（main/docs/types.md「互換」の規則 14、「union に入れる」。決定 main/D171）。
 // 値を置く位置（val、assign、collect、return、Call.args と throw の args の要素、record の fields の要素）が、arm で持つ。
 // 入れていなければ、arm は、ない。プラグインは、どのアームに入るかを、型から計算し直さない。
 interface ArmRef {
@@ -442,7 +442,7 @@ type Literal =
   | { kind: "duration"; value: number };    // ナノ秒。Go の time.Duration と同じ単位
 ```
 
-この節の細部は、決定 D775 が決めた。
+この節の細部は、決定 language/D95 が決めた。
 
 ### デコレータの適用
 
@@ -621,11 +621,11 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 - `viewer` が同じなら、`config`・`files`・`entries` 以外は単位によらず同じ。
 - `entries` は、単位ごとに違いうる: 単位の対象の op と、通す出力が、単位で決まる（`main/docs/check.md`「入口ごとの、求めるケース」の「入口」「流れ」）。`Entry`・`EntrySource`・`EntryStep` のフィールドは、どれも、省かない（値がなければ、`""` か `[]`）。
 
-この節の細部は、決定 D687 が決めた。
+この節の細部は、決定 language/D85 が決めた。
 
 ### まとめた形
 
-プラグインへの要求（`plugins/language/docs/plugin-protocol.md`「emit」）は、一つの要求に、いくつもの出力を並べる（決定 D411）ので、`View` を、そのまま並べず、**出力に依らない部分**（`Spec`）と、**出力ごとの部分**（`OutputView`）に分けて送る。`View` は、この二つを合わせたもので、中身は、変わらない: トランスパイラが受け取るのは、今までどおり `View`（SDK が、合わせる）。
+プラグインへの要求（`plugins/language/docs/plugin-protocol.md`「emit」）は、一つの要求に、いくつもの出力を並べる（決定 language/D58）ので、`View` を、そのまま並べず、**出力に依らない部分**（`Spec`）と、**出力ごとの部分**（`OutputView`）に分けて送る。`View` は、この二つを合わせたもので、中身は、変わらない: トランスパイラが受け取るのは、今までどおり `View`（SDK が、合わせる）。
 
 ```ts
 interface Spec {                  // 出力に依らない部分。要求に、一度だけ
@@ -651,40 +651,40 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 ## JSON
 
 - フィールド名はこの文書の通り（lowerCamelCase）。`kind` が判別子。読み書きの決まりは、言語の基底への約束（`plugins/language/spec/language.hozo` の `language.contracts.Base` の `JSON` と `UnionJSON`）で、IR は、そのうち、書く側を、次のとおりに絞る。
-- 省略可能（`?`）のフィールドは、値がなければキーごと省く。空の列は `[]` で出す（省かない）。`null` は、出さない（決定 D503: `Op.returns` は void なら、`Op.body` は葉なら、ほかの省略可能な項目と同じに、キーごと省く）。読む側は、`null` を、キーがないことと同じに読む。
+- 省略可能（`?`）のフィールドは、値がなければキーごと省く。空の列は `[]` で出す（省かない）。`null` は、出さない（決定 language/D80: `Op.returns` は void なら、`Op.body` は葉なら、ほかの省略可能な項目と同じに、キーごと省く）。読む側は、`null` を、キーがないことと同じに読む。
 - 数値は JSON の number。`duration` は整数（ナノ秒）。`int` は 64 ビットの範囲に収まることを検査 LIT-1（`main/docs/types.md`「診断」）で保証する。
 - 列の順序はこの文書の「原則」の通りで、同じ入力から同じバイト列になる。`ops` のキーの順序は FQN の辞書順。
 - 版の照合は `plugins/language/docs/plugin-protocol.md`「要求と応答」。
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.30"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 D149）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.30"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 main/D45）は、0.6 の中にある。
 
-**版が覆うもの**（決定 D435）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
+**版が覆うもの**（決定 language/D67）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
-**今は、0.x**（決定 D467）: 1.0 は、最初に、外へ出す版が名乗る。それまでは、どの変更でも、版を上げ、hozoc とプラグインは、版を、ぴったり合わせる（`plugins/language/docs/plugin-protocol.md`「版の合わせ方」）。版が覆うものと、下の上げ方は、1.0 から効く。一度、作り直しが済んだ版を、未公開のまま、1.0 と名乗り（下の表の 1.0 の行）、0.24 に戻した。
+**今は、0.x**（決定 language/D77）: 1.0 は、最初に、外へ出す版が名乗る。それまでは、どの変更でも、版を上げ、hozoc とプラグインは、版を、ぴったり合わせる（`plugins/language/docs/plugin-protocol.md`「版の合わせ方」）。版が覆うものと、下の上げ方は、1.0 から効く。一度、作り直しが済んだ版を、未公開のまま、1.0 と名乗り（下の表の 1.0 の行）、0.24 に戻した。
 
-**上げ方**（決定 D421。1.0 から効く）: 版は「大きい版.小さい版」。足すだけの変更（項目を足す。新しい種類の値を足す。頼みごとを足す）は、小さい版を上げる。壊す変更（項目をなくす。意味を変える。プラグインが値で出力を分ける名前を変える）のときだけ、大きい版を上げ、小さい版を 0 に戻す。古いプラグインが、新しい小さい版の hozoc で動く決まり（合わせ方と、知らない項目の扱い）の持ち主は `plugins/language/docs/plugin-protocol.md`「版の合わせ方」。0.x の間は、どの変更でも、すべてのプラグインを、同じ版に合わせ直していた。
+**上げ方**（決定 language/D63。1.0 から効く）: 版は「大きい版.小さい版」。足すだけの変更（項目を足す。新しい種類の値を足す。頼みごとを足す）は、小さい版を上げる。壊す変更（項目をなくす。意味を変える。プラグインが値で出力を分ける名前を変える）のときだけ、大きい版を上げ、小さい版を 0 に戻す。古いプラグインが、新しい小さい版の hozoc で動く決まり（合わせ方と、知らない項目の扱い）の持ち主は `plugins/language/docs/plugin-protocol.md`「版の合わせ方」。0.x の間は、どの変更でも、すべてのプラグインを、同じ版に合わせ直していた。
 
 | 版 | 変わったこと |
 |---|---|
-| 0.30 | `CaseSet`（`TransitionTarget` の `from` / `to`）を、印 `kind` で見分ける形にした: `"any"` は `{ "kind": "any" }` に、ケース名の列 `["A", "B"]` は `{ "kind": "cases", "cases": ["A", "B"] }` に。IR の union は、これで、すべて、印 `kind` を持つオブジェクトで見分ける（「JSON」、決定 D832）。壊す変更 |
-| 0.29 | 核の型に、`unknown` を足した（`Type` の `core` の `name`。形を、仕様が知らない値: `main/docs/types.md`「型の種類」の「unknown」、決定 D520、D824）。足すだけの変更（構造と、やり取りの形は、0.28 と同じ） |
-| 0.28 | IR の JSON から、`null` をなくした: `Op.returns`（void）と `Op.body`（葉）は、値がなければ、キーごと省く（「JSON」、決定 D503）。行の範囲を、長さ二つの配列（`[159, 161]`）から、名前の付いた項目（`{ "start": 159, "end": 161 }`）にした: `coverage` の応答の `lines` の要素と、テストの対応表の `lines`（`plugins/language/docs/plugin-protocol.md`「coverage」「テストの対応表」、決定 D505）。インデックスの model のキーの名前に、予約語を書けるようにした（`main/docs/grammar.md`「model」、決定 D510。IR の形は、同じ） |
-| 0.27 | 値を置く位置に、`arm`（`ArmRef`）を足した: `val`、`assign`、`collect`、`return` の文、`Call.args` と `throw` の `args` の要素、`record` の `fields` の要素。union（`arms`）の位置に、アームの型の値を入れた所が、どのアームに入るかを持つ（`main/docs/types.md`「union に入れる」、決定 D484）。`View` と、やり取りの形は、0.26 と同じ |
-| 0.26 | `Type` に、リテラルの型（`kind: "literal"`）を足した。`CaseTyping.by` に、`literal` を足した（`main/docs/types.md`「リテラルの型」「型で決まる絞り込み」、決定 D482、D483）。`View` と、やり取りの形は、0.25 と同じ |
-| 0.25 | `Decorator.targets` に、`union`、`classify`、`decorator` を足した: `union` の宣言、`classify` の宣言、デコレータの宣言の `decorators` が、空でなくなりうる（`main/docs/grammar.md`「decorator の宣言」、決定 D476）。構造は、0.24 と同じ（宣言の `decorators` は、どの種類の宣言も、前から持っている）。`View` とやり取りの形も、同じ |
-| 0.24 | 版の数字を、1.0 から戻した（決定 D467）。合わせ方は、ぴったり、に戻した。1.0 と名乗っていた間に、版を上げずに入れた変更を含む: 同梱の語彙 `proc` をなくした（同 434）。語彙の名前空間を、付け直した（`page` を `browser.page` に、`localStorage` を `browser.localStorage` に、`actor`、`usecase`、`business` を `prd` の下に。同 455、462）。語彙の名前空間を、閉じた（RES-8。同 456、463）。IR の構造と、要求と応答の形は、1.0 と名乗っていた版と同じ |
-| 1.0 | （未公開のまま、名乗った版。0.24 が、置き換えた）プラグインの作り直し（`docs/requirements.md`「作り直しの段」）が済んだ版。マニフェストの `[[transpiler]]` に `interprets`（解釈するデコレータ。`plugins/language/docs/plugin-protocol.md`「マニフェスト」）を足した。hozoc が、設定のどのトランスパイラも解釈しないデコレータに、warning を出す（CFG-26。`main/docs/config.md`「解釈するトランスパイラ」、決定 D420、D432）。版の合わせ方を、ぴったりから、「大きい版が同じで、プラグインの小さい版が、hozoc 以下」に変えた（同 421）。IR の構造と、要求と応答の形は、0.23 と同じ |
-| 0.23 | やり取りの形: 語彙のプラグインへの頼みごと direction `read` を足した（`spec` を受け取り、`errors` と `warnings` を返す。`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」、決定 D410、D416）。マニフェストの `[read]` と、`[[transpiler]]` の `requires_vocabulary`。`go-http` の診断のうち、言語に依らないものを、語彙のプラグイン `http` の HTTP-* に移した（`plugins/go-http/docs/plugin-go-http.md`「診断」の「欠番」）。IR の構造は、変えていない |
-| 0.22 | やり取りの形: プラグインの起動を、プラグインごとに一回にまとめた。`emit` の要求は、`spec`（`Spec`）と `outputs`（頼むトランスパイラの名前の並びと、`OutputView`）、応答は、出力ごと、トランスパイラごとの答えの並び（「まとめた形」、`plugins/language/docs/plugin-protocol.md`「emit」）。検査のための頼みごと direction `check` と、マニフェストの `[check]` をなくした（同「検査のための頼みごとを、なくしたこと」）。`coverage` の要求に `outputs`（出力の設定の並び）。起動のときに足していた環境変数 `HOZO_PROJECT_ROOT` と `HOZO_PLUGIN_DIR` をなくした（同「起動」）。`Program` の構造と、`View` の中身は、0.21 と同じ（決定 D411、D416、D421、D425） |
-| 0.21 | `View.entries`（`Entry`、`EntrySource`、`EntryStep`）を足した: 入口ごとの、求めるケースを、本体が求めて、プラグインに渡す（`main/docs/check.md`「入口ごとの、求めるケース」、決定 D409） |
-| 0.20 | 配線の文（`Statement`）に `try`（`Catch`）と `throw` を足した。`Match.subject` に `caught`。アームの本体の `throw` に `caught`（`throw e`）。`Classify.subject` に `exception`、`Classify.cases[]` に `exceptions` と `rest`（例外の分類）（`main/docs/check.md`「例外を受ける」「例外の分類」。決定 D419、D422）。`View` とやり取りの形は 0.19 のまま |
-| 0.19 | `Decorator.external` をなくし、`Decorator.outerThrows`（節 `outer throws`）と、`Decorator.entry`、`Decorator.hint`（核の印 `@entry`、`@hint`）を足した（`main/docs/grammar.md`「decorator の宣言」。決定 D407、D408、D420） |
-| 0.18 | `Decorator.fn` と `Decorator.body` を足した（関数に付けるデコレータ `decorator fn` と、その本体。`main/docs/grammar.md`「decorator の宣言」「デコレータの本体」、決定 D392〜D394）。`Callee` に `proceed` を足した（デコレータの本体の `proceed()`）。`View` とやり取りの形は 0.17 と同じ |
-| 0.17 | やり取りに、direction `coverage` を足した（`plugins/language/docs/plugin-protocol.md`「coverage」、決定 D380）。マニフェストの `[coverage]`。`emit` の応答の `files` のうち、名前が `hozo-tests.<トランスパイラの名前>.json` のものを、テストの対応表として読み、形を確かめる（同「テストの対応表」、PLG-4）。`Program` と `View` の構造、`emit` / `check` / `import` の要求と応答の形は、0.16 と同じ |
-| 0.16 | `RowTransition.from` をなくした: 効果の前のケースは、行の引数の型（`case`）が言う（`main/docs/check.md`「行の遷移」、決定 D369）。値の分類と op の分類の `match` のアームの `narrowed` の型は、いつも `case`（型を書いたケースのアームと、`else` のアームでも。`main/docs/types.md`「アームの中の対象の型」、同 370）。`View` とやり取りの形は 0.15 と同じ |
-| 0.15 | 標準の分類 `nullable` のケースの名前が、`Empty` / `HasItems` から、`None` / `Some` になった（`main/docs/check.md`「分類」の「標準の分類」、決定 D362）。変わるのは、`Match.classify` が `"nullable"` の `MatchArm.cases` と、形が `nullable` の状態を宛先にする `TransitionTarget` の `from` / `to` に載る、名前の値。構造は、0.14 と同じ。値だけの変更で版を上げるのは、基底が、この名前でアームを選ぶため: 前の版の名前を待つプラグインは、アームを見つけられない |
+| 0.30 | `CaseSet`（`TransitionTarget` の `from` / `to`）を、印 `kind` で見分ける形にした: `"any"` は `{ "kind": "any" }` に、ケース名の列 `["A", "B"]` は `{ "kind": "cases", "cases": ["A", "B"] }` に。IR の union は、これで、すべて、印 `kind` を持つオブジェクトで見分ける（「JSON」、決定 language/D104）。壊す変更 |
+| 0.29 | 核の型に、`unknown` を足した（`Type` の `core` の `name`。形を、仕様が知らない値: `main/docs/types.md`「型の種類」の「unknown」、決定 main/D190、main/D295）。足すだけの変更（構造と、やり取りの形は、0.28 と同じ） |
+| 0.28 | IR の JSON から、`null` をなくした: `Op.returns`（void）と `Op.body`（葉）は、値がなければ、キーごと省く（「JSON」、決定 language/D80）。行の範囲を、長さ二つの配列（`[159, 161]`）から、名前の付いた項目（`{ "start": 159, "end": 161 }`）にした: `coverage` の応答の `lines` の要素と、テストの対応表の `lines`（`plugins/language/docs/plugin-protocol.md`「coverage」「テストの対応表」、決定 language/D81）。インデックスの model のキーの名前に、予約語を書けるようにした（`main/docs/grammar.md`「model」、決定 main/D182。IR の形は、同じ） |
+| 0.27 | 値を置く位置に、`arm`（`ArmRef`）を足した: `val`、`assign`、`collect`、`return` の文、`Call.args` と `throw` の `args` の要素、`record` の `fields` の要素。union（`arms`）の位置に、アームの型の値を入れた所が、どのアームに入るかを持つ（`main/docs/types.md`「union に入れる」、決定 main/D171）。`View` と、やり取りの形は、0.26 と同じ |
+| 0.26 | `Type` に、リテラルの型（`kind: "literal"`）を足した。`CaseTyping.by` に、`literal` を足した（`main/docs/types.md`「リテラルの型」「型で決まる絞り込み」、決定 main/D169、main/D170）。`View` と、やり取りの形は、0.25 と同じ |
+| 0.25 | `Decorator.targets` に、`union`、`classify`、`decorator` を足した: `union` の宣言、`classify` の宣言、デコレータの宣言の `decorators` が、空でなくなりうる（`main/docs/grammar.md`「decorator の宣言」、決定 main/D165）。構造は、0.24 と同じ（宣言の `decorators` は、どの種類の宣言も、前から持っている）。`View` とやり取りの形も、同じ |
+| 0.24 | 版の数字を、1.0 から戻した（決定 language/D77）。合わせ方は、ぴったり、に戻した。1.0 と名乗っていた間に、版を上げずに入れた変更を含む: 同梱の語彙 `proc` をなくした（同 main/D144）。語彙の名前空間を、付け直した（`page` を `browser.page` に、`localStorage` を `browser.localStorage` に、`actor`、`usecase`、`business` を `prd` の下に。同 main/D154、browser/D2）。語彙の名前空間を、閉じた（RES-8。同 main/D155、valid/D2）。IR の構造と、要求と応答の形は、1.0 と名乗っていた版と同じ |
+| 1.0 | （未公開のまま、名乗った版。0.24 が、置き換えた）プラグインの作り直し（`docs/requirements.md`「作り直しの段」）が済んだ版。マニフェストの `[[transpiler]]` に `interprets`（解釈するデコレータ。`plugins/language/docs/plugin-protocol.md`「マニフェスト」）を足した。hozoc が、設定のどのトランスパイラも解釈しないデコレータに、warning を出す（CFG-26。`main/docs/config.md`「解釈するトランスパイラ」、決定 main/D141、main/D143）。版の合わせ方を、ぴったりから、「大きい版が同じで、プラグインの小さい版が、hozoc 以下」に変えた（同 language/D63）。IR の構造と、要求と応答の形は、0.23 と同じ |
+| 0.23 | やり取りの形: 語彙のプラグインへの頼みごと direction `read` を足した（`spec` を受け取り、`errors` と `warnings` を返す。`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」「read」、決定 language/D57、language/D61）。マニフェストの `[read]` と、`[[transpiler]]` の `requires_vocabulary`。`go-http` の診断のうち、言語に依らないものを、語彙のプラグイン `http` の HTTP-* に移した（`plugins/go-http/docs/plugin-go-http.md`「診断」の「欠番」）。IR の構造は、変えていない |
+| 0.22 | やり取りの形: プラグインの起動を、プラグインごとに一回にまとめた。`emit` の要求は、`spec`（`Spec`）と `outputs`（頼むトランスパイラの名前の並びと、`OutputView`）、応答は、出力ごと、トランスパイラごとの答えの並び（「まとめた形」、`plugins/language/docs/plugin-protocol.md`「emit」）。検査のための頼みごと direction `check` と、マニフェストの `[check]` をなくした（同「検査のための頼みごとを、なくしたこと」）。`coverage` の要求に `outputs`（出力の設定の並び）。起動のときに足していた環境変数 `HOZO_PROJECT_ROOT` と `HOZO_PLUGIN_DIR` をなくした（同「起動」）。`Program` の構造と、`View` の中身は、0.21 と同じ（決定 language/D58、language/D61、language/D63、language/D64） |
+| 0.21 | `View.entries`（`Entry`、`EntrySource`、`EntryStep`）を足した: 入口ごとの、求めるケースを、本体が求めて、プラグインに渡す（`main/docs/check.md`「入口ごとの、求めるケース」、決定 main/D137） |
+| 0.20 | 配線の文（`Statement`）に `try`（`Catch`）と `throw` を足した。`Match.subject` に `caught`。アームの本体の `throw` に `caught`（`throw e`）。`Classify.subject` に `exception`、`Classify.cases[]` に `exceptions` と `rest`（例外の分類）（`main/docs/check.md`「例外を受ける」「例外の分類」。決定 main/D140、main/D142）。`View` とやり取りの形は 0.19 のまま |
+| 0.19 | `Decorator.external` をなくし、`Decorator.outerThrows`（節 `outer throws`）と、`Decorator.entry`、`Decorator.hint`（核の印 `@entry`、`@hint`）を足した（`main/docs/grammar.md`「decorator の宣言」。決定 main/D135、main/D136、main/D141） |
+| 0.18 | `Decorator.fn` と `Decorator.body` を足した（関数に付けるデコレータ `decorator fn` と、その本体。`main/docs/grammar.md`「decorator の宣言」「デコレータの本体」、決定 main/D130〜main/D132）。`Callee` に `proceed` を足した（デコレータの本体の `proceed()`）。`View` とやり取りの形は 0.17 と同じ |
+| 0.17 | やり取りに、direction `coverage` を足した（`plugins/language/docs/plugin-protocol.md`「coverage」、決定 language/D42）。マニフェストの `[coverage]`。`emit` の応答の `files` のうち、名前が `hozo-tests.<トランスパイラの名前>.json` のものを、テストの対応表として読み、形を確かめる（同「テストの対応表」、PLG-4）。`Program` と `View` の構造、`emit` / `check` / `import` の要求と応答の形は、0.16 と同じ |
+| 0.16 | `RowTransition.from` をなくした: 効果の前のケースは、行の引数の型（`case`）が言う（`main/docs/check.md`「行の遷移」、決定 main/D126）。値の分類と op の分類の `match` のアームの `narrowed` の型は、いつも `case`（型を書いたケースのアームと、`else` のアームでも。`main/docs/types.md`「アームの中の対象の型」、同 main/D127）。`View` とやり取りの形は 0.15 と同じ |
+| 0.15 | 標準の分類 `nullable` のケースの名前が、`Empty` / `HasItems` から、`None` / `Some` になった（`main/docs/check.md`「分類」の「標準の分類」、決定 main/D123）。変わるのは、`Match.classify` が `"nullable"` の `MatchArm.cases` と、形が `nullable` の状態を宛先にする `TransitionTarget` の `from` / `to` に載る、名前の値。構造は、0.14 と同じ。値だけの変更で版を上げるのは、基底が、この名前でアームを選ぶため: 前の版の名前を待つプラグインは、アームを見つけられない |
 | 0.14 | 型の種類 `record` をなくし、`Model.index`（インデックスの model: キーの名前、キーの型、値の型）を足した。`Record<K, V>` は、インデックスの model を宣言して、その名前（`ref`）で書く（`main/docs/grammar.md`「model」、`main/docs/types.md`「インデックスの model」） |
 | 0.13 | 核の型の名前（`Type` の `core` の `name`）: `Time` を `datetime` に、`Duration` を `duration` に替え、`date` と `time` を足した（`main/docs/grammar.md`「型」）。デコレータの宣言の、付ける先の並びの区切りが `,` になったこと（`main/docs/grammar.md`「decorator の宣言」）は、綴りだけで、`Decorator.targets` の形は、変わらない |
 | 0.12 | `Effect.throws`（効果が投げうる例外。`main/docs/check.md`「read と効果」）。効果の呼び出しと、運ばれた効果が、`Signature.exceptions` に例外を足しうる。`View` とやり取りの形は 0.11 と同じ |
@@ -698,4 +698,4 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 | 0.4 | `NamespaceConfig` に `index`、`base`、`options`、`seams`。`View.files` に語彙のファイル。`Program` の構造は 0.3 と同じ。`emit` の応答から `select` をなくした（`plugins/language/docs/plugin-protocol.md`「選択をなくしたこと」） |
 | 0.3 | `Type` に `never`。`Model.derivedFrom` をやめて `Model.extends`。`State.type`。`Classify.subject` に `op`、`cases[].as`、`decidedBy`。`Op.exported`、`Op.reads`。`Signature.reads`、`Signature.pure`。`Atom` に `state`。`Match.subject` の `state` をやめる（`value` の `atom` が `state`）。`Match.arms[].body` に `atom` と `throw`、`Match.arms[].narrowed` |
 
-この節の細部は、決定 D589、D595、D755、D761、D775 が決めた。
+この節の細部は、決定 main/D214、main/D218、main/D273、language/D94、language/D95 が決めた。
