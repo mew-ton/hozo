@@ -600,7 +600,7 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 - **`for` は、並びの要素の一つずつに、ブロックを行う。** 頭は、`(val 名前 of 並び)` の形だけ。並びは `Atom`（呼び出しは、先に `val` に受ける）。数を増やしながら回す形（`for (初め; 条件; 増やし方)`）は、ない。前に `disjoint` を書くと、回どうしが、互いに触れない繰り返し（`disjoint for (…) { … }`）。
 - **`try { … } catch (e) { … }` は、`try` のブロックが投げた、仕様の例外を、`catch` のブロックで受ける**（決定 MAIN_ADR140、MAIN_ADR142）。`e` は、受けた例外の名前で、書けるのは、`match (e by 分類)` の対象と、`throw e`（受けた例外を、そのまま投げ直す）だけ。`catch` のブロックは、ふつうのブロックで、最後の文にだけ、`throw` の文（`throw e;`、`throw 例外;`、`throw 例外(値, …);`）を書ける。空のブロック（`catch (e) { }`）は、受けて、何もしない。
 - **`catch (e by 分類) { ケース => 本体; … }` は、`catch (e) { match (e by 分類) { ケース => 本体; … } }` の、短い書き方。** 意味は、同じ。`by` の後ろは、例外の分類（「classify」）。波括弧の中は、`match` のアーム（`MatchArm`、`ElseArm`）で、文は書けない。
-- **どの文も、どのブロックの中にも、書ける**（決定 MAIN_ADR328）: op の本体、`for` のブロック、`disjoint` のアーム、`try` と `catch` のブロック、`match` のアームのブロック（`ArmBlock`）。`disjoint` の、文の一つのアーム（`ArmStmt`）にだけは、`try` と `val` と `return` が、ない（文法で閉じる: ブロックのアームに書く）。`finally` に当たる節は、ない。深すぎる入れ子は、warning（`main/docs/check.md`「入れ子の深さ」の WIRE_REQ17）。
+- **どの文も、どのブロックの中にも、書ける**（決定 MAIN_ADR336）: op の本体、`for` のブロック、`disjoint` のアーム、`try` と `catch` のブロック、`match` のアームのブロック（`ArmBlock`）。`disjoint` の、文の一つのアーム（`ArmStmt`）にだけは、`try` と `val` と `return` が、ない（文法で閉じる: ブロックのアームに書く）。`finally` に当たる節は、ない。深すぎる入れ子は、warning（`main/docs/check.md`「入れ子の深さ」の WIRE_REQ18）。
 - `return` は、`Block` のどこにでも、構文としては書けるが、書いてよいのは、二か所だけ: op の本体の、いちばん外（op から返る）と、値を返す `match` のアームのブロックの、いちばん外の、最後の文（アームの値になる。下の「アームの本体」）。ほかの所の `return` は WIRE_REQ13（`main/docs/check.md`「値を返すアーム」）。
 - 文の頭が `Ident` のときは、次の字句で分かれる: `=` なら `Assign`、`collect` なら `Collect`、ほか（`.` か `(`）なら `Call`。`disjoint` のアームの頭が `{` なら、ブロック（レコードリテラルは、文の頭に来ない）。
 - なくした書き方は、新しい書き方をメッセージで示して SYN_REQ3 にする: 文の頭の `const 名前 = 式;`（`val 名前 = 式;` と書く）、丸括弧のない `match` の頭（`match x by C { … }`。頭の全体を、丸括弧で囲む: `match (x by C) { … }`）。
@@ -637,7 +637,7 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
   | `Call` | `Registered => issueSession(user, in.body.password);` | 呼び出し一つ |
   | `Atom` | `LoggedIn => session;`、`None => none;`、`Standard => 1;` | 値そのもの。`none` もここに入る |
   | `Throw` | `Absent => throw type.Unauthorized;`、`Exceeded => throw rate.LimitExceeded(wait);` | その例外を投げる。引数は、例外の宣言の引数に、位置で渡す値。引数のない例外には括弧を書かない（`throw X()` は構文エラー）。書ける例外と引数の規則は `main/docs/check.md`「throw」 |
-  | `ArmBlock` | `Delivery => { val zone = zoneOf(order.address); return feeFor(zone); };`、`Missing => { note(order); throw NotFound; };` | 文の並び（決定 MAIN_ADR328）。中には、どの文も書ける。値を返す `match` のアームなら、最後の文の `return 式;` の式が、アームの値（`main/docs/check.md`「値を返すアーム」） |
+  | `ArmBlock` | `Delivery => { val zone = zoneOf(order.address); return feeFor(zone); };`、`Missing => { note(order); throw NotFound; };` | 文の並び（決定 MAIN_ADR336）。中には、どの文も書ける。値を返す `match` のアームなら、最後の文の `return 式;` の式が、アームの値（`main/docs/check.md`「値を返すアーム」） |
 
 - アームの本体に、ブロックで囲まずに、`match`、`for`、`disjoint`、`try` は、書けない（文法で閉じる）。入れ子の `match` は、`A => { match (…) { … } };` と書く。
 - `=>` の次が `{` なら、レコードリテラル（`Atom`）か `ArmBlock` で、その次の字句で分かれる: `}`（`{ }`）か、名前（予約語も）の後ろが `:`、`,`、`}` なら、レコードリテラル（`Packed => { shipment: shipment, parcel: packed };`、`A => { id };`）。ほかは `ArmBlock`。文は、名前と `:` で始まらず、名前一つだけの文もないので、読み分けは、一つに決まる。何もしないアームは、空のブロックではなく、`none` と書く（`{ }` は、空のレコードリテラル）。

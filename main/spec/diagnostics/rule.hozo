@@ -582,9 +582,9 @@ namespace hozo.diagnostics {
      * - `return` が、そのブロック（本体のいちばん外か、値を返す `match` のアームのブロック）の、最後以外の文にある（下の行が評価されないため）。
      * - 値を返す `match` のアームのブロックの最後の文が、`return` でも、`throw` の文でも、「返らない」式の文でもない（`main/docs/check.md`「値を返すアーム」）。
      *
-     * 決めた所と、説明のある所: アームのブロック: MAIN_ADR328: `main/docs/check.md`「値を返すアーム」
+     * 決めた所と、説明のある所: アームのブロック: MAIN_ADR336: `main/docs/check.md`「値を返すアーム」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR328)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR336)
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ3;
 
@@ -682,9 +682,9 @@ namespace hozo.diagnostics {
      *
      * 次のどこかに `return` がある仕様は、断る（間に、値を返す `match` のアームのブロックをはさまずに）: `for` のブロック、`disjoint` のアーム、`try` と `catch` のブロック、文としての `match` のアームのブロック、`catch (e by 分類)` のアームのブロック（`main/docs/check.md`「値を返すアーム」）。
      *
-     * 決めた所と、説明のある所: アームのブロック: MAIN_ADR328: `main/docs/check.md`「値を返すアーム」
+     * 決めた所と、説明のある所: アームのブロック: MAIN_ADR336: `main/docs/check.md`「値を返すアーム」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR328)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR336)
     @checkedBy(hozo.compiler.verify)
     WIRE_REQ13;
 
@@ -704,9 +704,9 @@ namespace hozo.diagnostics {
     /**
      * `try` は、`disjoint` のアームの中に書かない（なくした。`try` は、どのブロックにも書ける: `main/docs/check.md`「例外を受ける」）。
      *
-     * 決めた所と、説明のある所: なくした: MAIN_ADR328: `main/docs/check.md`「例外を受ける」
+     * 決めた所と、説明のある所: なくした: MAIN_ADR336: `main/docs/check.md`「例外を受ける」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR328)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR336)
     @prd.retired
     WIRE_REQ15;
 
@@ -726,11 +726,11 @@ namespace hozo.diagnostics {
      *
      * 本体の入れ子の点数（`main/docs/check.md`「入れ子の深さ」: `for` 1 点、`match` 2 点、`try` 2 点、`disjoint` 2 点を、入れ子の道筋ごとに足した和の最大）が、`hozo.toml` の `[hozo].max_nesting`（`main/docs/config.md`「形」）を超える仕様は、断らずに、warning を返す。既定は 3。
      *
-     * 決めた所と、説明のある所: MAIN_ADR329: `main/docs/check.md`「入れ子の深さ」
+     * 決めた所と、説明のある所: MAIN_ADR337: `main/docs/check.md`「入れ子の深さ」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR329)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR337)
     @checkedBy(hozo.compiler.verify)
-    WIRE_REQ17;
+    WIRE_REQ18;
 
     // main/docs/check.md「disjoint」が説明する規則
 
@@ -919,9 +919,9 @@ namespace hozo.diagnostics {
      *
      * 文法で閉じる（`main/docs/grammar.md`「配線」の `ArmBody`。ブロックで囲まずに、`match`、`for`、`disjoint`、`try` は、書けない）。
      *
-     * 決めた所と、説明のある所: MAIN_ADR313、MAIN_ADR328: `main/docs/grammar.md`「配線」
+     * 決めた所と、説明のある所: MAIN_ADR313、MAIN_ADR336: `main/docs/grammar.md`「配線」
      */
-    @adr.decided(hozo.decisions.Decision300.MAIN_ADR313, hozo.decisions.Decision300.MAIN_ADR328)
+    @adr.decided(hozo.decisions.Decision300.MAIN_ADR313, hozo.decisions.Decision300.MAIN_ADR336)
     @checkedBy(hozo.compiler.verify)
     MATCH_REQ3;
 
@@ -1855,8 +1855,8 @@ namespace hozo.diagnostics {
   exception CaughtExceptionMisused;
 
   /** 位置は、op の名前（デコレータの本体なら、デコレータの名前）。メッセージに、点数と、上限と、いちばん深い道筋を示し、直し方（`docs/requirements.md`「書き方の指針」）を勧める */
-  @prd.ref(Rule.WIRE_REQ17)
-  @error(Rule.WIRE_REQ17, error.Severity.Warning)
+  @prd.ref(Rule.WIRE_REQ18)
+  @error(Rule.WIRE_REQ18, error.Severity.Warning)
   exception NestingTooDeep;
 
   // main/docs/check.md「disjoint」が説明する規則

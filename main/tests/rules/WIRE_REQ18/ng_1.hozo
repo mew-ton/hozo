@@ -1,4 +1,4 @@
-// WIRE_REQ17（main/docs/check.md「入れ子の深さ」。warning）: 点数が、既定の上限 3 を超える。
+// WIRE_REQ18（main/docs/check.md「入れ子の深さ」。warning）: 点数が、既定の上限 3 を超える。
 // match の中の match（4 点）、disjoint の中の try（4 点）、disjoint の中の match（4 点）
 namespace a {
   model M { id: string; }
@@ -6,7 +6,7 @@ namespace a {
   classify C of M { A; B; }
   fn send(m: M): throws Failed;
   fn note(m: M);
-  fn nested(m: M) {                    // WARN: WIRE_REQ17
+  fn nested(m: M) {                    // WARN: WIRE_REQ18
     match (m by C) {
       A => {
         match (m by C) {
@@ -17,7 +17,7 @@ namespace a {
       B => note(m);
     }
   }
-  fn caught(m: M) {                    // WARN: WIRE_REQ17
+  fn caught(m: M) {                    // WARN: WIRE_REQ18
     disjoint {
       note(m);
       {
@@ -29,7 +29,7 @@ namespace a {
       }
     }
   }
-  fn branched(m: M) {                  // WARN: WIRE_REQ17
+  fn branched(m: M) {                  // WARN: WIRE_REQ18
     disjoint {
       note(m);
       match (m by C) {

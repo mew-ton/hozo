@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR330）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR338）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR330 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR338 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -318,7 +318,7 @@ namespace hozo.decisions {
      *   合わせて決めるまで、閉じていた。アームの中で、二つ以上の呼び出しをするには、内部の op に分けるほかなく、サンプル `order-app` の
      *   `payment.hozo` は、支払いの画面を開くだけで、同じ引数の並びを持つ 7 つの関数に分かれていた。`for`、`try`、`catch` のブロックには、
      *   もともと、どの文も書けた。
-     * @adr.consequence 入れ子に、文法の上の例外は、ない。深すぎる入れ子は、点数の warning が知らせる（決定 MAIN_ADR329）。
+     * @adr.consequence 入れ子に、文法の上の例外は、ない。深すぎる入れ子は、点数の warning が知らせる（決定 MAIN_ADR337）。
      *   WIRE_REQ15 は、欠番。DISJ_REQ1 の E(a) は、アームの外へ出ていく例外（アームの中の `try` が受けて、投げ直さない例外は、入らない）、
      *   F(a) は、`try` と `catch` の両方のブロックの効果。値の入れ物は、`match` のアームごとに、`match` の前の、代入の済んだ集まりから
      *   始め、抜けたとき、返らないアームを除く、すべてのアームが入れた `val` を足す。一部のアームだけが入れた `val` は、抜けた後、
@@ -337,7 +337,7 @@ namespace hozo.decisions {
      *   出ていく例外と、アームの効果は、`try` を含むアームでも、Sig の計算（`main/docs/check.md`「Sig(O, v)」）で決まる
      */
     @adr.proposed
-    MAIN_ADR328;
+    MAIN_ADR336;
 
     /**
      * 配線の本体の入れ子の深さを、点数で測り、上限を超えたら、warning にする。
@@ -347,12 +347,12 @@ namespace hozo.decisions {
      * - 本体の点数は、入れ子の道筋ごとに、外から内へ、点を足した和のうち、最大のもの。
      * - 本体の点数が、`hozo.toml` の `[hozo].max_nesting` を超えたら、warning。既定は 3（4 点から warning）。
      *
-     * 理由: 配線は、ロジックを、言葉で説明するように書くもので、入れ子が深いのは、設計の見直しの合図（決定 MAIN_ADR330）。
+     * 理由: 配線は、ロジックを、言葉で説明するように書くもので、入れ子が深いのは、設計の見直しの合図（決定 MAIN_ADR338）。
      * 入れ子の `match`（4 点）は、結果を分類できていないか、関数を分けられていないことを、`disjoint` の中の `try` と `match`（4 点）は、
      * アームが一つの動作になっていないことを、示す。`for` を 1 点にするのは、「並びの一つずつに、一つの動作をする」が、言葉で説明する
      * 形そのものだから（`for` の中の `try` は 3 点で、通る）。
      *
-     * @adr.context 入れ子は、`for`、`disjoint`、`try` のブロックの中にしか書けず、`match` のアームには書けなかった。決定 MAIN_ADR328 で、
+     * @adr.context 入れ子は、`for`、`disjoint`、`try` のブロックの中にしか書けず、`match` のアームには書けなかった。決定 MAIN_ADR336 で、
      *   どのブロックにも、どの文も書けるようになる。書けることと、勧めることを分け、勧めないものを、検査器が、書いたその場で知らせる
      *   必要が生じた。リポジトリの `.hozo` では、いちばん深い本体は、`for`、`try`、`match` の三つを重ねた、検査の規則のテストだった。
      * @adr.consequence 本体ごとに、warning は、一つ（位置は、op の名前。メッセージに、点数と、上限と、いちばん深い道筋を示す）。
@@ -366,7 +366,7 @@ namespace hozo.decisions {
      *   読み手が、比べられない
      */
     @adr.proposed
-    MAIN_ADR329;
+    MAIN_ADR337;
 
     /**
      * 書き方の指針（`docs/requirements.md`「書き方の指針」。言語の規則ではなく、検査はしない）に、次を置く。
@@ -382,13 +382,13 @@ namespace hozo.decisions {
      *   持つ関数に分け、アームは、それを呼ぶ。
      *
      * @adr.context 決定 MAIN_ADR181 は、いくつかの条件で分かれるなら、条件を持つ一つのオブジェクトの分類にまとめる、と勧め、文法も、
-     *   アームの本体に `match` を書かせなかった。勧めの置き場は「書き方の指針」としていたが、表に、その行は、なかった。決定 MAIN_ADR328 で、
+     *   アームの本体に `match` を書かせなかった。勧めの置き場は「書き方の指針」としていたが、表に、その行は、なかった。決定 MAIN_ADR336 で、
      *   文法は、入れ子を許す。
-     * @adr.consequence 文法が許す入れ子のうち、勧めないものと、その直し方を、指針が持つ。深さは、点数の warning（決定 MAIN_ADR329）が
+     * @adr.consequence 文法が許す入れ子のうち、勧めないものと、その直し方を、指針が持つ。深さは、点数の warning（決定 MAIN_ADR337）が
      *   知らせ、指針の直し方を、メッセージで示す。
      * @adr.alternative 指針に書かず、点数の warning だけで伝える: warning は、深すぎる、としか言えず、なぜ、どう直すかが、書く人に届かない
      */
     @adr.proposed
-    MAIN_ADR330;
+    MAIN_ADR338;
   }
 }

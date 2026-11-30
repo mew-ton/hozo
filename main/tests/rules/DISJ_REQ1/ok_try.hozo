@@ -1,6 +1,6 @@
 // DISJ_REQ1（main/docs/check.md「disjoint」の「検査」の E(a)）: アームの中の try が受けて、投げ直さない例外は、アームの外へ出ていかない。
-// 受けたアームは、例外を出しえないので、効果を持つ、別のアームと並べられる（決定 MAIN_ADR328 で、try を disjoint のアームの中に書ける）。
-// disjoint の中の try は、入れ子の点数が 4 点（WIRE_REQ17）なので、ok_try.toml で上限を 4 にする
+// 受けたアームは、例外を出しえないので、効果を持つ、別のアームと並べられる（決定 MAIN_ADR336 で、try を disjoint のアームの中に書ける）。
+// disjoint の中の try は、入れ子の点数が 4 点（WIRE_REQ18）なので、ok_try.toml で上限を 4 にする
 namespace a {
   model Line { id: string; }
   state lines: list<Line>;

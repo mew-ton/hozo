@@ -425,7 +425,7 @@ interface MatchArm {
       | { kind: "none" }
       | Throw                                       // `throw E`、`throw E(値, …)`、`throw e`（上の Throw）
       | { kind: "block"; statements: Statement[]; value?: Expr; never: boolean };
-                                                    // アームのブロック（main/docs/grammar.md「配線」の ArmBlock。決定 MAIN_ADR328、LANG_ADR112）。
+                                                    // アームのブロック（main/docs/grammar.md「配線」の ArmBlock。決定 MAIN_ADR336、LANG_ADR112）。
                                                     // statements は、ブロックの文。値を返す match のアームの、最後の `return 式;` は、ここに入れず、
                                                     // その式を value に入れる（main/docs/check.md「値を返すアーム」）。value を持つのは、そのときだけ。
                                                     // never は、ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch.never と同じ）
@@ -663,7 +663,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.32"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 MAIN_ADR45）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.33"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 MAIN_ADR45）は、0.6 の中にある。
 
 **版が覆うもの**（決定 LANG_ADR67）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
@@ -673,7 +673,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
-| 0.32 | `MatchArm.body` に、アームのブロック（`kind: "block"`）を足した（決定 MAIN_ADR328、LANG_ADR112）。ブロックの文は、ほかのブロックと同じ `Statement[]` で、`disjoint` のアームの中に、`try` の文が現れうる。足すだけの変更（ほかの構造と、やり取りの形は、0.31 と同じ） |
+| 0.33 | `MatchArm.body` に、アームのブロック（`kind: "block"`）を足した（決定 MAIN_ADR336、LANG_ADR112）。ブロックの文は、ほかのブロックと同じ `Statement[]` で、`disjoint` のアームの中に、`try` の文が現れうる。足すだけの変更（ほかの構造と、やり取りの形は、0.32 と同じ） |
 | 0.31 | やり取りの形: 応答の warning（`emit`、`read`、`import` の応答の `warnings` の要素）に、省ける `code` を足した。あれば、hozoc は、それを、warning の診断のコードにする（`warning[GOSQL_REQ22]`。なければ `PLG_REQ4`。`plugins/language/docs/plugin-protocol.md`「emit」、決定 LANG_ADR110）。足すだけの変更（IR の構造は、0.30 と同じ） |
 | 0.30 | `CaseSet`（`TransitionTarget` の `from` / `to`）を、印 `kind` で見分ける形にした: `"any"` は `{ "kind": "any" }` に、ケース名の列 `["A", "B"]` は `{ "kind": "cases", "cases": ["A", "B"] }` に。IR の union は、これで、すべて、印 `kind` を持つオブジェクトで見分ける（「JSON」、決定 LANG_ADR104）。壊す変更 |
 | 0.29 | 核の型に、`unknown` を足した（`Type` の `core` の `name`。形を、仕様が知らない値: `main/docs/types.md`「型の種類」の「unknown」、決定 MAIN_ADR190、MAIN_ADR295）。足すだけの変更（構造と、やり取りの形は、0.28 と同じ） |

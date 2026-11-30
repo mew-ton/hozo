@@ -1,4 +1,4 @@
-// plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」の、ブロックの行を、一か所ずつ使う（決定 MAIN_ADR328）。
+// plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」の、ブロックの行を、一か所ずつ使う（決定 MAIN_ADR336）。
 // 各 op の上のコメントが、その op が確かめる形。op はどれも export（出力は一つのパッケージ）。
 
 /** アームのブロックを持つ配線 */

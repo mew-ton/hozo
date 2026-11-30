@@ -24,7 +24,7 @@ const FileName = "hozo.toml"
 // 既定値（main/docs/config.md「形」）。
 const (
 	DefaultMaxBindings = 5 // WIRE_REQ6 の閾値（main/docs/check.md「配線」）
-	DefaultMaxNesting  = 3 // WIRE_REQ17 の閾値（main/docs/check.md「入れ子の深さ」）
+	DefaultMaxNesting  = 3 // WIRE_REQ18 の閾値（main/docs/check.md「入れ子の深さ」）
 )
 
 // DefaultSources は [hozo].sources の既定。
@@ -55,7 +55,7 @@ type HozoTable struct {
 	// Vocabularies は、語彙を読むプラグインの名前（main/docs/vocab.md「読み込み」）。既定は []。同じ名前は、二度ない（CFG_REQ3）。
 	Vocabularies []string
 	MaxBindings  int // WIRE_REQ6 の閾値。既定は DefaultMaxBindings
-	MaxNesting   int // WIRE_REQ17 の閾値（本体の入れ子の点数の上限）。既定は DefaultMaxNesting
+	MaxNesting   int // WIRE_REQ18 の閾値（本体の入れ子の点数の上限）。既定は DefaultMaxNesting
 }
 
 // Unit は出力の単位一つ（main/docs/config.md「単位」）: どのファイルを、どの名前空間から見て、どのトランスパイラで、どこへ書き出すか。

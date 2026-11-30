@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// checkWiring は WIRE_REQ6（main/docs/check.md「配線」）と WIRE_REQ17（同「入れ子の深さ」）。WIRE_REQ7 は計算の循環の検出で出る（checkWire7）。
+// checkWiring は WIRE_REQ6（main/docs/check.md「配線」）と WIRE_REQ18（同「入れ子の深さ」）。WIRE_REQ7 は計算の循環の検出で出る（checkWire7）。
 func checkWiring(ix *index, cfg *config.Config, r *reporter) {
 	max, maxNesting := config.DefaultMaxBindings, config.DefaultMaxNesting
 	if cfg != nil {
@@ -32,14 +32,14 @@ func checkWiring(ix *index, cfg *config.Config, r *reporter) {
 	}
 }
 
-// checkWire17 は WIRE_REQ17（main/docs/check.md「入れ子の深さ」。warning）: 本体の入れ子の点数が、[hozo].max_nesting を超える。
+// checkWire17 は WIRE_REQ18（main/docs/check.md「入れ子の深さ」。warning）: 本体の入れ子の点数が、[hozo].max_nesting を超える。
 // 位置は、op（か、デコレータ）。
 func checkWire17(name, what string, at ir.Span, body *ir.Wiring, max int, r *reporter) {
 	score, path := nestingScore(body.Statements)
 	if score <= max {
 		return
 	}
-	r.warnAt("WIRE_REQ17", at, sprintf("%s %s の本体の入れ子が %d 点で、上限 %d を超えている（いちばん深い道筋: %s）。"+
+	r.warnAt("WIRE_REQ18", at, sprintf("%s %s の本体の入れ子が %d 点で、上限 %d を超えている（いちばん深い道筋: %s）。"+
 		"入れ子の match は、条件を一つの分類にまとめるか、内側の分かれ道を、名前を持つ関数に分ける。disjoint のアームの中の try と match は、"+
 		"アームを、名前を持つ関数に分ける（docs/requirements.md「書き方の指針」）", what, name, score, max, strings.Join(path, " → ")))
 }
