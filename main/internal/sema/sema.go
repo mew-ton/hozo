@@ -135,6 +135,8 @@ type analyzer struct {
 	// callArgs は、評価している呼び出しの引数の深さ。レコードリテラルの必須のフィールド（BIND_REQ4）は、呼び出しの引数の中なら、
 	// bind を見る main/internal/check が確かめ、外なら、ここ（fitRecord）が確かめる（main/docs/check.md「必須の入力」）。
 	callArgs int
+	// listTypes は、当てはめた並びのリテラルの型（IR の span → 型）。配線を下ろした後、fixLists が IR に書く。
+	listTypes map[ir.Span]ir.Type
 	// records は、当てはめているレコードリテラルの深さ（fitRecord の入れ子）。BIND_REQ4 は、いちばん外のリテラルで、一度に報告する。
 	records int
 
@@ -149,6 +151,7 @@ func newAnalyzer(fs *source.FileSet, files []*ast.File) *analyzer {
 		nss:       map[string]*namespace{},
 		syms:      map[string]*symbol{},
 		models:    map[string]*ir.Model{},
+		listTypes: map[ir.Span]ir.Type{},
 		fields:    map[string]map[string]source.Span{},
 		carriers:  map[*ir.Op][]carrier{},
 	}

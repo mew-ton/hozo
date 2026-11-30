@@ -1,0 +1,6 @@
+// TYPE_REQ21（main/docs/check.md「例外の形と本体」）: 例外の形は、model への参照
+namespace a {
+  model Body { note: string; }
+  exception Optional: Body? { return none; }                                   // ERROR: TYPE_REQ21
+  exception Text: string { return "text"; }                                      // ERROR: TYPE_REQ21
+}

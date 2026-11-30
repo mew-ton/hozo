@@ -150,6 +150,24 @@ func sampleProgram() *Program {
 					Exception{
 						Name: "server.Unauthorized", Span: span(f, 21, 1, 21, 30),
 					},
+					// ambient（plugins/language/docs/ir.md「state / exception / effect」の Ambient）
+					Ambient{Name: "server.defaultMessage", Decorators: []Application{}, Span: span(f, 23, 1, 23, 35), Type: String()},
+					// 形と本体を持つ例外（Exception.shape、Exception.body）。本体は、??、ambient、並びのリテラルを使う
+					Exception{
+						Name: "server.Missing", Span: span(f, 24, 1, 24, 60),
+						Params: []OpParam{{Name: "message", Type: Optional(String()), Span: span(f, 24, 19, 24, 35)}},
+						Shape:  Opt("server.OrderPage.Ready"),
+						Body: &Wiring{Statements: []Statement{
+							ReturnStmt{Expr: AtomExpr{Atom: RecordAtom{Fields: []RecordField{{
+								Name: "userName",
+								Value: CoalesceAtom{
+									Value:    NameAtom{Path: []string{"message"}, Span: span(f, 24, 40, 24, 47)},
+									Fallback: AmbientAtom{Ambient: "server.defaultMessage", Path: []string{}, Span: span(f, 24, 51, 24, 58)},
+									Type:     String(), Span: span(f, 24, 40, 24, 58),
+								},
+							}}, Span: span(f, 24, 38, 24, 59)}}, Span: span(f, 24, 31, 24, 60)},
+						}},
+					},
 					// 引数を持つ例外（運ぶ値。plugins/language/docs/ir.md「state / exception / effect」の Exception.params）
 					Exception{
 						Name: "server.Unavailable", Span: span(f, 22, 1, 22, 40),

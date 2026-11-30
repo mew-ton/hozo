@@ -745,6 +745,14 @@ func (b *bodyGen) atomType(a ir.Atom) ir.Type {
 		return t
 	case ir.LiteralAtom:
 		return literalType(x.Literal)
+	case ir.ListAtom:
+		return x.Type
+	case ir.CoalesceAtom:
+		return x.Type
+	case ir.AmbientAtom:
+		return b.e.ambientType(x.Ambient, x.Path)
+	case ir.CaughtAtom:
+		return b.e.caughtType(x)
 	}
 	return nil
 }
@@ -774,8 +782,96 @@ func (b *bodyGen) atom(a ir.Atom, target ir.Type) (string, ir.Type) {
 		return "nil", target
 	case ir.RecordAtom:
 		return b.record(&x, target, nil, nil), target
+	case ir.ListAtom:
+		return b.list(&x), x.Type
+	case ir.CoalesceAtom:
+		return b.convert(b.coalesce(&x), x.Type, target), x.Type
+	case ir.AmbientAtom:
+		t := b.e.ambientType(x.Ambient, x.Path)
+		return b.convert(b.ambient(&x, t), t, target), t
+	case ir.CaughtAtom:
+		t := b.e.caughtType(x)
+		return b.convert(b.caught(&x, t), t, target), t
 	}
 	return "nil", nil
+}
+
+// list は並びのリテラル（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の list の行）: List.type のスライスのリテラル。
+// 要素は、要素の型を当てはめる型にして書く（arm があれば union に入れる）。空なら <型>{}。
+func (b *bodyGen) list(x *ir.ListAtom) string {
+	var elem ir.Type
+	if arr, ok := strip(x.Type).(ir.ArrayType); ok {
+		elem = arr.Of
+	}
+	items := make([]string, len(x.Items))
+	for i := range x.Items {
+		items[i] = b.placed(x.Items[i].Value, elem, x.Items[i].Arm, nil, nil)
+	}
+	return b.f.goType(x.Type) + "{" + strings.Join(items, ", ") + "}"
+}
+
+// coalesce は `value ?? fallback`（同「値」の coalesce の行）: 文の前に、途中の値 v<n> と、value が nil かで分ける if を置く。式は v<n>。
+func (b *bodyGen) coalesce(x *ir.CoalesceAtom) string {
+	value, vt := b.atom(x.Value, nil)
+	value = b.simple(value)
+	v := b.temp()
+	b.line("var " + v + " " + b.f.goType(x.Type))
+	b.line("if " + value + " != nil {")
+	b.depth++
+	inner := x.Type
+	if o, ok := strip(vt).(ir.OptionalType); ok {
+		inner = o.Of
+	}
+	if _, resultOptional := strip(x.Type).(ir.OptionalType); !resultOptional && !golang.IsNillable(inner, b.e.p) {
+		b.line(v + " = *" + value)
+	} else {
+		b.line(v + " = " + value)
+	}
+	b.depth--
+	b.line("} else {")
+	b.depth++
+	b.line(v + " = " + b.placed(x.Fallback, x.Type, x.Arm, nil, nil))
+	b.depth--
+	b.line("}")
+	return v
+}
+
+// ambient は ambient の参照（同「値」の ambient の行。決定 GO_ADR69）: 型のパッケージの、人が書いた名前と、パス。
+func (b *bodyGen) ambient(x *ir.AmbientAtom, _ ir.Type) string {
+	name := golang.FieldName(short(x.Ambient))
+	if b.e.layout.HasTypes && !b.f.inTypes {
+		name = b.f.im.Add(b.e.layout.TypesPath, b.e.layout.TypesName) + "." + name
+	}
+	for _, p := range x.Path {
+		name += "." + golang.FieldName(p)
+	}
+	return name
+}
+
+// caught は受けた例外の値 e.f（同「値」の caught の行）: 文の前に、途中の値 v<n> と、受けた例外の型の switch を置く。式は v<n>。
+func (b *bodyGen) caught(x *ir.CaughtAtom, t ir.Type) string {
+	cv, ok := b.catchOf(x.Name)
+	if !ok {
+		b.e.errorf(codeInternal, b.op.Name, "op %s の配線の、受けた例外 %s の値が、catch のブロックの外にある（検査を通った IR には来ないはずの形）", b.op.Name, x.Name)
+		return "nil"
+	}
+	v := b.temp()
+	b.line("var " + v + " " + b.f.goType(t))
+	xv := b.fresh("x")
+	path := ""
+	for _, p := range x.Path {
+		path += "." + golang.FieldName(p)
+	}
+	b.line("switch " + xv + " := " + cv.exc + ".(type) {")
+	for _, exc := range x.Exceptions {
+		b.line("case " + b.f.goType(ir.Ref(exc)) + ":")
+		b.depth++
+		b.line(v + " = " + xv + path)
+		b.depth--
+	}
+	b.line("}")
+	delete(b.taken, xv)
+	return v
 }
 
 // armOf は、union に入れる位置の arm（plugins/language/docs/ir.md「配線」の ArmRef）が指す、union と、そのアームの Go の型。
@@ -1048,6 +1144,13 @@ func statesOfAtom(a ir.Atom, out *[]string) {
 		for _, fd := range x.Fields {
 			statesOfAtom(fd.Value, out)
 		}
+	case ir.ListAtom:
+		for _, it := range x.Items {
+			statesOfAtom(it.Value, out)
+		}
+	case ir.CoalesceAtom:
+		statesOfAtom(x.Value, out)
+		statesOfAtom(x.Fallback, out)
 	}
 }
 
@@ -1265,7 +1368,7 @@ func (b *bodyGen) throwValue(t *ir.ThrowBody) string {
 		b.e.errorf(codeInternal, b.op.Name, "op %s の配線が投げる %s が Program にない（検査を通った IR には来ないはずの形）", b.op.Name, t.Exception)
 		return "nil"
 	}
-	var fields []string
+	var fields, args []string
 	for _, p := range x.Params {
 		value := "nil"
 		for i := range t.Args {
@@ -1274,6 +1377,15 @@ func (b *bodyGen) throwValue(t *ir.ThrowBody) string {
 			}
 		}
 		fields = append(fields, golang.FieldName(p.Name)+": "+value)
+		args = append(args, value)
+	}
+	if x.Shape != nil && x.Body != nil {
+		// 形と本体を持つ例外は、作る関数で作る（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」。決定 GO_ADR70）
+		ctor := "New" + typ
+		if i := strings.LastIndex(typ, "."); i >= 0 {
+			ctor = typ[:i+1] + "New" + typ[i+1:]
+		}
+		return ctor + "(" + strings.Join(args, ", ") + ")"
 	}
 	return typ + "{" + strings.Join(fields, ", ") + "}"
 }
@@ -2104,6 +2216,9 @@ func (b *bodyGen) matchType(p *matchPlan) ir.Type {
 
 // armBody は、アームの本体を書く（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「match」の「アームの本体」の表）。x は、`const x = match` の変数（その型は t）。
 func (b *bodyGen) armBody(p *matchPlan, a *ir.MatchArm, mode matchMode, x string, t ir.Type) {
+	if b.armEntered(a, a.Body, mode, x) {
+		return
+	}
 	switch body := a.Body.(type) {
 	case ir.BlockBody:
 		// ブロック: 文を「文」の表のまま書き、値の式を、呼び出しか値の本体と同じに書く（値がなければ、文だけ）。
@@ -2136,10 +2251,32 @@ func (b *bodyGen) armBody(p *matchPlan, a *ir.MatchArm, mode matchMode, x string
 			return
 		}
 		b.read(states, nil)
+		if b.armEntered(a, body.Value, mode, x) {
+			return
+		}
 		b.armValue(body.Value, mode, x, t)
 	default:
 		b.armValue(a.Body, mode, x, t)
 	}
+}
+
+// armEntered は、受ける側の型が union の match（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」）で、アームの値（本体か、
+// ブロックの値の式）を、アームの arm で入れる。入れたら真。arm がないか、値が呼び出しか値でなければ、何も書かずに偽。
+func (b *bodyGen) armEntered(a *ir.MatchArm, value any, mode matchMode, x string) bool {
+	if a.Arm == nil || (mode != modeReturn && mode != modeConst) {
+		return false
+	}
+	switch v := value.(type) {
+	case ir.CallExpr:
+		if tg, ok := b.targetOf(&v.Call); ok && !tg.never {
+			b.assignOrReturn(mode, x, b.entered(ir.CallExpr{Call: v.Call}, a.Arm))
+			return true
+		}
+	case ir.AtomExpr:
+		b.assignOrReturn(mode, x, b.placed(v.Atom, nil, a.Arm, nil, nil))
+		return true
+	}
+	return false
 }
 
 // armValue は、アームの本体のうち、ブロックでないもの（呼び出し、値、none、throw）か、ブロックの値の式（呼び出しか値）を書く。
@@ -2685,4 +2822,74 @@ func (b *bodyGen) matchSwitch(p *matchPlan, mode matchMode, x string, t ir.Type)
 	if mode == modeReturn || allEnd {
 		b.returnErr(b.classificationError(c.Name))
 	}
+}
+
+// pathType は、型 t の値から、フィールドのパス path を辿った型。途中が省略可能な model なら、それより先は省略可能。
+func (e *emitter) pathType(t ir.Type, path []string) ir.Type {
+	for _, p := range path {
+		optional := false
+		inner := strip(t)
+		if o, ok := inner.(ir.OptionalType); ok {
+			optional, inner = true, strip(o.Of)
+		}
+		m := e.modelOf(inner)
+		if m == nil {
+			return nil
+		}
+		fd := fieldOf(m, p)
+		if fd == nil {
+			return nil
+		}
+		t = fd.Type
+		if optional {
+			if _, already := t.(ir.OptionalType); !already {
+				t = ir.Optional(t)
+			}
+		}
+	}
+	return t
+}
+
+// ambientType は ambient fqn の値から、パス path を辿った型。
+func (e *emitter) ambientType(fqn string, path []string) ir.Type {
+	am, ok := ir.As[ir.Ambient](e.lookup(fqn))
+	if !ok {
+		return nil
+	}
+	return e.pathType(am.Type, path)
+}
+
+// caughtType は受けた例外の値 e.f の型（plugins/language/docs/ir.md「配線」の Atom kind "caught"）: でありうる例外のどれもが、
+// 形に、等しい型で持つ（検査が確かめている）ので、最初の例外の形から辿る。形と本体を省いた例外の形は、引数。
+func (e *emitter) caughtType(x ir.CaughtAtom) ir.Type {
+	if len(x.Exceptions) == 0 || len(x.Path) == 0 {
+		return nil
+	}
+	exc, ok := ir.As[ir.Exception](e.lookup(x.Exceptions[0]))
+	if !ok {
+		return nil
+	}
+	var first ir.Type
+	if exc.Shape != nil {
+		first = e.pathType(ir.Ref(*exc.Shape), x.Path[:1])
+	} else {
+		for _, p := range exc.Params {
+			if p.Name == x.Path[0] {
+				first = p.Type
+			}
+		}
+	}
+	if first == nil {
+		return nil
+	}
+	return e.pathType(first, x.Path[1:])
+}
+
+// assignOrReturn は、match のアームの値 expr を、return するか（modeReturn）、x に入れる（modeConst）。
+func (b *bodyGen) assignOrReturn(mode matchMode, x, expr string) {
+	if mode == modeReturn {
+		b.returnValue(expr)
+		return
+	}
+	b.line(x + " = " + expr)
 }

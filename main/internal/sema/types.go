@@ -25,6 +25,9 @@ const (
 	etLiteral
 	// etRecord はレコードリテラル。当てはめる先が決まるまで型は未定。
 	etRecord
+	// etList は並びのリテラル（main/docs/types.md「並びのリテラル」）。typ は、要素から決めた型（決まらなければ nil）。
+	// 当てはめる先があれば、その型になる（assignList）。
+	etList
 	// etNever は「返らない」（never を返す op の呼び出し、アームの本体の throw、すべてのアームが返らない match）。
 	etNever
 )
@@ -34,6 +37,7 @@ type exprType struct {
 	kind exprKind
 	typ  ir.Type
 	rec  *recordVal
+	list *listVal
 	// lit は etLiteral のときの、リテラルの値（リテラルの型の位置に渡せるかを、値で比べる。main/docs/types.md「互換」の 13）。
 	lit ir.Literal
 }
@@ -104,6 +108,11 @@ func exprName(e exprType) string {
 		return typeName(e.typ) + " のリテラル"
 	case etRecord:
 		return "レコードリテラル"
+	case etList:
+		if e.typ != nil {
+			return typeName(e.typ) + " の並びのリテラル"
+		}
+		return "並びのリテラル"
 	case etNever:
 		return "返らない"
 	}

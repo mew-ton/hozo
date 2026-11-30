@@ -1,0 +1,15 @@
+// TYPE_REQ7（main/docs/types.md「並びのリテラル」）: 並びのリテラルの型は、当てはめる先か、要素から決まる
+namespace a {
+  model M { id: string; }
+  fn use(ms: M[]);
+  fn names(ns: string[]);
+  fn f(m: M) {
+    use([]);
+    use([m, { id: "b" }]);
+    val ns = ["a", "b"];
+    names(ns);
+    for (val x of [m, m]) {
+      use([x]);
+    }
+  }
+}

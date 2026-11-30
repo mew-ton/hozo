@@ -382,6 +382,7 @@ func (Read) isDecl()      {}
 func (Classify) isDecl()  {}
 func (Decorator) isDecl() {}
 func (Op) isDecl()        {}
+func (Ambient) isDecl()   {}
 
 // DeclBase はすべての宣言に共通の部分（plugins/language/docs/ir.md「Program」の DeclBase）。宣言の種類ごとの model は、印 kind の後に、この四つの項目を、
 // この順で、自分で並べる（継承 extends では、書かない: JSON の項目の順が、kind を先頭にした、今の順でなくなる）
@@ -620,8 +621,25 @@ type Exception struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
-	// 例外が運ぶ値（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []）
+	// 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []）
 	Params []OpParam `json:"params"`
+	// 形（`exception X(…): T { … }` の T）の model の FQN（main/docs/check.md「例外の形と本体」）。形と本体を省いた例外は、ない: 形は、params を、同じ名前と型のフィールドにしたもの
+	Shape *string `json:"shape,omitempty"`
+	// 形の値を作る本体。shape があるときだけ、ある。文は、val と return だけ
+	Body *Wiring `json:"body,omitempty"`
+}
+
+// Ambient は ambient 宣言（plugins/language/docs/ir.md「state / exception / effect」の Ambient）: 名前と型だけで、値は、実装が与える
+type Ambient struct {
+	// kind は、いつも "ambient"（Go の項目は、ない）
+	Name string `json:"name"`
+	// 宣言の直前の DocComment
+	Description *Doc `json:"description,omitempty"`
+	// いつも空（付けられない。JSON では []）
+	Decorators []Application `json:"decorators"`
+	// 宣言の位置
+	Span Span `json:"span"`
+	Type Type `json:"type"`
 }
 
 // Effect は effect 宣言（plugins/language/docs/ir.md「state / exception / effect」の Effect）
@@ -1263,11 +1281,15 @@ type ProceedCallee struct{}
 // Atom は値。JSON では、印 kind（"name"、"state"、"literal"、"none"、"record"）で見分ける
 type Atom interface{ isAtom() }
 
-func (NameAtom) isAtom()    {}
-func (StateAtom) isAtom()   {}
-func (LiteralAtom) isAtom() {}
-func (NoneAtom) isAtom()    {}
-func (RecordAtom) isAtom()  {}
+func (NameAtom) isAtom()     {}
+func (StateAtom) isAtom()    {}
+func (LiteralAtom) isAtom()  {}
+func (NoneAtom) isAtom()     {}
+func (RecordAtom) isAtom()   {}
+func (ListAtom) isAtom()     {}
+func (CoalesceAtom) isAtom() {}
+func (AmbientAtom) isAtom()  {}
+func (CaughtAtom) isAtom()   {}
 
 // NameAtom は名前の参照（plugins/language/docs/ir.md「配線」の Atom kind "name"）
 type NameAtom struct {
@@ -1305,6 +1327,59 @@ type RecordAtom struct {
 	// kind は、いつも "record"（Go の項目は、ない）
 	Fields []RecordField `json:"fields"`
 	Span   Span          `json:"span"`
+}
+
+// ListAtom は並びのリテラル（plugins/language/docs/ir.md「配線」の Atom kind "list"）
+type ListAtom struct {
+	// kind は、いつも "list"（Go の項目は、ない）
+	// 決まった型（array。当てはめる先が optional(array) でも、array。main/docs/types.md「並びのリテラル」）
+	Type Type `json:"type"`
+	// 要素（書かれた順）
+	Items []ListItem `json:"items"`
+	Span  Span       `json:"span"`
+}
+
+// ListItem は並びのリテラルの要素（plugins/language/docs/ir.md「配線」の Atom kind "list" の items）
+type ListItem struct {
+	Value Atom `json:"value"`
+	// union（arms）の位置に、アームの型の値を入れたとき、そのアーム（plugins/language/docs/ir.md「配線」の ArmRef）。入れていなければ、ない
+	Arm *ArmRef `json:"arm,omitempty"`
+}
+
+// CoalesceAtom は `value ?? fallback`（plugins/language/docs/ir.md「配線」の Atom kind "coalesce"。main/docs/types.md「??」）
+type CoalesceAtom struct {
+	// kind は、いつも "coalesce"（Go の項目は、ない）
+	// 左。型は optional(T)
+	Value Atom `json:"value"`
+	// 右。`a ?? b ?? c` なら、ここが coalesce
+	Fallback Atom `json:"fallback"`
+	// fallback を、T の位置（union）に入れたとき、そのアーム。入れていなければ、ない
+	Arm *ArmRef `json:"arm,omitempty"`
+	// 式の型（T か optional(T)）
+	Type Type `json:"type"`
+	Span Span `json:"span"`
+}
+
+// AmbientAtom は ambient の参照（plugins/language/docs/ir.md「配線」の Atom kind "ambient"）
+type AmbientAtom struct {
+	// kind は、いつも "ambient"（Go の項目は、ない）
+	// ambient の FQN
+	Ambient string `json:"ambient"`
+	// その値のフィールドのパス。そのものなら空（JSON では []）
+	Path []string `json:"path"`
+	Span Span     `json:"span"`
+}
+
+// CaughtAtom は受けた例外の値 `e.f`（plugins/language/docs/ir.md「配線」の Atom kind "caught"）
+type CaughtAtom struct {
+	// kind は、いつも "caught"（Go の項目は、ない）
+	// 受けた例外の名前（Catch の name）
+	Name string `json:"name"`
+	// 形のフィールドから始まるパス（一つ以上）
+	Path []string `json:"path"`
+	// そこで e でありうる例外の FQN（アームが受けるケースに書いた例外を、分類の宣言の順に。ユニオンは展開済み）
+	Exceptions []string `json:"exceptions"`
+	Span       Span     `json:"span"`
 }
 
 // RecordField はレコードリテラルのフィールド（plugins/language/docs/ir.md「配線」の Atom kind "record" の fields）
@@ -1359,7 +1434,9 @@ type MatchArm struct {
 	Body ArmBody `json:"body"`
 	// このアームの中で、外と型が違う対象（main/docs/types.md「アームの中の対象の型」）。なければ空（JSON では []）
 	Narrowed []Narrowing `json:"narrowed"`
-	Span     Span        `json:"span"`
+	// 受ける側の型が union の位置の match（main/docs/types.md「match の型」の 8）で、本体の値を入れた union のアーム。なければ、ない
+	Arm  *ArmRef `json:"arm,omitempty"`
+	Span Span    `json:"span"`
 }
 
 // ArmBody はアームの本体。JSON では、印 kind（"call"、"atom"、"none"、"throw"、"block"）で見分ける
@@ -1794,6 +1871,7 @@ func init() {
 		{Type: reflect.TypeFor[Classify](), Tag: "kind", Value: `"classify"`},
 		{Type: reflect.TypeFor[Decorator](), Tag: "kind", Value: `"decorator"`},
 		{Type: reflect.TypeFor[Op](), Tag: "kind", Value: `"op"`},
+		{Type: reflect.TypeFor[Ambient](), Tag: "kind", Value: `"ambient"`},
 	})
 	runtime.RegisterJSONUnion(reflect.TypeFor[Type](), []runtime.JSONArm{
 		{Type: reflect.TypeFor[CoreType](), Tag: "kind", Value: `"core"`},
@@ -1859,6 +1937,10 @@ func init() {
 		{Type: reflect.TypeFor[LiteralAtom](), Tag: "kind", Value: `"literal"`},
 		{Type: reflect.TypeFor[NoneAtom](), Tag: "kind", Value: `"none"`},
 		{Type: reflect.TypeFor[RecordAtom](), Tag: "kind", Value: `"record"`},
+		{Type: reflect.TypeFor[ListAtom](), Tag: "kind", Value: `"list"`},
+		{Type: reflect.TypeFor[CoalesceAtom](), Tag: "kind", Value: `"coalesce"`},
+		{Type: reflect.TypeFor[AmbientAtom](), Tag: "kind", Value: `"ambient"`},
+		{Type: reflect.TypeFor[CaughtAtom](), Tag: "kind", Value: `"caught"`},
 	})
 	runtime.RegisterJSONUnion(reflect.TypeFor[MatchSubject](), []runtime.JSONArm{
 		{Type: reflect.TypeFor[ValueSubject](), Tag: "kind", Value: `"value"`},
@@ -1922,6 +2004,9 @@ func init() {
 	})
 	runtime.RegisterJSONConsts(reflect.TypeFor[Exception](), []runtime.JSONConst{
 		{At: 0, Key: "kind", Value: `"exception"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[Ambient](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"ambient"`},
 	})
 	runtime.RegisterJSONConsts(reflect.TypeFor[Effect](), []runtime.JSONConst{
 		{At: 0, Key: "kind", Value: `"effect"`},
@@ -2048,6 +2133,18 @@ func init() {
 	})
 	runtime.RegisterJSONConsts(reflect.TypeFor[RecordAtom](), []runtime.JSONConst{
 		{At: 0, Key: "kind", Value: `"record"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[ListAtom](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"list"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[CoalesceAtom](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"coalesce"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[AmbientAtom](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"ambient"`},
+	})
+	runtime.RegisterJSONConsts(reflect.TypeFor[CaughtAtom](), []runtime.JSONConst{
+		{At: 0, Key: "kind", Value: `"caught"`},
 	})
 	runtime.RegisterJSONConsts(reflect.TypeFor[ValueSubject](), []runtime.JSONConst{
 		{At: 0, Key: "kind", Value: `"value"`},

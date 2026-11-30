@@ -1,0 +1,9 @@
+// WIRE_REQ17（main/docs/check.md「例外の形と本体」）: 例外の本体は、引数から形の値を作るだけ。呼び出しは書けない
+namespace a {
+  model Body { note: string; }
+  fn lookup(): string;
+  exception Broken: Body {
+    val note = lookup();               // ERROR: WIRE_REQ17
+    return { note: note };
+  }
+}

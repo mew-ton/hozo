@@ -65,6 +65,9 @@ func (e *emitter) checkNames() {
 				fields.add(golang.FieldName(fd.Name), "フィールド "+fd.Name, x.Name)
 			}
 		case ir.Exception:
+			if x.Shape != nil && x.Body != nil {
+				continue // 形と本体を持つ例外の構造体は、形の model のもの（model の側で数える）
+			}
 			fields := e.names("exception " + x.Name + " の構造体")
 			for _, p := range x.Params {
 				fields.add(golang.FieldName(p.Name), "引数 "+p.Name, x.Name)

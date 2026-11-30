@@ -28,6 +28,8 @@ func Base(d Decl) DeclBase {
 		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
 	case Op:
 		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+	case Ambient:
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
 	}
 	panic(fmt.Sprintf("ir: 宣言でない値 %T（宣言は、値で持つ。ポインタは、入れない）", d))
 }
@@ -54,6 +56,8 @@ func NameOf(d Decl) string {
 	case Decorator:
 		return x.Name
 	case Op:
+		return x.Name
+	case Ambient:
 		return x.Name
 	}
 	panic(fmt.Sprintf("ir: 宣言でない値 %T（宣言は、値で持つ。ポインタは、入れない）", d))
@@ -128,4 +132,21 @@ func (p *Program) Replace(d Decl) bool {
 		}
 	}
 	return false
+}
+
+// ShapeFields は、例外 e の形のフィールド（main/docs/check.md「例外の形と本体」）: 形（Exception.shape）を持てば、その model の
+// フィールド。形と本体を省いた例外なら、引数を、同じ名前と型のフィールドにしたもの。値を運ばない例外なら、空。
+// 受けた側が読む値と、通信に載る値（plugins/http/spec/http.hozo の Wire.HTTP_REQ5）は、この形。
+func (p *Program) ShapeFields(e *Exception) []Field {
+	if e.Shape != nil {
+		if m, ok := As[Model](p.Lookup(*e.Shape)); ok {
+			return m.Fields
+		}
+		return nil
+	}
+	out := make([]Field, len(e.Params))
+	for i, prm := range e.Params {
+		out[i] = Field{Name: prm.Name, Decorators: []Application{}, Type: prm.Type, Span: prm.Span}
+	}
+	return out
 }

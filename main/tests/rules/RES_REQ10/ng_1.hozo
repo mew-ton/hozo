@@ -1,0 +1,10 @@
+// RES_REQ10（main/docs/check.md「ambient」）: ambient を読むのは、同じ名前空間だけ
+namespace b {
+  ambient label: string;
+}
+namespace a {
+  fn use(label: string);
+  fn f() {
+    use(b.label);                      // ERROR: RES_REQ10
+  }
+}

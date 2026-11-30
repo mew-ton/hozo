@@ -43,7 +43,7 @@ DecoratorRef  = [ QualifiedName "." ] DecoratorName ;
 
 | 種類 | 語 |
 |---|---|
-| 宣言の頭 | `namespace` `model` `scalar` `union` `state` `fn` `op` `exception` `effect` `read` `classify` `decorator` `bind` |
+| 宣言の頭 | `namespace` `model` `scalar` `union` `state` `fn` `op` `exception` `effect` `read` `classify` `decorator` `bind` `ambient` |
 | 修飾 | `export` `override` |
 | 節の頭 | `extends` `of` `on` `to` `by` `for` `as` `effects` `reads` `throws` `prevents` `keeps` `catches` `recovers` `halts` `ignores` `any` `case` |
 | 文の頭と値 | `val` `return` `match` `disjoint` `collect` `default` `else` `none` `throw` `try` `catch` |
@@ -123,7 +123,8 @@ Decl = [ DocComment ] { Decorator } Declaration
      | BindDecl ;
 
 Declaration = ModelDecl | ScalarDecl | UnionDecl | StateDecl | OpDecl
-            | ExceptionDecl | EffectDecl | ReadDecl | ClassifyDecl | DecoratorDecl ;
+            | ExceptionDecl | EffectDecl | ReadDecl | ClassifyDecl | DecoratorDecl
+            | AmbientDecl ;
 
 NamespaceDecl = "namespace" QualifiedName "{" { Decl } "}" ;
 ```
@@ -266,7 +267,7 @@ effect fn addUser(user: User): throws EmailTaken effects users.post;
 ### exception / effect / read
 
 ```
-ExceptionDecl = "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ";" ;
+ExceptionDecl = "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) ;   (* 形と本体は、両方を書くか、どちらも書かない *)
 EffectDecl    = "effect" FnHead ":" [ ReturnType ] [ EffectThrows ] "effects" ( BuiltinEffect [ RowClause ] | Transition ) ";" ;   (* FnHead と ReturnType は「関数の宣言」 *)
 EffectThrows  = "throws" ExcRef { "," ExcRef } ;        (* ExcRef は「decorator の宣言」。関係の節（Relation）は書けない *)
 ReadDecl      = "read" FnHead ":" [ ReturnType ] "reads" QualifiedName ";" ;
@@ -278,11 +279,28 @@ RowClause     = "as" ( RowCase | "else" ) ;                 (* 効果の後の�
 RowCase       = QualifiedName ;                             (* 分類の名前 "." ケースの名前: Stage.Accepted *)
 ```
 
-三つは、op が使う最小の単位で、同じ形で書く: 名前、引数の並び（`OpParams` と `OpParam` は「関数の宣言」）、宛先（`read` は `reads` の状態、効果は `effects` の宛先。例外には、ない）。どれも本体を持たず、ドキュメンテーションコメントとデコレータを付けられる（対象 `exception` / `effect` / `read`。「decorator の宣言」）。意味は `main/docs/check.md`「状態に触れるもの」と「op の宣言と本体」の「throw」。
+三つは、op が使う最小の単位で、同じ形で書く: 名前、引数の並び（`OpParams` と `OpParam` は「関数の宣言」）、宛先（`read` は `reads` の状態、効果は `effects` の宛先。例外には、ない）。ドキュメンテーションコメントとデコレータを付けられる（対象 `exception` / `effect` / `read`。「decorator の宣言」）。`effect` と `read` は、本体を持たない。意味は `main/docs/check.md`「状態に触れるもの」と「op の宣言と本体」の「throw」。
+
+`exception` は、**形**（`:` の後ろの型）と、形の値を作る**本体**（`Block`）を、持てる（決定 MAIN_ADR328）。引数は、例外の作り方で、形は、例外が運ぶ値。
+
+```
+model HttpError { status: Status; message: string; }
+
+exception NotFound(message: string?): HttpError {
+  return { status: Status.NotFound, message: message ?? defaultMessage };
+}
+exception Gone: HttpError {
+  return { status: Status.Gone, message: defaultMessage };
+}
+```
+
+- 形と本体は、両方を書くか、どちらも書かない（文法で閉じる）。本体のある例外は、引数がなくてもよい（`exception Gone: HttpError { … }`。投げるときは `throw Gone`）。
+- 形に書けるのは、model への参照だけ。本体に書ける文と、形の意味は `main/docs/check.md`「例外の形と本体」。
+- 形と本体を省いた例外（`exception Busy(wait: duration);`）は、引数を、同じ名前と型のフィールドにした形を持つ（同）。
 
 | 宣言 | 例 | 引数 | 結果 |
 |---|---|---|---|
-| `exception` | `exception InvalidCredentials;`、`exception LimitExceeded(wait: duration);` | その例外が運ぶ値 | なし |
+| `exception` | `exception InvalidCredentials;`、`exception LimitExceeded(wait: duration);`、`exception NotFound(message: string?): HttpError { … }` | その例外の作り方（形と本体を省いたときは、運ぶ値そのもの） | 形と本体を書いたときの、形 |
 | `effect` | `effect fn createOrder(order: Order): effects orders.post;`、`effect fn clearCart(): effects carts as HasItems -> Empty;`、`effect fn startProduction(order: Order on Stage.Accepted): effects orders.put as Stage.InProduction;`、`effect fn createUser(user: User): throws EmailTaken effects users.post;` | その効果が受け取る値 | なし |
 | `read` | `read fn userByEmail(email: Email): User? reads users;`、`read fn allOrders(): Order[] reads orders;` | 読むときに受け取る値 | `:` の後ろの型。省けない（「関数の宣言」） |
 
@@ -308,7 +326,7 @@ RowCase       = QualifiedName ;                             (* 分類の名前 "
 
   | なくした書き方 | 新しい書き方 |
   |---|---|
-  | `exception X: T;`（例外の名前の直後の `:`） | 運ぶ値は引数で書く: `exception X(value: T);` |
+  | `exception X: T;`（本体のない形） | 運ぶ値は、引数で書く（`exception X(value: T);`）か、形と一緒に、形の値を作る本体を書く（`exception X: T { return …; }`） |
   | `effect fn e: effects s.post;`（名前の直後に、引数の括弧がない） | `effect fn e(): effects s.post;` |
   | `effects Checkout: Shopping -> Ordered`（宛先の後ろの `:`） | 状態の遷移は `as` で書く: `effects Checkout as Shopping -> Ordered` |
   | `effects Checkout as Shopping \| Ordered -> any`（`CaseSet` のケースの後ろの `\|`） | 区切りは `,`: `effects Checkout as Shopping, Ordered -> any` |
@@ -316,6 +334,21 @@ RowCase       = QualifiedName ;                             (* 分類の名前 "
   | `effects orders.put as any -> Stage.Shipped`、`effects orders.post as any`（行の遷移の `any`） | 前がどのケースでもよければ、行の引数を絞り込まない。後を言わないなら、`as` を書かない（`put` で、後のケースを約束しないなら `as else`） |
 
 この節の細部は、決定 MAIN_ADR216 が決めた。
+
+### ambient
+
+```
+AmbientDecl = "ambient" Ident ":" Type ";" ;
+```
+
+`ambient 名前: 型;` は、名前と型だけを宣言し、値は、実装（仕様の外）が与える、プログラムが動く間、一つに決まった値（決定 MAIN_ADR331）。値は、書けない（`ambient x: string = "…";` は、構文エラー）。
+
+```
+ambient defaultMessage: string;
+```
+
+- 書けるのは、名前空間の中（ほかの宣言と同じ）。ドキュメンテーションコメントを付けられる。デコレータは、付けられない（付けられる対象に `ambient` がない: DEC_REQ1）。
+- 読めるのは、同じ名前空間の、配線と、例外の本体（「配線」の `Path`）。意味は `main/docs/check.md`「ambient」。
 
 ### classify
 
@@ -560,8 +593,10 @@ End     = [ ";" ] ;                                  (* 省けるのは、直前
 
 Expr  = Call | Match | Atom ;
 Call  = QualifiedName "(" [ Atom { "," Atom } ] ")" ;      (* op、read、効果の名前か、直に呼ぶ「状態.操作」 *)
-Atom  = Path | Literal | "none" | RecordLit ;
+Atom  = Primary [ "??" Atom ] ;                             (* "??" は、間を空けない二つの "?"。右へ結ぶ *)
+Primary     = Path | Literal | "none" | RecordLit | ListLit ;
 RecordLit   = "{" [ RecordField { "," RecordField } [ "," ] ] "}" ;
+ListLit     = "[" [ Atom { "," Atom } [ "," ] ] "]" ;
 RecordField = FieldName ":" Atom | Ident ;
 
 Match    = "match" "(" [ Atom ] "by" ( QualifiedName | "list" | "nullable" ) ")" "{" MatchArm { MatchArm } [ ElseArm ] "}" ;
@@ -589,7 +624,7 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 | 値を入れる（`Assign`） | `held = holdStock(stock);` | 同上 |
 | 集める（`Collect`） | `summaries collect summarize(order);` | `main/docs/check.md`「繰り返し」 |
 | `return` | `return place(order, held, credit);` | `main/docs/check.md`「op の宣言と本体」 |
-| 呼び出しの文、`match` の文 | `createOrder(order);`、`match (offer by nullable) { … }` | 同上 |
+| 呼び出しの文、`match` の文。値があれば、捨てる（決定 MAIN_ADR179、MAIN_ADR334） | `createOrder(order);`、`recalculate(order);`、`match (offer by nullable) { … }` | 同上 |
 | 互いに触れないアームの並び（`Disjoint`） | `disjoint { a = f(x); b = g(x); }` | `main/docs/check.md`「disjoint」 |
 | 繰り返し（`For`）。前に `disjoint` を書ける | `for (val line of order.lines) { … }`、`disjoint for (val order of orders) { … }` | `main/docs/check.md`「繰り返し」「disjoint」 |
 | 例外を受ける（`Try`） | `try { send(notice); } catch (e) { note(notice); throw e; }`、`try { … } catch (e by Failure) { Refused => …; Other => throw e; }` | `main/docs/check.md`「例外を受ける」 |
@@ -598,7 +633,7 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 - **`;` は、文の終わりを、明示する印**（`End`）。文の最後の字句が `}` なら、省ける（書いても、同じ意味）。そうでなければ、要る。`}` で終わるのは、`match`、`disjoint`、`for`、レコードリテラルで終わる文（`return { id, name }`）。`;` は、前の文の一部で、「何もしない文」は、ない（`;;` は、構文エラー）。改行に、意味はない。`MatchArm` と `ElseArm` の `;` は、文の終わりではなく、アームの終わりで、省けない。
 - **`disjoint` は、互いに触れないアームを、二つ以上、並べる。** アームは、ブロック（`{ … }`）か、文の一つ（`ArmStmt`: 値を入れる、集める、呼び出し、`match`、`disjoint`、`for`）。文の一つのアームに、`val` の宣言と、`return` は、書けない（宣言は、ブロックのアームの中に書く）。アームが一つだけの `disjoint` は、構文エラー。`disjoint` は、式ではない（`val x = disjoint { … }` は、書けない）: 値は、外で宣言した `val` に、アームの中で入れて、渡す。
 - **`for` は、並びの要素の一つずつに、ブロックを行う。** 頭は、`(val 名前 of 並び)` の形だけ。並びは `Atom`（呼び出しは、先に `val` に受ける）。数を増やしながら回す形（`for (初め; 条件; 増やし方)`）は、ない。前に `disjoint` を書くと、回どうしが、互いに触れない繰り返し（`disjoint for (…) { … }`）。
-- **`try { … } catch (e) { … }` は、`try` のブロックが投げた、仕様の例外を、`catch` のブロックで受ける**（決定 MAIN_ADR140、MAIN_ADR142）。`e` は、受けた例外の名前で、書けるのは、`match (e by 分類)` の対象と、`throw e`（受けた例外を、そのまま投げ直す）だけ。`catch` のブロックは、ふつうのブロックで、最後の文にだけ、`throw` の文（`throw e;`、`throw 例外;`、`throw 例外(値, …);`）を書ける。空のブロック（`catch (e) { }`）は、受けて、何もしない。
+- **`try { … } catch (e) { … }` は、`try` のブロックが投げた、仕様の例外を、`catch` のブロックで受ける**（決定 MAIN_ADR140、MAIN_ADR142）。`e` は、受けた例外の名前で、書けるのは、`match (e by 分類)` の対象と、`throw e`（受けた例外を、そのまま投げ直す）と、分類で分けたアームの中の、例外の値（`e.status`。決定 MAIN_ADR184、MAIN_ADR332。読める所は `main/docs/check.md`「例外を受ける」）だけ。`catch` のブロックは、ふつうのブロックで、最後の文にだけ、`throw` の文（`throw e;`、`throw 例外;`、`throw 例外(値, …);`）を書ける。空のブロック（`catch (e) { }`）は、受けて、何もしない。
 - **`catch (e by 分類) { ケース => 本体; … }` は、`catch (e) { match (e by 分類) { ケース => 本体; … } }` の、短い書き方。** 意味は、同じ。`by` の後ろは、例外の分類（「classify」）。波括弧の中は、`match` のアーム（`MatchArm`、`ElseArm`）で、文は書けない。
 - **どの文も、どのブロックの中にも、書ける**（決定 MAIN_ADR336）: op の本体、`for` のブロック、`disjoint` のアーム、`try` と `catch` のブロック、`match` のアームのブロック（`ArmBlock`）。`disjoint` の、文の一つのアーム（`ArmStmt`）にだけは、`try` と `val` と `return` が、ない（文法で閉じる: ブロックのアームに書く）。`finally` に当たる節は、ない。深すぎる入れ子は、warning（`main/docs/check.md`「入れ子の深さ」の WIRE_REQ18）。
 - `return` は、`Block` のどこにでも、構文としては書けるが、書いてよいのは、二か所だけ: op の本体の、いちばん外（op から返る）と、値を返す `match` のアームのブロックの、いちばん外の、最後の文（アームの値になる。下の「アームの本体」）。ほかの所の `return` は WIRE_REQ13（`main/docs/check.md`「値を返すアーム」）。
@@ -613,7 +648,10 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 | `match (carts by list) { ... }`、`match (in.token by nullable) { ... }` | 値。型が `list<T>`（`by list`）か `nullable<T>`（`by nullable`） | 標準の分類（ケースは、`by list` が `Empty` / `HasItems`、`by nullable` が `None` / `Some`。`main/docs/check.md`「分類」の「標準の分類」） |
 | `match (by Checkout) { ... }` | 書かない（分類の宣言が対象を持つ） | 状態の分類 |
 
-- `Atom` の `Path` は、`val` の名前・`for` の変数・op の引数・今の名前空間の状態と、そのフィールド（`query.page`）のどれか。状態は名前で値として書ける（`f(token)`、`match (token by nullable) { ... }`）。同じ名前の `val`、`for` の変数、引数があれば、そちらを指す。何を指すかは名前の解決が決める（`main/docs/resolve.md`「手続き」）。
+- `Atom` の `Path` は、`val` の名前・`for` の変数・op の引数・今の名前空間の状態と `ambient`（「ambient」）と、そのフィールド（`query.page`）、受けた例外の値（`e.status`。下の `catch`）、列挙のアームの値（`Status.NotFound`）のどれか。状態は名前で値として書ける（`f(token)`、`match (token by nullable) { ... }`）。同じ名前の `val`、`for` の変数、引数があれば、そちらを指す。何を指すかは名前の解決が決める（`main/docs/resolve.md`「手続き」「位置ごとに受け付ける種類」）。
+- **列挙のアームの値**（決定 MAIN_ADR330）: `Status.NotFound` は、アームの型がリテラルの型の union（「union」の列挙）の、そのアームのリテラルと同じ値（`404` と書いたのと同じ）。意味は `main/docs/types.md`「式の型」。
+- **並びのリテラル**（`ListLit`。決定 MAIN_ADR178）: `[]`、`[a, b]`。要素は `Atom`（呼び出しは、書けない）。型は、当てはめる先か、要素から決まる（`main/docs/types.md`「並びのリテラル」）。
+- **`a ?? b`**（決定 MAIN_ADR329）は、`a` に値があれば `a`、なければ `b`。両辺は `Atom` で、呼び出しは書けない。`a ?? b ?? c` は `a ?? (b ?? c)`。字句は、間を空けない二つの `?`（型の `T??` と同じ字句）で、`a ? ? b` は、構文エラー。型は `main/docs/types.md`「式の型」。
 - 値を省いた `RecordField`（`{ item }`）は `{ item: item }` の略（§10.2 `server.addToCart({ item })`）で、`item` は `Atom` の `Path` と同じに解決する。予約語の名前の束縛や引数は作れないので、予約語のキーは `{ op: 値 }` と書く。
 - `Call` の引数は `Atom` だけ（§9「呼び出しの引数に呼び出しは書けない（A 正規形）」）。文法で閉じる。
 - `Call` の `QualifiedName` が指すものは四つで、どれかは名前の解決が決める（`main/docs/resolve.md`「呼び出しの読み分け」）。意味は `main/docs/check.md`「状態に触れるもの」の「配線からの呼び出し」。

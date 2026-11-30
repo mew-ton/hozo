@@ -373,9 +373,25 @@ type ExceptionDecl struct {
 	Doc        *DocComment
 	Decorators []*Decorator
 	Name       Ident
-	// Params は例外が運ぶ値。括弧を書かない例外（値を運ばない）なら空。
+	// Params は例外の作り方の引数。括弧を書かない例外なら空。
 	Params []*OpParam
+	// Shape と Body は、形（`: T`）と、形の値を作る本体（main/docs/grammar.md「exception / effect / read」）。両方あるか、どちらもない（nil）。
+	Shape Type
+	Body  *Block
 }
+
+// AmbientDecl は "ambient Ident : Type ;"（main/docs/grammar.md「ambient」）: 名前と型だけで、値は、実装が与える。
+type AmbientDecl struct {
+	Span       source.Span
+	Doc        *DocComment
+	Decorators []*Decorator
+	Name       Ident
+	Type       Type
+}
+
+// NodeSpan は Node の実装。
+func (n *AmbientDecl) NodeSpan() source.Span { return n.Span }
+func (n *AmbientDecl) declNode()             {}
 
 // NodeSpan は Node の実装。
 func (n *ExceptionDecl) NodeSpan() source.Span { return n.Span }
@@ -1197,7 +1213,7 @@ type Expr interface {
 	exprNode()
 }
 
-// Atom は呼び出しの引数とアームの本体に書ける値。*NameAtom、*Literal、*NoneAtom、*RecordLit が実装する。
+// Atom は呼び出しの引数とアームの本体に書ける値。*NameAtom、*Literal、*NoneAtom、*RecordLit、*ListLit、*Coalesce が実装する。
 type Atom interface {
 	Expr
 	ArmBody
@@ -1251,6 +1267,31 @@ func (n *RecordLit) NodeSpan() source.Span { return n.Span }
 func (n *RecordLit) exprNode()             {}
 func (n *RecordLit) atomNode()             {}
 func (n *RecordLit) armBodyNode()          {}
+
+// ListLit は並びのリテラル "[ a, b ]"（main/docs/grammar.md「配線」の ListLit）。
+type ListLit struct {
+	Span  source.Span
+	Items []Atom
+}
+
+// NodeSpan は Node の実装。
+func (n *ListLit) NodeSpan() source.Span { return n.Span }
+func (n *ListLit) exprNode()             {}
+func (n *ListLit) atomNode()             {}
+func (n *ListLit) armBodyNode()          {}
+
+// Coalesce は "a ?? b"（main/docs/grammar.md「配線」の Atom）。Fallback が Coalesce なら "a ?? b ?? c"（右へ結ぶ）。
+type Coalesce struct {
+	Span     source.Span
+	Value    Atom
+	Fallback Atom
+}
+
+// NodeSpan は Node の実装。
+func (n *Coalesce) NodeSpan() source.Span { return n.Span }
+func (n *Coalesce) exprNode()             {}
+func (n *Coalesce) atomNode()             {}
+func (n *Coalesce) armBodyNode()          {}
 
 // RecordField はレコードのフィールド。Value が nil なら "{ item }" の略記（"{ item: item }" の意味）。
 type RecordField struct {

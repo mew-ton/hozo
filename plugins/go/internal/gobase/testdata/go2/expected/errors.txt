@@ -1,6 +1,8 @@
 GO_REQ16	c.caps.Id	定義のパッケージ（gen/c/caps）の名前 Id が当たる: scalar c.caps.id と scalar c.caps.Id（直すのは仕様の名前）
 GO_REQ16	c.fields.Row	model c.fields.Row の構造体の名前 Id が当たる: フィールド id と フィールド Id（直すのは仕様の名前）
 GO_REQ16	c.fields.Bad	exception c.fields.Bad の構造体の名前 Code が当たる: 引数 code と 引数 Code（直すのは仕様の名前）
+GO_REQ16	c.given.limits	定義のパッケージ（gen/c/given）の名前 Limits が当たる: model c.given.Limits と ambient c.given.limits（人が ambient.go に書く名前）（直すのは仕様の名前）
+GO_REQ16	c.given.Gone	定義のパッケージ（gen/c/given）の名前 NewGone が当たる: model c.given.NewGone と exception c.given.Gone の作る関数（直すのは仕様の名前）
 GO_REQ16	c.kinds.SizeBig	定義のパッケージ（gen/c/kinds）の名前 SizeBig が当たる: classify c.kinds.Size のケースの定数 SizeBig と model c.kinds.SizeBig（直すのは仕様の名前）
 GO_REQ16	c.kinds.SizeCases	定義のパッケージ（gen/c/kinds）の名前 SizeCases が当たる: classify c.kinds.Size の述語のインターフェース と model c.kinds.SizeCases（直すのは仕様の名前）
 GO_REQ16	c.kinds.ClassifySize	定義のパッケージ（gen/c/kinds）の名前 ClassifySize が当たる: classify c.kinds.Size の判定関数 と model c.kinds.ClassifySize（直すのは仕様の名前）

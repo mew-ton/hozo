@@ -62,6 +62,8 @@ func (a *analyzer) lower(s *symbol) building {
 		s.decl = a.lowerDecoratorDecl(s, d, sc)
 	case *ast.OpDecl:
 		s.decl = a.lowerOp(s, d, sc)
+	case *ast.AmbientDecl:
+		s.decl = a.lowerAmbient(s, d, sc)
 	}
 	s.state = lowered
 	return s.decl
@@ -383,13 +385,47 @@ func (a *analyzer) lowerDeclParams(params []*ast.OpParam, sc *scope) []ir.OpPara
 	return out
 }
 
-// lowerException は exception（plugins/language/docs/ir.md「state / exception / effect」）。引数は例外が運ぶ値。
+// lowerException は exception（plugins/language/docs/ir.md「state / exception / effect」）。引数は例外の作り方。
+// 形と本体（main/docs/check.md「例外の形と本体」）があれば、形は model への参照で（でなければ TYPE_REQ21）、本体は、
+// 引数を受け取り、形を返す op の配線と同じに下ろす（lowerWirings。書けない文は WIRE_REQ17）。
 func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})
 	e := &ir.Exception{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
 	a.addSite(d.Decorators, siteException, sc, &e.Decorators)
 	e.Params = a.lowerDeclParams(d.Params, sc)
+	if d.Shape == nil || d.Body == nil {
+		return e
+	}
+	shape, ok := a.lowerType(d.Shape, sc)
+	ref, isRef := shape.(ir.RefType)
+	if ok && (!isRef || a.syms[ref.Target] == nil || a.syms[ref.Target].kind != kindModel) {
+		a.errorf("TYPE_REQ21", d.Shape.NodeSpan(), "例外 %s の形 %s は、model への参照でない（形に書けるのは、model の名前だけ）", s.fqn, typeName(shape))
+		ok = false
+	}
+	if !ok {
+		return e
+	}
+	shapeName := ref.Target
+	e.Shape = &shapeName
+	// 本体は、引数を受け取り、形を返す op の配線と同じに下ろす。この op は、Program には入らない
+	op := &ir.Op{Name: s.fqn, Span: b.Span, Params: e.Params, Returns: shape}
+	decl := &ast.OpDecl{Span: d.Span, Name: d.Name, Params: d.Params, Body: d.Body}
+	a.wirings = append(a.wirings, &wiringJob{sym: s, decl: decl, op: op, exc: e})
 	return e
+}
+
+// lowerAmbient は ambient（plugins/language/docs/ir.md「state / exception / effect」の Ambient。main/docs/check.md「ambient」）。
+// 型に never は書けない（文法で閉じる）。デコレータは付けられない（付けられる対象に ambient がない: DEC_REQ1）。
+func (a *analyzer) lowerAmbient(s *symbol, d *ast.AmbientDecl, sc *scope) building {
+	b := a.base(s, d.Doc, d.Span, docContext{})
+	am := &ir.Ambient{Name: b.Name, Description: b.Description, Decorators: []ir.Application{}, Span: b.Span}
+	for _, dec := range d.Decorators {
+		a.errorf("DEC_REQ1", dec.Span, "ambient %s に、デコレータは付けられない", s.fqn)
+	}
+	if t, ok := a.lowerType(d.Type, sc); ok {
+		am.Type = t
+	}
+	return am
 }
 
 // lowerEffect は effect。宛先は一つだけで、基底の状態の組み込みの効果か、分類の遷移（main/docs/check.md「状態の形」の

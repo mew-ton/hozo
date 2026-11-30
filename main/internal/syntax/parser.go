@@ -314,6 +314,8 @@ func (p *parser) parseDecl() ast.Decl {
 		return p.parseClassify(start, doc, decorators)
 	case token.Decorator:
 		return p.parseDecoratorDecl(start, doc, decorators, marks)
+	case token.Ambient:
+		return p.parseAmbient(start, doc, decorators)
 	}
 	// `condition C of T;` はなくした書き方で、宣言の頭の識別子 condition は、今の書き方を示して誤りにする
 	// （condition は予約語ではない。main/docs/grammar.md「classify」「決めたこと」）。
@@ -790,15 +792,13 @@ func (p *parser) parseState(start source.Offset, doc *ast.DocComment, decorators
 	return s
 }
 
-// parseException は ExceptionDecl = "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ";" を読む
-// （main/docs/grammar.md「exception / effect / read」）。引数は例外が運ぶ値。引数がなければ括弧を書かない（`exception X();` は誤り）。
-// なくした書き方 `exception X: T;` は、引数で書くことをメッセージで示して SYN_REQ3 にする。
+// parseException は ExceptionDecl = "exception" Ident [ "(" OpParam { "," OpParam } ")" ] ( ";" | ":" Type Block ) を読む
+// （main/docs/grammar.md「exception / effect / read」）。引数は例外の作り方で、引数がなければ括弧を書かない（`exception X();` は誤り）。
+// 形（`: T`）と本体は、両方を書く。本体のない `exception X: T;` は、なくした書き方として、引数で書くか、本体を書くことを
+// メッセージで示して SYN_REQ3 にする。
 func (p *parser) parseException(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.ExceptionDecl {
 	p.expect(token.Exception)
 	e := &ast.ExceptionDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
-	if p.at(token.Colon) {
-		p.fail(p.tok().Span, fmt.Sprintf("exception %s: T という書き方はなくなった。例外が運ぶ値は引数で書く（exception %s(value: T);。main/docs/grammar.md「exception / effect / read」）", e.Name.Name, e.Name.Name))
-	}
 	if p.at(token.LParen) {
 		open := p.tok().Span
 		e.Params = p.parseOpParams()
@@ -806,9 +806,36 @@ func (p *parser) parseException(start source.Offset, doc *ast.DocComment, decora
 			p.errorAt(source.Span{File: open.File, Start: open.Start, End: p.prevEnd()}, fmt.Sprintf("引数のない例外は括弧を書かない（exception %s; と書く。main/docs/grammar.md「exception / effect / read」）", e.Name.Name))
 		}
 	}
+	if p.at(token.Colon) {
+		colon := p.advance().Span
+		if p.at(token.LBrace) {
+			p.fail(p.tok().Span, fmt.Sprintf("例外の形には、その場で書く model は書けない。model を宣言して、その名前を書く（exception %s: T { return …; }。main/docs/grammar.md「exception / effect / read」）", e.Name.Name))
+		}
+		e.Shape = p.parseType()
+		if !p.at(token.LBrace) {
+			p.fail(colon, fmt.Sprintf("exception %s: T; という書き方はなくなった。運ぶ値は引数で書く（exception %s(value: T);）か、形の値を作る本体を書く（exception %s: T { return …; }。main/docs/grammar.md「exception / effect / read」）", e.Name.Name, e.Name.Name, e.Name.Name))
+		}
+		e.Body = p.parseBlock()
+		e.Span = p.spanFrom(start)
+		return e
+	}
 	p.expect(token.Semicolon)
 	e.Span = p.spanFrom(start)
 	return e
+}
+
+// parseAmbient は AmbientDecl = "ambient" Ident ":" Type ";" を読む（main/docs/grammar.md「ambient」）。値は、書けない。
+func (p *parser) parseAmbient(start source.Offset, doc *ast.DocComment, decorators []*ast.Decorator) *ast.AmbientDecl {
+	p.expect(token.Ambient)
+	a := &ast.AmbientDecl{Doc: doc, Decorators: decorators, Name: p.parseIdent()}
+	p.expect(token.Colon)
+	a.Type = p.parseType()
+	if p.at(token.Assign) {
+		p.fail(p.tok().Span, fmt.Sprintf("ambient %s に、値は書けない。値は、実装が与える（main/docs/grammar.md「ambient」）", a.Name.Name))
+	}
+	p.expect(token.Semicolon)
+	a.Span = p.spanFrom(start)
+	return a
 }
 
 // parseFnType は、関数の「)」の後ろの「:」と、戻り値を読む（main/docs/grammar.md「関数の宣言」の FnType の頭）。
@@ -2133,6 +2160,26 @@ func (p *parser) parseCallArgs() []ast.Atom {
 
 // parseAtom は Atom = Path | Literal | "none" | RecordLit を読む。
 func (p *parser) parseAtom() ast.Atom {
+	start := p.tok().Span.Start
+	value := p.parsePrimary()
+	if !p.atCoalesce() {
+		return value
+	}
+	p.advance()
+	p.advance()
+	fallback := p.parseAtom()
+	return &ast.Coalesce{Span: p.spanFrom(start), Value: value, Fallback: fallback}
+}
+
+// atCoalesce は、今の字句と次の字句が、間を空けない二つの "?"（"??"）か（main/docs/grammar.md「配線」の Atom）。
+// 間を空けた "? ?" は、"??" ではない（読み進めた先で、構文エラーになる）。
+func (p *parser) atCoalesce() bool {
+	next := p.peek(1)
+	return p.at(token.Question) && next.Kind == token.Question && next.Span.Start == p.tok().Span.End
+}
+
+// parsePrimary は Primary = Path | Literal | "none" | RecordLit | ListLit を読む。
+func (p *parser) parsePrimary() ast.Atom {
 	switch {
 	case p.atName():
 		qn := p.parsePath()
@@ -2143,9 +2190,26 @@ func (p *parser) parseAtom() ast.Atom {
 		return &ast.NoneAtom{Span: p.advance().Span}
 	case p.at(token.LBrace):
 		return p.parseRecordLit()
+	case p.at(token.LBracket):
+		return p.parseListLit()
 	}
-	p.failExpected("値（名前・リテラル・none・レコード）")
+	p.failExpected("値（名前・リテラル・none・レコード・並び）")
 	return nil
+}
+
+// parseListLit は ListLit = "[" [ Atom { "," Atom } [ "," ] ] "]" を読む（main/docs/grammar.md「配線」）。
+func (p *parser) parseListLit() *ast.ListLit {
+	start := p.expect(token.LBracket).Span.Start
+	l := &ast.ListLit{Items: []ast.Atom{}}
+	for !p.at(token.RBracket) {
+		l.Items = append(l.Items, p.parseAtom())
+		if !p.got(token.Comma) {
+			break
+		}
+	}
+	p.expect(token.RBracket)
+	l.Span = p.spanFrom(start)
+	return l
 }
 
 // parseRecordLit は RecordLit = "{" [ RecordField { "," RecordField } [ "," ] ] "}" を読む。

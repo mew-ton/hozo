@@ -59,17 +59,17 @@
       "patterns": [
         {
           "name": "variable.other.property.hozo",
-          "match": "\\b(?:namespace|model|scalar|union|state|fn|op|exception|effect|read|classify|decorator|bind|export|override|extends|of|on|to|by|for|as|effects|reads|throws|prevents|keeps|catches|recovers|halts|ignores|any|case|val|return|match|disjoint|collect|else|throw|try|catch|none|true|false|default)\\b(?=\\s*:)"
+          "match": "\\b(?:namespace|model|scalar|union|state|fn|op|exception|effect|read|classify|decorator|bind|ambient|export|override|extends|of|on|to|by|for|as|effects|reads|throws|prevents|keeps|catches|recovers|halts|ignores|any|case|val|return|match|disjoint|collect|else|throw|try|catch|none|true|false|default)\\b(?=\\s*:)"
         },
         {
           "name": "variable.other.property.hozo",
-          "match": "(?\u003c=\\.)(?:namespace|model|scalar|union|state|fn|op|exception|effect|read|classify|decorator|bind|export|override|extends|of|on|to|by|for|as|effects|reads|throws|prevents|keeps|catches|recovers|halts|ignores|any|case|val|return|match|disjoint|collect|else|throw|try|catch|none|true|false|default)\\b"
+          "match": "(?\u003c=\\.)(?:namespace|model|scalar|union|state|fn|op|exception|effect|read|classify|decorator|bind|ambient|export|override|extends|of|on|to|by|for|as|effects|reads|throws|prevents|keeps|catches|recovers|halts|ignores|any|case|val|return|match|disjoint|collect|else|throw|try|catch|none|true|false|default)\\b"
         }
       ]
     },
     "override-name": {
       "comment": "override の後ろの一語もフィールド名の位置（main/docs/grammar.md「model」の Override）。予約語は予約語として塗らない。override そのものは修飾の予約語。予約語でないフィールド名には scope を付けない",
-      "match": "\\b(override)\\s+((?:namespace|model|scalar|union|state|fn|op|exception|effect|read|classify|decorator|bind|export|override|extends|of|on|to|by|for|as|effects|reads|throws|prevents|keeps|catches|recovers|halts|ignores|any|case|val|return|match|disjoint|collect|else|throw|try|catch|none|true|false|default))\\b",
+      "match": "\\b(override)\\s+((?:namespace|model|scalar|union|state|fn|op|exception|effect|read|classify|decorator|bind|ambient|export|override|extends|of|on|to|by|for|as|effects|reads|throws|prevents|keeps|catches|recovers|halts|ignores|any|case|val|return|match|disjoint|collect|else|throw|try|catch|none|true|false|default))\\b",
       "captures": {
         "1": {
           "name": "storage.modifier.hozo"
@@ -540,7 +540,7 @@
     },
     "keywords.declaration": {
       "name": "keyword.declaration.hozo",
-      "match": "\\b(?:namespace|model|scalar|union|state|fn|op|exception|effect|read|classify|decorator|bind)\\b"
+      "match": "\\b(?:namespace|model|scalar|union|state|fn|op|exception|effect|read|classify|decorator|bind|ambient)\\b"
     },
     "keywords.modifier": {
       "name": "storage.modifier.hozo",
