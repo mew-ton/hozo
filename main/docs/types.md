@@ -56,6 +56,8 @@
   | 制約（`@valid.*`） | 付けられない（VALID_REQ3） | `plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`（制約は、付けられる先に付ける） |
   | コマンドラインの引数 | 書けない（GOCLI_REQ8） | `plugins/go-cli/docs/plugin-go-cli.md`「対象」 |
 - その言語の型に写すのは、基底（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）。
+- 書けない位置（TYPE_REQ20 と、上の表の、語彙が断る位置）を、要る例が出たときに開けるか（未決: #261）。
+- `unknown` を、ハーネスの段でどう見せるか。ふつうのアプリの仕様で書いたら warning にするか（未決: #149）。
 
 この節の細部は、決定 MAIN_ADR295 が決めた。
 
@@ -318,7 +320,7 @@ S を T に絞り込むとき、当たっているかを値の型だけで判定
 - 3 は、型を書いたケース（`Draft: Order? as Order;`）のアームにも掛かる: 対象は `Order on Life.Draft`。絞り込みを捨てて、`Order` の位置にも渡せる（「互換」の 4）。
 - Ks がちょうど一つの `else` のアームは、そのケースを名前で書いたアームと同じ（3.2、3.3）: `match (user by Registration) { Unregistered => throw NotFound; else => greet(user); }` の `else` は `Registered` だけを受け、`user` は、`Registered` のアームと同じ型。
 - 3.1 の `else` のアームは、Ks のすべてが同じ型の `as` を持っていても、もとの型を変えない: `else` は、どのケースかを書いていないので、ケースを足したときに、アームの中の、もとの型が黙って変わらないようにする。変わるのは、受けるケースの並びだけで、分類にケースを足せば、並びが広がり、足りていた呼び出しが、渡せなくなる（TYPE_REQ4、MATCH_REQ4。黙って通ることはない）。
-- X が、もう、別の分類で絞り込んだ型のとき、前の絞り込みは、残らない（3 は、絞り込みを捨てた X′ から作る）。二つの分類の絞り込みを、同時に持つ型は、ない: `order: Order on Stage.Accepted` を、`match (order by Urgency)` のアームの中で、`Order on Stage.Accepted` の引数に、渡せない（MATCH_REQ4）。渡すなら、`match` の外で渡すか、別の `val` に受けてから `match` する（`docs/open.md`「言語」）。
+- X が、もう、別の分類で絞り込んだ型のとき、前の絞り込みは、残らない（3 は、絞り込みを捨てた X′ から作る）。二つの分類の絞り込みを、同時に持つ型は、ない: `order: Order on Stage.Accepted` を、`match (order by Urgency)` のアームの中で、`Order on Stage.Accepted` の引数に、渡せない（MATCH_REQ4）。渡すなら、`match` の外で渡すか、別の `val` に受けてから `match` する。二つの絞り込みを同時に持てるようにするか（未決: #269）。
 - 残りのケースだけのアームは、3.2 の `as` の型が、絞り込みが `presence` なら X のまま、`variant` で残りのアームがちょうど一つなら、そのアームの型になる（「残りのケースでの対象の型」）。
 - 絞り込みが掛かるのは、アームの本体（アームのブロックなら、ブロックの中のすべての文）の中の、対象と同じ `Atom`（同じ `val`・`for` の変数・引数・状態を指し、パスが等しいもの）と、それを先頭に持つ、より長いパス（`session.token`）。より長いパスの型は、絞り込まれた型から「式の型」の規則で辿る（`case` は `of` に戻してから）。呼び出しの引数のレコードリテラルの中の値にも掛かる。
 - 対象が名前でない `Atom`（リテラル、レコードリテラル、`none`）なら、絞り込みは何にも掛からない。

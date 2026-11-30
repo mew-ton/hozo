@@ -131,7 +131,7 @@ NamespaceDecl = "namespace" QualifiedName "{" { Decl } "}" ;
 
 - `namespace` の外の宣言はグローバル（§3.2）。
 - `namespace server.admin { }` と `namespace server { namespace admin { } }` はどちらも書ける（§3.2）。同じ名前の `namespace` は何度でも書ける。
-- デコレータはどの `Declaration` の前にも書けるが、付けられる対象はデコレータの宣言の `for` で決まる（検査 DEC_REQ1）。宣言のほかに、フィールド（「model」）と、分類のケース（「classify」）の前にも書ける。`namespace` と `bind` には付けられない（文法で閉じる。`namespace` の理由は「決めたこと」）。
+- デコレータはどの `Declaration` の前にも書けるが、付けられる対象はデコレータの宣言の `for` で決まる（検査 DEC_REQ1）。宣言のほかに、フィールド（「model」）と、分類のケース（「classify」）の前にも書ける。`namespace` と `bind` には付けられない（文法で閉じる。`namespace` の理由は「決めたこと」）。名前空間に付けられるようにする向きと、守る条件は、決定 MAIN_ADR188。名前空間の定義の一か所の書き方、二つのブロックに違う説明のコメントを書いたときの扱い、error の条件（未決: #265）。
 - `DocComment` → デコレータ → 宣言の順（§3.4）。デコレータの後ろに `DocComment` は置けない。
 
 ### デコレータの適用
@@ -424,11 +424,11 @@ DecoEffectsClause = "effects" EffectElem { "," EffectElem } ;
 - **`decorator` の直後の `fn` は、いつも、この頭**: `fn` という名前のデコレータは、宣言できない（`DecoratorName` に書ける予約語の、ただ一つの例外）。
 - **本体のないものは、プラグインが解釈する**（同 MAIN_ADR131）。op の中身を包む（継ぎ目。`main/docs/config.md`「継ぎ目」）か、語彙として読むだけかは、そのプラグインが決める。宣言では、言い分けない。
 - **本体のあるものは、包み方が、仕様にある。** 本体は、配線のブロック（「配線」の `Block`）で、包んだ関数を、最初の引数（`WrappedParam`）で受け取り、その中身が動く所に、その引数の呼び出し（`next();`）を書く（下の「デコレータの本体」）。
-- **op だけに付けるデコレータを、`for` の形で書くことは、なくした**: `decorator x for op …;` と、`for` を省いた `decorator x …;`（前は、op の意味）。パーサーは、新しい書き方（`decorator fn x(…)`）をメッセージで示して SYN_REQ3 にし、`decorator fn` として読み進める。op と、ほかの種類の、両方に付けるデコレータ（`for model, state, op`）と、`read fn`・`effect fn` に付けるデコレータ（`for read`、`for effect`）は、`for` の形のまま。
+- **op だけに付けるデコレータを、`for` の形で書くことは、なくした**: `decorator x for op …;` と、`for` を省いた `decorator x …;`（前は、op の意味）。パーサーは、新しい書き方（`decorator fn x(…)`）をメッセージで示して SYN_REQ3 にし、`decorator fn` として読み進める。op と、ほかの種類の、両方に付けるデコレータ（`for model, state, op`）と、`read fn`・`effect fn` に付けるデコレータ（`for read`、`for effect`）は、`for` の形のまま。`decorator fn` の形に寄せるか（未決: #298）。
 - **`for` の形は、節も、本体も、持てない**（文法で閉じる。前は、検査の DEC_REQ2）。`for` の対象の後ろに、節の頭（`throws`、`catches`、`reads`、`effects`）か、`{` が来たら、SYN_REQ3: メッセージは、節と本体を書けるのは `decorator fn` だけであることを示す。
 
 - `@repeatable`、`@entry`、`@hint` は核の印（`CoreMark`）で、デコレータの宣言にだけ付く。`decorator` の直前に置き、引数を取らず、別名の形には付けられない。並べてよく、順は問わない。同じ印を二度書く、ほかの位置に書く、は構文エラー。
-  - `@entry`: このデコレータの付いた fn は、境界の入口（決定 MAIN_ADR136）。プラグインが、その境界を知るための印。付けられるのは、`decorator fn` だけ（`for` の形に付けたら、SYN_REQ3）。節や本体の有無は、問わない。
+  - `@entry`: このデコレータの付いた fn は、境界の入口（決定 MAIN_ADR136）。プラグインが、その境界を知るための印。付けられるのは、`decorator fn` だけ（`for` の形に付けたら、SYN_REQ3）。節や本体の有無は、問わない。画面の操作の入口（`browser.page.interaction`）に付けるか（未決: #301）。
   - `@hint`: このデコレータは、解釈されなくても、よい（同 MAIN_ADR141。読める道具が、読めばよい印）。本体のないデコレータを、設定のどのトランスパイラも解釈しないときの warning（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」）を、出さない。振る舞いを言う節（`throws`、`outer throws`、`catches`、`reads`、`effects`）か、本体を持つ宣言と、`@entry` の宣言には、付けられない（DEC_REQ22。`main/docs/check.md`「デコレータ」）。
   - **`@external` は、なくした**（同 MAIN_ADR135）。パーサーは、`@external` を、新しい書き方（節 `outer throws`）をメッセージで示して SYN_REQ3 にし、その宣言の `throws` の節を、`outer throws` として読み進める。
 - **`throws E` と `outer throws E`**（同 MAIN_ADR135）。`throws E` は、包むことで、その fn が、E を投げる。`outer throws E` は、その fn は、E を投げないが、fn の外（境界と、fn の間。行きも、帰りも）で、E が起きうる: 境界の外（別の名前空間）から呼んだときだけ、加わる（`main/docs/check.md`「計算」の手順 i。DEC_REQ10）。関係（`prevents effects` / `keeps effects`）は、どちらにも書け、書かなければ、「分からない」。一つの宣言が、両方を持てる（`decorator fn post(path: string): throws TooLarge outer throws ServerError, NetworkError;`）。`outer` は文脈キーワードで、節の頭の、直後が `throws` の位置でだけ、この意味になる。
@@ -495,7 +495,7 @@ export fn post(in: PostInput): PostOk { … }
 - **書ける位置は、二つだけ**: 文（`next();`。アームのブロックの中の文も）と、`match` のアームの本体（`Allowed => next();`）。引数は、書かない。値は、ない: `val` に入れる、`return` する、呼び出しの引数にする、は、書けない（`main/docs/check.md`「デコレータ」の DEC_REQ15）。呼び出しでない位置（`val x = next;`）にも、書けない（同）。`for` と `disjoint` の中にも、書けない（同）。 `try` のブロックに書くなら、最初の文（`try { next(); } catch (e) { noteFailure(); throw e; }`）。`catch` のブロックには、書けない（同）。
 - **本体に、`return` は、書けない**（同 DEC_REQ17）。op の結果は、そのまま、呼び元に返る。
 - **どの道も、包んだ関数を、ちょうど一度呼ぶか、例外を投げる**（同 DEC_REQ16）。
-- **本体の中の名前は、デコレータを宣言した名前空間で、解決する**（`main/docs/resolve.md`「スコープ」）。包んだ関数の引数のほかの引数のうち、値の型のもの（`max: int`）は、本体の中で、値として読める。`any <種類>` の引数は、本体では、まだ、使えない（同 DEC_REQ19）。
+- **本体の中の名前は、デコレータを宣言した名前空間で、解決する**（`main/docs/resolve.md`「スコープ」）。包んだ関数の引数のほかの引数のうち、値の型のもの（`max: int`）は、本体の中で、値として読める。`any <種類>` の引数は、本体では、まだ、使えない（同 DEC_REQ19）。本体で、まだ書けないもの（`any` の引数、例外を受けて別の振る舞いにする処理、包んだ関数を何度も呼ぶこと、包んだ op の引数と結果を読むこと）を、書けるようにするか（未決: #292）。
 - 本体の意味（付けた所で、広げたものとして計算する）の持ち主は、`main/docs/check.md`「デコレータの本体」。
 
 この節の細部は、決定 MAIN_ADR242、MAIN_ADR253 が決めた。
@@ -624,7 +624,7 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 | 値を入れる（`Assign`） | `held = holdStock(stock);` | 同上 |
 | 集める（`Collect`） | `summaries collect summarize(order);` | `main/docs/check.md`「繰り返し」 |
 | `return` | `return place(order, held, credit);` | `main/docs/check.md`「op の宣言と本体」 |
-| 呼び出しの文、`match` の文。値があれば、捨てる（決定 MAIN_ADR179、MAIN_ADR334） | `createOrder(order);`、`recalculate(order);`、`match (offer by nullable) { … }` | 同上 |
+| 呼び出しの文、`match` の文。値があれば、捨てる（決定 MAIN_ADR179、MAIN_ADR334。捨てるものを warning にするかは、未決: #334） | `createOrder(order);`、`recalculate(order);`、`match (offer by nullable) { … }` | 同上 |
 | 互いに触れないアームの並び（`Disjoint`） | `disjoint { a = f(x); b = g(x); }` | `main/docs/check.md`「disjoint」 |
 | 繰り返し（`For`）。前に `disjoint` を書ける | `for (val line of order.lines) { … }`、`disjoint for (val order of orders) { … }` | `main/docs/check.md`「繰り返し」「disjoint」 |
 | 例外を受ける（`Try`） | `try { send(notice); } catch (e) { note(notice); throw e; }`、`try { … } catch (e by Failure) { Refused => …; Other => throw e; }` | `main/docs/check.md`「例外を受ける」 |
@@ -733,7 +733,7 @@ DocComment の中身 = { 本文の行 } { タグの行 } ;
 | 識別子は ASCII | §3.3 の命名規則が ASCII の大文字小文字で書かれている |
 | `duration` のリテラルの単位は `ms` `s` `m` `h` `d` | 例にあるのは `m` と `s`。秒未満と日は使う場面が見えるので足す。週以上は月と年が一定でないので持たない |
 | `datetime`、`date`、`time` のリテラルはない | 例にない。日時を仕様に直接書く場面がない |
-| リテラルの型を、型の位置に書ける。書けるのは、文字列、整数、小数、真偽（決定 MAIN_ADR169） | 決まった値を持つ項目と、決まった値の集まりを、型として書けなかった（`docs/open.md`「サンプルと、hozoc 自身の仕様」の穴 6、12、13）。式の型としては、前からあった（`main/docs/types.md`「式の型」）ので、新しい概念を足さずに、型の位置に書けるようにした |
+| リテラルの型を、型の位置に書ける。書けるのは、文字列、整数、小数、真偽（決定 MAIN_ADR169） | 決まった値を持つ項目と、決まった値の集まりを、型として書けなかった（Hozo 自身の仕様の、真偽のフラグで道を分ける所、IR の印 `kind`、列挙）。式の型としては、前からあった（`main/docs/types.md`「式の型」）ので、新しい概念を足さずに、型の位置に書けるようにした |
 | `Duration` のリテラルは、型にならない | 決定 MAIN_ADR169 が挙げるのは、文字列、数、真偽。長さが、ちょうど `5m` の値だけ、という型を使う場面が見えない |
 | リテラルの型の集まりは、名前を付けた `union` で書く。行の中の `"a" \| "b"` は、足さない（同 MAIN_ADR169） | 名前のない union を足すと、型の union（`A \| B`）も書けるように見える。集まりに名前があれば、アームの名前が、値の名前になり、分類のケースと、出力する言語の名前に使える |
 | 付く先のない `DocComment` はエラー | 説明が IR から落ちることに気づけるようにする（§2「書き忘れ・曖昧さは構文や検査器で検出し」） |
