@@ -857,28 +857,72 @@ namespace hozo.decisions {
     MAIN_ADR349;
 
     /**
-     * 核の印 `@calls(op)`: `read` か効果に付けるデコレータ（`for read`、`for effect` の形）の宣言の上に書き、そのデコレータの付いた `read` か
-     * 効果の実装が呼ぶ汎用の op を言う（`@calls(internal.find) decorator find for read;`）。汎用の op は、状態を受け持つプラグインが、自分の語彙の
-     * 内側の名前空間に、Hozo で定義したもの（決定 LANG_ADR115）。プラグインは、この印を読んで、`read` と効果の実装を作り、言語の基底は、
-     * この印を読んで、実装のテストで、にせもののどの op が呼ばれるかを知る。
+     * デコレータの宣言の節 `implicit calls op`: 付けた関数の実装が、その関数の書かれた中身でなく、デコレータを解釈するプラグインが作る実装
+     * の中で、暗黙に、その op を呼ぶことを言う（`decorator find for read: implicit calls internal.find;`）。プラグインは、デコレータの語彙と、
+     * それが付けられた関数を解釈して実装を作り、その中の呼び出しを、カプセル化する。節は、その呼び出しを、宣言で明かす。
      *
-     * - 引数は、op 一つ。名前は、デコレータを宣言した名前空間で解決する。
-     * - 付けられるのは、`for read` か `for effect` の形のデコレータの宣言だけ。同じ宣言に、一度まで。
-     * - `read` か効果一つに付いたデコレータのうち、`@calls` を持つものは、高々一つ。問い合わせを作るだけのデコレータ（`@db.where`）は、
-     *   `@calls` を持たない。
+     * - 本体は、節の op を、付けた先の関数の事実（運ばれた呼び出し）として計算する。運ばれた `reads` と `effects`（`main/docs/check.md`
+     *   「デコレータが運ぶ reads と effects」）と同じく、言語の基底とプラグインは、デコレータでなく、関数の事実を見る。
+     * - 運ばれた呼び出しの相手は、ほかの op の呼び出しと同じく、流れの端になり、テストでは、にせものになる（決定 MAIN_ADR349、LANG_ADR47）。
+     * - `implicit` は、文脈キーワードで、節の頭の、直後が `calls` のときだけ、この意味になる（`outer throws` の `outer` と同じ）。修飾語のない
+     *   `calls` の節は、ない: 関数の中身で呼ぶなら、配線に書く。
+     * - 相手は、op。名前は、デコレータを宣言した名前空間で解決する。一つの関数に付いたデコレータの、`implicit calls` の相手を合わせて、
+     *   高々一つ。
+     * - 引数の渡し方は、実装を作るプラグインが決める。節は、呼ぶことだけを言う。
      *
-     * @adr.context 核の印は、`@repeatable`、`@entry`、`@hint` の三つで、どれも引数を取らなかった（`main/docs/grammar.md`「decorator の宣言」）。
+     * 例。利用者の仕様（`read` の宣言に、`db` の語彙のデコレータ `list` と `where` を付ける）:
+     *
+     * ```
+     * read fn sessionsOf(userId: UserId): Session[] reads sessions;   // 付けるデコレータ: db.list と db.where("revoked", false)
+     * ```
+     *
+     * `db` の語彙（`list` は、展開を決め、汎用の op を暗黙に呼ぶ。`where` は、問い合わせを作るだけで、op を知らない）:
+     *
+     * ```
+     * namespace db.internal {
+     *   fn list(state: string, query: Query): unknown[];   // 状態 state の、query に合う行のすべて
+     * }
+     * decorator list for read: implicit calls internal.list;
+     * decorator where(column: string, value: string | int | float | boolean) for read;
+     * ```
+     *
+     * 本体が計算する、`sessionsOf` の事実: 読む状態は `sessions`、運ばれた呼び出しは `db.internal.list`。
+     *
+     * Go に訳すとき、相乗り（`go-sqlite`。MySQL の相乗りでも同じ形）が作る、`sessionsOf` の実装。宣言した状態の名前と、`where` と引数から
+     * 組み立てた問い合わせを渡して、汎用の op を呼ぶだけ:
+     *
+     * ```go
+     * func (s sessionsState) SessionsOf(ctx context.Context, userId UserId) ([]Session, error) {
+     * 	return dbinternal.List[Session](ctx, s.internal, "app.sessions", dbinternal.Query{
+     * 		Where: []dbinternal.Cond{{Column: "user_id", Value: userId}, {Column: "revoked", Value: false}},
+     * 	})
+     * }
+     * ```
+     *
+     * 相乗りがカプセル化するもの: 汎用の op `db.internal.list` の本物（問い合わせを SQL に訳して、表を引く。
+     * `SELECT … FROM sessions WHERE user_id = ? AND revoked = ?`）。利用者の仕様にも、`sessionsOf` の実装にも、SQL は出ない。
+     *
+     * 言語の基底（`go`）が作るもの: `db.internal.list` のにせもの（ほかの名前空間の op と同じ）と、`sessionsOf` の実装のテスト（にせものの上で
+     * 呼び、`db.internal.list` が呼ばれたことを確かめる。宣言した状態で呼ばれたか、渡した行が後のケースにあるかを確かめることは、決定
+     * LANG_ADR115）。
+     *
+     * @adr.context デコレータの宣言の節（`throws`、`outer throws`、`catches`、`reads`、`effects`。`main/docs/grammar.md`「decorator の宣言」）は、
+     *   付けた関数に、投げる例外、読む状態、起こす効果を足すが、付けた関数の実装が、ほかの op を暗黙に呼ぶことを言う書き方は、なかった。
      *   `db` の語彙の、`read` と効果に付けるデコレータ（`plugins/db/spec/db.hozo` の `decorator find for read;` など）は、本体も節もない宣言で、
-     *   どの操作に展開されるかは、宣言のどこにも書かれていなかった。決定 LANG_ADR115 は、状態を受け持つプラグインが、汎用の op を、自分の
-     *   語彙の内側の名前空間に Hozo で定義し、展開を決めるデコレータが、実装が呼ぶ op を、デコレータの宣言で言う、とした。
-     * @adr.consequence 核の印に、引数を取るものが加わる（`CoreMark` の形と、「核の印は引数を取らない」の項が変わる）。印の誤り（付けられない
-     *   形のデコレータへの `@calls`、op でない引数、一つの `read` か効果に `@calls` を持つデコレータが二つ以上）の要求のコードは、作るときに
-     *   足す。`db` の語彙のどのデコレータが `@calls` を持つかは、決定 LANG_ADR115 が言う。
-     * @adr.alternative デコレータの宣言に、節を足す（`decorator find for read calls internal.find;`）: 今の節（`throws`、`catches`、`reads`、
-     *   `effects`）は、本体が計算に使う振る舞いを言う。呼ぶ op は、本体の計算には使わず、`@entry` と同じく、プラグインと言語の基底が読む
-     *   デコレータの性質なので、核の印にそろえる
-     * @adr.alternative デコレータの本体で、呼ぶ op を書く: 本体は、付けた先の状態や引数を読めず（`main/docs/grammar.md`「デコレータの本体」。
-     *   #292）、言語に足すものが大きい
+     *   付けた関数を、表を直に引く実装に訳すのは、デコレータを解釈するプラグインだけが知っていた。決定 LANG_ADR115 は、状態を受け持つ
+     *   プラグインが、汎用の op を、自分の語彙の内側の名前空間に Hozo で定義し、展開を決めるデコレータが、実装の呼ぶ op を、宣言で言う、
+     *   とした。
+     * @adr.consequence `decorator` の宣言の節に、`implicit calls` が加わり、関数の事実に、運ばれた呼び出しが加わる（IR の形と、やり取りの版は、
+     *   作るときに決める）。節の誤り（op でない相手、一つの関数に相手が二つ以上）の要求のコードは、作るときに足す。`db` の語彙のどの
+     *   デコレータが、この節を持つかは、決定 LANG_ADR115 が言う。IDE は、付けた関数が、何を暗黙に呼ぶかを、関数の事実から見せられる。
+     * @adr.alternative 核の印 `@calls(op)` を、デコレータの宣言の上に付ける: 核の印は、デコレータそのものの性質（入口か、解釈されなくても
+     *   よいか）を言うもので、付けた関数に足す意味は、節で言う。印にすると、言語の基底とプラグインが、関数の事実でなく、デコレータの宣言を
+     *   辿ることになる
+     * @adr.alternative 修飾語のない `calls` の節にする: 付けた関数の中身が呼ぶのか、プラグインが作る実装が呼ぶのかが、言葉に出ない
+     * @adr.alternative デコレータの本体で、呼び出しを書く: デコレータの本体は、関数を包む糖衣を書く所で、呼び出しを書く形で意味だけを
+     *   渡すと、糖衣なのか、意味の付与なのかが分からない
+     * @adr.alternative 呼ぶ op を、`read` と効果ごとでなく、状態に付けるデコレータ（`@db.table`）で、保存先として言う: 保存先の口の形を、
+     *   言語が決めることになり、問い合わせの形を言語が持つか、問い合わせの中身を見ない口になる
      */
     @adr.proposed
     MAIN_ADR350;
