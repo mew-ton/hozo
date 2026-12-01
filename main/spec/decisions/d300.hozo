@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR348）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR349）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR348 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR349 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -800,5 +800,23 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR348;
+
+    /**
+     * 名前空間は、コードの境界: 出力の単位（`main/docs/config.md`「形」の `[[emit]]`。Go では、パッケージ一つ）、別の名前空間から呼べる op
+     * （`export`）、状態の持ち主（`state`、`read`、効果を呼べるのは、宣言した名前空間の配線だけ）、差し替えの口（Go では `<M>Ops`）を決める。
+     *
+     * 概念の境界（どこが入口で、どこが相手の境界か）は、名前空間で決めない。決めるのは、入口のデコレータ（核の印 entry を持つもの）と、
+     * 境界の宣言（`outer throws` など）。設計の上で概念を名前空間に分けていても、それを、概念の境界と見なさない。
+     *
+     * @adr.context 名前空間は、コードの置き場と見えない範囲を分けると同時に、いくつかの決まりでは、境界かどうかの判断にも使われていた: 別の
+     *   名前空間の入口の op は流れの端で、同じ名前空間の入口の op は中を辿る（`main/docs/check.md`「入口ごとの、求めるケース」の「流れ」）。
+     *   `outer throws` は、別の名前空間から呼んだときだけ加わる（同「計算」の手順 i）。
+     * @adr.consequence トランスパイラが、概念の境界を判断する材料は、入口と境界の宣言だけ。名前空間の同じか違うかで、境界を決めている今の
+     *   決まり（上の二つと、通す出力のない名前空間を外の仕組みとする「流れ」の行）を、宣言で決める形に直すかは、未決: #388
+     * @adr.alternative 名前空間を、概念の境界（サービスや、境界づけられた文脈）としても扱う: 設計の上の概念の分け方は、書く人ごとに違い、
+     *   名前空間の分け方から、入口や境界を断定できない
+     */
+    @adr.proposed
+    MAIN_ADR349;
   }
 }
