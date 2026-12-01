@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR113）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR114）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR113 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR114 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -386,5 +386,34 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR113;
+
+    /**
+     * JSON から読める union（`plugins/language/spec/language.hozo` の `language.contracts.Base.UnionJSON`）のアームに、model とリテラルの型の
+     * ほか、JSON の値の種類が一つに決まる型を、認める。読む側は、JSON の値の種類で、アームの候補を絞り、そこから決める。
+     *
+     * - アームの型ごとの、JSON の値の種類は、`language.contracts.Base.JSON` の表のとおり: `string`、`datetime`、`date`、`time` と、それを元に
+     *   する scalar は文字列。`int`、`float`、`duration` と、それを元にする scalar は数。`boolean` と、それを元にする scalar は真偽。配列は配列。
+     *   model とインデックスの model はオブジェクト。リテラルの型は、そのリテラルの種類。
+     * - 読める条件: JSON の値の種類ごとに、そのアームが、次のどれか。
+     *   - リテラルの型のアームだけ（値が、どれも違う。`Base.UnionJSON` の今の条件 2）。
+     *   - リテラルの型でないアームが、ちょうど一つ。同じ種類のリテラルの型のアームは、持たない（持てば、リテラルと同じ値を、どちらと
+     *     読むかが決まらない）。
+     *   - オブジェクトなら、model のアームだけで、印か決め手で見分けられる（`Base.UnionJSON` の今の条件 3）。インデックスの model のアームは、
+     *     オブジェクトの、ほかのアームを持たないときだけ。
+     * - `unknown` のアームは、どの種類の値でもあるので、持てない。`null` は、どの union でも、値がない（`Base.JSON` の `optional(T)` の行）。
+     *
+     * @adr.context `Base.UnionJSON` が読めると認める union は、アームが、どれも、フィールドを持つ model への参照か、リテラルの型のものだけ
+     *   だった。scalar、核の型、配列、インデックスの model のアームを持つ union は、書けるが、読めない union で、通信では HTTP_REQ11 が、
+     *   `@db.json` の列では `go-sqlite` の決定 GOSQL_ADR17 が断っていた。JSON の値の種類が違えば、見分けられる union（`union Amount
+     *   { Exact: type.Yen; Range: type.Yen[]; }` の、数と配列）も、読めなかった。
+     * @adr.consequence `Base.UnionJSON` の条件 1 が広がり、どの言語の基底も、値の種類でアームを絞る読み方を持つ。HTTP_REQ11 と GOSQL_ADR17 が
+     *   断る union は、この条件を満たさないものだけになる。
+     * @adr.alternative アームは、model とリテラルの型だけにとどめる: 値の種類で見分けられる union を、読めない union として断ることになり、
+     *   union が JSON の上で持てる形が、中途半端に狭い
+     * @adr.alternative 同じ種類のリテラルの型と、リテラルの型でないアームを、両方持てるようにし、リテラルに当たる値は、リテラルのアームと
+     *   読む: リテラルでないアームの値が、たまたまリテラルと同じとき、書いたアームと違うアームに読まれる
+     */
+    @adr.proposed
+    LANG_ADR114;
   }
 }
