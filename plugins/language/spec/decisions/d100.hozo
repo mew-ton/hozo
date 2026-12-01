@@ -583,7 +583,7 @@ namespace hozo.decisions {
      * @adr.alternative 人が書くと選んだ op にだけ、流れのテストを作る（決定 LANG_ADR28 の形）: 一度作った後は、どの配線の op も人のもので、どれも、流れを守る
      *   ハーネスが要る
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.LANG_ADR40)
     LANG_ADR117;
 
@@ -617,7 +617,7 @@ namespace hozo.decisions {
      * @adr.alternative 段ごとの目的は書かず、段ごとの決定に任せる: 段が増えるたびに、どの段が何を確かめるかの重なりを、その都度、問い直す
      *   ことになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR118;
   }
 }
