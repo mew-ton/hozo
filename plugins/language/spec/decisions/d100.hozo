@@ -493,7 +493,7 @@ namespace hozo.decisions {
      * @adr.alternative 入口の確かめを、設定で切れるようにする（本番で切るなど）: 切ると、宣言と違うケースの行が書け、想定外の値を、仕様の
      *   例外でない失敗にする決定 LANG_ADR38 と食い違う
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.LANG_ADR38)
     LANG_ADR115;
   }

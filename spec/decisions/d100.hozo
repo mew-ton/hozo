@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR134）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR135）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR134 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR135 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -583,7 +583,7 @@ namespace hozo.decisions {
      * @adr.alternative マイルストーン（「1.0」と「1.0 の後」）を作る: 進み具合が数で見えるが、今の版に入れるものを、先に決める必要がある
      * @adr.alternative 優先度のラベル「優先度: 低」で言う: 後でやることと、今の版でやらないことを、言い分けられない
      */
-    @adr.accepted
+    @adr.deprecated
     REPO_ADR133;
 
     /**
@@ -602,5 +602,21 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.REPO_ADR67)
     REPO_ADR134;
+
+    /**
+     * issue のラベルの付け方（決定 REPO_ADR133 の、ラベル「将来の機能」）は、設計の決定にしない。決定 REPO_ADR133 は、やめた決定（印
+     * adr.deprecated）にする。ラベルの付け方は、リポジトリで作業する人への進め方として、`CLAUDE.md`「未決の点は、issue に置く」にだけ置く。
+     *
+     * @adr.context 決定 REPO_ADR133 は、後の版で考える機能の issue に、ラベル「将来の機能」を付けると決め、認めた決定として
+     *   `spec/decisions/d100.hozo` に置いていた。ラベルの付け方は、仕様の言語の設計にも、実装の設計にも効かない運用の決まりで、決定として
+     *   残すと、決定を読む人と道具に、設計と関わらない文を読ませる。決定の番号は、1 から欠けずに続く決まり（`spec/decisions/README.md`
+     *   「番号とファイル」）で、認めた決定の本文は書き直せないので、ケースを消さずに、印を替える。
+     * @adr.consequence ラベル「将来の機能」の付け方は、今までどおり続くが、決定でなく、`CLAUDE.md` の進め方の決まり。決定 REPO_ADR133 の
+     *   本文は、残る。ほかの運用の決まりの決定を、記録から外して番号を欠番にする整理は、#389 で一度だけ行う。
+     * @adr.alternative 決定 REPO_ADR133 を、認めた決定のまま残す: 設計と関わらない決まりが、決定の記録に残り続ける
+     * @adr.alternative 決定 REPO_ADR133 のケースを、すぐに消す: 決定の番号は欠けずに続く決まりで、欠番を許す決まりと検査の直しが、先に要る
+     */
+    @adr.proposed
+    REPO_ADR135;
   }
 }

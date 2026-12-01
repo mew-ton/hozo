@@ -954,7 +954,7 @@ namespace hozo.decisions {
      * @adr.alternative 汎用の op を、にせものにしない印を足す: `read` と効果はにせもの、ただの `fn` は本物、という今の流れの決まりで、
      *   ファクトリーと汎用の `read` を分けられる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR350;
 
     /**
@@ -984,7 +984,7 @@ namespace hozo.decisions {
      * @adr.alternative 引数で絞る列を、引数の名前から決める（今の `find` と `list`）: 引数の名前と列の名前の対応を、プラグインが推し量る
      *   （`plugins/language/docs/requirements.md`「出力を推論しない」に反する）
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR351;
 
     /**
@@ -1019,7 +1019,7 @@ namespace hozo.decisions {
      * @adr.alternative 名前を `@fakes` にする: ほかの核の印が性質の言葉なのに、これだけ動詞になる
      * @adr.alternative 名前を `@pluginFake` にする: 二語で、ほかの核の印より長い
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR352;
   }
 }
