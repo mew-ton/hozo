@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR21）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR22）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR21 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR22 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -302,5 +302,68 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR21;
+
+    /**
+     * request と応答の、値の場所を言うデコレータは、場所ごとに、次の名前を持つ。どれも、経路の op の引数と、model のフィールドの、どちらにも
+     * 付けられる（付け先ごとの同名の宣言。決定 MAIN_ADR351）。引数の側に付いたもの（引数と、引数の model のフィールド）は request を、結果の
+     * 側に付いたもの（結果の model のフィールド）は応答を言う。
+     *
+     * | 場所 | 項目一つ | 場所の全体を一つの model で | request | 応答 |
+     * |---|---|---|---|---|
+     * | パス | `path(name: string?)` | なし（決定 HTTP_ADR20） | ○ | — |
+     * | クエリ文字列 | `param(name: string?)` | `params` | ○ | — |
+     * | ヘッダ | `header(name: string?)` | `headers` | ○ | ○ |
+     * | 本文 | なし | `body` | ○ | ○ |
+     *
+     * - **本文は、いつも、一つの値の全体。** `body` は名前を取らず、付けた引数かフィールドの値の全体が、本文（JSON）になる。本文の中の
+     *   キー一つを、別の引数やフィールドに結ぶ形は、ない。一つの request、一つの応答に、`body` は一つまで。
+     * - **場所のデコレータは、ちょうど一つ。** 経路の op の引数は、どれも、場所のデコレータを一つ持つか、どの場所のデコレータも持たない
+     *   model（場所のデコレータを持つフィールドからなる、引数の model）。結果の型は、場所のデコレータを持つフィールドからなる model（応答の
+     *   model）か、どの場所のデコレータも持たない型（応答の本文の全体）。応答の model のフィールドは、`header`、`headers`、`body` の
+     *   ちょうど一つを持つ。
+     * - ヘッダとクエリ文字列の項目の型は、文字列一つから読める型（`plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ10`）。
+     * - 本文を持てないメソッド（`get`、`delete`。決定 HTTP_ADR21）の request に `body` があれば、断る。
+     * - 鍵（`Authorization`）、やり直しても二度起きないための識別子（`Idempotency-Key`）、応答の `Location` や `Retry-After` のような、
+     *   ヘッダで運ぶ値は、ほかの項目と同じく `header` で書く。値は、ほかの引数と同じく、配線が渡す。
+     *
+     * ```
+     * namespace shop {
+     *   export fn replaceOrder(                                      // http.put("/orders/{key}")
+     *     key: type.OrderKey,                                        // http.path
+     *     dryRun: boolean?,                                          // http.param("dry_run")
+     *     idem: IdempotencyKey,                                      // http.header("Idempotency-Key")
+     *     order: OrderInput                                          // http.body
+     *   ): Replaced;
+     * }
+     *
+     * model Replaced {
+     *   location: type.Url;                                          // http.header("Location")
+     *   order: Order;                                                // http.body
+     * }
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
+     *
+     * @adr.context 場所のデコレータは、入力の model のフィールドにだけ付き（経路の op の引数は、0 個か、入力の model 一つ。
+     *   `Requirement.HTTP_REQ8`）、request のどこから読むかだけを言っていた: `header(name?)`、`query(name?)`、`body(name?)`（本文の JSON の
+     *   キー一つ）、`path(name?)` と、全体の `headerObj`、`queryObj`、`bodyObj`（決定 HTTP_ADR2〜HTTP_ADR4、HTTP_ADR20）。結果の型は、いつも
+     *   応答の本文の全体で、応答のヘッダを言う形がなかった。クエリ文字列の `query` は、QUERY メソッドの経路のデコレータ `query`（決定
+     *   HTTP_ADR21）と、同じ名前だった。サンプル `order-app` は、外へ呼ぶときの鍵と、やり直しても二度起きないための識別子のヘッダを、
+     *   書いていなかった（`tests/samples/order-app/README.md` の F23。#357）。HTTP では、それらも、応答の `Location` も、どれもヘッダで、
+     *   request と応答のどちらにもある（決定 LANG_ADR120: 語彙は、写す相手の技術の整合性を先にする）。
+     * @adr.consequence 語彙 `http` の場所のデコレータは、`path`、`param`、`params`、`header`、`headers`、`body` の六つになる。`query`（クエリ
+     *   文字列）、`headerObj`、`queryObj`、`bodyObj` と、名前を取る `body(name?)` は、ない。名前 `query` は、QUERY メソッドの経路だけのもの。
+     *   `Requirement.HTTP_REQ8`（引数は 0 個か、入力の model 一つ）と `Requirement.HTTP_REQ9`（入力の model のフィールドは、場所の
+     *   デコレータをちょうど一つ）は、この決定の決まりに置き換わる。サーバーとクライアントのトランスパイラは、応答のヘッダを書き、読む。
+     *   サンプルと、トランスパイラのテストの仕様は、新しい名前に書き直す。
+     * @adr.alternative 鍵の送り方を、名前空間に付けるデコレータ（例: `http.bearer`、`http.apiKey("X-Api-Key")`）で言う: ヘッダの中で、
+     *   鍵だけを別の言い方にすることになり、応答のヘッダは言えないまま残る
+     * @adr.alternative 場所のデコレータを、入力の model のフィールドにだけ付ける（引数の数の決まりを残す）: パスの値一つのためにも、入力の
+     *   model を一つ書くことになる。引数に付けるデコレータ（決定 MAIN_ADR351）があるので、引数に直に書ける
+     * @adr.alternative 本文の中のキー一つを、別の引数やフィールドに結ぶ（名前を取る `body(name)`）: 本文の形が、一つの型でなく、ばらばらの
+     *   項目の集まりとして決まることになり、本文の JSON の型が、仕様のどこにもない
+     */
+    @adr.proposed
+    HTTP_ADR22;
   }
 }
