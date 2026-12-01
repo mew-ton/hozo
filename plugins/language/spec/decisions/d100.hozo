@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR116）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR117）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR116 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR117 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -533,5 +533,49 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR116;
+
+    /**
+     * 配線の op の中身は、ハーネス（その op の流れのテスト）が守る。仕様の配線は、正しさの持ち主で、出力した実装は、そうではない。
+     *
+     * - **流れのテストは、どの配線の op にも作る。** 確かめるのは、仕様の配線から分かる範囲の処理の流れ: 依存する関数をどの順で呼び、
+     *   どの返り値をどの関数に渡し、何を返すか。呼ぶ先の関数は、にせものにし、受け渡す値も、テストのためのにせものでよい。だから、
+     *   流れのテストは、その op 一つの単体テストで、入口からのインテグレーションテストではない。
+     * - **配線の op の実装は、言語の基底が、仕様の配線から一度だけ作る。** 一度作ったら、以後は作り直さず、人のものになる。人は、
+     *   流れのテストが通る限り、自由に書き換えてよい。
+     * - **仕様が変われば、流れのテストを作り直す。** 実装が新しい仕様に合わなければ、テストが落ちて分かり、人が実装を直す。
+     *
+     * ```
+     * export fn placeOrder(order: type.Order, notification: type.Notification) {
+     *   createOrder(order);
+     *   notifyUser(notification);
+     * }
+     * ```
+     *
+     * ```go
+     * // 流れのテスト（言語の基底が、仕様が変わるたびに作り直す）: createOrder を order で、次に notifyUser を notification で呼ぶこと
+     * // 実装（言語の基底が一度だけ作り、以後は人のもの）: placeOrderBody
+     * ```
+     *
+     * @adr.context 決定 LANG_ADR28 は、配線の op のコードを、既定では仕様からそのまま作り、op ごとに、手で書くことを選べるとした（配線は、
+     *   概念的な処理の流れで、実際のコードには手直しが出るため）。その形として、決定 LANG_ADR29、LANG_ADR31〜LANG_ADR33、LANG_ADR35 は、
+     *   作ったコードを対のコメント（`<hozoc: generated>`）で囲み、人が直した範囲を対のコメント（`<hozoc: slot>`）で囲んで、作り直しのときに
+     *   残す仕組みを決め、決定 LANG_ADR36 は、その仕組みを後で考え直すとした（戻し方、import、仕様が変わったときの知らせ方など、未決が
+     *   多い。#288）。配線の op は、いつも作り直す出力で、単体テストのケースを求めていなかった（`ide/docs/ide-chain.md`「単体テスト」の
+     *   「中身が作られる op には、ケースを求めない」）。配線どおりに処理が流れることは、入口からのインテグレーションテストが、通して
+     *   確かめていた。
+     * @adr.consequence `generated` と `slot` の対のコメントの仕組みは、ない。決定 LANG_ADR28、LANG_ADR29、LANG_ADR31〜LANG_ADR33、
+     *   LANG_ADR35、LANG_ADR36 は、この決定で置き換わる。テストの段に、配線の op ごとの流れのテストが加わり、人の責任は、配線の op の
+     *   実装にも及ぶ（`ide/docs/ide-chain.md`「テストの規約」の「中身が作られる op には、ケースを求めない」は、変わる）。配線の op の実装
+     *   のファイルは、生成物の一致の確かめ（作り直して差がないこと）の外に出て、`DO NOT EDIT` を持たない。一度だけ作ることと、すでに
+     *   ある実装を上書きしないことの、出力の記録（`.hozoc-outputs.json`）での扱いと、流れのテストの口の形は、作るときに決める。
+     * @adr.alternative 生成したコードの一部を人が直し、作り直しのときに残す（`generated` と `slot`）: 正しさの持ち主を生成したコードに置く
+     *   考えで、戻し方や、仕様が変わったときの扱いに、決めることが多い。正しさの持ち主がハーネスなら、要らない
+     * @adr.alternative 配線の op は、いつも仕様から作り直し、人が書く中身は、葉の op と糖衣のデコレータに切り出す: 実装の細かい手直しを、
+     *   いつも仕様の言葉で言うことになる。ハーネスが流れを守れば、実装が仕様の配線そのままである必要はない
+     * @adr.alternative 人が書くと選んだ op にだけ、流れのテストを作る: 一度作った後は、どの配線の op も人のもので、どれも、流れを守る
+     *   ハーネスが要る
+     */
+    @adr.proposed
+    LANG_ADR117;
   }
 }
