@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR22）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR23）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR22 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR23 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -365,5 +365,40 @@ namespace hozo.decisions {
      */
     @adr.proposed
     HTTP_ADR22;
+
+    /**
+     * 例外の応答の本文に、人が読む文言を入れない。本文は、例外の FQN（`error`）と、例外の引数（`value`。決定 HTTP_ADR19 の形）だけで、
+     * 呼ぶ側は、それから自分で文言を作る。例外の応答を言うデコレータは、`status(code: int) for exception` 一つ。
+     *
+     * - op を呼ぶ前の失敗は、ステータスごとに、語彙 `http` の例外で返す。400 は `http.BadRequest(violations: Violation[])`（`message` は
+     *   持たない。何が悪いかは、`violations` の一つずつが、場所と、反した決まりの名前で言う）、413 は `http.TooLarge`。どれも、自分に
+     *   `status` を持つ。サーバーの補助が、request body を読めない、項目がない、と気づいたときも、この例外を投げる。
+     * - 業務の例外は、`status(code)` で、自分の FQN と引数のまま返す。
+     * - どの `status` も持たない例外と、ほかのエラーは、今の決まりのまま、500 と `{"error":"internal"}`（`plugins/http/spec/http.hozo` の
+     *   `Wire.HTTP_REQ5`）。
+     *
+     * ```json
+     * {"error":"http.BadRequest","value":{"violations":[{"path":"body.lines","constraint":"valid.minItems"}]}}
+     * {"error":"http.TooLarge"}
+     * {"error":"shop.OutOfStock","value":{"sku":"A-1"}}
+     * ```
+     *
+     * @adr.context 例外の応答の形を言うデコレータは、二つあった。`status(code)` は、例外を、自分の FQN と引数で、ステータス `code` で返す。
+     *   `badRequest(code: int, message: string)`（決定 HTTP_ADR17）は、例外を、op を呼ぶ前の失敗と同じ形（`http.BadRequest`）で、ステータス
+     *   `code`（400 から 499）で返し、`message` の中の `{引数の名前}` を、その引数の値に替えた文言を、本文の `value.message` に入れていた。
+     *   名前は 400 の「Bad Request」なのに、413 にも使い、引数 `code` は HTTP のステータスだった。`http.BadRequest` は、`message: string` と
+     *   `violations: Violation[]` を持ち、サーバーの実装が作った文言を、本文に入れていた。`go-http` の補助の例外（`TooLarge`、`InvalidJSON`、
+     *   `Missing`）は、`badRequest` で、413 か 400 と、決まった文言を言っていた。
+     * @adr.consequence デコレータ `badRequest` と、`http.BadRequest` の `message` は、ない。語彙 `http` に、op を呼ぶ前の失敗の例外
+     *   `TooLarge`（413）が加わる。`go-http` の補助の例外 `TooLarge`、`InvalidJSON`、`Missing` は、語彙 `http` の例外（`http.TooLarge`、
+     *   `http.BadRequest` と、その `violations`）に置き換わる。`Requirement.HTTP_REQ23`〜`HTTP_REQ25`（`badRequest` の書き方の決まり）は、
+     *   欠番になる。本文の文言を読んでいた呼ぶ側は、FQN と `violations` から文言を作る。
+     * @adr.alternative `badRequest(code, message)` の引数の名前だけを直す（`badRequest(status, message)`）: 人が読む文言が、本文に残る。
+     *   文言の言葉と言い回しが、サーバーの都合と結び付き、呼ぶ側の表示を縛る
+     * @adr.alternative ステータスと本文の形を分ける（`status(n)` と、`BadRequest` の形で返す印 `asBadRequest(message)`）: 文言が本文に残るうえ、
+     *   ほかの名前空間の例外を、`http.BadRequest` に見せる特別扱いが残る
+     */
+    @adr.proposed
+    HTTP_ADR23;
   }
 }
