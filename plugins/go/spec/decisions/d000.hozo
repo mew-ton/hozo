@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR72）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR73）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR72 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR73 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -743,5 +743,48 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GO_ADR72;
+
+    /**
+     * `Seams` のメソッドは、継ぎ目が要るデコレータごとに一つ。名前は `<Decorator>`（`DbTransaction`、`RateLimited`）。引数は、`ctx`、op の
+     * FQN（`op string`）、中身（`body func(ctx context.Context) error`）。戻り値は `error`。op の引数は、外側が、中身の関数に閉じ込めて渡し、
+     * op の結果は、外側が自分の変数で受け取る。
+     *
+     * ```go
+     * type Seams interface {
+     * 	RateLimited(ctx context.Context, op string, body func(ctx context.Context) error) error
+     * }
+     *
+     * // 外側（基底が出す）
+     * func (o *ops) Login(ctx context.Context, in LoginInput) (LoginOk, error) {
+     * 	var out LoginOk
+     * 	err := o.seams.RateLimited(ctx, "server.login", func(ctx context.Context) error {
+     * 		var err error
+     * 		out, err = o.loginBody(ctx, in)
+     * 		return err
+     * 	})
+     * 	return out, err
+     * }
+     * ```
+     *
+     * - 継ぎ目の中身（そのデコレータを読むトランスパイラが出す）は、デコレータごとに一つ。op ごとに違うこと（数え方、設定）は、`op` の
+     *   FQN で引く。
+     * - 継ぎ目が中身を呼ばずに失敗を返せば、外側は、結果の型の零値と、その失敗を返す。
+     * - 継ぎ目が二つ以上の op は、今までの順（デコレータの適用順。op に近いものほど内側）で、中身の関数を入れ子にする。
+     *
+     * @adr.context 決定 GO_ADR17 は、`Seams` のメソッドを、継ぎ目を持つ op とデコレータの組ごとに一つ（`<Op><Decorator>`）とし、op の引数と、
+     *   op と同じ形の `body` を取らせていた（`plugins/go/spec/go.hozo` の Requirement.GO_REQ10「Seams」）。op ごとにメソッドが要る理由は、
+     *   記録になかった。継ぎ目を使うのは、`go-sqlite` の `db.transaction` と、サンプル `shop-server` の `go-ratelimit` の `rate.limited` で、
+     *   どちらの中身も、op の引数を見ず、`db.transaction` は op が何かも見ない。`go-sqlite` は、op ごとに、同じ汎用の関数 `dbTransaction` に
+     *   渡し直すだけのメソッドを出していた（サンプル `order-app` では九つ）。Go で、ある処理で包む関数は、引数を閉じ込めた関数を受ける
+     *   一つの関数として書くのが自然。
+     * @adr.consequence `Seams` のメソッドの数は、op の数でなく、継ぎ目が要るデコレータの数になる。継ぎ目の中身を出すトランスパイラは、
+     *   op ごとのコードを出さず、デコレータごとに一つの実装を出す。継ぎ目の中身は、op の引数と結果を、型の付いた値として見られない。
+     *   それが要る継ぎ目が出てきたら、そのときに形を足す。
+     * @adr.alternative op とデコレータの組ごとに、op の引数と型の付いた `body` を取るメソッドにする（GO_ADR17 の形）: 中身が op の引数を
+     *   見る継ぎ目のための形だが、そうした継ぎ目は一つもなく、どの継ぎ目でも、同じ形のメソッドが op の数だけ並ぶ
+     */
+    @adr.proposed
+    @adr.amends(Decision000.GO_ADR17)
+    GO_ADR73;
   }
 }
