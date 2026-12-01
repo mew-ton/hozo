@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR23）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR24）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR23 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR24 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -400,5 +400,22 @@ namespace hozo.decisions {
      */
     @adr.proposed
     HTTP_ADR23;
+
+    /**
+     * 語彙 `http` は、やり直しを言うデコレータを持たない。やり直すことは、呼ぶ側の方針で、HTTP の意味ではない（DB の呼び出しや、ほかの外の
+     * 呼び出しにも、同じく当たる）。やり直しが要るなら、語彙 `http` の外の、糖衣のデコレータ（決定 MAIN_ADR353 の `implicit decorator fn`）
+     * として言う。やり直してよいか（冪等か）は、HTTP の知識（冪等なメソッド。決定 HTTP_ADR21。`Idempotency-Key` のようなヘッダ。決定
+     * HTTP_ADR22）から分かるので、そのデコレータを作るときに、確かめ方を決める。
+     *
+     * @adr.context 語彙 `http` は、`decorator fn retry(times: int)` を宣言していた。説明のコメントはなく、解釈するトランスパイラもなかった
+     *   （`go-http` は、わざと読んでいなかった）。サンプル `order-app` は、金が動く呼び出しに付けると、二度起きうるので、使っていなかった
+     *   （`tests/samples/order-app/README.md` の F23。#357）。語彙は、写す相手の技術の整合性を先にして決める（決定 LANG_ADR120）。
+     * @adr.consequence 語彙 `http` から、`retry` がなくなる。`go-http` のテストの仕様で `http.retry` を付けていた所（解釈しないデコレータの
+     *   例）は、書き直す。
+     * @adr.alternative `retry` を語彙 `http` に残し、冪等なメソッドか、やり直しても二度起きないための識別子のヘッダを持つ op にだけ許す:
+     *   やり直しという、HTTP の外の方針を、語彙 `http` が持つことになり、ほかの外の呼び出しのやり直しと、言い方が分かれる
+     */
+    @adr.proposed
+    HTTP_ADR24;
   }
 }
