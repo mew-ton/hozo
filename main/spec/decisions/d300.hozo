@@ -1152,7 +1152,7 @@ namespace hozo.decisions {
      *   設定のように読む入力とは、意味が違う
      * @adr.alternative 省いたときの値を持つフィールドも、省略可能にする: 読んだ後にいつも値があるのに、使う側が、値がないときを扱うことになる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR355;
   }
 }
