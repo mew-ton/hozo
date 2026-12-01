@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR115）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR116）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR115 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR116 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -496,5 +496,38 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.LANG_ADR38)
     LANG_ADR115;
+
+    /**
+     * マニフェスト `hozo-plugin.toml` の `interprets`（と `seams`）の申告と、プラグインが実際に読むデコレータが合っていることは、プラグインが
+     * 自分のテストで確かめる。道具は、プラグインの SDK が持つ。
+     *
+     * - プラグインは、デコレータを、SDK の読み口で読む（FQN の文字列を、自分で比べない）。
+     * - SDK の読み口は、テストの間、読んだデコレータの FQN を記録する。
+     * - SDK のテストの道具は、プラグインの統合テスト（自分の testdata を通すテスト）の後で、記録と申告を、両方向で比べる: 読んだのに、
+     *   `interprets` にも `seams` にもない FQN と、申告にあるのに、testdata のどこでも読まれていない FQN は、どちらもテストの失敗。
+     *
+     * ```go
+     * if app, ok := plugin.Decorator(op, "http.post"); ok { … }        // SDK の読み口（名前は、作るときに決める）
+     *
+     * func TestInterprets(t *testing.T) {
+     * 	plugintest.CheckInterprets(t, "hozo-plugin.toml", runAllTestdata)
+     * }
+     * ```
+     *
+     * @adr.context `interprets` は、そのトランスパイラが解釈するデコレータの FQN の一覧で、hozoc は、これで、どのトランスパイラも解釈しない
+     *   デコレータを見つける（CFG_REQ19。`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。申告は、プラグインが
+     *   手で書き、hozoc は、そのとおりに読んでいるかを確かめなかった。プラグインは、デコレータの名前を、FQN の文字列で直に比べて読んでいて、
+     *   読んでいるのに書いていない（利用者に、読む者のない warning が出る）、書いてあるのに読んでいない（読まれないデコレータに、warning が
+     *   出ない）が、どちらも起きうるのに、見つける道がなかった。
+     * @adr.consequence 各プラグインは、デコレータを SDK の読み口で読む形に直り、統合テストに、申告との突き合わせが一つ加わる。申告した
+     *   デコレータは、testdata のどこかで使われていなければならない。hozoc と、プラグインとのやり取りは、変わらない。`plugin-protocol.md` の
+     *   `interprets` の項の `未決: #369` は、この決定を指す形に直る。
+     * @adr.alternative `interprets` を、プラグインのコードの、読むデコレータの一覧から生成する: 申告と一覧は食い違わなくなるが、一覧と、
+     *   実際に読む所の食い違いは残り、同じ記録と突き合わせが、結局要る
+     * @adr.alternative hozoc が、動いているときに、プラグインが返す、読んだデコレータの一覧と、申告を比べる: 利用者の仕様に出てきた
+     *   デコレータしか比べられず、プラグインの不具合が、利用者の環境で初めて分かる。やり取りの版も上がる
+     */
+    @adr.proposed
+    LANG_ADR116;
   }
 }
