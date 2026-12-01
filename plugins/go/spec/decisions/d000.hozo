@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR71）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR72）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR71 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR72 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -705,5 +705,35 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR71;
+
+    /**
+     * 基底 `go` の出力 (U, N) のパッケージに、相乗りのトランスパイラが名前を足すとき、名前の当たりを、パッケージの種類で次のように避ける。
+     *
+     * - **テストのコード**（`testing` を import するコード）: 相乗りは、基底のテストのパッケージ（`<Dir(U, N)>/<N のパッケージ名>test/`。
+     *   `plugins/go/spec/go.hozo` の Requirement.GO_REQ12 の「テストのパッケージ」）には置かず、相乗りごとの自分のパッケージに置く。ディレクトリは、
+     *   基底のテストのパッケージの下の `<前置き>/`、パッケージ名は `<N のパッケージ名><前置き>test`（`go-http` なら `gen/server/servertest/http/`、
+     *   パッケージ `serverhttptest`）。前置きは、相乗りの非公開の名前の前置き（Requirement.GO_REQ2 の「相乗りのファイル」の表）。相乗りの
+     *   テストのパッケージは、基底のテストのパッケージを import して使う。
+     * - **アプリのコード**（入口のパッケージ、定義のパッケージ）: 相乗りが足す公開の名前は、その相乗りが、ほかと当たらない名前にする責任を
+     *   持つ（決まった名前と、仕様から作る名前の語尾を、相乗りごとに違うものにする）。それができない相乗りは、自分のパッケージに置く（`go-cli`
+     *   の `cli/` の形）。
+     *
+     * @adr.context 基底と相乗りは、別々の命名規則で、同じテストのパッケージに、利用者の op の名前から作る名前を並べていた（基底の `<Op>Case`、
+     *   `go-http` の `<Op>HTTPCase` など）。規則はそれぞれ正しくても、利用者の命名しだいで、偶然、同じ名前ができる（葉の op `loginHTTP` の
+     *   `LoginHTTPCase` と、HTTP の入口の op `login` の `LoginHTTPCase`）。Go では、同じパッケージの名前は、公開でも非公開でも、一つの範囲を共有する。
+     *   相乗りは、基底の公開の名前の一覧（`golang.PublicTestNames`）と突き合わせて断っていたが、相乗りどうしの当たりは、誰も見ず、生成物の
+     *   コンパイルで、初めて分かった。
+     * @adr.consequence テストのパッケージでは、相乗りどうしも、相乗りと基底も、利用者の命名によらず、名前が当たらない。相乗りが基底の
+     *   公開の名前と突き合わせる確かめと、`golang.PublicTestNames` は、要らなくなる。`go-http` と `go-design` の、テストのコードの置き場と、
+     *   人が書くテストの import（`servertest.RunHTTP` が `serverhttptest.RunHTTP` に）が変わる。
+     * @adr.alternative テストのパッケージは同じまま、`hozoc` が、単位に並んだ基底と相乗りの公開の名前を突き合わせて、トランスパイルの
+     *   誤りにする: 当たりは見つかるが、起きうることは残り、名前を求める仕組み（プラグインの出力の設計から求める、など）が要る
+     * @adr.alternative 相乗りの名前に、自分だけの語を持つ決まりを置き、リポジトリのテストで確かめる: 利用者の op の名前から作る名前の
+     *   当たりは、プラグインの側では避けようがない
+     * @adr.alternative パッケージ名を `<前置き>test`（`httptest`）にする: 標準ライブラリのパッケージ名（`net/http/httptest`）と当たり、人が書く
+     *   テストで、import の名前を書き分けることになる
+     */
+    @adr.proposed
+    GO_ADR72;
   }
 }
