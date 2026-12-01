@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR346）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR347）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR346 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR347 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -744,5 +744,23 @@ namespace hozo.decisions {
      */
     @adr.proposed
     MAIN_ADR346;
+
+    /**
+     * 読む者のない入口（入口のデコレータを読むトランスパイラが、設定のどの単位にもない op。`@clock.tick` を付けた op など）は、付けた所の
+     * CFG_REQ19（`main/docs/config.md`「解釈するトランスパイラ」: 本体のないデコレータを、設定のどのトランスパイラも解釈しない）で知らせる。
+     * ほかの診断や、`hozoc tests` の表示は、足さない。本体は、その入口も入口に数え、入口ごとの求めるケースを計算する
+     * （`main/docs/check.md`「入口ごとの、求めるケース」の「入口」）。
+     *
+     * @adr.context 読む者のない入口は、口（HTTP のハンドラなど）を出すトランスパイラがないので、生成物に現れず、求めるケースのテストも、
+     *   誰も作らない。それを利用者に、どこで見せるかを、決めていなかった。入口のデコレータ（核の印 entry を持つもの）には、解釈されなくてよい
+     *   印 hint を付けられない（DEC_REQ22）ので、読む者のない入口には、いつも CFG_REQ19 が出ていた。
+     * @adr.consequence 読む者のない入口は、CFG_REQ19 の warning だけで知る。読むトランスパイラが入れば、本体が計算した求めるケース
+     *   （`View.entries`）を、そのまま使う。求めるテストを、誰が中身を書くかで分けて見せるのは、IDE の側（#376）。
+     * @adr.alternative `hozoc tests` の表示に、口を出す者のない入口の求めるケースを並べる: どの入口を、どのトランスパイラが受け持つかを、
+     *   プラグインから受け取るやり取りが要り、CFG_REQ19 と同じことを、もう一度知らせる
+     * @adr.alternative 本体に、生成物に現れない入口の診断を足す: 同じ適用に、CFG_REQ19 と二つの warning が重なる
+     */
+    @adr.proposed
+    MAIN_ADR347;
   }
 }
