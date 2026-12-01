@@ -746,7 +746,7 @@ namespace hozo.decisions {
 
     /**
      * `Seams` のメソッドは、継ぎ目が要るデコレータごとに一つ。名前は `<Decorator>`（`DbTransaction`、`RateLimited`）。引数は、`ctx`、op の
-     * FQN（`op string`）、中身（`body func(ctx context.Context) error`）。戻り値は `error`。op の引数は、外側が、中身の関数に閉じ込めて渡し、
+     * FQN（`op string`。op の FQN を書いた文字列リテラル `"server.login"` で、単位によらず同じ）、中身（`body func(ctx context.Context) error`）。戻り値は `error`。op の引数は、外側が、中身の関数に閉じ込めて渡し、
      * op の結果は、外側が自分の変数で受け取る。
      *
      * ```go
@@ -769,17 +769,25 @@ namespace hozo.decisions {
      * - 継ぎ目の中身（そのデコレータを読むトランスパイラが出す）は、デコレータごとに一つ。op ごとに違うこと（数え方、設定）は、`op` の
      *   FQN で引く。
      * - 継ぎ目が中身を呼ばずに失敗を返せば、外側は、結果の型の零値と、その失敗を返す。
-     * - 継ぎ目が二つ以上の op は、今までの順（デコレータの適用順。op に近いものほど内側）で、中身の関数を入れ子にする。
+     * - 継ぎ目が二つ以上の op は、デコレータの適用順（DEC_REQ9。op に近いものほど内側）で、中身の関数を入れ子にする。
+     * - 外側の局所の名前 `out`、`err` が、op の引数の名前と当たれば、当たらなくなるまで末尾に `_` を足す。
      *
      * @adr.context 決定 GO_ADR17 は、`Seams` のメソッドを、継ぎ目を持つ op とデコレータの組ごとに一つ（`<Op><Decorator>`）とし、op の引数と、
      *   op と同じ形の `body` を取らせていた（`plugins/go/spec/go.hozo` の Requirement.GO_REQ10「Seams」）。op ごとにメソッドが要る理由は、
      *   記録になかった。継ぎ目を使うのは、`go-sqlite` の `db.transaction` と、サンプル `shop-server` の `go-ratelimit` の `rate.limited` で、
      *   どちらの中身も、op の引数を見ず、`db.transaction` は op が何かも見ない。`go-sqlite` は、op ごとに、同じ汎用の関数 `dbTransaction` に
-     *   渡し直すだけのメソッドを出していた（サンプル `order-app` では九つ）。Go で、ある処理で包む関数は、引数を閉じ込めた関数を受ける
+     *   渡し直すだけのメソッドを出していた（サンプル `shop-server` の `gen/store/db.go` の `PlaceOrderDbTransaction`）。Go で、ある処理で包む関数は、引数を閉じ込めた関数を受ける
      *   一つの関数として書くのが自然。
      * @adr.consequence `Seams` のメソッドの数は、op の数でなく、継ぎ目が要るデコレータの数になる。継ぎ目の中身を出すトランスパイラは、
      *   op ごとのコードを出さず、デコレータごとに一つの実装を出す。継ぎ目の中身は、op の引数と結果を、型の付いた値として見られない。
      *   それが要る継ぎ目が出てきたら、そのときに形を足す。
+     *   本体のあるデコレータの外側のメソッドの名前（Requirement.GO_REQ11）は、継ぎ目のメソッドの名前から作れなくなるので、`<op><Decorator>`
+     *   （`getMeServerAudited`）と、直に決める。`Seams` の中の名前の当たり（Requirement.GO_REQ16）は、大文字にして同じになるデコレータの
+     *   FQN どうし（`rate.limited` と `rateLimited`）だけになる。`@repeatable` のデコレータを一つの op に二度付ければ、同じメソッドが二重に
+     *   入れ子になる。継ぎ目を出すトランスパイラが一つの単位に二つあれば、それぞれの型を埋め込んだ構造体を渡す形（`struct{ server.RateSeams;
+     *   server.TraceSeams }`）は変わらない。`Seams` のメソッドのコメントは、op を持たず、`<Decorator> は @<FQN> の継ぎ目（<トランスパイラの名前>）`
+     *   になる。Requirement.GO_REQ10「継ぎ目の実装」の、相乗りが op ごとに型の付いたコードを出す、という項も、デコレータごとに一つに変わる。
+     *   `body` の名前が op の引数と当たるときの規則は、要らなくなる。
      * @adr.alternative op とデコレータの組ごとに、op の引数と型の付いた `body` を取るメソッドにする（GO_ADR17 の形）: 中身が op の引数を
      *   見る継ぎ目のための形だが、そうした継ぎ目は一つもなく、どの継ぎ目でも、同じ形のメソッドが op の数だけ並ぶ
      */
