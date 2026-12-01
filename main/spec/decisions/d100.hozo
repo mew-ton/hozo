@@ -335,7 +335,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `docs/lsp.md`「プラグインの診断」、`docs/editors.md`
      */
-    @adr.accepted
+    @adr.superseded(Decision300.MAIN_ADR354)
     MAIN_ADR138;
 
     /**

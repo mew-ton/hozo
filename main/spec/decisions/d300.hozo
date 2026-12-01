@@ -1095,7 +1095,7 @@ namespace hozo.decisions {
      * @adr.alternative メモリと時間の上限（#163）が入るまで、言語サーバーからは起動しない: `hozoc build` は、上限なしで、もう起動していて、
      *   言語サーバーだけを止める理由にならない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR354;
   }
 }
