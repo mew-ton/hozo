@@ -616,7 +616,7 @@ namespace hozo.decisions {
      * @adr.alternative 決定 REPO_ADR133 を、認めた決定のまま残す: 設計と関わらない決まりが、決定の記録に残り続ける
      * @adr.alternative 決定 REPO_ADR133 のケースを、すぐに消す: 決定の番号は欠けずに続く決まりで、欠番を許す決まりと検査の直しが、先に要る
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR135;
   }
 }
