@@ -15983,12 +15983,12 @@
             "kind": "decorator",
             "name": "adr.said",
             "description": {
-              "summary": "決めた人の言葉",
-              "body": "決めた人の言葉",
+              "summary": "決めた言葉の場所（URL）。決定を認めた、または却下した言葉がある、決定を読む人の開ける所。言葉そのものは、写さない（決定 DESIGN_ADR30）。\nこの決定より前に認めた決定の adr.said は、言葉そのもの",
+              "body": "決めた言葉の場所（URL）。決定を認めた、または却下した言葉がある、決定を読む人の開ける所。言葉そのものは、写さない（決定 DESIGN_ADR30）。\nこの決定より前に認めた決定の adr.said は、言葉そのもの",
               "params": [
                 {
                   "name": "text",
-                  "text": "言葉（書かれたまま）"
+                  "text": "場所（URL）"
                 }
               ],
               "throws": [],
@@ -15998,11 +15998,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 62,
+                "line": 63,
                 "col": 3
               },
               "end": {
-                "line": 64,
+                "line": 65,
                 "col": 50
               }
             },
@@ -16061,11 +16061,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 72,
+                "line": 73,
                 "col": 3
               },
               "end": {
-                "line": 73,
+                "line": 74,
                 "col": 71
               }
             },
@@ -16124,11 +16124,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 80,
+                "line": 81,
                 "col": 3
               },
               "end": {
-                "line": 82,
+                "line": 83,
                 "col": 100
               }
             },
@@ -16189,11 +16189,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 87,
+                "line": 88,
                 "col": 3
               },
               "end": {
-                "line": 88,
+                "line": 89,
                 "col": 40
               }
             },
@@ -16232,11 +16232,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 91,
+                "line": 92,
                 "col": 3
               },
               "end": {
-                "line": 92,
+                "line": 93,
                 "col": 40
               }
             },
@@ -16275,11 +16275,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 95,
+                "line": 96,
                 "col": 3
               },
               "end": {
-                "line": 96,
+                "line": 97,
                 "col": 40
               }
             },
@@ -16318,11 +16318,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 99,
+                "line": 100,
                 "col": 3
               },
               "end": {
-                "line": 100,
+                "line": 101,
                 "col": 42
               }
             },
@@ -16366,11 +16366,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 107,
+                "line": 108,
                 "col": 3
               },
               "end": {
-                "line": 108,
+                "line": 109,
                 "col": 75
               }
             },

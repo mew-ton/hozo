@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR133）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR134）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR133 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR134 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -585,5 +585,22 @@ namespace hozo.decisions {
      */
     @adr.accepted
     REPO_ADR133;
+
+    /**
+     * 決定の状態の印を `adr.accepted` か `adr.rejected` に替えるのは、利用者が、自分の言葉で、決定を名指しして、認めた、または、却下した
+     * ときだけ。その言葉が、決定を読む人の開ける所（このリポジトリの issue や pull request のコメントなど）にあれば、その場所を、タグ
+     * adr.said に書いてから、印を替える（タグの意味は、ほかの持ち主の決定 DESIGN_ADR30）。言葉が会話の中にしかなければ、adr.said は書かず、
+     * 印だけを替える。
+     *
+     * @adr.context 決定 REPO_ADR67 は、印を替えるときに、利用者の言葉（会話でも、issue でもよい）を adr.said に写す、としていた。会話の
+     *   言葉の写しは、会話が消えると、照らせる元がなくなる。
+     * @adr.consequence 会話の中で認めた決定には、adr.said がない。印を替える条件（利用者が、決定を名指しして認める）は、REPO_ADR67 と
+     *   同じで、AI の読み違いのまま決定になるのを防ぐ。
+     * @adr.alternative 名指しの言葉がなくても、問いに答えて選んだ案を、認めたことにする: 決定の文は、選んだ後に書き、レビューで直すので、
+     *   利用者が読んでいない文を、認めたことになる
+     */
+    @adr.proposed
+    @adr.amends(Decision000.REPO_ADR67)
+    REPO_ADR134;
   }
 }
