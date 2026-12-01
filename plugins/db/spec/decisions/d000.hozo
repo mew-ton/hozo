@@ -1,9 +1,9 @@
-// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR24）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR25）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR24 */
+  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR25 */
   classify Decision000 of never {
     /**
      * 読む op は、`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` で、表を状態の名前で、列を文字列で名指しする。デコレータが `reads` を運ぶので、op は `reads` を書かない。`go-sqlite` の、引数の型と等しい型のフィールドを列に結ぶ規則と、`reads`・効果の宛先・戻り値の型から SQL を選ぶ五つの規則は、やめた
@@ -268,5 +268,26 @@ namespace hozo.decisions {
      */
     @adr.proposed
     DB_ADR24;
+
+    /**
+     * 表の model のフィールドの型が、union（`arms`）か、union を中に持つ型で、しまい方が `@db.json` なら、断らずに、warning を一つ返す。
+     * 列の中の形は、`language.contracts.Base.UnionJSON`（ほかの持ち主の決定 GOHTTP_ADR9、LANG_ADR102）で、書き、読む。中に、JSON から
+     * 読めない union（`Base.UnionJSON` の三つの条件を満たさないもの）があれば、断る（しまっても、読み戻せない）。どちらも、語彙のプラグイン
+     * `db` が確かめる、言語と保存先に依らない決まり。
+     *
+     * warning にするのは、union を JSON の列にしまうことが、設計の不備（アームごとに、別の表や列に分けて持つべき形）を、見えなくしうる
+     * から。値を、保存先の上で条件にして引けない。
+     *
+     * @adr.context `go-sqlite` は、union を中に持つ型のフィールドを、どのしまい方でも断っていた（GOSQL_REQ13。理由は、JSON での union の形を
+     *   決めていない、だった）。union の JSON の形は、`Base.UnionJSON` が決めていて、`@db.json` の列の中は `Base.JSON` の形（決定 DB_ADR24）。
+     *   入れ子の値を、関係の形（子の表、列に開く）でしまう語彙は、ない（`plugins/db/spec/db.hozo` の頭のコメント。未決: #134）。
+     * @adr.consequence union を持つフィールドは、`@db.json` でしまえるが、warning が出る。新しい要求（warning と、読めない union の error）が、
+     *   語彙 `db` に増える。`go-sqlite` の GOSQL_REQ13 は、欠番になる（この決定を受けた、ほかの持ち主の決定が要る）。
+     * @adr.alternative 断らず、知らせもしない: JSON の列が、union をしまう逃げ道になり、設計の不備が見えなくなる
+     * @adr.alternative 断ったままにする: union の JSON の形は決まっていて、読み書きはできるので、しまえない理由が、設計の勧めのほかに
+     *   ない。勧めは、warning で足りる
+     */
+    @adr.proposed
+    DB_ADR25;
   }
 }
