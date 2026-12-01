@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR349）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR350）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR349 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR350 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -822,5 +822,26 @@ namespace hozo.decisions {
      */
     @adr.proposed
     MAIN_ADR349;
+
+    /**
+     * 入口の op（`@entry` を持つデコレータの付いた op）の呼び出しは、呼ぶ所の名前空間によらず、相手の入口への呼び出しで、流れの端
+     * （`main/docs/check.md`「入口ごとの、求めるケース」の「流れ」）。言語は、その呼び出しを断らない。その呼び出しを、出力でどう出すか、出せない
+     * なら断るかは、その入口のデコレータを読むトランスパイラが決める（`@http.post` の op が、別の `@http.post` の op を呼ぶのは、バックエンドが、
+     * 別のバックエンドに request を送ること）。
+     *
+     * @adr.context 「流れ」の表は、別の名前空間の入口の op を流れの端にし、同じ名前空間の入口の op は、中を辿っていた。入口かどうかは op の
+     *   宣言で決まるのに、境界として扱うかが、名前空間が同じかどうかで変わっていた。決定 MAIN_ADR349 は、トランスパイラは、概念の境界を、
+     *   名前空間でなく、入口と境界の宣言で決める方へ寄せる、とした。
+     * @adr.consequence 「流れ」の表から、入口の op の行の名前空間の条件が外れ、同じ名前空間の入口の op の呼び出しも、流れの端になり、その例外が
+     *   求めるケースの出どころになる。Go の基底は、同じ名前空間の入口の op の呼び出しも、テストで差し替えられる形を要る（形は、作るときに
+     *   決める）。同じ単位の中の、入口の op の呼び出しを、本番でどう出すか（request として出すか、断るか）は、入口のデコレータを読むプラグイン
+     *   （HTTP なら `go-http`）が決める。
+     * @adr.alternative 入口の op を、自分の名前空間の配線からは呼べないようにする（中身を、入口でない op に分けて呼ぶ）: 言語が、プラグインの
+     *   決めることを先に塞ぐ。バックエンドが、同じ名前空間の、別の入口へ request を送る形が、書けなくなる
+     * @adr.alternative 名前空間が同じなら、中を辿る: 入口の op の呼び出しが、境界かどうかが、名前空間で変わる
+     */
+    @adr.proposed
+    @adr.amends(Decision100.MAIN_ADR136)
+    MAIN_ADR350;
   }
 }
