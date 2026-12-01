@@ -853,7 +853,7 @@ namespace hozo.decisions {
      * @adr.alternative 外の仕組みの名前空間を宣言する印を足す: 外の仕組みの API は、入口のデコレータですでに言え、印は、同じことの二つ目の
      *   言い方になる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.MAIN_ADR135, Decision100.MAIN_ADR136)
     MAIN_ADR349;
   }
