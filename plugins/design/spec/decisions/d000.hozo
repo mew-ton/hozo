@@ -306,7 +306,7 @@ namespace hozo.decisions {
      * @adr.alternative 言葉を写す: 元の会話が消えた後、写しは、確かめる元のない、増えるだけの文になる
      * @adr.alternative 決定を読む人が開けない所（ほかの組織の、閉じたチャンネルなど）の URL も書く: 読む人にとって、場所の役をしない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR20)
     DESIGN_ADR30;
   }

@@ -599,7 +599,7 @@ namespace hozo.decisions {
      * @adr.alternative 名指しの言葉がなくても、問いに答えて選んだ案を、認めたことにする: 決定の文は、選んだ後に書き、レビューで直すので、
      *   利用者が読んでいない文を、認めたことになる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.REPO_ADR67)
     REPO_ADR134;
   }
