@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR345）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR346）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR345 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR346 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -683,8 +683,7 @@ namespace hozo.decisions {
      *   仕様の例外だけで（`main/docs/check.md`「例外を受ける」）、仕様にない失敗（実装の不具合、基盤の障害）は、例外として宣言せず、受けも
      *   しない。仕様は、実装ではなく設計なので、仕様の例外を投げない所を受ける `try` は、何を受けることを期待しているのかが、決まらない。
      * @adr.consequence C が空の `try` を書いた仕様は、断られる。`try` と `catch` で後の処理を書く汎用のデコレータ（`try { next(); … }
-     *   catch (e) { …; throw e; }`）は、例外を投げない op にも付けられる。デコレータの宣言の `catches X` の、付けた op が X を投げない場合
-     *   （DEC_REQ14）は、この決定では変えない。
+     *   catch (e) { …; throw e; }`）は、例外を投げない op にも付けられる。
      * @adr.alternative warning にする: 実装の言語なら、念のための受けは、知らせるだけでよいが、設計の上では、受ける相手のない受けは、
      *   意味を持たない
      * @adr.alternative 包んだ関数の呼び出しを受けるデコレータを、付けた所で C が空になる op に付けた適用も、誤りにする: デコレータの側では、
@@ -717,5 +716,24 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision200.MAIN_ADR243)
     MAIN_ADR345;
+
+    /**
+     * デコレータの宣言の `catches X` で、付けた op の、そこまでの例外（`main/docs/check.md`「計算」の手順 i の E）に X がなくても、診断
+     * しない。DEC_REQ14 は、欠番にする（要求のケースは消さず、印 prd.retired を付ける）。
+     *
+     * デコレータは、付けた先の関数を知らない前提で書く（決定 MAIN_ADR342: 付けた関数は、デコレータに情報を足さない）。デコレータが、例外を
+     * 受けると宣言していることから、付けた先が、その例外を投げることを期待している、とは言い切れない。
+     *
+     * @adr.context DEC_REQ14 は、デコレータの `catches` の例外が、付けた op の、そこまでの例外にない仕様に、warning を返していた（吸収する
+     *   相手がない）。決定 MAIN_ADR344 は、受ける例外の集まりが空の `try` を誤りにするが、型が `fn` の値（包んだ関数）の呼び出しを受ける
+     *   `try` は、何を投げるかが宣言から決まらないので、外した。
+     * @adr.consequence `catches` を持つ汎用のデコレータを、その例外を投げない op に付けても、何も知らせない。吸収する相手のない `catches` は、
+     *   計算に何も足さない（E にない X は、取り除くものがない）。
+     * @adr.alternative warning のままにする: 付けた先が投げないことを理由に知らせるのは、付けた先の型からデコレータの使い方を判ずることに
+     *   なり、デコレータが付けた先を知らない前提と食い違う
+     * @adr.alternative error に上げる: 同じ理由で、汎用のデコレータを、例外を投げない op に付けられなくなる
+     */
+    @adr.proposed
+    MAIN_ADR346;
   }
 }
