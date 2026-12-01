@@ -300,7 +300,7 @@ namespace hozo.decisions {
      *   意味を、引数の値で分けることになり、デコレータの宣言で言えない
      * @adr.alternative QUERY を足さず、本文で条件を送る問い合わせは POST で書く: POST は安全でも冪等でもなく、問い合わせの意味を写せない
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR21;
   }
 }
