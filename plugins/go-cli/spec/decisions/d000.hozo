@@ -1,9 +1,9 @@
-// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR4 */
+  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR5 */
   classify Decision000 of never {
     /**
      * `go-cli` の `Main` は `package main` ではなく、`Presenter` で表示を差し替えられる（「`@proc.stdio` の付いた op は `select` の `stops` に入れる」は、LANG_ADR17 でなくなった。その op は、基底が、人が実装する葉として出す）
@@ -50,5 +50,22 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GOCLI_ADR4;
+
+    /**
+     * `JSONPresenter` の `Present` は、結果の値を、パッケージ `runtime` の `MarshalJSON`（ほかの持ち主の決定 GO_ADR65）で JSON にし、字下げ
+     * した形で標準出力に出す。値の JSON の形は、`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`（ほかの持ち主の
+     * 決定 LANG_ADR102）。
+     *
+     * @adr.context `Present` は、`json.MarshalIndent` で、Go の型から `encoding/json` が決める形に書いていた。基底は、日時の scalar を、
+     *   元の型の別名（`type Stamp time.Time`）に写すので、`encoding/json` では、その値が `{}` になっていた。リテラルの型のフィールドは、Go の
+     *   構造体が持たないので、キーが出なかった。
+     * @adr.consequence `go-cli` の JSON の出力は、`go-http` の通信の上の形と、同じ値の形になる。GOCLI_REQ4 の文の、`encoding/json` が決める、
+     *   という所が変わる。
+     * @adr.alternative `go-cli` のための、JSON の形の語彙を足す: 値の JSON の形の持ち主は、もう、言語の基底への約束にある
+     * @adr.alternative `encoding/json` に任せたままにする: 日時の scalar とリテラルの型の崩れが残り、型の仕組みが出力先の語彙を持たない
+     *   決まり（`docs/requirements.md`「型の仕組みは、出力先の語彙を持たない」）にも反する
+     */
+    @adr.proposed
+    GOCLI_ADR5;
   }
 }

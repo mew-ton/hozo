@@ -1,9 +1,9 @@
-// トランスパイラ go-sqlite の決定の記録（GOSQL_ADR1〜GOSQL_ADR15）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-sqlite の決定の記録（GOSQL_ADR1〜GOSQL_ADR16）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-sqlite の決定。GOSQL_ADR1〜GOSQL_ADR15 */
+  /** トランスパイラ go-sqlite の決定。GOSQL_ADR1〜GOSQL_ADR16 */
   classify Decision000 of never {
     /**
      * 列と比べる引数の型は、列の型と等しくなければならない。列の型が union なら、引数はその一部でよい（`T?` は T と「値がない」の union と数える: `T?` の列は `T` の引数を受け取り、値のない行は合わない）。向きは一方だけで、列より広い引数はトランスパイラの error。値を、名指しした列と比べるところ（`find`、`list`、`delete` の条件）のすべてに掛かる、ただ一つの規則。「省略可能な引数は、値がなければ問い合わせない」という規則は、なくした: 値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める
@@ -155,5 +155,21 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GOSQL_ADR15;
+
+    /**
+     * `@db.json` の列は、パッケージ `runtime` の `MarshalJSON` と `UnmarshalJSON`（ほかの持ち主の決定 GO_ADR65）で、書き、読む。形は、
+     * `language.contracts.Base.JSON`（ほかの持ち主の決定 LANG_ADR102、DB_ADR24）。リテラルの型のフィールドを持つ model を、中に持つ型の
+     * フィールドも、`@db.json` の列にできる。
+     *
+     * @adr.context 列の読み書きは、`json.Marshal` と `json.Unmarshal` で、Go の型から `encoding/json` が決める形だった。基底は、日時の
+     *   scalar を、元の型の別名（`type Stamp time.Time`）に写すので、その値は `{}` としてしまわれた。リテラルの型のフィールドは、Go の構造体が
+     *   持たず、JSON にキーが出ないので、そういう model を中に持つ型のフィールドは、GOSQL_REQ21 が断っていた。
+     * @adr.consequence GOSQL_REQ21 は、欠番にする（要求のケースは消さず、印 prd.retired を付ける）。GOSQL_REQ3 の文の、`encoding/json` が
+     *   決める、という所が変わる。この決定の前に `encoding/json` の形でしまった日時の値は、読めない（`{}` は、日時の JSON ではない）。
+     * @adr.alternative `encoding/json` に任せたまま、日時の scalar だけを、go-sqlite の補助で直す: 値の JSON の形の持ち主と、別の決まりが、
+     *   保存先のトランスパイラに一つ増える
+     */
+    @adr.proposed
+    GOSQL_ADR16;
   }
 }
