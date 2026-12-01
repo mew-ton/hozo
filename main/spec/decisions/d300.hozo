@@ -1069,7 +1069,8 @@ namespace hozo.decisions {
      * 言語サーバー（`hozoc lsp`）は、`hozoc build` と同じく、いつもプラグインを起動する。プラグインを起動してよいかを、クライアントに
      * 許してもらう口は、持たない。VS Code 拡張も、ワークスペースの信頼によらず、言語サーバーにプラグインを起動させる。プラグインは
      * サンドボックスの中で動き（決定 LANG_ADR59、LANG_ADR60: プラグインに見えるのは hozoc が渡したものだけで、利用者のファイルも、
-     * ネットワークも、環境変数も見えない）、起動したことで、プロジェクトの外には何も起きないので、起動のきっかけで、扱いを分けない。
+     * ネットワークも、環境変数も見えない）、起動したことで、プロジェクトの外には何も起きないので、`hozoc build` から起動するか、言語サーバーから起動するかで、扱いを
+     * 分けない。
      *
      * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR65
      *
@@ -1077,12 +1078,17 @@ namespace hozo.decisions {
      *   `Requirement.Permission`。`initializationOptions.pluginChecks`、既定は許していない）、VS Code 拡張は、信頼されたワークスペースのとき
      *   だけ許していた。プラグインが利用者と同じ権限で動いていた頃の決定で、プラグインを探す場所の一つ目がプロジェクトの中なので、
      *   リポジトリを開くだけで、そのリポジトリが選んだコードが、利用者の権限で動くのを防ぐためだった。その後、サンドボックスが入った。
-     *   決定 LANG_ADR65 は、そのとき、言語サーバーの既定を変えなかった。プラグインが使うメモリと時間の上限は、まだない（#163）。
-     * @adr.consequence `main/spec/lsp.hozo` の、許しの状態（`pluginChecks`、分類 `Permission`、効果 `allow` と `deny`）と、
-     *   `initializationOptions.pluginChecks` は、なくなる。要求 `Requirement.Permission` は、ケースを消さずに、欠番（印 prd.retired）にする。
+     *   決定 LANG_ADR65（プラグインの答えのキャッシュを後に回す決定）は、そのとき、「言語サーバーの縛り（MAIN_ADR138）は、段 4 では、
+     *   変えない」としていた。この決定は、その一文を直す。プラグインが使うメモリと時間の上限は、まだない（#163）。
+     * @adr.consequence 決定 MAIN_ADR138 は、この決定で置き換わり、許しの口の細部を決めた決定 MAIN_ADR240 も、効かなくなる。
+     *   `main/spec/lsp.hozo` の、許しの状態（`pluginChecks`、分類 `Permission`、効果 `allow` と `deny`）と、
+     *   `initializationOptions.pluginChecks`、`workspace/didChangeConfiguration` で許しを変える口（model `HozoSettings`）は、なくなる。
+     *   VS Code 拡張の、利用者の設定 `hozo.pluginChecks` も、なくなる。拡張の `untrustedWorkspaces` の説明は、信頼されないワークスペースでも
+     *   プラグインの診断が出る、に変わる。`hozo.hozocPath`（hozoc そのものの実行ファイルを決める設定。サンドボックスの外で動く）は、
+     *   信頼されないワークスペースでは、引き続き読まない。要求 `Requirement.Permission` は、ケースを消さずに、欠番（印 prd.retired）にする。
      *   `plugins/language/docs/plugin-protocol.md`「信頼の前提」の、起動するきっかけの表は、言語サーバーも「する」になる。語彙のプラグイン
      *   （単位がなくても働く。決定 LANG_ADR57）も、同じに起動する。メモリと時間の上限（#163）が入るまでは、悪意のあるリポジトリを開くと、
-     *   エディタが重くなる、止まることがありうる（データが外に出ることは、ない）。
+     *   エディタが重くなる、止まることがありうる（データが外に出ることは、ない）。未決 #367（言語サーバーの既定）は、この決定で片づく。
      * @adr.alternative 言語サーバーの既定だけを、許すに変え、許しの口は残す（VS Code 拡張が、信頼されていないワークスペースでは許さない）:
      *   サンドボックスに依存してよいなら、止める理由が残らず、口だけが残る
      * @adr.alternative 許しの口をなくし、VS Code の信頼されていないワークスペースでは、拡張ごと動かさない: hozoc 自身の診断も出なくなる
