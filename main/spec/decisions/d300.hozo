@@ -873,7 +873,7 @@ namespace hozo.decisions {
      *   語彙の内側の名前空間に Hozo で定義し、展開を決めるデコレータが、実装が呼ぶ op を、デコレータの宣言で言う、とした。
      * @adr.consequence 核の印に、引数を取るものが加わる（`CoreMark` の形と、「核の印は引数を取らない」の項が変わる）。印の誤り（付けられない
      *   形のデコレータへの `@calls`、op でない引数、一つの `read` か効果に `@calls` を持つデコレータが二つ以上）の要求のコードは、作るときに
-     *   足す。`db` の語彙の、展開を決めるデコレータ（`find`、`list`、`latest`、`insert`、`update`、`delete`）が、`@calls` を持つ。
+     *   足す。`db` の語彙のどのデコレータが `@calls` を持つかは、決定 LANG_ADR115 が言う。
      * @adr.alternative デコレータの宣言に、節を足す（`decorator find for read calls internal.find;`）: 今の節（`throws`、`catches`、`reads`、
      *   `effects`）は、本体が計算に使う振る舞いを言う。呼ぶ op は、本体の計算には使わず、`@entry` と同じく、プラグインと言語の基底が読む
      *   デコレータの性質なので、核の印にそろえる
