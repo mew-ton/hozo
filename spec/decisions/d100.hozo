@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR132）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR133）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR132 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR133 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -569,5 +569,21 @@ namespace hozo.decisions {
      */
     @adr.proposed
     REPO_ADR132;
+
+    /**
+     * 今の版ではやらず、後の版で考える機能の issue には、ラベル「将来の機能」を付ける。付いていない issue は、今の版でやるか、まだ
+     * 決めていない。どの issue に付けるかは、利用者が決める。
+     *
+     * @adr.context issue のラベルは、閉じるのに要るもの（「要るもの: …」。決定 REPO_ADR131）と、優先度（「優先度: 最高」〜「低」）と、
+     *   「要相談」で、今の版でやらないことを言うものがなかった。「1.0 の後」は、issue の本文や決定の文に書くだけで、ラベルでは探せなかった。
+     *   最初に外へ出す版（1.0）の範囲は、決まっていない（#148）。
+     * @adr.consequence ラベルで「将来の機能」を除けば、今の版に向けて見る issue に絞れる。版の範囲（#148）を決める前でも、やらないと
+     *   決めたものから、順に付けられる。
+     * @adr.alternative 版の名前のラベル（「版: 1.0 の後」）にする: 今の版の範囲が決まっていないので、版の名前で言い切れない
+     * @adr.alternative マイルストーン（「1.0」と「1.0 の後」）を作る: 進み具合が数で見えるが、今の版に入れるものを、先に決める必要がある
+     * @adr.alternative 優先度のラベル「優先度: 低」で言う: 後でやることと、今の版でやらないことを、言い分けられない
+     */
+    @adr.proposed
+    REPO_ADR133;
   }
 }
