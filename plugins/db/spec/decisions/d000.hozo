@@ -266,7 +266,7 @@ namespace hozo.decisions {
      *   トランスパイラのプロジェクトは、そのケースにテストを結ぶ（約束のケースごとのテストの口。ほかの持ち主の決定 MAIN_ADR293）。
      * @adr.alternative 列の中の形を、保存先のトランスパイラごとに決める: 同じ仕様の表を、別の言語の実装で読むと、形が合わない
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR24;
 
     /**

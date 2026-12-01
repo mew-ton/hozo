@@ -275,7 +275,7 @@ namespace hozo.decisions {
      * @adr.consequence パスの中の値を読む補助は、要らない（`ServeMux` が、パターンの `{名前}` から値を取り出す）。
      * @adr.alternative パスを、自前で区切って読む: `ServeMux` が、もう、パターンの照合と値の取り出しを持っている
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR27;
 
     /**
@@ -288,7 +288,7 @@ namespace hozo.decisions {
      * @adr.consequence 渡し忘れると、コンパイルできない。`formatBy` を使わない仕様の出力は、変わらない。
      * @adr.alternative `NewHandler` が、いつも `formats` を受け取る: `formatBy` を使わない仕様を含めて、今の出力が、すべて変わる
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR28;
   }
 }

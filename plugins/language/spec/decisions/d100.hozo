@@ -384,7 +384,7 @@ namespace hozo.decisions {
      *   差し替えを求める: 設計の起点と実装の起点が、同じ仕組みに混ざる。フローごとに、例外のケースも求めることになり、フローに求める
      *   ケースを、正常に終わる一本だけにする決まり（`Requirement.GODESIGN_REQ3`）とも食い違う
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR113;
 
     /**
@@ -422,7 +422,7 @@ namespace hozo.decisions {
      *   読む: リテラルでないアームの値が、たまたまリテラルと同じとき、書いたアームと違うアームに読まれる
      * @adr.alternative 配列のアームを持つ union で、`null` を空の配列と読む: union の値がないことと、空の配列が、見分けられない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR114;
   }
 }

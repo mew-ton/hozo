@@ -567,7 +567,7 @@ namespace hozo.decisions {
      * @adr.alternative テストとサンプルの版がそろっていることを、テストで確かめる: 二つが同じ版である必要を言う決まりはなく、片方を
      *   上げるたびに、もう片方も上げる手間が増えるだけで、捕まえるものがない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR132;
 
     /**
@@ -583,7 +583,7 @@ namespace hozo.decisions {
      * @adr.alternative マイルストーン（「1.0」と「1.0 の後」）を作る: 進み具合が数で見えるが、今の版に入れるものを、先に決める必要がある
      * @adr.alternative 優先度のラベル「優先度: 低」で言う: 後でやることと、今の版でやらないことを、言い分けられない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR133;
   }
 }

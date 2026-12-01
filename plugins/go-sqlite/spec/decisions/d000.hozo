@@ -153,7 +153,7 @@ namespace hozo.decisions {
      *   数だけ増え、`New<状態>Table` が、エラーを返す形に変わる
      * @adr.alternative ドライバの版の下限も確かめる: 生成物が、ドライバや SQLite の特定の版を要る理由が、今は、ない
      */
-    @adr.proposed
+    @adr.accepted
     GOSQL_ADR15;
 
     /**
@@ -171,7 +171,7 @@ namespace hozo.decisions {
      * @adr.alternative 値の JSON の形を `encoding/json` に決めさせ、日時の scalar だけを、補助 `dbJSON` で直す: 値の JSON の形の持ち主と別の
      *   決まりが、保存先のトランスパイラに一つ増える
      */
-    @adr.proposed
+    @adr.accepted
     GOSQL_ADR16;
 
     /**
@@ -213,7 +213,7 @@ namespace hozo.decisions {
      *   語彙のプラグインの線（決定 DB_ADR15）を越える
      * @adr.alternative GOSQL_REQ13 の文を、読めない union だけを断るように書き換える: 番号の意味が変わる（CLAUDE.md「番号は使い回さない」）
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.GOSQL_ADR16)
     GOSQL_ADR18;
   }

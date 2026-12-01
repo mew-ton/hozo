@@ -594,7 +594,7 @@ namespace hozo.decisions {
      *   Off: Use.Suspended }`）: 文法、IR の行の遷移の節、行の遷移の検査、基底の出力（効果の入口の確かめ）、後のケースの確かめが、
      *   どれも広がり、配線の `match` と同じことを、効果の宣言の中に、もう一つ書く道ができる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR339;
 
     /**
@@ -612,7 +612,7 @@ namespace hozo.decisions {
      * @adr.alternative プロジェクトのルートの中を指すリンクだけ、たどる: 輪になったリンク、実パスで重なったファイル、`out` と
      *   `plugin_dirs` を実パスでも除く決まりが、要る。リンクを要る例は、自己生成のほかにない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR340;
 
     /**
@@ -625,7 +625,7 @@ namespace hozo.decisions {
      *   書いていないものは、断られる。
      * @adr.alternative 本体の中の呼び出しは、確かめないと、文書に書く: 本体の中の引数の漏れが、生成したコードか、実行時まで分からない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR341;
 
     /**
@@ -652,7 +652,7 @@ namespace hozo.decisions {
      *   デコレータの本体の振る舞いを導くことになる
      * @adr.alternative DEC_REQ21 を warning に下げる: 断らないが、付けた先の型からデコレータの振る舞いを導いて知らせることは、残る
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.MAIN_ADR198)
     MAIN_ADR342;
 
@@ -667,7 +667,7 @@ namespace hozo.decisions {
      *   書くこと自体を、勧めない
      * @adr.alternative 断る: デコレータの本体に並べた処理を、書けなくするほどの理由はない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR343;
 
     /**
@@ -696,7 +696,7 @@ namespace hozo.decisions {
      *   性質で、`next` という名前の性質ではない。型が `fn` の値を、ほかの所に書けるようになったときに、決まりを書き直すことになる
      * @adr.alternative 知らせない: `catch` のブロックが、決して動かないことが、仕様の読み手に見えない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR344;
 
     /**
@@ -718,7 +718,7 @@ namespace hozo.decisions {
      * @adr.alternative `throw e` を、ほかの `throw` と同じく、`try` のブロックが動いたか分からない所の出どころとして数える: 投げ直すだけの
      *   受けを挟むと、仕様が言えることを、計算が捨てる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision200.MAIN_ADR243)
     MAIN_ADR345;
 
@@ -742,7 +742,7 @@ namespace hozo.decisions {
      *   op を知っている付ける人なので、付けた先の型からデコレータを判ずることにはならないが、どの場合に知らせるかを、まだ決めきれない。
      *   選べるようにするかは、未決: #387
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR346;
 
     /**
@@ -767,7 +767,7 @@ namespace hozo.decisions {
      * @adr.alternative 本体のある入口のデコレータの、読む者のない入口に、本体の診断を足す: そういうデコレータは、まだなく、要るかが
      *   分からない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR347;
 
     /**
@@ -798,7 +798,7 @@ namespace hozo.decisions {
      * @adr.alternative 継ぎ目のないデコレータの出どころは、求めない: 例外を宣言しているのに、誰も起こせないことが、テストの側で見えなく
      *   なる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR348;
   }
 }

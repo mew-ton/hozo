@@ -65,7 +65,7 @@ namespace hozo.decisions {
      * @adr.alternative 値の JSON の形を、Go の型から `encoding/json` に決めさせる: 日時の scalar とリテラルの型の崩れが残り、型の仕組みが
      *   出力先の語彙を持たない決まり（`docs/requirements.md`「型の仕組みは、出力先の語彙を持たない」）にも反する
      */
-    @adr.proposed
+    @adr.accepted
     GOCLI_ADR5;
   }
 }

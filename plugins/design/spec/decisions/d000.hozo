@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR29）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR30）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR29 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR30 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -293,5 +293,20 @@ namespace hozo.decisions {
      */
     @adr.proposed
     DESIGN_ADR29;
+
+    /**
+     * 決定を認めた、または却下した言葉が、後から辿れる所（issue や pull request のコメント、Slack、Notion など）にあれば、その場所（URL）を、
+     * タグ adr.said に書く。言葉が会話の中にしかなければ、adr.said は書かず、状態の印だけを替える。言葉そのものは、写さない。
+     *
+     * @adr.context タグ adr.said は「決めた人の言葉（書かれたまま）」で、認める、却下するときに、利用者の言葉を写していた（会話でも、issue でも）。
+     *   会話の言葉は、会話が消えると、写しと照らせる元がなくなり、決定を読む人の手がかりにならない。
+     * @adr.consequence adr.said があれば、決めた言葉の元へ辿れる。会話の中で認めた決定には、adr.said がない。印 adr.accepted に替えるのは、
+     *   利用者が、決定を名指しして認めたときだけ、という手順（このリポジトリでは CLAUDE.md「決定は、持ち主の spec/decisions/ に足す」）は、
+     *   変わらない。前に写した言葉は、そのまま残る（認めた決定の本文とタグは、書き直さない）。
+     * @adr.alternative いつも、言葉を写す: 会話が消えた後、写しは、確かめる元のない、増えるだけの文になる
+     * @adr.alternative adr.said をなくす: 辿れる所があっても、決めた言葉の元へ辿る道がなくなる
+     */
+    @adr.proposed
+    DESIGN_ADR30;
   }
 }

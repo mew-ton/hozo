@@ -73,7 +73,7 @@ namespace hozo.decisions {
      * @adr.alternative パッケージの変数に、実装を入れておく（`pkgtype.SetFormats(impl)`）: 出力の形は変わらないが、入れ忘れが、
      *   コンパイルエラーにならず、実行時まで分からない
      */
-    @adr.proposed
+    @adr.accepted
     GOVALID_ADR7;
   }
 }

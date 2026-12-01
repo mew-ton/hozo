@@ -98,7 +98,7 @@ namespace hozo.decisions {
      * @adr.alternative 名前と正規表現を登録して、形式を足す: 同じことを書く道が、`pattern` と二つになる（要素に制約を掛ける道を一つに
      *   した決定 VALID_ADR1 と、同じ考え）
      */
-    @adr.proposed
+    @adr.accepted
     VALID_ADR6;
   }
 }

@@ -256,7 +256,7 @@ namespace hozo.decisions {
      *   model と経路のデコレータの、二か所に分かれる
      * @adr.alternative 全体の形 `@http.pathObj` も足す: パスの項目は数個で、ほかの場所の全体の形のように、まとめて受け取る得がない
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR20;
   }
 }

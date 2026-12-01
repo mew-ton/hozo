@@ -741,7 +741,7 @@ namespace hozo.decisions {
      * @adr.alternative パッケージ名を `<前置き>test`（`httptest`）にする: 標準ライブラリのパッケージ名（`net/http/httptest`）と当たり、人が書く
      *   テストで、import の名前を書き分けることになる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR72;
   }
 }
