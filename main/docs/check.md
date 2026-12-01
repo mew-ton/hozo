@@ -918,7 +918,7 @@ D = D(dᵢ) について、`catches` の節をすべて、次に `throws` の節
 - `catches Xs mode`: 各 X ∈ Xs について、X ∉ E なら DEC_REQ14（吸収する相手がない）。X ∈ E なら:
   - `recovers` / `ignores`: 各 e ∈ F について rel(X, e) ≠ `kept` なら succ(e) = `unknown`（§8.2「効果が不明な例外を `recovers` で吸収すると、成功のアームでもその効果は不明になる」）。X を E から除く。
   - `halts h`: X を E から除く。h ∉ F なら h を F の末尾に足し、残りのすべての Y ∈ E について rel(Y, h) = `prevented`、succ(h) = `prevented`。h ∈ F ならそのまま。h が `throws` を持てば、その例外 Z を、E の末尾に足す（既にあれば、位置はそのまま）: この出どころでの状態は、h が、ここで F に足したものなら、h は `prevented`、それ以外は、どの効果も `unknown`。Z が、もう E にあれば、同じならその状態、違えば `unknown`。
-- `outer throws Ys relations`（`Decorator.outerThrows`）: v = ns(O) なら飛ばす（DEC_REQ10: fn の外で起きる例外は、境界の外から見たときだけ、加わる。`main/docs/grammar.md`「decorator の宣言」）。そうでなければ、下の `throws` と同じに適用する。
+- `outer throws Ys relations`（`Decorator.outerThrows`）: v = ns(O) なら飛ばす（DEC_REQ10: fn の外で起きる例外は、境界の外から見たときだけ、加わる。`main/docs/grammar.md`「decorator の宣言」。境界を名前空間で決めているか: 未決: #388）。そうでなければ、下の `throws` と同じに適用する。
 - `throws Ys relations`: 各 Y ∈ Ys について、Y を E の末尾に足し（既にあれば位置はそのまま）、各 e ∈ F について `relations` から状態を決める（葉の rel と同じ規則。目的語の `effects` は F のすべて）。Y が既に E にあって状態が違えば `unknown`。
 
 **結果**: `Signature.exceptions` = E、`effects` = F、`relations` = rel、`successEffects` = succ、`reads` = R、`pure` = pure。`Op.signature` = Sig(O, ns(O))。`View.ops` は Sig(O, viewer)（`plugins/language/docs/ir.md`「その名前空間から見た IR」）。
@@ -1016,7 +1016,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 | 同じ名前空間の、本体のない op と、単位の対象でない配線の op | 葉。中は、辿らない |
 | `effect fn`、`read fn`、状態 | 流れの端 |
 | 別の名前空間 M の op で、M に、通す出力がない | 流れの端（外の仕組みの op） |
-| 別の名前空間 M の op で、その op が、入口のデコレータを持つ | 流れの端（相手の入口。同 LANG_ADR44、MAIN_ADR136）。M に、通す出力があっても、中は、辿らない |
+| 別の名前空間 M の op で、その op が、入口のデコレータを持つ | 流れの端（相手の入口。同 LANG_ADR44、MAIN_ADR136）。M に、通す出力があっても、中は、辿らない（境界を名前空間で決めているか: 未決: #388） |
 | 別の名前空間 M の op で、そのほか | M の通す出力の中を、この表で辿る |
 
 - **通す出力**: 出力 (U, N) から見た、別の名前空間 M の通す出力は、単位 U が M も出力するなら、それ。出力しなければ、U と同じ基底（`NamespaceConfig.base`）の単位のうち、M を出力するものが、ちょうど一つなら、それ。一つもなければ、通す出力は、ない。
@@ -1043,7 +1043,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 | `unknown` | —（入口の `Op.signature.exceptions` にあるのに、流れの中に、出どころが見つからない例外） | その例外 | —（起こせない。`why` に、理由） |
 
 - **入口まで伝わらない例外は、出どころに数えない。** 出どころから入口までの、どれかの op の `Op.signature.exceptions` にない例外（デコレータの `catches` が受けるもの）。
-- **`boundary` は、別の名前空間から呼ぶ op なら、流れの端でなくても、数える。** その op を、差し替えられるかは、プラグインが決める。
+- **`boundary` は、別の名前空間から呼ぶ op なら、流れの端でなくても、数える。** その op を、差し替えられるかは、プラグインが決める。（境界を名前空間で決めているか: 未決: #388）
 - 読む者のないデコレータ（本体も、継ぎ目も持たない: `@webhook.signed` など）の `decorator` の出どころは、Go では、にせものに起こさせられず、テストを人か AI が書く（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`）。Hozo が作れるようにするか（未決: #316）。
 - **葉の op が、節に書いた例外を、その op に付いた、本体のないデコレータも投げるなら**、`decorator` の出どころだけを数える（`leaf` には、数えない）。
 - **出どころの名前**（`EntrySource.label`）は、テストの名前の一部になる（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4` の「必要なケース」）:
