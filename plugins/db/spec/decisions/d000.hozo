@@ -1,9 +1,9 @@
-// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR26）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR25）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR26 */
+  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR25 */
   classify Decision000 of never {
     /**
      * 読む op は、`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` で、表を状態の名前で、列を文字列で名指しする。デコレータが `reads` を運ぶので、op は `reads` を書かない。`go-sqlite` の、引数の型と等しい型のフィールドを列に結ぶ規則と、`reads`・効果の宛先・戻り値の型から SQL を選ぶ五つの規則は、やめた
@@ -290,42 +290,5 @@ namespace hozo.decisions {
      */
     @adr.superseded
     DB_ADR25;
-
-    /**
-     * 語彙 `db` の表は、SQL の関係（行の集まりで、行はキーで一つに決まる）を写す。`@db.table` を付けられる状態の形は、`list` だけ
-     * （`Requirement.DB_REQ12`）。一行だけの値（形が `nullable` か `single` の状態）は、表にしない。語彙 `db` の決まりは、Hozo の書きやすさより、
-     * MySQL、PostgreSQL などの SQL の表として正しいことを先にする。
-     *
-     * - 運用者が変える値（設定など）は、キーを持つ表の行にし、`@db.find` で引く。結果は `M?` で、行がないときの扱いは、配線が、分類で決める。
-     * - 配備の時に決まり、動いている間は変わらない値は、DB の状態ではない。語彙 `db` の外で言う。
-     *
-     * ```
-     * model Setting {
-     *   name: SettingName;      // db.key
-     *   window: duration;
-     * }
-     *
-     * namespace ordering {
-     *   state settings: list<Setting>;                                   // db.table
-     *   read fn setting(name: SettingName): Setting? reads settings;     // db.find
-     * }
-     * ```
-     *
-     * @adr.context `Requirement.DB_REQ12` は、`@db.table` を `list` の状態にだけ許し、`nullable` か `single` の状態に付けた仕様を、一行だけの表の形
-     *   （キー、行がないときの扱い、保存先での形）が決まっていないとして断っていた（#339）。サンプル `order-app` は、設定の値を、境界の
-     *   デコレータのない `single` の状態で書いていた（`tests/samples/order-app/README.md` の F14。`ordering.paymentWindow` など）。言語の状態の形
-     *   （`main/docs/check.md`「状態の形」）では、`nullable` は 0 か 1 行で `post`、`put`、`delete` を、`single` はちょうど 1 行で `put` を、キーなしで
-     *   直に呼べる。
-     * @adr.consequence `Requirement.DB_REQ12` は、一行だけの表が決まるまでの断りではなく、変わらない決まりになり、その `未決: #339` と、
-     *   `plugins/db/docs/plugin-db.md`「表」の `未決: #339` は、この決定を指す形に直る。`order-app` の F14 の設定の値は、運用者が変えるなら
-     *   キーを持つ表に、配備の時に決まるなら語彙 `db` の外の境界に、書き直すことになる。配備の時に決まる値を言う語彙は、この決定では決めない。
-     * @adr.alternative 一行だけの表を認め、キーを持たせず、効果を直に呼べるようにし、`single` の行がないときの値を、フィールドごとのデコレータ
-     *   （例: `db.default(<リテラル>)`）で言う: SQL には一行だけの表がなく、定数の主キーと CHECK 制約で写すことになる。行がないときに入れる
-     *   upsert は、MySQL（`ON DUPLICATE KEY UPDATE`）と PostgreSQL（`ON CONFLICT`）で形が違い、どちらも一意のキーを前提にする。言語の `nullable`
-     *   の `put`（あるものを置き換える）とも、意味が食い違う
-     * @adr.alternative `nullable` の状態だけを、一行だけの表として認める: キーのない表になる点は、同じ
-     */
-    @adr.proposed
-    DB_ADR26;
   }
 }

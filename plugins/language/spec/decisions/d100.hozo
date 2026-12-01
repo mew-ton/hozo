@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR119）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR120）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR119 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR120 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -662,5 +662,51 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision100.LANG_ADR117, Decision100.LANG_ADR118)
     LANG_ADR119;
+
+    /**
+     * プラグインの語彙と、その意味は、Hozo の表現としての便利さより、そのプラグインが提供する機能（写す相手の技術: SQL の DB、HTTP、
+     * TOML、JSON-RPC など）の整合性を先にして決める。相手の技術にない概念や、相手の技術の意味と食い違う意味を、Hozo で書きやすいからと
+     * いって、語彙に足さない。相手の技術で言えないことは、語彙の外（ほかの語彙、配線、人が書く中身）で言う。相手の技術の意味に収まる
+     * 範囲で、書きやすくする語彙（相手の技術の、よくある使い方を短く言うデコレータなど）は、足してよい。
+     *
+     * 当てはめ（語彙 `db`。#339）: SQL の表は、行の集まりで、行はキーで一つに決まる。一行だけの表は、SQL にない（写すなら、定数の主キーと
+     * CHECK 制約という回避になる）。だから、`@db.table` を付けられる状態の形は `list` だけで（`plugins/db/spec/requirements.hozo` の
+     * `Requirement.DB_REQ12`）、一行だけの値（形が `nullable` か `single` の状態）は、表にしない。
+     *
+     * - 運用者が変える値（設定など）は、キーを持つ表の行にし、`@db.find` で引く。結果は `M?` で、行がないときの扱いは、配線が、分類で決める。
+     * - 配備の時に決まり、動いている間は変わらない値は、DB の状態ではなく、語彙 `db` の外で言う。
+     *
+     * ```
+     * model Setting {
+     *   name: SettingName;      // db.key
+     *   window: duration;
+     * }
+     *
+     * namespace ordering {
+     *   state settings: list<Setting>;                                   // db.table
+     *   read fn setting(name: SettingName): Setting? reads settings;     // db.find
+     * }
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
+     *
+     * @adr.context プラグインの語彙を決めるときの、比べる軸が、どこにも書かれていなかった。語彙 `db` では、`Requirement.DB_REQ12` が、
+     *   `@db.table` を `list` の状態にだけ許し、`nullable` か `single` の状態に付けた仕様を、一行だけの表の形（キー、行がないときの扱い、
+     *   保存先での形）が決まっていないとして断っていた（#339）。サンプル `order-app` は、設定の値を、境界のデコレータのない `single` の状態で
+     *   書いていた（`tests/samples/order-app/README.md` の F14。`ordering.paymentWindow` など）。言語の状態の形（`main/docs/check.md`「状態の形」）
+     *   では、`nullable` は 0 か 1 行で `post`、`put`、`delete` を、`single` はちょうど 1 行で `put` を、キーなしで直に呼べるので、それに合わせて
+     *   一行だけの表を語彙に足す考えがあった。
+     * @adr.consequence `plugins/language/docs/requirements.md`「プラグインの書き方」に、この原則の節が加わる。語彙 `db` の
+     *   `Requirement.DB_REQ12` は、一行だけの表が決まるまでの断りではなく、変わらない決まりになり、その `未決: #339` と、
+     *   `plugins/db/docs/plugin-db.md`「表」の `未決: #339` は、この決定を指す形に直る。`order-app` の F14 の設定の値は、運用者が変えるなら
+     *   キーを持つ表に、配備の時に決まるなら語彙 `db` の外の境界に、書き直すことになる。配備の時に決まる値を言う語彙は、この決定では
+     *   決めない。ほかの語彙（`http`、`toml`、`jsonrpc` など）を足し、直すときも、同じ軸で比べる。
+     * @adr.alternative 語彙を、Hozo の言語の概念に合わせて足す（例: 言語の `single` と `nullable` の状態に合わせ、キーのない一行だけの表を
+     *   認め、`single` の行がないときの値をフィールドごとのデコレータ `db.default(<リテラル>)` で言う）: 相手の技術にない概念を、プラグインが
+     *   回避の実装で埋めることになる。一行だけの表なら、行がないときに入れる upsert は、MySQL（`ON DUPLICATE KEY UPDATE`）と PostgreSQL
+     *   （`ON CONFLICT`）で形が違い、どちらも一意のキーを前提にする。言語の `nullable` の `put`（あるものを置き換える）とも、意味が食い違う
+     */
+    @adr.proposed
+    LANG_ADR120;
   }
 }
