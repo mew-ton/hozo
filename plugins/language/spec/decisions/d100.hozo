@@ -706,7 +706,7 @@ namespace hozo.decisions {
      *   回避の実装で埋めることになる。一行だけの表なら、行がないときに入れる upsert は、MySQL（`ON DUPLICATE KEY UPDATE`）と PostgreSQL
      *   （`ON CONFLICT`）で形が違い、どちらも一意のキーを前提にする。言語の `nullable` の `put`（あるものを置き換える）とも、意味が食い違う
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR120;
   }
 }
