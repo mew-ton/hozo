@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR351）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR352）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR351 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR352 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -919,8 +919,9 @@ namespace hozo.decisions {
      * 相乗りがカプセル化するもの: 汎用の op `db.internal.where` と `db.internal.list` の本物（部品を SQL に訳して、表を引く。
      * `SELECT … FROM sessions WHERE user_id = ? AND revoked = ?`）。利用者の仕様にも、`sessionsOf` の実装にも、SQL は出ない。
      *
-     * 言語の基底（`go`）が作るもの: `db.internal.list` のにせもの（`where` は、ただの `fn` なので、本物を通す）と、`sessionsOf` の実装のテスト
-     * （にせものの上で呼び、`list` が、状態 `sessions` について呼ばれたことと、渡った部品を確かめる）。
+     * テスト: 言語の基底（`go`）は、`sessionsOf` の宣言だけから、実装のテストの形（用意、呼ぶ、読む、期待）を作る。`list` は `read` なので、
+     * にせものになり（`where` は、ただの `fn` なので、本物を通す）、そのにせものと、用意と読むは、`@fakeable` の付いた `list` を解釈する
+     * `go-sqlite` が出す（決定 LANG_ADR115、MAIN_ADR352）。
      *
      * @adr.context デコレータの宣言の節（`throws`、`outer throws`、`catches`、`reads`、`effects`。`main/docs/grammar.md`「decorator の宣言」）は、
      *   付けた関数に、投げる例外、読む状態、起こす効果を足すが、付けた関数の実装が、ほかの op を暗黙に呼ぶことを言う書き方は、なかった。
@@ -982,5 +983,39 @@ namespace hozo.decisions {
      */
     @adr.proposed
     MAIN_ADR351;
+
+    /**
+     * 核の印 `@fakeable`: デコレータの宣言の上に書き、テストで、そのデコレータの向こう側（節 `implicit calls` の相手）をにせものにすると
+     * き、そのにせものと、それを使うテストの口は、そのデコレータを解釈するプラグインが出すことを言う。
+     *
+     * ```
+     * namespace db.internal {
+     *   implicit effect fn put(row: unknown);
+     * }
+     * decorator update for effect: implicit calls internal.put;   // この宣言の上に、印 fakeable を付ける
+     * ```
+     *
+     * 上の `update` の付いた効果の実装のテストでは、`db.internal.put` は効果なので、にせものになる。そのにせもの（行をしまって返せる、
+     * メモリの表）と、テストの「用意」と「読む」は、`update` を解釈する相乗り（`go-sqlite`）が出す。
+     *
+     * - 引数は取らない。同じ宣言に、一度まで。ほかの核の印と並べてよく、順は問わない（`main/docs/grammar.md`「decorator の宣言」）。
+     * - 何をにせものにするかは、この印でなく、流れの決まり（`read` と効果はにせもの、ただの `fn` は本物。`main/docs/check.md`「流れ」）が
+     *   決める。印が決めるのは、にせものを誰が出すかだけ。
+     * - 印のないデコレータの向こう側のにせものは、言語の基底が、宣言から作れる形（呼ばれ方を記録するもの）で作るか、人が書く。
+     *
+     * @adr.context 核の印は、`@repeatable`、`@entry`、`@hint` の三つ（`main/docs/grammar.md`「decorator の宣言」）。決定 LANG_ADR115 は、
+     *   効果と `read` の実装のテストを、宣言から、用意、呼ぶ、読む、期待の形で作るとした。書いた行を読み返すには、にせものが、汎用の op の
+     *   意味（キーで書き換える、条件で絞る）を持たなければならず、それを知るのは、デコレータを解釈するプラグインだけ。どのデコレータで、
+     *   プラグインがにせものを出すかを言う書き方は、なかった。
+     * @adr.consequence 核の印に `@fakeable` が加わる。`db` の語彙の、展開を決めるデコレータは、`@fakeable` を持つ（決定 LANG_ADR115）。境界の
+     *   先（入口のデコレータ。決定 MAIN_ADR349）のにせものを、プラグインが出すかも、その入口のデコレータに、この印を付けるかで言える。
+     *   印の誤りの要求のコードは、作るときに足す。
+     * @adr.alternative 印を置かず、解釈するプラグインがあることと、節 `implicit calls` か `@entry` を持つことの組み合わせから決める: 宣言を
+     *   読んでも、にせものを誰が出すかが分からない
+     * @adr.alternative 名前を `@fakes` にする: ほかの核の印が性質の言葉なのに、これだけ動詞になる
+     * @adr.alternative 名前を `@pluginFake` にする: 二語で、ほかの核の印より長い
+     */
+    @adr.proposed
+    MAIN_ADR352;
   }
 }
