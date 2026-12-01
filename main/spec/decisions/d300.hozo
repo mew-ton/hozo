@@ -1100,14 +1100,20 @@ namespace hozo.decisions {
 
     /**
      * hozoc 自身の仕様が言えない、ファイルの形と、やり取りの運び方は、形式と運び方ごとの語彙で言い、語彙ごとに、それを解釈する Go の
-     * トランスパイラを対で作る（語彙 `http` とトランスパイラ `go-http` と同じ形）。
+     * トランスパイラを対で作る（語彙 `http` が境界の形を言い、トランスパイラ `go-http` がそれを解釈するコードを作るのと、同じ分け方）。
      *
-     * - **語彙 `toml` と、トランスパイラ `go-toml`。** model が、どの TOML のファイルの形かと、鍵を省いたときの値を言う。`go-toml` は、
-     *   ファイルを読み、形を確かめ、省いた鍵に値を入れるコードを作る。
-     * - **語彙 `jsonrpc` と、トランスパイラ `go-jsonrpc`。** 名前空間の運び方（標準入出力の、`Content-Length` ヘッダ付きの JSON-RPC 2.0）と、
-     *   op ごとの `method` と、request か通知かを言う。`go-jsonrpc` は、`method` で振り分け、request には応答を返し、通知には返さないコードを作る。
-     * - **省いたときの値を持つフィールドは、省略可能（`?`）にしない。** 省いたときの値は、境界のデコレータ（`@toml.default(<リテラル>)`）が言い、
-     *   読んだ後の値は、いつもある（`@http.query @http.default(1) page: int` と同じ）。`?` は、読んだ後も値がないことがあるフィールドだけに付ける。
+     * - **語彙 `toml` と、トランスパイラ `go-toml`。** model に付ける `toml.file(<パス>)` が、その model がどの TOML のファイルの形かを言い、
+     *   フィールドに付ける `toml.default(<リテラル>)` が、鍵を省いたときの値を言う。`go-toml` は、ファイルを読み、形を確かめ、省いた鍵に
+     *   値を入れるコードを作る。
+     * - **語彙 `jsonrpc` と、トランスパイラ `go-jsonrpc`。** 名前空間に付ける `jsonrpc.stdio` が運び方（標準入出力の、`Content-Length`
+     *   ヘッダ付きの JSON-RPC 2.0）を言い、op に付ける `jsonrpc.request(<method>)` と `jsonrpc.notification(<method>)` が、`method` と、
+     *   応答を返すかを言う。`go-jsonrpc` は、`method` で振り分け、request には応答を返し、通知には返さないコードを作る。
+     * - **省いたときの値を持つフィールドは、省略可能（`?`）にしない。** 読んだ後の値は、いつもある（`@http.query @http.default(1) page: int`
+     *   と同じ）。`?` は、読んだ後も値がないことがあるフィールドだけに付ける。
+     * - **範囲。** 運び方の語彙は、hozoc がプロセスの外とやり取りする口に使う。IDE の画面と hozoc の間（WebSocket の JSON）と、MCP サーバーの
+     *   運び方は、IDE を作るときに、運び方ごとの語彙と、それを解釈する Go のトランスパイラを、対で足す。プラグインの起動（hozoc の中の
+     *   WASM の実行環境が、標準入力に要求の JSON を渡し、標準出力の JSON と終了コードを読む。`plugins/language/docs/plugin-protocol.md`
+     *   「起動」）は、プロセスの外とのやり取りではなく、対象ではない。その運び方は、`plugin-protocol.md`「起動」が持ち、仕様ではコメントで書く。
      *
      * 例（決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書く）:
      *
@@ -1124,22 +1130,25 @@ namespace hozo.decisions {
      * }
      * ```
      *
-     * @adr.context hozoc 自身の仕様を書いたとき、二つを言う語彙がなく、コメントで書いていた。（1）プラグインのマニフェスト `hozo-plugin.toml`
-     *   が TOML で、model `language.plugin.Manifest` の形であることと、鍵を省いたときの値（`vocabulary` は空、`enabled` は false）。省ける鍵は
-     *   省略可能なフィールドにし、値は説明のコメントに書いていた（`plugins/language/spec/plugin.hozo` の穴 19、#340）。`hozo.toml` を写すときも
-     *   同じ。（2）言語サーバーの運び方（`main/spec/lsp.hozo` の穴 18）、IDE の画面と hozoc の間と、MCP サーバーの運び方（`main/spec/ide.hozo`。
-     *   #337）。言語サーバーの入口の印 `@request`、`@notification` は、名前空間 `hozo.lsp` の中に、自前のデコレータとして宣言していた。
-     *   ファイルを読むコードと、言語サーバーの振り分けは、hozoc の Go の手書きのコードだった。外部プロセスの語彙 `proc` は、解釈する
-     *   トランスパイラがなく、使う所も一か所なので、なくしていた（決定 MAIN_ADR144）。
+     * @adr.context hozoc 自身の仕様を書いたとき、ファイルの形と、やり取りの運び方を言う語彙がなく、コメントで書いていた。（1）ファイルの形:
+     *   プラグインのマニフェスト `hozo-plugin.toml` が TOML で、model `language.plugin.Manifest`（表 `[coverage]` は model `CoverageTable`）の
+     *   形であることと、鍵を省いたときの値（`Manifest.vocabulary` は空、`CoverageTable.enabled` は false）を、書けなかった。省ける鍵は
+     *   省略可能なフィールドにし、値の一部は説明のコメントに書き、マニフェストを読むのは、手で書いた `main/internal/plugin/manifest.go`
+     *   だった（`plugins/language/spec/plugin.hozo` の頭の、書けなかった所の一覧の穴 19。#340）。`hozo.toml` を写すときも同じ。（2）やり取りの
+     *   運び方: 言語サーバーの、標準入出力の、`Content-Length` ヘッダ付きの JSON-RPC 2.0（`main/spec/lsp.hozo` の一覧の穴 18）と、IDE の
+     *   画面と hozoc の間の WebSocket の JSON、MCP サーバーの運び方（`main/spec/ide.hozo` の一覧の「ほかに当たったもの」。#337）を、書けなかった。
+     *   言語サーバーの入口の印は、名前空間 `hozo.lsp` の中に、自前のデコレータ `request(method)`、`notification(method)` として宣言し、
+     *   振り分けは、hozoc の Go の手書きのコードだった。プラグインの起動の運び方も、`plugin.hozo` の一覧の穴 18（#337）にしていた。
+     *   外部プロセスの語彙 `proc` は、解釈するトランスパイラがなく、使う所も一か所なので、なくしていた（決定 MAIN_ADR144）。この決定の
+     *   語彙は、解釈するトランスパイラを対で作るので、その理由には当たらない。
      * @adr.consequence 語彙のプラグイン `toml`、`jsonrpc` と、トランスパイラ `go-toml`、`go-jsonrpc` が加わり、hozoc の、マニフェストと
-     *   `hozo.toml` を読むコードと、言語サーバーの振り分けは、hozoc の自己生成（`make generate`）の対象になる。`plugin.hozo` の
-     *   `Manifest` などの、省いたときの値を持つフィールドは、省略可能でなくなる。`lsp.hozo` の自前の `@request`、`@notification` は、語彙
-     *   `jsonrpc` のデコレータに置き換わる。IDE の画面とのやり取り（WebSocket）と MCP サーバーの運び方は、IDE を作るときに、同じ形で
-     *   語彙とトランスパイラを足す。プラグインの起動（標準入力に JSON を渡す WASM の実行）は、hozoc の中の WASM の実行環境の口で、
-     *   運び方の語彙の対象ではない（`plugins/language/docs/plugin-protocol.md`「起動」）。
+     *   `hozo.toml` を読むコードと、言語サーバーの振り分けは、hozoc の自己生成（`make generate`）の対象になる。`plugin.hozo` の `Manifest`、
+     *   `CoverageTable` などの、省いたときの値を持つフィールドは、省略可能でなくなる。`lsp.hozo` の自前の `request`、`notification` の
+     *   デコレータは、語彙 `jsonrpc` のデコレータに置き換わる。`plugin.hozo` の穴 18 は、穴ではなくなり、`plugin-protocol.md`「起動」を
+     *   指すコメントになる。
      * @adr.alternative 語彙を足さず、言えない所はコメントに書く: hozoc の設定を読むコードと振り分けが手書きのまま残り、自分の仕様が、
      *   設計の正（SSOT）として欠ける
-     * @adr.alternative ファイルの形を、語彙 `fs` に足す（`@fs.toml`）: `fs` は、ファイルの集まりを状態として言う語彙（`@fs.files(glob)`）で、
+     * @adr.alternative ファイルの形を、語彙 `fs` に足す（`fs.toml`）: `fs` は、ファイルの集まりを状態として言う語彙（`fs.files(glob)`）で、
      *   設定のように読む入力とは、意味が違う
      * @adr.alternative 省いたときの値を持つフィールドも、省略可能にする: 読んだ後にいつも値があるのに、使う側が、値がないときを扱うことになる
      */
