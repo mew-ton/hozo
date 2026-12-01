@@ -738,6 +738,9 @@ namespace hozo.decisions {
      * @adr.alternative warning のままにする: 付けた先が投げないことを理由に知らせるのは、付けた先の型からデコレータの使い方を判ずることに
      *   なり、デコレータが付けた先を知らない前提と食い違う
      * @adr.alternative error に上げる: 同じ理由で、汎用のデコレータを、例外を投げない op に付けられなくなる
+     * @adr.alternative X が、適用の引数で選んだ例外（`catches error` の `error` に、付ける人が渡した例外）のときだけ、warning にする: 選んだのは、
+     *   op を知っている付ける人なので、付けた先の型からデコレータを判ずることにはならないが、どの場合に知らせるかを、まだ決めきれない。
+     *   選べるようにするかは、未決: #387
      */
     @adr.proposed
     MAIN_ADR346;
