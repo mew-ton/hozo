@@ -531,7 +531,7 @@ namespace hozo.decisions {
      * @adr.alternative hozoc が、動いているときに、プラグインが返す、読んだデコレータの一覧と、申告を比べる: 利用者の仕様に出てきた
      *   デコレータしか比べられず、プラグインの不具合が、利用者の環境で初めて分かる。やり取りの版も上がる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR116;
   }
 }

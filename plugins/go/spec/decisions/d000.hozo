@@ -791,7 +791,7 @@ namespace hozo.decisions {
      * @adr.alternative op とデコレータの組ごとに、op の引数と型の付いた `body` を取るメソッドにする（GO_ADR17 の形）: 中身が op の引数を
      *   見る継ぎ目のための形だが、そうした継ぎ目は一つもなく、どの継ぎ目でも、同じ形のメソッドが op の数だけ並ぶ
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.GO_ADR17)
     GO_ADR73;
   }
