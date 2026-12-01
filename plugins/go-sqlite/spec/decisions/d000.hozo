@@ -161,13 +161,15 @@ namespace hozo.decisions {
      * `language.contracts.Base.JSON`（ほかの持ち主の決定 LANG_ADR102、DB_ADR24）。リテラルの型のフィールドを持つ model を、中に持つ型の
      * フィールドも、`@db.json` の列にできる。
      *
-     * @adr.context 列の読み書きは、`json.Marshal` と `json.Unmarshal` で、Go の型から `encoding/json` が決める形だった。基底は、日時の
-     *   scalar を、元の型の別名（`type Stamp time.Time`）に写すので、その値は `{}` としてしまわれた。リテラルの型のフィールドは、Go の構造体が
-     *   持たず、JSON にキーが出ないので、そういう model を中に持つ型のフィールドは、GOSQL_REQ21 が断っていた。
-     * @adr.consequence GOSQL_REQ21 は、欠番にする（要求のケースは消さず、印 prd.retired を付ける）。GOSQL_REQ3 の文の、`encoding/json` が
-     *   決める、という所が変わる。この決定の前に `encoding/json` の形でしまった日時の値は、読めない（`{}` は、日時の JSON ではない）。
-     * @adr.alternative `encoding/json` に任せたまま、日時の scalar だけを、go-sqlite の補助で直す: 値の JSON の形の持ち主と、別の決まりが、
-     *   保存先のトランスパイラに一つ増える
+     * @adr.context 列の読み書き（しまい方ごとの補助 `dbJSON`。Requirement.GOSQL_REQ9）は、`json.Marshal` と `json.Unmarshal` で、Go の型から
+     *   `encoding/json` が決める形だった。基底は、日時の scalar を、名前付きの型（`type Stamp time.Time`。`plugins/go/spec/go.hozo` の
+     *   Requirement.GO_REQ4 の「scalar」）に写すので、その値は `{}` としてしまわれた。リテラルの型のフィールドは、Go の構造体が持たず、JSON に
+     *   キーが出ないので、そういう model を中に持つ型のフィールドは、GOSQL_REQ21 が断っていた。
+     * @adr.consequence GOSQL_REQ21 は、欠番（印 prd.retired）。GOSQL_REQ3 の表の、`@db.json` の値を `encoding/json` に任せる行は、成り立たない。
+     *   union を中に持つ型のフィールドは、GOSQL_REQ13 が、断ったまま（未決: #342）。この決定の前に `encoding/json` の形でしまった日時の値は、
+     *   読めない（`{}` は、日時の JSON ではない）。
+     * @adr.alternative 値の JSON の形を `encoding/json` に決めさせ、日時の scalar だけを、補助 `dbJSON` で直す: 値の JSON の形の持ち主と別の
+     *   決まりが、保存先のトランスパイラに一つ増える
      */
     @adr.proposed
     GOSQL_ADR16;

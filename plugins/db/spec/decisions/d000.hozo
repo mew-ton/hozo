@@ -257,14 +257,13 @@ namespace hozo.decisions {
 
     /**
      * `@db.json` の列にしまう値は、`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`（ほかの持ち主の決定 LANG_ADR102）
-     * の形の JSON。語彙 `db` の約束（`db.contracts.Storage`）に、この決まりのケースを足す。どの保存先のトランスパイラも、この形でしまい、
-     * この形で読む。
+     * の形の JSON。どの保存先のトランスパイラも、この形でしまい、この形で読む。この決まりの持ち主は、語彙 `db` の約束 `db.contracts.Storage`
+     * の、`@db.json` の列の形のケース。
      *
      * @adr.context `@db.json` の列の中の形は、保存先のトランスパイラが決めていた（Go と SQLite の `go-sqlite` は、Go の型から
-     *   `encoding/json` が決める形）。値の JSON の形の持ち主は、言語の基底への約束にあり、通信の上の形（`go-http`）は、もう、それに
-     *   従っていた。
-     * @adr.consequence 同じ表のデータを、別の言語の実装から、同じ形で読める。`db.contracts.Storage` のケースが一つ増え、保存先の
-     *   トランスパイラは、その約束のテストの入れ物を満たす。
+     *   `encoding/json` が決める形）。語彙 `http` の通信の形（`http.contracts.Wire` の HTTP_REQ2）は、値の JSON の形を、Base.JSON に任せていた。
+     * @adr.consequence 同じ表のデータを、別の言語の実装から、同じ形で読める。`db.contracts.Storage` のケースが一つ増え、その約束を満たす
+     *   トランスパイラのプロジェクトは、そのケースにテストを結ぶ（約束のケースごとのテストの口。ほかの持ち主の決定 MAIN_ADR293）。
      * @adr.alternative 列の中の形を、保存先のトランスパイラごとに決める: 同じ仕様の表を、別の言語の実装で読むと、形が合わない
      */
     @adr.proposed

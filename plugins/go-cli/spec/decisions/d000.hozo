@@ -52,18 +52,18 @@ namespace hozo.decisions {
     GOCLI_ADR4;
 
     /**
-     * `JSONPresenter` の `Present` は、結果の値を、パッケージ `runtime` の `MarshalJSON`（ほかの持ち主の決定 GO_ADR65）で JSON にし、字下げ
-     * した形で標準出力に出す。値の JSON の形は、`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`（ほかの持ち主の
-     * 決定 LANG_ADR102）。
+     * `JSONPresenter` の `Present` が書く結果の値と、`PresentError` が書く例外の値（`value`）は、パッケージ `runtime` の `MarshalJSON`
+     * （ほかの持ち主の決定 GO_ADR65）で JSON にする。字下げは、`plugins/go-cli/spec/go-cli.hozo` の Requirement.GOCLI_REQ4 のとおり。値の
+     * JSON の形は、`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`（ほかの持ち主の決定 LANG_ADR102）。
      *
-     * @adr.context `Present` は、`json.MarshalIndent` で、Go の型から `encoding/json` が決める形に書いていた。基底は、日時の scalar を、
-     *   元の型の別名（`type Stamp time.Time`）に写すので、`encoding/json` では、その値が `{}` になっていた。リテラルの型のフィールドは、Go の
-     *   構造体が持たないので、キーが出なかった。
-     * @adr.consequence `go-cli` の JSON の出力は、`go-http` の通信の上の形と、同じ値の形になる。GOCLI_REQ4 の文の、`encoding/json` が決める、
-     *   という所が変わる。
-     * @adr.alternative `go-cli` のための、JSON の形の語彙を足す: 値の JSON の形の持ち主は、もう、言語の基底への約束にある
-     * @adr.alternative `encoding/json` に任せたままにする: 日時の scalar とリテラルの型の崩れが残り、型の仕組みが出力先の語彙を持たない
-     *   決まり（`docs/requirements.md`「型の仕組みは、出力先の語彙を持たない」）にも反する
+     * @adr.context `Present` と `PresentError` は、`json.MarshalIndent` で、Go の型から `encoding/json` が決める形に書いていた。基底は、
+     *   日時の scalar を、名前付きの型（`type Stamp time.Time`。`plugins/go/spec/go.hozo` の Requirement.GO_REQ4 の「scalar」）に写すので、
+     *   `encoding/json` では、その値が `{}` になっていた。リテラルの型のフィールドは、Go の構造体が持たないので、キーが出なかった。
+     * @adr.consequence `go-cli` が書く値の JSON は、語彙 `http` の通信の形（`http.contracts.Wire` の HTTP_REQ2。値の形を Base.JSON に任せる）
+     *   と、同じ形になる。GOCLI_REQ4 の、値の JSON の形を `encoding/json` に任せる行は、成り立たない。
+     * @adr.alternative `go-cli` のための、JSON の形の語彙を足す: 値の JSON の形の持ち主は、言語の基底への約束（Base.JSON）にある
+     * @adr.alternative 値の JSON の形を、Go の型から `encoding/json` に決めさせる: 日時の scalar とリテラルの型の崩れが残り、型の仕組みが
+     *   出力先の語彙を持たない決まり（`docs/requirements.md`「型の仕組みは、出力先の語彙を持たない」）にも反する
      */
     @adr.proposed
     GOCLI_ADR5;
