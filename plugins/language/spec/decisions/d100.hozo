@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR118）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR119）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR118 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR119 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -619,5 +619,41 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR118;
+
+    /**
+     * 配線の op の流れのテストが確かめる「op の中身が、仕様の配線どおりに流れる」は、二つを含む: 仕様の配線にある呼び出しを、決まった順と
+     * 受け渡しで呼ぶことと、仕様の配線にない呼び出しを、しないこと。実装の流れと、op の流れは、過不足なく一致する。
+     *
+     * - 流れのテストは、その op の実装から呼べる先（Go の基底では、op の構造体が持つ依存のすべて）を、にせものにする。配線にない先の
+     *   にせものは、呼ばれたら、テストを落とす。
+     * - 配線にある先も、配線が言う回数より多く呼ばれたら、テストを落とす。流れのテストは、呼ばれた順の記録の全体を、配線から作った
+     *   期待と比べる（一部が含まれていることではなく）。
+     *
+     * ```
+     * export fn placeOrder(order: type.Order, notification: type.Notification) {
+     *   createOrder(order);
+     *   notifyUser(notification);
+     * }
+     * ```
+     *
+     * ```go
+     * // 実装が createOrder と notifyUser のほかに、たとえば o.sessions.DeleteSession や o.users.UserById を呼べば、流れのテストが落ちる。
+     * // notifyUser を二度呼んでも、落ちる。
+     * ```
+     *
+     * @adr.context 決定 LANG_ADR117 は、配線の op の実装を、言語の基底が一度だけ作り、以後は人のものにし、正しさを流れのテストが守るとした。
+     *   流れのテストが確かめるのは、呼ぶ先を、どの順で、何を渡して呼ぶかで、配線にない先を呼ばないことは、書かれていなかった。決定
+     *   LANG_ADR118 の表の、配線の op の流れのテストの目的の行も、「op の中身が、仕様の配線どおりに流れる」だけだった。実装は人が自由に
+     *   書き換えるので、配線にない op を足して呼んでも、配線にある呼び出しが揃っていれば通る形では、仕様に出てこない読み書きや作用が、
+     *   実装に紛れ込む。
+     * @adr.consequence 決定 LANG_ADR118 の表の、配線の op の流れのテストの目的は「op の中身が、仕様の配線どおりに流れ、配線にない先を
+     *   呼ばない」になり、にせものにするものは「その op の実装から呼べる先すべて」になる。仕様にない呼び出しを足したいときは、先に仕様の
+     *   配線を直す。
+     * @adr.alternative 配線にある呼び出しが、決まった順で含まれていることだけを確かめる: 仕様にない読み書きや作用を足した実装が通り、
+     *   仕様が設計の正であることが、実装の側から崩れる
+     */
+    @adr.proposed
+    @adr.amends(Decision100.LANG_ADR117, Decision100.LANG_ADR118)
+    LANG_ADR119;
   }
 }
