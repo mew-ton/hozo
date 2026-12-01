@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR352）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR353）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR352 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR353 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1021,5 +1021,43 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR352;
+
+    /**
+     * 糖衣のデコレータ（付けた関数を包み、中身の前後に処理を置くもの）が付いた op は、言語の基底が、いつも二層で出す: 外から呼ばれる
+     * 外側と、仕様の配線そのものの中身に分け、その間に、包む処理を置く。糖衣のデコレータは、次の二つ。
+     *
+     * - **本体のある `decorator fn`**: 包む処理は、本体に Hozo で書く（`decorator fn audited(next: fn) { next(); recordAudit(); }`）。外側は、
+     *   基底が本体から作る。
+     * - **`implicit decorator fn`**: 包む処理を Hozo では書けない糖衣（`implicit decorator fn transaction();`）。本体と、包んだ関数の引数は、
+     *   書かない。包む処理は、このデコレータを解釈するトランスパイラが、プラグインの SDK で、展開として定義し、基底が外側と中身の間に
+     *   作る口（Go では、決定 GO_ADR73 の `Seams` のメソッド）を埋める。
+     *
+     * `implicit` も本体もない `decorator fn`（`decorator fn requiresAuth(): throws Unauthorized prevents effects;`）は、糖衣ではなく、op を
+     * 二層にしない。どの op を二層にするかは、デコレータの宣言だけで決まり、プラグインのマニフェストにも、トランスパイラの答えにもよらない。
+     * マニフェストが申告するのは、どのデコレータを解釈するか（`interprets`）だけ。
+     *
+     * @adr.context 決定 MAIN_ADR131 は、本体のないデコレータを、op を包むものとして読むか、印として読むだけかを、解釈するプラグインが
+     *   決めるとし、包むものは、プラグインのマニフェストの `seams`（継ぎ目が要るデコレータの FQN の一覧）で申告していた（`main/docs/config.md`
+     *   「継ぎ目」）。宣言の上では、`@db.transaction`（`decorator fn transaction();`）が糖衣かどうかが分からず、基底は、単位に並べたトランス
+     *   パイラのマニフェストを合わせて、どの op を二層にするかを決めていた。マニフェストには、解釈するデコレータの `interprets` と、`seams`
+     *   の二つの申告があった。本体を Hozo で書けるデコレータは、包んだ関数の引数（`next: fn`）を持ち、本体のないデコレータは、その引数を
+     *   書けなかった（DEC_REQ24）。
+     * @adr.consequence マニフェストの `seams` は、なくなり、`interprets` だけが残る。`db` の語彙の `transaction` は、`implicit decorator fn
+     *   transaction();` になる。決定 MAIN_ADR131 は、この決定で置き換わる。同じ単位の二つのトランスパイラが、同じ `implicit decorator fn` を
+     *   `interprets` に書いていれば誤り（今の CFG_REQ16 を、`seams` でなく `interprets` で言い直す。包む処理を出す者を一人に決めるため）。
+     *   `implicit decorator fn` は、本体を Hozo に書かないので、読み手がいなければ何も包まない: 核の印 `@hint`（解釈されなくてもよい）は
+     *   付けられない。SDK の展開の定義の形は、作るときに決める。マニフェストの申告と、プラグインが読むデコレータの突き合わせ（決定
+     *   LANG_ADR116）の相手は、`interprets` だけになる。
+     * @adr.alternative 包むかどうかを、今のまま、プラグインのマニフェスト（`seams`）で申告する: デコレータの意味（包む）が、並べたプラグイン
+     *   で変わり、宣言を読んでも分からない
+     * @adr.alternative 包んだ関数の引数（`next: fn`）を書き、本体を書かない形（`decorator fn transaction(next: fn);`）を、糖衣とする: 本体を
+     *   書き忘れた糖衣と同じ見た目で、包む処理をプラグインが受け持つことが、語として出ない
+     * @adr.alternative 核の印（`@wrapping` など）で、糖衣だと言う: 本体をプラグインが受け持つことは、語 `implicit`（決定 MAIN_ADR350）がもう
+     *   言っていて、同じことを言う別の言葉が増える
+     * @adr.alternative `implicit` を、展開をプラグインが受け持つデコレータ全般（`@http.post` の入口や、`@db.find` も）に付け、それが付いた op
+     *   を二層にする: 包まないデコレータの付いた op まで、使われない口の付いた形で出る
+     */
+    @adr.proposed
+    MAIN_ADR353;
   }
 }
