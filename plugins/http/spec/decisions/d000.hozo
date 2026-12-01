@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR20）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR21）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR20 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR21 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -258,5 +258,49 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR20;
+
+    /**
+     * 語彙 `http` の経路のデコレータは、HTTP のメソッドごとに一つ: `get`、`post`、`put`、`patch`、`delete`、`query`。どれも入口で、
+     * `get(path: string)`、`post(path: string)` と同じ形（`outer throws ServerError, NetworkError`）。本文のフィールドを持てるかは、
+     * メソッドの意味に従う。
+     *
+     * | デコレータ | メソッド | 入力の本文のフィールド（`http.body`、`http.bodyObj`） |
+     * |---|---|---|
+     * | `get` | GET（安全、冪等） | 持てない |
+     * | `post` | POST | 持てる |
+     * | `put` | PUT（冪等。対象の全体を置き換える） | 持てる |
+     * | `patch` | PATCH（対象の一部を変える） | 持てる |
+     * | `delete` | DELETE（冪等） | 持てない |
+     * | `query` | QUERY（安全、冪等で、問い合わせを本文で送る。IETF の HTTP QUERY メソッド） | 持てる |
+     *
+     * - HEAD と OPTIONS のデコレータは、ない: HEAD は GET の経路から、OPTIONS は経路の一覧から、サーバーの実装が応える。
+     * - 経路の `query` と、フィールドに付ける場所の `query(name: string?) for field`（クエリ文字列から読む）は、付け先が違う、同じ名前の
+     *   宣言（決定 MAIN_ADR351 の、付け先ごとの同名の宣言）。付けた所の種類で、どちらかが決まる。
+     * - 冪等かどうかを、語彙は確かめない（op の中身の振る舞い）。
+     *
+     * ```
+     * namespace shop {
+     *   export fn replaceOrder(in: ReplaceOrderInput): Order;    // http.put("/orders/{key}")
+     *   export fn changeOrder(in: ChangeOrderInput): Order;      // http.patch("/orders/{key}")
+     *   export fn cancelOrder(in: CancelOrderInput);             // http.delete("/orders/{key}")。入力に本文のフィールドを持てない
+     *   export fn searchOrders(in: OrderSearch): Order[];        // http.query("/orders")。条件を本文で送る
+     * }
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
+     *
+     * @adr.context 経路のデコレータは、`get` と `post` の二つだけだった。`get` の入力に本文のフィールドがあれば、断っていた（GET の request は
+     *   本文を持たない）。サンプル `order-app` は、置き換え、一部の変更、消すことを、どれも POST で書き、検索の条件が長くなる問い合わせも、
+     *   GET のクエリか POST で書くことになっていた（`tests/samples/order-app/README.md` の F23。#357）。語彙は、Hozo の書きやすさより、
+     *   写す相手の技術の整合性を先にして決める（決定 LANG_ADR120）。
+     * @adr.consequence 語彙 `http` に、`put`、`patch`、`delete`、`query` の四つの経路のデコレータが増える。本文のフィールドを断る決まり
+     *   （`plugins/http/spec/requirements.hozo` の、`get` の入力についての要求）は、`delete` にも掛かる。HTTP のサーバーのトランスパイラ
+     *   （`go-http`）は、メソッドごとの経路を作る。order-app の、POST で書いた置き換え、変更、消す経路は、書き直せる。
+     * @adr.alternative メソッドを引数で言う、汎用の経路のデコレータ一つ（例: `route("PUT", path)`）: 本文を持てるかのような、メソッドごとの
+     *   意味を、引数の値で分けることになり、デコレータの宣言で言えない
+     * @adr.alternative QUERY を足さず、本文で条件を送る問い合わせは POST で書く: POST は安全でも冪等でもなく、問い合わせの意味を写せない
+     */
+    @adr.proposed
+    HTTP_ADR21;
   }
 }
