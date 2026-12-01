@@ -175,17 +175,32 @@ namespace hozo.decisions {
     GOSQL_ADR16;
 
     /**
-     * GOSQL_REQ13（表の model のフィールドの型は、union を、中に持たない）は、欠番にする（ケースは消さず、印 prd.retired を付ける）。
-     * union を持つフィールドを `@db.json` の列にしまうことの決まり（warning と、読めない union の断り）は、語彙 `db` の決まりで、`go-sqlite` は、
-     * 列の読み書きを、パッケージ `runtime` の `MarshalJSON` と `UnmarshalJSON`（ほかの持ち主の決定 GO_ADR65）で行う。語彙 `db` の決まりの
-     * 持ち主は、ほかの持ち主の決定 DB_ADR25。
+     * 表の model のフィールドの型が、union（`arms`）か、union を中に持つ型でも、しまい方が `@db.json` なら、列にできる。`Requirement.GOSQL_REQ3`
+     * （しまい方）の表の、`@db.json` に合う型に、union と、union を中に持つ型が加わる。列の中の形は、`@db.json` の列の決まり（決定 GOSQL_ADR16）
+     * のとおり。
      *
-     * @adr.context GOSQL_REQ13 は、union を中に持つ型のフィールドを、どのしまい方でも断っていた。語彙 `db` の決定 DB_ADR25 が、`@db.json` の
-     *   列には、warning を返して、しまうことを許す。
-     * @adr.consequence `@db.json` でないしまい方に、union を持つフィールドを書けば、しまい方が型に合わない（GOSQL_REQ17）。
-     * @adr.alternative GOSQL_REQ13 の文を、読めない union だけを断るように書き換える: 番号の意味が変わる（番号は使い回さない）
+     * - そういうフィールドには、warning を一つ返す。union を JSON の列にしまうことは、設計の不備（アームごとに、別の表や列に分けて持つべき
+     *   形）を見えなくしうる。値を、保存先の上で条件にして引くことも、できない。
+     * - 中に、JSON から読めない union（`plugins/language/spec/language.hozo` の `language.contracts.Base.UnionJSON` の三つの条件を満たさないもの。
+     *   ほかの持ち主の決定 LANG_ADR102）があれば、断る: しまっても、読み戻せない。
+     * - GOSQL_REQ13（表の model のフィールドの型は、union を、中に持たない）は、欠番（ケースは消さず、印 prd.retired を付ける）。warning と断りは、
+     *   新しい要求にする。
+     *
+     * @adr.context GOSQL_REQ13 は、union を中に持つ型のフィールドを、どのしまい方でも断っていた。理由は、JSON での union の形を決めていない、
+     *   だった。union の JSON の形は `Base.UnionJSON` が決めていて、`@db.json` の列の中は `Base.JSON` の形になる（決定 GOSQL_ADR16）。しまい方の
+     *   デコレータを読み、列にできるかを求めるのは、保存先のトランスパイラ（ほかの持ち主の決定 DB_ADR15）。入れ子の値を、関係の形（子の表、
+     *   列に開く）でしまう語彙は、ない（`plugins/db/spec/db.hozo` の頭のコメント）。
+     * @adr.consequence union を持つフィールドは、`@db.json` でしまえるが、warning が出る。`@db.json` でないしまい方を書けば、しまい方が型に
+     *   合わない（GOSQL_REQ17）。決定 GOSQL_ADR16 の、union を中に持つ型は GOSQL_REQ13 が断ったまま、という所は、成り立たない。
+     * @adr.alternative 断らず、知らせもしない: JSON の列が、union をしまう逃げ道になり、設計の不備が見えなくなる
+     * @adr.alternative union を中に持つフィールドを、しまい方に依らず断る: union の JSON の形は決まっていて、読み書きはできるので、しまえない
+     *   理由が、設計の勧めのほかにない。勧めは、warning で足りる
+     * @adr.alternative warning と断りを、語彙のプラグイン db の決まりにする: 言語に依らない決まりではあるが、しまい方のデコレータを読まない
+     *   語彙のプラグインの線（決定 DB_ADR15）を越える
+     * @adr.alternative GOSQL_REQ13 の文を、読めない union だけを断るように書き換える: 番号の意味が変わる（CLAUDE.md「番号は使い回さない」）
      */
     @adr.proposed
+    @adr.amends(Decision000.GOSQL_ADR16)
     GOSQL_ADR17;
   }
 }
