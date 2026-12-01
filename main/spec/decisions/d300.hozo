@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR343）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR345）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR343 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR345 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -669,5 +669,40 @@ namespace hozo.decisions {
      */
     @adr.proposed
     MAIN_ADR343;
+
+    /**
+     * 受ける例外が一つもない `try`（`try` のブロックの中の呼び出しと `throw` が、仕様の例外を一つも投げない。受ける例外の集まり C が空）は、
+     * 誤り（error）にする。
+     *
+     * 仕様は、実装ではなく設計で、`try` と `catch` が受けるのは、仕様の例外だけ（`main/docs/check.md`「例外を受ける」）。仕様にない失敗
+     * （実装の不具合、基盤の障害）は、例外として宣言せず、受けもしない。なので、仕様の例外を投げない所を受ける `try` は、何を受けることを
+     * 期待しているのかが、設計の上で決まらない。
+     *
+     * @adr.context 受ける例外が一つもない `try` は、診断しなかった。`catch` のブロックは、決して動かないまま、仕様に残った。
+     * @adr.consequence 新しい要求（WIRE の番号）が一つ増え、そういう `try` を書いた仕様は、断られる。デコレータの本体の `try` は、付けた op
+     *   ごとに C が違う（包んだ関数の呼び出しの例外を含む）ので、適用ごとに確かめる（位置は、適用）。
+     * @adr.alternative warning にする: 実装の言語なら、念のための受けは、知らせるだけでよいが、設計の上では、受ける相手のない受けは、
+     *   意味を持たない
+     * @adr.alternative 知らせない: `catch` のブロックが、決して動かないことが、仕様の読み手に見えない
+     */
+    @adr.proposed
+    MAIN_ADR344;
+
+    /**
+     * `catch` のブロックの `throw e`（受けた例外を、そのまま投げ直す）は、例外と効果の関係（`main/docs/check.md`「Sig(O, v)」の rel）について、
+     * 透過にする: `throw e` で出る例外 X について、効果 e′ の状態は、`try` のブロックの中で X を投げうる呼び出しを、出どころとしたときの
+     * 状態にする。X を投げうる呼び出しが二つ以上あれば、どの出どころでも同じ状態のときだけ、その状態にし、違えば `unknown`。`catch` の
+     * ブロックの中の、`throw e` より前の文の効果は、ほかの文と同じ規則で数える。
+     *
+     * @adr.context `try` のブロックの中の呼び出しの効果は、`catch` のブロックの中の出どころから見て、いつも `unknown` だった（「例外を
+     *   受ける文」の表の、B から H への行: 例外が、その呼び出しの前で起きたか、後で起きたかは、決まらない）。`throw e` は、受けた例外の
+     *   すべての出どころなので、受けて記録して投げ直すだけの op や、デコレータの本体（`try { next(); … } catch (e) { …; throw e; }`）は、
+     *   `try` を書かなければ言えた `prevents effects` / `keeps effects` を、言えなかった。
+     * @adr.consequence 投げ直すだけの受けを挟んでも、例外と効果の関係は、挟まないときと同じに計算される。受けた例外を、別の例外に
+     *   替えて投げる（`throw 別の例外`）ときは、今の規則のまま（`unknown`）。
+     * @adr.alternative `unknown` のままにする: 投げ直すだけの受けを挟むと、仕様が言えることを、計算が捨てる
+     */
+    @adr.proposed
+    MAIN_ADR345;
   }
 }
