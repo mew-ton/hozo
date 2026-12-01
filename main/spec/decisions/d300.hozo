@@ -1,10 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR349）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR350）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
-// 番号 350〜352 は欠番（#388 を決める途中のコミットのメッセージに出てくる番号で、中身は MAIN_ADR349 にある）。次は 353。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR349 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR350 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -856,5 +855,32 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision100.MAIN_ADR135, Decision100.MAIN_ADR136)
     MAIN_ADR349;
+
+    /**
+     * 核の印 `@calls(op)`: `read` か効果に付けるデコレータ（`for read`、`for effect` の形）の宣言の上に書き、そのデコレータの付いた `read` か
+     * 効果の実装が呼ぶ汎用の op を言う（`@calls(internal.find) decorator find for read;`）。汎用の op は、状態を受け持つプラグインが、自分の語彙の
+     * 内側の名前空間に、Hozo で定義したもの（決定 LANG_ADR115）。プラグインは、この印を読んで、`read` と効果の実装を作り、言語の基底は、
+     * この印を読んで、実装のテストで、にせもののどの op が呼ばれるかを知る。
+     *
+     * - 引数は、op 一つ。名前は、デコレータを宣言した名前空間で解決する。
+     * - 付けられるのは、`for read` か `for effect` の形のデコレータの宣言だけ。同じ宣言に、一度まで。
+     * - `read` か効果一つに付いたデコレータのうち、`@calls` を持つものは、高々一つ。問い合わせを作るだけのデコレータ（`@db.where`）は、
+     *   `@calls` を持たない。
+     *
+     * @adr.context 核の印は、`@repeatable`、`@entry`、`@hint` の三つで、どれも引数を取らなかった（`main/docs/grammar.md`「decorator の宣言」）。
+     *   `db` の語彙の、`read` と効果に付けるデコレータ（`plugins/db/spec/db.hozo` の `decorator find for read;` など）は、本体も節もない宣言で、
+     *   どの操作に展開されるかは、宣言のどこにも書かれていなかった。決定 LANG_ADR115 は、状態を受け持つプラグインが、汎用の op を、自分の
+     *   語彙の内側の名前空間に Hozo で定義し、展開を決めるデコレータが、実装が呼ぶ op を、デコレータの宣言で言う、とした。
+     * @adr.consequence 核の印に、引数を取るものが加わる（`CoreMark` の形と、「核の印は引数を取らない」の項が変わる）。印の誤り（付けられない
+     *   形のデコレータへの `@calls`、op でない引数、一つの `read` か効果に `@calls` を持つデコレータが二つ以上）の要求のコードは、作るときに
+     *   足す。`db` の語彙の、展開を決めるデコレータ（`find`、`list`、`latest`、`insert`、`update`、`delete`）が、`@calls` を持つ。
+     * @adr.alternative デコレータの宣言に、節を足す（`decorator find for read calls internal.find;`）: 今の節（`throws`、`catches`、`reads`、
+     *   `effects`）は、本体が計算に使う振る舞いを言う。呼ぶ op は、本体の計算には使わず、`@entry` と同じく、プラグインと言語の基底が読む
+     *   デコレータの性質なので、核の印にそろえる
+     * @adr.alternative デコレータの本体で、呼ぶ op を書く: 本体は、付けた先の状態や引数を読めず（`main/docs/grammar.md`「デコレータの本体」。
+     *   #292）、言語に足すものが大きい
+     */
+    @adr.proposed
+    MAIN_ADR350;
   }
 }

@@ -1,7 +1,6 @@
 // 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR72）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
-// 番号 73 は欠番（#361、#388 を決める途中のコミットのメッセージに出てくる番号で、中身は本体の決定 MAIN_ADR349 と、language の決定 LANG_ADR47 から決まる）。次は 74。
 
 namespace hozo.decisions {
   /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR72 */
