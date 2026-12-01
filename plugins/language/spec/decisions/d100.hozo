@@ -659,7 +659,7 @@ namespace hozo.decisions {
      * @adr.alternative 仕様にない関数も含め、実装が呼ぶものを、すべて配線と突き合わせる: 実装の言語での細かい手直し（補助の関数への
      *   切り出し、標準ライブラリの利用）まで、仕様の言葉で言うことになり、配線の op の実装を人のものにした意味（決定 LANG_ADR117）がなくなる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.LANG_ADR117, Decision100.LANG_ADR118)
     LANG_ADR119;
   }
