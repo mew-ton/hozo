@@ -1301,23 +1301,42 @@ namespace hozo.decisions {
     MAIN_ADR359;
 
     /**
-     * 絞り込んだ型（`B on C.K`）は、分類を一つだけ持つ。`match (x by C)` のアームの中の対象は、C のケースに絞り込んだ型になり、外で
-     * 持っていた別の分類の絞り込みは、捨てる（`main/docs/types.md`「アームの中の対象の型」のまま）。一つの値が、二つの分類の絞り込みを、
-     * 同時に持つ形は、作らない。
+     * 一つの値は、別々の分類の絞り込みを、同時に持てる。別の分類は、互いに直交するので、`match (x by C)` のアームの中で、対象は、C の
+     * ケースに絞り込まれ、外で持っていた、C でない分類の絞り込みは、持ったままになる。同じ分類 C で、もう一度分けたときは、C の絞り込み
+     * だけを、新しいケースに替える。
      *
-     * - 判断に要るデータが二つ以上あるなら、それをまとめて一つの値（model）にし、その値を一つの分類で分ける。
-     * - 一か所で、分ける対象と、絞り込みを保つ値を分けたいだけなら、分ける対象を、別の `val` に受ける（`val u = order;`
-     *   `match (u by Urgency) { High => accept(order); … }`）。
+     * - 絞り込んだ型は、分類ごとに、ケースの並びを一つずつ持つ（`Payment` に、`Standing.Pending` と `Billing.Deferred`）。
+     * - 互換: 絞り込みを多く持つ型は、そのうちの一部を求める型に渡せる（`Standing.Pending` と `Billing.Deferred` を持つ値は、
+     *   `Payment on Standing.Pending` の引数に渡せる）。
+     * - 型の位置（引数、`val`、戻り値、フィールド）に、二つ以上の分類の絞り込みを書く形は、まだ作らない。持ち続けるのは、`match` で
+     *   分けた値が、その分け方の中で持つ型だけ。書く形は、要る例が出たら足す。
+     * - 出力する言語では、今と同じく、絞り込みを持たない、もとの型になる。
      *
-     * @adr.context `match (order by Urgency)` のアームの中では、`order` は `Order on Urgency.High` になり、外で持っていた
-     *   `Order on Stage.Accepted` の絞り込みを失うので、`Order on Stage.Accepted` の引数に渡せなかった（MATCH_REQ4）。サンプル `order-app` の
-     *   `payment.markSecured` は、分ける対象を別の `val` に受けて、回り道していた（`tests/samples/order-app/README.md` の F59）。絞り込んだ型を、
-     *   二つ以上の分類のケースを持てる形に広げるかを、決めていなかった（#269）。
-     * @adr.consequence `main/docs/types.md`「アームの中の対象の型」の `未決: #269` は、この決定を指す形に直る。order-app の F59 の回り道は、
-     *   そのままか、判断に要るデータをまとめた値の分類に、書き直す。
-     * @adr.alternative 絞り込んだ型を、分類ごとのケースの組を持てる形に広げ、アームの中で、外の絞り込みを持ち続ける: 二つの分類が、同じ
-     *   値の状態を、別々に言うことになり、状態の遷移を二重に管理する形を許す。判断に要るデータが二つ以上あるなら、それをまとめた一つの
-     *   値と、その分類が、仕様に現れるべき
+     * ```
+     * classify Standing of Payment { Pending; Held; Settled; … }   // 進み具合
+     * classify Billing of Payment { Deferred; Immediate; }         // 請求のしかた
+     *
+     * effect fn holdSecured(payment: Payment on Standing.Pending, …): effects payments.put as Standing.Held;
+     *
+     * fn markSecured(payment: Payment on Standing.Pending, …) {
+     *   match (payment by Billing) {
+     *     Deferred  => holdSecured(payment, …);    // payment は Standing.Pending のまま、Billing.Deferred にも絞り込まれている
+     *     Immediate => chargeSecured(payment, now);
+     *   }
+     * }
+     * ```
+     *
+     * @adr.context `match (x by C)` のアームの中の対象は、C のケースに絞り込んだ型になり、外で持っていた別の分類の絞り込みを捨てていた
+     *   （`main/docs/types.md`「アームの中の対象の型」）。サンプル `order-app` の `payment.markSecured` は、`Payment on Standing.Pending` の支払いを
+     *   `Billing` で分けると、`Standing.Pending` を失い、`Payment on Standing.Pending` を受け取る効果に渡せない（MATCH_REQ4）ので、分ける対象を
+     *   別の `val` に受けて、回り道していた（`tests/samples/order-app/README.md` の F59。#269）。
+     * @adr.consequence `main/docs/types.md`「アームの中の対象の型」「絞り込んだ型」「等しい」「互換」と、IR の絞り込んだ型（分類ごとの
+     *   ケースの並びを持つ形）が変わる。診断とホバーは、持っている絞り込みを、分類ごとに並べて出す（綴りは、作業で決める）。order-app の
+     *   F59 の回り道の `val` は、要らなくなる。
+     * @adr.alternative 絞り込んだ型は、分類を一つだけ持ち、別の分類で分けたら、外の絞り込みを捨てる: 別々の分類は直交していて、値も
+     *   アームの中で変わらないので、捨てる理由がない。回り道の `val` を書かせることになる
+     * @adr.alternative 判断に要る分類を、一つの分類にまとめさせる（`Standing` を `PendingDeferred`、`PendingImmediate` に分ける）: 直交する
+     *   観点（進み具合と、請求のしかた）を、一つの分類に混ぜることになる
      */
     @adr.proposed
     MAIN_ADR360;
