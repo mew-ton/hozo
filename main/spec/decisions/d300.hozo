@@ -1460,7 +1460,7 @@ namespace hozo.decisions {
      * @adr.alternative 例を、ケースごとに必須にする: 例を書けないケース（入力の組み立てが難しいもの）でも、仕様が通らなくなる。書かない
      *   ケースは、ハーネスの段が下がるだけでよい
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR363;
   }
 }
