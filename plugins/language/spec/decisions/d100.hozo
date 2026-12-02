@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR124）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR125）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR124 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR125 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -841,5 +841,22 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision100.LANG_ADR117)
     LANG_ADR124;
+
+    /**
+     * 標準で配るプラグインのうち、入口（入口のデコレータ。`@entry`）を解釈するものは、どれも、入口の op ごとに、結果ごとの
+     * インテグレーションテストの口を出す。段と精度は、テストの段の表（決定 LANG_ADR118）のインテグレーションテストの行のまま、入口の
+     * 層の種類（HTTP、CLI、JSON-RPC、ブラウザなど）によらず同じ: 入口の層が、結果ごとに、その層で決まった形で返すことを確かめる（HTTP
+     * ならステータスと本文、CLI なら終了コードと出力）。
+     *
+     * @adr.context インテグレーションテストの口は、`go-http` だけが出していた（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`）。
+     *   CLI の入口（`go-cli`）に、同じ形を当てるかを、決めていなかった（#378）。入口を解釈するプラグインは、ほかにも足す予定がある
+     *   （`go-jsonrpc`。決定 MAIN_ADR355）。
+     * @adr.consequence `go-cli` が、入口の op ごとの、結果ごとのインテグレーションテストの口を出す。これから作る、入口を解釈する標準の
+     *   プラグイン（`go-jsonrpc`、ブラウザに出すトランスパイラなど）も、同じく出す。
+     * @adr.alternative CLI などは、インテグレーションテストの口を作らず、E2E テストに任せる: 入口の層が結果ごとに決まった形で返すことの
+     *   持ち主が、入口の層の種類で変わる
+     */
+    @adr.proposed
+    LANG_ADR125;
   }
 }
