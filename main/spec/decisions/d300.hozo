@@ -1238,7 +1238,7 @@ namespace hozo.decisions {
      * @adr.alternative `finally` の中で、例外を投げる関数を呼べるようにし、その例外を、`try` の文の投げる例外に足す: `finally` の例外が、
      *   もとの例外を上書きして隠す形ができる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision300.MAIN_ADR342)
     MAIN_ADR357;
   }
