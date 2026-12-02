@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR125）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR126）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR125 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR126 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -858,5 +858,29 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR125;
+
+    /**
+     * デコレータのテスト（テストの段の表。決定 LANG_ADR118）は、人が中身を書く継ぎ目だけを対象にし、デコレータそのものの振る舞いを
+     * 確かめる。付けた所ごとの違い（引数で渡した例外、受けたときに起こす効果）は、デコレータのテストでは作らず、入口からの
+     * インテグレーションテスト（流れのどの箇所でも失敗を注入する、カオスエンジニアリングの観点）に任せる。
+     *
+     * - 展開をプラグインが受け持つデコレータ（`implicit decorator fn`。決定 MAIN_ADR353）の正しさは、そのプラグインのテストが持つ。利用者の
+     *   側には、ケースを求めない。
+     * - 引数の名前で書いた例外（`throws error`）は、付けた所ごとにも、渡した例外の種類ごとにも、ケースを作らない。デコレータのテストは、
+     *   宣言の引数に、どれか一つの例外を渡して、確かめる。
+     * - `halts` で受けたときに起こす効果（`catches error halts then` の `then`）が起きたかは、デコレータのテストでは確かめない。
+     *
+     * @adr.context デコレータのテスト（`ide/docs/ide-chain.md`「デコレータのテスト」。決定 LANG_ADR43、LANG_ADR52、LANG_ADR54）は、本体の
+     *   ないデコレータごとに、結果ごとにケースを求め、`catches error` のように引数で渡した例外は、付けた所ごとに作っていた。`halts` の
+     *   効果が呼ばれたことの確かめと、引数の名前で書いた例外（`throws error`）のケースは、作っていなかった（継ぎ目の口が、効果を受け取る
+     *   形がない。#378）。
+     * @adr.consequence `ide/docs/ide-chain.md`「デコレータのテスト」の「まだ、作らないもの」は、作らないことに決まる。
+     * @adr.alternative 引数で渡した例外を、付けた所ごと、または、渡した例外の種類ごとに、ケースにする: デコレータそのものの振る舞いは、
+     *   一つの例外で確かめられ、付けた所ごとの違いは、インテグレーションテストが通して確かめる。ケースが、付けた所の数だけ増える
+     * @adr.alternative 継ぎ目の口に、`then` を、呼ばれた回数を数えられるものとして渡し、`halts` のケースで確かめる: 継ぎ目の口の形が
+     *   変わる。受けた後に効果が起きたかは、インテグレーションテストが、状態の変化として確かめる
+     */
+    @adr.proposed
+    LANG_ADR126;
   }
 }
