@@ -856,7 +856,7 @@ namespace hozo.decisions {
      * @adr.alternative CLI などは、インテグレーションテストの口を作らず、E2E テストに任せる: 入口の層が結果ごとに決まった形で返すことの
      *   持ち主が、入口の層の種類で変わる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR125;
 
     /**
@@ -880,7 +880,7 @@ namespace hozo.decisions {
      * @adr.alternative 継ぎ目の口に、`then` を、呼ばれた回数を数えられるものとして渡し、`halts` のケースで確かめる: 継ぎ目の口の形が
      *   変わる。受けた後に効果が起きたかは、インテグレーションテストが、状態の変化として確かめる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR126;
 
     /**
@@ -901,7 +901,7 @@ namespace hozo.decisions {
      * @adr.alternative `implicit` のものにも、利用者の側で、結果ごとのケースを求める: 中身を、利用者の仕様もテストも追えないので、書く人が
      *   プラグインの中身を知ることになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR127;
   }
 }
