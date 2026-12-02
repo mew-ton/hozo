@@ -1301,27 +1301,23 @@ namespace hozo.decisions {
     MAIN_ADR359;
 
     /**
-     * 同じ対象（引数や `val` の値の型）に、分類が二つ以上あり、それぞれの分類の判定（ケースの条件）が排他であるとき、それらの分類は、
-     * 互いに直交する、という。直交する分類の絞り込みは、一つの値が、同時に持てる。`match (x by C)` のアームの中で、対象は、C のケースに
-     * 絞り込まれ、外で持っていた、C と直交する分類の絞り込みは、持ったままになる。同じ分類 C で、もう一度分けたときは、C の絞り込み
-     * だけを、新しいケースに替える。
+     * 同じ値に対する、二つ以上の分類の絞り込みのうち、互いに直交するものは、一つの値が、同時に持てる。二つの分類が直交するとは、一方の
+     * 分類のケースを変えることが、もう一方の分類のケースを変えない関係をいう（値の分類どうし、op の分類とその返り値の型の値の分類、
+     * 状態の分類とその状態の値の分類の、どの組み合わせにも当たる）。
      *
-     * - 絞り込んだ型は、分類ごとに、ケースの並びを一つずつ持つ（`Payment` に、`Standing.Pending` と `Billing.Deferred`）。
-     * - 互換: 絞り込みを多く持つ型は、そのうちの一部を求める型に渡せる（`Standing.Pending` と `Billing.Deferred` を持つ値は、
-     *   `Payment on Standing.Pending` の引数に渡せる）。
-     * - 型の位置（引数、`val`、戻り値、フィールド）に、二つ以上の分類の絞り込みを書く形は、まだ作らない。持ち続けるのは、`match` で
-     *   分けた値が、その分け方の中で持つ型だけ。書く形は、要る例が出たら足す。
-     * - 出力する言語では、今と同じく、絞り込みを持たない、もとの型になる。
+     * - 直交する分類の絞り込みを持つ値を、`match (x by C)` で分けると、アームの中の対象は、C のケースに絞り込まれ、C と直交する分類の
+     *   絞り込みは、持ったままになる。同じ分類 C で、もう一度分けたときは、C の絞り込みだけを、新しいケースに替える。
+     * - 互換: 絞り込みを多く持つ型は、そのうちの一部を求める型に渡せる。
+     * - どの分類どうしが直交するかの決め方（宣言で明示するか、判定に使うフィールドで決めるか）は、まだ決めていない（未決: #398）。それが
+     *   決まるまで、検査器は、別の分類の絞り込みを、今のとおり捨てる。
      *
      * ```
      * classify Standing of Payment { Pending; Held; Settled; … }   // 進み具合
-     * classify Billing of Payment { Deferred; Immediate; }         // 請求のしかた
-     *
-     * effect fn holdSecured(payment: Payment on Standing.Pending, …): effects payments.put as Standing.Held;
+     * classify Billing of Payment { Deferred; Immediate; }         // 請求のしかた（Standing と直交するとき）
      *
      * fn markSecured(payment: Payment on Standing.Pending, …) {
      *   match (payment by Billing) {
-     *     Deferred  => holdSecured(payment, …);    // payment は Standing.Pending のまま、Billing.Deferred にも絞り込まれている
+     *     Deferred  => holdSecured(payment, …);    // payment は Standing.Pending を持ったまま、Billing.Deferred にも絞り込まれる
      *     Immediate => chargeSecured(payment, now);
      *   }
      * }
@@ -1330,12 +1326,15 @@ namespace hozo.decisions {
      * @adr.context `match (x by C)` のアームの中の対象は、C のケースに絞り込んだ型になり、外で持っていた別の分類の絞り込みを捨てていた
      *   （`main/docs/types.md`「アームの中の対象の型」）。サンプル `order-app` の `payment.markSecured` は、`Payment on Standing.Pending` の支払いを
      *   `Billing` で分けると、`Standing.Pending` を失い、`Payment on Standing.Pending` を受け取る効果に渡せない（MATCH_REQ4）ので、分ける対象を
-     *   別の `val` に受けて、回り道していた（`tests/samples/order-app/README.md` の F59。#269）。
-     * @adr.consequence `main/docs/types.md`「アームの中の対象の型」「絞り込んだ型」「等しい」「互換」と、IR の絞り込んだ型（分類ごとの
-     *   ケースの並びを持つ形）が変わる。診断とホバーは、持っている絞り込みを、分類ごとに並べて出す（綴りは、作業で決める）。order-app の
-     *   F59 の回り道の `val` は、要らなくなる。
-     * @adr.alternative 絞り込んだ型は、分類を一つだけ持ち、別の分類で分けたら、外の絞り込みを捨てる: 直交する分類は、互いの判定に
-     *   関わらず、値もアームの中で変わらないので、捨てる理由がない。回り道の `val` を書かせることになる
+     *   別の `val` に受けて、回り道していた（`tests/samples/order-app/README.md` の F59。#269）。分類の判定（述語）は人が書く中身なので、
+     *   検査器は、二つの分類が直交するかを、中身から確かめられない。
+     * @adr.consequence #269 は、原則として、この決定で閉じる。直交の決め方が決まったら、`main/docs/types.md`「アームの中の対象の型」
+     *   「絞り込んだ型」「等しい」「互換」と、IR の絞り込んだ型（分類ごとのケースの並びを持つ形）が変わり、order-app の F59 の回り道の
+     *   `val` は、要らなくなる。
+     * @adr.alternative どの分類の絞り込みも、同時に持てる: 直交しない分類（一方の効果が、もう一方のケースを変える）の絞り込みを、
+     *   持ち続けることになる
+     * @adr.alternative 絞り込んだ型は、分類を一つだけ持ち、別の分類で分けたら、いつも外の絞り込みを捨てる: 直交する分類は、互いの
+     *   ケースを変えないので、捨てる理由がない。回り道の `val` を書かせることになる
      * @adr.alternative 判断に要る分類を、一つの分類にまとめさせる（`Standing` を `PendingDeferred`、`PendingImmediate` に分ける）: 直交する
      *   観点（進み具合と、請求のしかた）を、一つの分類に混ぜることになる
      */
