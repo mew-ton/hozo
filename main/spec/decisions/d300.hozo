@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR363）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR364）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR363 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR364 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1462,5 +1462,47 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR363;
+
+    /**
+     * 値の分類の判定が、状態（業務で変わる閾値などの設定の値）にも依存するときは、分類の対象（`of`）に、括弧で囲んだ値と、その依存する
+     * フィールド（`by`）と、括弧の外に、判定が読む今の名前空間の状態を並べる。書けるが、勧めない。
+     *
+     * ```
+     * classify Handling of (Order by weight), heavyFrom {
+     *   Light;       // 例: weight: 1.5, heavyFrom: 30
+     *   Normal;      // 例: weight: 3,   heavyFrom: 30
+     *   Heavy;       // 例: weight: 40,  heavyFrom: 30
+     * }
+     * ```
+     *
+     * - 括弧の中は、分ける値の型と、その `by`（決定 MAIN_ADR362）。値が二つ以上なら、括弧ごとに並べる（`of (Order by weight), (Cart by total),
+     *   heavyFrom`）。括弧の外は、判定が読む状態。値一つで状態を読まない分類は、括弧を省いて、今のとおり `of Order by weight` と書ける。
+     * - 括弧の中の最後に `as <名前>` を書くと、その値に名前が付く（`(Order by weight as ow)`）。名前の決まりは、関数の引数と同じ（同じ
+     *   名前を二つ並べない。状態の名前とも当たらない）。ケースの例では、名前を付けた値のフィールドを `ow.weight` と書く。名前は、例の
+     *   引数の名前が決まらないとき（二つの値が同じ名前のフィールドを持つ、同じ型の値を二つ並べる、値のフィールドと状態の名前が同じ）
+     *   には、書かなければならない。そうでなければ、省けて、例はフィールドの名前（`weight`）で書く。
+     * - 判定が、`of` に並べていないもの（状態、`ambient`、ほかの値）や、`by` に書いていないフィールドを読んだら、テストを落とす（決定
+     *   MAIN_ADR363 の、`by` の外を読んだら落とすことを、状態にも当てる）。
+     * - ケースの例（決定 MAIN_ADR363）には、括弧の外の状態の値も書く。排他のテストの入力（決定 MAIN_ADR362）も、その状態の値を動かして作る。
+     * - 勧めない理由: 値の分類は、値だけで決まるのが本来で、状態を読むと、同じ値が、設定が変わっただけで別のケースになる。設定を変える
+     *   効果は、その分類と直交しない（決定 MAIN_ADR360）。書き方の指針（`docs/requirements.md`「書き方の指針」）で、判定の材料は、できるだけ
+     *   値の側に持たせる、と勧める。
+     *
+     * @adr.context 値の分類の判定が、業務で変わる閾値（状態 `heavyFrom` など）を読む例で、分類の対象（`of Order`）に書いていないものに、
+     *   判定が依存していた。`of` の後ろは、型一つ（値の分類）か、状態の名前の並び（状態の分類）かのどちらかで、値と状態を混ぜる形は
+     *   なかった（`main/docs/grammar.md`「classify」）。判定が依存する設定の値の扱いは、決定 MAIN_ADR363 で未決としていた（#366）。
+     * @adr.consequence `main/docs/grammar.md`「classify」の `ClassifySubject` に、括弧で囲んだ値と `by`、状態の名前を混ぜた並びが加わる。
+     *   決定 MAIN_ADR362 の `by` は、括弧のない形のとき、宣言の後ろに書く今の形のまま。
+     * @adr.alternative 名前の重なりを、型の名前で修飾して書き分ける（例の引数を `Order.total`）: 同じ型の値を二つ並べたときに、書き分け
+     *   られない
+     * @adr.alternative `of` に、値の型と状態を、区別なく並べる（`of Order, heavyFrom`）: どれが分ける値で、どれが判定の材料かが、名前を
+     *   解決しないと分からず、状態の分類（`of` が状態だけ）とも紛れる
+     * @adr.alternative 判定が読む状態を、別の語で言う（`of Order reads heavyFrom`）: `by` と `reads` の二つの節が並び、値と、その依存する
+     *   フィールドの組が、宣言の上で離れる
+     * @adr.alternative 状態を読む値の分類は書けなくし、状態を読んで決めることは、`read fn` と、その返り値の op の分類で書かせる: 閾値で
+     *   決まる分類を書くたびに、返り値の列挙と `read fn` を一つずつ足すことになる
+     */
+    @adr.proposed
+    MAIN_ADR364;
   }
 }
