@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR73）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR74）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR73 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR74 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -794,5 +794,45 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.GO_ADR17)
     GO_ADR73;
+
+    /**
+     * 基底 `go` の出力は、Go の慣習に寄せて置く: 名前空間一つを、パッケージ一つ（一つのディレクトリ）にし、生成したファイルと、人が書く
+     * ファイルとテストを、同じパッケージに並べる。生成したファイルは、名前の末尾（`_gen.go`、テストは `_gen_test.go`）と、先頭の
+     * `// Code generated … DO NOT EDIT.` で見分け、作り直すときは、それだけを書き換える。人が書くファイル（葉の op の中身、分類の判定、
+     * 一度だけ作った配線の実装。決定 LANG_ADR117）と、人が書くテスト（`_test.go`）は、同じパッケージの、ふつうのファイル。
+     *
+     * ```
+     * shop/                                package shop
+     *   types/types_gen.go                 生成: 型だけのパッケージ（import の輪を避けるため、残す）
+     *   ports_gen.go                       生成: 実装を受け取る口
+     *   wiring.go                          一度だけ生成し、以後は人のもの
+     *   wiring_flow_gen_test.go            生成: 流れのテスト（仕様が変わるたびに作り直す）
+     *   leaves.go / leaves_test.go         人: 葉の op の中身と、その単体テスト
+     *   classify.go / classify_test.go     人: 分類の判定と、ケースごとの単体テスト
+     *   classify_exclusive_gen_test.go     生成: 排他のテスト（決定 LANG_ADR122）
+     * ```
+     *
+     * - `export` のない op は、Go の非公開の名前で出す。別の名前空間（別のパッケージ）からは呼べず、同じパッケージのテストからは呼べる。
+     * - 型だけのパッケージ（`<名前空間>/types/`）は、二つの名前空間が互いの型を使っても import が輪にならないようにするため、残す
+     *   （決定 GO_ADR28）。丸ごと生成のパッケージ。
+     * - テストの口、にせもの、生成したテストは、`_gen_test.go` に置き、テストのときだけ組み込まれる。
+     *
+     * @adr.context 基底 `go` は、出力をディレクトリで分けていた: `out` の下は丸ごと生成（DO NOT EDIT）で、名前空間ごとに、入口のパッケージ、
+     *   定義の内側のパッケージ（`inner`。`export` のない op も単独でテストできるようにするため）、型のパッケージ（`types`）、テストのパッケージ
+     *   （`<名前空間>test`。テストの口、にせもの、テストの対応表）を持ち、人のコードとテストは、`out` の外の、別のパッケージから、生成した
+     *   パッケージを import していた（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2`、`Requirement.GO_REQ12`）。決定 LANG_ADR117 で、配線の
+     *   op の実装を、一度だけ作り、以後は人のものにしたので、丸ごと作り直す `out` の中には置けず、置き場がなかった。人が書くテストの置き場も、
+     *   決めていなかった（#374）。
+     * @adr.consequence 内側のパッケージ（`inner`）と、テストのパッケージ（`<名前空間>test`）は、なくなる。生成した出力のディレクトリは、人の
+     *   ファイルも置く所になり、作り直しは、生成したファイル（名前の末尾と先頭の行で見分ける）だけを書き換え、人のファイルには触れない。
+     *   生成物の一致の確かめ（`docs/testing.md`「生成物の一致」）は、生成したファイルだけを見る。テストの対応表の置き場、相乗りのファイルの
+     *   名前の決まり（`Requirement.GO_REQ2` の「相乗りのファイル」）、サンプル（`tests/samples/shop-server` ほか）と hozoc 自身の自己生成の
+     *   置き方は、作業で直す。
+     * @adr.alternative 今のまま、生成と人の置き場をディレクトリで分け、人の置き場を設定で指定する: 一度だけ作る配線の実装や、生成した
+     *   テストが、同じパッケージの非公開の名前を使えず、パッケージが名前空間一つに四つになる。Go の慣習から外れる
+     * @adr.alternative 型のパッケージも、一つのパッケージに入れる: 二つの名前空間が互いの型を使うとき、Go の import が輪になる
+     */
+    @adr.proposed
+    GO_ADR74;
   }
 }
