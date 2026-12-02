@@ -1,9 +1,9 @@
-// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR25）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR26）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR25 */
+  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR26 */
   classify Decision000 of never {
     /**
      * 読む op は、`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` で、表を状態の名前で、列を文字列で名指しする。デコレータが `reads` を運ぶので、op は `reads` を書かない。`go-sqlite` の、引数の型と等しい型のフィールドを列に結ぶ規則と、`reads`・効果の宛先・戻り値の型から SQL を選ぶ五つの規則は、やめた
@@ -290,5 +290,49 @@ namespace hozo.decisions {
      */
     @adr.superseded
     DB_ADR25;
+
+    /**
+     * `read` の条件は、デコレータ `where` 一つで、SQL の `WHERE 列 演算子 値` と同じ並び（列、演算子、値）で書く。演算子は、語彙 `db` が配る
+     * 列挙 `db.Op`: `Eq`（`=`）、`Ne`（`<>`）、`Lt`（`<`）、`Le`（`<=`）、`Gt`（`>`）、`Ge`（`>=`）、`In`（`IN`）、`NotIn`（`NOT IN`）、`IsNull`（`IS NULL`）、
+     * `IsNotNull`（`IS NOT NULL`）。条件は、どれも `AND` でつなぐ。
+     *
+     * - **`read` に付ける形** `where(column: string, op: db.Op, value: string | int | float | boolean | none)`: 値は、決まった値。`IsNull` と
+     *   `IsNotNull` は、値を書かない。ほかの演算子は、値を書く。`In` と `NotIn` は、`read` に付ける形では書けない（決まった値の並びを
+     *   書く形が、要るまで足さない）。
+     * - **引数に付ける形** `where(column: string, op: db.Op | none)`（決定 MAIN_ADR351 の、付け先ごとの同名の宣言）: 値は、その引数。
+     *   演算子を省けば `Eq`。`In` と `NotIn` の引数の型は、並び。`IsNull` と `IsNotNull` は、引数に付ける形では書けない（値を取らない）。
+     * - 合わない書き方（値の要る演算子に値がない、値を取らない演算子に値がある、`In` の引数が並びでない、など）は、語彙 `db` の要求が断る。
+     *
+     * ```
+     * read fn productsBySkus(skus: Sku[]): Product[] reads products;
+     * // 付けるデコレータ: read に db.list、引数 skus に db.where("sku", db.Op.In)
+     * //   SELECT … FROM products WHERE sku IN (?, …)
+     *
+     * read fn unpaidBefore(t: datetime): Order[] reads orders;
+     * // read に db.list、db.where("status", db.Op.Eq, "unpaid")、引数 t に db.where("created_at", db.Op.Lt)
+     * //   SELECT … FROM orders WHERE status = 'unpaid' AND created_at < ?
+     *
+     * read fn toPick(): Reservation[] reads reservations;
+     * // read に db.list、db.where("picked_at", db.Op.IsNull)
+     * //   SELECT … FROM reservations WHERE picked_at IS NULL
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、コメントに書いた。）
+     *
+     * @adr.context 条件は、等しいことだけだった。`read` に付ける `where(column: string, value: string | int | float | boolean)`（決まった値と
+     *   等しい）と、引数に付ける `where(column: string)`（引数と等しい。決定 MAIN_ADR350、MAIN_ADR351）があった。サンプル `order-app` は、
+     *   集合に入っているか（`catalog.productsBySkus`）、比較、値がないこと（`inventory.toPick`、`production.openJobs`）を、書けなかった
+     *   （`tests/samples/order-app/README.md` の F27。#357）。`IN`、比較、`IS NULL` は、どれも SQL の述語で、語彙に置いてよい（決定 LANG_ADR120）。
+     *   言語の列挙は、リテラルの型の union（決定 MAIN_ADR330）で、列挙の値は、ただの文字列か数の値になるので、`read` に付ける形の二つ目の
+     *   位置に、値と演算子の両方を受けると、区別できない。
+     * @adr.consequence 語彙 `db` に、列挙 `Op` が加わり、`where` の二つの宣言の形が変わる。今の `read` に付ける `where("listed", true)` は、
+     *   `where("listed", db.Op.Eq, true)` に書き直す（サンプル `order-app`、`go-sqlite` のテストの仕様と、`plugins/go-sqlite/spec/go-sqlite.hozo`
+     *   の `where` の行）。`go-sqlite` は、演算子ごとの SQL を作る。`OR` と、決まった値の並びの `In` は、この決定では足さない。
+     * @adr.alternative 述語ごとのデコレータ（`in(column)`、`lt(column)`、`isNull(column)` など）: 述語の数だけ、デコレータが増える
+     * @adr.alternative `read` に付ける形を、今の `(column, value)` のまま残し、値を取らない条件だけ、別のデコレータ（`whereNull`、
+     *   `whereNotNull`）にする: 条件を書く形が、`where` の二通りと、別のデコレータに分かれ、並びが SQL とそろわない
+     */
+    @adr.proposed
+    DB_ADR26;
   }
 }
