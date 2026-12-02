@@ -1528,7 +1528,7 @@ namespace hozo.decisions {
      *   もので、プラグインの語彙ではない
      * @adr.alternative `classify` の名前空間の印にする（例: `classify.example`）: 宣言の頭の予約語を、名前空間として使う決まりが要る
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR365;
   }
 }
