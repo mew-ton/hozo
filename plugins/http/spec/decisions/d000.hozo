@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR25）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR26）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR25 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR26 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -476,5 +476,37 @@ namespace hozo.decisions {
      */
     @adr.proposed
     HTTP_ADR25;
+
+    /**
+     * 語彙 `http` は、値の JSON の書き方を言うデコレータを持たない。本文の値の JSON は、いつも、言語の基底の約束
+     * （`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`）の書き方。相手の書き方が、基底の書き方と違う値（秒の数で
+     * 書く長さ、UNIX 時刻の数で書く日時など）は、JSON にある型（数、文字列）を元にしたスカラーで書き、`duration` や `datetime` への
+     * 変換が要るなら、配線か葉で行う。
+     *
+     * ```
+     * namespace psp {
+     *   scalar Seconds extends int;        // 相手は、長さを秒の数で書く
+     *   scalar UnixTime extends int;       // 相手は、日時を UNIX 時刻の数で書く
+     *   model Hold {
+     *     expiresIn: Seconds;
+     *     createdAt: UnixTime;
+     *   }
+     * }
+     * ```
+     *
+     * @adr.context 値の JSON の書き方は、言語の基底の約束が持ち（`datetime` は RFC 3339 の文字列、`duration` は整数のナノ秒、など）、語彙
+     *   `http` は、それを指していた（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ2`）。外の API は、自分の書き方を持ち、`duration` や
+     *   `datetime` の型で書くと、基底の書き方で読もうとして合わない（`tests/samples/order-app/README.md` の F23。#357）。JSON には、
+     *   長さや日時の型がなく、相手の書き方は、JSON の上では、数か文字列（決定 LANG_ADR120: 語彙は、写す相手の技術の整合性を先にする）。
+     * @adr.consequence 外の相手の値は、相手の書き方のまま、スカラーで型になる。業務の側で `duration` や `datetime` として扱うには、変換を
+     *   配線か葉に書く。基底の `duration` の書き方（整数のナノ秒）を見直すかは、この決定では決めない。相手が OpenAPI の定義を出して
+     *   いれば、その `type` と `format` から、スカラーと名前空間を作れる（取り込みの口で作る、将来の機能）。
+     * @adr.alternative フィールドに、書き方のデコレータを付ける（例: `http.seconds`、`http.unixTime`）: 書き方は、HTTP の意味ではなく、
+     *   JSON の上の約束で、DB の JSON の列やファイルにも同じ問題がある。語彙 `http` に置くと、ほかの境界で同じものが要る
+     * @adr.alternative JSON の書き方の語彙（例: `json.seconds`）を足し、JSON を運ぶどの境界でも使う: 外の相手の値は、スカラーで、相手の
+     *   書き方のまま書けるので、変換を境界に持たせる語彙は、まだ要らない
+     */
+    @adr.proposed
+    HTTP_ADR26;
   }
 }
