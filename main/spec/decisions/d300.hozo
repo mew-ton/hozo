@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR357）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR358）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR357 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR358 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1241,5 +1241,32 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision300.MAIN_ADR342)
     MAIN_ADR357;
+
+    /**
+     * デコレータの `catches` が受ける例外を、付けた op が投げなくても、診断しない。受ける例外を、宣言に固定したか（`catches Timeout`）、
+     * 宣言の引数にして、付ける所で選ばせたか（`catches error` と、適用の `recover(staffApi.LabelFailed, showLabelError)`）で、区別しない。
+     *
+     * - どちらの場合も、そのデコレータを、その op に付けると決めたのは、op を知っている付ける人で、意味は同じ（付けた op で起きない例外を
+     *   受けている）。
+     * - どちらの場合も、起きないかもしれないが、起きたら受ける、という付け方（どの経路にも、念のため付ける）が、ふつうにある。知らせると、
+     *   その付け方の騒音になる。
+     * - 受けたかった例外を選び間違えたときは、本当に受けたかった例外が、受けられずに上へ伝わり、入口まで伝わる例外を全パターン確かめる
+     *   インテグレーションテスト（決定 LANG_ADR118）で見つかる。
+     *
+     * @adr.context 決定 MAIN_ADR346 は、デコレータの宣言の `catches X` で、付けた op が X を投げなくても、診断しないとした（DEC_REQ14 は
+     *   欠番）。デコレータは、付けた先を知らない前提で書くため。サンプル `order-app` の `recover(error: any exception, then: any effect):
+     *   catches error halts then` のように、受ける例外を、付ける人が適用の引数で選ぶデコレータでは、選んだのが op を知っている付ける人
+     *   なので、op が投げない例外を選べば、書き間違いの見込みが高い、という見方があった（`tests/samples/order-app/README.md` の F35 は、
+     *   「DEC_REQ14 は、画面で役に立った」と書いていた。#387）。
+     * @adr.consequence 決定 MAIN_ADR346 の決まりは、適用の引数で選んだ例外にも、そのまま当たる。診断も、それを選ぶ設定も、足さない。
+     *   order-app の F35 の、DEC_REQ14 が見つけていた選び間違いは、テストで見つける。
+     * @adr.alternative 適用の引数で選んだ例外だけ、付けた op が投げなければ warning を出す: 宣言に固定した `catches` も、付けると決めたのは
+     *   付ける人で、区別する理由がない。念のために広く付ける使い方の騒音になる
+     * @adr.alternative 区別せず、どちらも warning を出す（DEC_REQ14 を warning で戻す）: 念のために広く付ける使い方の騒音になる。選び
+     *   間違いは、テストで見つかる
+     * @adr.alternative 知らせるかを、設定の鍵か、デコレータの宣言の印で選べるようにする: 区別する理由がないのに、選ぶ仕組みが増える
+     */
+    @adr.proposed
+    MAIN_ADR358;
   }
 }
