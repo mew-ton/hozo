@@ -836,7 +836,7 @@ namespace hozo.decisions {
      *   テストが、同じパッケージの非公開の名前を使えず、パッケージが名前空間一つに四つになる。Go の慣習から外れる
      * @adr.alternative 型のパッケージも、一つのパッケージに入れる: 二つの名前空間が互いの型を使うとき、Go の import が輪になる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR74;
   }
 }
