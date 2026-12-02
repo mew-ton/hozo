@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR359）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR360）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR359 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR360 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1299,5 +1299,27 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR359;
+
+    /**
+     * 絞り込んだ型（`B on C.K`）は、分類を一つだけ持つ。`match (x by C)` のアームの中の対象は、C のケースに絞り込んだ型になり、外で
+     * 持っていた別の分類の絞り込みは、捨てる（`main/docs/types.md`「アームの中の対象の型」のまま）。一つの値が、二つの分類の絞り込みを、
+     * 同時に持つ形は、作らない。
+     *
+     * - 判断に要るデータが二つ以上あるなら、それをまとめて一つの値（model）にし、その値を一つの分類で分ける。
+     * - 一か所で、分ける対象と、絞り込みを保つ値を分けたいだけなら、分ける対象を、別の `val` に受ける（`val u = order;`
+     *   `match (u by Urgency) { High => accept(order); … }`）。
+     *
+     * @adr.context `match (order by Urgency)` のアームの中では、`order` は `Order on Urgency.High` になり、外で持っていた
+     *   `Order on Stage.Accepted` の絞り込みを失うので、`Order on Stage.Accepted` の引数に渡せなかった（MATCH_REQ4）。サンプル `order-app` の
+     *   `payment.markSecured` は、分ける対象を別の `val` に受けて、回り道していた（`tests/samples/order-app/README.md` の F59）。絞り込んだ型を、
+     *   二つ以上の分類のケースを持てる形に広げるかを、決めていなかった（#269）。
+     * @adr.consequence `main/docs/types.md`「アームの中の対象の型」の `未決: #269` は、この決定を指す形に直る。order-app の F59 の回り道は、
+     *   そのままか、判断に要るデータをまとめた値の分類に、書き直す。
+     * @adr.alternative 絞り込んだ型を、分類ごとのケースの組を持てる形に広げ、アームの中で、外の絞り込みを持ち続ける: 二つの分類が、同じ
+     *   値の状態を、別々に言うことになり、状態の遷移を二重に管理する形を許す。判断に要るデータが二つ以上あるなら、それをまとめた一つの
+     *   値と、その分類が、仕様に現れるべき
+     */
+    @adr.proposed
+    MAIN_ADR360;
   }
 }
