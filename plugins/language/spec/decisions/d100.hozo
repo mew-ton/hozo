@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR120）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR121）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR120 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR121 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -708,5 +708,37 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR120;
+
+    /**
+     * 言語の基底は、デコレータ `error`（`plugins/language/spec/error.hozo`）の付いた例外の型に、エラーコード（指した要求のケースの名前）を、
+     * 型に固定した値として出す。例外の値が運ぶデータ（構造体のフィールド）にはしない。重さは、設計からも要求からも決まらないので、仕様は
+     * 言わず、診断を返す所（プラグインと hozoc の実装）が決める: `error` の二つめの引数（重さ）と、重さの列挙 `error.Severity` は、なくなる。
+     *
+     * ```go
+     * // 基底 go が、@error(Requirement.GOVALID_REQ8) の付いた exception UncheckableArm から作る
+     * type UncheckableArm struct{}
+     * func (UncheckableArm) Code() string { return "GOVALID_REQ8" }
+     *
+     * // プラグインの実装は、生成した例外を返し、重さは、返す所で決める
+     * g.report(spec.UncheckableArm{}, runtime.SeverityError, at, "…")
+     * ```
+     *
+     * - エラーコードは、いつも、要求のケースの名前（要求が先、断り方が後。`plugins/language/docs/requirements.md`「誤りは、要求に反した
+     *   例外」）。`error` の一つめの引数に、文字列のコードを渡す形は、作らない。
+     *
+     * @adr.context 例外と要求のつながりは、デコレータ `error(requirement, severity?)` で言い、エラーコードは要求のケースの名前、重さは二つめの
+     *   引数だった。基底は `error` を読まず、プラグインの Go のコードが、エラーコードを定数として手で写し（`go-valid` の `codeValidHome` など）、
+     *   重さも Go のコードが決め、プラグインの統合テストが、仕様の例外のコードと突き合わせていた（`main/hozotest` の `ErrorCodes`）。仕様の例外
+     *   から出すかと、`error` に文字列のコードを渡せるかを、決めていなかった（#373）。
+     * @adr.consequence プラグインと hozoc は、エラーコードを手で写さず、生成した例外の型の `Code()` を使う。手で写したコードと仕様の突き合わせの
+     *   テストは、要らなくなる。`error.hozo` の `error` は一つの引数になり、`error.Severity` はなくなる。仕様の `error(…, error.Severity.Warning)` は、
+     *   書き直す（重さは、実装の、診断を返す所へ移る）。要求の説明の「断らずに、warning を返す」は、要求の言葉として残る。
+     * @adr.alternative エラーコードを、例外の値のデータ（構造体のフィールド）として運ぶ: コードは、例外の種類ごとに一つに決まり、値ごとに
+     *   変わらない
+     * @adr.alternative 重さも、`error` の引数から、型に出す: 重さは、設計からも要求からも決まらない
+     * @adr.alternative `error` の一つめの引数に、文字列のコードも渡せる: 要求のないコードができ、要求が先、という書き方が崩れる
+     */
+    @adr.proposed
+    LANG_ADR121;
   }
 }
