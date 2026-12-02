@@ -750,7 +750,7 @@ namespace hozo.decisions {
      * @adr.alternative 重さも、印の引数から、型に出す: 重さは、設計からも要求からも決まらない
      * @adr.alternative 文字列のコードも渡せる: 要求のないコードができ、要求が先、という書き方が崩れる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR121;
   }
 }
