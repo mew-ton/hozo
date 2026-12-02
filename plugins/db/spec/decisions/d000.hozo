@@ -359,7 +359,7 @@ namespace hozo.decisions {
      * @adr.alternative 同じ `insert` と `update` で、引数が並びなら、そのどの行も扱う: 引数の型で、作る SQL が変わり、型から出力を決める
      *   ことになる（`plugins/language/docs/requirements.md`「出力を推論しない」）
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR27;
 
     /**
@@ -402,7 +402,7 @@ namespace hozo.decisions {
      * @adr.alternative `update` に、書き換える列を言う引数を足す（`update(columns: string[])`）: 列と、書く値（引数）の対応が、名前の
      *   一致に頼ることになる
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR28;
   }
 }
