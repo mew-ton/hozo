@@ -1338,7 +1338,7 @@ namespace hozo.decisions {
      * @adr.alternative 判断に要る分類を、一つの分類にまとめさせる（`Standing` を `PendingDeferred`、`PendingImmediate` に分ける）: 直交する
      *   観点（進み具合と、請求のしかた）を、一つの分類に混ぜることになる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR360;
   }
 }
