@@ -116,7 +116,7 @@ namespace hozo.decisions {
      * @adr.alternative 仕様に、AI が補った宣言の印（例: `prd.assumed`）を付け、人が確かめたら外す: 設計の中身でないもの（作業の途中の
      *   状態）が、仕様に混ざる
      */
-    @adr.proposed
+    @adr.accepted
     IDE_ADR110;
   }
 }
