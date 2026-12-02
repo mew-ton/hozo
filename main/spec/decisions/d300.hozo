@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR362）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR363）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR362 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR363 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1417,5 +1417,50 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR362;
+
+    /**
+     * 述語で決まる分類のケースの判定は、仕様に、条件の式（比較、and、or、not などの組み合わせ）として書かない。書けば、判定の中身を
+     * 書くこと、つまり実装になり、二つの分類が直交するか（決定 MAIN_ADR360、MAIN_ADR362）も、式を解かないと分からなくなる。仕様が判定に
+     * ついて言うのは、ケースと、依存するフィールド（`by`）と、ケースごとの例。判定の中身は、人が書く。
+     *
+     * - **例**: ケースに、そのケースに当たる入力の例を、付ける印で書く。引数は、`by` のフィールドだけ。一つのケースに、いくつも書ける
+     *   （排他な、別々の条件が、同じケースになることがあるため）。書かなくてよいが、書かないケースは、例から作るテストがなく、
+     *   ハーネスの段が下がる。境界の値を例にするかは、テストの目的しだいで、書いてもよい。
+     * - **例から作るテスト**（言語の基底が作る）: 例ごとに、そのケースの判定が真で、ほかのケースの判定が偽であること（決定 LANG_ADR122 の、
+     *   ケースごとの単体テストの入力になる）。どの例も、排他のテストの入力に加わる。
+     * - **`by` の外のフィールド**: 判定が、`by` に書いていないフィールドを読んだら、テストを落とす（確かめ方は、言語の基底ごとに決める）。
+     *
+     * ```
+     * classify Handling of Order by weight {
+     *   Light;       // 例: weight: 1.5（付ける印は、行末のコメントに書いた）
+     *   Normal;      // 例: weight: 3
+     *   Heavy;       // 例なし: このケースは、例から作るテストがない
+     * }
+     * classify ShippingFee of Order by total, region, tier, coupon {
+     *   Free;        // 例: total: 6000, region: Domestic, tier: Regular, coupon: none
+     *                // 例: total: 1000, region: Overseas, tier: Premium, coupon: none
+     *   Charged;     // 例: total: 1000, region: Domestic, tier: Regular, coupon: none
+     * }
+     * ```
+     *
+     * まだ決めていないこと: 例の印の名前（`classify` は宣言の頭の予約語なので、名前空間に使えるか）と、判定が依存する設定の値（閾値。
+     * 状態や `ambient`）を、例と `by` でどう扱うか（#366）。
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: LANG_ADR122
+     *
+     * @adr.context 分類のケースの判定は、人か AI が書いていた（order-app では、分類 36 のうち 15）。判定をどう作るかを言う語彙（判定の
+     *   語彙）を、要件にだけ残していた（決定 MAIN_ADR63〜MAIN_ADR65）。案として、ケースに、一つのフィールドが一つの値に等しいことを付ける
+     *   形（`ide/docs/ide-chain.md`「ステートマシン図」）があった（#366）。決定 LANG_ADR122 は、ケースごとの判定の単体テストを、人が入力を
+     *   書いて作るとし、決定 MAIN_ADR362 は、排他のテストの入力を、`by` のフィールドの型から作るとしていた。
+     * @adr.consequence 判定の語彙（条件の式）は作らず、決定 MAIN_ADR63〜MAIN_ADR65 の要件は、ケースごとの例に置き換わる。ケースの例が、
+     *   ケースごとの単体テストと、排他のテストの入力になる。`by` の外のフィールドに依存しないことの確かめ（決定 MAIN_ADR362）は、読んだら
+     *   落とす形になる。
+     * @adr.alternative 判定の条件を、語彙のデコレータ（例: 一つのフィールドが一つの値に等しい）や、and、or、not の式で、仕様に書き、
+     *   判定を作る: 判定の中身を仕様に書くことになり、直交の判定も、式を解く必要が出る。数値の閾値や組み合わせを、言い尽くせない
+     * @adr.alternative 例を、ケースごとに必須にする: 例を書けないケース（入力の組み立てが難しいもの）でも、仕様が通らなくなる。書かない
+     *   ケースは、ハーネスの段が下がるだけでよい
+     */
+    @adr.proposed
+    MAIN_ADR363;
   }
 }
