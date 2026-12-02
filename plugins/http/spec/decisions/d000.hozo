@@ -321,7 +321,11 @@ namespace hozo.decisions {
      *   model（場所のデコレータを持つフィールドからなる、引数の model）。結果の型は、場所のデコレータを持つフィールドからなる model（応答の
      *   model）か、どの場所のデコレータも持たない型（応答の本文の全体）。応答の model のフィールドは、`header`、`headers`、`body` の
      *   ちょうど一つを持つ。
+     * - 一つの request の一つの場所に、全体の形（`params`、`headers`）は一つまでで、全体の形と、項目一つの形は、一緒に書かない。
      * - ヘッダとクエリ文字列の項目の型は、文字列一つから読める型（`plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ10`）。
+     * - 項目がないときのデコレータ `required` と `default` は、今の意味のまま、項目一つの形（`param`、`header`）を持つ引数かフィールドに
+     *   だけ付ける。本文の中のキーがないときの扱いは、本文の型（省略可能なフィールドか）と、言語の基底の値の JSON の約束
+     *   （`language.contracts.Base.JSON`）で決まる。
      * - 本文を持てないメソッド（`get`、`delete`。決定 HTTP_ADR21）の request に `body` があれば、断る。
      * - 鍵（`Authorization`）、やり直しても二度起きないための識別子（`Idempotency-Key`）、応答の `Location` や `Retry-After` のような、
      *   ヘッダで運ぶ値は、ほかの項目と同じく `header` で書く。値は、ほかの引数と同じく、配線が渡す。
@@ -353,8 +357,12 @@ namespace hozo.decisions {
      *   request と応答のどちらにもある（決定 LANG_ADR120: 語彙は、写す相手の技術の整合性を先にする）。
      * @adr.consequence 語彙 `http` の場所のデコレータは、`path`、`param`、`params`、`header`、`headers`、`body` の六つになる。`query`（クエリ
      *   文字列）、`headerObj`、`queryObj`、`bodyObj` と、名前を取る `body(name?)` は、ない。名前 `query` は、QUERY メソッドの経路だけのもの。
-     *   `Requirement.HTTP_REQ8`（引数は 0 個か、入力の model 一つ）と `Requirement.HTTP_REQ9`（入力の model のフィールドは、場所の
-     *   デコレータをちょうど一つ）は、この決定の決まりに置き換わる。サーバーとクライアントのトランスパイラは、応答のヘッダを書き、読む。
+     *   `plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ8`（引数は 0 個か、入力の model 一つ）、`HTTP_REQ9`（入力の model の
+     *   フィールドは、場所のデコレータをちょうど一つ）、`HTTP_REQ22`（本文の項目のフィールドの型）は欠番になり、この決定の決まりの要求が
+     *   加わる。`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ1`（request の形）、`Wire.HTTP_REQ6`（op を呼ぶ前の失敗の場所の名前）と、
+     *   `Requirement.HTTP_REQ10`、`HTTP_REQ12`、`HTTP_REQ15`〜`HTTP_REQ17` は、新しい名前に書き直す。本文の項目の `null` を送らなかった
+     *   ものと読む決まり（決定 HTTP_ADR15）は、本文の項目がなくなるので、当たらない。サーバーとクライアントのトランスパイラは、応答の
+     *   ヘッダを書き、読む。
      *   サンプルと、トランスパイラのテストの仕様は、新しい名前に書き直す。
      * @adr.alternative 鍵の送り方を、名前空間に付けるデコレータ（例: `http.bearer`、`http.apiKey("X-Api-Key")`）で言う: ヘッダの中で、
      *   鍵だけを別の言い方にすることになり、応答のヘッダは言えないまま残る
@@ -373,19 +381,22 @@ namespace hozo.decisions {
      *
      * - **ステータスは、`status(code: http.Status)` で、例外に付ける。** `http.Status` は、語彙 `http` が配る列挙（リテラルの型をアームに
      *   持つ union）で、アームは HTTP の標準のステータスの名前と番号（`BadRequest: 400`、`NotFound: 404`、`Conflict: 409`、
-     *   `ContentTooLarge: 413` ほか）。
+     *   `ContentTooLarge: 413` ほか）。アームの名前は、IANA の HTTP Status Code Registry（RFC 9110 の 15 節）の名前から、空白とハイフンを
+     *   除き、語の頭を大文字にしたもの。
      * - **呼ぶ側は、ステータスで例外を決める。** 一つの経路の op の `throws`（デコレータが運ぶものを含む）の中で、一つのステータスを持つ
      *   例外は、一つまで。
      * - **境界で気づく失敗は、経路ごとに、代わりに投げる利用者の例外を名指す。** 経路の op に付けるデコレータ二つ（名前の `on` は、
      *   その失敗が起きたときに、代わりに投げることを言う）:
      *   - `onInvalid(error: exception fn(fields: string[]))`: request を読めない（本文が JSON として読めない、`required` の項目がない、型に
-     *     合わない）か、語彙 `valid` の制約に合わない。`fields` は、悪かった項目の場所と名前（`body.lines`、`param.page`、
-     *     `header.Authorization` の形）。
+     *     合わない）か、語彙 `valid` の制約に合わない。`fields` は、悪かった項目ごとに、場所（`body`、`param`、`header`、`path`）と、
+     *     その中の名前かパスをつないだ文字列（`param.page`、`header.Authorization`、本文の中なら JSON のパス `body.lines[1].quantity`）。
      *   - `onTooLarge(error: exception fn())`: request body が上限を超えた。
      *
      *   名指せる例外は、作り方の引数が、書いた並びと同じもの（関数の型。決定 MAIN_ADR356）。サーバーのランタイムは、その例外を、
      *   気づいたことを引数にして作り、その例外の `status` と形で返す。名指しのない経路で起きたら、本文なしの 400 か 413。
      * - どの `status` も持たない例外と、ほかのエラーは、500 で、本文を持たない。
+     * - 呼ぶ側は、経路の `throws` のどの例外のステータスでもない応答（名指しのない経路の 400 と 413、404、405、500 などを含む）を受けたら、
+     *   経路の `outer throws` の `http.ServerError` を投げる。`http.ServerError` の意味は、「応答が、経路の約束にない」に広がる。
      *
      * ```
      * namespace shop {
@@ -404,14 +415,17 @@ namespace hozo.decisions {
      *   `Wire.HTTP_REQ5`、決定 HTTP_ADR19）で、HTTP にも、標準（RFC 9457 など）にもない、Hozo の独自の形だった。例外の応答を言う
      *   デコレータは二つあった: `status(code: int)` と、`badRequest(code: int, message: string)`（決定 HTTP_ADR17）。後者は、例外を、語彙
      *   `http` が提供する例外 `http.BadRequest(message: string, violations: Violation[])` の形で、ステータス `code`（400 から 499）で返し、
-     *   人が読む文言を、本文に入れていた。op を呼ぶ前の失敗は、いつも `http.BadRequest` で返し、`go-http` の補助の例外（`TooLarge`、
-     *   `InvalidJSON`、`Missing`）も、`badRequest` で、その形と決まった文言を言っていた。利用者の API の失敗の応答の構造を、プラグインが
+     *   人が読む文言を、本文に入れていた。op を呼ぶ前の失敗は、いつも `http.BadRequest` で返し、`plugins/go-http/spec/runtime.hozo` の補助の
+     *   例外（`TooLarge`、`InvalidJSON`、`Missing`）も、`badRequest` で、その形と決まった文言を言っていた。利用者の API の失敗の応答の構造を、プラグインが
      *   決めていた。語彙は、写す相手の技術の整合性を先にして決める（決定 LANG_ADR120）。
      * @adr.consequence 語彙 `http` から、`badRequest`、例外 `BadRequest`、model `Violation` と、包みの形がなくなり、列挙 `Status` と、
-     *   デコレータ `onInvalid`、`onTooLarge` が加わる。`status` の引数の型は、`int` から `http.Status` に替わる。`Wire.HTTP_REQ5` と、決定
-     *   HTTP_ADR19 の、包みの形は、この決定に置き換わる。`Requirement.HTTP_REQ23`〜`HTTP_REQ25`（`badRequest` の書き方の決まり）は、
-     *   欠番になり、一つの経路で一つのステータスに例外は一つまで、の要求が加わる。`go-http` の補助の例外は、なくなり、補助は、経路が
-     *   名指した例外を投げる。呼ぶ側を出すトランスパイラは、ステータスから例外を決め、本文を、その例外の形として読む。経路の
+     *   デコレータ `onInvalid`、`onTooLarge` が加わる。`status` の引数の型は、`int` から `http.Status` に替わる。`plugins/http/spec/http.hozo` の
+     *   `Wire.HTTP_REQ5`（失敗の応答）と `Wire.HTTP_REQ6`（op を呼ぶ前の失敗）と、決定 HTTP_ADR17（`badRequest`）と、決定 HTTP_ADR19 の
+     *   包みの形は、この決定に置き換わる（HTTP_ADR17 と HTTP_ADR19 の印は、この決定を指す adr.superseded に替える）。ステータスを、例外の
+     *   形のフィールドから決める形（#303）は、一つのステータスに例外は一つまで、の決まりと合わないので、作らない。`Requirement.HTTP_REQ23`〜`HTTP_REQ25`（`badRequest` の書き方の決まり）は、
+     *   欠番になり、一つの経路で一つのステータスに例外は一つまで、の要求が加わる。`plugins/go-http/spec/runtime.hozo` の補助の例外（`TooLarge`、
+     *   `InvalidJSON`、`Missing`）は、なくなり、補助は、経路が名指した例外を投げる（`plugins/go-http/spec/go-http.hozo` の
+     *   `Requirement.GOHTTP_REQ2` の補助の設計を、書き直す）。呼ぶ側を出すトランスパイラは、ステータスから例外を決め、本文を、その例外の形として読む。経路の
      *   `outer throws`（`http.ServerError`、`http.NetworkError`）は、呼ぶ側のランタイムの失敗で、応答の本文の形ではないので、そのまま。
      * @adr.alternative 包みの形を残し、文言だけをなくす（`{"error":<FQN>,"value":…}`）: 本文の構造を、プラグインが決めることが残る
      * @adr.alternative op を呼ぶ前の失敗を、語彙 `http` が、ステータスごとの例外として提供する（`http.BadRequest(violations)`、`http.TooLarge`）:
@@ -434,8 +448,9 @@ namespace hozo.decisions {
      * @adr.context 語彙 `http` は、`decorator fn retry(times: int)` を宣言していた。説明のコメントはなく、解釈するトランスパイラもなかった
      *   （`go-http` は、わざと読んでいなかった）。サンプル `order-app` は、金が動く呼び出しに付けると、二度起きうるので、使っていなかった
      *   （`tests/samples/order-app/README.md` の F23。#357）。語彙は、写す相手の技術の整合性を先にして決める（決定 LANG_ADR120）。
-     * @adr.consequence 語彙 `http` から、`retry` がなくなる。`go-http` のテストの仕様で `http.retry` を付けていた所（解釈しないデコレータの
-     *   例）は、書き直す。
+     * @adr.consequence 語彙 `http` から、`retry` がなくなる。`plugins/go-http/internal/gohttp/testdata/` の `routes/api.hozo` と
+     *   `noroutes/app.hozo` で `http.retry` を付けていた所（解釈しないデコレータの例）と、`plugins/go-http/hozo-plugin.toml` のコメントは、
+     *   書き直す。
      * @adr.alternative `retry` を語彙 `http` に残し、冪等なメソッドか、やり直しても二度起きないための識別子のヘッダを持つ op にだけ許す:
      *   やり直しという、HTTP の外の方針を、語彙 `http` が持つことになり、ほかの外の呼び出しのやり直しと、言い方が分かれる
      */
@@ -446,7 +461,10 @@ namespace hozo.decisions {
      * 経路を出すトランスパイラは、名前空間ごとに、その経路を、受け取る口（サーバーのハンドラ）として出すか、呼ぶ口（クライアント）として
      * 出すかを、設定（`hozo.toml` の単位の、そのトランスパイラのオプション）で、名前空間を名指して、一つずつ決める。自身の名前空間か、
      * 別の名前空間かでは決めない。呼ぶ口の相手の場所（origin）も、同じ所に、トランスパイルの時に書く。origin を書いていない呼ぶ口は、
-     * 同じ origin（呼ぶ側と同じ場所への、パスだけの request）を呼ぶ。語彙 `http` は、相手の場所を言うデコレータを持たない。
+     * 同じ origin（呼ぶ側と同じ場所への、パスだけの request）を呼ぶ。語彙 `http` は、相手の場所も、呼ぶ側が待つ長さも、言わない（どちらも、
+     * HTTP の意味ではなく、配備と、呼ぶ側の方針）。設定で名指していない名前空間の経路は、出さず、トランスパイラは、その名前空間を
+     * warning で知らせる（仕様に書いた経路が、気づかないうちに出なくなることを防ぐ。`plugins/http/spec/requirements.hozo` の
+     * `Requirement.HTTP_REQ7` と同じ考え）。
      *
      * ```toml
      * [emit.options.go-http.namespaces]
@@ -462,9 +480,8 @@ namespace hozo.decisions {
      *   所はなかった（同 F23。#357）。どの名前空間の経路を、受け取る口と呼ぶ口のどちらで作るかと、相手の場所は、トランスパイルの時に
      *   決まる。
      * @adr.consequence `go-http` に、名前空間ごとに、受け取る口か呼ぶ口かと、呼ぶ口の origin を書くオプションが加わる。鍵の名前と形は、
-     *   仕様（`plugins/go-http/spec/go-http.hozo` のオプションの要求）を書くときに決める。名指していない名前空間の経路は、出さない。環境ごとに
-     *   違う origin は、環境ごとの設定で、トランスパイルし直して与える。呼ぶ側が待つ長さは、HTTP の意味ではなく、`retry` と同じく、
-     *   呼ぶ側の方針（決定 HTTP_ADR24）で、語彙 `http` には置かない。
+     *   仕様（`plugins/go-http/spec/go-http.hozo` のオプションの要求）を書くときに決める。名指していない名前空間を知らせる warning の
+     *   要求が加わる。環境ごとに違う origin は、環境ごとの設定で、トランスパイルし直して与える。
      * @adr.alternative 自身の名前空間の経路は受け取る口、別の名前空間の経路は呼ぶ口と、名前空間の位置で決める: 同じ単位の中で、ほかの
      *   名前空間の経路も受け取りたいときや、自身の経路を呼ぶ口として出したいとき（テスト、ブラウザ）に、決め方が合わない
      * @adr.alternative 相手の場所を、名前空間に付けるデコレータで、仕様に書く（例: `http.origin("https://psp.example")`）: 配備に近い値が、

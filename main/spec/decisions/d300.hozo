@@ -1157,14 +1157,16 @@ namespace hozo.decisions {
 
     /**
      * デコレータの宣言の引数の型に、関数の型を書ける。形は、関数の宣言から名前を除き、戻り値を `->` で書いたもの:
-     * `[種類の語] fn(<引数の並び>) [-> <戻り値>] [節]`。節（`throws`、`reads`、`effects`）は、関数の宣言と同じ。型の位置で戻り値を `:` で
-     * 書かないのは、引数の型の `:`（`next: …`、`x: int`）と、読み分けられなくなるから。関数の宣言（`read fn findUser(email: Email): User?`）の
-     * `:` は、変わらない。
+     * `[種類の語] fn(<引数の並び>) [-> <戻り値>] [節]`。節（`throws`、`reads`、`effects`）の中身は、関数の宣言と同じで、戻り値の後ろ（戻り値が
+     * なければ `)` の後ろ）に、`:` なしで続ける（`fn() -> Order throws OutOfStock`）。種類の語は、`read`、`effect` と、例外の作り方を言う
+     * `exception`。型の位置で戻り値を `:` で書かないのは、引数の型の `:`（`next: …`、`x: int`）と、読み分けられなくなるから。関数の宣言
+     * （`read fn findUser(email: Email): User?`）の `:` は、変わらない。
      *
      * - **包んだ関数の型**（`main/docs/grammar.md`「decorator の宣言」の `WrappedParam`）: `next: fn() -> never` のように、包んだ関数の型を書ける。
      *   書いた型は、デコレータを付けられる op を縛る: 付けた op の戻り値と節が、書いた型に合わなければ、断る。型を書かない `next: fn` は、
      *   どの op も包める。
-     * - **例外の作り方**: `exception fn(<引数の並び>)` は、その引数の並びで作れる例外（その例外の名前を、値として渡す）。名指した例外の
+     * - **例外の作り方**: `exception fn(<引数の並び>)` は、その引数の並びで作れる例外（その例外の名前を、値として渡す）。戻り値と節は、
+     *   書かない。名指した例外の
      *   作り方（宣言の引数）が、引数の名前、順、型のどれも、書いた並びと同じでなければ、断る。デコレータを解釈するプラグインは、その
      *   例外を、書いた引数で作って投げる。例外の形（決定 MAIN_ADR328 の、作り方の引数から形を作る本体）は、名指した例外のものなので、
      *   プラグインは、形を知らずに、例外を作れる。
@@ -1175,11 +1177,11 @@ namespace hozo.decisions {
      *   して持つことは、言語にない）。
      *
      * ```
-     * decorator fn guard(next: fn() -> never) for op;
-     * decorator onInvalid(error: exception fn(fields: string[])) for op;
+     * decorator fn guard(next: fn() -> never) { … }
+     * decorator fn onInvalid(error: exception fn(fields: string[]));
      *
      * scalar InvalidFactory extends exception fn(fields: string[]);
-     * decorator onUnreadable(error: InvalidFactory) for op;  // 名前で書いても、同じ型
+     * decorator fn onRejected(error: InvalidFactory);       // 名前で書いても、同じ型
      *
      * exception InvalidOrder(fields: string[]);          // onInvalid に名指せる
      * exception Rejected(fields: string[], note: string); // 引数が違うので、名指せない
@@ -1190,8 +1192,8 @@ namespace hozo.decisions {
      *   （決定 MAIN_ADR342 が、`next()` の後ろに文を置けないのを、宣言が `never` を返すと書いたときだけとしたので、書く形が要った。#385）。
      *   語彙 `http` は、境界で気づく失敗（request を読めない、制約に合わない）のとき投げる例外を、利用者の例外から、経路ごとに名指す形に
      *   することになり、名指せる例外を、プラグインが渡せる引数で作れるものに、絞る書き方が要った。
-     * @adr.consequence `main/docs/grammar.md`「decorator の宣言」に、関数の型の構文（`FnType`）が加わり、`WrappedParam` は `Ident ":" FnType`
-     *   になり、`ScalarDecl` の `extends` の後ろに、関数の型を書ける。`->` は、状態の遷移（`effects … as A -> B`）と、関数の型の戻り値の、二つで使う。#385 は、この決定で閉じる。
+     * @adr.consequence `main/docs/grammar.md`「decorator の宣言」に、型の位置の関数の型の構文（例: `FnTypeRef`。関数の宣言の
+     *   `FnType` とは別の規則）が加わり、`WrappedParam` は `Ident ":" FnTypeRef` になり、その頭に、種類の語（`read`、`effect`、`exception`）を書け、`ScalarDecl` の `extends` の後ろに、関数の型を書ける。`->` は、状態の遷移（`effects … as A -> B`）と、関数の型の戻り値の、二つで使う。#385 は、この決定で閉じる。
      * @adr.alternative 型の位置でも、戻り値を `:` で書く（`next: fn(): never`）: 引数の型の `:` と、戻り値の `:` が並び、読み分けられない
      * @adr.alternative 戻り値を語で書く（`fn(x: int) returns string`）: 新しい語が要る。`->` は、「この状態から、この状態へ」の意味で、すでにある
      * @adr.alternative 戻り値を `=>` で書く: `=>` は、`match` のアームの記号で、アームの中で関数の型を書いたときに紛れる
