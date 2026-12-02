@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR355）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR356）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR355 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR356 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1154,5 +1154,45 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR355;
+
+    /**
+     * デコレータの宣言の引数の型に、関数の型を書ける。形は、関数の宣言から名前を除き、戻り値を `->` で書いたもの:
+     * `[種類の語] fn(<引数の並び>) [-> <戻り値>] [節]`。節（`throws`、`reads`、`effects`）は、関数の宣言と同じ。型の位置で戻り値を `:` で
+     * 書かないのは、引数の型の `:`（`next: …`、`x: int`）と、読み分けられなくなるから。関数の宣言（`read fn findUser(email: Email): User?`）の
+     * `:` は、変わらない。
+     *
+     * - **包んだ関数の型**（`main/docs/grammar.md`「decorator の宣言」の `WrappedParam`）: `next: fn() -> never` のように、包んだ関数の型を書ける。
+     *   書いた型は、デコレータを付けられる op を縛る: 付けた op の戻り値と節が、書いた型に合わなければ、断る。型を書かない `next: fn` は、
+     *   どの op も包める。
+     * - **例外の作り方**: `exception fn(<引数の並び>)` は、その引数の並びで作れる例外（その例外の名前を、値として渡す）。名指した例外の
+     *   作り方（宣言の引数）が、引数の名前、順、型のどれも、書いた並びと同じでなければ、断る。デコレータを解釈するプラグインは、その
+     *   例外を、書いた引数で作って投げる。例外の形（決定 MAIN_ADR328 の、作り方の引数から形を作る本体）は、名指した例外のものなので、
+     *   プラグインは、形を知らずに、例外を作れる。
+     * - 関数の型を書けるのは、デコレータの宣言の引数だけ。フィールド、状態、関数の引数の型には、書けない（関数を値として持つことは、
+     *   言語にない）。
+     *
+     * ```
+     * decorator fn guard(next: fn() -> never) for op;
+     * decorator invalid(error: exception fn(fields: string[])) for op;
+     *
+     * exception InvalidOrder(fields: string[]);          // invalid に名指せる
+     * exception Rejected(fields: string[], note: string); // 引数が違うので、名指せない
+     * ```
+     *
+     * @adr.context 関数の型は、関数の宣言の、`)` の後ろの `:` から始まる部分（戻り値と節）としてだけあり、型の位置に単独で書く形は
+     *   なかった。包んだ関数の引数は `next: fn` の一つの形だけで、包んだ関数が `never` を返すことを、デコレータの宣言に書けなかった
+     *   （決定 MAIN_ADR342 が、`next()` の後ろに文を置けないのを、宣言が `never` を返すと書いたときだけとしたので、書く形が要った。#385）。
+     *   語彙 `http` は、境界で気づく失敗（request を読めない、制約に合わない）のとき投げる例外を、利用者の例外から、経路ごとに名指す形に
+     *   することになり、名指せる例外を、プラグインが渡せる引数で作れるものに、絞る書き方が要った。
+     * @adr.consequence `main/docs/grammar.md`「decorator の宣言」に、関数の型の構文（`FnType`）が加わり、`WrappedParam` は `Ident ":" FnType`
+     *   になる。`->` は、状態の遷移（`effects … as A -> B`）と、関数の型の戻り値の、二つで使う。#385 は、この決定で閉じる。
+     * @adr.alternative 型の位置でも、戻り値を `:` で書く（`next: fn(): never`）: 引数の型の `:` と、戻り値の `:` が並び、読み分けられない
+     * @adr.alternative 戻り値を語で書く（`fn(x: int) returns string`）: 新しい語が要る。`->` は、「この状態から、この状態へ」の意味で、すでにある
+     * @adr.alternative 戻り値を `=>` で書く: `=>` は、`match` のアームの記号で、アームの中で関数の型を書いたときに紛れる
+     * @adr.alternative 名指せる例外を、作り方でなく、形（`any exception of Model`）で絞る: プラグインが、利用者の model を埋めることになり、
+     *   利用者の形を知る必要がある
+     */
+    @adr.proposed
+    MAIN_ADR356;
   }
 }
