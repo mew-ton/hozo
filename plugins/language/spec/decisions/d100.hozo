@@ -793,7 +793,7 @@ namespace hozo.decisions {
      *   漏れは、テストの入力の選び方に左右される
      * @adr.alternative 状態の分類の判定を、単体テストの対象にせず、インテグレーションテストで通す: どの判定が誤っているかを、名指しできない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.LANG_ADR118)
     LANG_ADR122;
   }
