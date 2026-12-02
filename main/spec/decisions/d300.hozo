@@ -1297,7 +1297,7 @@ namespace hozo.decisions {
      * @adr.alternative 本体で、何度も呼ぶこと、引数と結果を読むことなどを書けるように、言語を広げる: 配線で、型の決まらない値や、op の
      *   中身に当たる値を扱うことになる。中身を書けない包み方は、すでに `implicit decorator fn` で言える
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR359;
   }
 }
