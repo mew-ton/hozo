@@ -811,7 +811,7 @@ namespace hozo.decisions {
      * @adr.alternative 人が書いた中身の行が、どれかのテストで実行されたかを確かめる: 中身の正しさを持つのは、段ごとに仕様から求めたケースで、
      *   実行されたかどうかは、その正しさを言わない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR123;
   }
 }
