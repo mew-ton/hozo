@@ -1266,7 +1266,7 @@ namespace hozo.decisions {
      *   間違いは、テストで見つかる
      * @adr.alternative 知らせるかを、設定の鍵か、デコレータの宣言の印で選べるようにする: 区別する理由がないのに、選ぶ仕組みが増える
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR358;
   }
 }
