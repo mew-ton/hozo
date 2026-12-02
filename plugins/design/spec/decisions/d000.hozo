@@ -366,7 +366,7 @@ namespace hozo.decisions {
      * @adr.alternative すぐ一緒に行う反応も、起きたことへの反応として、後で行う: 同じトランザクションで行わないと、取り置けないまま
      *   注文が残るように、壊れる
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR31;
   }
 }
