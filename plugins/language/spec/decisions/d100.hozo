@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR122）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR123）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR122 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR123 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -796,5 +796,22 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision100.LANG_ADR118)
     LANG_ADR122;
+
+    /**
+     * テストカバレッジで確かめるのは、仕様が求めたテストのケース（段ごとの精度。決定 LANG_ADR118、LANG_ADR122）が、走ったかだけ。行の
+     * うち何割が実行されたか（行の網羅率）と、人が書いた中身の行が、どれかのテストで実行されたかは、確かめない。
+     *
+     * @adr.context `hozoc tests`（`main/spec/cli.hozo` の `confirmTests`）は、CI が取ったカバレッジのファイルを、言語の基底のプラグインに、
+     *   実行された行に読み替えさせ（プラグインとのやり取りの `coverage`）、基底が出すテストの対応表（求めたテストのケースと、テストの
+     *   コードの対応）と突き合わせて、求めたテストのケースが走ったかを確かめていた（走っていなければ TESTS_REQ3）。カバレッジで、ほかに
+     *   何を確かめるかを、決めていなかった（#374）。
+     * @adr.consequence カバレッジの使い道は、今の `confirmTests` のまま。行の網羅率のしきい値の設定は、作らない。道の網羅は、分類の判定を
+     *   にせものにする op のテストが持つ（決定 LANG_ADR122）。
+     * @adr.alternative 行の網羅率を、しきい値で確かめる: 仕様のケースと結び付かず、数字を上げるためのテストを招く
+     * @adr.alternative 人が書いた中身の行が、どれかのテストで実行されたかを確かめる: 中身の正しさを持つのは、段ごとに仕様から求めたケースで、
+     *   実行されたかどうかは、その正しさを言わない
+     */
+    @adr.proposed
+    LANG_ADR123;
   }
 }
