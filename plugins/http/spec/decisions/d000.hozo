@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR24）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR25）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR24 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR25 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -441,5 +441,38 @@ namespace hozo.decisions {
      */
     @adr.proposed
     HTTP_ADR24;
+
+    /**
+     * 経路を出すトランスパイラは、出力の単位の名前空間（自身）の経路を、受け取る口（サーバーのハンドラ）として、別の名前空間の経路を、
+     * 呼ぶ口（クライアント）として出す。クライアントが呼ぶ相手の場所（origin）は、トランスパイルの時に、設定（`hozo.toml` の単位の、
+     * そのトランスパイラのオプション）から知る。相手の名前空間ごとに書き、書いていない相手は、同じ origin（呼ぶ側と同じ場所への、
+     * パスだけの request）を呼ぶ。語彙 `http` は、相手の場所を言うデコレータを持たない。
+     *
+     * ```toml
+     * [[emit]]
+     * namespace = "shop"
+     * transpilers = ["go", "go-http"]
+     *
+     * [emit.options.go-http.origins]
+     * psp = "https://psp.example"      # 名前空間 psp の経路は、この origin を呼ぶ。書いていない名前空間は、同じ origin
+     * ```
+     *
+     * @adr.context 外の相手の口は、相手の名前空間の op に、経路のデコレータを付けて書き、こちらの入口と同じ書き方だった。どれが
+     *   こちらのサーバーかは、`hozo.toml` に単位があるかだけで決まっていた（`tests/samples/order-app/README.md` の F24）。相手の場所を書く
+     *   所はなかった（同 F23。#357）。相手の場所は、本番と検証で違いうる、配備に近い値だが、どの相手を呼ぶクライアントを作るかは、
+     *   トランスパイルの時に決まる。
+     * @adr.consequence `go-http` に、相手の名前空間ごとの origin のオプション（`origins`）が加わり、別の名前空間の経路の、呼ぶ口を出す。
+     *   名前は、仕様（`plugins/go-http/spec/go-http.hozo` のオプションの要求）を書くときに決める。環境ごとに違う origin は、環境ごとの
+     *   設定で、トランスパイルし直して与える。呼ぶ側が待つ長さは、HTTP の意味ではなく、`retry` と同じく、呼ぶ側の方針（決定
+     *   HTTP_ADR24）で、語彙 `http` には置かない。
+     * @adr.alternative 相手の場所を、名前空間に付けるデコレータで、仕様に書く（例: `http.origin("https://psp.example")`）: 配備に近い値が、
+     *   設計の仕様に入る
+     * @adr.alternative 相手の場所を、生成したクライアントが、動くときに受け取る: どの相手に、どこへ request を出すかが、トランスパイルの
+     *   時に分からず、設定にも残らない
+     * @adr.alternative 相手の場所を、`ambient`（決定 MAIN_ADR331）で言い、値は実装が与える: 動くときに決まる値で、トランスパイルの時に
+     *   知れない
+     */
+    @adr.proposed
+    HTTP_ADR25;
   }
 }
