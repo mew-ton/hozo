@@ -1168,12 +1168,18 @@ namespace hozo.decisions {
      *   作り方（宣言の引数）が、引数の名前、順、型のどれも、書いた並びと同じでなければ、断る。デコレータを解釈するプラグインは、その
      *   例外を、書いた引数で作って投げる。例外の形（決定 MAIN_ADR328 の、作り方の引数から形を作る本体）は、名指した例外のものなので、
      *   プラグインは、形を知らずに、例外を作れる。
-     * - 関数の型を書けるのは、デコレータの宣言の引数だけ。フィールド、状態、関数の引数の型には、書けない（関数を値として持つことは、
-     *   言語にない）。
+     * - **関数の型に、名前を付けられる。** `scalar` の宣言の `extends` の後ろに、関数の型を書く（`scalar InvalidFactory extends exception
+     *   fn(fields: string[]);`）。その名前は、関数の型を書ける所に、関数の型の代わりに書ける。いくつものデコレータが、同じ作り方の例外を
+     *   名指すとき、並びを一か所に書ける。
+     * - 関数の型（と、その名前）を書けるのは、デコレータの宣言の引数だけ。フィールド、状態、関数の引数の型には、書けない（関数を値と
+     *   して持つことは、言語にない）。
      *
      * ```
      * decorator fn guard(next: fn() -> never) for op;
      * decorator invalid(error: exception fn(fields: string[])) for op;
+     *
+     * scalar InvalidFactory extends exception fn(fields: string[]);
+     * decorator unreadable(error: InvalidFactory) for op;  // 名前で書いても、同じ型
      *
      * exception InvalidOrder(fields: string[]);          // invalid に名指せる
      * exception Rejected(fields: string[], note: string); // 引数が違うので、名指せない
@@ -1185,10 +1191,12 @@ namespace hozo.decisions {
      *   語彙 `http` は、境界で気づく失敗（request を読めない、制約に合わない）のとき投げる例外を、利用者の例外から、経路ごとに名指す形に
      *   することになり、名指せる例外を、プラグインが渡せる引数で作れるものに、絞る書き方が要った。
      * @adr.consequence `main/docs/grammar.md`「decorator の宣言」に、関数の型の構文（`FnType`）が加わり、`WrappedParam` は `Ident ":" FnType`
-     *   になる。`->` は、状態の遷移（`effects … as A -> B`）と、関数の型の戻り値の、二つで使う。#385 は、この決定で閉じる。
+     *   になり、`ScalarDecl` の `extends` の後ろに、関数の型を書ける。`->` は、状態の遷移（`effects … as A -> B`）と、関数の型の戻り値の、二つで使う。#385 は、この決定で閉じる。
      * @adr.alternative 型の位置でも、戻り値を `:` で書く（`next: fn(): never`）: 引数の型の `:` と、戻り値の `:` が並び、読み分けられない
      * @adr.alternative 戻り値を語で書く（`fn(x: int) returns string`）: 新しい語が要る。`->` は、「この状態から、この状態へ」の意味で、すでにある
      * @adr.alternative 戻り値を `=>` で書く: `=>` は、`match` のアームの記号で、アームの中で関数の型を書いたときに紛れる
+     * @adr.alternative 関数の型に名前を付ける、別の宣言を足す（例: `signature InvalidFields(fields: string[]);`）: 型に名前を付ける宣言は、
+     *   すでに `scalar` がある。種類の違う、名前を付けるだけの宣言が増える
      * @adr.alternative 名指せる例外を、作り方でなく、形（`any exception of Model`）で絞る: プラグインが、利用者の model を埋めることになり、
      *   利用者の形を知る必要がある
      */
