@@ -838,7 +838,7 @@ namespace hozo.decisions {
      * @adr.alternative 配線の op の実装と同じく、どれも一度だけ作り、消えても作り直さない: 人が消したり、新しく足したりした op で、生成が
      *   通っても、テストの対象がないことが起きる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.LANG_ADR117)
     LANG_ADR124;
   }
