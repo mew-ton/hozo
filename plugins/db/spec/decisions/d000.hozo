@@ -1,9 +1,9 @@
-// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR27）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR28）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR27 */
+  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR28 */
   classify Decision000 of never {
     /**
      * 読む op は、`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` で、表を状態の名前で、列を文字列で名指しする。デコレータが `reads` を運ぶので、op は `reads` を書かない。`go-sqlite` の、引数の型と等しい型のフィールドを列に結ぶ規則と、`reads`・効果の宛先・戻り値の型から SQL を選ぶ五つの規則は、やめた
@@ -361,5 +361,48 @@ namespace hozo.decisions {
      */
     @adr.proposed
     DB_ADR27;
+
+    /**
+     * 列を書き換える効果は、SQL の `UPDATE … SET 列 = ? WHERE 条件` を、デコレータで言う: 効果に付ける `modify` と、引数に付ける `set` と
+     * `byKey`。行を受け取って消す効果も、`delete` の引数に `byKey` を付けて言う。
+     *
+     * - `modify`（効果）: 宛先の状態の表の、条件に合う行の、`set` の付いた列を書き換える。`set` の引数が、一つ以上ある。
+     * - `set(column: string)`（引数）: その引数の値を、列 `column` に書く。
+     * - `byKey`（引数）: 引数は、表の model の行で、その行のキー（`db.key`）の列が同じ行を、条件にする。
+     * - 条件は、`byKey` か、引数に付ける `where`（決定 DB_ADR26）で言う。`modify` と `delete` の引数は、どれも、`set`、`byKey`、`where` の
+     *   ちょうど一つを持つ。条件のない `modify` と `delete`（表のすべての行）は、断る。
+     * - 書き換えた結果、行が、効果の宣言したケース（`effects reservations.put as Picking.Picked`）になるかは、語彙 `db` は確かめない。ケースの
+     *   判定は、人が書く分類の述語で、テストが確かめる。
+     *
+     * ```
+     * effect fn confirmReservations(orderId: OrderId, at: datetime): effects reservations.put;
+     * // 効果に db.modify、orderId に db.where("order_id")、at に db.set("confirmed_at")
+     * //   UPDATE reservations SET confirmed_at = ? WHERE order_id = ?
+     *
+     * effect fn markPicked(reservation: Reservation on Picking.OnShelf, at: datetime): effects reservations.put as Picking.Picked;
+     * // 効果に db.modify、reservation に db.byKey、at に db.set("picked_at")
+     * //   UPDATE reservations SET picked_at = ? WHERE id = ?      … id は reservation のキー
+     *
+     * effect fn deleteSession(session: Session): effects sessions.delete;
+     * // 効果に db.delete、session に db.byKey
+     * //   DELETE FROM sessions WHERE token = ?
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、コメントに書いた。）
+     *
+     * @adr.context `update` は、渡した行の全体を、キーが同じ行に書き（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ6`）、
+     *   `delete` の引数は、列の条件だけだった（引数の名前が列）。サンプル `order-app` は、キーでない列で一つの列を書き換える効果
+     *   （`inventory.confirmReservations`）、行のケースを変える効果（呼ぶ側の検査が、書き換える前の行を渡すことを求めるので、`update` で
+     *   書くと何も変わらない。`inventory.markPicked` ほか）、行を受け取って消す効果（`staff.deleteSession`）に、デコレータを付けられず、
+     *   30 の効果のうち 21 を、人が書いていた（`tests/samples/order-app/README.md` の F27、F51、F54。#357）。`UPDATE … SET … WHERE` と
+     *   `DELETE … WHERE` は、SQL の文そのもの（決定 LANG_ADR120）。
+     * @adr.consequence 語彙 `db` に、`modify`、`set`、`byKey` が加わる。`delete` の引数は、名前が列の条件から、`byKey` か `where` を付ける形に
+     *   変わる（`delete` の説明と、`go-sqlite` の `delete` の行を書き直す）。order-app の、人が書いていた効果の多くに、デコレータを付けられる。
+     * @adr.alternative 今のまま、列を書き換える効果と、行を受け取る効果は、人が書く: SQL の文そのものの書き換えが、仕様の外に残る
+     * @adr.alternative `update` に、書き換える列を言う引数を足す（`update(columns: string[])`）: 列と、書く値（引数）の対応が、名前の
+     *   一致に頼ることになる
+     */
+    @adr.proposed
+    DB_ADR28;
   }
 }
