@@ -332,7 +332,7 @@ namespace hozo.decisions {
      * @adr.alternative `read` に付ける形を、今の `(column, value)` のまま残し、値を取らない条件だけ、別のデコレータ（`whereNull`、
      *   `whereNotNull`）にする: 条件を書く形が、`where` の二通りと、別のデコレータに分かれ、並びが SQL とそろわない
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR26;
   }
 }
