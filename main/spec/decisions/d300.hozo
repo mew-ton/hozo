@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR364）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR365）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR364 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR365 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1509,5 +1509,26 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR364;
+
+    /**
+     * 分類のケースに付ける例（決定 MAIN_ADR363）の印は、核の印 `example`（`@example(weight: 1.5) Light;`）。名前空間を持たず、言語の本体が
+     * 読む。一つのケースに、いくつも付けられる。
+     *
+     * - 引数は、名前を付けた引数だけ: `by` のフィールドの名前、`as` で付けた値やフィールドの名前（`prev.total`、`prevTotal`）、`of` に並べた
+     *   状態の名前（決定 MAIN_ADR364）。値は、リテラルか、列挙のアームの値か、`none`。
+     * - `by` に書いていないフィールドや、`of` にない名前を書けば、断る。
+     * - 付けられるのは、述語で決まる分類のケースだけ。
+     *
+     * @adr.context 決定 MAIN_ADR363 は、分類のケースに、そのケースに当たる入力の例を付けるとし、印の名前を決めていなかった。分類の宣言の頭の
+     *   予約語 `classify` は、デコレータの名前空間に使えるかが分からなかった。核の印（`repeatable`、`entry`、`hint`）は、デコレータの宣言に
+     *   だけ付いていた（`main/docs/grammar.md`「decorator の宣言」の `CoreMark`）（#366）。
+     * @adr.consequence 核の印に `example` が加わり、付ける先は、分類のケース。`main/docs/grammar.md`「classify」の `ClassifyCase` の前に
+     *   書ける印と、`CoreMark` の付け先が、変わる。
+     * @adr.alternative 要求の語彙の印にする（例: `prd.example`）: 例は、言語の本体が、分類の決まり（引数の検査、テストの生成）として読む
+     *   もので、プラグインの語彙ではない
+     * @adr.alternative `classify` の名前空間の印にする（例: `classify.example`）: 宣言の頭の予約語を、名前空間として使う決まりが要る
+     */
+    @adr.proposed
+    MAIN_ADR365;
   }
 }
