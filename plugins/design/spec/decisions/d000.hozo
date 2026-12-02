@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR30）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR31）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR30 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR31 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -309,5 +309,64 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR20)
     DESIGN_ADR30;
+
+    /**
+     * イベントストーミングの部品（起きたこと、後で必ず行う反応、時間、待つところ）は、その手法の語彙 `eventstorming` で書く。語彙と、
+     * それを解釈する出力先の言語のトランスパイラは、対で作る（決定 MAIN_ADR355）。
+     *
+     * | イベントストーミングの部品 | Hozo の書き方 |
+     * |---|---|
+     * | コマンド、外の知らせ | 入口（画面の操作、HTTP の経路）から呼ぶ、名前空間の `export fn`（語彙 `eventstorming` は使わない） |
+     * | 起きたこと | 名前空間ごとの `classify Event of never` のケースに、`eventstorming.event(<運ぶ値の型>)` を付ける |
+     * | 起きたことを起こす | その効果に `eventstorming.raises(<起きたこと>)` を付ける。効果が成功したら起きる |
+     * | すぐ一緒に行う反応 | 配線の呼び出し（イベントにしない。同じトランザクションで行わないと壊れるもの） |
+     * | 後で必ず行う反応（ポリシー） | `eventstorming.policy(<起きたこと>, when: <状態の分類のケース>?)` を付けた fn |
+     * | 時間 | 起きたことのケースに、`eventstorming.timeout(<長さ>, while: <待つ状態>)` を付ける。その状態のまま、長さがたったら起きる |
+     * | 待つところ | 状態の分類のケース |
+     *
+     * - 後で必ず届けることは、写す相手の技術（キュー、トランザクショナル・アウトボックス）で、語彙を解釈するトランスパイラが受け持つ:
+     *   `raises` の付いた効果は、行の書き換えと、起きたことの記録を、同じトランザクションで書き、記録した起きたことは、`policy` の fn に、
+     *   少なくとも一度は届ける。
+     * - 二度届いたときは、`policy` の `when` の状態が守る（状態が先へ進んでいれば、当たるマスがなく、何もしない）。`when` がない反応は、
+     *   受け取る側が、二度届いても同じ結果になるように書く。
+     *
+     * ```
+     * namespace ordering {
+     *   classify Standing of Order { AwaitingPayment; Accepted; Expired; }
+     *   classify Event of never {
+     *     Placed;     // eventstorming.event(Order)
+     *     Expired;    // eventstorming.event(Order)、eventstorming.timeout(30m, while: Standing.AwaitingPayment)
+     *   }
+     *   effect fn createOrder(order: Order): effects orders.post;       // eventstorming.raises(Event.Placed)
+     *   fn expire(order: Order) { markExpired(order); inventory.release(order.id); }
+     *   // expire に付けるデコレータ: eventstorming.policy(Event.Expired, when: Standing.AwaitingPayment)
+     * }
+     *
+     * namespace notice {
+     *   fn shipped(s: shipping.Shipment) { … }    // eventstorming.policy(shipping.Event.HandedOver): 渡されたら、後で必ず知らせる
+     * }
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、コメントに書いた。）
+     *
+     * @adr.context イベントストーミングと BPMN が描く、起きたことへの反応、待つこと、後で必ず行うことを、Hozo は書けなかった。サンプル
+     *   `order-app` の支払いの通知の入口（`hooks.paymentEvent`）は、受け付けから、メールを送るまでを、その場で行い、失敗したら、相手が
+     *   もう一度送ることに頼っていた（`tests/samples/order-app/README.md` の F28。#264）。設計の手法の部品で書けないものは、その手法の
+     *   プラグインが語彙で受け、言語には足さない（決定 IDE_ADR40）。order-app の業務を、イベントストーミングで描いてから、その部品を写す
+     *   形を決めた。
+     * @adr.consequence 語彙 `eventstorming` と、それを解釈する Go のトランスパイラが加わる。order-app の `fulfilment.secured` は、
+     *   `payment` の起きたこと（支払いが確保された）への反応になり、HTTP の通知の入口は、支払いを確保するところまでで終わる。知らせの
+     *   二度届きを、配線で手書きしていた所（F25 の `payment.seen`）は、`when` で守れる。決めていない点: 対象のない分類のケースに、運ぶ値の
+     *   型を持たせる形（デコレータの引数で言う今の形でよいか）、時間の長さを設定の値から取る形、`when` で、反応の引数と、状態の持ち主が
+     *   違うときの書き方、語彙を配るプラグインと、解釈するトランスパイラの名前。
+     * @adr.alternative 語彙の名前を `event` にする: 画面の操作やブラウザのイベントと紛れる。設計の手法の部品を写す語彙なので、手法の名前に
+     *   する（業務の設計の語彙 `prd` と同じ）
+     * @adr.alternative コマンドと外の知らせも、起きたことと同じく、語彙のケースにする: どちらも、誰かがこちらに頼むことで、入口と
+     *   `export fn` で書ける
+     * @adr.alternative すぐ一緒に行う反応も、起きたことへの反応として、後で行う: 同じトランザクションで行わないと、取り置けないまま
+     *   注文が残るように、壊れる
+     */
+    @adr.proposed
+    DESIGN_ADR31;
   }
 }
