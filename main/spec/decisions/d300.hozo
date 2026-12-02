@@ -1176,12 +1176,12 @@ namespace hozo.decisions {
      *
      * ```
      * decorator fn guard(next: fn() -> never) for op;
-     * decorator invalid(error: exception fn(fields: string[])) for op;
+     * decorator onInvalid(error: exception fn(fields: string[])) for op;
      *
      * scalar InvalidFactory extends exception fn(fields: string[]);
-     * decorator unreadable(error: InvalidFactory) for op;  // 名前で書いても、同じ型
+     * decorator onUnreadable(error: InvalidFactory) for op;  // 名前で書いても、同じ型
      *
-     * exception InvalidOrder(fields: string[]);          // invalid に名指せる
+     * exception InvalidOrder(fields: string[]);          // onInvalid に名指せる
      * exception Rejected(fields: string[], note: string); // 引数が違うので、名指せない
      * ```
      *

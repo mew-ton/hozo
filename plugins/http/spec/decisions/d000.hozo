@@ -376,11 +376,12 @@ namespace hozo.decisions {
      *   `ContentTooLarge: 413` ほか）。
      * - **呼ぶ側は、ステータスで例外を決める。** 一つの経路の op の `throws`（デコレータが運ぶものを含む）の中で、一つのステータスを持つ
      *   例外は、一つまで。
-     * - **境界で気づく失敗は、経路ごとに、利用者の例外を名指す。** 経路の op に付けるデコレータ二つ:
-     *   - `invalid(error: exception fn(fields: string[]))`: request を読めない（本文が JSON として読めない、`required` の項目がない、型に
+     * - **境界で気づく失敗は、経路ごとに、代わりに投げる利用者の例外を名指す。** 経路の op に付けるデコレータ二つ（名前の `on` は、
+     *   その失敗が起きたときに、代わりに投げることを言う）:
+     *   - `onInvalid(error: exception fn(fields: string[]))`: request を読めない（本文が JSON として読めない、`required` の項目がない、型に
      *     合わない）か、語彙 `valid` の制約に合わない。`fields` は、悪かった項目の場所と名前（`body.lines`、`param.page`、
      *     `header.Authorization` の形）。
-     *   - `tooLarge(error: exception fn())`: request body が上限を超えた。
+     *   - `onTooLarge(error: exception fn())`: request body が上限を超えた。
      *
      *   名指せる例外は、作り方の引数が、書いた並びと同じもの（関数の型。決定 MAIN_ADR356）。サーバーのランタイムは、その例外を、
      *   気づいたことを引数にして作り、その例外の `status` と形で返す。名指しのない経路で起きたら、本文なしの 400 か 413。
@@ -393,7 +394,7 @@ namespace hozo.decisions {
      *   exception OutOfStock(sku: Sku, left: int);    // http.status(http.Status.Conflict)。本文: {"sku":"A-1","left":0}
      *
      *   export fn placeOrder(order: OrderInput): Order throws OutOfStock;
-     *   // placeOrder に付けるデコレータ: http.post("/orders")、http.invalid(InvalidOrder)、http.tooLarge(OrderTooLarge)。引数に http.body
+     *   // placeOrder に付けるデコレータ: http.post("/orders")、http.onInvalid(InvalidOrder)、http.onTooLarge(OrderTooLarge)。引数に http.body
      * }
      * ```
      *
@@ -407,7 +408,7 @@ namespace hozo.decisions {
      *   `InvalidJSON`、`Missing`）も、`badRequest` で、その形と決まった文言を言っていた。利用者の API の失敗の応答の構造を、プラグインが
      *   決めていた。語彙は、写す相手の技術の整合性を先にして決める（決定 LANG_ADR120）。
      * @adr.consequence 語彙 `http` から、`badRequest`、例外 `BadRequest`、model `Violation` と、包みの形がなくなり、列挙 `Status` と、
-     *   デコレータ `invalid`、`tooLarge` が加わる。`status` の引数の型は、`int` から `http.Status` に替わる。`Wire.HTTP_REQ5` と、決定
+     *   デコレータ `onInvalid`、`onTooLarge` が加わる。`status` の引数の型は、`int` から `http.Status` に替わる。`Wire.HTTP_REQ5` と、決定
      *   HTTP_ADR19 の、包みの形は、この決定に置き換わる。`Requirement.HTTP_REQ23`〜`HTTP_REQ25`（`badRequest` の書き方の決まり）は、
      *   欠番になり、一つの経路で一つのステータスに例外は一つまで、の要求が加わる。`go-http` の補助の例外は、なくなり、補助は、経路が
      *   名指した例外を投げる。呼ぶ側を出すトランスパイラは、ステータスから例外を決め、本文を、その例外の形として読む。経路の
