@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR360）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR361）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR360 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR361 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1340,5 +1340,44 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR360;
+
+    /**
+     * `hozo.toml` の単位（`[[emit]]` の一つ）は、一つのアプリ（ビルドの単位）で、そのアプリに含める名前空間を、`namespace` に並べる。
+     * 入口の流れを辿るとき、別の名前空間の op の呼び出しは、同じ単位の中の、その名前空間を辿る。
+     *
+     * - 呼んだ op の名前空間が、同じ単位に含まれていれば、その中を辿る。
+     * - 同じ単位に含まれていない名前空間の op は、それが相手の入口（入口のデコレータを持つ op）なら、流れの端。そうでなければ、誤り
+     *   （アプリの外のコードを、境界なしに呼んでいる。決定 MAIN_ADR349 の、入口でも単位の対象でもない名前空間の呼び出し）。
+     * - 同じ名前空間を、いくつもの単位（アプリ）に並べてよい。それぞれの単位の中で、それぞれに出力する。
+     * - 単位に並べた名前空間は、それぞれ、子孫も対象にする（今の決まりのまま）。型だけの名前空間も、使う単位に並べる。
+     *
+     * ```toml
+     * [[emit]]                                   # サーバーのアプリ
+     * namespace   = ["shop", "store", "type"]
+     * transpilers = ["go", "go-http", "go-sqlite"]
+     * out         = "apps/server/gen"
+     *
+     * [[emit]]                                   # 管理用 CLI のアプリ
+     * namespace   = ["admin", "store", "type"]
+     * transpilers = ["go", "go-cli", "go-sqlite"]
+     * out         = "apps/admin/gen"
+     * ```
+     *
+     * @adr.context 単位の `namespace` は、名前空間を一つだけ取った（`main/docs/config.md`）。入口の流れを辿るとき、別の名前空間 M の op は、
+     *   同じ単位が M も出力すればそれを、しなければ、同じ基底の単位のうち M を出力するものがちょうど一つならそれを辿り（`main/docs/check.md`
+     *   「入口ごとの、求めるケース」の「通す出力」）、二つ以上あれば、辿れないとして、入口のケースを求めず、`Entry.blocked` に理由を置いて
+     *   いた。利用者に知らせるのは、プラグイン（`go-http` の warning）だけで、本体の診断にするかを、決めていなかった（#322）。同じ名前空間を
+     *   二つのアプリに出力する組み方（サーバーと管理用 CLI が、同じ DB の名前空間を持つ）で、これが起きていた。
+     * @adr.consequence `hozo.toml` の単位の `namespace` は、名前空間の並びを取る。出力先（`main/docs/config.md` の Dir(U, N)）は、`out` の下に、
+     *   並べた名前空間ごとの置き場を持つ形になる（形は、作業で決める）。`main/docs/check.md`「通す出力」の、別の単位から探す決まりと、
+     *   IR の `Entry.blocked` と、`go-http` の、辿れない入口の warning は、なくなる。同じ単位に含まれない、入口でない op の呼び出しは、誤りになる。
+     *   トランスパイラは、単位に並んだ、自分の解釈しない名前空間にも並ぶが、解釈するのは、仕様に付いたデコレータで決まる（決定 LANG_ADR116）。
+     * @adr.alternative 単位は一つの名前空間のまま、辿れない入口を、本体の診断（warning）にする: 同じ名前空間を二つのアプリに出力する、
+     *   ふつうの組み方で、いつも知らせることになる。どちらを辿るかという問い自体が、単位がアプリを表していないことから来ている
+     * @adr.alternative 同じ基底で同じ名前空間を二度出力することを、設定の誤りとして断る: 二つのアプリが、同じ名前空間を持つ組み方を、断る
+     *   ことになる
+     */
+    @adr.proposed
+    MAIN_ADR361;
   }
 }
