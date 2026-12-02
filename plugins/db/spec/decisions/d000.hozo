@@ -1,9 +1,9 @@
-// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR26）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR27）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR26 */
+  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR27 */
   classify Decision000 of never {
     /**
      * 読む op は、`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` で、表を状態の名前で、列を文字列で名指しする。デコレータが `reads` を運ぶので、op は `reads` を書かない。`go-sqlite` の、引数の型と等しい型のフィールドを列に結ぶ規則と、`reads`・効果の宛先・戻り値の型から SQL を選ぶ五つの規則は、やめた
@@ -334,5 +334,32 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DB_ADR26;
+
+    /**
+     * 何行もの行を一度に書く効果は、一行を書くデコレータと分けて、デコレータで言う（`read` の、一行の `find` と、何行もの `list` と同じ
+     * 言い分け）: `insertAll` は、引数の行のすべてを足し、`updateAll` は、引数の行ごとに、キー（`db.key`）が同じ行を、その行に書き換える。
+     * 引数は、表の model の並び一つ。合わない引数の型は、語彙 `db` の要求が断る。
+     *
+     * ```
+     * effect fn addJobs(jobs: Job[]): effects jobs.post;            // db.insertAll
+     * //   INSERT INTO jobs (…) VALUES (…), (…), …
+     * effect fn saveLevels(changed: Level[]): effects levels.put;   // db.updateAll
+     * //   行ごとの UPDATE levels SET … WHERE sku = ?  を、一つのトランザクションで
+     * ```
+     *
+     * @adr.context 効果のデコレータは、行一つを扱っていた: `insert`（引数の行を足す）、`update`（キーが同じ行を、引数の行に書き換える）、
+     *   `delete`（引数の名前の列が、引数の値と同じ行を消す）。サンプル `order-app` は、まとめて書く効果（`inventory.saveLevels`、
+     *   `production.addJobs`）に、デコレータを付けられなかった（`tests/samples/order-app/README.md` の F27。#357）。`read` では、一行か
+     *   何行かを、デコレータ（`find`、`list`）で言い分け、結果の型がそれに合うかを、要求（`plugins/db/spec/requirements.hozo` の
+     *   `Requirement.DB_REQ16`）が確かめていた。
+     * @adr.consequence 語彙 `db` に、`insertAll` と `updateAll` が加わり、引数の型を確かめる要求が加わる。`go-sqlite` は、`insertAll` を、
+     *   何行もの値を持つ一つの `INSERT` に、`updateAll` を、行ごとの `UPDATE` を一つのトランザクションで行うコードにする（SQL には、別々の
+     *   値で何行も書き換える標準の一文がない）。何行もを消す効果は、`delete` の条件（決定 DB_ADR26 の `where`）で言えるので、`deleteAll` は
+     *   足さない。
+     * @adr.alternative 同じ `insert` と `update` で、引数が並びなら、そのどの行も扱う: 引数の型で、作る SQL が変わり、型から出力を決める
+     *   ことになる（`plugins/language/docs/requirements.md`「出力を推論しない」）
+     */
+    @adr.proposed
+    DB_ADR27;
   }
 }
