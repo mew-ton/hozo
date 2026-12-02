@@ -1507,7 +1507,7 @@ namespace hozo.decisions {
      * @adr.alternative 状態を読む値の分類は書けなくし、状態を読んで決めることは、`read fn` と、その返り値の op の分類で書かせる: 閾値で
      *   決まる分類を書くたびに、返り値の列挙と `read fn` を一つずつ足すことになる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR364;
   }
 }
