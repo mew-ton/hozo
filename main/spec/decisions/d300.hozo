@@ -1415,7 +1415,7 @@ namespace hozo.decisions {
      * @adr.alternative 排他のテストは、人の入力だけで確かめる: 重なりが起きる入力を、人が選び漏らすと、見つからない
      * @adr.alternative 直交を、別の宣言（例: `@orthogonal(Standing)`）で明示する: 根拠が仕様に現れない。依存の宣言から決まる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR362;
   }
 }
