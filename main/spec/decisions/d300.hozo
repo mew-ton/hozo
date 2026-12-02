@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR358）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR359）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR358 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR359 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1268,5 +1268,36 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR358;
+
+    /**
+     * デコレータの本体（決定 MAIN_ADR130）が書くのは、包んだ関数の前後に処理を足し、包んだ関数を一度呼ぶことだけ。それを超える包み方は、
+     * 本体に書かず、`implicit decorator fn`（展開を、デコレータを解釈するプラグインが受け持つ、糖衣のデコレータ。決定 MAIN_ADR353）にする。
+     *
+     * - `any <種類>` の引数、型を二つ以上書いた引数、残りの引数を、本体で使うことは、書けないまま（DEC_REQ19）。型の決まらない値を、配線で
+     *   扱うことになるため。
+     * - 例外を受けて振る舞いを変えるのは、宣言の `catches` の節と、本体の `try`、`catch`、`finally`（決定 MAIN_ADR357）で書く。包んだ関数の
+     *   呼び出しは、`try` のブロックの最初の文に限る（DEC_REQ15）。
+     * - 包んだ関数を何度も呼ぶこと（やり直し）、呼ばずに値を返すこと（覚えておいた結果を返す）は、本体に書かない。
+     * - 包んだ op の引数と結果を読むことは、書けないまま（op の中身に立ち入らない。決定 REPO_ADR10）。
+     *
+     * ```
+     * decorator fn audited(next: fn) {
+     *   try { next(); } finally { writeAudit(); }
+     * }
+     *
+     * implicit decorator fn retry(times: int);    // 何度も呼ぶ: 展開はプラグイン
+     * ```
+     *
+     * @adr.context デコレータの本体では、`any <種類>` などの引数を使うこと（DEC_REQ19）、例外を受けて別の振る舞いにすること（包んだ関数の
+     *   呼び出しは `try` の最初の文に限る。DEC_REQ15）、包んだ関数を何度も呼ぶことや呼ばずに返すこと、包んだ op の引数と結果を読むことが、
+     *   書けなかった。書けるようにするかを、決めていなかった（#292）。決定 MAIN_ADR353 は、hozo の上で中身を書けないが包みたいデコレータを、
+     *   `implicit decorator fn` として、展開をプラグインの側が決める形にしていた。
+     * @adr.consequence `main/docs/grammar.md`「デコレータの本体」の `未決: #292` は、この決定を指す形に直る。やり直しや、覚えておいた結果を
+     *   返すデコレータは、それを解釈するプラグインの語彙として足す（候補は、#343 の、op の呼ばれ方を包む語彙）。
+     * @adr.alternative 本体で、何度も呼ぶこと、引数と結果を読むことなどを書けるように、言語を広げる: 配線で、型の決まらない値や、op の
+     *   中身に当たる値を扱うことになる。中身を書けない包み方は、すでに `implicit decorator fn` で言える
+     */
+    @adr.proposed
+    MAIN_ADR359;
   }
 }
