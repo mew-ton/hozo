@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR356）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR357）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR356 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR357 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1204,5 +1204,42 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR356;
+
+    /**
+     * `try` の文に、`finally` のブロックを書ける。`finally` のブロックは、`try` のブロックが、正常に終わったときも、仕様の例外を投げた
+     * ときも、仕様にない失敗（実装の不具合、基盤の障害）で終わったときも、その後に動く。配線の `try` にも、デコレータの本体の `try` にも書ける。
+     *
+     * - `try` の後ろには、`catch` と `finally` の、どちらか一つか、両方を、この順で書く。`catch` があれば、`finally` は、`catch` のブロックの
+     *   後に動く。
+     * - `finally` のブロックに書けるのは、呼び出しの文と `val` だけ。`throw`、`return`、包んだ関数の呼び出し（`next()`）は、書けない。
+     * - `finally` のブロックで呼ぶ関数は、例外を投げないもの（関数の型に、投げる例外がない）だけ。`finally` の例外が、もとの例外を
+     *   上書きして隠すことを、作れなくする。
+     * - 計算（`main/docs/check.md`「Sig(O, v)」）では、`finally` のブロックの効果と読む状態は、`try` の文のどの道（正常と、どの例外）にも
+     *   加わる。`finally` は、投げる例外を足さない。
+     *
+     * ```
+     * decorator fn audited(next: fn) {
+     *   try {
+     *     next();
+     *   } finally {
+     *     writeAudit();
+     *   }
+     * }
+     * ```
+     *
+     * @adr.context 例外になったかどうかに関係なく、後の処理を要するデコレータは、デコレータの本体に `try` と `catch` を書き、後の処理を、
+     *   正常の道と、受ける道の二か所に書いていた（`try { next(); writeAudit(); } catch (e) { writeAudit(); throw e; }`。決定 MAIN_ADR342）。
+     *   `catch` が受けるのは、仕様の例外だけ（`main/docs/check.md`「例外を受ける」）なので、仕様にない失敗のときには、後の処理が動かず、
+     *   「必ず動く」は書けなかった（#386）。
+     * @adr.consequence `main/docs/grammar.md`「配線」の `try` の文に、`finally` のブロックが加わり、`finally` は予約語になる。`main/docs/check.md`
+     *   「例外を受ける」「Sig(O, v)」「デコレータの本体」に、`finally` の決まりと数え方が加わる。言語の基底は、`finally` を、出力先の言語の、
+     *   必ず動く形（Go の `defer`）に写す。決定 MAIN_ADR342 の、後の処理を二か所に書く形は、要らなくなる。
+     * @adr.alternative 足さず、後の処理を、正常の道と受ける道に、二回書く: 仕様にない失敗のときに、後の処理が動かないことが残る
+     * @adr.alternative `finally` の中で、例外を投げる関数を呼べるようにし、その例外を、`try` の文の投げる例外に足す: `finally` の例外が、
+     *   もとの例外を上書きして隠す形ができる
+     */
+    @adr.proposed
+    @adr.amends(Decision300.MAIN_ADR342)
+    MAIN_ADR357;
   }
 }
