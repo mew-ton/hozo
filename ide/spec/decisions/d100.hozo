@@ -1,9 +1,9 @@
-// IDE の設計の決定の記録（IDE_ADR100〜IDE_ADR109）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// IDE の設計の決定の記録（IDE_ADR100〜IDE_ADR110）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** IDE の設計の決定。IDE_ADR100〜IDE_ADR109 */
+  /** IDE の設計の決定。IDE_ADR100〜IDE_ADR110 */
   classify Decision100 of never {
     /**
      * テスト用の単位が出す形（決定 GODESIGN_ADR1）の、言語によらない決まりの持ち主は、`docs/ide-chain.md`「テストの規約」の「E2E テスト」。担保の仕方は、表にした（書かれていること、その順で呼んでいること、通っていること、ラベル）。Go の形は、プラグインを作ったときに、プラグインの文書（`docs/plugin-go-design.md`「E2E テストの口」）へ移し、`docs/ide-chain.md` の Go の例は、消した
@@ -98,5 +98,25 @@ namespace hozo.decisions {
      */
     @adr.accepted
     IDE_ADR109;
+
+    /**
+     * 仕様は、設計する人が話したことと、AI が補ったことを、区別しない。仕様の上でも、仕様の外の記録でも、出どころを持たない。仕様の
+     * ファイルを、AI と人のどちらが書き換えたかは、区別できない。それ以前に、AI が起こした提案を、誤ったまま取り込むかどうかは、それを
+     * 取り込む人の責任にしかならない。
+     *
+     * @adr.context IDE の筋書き 7（何もないところから、仕様を起こす。`ide/docs/ide-scenarios.md`）は、AI が、話していないことまで勝手に
+     *   決めて書くとき、設計する人は、話したことと AI が補ったことを、分けて知りたい、としていた。IDE の画面の設計は、ノートの重ねの
+     *   一つに「出どころ」（話したことか、AI が補ったことか）を置き（`ide/docs/ide-screens.md`「重ね」）、仕様の上での区別を、未決にして
+     *   いた（#360）。
+     * @adr.consequence `ide/docs/ide-screens.md`「重ね」の「出どころ」と、`ide/docs/ide-scenarios.md`「筋書きから見えたこと」の、区別が要る、
+     *   という項は、なくなる。AI が起こしたものを確かめるのは、変更を読むこと（`ide/docs/tools.md`「変更を読む」の、二つの版の差を、設計の言葉で
+     *   言うもの）で行う。
+     * @adr.alternative 仕様の外の変更の記録に、AI が書いたか人が書いたかを持ち、IDE が出どころとして見せる: ファイルを書き換えたのが
+     *   どちらかは、確かに区別できない。区別できても、取り込む責任は、取り込む人にある
+     * @adr.alternative 仕様に、AI が補った宣言の印（例: `prd.assumed`）を付け、人が確かめたら外す: 設計の中身でないもの（作業の途中の
+     *   状態）が、仕様に混ざる
+     */
+    @adr.proposed
+    IDE_ADR110;
   }
 }
