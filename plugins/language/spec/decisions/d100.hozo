@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR126）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR127）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR126 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR127 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -864,8 +864,8 @@ namespace hozo.decisions {
      * 確かめる。付けた所ごとの違い（引数で渡した例外、受けたときに起こす効果）は、デコレータのテストでは作らず、入口からの
      * インテグレーションテスト（流れのどの箇所でも失敗を注入する、カオスエンジニアリングの観点）に任せる。
      *
-     * - 展開をプラグインが受け持つデコレータ（`implicit decorator fn`。決定 MAIN_ADR353）の正しさは、そのプラグインのテストが持つ。利用者の
-     *   側には、ケースを求めない。
+     * - 展開をプラグインが受け持つデコレータ（`implicit decorator fn`。決定 MAIN_ADR353）は、対象にしない（`implicit` の付いたものの扱い。
+     *   決定 LANG_ADR127）。
      * - 引数の名前で書いた例外（`throws error`）は、付けた所ごとにも、渡した例外の種類ごとにも、ケースを作らない。デコレータのテストは、
      *   宣言の引数に、どれか一つの例外を渡して、確かめる。
      * - `halts` で受けたときに起こす効果（`catches error halts then` の `then`）が起きたかは、デコレータのテストでは確かめない。
@@ -882,5 +882,26 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR126;
+
+    /**
+     * `implicit` の付いたもの（`implicit decorator fn`、`implicit read fn`、`implicit effect fn`、デコレータの `implicit calls` の節。決定 MAIN_ADR350、
+     * MAIN_ADR353）は、中身をプラグインが受け持ち、利用者の仕様からも、利用者のテストからも、中身を追えないものとして扱う。その正しさは、
+     * それを受け持つプラグインのテストが持ち、利用者の側のテストの段（決定 LANG_ADR118）には、ケースを求めない。
+     *
+     * - 利用者のテストが、`implicit` のものに触れるのは、にせもの（決定 LANG_ADR115、MAIN_ADR352 の `@fakeable` のプラグインが出すもの）か、
+     *   本物を通すとき（ただの `fn` の部品）だけ。中身が正しいかは、利用者のテストでは確かめない。
+     * - プラグインは、受け持つ `implicit` のものごとに、自分のテストを持つ。
+     *
+     * @adr.context `implicit` は、デコレータの節（`implicit calls`）と、関数の宣言（`implicit read fn`、`implicit effect fn`、`implicit decorator fn`）に
+     *   付き、どれも、中身や展開を、プラグインの側が受け持つことを言っていた（決定 MAIN_ADR350、MAIN_ADR353）。利用者のテストの段で、それを
+     *   どう扱うかは、デコレータのテストの残り（#378）を決める中で、`implicit decorator fn` について出ただけで、`implicit` のもの全体の扱いと
+     *   しては、決まっていなかった。
+     * @adr.consequence `ide/docs/ide-chain.md`「テストの規約」に、`implicit` のものは利用者のテストの対象にしない、が加わる。プラグインの
+     *   統合テストに、受け持つ `implicit` のもののテストが加わる。
+     * @adr.alternative `implicit` のものにも、利用者の側で、結果ごとのケースを求める: 中身を、利用者の仕様もテストも追えないので、書く人が
+     *   プラグインの中身を知ることになる
+     */
+    @adr.proposed
+    LANG_ADR127;
   }
 }
