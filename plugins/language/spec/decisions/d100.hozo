@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR127）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR128）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR127 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR128 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -903,5 +903,29 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR127;
+
+    /**
+     * E2E テストは、設計の層（業務フローとユースケース）から、最上位の入口を通って走る。
+     *
+     * 1. E2E テストのロジック（何を、どの順で行うか）は、業務フローとユースケースの宣言から作る（業務フローの語彙を解釈するプラグイン。
+     *    Go では `go-design`）。
+     * 2. 最上位の入口（HTTP の経路、CLI のコマンド、ブラウザのページなど）を作るプラグインは、その入口の実装と、それを呼ぶ実装（HTTP の
+     *    クライアントなど）の両方を受け持つ。
+     * 3. 設計の層の入口は、最上位の入口を、そのプラグインの呼ぶ実装で呼ぶ。だから、設計の層の入口を作れば、E2E テストは、最上位の入口の
+     *    層（HTTP の request と応答など）を、通して走る。
+     *
+     * @adr.context `go-design` は、業務フローごとの E2E テストを受け取る口を出し（`plugins/go-design/spec/go-design.hozo` の
+     *   `Requirement.GODESIGN_REQ3`）、`ops` の組み立ては人が書いていた。サンプル `shop-server` は、画面の側の op と、サーバーの入口を、Go の
+     *   上で直につないでいた（`client.New(server.New(…))`）ので、E2E テストが HTTP の層を通らなかった。HTTP の層を通す組み立てを、誰が、
+     *   どう作るかを、決めていなかった（#351）。
+     * @adr.consequence E2E テストの、最上位の入口までの組み立ては、人が書かない。`shop-server` の、直につなぐ組み立ては、`go-http` の呼ぶ
+     *   実装（決定 HTTP_ADR25 の、呼ぶ口）を通す形に置き換わる。最上位の入口を作る標準のプラグイン（`go-http`、`go-cli`、これから作る
+     *   ブラウザのトランスパイラ）は、どれも、呼ぶ実装を持つ。
+     * @adr.alternative HTTP を通すかを、テスト用のアプリの設定で選び、テストのためのサーバーと組み立ての補助を出す: 設計の層から最上位の
+     *   入口に着くので、通すことは、特別な組み立てなしに決まる
+     * @adr.alternative HTTP を通す組み立ては、人が書く: 業務フローから最上位の入口までの道は、仕様から決まる
+     */
+    @adr.proposed
+    LANG_ADR128;
   }
 }
