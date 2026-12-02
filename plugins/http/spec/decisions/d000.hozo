@@ -367,36 +367,59 @@ namespace hozo.decisions {
     HTTP_ADR22;
 
     /**
-     * 例外の応答の本文に、人が読む文言を入れない。本文は、例外の FQN（`error`）と、例外の引数（`value`。決定 HTTP_ADR19 の形）だけで、
-     * 呼ぶ側は、それから自分で文言を作る。例外の応答を言うデコレータは、`status(code: int) for exception` 一つ。
+     * 語彙 `http` は、応答になる例外も、応答の本文の形も、提供しない。例外の応答の本文は、利用者が宣言した例外の形（決定 MAIN_ADR328
+     * の、作り方の引数から作る形）の JSON そのもので、包み（例外の FQN を言うキーなど）を付けない。形を持たない例外の応答は、本文を
+     * 持たない。
      *
-     * - op を呼ぶ前の失敗は、ステータスごとに、語彙 `http` の例外で返す。400 は `http.BadRequest(violations: Violation[])`（`message` は
-     *   持たない。何が悪いかは、`violations` の一つずつが、場所と、反した決まりの名前で言う）、413 は `http.TooLarge`。どれも、自分に
-     *   `status` を持つ。サーバーの補助が、request body を読めない、項目がない、と気づいたときも、この例外を投げる。
-     * - 業務の例外は、`status(code)` で、自分の FQN と引数のまま返す。
-     * - どの `status` も持たない例外と、ほかのエラーは、今の決まりのまま、500 と `{"error":"internal"}`（`plugins/http/spec/http.hozo` の
-     *   `Wire.HTTP_REQ5`）。
+     * - **ステータスは、`status(code: http.Status)` で、例外に付ける。** `http.Status` は、語彙 `http` が配る列挙（リテラルの型をアームに
+     *   持つ union）で、アームは HTTP の標準のステータスの名前と番号（`BadRequest: 400`、`NotFound: 404`、`Conflict: 409`、
+     *   `ContentTooLarge: 413` ほか）。
+     * - **呼ぶ側は、ステータスで例外を決める。** 一つの経路の op の `throws`（デコレータが運ぶものを含む）の中で、一つのステータスを持つ
+     *   例外は、一つまで。
+     * - **境界で気づく失敗は、経路ごとに、利用者の例外を名指す。** 経路の op に付けるデコレータ二つ:
+     *   - `invalid(error: exception fn(fields: string[]))`: request を読めない（本文が JSON として読めない、`required` の項目がない、型に
+     *     合わない）か、語彙 `valid` の制約に合わない。`fields` は、悪かった項目の場所と名前（`body.lines`、`param.page`、
+     *     `header.Authorization` の形）。
+     *   - `tooLarge(error: exception fn())`: request body が上限を超えた。
      *
-     * ```json
-     * {"error":"http.BadRequest","value":{"violations":[{"path":"body.lines","constraint":"valid.minItems"}]}}
-     * {"error":"http.TooLarge"}
-     * {"error":"shop.OutOfStock","value":{"sku":"A-1"}}
+     *   名指せる例外は、作り方の引数が、書いた並びと同じもの（関数の型。決定 MAIN_ADR356）。サーバーのランタイムは、その例外を、
+     *   気づいたことを引数にして作り、その例外の `status` と形で返す。名指しのない経路で起きたら、本文なしの 400 か 413。
+     * - どの `status` も持たない例外と、ほかのエラーは、500 で、本文を持たない。
+     *
+     * ```
+     * namespace shop {
+     *   exception InvalidOrder(fields: string[]);     // http.status(http.Status.BadRequest)。本文: {"fields":["body.lines"]}
+     *   exception OrderTooLarge;                      // http.status(http.Status.ContentTooLarge)。本文なし
+     *   exception OutOfStock(sku: Sku, left: int);    // http.status(http.Status.Conflict)。本文: {"sku":"A-1","left":0}
+     *
+     *   export fn placeOrder(order: OrderInput): Order throws OutOfStock;
+     *   // placeOrder に付けるデコレータ: http.post("/orders")、http.invalid(InvalidOrder)、http.tooLarge(OrderTooLarge)。引数に http.body
+     * }
      * ```
      *
-     * @adr.context 例外の応答の形を言うデコレータは、二つあった。`status(code)` は、例外を、自分の FQN と引数で、ステータス `code` で返す。
-     *   `badRequest(code: int, message: string)`（決定 HTTP_ADR17）は、例外を、op を呼ぶ前の失敗と同じ形（`http.BadRequest`）で、ステータス
-     *   `code`（400 から 499）で返し、`message` の中の `{引数の名前}` を、その引数の値に替えた文言を、本文の `value.message` に入れていた。
-     *   名前は 400 の「Bad Request」なのに、413 にも使い、引数 `code` は HTTP のステータスだった。`http.BadRequest` は、`message: string` と
-     *   `violations: Violation[]` を持ち、サーバーの実装が作った文言を、本文に入れていた。`go-http` の補助の例外（`TooLarge`、`InvalidJSON`、
-     *   `Missing`）は、`badRequest` で、413 か 400 と、決まった文言を言っていた。
-     * @adr.consequence デコレータ `badRequest` と、`http.BadRequest` の `message` は、ない。語彙 `http` に、op を呼ぶ前の失敗の例外
-     *   `TooLarge`（413）が加わる。`go-http` の補助の例外 `TooLarge`、`InvalidJSON`、`Missing` は、語彙 `http` の例外（`http.TooLarge`、
-     *   `http.BadRequest` と、その `violations`）に置き換わる。`Requirement.HTTP_REQ23`〜`HTTP_REQ25`（`badRequest` の書き方の決まり）は、
-     *   欠番になる。本文の文言を読んでいた呼ぶ側は、FQN と `violations` から文言を作る。
-     * @adr.alternative `badRequest(code, message)` の引数の名前だけを直す（`badRequest(status, message)`）: 人が読む文言が、本文に残る。
-     *   文言の言葉と言い回しが、サーバーの都合と結び付き、呼ぶ側の表示を縛る
-     * @adr.alternative ステータスと本文の形を分ける（`status(n)` と、`BadRequest` の形で返す印 `asBadRequest(message)`）: 文言が本文に残るうえ、
-     *   ほかの名前空間の例外を、`http.BadRequest` に見せる特別扱いが残る
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
+     *
+     * @adr.context 例外の応答は、語彙 `http` が決めた包みの形（`{"error":<例外の FQN>,"value":<例外の形>}`。`plugins/http/spec/http.hozo` の
+     *   `Wire.HTTP_REQ5`、決定 HTTP_ADR19）で、HTTP にも、標準（RFC 9457 など）にもない、Hozo の独自の形だった。例外の応答を言う
+     *   デコレータは二つあった: `status(code: int)` と、`badRequest(code: int, message: string)`（決定 HTTP_ADR17）。後者は、例外を、語彙
+     *   `http` が提供する例外 `http.BadRequest(message: string, violations: Violation[])` の形で、ステータス `code`（400 から 499）で返し、
+     *   人が読む文言を、本文に入れていた。op を呼ぶ前の失敗は、いつも `http.BadRequest` で返し、`go-http` の補助の例外（`TooLarge`、
+     *   `InvalidJSON`、`Missing`）も、`badRequest` で、その形と決まった文言を言っていた。利用者の API の失敗の応答の構造を、プラグインが
+     *   決めていた。語彙は、写す相手の技術の整合性を先にして決める（決定 LANG_ADR120）。
+     * @adr.consequence 語彙 `http` から、`badRequest`、例外 `BadRequest`、model `Violation` と、包みの形がなくなり、列挙 `Status` と、
+     *   デコレータ `invalid`、`tooLarge` が加わる。`status` の引数の型は、`int` から `http.Status` に替わる。`Wire.HTTP_REQ5` と、決定
+     *   HTTP_ADR19 の、包みの形は、この決定に置き換わる。`Requirement.HTTP_REQ23`〜`HTTP_REQ25`（`badRequest` の書き方の決まり）は、
+     *   欠番になり、一つの経路で一つのステータスに例外は一つまで、の要求が加わる。`go-http` の補助の例外は、なくなり、補助は、経路が
+     *   名指した例外を投げる。呼ぶ側を出すトランスパイラは、ステータスから例外を決め、本文を、その例外の形として読む。経路の
+     *   `outer throws`（`http.ServerError`、`http.NetworkError`）は、呼ぶ側のランタイムの失敗で、応答の本文の形ではないので、そのまま。
+     * @adr.alternative 包みの形を残し、文言だけをなくす（`{"error":<FQN>,"value":…}`）: 本文の構造を、プラグインが決めることが残る
+     * @adr.alternative op を呼ぶ前の失敗を、語彙 `http` が、ステータスごとの例外として提供する（`http.BadRequest(violations)`、`http.TooLarge`）:
+     *   失敗の応答の形を、プラグインが決めることになる
+     * @adr.alternative `badRequest(code, message)` の引数の名前だけを直す: 包みの形と、人が読む文言が、本文に残る
+     * @adr.alternative ステータスを、数（`status(409)`）か、ステータスごとの名前付きのデコレータ（`conflict`）で書く: 数は、読む人が番号を
+     *   覚えることになる。名前付きのデコレータは、ステータスの数だけ、語彙が大きくなる
+     * @adr.alternative 読めない失敗と、制約に合わない失敗を、別のデコレータで名指す: 呼ぶ側にとっては、どちらも request を直すことで、
+     *   違いは `fields` で足りる
      */
     @adr.proposed
     HTTP_ADR23;
