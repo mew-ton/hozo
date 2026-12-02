@@ -181,7 +181,7 @@ namespace hozo.decisions {
      *   仕様から作るテストで確かめられない
      * @adr.alternative 文言に引数を入れず、決まった文字列だけにする: <場所> <名前>: missing のような、項目ごとの文言が書けない
      */
-    @adr.proposed
+    @adr.superseded(Decision000.HTTP_ADR23)
     HTTP_ADR17;
 
     /**
@@ -219,7 +219,7 @@ namespace hozo.decisions {
      * @adr.alternative `value` を、引数の名前をキーにしたオブジェクトのままにする: 形を持つ例外では、受けた側が読む値（形）と、通信に載る値
      *   （作り方の引数）が、違う
      */
-    @adr.proposed
+    @adr.superseded(Decision000.HTTP_ADR23)
     HTTP_ADR19;
 
     /**
@@ -371,7 +371,7 @@ namespace hozo.decisions {
      * @adr.alternative 本文の中のキー一つを、別の引数やフィールドに結ぶ（名前を取る `body(name)`）: 本文の形が、一つの型でなく、ばらばらの
      *   項目の集まりとして決まることになり、本文の JSON の型が、仕様のどこにもない
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR22;
 
     /**
@@ -437,7 +437,7 @@ namespace hozo.decisions {
      * @adr.alternative 読めない失敗と、制約に合わない失敗を、別のデコレータで名指す: 呼ぶ側にとっては、どちらも request を直すことで、
      *   違いは `fields` で足りる
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR23;
 
     /**
@@ -455,7 +455,7 @@ namespace hozo.decisions {
      * @adr.alternative `retry` を語彙 `http` に残し、冪等なメソッドか、やり直しても二度起きないための識別子のヘッダを持つ op にだけ許す:
      *   やり直しという、HTTP の外の方針を、語彙 `http` が持つことになり、ほかの外の呼び出しのやり直しと、言い方が分かれる
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR24;
 
     /**
@@ -492,7 +492,7 @@ namespace hozo.decisions {
      * @adr.alternative 相手の場所を、`ambient`（決定 MAIN_ADR331）で言い、値は実装が与える: 動くときに決まる値で、トランスパイルの時に
      *   知れない
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR25;
 
     /**
@@ -524,7 +524,7 @@ namespace hozo.decisions {
      * @adr.alternative JSON の書き方の語彙（例: `json.seconds`）を足し、JSON を運ぶどの境界でも使う: 外の相手の値は、スカラーで、相手の
      *   書き方のまま書けるので、変換を境界に持たせる語彙は、まだ要らない
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR26;
   }
 }

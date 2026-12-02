@@ -1202,7 +1202,7 @@ namespace hozo.decisions {
      * @adr.alternative 名指せる例外を、作り方でなく、形（`any exception of Model`）で絞る: プラグインが、利用者の model を埋めることになり、
      *   利用者の形を知る必要がある
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR356;
   }
 }
