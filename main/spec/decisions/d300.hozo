@@ -1377,7 +1377,7 @@ namespace hozo.decisions {
      * @adr.alternative 同じ基底で同じ名前空間を二度出力することを、設定の誤りとして断る: 二つのアプリが、同じ名前空間を持つ組み方を、断る
      *   ことになる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR361;
   }
 }
