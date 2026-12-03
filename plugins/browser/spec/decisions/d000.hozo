@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR17）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR18）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR17 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR18 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -801,5 +801,38 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.BROWSER_ADR8)
     BROWSER_ADR17;
+
+    /**
+     * ページを離れる前に呼ばれる入口は、語彙 `browser` の `@entry` のデコレータ `onBeforeLeave(page)` で言う。名前は、vue-router の
+     * `onBeforeRouteLeave` に倣う。離れるのを確かめる、止めることは、設計では扱わず、入口の fn の中身と、写す相手の技術に任せる。
+     *
+     * ```
+     * namespace browser {
+     *   @entry
+     *   decorator fn onBeforeLeave(page: any case of any);
+     * }
+     *
+     * namespace storefront.checkout {
+     *   @browser.onBeforeLeave(Page.Checkout)
+     *   export fn checkoutLeaving() { … }
+     * }
+     * ```
+     *
+     * - 引数の `page` は、ページを開いたときの入口（`browser.onOpen`。決定 BROWSER_ADR6）と同じく、ページの分類のケース。
+     * - 語彙 `browser` は、離れてよいかの答え（返り値）の型も、確かめの出し方も、持たない。ブラウザの `beforeunload`、vue-router の
+     *   ガード、ほかの画面のフレームワークの仕組みで、確かめ方と止め方が大きく違い、設計で一つの形に揃えられない。
+     *
+     * @adr.context 保存していない入力があるときに、ページを離れる前に利用者に確かめることを、設計でどう言うかを決めていなかった
+     *   （#396、#402）。アプリの中の遷移は、配線で、遷移の効果を呼ぶ前に確かめられるが、戻るボタン、タブを閉じる、再読み込み、
+     *   URL の直打ちは、配線を通らず、止める所がなかった。
+     * @adr.consequence 離れる前の処理を置く所が、`onOpen` と対になる入口として、設計に出る。確かめ方は、トランスパイラと画面の実装が、
+     *   写す相手の技術の書き方で持つ。
+     * @adr.alternative 入口が、確かめるか確かめないかを返し（例: union `LeaveAnswer`）、中では状態を読むだけにする: 確かめ方と止め方は、
+     *   ブラウザの標準と画面のフレームワークで違い、返り値と制限を設計で決めると、どれかに合わない
+     * @adr.alternative 状態に付けるデコレータ（例: `confirmLeave`）で、その状態が真の間、ブラウザが確かめる: 確かめる条件を、状態一つの
+     *   値でしか言えず、確かめ方も、ブラウザが決めたものに限られる
+     */
+    @adr.proposed
+    BROWSER_ADR18;
   }
 }
