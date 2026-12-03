@@ -259,7 +259,7 @@ namespace hozo.decisions {
      * @adr.alternative ページのケースには入れ、埋められないことを、入口に例外として渡す: どのページの入口にも、同じ例外の扱いを書くことに
      *   なる。ブラウザには、`http.BadRequest` を返す相手がいない
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR7;
   }
 }
