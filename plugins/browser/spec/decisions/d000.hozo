@@ -525,7 +525,7 @@ namespace hozo.decisions {
      * @adr.alternative 入力欄の状態は、ブラウザだけが変え、配線からは変えられない: 送った後に入力欄を空にすることや、初期値を入れる
      *   ことが書けない
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR11;
   }
 }
