@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR130）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR131）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR130 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR131 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -971,5 +971,23 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR130;
+    /**
+     * 形の語 `some<T>`（決定 MAIN_ADR371）の、IR と JSON。
+     *
+     * - **IR の型**: 並びの型（`Type` の `{ kind: "array"; of: Type }`）に、省ける `nonEmpty: true` を足す。`some<T>` は
+     *   `{ kind: "array", of: T, nonEmpty: true }`。足すだけの変更で、`nonEmpty` を知らないプラグインは、ふつうの並びとして読める。
+     * - **IR の状態の形**: `State.shape` に `"some"` を足す（列数は一つ以上）。
+     * - **JSON**（`language.contracts.Base.JSON`）: `some<T>` は配列。読む側は、空の配列（と `null`）を、読めない値とする。
+     *   書く側は、空でない配列を書く。
+     *
+     * @adr.context MAIN_ADR371 で、形の語 `some<T>` が加わった。IR の並びの型と、状態の形（`list`、`nullable`、`single`）に、
+     *   空でない並びを表すものがなかった。`Base.JSON` の表は、並びを、空の配列か `null` でも読めるとしていた。
+     * @adr.consequence IR の版を一つ上げる（足すだけの変更）。並びの型を写すプラグインは、`nonEmpty` を見て、読む所で要素の
+     *   数を確かめる。
+     * @adr.alternative 型の種類に、`{ kind: "some"; of: Type }` を足す: 並びとしての扱い（要素の型、互換の 6）を、
+     *   プラグインが二つの種類で書き分けることになる
+     */
+    @adr.proposed
+    LANG_ADR131;
   }
 }

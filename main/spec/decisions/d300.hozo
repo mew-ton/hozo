@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR370）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR371）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR370 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR371 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1764,5 +1764,89 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR370;
+    /**
+     * 形の語 `some<T>` を足す。`some<T>` は、要素が一つ以上の並び。短い書き方は持たない。`some` は、形の語として、核の型と形の
+     * 名前の 16 語目で、予約語ではない（MAIN_ADR148: 型の位置でだけ、その意味）。
+     *
+     * 1. **互換**: `some<T>` の値は、`list<T>`（`T[]`）の位置に渡せる。逆は渡せない（分類で絞ってから渡す）。要素の型の決まりは、
+     *    並び（`main/docs/types.md`「互換」の 6）と同じ。並びのリテラルは、要素が一つ以上なら `some<T>` の位置に入れられる。
+     *    `collect` で作った並びは `list<T>`。
+     * 2. **ケースの `as some` と `as none`**: `as some` は、入れ物に中身がある側のケース、`as none` は、ない側のケース。どちらも
+     *    型で決まる絞り込みで、人の述語は要らない。対象が `optional(T)` なら、`as some` は T に絞る（`T? as T` と同じ）。対象が
+     *    `list<T>` なら、`as some` は `some<T>` に絞り、`as none` は、空の並び（型は対象のまま）。対象が `some<T>` なら、どちらも
+     *    書けない。入れ物が二重のとき（`T[]?`）は、いちばん外側の入れ物について言う（「状態の形」の、形を決めるのは最も外側だけ、
+     *    と同じ）。
+     * 3. **標準の分類**: `list` の `HasItems` だけのアームで、値は `some<T>` に絞れる。標準の分類に `some`（対象は `some<T>`）を
+     *    足す。ケースは `One`（要素がちょうど一つ）と `Many`（二つ以上）で、どちらのアームでも、値は `some<T>` のまま。対象が
+     *    `some<T>` の値を `by list` で分けるとき、`Empty` は起こりえないので、そのアームは書かない（書けば断る。網羅の検査も
+     *    数えない）。
+     * 4. **状態の形 `some`**: 状態の型に `some<T>` を書ける。列数は一つ以上。初めの値は、`single` の状態と同じく、言語は
+     *    決めない（実装が用意する）。組み込みの分類は、標準の分類 `some`（`One` / `Many`）。組み込みの効果と、その分類の変わり方:
+     *
+     *    | 形 | `post` | `put` | `delete` |
+     *    |---|---|---|---|
+     *    | `some` | どの場合でも → `Many` | 変わらない | `Many` → `One` か `Many` |
+     *
+     *    `delete` は、`Many` と分かっているときだけ呼べる（`nullable` の `delete` が `Some` のときだけ呼べるのと同じ作り）。
+     * 5. **狭める**: MAIN_ADR370 の、変えられる型の「狭める」（`main/docs/types.md`「変えられる型」の 7）に、`list<O'>` を
+     *    `some<N>`（O' を N に変えられる）にすることを足す。狭めた model への絞り込みで、当たるのは、狭めたフィールドが、
+     *    `optional` を外したものなら値を持つとき、`some` にしたものなら要素を一つ以上持つとき。
+     *
+     * ```hozo
+     * classify Fleet of Carrier[] {
+     *   Unavailable: Carrier[] as none;
+     *   Available:   Carrier[] as some;              // 値は some<Carrier>
+     * }
+     * fn rate(fleet: some<Carrier>, parcel: shipping.Parcel): Quote[];
+     * effect fn updateAll(rows: some<Order>): effects orders.put;
+     *
+     * state admins: some<Staff>;
+     * export fn removeAdmin(s: Staff) {
+     *   match (admins by some) {
+     *     Many => dropAdmin(s);
+     *     One  => throw LastAdmin;                   // 最後の一人は消せない
+     *   }
+     * }
+     * effect fn dropAdmin(s: Staff): effects admins.delete;
+     * ```
+     *
+     * 展開先ごとの形は、次のとおりで、行ごとの持ち主の決定が決める。
+     *
+     * | 展開先 | 形 | 決定 |
+     * |---|---|---|
+     * | IR | 並びの型に `nonEmpty: true`。状態の形に `"some"` | LANG_ADR131 |
+     * | JSON（`language.contracts.Base.JSON`） | 配列。空の配列は、読めない値 | LANG_ADR131 |
+     * | Go | `[]T`。JSON から読むとき、空なら読めない値。状態の単位の問い合わせ | GO_ADR77 |
+     * | TypeScript（これから作るブラウザの基底） | `[T, ...T[]]` | 基底を作るときに決める |
+     * | JSON Schema、OpenAPI | `type: array`、`minItems: 1` | OpenAPI を扱うとき（#393）に決める |
+     * | TypeSpec | `@minItems(1)` を付けた配列 | — |
+     * | 保存先 | 列には写らない。状態の形 `some` の表は、行が一つ以上あることを、実装が守る | 保存先のトランスパイラが決める |
+     *
+     * 主な言語（Go、Python、Rust、Java、Kotlin、C#、Swift、Dart）は、どれも、空でない並びの型を標準に持たないので、並びの型に
+     * 写し、値を作る所（JSON を読む所、絞り込む所）で、要素の数を確かめる。TypeScript だけは、タプル型で、そのまま書ける。
+     *
+     * @adr.context 空でない並びを言う型がなかった（`main/docs/types.md`「アームの中の対象の型」に
+     *   「空でない並びの型はない」）。サンプル `order-app` は、使っている配送業者があるか（`carrier.Fleet`）を、述語の要る分類に
+     *   して、「空でない」と「空」の述語を、人が二つとも書いた（README の F13、F45、#312）。標準の分類 `by list` を使えば
+     *   述語は要らないが、ケースに業務の名前が付かず、`HasItems` のアームでも、値は `T[]` のままだった。一括で書く効果
+     *   （決定 DB_ADR27 の `insertAll`、`updateAll`）も、空の並びを、型で断れなかった。
+     * @adr.consequence 形の語は、`list`、`nullable`、`single`、`some` の四つになり、状態の形の列数は、0 以上、0 か 1、
+     *   ちょうど 1、1 以上で揃う。空でないことを人の述語で確かめていた分類は、`as some` と `as none` で、述語なしに書ける。
+     *   状態の `some` は、最後の一つを消す道を、検査が見つける。MAIN_ADR370 の狭めた model は、`some` に狭めたフィールドも
+     *   持てる（一つの分類に、狭めた model のケースは一つまで、は変わらない）。
+     * @adr.alternative 要素の数の範囲を、型に持たせる（例: `T[1..]`、`T[2..5]`、`T[2..2]`）: 「1 以上」のほかに要る場面が
+     *   少なく、`[]` の中の数は、要素を読む添字に見える。範囲どうしの互換、並びのリテラル、`match` の値の範囲、
+     *   `valid.length` との重なりの決まりも要る。要素の数の制約は、入口では `valid.length` で言える
+     * @adr.alternative 「1 以上」の短い書き方を置く（例: `T[+]`）: `some<T>` に比べて短くなる分が小さく、同じ型の書き方が
+     *   二つになる
+     * @adr.alternative 空かどうかを分けるケースの語だけを足す（例: `as empty`）: 分類はできるが、絞った値を、分類の外
+     *   （効果の引数、model のフィールド）で「空でない」と言えない
+     * @adr.alternative 状態の形 `some` に、`delete` を置かない: 「一つ外す」を、どの効果でも書けない
+     * @adr.alternative 標準の分類 `list` のケースの名前を、`None` / `Some` に揃える: 今ある名前（`Empty` / `HasItems`）を書いた
+     *   仕様が書き換わる。ケースの書き方（`as some`）と、標準の分類の名前は、別のもの
+     */
+    @adr.proposed
+    @adr.amends(Decision300.MAIN_ADR370)
+    MAIN_ADR371;
   }
 }

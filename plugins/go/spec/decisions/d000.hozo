@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR76）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR77）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR76 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR77 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -880,5 +880,22 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GO_ADR76;
+    /**
+     * Go の基底は、形の語 `some<T>`（決定 MAIN_ADR371）を、Go の `[]T` に写す（`list<T>` と同じ型）。`optional(some<T>)` も、
+     * `[]T` で、`nil` が「ない」（`array(T)` の `optional` と同じ）。JSON を読む所（パッケージ runtime の `UnmarshalJSON`）は、`some<T>` の
+     * 位置の空の配列と `null` を、読めない値として返す（`language.contracts.Base.JSON`。決定 LANG_ADR131）。状態の形 `some` の
+     * 状態の単位の、形で決まる問い合わせは、`IsOne(ctx context.Context) (bool, error)`（標準の分類 `some` の `One` なら真）と、
+     * `Get(ctx context.Context) ([]T, error)`。
+     *
+     * @adr.context MAIN_ADR371 で、形の語 `some<T>` と、状態の形 `some` が加わった。`plugins/go/spec/go.hozo` の型の表と、
+     *   形で決まる問い合わせの表（`list`、`nullable`、`single`）に、その行がなかった。
+     * @adr.consequence 型の表と、形で決まる問い合わせの表に、`some` の行が加わる。空でないことは、Go の型ではなく、値を
+     *   作る所の検査と、生成するテスト（配線が、絞った値だけを渡すこと）で守る。`IsOne` は、`list` と `nullable` の `IsEmpty`
+     *   と同じく、テストと人のコードのためのもの。
+     * @adr.alternative 空でない並びを、型で守る構造体（例: `struct { Head T; Tail []T }`）に写す: 並びとして使うたびに、
+     *   変換が要る。Go の慣習から外れる
+     */
+    @adr.proposed
+    GO_ADR77;
   }
 }
