@@ -467,7 +467,7 @@ namespace hozo.decisions {
      * @adr.alternative ユースケースを、言葉だけで名付ける、新しい宣言（例: `usecase "Stripe で支払う" by Actor.Customer;`）で置く: 識別子が
      *   要らない代わりに、宣言の種類が増え、ほかの所から指す名前がない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR14)
     DESIGN_ADR33;
   }
