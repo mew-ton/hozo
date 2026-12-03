@@ -1642,7 +1642,7 @@ namespace hozo.decisions {
      *   本体）を一つずつ置き換えていく形で、同じ op が、二つの言い方を同時に持たない
      * @adr.alternative `calls` と本体を両方書けるようにし、本体の呼ぶ先の集合が `calls` と等しいことを確かめる: 同じことを二か所で言う
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR368;
   }
 }
