@@ -1603,7 +1603,7 @@ namespace hozo.decisions {
      *   宣言から分からなくなる
      * @adr.alternative 紐付けを、仕様の外の対応表に持つ: 仕様を読んで、どの入口が既存のコードのままかが分からない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR367;
   }
 }
