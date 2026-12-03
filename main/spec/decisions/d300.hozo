@@ -1949,7 +1949,7 @@ namespace hozo.decisions {
      *   探し回ることになる。見つからなければ、入口が誤っているのか、探し方が足りないのかを、区別できない
      */
     @adr.amends(Decision300.MAIN_ADR367)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR374;
 
     /**
@@ -2011,7 +2011,7 @@ namespace hozo.decisions {
      *   使うので、op の振る舞いが、分類の側に散らばる
      */
     @adr.amends(Decision300.MAIN_ADR367)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR375;
 
     /**
@@ -2044,7 +2044,7 @@ namespace hozo.decisions {
      *   テストが落ちる。起きる入力を探す手がかりも、仕様にない
      */
     @adr.amends(Decision300.MAIN_ADR368)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR376;
   }
 }
