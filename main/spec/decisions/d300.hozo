@@ -1891,7 +1891,7 @@ namespace hozo.decisions {
      * @adr.alternative `list` の `put` と `delete` にも、`HasItems` の前提を当てる: 行の引数が、行があることを言っているので、
      *   どの呼び出しにも `match` を書くことになる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR372;
   }
 }
