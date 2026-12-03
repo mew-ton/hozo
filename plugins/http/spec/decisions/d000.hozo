@@ -614,7 +614,7 @@ namespace hozo.decisions {
      * @adr.alternative メディアタイプを、置いた型から決める（`bytes` なら `application/octet-stream`、`string` なら `text/plain`）: 型から
      *   出力を推論することになる（`plugins/language/docs/requirements.md`「出力を推論しない」）。同じ `bytes` の、画像と PDF を言い分けられない
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR28;
   }
 }
