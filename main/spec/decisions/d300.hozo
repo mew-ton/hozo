@@ -2285,7 +2285,7 @@ namespace hozo.decisions {
      * @adr.alternative 名前空間ごとに、寿命を持たせる（例: ページの名前空間は、ページを離れたら消える）: 名前空間は、名前を分ける
      *   ものなのに、実行の単位の意味を持つことになる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR383;
   }
 }

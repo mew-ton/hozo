@@ -560,7 +560,7 @@ namespace hozo.decisions {
      * @adr.alternative ページを離れたら、ページの名前空間の状態を、言語が自動で空に戻す: 名前空間とページのケースを結ぶ書き方が要り、
      *   下書きを残す画面が書けない
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR12;
   }
 }
