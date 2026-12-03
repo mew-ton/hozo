@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR38）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR39）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR38 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR39 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -705,8 +705,8 @@ namespace hozo.decisions {
      *   BROWSER_ADR5）になり、ユースケースは、言葉で名付ける設計の概念になり（DESIGN_ADR32）、結ぶ op は、画面の入口を順に呼ぶ op も、
      *   アプリの中で呼ばれる処理の op もある、配線を持つ op になった（DESIGN_ADR37）。
      * @adr.consequence 決定 DESIGN_ADR15 は、効かない。ユースケースの印が、op のコードの形を変えることはない。テストを出すプラグイン
-     *   （`go-design`）は、ユースケースに結んだ op を、テストの起点として読んでよい。業務フロー（`prd.business.flow`）が呼べる op の決まり
-     *   （GODESIGN_REQ8、GODESIGN_REQ9）は、コードを作る決まりではなく、検査の決まりで、#400 で決める。
+     *   （`go-design`）は、ユースケースに結んだ op を、テストの起点として読んでよい。業務フロー（`prd.business.flow`）が呼べる op の決まりは、
+     *   コードを作る決まりではなく、検査の決まりで、決定 DESIGN_ADR39 が決める。
      * @adr.alternative 印を付けた op を、操作の op として、実装のコードに出す: 結ぶ op には、テストの起点になる op も、アプリの中の処理の
      *   op もあり、印で出し方を決めると、どちらかに合わない。設計の記録が、コードの形を変えることになる
      * @adr.alternative ユースケースに結んだ op のテストを、ほかと同じに扱う: ユースケースは、担い手が製品で果たすことで、そこが
@@ -714,5 +714,48 @@ namespace hozo.decisions {
      */
     @adr.proposed
     DESIGN_ADR38;
+
+    /**
+     * 業務フロー（印 `prd.business.flow` を付けた op）の配線は、ユースケースに結んだ op（決定 DESIGN_ADR37）だけを呼ぶとは限らない: どの op を
+     * 呼んでもよい。その代わり、op が結ばれているのに、どの業務フローからも到達しないユースケース（結んだ op のどれも、どの業務フローの
+     * 配線から、呼び出しを辿って届かない）は、設計の誤り。語彙 `prd` を読んで確かめるプラグインは、それを error にしてよい。op がまだ一つも
+     * 結ばれていないユースケースは、決定 DESIGN_ADR32 のとおり正しい仕様で、この誤りに当たらない。
+     *
+     * 例。デコレータの名前と引数は、決めていない（#400）:
+     *
+     * ```
+     * namespace flows {
+     *   /** ログインして、注文する *／
+     *   @prd.business.flow()
+     *   fn signInAndOrder(id: type.UserId, password: type.Password, lines: type.OrderLine[]) {
+     *     scenarios.signIn(id, password);         // ユースケース「ログインする」に結んだ op
+     *     storefront.clickCart();                 // ユースケースに結んでいない、画面の入口
+     *     scenarios.placeOrder(lines);            // ユースケース「注文する」に結んだ op
+     *   }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。引数のない印を、説明の
+     * コメントの中では、空の括弧を付けて書いた（括弧がないと、説明のタグとして読まれる）。この仕様に、ユースケース
+     * 「注文を取り消す」と、それに結んだ op `scenarios.cancelOrder` があり、どの業務フローからも `scenarios.cancelOrder` に届かなければ、
+     * 「注文を取り消す」は、設計の誤り。）
+     *
+     * @adr.context 業務フローの配線が呼べるのは、操作の op（印 `prd.usecase.of` を付けた op）だけ、と決めていた（`plugins/go-design/spec`
+     *   の GODESIGN_REQ8。決定 DESIGN_ADR16 の、フローの配線は操作の op を順に並べる、という決まり）。その後、ユースケースは、言葉で名付ける設計の概念になり（DESIGN_ADR32）、結ぶ op は、配線を
+     *   持つ、どんな層の op でもよくなった（DESIGN_ADR37）。業務の流れには、ユースケースにするほどではない操作（画面の移動など）も入る。
+     * @adr.consequence GODESIGN_REQ8（フローが呼べるのは、操作の op だけ）は、なくなる。代わりに、どの業務フローからも到達しない
+     *   ユースケースを知らせる要求が加わる（`go-design` の要求で、コードは、作業で決める）。PdM が置いたユースケースを、業務フローに
+     *   載せ忘れると、開発者が op を結んだ時点で分かる。フローの名前空間に、ユースケースに結んだ op を置けない決まり（GODESIGN_REQ9）は、
+     *   #400 で決める。
+     * @adr.alternative 業務フローの配線が呼べるのは、ユースケースに結んだ op だけにする: 業務の流れには、ユースケースにするほどではない
+     *   操作も入り、それを書けない
+     * @adr.alternative 業務フローから到達しないユースケースを、誤りにしない: ユースケースは、業務の流れの中で果たされるもので、どの
+     *   流れにも載らないユースケースは、要らないか、流れの描き漏れ
+     * @adr.alternative op がまだ結ばれていないユースケースも、到達しなければ誤りにする: 結ぶ前のユースケースを、正しい仕様として置ける
+     *   こと（DESIGN_ADR32）と食い違う
+     */
+    @adr.proposed
+    @adr.amends(Decision000.DESIGN_ADR16)
+    DESIGN_ADR39;
   }
 }
