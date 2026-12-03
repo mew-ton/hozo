@@ -725,11 +725,11 @@ namespace hozo.decisions {
      *
      * ```
      * namespace flows {
-     *   /** ログインして、注文する *／
+     *   /** ログインして、カートを確かめ、注文する *／
      *   @prd.business.flow()
      *   fn signInAndOrder(id: type.UserId, password: type.Password, lines: type.OrderLine[]) {
      *     scenarios.signIn(id, password);         // ユースケース「ログインする」に結んだ op
-     *     storefront.clickCart();                 // ユースケースに結んでいない、画面の入口
+     *     scenarios.transitionToCartPage();       // ユースケースに結んでいない op
      *     scenarios.placeOrder(lines);            // ユースケース「注文する」に結んだ op
      *   }
      * }
