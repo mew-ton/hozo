@@ -952,7 +952,7 @@ namespace hozo.decisions {
      *   仕様の外で返せることになり、仕様が契約であることと合わない
      * @adr.alternative LANG_ADR25 のとおり、すべての関数に同じ形で与える: 失敗しない関数でも、人の中身と呼ぶ側に、失敗の扱いが要る
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.LANG_ADR25)
     LANG_ADR129;
   }

@@ -862,7 +862,7 @@ namespace hozo.decisions {
      * @adr.alternative 純粋さ（`Signature.pure`）で、`error` を決める: 純粋さは、何も運ばない印のデコレータが付いても偽になるので、
      *   失敗しうるかを言わない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.GO_ADR22)
     GO_ADR75;
   }
