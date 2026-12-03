@@ -2229,7 +2229,7 @@ namespace hozo.decisions {
      * @adr.alternative 外の関数を `extern`（決定 MAIN_ADR367）で書く: `extern` は、置き換える予定の、動いている既存のコードの入口で、
      *   `extern` でない op からは呼べない（決定 MAIN_ADR376）
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR381;
   }
 }
