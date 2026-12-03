@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR372）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR373）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR372 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR373 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1893,5 +1893,28 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR372;
+    /**
+     * op は、値を一つだけ返す。二つ以上の値を一度に運ぶときは、名前を付けた model で運ぶ。複数の戻り値と、戻り値の型の位置に
+     * その場で書く model は、持たない。
+     *
+     * ```hozo
+     * // 取り置きの結果: 書き換える在庫の数と、足す取り置き
+     * model Allocation { levels: Level[]; reservations: Reservation[]; }
+     * fn allocate(orderId: type.OrderId, lines: ordering.StockedLine[], current: Level[]): Allocation throws OutOfStock;
+     * ```
+     *
+     * @adr.context 配線は、一つの呼び出しから、二つ以上の値を受け取れなかった。サンプル `order-app` は、運ぶためだけの model
+     *   （`shipping.Sealed`、`shipping.Dispatched`、`shipping.Progress`、`inventory.Allocation`、`payment.Charge`、
+     *   `shipping.Placement`）を書いた（README の F18、H8、#312）。そのうち、「この段階では、この値がある」を運ぶもの
+     *   （`Sealed`、`Dispatched`）は、決定 MAIN_ADR370 の狭めた model（`optional` を外す `override`）で書ける。
+     * @adr.consequence 運ぶ model は、業務の名前と説明を持つ型として書く。結果が JSON になる所（HTTP の結果など）でも、そのまま
+     *   使える。文法と型の決まりは、変わらない。
+     * @adr.alternative 複数の戻り値（`(levels: Level[], reservations: Reservation[])` と、受ける `val levels, reservations = …`）:
+     *   受ける構文と、JSON にならない型を置ける場所の決まりが要る。運ぶものに、業務の名前が付かない
+     * @adr.alternative 戻り値の型の位置に、その場で model を書き（`: { levels: Level[]; reservations: Reservation[]; }`）、名前を
+     *   基底が作る: 業務の名前の代わりに、作った名前（例: `AllocateResult`）が出力に現れる
+     */
+    @adr.proposed
+    MAIN_ADR373;
   }
 }
