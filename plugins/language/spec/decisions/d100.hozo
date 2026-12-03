@@ -1014,7 +1014,7 @@ namespace hozo.decisions {
      * @adr.alternative 例外の残る入口の op を断り、入口の op の中で受けきらせる: 想定していない失敗まで、仕様で受け取り方を
      *   書かせることになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR132;
   }
 }
