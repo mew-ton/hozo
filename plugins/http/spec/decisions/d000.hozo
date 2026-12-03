@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR26）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR27）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR26 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR27 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -526,5 +526,30 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR26;
+    /**
+     * 核の型 `bytes`（決定 MAIN_ADR369）は、HTTP の JSON の本文（`body` の値の中）には置け、その値は、JSON の形
+     * （`language.contracts.Base.JSON`。RFC 4648 の 4 節の base64 の文字列。決定 LANG_ADR130）で読み書きする。`path`、`param`、
+     * `params`、`header`、`headers` の値（と、それらで読む model のフィールド）には、置けない。置いた仕様は、断る。
+     *
+     * ```hozo
+     * scalar Checksum extends string;
+     * model Upload {
+     *   sum: Checksum;    // http.header("X-Checksum") を付ける。文字列の scalar で受ける（bytes は置けない）
+     *   file: FileBody;   // http.body を付ける。FileBody の中の bytes は、base64 の文字列
+     * }
+     * ```
+     *
+     * JSON でない本文の全体（`application/octet-stream` など）を `bytes` で受けるかは、#395 で決める。
+     *
+     * @adr.context MAIN_ADR369 で、核の型に `bytes` が加わった。HTTP の `path`、クエリ、ヘッダの値は文字で、バイト列を置くには、
+     *   base64、base64url、16 進のどれで書くかを決めることになる。決定 HTTP_ADR26 は、値の書き方を言うデコレータを作らず、
+     *   文字列の scalar で受けると決めていた。
+     * @adr.consequence `path`、`param`、`header` の、受け付ける型の検査に、`bytes` を断る場合が加わる（要求のコードは、作業で、
+     *   受け付けない型を断る要求に入れる）。
+     * @adr.alternative 文字の場所では、base64url（RFC 4648 の 5 節）で読み書きする: 書き方を、HTTP ではなく Hozo が決めることに
+     *   なる。HTTP_ADR26 と合わない
+     */
+    @adr.proposed
+    HTTP_ADR27;
   }
 }

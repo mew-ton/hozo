@@ -1,9 +1,9 @@
-// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR28）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR29）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR28 */
+  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR29 */
   classify Decision000 of never {
     /**
      * 読む op は、`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` で、表を状態の名前で、列を文字列で名指しする。デコレータが `reads` を運ぶので、op は `reads` を書かない。`go-sqlite` の、引数の型と等しい型のフィールドを列に結ぶ規則と、`reads`・効果の宛先・戻り値の型から SQL を選ぶ五つの規則は、やめた
@@ -404,5 +404,27 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DB_ADR28;
+    /**
+     * しまい方に `bytes`（`@db.bytes`）を足す。核の型 `bytes`（決定 MAIN_ADR369）のフィールドを、保存先の製品の、バイト列の列の型
+     * （SQLite の `BLOB`、PostgreSQL の `BYTEA`、MySQL の `LONGBLOB` など）にしまう。付けられるのは、型が `bytes`（と、元が `bytes`
+     * の scalar、それらの `optional`）のフィールドだけ。どの製品の型にするかは、表を出すトランスパイラが決める。
+     *
+     * ```hozo
+     * model Attachment {
+     *   name: string;     // db.text を付ける
+     *   content: bytes;   // db.bytes を付ける
+     * }
+     * ```
+     *
+     * @adr.context MAIN_ADR369 で、核の型に `bytes` が加わった。しまい方（`text`、`int`、`float`、`bool`、`datetime`、`date`、`time`、
+     *   `json`）に、バイト列をそのまましまうものがなかった。
+     * @adr.consequence 語彙 `db` のしまい方は、九つになる。表を出すトランスパイラは、`@db.bytes` の写し方を持つ（`go-sqlite` は
+     *   GOSQL_ADR19）。
+     * @adr.alternative `bytes` のフィールドを、`@db.text` で、base64 の文字列としてしまう: 製品がバイト列の列を持つのに、それを
+     *   使わず、長さも増える。しまい方は、製品に依らない名前で、製品の持つ型に忠実であるべき（決定 LANG_ADR120）
+     * @adr.alternative `bytes` のフィールドを、`@db.json` でしまう: JSON の文字列（base64）になり、上と同じ
+     */
+    @adr.proposed
+    DB_ADR29;
   }
 }

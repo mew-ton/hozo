@@ -1655,19 +1655,36 @@ namespace hozo.decisions {
      * fn readBody(body: bytes, limit: int): bytes throws TooLarge;
      * ```
      *
-     * 通信の上での形は、言語の基底への約束（`language.contracts.Base.JSON`。決定 LANG_ADR130）が、言語ごとの型は、基底が決める
-     * （Go は GO_ADR76）。
+     * 展開先ごとの形は、次のとおりで、行ごとの持ち主の決定が決める。
+     *
+     * | 展開先 | 形 | 決定 |
+     * |---|---|---|
+     * | IR | `Type` の `core` の `name` が `"bytes"` | LANG_ADR130 |
+     * | JSON（`language.contracts.Base.JSON`） | RFC 4648 の 4 節の base64 の文字列 | LANG_ADR130 |
+     * | Go | `[]byte`。`optional(bytes)` も `[]byte` で、`nil` が「ない」 | GO_ADR76 |
+     * | TypeScript（これから作るブラウザの基底） | `Uint8Array`。JSON の読み書きでは、基底が base64 の文字列と変換する | 基底を作るときに決める |
+     * | 保存先（語彙 `db`） | しまい方 `@db.bytes`。製品の、バイト列の列の型にしまう | DB_ADR29 |
+     * | SQLite（`go-sqlite`） | `BLOB` の列。Go の `[]byte` をそのまま | GOSQL_ADR19 |
+     * | HTTP の JSON の本文 | JSON の表のとおり | HTTP_ADR27 |
+     * | HTTP の `path`、`param`、`header` | 置けない | HTTP_ADR27 |
+     * | HTTP の、JSON でない本文の全体 | 本文のバイト列そのまま | #395 で決める |
+     * | CLI の引数、フラグ、環境変数（`go-cli`） | 置けない | GOCLI_ADR6 |
+     *
+     * 文字の場所（HTTP の `path`、`param`、`header`、CLI）にバイト列を置くには、base64、base64url、16 進のどれで書くかを決める
+     * ことになり、それは、対象の技術ではなく Hozo が作る取り決めになる。そこで、置けないことにする（決定 HTTP_ADR26 が、値の書き方を
+     * 言うデコレータを作らず、文字列の scalar で受けると決めたのと、同じ考え）。
      *
      * @adr.context 核の型には、バイト列を表す型がなかった。go-http の補助を Hozo で設計したとき（`plugins/go-http/spec/runtime.hozo`）、
      *   request body の生の中身（`RawBody`）を、文字列のフィールド `text` で写すしかなかった（#315）。ファイルの中身のような、文字列で
      *   ない値も、仕様に書けなかった。
-     * @adr.consequence 核の型の名前は、15 語になる（`main/docs/grammar.md` の「予約語」と `CoreType`、IR の `Type` の `core` の
-     *   `name`）。`runtime.hozo` の `RawBody` は、`bytes` で書ける。JSON 以外のメディアタイプ（#395）で、本文の全体を表す型にも使える。
+     * @adr.consequence 核の型の名前は、15 語になる（`main/docs/grammar.md` の「予約語」と `CoreType`）。`runtime.hozo` の `RawBody` は、`bytes` で書ける。JSON 以外のメディアタイプ（#395）で、本文の全体を表す型にも使える。
      * @adr.alternative バイト列を、文字列で写す（今の `RawBody.text`）: 文字列は文字コードを持つ値で、任意のバイトを入れると、
      *   JSON に書けない値（正しくない UTF-8）ができる
      * @adr.alternative バイト列を、整数の配列（`int[]`）で写す: 一つの要素が 0〜255 であることを、型が言わず、言語ごとの型
      *   （Go の `[]byte`）にも写らない
      * @adr.alternative バイト列を、`unknown` で写す: `unknown` は、形を仕様が知らない JSON の値で、バイト列は、形が決まった値
+     * @adr.alternative 文字の場所では、base64url（RFC 4648 の 5 節）で書いて、置けるようにする: 書き方を、対象の技術ではなく
+     *   Hozo が決めることになる。使う人は、文字列の scalar で受けて、自分で変換できる
      */
     @adr.proposed
     MAIN_ADR369;

@@ -1,9 +1,9 @@
-// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR5 */
+  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR6 */
   classify Decision000 of never {
     /**
      * `go-cli` の `Main` は `package main` ではなく、`Presenter` で表示を差し替えられる（「`@proc.stdio` の付いた op は `select` の `stops` に入れる」は、LANG_ADR17 でなくなった。その op は、基底が、人が実装する葉として出す）
@@ -67,5 +67,20 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GOCLI_ADR5;
+    /**
+     * `go-cli` の入力の model のフィールドに、核の型 `bytes`（決定 MAIN_ADR369）は、置けない。置いた仕様は、`datetime` と同じく、
+     * 断る（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ8` の「そのほかの型」）。バイト列を受けるなら、文字列の
+     * scalar で受け、人が変換する。
+     *
+     * @adr.context MAIN_ADR369 で、核の型に `bytes` が加わった。コマンドラインの引数、フラグ、環境変数は文字で、バイト列を置くには、
+     *   base64、16 進などの、どれで書くかを決めることになる。`GOCLI_REQ8` は、受け付ける型を `string`、`boolean`、`int`、`float` と
+     *   その scalar などに限り、`datetime` も断っていた。
+     * @adr.consequence `GOCLI_REQ8` の「そのほかの型」に、`bytes` が入る。出力は変わらない。
+     * @adr.alternative base64 で書いた引数を、バイト列として読む: 書き方を、コマンドラインの慣習ではなく Hozo が決めることになる
+     * @adr.alternative 引数をファイルの名前として読み、その中身をバイト列にする: 値の出どころを、型から推し量ることになる
+     *   （`plugins/language/docs/requirements.md`「出力を推論しない」）
+     */
+    @adr.proposed
+    GOCLI_ADR6;
   }
 }

@@ -957,7 +957,8 @@ namespace hozo.decisions {
     LANG_ADR129;
     /**
      * 核の型 `bytes`（決定 MAIN_ADR369）の JSON は、RFC 4648 の 4 節の base64（`+` と `/` を使い、`=` で埋める）の文字列。読む側は、
-     * base64 として読めない文字列を、読めない値とする。`language.contracts.Base.JSON` の表に、この行を足す。
+     * base64 として読めない文字列を、読めない値とする。`language.contracts.Base.JSON` の表に、この行を足す。IR の型（`Type` の
+     * `core`）の `name` に、`"bytes"` が加わる（IR の版を一つ上げる。足すだけの変更）。
      *
      * @adr.context MAIN_ADR369 で、核の型に `bytes` が加わった。JSON には、バイト列を表す値がない。
      * @adr.consequence `bytes` の値は、HTTP の JSON の本文、IR、テストの入力で、文字列として運ばれる。base64 は、元のバイト列より、
