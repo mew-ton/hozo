@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR129）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR130）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR129 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR130 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -955,5 +955,20 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.LANG_ADR25)
     LANG_ADR129;
+    /**
+     * 核の型 `bytes`（決定 MAIN_ADR369）の JSON は、RFC 4648 の 4 節の base64（`+` と `/` を使い、`=` で埋める）の文字列。読む側は、
+     * base64 として読めない文字列を、読めない値とする。`language.contracts.Base.JSON` の表に、この行を足す。
+     *
+     * @adr.context MAIN_ADR369 で、核の型に `bytes` が加わった。JSON には、バイト列を表す値がない。
+     * @adr.consequence `bytes` の値は、HTTP の JSON の本文、IR、テストの入力で、文字列として運ばれる。base64 は、元のバイト列より、
+     *   およそ 3 分の 4 倍の長さになる。本文の全体をバイト列のまま運ぶ形（JSON 以外のメディアタイプ）は、#395 で決める。Go の
+     *   `encoding/json` は、`[]byte` を、この形で読み書きする。
+     * @adr.alternative URL で使える base64（RFC 4648 の 5 節。`-` と `_`）: JSON の文字列は、URL に置く値ではなく、多くの言語の
+     *   標準の読み書き（Go の `encoding/json`、OpenAPI の `format: byte`）は、4 節の形
+     * @adr.alternative 16 進の文字列: base64 より長くなる（2 倍）
+     * @adr.alternative 数の配列: 長くなり、一つの要素が 0〜255 であることを、読む側が、別に確かめることになる
+     */
+    @adr.proposed
+    LANG_ADR130;
   }
 }

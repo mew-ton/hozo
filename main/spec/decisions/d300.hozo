@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR368）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR369）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR368 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR369 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1644,5 +1644,32 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR368;
+    /**
+     * 核の型に、`bytes` を足す。`bytes` は、バイト（8 ビットの値）の並びで、文字列としての意味（文字コード）を持たない。仕様は、
+     * `bytes` の値を、受け取って、渡すことだけができる（中身を読めず、`match` で分けられない。`unknown` と同じ扱い）。リテラルはない
+     * （`datetime` と同じ）。`bytes` は、核の型の名前の 15 語目で、ほかの核の型の名前と同じく、予約語ではない（MAIN_ADR148: 型の位置で
+     * だけ、その型になる）。
+     *
+     * ```hozo
+     * model Upload { name: string; content: bytes; }
+     * fn readBody(body: bytes, limit: int): bytes throws TooLarge;
+     * ```
+     *
+     * 通信の上での形は、言語の基底への約束（`language.contracts.Base.JSON`。決定 LANG_ADR130）が、言語ごとの型は、基底が決める
+     * （Go は GO_ADR76）。
+     *
+     * @adr.context 核の型には、バイト列を表す型がなかった。go-http の補助を Hozo で設計したとき（`plugins/go-http/spec/runtime.hozo`）、
+     *   request body の生の中身（`RawBody`）を、文字列のフィールド `text` で写すしかなかった（#315）。ファイルの中身のような、文字列で
+     *   ない値も、仕様に書けなかった。
+     * @adr.consequence 核の型の名前は、15 語になる（`main/docs/grammar.md` の「予約語」と `CoreType`、IR の `Type` の `core` の
+     *   `name`）。`runtime.hozo` の `RawBody` は、`bytes` で書ける。JSON 以外のメディアタイプ（#395）で、本文の全体を表す型にも使える。
+     * @adr.alternative バイト列を、文字列で写す（今の `RawBody.text`）: 文字列は文字コードを持つ値で、任意のバイトを入れると、
+     *   JSON に書けない値（正しくない UTF-8）ができる
+     * @adr.alternative バイト列を、整数の配列（`int[]`）で写す: 一つの要素が 0〜255 であることを、型が言わず、言語ごとの型
+     *   （Go の `[]byte`）にも写らない
+     * @adr.alternative バイト列を、`unknown` で写す: `unknown` は、形を仕様が知らない JSON の値で、バイト列は、形が決まった値
+     */
+    @adr.proposed
+    MAIN_ADR369;
   }
 }

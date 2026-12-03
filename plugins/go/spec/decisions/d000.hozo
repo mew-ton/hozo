@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR75）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR76）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR75 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR76 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -865,5 +865,20 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.GO_ADR22)
     GO_ADR75;
+    /**
+     * Go の基底は、核の型 `bytes`（決定 MAIN_ADR369）を、Go の `[]byte` に写す。`optional(bytes)` は、`array(T)` と同じく、そのまま
+     * `[]byte` で、`nil` が「ない」。JSON の読み書きは、`encoding/json` の `[]byte` の扱いが、`language.contracts.Base.JSON` の形
+     * （RFC 4648 の 4 節の base64。決定 LANG_ADR130）と同じなので、基底は、手を加えない。
+     *
+     * @adr.context MAIN_ADR369 で、核の型に `bytes` が加わった。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の型の表に、写し先が
+     *   なかった。
+     * @adr.consequence 型の表に、`bytes` の行と、`optional(T)` の行の、そのまま写す型に `bytes` が加わる。`optional(bytes)` では、
+     *   値がないこと（`nil`）と、長さ 0 のバイト列（`[]byte{}`）を、Go の上で区別する。
+     * @adr.alternative `optional(bytes)` を `*[]byte` に写す: `array(T)` の `optional` と、扱いが分かれる
+     * @adr.alternative `bytes` を `string` に写す（Go の `string` は、任意のバイトを持てる）: `encoding/json` が、正しくない UTF-8 を
+     *   置き換えて書くので、JSON の形が、LANG_ADR130 と合わない
+     */
+    @adr.proposed
+    GO_ADR76;
   }
 }
