@@ -504,7 +504,7 @@ namespace hozo.decisions {
      * @adr.alternative ユースケースのケースの側に、果たす関数を指すデコレータ（例: `prd.usecase.realizedBy(stripe.charge)`）を付ける:
      *   ユースケースの一覧だけで、果たす関数が分かる代わりに、PdM の書いた分類に、開発者が手を入れることになる
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR34;
   }
 }
