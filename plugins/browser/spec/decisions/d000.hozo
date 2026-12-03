@@ -146,7 +146,7 @@ namespace hozo.decisions {
      *   scalar Origin extends string;
      *   ambient val origin: Origin;
      *
-     *   decorator path(pattern: string) for case of any;
+     *   decorator page(pattern: string) for case of any;
      *
      *   @entry
      *   decorator fn onOpen(page: any case of any);
@@ -155,12 +155,11 @@ namespace hozo.decisions {
      * }
      * ```
      *
-     * - `location` は、今の URL。ページは、使う側が、`location` の分類のケースとして書き、ケースに `path(pattern)` を付けて、パスの形を
+     * - `location` は、今の URL。ページは、使う側が、`location` の分類のケースとして書き、ケースに `page(pattern)` を付けて、パスの形を
      *   言う（決定 BROWSER_ADR5 の「ページ」の行）。どのパスにも合わない URL は、`as else` のケース。
      * - `onOpen(page)` を付けた fn は、場所がそのページのケースに入るたびに呼ばれる入口（BROWSER_ADR5 の「ページを開いたときの処理」の
      *   行）。引数は、model 一つで、そのフィールドに、`path(name)`（パスの中の `{name}` の値）か、`query(name)`（クエリの、その名前の値）を
      *   付ける。`name` を省けば、フィールドの名前。語彙 `http` の、リクエストの model のフィールドに付ける `query`、`header` と、同じ形。
-     *   ケースに付ける `path(pattern)` と、フィールドに付ける `path(name)` は、付ける先ごとの同名の宣言（決定 MAIN_ADR351）。
      * - パスやクエリの値が、フィールドの型に変えられないとき、クエリの値がないときの扱いは、#396 で決める。
      * - `cookies` は、JavaScript から読めるクッキー。HttpOnly のクッキーは、ブラウザが送るだけで、設計に出ない。
      * - ページを受け取ったときの HTTP のヘッダーは、用意しない: ブラウザの JavaScript から読めない。リクエストに載せるヘッダーの値は、
@@ -172,9 +171,9 @@ namespace hozo.decisions {
      * ```
      * namespace storefront {
      *   classify Page of browser.location {
-     *     @browser.path("/checkout")
+     *     @browser.page("/checkout")
      *     Checkout;
-     *     @browser.path("/order/{key}")
+     *     @browser.page("/order/{key}")
      *     Order;
      *     NotFound as else;
      *   }
@@ -197,7 +196,8 @@ namespace hozo.decisions {
      * @adr.consequence 決定 BROWSER_ADR5 のうち、場所の状態を使う側が宣言する所と、決定 BROWSER_ADR2 のうち、`localStorage` を状態に
      *   付けるデコレータにする所を、直す: どちらも、語彙が持つ状態になる。場所の状態は、ブラウザに一つなので、出力の単位に一つという
      *   決まりは要らない。ブラウザに出すトランスパイラは、語彙の状態を、`window.location`、`document.cookie`、`localStorage`、
-     *   `sessionStorage`、`location.origin` に写す。リクエストのヘッダーの値の置き場は、アプリの設計の判断になる。
+     *   `sessionStorage`、`location.origin` に写す。リクエストのヘッダーの値の置き場は、アプリの設計の判断になる。名前空間 `browser.page` は、なくなる（ケースに付けるデコレータ
+     *   `browser.page` と、名前が当たる）。
      * @adr.alternative 使う側が場所の状態を宣言し、ブラウザが持つことをデコレータで言う: ブラウザに一つしかないものを、アプリごとに
      *   宣言することになり、二つ宣言したときの決まりが要る
      * @adr.alternative パスの `{名前}` を、入口の同じ名前の引数に、じかに結び、クエリは、語彙が用意する状態（例: `browser.params`）から
