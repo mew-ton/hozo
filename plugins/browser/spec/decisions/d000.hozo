@@ -696,7 +696,7 @@ namespace hozo.decisions {
      * @adr.alternative `onOpen` の中から呼んだ遷移を、言語が置き換えにする: 同じ効果が、呼ぶ所で振る舞いを変え、`onOpen` から呼ぶ fn
      *   の奥で呼んだときの扱いの決まりも、要る
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR15;
   }
 }
