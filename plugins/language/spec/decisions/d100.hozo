@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR133）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR134）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR133 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR134 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1035,5 +1035,28 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR133;
+
+    /**
+     * 言語の基底のプラグインは、自分の語彙に、`ambient fn`（決定 MAIN_ADR381）を、その言語のライブラリの関数に結ぶデコレータを持つ（例:
+     * TypeScript の基底の `ts.module("stripe", "Stripe.charges.create")`）。結んだ `ambient fn` は、言語の基底が、そのライブラリの関数を呼ぶ
+     * 実装を作る。デコレータの名前と引数は、言語の基底ごとに決める（TypeScript は、#234 の言語の基底と一緒に）。
+     *
+     * 語彙が配る `ambient` の型（決定 MAIN_ADR379。例: 語彙 `html` の `html.AnchorElement`）の、言語ごとの表し方は、その語彙を解釈する
+     * トランスパイラが決め、そのトランスパイラの要求に書く（例: React のトランスパイラは、`<a>` に渡す属性と参照の組にする）。設計の仕様に、
+     * 言語ごとの表し方のデコレータは書かない。利用者が宣言した `ambient` の型の表し方を、仕様に書くデコレータは、要る例が出てから決める。
+     *
+     * @adr.context 型の仕組みは、出力先の語彙を持たず、ある言語の中だけの表し方は、その言語の語彙のデコレータで書く、とだけ決まっていた
+     *   （決定 MAIN_ADR287。#241）。語彙と、デコレータの形は、要る例を待っていた。設計の外の関数の入口 `ambient fn`（決定 MAIN_ADR381）を、
+     *   TypeScript の `.d.ts` から作るときに、どのライブラリのどの関数に結ぶかを言う所が要った。語彙 `html` の要素の型は、React と Vue の
+     *   ように、解釈するトランスパイラごとに、表し方が違う。
+     * @adr.consequence 言語の基底のプラグインの語彙に、ライブラリの関数に結ぶデコレータが加わる（Go と TypeScript の、それぞれの決定で
+     *   形を決める）。`.d.ts` から `ambient fn` を書くのは、hozoc の機能ではなく、書く人（AI を含む）で、そのデコレータを付ける。
+     * @adr.alternative ライブラリの関数への結びつけを、`hozo.toml` の設定の表に置く: 仕様を読んでも、その入口が何に当たるかが分からない
+     * @adr.alternative 語彙の型の表し方も、設計の仕様に、言語の語彙のデコレータで書く: 一つのフレームワーク（React）に、設計が縛られる
+     * @adr.alternative ライブラリの客体の型を、言語の語彙のデコレータで、その言語の型（例: Go の `*client.API`）に結ぶ: 設計が言いたいのは
+     *   呼び出しの形で、客体は、設計の外の道具（決定 MAIN_ADR381）
+     */
+    @adr.proposed
+    LANG_ADR134;
   }
 }

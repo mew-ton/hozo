@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR28）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR29）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR28 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR29 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -616,5 +616,32 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR28;
+
+    /**
+     * 経路のデコレータ（`get`、`post` など）を付けた `ambient fn`（決定 MAIN_ADR381）は、設計の外の HTTP の入口で、いつも呼ぶ口として出す。
+     * 経路を出すトランスパイラは、その呼ぶ実装（クライアント）を作り、受け取る口は作らない。場所のデコレータ（`path`、`param`、`header`、
+     * `body`）と、例外の写し方は、ほかの経路と同じ。
+     *
+     * - 受け取る口か呼ぶ口かを、名前空間ごとに設定で選ぶ決まり（決定 HTTP_ADR25）は、`ambient fn` でない経路（設計の中の op。自分たちの
+     *   サーバーと、それを呼ぶブラウザなど）に当たる。`ambient fn` の経路は、設定で選ばない。
+     * - 呼ぶ先の場所（origin）は、決定 HTTP_ADR25 と同じく、トランスパイラの設定に、名前空間を名指して書く。
+     *
+     * ```toml
+     * [emit.options.go-http.namespaces]
+     * stripe = { origin = "https://api.stripe.com" }    # ambient fn の経路だけの名前空間。call は書かない
+     * ```
+     *
+     * （鍵の名前は例。オプションの仕様を書くときに決める。）
+     *
+     * @adr.context 外の HTTP の API は、名前空間の op に経路のデコレータを付け、その名前空間を、設定で呼ぶ口として出すと名指して書いていた
+     *   （決定 HTTP_ADR25）。仕様を読むだけでは、その経路が、こちらが受け取るものか、外を呼ぶものかが分からなかった。決定 MAIN_ADR381 で、
+     *   設計の外の関数の入口を `ambient fn` で書けるようになった。
+     * @adr.consequence 外の HTTP の API は、`ambient fn` と経路のデコレータで書き、仕様から、外を呼ぶものと分かる。OpenAPI から作る取り込み
+     *   （#393）は、`ambient fn` を出す。設定の、呼ぶ口の名指し（`call`）は、設計の中の経路を、呼ぶ口として出すときだけになる。
+     * @adr.alternative 外の HTTP の API も、今のまま、設計の中の op と経路で書き、設定で呼ぶ口と名指す: 外のものか、こちらのものかが、
+     *   仕様に出ない
+     */
+    @adr.proposed
+    HTTP_ADR29;
   }
 }

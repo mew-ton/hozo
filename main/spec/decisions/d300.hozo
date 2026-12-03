@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR380）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR381）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR380 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR381 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2188,5 +2188,48 @@ namespace hozo.decisions {
     @adr.amends(Decision300.MAIN_ADR331, Decision300.MAIN_ADR379)
     @adr.accepted
     MAIN_ADR380;
+
+    /**
+     * 設計の外にある関数の入口（外の API、ライブラリ、SDK の関数）は、`ambient fn 名前(引数): 返り値 throws 例外;` で書く。決定 MAIN_ADR379
+     * の `ambient`（設計の外にあり、参照できる、固有のもの）の、関数の水準で、`ambient val`（値）と `ambient scalar`（型。決定 MAIN_ADR380）と
+     * 同じく、`ambient` の後ろに宣言の語を置く。
+     *
+     * - 本体を持たない。言語の基底は、中身の枠を作らない（葉の fn の中身の枠を、生成のたびに作る決まり、決定 LANG_ADR124 は当たらない）。
+     * - 配線から呼べる。`export` の決まりは、ほかの関数と同じ。
+     * - `reads` と `effects` は書けない（状態は、設計の中のもので、外の関数は触れない）。`throws` は書ける。
+     * - 何に結ぶか（外の HTTP の入口、ライブラリの関数）は、付けた語彙のデコレータが言う（HTTP は決定 HTTP_ADR29、言語の語彙は決定
+     *   LANG_ADR134）。結ぶデコレータがなければ、実装が、動き始めるときに、関数を与える（`ambient val` の値を与えるのと同じ）。
+     * - 流れのテスト（決定 LANG_ADR117〜LANG_ADR119）では、葉と同じく、にせものに置き換える。失敗を注入するテストは、`throws` の例外と、
+     *   名前のない失敗を注入する。
+     * - 外の定義から、使う入口だけを選んで、`ambient fn` と、引数と返り値の model を書く。TypeScript の `.d.ts` から書くのは、hozoc の
+     *   機能にせず、書く人（AI を含む）が行う。OpenAPI から作る取り込みは、#393（将来の機能）。中の見えない客体は、`ambient scalar` にする。
+     *
+     * ```
+     * namespace stripe {
+     *   model ChargeParams { amount: int; currency: string; source: string; }
+     *   model Charge { id: string; status: string; }
+     *   exception CardError(code: string);
+     *   ambient fn createCharge(params: ChargeParams): Charge throws CardError;   // 付けるデコレータ: http.post("/v1/charges")
+     * }
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
+     *
+     * @adr.context 外の API を呼ぶ方法は、本体のない葉の fn を宣言して、人が本体で SDK やライブラリを呼ぶか、外の HTTP の API を名前空間の
+     *   経路として書き、呼ぶ口として出す（決定 HTTP_ADR25）かだった。葉の本体はアプリのコードで、外の API の形は、設計に出なかった。
+     *   ライブラリの客体（クライアント）の型を、設計に出す案もあったが、設計が言いたいのは、客体ではなく、呼び出しの形（引数、返り値、
+     *   例外）だった。決定 MAIN_ADR379 で、`ambient` は、設計の外にあって参照できる固有のものになった（#241）。
+     * @adr.consequence `main/docs/grammar.md` の「関数の宣言」に、頭の `ambient` が加わる。`ambient fn` に本体、`reads`、`effects` を書けば
+     *   断る（コードは、作業で決める）。外の API の入口は、設計の中で、名前と形を持ち、ライブラリの版を上げたときの、入口の形の変わりは、
+     *   作り直した `.hozo` の差分に出る。
+     * @adr.alternative 外の API は、葉の fn で書き、本体で SDK を呼ぶ: 外の API の形と、アプリの業務の葉が、同じ書き方になり、どれが設計の
+     *   外のものかが分からない。中身の枠が、毎回の生成で作られる
+     * @adr.alternative ライブラリの客体の型を `ambient scalar` で設計に出し、葉に渡す: 設計が言いたいのは呼び出しの形で、客体は、その
+     *   呼び出しを実現する道具
+     * @adr.alternative 外の関数を `extern`（決定 MAIN_ADR367）で書く: `extern` は、置き換える予定の、動いている既存のコードの入口で、
+     *   `extern` でない op からは呼べない（決定 MAIN_ADR376）
+     */
+    @adr.proposed
+    MAIN_ADR381;
   }
 }
