@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR11）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR12）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR11 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR12 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -527,5 +527,40 @@ namespace hozo.decisions {
      */
     @adr.accepted
     BROWSER_ADR11;
+
+    /**
+     * ブラウザのメモリに置く状態（ページの名前空間の状態。決定 BROWSER_ADR10）の実行の範囲（決定 MAIN_ADR383: 状態は、それを持つ
+     * 実行の範囲が始まってから終わるまである）は、そのページをタブで開いている間。ページを離れても、言語は、ページの状態を戻さない。
+     * 戻したいときは、ページを開いたときの入口（`browser.onOpen`）で、初めの値を入れる。
+     *
+     * ```
+     * namespace storefront.checkout {
+     *   @html.valueOf(emailInput)
+     *   state email: string;
+     *   @html.valueOf(quantityInput)
+     *   state quantity: int;
+     *
+     *   @browser.onOpen(storefront.Page.Checkout)
+     *   export fn checkoutOpen(): effects email.put, quantity.put {
+     *     email.put("");
+     *     quantity.put(1);
+     *   }
+     * }
+     * ```
+     *
+     * - 離れて戻ったときに、入力を残すか（下書き）、戻すかは、`onOpen` に書くかどうかで、画面ごとに決まる。
+     * - タブで開き直す（再読み込みを含む）と、範囲が新しく始まる。語彙 `browser` の `localStorage`、`cookies` は、ブラウザの保存に置く
+     *   状態で、範囲は、ブラウザが保存している間（決定 BROWSER_ADR6）。
+     * - ブラウザに出すトランスパイラは、画面の部品が消えても値が残るように、状態を、部品の外（ストア）に置く。
+     *
+     * @adr.context 決定 BROWSER_ADR10 で、画面の上の状態を、ページごとの名前空間に置くことになった。ページを離れたときに、ページの
+     *   状態を空に戻すかを、決めていなかった。画面のフレームワークでは、部品の中の状態は、部品が消えると消える。
+     * @adr.consequence ページの名前空間と、ページの分類のケースを結ぶ書き方は、要らない。戻し忘れは、流れのテストで、前の値が残る
+     *   こととして見える。
+     * @adr.alternative ページを離れたら、ページの名前空間の状態を、言語が自動で空に戻す: 名前空間とページのケースを結ぶ書き方が要り、
+     *   下書きを残す画面が書けない
+     */
+    @adr.proposed
+    BROWSER_ADR12;
   }
 }
