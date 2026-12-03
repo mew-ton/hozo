@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR379）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR380）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR379 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR380 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2162,5 +2162,31 @@ namespace hozo.decisions {
     @adr.amends(Decision300.MAIN_ADR331)
     @adr.proposed
     MAIN_ADR379;
+
+    /**
+     * `ambient` の値の宣言は、`ambient val 名前: 型;` と書く。`ambient` の後ろに、宣言するものの語を置き、値は `val`、型は `scalar`
+     * （決定 MAIN_ADR379）。値は、書けない（`=` を置く所がない）。
+     *
+     * ```
+     * ambient val defaultMessage: string;
+     * ambient val orderForm: html.FormElement;
+     * ambient val hogeToken: string;              // 付けるデコレータ: cli.env("HOGE_TOKEN")
+     * ambient scalar AnchorElement extends Element;
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
+     *
+     * @adr.context `ambient` の値は `ambient 名前: 型;` と書いていた（決定 MAIN_ADR331）。決定 MAIN_ADR379 で、型の水準の `ambient` を
+     *   `ambient scalar 名前;` と書くことになり、値と型で、`ambient` の後ろの形が違っていた。`val` は、配線で、値が一度だけ入る入れ物を
+     *   言う予約語だった。
+     * @adr.consequence `main/docs/grammar.md` の `AmbientDecl` が `"ambient" "val" Ident ":" Type ";"` になる。`ambient 名前: 型;` は、なくした
+     *   書き方として、新しい書き方をメッセージで示して、構文エラーにする。決定 MAIN_ADR331、MAIN_ADR377〜MAIN_ADR379、GOCLI_ADR7、
+     *   BROWSER_ADR5 の例の `ambient 名前: 型;` は、この書き方で読む。
+     * @adr.alternative `ambient const 名前: 型;`: 値を書けると読まれる（決定 MAIN_ADR331 が `const` を採らなかったのと同じ理由）
+     * @adr.alternative 値は `ambient 名前: 型;` のまま、型だけ `ambient scalar` と書く: 同じ `ambient` の宣言で、値と型の書き方が揃わない
+     */
+    @adr.amends(Decision300.MAIN_ADR331, Decision300.MAIN_ADR379)
+    @adr.proposed
+    MAIN_ADR380;
   }
 }
