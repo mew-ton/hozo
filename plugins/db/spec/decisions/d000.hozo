@@ -1,9 +1,9 @@
-// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR30）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR31）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR30 */
+  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR31 */
   classify Decision000 of never {
     /**
      * 読む op は、`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` で、表を状態の名前で、列を文字列で名指しする。デコレータが `reads` を運ぶので、op は `reads` を書かない。`go-sqlite` の、引数の型と等しい型のフィールドを列に結ぶ規則と、`reads`・効果の宛先・戻り値の型から SQL を選ぶ五つの規則は、やめた
@@ -449,5 +449,20 @@ namespace hozo.decisions {
      */
     @adr.proposed
     DB_ADR30;
+    /**
+     * `@db.transaction` の op の中から、外部の仕組み（単位の外の op。決定 MAIN_ADR361）を呼ぶことは、制限しない。検査器も、
+     * 語彙を読むプラグインも、断らず、知らせない。ただし、勧めない: 外部の仕組みにしたことは、トランザクションが取り消されても、
+     * 取り消されない。外部に届けることは、確定の後に、語彙 `eventstorming` の `policy`（決定 DESIGN_ADR31: outbox で、少なくとも
+     * 一度届ける）で書くことを勧める。勧めは、仕様の書き方の指針（`docs/requirements.md`「書き方の指針」）に置く。
+     *
+     * @adr.context サンプル `order-app` の `hooks.paymentEvent` は、`@db.transaction` の中で、外部の呼び出し（`payment.release`）と、
+     *   メールの送信を含んでいた。トランザクションの中で外部を呼ぶことの扱いは、決めていなかった（README の F19、#312）。
+     * @adr.consequence `docs/requirements.md`「書き方の指針」に、トランザクションの中で外部を呼ばない、という勧めが加わる。
+     *   仕様の検査は変わらない。
+     * @adr.alternative トランザクションの op が、単位の外の op を呼べば断る: 外部の呼び出しが、取り消されなくても困らない場合
+     *   （読むだけの問い合わせ、やり直しても同じになる呼び出し）まで断ることになる
+     */
+    @adr.proposed
+    DB_ADR31;
   }
 }
