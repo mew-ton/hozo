@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR14）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR15）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR14 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR15 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -676,5 +676,27 @@ namespace hozo.decisions {
      */
     @adr.accepted
     BROWSER_ADR14;
+
+    /**
+     * 場所を変える効果（ページの分類への遷移。決定 BROWSER_ADR5）が、ブラウザの履歴に積むか（`pushState`）、置き換えるか
+     * （`replaceState`）は、設計では扱わない。ブラウザに出すトランスパイラが、写す相手のルーターの慣習に従って決める。
+     *
+     * - ページを開いたときの入口（`browser.onOpen`）の中での送り直し（ログインしていないので、ログインのページへ送る、など）は、
+     *   トランスパイラが、ルーターのナビゲーションガード（vue-router のガード、Nuxt のミドルウェア）に写せば、ルーターの慣習で
+     *   置き換えになり、戻るボタンで送り直しの前のページに戻って抜けられなくなることは、起きない。
+     * - 語彙 `browser` は、積むか置き換えるかを言うデコレータを持たない。
+     *
+     * @adr.context 遷移は、ページの分類への効果で書く（決定 BROWSER_ADR5）。ページを開いたときの入口の中での送り直しを、履歴に積むと、
+     *   戻るボタンで送り直しの前のページに戻り、また送られて、抜けられなくなる。積むか置き換えるかを、設計で言うかを決めていなかった
+     *   （#396）。
+     * @adr.consequence 効果の宣言と、呼ぶ所の書き方は、履歴の扱いを言わない。積むか置き換えるかは、トランスパイラの文書が、写す
+     *   相手のルーターごとに言う。
+     * @adr.alternative 効果の宣言に、置き換えを言うデコレータを付ける（例: `browser.replace`）: 画面のフレームワークのルーターが、
+     *   ガードの中の送り直しを置き換えにする慣習を、もう持っていて、設計で言い直すことになる
+     * @adr.alternative `onOpen` の中から呼んだ遷移を、言語が置き換えにする: 同じ効果が、呼ぶ所で振る舞いを変え、`onOpen` から呼ぶ fn
+     *   の奥で呼んだときの扱いの決まりも、要る
+     */
+    @adr.proposed
+    BROWSER_ADR15;
   }
 }
