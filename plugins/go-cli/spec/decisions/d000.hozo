@@ -110,7 +110,7 @@ namespace hozo.decisions {
      * @adr.alternative `ambient` にも `cli.required` と `cli.default` を付ける: `ambient` の型は、値が一つに決まった型で、省略可能かを、
      *   型で言える。既定値は、仕様に値を書くことになり、決定 MAIN_ADR331 が、`ambient` に値を書かないとしたのと合わない
      */
-    @adr.proposed
+    @adr.accepted
     GOCLI_ADR7;
   }
 }

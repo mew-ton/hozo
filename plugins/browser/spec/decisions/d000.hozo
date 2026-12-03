@@ -123,7 +123,7 @@ namespace hozo.decisions {
      * @adr.alternative 要素を、対象のない分類のケース（例: `classify Element of never { OrderForm; }`）で並べる: 要素は、値を分けた
      *   ものではない
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR5;
   }
 }

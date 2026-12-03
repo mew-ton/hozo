@@ -2069,7 +2069,7 @@ namespace hozo.decisions {
      *   増えるので、言語の宣言の種類が、語彙に引きずられる
      */
     @adr.amends(Decision300.MAIN_ADR331)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR377;
 
     /**
@@ -2103,7 +2103,7 @@ namespace hozo.decisions {
      * @adr.alternative 部品を、対象のない分類のケースで並べる（例: `classify Element of never { OrderForm; }`）: 部品は、値を分けた
      *   ものではなく、分類の意味と合わない。部品の種類を、型で言えない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR378;
   }
 }
