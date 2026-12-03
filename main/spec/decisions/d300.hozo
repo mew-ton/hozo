@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR378）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR379）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR378 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR379 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2105,5 +2105,62 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR378;
+
+    /**
+     * `ambient` は、設計の外にあって、設計から名前で参照できる、固有のものを言う。値と型の二つの水準がある。
+     *
+     * - **値**（`ambient 名前: 型;`）: 設計の外にあり、参照できる、固有の固定値。値は、設計の外（実装、環境変数、描画した要素など）が
+     *   与え、動く間、変わらない。配線では値として読み、デコレータの引数（決定 MAIN_ADR378 の `any ambient`）では、宣言として名指す。
+     * - **型**（`ambient scalar 名前;`、`ambient scalar 名前 extends 別のambientの型;`）: 設計で表せない、固有の型。設計は、その型の中を
+     *   知らない。
+     *   - できること: 受け取る、渡す（関数の引数と返り値、`val`、`ambient` の値の型）。
+     *   - できないこと: リテラル、比較、`match`、ほかの型への変換。
+     *   - 置けない所: model のフィールド、状態、union のアーム、例外の運ぶ値、境界の語彙（HTTP の本文と場所、DB、CLI の入力）。
+     *     中を知らないので、書き出せない。
+     *   - `extends` に書けるのは、別の `ambient` の型だけ。設計で表せる型（核の型、model、ふつうの scalar）を元にはできない。`extends` で
+     *     書いた型は、元の型に渡せ、逆は渡せない。
+     *   - 値が来る道は、`ambient` の値、人が実装する葉の関数の返り値、外から呼ばれる入口の引数（入口の語彙が許すとき）だけ。
+     *
+     * ```
+     * namespace html {
+     *   ambient scalar Element;
+     *   ambient scalar AnchorElement extends Element;
+     *   ambient scalar FormElement extends Element;
+     * }
+     * namespace storefront {
+     *   ambient backLink: html.AnchorElement;       // 付けるデコレータ: 見分ける材料（アクセシブルな名前など）
+     * }
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
+     *
+     * | 出力先 | `ambient` の型の表し方 |
+     * |---|---|
+     * | IR | scalar に `ambient: true`。元のない型は `base` を持たず、`extends` で書いた型は、元の `ambient` の型への参照（決定 LANG_ADR133） |
+     * | Go | 言語の基底の決まった形は `type 名前 any`、`extends` なら `type 名前 元`（決定 GO_ADR78） |
+     * | TypeScript | 言語の基底の決まった形は、名前で区別する、中の見えない型（`unknown` に名前の印を付けたもの） |
+     * | 言語ごとの、決まった形でない表し方 | 語彙のプラグインが、型に付けるデコレータで言う（#241。例: `html.AnchorElement` を、TypeScript で `<a>` に渡す属性と参照の組にする） |
+     * | JSON、DB、HTTP、CLI | 置けない |
+     * | TypeSpec | 元の型のない `scalar` |
+     * | OpenAPI | 写さない（API の形に現れない） |
+     *
+     * @adr.context `ambient 名前: 型;` は、名前と型だけを宣言し、値は実装が与える、動く間、一つに決まった値だった（決定 MAIN_ADR331）。
+     *   ブラウザに描画した要素（フォーム、リンク）を、`ambient` で名指すことにした（決定 BROWSER_ADR5）が、要素の型の元にできる型が
+     *   なかった。核の型と model はデータで、文字列にでき、JSON や DB に置ける。要素は、データではなく、中を見ずに受け渡すだけのもの
+     *   だった。外のライブラリの客体（クライアント、接続）も、同じく、設計に名前と型を出す手段がなかった。
+     * @adr.consequence `main/docs/grammar.md` の「scalar」に、頭の `ambient` が加わり、`ambient` の scalar は `extends` を省ける。
+     *   `main/docs/types.md` に、`ambient` の型の、渡せる関係と、置けない所が加わり、検査の要求が加わる（コードは、作業で決める）。
+     *   `ambient` の値の説明は、「設計の外にあり、参照できる固有の固定値」になる。言語ごとの表し方を言う語彙は、#241 で決め、この型が、
+     *   その最初の例になる。
+     * @adr.alternative 中を見ない値の核の型（例: `opaque`）を足し、`scalar Element extends opaque;` と書く: 設計の外のものを、核の型と
+     *   いう、設計の中のものとして言うことになる。値の `ambient` と、言い方が分かれる
+     * @adr.alternative `extends` を書かない scalar（`scalar Element;`）を、中を知らない型と読む: 設計の外のものであることが、書かない
+     *   ことでしか言えず、値の `ambient` と、言い方が分かれる
+     * @adr.alternative 要素の型を、文字列（`scalar Element extends string;`）か、フィールドのない model で書く: 文字列として比べたり、
+     *   本文や状態に置けたりしてしまう
+     */
+    @adr.amends(Decision300.MAIN_ADR331)
+    @adr.proposed
+    MAIN_ADR379;
   }
 }

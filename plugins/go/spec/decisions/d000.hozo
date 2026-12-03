@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR77）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR78）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR77 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR78 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -897,5 +897,24 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GO_ADR77;
+
+    /**
+     * 言語の基底 `go` は、`ambient` の型（決定 MAIN_ADR379）を、元のない型は `type 名前 any`、`extends` で別の `ambient` の型を元にした型は
+     * `type 名前 元の型` で出す。型に付いた語彙のデコレータが、Go での表し方を言うとき（#241）は、そちらに従う。
+     *
+     * ```go
+     * type Element any
+     * type AnchorElement Element
+     * ```
+     *
+     * @adr.context 言語の基底 `go` は、scalar を、元の型（`Scalar.base`）をそのまま書いた名前付きの型で出していた（`plugins/go/spec/go.hozo`
+     *   の「scalar」）。決定 MAIN_ADR379 で、元のない `ambient` の型が加わった。設計は、その型の中を知らず、値は、葉の実装か、外から来る。
+     * @adr.consequence `ambient` の型の値は、Go では、どの値も入る、名前付きのインターフェースの型になる。元の型への渡し方は、Hozo の
+     *   検査が守る（Go の型では、`AnchorElement` の値を `Element` に入れられるが、逆も入る）。
+     * @adr.alternative 中を見せない構造体（`type Element struct{ v any }`）で出す: 葉の実装が、外の値（DOM の要素、ライブラリの客体）を、
+     *   包み直して渡すことになる
+     */
+    @adr.proposed
+    GO_ADR78;
   }
 }

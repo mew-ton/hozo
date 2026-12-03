@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR132）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR133）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR132 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR133 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1016,5 +1016,24 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR132;
+
+    /**
+     * IR の scalar（`plugins/language/docs/ir.md`「model / scalar / union」）は、`ambient` の型（決定 MAIN_ADR379）を、`ambient: true` で表す。
+     * 元のない `ambient` の型は、`base` を持たない。`extends` で別の `ambient` の型を元にした型は、`base` に、その型への参照（`ref`）を持つ。
+     * `ambient` でない scalar は、今のまま、いつも `base` を持ち、`ambient` を書かない（`false` と同じ）。
+     *
+     * ```
+     * { "kind": "scalar", "name": "html.Element", "ambient": true }
+     * { "kind": "scalar", "name": "html.AnchorElement", "ambient": true, "base": { "kind": "ref", "target": "html.Element" } }
+     * ```
+     *
+     * @adr.context IR の scalar は、いつも `base`（核の型か、別の scalar への参照）を持っていた。決定 MAIN_ADR379 で、設計で表せない、
+     *   元のない型（`ambient scalar`）が加わった。
+     * @adr.consequence IR の型の定義の、scalar の `base` が省略可能になり、`ambient` の印が加わる。IR の版を上げる。IR を読む言語の基底は、
+     *   `ambient` の scalar の、決まった表し方を出す（Go は決定 GO_ADR78）。
+     * @adr.alternative 元のない型の `base` に、核の型の印（例: `"opaque"`）を置く: 言語にない核の型を、IR にだけ作ることになる
+     */
+    @adr.proposed
+    LANG_ADR133;
   }
 }
