@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR367）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR368）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR367 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR368 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1605,5 +1605,44 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR367;
+
+    /**
+     * op は、呼ぶ先の集合だけを言う宣言 `calls` を持てる。`calls` は、呼ぶ順、回数、受け渡しを言わず、別の関数を呼ぶことだけを言う。
+     * `calls` を持つ op の、読む状態、効果、例外は、自分では書かず、呼ぶ先の宣言から計算する（配線の op と同じ）。`calls` と本体（配線）は、
+     * 両立しない: 一つの op は、どちらか一方を持つ。
+     *
+     * 既存のコードの書き起こしは、次の順で詳しくする:
+     *
+     * 1. 入口を、既存のコードに紐付ける（`extern`。決定 MAIN_ADR367）。境界（読む状態、効果、例外）は、宣言に書く。
+     * 2. インターフェースの水準で分解する: 入口の宣言を `calls` にし、呼ぶ先を、それぞれ宣言する（呼ぶ先は、既存のコードに紐付けたまま
+     *    でよい）。入口の境界は、呼ぶ先から計算される。
+     * 3. 依存が固まってから、中身（配線）を書く。`calls` を消して、本体を書く。
+     *
+     * ```
+     * export fn pay(orderId: OrderId): Payment calls loadOrder, capture;          // http.post("/pay")、extern("legacy/…:PlaceOrder")
+     * fn loadOrder(id: OrderId): Order reads orders;                               // extern("legacy/…:LoadOrder")
+     * fn capture(o: Order): Payment throws Declined reads payments effects payments.put;   // extern("legacy/…:Capture")
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、コメントに書いた。）
+     *
+     * - `calls` を持つ op は、葉ではない（中身のない op が状態に触れられない決まり STATE_REQ5 は、当たらない）。
+     * - `calls` を持つ op には、`extern` も付けられる（分解の途中で、入口がまだ既存のコードのまま）。
+     * - 本体を書いた後の、呼ぶ先の正しさは、配線の op の流れのテスト（決定 LANG_ADR117、LANG_ADR119）が守る。`calls` との照合は、しない
+     *   （両立しないので）。
+     *
+     * @adr.context 既存のコードを書き起こす出発点は、入口を紐付けて境界だけを書く形（決定 MAIN_ADR367）で、そこから配線へ詳しくしていく
+     *   途中で、先に宣言した境界と、配線から計算したものを、どう照らすかを、決めていなかった（#392）。#392 の考えの材料に、呼ぶ先だけを言う
+     *   宣言 `calls` の案があった（呼ぶ先から境界を計算し、順は言わない）。
+     * @adr.consequence `main/docs/grammar.md`「関数の宣言」に `calls` の節が加わる。`calls` と本体を両方書けば断る。`calls` の呼ぶ先に、
+     *   宣言のない名前を書けば断る。`calls` を持つ op の中身の強度の段（決定 MAIN_ADR366）は、`extern` の段と同じく、形だけの段で、呼ぶ先が
+     *   宣言を持つ分、設計を守る強度が上がる。`calls` の段で作るテスト（入口の結果ごとのテストのほか）と、計算した例外が多めになる扱い
+     *   （中身が内部で受けて握りつぶす例外）は、#392 で決める。
+     * @adr.alternative 前に宣言した境界を約束として残し、配線から計算したものと照らす: 分解は、宣言（`extern` の境界、`calls` の呼ぶ先、
+     *   本体）を一つずつ置き換えていく形で、同じ op が、二つの言い方を同時に持たない
+     * @adr.alternative `calls` と本体を両方書けるようにし、本体の呼ぶ先の集合が `calls` と等しいことを確かめる: 同じことを二か所で言う
+     */
+    @adr.proposed
+    MAIN_ADR368;
   }
 }
