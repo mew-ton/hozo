@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR27）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR28）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR27 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR28 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -552,5 +552,69 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR27;
+
+    /**
+     * 本文のデコレータ `body` は、本文のメディアタイプを、引数で言う: `body(mediaType: string?)`。書かなければ
+     * `"application/json"`。メディアタイプごとに、`body` を付けた引数かフィールドに置ける型と、本文の読み書きは、次のとおり。
+     *
+     * | メディアタイプ | 置ける型 | 本文 |
+     * |---|---|---|
+     * | `application/json`（既定） | どの型でも | 値の JSON（`language.contracts.Base.JSON`） |
+     * | `text/*`（`text/plain`、`text/csv` など） | `string` | 文字列そのもの。UTF-8 で、`Content-Type` に `charset=utf-8` を添える |
+     * | `application/x-www-form-urlencoded` | model。フィールドは、`params` で読める型 | クエリ文字列と同じ規則の `名前=値&…` |
+     * | `multipart/form-data` | model。フィールド一つが、部分（part）一つ | 下の「部分」 |
+     * | 上のどれでもないもの（`application/octet-stream`、`image/png`、`application/pdf` など） | `bytes`（決定 MAIN_ADR369） | バイト列そのまま |
+     *
+     * - **部分。** `multipart/form-data` の model のフィールドの名前が、部分の名前（`Content-Disposition` の `name`）。フィールドの型は、
+     *   文字列一つから読める型（`plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ10`。部分の本文が、その文字）か、部分の model。
+     *   部分の model のフィールドは、`header` か `body` のちょうど一つを持ち、`body` は一つまで（部分も、ヘッダと本文を持つ、小さな HTTP の
+     *   メッセージで、同じデコレータで書く）。ファイル名は、`header("Content-Disposition")` のフィールドの、生の値の中にある。配列の型の
+     *   フィールドは、同じ名前の部分の繰り返し。部分の本文に、`multipart/form-data` は書けない。
+     * - **ワイルドカード。** メディアタイプに、副型を `*` にしたもの（`image/*`）や、主型と副型の両方を `*` にしたもの（どのメディアタイプにも当たる）を書ける。型は、`text/*` に当たるものなら `string`、ほかは `bytes`。その
+     *   `body` は model のフィールドに付けたものに限り、同じ model に `header("Content-Type")` のフィールドが要る。応答では、そのフィールドの
+     *   値が `Content-Type` になり、request では、ワイルドカードに当たる `Content-Type` を受け、その値をフィールドに入れる。
+     * - **`Content-Type`。** request と応答の `Content-Type` は、`body` のメディアタイプ（ワイルドカードなら、上のフィールドの値）。request の
+     *   `Content-Type` が、`body` のメディアタイプに当たらなければ、読めない request と同じく、op を呼ぶ前の失敗で、ステータスは 415。
+     *
+     * ```hozo
+     * model Upload {
+     *   title: string;          // 文字の部分
+     *   file: FilePart;         // 部分の model
+     * }
+     * model FilePart {
+     *   disposition: string;    // http.header("Content-Disposition")。ファイル名は、この中
+     *   type: string;           // http.header("Content-Type")
+     *   content: bytes;         // http.body("application/octet-stream")
+     * }
+     * model Download {
+     *   type: string;           // http.header("Content-Type")
+     *   disposition: string;    // http.header("Content-Disposition")
+     *   content: bytes;         // http.body に、主型と副型の両方を * にしたワイルドカード
+     * }
+     * export fn upload(form: Upload): UploadId;                 // http.post("/uploads")。form に http.body("multipart/form-data")
+     * export fn download(asset: type.AssetId): Download;        // http.get("/downloads/{asset}")。asset に http.path
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
+     *
+     * @adr.context 本文は、いつも JSON（`application/json`）で、`body` は名前も引数も取らず、付けた引数かフィールドの値の全体が本文だった
+     *   （決定 HTTP_ADR22）。フォームの送信（`application/x-www-form-urlencoded`、`multipart/form-data`）も、ファイルの本文
+     *   （`application/octet-stream`、画像）も書けなかった。サンプル `order-app` のダウンロード（`tests/samples/order-app/domain/download.hozo`）は、
+     *   ファイルではなく URL を返していた。決定 HTTP_ADR27 は、`bytes` を JSON の本文の中にだけ置け、JSON でない本文の全体は、この決定に
+     *   残していた。メディアタイプは HTTP の意味で、語彙 `http` が持つ（決定 LANG_ADR120: 語彙は、写す相手の技術の整合性を先にする）。
+     * @adr.consequence 語彙 `http` の `body` の宣言に、引数 `mediaType` が加わる。メディアタイプと置いた型が合わない仕様、部分の model の
+     *   決まりを破る仕様、ワイルドカードの `body` に `header("Content-Type")` のフィールドがない仕様を断る要求が加わる（コードは、作業で
+     *   決める）。サーバーとクライアントのトランスパイラは、メディアタイプごとに本文を読み書きし、415 を返す。プラグインは、ファイルや部分の
+     *   ための型を用意しない。部分のファイル名を、`Content-Disposition` から分けて書く形と、`text/*` の UTF-8 でない charset は、要る場面が
+     *   出てから足す。
+     * @adr.alternative 語彙 `http` が、ファイルや部分の型（例: `http.File`、`http.Part`）を用意する: 利用者の API の形を、プラグインが
+     *   決めることになる。部分のヘッダは、`header` で書ける
+     * @adr.alternative メディアタイプを、別のデコレータ（例: `http.contentType("image/png")`）で言う: 一つの場所の形を、二つの
+     *   デコレータで言うことになり、`body` だけを読んでも、本文の形が分からない
+     * @adr.alternative メディアタイプを、置いた型から決める（`bytes` なら `application/octet-stream`、`string` なら `text/plain`）: 型から
+     *   出力を推論することになる（`plugins/language/docs/requirements.md`「出力を推論しない」）。同じ `bytes` の、画像と PDF を言い分けられない
+     */
+    @adr.proposed
+    HTTP_ADR28;
   }
 }
