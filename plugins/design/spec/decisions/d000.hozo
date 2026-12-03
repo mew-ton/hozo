@@ -125,7 +125,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `docs/ide-chain.md`「ユースケース図」
      */
-    @adr.accepted
+    @adr.superseded(Decision000.DESIGN_ADR38)
     @adr.amends(Decision000.DESIGN_ADR1, Decision000.DESIGN_ADR13, Decision000.DESIGN_ADR2)
     DESIGN_ADR15;
 
@@ -712,7 +712,7 @@ namespace hozo.decisions {
      * @adr.alternative ユースケースに結んだ op のテストを、ほかと同じに扱う: ユースケースは、担い手が製品で果たすことで、そこが
      *   確かめられていないことは、ほかの op のテストが足りないことより重い
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR38;
 
     /**
