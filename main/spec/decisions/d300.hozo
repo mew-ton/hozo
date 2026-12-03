@@ -2074,16 +2074,16 @@ namespace hozo.decisions {
 
     /**
      * デコレータの引数の種類に、`ambient` の宣言を名指すもの（`any ambient`）を足す。`of` で、その `ambient` の型を限れる
-     * （`any ambient of browser.Form`: 型が `browser.Form` に渡せる `ambient` だけ）。引数は、`ambient` の名前で渡し、デコレータは、値では
+     * （`any ambient of html.FormElement`: 型が `html.FormElement` に渡せる `ambient` だけ）。引数は、`ambient` の名前で渡し、デコレータは、値では
      * なく、その宣言を受け取る（`any state` が状態の宣言を受け取るのと同じ）。
      *
      * ```
-     * namespace browser {
+     * namespace html {
      *   decorator fn userAction(kind: UserAction, target: any ambient of Element);
      * }
      * namespace storefront {
-     *   ambient orderForm: browser.Form;
-     *   export fn submitPlaceOrder(o: Order) { … }   // 付けるデコレータ: browser.userAction(browser.UserAction.Submit, orderForm)
+     *   ambient orderForm: html.FormElement;
+     *   export fn submitPlaceOrder(o: Order) { … }   // 付けるデコレータ: html.userAction(html.UserAction.Submit, orderForm)
      * }
      * ```
      *

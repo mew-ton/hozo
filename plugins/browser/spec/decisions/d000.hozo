@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR4 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR5 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -41,5 +41,89 @@ namespace hozo.decisions {
      */
     @adr.proposed
     BROWSER_ADR4;
+
+    /**
+     * ブラウザの画面の設計は、言語の今の仕組み（状態、分類、効果の遷移、配線）で書き、語彙は、写す相手の技術ごとに二つに分ける:
+     * ブラウザ（URL、履歴、保存）の語彙 `browser` と、描画した要素（HTML と、その上のイベント）の語彙 `html`。二つとも、プラグイン
+     * `browser` が配る。
+     *
+     * | 設計 | 書き方 | 語彙 |
+     * |---|---|---|
+     * | 今の場所（URL） | 状態。ブラウザが持つことを、語彙のデコレータで言う。出力の単位に一つ | `browser` |
+     * | ページ | 場所の状態の分類のケース。ケースに、パスを言うデコレータを付ける。パスは重ならず、どのパスにも合わない URL は `as else` のケース | `browser` |
+     * | ページの遷移 | 場所の分類への効果の遷移（`Page as any -> Order`）。履歴に積む | `browser` |
+     * | ページを開いたときの処理 | 入口。場所がそのケースに入るたび（アプリの中の遷移、直打ち、再読み込み、戻る・進む）に呼ばれる。パスとクエリの引数は、名前で、入口の引数に結ぶ | `browser` |
+     * | 入口が、どのページのものか | 入口に付けるデコレータ。書かなければ、どのページでも | `browser` |
+     * | 描画した要素（フォーム、リンク、ボタン） | `ambient`（決定 MAIN_ADR377、MAIN_ADR378）。型は、DOM のインターフェースに揃えた語彙の型（`html.FormElement`、`html.AnchorElement`） | `html` |
+     * | ユーザーの操作 | 入口。要素と、操作の種類（送信、クリックなど）を、デコレータの引数で言う | `html` |
+     * | ガード（どの状態のとき、操作が効くか） | 入口の配線の `match (by …)`。何もしないマスは、何もしないアーム。マスの漏れは、`match` が、すべてのケースを書く決まりで断る | なし |
+     * | 手順の中の状態、読み込み中、画面に渡す値 | 内部の状態の分類のケースと、その絞り込み | なし |
+     * | 受けなかった例外 | 決定 LANG_ADR132 のとおり。名前のない失敗は、ブラウザのプラグインが、決まったエラーの表示に解釈する | なし |
+     *
+     * - **要素は、役割とアクセシビリティで見分ける。** 役割は、要素の型から決まる（`html.AnchorElement` なら `link`）。要素を断定する
+     *   材料は、デコレータで言い、アクセシブルな名前などの、利用者にも支援技術にも見える性質を元にする。`id`、CSS のセレクタ、
+     *   `data-testid` のような、テストのための目印は、使わない。E2E のテストは、同じ役割と名前で、要素を探す。
+     * - **操作の入口は、遷移を起こすだけで、着いた先の読み込みを知らない。** 読み込みは、着いたページを開いたときの入口が受け持つ。
+     *
+     * ```
+     * namespace storefront {
+     *   state location: browser.Location;               // 付けるデコレータ: ブラウザの場所の印
+     *   classify Page of location {
+     *     Checkout;                                       // 付けるデコレータ: パス "/checkout"
+     *     Order;                                          // 付けるデコレータ: パス "/order/{key}"
+     *   }
+     *   ambient orderForm: html.FormElement;              // 付けるデコレータ: 見分ける材料
+     *   effect fn toOrderPage(key: OrderKey): effects Page as any -> Order;
+     *
+     *   export fn submitPlaceOrder(o: Order) {            // 付けるデコレータ: orderForm の送信の操作、ページ Checkout
+     *     match (by Checkout) {
+     *       Quoted => {
+     *         sendOrder(o);
+     *         val p = shop.placeOrder(o);
+     *         finishPlacing();
+     *         toOrderPage(p.key);
+     *       };
+     *       Entering, Placing => { };
+     *     }
+     *   }
+     *
+     *   export fn orderPageOpen(key: OrderKey) {          // 付けるデコレータ: ページ Order を開いたとき
+     *     val o = shop.orderByKey(key);
+     *     showOrder(o);
+     *   }
+     * }
+     * ```
+     *
+     * （デコレータの名前と引数は、この決定では決めないので、行末のコメントに、意味だけを書いた。）
+     *
+     * この決定で決めないこと（#396）: デコレータの名前と引数、フォームを見分ける材料（アクセシブルな名前か、`name` 属性か）、クエリの
+     * 引数の書き方、ページを離れるときの確かめ、ダイアログ、開いたときの処理の中での送り直しを、積むか置き換えるか、画面の言葉を
+     * 多言語にしたときの名前。同じ入口の追い越しと、待っている間に場所が変わることは、#343。
+     *
+     * @adr.context 語彙 `browser.page` は、ページを、パスを付けた op（返す union のアームが表示の状態）で書き、操作を `interaction(page,
+     *   when)`、例外の後の画面を `fallback`、URL の状態を `path` / `query` の付いた状態で書いていた。サンプル `order-app` は、アームごとの
+     *   操作、描き直し、待つこと、例外の後の画面を言えなかった（`tests/samples/order-app/README.md` の F30）。遷移は、操作の fn の中の
+     *   効果に埋もれていた。語彙を解釈するトランスパイラは、まだなかった。語彙は、写す相手の技術の整合性を先にして決める（決定
+     *   LANG_ADR120）。
+     * @adr.consequence 語彙 `browser.page` の、op に付ける `route`、`interaction`、`fallback`、状態に付ける `path` / `query` と、
+     *   `browser.page.Query` は、なくなる。語彙 `html` が加わる。サンプル `order-app` の `web/` の画面は、この形に書き直す。ブラウザに出す
+     *   トランスパイラ（React など）は、場所の状態、ページの分類、入口から、フック（状態、今のケース、操作の関数）と、URL と場所の対応を
+     *   作る。画面の操作の配線にも、流れのテストと、失敗を注入するテスト（決定 LANG_ADR117〜LANG_ADR119）が当たる。
+     * @adr.alternative 画面の手順を、アプリに一つの状態機械（手順の状態）で持ち、そのケースに URL を付ける: 手順に入らない画面（一覧、
+     *   設定）があり、一つの画面に手順のいくつもの段が乗り、手順はアプリに一つではないので、手順と画面が一対一にならない
+     * @adr.alternative URL と場所の状態を、ブラウザが直に合わせる（URL を開けば、場所がそのケースに入るだけ）: 戻るボタンや直打ちで、
+     *   どのページからどのページへも移れ、着いた先の読み込みを書く所がない
+     * @adr.alternative ページを開く処理を、遷移を起こす操作の入口に持たせる（操作が、場所の効果のあと、読み込みまで行う）: 操作は、
+     *   送信やクリックなど、ページの上のいろいろなきっかけで起き、戻るボタンで開かれたときは、場所がもう移っているので、同じ遷移の効果が、
+     *   呼ばれ方で、動いたり動かなかったりする
+     * @adr.alternative ガードを、入口に付けるデコレータ（例: `when: CheckoutView.Quoted`）で言う: 何もしないマスと、マスの漏れを、別の
+     *   決まりで言うことになる。配線の `match` なら、今の決まりで言える
+     * @adr.alternative 要素を、`id`、CSS のセレクタ、`data-testid` で見分ける: 利用者に見えない、テストのための目印で、アクセシビリティ
+     *   と結びつかない
+     * @adr.alternative 要素を、対象のない分類のケース（例: `classify Element of never { OrderForm; }`）で並べる: 要素は、値を分けた
+     *   ものではない
+     */
+    @adr.proposed
+    BROWSER_ADR5;
   }
 }
