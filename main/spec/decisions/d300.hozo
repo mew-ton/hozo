@@ -1845,7 +1845,7 @@ namespace hozo.decisions {
      * @adr.alternative 標準の分類 `list` のケースの名前を、`None` / `Some` に揃える: 今ある名前（`Empty` / `HasItems`）を書いた
      *   仕様が書き換わる。ケースの書き方（`as some`）と、標準の分類の名前は、別のもの
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision300.MAIN_ADR370)
     MAIN_ADR371;
   }

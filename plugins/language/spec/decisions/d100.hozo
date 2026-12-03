@@ -987,7 +987,7 @@ namespace hozo.decisions {
      * @adr.alternative 型の種類に、`{ kind: "some"; of: Type }` を足す: 並びとしての扱い（要素の型、互換の 6）を、
      *   プラグインが二つの種類で書き分けることになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR131;
   }
 }

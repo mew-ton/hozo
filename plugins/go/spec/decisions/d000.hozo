@@ -895,7 +895,7 @@ namespace hozo.decisions {
      * @adr.alternative 空でない並びを、型で守る構造体（例: `struct { Head T; Tail []T }`）に写す: 並びとして使うたびに、
      *   変換が要る。Go の慣習から外れる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR77;
   }
 }
