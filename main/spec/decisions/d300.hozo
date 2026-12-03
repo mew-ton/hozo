@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR369）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR370）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR369 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR370 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1713,5 +1713,56 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR369;
+    /**
+     * 段階ごとに値がそろう model を、継承した model で言える。
+     *
+     * 1. **変えられる型に「狭める」を足す**（`main/docs/types.md`「変えられる型」の 7）: O が `optional(O')` で、N が O' に、
+     *    「変えられる型」の 1〜5、7 で変えられる。`override parcel: Parcel;`（元は `parcel: Parcel?`）と書ける。
+     * 2. **絞り込める型に、狭めた model を足す**（同「絞り込める型」の 3）: S が model への `ref`、T が S を継承した model で、
+     *    T が S から変えたフィールドが、どれも、等しい型（変えられる型の 1）か、狭めた型（同 7）であるとき。T は、フィールドを
+     *    足さず、`never` で消さない。
+     * 3. **この絞り込みは、型で決まる**（同「型で決まる絞り込み」に、`CaseTyping.by` の名前 `narrowed` を足す）: 当たるのは、T が
+     *    狭めたフィールドが、どれも値を持つとき。人の述語は要らない。
+     * 4. **一つの分類に、狭めた model のケースは、一つまで。** 二つあれば、両方の狭めたフィールドに値を持つ値が、どちらにも
+     *    当たり、ケースが排他でない。段階を重ねるときは、絞り込んだ値を、次の分類で、さらに絞る。
+     *
+     * ```hozo
+     * model Shipment { id: ShipmentId; parcel: Parcel?; label: Label?; }
+     * model Packed extends Shipment { override parcel: Parcel; }
+     * model Labelled extends Packed { override label: Label; }
+     *
+     * classify Packing of Shipment {
+     *   Packed:  Shipment as Packed;
+     *   Waiting: Shipment as else;
+     * }
+     * classify Labelling of Packed {
+     *   Labelled:   Packed as Labelled;
+     *   Unlabelled: Packed as else;
+     * }
+     * ```
+     *
+     * 絞り込んだ値（`case(Stage, Packed, of Shipment)`）は、絞り込みを捨てて、元の型の位置に渡せる（「互換」の 4）。継承した
+     * model と元の model の間に互換はない（決定 MAIN_ADR315）ことは、変わらない: 作った `Packed` の値を、`Shipment` の位置には
+     * 渡せない。
+     *
+     * @adr.context 変えられる型（`override` で書ける型）は、等しい型、union に広げる、継承した型に差し替える、と、それを
+     *   `optional` と配列の中に当てたものだけで、`optional` を外すことはできなかった（TYPE_REQ14）。model を、それを継承した model
+     *   に絞るケースも、書けなかった（CLS_REQ6）。サンプル `order-app` は、「この段階では、荷物がある」を一つの model で言えず、
+     *   事実を別の表（`parcels`、`labels`）に分け、存在の分類（`Packing`、`Labelling`）で絞り、そろった組を運ぶ model
+     *   （`Sealed`、`Dispatched`）を書いた（README の F9、#312）。
+     * @adr.consequence `override` で `optional` を外せる。分類で、元の model から、狭めた model に、述語なしで絞れる。保存先の
+     *   列は、元の model のとおり、値がないことを持てる列のまま。事実を別の表に分ける書き方も、そのまま書ける。基底の出力
+     *   （Go の、狭めた model の構造体と、元の model の値から作る変換）は、基底の決定が決める。
+     * @adr.alternative 足さず、事実を別の表に分けて、存在の分類で絞る: 一つの行の段階を、型で言えず、そろった組を運ぶだけの
+     *   model が増える
+     * @adr.alternative 狭めた model への絞り込みを、述語の要る絞り込みにする: 当たるかは、フィールドに値があるかだけで決まる
+     *   ので、人が述語を書く理由がない
+     * @adr.alternative 狭めた model に、フィールドを足すことも認める: 足したフィールドの値は、元の model の値の中にないので、
+     *   絞り込みで作れない
+     * @adr.alternative 一つの分類に、狭めた model のケースを、いくつも並べ、狭めたフィールドの多い方から当てる: ケースが
+     *   排他でなく、書いた順で意味が変わる（ケースの排他は、決定 LANG_ADR122 が、テストで確かめる）
+     */
+    @adr.proposed
+    MAIN_ADR370;
   }
 }
