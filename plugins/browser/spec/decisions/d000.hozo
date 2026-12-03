@@ -832,7 +832,7 @@ namespace hozo.decisions {
      * @adr.alternative 状態に付けるデコレータ（例: `confirmLeave`）で、その状態が真の間、ブラウザが確かめる: 確かめる条件を、状態一つの
      *   値でしか言えず、確かめ方も、ブラウザが決めたものに限られる
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR18;
   }
 }
