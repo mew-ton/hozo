@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR35）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR36）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR35 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR36 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -559,8 +559,67 @@ namespace hozo.decisions {
      * @adr.alternative シナリオの前提（ログインしていない、など）を、ユースケースか、シナリオの op の印で言う: 前提の形（セッションの
      *   持ち方など）はアプリごとに違い、画面とアプリの状態と効果で書けば足りる
      */
-    @adr.proposed
+    @adr.superseded(Decision000.DESIGN_ADR36)
     @adr.amends(Decision000.DESIGN_ADR34)
     DESIGN_ADR35;
+
+    /**
+     * ユースケース（決定 DESIGN_ADR32、DESIGN_ADR33）に結ぶ関数は、シナリオの op: 担い手が、そのユースケースを果たすときの、具体的な操作の
+     * 並び（例: サイトを開き、ログインの導線を踏み、ID とパスワードを入れて送る）を、配線に書いた op。シナリオの op が呼ぶのは、担い手が
+     * 触れる入口: 画面があれば、ユーザーの操作の入口とページを開いたときの入口（決定 BROWSER_ADR5）。画面がなければ、CLI のコマンド、
+     * HTTP の API の入口のような、担い手が直に呼ぶ入口で、シナリオは、そのままバックエンドに届く。どの入口が担い手の触れるものかは、
+     * アプリの形で決まるので、ユースケースの書き方では、層を限らない。ユースケースとシナリオの op は、いつも一対一とは限らない: 一つの
+     * ユースケースに、いくつものシナリオの op（筋の違い）を結んでよい。
+     *
+     * シナリオの前提（例: ログインしていない）は、ユースケースの書き方では言わない。前提は、画面とアプリの状態と効果で書くもので、その形
+     * （例: セッションをどう持つか）は、アプリごとに違う。
+     *
+     * 例。デコレータの名前と引数は、決めていない（#400）:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** ログインする *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     SignIn;
+     *   }
+     * }
+     *
+     * namespace scenarios {
+     *   /** トップから、ID とパスワードでログインする *／
+     *   @prd.usecase.realizes(design.Usecase.SignIn)
+     *   fn signIn(id: type.UserId, password: type.Password) {
+     *     storefront.topPageOpen();
+     *     storefront.clickSignIn();
+     *     storefront.submitSignIn({ id: id, password: password });
+     *   }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。`storefront` の三つは、
+     * BROWSER_ADR5 の形の、ページを開いたときの入口と、ユーザーの操作の入口。）
+     *
+     * @adr.context 決定 DESIGN_ADR34 は、関数の側からユースケースを指すと決め、結べる関数を、設計の中の `fn` と `ambient fn` とし、例で
+     *   `ambient fn` の `stripe.charge` を「Stripe で支払う」に結んでいた。言葉で書いたユースケース（ログインする、注文する、Stripe で
+     *   支払う）を、それを果たす関数に当てると、一つのユースケースを、画面の入口、画面の側の op、バックエンドの入口、外の関数のように、
+     *   層をまたいだいくつもの関数が果たしていた。どれもユースケースに結ぶと、どれが担い手の操作で、どれがその先の処理かが、印から
+     *   分からなかった。
+     * @adr.consequence 決定 DESIGN_ADR34 のうち、結べる関数を直す: 結ぶのはシナリオの op（DESIGN_ADR34 の例の、`ambient fn` の
+     *   `stripe.charge` そのものを「Stripe で支払う」に結ぶ形は、とらない。結ぶのは、客が支払うときの操作の並びの op で、その配線が、
+     *   画面の入口や、`stripe.charge` を呼ぶ）。関数の側から指すこと、一つの関数がいくつものユースケースを指せることは、DESIGN_ADR34 のまま。シナリオの op は、担い手の操作を
+     *   順に再現するので、E2E テストの起点になりうる。決定 DESIGN_ADR15（印 `prd.usecase.of` を付けた op を、操作の op として実装のコードに
+     *   出す）と、業務フロー（`prd.business.flow`）が呼べる op の決まり（GODESIGN_REQ8）との関係は、#400 で決める。
+     * @adr.alternative ユースケースを果たす関数（画面の入口、画面の側の op、バックエンドの入口、`ambient fn`）を、どれもユースケースに結ぶ:
+     *   担い手の操作と、その先の処理が、印から見分けられない
+     * @adr.alternative シナリオの op が呼べる入口を、画面の入口に限る: 画面のないアプリ（CLI、HTTP の API）では、担い手が、バックエンドの
+     *   入口を直に呼ぶ
+     * @adr.alternative ユースケースとシナリオの op を、一対一にする: パスワードを間違えた、多要素認証がある、のような筋の違いを、一つの
+     *   ユースケースに結べない
+     * @adr.alternative シナリオの前提（ログインしていない、など）を、ユースケースか、シナリオの op の印で言う: 前提の形（セッションの
+     *   持ち方など）はアプリごとに違い、画面とアプリの状態と効果で書けば足りる
+     */
+    @adr.proposed
+    @adr.amends(Decision000.DESIGN_ADR34)
+    DESIGN_ADR36;
   }
 }
