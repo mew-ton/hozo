@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR39）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR40）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR39 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR40 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -757,5 +757,54 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR16)
     DESIGN_ADR39;
+
+    /**
+     * ユースケースの語彙 `prd.usecase` のデコレータは、二つ: ユースケースのケース（決定 DESIGN_ADR33）に付けて、行う担い手を並べる `by` と、
+     * op に付けて、果たすユースケースを並べる `realizes`（決定 DESIGN_ADR34、DESIGN_ADR37）。どちらも、核の印 `hint` を持つ（解釈されなくて
+     * よい）。
+     *
+     * ```
+     * namespace prd.usecase {
+     *   /** このケースは、ユースケース。行う担い手を並べる *／
+     *   decorator by(...actors: any case of never) for case of never;
+     *
+     *   /** この op は、並べたユースケースを果たす *／
+     *   decorator realizes(...usecases: any case of never) for op;
+     * }
+     * ```
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** ログインする *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     SignIn;
+     *   }
+     * }
+     *
+     * namespace scenarios {
+     *   @prd.usecase.realizes(design.Usecase.SignIn)
+     *   fn signIn(id: type.UserId, password: type.Password) { … }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。語彙の宣言の前の、核の印
+     * `hint` は、行の頭に印の記号を置けないので、例から省いた。）
+     *
+     * @adr.context 語彙 `prd.usecase` は、op に付けて担い手を並べる `decorator of(...actors: any case of never) for op;` だけを持っていた
+     *   （決定 DESIGN_ADR14）。ユースケースは、対象のない分類のケースとして置き（DESIGN_ADR33）、担い手はそのケースに付け、op は関数の側
+     *   から果たすユースケースを指す（DESIGN_ADR34）ことになり、二つのデコレータの名前と引数が要った。
+     * @adr.consequence 語彙の `prd.usecase.of` は、なくなる（`plugins/design/spec/prd.hozo` と、それを読む `go-design`、サンプル
+     *   `shop-server` を書き直す）。図に対応するデコレータの名前は、後で変えてよい（DESIGN_ADR14）。
+     * @adr.alternative 担い手を言うデコレータを `of`（今の名前）のまま、付ける先だけを、ユースケースのケースに変える: 「ユースケースは、
+     *   担い手の」と読め、行う者を言うことが、名前から分からない
+     * @adr.alternative 結ぶデコレータを、要求の印と同じ `ref` の形（例: `prd.usecase.ref`）にする: 辿るための印と、果たすことの違いが、
+     *   名前から分からない
+     */
+    @adr.proposed
+    @adr.amends(Decision000.DESIGN_ADR14)
+    DESIGN_ADR40;
   }
 }
