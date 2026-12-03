@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR11）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR10 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR11 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -484,5 +484,48 @@ namespace hozo.decisions {
      */
     @adr.accepted
     BROWSER_ADR10;
+
+    /**
+     * 語彙 `html` の `valueOf(control)`（決定 BROWSER_ADR10）を付けた状態は、利用者が入力欄に入力すると、ブラウザが、その状態の組み込みの
+     * 効果（`single` の状態なら `put`。`main/docs/check.md`「状態の形」）を行って変える。配線からも、ほかの状態と同じく、組み込みの効果で
+     * 変えられ、変えれば、入力欄の表示も変わる。
+     *
+     * ```
+     * namespace storefront.checkout {
+     *   @html.valueOf(emailInput)
+     *   state email: string;            // 利用者が入力すると、ブラウザが email.put を行う
+     *
+     *   @html.byLabelText("メールアドレス")
+     *   ambient val emailInput: html.InputElement;
+     *   @html.byRole("form", name: "注文")
+     *   ambient val orderForm: html.FormElement;
+     *
+     *   @html.onSubmit(orderForm)
+     *   export fn submitOrder(): effects email.put {
+     *     val p = shop.placeOrder(email);
+     *     email.put("");                // 送ったら、入力欄を空にする
+     *     toOrderPage(p.key);
+     *   }
+     * }
+     * ```
+     *
+     * - 利用者の入力で状態を変えるのに、入口の fn は要らない。ブラウザに出すトランスパイラは、`valueOf` を、画面のフレームワークの、
+     *   入力欄と値の双方向の結び付け（Vue の `v-model`、React の制御された入力）に写す。
+     * - 流れのテストでは、利用者の入力を、その状態への組み込みの効果として置く。
+     * - この決定で決めないこと: 入力欄の種類ごとの、値と状態の型の対応（チェックボックスの、選んだかどうか、複数を選べる選択欄、
+     *   ファイルの入力など、値が文字一つでない入力欄）。語彙 `html` を作るときに決める。
+     *
+     * @adr.context 決定 BROWSER_ADR10 で、入力欄の値は、ページの名前空間の状態に置き、`valueOf` で入力欄と結ぶことになった。Hozo の状態は、
+     *   効果でしか変わらない（`main/docs/check.md`「状態の形」）が、入力欄の状態は、利用者の入力でブラウザが変え、設計の配線の中に、
+     *   変える効果がなかった。
+     * @adr.consequence 入力欄の状態も、効果で変わる決まりの中に収まる。初期値を入れる、送った後に空にする、は、配線の組み込みの効果で
+     *   書く。
+     * @adr.alternative 入力のたびに、`onInput` の入口の fn を書き、その中で組み込みの効果を行う: `valueOf` と同じ結び付きを、入力欄
+     *   ごとに二度書くことになる
+     * @adr.alternative 入力欄の状態は、ブラウザだけが変え、配線からは変えられない: 送った後に入力欄を空にすることや、初期値を入れる
+     *   ことが書けない
+     */
+    @adr.proposed
+    BROWSER_ADR11;
   }
 }
