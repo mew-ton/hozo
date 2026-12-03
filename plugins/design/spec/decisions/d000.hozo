@@ -688,7 +688,7 @@ namespace hozo.decisions {
      * @adr.alternative シナリオの前提（ログインしていない、など）を、ユースケースか、シナリオの op の印で言う: 前提の形（セッションの
      *   持ち方など）はアプリごとに違い、画面とアプリの状態と効果で書けば足りる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR34)
     DESIGN_ADR37;
   }
