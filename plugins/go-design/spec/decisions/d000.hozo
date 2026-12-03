@@ -141,7 +141,7 @@ namespace hozo.decisions {
      * @adr.alternative フローを持つ名前空間には、ユースケースに結んだ op を置かない、と読み替える: 分ける理由（印を付けた op をアプリの
      *   コードに出す）がなくなり、テストの起点にしかならない op まで、別の名前空間に分けることになる
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR11;
   }
 }
