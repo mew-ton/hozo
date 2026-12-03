@@ -650,6 +650,9 @@ namespace hozo.decisions {
      * `ambient fn` と同じく、実装が、動き始めるときに与える（決定 MAIN_ADR381）。外の API を、どの場所（origin）で、どのライブラリで、
      * どの認証で呼ぶかは、すべて、その実装が持つ。
      *
+     * - 経路のデコレータを付けるのは、アプリが、HTTP で直に呼ぶ外の API の入口（ライブラリがなく、HTTP の定義だけがある API）。
+     *   外のサービスが、ライブラリ（SDK）の関数を配っていて、アプリがそれを呼ぶなら、`ambient fn` は、そのライブラリの関数の形で書き、
+     *   経路のデコレータは付けない: アプリが呼ぶのは関数で、その先の HTTP の形は、ライブラリの中にあり、設計の外。
      * - 経路のデコレータと、場所のデコレータ（`path`、`param`、`header`、`body`）が言うのは、外の API が、どのメソッドとパスで、何を
      *   どこに載せて受けるか。設計を読む人と、図のための記録で、コードにはならない。
      * - 受け取る口か呼ぶ口かと、呼ぶ口の origin を、名前空間ごとに設定で名指す決まり（決定 HTTP_ADR25）は、`ambient fn` でない経路
@@ -657,10 +660,10 @@ namespace hozo.decisions {
      *   決まり（同）も、`ambient fn` の経路には当たらない。
      *
      * ```
-     * namespace stripe {
-     *   /** カードで支払う *／
-     *   @http.post("/v1/charges")
-     *   ambient fn charge(params: ChargeParams): Charge throws CardError;
+     * namespace psp {
+     *   /** カードで支払う。決済代行は、HTTP の定義（OpenAPI）だけを配り、ライブラリを配っていない *／
+     *   @http.post("/v1/payments")
+     *   ambient fn pay(params: PaymentParams): Payment throws CardDeclined;
      * }
      * ```
      *
@@ -673,7 +676,8 @@ namespace hozo.decisions {
      *   かった。決定 MAIN_ADR381 で、設計の外の関数の入口を `ambient fn` で書けるようになり、MAIN_ADR381 は、何に結ぶかを、付けた語彙の
      *   デコレータが言う、とし、HTTP の分を、この決定に任せていた。
      * @adr.consequence 決定 MAIN_ADR381 のうち、経路のデコレータが `ambient fn` を外の HTTP の入口に結ぶ、と読める所を、直す: 経路の
-     *   デコレータは、結ばない。外の HTTP の API は、`ambient fn` と経路のデコレータで書き、仕様から、外のものと分かる。それを呼ぶコード
+     *   デコレータは、結ばない。MAIN_ADR381 の例は、ライブラリを配る Stripe の入口に `http.post` を付けているが、ライブラリの関数を呼ぶ
+     *   入口には、経路のデコレータを付けない。外の HTTP の API は、`ambient fn` と経路のデコレータで書き、仕様から、外のものと分かる。それを呼ぶコード
      *   （origin、認証、再試行を含む）は、アプリのコードに置く。流れのテストでは、ほかの `ambient fn` と同じく、にせものに置き換える。
      *   OpenAPI から作る取り込み（#393）は、`ambient fn` と経路のデコレータを出す。
      * @adr.alternative 経路を出すトランスパイラが、`ambient fn` の経路から、呼ぶ口を作り、呼ぶ先の origin を設定に書く: 外の API を呼ぶ
