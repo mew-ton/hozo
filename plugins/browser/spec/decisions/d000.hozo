@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR13）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR14）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR13 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR14 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -592,5 +592,89 @@ namespace hozo.decisions {
      */
     @adr.accepted
     BROWSER_ADR13;
+
+    /**
+     * 操作の入口（決定 BROWSER_ADR9）が、どのページのものかは、入口の fn に付ける `browser.at(...cases)` で、ページかレイアウトの
+     * ケースを名指して言う。レイアウトは、ページをまとめるもので、対象のない分類（`classify Layout of never`）のケースとして書き、ケースに
+     * `browser.layout(...pages)` を付けて、そのレイアウトのページを並べる。`browser.layout.else` を付けたケースは、
+     * ほかのケースに並べなかった、残りのページ。`at` を省いた入口は、どのページでも出る。
+     *
+     * ```
+     * namespace browser {
+     *   decorator at(...cases: any case of any) for op;
+     *   decorator layout(...pages: any case of any) for case of any;
+     *   namespace layout {
+     *     decorator else for case of any;
+     *   }
+     * }
+     * ```
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   classify Page of browser.location {
+     *     @browser.page("/login")
+     *     Login;
+     *     @browser.page("/signup")
+     *     Signup;
+     *     @browser.page("/cart")
+     *     Cart;
+     *     @browser.page("/order/{key}")
+     *     Order;
+     *     NotFound as else;
+     *   }
+     *
+     *   classify Layout of never {
+     *     @browser.layout(Page.Login, Page.Signup)
+     *     Guest;
+     *     @browser.layout.else()
+     *     Member;
+     *   }
+     *
+     *   @browser.at(Layout.Member)
+     *   @html.onClick(logoutButton)
+     *   export fn logout() { … }
+     *
+     *   @browser.at(Page.Order)
+     *   @html.onClick(cancelButton)
+     *   export fn cancelOrder() { … }
+     *
+     *   @html.onClick(cartLink)
+     *   export fn toCart() { … }
+     * }
+     * ```
+     *
+     * （決定のコメントの中では、引数のないデコレータも、行の頭で印と読まれないように、空の括弧を付けて書いた。）
+     *
+     * - `at` には、ケースをいくつも並べられる（`at(Page.Cart, Page.Order)`）。
+     * - レイアウトは、場所の値を分ける分類ではなく、ページの名前のまとまりなので、対象のない分類にする（型にも、`match` にも、効果の
+     *   遷移にも書けない。`main/docs/check.md`「分類」の「対象のない分類」）。
+     * - レイアウトの分類の、どのケースにも `layout` か `layout.else` を付け、どのページも、ちょうど一つのケースに入る。`layout.else` の
+     *   ケースがなければ、どのページも、どれかのケースの `layout` に並べる。並べ漏れと、二つのケースに並べたページは、検査で断る（コードは、作業で決める）。
+     *   `layout.else` のケースは、一つのレイアウトの分類に、一つまで。
+     * - ページを開いたときの入口（`browser.onOpen`）には、`at` を付けない: 引数で、もうページを名指している。
+     * - ブラウザに出すトランスパイラは、レイアウトの分類を、画面のフレームワークのレイアウト（Nuxt の `layouts/`、Next.js の `layout`）に
+     *   写し、`at` でレイアウトを名指した入口の部品を、そのレイアウトに置く。
+     * - デコレータ `browser.layout` と、名前空間 `browser.layout`（`else` を持つ）が、同じ名前で並べられるかは、作業で、名前の解決の決まり
+     *   （`main/docs/resolve.md`）に照らす。並べられなければ、名前を変える決定を足す。
+     *
+     * @adr.context 決定 BROWSER_ADR5 は、入口がどのページのものかを、デコレータで言うとしていた。名前と引数は、決めていなかった（#396）。
+     *   ページの名前空間（決定 BROWSER_ADR10）は、ページの分類のケースと結び付いていない。名前空間には、デコレータを付けられない
+     *   （#265）。ヘッダーのように、いくつものページに出る部品があり、「ログインした後の画面のすべて」のような、ページのまとまりで
+     *   言いたい入口がある。
+     * @adr.consequence 「ログインした後の画面」のような、ページのまとまりに、名前が付く。新しいページをどのレイアウトに入れるかは、
+     *   書く人が、`layout` に並べるか、`layout.else` のケースに任せるかで決める。
+     * @adr.alternative レイアウトを、場所の分類（`classify Layout of browser.location`）にする: レイアウトは、場所の値を分けるのではなく、
+     *   ページの名前をまとめるだけで、レイアウトで `match` や遷移を書く場面がない。ケースごとの場所の型も、要らない
+     * @adr.alternative `at` と、除くページを並べる `notAt`（例: `notAt(Page.Login, Page.Signup)`）: ページが増えるたびに、意図せず、
+     *   その入口が出るページが増える。ページのまとまりに、名前が付かない
+     * @adr.alternative 入口のページを、入口を置いた名前空間から決める: プラグインは、書き方から出力を推論しない
+     *   （`plugins/language/docs/requirements.md`「出力を推論しない」）
+     * @adr.alternative 入口のページを、要素の `ambient val` に付ける: 一つの要素に、ページごとに違う入口が付くことがあり、トランス
+     *   パイラが置き場を要るのは、入口
+     */
+    @adr.proposed
+    BROWSER_ADR14;
   }
 }
