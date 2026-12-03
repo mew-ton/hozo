@@ -127,16 +127,14 @@ namespace hozo.decisions {
     BROWSER_ADR5;
 
     /**
-     * ブラウザが持つもの（場所、クエリの引数、クッキー、保存、オリジン）は、語彙 `browser` が、状態と `ambient` の値として、用意する。
-     * 使う側は、それを宣言せず、分類し、読み、効果で変える。
+     * ブラウザが持つもの（場所、クッキー、保存、オリジン）は、語彙 `browser` が、状態と `ambient` の値として、用意する。使う側は、それを
+     * 宣言せず、分類し、読み、効果で変える。ページを開いたときの入口は、パスとクエリの引数を、HTTP の経路と同じく、フィールドに場所の
+     * デコレータを付けた model 一つで受け取る。
      *
      * ```
      * namespace browser {
      *   scalar Location extends string;
      *   state location: Location;
-     *
-     *   model Params { [name: string]: string; }
-     *   state params: Params;
      *
      *   model Cookies { [name: string]: string; }
      *   state cookies: Cookies;
@@ -149,13 +147,21 @@ namespace hozo.decisions {
      *   ambient val origin: Origin;
      *
      *   decorator path(pattern: string) for case of any;
+     *
+     *   @entry
+     *   decorator fn onOpen(page: any case of any);
+     *   decorator path(name: string?) for field;
+     *   decorator query(name: string?) for field;
      * }
      * ```
      *
      * - `location` は、今の URL。ページは、使う側が、`location` の分類のケースとして書き、ケースに `path(pattern)` を付けて、パスの形を
-     *   言う（決定 BROWSER_ADR5 の「ページ」の行）。パスの中の `{名前}` は、ページを開いたときの入口の、同じ名前の引数に結ぶ。どのパスにも
-     *   合わない URL は、`as else` のケース。
-     * - `params` が何を持つか（クエリの引数だけか、パスの `{名前}` の値も入れるか）と、入口の引数への結び方は、#396 で決める。
+     *   言う（決定 BROWSER_ADR5 の「ページ」の行）。どのパスにも合わない URL は、`as else` のケース。
+     * - `onOpen(page)` を付けた fn は、場所がそのページのケースに入るたびに呼ばれる入口（BROWSER_ADR5 の「ページを開いたときの処理」の
+     *   行）。引数は、model 一つで、そのフィールドに、`path(name)`（パスの中の `{name}` の値）か、`query(name)`（クエリの、その名前の値）を
+     *   付ける。`name` を省けば、フィールドの名前。語彙 `http` の、リクエストの model のフィールドに付ける `query`、`header` と、同じ形。
+     *   ケースに付ける `path(pattern)` と、フィールドに付ける `path(name)` は、付ける先ごとの同名の宣言（決定 MAIN_ADR351）。
+     * - パスやクエリの値が、フィールドの型に変えられないとき、クエリの値がないときの扱いは、#396 で決める。
      * - `cookies` は、JavaScript から読めるクッキー。HttpOnly のクッキーは、ブラウザが送るだけで、設計に出ない。
      * - ページを受け取ったときの HTTP のヘッダーは、用意しない: ブラウザの JavaScript から読めない。リクエストに載せるヘッダーの値は、
      *   経路のリクエストの model の、`http.header` を付けたフィールドで、呼ぶ側の配線が、アプリの状態か、`localStorage` や `cookies` から
@@ -172,19 +178,30 @@ namespace hozo.decisions {
      *     Order;
      *     NotFound as else;
      *   }
+     *
+     *   model OrderPageParams {
+     *     @browser.path("key") key: string;
+     *     @browser.query("storeId") storeId: string;
+     *   }
+     *
+     *   @browser.onOpen(Page.Order)
+     *   export fn orderPageOpen(params: OrderPageParams) { … }
      * }
      * ```
      *
      * @adr.context 決定 BROWSER_ADR5 は、今の場所（URL）を、使う側が宣言した状態に、ブラウザが持つことを言うデコレータを付けて書く、
      *   とし、デコレータの名前と引数は決めていなかった（#396）。決定 BROWSER_ADR2 は、ブラウザに保存する状態を、使う側の状態に付ける
-     *   デコレータ `browser.localStorage` で言う、としていた。語彙 `browser.page` には、URL の状態に付ける `path` と `query` と、クエリの
-     *   model `browser.page.Query` があった。
+     *   デコレータ `browser.localStorage` で言う、としていた。パスとクエリの引数は、名前で、入口の引数に結ぶ、とだけ決めていた。語彙
+     *   `browser.page` には、URL の状態に付ける `path` と `query` と、クエリの model `browser.page.Query` があった。語彙 `http` は、経路の
+     *   引数を、リクエストの model のフィールドに、場所のデコレータ（`query`、`header`、`body`）を付けて受け取る。
      * @adr.consequence 決定 BROWSER_ADR5 のうち、場所の状態を使う側が宣言する所と、決定 BROWSER_ADR2 のうち、`localStorage` を状態に
      *   付けるデコレータにする所を、直す: どちらも、語彙が持つ状態になる。場所の状態は、ブラウザに一つなので、出力の単位に一つという
      *   決まりは要らない。ブラウザに出すトランスパイラは、語彙の状態を、`window.location`、`document.cookie`、`localStorage`、
      *   `sessionStorage`、`location.origin` に写す。リクエストのヘッダーの値の置き場は、アプリの設計の判断になる。
      * @adr.alternative 使う側が場所の状態を宣言し、ブラウザが持つことをデコレータで言う: ブラウザに一つしかないものを、アプリごとに
      *   宣言することになり、二つ宣言したときの決まりが要る
+     * @adr.alternative パスの `{名前}` を、入口の同じ名前の引数に、じかに結び、クエリは、語彙が用意する状態（例: `browser.params`）から
+     *   読む: パスとクエリで受け取り方が分かれ、HTTP の経路の受け取り方とも違う
      * @adr.alternative 場所を、JavaScript の `URL` と同じ構成の model にする: パス、クエリ、ハッシュを、一つの状態の中のフィールドで持ち、
      *   ページの分類とクエリの引数の読み方が、同じ状態に重なる
      * @adr.alternative ページを受け取ったときのヘッダーも、状態として用意する: ブラウザの JavaScript から読めず、写す相手の技術にない
