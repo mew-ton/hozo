@@ -1662,13 +1662,38 @@ namespace hozo.decisions {
      * | IR | `Type` の `core` の `name` が `"bytes"` | LANG_ADR130 |
      * | JSON（`language.contracts.Base.JSON`） | RFC 4648 の 4 節の base64 の文字列 | LANG_ADR130 |
      * | Go | `[]byte`。`optional(bytes)` も `[]byte` で、`nil` が「ない」 | GO_ADR76 |
-     * | TypeScript（これから作るブラウザの基底） | `Uint8Array`。JSON の読み書きでは、基底が base64 の文字列と変換する | 基底を作るときに決める |
+     * | TypeScript（これから作るブラウザの基底） | `Uint8Array`（下の、主な言語の表） | 基底を作るときに決める |
      * | 保存先（語彙 `db`） | しまい方 `@db.bytes`。製品の、バイト列の列の型にしまう | DB_ADR29 |
      * | SQLite（`go-sqlite`） | `BLOB` の列。Go の `[]byte` をそのまま | GOSQL_ADR19 |
      * | HTTP の JSON の本文 | JSON の表のとおり | HTTP_ADR27 |
      * | HTTP の `path`、`param`、`header` | 置けない | HTTP_ADR27 |
      * | HTTP の、JSON でない本文の全体 | 本文のバイト列そのまま | #395 で決める |
      * | CLI の引数、フラグ、環境変数（`go-cli`） | 置けない | GOCLI_ADR6 |
+     *
+     * 主な言語には、どれも、標準に、そのまま当たる型がある。JSON の形（base64）は、`language.contracts.Base.JSON` の約束なので、
+     * 標準の JSON の読み書きが違う言語では、基底が合わせる。
+     *
+     * | 言語 | `bytes` | `optional(bytes)` | 標準の JSON の読み書き |
+     * |---|---|---|---|
+     * | Go | `[]byte` | `[]byte`（`nil`） | `encoding/json` が base64（4 節） |
+     * | TypeScript / JavaScript | `Uint8Array` | `Uint8Array \| null` | 扱わない。基底が変換する |
+     * | Python | `bytes` | `bytes \| None` | `json` は扱わない。基底が変換する |
+     * | Rust | `Vec<u8>` | `Option<Vec<u8>>` | serde の既定は数の配列。基底が base64 を指定する |
+     * | Java | `byte[]` | `byte[]`（`null`） | Jackson が base64 |
+     * | Kotlin | `ByteArray` | `ByteArray?` | kotlinx.serialization の既定は数の配列。基底が変換する |
+     * | C# | `byte[]` | `byte[]?` | System.Text.Json が base64 |
+     * | Swift | `Data` | `Data?` | `JSONEncoder` が base64 |
+     * | Dart | `Uint8List` | `Uint8List?` | 扱わない。基底が変換する |
+     *
+     * ほかの仕様やスキーマの言語では、次のものに当たる。
+     *
+     * | 仕様、スキーマ | バイト列の型 | JSON の値 | JSON でない本文の全体 |
+     * |---|---|---|---|
+     * | TypeSpec | 組み込みの scalar `bytes` | base64（既定。`@encode` で変えられる） | `@body` の `bytes` と、`contentType` のヘッダ |
+     * | OpenAPI 3.0 | `type: string`、`format: byte` | base64 | `format: binary` |
+     * | OpenAPI 3.1、JSON Schema 2020-12 | `type: string`、`contentEncoding: base64` | base64 | 本文の `content` のメディアタイプ |
+     * | Protocol Buffers | `bytes` | proto3 の JSON の対応で base64（4 節） | — |
+     * | GraphQL | 組み込みにない（作る scalar で表す） | — | — |
      *
      * 文字の場所（HTTP の `path`、`param`、`header`、CLI）にバイト列を置くには、base64、base64url、16 進のどれで書くかを決める
      * ことになり、それは、対象の技術ではなく Hozo が作る取り決めになる。そこで、置けないことにする（決定 HTTP_ADR26 が、値の書き方を

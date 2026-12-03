@@ -545,7 +545,8 @@ namespace hozo.decisions {
      *   base64、base64url、16 進のどれで書くかを決めることになる。決定 HTTP_ADR26 は、値の書き方を言うデコレータを作らず、
      *   文字列の scalar で受けると決めていた。
      * @adr.consequence `path`、`param`、`header` の、受け付ける型の検査に、`bytes` を断る場合が加わる（要求のコードは、作業で、
-     *   受け付けない型を断る要求に入れる）。
+     *   受け付けない型を断る要求に入れる）。TypeSpec は、ヘッダとクエリにも `bytes` を置け、書き方を `@encode` で選べるが、
+     *   Hozo は置けない。OpenAPI を読み込むとき（#393）、文字の場所の `format: byte` は、文字列の scalar に写すことになる。
      * @adr.alternative 文字の場所では、base64url（RFC 4648 の 5 節）で読み書きする: 書き方を、HTTP ではなく Hozo が決めることに
      *   なる。HTTP_ADR26 と合わない
      */
