@@ -362,6 +362,10 @@ namespace hozo.decisions {
      * }
      * ```
      *
+     * - 要素の型は、DOM の、HTML の要素のインターフェースと一対一で、名前は、インターフェースの名前から `HTML` を落とした形
+     *   （`HTMLElement` は `html.Element`、`HTMLHeadingElement` は `html.HeadingElement`）。当たる要素と継承も、そのインターフェースに
+     *   揃える: `html.HeadingElement` は `h1`〜`h6` で、専用のインターフェースを持たない要素（`hgroup` など）は `html.Element`。見出しの
+     *   水準は、型ではなく、`byRole` の `level`（決定 BROWSER_ADR8）で言う。
      * - イベントは、DOM のイベント（`click`、`submit`、`input`、`change`）。キーボードやホバーなど、ほかのイベントは、要るときに足す。
      * - 名指せる要素は、型が `html.Element` に渡せる `ambient` だけ。どの要素の型でも名指せ、イベントと要素の型の組み合わせ（`onSubmit`
      *   に `html.FormElement` 以外を渡すなど）は、言語では限らない。
@@ -407,9 +411,11 @@ namespace hozo.decisions {
      *   のイベントの受け口と、名前が一対一に対応しない。種類ごとに、入口の引数（フォームの値など）を変えられない
      * @adr.alternative 名前を、利用者の操作で付ける（例: `onPress`、`onType`）: DOM のイベントの名前と、画面のフレームワークの受け口の
      *   名前と、ずれる
+     * @adr.alternative 要素の型を、タグの名前ごとに置く（例: `H1Element`、`HgroupElement`）: DOM と画面のフレームワークの型に、一対一で
+     *   写せない。見出しの水準のような、役割の性質が、型と `byRole` の両方に出る
      * @adr.alternative 入口を、語彙 `browser` に置く: 操作を受けるのは要素で、要素の型と見分け方は、語彙 `html` にある
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR9;
   }
 }
