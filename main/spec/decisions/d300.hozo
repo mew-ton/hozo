@@ -1762,7 +1762,7 @@ namespace hozo.decisions {
      * @adr.alternative 一つの分類に、狭めた model のケースを、いくつも並べ、狭めたフィールドの多い方から当てる: ケースが
      *   排他でなく、書いた順で意味が変わる（ケースの排他は、決定 LANG_ADR122 が、テストで確かめる）
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR370;
   }
 }
