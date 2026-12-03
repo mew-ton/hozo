@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR134）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR135）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR134 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR135 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1056,7 +1056,32 @@ namespace hozo.decisions {
      * @adr.alternative ライブラリの客体の型を、言語の語彙のデコレータで、その言語の型（例: Go の `*client.API`）に結ぶ: 設計が言いたいのは
      *   呼び出しの形で、客体は、設計の外の道具（決定 MAIN_ADR381）
      */
-    @adr.proposed
+    @adr.superseded(Decision100.LANG_ADR135)
     LANG_ADR134;
+
+    /**
+     * 言語の基底のプラグインは、`ambient fn`（決定 MAIN_ADR381）を、その言語のライブラリの関数に結ぶデコレータを持たない。`ambient fn` は、
+     * 外の API がライブラリ（SDK）の関数でも、HTTP の入口でも（決定 HTTP_ADR30）、いつも、実装が、動き始めるときに与える。言語の基底は、
+     * それを呼ぶコードを作らない。
+     *
+     * 語彙が配る `ambient` の型（決定 MAIN_ADR379。例: 語彙 `html` の `html.AnchorElement`）の、言語ごとの表し方は、その語彙を解釈する
+     * トランスパイラが決め、そのトランスパイラの要求に書く（例: React のトランスパイラは、`<a>` に渡す属性と参照の組にする）。設計の仕様に、
+     * 言語ごとの表し方のデコレータは書かない。利用者が宣言した `ambient` の型の表し方を、仕様に書くデコレータは、要る例が出てから決める。
+     *
+     * @adr.context 型の仕組みは、出力先の語彙を持たず、ある言語の中だけの表し方は、その言語の語彙のデコレータで書く、とだけ決まっていた
+     *   （決定 MAIN_ADR287。#241）。語彙と、デコレータの形は、要る例を待っていた。設計の外の関数の入口 `ambient fn`（決定 MAIN_ADR381）を
+     *   書けるようになり、それを、どのライブラリのどの関数に結ぶかを、言語の語彙のデコレータで言うか、が問いになった。語彙 `html` の要素の
+     *   型は、React と Vue のように、解釈するトランスパイラごとに、表し方が違う。
+     * @adr.consequence `ambient fn` を使うアプリは、ライブラリの客体の用意（API キー、版の指定、再試行の設定など）と、関数の呼び出しを、
+     *   アプリのコードに書き、動き始めるときに与える。結ぶデコレータがないので、決定 MAIN_ADR381 の、結ぶデコレータがないときの決まり
+     *   （実装が与える）が、いつも当たる。`.d.ts` から `ambient fn` を書くのは、書く人（AI を含む）で、付けるデコレータはない。
+     * @adr.alternative 言語の基底の語彙に、ライブラリの関数に結ぶデコレータ（例: `ts.module("stripe", "Stripe.charges.create")`）を置き、
+     *   基底が、その関数を呼ぶコードを作る: ライブラリの客体をどう作り、どう設定するかは、ライブラリの作りしだいで、デコレータの引数では
+     *   言い切れないものがある。作れるのは呼び出しの一行だけで、客体の用意は、結局、実装が持つ
+     * @adr.alternative ライブラリの関数への結びつけを、`hozo.toml` の設定の表に置く: 同じく、ライブラリしだいで、設定では言い切れない
+     * @adr.alternative 語彙の型の表し方も、設計の仕様に、言語の語彙のデコレータで書く: 一つのフレームワーク（React）に、設計が縛られる
+     */
+    @adr.proposed
+    LANG_ADR135;
   }
 }
