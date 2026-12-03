@@ -674,7 +674,7 @@ namespace hozo.decisions {
      * @adr.alternative 入口のページを、要素の `ambient val` に付ける: 一つの要素に、ページごとに違う入口が付くことがあり、トランス
      *   パイラが置き場を要るのは、入口
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR14;
   }
 }
