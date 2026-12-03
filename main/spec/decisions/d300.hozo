@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR373）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR374）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR373 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR374 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1916,5 +1916,40 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR373;
+
+    /**
+     * `extern` の付いた入口（決定 MAIN_ADR367）に、入口を解釈するプラグインが作る特性テストは、入口が**閉じていること**を確かめる:
+     * どの入力でも、入口は、正常に返るか、宣言した例外（`throws`）のどれかを返し、`effects` に書いていない状態を書き換えない。結果
+     * （正常と、宣言した例外）ごとに、その結果が起きることは、確かめない。
+     *
+     * - **入力**: 引数の値は、型から作る（制約の語彙 `valid` があれば、その範囲で）。引数の型に、例（`example`。決定 MAIN_ADR363、
+     *   MAIN_ADR365）を持つ分類があれば、ケースごとの例を、入力に加える。例の入力は、どのケースも、少なくとも一度は叩く。
+     * - **出力の確かめ**: 返り方が、正常の形か、宣言した例外のどれかの形であること。名前のない失敗（HTTP の 500 など。決定 LANG_ADR132）も、
+     *   宣言の外として落とす。
+     * - **状態の確かめ**: 入口を呼ぶ前と後で、`effects` に書いていない状態が変わらないこと。読んだ状態（`reads`）は、外から見えないので、
+     *   確かめない。
+     *
+     * ```
+     * export fn pay(orderId: OrderId, card: Card): Payment
+     *   throws Declined, AlreadyClosed
+     *   reads orders, payments
+     *   effects payments.put;
+     * // 付けるデコレータ: http.post("/pay")、extern("legacy/handlers/payment.go:PlaceOrder")
+     * // 特性テスト: 作った入力ごとに、応答が Payment か、Declined か、AlreadyClosed で、payments のほかの状態（orders など）が変わらない
+     * ```
+     *
+     * @adr.context 決定 MAIN_ADR367 は、入口を解釈するプラグインが、`extern` の入口の結果（正常と、宣言した例外）ごとに、動いている入口の
+     *   返り方を確かめるテスト（特性テスト）を作るとしていた。宣言（`reads`、`effects`、`throws`）だけの段でも、分類の例を足した段でも、
+     *   どの入力がどの結果になるかは、仕様に書いていない。結果ごとのテストは、その結果を起こす入力を、プラグインが探すことになり、狙えない
+     *   （#392 の、段ごとの、入力と出力の組み合わせの整理）。
+     * @adr.consequence `extern` の入口の特性テストは、型と例から作った入力で、宣言の外の結果と、宣言の外の書き換えがないことを確かめる。
+     *   入力のケースと結果の対応を書いた所では、その対応ごとに、決まった結果になることを確かめるテストが加わる（形は #392 で
+     *   決める）。状態の書き換えを見るため、プラグインは、入口の名前空間の状態を、呼ぶ前と後で読む（状態のプラグインの読む口を使う）。
+     * @adr.alternative 結果ごとに、その結果が起きる入力が一つあることを確かめる: 入力を狙う手がかりが仕様になく、プラグインが入力を
+     *   探し回ることになる。見つからなければ、入口が誤っているのか、探し方が足りないのかを、区別できない
+     */
+    @adr.amends(Decision300.MAIN_ADR367)
+    @adr.proposed
+    MAIN_ADR374;
   }
 }
