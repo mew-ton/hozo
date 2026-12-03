@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR381）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR382）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR381 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR382 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2231,5 +2231,35 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR381;
+
+    /**
+     * デコレータの宣言に、核の印 `@deprecated(理由)` を付けると、そのデコレータは、非推奨になる。非推奨のデコレータを付けた所ごとに、
+     * hozoc の検査が、warning を出す。warning のメッセージには、印に書いた理由が入る。核の印 `@hint`（解釈されなくてよい印）と同じく、
+     * 語彙が配るデコレータの宣言の直前に置く。
+     *
+     * ```
+     * namespace html {
+     *   @deprecated("a11y でない引き方。byRole、byLabelText などで引けるようにする")
+     *   decorator bySelector(css: string) for ambient;
+     * }
+     * ```
+     *
+     * - 核の印の中で、`@deprecated` だけが、引数を取る。引数は、文字列一つで、省けない。
+     * - 付けられるのは、デコレータの宣言だけ。ほかの核の印（`@repeatable`、`@entry`、`@hint`）と並べてよい。
+     * - 非推奨でも、デコレータの意味は変わらない。解釈するトランスパイラは、ほかのデコレータと同じく、読む。
+     * - warning を出すのは、言語の検査で、語彙を配るプラグインは、検査を持たなくてよい。
+     *
+     * @adr.context 核の印は、`@repeatable`、`@entry`、`@hint` の三つで、どれも引数を取らなかった。語彙のデコレータを、書けるが勧めない、と
+     *   言う方法はなく、言うには、語彙を配るプラグインが、自分で検査を持ち、warning を出すしかなかった。語彙 `html` の、要素の見分け方
+     *   （#396）で、a11y でない引き方（CSS のセレクタなど）を、書けるが、書いたら warning にすることになった。
+     * @adr.consequence `main/docs/grammar.md` の「decorator の宣言」の核の印（`CoreMark`）に、引数を一つ取る `@deprecated` が加わる。非推奨の
+     *   デコレータを使った所の warning に、要求のコードが一つ加わる（コードは、作業で決める）。語彙は、デコレータを消す前に、非推奨にして、
+     *   使う側に知らせられる。
+     * @adr.alternative 非推奨を、語彙を配るプラグインの検査で言う: 勧めない引き方を持つ語彙ごとに、検査の WASM を書くことになり、語彙だけの
+     *   プラグインが、そのために検査を持つ
+     * @adr.alternative 非推奨を、デコレータの説明のコメントにだけ書く: 書いた人が、説明を読まなければ、気づかない
+     */
+    @adr.proposed
+    MAIN_ADR382;
   }
 }

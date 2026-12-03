@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR7 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR8 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -261,5 +261,80 @@ namespace hozo.decisions {
      */
     @adr.accepted
     BROWSER_ADR7;
+
+    /**
+     * 要素を見分ける材料は、語彙 `html` の、`ambient val` に付けるデコレータで言う。testing-library のクエリと、その選択肢に揃える:
+     * デコレータの名前は、クエリの名前（`getByRole` など）から `get` を落とした形。並びは、クエリの優先順。引数は、クエリの第一引数を、
+     * 位置で渡す引数にし、選択肢を、同じ名前の、省ける引数にする（名前で渡す: `@html.byRole("heading", name: "注文", level: 2)`）。
+     * 上の六つは、a11y（利用者と支援技術に見える性質）で引く。下の三つは、a11y でない引き方で、書けるが、核の印 `@deprecated`（決定
+     * MAIN_ADR382。付いたデコレータを使えば、言語の検査が warning を出す）を持つ。
+     *
+     * ```
+     * namespace html {
+     *   decorator byRole(role: string, name: string?, description: string?, level: int?, hidden: boolean?) for ambient;
+     *   decorator byLabelText(text: string, exact: boolean?) for ambient;
+     *   decorator byPlaceholderText(text: string, exact: boolean?) for ambient;
+     *   decorator byText(text: string, exact: boolean?) for ambient;
+     *   decorator byAltText(text: string, exact: boolean?) for ambient;
+     *   decorator byTitle(text: string, exact: boolean?) for ambient;
+     *
+     *   @deprecated("a11y でない引き方。上の引き方で引けるようにする")
+     *   decorator byTestId(id: string, exact: boolean?) for ambient;
+     *   @deprecated("a11y でない引き方。上の引き方で引けるようにする")
+     *   decorator bySelector(css: string) for ambient;
+     *   @deprecated("a11y でない引き方。上の引き方で引けるようにする")
+     *   decorator byXPath(path: string) for ambient;
+     * }
+     * ```
+     *
+     * - `byRole` の `role` は、書く人が、ARIA の役割の名前で書く（`"link"`、`"button"`）。要素の型（`html.AnchorElement` など）からは、
+     *   決めない: 役割は、`role` 属性で変わり（`<a role="button">`）、`href` のない `<a>` は、`link` の役割を持たない（`href` を付けずに
+     *   描く、ルーターのリンクの部品がある）。
+     * - 選択肢の意味は、testing-library の同じ名前の選択肢と同じ。`name` と `description` は、アクセシブルな名前と説明。`level` は、
+     *   見出しの水準。`hidden` は、支援技術から隠れた要素も探すか。`exact` は、文字を、全体が一致で比べるか（省けば、全体が一致）。
+     * - 要素の、そのときの状態で絞る選択肢（`checked`、`selected`、`pressed`、`expanded`、`current`、`busy`、`value`）は、持たない:
+     *   `ambient val` は、状態が変わっても同じ一つの要素を指す。状態は、設計の状態と効果で言う。
+     * - CSS のセレクタで絞る選択肢（`selector`、`ignore`）は、持たない: a11y でない引き方は、非推奨の三つに分けてある。
+     * - 文字に、正規表現と、関数（`normalizer` など）は、渡せない: デコレータの引数は、リテラルと名前だけ。
+     * - E2E のテストは、同じクエリと選択肢で、要素を探す。
+     * - `<form name="order">` の `name` 属性は、a11y の材料ではない。フォームは、`aria-label` などのアクセシブルな名前を付けて
+     *   `byRole("form", name: …)` で引くか、`bySelector` で引いて warning を受ける。
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   @html.byRole("link", name: "戻る")
+     *   ambient val backLink: html.AnchorElement;
+     *
+     *   @html.byRole("heading", name: "注文の確認", level: 1)
+     *   ambient val title: html.HeadingElement;
+     *
+     *   @html.byLabelText("メールアドレス")
+     *   ambient val emailInput: html.InputElement;
+     *
+     *   @html.bySelector("form[name=order]")
+     *   ambient val orderForm: html.FormElement;      // warning: 非推奨のデコレータ
+     * }
+     * ```
+     *
+     * @adr.context 決定 BROWSER_ADR5 は、要素を、役割とアクセシブルな名前で見分け、役割は要素の型から決まる（`html.AnchorElement` なら
+     *   `link`）とし、`id`、CSS のセレクタ、`data-testid` は使わない、としていた。見分ける材料のデコレータの名前と引数は、決めていなかった
+     *   （#396）。a11y で引けない要素（アクセシブルな名前のない、既存の画面のフォームなど）を、設計に書く道がなかった。
+     * @adr.consequence BROWSER_ADR5 の「役割は、要素の型から決まる」は、「役割は、`byRole` の引数に書く」に変わる。BROWSER_ADR5 の
+     *   「`id`、CSS のセレクタ、`data-testid` は、使わない」は、「書けるが、非推奨で、書いたら warning」に変わる。語彙 `html` を解釈する
+     *   トランスパイラと、E2E のテストを作るものは、九つの引き方と選択肢を、testing-library の同じ名前のクエリと選択肢に、そのまま写せる。
+     * @adr.alternative 役割を、要素の型から決める（`html.AnchorElement` なら `link`）: `role` 属性で役割を変えた要素や、`href` のない
+     *   `<a>` を、誤った役割で探すことになる
+     * @adr.alternative a11y でない引き方を、書けなくする: a11y で引けない既存の画面を、設計に書けない
+     * @adr.alternative 名前と選択肢を、語彙が独自に付ける（例: `accessibleName`、`label`）: テストを書く人が、testing-library のクエリとの
+     *   対応を、覚え直すことになる
+     * @adr.alternative 選択肢を、一つの model の引数にまとめる（例: `byRole("heading", options)`）: デコレータの引数はリテラルと名前だけで、
+     *   その場で model の値を書けない。名前で渡す引数なら、testing-library の選択肢と同じ名前で、一つずつ書ける
+     * @adr.alternative warning を、語彙 `html` を配るプラグインの検査で出す: 語彙だけのプラグインが、そのために検査の WASM を持つことになる
+     */
+    @adr.proposed
+    @adr.amends(Decision000.BROWSER_ADR5)
+    BROWSER_ADR8;
   }
 }
