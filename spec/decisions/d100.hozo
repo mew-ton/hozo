@@ -659,7 +659,7 @@ namespace hozo.decisions {
      * @adr.alternative 中身を変えるときは、答えを待っている決定でも、新しいケースを足す: 一度も認めていない決定が、置き換えの鎖になって
      *   残る
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR125)
     REPO_ADR137;
   }
