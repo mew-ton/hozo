@@ -1,9 +1,9 @@
-// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR29）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン db の決定の記録（DB_ADR1〜DB_ADR30）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR29 */
+  /** 語彙のプラグイン db の決定。DB_ADR1〜DB_ADR30 */
   classify Decision000 of never {
     /**
      * 読む op は、`@db.find(表, "列")` / `@db.list(表, "列")` / `@db.list(表)` で、表を状態の名前で、列を文字列で名指しする。デコレータが `reads` を運ぶので、op は `reads` を書かない。`go-sqlite` の、引数の型と等しい型のフィールドを列に結ぶ規則と、`reads`・効果の宛先・戻り値の型から SQL を選ぶ五つの規則は、やめた
@@ -426,5 +426,28 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DB_ADR29;
+    /**
+     * 一つのアプリ（`hozo.toml` の単位。決定 MAIN_ADR361）の状態は、すべて、一つのデータベースに置く。データベースを複数
+     * 持つことは、今は扱わない。だから、`@db.transaction` の op がすることは、どの名前空間の状態でも、同じ一つのトランザクションに
+     * 入る（`plugins/db/spec/db.hozo` の `Storage.DB_REQ10`）。
+     *
+     * 将来、データベースを複数持つときは、名前空間を分けることで、別のデータベースを表す。名前空間は概念の単位で、一つの名前空間の
+     * 状態を、二つのデータベースに分けることはしない。そのため、データベースの語彙を読むプラグイン（`go-sqlite` など）は、
+     * データベースとの接続の設定を、名前空間ごとに書けるようにする。
+     *
+     * @adr.context どの状態が同じデータベースにあるかを言う宣言も設定もなく、Go の組み立て（人が `db` をどう渡すか）だけが
+     *   決めていた（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ8`: 同じ `db` の上のものが、同じトランザクションに
+     *   入る）。サンプル `order-app` の `hooks.paymentEvent` は、`@db.transaction` の中で、六つの名前空間の表を読み書きしていて、
+     *   それが一つのデータベースにあることは、仕様の外の約束だった（README の F19、#312）。
+     * @adr.consequence 単位の状態は、一つのデータベースにあるものとして、トランザクションの範囲が決まる。データベースを複数
+     *   持つ形（名前空間ごとの接続の設定と、`@db.transaction` が別のデータベースの状態に書き込むときの扱い）は、それを扱うときに
+     *   決める。トランザクションの中から、外部の仕組み（単位の外の op）を呼ぶことの扱いは、この決定では決めない。
+     * @adr.alternative どの状態をどのデータベースに置くかを、状態ごとに設定に書く: 一つの名前空間（概念の単位）の状態が、
+     *   二つのデータベースに分かれうる
+     * @adr.alternative 名前空間ごとに、いつも別のデータベースにする: 名前空間をまたぐトランザクションが書けず、名前空間を整理の
+     *   ために切ることが、データベースを切ることと同じ重さになる
+     */
+    @adr.proposed
+    DB_ADR30;
   }
 }
