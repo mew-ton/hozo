@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR5 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR6 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -125,5 +125,75 @@ namespace hozo.decisions {
      */
     @adr.accepted
     BROWSER_ADR5;
+
+    /**
+     * ブラウザが持つもの（場所、クエリの引数、クッキー、保存、オリジン）は、語彙 `browser` が、状態と `ambient` の値として、用意する。
+     * 使う側は、それを宣言せず、分類し、読み、効果で変える。
+     *
+     * ```
+     * namespace browser {
+     *   scalar Location extends string;
+     *   state location: Location;
+     *
+     *   model Params { [name: string]: string; }
+     *   state params: Params;
+     *
+     *   model Cookies { [name: string]: string; }
+     *   state cookies: Cookies;
+     *
+     *   model Storage { [name: string]: string; }
+     *   state localStorage: Storage;
+     *   state sessionStorage: Storage;
+     *
+     *   scalar Origin extends string;
+     *   ambient val origin: Origin;
+     *
+     *   decorator path(pattern: string) for case of any;
+     * }
+     * ```
+     *
+     * - `location` は、今の URL。ページは、使う側が、`location` の分類のケースとして書き、ケースに `path(pattern)` を付けて、パスの形を
+     *   言う（決定 BROWSER_ADR5 の「ページ」の行）。パスの中の `{名前}` は、ページを開いたときの入口の、同じ名前の引数に結ぶ。どのパスにも
+     *   合わない URL は、`as else` のケース。
+     * - `params` が何を持つか（クエリの引数だけか、パスの `{名前}` の値も入れるか）と、入口の引数への結び方は、#396 で決める。
+     * - `cookies` は、JavaScript から読めるクッキー。HttpOnly のクッキーは、ブラウザが送るだけで、設計に出ない。
+     * - ページを受け取ったときの HTTP のヘッダーは、用意しない: ブラウザの JavaScript から読めない。リクエストに載せるヘッダーの値は、
+     *   経路のリクエストの model の、`http.header` を付けたフィールドで、呼ぶ側の配線が、アプリの状態か、`localStorage` や `cookies` から
+     *   読んで渡す。どのリクエストにも同じヘッダーを付ける仕組みは、置かない。
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   classify Page of browser.location {
+     *     @browser.path("/checkout")
+     *     Checkout;
+     *     @browser.path("/order/{key}")
+     *     Order;
+     *     NotFound as else;
+     *   }
+     * }
+     * ```
+     *
+     * @adr.context 決定 BROWSER_ADR5 は、今の場所（URL）を、使う側が宣言した状態に、ブラウザが持つことを言うデコレータを付けて書く、
+     *   とし、デコレータの名前と引数は決めていなかった（#396）。決定 BROWSER_ADR2 は、ブラウザに保存する状態を、使う側の状態に付ける
+     *   デコレータ `browser.localStorage` で言う、としていた。語彙 `browser.page` には、URL の状態に付ける `path` と `query` と、クエリの
+     *   model `browser.page.Query` があった。
+     * @adr.consequence 決定 BROWSER_ADR5 のうち、場所の状態を使う側が宣言する所と、決定 BROWSER_ADR2 のうち、`localStorage` を状態に
+     *   付けるデコレータにする所を、直す: どちらも、語彙が持つ状態になる。場所の状態は、ブラウザに一つなので、出力の単位に一つという
+     *   決まりは要らない。ブラウザに出すトランスパイラは、語彙の状態を、`window.location`、`document.cookie`、`localStorage`、
+     *   `sessionStorage`、`location.origin` に写す。リクエストのヘッダーの値の置き場は、アプリの設計の判断になる。
+     * @adr.alternative 使う側が場所の状態を宣言し、ブラウザが持つことをデコレータで言う: ブラウザに一つしかないものを、アプリごとに
+     *   宣言することになり、二つ宣言したときの決まりが要る
+     * @adr.alternative 場所を、JavaScript の `URL` と同じ構成の model にする: パス、クエリ、ハッシュを、一つの状態の中のフィールドで持ち、
+     *   ページの分類とクエリの引数の読み方が、同じ状態に重なる
+     * @adr.alternative ページを受け取ったときのヘッダーも、状態として用意する: ブラウザの JavaScript から読めず、写す相手の技術にない
+     *   （決定 LANG_ADR120）
+     * @adr.alternative どのリクエストにも同じヘッダーを付ける仕組み（既定のヘッダー、インターセプター）を置く: 経路の model に書いて
+     *   いないヘッダーが送られ、仕様から送るものが読めない
+     */
+    @adr.proposed
+    @adr.amends(Decision000.BROWSER_ADR5, Decision000.BROWSER_ADR2)
+    BROWSER_ADR6;
   }
 }
