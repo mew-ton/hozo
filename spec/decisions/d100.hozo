@@ -639,7 +639,7 @@ namespace hozo.decisions {
      * @adr.alternative 線を規則で決める（例: 入口と状態の遷移は、必ず配線まで書く）: 守りたい強さは、節ごとに違い、既存のコードの
      *   書き起こしのように、詳しく書けない段から始めることもある
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR136;
   }
 }
