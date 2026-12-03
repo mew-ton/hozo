@@ -685,7 +685,7 @@ namespace hozo.decisions {
      *   設定が持つものもない
      * @adr.alternative 外の HTTP の API も、設計の中の op と経路で書き、設定で呼ぶ口と名指す: 外のものか、こちらのものかが、仕様に出ない
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR30;
   }
 }
