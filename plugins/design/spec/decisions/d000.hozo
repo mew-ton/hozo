@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR33）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR34）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR33 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR34 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -470,5 +470,41 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR14)
     DESIGN_ADR33;
+
+    /**
+     * 関数を、ユースケース（決定 DESIGN_ADR32、DESIGN_ADR33）に結ぶときは、関数の側に、語彙 `prd.usecase` のデコレータを付け、果たす
+     * ユースケースのケースを指す。結べる関数は、設計の中の `fn` と、設計の外の関数の入口 `ambient fn`（決定 MAIN_ADR381）。一つの
+     * ユースケースを、いくつもの関数が果たしてよく、一つの関数が、いくつものユースケースを果たしてもよい（要求の印 `prd.ref` と同じく、
+     * 引数に、いくつでも並べる）。ユースケースのケースの側には、関数を書かない。
+     *
+     * 例。デコレータの名前と引数（`prd.usecase.by`、`prd.usecase.realizes`）は、決めていない（#400）:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** Stripe で支払う *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PayWithStripe;
+     *   }
+     * }
+     *
+     * namespace stripe {
+     *   @prd.usecase.realizes(design.Usecase.PayWithStripe)
+     *   ambient fn charge(params: ChargeParams): Charge throws CardError;
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。）
+     *
+     * @adr.context 決定 DESIGN_ADR33 で、ユースケースは、対象のない分類のケースとして置くことになった。関数を、それに結ぶ書き方は、
+     *   決めていなかった。要求の印 `prd.ref(要求)` は、op などの宣言の側に付け、要求のケースを指していた（決定 DESIGN_ADR7）。
+     * @adr.consequence ユースケースの分類は、製品を決める人（PdM）が書き、それを果たす関数の印は、開発者が書く。分類を書き換えずに、
+     *   関数を足して結べる。どの関数が、どのユースケースを果たすかは、関数の印を集めて分かる（図と検査は、そうして読む）。決定
+     *   DESIGN_ADR15（印 `prd.usecase.of` を付けた op を、操作の op として実装のコードに出す）との関係は、#400 で決める。
+     * @adr.alternative ユースケースのケースの側に、果たす関数を指すデコレータ（例: `prd.usecase.realizedBy(stripe.charge)`）を付ける:
+     *   ユースケースの一覧だけで、果たす関数が分かる代わりに、PdM の書いた分類に、開発者が手を入れることになる
+     */
+    @adr.proposed
+    DESIGN_ADR34;
   }
 }
