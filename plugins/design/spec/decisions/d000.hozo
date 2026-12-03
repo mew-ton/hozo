@@ -754,7 +754,7 @@ namespace hozo.decisions {
      * @adr.alternative op がまだ結ばれていないユースケースも、到達しなければ誤りにする: 結ぶ前のユースケースを、正しい仕様として置ける
      *   こと（DESIGN_ADR32）と食い違う
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR16)
     DESIGN_ADR39;
   }
