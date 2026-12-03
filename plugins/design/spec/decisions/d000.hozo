@@ -803,7 +803,7 @@ namespace hozo.decisions {
      * @adr.alternative 結ぶデコレータを、要求の印と同じ `ref` の形（例: `prd.usecase.ref`）にする: 辿るための印と、果たすことの違いが、
      *   名前から分からない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR14)
     DESIGN_ADR40;
   }
