@@ -380,12 +380,41 @@ namespace hozo.decisions {
      * - **関数は、後から結ぶ。** 開発者が、ユースケースを果たす関数（設計の中の `fn`、または、設計の外の関数を言う `ambient fn`）を
      *   書き、ユースケースに結ぶ。結ぶ前のユースケースも、正しい仕様。
      *
-     * 書く形の例（デコレータの名前と引数は、仮）:
+     * 書く形の例。担い手の分類 `design.Actor` は、今の語彙のとおりに宣言してあるとする。デコレータ（`prd.usecase.by`、
+     * `prd.usecase.realizes`）は、名前も、引数も、付ける先も、決めていない（#400）。この例が示すのは、ユースケースを、関数なしに置き、
+     * 後から関数を結ぶ、という並びだけ。
+     *
+     * PdM が、ユースケースを置く。関数は、まだない:
      *
      * ```
-     * @prd.usecase("Stripe で支払う")
-     * ambient fn charge(params: ChargeParams): Charge throws CardError;
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** Stripe で支払う *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PayWithStripe;
+     *
+     *     /** 注文する *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PlaceOrder;
+     *   }
+     * }
      * ```
+     *
+     * 開発者が、ユースケースを果たす関数を書き、結ぶ:
+     *
+     * ```
+     * namespace stripe {
+     *   @prd.usecase.realizes(design.Usecase.PayWithStripe)
+     *   ambient fn charge(params: ChargeParams): Charge throws CardError;
+     * }
+     *
+     * namespace ordering {
+     *   @prd.usecase.realizes(design.Usecase.PlaceOrder)
+     *   export fn placeOrder(o: Order): PlacedOrder { … }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。）
      *
      * この決定で決めないこと（#400）: ユースケースを置く書き方（宣言の種類か、デコレータか）、関数を結ぶ書き方、ユースケースの op を
      * 操作の op として実装のコードに出す決まり（決定 DESIGN_ADR15）との関係、配線のない fn をユースケースとして置く流れ（#160）との関係。
