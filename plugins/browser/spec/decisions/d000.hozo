@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR12）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR13）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR12 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR13 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -562,5 +562,35 @@ namespace hozo.decisions {
      */
     @adr.accepted
     BROWSER_ADR12;
+
+    /**
+     * 入力欄の値を、`valueOf`（決定 BROWSER_ADR10）で結んだ状態の型に変えられないこと（`int` の状態の入力欄に、数でない文字が入る
+     * など）は、設計で扱わない。設計が求める型と違う値が入ることは、仕様の例外として宣言していない失敗（名前のない失敗。Java の
+     * `RuntimeException` に当たるもの）と同じく、設計できないものとする。入力の文字を、状態の型に直すことは、画面の実装が受け持つ。
+     *
+     * ```
+     * namespace storefront.checkout {
+     *   @html.valueOf(quantityInput)
+     *   state quantity: int;        // 数でない文字を、int に直すこと、直せないときの扱いは、画面の実装が持つ
+     * }
+     * ```
+     *
+     * - 語彙 `html` は、変えられないときの扱いを言うデコレータも、変える fn を結ぶ書き方も、持たない。
+     * - 入力の値の検査（必須、範囲など）を設計で言うことは、この決定の外。
+     *
+     * @adr.context 決定 BROWSER_ADR10 で、入力欄の値は、ページの名前空間の状態に置き、`valueOf` で入力欄と結ぶことになった。入力欄の
+     *   値は、ブラウザでは文字で、状態の型が `int` などのとき、変えられない入力が起きる。その扱いを決めていなかった（#396）。
+     * @adr.consequence 入力欄の状態の型は、設計が求める値の型を言うだけになる。変える処理の置き場（変える部品を作るか、入力欄を使う
+     *   周りで変えるか）は、画面の実装と、写す相手の画面のフレームワークの書き方に任される。
+     * @adr.alternative 入力の文字を状態の型に変える処理を、Hozo の fn で書き、`valueOf` に結ぶ: 画面のフレームワークの多くは、部品の
+     *   見た目とロジックを一つに書くことを勧め、Hozo の fn を、どの部品のどの処理に結べるかが、定まらない
+     * @adr.alternative 変えられないときの扱い（例: 状態を変えない、空にする、例外を投げる）を、語彙 `html` のデコレータで選ばせる:
+     *   変える処理の置き場は、変える部品を作る、入力欄を使う周りで変える、など、いくつもの書き方があり、Hozo から見た最適な一つを
+     *   決められない
+     * @adr.alternative 入力欄の状態を `string` に限り、型に変えるのは、送るときの配線で行う: 画面のフレームワークの、数の入力欄
+     *   （`type="number"`）のように、もう型の付いた値を渡すものと合わない
+     */
+    @adr.proposed
+    BROWSER_ADR13;
   }
 }
