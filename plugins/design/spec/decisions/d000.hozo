@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR32）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR33）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR32 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR33 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -433,5 +433,42 @@ namespace hozo.decisions {
      */
     @adr.accepted
     DESIGN_ADR32;
+
+    /**
+     * ユースケース（決定 DESIGN_ADR32）は、担い手と要求と同じく、対象のない分類（`classify … of never`）のケースとして置く。分類は、使う人が
+     * 自分の名前空間に宣言する。ケースの名前は、ほかの所から指すための識別子で、ユースケースの名前（担い手が果たすことの言葉）は、ケースの
+     * 説明のコメントに書く。行う担い手は、ケースに付ける語彙 `prd.usecase` のデコレータで言う。
+     *
+     * 例。デコレータの名前と引数（`prd.usecase.by`）は、決めていない（#400）:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** Stripe で支払う *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PayWithStripe;
+     *
+     *     /** 注文する *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PlaceOrder;
+     *   }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。）
+     *
+     * @adr.context 決定 DESIGN_ADR32 で、ユースケースは、言葉で名付け、関数の名前では表さず、インターフェースなしに置ける概念になった。
+     *   置く書き方は決めていなかった。担い手（`prd.actor`）と要求は、対象のない分類のケースとして置き、語彙は、それに付けるデコレータと、
+     *   それを指すデコレータだけを持っていた（`plugins/design/spec/prd.hozo`「設計の図の語彙」）。ユースケースの印 `prd.usecase.of(担い手)`
+     *   は、op に付けていた（決定 DESIGN_ADR14）。
+     * @adr.consequence ユースケース図は、担い手と要求と同じ読み方で、ユースケースを読む。決定 DESIGN_ADR14 のうち、担い手を言う印を op に
+     *   付ける所を直す: 担い手は、ユースケースのケースに付ける。op を、ユースケースに結ぶ書き方と、決定 DESIGN_ADR15（印を付けた op を、
+     *   操作の op として実装のコードに出す）との関係は、#400 で決める。
+     * @adr.alternative ユースケースを、言葉だけで名付ける、新しい宣言（例: `usecase "Stripe で支払う" by Actor.Customer;`）で置く: 識別子が
+     *   要らない代わりに、宣言の種類が増え、ほかの所から指す名前がない
+     */
+    @adr.proposed
+    @adr.amends(Decision000.DESIGN_ADR14)
+    DESIGN_ADR33;
   }
 }
