@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR6 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR7 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -212,5 +212,48 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.BROWSER_ADR5, Decision000.BROWSER_ADR2)
     BROWSER_ADR6;
+
+    /**
+     * ページを開いたときの入口（`browser.onOpen`。決定 BROWSER_ADR6）の引数の model を、URL から埋められないとき、その URL は、そのページの
+     * ケースに合わない。場所は、ほかのページのケースにも合わなければ、`as else` のケースに入る。埋められないのは、次のとき:
+     *
+     * - パスの値（`browser.path` を付けたフィールド）が、フィールドの型に変えられない（例: `int` を元にした型に `abc`）。
+     * - クエリの値（`browser.query` を付けたフィールド）が、フィールドの型に変えられない。
+     * - `?` の付いていない型のフィールドの、クエリの値がない。`?` の付いた型のフィールドは、値がなければ `none`。
+     *
+     * ```
+     * namespace storefront {
+     *   scalar OrderKey extends int;
+     *
+     *   classify Page of browser.location {
+     *     @browser.page("/order/{key}")
+     *     Order;
+     *     NotFound as else;
+     *   }
+     *
+     *   model OrderPageParams {
+     *     @browser.path("key") key: OrderKey;
+     *     @browser.query("storeId") storeId: string;
+     *     @browser.query("tab") tab: string?;
+     *   }
+     *
+     *   @browser.onOpen(Page.Order)
+     *   export fn orderPageOpen(params: OrderPageParams) { … }
+     * }
+     * ```
+     *
+     * `/order/42?storeId=s1` は `Order` に入り、`tab` は `none`。`/order/abc?storeId=s1` と `/order/42` は、`Order` に入らず、`NotFound` に
+     * 入る。
+     *
+     * @adr.context 決定 BROWSER_ADR6 は、ページを開いたときの入口が、パスとクエリの引数を、場所のデコレータ（`browser.path`、`browser.query`）
+     *   を付けた model 一つで受け取る、と決め、値を型に変えられないときと、クエリの値がないときの扱いを、決めていなかった。語彙 `http` は、
+     *   リクエストを入力の model に読めないとき、op を呼ぶ前の失敗（`http.BadRequest`）にする。
+     * @adr.consequence 入口は、埋まった model だけを受け取り、値の読み違いを扱わない。ページの判定（どのケースに入るか）は、パスの形だけで
+     *   なく、入口の model を埋められるかで決まる。値がなくてもよいクエリは、`http` のクエリと同じく、`T?` で書く。
+     * @adr.alternative ページのケースには入れ、埋められないことを、入口に例外として渡す: どのページの入口にも、同じ例外の扱いを書くことに
+     *   なる。ブラウザには、`http.BadRequest` を返す相手がいない
+     */
+    @adr.proposed
+    BROWSER_ADR7;
   }
 }
