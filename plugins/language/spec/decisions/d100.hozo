@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR128）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR129）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR128 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR129 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -927,5 +927,33 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR128;
+    /**
+     * 出力する言語の作法で関数に付くもののうち、失敗を返す口（Go の `error` など）は、宣言から計算した分で決める。仕様の宣言を写した
+     * 関数が、失敗を返す口を持つのは、計算した例外（`throws`。呼ぶ先とデコレータが運ぶ分を含む）があるか、計算した読む状態か効果が
+     * あるときだけ。状態に触れる関数は、仕様に例外を書いていなくても、保存先の失敗（接続が切れるなど）を返す。
+     *
+     * どちらもない関数が、仕様が言わない理由で失敗したら、それは契約の外で、出力する言語の止まり方（Go の `panic`）になる。失敗しうる
+     * なら、仕様に書く: 例外として `throws` に足すか、状態に触れるものとして、効果か `read` で宣言する。
+     *
+     * 基底は、op の中身に何が要るかを判定しない（LANG_ADR25）ことは、変わらない。決めるのは、宣言をそのまま写した形だけ。失敗を返す
+     * 口でない作法（Go の `context.Context`）は、LANG_ADR25 のとおり、仕様の宣言を写した関数のすべてに、同じ形で与える。
+     *
+     * @adr.context LANG_ADR25 は、Go の `context.Context` と `error` を、仕様ではない作法として、仕様の宣言を写した関数のすべてに同じ
+     *   形で与えると決めていた。そのため、例外も状態も持たない葉の op（サンプル `shop-server` の `server.toPublicUser` など）も `error` を
+     *   返し、人の中身は、いつも `nil` を返すだけだった。分類の述語も、同じだった。go-http の補助を Hozo で設計すると、補助の呼び出しが
+     *   重くなった（#315）。一方で、人の中身が、仕様が言わない失敗（乱数を作れない、記録の先に書けない）を、その `error` で返して
+     *   いた。
+     * @adr.consequence 例外も状態も持たない op と分類の述語は、失敗を返す口を持たない。後から `throws` を足す、状態に触れるように
+     *   変えると、関数の形が変わり、呼ぶ側はコンパイルエラーになる。仕様が言わない失敗を返していた人の中身は、失敗を仕様に書くか、
+     *   止まり方に任せる（サンプル `shop-server` の `server.recordAudit` は、記録の先に書くので、効果として宣言するのが筋になる）。
+     *   言語の作法ごとの当てはめは、基底の決定が決める（Go は GO_ADR75）。
+     * @adr.alternative 失敗を返す口を、`throws` だけで決める: 状態に触れる関数の、保存先の失敗に、通り道がなくなる
+     * @adr.alternative 失敗を返す口を、人が印で選ぶ（例: `throws` がなくても `error` を返す印 `go.fallible`）: 仕様が言わない失敗を、
+     *   仕様の外で返せることになり、仕様が契約であることと合わない
+     * @adr.alternative LANG_ADR25 のとおり、すべての関数に同じ形で与える: 失敗しない関数でも、人の中身と呼ぶ側に、失敗の扱いが要る
+     */
+    @adr.proposed
+    @adr.amends(Decision000.LANG_ADR25)
+    LANG_ADR129;
   }
 }

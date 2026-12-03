@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR74）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR75）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR74 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR75 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -838,5 +838,32 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GO_ADR74;
+    /**
+     * LANG_ADR129 の、Go への当てはめ。基底 `go` が出す、仕様の宣言を写した関数（GO_ADR22 が並べたもの: op のメソッド、状態の単位の
+     * メソッド、分類の述語と判定関数 `Classify<C>`、継ぎ目のメソッドと `body`）は、計算した例外か、計算した読む状態か効果があるとき
+     * だけ、最後の戻り値に `error` を返す。どちらもなければ、戻り値は結果の型だけ（結果がなければ、戻り値はない）。最初の引数の
+     * `ctx context.Context` は、GO_ADR22 のとおり、どの関数も取る。
+     *
+     * ```go
+     * func (l *Leaves) ToPublicUser(ctx context.Context, user types.User) types.PublicUser              // 例外も状態もない
+     * func (l *Leaves) CheckPassword(ctx context.Context, user types.User, password types.Password) error // throws がある
+     * ```
+     *
+     * `error` を返さない関数が、仕様が言わない理由で失敗したら、人の中身は `panic` する。
+     *
+     * @adr.context GO_ADR22 は、LANG_ADR25 に従い、仕様の宣言を写した関数のすべてに、`ctx` と `error` を同じ形で与え、純粋さ（MAIN_ADR28）
+     *   も `throws` の有無も、形に使わなかった。LANG_ADR129 で、失敗を返す口は、宣言から計算した分で決めることになった。
+     * @adr.consequence GO_ADR22 のうち、`error` を、どの関数にも返させる部分が、なくなる。どの関数に `error` を付けるかは、IR の、計算した
+     *   例外と、読む状態と、効果で決まり、純粋さ（`Signature.pure`）は使わない（純粋さは、印のデコレータ一つでも偽になり、失敗とは関係が
+     *   ない）。分類の述語は、`bool` だけを返す。`ctx` を取らない形が要るなら、人が言う印（例: 語彙 `go` の `noContext`）として、後から
+     *   足せる。サンプル（`tests/samples/` の期待する出力と、人の中身）は、作業で直す。
+     * @adr.alternative `ctx` も、読む状態と効果がない関数では取らない: `ctx` は、仕様の外の使い道（ログ、トレース、`ctx` を取る
+     *   ライブラリ）を持つので、宣言からは要るかが決まらない
+     * @adr.alternative 純粋さ（`Signature.pure`）で、`error` を決める: 純粋さは、何も運ばない印のデコレータが付いても偽になるので、
+     *   失敗しうるかを言わない
+     */
+    @adr.proposed
+    @adr.amends(Decision000.GO_ADR22)
+    GO_ADR75;
   }
 }
