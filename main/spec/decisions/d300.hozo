@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR366）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR367）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR366 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR367 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1564,5 +1564,46 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR366;
+
+    /**
+     * 既存のコード（動いているモノリスなど）にある入口を、仕様に書き起こすときは、op に、核の印 `extern(<既存のコードの場所>)` を付け、
+     * 仕様の要素と既存のコードを、紐付けるだけにする。Hozo は、その入口を作らない。
+     *
+     * - `extern` の付いた op は、本体を持たず、読む状態、効果、例外を、宣言に書く（`reads`、`effects`、`throws`）。中身のない op が状態に
+     *   触れられない決まり（STATE_REQ5）は、当たらない。
+     * - 言語の基底と、入口を解釈するプラグインは、`extern` の付いた op について、受け取る口（HTTP のハンドラなど）も、実装を受け取る口も、
+     *   中身の枠も作らない。動いている入口を差し替えることは、既存の振る舞いを壊すおそれがあるので、しない。
+     * - 入口を解釈するプラグインは、その入口を外から呼ぶ実装（HTTP のクライアントなど。決定 LANG_ADR128）と、それを使って、入口の結果
+     *   （正常と、宣言した例外）ごとに、動いている入口の返り方を確かめるテスト（特性テスト）を作る。既存のコードには、何も足さない。
+     * - 中身の強度の段（決定 MAIN_ADR366）は、形だけを言う段。入口の結果は、特性テストで覆える。
+     * - 入口を Hozo の配線に置き換えると決めたときに、`extern` を外し、本体（配線）を書く。そのとき初めて、受け取る口を作る。
+     *
+     * ```
+     * export fn pay(orderId: OrderId): Payment
+     *   throws Declined
+     *   reads payments
+     *   effects payments.put;
+     * // 付けるデコレータ: http.post("/pay")、extern("legacy/handlers/payment.go:PlaceOrder")
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、コメントに書いた。）
+     *
+     * まだ決めていないこと: 入口を分解していく途中で、先に宣言した `reads`、`effects`、`throws` と、配線から計算したものを、どう照らすか
+     * （#392）。
+     *
+     * @adr.context 既存のモノリス（業務の途中で DB を読み書きするコード）を Hozo の仕様にするとき、出発点は、入口ごとの境界（経路、受け
+     *   取るものと返すもの、読む表と書く表、返す失敗）だけで、中で何をどの順で呼ぶかは、迷路で分からない。今の言語では、中身のない op は
+     *   葉で、状態に触れられず（STATE_REQ5）、境界だけを書けなかった（#392）。入口のプラグインは、入口の実装と、それを呼ぶ実装の両方を
+     *   受け持つ（決定 LANG_ADR128）。
+     * @adr.consequence 核の印に `extern` が加わり、付け先は op。STATE_REQ5 は、`extern` の付いた op を除く形に変わる。入口のプラグインは、
+     *   `extern` の付いた入口に、呼ぶ実装と特性テストだけを作る。ハーネスのプレビューは、`extern` の節を、まだ分解していない所として出せる。
+     * @adr.alternative 中身が仕様の外にある入口にも、受け取る口と実装を受け取る口を作り、既存のコードをつなぐ: 動いている入口を、Hozo が
+     *   作ったものに差し替えることになり、既存の振る舞いを壊すおそれがある
+     * @adr.alternative プラグインが中身を受け持つ印 `implicit`（決定 LANG_ADR127）を使う: 中身の持ち主（プラグインか、既存のコードか）が、
+     *   宣言から分からなくなる
+     * @adr.alternative 紐付けを、仕様の外の対応表に持つ: 仕様を読んで、どの入口が既存のコードのままかが分からない
+     */
+    @adr.proposed
+    MAIN_ADR367;
   }
 }
