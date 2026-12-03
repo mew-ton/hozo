@@ -747,7 +747,7 @@ namespace hozo.decisions {
      * @adr.alternative 答えを待つ呼び出しにする: 配線が、利用者の答えを待って止まり、その間に、ほかの入口が動いたり、場所が変わったり
      *   する（#343）。画面のフレームワークのダイアログの部品の多くは、状態で開閉する
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR16;
 
     /**
@@ -798,7 +798,7 @@ namespace hozo.decisions {
      * @adr.alternative 要素を、入れ子の名前空間に置き、名前空間で中から探すを言う: プラグインは、書き方から出力を推論しない
      *   （`plugins/language/docs/requirements.md`「出力を推論しない」）。名前空間には、デコレータを付けられない（#265）
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.BROWSER_ADR8)
     BROWSER_ADR17;
   }
