@@ -209,7 +209,7 @@ namespace hozo.decisions {
      * @adr.alternative どのリクエストにも同じヘッダーを付ける仕組み（既定のヘッダー、インターセプター）を置く: 経路の model に書いて
      *   いないヘッダーが送られ、仕様から送るものが読めない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.BROWSER_ADR5, Decision000.BROWSER_ADR2)
     BROWSER_ADR6;
   }
