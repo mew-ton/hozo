@@ -1562,7 +1562,7 @@ namespace hozo.decisions {
      * @adr.alternative テストが今通っているかも、強度に含める: プレビューは、中身を書く前に、設計そのものが何を縛るかを見せるもので、
      *   通っているかは、中身の状況の役目
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR366;
   }
 }
