@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR136）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR137）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR136 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR137 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -641,5 +641,26 @@ namespace hozo.decisions {
      */
     @adr.accepted
     REPO_ADR136;
+
+    /**
+     * 利用者に、認めるかを聞いている最中の `@adr.proposed` の決定（足して、まだ答えをもらっていない決定）は、利用者の言葉で直すとき、
+     * 決めた中身も、書き直してよい。番号は変えず、新しいケースは足さない。それより前に足し、答えを待っていない `@adr.proposed` の決定は、
+     * 決定 REPO_ADR125 のとおり、決めた中身を変えない書き直し（読める形に直す）だけをしてよく、中身を変えるときは、新しいケースを足し、
+     * 古いケースの状態の印を `adr.superseded(新しい決定)` に替える。
+     *
+     * @adr.context 決定 REPO_ADR125 は、`@adr.proposed` の間は、決めた中身を変えない書き直しだけをしてよい、と決めていた。そのため、足した
+     *   ばかりの決定を、認めるかを聞いた答えとして、利用者が中身を直すと、そのたびに新しいケースを足し、古いケースを置き換え済みにして
+     *   いた。一度も認めていない決定が、置き換えの鎖になって、番号とともに残った。答えを待っている決定には、まだ、ほかの決定も文書も、
+     *   寄りかかっていない。
+     * @adr.consequence 認めるかを聞いた答えで、決定の中身が直るときは、同じケースを書き直す。置き換え済みの、一度も認めていない決定が
+     *   増えない。CLAUDE.md の「決定は、持ち主の spec/decisions/ に足す」の「書き直さない」の項に、この決まりを足す。
+     * @adr.alternative `@adr.proposed` の決定は、いつでも中身を書き直してよいとする: 前に足した決定には、ほかの決定や、issue が
+     *   寄りかかっていることがあり、それが知らないうちに動く
+     * @adr.alternative 中身を変えるときは、答えを待っている決定でも、新しいケースを足す: 一度も認めていない決定が、置き換えの鎖になって
+     *   残る
+     */
+    @adr.proposed
+    @adr.amends(Decision100.REPO_ADR125)
+    REPO_ADR137;
   }
 }
