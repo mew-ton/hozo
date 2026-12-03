@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR36）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR37）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR36 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR37 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -618,8 +618,78 @@ namespace hozo.decisions {
      * @adr.alternative シナリオの前提（ログインしていない、など）を、ユースケースか、シナリオの op の印で言う: 前提の形（セッションの
      *   持ち方など）はアプリごとに違い、画面とアプリの状態と効果で書けば足りる
      */
-    @adr.proposed
+    @adr.superseded(Decision000.DESIGN_ADR37)
     @adr.amends(Decision000.DESIGN_ADR34)
     DESIGN_ADR36;
+
+    /**
+     * ユースケース（決定 DESIGN_ADR32、DESIGN_ADR33）に結ぶ関数は、配線を持つ op（シナリオの op）: そのユースケースを果たす流れを、配線に
+     * 書いた op。配線が何を呼ぶかは、限らない。画面の操作の入口とページを開いたときの入口（決定 BROWSER_ADR5）を順に呼ぶこともあり、
+     * CLI のコマンドや HTTP の API の入口を呼ぶこともあり、ライブラリの関数の入口 `ambient fn`（決定 MAIN_ADR381）を呼ぶこともある。
+     * どれを呼ぶかは、アプリの形で決まる。`ambient fn` は、配線を持たないので、ユースケースに結ばない: 結ぶのは、それを呼ぶ op。
+     * ユースケースとシナリオの op は、いつも一対一とは限らない: 一つのユースケースに、いくつものシナリオの op（筋の違い）を結んでよい。
+     *
+     * シナリオの前提（例: ログインしていない）は、ユースケースの書き方では言わない。前提は、画面とアプリの状態と効果で書くもので、その形
+     * （例: セッションをどう持つか）は、アプリごとに違う。
+     *
+     * 例。デコレータの名前と引数は、決めていない（#400）:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** ログインする *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     SignIn;
+     *
+     *     /** Stripe で支払う *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PayWithStripe;
+     *   }
+     * }
+     *
+     * namespace scenarios {
+     *   /** トップから、ID とパスワードでログインする *／
+     *   @prd.usecase.realizes(design.Usecase.SignIn)
+     *   fn signIn(id: type.UserId, password: type.Password) {
+     *     storefront.topPageOpen();
+     *     storefront.clickSignIn();
+     *     storefront.submitSignIn({ id: id, password: password });
+     *   }
+     * }
+     *
+     * namespace payment {
+     *   /** 注文の代金を、カードで支払う *／
+     *   @prd.usecase.realizes(design.Usecase.PayWithStripe)
+     *   fn payWithStripe(order: Order): stripe.Charge {
+     *     return stripe.charge({ amount: order.total, currency: "jpy", source: order.cardToken });
+     *   }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。`storefront` の三つは、
+     * BROWSER_ADR5 の形の、ページを開いたときの入口と、ユーザーの操作の入口。`stripe.charge` は、Stripe のライブラリの関数を言う
+     * `ambient fn`。）
+     *
+     * @adr.context 決定 DESIGN_ADR34 は、関数の側からユースケースを指すと決め、結べる関数を、設計の中の `fn` と `ambient fn` とし、例で
+     *   `ambient fn` の `stripe.charge` を、そのまま「Stripe で支払う」に結んでいた。言葉で書いたユースケース（ログインする、注文する、
+     *   Stripe で支払う）を、それを果たす関数に当てると、ユースケースは、担い手の操作の並びや、ライブラリの関数を呼ぶ処理の流れで、
+     *   一つの関数の呼び出しより大きかった。
+     * @adr.consequence 決定 DESIGN_ADR34 のうち、結べる関数を直す: 結ぶのは、配線を持つ op で、`ambient fn` そのものは結ばない（DESIGN_ADR34
+     *   の例の、`stripe.charge` を「Stripe で支払う」に結ぶ形は、とらない。結ぶのは、`stripe.charge` を呼ぶ op）。関数の側から指すこと、
+     *   一つの関数がいくつものユースケースを指せることは、DESIGN_ADR34 のまま。決定 DESIGN_ADR15（印 `prd.usecase.of` を付けた op を、
+     *   操作の op として実装のコードに出す）と、業務フロー（`prd.business.flow`）が呼べる op の決まり（GODESIGN_REQ8）との関係は、#400 で
+     *   決める。
+     * @adr.alternative `ambient fn` も、ユースケースに結べる: ユースケースは、外の関数の一回の呼び出しより大きく、その前後の処理（何を
+     *   いくら支払うかを決める）を含む流れで、それは、配線を持つ op に書く
+     * @adr.alternative シナリオの op が呼べる入口を、担い手が触れる入口（画面、CLI、HTTP の API）に限る: ライブラリの関数を呼ぶ流れも、
+     *   ユースケースを果たす
+     * @adr.alternative ユースケースとシナリオの op を、一対一にする: パスワードを間違えた、多要素認証がある、のような筋の違いを、一つの
+     *   ユースケースに結べない
+     * @adr.alternative シナリオの前提（ログインしていない、など）を、ユースケースか、シナリオの op の印で言う: 前提の形（セッションの
+     *   持ち方など）はアプリごとに違い、画面とアプリの状態と効果で書けば足りる
+     */
+    @adr.proposed
+    @adr.amends(Decision000.DESIGN_ADR34)
+    DESIGN_ADR37;
   }
 }
