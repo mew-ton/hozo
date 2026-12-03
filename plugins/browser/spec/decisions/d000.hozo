@@ -590,7 +590,7 @@ namespace hozo.decisions {
      * @adr.alternative 入力欄の状態を `string` に限り、型に変えるのは、送るときの配線で行う: 画面のフレームワークの、数の入力欄
      *   （`type="number"`）のように、もう型の付いた値を渡すものと合わない
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR13;
   }
 }
