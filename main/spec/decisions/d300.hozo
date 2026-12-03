@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR371）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR372）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR371 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR372 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1848,5 +1848,50 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision300.MAIN_ADR370)
     MAIN_ADR371;
+    /**
+     * 前の場合が限られた効果は、その状態の場合が分かっている所でだけ呼べる。検査器は、外側を囲む `match` のアームだけを見る。
+     *
+     * 1. **前の場合が限られた効果**: 次のどれか。
+     *    - 直に呼ぶ組み込みの効果のうち、形の表（`main/docs/check.md`「状態の形」）で、前の場合が限られるもの: `nullable` の
+     *      `put` と `delete`（前は `Some`）、`some` の `delete`（前は `Many`。決定 MAIN_ADR371）。`list` の `put` と `delete` は、
+     *      行の引数が、行があることを言うので、当たらない。
+     *    - 名前を付けた効果のうち、組み込みの分類の遷移の前の場合を書いたもの（`effect fn clearCart(): effects carts as HasItems -> Empty;`
+     *      の `HasItems`）と、上の組み込みの効果を宛先にして、遷移を書かないもの（前の場合は、形の表のもの）。
+     *    - これらを呼ぶ op（配線の op の前の場合は、本体の中で、囲む `match` の外で呼んだ、前の場合が限られた効果のもの）。
+     * 2. **呼べる場所**: その状態を、標準の分類か組み込みの分類で `match` したアームのうち、前の場合に当たるアームの中
+     *    （入れ子のアームの中も含む）。
+     * 3. **分からなくなる**: 同じアームの中で、呼ぶ前に、その状態に書き込む効果（それを呼ぶ op を含む）を呼んでいれば、場合は
+     *    分からなくなったものとし、呼べない。検査器は、効果の後の場合を、形の表から計算し直さない。
+     *
+     * ```hozo
+     * state remembered: Order?;
+     * fn rememberOrder(o: Order) {
+     *   match (remembered by nullable) {
+     *     None => remembered.post(o);
+     *     Some => remembered.put(o);          // Some と分かっている
+     *   }
+     * }
+     * ```
+     *
+     * 囲む `match` の外で呼べば、断る（要求のコードは、作業で、状態の決まりに足す）。
+     *
+     * @adr.context 形の表は、組み込みの効果ごとに、前の場合と後の場合を書いていた（`nullable` の `put` は `Some` から `Some`）。
+     *   ただ、検査器は、遷移のケースの所属を確かめて IR に載せるだけで、配線の行をまたいで状態の場合を追わず（`main/docs/check.md`
+     *   「検査器が遷移を使う範囲」）、`None` かもしれない状態に `put` を呼んでも、何も言わなかった。サンプル `order-app` は、
+     *   「あれば置き換え、なければ入れる」を、空のときにも呼ぶ `put` として宣言していた（README の F17、#312）。決定 MAIN_ADR371
+     *   は、状態の形 `some` の `delete` を `Many` と分かっているときだけ呼べる、と決めたが、それを確かめる検査がなかった。
+     * @adr.consequence 「あれば置き換え、なければ入れる」は、状態の標準の分類の `match` の二つのアーム（`None` で `post`、`Some` で
+     *   `put`）で書き、検査器が、前の場合の取り違えを見つける。状態の形 `some` の最後の一つを消す道も、同じ検査で見つかる。
+     *   `main/docs/check.md`「検査器が遷移を使う範囲」の「配線の行をまたいで状態の場合を追うことはしない」は、変わらない
+     *   （見るのは、囲む `match` のアームだけ）。
+     * @adr.alternative 検査しない（前の場合は、形の表の説明にとどめ、実行時のテストに任せる）: 取り違えが、仕様の段階で
+     *   見つからない。MAIN_ADR371 の、`some` の最後の一つを守る意味がなくなる
+     * @adr.alternative 配線の行をまたいで、状態の場合を追う（効果の後の場合を、形の表から計算し直す）: 場合が分からない所
+     *   （設計書 §7.3 の「不明」）の扱いを決めることになり、重い。囲む `match` で足りる
+     * @adr.alternative `list` の `put` と `delete` にも、`HasItems` の前提を当てる: 行の引数が、行があることを言っているので、
+     *   どの呼び出しにも `match` を書くことになる
+     */
+    @adr.proposed
+    MAIN_ADR372;
   }
 }
