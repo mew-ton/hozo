@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR15）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR17）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR15 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR17 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -698,5 +698,108 @@ namespace hozo.decisions {
      */
     @adr.accepted
     BROWSER_ADR15;
+
+    /**
+     * ダイアログが開いているかは、ページの名前空間の状態に置き、語彙 `html` の `openOf(dialog)` を状態に付けて、ダイアログの要素の
+     * `ambient val` と結ぶ。入力欄の `valueOf`（決定 BROWSER_ADR10、BROWSER_ADR11）と同じ形で、利用者がブラウザでダイアログを閉じると
+     * （Esc キーなど）、ブラウザが、その状態の組み込みの効果を行って変え、配線から組み込みの効果で変えれば、ダイアログが開く、閉じる。
+     *
+     * ```
+     * namespace html {
+     *   decorator openOf(dialog: any ambient of DialogElement) for state;
+     * }
+     * ```
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront.order {
+     *   @html.openOf(cancelDialog)
+     *   state cancelDialogOpen: boolean;
+     *
+     *   @html.byRole("dialog", name: "注文の取り消し")
+     *   ambient val cancelDialog: html.DialogElement;
+     *   @html.byRole("button", name: "取り消す")
+     *   ambient val cancelButton: html.ButtonElement;
+     *
+     *   @browser.at(Page.Order)
+     *   @html.onClick(cancelButton)
+     *   export fn askCancel() {
+     *     cancelDialogOpen.put(true);
+     *   }
+     * }
+     * ```
+     *
+     * - ダイアログの中の入力欄の値は、ほかの入力欄と同じく、`valueOf` で結んだ、ページの状態。中のボタンやフォームは、操作の入口
+     *   （決定 BROWSER_ADR9）。
+     * - 語彙 `html` は、答えを待つ呼び出し（例: `val ok = confirm("取り消しますか")`）を持たない。ブラウザの `window.confirm` を使う
+     *   ときは、設計の外の関数として、`ambient fn`（決定 MAIN_ADR381）で書く。
+     * - この決定で決めないこと: 開いているかの状態の型（`boolean` か、開いている・閉じているの分類か）。入力欄の種類ごとの値の型
+     *   （決定 BROWSER_ADR11）と同じく、語彙 `html` を作るときに決める。
+     *
+     * @adr.context ダイアログの開閉を、開いているかの状態と、開く効果と、閉じる操作に分けるか、答えを待つ呼び出しにするかを、
+     *   決めていなかった（#396）。決定 BROWSER_ADR10、BROWSER_ADR11 で、入力欄の値は、`valueOf` で入力欄と結んだ状態になり、
+     *   ブラウザも配線も、組み込みの効果で変える。状態と、ダイアログの表示を結ぶ書き方は、なかった。
+     * @adr.consequence 入力欄もダイアログも、「要素と状態を結ぶデコレータを状態に付ける」一つの形で言える。ブラウザに出す
+     *   トランスパイラは、`openOf` を、`<dialog>` の開閉や、画面のフレームワークのモーダルの部品の開閉の値に写す。
+     * @adr.alternative 開いているかの代わりに、ダイアログが扱う値（例: 取り消す注文のキー）を状態にし、値があれば開いているとする:
+     *   開いているかと、扱う値が、一つの状態に混ざり、値を持たないダイアログが書けない
+     * @adr.alternative 答えを待つ呼び出しにする: 配線が、利用者の答えを待って止まり、その間に、ほかの入口が動いたり、場所が変わったり
+     *   する（#343）。画面のフレームワークのダイアログの部品の多くは、状態で開閉する
+     */
+    @adr.proposed
+    BROWSER_ADR16;
+
+    /**
+     * 要素を見分けるデコレータ（決定 BROWSER_ADR8 の、語彙 `html` の九つ）は、省ける名前付きの引数 `within` を持つ。`within` に要素の
+     * `ambient val` を名指すと、その要素の中から探す。testing-library の `within(要素).getByRole(…)` に当たる。
+     *
+     * ```
+     * namespace html {
+     *   decorator byRole(role: string, name: string?, description: string?, level: int?, hidden: boolean?,
+     *                    within: any ambient of Element?) for ambient;
+     *   decorator byLabelText(text: string, exact: boolean?, within: any ambient of Element?) for ambient;
+     *   // byPlaceholderText、byText、byAltText、byTitle、byTestId、bySelector、byXPath も、同じく within を持つ
+     * }
+     * ```
+     *
+     * 使う側（ダイアログの中のフォームと入力欄）:
+     *
+     * ```
+     * namespace storefront.order {
+     *   @html.valueOf(cancelTargetInput)
+     *   state cancelTarget: OrderKey;
+     *
+     *   @html.byRole("dialog", name: "注文の取り消し")
+     *   ambient val cancelDialog: html.DialogElement;
+     *   @html.byRole("form", name: "取り消し", within: cancelDialog)
+     *   ambient val cancelForm: html.FormElement;
+     *   @html.byLabelText("取り消す注文", within: cancelDialog)
+     *   ambient val cancelTargetInput: html.InputElement;
+     *
+     *   @browser.at(Page.Order)
+     *   @html.onSubmit(cancelForm)
+     *   export fn submitCancel() {
+     *     shop.cancelOrder(cancelTarget);
+     *     cancelDialogOpen.put(false);
+     *   }
+     * }
+     * ```
+     *
+     * - `within` を省けば、ページ全体から探す（決定 BROWSER_ADR8 のまま）。
+     * - `within` に名指した要素も、見分けるデコレータで見分けた `ambient val`。中から探す、を重ねられる。
+     * - E2E のテストは、`within` を、testing-library の `within` に写す。
+     *
+     * @adr.context 決定 BROWSER_ADR8 の見分け方は、ページ全体から探す。ダイアログの中の要素（決定 BROWSER_ADR16）や、一覧の一行の中の
+     *   ボタンのように、同じ名前の要素がページに並ぶとき、どれを指すかを言えなかった。
+     * @adr.consequence 見分けるデコレータの引数に、`within` が加わる。要素の見分け方が、要素の入れ子を言える。
+     * @adr.alternative 中から探す、を別のデコレータにする（例: `@html.within(cancelDialog)` を、見分けるデコレータと並べて付ける）:
+     *   見分けるデコレータが二つに分かれ、どの見分け方に当たるかが、並びで決まる
+     * @adr.alternative 要素を、入れ子の名前空間に置き、名前空間で中から探すを言う: プラグインは、書き方から出力を推論しない
+     *   （`plugins/language/docs/requirements.md`「出力を推論しない」）。名前空間には、デコレータを付けられない（#265）
+     */
+    @adr.proposed
+    @adr.amends(Decision000.BROWSER_ADR8)
+    BROWSER_ADR17;
   }
 }
