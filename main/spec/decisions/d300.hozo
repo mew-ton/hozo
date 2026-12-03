@@ -1914,7 +1914,7 @@ namespace hozo.decisions {
      * @adr.alternative 戻り値の型の位置に、その場で model を書き（`: { levels: Level[]; reservations: Reservation[]; }`）、名前を
      *   基底が作る: 業務の名前の代わりに、作った名前（例: `AllocateResult`）が出力に現れる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR373;
   }
 }

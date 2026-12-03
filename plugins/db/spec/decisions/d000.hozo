@@ -447,7 +447,7 @@ namespace hozo.decisions {
      * @adr.alternative 名前空間ごとに、いつも別のデータベースにする: 名前空間をまたぐトランザクションが書けず、名前空間を整理の
      *   ために切ることが、データベースを切ることと同じ重さになる
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR30;
     /**
      * `@db.transaction` の op の中から、外部の仕組み（単位の外の op。決定 MAIN_ADR361）を呼ぶことは、制限しない。検査器も、
@@ -462,7 +462,7 @@ namespace hozo.decisions {
      * @adr.alternative トランザクションの op が、単位の外の op を呼べば断る: 外部の呼び出しが、取り消されなくても困らない場合
      *   （読むだけの問い合わせ、やり直しても同じになる呼び出し）まで断ることになる
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR31;
   }
 }
