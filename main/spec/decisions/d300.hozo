@@ -2239,7 +2239,7 @@ namespace hozo.decisions {
      *
      * ```
      * namespace html {
-     *   @deprecated("a11y でない引き方。byRole、byLabelText などで引けるようにする")
+     *   @deprecated("Not an accessible query. Use byRole, byLabelText or another accessible query.")
      *   decorator bySelector(css: string) for ambient;
      * }
      * ```
@@ -2259,7 +2259,7 @@ namespace hozo.decisions {
      *   プラグインが、そのために検査を持つ
      * @adr.alternative 非推奨を、デコレータの説明のコメントにだけ書く: 書いた人が、説明を読まなければ、気づかない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR382;
   }
 }

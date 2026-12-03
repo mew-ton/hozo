@@ -278,11 +278,11 @@ namespace hozo.decisions {
      *   decorator byAltText(text: string, exact: boolean?) for ambient;
      *   decorator byTitle(text: string, exact: boolean?) for ambient;
      *
-     *   @deprecated("a11y でない引き方。上の引き方で引けるようにする")
+     *   @deprecated("Not an accessible query. Use byRole, byLabelText or another accessible query.")
      *   decorator byTestId(id: string, exact: boolean?) for ambient;
-     *   @deprecated("a11y でない引き方。上の引き方で引けるようにする")
+     *   @deprecated("Not an accessible query. Use byRole, byLabelText or another accessible query.")
      *   decorator bySelector(css: string) for ambient;
-     *   @deprecated("a11y でない引き方。上の引き方で引けるようにする")
+     *   @deprecated("Not an accessible query. Use byRole, byLabelText or another accessible query.")
      *   decorator byXPath(path: string) for ambient;
      * }
      * ```
@@ -333,7 +333,7 @@ namespace hozo.decisions {
      *   その場で model の値を書けない。名前で渡す引数なら、testing-library の選択肢と同じ名前で、一つずつ書ける
      * @adr.alternative warning を、語彙 `html` を配るプラグインの検査で出す: 語彙だけのプラグインが、そのために検査の WASM を持つことになる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.BROWSER_ADR5)
     BROWSER_ADR8;
   }
