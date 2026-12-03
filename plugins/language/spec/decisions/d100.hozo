@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR131）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR132）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR131 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR132 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -989,5 +989,28 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR131;
+    /**
+     * 入口の op（プラグインのデコレータが、外からの呼び出しにつなぐ op: `@http.post`、`@cli.command`、`@clock.tick` など）が投げた
+     * 例外のうち、入口のプラグインが扱うのは、自分の語彙で行き先を言える例外だけ（HTTP の `status` を持つ例外は、その応答に
+     * する。決定 HTTP_ADR23）。それ以外の例外は、手を加えずに、入口の外（生成したコードを動かしている所。Go なら、入口の関数が
+     * 返す `error`）へ素通しする。入口のプラグインは、扱えない例外の受け取り方（記録してやり直す、など）を作らない。
+     *
+     * 入口の op が、いつ、どう呼ばれるか（時計の刻み、HTTP の request、コマンドの実行）は、入口のプラグインが決めること。
+     * 検査器は、入口の op が投げうる例外（計算した分）を、受け手がないとは扱わない。
+     *
+     * @adr.context サンプル `order-app` の `payment.prepayExpiring` は、`@clock.tick(every: 10m)` で呼ばれる入口の op で、
+     *   `psp.HoldExpired`、`http.NetworkError`、`http.ServerError` を投げうる。配線からは誰にも呼ばれず、その例外の行き先は、
+     *   仕様にも、語彙 `clock` の文書にもなく、検査器も何も言わなかった（README の F20、#312）。HTTP の入口は、例外を status の
+     *   応答にし、status のない例外を 5xx にする（HTTP_ADR23）と決めていたが、入口一般の決まりはなかった。
+     * @adr.consequence 入口のプラグインは、自分の語彙で行き先を言える例外の扱いだけを出す。統合テストの口（決定 LANG_ADR125）は、
+     *   その扱いと、扱えない例外が素通しされることを確かめる。例外ごとに扱いを変えたいなら、仕様を書く人が、入口の op の中で
+     *   `try … catch` で受ける。
+     * @adr.alternative 入口のプラグインが、入口の op の例外すべてに、行き先を持つ（例: 時計なら、記録して、次の刻みで呼ぶ）:
+     *   プラグインが、仕様の言っていない受け取り方を作ることになる（`plugins/language/docs/requirements.md`「出力を推論しない」）
+     * @adr.alternative 例外の残る入口の op を断り、入口の op の中で受けきらせる: 想定していない失敗まで、仕様で受け取り方を
+     *   書かせることになる
+     */
+    @adr.proposed
+    LANG_ADR132;
   }
 }
