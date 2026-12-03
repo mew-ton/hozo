@@ -925,7 +925,7 @@ namespace hozo.decisions {
      *   入口に着くので、通すことは、特別な組み立てなしに決まる
      * @adr.alternative HTTP を通す組み立ては、人が書く: 業務フローから最上位の入口までの道は、仕様から決まる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR128;
   }
 }
