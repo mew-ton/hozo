@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR9）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR9 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR10 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -417,5 +417,72 @@ namespace hozo.decisions {
      */
     @adr.accepted
     BROWSER_ADR9;
+
+    /**
+     * ページの分類は、アプリの名前空間に置き、ページごとに、子の名前空間を分ける。ページの名前空間には、そのページの画面の上の状態を、
+     * `state` で置く。入力欄の値も、その状態の一つで、語彙 `html` の `valueOf(control)` を状態に付けて、入力欄の `ambient val` と結ぶ。
+     * 操作の入口（決定 BROWSER_ADR9 の `onClick`、`onSubmit`、`onInput`、`onChange`）は、引数を取らず、値は、ページの状態から読む。
+     *
+     * ```
+     * namespace html {
+     *   decorator valueOf(control: any ambient of Element) for state;
+     * }
+     * ```
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   classify Page of browser.location {
+     *     @browser.page("/checkout")
+     *     Checkout;
+     *     @browser.page("/order/{key}")
+     *     Order;
+     *     NotFound as else;
+     *   }
+     * }
+     *
+     * namespace storefront.checkout {
+     *   @html.valueOf(emailInput)
+     *   state email: string;
+     *   @html.valueOf(quantityInput)
+     *   state quantity: int;
+     *
+     *   @html.byLabelText("メールアドレス")
+     *   ambient val emailInput: html.InputElement;
+     *   @html.byLabelText("数量")
+     *   ambient val quantityInput: html.InputElement;
+     *   @html.byRole("form", name: "注文")
+     *   ambient val orderForm: html.FormElement;
+     *
+     *   @html.onSubmit(orderForm)
+     *   export fn submitOrder() {
+     *     val p = shop.placeOrder(email, quantity);
+     *     toOrderPage(p.key);
+     *   }
+     * }
+     * ```
+     *
+     * - 入口の fn が読む状態は、ほかの配線の op と同じく、本体から決まる。
+     * - `onInput`、`onChange` は、値を受け取るためではなく、入力に応じて何かをするときに使う。
+     * - 画面の上の状態は、ほかの状態と同じ書き方なので、流れのテストで、入力欄に入った値を、状態として置ける。
+     * - この決定で決めないこと（#396）: 入力欄の状態を変えるのが、利用者の入力（ブラウザ）であることを、どの効果として言うか。ページを
+     *   離れたときに、ページの状態を空に戻すか（状態の寿命）。入力欄の文字を、状態の型（`int` など）に変えられないときの扱い。
+     *
+     * @adr.context 決定 BROWSER_ADR5、BROWSER_ADR6 は、ページを、場所の状態 `browser.location` の分類のケースにし、ページを開いたときの
+     *   入口は、パスとクエリを、フィールドにデコレータを付けた model 一つで受け取るとしていた。操作の入口（決定 BROWSER_ADR9）が何を
+     *   受け取るか、フォームの値をどう渡すかは、決めていなかった（#396）。
+     * @adr.consequence 画面の上の状態と、入力欄と状態の結び付きが、ページの名前空間に並び、画面に何があるかを、名前空間で読める。
+     *   ブラウザに出すトランスパイラは、`valueOf` を、画面のフレームワークの、入力欄と値の結び付け（Vue の `v-model`、React の制御された
+     *   入力）に写せる。
+     * @adr.alternative 入口の引数で、フォームの値を受け取る（例: `onSubmit` は、フィールドに `valueOf` を付けた model を受け取り、
+     *   `onInput` は値一つを受け取る）: イベントごとに、受け取る形の決まりが要る。入力の途中の値を、ほかの入口や表示から読めず、
+     *   テストで置けない
+     * @adr.alternative 入力欄を、HTML の `name` 属性で、フォームの値に結ぶ: `name` 属性は、a11y の材料でなく（決定 BROWSER_ADR8）、
+     *   綴りの誤りを検査で見つけられない
+     * @adr.alternative 画面の上の状態を、アプリの名前空間に、ページを分けずに置く: どの状態がどのページのものかが、名前で分からない
+     */
+    @adr.proposed
+    BROWSER_ADR10;
   }
 }
