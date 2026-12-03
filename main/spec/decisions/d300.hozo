@@ -2160,7 +2160,7 @@ namespace hozo.decisions {
      *   本文や状態に置けたりしてしまう
      */
     @adr.amends(Decision300.MAIN_ADR331)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR379;
 
     /**
@@ -2186,7 +2186,7 @@ namespace hozo.decisions {
      * @adr.alternative 値は `ambient 名前: 型;` のまま、型だけ `ambient scalar` と書く: 同じ `ambient` の宣言で、値と型の書き方が揃わない
      */
     @adr.amends(Decision300.MAIN_ADR331, Decision300.MAIN_ADR379)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR380;
   }
 }

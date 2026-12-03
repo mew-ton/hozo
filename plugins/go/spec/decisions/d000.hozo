@@ -914,7 +914,7 @@ namespace hozo.decisions {
      * @adr.alternative 中を見せない構造体（`type Element struct{ v any }`）で出す: 葉の実装が、外の値（DOM の要素、ライブラリの客体）を、
      *   包み直して渡すことになる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR78;
   }
 }

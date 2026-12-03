@@ -1033,7 +1033,7 @@ namespace hozo.decisions {
      *   `ambient` の scalar の、決まった表し方を出す（Go は決定 GO_ADR78）。
      * @adr.alternative 元のない型の `base` に、核の型の印（例: `"opaque"`）を置く: 言語にない核の型を、IR にだけ作ることになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR133;
   }
 }
