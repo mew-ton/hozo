@@ -482,7 +482,7 @@ namespace hozo.decisions {
      *   綴りの誤りを検査で見つけられない
      * @adr.alternative 画面の上の状態を、アプリの名前空間に、ページを分けずに置く: どの状態がどのページのものかが、名前で分からない
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR10;
   }
 }
