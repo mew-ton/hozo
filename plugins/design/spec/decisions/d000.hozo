@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR37）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR38）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR37 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR38 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -691,5 +691,28 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR34)
     DESIGN_ADR37;
+
+    /**
+     * ユースケース（決定 DESIGN_ADR32、DESIGN_ADR33）と、op をユースケースに結ぶ印（決定 DESIGN_ADR34、DESIGN_ADR37）は、設計の記録で、
+     * それを起点にコードを作らない: 印を付けた op を、印があることを理由に、実装のコードに出したり、出さなかったり、包んだりしない。op の
+     * コードは、印のない op と同じく、単位（`hozo.toml`）の対象と、op の宣言から作る。
+     *
+     * テストでは、ユースケースに結んだ op を起点とするテストを、ほかより重く扱ってよい（例: 足りないときに、ほかより強く知らせる、
+     * テストの充実度を数えるときに、重みを付ける）。どう重く扱うかは、テストを出すプラグインごとに決める。
+     *
+     * @adr.context 決定 DESIGN_ADR15 は、印 `prd.usecase.of` を付けた op を、操作の op として、実装のコードに出す、と決めていた。フロント
+     *   エンドは、操作を受けたら、その関数を呼ぶだけになる、としていた。その後、フロントエンドの操作の起点は、ユーザーの操作の入口（決定
+     *   BROWSER_ADR5）になり、ユースケースは、言葉で名付ける設計の概念になり（DESIGN_ADR32）、結ぶ op は、画面の入口を順に呼ぶ op も、
+     *   アプリの中で呼ばれる処理の op もある、配線を持つ op になった（DESIGN_ADR37）。
+     * @adr.consequence 決定 DESIGN_ADR15 は、効かない。ユースケースの印が、op のコードの形を変えることはない。テストを出すプラグイン
+     *   （`go-design`）は、ユースケースに結んだ op を、テストの起点として読んでよい。業務フロー（`prd.business.flow`）が呼べる op の決まり
+     *   （GODESIGN_REQ8、GODESIGN_REQ9）は、コードを作る決まりではなく、検査の決まりで、#400 で決める。
+     * @adr.alternative 印を付けた op を、操作の op として、実装のコードに出す: 結ぶ op には、テストの起点になる op も、アプリの中の処理の
+     *   op もあり、印で出し方を決めると、どちらかに合わない。設計の記録が、コードの形を変えることになる
+     * @adr.alternative ユースケースに結んだ op のテストを、ほかと同じに扱う: ユースケースは、担い手が製品で果たすことで、そこが
+     *   確かめられていないことは、ほかの op のテストが足りないことより重い
+     */
+    @adr.proposed
+    DESIGN_ADR38;
   }
 }
