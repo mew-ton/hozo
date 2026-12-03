@@ -431,7 +431,7 @@ namespace hozo.decisions {
      * @adr.alternative 外のサービスの機能は、ユースケースにせず、インターフェースを書いた `ambient fn` が揃ってから、図に出す: PdM が、
      *   外のサービスの API の形を知るまで、何ができるかを置けない
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR32;
   }
 }
