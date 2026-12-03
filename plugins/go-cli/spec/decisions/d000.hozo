@@ -80,7 +80,7 @@ namespace hozo.decisions {
      * @adr.alternative 引数をファイルの名前として読み、その中身をバイト列にする: 値の出どころを、型から推し量ることになる
      *   （`plugins/language/docs/requirements.md`「出力を推論しない」）
      */
-    @adr.proposed
+    @adr.accepted
     GOCLI_ADR6;
   }
 }

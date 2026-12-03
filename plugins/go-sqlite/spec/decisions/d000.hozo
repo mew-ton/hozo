@@ -226,7 +226,7 @@ namespace hozo.decisions {
      * @adr.consequence しまい方の表に、`@db.bytes` の行（列の型 `BLOB`、値の形は `[]byte` そのまま、型は `bytes`）が加わる。
      * @adr.alternative `TEXT` の列に、base64 の文字列でしまう: SQLite は `BLOB` を持つので、変換と長さの増えが要らない
      */
-    @adr.proposed
+    @adr.accepted
     GOSQL_ADR19;
   }
 }

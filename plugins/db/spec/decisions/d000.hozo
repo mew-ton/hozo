@@ -424,7 +424,7 @@ namespace hozo.decisions {
      *   使わず、長さも増える。しまい方は、製品に依らない名前で、製品の持つ型に忠実であるべき（決定 LANG_ADR120）
      * @adr.alternative `bytes` のフィールドを、`@db.json` でしまう: JSON の文字列（base64）になり、上と同じ
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR29;
   }
 }

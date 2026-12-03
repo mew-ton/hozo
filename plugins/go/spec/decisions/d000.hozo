@@ -878,7 +878,7 @@ namespace hozo.decisions {
      * @adr.alternative `bytes` を `string` に写す（Go の `string` は、任意のバイトを持てる）: `encoding/json` が、正しくない UTF-8 を
      *   置き換えて書くので、JSON の形が、LANG_ADR130 と合わない
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR76;
   }
 }

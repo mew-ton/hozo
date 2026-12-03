@@ -550,7 +550,7 @@ namespace hozo.decisions {
      * @adr.alternative 文字の場所では、base64url（RFC 4648 の 5 節）で読み書きする: 書き方を、HTTP ではなく Hozo が決めることに
      *   なる。HTTP_ADR26 と合わない
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR27;
   }
 }

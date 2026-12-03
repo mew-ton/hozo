@@ -969,7 +969,7 @@ namespace hozo.decisions {
      * @adr.alternative 16 進の文字列: base64 より長くなる（2 倍）
      * @adr.alternative 数の配列: 長くなり、一つの要素が 0〜255 であることを、読む側が、別に確かめることになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR130;
   }
 }
