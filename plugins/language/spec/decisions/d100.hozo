@@ -1081,7 +1081,7 @@ namespace hozo.decisions {
      * @adr.alternative ライブラリの関数への結びつけを、`hozo.toml` の設定の表に置く: 同じく、ライブラリしだいで、設定では言い切れない
      * @adr.alternative 語彙の型の表し方も、設計の仕様に、言語の語彙のデコレータで書く: 一つのフレームワーク（React）に、設計が縛られる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR135;
   }
 }
