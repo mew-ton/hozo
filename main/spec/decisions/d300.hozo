@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR374）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR376）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR374 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR376 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -1943,13 +1943,108 @@ namespace hozo.decisions {
      *   どの入力がどの結果になるかは、仕様に書いていない。結果ごとのテストは、その結果を起こす入力を、プラグインが探すことになり、狙えない
      *   （#392 の、段ごとの、入力と出力の組み合わせの整理）。
      * @adr.consequence `extern` の入口の特性テストは、型と例から作った入力で、宣言の外の結果と、宣言の外の書き換えがないことを確かめる。
-     *   入力のケースと結果の対応を書いた所では、その対応ごとに、決まった結果になることを確かめるテストが加わる（形は #392 で
-     *   決める）。状態の書き換えを見るため、プラグインは、入口の名前空間の状態を、呼ぶ前と後で読む（状態のプラグインの読む口を使う）。
+     *   入力のケースと結果の対応は、`extern` の op の本体に書き、本体の道ごとのテストになる（決定 MAIN_ADR375）。
+     *   状態の書き換えを見るため、プラグインは、入口の名前空間の状態を、呼ぶ前と後で読む（状態のプラグインの読む口を使う）。
      * @adr.alternative 結果ごとに、その結果が起きる入力が一つあることを確かめる: 入力を狙う手がかりが仕様になく、プラグインが入力を
      *   探し回ることになる。見つからなければ、入口が誤っているのか、探し方が足りないのかを、区別できない
      */
     @adr.amends(Decision300.MAIN_ADR367)
     @adr.proposed
     MAIN_ADR374;
+
+    /**
+     * `extern` の付いた op（決定 MAIN_ADR367）は、本体（配線）を持てる。`extern` の op の本体は、既存のコードがそう振る舞うという**主張**で、
+     * 実装ではない。言語の基底と、入口を解釈するプラグインは、本体があっても、`extern` の op の受け取る口、実装を受け取る口、中身の枠を
+     * 作らない（決定 MAIN_ADR367 のまま）。
+     *
+     * - **分からない所**: 本体の `match` は、ほかの本体と同じく、すべてのケースを書く。振る舞いが分からない所は、`extern` の付いた別の op
+     *   （葉）か、`calls` を持つ op（決定 MAIN_ADR368）の呼び出しにする。
+     * - **読む状態、効果、例外**: 本体から計算する（配線の op と同じ）。宣言には書かない。
+     * - **本体から作るテスト**（入口を解釈するプラグイン。既存の入口を、外から叩く）: 本体の道（入口から、アームを辿って、終わりまで）
+     *   ごとに、道が通るケースの例（`example`。決定 MAIN_ADR363、MAIN_ADR365）から入力を作る。道に出てこない引数は、型から作った値と、
+     *   その型の分類の、どのケースの例でも叩く。道の前提の状態（本体の `read` が返す値のケース）は、状態のプラグインが、その `read` の
+     *   逆を作れるとき（例: 語彙 `db` の `db.key` のフィールドで引く `read` なら、その行を置く）だけ、前もって置く。作れない道は、テストを
+     *   作らず、トランスパイラが warning で知らせる。
+     *   - `throw` で終わる道: その例外が返ること。
+     *   - 呼び出しで終わる道: 結果が、呼んだ op の宣言（計算したものを含む）の中にあること。
+     *   - どの道でも、閉じていること（決定 MAIN_ADR374）。
+     * - `extern` を外すと、同じ本体が実装になり、受け取る口が作られる。本体から作ったテストは、外した後も、同じ入口を、同じく外から叩く
+     *   ので、置き換えの前と後で、同じテストが走る。
+     *
+     * ```
+     * export fn charge(orderId: type.OrderId, card: Card): Payment {      // http.post("/pay")、extern("legacy/handlers/payment.go:PlaceOrder")
+     *   val order = ordering.orderById(orderId);
+     *   return match (order by ordering.Known) {
+     *     Missing => throw OrderNotFound;
+     *     Found => {
+     *       return match (order by ordering.Standing) {
+     *         AwaitingPayment => {
+     *           return match (card by CardStatus) {
+     *             Expired, Frozen => throw Declined;
+     *             Usable => legacyCapture(order, card);
+     *           };
+     *         };
+     *         else => throw NotAwaitingPayment;
+     *       };
+     *     };
+     *   };
+     * }
+     *
+     * fn legacyCapture(order: ordering.Order, card: Card): Payment      // extern("legacy/payment/capture.go:Capture")
+     *   throws Declined, GatewayTimeout
+     *   reads payments
+     *   effects payments.put;
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
+     *
+     * @adr.context 決定 MAIN_ADR367 は、`extern` の op は本体を持たず、読む状態、効果、例外を宣言に書くとしていた。`extern` の入口の
+     *   特性テストは、閉じていること（宣言の外の結果と書き換えがないこと）だけを確かめる（決定 MAIN_ADR374）。入力のケースと結果の対応
+     *   （例: 注文がなければ、カードによらず OrderNotFound）を言う形がなく、その対応を、op に付ける別の節（例: `outcome { … }`）に、
+     *   `match` の木で書く案があった。その木は、葉が結果になっているだけの本体だった（#392）。
+     * @adr.consequence `extern` の op の本体を断る決まりは、なくなる。`extern` の入口の、結果ごとの確かめは、本体の道ごとのテストになる。
+     *   既存のコードの書き起こしの順は、決定 MAIN_ADR376 が言う。
+     * @adr.alternative 入力のケースと結果の対応だけを言う節（例: `outcome { match … }` や、`card is CardStatus.Expired => Declined` の並び）を
+     *   op に足す: 本体と同じ `match` の木を、別の場所に、別の決まり（書かないアームを許す、葉に結果を書く）で書くことになる。`extern` を
+     *   外すときに、同じことを本体に書き直す
+     * @adr.alternative 対応を、入力の分類のケースの側に書く（例: ケースに、行き先の op と結果を付ける）: 一つの分類を、いくつもの op が
+     *   使うので、op の振る舞いが、分類の側に散らばる
+     */
+    @adr.amends(Decision300.MAIN_ADR367)
+    @adr.proposed
+    MAIN_ADR375;
+
+    /**
+     * 既存のコード（動いているモノリスなど）の書き起こしは、次の順で詳しくする。
+     *
+     * 1. 入口を、既存のコードに紐付ける（`extern`。決定 MAIN_ADR367）。境界（読む状態、効果、例外）を、宣言に書く。テストは、閉じている
+     *    こと（決定 MAIN_ADR374）。
+     * 2. 入力の型に、分類と例を書く（決定 MAIN_ADR362、MAIN_ADR363、MAIN_ADR365）。閉じていることを、例の入力で確かめられる。
+     * 3. `extern` を付けたまま、本体を書く（決定 MAIN_ADR375）。分からない所は、`extern` の付いた op か、`calls` を持つ op（決定
+     *    MAIN_ADR368）の呼び出しにする。呼ぶ先の op にも、同じ 1〜3 を繰り返す。
+     * 4. すべての op の本体と葉が揃ってから、`extern` を外す。葉は、人が実装する（既存のコードを移す）。
+     *
+     * - **`extern` のない op は、`extern` の付いた op を呼べない**（本体からも、`calls` からも）。`extern` の op には、Hozo が実装を受け取る
+     *   口を作らないので、Hozo の作る配線から呼べない。破れば、トランスパイラの error。`extern` を外すのは、呼ぶ先から（葉から入口へ）か、
+     *   一度にすべて。
+     * - **`calls` を持つ op のテスト**: 入口を解釈するプラグインは、閉じていること（決定 MAIN_ADR374）を、呼ぶ先から計算した、読む状態、
+     *   効果、例外で確かめる。計算した例外には、中身が内で受けて、外に出さない例外も入る。計算した集合は上限で、そのどれもが起きる
+     *   ことは、確かめない。
+     *
+     * @adr.context 決定 MAIN_ADR368 は、書き起こしの順を、`extern` で紐付ける、`calls` でインターフェースの水準で分解する、依存が
+     *   固まってから `calls` を消して本体を書く、としていた。`calls` の段で作るテストと、計算した例外が多めになる扱い（中で受けて
+     *   外に出さない例外も、呼ぶ先の例外の和に入る）を、決めていなかった（#392）。決定 MAIN_ADR375 で、`extern` の op が本体を持てる
+     *   ようになり、本体を書くことと、既存のコードを置き換えることが、別の手順になった。
+     * @adr.consequence 書き起こしの途中では、`extern` の入口の下に、本体、`calls`、`extern` の葉が混ざる。置き換え（`extern` を外す）は、
+     *   最後の手順になり、それまでは、既存のコードが動いたまま、本体から作るテストで、振る舞いを囲える。`extern` のない op が
+     *   `extern` の op を呼ぶことを断る要求が加わる（コードは、作業で決める）。
+     * @adr.alternative `extern` を外すのは、入口ごとに、本体を書いたとき（決定 MAIN_ADR368 の順）: 本体の下に `extern` の葉が残ると、
+     *   Hozo の作る配線から、既存のコードの関数を呼ぶ口が要る。決定 MAIN_ADR367 は、その口を作らない
+     * @adr.alternative `calls` の段で、計算した例外のそれぞれが起きることを確かめる: 中で受けて外に出さない例外は、起きないので、
+     *   テストが落ちる。起きる入力を探す手がかりも、仕様にない
+     */
+    @adr.amends(Decision300.MAIN_ADR368)
+    @adr.proposed
+    MAIN_ADR376;
   }
 }
