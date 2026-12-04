@@ -2526,7 +2526,7 @@ namespace hozo.decisions {
      * @adr.alternative 配線の層も、例外ごとに、済んでいる・済んでいない・決まらないの三つだけを割り出し、分類のケースごとには分けない:
      *   どの分類の入力で、結果がどうなるかが分からず、テストのハーネスも、IDE の流れの図も、作れない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR390;
   }
 }
