@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR385）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR387）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR385 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR387 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2379,5 +2379,69 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision200.MAIN_ADR295)
     MAIN_ADR385;
+
+    /**
+     * 核の印 `@entry` は、`decorator fn` の宣言のほか、fn の宣言にも、直に付けられる。`@entry` を直に持つ fn は、その fn を持つプロジェクトが、
+     * 外に出す入口。入口は、`@entry` を直に持つ fn と、`@entry` の付いたデコレータ（例: `html.onClick`）を持つ fn の、二通り。
+     *
+     * ```
+     * namespace analyzer {
+     *   model SourceFile { path: string; content: string; }
+     *   model Parsed { namespaces: string[]; }
+     *
+     *   @entry
+     *   export fn build(files: SourceFile[]): Parsed;
+     * }
+     * ```
+     *
+     * fn に `@entry` を直に付ける書き方は、この決定が足すもの。この決定より前の hozoc は、この例を通さない（SYN_REQ3）。
+     *
+     * @adr.context 核の印 `@entry`（決定 MAIN_ADR136）は、`decorator fn` の宣言にだけ付けられ、fn の宣言に付けると構文エラー（SYN_REQ3）
+     *   だった。入口は、`@entry` の付いたデコレータを持つ op だった（`main/docs/check.md`「入口」）。作り直す hozoc は、ツールごとに
+     *   プロジェクトを分け、コマンドラインのプロジェクトが、ツールのプロジェクトの関数を呼ぶ（決定 REPO_ADR140、REPO_ADR142）。ツールが
+     *   外に出す関数を、デコレータを宣言せずに、設計の中で示す書き方がなかった。
+     * @adr.consequence `main/docs/grammar.md`「decorator の宣言」の、`@entry` を付けられる先が、fn の宣言に広がる。別のプロジェクトから、
+     *   入口だけを見る読み方（決定 MAIN_ADR387 の `projects`）は、`@entry` を直に持つ fn を見る。IR の、fn が入口かを言う形は、文書を
+     *   書くときに決める。
+     * @adr.alternative 外に出す関数を、`export` で示す: `export` は、名前空間の外から呼べることで、プロジェクトの外に約束する口とは違う。
+     *   プロジェクトの中の、名前空間をまたぐ呼び出しまで、外の口になる
+     * @adr.alternative 入口を言うデコレータを、語彙に宣言して付ける: ツールごとに、中身のないデコレータの宣言が要る
+     */
+    @adr.proposed
+    @adr.amends(Decision100.MAIN_ADR136)
+    MAIN_ADR386;
+
+    /**
+     * プロジェクトの設定（`hozo.toml` の `[hozo]`）は、別の定義を読む鍵を、二つ持つ。
+     *
+     * | 鍵 | 書くもの | 読むもの | コード |
+     * |---|---|---|---|
+     * | `projects` | 別のプロジェクトのディレクトリ（`hozo.toml` のある所）の並び | そのプロジェクトの、`@entry` を直に持つ fn（決定 MAIN_ADR386）と、その引数、戻り値、例外が使う型だけ | 相手のプロジェクトが出したコードを使う。置き場は、相手の設定の単位（`[[emit]]`）から引く。読む側は、出さない |
+     * | `imports` | `.hozo` のファイルのパスかパターンの並び | そのファイルの定義の全部 | 出すかは、読む側が、自分の単位（`[[emit]]`）で決める |
+     *
+     * ```
+     * [hozo]
+     * projects = ["../apps/analyzer", "../apps/lint"]
+     * imports  = ["../plugins/hozo-types/spec/types.hozo"]
+     * ```
+     *
+     * `imports` のパスは、例。
+     *
+     * - `projects` は、相手のプロジェクトを、丸ごと読まない。相手の決定、中の関数、`@entry` を持たない `export` の関数は、見えない。
+     * - `imports` は、ファイルを指す。相手の `spec/decisions/` を指さなければ、決定の名前空間 `hozo.decisions` は、重ならない。
+     *
+     * @adr.context プロジェクトは、自分の `sources` と、語彙のプラグインが配る `.hozo` だけを読み、別のプロジェクトの定義を読む仕組みが
+     *   なかった（#251）。`sources` に別のプロジェクトのファイルを並べると、決定の名前空間 `hozo.decisions` が、二つのプロジェクトで
+     *   重なった。そのため、IDE と MCP サーバーの設計 `main/spec/ide.hozo` は、本体の型を使うので、IDE の設計の置き場 `ide/` に移せずに
+     *   いた。作り直す hozoc は、ツールごとにプロジェクトを分け、コマンドラインが、ツールの関数を呼ぶ（決定 REPO_ADR140、REPO_ADR142）。
+     *   語彙の型のように、読む側が自分の単位でコードを出すと、二つのプロジェクトが同じ型を別々に出し、Go では別の型になって、つなげない。
+     * @adr.consequence `main/docs/config.md` に、二つの鍵を足す。`main/spec/ide.hozo` は、`imports` で本体の定義を読めば、IDE の
+     *   設計の置き場に移せる。機能どうしの共有の型の多くは、型の持ち主のプロジェクトの入口が使う型として、`projects` で見える。
+     * @adr.alternative 別のプロジェクトを読む鍵を一つにし、相手のプロジェクトを丸ごと読む: 読む側が欲しいのは、相手の定義で、プロジェクト
+     *   そのものではない。相手の決定や、中の関数まで見える
+     * @adr.alternative 読む側が、コードの置き場も書く: 置き場を、相手と読む側の二か所に書き、ずれると壊れる
+     */
+    @adr.proposed
+    MAIN_ADR387;
   }
 }
