@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR140）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR141）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR140 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR141 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -759,12 +759,36 @@ namespace hozo.decisions {
      *   書き出し、テストの対応、言語サーバーを持ち、MCP サーバーと IDE の設計も、`main/spec/ide.hozo` に持っていた。決定の持ち主 `main`
      *   は、言語と、これらの機能のすべての決定を持ち、決定は 380 を超えていた。
      * @adr.consequence 機能ごとに、決定の持ち主が増え、`spec/decisions/README.md`「持ち主と置き場」「番号とファイル」に、行が足りる。
-     *   機能どうしが使う型（ソースのファイル、位置、診断）の持ち主は、未決（#407）。ディレクトリの名前と配置は、未決（#408）。作る順番と、
+     *   機能どうしが使う型（ソースのファイル、位置、診断）の置き場は、決定 REPO_ADR141。ディレクトリの名前と配置は、未決（#408）。作る順番と、
      *   ハーネスの当て方は、未決（#409）。
      * @adr.alternative 機能を、一つのモジュールの中の、Go のパッケージで分け、設計の置き場と決定の持ち主は、一つにする: 機能ごとの決定と
      *   要求が、一つの持ち主に混ざり、機能の境目が、仕様の型ではなく、パッケージの依存でしか見えない
      */
     @adr.proposed
     REPO_ADR140;
+
+    /**
+     * 作り直す hozoc の機能（決定 REPO_ADR140）どうしが使う型（ソースのファイル、位置、診断など）は、プラグインに置く。
+     *
+     * - 置くプラグインは、内部のプラグイン（このリポジトリの機能だけが読む）か、公開のプラグイン（利用者のプロジェクトも読む。
+     *   語彙のプラグインのように配る）の、どちらか。どちらにするかと、どのプラグインにするかは、型ごとに、その型が要るようになったときに、
+     *   型の中身で決める。
+     * - 型を共有するだけのものは、型だけを持つパッケージにする。そのパッケージは、型の宣言を持つだけで、自分では、コードを出さない
+     *   （単位 `[[emit]]` を持たない）。
+     *
+     * @adr.context 作り直す hozoc は、機能ごとに、設計の置き場と、決定の持ち主と、Go のモジュールを分ける（決定 REPO_ADR140）。どの機能も
+     *   使う型は、三か所に分かれていた: 位置 `language.ir.Span` と `language.ir.Pos`（`plugins/language/spec/ir.hozo`）、プラグインが返す誤り
+     *   `language.plugin.Diagnostic`（`plugins/language/spec/plugin.hozo`）、本体の診断とソースのファイル `hozo.compiler.Diagnostic` と
+     *   `hozo.compiler.SourceFile`（`main/spec/cli.hozo`）。本体の診断と、プラグインの誤りは、別の形だった。
+     * @adr.consequence 機能どうしの型の置き場は、型が要るようになるたびに決まる。型だけのパッケージは、コードを持たない。
+     * @adr.alternative 機能どうしの型を、すべて language（本体とプラグインの間の約束）に置く: language の役目が、プラグインとの約束から
+     *   広がり、プラグインに関わらない型も入る
+     * @adr.alternative 機能どうしの型だけを置く持ち主を、一つ作る: 型の中身によって、利用者に配るものと、このリポジトリの中だけのものが
+     *   あり、一つの置き場では、分けられない
+     * @adr.alternative 型を作る機能（IR 生成）が持ち、ほかの機能が、それに依存する: 診断は、どの機能も出すのに、リンターや言語サーバーが、
+     *   IR 生成の全体に依存する
+     */
+    @adr.proposed
+    REPO_ADR141;
   }
 }
