@@ -270,7 +270,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 
 - 生成は不動点: 生成し直した直後にもう一度 `make generate` しても、何も変わらない。置き換えた後の `hozoc build` も同じ内容を書く。
 - `main/` で `go run ./cmd/hozoc build` を直に走らせれば、確かめずに置き場へ書く。生成器を変えている間は `make generate` を使う。
-- 生成物の形が変わる変更（`Leaves` や状態の単位のメソッドの形、IR の構造）は、`make generate` が、手順 3 で止まる（未決: #267）。
+- 生成物の形が変わる変更（`Leaves` や状態の単位のメソッドの形、IR の構造）は、`make generate` が、手順 3 で止まる。二つのビルドを順に行って一度で越える形に、`tools/selfgen` を直す（決定 REPO_ADR146。作業: #267）。
 - 置き場が壊れて 1 のビルドが通らないときは、`main/internal/gen/` を git で元に戻してからやり直す。`tools/selfgen` は、自分のモジュールで、ほかのモジュールを使わないので、そのときも動く。
 
 この節の細部は、決定 REPO_ADR112、GOHTTP_ADR23、REPO_ADR121 が決めた。
