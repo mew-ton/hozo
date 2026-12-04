@@ -301,15 +301,13 @@ namespace hozo.compiler {
    *
    * @param in ユースケースの入力
    * @param checked 検査の結果
+   * @throws ConfigInvalid hozo.toml がない（main/docs/config.md の CFG_REQ3。書き出すものがない）
    * @throws OutputConflict 同じファイルに二つの出どころが書こうとした
    * @throws UnknownNamespace 書き出す名前空間として指定されたものも、その子孫も、どの単位の対象でもない
    * @throws MalformedOutput トランスパイラの返したファイルのパスか、テストの対応表が、約束の形でない
-   *
-   * hozo.toml がないときも、実装は ConfigInvalid（CFG_REQ3）を返すが、throws に書いていない（matchTests は書いている）。
-   * どちらに合わせるか（未決: #328）。
    */
   fn collectOutputs(in: EmitInput, checked: CheckResult): EmitPlan
-    throws OutputConflict, UnknownNamespace
+    throws ConfigInvalid, OutputConflict, UnknownNamespace
     throws MalformedOutput;
 
   /**
