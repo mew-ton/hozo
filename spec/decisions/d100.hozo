@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR138）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR139）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR138 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR139 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -687,5 +687,29 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision100.REPO_ADR127)
     REPO_ADR138;
+
+    /**
+     * hozoc の実装は、今の実装を直して形を変えるのではなく、新しい置き場に、設計（Hozo の仕様）から作り直す。
+     *
+     * - 新しい実装の、型と op の形と配線は、新しい仕様から生成する。生成には、今の hozoc を使う。
+     * - 受け入れのハーネスは、今のテストの入力と期待: コーパス（`main/tests/corpus/`）、規則のテスト（`main/tests/rules/`）、サンプル
+     *   （`tests/samples/`）。新しい実装に当てる。
+     * - 新しい実装が、ハーネスをすべて通したら、hozoc を新しい実装に切り替え、今の実装を消す。hozoc 自身の生成（`docs/packages.md`
+     *   「自己生成の手順」）も、そこで新しい実装に移る。
+     * - hozoc の最初の版 V1 は、切り替えた後に出す。切り替えより前には、V1 を出さない。
+     *
+     * @adr.context 今の hozoc は、人が書いた Go が、テストを除いて約 28,500 行あった。構文、名前の解決、型、規則の検査は、hozoc 自身の
+     *   仕様では、op `hozo.compiler.check`（`main/spec/cli.hozo`）一つの、人が書く中身に入っていて、その間の段も、段の間の型（構文木、
+     *   解決した宣言）も、仕様になかった。言語の宣言と、型の性質の決まり（決定 MAIN_ADR385）がそろい、hozoc 自身を、Hozo の仕様で
+     *   段に分けて書けるようになった。V1 は、まだ出していなかった。
+     * @adr.consequence 切り替えまで、今の実装と、新しい実装が、並ぶ。その間に振る舞いを変える決定を、どちらに入れるかは、未決（#406）。
+     *   コミットの記録に、設計、ハーネス、段ごとの実装、切り替えの順が残り、V1 が、Hozo で設計して作ったものであることの裏付けになる。
+     * @adr.alternative 今の実装を、その場で、段ごとに置き換える（`hozo.compiler.check` を配線に割り、段を一つずつ、生成と小さな中身に
+     *   替える）: どの途中の形も、今のコードと両立させることになり、生成物の形が変わる変更で `make generate` が止まる問題（#267）に、
+     *   段ごとに当たる。設計が、今のコードの形に寄る
+     * @adr.alternative 今の実装のまま、V1 を出す: 検査の中身が、仕様の外にあり、Hozo で設計したものと言えない
+     */
+    @adr.proposed
+    REPO_ADR139;
   }
 }
