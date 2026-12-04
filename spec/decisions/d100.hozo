@@ -684,7 +684,7 @@ namespace hozo.decisions {
      * @adr.alternative 後の決定が変えた書き方も、今の書き方に直す: 決定が、いつの書き方で書かれたかが読めなくなり、直すたびに、
      *   認めた決定に、手が入り続ける
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR127)
     REPO_ADR138;
   }
