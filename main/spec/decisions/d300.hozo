@@ -2386,6 +2386,10 @@ namespace hozo.decisions {
      * どの型とデコレータも、修飾すれば、どの名前空間からも参照できる。op（種類を書かない `fn`）の `export` は、別の名前空間から呼べる印の
      * まま（決定 MAIN_ADR316）で、`export` の op は、別のプロジェクトからも見える。
      *
+     * `read fn`、`effect fn`、`ambient fn` には、`export` を付けられない。別のプロジェクトからは、見えない。`read fn` と `effect fn` は、状態に
+     * 直に触れる関数で、見せると、別のプロジェクトが、相手の状態を、相手の op を通さずに読み書きできる。`ambient fn` は、設計の外の関数の
+     * 入口で、使うプロジェクトが、自分で宣言する（決定 MAIN_ADR381）。
+     *
      * ```
      * namespace analyzer {
      *   export model SourceFile { path: string; content: string; }
