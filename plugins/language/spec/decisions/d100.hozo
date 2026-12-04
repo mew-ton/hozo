@@ -1120,7 +1120,7 @@ namespace hozo.decisions {
      * @adr.alternative 組み立てたコメントを残し、確かめる所が変わるたびに文を直す: 確かめる所が増えるたびに、コメントがずれ、誤解を生む。
      *   何を補うためのコメントかも、読む人に分からないまま残る
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR137;
   }
 }
