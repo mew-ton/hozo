@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR137）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR138）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR137 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR138 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1122,5 +1122,31 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR137;
+
+    /**
+     * プラグインは、別の語彙の意味に立ち入らない。ある語彙のデコレータを読み解くプラグイン、または出力するトランスパイラは、別の語彙の
+     * デコレータが同じ宣言に付いていても、それと突き合わせて、仕様を断らない。語彙どうしの組み合わせの結果は、設計どおりの振る舞いで、
+     * 誤りではない。
+     *
+     * 例えば、scalar `PageSize`（`int` を元に持つ）に、`valid.min(1)` と `valid.max(100)` を付け、model のフィールド `size: PageSize` に、
+     * `http.query` と `http.default(500)` を付けた仕様は、断らない。`size` のない request には 500 が補われ、それが値として入るときに `PageSize` の制約で検証され、失敗の応答になる。
+     * 補う値を入れるのは語彙 `http` の意味で、値が入るときに検証するのは語彙 `valid` の意味で、二つは、互いを知らない。
+     *
+     * @adr.context 語彙 `http` の読み解き（`plugins/http/httpvocab`）は、補う値 `http.default` が、フィールドと型の scalar の `valid` の制約に
+     *   合わなければ、`Requirement.HTTP_REQ21` で仕様を断っていた。`go-cli` も、`cli.default` の値を同じように確かめ、`Requirement.GOCLI_REQ19`
+     *   で断っていた。どちらも、語彙 `valid` のプラグインが外へ出す Go のライブラリ `plugins/valid/validvocab` の `CheckLiteral` を呼び、
+     *   マニフェストの `requires` に書いていないプラグインのパッケージを見る例外として、`tests/deps_test.go` の `knownUnrequired` に並んでいた（#249）
+     * @adr.consequence `Requirement.HTTP_REQ21` と `Requirement.GOCLI_REQ19` は、欠番（`prd.retired`）。`validvocab.CheckLiteral` と、
+     *   `plugins/valid/docs/plugin-valid.md`「値一つを確かめる」、`plugins/http/docs/plugin-http.md`「補う値と制約」、
+     *   `plugins/go-cli/docs/plugin-go-cli.md`「補う値と制約」の、制約との突き合わせは、なくなる。`knownUnrequired` は空になり、
+     *   `docs/packages.md`「依存の向き」の決まり（別のプラグインの外へ出したパッケージを見てよいのは、`requires` に書いたとき）は、例外なしで成り立つ。
+     *   補う値が型に渡せること（`Requirement.HTTP_REQ20` など、同じ語彙の中の決まり）は、変わらない
+     * @adr.alternative 補う値を、別の語彙の制約で、生成の前に確かめ、語彙の読み解きのライブラリは、`requires` に書かずに見てよいとする:
+     *   語彙を組み合わせる数だけ、プラグインどうしの依存が増える。組み合わせの結果は、設計どおりの振る舞いで、断る誤りではない
+     * @adr.alternative 語彙のプラグインのマニフェストにも `requires` を足し、`http` が `valid` に依存すると書く: 別の技術の語彙を、いつも
+     *   組にして読み込むことになり、依存も、組み合わせの数だけ増える
+     */
+    @adr.proposed
+    LANG_ADR138;
   }
 }
