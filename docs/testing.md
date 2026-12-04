@@ -197,7 +197,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 
 - **秘密の検出。** ジョブ `secretlint` が、リポジトリのすべてのファイルを、SecretLint（推奨の規則の組 `@secretlint/secretlint-rule-preset-recommend`）で調べる。一つでも見つかれば、落ちる。道具の版と、規則の設定は `tools/secretlint/`（`package.json` と `package-lock.json` で版を固め、`npm ci` で入れる。設定は `.secretlintrc.json`）。手元では `(cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"`。
 - **実行は、同時に一つだけ。** `main` への push と、どの PR の実行も、一つの組（`concurrency` の `group: ci`）に入れる。新しい実行が始まると、動いている実行と、待っている実行は、止まる（`cancel-in-progress`）。止められた実行は、緑ではない。
-- `hozoc tests --coverage`（`main/spec/cli.hozo` の `confirmTests`）を、CI の確かめに入れるかは、未決: #260。
+- `hozoc tests --coverage`（`main/spec/cli.hozo` の `confirmTests`）は、作り直した hozoc ができ次第、CI の確かめに入れる。今の実装には掛けない（決定 REPO_ADR147。作業: #260）。
 
 ## トランスパイラのテスト
 

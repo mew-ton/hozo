@@ -931,7 +931,7 @@ namespace hozo.decisions {
      * @adr.alternative 今の実装にも、生成するテストの口を満たすテストを書いてから入れる: 消すと決めたコードのためにテストを書く
      * @adr.alternative CI に入れない: hozoc 自身の要求を、hozoc 自身で確かめない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR147;
   }
 }
