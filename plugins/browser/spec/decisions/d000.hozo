@@ -888,7 +888,7 @@ namespace hozo.decisions {
      * @adr.alternative 言語ごとの名前を、一つのデコレータに並べる（例: `name: ["ja-JP:戻る", "en-US:Back"]`）: 文字列の中に、言語と名前の
      *   区切りを持ち込み、検査で、言語のタグを確かめられない
      */
-    @adr.proposed
+    @adr.accepted
     BROWSER_ADR19;
   }
 }
