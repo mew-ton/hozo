@@ -1177,7 +1177,7 @@ namespace hozo.decisions {
      * @adr.alternative 基底のランタイムに、検証を呼ぶ口（`Validate` を持つ型の interface）を置き、境界が、型を問い合わせて呼ぶ: 境界が、
      *   値を作った後に、検証を呼ぶ手順を持ち続ける。値を入れる所で検証するなら、境界が呼ぶ手順は要らない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR139;
   }
 }
