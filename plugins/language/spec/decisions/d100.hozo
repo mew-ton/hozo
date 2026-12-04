@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR138）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR139）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR138 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR139 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1148,5 +1148,36 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR138;
+
+    /**
+     * 言語の基底は、仕様の model、fn、デコレータを、その言語にどう展開するかを担い、展開したコードに、ほかのプラグインがコードを差し込める
+     * 余地を用意する。ほかのプラグイン（相乗りのトランスパイラ）は、その余地に、どのようなコードを足すかを定義する。プラグインどうしは、
+     * 互いの出力を見ず、基底の余地を通してだけ組み合わさる。
+     *
+     * 例: model の値を作る所。基底は、model の値の下書きと、フィールドごとに値を入れる所と、仕上げる所を出し、値を入れる所に余地を置く。
+     * 検証のトランスパイラ（`go-valid` など）は、値を入れる所に、制約の検証を足す。境界のトランスパイラ（`go-http`、`go-cli` など）は、
+     * 読み取った値を下書きに入れて仕上げるだけで、どの型が検証を持つかを知らず、検証を名指しで呼ばない。境界が検証について知るのは、
+     * 検証が投げるエラーの型だけで、それを入口の失敗（`http.BadRequest` など）に変える。検証のトランスパイラを並べない単位では、余地は
+     * 何もせず、そのエラーは投げられない。
+     *
+     * fn に付くデコレータの余地は、基底 `go` の継ぎ目（`Seams`。決定 GO_ADR73: 継ぎ目が要るデコレータごとに、中身を包む一つのメソッド）。
+     *
+     * @adr.context 境界のトランスパイラ `go-http` と `go-cli` は、読み取った入力の model に、検証のトランスパイラ `go-valid` が出すメソッド
+     *   `Validate` を、名指しで呼んでいた。どの型が `Validate` を持つかは、`go-valid` の規則（`plugins/go-valid/spec/go-valid.hozo` の
+     *   `Requirement.GOVALID_REQ1`）の写し `plugins/go-valid/govalid` の `HasValidate` で、生成のときに求めていた。そのため、マニフェストの
+     *   `requires` に `go-valid` を書き、`go-http` か `go-cli` を並べる単位は、検証を使わなくても `go-valid` を並べなければならず（CFG_REQ12）、
+     *   入力の model の置き場の単位が `go-valid` を並べていなければ断っていた（`Requirement.GOHTTP_REQ12`、`Requirement.GOCLI_REQ14`）。
+     *   別の語彙の意味に立ち入らないこと（決定 LANG_ADR138）は、仕様を断るかについての決まりで、出力の組み合わせ方は、決めていなかった
+     * @adr.consequence 言語の基底は、model の値を作る所の余地を、新しく持つ。Go での形（下書きの型、値を入れるメソッド、仕上げ、
+     *   余地の既定と差し替え方）は、基底 `go` が決める。`go-http` と `go-cli` の `requires` から `go-valid` を外し、`Requirement.GOHTTP_REQ12`
+     *   と `Requirement.GOCLI_REQ14` は欠番。境界が検証のエラーの型を使うのは、生成したコードが、検証のトランスパイラのランタイムの
+     *   ライブラリを見ることで、単位に検証のトランスパイラを並べることは、求めない
+     * @adr.alternative 境界が、検証のトランスパイラの出すメソッドを名指しで呼び、`requires` に書く: 境界のトランスパイラが増えるたびに、
+     *   検証への依存が増え、検証の規則が変われば、境界も変わる。検証を使わない単位も、検証のトランスパイラを並べることになる
+     * @adr.alternative 基底のランタイムに、検証を呼ぶ口（`Validate` を持つ型の interface）を置き、境界が、型を問い合わせて呼ぶ: 境界が、
+     *   値を作った後に、検証を呼ぶ手順を持ち続ける。値を入れる所で検証するなら、境界が呼ぶ手順は要らない
+     */
+    @adr.proposed
+    LANG_ADR139;
   }
 }
