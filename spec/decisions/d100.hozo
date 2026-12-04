@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR146）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR147）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR146 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR147 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -915,5 +915,23 @@ namespace hozo.decisions {
      */
     @adr.accepted
     REPO_ADR146;
+
+    /**
+     * CI（`.github/workflows/ci.yml`）は、作り直した hozoc（`cli/` と `apps/`。決定 REPO_ADR142）ができ次第、それ自身に `hozoc tests --coverage`
+     * を掛け、仕様が求めるテスト（対応表が指すテスト）が、すべて走ったことを確かめる。走らせる順は、同じ作業ツリーで、書き出しの後の一致、
+     * テスト（カバレッジを取る）、`hozoc tests`（決定 MAIN_ADR389）。
+     *
+     * 今の実装（`main/`。作り直しで `main-old/` になり、切り替えの後に消える）には、`hozoc tests` を掛けない。
+     *
+     * @adr.context CI は、`hozoc tests` を走らせていなかった。今の実装に掛けると、生成するテストの口（`main/internal/gen/hozo/compiler/compilertest`）
+     *   を満たすテストがないので、走っていない、と出る。hozoc は、設計から新しい置き場に作り直し、作り直した方が、今の実装と同じハーネスを
+     *   通ったら切り替える（決定 REPO_ADR139、REPO_ADR145）
+     * @adr.consequence hozoc 自身の要求「必要なテストケースが、用意されていて、それが、通っていること」（`main/spec/cli.hozo` の
+     *   `Requirement.RequiredTestsRan`）を、作り直した hozoc では、CI が守る。今の実装の、生成するテストの口を満たすテストは、書かない
+     * @adr.alternative 今の実装にも、生成するテストの口を満たすテストを書いてから入れる: 消すと決めたコードのためにテストを書く
+     * @adr.alternative CI に入れない: hozoc 自身の要求を、hozoc 自身で確かめない
+     */
+    @adr.proposed
+    REPO_ADR147;
   }
 }
