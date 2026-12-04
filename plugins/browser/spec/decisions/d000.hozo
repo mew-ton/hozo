@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR18）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR19）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR18 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR19 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -834,5 +834,59 @@ namespace hozo.decisions {
      */
     @adr.accepted
     BROWSER_ADR18;
+
+    /**
+     * 画面を多言語にするときは、次の三つで書く。
+     *
+     * 1. 画面の共通の言語の設定（HTML の `<html lang="ja-JP">` の `lang` 属性を含む）を、状態に置く。
+     * 2. その状態に、語彙 `html` の `i18n` を付けて、画面の言語の設定と結ぶ。
+     * 3. 要素を見分けるデコレータ（決定 BROWSER_ADR8、BROWSER_ADR17）に、省ける名前付きの引数 `lang` を足し、一つの `ambient val` に、
+     *    言語ごとに、見分けるデコレータを、いくつも付けられるようにする。
+     *
+     * ```
+     * namespace html {
+     *   scalar Lang extends string;
+     *   decorator i18n for state;
+     *
+     *   @repeatable
+     *   decorator byRole(role: string, name: string?, description: string?, level: int?, hidden: boolean?,
+     *                    within: any ambient of Element?, lang: Lang?) for ambient;
+     *   // byLabelText ほか、見分けるデコレータの九つ、どれも、@repeatable で、lang を持つ
+     * }
+     * ```
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   @html.i18n
+     *   state language: html.Lang;
+     *
+     *   @html.byRole("link", name: "戻る", lang: "ja-JP")
+     *   @html.byRole("link", name: "Back", lang: "en-US")
+     *   ambient val backLink: html.AnchorElement;
+     * }
+     * ```
+     *
+     * - `Lang` の値は、HTML の `lang` 属性と同じ、BCP 47 の言語タグ（`"ja-JP"`、`"en-US"`）。
+     * - `i18n` を付けた状態は、画面の言語。配線から組み込みの効果で変えれば、画面の言語が変わる（`<html lang>` も変わる）。`i18n` を
+     *   付けられる状態は、ブラウザに出す単位に、一つまで。
+     * - 見分けるデコレータの `lang` を省けば、どの言語でも、その見分け方を使う。一つの `ambient val` に、同じ `lang`（省いたものどうしを
+     *   含む）の見分けるデコレータを二つ付ければ、検査で断る（コードは、作業で決める）。
+     * - E2E のテストは、画面の言語に合う `lang` の見分け方で、要素を探す。
+     * - 画面の文字そのものを訳す仕組み（訳の文の置き場、vue-i18n などへの写し方）は、この決定の外で、画面の実装が持つ。
+     *
+     * @adr.context 要素を見分けるデコレータの名前（アクセシブルな名前、ラベルの文字）は、文字列一つで、画面を多言語にしたとき、言語
+     *   ごとに違う名前を言えなかった（#396、#403）。画面の言語の設定（`<html lang>`）を、設計に置く所もなかった。
+     * @adr.consequence 見分けるデコレータの九つが、`@repeatable` になる。画面の言語は、ほかの状態と同じく、効果で変わり、流れのテストで
+     *   置ける。
+     * @adr.alternative 多言語を設計で扱わず、名前は基準の言語の文字で書く: 基準の言語のほかの画面を、E2E のテストで確かめられない
+     * @adr.alternative 名前に、訳の文のキー（例: `name: t("nav.back")`）を書く: デコレータの引数は、リテラルと名前だけで、キーから
+     *   文字を引く処理を書けない。訳の文の置き場は、画面のフレームワークごとに違う
+     * @adr.alternative 言語ごとの名前を、一つのデコレータに並べる（例: `name: ["ja-JP:戻る", "en-US:Back"]`）: 文字列の中に、言語と名前の
+     *   区切りを持ち込み、検査で、言語のタグを確かめられない
+     */
+    @adr.proposed
+    BROWSER_ADR19;
   }
 }
