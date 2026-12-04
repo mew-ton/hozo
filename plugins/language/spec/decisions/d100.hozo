@@ -1212,7 +1212,7 @@ namespace hozo.decisions {
      *   食い違い（本体を仕様に書いた純粋な計算は、Hozo が守る）、合う名前もない。ハーネスを作るには、どの種別が要るかが要り、守れないことは、
      *   その並びが空であることから分かる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR140;
   }
 }
