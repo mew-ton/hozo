@@ -865,7 +865,7 @@ namespace hozo.decisions {
      *   一つの規則では、どちらも言えない
      * @adr.alternative 四つの候補を、文書から消す: どこまで書くかを考える手がかりがなくなる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR136)
     REPO_ADR144;
   }
