@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR139）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR140）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR139 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR140 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1179,5 +1179,37 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR139;
+
+    /**
+     * op が純粋なのは、次の三つをすべて満たすとき。純粋な op は、Hozo が何も守れない op で、Hozo が守らなくてよいと、はっきり判断する。
+     *
+     * 1. デコレータが付いていない。
+     * 2. 引数に、関数の型のものがない。
+     * 3. 呼び出し、効果、状態の読み取りがない（`calls`、`effects`、`reads` が、宣言にも、本体にもない）。
+     *
+     * Hozo が作るテストが守るのは、仕様が言う、デコレータ、渡された関数の呼び方、op の呼び出し、効果、状態の読み取り。三つを満たす op には、
+     * そのどれもなく、仕様が言うのは、引数と結果の型だけで、中身の計算の正しさは、Hozo が作るテストの範疇の外にある。
+     *
+     * 純粋さは、仕様から割り出し、IR の `Op.signature.pure` に置く。テストのハーネスを作るプラグインは、それを読み、純粋な op の中身を、
+     * Hozo が守るものに数えない。中身の正しさは、人が書くテストが守る。
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: MAIN_ADR28
+     *
+     * @adr.context 純粋さは、トランスパイラのために割り出していた（決定 MAIN_ADR28: デコレータがなく、状態を読まず、効果を持たず、配線なら
+     *   呼び出し先もすべて純粋な op）。`Op.signature.pure` は IR にあったが、読むプラグインがなかった。基底 `go` は、op のメソッドの形を、
+     *   純粋さによらず決めていた（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`）。hozoc は、設計から作り直し、IR も作り直す
+     *   （決定 REPO_ADR139）ので、この項目を持ち越すかを決める必要があった（#239）
+     * @adr.consequence 作り直す IR も、`Op.signature.pure` を持つ。`main/docs/check.md`「純粋」の割り出しは、上の三つに変わる: 純粋な op だけを
+     *   呼ぶ配線も、呼び出しがあるので、純粋でない。関数の型の引数を持つ op も、純粋でない。テストのハーネスを作るプラグインは、純粋な op を、
+     *   Hozo が守るものに数えない。何を出し、何を出さないか（テストの口、求めるテストの対応表など）の形は、そのプラグインが決める。純粋さは、
+     *   テストの範疇を決めるのに使い、生成するコードの形（メソッドの形、キャッシュなど）を変える手がかりには、しない
+     *   （`plugins/language/docs/requirements.md`「出力を推論しない」）
+     * @adr.alternative IR から純粋さを消し、要る使い道が出たときに足す: Hozo が守るものと守らないものの境を、テストのハーネスを作る
+     *   プラグインごとに、仕様から割り出し直すことになる。守らない、という判断も、仕様から読めなくなる
+     * @adr.alternative 純粋な op だけを呼ぶ配線も、純粋に数える（決定 MAIN_ADR28 の割り出し）: 配線の呼び出しは、Hozo が作るテストが
+     *   守るものなので、Hozo が何も守れない op ではない
+     */
+    @adr.proposed
+    LANG_ADR140;
   }
 }
