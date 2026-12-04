@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR143）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR144）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR143 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR144 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -848,5 +848,25 @@ namespace hozo.decisions {
      */
     @adr.accepted
     REPO_ADR143;
+
+    /**
+     * 仕様をどこまで書くかに、線を引く規則は持たない（決定 REPO_ADR136）。サンプル `order-app` の四つの規則の候補（`tests/samples/order-app/README.md`
+     * 「規則の候補」: R1 境界だけ、R2 状態に触れる順と PRD に名前のある分かれ道まで、R3 約束したことだけ、R4 作り直しても変わってはいけない
+     * ものだけ）は、どれも採る規則ではなく、どこまで書くかを説明するための指標。
+     *
+     * - 指標は、守りたい強さに応じて、どこまで書くかを考えるときに使う。
+     * - 指標は、動いているコードに Hozo を後から入れるとき、どこまで書けるかを考えるときにも使う。
+     * - IDE は、仕様に書く範囲の線に当たる考え（どこまで書いたかの段、線の内と外）を、画面に出さない。
+     *
+     * @adr.context 決定 REPO_ADR136 は、仕様に書く範囲の線を規則で決めず、最低限は PRD の水準の概念と境界、それより先は要るようになったとき
+     *   だけ足す、と決めていた。サンプル `order-app` は、線を引く規則の候補を四つ挙げ、どれを採るかを未決としていた（#268）。
+     * @adr.consequence `tests/samples/order-app/README.md`「規則の候補」は、採る規則を選ぶ節ではなく、指標を事例で比べる節になる。
+     * @adr.alternative 四つのうちの一つを、線を引く規則として採る: 守りたい強さは、節ごとに違い、後から入れるときは、書ける所から書く。
+     *   一つの規則では、どちらも言えない
+     * @adr.alternative 四つの候補を、文書から消す: どこまで書くかを考える手がかりがなくなる
+     */
+    @adr.proposed
+    @adr.amends(Decision100.REPO_ADR136)
+    REPO_ADR144;
   }
 }
