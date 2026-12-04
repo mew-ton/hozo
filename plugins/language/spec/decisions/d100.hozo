@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR135）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR136）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR135 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR136 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1083,5 +1083,21 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR135;
+
+    /**
+     * 版（`plugins/language/docs/ir.md`「版」）が覆う語彙の宣言は、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが
+     * 配る語彙」）。宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。効くのは、1.0 から（決定 LANG_ADR77）。
+     *
+     * @adr.context 決定 LANG_ADR67 は、版が覆う範囲を、IR とやり取りの形、マニフェストの鍵、同梱の語彙（`vocab/*.hozo`）の宣言、の三つと
+     *   決めていた。その後、hozoc が同梱する語彙はなくなり、語彙の宣言は、どれも、語彙のプラグインが配るファイルに移った（決定 MAIN_ADR294）。
+     *   LANG_ADR67 の本文は、ない置き場 `vocab/*.hozo` を指したまま残った。版を覆う理由（プラグインは、デコレータの名前を読んで出力を決める
+     *   ので、名前が消えるか、意味が変われば、プラグインが壊れる）は、語彙が、どこから配られても変わらない。
+     * @adr.consequence `plugins/language/docs/ir.md`「版」の「版が覆うもの」は、この決定と同じことを言っていて、変わらない。
+     * @adr.alternative 版は、語彙の宣言を覆わず、語彙のプラグインが、それぞれ自分の版を持つ: 語彙のデコレータの名前が消えても、それを
+     *   読んで出力を決めるプラグインからは、hozoc とのやり取りの版では分からない
+     */
+    @adr.proposed
+    @adr.amends(Decision000.LANG_ADR67)
+    LANG_ADR136;
   }
 }
