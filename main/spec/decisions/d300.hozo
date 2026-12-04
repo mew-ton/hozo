@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR389）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR390）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR389 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR390 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2498,5 +2498,35 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR389;
+
+    /**
+     * 例外が投げられたとき、どの効果が、もう起きているか（例外と効果の関係。`prevented`、`kept`、`unknown`）の計算と、それを、`throws` に
+     * 書いた約束（`prevents effects`、`keeps effects`）と照らすことは、IDE の一つの機能にする。入力の分類から、処理の流れ、到達する関数までを、
+     * 一連の流れとして、図で見せ、約束と食い違う道を示す。MCP サーバーも、同じ計算を返してよい。
+     *
+     * 言語サーバーと、検査だけの実行（`hozoc build`。CI もこれを走らせる）は、この計算をしない。約束の書き方そのものの決まり（同じ例外を
+     * 二度書かない REL_REQ1、一つの節に `prevents` と `keeps` の両方を書かない REL_REQ4）は、検査器が確かめる。
+     *
+     * 計算は、前の `match` のアームの中の効果を、道ごとに見る: 後ろの文へ進むすべてのアームが、その効果を持てば、起きている（`kept`）。
+     * 一部のアームにしかなければ、決まらない（`unknown`）。`throw` や、`never` を返す呼び出しで終わるアームは、後ろへ進まないので、数えない。
+     *
+     * @adr.context 検査器は、配線の op の例外ごとに、効果が起きているかを計算し（`main/docs/check.md`「Sig(O, v)」の手順 0）、`throws` に書いた
+     *   約束と食い違えば REL_REQ3 で断り、効果を持たない op の約束を REL_REQ2 の warning にしていた。言語サーバーも、同じ呼び出しで、
+     *   それを診断に出し、ホバーに関係を添えていた（`main/spec/lsp.hozo`）。計算は、分類のケースの数だけ、道が増えて重く、食い違いの理由は、
+     *   道を辿らないと分からない。前の `match` のアームの中の効果を、必ず起きているものと数えていて、正しい約束を断り、誤った約束を通すことが
+     *   あった（#273）
+     * @adr.consequence REL_REQ3 と REL_REQ2 は、検査器の診断でなくなり、IDE の機能が示すものになる。言語サーバーのホバーは、例外と効果の
+     *   関係を添えない。hozoc の要求「共有」（`main/spec/cli.hozo` の `Requirement.SharedDiagnostics`）は、変わらない: 言語サーバーと、
+     *   検査だけの実行は、同じ検査器の、同じ呼び出しで、同じ診断を作る。約束の食い違いは、CI では止まらない。基底 `go` が、デコレータの
+     *   テストを作るときに読む、デコレータの `throws` に書いた約束は、変わらない
+     * @adr.alternative 検査器が、言語サーバーでも、検査だけの実行でも、計算して断る: 打つたびに重い計算が走り、食い違いの理由（どの分類の
+     *   どの道か）を、診断の文字だけで示すことになる
+     * @adr.alternative 言語サーバーだけが計算せず、検査だけの実行（CI）では、計算して断る: 分類のケースの数だけ増える道を、文字の出力に流しても、
+     *   人には読めない。言語サーバーと検査だけの実行の診断も、食い違う
+     * @adr.alternative 前の `match` のアームの中の効果を、いつも、決まらない（`unknown`）と数える: どの道でも起きている効果まで、決まらないと
+     *   数え、正しい `keeps effects` を断る
+     */
+    @adr.proposed
+    MAIN_ADR390;
   }
 }
