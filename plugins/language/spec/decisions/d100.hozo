@@ -1146,7 +1146,7 @@ namespace hozo.decisions {
      * @adr.alternative 語彙のプラグインのマニフェストにも `requires` を足し、`http` が `valid` に依存すると書く: 別の技術の語彙を、いつも
      *   組にして読み込むことになり、依存も、組み合わせの数だけ増える
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR138;
   }
 }
