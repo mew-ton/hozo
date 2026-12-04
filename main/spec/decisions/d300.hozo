@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR383）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR384）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR383 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR384 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2287,5 +2287,45 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR383;
+
+    /**
+     * デコレータは関数なので、デコレータを付けるときの引数は、関数の呼び出し（`main/docs/grammar.md`「配線」の `Call`）と同じ書き方で
+     * 書く: 引数は、宣言の順に、位置で渡す。まとまった値は、その場で書く model の値（`{ min: 8, max: 128 }`。同「配線」の `RecordLit`）で
+     * 渡す。名前で渡す引数（`name: "…"`）は、ない。
+     *
+     * ```
+     * namespace valid {
+     *   model LengthRange {
+     *     min: int?;
+     *     max: int?;
+     *   }
+     *   decorator length(range: LengthRange) for scalar, field;
+     * }
+     *
+     * namespace type {
+     *   @valid.length({ min: 8, max: 128 })
+     *   scalar Password extends string;
+     * }
+     * ```
+     *
+     * - 位置で渡す引数は、途中を飛ばせない。省ける引数が二つ以上あり、どれか一つだけを渡すことがあるデコレータは、それらを model の
+     *   引数一つにまとめる（`valid.length` の `min` と `max`）。
+     * - この決定で決めないこと: 今のデコレータの引数にあって、関数の呼び出しにない二つの書き方を、残すか。その場で書く union
+     *   （`http.NetworkError | http.ServerError`。決定 MAIN_ADR119）と、宣言を名指す引数（`any state`、`any ambient` など）。
+     *
+     * @adr.context デコレータを付けるときの引数は、位置で渡す引数と、名前で渡す引数（`@http.header(name: "Authorization")`、
+     *   `@valid.length(min: 8, max: 128)`）を混ぜて書け、名前で渡した後ろに位置で渡す引数は書けない、としていた（`main/docs/grammar.md`
+     *   「デコレータの適用」の `Arg`）。関数の呼び出しは、位置で渡す引数だけで、まとまった値は、その場で書く model の値で渡していた。
+     *   デコレータの引数には、その場で書く model の値を書けなかった。
+     * @adr.consequence `main/docs/grammar.md` の `Arg` から、名前で渡す形がなくなり、引数に、その場で書く model の値が書けるようになる。
+     *   名前で渡す引数を書けば、構文エラーにし、メッセージで、位置で渡すか、model の値で渡すことを示す。語彙のデコレータの宣言と、
+     *   サンプルの使い方（`@valid.length(min: 8, max: 128)`、`@http.header(name: …)` など）は、書き直す。
+     * @adr.alternative 名前で渡す引数を残す（Ruby、Swift、Kotlin、C# のキーワード引数と同じ形）: デコレータと関数で、呼び方が二つに
+     *   分かれ、名前で渡す引数と位置で渡す引数の決まりを、デコレータにだけ持つことになる
+     * @adr.alternative 関数の呼び出しにも、名前で渡す引数を足す: 配線の呼び出しの書き方が増え、まとまった値を渡す model の値と、
+     *   役目が重なる
+     */
+    @adr.proposed
+    MAIN_ADR384;
   }
 }
