@@ -913,7 +913,7 @@ namespace hozo.decisions {
      *   ために通ることは、なくなる。
      * @adr.alternative 手で越える手順を、`docs/packages.md` に書き足す: 確かめずに置き場へ書く道を、形の変わる変更のたびに通る
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR146;
   }
 }
