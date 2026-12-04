@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR387）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR388）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR387 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR388 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2458,5 +2458,26 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR387;
+
+    /**
+     * `hozoc tests`（ユースケース `confirmTests`）には、カバレッジのファイルを、一つ以上渡せる。渡し方は、フラグ `--coverage` を繰り返す
+     * （`hozoc tests --coverage server.out --coverage client.lcov`）。入力 `CoverageInput` の `coverage` は、パスの配列（`Path[]`）。
+     *
+     * どのファイルが、どの単位のものかは、書かない。hozoc は、ファイルごとに、`[coverage] enabled` の基底のプラグインへ、頼みごと `coverage` を
+     * 送り、プラグインが、読める形かを `recognized` で答える（`plugins/language/docs/plugin-protocol.md`「coverage」）。一つのプラグインが、
+     * 二つ以上のファイルを読める形と答えたら、実行された行は、それらの和。どのプラグインも読める形と答えなかったファイルがあれば、
+     * TESTS_REQ3。どのファイルも読める形と答えなかった単位の、対応表のテストも、TESTS_REQ3。
+     *
+     * @adr.context `confirmTests` は、カバレッジのファイルを一つだけ受けていた。言語の違う単位を持つプロジェクト（Go の単位と TS の単位）と、
+     *   Go の、パッケージごとに分けて取ったカバレッジでは、ファイルが二つ以上になる。読める形の見分けは、頼みごと `coverage` の応答
+     *   `recognized` で、もう、プラグインがしていた
+     * @adr.consequence `main/spec/cli.hozo` の `CoverageInput` と `confirmTests` の説明、`plugins/language/docs/plugin-protocol.md`「coverage」の
+     *   相手と回数（プラグインごとに一回から、ファイルとプラグインの組ごとに一回へ）を直す。分けたカバレッジを、渡す前に一つにまとめる必要は、ない
+     * @adr.alternative 単位の名前とファイルを組で渡す（例: `--coverage server=server.out`）: 書く人が単位の名前を知る必要があり、
+     *   読める形の見分けを、プラグインの `recognized` と、hozoc の側の対応とで、二重に持つ
+     * @adr.alternative `hozo.toml` の `[[emit]]` に、カバレッジの置き場を書く: CI の手順（カバレッジをどこに書くか）を、仕様の設定に持ち込む
+     */
+    @adr.proposed
+    MAIN_ADR388;
   }
 }
