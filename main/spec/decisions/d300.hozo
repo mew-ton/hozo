@@ -2418,7 +2418,7 @@ namespace hozo.decisions {
      * @adr.alternative 別のプロジェクトに見せる op を、`export` でなく、核の印 `@entry` を fn に直に付けて示す: `@entry` は、境界の入口を
      *   プラグインに知らせる印（決定 MAIN_ADR136）で、別のプロジェクトから使えることとは、別のこと。見せる op と、見せる型の印が分かれる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision300.MAIN_ADR316)
     MAIN_ADR386;
 
@@ -2456,7 +2456,7 @@ namespace hozo.decisions {
      *   印で、別のプロジェクトから使えることとは、別のこと
      * @adr.alternative 読む側が、相手のコードの置き場も書く: 置き場を、相手と読む側の二か所に書き、ずれると壊れる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR387;
   }
 }
