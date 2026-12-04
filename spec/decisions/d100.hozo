@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR141）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR142）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR141 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR142 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -759,7 +759,7 @@ namespace hozo.decisions {
      *   書き出し、テストの対応、言語サーバーを持ち、MCP サーバーと IDE の設計も、`main/spec/ide.hozo` に持っていた。決定の持ち主 `main`
      *   は、言語と、これらの機能のすべての決定を持ち、決定は 380 を超えていた。
      * @adr.consequence 機能ごとに、決定の持ち主が増え、`spec/decisions/README.md`「持ち主と置き場」「番号とファイル」に、行が足りる。
-     *   機能どうしが使う型（ソースのファイル、位置、診断）の置き場は、決定 REPO_ADR141。ディレクトリの名前と配置は、未決（#408）。作る順番と、
+     *   機能どうしが使う型（ソースのファイル、位置、診断）の置き場は、決定 REPO_ADR141。機能を置くディレクトリは、決定 REPO_ADR142。作る順番と、
      *   ハーネスの当て方は、未決（#409）。
      * @adr.alternative 機能を、一つのモジュールの中の、Go のパッケージで分け、設計の置き場と決定の持ち主は、一つにする: 機能ごとの決定と
      *   要求が、一つの持ち主に混ざり、機能の境目が、仕様の型ではなく、パッケージの依存でしか見えない
@@ -790,5 +790,29 @@ namespace hozo.decisions {
      */
     @adr.proposed
     REPO_ADR141;
+
+    /**
+     * 作り直す hozoc（決定 REPO_ADR139）は、リポジトリの直下の、三つのディレクトリに置く。今の hozoc の実装は、`main-old/` に置く。
+     *
+     * | ディレクトリ | 置くもの |
+     * |---|---|
+     * | `cli/` | hozoc のコマンドライン。`apps/` の機能を呼ぶ |
+     * | `apps/` | ツール（決定 REPO_ADR140 の機能: IR 生成、リンター、設定、プラグインの実行、トランスパイル、テストの対応、言語サーバー、MCP サーバー、IDE）。ツールごとに一つのディレクトリで、その実装と、その設計（`hozo.toml`、`spec/`、`spec/decisions/`）を、一緒に持つ |
+     * | `web/` | IDE の画面。`apps/` の IDE が開く |
+     *
+     * - 呼ぶ向きは、`cli/` から `apps/`、`apps/` の IDE から `web/`。
+     * - `main-old/` は、切り替えまで、今の hozoc として動き、作り直す実装の生成に使う（決定 REPO_ADR139）。切り替えたら、消す。
+     *
+     * @adr.context 今の hozoc は、`main/`（Go のモジュール `github.com/mew-ton/hozo/main`）に、コマンドライン、IR 生成から書き出しまで、
+     *   言語サーバーを持っていた。IDE は、設計だけが `ide/` と `main/spec/ide.hozo` にあり、実装はなかった。作り直す hozoc は、機能ごとに、
+     *   設計の置き場と、決定の持ち主と、Go のモジュールを分ける（決定 REPO_ADR140）。
+     * @adr.consequence `main/` は、`main-old/` になる。`Makefile`、CI（`.github/workflows/ci.yml`）、文書と決定の中の `main/` のパスが、
+     *   変わる。機能ごとのディレクトリの名前と、決定の持ち主の接頭語は、未決（#408）。
+     * @adr.alternative 作り直す機能を、一つの新しい親ディレクトリの下に、すべて並べる: コマンドラインと、機能と、画面が、同じ高さに
+     *   並び、呼ぶ向きが、ディレクトリから見えない
+     * @adr.alternative 作り直す機能を、`main/` の下に並べる: 切り替えまで、今の実装と、同じディレクトリに混ざる
+     */
+    @adr.proposed
+    REPO_ADR142;
   }
 }
