@@ -2381,65 +2381,73 @@ namespace hozo.decisions {
     MAIN_ADR385;
 
     /**
-     * 核の印 `@entry` は、`decorator fn` の宣言のほか、fn の宣言にも、直に付けられる。`@entry` を直に持つ fn は、その fn を持つプロジェクトが、
-     * 外に出す入口。入口は、`@entry` を直に持つ fn と、`@entry` の付いたデコレータ（例: `html.onClick`）を持つ fn の、二通り。
+     * 型の宣言（model、union、scalar、exception、分類）にも、`export` を付けられる。型の `export` は、その型を、別のプロジェクトに見せる
+     * 印（決定 MAIN_ADR387 の `projects`）。同じプロジェクトの中では、`export` の有無に関わらず、どの型も、修飾すれば、どの名前空間からも
+     * 参照できる。op の `export` は、別の名前空間から呼べる印のまま（決定 MAIN_ADR316）で、`export` の op は、別のプロジェクトからも見える。
      *
      * ```
      * namespace analyzer {
-     *   model SourceFile { path: string; content: string; }
-     *   model Parsed { namespaces: string[]; }
+     *   export model SourceFile { path: string; content: string; }
+     *   export model Parsed { namespaces: string[]; }
+     *   model Scanned { tokens: string[]; }
      *
-     *   @entry
      *   export fn build(files: SourceFile[]): Parsed;
      * }
      * ```
      *
-     * fn に `@entry` を直に付ける書き方は、この決定が足すもの。この決定より前の hozoc は、この例を通さない（SYN_REQ3）。
+     * 型の宣言の前の `export` は、この決定が足すもの。この決定より前の hozoc は、この例を通さない（SYN_REQ3）。例の `Scanned` は、
+     * 同じプロジェクトの名前空間からは参照でき、別のプロジェクトからは見えない。
      *
-     * @adr.context 核の印 `@entry`（決定 MAIN_ADR136）は、`decorator fn` の宣言にだけ付けられ、fn の宣言に付けると構文エラー（SYN_REQ3）
-     *   だった。入口は、`@entry` の付いたデコレータを持つ op だった（`main/docs/check.md`「入口」）。作り直す hozoc は、ツールごとに
-     *   プロジェクトを分け、コマンドラインのプロジェクトが、ツールのプロジェクトの関数を呼ぶ（決定 REPO_ADR140、REPO_ADR142）。ツールが
-     *   外に出す関数を、デコレータを宣言せずに、設計の中で示す書き方がなかった。
-     * @adr.consequence `main/docs/grammar.md`「decorator の宣言」の、`@entry` を付けられる先が、fn の宣言に広がる。別のプロジェクトから、
-     *   入口だけを見る読み方（決定 MAIN_ADR387 の `projects`）は、`@entry` を直に持つ fn を見る。IR の、fn が入口かを言う形は、文書を
-     *   書くときに決める。
-     * @adr.alternative 外に出す関数を、`export` で示す: `export` は、名前空間の外から呼べることで、プロジェクトの外に約束する口とは違う。
-     *   プロジェクトの中の、名前空間をまたぐ呼び出しまで、外の口になる
-     * @adr.alternative 入口を言うデコレータを、語彙に宣言して付ける: ツールごとに、中身のないデコレータの宣言が要る
+     * @adr.context `export` を付けられるのは op だけで、型、例外、分類は、`export` なしで、修飾すれば、どの名前空間からも参照できた
+     *   （決定 MAIN_ADR316）。型の前に `export` を書くと、構文エラー（SYN_REQ3）だった。作り直す hozoc は、ツールごとにプロジェクトを分け、
+     *   コマンドラインのプロジェクトが、ツールのプロジェクトの定義を使う（決定 REPO_ADR140、REPO_ADR142）。別のプロジェクトに見せる型と、
+     *   見せない型を、書き分ける形がなかった。
+     * @adr.consequence `main/docs/grammar.md`「決めたこと」の「`export` を書けるのは `op` の前だけ」と、`main/docs/check.md`「export」が、
+     *   型に広がる。`export` の op が、`export` でない型を、引数、戻り値、例外に使うときの扱いは、文書を書くときに決める。
+     * @adr.alternative 別のプロジェクトから見える型を、`export` の op の引数、戻り値、例外が使う型にする: 言語は変わらないが、op が使わない
+     *   型を、書いた人が見せることができない
+     * @adr.alternative 型にも `export` を付け、op と同じく、`export` のない型を、同じプロジェクトでも、名前空間の外から見えなくする:
+     *   名前空間をまたいで型を使う、今のすべての仕様に、`export` を書き足すことになる
+     * @adr.alternative 別のプロジェクトに見せる op を、`export` でなく、核の印 `@entry` を fn に直に付けて示す: `@entry` は、境界の入口を
+     *   プラグインに知らせる印（決定 MAIN_ADR136）で、別のプロジェクトから使えることとは、別のこと。見せる op と、見せる型の印が分かれる
      */
     @adr.proposed
-    @adr.amends(Decision100.MAIN_ADR136)
+    @adr.amends(Decision300.MAIN_ADR316)
     MAIN_ADR386;
 
     /**
-     * プロジェクトの設定（`hozo.toml` の `[hozo]`）は、別の定義を読む鍵を、二つ持つ。
+     * プロジェクトの設定（`hozo.toml` の `[hozo]`）は、別の場所の定義を読む鍵を、二つ持つ。
      *
-     * | 鍵 | 書くもの | 読むもの | コード |
-     * |---|---|---|---|
-     * | `projects` | 別のプロジェクトのディレクトリ（`hozo.toml` のある所）の並び | そのプロジェクトの、`@entry` を直に持つ fn（決定 MAIN_ADR386）と、その引数、戻り値、例外が使う型だけ | 相手のプロジェクトが出したコードを使う。置き場は、相手の設定の単位（`[[emit]]`）から引く。読む側は、出さない |
-     * | `imports` | `.hozo` のファイルのパスかパターンの並び | そのファイルの定義の全部 | 出すかは、読む側が、自分の単位（`[[emit]]`）で決める |
+     * | 鍵 | 使う場面 | 書くもの | 読むもの | ビルド |
+     * |---|---|---|---|---|
+     * | `projects` | 別のプロジェクトを使う。相手の中のコードは、相手がビルドする | 別のプロジェクトのディレクトリ（`hozo.toml` のある所）の並び | 相手の `export` の op と、`export` の型（決定 MAIN_ADR386） | 相手がビルドしたコードを使う。置き場は、相手の設定の単位（`[[emit]]`）から引く。読む側は、出さない |
+     * | `imports` | 一つのプロジェクトの定義が、別の場所に分かれて置かれている | `.hozo` のファイルのパスかパターンの並び | そのファイルの定義の全部 | 読む側のプロジェクトが、自分の定義として、一緒にビルドする。出すかは、読む側が、自分の単位で決める |
      *
      * ```
      * [hozo]
      * projects = ["../apps/analyzer", "../apps/lint"]
-     * imports  = ["../plugins/hozo-types/spec/types.hozo"]
+     * imports  = ["../shared/spec/types.hozo"]
      * ```
      *
      * `imports` のパスは、例。
      *
-     * - `projects` は、相手のプロジェクトを、丸ごと読まない。相手の決定、中の関数、`@entry` を持たない `export` の関数は、見えない。
+     * - `projects` は、相手のプロジェクトを、丸ごと読まない。相手の決定、`export` のない op と型は、見えない。
+     * - `imports` で読んだ定義は、読む側のプロジェクトの中で、一度だけビルドされる。同じ型が、別々にビルドされた別の型になることは、
+     *   起きない。
      * - `imports` は、ファイルを指す。相手の `spec/decisions/` を指さなければ、決定の名前空間 `hozo.decisions` は、重ならない。
      *
-     * @adr.context プロジェクトは、自分の `sources` と、語彙のプラグインが配る `.hozo` だけを読み、別のプロジェクトの定義を読む仕組みが
-     *   なかった（#251）。`sources` に別のプロジェクトのファイルを並べると、決定の名前空間 `hozo.decisions` が、二つのプロジェクトで
-     *   重なった。そのため、IDE と MCP サーバーの設計 `main/spec/ide.hozo` は、本体の型を使うので、IDE の設計の置き場 `ide/` に移せずに
-     *   いた。作り直す hozoc は、ツールごとにプロジェクトを分け、コマンドラインが、ツールの関数を呼ぶ（決定 REPO_ADR140、REPO_ADR142）。
+     * @adr.context プロジェクトは、自分の `sources` と、語彙のプラグインが配る `.hozo` だけを読み、別の場所の定義を読む仕組みがなかった
+     *   （#251）。`sources` に別のプロジェクトのファイルを並べると、決定の名前空間 `hozo.decisions` が、二つのプロジェクトで重なった。
+     *   そのため、IDE と MCP サーバーの設計 `main/spec/ide.hozo` は、本体の型を使うので、IDE の設計の置き場 `ide/` に移せずにいた。
+     *   作り直す hozoc は、ツールごとにプロジェクトを分け、コマンドラインが、ツールの関数を呼ぶ（決定 REPO_ADR140、REPO_ADR142）。
      *   語彙の型のように、読む側が自分の単位でコードを出すと、二つのプロジェクトが同じ型を別々に出し、Go では別の型になって、つなげない。
-     * @adr.consequence `main/docs/config.md` に、二つの鍵を足す。`main/spec/ide.hozo` は、`imports` で本体の定義を読めば、IDE の
-     *   設計の置き場に移せる。機能どうしの共有の型の多くは、型の持ち主のプロジェクトの入口が使う型として、`projects` で見える。
-     * @adr.alternative 別のプロジェクトを読む鍵を一つにし、相手のプロジェクトを丸ごと読む: 読む側が欲しいのは、相手の定義で、プロジェクト
-     *   そのものではない。相手の決定や、中の関数まで見える
-     * @adr.alternative 読む側が、コードの置き場も書く: 置き場を、相手と読む側の二か所に書き、ずれると壊れる
+     * @adr.consequence `main/docs/config.md` に、二つの鍵を足す。`main/spec/ide.hozo` は、`imports` か `projects` で本体の定義を読めば、
+     *   IDE の設計の置き場に移せる。
+     * @adr.alternative 別の場所を読む鍵を一つにし、相手のプロジェクトを丸ごと読む: 別にビルドするプロジェクトを使うときと、一つの
+     *   プロジェクトが分かれて置かれているときで、ビルドの仕方が違い、一つの鍵では言い分けられない
+     * @adr.alternative `projects` で見える op を、核の印 `@entry` を直に付けた fn に限る: `@entry` は、境界の入口をプラグインに知らせる
+     *   印で、別のプロジェクトから使えることとは、別のこと
+     * @adr.alternative 読む側が、相手のコードの置き場も書く: 置き場を、相手と読む側の二か所に書き、ずれると壊れる
      */
     @adr.proposed
     MAIN_ADR387;
