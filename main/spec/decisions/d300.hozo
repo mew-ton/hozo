@@ -2496,7 +2496,7 @@ namespace hozo.decisions {
      *   `hozoc tests` が今の出力のハッシュと比べる: 生成するテストに、テストでない書き出しを足し、書き出すファイルの置き場と形を、
      *   基底のプラグインごとに決めることになる。避けたい誤りは、順を守れば起きない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR389;
   }
 }
