@@ -2477,7 +2477,7 @@ namespace hozo.decisions {
      *   読める形の見分けを、プラグインの `recognized` と、hozoc の側の対応とで、二重に持つ
      * @adr.alternative `hozo.toml` の `[[emit]]` に、カバレッジの置き場を書く: CI の手順（カバレッジをどこに書くか）を、仕様の設定に持ち込む
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR388;
   }
 }
