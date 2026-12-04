@@ -859,7 +859,7 @@ namespace hozo.decisions {
      *
      * ```
      * namespace storefront {
-     *   @html.i18n
+     *   @html.i18n()
      *   state language: html.Lang;
      *
      *   @html.byRole("link", name: "戻る", lang: "ja-JP")
@@ -867,6 +867,8 @@ namespace hozo.decisions {
      *   ambient val backLink: html.AnchorElement;
      * }
      * ```
+     *
+     * （決定のコメントの中では、引数のないデコレータも、行の頭で印と読まれないように、空の括弧を付けて書いた。）
      *
      * - `Lang` の値は、HTML の `lang` 属性と同じ、BCP 47 の言語タグ（`"ja-JP"`、`"en-US"`）。
      * - `i18n` を付けた状態は、画面の言語。配線から組み込みの効果で変えれば、画面の言語が変わる（`<html lang>` も変わる）。`i18n` を
