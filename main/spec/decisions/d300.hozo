@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR384）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR385）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR384 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR385 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2327,5 +2327,39 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR384;
+
+    /**
+     * 核の型 `unknown`（形を、仕様が知らない値の型。決定 MAIN_ADR190）は、ほかの型と同じに扱う。`unknown` だけに当てる、書ける位置と
+     * 書けない位置の決まりは、持たない。ある位置に `unknown` を書けるか、書いたら何が起きるかは、ほかの型と同じ決まりが、`unknown` が
+     * どんな型か（どの型の値でも入り、フィールドを持たず、回せない）から決める。
+     *
+     * ```
+     * namespace webhook {
+     *   scalar RawPayload extends unknown;
+     *
+     *   model Event {
+     *     type: string;
+     *     payload: RawPayload;
+     *   }
+     * }
+     * ```
+     *
+     * - `scalar` の元、値の分類の対象、union のアームの型にも、ほかの型と同じ決まりで書ける。分類のケースや、union のアームが
+     *   決まるかは、分類と union の決まりが、ほかの型と同じに決める。
+     * - 語彙が値の中身を読む位置（ヘッダ、クエリ、表の列、制約、コマンドラインの引数）で断るかも、その語彙の、型についての決まり
+     *   （ヘッダとクエリなら、文字列一つから読める型か）が、ほかの型と同じに決める。`unknown` の名前を挙げて断る決まりは、置かない。
+     *
+     * @adr.context 決定 MAIN_ADR295 は、`unknown` を書けない位置を、`unknown` の名前で決めていた: `scalar` の元、値の分類の対象、union の
+     *   アームの型は、書けば TYPE_REQ20。語彙が値の中身を読む位置は、語彙ごとの要求が断る。要る例が出たら、位置ごとに開けるかを決める
+     *   としていた（#261）。
+     * @adr.consequence 要求 TYPE_REQ20 は、欠番になる（印 prd.retired）。`main/docs/types.md`「unknown」の「書けない位置」の表は、なくなり、
+     *   語彙の位置の表は、語彙の型の決まりから出る結果として書き直す。位置ごとに、`unknown` を開けるかを決めることは、なくなる。
+     * @adr.alternative `unknown` を書けない位置を、`unknown` の名前で決め、要る例が出たら位置ごとに開ける（決定 MAIN_ADR295 の形）: 型の
+     *   扱いが、型の性質ではなく、型の名前で決まり、位置ごとの決まりが増え続ける
+     * @adr.alternative 値を中身で分ける位置は、`unknown` の名前で断り続ける: `unknown` が、ほかの型と違う決まりを持つ、特別な型になる
+     */
+    @adr.proposed
+    @adr.amends(Decision200.MAIN_ADR295)
+    MAIN_ADR385;
   }
 }
