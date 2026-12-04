@@ -2381,9 +2381,10 @@ namespace hozo.decisions {
     MAIN_ADR385;
 
     /**
-     * 型の宣言（model、union、scalar、exception、分類）にも、`export` を付けられる。型の `export` は、その型を、別のプロジェクトに見せる
-     * 印（決定 MAIN_ADR387 の `projects`）。同じプロジェクトの中では、`export` の有無に関わらず、どの型も、修飾すれば、どの名前空間からも
-     * 参照できる。op の `export` は、別の名前空間から呼べる印のまま（決定 MAIN_ADR316）で、`export` の op は、別のプロジェクトからも見える。
+     * 型の宣言（model、union、scalar、exception、分類）と、デコレータの宣言（`decorator fn`）にも、`export` を付けられる。型とデコレータの
+     * `export` は、それを、別のプロジェクトに見せる印（決定 MAIN_ADR387 の `projects`）。同じプロジェクトの中では、`export` の有無に関わらず、
+     * どの型とデコレータも、修飾すれば、どの名前空間からも参照できる。op（種類を書かない `fn`）の `export` は、別の名前空間から呼べる印の
+     * まま（決定 MAIN_ADR316）で、`export` の op は、別のプロジェクトからも見える。
      *
      * ```
      * namespace analyzer {
@@ -2391,19 +2392,21 @@ namespace hozo.decisions {
      *   export model Parsed { namespaces: string[]; }
      *   model Scanned { tokens: string[]; }
      *
+     *   export decorator fn traced();
+     *
      *   export fn build(files: SourceFile[]): Parsed;
      * }
      * ```
      *
-     * 型の宣言の前の `export` は、この決定が足すもの。この決定より前の hozoc は、この例を通さない（SYN_REQ3）。例の `Scanned` は、
+     * 型とデコレータの宣言の前の `export` は、この決定が足すもの。この決定より前の hozoc は、この例を通さない（SYN_REQ3）。例の `Scanned` は、
      * 同じプロジェクトの名前空間からは参照でき、別のプロジェクトからは見えない。
      *
      * @adr.context `export` を付けられるのは op だけで、型、例外、分類は、`export` なしで、修飾すれば、どの名前空間からも参照できた
      *   （決定 MAIN_ADR316）。型の前に `export` を書くと、構文エラー（SYN_REQ3）だった。作り直す hozoc は、ツールごとにプロジェクトを分け、
      *   コマンドラインのプロジェクトが、ツールのプロジェクトの定義を使う（決定 REPO_ADR140、REPO_ADR142）。別のプロジェクトに見せる型と、
-     *   見せない型を、書き分ける形がなかった。
+     *   見せない型とデコレータを、書き分ける形がなかった。
      * @adr.consequence `main/docs/grammar.md`「決めたこと」の「`export` を書けるのは `op` の前だけ」と、`main/docs/check.md`「export」が、
-     *   型に広がる。`export` の op が、`export` でない型を、引数、戻り値、例外に使うときの扱いは、文書を書くときに決める。
+     *   型とデコレータに広がる。`export` の op が、`export` でない型を、引数、戻り値、例外に使うときの扱いは、文書を書くときに決める。
      * @adr.alternative 別のプロジェクトから見える型を、`export` の op の引数、戻り値、例外が使う型にする: 言語は変わらないが、op が使わない
      *   型を、書いた人が見せることができない
      * @adr.alternative 型にも `export` を付け、op と同じく、`export` のない型を、同じプロジェクトでも、名前空間の外から見えなくする:
@@ -2420,7 +2423,7 @@ namespace hozo.decisions {
      *
      * | 鍵 | 使う場面 | 書くもの | 読むもの | ビルド |
      * |---|---|---|---|---|
-     * | `projects` | 別のプロジェクトを使う。相手の中のコードは、相手がビルドする | 別のプロジェクトのディレクトリ（`hozo.toml` のある所）の並び | 相手の `export` の op と、`export` の型（決定 MAIN_ADR386） | 相手がビルドしたコードを使う。置き場は、相手の設定の単位（`[[emit]]`）から引く。読む側は、出さない |
+     * | `projects` | 別のプロジェクトを使う。相手の中のコードは、相手がビルドする | 別のプロジェクトのディレクトリ（`hozo.toml` のある所）の並び | 相手の `export` の op、型、デコレータ（決定 MAIN_ADR386） | 相手がビルドしたコードを使う。置き場は、相手の設定の単位（`[[emit]]`）から引く。読む側は、出さない |
      * | `imports` | 一つのプロジェクトの定義が、別の場所に分かれて置かれている | `.hozo` のファイルのパスかパターンの並び | そのファイルの定義の全部 | 読む側のプロジェクトが、自分の定義として、一緒にビルドする。出すかは、読む側が、自分の単位で決める |
      *
      * ```
@@ -2431,7 +2434,7 @@ namespace hozo.decisions {
      *
      * `imports` のパスは、例。
      *
-     * - `projects` は、相手のプロジェクトを、丸ごと読まない。相手の決定、`export` のない op と型は、見えない。
+     * - `projects` は、相手のプロジェクトを、丸ごと読まない。相手の決定、`export` のない op、型、デコレータは、見えない。
      * - `imports` で読んだ定義は、読む側のプロジェクトの中で、一度だけビルドされる。同じ型が、別々にビルドされた別の型になることは、
      *   起きない。
      * - `imports` は、ファイルを指す。相手の `spec/decisions/` を指さなければ、決定の名前空間 `hozo.decisions` は、重ならない。
