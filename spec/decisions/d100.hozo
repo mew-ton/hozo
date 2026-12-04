@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR139）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR140）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR139 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR140 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -711,5 +711,60 @@ namespace hozo.decisions {
      */
     @adr.proposed
     REPO_ADR139;
+
+    /**
+     * 作り直す hozoc（決定 REPO_ADR139）は、機能ごとに分ける。一つの機能が、一組で、次の三つを持つ: 設計の置き場（`hozo.toml` と
+     * `spec/`）、決定の持ち主（`spec/decisions/`）、Go のモジュール。hozoc のコマンドラインは、機能をつなぐだけで、自分の中身を持たない。
+     * 機能の間の境目は、仕様の型（IR と診断など）。
+     *
+     * | 機能 | 受け取る → 返す |
+     * |---|---|
+     * | IR 生成 | ソースのファイルと、語彙の宣言 → IR と、構文、名前、型の診断 |
+     * | リンター（検査） | IR → 規則（`main/spec/diagnostics/rule.hozo` の要求）の診断 |
+     * | 設定 | `hozo.toml` → 単位（`[[emit]]`）の一覧 |
+     * | プラグインの実行 | WASM のプラグインと、要求 → 応答（IR 生成の語彙の検査と、トランスパイルが使う） |
+     * | トランスパイル | IR と、単位 → 出力のファイル（集め、衝突を確かめ、書き出す） |
+     * | テストの対応 | テストの対応表と、実行した行 → 要求ごとのテストの有無 |
+     * | 言語サーバー | 編集中のファイル → LSP の応答 |
+     * | MCP サーバー | AI の道具の呼び出し → 結果（設計は `main/spec/ide.hozo` の名前空間 `hozo.mcp`） |
+     * | IDE | 画面の操作 → 仕様の変更（設計は `ide/`） |
+     * | hozoc（コマンドライン） | コマンドライン → 上の機能をつないだ結果 |
+     *
+     * ```
+     * namespace sketch.frontend {
+     *   model SourceFile { path: string; content: string; }
+     *   model Diagnostic { code: string; message: string; }
+     *   model Program { namespaces: string[]; }
+     *   model Parsed { program: Program; diagnostics: Diagnostic[]; }
+     *
+     *   export fn build(files: SourceFile[]): Parsed;
+     * }
+     *
+     * namespace sketch.lint {
+     *   export fn verify(program: sketch.frontend.Program): sketch.frontend.Diagnostic[];
+     * }
+     *
+     * namespace sketch.hozoc {
+     *   model Checked { parsed: sketch.frontend.Parsed; warnings: sketch.frontend.Diagnostic[]; }
+     *
+     *   fn check(files: sketch.frontend.SourceFile[]): Checked {
+     *     val parsed = sketch.frontend.build(files);
+     *     val warnings = sketch.lint.verify(parsed.program);
+     *     return { parsed: parsed, warnings: warnings };
+     *   }
+     * }
+     * ```
+     *
+     * @adr.context hozoc は、一つの Go のモジュール `main/` と、一つの決定の持ち主 `main` に、IR 生成、検査、設定、プラグインの実行、
+     *   書き出し、テストの対応、言語サーバーを持ち、MCP サーバーと IDE の設計も、`main/spec/ide.hozo` に持っていた。決定の持ち主 `main`
+     *   は、言語と、これらの機能のすべての決定を持ち、決定は 380 を超えていた。
+     * @adr.consequence 機能ごとに、決定の持ち主が増え、`spec/decisions/README.md`「持ち主と置き場」「番号とファイル」に、行が足りる。
+     *   機能どうしが使う型（ソースのファイル、位置、診断）の持ち主は、未決（#407）。ディレクトリの名前と配置は、未決（#408）。作る順番と、
+     *   ハーネスの当て方は、未決（#409）。
+     * @adr.alternative 機能を、一つのモジュールの中の、Go のパッケージで分け、設計の置き場と決定の持ち主は、一つにする: 機能ごとの決定と
+     *   要求が、一つの持ち主に混ざり、機能の境目が、仕様の型ではなく、パッケージの依存でしか見えない
+     */
+    @adr.proposed
+    REPO_ADR140;
   }
 }
