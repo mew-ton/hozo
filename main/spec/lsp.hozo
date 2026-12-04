@@ -632,7 +632,8 @@ namespace hozo.lsp.server {
      *
      * - **`didSave` のために、クライアントに、足すものは、ない。** capabilities の `save`（Requirement.Lifecycle）で、送られる。
      *
-     * 決めていないこと: 打つのを止めてから、少し後に、走らせる形と、プラグインを起動したままにする形（未決: #349）。プラグインの check の速さ（#131）。
+     * 打つのを止めてから、少し後に、走らせる形と、プラグインを起動したままにする形は、作りながら、検査の遅さを見て決める。
+     * 決めていないこと: プラグインの check の速さ（#131）。
      * 既定を、許す、に変えるか（Requirement.Permission）。
      *
      * この節の細部は、決定 MAIN_ADR236、MAIN_ADR237、MAIN_ADR238、MAIN_ADR240、MAIN_ADR249 が決めた。
