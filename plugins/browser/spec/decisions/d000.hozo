@@ -946,7 +946,7 @@ namespace hozo.decisions {
      * @adr.alternative 選択肢を、位置で渡す引数として並べる（例: `byRole(role, name, description, level, hidden, within, lang)`）:
      *   位置で渡す引数は途中を飛ばせず、`level` だけを渡すにも、前の引数をすべて書くことになる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.BROWSER_ADR8, Decision000.BROWSER_ADR17, Decision000.BROWSER_ADR19)
     BROWSER_ADR20;
   }

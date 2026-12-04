@@ -2325,7 +2325,7 @@ namespace hozo.decisions {
      * @adr.alternative 関数の呼び出しにも、名前で渡す引数を足す: 配線の呼び出しの書き方が増え、まとまった値を渡す model の値と、
      *   役目が重なる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR384;
   }
 }
