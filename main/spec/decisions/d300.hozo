@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR388）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR389）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR388 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR389 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2479,5 +2479,24 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR388;
+
+    /**
+     * `hozoc tests`（ユースケース `confirmTests`）は、カバレッジを取った後に `hozoc build` をやり直して、出力の中身が変わったことを、見つけない。
+     * カバレッジのファイルと、置き場の出力の、新しさも、中身の指紋も、比べない。
+     *
+     * 正しく確かめるための順は、約束として `docs/testing.md` に書く: 同じ作業ツリーで、書き出しの後の一致（`docs/testing.md`「生成物の一致」）、
+     * テスト（カバレッジを取る）、`hozoc tests` を、この順に走らせる。`confirmTests` の説明の「確かめられないこと」は、この約束を指す。
+     *
+     * @adr.context `confirmTests` は、対応表が指すファイルを、今の置き場で見る。カバレッジを取った後に出力を書き換えると、カバレッジは前の
+     *   出力の行を言い、走ったテストの突き合わせは当てにならないが、`hozoc tests` は通る。ファイルの時刻は、チェックアウトで変わるので、
+     *   比べる手がかりにならない。CI は、上の順で走らせて、これを避けていたが、順は約束として書いていなかった
+     * @adr.consequence 上の順を守らない使い方では、`hozoc tests` の結果は当てにならない。基底のプラグインと、生成するテストに、指紋のための
+     *   仕組みは足さない。CI の確かめに `hozoc tests` を入れるかは、別に決める（#260）
+     * @adr.alternative `hozoc build` が出力の中身のハッシュを、生成するテストのコードに埋め、テストが走るときにカバレッジの横に書き出し、
+     *   `hozoc tests` が今の出力のハッシュと比べる: 生成するテストに、テストでない書き出しを足し、書き出すファイルの置き場と形を、
+     *   基底のプラグインごとに決めることになる。避けたい誤りは、順を守れば起きない
+     */
+    @adr.proposed
+    MAIN_ADR389;
   }
 }
