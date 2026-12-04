@@ -709,7 +709,7 @@ namespace hozo.decisions {
      *   段ごとに当たる。設計が、今のコードの形に寄る
      * @adr.alternative 今の実装のまま、V1 を出す: 検査の中身が、仕様の外にあり、Hozo で設計したものと言えない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR139;
 
     /**
@@ -764,7 +764,7 @@ namespace hozo.decisions {
      * @adr.alternative 機能を、一つのモジュールの中の、Go のパッケージで分け、設計の置き場と決定の持ち主は、一つにする: 機能ごとの決定と
      *   要求が、一つの持ち主に混ざり、機能の境目が、仕様の型ではなく、パッケージの依存でしか見えない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR140;
 
     /**
@@ -788,7 +788,7 @@ namespace hozo.decisions {
      * @adr.alternative 型を作る機能（IR 生成）が持ち、ほかの機能が、それに依存する: 診断は、どの機能も出すのに、リンターや言語サーバーが、
      *   IR 生成の全体に依存する
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR141;
 
     /**
@@ -812,7 +812,7 @@ namespace hozo.decisions {
      *   並び、呼ぶ向きが、ディレクトリから見えない
      * @adr.alternative 作り直す機能を、`main/` の下に並べる: 切り替えまで、今の実装と、同じディレクトリに混ざる
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR142;
 
     /**
@@ -846,7 +846,7 @@ namespace hozo.decisions {
      * @adr.alternative IR 生成を `apps/compiler/` にする: hozoc 全体（Hozo のコンパイラ）と、同じ名前に読まれる
      * @adr.alternative IR 生成を `apps/parser/` にする: 名前の解決と、型の検査まで含むことが、名前から読めない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR143;
   }
 }

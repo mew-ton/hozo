@@ -2376,7 +2376,7 @@ namespace hozo.decisions {
      * @adr.alternative `unknown` だけを、ほかの型と同じにする: `void`、`never`、リテラルの型などに、名前で決める決まりが残り、型ごとの
      *   例外が続く
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision200.MAIN_ADR295)
     MAIN_ADR385;
   }

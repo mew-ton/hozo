@@ -1096,7 +1096,7 @@ namespace hozo.decisions {
      * @adr.alternative 版は、語彙の宣言を覆わず、語彙のプラグインが、それぞれ自分の版を持つ: 語彙のデコレータの名前が消えても、それを
      *   読んで出力を決めるプラグインからは、hozoc とのやり取りの版では分からない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.LANG_ADR67)
     LANG_ADR136;
   }
