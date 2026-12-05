@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR40）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR41）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR40 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR41 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -806,5 +806,23 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.DESIGN_ADR14)
     DESIGN_ADR40;
+
+    /**
+     * 設計の語彙のうち、核の印 `hint`（解釈されなくてよい。決定 MAIN_ADR141）を付けるのは、設計の注記のデコレータ（振る舞いにも、出力の
+     * 中身にも効かず、設計を説明するだけのもの）。どのデコレータがそれに当たるかの並びの持ち主は、語彙の宣言（`plugins/design/spec/prd.hozo`
+     * の頭のコメントと、各デコレータの宣言）で、この決定は、並びを持たない。ユースケースの語彙では、`prd.usecase.by` と
+     * `prd.usecase.realizes`（決定 DESIGN_ADR40）が、それに当たる。
+     *
+     * @adr.context 決定 DESIGN_ADR18 は、印 `hint` を付けるデコレータを、六つの名前（`prd.ref`、`actor.human`、`actor.bot`、`actor.ai`、
+     *   `usecase.of`、`business.flow`）で並べていた。その後、決定 DESIGN_ADR40 が `usecase.of` をなくし、`by` と `realizes` に替えた。
+     *   語彙の宣言の頭のコメントは、印 `hint` を持つデコレータを七つと言っていた。
+     * @adr.consequence 決定 DESIGN_ADR18 の、六つの名前の並びは、効かない。設計の注記には `hint` を付け、ほかの標準のデコレータ（`db`、
+     *   `http`、`valid` など）には付けない、という DESIGN_ADR18 の決まりと理由は、そのまま。
+     * @adr.alternative 決定に、今の名前の並びを書き直す: 語彙の名前が変わるたびに、決定を足すことになり、並びが、語彙の宣言と、二か所に
+     *   なる
+     */
+    @adr.amends(Decision000.DESIGN_ADR18)
+    @adr.proposed
+    DESIGN_ADR41;
   }
 }

@@ -1,16 +1,16 @@
-// VS Code 拡張の決定の記録（VSCODE_ADR1〜VSCODE_ADR3）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// VS Code 拡張の決定の記録（VSCODE_ADR1〜VSCODE_ADR4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** VS Code 拡張の決定。VSCODE_ADR1〜VSCODE_ADR3 */
+  /** VS Code 拡張の決定。VSCODE_ADR1〜VSCODE_ADR4 */
   classify Decision000 of never {
     /**
      * VS Code 拡張の、許し方（決定 MAIN_ADR138）: 許すのは、ワークスペースが信頼されていて、設定 `hozo.pluginChecks`（既定は、入）が入のとき。信頼していないワークスペースでは、設定 `hozo.hozocPath` も、ワークスペースの設定からは、読まない（`capabilities.untrustedWorkspaces.restrictedConfigurations`）: 信頼していないリポジトリの `.vscode/settings.json` が、言語サーバーとして起動する実行ファイルを、決められた（決定の言い方には、ない。同じ穴なので、一緒に、ふさいだ）。決める関数は、`src/trust.ts` に切り出し、エディタを立ち上げずに、確かめる
      *
      * 別の案: 設定を、置かない（信頼だけで決める）。信頼していないワークスペースでは、言語サーバーも、起動しない（`supported: false`。hozoc 自身の診断も、出なくなる）
      */
-    @adr.proposed
+    @adr.superseded(Decision000.VSCODE_ADR4)
     VSCODE_ADR1;
 
     /**
@@ -28,5 +28,25 @@ namespace hozo.decisions {
      */
     @adr.proposed
     VSCODE_ADR3;
+
+    /**
+     * VS Code 拡張は、言語サーバーに、プラグインを起動してよいかを渡さない。ワークスペースが信頼されていてもいなくても、言語サーバーは、
+     * プラグインを起動する（本体の決定 MAIN_ADR354: プラグインは、サンドボックスの中で動くので、言語サーバーにも、許しの口がない）。
+     * 拡張の設定 `hozo.pluginChecks` は、ない。
+     *
+     * - 信頼していないワークスペースでは、設定 `hozo.hozocPath`（言語サーバーとして起動する、hozoc の実行ファイル）を、ワークスペースの
+     *   設定からは読まない（`capabilities.untrustedWorkspaces.restrictedConfigurations`）。hozoc は、サンドボックスの外で動くので、信頼して
+     *   いないリポジトリの `.vscode/settings.json` に、起動するものを決めさせない。
+     * - 拡張の `untrustedWorkspaces` の説明は、信頼していないワークスペースでも、プラグインの診断が出る、と言う。
+     *
+     * @adr.context 拡張は、ワークスペースが信頼されていて、設定 `hozo.pluginChecks`（既定は入）が入のときだけ、言語サーバーに、プラグインの
+     *   起動を許していた。言語サーバーが、クライアントが許したときだけプラグインを起動する、という本体の決定 MAIN_ADR138 に合わせたもの
+     *   だった。本体の決定 MAIN_ADR354 が、MAIN_ADR138 を置き換え、言語サーバーの許しの口をなくした。
+     * @adr.consequence 信頼していないワークスペースでも、プラグインの診断が出る。プラグインが使うメモリと時間の上限が入るまでは、悪意の
+     *   あるリポジトリを開くと、エディタが重くなることがありうる（MAIN_ADR354）。
+     * @adr.alternative 信頼していないワークスペースでは、言語サーバーごと起動しない: hozoc 自身の診断も出なくなる
+     */
+    @adr.proposed
+    VSCODE_ADR4;
   }
 }

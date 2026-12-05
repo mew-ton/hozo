@@ -1,16 +1,16 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR31）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR32）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR31 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR32 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
      *
      * 持ち主: `docs/vocab.md`「同梱する語彙」、`docs/plugin-go-http.md`「通信の形」
      */
-    @adr.accepted
+    @adr.superseded(Decision000.HTTP_ADR23)
     HTTP_ADR1;
 
     /**
@@ -18,7 +18,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `docs/vocab.md`「`http` の語彙」、`docs/plugin-go-http.md`「対象」「通信の形」
      */
-    @adr.accepted
+    @adr.superseded(Decision000.HTTP_ADR22)
     HTTP_ADR2;
 
     /**
@@ -713,5 +713,36 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR31;
+
+    /**
+     * 語彙 `http` の、request の値の場所と、例外の応答について、先の決定どうしが食い違っていた所は、次のとおり。
+     *
+     * - **値の場所の名前と付け先は、決定 HTTP_ADR22 の六つ**（`path`、`param`、`params`、`header`、`headers`、`body`）。経路の op の引数にも、
+     *   引数の model のフィールドにも付く。決定 HTTP_ADR20 の `path` も、入力の model のフィールドに限らず、引数に付けてよい。決定
+     *   HTTP_ADR21 の表の「本文のフィールド」は、`body` を持つ引数かフィールドのこと。
+     * - **request を読めない失敗は、決定 HTTP_ADR23 の形。** パスの値が型に合わない（決定 HTTP_ADR20）、`required` の項目がない（決定
+     *   HTTP_ADR3）のような、op を呼ぶ前の失敗は、経路に付けた `onInvalid` が名指す利用者の例外で返し、名指しがなければ、本文なしの 400。
+     *   語彙 `http` の例外 `http.BadRequest` と、決まった文言（`<場所> <名前>: missing`）は、ない。
+     * - **`http.Status` のアームは、決定 HTTP_ADR31 の並び。** RFC 9110 が 15.5 節（4xx）と 15.6 節（5xx）で名前を付けたものと、RFC 6585 の
+     *   428、429、431、511。アームの名前は、その理由の句の語の頭を大文字にしてつないだもの（`NotFound`、`ContentTooLarge`）。決定 HTTP_ADR23
+     *   の「IANA の一覧（RFC 9110 の 15 節）から」は、失敗の応答に使わない 1xx、2xx、3xx を含まない、この並びに読む。
+     * - **呼ぶ側は、ステータスで例外を決める**（決定 HTTP_ADR23）。デコレータ `badRequest` と、応答の包み（例外の FQN を言うキー `error`）は、
+     *   ない。決定 HTTP_ADR31 の結果に書いた、`badRequest` の `code` の範囲を要求 HTTP_REQ24 が確かめること、例外を `error` の FQN で
+     *   見分けることは、当たらない。
+     *
+     * @adr.context 決定 HTTP_ADR20 は、パスの値を、入力の model のフィールドにだけ結び、型に合わない値を `http.BadRequest` で返すとしていた。
+     *   決定 HTTP_ADR22 は、値の場所のデコレータを、引数にも付くものにし、名前を六つにした。決定 HTTP_ADR23 は、語彙 `http` が応答の例外も
+     *   包みも提供しないとし、op を呼ぶ前の失敗を `onInvalid` で利用者の例外にした。その後に書いた決定 HTTP_ADR31 は、結果の文で、
+     *   `badRequest` と、`error` の FQN で見分けることを、あるものとして書いていた。`http.Status` の並びの出どころは、HTTP_ADR23 では
+     *   RFC 9110 の 15 節、HTTP_ADR31 では 15.5 節、15.6 節と RFC 6585 で、言い方が違った。決定 HTTP_ADR3 は、`required` の項目がないときの
+     *   応答を、決まった文言の 400 としていた。
+     * @adr.consequence 値の場所、op を呼ぶ前の失敗、ステータスの並びは、どれも、一つの言い方になる。要求 HTTP_REQ24 は、確かめる相手の
+     *   `badRequest` がないので、欠番（決定 HTTP_ADR23）のまま。
+     * @adr.alternative 食い違った決定を、そのまま残し、後の決定が勝つと読む: どの決定のどの文が今も効くかを、読む人が、決定の日付から
+     *   判じることになる
+     */
+    @adr.amends(Decision000.HTTP_ADR3, Decision000.HTTP_ADR20, Decision000.HTTP_ADR21, Decision000.HTTP_ADR23, Decision000.HTTP_ADR31)
+    @adr.proposed
+    HTTP_ADR32;
   }
 }

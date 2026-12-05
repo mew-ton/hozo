@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR403）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR404）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR403 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR404 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -168,5 +168,33 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR403;
+
+    /**
+     * デコレータを「解釈する」トランスパイラは、プラグインのマニフェストの `interprets` に、そのデコレータを書いたもの。本体のない
+     * デコレータの `throws` が生む出どころ（種類 `decorator`）を、テストで起こすにせもの（`plugins/go/spec/go.hozo` の Requirement.GO_REQ13）を
+     * 言語の基底が作るのは、そのデコレータが `implicit decorator fn`（糖衣。基底が、付けた op を二層にし、包む処理の口を作る。決定
+     * MAIN_ADR353）のときだけ。
+     *
+     * - その op の単位のどのトランスパイラも、そのデコレータを解釈しないとき: 付けた所に CFG_REQ19 が出る。`implicit decorator fn` なら、
+     *   包む処理の口を埋める者がなく、Go では、`New` に渡す所でコンパイルできない。
+     * - `implicit` でない、本体のないデコレータ（印や入口）を解釈するとき: その例外を起こすのは、解釈するトランスパイラの出力で、基底は、
+     *   にせものを作らない。
+     * - にせものが要るときは、利用者が、そのデコレータを `implicit decorator fn` として宣言し、それを `interprets` に書くプラグインを、
+     *   その単位の `transpilers` に並べる。
+     *
+     * 本体は、どの場合の出どころも、入口ごとの求めるケースに数える（決定 MAIN_ADR348 のまま）。
+     *
+     * @adr.context 決定 MAIN_ADR347 は、「解釈する」を、マニフェストの `interprets` か `seams` に書いていること、と定義していた。決定
+     *   MAIN_ADR348 は、基底がにせものを作るのを、その単位のトランスパイラが、そのデコレータを `seams`（継ぎ目が要るデコレータの一覧）に
+     *   書いたときだけ、としていた。後の決定 MAIN_ADR353 は、`seams` をなくし、どの op を二層にするかを、デコレータの宣言（`implicit
+     *   decorator fn`）だけで決めるとした。
+     * @adr.consequence にせものを作るかは、マニフェストではなく、デコレータの宣言で決まる。決定 MAIN_ADR347 と MAIN_ADR348 の、`seams` に
+     *   当たる所は、`implicit decorator fn` に読み替わる。
+     * @adr.alternative `implicit` でない、本体のないデコレータにも、解釈するトランスパイラがあれば、にせものを作る: 二層にしない op には、
+     *   包む処理の口がなく、にせものを差し込む所がない
+     */
+    @adr.amends(Decision300.MAIN_ADR347, Decision300.MAIN_ADR348)
+    @adr.proposed
+    MAIN_ADR404;
   }
 }

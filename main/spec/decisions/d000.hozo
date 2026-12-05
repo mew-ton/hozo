@@ -507,7 +507,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `docs/ide-chain.md`「ステートマシン図」
      */
-    @adr.accepted
+    @adr.superseded(Decision300.MAIN_ADR363)
     MAIN_ADR63;
 
     /**
@@ -515,7 +515,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `docs/ide-chain.md`「ステートマシン図」
      */
-    @adr.accepted
+    @adr.superseded(Decision300.MAIN_ADR363)
     @adr.amends(Decision000.MAIN_ADR63)
     MAIN_ADR64;
 
@@ -524,7 +524,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `docs/ide-chain.md`「ステートマシン図」
      */
-    @adr.accepted
+    @adr.superseded(Decision300.MAIN_ADR363)
     @adr.amends(Decision000.MAIN_ADR63)
     MAIN_ADR65;
 

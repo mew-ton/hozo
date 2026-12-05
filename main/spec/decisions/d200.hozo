@@ -320,7 +320,7 @@ namespace hozo.decisions {
      *
      * 別の案: 動いている間の変更は、サーバーの起動し直しに任せる（口は、`initializationOptions` だけ）。クライアントが、設定を、サーバーに引かせる（`workspace/configuration`）。許しを、`hozoc lsp` のフラグで渡す
      */
-    @adr.proposed
+    @adr.superseded(Decision300.MAIN_ADR354)
     MAIN_ADR240;
 
     /**
