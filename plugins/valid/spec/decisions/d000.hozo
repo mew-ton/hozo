@@ -1,9 +1,9 @@
-// 語彙のプラグイン valid の決定の記録（VALID_ADR1〜VALID_ADR6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン valid の決定の記録（VALID_ADR1〜VALID_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン valid の決定。VALID_ADR1〜VALID_ADR6 */
+  /** 語彙のプラグイン valid の決定。VALID_ADR1〜VALID_ADR7 */
   classify Decision000 of never {
     /**
      * 配列の要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`@valid.length(min: 1, max: 20) scalar Tag: string;` と、`@valid.length(max: 10) tags: Tag[];`）。`string[]` のままでは、要素の長さは、確かめられない（デコレータを付けられるのは、宣言だけで、型の式の途中には、付けられない）。要素向けのデコレータ（`@valid.each.length` の形）は、足さない: 語彙が増え、同じ制約を書く道が、二つになる。要素が `string` などのままの配列に `@valid.length` を付けても、warning は、出さない: 要素の数のつもりで、正しく書いた人にも、毎回出て、消す方法がない。意図と違うまま通ることへの手当ては、違反の文言の言い分け（GOVALID_ADR2）と、`valid.length` の説明（配列のフィールドに付けると、要素の数に掛かる。要素に掛けるなら、要素の型に付ける）。利用者の言葉: 「scalar があるなら良し。それが一番直感的」
@@ -100,5 +100,31 @@ namespace hozo.decisions {
      */
     @adr.accepted
     VALID_ADR6;
+
+    /**
+     * 一つの先に掛かる制約には、通る値がある。通る値がない仕様は、語彙のプラグイン `valid` が断る（要求 `VALID_REQ7`）。
+     *
+     * - 見るのは、数の下限と上限: `min` と `max` の `value`、`length` の `min` と `max`。同じ側の制約が二つ以上あれば、きついほう
+     *   （下限は大きいほう、上限は小さいほう）で見る。下限が上限より大きいか、`length` の上限が負なら、通る値がない。
+     * - 一つの先に掛かる制約は、`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」が並べるものと同じ: scalar なら、その scalar と、
+     *   継承の元の scalar に付いたもの。フィールドなら、それに加えて、フィールドに付いたもの。
+     *   例: `@valid.min(10) scalar Quantity extends int;` を型に持つ、`@valid.max(5) quantity: Quantity;` は、断る。
+     * - 断る位置は、通る値がなくなった宣言（制約を足した scalar か、フィールドを持つ model）。通る値のない scalar を型に持つ
+     *   フィールドには、同じ診断を、重ねて出さない。
+     * - `pattern` と `format` は、ほかの制約との組み合わせを見ない。
+     *
+     * @adr.context 一つの先に、制約は、いくつ付けてもよく、制約どうしの食い違い（`min` が `max` より大きい、など）は、確かめなかった。
+     *   どの値も通らない仕様は、検査を通り、生成したコードが、その型のどの値も違反として返した。誤りは、実行して初めて分かった。
+     * @adr.consequence 要求 `VALID_REQ7` が増え、診断は、今ある VALID_REQ3〜VALID_REQ6 と同じく、書いたものの整合の検査になる。
+     *   制約を確かめるコードを出すトランスパイラ（`go-valid`）は、通る値のない制約の組を、受け取らない。見るのは、`valid` の語彙の
+     *   中だけで、ほかの語彙の引数（`@http.default` の値など）との食い違いは、見ない（決定 LANG_ADR138: プラグインは、ほかの語彙の
+     *   意味に立ち入らない）。
+     * @adr.alternative 確かめず、生成したコードが違反を返すのに任せる: 書いた時に分かる誤りが、実行まで見えない。数の大小を比べる
+     *   だけで分かり、検査は重くない
+     * @adr.alternative `pattern` どうし、`pattern` と `length` の両立まで見る: 正規表現が、ほかの制約と同時に通る文字列を持つかは、
+     *   一般には決められず、見られる場合だけを断ると、断るかどうかが、書き方で揺れる
+     */
+    @adr.proposed
+    VALID_ADR7;
   }
 }
