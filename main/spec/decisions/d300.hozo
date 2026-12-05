@@ -2721,7 +2721,7 @@ namespace hozo.decisions {
      * @adr.alternative `export` を付けた `ambient` だけ、別の名前空間から名前で読める（op の `export` と同じ形）: 名前空間どうしの依存が、
      *   呼び出しでなく、名前の参照に隠れる。状態と、読み方が分かれる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR397;
   }
 }
