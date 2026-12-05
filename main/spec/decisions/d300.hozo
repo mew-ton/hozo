@@ -2644,7 +2644,7 @@ namespace hozo.decisions {
      * @adr.alternative IR に、アームの名前を残す: プラグインが、同じ値を、二つの形で読み分けることになる。値として同じものを、
      *   書き方で区別する理由がない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision300.MAIN_ADR330)
     MAIN_ADR394;
   }

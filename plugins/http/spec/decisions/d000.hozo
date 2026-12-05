@@ -711,7 +711,7 @@ namespace hozo.decisions {
      * @adr.alternative 引数を `int` のままにし、範囲を、語彙のプラグイン `http` が確かめる: 使えるステータスの一覧が、宣言に現れず、
      *   プラグインの検査に隠れる
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR31;
   }
 }
