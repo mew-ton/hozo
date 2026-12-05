@@ -1191,7 +1191,7 @@ namespace hozo.decisions {
      *   `tests/` だけがあり、どの設計を確かめるテストかを、置き場から読めない。ディレクトリの名前と分け方が、設計を置くときに
      *   変われば、もう一度移す
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR156;
   }
 }
