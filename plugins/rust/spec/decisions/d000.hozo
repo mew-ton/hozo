@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR13）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR14）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR13 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR14 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -535,5 +535,50 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUST_ADR8, Decision000.RUST_ADR10)
     RUST_ADR13;
+
+    /**
+     * `rust` は、model、scalar、union ごとに、JSON の読み書きを、`hozo-runtime` の trait `hozo_runtime::Json` の `impl` として出す。
+     * serde の `derive`（`Serialize`、`Deserialize`）は、付けない。
+     *
+     * - trait `hozo_runtime::Json` は、書く関数（serde の `Serializer` に書く）と、読む関数（serde の `Deserializer` から読む）を持つ。
+     *   文字にする、文字から読むのは、`serde_json`。
+     * - `rust` が出さない型（`String`、`i64`、`f64`、`bool`、`serde_json::Value`、`hozo-runtime` の日時の四つの型（`DateTime`、`Duration`、`Date`、`TimeOfDay`）、`Option<T>`、`Vec<T>`、`Box<T>`、
+     *   `BTreeMap<K, V>`）の `impl` は、`hozo-runtime` が持つ。型の位置によらない決まり（`null` の配列を、空と読む。`null` の
+     *   `unknown` を、読めない値にする）は、この `impl` が持つ。
+     * - model は、フィールドの順に、キーを一つずつ書く関数を呼び、読むときは、キーごとに分ける `match` を出す。リテラルの型の
+     *   フィールドは、書くときに、決まった値を書き、読むときに、キーがあって、値が合うことを確かめる。
+     * - union は、アームの値を、そのまま書く。読むときは、値を一度、`serde_json::Value` として受け、アームごとの見分け方
+     *   （リテラルの値、印のキーと値、決め手のキー）の並びを、`hozo-runtime` に渡して、アームを決めてから、そのアームの型で読む。
+     * - 省略可能でないフィールドのキーが、JSON にないとき、読めない値にする。
+     * - serde の `Serialize`、`Deserialize` が要る所には、`hozo-runtime` の、包む型 `hozo_runtime::json::Of<T>` を使う。
+     *
+     * 出すコードの形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ5`。
+     *
+     * @adr.context 決定 RUST_ADR7 は、model、scalar、union に、serde の `derive` を付け、JSON の形（言語の基底への約束
+     *   `language.contracts.Base`。`plugins/language/spec/language.hozo`）になる属性を足し、属性で書けない形だけ、型ごとの `impl` か、
+     *   `hozo-runtime` の関数を呼ぶ属性にする、と決めていた。属性で書けない形が、三つある。(1) リテラルの型のフィールド
+     *   （`kind: "core"`）は、構造体に、フィールドがなく（決定 RUST_ADR12）、serde の `derive` は、フィールドのないキーを、
+     *   書くことも、確かめることも、できない。hozoc 自身の IR は、union のアームを見分ける印として、このフィールドを、多くの
+     *   model に持つ。(2) `null` の配列を、空と読むことは、フィールドの属性（`deserialize_with`）では、フィールドの型そのものに
+     *   しか届かず、配列の中の配列、インデックスの model の値の配列には、届かない。(3) union を読むときの、アームの決め方
+     *   （`Base.UnionJSON` の、印と、決め手）は、serde の、印を書かない enum（`untagged`）の読み方（アームを、順に試す）と違う。
+     *   `Base` は、省略可能でないフィールドのキーがない JSON を、どう読むかを、リテラルの型のフィールドのほかは、言っていない。
+     *   Go の基底 `go` は、そのフィールドを、型ごとの零値にする。Rust の構造体と enum には、零値がない。
+     * @adr.consequence model の多くが、`derive` で済まないので、読み書きの書き方は、`impl` の一つだけ。生成したコードは、型ごとに、`impl` の分、長い。基底の型は、serde の `Serialize`、`Deserialize` を、
+     *   じかには、実装しない: `serde_json::to_string(&order)` は、コンパイルできず、`hozo_runtime::json::to_string(&order)` と書く。
+     *   union を読むときは、その値を、一度、`serde_json::Value` の木にする: union が入れ子になった深さの分、同じ部分を、読み直す。
+     *   キーの欠けた JSON の読み方が、`go` と違う（`go` は、零値。`rust` は、読めない値）。
+     * @adr.alternative serde の `derive` と属性を使い、書けない型だけ、手で `impl` を出す: リテラルの型のフィールドを持つ model が
+     *   多く、二つの書き方が、同じ名前空間に混ざる。入れ子の配列の `null` には、届かない
+     * @adr.alternative リテラルの型のフィールドを、構造体に、大きさのない型のフィールドとして持たせ、`derive` で読み書きする:
+     *   値を作る人が、意味のないフィールドを、毎回、書くことになる（決定 RUST_ADR12 が、持たないと決めた理由）
+     * @adr.alternative 読み書きを、serde を通さず、`serde_json::Value` の木との変換として出す: 出すコードは、短いが、読み書きの
+     *   たびに、値の全体を、木にする
+     * @adr.alternative 省略可能でないフィールドのキーがなければ、零値にする（配列は空、文字列は空）: model と union には、零値が
+     *   なく、型によって、読み方が変わる
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUST_ADR7)
+    RUST_ADR14;
   }
 }

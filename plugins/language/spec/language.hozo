@@ -38,6 +38,8 @@ namespace language {
        * | union（`arms`） | アームの値の JSON、そのまま。どのアームかは、書かない（Base.UnionJSON） |
        *
        * 読む側は、知らないキーを無視する。
+       *
+       * 省略可能でないフィールドのキーがない JSON の読み方は、未決: #432。
        */
       JSON;
 
