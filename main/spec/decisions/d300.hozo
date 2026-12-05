@@ -2701,7 +2701,7 @@ namespace hozo.decisions {
      * @adr.alternative 対象は op のままにする: 状態を読むかどうかは、返した値を分けることに関わらないのに、`read` の結果だけ、名前の
      *   付かない型の分類で書くことになる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR396;
   }
 }
