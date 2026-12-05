@@ -413,7 +413,7 @@ namespace hozo.decisions {
      *   配線を変えると、受ける側が、通らなくなることがある
      */
     @adr.amends(Decision100.MAIN_ADR184)
-    @adr.proposed
+    @adr.superseded(Decision300.MAIN_ADR395)
     MAIN_ADR332;
 
     /**
@@ -2676,7 +2676,7 @@ namespace hozo.decisions {
      * @adr.alternative 分類で分けたアームの中だけで読める（`by` のない `catch` と、残りのケースのアームでは、読めない）: 例外が一種類しか
      *   ありえない所でも、値を読むためだけに、分類を一つ宣言することになる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.MAIN_ADR184)
     MAIN_ADR395;
   }
