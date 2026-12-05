@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR398）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR399）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR398 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR399 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2747,5 +2747,32 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR398;
+
+    /**
+     * 行の遷移（`effects 状態.操作 as C.K`）は、行の並びを受け取る効果にも書ける。並びの、どの行も、同じ遷移をする
+     * （`effect fn expireOrders(orders: list<Order on Standing.Unpaid>): effects orders.put as Standing.Expired;`）。
+     *
+     * - 状態の要素の型を T として、効果の引数のうち、行の引数（型が T か、T を絞り込んだ型）か、行の並びの引数（型が `list<T>`、`T[]`、
+     *   その要素を絞り込んだ `list<T on C.Ks>`）が、合わせて、ちょうど一つあれば、行の遷移を書ける。一つもないか、二つ以上あれば STATE_REQ7。
+     * - 行の並びの引数の、要素の絞り込み（`on C.Ks`）が、並びのどの行についても、効果の前のケース。`as` が、どの行についても、効果の後の
+     *   ケース。並びが空なら、どの行も変わらない。
+     * - 行の並びの引数の、要素の型を絞り込んだ並びの値は、配線で、`match` のアームの中の、絞り込んだ値を集めて（`collect`）作る。
+     * - `disjoint` のアームどうしが、同じ行に書くかを行で見る検査（DISJ_REQ3）は、行の並びの引数を、行を受け取る引数に数えない。
+     *   並びを受け取る効果を呼ぶアームは、同じ状態に書く、ほかのアームと並べると、今までどおり DISJ_REQ3。
+     *
+     * @adr.context 行の遷移を書ける効果は、行の引数（型が、状態の要素の型か、それを絞り込んだ型の引数）を、ちょうど一つ持つ効果だけで、
+     *   型が `T[]` の引数は、行の引数に数えなかった（`main/docs/check.md`「行の遷移」の「結びつき」）。並びを受け取る効果に、`as` を
+     *   書けず、`as` を書かない `put` は「行のケースを変えない」という意味になった。サンプル `order-app` は、期限切れの注文を、まとめて
+     *   変える処理を、時計で一行ずつ動かした（`tests/samples/order-app/README.md`「分かったこと」の F50）。絞り込んだ型の並び
+     *   （`list<Order on Standing.Unpaid>`）は、型としては、もう書けた（`main/docs/types.md`「絞り込んだ型」）。
+     * @adr.consequence 何行ものケースを一度に変える効果を、宣言できる。前のケースは、並びの要素の絞り込みで言い、呼ぶ側の検査は、
+     *   今ある型の渡し方（並びの要素ごとに、絞り込みが収まるか）で済む。
+     * @adr.alternative 何行も変えるときは、配線の `for` で、一行ずつの効果を呼ぶ: 一度に書き込む操作（一つの更新で、何行も変える）を、
+     *   効果として宣言できない
+     * @adr.alternative 並びの引数の要素ごとに、別々のケースを許す: 前のケースを、要素ごとに言う型がなく、効果の約束が、一つの遷移で
+     *   言えなくなる
+     */
+    @adr.proposed
+    MAIN_ADR399;
   }
 }
