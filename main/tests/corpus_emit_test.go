@@ -50,11 +50,11 @@ func repoPlugins(t *testing.T) string {
 	return plugins
 }
 
-// hozocCorpus は、コーパス（か、それを写したディレクトリ）dir で hozoc を走らせる。リポジトリの plugins/ を HOZO_PLUGIN_PATH として
+// hozocCorpus は、コーパス（か、それを写したディレクトリ）dir で hozoc の実行ファイルを走らせる。リポジトリの plugins/ を HOZO_PLUGIN_PATH として
 // 渡す（docs/testing.md「コーパス」: 単位のトランスパイラは、リポジトリの plugins/ の本物）。ほかの環境は渡さない。
 func hozocCorpus(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
 	t.Helper()
-	return hozocMainEnv(dir, pluginPathEnv(repoPlugins(t)), args, stdout, stderr)
+	return hozocRun(dir, repoPlugins(t), args, stdout, stderr)
 }
 
 // corpusDir はコーパス name のディレクトリ（tests/ からの相対パス）。

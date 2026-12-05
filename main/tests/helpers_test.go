@@ -1,19 +1,16 @@
 package tests
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 	"testing"
-
-	"github.com/mew-ton/hozo/main/internal/app"
-	hostplugin "github.com/mew-ton/hozo/main/internal/plugin"
 )
 
 // repoRoot は、リポジトリのルート（main/tests/ からの相対パス）。本体のテストが、本体の外で読むのは、文書（docs/）と、本体が起動する
@@ -110,18 +107,35 @@ var repoPluginsDir = filepath.Join(repoRoot, "plugins")
 // samplesDir はサンプルの置き場（リポジトリの tests/samples/。main/tests/ からの相対パス）。
 var samplesDir = filepath.Join(repoRoot, "tests", "samples")
 
-// pluginPathEnv は、HOZO_PLUGIN_PATH だけが dir である環境。
-func pluginPathEnv(dir string) func(string) string {
-	return func(name string) string {
-		if name == hostplugin.PluginPathEnv {
-			return dir
-		}
-		return ""
+// hozocRun は、dir を作業ディレクトリ（hozo.toml を探し始める場所）にして、hozoc の実行ファイル（hozocBin）を走らせ、終了コードを返す
+// （走らせられなければ -1）。プラグインの探索が見る、プロジェクトの外の場所（plugins/language/docs/plugin-protocol.md「探索」）のうち、
+// HOZO_PLUGIN_PATH は pluginPath（空なら、渡さない）、ホームは、空のディレクトリに向ける（docs/testing.md「環境からの独立」）。
+// HOZO_CONFIG は、渡さない。WASM を機械の言葉に直したものを覚える置き場（HOZO_CACHE_DIR。同「起動」）は、実行する人の、ふだんの
+// 置き場を渡す（答えは、変わらない）。
+func hozocRun(dir, pluginPath string, args []string, stdout, stderr io.Writer) int {
+	home, err := os.MkdirTemp("", "hozo-main-tests-home-")
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return -1
 	}
-}
-
-// hozocMainEnv は hozocMainIn と同じ組み立てで、環境変数を env から読む（プロセスの環境は読まない）。
-func hozocMainEnv(dir string, env func(string) string, args []string, stdout, stderr io.Writer) int {
-	a := &app.App{Dir: dir, Stderr: stderr}
-	return app.Main(context.Background(), a, args, env, stdout, stderr)
+	defer os.RemoveAll(home)
+	env := append(os.Environ(), "HOME="+home, "USERPROFILE="+home, "HOZO_PLUGIN_PATH="+pluginPath, "HOZO_CONFIG=")
+	if os.Getenv("HOZO_CACHE_DIR") == "" {
+		if cache, err := os.UserCacheDir(); err == nil {
+			env = append(env, "HOZO_CACHE_DIR="+filepath.Join(cache, "hozo"))
+		}
+	}
+	cmd := exec.Command(hozocBin, args...)
+	cmd.Dir = dir
+	cmd.Env = env
+	cmd.Stdout, cmd.Stderr = stdout, stderr
+	err = cmd.Run()
+	if exit, ok := err.(*exec.ExitError); ok {
+		return exit.ExitCode()
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "hozoc %s を走らせられない: %v\n", strings.Join(args, " "), err)
+		return -1
+	}
+	return 0
 }

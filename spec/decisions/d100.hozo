@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR153）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR155）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR153 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR155 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -1086,5 +1086,53 @@ namespace hozo.decisions {
      */
     @adr.accepted
     REPO_ADR153;
+
+    /**
+     * `hozoc` の実行ファイルを走らせるテスト（`main/tests/` の、規則ごとのテストと、コーパスの `check.txt` と `emit/` の比べ。`tests/` の
+     * テスト）は、走らせる実行ファイルを、環境変数 `HOZO_TEST_HOZOC` から決める。
+     *
+     * - 空なら、パッケージのテストの初めに、今の実装（`main/cmd/hozoc`）をビルドして、それを走らせる。
+     * - 実行ファイルのパスなら、それを走らせ、ビルドしない。そのファイルがなければ、テストを始めずに、失敗する。
+     *
+     * @adr.context 決定 REPO_ADR152 の段 0 は、受け入れのハーネスを走らせる側が、今の実装と、作り直した hozoc の、どちらの実行ファイルを
+     *   走らせるかを選べる、と決めていたが、選び方は、決めていなかった。`tests/` は、テストの初めに `main/cmd/hozoc` をビルドして走らせ、
+     *   ほかの実行ファイルを走らせる口は、なかった。`main/tests/` の、規則ごとのテストと、コーパスの比べは、今の実装の中
+     *   （`main/internal/`）を import して、テストのプロセスの中で走らせていた。
+     * @adr.consequence 同じテストを、環境変数だけを変えて、今の実装と、作り直した hozoc の、両方に当てられる。`main/tests/` のうち、
+     *   `main/internal/` を import するテスト（プラグインが受け取る `View` の確かめなど）は、この変数によらず、今の実装を確かめる。
+     *   変数を置かない走らせ方（`make test`、CI）が確かめるものは、今の実装のまま。読み方の持ち主は `docs/testing.md`「走らせる hozoc」。
+     * @adr.alternative `go test` のフラグで渡す（例: `-hozoc=<パス>`）: フラグは、テストのパッケージごとに定義するので、モジュールの
+     *   パッケージをまとめて走らせる `go test ./...` が、定義していないパッケージで、知らないフラグとして落ちる
+     * @adr.alternative `PATH` にある `hozoc` を走らせる: 実行する人の環境に入っている hozoc を、気づかずに確かめることになる
+     *   （`docs/testing.md`「環境からの独立」）
+     */
+    @adr.proposed
+    REPO_ADR154;
+
+    /**
+     * 規則ごとのテスト（`main/tests/rules/`）は、例ごとに組んだプロジェクトで `hozoc build --no-emit --format json` を走らせ、その json の
+     * 診断（`main/docs/diagnostics.md`「json」）を、例の注釈と比べる。
+     *
+     * - 診断を読む所は、終わり方で決まる: 終了コード 0 なら、標準出力の `warnings`。終了コード 1 か 2（error の診断がある。
+     *   `main/docs/diagnostics.md`「終了コード」）なら、標準エラーの `value.diagnostics`。ほかの終了コードは、テストの失敗。
+     * - fixture のプラグインは、マニフェストだけを持つ。テストは、そのマニフェストの `wasm` の場所に、にせもののプラグイン
+     *   （`main/internal/fakeplugin`。診断も、ファイルも、返さない）を置く。
+     *
+     * @adr.context 規則ごとのテストは、`main/internal/project` の `Load` を、プラグインを起動しない指定で呼び、返った診断の値を、
+     *   注釈と比べていた。fixture のプラグインは、マニフェストだけで、WASM を持たなかった。`hozoc build --no-emit` は、仕様に error が
+     *   なければ、単位のトランスパイラのプラグインを起動し、マニフェストの `wasm` のファイルがなければ、例外 `Crashed`（終了コード 70）で
+     *   終わる。決定 REPO_ADR152 の段 0 は、規則ごとのテストを、`hozoc` の実行ファイルを走らせる形に移す、と決めていた。
+     * @adr.consequence 規則ごとのテストは、hozoc の json の出力の形と、終了コードにも依る。にせもののプラグインは、WASM なので、
+     *   作り直した hozoc（プラグインは WASM のまま: 決定 REPO_ADR149）も、同じものを起動する。例ごとに、プロセスを一つ起こすので、
+     *   規則ごとのテストの全体に、30 秒ほど掛かる。どの実行ファイルを走らせるかは、決定 REPO_ADR154。
+     * @adr.alternative text の出力（`ファイル:行:列: 重さ[コード]: メッセージ`）を読む: 人が読むための形で、メッセージの中の文字で、
+     *   読み違えうる。json は、診断を機械が読むための形
+     * @adr.alternative プラグインを起動しないフラグを、`hozoc build` に足す（例: `--no-plugins`）: テストのためだけの口が、利用者の
+     *   コマンドに増える
+     * @adr.alternative fixture ごとに、WASM のファイルを、リポジトリに置く: WASM は、リポジトリに入れず、使う側がビルドする
+     *   （`docs/testing.md`「プラグインの WASM」）
+     */
+    @adr.proposed
+    REPO_ADR155;
   }
 }

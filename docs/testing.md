@@ -11,21 +11,36 @@
 | 置き場 | 確かめるもの | 本体の使い方 |
 |---|---|---|
 | `main/internal/<パッケージ>/` | 本体のパッケージ一つ（「単体テスト」） | import する |
-| `main/tests/` | 本体の振る舞い: 規則ごとのテスト、コーパス、hozoc 自身の検査、`View` | import する（`main/internal/`） |
+| `main/tests/` | 本体の振る舞い: 規則ごとのテスト、コーパス、hozoc 自身の検査、`View` | 規則ごとのテストと、コーパスの `check.txt` と `emit/` は、`hozoc` の実行ファイルを走らせる（「走らせる hozoc」）。ほかは、import する（`main/internal/`） |
 | `plugins/<名前>/` | プラグイン一つ（「プラグインの統合テスト」と、関数ごとの「単体テスト」） | テストのファイルから、テストの補助 `main/hozotest` だけを import する |
-| `tests/`（リポジトリのルート） | リポジトリ全体の決まり（依存の向き、モジュールの `go.mod`、生成物の一致、実行ファイルがないこと）と、本体と、全部のプラグインを通すもの（サンプル、プラグインの診断が `hozoc build --no-emit` で出ること） | `hozoc` の実行ファイルを走らせる（`tests/main_test.go` がビルドする）。段取りだけ、`main/hozotest` を import する |
+| `tests/`（リポジトリのルート） | リポジトリ全体の決まり（依存の向き、モジュールの `go.mod`、生成物の一致、実行ファイルがないこと）と、本体と、全部のプラグインを通すもの（サンプル、プラグインの診断が `hozoc build --no-emit` で出ること） | `hozoc` の実行ファイルを走らせる（「走らせる hozoc」）。段取りだけ、`main/hozotest` を import する |
 
 - **`tests/` は、本体の中を import できない**（別のモジュール。Go の `internal` の仕組み）。本体を使うときは、利用者と同じく、実行ファイルを通す。
 - **本体のテストは、プラグインを、本体が起動するものとして使う**（`plugins/` の WASM を、置き場で指す）。プラグインのパッケージのうち、import するのは、`plugins/language/go/` の下だけ（`docs/packages.md`「依存の向き」）。
 - **`tests/` の段取り**（サンプルの設定とマニフェストを読む、まだ動かせないトランスパイラの代役を置く）は、本体の、テストの補助（`main/hozotest`）から得る: 読み方を、テストの側で、もう一度書かない。`hozoc` そのものは、実行ファイルで走らせる。
+
+## 走らせる hozoc
+
+受け入れのハーネス（規則ごとのテスト、コーパスの `check.txt` と `emit/`、サンプル。決定 REPO_ADR139、REPO_ADR152）と、`tests/` のほかのテストは、`hozoc` の実行ファイルを走らせる。どの実行ファイルを走らせるかは、環境変数 `HOZO_TEST_HOZOC` で選ぶ（決定 REPO_ADR154）。
+
+| `HOZO_TEST_HOZOC` | 走らせるもの |
+|---|---|
+| 空（既定） | 今の実装。パッケージのテストの初め（`main/tests/main_test.go` と `tests/main_test.go` の `TestMain`）に、`main/cmd/hozoc` をビルドする |
+| 実行ファイルのパス | その実行ファイル。ビルドしない。ファイルがなければ、テストを始めずに、失敗する |
+
+```bash
+(cd main && HOZO_TEST_HOZOC=/path/to/hozoc go test ./tests -run 'TestRules|TestCorpus' -count=1)
+```
+
+`main/tests/` のうち、`main/internal/` を import するテスト（`View`、コーパス `model`、hozoc 自身の検査など）は、この変数によらず、今の実装を確かめる。
 
 ## 規則ごとのテスト
 
 `main/tests/rules/<エラーコード>/`（`main/tests/rules/RES_REQ1/`）に、その規則が通る例 `ok_*.hozo` と落ちる例 `ng_*.hozo` を少なくとも一つずつ置く。対象は `.hozo` と `hozo.toml` だけで出せる診断（`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` のケース）。プラグイン・言語サーバーでしか出ないもの（GO_REQ*、GOVALID_REQ*、GOSQL_REQ*、GOHTTP_REQ*、GOCLI_REQ*、HTTP_REQ*、DB_REQ*、VALID_REQ*、MAN_REQ*、PLG_REQ*、LSP_REQ1）は、それぞれのパッケージの単体テスト（下）で確かめる。期待を例のそばに置くために、このコメントの形にする。
 
 - 落ちる例は、診断が出る行の末尾に `// ERROR: <エラーコード>` か `// WARN: <エラーコード>` のコメントを書く。同じ行に複数なら `// ERROR: A, B`。
-- テストはディレクトリごとに `hozo.toml`（なければ `main/tests/rules/hozo.toml` を使う）で `Project` を作り、診断の集合を「ファイル、行、重さ、エラーコード」の組で比べる。期待にない診断、出なかった期待はどちらも失敗。
-- `hozo.toml` の単位はトランスパイラを要る（`main/docs/config.md`「単位」）ので、起動しないプラグインの fixture を置く: 既定のもの `main/tests/rules/plugins/std`（基底 `go` / `go-b` / `ts` と、`go` に相乗りする `go-x`、`go` と `go-x` に相乗りする `go-y`）と、規則のディレクトリの `plugins/`（その規則のためのもの）。どちらも各例のプロジェクトの `plugins/` に写す。既定の `main/tests/rules/hozo.toml` は、名前空間 `a` をトランスパイラ `go` で出力する単位一つ。規則のテストは `check` だけで、プラグインを起動しない。
+- テストは、例ごとに、一時ディレクトリにプロジェクトを組み（設定は、規則のディレクトリの `hozo.toml`。なければ `main/tests/rules/hozo.toml`）、そこで `hozoc build --no-emit --format json` を走らせ（「走らせる hozoc」）、その診断（`main/docs/diagnostics.md`「json」）の集合を「ファイル、行、重さ、エラーコード」の組で比べる。診断を持たない終わり方（終了コードが 0、1、2 のほか。`main/docs/diagnostics.md`「終了コード」）は、失敗（決定 REPO_ADR155）。期待にない診断、出なかった期待はどちらも失敗。
+- `hozo.toml` の単位はトランスパイラを要る（`main/docs/config.md`「単位」）ので、マニフェストだけのプラグインの fixture を置く: 既定のもの `main/tests/rules/plugins/std`（基底 `go` / `go-b` / `ts` と、`go` に相乗りする `go-x`、`go` と `go-x` に相乗りする `go-y`）と、規則のディレクトリの `plugins/`（その規則のためのもの）。どちらも各例のプロジェクトの `plugins/` に写す。既定の `main/tests/rules/hozo.toml` は、名前空間 `a` をトランスパイラ `go` で出力する単位一つ。`hozoc build --no-emit` は、プラグインを起動するので、テストは、fixture のマニフェストの `wasm` の場所に、にせもののプラグイン（「環境からの独立」）を置く: 診断も、ファイルも、返さないので、出るのは、hozoc 自身の診断だけ。
 - **既定の fixture の `go` は、ほかの規則の例が付ける、本体のないデコレータを、`interprets` に並べる**（`main/tests/rules/plugins/std/hozo-plugin.toml`）。並べないと、単位の対象の宣言にデコレータを付けたどの例にも、CFG_REQ19（`main/docs/config.md`「解釈するトランスパイラ」）が出て、その例が確かめたい診断に、混ざる。例に、新しい名前の、本体のないデコレータを足したら、そこに足す（足し忘れは、期待にない CFG_REQ19 として、テストが落ちて分かる）。CFG_REQ19 そのものの例は、何も解釈しない基底を持つ、自分の fixture（`main/tests/rules/CFG_REQ19/plugins/interp`）を使う。
 - なくした規則（前の ID の CFG-8、THROWS-1 など。一覧は `main/docs/diagnostics.md`「前の ID」）は、ディレクトリを持たない。配線の op の節が、照合されて、エラーにならないこと（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」）は、REL_REQ3 の `ok_4`（`throws`）と、STATE_REQ5 の `ok_2`（`reads`、`effects`: 計算した分を、書いていない場合）が確かめ、計算した分にない効果と状態を書いたときに、warning だけが出ることは、EFF_REQ2 と READS_REQ2 の `ng_1` が確かめる。上書きは、REL_REQ3 の `ng_4`、`ng_5`、`ok_3` が確かめる。足した規則（CFG_REQ12〜CFG_REQ16、NS_REQ5、STATE_REQ5〜STATE_REQ8、MATCH_REQ8、CLS_REQ8）のディレクトリを足す（CFG_REQ16 は、同じデコレータを `seams` に書いた二つのトランスパイラを、規則のディレクトリの `plugins/` に置く）。
 - メッセージの文言は比べない（変えやすくするため）。文言はゴールデン（下）で確かめる。
@@ -89,11 +104,11 @@ CI で `make generate`（モジュールごとの `go generate ./...` と、自�
 
 ## 環境からの独立
 
-テストの結果は、実行する人の環境に入っているプラグインに左右されない。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH` とホーム。`plugins/language/docs/plugin-protocol.md`「探索」）は、探索が自分では読まず呼ぶ側が渡すもので、プロジェクトを読むテストはどれも、それを渡さない（`project.Load`、`Home` が空の `app.App`、環境変数を返さない関数を渡した `cli.Main`）か、テストが作った一時ディレクトリか、リポジトリの `plugins/`（コーパス、サンプル、プラグインの統合テストの入力。単位のトランスパイラが、リポジトリの本物のプラグインだから）を渡す。確かめ方は、壊れたマニフェストを置いたディレクトリを `HOZO_PLUGIN_PATH` に、`.hozo/plugins` に壊れたマニフェストを置いたディレクトリを `HOME` に向けて、`go test ./...` がすべて通ること（`HOME` を変えるときは、`GOCACHE` / `GOMODCACHE` / `GOPATH` を元の値で明示する）。渡したときに探すことと、渡さなければプロセスの環境を読まないことは、`main/internal/plugin`、`main/internal/project`、`main/internal/app` のテストが確かめる。
+テストの結果は、実行する人の環境に入っているプラグインに左右されない。プラグインの探索が見るプロジェクトの外の場所（`HOZO_PLUGIN_PATH` とホーム。`plugins/language/docs/plugin-protocol.md`「探索」）は、探索が自分では読まず呼ぶ側が渡すもので、プロジェクトを読むテストはどれも、それを渡さない（`project.Load`、`Home` が空の `app.App`、環境変数を返さない関数を渡した `cli.Main`。`hozoc` の実行ファイルを走らせるテストは、`HOZO_PLUGIN_PATH` を空に、ホームを、空の一時ディレクトリに向ける）か、テストが作った一時ディレクトリか、リポジトリの `plugins/`（コーパス、サンプル、プラグインの統合テストの入力。単位のトランスパイラが、リポジトリの本物のプラグインだから）を渡す。確かめ方は、壊れたマニフェストを置いたディレクトリを `HOZO_PLUGIN_PATH` に、`.hozo/plugins` に壊れたマニフェストを置いたディレクトリを `HOME` に向けて、`go test ./...` がすべて通ること（`HOME` を変えるときは、`GOCACHE` / `GOMODCACHE` / `GOPATH` を元の値で明示する）。渡したときに探すことと、渡さなければプロセスの環境を読まないことは、`main/internal/plugin`、`main/internal/project`、`main/internal/app` のテストが確かめる。
 
 - **にせもののプラグイン**: hozoc の側（起動、要求の形、応答の読み方）を確かめるテスト（`main/internal/app`、`main/internal/project`、`main/internal/lsp`）は、本物のプラグインではなく、`main/internal/fakeplugin` の、にせものを使う。SDK を通さずに、`plugins/language/docs/plugin-protocol.md`「emit」の、まとめた要求を読み、プラグインのディレクトリのファイルで決めた応答（トランスパイラ一つの答えのひな形。形の違う応答も）を返し、起動の回数と、受け取った頼みごとを、記録する。にせものも、WASM で、本物と同じ起動を通る（「プラグインの WASM」）。
   - にせものは、振る舞いを決めるファイルと、記録を、読み書きする。サンドボックスは、プラグインに、ファイルを見せない（`plugins/language/docs/plugin-protocol.md`「起動」）ので、テストだけが呼べる口（`main/internal/plugin` の `MountForTest`）で、にせものの置き場のディレクトリ一つだけを、にせものに見せる。この口は、テストのプロセスでなければ、panic する。マニフェストからも、設定からも、コマンドからも、届かない。
-  - 振る舞いを決めるファイルが、一つもなければ（見せるディレクトリがなくても）、にせものは、ファイルを返さない答えを返す。実装のないプラグインの代役（`tests/samples/README.md`「飛ばす条件」）と、コーパスの、何も出さないプラグインは、これを使う。
+  - 振る舞いを決めるファイルが、一つもなければ（見せるディレクトリがなくても）、にせものは、ファイルを返さない答えを返す。実装のないプラグインの代役（`tests/samples/README.md`「飛ばす条件」）と、コーパスの、何も出さないプラグインと、規則ごとのテストの fixture は、これを使う。
 
 この節の細部は、決定 REPO_ADR98 が決めた。
 
@@ -127,7 +142,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 
 | 使う側 | 作るもの | いつ |
 |---|---|---|
-| `main/tests` のテスト（コーパス、`View`） | `wasmbuild.Repo` | パッケージのテストの初め（`TestMain`） |
+| `main/tests` のテスト（規則ごとのテスト、コーパス、`View`） | `wasmbuild.Repo` と、`hozoc` の実行ファイル（「走らせる hozoc」） | パッケージのテストの初め（`TestMain`） |
 | `tests` のテスト（生成物の一致、サンプル、プラグインの診断） | `plugins/` と、サンプルの中の、実装を持つプラグイン、すべてと、`hozoc` の実行ファイル | パッケージのテストの初め（`tests/main_test.go` の `TestMain`。`main/internal/wasmbuild` は、import できないので、同じ `go build` を、自分で走らせる） |
 | にせもののプラグイン（`main/internal/fakeplugin`。「環境からの独立」） | `cmd/fakeplugin` | はじめて置くとき。OS の一時ディレクトリに一つ作り、テストのプラグインのディレクトリには、その写しを置く |
 | `main/internal/plugin` のテスト | `testdata/echo-plugin` | パッケージのテストの初め |
