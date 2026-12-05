@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR157）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR158）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR157 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR158 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -1241,8 +1241,53 @@ namespace hozo.decisions {
      *   今の実装のビルドに依る。今の Go のテストを、切り替えの前に消すので、同じ入力と期待を、前から通している側の結果と、
      *   比べられない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR154)
     REPO_ADR157;
+
+    /**
+     * 規則ごとのテストを走らせる、リンターのプロジェクトの Rust のテスト（`apps/lint/` のクレートの `tests/`。決定 REPO_ADR157）は、
+     * hozoc の実行ファイルを走らせない。リンターのクレートを、ライブラリとして呼び、返った診断を、例の注釈
+     * （`// ERROR: <エラーコード>`。`docs/testing.md`「規則ごとのテスト」）と比べる。
+     *
+     * - 比べるのは、診断の「ファイル、行、重さ、エラーコード」の組の集合。期待にない診断も、出なかった期待も、失敗（今の実装に
+     *   当てる Go のテスト `TestRules` と、同じ）。入力と期待の置き場（`apps/lint/tests/rules/`: 決定 REPO_ADR156）は、変わらない。
+     * - 例のプロジェクト（`.hozo`、`hozo.toml`、fixture のプラグインのマニフェスト）を読んで、リンターに渡す形にするまでは、
+     *   テストが、IR 生成のクレート（`apps/analyzer/`）と、設定のクレート（`apps/config/`）を、同じく、ライブラリとして呼ぶ
+     *   （ディレクトリの名前は、決定 REPO_ADR143）。どの関数を呼ぶかは、段 1（決定 REPO_ADR152）で、そのプロジェクトの設計を
+     *   置くときに決める。
+     * - プラグインは、起動しない。にせもののプラグイン（決定 REPO_ADR155）は、置かない。
+     * - 規則ごとのテストは、リンターのクレートが、それを通した所で、ほかのプロジェクト（コマンドライン `cli/` など）を待たずに、
+     *   `cargo test` と CI に載せる。
+     * - 今の実装のコマンド `hozoc-old` に当てる、Go のテスト `TestRules` は、切り替えまで、`hozoc-old build --no-emit --format json` を
+     *   走らせて、json の診断を読む（決定 REPO_ADR155）。
+     * - 作り直した hozoc のコマンド `hozoc` を通した確かめは、コマンドラインのプロジェクト `cli/` のテストが持つ: コーパスの
+     *   `check.txt` と `emit/`（`cli/` のクレートの `tests/`。実行ファイルは、同じクレートのもの）と、サンプル（`TestSamples`）。
+     *   `hozoc` の、json の診断の形と、終了コードも、`cli/` のテストが確かめる。
+     * - 段 1 は、リンターの Rust のテストが、規則ごとのテストを通し、`hozoc` が、コーパスの `check.txt` を通したことで、終わる。
+     *
+     * @adr.context 決定 REPO_ADR155 は、規則ごとのテストが、hozoc のコマンドに `build --no-emit --format json` を渡して走らせ、
+     *   その json の診断を、例の注釈と比べる、と決めていた。決定 REPO_ADR157 は、`hozoc` に当てる規則ごとのテストを、リンターの
+     *   プロジェクト `apps/lint/` の、Rust のテストとして置く、と決めた。コマンド `hozoc` は、別のクレート `cli/` の実行ファイルで、
+     *   呼ぶ向きは、`cli/` から `apps/`（決定 REPO_ADR142、REPO_ADR150）なので、`apps/lint/` のテストが、その実行ファイルを、どう
+     *   得るかが、決まっていなかった。規則ごとのテストの期待は、規則の要求（リンターの設計）で、コマンドの出力の形ではない。
+     * @adr.consequence リンターを、コマンドラインより先に、単独で確かめられる。`apps/lint/` のテストは、`cli/` のビルドにも、
+     *   プラグインの WASM を建てる Go の道具にも、依らない。決定 REPO_ADR157 のうち、「Go の道具には、依る」と、「そのテストが
+     *   走らせるのは、`hozoc` だけ」は、`hozoc` を走らせる `cli/` のテスト（コーパスの `check.txt` と `emit/`）に当たる。同じ決定の
+     *   表の「`hozoc` に当てるテスト」のうち、`apps/lint/tests/rules/` の行は、リンターのクレートに当てるテスト。「Rust のテストは、
+     *   `docs/testing.md` の比べ方のとおりに書く」のうち、規則ごとのテストに当たるのは、診断と注釈の比べ方だけ。決定 REPO_ADR155
+     *   の、実行ファイルを走らせて json を読む形と、にせもののプラグインを置くことは、`hozoc-old` に当てる `TestRules` だけに
+     *   当たる（同じ決定の「作り直した hozoc も、同じものを起動する」は、規則ごとのテストでは、起きない）。切り替えまで、同じ入力と期待に、Go のテストは、実行ファイルを通して当て、Rust の
+     *   テストは、ライブラリを呼んで当てる。規則の診断が、コマンド `hozoc` から出ることは、規則ごとのテストでは確かめず、コーパスの
+     *   `check.txt` と、サンプルで確かめる。決定 REPO_ADR152 の表の、段 1 の「通るハーネスの部分」のうち、規則ごとのテストは、
+     *   `hozoc` ではなく、リンターのクレートが通す。
+     * @adr.alternative `apps/lint/` のテストが、初めに、`cli/` のクレートをビルドして、`hozoc` の実行ファイルを走らせる: リンターの
+     *   テストが、コマンドラインができるまで走らせられず、リンターのプロジェクトだけでは、閉じない
+     * @adr.alternative 規則ごとのテストを走らせるコードだけを、`cli/` のクレートに置き、入力と期待は、`apps/lint/tests/rules/` から
+     *   読む: テストのコードが、入力と期待を持つプロジェクトの外にある
+     */
+    @adr.proposed
+    @adr.amends(Decision100.REPO_ADR152, Decision100.REPO_ADR155, Decision100.REPO_ADR157)
+    REPO_ADR158;
   }
 }
