@@ -50,7 +50,7 @@ namespace hozo.decisions {
      * @adr.alternative `|` で、違う分類のケースもつなげる（「Custody が InHouse か、Gathered が Awaiting」）: どの分類のケースが
      *   決まっているかが、値ごとに分からず、絞り込みとして使えない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR400;
   }
 }
