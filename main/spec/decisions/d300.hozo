@@ -2589,7 +2589,7 @@ namespace hozo.decisions {
      *   （在庫切れでも、先へ進む）を、見逃す
      * @adr.alternative 注意し、わざと捨てることを言う印を、言語に足す: 決定 MAIN_ADR179 が退けた形に戻る
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR392;
   }
 }

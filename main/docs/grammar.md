@@ -624,7 +624,7 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 | 値を入れる（`Assign`） | `held = holdStock(stock);` | 同上 |
 | 集める（`Collect`） | `summaries collect summarize(order);` | `main/docs/check.md`「繰り返し」 |
 | `return` | `return place(order, held, credit);` | `main/docs/check.md`「op の宣言と本体」 |
-| 呼び出しの文、`match` の文。値があれば、捨てる（決定 MAIN_ADR179、MAIN_ADR334。捨てるものを warning にするかは、未決: #334） | `createOrder(order);`、`recalculate(order);`、`match (offer by nullable) { … }` | 同上 |
+| 呼び出しの文、`match` の文。値があれば、捨てる（決定 MAIN_ADR179、MAIN_ADR334。呼ぶ意味のない呼び出しだけを、Lint のルールで注意する: 決定 MAIN_ADR392。作業: #334） | `createOrder(order);`、`recalculate(order);`、`match (offer by nullable) { … }` | 同上 |
 | 互いに触れないアームの並び（`Disjoint`） | `disjoint { a = f(x); b = g(x); }` | `main/docs/check.md`「disjoint」 |
 | 繰り返し（`For`）。前に `disjoint` を書ける | `for (val line of order.lines) { … }`、`disjoint for (val order of orders) { … }` | `main/docs/check.md`「繰り返し」「disjoint」 |
 | 例外を受ける（`Try`） | `try { send(notice); } catch (e) { note(notice); throw e; }`、`try { … } catch (e by Failure) { Refused => …; Other => throw e; }` | `main/docs/check.md`「例外を受ける」 |
