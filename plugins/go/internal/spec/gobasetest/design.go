@@ -1889,6 +1889,8 @@ type Requirements interface {
 	// | union（`arms`） | アームの値の JSON、そのまま。どのアームかは、書かない（Base.UnionJSON） |
 	//
 	// 読む側は、知らないキーを無視する。
+	//
+	// 省略可能でないフィールドのキーがない JSON の読み方は、未決: #432。
 	// 指している設計: なし
 	JSON(t *testing.T)
 	// UnionJSON は、要求 language.contracts.Base.UnionJSON: union の JSON。
