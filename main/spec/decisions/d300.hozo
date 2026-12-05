@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR395）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR396）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR395 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR396 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2679,5 +2679,44 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision100.MAIN_ADR184)
     MAIN_ADR395;
+
+    /**
+     * 受けた例外を、分類で分けて受ける短い書き方は、`catch match (e by 分類) { アーム … }`。
+     *
+     * ```
+     * try {
+     *   next();
+     * } catch match (e by Delivery) {
+     *   Undelivered => none;
+     *   Other => throw e;
+     * }
+     * ```
+     *
+     * - 意味は、`catch (e) { match (e by 分類) { アーム … } }` と同じ。IR でも、同じ形（`plugins/language/docs/ir.md`「配線」）。
+     * - `catch` の後ろは、`match` の文と同じ形: 丸括弧の中に `by` と分類を書き、波括弧の中に、`match` のアーム（`else` のアームを含む）を
+     *   並べる。文は書けない。
+     * - 丸括弧の中の `e` は、受けた例外に付ける、新しい名前。`catch (e)` の `e` と同じ役で、名前の決まりも同じ。ふつうの `match` の
+     *   丸括弧の中は、すでにある値を書く所だが、`catch match` の丸括弧の中だけは、名前を入れる所になる。
+     * - `catch (e)` の後ろは、いつも、ふつうのブロック。
+     *
+     * 書き始めの語で、中の形が分かれる: `catch (` ならブロック、`catch match (` なら、アームの並び。
+     *
+     * @adr.context 短い書き方は、`catch (e by 分類) { アーム … }` だった（決定 MAIN_ADR142 の（4））。`catch (e) { … }` と、`catch (e` まで
+     *   同じ書き始めで、丸括弧の中に `by` があるかないかで、波括弧の中が、文を並べたブロックにも、`match` のアームの並びにもなった。
+     *   読む人は、波括弧の中を読む前に、丸括弧の中を見返さないと、中の書き方が分からなかった。短い書き方では、`match` という語も、
+     *   書かれなかった（#415）。
+     * @adr.consequence `catch (e by 分類)` は、書けない（構文エラー）。`main/docs/grammar.md`「配線」の `Try` と `CatchArms`、
+     *   `main/docs/check.md` の、`catch (e by 分類)` と書いた所（「例外を受ける」「入れ子の深さ」「値の入れ物」「分類」、決定 MAIN_ADR395 の
+     *   表）は、`catch match (e by 分類)` に読み替える。サンプル `order-app` の `notice.bestEffort` と `payment.prepay` を書き直す。パーサーと、
+     *   VS Code 拡張の文法が変わる。予約語は増えない（`catch` と `match` は、どちらも予約語）。入れ子の深さの点数は、変わらない
+     * @adr.alternative 短い書き方を、なくし、いつも `catch (e) { match (e by 分類) { … } }` と書く: 書き方は一つになるが、受けた例外を
+     *   分類して処理する、よくある形で、入れ子が一段、深く見える。短い書き方がほしいとした決定 MAIN_ADR142 の理由が、なくならない
+     * @adr.alternative `catch` の語を、`match` に置き換える（`try { … } match (e by 分類) { … }`）: `try` の後ろに、受ける語が二つ
+     *   （`catch`、`match`）あることになり、「受ける」ことが、語から読めない
+     * @adr.alternative `catch (e by 分類)` の形を、続ける: 書く量は少ないが、書き始めが同じで中の形が違うことが、残る
+     */
+    @adr.proposed
+    @adr.amends(Decision100.MAIN_ADR142)
+    MAIN_ADR396;
   }
 }
