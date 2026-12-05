@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR401）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR402）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR401 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR402 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -87,5 +87,42 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR401;
+
+    /**
+     * 受けた例外を、別の例外に言い換えるのは、例外を受ける文（`try { … } catch (e by 分類) { A => throw B; }`）だけで書く。デコレータの節に、
+     * 言い換えを言う形は、足さない。デコレータの本体の `throw` に、デコレータの引数（`any exception`）は、書けないまま（RES_REQ4）。
+     *
+     * - 一か所で言い換えるなら、外の仕組みを呼ぶ配線に、そのまま書く。
+     * - 同じ言い換えを、何か所もで使うなら、言い換え先を決めた、本体のあるデコレータか、外の仕組みを呼ぶ op を、言い換える側の名前空間に
+     *   一つ置き、それを付けるか、呼ぶ。
+     *
+     * ```hozo
+     * namespace payment {
+     *   decorator fn viaPsp(next: fn) {
+     *     try {
+     *       next();
+     *     } catch (e by outside.Lost) {
+     *       Unreachable => throw ProviderUnavailable;
+     *     }
+     *   }
+     * }
+     * ```
+     *
+     * 言い換えた後の例外から見た、効果の状態は、受けた例外から引き継ぐ（決定 MAIN_ADR401）。
+     *
+     * @adr.context 例外を受ける文がなかったころ、サンプル `order-app` は、外の仕組みの失敗（`http.NetworkError`、`http.ServerError`）を、
+     *   言い換え先を引数で受け取るデコレータ（`decorator fn failsAs(error: any exception): catches http.NetworkError, http.ServerError recovers
+     *   throws error;`）で書き、`@outside.failsAs(ProviderUnavailable)` と付けた。節の `catches … recovers` は、受けた例外を吸収したことに
+     *   なり、効果を持つ op では DEC_REQ5 になった（`tests/samples/order-app/README.md`「分かったこと」の F5）。言い換えを言う節を足すか、
+     *   本体の `throw` に引数の例外を書けるようにするかが、問われていた。
+     * @adr.consequence 言い換えを書く道は、例外を受ける文の一つになる。言い換えの場所は、配線か、名前を持つデコレータか op として、
+     *   仕様に現れる。サンプル `order-app` の `@outside.failsAs(…)` は、この形に書き直す。
+     * @adr.alternative 言い換えを言う節を足す（`catches http.NetworkError, http.ServerError rethrows error`）: 同じことを、節と、本体の例外を
+     *   受ける文の、二通りで書けるようになる
+     * @adr.alternative デコレータの本体の `throw` に、引数で受け取った例外を書けるようにする: 言い換え先は、言い換える側の名前空間ごとに
+     *   決まっていて、引数で受け取る理由がない。共通にしたいときは、言い換え先を決めたデコレータを、名前空間ごとに置けば足りる
+     */
+    @adr.proposed
+    MAIN_ADR402;
   }
 }
