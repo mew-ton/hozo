@@ -85,7 +85,7 @@ namespace hozo.decisions {
      * @adr.alternative 言い換えた例外は、受けうる例外の状態のうち、いちばん弱いもの（行われたかもしれない側）を引き継ぐ: 状態の食い違いを、
      *   どちらかに寄せることになり、`unknown`（決まらない）と言い分けられない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR401;
   }
 }
