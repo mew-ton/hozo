@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR151）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR152）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR151 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR152 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -1038,5 +1038,36 @@ namespace hozo.decisions {
     @adr.amends(Decision100.REPO_ADR141)
     @adr.accepted
     REPO_ADR151;
+
+    /**
+     * 作り直す hozoc（決定 REPO_ADR139。実装は Rust: 決定 REPO_ADR149）は、受け入れのハーネスの一部が通る区切りごとに、段に分けて作る。
+     * どの段も、その段で通るハーネスの部分が通ったことで、終わる。
+     *
+     * | 段 | 作るもの（機能は決定 REPO_ADR140） | 通るハーネスの部分 |
+     * |---|---|---|
+     * | 0 | ハーネスを、`hozoc` の実行ファイルを走らせる形にする。Rust の基底 `rust` と、hozoc が使う分の、それに相乗りするプラグイン | ハーネスが、今の実装で、これまでどおり通る |
+     * | 1 | 設定、IR 生成、リンター、コマンドライン（`hozoc build --no-emit`） | 規則のテスト（`main/tests/rules/`）、コーパスの `check.txt` |
+     * | 2 | プラグインの実行、トランスパイル | コーパスの `emit/`、サンプル（`tests/samples/`）、生成物の一致 |
+     * | 3 | テストの対応 | `hozoc tests`（決定 REPO_ADR147） |
+     * | 4 | 言語サーバー | 言語サーバーと check の一致 |
+     *
+     * - 段 0 で、ハーネスを走らせる側は、どちらの hozoc（今の実装か、作り直したものか）の実行ファイルを走らせるかを、選べる。
+     *   同じハーネスを、両方に当てる。
+     * - 段 4 が終わったら、切り替える（決定 REPO_ADR139）。MCP サーバーと IDE は、切り替えの後に作る。
+     *
+     * @adr.context 受け入れのハーネス（今のコーパス、規則のテスト、サンプル。決定 REPO_ADR139）の中身は、`.hozo` と、期待する診断と、
+     *   期待する出力のデータだった。走らせる側のうち、`main/tests/` は、Go で書いてあり、今の実装の中（`main/internal/`）を、じかに
+     *   import していた（`docs/testing.md`「テストの置き場」）ので、Rust の hozoc には、当てられなかった。リポジトリの直下の `tests/` だけが、
+     *   `hozoc` の実行ファイルを走らせていた。ハーネスの部分ごとに、通すのに要る機能が違った。MCP サーバーと IDE は、今の実装になく、
+     *   ハーネスもなかった。
+     * @adr.consequence 段ごとに、どのハーネスが通るはずかが決まり、段の終わりを、テストで確かめられる。作り直しの間、振る舞いを変える
+     *   決定を、両方の実装に入れる（決定 REPO_ADR145）とき、同じハーネスで、両方を確かめられる。`main/tests/` の、規則のテストと、
+     *   コーパスの比べ方は、実行ファイルを走らせる形に移る。
+     * @adr.alternative ごく小さな文法だけで、ソースから出力までを先に通し、文法を広げていく: 規則のテストの多くは、文法の全体を前提に
+     *   するので、段ごとに、どのテストが通るはずかを言えない
+     * @adr.alternative 機能を一つずつ作り終えてから、ハーネスを、最後にまとめて当てる: 誤りが、最後まで見えない
+     */
+    @adr.proposed
+    REPO_ADR152;
   }
 }
