@@ -1,9 +1,9 @@
-// トランスパイラ go-design の決定の記録（GODESIGN_ADR1〜GODESIGN_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-design の決定の記録（GODESIGN_ADR1〜GODESIGN_ADR11）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-design の決定。GODESIGN_ADR1〜GODESIGN_ADR10 */
+  /** トランスパイラ go-design の決定。GODESIGN_ADR1〜GODESIGN_ADR11 */
   classify Decision000 of never {
     /**
      * テスト用の単位が出す形。フローの op は、ふつうの配線の op なので、配線のコードは、基底が作る。テストのプラグイン（仮の名前 `go-e2e`。基底に相乗りする）が足すのは、テストを受け取る口だけ: フローごとの、ケースの型（フローの引数、今の状態を用意する `Given`、後の状態と返り値を確かめる `Then`）、フローごとにケースを返すメソッドを並べたインターフェース、フローごとにテストを一つ走らせる関数（テストの名前は、フローの名前）。フローを足して、ケースを書かなければ、コンパイルできない。呼ぶ所は、Hozo が作り、`Given` と `Then` は、人か AI が書く。テストのラベルは、テストの名前（フローの名前）。今は、Go だけ（フロントエンドが、TS の基底で出るようになったら、同じ形を、TS で出す）。DESIGN_ADR4・DESIGN_ADR5 の、Screenplay パターンのインターフェース（人が実装するタスク）を、置き換える: タスクに当たるのは、作られる、操作の op そのもの。DESIGN_ADR5 の「シナリオのコードは、Hozo が作る」は、残る。採らなかった案: ユースケースごとに、テストを受け取る口だけを出す（画面を操作する E2E。中身は、すべて、人か AI）。テストの関数の雛形を、ファイルとして出す
@@ -98,5 +98,50 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GODESIGN_ADR10;
+
+    /**
+     * フローを持つ名前空間に、ユースケースに結んだ op（決定 DESIGN_ADR37）を置いてよい。`go-design` は、op を置く名前空間を、ユースケースの
+     * 印で限らない。どの op を、どの名前空間に置き、どの単位でコードにするかは、ほかの op と同じく、`hozo.toml` の単位が、その名前空間を
+     * 対象にするかで決まる（決定 MAIN_ADR361）。要求 GODESIGN_REQ9（フローを持つ名前空間は、操作の op を持たない）は、欠番にする（印
+     * `prd.retired`。番号は使い回さない）。
+     *
+     * 例。デコレータの名前と引数は、決めていない（#400）:
+     *
+     * ```
+     * namespace flows {
+     *   @prd.usecase.realizes(design.Usecase.SignIn)
+     *   fn signIn(id: type.UserId, password: type.Password) {
+     *     storefront.topPageOpen();
+     *     storefront.clickSignIn();
+     *     storefront.submitSignIn({ id: id, password: password });
+     *   }
+     *
+     *   /** ログインして、カートを確かめ、注文する *／
+     *   @prd.business.flow()
+     *   fn signInAndOrder(id: type.UserId, password: type.Password, lines: type.OrderLine[]) {
+     *     signIn(id, password);
+     *     transitionToCartPage();
+     *     placeOrder(lines);
+     *   }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。引数のない印を、説明の
+     * コメントの中では、空の括弧を付けて書いた（括弧がないと、説明のタグとして読まれる）。）
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: DESIGN_ADR16
+     *
+     * @adr.context 要求 GODESIGN_REQ9 は、フローを持つ名前空間に、操作の op（印 `prd.usecase.of` を付けた op）があれば、断っていた。フローの
+     *   名前空間は、テスト用の単位だけの対象にし、操作の op は、アプリのコードに出す（決定 DESIGN_ADR15）ので、二つを別の名前空間に分ける
+     *   必要があった。その後、ユースケースの印は、コードの出し方を決めないことになり（決定 DESIGN_ADR38。DESIGN_ADR15 を置き換えた）、
+     *   ユースケースに結ぶ op には、画面の入口を順に呼ぶテストの起点の op も、アプリの中の処理の op も、ある（決定 DESIGN_ADR37）。
+     * @adr.consequence テストの起点にしかならないシナリオの op を、フローと同じ、テスト用の単位だけの名前空間に置ける。アプリの中の処理の
+     *   op は、アプリの単位の対象の名前空間に置く（置き間違えは、単位の対象から、コードの有無で分かる）。`go-design` の例外
+     *   `UsecaseBesideFlow` と、その要求の検査は、なくなる。
+     * @adr.alternative フローを持つ名前空間には、ユースケースに結んだ op を置かない、と読み替える: 分ける理由（印を付けた op をアプリの
+     *   コードに出す）がなくなり、テストの起点にしかならない op まで、別の名前空間に分けることになる
+     */
+    @adr.accepted
+    GODESIGN_ADR11;
   }
 }

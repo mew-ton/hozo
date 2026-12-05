@@ -43,7 +43,7 @@ type Ops interface {
 	//   - in: ユースケースの入力
 	//   - checked: 検査の結果
 	//
-	// Throws: hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
+	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
 	CollectOutputs(ctx context.Context, in EmitInput, checked CheckResult) (EmitPlan, error)
 
 	// VerifyOutputs は検査がプラグインから受け取った答えから、出力ごとのファイルを集めて、確かめる（パスと、ファイルの衝突）。集めたファイルは、返さない:
@@ -180,8 +180,8 @@ type Ops interface {
 	// - 確かめられないこと: カバレッジを取った後に、hozoc build をやり直して、同じ内容でない出力を書いた場合、3 は、今の置き場を見るので、
 	//   通る。カバレッジは、前の出力の行を言っているので、突き合わせは、当てにならない。カバレッジと出力の、新しさは、比べない（ファイルの
 	//   時刻は、チェックアウトで変わる）。CI では、書き出しの後の一致（docs/testing.md「生成物の一致」）、テスト、hozoc tests を、この順に、
-	//   同じ作業ツリーで走らせる。見つける道を作るか（未決: #313）。
-	// - 一度に渡せるカバレッジのファイルは、一つ（言語の違う単位を持つプロジェクトの扱い。未決: #310）。
+	//   同じ作業ツリーで走らせる。見つける道は、作らない（決定 MAIN_ADR389。順を約束として書く作業: #313）。
+	// - カバレッジのファイルは、`--coverage` を繰り返して、一つ以上渡せる（決定 MAIN_ADR388。作業: #310）。
 	//
 	// 引数:
 	//   - in: ユースケースの入力
@@ -249,7 +249,7 @@ type Leaves interface {
 	//   - in: ユースケースの入力
 	//   - checked: 検査の結果
 	//
-	// Throws: hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
+	// Throws: hozo.compiler.ConfigInvalid, hozo.compiler.OutputConflict, hozo.compiler.UnknownNamespace, hozo.compiler.MalformedOutput
 	CollectOutputs(ctx context.Context, in EmitInput, checked CheckResult) (EmitPlan, error)
 
 	// VerifyOutputs は検査がプラグインから受け取った答えから、出力ごとのファイルを集めて、確かめる（パスと、ファイルの衝突）。集めたファイルは、返さない:

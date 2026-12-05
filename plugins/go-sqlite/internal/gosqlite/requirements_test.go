@@ -168,7 +168,7 @@ func TestEveryFixtureIsRequired(t *testing.T) {
 	}
 }
 
-// behave は、入力 name の出力（基底 go の出力と合わせたもの）を、本物の SQLite のドライバ（サンプル shop-server と同じもの。addDriver）を
+// behave は、入力 name の出力（基底 go の出力と合わせたもの）を、本物の SQLite のドライバ（testdata/driver が持つもの。addDriver）を
 // 足した一時のモジュールに置き、testdata/<name>/behavior_test.go のテスト tests だけを走らせる。
 func behave(t *testing.T, name string, tests ...string) {
 	t.Helper()

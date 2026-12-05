@@ -1,9 +1,9 @@
-// トランスパイラ go-http の決定の記録（GOHTTP_ADR1〜GOHTTP_ADR26）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-http の決定の記録（GOHTTP_ADR1〜GOHTTP_ADR28）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-http の決定。GOHTTP_ADR1〜GOHTTP_ADR26 */
+  /** トランスパイラ go-http の決定。GOHTTP_ADR1〜GOHTTP_ADR28 */
   classify Decision000 of never {
     /**
      * HTTP の成功の応答は、一つの共通の関数が、実行時に、返す値で決める: 返す値がなければ 204 で本文なし、あれば 200 と JSON。「返す値がない」は、戻り値のない op と、省略可能な戻り値で値がないとき（これまでは 200 と `null`）。空の配列は値で、200 と `[]`（`nil` の配列も `[]`）。ハンドラは、ステータスを書かない。`@http.status` を持たない例外が 500 であることは、変えない。HTTP_ADR1 が持ち主にした「通信の形」の、成功の応答を変える
@@ -264,5 +264,31 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GOHTTP_ADR26;
+
+    /**
+     * 経路のパスの中の値（`@http.path` のフィールド。ほかの持ち主の決定 HTTP_ADR20）は、`http.ServeMux` のパターンに、仕様のパスをそのまま
+     * 入れ（`"GET /orders/{key}"`）、値を `r.PathValue("<名前>")` で読む。型に合わない値は、ほかの場所の項目と同じく、op を呼ぶ前の失敗
+     * （`http.BadRequest`）。
+     *
+     * @adr.context `go-http` は、経路ごとに、Go 1.22 からの `http.ServeMux` のパターン（`<メソッド> <パス>`）を出し、パスは決まった文字列
+     *   だけだった。語彙 `http` が、パスの中の値を、入力のフィールドに結ぶ `@http.path` を持つようになる。
+     * @adr.consequence パスの中の値を読む補助は、要らない（`ServeMux` が、パターンの `{名前}` から値を取り出す）。
+     * @adr.alternative パスを、自前で区切って読む: `ServeMux` が、もう、パターンの照合と値の取り出しを持っている
+     */
+    @adr.accepted
+    GOHTTP_ADR27;
+
+    /**
+     * 入力の型の `Validate` が、`formatBy` の op の実装を要るとき（ほかの持ち主の決定 GOVALID_ADR7 の `Validate(ctx, f Formats)`）だけ、
+     * `NewHandler` に、その実装を受け取る引数 `formats` を足し、op を呼ぶ前の確かめで渡す。要らない名前空間の `NewHandler` の形は、
+     * 変わらない。
+     *
+     * @adr.context `NewHandler(ops Ops, opts ...HandlerOption)` は、入力の `Validate()` を、引数なしで呼んでいた。`go-valid` の `Validate` が、
+     *   形式の中身を人が書く op（決定 VALID_ADR6 の `formatBy`）の実装を、引数で受け取るようになる。
+     * @adr.consequence 渡し忘れると、コンパイルできない。`formatBy` を使わない仕様の出力は、変わらない。
+     * @adr.alternative `NewHandler` が、いつも `formats` を受け取る: `formatBy` を使わない仕様を含めて、今の出力が、すべて変わる
+     */
+    @adr.accepted
+    GOHTTP_ADR28;
   }
 }

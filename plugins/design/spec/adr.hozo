@@ -10,7 +10,7 @@
 //   状況と、理由          → タグ adr.context
 //   決めたことで起きること → タグ adr.consequence
 //   採らなかった案        → タグ adr.alternative（一つずつ）
-//   決めた人の言葉        → タグ adr.said（認める、却下するときに、足す）
+//   決めた言葉の場所      → タグ adr.said（認める、却下するときに。決定 DESIGN_ADR30）
 //   状態                  → ケースに、印を、ちょうど一つ: adr.proposed、adr.accepted、adr.rejected、adr.deprecated、adr.superseded(…)
 //   置き換えられた決定    → 古い決定の側に、印 adr.superseded(新しい決定)。新しい決定が、別のプロジェクトにあるときは、引数なしで付ける
 //   一部を直す決定        → 新しい決定の側に、印 adr.amends(…)
@@ -55,9 +55,10 @@ namespace adr {
   decorator alternative(text: string) for case of never;
 
   /**
-   * 決めた人の言葉
+   * 決めた言葉の場所（URL）。決定を認めた、または却下した言葉がある、決定を読む人の開ける所。言葉そのものは、写さない（決定 DESIGN_ADR30）。
+   * この決定より前に認めた決定の adr.said は、言葉そのもの
    *
-   * @param text 言葉（書かれたまま）
+   * @param text 場所（URL）
    */
   @hint
   @repeatable

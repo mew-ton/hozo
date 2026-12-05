@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR71）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR78）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR71 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR78 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -705,5 +705,216 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR71;
+
+    /**
+     * 相乗りのトランスパイラは、テストのコード（`testing` を import するコード）を、基底のテストのパッケージ（`<Dir(U, N)>/<N のパッケージ名>test/`。
+     * `plugins/go/spec/go.hozo` の Requirement.GO_REQ12 の「テストのパッケージ」）には置かず、相乗りごとの自分のパッケージに置く。
+     *
+     * - ディレクトリは、基底のテストのパッケージのディレクトリの下の `<前置き>/`、パッケージ名は `<N のパッケージ名><前置き>test`（`go-http` なら
+     *   `gen/server/servertest/http/`、パッケージ `serverhttptest`）。前置きは、Requirement.GO_REQ2 の「相乗りのファイル」の表の、相乗りごとの
+     *   非公開の名前の前置きで、ここでは、相乗りごとに違うディレクトリの名前として使う。一つの単位に並ぶ相乗りの前置きは、どれも違う。
+     * - 相乗りのテストのパッケージは、基底がテストのパッケージを作る出力では、それを import して使う（名前を書いて import する。入口の
+     *   パッケージと同じ）。基底が作らない出力でも、置いてよい（今と同じ: Requirement.GO_REQ2 の「相乗りのファイル」）。
+     * - テストの対応表（`hozo-tests.<トランスパイラの名前>.json`。Requirement.GO_REQ12 の「テストの対応表」）も、相乗りの自分のテストの
+     *   パッケージに置く。
+     * - 相乗りが、入口と定義のパッケージ（アプリのコード）に足す名前の決まりは、この決定では変えない（Requirement.GO_REQ2 の「相乗りのファイル」:
+     *   基底の名前との当たりは、足す側が、自分の診断で報告する）。
+     *
+     * @adr.context 基底と相乗りは、別々の命名規則で、同じテストのパッケージに、利用者の op の名前から作る名前を並べていた（基底の `<Op>Case`、
+     *   `go-http` の `<Op>HTTPCase` など）。Go では、同じパッケージの名前は、公開でも非公開でも、一つの範囲を共有するので、利用者の命名しだいで、
+     *   偶然、同じ名前ができる（葉の op `loginHTTP` の `LoginHTTPCase` と、HTTP の入口の op `login` の `LoginHTTPCase`）。基底との当たりは、相乗りが、
+     *   基底の公開の名前の一覧（`golang.PublicTestNames`）と突き合わせて、自分の要求（GOHTTP_REQ14、GODESIGN_REQ11）で断り、利用者は、その名前の
+     *   op を書けなかった。相乗りどうしの当たりは、誰も見ていなかった（今の相乗りの名前の形では起きないが、相乗りを足せば起きうる）。
+     * @adr.consequence テストのパッケージでは、相乗りどうしも、相乗りと基底も、利用者の命名によらず、名前が当たらない。変わるもの:
+     *   `go-http` と `go-design` の、テストのコードと対応表の置き場と、公開の型の書き方（基底の `Fakes` を `*servertest.Fakes` と書く）。人が書く
+     *   テストの import（`servertest.RunHTTP` が `serverhttptest.RunHTTP` に）。GOHTTP_REQ14 と GODESIGN_REQ11 のうち、基底の名前との当たりの部分
+     *   （自分の名前どうしの当たりは残る）。相乗りのテストのパッケージの置き場と名前を求める関数が、`plugins/go/golang` に要る。
+     *   `golang.PublicTestNames` は、基底の当たりの確かめ（GO_REQ16）と、基底がテストのパッケージを作るかの判断に、残る。新しい置き場は、
+     *   孫の名前空間 `N.<N のパッケージ名>test.<前置き>` の出力先と重なりうるので、子の名前空間の重なりを断る決まり（GO_REQ18、GOHTTP_REQ15、
+     *   GODESIGN_REQ12）を、それにも広げる。
+     * @adr.alternative テストのパッケージは同じまま、`hozoc` が、単位に並んだ基底と相乗りの公開の名前を突き合わせて、トランスパイルの誤りに
+     *   する: 当たりは見つかるが、起きうることは残り、名前を求める仕組み（プラグインの出力の設計 `.hozo` から求める。
+     *   `plugins/go-http/spec/runtime.hozo` の形）が要る
+     * @adr.alternative 相乗りが作る名前の語尾を、相乗りごとに違うものにする決まりを置き、その名前の並びを突き合わせるテストを、リポジトリの
+     *   `tests/` に足す: 相乗りどうしは避けられるが、基底の `<Op>Case` のような、語尾を持たない名前との当たりは、プラグインの側では避けようが
+     *   ない
+     * @adr.alternative パッケージ名を `<前置き>test`（`httptest`）にする: 標準ライブラリのパッケージ名（`net/http/httptest`）と当たり、人が書く
+     *   テストで、import の名前を書き分けることになる
+     */
+    @adr.accepted
+    GO_ADR72;
+
+    /**
+     * `Seams` のメソッドは、継ぎ目が要るデコレータごとに一つ。名前は `<Decorator>`（`DbTransaction`、`RateLimited`）。引数は、`ctx`、op の
+     * FQN（`op string`。op の FQN を書いた文字列リテラル `"server.login"` で、単位によらず同じ）、中身（`body func(ctx context.Context) error`）。戻り値は `error`。op の引数は、外側が、中身の関数に閉じ込めて渡し、
+     * op の結果は、外側が自分の変数で受け取る。
+     *
+     * ```go
+     * type Seams interface {
+     * 	RateLimited(ctx context.Context, op string, body func(ctx context.Context) error) error
+     * }
+     *
+     * // 外側（基底が出す）
+     * func (o *ops) Login(ctx context.Context, in LoginInput) (LoginOk, error) {
+     * 	var out LoginOk
+     * 	err := o.seams.RateLimited(ctx, "server.login", func(ctx context.Context) error {
+     * 		var err error
+     * 		out, err = o.loginBody(ctx, in)
+     * 		return err
+     * 	})
+     * 	return out, err
+     * }
+     * ```
+     *
+     * - 継ぎ目の中身（そのデコレータを読むトランスパイラが出す）は、デコレータごとに一つ。op ごとに違うこと（数え方、設定）は、`op` の
+     *   FQN で引く。
+     * - 継ぎ目が中身を呼ばずに失敗を返せば、外側は、結果の型の零値と、その失敗を返す。
+     * - 継ぎ目が二つ以上の op は、デコレータの適用順（DEC_REQ9。op に近いものほど内側）で、中身の関数を入れ子にする。
+     * - 外側の局所の名前 `out`、`err` が、op の引数の名前と当たれば、当たらなくなるまで末尾に `_` を足す。
+     *
+     * @adr.context 決定 GO_ADR17 は、`Seams` のメソッドを、継ぎ目を持つ op とデコレータの組ごとに一つ（`<Op><Decorator>`）とし、op の引数と、
+     *   op と同じ形の `body` を取らせていた（`plugins/go/spec/go.hozo` の Requirement.GO_REQ10「Seams」）。op ごとにメソッドが要る理由は、
+     *   記録になかった。継ぎ目を使うのは、`go-sqlite` の `db.transaction` と、サンプル `shop-server` の `go-ratelimit` の `rate.limited` で、
+     *   どちらの中身も、op の引数を見ず、`db.transaction` は op が何かも見ない。`go-sqlite` は、op ごとに、同じ汎用の関数 `dbTransaction` に
+     *   渡し直すだけのメソッドを出していた（サンプル `shop-server` の `gen/store/db.go` の `PlaceOrderDbTransaction`）。Go で、ある処理で包む関数は、引数を閉じ込めた関数を受ける
+     *   一つの関数として書くのが自然。
+     * @adr.consequence `Seams` のメソッドの数は、op の数でなく、継ぎ目が要るデコレータの数になる。継ぎ目の中身を出すトランスパイラは、
+     *   op ごとのコードを出さず、デコレータごとに一つの実装を出す。継ぎ目の中身は、op の引数と結果を、型の付いた値として見られない。
+     *   それが要る継ぎ目が出てきたら、そのときに形を足す。
+     *   本体のあるデコレータの外側のメソッドの名前（Requirement.GO_REQ11）は、継ぎ目のメソッドの名前から作れなくなるので、`<op><Decorator>`
+     *   （`getMeServerAudited`）と、直に決める。`Seams` の中の名前の当たり（Requirement.GO_REQ16）は、大文字にして同じになるデコレータの
+     *   FQN どうし（`rate.limited` と `rateLimited`）だけになる。`@repeatable` のデコレータを一つの op に二度付ければ、同じメソッドが二重に
+     *   入れ子になる。継ぎ目を出すトランスパイラが一つの単位に二つあれば、それぞれの型を埋め込んだ構造体を渡す形（`struct{ server.RateSeams;
+     *   server.TraceSeams }`）は変わらない。`Seams` のメソッドのコメントは、op を持たず、`<Decorator> は @<FQN> の継ぎ目（<トランスパイラの名前>）`
+     *   になる。Requirement.GO_REQ10「継ぎ目の実装」の、相乗りが op ごとに型の付いたコードを出す、という項も、デコレータごとに一つに変わる。
+     *   `body` の名前が op の引数と当たるときの規則は、要らなくなる。
+     * @adr.alternative op とデコレータの組ごとに、op の引数と型の付いた `body` を取るメソッドにする（GO_ADR17 の形）: 中身が op の引数を
+     *   見る継ぎ目のための形だが、そうした継ぎ目は一つもなく、どの継ぎ目でも、同じ形のメソッドが op の数だけ並ぶ
+     */
+    @adr.accepted
+    @adr.amends(Decision000.GO_ADR17)
+    GO_ADR73;
+
+    /**
+     * 基底 `go` の出力は、Go の慣習に寄せて置く: 名前空間一つを、パッケージ一つ（一つのディレクトリ）にし、生成したファイルと、人が書く
+     * ファイルとテストを、同じパッケージに並べる。生成したファイルは、名前の末尾（`_gen.go`、テストは `_gen_test.go`）と、先頭の
+     * `// Code generated … DO NOT EDIT.` で見分け、作り直すときは、それだけを書き換える。人が書くファイル（葉の op の中身、分類の判定、
+     * 一度だけ作った配線の実装。決定 LANG_ADR117）と、人が書くテスト（`_test.go`）は、同じパッケージの、ふつうのファイル。
+     *
+     * ```
+     * shop/                                package shop
+     *   types/types_gen.go                 生成: 型だけのパッケージ（import の輪を避けるため、残す）
+     *   ports_gen.go                       生成: 実装を受け取る口
+     *   wiring.go                          一度だけ生成し、以後は人のもの
+     *   wiring_flow_gen_test.go            生成: 流れのテスト（仕様が変わるたびに作り直す）
+     *   leaves.go / leaves_test.go         人: 葉の op の中身と、その単体テスト
+     *   classify.go / classify_test.go     人: 分類の判定と、ケースごとの単体テスト
+     *   classify_exclusive_gen_test.go     生成: 排他のテスト（決定 LANG_ADR122）
+     * ```
+     *
+     * - `export` のない op は、Go の非公開の名前で出す。別の名前空間（別のパッケージ）からは呼べず、同じパッケージのテストからは呼べる。
+     * - 型だけのパッケージ（`<名前空間>/types/`）は、二つの名前空間が互いの型を使っても import が輪にならないようにするため、残す
+     *   （決定 GO_ADR28）。丸ごと生成のパッケージ。
+     * - テストの口、にせもの、生成したテストは、名前が `_gen_test.go` で終わるファイルに置き、テストのときだけ組み込まれる。人が書く
+     *   テストは、名前が `_test.go` で終わり、`_gen_test.go` では終わらないファイル。Go は、名前が `_test.go` で終わるファイルだけをテストと
+     *   して扱うので、生成したテストの見分けの印は、`_test.go` の前に置く（`flow_test.gen.go` のような形は、ふつうのソースになる）。
+     *
+     * @adr.context 基底 `go` は、出力をディレクトリで分けていた: `out` の下は丸ごと生成（DO NOT EDIT）で、名前空間ごとに、入口のパッケージ、
+     *   定義の内側のパッケージ（`inner`。`export` のない op も単独でテストできるようにするため）、型のパッケージ（`types`）、テストのパッケージ
+     *   （`<名前空間>test`。テストの口、にせもの、テストの対応表）を持ち、人のコードとテストは、`out` の外の、別のパッケージから、生成した
+     *   パッケージを import していた（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2`、`Requirement.GO_REQ12`）。決定 LANG_ADR117 で、配線の
+     *   op の実装を、一度だけ作り、以後は人のものにしたので、丸ごと作り直す `out` の中には置けず、置き場がなかった。人が書くテストの置き場も、
+     *   決めていなかった（#374）。
+     * @adr.consequence 内側のパッケージ（`inner`）と、テストのパッケージ（`<名前空間>test`）は、なくなる。生成した出力のディレクトリは、人の
+     *   ファイルも置く所になり、作り直しは、生成したファイル（名前の末尾と先頭の行で見分ける）だけを書き換え、人のファイルには触れない。
+     *   生成物の一致の確かめ（`docs/testing.md`「生成物の一致」）は、生成したファイルだけを見る。テストの対応表の置き場、相乗りのファイルの
+     *   名前の決まり（`Requirement.GO_REQ2` の「相乗りのファイル」）、サンプル（`tests/samples/shop-server` ほか）と hozoc 自身の自己生成の
+     *   置き方は、作業で直す。人が書く葉の op の中身が、名前空間のパッケージに入るので、Go の上では、その名前空間が仕様の上で呼ばない
+     *   パッケージ（保存先など）も import できる。仕様の上の境界（決定 MAIN_ADR349）を、どう確かめるかも、作業で決める（今は、サンプルの
+     *   人のテストが、`app` が保存先を import しないことを確かめている）。
+     * @adr.alternative 今のまま、生成と人の置き場をディレクトリで分け、人の置き場を設定で指定する: 一度だけ作る配線の実装や、生成した
+     *   テストが、同じパッケージの非公開の名前を使えず、パッケージが名前空間一つに四つになる。Go の慣習から外れる
+     * @adr.alternative 型のパッケージも、一つのパッケージに入れる: 二つの名前空間が互いの型を使うとき、Go の import が輪になる
+     */
+    @adr.accepted
+    GO_ADR74;
+    /**
+     * LANG_ADR129 の、Go への当てはめ。基底 `go` が出す、仕様の宣言を写した関数（GO_ADR22 が並べたもの: op のメソッド、状態の単位の
+     * メソッド、分類の述語と判定関数 `Classify<C>`、継ぎ目のメソッドと `body`）は、計算した例外か、計算した読む状態か効果があるとき
+     * だけ、最後の戻り値に `error` を返す。どちらもなければ、戻り値は結果の型だけ（結果がなければ、戻り値はない）。最初の引数の
+     * `ctx context.Context` は、GO_ADR22 のとおり、どの関数も取る。
+     *
+     * ```go
+     * func (l *Leaves) ToPublicUser(ctx context.Context, user types.User) types.PublicUser              // 例外も状態もない
+     * func (l *Leaves) CheckPassword(ctx context.Context, user types.User, password types.Password) error // throws がある
+     * ```
+     *
+     * `error` を返さない関数が、仕様が言わない理由で失敗したら、人の中身は `panic` する。
+     *
+     * @adr.context GO_ADR22 は、LANG_ADR25 に従い、仕様の宣言を写した関数のすべてに、`ctx` と `error` を同じ形で与え、純粋さ（MAIN_ADR28）
+     *   も `throws` の有無も、形に使わなかった。LANG_ADR129 で、失敗を返す口は、宣言から計算した分で決めることになった。
+     * @adr.consequence GO_ADR22 のうち、`error` を、どの関数にも返させる部分が、なくなる。どの関数に `error` を付けるかは、IR の、計算した
+     *   例外と、読む状態と、効果で決まり、純粋さ（`Signature.pure`）は使わない（純粋さは、印のデコレータ一つでも偽になり、失敗とは関係が
+     *   ない）。分類の述語は、`bool` だけを返す。`ctx` を取らない形が要るなら、人が言う印（例: 語彙 `go` の `noContext`）として、後から
+     *   足せる。サンプル（`tests/samples/` の期待する出力と、人の中身）は、作業で直す。
+     * @adr.alternative `ctx` も、読む状態と効果がない関数では取らない: `ctx` は、仕様の外の使い道（ログ、トレース、`ctx` を取る
+     *   ライブラリ）を持つので、宣言からは要るかが決まらない
+     * @adr.alternative 純粋さ（`Signature.pure`）で、`error` を決める: 純粋さは、何も運ばない印のデコレータが付いても偽になるので、
+     *   失敗しうるかを言わない
+     */
+    @adr.accepted
+    @adr.amends(Decision000.GO_ADR22)
+    GO_ADR75;
+    /**
+     * Go の基底は、核の型 `bytes`（決定 MAIN_ADR369）を、Go の `[]byte` に写す。`optional(bytes)` は、`array(T)` と同じく、そのまま
+     * `[]byte` で、`nil` が「ない」。JSON の読み書きは、`encoding/json` の `[]byte` の扱いが、`language.contracts.Base.JSON` の形
+     * （RFC 4648 の 4 節の base64。決定 LANG_ADR130）と同じなので、基底は、手を加えない。
+     *
+     * @adr.context MAIN_ADR369 で、核の型に `bytes` が加わった。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の型の表に、写し先が
+     *   なかった。
+     * @adr.consequence 型の表に、`bytes` の行と、`optional(T)` の行の、そのまま写す型に `bytes` が加わる。`optional(bytes)` では、
+     *   値がないこと（`nil`）と、長さ 0 のバイト列（`[]byte{}`）を、Go の上で区別する。
+     * @adr.alternative `optional(bytes)` を `*[]byte` に写す: `array(T)` の `optional` と、扱いが分かれる
+     * @adr.alternative `bytes` を `string` に写す（Go の `string` は、任意のバイトを持てる）: `encoding/json` が、正しくない UTF-8 を
+     *   置き換えて書くので、JSON の形が、LANG_ADR130 と合わない
+     */
+    @adr.accepted
+    GO_ADR76;
+    /**
+     * Go の基底は、形の語 `some<T>`（決定 MAIN_ADR371）を、Go の `[]T` に写す（`list<T>` と同じ型）。`optional(some<T>)` も、
+     * `[]T` で、`nil` が「ない」（`array(T)` の `optional` と同じ）。JSON を読む所（パッケージ runtime の `UnmarshalJSON`）は、`some<T>` の
+     * 位置の空の配列と `null` を、読めない値として返す（`language.contracts.Base.JSON`。決定 LANG_ADR131）。状態の形 `some` の
+     * 状態の単位の、形で決まる問い合わせは、`IsOne(ctx context.Context) (bool, error)`（標準の分類 `some` の `One` なら真）と、
+     * `Get(ctx context.Context) ([]T, error)`。
+     *
+     * @adr.context MAIN_ADR371 で、形の語 `some<T>` と、状態の形 `some` が加わった。`plugins/go/spec/go.hozo` の型の表と、
+     *   形で決まる問い合わせの表（`list`、`nullable`、`single`）に、その行がなかった。
+     * @adr.consequence 型の表と、形で決まる問い合わせの表に、`some` の行が加わる。空でないことは、Go の型ではなく、値を
+     *   作る所の検査と、生成するテスト（配線が、絞った値だけを渡すこと）で守る。`IsOne` は、`list` と `nullable` の `IsEmpty`
+     *   と同じく、テストと人のコードのためのもの。
+     * @adr.alternative 空でない並びを、型で守る構造体（例: `struct { Head T; Tail []T }`）に写す: 並びとして使うたびに、
+     *   変換が要る。Go の慣習から外れる
+     */
+    @adr.accepted
+    GO_ADR77;
+
+    /**
+     * 言語の基底 `go` は、`ambient` の型（決定 MAIN_ADR379）を、元のない型は `type 名前 any`、`extends` で別の `ambient` の型を元にした型は
+     * `type 名前 元の型` で出す。型に付いた語彙のデコレータが、Go での表し方を言うとき（#241）は、そちらに従う。
+     *
+     * ```go
+     * type Element any
+     * type AnchorElement Element
+     * ```
+     *
+     * @adr.context 言語の基底 `go` は、scalar を、元の型（`Scalar.base`）をそのまま書いた名前付きの型で出していた（`plugins/go/spec/go.hozo`
+     *   の「scalar」）。決定 MAIN_ADR379 で、元のない `ambient` の型が加わった。設計は、その型の中を知らず、値は、葉の実装か、外から来る。
+     * @adr.consequence `ambient` の型の値は、Go では、どの値も入る、名前付きのインターフェースの型になる。元の型への渡し方は、Hozo の
+     *   検査が守る（Go の型では、`AnchorElement` の値を `Element` に入れられるが、逆も入る）。
+     * @adr.alternative 中を見せない構造体（`type Element struct{ v any }`）で出す: 葉の実装が、外の値（DOM の要素、ライブラリの客体）を、
+     *   包み直して渡すことになる
+     */
+    @adr.accepted
+    GO_ADR78;
   }
 }

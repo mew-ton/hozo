@@ -131,7 +131,7 @@ NamespaceDecl = "namespace" QualifiedName "{" { Decl } "}" ;
 
 - `namespace` の外の宣言はグローバル（§3.2）。
 - `namespace server.admin { }` と `namespace server { namespace admin { } }` はどちらも書ける（§3.2）。同じ名前の `namespace` は何度でも書ける。
-- デコレータはどの `Declaration` の前にも書けるが、付けられる対象はデコレータの宣言の `for` で決まる（検査 DEC_REQ1）。宣言のほかに、フィールド（「model」）と、分類のケース（「classify」）の前にも書ける。`namespace` と `bind` には付けられない（文法で閉じる。`namespace` の理由は「決めたこと」）。名前空間に付けられるようにする向きと、守る条件は、決定 MAIN_ADR188。名前空間の定義の一か所の書き方、二つのブロックに違う説明のコメントを書いたときの扱い、error の条件（未決: #265）。
+- デコレータはどの `Declaration` の前にも書けるが、付けられる対象はデコレータの宣言の `for` で決まる（検査 DEC_REQ1）。宣言のほかに、フィールド（「model」）と、分類のケース（「classify」）の前にも書ける。`namespace` と `bind` には付けられない（文法で閉じる。`namespace` の理由は「決めたこと」）。名前空間に付けられるようにする向きと、守る条件は、決定 MAIN_ADR188。名前空間の定義の一か所の書き方、二つのブロックに説明のコメントを書いたときの扱い、error の条件は、決定 MAIN_ADR393（作業: #265）。
 - `DocComment` → デコレータ → 宣言の順（§3.4）。デコレータの後ろに `DocComment` は置けない。
 
 ### デコレータの適用
@@ -424,14 +424,14 @@ DecoEffectsClause = "effects" EffectElem { "," EffectElem } ;
 - **`decorator` の直後の `fn` は、いつも、この頭**: `fn` という名前のデコレータは、宣言できない（`DecoratorName` に書ける予約語の、ただ一つの例外）。
 - **本体のないものは、プラグインが解釈する**（同 MAIN_ADR131）。op の中身を包む（継ぎ目。`main/docs/config.md`「継ぎ目」）か、語彙として読むだけかは、そのプラグインが決める。宣言では、言い分けない。
 - **本体のあるものは、包み方が、仕様にある。** 本体は、配線のブロック（「配線」の `Block`）で、包んだ関数を、最初の引数（`WrappedParam`）で受け取り、その中身が動く所に、その引数の呼び出し（`next();`）を書く（下の「デコレータの本体」）。
-- **op だけに付けるデコレータを、`for` の形で書くことは、なくした**: `decorator x for op …;` と、`for` を省いた `decorator x …;`（前は、op の意味）。パーサーは、新しい書き方（`decorator fn x(…)`）をメッセージで示して SYN_REQ3 にし、`decorator fn` として読み進める。op と、ほかの種類の、両方に付けるデコレータ（`for model, state, op`）と、`read fn`・`effect fn` に付けるデコレータ（`for read`、`for effect`）は、`for` の形のまま。`decorator fn` の形に寄せるか（未決: #298）。
+- **op だけに付けるデコレータを、`for` の形で書くことは、なくした**: `decorator x for op …;` と、`for` を省いた `decorator x …;`（前は、op の意味）。パーサーは、新しい書き方（`decorator fn x(…)`）をメッセージで示して SYN_REQ3 にし、`decorator fn` として読み進める。op と、ほかの種類の、両方に付けるデコレータ（`for model, state, op`）は、`for` の形のまま。`read fn`・`effect fn` に付けるデコレータは、`for` の形で、付ける先を `for read fn`、`for effect fn` と書く決まりは、決定 MAIN_ADR398（作業: #298）。
 - **`for` の形は、節も、本体も、持てない**（文法で閉じる。前は、検査の DEC_REQ2）。`for` の対象の後ろに、節の頭（`throws`、`catches`、`reads`、`effects`）か、`{` が来たら、SYN_REQ3: メッセージは、節と本体を書けるのは `decorator fn` だけであることを示す。
 
 - `@repeatable`、`@entry`、`@hint` は核の印（`CoreMark`）で、デコレータの宣言にだけ付く。`decorator` の直前に置き、引数を取らず、別名の形には付けられない。並べてよく、順は問わない。同じ印を二度書く、ほかの位置に書く、は構文エラー。
-  - `@entry`: このデコレータの付いた fn は、境界の入口（決定 MAIN_ADR136）。プラグインが、その境界を知るための印。付けられるのは、`decorator fn` だけ（`for` の形に付けたら、SYN_REQ3）。節や本体の有無は、問わない。画面の操作の入口（`browser.page.interaction`）に付けるか（未決: #301）。
+  - `@entry`: このデコレータの付いた fn は、境界の入口（決定 MAIN_ADR136）。プラグインが、その境界を知るための印。付けられるのは、`decorator fn` だけ（`for` の形に付けたら、SYN_REQ3）。節や本体の有無は、問わない。画面の操作の入口（語彙 `html` の `onClick` など）も、`@entry` の付いた `decorator fn`（決定 BROWSER_ADR9。語彙の書き直しは #396）。
   - `@hint`: このデコレータは、解釈されなくても、よい（同 MAIN_ADR141。読める道具が、読めばよい印）。本体のないデコレータを、設定のどのトランスパイラも解釈しないときの warning（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」）を、出さない。振る舞いを言う節（`throws`、`outer throws`、`catches`、`reads`、`effects`）か、本体を持つ宣言と、`@entry` の宣言には、付けられない（DEC_REQ22。`main/docs/check.md`「デコレータ」）。
   - **`@external` は、なくした**（同 MAIN_ADR135）。パーサーは、`@external` を、新しい書き方（節 `outer throws`）をメッセージで示して SYN_REQ3 にし、その宣言の `throws` の節を、`outer throws` として読み進める。
-- **`throws E` と `outer throws E`**（同 MAIN_ADR135）。`throws E` は、包むことで、その fn が、E を投げる。`outer throws E` は、その fn は、E を投げないが、fn の外（境界と、fn の間。行きも、帰りも）で、E が起きうる: 境界の外（別の名前空間）から呼んだときだけ、加わる（`main/docs/check.md`「計算」の手順 i。DEC_REQ10）。関係（`prevents effects` / `keeps effects`）は、どちらにも書け、書かなければ、「分からない」。一つの宣言が、両方を持てる（`decorator fn post(path: string): throws TooLarge outer throws ServerError, NetworkError;`）。`outer` は文脈キーワードで、節の頭の、直後が `throws` の位置でだけ、この意味になる。
+- **`throws E` と `outer throws E`**（同 MAIN_ADR135）。`throws E` は、包むことで、その fn が、E を投げる。`outer throws E` は、その fn は、E を投げないが、fn の外（境界と、fn の間。行きも、帰りも）で、E が起きうる: 境界の外（別の名前空間）から呼んだときだけ、加わる（`main/docs/check.md`「計算」の手順 i。DEC_REQ10。境界を名前空間で決めているか: 未決: #388）。関係（`prevents effects` / `keeps effects`）は、どちらにも書け、書かなければ、「分からない」。一つの宣言が、両方を持てる（`decorator fn post(path: string): throws TooLarge outer throws ServerError, NetworkError;`）。`outer` は文脈キーワードで、節の頭の、直後が `throws` の位置でだけ、この意味になる。
   - `@repeatable`: そのデコレータを、一つの宣言に何度でも付けられる（`@repeatable decorator where(column: string, value: string | int | float | boolean) for read;`）。印のないデコレータは、一つの宣言に一度だけ（DEC_REQ13。`main/docs/check.md`「デコレータ」）。何度も付けた適用は、書いた順に IR に並ぶ（`plugins/language/docs/ir.md`「デコレータの適用」）。
 - 三つ目の形が名前付きのデコレータ（§8.1 `decorator redirectToLogin = redirectOn(server.Unauthorized, transitionToLogin);`）。`for` も節も持たない（汎用の側の宣言に従う）。
 - `ExcRef` は例外、例外のユニオン、またはデコレータの引数の名前（`catches error recovers`。§4.2）。
@@ -624,7 +624,7 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 | 値を入れる（`Assign`） | `held = holdStock(stock);` | 同上 |
 | 集める（`Collect`） | `summaries collect summarize(order);` | `main/docs/check.md`「繰り返し」 |
 | `return` | `return place(order, held, credit);` | `main/docs/check.md`「op の宣言と本体」 |
-| 呼び出しの文、`match` の文。値があれば、捨てる（決定 MAIN_ADR179、MAIN_ADR334。捨てるものを warning にするかは、未決: #334） | `createOrder(order);`、`recalculate(order);`、`match (offer by nullable) { … }` | 同上 |
+| 呼び出しの文、`match` の文。値があれば、捨てる（決定 MAIN_ADR179、MAIN_ADR334。呼ぶ意味のない呼び出しだけを、Lint のルールで注意する: 決定 MAIN_ADR392。作業: #334） | `createOrder(order);`、`recalculate(order);`、`match (offer by nullable) { … }` | 同上 |
 | 互いに触れないアームの並び（`Disjoint`） | `disjoint { a = f(x); b = g(x); }` | `main/docs/check.md`「disjoint」 |
 | 繰り返し（`For`）。前に `disjoint` を書ける | `for (val line of order.lines) { … }`、`disjoint for (val order of orders) { … }` | `main/docs/check.md`「繰り返し」「disjoint」 |
 | 例外を受ける（`Try`） | `try { send(notice); } catch (e) { note(notice); throw e; }`、`try { … } catch (e by Failure) { Refused => …; Other => throw e; }` | `main/docs/check.md`「例外を受ける」 |

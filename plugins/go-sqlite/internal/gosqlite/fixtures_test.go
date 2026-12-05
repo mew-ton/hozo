@@ -57,33 +57,30 @@ func newRoot(t *testing.T) string {
 }
 
 // addDriver は、root のモジュールに、SQLite のドライバを足す（生成したコードを本物の SQLite の上で動かすテストのため）。
-// ドライバと版は、サンプル shop-server が使うもの（tests/samples/shop-server/go.mod。cgo の要らない modernc.org/sqlite）で、
-// その go.mod と go.sum を、モジュールのパスと replace だけを書き換えて写す。モジュールキャッシュになければ、go が GOPROXY から取りに行く（[runGo]）。
+// ドライバと版は、testdata/driver/go.mod が持つ（cgo の要らない modernc.org/sqlite。決定 REPO_ADR132）。その require の行を、root の
+// go.mod の後ろに足し、go.sum を写す。モジュールキャッシュになければ、go が GOPROXY から取りに行く（[runGo]）。
 func addDriver(t *testing.T, root string) {
 	t.Helper()
-	sample := filepath.Join(repoRoot(t), "tests", "samples", "shop-server")
-	gomod, err := os.ReadFile(filepath.Join(sample, "go.mod"))
+	driver := filepath.Join("testdata", "driver")
+	mod, err := os.ReadFile(filepath.Join(driver, "go.mod"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := strings.Split(string(gomod), "\n")
-	for i, l := range lines {
-		switch {
-		case strings.HasPrefix(l, "module "):
-			lines[i] = "module " + modulePath
-		default:
-			// replace の先（サンプルからの相対パス）を、絶対パスにする
-			if module, rel, ok := strings.Cut(l, " => "); ok && strings.HasPrefix(rel, ".") {
-				lines[i] = module + " => " + filepath.ToSlash(filepath.Join(sample, filepath.FromSlash(rel)))
-			}
-		}
+	// module、go、toolchain の行とコメントは、root の go.mod のものを使う。足すのは、最初の require から後ろ
+	_, requires, ok := strings.Cut(string(mod), "\nrequire ")
+	if !ok {
+		t.Fatal("testdata/driver/go.mod に require がない")
 	}
-	writeFile(t, filepath.Join(root, "go.mod"), strings.Join(lines, "\n"))
-	gosum, err := os.ReadFile(filepath.Join(sample, "go.sum"))
+	rootMod, err := os.ReadFile(filepath.Join(root, "go.mod"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(root, "go.sum"), string(gosum))
+	writeFile(t, filepath.Join(root, "go.mod"), string(rootMod)+"\nrequire "+requires)
+	sum, err := os.ReadFile(filepath.Join(driver, "go.sum"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(root, "go.sum"), string(sum))
 }
 
 func writeFile(t *testing.T, path, content string) {

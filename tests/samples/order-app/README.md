@@ -400,7 +400,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 - **F9 「この段階では、この値がある」を、一つの model では言えない。** `model Packed extends Shipment { override parcel: Parcel; }` は TYPE_REQ14。model を別の model に絞るケースは CLS_REQ6。→ 事実を別の表にして（`parcels`、`labels`）、存在の分類（`Packing`、`Labelling`）で絞り、そろった組を model にした（`Sealed`、`Dispatched`）。
 - **F10 `T on C.Case` の引数は、別の名前空間からも効いた。作り方は縛れない。** `shipping.boxOptions(shipment: Shipment on Gathered.Complete)` を `fulfilment.optionsIfGathered` が呼ぶ。そろっていない出荷を渡すと MATCH_REQ4（`Awaiting` のアームから `boxOptions(shipment)` を呼んで確かめた）。ただし、効果 `createParcel(parcel: Parcel)` は、どの `Parcel` でも受け取る。「荷物は、そろった出荷からしか作れない」は、`Parcel` を返す葉が `weighed` だけであることに依り、検査されない。
 - **F11 不変条件を書けない。** 「請求は上限を超えない」「請求する送料 = min(送料, 上限)」「`limit` = `itemsTotal` + `shippingCeiling`」「見積もり ≤ 上限」は、葉（`payment.charged`、`shipping.foresee`）のコメント。→ 印 `@pact.promise` を、約束を守る op に付けた。約束と op が結ばれるだけで、中身は確かめない。この仕様でいちばん大事な客への約束が、検査の外にある。
-- **F12 分類の対象に `read` を書けない**（RES_REQ4。未決: #289）。op の分類にするには、`read` をそのまま呼ぶ op が要る（`shop-server/README.md` の N119）。→ 型の分類にした（`classify Known of Order?`）。「引いたものがあるか」の分類が、名前空間ごとに並ぶ（`Known` が四つ、`Held`、`Stocked`、`Registered`、`Account`、`Entitlement`、`Login`）。どれも同じ意味（同 N4）。「ない」側の名前も、分類ごとに付けた（F44）。
+- **F12 分類の対象に `read` を書けない**（RES_REQ4。書けるようにする決まりは、決定 MAIN_ADR396。作業: #289）。op の分類にするには、`read` をそのまま呼ぶ op が要る（`shop-server/README.md` の N119）。→ 型の分類にした（`classify Known of Order?`）。「引いたものがあるか」の分類が、名前空間ごとに並ぶ（`Known` が四つ、`Held`、`Stocked`、`Registered`、`Account`、`Entitlement`、`Login`）。どれも同じ意味（同 N4）。「ない」側の名前も、分類ごとに付けた（F44）。
 - **F13 空でない一覧の型がない。** `carrier.Fleet`（使っている配送業者があるか）は、述語で決まる分類になり、「空でない」（`Available`）と「空」（`Unavailable`）を、人が二つとも書く（F45）。`by list` なら書かずに済むが、場合に業務の名前が付かない。
 - **F14 設定の値を言う宣言がない。** → `single` の状態にした（`ordering.paymentWindow`、`payment.holdMargin`、`download.grantLifetime`、`shopApi.site`、`shipping.origin`）。誰が書き込むのかは、仕様にない。時計の間隔だけは、デコレータの引数に数字で書いた（`@clock.tick(every: 5m)`）。PRD の数字を、どちらに書くかの基準がない。
 - **F15 識別子と鍵を作る葉は、仕様の上では、乱数を使っていない。** 時刻は `clock.now()` で配線に出したが、識別子（`ordering.draft`、`storefront.newRequestId`）は出していない（`shop-server/README.md` の N9 と同じ）。
@@ -428,7 +428,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
   - 待つ、定期的に見直す、がない。→ 同意の通知を待つ間は、客が `onRefresh` を押す。
   - 操作の op が投げた例外が、画面でどうなるかを言う語彙がない。→ `recover(error, then)` を、画面の名前空間ごとに作った。
   - 操作の結果を画面に出すには、それを受け取る葉が要る（`backoffice.seen`、`placedIn`、`sealed`）: 値を返す呼び出しは束縛しなければならず（WIRE_REQ2）、使わない束縛は WIRE_REQ8。
-- **F31 認証を、入口ごとに一行書いた**（未決: #285）（`staffApi` の 13 の op の一行目が、`staff.asMaker`、`asPacker`、`asAdmin` のどれか）。デコレータにすれば一語で書ける（`decorator fn packerOnly(): throws type.Unauthorized, type.Forbidden prevents effects;`）。そうしなかったのは、確かめるために `staff` のセッションを読むことが、仕様から消えるから: 別の名前空間の状態を読むことは、デコレータの `reads` に書けない（READS_REQ1。`main/docs/check.md`「デコレータが運ぶ reads と effects」）。配線なら、`staff.sessions` が、入口の op の読む状態に現れる。
+- **F31 認証を、入口ごとに一行書いた**（認証の名前空間に宣言したデコレータで書ける: 決定 MAIN_ADR403。作業: #285）（`staffApi` の 13 の op の一行目が、`staff.asMaker`、`asPacker`、`asAdmin` のどれか）。デコレータにすれば一語で書ける（`decorator fn packerOnly(): throws type.Unauthorized, type.Forbidden prevents effects;`）。そうしなかったのは、確かめるために `staff` のセッションを読むことが、仕様から消えるから: 別の名前空間の状態を読むことは、デコレータの `reads` に書けない（READS_REQ1。`main/docs/check.md`「デコレータが運ぶ reads と effects」）。配線なら、`staff.sessions` が、入口の op の読む状態に現れる。
 - **F32 一つの述語を、二つの担い手が要る。** `shipping.Gathered` をブラウザでも使うと、述語の実装が、二つの言語に要る。分類の結果を、値として運ぶ型はない。→ サーバーが、結果を、値の形で運ぶ（`fulfilment.Station.options` があるか）。
 
 ### 検査器
@@ -443,7 +443,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 指針は `docs/requirements.md`「書き方の指針」。
 
-- **F38 「DB の状態は、使う名前空間とは別の名前空間に」には、従わなかった。** 概念の名前空間が、状態と規則の両方を持つ。`store` に切り出すと、八つの概念の表が一つの名前空間に集まり、`read` と効果を呼ぶだけの op が、その数だけ要る（`shop-server/README.md` の N119）。引き換えに、概念の中の配線は、同じ概念の状態に、どこからでも触れられる。
+- **F38 「DB の状態は、使う名前空間とは別の名前空間に」には、従わなかった。** 概念の名前空間が、状態と規則の両方を持つ。`store` に切り出すと、八つの概念の表が一つの名前空間に集まり、`read` と効果を呼ぶだけの op が、その数だけ要る（`shop-server/README.md` の N119）。引き換えに、概念の中の配線は、同じ概念の状態に、どこからでも触れられる。 → 指針から、この勧めを消した（決定 REPO_ADR148。状態の置き場は、書く人が決める）。
 - **F39 「共有の型は、中立の名前空間に」は、値の型にだけ当てた。** `type` に置いたのは、識別子、金額、住所、寸法。行の model は、状態の持ち主に置いた。すると、`ordering.MadeLine` を、`production`、`shipping`、`inventory` が引く。画面まで入れると、ほとんどの model が「共有」になるので、「共有なら `type`」では、`type` が全部を持つ。
 - **F40 「分類には、業務の名前を」と、同じ意味の分類が増えること**（F12）。
 - **F41 「外部の仕組みの op には、その仕組みの語彙のデコレータ」。** `@http.post` を付けると、相手の口の宣言になり、通信の形（パス、本文）まで仕様に入る（`psp`、`carriergw`、`assets`）。印だけにすると（`mailer.send` の `@smtp.sendMail`）、入らない。どちらにするかの基準は、指針にない。
@@ -526,7 +526,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### 規則の候補
 
-どれを採るかは、決めていない（未決: #268）。それぞれ、説明できる事例と、外れる事例。
+四つは、線を引く規則ではなく、どこまで書くかを説明するための指標（決定 REPO_ADR144。線を規則で引かないことは、決定 REPO_ADR136）。守りたい強さに応じて、どこまで書くかを考えるときと、動いているコードに後から入れるとき、どこまで書けるかを考えるときに使う。それぞれ、説明できる事例と、外れる事例。
 
 **R1 境界だけ。** 名前空間の外から見えるもの（`export` の op と、その引数、戻り値、例外、効果）だけを書き、中は葉一つにする。
 - 説明できる: G1、G6、H1〜H5 が、仕様から消える。地図が、PRD の概念の一覧と同じ大きさになる。
@@ -556,12 +556,12 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 残っている問い（どれも、決めていない）:
 
-- 行の並びを受け取る効果と、二つの分類について言う効果（F50、F52）。未決: #297
+- 行の並びを受け取る効果（F50）: 行の遷移を書ける（決定 MAIN_ADR399。作業: #297）。二つの分類について言う効果（F52）: `&` でつなぐ（決定 MAIN_ADR400。作業: #297）
 - **行のケースを変える効果の中身を、`db` の語彙で言えるようにするか**（F51、F54。未決: #243）。今は、人が書く。
 
 ### Q2 仕様に書く深さの規則を、どれにするか
 
-未決: #268（候補は「規則の候補」）
+**決まった: 規則は持たない。** 「規則の候補」の四つは、どこまで書くかを説明する指標（決定 REPO_ADR136、REPO_ADR144）。
 
 ### Q3 分けて送ることを、作るものに入れるか
 
@@ -608,7 +608,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q7 概念の名前空間が、状態を持ってよいか
 
-未決: #291
+**決まった: 持ってよい**（決定 REPO_ADR148）。状態の置き場は書く人が決め、`docs/requirements.md`「書き方の指針」は、勧めも、縛りもしない。このサンプルの書き方（状態を、概念の名前空間に置く。F38）は、指針に反しない。
 
 ### Q8 上限を超えた送料を、店が持つ、でよいか
 
@@ -616,7 +616,7 @@ export fn start(id: JobId): Job throws NoJob, NotQueued {
 
 ### Q9 例外の言い換えを、吸収と別のものにするか
 
-**決まった: 例外を受ける文で、言い換えを書ける**（`catch (e by 分類) { A => throw B; }`。決定 MAIN_ADR140、MAIN_ADR152）。残り（言い換えた後の効果。デコレータの節で言えるようにするか）: 未決: #306
+**決まった: 例外を受ける文で、言い換えを書ける**（`catch (e by 分類) { A => throw B; }`。決定 MAIN_ADR140、MAIN_ADR152）。言い換えた後の効果は、受けた例外の状態を引き継ぐ（決定 MAIN_ADR401）。言い換えは、例外を受ける文だけで書き、デコレータの節には足さない（決定 MAIN_ADR402）。このサンプルの `@outside.failsAs(…)` を、言い換え先を決めたデコレータに書き直す作業: #306
 
 ### Q10 不変条件を、検査できる形で書けるようにするか
 

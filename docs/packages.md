@@ -88,7 +88,7 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 | `tools/selfgen` | `github.com/mew-ton/hozo/tools/selfgen` | 自己生成の道具 |
 
 - **モジュールが、リポジトリの別のモジュールを使うときは、自分の `go.mod` に、`require`（版は `v0.0.0`）と、相対パスの `replace` を書く。** `replace` は、間接に使うモジュールの分も要る（Go は、依存先の `replace` を読まない）。`require` と `replace` が合っていることは `tests/deps_test.go` が確かめる。足りない行は `make tidy` が教える。
-- プラグイン go-sqlite の単体テスト（`plugins/go-sqlite/internal/gosqlite/fixtures_test.go` の `addDriver`）は、SQLite のドライバの版を、サンプルの `tests/samples/shop-server/go.mod` から読む（未決: #253）。
+- プラグインの単体テストが、生成したコードを動かすのに要る外の依存は、プラグインのテストの置き場に、自分で持つ（`go-sqlite` の SQLite のドライバは `plugins/go-sqlite/internal/gosqlite/testdata/driver/go.mod`。決定 REPO_ADR132）。サンプルの依存は、サンプルが持ち、版は、そろえない。
 - **`go.work` は、置かない**（`.gitignore` に入れてある。`Makefile` は `GOWORK=off` で走る）。`go.work` があると、`require` に書いていないモジュールも見えて、ビルドが通る: モジュールが、自分の `go.mod` だけでビルドできることを、ふだんのビルドが隠す。
 - **プラグインのモジュールが `require` してよいのは、マニフェストの `requires` に書いたプラグインと、`plugins/language` と、`plugins/go/runtime` と、テストの補助のための、本体（`main`）**（「依存の向き」の、プラグインの規則と同じ線引き）。Go のビルドが、`require` にないモジュールの import を止める。
 - **`plugins/go/runtime` が、プラグイン `go` と別のモジュールである理由**: 使うのは、生成した Go のコード（利用者のアプリと、`plugins/language` の生成した型）で、依存は標準ライブラリだけ。`go` のモジュールの中にあると、`language` と `go` のモジュールが互いを `require` し、利用者のアプリの依存に、トランスパイラの全部が現れる。
@@ -188,7 +188,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 
 - **本体の中（`main/internal/`）は、`main/` の下からだけ使う。** Go が確かめる（`internal` の仕組み）。例外は、ない（外へ出す `main/hozotest` は、`main/` の下）: リポジトリのルートの `tests` は、別のモジュールで、本体を使うときは、`hozoc` の実行ファイルを通し、段取りだけを `main/hozotest` から得る（`docs/testing.md`「テストの置き場」）。
 - **プラグインが外へ出すパッケージは、`plugins/<名前>/` の下の、`internal/` の外に置いたもの**（決定 REPO_ADR120）。`internal/` の下は、Go が、外から見えなくする。今、外へ出しているのは、上の「ディレクトリ」が「外へ出す」と書いたパッケージ: `plugins/language/go/` の下（`ir`、`plugin`、`sdk`、`languagevocab`）、`plugins/go/golang`、`plugins/go/runtime`、`plugins/go-valid/govalid`、`plugins/http/httpvocab`、`plugins/valid/validvocab`、`plugins/db/dbvocab`。
-- **プラグインが、別のプラグインの、外へ出したパッケージを import してよいのは、マニフェストの `requires` に、そのプラグインを書いたとき**。相乗りが基底やほかの相乗りの形を知るのは、これを通してだけ（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。`requires` に書かずに見てよいのは、二つ: `plugins/language/go/` の下（`language` は、口の持ち主）と、`plugins/go/runtime`（基底 `go` が出した Go のコードが使うライブラリ）。テスト用のプラグインも同じ。今の例外（`requires` に書かずに見ている所）は、`tests/deps_test.go` の `knownUnrequired`（未決: #249）。
+- **プラグインが、別のプラグインの、外へ出したパッケージを import してよいのは、マニフェストの `requires` に、そのプラグインを書いたとき**。相乗りが基底やほかの相乗りの形を知るのは、これを通してだけ（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。`requires` に書かずに見てよいのは、二つ: `plugins/language/go/` の下（`language` は、口の持ち主）と、`plugins/go/runtime`（基底 `go` が出した Go のコードが使うライブラリ）。テスト用のプラグインも同じ。今の例外（`requires` に書かずに見ている所）は、`tests/deps_test.go` の `knownUnrequired`。プラグインは、別の語彙の意味に立ち入らないので（決定 LANG_ADR138）、この例外は、なくす（作業: #249）。
 - **プラグインも、プラグインが外へ出すパッケージも、本体（`main/`）を import しない。例外は、一つ: テストのファイルは、テストの補助 `main/hozotest` を import してよい**（決定 REPO_ADR122。`docs/testing.md`「プラグインの統合テスト」）。そのために、プラグインの `go.mod` は、本体を `require` する（プラグインのビルドには、入らない）。`plugins/language` と `plugins/go/runtime` は、できない: 本体が、この二つを `require` するので、輪になる。
 - **hozoc 本体（`main/cmd/hozoc` と `main/internal/` のパッケージ。生成物 `main/internal/gen/` を除く）は、特定の言語の出力のコードを持たない。** `plugins/` の下で、本体が import してよいのは、`plugins/language/go/` の下（口の形と、その Go の型）だけ: `plugins/go/golang`、`plugins/go-valid/govalid` など、ほかは import しない（言語を知るのはプラグインだけ。`plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。語彙ごとの決まりも、持たない: `plugins/http/httpvocab`、`plugins/valid/validvocab` を import しない（語彙の決まりを知るのは、語彙のプラグインと、その語彙を出すトランスパイラだけ。同「語彙のプラグイン」）。`plugins/go/runtime` を import するのは、生成物だけ。
 - 解析（`main/internal/project`）は、プラグインの `emit` を起動しない。応答のファイルを集めて書き出すのは `main/internal/app`。言語サーバーは `main/internal/project` までで、プラグインの起動（`emit`）を行わない。
@@ -270,7 +270,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 
 - 生成は不動点: 生成し直した直後にもう一度 `make generate` しても、何も変わらない。置き換えた後の `hozoc build` も同じ内容を書く。
 - `main/` で `go run ./cmd/hozoc build` を直に走らせれば、確かめずに置き場へ書く。生成器を変えている間は `make generate` を使う。
-- 生成物の形が変わる変更（`Leaves` や状態の単位のメソッドの形、IR の構造）は、`make generate` が、手順 3 で止まる（未決: #267）。
+- 生成物の形が変わる変更（`Leaves` や状態の単位のメソッドの形、IR の構造）は、`make generate` が、手順 3 で止まる。二つのビルドを順に行って一度で越える形に、`tools/selfgen` を直す（決定 REPO_ADR146。作業: #267）。
 - 置き場が壊れて 1 のビルドが通らないときは、`main/internal/gen/` を git で元に戻してからやり直す。`tools/selfgen` は、自分のモジュールで、ほかのモジュールを使わないので、そのときも動く。
 
 この節の細部は、決定 REPO_ADR112、GOHTTP_ADR23、REPO_ADR121 が決めた。

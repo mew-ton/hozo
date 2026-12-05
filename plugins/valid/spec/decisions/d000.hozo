@@ -1,9 +1,9 @@
-// 語彙のプラグイン valid の決定の記録（VALID_ADR1〜VALID_ADR5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン valid の決定の記録（VALID_ADR1〜VALID_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン valid の決定。VALID_ADR1〜VALID_ADR5 */
+  /** 語彙のプラグイン valid の決定。VALID_ADR1〜VALID_ADR7 */
   classify Decision000 of never {
     /**
      * 配列の要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`@valid.length(min: 1, max: 20) scalar Tag: string;` と、`@valid.length(max: 10) tags: Tag[];`）。`string[]` のままでは、要素の長さは、確かめられない（デコレータを付けられるのは、宣言だけで、型の式の途中には、付けられない）。要素向けのデコレータ（`@valid.each.length` の形）は、足さない: 語彙が増え、同じ制約を書く道が、二つになる。要素が `string` などのままの配列に `@valid.length` を付けても、warning は、出さない: 要素の数のつもりで、正しく書いた人にも、毎回出て、消す方法がない。意図と違うまま通ることへの手当ては、違反の文言の言い分け（GOVALID_ADR2）と、`valid.length` の説明（配列のフィールドに付けると、要素の数に掛かる。要素に掛けるなら、要素の型に付ける）。利用者の言葉: 「scalar があるなら良し。それが一番直感的」
@@ -67,5 +67,64 @@ namespace hozo.decisions {
      */
     @adr.accepted
     VALID_ADR5;
+
+    /**
+     * 語彙 `valid` の制約は、標準の五つ（`min`、`max`、`length`、`pattern`、`format`）と、形式の中身を、人が書く op で言う制約
+     * `formatBy` の、六つ。`format` の形式の名前は、標準の四つ（`email`、`uri`、`uuid`、`date-time`）で閉じる。
+     *
+     * - `@valid.formatBy(op)`（`decorator formatBy(check: any op) for scalar, field`）は、値が、op `check` が真を返す文字列であることを
+     *   求める（`@valid.formatBy(verifyProductCode) scalar ProductCode extends string;` と `fn verifyProductCode(raw: string): boolean;`）。
+     * - `check` の op は、引数が一つで、その型は、付けた先の元の型（`plugins/valid/docs/plugin-valid.md`「制約」の「元の型」）。返す型は
+     *   `boolean`。`throws`、読む状態、効果を持たない（純粋）。反した仕様は、語彙のプラグイン `valid` が断る。
+     * - 違反の名前は、`format`（標準の形式と同じ）。
+     * - 一つの先に、`format` と `formatBy` を、両方付けてよい（値は、どちらも通らなければならない）。
+     * - `formatBy` も、ほかの制約と同じく、入口の層（HTTP なら、op を呼ぶ前）で確かめる。配線の中で、制約を通るかで道を分ける形は、
+     *   未決: #366。
+     *
+     * @adr.context `valid` の制約は、標準の五つで、形式は四つだった。名前空間 `valid` は語彙の名前空間で、利用者は宣言を足せない（決定
+     *   VALID_ADR2）。そのため、チェックディジットのような、アプリに固有の形式を、入力の確かめに入れる道がなく、アプリの名前空間の
+     *   デコレータ（`@server.checkDigit`）は、どのトランスパイラも読まなかった（CFG_REQ19）。通らない値を、仕様の例外として扱う確かめは、
+     *   述語で決まる分類と、配線の `match` と `throw` で書けた（例外に `@http.badRequest` を付ければ、通信の上で、op を呼ぶ前の失敗と同じ
+     *   形になる）が、入力の確かめ（違反の一覧）には入らなかった。
+     * @adr.consequence `valid` に、デコレータ `formatBy` と、その使い方の決まり（要求）が増える。`check` の op は、葉の op として、Hozo の
+     *   単体テストの口に乗る。`format` に、標準の四つのほかの名前を書いた仕様を VALID_REQ6 が断る決まりは、変わらない。
+     * @adr.alternative `format` の二つめの引数に op を渡す（`@valid.format("productCode", verifyProductCode)`）か、一つの引数に名前と op の
+     *   どちらも渡せるようにする（`format(name: string | any op)`）: 引数の型に、文字列と op を並べて書く文法がなく、言語の変更になる
+     * @adr.alternative 形式の名前を、op に登録する（`@valid.format("productCode")` と `@valid.regist("productCode") fn verifyProductCode(…)`）:
+     *   op と型を、文字列の一致でつなぐことになり、解決の検査、定義へ飛ぶ、名前の一括変更、依存の図が効かない。登録の名前の範囲、
+     *   標準の名前との当たり、使われない登録の扱いも、決めることになる
+     * @adr.alternative 自前の制約を言う印（`@valid.constraint`）を、アプリの名前空間のデコレータに付け、その実装を受け取る: 制約ごとに
+     *   デコレータを宣言する手間が増え、確かめる中身が op でないので、単体テストの口に乗らない
+     * @adr.alternative 名前と正規表現を登録して、形式を足す: 同じことを書く道が、`pattern` と二つになる（要素に制約を掛ける道を一つに
+     *   した決定 VALID_ADR1 と、同じ考え）
+     */
+    @adr.accepted
+    VALID_ADR6;
+
+    /**
+     * 一つの先に掛かる制約には、通る値がある。通る値がない仕様は、語彙のプラグイン `valid` が断る（要求 `VALID_REQ7`）。
+     *
+     * - 見るのは、数の下限と上限: `min` と `max` の `value`、`length` の `min` と `max`。同じ側の制約が二つ以上あれば、きついほう
+     *   （下限は大きいほう、上限は小さいほう）で見る。下限が上限より大きいか、`length` の上限が負なら、通る値がない。
+     * - 一つの先に掛かる制約は、`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」が並べるものと同じ: scalar なら、その scalar と、
+     *   継承の元の scalar に付いたもの。フィールドなら、それに加えて、フィールドに付いたもの。
+     *   例: `@valid.min(10) scalar Quantity extends int;` を型に持つ、`@valid.max(5) quantity: Quantity;` は、断る。
+     * - 断る位置は、通る値がなくなった宣言（制約を足した scalar か、フィールドを持つ model）。通る値のない scalar を型に持つ
+     *   フィールドには、同じ診断を、重ねて出さない。
+     * - `pattern` と `format` は、ほかの制約との組み合わせを見ない。
+     *
+     * @adr.context 一つの先に、制約は、いくつ付けてもよく、制約どうしの食い違い（`min` が `max` より大きい、など）は、確かめなかった。
+     *   どの値も通らない仕様は、検査を通り、生成したコードが、その型のどの値も違反として返した。誤りは、実行して初めて分かった。
+     * @adr.consequence 要求 `VALID_REQ7` が増え、診断は、今ある VALID_REQ3〜VALID_REQ6 と同じく、書いたものの整合の検査になる。
+     *   制約を確かめるコードを出すトランスパイラ（`go-valid`）は、通る値のない制約の組を、受け取らない。見るのは、`valid` の語彙の
+     *   中だけで、ほかの語彙の引数（`@http.default` の値など）との食い違いは、見ない（決定 LANG_ADR138: プラグインは、ほかの語彙の
+     *   意味に立ち入らない）。
+     * @adr.alternative 確かめず、生成したコードが違反を返すのに任せる: 書いた時に分かる誤りが、実行まで見えない。数の大小を比べる
+     *   だけで分かり、検査は重くない
+     * @adr.alternative `pattern` どうし、`pattern` と `length` の両立まで見る: 正規表現が、ほかの制約と同時に通る文字列を持つかは、
+     *   一般には決められず、見られる場合だけを断ると、断るかどうかが、書き方で揺れる
+     */
+    @adr.accepted
+    VALID_ADR7;
   }
 }

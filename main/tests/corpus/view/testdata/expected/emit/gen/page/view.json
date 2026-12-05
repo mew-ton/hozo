@@ -15945,12 +15945,12 @@
             "kind": "decorator",
             "name": "adr.said",
             "description": {
-              "summary": "決めた人の言葉",
-              "body": "決めた人の言葉",
+              "summary": "決めた言葉の場所（URL）。決定を認めた、または却下した言葉がある、決定を読む人の開ける所。言葉そのものは、写さない（決定 DESIGN_ADR30）。\nこの決定より前に認めた決定の adr.said は、言葉そのもの",
+              "body": "決めた言葉の場所（URL）。決定を認めた、または却下した言葉がある、決定を読む人の開ける所。言葉そのものは、写さない（決定 DESIGN_ADR30）。\nこの決定より前に認めた決定の adr.said は、言葉そのもの",
               "params": [
                 {
                   "name": "text",
-                  "text": "言葉（書かれたまま）"
+                  "text": "場所（URL）"
                 }
               ],
               "throws": [],
@@ -15960,11 +15960,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 62,
+                "line": 63,
                 "col": 3
               },
               "end": {
-                "line": 64,
+                "line": 65,
                 "col": 50
               }
             },
@@ -16023,11 +16023,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 72,
+                "line": 73,
                 "col": 3
               },
               "end": {
-                "line": 73,
+                "line": 74,
                 "col": 71
               }
             },
@@ -16086,11 +16086,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 80,
+                "line": 81,
                 "col": 3
               },
               "end": {
-                "line": 82,
+                "line": 83,
                 "col": 100
               }
             },
@@ -16151,11 +16151,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 87,
+                "line": 88,
                 "col": 3
               },
               "end": {
-                "line": 88,
+                "line": 89,
                 "col": 40
               }
             },
@@ -16194,11 +16194,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 91,
+                "line": 92,
                 "col": 3
               },
               "end": {
-                "line": 92,
+                "line": 93,
                 "col": 40
               }
             },
@@ -16237,11 +16237,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 95,
+                "line": 96,
                 "col": 3
               },
               "end": {
-                "line": 96,
+                "line": 97,
                 "col": 40
               }
             },
@@ -16280,11 +16280,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 99,
+                "line": 100,
                 "col": 3
               },
               "end": {
-                "line": 100,
+                "line": 101,
                 "col": 42
               }
             },
@@ -16328,11 +16328,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/adr.hozo",
               "start": {
-                "line": 107,
+                "line": 108,
                 "col": 3
               },
               "end": {
-                "line": 108,
+                "line": 109,
                 "col": 75
               }
             },
@@ -17788,7 +17788,7 @@
                 "name": "HTTP_REQ5",
                 "description": {
                   "summary": "失敗の応答。",
-                  "body": "失敗の応答。\n\n本文は、どれも `Content-Type: application/json` の、例外の形:\n\n```json\n{ \"error\": \"\u003c例外の FQN\u003e\", \"value\": { \"\u003c引数の名前\u003e\": \u003cその値の JSON\u003e, … } }\n```\n\n- `value` は、**例外の形（`main/docs/check.md`「例外の形と本体」）の JSON**（決定 HTTP_ADR19）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{\"error\":\"rate.LimitExceeded\",\"value\":{\"retryAfter\":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。\n- `value` は、形を持たない例外（引数も本体もない例外）にはない。\n\n| 場合 | ステータス | 本文 |\n|---|---|---|\n| op が、`@http.status(n)` を持つ例外を投げた | n | `{\"error\":\"\u003cFQN\u003e\"}`。形を持つ例外なら `value` を足す |\n| op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{\"error\":\"http.BadRequest\",\"value\":{\"message\":\u003cm\u003e,\"violations\":[]}}`。m の中の `{\u003c名前\u003e}` は、例外の形の、そのフィールドの値（文字列のまま）に替える（引数だけの例外なら、その引数の値） |\n| op を呼ぶ前の失敗（Wire.HTTP_REQ6） | 400（request body が上限を超えたときだけ 413） | `{\"error\":\"http.BadRequest\",\"value\":{\"message\":…,\"violations\":[…]}}` |\n| それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{\"error\":\"internal\"}`（中身を出さない。`internal` は例外の FQN ではない） |\n\n- **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR17）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。\n- ステータスを、例外の形のフィールド（`status: Status.NotFound`）から決められるようにするか: 未決: #303\n- 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。\n- 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。",
+                  "body": "失敗の応答。\n\n本文は、どれも `Content-Type: application/json` の、例外の形:\n\n```json\n{ \"error\": \"\u003c例外の FQN\u003e\", \"value\": { \"\u003c引数の名前\u003e\": \u003cその値の JSON\u003e, … } }\n```\n\n- `value` は、**例外の形（`main/docs/check.md`「例外の形と本体」）の JSON**（決定 HTTP_ADR19）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{\"error\":\"rate.LimitExceeded\",\"value\":{\"retryAfter\":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。\n- `value` は、形を持たない例外（引数も本体もない例外）にはない。\n\n| 場合 | ステータス | 本文 |\n|---|---|---|\n| op が、`@http.status(n)` を持つ例外を投げた | n | `{\"error\":\"\u003cFQN\u003e\"}`。形を持つ例外なら `value` を足す |\n| op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{\"error\":\"http.BadRequest\",\"value\":{\"message\":\u003cm\u003e,\"violations\":[]}}`。m の中の `{\u003c名前\u003e}` は、例外の形の、そのフィールドの値（文字列のまま）に替える（引数だけの例外なら、その引数の値） |\n| op を呼ぶ前の失敗（Wire.HTTP_REQ6） | 400（request body が上限を超えたときだけ 413） | `{\"error\":\"http.BadRequest\",\"value\":{\"message\":…,\"violations\":[…]}}` |\n| それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{\"error\":\"internal\"}`（中身を出さない。`internal` は例外の FQN ではない） |\n\n- **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR17）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。\n- ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR31、MAIN_ADR394。作業: #303）。\n- 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。\n- 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。",
                   "params": [],
                   "throws": [],
                   "see": []

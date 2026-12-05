@@ -1,9 +1,9 @@
-// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR4 */
+  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR7 */
   classify Decision000 of never {
     /**
      * `go-cli` の `Main` は `package main` ではなく、`Presenter` で表示を差し替えられる（「`@proc.stdio` の付いた op は `select` の `stops` に入れる」は、LANG_ADR17 でなくなった。その op は、基底が、人が実装する葉として出す）
@@ -50,5 +50,67 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GOCLI_ADR4;
+
+    /**
+     * `JSONPresenter` の `Present` が書く結果の値と、`PresentError` が書く例外の値（`value`）は、パッケージ `runtime` の `MarshalJSON`
+     * （ほかの持ち主の決定 GO_ADR65）で JSON にする。字下げは、`plugins/go-cli/spec/go-cli.hozo` の Requirement.GOCLI_REQ4 のとおり。値の
+     * JSON の形は、`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`（ほかの持ち主の決定 LANG_ADR102）。
+     *
+     * @adr.context `Present` と `PresentError` は、`json.MarshalIndent` で、Go の型から `encoding/json` が決める形に書いていた。基底は、
+     *   日時の scalar を、名前付きの型（`type Stamp time.Time`。`plugins/go/spec/go.hozo` の Requirement.GO_REQ4 の「scalar」）に写すので、
+     *   `encoding/json` では、その値が `{}` になっていた。リテラルの型のフィールドは、Go の構造体が持たないので、キーが出なかった。
+     * @adr.consequence `go-cli` が書く値の JSON は、語彙 `http` の通信の形（`http.contracts.Wire` の HTTP_REQ2。値の形を Base.JSON に任せる）
+     *   と、同じ形になる。GOCLI_REQ4 の、値の JSON の形を `encoding/json` に任せる行は、成り立たない。
+     * @adr.alternative `go-cli` のための、JSON の形の語彙を足す: 値の JSON の形の持ち主は、言語の基底への約束（Base.JSON）にある
+     * @adr.alternative 値の JSON の形を、Go の型から `encoding/json` に決めさせる: 日時の scalar とリテラルの型の崩れが残り、型の仕組みが
+     *   出力先の語彙を持たない決まり（`docs/requirements.md`「型の仕組みは、出力先の語彙を持たない」）にも反する
+     */
+    @adr.accepted
+    GOCLI_ADR5;
+    /**
+     * `go-cli` の入力の model のフィールドに、核の型 `bytes`（決定 MAIN_ADR369）は、置けない。置いた仕様は、`datetime` と同じく、
+     * 断る（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ8` の「そのほかの型」）。バイト列を受けるなら、文字列の
+     * scalar で受け、人が変換する。
+     *
+     * @adr.context MAIN_ADR369 で、核の型に `bytes` が加わった。コマンドラインの引数、フラグ、環境変数は文字で、バイト列を置くには、
+     *   base64、16 進などの、どれで書くかを決めることになる。`GOCLI_REQ8` は、受け付ける型を `string`、`boolean`、`int`、`float` と
+     *   その scalar などに限り、`datetime` も断っていた。
+     * @adr.consequence `GOCLI_REQ8` の「そのほかの型」に、`bytes` が入る。出力は変わらない。
+     * @adr.alternative base64 で書いた引数を、バイト列として読む: 書き方を、コマンドラインの慣習ではなく Hozo が決めることになる
+     * @adr.alternative 引数をファイルの名前として読み、その中身をバイト列にする: 値の出どころを、型から推し量ることになる
+     *   （`plugins/language/docs/requirements.md`「出力を推論しない」）
+     */
+    @adr.accepted
+    GOCLI_ADR6;
+
+    /**
+     * CLI の語彙のデコレータ `cli.env(name?)` は、`ambient` の宣言（決定 MAIN_ADR331、MAIN_ADR377）にも付けられる。付けた `ambient` の値は、
+     * プロセスの始めに、その環境変数から一度だけ読み、どのコマンドからも同じ値になる。`name` を省けば、フィールドに付けたときと同じく、
+     * 宣言の名前。
+     *
+     * ```
+     * ambient hogeToken: string;          // 付けるデコレータ: cli.env("HOGE_TOKEN")
+     * ambient region: Region?;            // 付けるデコレータ: cli.env("REGION")。なければ none
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、行末のコメントに書いた。）
+     *
+     * - 環境変数がなく、型が省略可能（`T?`）なら、値は `none`。省略可能でなければ、コマンドを呼ぶ前に、`cli.required` のフィールドが
+     *   与えられないときと同じく、使い方を出して、終了コード 64 で終わる。
+     * - 値の読み方は、フィールドに付けたときと同じ（文字列一つから読める型）。
+     * - `cli.required` と `cli.default` は、`ambient` には付けない。ないときの扱いは、型が省略可能かで決まる。
+     * - コマンドの入力の model のフィールドに付ける `cli.env` は、そのコマンドの引数の代わり（フラグか位置引数がなければ、環境変数から）で、
+     *   今のまま。どのコマンドにも共通の設定は、`ambient` に付ける。
+     *
+     * @adr.context `cli.env` は、コマンドの入力の model のフィールドにだけ付き、フラグか位置引数が与えられなかったときに、環境変数から
+     *   読むものだった。鍵や接続先のような、どのコマンドにも共通の設定を、コマンドごとの入力の model に、毎回書くことになっていた。
+     *   決定 MAIN_ADR377 で、`ambient` にデコレータを付けられるようになった。
+     * @adr.consequence `plugins/go-cli/cli.hozo` の `env` の付ける先に `ambient` が加わる。`go-cli` は、`ambient` の値を、プロセスの始めに
+     *   読む。ないときの扱いの要求が加わる（コードは、作業で決める）。
+     * @adr.alternative `ambient` にも `cli.required` と `cli.default` を付ける: `ambient` の型は、値が一つに決まった型で、省略可能かを、
+     *   型で言える。既定値は、仕様に値を書くことになり、決定 MAIN_ADR331 が、`ambient` に値を書かないとしたのと合わない
+     */
+    @adr.accepted
+    GOCLI_ADR7;
   }
 }

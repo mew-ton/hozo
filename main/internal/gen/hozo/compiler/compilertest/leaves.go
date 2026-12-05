@@ -37,6 +37,8 @@ type CheckCase struct {
 type CollectOutputsCases interface {
 	// OK は、正常に終わるケース。
 	OK() CollectOutputsCase
+	// ConfigInvalid は、例外 hozo.compiler.ConfigInvalid を投げるケース。
+	ConfigInvalid() CollectOutputsCase
 	// OutputConflict は、例外 hozo.compiler.OutputConflict を投げるケース。
 	OutputConflict() CollectOutputsCase
 	// UnknownNamespace は、例外 hozo.compiler.UnknownNamespace を投げるケース。
@@ -233,6 +235,17 @@ func RunLeaves(t *testing.T, leaves compiler.Leaves, c LeafCases) {
 			got, err := leaves.CollectOutputs(context.Background(), k.In, k.Checked)
 			if err != nil {
 				t.Fatalf("want no error, got %v", err)
+			}
+			if k.Then != nil {
+				k.Then(t, got, err)
+			}
+		})
+		t.Run("ConfigInvalid", func(t *testing.T) {
+			k := cases.ConfigInvalid()
+			got, err := leaves.CollectOutputs(context.Background(), k.In, k.Checked)
+			var want compiler.ConfigInvalid
+			if !errors.As(err, &want) {
+				t.Fatalf("want exception hozo.compiler.ConfigInvalid, got %v", err)
 			}
 			if k.Then != nil {
 				k.Then(t, got, err)

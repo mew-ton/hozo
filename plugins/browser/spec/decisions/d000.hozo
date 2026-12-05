@@ -1,9 +1,9 @@
-// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR4）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン browser の決定の記録（BROWSER_ADR1〜BROWSER_ADR20）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR4 */
+  /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR20 */
   classify Decision000 of never {
     /**
      * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
@@ -41,5 +41,913 @@ namespace hozo.decisions {
      */
     @adr.proposed
     BROWSER_ADR4;
+
+    /**
+     * ブラウザの画面の設計は、言語の今の仕組み（状態、分類、効果の遷移、配線）で書き、語彙は、写す相手の技術ごとに二つに分ける:
+     * ブラウザ（URL、履歴、保存）の語彙 `browser` と、描画した要素（HTML と、その上のイベント）の語彙 `html`。二つとも、プラグイン
+     * `browser` が配る。
+     *
+     * | 設計 | 書き方 | 語彙 |
+     * |---|---|---|
+     * | 今の場所（URL） | 状態。ブラウザが持つことを、語彙のデコレータで言う。出力の単位に一つ | `browser` |
+     * | ページ | 場所の状態の分類のケース。ケースに、パスを言うデコレータを付ける。パスは重ならず、どのパスにも合わない URL は `as else` のケース | `browser` |
+     * | ページの遷移 | 場所の分類への効果の遷移（`Page as any -> Order`）。履歴に積む | `browser` |
+     * | ページを開いたときの処理 | 入口。場所がそのケースに入るたび（アプリの中の遷移、直打ち、再読み込み、戻る・進む）に呼ばれる。パスとクエリの引数は、名前で、入口の引数に結ぶ | `browser` |
+     * | 入口が、どのページのものか | 入口に付けるデコレータ。書かなければ、どのページでも | `browser` |
+     * | 描画した要素（フォーム、リンク、ボタン） | `ambient`（決定 MAIN_ADR377、MAIN_ADR378）。型は、DOM のインターフェースに揃えた語彙の型（`html.FormElement`、`html.AnchorElement`） | `html` |
+     * | ユーザーの操作 | 入口。要素と、操作の種類（送信、クリックなど）を、デコレータの引数で言う | `html` |
+     * | ガード（どの状態のとき、操作が効くか） | 入口の配線の `match (by …)`。何もしないマスは、何もしないアーム。マスの漏れは、`match` が、すべてのケースを書く決まりで断る | なし |
+     * | 手順の中の状態、読み込み中、画面に渡す値 | 内部の状態の分類のケースと、その絞り込み | なし |
+     * | 受けなかった例外 | 決定 LANG_ADR132 のとおり。名前のない失敗は、ブラウザのプラグインが、決まったエラーの表示に解釈する | なし |
+     *
+     * - **要素は、役割とアクセシビリティで見分ける。** 役割は、要素の型から決まる（`html.AnchorElement` なら `link`）。要素を断定する
+     *   材料は、デコレータで言い、アクセシブルな名前などの、利用者にも支援技術にも見える性質を元にする。`id`、CSS のセレクタ、
+     *   `data-testid` のような、テストのための目印は、使わない。E2E のテストは、同じ役割と名前で、要素を探す。
+     * - **操作の入口は、遷移を起こすだけで、着いた先の読み込みを知らない。** 読み込みは、着いたページを開いたときの入口が受け持つ。
+     *
+     * ```
+     * namespace storefront {
+     *   state location: browser.Location;               // 付けるデコレータ: ブラウザの場所の印
+     *   classify Page of location {
+     *     Checkout;                                       // 付けるデコレータ: パス "/checkout"
+     *     Order;                                          // 付けるデコレータ: パス "/order/{key}"
+     *   }
+     *   ambient orderForm: html.FormElement;              // 付けるデコレータ: 見分ける材料
+     *   effect fn toOrderPage(key: OrderKey): effects Page as any -> Order;
+     *
+     *   export fn submitPlaceOrder(o: Order) {            // 付けるデコレータ: orderForm の送信の操作、ページ Checkout
+     *     match (by Checkout) {
+     *       Quoted => {
+     *         sendOrder(o);
+     *         val p = shop.placeOrder(o);
+     *         finishPlacing();
+     *         toOrderPage(p.key);
+     *       };
+     *       Entering, Placing => { };
+     *     }
+     *   }
+     *
+     *   export fn orderPageOpen(key: OrderKey) {          // 付けるデコレータ: ページ Order を開いたとき
+     *     val o = shop.orderByKey(key);
+     *     showOrder(o);
+     *   }
+     * }
+     * ```
+     *
+     * （デコレータの名前と引数は、この決定では決めないので、行末のコメントに、意味だけを書いた。）
+     *
+     * この決定で決めないこと（#396）: デコレータの名前と引数、フォームを見分ける材料（アクセシブルな名前か、`name` 属性か）、クエリの
+     * 引数の書き方、ページを離れるときの確かめ、ダイアログ、開いたときの処理の中での送り直しを、積むか置き換えるか、画面の言葉を
+     * 多言語にしたときの名前。同じ入口の追い越しと、待っている間に場所が変わることは、#343。
+     *
+     * @adr.context 語彙 `browser.page` は、ページを、パスを付けた op（返す union のアームが表示の状態）で書き、操作を `interaction(page,
+     *   when)`、例外の後の画面を `fallback`、URL の状態を `path` / `query` の付いた状態で書いていた。サンプル `order-app` は、アームごとの
+     *   操作、描き直し、待つこと、例外の後の画面を言えなかった（`tests/samples/order-app/README.md` の F30）。遷移は、操作の fn の中の
+     *   効果に埋もれていた。語彙を解釈するトランスパイラは、まだなかった。語彙は、写す相手の技術の整合性を先にして決める（決定
+     *   LANG_ADR120）。
+     * @adr.consequence 語彙 `browser.page` の、op に付ける `route`、`interaction`、`fallback`、状態に付ける `path` / `query` と、
+     *   `browser.page.Query` は、なくなる。語彙 `html` が加わる。サンプル `order-app` の `web/` の画面は、この形に書き直す。ブラウザに出す
+     *   トランスパイラ（React など）は、場所の状態、ページの分類、入口から、フック（状態、今のケース、操作の関数）と、URL と場所の対応を
+     *   作る。画面の操作の配線にも、流れのテストと、失敗を注入するテスト（決定 LANG_ADR117〜LANG_ADR119）が当たる。
+     * @adr.alternative 画面の手順を、アプリに一つの状態機械（手順の状態）で持ち、そのケースに URL を付ける: 手順に入らない画面（一覧、
+     *   設定）があり、一つの画面に手順のいくつもの段が乗り、手順はアプリに一つではないので、手順と画面が一対一にならない
+     * @adr.alternative URL と場所の状態を、ブラウザが直に合わせる（URL を開けば、場所がそのケースに入るだけ）: 戻るボタンや直打ちで、
+     *   どのページからどのページへも移れ、着いた先の読み込みを書く所がない
+     * @adr.alternative ページを開く処理を、遷移を起こす操作の入口に持たせる（操作が、場所の効果のあと、読み込みまで行う）: 操作は、
+     *   送信やクリックなど、ページの上のいろいろなきっかけで起き、戻るボタンで開かれたときは、場所がもう移っているので、同じ遷移の効果が、
+     *   呼ばれ方で、動いたり動かなかったりする
+     * @adr.alternative ガードを、入口に付けるデコレータ（例: `when: CheckoutView.Quoted`）で言う: 何もしないマスと、マスの漏れを、別の
+     *   決まりで言うことになる。配線の `match` なら、今の決まりで言える
+     * @adr.alternative 要素を、`id`、CSS のセレクタ、`data-testid` で見分ける: 利用者に見えない、テストのための目印で、アクセシビリティ
+     *   と結びつかない
+     * @adr.alternative 要素を、対象のない分類のケース（例: `classify Element of never { OrderForm; }`）で並べる: 要素は、値を分けた
+     *   ものではない
+     */
+    @adr.accepted
+    BROWSER_ADR5;
+
+    /**
+     * ブラウザが持つもの（場所、クッキー、保存、オリジン）は、語彙 `browser` が、状態と `ambient` の値として、用意する。使う側は、それを
+     * 宣言せず、分類し、読み、効果で変える。ページを開いたときの入口は、パスとクエリの引数を、HTTP の経路と同じく、フィールドに場所の
+     * デコレータを付けた model 一つで受け取る。
+     *
+     * ```
+     * namespace browser {
+     *   scalar Location extends string;
+     *   state location: Location;
+     *
+     *   model Cookies { [name: string]: string; }
+     *   state cookies: Cookies;
+     *
+     *   model Storage { [name: string]: string; }
+     *   state localStorage: Storage;
+     *   state sessionStorage: Storage;
+     *
+     *   scalar Origin extends string;
+     *   ambient val origin: Origin;
+     *
+     *   decorator page(pattern: string) for case of any;
+     *
+     *   @entry
+     *   decorator fn onOpen(page: any case of any);
+     *   decorator path(name: string?) for field;
+     *   decorator query(name: string?) for field;
+     * }
+     * ```
+     *
+     * - `location` は、今の URL。ページは、使う側が、`location` の分類のケースとして書き、ケースに `page(pattern)` を付けて、パスの形を
+     *   言う（決定 BROWSER_ADR5 の「ページ」の行）。どのパスにも合わない URL は、`as else` のケース。
+     * - `onOpen(page)` を付けた fn は、場所がそのページのケースに入るたびに呼ばれる入口（BROWSER_ADR5 の「ページを開いたときの処理」の
+     *   行）。引数は、model 一つで、そのフィールドに、`path(name)`（パスの中の `{name}` の値）か、`query(name)`（クエリの、その名前の値）を
+     *   付ける。`name` を省けば、フィールドの名前。語彙 `http` の、リクエストの model のフィールドに付ける `query`、`header` と、同じ形。
+     * - パスやクエリの値が、フィールドの型に変えられないとき、クエリの値がないときの扱いは、#396 で決める。
+     * - `cookies` は、JavaScript から読めるクッキー。HttpOnly のクッキーは、ブラウザが送るだけで、設計に出ない。
+     * - ページを受け取ったときの HTTP のヘッダーは、用意しない: ブラウザの JavaScript から読めない。リクエストに載せるヘッダーの値は、
+     *   経路のリクエストの model の、`http.header` を付けたフィールドで、呼ぶ側の配線が、アプリの状態か、`localStorage` や `cookies` から
+     *   読んで渡す。どのリクエストにも同じヘッダーを付ける仕組みは、置かない。
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   classify Page of browser.location {
+     *     @browser.page("/checkout")
+     *     Checkout;
+     *     @browser.page("/order/{key}")
+     *     Order;
+     *     NotFound as else;
+     *   }
+     *
+     *   model OrderPageParams {
+     *     @browser.path("key") key: string;
+     *     @browser.query("storeId") storeId: string;
+     *   }
+     *
+     *   @browser.onOpen(Page.Order)
+     *   export fn orderPageOpen(params: OrderPageParams) { … }
+     * }
+     * ```
+     *
+     * @adr.context 決定 BROWSER_ADR5 は、今の場所（URL）を、使う側が宣言した状態に、ブラウザが持つことを言うデコレータを付けて書く、
+     *   とし、デコレータの名前と引数は決めていなかった（#396）。決定 BROWSER_ADR2 は、ブラウザに保存する状態を、使う側の状態に付ける
+     *   デコレータ `browser.localStorage` で言う、としていた。パスとクエリの引数は、名前で、入口の引数に結ぶ、とだけ決めていた。語彙
+     *   `browser.page` には、URL の状態に付ける `path` と `query` と、クエリの model `browser.page.Query` があった。語彙 `http` は、経路の
+     *   引数を、リクエストの model のフィールドに、場所のデコレータ（`query`、`header`、`body`）を付けて受け取る。
+     * @adr.consequence 決定 BROWSER_ADR5 のうち、場所の状態を使う側が宣言する所と、決定 BROWSER_ADR2 のうち、`localStorage` を状態に
+     *   付けるデコレータにする所を、直す: どちらも、語彙が持つ状態になる。場所の状態は、ブラウザに一つなので、出力の単位に一つという
+     *   決まりは要らない。ブラウザに出すトランスパイラは、語彙の状態を、`window.location`、`document.cookie`、`localStorage`、
+     *   `sessionStorage`、`location.origin` に写す。リクエストのヘッダーの値の置き場は、アプリの設計の判断になる。名前空間 `browser.page` は、なくなる（ケースに付けるデコレータ
+     *   `browser.page` と、名前が当たる）。
+     * @adr.alternative 使う側が場所の状態を宣言し、ブラウザが持つことをデコレータで言う: ブラウザに一つしかないものを、アプリごとに
+     *   宣言することになり、二つ宣言したときの決まりが要る
+     * @adr.alternative パスの `{名前}` を、入口の同じ名前の引数に、じかに結び、クエリは、語彙が用意する状態（例: `browser.params`）から
+     *   読む: パスとクエリで受け取り方が分かれ、HTTP の経路の受け取り方とも違う
+     * @adr.alternative 場所を、JavaScript の `URL` と同じ構成の model にする: パス、クエリ、ハッシュを、一つの状態の中のフィールドで持ち、
+     *   ページの分類とクエリの引数の読み方が、同じ状態に重なる
+     * @adr.alternative ページを受け取ったときのヘッダーも、状態として用意する: ブラウザの JavaScript から読めず、写す相手の技術にない
+     *   （決定 LANG_ADR120）
+     * @adr.alternative どのリクエストにも同じヘッダーを付ける仕組み（既定のヘッダー、インターセプター）を置く: 経路の model に書いて
+     *   いないヘッダーが送られ、仕様から送るものが読めない
+     */
+    @adr.accepted
+    @adr.amends(Decision000.BROWSER_ADR5, Decision000.BROWSER_ADR2)
+    BROWSER_ADR6;
+
+    /**
+     * ページを開いたときの入口（`browser.onOpen`。決定 BROWSER_ADR6）の引数の model を、URL から埋められないとき、その URL は、そのページの
+     * ケースに合わない。場所は、ほかのページのケースにも合わなければ、`as else` のケースに入る。埋められないのは、次のとき:
+     *
+     * - パスの値（`browser.path` を付けたフィールド）が、フィールドの型に変えられない（例: `int` を元にした型に `abc`）。
+     * - クエリの値（`browser.query` を付けたフィールド）が、フィールドの型に変えられない。
+     * - `?` の付いていない型のフィールドの、クエリの値がない。`?` の付いた型のフィールドは、値がなければ `none`。
+     *
+     * ```
+     * namespace storefront {
+     *   scalar OrderKey extends int;
+     *
+     *   classify Page of browser.location {
+     *     @browser.page("/order/{key}")
+     *     Order;
+     *     NotFound as else;
+     *   }
+     *
+     *   model OrderPageParams {
+     *     @browser.path("key") key: OrderKey;
+     *     @browser.query("storeId") storeId: string;
+     *     @browser.query("tab") tab: string?;
+     *   }
+     *
+     *   @browser.onOpen(Page.Order)
+     *   export fn orderPageOpen(params: OrderPageParams) { … }
+     * }
+     * ```
+     *
+     * `/order/42?storeId=s1` は `Order` に入り、`tab` は `none`。`/order/abc?storeId=s1` と `/order/42` は、`Order` に入らず、`NotFound` に
+     * 入る。
+     *
+     * この決まりを実現するのは、語彙を解釈する、ブラウザに出すトランスパイラで、ページの語彙（`browser.page`、`browser.onOpen`、
+     * `browser.path`、`browser.query`）の解釈は、トランスパイラの、選べる機能。たとえば Vue に出すトランスパイラは、ルーター（vue-router や
+     * Nuxt）を使う出力のときに、その機能で実現する。ルーターを使わない出力では、ページの語彙を解釈しなくてよい（解釈するトランスパイラが
+     * ないデコレータは、設定の決まり CFG_REQ19 で知らせる。`main/docs/config.md`「解釈するトランスパイラ」）。
+     *
+     * @adr.context 決定 BROWSER_ADR6 は、ページを開いたときの入口が、パスとクエリの引数を、場所のデコレータ（`browser.path`、`browser.query`）
+     *   を付けた model 一つで受け取る、と決め、値を型に変えられないときと、クエリの値がないときの扱いを、決めていなかった。語彙 `http` は、
+     *   リクエストを入力の model に読めないとき、op を呼ぶ前の失敗（`http.BadRequest`）にする。
+     * @adr.consequence 入口は、埋まった model だけを受け取り、値の読み違いを扱わない。ページの判定（どのケースに入るか）は、パスの形だけで
+     *   なく、入口の model を埋められるかで決まる。値がなくてもよいクエリは、`http` のクエリと同じく、`T?` で書く。ルーターを持たないフレームワークや
+     *   出力の形では、ページの語彙は使えない。
+     * @adr.alternative ページのケースには入れ、埋められないことを、入口に例外として渡す: どのページの入口にも、同じ例外の扱いを書くことに
+     *   なる。ブラウザには、`http.BadRequest` を返す相手がいない
+     */
+    @adr.accepted
+    BROWSER_ADR7;
+
+    /**
+     * 要素を見分ける材料は、語彙 `html` の、`ambient val` に付けるデコレータで言う。testing-library のクエリと、その選択肢に揃える:
+     * デコレータの名前は、クエリの名前（`getByRole` など）から `get` を落とした形。並びは、クエリの優先順。引数は、クエリの第一引数を、
+     * 位置で渡す引数にし、選択肢を、同じ名前の、省ける引数にする（名前で渡す: `@html.byRole("heading", name: "注文", level: 2)`）。
+     * 上の六つは、a11y（利用者と支援技術に見える性質）で引く。下の三つは、a11y でない引き方で、書けるが、核の印 `@deprecated`（決定
+     * MAIN_ADR382。付いたデコレータを使えば、言語の検査が warning を出す）を持つ。
+     *
+     * ```
+     * namespace html {
+     *   decorator byRole(role: string, name: string?, description: string?, level: int?, hidden: boolean?) for ambient;
+     *   decorator byLabelText(text: string, exact: boolean?) for ambient;
+     *   decorator byPlaceholderText(text: string, exact: boolean?) for ambient;
+     *   decorator byText(text: string, exact: boolean?) for ambient;
+     *   decorator byAltText(text: string, exact: boolean?) for ambient;
+     *   decorator byTitle(text: string, exact: boolean?) for ambient;
+     *
+     *   @deprecated("Not an accessible query. Use byRole, byLabelText or another accessible query.")
+     *   decorator byTestId(id: string, exact: boolean?) for ambient;
+     *   @deprecated("Not an accessible query. Use byRole, byLabelText or another accessible query.")
+     *   decorator bySelector(css: string) for ambient;
+     *   @deprecated("Not an accessible query. Use byRole, byLabelText or another accessible query.")
+     *   decorator byXPath(path: string) for ambient;
+     * }
+     * ```
+     *
+     * - `byRole` の `role` は、書く人が、ARIA の役割の名前で書く（`"link"`、`"button"`）。要素の型（`html.AnchorElement` など）からは、
+     *   決めない: 役割は、`role` 属性で変わり（`<a role="button">`）、`href` のない `<a>` は、`link` の役割を持たない（`href` を付けずに
+     *   描く、ルーターのリンクの部品がある）。
+     * - 選択肢の意味は、testing-library の同じ名前の選択肢と同じ。`name` と `description` は、アクセシブルな名前と説明。`level` は、
+     *   見出しの水準。`hidden` は、支援技術から隠れた要素も探すか。`exact` は、文字を、全体が一致で比べるか（省けば、全体が一致）。
+     * - 要素の、そのときの状態で絞る選択肢（`checked`、`selected`、`pressed`、`expanded`、`current`、`busy`、`value`）は、持たない:
+     *   `ambient val` は、状態が変わっても同じ一つの要素を指す。状態は、設計の状態と効果で言う。
+     * - CSS のセレクタで絞る選択肢（`selector`、`ignore`）は、持たない: a11y でない引き方は、非推奨の三つに分けてある。
+     * - 文字に、正規表現と、関数（`normalizer` など）は、渡せない: デコレータの引数は、リテラルと名前だけ。
+     * - E2E のテストは、同じクエリと選択肢で、要素を探す。
+     * - `<form name="order">` の `name` 属性は、a11y の材料ではない。フォームは、`aria-label` などのアクセシブルな名前を付けて
+     *   `byRole("form", name: …)` で引くか、`bySelector` で引いて warning を受ける。
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   @html.byRole("link", name: "戻る")
+     *   ambient val backLink: html.AnchorElement;
+     *
+     *   @html.byRole("heading", name: "注文の確認", level: 1)
+     *   ambient val title: html.HeadingElement;
+     *
+     *   @html.byLabelText("メールアドレス")
+     *   ambient val emailInput: html.InputElement;
+     *
+     *   @html.bySelector("form[name=order]")
+     *   ambient val orderForm: html.FormElement;      // warning: 非推奨のデコレータ
+     * }
+     * ```
+     *
+     * @adr.context 決定 BROWSER_ADR5 は、要素を、役割とアクセシブルな名前で見分け、役割は要素の型から決まる（`html.AnchorElement` なら
+     *   `link`）とし、`id`、CSS のセレクタ、`data-testid` は使わない、としていた。見分ける材料のデコレータの名前と引数は、決めていなかった
+     *   （#396）。a11y で引けない要素（アクセシブルな名前のない、既存の画面のフォームなど）を、設計に書く道がなかった。
+     * @adr.consequence BROWSER_ADR5 の「役割は、要素の型から決まる」は、「役割は、`byRole` の引数に書く」に変わる。BROWSER_ADR5 の
+     *   「`id`、CSS のセレクタ、`data-testid` は、使わない」は、「書けるが、非推奨で、書いたら warning」に変わる。語彙 `html` を解釈する
+     *   トランスパイラと、E2E のテストを作るものは、九つの引き方と選択肢を、testing-library の同じ名前のクエリと選択肢に、そのまま写せる。
+     * @adr.alternative 役割を、要素の型から決める（`html.AnchorElement` なら `link`）: `role` 属性で役割を変えた要素や、`href` のない
+     *   `<a>` を、誤った役割で探すことになる
+     * @adr.alternative a11y でない引き方を、書けなくする: a11y で引けない既存の画面を、設計に書けない
+     * @adr.alternative 名前と選択肢を、語彙が独自に付ける（例: `accessibleName`、`label`）: テストを書く人が、testing-library のクエリとの
+     *   対応を、覚え直すことになる
+     * @adr.alternative 選択肢を、一つの model の引数にまとめる（例: `byRole("heading", options)`）: デコレータの引数はリテラルと名前だけで、
+     *   その場で model の値を書けない。名前で渡す引数なら、testing-library の選択肢と同じ名前で、一つずつ書ける
+     * @adr.alternative warning を、語彙 `html` を配るプラグインの検査で出す: 語彙だけのプラグインが、そのために検査の WASM を持つことになる
+     */
+    @adr.accepted
+    @adr.amends(Decision000.BROWSER_ADR5)
+    BROWSER_ADR8;
+
+    /**
+     * 利用者の操作の入口は、語彙 `html` の、DOM のイベントの名前に `on` を付けた、`@entry` のデコレータで言う。第一引数に、操作を受ける
+     * 要素の `ambient val` を名指す。引数の種類は `any ambient of html.Element`（決定 MAIN_ADR378: `ambient` の宣言を名指す引数。`of` の型に
+     * 渡せる `ambient` だけ）。要素の型は、`html.Element` を継承した `ambient scalar`（決定 MAIN_ADR379、MAIN_ADR380）。
+     *
+     * ```
+     * namespace html {
+     *   ambient scalar Element;
+     *   ambient scalar AnchorElement extends Element;
+     *   ambient scalar ButtonElement extends Element;
+     *   ambient scalar FormElement extends Element;
+     *   ambient scalar InputElement extends Element;
+     *   ambient scalar HeadingElement extends Element;
+     *
+     *   @entry
+     *   decorator fn onClick(target: any ambient of Element);
+     *   @entry
+     *   decorator fn onSubmit(target: any ambient of Element);
+     *   @entry
+     *   decorator fn onInput(target: any ambient of Element);
+     *   @entry
+     *   decorator fn onChange(target: any ambient of Element);
+     * }
+     * ```
+     *
+     * - 要素の型は、DOM の、HTML の要素のインターフェースと一対一で、名前は、インターフェースの名前から `HTML` を落とした形
+     *   （`HTMLElement` は `html.Element`、`HTMLHeadingElement` は `html.HeadingElement`）。当たる要素と継承も、そのインターフェースに
+     *   揃える: `html.HeadingElement` は `h1`〜`h6` で、専用のインターフェースを持たない要素（`hgroup` など）は `html.Element`。見出しの
+     *   水準は、型ではなく、`byRole` の `level`（決定 BROWSER_ADR8）で言う。
+     * - イベントは、DOM のイベント（`click`、`submit`、`input`、`change`）。キーボードやホバーなど、ほかのイベントは、要るときに足す。
+     * - 名指せる要素は、型が `html.Element` に渡せる `ambient` だけ。どの要素の型でも名指せ、イベントと要素の型の組み合わせ（`onSubmit`
+     *   に `html.FormElement` 以外を渡すなど）は、言語では限らない。
+     * - 入口の fn が受け取る引数（フォームの値など）は、#396 で決める。
+     * - E2E のテストは、testing-library の user-event（`click`、`type` など）で、同じイベントを起こす。
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   @html.byRole("form", name: "注文")
+     *   ambient val orderForm: html.FormElement;
+     *
+     *   @html.byRole("link", name: "戻る")
+     *   ambient val backLink: html.AnchorElement;
+     *
+     *   @html.onSubmit(orderForm)
+     *   export fn submitPlaceOrder(o: Order) {
+     *     match (by Checkout) {
+     *       Quoted => {
+     *         sendOrder(o);
+     *         val p = shop.placeOrder(o);
+     *         finishPlacing();
+     *         toOrderPage(p.key);
+     *       };
+     *       Entering, Placing => { };
+     *     }
+     *   }
+     *
+     *   @html.onClick(backLink)
+     *   export fn backToCart() {
+     *     toCartPage();
+     *   }
+     * }
+     * ```
+     *
+     * @adr.context 決定 BROWSER_ADR5 は、操作の入口を、遷移を起こすだけの fn とし、入口を言うデコレータの名前と引数を決めていなかった
+     *   （#396）。決定 BROWSER_ADR8 で、要素は、語彙 `html` の見分け方のデコレータを付けた `ambient val` になった。決定 MAIN_ADR378 の例は、
+     *   操作の種類を列挙の値で渡す一つのデコレータ（`userAction(kind, target)`）で書いていた。
+     * @adr.consequence 語彙 `html` に、要素の型（`html.Element` と、それを継承した型）と、四つの入口のデコレータが加わる。ブラウザに出す
+     *   トランスパイラは、入口を、画面のフレームワークのイベントの受け口（React の `onClick`、Vue の `@click`）に写せる。
+     * @adr.alternative 操作の種類を列挙の値で渡す、一つのデコレータ（例: `userAction(UserAction.Submit, orderForm)`）: 画面のフレームワーク
+     *   のイベントの受け口と、名前が一対一に対応しない。種類ごとに、入口の引数（フォームの値など）を変えられない
+     * @adr.alternative 名前を、利用者の操作で付ける（例: `onPress`、`onType`）: DOM のイベントの名前と、画面のフレームワークの受け口の
+     *   名前と、ずれる
+     * @adr.alternative 要素の型を、タグの名前ごとに置く（例: `H1Element`、`HgroupElement`）: DOM と画面のフレームワークの型に、一対一で
+     *   写せない。見出しの水準のような、役割の性質が、型と `byRole` の両方に出る
+     * @adr.alternative 入口を、語彙 `browser` に置く: 操作を受けるのは要素で、要素の型と見分け方は、語彙 `html` にある
+     */
+    @adr.accepted
+    BROWSER_ADR9;
+
+    /**
+     * ページの分類は、アプリの名前空間に置き、ページごとに、子の名前空間を分ける。ページの名前空間には、そのページの画面の上の状態を、
+     * `state` で置く。入力欄の値も、その状態の一つで、語彙 `html` の `valueOf(control)` を状態に付けて、入力欄の `ambient val` と結ぶ。
+     * 操作の入口（決定 BROWSER_ADR9 の `onClick`、`onSubmit`、`onInput`、`onChange`）は、引数を取らず、値は、ページの状態から読む。
+     *
+     * ```
+     * namespace html {
+     *   decorator valueOf(control: any ambient of Element) for state;
+     * }
+     * ```
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   classify Page of browser.location {
+     *     @browser.page("/checkout")
+     *     Checkout;
+     *     @browser.page("/order/{key}")
+     *     Order;
+     *     NotFound as else;
+     *   }
+     * }
+     *
+     * namespace storefront.checkout {
+     *   @html.valueOf(emailInput)
+     *   state email: string;
+     *   @html.valueOf(quantityInput)
+     *   state quantity: int;
+     *
+     *   @html.byLabelText("メールアドレス")
+     *   ambient val emailInput: html.InputElement;
+     *   @html.byLabelText("数量")
+     *   ambient val quantityInput: html.InputElement;
+     *   @html.byRole("form", name: "注文")
+     *   ambient val orderForm: html.FormElement;
+     *
+     *   @html.onSubmit(orderForm)
+     *   export fn submitOrder() {
+     *     val p = shop.placeOrder(email, quantity);
+     *     toOrderPage(p.key);
+     *   }
+     * }
+     * ```
+     *
+     * - 入口の fn が読む状態は、ほかの配線の op と同じく、本体から決まる。
+     * - `onInput`、`onChange` は、値を受け取るためではなく、入力に応じて何かをするときに使う。
+     * - 画面の上の状態は、ほかの状態と同じ書き方なので、流れのテストで、入力欄に入った値を、状態として置ける。
+     * - この決定で決めないこと（#396）: 入力欄の状態を変えるのが、利用者の入力（ブラウザ）であることを、どの効果として言うか。ページを
+     *   離れたときに、ページの状態を空に戻すか（状態の寿命）。入力欄の文字を、状態の型（`int` など）に変えられないときの扱い。
+     *
+     * @adr.context 決定 BROWSER_ADR5、BROWSER_ADR6 は、ページを、場所の状態 `browser.location` の分類のケースにし、ページを開いたときの
+     *   入口は、パスとクエリを、フィールドにデコレータを付けた model 一つで受け取るとしていた。操作の入口（決定 BROWSER_ADR9）が何を
+     *   受け取るか、フォームの値をどう渡すかは、決めていなかった（#396）。
+     * @adr.consequence 画面の上の状態と、入力欄と状態の結び付きが、ページの名前空間に並び、画面に何があるかを、名前空間で読める。
+     *   ブラウザに出すトランスパイラは、`valueOf` を、画面のフレームワークの、入力欄と値の結び付け（Vue の `v-model`、React の制御された
+     *   入力）に写せる。
+     * @adr.alternative 入口の引数で、フォームの値を受け取る（例: `onSubmit` は、フィールドに `valueOf` を付けた model を受け取り、
+     *   `onInput` は値一つを受け取る）: イベントごとに、受け取る形の決まりが要る。入力の途中の値を、ほかの入口や表示から読めず、
+     *   テストで置けない
+     * @adr.alternative 入力欄を、HTML の `name` 属性で、フォームの値に結ぶ: `name` 属性は、a11y の材料でなく（決定 BROWSER_ADR8）、
+     *   綴りの誤りを検査で見つけられない
+     * @adr.alternative 画面の上の状態を、アプリの名前空間に、ページを分けずに置く: どの状態がどのページのものかが、名前で分からない
+     */
+    @adr.accepted
+    BROWSER_ADR10;
+
+    /**
+     * 語彙 `html` の `valueOf(control)`（決定 BROWSER_ADR10）を付けた状態は、利用者が入力欄に入力すると、ブラウザが、その状態の組み込みの
+     * 効果（`single` の状態なら `put`。`main/docs/check.md`「状態の形」）を行って変える。配線からも、ほかの状態と同じく、組み込みの効果で
+     * 変えられ、変えれば、入力欄の表示も変わる。
+     *
+     * ```
+     * namespace storefront.checkout {
+     *   @html.valueOf(emailInput)
+     *   state email: string;            // 利用者が入力すると、ブラウザが email.put を行う
+     *
+     *   @html.byLabelText("メールアドレス")
+     *   ambient val emailInput: html.InputElement;
+     *   @html.byRole("form", name: "注文")
+     *   ambient val orderForm: html.FormElement;
+     *
+     *   @html.onSubmit(orderForm)
+     *   export fn submitOrder(): effects email.put {
+     *     val p = shop.placeOrder(email);
+     *     email.put("");                // 送ったら、入力欄を空にする
+     *     toOrderPage(p.key);
+     *   }
+     * }
+     * ```
+     *
+     * - 利用者の入力で状態を変えるのに、入口の fn は要らない。ブラウザに出すトランスパイラは、`valueOf` を、画面のフレームワークの、
+     *   入力欄と値の双方向の結び付け（Vue の `v-model`、React の制御された入力）に写す。
+     * - 流れのテストでは、利用者の入力を、その状態への組み込みの効果として置く。
+     * - この決定で決めないこと: 入力欄の種類ごとの、値と状態の型の対応（チェックボックスの、選んだかどうか、複数を選べる選択欄、
+     *   ファイルの入力など、値が文字一つでない入力欄）。語彙 `html` を作るときに決める。
+     *
+     * @adr.context 決定 BROWSER_ADR10 で、入力欄の値は、ページの名前空間の状態に置き、`valueOf` で入力欄と結ぶことになった。Hozo の状態は、
+     *   効果でしか変わらない（`main/docs/check.md`「状態の形」）が、入力欄の状態は、利用者の入力でブラウザが変え、設計の配線の中に、
+     *   変える効果がなかった。
+     * @adr.consequence 入力欄の状態も、効果で変わる決まりの中に収まる。初期値を入れる、送った後に空にする、は、配線の組み込みの効果で
+     *   書く。
+     * @adr.alternative 入力のたびに、`onInput` の入口の fn を書き、その中で組み込みの効果を行う: `valueOf` と同じ結び付きを、入力欄
+     *   ごとに二度書くことになる
+     * @adr.alternative 入力欄の状態は、ブラウザだけが変え、配線からは変えられない: 送った後に入力欄を空にすることや、初期値を入れる
+     *   ことが書けない
+     */
+    @adr.accepted
+    BROWSER_ADR11;
+
+    /**
+     * ブラウザのメモリに置く状態（ページの名前空間の状態。決定 BROWSER_ADR10）の実行の範囲（決定 MAIN_ADR383: 状態は、それを持つ
+     * 実行の範囲が始まってから終わるまである）は、そのページをタブで開いている間。ページを離れても、言語は、ページの状態を戻さない。
+     * 戻したいときは、ページを開いたときの入口（`browser.onOpen`）で、初めの値を入れる。
+     *
+     * ```
+     * namespace storefront.checkout {
+     *   @html.valueOf(emailInput)
+     *   state email: string;
+     *   @html.valueOf(quantityInput)
+     *   state quantity: int;
+     *
+     *   @browser.onOpen(storefront.Page.Checkout)
+     *   export fn checkoutOpen(): effects email.put, quantity.put {
+     *     email.put("");
+     *     quantity.put(1);
+     *   }
+     * }
+     * ```
+     *
+     * - 離れて戻ったときに、入力を残すか（下書き）、戻すかは、`onOpen` に書くかどうかで、画面ごとに決まる。
+     * - タブで開き直す（再読み込みを含む）と、範囲が新しく始まる。語彙 `browser` の `localStorage`、`cookies` は、ブラウザの保存に置く
+     *   状態で、範囲は、ブラウザが保存している間（決定 BROWSER_ADR6）。
+     * - ブラウザに出すトランスパイラは、画面の部品が消えても値が残るように、状態を、部品の外（ストア）に置く。
+     *
+     * @adr.context 決定 BROWSER_ADR10 で、画面の上の状態を、ページごとの名前空間に置くことになった。ページを離れたときに、ページの
+     *   状態を空に戻すかを、決めていなかった。画面のフレームワークでは、部品の中の状態は、部品が消えると消える。
+     * @adr.consequence ページの名前空間と、ページの分類のケースを結ぶ書き方は、要らない。戻し忘れは、流れのテストで、前の値が残る
+     *   こととして見える。
+     * @adr.alternative ページを離れたら、ページの名前空間の状態を、言語が自動で空に戻す: 名前空間とページのケースを結ぶ書き方が要り、
+     *   下書きを残す画面が書けない
+     */
+    @adr.accepted
+    BROWSER_ADR12;
+
+    /**
+     * 入力欄の値を、`valueOf`（決定 BROWSER_ADR10）で結んだ状態の型に変えられないこと（`int` の状態の入力欄に、数でない文字が入る
+     * など）は、設計で扱わない。設計が求める型と違う値が入ることは、仕様の例外として宣言していない失敗（名前のない失敗。Java の
+     * `RuntimeException` に当たるもの）と同じく、設計できないものとする。入力の文字を、状態の型に直すことは、画面の実装が受け持つ。
+     *
+     * ```
+     * namespace storefront.checkout {
+     *   @html.valueOf(quantityInput)
+     *   state quantity: int;        // 数でない文字を、int に直すこと、直せないときの扱いは、画面の実装が持つ
+     * }
+     * ```
+     *
+     * - 語彙 `html` は、変えられないときの扱いを言うデコレータも、変える fn を結ぶ書き方も、持たない。
+     * - 入力の値の検査（必須、範囲など）を設計で言うことは、この決定の外。
+     *
+     * @adr.context 決定 BROWSER_ADR10 で、入力欄の値は、ページの名前空間の状態に置き、`valueOf` で入力欄と結ぶことになった。入力欄の
+     *   値は、ブラウザでは文字で、状態の型が `int` などのとき、変えられない入力が起きる。その扱いを決めていなかった（#396）。
+     * @adr.consequence 入力欄の状態の型は、設計が求める値の型を言うだけになる。変える処理の置き場（変える部品を作るか、入力欄を使う
+     *   周りで変えるか）は、画面の実装と、写す相手の画面のフレームワークの書き方に任される。
+     * @adr.alternative 入力の文字を状態の型に変える処理を、Hozo の fn で書き、`valueOf` に結ぶ: 画面のフレームワークの多くは、部品の
+     *   見た目とロジックを一つに書くことを勧め、Hozo の fn を、どの部品のどの処理に結べるかが、定まらない
+     * @adr.alternative 変えられないときの扱い（例: 状態を変えない、空にする、例外を投げる）を、語彙 `html` のデコレータで選ばせる:
+     *   変える処理の置き場は、変える部品を作る、入力欄を使う周りで変える、など、いくつもの書き方があり、Hozo から見た最適な一つを
+     *   決められない
+     * @adr.alternative 入力欄の状態を `string` に限り、型に変えるのは、送るときの配線で行う: 画面のフレームワークの、数の入力欄
+     *   （`type="number"`）のように、もう型の付いた値を渡すものと合わない
+     */
+    @adr.accepted
+    BROWSER_ADR13;
+
+    /**
+     * 操作の入口（決定 BROWSER_ADR9）が、どのページのものかは、入口の fn に付ける `browser.at(...cases)` で、ページかレイアウトの
+     * ケースを名指して言う。レイアウトは、ページをまとめるもので、対象のない分類（`classify Layout of never`）のケースとして書き、ケースに
+     * `browser.layout(...pages)` を付けて、そのレイアウトのページを並べる。`browser.layout.else` を付けたケースは、
+     * ほかのケースに並べなかった、残りのページ。`at` を省いた入口は、どのページでも出る。
+     *
+     * ```
+     * namespace browser {
+     *   decorator at(...cases: any case of any) for op;
+     *   decorator layout(...pages: any case of any) for case of any;
+     *   namespace layout {
+     *     decorator else for case of any;
+     *   }
+     * }
+     * ```
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   classify Page of browser.location {
+     *     @browser.page("/login")
+     *     Login;
+     *     @browser.page("/signup")
+     *     Signup;
+     *     @browser.page("/cart")
+     *     Cart;
+     *     @browser.page("/order/{key}")
+     *     Order;
+     *     NotFound as else;
+     *   }
+     *
+     *   classify Layout of never {
+     *     @browser.layout(Page.Login, Page.Signup)
+     *     Guest;
+     *     @browser.layout.else()
+     *     Member;
+     *   }
+     *
+     *   @browser.at(Layout.Member)
+     *   @html.onClick(logoutButton)
+     *   export fn logout() { … }
+     *
+     *   @browser.at(Page.Order)
+     *   @html.onClick(cancelButton)
+     *   export fn cancelOrder() { … }
+     *
+     *   @html.onClick(cartLink)
+     *   export fn toCart() { … }
+     * }
+     * ```
+     *
+     * （決定のコメントの中では、引数のないデコレータも、行の頭で印と読まれないように、空の括弧を付けて書いた。）
+     *
+     * - `at` には、ケースをいくつも並べられる（`at(Page.Cart, Page.Order)`）。
+     * - レイアウトは、場所の値を分ける分類ではなく、ページの名前のまとまりなので、対象のない分類にする（型にも、`match` にも、効果の
+     *   遷移にも書けない。`main/docs/check.md`「分類」の「対象のない分類」）。
+     * - レイアウトの分類の、どのケースにも `layout` か `layout.else` を付け、どのページも、ちょうど一つのケースに入る。`layout.else` の
+     *   ケースがなければ、どのページも、どれかのケースの `layout` に並べる。並べ漏れと、二つのケースに並べたページは、検査で断る（コードは、作業で決める）。
+     *   `layout.else` のケースは、一つのレイアウトの分類に、一つまで。
+     * - ページを開いたときの入口（`browser.onOpen`）には、`at` を付けない: 引数で、もうページを名指している。
+     * - ブラウザに出すトランスパイラは、レイアウトの分類を、画面のフレームワークのレイアウト（Nuxt の `layouts/`、Next.js の `layout`）に
+     *   写し、`at` でレイアウトを名指した入口の部品を、そのレイアウトに置く。
+     * - デコレータ `browser.layout` と、名前空間 `browser.layout`（`else` を持つ）が、同じ名前で並べられるかは、作業で、名前の解決の決まり
+     *   （`main/docs/resolve.md`）に照らす。並べられなければ、名前を変える決定を足す。
+     *
+     * @adr.context 決定 BROWSER_ADR5 は、入口がどのページのものかを、デコレータで言うとしていた。名前と引数は、決めていなかった（#396）。
+     *   ページの名前空間（決定 BROWSER_ADR10）は、ページの分類のケースと結び付いていない。名前空間には、デコレータを付けられない
+     *   （#265）。ヘッダーのように、いくつものページに出る部品があり、「ログインした後の画面のすべて」のような、ページのまとまりで
+     *   言いたい入口がある。
+     * @adr.consequence 「ログインした後の画面」のような、ページのまとまりに、名前が付く。新しいページをどのレイアウトに入れるかは、
+     *   書く人が、`layout` に並べるか、`layout.else` のケースに任せるかで決める。
+     * @adr.alternative レイアウトを、場所の分類（`classify Layout of browser.location`）にする: レイアウトは、場所の値を分けるのではなく、
+     *   ページの名前をまとめるだけで、レイアウトで `match` や遷移を書く場面がない。ケースごとの場所の型も、要らない
+     * @adr.alternative `at` と、除くページを並べる `notAt`（例: `notAt(Page.Login, Page.Signup)`）: ページが増えるたびに、意図せず、
+     *   その入口が出るページが増える。ページのまとまりに、名前が付かない
+     * @adr.alternative 入口のページを、入口を置いた名前空間から決める: プラグインは、書き方から出力を推論しない
+     *   （`plugins/language/docs/requirements.md`「出力を推論しない」）
+     * @adr.alternative 入口のページを、要素の `ambient val` に付ける: 一つの要素に、ページごとに違う入口が付くことがあり、トランス
+     *   パイラが置き場を要るのは、入口
+     */
+    @adr.accepted
+    BROWSER_ADR14;
+
+    /**
+     * 場所を変える効果（ページの分類への遷移。決定 BROWSER_ADR5）が、ブラウザの履歴に積むか（`pushState`）、置き換えるか
+     * （`replaceState`）は、設計では扱わない。ブラウザに出すトランスパイラが、写す相手のルーターの慣習に従って決める。
+     *
+     * - ページを開いたときの入口（`browser.onOpen`）の中での送り直し（ログインしていないので、ログインのページへ送る、など）は、
+     *   トランスパイラが、ルーターのナビゲーションガード（vue-router のガード、Nuxt のミドルウェア）に写せば、ルーターの慣習で
+     *   置き換えになり、戻るボタンで送り直しの前のページに戻って抜けられなくなることは、起きない。
+     * - 語彙 `browser` は、積むか置き換えるかを言うデコレータを持たない。
+     *
+     * @adr.context 遷移は、ページの分類への効果で書く（決定 BROWSER_ADR5）。ページを開いたときの入口の中での送り直しを、履歴に積むと、
+     *   戻るボタンで送り直しの前のページに戻り、また送られて、抜けられなくなる。積むか置き換えるかを、設計で言うかを決めていなかった
+     *   （#396）。
+     * @adr.consequence 効果の宣言と、呼ぶ所の書き方は、履歴の扱いを言わない。積むか置き換えるかは、トランスパイラの文書が、写す
+     *   相手のルーターごとに言う。
+     * @adr.alternative 効果の宣言に、置き換えを言うデコレータを付ける（例: `browser.replace`）: 画面のフレームワークのルーターが、
+     *   ガードの中の送り直しを置き換えにする慣習を、もう持っていて、設計で言い直すことになる
+     * @adr.alternative `onOpen` の中から呼んだ遷移を、言語が置き換えにする: 同じ効果が、呼ぶ所で振る舞いを変え、`onOpen` から呼ぶ fn
+     *   の奥で呼んだときの扱いの決まりも、要る
+     */
+    @adr.accepted
+    BROWSER_ADR15;
+
+    /**
+     * ダイアログが開いているかは、ページの名前空間の状態に置き、語彙 `html` の `openOf(dialog)` を状態に付けて、ダイアログの要素の
+     * `ambient val` と結ぶ。入力欄の `valueOf`（決定 BROWSER_ADR10、BROWSER_ADR11）と同じ形で、利用者がブラウザでダイアログを閉じると
+     * （Esc キーなど）、ブラウザが、その状態の組み込みの効果を行って変え、配線から組み込みの効果で変えれば、ダイアログが開く、閉じる。
+     *
+     * ```
+     * namespace html {
+     *   decorator openOf(dialog: any ambient of DialogElement) for state;
+     * }
+     * ```
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront.order {
+     *   @html.openOf(cancelDialog)
+     *   state cancelDialogOpen: boolean;
+     *
+     *   @html.byRole("dialog", name: "注文の取り消し")
+     *   ambient val cancelDialog: html.DialogElement;
+     *   @html.byRole("button", name: "取り消す")
+     *   ambient val cancelButton: html.ButtonElement;
+     *
+     *   @browser.at(Page.Order)
+     *   @html.onClick(cancelButton)
+     *   export fn askCancel() {
+     *     cancelDialogOpen.put(true);
+     *   }
+     * }
+     * ```
+     *
+     * - ダイアログの中の入力欄の値は、ほかの入力欄と同じく、`valueOf` で結んだ、ページの状態。中のボタンやフォームは、操作の入口
+     *   （決定 BROWSER_ADR9）。
+     * - 語彙 `html` は、答えを待つ呼び出し（例: `val ok = confirm("取り消しますか")`）を持たない。ブラウザの `window.confirm` を使う
+     *   ときは、設計の外の関数として、`ambient fn`（決定 MAIN_ADR381）で書く。
+     * - この決定で決めないこと: 開いているかの状態の型（`boolean` か、開いている・閉じているの分類か）。入力欄の種類ごとの値の型
+     *   （決定 BROWSER_ADR11）と同じく、語彙 `html` を作るときに決める。
+     *
+     * @adr.context ダイアログの開閉を、開いているかの状態と、開く効果と、閉じる操作に分けるか、答えを待つ呼び出しにするかを、
+     *   決めていなかった（#396）。決定 BROWSER_ADR10、BROWSER_ADR11 で、入力欄の値は、`valueOf` で入力欄と結んだ状態になり、
+     *   ブラウザも配線も、組み込みの効果で変える。状態と、ダイアログの表示を結ぶ書き方は、なかった。
+     * @adr.consequence 入力欄もダイアログも、「要素と状態を結ぶデコレータを状態に付ける」一つの形で言える。ブラウザに出す
+     *   トランスパイラは、`openOf` を、`<dialog>` の開閉や、画面のフレームワークのモーダルの部品の開閉の値に写す。
+     * @adr.alternative 開いているかの代わりに、ダイアログが扱う値（例: 取り消す注文のキー）を状態にし、値があれば開いているとする:
+     *   開いているかと、扱う値が、一つの状態に混ざり、値を持たないダイアログが書けない
+     * @adr.alternative 答えを待つ呼び出しにする: 配線が、利用者の答えを待って止まり、その間に、ほかの入口が動いたり、場所が変わったり
+     *   する（#343）。画面のフレームワークのダイアログの部品の多くは、状態で開閉する
+     */
+    @adr.accepted
+    BROWSER_ADR16;
+
+    /**
+     * 要素を見分けるデコレータ（決定 BROWSER_ADR8 の、語彙 `html` の九つ）は、省ける名前付きの引数 `within` を持つ。`within` に要素の
+     * `ambient val` を名指すと、その要素の中から探す。testing-library の `within(要素).getByRole(…)` に当たる。
+     *
+     * ```
+     * namespace html {
+     *   decorator byRole(role: string, name: string?, description: string?, level: int?, hidden: boolean?,
+     *                    within: any ambient of Element?) for ambient;
+     *   decorator byLabelText(text: string, exact: boolean?, within: any ambient of Element?) for ambient;
+     *   // byPlaceholderText、byText、byAltText、byTitle、byTestId、bySelector、byXPath も、同じく within を持つ
+     * }
+     * ```
+     *
+     * 使う側（ダイアログの中のフォームと入力欄）:
+     *
+     * ```
+     * namespace storefront.order {
+     *   @html.valueOf(cancelTargetInput)
+     *   state cancelTarget: OrderKey;
+     *
+     *   @html.byRole("dialog", name: "注文の取り消し")
+     *   ambient val cancelDialog: html.DialogElement;
+     *   @html.byRole("form", name: "取り消し", within: cancelDialog)
+     *   ambient val cancelForm: html.FormElement;
+     *   @html.byLabelText("取り消す注文", within: cancelDialog)
+     *   ambient val cancelTargetInput: html.InputElement;
+     *
+     *   @browser.at(Page.Order)
+     *   @html.onSubmit(cancelForm)
+     *   export fn submitCancel() {
+     *     shop.cancelOrder(cancelTarget);
+     *     cancelDialogOpen.put(false);
+     *   }
+     * }
+     * ```
+     *
+     * - `within` を省けば、ページ全体から探す（決定 BROWSER_ADR8 のまま）。
+     * - `within` に名指した要素も、見分けるデコレータで見分けた `ambient val`。中から探す、を重ねられる。
+     * - E2E のテストは、`within` を、testing-library の `within` に写す。
+     *
+     * @adr.context 決定 BROWSER_ADR8 の見分け方は、ページ全体から探す。ダイアログの中の要素（決定 BROWSER_ADR16）や、一覧の一行の中の
+     *   ボタンのように、同じ名前の要素がページに並ぶとき、どれを指すかを言えなかった。
+     * @adr.consequence 見分けるデコレータの引数に、`within` が加わる。要素の見分け方が、要素の入れ子を言える。
+     * @adr.alternative 中から探す、を別のデコレータにする（例: `@html.within(cancelDialog)` を、見分けるデコレータと並べて付ける）:
+     *   見分けるデコレータが二つに分かれ、どの見分け方に当たるかが、並びで決まる
+     * @adr.alternative 要素を、入れ子の名前空間に置き、名前空間で中から探すを言う: プラグインは、書き方から出力を推論しない
+     *   （`plugins/language/docs/requirements.md`「出力を推論しない」）。名前空間には、デコレータを付けられない（#265）
+     */
+    @adr.accepted
+    @adr.amends(Decision000.BROWSER_ADR8)
+    BROWSER_ADR17;
+
+    /**
+     * ページを離れる前に呼ばれる入口は、語彙 `browser` の `@entry` のデコレータ `onBeforeLeave(page)` で言う。名前は、vue-router の
+     * `onBeforeRouteLeave` に倣う。離れるのを確かめる、止めることは、設計では扱わず、入口の fn の中身と、写す相手の技術に任せる。
+     *
+     * ```
+     * namespace browser {
+     *   @entry
+     *   decorator fn onBeforeLeave(page: any case of any);
+     * }
+     *
+     * namespace storefront.checkout {
+     *   @browser.onBeforeLeave(Page.Checkout)
+     *   export fn checkoutLeaving() { … }
+     * }
+     * ```
+     *
+     * - 引数の `page` は、ページを開いたときの入口（`browser.onOpen`。決定 BROWSER_ADR6）と同じく、ページの分類のケース。
+     * - 語彙 `browser` は、離れてよいかの答え（返り値）の型も、確かめの出し方も、持たない。ブラウザの `beforeunload`、vue-router の
+     *   ガード、ほかの画面のフレームワークの仕組みで、確かめ方と止め方が大きく違い、設計で一つの形に揃えられない。
+     *
+     * @adr.context 保存していない入力があるときに、ページを離れる前に利用者に確かめることを、設計でどう言うかを決めていなかった
+     *   （#396、#402）。アプリの中の遷移は、配線で、遷移の効果を呼ぶ前に確かめられるが、戻るボタン、タブを閉じる、再読み込み、
+     *   URL の直打ちは、配線を通らず、止める所がなかった。
+     * @adr.consequence 離れる前の処理を置く所が、`onOpen` と対になる入口として、設計に出る。確かめ方は、トランスパイラと画面の実装が、
+     *   写す相手の技術の書き方で持つ。
+     * @adr.alternative 入口が、確かめるか確かめないかを返し（例: union `LeaveAnswer`）、中では状態を読むだけにする: 確かめ方と止め方は、
+     *   ブラウザの標準と画面のフレームワークで違い、返り値と制限を設計で決めると、どれかに合わない
+     * @adr.alternative 状態に付けるデコレータ（例: `confirmLeave`）で、その状態が真の間、ブラウザが確かめる: 確かめる条件を、状態一つの
+     *   値でしか言えず、確かめ方も、ブラウザが決めたものに限られる
+     */
+    @adr.accepted
+    BROWSER_ADR18;
+
+    /**
+     * 画面を多言語にするときは、次の三つで書く。
+     *
+     * 1. 画面の共通の言語の設定（HTML の `<html lang="ja-JP">` の `lang` 属性を含む）を、状態に置く。
+     * 2. その状態に、語彙 `html` の `i18n` を付けて、画面の言語の設定と結ぶ。
+     * 3. 要素を見分けるデコレータ（決定 BROWSER_ADR8、BROWSER_ADR17）に、省ける名前付きの引数 `lang` を足し、一つの `ambient val` に、
+     *    言語ごとに、見分けるデコレータを、いくつも付けられるようにする。
+     *
+     * ```
+     * namespace html {
+     *   scalar Lang extends string;
+     *   decorator i18n for state;
+     *
+     *   @repeatable
+     *   decorator byRole(role: string, name: string?, description: string?, level: int?, hidden: boolean?,
+     *                    within: any ambient of Element?, lang: Lang?) for ambient;
+     *   // byLabelText ほか、見分けるデコレータの九つ、どれも、@repeatable で、lang を持つ
+     * }
+     * ```
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace storefront {
+     *   @html.i18n()
+     *   state language: html.Lang;
+     *
+     *   @html.byRole("link", name: "戻る", lang: "ja-JP")
+     *   @html.byRole("link", name: "Back", lang: "en-US")
+     *   ambient val backLink: html.AnchorElement;
+     * }
+     * ```
+     *
+     * （決定のコメントの中では、引数のないデコレータも、行の頭で印と読まれないように、空の括弧を付けて書いた。）
+     *
+     * - `Lang` の値は、HTML の `lang` 属性と同じ、BCP 47 の言語タグ（`"ja-JP"`、`"en-US"`）。
+     * - `i18n` を付けた状態は、画面の言語。配線から組み込みの効果で変えれば、画面の言語が変わる（`<html lang>` も変わる）。`i18n` を
+     *   付けられる状態は、ブラウザに出す単位に、一つまで。
+     * - 見分けるデコレータの `lang` を省けば、どの言語でも、その見分け方を使う。一つの `ambient val` に、同じ `lang`（省いたものどうしを
+     *   含む）の見分けるデコレータを二つ付ければ、検査で断る（コードは、作業で決める）。
+     * - E2E のテストは、画面の言語に合う `lang` の見分け方で、要素を探す。
+     * - 画面の文字そのものを訳す仕組み（訳の文の置き場、vue-i18n などへの写し方）は、この決定の外で、画面の実装が持つ。
+     *
+     * @adr.context 要素を見分けるデコレータの名前（アクセシブルな名前、ラベルの文字）は、文字列一つで、画面を多言語にしたとき、言語
+     *   ごとに違う名前を言えなかった（#396、#403）。画面の言語の設定（`<html lang>`）を、設計に置く所もなかった。
+     * @adr.consequence 見分けるデコレータの九つが、`@repeatable` になる。画面の言語は、ほかの状態と同じく、効果で変わり、流れのテストで
+     *   置ける。
+     * @adr.alternative 多言語を設計で扱わず、名前は基準の言語の文字で書く: 基準の言語のほかの画面を、E2E のテストで確かめられない
+     * @adr.alternative 名前に、訳の文のキー（例: `name: t("nav.back")`）を書く: デコレータの引数は、リテラルと名前だけで、キーから
+     *   文字を引く処理を書けない。訳の文の置き場は、画面のフレームワークごとに違う
+     * @adr.alternative 言語ごとの名前を、一つのデコレータに並べる（例: `name: ["ja-JP:戻る", "en-US:Back"]`）: 文字列の中に、言語と名前の
+     *   区切りを持ち込み、検査で、言語のタグを確かめられない
+     */
+    @adr.accepted
+    BROWSER_ADR19;
+
+    /**
+     * 要素を見分けるデコレータ（決定 BROWSER_ADR8、BROWSER_ADR17、BROWSER_ADR19）の、testing-library の選択肢に当たる引数は、選択肢の
+     * model 一つにまとめ、省ける第二引数にする。デコレータの引数は、関数の呼び出しと同じく、位置で渡し、まとまった値は、その場で書く
+     * model の値で渡す（決定 MAIN_ADR384）。testing-library の `getByRole("heading", { name: "…", level: 1 })` と、同じ形になる。
+     *
+     * ```
+     * namespace html {
+     *   model ByRoleOptions {
+     *     name: string?;
+     *     description: string?;
+     *     level: int?;
+     *     hidden: boolean?;
+     *     within: Element?;
+     *     lang: Lang?;
+     *   }
+     *   model ByTextOptions {
+     *     exact: boolean?;
+     *     within: Element?;
+     *     lang: Lang?;
+     *   }
+     *   model ByQueryOptions {
+     *     within: Element?;
+     *     lang: Lang?;
+     *   }
+     *
+     *   @repeatable
+     *   decorator byRole(role: string, options: ByRoleOptions?) for ambient;
+     *   @repeatable
+     *   decorator byLabelText(text: string, options: ByTextOptions?) for ambient;
+     *   // byPlaceholderText、byText、byAltText、byTitle、byTestId も ByTextOptions を、
+     *   // bySelector、byXPath は ByQueryOptions を、第二引数に取る
+     * }
+     *
+     * namespace storefront {
+     *   @html.byRole("heading", { name: "注文の確認", level: 1 })
+     *   ambient val title: html.HeadingElement;
+     *
+     *   @html.byLabelText("取り消す注文", { within: cancelDialog })
+     *   ambient val cancelTargetInput: html.InputElement;
+     * }
+     * ```
+     *
+     * - 選択肢の意味（BROWSER_ADR8）、`within`（BROWSER_ADR17）、`lang`（BROWSER_ADR19）、非推奨の印（決定 MAIN_ADR382）は、変わらない。
+     * - 選択肢の model のフィールドに、要素の `ambient val` を名指す値（`within: cancelDialog`）を書けるか、書く型（`Element?`）は、作業で、
+     *   言語の決まりに照らして確かめる。書けなければ、`within` の書き方を変える決定を足す。
+     *
+     * @adr.context 決定 BROWSER_ADR8 は、testing-library の選択肢を、同じ名前の、名前で渡す引数にしていた。BROWSER_ADR17 は `within`、
+     *   BROWSER_ADR19 は `lang` を、名前で渡す引数として足していた。決定 MAIN_ADR384 で、デコレータの引数は、関数の呼び出しと同じく、
+     *   位置で渡すだけになり、名前で渡す引数がなくなった。
+     * @adr.consequence BROWSER_ADR8、BROWSER_ADR17、BROWSER_ADR19 の、名前で渡す引数の書き方（`byRole("link", name: "戻る")`）は、
+     *   選択肢の model の値の書き方（`byRole("link", { name: "戻る" })`）になる。BROWSER_ADR8 の採らなかった案の「その場で model の値を
+     *   書けない」は、MAIN_ADR384 で、事実でなくなる。
+     * @adr.alternative 選択肢を、位置で渡す引数として並べる（例: `byRole(role, name, description, level, hidden, within, lang)`）:
+     *   位置で渡す引数は途中を飛ばせず、`level` だけを渡すにも、前の引数をすべて書くことになる
+     */
+    @adr.accepted
+    @adr.amends(Decision000.BROWSER_ADR8, Decision000.BROWSER_ADR17, Decision000.BROWSER_ADR19)
+    BROWSER_ADR20;
   }
 }

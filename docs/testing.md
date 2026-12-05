@@ -38,7 +38,7 @@
 
 `main/tests/corpus/<名前>/` に、設計書の例を集めたプロジェクト（`hozo.toml` と `.hozo`）を置く。
 
-- `design/`: 設計書 §5〜§11 の例を名前空間ごとに一つのファイルにまとめたもの。設計書の言葉をそのまま写し、写せなかった箇所と足した宣言は、そのディレクトリの `README.md` に一覧する。
+- `design/`: 設計書 §5〜§11 の例を名前空間ごとに一つのファイルにまとめたもの。設計書の例を出発点に、今の文法と決まりで書き、足した宣言は、そのディレクトリの `README.md` に一覧する。設計書との違いは、追わない（決定 REPO_ADR18）。
 - `view/`: プラグインが受け取る `View`（`plugins/language/docs/ir.md`「その名前空間から見た IR」）を端から端まで確かめるためのサンプル。`plugins/language/docs/ir.md`「正規化」の各行と `main/docs/check.md`「計算」の各手順を一か所ずつ使う。プラグイン `plugins/view-dump` のトランスパイラ `view-dump`（`requires` を持たない、テストのための基底）が、受け取った `View` を `view.json` として書き出す。`api`、`web`、`page` の三つの単位が、どれもそれを使う（`web` は `api` の型と、語彙 `browser.page` の型を使うので、その二つも同じ基底の出力を持つ。`main/docs/config.md`「型の置き場」）。`main/tests/view_test.go` が、`main/internal/project` の `web` の `View` をゴールデン `testdata/expected/view.web.json` と比べ、要求ごとの期待値を文書の見出しの名前のサブテストで明示し、実物の `hozoc build` がプラグインに渡した `View` が同じであることを確かめる。見出し → 構文の対応と想定する warning は `README.md`。
 - 各コーパスについて、`hozoc build --no-emit` の text 出力をゴールデン `main/tests/corpus/<名前>/testdata/expected/check.txt` と比べる。warning も含む（`main/tests/corpus_emit_test.go` の `TestCorpusCheckGolden`）。
   - コーパスの単位のトランスパイラは、基底だけなので、語彙のデコレータと、コーパスが自分で宣言したデコレータには、付けた所ごとに CFG_REQ19 が出る（`design` で 64、`view` で 35、`units` で 5、`model` で 1）。ゴールデンが、その一覧を持つ。コーパスの `.hozo` を、診断のない入力として使うテスト（`main/internal/app`、`main/internal/lsp`）は、にせもののトランスパイラに、コーパスのデコレータを `interprets` として名乗らせる（`main/internal/fakeplugin` の `DesignDecorators`）。
@@ -197,7 +197,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 
 - **秘密の検出。** ジョブ `secretlint` が、リポジトリのすべてのファイルを、SecretLint（推奨の規則の組 `@secretlint/secretlint-rule-preset-recommend`）で調べる。一つでも見つかれば、落ちる。道具の版と、規則の設定は `tools/secretlint/`（`package.json` と `package-lock.json` で版を固め、`npm ci` で入れる。設定は `.secretlintrc.json`）。手元では `(cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"`。
 - **実行は、同時に一つだけ。** `main` への push と、どの PR の実行も、一つの組（`concurrency` の `group: ci`）に入れる。新しい実行が始まると、動いている実行と、待っている実行は、止まる（`cancel-in-progress`）。止められた実行は、緑ではない。
-- `hozoc tests --coverage`（`main/spec/cli.hozo` の `confirmTests`）を、CI の確かめに入れるかは、未決: #260。
+- `hozoc tests --coverage`（`main/spec/cli.hozo` の `confirmTests`）は、作り直した hozoc ができ次第、CI の確かめに入れる。今の実装には掛けない（決定 REPO_ADR147。作業: #260）。
 
 ## トランスパイラのテスト
 

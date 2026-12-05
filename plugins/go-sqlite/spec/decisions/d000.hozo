@@ -1,9 +1,9 @@
-// トランスパイラ go-sqlite の決定の記録（GOSQL_ADR1〜GOSQL_ADR14）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-sqlite の決定の記録（GOSQL_ADR1〜GOSQL_ADR19）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-sqlite の決定。GOSQL_ADR1〜GOSQL_ADR14 */
+  /** トランスパイラ go-sqlite の決定。GOSQL_ADR1〜GOSQL_ADR19 */
   classify Decision000 of never {
     /**
      * 列と比べる引数の型は、列の型と等しくなければならない。列の型が union なら、引数はその一部でよい（`T?` は T と「値がない」の union と数える: `T?` の列は `T` の引数を受け取り、値のない行は合わない）。向きは一方だけで、列より広い引数はトランスパイラの error。値を、名指しした列と比べるところ（`find`、`list`、`delete` の条件）のすべてに掛かる、ただ一つの規則。「省略可能な引数は、値がなければ問い合わせない」という規則は、なくした: 値がないときにどうするかは、呼ぶ側の配線が、呼ぶ前に決める
@@ -135,5 +135,98 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GOSQL_ADR14;
+
+    /**
+     * `CreateTables` は、いつも、まず、受け取った `db` で `SELECT sqlite_version()` を実行し、失敗すれば、表を作らずに、`db` が SQLite で
+     * ないことを言うエラーを返す。表を引く、書くメソッドは、確かめない。ドライバの名前と版は、確かめない。トランスパイラは、生成物が
+     * 要るドライバ（使う側が入れるもの）を、トランスパイルのときに確かめない。
+     *
+     * @adr.context go-sqlite が生成するコードは、ドライバを import せず、SQL は SQLite のもの（`PRAGMA foreign_keys`、一意の違反を
+     *   `UNIQUE constraint failed` の文で見分ける）。使う側が、SQLite でないドライバの `*sql.DB` を渡すと、最初の文で、そのデータベースの
+     *   構文のエラーになるか、一意の違反を見分けられずに、別の失敗として返り、原因が分からなかった。ドライバが一つもないことは、使う側の
+     *   `sql.Open` が、もう、エラーにしている。
+     * @adr.consequence SQLite でない `db` は、アプリの起動時の `CreateTables` で、分かるエラーになる。`CreateTables` を呼ばずに、表を自分で
+     *   作るアプリでは、効かない。`CreateTables` の文が、一つ増える。
+     * @adr.alternative 確かめを足さず、使う側に求めることを文書に書くだけにする: SQLite でない `db` の失敗が、最初の文の、原因の分からない
+     *   エラーのまま
+     * @adr.alternative 表の状態の単位を作る `New<状態>Table` でも確かめる: `CreateTables` を呼ばないアプリでも効くが、確かめる所が、表の
+     *   数だけ増え、`New<状態>Table` が、エラーを返す形に変わる
+     * @adr.alternative ドライバの版の下限も確かめる: 生成物が、ドライバや SQLite の特定の版を要る理由が、今は、ない
+     */
+    @adr.accepted
+    GOSQL_ADR15;
+
+    /**
+     * `@db.json` の列は、パッケージ `runtime` の `MarshalJSON` と `UnmarshalJSON`（ほかの持ち主の決定 GO_ADR65）で、書き、読む。形は、
+     * `language.contracts.Base.JSON`（ほかの持ち主の決定 LANG_ADR102、DB_ADR24）。リテラルの型のフィールドを持つ model を、中に持つ型の
+     * フィールドも、`@db.json` の列にできる。
+     *
+     * @adr.context 列の読み書き（しまい方ごとの補助 `dbJSON`。Requirement.GOSQL_REQ9）は、`json.Marshal` と `json.Unmarshal` で、Go の型から
+     *   `encoding/json` が決める形だった。基底は、日時の scalar を、名前付きの型（`type Stamp time.Time`。`plugins/go/spec/go.hozo` の
+     *   Requirement.GO_REQ4 の「scalar」）に写すので、その値は `{}` としてしまわれた。リテラルの型のフィールドは、Go の構造体が持たず、JSON に
+     *   キーが出ないので、そういう model を中に持つ型のフィールドは、GOSQL_REQ21 が断っていた。
+     * @adr.consequence GOSQL_REQ21 は、欠番（印 prd.retired）。GOSQL_REQ3 の表の、`@db.json` の値を `encoding/json` に任せる行は、成り立たない。
+     *   union を中に持つ型のフィールドは、GOSQL_REQ13 が、断ったまま（未決: #342）。この決定の前に `encoding/json` の形でしまった日時の値は、
+     *   読めない（`{}` は、日時の JSON ではない）。
+     * @adr.alternative 値の JSON の形を `encoding/json` に決めさせ、日時の scalar だけを、補助 `dbJSON` で直す: 値の JSON の形の持ち主と別の
+     *   決まりが、保存先のトランスパイラに一つ増える
+     */
+    @adr.accepted
+    GOSQL_ADR16;
+
+    /**
+     * GOSQL_REQ13（表の model のフィールドの型は、union を、中に持たない）は、欠番にする（ケースは消さず、印 prd.retired を付ける）。
+     * union を持つフィールドを `@db.json` の列にしまうことの決まり（warning と、読めない union の断り）は、語彙 `db` の決まりで、`go-sqlite` は、
+     * 列の読み書きを、パッケージ `runtime` の `MarshalJSON` と `UnmarshalJSON`（ほかの持ち主の決定 GO_ADR65）で行う。語彙 `db` の決まりの
+     * 持ち主は、ほかの持ち主の決定 DB_ADR25。
+     *
+     * @adr.context GOSQL_REQ13 は、union を中に持つ型のフィールドを、どのしまい方でも断っていた。語彙 `db` の決定 DB_ADR25 が、`@db.json` の
+     *   列には、warning を返して、しまうことを許す。
+     * @adr.consequence `@db.json` でないしまい方に、union を持つフィールドを書けば、しまい方が型に合わない（GOSQL_REQ17）。
+     * @adr.alternative GOSQL_REQ13 の文を、読めない union だけを断るように書き換える: 番号の意味が変わる（番号は使い回さない）
+     */
+    @adr.superseded(Decision000.GOSQL_ADR18)
+    GOSQL_ADR17;
+
+    /**
+     * 表の model のフィールドの型が、union（`arms`）か、union を中に持つ型でも、しまい方が `@db.json` なら、列にできる。`Requirement.GOSQL_REQ3`
+     * （しまい方）の表の、`@db.json` に合う型に、union と、union を中に持つ型が加わる。列の中の形は、`@db.json` の列の決まり（決定 GOSQL_ADR16）
+     * のとおり。
+     *
+     * - そういうフィールドには、warning を一つ返す。union を JSON の列にしまうことは、設計の不備（アームごとに、別の表や列に分けて持つべき
+     *   形）を見えなくしうる。値を、保存先の上で条件にして引くことも、できない。
+     * - 中に、JSON から読めない union（`plugins/language/spec/language.hozo` の `language.contracts.Base.UnionJSON` が言う、JSON から読める
+     *   union でないもの）があれば、断る: しまっても、読み戻せない。
+     * - GOSQL_REQ13（表の model のフィールドの型は、union を、中に持たない）は、欠番（ケースは消さず、印 prd.retired を付ける）。warning と断りは、
+     *   新しい要求にする。
+     *
+     * @adr.context GOSQL_REQ13 は、union を中に持つ型のフィールドを、どのしまい方でも断っていた。理由は、JSON での union の形を決めていない、
+     *   だった。union の JSON の形は `Base.UnionJSON` が決めていて、`@db.json` の列の中は `Base.JSON` の形になる（決定 GOSQL_ADR16）。しまい方の
+     *   デコレータを読み、列にできるかを求めるのは、保存先のトランスパイラ（ほかの持ち主の決定 DB_ADR15）。入れ子の値を、関係の形（子の表、
+     *   列に開く）でしまう語彙は、ない（`plugins/db/spec/db.hozo` の頭のコメント）。
+     * @adr.consequence union を持つフィールドは、`@db.json` でしまえるが、warning が出る。`@db.json` でないしまい方を書けば、しまい方が型に
+     *   合わない（GOSQL_REQ17）。決定 GOSQL_ADR16 の、union を中に持つ型は GOSQL_REQ13 が断ったまま、という所は、成り立たない。
+     * @adr.alternative 断らず、知らせもしない: JSON の列が、union をしまう逃げ道になり、設計の不備が見えなくなる
+     * @adr.alternative union を中に持つフィールドを、しまい方に依らず断る: union の JSON の形は決まっていて、読み書きはできるので、しまえない
+     *   理由が、設計の勧めのほかにない。勧めは、warning で足りる
+     * @adr.alternative warning と断りを、語彙のプラグイン db の決まりにする: 言語に依らない決まりではあるが、しまい方のデコレータを読まない
+     *   語彙のプラグインの線（決定 DB_ADR15）を越える
+     * @adr.alternative GOSQL_REQ13 の文を、読めない union だけを断るように書き換える: 番号の意味が変わる（CLAUDE.md「番号は使い回さない」）
+     */
+    @adr.accepted
+    @adr.amends(Decision000.GOSQL_ADR16)
+    GOSQL_ADR18;
+    /**
+     * `go-sqlite` は、しまい方 `@db.bytes`（決定 DB_ADR29）の列を、SQLite の `BLOB` にする。Go の値は `[]byte` で（決定 GO_ADR76）、
+     * そのまま書き、そのまま読む。`optional(bytes)` の、値がないこと（`nil`）は、`NULL` にしまう。長さ 0 のバイト列は、長さ 0 の
+     * `BLOB` にしまい、`NULL` とは区別する。
+     *
+     * @adr.context DB_ADR29 で、しまい方に `bytes` が加わった。`go-sqlite` のしまい方の表（`plugins/go-sqlite/spec/go-sqlite.hozo`）
+     *   に、その行がなかった。
+     * @adr.consequence しまい方の表に、`@db.bytes` の行（列の型 `BLOB`、値の形は `[]byte` そのまま、型は `bytes`）が加わる。
+     * @adr.alternative `TEXT` の列に、base64 の文字列でしまう: SQLite は `BLOB` を持つので、変換と長さの増えが要らない
+     */
+    @adr.accepted
+    GOSQL_ADR19;
   }
 }

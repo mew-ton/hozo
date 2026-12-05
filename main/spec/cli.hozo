@@ -301,15 +301,13 @@ namespace hozo.compiler {
    *
    * @param in ユースケースの入力
    * @param checked 検査の結果
+   * @throws ConfigInvalid hozo.toml がない（main/docs/config.md の CFG_REQ3。書き出すものがない）
    * @throws OutputConflict 同じファイルに二つの出どころが書こうとした
    * @throws UnknownNamespace 書き出す名前空間として指定されたものも、その子孫も、どの単位の対象でもない
    * @throws MalformedOutput トランスパイラの返したファイルのパスか、テストの対応表が、約束の形でない
-   *
-   * hozo.toml がないときも、実装は ConfigInvalid（CFG_REQ3）を返すが、throws に書いていない（matchTests は書いている）。
-   * どちらに合わせるか（未決: #328）。
    */
   fn collectOutputs(in: EmitInput, checked: CheckResult): EmitPlan
-    throws OutputConflict, UnknownNamespace
+    throws ConfigInvalid, OutputConflict, UnknownNamespace
     throws MalformedOutput;
 
   /**
@@ -483,8 +481,8 @@ namespace hozo.compiler {
    * - 確かめられないこと: カバレッジを取った後に、hozoc build をやり直して、同じ内容でない出力を書いた場合、3 は、今の置き場を見るので、
    *   通る。カバレッジは、前の出力の行を言っているので、突き合わせは、当てにならない。カバレッジと出力の、新しさは、比べない（ファイルの
    *   時刻は、チェックアウトで変わる）。CI では、書き出しの後の一致（docs/testing.md「生成物の一致」）、テスト、hozoc tests を、この順に、
-   *   同じ作業ツリーで走らせる。見つける道を作るか（未決: #313）。
-   * - 一度に渡せるカバレッジのファイルは、一つ（言語の違う単位を持つプロジェクトの扱い。未決: #310）。
+   *   同じ作業ツリーで走らせる。見つける道は、作らない（決定 MAIN_ADR389。順を約束として書く作業: #313）。
+   * - カバレッジのファイルは、`--coverage` を繰り返して、一つ以上渡せる（決定 MAIN_ADR388。作業: #310）。
    *
    * @param in ユースケースの入力
    * @see write

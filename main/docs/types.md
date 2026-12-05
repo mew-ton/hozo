@@ -56,10 +56,10 @@
   | 制約（`@valid.*`） | 付けられない（VALID_REQ3） | `plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ3`（制約は、付けられる先に付ける） |
   | コマンドラインの引数 | 書けない（GOCLI_REQ8） | `plugins/go-cli/docs/plugin-go-cli.md`「対象」 |
 - その言語の型に写すのは、基底（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）。
-- 書けない位置（TYPE_REQ20 と、上の表の、語彙が断る位置）を、要る例が出たときに開けるか（未決: #261）。
+- 型は、名前ではなく性質で扱い、`unknown` も、ほかの型と同じ位置に書ける（決定 MAIN_ADR385）。TYPE_REQ20 を欠番にし、この節を、型の性質の決まりに書き直すのは、作業 #261。上の表の、語彙が断る位置は、その語彙の、型の性質についての決まり。
 - `unknown` を、ハーネスの段でどう見せるか。ふつうのアプリの仕様で書いたら warning にするか（未決: #149）。
 
-この節の細部は、決定 MAIN_ADR295 が決めた。
+この節の細部は、決定 MAIN_ADR295 が決めた（決定 MAIN_ADR385 が一部を直した）。
 
 ### 絞り込んだ型
 

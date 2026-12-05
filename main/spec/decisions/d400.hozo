@@ -1,0 +1,200 @@
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR404）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR404 */
+  classify Decision400 of never {
+    /**
+     * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
+     * つなぎ（どれか）、違う分類どうしは `&` でつなぐ（どれも同時に）。
+     *
+     * ```hozo
+     * effect fn createShipment(shipment: Shipment): effects shipments.post as Custody.InHouse & Gathered.Awaiting;
+     * effect fn handOver(shipment: Shipment on Custody.InHouse & Gathered.Complete): effects shipments.put as Custody.HandedOver;
+     * effect fn switchCarrier(carrier: Carrier, enabled: boolean): effects carriers.put as Use.InUse | Use.Suspended;
+     * ```
+     *
+     * - `|` でつなげるのは、同じ分類のケースだけ。
+     * - `&` でつなげるのは、互いに直交する分類（一方の分類のケースを変えることが、もう一方の分類のケースを変えない関係。決定
+     *   MAIN_ADR360）のケースだけ。同じ分類と、直交しない分類は、`&` でつなげない。どの分類どうしが直交するかの決め方は、MAIN_ADR360 が
+     *   言う直交と同じで、ここでは決めない。決め方が決まるまで、検査器は、`&` でつないだ分類どうしを、直交すると認めない。
+     * - 式は、`|` を先に、`&` を後に読む（`Custody.InHouse | Custody.HandedOver & Gathered.Awaiting` は、「InHouse か HandedOver」で、
+     *   かつ「Awaiting」）。丸括弧は、書かない。
+     * - `on` の後ろ: 値が、`&` でつないだ分類のどれについても、そのケースにある型。二つ以上の分類の絞り込みを同時に持つ値（決定
+     *   MAIN_ADR360）の型を、そのまま書ける。どの分類も、`T` の分類であること（今の、絞り込んだ型の決まり。合わなければ TYPE_REQ12）。
+     * - `as` の後ろ: 効果の後、`&` でつないだ分類のどれについても、行が、そのケースの、どれかにある。書かなかった分類については、`as` を
+     *   書かない効果と同じ意味（`put` なら、変わらない）。`|` でつなげば、後のケースは、その中のどれか、までを約束する（`as else` は、
+     *   どれとも約束しない）。操作ごとに書ける形と、分類と引数の結びつき（`main/docs/check.md`「行の遷移」）は、つないだケースの
+     *   一つずつに当てる。`as else` は、ほかのケースとつなげない。
+     * - `|` の両側の分類の食い違いと、`&` の両側の、同じ分類か直交しない分類は、STATE_REQ8（`as`）と TYPE_REQ12（`on`）。
+     * - `&` と `|` は、どれも、行のケースを言う式の中だけの記号。`effects` の節の要素の区切り（`,`）とは、別。
+     *
+     * @adr.context 絞り込んだ型（`T on C.K1 | C.K2`）は、一つの分類のケースだけを言えた。行の遷移の `as` は、一つの分類の、一つの
+     *   ケースだけを言え、行のほかの分類については、`as` を書かない効果と同じ意味だった。二つの分類のケースを一度に変える効果と、
+     *   後のケースが引数の値で決まる効果は、`as else`（何も約束しない）と書くしかなかった（`main/docs/check.md`「行の遷移」）。サンプル
+     *   `order-app` では、出荷を作る効果が、分類 `Custody` のケースだけを書き、「分類 `Gathered` の `Awaiting` で入る」を書けず
+     *   （`tests/samples/order-app/README.md`「分かったこと」の F52）、配送業者の使う、止めるを切り替える効果は、`as else` にした（同 F53）。
+     *   一つの値が、直交する二つの分類の絞り込みを、同時に持てることは、決定 MAIN_ADR360 が決めたが、その型を書く形がなかった。
+     * @adr.consequence 効果の前と後を、同じ式の形で、分類ごとに言える。`main/docs/grammar.md`「型」の `OnType` と、「effect」の `RowClause`
+     *   が、ケースの式を受ける形になり、字句に `&` が加わる。IR の絞り込んだ型（`case(C, Ks, T)`）と、効果の行の遷移（`Effect.row`）は、
+     *   分類ごとのケースの並びになり、IR の版が上がる。
+     * @adr.alternative 二つめの分類を変える効果を、別に宣言して、続けて呼ぶ: 二つの効果の間に、片方だけ変わった行が、仕様の上で生まれる
+     * @adr.alternative `as` を、分類ごとに続けて書く（`as Custody.InHouse as Gathered.Awaiting`）: 一つの遷移のつもりが、遷移を二度
+     *   重ねたように読める
+     * @adr.alternative ケースを `,` で並べる（`as Custody.InHouse, Gathered.Awaiting`）: `effects` の節の、要素の区切りと読める
+     * @adr.alternative `as` の後ろは、一つのケースのまま、`on` にだけ式を書ける: 後のケースが、いくつかのうちのどれかになる効果を、
+     *   `as else` でしか言えず、約束が消える
+     * @adr.alternative `&` で、どの分類どうしもつなげる: 直交しない分類（一方の効果が、もう一方のケースを変える）のケースを、同時に
+     *   言えることになり、一方のケースを変えたとき、もう一方のケースの約束が成り立たない
+     * @adr.alternative `|` で、違う分類のケースもつなげる（「Custody が InHouse か、Gathered が Awaiting」）: どの分類のケースが
+     *   決まっているかが、値ごとに分からず、絞り込みとして使えない
+     */
+    @adr.accepted
+    MAIN_ADR400;
+
+    /**
+     * 例外を受ける文（`try { B } catch (e) { H }`）の `catch` のブロック H から出る例外は、`try` のブロック B の中の効果について、
+     * 受けた例外の状態（`prevented`、`kept`、`unknown`）を引き継ぐ。
+     *
+     * - H の中の `throw X`（言い換え）: B の中の効果 c について、X から見た c の状態は、その `throw` が受けうる例外（A の集まり）の
+     *   どれから見ても同じ状態なら、その状態。食い違えば `unknown`。受けうる例外は、`catch (e by 分類)` か `match (e by 分類)` の
+     *   アームの中なら、そのアームが受けるケースの例外。それ以外（`by` のない `catch` のブロック）なら、B が投げうる例外のすべて。
+     * - H の中の `throw e`（そのまま投げ直す）: 受けた例外の一つずつが、B の中の効果について、B で計算した自分の状態を、そのまま持つ。
+     * - A から見た c の状態は、B を、囲まれていないのと同じに計算したもの（`main/docs/check.md`「計算」の「Sig(O, v)」の 1〜6）。
+     * - H の中の効果と、例外を受ける文より後ろの効果の扱いは、今の計算のまま。
+     *
+     * ```hozo
+     * fn checkout(order: Order): void {
+     *   try {
+     *     charge(order);      // throws PaymentDeclined prevents effects
+     *     reserve(order);
+     *   } catch (e by Failure) {
+     *     Declined => throw CheckoutFailed;    // CheckoutFailed から見ても、charge の効果と reserve の効果は prevented
+     *   }
+     * }
+     * ```
+     *
+     * @adr.context 例外を受ける文の H の中の `throw` は、その例外の出どころで、B の中の効果は、H から出る例外から見て、どれも `unknown`
+     *   と数えていた（`main/docs/check.md`「計算」の「例外を受ける文」の表: 例外が、効果の前で起きたか、後で起きたかは、決まらない）。
+     *   受けた例外 A から見て、効果が行われていない（`prevented`）と分かっていても、A を別の例外に言い換えると、その状態が消えた。
+     * @adr.consequence 言い換えた例外についても、呼ぶ側の約束（`prevents effects`、`keeps effects`）の検査が、元の例外と同じに効く。
+     *   受けうる例外どうしで状態が食い違う効果は、今までどおり `unknown`。
+     * @adr.alternative 今のまま、H から出る例外から見た B の中の効果を、どれも `unknown` と数える: 例外の名前を言い換えただけで、
+     *   行われていないと分かっていた効果が、分からないことになる
+     * @adr.alternative 言い換えた例外は、受けうる例外の状態のうち、いちばん弱いもの（行われたかもしれない側）を引き継ぐ: 状態の食い違いを、
+     *   どちらかに寄せることになり、`unknown`（決まらない）と言い分けられない
+     */
+    @adr.accepted
+    MAIN_ADR401;
+
+    /**
+     * 受けた例外を、別の例外に言い換えるのは、例外を受ける文（`try { … } catch (e by 分類) { A => throw B; }`）だけで書く。デコレータの節に、
+     * 言い換えを言う形は、足さない。デコレータの本体の `throw` に、デコレータの引数（`any exception`）は、書けないまま（RES_REQ4）。
+     *
+     * - 一か所で言い換えるなら、外の仕組みを呼ぶ配線に、そのまま書く。
+     * - 同じ言い換えを、何か所もで使うなら、言い換え先を決めた、本体のあるデコレータか、外の仕組みを呼ぶ op を、言い換える側の名前空間に
+     *   一つ置き、それを付けるか、呼ぶ。
+     *
+     * ```hozo
+     * namespace payment {
+     *   decorator fn viaPsp(next: fn) {
+     *     try {
+     *       next();
+     *     } catch (e by outside.Lost) {
+     *       Unreachable => throw ProviderUnavailable;
+     *     }
+     *   }
+     * }
+     * ```
+     *
+     * 言い換えた後の例外から見た、効果の状態は、受けた例外から引き継ぐ（決定 MAIN_ADR401）。
+     *
+     * @adr.context 例外を受ける文がなかったころ、サンプル `order-app` は、外の仕組みの失敗（`http.NetworkError`、`http.ServerError`）を、
+     *   言い換え先を引数で受け取るデコレータ（`decorator fn failsAs(error: any exception): catches http.NetworkError, http.ServerError recovers
+     *   throws error;`）で書き、`@outside.failsAs(ProviderUnavailable)` と付けた。節の `catches … recovers` は、受けた例外を吸収したことに
+     *   なり、効果を持つ op では DEC_REQ5 になった（`tests/samples/order-app/README.md`「分かったこと」の F5）。言い換えを言う節を足すか、
+     *   本体の `throw` に引数の例外を書けるようにするかが、問われていた。
+     * @adr.consequence 言い換えを書く道は、例外を受ける文の一つになる。言い換えの場所は、配線か、名前を持つデコレータか op として、
+     *   仕様に現れる。サンプル `order-app` の `@outside.failsAs(…)` は、この形に書き直す。
+     * @adr.alternative 言い換えを言う節を足す（`catches http.NetworkError, http.ServerError rethrows error`）: 同じことを、節と、本体の例外を
+     *   受ける文の、二通りで書けるようになる
+     * @adr.alternative デコレータの本体の `throw` に、引数で受け取った例外を書けるようにする: 言い換え先は、言い換える側の名前空間ごとに
+     *   決まっていて、引数で受け取る理由がない。共通にしたいときは、言い換え先を決めたデコレータを、名前空間ごとに置けば足りる
+     */
+    @adr.accepted
+    MAIN_ADR402;
+
+    /**
+     * デコレータが付いた op に運ぶ、読む状態と効果は、それを名指しした所の名前空間のものに限る。`read` と効果を、名前空間の外から直に
+     * 呼ばない、という決まりを、デコレータにも、そのまま当てる。
+     *
+     * - デコレータの宣言の節に、名前で書いた要素（`reads sessions`、`effects addLog`）は、デコレータを宣言した名前空間の状態、`read`、
+     *   効果。付ける op は、どの名前空間のものでもよい。
+     * - デコレータの引数（`any state`、`any effect`）で渡した要素は、適用を書いた所、つまり付けた op の名前空間の状態と効果。
+     * - 名前空間 X に宣言したデコレータは、本体でも、節でも、X の `read` と効果を、X の op と同じに、直に使える。
+     *
+     * ```hozo
+     * namespace staff {
+     *   state sessions: list<Session>;
+     *   state members: list<Member>;
+     *   decorator fn packerOnly(): throws type.Forbidden prevents effects reads sessions, members;
+     * }
+     * ```
+     *
+     * このデコレータを、名前空間 `staffApi` の入口の op `startPacking` に、`staff.packerOnly` として付けられる。運ばれた
+     * `staff.sessions`、`staff.members` は、`startPacking` の読む状態（R）に入り、呼び出し元へ伝わる。
+     *
+     * 断る要求（要求のコードは、使い回さない）:
+     *
+     * - 要求 READS_REQ1（運ぶ `reads` の状態は、付いた op の名前空間のものだけ）と STATE_REQ2（運ぶ効果は、付いた op の名前空間のものだけ）は、
+     *   なくす（欠番）。
+     * - 要求 READS_REQ3 を足す: デコレータの宣言の節に名前で書いた、読む状態は、デコレータを宣言した名前空間のもの。デコレータの引数で
+     *   渡した状態は、付けた op の名前空間のもの。
+     * - 要求 STATE_REQ9 を足す: 効果について、READS_REQ3 と同じ（`halts` の効果を含む）。
+     *
+     * @adr.context デコレータが付いた op に運ぶ、読む状態と効果は、付いた op の名前空間のものだけを書けた（READS_REQ1、STATE_REQ2。
+     *   `main/docs/check.md`「デコレータが運ぶ reads と effects」）。認証のデコレータは、認証の名前空間のセッションを読むが、付ける op は、
+     *   入口の名前空間にあるので、宣言できなかった。サンプル `order-app` は、入口の op ごとに、配線の一行目で、認証の名前空間の op
+     *   （`staff.asPacker(in.token)`）を呼んだ（`tests/samples/order-app/README.md`「分かったこと」の F31）。名前空間の状態に触れる決まりは、
+     *   `read` と効果を、名前空間の外から直に呼ばない、で、名前空間の中の op、デコレータ、例外の本体からは、呼んでよい。
+     * @adr.consequence 認証のような、ある名前空間の状態を読む横断の処理を、その名前空間のデコレータとして宣言し、どの名前空間の op にも
+     *   付けられる。状態を名指しするのは、いつも、その状態の名前空間の中の宣言なので、外から直に呼ばない決まりは、崩れない。どの入力
+     *   （トークン）で確かめるかは、本体のないデコレータなら、解釈するプラグインが決める。
+     * @adr.alternative デコレータの節に、どの名前空間の状態も書ける: 名前空間 X のデコレータが、名前空間 Y の状態を名指しでき、外から直に
+     *   呼ばない決まりに、穴が開く
+     * @adr.alternative 今のまま、付いた op の名前空間の状態と効果だけを運べる: 名前空間の中の宣言（デコレータ）が、自分の名前空間の状態に
+     *   触れることを、付ける先で断ることになる
+     */
+    @adr.accepted
+    MAIN_ADR403;
+
+    /**
+     * デコレータを「解釈する」トランスパイラは、プラグインのマニフェストの `interprets` に、そのデコレータを書いたもの。本体のない
+     * デコレータの `throws` が生む出どころ（種類 `decorator`）を、テストで起こすにせもの（`plugins/go/spec/go.hozo` の Requirement.GO_REQ13）を
+     * 言語の基底が作るのは、そのデコレータが `implicit decorator fn`（糖衣。基底が、付けた op を二層にし、包む処理の口を作る。決定
+     * MAIN_ADR353）のときだけ。
+     *
+     * - その op の単位のどのトランスパイラも、そのデコレータを解釈しないとき: 付けた所に CFG_REQ19 が出る。`implicit decorator fn` なら、
+     *   包む処理の口を埋める者がなく、Go では、`New` に渡す所でコンパイルできない。
+     * - `implicit` でない、本体のないデコレータ（印や入口）を解釈するとき: その例外を起こすのは、解釈するトランスパイラの出力で、基底は、
+     *   にせものを作らない。
+     * - にせものが要るときは、利用者が、そのデコレータを `implicit decorator fn` として宣言し、それを `interprets` に書くプラグインを、
+     *   その単位の `transpilers` に並べる。
+     *
+     * 本体は、どの場合の出どころも、入口ごとの求めるケースに数える（決定 MAIN_ADR348 のまま）。
+     *
+     * @adr.context 決定 MAIN_ADR347 は、「解釈する」を、マニフェストの `interprets` か `seams` に書いていること、と定義していた。決定
+     *   MAIN_ADR348 は、基底がにせものを作るのを、その単位のトランスパイラが、そのデコレータを `seams`（継ぎ目が要るデコレータの一覧）に
+     *   書いたときだけ、としていた。後の決定 MAIN_ADR353 は、`seams` をなくし、どの op を二層にするかを、デコレータの宣言（`implicit
+     *   decorator fn`）だけで決めるとした。
+     * @adr.consequence にせものを作るかは、マニフェストではなく、デコレータの宣言で決まる。決定 MAIN_ADR347 と MAIN_ADR348 の、`seams` に
+     *   当たる所は、`implicit decorator fn` に読み替わる。
+     * @adr.alternative `implicit` でない、本体のないデコレータにも、解釈するトランスパイラがあれば、にせものを作る: 二層にしない op には、
+     *   包む処理の口がなく、にせものを差し込む所がない
+     */
+    @adr.amends(Decision300.MAIN_ADR347, Decision300.MAIN_ADR348)
+    @adr.accepted
+    MAIN_ADR404;
+  }
+}

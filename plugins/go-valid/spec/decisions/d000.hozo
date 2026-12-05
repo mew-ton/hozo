@@ -1,9 +1,9 @@
-// トランスパイラ go-valid の決定の記録（GOVALID_ADR1〜GOVALID_ADR6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-valid の決定の記録（GOVALID_ADR1〜GOVALID_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-valid の決定。GOVALID_ADR1〜GOVALID_ADR6 */
+  /** トランスパイラ go-valid の決定。GOVALID_ADR1〜GOVALID_ADR7 */
   classify Decision000 of never {
     /**
      * 制約（`@valid.*`）は型に一度だけ書き、それ自体は何も起こさない。確かめる関数を出すのは標準の検証のトランスパイラ `go-valid` で、いつ確かめるかは、境界を持つ相乗り（`go-http` は `validate = true` のとき、`go-cli` はいつも）が決め、失敗をその語彙の形で伝える（P15）
@@ -52,5 +52,28 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GOVALID_ADR6;
+
+    /**
+     * `@valid.formatBy(op)`（決定 VALID_ADR6）の op の実装は、`Validate` の引数で受け取る。
+     *
+     * - 型のパッケージに、そのパッケージの型が使う `formatBy` の op を集めたインターフェース `Formats` を出す。メソッドの形は、葉の op
+     *   と同じ（`VerifyProductCode(ctx context.Context, raw string) (bool, error)`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`）。
+     *   そのため、名前空間の `New` に渡す葉の実装（`Leaves`）の値を、そのまま渡せる。
+     * - `formatBy` を、自分か、入れ子の中に持つ型だけ、`Validate(ctx context.Context, f Formats) error` の形になる。持たない型は、
+     *   `Validate() error` のまま。
+     * - `check` の op が `error` を返したら、違反ではなく、仕様の例外でない失敗として返す。
+     *
+     * @adr.context `Validate()` は、値の型のメソッドで、引数を取らない。人が書く葉の op の実装は、名前空間の `New(leaves Leaves, …)` に
+     *   渡し、`Validate()` からは見えない。決定 VALID_ADR6 で、形式の中身を、人が書く op で言えるようになる。
+     * @adr.consequence 形が変わるかは、宣言（`formatBy` を書いたか）だけで決まり、`formatBy` を使わない仕様の出力は、変わらない。実装を
+     *   渡し忘れると、コンパイルできない。`Validate` の形を言う要求（`plugins/go-valid/spec/go-valid.hozo` の GOVALID_REQ2）が変わる。
+     *   `Validate` を呼ぶ側（`go-http`）が、実装をどう受け取って渡すかは、呼ぶ側の決定が決める。
+     * @adr.alternative どの型の `Validate` も、いつも `Validate(ctx, f Formats)` にそろえる: 形は一つになるが、`formatBy` を使わない仕様を
+     *   含めて、今の出力が、すべて変わる
+     * @adr.alternative パッケージの変数に、実装を入れておく（`pkgtype.SetFormats(impl)`）: 出力の形は変わらないが、入れ忘れが、
+     *   コンパイルエラーにならず、実行時まで分からない
+     */
+    @adr.accepted
+    GOVALID_ADR7;
   }
 }

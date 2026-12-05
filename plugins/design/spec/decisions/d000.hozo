@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR29）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR41）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR29 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR41 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -125,7 +125,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `docs/ide-chain.md`「ユースケース図」
      */
-    @adr.accepted
+    @adr.superseded(Decision000.DESIGN_ADR38)
     @adr.amends(Decision000.DESIGN_ADR1, Decision000.DESIGN_ADR13, Decision000.DESIGN_ADR2)
     DESIGN_ADR15;
 
@@ -293,5 +293,536 @@ namespace hozo.decisions {
      */
     @adr.proposed
     DESIGN_ADR29;
+
+    /**
+     * タグ adr.said に書くのは、決定を認めた、または却下した言葉がある場所（URL）。言葉そのものは、写さない。場所は、決定を読む人が開ける所
+     * （決定と同じリポジトリの issue や pull request のコメントなど）。
+     *
+     * @adr.context タグ adr.said は、決定 DESIGN_ADR20 で「決めた人の言葉（書かれたまま）」とした。言葉の写しは、元の会話が消えると、照らせる
+     *   元がなくなり、決定を読む人の手がかりにならない。
+     * @adr.consequence 語彙 adr の said の説明が、言葉から場所に変わる。この決定より前に認めた決定の adr.said は、言葉そのもののまま残る
+     *   （認めた決定の本文とタグは、書き直さない）。いつ adr.said を足すか（印を替える手順）は、語彙ではなく、決定を書くプロジェクトの
+     *   進め方が決める（このリポジトリでは、ほかの持ち主の決定 REPO_ADR134）。
+     * @adr.alternative 言葉を写す: 元の会話が消えた後、写しは、確かめる元のない、増えるだけの文になる
+     * @adr.alternative 決定を読む人が開けない所（ほかの組織の、閉じたチャンネルなど）の URL も書く: 読む人にとって、場所の役をしない
+     */
+    @adr.accepted
+    @adr.amends(Decision000.DESIGN_ADR20)
+    DESIGN_ADR30;
+
+    /**
+     * イベントストーミングの部品（起きたこと、後で必ず行う反応、時間、待つところ）は、その手法の語彙 `eventstorming` で書く。語彙と、
+     * それを解釈する出力先の言語のトランスパイラは、対で作る（決定 MAIN_ADR355）。
+     *
+     * | イベントストーミングの部品 | Hozo の書き方 |
+     * |---|---|
+     * | コマンド、外の知らせ | 入口（画面の操作、HTTP の経路）から呼ぶ、名前空間の `export fn`（語彙 `eventstorming` は使わない） |
+     * | 起きたこと | 名前空間ごとの `classify Event of never` のケースに、`eventstorming.event(<運ぶ値の型>)` を付ける |
+     * | 起きたことを起こす | その効果に `eventstorming.raises(<起きたこと>)` を付ける。効果が成功したら起きる |
+     * | すぐ一緒に行う反応 | 配線の呼び出し（イベントにしない。同じトランザクションで行わないと壊れるもの） |
+     * | 後で必ず行う反応（ポリシー） | `eventstorming.policy(<起きたこと>, when: <状態の分類のケース>?)` を付けた fn |
+     * | 時間 | 起きたことのケースに、`eventstorming.timeout(<長さ>, while: <待つ状態>)` を付ける。その状態のまま、長さがたったら起きる |
+     * | 待つところ | 状態の分類のケース |
+     *
+     * - 後で必ず届けることは、写す相手の技術（キュー、トランザクショナル・アウトボックス）で、語彙を解釈するトランスパイラが受け持つ:
+     *   `raises` の付いた効果は、行の書き換えと、起きたことの記録を、同じトランザクションで書き、記録した起きたことは、`policy` の fn に、
+     *   少なくとも一度は届ける。
+     * - 二度届いたときは、`policy` の `when` の状態が守る（状態が先へ進んでいれば、当たるマスがなく、何もしない）。`when` がない反応は、
+     *   受け取る側が、二度届いても同じ結果になるように書く。
+     *
+     * ```
+     * namespace ordering {
+     *   classify Standing of Order { AwaitingPayment; Accepted; Expired; }
+     *   classify Event of never {
+     *     Placed;     // eventstorming.event(Order)
+     *     Expired;    // eventstorming.event(Order)、eventstorming.timeout(30m, while: Standing.AwaitingPayment)
+     *   }
+     *   effect fn createOrder(order: Order): effects orders.post;       // eventstorming.raises(Event.Placed)
+     *   fn expire(order: Order) { markExpired(order); inventory.release(order.id); }
+     *   // expire に付けるデコレータ: eventstorming.policy(Event.Expired, when: Standing.AwaitingPayment)
+     * }
+     *
+     * namespace notice {
+     *   fn shipped(s: shipping.Shipment) { … }    // eventstorming.policy(shipping.Event.HandedOver): 渡されたら、後で必ず知らせる
+     * }
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、コメントに書いた。）
+     *
+     * @adr.context イベントストーミングと BPMN が描く、起きたことへの反応、待つこと、後で必ず行うことを、Hozo は書けなかった。サンプル
+     *   `order-app` の支払いの通知の入口（`hooks.paymentEvent`）は、受け付けから、メールを送るまでを、その場で行い、失敗したら、相手が
+     *   もう一度送ることに頼っていた（`tests/samples/order-app/README.md` の F28。#264）。設計の手法の部品で書けないものは、その手法の
+     *   プラグインが語彙で受け、言語には足さない（決定 IDE_ADR40）。order-app の業務を、イベントストーミングで描いてから、その部品を写す
+     *   形を決めた。
+     * @adr.consequence 語彙 `eventstorming` と、それを解釈する Go のトランスパイラが加わる。order-app の `fulfilment.secured` は、
+     *   `payment` の起きたこと（支払いが確保された）への反応になり、HTTP の通知の入口は、支払いを確保するところまでで終わる。知らせの
+     *   二度届きを、配線で手書きしていた所（F25 の `payment.seen`）は、`when` で守れる。決めていない点: 対象のない分類のケースに、運ぶ値の
+     *   型を持たせる形（デコレータの引数で言う今の形でよいか）、時間の長さを設定の値から取る形、`when` で、反応の引数と、状態の持ち主が
+     *   違うときの書き方、語彙を配るプラグインと、解釈するトランスパイラの名前。
+     * @adr.alternative 語彙の名前を `event` にする: 画面の操作やブラウザのイベントと紛れる。設計の手法の部品を写す語彙なので、手法の名前に
+     *   する（業務の設計の語彙 `prd` と同じ）
+     * @adr.alternative コマンドと外の知らせも、起きたことと同じく、語彙のケースにする: どちらも、誰かがこちらに頼むことで、入口と
+     *   `export fn` で書ける
+     * @adr.alternative すぐ一緒に行う反応も、起きたことへの反応として、後で行う: 同じトランザクションで行わないと、取り置けないまま
+     *   注文が残るように、壊れる
+     */
+    @adr.accepted
+    DESIGN_ADR31;
+
+    /**
+     * 製品の要求の水準に、ユースケースという概念を置く。ユースケースは、担い手が、製品を使って果たすこと（例: 「Stripe で支払う」）で、
+     * 言葉で名付ける。関数の名前では、表さない。
+     *
+     * - **インターフェースなしに置ける。** ユースケースは、引数、返り値、例外を持たない。製品を決める人（PdM）は、どういう機能が
+     *   揃っているかを知れば足り、それを、インターフェースを書かずに置く。
+     * - **設計の外のものも置ける。** 外のサービス（例: Stripe）が果たすことも、ユースケースとして置く。その中身（API の形）は、設計の
+     *   外にある。
+     * - **関数は、後から結ぶ。** 開発者が、ユースケースを果たす関数（設計の中の `fn`、または、設計の外の関数を言う `ambient fn`）を
+     *   書き、ユースケースに結ぶ。結ぶ前のユースケースも、正しい仕様。
+     *
+     * 書く形の例。担い手の分類 `design.Actor` は、今の語彙のとおりに宣言してあるとする。デコレータ（`prd.usecase.by`、
+     * `prd.usecase.realizes`）は、名前も、引数も、付ける先も、決めていない（#400）。この例が示すのは、ユースケースを、関数なしに置き、
+     * 後から関数を結ぶ、という並びだけ。
+     *
+     * PdM が、ユースケースを置く。関数は、まだない:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** Stripe で支払う *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PayWithStripe;
+     *
+     *     /** 注文する *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PlaceOrder;
+     *   }
+     * }
+     * ```
+     *
+     * 開発者が、ユースケースを果たす関数を書き、結ぶ:
+     *
+     * ```
+     * namespace stripe {
+     *   @prd.usecase.realizes(design.Usecase.PayWithStripe)
+     *   ambient fn charge(params: ChargeParams): Charge throws CardError;
+     * }
+     *
+     * namespace ordering {
+     *   @prd.usecase.realizes(design.Usecase.PlaceOrder)
+     *   export fn placeOrder(o: Order): PlacedOrder { … }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。）
+     *
+     * この決定で決めないこと（#400）: ユースケースを置く書き方（宣言の種類か、デコレータか）、関数を結ぶ書き方、ユースケースの op を
+     * 操作の op として実装のコードに出す決まり（決定 DESIGN_ADR15）との関係、配線のない fn をユースケースとして置く流れ（#160）との関係。
+     *
+     * @adr.context 語彙 `prd.usecase` は、印 `prd.usecase.of(担い手)` を op に付けて、その op を、ユースケース（担い手の、一つの操作）と
+     *   していた（決定 DESIGN_ADR14、DESIGN_ADR15）。ユースケースの名前は、op の名前で、置くには、op の宣言が要った。外のサービスの
+     *   機能を、ユースケースとして置く書き方は、なかった。設計の外の関数を言う `ambient fn` を決めた（決定 MAIN_ADR381）ことで、
+     *   PdM の水準では、外のサービスのインターフェースを知らずに、何ができるかだけを置きたい、という求めが出た。
+     * @adr.consequence ユースケースを置くのに、関数の宣言も、インターフェースも、要らなくなる。ユースケースの名前と、それを果たす
+     *   関数の名前は、別のものになる。ユースケース図は、関数が結ばれていないユースケースも描く。
+     * @adr.alternative ユースケースを、関数の名前で表し、インターフェースを決めていない関数を、括弧のない宣言（例: `fn placeOrder;`、
+     *   `ambient fn charge;`）で書く: ユースケースは、担い手が果たすことで、言葉で名付けるもの。関数の名前は、コードの識別子で、
+     *   ユースケースと粒度が揃うとは限らない
+     * @adr.alternative 外のサービスの機能は、ユースケースにせず、インターフェースを書いた `ambient fn` が揃ってから、図に出す: PdM が、
+     *   外のサービスの API の形を知るまで、何ができるかを置けない
+     */
+    @adr.accepted
+    DESIGN_ADR32;
+
+    /**
+     * ユースケース（決定 DESIGN_ADR32）は、担い手と要求と同じく、対象のない分類（`classify … of never`）のケースとして置く。分類は、使う人が
+     * 自分の名前空間に宣言する。ケースの名前は、ほかの所から指すための識別子で、ユースケースの名前（担い手が果たすことの言葉）は、ケースの
+     * 説明のコメントに書く。行う担い手は、ケースに付ける語彙 `prd.usecase` のデコレータで言う。
+     *
+     * 例。デコレータの名前と引数（`prd.usecase.by`）は、決めていない（#400）:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** Stripe で支払う *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PayWithStripe;
+     *
+     *     /** 注文する *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PlaceOrder;
+     *   }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。）
+     *
+     * @adr.context 決定 DESIGN_ADR32 で、ユースケースは、言葉で名付け、関数の名前では表さず、インターフェースなしに置ける概念になった。
+     *   置く書き方は決めていなかった。担い手（`prd.actor`）と要求は、対象のない分類のケースとして置き、語彙は、それに付けるデコレータと、
+     *   それを指すデコレータだけを持っていた（`plugins/design/spec/prd.hozo`「設計の図の語彙」）。ユースケースの印 `prd.usecase.of(担い手)`
+     *   は、op に付けていた（決定 DESIGN_ADR14）。
+     * @adr.consequence ユースケース図は、担い手と要求と同じ読み方で、ユースケースを読む。決定 DESIGN_ADR14 のうち、担い手を言う印を op に
+     *   付ける所を直す: 担い手は、ユースケースのケースに付ける。op を、ユースケースに結ぶ書き方と、決定 DESIGN_ADR15（印を付けた op を、
+     *   操作の op として実装のコードに出す）との関係は、#400 で決める。
+     * @adr.alternative ユースケースを、言葉だけで名付ける、新しい宣言（例: `usecase "Stripe で支払う" by Actor.Customer;`）で置く: 識別子が
+     *   要らない代わりに、宣言の種類が増え、ほかの所から指す名前がない
+     */
+    @adr.accepted
+    @adr.amends(Decision000.DESIGN_ADR14)
+    DESIGN_ADR33;
+
+    /**
+     * 関数を、ユースケース（決定 DESIGN_ADR32、DESIGN_ADR33）に結ぶときは、関数の側に、語彙 `prd.usecase` のデコレータを付け、果たす
+     * ユースケースのケースを指す。結べる関数は、設計の中の `fn` と、設計の外の関数の入口 `ambient fn`（決定 MAIN_ADR381）。一つの
+     * ユースケースを、いくつもの関数が果たしてよく、一つの関数が、いくつものユースケースを果たしてもよい（要求の印 `prd.ref` と同じく、
+     * 引数に、いくつでも並べる）。ユースケースのケースの側には、関数を書かない。
+     *
+     * 例。デコレータの名前と引数（`prd.usecase.by`、`prd.usecase.realizes`）は、決めていない（#400）:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** Stripe で支払う *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PayWithStripe;
+     *   }
+     * }
+     *
+     * namespace stripe {
+     *   @prd.usecase.realizes(design.Usecase.PayWithStripe)
+     *   ambient fn charge(params: ChargeParams): Charge throws CardError;
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。）
+     *
+     * @adr.context 決定 DESIGN_ADR33 で、ユースケースは、対象のない分類のケースとして置くことになった。関数を、それに結ぶ書き方は、
+     *   決めていなかった。要求の印 `prd.ref(要求)` は、op などの宣言の側に付け、要求のケースを指していた（決定 DESIGN_ADR7）。
+     * @adr.consequence ユースケースの分類は、製品を決める人（PdM）が書き、それを果たす関数の印は、開発者が書く。分類を書き換えずに、
+     *   関数を足して結べる。どの関数が、どのユースケースを果たすかは、関数の印を集めて分かる（図と検査は、そうして読む）。決定
+     *   DESIGN_ADR15（印 `prd.usecase.of` を付けた op を、操作の op として実装のコードに出す）との関係は、#400 で決める。
+     * @adr.alternative ユースケースのケースの側に、果たす関数を指すデコレータ（例: `prd.usecase.realizedBy(stripe.charge)`）を付ける:
+     *   ユースケースの一覧だけで、果たす関数が分かる代わりに、PdM の書いた分類に、開発者が手を入れることになる
+     */
+    @adr.accepted
+    DESIGN_ADR34;
+
+    /**
+     * ユースケース（決定 DESIGN_ADR32、DESIGN_ADR33）に結ぶ関数は、シナリオの op: 担い手が、そのユースケースを果たすときの、具体的な操作の
+     * 並び（例: サイトを開き、ログインの導線を踏み、ID とパスワードを入れて送る）を、配線に書いた op。シナリオの op が呼ぶのは、ユーザーの
+     * 操作の入口とページを開いたときの入口（決定 BROWSER_ADR5）のような、担い手が触れる入口で、その先の関数（バックエンドの入口、外の関数の
+     * 入口 `ambient fn`）は、ユースケースに結ばない。ユースケースとシナリオの op は、いつも一対一とは限らない: 一つのユースケースに、
+     * いくつものシナリオの op（筋の違い）を結んでよい。
+     *
+     * シナリオの前提（例: ログインしていない）は、ユースケースの書き方では言わない。前提は、画面とアプリの状態と効果で書くもので、その形
+     * （例: セッションをどう持つか）は、アプリごとに違う。
+     *
+     * 例。デコレータの名前と引数は、決めていない（#400）:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** ログインする *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     SignIn;
+     *   }
+     * }
+     *
+     * namespace scenarios {
+     *   /** トップから、ID とパスワードでログインする *／
+     *   @prd.usecase.realizes(design.Usecase.SignIn)
+     *   fn signIn(id: type.UserId, password: type.Password) {
+     *     storefront.topPageOpen();
+     *     storefront.clickSignIn();
+     *     storefront.submitSignIn({ id: id, password: password });
+     *   }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。`storefront` の三つは、
+     * BROWSER_ADR5 の形の、ページを開いたときの入口と、ユーザーの操作の入口。）
+     *
+     * @adr.context 決定 DESIGN_ADR34 は、関数の側からユースケースを指すと決め、結べる関数を、設計の中の `fn` と `ambient fn` とし、例で
+     *   `ambient fn` の `stripe.charge` を「Stripe で支払う」に結んでいた。言葉で書いたユースケース（ログインする、注文する、Stripe で
+     *   支払う）を、それを果たす関数に当てると、一つのユースケースを、画面の入口、画面の側の op、バックエンドの入口、外の関数のように、
+     *   層をまたいだいくつもの関数が果たしていた。どれもユースケースに結ぶと、どれが担い手の操作で、どれがその先の処理かが、印から
+     *   分からなかった。
+     * @adr.consequence 決定 DESIGN_ADR34 のうち、結べる関数を直す: 結ぶのはシナリオの op で、`ambient fn` とバックエンドの入口は結ばない
+     *   （DESIGN_ADR34 の例の、`stripe.charge` を「Stripe で支払う」に結ぶ形は、とらない。結ぶのは、支払いの画面での、客の操作の並びの
+     *   op）。関数の側から指すこと、一つの関数がいくつものユースケースを指せることは、DESIGN_ADR34 のまま。シナリオの op は、担い手の操作を
+     *   順に再現するので、E2E テストの起点になりうる。決定 DESIGN_ADR15（印 `prd.usecase.of` を付けた op を、操作の op として実装のコードに
+     *   出す）と、業務フロー（`prd.business.flow`）が呼べる op の決まり（GODESIGN_REQ8）との関係は、#400 で決める。
+     * @adr.alternative ユースケースを果たす関数（画面の入口、画面の側の op、バックエンドの入口、`ambient fn`）を、どれもユースケースに結ぶ:
+     *   担い手の操作と、その先の処理が、印から見分けられない
+     * @adr.alternative ユースケースとシナリオの op を、一対一にする: パスワードを間違えた、多要素認証がある、のような筋の違いを、一つの
+     *   ユースケースに結べない
+     * @adr.alternative シナリオの前提（ログインしていない、など）を、ユースケースか、シナリオの op の印で言う: 前提の形（セッションの
+     *   持ち方など）はアプリごとに違い、画面とアプリの状態と効果で書けば足りる
+     */
+    @adr.superseded(Decision000.DESIGN_ADR36)
+    @adr.amends(Decision000.DESIGN_ADR34)
+    DESIGN_ADR35;
+
+    /**
+     * ユースケース（決定 DESIGN_ADR32、DESIGN_ADR33）に結ぶ関数は、シナリオの op: 担い手が、そのユースケースを果たすときの、具体的な操作の
+     * 並び（例: サイトを開き、ログインの導線を踏み、ID とパスワードを入れて送る）を、配線に書いた op。シナリオの op が呼ぶのは、担い手が
+     * 触れる入口: 画面があれば、ユーザーの操作の入口とページを開いたときの入口（決定 BROWSER_ADR5）。画面がなければ、CLI のコマンド、
+     * HTTP の API の入口のような、担い手が直に呼ぶ入口で、シナリオは、そのままバックエンドに届く。どの入口が担い手の触れるものかは、
+     * アプリの形で決まるので、ユースケースの書き方では、層を限らない。ユースケースとシナリオの op は、いつも一対一とは限らない: 一つの
+     * ユースケースに、いくつものシナリオの op（筋の違い）を結んでよい。
+     *
+     * シナリオの前提（例: ログインしていない）は、ユースケースの書き方では言わない。前提は、画面とアプリの状態と効果で書くもので、その形
+     * （例: セッションをどう持つか）は、アプリごとに違う。
+     *
+     * 例。デコレータの名前と引数は、決めていない（#400）:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** ログインする *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     SignIn;
+     *   }
+     * }
+     *
+     * namespace scenarios {
+     *   /** トップから、ID とパスワードでログインする *／
+     *   @prd.usecase.realizes(design.Usecase.SignIn)
+     *   fn signIn(id: type.UserId, password: type.Password) {
+     *     storefront.topPageOpen();
+     *     storefront.clickSignIn();
+     *     storefront.submitSignIn({ id: id, password: password });
+     *   }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。`storefront` の三つは、
+     * BROWSER_ADR5 の形の、ページを開いたときの入口と、ユーザーの操作の入口。）
+     *
+     * @adr.context 決定 DESIGN_ADR34 は、関数の側からユースケースを指すと決め、結べる関数を、設計の中の `fn` と `ambient fn` とし、例で
+     *   `ambient fn` の `stripe.charge` を「Stripe で支払う」に結んでいた。言葉で書いたユースケース（ログインする、注文する、Stripe で
+     *   支払う）を、それを果たす関数に当てると、一つのユースケースを、画面の入口、画面の側の op、バックエンドの入口、外の関数のように、
+     *   層をまたいだいくつもの関数が果たしていた。どれもユースケースに結ぶと、どれが担い手の操作で、どれがその先の処理かが、印から
+     *   分からなかった。
+     * @adr.consequence 決定 DESIGN_ADR34 のうち、結べる関数を直す: 結ぶのはシナリオの op（DESIGN_ADR34 の例の、`ambient fn` の
+     *   `stripe.charge` そのものを「Stripe で支払う」に結ぶ形は、とらない。結ぶのは、客が支払うときの操作の並びの op で、その配線が、
+     *   画面の入口や、`stripe.charge` を呼ぶ）。関数の側から指すこと、一つの関数がいくつものユースケースを指せることは、DESIGN_ADR34 のまま。シナリオの op は、担い手の操作を
+     *   順に再現するので、E2E テストの起点になりうる。決定 DESIGN_ADR15（印 `prd.usecase.of` を付けた op を、操作の op として実装のコードに
+     *   出す）と、業務フロー（`prd.business.flow`）が呼べる op の決まり（GODESIGN_REQ8）との関係は、#400 で決める。
+     * @adr.alternative ユースケースを果たす関数（画面の入口、画面の側の op、バックエンドの入口、`ambient fn`）を、どれもユースケースに結ぶ:
+     *   担い手の操作と、その先の処理が、印から見分けられない
+     * @adr.alternative シナリオの op が呼べる入口を、画面の入口に限る: 画面のないアプリ（CLI、HTTP の API）では、担い手が、バックエンドの
+     *   入口を直に呼ぶ
+     * @adr.alternative ユースケースとシナリオの op を、一対一にする: パスワードを間違えた、多要素認証がある、のような筋の違いを、一つの
+     *   ユースケースに結べない
+     * @adr.alternative シナリオの前提（ログインしていない、など）を、ユースケースか、シナリオの op の印で言う: 前提の形（セッションの
+     *   持ち方など）はアプリごとに違い、画面とアプリの状態と効果で書けば足りる
+     */
+    @adr.superseded(Decision000.DESIGN_ADR37)
+    @adr.amends(Decision000.DESIGN_ADR34)
+    DESIGN_ADR36;
+
+    /**
+     * ユースケース（決定 DESIGN_ADR32、DESIGN_ADR33）に結ぶ関数は、配線を持つ op（シナリオの op）: そのユースケースを果たす流れを、配線に
+     * 書いた op。配線が何を呼ぶかは、限らない。画面の操作の入口とページを開いたときの入口（決定 BROWSER_ADR5）を順に呼ぶこともあり、
+     * CLI のコマンドや HTTP の API の入口を呼ぶこともあり、ライブラリの関数の入口 `ambient fn`（決定 MAIN_ADR381）を呼ぶこともある。
+     * どれを呼ぶかは、アプリの形で決まる。`ambient fn` は、配線を持たないので、ユースケースに結ばない: 結ぶのは、それを呼ぶ op。
+     * ユースケースとシナリオの op は、いつも一対一とは限らない: 一つのユースケースに、いくつものシナリオの op（筋の違い）を結んでよい。
+     *
+     * シナリオの前提（例: ログインしていない）は、ユースケースの書き方では言わない。前提は、画面とアプリの状態と効果で書くもので、その形
+     * （例: セッションをどう持つか）は、アプリごとに違う。
+     *
+     * 例。デコレータの名前と引数は、決めていない（#400）:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** ログインする *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     SignIn;
+     *
+     *     /** Stripe で支払う *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     PayWithStripe;
+     *   }
+     * }
+     *
+     * namespace scenarios {
+     *   /** トップから、ID とパスワードでログインする *／
+     *   @prd.usecase.realizes(design.Usecase.SignIn)
+     *   fn signIn(id: type.UserId, password: type.Password) {
+     *     storefront.topPageOpen();
+     *     storefront.clickSignIn();
+     *     storefront.submitSignIn({ id: id, password: password });
+     *   }
+     * }
+     *
+     * namespace payment {
+     *   /** 注文の代金を、カードで支払う *／
+     *   @prd.usecase.realizes(design.Usecase.PayWithStripe)
+     *   fn payWithStripe(order: Order): stripe.Charge {
+     *     return stripe.charge({ amount: order.total, currency: "jpy", source: order.cardToken });
+     *   }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。`storefront` の三つは、
+     * BROWSER_ADR5 の形の、ページを開いたときの入口と、ユーザーの操作の入口。`stripe.charge` は、Stripe のライブラリの関数を言う
+     * `ambient fn`。）
+     *
+     * @adr.context 決定 DESIGN_ADR34 は、関数の側からユースケースを指すと決め、結べる関数を、設計の中の `fn` と `ambient fn` とし、例で
+     *   `ambient fn` の `stripe.charge` を、そのまま「Stripe で支払う」に結んでいた。言葉で書いたユースケース（ログインする、注文する、
+     *   Stripe で支払う）を、それを果たす関数に当てると、ユースケースは、担い手の操作の並びや、ライブラリの関数を呼ぶ処理の流れで、
+     *   一つの関数の呼び出しより大きかった。
+     * @adr.consequence 決定 DESIGN_ADR34 のうち、結べる関数を直す: 結ぶのは、配線を持つ op で、`ambient fn` そのものは結ばない（DESIGN_ADR34
+     *   の例の、`stripe.charge` を「Stripe で支払う」に結ぶ形は、とらない。結ぶのは、`stripe.charge` を呼ぶ op）。関数の側から指すこと、
+     *   一つの関数がいくつものユースケースを指せることは、DESIGN_ADR34 のまま。決定 DESIGN_ADR15（印 `prd.usecase.of` を付けた op を、
+     *   操作の op として実装のコードに出す）と、業務フロー（`prd.business.flow`）が呼べる op の決まり（GODESIGN_REQ8）との関係は、#400 で
+     *   決める。
+     * @adr.alternative `ambient fn` も、ユースケースに結べる: ユースケースは、外の関数の一回の呼び出しより大きく、その前後の処理（何を
+     *   いくら支払うかを決める）を含む流れで、それは、配線を持つ op に書く
+     * @adr.alternative シナリオの op が呼べる入口を、担い手が触れる入口（画面、CLI、HTTP の API）に限る: ライブラリの関数を呼ぶ流れも、
+     *   ユースケースを果たす
+     * @adr.alternative ユースケースとシナリオの op を、一対一にする: パスワードを間違えた、多要素認証がある、のような筋の違いを、一つの
+     *   ユースケースに結べない
+     * @adr.alternative シナリオの前提（ログインしていない、など）を、ユースケースか、シナリオの op の印で言う: 前提の形（セッションの
+     *   持ち方など）はアプリごとに違い、画面とアプリの状態と効果で書けば足りる
+     */
+    @adr.accepted
+    @adr.amends(Decision000.DESIGN_ADR34)
+    DESIGN_ADR37;
+
+    /**
+     * ユースケース（決定 DESIGN_ADR32、DESIGN_ADR33）と、op をユースケースに結ぶ印（決定 DESIGN_ADR34、DESIGN_ADR37）は、設計の記録で、
+     * それを起点にコードを作らない: 印を付けた op を、印があることを理由に、実装のコードに出したり、出さなかったり、包んだりしない。op の
+     * コードは、印のない op と同じく、単位（`hozo.toml`）の対象と、op の宣言から作る。
+     *
+     * テストでは、ユースケースに結んだ op を起点とするテストを、ほかより重く扱ってよい（例: 足りないときに、ほかより強く知らせる、
+     * テストの充実度を数えるときに、重みを付ける）。どう重く扱うかは、テストを出すプラグインごとに決める。
+     *
+     * @adr.context 決定 DESIGN_ADR15 は、印 `prd.usecase.of` を付けた op を、操作の op として、実装のコードに出す、と決めていた。フロント
+     *   エンドは、操作を受けたら、その関数を呼ぶだけになる、としていた。その後、フロントエンドの操作の起点は、ユーザーの操作の入口（決定
+     *   BROWSER_ADR5）になり、ユースケースは、言葉で名付ける設計の概念になり（DESIGN_ADR32）、結ぶ op は、画面の入口を順に呼ぶ op も、
+     *   アプリの中で呼ばれる処理の op もある、配線を持つ op になった（DESIGN_ADR37）。
+     * @adr.consequence 決定 DESIGN_ADR15 は、効かない。ユースケースの印が、op のコードの形を変えることはない。テストを出すプラグイン
+     *   （`go-design`）は、ユースケースに結んだ op を、テストの起点として読んでよい。業務フロー（`prd.business.flow`）が呼べる op の決まりは、
+     *   コードを作る決まりではなく、検査の決まりで、決定 DESIGN_ADR39 が決める。
+     * @adr.alternative 印を付けた op を、操作の op として、実装のコードに出す: 結ぶ op には、テストの起点になる op も、アプリの中の処理の
+     *   op もあり、印で出し方を決めると、どちらかに合わない。設計の記録が、コードの形を変えることになる
+     * @adr.alternative ユースケースに結んだ op のテストを、ほかと同じに扱う: ユースケースは、担い手が製品で果たすことで、そこが
+     *   確かめられていないことは、ほかの op のテストが足りないことより重い
+     */
+    @adr.accepted
+    DESIGN_ADR38;
+
+    /**
+     * 業務フロー（印 `prd.business.flow` を付けた op）の配線は、ユースケースに結んだ op（決定 DESIGN_ADR37）だけを呼ぶとは限らない: どの op を
+     * 呼んでもよい。その代わり、op が結ばれているのに、どの業務フローからも到達しないユースケース（結んだ op のどれも、どの業務フローの
+     * 配線から、呼び出しを辿って届かない）は、設計の誤り。語彙 `prd` を読んで確かめるプラグインは、それを error にしてよい。op がまだ一つも
+     * 結ばれていないユースケースは、決定 DESIGN_ADR32 のとおり正しい仕様で、この誤りに当たらない。
+     *
+     * 例。デコレータの名前と引数は、決めていない（#400）:
+     *
+     * ```
+     * namespace flows {
+     *   /** ログインして、カートを確かめ、注文する *／
+     *   @prd.business.flow()
+     *   fn signInAndOrder(id: type.UserId, password: type.Password, lines: type.OrderLine[]) {
+     *     scenarios.signIn(id, password);         // ユースケース「ログインする」に結んだ op
+     *     scenarios.transitionToCartPage();       // ユースケースに結んでいない op
+     *     scenarios.placeOrder(lines);            // ユースケース「注文する」に結んだ op
+     *   }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。引数のない印を、説明の
+     * コメントの中では、空の括弧を付けて書いた（括弧がないと、説明のタグとして読まれる）。この仕様に、ユースケース
+     * 「注文を取り消す」と、それに結んだ op `scenarios.cancelOrder` があり、どの業務フローからも `scenarios.cancelOrder` に届かなければ、
+     * 「注文を取り消す」は、設計の誤り。）
+     *
+     * @adr.context 業務フローの配線が呼べるのは、操作の op（印 `prd.usecase.of` を付けた op）だけ、と決めていた（`plugins/go-design/spec`
+     *   の GODESIGN_REQ8。決定 DESIGN_ADR16 の、フローの配線は操作の op を順に並べる、という決まり）。その後、ユースケースは、言葉で名付ける設計の概念になり（DESIGN_ADR32）、結ぶ op は、配線を
+     *   持つ、どんな層の op でもよくなった（DESIGN_ADR37）。業務の流れには、ユースケースにするほどではない操作（画面の移動など）も入る。
+     * @adr.consequence GODESIGN_REQ8（フローが呼べるのは、操作の op だけ）は、なくなる。代わりに、どの業務フローからも到達しない
+     *   ユースケースを知らせる要求が加わる（`go-design` の要求で、コードは、作業で決める）。PdM が置いたユースケースを、業務フローに
+     *   載せ忘れると、開発者が op を結んだ時点で分かる。フローの名前空間に、ユースケースに結んだ op を置けない決まり（GODESIGN_REQ9）は、
+     *   #400 で決める。
+     * @adr.alternative 業務フローの配線が呼べるのは、ユースケースに結んだ op だけにする: 業務の流れには、ユースケースにするほどではない
+     *   操作も入り、それを書けない
+     * @adr.alternative 業務フローから到達しないユースケースを、誤りにしない: ユースケースは、業務の流れの中で果たされるもので、どの
+     *   流れにも載らないユースケースは、要らないか、流れの描き漏れ
+     * @adr.alternative op がまだ結ばれていないユースケースも、到達しなければ誤りにする: 結ぶ前のユースケースを、正しい仕様として置ける
+     *   こと（DESIGN_ADR32）と食い違う
+     */
+    @adr.accepted
+    @adr.amends(Decision000.DESIGN_ADR16)
+    DESIGN_ADR39;
+
+    /**
+     * ユースケースの語彙 `prd.usecase` のデコレータは、二つ: ユースケースのケース（決定 DESIGN_ADR33）に付けて、行う担い手を並べる `by` と、
+     * op に付けて、果たすユースケースを並べる `realizes`（決定 DESIGN_ADR34、DESIGN_ADR37）。どちらも、核の印 `hint` を持つ（解釈されなくて
+     * よい）。
+     *
+     * ```
+     * namespace prd.usecase {
+     *   /** このケースは、ユースケース。行う担い手を並べる *／
+     *   decorator by(...actors: any case of never) for case of never;
+     *
+     *   /** この op は、並べたユースケースを果たす *／
+     *   decorator realizes(...usecases: any case of never) for op;
+     * }
+     * ```
+     *
+     * 使う側:
+     *
+     * ```
+     * namespace design {
+     *   classify Usecase of never {
+     *     /** ログインする *／
+     *     @prd.usecase.by(Actor.Customer)
+     *     SignIn;
+     *   }
+     * }
+     *
+     * namespace scenarios {
+     *   @prd.usecase.realizes(design.Usecase.SignIn)
+     *   fn signIn(id: type.UserId, password: type.Password) { … }
+     * }
+     * ```
+     *
+     * （例の中の、コメントを閉じる二字（* と /）は、この説明のコメントが、そこで終わるので、`*／` と書いた。語彙の宣言の前の、核の印
+     * `hint` は、行の頭に印の記号を置けないので、例から省いた。）
+     *
+     * @adr.context 語彙 `prd.usecase` は、op に付けて担い手を並べる `decorator of(...actors: any case of never) for op;` だけを持っていた
+     *   （決定 DESIGN_ADR14）。ユースケースは、対象のない分類のケースとして置き（DESIGN_ADR33）、担い手はそのケースに付け、op は関数の側
+     *   から果たすユースケースを指す（DESIGN_ADR34）ことになり、二つのデコレータの名前と引数が要った。
+     * @adr.consequence 語彙の `prd.usecase.of` は、なくなる（`plugins/design/spec/prd.hozo` と、それを読む `go-design`、サンプル
+     *   `shop-server` を書き直す）。図に対応するデコレータの名前は、後で変えてよい（DESIGN_ADR14）。
+     * @adr.alternative 担い手を言うデコレータを `of`（今の名前）のまま、付ける先だけを、ユースケースのケースに変える: 「ユースケースは、
+     *   担い手の」と読め、行う者を言うことが、名前から分からない
+     * @adr.alternative 結ぶデコレータを、要求の印と同じ `ref` の形（例: `prd.usecase.ref`）にする: 辿るための印と、果たすことの違いが、
+     *   名前から分からない
+     */
+    @adr.accepted
+    @adr.amends(Decision000.DESIGN_ADR14)
+    DESIGN_ADR40;
+
+    /**
+     * 設計の語彙のうち、核の印 `hint`（解釈されなくてよい。決定 MAIN_ADR141）を付けるのは、設計の注記のデコレータ（振る舞いにも、出力の
+     * 中身にも効かず、設計を説明するだけのもの）。どのデコレータがそれに当たるかの並びの持ち主は、語彙の宣言（`plugins/design/spec/prd.hozo`
+     * の頭のコメントと、各デコレータの宣言）で、この決定は、並びを持たない。ユースケースの語彙では、`prd.usecase.by` と
+     * `prd.usecase.realizes`（決定 DESIGN_ADR40）が、それに当たる。
+     *
+     * @adr.context 決定 DESIGN_ADR18 は、印 `hint` を付けるデコレータを、六つの名前（`prd.ref`、`actor.human`、`actor.bot`、`actor.ai`、
+     *   `usecase.of`、`business.flow`）で並べていた。その後、決定 DESIGN_ADR40 が `usecase.of` をなくし、`by` と `realizes` に替えた。
+     *   語彙の宣言の頭のコメントは、印 `hint` を持つデコレータを七つと言っていた。
+     * @adr.consequence 決定 DESIGN_ADR18 の、六つの名前の並びは、効かない。設計の注記には `hint` を付け、ほかの標準のデコレータ（`db`、
+     *   `http`、`valid` など）には付けない、という DESIGN_ADR18 の決まりと理由は、そのまま。
+     * @adr.alternative 決定に、今の名前の並びを書き直す: 語彙の名前が変わるたびに、決定を足すことになり、並びが、語彙の宣言と、二か所に
+     *   なる
+     */
+    @adr.amends(Decision000.DESIGN_ADR18)
+    @adr.accepted
+    DESIGN_ADR41;
   }
 }
