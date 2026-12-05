@@ -1147,7 +1147,7 @@ namespace hozo.decisions {
      * @adr.alternative fixture ごとに、WASM のファイルを、リポジトリに置く: WASM は、リポジトリに入れず、使う側がビルドする
      *   （`docs/testing.md`「プラグインの WASM」）
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR155;
   }
 }
