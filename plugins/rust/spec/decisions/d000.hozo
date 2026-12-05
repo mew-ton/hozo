@@ -607,7 +607,7 @@ namespace hozo.decisions {
      *   - 作る関数は、範囲の外の値と、ない日（2 月 30 日）に、`None` を返す（`now` を除く）。止まらない。
      *   - 四つとも、`Copy`、`Eq`、`Ord`、`Hash` を持つ。`DateTime` は、時の一点と、ずれの両方を比べる: 同じ一点でも、ずれが
      *     違えば、等しくない（JSON に書いた形が、違う）。順は、時の一点が先。
-     *   - 文字列の形（`Display` と `parse`）は、JSON の形（`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`）
+     *   - `Date`、`TimeOfDay`、`DateTime` の文字列の形（`Display` と `parse`）は、JSON の形（`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`）
      *     と同じ。`DateTime` の時刻帯は、`Z` か `±hh:mm` だけを読む（小文字の `t`、`z`、秒の `60` は、読まない）。
      *   - 暦について持つのは、文字列の形を読み書きするのに要る分だけ: 月の日数と、日数と年月日の換算。日付や時刻の足し引き、
      *     曜日、時刻帯の規則は、持たない。
@@ -642,12 +642,14 @@ namespace hozo.decisions {
      *
      * 持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「ファイル」の「整形」。
      *
-     * @adr.context 要求は、「宣言の間は一行空ける」と決め、`Ops` のメソッドの間を一行空ける、と書いていた。`impl` の中の
-     *   メソッドの間と、ほかの trait のメソッドの間は、例にしか、表れていなかった: `impl Impl` の例は、空け、状態の単位の例は、
-     *   空けず、包む型の `impl` の例は、途中を略していて、どちらとも読めた。サンプルの期待する出力を、手で書くには、
-     *   どの行を空けるかが、一通りに決まっている必要がある。
-     * @adr.consequence 期待する出力と、実装が、空行の一つまで、同じ決まりで書ける。包む型の `impl` の例は、メソッドの間を、
-     *   一行空けた形に直した。
+     * @adr.context `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「ファイル」の「整形」は、「宣言の間は一行空ける」
+     *   とだけ決め、`Requirement.RUST_REQ7` の「Ops」が、`Ops` のメソッドの間を一行空ける、と書いていた。`impl` の中の
+     *   メソッドの間と、ほかの trait のメソッドの間は、`Requirement.RUST_REQ7` の例にしか、表れていなかった: 「Impl」の
+     *   `impl Impl` の例は、空け、「状態の単位」の例は、空けず、「効果の入口の確かめ」の、包む型の `impl` の例は、途中を
+     *   略していて、どちらとも読めた。サンプルの期待する出力を、手で書くには、どの行を空けるかが、一通りに決まっている
+     *   必要がある。
+     * @adr.consequence 期待する出力と、実装が、空行の一つまで、同じ決まりで書ける。`Requirement.RUST_REQ7` の
+     *   「効果の入口の確かめ」の、包む型の `impl` の例は、メソッドの間を、一行空けている。
      * @adr.alternative どの trait のメソッドの間も、一行空ける: 一行のコメントとメソッドの組が並ぶ、状態の単位の trait が、
      *   倍の長さになる
      */

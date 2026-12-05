@@ -1,3 +1,5 @@
+//! 失敗の型: 仕様の例外（[`Exception`]）と、それを運ぶ [`Error`]、op の結果の分類（[`classify`]）。
+
 use std::any::Any;
 use std::fmt;
 

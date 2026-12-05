@@ -102,7 +102,7 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 
 | ディレクトリ | クレート | 中身 |
 |---|---|---|
-| `plugins/rust/runtime` | `hozo-runtime` | 生成した Rust のコードが使うライブラリ（失敗の型、日時の型、分類の判定、JSON の読み書き）。プラグイン `rust` の持ち物。依存は、`serde` と `serde_json` だけ。生成したコードが書く名前の形の持ち主は `plugins/rust/spec/rust.hozo`、ほかの名前の持ち主は、クレートの説明（決定 RUST_ADR15） |
+| `plugins/rust/runtime` | `hozo-runtime` | 生成した Rust のコードが使うライブラリ（失敗の型、効果の名前の型、日時の型、分類の判定、JSON の読み書き）。プラグイン `rust` の持ち物。依存は、`serde` と `serde_json` だけ。名前の形の持ち主は、`plugins/rust/spec/rust.hozo` の頭のコメント（決定 RUST_ADR15） |
 
 - クレートは、自分の `Cargo.toml` と `Cargo.lock` と、空の `[workspace]` を持つ: リポジトリ全体の workspace は、ない。
 - サンプルのクレート（`tests/samples/<名前>/Cargo.toml`）は、この表に入れない: サンプルの Go のモジュールと同じく、`make` は、じかには見ず、`TestSamples` が動かす（`tests/samples/README.md`「置き方」の「Rust のクレート」）。

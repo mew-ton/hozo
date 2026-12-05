@@ -54,7 +54,7 @@ tests/samples/<名前>/
 - **Rust のクレート**（決定 REPO_ADR160）: 基底が `rust` の単位（`out` が `gen/rust/` の下）を持つサンプルは、サンプルのルートに、自分の `Cargo.toml` と `Cargo.lock` を持つ、一つの Rust のクレートでもある。なければ、`files` が失敗する（単位がないのに `Cargo.toml` があっても、失敗する）。
   - クレートのルートのファイルは `gen/rust/lib.rs`（`Cargo.toml` の `[lib]` の `path`）で、`hozo.toml` の `[options.rust]` の `source_dir` は `gen/rust`: 出力のパスは、`crate::<out の、gen/rust/ より下>`（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「モジュールとパス」）。`lib.rs` は、人が書く（`rust` は、出力先より上の `mod` の宣言を、出さない）。中身は、`mod` の宣言だけにし、`sample.json` の `handwritten` に書く。
   - 生成したコードが使うクレート `hozo-runtime` は、`path` で `../../../plugins/rust/runtime` を指す。`Cargo.toml` には、空の `[workspace]` を書く（リポジトリの、ほかのクレートの workspace に、入らない）。
-  - 人が書く Rust のコード（状態の単位の実装、テスト）は、`gen/` の外に置き、`Cargo.toml` の `[[test]]` に、ファイルごとに書く（`shop-server` は `app-rust/`）。`cargo fmt` で整形しておく（期待する出力は、`cargo fmt` で変わらない: 同「ファイル」の「整形」）。
+  - 人が書く Rust のコード（状態の単位の実装、テスト）は、`gen/` の外に置き、`Cargo.toml` の `[[test]]` に、ファイルごとに書く（`shop-server` は `app-rust/`）。`cargo fmt` で整形しておく（期待する出力は、`cargo fmt` で変わらない: `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「ファイル」の「整形」）。
   - リポジトリの `make build` / `make vet` / `make test` は、サンプルのクレートを、じかには、見ない（サンプルの Go と同じ）。動かすのは、サブテスト `rust`（「テスト」）。
 
 ## sample.json

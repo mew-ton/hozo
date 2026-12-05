@@ -16,7 +16,7 @@ import (
 // （本体の、テストの補助 main/hozotest の Views で得る）。
 //
 // サンプル shop-server は、実装が、まだないトランスパイラ rust（基底）の単位を持つ（tests/samples/README.md「飛ばす条件」）: その代役を
-// 置いて、読む（View を作るのに要るのは、マニフェストだけ）。rust の実装（plugins/rust/hozo-plugin.toml）を置いたら、代役は、要らない。
+// 置いて、読む（View を作るのに要るのは、マニフェストだけ）。rust の実装（plugins/rust/hozo-plugin.toml）を置いたら、下の代役の二行（standIns）を消す。
 func TestViewSplitRoundTripOverProjects(t *testing.T) {
 	standIns := t.TempDir()
 	hozotest.PlaceStandInPlugin(t, standIns, "rust", "rust", nil)

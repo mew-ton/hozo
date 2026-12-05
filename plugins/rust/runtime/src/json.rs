@@ -266,13 +266,23 @@ impl<K: Json + Ord, T: Json> Json for BTreeMap<K, T> {
 // ---- リテラルの JSON ----
 
 // 生成したコードが書いたリテラルの JSON（`"\"core\""`、`"2"`、`"true"`）を、値にする。
-fn literal(json: &str) -> serde_json::Value {
-    serde_json::from_str(json).unwrap_or(serde_json::Value::Null)
+// JSON として読めなければ、`None`（生成したコードの誤り。どの値とも、同じにならない）。
+fn literal(json: &str) -> Option<serde_json::Value> {
+    serde_json::from_str(json).ok()
 }
 
-// 値が、リテラルと同じか。数は、数として比べる（`2` は、`2.0` とも同じ）。
+// 値が、リテラルと同じか。数は、数として比べる（`2` は、`2.0` とも同じ）。どちらも整数なら、整数で比べる（2^53 を
+// 超える隣の値を、同じにしない）。
 fn same(v: &serde_json::Value, json: &str) -> bool {
-    let want = literal(json);
+    let Some(want) = literal(json) else {
+        return false;
+    };
+    if let (Some(a), Some(b)) = (v.as_i64(), want.as_i64()) {
+        return a == b;
+    }
+    if let (Some(a), Some(b)) = (v.as_u64(), want.as_u64()) {
+        return a == b;
+    }
     match (v.as_f64(), want.as_f64()) {
         (Some(a), Some(b)) => a == b,
         _ => *v == want,
@@ -301,7 +311,10 @@ pub fn write_optional<M: SerializeMap, T: Json>(m: &mut M, key: &'static str, v:
 
 /// リテラルの型のフィールドを書く。`json` は、リテラルの JSON。
 pub fn write_literal<M: SerializeMap>(m: &mut M, key: &'static str, json: &'static str) -> Result<(), M::Error> {
-    m.serialize_entry(key, &literal(json))
+    match literal(json) {
+        Some(v) => m.serialize_entry(key, &v),
+        None => Err(serde::ser::Error::custom(format!("リテラルの JSON が、読めない: {json}"))),
+    }
 }
 
 /// model のオブジェクトを、書き終える。
@@ -311,7 +324,10 @@ pub fn end_object<M: SerializeMap>(m: M) -> Result<M::Ok, M::Error> {
 
 /// リテラルの型のアームの値を書く。`json` は、リテラルの JSON。
 pub fn write_literal_value<S: Serializer>(s: S, json: &'static str) -> Result<S::Ok, S::Error> {
-    serde::Serialize::serialize(&literal(json), s)
+    match literal(json) {
+        Some(v) => serde::Serialize::serialize(&v, s),
+        None => Err(serde::ser::Error::custom(format!("リテラルの JSON が、読めない: {json}"))),
+    }
 }
 
 // ---- model を読む ----
@@ -609,7 +625,17 @@ mod tests {
         }
     }
 
-    // union Shape { Line: Line; Point: Point; Any: "any"; Two: 2; }（印を持たない: Line の決め手は kind、id、note、Point の決め手は x）
+    #[test]
+    fn literal_comparison() {
+        // 読めないリテラルは、null とも、同じにならない。
+        assert!(!same(&serde_json::Value::Null, "oops"));
+        // 数は、数として比べる。大きい整数は、隣の値と、同じにならない。
+        assert!(same(&serde_json::json!(2.0), "2"));
+        assert!(same(&serde_json::json!(9007199254740992i64), "9007199254740992"));
+        assert!(!same(&serde_json::json!(9007199254740993i64), "9007199254740992"));
+    }
+
+    // union Shape { Line: Line; Point: Point; Any: "any"; Two: 2; }（印を持たない: Line の決め手は、省略できないフィールド kind、id、Point の決め手は x）
     #[derive(Debug, Clone, PartialEq)]
     enum Shape {
         Line(Line),
@@ -619,7 +645,7 @@ mod tests {
     }
 
     const SHAPE_ARMS: &[Arm] = &[
-        Arm::Keys(&["kind", "id", "note"]),
+        Arm::Keys(&["kind", "id"]),
         Arm::Keys(&["x"]),
         Arm::Literal("\"any\""),
         Arm::Literal("2"),

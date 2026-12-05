@@ -206,7 +206,7 @@ namespace hozo.rustbase {
     /**
      * 型。
      *
-     * 骨組みは、決定 RUST_ADR7、RUST_ADR12 が決めた。
+     * 骨組みは、決定 RUST_ADR7、RUST_ADR12、RUST_ADR15 が決めた。
      *
      * | IR | Rust |
      * |---|---|
@@ -533,7 +533,7 @@ namespace hozo.rustbase {
      * ```
      *
      * - `Ops` は、N の op のうち `export` を付けたものだけ（葉でも配線でも）。宣言順。名前空間の外（人が書くコード、相乗りの出力）が、`dyn Ops` として使う。`export` の op が一つもなくても、N の op があれば、空の `Ops` を出す。
-     * - メソッドの間は一行空ける。
+     * - メソッドの間は一行空ける（`Requirement.RUST_REQ2` の「ファイル」の「整形」）。
      * - op が継ぎ目を持つかどうかは、`Ops` を変えない。`Ops` のメソッドを呼べば、継ぎ目を通る（Requirement.RUST_REQ10（継ぎ目））。
      *
      * ### Leaves
@@ -1061,7 +1061,7 @@ namespace hozo.rustbase {
      * ### Seams
      *
      * - `ops.rs` に、trait `Seams` を一つ出す。継ぎ目を持つ op が一つもなければ出さず、`Impl::new` の引数 `seams` もない。
-     * - メソッドは、継ぎ目を持つ op と、それに付いた、単位の継ぎ目にあるデコレータの適用ごとに一つ。並びは op の宣言順、その中は `Op.decorators` の順（書かれた順）。`@repeatable` のデコレータを継ぎ目にして、一つの op に二度付けていれば、メソッドの名前が当たる（`Requirement.RUST_REQ16` が断る）。メソッドの間は一行空ける。
+     * - メソッドは、継ぎ目を持つ op と、それに付いた、単位の継ぎ目にあるデコレータの適用ごとに一つ。並びは op の宣言順、その中は `Op.decorators` の順（書かれた順）。`@repeatable` のデコレータを継ぎ目にして、一つの op に二度付けていれば、メソッドの名前が当たる（`Requirement.RUST_REQ16` が断る）。メソッドの間は一行空ける（`Requirement.RUST_REQ2` の「ファイル」の「整形」）。
      * - メソッドの形:
      *
      * | 部分 | 規則 |

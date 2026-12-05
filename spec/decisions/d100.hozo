@@ -1332,7 +1332,7 @@ namespace hozo.decisions {
 
     /**
      * 基底が `rust` の単位を持つサンプルは、サンプルのルートに `Cargo.toml` を持つ、一つの Rust のクレートにし、`TestSamples` の
-     * サブテスト `rust` が、そのクレートで `cargo test` を通す。
+     * サブテスト `rust` が、そのクレートで `cargo test` を通す。`make vet` と `make test` は、リポジトリの Rust のクレートも見る。
      *
      * ```
      * tests/samples/shop-server/
@@ -1352,7 +1352,7 @@ namespace hozo.decisions {
      * - サンプルのクレートは、空の `[workspace]` を持ち、生成したコードが使うクレート `hozo-runtime` を、`path` で
      *   `plugins/rust/runtime` に指す。
      * - `make vet` と `make test` は、Go のモジュールのほかに、リポジトリの Rust のクレート（`plugins/rust/runtime`）も見る:
-     *   `make vet` は `cargo fmt --check` と `cargo clippy --all-targets -- -D warnings`、`make test` は、warning を誤りにした
+     *   `make vet` は `cargo fmt --check` と `cargo clippy --locked --all-targets -- -D warnings`、`make test` は、warning を誤りにした
      *   `cargo test --locked`。サンプルのクレートは、`make` が、じかには見ず、`tests` のモジュールの `TestSamples` が動かす。
      *
      * 置き方とサブテストの持ち主は、`tests/samples/README.md`「置き方」「テスト」。CI の持ち主は、`docs/testing.md`「CI」。
@@ -1360,6 +1360,8 @@ namespace hozo.decisions {
      * @adr.context サンプルの期待する出力が、コンパイルできて動くことは、サブテスト `go` が、サンプルの Go のモジュールで
      *   `go vet` と `go test` を通して、確かめていた。Rust の出力を置く場所は、`gen/rust/` と決まっていた（決定 REPO_ADR159）が、
      *   それを動かして確かめるものは、なかった。決定 REPO_ADR159 は、人が書くコードを、すべて `gen/` の外に置くと決めていた。
+     *   決定 REPO_ADR130 は、`sample.json` の `handwritten` を、単位の出力先の下に、人が書いて置くファイル、と決めていた。
+     *   クレートのルートのファイル `gen/rust/lib.rs` は、どの単位の `out` の下でもない。
      *   基底 `rust` は、出力のパスを、クレートのルートのファイルがあるディレクトリ（`source_dir`）からの相対で決め、出力先は、
      *   その下になければならない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2`、`RUST_REQ20`）。リポジトリには、
      *   Rust のクレートが、なかった。
@@ -1375,7 +1377,7 @@ namespace hozo.decisions {
      *   クレートの `Cargo.lock` に入る
      */
     @adr.proposed
-    @adr.amends(Decision100.REPO_ADR159)
+    @adr.amends(Decision100.REPO_ADR130, Decision100.REPO_ADR159)
     REPO_ADR160;
 
     /**

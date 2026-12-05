@@ -438,7 +438,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 | `client.hozo` | `client` | 操作の op（ユースケース）三つ。機能入口の op を呼ぶ配線（同） |
 | `flows.hozo` | `flows` | フロー一つと、その結果の model。操作の op を、順に呼ぶ配線（同） |
 
-`hozo.toml` は、`[hozo]` の `plugin_dirs = ["plugins"]`（サンプルの中のプラグインの置き場）と、プロジェクト全体のオプション `[options.go]` の `module = "example.com/shop-server"`（Go のモジュールの名前。`go.mod` の `module` と同じもの。`plugins/go/hozo-plugin.toml`）と、七つの単位。`mailer`、`smtp`、`design` には単位を置かないので、コードは出ない。
+`hozo.toml` は、`[hozo]` の `plugin_dirs = ["plugins"]`（サンプルの中のプラグインの置き場）と、プロジェクト全体のオプション `[options.go]` の `module = "example.com/shop-server"`（Go のモジュールの名前。`go.mod` の `module` と同じもの。`plugins/go/hozo-plugin.toml`）と、`[options.rust]` の `source_dir = "gen/rust"`（「Rust の出力で足したこと」）と、九つの単位。`mailer`、`smtp`、`design` には単位を置かないので、コードは出ない。
 
 | # | 単位の `out` | `namespace` | `transpilers` | 中身を埋める者 |
 |---|---|---|---|---|
@@ -450,7 +450,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 | 6 | `gen/go/client` | `client` | `go` | —（三つの op は、どれも配線。中身は、基底） |
 | 7 | `gen/go/flows` | `flows` | `go`、`go-design` | 人: `app/flowtest`（フローのケースと、要求ごとの入れ物の中身）。フローの配線は、基底。口と、走らせる関数は、`go-design` |
 
-- 八つの単位は、どれも基底 `go` を一つ持ち、相乗りの依存（`go-http` は `go` と `go-valid`、`go-ratelimit` と `go-design` は `go`）をすべて並べている（`main/docs/config.md`「基底と相乗り」）。
+- Go の七つの単位（1〜7）は、どれも基底 `go` を一つ持ち、相乗りの依存（`go-http` は `go` と `go-valid`、`go-ratelimit` と `go-design` は `go`）をすべて並べている（`main/docs/config.md`「基底と相乗り」）。
 - 使う型の名前空間は、どれも `go` の単位を持つ（同「型の置き場」）: `type` は単位 1、`rate` は単位 2、`http` は単位 5、`server`、`client`、`flows` は、自分の単位。**`rate` は語彙の名前空間**で、その例外 `rate.LimitExceeded` を `server` の出力が使う（`login` の `Op.signature.exceptions` にある。同「型の置き場」の表の 3）ので、単位が要る。単位 2 がなければ CFG_REQ15。
 - `gen/go/server` の単位だけ、`[emit.options.go-http]` で `validate = true` を渡す（P16）。
 - **単位の継ぎ目**（`main/docs/config.md`「継ぎ目」）: 単位 3 は `db.transaction` → `go-sqlite`、単位 4 は `rate.limited` → `go-ratelimit`（それぞれのマニフェストの `seams`）。ほかの単位の継ぎ目は空。
