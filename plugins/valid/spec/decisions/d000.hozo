@@ -124,7 +124,7 @@ namespace hozo.decisions {
      * @adr.alternative `pattern` どうし、`pattern` と `length` の両立まで見る: 正規表現が、ほかの制約と同時に通る文字列を持つかは、
      *   一般には決められず、見られる場合だけを断ると、断るかどうかが、書き方で揺れる
      */
-    @adr.proposed
+    @adr.accepted
     VALID_ADR7;
   }
 }
