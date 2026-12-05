@@ -126,26 +126,50 @@ namespace hozo.decisions {
     MAIN_ADR402;
 
     /**
-     * デコレータの宣言の `reads` の節には、どの名前空間の状態と `read` も書ける。デコレータが付いた op に運ぶ読む状態は、op の名前空間の
-     * ものに限らない（`decorator fn packerOnly(): throws type.Forbidden prevents effects reads staff.sessions;` を、名前空間 `staffApi` の
-     * op に付けられる）。
+     * デコレータが付いた op に運ぶ、読む状態と効果は、それを名指しした所の名前空間のものに限る。`read` と効果を、名前空間の外から直に
+     * 呼ばない、という決まりを、デコレータにも、そのまま当てる。
      *
-     * - 運ばれた、別の名前空間の状態は、付いた op の読む状態（R）に、ほかの運ばれた状態と同じに入り、呼び出し元へ伝わる。
-     * - 効果は、今のまま、付いた op の名前空間のものだけ（別の名前空間の効果を運べば STATE_REQ2）。
-     * - 要求 READS_REQ1（デコレータが運ぶ `reads` の状態は、付いた op の名前空間のものだけ）は、なくす（欠番）。
+     * - デコレータの宣言の節に、名前で書いた要素（`reads sessions`、`effects addLog`）は、デコレータを宣言した名前空間の状態、`read`、
+     *   効果。付ける op は、どの名前空間のものでもよい。
+     * - デコレータの引数（`any state`、`any effect`）で渡した要素は、適用を書いた所、つまり付けた op の名前空間の状態と効果。
+     * - 名前空間 X に宣言したデコレータは、本体でも、節でも、X の `read` と効果を、X の op と同じに、直に使える。
      *
-     * @adr.context デコレータが付いた op に運ぶ `reads` は、付いた op の名前空間の状態だけを書け、別の名前空間の状態か、その `read` を
-     *   書けば READS_REQ1 だった（`main/docs/check.md`「デコレータが運ぶ reads と effects」）。op の `reads` の節には、別の名前空間の状態も
-     *   書けた。認証のように、別の名前空間（認証の名前空間）のセッションを読むデコレータを宣言できず、サンプル `order-app` は、入口の op
-     *   ごとに、配線の一行目で、認証の名前空間の op（`staff.asPacker(in.token)`）を呼んだ（`tests/samples/order-app/README.md`「分かったこと」
-     *   の F31）。
-     * @adr.consequence 認証を、デコレータで、読む状態ごと書ける。入口の op の読む状態に、認証の名前空間のセッションが現れる。どの入力
-     *   （トークン）で確かめるかは、デコレータを解釈するプラグインが決める。読むことは、効果と違い、状態を変えないので、名前空間の外
-     *   から読む道が増えても、状態の持ち主の名前空間の約束（遷移、効果の状態）は、変わらない。
-     * @adr.alternative 今のまま、付いた op の名前空間の状態だけを書ける: 認証のような、別の名前空間の状態を読む横断の処理を、デコレータで
-     *   書けず、入口ごとに、配線で同じ一行を書くことになる
-     * @adr.alternative 別の名前空間の効果も、運べるようにする: 状態を変えることは、持ち主の名前空間の op を通す、という決まりに、
-     *   穴が開く
+     * ```hozo
+     * namespace staff {
+     *   state sessions: list<Session>;
+     *   state members: list<Member>;
+     *   decorator fn packerOnly(): throws type.Forbidden prevents effects reads sessions, members;
+     * }
+     *
+     * namespace staffApi {
+     *   @http.post("/packing/start")
+     *   @staff.packerOnly
+     *   export fn startPacking(in: StartPackingInput): packing.Started { … }
+     * }
+     * ```
+     *
+     * 運ばれた `staff.sessions`、`staff.members` は、`startPacking` の読む状態（R）に入り、呼び出し元へ伝わる。
+     *
+     * 断る要求（要求のコードは、使い回さない）:
+     *
+     * - 要求 READS_REQ1（運ぶ `reads` の状態は、付いた op の名前空間のものだけ）と STATE_REQ2（運ぶ効果は、付いた op の名前空間のものだけ）は、
+     *   なくす（欠番）。
+     * - 要求 READS_REQ3 を足す: デコレータの宣言の節に名前で書いた、読む状態は、デコレータを宣言した名前空間のもの。デコレータの引数で
+     *   渡した状態は、付けた op の名前空間のもの。
+     * - 要求 STATE_REQ9 を足す: 効果について、READS_REQ3 と同じ（`halts` の効果を含む）。
+     *
+     * @adr.context デコレータが付いた op に運ぶ、読む状態と効果は、付いた op の名前空間のものだけを書けた（READS_REQ1、STATE_REQ2。
+     *   `main/docs/check.md`「デコレータが運ぶ reads と effects」）。認証のデコレータは、認証の名前空間のセッションを読むが、付ける op は、
+     *   入口の名前空間にあるので、宣言できなかった。サンプル `order-app` は、入口の op ごとに、配線の一行目で、認証の名前空間の op
+     *   （`staff.asPacker(in.token)`）を呼んだ（`tests/samples/order-app/README.md`「分かったこと」の F31）。名前空間の状態に触れる決まりは、
+     *   `read` と効果を、名前空間の外から直に呼ばない、で、名前空間の中の op、デコレータ、例外の本体からは、呼んでよい。
+     * @adr.consequence 認証のような、ある名前空間の状態を読む横断の処理を、その名前空間のデコレータとして宣言し、どの名前空間の op にも
+     *   付けられる。状態を名指しするのは、いつも、その状態の名前空間の中の宣言なので、外から直に呼ばない決まりは、崩れない。どの入力
+     *   （トークン）で確かめるかは、本体のないデコレータなら、解釈するプラグインが決める。
+     * @adr.alternative デコレータの節に、どの名前空間の状態も書ける: 名前空間 X のデコレータが、名前空間 Y の状態を名指しでき、外から直に
+     *   呼ばない決まりに、穴が開く
+     * @adr.alternative 今のまま、付いた op の名前空間の状態と効果だけを運べる: 名前空間の中の宣言（デコレータ）が、自分の名前空間の状態に
+     *   触れることを、付ける先で断ることになる
      */
     @adr.proposed
     MAIN_ADR403;
