@@ -1006,7 +1006,7 @@ namespace hozo.decisions {
      *   分かれ、依存の版がずれ、同じ依存を、何度もビルドする
      */
     @adr.amends(Decision100.REPO_ADR140)
-    @adr.proposed
+    @adr.accepted
     REPO_ADR150;
   }
 }
