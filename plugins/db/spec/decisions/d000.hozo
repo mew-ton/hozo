@@ -490,7 +490,7 @@ namespace hozo.decisions {
      * @adr.alternative 行を受け取る `@db.delete` だけを足す（引数の型が表の model なら、キーで消す）: 引数の型から、条件を推し量る
      *   形がもう一つ増える
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR32;
   }
 }

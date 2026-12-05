@@ -88,8 +88,8 @@
 | `@db.update` | `Requirement.DB_REQ20`（`@db.update` の表の model は、`@db.key` を一つ以上と、キーでない列を一つ以上持つ）、`Requirement.DB_REQ27`（`@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある） |
 | `@db.conflict(E)`（意味の持ち主は `plugins/db/spec/db.hozo`「read と効果」） | `Requirement.DB_REQ28`（`@db.conflict` は、`@db.insert` か `@db.update` を持つ効果にだけ付ける）、`Requirement.DB_REQ29`（`@db.conflict` の例外は、その効果の `throws` にあり、引数を持たない） |
 
-- **引数のない `@db.delete`** は、`Requirement.DB_REQ26` が断る（未決: #333）。
-- **`@db.delete` は、行の遷移を持つ効果に、付けられない**: 行の遷移を持つ効果は、行を引数に取る（STATE_REQ7）。`@db.delete` の引数は、列の条件で、行の引数の名前の列は、ない（`Requirement.DB_REQ14` が断る）。行を受け取る `@db.delete`: 未決: #333
+- **引数のない `@db.delete`** は、`Requirement.DB_REQ26` が断る。どの行かの条件を、引数の名前からでなく、デコレータが言い切る決まりは、決定 DB_ADR32（条件のデコレータの並びを決める作業: #333）。
+- **`@db.delete` は、行の遷移を持つ効果に、付けられない**: 行の遷移を持つ効果は、行を引数に取る（STATE_REQ7）。`@db.delete` の引数は、列の条件で、行の引数の名前の列は、ない（`Requirement.DB_REQ14` が断る）。行を受け取る形も、条件のデコレータの並びとして決める（決定 DB_ADR32。作業: #333）
 
 この節の細部は、決定 GOSQL_ADR13 が決めた。
 

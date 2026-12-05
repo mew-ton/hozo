@@ -107,7 +107,7 @@ type Requirements interface {
 	// DB_REQ26 は、要求 hozo.db.Requirement.DB_REQ26: `@db.delete` の効果は、引数を一つ以上持つ。
 	//
 	// 引数のない仕様は、断る: 「引数がなければ、すべての行」は、`@db.list` では決めたが、消す方では、まだ決めていない（書き忘れた引数が、
-	// 表を空にする。未決: #333）。
+	// 表を空にする）。どの行かの条件は、デコレータが言い切る（決定 DB_ADR32。条件のデコレータの並びを決める作業: #333）。
 	// 指している設計: hozo.db.DeleteWithoutParams
 	DB_REQ26(t *testing.T)
 	// DB_REQ27 は、要求 hozo.db.Requirement.DB_REQ27: `@db.update` を付けた効果の、行の遷移の後のケースは、行の引数の型が言う、前のケースの並びにある。
