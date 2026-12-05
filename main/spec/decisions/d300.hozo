@@ -2745,7 +2745,7 @@ namespace hozo.decisions {
      *   デコレータの種類を言う形になる
      * @adr.alternative `for read`、`for effect` のまま: 付ける先の語が、関数の宣言の頭（`read fn`、`effect fn`）と、形が違う
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR398;
   }
 }

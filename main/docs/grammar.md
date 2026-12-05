@@ -424,7 +424,7 @@ DecoEffectsClause = "effects" EffectElem { "," EffectElem } ;
 - **`decorator` の直後の `fn` は、いつも、この頭**: `fn` という名前のデコレータは、宣言できない（`DecoratorName` に書ける予約語の、ただ一つの例外）。
 - **本体のないものは、プラグインが解釈する**（同 MAIN_ADR131）。op の中身を包む（継ぎ目。`main/docs/config.md`「継ぎ目」）か、語彙として読むだけかは、そのプラグインが決める。宣言では、言い分けない。
 - **本体のあるものは、包み方が、仕様にある。** 本体は、配線のブロック（「配線」の `Block`）で、包んだ関数を、最初の引数（`WrappedParam`）で受け取り、その中身が動く所に、その引数の呼び出し（`next();`）を書く（下の「デコレータの本体」）。
-- **op だけに付けるデコレータを、`for` の形で書くことは、なくした**: `decorator x for op …;` と、`for` を省いた `decorator x …;`（前は、op の意味）。パーサーは、新しい書き方（`decorator fn x(…)`）をメッセージで示して SYN_REQ3 にし、`decorator fn` として読み進める。op と、ほかの種類の、両方に付けるデコレータ（`for model, state, op`）と、`read fn`・`effect fn` に付けるデコレータ（`for read`、`for effect`）は、`for` の形のまま。`decorator fn` の形に寄せるか（未決: #298）。
+- **op だけに付けるデコレータを、`for` の形で書くことは、なくした**: `decorator x for op …;` と、`for` を省いた `decorator x …;`（前は、op の意味）。パーサーは、新しい書き方（`decorator fn x(…)`）をメッセージで示して SYN_REQ3 にし、`decorator fn` として読み進める。op と、ほかの種類の、両方に付けるデコレータ（`for model, state, op`）は、`for` の形のまま。`read fn`・`effect fn` に付けるデコレータは、`for` の形で、付ける先を `for read fn`、`for effect fn` と書く決まりは、決定 MAIN_ADR398（作業: #298）。
 - **`for` の形は、節も、本体も、持てない**（文法で閉じる。前は、検査の DEC_REQ2）。`for` の対象の後ろに、節の頭（`throws`、`catches`、`reads`、`effects`）か、`{` が来たら、SYN_REQ3: メッセージは、節と本体を書けるのは `decorator fn` だけであることを示す。
 
 - `@repeatable`、`@entry`、`@hint` は核の印（`CoreMark`）で、デコレータの宣言にだけ付く。`decorator` の直前に置き、引数を取らず、別名の形には付けられない。並べてよく、順は問わない。同じ印を二度書く、ほかの位置に書く、は構文エラー。
