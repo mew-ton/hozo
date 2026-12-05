@@ -141,14 +141,9 @@ namespace hozo.decisions {
      *   decorator fn packerOnly(): throws type.Forbidden prevents effects reads sessions, members;
      * }
      *
-     * namespace staffApi {
-     *   @http.post("/packing/start")
-     *   @staff.packerOnly
-     *   export fn startPacking(in: StartPackingInput): packing.Started { … }
-     * }
      * ```
      *
-     * 運ばれた `staff.sessions`、`staff.members` は、`startPacking` の読む状態（R）に入り、呼び出し元へ伝わる。
+     * このデコレータを、名前空間 `staffApi` の入口の op `startPacking` に、`staff.packerOnly` として付けられる。運ばれた `staff.sessions`、`staff.members` は、`startPacking` の読む状態（R）に入り、呼び出し元へ伝わる。
      *
      * 断る要求（要求のコードは、使い回さない）:
      *
