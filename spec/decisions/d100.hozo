@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR150）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR151）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR150 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR151 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -1008,5 +1008,35 @@ namespace hozo.decisions {
     @adr.amends(Decision100.REPO_ADR140)
     @adr.accepted
     REPO_ADR150;
+
+    /**
+     * 作り直す hozoc（決定 REPO_ADR139。実装は Rust: 決定 REPO_ADR149）の、機能どうしが使う型だけを持つパッケージ（決定 REPO_ADR141）は、
+     * 型のコードだけを出す単位（`[[emit]]`）を、一つ持つ。その出力は、Rust のクレート一つで、型の宣言だけを持ち、関数を持たない。
+     *
+     * - 型を使う機能のクレートは、その型を、自分では作らず、型のクレートに、path の依存で依存する。言語の「型の置き場」
+     *   （`main/docs/config.md`。名前空間の型は、それを出す一つの単位にだけ作り、ほかの出力は、それを import する）と、同じ形。
+     * - 型のクレートは、ワークスペース（決定 REPO_ADR150）の、メンバーの一つ。
+     * - 型のクレートの置き場は、型のパッケージの置き場の下。パッケージの置き場は、型ごとに決める（決定 REPO_ADR141）。
+     *
+     * ```toml
+     * [[emit]]
+     * namespace   = "hozo.common"
+     * transpilers = ["rust"]
+     * out         = "rust"
+     * ```
+     *
+     * @adr.context 決定 REPO_ADR141 は、機能どうしの型を、プラグインに置き、型を共有するだけのパッケージは、型の宣言を持つだけで、
+     *   自分では、コードを出さない（単位を持たない）としていた。Rust の型は、宣言したクレートで、別の型になる。型だけのパッケージが、
+     *   コードを出さないと、型を使う機能が、それぞれ自分のクレートに、同じ型を作り、`analyzer::Diagnostic` と `linter::Diagnostic` が
+     *   別の型になって、コマンドライン（`cli/`）で、つなげない。
+     * @adr.consequence 機能どうしの型のコードは、型のクレート一つにだけあり、どの機能のクレートからも、同じ型として使える。
+     *   型を使う機能の単位は、その型の名前空間を出さない。
+     * @adr.alternative 型を作る機能（IR 生成）のクレートに、型を置き、ほかの機能は、そのクレートに依存する: 診断を使うだけの、リンターや
+     *   言語サーバーが、IR 生成の全体に依存する
+     * @adr.alternative 機能ごとに、型を作り、コマンドラインで、型を変換する: 型が一つ増えるたびに、変換のコードを、人が書く
+     */
+    @adr.amends(Decision100.REPO_ADR141)
+    @adr.proposed
+    REPO_ADR151;
   }
 }
