@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR397）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR398）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR397 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR398 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2723,5 +2723,29 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR397;
+
+    /**
+     * `read fn` と `effect fn` に付けるデコレータは、`for` の形で、付ける先を、関数の宣言の頭と同じ語で書く: `for read fn`、
+     * `for effect fn`（`decorator find for read fn;`、`decorator insert for effect fn;`、`decorator conflict(error: any exception) for effect fn;`）。
+     *
+     * - 付ける先の並びに、ほかの種類と混ぜて書ける（`for state, read fn`）。`for` の形なので、節も本体も持てない（今の `for` の形の決まり）。
+     *   `for` の後ろの、ほかの書き足し（`: implicit calls …`）は、付ける先の並びの後ろに書く（`decorator list for read fn: implicit calls internal.list;`）。
+     * - `fn` を付けない `for read`、`for effect` は、構文エラー（SYN_REQ3）。メッセージで `for read fn`、`for effect fn` を示す。
+     * - op に付けるデコレータは、今のまま `decorator fn`（決定 MAIN_ADR132）。op とほかの種類の両方に付けるデコレータは、今のまま
+     *   `for` の並びに `op` を書く（`for model, state, op`）。
+     * - 引数の種類（`any effect`）は、付ける先ではないので、変わらない。
+     *
+     * @adr.context 関数に付けるデコレータは、op に付けるものだけを `decorator fn` の形にし（決定 MAIN_ADR132）、`read fn`・`effect fn` に
+     *   付けるものは、`for read`、`for effect` と書いていた。付ける先の語（`read`、`effect`）は、関数の宣言の頭（`read fn`、`effect fn`）と
+     *   形が違った。
+     * @adr.consequence 付ける先が、関数の宣言の頭と同じ語で読める。語彙 `db` の、`read` と効果に付けるデコレータ（`find`、`list`、
+     *   `where`、`latest`、`insert`、`update`、`delete`、`conflict`）と、コーパスの宣言の書き方が変わる（壊す変更）。
+     * @adr.alternative `decorator read fn find();`、`decorator effect fn insert();` と、`decorator fn` の形に寄せる: デコレータの宣言の頭に
+     *   `read`、`effect` が来るので、デコレータ自身が、状態を読む、効果を持つ、と読める。付けた先の関数の種類を言いたいのに、
+     *   デコレータの種類を言う形になる
+     * @adr.alternative `for read`、`for effect` のまま: 付ける先の語が、関数の宣言の頭（`read fn`、`effect fn`）と、形が違う
+     */
+    @adr.proposed
+    MAIN_ADR398;
   }
 }
