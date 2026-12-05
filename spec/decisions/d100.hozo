@@ -1119,7 +1119,7 @@ namespace hozo.decisions {
      * @adr.alternative 両方のコマンドを `hozoc` のままにし、置き場で分ける: `bin/` に、二つを並べて置けず、失敗の表示から、どちらの
      *   実装かを読めない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR154;
 
     /**
