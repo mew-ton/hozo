@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR155）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR156）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR155 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR156 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -1149,5 +1149,40 @@ namespace hozo.decisions {
      */
     @adr.accepted
     REPO_ADR155;
+
+    /**
+     * テストは、それが確かめる設計の単位（プロジェクト: `hozo.toml` と `spec/` を持つ置き場）の、ルートの下の `tests/` に置く。
+     * 複数のプロジェクトにまたがるテストだけを、リポジトリの直下の `tests/` に置く。
+     *
+     * 作り直す hozoc の、受け入れのハーネス（今のコーパス、規則ごとのテスト、サンプル。決定 REPO_ADR139）と、その段取りの置き場は、
+     * 次のとおり。
+     *
+     * | ハーネスの部分 | 確かめる設計の単位 | 置き場 |
+     * |---|---|---|
+     * | 規則ごとのテストの例（`ok_*`、`ng_*`） | その規則の、要求のケースを持つプロジェクト（リンター。決定 REPO_ADR143） | `apps/lint/tests/rules/<エラーコード>/` |
+     * | コーパスと、そのゴールデン（`check.txt`、`emit/`） | コマンドライン（設定から書き出しまでを通す） | `cli/tests/corpus/<名前>/` |
+     * | にせもののプラグイン（起動する側を確かめるための相手。診断も、ファイルも、返さない WASM） | プラグインの実行 | `apps/plugin-host/tests/plugins/fake/` |
+     * | サンプル | リポジトリ全体（本体と、全部のプラグインを通す） | `tests/samples/` |
+     *
+     * - 規則の、要求のケースが、別のプロジェクトに移れば、その例も、一緒に移る。
+     * - 移すのは、それぞれのプロジェクトを作る段（作り直しを、通るハーネスの部分ごとに区切ったもの。決定 REPO_ADR152）で、その
+     *   プロジェクトの設計（`hozo.toml` と `spec/`）を置いた後。それまでは、今の置き場（`main/tests/rules/`、`main/tests/corpus/`、
+     *   `main/internal/fakeplugin`）のまま。
+     *
+     * @adr.context 受け入れのハーネスのうち、規則ごとのテストの例と、コーパスと、にせもののプラグインは、今の実装の置き場（`main/tests/`
+     *   と `main/internal/`）にあった。今の実装は、作り直した hozoc に切り替えたら、消す（決定 REPO_ADR139）ので、そのままでは、
+     *   ハーネスも消える。作り直す hozoc は、機能ごとに、設計の置き場を持つ（決定 REPO_ADR140。`cli/` と、`apps/` の下のツールごとの
+     *   ディレクトリ: 決定 REPO_ADR142、REPO_ADR143）が、テストを、どこに置くかは、決めていなかった。
+     * @adr.consequence テストを読めば、どのプロジェクトの設計を確かめているかが、置き場から分かる。`apps/lint/`、`cli/`、
+     *   `apps/plugin-host/` を作る段で、ハーネスの、その分を移す作業が要る。認めた決定の本文にある `main/tests/rules/`、
+     *   `main/tests/corpus/` は、移す前の置き場。
+     * @adr.alternative ハーネスを、丸ごと、リポジトリの直下の `tests/` に集める: どのテストが、どのプロジェクトの設計を確かめるかが、
+     *   置き場から読めず、プロジェクトを一つ取り出すと、そのテストが付いてこない
+     * @adr.alternative 切り替えのときに、まとめて移す: 切り替えの変更が、今の実装を消すことと、ハーネスを移すことの、二つを持つ
+     * @adr.alternative プロジェクトの設計を置く前に、テストの置き場だけを、先に作る: 設計より先に、テストがあることになり、文書、
+     *   テスト、実装の順（`CLAUDE.md`「順番」）と合わない
+     */
+    @adr.proposed
+    REPO_ADR156;
   }
 }
