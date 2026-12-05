@@ -130,7 +130,7 @@ func (d diagnostic) String() string {
 	return fmt.Sprintf("%s: %s[%s]: %s", pos, d.Severity, d.Code, d.Message)
 }
 
-// diagnose は、例 s のプロジェクトで `hozoc build --no-emit --format json` を走らせ、診断を返す。診断を持つ終わり方は、終了コード
+// diagnose は、例 s のプロジェクトで、コマンド h に `build --no-emit --format json` を渡して走らせ、診断を返す。診断を持つ終わり方は、終了コード
 // 0、1、2（main/docs/diagnostics.md「終了コード」。出力の形は、同「json」）。ほかの終わり方は、テストの失敗。
 // プロジェクトの外の場所のプラグインは、渡さない（docs/testing.md「環境からの独立」）。
 func diagnose(t *testing.T, h *hozocCommand, s *sample) []diagnostic {

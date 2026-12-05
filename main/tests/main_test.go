@@ -22,11 +22,12 @@ type hozocCommand struct {
 	bin         string // TestMain がビルドした実行ファイルの、絶対パス
 }
 
-// hozocOld は、今の実装のコマンド hozoc-old。ハーネスのほかの、実行ファイルを走らせるテスト（TestUnitsCorpus、
-// TestViewDeliveredToPlugin）も、これを走らせる。
+// hozocOld は、今の実装のコマンド hozoc-old。コマンドごとのサブテストを持たない、実行ファイルを走らせるテスト（docs/testing.md
+// 「走らせる hozoc」）も、これを走らせる。
 var hozocOld = &hozocCommand{name: "hozoc-old", module: "main", pkg: "./cmd/hozoc-old", rules: true, corpusCheck: true, corpusEmit: true}
 
-// hozocCommands は、docs/testing.md「走らせる hozoc」の表のコマンド。作り直した hozoc は、段（決定 REPO_ADR152）が終わったら、足す。
+// hozocCommands は、docs/testing.md「走らせる hozoc」の表のうち、当てるハーネスのあるコマンド。作り直した hozoc は、段（決定
+// REPO_ADR152）が終わったら、足す（Rust なので、ビルドの仕方も、そのときに足す）。
 var hozocCommands = []*hozocCommand{hozocOld}
 
 // TestMain は、テストの初めに、hozocCommands のコマンドを実行ファイルに、このリポジトリのプラグインを、WASM に

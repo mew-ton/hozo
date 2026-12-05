@@ -11,9 +11,9 @@
 | 置き場 | 確かめるもの | 本体の使い方 |
 |---|---|---|
 | `main/internal/<パッケージ>/` | 本体のパッケージ一つ（「単体テスト」） | import する |
-| `main/tests/` | 本体の振る舞い: 規則ごとのテスト、コーパス、hozoc 自身の検査、`View` | 「走らせる hozoc」に並べたテストは、`hozoc` の実行ファイルを走らせる。ほかは、import する（`main/internal/`） |
+| `main/tests/` | 本体の振る舞い: 規則ごとのテスト、コーパス、hozoc 自身の検査、`View` | 「走らせる hozoc」に並べたテストは、hozoc の実行ファイルを走らせる。ほかは、import する（`main/internal/`） |
 | `plugins/<名前>/` | プラグイン一つ（「プラグインの統合テスト」と、関数ごとの「単体テスト」） | テストのファイルから、テストの補助 `main/hozotest` だけを import する |
-| `tests/`（リポジトリのルート） | リポジトリ全体の決まり（依存の向き、モジュールの `go.mod`、生成物の一致、実行ファイルがないこと）と、本体と、全部のプラグインを通すもの（サンプル、プラグインの診断が `hozoc build --no-emit` で出ること） | `hozoc` の実行ファイルを走らせる（「走らせる hozoc」）。段取りだけ、`main/hozotest` を import する |
+| `tests/`（リポジトリのルート） | リポジトリ全体の決まり（依存の向き、モジュールの `go.mod`、生成物の一致、実行ファイルがないこと）と、本体と、全部のプラグインを通すもの（サンプル、プラグインの診断が `hozoc build --no-emit` で出ること） | hozoc の実行ファイルを走らせる（「走らせる hozoc」）。段取りだけ、`main/hozotest` を import する |
 
 - **`tests/` は、本体の中を import できない**（別のモジュール。Go の `internal` の仕組み）。本体を使うときは、利用者と同じく、実行ファイルを通す。
 - **本体のテストは、プラグインを、本体が起動するものとして使う**（`plugins/` の WASM を、置き場で指す）。プラグインのパッケージのうち、import するのは、`plugins/language/go/` の下だけ（`docs/packages.md`「依存の向き」）。
@@ -29,7 +29,7 @@
 | `hozoc` | 作り直したもの（`cli/`） | なし（段 1 が終わったら、規則ごとのテストと、コーパスの `check.txt`。決定 REPO_ADR152） |
 
 - **ハーネスのテストは、コマンドごとのサブテストを持つ**: `main/tests/` の `TestRules`、`TestCorpusCheckGolden`、`TestCorpusEmitGolden` と、`tests/` の `TestSamples`。サブテストの名前の頭が、コマンドの名前（`TestRules/hozoc-old/CLS_REQ1/ng_1`）。表の「今、当てるハーネス」にない組み合わせのサブテストは、作らない。
-- **どちらに当てるかは、`-run` で選ぶ**。書かなければ、表にあるもの、すべて（`make test` と CI）。
+- **どちらに当てるかは、`-run` で選ぶ**。書かなければ、表の「今、当てるハーネス」の組み合わせ、すべて（`make test` と CI）。
 
 ```bash
 (cd main && go test ./tests -run 'TestRules/hozoc-old' -count=1)
@@ -37,7 +37,7 @@
 
 - **ほかの、実行ファイルを走らせるテスト**（`main/tests/` の `TestUnitsCorpus`、`TestViewDeliveredToPlugin`。`tests/` の、生成物の一致と、プラグインの診断）は、`hozoc-old` を走らせる。`TestViewDeliveredToPlugin` は、実行ファイルがプラグインに渡した `View` を、今の実装の `main/internal/project` の `View` と比べる。
 - **`main/tests/` の、ここにないテスト**は、実行ファイルを走らせず、今の実装（`main/internal/`）を import する。
-- 実行ファイルは、パッケージのテストの初め（`main/tests/main_test.go` と `tests/main_test.go` の `TestMain`）に、表にあるコマンドを、それぞれビルドする。
+- 実行ファイルは、パッケージのテストの初め（`main/tests/main_test.go` と `tests/main_test.go` の `TestMain`）に、表の「今、当てるハーネス」が「なし」でないコマンドを、それぞれビルドする。
 
 ## 規則ごとのテスト
 

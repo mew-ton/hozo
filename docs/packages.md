@@ -18,7 +18,7 @@ main/spec/             hozoc 自身の仕様（cli.hozo。main/docs/cli.md）と
 main/hozotest/         プラグインの統合テストの補助（外へ出す。本体が外へ出す、ただ一つのパッケージ）: 小さなプロジェクトを解析して、hozoc がプラグインに渡すのと同じ入力を返す
 main/tests/            本体のテスト（パッケージ tests。テストのファイルだけ。docs/testing.md「テストの置き場」）。rules/ と corpus/ は、その入力
 main/tests/corpus/view/plugins/view-dump/   テスト用のプラグイン（main パッケージ。docs/testing.md「コーパス」）
-main/cmd/hozoc-old/             CLI の main。app.App の Ops()（実装を compiler.New に渡したもの）と app.Presenter を、生成した cli.Main に渡すだけ
+main/cmd/hozoc-old/         CLI の main（今の実装。名前は決定 REPO_ADR154）。app.App の Ops()（実装を compiler.New に渡したもの）と app.Presenter を、生成した cli.Main に渡すだけ
 main/internal/source/       ファイルと位置
 main/internal/diag/         診断
 main/internal/syntax/       字句・構文解析（token/、ast/ は字句と構文木）
