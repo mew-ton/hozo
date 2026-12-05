@@ -267,20 +267,23 @@ hozo.toml: error[CFG_REQ5]: 2 番目の [[emit]]（namespace = "server"）に ou
 
 ### json
 
+診断一つの形:
+
 ```json
-{
-  "diagnostics": [
-    { "severity": "error", "code": "MATCH_REQ2", "message": "...",
-      "file": "examples/orders.hozo", "start": { "line": 42, "col": 3 }, "end": { "line": 42, "col": 13 },
-      "related": [ { "file": "...", "start": { "line": 44, "col": 16 }, "end": { "line": 44, "col": 23 }, "message": "..." } ],
-      "data": { "missing": ["Registered"], "extra": [] } }
-  ],
-  "errors": 2,
-  "warnings": 1
-}
+{ "severity": "error", "code": "MATCH_REQ2", "message": "...",
+  "file": "examples/orders.hozo", "start": { "line": 42, "col": 3 }, "end": { "line": 42, "col": 13 },
+  "related": [ { "file": "...", "start": { "line": 44, "col": 16 }, "end": { "line": 44, "col": 23 }, "message": "..." } ],
+  "data": { "missing": ["Registered"], "extra": [] } }
 ```
 
 位置のないものは `start` / `end` を省く。`file` もなければ `file` も省く。
+
+診断の並びを入れる外側は、終わり方で違う（`hozoc build --no-emit` の場合。包み方の持ち主は `plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ4` の JSONPresenter、中身の型の持ち主は `main/spec/cli.hozo` の `CheckResult` と、例外 `CheckFailed`、`ConfigInvalid`、`LanguageMismatch`）:
+
+| 終わり方（「終了コード」） | 出す先 | 形 |
+|---|---|---|
+| error の診断がない（0） | 標準出力 | `{ "warnings": [診断, …] }` |
+| error の診断がある（1、2） | 標準エラー | `{ "error": "hozo.compiler.CheckFailed", "value": { "diagnostics": [診断, …], "errors": 2, "warnings": 1 } }`。`error` は、例外の名前。`diagnostics` は、warning も含む |
 
 ## 順序
 

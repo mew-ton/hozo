@@ -10,8 +10,7 @@ import (
 	"testing"
 )
 
-// hozocEnv は、テストが走らせる hozoc の実行ファイルを、名指しする環境変数（docs/testing.md「走らせる hozoc」）。空なら、TestMain が、
-// 今の実装（main/cmd/hozoc）をビルドして使う。
+// hozocEnv は、テストが走らせる hozoc の実行ファイルを、名指しする環境変数（docs/testing.md「走らせる hozoc」）。
 const hozocEnv = "HOZO_TEST_HOZOC"
 
 // hozocBin は、テストが走らせる hozoc の実行ファイル（TestMain が決める）。このパッケージは、本体（main/）とは別の Go のモジュールで、本体の中

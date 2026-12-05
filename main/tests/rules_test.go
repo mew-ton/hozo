@@ -130,9 +130,8 @@ func (d diagnostic) String() string {
 	return fmt.Sprintf("%s: %s[%s]: %s", pos, d.Severity, d.Code, d.Message)
 }
 
-// diagnose は、例 s のプロジェクトで `hozoc build --no-emit --format json` を走らせ、診断を返す。診断を持つ終わり方は、三つ
-// （main/docs/diagnostics.md「終了コード」）: 0（warning だけ。{"warnings": […]}）、1（CheckFailed）、2（ConfigInvalid か
-// LanguageMismatch。どちらも {"error": …, "value": {"diagnostics": […]}}）。ほかの終わり方は、テストの失敗。
+// diagnose は、例 s のプロジェクトで `hozoc build --no-emit --format json` を走らせ、診断を返す。診断を持つ終わり方は、終了コード
+// 0、1、2（main/docs/diagnostics.md「終了コード」。出力の形は、同「json」）。ほかの終わり方は、テストの失敗。
 // プロジェクトの外の場所のプラグインは、渡さない（docs/testing.md「環境からの独立」）。
 func diagnose(t *testing.T, s *sample) []diagnostic {
 	t.Helper()
@@ -147,7 +146,7 @@ func diagnose(t *testing.T, s *sample) []diagnostic {
 	if code < 0 || code > 2 {
 		t.Fatalf("hozoc build --no-emit --format json の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
 	}
-	// 成功の出力は標準出力、例外は標準エラー（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ4 の JSONPresenter）
+	// 成功の出力は標準出力、例外は標準エラー（main/docs/diagnostics.md「json」）
 	text := stdout.Bytes()
 	if code != 0 {
 		text = stderr.Bytes()

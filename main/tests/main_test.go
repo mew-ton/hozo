@@ -12,15 +12,15 @@ import (
 )
 
 // hozocEnv は、ハーネス（規則のテスト、コーパス）が走らせる hozoc の実行ファイルを、名指しする環境変数（docs/testing.md
-// 「走らせる hozoc」）。空なら、TestMain が、今の実装（main/cmd/hozoc）をビルドして使う。
+// 「走らせる hozoc」）。
 const hozocEnv = "HOZO_TEST_HOZOC"
 
 // hozocBin は、ハーネスが走らせる hozoc の実行ファイルの、絶対パス（TestMain が決める）。
 var hozocBin string
 
 // TestMain は、テストの初めに、ハーネスが走らせる hozoc の実行ファイルを決め（hozocEnv）、このリポジトリのプラグインを、WASM に
-// ビルドする（docs/testing.md「プラグインの WASM」）。hozoc が起動するのは WASM だけで、WASM はリポジトリに入れないので、コーパス、
-// サンプル、生成物の一致のテストは、これが置いたものを使う。
+// ビルドする（docs/testing.md「プラグインの WASM」）。hozoc が起動するのは WASM だけで、WASM はリポジトリに入れないので、コーパスの
+// テストは、これが置いたものを使う。
 // コーパス model の、何も出さないプラグイン none の中身は、にせもののプラグイン（main/internal/fakeplugin）。
 func TestMain(m *testing.M) {
 	os.Exit(run(m))
