@@ -742,7 +742,7 @@ namespace hozo.decisions {
      *   判じることになる
      */
     @adr.amends(Decision000.HTTP_ADR3, Decision000.HTTP_ADR20, Decision000.HTTP_ADR21, Decision000.HTTP_ADR23, Decision000.HTTP_ADR31)
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR32;
   }
 }

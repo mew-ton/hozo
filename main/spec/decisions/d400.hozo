@@ -194,7 +194,7 @@ namespace hozo.decisions {
      *   包む処理の口がなく、にせものを差し込む所がない
      */
     @adr.amends(Decision300.MAIN_ADR347, Decision300.MAIN_ADR348)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR404;
   }
 }

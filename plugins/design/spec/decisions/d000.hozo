@@ -822,7 +822,7 @@ namespace hozo.decisions {
      *   なる
      */
     @adr.amends(Decision000.DESIGN_ADR18)
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR41;
   }
 }

@@ -46,7 +46,7 @@ namespace hozo.decisions {
      *   あるリポジトリを開くと、エディタが重くなることがありうる（MAIN_ADR354）。
      * @adr.alternative 信頼していないワークスペースでは、言語サーバーごと起動しない: hozoc 自身の診断も出なくなる
      */
-    @adr.proposed
+    @adr.accepted
     VSCODE_ADR4;
   }
 }
