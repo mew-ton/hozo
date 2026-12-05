@@ -16,8 +16,10 @@ jobs:
         with:
           go-version-file: main/go.mod
           cache-dependency-path: "**/go.sum"
+      # Rust の道具（cargo、rustfmt、clippy）は、ランナーに入っているものを使う（docs/testing.md「CI」）。版を、ログに残す
+      - run: cargo --version && cargo fmt --version && cargo clippy --version
       # Go のモジュールごとに回す（Makefile の MODULES。docs/packages.md「モジュール」）。GOWORK=off: モジュールが、自分の go.mod だけで
-      # ビルドできることを、確かめる
+      # ビルドできることを、確かめる。make vet と make test は、Rust のクレート（Makefile の CRATES）も回す
       - run: make build
       - run: make vet
       - run: make test
