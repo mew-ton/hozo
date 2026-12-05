@@ -975,7 +975,7 @@ namespace hozo.decisions {
      *   見つけない。また、Go の型は宣言したパッケージで決まるので、機能ごとにモジュールを分けると、共有する型の置き場と、モジュールを
      *   またぐ変更の合わせ方（`go.work` か `replace`）が要る
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR149;
   }
 }
