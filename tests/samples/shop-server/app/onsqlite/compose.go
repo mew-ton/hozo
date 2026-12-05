@@ -1,4 +1,4 @@
-// Package onsqlite は、server を gen/store（SQLite。状態の単位の実装は go-sqlite の出力）の上に組み立てる
+// Package onsqlite は、server を gen/go/store（SQLite。状態の単位の実装は go-sqlite の出力）の上に組み立てる
 // （../../README.md「人が書いたもの」）。このサンプルの組み立ては、ここの一つ: メモリの上の組み立て（onmem）は、
 // 決定 REPO_ADR47 で、なくした。
 package onsqlite
@@ -8,10 +8,10 @@ import (
 	"database/sql"
 	"net/http"
 
-	"example.com/shop-server/gen/client"
-	"example.com/shop-server/gen/flows"
-	"example.com/shop-server/gen/server"
-	"example.com/shop-server/gen/store"
+	"example.com/shop-server/gen/go/client"
+	"example.com/shop-server/gen/go/flows"
+	"example.com/shop-server/gen/go/server"
+	"example.com/shop-server/gen/go/store"
 )
 
 // New は db に表を作り、db の上の store と、その上の server のハンドラを返す。limiter は、@rate.limited の数え方。

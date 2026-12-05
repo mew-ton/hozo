@@ -2,72 +2,72 @@
   "transpilers": {
     "go": {
       "files": [
-        "gen/type/doc.go",
-        "gen/type/types.go",
-        "gen/rate/doc.go",
-        "gen/rate/types.go",
-        "gen/store/doc.go",
-        "gen/store/types.go",
-        "gen/store/types/doc.go",
-        "gen/store/types/types.go",
-        "gen/store/ops.go",
-        "gen/store/states.go",
-        "gen/store/wiring.go",
-        "gen/store/storetest/doc.go",
-        "gen/store/storetest/seams.go",
-        "gen/store/storetest/fakes.go",
-        "gen/store/storetest/hozo-tests.go.json",
-        "gen/server/doc.go",
-        "gen/server/types.go",
-        "gen/server/ops.go",
-        "gen/server/inner/doc.go",
-        "gen/server/inner/types.go",
-        "gen/server/types/doc.go",
-        "gen/server/types/types.go",
-        "gen/server/inner/ops.go",
-        "gen/server/inner/wiring.go",
-        "gen/server/servertest/doc.go",
-        "gen/server/servertest/leaves.go",
-        "gen/server/servertest/seams.go",
-        "gen/server/servertest/fakes.go",
-        "gen/server/servertest/hozo-tests.go.json",
-        "gen/http/doc.go",
-        "gen/http/types.go",
-        "gen/client/doc.go",
-        "gen/client/types.go",
-        "gen/client/types/doc.go",
-        "gen/client/types/types.go",
-        "gen/client/ops.go",
-        "gen/client/wiring.go",
-        "gen/client/clienttest/doc.go",
-        "gen/client/clienttest/fakes.go",
-        "gen/flows/doc.go",
-        "gen/flows/types.go",
-        "gen/flows/types/doc.go",
-        "gen/flows/types/types.go",
-        "gen/flows/ops.go",
-        "gen/flows/wiring.go",
-        "gen/flows/flowstest/doc.go",
-        "gen/flows/flowstest/fakes.go"
+        "gen/go/type/doc.go",
+        "gen/go/type/types.go",
+        "gen/go/rate/doc.go",
+        "gen/go/rate/types.go",
+        "gen/go/store/doc.go",
+        "gen/go/store/types.go",
+        "gen/go/store/types/doc.go",
+        "gen/go/store/types/types.go",
+        "gen/go/store/ops.go",
+        "gen/go/store/states.go",
+        "gen/go/store/wiring.go",
+        "gen/go/store/storetest/doc.go",
+        "gen/go/store/storetest/seams.go",
+        "gen/go/store/storetest/fakes.go",
+        "gen/go/store/storetest/hozo-tests.go.json",
+        "gen/go/server/doc.go",
+        "gen/go/server/types.go",
+        "gen/go/server/ops.go",
+        "gen/go/server/inner/doc.go",
+        "gen/go/server/inner/types.go",
+        "gen/go/server/types/doc.go",
+        "gen/go/server/types/types.go",
+        "gen/go/server/inner/ops.go",
+        "gen/go/server/inner/wiring.go",
+        "gen/go/server/servertest/doc.go",
+        "gen/go/server/servertest/leaves.go",
+        "gen/go/server/servertest/seams.go",
+        "gen/go/server/servertest/fakes.go",
+        "gen/go/server/servertest/hozo-tests.go.json",
+        "gen/go/http/doc.go",
+        "gen/go/http/types.go",
+        "gen/go/client/doc.go",
+        "gen/go/client/types.go",
+        "gen/go/client/types/doc.go",
+        "gen/go/client/types/types.go",
+        "gen/go/client/ops.go",
+        "gen/go/client/wiring.go",
+        "gen/go/client/clienttest/doc.go",
+        "gen/go/client/clienttest/fakes.go",
+        "gen/go/flows/doc.go",
+        "gen/go/flows/types.go",
+        "gen/go/flows/types/doc.go",
+        "gen/go/flows/types/types.go",
+        "gen/go/flows/ops.go",
+        "gen/go/flows/wiring.go",
+        "gen/go/flows/flowstest/doc.go",
+        "gen/go/flows/flowstest/fakes.go"
       ]
     },
     "go-valid": {
-      "files": ["gen/type/validate.go", "gen/server/types/validate.go"]
+      "files": ["gen/go/type/validate.go", "gen/go/server/types/validate.go"]
     },
     "go-sqlite": {
-      "files": ["gen/store/db.go"]
+      "files": ["gen/go/store/db.go"]
     },
     "go-http": {
-      "files": ["gen/server/http.go", "gen/server/servertest/http.go", "gen/server/servertest/hozo-tests.go-http.json"]
+      "files": ["gen/go/server/http.go", "gen/go/server/servertest/http.go", "gen/go/server/servertest/hozo-tests.go-http.json"]
     },
     "go-ratelimit": {
-      "files": ["gen/server/ratelimit.go"]
+      "files": ["gen/go/server/ratelimit.go"]
     },
     "go-design": {
-      "files": ["gen/flows/flowstest/design.go", "gen/flows/flowstest/hozo-tests.go-design.json"]
+      "files": ["gen/go/flows/flowstest/design.go", "gen/go/flows/flowstest/hozo-tests.go-design.json"]
     }
   },
-  "handwritten": ["gen/client/types/ambient.go"],
+  "handwritten": ["gen/go/client/types/ambient.go"],
   "tests": {
     "skip": "^TestFlows$",
     "missing": ["go-design: flows.signInAndOrder"]

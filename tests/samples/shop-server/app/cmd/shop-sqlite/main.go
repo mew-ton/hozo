@@ -11,11 +11,11 @@ import (
 	"net/http"
 	"time"
 
-	_ "modernc.org/sqlite" // database/sql のドライバ "sqlite"。生成された gen/store は import しない
+	_ "modernc.org/sqlite" // database/sql のドライバ "sqlite"。生成された gen/go/store は import しない
 
 	"example.com/shop-server/app"
 	"example.com/shop-server/app/onsqlite"
-	pkgtype "example.com/shop-server/gen/type"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
 func main() {

@@ -4,7 +4,7 @@ import "strings"
 
 // このファイルは db.go の末尾の補助（plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ9（補助））。列ごと、メソッドごとに出すコードは同じ形で、値で変わること
 // （値がなければ NULL、列の値への変え方と、その逆）と、文を実行する先（トランザクションか、db か）は、ここにある共通のコードが、
-// 実行時に決める。テキストは、サンプル tests/samples/shop-server の gen/store/db.go の通り（dbInt、dbFloat、dbBool は、サンプルが
+// 実行時に決める。テキストは、サンプル tests/samples/shop-server の gen/go/store/db.go の通り（dbInt、dbFloat、dbBool は、サンプルが
 // 使わないので、単体テストのゴールデンが固定する）。
 
 // helperText は、補助一つ: 名前、それが宣言する非公開の名前（メソッドの引数の局所の名前が避ける）、それが import する標準ライブラリ、テキスト。

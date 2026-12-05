@@ -5,11 +5,11 @@ import (
 	"database/sql"
 	"testing"
 
-	_ "modernc.org/sqlite" // database/sql のドライバ "sqlite"。生成された gen/store は import しない
+	_ "modernc.org/sqlite" // database/sql のドライバ "sqlite"。生成された gen/go/store は import しない
 
 	"example.com/shop-server/app/flowtest"
 	"example.com/shop-server/app/handlertest"
-	"example.com/shop-server/gen/store"
+	"example.com/shop-server/gen/go/store"
 )
 
 // openDB は、メモリの上の SQLite を開く。呼ぶたびに別のデータベースになる。
@@ -49,7 +49,7 @@ func TestHandler(t *testing.T) {
 	handlertest.Run(t, newServer)
 }
 
-// TestTwoServers は、同じ出力（gen/store と gen/server）の上の二つのサーバーが、一つのプロセスで同時に動き、
+// TestTwoServers は、同じ出力（gen/go/store と gen/go/server）の上の二つのサーバーが、一つのプロセスで同時に動き、
 // 互いに混ざらないこと: SQLite のデータベースが二つ、store.New と server.New が二度。
 func TestTwoServers(t *testing.T) {
 	t.Parallel()

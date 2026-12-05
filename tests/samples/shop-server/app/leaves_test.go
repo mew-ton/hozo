@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"example.com/shop-server/gen/server"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/server"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
 // TestNoStorageImport は、このパッケージ（server の葉の op と mailer.send の実装）が保存先を知らないこと:
-// テストでないファイルは、gen/store も、保存先との組み立ても import しない。
+// テストでないファイルは、gen/go/store も、保存先との組み立ても import しない。
 func TestNoStorageImport(t *testing.T) {
 	entries, err := os.ReadDir(".")
 	if err != nil {
@@ -38,7 +38,7 @@ func TestNoStorageImport(t *testing.T) {
 				t.Fatal(err)
 			}
 			switch path {
-			case "example.com/shop-server/gen/server", "example.com/shop-server/gen/type":
+			case "example.com/shop-server/gen/go/server", "example.com/shop-server/gen/go/type":
 			default:
 				if strings.HasPrefix(path, "example.com/shop-server/") || path == "database/sql" {
 					t.Errorf("%s が %s を import している", name, path)

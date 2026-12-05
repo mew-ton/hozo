@@ -8,12 +8,12 @@ import (
 	"testing"
 
 	"example.com/shop-server/app/storetest"
-	"example.com/shop-server/gen/server"
-	"example.com/shop-server/gen/server/inner"
-	"example.com/shop-server/gen/store"
+	"example.com/shop-server/gen/go/server"
+	"example.com/shop-server/gen/go/server/inner"
+	"example.com/shop-server/gen/go/store"
 )
 
-// store の出力（gen/store）の Ops が満たすもの。型は、共有の gen/type のものなので、別のパッケージが、同じメソッドの並びの
+// store の出力（gen/go/store）の Ops が満たすもの。型は、共有の gen/go/type のものなので、別のパッケージが、同じメソッドの並びの
 // インターフェースを書けば、Ops は、そのまま満たす。
 var (
 	// storetest.Ops は、store のテストが呼ぶ op を、人が書き並べたインターフェース
@@ -37,7 +37,7 @@ func methodNames(typ reflect.Type) []string {
 
 // TestOpsHoldExportedOpsOnly は、入口の Ops に並ぶのが、仕様で export を付けた op だけであること。
 //   - server: 二十の op のうち、HTTP の入口の八つ。内部の op（配線 issueSession、authenticate、sessionOf と、九つの葉）は、
-//     入口の Ops にはなく、内側のパッケージ（gen/server/inner）の Ops にある（二十のすべて）。
+//     入口の Ops にはなく、内側のパッケージ（gen/go/server/inner）の Ops にある（二十のすべて）。
 //   - store: 十とも export。内部の op がないので、出力を分けない（内側のパッケージがない）。server が呼ぶ九つ
 //     （server.StoreOps）は、その中にある。read と効果は op ではないので、Ops にはない（状態の単位のメソッド）。
 //
@@ -77,10 +77,10 @@ func TestOpsHoldExportedOpsOnly(t *testing.T) {
 	}
 	storeOps := reflect.TypeFor[server.StoreOps]()
 	if got := methodNames(reflect.TypeFor[store.Ops]()); !slices.Equal(got, all) {
-		t.Errorf("gen/store の Ops のメソッド = %v（期待は %v）", got, all)
+		t.Errorf("gen/go/store の Ops のメソッド = %v（期待は %v）", got, all)
 	}
 	if !reflect.TypeFor[store.Ops]().Implements(storeOps) {
-		t.Error("gen/store の Ops が server.StoreOps を満たさない")
+		t.Error("gen/go/store の Ops が server.StoreOps を満たさない")
 	}
 	// server.StoreOps は、store.Ops から addUser を除いたもの
 	called := slices.DeleteFunc(slices.Clone(all), func(name string) bool { return name == "AddUser" })

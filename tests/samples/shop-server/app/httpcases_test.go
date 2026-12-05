@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"example.com/shop-server/gen/server"
-	"example.com/shop-server/gen/server/servertest"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/server"
+	"example.com/shop-server/gen/go/server/servertest"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
 // このファイルは、HTTP の入口の、インテグレーションテスト（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）。

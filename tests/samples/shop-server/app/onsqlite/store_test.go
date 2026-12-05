@@ -10,13 +10,13 @@ import (
 	"time"
 
 	"example.com/shop-server/app/storetest"
-	"example.com/shop-server/gen/store"
-	genstoretest "example.com/shop-server/gen/store/storetest"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/store"
+	genstoretest "example.com/shop-server/gen/go/store/storetest"
+	pkgtype "example.com/shop-server/gen/go/type"
 	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
-// newStore は、新しいメモリの上の SQLite に表を作り、その上の store を返す（server は組み立てない。gen/store だけで動く）。
+// newStore は、新しいメモリの上の SQLite に表を作り、その上の store を返す（server は組み立てない。gen/go/store だけで動く）。
 func newStore(t *testing.T) storetest.Store {
 	t.Helper()
 	db := openDB(t)
@@ -215,7 +215,7 @@ func TestRef(t *testing.T) {
 	if err == nil {
 		t.Fatal("いないユーザーのセッションを足せた")
 	}
-	// どの制約の違反かは、ドライバのエラーの文言でしか分からない（gen/store はドライバを import しない）
+	// どの制約の違反かは、ドライバのエラーの文言でしか分からない（gen/go/store はドライバを import しない）
 	if !strings.Contains(err.Error(), "FOREIGN KEY") {
 		t.Errorf("エラーが %v", err)
 	}

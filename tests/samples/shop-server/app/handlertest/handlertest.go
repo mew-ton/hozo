@@ -19,8 +19,8 @@ import (
 	"time"
 
 	"example.com/shop-server/app"
-	"example.com/shop-server/gen/server"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/server"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
 // 作るサーバーの決まり。
@@ -98,7 +98,7 @@ func (f *Fixture) FailDelivery(fail bool) { f.failDelivery = fail }
 // Advance は、葉の op と Limiter が見る時計を d だけ進める。
 func (f *Fixture) Advance(d time.Duration) { f.elapsed += d }
 
-// Store は、Run が状態を用意し、確かめるのに使う store の op。gen/store の Ops が満たす。
+// Store は、Run が状態を用意し、確かめるのに使う store の op。gen/go/store の Ops が満たす。
 type Store interface {
 	AddUser(ctx context.Context, user pkgtype.User) error
 	ListOrders(ctx context.Context, userId pkgtype.UserId) ([]pkgtype.Order, error)
@@ -399,7 +399,7 @@ func Run(t *testing.T, newServer func(t *testing.T, f *Fixture) Server) {
 }
 
 // RunTwo は、newServer が作る二つのサーバーが、一つのプロセスで同時に動き、互いに混ざらないことを確かめる。
-// 同じ出力（同じ gen/store、同じ gen/server）の上の二つでよい: 状態の実装はパッケージの変数ではなく、
+// 同じ出力（同じ gen/go/store、同じ gen/go/server）の上の二つでよい: 状態の実装はパッケージの変数ではなく、
 // store.New と server.New の引数なので、組み立てた数だけ別々にある。
 func RunTwo(t *testing.T, newServer func(t *testing.T, f *Fixture) Server) {
 	a, b := startServer(t, newServer), startServer(t, newServer)

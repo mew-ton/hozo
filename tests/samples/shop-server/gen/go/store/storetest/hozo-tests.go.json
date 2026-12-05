@@ -1,0 +1,5 @@
+{
+  "tests": [
+    {"name": "store.placeOrder@db.transaction/OK", "file": "gen/go/store/storetest/seams.go", "lines": {"start": 38, "end": 49}}
+  ]
+}

@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"example.com/shop-server/gen/flows/flowstest"
-	pkghttp "example.com/shop-server/gen/http"
-	"example.com/shop-server/gen/server"
-	"example.com/shop-server/gen/server/servertest"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/flows/flowstest"
+	pkghttp "example.com/shop-server/gen/go/http"
+	"example.com/shop-server/gen/go/server"
+	"example.com/shop-server/gen/go/server/servertest"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
 // このファイルは、基底が出した、にせものと、テストの中の組み立て（plugins/go/spec/go.hozo の Requirement.GO_REQ13）を使うテスト。

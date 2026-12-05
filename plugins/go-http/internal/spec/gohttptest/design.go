@@ -121,7 +121,7 @@ type Requirements interface {
 	//
 	// ### 補助
 	//
-	// `http.go` の、`NewHandler` の後ろに、使うものだけを、この順で出す。中身は、サンプルの `gen/server/http.go` の通り。
+	// `http.go` の、`NewHandler` の後ろに、使うものだけを、この順で出す。中身は、サンプルの `gen/go/server/http.go` の通り。
 	//
 	// | 名前 | 中身 |
 	// |---|---|
@@ -201,7 +201,7 @@ type Requirements interface {
 	GOHTTP_REQ3(t *testing.T)
 	// GOHTTP_REQ4 は、要求 hozo.gohttp.Requirement.GOHTTP_REQ4: インテグレーションテストの口。
 	//
-	// 経路の op（plugins/go-http/docs/plugin-go-http.md「対象」）ごとに、インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数を出す（決定 LANG_ADR39、LANG_ADR41、LANG_ADR43〜LANG_ADR48、REPO_ADR47、LANG_ADR49〜LANG_ADR51）。何を、本物で通し、何を、にせものにするか、どのケースを、Hozo が作るかの決まりの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテスト」「インテグレーションテストの作り直し」。Hozo が担保することと、確かめる所は、同「担保すること」。この節が決めるのは、HTTP の層と、Go での形。期待する出力の実物は、サンプル `tests/samples/shop-server/` の `gen/server/servertest/http.go`。
+	// 経路の op（plugins/go-http/docs/plugin-go-http.md「対象」）ごとに、インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数を出す（決定 LANG_ADR39、LANG_ADR41、LANG_ADR43〜LANG_ADR48、REPO_ADR47、LANG_ADR49〜LANG_ADR51）。何を、本物で通し、何を、にせものにするか、どのケースを、Hozo が作るかの決まりの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテスト」「インテグレーションテストの作り直し」。Hozo が担保することと、確かめる所は、同「担保すること」。この節が決めるのは、HTTP の層と、Go での形。期待する出力の実物は、サンプル `tests/samples/shop-server/` の `gen/go/server/servertest/http.go`。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数に渡す、一行のテスト:
 	//
@@ -403,7 +403,7 @@ type Requirements interface {
 	//
 	// ### テストの補助
 	//
-	// テストのパッケージの `http.go` の、`RunHTTP` の後ろに、この順で出す。中身は、サンプルの `gen/server/servertest/http.go` の通りで、型にも、仕様にも依らない。
+	// テストのパッケージの `http.go` の、`RunHTTP` の後ろに、この順で出す。中身は、サンプルの `gen/go/server/servertest/http.go` の通りで、型にも、仕様にも依らない。
 	//
 	// | 名前 | 中身 | 出すとき |
 	// |---|---|---|

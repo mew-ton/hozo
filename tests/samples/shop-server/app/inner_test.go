@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"example.com/shop-server/app/handlertest"
-	"example.com/shop-server/gen/server"
-	"example.com/shop-server/gen/server/inner"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/server"
+	"example.com/shop-server/gen/go/server/inner"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
 // このファイルは、server の内部の op（export のない op）と、継ぎ目の内側（op の中身）を、単独で試す。
-// どちらも、入口のパッケージ（gen/server）からは呼べない。内側のパッケージ（gen/server/inner）の New が返す Ops は、
+// どちらも、入口のパッケージ（gen/go/server）からは呼べない。内側のパッケージ（gen/go/server/inner）の New が返す Ops は、
 // すべての op を公開のメソッドに持つので、テストはそこから直に呼ぶ（別の名前空間から呼べないことを守るのは、Hozo の検査）。
 
 // sessions は、server が呼ぶ store の op のうち、セッションを読み書きするものを、メモリの上に書いた server.StoreOps。

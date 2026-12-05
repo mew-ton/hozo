@@ -18,7 +18,7 @@
  * 型を写す op の中身も、機械的に決まる場合を含めて、出さない（写すのは、人が書く葉の op。写し忘れは、このツールでは確かめない）。
  *
  * ケースの説明の「N」は、出力する名前空間（View.viewer）、「U」は、その単位。「単位」は、設定の単位（main/docs/config.md「単位」）で、
- * 「状態の単位」は、別の言葉（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」）。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/
+ * 「状態の単位」は、別の言葉（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」）。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/go/
  * （docs/testing.md「トランスパイラのテスト」）。
  */
 namespace hozo.gobase {
@@ -1024,7 +1024,7 @@ namespace hozo.gobase {
     /**
      * 継ぎ目。
      *
-     * 継ぎ目とは何か、どのデコレータが継ぎ目を持つか（単位の継ぎ目）、宣言のしかたの持ち主は `main/docs/config.md`「継ぎ目」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/server/inner/ops.go`、`gen/server/inner/wiring.go`（基底）と、`gen/server/ratelimit.go`（継ぎ目を宣言したトランスパイラ）。
+     * 継ぎ目とは何か、どのデコレータが継ぎ目を持つか（単位の継ぎ目）、宣言のしかたの持ち主は `main/docs/config.md`「継ぎ目」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/inner/ops.go`、`gen/go/server/inner/wiring.go`（基底）と、`gen/go/server/ratelimit.go`（継ぎ目を宣言したトランスパイラ）。
      *
      * **継ぎ目を持つ op** は、N の単位の対象の op のうち、単位の継ぎ目（`View.config.seams` のキー）にあるデコレータが付いたもの。付いているかは `Op.decorators` の `Application.decorator` で見る（名前付きデコレータは展開済み）。葉か配線か、`export` の有無にはよらない。単位の対象でない op（本体のない op として出すもの。Requirement.GO_REQ1（出力の対象））と、op 以外の宣言への適用は、継ぎ目を持たない。
      *
@@ -1367,7 +1367,7 @@ namespace hozo.gobase {
      *
      * ### デコレータのテストの口
      *
-     * 決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。規則の持ち主は `ide/docs/ide-chain.md`「テストの規約」の「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
+     * 決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。規則の持ち主は `ide/docs/ide-chain.md`「テストの規約」の「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
      *
      * **対象**は、単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの（`Seams` にメソッドを持つもの。Requirement.GO_REQ10（継ぎ目））。本体のあるデコレータ（Requirement.GO_REQ11（本体のあるデコレータ））と、語彙として読むだけのデコレータには、出さない。対象が一つもなければ、ファイルを出さない。
      *
@@ -1553,7 +1553,7 @@ namespace hozo.gobase {
     /**
      * テストのにせもの。
      *
-     * 基底は、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR45、LANG_ADR46、LANG_ADR50、LANG_ADR51）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/store/storetest/fakes.go` と `gen/server/servertest/fakes.go`。
+     * 基底は、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR45、LANG_ADR46、LANG_ADR50、LANG_ADR51）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/store/storetest/fakes.go` と `gen/go/server/servertest/fakes.go`。
      *
      * ```go
      * f := new(servertest.Fakes)                           // 零値のまま、使える

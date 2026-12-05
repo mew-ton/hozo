@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"example.com/shop-server/gen/server"
-	"example.com/shop-server/gen/server/servertest"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/server"
+	"example.com/shop-server/gen/go/server/servertest"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
 // このファイルは、葉の op の、結果ごとの単体テスト（plugins/go/spec/go.hozo の Requirement.GO_REQ12）。基底が出した口（servertest.LeafCases）を

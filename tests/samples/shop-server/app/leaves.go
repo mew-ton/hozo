@@ -1,7 +1,7 @@
 // Package app は、サンプル shop-server で人が書く部分のうち、保存先によらないもの（../README.md「人が書いたもの」）:
 // server の葉の op の本体（leaves.go）、mailer.send の実装（mailer.go）、@rate.limited の数え方（limiter.go）。
 //
-// このパッケージは保存先に触れない。import するのは gen/server と gen/type だけで、gen/store は
+// このパッケージは保存先に触れない。import するのは gen/go/server と gen/go/type だけで、gen/go/store は
 // import しない（leaves_test.go が確かめる）。保存先との組み立ては onsqlite にある。
 package app
 
@@ -11,8 +11,8 @@ import (
 	"encoding/hex"
 	"time"
 
-	"example.com/shop-server/gen/server"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/server"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
 // Leaves は、server の葉の op 十の本体（メソッド）と、それが外から受け取るもの（フィールド）。

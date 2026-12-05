@@ -4,7 +4,7 @@
 // 機能入口は、HTTP の入口なので、呼ぶ側には、通信の失敗（http.ServerError、http.NetworkError）も、起こりうる例外として伝わる。
 // 状態は、持たない: ログインのトークンは、引数で受け取り、戻り値で返す（覚えておくのは、呼ぶ側）。
 // op は、どれも、中身を基底が作る配線。人が書く op は、ない。
-// 知らせの既定の文言（defaultNotice）は、仕様の外の値（ambient）で、実装が gen/client/types/ambient.go に書く。
+// 知らせの既定の文言（defaultNotice）は、仕様の外の値（ambient）で、実装が gen/go/client/types/ambient.go に書く。
 
 /** 画面の側。客の、一つずつの操作（ユースケース） */
 namespace client {

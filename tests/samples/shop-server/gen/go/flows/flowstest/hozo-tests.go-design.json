@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "flows.signInAndOrder", "file": "gen/go/flows/flowstest/design.go", "lines": {"start": 35, "end": 48}},
+    {"name": "design.Requirement.PRD_001", "file": "gen/go/flows/flowstest/design.go", "lines": {"start": 66, "end": 66}},
+    {"name": "design.Requirement.PRD_002", "file": "gen/go/flows/flowstest/design.go", "lines": {"start": 69, "end": 69}}
+  ]
+}

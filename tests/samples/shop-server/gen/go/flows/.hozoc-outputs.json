@@ -1,0 +1,12 @@
+[
+  "gen/go/flows/doc.go",
+  "gen/go/flows/flowstest/design.go",
+  "gen/go/flows/flowstest/doc.go",
+  "gen/go/flows/flowstest/fakes.go",
+  "gen/go/flows/flowstest/hozo-tests.go-design.json",
+  "gen/go/flows/ops.go",
+  "gen/go/flows/types.go",
+  "gen/go/flows/types/doc.go",
+  "gen/go/flows/types/types.go",
+  "gen/go/flows/wiring.go"
+]

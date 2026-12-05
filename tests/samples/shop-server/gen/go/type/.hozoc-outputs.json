@@ -1,0 +1,5 @@
+[
+  "gen/go/type/doc.go",
+  "gen/go/type/types.go",
+  "gen/go/type/validate.go"
+]

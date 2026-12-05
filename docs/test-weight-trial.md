@@ -30,7 +30,7 @@
 
 - **この記録の後に、出どころの計算は、変わった**（`main/docs/check.md`「入口ごとの、求めるケース」: 本体が求める。呼ぶ先の境界の例外と、読む者のないデコレータの例外が、名前のある出どころになり、相手の入口が、流れの端になり、受ける道のケースが、足された）。下の数字は、変わる前のもので、数え直していない。
 - **ケースの数**は、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4` の「必要なケース」の決まりを、道具に写して数えた: 正常、入口の層が断る結果（入力が、本文のフィールドか、`@http.required` のフィールドを持つ op）、例外の出どころごと。
-- **道具の確かめ**: 同じ道具を `shop-server` に掛けると、38 のケース（人か AI が書く 18、Hozo が作る 20）になり、期待する出力の対応表（`gen/server/servertest/hozo-tests.go-http.json`）と合う。
+- **道具の確かめ**: 同じ道具を `shop-server` に掛けると、38 のケース（人か AI が書く 18、Hozo が作る 20）になり、期待する出力の対応表（`gen/go/server/servertest/hozo-tests.go-http.json`）と合う。
 - **写しに足した単位**は、どれも、基底 `go`: `type`、`http`、`webhook`、外の仕組みの四つ、`domain/` の十一、入口の三つ（`shopApi`、`staffApi`、`hooks`）。画面（`storefront`、`backoffice`）には、単位を置いていない。
 
 ### 言葉

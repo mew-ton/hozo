@@ -17,13 +17,13 @@ import (
 	"testing"
 
 	"example.com/shop-server/app/handlertest"
-	"example.com/shop-server/gen/client"
-	"example.com/shop-server/gen/flows"
-	"example.com/shop-server/gen/flows/flowstest"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/client"
+	"example.com/shop-server/gen/go/flows"
+	"example.com/shop-server/gen/go/flows/flowstest"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
-// Store は、テストが、状態を用意し、確かめるのに使う store の op。gen/store の Ops が満たす。
+// Store は、テストが、状態を用意し、確かめるのに使う store の op。gen/go/store の Ops が満たす。
 type Store interface {
 	AddUser(ctx context.Context, user pkgtype.User) error
 	ListOrders(ctx context.Context, userId pkgtype.UserId) ([]pkgtype.Order, error)

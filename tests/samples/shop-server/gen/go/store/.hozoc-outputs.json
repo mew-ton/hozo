@@ -1,0 +1,14 @@
+[
+  "gen/go/store/db.go",
+  "gen/go/store/doc.go",
+  "gen/go/store/ops.go",
+  "gen/go/store/states.go",
+  "gen/go/store/storetest/doc.go",
+  "gen/go/store/storetest/fakes.go",
+  "gen/go/store/storetest/hozo-tests.go.json",
+  "gen/go/store/storetest/seams.go",
+  "gen/go/store/types.go",
+  "gen/go/store/types/doc.go",
+  "gen/go/store/types/types.go",
+  "gen/go/store/wiring.go"
+]

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"example.com/shop-server/gen/server"
+	"example.com/shop-server/gen/go/server"
 )
 
 // Limiter は、@rate.limited の付いた op を呼べる頻度を決める: op ごとに、Window の間に Max 回まで。

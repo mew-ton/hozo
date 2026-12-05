@@ -22,7 +22,7 @@ import (
 
 // このファイルは go-ratelimit の統合テスト（../../README.md「サンプルの中のプラグイン」の「出力の規則」の各行）。期待する出力との
 // バイト単位の比較（ブラックボックスのテスト）は、リポジトリの TestSamples の transpilers/go-ratelimit が、サンプルの
-// gen/server/ratelimit.go で行う。ここは、サンプルが使わない場合を、小さな入力とゴールデンで確かめる。
+// gen/go/server/ratelimit.go で行う。ここは、サンプルが使わない場合を、小さな入力とゴールデンで確かめる。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。プラグインは .hozo を自分では解析しない: 本体の、テストの補助
 // （main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（docs/testing.md「プラグインの統合テスト」）。
