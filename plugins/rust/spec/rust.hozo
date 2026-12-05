@@ -12,8 +12,9 @@
  * Rust の基底のトランスパイラ rust（main/docs/config.md「基底と相乗り」）が、出したコードについて、満たし続けること。
  *
  * 入力は plugins/language/docs/ir.md の View（出力ごとに一つ。見る側は出力する名前空間）、出力は View.config.dir の下のファイル
- * （パスは、ルートからの相対）。生成したコードが使うクレートは hozo-runtime（plugins/rust/runtime/。決定 RUST_ADR1）: まだ、ない。
- * 置くまでは、そのクレートの名前（hozo_runtime::…）の形の持ち主は、ここのケースの説明の例（決定 RUST_ADR12）。
+ * （パスは、ルートからの相対）。生成したコードが使うクレートは hozo-runtime（plugins/rust/runtime/。決定 RUST_ADR1、RUST_ADR15）。
+ * 生成したコードが書く、そのクレートの名前（hozo_runtime::…）の形の持ち主は、ここのケースの説明の例。人のコードだけが使う
+ * 名前（日時の型を作る関数など）の持ち主は、クレートの説明（決定 RUST_ADR15）。
  *
  * 基底が出すのは、語彙を知らなくても、仕様と設定だけから一通りに決まるもの: 型、op の関数の形、実装を受け取る口（trait。
  * read と効果は、状態の単位のメソッド）、配線の本体、単位のトランスパイラが宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））、
@@ -23,7 +24,7 @@
  *
  * ケースの説明の「N」は、出力する名前空間（View.viewer）、「U」は、その単位。「単位」は、設定の単位（main/docs/config.md「単位」）で、
  * 「状態の単位」は、別の言葉（Requirement.RUST_REQ7（実装を受け取る口）の「状態の単位」）。期待する出力の実物（サンプル）は、
- * まだ、ない: 置き場と比べ方の持ち主は docs/testing.md「トランスパイラのテスト」。
+ * tests/samples/shop-server/gen/rust/（名前空間 type と store）: 置き場と比べ方の持ち主は docs/testing.md「トランスパイラのテスト」。
  */
 namespace hozo.rustbase {
   /**
@@ -100,7 +101,7 @@ namespace hozo.rustbase {
      * - **N の名前は、`use super::*;` で引く**: `mod.rs` が、基底のファイルの公開の名前を、N のモジュールの直下に出し直している（「mod.rs」）ので、どの基底のファイルからも、N の型と、口と、`Impl` を、修飾なしで書ける。ほかの `use` は、書かない。
      * - **N の外の名前は、完全なパスで書く**: 別の名前空間の型（「モジュールとパス」）、`hozo_runtime::…`、標準ライブラリのうち、Rust が、初めから見せている名前（`Option`、`Some`、`None`、`Result`、`Ok`、`Err`、`Vec`、`String`、`Box`、`Fn`）でないもの（`std::rc::Rc`、`std::collections::BTreeMap`、`std::convert::Infallible`）。
      * - `#![allow(dead_code, unused_imports)]` は、使われていない生成物（呼ばれていない内部の op、読まれていない定数、使う名前のないファイルの `use super::*;`）に、Rust のコンパイラが warning を出さないようにする。
-     * - **整形**: 基底は、自分の決まり（字下げは空白四つ。宣言の間は一行空ける）で書き、`rustfmt` は、呼ばない。`mod.rs` は、`rustfmt` を通しても変わらない形で書き、ファイルを指す `mod` の宣言（`mod <名前>;`、`pub mod <名前>;`）のすべてに `#[rustfmt::skip]` を付ける: 人が `cargo fmt` を走らせても、基底のファイルは、変わらない。
+     * - **整形**: 基底は、自分の決まり（字下げは空白四つ。宣言の間は一行空ける）で書き、`rustfmt` は、呼ばない。メソッドの間は、`impl` の中と、op を並べる trait（`Ops`、`Leaves`、`<M>Ops`、`Seams`）の中では、一行空け、状態の単位の trait と、分類の述語の trait の中では、空けない（決定 RUST_ADR16）。`mod.rs` は、`rustfmt` を通しても変わらない形で書き、ファイルを指す `mod` の宣言（`mod <名前>;`、`pub mod <名前>;`）のすべてに `#[rustfmt::skip]` を付ける: 人が `cargo fmt` を走らせても、基底のファイルは、変わらない。
      *
      * ### mod.rs
      *
@@ -328,7 +329,7 @@ namespace hozo.rustbase {
      * 基底が出した型の値は、基底が出したものだけで、JSON に書け、JSON から読める（形の約束は plugins/language/spec/language.hozo の `language.contracts.Base`）。基底は、model、scalar、union ごとに、trait `hozo_runtime::Json` の `impl` を出す。serde の `derive` は、付けない（決定 RUST_ADR14）。
      *
      * ```rust
-     * // hozo-runtime が持つ（この節が、形の持ち主。決定 RUST_ADR12）
+     * // hozo-runtime が持つ（この節が、形の持ち主。決定 RUST_ADR15）
      * pub trait Json: Sized {
      *     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error>;
      *     fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error>;
@@ -617,7 +618,9 @@ namespace hozo.rustbase {
      *     fn get(&self) -> Result<Vec<Payment>, hozo_runtime::Error> {
      *         self.inner.get()
      *     }
+     *
      *     …
+     *
      *     fn capture(&self, payment: &Payment, fee: &Yen) -> Result<(), hozo_runtime::Error> {
      *         match super::classify_standing(&*self.standing, payment)? {
      *             Standing::Held => {}

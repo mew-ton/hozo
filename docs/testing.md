@@ -225,8 +225,9 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 
 ## CI
 
-`.github/workflows/ci.yml`: `make build`、`make vet`、`make test`（どれも、Go のモジュールごとに、`GOWORK=off` で走る。`docs/packages.md`「モジュール」）、生成物の一致、秘密の検出（下）。プラグインの WASM は、テストと `make generate` が、自分で作る（「プラグインの WASM」）ので、CI に、そのための手順は、ない。`editors/vscode` は Node 22 で、`npm ci`、ビルド（`npm run build`）、`npm test`。`editors/vscode` のテストのうち、`test/trust.test.js` は、ビルドした `out/trust.js` を読む（`editors/vscode/docs/editors.md`「VS Code 拡張」）。
+`.github/workflows/ci.yml`: `make build`、`make vet`、`make test`（どれも、Go のモジュールごとに、`GOWORK=off` で走る。`docs/packages.md`「モジュール」）、生成物の一致、秘密の検出（下）。`make vet` と `make test` は、リポジトリの Rust のクレート（`docs/packages.md`「Rust のクレート」）も見る（下）。プラグインの WASM は、テストと `make generate` が、自分で作る（「プラグインの WASM」）ので、CI に、そのための手順は、ない。`editors/vscode` は Node 22 で、`npm ci`、ビルド（`npm run build`）、`npm test`。`editors/vscode` のテストのうち、`test/trust.test.js` は、ビルドした `out/trust.js` を読む（`editors/vscode/docs/editors.md`「VS Code 拡張」）。
 
+- **Rust のクレート**（決定 REPO_ADR160）。`make vet` が、クレートごとに `cargo fmt --check` と `cargo clippy --locked --all-targets -- -D warnings`、`make test` が、warning を誤りにした `cargo test --locked`（`RUSTFLAGS="-D warnings"`）を走らせる。サンプルのクレートは、`make` が、じかには見ず、`tests` のモジュールの `TestSamples` のサブテスト `rust` が動かす（`tests/samples/README.md`「テスト」）。Rust の道具（`cargo`、`rustfmt`、`clippy`）は、ジョブ `go` が、ランナーに入っているものを使い、その版を、ログに残す。手元にも、同じ道具が要る。
 - **秘密の検出。** ジョブ `secretlint` が、リポジトリのすべてのファイルを、SecretLint（推奨の規則の組 `@secretlint/secretlint-rule-preset-recommend`）で調べる。一つでも見つかれば、落ちる。道具の版と、規則の設定は `tools/secretlint/`（`package.json` と `package-lock.json` で版を固め、`npm ci` で入れる。設定は `.secretlintrc.json`）。手元では `(cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"`。
 - **実行は、同時に一つだけ。** `main` への push と、どの PR の実行も、一つの組（`concurrency` の `group: ci`）に入れる。新しい実行が始まると、動いている実行と、待っている実行は、止まる（`cancel-in-progress`）。止められた実行は、緑ではない。
 - `hozoc tests --coverage`（`main/spec/cli.hozo` の `confirmTests`）は、作り直した hozoc ができ次第、CI の確かめに入れる。今の実装には掛けない（決定 REPO_ADR147。作業: #260）。
@@ -244,7 +245,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 
 トランスパイラの形についての問いを具体的な組で決めるために、**サンプル**を先に書く: `tests/samples/<名前>/` に置いた、仕様（`hozo.toml` と `.hozo`）と、手で書いた完成したコード（各トランスパイラが出すべきファイルと、人が書く部分）の組。置き方、`sample.json`、テストの使い方の持ち主は `tests/samples/README.md`。
 
-`tests/samples_test.go` の `TestSamples` が、サンプルごとに、仕様と設定が `hozoc build --no-emit` を通ること（`check`）、期待する出力のファイルの持ち主がそろっていること（`files`）、期待するコードが本当に動くこと（`go`）、`hozoc build` の出力が期待する出力とバイト単位で同じこと（`transpilers/<名前>` と `transpilers/all`）、求めるテストが走ったかを、カバレッジと突き合わせられること（`tests`）を確かめる。サブテストの中身と、飛ばす条件の持ち主は `tests/samples/README.md`「テスト」。
+`tests/samples_test.go` の `TestSamples` が、サンプルごとに、仕様と設定が `hozoc build --no-emit` を通ること（`check`）、期待する出力のファイルの持ち主がそろっていること（`files`）、期待するコードが本当に動くこと（`go`。Rust の出力は `rust`）、`hozoc build` の出力が期待する出力とバイト単位で同じこと（`transpilers/<名前>` と `transpilers/all`）、求めるテストが走ったかを、カバレッジと突き合わせられること（`tests`）を確かめる。サブテストの中身と、飛ばす条件の持ち主は `tests/samples/README.md`「テスト」。
 
 仕様だけのサンプル（`tests/samples/README.md`「仕様だけのサンプル」）で作るサブテストを、この段落は、まだ言っていない（未決: #275）。
 
