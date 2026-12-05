@@ -2555,7 +2555,7 @@ namespace hozo.decisions {
      * @adr.alternative warning を、デコレータごとに一つにまとめ、付けた所は、診断の関連の位置に並べる: 言語サーバーは、付けた所ごとに印を
      *   付けたい。まとめても、知らせなくてよいと決めた warning は、残る
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR391;
   }
 }
