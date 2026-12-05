@@ -63,7 +63,7 @@ type sampleProject struct {
 	files map[string][]string
 	// owner は、期待する出力のファイル → それを出すトランスパイラの名前（files の逆）。
 	owner map[string]string
-	// handwritten は sample.json の "handwritten": 単位の out の下に、人が書いて置くファイル（サンプルのルートからの相対パス）。
+	// handwritten は sample.json の "handwritten": gen/ の下に、人が書いて置くファイル（サンプルのルートからの相対パス）。
 	// どのトランスパイラの出力でもなく、記録にも載らない（tests/samples/README.md「sample.json」）。
 	handwritten map[string]bool
 	// tests は sample.json の tests（サブテスト tests の missing の入力）。期待する出力に、テストの対応表があるサンプルだけが持つ。
@@ -137,6 +137,7 @@ type standIn struct {
 	// （マニフェストは、書き換えない: 語彙、requires、seams は本物のまま）。プラグインそのものがなければ ""。
 	manifest string
 	// language と requires は、プラグインそのものがないときに作る代役のマニフェストの中身: その単位の基底の言語と、基底の名前。
+	// requires が空なら、基底の代役（その単位の基底そのものが、まだない）: language は、自分の名前。
 	language string
 	requires []string
 }
@@ -191,6 +192,9 @@ func loadSample(t *testing.T, name string) *sampleProject {
 		}
 		if _, err := os.Stat(filepath.Join(s.dir, filepath.FromSlash(f))); err != nil {
 			t.Errorf("%s: handwritten の %s がない", sampleManifestFile, f)
+		}
+		if !pathUnder(f, "gen") {
+			t.Errorf("%s: handwritten の %s が、gen/ の下にない（gen/ の外のファイルは、どれも人が書くので、書かない）", sampleManifestFile, f)
 		}
 		s.handwritten[f] = true
 	}
@@ -258,8 +262,9 @@ func (s *sampleProject) pluginDirs() []string {
 // そのマニフェストがその名前のトランスパイラを提供し、プラグインに実装があるとき。
 //
 // 代役は、ファイルを返さないトランスパイラ: マニフェストはあるが実装のないプラグインは、wasm の場所に、代役を置く。プラグイン
-// そのものがなければ、その単位の（動かせる）基底に相乗りするマニフェストを作る。単位に動かせる基底がなければ、代役を置けない
-// （blocked）。
+// そのものがなければ、その単位の基底に相乗りするマニフェストを作る。その単位の基底そのものが、まだなければ（unitBase）、
+// 基底の代役（requires を持たないマニフェスト）を作り、その単位のほかの、まだないトランスパイラは、それに相乗りする。
+// 単位の基底が分からなければ、代役を置けない（blocked）。
 func (s *sampleProject) findTranspilers(t *testing.T) {
 	t.Helper()
 	var unreadable []string                       // マニフェストを読めなかったプラグイン
@@ -320,14 +325,10 @@ func (s *sampleProject) findTranspilers(t *testing.T) {
 		if len(unreadable) > 0 {
 			s.absent[name] += "\n    " + strings.Join(unreadable, "\n    ")
 		}
-		// その単位の、動かせる基底に相乗りする代役
+		// その単位の基底に相乗りする代役。基底そのものが、まだなければ、基底の代役
 		in := standIn{transpiler: name}
 		for _, u := range s.cfg.Units {
-			listed := false
-			for _, n := range u.Transpilers {
-				listed = listed || n == name
-			}
-			if !listed {
+			if !containsString(u.Transpilers, name) {
 				continue
 			}
 			base := ""
@@ -337,15 +338,30 @@ func (s *sampleProject) findTranspilers(t *testing.T) {
 				}
 			}
 			if base == "" {
-				s.blocked = append(s.blocked, fmt.Sprintf("%s（%d 番目の [[emit]] に、動かせる基底がないので、代役も置けない）", s.absent[name], u.Index))
-				continue
+				// 動かせる基底がない: 単位の out が名指しする基底（unitBase）が、まだないトランスパイラなら、それが、基底の代役になる
+				base = unitBase(u)
+				if base == "" || provided[base] != nil || unimplemented[base] != "" {
+					s.blocked = append(s.blocked, fmt.Sprintf("%s（%d 番目の [[emit]] の基底が分からないので、代役も置けない）", s.absent[name], u.Index))
+					continue
+				}
+				in.language = base
 			}
-			if !containsString(in.requires, base) {
+			if base != name && !containsString(in.requires, base) {
 				in.requires = append(in.requires, base)
 			}
 		}
 		s.standIns = append(s.standIns, in)
 	}
+}
+
+// unitBase は、単位の out が名指しする、その単位の基底の名前: out は gen/<その単位の基底の名前>/ の下にある
+// （tests/samples/README.md「置き方」。決定 REPO_ADR159）。その形でなければ ""。
+func unitBase(u hozotest.Unit) string {
+	parts := strings.Split(path.Clean(filepath.ToSlash(u.Out)), "/")
+	if len(parts) < 3 || parts[0] != "gen" || !containsString(u.Transpilers, parts[1]) {
+		return ""
+	}
+	return parts[1]
 }
 
 func containsString(list []string, s string) bool {
@@ -383,20 +399,7 @@ func (s *sampleProject) placeStandIns(t *testing.T, root, dir string) {
 			hozotest.PlaceStandIn(t, m.Wasm)
 			continue
 		}
-		quoted := make([]string, len(in.requires))
-		for i, r := range in.requires {
-			quoted[i] = fmt.Sprintf("%q", r)
-		}
-		manifest := fmt.Sprintf("# TestSamples が置いた代役（tests/samples/README.md「飛ばす条件」）。ファイルを返さない\nname = %q\nwasm = %q\nprotocol = %q\n\n[[transpiler]]\nname = %q\nlanguage = %q\nrequires = [%s]\n",
-			in.transpiler, hozotest.StandInWasm, hozotest.Protocol, in.transpiler, in.language, strings.Join(quoted, ", "))
-		p := filepath.Join(dir, in.transpiler, hozotest.ManifestFile)
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte(manifest), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		hozotest.PlaceStandIn(t, filepath.Join(filepath.Dir(p), hozotest.StandInWasm))
+		hozotest.PlaceStandInPlugin(t, dir, in.transpiler, in.language, in.requires)
 	}
 }
 
@@ -627,13 +630,15 @@ func (s *sampleProject) project(t *testing.T) (string, func(string) string) {
 //   - check: サンプルの仕様と設定が、本物の hozo.toml とプラグインで、hozoc build --no-emit を error なしで通る。
 //   - files: 期待する出力のファイル、sample.json、hozo.toml、出力先ごとの記録が合っている（hozoc を動かさない）。
 //   - go: 期待する出力と人が書いたコードが、サンプルのモジュールで go vet と go test を通る。
+//   - rust: Rust の期待する出力と人が書いたコードが、サンプルのクレートで cargo test を通る（Cargo.toml のあるサンプルだけ）。
 //   - transpilers/<名前>: hozoc build の出力のうち、そのトランスパイラのファイルが、期待する出力とバイト単位で同じ。
 //   - transpilers/all: hozoc build の出力の全体が、期待する出力と同じ（余分なファイルがなく、記録が同じ）。
 //
-// go は飛ばさない。設計文書の版が今の hozoc より先にある間は、check と transpilers/* を、版を名指しして飛ばす（docsAhead）。
+// go と rust は飛ばさない。設計文書の版が今の hozoc より先にある間は、check と transpilers/* を、版を名指しして飛ばす（docsAhead）。
 // まだないトランスパイラは、ファイルを返さない代役に置き換えて、check と、あるトランスパイラの
-// transpilers/<名前> を走らせる。まだないトランスパイラの transpilers/<名前> と transpilers/all は、足りないものを名指しして
-// 飛ばす。本物の hozo.toml を読めないときは、どれも飛ばし、check だけは、設定を使わない言語の検査に落として通す（testCheck）。
+// transpilers/<名前> を走らせる。まだないトランスパイラの transpilers/<名前> は、足りないものを名指しして飛ばし、transpilers/all は、
+// トランスパイラがそろった単位の出力先だけを比べる。本物の hozo.toml を読めないときは、どれも飛ばし、check だけは、設定を使わない
+// 言語の検査に落として通す（testCheck）。
 //
 // 仕様だけのサンプル（sample.json の "specOnly": true）は、check だけを持つ: 期待する出力がないと申告しているので、
 // files、go、transpilers は、飛ばすのではなく、作らない。申告と食い違うもの（出力の単位、go.mod、transpilers）があれば、
@@ -663,6 +668,9 @@ func TestSamples(t *testing.T) {
 					}
 					t.Run("files", s.testFiles)
 					t.Run("go", s.testGo)
+					if s.hasCargo() {
+						t.Run("rust", s.testRust)
+					}
 					t.Run("transpilers", s.testTranspilers)
 					if len(s.testMaps()) > 0 {
 						t.Run("tests", s.testTests)
@@ -706,6 +714,7 @@ func (s *sampleProject) testCheck(t *testing.T) {
 // 出力先ごとの記録（.hozoc-outputs.json）が合っている。
 //
 //   - 単位の out は、どれも gen/<その単位のトランスパイラの名前の一つ>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR159）。
+//   - 基底が rust の単位（out が gen/rust/ の下）があることと、サンプルのルートに Cargo.toml があることが、同じ。
 //   - 単位に書いたトランスパイラは、どれも sample.json にあり、sample.json のトランスパイラは、どれかの単位が使っている。
 //   - sample.json のファイルは、どれもあり、どれかの単位の out の下にある。
 //   - 単位の out の下のファイルは、記録と、人が書いて置くファイル（handwritten）を除いて、どれも sample.json のどれかの
@@ -723,7 +732,7 @@ func (s *sampleProject) testFiles(t *testing.T) {
 	for _, u := range s.cfg.Units {
 		// 単位の out は、gen/<言語>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR159）。<言語> は、単位の基底の名前だが、
 		// 基底かどうかは、プラグインがまだないと分からないので、その単位のトランスパイラの名前の一つであることだけを見る。
-		if parts := strings.Split(path.Clean(filepath.ToSlash(u.Out)), "/"); len(parts) < 3 || parts[0] != "gen" || !containsString(u.Transpilers, parts[1]) {
+		if unitBase(u) == "" {
 			t.Errorf("%s: %d 番目の [[emit]] の out %q が、gen/<その単位の基底の名前>/ の下にない", hozotest.ConfigFile, u.Index, u.Out)
 		}
 		for _, name := range u.Transpilers {
@@ -732,6 +741,13 @@ func (s *sampleProject) testFiles(t *testing.T) {
 				t.Errorf("%s が単位に書いたトランスパイラ %s が、%s にない", hozotest.ConfigFile, name, sampleManifestFile)
 			}
 		}
+	}
+	// 基底が rust の単位があるサンプルは、Rust のクレートで（サブテスト rust が、その出力を動かす）、その逆も言える
+	switch rust := s.rustOuts(); {
+	case len(rust) > 0 && !s.hasCargo():
+		t.Errorf("%s: 基底が rust の単位（%s）があるのに、%s がない（Rust の出力を、動かして確かめられない）", s.dir, strings.Join(rust, "、"), cargoManifest)
+	case len(rust) == 0 && s.hasCargo():
+		t.Errorf("%s: %s があるのに、基底が rust の単位（out が gen/rust/ の下）がない", s.dir, cargoManifest)
 	}
 	for _, name := range s.names() {
 		if !used[name] {
@@ -818,6 +834,47 @@ func (s *sampleProject) testGo(t *testing.T) {
 	}
 }
 
+// cargoManifest は、サンプルが Rust のクレートでもあるときに、サンプルのルートに置くファイル（tests/samples/README.md「置き方」）。
+const cargoManifest = "Cargo.toml"
+
+// rustOuts は、基底が rust の単位の out（gen/rust/ の下。unitBase）。
+func (s *sampleProject) rustOuts() []string {
+	var outs []string
+	for _, u := range s.cfg.Units {
+		if unitBase(u) == "rust" {
+			outs = append(outs, u.Out)
+		}
+	}
+	return outs
+}
+
+// hasCargo は、サンプルのルートに Cargo.toml があるか。
+func (s *sampleProject) hasCargo() bool {
+	_, err := os.Stat(filepath.Join(s.dir, cargoManifest))
+	return err == nil
+}
+
+// testRust は、サンプルの Rust の出力が動くこと: サンプルのクレート（自分の Cargo.toml と Cargo.lock を持つ）で、warning を誤りにして
+// `cargo test --locked` を通す。Rust の期待する出力がコンパイルでき、人が書いたコードと合わせて仕様の通りに動く。
+// go と同じく、飛ばさない: cargo がなければ、失敗する。動くと確かめていないサンプルを、仕様として通さない。
+//
+// 依存は Cargo.lock の通りのもの（--locked）。cargo のキャッシュにあればネットワークは要らず、なければ cargo が取りに行く。
+// ビルドしたものは、サンプルのディレクトリに置かない（CARGO_TARGET_DIR を、OS の一時ディレクトリの下の、決まった場所にする:
+// 二度目から、依存をビルドし直さない）。
+func (s *sampleProject) testRust(t *testing.T) {
+	if _, err := exec.LookPath("cargo"); err != nil {
+		t.Fatalf("cargo がない: %s は Rust のクレート（%s）を持つので、Rust の道具（cargo）が要る（tests/samples/README.md「テスト」）", s.dir, cargoManifest)
+	}
+	cmd := exec.Command("cargo", "test", "--locked")
+	cmd.Dir = s.dir
+	cmd.Env = append(os.Environ(), "RUSTFLAGS=-D warnings", "CARGO_TARGET_DIR="+filepath.Join(os.TempDir(), "hozo-samples-target", s.name))
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("%s で cargo test --locked が通らない: %v\n%s", s.dir, err, out)
+	}
+	t.Logf("cargo test --locked:\n%s", out)
+}
+
 // testMaps は、期待する出力のうち、テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」）のパス（辞書順）。
 func (s *sampleProject) testMaps() []string {
 	var out []string
@@ -841,13 +898,33 @@ func (s *sampleProject) testTests(t *testing.T) {
 	const what = "hozoc tests を、このサンプルに掛けられない"
 	s.skipIfAhead(t, what)
 	s.skipIfBlocked(t, what)
-	if len(s.absent) > 0 {
-		t.Skipf("飛ばす（求めるテストは、すべてのトランスパイラの対応表がそろってから比べる）。足りないもの:\n  - %s\nそろえば、何も変えずに走る",
-			strings.Join(s.absentReasons(), "\n  - "))
+	// まだないトランスパイラのうち、期待する出力に対応表を持つものと、サンプルのディレクトリに代役を置く必要があるもの（サンプルの中の、
+	// 実装のないプラグイン。サンプルは、書き換えない）があれば、飛ばす。ほか（対応表を持たず、プラグインそのものがないもの）は、
+	// HOZO_PLUGIN_PATH に足した一時ディレクトリの代役に置き換えて、走らせる。
+	var lacking []string
+	owned := map[string]bool{}
+	for _, p := range s.testMaps() {
+		owned[s.owner[p]] = true
+	}
+	for _, in := range s.standIns {
+		if in.manifest != "" || owned[in.transpiler] {
+			lacking = append(lacking, s.absent[in.transpiler])
+		}
+	}
+	if len(lacking) > 0 {
+		t.Skipf("飛ばす（求めるテストは、対応表を持つトランスパイラが、すべてそろってから比べる）。足りないもの:\n  - %s\nそろえば、何も変えずに走る",
+			strings.Join(lacking, "\n  - "))
 	}
 	plugins, err := filepath.Abs(repoPluginsDir)
 	if err != nil {
 		t.Fatal(err)
+	}
+	env := pluginPathEnv(plugins)
+	if len(s.standIns) > 0 {
+		standIns := filepath.Join(t.TempDir(), "stand-ins")
+		s.placeStandIns(t, "", standIns)
+		env = pluginPathEnv(plugins + string(filepath.ListSeparator) + standIns)
+		t.Logf("対応表を持たない、まだないトランスパイラを、ファイルを返さない代役に置き換えた:\n  - %s", strings.Join(s.absentReasons(), "\n  - "))
 	}
 	// 求めるテスト: 期待する出力の対応表（手で書いたもの）の、<トランスパイラの名前>: <テストの名前>
 	var want []string
@@ -885,7 +962,7 @@ func (s *sampleProject) testTests(t *testing.T) {
 	}
 	t.Run("all", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		code := hozocMainEnv(s.hozoc, s.dir, pluginPathEnv(plugins), []string{"tests", "--coverage", cover(t, ""), "--format=json"}, &stdout, &stderr)
+		code := hozocMainEnv(s.hozoc, s.dir, env, []string{"tests", "--coverage", cover(t, ""), "--format=json"}, &stdout, &stderr)
 		if code != 0 {
 			t.Fatalf("hozoc tests が終了コード %d で終わった（want 0: 求めるテストが、すべて走っている）:\n%s%s", code, stdout.String(), stderr.String())
 		}
@@ -903,7 +980,7 @@ func (s *sampleProject) testTests(t *testing.T) {
 	})
 	t.Run("missing", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		code := hozocMainEnv(s.hozoc, s.dir, pluginPathEnv(plugins), []string{"tests", "--coverage", cover(t, s.tests.Skip), "--format=json"}, &stdout, &stderr)
+		code := hozocMainEnv(s.hozoc, s.dir, env, []string{"tests", "--coverage", cover(t, s.tests.Skip), "--format=json"}, &stdout, &stderr)
 		if code != 4 {
 			t.Fatalf("hozoc tests が終了コード %d で終わった（want 4: TestsNotRun）:\n%s%s", code, stdout.String(), stderr.String())
 		}
@@ -958,7 +1035,8 @@ func (s *sampleProject) testTests(t *testing.T) {
 //
 // まだないトランスパイラ（absent）は、ファイルを返さない代役に置き換えて、hozoc build を走らせる（どのトランスパイラも、自分の
 // 出力の View だけから応答を作るので、あるトランスパイラの出力は、代役がいても変わらない。plugins/language/docs/plugin-protocol.md「起動」）。
-// その transpilers/<名前> と、transpilers/all は、足りないものを名指しして飛ばす。本物の hozo.toml で走らせられない（blocked）か、
+// その transpilers/<名前> は、足りないものを名指しして飛ばし、transpilers/all は、トランスパイラがそろった単位の出力先だけを比べる
+// （completeOuts。そろった単位がなければ、飛ばす）。本物の hozo.toml で走らせられない（blocked）か、
 // 動かせるトランスパイラが一つもなければ、どのサブテストも飛ばす。期待する出力が仕様なので、-update では書き直さない。
 func (s *sampleProject) testTranspilers(t *testing.T) {
 	var got, want map[string][]byte
@@ -1002,13 +1080,23 @@ func (s *sampleProject) testTranspilers(t *testing.T) {
 	t.Run(transpilersAll, func(t *testing.T) {
 		s.skipIfAhead(t, "hozoc build を、このサンプルに掛けられない")
 		s.skipIfBlocked(t, "hozoc build を、このサンプルに掛けられない")
-		if len(s.absent) > 0 {
-			t.Skipf("飛ばす（出力の全体は、すべてのトランスパイラがそろってから比べる）。足りないもの:\n  - %s\nそろえば、何も変えずに走る",
+		// まだないトランスパイラを持つ単位の出力先は、比べない（その出力先の出力は、そろわないと、同じにならない）。
+		// どの単位も、そろっていなければ、飛ばす
+		complete, lacking := s.completeOuts()
+		if len(complete) == 0 {
+			t.Skipf("飛ばす（出力の全体は、トランスパイラがそろった単位の出力先で比べる。そろった単位が、ない）。足りないもの:\n  - %s\nそろえば、何も変えずに走る",
 				strings.Join(s.absentReasons(), "\n  - "))
+		}
+		if len(lacking) > 0 {
+			t.Logf("まだないトランスパイラを持つ単位の出力先は、比べていない: %s。足りないもの:\n  - %s\nそろえば、何も変えずに比べる",
+				strings.Join(lacking, "、"), strings.Join(s.absentReasons(), "\n  - "))
 		}
 		for _, p := range sortedKeys(want, got) {
 			if s.handwritten[p] {
 				continue // 人が書いて置くファイル（sample.json の handwritten）は、出力ではない
+			}
+			if out := outOf(p, append(append([]string{}, complete...), lacking...)); containsString(lacking, out) {
+				continue
 			}
 			w, inWant := want[p]
 			g, inGot := got[p]
@@ -1026,6 +1114,35 @@ func (s *sampleProject) testTranspilers(t *testing.T) {
 			// 記録でないファイルの内容の違いは、transpilers/<名前> が、持ち主のトランスパイラの名前で報告する
 		}
 	})
+}
+
+// completeOuts は、単位の out を、単位のトランスパイラがどれも動かせるもの（complete）と、まだないトランスパイラを持つもの
+// （lacking）に分ける（設定の順）。
+func (s *sampleProject) completeOuts() (complete, lacking []string) {
+	for _, u := range s.cfg.Units {
+		missing := false
+		for _, name := range u.Transpilers {
+			_, absent := s.absent[name]
+			missing = missing || absent
+		}
+		if missing {
+			lacking = append(lacking, u.Out)
+		} else {
+			complete = append(complete, u.Out)
+		}
+	}
+	return complete, lacking
+}
+
+// outOf は、パス p を下に持つ、いちばん深い出力先（outs のうち）。なければ ""。
+func outOf(p string, outs []string) string {
+	best := ""
+	for _, out := range outs {
+		if pathUnder(p, out) && len(out) > len(best) {
+			best = out
+		}
+	}
+	return best
 }
 
 // emit は、サンプルの入力を一時ディレクトリに写して hozoc build を走らせ、書き出されたファイル（入力になかったもの）を、

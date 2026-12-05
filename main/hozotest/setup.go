@@ -1,6 +1,8 @@
 package hozotest
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -102,6 +104,30 @@ func LoadManifest(path string) (m *Manifest, problems []string) {
 func PlaceStandIn(t testing.TB, path string) {
 	t.Helper()
 	fakeplugin.Place(t, path)
+}
+
+// PlaceStandInPlugin は、ディレクトリ dir（プラグインを探すディレクトリ）に、トランスパイラ name だけを提供する、代役のプラグインを
+// 作る: マニフェストと、代役の WASM（PlaceStandIn）。語彙も seams も持たない。requires が空なら、基底（言語 language を定める）で、
+// 空でなければ、その基底に相乗りする。プラグインそのものが、まだないトランスパイラの代わりに使う（tests/samples/README.md「飛ばす条件」）。
+func PlaceStandInPlugin(t testing.TB, dir, name, language string, requires []string) {
+	t.Helper()
+	manifest := fmt.Sprintf("# テストが置いた代役（tests/samples/README.md「飛ばす条件」）。ファイルを返さない\nname = %q\nwasm = %q\nprotocol = %q\n\n[[transpiler]]\nname = %q\nlanguage = %q\n",
+		name, StandInWasm, Protocol, name, language)
+	if len(requires) > 0 { // requires を持たないトランスパイラは、基底
+		quoted := make([]string, len(requires))
+		for i, r := range requires {
+			quoted[i] = fmt.Sprintf("%q", r)
+		}
+		manifest += fmt.Sprintf("requires = [%s]\n", strings.Join(quoted, ", "))
+	}
+	p := filepath.Join(dir, name, ManifestFile)
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	PlaceStandIn(t, filepath.Join(filepath.Dir(p), StandInWasm))
 }
 
 // lines は、診断を、理由として読める一行ずつにする。
