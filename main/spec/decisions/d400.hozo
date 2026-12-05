@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR400）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR401）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR400 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR401 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -52,5 +52,40 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR400;
+
+    /**
+     * 例外を受ける文（`try { B } catch (e) { H }`）の `catch` のブロック H から出る例外は、`try` のブロック B の中の効果について、
+     * 受けた例外の状態（`prevented`、`kept`、`unknown`）を引き継ぐ。
+     *
+     * - H の中の `throw X`（言い換え）: B の中の効果 c について、X から見た c の状態は、その `throw` が受けうる例外（A の集まり）の
+     *   どれから見ても同じ状態なら、その状態。食い違えば `unknown`。受けうる例外は、`catch (e by 分類)` か `match (e by 分類)` の
+     *   アームの中なら、そのアームが受けるケースの例外。それ以外（`by` のない `catch` のブロック）なら、B が投げうる例外のすべて。
+     * - H の中の `throw e`（そのまま投げ直す）: 受けた例外の一つずつが、B の中の効果について、B で計算した自分の状態を、そのまま持つ。
+     * - A から見た c の状態は、B を、囲まれていないのと同じに計算したもの（`main/docs/check.md`「計算」の「Sig(O, v)」の 1〜6）。
+     * - H の中の効果と、例外を受ける文より後ろの効果の扱いは、今の計算のまま。
+     *
+     * ```hozo
+     * fn checkout(order: Order): void {
+     *   try {
+     *     charge(order);      // throws PaymentDeclined prevents effects
+     *     reserve(order);
+     *   } catch (e by Failure) {
+     *     Declined => throw CheckoutFailed;    // CheckoutFailed から見ても、charge の効果と reserve の効果は prevented
+     *   }
+     * }
+     * ```
+     *
+     * @adr.context 例外を受ける文の H の中の `throw` は、その例外の出どころで、B の中の効果は、H から出る例外から見て、どれも `unknown`
+     *   と数えていた（`main/docs/check.md`「計算」の「例外を受ける文」の表: 例外が、効果の前で起きたか、後で起きたかは、決まらない）。
+     *   受けた例外 A から見て、効果が行われていない（`prevented`）と分かっていても、A を別の例外に言い換えると、その状態が消えた。
+     * @adr.consequence 言い換えた例外についても、呼ぶ側の約束（`prevents effects`、`keeps effects`）の検査が、元の例外と同じに効く。
+     *   受けうる例外どうしで状態が食い違う効果は、今までどおり `unknown`。
+     * @adr.alternative 今のまま、H から出る例外から見た B の中の効果を、どれも `unknown` と数える: 例外の名前を言い換えただけで、
+     *   行われていないと分かっていた効果が、分からないことになる
+     * @adr.alternative 言い換えた例外は、受けうる例外の状態のうち、いちばん弱いもの（行われたかもしれない側）を引き継ぐ: 状態の食い違いを、
+     *   どちらかに寄せることになり、`unknown`（決まらない）と言い分けられない
+     */
+    @adr.proposed
+    MAIN_ADR401;
   }
 }
