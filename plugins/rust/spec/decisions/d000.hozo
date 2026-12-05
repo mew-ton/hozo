@@ -542,7 +542,7 @@ namespace hozo.decisions {
      *
      * - trait `hozo_runtime::Json` は、書く関数（serde の `Serializer` に書く）と、読む関数（serde の `Deserializer` から読む）を持つ。
      *   文字にする、文字から読むのは、`serde_json`。
-     * - `rust` が出さない型（`String`、`i64`、`f64`、`bool`、`serde_json::Value`、日時の四つの型、`Option<T>`、`Vec<T>`、`Box<T>`、
+     * - `rust` が出さない型（`String`、`i64`、`f64`、`bool`、`serde_json::Value`、`hozo-runtime` の日時の四つの型（`DateTime`、`Duration`、`Date`、`TimeOfDay`）、`Option<T>`、`Vec<T>`、`Box<T>`、
      *   `BTreeMap<K, V>`）の `impl` は、`hozo-runtime` が持つ。型の位置によらない決まり（`null` の配列を、空と読む。`null` の
      *   `unknown` を、読めない値にする）は、この `impl` が持つ。
      * - model は、フィールドの順に、キーを一つずつ書く関数を呼び、読むときは、キーごとに分ける `match` を出す。リテラルの型の
@@ -564,8 +564,7 @@ namespace hozo.decisions {
      *   （`Base.UnionJSON` の、印と、決め手）は、serde の、印を書かない enum（`untagged`）の読み方（アームを、順に試す）と違う。
      *   `Base` は、省略可能でないフィールドのキーがない JSON を、どう読むかを、リテラルの型のフィールドのほかは、言っていない。
      *   Go の基底 `go` は、そのフィールドを、型ごとの零値にする。Rust の構造体と enum には、零値がない。
-     * @adr.consequence model の多くが、`derive` で済まないので、読み書きの書き方を、一つにした: `derive` と、手で出す `impl` の、
-     *   二つの道を持たない。生成したコードは、型ごとに、`impl` の分、長い。基底の型は、serde の `Serialize`、`Deserialize` を、
+     * @adr.consequence model の多くが、`derive` で済まないので、読み書きの書き方は、`impl` の一つだけ。生成したコードは、型ごとに、`impl` の分、長い。基底の型は、serde の `Serialize`、`Deserialize` を、
      *   じかには、実装しない: `serde_json::to_string(&order)` は、コンパイルできず、`hozo_runtime::json::to_string(&order)` と書く。
      *   union を読むときは、その値を、一度、`serde_json::Value` の木にする: union が入れ子になった深さの分、同じ部分を、読み直す。
      *   キーの欠けた JSON の読み方が、`go` と違う（`go` は、零値。`rust` は、読めない値）。

@@ -220,7 +220,7 @@ namespace hozo.rustbase {
      * | `case(C, cases, of)` | `of` の型（絞り込みは Rust の型にしない） |
      * | リテラルの型（`literal`。`main/docs/types.md`「リテラルの型」） | 取りうる値が、一つしかない型。**合わない値を、Rust の型で、作れなくする**。model のフィールドの型そのものなら、構造体に、フィールドを持たない（「model」）。union のアームの型そのものなら、値を持たないヴァリアント（「union」）。ほかの位置に使う仕様は、`Requirement.RUST_REQ21`（リテラルの型を使うのは、基底が Rust の形を持つ位置だけ）が断る |
      *
-     * `never` は、型の位置に出ない（Requirement.RUST_REQ6（op の形））。別の名前空間の型は、完全なパスで書く（Requirement.RUST_REQ2（配置）の「モジュールとパス」）。型に付ける `derive` のうち、JSON の読み書きの分は、Requirement.RUST_REQ5（JSON の読み書き）。
+     * `never` は、型の位置に出ない（Requirement.RUST_REQ6（op の形））。別の名前空間の型は、完全なパスで書く（Requirement.RUST_REQ2（配置）の「モジュールとパス」）。JSON の読み書きは、`derive` ではなく、型の後ろの `impl`（Requirement.RUST_REQ5（JSON の読み書き））。
      *
      * ### model
      *
@@ -336,10 +336,12 @@ namespace hozo.rustbase {
      * ```
      *
      * - **置き場**: `types.rs` の、その型の定義のすぐ後ろ（空の行を一つ挟む）。コメントは、書かない。例外と、分類の enum には、出さない。
-     * - **基底が出さない型の `impl`** は、`hozo-runtime` が持つ: `String`、`i64`、`f64`、`bool`、`serde_json::Value`、日時の四つの型、`Option<T>`、`Vec<T>`、`Box<T>`、`std::collections::BTreeMap<K, V>`。`Base.JSON` の表のうち、型の位置によらない行（`null` の配列を、空と読む。`null` の `unknown` は、読めない値。日時の形。インデックスの model のキーを、文字列にする）は、この `impl` が持つので、配列の中の配列でも、union のアームの中でも、同じに読める。
-     * - **読み書きの入口**は、`hozo_runtime::json::to_string(&<値>)`、`to_vec`、`from_str::<型>(…)`、`from_slice`。serde の `Serialize`、`Deserialize` が要る所（人のコードが、自分の serde の型の中に、基底の型を置く）には、包む型 `hozo_runtime::json::Of<T>`。
-     * - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。比べ方（数は、数として比べる）は、`hozo-runtime` が持つ。
+     * - **基底が出さない型の `impl`** は、`hozo-runtime` が持つ: `String`、`i64`、`f64`、`bool`、`serde_json::Value`、日時の四つの型（`hozo_runtime::DateTime`、`Duration`、`Date`、`TimeOfDay`）、`Option<T>`、`Vec<T>`、`Box<T>`、`std::collections::BTreeMap<K, V>`。`Base.JSON` の表のうち、型の位置によらない行（`null` の配列を、空と読む。`null` の `unknown` は、読めない値。日時の形。インデックスの model のキーを、文字列にする）は、この `impl` が持つので、配列の中の配列でも、union のアームの中でも、同じに読める。フィールドでない位置の `None`（配列の要素、インデックスの model の値）は、`null` と書く。
+     * - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` と、数でない `f64`（`NaN`、無限）は、`null` と書かれ、読む側で、読めない値になる。
+     * - **読み書きの入口**は、`hozo_runtime::json::to_string(&<値>)`、`to_vec`、`from_str::<型>(…)`、`from_slice`。どれも、`Result<…, serde_json::Error>` を返す。serde の `Serialize`、`Deserialize` が要る所（人のコードが、自分の serde の型の中に、基底の型を置く）には、包む型 `hozo_runtime::json::Of<T>`（`pub struct Of<T>(pub T);`。`Of(<値>)` で包み、`.0` で取り出す）。
+     * - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。比べ方（数は、数として比べる）は、`hozo-runtime` が持つ。
      * - **名前**（下の例の `shop.Order`）は、型の FQN。読めない値の誤りの文に、出る。
+     * - **自分の型は、`Self` と書く**（`Ok(Self { … })`、`Self::Core(v)`）。`impl` の関数は、型の引数 `S`、`D`、`A` を持つ: 型の名前で書くと、`A` という名前の model が、型の引数に隠される。同じ理由で、読むときの変数に、型を書かない。
      *
      * ### scalar と、インデックスの model
      *
@@ -352,7 +354,7 @@ namespace hozo.rustbase {
      *     }
      *
      *     fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-     *         Ok(Email(hozo_runtime::Json::read(d)?))
+     *         Ok(Self(hozo_runtime::Json::read(d)?))
      *     }
      * }
      * ```
@@ -383,9 +385,9 @@ namespace hozo.rustbase {
      *
      *     fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
      *         let mut f0 = false;
-     *         let mut f1: Option<OrderId> = None;
-     *         let mut f2: Option<Vec<Line>> = None;
-     *         let mut f3: Option<String> = None;
+     *         let mut f1 = None;
+     *         let mut f2 = None;
+     *         let mut f3 = None;
      *         while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
      *             match key.as_str() {
      *                 "kind" => f0 = hozo_runtime::json::read_literal(&mut a, "kind", "\"order\"")?,
@@ -396,7 +398,7 @@ namespace hozo.rustbase {
      *             }
      *         }
      *         hozo_runtime::json::required_literal(f0, "kind")?;
-     *         Ok(Order {
+     *         Ok(Self {
      *             id: hozo_runtime::json::required(f1, "id")?,
      *             lines: hozo_runtime::json::required(f2, "lines")?,
      *             note: f3,
@@ -409,12 +411,12 @@ namespace hozo.rustbase {
      *
      * | フィールド | 書く | 変数 | 読む（`match` のアーム） | 読み終えた後 |
      * |---|---|---|---|---|
-     * | 省略可能でない | `write_field(&mut m, "<キー>", &self.<フィールド>)?;` | `let mut f<n>: Option<<型>> = None;` | `f<n> = Some(hozo_runtime::json::read_field(&mut a)?)` | `<フィールド>: hozo_runtime::json::required(f<n>, "<キー>")?,`（キーがなければ、読めない値） |
-     * | 省略可能（`T?`） | `write_optional(…)?;`（値がなければ、キーを書かない） | `let mut f<n>: <型> = None;`（型は、フィールドの型 `Option<…>`） | `f<n> = hozo_runtime::json::read_field(&mut a)?`（`null` は `None`） | `<フィールド>: f<n>,` |
+     * | 省略可能でない | `write_field(&mut m, "<キー>", &self.<フィールド>)?;` | `let mut f<n> = None;` | `f<n> = Some(hozo_runtime::json::read_field(&mut a)?)` | `<フィールド>: hozo_runtime::json::required(f<n>, "<キー>")?,`（キーがなければ、読めない値。約束 `Base.JSON` は、この場合を言っていない。未決: #432） |
+     * | 省略可能（`T?`） | `write_optional(&mut m, "<キー>", &self.<フィールド>)?;`（値がなければ、キーを書かない） | `let mut f<n> = None;` | `f<n> = hozo_runtime::json::read_field(&mut a)?`（`null` は `None`） | `<フィールド>: f<n>,` |
      * | リテラルの型 | `write_literal(&mut m, "<キー>", <リテラルの JSON>)?;` | `let mut f<n> = false;` | `f<n> = hozo_runtime::json::read_literal(&mut a, "<キー>", <リテラルの JSON>)?`（値が違えば、読めない値） | `Ok(…)` の前に `hozo_runtime::json::required_literal(f<n>, "<キー>")?;`（フィールドの順） |
      *
      * - 表の関数は、どれも `hozo_runtime::json::` から書く。知らないキーは、`_` のアームで、読み飛ばす。同じキーが二度あれば、後の値。
-     * - **フィールドのない model** は、`write` の `m` に `mut` を付けず、`read_fields` の `match` は、`_` のアームだけ。
+     * - **フィールドのない model** は、`write` の `m` に `mut` を付けず、`read_fields` の本体は、`while let Some(_) = hozo_runtime::json::next_key(&mut a)? { hozo_runtime::json::skip(&mut a)?; }` と `Ok(Self {})`（`match` は、書かない）。
      *
      * ### union
      *
@@ -425,9 +427,9 @@ namespace hozo.rustbase {
      * impl hozo_runtime::Json for Type {
      *     fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
      *         match self {
-     *             Type::Core(v) => hozo_runtime::Json::write(v, s),
-     *             Type::List(v) => hozo_runtime::Json::write(v, s),
-     *             Type::Any => hozo_runtime::json::write_literal_value(s, "\"any\""),
+     *             Self::Core(v) => hozo_runtime::Json::write(v, s),
+     *             Self::List(v) => hozo_runtime::Json::write(v, s),
+     *             Self::Any => hozo_runtime::json::write_literal_value(s, "\"any\""),
      *         }
      *     }
      *
@@ -439,9 +441,9 @@ namespace hozo.rustbase {
      *             hozo_runtime::json::Arm::Literal("\"any\""),
      *         ])?;
      *         match arm {
-     *             0 => Ok(Type::Core(v.read()?)),
-     *             1 => Ok(Type::List(v.read()?)),
-     *             2 => Ok(Type::Any),
+     *             0 => Ok(Self::Core(v.read()?)),
+     *             1 => Ok(Self::List(v.read()?)),
+     *             2 => Ok(Self::Any),
      *             _ => Err(v.unreadable("shop.Type")),
      *         }
      *     }
