@@ -1,4 +1,4 @@
-// Package storetest は、名前空間 store の op の振る舞いのテスト。人が書いたもので、走らせるのは、gen/store（read と効果の中身は
+// Package storetest は、名前空間 store の op の振る舞いのテスト。人が書いたもので、走らせるのは、gen/go/store（read と効果の中身は
 // go-sqlite が出したもの）の上の組み立て（../onsqlite）。
 //
 // ここで確かめるのは、仕様（store.hozo の read と効果と、その説明と、db の語彙のデコレータ）と、go-sqlite の規則
@@ -15,11 +15,11 @@ import (
 	"testing"
 	"time"
 
-	pkgtype "example.com/shop-server/gen/type"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
-// Ops は名前空間 store の op のうち、ここで試す九つ（recordNotice のほか。どれも export を付けてある）。gen/store の Ops が満たす
-// （別のパッケージの別のインターフェースだが、型は同じ gen/type のものなので、メソッドの型が一致する）。
+// Ops は名前空間 store の op のうち、ここで試す九つ（recordNotice のほか。どれも export を付けてある）。gen/go/store の Ops が満たす
+// （別のパッケージの別のインターフェースだが、型は同じ gen/go/type のものなので、メソッドの型が一致する）。
 type Ops interface {
 	FindUser(ctx context.Context, email pkgtype.Email) (*pkgtype.User, error)
 	FindUserById(ctx context.Context, id pkgtype.UserId) (*pkgtype.User, error)

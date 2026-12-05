@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"example.com/shop-server/app/handlertest"
-	"example.com/shop-server/gen/rate"
-	"example.com/shop-server/gen/server"
-	"example.com/shop-server/gen/server/inner"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/rate"
+	"example.com/shop-server/gen/go/server"
+	"example.com/shop-server/gen/go/server/inner"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
 // 生成されたメソッドの形。インターフェースのメソッド式（最初の引数がそのインターフェース）を、関数の型に代入できることで確かめる。
@@ -25,9 +25,9 @@ import (
 // 形は一通り（plugins/go/spec/go.hozo の Requirement.GO_REQ6）: 純粋かどうか（デコレータ、reads、effects の有無）でも、throws の有無でも、
 // 葉か配線かでも、自分の名前空間の op か別の名前空間の op（MailerOps、StoreOps）かでも、変わらない。
 //
-// 入口のパッケージ（gen/server）から形を書けるのは、export を付けた op（server.Ops）、人が実装する葉（server.Leaves）、
+// 入口のパッケージ（gen/go/server）から形を書けるのは、export を付けた op（server.Ops）、人が実装する葉（server.Leaves）、
 // 別の名前空間の op（server.MailerOps、server.StoreOps）、継ぎ目（server.Seams）。内部の配線（issueSession、authenticate、
-// sessionOf）は、内側のパッケージ（gen/server/inner）の Ops の公開のメソッドで、テストはそこから名指しできる。
+// sessionOf）は、内側のパッケージ（gen/go/server/inner）の Ops の公開のメソッドで、テストはそこから名指しできる。
 var (
 	// 仕様の上で純粋で、throws がない葉: それでも、ctx も error もある
 	_ func(server.Leaves, context.Context, pkgtype.User) (pkgtype.Session, error)                       = server.Leaves.NewSession

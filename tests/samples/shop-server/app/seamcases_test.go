@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"example.com/shop-server/gen/server"
-	"example.com/shop-server/gen/server/servertest"
+	"example.com/shop-server/gen/go/server"
+	"example.com/shop-server/gen/go/server/servertest"
 )
 
 // このファイルは、デコレータのテスト（ide/docs/ide-chain.md「テストの規約」の「デコレータのテスト」。Go の口は plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「デコレータのテストの口」

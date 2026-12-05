@@ -14,7 +14,7 @@ import (
 
 // このファイルは、テストのパッケージの http.go（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口））: 経路の op ごとの、結果ごとの
 // インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数。検査（emit.go、inputs.go）を通った入力だけを描く。
-// 期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/server/servertest/http.go。
+// 期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/go/server/servertest/http.go。
 //
 // 入口ごと、結果ごと、フィールドごとに出す行は、デコレータの引数（と、フィールドの名前）と、op が投げうる例外の集まりだけから作る
 // （plugins/language/docs/requirements.md「出力を推論しない」）。型を書くのは、口の宣言（入力の model と、結果の型）と、例外の見分けの型引数だけ。

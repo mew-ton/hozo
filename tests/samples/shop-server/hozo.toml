@@ -15,26 +15,26 @@ module = "example.com/shop-server"
 [[emit]]
 namespace   = "type"
 transpilers = ["go", "go-valid"]
-out         = "gen/type"
+out         = "gen/go/type"
 
 # 2: 語彙 rate の型（例外 rate.LimitExceeded）。server が使うので、同じ基底の単位が要る（語彙の名前空間の単位。P7）
 [[emit]]
 namespace   = "rate"
 transpilers = ["go"]
-out         = "gen/rate"
+out         = "gen/go/rate"
 
 # 3: DB の状態と、それに触れる read と効果と、それを呼ぶ op。read と効果の中身は go-sqlite が出す。
 #    go-sqlite が @db.transaction の継ぎ目を宣言しているので、placeOrder は二層になる
 [[emit]]
 namespace   = "store"
 transpilers = ["go", "go-sqlite"]
-out         = "gen/store"
+out         = "gen/go/store"
 
 # 4: HTTP の入口と業務の流れ。go-ratelimit が @rate.limited の継ぎ目を宣言しているので、login は二層になる
 [[emit]]
 namespace   = "server"
 transpilers = ["go", "go-valid", "go-http", "go-ratelimit"]
-out         = "gen/server"
+out         = "gen/go/server"
 
 [emit.options.go-http]
 validate = true                 # 要求を受けたときに制約を確かめる（P15、P16）
@@ -43,19 +43,19 @@ validate = true                 # 要求を受けたときに制約を確かめ�
 [[emit]]
 namespace   = "http"
 transpilers = ["go"]
-out         = "gen/http"
+out         = "gen/go/http"
 
 # 6: 画面の側の、操作の op（ユースケース）。機能入口の op（server の、外に出した op）を呼ぶ
 [[emit]]
 namespace   = "client"
 transpilers = ["go"]
-out         = "gen/client"
+out         = "gen/go/client"
 
 # 7: 業務フロー。テスト用の単位: go-design が、フローごとの E2E テストの口と、要求ごとの、テストの入れ物の口を出す
 [[emit]]
 namespace   = "flows"
 transpilers = ["go", "go-design"]
-out         = "gen/flows"
+out         = "gen/go/flows"
 
 [emit.options.go-design]
 requirements = ["design.Requirement"]   # 要求の分類。ケースごとに、テストの入れ物を一つ求める

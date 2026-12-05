@@ -720,6 +720,11 @@ func (s *sampleProject) testFiles(t *testing.T) {
 	used := map[string]bool{}
 	outs := s.outs()
 	for _, u := range s.cfg.Units {
+		// 単位の out は、gen/<言語>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR159）。<言語> は、単位の基底の名前だが、
+		// 基底かどうかは、プラグインがまだないと分からないので、その単位のトランスパイラの名前の一つであることだけを見る。
+		if parts := strings.Split(path.Clean(filepath.ToSlash(u.Out)), "/"); len(parts) < 3 || parts[0] != "gen" || !containsString(u.Transpilers, parts[1]) {
+			t.Errorf("%s: %d 番目の [[emit]] の out %q が、gen/<その単位の基底の名前>/ の下にない", hozotest.ConfigFile, u.Index, u.Out)
+		}
 		for _, name := range u.Transpilers {
 			used[name] = true
 			if _, ok := s.files[name]; !ok {

@@ -3,8 +3,8 @@ package app
 import (
 	"context"
 
-	"example.com/shop-server/gen/server"
-	pkgtype "example.com/shop-server/gen/type"
+	"example.com/shop-server/gen/go/server"
+	pkgtype "example.com/shop-server/gen/go/type"
 )
 
 // Mailer は、op mailer.send の実装。mailer は単位を持たない名前空間（外部の配送の仕組み）なので、生成されるのは

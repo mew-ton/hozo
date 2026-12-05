@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/shop-server/gen/server"
+	"example.com/shop-server/gen/go/server"
 )
 
 // TestLimiter は、人が書いた数え方: op ごとに、Window の間に Max 回まで。Window が過ぎれば、数え直す。

@@ -1,0 +1,10 @@
+[
+  "gen/go/client/clienttest/doc.go",
+  "gen/go/client/clienttest/fakes.go",
+  "gen/go/client/doc.go",
+  "gen/go/client/ops.go",
+  "gen/go/client/types.go",
+  "gen/go/client/types/doc.go",
+  "gen/go/client/types/types.go",
+  "gen/go/client/wiring.go"
+]

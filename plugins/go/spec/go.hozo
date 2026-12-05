@@ -18,7 +18,7 @@
  * 型を写す op の中身も、機械的に決まる場合を含めて、出さない（写すのは、人が書く葉の op。写し忘れは、このツールでは確かめない）。
  *
  * ケースの説明の「N」は、出力する名前空間（View.viewer）、「U」は、その単位。「単位」は、設定の単位（main/docs/config.md「単位」）で、
- * 「状態の単位」は、別の言葉（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」）。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/
+ * 「状態の単位」は、別の言葉（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」）。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/go/
  * （docs/testing.md「トランスパイラのテスト」）。
  */
 namespace hozo.gobase {

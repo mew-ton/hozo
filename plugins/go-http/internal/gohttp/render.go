@@ -12,7 +12,7 @@ import (
 )
 
 // このファイルは http.go のテキスト（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）、Requirement.GOHTTP_REQ2（出力）の「入力の読み方」、Requirement.GOHTTP_REQ2（出力）の「補助」）。検査（emit.go、inputs.go）を通った入力だけを
-// 描く。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/server/http.go。
+// 描く。期待する出力の実物は、サンプル tests/samples/shop-server/ の gen/go/server/http.go。
 //
 // 経路ごと、フィールドごとに出す行は、デコレータの引数（と、フィールドの名前）だけから作る: ここでは、フィールドの型も、戻り値の型も、
 // 例外の引数（数も、名前も、型も）も、入力が Validate を持つかも、見ない（plugins/language/docs/requirements.md「出力を推論しない」）。見るのは、呼ぶ相手の、基底の
