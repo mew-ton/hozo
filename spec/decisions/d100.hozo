@@ -1084,7 +1084,7 @@ namespace hozo.decisions {
      * @adr.alternative `rust` を Rust で書く: プラグインが受け取る IR の型を、Rust で持つ必要があり、それを仕様から作るには、`rust` が要る。
      *   最初の一度は、IR の型を、手で書くことになる
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR153;
   }
 }
