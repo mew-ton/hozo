@@ -1286,7 +1286,7 @@ namespace hozo.decisions {
      * @adr.alternative 規則ごとのテストを走らせるコードだけを、`cli/` のクレートに置き、入力と期待は、`apps/lint/tests/rules/` から
      *   読む: テストのコードが、入力と期待を持つプロジェクトの外にある
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR152, Decision100.REPO_ADR155, Decision100.REPO_ADR157)
     REPO_ADR158;
   }
