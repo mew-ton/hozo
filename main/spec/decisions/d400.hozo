@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR402）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR403）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR402 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR403 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -124,5 +124,30 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR402;
+
+    /**
+     * デコレータの宣言の `reads` の節には、どの名前空間の状態と `read` も書ける。デコレータが付いた op に運ぶ読む状態は、op の名前空間の
+     * ものに限らない（`decorator fn packerOnly(): throws type.Forbidden prevents effects reads staff.sessions;` を、名前空間 `staffApi` の
+     * op に付けられる）。
+     *
+     * - 運ばれた、別の名前空間の状態は、付いた op の読む状態（R）に、ほかの運ばれた状態と同じに入り、呼び出し元へ伝わる。
+     * - 効果は、今のまま、付いた op の名前空間のものだけ（別の名前空間の効果を運べば STATE_REQ2）。
+     * - 要求 READS_REQ1（デコレータが運ぶ `reads` の状態は、付いた op の名前空間のものだけ）は、なくす（欠番）。
+     *
+     * @adr.context デコレータが付いた op に運ぶ `reads` は、付いた op の名前空間の状態だけを書け、別の名前空間の状態か、その `read` を
+     *   書けば READS_REQ1 だった（`main/docs/check.md`「デコレータが運ぶ reads と effects」）。op の `reads` の節には、別の名前空間の状態も
+     *   書けた。認証のように、別の名前空間（認証の名前空間）のセッションを読むデコレータを宣言できず、サンプル `order-app` は、入口の op
+     *   ごとに、配線の一行目で、認証の名前空間の op（`staff.asPacker(in.token)`）を呼んだ（`tests/samples/order-app/README.md`「分かったこと」
+     *   の F31）。
+     * @adr.consequence 認証を、デコレータで、読む状態ごと書ける。入口の op の読む状態に、認証の名前空間のセッションが現れる。どの入力
+     *   （トークン）で確かめるかは、デコレータを解釈するプラグインが決める。読むことは、効果と違い、状態を変えないので、名前空間の外
+     *   から読む道が増えても、状態の持ち主の名前空間の約束（遷移、効果の状態）は、変わらない。
+     * @adr.alternative 今のまま、付いた op の名前空間の状態だけを書ける: 認証のような、別の名前空間の状態を読む横断の処理を、デコレータで
+     *   書けず、入口ごとに、配線で同じ一行を書くことになる
+     * @adr.alternative 別の名前空間の効果も、運べるようにする: 状態を変えることは、持ち主の名前空間の op を通す、という決まりに、
+     *   穴が開く
+     */
+    @adr.proposed
+    MAIN_ADR403;
   }
 }
