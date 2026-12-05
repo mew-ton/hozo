@@ -1,6 +1,6 @@
 # main/tests/rules の既定の fixture（main/tests/rules_test.go が各例のプロジェクトの plugins/ に写す）。
 # 基底 go / go-b（言語は go）と ts（言語は ts）、go に相乗りする go-x、go と go-x に相乗りする go-y を提供する
-# （docs/testing.md「規則ごとのテスト」）。このテストは、プラグインを起動しない（main/tests/rules_test.go）
+# （docs/testing.md「規則ごとのテスト」）。マニフェストだけを持ち、wasm の場所には、テストが、にせもののプラグインを置く（main/tests/rules_test.go の placeFakes）
 name     = "std"
 wasm     = "plugin.wasm"
 protocol = "0.33"

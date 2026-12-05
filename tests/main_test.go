@@ -10,11 +10,15 @@ import (
 	"testing"
 )
 
-// hozocBin は、TestMain がビルドした hozoc の実行ファイル。このパッケージは、本体（main/）とは別の Go のモジュールで、本体の中
+// hozocEnv は、テストが走らせる hozoc の実行ファイルを、名指しする環境変数（docs/testing.md「走らせる hozoc」）。
+const hozocEnv = "HOZO_TEST_HOZOC"
+
+// hozocBin は、テストが走らせる hozoc の実行ファイル（TestMain が決める）。このパッケージは、本体（main/）とは別の Go のモジュールで、本体の中
 // （main/internal）を import できない: 本体を使うときは、利用者と同じく、実行ファイルを通す（docs/testing.md「テストの置き場」）。
 var hozocBin string
 
-// TestMain は、テストの初めに、本体 hozoc を実行ファイルに、このリポジトリのプラグインを WASM に、ビルドする
+// TestMain は、テストの初めに、走らせる hozoc の実行ファイルを決め（hozocEnv。名指しがなければ、本体をビルドする）、このリポジトリの
+// プラグインを WASM に、ビルドする
 // （docs/testing.md「プラグインの WASM」）。hozoc が起動するのは WASM だけで、WASM はリポジトリに入れない。
 func TestMain(m *testing.M) {
 	os.Exit(run(m))
@@ -35,10 +39,20 @@ func run(m *testing.M) int {
 		return 1
 	}
 	defer os.RemoveAll(tmp)
-	hozocBin = filepath.Join(tmp, "hozoc")
-	if out, err := goBuild(filepath.Join(repo, "main"), nil, hozocBin, "./cmd/hozoc"); err != nil {
-		fmt.Fprintf(os.Stderr, "hozoc をビルドできない: %v\n%s", err, out)
-		return 1
+	if named := os.Getenv(hozocEnv); named != "" {
+		if hozocBin, err = filepath.Abs(named); err == nil {
+			_, err = os.Stat(hozocBin)
+		}
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "%s の実行ファイルを使えない: %v\n", hozocEnv, err)
+			return 1
+		}
+	} else {
+		hozocBin = filepath.Join(tmp, "hozoc")
+		if out, err := goBuild(filepath.Join(repo, "main"), nil, hozocBin, "./cmd/hozoc"); err != nil {
+			fmt.Fprintf(os.Stderr, "hozoc をビルドできない: %v\n%s", err, out)
+			return 1
+		}
 	}
 	// リポジトリのプラグインと、サンプルの中のプラグイン（tests/samples/<名前>/<plugin_dirs>/<プラグイン>）
 	manifests, err := filepath.Glob(filepath.Join(repo, "plugins", "*", "hozo-plugin.toml"))

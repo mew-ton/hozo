@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,10 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mew-ton/hozo/main/internal/config"
-	"github.com/mew-ton/hozo/main/internal/diag"
-	"github.com/mew-ton/hozo/main/internal/project"
-	"github.com/mew-ton/hozo/main/internal/vocab"
+	"github.com/mew-ton/hozo/main/internal/fakeplugin"
 	"github.com/mew-ton/hozo/main/internal/vocab/vocabtest"
 )
 
@@ -22,7 +20,7 @@ import (
 //
 // main/tests/rules/<エラーコード>/ に、その規則が通る例 ok_* と落ちる例 ng_* を置く。例は一つの .hozo（ok_1.hozo）か、
 // 複数のファイルが要るときはディレクトリ（ng_2/ の中に .hozo と、あれば hozo.toml）。例ごとに一時ディレクトリに
-// プロジェクトを組み、main/internal/project.Load（解析・解決・検査・設定・プラグインの探索まで全部）に通し、
+// プロジェクトを組み、そこで hozoc の実行ファイルを `hozoc build --no-emit --format json` で走らせ（docs/testing.md「走らせる hozoc」）、
 // 診断の集合を「ファイル、行、重さ、エラーコード」の組で注釈と比べる。期待にない診断、出なかった期待はどちらも失敗。
 // ok の例は注釈を持たず、診断が一つも出ないこと（その規則の診断だけでなく、ほかの診断も失敗）。
 //
@@ -33,7 +31,8 @@ import (
 // main/tests/rules/hozo.toml（既定: 名前空間 a を、トランスパイラ go で gen/a に出力する単位が一つ）。ディレクトリの例は中の
 // hozo.toml が最優先。プラグインの探索のための fixture は二段: main/tests/rules/plugins/（既定。トランスパイラ go / go-b / ts を
 // 提供する std）と、規則のディレクトリの plugins/（その規則のためのプラグイン）。どちらも各例のプロジェクトの plugins/ に写す
-// （[hozo].plugin_dirs = ["plugins"] と組み合わせて CFG_REQ2 / CFG_REQ7〜CFG_REQ9 / NS_REQ3 を起こす）。
+// （[hozo].plugin_dirs = ["plugins"] と組み合わせて CFG_REQ2 / CFG_REQ7〜CFG_REQ9 / NS_REQ3 を起こす）。fixture は、マニフェストだけを持つ:
+// マニフェストの wasm の場所には、テストが、にせもののプラグイン（docs/testing.md「環境からの独立」）を置く（placeFakes）。
 //
 // 注釈の形は main/internal/sema/annot_test.go と同じ: `// ERROR: A, B`、`// WARN: A`、`// ERROR(-1): A`（相対の行）。
 // 加えて `// ERROR(hozo:plugin/vocplug2/v.hozo:2): NS_REQ3` で別のファイルの行を指せる（語彙のファイルに出る診断のため）。
@@ -50,11 +49,20 @@ const rulesDir = "rules"
 // （別のファイルの行。注釈を書けない語彙のファイルに出る診断のため）。hozo.toml では `#` で始める。
 var annotRE = regexp.MustCompile(`(?://|#)\s*(ERROR|WARN)(?:\(([+-]\d+)\)|\(([^()\s]+):(\d+)\))?:\s*([A-Z0-9_-]+(?:\s*,\s*[A-Z0-9_-]+)*)`)
 
+// 診断の重さ（main/docs/diagnostics.md「json」の severity）。
+const (
+	sevError   = "error"
+	sevWarning = "warning"
+)
+
+// configFile は、設定ファイルの名前（main/docs/config.md）。
+const configFile = "hozo.toml"
+
 // expectation は注釈一つ分の期待: ファイル（ルートからの相対パス）、行（hozo.toml は 0）、重さ、エラーコード。
 type expectation struct {
 	file string
 	line int
-	sev  diag.Severity
+	sev  string
 	code string
 }
 
@@ -77,9 +85,9 @@ func (s *sample) expectations() map[expectation]bool {
 		isToml := strings.HasSuffix(path, ".toml")
 		for i, line := range strings.Split(content, "\n") {
 			for _, m := range annotRE.FindAllStringSubmatch(line, -1) {
-				sev := diag.Error
+				sev := sevError
 				if m[1] == "WARN" {
-					sev = diag.Warning
+					sev = sevWarning
 				}
 				file, ln := path, i+1
 				switch {
@@ -102,18 +110,93 @@ func (s *sample) expectations() map[expectation]bool {
 	return out
 }
 
-// actual は診断を期待の形にする。Span のない診断（hozo.toml のもの）は File と行 0。
-func actual(p *project.Project) map[expectation]bool {
+// diagnostic は、hozoc が json で書く診断一つ（main/docs/diagnostics.md「json」）のうち、このテストが読むもの。
+type diagnostic struct {
+	Severity string `json:"severity"`
+	Code     string `json:"code"`
+	Message  string `json:"message"`
+	File     string `json:"file"`
+	Start    *struct {
+		Line int `json:"line"`
+	} `json:"start"`
+}
+
+// String は、診断を、text の形式の一行目（同「text」）に近い形で書く（テストの失敗の表示のため）。
+func (d diagnostic) String() string {
+	pos := d.File
+	if d.Start != nil {
+		pos += ":" + strconv.Itoa(d.Start.Line)
+	}
+	return fmt.Sprintf("%s: %s[%s]: %s", pos, d.Severity, d.Code, d.Message)
+}
+
+// diagnose は、例 s のプロジェクトで `hozoc build --no-emit --format json` を走らせ、診断を返す。診断を持つ終わり方は、終了コード
+// 0、1、2（main/docs/diagnostics.md「終了コード」。出力の形は、同「json」）。ほかの終わり方は、テストの失敗。
+// プロジェクトの外の場所のプラグインは、渡さない（docs/testing.md「環境からの独立」）。
+func diagnose(t *testing.T, s *sample) []diagnostic {
+	t.Helper()
+	var stdout, stderr bytes.Buffer
+	code := hozocRun(s.root, "", []string{"build", "--no-emit", "--format", "json"}, &stdout, &stderr)
+	var out struct {
+		Warnings []diagnostic `json:"warnings"`
+		Value    struct {
+			Diagnostics []diagnostic `json:"diagnostics"`
+		} `json:"value"`
+	}
+	if code < 0 || code > 2 {
+		t.Fatalf("hozoc build --no-emit --format json の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
+	}
+	// 成功の出力は標準出力、例外は標準エラー（main/docs/diagnostics.md「json」）
+	text := stdout.Bytes()
+	if code != 0 {
+		text = stderr.Bytes()
+	}
+	if err := json.Unmarshal(text, &out); err != nil {
+		t.Fatalf("hozoc の json の出力（終了コード %d）を読めない: %v\n%s%s", code, err, stdout.String(), stderr.String())
+	}
+	if code == 0 {
+		return out.Warnings
+	}
+	return out.Value.Diagnostics
+}
+
+// actual は診断を期待の形にする。位置のない診断（hozo.toml のもの）は、ファイルと行 0。
+func actual(diags []diagnostic) map[expectation]bool {
 	out := map[expectation]bool{}
-	for _, d := range p.Diags {
+	for _, d := range diags {
 		e := expectation{file: d.File, sev: d.Severity, code: d.Code}
-		if d.Span != nil {
-			e.file = p.Files.Path(d.Span.File)
-			e.line = p.Files.Position(d.Span.File, d.Span.Start).Line
+		if d.Start != nil {
+			e.line = d.Start.Line
 		}
 		out[e] = true
 	}
 	return out
+}
+
+// wasmRE は、マニフェストの wasm（plugins/language/docs/plugin-protocol.md「マニフェスト」）の行。
+var wasmRE = regexp.MustCompile(`(?m)^wasm\s*=\s*"([^"]+)"`)
+
+// placeFakes は、root の下の、プラグインのマニフェスト（hozo-plugin.toml）ごとに、その wasm の場所に、にせもののプラグイン
+// （docs/testing.md「環境からの独立」: 振る舞いを決めるファイルがないので、診断も、ファイルも、返さない）を置く。fixture は、
+// マニフェストだけを持ち、hozoc の実行ファイルは、検査で、プラグインを起動する。
+func placeFakes(t testing.TB, root string) {
+	t.Helper()
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || d.Name() != "hozo-plugin.toml" {
+			return err
+		}
+		manifest, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if m := wasmRE.FindSubmatch(manifest); m != nil {
+			return fakeplugin.PlaceAt(filepath.Join(filepath.Dir(path), filepath.FromSlash(string(m[1]))))
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 // copyTree は src の木を dst に写す（dst はあるものとする）。
@@ -138,14 +221,14 @@ func readSampleTree(t testing.TB, dir string) map[string]string {
 		if d.IsDir() {
 			return nil
 		}
-		if filepath.Ext(rel) != ".hozo" && rel != config.FileName {
+		if filepath.Ext(rel) != ".hozo" && rel != configFile {
 			return nil
 		}
 		key := rel
 		if parts := strings.Split(rel, "/"); len(parts) >= 3 && parts[0] == "plugins" {
 			// プラグインの語彙（plugins/<名前>/<相対パス>.hozo）は hozo:plugin/<名前>/<相対パス> で読まれる
-			key = vocab.PluginPath(parts[1], strings.Join(parts[2:], "/"))
-		} else if strings.Contains(rel, "/") && filepath.Base(rel) == config.FileName {
+			key = "hozo:plugin/" + parts[1] + "/" + strings.Join(parts[2:], "/")
+		} else if strings.Contains(rel, "/") && filepath.Base(rel) == configFile {
 			return nil // プラグインの下などの hozo.toml は設定ではない
 		}
 		content, err := os.ReadFile(path)
@@ -194,23 +277,24 @@ func buildSample(t testing.TB, ruleDir string, entry os.DirEntry) *sample {
 	}
 
 	// 設定: 例の hozo.toml（ディレクトリの例）→ <名前>.toml → 規則のディレクトリの hozo.toml → 既定
-	if _, err := os.Stat(filepath.Join(root, config.FileName)); err != nil {
+	if _, err := os.Stat(filepath.Join(root, configFile)); err != nil {
 		candidates := []string{
 			filepath.Join(ruleDir, name+".toml"),
-			filepath.Join(ruleDir, config.FileName),
-			filepath.Join(rulesDir, config.FileName),
+			filepath.Join(ruleDir, configFile),
+			filepath.Join(rulesDir, configFile),
 		}
 		for _, c := range candidates {
 			content, err := os.ReadFile(c)
 			if err != nil {
 				continue
 			}
-			if err := os.WriteFile(filepath.Join(root, config.FileName), content, 0o644); err != nil {
+			if err := os.WriteFile(filepath.Join(root, configFile), content, 0o644); err != nil {
 				t.Fatal(err)
 			}
 			break
 		}
 	}
+	placeFakes(t, root)
 	return &sample{name: name, root: root, files: readSampleTree(t, root)}
 }
 
@@ -244,17 +328,13 @@ func codeFor(id string) string {
 	return id
 }
 
-// runSample は例を project.Load に通し、注釈と比べる。ng なら期待の集合と診断の集合が等しいこと。
+// runSample は例を hozoc の実行ファイルに通し（diagnose）、注釈と比べる。ng なら期待の集合と診断の集合が等しいこと。
 // ok なら注釈がなく、診断も一つもないこと。code は ng の例に現れるべきエラーコードで、現れたら true を返す。
 func runSample(t *testing.T, s *sample, ok bool, code string) bool {
 	t.Helper()
-	// Load は、プラグインを、起動しない: 見るのは、hozoc 自身の規則（fixture のプラグインは、マニフェストだけで、動かない）
-	p := project.Load(s.root, "", nil)
-	if p.RunErr != nil {
-		t.Fatalf("プラグインの check が失敗: %v", p.RunErr)
-	}
+	diags := diagnose(t, s)
 	want := s.expectations()
-	got := actual(p)
+	got := actual(diags)
 	var problems []string
 	if ok {
 		for e := range want {
@@ -282,14 +362,16 @@ func runSample(t *testing.T, s *sample, ok bool, code string) bool {
 	}
 	if len(problems) > 0 {
 		sort.Strings(problems)
-		var buf bytes.Buffer
-		_ = diag.WriteText(&buf, p.Diags, p.Files)
-		t.Errorf("%s\n診断:\n%s", strings.Join(problems, "\n"), buf.String())
+		lines := make([]string, len(diags))
+		for i, d := range diags {
+			lines[i] = d.String()
+		}
+		t.Errorf("%s\n診断:\n%s", strings.Join(problems, "\n"), strings.Join(lines, "\n"))
 	}
 	return seen
 }
 
-// TestRules は main/tests/rules/<エラーコード>/ の各例を全パイプライン（project.Load）に通して注釈と比べる。
+// TestRules は main/tests/rules/<エラーコード>/ の各例を hozoc の実行ファイルに通して注釈と比べる。
 func TestRules(t *testing.T) {
 	entries, err := os.ReadDir(rulesDir)
 	if err != nil {
