@@ -4,3 +4,5 @@ node_modules/
 *.wasm
 go.work
 go.work.sum
+# cargo がビルドしたもの（Rust のクレートのディレクトリで cargo を走らせると、できる）
+target/

@@ -3,6 +3,8 @@
 # 並びは、依存の向き（先のものを、後のものが require する）
 PLUGIN_MODULES := plugins/go/runtime plugins/language plugins/go plugins/valid plugins/db plugins/http plugins/go-valid plugins/go-sqlite plugins/go-http plugins/go-cli plugins/go-design
 MODULES := $(PLUGIN_MODULES) main tests tools/selfgen
+# Rust のクレート（docs/packages.md「Rust のクレート」）。サンプルのクレートは、入れない: tests の TestSamples が動かす
+CRATES := plugins/rust/runtime
 # 実装（main パッケージ）を持つプラグイン
 WASM_PLUGINS := go go-valid go-sqlite go-http go-cli go-design http valid db
 # go.work があっても、使わない: モジュールが、自分の go.mod だけでビルドできることを、確かめる（docs/packages.md「モジュール」）
@@ -22,10 +24,14 @@ plugins:
 generate:
 	for m in $(MODULES); do (cd $$m && go generate ./...) || exit 1; done
 	cd tools/selfgen && go run . -C ../..
+# Rust のクレートは、整形（cargo fmt）と、clippy（warning を誤りにする）
 vet:
 	for m in $(MODULES); do (cd $$m && go vet ./...) || exit 1; done
+	for c in $(CRATES); do (cd $$c && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings) || exit 1; done
+# Rust のクレートは、warning を誤りにして、cargo test
 test:
 	for m in $(MODULES); do (cd $$m && go test ./...) || exit 1; done
+	for c in $(CRATES); do (cd $$c && RUSTFLAGS="-D warnings" cargo test --locked) || exit 1; done
 # どのモジュールの go.mod と go.sum も、過不足がないようにする
 tidy:
 	for m in $(MODULES); do (cd $$m && go mod tidy) || exit 1; done

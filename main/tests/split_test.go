@@ -14,7 +14,12 @@ import (
 // JSON にして読み直し、合わせたものが、もとの View と、同じ JSON になること: プラグインが受け取る View は、分けて送っても、中身が
 // 変わらない。Spec の Program は、合成した model を含まない。入力は、単位を持つコーパスと、サンプル shop-server の View
 // （本体の、テストの補助 main/hozotest の Views で得る）。
+//
+// サンプル shop-server は、実装が、まだないトランスパイラ rust（基底）の単位を持つ（tests/samples/README.md「飛ばす条件」）: その代役を
+// 置いて、読む（View を作るのに要るのは、マニフェストだけ）。rust の実装（plugins/rust/hozo-plugin.toml）を置いたら、下の代役の二行（standIns）を消す。
 func TestViewSplitRoundTripOverProjects(t *testing.T) {
+	standIns := t.TempDir()
+	hozotest.PlaceStandInPlugin(t, standIns, "rust", "rust", nil)
 	inputs := map[string]string{
 		"design":      corpusDir("design"),
 		"state":       corpusDir("state"),
@@ -24,7 +29,7 @@ func TestViewSplitRoundTripOverProjects(t *testing.T) {
 	}
 	for name, dir := range inputs {
 		t.Run(name, func(t *testing.T) {
-			for _, v := range hozotest.Views(t, dir, hozotest.Options{PluginDirs: []string{repoPluginsDir}}) {
+			for _, v := range hozotest.Views(t, dir, hozotest.Options{PluginDirs: []string{repoPluginsDir, standIns}}) {
 				want, err := ir.Marshal(v)
 				if err != nil {
 					t.Fatal(err)

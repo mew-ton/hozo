@@ -1,0 +1,17 @@
+# クレート hozo-runtime: トランスパイラ rust が出したコードが使うもの（plugins/rust/spec/rust.hozo。決定 RUST_ADR15）。
+# 生成したコードは、このクレートを、hozo_runtime:: の名前で書く。
+[package]
+name = "hozo-runtime"
+version = "0.0.0"
+edition = "2021"
+# 例外の型を取り出す（Error::downcast_ref）のに、trait の値を、上の trait の値として見る書き方を使う
+rust-version = "1.86"
+description = "Hozo のトランスパイラ rust が出したコードが使うランタイム"
+publish = false
+
+[dependencies]
+serde = "1"
+serde_json = "1"
+
+# リポジトリのほかのクレート（サンプル）の workspace に、入らない
+[workspace]

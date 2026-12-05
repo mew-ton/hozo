@@ -1,6 +1,6 @@
 # サンプル shop-server（tests/samples/README.md）: tests/samples/README.md「P の番号との対応」の P1〜P39 の後の形。
 # 名前空間は、仕様の七つ（type、store、server、mailer、design、client、flows）と、サンプルの中のプラグインの語彙 rate と、語彙 http。
-# 単位は七つ。mailer と design には単位を置かない（コードを出さない）。
+# 単位は九つ: Go の出力が七つ（gen/go/）、Rust の出力が二つ（gen/rust/。type と store）。mailer と design には単位を置かない（コードを出さない）。
 # 単位の transpilers には、依存しているものもすべて書く（P18）。期待する出力は、それぞれの out のディレクトリ（README.md）。
 
 [hozo]
@@ -10,6 +10,11 @@ max_bindings = 6                # 既定は 5。server.getMyPage が、val を�
 # Go のモジュールの名前（go.mod の module と同じもの。plugins/go/hozo-plugin.toml）。プロジェクト全体のオプション
 [options.go]
 module = "example.com/shop-server"
+
+# Rust のクレートのルートのファイル（gen/rust/lib.rs。人が書く）があるディレクトリ（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の
+# 「モジュールとパス」）。出力のパスは、crate::type_、crate::store
+[options.rust]
+source_dir = "gen/rust"
 
 # 1: 共有の型。言語ごとに一度だけ出し、ほかの単位は import する（P7）
 [[emit]]
@@ -59,3 +64,17 @@ out         = "gen/go/flows"
 
 [emit.options.go-design]
 requirements = ["design.Requirement"]   # 要求の分類。ケースごとに、テストの入れ物を一つ求める
+
+# 8: 共有の型の、Rust の出力。出力先のディレクトリの名前が、Rust のモジュールの名前になる（type は、Rust の予約語なので、type_。
+#    plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17）
+[[emit]]
+namespace   = "type"
+transpilers = ["rust"]
+out         = "gen/rust/type_"
+
+# 9: store の、Rust の出力。相乗りがないので、read と効果の中身（状態の単位の実装）は、人が書く（app-rust/store.rs の、メモリの上の実装）。
+#    @db.transaction の継ぎ目を宣言するトランスパイラが、この単位にないので、placeOrder は、ふつうの配線
+[[emit]]
+namespace   = "store"
+transpilers = ["rust"]
+out         = "gen/rust/store"

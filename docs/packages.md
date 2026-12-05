@@ -50,7 +50,8 @@ plugins/valid/validvocab/    語彙 valid の、言語に依らない読み解�
 plugins/db/dbvocab/          語彙 db の、言語にも保存先にも依らない読み解き: 表の状態、列、read と効果、使い方の検査（外へ出す）
 plugins/<name>/        プラグイン。一つのディレクトリが、一つの WASM（main パッケージをビルドした plugin.wasm。リポジトリには入れない）と hozo-plugin.toml（提供するトランスパイラの一覧を持つ）
 plugins/go/            Go の基底のプラグイン（main。中身は internal/gobase/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go.hozo: go 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ gobasetest の、要求のテストの入れ物の口）
-plugins/rust/          Rust の基底のプラグインの置き場。今は、決定の記録（spec/decisions/）と、要求（spec/rust.hozo）を持つ Hozo のプロジェクトで、Go のモジュールでは、まだ、ない（マニフェスト、実装、生成した Rust のコードが使うクレート runtime/ は、後で足す。置くものと、置く順は、決定 RUST_ADR1。まだ書いていない要求と、未決の点は、要求のケースの説明が、issue を指す）
+plugins/rust/          Rust の基底のプラグインの置き場。今は、決定の記録（spec/decisions/）と、要求（spec/rust.hozo）を持つ Hozo のプロジェクトで、Go のモジュールでは、まだ、ない（マニフェストと実装は、後で足す。置くものと、置く順は、決定 RUST_ADR1。まだ書いていない要求と、未決の点は、要求のケースの説明が、issue を指す）
+plugins/rust/runtime/  生成した Rust のコードが使うクレート hozo-runtime（外へ出す。下の「Rust のクレート」）
 plugins/go-valid/      go-valid プラグイン（main。中身は internal/govalid/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-valid.hozo: go-valid 自身の要求）で、internal/spec/ はその生成物
 plugins/go-sqlite/     go-sqlite プラグイン（main。中身は internal/gosqlite/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-sqlite.hozo: go-sqlite 自身の要求）で、internal/spec/ はその生成物
 plugins/go-http/       go-http プラグイン（main。中身は internal/gohttp/）。それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-http.hozo: go-http 自身の要求。spec/runtime.hozo は補助の設計）で、internal/spec/ はその生成物（テストのパッケージ gohttptest の、要求のテストの入れ物の口）
@@ -94,6 +95,18 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 - **プラグインのモジュールが `require` してよいのは、マニフェストの `requires` に書いたプラグインと、`plugins/language` と、`plugins/go/runtime` と、テストの補助のための、本体（`main`）**（「依存の向き」の、プラグインの規則と同じ線引き）。Go のビルドが、`require` にないモジュールの import を止める。
 - **`plugins/go/runtime` が、プラグイン `go` と別のモジュールである理由**: 使うのは、生成した Go のコード（利用者のアプリと、`plugins/language` の生成した型）で、依存は標準ライブラリだけ。`go` のモジュールの中にあると、`language` と `go` のモジュールが互いを `require` し、利用者のアプリの依存に、トランスパイラの全部が現れる。
 - **`replace` は、このリポジトリの中でだけ効く**。外の利用者がモジュールを取るには、モジュールごとの版のタグが要る（未決: #152）。
+
+## Rust のクレート
+
+リポジトリの Rust のクレートは、下の表（`Makefile` の `CRATES`）。`make vet` と `make test` が、クレートごとに、Rust の道具を走らせる（`docs/testing.md`「CI」）。
+
+| ディレクトリ | クレート | 中身 |
+|---|---|---|
+| `plugins/rust/runtime` | `hozo-runtime` | 生成した Rust のコードが使うライブラリ（失敗の型、効果の名前の型、日時の型、分類の判定、JSON の読み書き）。プラグイン `rust` の持ち物。依存は、`serde` と `serde_json` だけ。名前の形の持ち主は、`plugins/rust/spec/rust.hozo` の頭のコメント（決定 RUST_ADR15） |
+
+- クレートは、自分の `Cargo.toml` と `Cargo.lock` と、空の `[workspace]` を持つ: リポジトリ全体の workspace は、ない。
+- サンプルのクレート（`tests/samples/<名前>/Cargo.toml`）は、この表に入れない: サンプルの Go のモジュールと同じく、`make` は、じかには見ず、`TestSamples` が動かす（`tests/samples/README.md`「置き方」の「Rust のクレート」）。
+- `cargo` がビルドしたもの（`target/`）は、リポジトリに入れない。
 
 ## 依存の向き
 

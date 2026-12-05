@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR14）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR16）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR14 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR16 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -580,5 +580,80 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUST_ADR7)
     RUST_ADR14;
+
+    /**
+     * クレート `hozo-runtime`（`plugins/rust/runtime/`）は、生成したコードが書く名前を、要求の例の形のとおりに持ち、日時の型を、
+     * 日時のクレートに依らずに、自分で持つ。
+     *
+     * - **形の持ち主**: 生成したコードが書く `hozo_runtime::…` の名前の形（引数と戻り値）の持ち主は、`plugins/rust/spec/rust.hozo` の
+     *   要求（`Requirement.RUST_REQ4`〜`RUST_REQ8`）。人のコードだけが使う名前（下の、日時の型の関数と、`Error` の関数）の持ち主は、
+     *   クレートの説明（ソースの `///` のコメント）。
+     * - **依存**は、`serde` と `serde_json` だけ。エディションは 2021、Rust の版は 1.86 から。空の `[workspace]` を持ち、
+     *   `Cargo.lock` を、リポジトリに入れる。
+     * - **`Error`** は、中を見せない構造体。持つのは、仕様の例外か、分類の誤り（`ClassificationError`）か、効果の入口の確かめの
+     *   失敗（`CaseError`）か、ほかの失敗（`Error::other` で包んだもの）の、どれか一つ。人のコードは、`fqn()`（仕様の例外の
+     *   完全な名前）、`downcast_ref::<E>()`（例外の値）、`classification()`、`case()`、`source_other()` で読む。標準の
+     *   `std::error::Error` を実装する。
+     * - **`Exception`** は、`std::any::Any` を上に持つ trait で、メソッドは `fqn` だけ。
+     * - **日時の型**:
+     *
+     *   | 型 | 持つ値 | 作り方 |
+     *   |---|---|---|
+     *   | `Duration` | ナノ秒（`pub i64`） | `Duration(<ナノ秒>)` |
+     *   | `Date` | 年（0〜9999）、月、日 | `Date::new(年, 月, 日)`、`Date::parse("2026-11-21")` |
+     *   | `TimeOfDay` | 0 時からのナノ秒 | `TimeOfDay::new(時, 分, 秒, ナノ秒)`、`TimeOfDay::parse("09:30:00")` |
+     *   | `DateTime` | 1970-01-01T00:00:00Z からの秒、ナノ秒、UTC からのずれ（分） | `DateTime::from_unix(秒, ナノ秒, ずれ)`、`DateTime::parse(<RFC 3339>)`、`DateTime::now()`（UTC） |
+     *
+     *   - 作る関数は、範囲の外の値と、ない日（2 月 30 日）に、`None` を返す（`now` を除く）。止まらない。
+     *   - 四つとも、`Copy`、`Eq`、`Ord`、`Hash` を持つ。`DateTime` は、時の一点と、ずれの両方を比べる: 同じ一点でも、ずれが
+     *     違えば、等しくない（JSON に書いた形が、違う）。順は、時の一点が先。
+     *   - `Date`、`TimeOfDay`、`DateTime` の文字列の形（`Display` と `parse`）は、JSON の形（`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`）
+     *     と同じ。`DateTime` の時刻帯は、`Z` か `±hh:mm` だけを読む（小文字の `t`、`z`、秒の `60` は、読まない）。
+     *   - 暦について持つのは、文字列の形を読み書きするのに要る分だけ: 月の日数と、日数と年月日の換算。日付や時刻の足し引き、
+     *     曜日、時刻帯の規則は、持たない。
+     * - **JSON の誤り**は、`serde_json::Error`。読めない値の文は、日本語で、キーか型の名前を言う。
+     *
+     * @adr.context 決定 RUST_ADR1 は、クレートの置き場を `plugins/rust/runtime/` と決め、決定 RUST_ADR12 は、クレートを置くまで、
+     *   名前の形の持ち主を、要求の例とし、置いた後は、クレートの説明とする、と決めていた。要求の例は、生成したコードが書く
+     *   名前を、すでに、すべて持っていて（`hozo_runtime::json::write_field` など）、クレートの説明に持ち主を移すと、同じ形を、
+     *   二か所が言う。決定 RUST_ADR7 は、日時の四つの型を、`hozo-runtime` が、日時のクレートに依らずに持ち、「暦の計算は、
+     *   持たない」と決めていた。RFC 3339 の文字列を、時の一点として比べられる値にするには、年月日と日数の換算が要る。
+     * @adr.consequence サンプルの期待する出力（`tests/samples/shop-server/gen/rust/`）が、このクレートに対して、コンパイル
+     *   できる。生成したコードを使うプロジェクトは、`hozo-runtime` と `serde` を、依存に書く（`unknown` の型を使えば、
+     *   `serde_json` も）。日時を足し引きする人のコードは、自分で選んだ日時のクレートの型に、`unix_seconds()` などから移す。
+     *   `Error` の中の持ち方を変えても、人のコードは、壊れない。
+     * @adr.alternative `DateTime` を、年月日と時刻とずれの組で持つ: 換算は要らないが、ずれの違う二つの値を、時の順に比べられない
+     * @adr.alternative `DateTime` の等しさを、時の一点だけで決める: 等しい二つの値が、違う JSON になる
+     * @adr.alternative `Error` を、ヴァリアントを見せる enum にする: 失敗の種類を足すたびに、人のコードの `match` が、壊れる
+     * @adr.alternative 範囲の外の値で、止める（`panic!`）: 人のコードが渡した値で、プログラムが止まる
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUST_ADR7, Decision000.RUST_ADR12)
+    RUST_ADR15;
+
+    /**
+     * `rust` が出すファイルの中で、メソッドの間を空けるのは、`impl` のメソッドの間と、op を並べる trait（`Ops`、`Leaves`、
+     * `<M>Ops`、`Seams`）のメソッドの間。状態の単位の trait と、分類の述語の trait のメソッドの間は、空けない。
+     *
+     * - `impl` のメソッド（`impl Impl`、`impl Ops for Impl`、包む型の `impl <状態>State for Checked<状態>State`、JSON の
+     *   読み書きの `impl`）の間は、一行空ける。
+     * - op を並べる trait は、メソッドごとに、何行かのコメント（説明、`Throws:` など）を持つので、メソッドの間を、一行空ける。
+     * - 状態の単位の trait と、述語の trait は、メソッドごとに、コメントが一行で、空けない。
+     *
+     * 持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「ファイル」の「整形」。
+     *
+     * @adr.context `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「ファイル」の「整形」は、「宣言の間は一行空ける」
+     *   とだけ決め、`Requirement.RUST_REQ7` の「Ops」が、`Ops` のメソッドの間を一行空ける、と書いていた。`impl` の中の
+     *   メソッドの間と、ほかの trait のメソッドの間は、`Requirement.RUST_REQ7` の例にしか、表れていなかった: 「Impl」の
+     *   `impl Impl` の例は、空け、「状態の単位」の例は、空けず、「効果の入口の確かめ」の、包む型の `impl` の例は、途中を
+     *   略していて、どちらとも読めた。サンプルの期待する出力を、手で書くには、どの行を空けるかが、一通りに決まっている
+     *   必要がある。
+     * @adr.consequence 期待する出力と、実装が、空行の一つまで、同じ決まりで書ける。`Requirement.RUST_REQ7` の
+     *   「効果の入口の確かめ」の、包む型の `impl` の例は、メソッドの間を、一行空けている。
+     * @adr.alternative どの trait のメソッドの間も、一行空ける: 一行のコメントとメソッドの組が並ぶ、状態の単位の trait が、
+     *   倍の長さになる
+     */
+    @adr.proposed
+    RUST_ADR16;
   }
 }

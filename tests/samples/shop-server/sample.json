@@ -65,9 +65,20 @@
     },
     "go-design": {
       "files": ["gen/go/flows/flowstest/design.go", "gen/go/flows/flowstest/hozo-tests.go-design.json"]
+    },
+    "rust": {
+      "files": [
+        "gen/rust/type_/mod.rs",
+        "gen/rust/type_/types.rs",
+        "gen/rust/store/mod.rs",
+        "gen/rust/store/types.rs",
+        "gen/rust/store/ops.rs",
+        "gen/rust/store/states.rs",
+        "gen/rust/store/wiring.rs"
+      ]
     }
   },
-  "handwritten": ["gen/go/client/types/ambient.go"],
+  "handwritten": ["gen/go/client/types/ambient.go", "gen/rust/lib.rs"],
   "tests": {
     "skip": "^TestFlows$",
     "missing": ["go-design: flows.signInAndOrder"]

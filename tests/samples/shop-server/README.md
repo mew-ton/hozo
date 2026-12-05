@@ -405,6 +405,23 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 この節の細部は、決定 REPO_ADR95 が決めた。
 
+### Rust の出力で足したこと
+
+決定 REPO_ADR159、REPO_ADR160（`../README.md`「置き方」の「Rust のクレート」）。同じ仕様のうち、`type` と `store` を、基底 `rust`（`plugins/rust/spec/rust.hozo`）も出力する。仕様（`.hozo`）は、変えていない。`rust` の実装は、まだ、ない: `transpilers/rust` は、それを名指しして飛び、期待する出力は、サブテスト `rust` が、コンパイルして動かす（`../README.md`「飛ばす条件」）。
+
+| ファイル | 足したこと |
+|---|---|
+| `hozo.toml` | `[options.rust]` の `source_dir = "gen/rust"` と、単位を二つ（8: `type` を `gen/rust/type_` に。9: `store` を `gen/rust/store` に。どちらも `transpilers = ["rust"]`） |
+| `sample.json` | `rust` の `files`（七つ）と、`handwritten` の `gen/rust/lib.rs` |
+| `gen/rust/type_/`、`gen/rust/store/` | `rust` の期待する出力（手で書いた） |
+| `gen/rust/lib.rs`、`Cargo.toml`、`Cargo.lock` | 人が書く: Rust のクレートのルートと、その定義 |
+| `app-rust/store.rs`、`app-rust/json.rs` | 人が書く: メモリの上の状態の単位と、テスト（「人が書いたもの」） |
+
+- **出力するのは、`type` と `store` だけ。** `server` は、基底 `rust` が、まだ形を持たない書き方を使う（`resendNotices` の `try { … } catch`、`logout` の、本体のあるデコレータ `@audited`。`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ22` が断る。未決: #427）。`client` は、`ambient` を持つ（同じ要求が断る）。
+- **`type` の出力先は `gen/rust/type_`。** 出力先のディレクトリの名前が、Rust のモジュールの名前になり、`type` は、Rust の予約語（同 `Requirement.RUST_REQ17`）。`store` は、`type` の型を、`crate::type_::User` と書く。
+- **`placeOrder` は、ふつうの配線**（継ぎ目を持たない）: `@db.transaction` の継ぎ目を宣言するトランスパイラ（Go の単位の `go-sqlite`）が、Rust の単位にない。二つの効果を、一緒に足すか、どちらも足さないか（op の説明）を、守らせるものは、Rust の出力には、ない。確かめるテストも、置いていない。
+- **`db` の語彙のデコレータ（`@db.table`、`@db.find`、`@db.insert` など）を読むトランスパイラが、Rust の単位にない**ので、`read` と効果の中身（状態の単位の実装）は、人が書く（`app-rust/store.rs` の `Memory`）。
+
 ## 入力
 
 仕様は名前空間ごとに一つのファイル。
@@ -421,7 +438,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 | `client.hozo` | `client` | 操作の op（ユースケース）三つ。機能入口の op を呼ぶ配線（同） |
 | `flows.hozo` | `flows` | フロー一つと、その結果の model。操作の op を、順に呼ぶ配線（同） |
 
-`hozo.toml` は、`[hozo]` の `plugin_dirs = ["plugins"]`（サンプルの中のプラグインの置き場）と、プロジェクト全体のオプション `[options.go]` の `module = "example.com/shop-server"`（Go のモジュールの名前。`go.mod` の `module` と同じもの。`plugins/go/hozo-plugin.toml`）と、七つの単位。`mailer`、`smtp`、`design` には単位を置かないので、コードは出ない。
+`hozo.toml` は、`[hozo]` の `plugin_dirs = ["plugins"]`（サンプルの中のプラグインの置き場）と、プロジェクト全体のオプション `[options.go]` の `module = "example.com/shop-server"`（Go のモジュールの名前。`go.mod` の `module` と同じもの。`plugins/go/hozo-plugin.toml`）と、`[options.rust]` の `source_dir = "gen/rust"`（「Rust の出力で足したこと」）と、九つの単位。`mailer`、`smtp`、`design` には単位を置かないので、コードは出ない。
 
 | # | 単位の `out` | `namespace` | `transpilers` | 中身を埋める者 |
 |---|---|---|---|---|
@@ -433,7 +450,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 | 6 | `gen/go/client` | `client` | `go` | —（三つの op は、どれも配線。中身は、基底） |
 | 7 | `gen/go/flows` | `flows` | `go`、`go-design` | 人: `app/flowtest`（フローのケースと、要求ごとの入れ物の中身）。フローの配線は、基底。口と、走らせる関数は、`go-design` |
 
-- 八つの単位は、どれも基底 `go` を一つ持ち、相乗りの依存（`go-http` は `go` と `go-valid`、`go-ratelimit` と `go-design` は `go`）をすべて並べている（`main/docs/config.md`「基底と相乗り」）。
+- Go の七つの単位（1〜7）は、どれも基底 `go` を一つ持ち、相乗りの依存（`go-http` は `go` と `go-valid`、`go-ratelimit` と `go-design` は `go`）をすべて並べている（`main/docs/config.md`「基底と相乗り」）。
 - 使う型の名前空間は、どれも `go` の単位を持つ（同「型の置き場」）: `type` は単位 1、`rate` は単位 2、`http` は単位 5、`server`、`client`、`flows` は、自分の単位。**`rate` は語彙の名前空間**で、その例外 `rate.LimitExceeded` を `server` の出力が使う（`login` の `Op.signature.exceptions` にある。同「型の置き場」の表の 3）ので、単位が要る。単位 2 がなければ CFG_REQ15。
 - `gen/go/server` の単位だけ、`[emit.options.go-http]` で `validate = true` を渡す（P16）。
 - **単位の継ぎ目**（`main/docs/config.md`「継ぎ目」）: 単位 3 は `db.transaction` → `go-sqlite`、単位 4 は `rate.limited` → `go-ratelimit`（それぞれのマニフェストの `seams`）。ほかの単位の継ぎ目は空。
@@ -573,12 +590,17 @@ func (s RateSeams) <Op>RateLimited(<op の形の引数>, body func(<op の形の
 | `gen/go/flows/doc.go` `types.go` `ops.go` `wiring.go` | `go` |
 | `gen/go/flows/flowstest/doc.go` `fakes.go` | `go`（テストのパッケージ: `Fakes` と `NewOps`。`client` の出力を、本物で通す） |
 | `gen/go/flows/flowstest/design.go` `hozo-tests.go-design.json` | `go-design`（テストのパッケージ: フローの E2E テストの口と、要求ごとの、テストの入れ物の口と、その、テストの対応表。`plugins/go-design/docs/plugin-go-design.md`。基底が、同じパッケージに出すのは、`doc.go` と `fakes.go`） |
-| `gen/*/.hozoc-outputs.json` | hozoc の記録（`spec/cli.hozo` の `write`）。その出力のすべてのファイルのパス（`gen/go/server` の記録は、`inner/` の下のファイルも持つ） |
+| `gen/rust/type_/mod.rs` `types.rs` | `rust`（`types.rs` は、型と、その JSON の読み書きの `impl`） |
+| `gen/rust/store/mod.rs` `types.rs` `ops.rs` `states.rs` `wiring.rs` | `rust`（`types.rs` は、効果の定数。`store` は、葉も、別の名前空間の op も、継ぎ目も持たないので、`ops.rs` は、`Ops` と `Impl` だけ） |
+| `gen/rust/lib.rs` | 人が書く: Rust のクレートのルート（`mod` の宣言だけ。`sample.json` の `handwritten`） |
+| `Cargo.toml`、`Cargo.lock` | 人が書く: Rust のクレートの定義（`../README.md`「置き方」の「Rust のクレート」） |
+| `gen/*/*/.hozoc-outputs.json` | hozoc の記録（`spec/cli.hozo` の `write`）。その出力のすべてのファイルのパス（`gen/go/server` の記録は、`inner/` の下のファイルも持つ） |
 | `app/leaves.go`、`app/mailer.go`、`app/limiter.go` | 人が書く: `server` の葉の op 十の本体（`server.Leaves` を満たす型）、`mailer.send` の実装（`server.MailerOps` を満たす型）、`@rate.limited` の数え方（`server.RateLimiter` を満たす型）。保存先を知らない |
 | `app/onsqlite/compose.go` | 人が書く: 組み立て（`server` を `gen/go/store` の上に）。`NewFlows` は、その上に、`client` と `flows` を重ねる |
 | `app/cmd/shop-sqlite/main.go` | 人が書く: その組み立てで待ち受ける main |
 | `app/handlertest/`、`app/storetest/`、`app/flowtest/` | 人が書く: 組み立て（`app/onsqlite`）が走らせるテスト（HTTP から見た振る舞い、`store` の op と状態の問い合わせの振る舞いのうち、保存先によらずに言えること、フローの E2E テストと、要求のテスト）。試す相手は、組み立てる関数で受け取る |
 | `app/*_test.go`、`app/*/*_test.go` | 人が書く: テスト（「人が書いたもの」） |
+| `app-rust/store.rs`、`app-rust/json.rs` | 人が書く: Rust のテスト（`Cargo.toml` の `[[test]]`。「人が書いたもの」） |
 
 ## モジュール
 
@@ -697,6 +719,8 @@ v1 の規則から変えたのは三つ: `r.Context()` を渡す（P29）、制�
 - **`app/fakes_test.go`**: 基底が出した、にせものの上のテスト。`TestFakesPlaceOrder`: 端が返す値（セッション）を言うと、`server.placeOrder` の流れが、配線と葉の本物で通り、効果（`createOrder`、`notifyUser`）と `mailer.send` が、言ったとおりの値で、一度ずつ呼ばれる。`TestFakesThrow`: にせもので、例外を起こす四つの道（流れの端が投げる、葉が投げる、端が「ない」を返す、継ぎ目が投げる）。`TestFakesFlow`: `flowstest.NewOps` が、`flows` と `client` の配線を重ね、`client` が呼ぶ `server` の op（相手の入口。流れの端）は、にせものが、言った値を返す。フローが、サーバーなしで通る。`TestFakesFlowThrow`: 相手の入口の境界で起きる例外（`@http.post` の `outer throws` の `http.NetworkError`）を、そのにせもので起こす。`server` の流れのテストには、葉は、人が書いた本物（`app.Leaves`）を渡す。
 - **`app/mailer.go`**: `mailer.send` の実装。`*app.Mailer` が `server.MailerOps` を満たし、`server.New` の引数 `mailer` に、そのまま渡す。受け取った `ctx` は、届ける関数（`Deliver`）に渡す。届けられなければ `type.NotificationFailed`。届け方（`Deliver`）はテストが差し替える。`@smtp.sendMail` は、読むトランスパイラがなく、`mailer` には単位もないので、基底は何も出さない: デコレータの意味（SMTP で送る）を実装するのは、`server.MailerOps` を満たす型を書く人。
 - **`app/limiter.go`**: `@rate.limited` の数え方。`*app.Limiter` が、`go-ratelimit` の出力の `server.RateLimiter` を満たす（`app/limiter.go:34`）。op ごとに、`Window` の間に `Max` 回まで。時計（`Now`）は、テストが差し替える。`server.NewRateSeams(limiter)` に渡し、その戻り値を `server.New` の最後の引数 `seams` に渡す。数え方のテストは `app/limiter_test.go`。
+- **`app-rust/store.rs`**: `gen/rust/store` の `Impl` を、メモリの上の状態の単位で組み立てたテスト。型 `Memory` 一つが、四つの状態の単位（`UsersState`、`SessionsState`、`OrdersState`、`NotificationsState`）を、すべて実装し、`Impl::new` の四つの引数に、同じ値を、`Rc` で写して渡す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ7`: 一つの値が、二つ以上の口を実装していてよい）。メソッドが一つでも足りなければ、`impl` がコンパイルできない。確かめるのは、`store` の op の振る舞いのうち、保存先によらずに言えること（Go の側の `app/storetest` と同じ見方）と、効果 `createUser` が投げた `type.EmailTaken` を、`hozo_runtime::Error` から取り出せること。
+- **`app-rust/json.rs`**: `gen/rust/type_` の型が、約束 `language.contracts.Base.JSON`（`plugins/language/spec/language.hozo`）の形で、JSON に書け、読めること（キーの名前と順、値のない省略可能なフィールド、`null` の配列、知らないキー、日時の形）。省略可能でないフィールドのキーがない JSON は、読めない値（同じ約束は、この場合を言っていない。未決: #432）。
 - `app` パッケージは保存先を知らない: import するのは `gen/go/server` と `gen/go/type` だけ（`app/leaves_test.go` の `TestNoStorageImport`）。
 - **組み立て**: `app/onsqlite/compose.go`。表を作る `store.CreateTables(ctx, db)` を呼び、`go-sqlite` の四つの表の型と `store.NewDbSeams(db)` を `store.New` に渡す。`store.New(…)` の戻り値を `server.New(leaves, mailer, s, server.NewRateSeams(limiter))` の三つ目に渡し、その戻り値を `server.NewHandler` に渡す。組み立ては何度呼んでもよい（パッケージの変数がない）。メモリの上の組み立て（`app/onmem`）は、なくした（「メモリ版の `store` をなくしたこと」）。
 - **`app/httpcases_test.go`**: 八つの入口の、インテグレーションテスト。型 `httpCases` が、`go-http` の出した口 `servertest.HTTPCases` を満たし、`TestHTTPCases` が、`servertest.RunHTTP(t, fakeLeaves(), httpCases{})` に渡す。書いてあるのは、入力の値と、流れの端が返す値（`Given`: にせものに、`read` が返す値を言う）と、足りない確かめ（`Then`: どの効果が、何の値で呼ばれたか）だけ: 流れの組み立て（にせものの上の、`server` と `store` の配線）、要求の組み立て、送ること、結果の見分けは、生成したコードが持つ。書くケースは、正常と、op を呼ぶ前の失敗と、Hozo が作れない例外のケース（「インテグレーションテストの作り直しで変えたこと」の表）の、18。テストの名前は、`TestHTTPCases/<op の FQN>/<結果>` と、`TestHTTPCases/<op の FQN>/<例外の名前>/<出どころ>`（`TestHTTPCases/server.placeOrder/Unauthorized/server.sessionOf.LoggedOut`）。`TestIncompleteHTTPCasesAreRejected` は、口のメソッドが、人か AI が書くケースだけであることを、リフレクションで確かめる（Hozo が作れる出どころは、口にない）。
