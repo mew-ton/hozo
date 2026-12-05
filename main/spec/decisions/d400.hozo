@@ -166,7 +166,7 @@ namespace hozo.decisions {
      * @adr.alternative 今のまま、付いた op の名前空間の状態と効果だけを運べる: 名前空間の中の宣言（デコレータ）が、自分の名前空間の状態に
      *   触れることを、付ける先で断ることになる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR403;
   }
 }
