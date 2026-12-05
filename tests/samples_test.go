@@ -50,8 +50,9 @@ const transpilersAll = "all"
 
 // sampleProject はサンプル一つ。
 type sampleProject struct {
-	name string
-	dir  string // サンプルのルート（tests/ からの相対パス）
+	hozoc string // 走らせる hozoc の実行ファイル（TestSamples が、コマンドごとに入れる。docs/testing.md「走らせる hozoc」）
+	name  string
+	dir   string // サンプルのルート（tests/ からの相対パス）
 
 	// specOnly は、sample.json の "specOnly": 仕様だけのサンプル（期待する出力を持たないと、サンプルが申告している）。
 	// 真なら、transpilers は書けず、hozo.toml に出力の単位（[[emit]]）を置けない。確かめるのは check だけ。
@@ -576,10 +577,10 @@ func pluginPathEnv(dir string) func(string) string {
 	}
 }
 
-// hozocMainEnv は、dir を作業ディレクトリにして、hozoc の実行ファイル（TestMain がビルドしたもの）を走らせ、終了コードを返す。環境変数は、
+// hozocMainEnv は、dir を作業ディレクトリにして、hozoc の実行ファイル bin（TestMain がビルドしたもの）を走らせ、終了コードを返す。環境変数は、
 // env が返すものだけを渡す（プロセスの環境の HOZO_* は、渡さない。ホームは、空のディレクトリ: docs/testing.md「環境からの独立」）。
-func hozocMainEnv(dir string, env func(string) string, args []string, stdout, stderr io.Writer) int {
-	return hozocRun(dir, []string{"HOZO_PLUGIN_PATH=" + env(hozotest.PluginPathEnv), "HOZO_CONFIG=" + env("HOZO_CONFIG")}, args, stdout, stderr)
+func hozocMainEnv(bin, dir string, env func(string) string, args []string, stdout, stderr io.Writer) int {
+	return hozocRun(bin, dir, []string{"HOZO_PLUGIN_PATH=" + env(hozotest.PluginPathEnv), "HOZO_CONFIG=" + env("HOZO_CONFIG")}, args, stdout, stderr)
 }
 
 // hasGoSources は、プラグインのディレクトリ dir に、ビルドする実装（テストでない Go のファイル）があるか。
@@ -646,19 +647,27 @@ func TestSamples(t *testing.T) {
 	if len(manifests) == 0 {
 		t.Fatalf("%s にサンプルがない", samplesDir)
 	}
-	for _, m := range manifests {
-		name := filepath.Base(filepath.Dir(m))
-		t.Run(name, func(t *testing.T) {
-			s := loadSample(t, name)
-			t.Run("check", s.testCheck)
-			if s.specOnly {
-				return
-			}
-			t.Run("files", s.testFiles)
-			t.Run("go", s.testGo)
-			t.Run("transpilers", s.testTranspilers)
-			if len(s.testMaps()) > 0 {
-				t.Run("tests", s.testTests)
+	for _, c := range hozocCommands {
+		if !c.samples {
+			continue
+		}
+		t.Run(c.name, func(t *testing.T) {
+			for _, m := range manifests {
+				name := filepath.Base(filepath.Dir(m))
+				t.Run(name, func(t *testing.T) {
+					s := loadSample(t, name)
+					s.hozoc = c.bin
+					t.Run("check", s.testCheck)
+					if s.specOnly {
+						return
+					}
+					t.Run("files", s.testFiles)
+					t.Run("go", s.testGo)
+					t.Run("transpilers", s.testTranspilers)
+					if len(s.testMaps()) > 0 {
+						t.Run("tests", s.testTests)
+					}
+				})
 			}
 		})
 	}
@@ -687,7 +696,7 @@ func (s *sampleProject) testCheck(t *testing.T) {
 		}
 	}
 	var stdout, stderr bytes.Buffer
-	if code := hozocMainEnv(root, env, []string{"build", "--no-emit"}, &stdout, &stderr); code != 0 {
+	if code := hozocMainEnv(s.hozoc, root, env, []string{"build", "--no-emit"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("hozoc build --no-emit の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
 	}
 	t.Logf("hozoc build --no-emit:\n%s", stdout.String())
@@ -870,7 +879,7 @@ func (s *sampleProject) testTests(t *testing.T) {
 	}
 	t.Run("all", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		code := hozocMainEnv(s.dir, pluginPathEnv(plugins), []string{"tests", "--coverage", cover(t, ""), "--format=json"}, &stdout, &stderr)
+		code := hozocMainEnv(s.hozoc, s.dir, pluginPathEnv(plugins), []string{"tests", "--coverage", cover(t, ""), "--format=json"}, &stdout, &stderr)
 		if code != 0 {
 			t.Fatalf("hozoc tests が終了コード %d で終わった（want 0: 求めるテストが、すべて走っている）:\n%s%s", code, stdout.String(), stderr.String())
 		}
@@ -888,7 +897,7 @@ func (s *sampleProject) testTests(t *testing.T) {
 	})
 	t.Run("missing", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		code := hozocMainEnv(s.dir, pluginPathEnv(plugins), []string{"tests", "--coverage", cover(t, s.tests.Skip), "--format=json"}, &stdout, &stderr)
+		code := hozocMainEnv(s.hozoc, s.dir, pluginPathEnv(plugins), []string{"tests", "--coverage", cover(t, s.tests.Skip), "--format=json"}, &stdout, &stderr)
 		if code != 4 {
 			t.Fatalf("hozoc tests が終了コード %d で終わった（want 4: TestsNotRun）:\n%s%s", code, stdout.String(), stderr.String())
 		}
@@ -1020,7 +1029,7 @@ func (s *sampleProject) emit(t *testing.T) map[string][]byte {
 	root, env := s.project(t)
 	before := readTree(t, root)
 	var stdout, stderr bytes.Buffer
-	if code := hozocMainEnv(root, env, []string{"build"}, &stdout, &stderr); code != 0 {
+	if code := hozocMainEnv(s.hozoc, root, env, []string{"build"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("hozoc build の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
 	}
 	got := readTree(t, root)

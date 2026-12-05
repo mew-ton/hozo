@@ -291,7 +291,7 @@ hozoc は自分自身の境界（コマンド、ファイル、プラグイン�
 
 1. **仮の CLI**: 手で書いた Go で、`.hozo` を解析・検査し、Go のコード（§4.3 の、言語ごとの既定の出力。今は基底のプラグイン `plugins/go/` が出す）を書き出せるところまで作る。`cli` の語彙（`examples/hozoc.hozo` の `cli.command` / `cli.arg` / `cli.flag` / `cli.env` / `cli.exitCode`）を Go の CLI の骨組み（サブコマンドの振り分け、フラグと環境変数の読み取り、終了コード）にするプラグイン `plugins/go-cli/` もここで作る。
 2. **hozoc を `.hozo` で書く**: `examples/hozoc.hozo` を元に、`main/spec/cli.hozo` と、`main/hozo.toml` を書く。`lsp` サブコマンドもここに op として入れる。仮の CLI の `check` を通す。
-3. **置き換え**: 仮の CLI が `main/spec/cli.hozo` から Go を生成し、`main/cmd/hozoc` の手書きの骨組みをそれで置き換える。葉の op（解析、検査、展開、プラグインの呼び出し、言語サーバー）の中身は手で書いたものをつなぐ。以降、CLI の骨組みの変更は `main/spec/cli.hozo` を変えて生成し直す。
+3. **置き換え**: 仮の CLI が `main/spec/cli.hozo` から Go を生成し、`main/cmd/hozoc-old` の手書きの骨組みをそれで置き換える。葉の op（解析、検査、展開、プラグインの呼び出し、言語サーバー）の中身は手で書いたものをつなぐ。以降、CLI の骨組みの変更は `main/spec/cli.hozo` を変えて生成し直す。
 
 この順番にする理由は、最初の利用者を hozoc 自身にして、基底の出力とプラグインのプロトコルを本物の入力で確かめるため。`examples/hozoc.hozo` が「書けなかったもの」として挙げた三つを、どう書いたかは、`main/spec/cli.hozo` の `outputs`、`check`、`runEmit` の説明。
 
@@ -306,7 +306,7 @@ hozoc は自分自身の境界（コマンド、ファイル、プラグイン�
 | 0 | 詳細設計 | `docs/README.md` に並ぶ設計文書がそろい、実装の判断を残さない。決定は `main/spec/decisions/` にある |
 | 1 | 仮の CLI（「自己展開」の 1） | `main/tests/corpus/` の設計書の例（`docs/testing.md`「コーパス」）がすべて `check` を通り、「検査の規則の一覧」のうち語彙に固有でない規則が `docs/testing.md`「規則ごとのテスト」の形で確かめられている。`hozo.toml`（`main/docs/config.md`）を読み、Go のコード（`plugins/go/spec/go.hozo`）を書き出せる。プラグインのプロトコル（`plugins/language/docs/plugin-protocol.md`）で `plugins/go-cli/` を呼べる |
 | 2 | hozoc を `.hozo` で書く（「自己展開」の 2） | `main/spec/cli.hozo` が仮の CLI の `check` を通る |
-| 3 | 置き換え（「自己展開」の 3） | `main/cmd/hozoc` の骨組みが `main/spec/cli.hozo` から生成したもので、`hozoc build --no-emit` と `hozoc build` が生成後も同じ結果を返す。生成物が `main/spec/cli.hozo` から遅れていないことをテストで確かめる |
+| 3 | 置き換え（「自己展開」の 3） | `main/cmd/hozoc-old` の骨組みが `main/spec/cli.hozo` から生成したもので、`hozoc build --no-emit` と `hozoc build` が生成後も同じ結果を返す。生成物が `main/spec/cli.hozo` から遅れていないことをテストで確かめる |
 | 4 | `hozoc lsp`、シンタックスハイライト | `main/docs/lsp.md`「機能と、本体への前提条件」の段階 4 の機能が VS Code で動き、`.hozo` に色が付く |
 | 5 | TS の基底のプラグインと、TS 向けの一次プラグイン | 言語が `ts` の単位（設計書の例の `browser`）に対して、react-router などの最初のトランスパイラが一つ動く。TS の単位でも、出力の衝突（CFG_REQ1）・単位の言語の不一致（CFG_REQ9）・`unsupported` の warning（CFG_REQ2）が Go の単位と同じに働く（`main/docs/config.md`「診断」） |
 | 6 | `hozoc import` / `hozoc extract`、§12 のアサーションとカバレッジ | 段階 5 が終わってから要件を書く |

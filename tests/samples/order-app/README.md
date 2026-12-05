@@ -681,5 +681,5 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 
 ## 確かめ方
 
-- このディレクトリで `/tmp/hozoc build --no-emit`（`hozoc` は、`(cd ../../../main && go build -o /tmp/hozoc ./cmd/hozoc)` で作る）。結果は `0 errors, 0 warnings`。
-- リポジトリのルートから `cd tests && go test . -run TestSamples/order-app -count=1 -v`。走るのは `check` だけ（`../README.md`「仕様だけのサンプル」）。
+- このディレクトリで `/tmp/hozoc build --no-emit`（`hozoc` は、`(cd ../../../main && go build -o /tmp/hozoc ./cmd/hozoc-old)` で作る）。結果は `0 errors, 0 warnings`。
+- リポジトリのルートから `cd tests && go test . -run TestSamples/hozoc-old/order-app -count=1 -v`。走るのは `check` だけ（`../README.md`「仕様だけのサンプル」）。

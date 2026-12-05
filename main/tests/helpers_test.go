@@ -107,12 +107,12 @@ var repoPluginsDir = filepath.Join(repoRoot, "plugins")
 // samplesDir はサンプルの置き場（リポジトリの tests/samples/。main/tests/ からの相対パス）。
 var samplesDir = filepath.Join(repoRoot, "tests", "samples")
 
-// hozocRun は、tests/main_test.go の hozocRun と同じ組み立て: dir を作業ディレクトリ（hozo.toml を探し始める場所）にして、hozoc の実行ファイル（hozocBin）を走らせ、終了コードを返す
+// hozocRun は、tests/main_test.go の hozocRun と同じ組み立て: dir を作業ディレクトリ（hozo.toml を探し始める場所）にして、コマンド c の実行ファイルを走らせ、終了コードを返す
 // （走らせられなければ -1）。プラグインの探索が見る、プロジェクトの外の場所（plugins/language/docs/plugin-protocol.md「探索」）のうち、
 // HOZO_PLUGIN_PATH は pluginPath（空なら、空にする: 実行する人の値は、引き継がない）、ホームは、空のディレクトリに向ける（docs/testing.md「環境からの独立」）。
 // HOZO_CONFIG は、渡さない。WASM を機械の言葉に直したものを覚える置き場（HOZO_CACHE_DIR。同「起動」）は、実行する人の、ふだんの
 // 置き場を渡す（答えは、変わらない）。
-func hozocRun(dir, pluginPath string, args []string, stdout, stderr io.Writer) int {
+func hozocRun(c *hozocCommand, dir, pluginPath string, args []string, stdout, stderr io.Writer) int {
 	home, err := os.MkdirTemp("", "hozo-main-tests-home-")
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -125,7 +125,7 @@ func hozocRun(dir, pluginPath string, args []string, stdout, stderr io.Writer) i
 			env = append(env, "HOZO_CACHE_DIR="+filepath.Join(cache, "hozo"))
 		}
 	}
-	cmd := exec.Command(hozocBin, args...)
+	cmd := exec.Command(c.bin, args...)
 	cmd.Dir = dir
 	cmd.Env = env
 	cmd.Stdout, cmd.Stderr = stdout, stderr
@@ -134,7 +134,7 @@ func hozocRun(dir, pluginPath string, args []string, stdout, stderr io.Writer) i
 		return exit.ExitCode()
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "hozoc %s を走らせられない: %v\n", strings.Join(args, " "), err)
+		fmt.Fprintf(stderr, "%s %s を走らせられない: %v\n", c.name, strings.Join(args, " "), err)
 		return -1
 	}
 	return 0

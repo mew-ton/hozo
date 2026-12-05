@@ -3,7 +3,7 @@
 // plugins/<名前>/hozo.toml（そのプラグイン自身の要求から plugins/<名前>/internal/spec/**。pluginProjects。language は、IR の型と、
 // やり取りの形）。単位の out を、以下、「置き場」。
 //
-// 本体の置き場は main/cmd/hozoc が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合で
+// 本体の置き場は main/cmd/hozoc-old が import するパッケージなので、hozoc がそこへ直に書くと、プラグインの不具合で
 // コンパイルできない Go が出たときに、hozoc 自身がビルドできなくなり、生成し直すこともできなくなる。そうならないように、
 // 置き場には、コンパイルできると確かめたものしか置かない:
 //
@@ -54,7 +54,7 @@ var (
 	// ビルドする: マニフェストの wasm は plugin.wasm（plugins/go/hozo-plugin.toml）。
 	plugins = []string{"go", "go-valid", "go-cli", "go-design"}
 	// mainUsers は、本体の生成物を置き換えたつもりでビルドするパッケージ（main/ のモジュールの中）: 生成物そのものと、それを import するもの。
-	mainUsers = []string{"./internal/gen/...", "./internal/app/...", "./cmd/hozoc"}
+	mainUsers = []string{"./internal/gen/...", "./internal/app/...", "./cmd/hozoc-old"}
 
 	// pluginProjects は、プラグインのプロジェクト（plugins/ の下の名前）。仕様は、トランスパイラが plugins/<名前>/spec/<名前>.hozo、語彙の
 	// プラグイン（db、http、valid）が plugins/<名前>/spec/requirements.hozo。置き場は
@@ -116,7 +116,7 @@ func run(repo string, stdout, stderr io.Writer) error {
 
 	// 1. 今のソースで hozoc をビルドする
 	hozoc := filepath.Join(tmp, "hozoc")
-	if err := command(filepath.Join(repo, mainDir), stdout, stderr, "go", "build", "-o", hozoc, "./cmd/hozoc"); err != nil {
+	if err := command(filepath.Join(repo, mainDir), stdout, stderr, "go", "build", "-o", hozoc, "./cmd/hozoc-old"); err != nil {
 		return fmt.Errorf("hozoc をビルドできない（main/internal/gen/ が壊れているなら、git で元に戻してからやり直す）: %w", err)
 	}
 

@@ -49,7 +49,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`plugins/go-cli/docs/plugin-go-cli.md`](../plugins/go-cli/docs/plugin-go-cli.md) | `cli` の語彙を Go の CLI にする相乗り `go-cli` | `plugins/go-cli` |
 | [`plugins/go-design/docs/plugin-go-design.md`](../plugins/go-design/docs/plugin-go-design.md) | 設計の図の語彙（`prd.business.flow`、`prd.usecase.of`、`prd.ref`）から、フローの E2E テストの口と、要求ごとの、テストの入れ物の口を出す相乗り `go-design` | `plugins/go-design` |
 | [`main/docs/diagnostics.md`](../main/docs/diagnostics.md) | 診断の形、表示、終了コード | `main/internal/diag` |
-| [`main/docs/cli.md`](../main/docs/cli.md) | `hozoc` の振る舞いと `main/spec/cli.hozo` | `main/spec/cli.hozo`、`main/internal/app`、`main/cmd/hozoc` |
+| [`main/docs/cli.md`](../main/docs/cli.md) | `hozoc` の振る舞いと `main/spec/cli.hozo` | `main/spec/cli.hozo`、`main/internal/app`、`main/cmd/hozoc-old` |
 | [`main/docs/lsp.md`](../main/docs/lsp.md) | 言語サーバーが提供する機能の一覧と、本体への前提条件。まだ作っていない機能。話す範囲と、各機能の中身の持ち主は `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` | `main/internal/lsp` |
 | [`packages.md`](packages.md) | ディレクトリ、Go のモジュール、依存の向き、生成するもの。パッケージごとの責務と API の文書（持ち主ごとに一つ）の一覧は、`packages.md`「パッケージ」の表 | 全体 |
 | [`testing.md`](testing.md) | テストの置き場と書き方、CI | `tests/`、`.github/workflows` |

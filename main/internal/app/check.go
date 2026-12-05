@@ -27,7 +27,7 @@ import (
 // プラグインの check が異常終了すれば compiler.Crashed / compiler.MalformedOutput（asProc）。
 //
 // プラグインは、受け取った ctx で起動する: ctx が中断されていれば、次のプラグインを起動せずに、その error を返す。
-// main/cmd/hozoc が渡す ctx は context.Background() で、中断されることはない。
+// main/cmd/hozoc-old が渡す ctx は context.Background() で、中断されることはない。
 func (a *App) Check(ctx context.Context, in compiler.CheckInput) (compiler.CheckResult, error) {
 	if err := ctx.Err(); err != nil {
 		return compiler.CheckResult{}, err

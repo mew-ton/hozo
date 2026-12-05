@@ -115,7 +115,7 @@ make generate && git diff --exit-code
 ```
 
 ```bash
-(cd main && go run ./cmd/hozoc build --no-emit)
+(cd main && go run ./cmd/hozoc-old build --no-emit)
 ```
 
 ```bash

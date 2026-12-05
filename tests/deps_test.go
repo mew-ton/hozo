@@ -217,8 +217,8 @@ func TestDependencyRules(t *testing.T) {
 	requires := pluginRequires(t)
 	for _, tests := range []bool{false, true} {
 		for pkg, deps := range moduleImports(t, tests) {
-			// hozoc 本体: main/cmd/hozoc と main/internal/（生成物 main/internal/gen/ と、道具 main/internal/tools/ を除く）
-			host := pkg == "main/cmd/hozoc" || strings.HasPrefix(pkg, "main/internal/") && !strings.HasPrefix(pkg, "main/internal/gen/") && !strings.HasPrefix(pkg, "main/internal/tools/")
+			// hozoc 本体: main/cmd/hozoc-old と main/internal/（生成物 main/internal/gen/ と、道具 main/internal/tools/ を除く）
+			host := pkg == "main/cmd/hozoc-old" || strings.HasPrefix(pkg, "main/internal/") && !strings.HasPrefix(pkg, "main/internal/gen/") && !strings.HasPrefix(pkg, "main/internal/tools/")
 			for _, dep := range deps {
 				// プラグインが、別のプラグインの、外へ出したパッケージを見てよいのは、マニフェストの requires に、そのプラグインを書いたとき
 				// （language は、口の持ち主なので、どのプラグインも見てよい。plugins/go/runtime は、基底 go が出した Go のコードが使う

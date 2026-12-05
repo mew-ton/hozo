@@ -11,14 +11,25 @@ import (
 	"github.com/mew-ton/hozo/main/internal/wasmbuild"
 )
 
-// hozocEnv は、ハーネス（規則のテスト、コーパス）が走らせる hozoc の実行ファイルを、名指しする環境変数（docs/testing.md
-// 「走らせる hozoc」）。
-const hozocEnv = "HOZO_TEST_HOZOC"
+// hozocCommand は、テストが走らせる hozoc のコマンド一つ（docs/testing.md「走らせる hozoc」の表の一行。決定 REPO_ADR154）。
+type hozocCommand struct {
+	name        string // コマンドの名前。ハーネスのテストの、サブテストの名前の頭
+	module      string // main パッケージのある Go のモジュール（リポジトリのルートからの相対パス）
+	pkg         string // main パッケージ（module からの相対パス）
+	rules       bool   // 規則ごとのテスト（TestRules）を当てるか
+	corpusCheck bool   // コーパスの check.txt（TestCorpusCheckGolden）を当てるか
+	corpusEmit  bool   // コーパスの emit/（TestCorpusEmitGolden）を当てるか
+	bin         string // TestMain がビルドした実行ファイルの、絶対パス
+}
 
-// hozocBin は、ハーネスが走らせる hozoc の実行ファイルの、絶対パス（TestMain が決める）。
-var hozocBin string
+// hozocOld は、今の実装のコマンド hozoc-old。ハーネスのほかの、実行ファイルを走らせるテスト（TestUnitsCorpus、
+// TestViewDeliveredToPlugin）も、これを走らせる。
+var hozocOld = &hozocCommand{name: "hozoc-old", module: "main", pkg: "./cmd/hozoc-old", rules: true, corpusCheck: true, corpusEmit: true}
 
-// TestMain は、テストの初めに、ハーネスが走らせる hozoc の実行ファイルを決め（hozocEnv）、このリポジトリのプラグインを、WASM に
+// hozocCommands は、docs/testing.md「走らせる hozoc」の表のコマンド。作り直した hozoc は、段（決定 REPO_ADR152）が終わったら、足す。
+var hozocCommands = []*hozocCommand{hozocOld}
+
+// TestMain は、テストの初めに、hozocCommands のコマンドを実行ファイルに、このリポジトリのプラグインを、WASM に
 // ビルドする（docs/testing.md「プラグインの WASM」）。hozoc が起動するのは WASM だけで、WASM はリポジトリに入れないので、コーパスの
 // テストは、これが置いたものを使う。
 // コーパス model の、何も出さないプラグイン none の中身は、にせもののプラグイン（main/internal/fakeplugin）。
@@ -35,24 +46,17 @@ func run(m *testing.M) int {
 	if err != nil {
 		return fail("リポジトリのルートが分からない", err)
 	}
-	if named := os.Getenv(hozocEnv); named != "" {
-		if hozocBin, err = filepath.Abs(named); err == nil {
-			_, err = os.Stat(hozocBin)
-		}
-		if err != nil {
-			return fail(hozocEnv+" の実行ファイルを使えない", err)
-		}
-	} else {
-		tmp, err := os.MkdirTemp("", "hozo-main-tests-")
-		if err != nil {
-			return fail("hozoc をビルドする置き場を作れない", err)
-		}
-		defer os.RemoveAll(tmp)
-		hozocBin = filepath.Join(tmp, "hozoc")
-		cmd := exec.Command("go", "build", "-o", hozocBin, "./cmd/hozoc")
-		cmd.Dir = filepath.Join(repo, "main")
+	tmp, err := os.MkdirTemp("", "hozo-main-tests-")
+	if err != nil {
+		return fail("hozoc をビルドする置き場を作れない", err)
+	}
+	defer os.RemoveAll(tmp)
+	for _, c := range hozocCommands {
+		c.bin = filepath.Join(tmp, c.name)
+		cmd := exec.Command("go", "build", "-o", c.bin, c.pkg)
+		cmd.Dir = filepath.Join(repo, c.module)
 		if out, err := cmd.CombinedOutput(); err != nil {
-			return fail("hozoc をビルドできない", fmt.Errorf("%v\n%s", err, out))
+			return fail(c.name+" をビルドできない", fmt.Errorf("%v\n%s", err, out))
 		}
 	}
 	if err := wasmbuild.Repo(repo); err != nil {

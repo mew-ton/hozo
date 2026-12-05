@@ -50,11 +50,18 @@ func repoPlugins(t *testing.T) string {
 	return plugins
 }
 
-// hozocCorpus は、コーパス（か、それを写したディレクトリ）dir で hozoc の実行ファイルを走らせる。リポジトリの plugins/ を HOZO_PLUGIN_PATH として
+// hozocCorpus は、コーパス（か、それを写したディレクトリ）dir で hozoc-old を走らせる（hozocCorpusWith）。ハーネスのほかのテストが使う。リポジトリの plugins/ を HOZO_PLUGIN_PATH として
 // 渡す（docs/testing.md「コーパス」: 単位のトランスパイラは、リポジトリの plugins/ の本物）。ほかの環境は渡さない。
 func hozocCorpus(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
 	t.Helper()
-	return hozocRun(dir, repoPlugins(t), args, stdout, stderr)
+	return hozocCorpusWith(t, hozocOld, dir, args, stdout, stderr)
+}
+
+// hozocCorpusWith は、コーパス（か、それを写したディレクトリ）dir で、コマンド c の実行ファイルを走らせる。リポジトリの plugins/ を
+// HOZO_PLUGIN_PATH として渡す。
+func hozocCorpusWith(t *testing.T, c *hozocCommand, dir string, args []string, stdout, stderr io.Writer) int {
+	t.Helper()
+	return hozocRun(c, dir, repoPlugins(t), args, stdout, stderr)
 }
 
 // corpusDir はコーパス name のディレクトリ（tests/ からの相対パス）。
@@ -67,15 +74,22 @@ func goldenDir(name string) string { return filepath.Join(corpusDir(name), "test
 // TestCorpusCheckGolden は各コーパスの `hozoc build --no-emit` の text 出力（warning を含む）がゴールデン
 // `main/tests/corpus/<名前>/testdata/expected/check.txt` と一致すること（docs/testing.md「コーパス」）。error が出れば失敗。
 func TestCorpusCheckGolden(t *testing.T) {
-	for _, c := range corpora {
-		t.Run(c.name, func(t *testing.T) {
-			var stdout, stderr bytes.Buffer
-			code := hozocCorpus(t, corpusDir(c.name), []string{"build", "--no-emit"}, &stdout, &stderr)
-			if code != 0 {
-				t.Fatalf("hozoc build --no-emit の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
+	for _, h := range hozocCommands {
+		if !h.corpusCheck {
+			continue
+		}
+		t.Run(h.name, func(t *testing.T) {
+			for _, c := range corpora {
+				t.Run(c.name, func(t *testing.T) {
+					var stdout, stderr bytes.Buffer
+					code := hozocCorpusWith(t, h, corpusDir(c.name), []string{"build", "--no-emit"}, &stdout, &stderr)
+					if code != 0 {
+						t.Fatalf("%s build --no-emit の終了コード %d\n%s%s", h.name, code, stdout.String(), stderr.String())
+					}
+					golden := filepath.Join(goldenDir(c.name), "check.txt")
+					compareGolden(t, golden, stdout.Bytes())
+				})
 			}
-			golden := filepath.Join(goldenDir(c.name), "check.txt")
-			compareGolden(t, golden, stdout.Bytes())
 		})
 	}
 }
@@ -84,38 +98,45 @@ func TestCorpusCheckGolden(t *testing.T) {
 // とバイト単位で一致すること（docs/testing.md「コーパス」）。コーパスを一時ディレクトリに写して emit し
 // （copyCorpusAsModule）、新しくできたファイルをすべて比べる。差分はファイルごとに示す。更新は `cd main && go test ./tests -update`。
 func TestCorpusEmitGolden(t *testing.T) {
-	for _, c := range corpora {
-		t.Run(c.name, func(t *testing.T) {
-			if c.needsGo {
-				requireGo(t)
-			}
-			root, before := copyCorpusAsModule(t, c.name)
-			var stdout, stderr bytes.Buffer
-			code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr)
-			if code != 0 {
-				t.Fatalf("hozoc build の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
-			}
-			got := readTree(t, root)
-			for p := range before {
-				delete(got, p) // 入力（.hozo、hozo.toml、go.mod など）は書き出したものではない
-			}
-			if c.noOutput {
-				// どのトランスパイラもファイルを返さない: 終了コード 0 で、何も書かない（.hozoc-outputs.json も置かない）
-				// stdout に出てよいのは、CFG_REQ19 の warning（と、その要約）だけ: コーパスの check.txt のゴールデンが持つもの
-				if rest, _ := splitUninterpreted(stdout.String()); len(got) != 0 || rest != "" {
-					t.Errorf("emit が書いた: %v\n%s", sortedKeys(got), stdout.String())
-				}
-				if _, err := os.Stat(filepath.Join(goldenDir(c.name), "emit")); !os.IsNotExist(err) {
-					t.Errorf("%s は何も出力しないのに、emit のゴールデンがある", c.name)
-				}
-				return
-			}
-			if len(got) == 0 {
-				t.Fatalf("emit が何も書かなかった:\n%s%s", stdout.String(), stderr.String())
-			}
-			compareTree(t, filepath.Join(goldenDir(c.name), "emit"), got)
-			if !c.noGoOutput {
-				vetEmitted(t, root, got)
+	for _, h := range hozocCommands {
+		if !h.corpusEmit {
+			continue
+		}
+		t.Run(h.name, func(t *testing.T) {
+			for _, c := range corpora {
+				t.Run(c.name, func(t *testing.T) {
+					if c.needsGo {
+						requireGo(t)
+					}
+					root, before := copyCorpusAsModule(t, c.name)
+					var stdout, stderr bytes.Buffer
+					code := hozocCorpusWith(t, h, root, []string{"build"}, &stdout, &stderr)
+					if code != 0 {
+						t.Fatalf("hozoc build の終了コード %d\n%s%s", code, stdout.String(), stderr.String())
+					}
+					got := readTree(t, root)
+					for p := range before {
+						delete(got, p) // 入力（.hozo、hozo.toml、go.mod など）は書き出したものではない
+					}
+					if c.noOutput {
+						// どのトランスパイラもファイルを返さない: 終了コード 0 で、何も書かない（.hozoc-outputs.json も置かない）
+						// stdout に出てよいのは、CFG_REQ19 の warning（と、その要約）だけ: コーパスの check.txt のゴールデンが持つもの
+						if rest, _ := splitUninterpreted(stdout.String()); len(got) != 0 || rest != "" {
+							t.Errorf("emit が書いた: %v\n%s", sortedKeys(got), stdout.String())
+						}
+						if _, err := os.Stat(filepath.Join(goldenDir(c.name), "emit")); !os.IsNotExist(err) {
+							t.Errorf("%s は何も出力しないのに、emit のゴールデンがある", c.name)
+						}
+						return
+					}
+					if len(got) == 0 {
+						t.Fatalf("emit が何も書かなかった:\n%s%s", stdout.String(), stderr.String())
+					}
+					compareTree(t, filepath.Join(goldenDir(c.name), "emit"), got)
+					if !c.noGoOutput {
+						vetEmitted(t, root, got)
+					}
+				})
 			}
 		})
 	}
