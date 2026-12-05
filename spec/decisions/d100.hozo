@@ -955,7 +955,7 @@ namespace hozo.decisions {
      * @adr.alternative 指針を、小さな仕様のためのものと書き足す: どこからが大きいかの線が引けず、書く人が、どちらに当たるかで迷う
      * @adr.alternative 文書のサンプルコードの書き方も、決めない: 文書ごとに、名前空間の分け方が違い、サンプルどうしを並べて読めない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR148;
   }
 }
