@@ -1296,7 +1296,7 @@ namespace hozo.decisions {
      * 二つ以上の言語の出力を、並べて置ける。
      *
      * ```toml
-     * # tests/samples/shop-server/hozo.toml
+     * # サンプルの hozo.toml の形。二つ目の単位は、Rust の出力を置くときの形
      * [[emit]]
      * namespace   = "store"
      * transpilers = ["go", "go-sqlite"]
@@ -1311,16 +1311,16 @@ namespace hozo.decisions {
      * - 単位（`[[emit]]`）の `out` は、どれも、`gen/<その単位の基底の名前>/` の下。言語が一つだけのサンプルも、同じ。
      * - 一つの名前空間を、言語ごとに、別の単位が出す。どの言語の単位を置くかは、サンプルが決める（すべての名前空間を、すべての
      *   言語で出す必要は、ない）。
-     * - 人が書くコード（葉の op の中身、準備、テスト）と、言語のパッケージの定義（`go.mod`、`Cargo.toml`）は、`gen/` の外。
+     * - 人が書くコード（葉の op の中身、準備、テスト）と、Go のモジュールの定義（`go.mod`）は、`gen/` の外。
      *
      * 置き方の持ち主は、`tests/samples/README.md`「置き方」。
      *
      * @adr.context サンプル `shop-server` は、Go の出力を、単位ごとに `gen/<名前空間>/`（`gen/store`、`gen/server`）に置いていた。
      *   言語ごとの区切りは、なかった。作り直す hozoc（決定 REPO_ADR139）のために、Rust のコードを出す基底 `rust`（決定 REPO_ADR153）の
-     *   期待する出力が要り、その置き場が、要る。Rust だけの、別のサンプルを作ると、同じ形の仕様を、二つ、持つことになる。
+     *   期待する出力が要り、その置き場が、要る。
      * @adr.consequence サンプル `shop-server` の Go の出力は、`gen/go/` の下にある。Go の import パスは、
      *   `example.com/shop-server/gen/go/<名前空間>`。同じ仕様の、言語ごとの出力を、並べて、見比べられる。Rust の出力を確かめる
-     *   サブテストは、この決定は、決めない。
+     *   サブテストは、この決定は、決めない（未決: #434）。
      * @adr.alternative 言語ごとに、別のサンプルを置く（例: `tests/samples/shop-rust/`）: 仕様が、二つになり、片方だけを直した
      *   食い違いが、起きる
      * @adr.alternative 言語ごとのディレクトリを、サンプルの直下に置き、人が書くコードも、その下に置く（`go/gen/`、`go/app/`）:

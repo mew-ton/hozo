@@ -705,6 +705,7 @@ func (s *sampleProject) testCheck(t *testing.T) {
 // testFiles は、hozoc を動かさずに確かめられること: 期待する出力のファイルと、sample.json と、hozo.toml と、
 // 出力先ごとの記録（.hozoc-outputs.json）が合っている。
 //
+//   - 単位の out は、どれも gen/<その単位のトランスパイラの名前の一つ>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR159）。
 //   - 単位に書いたトランスパイラは、どれも sample.json にあり、sample.json のトランスパイラは、どれかの単位が使っている。
 //   - sample.json のファイルは、どれもあり、どれかの単位の out の下にある。
 //   - 単位の out の下のファイルは、記録と、人が書いて置くファイル（handwritten）を除いて、どれも sample.json のどれかの

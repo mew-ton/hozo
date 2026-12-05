@@ -121,7 +121,7 @@ type Requirements interface {
 	//
 	// ### 補助
 	//
-	// `http.go` の、`NewHandler` の後ろに、使うものだけを、この順で出す。中身は、サンプルの `gen/server/http.go` の通り。
+	// `http.go` の、`NewHandler` の後ろに、使うものだけを、この順で出す。中身は、サンプルの `gen/go/server/http.go` の通り。
 	//
 	// | 名前 | 中身 |
 	// |---|---|
@@ -403,7 +403,7 @@ type Requirements interface {
 	//
 	// ### テストの補助
 	//
-	// テストのパッケージの `http.go` の、`RunHTTP` の後ろに、この順で出す。中身は、サンプルの `gen/server/servertest/http.go` の通りで、型にも、仕様にも依らない。
+	// テストのパッケージの `http.go` の、`RunHTTP` の後ろに、この順で出す。中身は、サンプルの `gen/go/server/servertest/http.go` の通りで、型にも、仕様にも依らない。
 	//
 	// | 名前 | 中身 | 出すとき |
 	// |---|---|---|

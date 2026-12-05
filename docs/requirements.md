@@ -438,9 +438,9 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 | 条件 | 満たしている所 |
 |---|---|
 | 語彙 | `plugins/design/spec/prd.hozo`（`prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`。語彙のプラグイン `design` が配る） |
-| 基底 `go`、単体テスト | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。サンプルの `gen/server/servertest/leaves.go` |
+| 基底 `go`、単体テスト | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。サンプルの `gen/go/server/servertest/leaves.go` |
 | 基底 `go`、入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「効果の入口の確かめ」。`plugins/go` の単体テスト |
-| `go-http` | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。サンプルの `gen/server/servertest/http.go` |
+| `go-http` | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。サンプルの `gen/go/server/servertest/http.go` |
 | テストのプラグイン、フロー | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`。操作の op のほかを呼ぶフローは GODESIGN_REQ8（error） |
 | テストのプラグイン、要求 | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4`。どこからも指されていない要求は、warning（同 `Requirement.GODESIGN_REQ14`（要求は、どれかの設計から指される）） |
 | サンプル | `tests/samples/shop-server/` の `design.hozo`（担い手、要求）、`client.hozo`（操作の op）、`flows.hozo`（フロー）。四つの口の期待する出力は、`gen/go/server/servertest/leaves.go`（単体）、`gen/go/server/servertest/http.go`（インテグレーション）、`gen/go/flows/flowstest/design.go`（E2E と、要求）。`TestSamples` が、hozoc の出力と比べる |
