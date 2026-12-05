@@ -1,0 +1,48 @@
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR400）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR400 */
+  classify Decision400 of never {
+    /**
+     * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
+     * つなぎ（どれか）、違う分類どうしは `&` でつなぐ（どれも同時に）。
+     *
+     * ```hozo
+     * effect fn createShipment(shipment: Shipment): effects shipments.post as Custody.InHouse & Gathered.Awaiting;
+     * effect fn handOver(shipment: Shipment on Custody.InHouse & Gathered.Complete): effects shipments.put as Custody.HandedOver;
+     * effect fn switchCarrier(carrier: Carrier, enabled: boolean): effects carriers.put as Use.InUse | Use.Suspended;
+     * ```
+     *
+     * - 式は、`|` を先に、`&` を後に読む（`Custody.InHouse | Custody.HandedOver & Gathered.Awaiting` は、「InHouse か HandedOver」で、
+     *   かつ「Awaiting」）。`|` でつなぐケースは、どれも同じ分類のもの。`&` の両側に、同じ分類は書けない。丸括弧は、書かない。
+     * - `on` の後ろ: 値が、`&` でつないだ分類のどれについても、そのケースにある型。二つ以上の分類の絞り込みを同時に持つ値（決定
+     *   MAIN_ADR360）の型を、そのまま書ける。どの分類も、`T` の分類であること（今の、絞り込んだ型の決まり。合わなければ TYPE_REQ12）。
+     * - `as` の後ろ: 効果の後、`&` でつないだ分類のどれについても、行が、そのケースの、どれかにある。書かなかった分類については、`as` を
+     *   書かない効果と同じ意味（`put` なら、変わらない）。`|` でつなげば、後のケースは、その中のどれか、までを約束する（`as else` は、
+     *   どれとも約束しない）。操作ごとに書ける形と、分類と引数の結びつき（`main/docs/check.md`「行の遷移」）は、つないだケースの
+     *   一つずつに当てる。`as else` は、ほかのケースとつなげない。
+     * - `as` と `on` で、同じ分類の `&` の両側への重複、`|` の両側の分類の食い違いは、STATE_REQ8（`as`）と TYPE_REQ12（`on`）。
+     * - `&` と `|` は、どれも、行のケースを言う式の中だけの記号。`effects` の節の要素の区切り（`,`）とは、別。
+     *
+     * @adr.context 絞り込んだ型（`T on C.K1 | C.K2`）は、一つの分類のケースだけを言えた。行の遷移の `as` は、一つの分類の、一つの
+     *   ケースだけを言え、行のほかの分類については、`as` を書かない効果と同じ意味だった。二つの分類のケースを一度に変える効果と、
+     *   後のケースが引数の値で決まる効果は、`as else`（何も約束しない）と書くしかなかった（`main/docs/check.md`「行の遷移」）。サンプル
+     *   `order-app` では、出荷を作る効果が、分類 `Custody` のケースだけを書き、「分類 `Gathered` の `Awaiting` で入る」を書けず
+     *   （`tests/samples/order-app/README.md`「分かったこと」の F52）、配送業者の使う、止めるを切り替える効果は、`as else` にした（同 F53）。
+     *   一つの値が、直交する二つの分類の絞り込みを、同時に持てることは、決定 MAIN_ADR360 が決めたが、その型を書く形がなかった。
+     * @adr.consequence 効果の前と後を、同じ式の形で、分類ごとに言える。`main/docs/grammar.md`「型」の `OnType` と、「effect」の `RowClause`
+     *   が、ケースの式を受ける形になり、字句に `&` が加わる。IR の絞り込んだ型（`case(C, Ks, T)`）と、効果の行の遷移（`Effect.row`）は、
+     *   分類ごとのケースの並びになり、IR の版が上がる。
+     * @adr.alternative 二つめの分類を変える効果を、別に宣言して、続けて呼ぶ: 二つの効果の間に、片方だけ変わった行が、仕様の上で生まれる
+     * @adr.alternative `as` を、分類ごとに続けて書く（`as Custody.InHouse as Gathered.Awaiting`）: 一つの遷移のつもりが、遷移を二度
+     *   重ねたように読める
+     * @adr.alternative ケースを `,` で並べる（`as Custody.InHouse, Gathered.Awaiting`）: `effects` の節の、要素の区切りと読める
+     * @adr.alternative `as` の後ろは、一つのケースのまま、`on` にだけ式を書ける: 後のケースが、いくつかのうちのどれかになる効果を、
+     *   `as else` でしか言えず、約束が消える
+     */
+    @adr.proposed
+    MAIN_ADR400;
+  }
+}
