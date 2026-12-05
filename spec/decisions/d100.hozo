@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR152）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR153）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR152 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR153 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -1069,5 +1069,22 @@ namespace hozo.decisions {
      */
     @adr.accepted
     REPO_ADR152;
+
+    /**
+     * Rust のコードを出す言語の基底のプラグイン `rust`（決定 REPO_ADR149、REPO_ADR152 の段 0）と、それに相乗りするプラグインは、Go で書き、
+     * ほかのプラグインと同じく、WASM（`GOOS=wasip1`）にビルドする。プラグインのための Go の道具（`plugins/language/go` の IR の型と補助、
+     * テストの補助 `main/hozotest`）を、そのまま使う。
+     *
+     * @adr.context 作り直す hozoc は、Rust で実装し、仕様から作れる部分は、Rust の基底のプラグインで作る（決定 REPO_ADR149）。プラグインは、
+     *   どれも Go で書いてあり、WASM にビルドしていた。プラグインが受け取る IR の型と、プラグインを書くための補助は、Go のものだけだった。
+     *   hozoc 本体は、プラグインを WASM として起動するので、プラグインを何で書いても、本体には、関わらない。
+     * @adr.consequence 段 0 で、今の hozoc のまま、`rust` を作り、確かめられる。`rust` が出すのは Rust のコードだが、`rust` 自身の実装は、
+     *   Go のコードで、Go のモジュールの決まり（`docs/packages.md`「モジュール」）に従う。後で、Rust に書き直すことは、この決定を置き換えて
+     *   できる。
+     * @adr.alternative `rust` を Rust で書く: プラグインが受け取る IR の型を、Rust で持つ必要があり、それを仕様から作るには、`rust` が要る。
+     *   最初の一度は、IR の型を、手で書くことになる
+     */
+    @adr.proposed
+    REPO_ADR153;
   }
 }
