@@ -1036,7 +1036,7 @@ namespace hozo.decisions {
      * @adr.alternative 機能ごとに、型を作り、コマンドラインで、型を変換する: 型が一つ増えるたびに、変換のコードを、人が書く
      */
     @adr.amends(Decision100.REPO_ADR141)
-    @adr.proposed
+    @adr.accepted
     REPO_ADR151;
   }
 }
