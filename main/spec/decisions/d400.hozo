@@ -122,7 +122,7 @@ namespace hozo.decisions {
      * @adr.alternative デコレータの本体の `throw` に、引数で受け取った例外を書けるようにする: 言い換え先は、言い換える側の名前空間ごとに
      *   決まっていて、引数で受け取る理由がない。共通にしたいときは、言い換え先を決めたデコレータを、名前空間ごとに置けば足りる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR402;
   }
 }
