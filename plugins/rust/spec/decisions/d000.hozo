@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR12）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR8 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR12 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -196,13 +196,13 @@ namespace hozo.decisions {
      *   子の名前空間を、同じ単位が出力する仕様は、断る（`types.rs` と `types/mod.rs` は、並べられない）。
      * - `mod.rs` が宣言する `mod` は、三種類:
      *   - 上の表の、自分のファイル。型と、口の trait と、`Impl` は、`pub use` で、名前空間のモジュールの直下の名前にする
-     *     （`crate::gen::server::LoginInput`）。
+     *     （`crate::generated::server::LoginInput`）。
      *   - 同じ単位が出力する、子孫の名前空間（`pub mod <名前>;`）。間に、出力のない名前空間があれば、その分は、中身を書いた
      *     `pub mod <名前> { … }` で入れ子にする。
      *   - 単位の `transpilers` のうち、`rust` 自身を除いたもの（相乗り）ごとに、一つ。モジュールの名前は、トランスパイラの名前の `-` を、
      *     `_` にしたもの（トランスパイラ `rust-http` なら、`pub mod rust_http;`）。Rust の相乗りは、その名前のファイル
      *     （`rust_http.rs`）を、名前空間のディレクトリに、いつも出す。
-     * - 同じ単位に、出力を持つ祖先がない名前空間の `mod` の宣言と、出力先より上の `mod` の宣言（`mod gen;` など）と、`Cargo.toml` は、
+     * - 同じ単位に、出力を持つ祖先がない名前空間の `mod` の宣言と、出力先より上の `mod` の宣言（`mod generated;` など）と、`Cargo.toml` は、
      *   人が書く。`rust` は、読まない。
      * - 内部の op（`export` のない op）のメソッドは、`pub(crate)` で、`#[allow(dead_code)]` を付ける。型と関数を、別のモジュールに
      *   分けない。
@@ -366,5 +366,123 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR8;
+
+    /**
+     * `rust` が出すファイルは、名前空間のモジュールの中の名前を、`use super::*;` で引き、モジュールの外の名前を、完全なパスで書く。
+     * 使われていない生成物への warning は、ファイルごとの属性で止め、整形は、`rustfmt` に任せない。
+     *
+     * - `mod.rs` を除く、`rust` のファイル（`types.rs`、`ops.rs`、`states.rs`、`classify.rs`、`wiring.rs`）の頭は、
+     *   `#![allow(dead_code, unused_imports)]` と、`use super::*;`。ほかの `use` は、書かない。
+     * - 完全なパスで書くのは、別の名前空間の型（`crate::generated::shop::Order`）、クレート `hozo-runtime` の名前
+     *   （`hozo_runtime::Error`）、標準ライブラリのうち、Rust が、どのモジュールにも、初めから見せている名前でないもの
+     *   （`std::rc::Rc`）。初めから見せている名前のうち、`rust` が書くもの（`Option`、`Some`、`None`、`Result`、`Ok`、`Err`、`Vec`、
+     *   `String`、`Box`、`Fn`）は、修飾なしで書く。
+     * - 型の名前が、上の、修飾なしで書く名前と同じになる仕様（例: `model Result`）は、断る。出力先のディレクトリの名前が、
+     *   完全なパスの頭に書くクレートの名前（`std`、`hozo_runtime`、`serde`、`serde_json`）と同じ設定も、断る。
+     * - `rust` は、自分の決まりで整形したコードを出す。`mod.rs` の、ファイルを指す `mod` の宣言には、どれも `#[rustfmt::skip]` を付ける。
+     *
+     * @adr.context `rust` は、名前空間一つを、五つまでのファイルに分けて出し、`mod.rs` が、その公開の名前を、名前空間のモジュールの
+     *   直下に出し直す（決定 RUST_ADR5）。Rust のファイルは、別のファイルの名前を、`use` か、パスで引く。Rust のコンパイラは、
+     *   クレートの外から見えない、使われていない関数、定数、フィールド、trait のメソッドに、warning を出す: 実行ファイルの
+     *   クレートでは、`pub` を付けたものも、当たる。どれが使われるかは、人が書くコードで決まり、`rust` には、分からない。
+     *   モジュールに、Rust が初めから見せている名前（`Result` など）と同じ名前の型があると、そのモジュールの中では、その型が、
+     *   標準の型を隠す。プラグインは、WASM で動き、外のコマンド（`rustfmt`）を、呼べない（Go の基底 `go` は、Go で書いた
+     *   整形のライブラリを、自分の中で呼ぶ）。`rustfmt` は、`#[rustfmt::skip]` を付けた `mod` のファイルを、整形しない。
+     * @adr.consequence 仕様の宣言を足し引きしても、`use` の行は、変わらない。内部の op のメソッドごとの `#[allow(dead_code)]`
+     *   （決定 RUST_ADR5 が決めた形）は、ない: ファイルの頭の属性が、兼ねる。生成したコードの、使われていないものに、warning は
+     *   出ない: 人が、口を実装し忘れたことは、`Impl::new` に渡せないことで分かる（決定 RUST_ADR4）ので、warning には、頼らない。
+     *   人が `cargo fmt` を走らせても、`rust` のファイルは、変わらない。標準の型と同じ名前の型（`Result`、`Option` など）は、
+     *   `rust` の単位では、宣言できない。
+     * @adr.alternative ファイルごとに、使う名前だけを `use` で並べる: 配線の本体を書き換えるたびに、`use` の行が変わり、使う名前を
+     *   集める仕組みが要る
+     * @adr.alternative 標準の型も、完全なパスで書く（例: `std::result::Result`）: すべての関数の形が、長くなる
+     * @adr.alternative 標準の型と同じ名前の型に、`_` を足して、付け替える: 名前を付け替えない決まり（決定 RUST_ADR6）と、違う扱いになる
+     * @adr.alternative 使われないかもしれない宣言ごとに、`#[allow(dead_code)]` を付ける: 付ける先が、宣言の種類ごとの決まりになる
+     * @adr.alternative `rustfmt` と同じ整形を、`rust` が、自分で持つ: `rustfmt` の決まりを、作り直すことになる
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUST_ADR5)
+    RUST_ADR9;
+
+    /**
+     * `rust` は、Rust の形を、まだ決めていない宣言を持つ仕様を、断る。形を当て推量して出すことも、その宣言を黙って落とすことも、しない。
+     *
+     * 断るのは、次の宣言。
+     *
+     * - 本体のあるデコレータ（宣言に、包み方の本体を書いたデコレータ）を、単位の対象の op に付けたもの。
+     * - 形と本体を持つ例外（例外の値を、model の形で持ち、作り方を本体に書いた例外）。
+     * - `ambient`（人が書く値の宣言）と、`bind`（状態で埋める引数の位置の宣言）。
+     * - リテラルの型を、model のフィールドの型そのもの、union のアームの型そのもの、分類のケースの `as` の、ほかの位置に使った宣言と、
+     *   リテラルの型で絞り込むケースを持つ、状態の分類。
+     *
+     * 断る決まりの持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ21`、`Requirement.RUST_REQ22`。形を決めたら、その決まりから、外す。
+     *
+     * @adr.context Go の基底 `go` は、本体のあるデコレータ、形と本体を持つ例外、`ambient`、`bind` に、Go の形を持つ（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ11`、`GO_REQ4`、
+     *   `GO_REQ8`）。リテラルの型の、ほかの位置は、`go` も、形を持たず、断る（`Requirement.GO_REQ23`）。`rust` の決定
+     *   RUST_ADR1〜RUST_ADR8 は、どの形も、決めていない。`rust` を、いま使うのは、hozoc 自身の仕様（`main/spec/`。
+     *   決定 REPO_ADR149）で、その仕様は、断る宣言の、どれも、使っていない。
+     * @adr.consequence 断る宣言を使う仕様は、`rust` の単位では、出力できない: 仕様を書く人は、検査の誤りで、それを知る。形を
+     *   決めるまで、`rust` の要求と実装は、その分、小さい。
+     * @adr.alternative 形を持たない宣言に、何も出さずに、続ける: 生成したコードが、仕様と違う振る舞いをしても、誰も気づかない
+     * @adr.alternative `go` の形を、そのまま Rust に写して、いま決める: 使う仕様がなく、期待する出力を、確かめられない
+     */
+    @adr.proposed
+    RUST_ADR10;
+
+    /**
+     * `rust` は、Go の基底 `go` の出力のうち、Rust の言語の事情で、形が変わる所を、次のように出す。
+     *
+     * | もの | Rust での形 |
+     * |---|---|
+     * | 効果の名前の定数 | `pub const EFFECT_<名前>: hozo_runtime::Effect = hozo_runtime::Effect("<効果の完全な名前>");` |
+     * | 述語で決まる分類の、判定の関数 | ケースごとの、名前と、enum のヴァリアントと、述語の結果を並べた配列を、`hozo_runtime::classify` に渡す |
+     * | 述語で決まる分類の enum | ケースの、仕様での名前を返すメソッド `name` を持つ |
+     * | 効果の入口の確かめ（絞り込んだ引数を持つ効果が、状態を書く前に、引数のケースを確かめること） | 状態の単位を包む構造体 `Checked<状態>State` が、その単位の trait を実装する: 確かめるメソッドのほかは、包んだ単位の、同じメソッドを呼ぶだけのメソッドを、すべて書く |
+     * | 分類の誤りと、入口の確かめの誤り | `hozo_runtime::ClassificationError`、`hozo_runtime::CaseError`。どちらも `.into()` で `hozo_runtime::Error` になる。仕様の例外では、ない |
+     * | `Impl::new` の引数の名前が、当たるとき | 後ろの引数の名前の末尾に、`_` を足す（仕様を、断らない） |
+     * | 宣言のコメント | Rust の文書のコメント（`///`、名前空間は `//!`）。文は、`go` のコメントと同じにし、名前を、Rust の名前にする |
+     *
+     * @adr.context `go` は、効果の名前を、文字列が元の型（`runtime.Effect`）の定数にし、分類のケースの名前を、判定の誤りの中で、
+     *   定数の番号から引く。分類の誤りと、入口の確かめの誤りは、`error` を実装した、二つの型。コメントは、Go の `//`。Rust の
+     *   `const` に書ける値は、限られ（文字列を包む構造体は、書ける）、enum は、番号から名前を引く表を、ひとりでには、持たない。
+     *   Rust の道具（rustdoc、エディタ）が、宣言の説明として読むのは、文書のコメント。`go` は、分類の判定の関数の中身（すべての述語を呼び、真の数を数える）を、分類ごとに、Go のコードとして出す。入口の
+     *   確かめは、状態の単位のインターフェースを埋め込んだ構造体に、確かめるメソッドだけを書く: Go は、埋め込んだ値のメソッドを、
+     *   ひとりでに引き継ぐ。Rust には、埋め込みが、ない。`go` は、`New` の引数の名前が当たると、後ろに `_` を足す。`rust` は、
+     *   仕様の名前を写した結果が当たる仕様を、断る（決定 RUST_ADR6）が、`Impl::new` の引数の名前は、種類の違うもの（状態と、別の
+     *   名前空間）が、同じ名前を持ちうる（状態 `store` と、名前空間 `store`）: どちらも、仕様では、当たらない名前。
+     * @adr.consequence 判定の数え方は、`hozo-runtime` に、一つだけある。入口の確かめを持つ状態の単位は、メソッドの数だけ、呼び直す
+     *   メソッドを持つ。状態と、別の名前空間が、同じ名前でも、仕様を直さずに、出力できる。
+     * @adr.alternative 判定の関数の中身を、分類ごとに、すべて出す: 同じ数え方が、分類の数だけ、生成したコードに並ぶ
+     * @adr.alternative 入口の確かめを、`Impl` の配線の側（効果を呼ぶ所）に書く: 配線を通さずに、`Impl` のフィールドの単位を呼ぶ
+     *   相乗りのコードに、確かめが掛からない
+     * @adr.alternative `Impl::new` の引数の名前が当たる仕様を、断る: 仕様では当たらない名前を、出力の言語の都合で、直させることになる
+     */
+    @adr.proposed
+    RUST_ADR11;
+
+    /**
+     * `rust` は、リテラルの型のフィールドを、構造体に持たせず、失敗の表示に、例外の引数の値を入れない。クレート `hozo-runtime` を
+     * 置くまでは、そのクレートの名前の形の持ち主を、要求の例にする。
+     *
+     * - model の、リテラルの型のフィールド（例: `kind: "core"`）は、Rust の構造体に、フィールドを持たない。値は、型で決まっている。
+     * - `hozo_runtime::Error` の表示（`Display` と `Debug`）は、仕様の例外について、完全な名前だけを出す。例外の引数の値は、出さない。
+     * - 生成したコードが使う `hozo-runtime` の名前（`Error`、`Exception`、`Effect`、`classify`、`ClassificationError`、`CaseError`、
+     *   日時の型）の形の持ち主は、クレートを置くまでは、`plugins/rust/spec/rust.hozo` のケースの説明の例。置いた後は、クレートの説明。
+     * - 型を使う相手の名前空間の、型の置き場の単位の `source_dir`（決定 RUST_ADR5）が、自分の単位と違う設定は、断る。
+     *
+     * @adr.context Go の基底 `go` は、リテラルの型のフィールドを、構造体に持たせない（`plugins/go/spec/go.hozo` の
+     *   `Requirement.GO_REQ4`）: 持たせると、人が書く中身が、合わない値を入れられる。`go` の例外の `Error()` は、完全な名前だけを
+     *   返す: 文言は、ログにそのまま出るので、引数の秘密（トークンなど）を、出さない。`rust` の例外の構造体は、`Debug` を
+     *   持つ（決定 RUST_ADR7）。`go` のライブラリ `runtime` の形の持ち主は、そのパッケージの説明（`plugins/go/runtime/doc.go`）。
+     *   `hozo-runtime` は、まだ、ない（置く順は、決定 RUST_ADR1）。`rust` は、別の名前空間の型を、`crate::` で始まるパスで指す
+     *   （決定 RUST_ADR5）ので、別のクレートにある型は、指せない。
+     * @adr.consequence リテラルの型のフィールドを、JSON に読み書きするのは、基底の、JSON の読み書きの側になる。例外の構造体を、
+     *   人のコードが、じかに `{:?}` で出せば、引数の値は、出る。`hozo-runtime` を置くときは、要求の例の形に、合わせる。
+     * @adr.alternative リテラルの型のフィールドを、値を一つしか持たない型のフィールドにする: フィールドごとに、型が要り、人が書く
+     *   構造体のリテラルが、長くなる
+     * @adr.alternative `hozo-runtime` の形を、いま、決定に、すべて並べる: 実装と一緒に確かめられない形を、先に固めることになる
+     */
+    @adr.proposed
+    RUST_ADR12;
   }
 }
