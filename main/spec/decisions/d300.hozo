@@ -2772,7 +2772,7 @@ namespace hozo.decisions {
      * @adr.alternative 並びの引数の要素ごとに、別々のケースを許す: 前のケースを、要素ごとに言う型がなく、効果の約束が、一つの遷移で
      *   言えなくなる
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR399;
   }
 }
