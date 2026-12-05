@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR396）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR397）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR396 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR397 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2703,5 +2703,45 @@ namespace hozo.decisions {
      */
     @adr.proposed
     MAIN_ADR396;
+
+    /**
+     * 受けた例外を、分類で分けて受ける短い書き方は、`catch match (e by 分類) { アーム … }`。
+     *
+     * ```
+     * try {
+     *   next();
+     * } catch match (e by Delivery) {
+     *   Undelivered => none;
+     *   Other => throw e;
+     * }
+     * ```
+     *
+     * - 意味は、`catch (e) { match (e by 分類) { アーム … } }` と同じ。IR でも、同じ形（`plugins/language/docs/ir.md`「配線」）。
+     * - `catch` の後ろは、`match` の文と同じ形: 丸括弧の中に `by` と分類を書き、波括弧の中に、`match` のアーム（`else` のアームを含む）を
+     *   並べる。文は書けない。
+     * - 丸括弧の中の `e` は、受けた例外に付ける、新しい名前。`catch (e)` の `e` と同じ役で、書ける所と名前の決まりも同じ
+     *   （`main/docs/check.md`「例外を受ける」）。ふつうの `match` の丸括弧の中は、すでにある値を書く所だが、`catch match` の丸括弧の
+     *   中だけは、名前を入れる所になる。
+     *
+     * 書き始めの語で、中の形が分かれる: `catch (` の後ろは、いつも、ふつうのブロック。`catch match (` の後ろは、アームの並び。
+     *
+     * @adr.context 短い書き方は、`catch (e by 分類) { アーム … }` だった（決定 MAIN_ADR142 の（4））。`catch (e) { … }` と、`catch (e` まで
+     *   同じ書き始めで、丸括弧の中に `by` があるかないかで、波括弧の中が、文を並べたブロックにも、`match` のアームの並びにもなった。
+     *   読む人は、波括弧の中を読む前に、丸括弧の中を見返さないと、中の書き方が分からなかった。短い書き方では、`match` という語も、
+     *   書かれなかった。
+     * @adr.consequence `catch (e by 分類)` は、書けない（構文エラー）。文書とサンプルの `catch (e by` と書いた所（`main/docs/`、
+     *   `plugins/language/docs/`、`tests/samples/order-app/`）は、すべて `catch match (e by` に書き直す。決定 MAIN_ADR395 の表の
+     *   `catch (e by 分類)` は、`catch match (e by 分類)` のことと読む（決定は書き直さない）。パーサー（`main/internal/syntax`）が変わる。
+     *   予約語は増えない（`catch` と `match` は、どちらも予約語）。入れ子の深さの点数は、変わらない
+     * @adr.alternative 短い書き方を、なくし、いつも `catch (e) { match (e by 分類) { … } }` と書く: 書き方は一つになるが、受けた例外を
+     *   分類して処理する、よくある形で、入れ子が一段、深く見える
+     * @adr.alternative `catch` の語を、`match` に置き換える（`try { … } match (e by 分類) { … }`）: `try` の後ろに、受ける語が二つ
+     *   （`catch`、`match`）あることになり、「受ける」ことが、語から読めない
+     * @adr.alternative 丸括弧の中の `by` の有無で、波括弧の中をブロックかアームの並びかに分ける（`catch (e by 分類) { アーム … }`）:
+     *   書く量は少ないが、`catch (e` まで書き始めが同じで、中の形が丸括弧の中で決まる
+     */
+    @adr.proposed
+    @adr.amends(Decision100.MAIN_ADR142)
+    MAIN_ADR397;
   }
 }
