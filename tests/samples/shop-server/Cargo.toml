@@ -1,0 +1,27 @@
+# サンプル shop-server の Rust のクレート（tests/samples/README.md「置き方」）。人が書く。
+# 期待する出力（gen/rust/）を、クレートの中身にして、人が書いたテスト（app-rust/）と一緒に、cargo test で動かす。
+[package]
+name = "shop-server"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# クレートのルートは、hozo.toml の [options.rust] の source_dir のディレクトリの lib.rs
+[lib]
+path = "gen/rust/lib.rs"
+
+[[test]]
+name = "json"
+path = "app-rust/json.rs"
+
+[[test]]
+name = "store"
+path = "app-rust/store.rs"
+
+[dependencies]
+# 生成したコードが使うクレート（plugins/rust/spec/rust.hozo）。serde は、JSON の読み書きの impl が、名前を書く
+hozo-runtime = { path = "../../../plugins/rust/runtime" }
+serde = "1"
+
+# リポジトリのほかのクレートの workspace に、入らない
+[workspace]
