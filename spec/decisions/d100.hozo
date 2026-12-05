@@ -1067,7 +1067,7 @@ namespace hozo.decisions {
      *   するので、段ごとに、どのテストが通るはずかを言えない
      * @adr.alternative 機能を一つずつ作り終えてから、ハーネスを、最後にまとめて当てる: 誤りが、最後まで見えない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR152;
   }
 }
