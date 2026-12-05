@@ -1241,7 +1241,7 @@ namespace hozo.decisions {
      *   今の実装のビルドに依る。今の Go のテストを、切り替えの前に消すので、同じ入力と期待を、前から通している側の結果と、
      *   比べられない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR154)
     REPO_ADR157;
   }
