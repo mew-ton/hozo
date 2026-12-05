@@ -8,7 +8,7 @@ WASM_PLUGINS := go go-valid go-sqlite go-http go-cli go-design http valid db
 # go.work があっても、使わない: モジュールが、自分の go.mod だけでビルドできることを、確かめる（docs/packages.md「モジュール」）
 export GOWORK := off
 
-# hozoc を bin/ に作り、このリポジトリのプラグインを、WASM にビルドし、どのモジュールも、ビルドできることを確かめる
+# hozoc-old（今の実装。決定 REPO_ADR154）を bin/ に作り、このリポジトリのプラグインを、WASM にビルドし、どのモジュールも、ビルドできることを確かめる
 build: plugins
 	cd main && go build -o ../bin/ ./cmd/...
 	for m in $(MODULES); do (cd $$m && go build -o /dev/null ./...) || exit 1; done

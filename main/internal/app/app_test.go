@@ -108,7 +108,7 @@ func copyCorpus(t *testing.T) string {
 	return dir
 }
 
-// run は dir を作業ディレクトリにして、main/cmd/hozoc/main.go と同じ組み立て（App の Ops と Presenter を
+// run は dir を作業ディレクトリにして、main/cmd/hozoc-old/main.go と同じ組み立て（App の Ops と Presenter を
 // 生成した cli.Main に渡す）で hozoc を走らせる。
 //
 // プロセスの環境は読まない: 環境変数は env にあるものだけ（HOZO_PLUGIN_PATH も）、ホームは渡さない（App.Home が空）。
@@ -118,7 +118,7 @@ func run(t *testing.T, dir string, env map[string]string, args ...string) (code 
 	return runHome(t, dir, "", env, args...)
 }
 
-// runHome は run と同じで、ホームディレクトリ（App.Home。main/cmd/hozoc/main.go では os.UserHomeDir()）を home にする。
+// runHome は run と同じで、ホームディレクトリ（App.Home。main/cmd/hozoc-old/main.go では os.UserHomeDir()）を home にする。
 func runHome(t *testing.T, dir, home string, env map[string]string, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	var out, errOut bytes.Buffer

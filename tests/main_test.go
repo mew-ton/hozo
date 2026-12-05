@@ -10,15 +10,28 @@ import (
 	"testing"
 )
 
-// hozocEnv は、テストが走らせる hozoc の実行ファイルを、名指しする環境変数（docs/testing.md「走らせる hozoc」）。
-const hozocEnv = "HOZO_TEST_HOZOC"
+// hozocCommand は、テストが走らせる hozoc のコマンド一つ（docs/testing.md「走らせる hozoc」の表の一行。決定 REPO_ADR154）。
+type hozocCommand struct {
+	name    string // コマンドの名前。ハーネスのテストの、サブテストの名前の頭
+	module  string // main パッケージのある Go のモジュール（リポジトリのルートからの相対パス）
+	pkg     string // main パッケージ（module からの相対パス）
+	samples bool   // サンプル（TestSamples）を当てるか
+	bin     string // TestMain がビルドした実行ファイル
+}
 
-// hozocBin は、テストが走らせる hozoc の実行ファイル（TestMain が決める）。このパッケージは、本体（main/）とは別の Go のモジュールで、本体の中
+// hozocOld は、今の実装のコマンド hozoc-old。
+var hozocOld = &hozocCommand{name: "hozoc-old", module: "main", pkg: "./cmd/hozoc-old", samples: true}
+
+// hozocCommands は、docs/testing.md「走らせる hozoc」の表のうち、当てるハーネスのあるコマンド。作り直した hozoc は、段（決定
+// REPO_ADR152）が終わったら、足す（Rust なので、ビルドの仕方も、そのときに足す）。
+var hozocCommands = []*hozocCommand{hozocOld}
+
+// hozocBin は、コマンドごとのサブテストを持たないテスト（生成物の一致、プラグインの診断）が走らせる、hozoc-old の実行ファイル。このパッケージは、
+// 本体（main/）とは別の Go のモジュールで、本体の中
 // （main/internal）を import できない: 本体を使うときは、利用者と同じく、実行ファイルを通す（docs/testing.md「テストの置き場」）。
 var hozocBin string
 
-// TestMain は、テストの初めに、走らせる hozoc の実行ファイルを決め（hozocEnv。名指しがなければ、本体をビルドする）、このリポジトリの
-// プラグインを WASM に、ビルドする
+// TestMain は、テストの初めに、hozocCommands のコマンドを実行ファイルに、このリポジトリのプラグインを WASM に、ビルドする
 // （docs/testing.md「プラグインの WASM」）。hozoc が起動するのは WASM だけで、WASM はリポジトリに入れない。
 func TestMain(m *testing.M) {
 	os.Exit(run(m))
@@ -39,21 +52,14 @@ func run(m *testing.M) int {
 		return 1
 	}
 	defer os.RemoveAll(tmp)
-	if named := os.Getenv(hozocEnv); named != "" {
-		if hozocBin, err = filepath.Abs(named); err == nil {
-			_, err = os.Stat(hozocBin)
-		}
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s の実行ファイルを使えない: %v\n", hozocEnv, err)
-			return 1
-		}
-	} else {
-		hozocBin = filepath.Join(tmp, "hozoc")
-		if out, err := goBuild(filepath.Join(repo, "main"), nil, hozocBin, "./cmd/hozoc"); err != nil {
-			fmt.Fprintf(os.Stderr, "hozoc をビルドできない: %v\n%s", err, out)
+	for _, c := range hozocCommands {
+		c.bin = filepath.Join(tmp, c.name)
+		if out, err := goBuild(filepath.Join(repo, c.module), nil, c.bin, c.pkg); err != nil {
+			fmt.Fprintf(os.Stderr, "%s をビルドできない: %v\n%s", c.name, err, out)
 			return 1
 		}
 	}
+	hozocBin = hozocOld.bin
 	// リポジトリのプラグインと、サンプルの中のプラグイン（tests/samples/<名前>/<plugin_dirs>/<プラグイン>）
 	manifests, err := filepath.Glob(filepath.Join(repo, "plugins", "*", "hozo-plugin.toml"))
 	if err != nil || len(manifests) == 0 {
@@ -97,13 +103,13 @@ func hozocMainIn(t *testing.T, dir string, args []string, stdout, stderr io.Writ
 	if hozocBin == "" {
 		t.Skip("go がないので、hozoc をビルドできない")
 	}
-	return hozocRun(dir, []string{"HOZO_PLUGIN_PATH=", "HOZO_CONFIG="}, args, stdout, stderr)
+	return hozocRun(hozocBin, dir, []string{"HOZO_PLUGIN_PATH=", "HOZO_CONFIG="}, args, stdout, stderr)
 }
 
-// hozocRun は、hozocMainIn の本体: 環境変数 env（"名前=値"）を足して走らせる。ホームは、空のディレクトリに向ける（ホームのプラグインを、
+// hozocRun は、hozocMainIn の本体: 実行ファイル bin を、環境変数 env（"名前=値"）を足して走らせる。ホームは、空のディレクトリに向ける（ホームのプラグインを、
 // 探さない）ので、WASM を機械の言葉に直したものを覚える置き場（HOZO_CACHE_DIR。同「起動」）は、今の値を渡す。走らせられなければ、-1。
-func hozocRun(dir string, env []string, args []string, stdout, stderr io.Writer) int {
-	if hozocBin == "" {
+func hozocRun(bin, dir string, env []string, args []string, stdout, stderr io.Writer) int {
+	if bin == "" {
 		fmt.Fprintln(stderr, "go がないので、hozoc をビルドできなかった")
 		return -1
 	}
@@ -119,7 +125,7 @@ func hozocRun(dir string, env []string, args []string, stdout, stderr io.Writer)
 			base = append(base, "HOZO_CACHE_DIR="+filepath.Join(cache, "hozo"))
 		}
 	}
-	cmd := exec.Command(hozocBin, args...)
+	cmd := exec.Command(bin, args...)
 	cmd.Dir = dir
 	cmd.Env = append(append(os.Environ(), base...), env...)
 	cmd.Stdout, cmd.Stderr = stdout, stderr

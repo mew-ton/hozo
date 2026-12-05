@@ -254,7 +254,7 @@ GOTOOLCHAIN=local go test -coverprofile=/tmp/cover.out -coverpkg=./... ./...
 ```
 
 ```bash
-(cd ../../../main && go build -o /tmp/hozoc ./cmd/hozoc)
+(cd ../../../main && go build -o /tmp/hozoc ./cmd/hozoc-old)
 ```
 
 ```bash

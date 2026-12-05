@@ -130,13 +130,13 @@ func (d diagnostic) String() string {
 	return fmt.Sprintf("%s: %s[%s]: %s", pos, d.Severity, d.Code, d.Message)
 }
 
-// diagnose は、例 s のプロジェクトで `hozoc build --no-emit --format json` を走らせ、診断を返す。診断を持つ終わり方は、終了コード
+// diagnose は、例 s のプロジェクトで、コマンド h に `build --no-emit --format json` を渡して走らせ、診断を返す。診断を持つ終わり方は、終了コード
 // 0、1、2（main/docs/diagnostics.md「終了コード」。出力の形は、同「json」）。ほかの終わり方は、テストの失敗。
 // プロジェクトの外の場所のプラグインは、渡さない（docs/testing.md「環境からの独立」）。
-func diagnose(t *testing.T, s *sample) []diagnostic {
+func diagnose(t *testing.T, h *hozocCommand, s *sample) []diagnostic {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	code := hozocRun(s.root, "", []string{"build", "--no-emit", "--format", "json"}, &stdout, &stderr)
+	code := hozocRun(h, s.root, "", []string{"build", "--no-emit", "--format", "json"}, &stdout, &stderr)
 	var out struct {
 		Warnings []diagnostic `json:"warnings"`
 		Value    struct {
@@ -330,9 +330,9 @@ func codeFor(id string) string {
 
 // runSample は例を hozoc の実行ファイルに通し（diagnose）、注釈と比べる。ng なら期待の集合と診断の集合が等しいこと。
 // ok なら注釈がなく、診断も一つもないこと。code は ng の例に現れるべきエラーコードで、現れたら true を返す。
-func runSample(t *testing.T, s *sample, ok bool, code string) bool {
+func runSample(t *testing.T, h *hozocCommand, s *sample, ok bool, code string) bool {
 	t.Helper()
-	diags := diagnose(t, s)
+	diags := diagnose(t, h, s)
 	want := s.expectations()
 	got := actual(diags)
 	var problems []string
@@ -371,60 +371,67 @@ func runSample(t *testing.T, s *sample, ok bool, code string) bool {
 	return seen
 }
 
-// TestRules は main/tests/rules/<エラーコード>/ の各例を hozoc の実行ファイルに通して注釈と比べる。
+// TestRules は main/tests/rules/<エラーコード>/ の各例を、コマンドごとに（docs/testing.md「走らせる hozoc」）、hozoc の実行ファイルに通して注釈と比べる。
 func TestRules(t *testing.T) {
 	entries, err := os.ReadDir(rulesDir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range entries {
-		if !e.IsDir() || e.Name() == "plugins" { // plugins/ は既定の fixture
+	for _, h := range hozocCommands {
+		if !h.rules {
 			continue
 		}
-		e := e
-		t.Run(e.Name(), func(t *testing.T) {
-			ruleDir := filepath.Join(rulesDir, e.Name())
-			if reason, err := os.ReadFile(filepath.Join(ruleDir, "skip.txt")); err == nil {
-				t.Skipf("skip.txt: %s", strings.TrimSpace(string(reason)))
-			}
-			id := ruleID(e.Name())
-			code := codeFor(id)
-			samples, err := os.ReadDir(ruleDir)
-			if err != nil {
-				t.Fatal(err)
-			}
-			nOK, nNG := 0, 0
-			seen := false
-			for _, s := range samples {
-				name := s.Name()
-				var ok bool
-				switch {
-				case strings.HasPrefix(name, "ok_"):
-					ok = true
-				case strings.HasPrefix(name, "ng_"):
-				default:
-					continue // hozo.toml、<名前>.toml、plugins/、README など
-				}
-				if !s.IsDir() && filepath.Ext(name) != ".hozo" {
+		t.Run(h.name, func(t *testing.T) {
+			for _, e := range entries {
+				if !e.IsDir() || e.Name() == "plugins" { // plugins/ は既定の fixture
 					continue
 				}
-				if ok {
-					nOK++
-				} else {
-					nNG++
-				}
-				s := s
-				t.Run(strings.TrimSuffix(name, ".hozo"), func(t *testing.T) {
-					if runSample(t, buildSample(t, ruleDir, s), ok, code) {
-						seen = true
+				e := e
+				t.Run(e.Name(), func(t *testing.T) {
+					ruleDir := filepath.Join(rulesDir, e.Name())
+					if reason, err := os.ReadFile(filepath.Join(ruleDir, "skip.txt")); err == nil {
+						t.Skipf("skip.txt: %s", strings.TrimSpace(string(reason)))
+					}
+					id := ruleID(e.Name())
+					code := codeFor(id)
+					samples, err := os.ReadDir(ruleDir)
+					if err != nil {
+						t.Fatal(err)
+					}
+					nOK, nNG := 0, 0
+					seen := false
+					for _, s := range samples {
+						name := s.Name()
+						var ok bool
+						switch {
+						case strings.HasPrefix(name, "ok_"):
+							ok = true
+						case strings.HasPrefix(name, "ng_"):
+						default:
+							continue // hozo.toml、<名前>.toml、plugins/、README など
+						}
+						if !s.IsDir() && filepath.Ext(name) != ".hozo" {
+							continue
+						}
+						if ok {
+							nOK++
+						} else {
+							nNG++
+						}
+						s := s
+						t.Run(strings.TrimSuffix(name, ".hozo"), func(t *testing.T) {
+							if runSample(t, h, buildSample(t, ruleDir, s), ok, code) {
+								seen = true
+							}
+						})
+					}
+					if nOK == 0 || nNG == 0 {
+						t.Errorf("%s には ok_* と ng_* が少なくとも一つずつ要る（ok %d、ng %d）", e.Name(), nOK, nNG)
+					}
+					if nNG > 0 && !seen {
+						t.Errorf("%s の ng の例のどれにも %s の注釈がない", e.Name(), code)
 					}
 				})
-			}
-			if nOK == 0 || nNG == 0 {
-				t.Errorf("%s には ok_* と ng_* が少なくとも一つずつ要る（ok %d、ng %d）", e.Name(), nOK, nNG)
-			}
-			if nNG > 0 && !seen {
-				t.Errorf("%s の ng の例のどれにも %s の注釈がない", e.Name(), code)
 			}
 		})
 	}

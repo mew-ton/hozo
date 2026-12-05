@@ -43,11 +43,11 @@ func repoPlugins(t *testing.T) string {
 	return plugins
 }
 
-// hozocCorpus は、ディレクトリ dir のプロジェクトで hozoc を走らせる。リポジトリの plugins/ を HOZO_PLUGIN_PATH として渡す。
+// hozocCorpus は、ディレクトリ dir のプロジェクトで hozoc-old を走らせる。リポジトリの plugins/ を HOZO_PLUGIN_PATH として渡す。
 // ほかの環境は渡さない。
 func hozocCorpus(t *testing.T, dir string, args []string, stdout, stderr io.Writer) int {
 	t.Helper()
-	return hozocMainEnv(dir, pluginPathEnv(repoPlugins(t)), args, stdout, stderr)
+	return hozocMainEnv(hozocBin, dir, pluginPathEnv(repoPlugins(t)), args, stdout, stderr)
 }
 
 // requireGo は `go` が PATH になければテストを飛ばす（出力の Go を、go の道具で確かめるため）。

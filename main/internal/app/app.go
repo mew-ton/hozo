@@ -15,7 +15,7 @@
 //   - コマンドの行の build が、フラグで、道を分ける所（分類 hozo.cli.Flag の match）も、生成した本体が持つ: 人が書く述語は、ない。
 //
 // [App.Usecases] が、これらを compiler.New に渡し、[App.Ops] が、その結果を、コマンドの行の New に渡す。口はどれも
-// インターフェースで、実装は New の位置引数なので、メソッドの書き忘れも、渡し忘れも、コンパイルできない。main/cmd/hozoc/main.go は、
+// インターフェースで、実装は New の位置引数なので、メソッドの書き忘れも、渡し忘れも、コンパイルできない。main/cmd/hozoc-old/main.go は、
 // その結果を cli.Main に渡す。
 //
 // 境界の型は生成したもの（compiler.CheckInput、compiler.Diagnostic、compiler.CheckFailed など）で、中の豊かな型
@@ -54,7 +54,7 @@ type App struct {
 	// Stderr はプラグインの標準エラーを流す先（plugins/language/docs/plugin-protocol.md「起動」）。nil なら os.Stderr。
 	Stderr io.Writer
 	// Home はホームディレクトリ。プラグインの探索が <ホーム>/.hozo/plugins を見るのに使う（plugins/language/docs/plugin-protocol.md「探索」の 3）。
-	// 空なら探さない。App はプロセスの環境から読まない: main/cmd/hozoc/main.go が os.UserHomeDir() を入れる。
+	// 空なら探さない。App はプロセスの環境から読まない: main/cmd/hozoc-old/main.go が os.UserHomeDir() を入れる。
 	// 探索のもう一つの外の場所 HOZO_PLUGIN_PATH は、main/spec/cli.hozo の入力の pluginPath で届く（cli.Main に渡した env から）。
 	Home string
 	// Stdin と Stdout は lsp が話す相手（main/spec/lsp.hozo の Requirement.Transport）。nil なら os.Stdin / os.Stdout。

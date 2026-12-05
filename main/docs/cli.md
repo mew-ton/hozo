@@ -6,7 +6,7 @@
 
 コマンドとユースケースの振る舞いの持ち主は、hozoc 自身の仕様（「cli.hozo」）。
 
-葉の op と、状態の単位の実装（手で書くもの）の持ち主は、`main/internal/app` のコードとコメント（パッケージ `app` の説明）と、`main/cmd/hozoc/main.go`（決定 MAIN_ADR290）。
+葉の op と、状態の単位の実装（手で書くもの）の持ち主は、`main/internal/app` のコードとコメント（パッケージ `app` の説明）と、`main/cmd/hozoc-old/main.go`（決定 MAIN_ADR290）。
 
 ## cli.hozo
 

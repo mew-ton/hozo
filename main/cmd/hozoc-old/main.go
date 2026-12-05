@@ -1,4 +1,4 @@
-// Command hozoc は Hozo の仕様を検査し、各言語のコードに展開する CLI（main/docs/cli.md）。
+// Command hozoc-old は、今の実装の hozoc（作り直しの間の名前。決定 REPO_ADR154）: Hozo の仕様を検査し、各言語のコードに展開する CLI（main/docs/cli.md）。
 //
 // 骨組みは main/spec/cli.hozo から生成したもの（docs/requirements.md「自己展開」の 3）: ユースケースの名前空間 hozo.compiler と、コマンドの行の
 // 名前空間 hozo.cli の、型と op の形と配線 main/internal/gen/hozo/compiler、main/internal/gen/hozo/cli（基底 go と go-valid。plugins/go/spec/go.hozo、
