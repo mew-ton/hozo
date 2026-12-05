@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR395）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR396）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR395 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR396 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2679,5 +2679,29 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision100.MAIN_ADR184)
     MAIN_ADR395;
+
+    /**
+     * 分類の対象に、関数を、種類（op、`read`、効果）によらず書ける。その関数が返した値の分類になる（`classify Lookup of orderById { … }`。
+     * 対象の型は、その関数の戻り値の型）。
+     *
+     * - 対象にできるのは、値を返す関数（戻り値の型が `void` でも `never` でもない）。そうでなければ CLS_REQ4。効果は `void` のほかを
+     *   返せないので、効果を書けば、いつも CLS_REQ4。
+     * - ケースの書き方（`orderById as Order`、`orderById as else`）と、絞り込んだ型（`Order on Lookup.Found`）は、種類によらず同じ。
+     * - 対象にすることは、呼び出しではない。`read` を対象にした分類の宣言は、状態を読むことにならない。どの名前空間の関数でもよく、
+     *   `export` の有無によらない。
+     *
+     * @adr.context 分類の対象に書ける関数は、op だけだった（op の分類。`main/docs/check.md`「分類」の「対象」）。`read` を書けば、名前の
+     *   解決が、種類の誤り（RES_REQ4）にした。`read` の返した値を分けるには、型の分類（`classify Known of Order? { … }`）を書くか、
+     *   `read` をそのまま呼ぶ op を挟んだ。サンプル `order-app` では、「引いたものがあるか」という同じ形の型の分類が、名前空間ごとに
+     *   並んだ（`tests/samples/order-app/README.md`「分かったこと」の F12）。
+     * @adr.consequence 「関数の結果の分類」の決まりが、関数の種類によらず一つになる。IR の `Classify.subject` は、関数を指す参照として、
+     *   `read` も指せるようになる。`read` の結果を分けていた型の分類は、`read` の分類に書き直せる（書き直すかは、仕様ごと）。
+     * @adr.alternative `read` だけを、対象に足す: 効果を対象に書いたときの誤りが、名前の解決（RES_REQ4）と、値を返さない関数の誤り
+     *   （CLS_REQ4）とに分かれ、同じ理由（値を返さない）の誤りが、種類で違うコードになる
+     * @adr.alternative 対象は op のままにする: 状態を読むかどうかは、返した値を分けることに関わらないのに、`read` の結果だけ、名前の
+     *   付かない型の分類で書くことになる
+     */
+    @adr.proposed
+    MAIN_ADR396;
   }
 }
