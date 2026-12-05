@@ -1,9 +1,9 @@
-// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR30）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン http の決定の記録（HTTP_ADR1〜HTTP_ADR31）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR30 */
+  /** 語彙のプラグイン http の決定。HTTP_ADR1〜HTTP_ADR31 */
   classify Decision000 of never {
     /**
      * `http` の語彙に、op を呼ぶ前の失敗の例外 `BadRequest`（と、運ぶ値の model）を足す。`@http.get` / `@http.post` の `throws` には、まだ入れない。HTTP の通信の上の形の持ち主は `go-http` の文書
@@ -687,5 +687,31 @@ namespace hozo.decisions {
      */
     @adr.accepted
     HTTP_ADR30;
+
+    /**
+     * 例外の HTTP のステータスは、例外に付ける `@http.status(code)` で、例外ごとに一つ決める。引数 `code` の型は、語彙 `http` が持つ列挙
+     * `http.Status`（`decorator status(code: Status) for exception;`）。
+     *
+     * - `http.Status` は、使ってよいステータスを、アームに並べた列挙（`union Status { BadRequest: 400; NotFound: 404; … }`）。並べるのは、
+     *   RFC 9110 が 15.5 節（4xx）と 15.6 節（5xx）で名前を付けたものと、RFC 6585 の 428、429、431、511。アームの名前は、その RFC の
+     *   理由の句を、語の頭を大文字にしてつないだもの（`NotFound`、`TooManyRequests`）。
+     * - 書き方は、二つとも同じ値: リテラル（`@http.status(404)`）と、アームの名前（`@http.status(http.Status.NotFound)`。決定 MAIN_ADR394）。
+     * - 並びにないステータス（`@http.status(418)`）は、型の検査が断る（TYPE_REQ4）。語彙のプラグイン `http` は、ステータスの値を確かめない。
+     * - ステータスを、例外の形のフィールドの値から決める形は、持たない。意味の違う失敗には、別の例外を宣言する。
+     *
+     * @adr.context ステータスは、`@http.status(code: int)` で、例外ごとに数を書いていた（`plugins/http/spec/http.hozo` の
+     *   `Wire.HTTP_REQ5`。応答の形は、決定 HTTP_ADR23）。どの数でも書け、失敗の応答に使わない数（200、418 など）を書いても、検査を通った。
+     *   一つの例外が、場合によって違うステータスを返せるように、例外の形のフィールド（`status: Status`）から決める形も、考えに出ていた。
+     * @adr.consequence 使えるステータスが、語彙の宣言に並ぶ。今ある、数で書いた `@http.status` は、並びにある数なら、そのまま通る。
+     *   `@http.badRequest(code, message)` の `code` は、`int` のままで、範囲（400〜499）は、要求 `HTTP_REQ24` が確かめる。
+     *   生成したクライアントとテストは、今までどおり、例外を、応答の `error` の FQN で見分ける
+     * @adr.alternative ステータスを、例外の形のフィールドの値から決める（フィールドに付けた印で、どのフィールドかを示す）: 仕様を読んでも、
+     *   その例外が、どのステータスを返しうるかが分からない。呼ぶ側は、例外を、ステータスではなく `error` の FQN で見分けるので、
+     *   一つの例外の中でステータスを変えても、使われない
+     * @adr.alternative 引数を `int` のままにし、範囲を、語彙のプラグイン `http` が確かめる: 使えるステータスの一覧が、宣言に現れず、
+     *   プラグインの検査に隠れる
+     */
+    @adr.proposed
+    HTTP_ADR31;
   }
 }

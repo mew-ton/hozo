@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR393）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR300〜MAIN_ADR394）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR393 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR300〜MAIN_ADR394 */
   classify Decision300 of never {
     /**
      * 一つの効果が変えるのは一つの状態の一つの変化。宛先は組み込みの効果か、分類の遷移（`effect e on C: A -> B`）
@@ -2621,5 +2621,31 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR393;
+
+    /**
+     * デコレータの引数に、列挙（アームの型が、リテラルの型の union）のアームを、`U.A` と、名前で渡せる（`@http.status(http.Status.NotFound)`）。
+     * 渡した値は、そのアームのリテラルを書いたのと同じ（`@http.status(404)` と同じ）。
+     *
+     * - 引数の型が、その列挙なら、そのアームに入る。引数の型が、リテラルの型が渡せる型（`int`、`string` など）でも、渡せる。
+     * - リテラル（`404`）を、列挙の型の引数に渡せることは、`main/docs/types.md`「互換」の規則 14（union に入れる。決定 MAIN_ADR171）による。
+     *   この決定は、名前で渡す書き方だけを足す。
+     * - IR の `Application.args` では、リテラルの値と、同じ形で渡す（`plugins/language/docs/ir.md`「デコレータの適用」の `literal`）。
+     *   プラグインは、リテラルで書いたか、アームの名前で書いたかを、見分けない。
+     * - アームの型が、リテラルの型でないアーム（`union Pet { D: Dog; }` の `Pet.D`）は、値がないので、渡せない（RES_REQ9）。
+     *
+     * @adr.context 列挙のアームを、名前で値として書けるのは、配線の式の、値の位置だけだった（決定 MAIN_ADR330）。デコレータの引数
+     *   （`main/docs/types.md`「デコレータの引数」の表）は、型の位置に、リテラルと、op の引数への参照しか受けず、列挙のアームは、
+     *   リテラル（`404`）でしか書けなかった。語彙 `http` の `@http.status` の引数を、使えるステータスを並べた列挙にするには
+     *   （決定 HTTP_ADR31）、その名前（`NotFound`）で書ける所が、要る。
+     * @adr.consequence 配線の式と、デコレータの引数で、列挙のアームを、同じ書き方で書ける。`main/docs/types.md`「デコレータの引数」の表と、
+     *   `main/docs/resolve.md`「位置ごとに受け付ける種類」に、列挙のアームの値が加わる。IR の形は変わらない
+     * @adr.alternative デコレータの引数では、リテラルだけを受ける: 配線では `Status.NotFound`、デコレータでは `404` と、同じ値を、
+     *   書く所で、違う書き方にする
+     * @adr.alternative IR に、アームの名前を残す: プラグインが、同じ値を、二つの形で読み分けることになる。値として同じものを、
+     *   書き方で区別する理由がない
+     */
+    @adr.proposed
+    @adr.amends(Decision300.MAIN_ADR330)
+    MAIN_ADR394;
   }
 }
