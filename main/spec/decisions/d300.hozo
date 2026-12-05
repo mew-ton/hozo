@@ -2619,7 +2619,7 @@ namespace hozo.decisions {
      * @adr.alternative 最初に読んだブロックを、定義とみなす: ファイルを読む順で、定義が変わる
      * @adr.alternative 二つ以上のブロックの説明を、連ねる: どこが、その名前空間の説明の正かが、分からない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR393;
   }
 }
