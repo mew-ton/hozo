@@ -12,6 +12,9 @@
 //	type Exception interface { error; HozoException() string }
 //	type ClassificationError struct { Classify string; Hits []string }   // 分類の誤り（判定関数と、型で決まる分類の match が返す）。Error() を持つ
 //	type CaseError struct { Effect, Param, Classify string; Want []string; Got string }   // 効果の入口の確かめの失敗（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）。Error() を持つ
+//	type PredicateMismatchError struct { Classify, Case string }   // 述語の食い違い（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と食い違うケースを返したとき」）。MustNarrow と MustNarrowTo の、panic の値。Error() を持つ
+//	func MustNarrow(ok bool, classify, cases string)   // 述語で決まる分類のアームの頭の確かめ: ok が偽なら、*PredicateMismatchError で panic する
+//	func MustNarrowTo[T any](v any, classify, cases string)   // 同じ確かめ: v が、union のアームの Go の型 T の値でなければ、panic する
 //
 // 値の JSON の読み書き（plugins/go/spec/go.hozo の Requirement.GO_REQ5。形の約束は plugins/language/spec/language.hozo の
 // language.contracts.Base）。基底の型の値を、JSON で読み書きする者（HTTP の本文、IR の受け渡し）は、encoding/json の代わりに、これを呼ぶ。
@@ -57,7 +60,7 @@
 //	| `Date` | `date` | `0001-01-01` | `2006-01-02` | `NewDate(年, 月, 日)`、`DateOf(time.Time)`、`ParseDate(文字列)` | `Year` / `Month` / `Day`、`In(時刻帯)`（その日の 0 時）、`Compare`、`String` |
 //	| `TimeOfDay` | `time` | `00:00:00` | `15:04:05`。秒より細かい部分は、末尾の 0 を除いた小数部（読むときは、0〜9 桁） | `NewTimeOfDay(時, 分, 秒, ナノ秒)`、`TimeOfDayOf(time.Time)`、`ParseTimeOfDay(文字列)` | `Hour` / `Minute` / `Second` / `Nanosecond`、`SinceMidnight`、`Compare`、`String`、`Fixed`（小数部を、いつも 9 桁で書く） |
 //
-// - `Effect` と `Exception` は `types.go`、`ClassificationError` は `classify.go` と `wiring.go` が使う。`CaseError` は、`states.go` の、入口の確かめが使う: `Effect` は効果の FQN、`Param` は引数の名前、`Classify` は分類の FQN、`Want` は、引数の型が言うケース（型に書かれた順）、`Got` は、判定関数が返したケース。仕様の例外ではない（`Exception` を満たさない）。`ops.go` と `states.go` が `runtime` を import するのは、関数の引数か戻り値に、`date` か `time` があるときと、`states.go` が、入口の確かめを持つとき。
+// - `Effect` と `Exception` は `types.go`、`ClassificationError` は `classify.go` と `wiring.go` が使う。`MustNarrow` と `MustNarrowTo` は、`wiring.go` の、述語で決まる分類のアームの頭が使う（決定 GO_ADR92）。`CaseError` は、`states.go` の、入口の確かめが使う: `Effect` は効果の FQN、`Param` は引数の名前、`Classify` は分類の FQN、`Want` は、引数の型が言うケース（型に書かれた順）、`Got` は、判定関数が返したケース。仕様の例外ではない（`Exception` を満たさない）。`ops.go` と `states.go` が `runtime` を import するのは、関数の引数か戻り値に、`date` か `time` があるときと、`states.go` が、入口の確かめを持つとき。
 // - `MissingError` はなくした（plugins/go/spec/go.hozo の Requirement.GO_REQ7）。
 // - `runtime` には、標準の相乗りが使う型も置く: `Violation`、`ValidationError`、`CheckFormat` は `go-valid` のもの（持ち主は plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ6）。`DBTxKey`（`ctx` が運ぶ DB のトランザクションの鍵。`struct { DB *sql.DB }`）は `go-sqlite` のもの（持ち主は plugins/go-sqlite/spec/go-sqlite.hozo の Requirement.GOSQL_REQ8）。Go の出力が import するライブラリを一つにするため。`DBTxKey` は、それに加えて、同じ DB を使う二つの名前空間の出力が、同じ鍵を使うため（出力のパッケージごとの型では、共有できない）。
 // - API を変えるときは、生成したコードのヘッダに書く版（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「ファイル」）と合わせて互換を保つ。

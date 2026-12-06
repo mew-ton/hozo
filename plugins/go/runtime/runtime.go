@@ -65,6 +65,36 @@ func (e *ClassificationError) Error() string {
 	return fmt.Sprintf("classification %s: %d cases matched (%s)", e.Classify, len(e.Hits), strings.Join(e.Hits, ", "))
 }
 
+// PredicateMismatchError は、述語の食い違い（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と
+// 食い違うケースを返したとき」。決定 GO_ADR92）: 人の書いた述語が、絞り込んだ型に、値の形で当たらない値（値がない。union の、
+// 別のアーム）に、ケースを返した。MustNarrow と MustNarrowTo の、panic の値。仕様の例外ではない（Exception を満たさない）。
+// Classify は分類の FQN、Case は、アームが受けるケースの名前（二つ以上なら ", " でつなぐ）。
+type PredicateMismatchError struct {
+	Classify string
+	Case     string
+}
+
+// Error は "predicate mismatch: <Classify> returned <Case> for a value that is not of the narrowed type"。
+func (e *PredicateMismatchError) Error() string {
+	return fmt.Sprintf("predicate mismatch: %s returned %s for a value that is not of the narrowed type", e.Classify, e.Case)
+}
+
+// MustNarrow は、述語で決まる分類のアームの頭で、絞り込んだ対象に、値があること（ok）を確かめる。偽なら、
+// *PredicateMismatchError で panic する。基底が出したコードが、呼ぶ。
+func MustNarrow(ok bool, classify, cases string) {
+	if !ok {
+		panic(&PredicateMismatchError{Classify: classify, Case: cases})
+	}
+}
+
+// MustNarrowTo は、述語で決まる分類のアームの頭で、union の値 v が、アームの Go の型 T の値であることを確かめる。違えば
+// （値のない nil も）、*PredicateMismatchError で panic する。基底が出したコードが、呼ぶ。
+func MustNarrowTo[T any](v any, classify, cases string) {
+	if _, ok := v.(T); !ok {
+		panic(&PredicateMismatchError{Classify: classify, Case: cases})
+	}
+}
+
 // CaseError は、効果の入口の確かめの失敗（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）: 絞り込んだ引数が、言ったとおりのケースに
 // ない。仕様の例外ではない（Exception を満たさない）。効果は、起きていない。
 // Effect は効果の FQN、Param は引数の名前、Classify は分類の FQN、Want は、引数の型が言うケース（型に書かれた順）、
