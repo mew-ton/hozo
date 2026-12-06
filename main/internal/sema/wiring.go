@@ -811,9 +811,13 @@ func (a *analyzer) fillUntyped(b *binding, name string, t exprType, span source.
 	}
 }
 
-// collectUntyped は、型を書かない val に集める式の型 t を、その val に集める、型の分かった最初の式の型と比べる。等しくなければ
-// TYPE_REQ16: val の型を、集める式の型から、導かない（決定 MAIN_ADR407）。val の型は、finishCollect が入れる。
+// collectUntyped は、型を書かない val に集める式の、要素としての型（リテラルの式は、対応する核の型。式ごとに決まり、書く順に
+// よらない）を、その val に集める、型の分かった最初の式のものと比べる。等しくなければ TYPE_REQ16: val の型を、集める式の型から、
+// 導かない（決定 MAIN_ADR407）。val の型は、finishCollect が入れる。
 func (a *analyzer) collectUntyped(b *binding, name string, t exprType, span source.Span) {
+	if t.kind == etLiteral {
+		t = valueType(t.typ)
+	}
 	if first, differs := b.fill(t, span); differs {
 		a.errorf("TYPE_REQ16", span, "val %s に、型の違う式を集めている（%s と %s）。val の型は、集める式の型から導かない。val に型を書く（val %s: T[]）",
 			name, typeName(settledType(first.typ)), typeName(settledType(t)), name).Related = []diag.Related{related(first.span, "先に集める式")}
