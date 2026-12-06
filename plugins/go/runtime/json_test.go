@@ -3,6 +3,7 @@ package runtime
 import (
 	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 )
@@ -373,8 +374,11 @@ func TestUnmarshalJSONSplitsLikeEncodingJSON(t *testing.T) {
 		`{"\u00e9":1,"é2":2,"\ud83d\ude00":3,"a\\b":4,"a\/b":5,"":6,"\"":7,"\\\"":8}`,
 		`{"a":{"a":{"a":[{"a":1},{"a":2}]}},"b":[[[]],[{}]]}`,
 	} {
+		// 比べる相手は、数を json.Number で読む encoding/json（unknown の中の数の読み方。決定 GO_ADR90）
 		var want map[string]any
-		if err := json.Unmarshal([]byte(in), &want); err != nil {
+		dec := json.NewDecoder(strings.NewReader(in))
+		dec.UseNumber()
+		if err := dec.Decode(&want); err != nil {
 			t.Fatalf("入力 %s: %v", in, err)
 		}
 		var got map[string]any
