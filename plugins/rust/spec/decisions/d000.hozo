@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR69）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR70）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR69 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR70 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1849,5 +1849,42 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR69;
+
+    /**
+     * 基底 `rust` が出す `mod.rs` は、ヘッダの行の次に、clippy の lint の群れを、すべて許す、内側の属性を持つ。名前空間のモジュールと、
+     * その下のすべて（基底のファイル、同じ単位が出力する子孫の名前空間、相乗りのモジュール）に効く。
+     *
+     * ```rust
+     * #![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
+     * ```
+     *
+     * - 基底のテストは、生成したコードを組んだクレートに、`cargo clippy --locked -- -D warnings -W clippy::pedantic` を掛ける。
+     *
+     * @adr.context 基底のファイル（`types.rs` など）の頭は、使われていない生成物への rustc の warning を止める
+     *   `#![allow(dead_code, unused_imports)]` だけを持ち、`mod.rs` は、属性を持たなかった（決定 RUST_ADR9）。hozoc 自身の仕様
+     *   （`main/spec/`）を `rust` だけで出したクレートに、`cargo clippy -- -D warnings` を掛けると、`needless_return`（関数の最後の
+     *   `return` の文）と `needless_borrow`（要らない `&`）の誤りになった。基底のテストの入力の出力は、ほかに、`ptr_arg`（`&String`
+     *   と `&Vec<T>` の引数）、`too_many_arguments`（`Impl::new`）、`new_without_default`（引数のない `Impl::new`）、
+     *   `just_underscores_and_digits`（`_1` のような名前）、`needless_late_init`、`manual_map`、`single_match`、`explicit_auto_deref` の
+     *   誤りにもなった。`ptr_arg` は、op のメソッドが、どの型の引数も `&<型>` で受け取る形（`Requirement.RUST_REQ6`）から、
+     *   `too_many_arguments` は、`Impl::new` が、受け取る口ごとに引数を一つ持つ形（`Requirement.RUST_REQ7`）から、生じる。`mod.rs` は、
+     *   仕様の名前空間の説明を、文書のコメント `//!` に写す（`Requirement.RUST_REQ14`）: 群れ `clippy::pedantic` の `doc_markdown` は、
+     *   その文の中の、逆引用符のないコードの字面（`Impl::new`）を、誤りにする。clippy は、版ごとに lint を足す。基底のテストは、
+     *   生成したコードを、rustc の warning を誤りにしてコンパイルしていたが、clippy には掛けていなかった。
+     * @adr.consequence 人のクレートが、clippy の warning を誤りにしても（群れ `clippy::pedantic` を足しても）、生成したモジュールは、
+     *   誤りを出さない。clippy の版が上がって lint が増えても、変わらない。相乗りのモジュールにも効くので、相乗りは、自分の
+     *   ファイルに、clippy の属性を書かなくてよく、clippy の lint を、自分のファイルだけで有効にすることは、できない。生成したコードの
+     *   書き方が、clippy の勧める書き方でないこと（`return` の文、要らない `&`）は、残る。
+     * @adr.alternative clippy が言う書き方に、出すコードを直す: `ptr_arg` を避けると、引数の書き方が、型によって分かれ（`&str`、
+     *   `&[T]`）、`Impl::new` の引数の数は、仕様で決まる。名前空間の説明の文は、仕様を書く人の文で、基底は、直せない。clippy の次の版の
+     *   lint には、備えられない
+     * @adr.alternative 当たる lint だけを、名指しで許す（例: `clippy::needless_return`）: 許す一覧を、clippy の版ごとに、追いかけることになる
+     * @adr.alternative 基底のファイル（`types.rs` など）の頭にだけ、置く: `mod.rs` の、名前空間の説明の文に、効かない
+     * @adr.alternative 許さず、人のクレートの設定（`Cargo.toml` の `[lints]`）に任せる: その設定は、クレート全体に効き、生成した
+     *   モジュールだけを外せない
+     */
+    @adr.amends(Decision000.RUST_ADR9)
+    @adr.proposed
+    RUST_ADR70;
   }
 }
