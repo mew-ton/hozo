@@ -91,7 +91,7 @@ impl Impl {
     /// answer は op app.answer。
     ///
     /// Effects: app.note, app.say
-    pub fn answer(&self, addr: &Option<String>) -> Result<Option<Work>, hozo_runtime::Error> {
+    pub fn answer(&self, addr: &Option<String>) -> Result<String, hozo_runtime::Error> {
         // match (addr by app.Reply)
         match super::classify_reply(&*self.reply, &addr)? {
             // Known: addr は app.Email?
@@ -106,9 +106,9 @@ impl Impl {
         // match (addr by app.Staff)
         return Ok(match super::classify_staff(&*self.staff, &addr)? {
             // Member: addr は app.Work?
-            Staff::Member => <Option<String>>::clone(&addr).map(Email).map(Work),
+            Staff::Member => self.seat(&<Option<String>>::clone(&addr).map(Email).map(Work))?,
             // Outsider
-            Staff::Outsider => None,
+            Staff::Outsider => String::from("outside"),
         });
     }
 

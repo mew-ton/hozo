@@ -155,6 +155,14 @@ impl Leaves for Memory {
         }
         Ok(Some(item(&format!("found {}", name))))
     }
+
+    // 値があれば "seat <値>"、なければ "no seat"
+    fn seat(&self, work: &Option<Work>) -> Result<String, Error> {
+        Ok(match work {
+            Some(w) => format!("seat {}", w.0 .0),
+            None => "no seat".to_string(),
+        })
+    }
 }
 
 // kinds.Size: price が 100 以上なら Big、10 以上 100 未満と 999 なら Small、0 以上 10 未満なら Tiny。
@@ -506,13 +514,13 @@ fn narrowing_to_a_scalar_wraps_the_value() {
 fn narrowing_to_an_optional_scalar_keeps_the_absent_value() {
     let (memory, app) = build();
     // 値のある対象: Email? と Work? の値になる
-    assert_eq!(app.answer(&Some("a@work".to_string())).unwrap(), Some(Work(Email("a@work".to_string()))));
+    assert_eq!(app.answer(&Some("a@work".to_string())).unwrap(), "seat a@work");
     assert_eq!(lines(&memory), strings(&["note known Some(\"a@work\")"]));
     // 値のない対象: ないまま
-    assert_eq!(app.answer(&None).unwrap(), None);
+    assert_eq!(app.answer(&None).unwrap(), "no seat");
     assert_eq!(lines(&memory), strings(&["note known Some(\"a@work\")", "note known None"]));
     // ほかのケース
-    assert_eq!(app.answer(&Some("plain".to_string())).unwrap(), None);
+    assert_eq!(app.answer(&Some("plain".to_string())).unwrap(), "outside");
     assert_eq!(lines(&memory), strings(&["note known Some(\"a@work\")", "note known None", "odd"]));
 }
 

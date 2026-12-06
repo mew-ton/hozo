@@ -1587,12 +1587,12 @@ namespace hozo.decisions {
      * ```
      *
      * ```rust
-     * // 仕様: Valid => addr;（match の型は Email?）
+     * // 仕様: Valid => remember(addr);（remember の引数の型は Email?）
      * // Valid: addr は app.Email?
-     * Addr::Valid => <Option<String>>::clone(&addr).map(Email),
-     * // 仕様: Member => addr;（match の型は Work?）
+     * Addr::Valid => self.remember(&<Option<String>>::clone(&addr).map(Email))?,
+     * // 仕様: Member => seat(addr);（seat の引数の型は Work?）
      * // Member: addr は app.Work?
-     * Staff::Member => <Option<String>>::clone(&addr).map(Email).map(Work),
+     * Staff::Member => self.seat(&<Option<String>>::clone(&addr).map(Email).map(Work))?,
      * ```
      *
      * @adr.context `Requirement.RUST_REQ8` は、scalar に絞り込む対象（`string` を `Email` に）を、`<scalar>(<値>)` で包んだ式に

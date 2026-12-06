@@ -41,6 +41,7 @@ namespace app {
   effect fn note(text: string, email: Email?): effects log.post;
   /** 人が書く葉 */
   fn findItem(name: string): Item?;
+  fn seat(work: Work?): string;
   fn fail(): never throws Gone;
 
   // 述語の要る絞り込み（string を scalar に）と、as を持たないケース
@@ -120,14 +121,14 @@ namespace app {
 
   // 省略可能な scalar に絞り込む: 束ねずに、対象の値に .map(<scalar>) を付ける。元が scalar の scalar は、.map(…) を続ける。
   // let を置かない（式のアームのまま）
-  export fn answer(addr: string?): Work? {
+  export fn answer(addr: string?): string {
     match (addr by Reply) {
       Known => note("known", addr);
       Odd => say("odd");
     }
     return match (addr by Staff) {
-      Member => addr;
-      Outsider => none;
+      Member => seat(addr);
+      Outsider => "outside";
     };
   }
 

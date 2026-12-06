@@ -25,7 +25,7 @@ pub trait Ops {
     /// answer は op app.answer。
     ///
     /// Effects: app.note, app.say
-    fn answer(&self, addr: &Option<String>) -> Result<Option<Work>, hozo_runtime::Error>;
+    fn answer(&self, addr: &Option<String>) -> Result<String, hozo_runtime::Error>;
 
     /// price は op app.price。
     ///
@@ -105,6 +105,9 @@ pub trait Ops {
 pub trait Leaves {
     /// find_item は人が書く葉
     fn find_item(&self, name: &String) -> Result<Option<Item>, hozo_runtime::Error>;
+
+    /// seat は op app.seat。
+    fn seat(&self, work: &Option<Work>) -> Result<String, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -190,6 +193,11 @@ impl Impl {
         self.leaves.find_item(name)
     }
 
+    /// seat は op app.seat。
+    pub(crate) fn seat(&self, work: &Option<Work>) -> Result<String, hozo_runtime::Error> {
+        self.leaves.seat(work)
+    }
+
     /// fail は op app.fail。
     ///
     /// Throws: app.Gone
@@ -215,7 +223,7 @@ impl Ops for Impl {
         Impl::desk(self, addr)
     }
 
-    fn answer(&self, addr: &Option<String>) -> Result<Option<Work>, hozo_runtime::Error> {
+    fn answer(&self, addr: &Option<String>) -> Result<String, hozo_runtime::Error> {
         Impl::answer(self, addr)
     }
 
