@@ -983,7 +983,12 @@ func (b *bodyGen) convert(expr string, from, to ir.Type) string {
 				b.line("}")
 				return dst
 			}
-			return expr
+			if golang.IsNillable(fopt.Of, b.e.p) {
+				// 中の Go の型が、そのまま「なし」を持つ（スライスなど）: 中の型どうしで、そろえる（array は、nil を nil のまま写す）
+				return b.convert(expr, fopt.Of, topt.Of)
+			}
+			// 省略可能な scalar → 省略可能な元の型: ポインタの型のまま変える（決定 GO_ADR84）
+			return "(" + b.f.goType(to) + ")(" + expr + ")"
 		}
 		inner := b.convert(expr, from, topt.Of)
 		if golang.IsNillable(topt.Of, b.e.p) {
