@@ -1,0 +1,35 @@
+// TYPE_REQ23（main/docs/types.md「val の型」）: 型を書いた val に入れる none。省略可能な型 T? の式と一緒に集める none。?? の右の none
+namespace a {
+  model M { id: string; }
+  classify K of M { A; B; }
+  fn one(m: M): M;
+  fn maybe(m: M): M?;
+  fn use(m: M?);
+  fn opts(ms: M?[]);
+  fn f(m: M, ms: M[], opt: M?) {
+    val x: M? = none;
+    val y: M?;
+    y = none;
+    val z: M?;
+    match (m by K) {
+      A => { z = none; };
+      B => { z = one(m); };
+    }
+    val w = opt ?? none;
+    use(x);
+    use(y);
+    use(z);
+    use(w);
+  }
+  fn g(ms: M[]) {
+    val xs: M?[];
+    val ys;
+    for (val i of ms) {
+      xs collect none;
+      ys collect none;
+      ys collect maybe(i);
+    }
+    opts(xs);
+    opts(ys);
+  }
+}

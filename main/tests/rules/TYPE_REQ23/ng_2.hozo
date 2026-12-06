@@ -1,0 +1,18 @@
+// TYPE_REQ23 を、重ねない: 型を書いたが、その型が解決できない val（RES_REQ1）に入れる none、集める none には、出さない
+namespace a {
+  model M { id: string; }
+  fn use(m: M?);
+  fn opts(ms: M?[]);
+  fn f(ms: M[]) {
+    val x: Nope = none;                // ERROR: RES_REQ1
+    val y: Nope;                       // ERROR: RES_REQ1
+    y = none;
+    val xs: Nope[];                    // ERROR: RES_REQ1
+    for (val i of ms) {
+      xs collect none;
+    }
+    use(x);
+    use(y);
+    opts(xs);
+  }
+}

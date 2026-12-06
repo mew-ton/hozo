@@ -878,7 +878,7 @@ type Requirements interface {
 	//
 	// | 文 | Rust |
 	// |---|---|
-	// | `val x = 呼び出し`、`val x = 値` | `let x: <型> = <式>;`。型は、`val` の型（`Statement` の `type`: 書いた型か、言語が、式から導いた型）で、いつも書く。当てはめる型も、その型。型の決まらない `val`（`val x = none;`: `Statement` が `type` を持たない）の形は、未決: #451 |
+	// | `val x = 呼び出し`、`val x = 値` | `let x: <型> = <式>;`。型は、`val` の型（`Statement` の `type`: 書いた型か、言語が、式から導いた型）で、いつも書く。当てはめる型も、その型。型の決まらない `val`（`val x = none;`）は、検査が通さない（TYPE_REQ23） |
 	// | `val x;`（空の宣言。値を入れる文で入る） | `let x: <型>;`（型は、`Statement` の `type`）。名前を並べた宣言は、名前ごとに、一行 |
 	// | `val xs;`（空の宣言。集める文で入る） | `let mut xs: <型> = Vec::new();` |
 	// | `x = 呼び出し`、`x = 値` | `x = <式>;` |

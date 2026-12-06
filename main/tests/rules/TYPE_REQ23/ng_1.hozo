@@ -1,0 +1,36 @@
+// TYPE_REQ23（main/docs/types.md「val の型」の 2）: 型を書かない val に none を入れる。型を書かない val に集める式が、どれも none
+namespace a {
+  model M { id: string; }
+  classify K of M { A; B; }
+  fn one(m: M): M;
+  fn use(m: M?);
+  fn opts(ms: M?[]);
+  fn f(m: M, ms: M[]) {
+    val x = none;                      // ERROR: TYPE_REQ23
+    val y;
+    y = none;                          // ERROR: TYPE_REQ23
+    val xs;
+    for (val i of ms) {
+      xs collect none;                 // ERROR: TYPE_REQ23
+      xs collect none;
+    }
+    use(x);
+    use(y);
+    opts(xs);
+  }
+  // 分かれ道の、一部の道だけが none を入れる（どちらの道が後ろでも、その文を断る）
+  fn g(m: M) {
+    val x;
+    match (m by K) {
+      A => { x = none; };              // ERROR: TYPE_REQ23
+      B => { x = one(m); };
+    }
+    val y;
+    match (m by K) {
+      A => { y = one(m); };
+      B => { y = none; };              // ERROR: TYPE_REQ23
+    }
+    use(x);
+    use(y);
+  }
+}
