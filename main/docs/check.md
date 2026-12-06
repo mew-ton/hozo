@@ -561,7 +561,7 @@ fn bad(order: Order) {
 
 ### 値の入れ物
 
-`val` は、値が、一度だけ入る入れ物（`main/docs/grammar.md`「配線」）。配線は、値を受けて渡す意図を書くもので、`val` は、定数でも、変数でもない。
+`val` は、値が、一度だけ入る入れ物（`main/docs/grammar.md`「配線」）。配線は、値を受けて渡す意図を書くもので、`val` は、定数でも、変数でもない。この見出しが決めるのは、検査（見える範囲、代入が済んでいるか、値を入れる文を書ける所）。動かしたときに、文が、何を入れるかの持ち主は、約束 `language.contracts.Base.Statements`。
 
 | 形 | 例 | 代入が済むとき |
 |---|---|---|
@@ -714,7 +714,7 @@ disjoint for (val line of order.lines) {
 
 ### 値を返すアーム
 
-値を返す `match`（`val` に入れる式、値を入れる文の式、集める文の式、`return` の式。`main/docs/grammar.md`「配線」の `Expr` の `Match`）のアームのブロック（`ArmBlock`）は、最後の文の `return 式;` で、アームの値を言う（決定 MAIN_ADR336）。
+値を返す `match`（`val` に入れる式、値を入れる文の式、集める文の式、`return` の式。`main/docs/grammar.md`「配線」の `Expr` の `Match`）のアームのブロック（`ArmBlock`）は、最後の文に、`return 式;` を書く（決定 MAIN_ADR336）。動かしたときの、アームの値の持ち主は、約束 `language.contracts.Base.Statements`。
 
 ```
 val fee = match (order by Shipping) {
@@ -726,7 +726,7 @@ val fee = match (order by Shipping) {
 };
 ```
 
-- **アームの値は、`return` の式。** 型は、ほかのアームの本体と同じに、`match` の型にそろえる（`main/docs/types.md`「match の型」）。式が「値がない」なら WIRE_REQ2。
+- **`return` の式の型**は、ほかのアームの本体と同じに、`match` の型にそろえる（`main/docs/types.md`「match の型」）。式が「値がない」なら WIRE_REQ2。
 - **`return` を書けるのは、そのブロックの、いちばん外の、最後の文だけ。** 最後でなければ WIRE_REQ3（下の行が評価されない）。ブロックの中の `for`、`disjoint`、`try`、`catch` のブロックの中なら WIRE_REQ13。返す先は、いちばん内側の、値を返す `match` のアーム（アームのブロックの中の、値を返す `match` のアームのブロックの `return` は、内側のアームの値）。
 - **最後の文は、`return` の代わりに、`throw` の文か、「返らない」式の文でもよい。** そのアームは「返らない」（`main/docs/types.md`「式の型」）。最後の文が、そのどれでもなければ WIRE_REQ3。
 - **文としての `match`（`match (…) { … };` の文）と、`catch (e by 分類)` のアームのブロックには、`return` を書けない**（WIRE_REQ13）。配線に、途中で抜ける道は、ない（「繰り返し」）。値は、外で空で宣言した `val` に、アームの中で入れて、渡す（「値の入れ物」の「代入が済んでいるか」）。
@@ -750,7 +750,7 @@ val fee = match (order by Shipping) {
 
 ### 例外を受ける
 
-`try { … } catch (e) { … }` は、`try` のブロックが投げた例外を、`catch` のブロックで受ける（決定 MAIN_ADR140、MAIN_ADR142。構文は `main/docs/grammar.md`「配線」）。
+`try { … } catch (e) { … }` は、例外を受ける文（決定 MAIN_ADR140、MAIN_ADR142。構文は `main/docs/grammar.md`「配線」）。この見出しが決めるのは、書ける形と、検査。動かしたときの動きの持ち主は、約束 `language.contracts.Base.Failure`。
 
 - **受けるのは、仕様の例外だけ。** `exception` で宣言した例外のうち、`try` のブロックが投げうるもの（「計算」の「Sig(O, v)」の「例外を受ける文」の、受ける例外の集まり）。動いているときの、受け方と、仕様にない失敗の伝わり方の持ち主は、約束 `language.contracts.Base.Failure`。
 - **`e` は、受けた例外の名前。値では、ない。** 書けるのは、`match (e by 分類)` の対象と、`throw e` と、分類で分けたアームの中の、例外の値（`e.status`。下）だけ（ほかの値の位置に、`e` を書けば WIRE_REQ16）。見えるのは、その `catch` のブロックの中。名前の決まりは、`val` と同じ（見えている名前と同じなら WIRE_REQ4）。

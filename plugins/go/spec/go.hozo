@@ -354,19 +354,20 @@ namespace hozo.gobase {
      * - **キーがないとき**: フィールド（model のフィールドと、例外の引数）が省略可能かどうかは、基底が書いたタグ
      *   （Requirement.GO_REQ3（名前））で決める。タグが `json:"<名前>"`（`,omitempty` がない）なら、省略可能でないフィールドで、
      *   キーがなければ、読めない値。`json:"<名前>,omitempty"` なら、キーがなければ、値がない（零値のまま）。
-     * - **`null`** は、その位置（フィールドの値、配列の要素、インデックスの model の値、読む先そのもの）の Go の型で決める:
+     * - **`null`** の読み方の持ち主は、約束 `Base.JSON`（表の下の `null` の段落。決定 LANG_ADR142）。`runtime.UnmarshalJSON` は、
+     *   位置（フィールドの値、配列の要素、インデックスの model の値、読む先そのもの）の、仕様の型ではなく、Go の型で、読み方を選ぶ:
      *
-     *   | Go の型 | `null` |
-     *   |---|---|
-     *   | `*T`（省略可能な値） | 値がない（`nil`） |
-     *   | `[]T` | 空の配列 |
-     *   | `any`（`unknown`）、union のインターフェース、インデックスの model のマップ | `nil` |
-     *   | そのほか（`string`、`int64`、`float64`、`bool`、日時の型、scalar、model の構造体） | 読めない値 |
+     *   | Go の型 | 約束の、どの位置か | `null` を読んだ Go の値 |
+     *   |---|---|---|
+     *   | `*T` | `optional(T)` の位置 | `nil` |
+     *   | `[]T` | `array(T)` の位置 | 空の配列 |
+     *   | `any`（`unknown`）、union のインターフェース、インデックスの model のマップ | 省略可能かどうかを、Go の型が言い分けない位置 | `nil`（省略可能でない位置でも。下） |
+     *   | そのほか（`string`、`int64`、`float64`、`bool`、日時の型、scalar、model の構造体） | `optional(T)` でない位置 | `error` |
      *
      *   `unknown`、union、インデックスの model は、省略可能でも、そうでなくても、同じ Go の型で、省略可能でなくても、値のない
      *   `nil` を持てる（Requirement.GO_REQ4（型）の `optional(T)` の行。model の零値は、その `nil` を持つ）。書く側は、その `nil` を、
-     *   `null`（インデックスの model は `{}`）と書く。読む側が、その `null` を `nil` と読むので、省略可能でない `unknown` と union と
-     *   インデックスの model の位置の `null` は、読めない値にならない: `Base.JSON` を、ここだけ、満たしていない（未決: #440）。
+     *   `null`（インデックスの model は `{}`）と書く。省略可能でない `unknown` と union とインデックスの model の位置の `null` を、
+     *   `error` にしない: `Base.JSON` を、ここだけ、満たしていない（未決: #440）。
      * - キーは、タグの名前と、大文字と小文字を区別して比べる。
      * - **`unknown` の値の Go の形**（決定 GO_ADR90）: `unknown`（`any`）の位置の JSON を読んだ値は、入れ子の中まで、次の Go の値。
      *
@@ -383,9 +384,9 @@ namespace hozo.gobase {
      *   人のコードは、`Int64()`、`Float64()`、`String()` で、数を取り出す。人のコードが `unknown` に入れた Go の数（`int64`、
      *   `float64`）は、そのまま書く（Requirement.GO_REQ4（型）の `unknown` の行）。人のコードが作った `json.Number` が、JSON の数の
      *   字の並びでなければ（`json.Number("abc")`）、`runtime.MarshalJSON` は、error を返す。空の `json.Number("")` は、`0` と書く。
-     * - **同じキーが二度あるオブジェクト**は、読めない値（`Base.JSON`。決定 LANG_ADR143、GO_ADR80）: 自分で辿るオブジェクト（構造体、
-     *   インデックスの model、union のアーム）は、辿るときに、キーを確かめる（無視するキーも。無視するキーの値の中は、見ない）。
-     *   `unknown`（`any`）の値は、`encoding/json` に渡す前に、中のオブジェクトを、入れ子の中まで確かめる。
+     * - **同じキーが二度あるオブジェクト**の扱いの持ち主は、約束 `Base.JSON`（決定 LANG_ADR143）。確かめる所（決定 GO_ADR80）:
+     *   自分で辿るオブジェクト（構造体、インデックスの model、union のアーム）は、辿るときに、キーを確かめる。`unknown`（`any`）の
+     *   値は、`encoding/json` に渡す前に、中のオブジェクトを、入れ子の中まで確かめる。
      *
      * | 補うもの | なぜ、そのままでは読み書きできないか | 登録するもの |
      * |---|---|---|

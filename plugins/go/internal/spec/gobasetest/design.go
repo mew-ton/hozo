@@ -332,19 +332,20 @@ type Requirements interface {
 	//     （Requirement.GO_REQ3（名前））で決める。タグが `json:"<名前>"`（`,omitempty` がない）なら、省略可能でないフィールドで、
 	//     キーがなければ、読めない値。`json:"<名前>,omitempty"` なら、キーがなければ、値がない（零値のまま）。
 	//
-	//   - **`null`** は、その位置（フィールドの値、配列の要素、インデックスの model の値、読む先そのもの）の Go の型で決める:
+	//   - **`null`** の読み方の持ち主は、約束 `Base.JSON`（表の下の `null` の段落。決定 LANG_ADR142）。`runtime.UnmarshalJSON` は、
+	//     位置（フィールドの値、配列の要素、インデックスの model の値、読む先そのもの）の、仕様の型ではなく、Go の型で、読み方を選ぶ:
 	//
-	//     | Go の型 | `null` |
-	//     |---|---|
-	//     | `*T`（省略可能な値） | 値がない（`nil`） |
-	//     | `[]T` | 空の配列 |
-	//     | `any`（`unknown`）、union のインターフェース、インデックスの model のマップ | `nil` |
-	//     | そのほか（`string`、`int64`、`float64`、`bool`、日時の型、scalar、model の構造体） | 読めない値 |
+	//     | Go の型 | 約束の、どの位置か | `null` を読んだ Go の値 |
+	//     |---|---|---|
+	//     | `*T` | `optional(T)` の位置 | `nil` |
+	//     | `[]T` | `array(T)` の位置 | 空の配列 |
+	//     | `any`（`unknown`）、union のインターフェース、インデックスの model のマップ | 省略可能かどうかを、Go の型が言い分けない位置 | `nil`（省略可能でない位置でも。下） |
+	//     | そのほか（`string`、`int64`、`float64`、`bool`、日時の型、scalar、model の構造体） | `optional(T)` でない位置 | `error` |
 	//
 	//     `unknown`、union、インデックスの model は、省略可能でも、そうでなくても、同じ Go の型で、省略可能でなくても、値のない
 	//     `nil` を持てる（Requirement.GO_REQ4（型）の `optional(T)` の行。model の零値は、その `nil` を持つ）。書く側は、その `nil` を、
-	//     `null`（インデックスの model は `{}`）と書く。読む側が、その `null` を `nil` と読むので、省略可能でない `unknown` と union と
-	//     インデックスの model の位置の `null` は、読めない値にならない: `Base.JSON` を、ここだけ、満たしていない（未決: #440）。
+	//     `null`（インデックスの model は `{}`）と書く。省略可能でない `unknown` と union とインデックスの model の位置の `null` を、
+	//     `error` にしない: `Base.JSON` を、ここだけ、満たしていない（未決: #440）。
 	//
 	// - キーは、タグの名前と、大文字と小文字を区別して比べる。
 	// - **`unknown` の値の Go の形**（決定 GO_ADR90）: `unknown`（`any`）の位置の JSON を読んだ値は、入れ子の中まで、次の Go の値。
@@ -362,9 +363,9 @@ type Requirements interface {
 	//	人のコードは、`Int64()`、`Float64()`、`String()` で、数を取り出す。人のコードが `unknown` に入れた Go の数（`int64`、
 	//	`float64`）は、そのまま書く（Requirement.GO_REQ4（型）の `unknown` の行）。人のコードが作った `json.Number` が、JSON の数の
 	//	字の並びでなければ（`json.Number("abc")`）、`runtime.MarshalJSON` は、error を返す。空の `json.Number("")` は、`0` と書く。
-	//   - **同じキーが二度あるオブジェクト**は、読めない値（`Base.JSON`。決定 LANG_ADR143、GO_ADR80）: 自分で辿るオブジェクト（構造体、
-	//     インデックスの model、union のアーム）は、辿るときに、キーを確かめる（無視するキーも。無視するキーの値の中は、見ない）。
-	//     `unknown`（`any`）の値は、`encoding/json` に渡す前に、中のオブジェクトを、入れ子の中まで確かめる。
+	//   - **同じキーが二度あるオブジェクト**の扱いの持ち主は、約束 `Base.JSON`（決定 LANG_ADR143）。確かめる所（決定 GO_ADR80）:
+	//     自分で辿るオブジェクト（構造体、インデックスの model、union のアーム）は、辿るときに、キーを確かめる。`unknown`（`any`）の
+	//     値は、`encoding/json` に渡す前に、中のオブジェクトを、入れ子の中まで確かめる。
 	//
 	// | 補うもの | なぜ、そのままでは読み書きできないか | 登録するもの |
 	// |---|---|---|
@@ -2099,6 +2100,33 @@ type Requirements interface {
 	// 状態の値を使わない参照（リテラルの型のフィールドだけを読むパス `me.kind`）で、状態を読むかは、ここでは決めない。
 	// 指している設計: なし
 	StateRead(t *testing.T)
+	// Statements は、要求 language.contracts.Base.Statements: 配線の文がすること。
+	//
+	// 配線の本体の文（構文は `main/docs/grammar.md`「配線」）を、基底が出したコードが動かしたときに、文ごとに、すること（決定
+	// LANG_ADR155）。文の動く順は Base.Order、失敗したときは Base.Failure。どの文を、どこに書けるか、式の型、`val` の代入が
+	// 済んでいるかの検査の持ち主は、`main/docs/check.md`「op の宣言と本体」と `main/docs/types.md`「式の型」。
+	//
+	// | 文 | 動かしたときに、すること |
+	// |---|---|
+	// | 呼び出しの文（`note(item);`） | 呼び出しを、一度行う。値は、捨てる |
+	// | `val x = 式;`、`x = 式;` | 式を、その文で、一度だけ評価し、値を、`x` に入れる。後ろの文が `x` を読むと、その値で、式を、評価し直さない。どこからも読まれない `val` の式も、評価する |
+	// | `xs collect 式;` | 式を、一度評価し、値を、`xs` の並びの最後に足す（並びの順は Base.Order）。一度も足さなければ、`xs` は、空の並び |
+	// | `return 式;`（配線の本体の最後） | 式を評価し、その値が、op の値になる |
+	// | `throw 例外(引数);` | 引数を評価し、その値を持つ、その例外で、失敗する |
+	// | `match (…) { … }` の文 | 対象を判定し（Base.Classification）、当たったケースを受けるアームの本体だけを、動かす |
+	// | `for`、`disjoint`、`try` | Base.Order、Base.Disjoint、Base.Failure |
+	//
+	//   - **値を返す `match`**（`val`、値を入れる文、集める文、`return` の式に書いた `match`）の値は、動いたアームの本体の値。本体が
+	//     呼び出しなら、その結果。値なら、その値（`none` は、値がない）。
+	//   - **アームのブロック**は、中の文を、上から動かす。値を返す `match` のアームのブロックの値は、最後の文 `return 式;` の式の値で、
+	//     その `return` は、op を終わらせず、`match` の後ろの文へ進む。最後の文が、`throw` か、「返らない」呼び出しなら、前の文を
+	//     動かした後に、その例外で失敗する。
+	//   - **「返らない」呼び出し**（`never` を返す op）は、いつも、その op の例外で失敗する。式の位置にあっても、値は、ない: 文は、
+	//     そこで失敗し、`val` には、何も入らない。
+	//   - **戻り値の型を持たない op の配線**は、最後の文まで動いたら、値なしで、成功で終わる。
+	//
+	// 指している設計: なし
+	Statements(t *testing.T)
 	// Order は、要求 language.contracts.Base.Order: 配線の動く順。
 	//
 	// 配線の本体を、基底が出したコードが動かす順（決定 LANG_ADR152）。検査の計算が文を辿る順（`main/docs/check.md`「計算」の
@@ -2264,6 +2292,9 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("language.contracts.Base.StateRead", func(t *testing.T) {
 		c.StateRead(t)
+	})
+	t.Run("language.contracts.Base.Statements", func(t *testing.T) {
+		c.Statements(t)
 	})
 	t.Run("language.contracts.Base.Order", func(t *testing.T) {
 		c.Order(t)

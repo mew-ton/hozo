@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR154）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR155）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR154 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR155 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1607,5 +1607,29 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR154;
+
+    /**
+     * 配線の本体の文を、基底が出したコードが動かしたときに、文ごとに、することは、約束 `language.contracts.Base.Statements` が持つ:
+     * 呼び出しの文は、呼び出しを一度行い、値を捨てる。`val x = 式;` と `x = 式;` は、式を、その文で一度だけ評価して、`x` に入れ、
+     * 読まれない `val` の式も、評価する。`xs collect 式;` は、値を、並びの最後に足す。`return 式;` の式の値が、op の値。
+     * `throw 例外(引数);` は、引数の値を持つ、その例外で失敗する。値を返す `match` の値は、動いたアームの本体の値で、アームの
+     * ブロックの値は、最後の `return` の式の値（その `return` は、op を終わらせない）。「返らない」呼び出しは、いつも、その op の
+     * 例外で失敗する。
+     *
+     * - どの文を、どこに書けるか、式の型、`val` の代入が済んでいるかの検査の持ち主は、`main/docs/check.md`「op の宣言と本体」と
+     *   `main/docs/types.md`「式の型」。
+     * - 動く順は、約束 `Base.Order`、失敗したときは、約束 `Base.Failure`。
+     *
+     * @adr.context 文がすることは、`main/docs/check.md`「値を返すアーム」（アームの値は、`return` の式）、「値の入れ物」、「例外を受ける」の
+     *   冒頭の文が、検査の決まり（型、代入が済んでいるか、書ける所）と同じ文の中で、言っていた。呼び出しの文、`val`、`return`、
+     *   `throw` が、動かすと何をするかを、ひとまとめに言う文は、なく、基底 `go` の要求 `Requirement.GO_REQ8` の「文」の表と、基底
+     *   `rust` の要求 `Requirement.RUST_REQ8` の「文」の表が、出すコードの形として、別々に持っていた。
+     * @adr.consequence `main/docs/check.md`「値を返すアーム」「値の入れ物」「例外を受ける」は、検査の決まりだけを持ち、動かしたときの
+     *   意味は、約束の名指しで引く。基底の要求の「文」の表は、文ごとの、その言語のコードの形を持つ。
+     * @adr.alternative 文ごとに、約束のケースを分ける（`val`、`return`、`throw`、`match` に、一つずつ）: 一つの文の意味は、一行で、
+     *   確かめるテストも、同じ入力の、同じ配線を動かす。ケースを分けても、口が、同じテストを、繰り返し走らせるだけになる
+     */
+    @adr.proposed
+    LANG_ADR155;
   }
 }
