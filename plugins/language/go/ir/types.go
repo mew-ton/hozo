@@ -1349,7 +1349,7 @@ type ListItem struct {
 // CoalesceAtom は `value ?? fallback`（plugins/language/docs/ir.md「配線」の Atom kind "coalesce"。main/docs/types.md「??」）
 type CoalesceAtom struct {
 	// kind は、いつも "coalesce"（Go の項目は、ない）
-	// 左。型は optional(T)
+	// 左。型は optional(T) か、それを分類で絞り込んだ型（case(C, Ks, optional(T))）
 	Value Atom `json:"value"`
 	// 右。`a ?? b ?? c` なら、ここが coalesce
 	Fallback Atom `json:"fallback"`

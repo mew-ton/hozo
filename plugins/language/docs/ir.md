@@ -408,7 +408,7 @@ type Atom =
                                   // 並びのリテラル（main/docs/types.md「並びのリテラル」。決定 MAIN_ADR178、MAIN_ADR333）。type は、決まった型
                                   // （array。当てはめる先が optional(array) でも、array）。items は、書かれた順で、要素の型の位置に置いた値
   | { kind: "coalesce"; value: Atom; fallback: Atom; arm?: ArmRef; type: Type; span: Span }
-                                  // `value ?? fallback`（main/docs/types.md「??」。決定 MAIN_ADR329）。value の型は optional(T)。arm は、fallback を
+                                  // `value ?? fallback`（main/docs/types.md「??」。決定 MAIN_ADR329）。value の型は optional(T) か、それを分類で絞り込んだ型。arm は、fallback を
                                   // T の位置に入れたときの、union のアーム。type は、式の型（T か optional(T)）。`a ?? b ?? c` は、fallback が coalesce
   | { kind: "ambient"; ambient: string; path: string[]; span: Span }
                                   // ambient の参照（main/docs/check.md「ambient」）。ambient は FQN、path は、その値のフィールドのパス（そのものなら []）

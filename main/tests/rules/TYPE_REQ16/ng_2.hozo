@@ -53,7 +53,7 @@ namespace a {
     use(x);
     use(y);
   }
-  // 値の違うリテラル。リテラルと、核の型の値
+  // 値の違うリテラル（真偽と数も。決定 MAIN_ADR411）。リテラルと、核の型の値
   fn i(m: M) {
     val x;
     match (m by K) {

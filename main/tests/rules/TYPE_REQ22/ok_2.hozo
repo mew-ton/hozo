@@ -1,0 +1,34 @@
+// TYPE_REQ22（main/docs/types.md「??」の 1。決定 MAIN_ADR410）: 左が、分類で絞り込んだ省略可能な型（T? on C.K）なら、絞り込みを捨てた
+// T? で見る。式の型は T か T?。絞り込みが、省略可能な型の中にある左（nullable<T on C.K>）は、もとのまま
+namespace a {
+  model Link { id: string; }
+  classify Chain of Link? { Linked; Loose; }
+  fn use(l: Link): void;
+  fn useOpt(l: Link?): void;
+  fn useLinked(l: Link on Chain.Linked): void;
+  // アームの中の対象
+  fn f(link: Link?, spare: Link, other: Link?): void {
+    match (link by Chain) {
+      Linked => use(link ?? spare);
+      Loose => useOpt(link ?? other);
+    };
+  }
+  // 絞り込んだ型を書いた引数。右も、絞り込んだ型。右へ結ぶ。none
+  fn g(link: Link? on Chain.Linked, other: Link? on Chain.Loose, a: Link on Chain.Linked, spare: Link): void {
+    val r1 = link ?? spare;
+    val r2 = link ?? a;
+    val r3 = link ?? other;
+    val r4 = link ?? other ?? spare;
+    val r5 = link ?? none;
+    use(r1);
+    use(r2);
+    useOpt(r3);
+    use(r4);
+    useOpt(r5);
+  }
+  // 絞り込みが中にある左: T は Link on Chain.Linked
+  fn h(link: nullable<Link on Chain.Linked>, a: Link on Chain.Linked): void {
+    val r = link ?? a;
+    useLinked(r);
+  }
+}
