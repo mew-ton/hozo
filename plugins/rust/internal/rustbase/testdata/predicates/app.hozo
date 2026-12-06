@@ -12,12 +12,16 @@ namespace kinds {
 /** 述語で決まる分類での match */
 namespace app {
   scalar Email extends string;
+  // scalar を元にする scalar
+  scalar Work extends Email;
   // 型の輪: Item の next は Option<Box<Item>>
   model Item { name: string; next: Item?; }
   model Title { title: string; }
   // 同じ型のアームを二つ持つ union と、アームが一つだけの union
   union Page { Ready: Title; Code: int; Draft: Title; }
   union Only { One: Title; }
+  // 同じ型のアームだけを持つ union
+  union Twin { Left: Title; Right: Title; }
   // 型の輪: Chain のアーム More は Box<Option<Link>>
   model Link { label: string; rest: Chain?; }
   union Chain { End: Title; More: Link?; }
@@ -36,6 +40,8 @@ namespace app {
 
   // 述語の要る絞り込み（string を scalar に）と、as を持たないケース
   classify Address of string { Valid: string as Email; Invalid; }
+  // scalar を元にする scalar に絞り込む
+  classify Desk of string { Staff: string as Work; Guest; }
   // 対象が省略可能: 取り出してから scalar に絞る（Mail）、取り出すだけ（Text）、as を持たないケース
   classify Contact of string? { Mail: string? as Email; Text: string? as string; Silent; }
   // op の分類: 同じ型に絞り込むケースが二つ（presence の as）
@@ -44,10 +50,12 @@ namespace app {
   classify Kind of Page { Short: Page as Title; Long: Page as Title; Other; }
   // アームが一つだけの union を、そのアームの型に絞る
   classify Sole of Only { Good: Only as Title; Poor: Only as Title; }
+  // どのアームも、絞り込んだ型の union
+  classify Twins of Twin { First: Twin as Title; Second: Twin as Title; }
   // 省略可能な union を、アームの型に絞る（Some と、ヴァリアントの入れ子）
   classify Cover of Page? { Titled: Page? as Title; Bare; }
   // literal の as を持つ、述語で決まる分類
-  classify Hot of boolean { Yes: boolean as true; Unsure; }
+  classify Hot of boolean? { Yes: boolean? as true; Unsure; }
   // 型で決まる分類（残りのケースが、型の輪の中のアームを受ける）と、その中で使う、述語で決まる分類
   classify ChainKind of Chain { Ended: Chain as Title; Linked: Chain as else; }
   classify LinkKind of Link? { Named: Link? as Link; Blank; }
@@ -86,6 +94,14 @@ namespace app {
       Text => say(contact);
       Silent => none;
     }
+  }
+
+  // scalar を元にする scalar に絞り込む: 元の型から順に、内から包む。式のアームのまま（let を置かない）
+  export fn desk(addr: string): Work? {
+    return match (addr by Desk) {
+      Staff => addr;
+      Guest => none;
+    };
   }
 
   // op の分類: val の match。let … else を持つアームは、ブロック。絞り込んだ対象を使わないアームは、let を置かない（throw、
@@ -141,6 +157,14 @@ namespace app {
     };
   }
 
+  // どのアームも、絞り込んだ型の union: `|` でつなぎ、丸かっこで囲む。当たらない値がないので、else を付けない
+  export fn twin(twin: Twin): string {
+    return match (twin by Twins) {
+      First => twin.title;
+      Second => "second";
+    };
+  }
+
   // 述語で決まる状態の分類: match の前に、状態を読まない。絞り込んだ状態を使うアームだけが、頭で読む
   export fn session(): string {
     return match (by Session) {
@@ -161,8 +185,8 @@ namespace app {
     };
   }
 
-  // リテラルの型に絞り込んだ対象は、そのリテラルの式。let を置かない
-  export fn hot(flag: boolean) {
+  // リテラルの型に絞り込んだ対象（boolean? を true に）は、そのリテラルの式。let を置かない
+  export fn hot(flag: boolean?) {
     match (flag by Hot) {
       Yes => mark(flag);
       Unsure => none;

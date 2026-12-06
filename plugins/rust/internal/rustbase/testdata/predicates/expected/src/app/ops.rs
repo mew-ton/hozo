@@ -19,6 +19,9 @@ pub trait Ops {
     /// Effects: app.keep, app.say
     fn mail(&self, addr: &String, contact: &Option<String>) -> Result<(), hozo_runtime::Error>;
 
+    /// desk は op app.desk。
+    fn desk(&self, addr: &String) -> Result<Option<Work>, hozo_runtime::Error>;
+
     /// price は op app.price。
     ///
     /// Throws: app.Bad, app.Gone
@@ -39,6 +42,9 @@ pub trait Ops {
     /// sole は op app.sole。
     fn sole(&self, only: &Only) -> Result<String, hozo_runtime::Error>;
 
+    /// twin は op app.twin。
+    fn twin(&self, twin: &Twin) -> Result<String, hozo_runtime::Error>;
+
     /// session は op app.session。
     ///
     /// Reads: app.token
@@ -51,7 +57,7 @@ pub trait Ops {
     /// hot は op app.hot。
     ///
     /// Effects: app.mark
-    fn hot(&self, flag: &bool) -> Result<(), hozo_runtime::Error>;
+    fn hot(&self, flag: &Option<bool>) -> Result<(), hozo_runtime::Error>;
 
     /// pick は op app.pick。
     ///
@@ -82,11 +88,13 @@ pub struct Impl {
     pub(super) address: std::rc::Rc<dyn AddressCases>,
     pub(super) contact: std::rc::Rc<dyn ContactCases>,
     pub(super) cover: std::rc::Rc<dyn CoverCases>,
+    pub(super) desk: std::rc::Rc<dyn DeskCases>,
     pub(super) hot: std::rc::Rc<dyn HotCases>,
     pub(super) kind: std::rc::Rc<dyn KindCases>,
     pub(super) link_kind: std::rc::Rc<dyn LinkKindCases>,
     pub(super) sole: std::rc::Rc<dyn SoleCases>,
     pub(super) stock: std::rc::Rc<dyn StockCases>,
+    pub(super) twins: std::rc::Rc<dyn TwinsCases>,
     pub(super) size: std::rc::Rc<dyn crate::kinds::SizeCases>,
 }
 
@@ -100,11 +108,13 @@ impl Impl {
         address: std::rc::Rc<dyn AddressCases>,
         contact: std::rc::Rc<dyn ContactCases>,
         cover: std::rc::Rc<dyn CoverCases>,
+        desk: std::rc::Rc<dyn DeskCases>,
         hot: std::rc::Rc<dyn HotCases>,
         kind: std::rc::Rc<dyn KindCases>,
         link_kind: std::rc::Rc<dyn LinkKindCases>,
         sole: std::rc::Rc<dyn SoleCases>,
         stock: std::rc::Rc<dyn StockCases>,
+        twins: std::rc::Rc<dyn TwinsCases>,
         size: std::rc::Rc<dyn crate::kinds::SizeCases>,
     ) -> Impl {
         Impl {
@@ -115,11 +125,13 @@ impl Impl {
             address,
             contact,
             cover,
+            desk,
             hot,
             kind,
             link_kind,
             sole,
             stock,
+            twins,
             size,
         }
     }
@@ -150,6 +162,10 @@ impl Ops for Impl {
         Impl::mail(self, addr, contact)
     }
 
+    fn desk(&self, addr: &String) -> Result<Option<Work>, hozo_runtime::Error> {
+        Impl::desk(self, addr)
+    }
+
     fn price(&self, name: &String) -> Result<String, hozo_runtime::Error> {
         Impl::price(self, name)
     }
@@ -170,6 +186,10 @@ impl Ops for Impl {
         Impl::sole(self, only)
     }
 
+    fn twin(&self, twin: &Twin) -> Result<String, hozo_runtime::Error> {
+        Impl::twin(self, twin)
+    }
+
     fn session(&self) -> Result<String, hozo_runtime::Error> {
         Impl::session(self)
     }
@@ -178,7 +198,7 @@ impl Ops for Impl {
         Impl::cover(self, page)
     }
 
-    fn hot(&self, flag: &bool) -> Result<(), hozo_runtime::Error> {
+    fn hot(&self, flag: &Option<bool>) -> Result<(), hozo_runtime::Error> {
         Impl::hot(self, flag)
     }
 

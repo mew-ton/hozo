@@ -18,6 +18,20 @@ impl hozo_runtime::Json for Email {
     }
 }
 
+/// Work は scalar app.Work。
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Work(pub Email);
+
+impl hozo_runtime::Json for Work {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        hozo_runtime::Json::write(&self.0, s)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(Self(hozo_runtime::Json::read(d)?))
+    }
+}
+
 /// Item は model app.Item。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
@@ -129,7 +143,34 @@ impl hozo_runtime::Json for Only {
     }
 
     fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        hozo_runtime::json::unreadable(d, "app.Only")
+        let v = hozo_runtime::json::buffer(d)?;
+        let arm = v.arm("app.Only", &[
+            hozo_runtime::json::Arm::Keys(&["title"]),
+        ])?;
+        match arm {
+            0 => Ok(Self::One(v.read()?)),
+            _ => Err(v.unreadable("app.Only")),
+        }
+    }
+}
+
+/// Twin は union app.Twin。
+#[derive(Debug, Clone, PartialEq)]
+pub enum Twin {
+    Left(Title),
+    Right(Title),
+}
+
+impl hozo_runtime::Json for Twin {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Left(v) => hozo_runtime::Json::write(v, s),
+            Self::Right(v) => hozo_runtime::Json::write(v, s),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::unreadable(d, "app.Twin")
     }
 }
 

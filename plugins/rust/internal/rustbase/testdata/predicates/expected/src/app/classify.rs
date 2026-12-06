@@ -40,6 +40,42 @@ pub fn classify_address(c: &dyn AddressCases, v: &String) -> Result<Address, hoz
     )
 }
 
+/// Desk は classify app.Desk。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Desk {
+    Staff,
+    Guest,
+}
+
+impl Desk {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Desk::Staff => "Staff",
+            Desk::Guest => "Guest",
+        }
+    }
+}
+
+/// DeskCases は分類 app.Desk のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+pub trait DeskCases {
+    /// staff はケース Staff の述語。
+    fn staff(&self, v: &String) -> Result<bool, hozo_runtime::Error>;
+    /// guest はケース Guest の述語。
+    fn guest(&self, v: &String) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// classify_desk は v を app.Desk で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_desk(c: &dyn DeskCases, v: &String) -> Result<Desk, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.Desk",
+        [
+            ("Staff", Desk::Staff, c.staff(v)),
+            ("Guest", Desk::Guest, c.guest(v)),
+        ],
+    )
+}
+
 /// Contact は classify app.Contact。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Contact {
@@ -199,6 +235,42 @@ pub fn classify_sole(c: &dyn SoleCases, v: &Only) -> Result<Sole, hozo_runtime::
     )
 }
 
+/// Twins は classify app.Twins。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Twins {
+    First,
+    Second,
+}
+
+impl Twins {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Twins::First => "First",
+            Twins::Second => "Second",
+        }
+    }
+}
+
+/// TwinsCases は分類 app.Twins のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+pub trait TwinsCases {
+    /// first はケース First の述語。
+    fn first(&self, v: &Twin) -> Result<bool, hozo_runtime::Error>;
+    /// second はケース Second の述語。
+    fn second(&self, v: &Twin) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// classify_twins は v を app.Twins で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_twins(c: &dyn TwinsCases, v: &Twin) -> Result<Twins, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.Twins",
+        [
+            ("First", Twins::First, if matches!(v, Twin::Left(_) | Twin::Right(_)) { c.first(v) } else { Ok(false) }),
+            ("Second", Twins::Second, if matches!(v, Twin::Left(_) | Twin::Right(_)) { c.second(v) } else { Ok(false) }),
+        ],
+    )
+}
+
 /// Cover は classify app.Cover。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cover {
@@ -255,17 +327,17 @@ impl Hot {
 /// HotCases は分類 app.Hot のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
 pub trait HotCases {
     /// yes はケース Yes の述語。
-    fn yes(&self, v: &bool) -> Result<bool, hozo_runtime::Error>;
+    fn yes(&self, v: &Option<bool>) -> Result<bool, hozo_runtime::Error>;
     /// unsure はケース Unsure の述語。
-    fn unsure(&self, v: &bool) -> Result<bool, hozo_runtime::Error>;
+    fn unsure(&self, v: &Option<bool>) -> Result<bool, hozo_runtime::Error>;
 }
 
 /// classify_hot は v を app.Hot で分類する。すべての述語を呼び、真になった数を数える。
-pub fn classify_hot(c: &dyn HotCases, v: &bool) -> Result<Hot, hozo_runtime::Error> {
+pub fn classify_hot(c: &dyn HotCases, v: &Option<bool>) -> Result<Hot, hozo_runtime::Error> {
     hozo_runtime::classify(
         "app.Hot",
         [
-            ("Yes", Hot::Yes, if *v { c.yes(v) } else { Ok(false) }),
+            ("Yes", Hot::Yes, if *v == Some(true) { c.yes(v) } else { Ok(false) }),
             ("Unsure", Hot::Unsure, c.unsure(v)),
         ],
     )

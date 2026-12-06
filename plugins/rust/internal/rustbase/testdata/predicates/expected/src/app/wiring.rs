@@ -77,11 +77,22 @@ impl Impl {
         Ok(())
     }
 
+    /// desk は op app.desk。
+    pub fn desk(&self, addr: &String) -> Result<Option<Work>, hozo_runtime::Error> {
+        // match (addr by app.Desk)
+        return Ok(match super::classify_desk(&*self.desk, &addr)? {
+            // Staff: addr は app.Work
+            Desk::Staff => Some(Work(Email(<String>::clone(&addr)))),
+            // Guest
+            Desk::Guest => None,
+        });
+    }
+
     /// price は op app.price。
     ///
     /// Throws: app.Bad, app.Gone
     pub fn price(&self, name: &String) -> Result<String, hozo_runtime::Error> {
-        let item: Option<Item> = self.find_item(name)?;
+        let item: Option<Item> = self.find_item(&name)?;
         // match (item by app.Stock)
         let value: String = match super::classify_stock(&*self.stock, &item)? {
             // InStock: item は app.Item
@@ -96,7 +107,7 @@ impl Impl {
             // Unknown
             Stock::Unknown => match self.fail()? {},
         };
-        return Ok(value);
+        return Ok(<String>::clone(&value));
     }
 
     /// next_stock は op app.nextStock。
@@ -133,7 +144,7 @@ impl Impl {
         // match ({…} by kinds.Size)
         let v1: crate::kinds::Parcel = crate::kinds::Parcel {
             name: String::from("box"),
-            price: 3,
+            price: 3_i64,
         };
         return Ok(match crate::kinds::classify_size(&*self.size, &v1)? {
             // Big
@@ -174,6 +185,20 @@ impl Impl {
             }
             // Poor: only は app.Title
             Sole::Poor => String::from("poor"),
+        });
+    }
+
+    /// twin は op app.twin。
+    pub fn twin(&self, twin: &Twin) -> Result<String, hozo_runtime::Error> {
+        // match (twin by app.Twins)
+        return Ok(match super::classify_twins(&*self.twins, &twin)? {
+            // First: twin は app.Title
+            Twins::First => {
+                let (Twin::Left(v0) | Twin::Right(v0)) = &twin;
+                <String>::clone(&v0.title)
+            }
+            // Second: twin は app.Title
+            Twins::Second => String::from("second"),
         });
     }
 
@@ -219,7 +244,7 @@ impl Impl {
     /// hot は op app.hot。
     ///
     /// Effects: app.mark
-    pub fn hot(&self, flag: &bool) -> Result<(), hozo_runtime::Error> {
+    pub fn hot(&self, flag: &Option<bool>) -> Result<(), hozo_runtime::Error> {
         // match (flag by app.Hot)
         match super::classify_hot(&*self.hot, &flag)? {
             // Yes: flag は true
@@ -255,7 +280,7 @@ impl Impl {
 
     /// known は op app.known。
     pub fn known(&self, name: &String) -> Result<String, hozo_runtime::Error> {
-        let item: Option<Item> = self.find_item(name)?;
+        let item: Option<Item> = self.find_item(&name)?;
         // match (item by nullable)
         return Ok(match &item {
             // Some: item は app.Item
