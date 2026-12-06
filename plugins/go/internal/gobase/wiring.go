@@ -2086,7 +2086,12 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 				ov.value = e
 				if !b.sameGo(inner, n.Type) {
 					// Go の型が違えば `<絞り込んだ型>(<…>)`（string を Email に）
-					ov.value = b.f.goType(n.Type) + "(" + e + ")"
+					// 省略可能を外さない絞り込み（string? を Email? に）は、ポインタの型のまま変える: `(*Email)(<対象>)`（決定 GO_ADR82）
+					to := b.f.goType(n.Type)
+					if strings.HasPrefix(to, "*") {
+						to = "(" + to + ")"
+					}
+					ov.value = to + "(" + e + ")"
 					ov.base = ov.value
 				}
 			}
