@@ -95,7 +95,7 @@ namespace language {
        *   - 省略可能を外す絞り込み（`T?` を `T` に、`T?` を `Email` に）で、値がない。
        *   - union を、アームの型に絞り込んで、値が、そのアームでない。
        * - **値の形で判らない食い違い**は、この約束の範囲の外: 同じ形の値を、別の型として読む絞り込み（`string as Email`、
-       *   `string[] as Email[]`）と、リテラルの型への絞り込み（`boolean as true` に、偽の値）。基底は、確かめない。
+       *   `string[] as Email[]`）と、リテラルの型への絞り込み（`boolean as true` に、偽の値）。止まることを、求めない。
        * - 仕様の例外（`throws`）ではない: op の `throws` に出ず、配線の `catch` は、受けない。
        * - 止め方は、基底が、その言語の、実行時の例外に当たるものを選ぶ。持ち主は、基底の要求（基底 `go` は
        *   `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「絞り込んだ値」、基底 `rust` は `plugins/rust/spec/rust.hozo` の
