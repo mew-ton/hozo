@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR18）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR20）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR18 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR20 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -724,5 +724,56 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR18;
+
+    /**
+     * リテラルの型のフィールド（`kind: "core"`）は、Rust の構造体にフィールドを持たないので、構造体に残るのは、読む人のための
+     * コメントの行だけで、その行は、仕様の字面を、そのまま写す。
+     *
+     * - コメントの行は、`// <名前> は、いつも <値>（Rust のフィールドは、ない）`。名前は、仕様のフィールド名（`userKind` は
+     *   `userKind` のまま。Rust の名前 `user_kind` には、しない）。値は、仕様に書く形（文字列は `"core"`、整数は `2`、小数は `0.5`、
+     *   真偽値は `true`）で、`Requirement.RUST_REQ14` の「型の表示」が、リテラルの型の書き方として持つ。
+     * - 行を置くのは、構造体の中の、そのフィールドの、宣言の順の位置。
+     * - フィールドが、リテラルの型のものだけの model は、`{` と `}` の間が、コメントの行だけの構造体になり、JSON から読む関数の
+     *   最後は `Ok(Self {})`。
+     *
+     * @adr.context `Requirement.RUST_REQ4` の「model」は、リテラルの型のフィールドの代わりにコメントの行を置くことと、その例
+     *   （`// kind は、いつも "core"（Rust のフィールドは、ない）`）を持っていたが、名前を Rust の名前にするか、文字列でない
+     *   リテラルの値をどう書くか、行をどこに置くか、Rust のフィールドが一つも残らない model をどう書くかは、書いていなかった。
+     *   リテラルの型のフィールドを持つ model を実装するには、どれも、一通りに決まっている必要がある。
+     * @adr.consequence `Requirement.RUST_REQ4` の「model」と、`Requirement.RUST_REQ5` の「model」と、`Requirement.RUST_REQ14` の
+     *   「型の表示」が、この形を持つ。Go の基底 `go` が、同じフィールドに置くコメントの行（`plugins/go/spec/go.hozo` の
+     *   `Requirement.GO_REQ4` の `// kind は、いつも "core"（Go の項目は、ない）`、`// version は、いつも 2（Go の項目は、ない）`）と、
+     *   値の書き方が、そろう。
+     * @adr.alternative コメントの行の名前を、Rust の名前にする（`user_kind`）: その名前の Rust のフィールドは、ないので、読む人が、
+     *   構造体の中に、探しに行く
+     * @adr.alternative フィールドが、リテラルの型のものだけの model を、中かっこのない構造体にする（`pub struct Marker;`）:
+     *   フィールドを一つ足しただけで、構造体を作る式の形（`Marker` と `Marker { … }`）が変わり、人のコードが、コンパイル
+     *   できなくなる
+     */
+    @adr.proposed
+    RUST_ADR19;
+
+    /**
+     * 効果の入口の確かめ（絞り込んだ引数が、言ったとおりのケースにあるかを、効果の入口で確かめること）は、効果を持つ単位なら、
+     * 基底の状態の単位にも、述語で決まる状態の分類の単位 `<C>State` にも、同じ形で掛かる。
+     *
+     * - 確かめる引数を持つ効果が、一つでもある単位を、型 `Checked<状態>State`（分類の単位なら `Checked<C>State`）で包む。
+     *   フィールド、`impl`、`Impl::new` が包むことは、単位の種類によらない。
+     * - 包む型のコメントの一行目は、包んだ単位の持ち主を言う: 基底の状態の単位なら `状態 <状態の FQN> の単位を包む`、状態の
+     *   分類の単位なら `状態の分類 <分類の FQN> の単位を包む`。
+     *
+     * @adr.context `Requirement.RUST_REQ7` の「効果の入口の確かめ」は、包む型を「状態の単位ごとに一つ」と言い、例とコメントの文は、
+     *   基底の状態（`状態 pay.payments の単位を包む`）のものだけを持っていた。同じ要求の「状態の単位」は、述語で決まる状態の分類も、
+     *   効果をメソッドに持つ単位 `<C>State` を持つと決めている（その分類の遷移を宛先にする効果）。その効果が、絞り込んだ引数を
+     *   持つときの、包む型の有無と、コメントの文が、決まっていなかった。
+     * @adr.consequence `Requirement.RUST_REQ7` の「効果の入口の確かめ」の「包む型」が、状態の分類の単位のコメントの文を持つ。
+     *   絞り込んだ引数を持つ効果は、宛先が、基底の状態でも、状態の分類の遷移でも、入口で確かめられる。
+     * @adr.alternative 状態の分類の単位は、包まない: 宛先を、分類の遷移に書いた効果だけ、絞り込んだ引数が、確かめられずに通る。
+     *   効果の引数の絞り込みを、入口で確かめる決まり（決定 LANG_ADR38）は、宛先の書き方で、分けていない
+     * @adr.alternative コメントを、どちらの単位でも `状態 <FQN> の単位を包む` と書く: 分類の FQN を、状態と呼ぶことになり、
+     *   単位の trait のコメント（`状態の分類 <FQN> … の単位`）と、言葉が食い違う
+     */
+    @adr.proposed
+    RUST_ADR20;
   }
 }
