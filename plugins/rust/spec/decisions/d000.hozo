@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR71）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR72）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR71 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR72 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1954,5 +1954,28 @@ namespace hozo.decisions {
     @adr.amends(Decision000.RUST_ADR5, Decision000.RUST_ADR12)
     @adr.proposed
     RUST_ADR71;
+
+    /**
+     * クレート `hozo-runtime` は、標準の検証の相乗り `rust-valid` の出力が使う名前も持つ: トレイト `hozo_runtime::Validate`、型
+     * `hozo_runtime::ValidationError` と `hozo_runtime::Violation`、モジュール `hozo_runtime::valid`（違反を集める関数、文字と要素の数、
+     * `valid.format` の四つの形式、正規表現 `Pattern`）。`hozo-runtime` は、正規表現を当てるクレート `regex` に依存する。
+     *
+     * - 名前の形の持ち主は、`rust-valid` の要求（`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`）。基底 `rust` の出力は、
+     *   これらの名前を使わない。
+     * - `regex` は、feature `std` だけで使う（Unicode の文字の表は、使わない: `rust-valid` は、文字のクラスを、符号位置の範囲で書く。決定
+     *   RUSTVALID_ADR4）。
+     *
+     * @adr.context `hozo-runtime` は、基底 `rust` の出力が使うもの（失敗、日時、効果の名前、分類の判定、JSON の読み書き）だけを持ち、依存は
+     *   `serde` と `serde_json` だけだった。Go では、`go-valid` の出力が使う型（`Violation`、`ValidationError`、`CheckFormat`）を、基底の
+     *   ライブラリ `plugins/go/runtime` が持つ（出力が import するライブラリを一つにするため。`plugins/go/runtime/doc.go`）。
+     * @adr.consequence 生成した Rust のコードを持つクレートは、`hozo-runtime` 一つに依存すれば、`rust-valid` の出力も使える。`hozo-runtime` を
+     *   使う、どのクレートの `Cargo.lock` にも、`regex` と、その依存（`regex-automata`、`regex-syntax`）が入る（`rust-valid` を使わなくても）。
+     * @adr.alternative 検証のための、別のクレート（`hozo-runtime-valid`）: 生成したコードを持つクレートが、二つのクレートに依存し、
+     *   `rust-valid` を単位に足すたびに、`Cargo.toml` を直すことになる
+     * @adr.alternative `hozo-runtime` の feature（`valid`）で、`regex` を入れる: `rust-valid` を単位に足すと、feature を書き忘れたクレートが、
+     *   コンパイルできなくなる
+     */
+    @adr.proposed
+    RUST_ADR72;
   }
 }

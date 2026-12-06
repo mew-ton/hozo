@@ -1,0 +1,18 @@
+# rust-valid のマニフェスト（決定 RUSTVALID_ADR1。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+name     = "rust-valid"
+# このディレクトリの main パッケージを、WASM（GOOS=wasip1 GOARCH=wasm）にビルドしたもの。リポジトリには、入れない（docs/testing.md「プラグインの WASM」）
+wasm     = "plugin.wasm"
+protocol = "0.33"
+
+# 提供するトランスパイラは一つ。Rust の基底 rust に相乗りする。語彙は提供しない。オプションはない（[emit.options.rust-valid] にキーがあれば RUSTVALID_REQ10）
+[[transpiler]]
+name     = "rust-valid"
+language = "rust"
+# valid は、語彙のプラグイン（plugins/language/docs/plugin-protocol.md「語彙のプラグイン」）: 語彙 valid の宣言を読み、このトランスパイラは、制約の使い方の検査
+# （plugins/valid/spec/requirements.hozo の Requirement.VALID_REQ3〜VALID_REQ6）を通った仕様だけを、受け取る。入っていなければ CFG_REQ18
+requires = ["rust", "valid"]
+# 読むのは、語彙 valid の五つの制約
+interprets = [
+  "valid.min", "valid.max", "valid.length", "valid.pattern",
+  "valid.format",
+]

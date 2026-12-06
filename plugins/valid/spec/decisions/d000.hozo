@@ -1,9 +1,9 @@
-// 語彙のプラグイン valid の決定の記録（VALID_ADR1〜VALID_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン valid の決定の記録（VALID_ADR1〜VALID_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン valid の決定。VALID_ADR1〜VALID_ADR7 */
+  /** 語彙のプラグイン valid の決定。VALID_ADR1〜VALID_ADR8 */
   classify Decision000 of never {
     /**
      * 配列の要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`@valid.length(min: 1, max: 20) scalar Tag: string;` と、`@valid.length(max: 10) tags: Tag[];`）。`string[]` のままでは、要素の長さは、確かめられない（デコレータを付けられるのは、宣言だけで、型の式の途中には、付けられない）。要素向けのデコレータ（`@valid.each.length` の形）は、足さない: 語彙が増え、同じ制約を書く道が、二つになる。要素が `string` などのままの配列に `@valid.length` を付けても、warning は、出さない: 要素の数のつもりで、正しく書いた人にも、毎回出て、消す方法がない。意図と違うまま通ることへの手当ては、違反の文言の言い分け（GOVALID_ADR2）と、`valid.length` の説明（配列のフィールドに付けると、要素の数に掛かる。要素に掛けるなら、要素の型に付ける）。利用者の言葉: 「scalar があるなら良し。それが一番直感的」
@@ -126,5 +126,49 @@ namespace hozo.decisions {
      */
     @adr.accepted
     VALID_ADR7;
+
+    /**
+     * 制約を確かめるコードの振る舞いのうち、出力の言語によらないものは、語彙 `valid` の約束（`plugins/valid/spec/valid.hozo` の名前空間
+     * `valid.contracts`）のケースが持つ。どの値を通すかは、分類 `Constraint`（`VALID_REQ1`、`VALID_REQ2`）。どの型の値を確かめるか、確かめる順と、
+     * 違反をすべて集めること、違反の道の書き方は、分類 `Check`（`Check.Targets`、`Check.Order`、`Check.Path`）。制約を確かめるコードを出す
+     * トランスパイラ（Go は `go-valid`）の要求が持つのは、その言語での書き方（関数と型の名前と形、違反を運ぶ型、ファイルの置き場）だけで、
+     * 振る舞いは、約束のケースを名指しして引く。
+     *
+     * - **どのトランスパイラも、約束のケースを、要求として読む**: プロジェクトの設定（`plugins/go-valid/hozo.toml` の
+     *   `[emit.options.go-design]` の `requirements`）に `valid.contracts.Constraint` と `valid.contracts.Check` を並べ、ケースごとの、テストの
+     *   入れ物の口を、出したコードを動かすテストで埋める。
+     * - **`Check` のケースの名前は、中身を言う名前**（`Targets`）で、番号 `VALID_REQ<n>` を使わない。番号は、語彙 `valid` で一続きで、約束
+     *   `Constraint` のケースが 1 から、使い方の決まり（`plugins/valid/spec/requirements.hozo` の `hozo.valid.Requirement`。番号がエラーコード）が、
+     *   その続き（`plugins/valid/validvocab` の `TestRequirementNumbers` が確かめる）。`Check` のケースは、エラーコードにならない。
+     * - **確かめる型の規則の写しは、一つ**: 語彙のプラグインの公開のパッケージ `plugins/valid/validvocab` の `Checked`（確かめる型の集合）と
+     *   `Through`（フィールドの型を、`optional`、`array`、インデックスの model の値を通して見た型）。トランスパイラは、これを import し、
+     *   規則を自分で計算しない。確かめる型のどれに、その言語で、確かめる関数を出すか（Go では、scalar と model だけ。union の
+     *   インターフェースには、メソッドを足せない）は、トランスパイラが決める。
+     * - **トランスパイラごとに違ってよい振る舞いは、約束のケースが、違ってよいと書く**。書いていなければ、違いは、トランスパイラの不具合。
+     *
+     * @adr.context 約束 `valid.contracts.Constraint` は、制約ごとの、通す値と、違反の名前（`VALID_REQ1`）と、形式（`VALID_REQ2`）だけを
+     *   持っていた。どの型が確かめる関数を持つか（制約の付いた scalar と model、それをフィールドの型や元の型に持つもの、確かめる型への
+     *   `ref` をアームに持つ union をフィールドの型に持つもの）、確かめる順、違反をすべて集めること、違反の道の書き方（配列の添字、
+     *   インデックスの model のキーの順、union のアームの名前を入れないこと）は、Go の相乗り `go-valid` の要求
+     *   （`plugins/go-valid/spec/go-valid.hozo` の `GOVALID_REQ1`、`GOVALID_REQ3`、`GOVALID_REQ4`、`GOVALID_REQ6`）だけが、Go のコードの形と
+     *   同じ文の中に書いていた。確かめる型の規則の写しは、`go-valid` の公開のパッケージ `plugins/go-valid/govalid` の `HasValidate` で、
+     *   union には、いつも偽を答えた。Rust の相乗りを作るには、同じ振る舞いを、もう一度書くことになった。番号 `VALID_REQ7` は、
+     *   使い方の決まり（通る値がない制約の組を断る。決定 VALID_ADR7）に取ってある。
+     * @adr.consequence 語彙 `valid` を実装するトランスパイラを足す人は、約束のケースを読めば、満たす振る舞いが分かり、約束のケースごとの
+     *   テストの口を受ける。`go-valid` の要求から、振る舞いの文が減り、約束への名指しになる。`plugins/go-valid/govalid` の `HasValidate` は、
+     *   `validvocab.Checked` の、scalar と model を答える。`govalid.Through` は、ない（`validvocab.Through` を使う）。`go-valid` の出力は、
+     *   変わらない。
+     * @adr.alternative 振る舞いを、トランスパイラごとの要求に書き、文をそろえる: 片方だけを直した変更に、気づく手段がない。同じ仕様が、
+     *   言語によって、違う値を通す
+     * @adr.alternative 振る舞いを、約束に移し、確かめる型の規則の計算は、トランスパイラごとに持つ: 規則の文は一つでも、計算が二つあれば、
+     *   食い違いは、それぞれの統合テストの入力が、たまたま当たったときにしか見えない
+     * @adr.alternative 確かめる型の規則を、`go-valid` の公開のパッケージ（`plugins/go-valid/govalid`）に置き、ほかの言語のトランスパイラも、
+     *   それを import する: ほかの言語のトランスパイラが、Go の相乗りと、それが依存する Go の基底の規則のモジュールに依存する
+     * @adr.alternative 確かめ方のケースを、分類 `Constraint` に足し、番号の続き（`VALID_REQ8`〜）を付ける: 約束のケースが 1 から、使い方の
+     *   決まりがその続き、という番号の並びが崩れ、取ってある `VALID_REQ7` の前後で、約束と決まりが入れ替わる。使い方の決まりの番号は、
+     *   エラーコードなので、付け直せない
+     */
+    @adr.proposed
+    VALID_ADR8;
   }
 }

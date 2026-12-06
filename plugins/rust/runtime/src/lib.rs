@@ -8,14 +8,18 @@
 //! - 効果の名前: [`Effect`]
 //! - 述語で決まる分類の判定: [`classify`]
 //! - JSON の読み書き: [`Json`] と、モジュール [`json`]
+//! - 制約の検証（トランスパイラ `rust-valid` が出したコードが使うもの。形の持ち主は `plugins/rust-valid/spec/rust-valid.hozo` の
+//!   `Requirement.RUSTVALID_REQ6`）: [`Validate`]、[`ValidationError`]、[`Violation`] と、モジュール [`valid`]
 
 mod error;
 pub mod json;
 mod time;
+pub mod valid;
 
 pub use error::{classify, CaseError, ClassificationError, Error, Exception};
 pub use json::Json;
 pub use time::{Date, DateTime, Duration, TimeOfDay};
+pub use valid::{Validate, ValidationError, Violation};
 
 /// 効果の名前。値は、効果の FQN（`store.createUser`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

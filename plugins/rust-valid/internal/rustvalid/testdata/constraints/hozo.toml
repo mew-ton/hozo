@@ -1,0 +1,20 @@
+# plugins/rust-valid の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ5 の
+# 表の各行と、Requirement.RUSTVALID_REQ3、RUSTVALID_REQ4 の形（scalar、model、包まれた型、union、型の輪の Box）。
+
+# 1: 共有の型。app の validate が、ここの型の impl を呼ぶ
+[[emit]]
+namespace   = "shared"
+transpilers = ["rust", "rust-valid"]
+out         = "src/shared"
+
+# 2: 制約と、包まれた型のすべて
+[[emit]]
+namespace   = "app"
+transpilers = ["rust", "rust-valid"]
+out         = "src/app"
+
+# 3: Validate を持つ型のない名前空間: rust_valid.rs は、ヘッダの一行だけ
+[[emit]]
+namespace   = "bare"
+transpilers = ["rust", "rust-valid"]
+out         = "src/bare"

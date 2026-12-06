@@ -13,7 +13,7 @@ import (
 
 // TestRequirements は、go-valid の要求を、仕様から作った口（govalidtest.RunRequirements）で走らせる: go-valid 自身の要求
 // （plugins/go-valid/spec/go-valid.hozo の hozo.govalid.Requirement）と、語彙 valid の、言語に依らない約束（plugins/valid/spec/valid.hozo の
-// valid.contracts.Constraint）の、ケースごとに一つ。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
+// valid.contracts.Constraint と valid.contracts.Check）の、ケースごとに一つ。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
 func TestRequirements(t *testing.T) {
 	govalidtest.RunRequirements(t, requirements{})
 }
@@ -63,6 +63,27 @@ func (requirements) VALID_REQ1(t *testing.T) {
 
 // 形式は、TestScalarConstraints の format の部分が確かめる。
 func (requirements) VALID_REQ2(t *testing.T) { behave(t, "constraints", "TestScalarConstraints") }
+
+// ---- 語彙 valid の、言語に依らない約束（valid.contracts.Check）
+
+// 確かめる型。targets は、Validate を出した型が、確かめる型の scalar と model であること。振る舞いは、制約の付いていない型を確かめないこと
+// （TestNoValidate）と、確かめる union の、値が当たっているアーム（TestUnionArms）。
+func (requirements) Targets(t *testing.T) {
+	t.Run("targets", targets)
+	behave(t, "constraints", "TestNoValidate", "TestUnionArms")
+}
+
+// 確かめる順と、違反の列: 元の scalar が先（TestScalarBase）、フィールドの順に、型の確かめが制約より先で、すべて集める（TestModel）、
+// 値のない省略可能な値（TestOptional）、配列の添字の順（TestArray）、インデックスの model のキーの順（TestRecord）。
+func (requirements) Order(t *testing.T) {
+	behave(t, "constraints", "TestScalarBase", "TestModel", "TestOptional", "TestArray", "TestRecord")
+}
+
+// 違反の道: フィールドの名前と、. の前置（TestModel）、配列の添字（TestArray）、インデックスの model のキー（TestRecord）、
+// アームの名前を入れないこと（TestUnionArms）。
+func (requirements) Path(t *testing.T) {
+	behave(t, "constraints", "TestModel", "TestArray", "TestRecord", "TestUnionArms")
+}
 
 // behaviorTests は、要求が走らせる、入力ごとの behavior_test.go のテスト。TestEveryBehaviorIsRequired が、入力の
 // behavior_test.go のテストと、ちょうど同じであることを確かめる。

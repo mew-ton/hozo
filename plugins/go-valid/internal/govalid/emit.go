@@ -94,6 +94,7 @@ type generator struct {
 	declNS map[string]string // 宣言の FQN → 宣言した名前空間
 	vocab  map[string]bool   // valid の語彙のデコレータの FQN（標準のものと、利用者が足したもの）
 	has    map[string]bool   // govalid.HasValidate の結果
+	checks map[string]bool   // 確かめる型（validvocab.Checked）
 
 	errs  []plugin.Diagnostic
 	seen  map[string]bool
@@ -116,6 +117,7 @@ func (g *generator) errorf(code, at, format string, args ...any) {
 // prepare は、View から、検査と生成の間ずっと使う表を作る。
 func (g *generator) prepare() {
 	g.declNS, g.vocab, g.has = map[string]string{}, map[string]bool{}, map[string]bool{}
+	g.checks = validvocab.Checked(g.p)
 	for i := range g.p.Namespaces {
 		for _, d := range g.p.Namespaces[i].Decls {
 			if d == nil {
@@ -159,8 +161,8 @@ func (g *generator) checked(t ir.Type) bool {
 }
 
 // through は、フィールドの型を、optional、array と、インデックスの model の値を通して見た型
-// （plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 の 4）。
-func (g *generator) through(t ir.Type) ir.Type { return govalid.Through(g.p, t) }
+// （plugins/valid/spec/valid.hozo の Check.Targets の 4。validvocab.Through）。
+func (g *generator) through(t ir.Type) ir.Type { return validvocab.Through(g.p, t) }
 
 // target は、Validate を出す型一つ: N の scalar か model か、union のアームを包む型（union と、そのアーム）。
 type target struct {
@@ -337,23 +339,15 @@ func (g *generator) wrappedArms(u *ir.Union) []*ir.UnionArm {
 	return out
 }
 
-// unionValidated は、型 t が、union（arms）への ref で、そのアームの型のどれかが、Validate を持つ型への ref か
-// （plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1 の 5）。
+// unionValidated は、型 t が、union（arms）への ref で、その union が確かめる型か（plugins/valid/spec/valid.hozo の Check.Targets の 5:
+// アームの型のどれかが、確かめる scalar か model への ref）。
 func (g *generator) unionValidated(t ir.Type) bool {
 	r, ok := t.(ir.RefType)
 	if !ok {
 		return false
 	}
 	u, ok := ir.As[ir.Union](g.p.Lookup(r.Target))
-	if !ok || u.Variant != ir.UnionArms {
-		return false
-	}
-	for _, a := range u.Arms {
-		if ar, isRef := a.Type.(ir.RefType); isRef && g.validated(ar.Target) {
-			return true
-		}
-	}
-	return false
+	return ok && u.Variant == ir.UnionArms && g.checks[r.Target]
 }
 
 // checkHome は GOVALID_REQ7: Validate を持つ型 fqn が別の名前空間 M のものなら、M の型の置き場（main/docs/config.md「型の置き場」）の

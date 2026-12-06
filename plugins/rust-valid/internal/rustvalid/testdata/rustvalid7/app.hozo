@@ -1,0 +1,39 @@
+// RUSTVALID_REQ7: 位置は、その型を使う宣言（model、scalar、union）。
+namespace shared {
+  @valid.format("email")
+  scalar Email extends string;
+  model Address { @valid.length(min: 1) city: string; }
+  scalar Id extends string;
+  // アームが Validate を持つ union（union そのものが、Validate を持つ）
+  union Contact { Mail: Email; Other: string; }
+}
+
+namespace app {
+  model AddressesById { [id: string]: shared.Address?; }
+  // shared の置き場の単位（1 番目）が rust-valid を並べていない: フィールドの型（通して見たもの）
+  model User {
+    email: shared.Email;
+    homes: shared.Address[];
+    byId: AddressesById?;
+    contact: shared.Contact;
+    // Validate を持たない型は、当たらない
+    id: shared.Id;
+  }
+  // scalar の元の型
+  scalar WorkEmail extends shared.Email;
+  // union のアームの型
+  union Reach { Mail: shared.Email; Local: WorkEmail; }
+  // 自分の名前空間の型と、Validate を持たない別の名前空間の型だけなら、当たらない
+  model Local { work: WorkEmail?; id: shared.Id; }
+  // 例外の引数の型は、当たらない（例外は Validate を持たないので、呼ぶコードがない）
+  exception Bounced(email: shared.Email, homes: shared.Address[]);
+}
+
+// 型の置き場の単位（5 番目）が rust-valid を並べていれば、当たらない
+namespace front {
+  model Form { email: front.kinds.Email; }
+}
+namespace front.kinds {
+  @valid.format("email")
+  scalar Email extends string;
+}

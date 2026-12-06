@@ -1,0 +1,5 @@
+RUSTVALID_REQ8	app.Lists	model app.Lists のフィールド byName の型 union app.Nested のアーム Inner の型 app.Contact の中に、Validate を持つ型 app.Email がある（アームの型が、Validate を持つ scalar か model への ref でないとき、確かめる形は、まだない）
+RUSTVALID_REQ8	app.Lists	model app.Lists のフィールド cards の型 union app.Cards のアーム Many の型 app.Card[] の中に、Validate を持つ型 app.Card がある（アームの型が、Validate を持つ scalar か model への ref でないとき、確かめる形は、まだない）
+RUSTVALID_REQ8	app.Lists	model app.Lists のフィールド cards の型 union app.Cards のアーム One の型 app.CardsByName の中に、Validate を持つ型 app.Card がある（アームの型が、Validate を持つ scalar か model への ref でないとき、確かめる形は、まだない）
+RUSTVALID_REQ8	app.Mixed	union app.Mixed のアーム Maybe の型 app.Card? の中に、Validate を持つ型 app.Card がある（アームの型が、Validate を持つ scalar か model への ref でないとき、確かめる形は、まだない）
+RUSTVALID_REQ8	app.Mixed	union app.Mixed のアーム Many の型 app.Card[] の中に、Validate を持つ型 app.Card がある（アームの型が、Validate を持つ scalar か model への ref でないとき、確かめる形は、まだない）

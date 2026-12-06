@@ -1,0 +1,21 @@
+# rust-valid 自身の要求（spec/rust-valid.hozo）と、決定の記録（spec/decisions/）。このディレクトリを、一つの Hozo のプロジェクトにする
+# （plugins/go-valid/hozo.toml と同じ形。プラグインの実装は Go なので、単位が出すのは Go）
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = [".."]
+# 決定を書く語彙 adr と、要求を書く語彙 prd（プラグイン design）、誤りの印 @error（プラグイン language）と、語彙 valid の、言語に依らない約束
+# （plugins/valid/spec/valid.hozo の valid.contracts.Constraint と valid.contracts.Check）
+vocabularies = ["design", "language", "valid"]
+
+# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
+[options.go]
+module = "github.com/mew-ton/hozo/plugins/rust-valid"
+
+# 要求ごとの、テストの入れ物の口は go-design
+[[emit]]
+namespace   = "hozo.rustvalid"
+transpilers = ["go", "go-design"]
+out         = "internal/spec"
+
+[emit.options.go-design]
+requirements = ["hozo.rustvalid.Requirement", "valid.contracts.Constraint", "valid.contracts.Check"]
