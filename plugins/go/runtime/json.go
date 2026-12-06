@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 )
 
@@ -146,6 +147,9 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 	}
 	if base, ok := jsonScalars[t]; ok {
 		// 日時の scalar: 元の型の JSON で読んで、scalar の型に変える
+		if err := jsonDatetime(base, data); err != nil {
+			return err
+		}
 		x := reflect.New(base)
 		if err := json.Unmarshal(data, x.Interface()); err != nil {
 			return err
@@ -154,6 +158,9 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 		return nil
 	}
 	if jsonSelf(t) {
+		if err := jsonDatetime(t, data); err != nil {
+			return err
+		}
 		return json.Unmarshal(data, dst.Addr().Interface())
 	}
 	switch t.Kind() {
@@ -307,6 +314,32 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 		return nil
 	}
 	return json.Unmarshal(data, dst.Addr().Interface())
+}
+
+// jsonDatetime は、型 t が time.Time（datetime）なら、JSON の文字列 data の、秒の小数部が 9 桁までかを確かめる（約束
+// language.contracts.Base.JSON の datetime の行）。time.Time の読み方は、10 桁以上も読んで、9 桁に切る。ほかの型と、文字列でない
+// data は、見ない（読めない値かは、encoding/json が決める）。
+func jsonDatetime(t reflect.Type, data []byte) error {
+	if t != reflect.TypeFor[time.Time]() {
+		return nil
+	}
+	var text string
+	if json.Unmarshal(data, &text) != nil {
+		return nil
+	}
+	if dot := strings.IndexByte(text, '.'); dot >= 0 {
+		digits := 0
+		for _, c := range text[dot+1:] {
+			if c < '0' || c > '9' {
+				break
+			}
+			digits++
+		}
+		if digits > 9 {
+			return fmt.Errorf("datetime %q: more than 9 fractional digits", text)
+		}
+	}
+	return nil
 }
 
 // errJSONNotObject は、jsonSplit に渡した JSON が、オブジェクトでないこと。

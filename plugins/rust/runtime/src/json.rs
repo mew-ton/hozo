@@ -942,6 +942,26 @@ mod tests {
         assert!(from_str::<i64>("7 8").is_err());
     }
 
+    // 約束 `Base.JSON` の `datetime` の行。plugins/go/runtime の json_test.go の TestUnmarshalJSONDatetimeFraction と、同じ値
+    #[test]
+    fn datetime_fractions_have_at_most_nine_digits() {
+        for (text, nanos) in [
+            (r#""2026-01-02T03:04:05Z""#, 0),
+            (r#""2026-01-02T03:04:05.123456789Z""#, 123_456_789),
+            (r#""2026-01-02T03:04:05.100+09:00""#, 100_000_000),
+        ] {
+            let at = from_str::<DateTime>(text).unwrap_or_else(|e| panic!("{text}: {e}"));
+            assert_eq!(at.nanosecond(), nanos, "{text}");
+        }
+        for text in [
+            r#""2026-01-02T03:04:05.1234567890Z""#,
+            r#""2026-01-02T03:04:05.1234567891+09:00""#,
+            r#""2026-01-02T03:04:05.Z""#,
+        ] {
+            assert!(from_str::<DateTime>(text).is_err(), "{text}");
+        }
+    }
+
     #[test]
     fn time_types_use_their_text_forms() {
         let t = DateTime::parse("2026-11-21T18:30:00.5+09:00").unwrap();
