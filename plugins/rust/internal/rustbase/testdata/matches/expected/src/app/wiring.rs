@@ -511,6 +511,72 @@ impl Impl {
         });
     }
 
+    /// returns_never は op app.returnsNever。
+    ///
+    /// Throws: app.Missing
+    /// Effects: app.say
+    pub fn returns_never(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error> {
+        // match (item by nullable)
+        let text: String = match &item {
+            // Some: item は app.Item
+            Some(v0) => <String>::clone(&v0.name),
+            // None
+            None => {
+                self.log.say(&String::from("lost"))?;
+                match self.fail()? {}
+            }
+        };
+        // match (other.flag by app.Tri)
+        return Ok(match &other.flag {
+            // Set: other.flag は true
+            Some(true) => {
+                match self.fail()? {}
+            }
+            // Unset
+            Some(false) | None => <String>::clone(&text),
+        });
+    }
+
+    /// returns_never_match は op app.returnsNeverMatch。
+    ///
+    /// Throws: app.Bad, app.Missing
+    /// Effects: app.say
+    pub fn returns_never_match(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error> {
+        // match (item by nullable)
+        let text: String = match &item {
+            // Some: item は app.Item
+            Some(v0) => <String>::clone(&v0.name),
+            // None
+            None => {
+                self.log.say(&String::from("lost"))?;
+                // match (true by app.Flag)
+                let v1: bool = true;
+                match &v1 {
+                    // On
+                    true => return Err(Bad { reason: String::from("none"), code: None }.into()),
+                    // Off
+                    false => match self.fail()? {},
+                }
+            }
+        };
+        // match (other.flag by app.Tri)
+        return Ok(match &other.flag {
+            // Set: other.flag は true
+            Some(true) => {
+                self.log.say(&String::from("set"))?;
+                // match (other.hot by app.Flag)
+                match &other.hot {
+                    // On: other.hot は true
+                    true => return Err(Bad { reason: <String>::clone(&text), code: None }.into()),
+                    // Off: other.hot は false
+                    false => match self.fail()? {},
+                }
+            }
+            // Unset
+            Some(false) | None => <String>::clone(&text),
+        });
+    }
+
     /// subjects は op app.subjects。
     ///
     /// Effects: app.say

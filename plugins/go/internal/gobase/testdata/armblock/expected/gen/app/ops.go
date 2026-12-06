@@ -37,6 +37,26 @@ type Ops interface {
 	// Nested は op app.nested。
 	Nested(ctx context.Context, order Order) (int64, error)
 
+	// Fail は op app.fail。
+	//
+	// Throws: app.Failed
+	Fail(ctx context.Context) error
+
+	// FeeOrFail は op app.feeOrFail。
+	//
+	// Throws: app.Failed
+	FeeOrFail(ctx context.Context, order Order) (int64, error)
+
+	// LabelOrFail は op app.labelOrFail。
+	//
+	// Throws: app.Failed
+	LabelOrFail(ctx context.Context, order Order) (string, error)
+
+	// FeeOrThrow は op app.feeOrThrow。
+	//
+	// Throws: app.Missing, app.Failed
+	FeeOrThrow(ctx context.Context, order Order) (int64, error)
+
 	// Notify は op app.notify。
 	Notify(ctx context.Context, order Order) error
 }
@@ -93,4 +113,8 @@ func (o *ops) Note(ctx context.Context, text string) error {
 
 func (o *ops) Send(ctx context.Context, order Order) error {
 	return o.leaves.Send(ctx, order)
+}
+
+func (o *ops) Fail(ctx context.Context) error {
+	return Failed{}
 }

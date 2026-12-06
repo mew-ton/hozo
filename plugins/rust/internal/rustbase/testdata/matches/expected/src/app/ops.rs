@@ -120,6 +120,18 @@ pub trait Ops {
     /// Effects: app.say
     fn blocks(&self, item: &Option<Item>, names: &Vec<String>) -> Result<String, hozo_runtime::Error>;
 
+    /// returns_never は op app.returnsNever。
+    ///
+    /// Throws: app.Missing
+    /// Effects: app.say
+    fn returns_never(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error>;
+
+    /// returns_never_match は op app.returnsNeverMatch。
+    ///
+    /// Throws: app.Bad, app.Missing
+    /// Effects: app.say
+    fn returns_never_match(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error>;
+
     /// subjects は op app.subjects。
     ///
     /// Effects: app.say
@@ -290,6 +302,14 @@ impl Ops for Impl {
 
     fn blocks(&self, item: &Option<Item>, names: &Vec<String>) -> Result<String, hozo_runtime::Error> {
         Impl::blocks(self, item, names)
+    }
+
+    fn returns_never(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error> {
+        Impl::returns_never(self, item, other)
+    }
+
+    fn returns_never_match(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error> {
+        Impl::returns_never_match(self, item, other)
     }
 
     fn subjects(&self, a: &Option<String>, b: &Option<String>) -> Result<String, hozo_runtime::Error> {

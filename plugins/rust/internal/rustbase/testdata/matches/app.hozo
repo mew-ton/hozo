@@ -363,6 +363,52 @@ namespace app {
     };
   }
 
+  // ブロックの value が「返らない」呼び出し（return fail();。IR は、value に持ち、never は真。決定 LANG_ADR144）: ブロックの最後に
+  // match <呼び出し>? {}。val x = match のブロック（文の後）と、return match のブロック（文なし）
+  export fn returnsNever(item: Item?, other: Item): string
+    throws Missing
+  {
+    val text = match (item by nullable) {
+      Some => item.name;
+      None => {
+        say("lost");
+        return fail();
+      };
+    };
+    return match (other.flag by Tri) {
+      Unset => text;
+      Set => {
+        return fail();
+      };
+    };
+  }
+
+  // ブロックの value が、どのアームも「返らない」match: ブロックの最後に、その match。val x = match のブロックと、return match のブロック
+  export fn returnsNeverMatch(item: Item?, other: Item): string
+    throws Missing, Bad
+  {
+    val text = match (item by nullable) {
+      Some => item.name;
+      None => {
+        say("lost");
+        return match (true by Flag) {
+          On => throw Bad("none");
+          Off => fail();
+        };
+      };
+    };
+    return match (other.flag by Tri) {
+      Unset => text;
+      Set => {
+        say("set");
+        return match (other.hot by Flag) {
+          On => throw Bad(text);
+          Off => fail();
+        };
+      };
+    };
+  }
+
   // 名前でもパスでもない対象の、コメントの書き方: 並びのリテラルは […]、none は none、?? の式は … ?? …
   export fn subjects(a: string?, b: string?): string {
     val x = match (["a"] by list) {
