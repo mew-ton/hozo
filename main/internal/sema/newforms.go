@@ -152,7 +152,7 @@ func (a *analyzer) settle(t exprType, span source.Span, where string) exprType {
 	return valueType(t.typ)
 }
 
-// evalCoalesce は `a ?? b`（main/docs/types.md「??」）。a は T?（でなければ TYPE_REQ22）。b が T に渡せれば、式の型は T、
+// evalCoalesce は `a ?? b`（main/docs/types.md「??」）。a は T?（絞り込んだ T? on C.K も。でなければ TYPE_REQ22）。b が T に渡せれば、式の型は T、
 // T? に渡せれば T?。b がレコードリテラルか並びのリテラルなら、T に当てはめる。
 func (a *analyzer) evalCoalesce(w *wiring, c *ast.Coalesce) (exprType, ir.Atom) {
 	lt, la := a.evalAtom(w, c.Value)
@@ -164,7 +164,8 @@ func (a *analyzer) evalCoalesce(w *wiring, c *ast.Coalesce) (exprType, ir.Atom) 
 	}
 	opt, isOpt := ir.Type(nil), false
 	if lt.kind == etValue {
-		opt, isOpt = lt.typ.(ir.OptionalType)
+		// 左が、分類で絞り込んだ型なら、絞り込みを捨ててから見る（T? on C.K は T?。決定 MAIN_ADR410）
+		opt, isOpt = uncase(lt.typ).(ir.OptionalType)
 	}
 	if !isOpt {
 		a.errorf("TYPE_REQ22", c.Value.NodeSpan(), "?? の左 %s は、省略可能な型（T?）でない", exprName(lt))
