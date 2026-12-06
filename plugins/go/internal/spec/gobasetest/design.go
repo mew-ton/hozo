@@ -165,6 +165,7 @@ type Requirements interface {
 	// - **局所の名前**: メソッドの中で、次の名前は生成したコードが使う。op・read・effect の引数名と、`val`・`for` の変数の名前がこれと同じなら、末尾に `_` を付ける: Go の予約語、事前宣言の識別子（`error`、`string`、`nil`、`len` など）、`o`、`ctx`、`err`、`ptr`、定義のパッケージの `ops.go` と `wiring.go` が import するパッケージの名前（`context`、`time`、`runtime`、名前空間のパッケージ）。
 	// - 生成したコードが作る局所の変数（状態を読んだ値、途中の値）の名前はRequirement.GO_REQ8（配線の本体）。引数名、`val`・`for` の変数の名前、先に作った変数と当たれば、当たらなくなるまで末尾に `_` を足す。
 	// - **生成する名前が当たる仕様**は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る。
+	// - **先頭を大文字にできない名前**（`_` で始まる名前: `_1`、`_id`）を、公開の名前を作る位置に持つ仕様と、`_` だけの名前の `val`・`for` の変数を持つ仕様は、`Requirement.GO_REQ24`（Go の名前を作る位置の名前は、Go の名前になる）が断る。
 	// 指している設計: なし
 	GO_REQ3(t *testing.T)
 	// GO_REQ4 は、要求 hozo.gobase.Requirement.GO_REQ4: 型。
@@ -1895,6 +1896,26 @@ type Requirements interface {
 	// - 配線の本体の中の型は、見ない。
 	// 指している設計: hozo.gobase.LiteralTypeWithoutGoForm
 	GO_REQ23(t *testing.T)
+	// GO_REQ24 は、要求 hozo.gobase.Requirement.GO_REQ24: Go の名前を作る位置の名前は、Go の名前になる。
+	//
+	// 名前空間 N の仕様が、次の二つのどちらかに当たれば、断る。直すのは、仕様の名前。
+	//
+	// **公開の名前を作る位置の名前が、英字で始まらない**（`_` で始まる: `_1`、`_id`、`_`。決定 GO_ADR86）。Go は、大文字で始まる名前だけを、パッケージの外に見せる。基底は、仕様の名前の先頭を大文字にして、公開の名前を作る（Requirement.GO_REQ3（名前））ので、`_` で始まる名前からは、公開の名前を作れない。見る位置:
+	//
+	// | 位置 | その名前から作る、公開の名前 |
+	// |---|---|
+	// | 宣言の名前: model、union、scalar、exception、ambient、state、`read`、effect、op、述語で決まる分類（状態の分類を含む）。その場で書いた model は、持ち主の宣言の名前で見る | 型、`Ops` と状態の単位のメソッド、`<状態>State`、`<C>Cases` |
+	// | model のフィールド（型が、リテラルの型そのもののフィールドを除く: 構造体に項目を持たない）と、例外の引数 | 構造体のフィールド |
+	// | op・`read`・効果の引数 | テストの口の、構造体のフィールド（Requirement.GO_REQ12（テストの口）） |
+	// | 述語で決まる分類のケース（ない側のケースを除く: 述語を持たない） | 述語のメソッド |
+	// | 単位の対象の配線が op を呼ぶ、別の名前空間 M の名前の、先頭のセグメントと、呼ぶ op の名前 | 口のインターフェース `<M>Ops` と、そのメソッド |
+	// | 単位の継ぎ目を持つデコレータの FQN の、先頭のセグメント | デコレータのテストの口 `<D>Cases` |
+	//
+	// - 前に字が付く名前になる位置は、見ない: union のアーム（`<Union><アーム>`）、分類のケースの定数（`<C><ケース>`）、その場で書いた model の、持ち主より後ろのセグメント、名前空間とデコレータの FQN の、二つ目からのセグメント。Go の名前にならない宣言（型で決まる分類、継ぎ目を持たないデコレータ）も、見ない。
+	//
+	// **`val` か `for` の変数の名前が、`_` だけ**（単位の対象の配線。決定 GO_ADR87）。Go の `_` は、値を束ねない名前で、後ろの文から読めない。`_1`、`__` は、Go の名前なので、そのまま出す（Requirement.GO_REQ3（名前）の「局所の名前」）。
+	// 指している設計: hozo.gobase.NameWithoutGoName
+	GO_REQ24(t *testing.T)
 	// JSON は、要求 language.contracts.Base.JSON: 値の JSON。
 	//
 	// | 型 | JSON |
@@ -2028,6 +2049,9 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.gobase.Requirement.GO_REQ23", func(t *testing.T) {
 		c.GO_REQ23(t)
+	})
+	t.Run("hozo.gobase.Requirement.GO_REQ24", func(t *testing.T) {
+		c.GO_REQ24(t)
 	})
 	t.Run("language.contracts.Base.JSON", func(t *testing.T) {
 		c.JSON(t)

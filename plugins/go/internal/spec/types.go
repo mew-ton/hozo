@@ -67,3 +67,12 @@ func (LiteralTypeWithoutGoForm) Error() string         { return "hozo.gobase.Lit
 func (LiteralTypeWithoutGoForm) HozoException() string { return "hozo.gobase.LiteralTypeWithoutGoForm" }
 
 var _ runtime.Exception = LiteralTypeWithoutGoForm{}
+
+// NameWithoutGoName: メッセージに、宣言と、位置の種類（名前、フィールド、引数、ケース、配線が呼ぶ名前空間と op、継ぎ目のデコレータ、`val`、`for` の変数）と、名前を示す。
+// 位置は、その宣言（配線が呼ぶ名前空間と op、継ぎ目のデコレータ、`val`、`for` の変数は、その op。呼ぶ名前空間と op は、宣言順で最初に呼ぶ op に、一度だけ）
+type NameWithoutGoName struct{}
+
+func (NameWithoutGoName) Error() string         { return "hozo.gobase.NameWithoutGoName" }
+func (NameWithoutGoName) HozoException() string { return "hozo.gobase.NameWithoutGoName" }
+
+var _ runtime.Exception = NameWithoutGoName{}
