@@ -111,7 +111,7 @@ CI で `make generate`（モジュールごとの `go generate ./...` と、自�
 文書が持ち主の事実のうち、コードから機械的に確かめられるものはテストにする。
 
 - 規則ごとのテストがそろっていること（`main/tests/rules_test.go` の `TestRulesCoverDocs`。「規則ごとのテスト」）。
-- 診断のコード: 本体の Go のコードが出しうる診断のコード（`GO-INTERNAL` は、拾うが、突き合わせない: 持ち主は `plugins/go/docs/plugin-go.md`「診断」で、`plugins/go` の統合テスト `TestInternal` が確かめる。プラグインが `errors` で返すコードと、`warnings` の要素に付けるコードを含む。要求と例外の形に移したプラグイン（トランスパイラの go、go-valid、go-sqlite、go-http、go-cli、go-design と、語彙のプラグインの http、db、valid。コードは `GOVALID_REQ8` の形）の分は、ここでは見ず、そのプラグインの統合テスト `TestErrorCodes` が、自分の仕様の例外と突き合わせる: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）がどれも仕様（名前空間 `hozo.diagnostics`。`main/spec/diagnostics/`）のケースにあり、そのケースを指す例外の重さ（デコレータ `error` の二つめの引数。例外を持たないケースは、診断を出さない要求）がコードと合っていること（`main/tests/codes_test.go` の `TestDiagnosticCodesAreDocumented`。コードの側はソースを構文木で読んで集める）。文書が、診断の条件と重さの表を持たないことも確かめる（`TestDocsHaveNoDiagnosticTables`）。
+- 診断のコード: 本体の Go のコードが出しうる診断のコード（`GO-INTERNAL` は、拾うが、突き合わせない: 持ち主は `plugins/go/docs/plugin-go.md`「診断」で、`plugins/go` の統合テスト `TestInternal` が確かめる。プラグインが `errors` で返すコードと、`warnings` の要素に付けるコードを含む。要求と例外の形に移したプラグイン（トランスパイラの go、rust、go-valid、go-sqlite、go-http、go-cli、go-design と、語彙のプラグインの http、db、valid。コードは `GOVALID_REQ8` の形）の分は、ここでは見ず、そのプラグインの統合テスト `TestErrorCodes` が、自分の仕様の例外と突き合わせる: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）がどれも仕様（名前空間 `hozo.diagnostics`。`main/spec/diagnostics/`）のケースにあり、そのケースを指す例外の重さ（デコレータ `error` の二つめの引数。例外を持たないケースは、診断を出さない要求）がコードと合っていること（`main/tests/codes_test.go` の `TestDiagnosticCodesAreDocumented`。コードの側はソースを構文木で読んで集める）。文書が、診断の条件と重さの表を持たないことも確かめる（`TestDocsHaveNoDiagnosticTables`）。
 - 診断のメッセージ: Go のコードの文字列が「設計書」を引いていないこと（`main/docs/diagnostics.md`「構造」。`main/tests/codes_test.go` の `TestMessagesDoNotCiteDraft`。コメントは見ない）。
 - 依存の向き: `docs/packages.md`「依存の向き」の表が Go のパッケージの実際の import と同じで、箇条書きの規則がテストのファイルの import を含めて守られていること（`tests/deps_test.go`）。
 - 決定の記録（`tests/decisions_test.go`。決まりの持ち主は `spec/decisions/README.md`）: 持ち主ごとの置き場のプロジェクトが、どれも `hozoc build --no-emit` を通ること（`TestDecisionProjects`）。ケースの名前が、持ち主の接頭語と、1 から続く番号で、百の位ごとのファイルと分類に入っていること（`TestDecisionNumbers`）。テストが持つ持ち主の一覧（`decisionOwners`）の持ち主と接頭語の組が、どれも、`spec/decisions/README.md`「番号とファイル」の表にあること（`TestDecisionOwnersDocumented`）。文書、コード、仕様の中の、決定の名前の形の語（大文字、`_ADR`、数字。`GO_ADR12`）が、どれも、実在する決定の名前で、接頭語のない番号が残っていないこと（`TestDecisionReferences`）。
@@ -153,7 +153,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 
 - **作り方**は、一つ: プラグインの main パッケージのディレクトリで `GOOS=wasip1 GOARCH=wasm go build -o <マニフェストの wasm の場所>`。`main/internal/wasmbuild` が、これを行う。
   - `wasmbuild.Build`: パッケージ一つ。中身が変わっていなければ、`go build` は、作り直さない（0.1 秒ほど）。
-  - `wasmbuild.Repo`: リポジトリの下の、マニフェスト（`hozo-plugin.toml`）のあるディレクトリのうち、テストでない Go のファイルを持つもの、すべて（`plugins/` の九つ、`main/tests/corpus/view/plugins/view-dump`、サンプルの中のプラグイン）。
+  - `wasmbuild.Repo`: リポジトリの下の、マニフェスト（`hozo-plugin.toml`）のあるディレクトリのうち、テストでない Go のファイルを持つもの、すべて（`plugins/` の十、`main/tests/corpus/view/plugins/view-dump`、サンプルの中のプラグイン）。
   - テストのパッケージは、並んで走るので、同じ WASM を、同時に作らないように、鍵のファイル（OS の一時ディレクトリ）で、順にする。
 - **誰が、いつ、作るか**:
 
@@ -165,7 +165,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 | `main/internal/plugin` のテスト | `testdata/echo-plugin` | パッケージのテストの初め |
 | `make generate`（`tools/selfgen`） | `plugins/` の `go`、`go-valid`、`go-cli`、`go-design` | 生成の前（`docs/packages.md`「自己生成の手順」） |
 
-- `go run ./cmd/hozoc-old build --no-emit`（`main/` で。`CLAUDE.md`「確かめ方」の三つ目）は、WASM を作らない: 上のどれかが置いたものを使う。なければ、`Crashed` で、ファイルがないことを言う。テストを走らせずに、作るなら、`make plugins`（`plugins/` の九つ）。
+- `go run ./cmd/hozoc-old build --no-emit`（`main/` で。`CLAUDE.md`「確かめ方」の三つ目）は、WASM を作らない: 上のどれかが置いたものを使う。なければ、`Crashed` で、ファイルがないことを言う。テストを走らせずに、作るなら、`make plugins`（`plugins/` の十）。
 - 機械の言葉に直したもの（`plugins/language/docs/plugin-protocol.md`「起動」）は、テストも、実行する人の、ふだんの置き場を使う（答えは、変わらない。`make generate` も、ホームを空に向けるが、置き場は、もとの場所を渡す）。
 
 この節の細部は、決定 REPO_ADR96、REPO_ADR99 が決めた。

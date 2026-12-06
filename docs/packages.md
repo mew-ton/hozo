@@ -50,7 +50,7 @@ plugins/valid/validvocab/    語彙 valid の、言語に依らない読み解�
 plugins/db/dbvocab/          語彙 db の、言語にも保存先にも依らない読み解き: 表の状態、列、read と効果、使い方の検査（外へ出す）
 plugins/<name>/        プラグイン。一つのディレクトリが、一つの WASM（main パッケージをビルドした plugin.wasm。リポジトリには入れない）と hozo-plugin.toml（提供するトランスパイラの一覧を持つ）
 plugins/go/            Go の基底のプラグイン（main。中身は internal/gobase/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go.hozo: go 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ gobasetest の、要求のテストの入れ物の口）
-plugins/rust/          Rust の基底のプラグインの置き場。今は、決定の記録（spec/decisions/）と、要求（spec/rust.hozo）を持つ Hozo のプロジェクトで、Go のモジュールでは、まだ、ない（マニフェストと実装は、後で足す。置くものと、置く順は、決定 RUST_ADR1。まだ書いていない要求と、未決の点は、要求のケースの説明が、issue を指す）
+plugins/rust/          Rust の基底のプラグイン（main。中身は internal/rustbase/。Go で書き、WASM にする。決定 RUST_ADR1）。go と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/rust.hozo: rust 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ rustbasetest の、要求のテストの入れ物の口）
 plugins/rust/runtime/  生成した Rust のコードが使うクレート hozo-runtime（外へ出す。下の「Rust のクレート」）
 plugins/go-valid/      go-valid プラグイン（main。中身は internal/govalid/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-valid.hozo: go-valid 自身の要求）で、internal/spec/ はその生成物
 plugins/go-sqlite/     go-sqlite プラグイン（main。中身は internal/gosqlite/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-sqlite.hozo: go-sqlite 自身の要求）で、internal/spec/ はその生成物
@@ -164,6 +164,10 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/go/internal/gobase` | `plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/languagevocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | `plugins/go/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/go/internal/spec/gobasetest` | — |
+| `plugins/rust` | `plugins/language/go/sdk`、`plugins/rust/internal/rustbase` |
+| `plugins/rust/internal/rustbase` | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
+| `plugins/rust/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
+| `plugins/rust/internal/spec/rustbasetest` | — |
 | `plugins/go-valid` | `plugins/go-valid/internal/govalid`、`plugins/language/go/sdk` |
 | `plugins/go-valid/internal/govalid` | `plugins/go-valid/govalid`、`plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk`、`plugins/valid/validvocab` |
 | `plugins/go-valid/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |

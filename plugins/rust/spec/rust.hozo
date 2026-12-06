@@ -5,8 +5,9 @@
 // 16 から先（仕様を断る決まり）は、rust の番号。まだ書いていない要求（RUST_REQ11、12、13）は、ケースの説明が、未決の issue を指す。
 // 振る舞いを足すか変えるときは、先に、ここのケースを直す。ケースの説明の中の「見出し」は、同じケースの説明の中の、その見出しの段落。
 //
-// 要求ごとの、テストの入れ物の口を作る単位（plugins/rust/hozo.toml の [[emit]]）は、まだ、ない: プラグインの実装（Go のモジュール）を
-// 置くときに足す（決定 RUST_ADR1 の、置く順）。
+// 実装は plugins/rust/internal/rustbase/（Go。WASM にする）。要求のうち、まだ実装していない形は、仕様を、コード RUST-INTERNAL の診断
+// （「まだ実装していない: …」）で断る: 一覧の持ち主は plugins/rust/internal/rustbase/unimplemented.go の頭のコメント。
+// 要求ごとの、テストの入れ物の口（plugins/rust/internal/spec/rustbasetest）は、plugins/rust/hozo.toml の単位が、このファイルから作る。
 
 /**
  * Rust の基底のトランスパイラ rust（main/docs/config.md「基底と相乗り」）が、出したコードについて、満たし続けること。
@@ -1266,7 +1267,7 @@ namespace hozo.rustbase {
     /**
      * トランスパイラ `rust` へのオプション（設定 `[options.rust]` と `[emit.options.rust]`）のキーは、`source_dir` だけ。
      *
-     * 知らないキーのある設定は、断る（オプションの持ち主は、マニフェスト plugins/rust/hozo-plugin.toml: まだ、ない。置くまでは、決定 RUST_ADR5）。
+     * 知らないキーのある設定は、断る（オプションの持ち主は、マニフェスト plugins/rust/hozo-plugin.toml。決定 RUST_ADR5）。
      */
     RUST_REQ19;
 
