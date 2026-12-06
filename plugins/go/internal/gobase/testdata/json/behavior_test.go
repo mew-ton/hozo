@@ -2,7 +2,7 @@
 // language.contracts.Base）。基底が出した型の値を、パッケージ runtime の MarshalJSON と UnmarshalJSON で、JSON に書き、JSON から読む。
 //
 //   - Base.JSON: 値の JSON の形（TestValues）、リテラルの型のフィールド（TestLiteralFields）、元が日時の scalar（TestScalars）、
-//     unknown（TestUnknown）、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null（TestRequiredFields）。
+//     unknown（TestUnknown。中の数は TestUnknownNumbers）、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null（TestRequiredFields）。
 //   - Base.UnionJSON: アームの値を、そのまま書き、読むときは、決め手のキー、印、リテラルの値で、アームを決める（TestUnionArms）。
 //     省略可能、配列、インデックスの model の中でも（TestUnionInside）。JSON から読めない union は、書けるが、読めない
 //     （TestUnreadableUnion）。
@@ -241,6 +241,25 @@ func TestUnknown(t *testing.T) {
 		d.Data = data
 		if got := marshal(t, d); !strings.Contains(got, `"data":`+value+`,`) {
 			t.Errorf("data = %s を書いた JSON が %s", value, got)
+		}
+	}
+}
+
+// unknown の中の数は、読んで書いても、字の並びが変わらない。変わってよいのは、指数の書き方（E と e、指数の前の +）だけ
+// （決定 LANG_ADR157）。plugins/rust の入力 types の behavior.rs の unknown_numbers_keep_their_digits と、同じ値
+func TestUnknownNumbers(t *testing.T) {
+	_, whole := drawing()
+	exponent := func(s string) string { return strings.ReplaceAll(strings.ReplaceAll(s, "E", "e"), "e+", "e") }
+	for _, value := range []string{`123456789012345678901234567890`, `-9223372036854775809`, `9007199254740993`, `1e400`, `1E+2`,
+		`1e-400`, `0.10`, `-0`, `-0.0`, `[2.50,{"n":1.0}]`} {
+		in := strings.Replace(whole, `"data":{"k":[1,"a"]}`, `"data":`+value, 1)
+		var back app.Drawing
+		if err := runtime.UnmarshalJSON([]byte(in), &back); err != nil {
+			t.Errorf("data = %s: %v", value, err)
+			continue
+		}
+		if got := marshal(t, back); exponent(got) != exponent(in) {
+			t.Errorf("data = %s を読んで書いた JSON が %s", value, got)
 		}
 	}
 }

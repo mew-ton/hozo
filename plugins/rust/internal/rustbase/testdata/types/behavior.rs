@@ -81,6 +81,30 @@ fn a_scalar_is_the_json_of_its_base() {
     assert!(Id("a".into()) < Id("b".into()));
 }
 
+// unknown の中の数は、読んで書いても、字の並びが変わらない。変わってよいのは、指数の書き方（E と e、指数の前の +）だけ
+// （決定 LANG_ADR157）。plugins/go の入力 json の behavior_test.go の TestUnknownNumbers と、同じ値
+#[test]
+fn unknown_numbers_keep_their_digits() {
+    let exponent = |s: &str| s.replace('E', "e").replace("e+", "e");
+    for value in [
+        "123456789012345678901234567890",
+        "-9223372036854775809",
+        "9007199254740993",
+        "1e400",
+        "1E+2",
+        "1e-400",
+        "0.10",
+        "-0",
+        "-0.0",
+        r#"[2.50,{"n":1.0}]"#,
+    ] {
+        let json = USER.replace(r#""extra":{"k":[1,2]}"#, &format!(r#""extra":{value}"#));
+        let back = from_str::<User>(&json).unwrap_or_else(|e| panic!("extra = {value}: {e}"));
+        let got = to_string(&back).unwrap();
+        assert_eq!(exponent(&got), exponent(&json), "extra = {value}");
+    }
+}
+
 #[test]
 fn an_extended_model_is_its_own_struct() {
     let same = Same {
