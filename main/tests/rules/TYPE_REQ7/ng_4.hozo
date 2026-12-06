@@ -1,6 +1,6 @@
-// TYPE_REQ7 を、重ねない: 型を書いたが、その型が解決できない val（RES_REQ1）に入れる、レコードリテラル、空の並びのリテラル、
-// アームがレコードリテラルと none だけの match、集めるレコードリテラルには、出さない。型を書いたが、並びでない val に集める
-// レコードリテラルにも、出さない（TYPE_REQ16 だけ）
+// TYPE_REQ7 を、型を書いた val に入れる式と、集める式には、出さない: 書いた型が解決できない val（RES_REQ1、RES_REQ4）に入れる、
+// レコードリテラル、空の並びのリテラル、アームがレコードリテラルと none だけの match、集めるレコードリテラルは、その診断だけ。
+// 型を書いたが、並びでない val に集めるレコードリテラルは、TYPE_REQ16 だけ
 namespace a {
   model M { id: string; }
   classify K of M { A; B; }
@@ -26,5 +26,9 @@ namespace a {
     }
     many(xs);
     use(ys);
+  }
+  fn h() {
+    val v: K = { id: "e" };            // ERROR: RES_REQ4
+    use(v);
   }
 }
