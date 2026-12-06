@@ -13,9 +13,10 @@ type Requirements interface {
 	// その型に、トレイト `hozo_runtime::Validate`（`Requirement.RUSTVALID_REQ6`（違反の形））の `impl` を出す。規則の写しは、`plugins/valid/validvocab`
 	// の `Checked`（決定 VALID_ADR8）。
 	//
-	//   - **union の検証**は、値が当たっているアームの検証を、呼ぶ（`Requirement.RUSTVALID_REQ4`（model と union の validate）の「union」）。確かめる
-	//     scalar か model への `ref` でないアームの中に、確かめる型がある仕様は、`Requirement.RUSTVALID_REQ8` が断る。
-	//   - `View` が見る側のために合成した model（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ1`）は、Rust の型にもならない。
+	//   - union の `impl` の形は、`Requirement.RUSTVALID_REQ4`（model と union の validate）の「union」。確かめる scalar か model への `ref` でないアームの
+	//     中に、確かめる型がある仕様は、`Requirement.RUSTVALID_REQ8` が断る（断る範囲は、未決: #522）。
+	//   - `View` が見る側のために合成した model（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ1`）は、確かめる型に数えない（`Check.Targets`）。
+	//     Rust の型にもならない。
 	//
 	// 指している設計: なし
 	RUSTVALID_REQ1(t *testing.T)
@@ -144,7 +145,7 @@ type Requirements interface {
 	// ```
 	//
 	// - アームの順に、アームの型が `Validate` を持つ scalar か model への `ref` であるアームごとに、`Self::<ヴァリアント>(v) => hozo_runtime::Validate::validate(v),`（ヴァリアントの名前は、基底のもの）。当たらないアームがあれば、最後に `_ => Ok(()),`。
-	// - アームの検証の違反は、そのまま返す（`Check.Path` の、アームの確かめが返した違反）。
+	// - 違反の道は、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の、union のもの。
 	// 指している設計: なし
 	RUSTVALID_REQ4(t *testing.T)
 	// RUSTVALID_REQ5 は、要求 hozo.rustvalid.Requirement.RUSTVALID_REQ5: 制約の条件の、Rust の式。
@@ -192,7 +193,7 @@ type Requirements interface {
 	//	| 空の文字列 | `(?:)` |
 	//	| どの文字にも当たらない文字クラス | `[^\x{0}-\x{10FFFF}]` |
 	//
-	// - `Pattern::is_match` は、値のどこかに当たれば真（`Constraint.VALID_REQ1` の `pattern` の行）。当てるのに掛かる時間は、値の長さに比例する（クレート `regex`）。
+	// - `Pattern::is_match` が真のときが、`Constraint.VALID_REQ1`（通す値と、違反の名前）の `pattern` の行の「当たる」。
 	// - クレート `regex` が組める正規表現の大きさには、上限がある（既定で 10 MiB）。RE2 で組めても、それを超える正規表現は、`Pattern` が初めて使われたときに、パニックする（未決: #520）。
 	// 指している設計: なし
 	RUSTVALID_REQ5(t *testing.T)
@@ -235,7 +236,7 @@ type Requirements interface {
 	//
 	// union で、`Validate` を持つもの（N の宣言）か、model のフィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）であるものの、
 	// アームの型が、`ref` でないか（`optional`、`array`）、インデックスの model か、別の union への `ref` で、その中（同じに、通して見たもの。union なら、
-	// そのアームも）に `Validate` を持つ型がある仕様は、断る: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、`Validate` を持つ
+	// そのアームも）に `Validate` を持つ型がある仕様は、断る（断る範囲は、未決: #522）: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、`Validate` を持つ
 	// scalar か model への `ref`（`Requirement.RUSTVALID_REQ4`（model と union の validate）の「union」）。
 	// 指している設計: hozo.rustvalid.UncheckableArm
 	RUSTVALID_REQ8(t *testing.T)
@@ -279,9 +280,9 @@ type Requirements interface {
 	// | `name` | 通す文字列 |
 	// |---|---|
 	// | `email` | `local@domain`。`local` は、RFC 5322 の dot-atom（atext を `.` でつないだもの。先頭、末尾、連続の `.` は不可）で、64 文字以内。`domain` は、`.` でつないだ、二つ以上のラベル（英数字とハイフン。先頭と末尾のハイフンは不可。各 63 文字以内、全体で 253 文字以内）。引用した `local`（`"a b"@x.y`）と、アドレスリテラル（`@[1.2.3.4]`）は、通さない |
-	// | `uri` | RFC 3986 の絶対 URI。scheme を持ち、ASCII の可視文字だけ。相対参照（`/a/b`）は、通さない（未決: #518） |
+	// | `uri` | RFC 3986 の絶対 URI。scheme を持ち、ASCII の可視文字だけ。相対参照（`/a/b`）は、通さない。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #518） |
 	// | `uuid` | RFC 4122 の文字列の形（8-4-4-4-12 の 16 進。大文字と小文字は、問わない）。版は、確かめない |
-	// | `date-time` | RFC 3339 の date-time。`T` と `Z` は、小文字でもよい。閏秒（秒が 60）も通す。時刻帯は必須（`2024-01-02T03:04:05` は、通さない）（未決: #518） |
+	// | `date-time` | RFC 3339 の date-time。`T` と `Z` は、小文字でもよい。閏秒（秒が 60）も通す。時刻帯は必須（`2024-01-02T03:04:05` は、通さない）。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #518） |
 	// 指している設計: なし
 	VALID_REQ2(t *testing.T)
 	// Targets は、要求 valid.contracts.Check.Targets: 確かめる型。
@@ -301,10 +302,12 @@ type Requirements interface {
 	//   - 数えるのは、仕様の宣言。その場で書いた model（union のアームの `{ … }`。`plugins/language/docs/ir.md`「正規化」）は、普通の model として
 	//     数える。`View` が、見る側のために合成した model（`plugins/language/docs/ir.md`「その名前空間から見た IR」の `ViewedSignature.params`）は、
 	//     仕様の宣言でないので、数えない。
-	//   - exception は、確かめる型ではない（引数の型が、確かめる型でも。例外の値を確かめる者は、いない）。
+	//   - exception は、確かめる型ではない（引数の型が、確かめる型でも。例外の値を確かめる者は、いない）。例外は、その場の model を持たない: 運ぶ値は、
+	//     引数（`main/docs/grammar.md`「exception / effect / read」）。
 	//   - 結果の型も、確かめる型になる（入力にしか使わない型かどうかは見ない）。
 	//   - union のアームのうち、確かめる型を中に持つのに、確かめる scalar か model への `ref` でないもの（`optional`、`array`、インデックスの model か
-	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかは、トランスパイラの要求が決める。
+	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかと、断る範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに
+	//     違ってよい（未決: #522）。
 	//
 	// 規則の写しは、`plugins/valid/validvocab` の `Checked`（`plugins/valid/docs/packages.md`「`plugins/valid/validvocab`（外へ出す）」）。
 	// 指している設計: なし
@@ -326,7 +329,7 @@ type Requirements interface {
 	//
 	// | フィールドの型 | 確かめ方 |
 	// |---|---|
-	// | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに値がないとき、フィールドに付いた `length`（要素の数）を確かめるか（未決: #517） |
+	// | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに値がないとき、フィールドに付いた `length`（要素の数）を確かめるかは、決まるまで、トランスパイラごとに違ってよい（未決: #517） |
 	// | `array(T)` | 要素を、添字の順に、要素ごとに 1。その後に、配列のフィールドに付いた `length`（要素の数に掛かる）を、2 として |
 	// | インデックスの model への `ref`（値の型が T） | 値を、キーの順（キーの文字列の、バイトの辞書順）に、値ごとに 1。キーは、確かめない |
 	//

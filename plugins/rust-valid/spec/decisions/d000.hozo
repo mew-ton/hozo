@@ -20,9 +20,9 @@ namespace hozo.decisions {
      *   を使う（1〜9）。`go-valid` の、フィールド `validate` を断る決まり（`GOVALID_REQ10`。Go では、フィールド `Validate` と、メソッド `Validate` が当たる）
      *   に当たる決まりは、持たない: Rust のフィールドとメソッドは、名前が当たらず、確かめる関数は、トレイトのメソッド（決定 RUSTVALID_ADR2）。10 は、
      *   設定のキーの決まり（`go-valid` の `GOVALID_REQ11` に当たる）。
-     * - 言語に依らない決まり（どの型が確かめる関数を持つか、確かめる順、違反の道 `path` の書き方、違反をすべて集めること、union のアームの名前を
-     *   道に入れないこと、確かめられないアームと、標準でない制約と、置き場の単位が並べていない型を断ること）は、`go-valid` と同じにし、Rust の言語の
-     *   事情で変わる所だけを、変える。
+     * - 言語に依らない振る舞い（確かめる型、確かめる順、違反の道）は、語彙 `valid` の約束 `valid.contracts.Check` に従う（決定 VALID_ADR8）。
+     *   確かめられないアーム、標準でない制約、置き場の単位が並べていない型を断る決まりは、`go-valid` と同じ形にする（確かめられないアームの
+     *   範囲は、未決: #522）。
      *
      * @adr.context 語彙 `valid` の制約を確かめるコードを出すトランスパイラは、Go の `go-valid` だけだった。作り直す hozoc（Rust）の仕様
      *   （`main/spec/`）は、語彙 `valid` を使い、Rust の基底 `rust`（`plugins/rust/`）は、語彙に固有のものを出さない。
@@ -59,17 +59,18 @@ namespace hozo.decisions {
     RUSTVALID_ADR2;
 
     /**
-     * union（`arms`）も、`Validate` を持ちうる: アームの型のどれかが、`Validate` を持つ scalar か model への `ref` である union に、`rust-valid` は、
+     * union（`arms`）も、`Validate` を持ちうる: 確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）の union に、`rust-valid` は、
      * 値が当たっているアームの検証を呼ぶ `impl` を出す（`match self { Self::<アーム>(v) => hozo_runtime::Validate::validate(v), _ => Ok(()) }`）。
      *
      * - union をフィールドの型に持つ model の検証は、ほかの型のフィールドと同じに、union の検証を呼ぶ。
-     * - 違反の道 `path` に、アームの名前は、入れない（`go-valid` と同じ。決定 GOVALID_ADR4）。
+     * - アームの検証の違反の道は、`valid.contracts.Check.Path` のとおり。
      * - 確かめる形のないアーム（`ref` でない、インデックスの model、別の union への `ref` で、その中に `Validate` を持つ型があるもの）を、断る
      *   （`Requirement.RUSTVALID_REQ8`）のは、model のフィールドの型の union（`go-valid` と同じ）と、`Validate` を持つ union の、両方。
      *
      * @adr.context Go の `go-valid` は、union（Go ではインターフェース）にメソッドを足せないので、union をフィールドに持つ model の `Validate` が、
      *   実行時に、アームの値が `Validate() error` を持つかを見て呼ぶ。Rust の union は enum で、`impl` を持てる。基底は、型の輪の中の省略可能な
-     *   union を `Option<Box<Union>>` に入れ、どれを `Box` に入れたかは、相乗りに出さない（決定 RUSTVALID_ADR2 の背景）。
+     *   union を `Option<Box<Union>>` に入れ、どの値を `Box` に入れたかを、相乗りが使う規則の写し `plugins/rust/rustlang` は出さないので、相乗りは
+     *   知らない。
      * @adr.consequence 確かめる関数の形が、scalar、model、union で一つになる。`Validate` を持つ union の置き場の単位も、`rust-valid` を並べていなければ
      *   ならない（`Requirement.RUSTVALID_REQ7`）。フィールドの型でない union も、アームに確かめる形のないものがあれば断るので、`go-valid` が通す仕様
      *   （確かめる形のないアームを持つが、どのフィールドの型でもない union）を、`rust-valid` は断ることがある。

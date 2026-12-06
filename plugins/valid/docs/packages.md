@@ -6,7 +6,7 @@
 
 ## `plugins/valid/validvocab`（外へ出す）
 
-`plugins/valid/docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ2`（形式）、`Check.Targets`（確かめる型）、`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」「診断」と、使い方の決まり（`plugins/valid/spec/requirements.hozo` の要求 `hozo.valid.Requirement`）の写し: 語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugins/http/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 LANG_ADR66）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`plugins/valid/docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ2`（形式）、`Check.Targets`（確かめる型）、`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」「診断」と、使い方の決まり（`plugins/valid/spec/requirements.hozo` の要求 `hozo.valid.Requirement`）の写し: 語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`rust-valid`、`go-cli`、`plugins/http/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 LANG_ADR66）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "valid"                              // この語彙の名前空間

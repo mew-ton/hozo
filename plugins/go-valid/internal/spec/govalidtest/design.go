@@ -13,12 +13,12 @@ type Requirements interface {
 	// 規則の写しは `govalid.HasValidate`（`plugins/valid/validvocab` の `Checked` の、scalar と model）。
 	//
 	// - union は `Validate` を持たない: union のインターフェースには、メソッドを足せない。
-	// - **union のアームの検証**は、値が当たっているアームのものを、呼ぶ（決定 GOHTTP_ADR9 に合わせて決めた。決定 GOVALID_ADR3、GOVALID_ADR4）: union をフィールドの型に持つ model の `Validate` が、実行時に、値が `Validate() error` を持つかを見て、呼ぶ（`Requirement.GOVALID_REQ4`（model の Validate） の表）。アームの値の Go の型（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「union」）が `Validate` を持つのは、次の二つ:
+	// - **union のアームの検証**（`plugins/valid/spec/valid.hozo` の `Check.Order` の union）の Go の書き方（決定 GOHTTP_ADR9 に合わせて決めた。決定 GOVALID_ADR3、GOVALID_ADR4）: union をフィールドの型に持つ model の `Validate` が、実行時に、値が `Validate() error` を持つかを見て、呼ぶ（`Requirement.GOVALID_REQ4`（model の Validate） の表）。アームの値の Go の型（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「union」）が `Validate` を持つのは、次の二つ:
 	//   - アームの型が、union と同じ名前空間の model で、その model が `Validate` を持つ（その構造体が、アームの値）。
 	//   - アームの型が、`Validate` を持つ型への `ref` で、アームの値が、包む型（別の名前空間の model、scalar）。包む型に、`Validate` を出す（`Requirement.GOVALID_REQ2`（出力するファイル））。
 	//
 	// - そのほかの形のアームの中に、`Validate` を持つ型がある仕様は、`Requirement.GOVALID_REQ8` が断る。
-	// - `View` が見る側のために合成した model（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）は、Go の型にもならない。
+	// - `View` が見る側のために合成した model（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）は、確かめる型に数えない（`Check.Targets`）。Go の型にもならない。
 	//
 	// このケースの細部は、決定 GOHTTP_ADR10 が決めた。
 	// 指している設計: なし
@@ -31,7 +31,7 @@ type Requirements interface {
 	// - N の union（`arms`）の、包む型のアーム（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「union」）で、アームの型が `Validate` を持つ型への `ref` のものには、union の宣言の位置に、アームの順で、`func (v <Union><アーム名>) Validate() error { return v.Value.Validate() }` を出す（コメントは `// Validate は union <FQN> のアーム <名前>（<型>）の制約を確かめる。違反がなければ nil。`）。
 	// - 違反の列（`plugins/valid/spec/valid.hozo` の `Check.Order`（確かめる順と、違反の列））は `*runtime.ValidationError`（`Requirement.GOVALID_REQ6`（違反の形））で返す。列が空なら `nil`。
 	// - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の置き場（`main/docs/config.md`「型の置き場」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていない仕様は、`Requirement.GOVALID_REQ7` が断る（黙って確かめずに済ませない）。
-	// - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.GOVALID_REQ6`（違反の形））と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.GOVALID_REQ4`（model の Validate））の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
+	// - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.GOVALID_REQ6`（違反の形））と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.GOVALID_REQ4`（model の Validate））の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り（大きさの上限: 未決: #520）、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
 	// - メソッドの中の局所の名前（レシーバ `v` / `m`、違反を集める `violations`）が、このファイルが import するパッケージの名前（元の scalar の名前空間のパッケージ）と当たれば、局所の名前の方の末尾に `_` を足す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3` の「局所の名前」と同じ扱い）。
 	// 指している設計: なし
 	GOVALID_REQ2(t *testing.T)
@@ -140,7 +140,7 @@ type Requirements interface {
 	//
 	// フィールドの型（`optional`、`array`、インデックスの model の値を通して見たもの）が union で、そのアームの型が、`ref` でないか
 	// （`optional`、`array`）、インデックスの model か、別の union への `ref` で、その中（同じに、通して見たもの。union なら、
-	// そのアームも）に `Validate` を持つ型がある仕様は、断る: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、
+	// そのアームも）に `Validate` を持つ型がある仕様は、断る（断る範囲は、未決: #522）: その形のアームを確かめる書き方が、まだない。確かめられる形のアームは、
 	// `Requirement.GOVALID_REQ1`（Validate を持つ型） の「union のアームの検証」が言う二つ。
 	// 指している設計: hozo.govalid.UncheckableArm
 	GOVALID_REQ8(t *testing.T)
@@ -189,9 +189,9 @@ type Requirements interface {
 	// | `name` | 通す文字列 |
 	// |---|---|
 	// | `email` | `local@domain`。`local` は、RFC 5322 の dot-atom（atext を `.` でつないだもの。先頭、末尾、連続の `.` は不可）で、64 文字以内。`domain` は、`.` でつないだ、二つ以上のラベル（英数字とハイフン。先頭と末尾のハイフンは不可。各 63 文字以内、全体で 253 文字以内）。引用した `local`（`"a b"@x.y`）と、アドレスリテラル（`@[1.2.3.4]`）は、通さない |
-	// | `uri` | RFC 3986 の絶対 URI。scheme を持ち、ASCII の可視文字だけ。相対参照（`/a/b`）は、通さない（未決: #518） |
+	// | `uri` | RFC 3986 の絶対 URI。scheme を持ち、ASCII の可視文字だけ。相対参照（`/a/b`）は、通さない。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #518） |
 	// | `uuid` | RFC 4122 の文字列の形（8-4-4-4-12 の 16 進。大文字と小文字は、問わない）。版は、確かめない |
-	// | `date-time` | RFC 3339 の date-time。`T` と `Z` は、小文字でもよい。閏秒（秒が 60）も通す。時刻帯は必須（`2024-01-02T03:04:05` は、通さない）（未決: #518） |
+	// | `date-time` | RFC 3339 の date-time。`T` と `Z` は、小文字でもよい。閏秒（秒が 60）も通す。時刻帯は必須（`2024-01-02T03:04:05` は、通さない）。表の文が言わない所は、決まるまで、トランスパイラごとに違ってよい（未決: #518） |
 	// 指している設計: なし
 	VALID_REQ2(t *testing.T)
 	// Targets は、要求 valid.contracts.Check.Targets: 確かめる型。
@@ -211,10 +211,12 @@ type Requirements interface {
 	//   - 数えるのは、仕様の宣言。その場で書いた model（union のアームの `{ … }`。`plugins/language/docs/ir.md`「正規化」）は、普通の model として
 	//     数える。`View` が、見る側のために合成した model（`plugins/language/docs/ir.md`「その名前空間から見た IR」の `ViewedSignature.params`）は、
 	//     仕様の宣言でないので、数えない。
-	//   - exception は、確かめる型ではない（引数の型が、確かめる型でも。例外の値を確かめる者は、いない）。
+	//   - exception は、確かめる型ではない（引数の型が、確かめる型でも。例外の値を確かめる者は、いない）。例外は、その場の model を持たない: 運ぶ値は、
+	//     引数（`main/docs/grammar.md`「exception / effect / read」）。
 	//   - 結果の型も、確かめる型になる（入力にしか使わない型かどうかは見ない）。
 	//   - union のアームのうち、確かめる型を中に持つのに、確かめる scalar か model への `ref` でないもの（`optional`、`array`、インデックスの model か
-	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかは、トランスパイラの要求が決める。
+	//     別の union への `ref`）は、5 に数えない。そのアームを持つ仕様を断るかと、断る範囲は、トランスパイラの要求が決め、決まるまで、トランスパイラごとに
+	//     違ってよい（未決: #522）。
 	//
 	// 規則の写しは、`plugins/valid/validvocab` の `Checked`（`plugins/valid/docs/packages.md`「`plugins/valid/validvocab`（外へ出す）」）。
 	// 指している設計: なし
@@ -236,7 +238,7 @@ type Requirements interface {
 	//
 	// | フィールドの型 | 確かめ方 |
 	// |---|---|
-	// | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに値がないとき、フィールドに付いた `length`（要素の数）を確かめるか（未決: #517） |
+	// | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに値がないとき、フィールドに付いた `length`（要素の数）を確かめるかは、決まるまで、トランスパイラごとに違ってよい（未決: #517） |
 	// | `array(T)` | 要素を、添字の順に、要素ごとに 1。その後に、配列のフィールドに付いた `length`（要素の数に掛かる）を、2 として |
 	// | インデックスの model への `ref`（値の型が T） | 値を、キーの順（キーの文字列の、バイトの辞書順）に、値ごとに 1。キーは、確かめない |
 	//
