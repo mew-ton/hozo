@@ -2245,8 +2245,9 @@ func (b *bodyGen) armBody(p *matchPlan, a *ir.MatchArm, mode matchMode, x string
 				b.match(&v.Match, modeReturn, "", nil, nil)
 			case modeConst:
 				if b.matchNever(&v.Match) {
-					// どのアームも「返らない」match は、値を持たない: x に入れずに、文の match として書く
-					b.match(&v.Match, modeStmt, "", nil, nil)
+					// どのアームも「返らない」match は、値を持たない: x に入れずに、return match と同じに書く（決定 GO_ADR81。
+					// 文の match として書くと、内側のアームのブロックの value が、落ちる）
+					b.match(&v.Match, modeReturn, "", nil, nil)
 					return
 				}
 				tmp := b.temp()
