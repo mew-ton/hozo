@@ -1,5 +1,5 @@
 // TYPE_REQ16（main/docs/types.md「val の型」。決定 MAIN_ADR406、MAIN_ADR407）: 型を書かない val に、道ごとに、等しい型の式を入れる。
-// 型を書いた val に、道ごとに、渡せる型の式を入れる。値を返す match を入れる。T と T? の式を集める
+// 型を書いた val に、道ごとに、渡せる型の式を入れる。値を返す match を入れる。等しい型の式を集める。型を書いた val に、T と T? の式と none を集める
 namespace a {
   model M { id: string; }
   classify K of M { A; B; }
@@ -13,6 +13,8 @@ namespace a {
   fn takeA(m: M on K.A);
   fn note(s: string);
   fn opts(ms: M?[]);
+  fn many(ms: M[]);
+  fn notes(ss: string[]);
   fn f(m: M, a: M on K.A) {
     val x;
     match (m by K) {
@@ -72,10 +74,19 @@ namespace a {
   }
   fn h(ms: M[]) {
     val xs;
+    val ys: M?[];
+    val ss;
     for (val i of ms) {
       xs collect one(i);
-      xs collect maybe(i);
+      xs collect other(i);
+      ys collect one(i);
+      ys collect maybe(i);
+      ys collect none;
+      ss collect "a";
+      ss collect "a";
     }
-    opts(xs);
+    many(xs);
+    opts(ys);
+    notes(ss);
   }
 }

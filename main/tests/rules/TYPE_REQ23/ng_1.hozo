@@ -1,8 +1,9 @@
-// TYPE_REQ23（main/docs/types.md「val の型」の 2）: 型を書かない val に none を入れる。型を書かない val に集める式が、どれも none
+// TYPE_REQ23（main/docs/types.md「val の型」の 2）: 型を書かない val に none を入れる。型を書かない val に none を集める（文ごとに一件。ほかに何を集めていても。決定 MAIN_ADR408）
 namespace a {
   model M { id: string; }
   classify K of M { A; B; }
   fn one(m: M): M;
+  fn maybe(m: M): M?;
   fn use(m: M?);
   fn opts(ms: M?[]);
   fn f(m: M, ms: M[]) {
@@ -12,11 +13,24 @@ namespace a {
     val xs;
     for (val i of ms) {
       xs collect none;                 // ERROR: TYPE_REQ23
-      xs collect none;
+      xs collect none;                 // ERROR: TYPE_REQ23
     }
     use(x);
     use(y);
     opts(xs);
+  }
+  // 省略可能な型 T? の式と一緒に集める none。省略可能でない型 T の式と一緒に集める none（TYPE_REQ16 を、重ねない）
+  fn h(ms: M[]) {
+    val xs;
+    val ys;
+    for (val i of ms) {
+      xs collect none;                 // ERROR: TYPE_REQ23
+      xs collect maybe(i);
+      ys collect one(i);
+      ys collect none;                 // ERROR: TYPE_REQ23
+    }
+    opts(xs);
+    opts(ys);
   }
   // 分かれ道の、一部の道だけが none を入れる（どちらの道が後ろでも、その文を断る）
   fn g(m: M) {
