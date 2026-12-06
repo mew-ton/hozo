@@ -6,11 +6,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rustbase_fixture::app::{
+use rusttest_crate::app::{
     BatchCases, FoundCases, Impl, InnerCases, Leaves, LoadState, NoteState, Ops, Order, OrdersState, Payment,
     PaymentsState, StageCases, StandingCases, Yen,
 };
-use rustbase_fixture::pay::{Coin, MetalCases};
+use rusttest_crate::pay::{Coin, MetalCases};
 
 #[derive(Default)]
 struct Fake {

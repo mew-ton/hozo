@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"os"
 	"path"
 	"reflect"
@@ -72,39 +74,39 @@ func nameForms(t *testing.T) {
 		// 頭が _ でも、数字で始まらなければ、付けない
 		{"_user", "User", "user", "USER"},
 	} {
-		if got := typeForm(c.name); got != c.typ {
-			t.Errorf("typeForm(%q) = %q, want %q", c.name, got, c.typ)
+		if got := rustlang.TypeForm(c.name); got != c.typ {
+			t.Errorf("rustlang.TypeForm(%q) = %q, want %q", c.name, got, c.typ)
 		}
-		if got := funcForm(c.name); got != c.fn {
-			t.Errorf("funcForm(%q) = %q, want %q", c.name, got, c.fn)
+		if got := rustlang.FuncForm(c.name); got != c.fn {
+			t.Errorf("rustlang.FuncForm(%q) = %q, want %q", c.name, got, c.fn)
 		}
-		if got := constForm(c.name); got != c.constant {
-			t.Errorf("constForm(%q) = %q, want %q", c.name, got, c.constant)
+		if got := rustlang.ConstForm(c.name); got != c.constant {
+			t.Errorf("rustlang.ConstForm(%q) = %q, want %q", c.name, got, c.constant)
 		}
 	}
 	for name, want := range map[string]string{"type": "type_", "Self": "self_", "match": "match_", "userId": "user_id", "types": "types", "gen": "gen_", "try": "try_"} {
-		if got := ident(name); got != want {
-			t.Errorf("ident(%q) = %q, want %q", name, got, want)
+		if got := rustlang.Ident(name); got != want {
+			t.Errorf("rustlang.Ident(%q) = %q, want %q", name, got, want)
 		}
 	}
 	for fqn, want := range map[string]string{"server.OrderPage.Ready": "OrderPageReady", "server.user": "User", "server.HTTPCode": "HttpCode", "server._1": "_1", "server._1._2": "_12", "server.Page._1": "Page1"} {
-		if got := typeNameOf(fqn, "server"); got != want {
-			t.Errorf("typeNameOf(%q) = %q, want %q", fqn, got, want)
+		if got := rustlang.TypeName(fqn, "server"); got != want {
+			t.Errorf("rustlang.TypeName(%q) = %q, want %q", fqn, got, want)
 		}
 	}
-	if got := effectConst("store.createSession"); got != "EFFECT_CREATE_SESSION" {
+	if got := rustlang.EffectConst("store.createSession"); got != "EFFECT_CREATE_SESSION" {
 		t.Errorf("effectConst = %q", got)
 	}
-	if got := unitTypeName("store.users"); got != "UsersState" {
+	if got := rustlang.StateUnitName("store.users"); got != "UsersState" {
 		t.Errorf("unitTypeName = %q", got)
 	}
 	// 前に字が付く識別子は、数字で始まらないので、_ を足さない。後ろに字が付く識別子は、全体の頭に
-	for got, want := range map[string]string{effectConst("store._1"): "EFFECT_1", classifyFunc("store._1"): "classify_1", unitTypeName("store._1"): "_1State"} {
+	for got, want := range map[string]string{rustlang.EffectConst("store._1"): "EFFECT_1", rustlang.ClassifyFunc("store._1"): "classify_1", rustlang.StateUnitName("store._1"): "_1State"} {
 		if got != want {
 			t.Errorf("数字で始まる名前から作った識別子 = %q, want %q", got, want)
 		}
 	}
-	if got, want := rustString("a\"b\\c\n\t\x01é"), `"a\"b\\c\n\t\u{1}é"`; got != want {
+	if got, want := rustlang.RustString("a\"b\\c\n\t\x01é"), `"a\"b\\c\n\t\u{1}é"`; got != want {
 		t.Errorf("rustString = %s, want %s", got, want)
 	}
 }
@@ -225,7 +227,9 @@ func piggybackNamedLikeBaseFile(t *testing.T) {
 func badSourceDir(t *testing.T) {
 	view := loadViews(t, "states")[0]
 	for name, value := range map[string]any{"文字列でない": 1.0, "空": "", "絶対パス": "/src", "ドライブの付いたパス": `C:\src`, ".. で始まる": "../src", ".. を含む": "src/../app"} {
-		files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Options[TranspilerName] = map[string]any{optionSourceDir: value} }))
+		files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) {
+			c.Options[TranspilerName] = map[string]any{rustlang.OptionSourceDir: value}
+		}))
 		wantCodes(t, name, files, diags, codeSourceDir)
 		for _, d := range diags {
 			if d.At != nil {
@@ -252,7 +256,7 @@ func otherCrate(t *testing.T) {
 	for ns, list := range view.Namespaces {
 		for _, c := range list {
 			if ns == "type" {
-				c.Options = ir.TranspilerOptions{TranspilerName: {optionSourceDir: "other/src"}}
+				c.Options = ir.TranspilerOptions{TranspilerName: {rustlang.OptionSourceDir: "other/src"}}
 			}
 			v.Namespaces[ns] = append(v.Namespaces[ns], c)
 		}

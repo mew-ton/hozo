@@ -1,0 +1,100 @@
+package rustlang
+
+import (
+	"errors"
+	"path/filepath"
+	"testing"
+
+	"github.com/mew-ton/hozo/main/hozotest"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+)
+
+// views は、基底のテストの入力 name（plugins/rust/internal/rustbase/testdata/<name>）の View の列。名前空間 → View。
+func views(t *testing.T, name string) map[string]*ir.View {
+	t.Helper()
+	out := map[string]*ir.View{}
+	for _, v := range hozotest.Views(t, filepath.Join("..", "internal", "rustbase", "testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join("..", "..")}}) {
+		out[v.Viewer] = v
+	}
+	return out
+}
+
+func config(dir string, options ir.Options) ir.NamespaceConfig {
+	return ir.NamespaceConfig{Index: 1, Base: "rust", Dir: dir, Options: ir.TranspilerOptions{"rust": options}}
+}
+
+// TestLayout は、出力の置き場（Requirement.RUST_REQ2 の「モジュールとパス」）と、それを作れない設定（Requirement.RUST_REQ17、
+// Requirement.RUST_REQ20）。
+func TestLayout(t *testing.T) {
+	l, err := layoutOf("shop", config("src/generated/shop", nil), true)
+	if err != nil || l.Path() != "crate::generated::shop" || l.SourceDir != "src" {
+		t.Errorf("既定の source_dir: %+v, %v", l, err)
+	}
+	if got := l.PiggybackFile("rust-valid"); got != "src/generated/shop/rust_valid.rs" {
+		t.Errorf("PiggybackFile = %q", got)
+	}
+	l, err = layoutOf("shop", config("shop", ir.Options{"source_dir": "."}), true)
+	if err != nil || l.Path() != "crate::shop" {
+		t.Errorf("source_dir がルート: %+v, %v", l, err)
+	}
+	for name, cfg := range map[string]ir.NamespaceConfig{
+		"source_dir が文字列でない":   config("src/a", ir.Options{"source_dir": 1.0}),
+		"source_dir が .. を含む":  config("src/a", ir.Options{"source_dir": "../src"}),
+		"出力先が source_dir の外":   config("gen/a", nil),
+		"出力先が source_dir そのもの": config("src", nil),
+	} {
+		l, err := layoutOf("a", cfg, true)
+		if es := Errors(err); l != nil || len(es) != 1 || es[0].Code != "RUST_REQ20" {
+			t.Errorf("%s: %+v, %v（RUST_REQ20 のはず）", name, l, err)
+		}
+	}
+	// モジュールの名前にできない名前は、名前ごとに一つ。置き場も返す
+	l, err = layoutOf("a", config("src/Gen/type/std/ok", nil), true)
+	if es := Errors(err); l == nil || len(es) != 3 || es[0].Code != "RUST_REQ17" {
+		t.Errorf("モジュールの名前にできない名前: %+v, %v", l, err)
+	}
+	if _, err := layoutOf("a", config("src/Gen", nil), false); err != nil {
+		t.Errorf("別の出力の置き場は、名前を見ない: %v", err)
+	}
+}
+
+// TestHomeAndTypes は、別の名前空間の型の置き場（main/docs/config.md「型の置き場」）と、型の書き方（Requirement.RUST_REQ4 の表）。
+// 入力は、基底のテストの types（名前空間 app が、名前空間 type の型を使う）。
+func TestHomeAndTypes(t *testing.T) {
+	vs := views(t, "types")
+	app := vs["app"]
+	own, err := LayoutOf(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, err := HomeOf(app, "type")
+	if err != nil || home.Dir != "src/generated/type_" {
+		t.Fatalf("HomeOf: %+v, %v", home, err)
+	}
+	if _, err := HomeOf(app, "nowhere"); !errors.Is(err, ErrNoHome) {
+		t.Errorf("置き場のない名前空間: %v", err)
+	}
+	ty := NewTypes(app, own)
+	for _, c := range []struct {
+		typ  ir.Type
+		want string
+	}{
+		{ir.RefType{Target: "type.Address"}, "crate::generated::type_::Address"},
+		{ir.RefType{Target: "app.User"}, "User"},
+		{ir.OptionalType{Of: ir.ArrayType{Of: ir.RefType{Target: "type.Address"}}}, "Option<Vec<crate::generated::type_::Address>>"},
+		{ir.CoreType{Name: ir.CoreDatetime}, "hozo_runtime::DateTime"},
+	} {
+		if got, err := ty.Type(c.typ); err != nil || got != c.want {
+			t.Errorf("Type(%v) = %q, %v; want %q", c.typ, got, err, c.want)
+		}
+	}
+	if _, err := ty.Ref("app.Nothing"); err == nil {
+		t.Error("宣言のない型を、書けた")
+	}
+	// 型の置き場の source_dir が違えば、別のクレート: crate:: で書けない
+	other := *home
+	other.SourceDir = "other/src"
+	if _, err := other.PathFrom(own); len(Errors(err)) != 1 || Errors(err)[0].Code != "RUST_REQ20" {
+		t.Errorf("別のクレートの型: %v", err)
+	}
+}

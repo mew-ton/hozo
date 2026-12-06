@@ -7,14 +7,14 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rustbase_fixture::app::{
+use rusttest_crate::app::{
     AddressCases, BackupState, Bad, Chain, ContactCases, CoverCases, DeepCases, DeskCases, DraftKindState, DraftState, Email,
     Gone, HotCases, Impl,
     Item, KindCases, Leaves, Link, LinkKindCases, LogState, ManyCases, MaybeManyCases, MemoKindState, MemoState, Only,
     OptsCases, Page, PairState, ReplyCases, SessionState, SoleCases, StaffCases, StockCases, TailCases, Title,
     TokenState, Twin, TwinsCases, Work, Wrap,
 };
-use rustbase_fixture::kinds::{Parcel, SizeCases};
+use rusttest_crate::kinds::{Parcel, SizeCases};
 
 struct Memory {
     lines: RefCell<Vec<String>>,
