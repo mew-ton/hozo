@@ -814,20 +814,39 @@ func TestUnmarshalErrors(t *testing.T) {
 	}
 }
 
+// 省略可能な項目（Op の returns、body）は、null でも、キーがなくても、「ない」。知らないキーは、無視する。省略可能でない項目の
+// キーがない JSON は、読めない（plugins/language/spec/language.hozo の language.contracts.Base.JSON）。
 func TestUnmarshalNullAndMissing(t *testing.T) {
-	var op Op
-	if err := Unmarshal([]byte(`{"kind":"op","name":"f","returns":null,"body":null}`), &op); err != nil {
+	full, err := Marshal(Op{Name: "f"})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if op.Returns != nil || op.Body != nil || op.Params != nil {
-		t.Errorf("want nil returns/body/params: %+v", op)
+	if strings.Contains(string(full), `"returns"`) || strings.Contains(string(full), `"body"`) {
+		t.Fatalf("値のない省略可能な項目を書いた: %s", full)
+	}
+	for _, in := range []string{string(full), strings.Replace(string(full), `{`, `{"returns":null,"body":null,"unknownKey":1,`, 1)} {
+		var op Op
+		if err := Unmarshal([]byte(in), &op); err != nil {
+			t.Fatalf("%v（入力 %s）", err, in)
+		}
+		if op.Name != "f" || op.Returns != nil || op.Body != nil || len(op.Params) != 0 {
+			t.Errorf("want name f, nil returns/body, empty params: %+v", op)
+		}
+	}
+	var op Op
+	if err := Unmarshal([]byte(`{"kind":"op","name":"f","returns":null,"body":null}`), &op); err == nil {
+		t.Error("省略可能でない項目（decorators、params など）のキーがない Op を、読めてしまった")
 	}
 	var m Model
-	if err := Unmarshal([]byte(`{"kind":"model","name":"m","fields":[],"unknownKey":1}`), &m); err != nil {
+	if err := Unmarshal([]byte(`{"kind":"model","name":"m","fields":[],"unknownKey":1}`), &m); err == nil {
+		t.Error("省略可能でない項目（decorators、span）のキーがない Model を、読めてしまった")
+	}
+	model, err := Marshal(Model{Name: "m"})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Fields) != 0 {
-		t.Error("[] must read as an empty list")
+	if err := Unmarshal(model, &m); err != nil || m.Name != "m" || len(m.Fields) != 0 {
+		t.Errorf("読んだ値 = %+v, %v（入力 %s）", m, err, model)
 	}
 }
 
@@ -852,7 +871,7 @@ func TestKinds(t *testing.T) {
 	cases := map[string]any{
 		"core": CoreType{}, "ref": RefType{}, "optional": OptionalType{}, "array": ArrayType{}, "case": CaseType{}, "never": NeverType{},
 		"throw": ThrowBody{}, "block": BlockBody{},
-		"type":  TypeParam{}, "any": AnyParam{},
+		"type": TypeParam{}, "any": AnyParam{},
 		"val": ValStmt{}, "assign": AssignStmt{}, "collect": CollectStmt{}, "disjoint": DisjointStmt{}, "for": ForStmt{}, "return": ReturnStmt{},
 		"try": TryStmt{}, "caught": CaughtSubject{},
 		"atom": AtomExpr{},

@@ -286,13 +286,16 @@ func TestUnreadableRequests(t *testing.T) {
 		"required の本文の項目がない": {"/items?dryRun=true", `{"item":{"name":"x","quantity":1,"tags":[]}}`, createHeaders, "body labels: missing"},
 		"本文が空のオブジェクト":        {"/items?dryRun=true", `{}`, createHeaders, "body labels: missing"},
 		// 本文が JSON のオブジェクトとして読めない、キーの値の型が合わない
-		"本文が JSON でない":      {"/items?dryRun=true", `{"item":`, createHeaders, "body: invalid JSON"},
-		"本文が空":              {"/items?dryRun=true", ``, createHeaders, "body: invalid JSON"},
-		"本文がオブジェクトでない":      {"/items?dryRun=true", `[1]`, createHeaders, "body: invalid JSON"},
-		"本文が null":          {"/items?dryRun=true", `null`, createHeaders, "body: invalid JSON"},
-		"本文の項目の型が違う":        {"/items?dryRun=true", `{"labels":{},"copies":"three"}`, createHeaders, "body: invalid JSON"},
-		"本文の項目の中の型が違う":      {"/items?dryRun=true", `{"labels":{},"item":{"quantity":"x"}}`, createHeaders, "body: invalid JSON"},
-		"boolean のクエリが読めない": {"/items?dryRun=maybe", createBody, createHeaders, "query dryRun: invalid boolean"},
+		"本文が JSON でない": {"/items?dryRun=true", `{"item":`, createHeaders, "body: invalid JSON"},
+		"本文が空":         {"/items?dryRun=true", ``, createHeaders, "body: invalid JSON"},
+		"本文がオブジェクトでない": {"/items?dryRun=true", `[1]`, createHeaders, "body: invalid JSON"},
+		"本文が null":     {"/items?dryRun=true", `null`, createHeaders, "body: invalid JSON"},
+		"本文の項目の型が違う":   {"/items?dryRun=true", `{"labels":{},"copies":"three"}`, createHeaders, "body: invalid JSON"},
+		"本文の項目の中の型が違う": {"/items?dryRun=true", `{"labels":{},"item":{"quantity":"x"}}`, createHeaders, "body: invalid JSON"},
+		// 本文の項目の値の中の model の、省略可能でないフィールド: キーがないか、値が null なら、読めない本文（language.contracts.Base.JSON）
+		"本文の項目の中の、省略可能でないフィールドのキーがない": {"/items?dryRun=true", `{"labels":{},"item":{"name":"x","quantity":1}}`, createHeaders, "body: invalid JSON"},
+		"本文の項目の中の、省略可能でないフィールドが null": {"/items?dryRun=true", `{"labels":{},"item":{"name":null,"quantity":1,"tags":[]}}`, createHeaders, "body: invalid JSON"},
+		"boolean のクエリが読めない":           {"/items?dryRun=maybe", createBody, createHeaders, "query dryRun: invalid boolean"},
 		// フィールドの順に読み、読めなかった最初の理由で終わる
 		"ヘッダも本文も読めない": {"/items", `{`, nil, "header X-Tenant: missing"},
 		"本文もクエリも読めない": {"/items", `{`, createHeaders, "body: invalid JSON"},
@@ -341,14 +344,17 @@ func TestUnreadableRequests(t *testing.T) {
 	}
 	// 本文の項目が一つでも、本文は、キーを持つオブジェクト（配列そのものは、読めない）。本文の全体が null なら、オブジェクトではない
 	for body, name := range map[string]string{`[{"name":"a","quantity":1}]`: "配列そのもの", `{"items":[{"quantity":"x"}]}`: "要素の型が違う",
-		`{"items":{}}`: "項目が配列でない", `[`: "JSON でない", `null`: "null"} {
+		`{"items":{}}`: "項目が配列でない", `[`: "JSON でない", `null`: "null",
+		`{"items":[{"name":"a","quantity":1,"tags":[]},{"name":"b","tags":[]}]}`: "要素の、省略可能でないフィールドのキーがない",
+		`{"items":[{"name":"a","quantity":1,"tags":[]},null]}`:                   "要素が null"} {
 		expectJSON(t, call(t, h, "POST", "/items/replace", body), 400, badRequest("body: invalid JSON"))
 		if len(leaves.calls) != 0 {
 			t.Fatalf("本文が%s: 読めない要求で、op が呼ばれた", name)
 		}
 	}
-	// 本文の全体（@http.bodyObj）: encoding/json で読めなければ、同じ文言
-	for _, body := range []string{``, `{"name":`, `[1]`, `{"quantity":"x"}`, `"text"`} {
+	// 本文の全体（@http.bodyObj）: 読めなければ、同じ文言。省略可能でないフィールドのキーがない、その値が null（配列は、除く）のときも
+	for _, body := range []string{``, `{"name":`, `[1]`, `{"quantity":"x"}`, `"text"`, `null`, `{}`, `{"name":"x","tags":[]}`,
+		`{"name":"x","quantity":1}`, `{"name":"x","quantity":null,"tags":[]}`, `{"Name":"x","quantity":1,"tags":[]}`} {
 		expectJSON(t, call(t, h, "POST", "/put", body), 400, badRequest("body: invalid JSON"))
 	}
 	if len(leaves.calls) != 0 {
@@ -437,17 +443,18 @@ func TestWholeForms(t *testing.T) {
 	leaves.counts = map[string]int64{}
 	expectJSON(t, call(t, h, "GET", "/list", ""), 200, `{}`)
 
-	// 本文の全体: 本文が、その model の JSON（フィールドの名前 item では包まない）。知らないキーは無視し、ないキーは零値のまま。
-	// ほかの場所の項目の形とは、一緒に読める
-	expectEmpty(t, call(t, h, "POST", "/put", `{"name":"pen","tags":["a"],"item":{"name":"no"},"unknown":1}`, "X-Tenant", "acme"))
-	if want := (api.PutInput{Item: pkgtype.Item{Name: "pen", Tags: []string{"a"}}, Tenant: ptr("acme")}); !reflect.DeepEqual(leaves.put, want) {
+	// 本文の全体: 本文が、その model の JSON（フィールドの名前 item では包まない）。知らないキーは無視し、省略可能なフィールドの
+	// キー（at）は、なくてよい。ほかの場所の項目の形とは、一緒に読める
+	expectEmpty(t, call(t, h, "POST", "/put", `{"name":"pen","quantity":2,"tags":["a"],"item":{"name":"no"},"unknown":1}`, "X-Tenant", "acme"))
+	if want := (api.PutInput{Item: pkgtype.Item{Name: "pen", Quantity: 2, Tags: []string{"a"}}, Tenant: ptr("acme")}); !reflect.DeepEqual(leaves.put, want) {
 		t.Errorf("入力 = %+v, want %+v", leaves.put, want)
 	}
-	// 本文の全体が null なら、model は零値のまま（encoding/json の読み方）
-	expectEmpty(t, call(t, h, "POST", "/put", `null`))
-	if want := (api.PutInput{}); !reflect.DeepEqual(leaves.put, want) {
-		t.Errorf("本文が null: 入力 = %+v, want 零値", leaves.put)
+	// 配列のフィールドの null は、空の配列と読む
+	expectEmpty(t, call(t, h, "POST", "/put", `{"name":"pen","quantity":2,"tags":null}`))
+	if want := (api.PutInput{Item: pkgtype.Item{Name: "pen", Quantity: 2}}); leaves.put.Item.Name != want.Item.Name || len(leaves.put.Item.Tags) != 0 {
+		t.Errorf("tags が null: 入力 = %+v, want %+v", leaves.put, want)
 	}
+	// 本文の全体が null か、省略可能でないフィールドのキーがなければ、読めない本文（TestUnreadableRequests）
 }
 
 func TestResults(t *testing.T) {
@@ -461,9 +468,9 @@ func TestResults(t *testing.T) {
 	leaves.first = &pkgtype.Item{Name: "a", Quantity: 1, Tags: []string{}}
 	expectJSON(t, call(t, h, "GET", "/items/first?id=7", ""), 200, `{"name":"a","quantity":1,"tags":[]}`)
 	// 省略可能な scalar の戻り値も同じ
-	expectEmpty(t, call(t, h, "POST", "/put", `{}`))
+	expectEmpty(t, call(t, h, "POST", "/put", `{"name":"a","quantity":1,"tags":[]}`))
 	leaves.token = ptr(pkgtype.Token(""))
-	expectJSON(t, call(t, h, "POST", "/put", `{}`), 200, `""`)
+	expectJSON(t, call(t, h, "POST", "/put", `{"name":"a","quantity":1,"tags":[]}`), 200, `""`)
 	// 本文の項目が一つ: キー items の値が配列。戻り値がなければ 204
 	expectEmpty(t, call(t, h, "POST", "/items/replace", `{"items":[{"name":"a","quantity":1,"tags":["x"],"extra":1}]}`))
 	if want := (api.ReplaceInput{Items: []pkgtype.Item{{Name: "a", Quantity: 1, Tags: []string{"x"}}}}); !reflect.DeepEqual(leaves.replace, want) {
@@ -539,7 +546,7 @@ func TestBadRequestShape(t *testing.T) {
 		t.Errorf("読めない要求で、op が呼ばれた: %v", leaves.calls)
 	}
 	strictHandler := strict.NewHandler(strict.New(&strictLeaves{}))
-	expectJSON(t, call(t, strictHandler, "POST", "/orders", `{"lines":[{"name":"","quantity":1}]}`), 400,
+	expectJSON(t, call(t, strictHandler, "POST", "/orders", `{"lines":[{"name":"","quantity":1,"tags":[]}]}`), 400,
 		`{"error":"http.BadRequest","value":{"message":"invalid input","violations":[{"path":"body.lines[0].name","constraint":"length"}]}}`)
 }
 
@@ -585,17 +592,17 @@ func TestValidate(t *testing.T) {
 	leaves := &strictLeaves{}
 	h := strict.NewHandler(strict.New(leaves))
 	// 項目の形: 違反の path は、通信の上の場所（body.lines）と、その中のパス。確かめた順
-	got := call(t, h, "POST", "/orders", `{"lines":[{"name":"a","quantity":1},{"name":"","quantity":0}]}`, "Authorization", "t")
+	got := call(t, h, "POST", "/orders", `{"lines":[{"name":"a","quantity":1,"tags":[]},{"name":"","quantity":0,"tags":[]}]}`, "Authorization", "t")
 	expectJSON(t, got, 400, invalid("body.lines[1].name", "length", "body.lines[1].quantity", "min"))
 	// 名前を書いた項目は、その名前で（フィールドの名前 extra は出さない）。クエリとヘッダの値の制約も、通信の上の場所で
-	got = call(t, h, "POST", "/edit?page=0", `{"item":{"name":"","quantity":1},"more":{"name":"x","quantity":0}}`, "X-Name", "")
+	got = call(t, h, "POST", "/edit?page=0", `{"item":{"name":"","quantity":1,"tags":[]},"more":{"name":"x","quantity":0,"tags":[]}}`, "X-Name", "")
 	expectJSON(t, got, 400, invalid("query.page", "min", "body.item.name", "length", "body.more.quantity", "min"))
 	// 全体の形: 場所は body、query（フィールドの名前 payload、paging は出さない）
-	got = call(t, h, "POST", "/bulk?size=0", `{"name":"","quantity":1}`)
+	got = call(t, h, "POST", "/bulk?size=0", `{"name":"","quantity":1,"tags":[]}`)
 	expectJSON(t, got, 400, invalid("body.name", "length", "query.size", "min"))
 	// 読めない要求が先で、次に制約の検査
 	expectJSON(t, call(t, h, "POST", "/edit?page=0", `{`), 400, badRequest("body: invalid JSON"))
-	expectJSON(t, call(t, h, "POST", "/edit?page=x", `{"item":{"name":"","quantity":0}}`), 400, badRequest("query page: invalid int"))
+	expectJSON(t, call(t, h, "POST", "/edit?page=x", `{"item":{"name":"","quantity":0,"tags":[]}}`), 400, badRequest("query page: invalid int"))
 	expectJSON(t, call(t, h, "POST", "/orders", `{}`), 400, badRequest("body lines: missing"))
 	// どちらもない項目（item）がなければ、零値のまま確かめる: 零値が制約に合わなければ、違反
 	expectJSON(t, call(t, h, "POST", "/edit", `{}`), 400, invalid("body.item.name", "length", "body.item.quantity", "min"))
@@ -603,14 +610,14 @@ func TestValidate(t *testing.T) {
 		t.Fatalf("制約に合わない入力か、読めない要求で、op が呼ばれた: %v", leaves.calls)
 	}
 	// 制約に合う入力は、op に届く
-	expectJSON(t, call(t, h, "POST", "/orders", `{"lines":[{"name":"a","quantity":1},{"name":"b","quantity":2}]}`), 200, `2`)
-	expectEmpty(t, call(t, h, "POST", "/edit", `{"item":{"name":"a","quantity":1}}`))
+	expectJSON(t, call(t, h, "POST", "/orders", `{"lines":[{"name":"a","quantity":1,"tags":[]},{"name":"b","quantity":2,"tags":[]}]}`), 200, `2`)
+	expectEmpty(t, call(t, h, "POST", "/edit", `{"item":{"name":"a","quantity":1,"tags":[]}}`))
 	// @http.default の値（page は 1）は、制約に合う（語彙のプラグインが、確かめてある。HTTP_REQ21）
 	if leaves.edit.Page != 1 || leaves.edit.Name != nil || leaves.edit.Extra != nil || leaves.edit.Item.Name != "a" {
 		t.Errorf("入力 = %+v", leaves.edit)
 	}
-	expectEmpty(t, call(t, h, "POST", "/bulk?size=3&q=x", `{"name":"a","quantity":2}`))
-	if want := (strict.BulkInput{Payload: pkgtype.Item{Name: "a", Quantity: 2}, Paging: pkgtype.Paging{Size: 3, Q: "x"}}); !reflect.DeepEqual(leaves.bulk, want) {
+	expectEmpty(t, call(t, h, "POST", "/bulk?size=3&q=x", `{"name":"a","quantity":2,"tags":[]}`))
+	if want := (strict.BulkInput{Payload: pkgtype.Item{Name: "a", Quantity: 2, Tags: []string{}}, Paging: pkgtype.Paging{Size: 3, Q: "x"}}); !reflect.DeepEqual(leaves.bulk, want) {
 		t.Errorf("入力 = %+v, want %+v", leaves.bulk, want)
 	}
 	// Validate を持たない入力は、同じ補助を通って、確かめるものがないまま op に届く。入力のない経路も、そのまま

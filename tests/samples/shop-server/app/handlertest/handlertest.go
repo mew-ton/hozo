@@ -314,10 +314,10 @@ func Run(t *testing.T, newServer func(t *testing.T, f *Fixture) Server) {
 			want(t, 400, `{"error":"http.BadRequest","value":{"message":"body lines: missing","violations":[]}}`)
 		s.post(t, "/orders", token, `{"lines":[{"item":"fig","quantity":1}]}`).
 			want(t, 200, order("4", "fig"))
-		// 本文の全体: @http.bodyObj body。本文そのものが model（server.Credentials）で、フィールドの名前（body）のキーで包まない
+		// 本文の全体: @http.bodyObj body。本文そのものが model（server.Credentials）で、フィールドの名前（body）のキーで包まない。
+		// 包んだ本文は、省略可能でないフィールド（email、password）のキーがないので、読めない本文
 		s.post(t, "/login", "", `{"body":{"email":"alice@example.com","password":"password123"}}`).
-			want(t, 400, `{"error":"http.BadRequest","value":{"message":"invalid input","violations":[`+
-				`{"path":"body.email","constraint":"format"},{"path":"body.password","constraint":"length"}]}}`)
+			want(t, 400, `{"error":"http.BadRequest","value":{"message":"body: invalid JSON","violations":[]}}`)
 	})
 
 	// 項目がないときの扱いは、フィールドのデコレータだけで決まる（フィールドの型では決まらない）:

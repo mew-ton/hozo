@@ -2,7 +2,7 @@
 // language.contracts.Base）。基底が出した型の値を、パッケージ runtime の MarshalJSON と UnmarshalJSON で、JSON に書き、JSON から読む。
 //
 //   - Base.JSON: 値の JSON の形（TestValues）、リテラルの型のフィールド（TestLiteralFields）、元が日時の scalar（TestScalars）、
-//     unknown（TestUnknown）。
+//     unknown（TestUnknown）、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null（TestRequiredFields）。
 //   - Base.UnionJSON: アームの値を、そのまま書き、読むときは、決め手のキー、印、リテラルの値で、アームを決める（TestUnionArms）。
 //     省略可能、配列、インデックスの model の中でも（TestUnionInside）。JSON から読めない union は、書けるが、読めない
 //     （TestUnreadableUnion）。
@@ -91,6 +91,83 @@ func TestValues(t *testing.T) {
 	var back app.Drawing
 	if err := runtime.UnmarshalJSON([]byte(in), &back); err != nil || len(back.All) != 0 || back.Title != "t" {
 		t.Errorf("読んだ値 = %#v, %v（入力 %s）", back, err, in)
+	}
+}
+
+// 省略可能でないフィールドのキーがなければ、読めない値。フィールドの型によらない（核の型、scalar、model、union、インデックスの
+// model、配列）。union のアームの model の中でも、同じ。値が null のときは、nil を持てない Go の型（核の型、scalar、model）なら、
+// 読めない値で、配列は、空の配列
+func TestRequiredFields(t *testing.T) {
+	_, text := drawing()
+	fields := []struct{ key, value string }{
+		{"title", `"t"`},
+		{"main", `{"x":1,"y":2}`},
+		{"all", `[{"width":2,"height":3},{"text":"a"}]`},
+		{"named", `{"dot":{"x":3,"y":4}}`},
+		{"type", `{"kind":"list","of":{"kind":"core","name":"int"}}`},
+		{"amount", `0.5`},
+		{"at", `"2026-01-02T03:04:05Z"`},
+		{"day", `"2026-11-21"`},
+		{"clock", `"09:30:00"`},
+		{"size", `7`},
+	}
+	for _, f := range fields {
+		pair := `"` + f.key + `":` + f.value + `,`
+		if !strings.Contains(text, pair) {
+			t.Fatalf("テストの入力に %s がない", pair)
+		}
+		var d app.Drawing
+		missing := strings.Replace(text, pair, ``, 1)
+		if err := runtime.UnmarshalJSON([]byte(missing), &d); err == nil {
+			t.Errorf("キー %s がないのに、読めた（入力 %s）", f.key, missing)
+		}
+		d = app.Drawing{}
+		null := strings.Replace(text, pair, `"`+f.key+`":null,`, 1)
+		err := runtime.UnmarshalJSON([]byte(null), &d)
+		switch f.key {
+		case "all":
+			if err != nil || len(d.All) != 0 {
+				t.Errorf("配列の null は、空の配列: %#v, %v", d.All, err)
+			}
+		case "main", "named", "type", "amount":
+			// union と、インデックスの model は、Go では、省略可能でなくても nil を持てる型: null は、nil（plugins/go/spec/go.hozo の
+			// Requirement.GO_REQ5 の「読む側の決まり」。約束 Base.JSON を、ここだけ、満たしていない）
+			if err != nil || d.Main != nil && f.key == "main" || d.Named != nil && f.key == "named" || d.Type != nil && f.key == "type" || d.Amount != nil && f.key == "amount" {
+				t.Errorf("キー %s の null は、nil: %#v, %v", f.key, d, err)
+			}
+		default:
+			if err == nil {
+				t.Errorf("キー %s の値が null なのに、読めた（入力 %s）", f.key, null)
+			}
+		}
+	}
+	// 中の model（union のアーム、配列の要素、インデックスの model の値、印で見分ける union のアーム）でも、同じ
+	for name, in := range map[string]string{
+		"union のアームの model":        strings.Replace(text, `"main":{"x":1,"y":2}`, `"main":{"x":1}`, 1),
+		"包む型のアームの model":           strings.Replace(text, `{"width":2,"height":3}`, `{"width":2}`, 1),
+		"インデックスの model の値":         strings.Replace(text, `{"x":3,"y":4}`, `{"y":4}`, 1),
+		"印で見分ける union のアームの model": strings.Replace(text, `{"kind":"core","name":"int"}`, `{"kind":"core"}`, 1),
+		"model の配列の要素が null":       `[{"x":1,"y":2},null]`,
+	} {
+		var d app.Drawing
+		var dots []app.Dot
+		into := any(&d)
+		if strings.HasPrefix(in, "[") {
+			into = &dots
+		}
+		if err := runtime.UnmarshalJSON([]byte(in), into); err == nil {
+			t.Errorf("%s: 読めてしまった（入力 %s）", name, in)
+		}
+	}
+	// 省略可能なフィールドは、union のアームの model の中でも、キーがなくてよい
+	var f app.Figure
+	if err := runtime.UnmarshalJSON([]byte(`{"radius":2}`), &f); err != nil || !reflect.DeepEqual(f, app.Figure(app.FigureCircle{Value: shape.Circle{Radius: 2}})) {
+		t.Errorf("読んだ値 = %#v, %v", f, err)
+	}
+	// model を読む先に、null は、読めない値
+	var dot app.Dot
+	if err := runtime.UnmarshalJSON([]byte(`null`), &dot); err == nil {
+		t.Errorf("null を、model として読めてしまった")
 	}
 }
 

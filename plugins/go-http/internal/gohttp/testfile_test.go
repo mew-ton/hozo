@@ -185,8 +185,8 @@ func httpCaseHelpers(t *testing.T) {
 			t.Errorf("%s の補助 = %v, want %v", tt.where, got, tt.want)
 		}
 	}
-	// 使わない補助のパッケージは、import しない
-	for _, banned := range []string{`"strconv"`, `"strings"`, `/runtime"`} {
+	// 使わない補助のパッケージは、import しない（パッケージ runtime は、成功の応答を読む httpWantResult が、いつも使う）
+	for _, banned := range []string{`"strconv"`, `"strings"`} {
 		if strings.Contains(cases["gen/wired/wiredtest/http.go"], banned) {
 			t.Errorf("cases の wiredtest/http.go が、%s を import している", banned)
 		}
