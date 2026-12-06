@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR407）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR408）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR407 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR408 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -297,8 +297,7 @@ namespace hozo.decisions {
      * - 道ごとの値から、型を書かずに、一つの型の値を作りたいときは、値を返す `match` を、`val` に入れる
      *   （`val label = match (cart by Campaign) { Standing => "standing"; Seasonal => "seasonal"; };` は `string`）。アームの型のそろえ方
      *   （`main/docs/types.md`「match の型」の 5〜7）は、式の型の決まりで、`val` の型の決まりではない。
-     * - 型を書かない `val` に集める式の型の決め方（集める式の型のうち、ほかのすべてが渡せる型。`main/docs/types.md`「val の型」の 2）は、
-     *   この決定では、変えない。
+     * - 型を書かない `val` に集める式の型も、同じ比べ方で、等しいこと（決定 MAIN_ADR407）。
      *
      * @adr.context 型を書かない `val` の型は、値を入れる文の式の型で、道ごとの式の型が違うときの `val` の型を、`main/docs/types.md`
      *   「val の型」は、決めていなかった。検査器は、後ろに書いた文の式の型を、`val` の型にしていたので、アームを書く順で、型が変わった:
@@ -315,7 +314,7 @@ namespace hozo.decisions {
      * @adr.alternative 絞り込みだけが違う型は、絞り込みを捨てた型に、値の違うリテラルは、対応する核の型にする（値を返す `match` の
      *   アームをそろえる決め方）: `val` の型が、どの道の式の型でもない型になり、すべての道を見ないと、絞り込みを持つかが分からない。
      *   その結果が欲しい人は、値を返す `match` を `val` に入れるか、`val` に型を書けば、足りる
-     * @adr.alternative 道ごとの式の型の食い違いに、新しい要求のコードを立てる: 型を書かない `val` に集める式の型がそろわないことは、
+     * @adr.alternative 道ごとの式の型の食い違いに、新しい要求のコードを立てる: 型を書かない `val` に集める式の型が合わないことは、
      *   TYPE_REQ16（値の入れ物の型が合わない）が言っている。入れる式の食い違いだけを、別の要求にすると、同じ種類の誤りが、値の入れ方で、
      *   二つの要求に分かれる
      */
@@ -323,8 +322,63 @@ namespace hozo.decisions {
     MAIN_ADR406;
 
     /**
-     * 型を書かない `val` に、`none` と、省略可能でない型 `T` の式だけを集める仕様は、断る（TYPE_REQ16）。`val` の型を、`T?[]` には、
-     * しない。メッセージは、直し方（`val` に型を書く: `val xs: T?[];`）を言う。
+     * 型を書かない `val` に集める式の型は、どれも、等しい（`main/docs/types.md`「等しい」）。等しくなければ、検査が断る（TYPE_REQ16）。
+     * `val` の型は、集める式の型の並びで、集める式の型から、別の型を導かない。書く人は、`val` に型を書く。
+     *
+     * ```hozo
+     * namespace stock {
+     *   model Item { sku: string; }
+     *   model Shelf { no: int; }
+     *   fn shelfOf(item: Item): Shelf;
+     *   fn overflowOf(item: Item): Shelf?;
+     *   fn report(shelves: Shelf?[]);
+     *   fn locate(items: Item[]) {
+     *     val shelves: Shelf?[];
+     *     for (val item of items) {
+     *       shelves collect shelfOf(item);
+     *       shelves collect overflowOf(item);
+     *     }
+     *     report(shelves);
+     *   }
+     * }
+     * ```
+     *
+     * この例の `val shelves: Shelf?[];` を、型を書かない `val shelves;` にすると、`overflowOf(item)` に TYPE_REQ16。
+     *
+     * - **比べ方**は、分かれ道の別々の道が、型を書かない `val` に入れる式と同じ（決定 MAIN_ADR406）: 型が等しいか。一方を、もう一方の
+     *   位置に渡せるだけでは、通さない。`Shelf` と `Shelf?`、絞り込みの違う型、値の違うリテラルの式（`"a"` と `"b"`）は、等しくない。
+     * - **`val` の型**は、集める式の型 `U` の並び `U[]`。リテラルの式を集める `val` の要素の型は、対応する核の型（`"a"` だけを集める
+     *   `val` は `string[]`）。
+     * - **診断**は、その `val` に集める式を、上から読んで、型の分かる最初の式と、型の等しくない式ごとに、一件。位置は、その式で、
+     *   `Related` に、最初の式を示す。メッセージは、二つの型と、直し方（`val` に型を書く）を言う。
+     * - **重ねない**: ほかの診断が出て、型の分からない式（TYPE_REQ23 の `none`、TYPE_REQ7 のレコードリテラル、WIRE_REQ2 の、値のない式）
+     *   とは、比べない。
+     * - **型を書いた `val`** は、集める式を、書いた並びの要素の型の位置に渡せればよい（`val shelves: Shelf?[];` に、`Shelf` の式、
+     *   `Shelf?` の式、`none`）。
+     * - 一つの式の中で、型をそろえる決まり（並びのリテラル `[a, b]` の要素と、値を返す `match` のアーム。`main/docs/types.md`
+     *   「並びのリテラル」「match の型」）は、変えない。どちらも、式の型の決まりで、`val` の型の決まりではない。
+     *
+     * @adr.context 型を書かない `val` に集めるときの要素の型は、集める式の型のうち、ほかのすべてが渡せる型だった（決定 MAIN_ADR210）。
+     *   `Shelf` の式と `Shelf?` の式を集める `val` は、`Shelf?[]` として通った。分かれ道の別々の道が、型を書かない `val` に入れる式は、
+     *   型が等しくなければ断る（決定 MAIN_ADR406）ので、同じ、型を書かない `val` の型が、値を入れる文と、集める文で、別の決め方に
+     *   なっていた。
+     * @adr.consequence 型の違う式を、型を書かない `val` に集めていた仕様は、互いに渡せる型でも、TYPE_REQ16 になり、型を書く形に直す。
+     *   決定 MAIN_ADR210 の「ほかのすべてが渡せる型」という決め方は、ない。集める式の型が合わないときの診断の位置は、型の分かる最初の
+     *   式から、型の等しくない、後ろの式に変わる。型を書かない `val` の型は、値を入れる文でも、集める文でも、入る式の、どれを読んでも、
+     *   分かる。IR の形は、変わらない。
+     * @adr.alternative 集める式の型のうち、ほかのすべてが渡せる型を、要素の型にする（`Shelf` と `Shelf?` なら `Shelf?`）: 集める文は、
+     *   離れた行と、別々のアームに書けるので、読む人は、その `val` に集める文をすべて見ないと、要素の型が分からない。値を入れる文の
+     *   決め方（等しくなければ断る）とも、違う
+     * @adr.alternative 集める文だけは、等しい型のほかに、省略可能にした型（`T` と `T?`）を通す: 通す組を、言語が、一つずつ決めることに
+     *   なる。`T?` の並びが欲しい人は、`val xs: T?[];` と書けば、足りる
+     */
+    @adr.amends(Decision200.MAIN_ADR210)
+    @adr.proposed
+    MAIN_ADR407;
+
+    /**
+     * 型を書かない `val` に `none` を集める文は、その `val` に、ほかに何を集めていても、検査が断る（TYPE_REQ23）。`none` からは、
+     * `val` の型を導かない。書く人は、`val` に型を書く（`val xs: T?[];`）。
      *
      * ```hozo
      * namespace stock {
@@ -346,28 +400,39 @@ namespace hozo.decisions {
      * }
      * ```
      *
-     * この例の `val shelves: Shelf?[];` を、型を書かない `val shelves;` にすると、`shelfOf(item)` に TYPE_REQ16。
+     * この例の `val shelves: Shelf?[];` を、型を書かない `val shelves;` にすると、`shelves collect none;` の `none` に TYPE_REQ23。
      *
-     * - 型を書かない `val` に集めるときの要素の型は、集める式の型のうち、ほかのすべてが渡せる型（`main/docs/types.md`「val の型」の 2）。
-     *   `none` は `T` の位置に渡せず、`none` の式は、型を持たないので、`none` と `T` の式だけなら、そういう型は、ない。
-     * - 省略可能な型 `T?` の式と一緒に集める `none` は、通る（`val` の型は `T?[]`。決定 MAIN_ADR405）: `T?` は、集める式の一つが持つ型。
-     * - 集める式の型がそろわないときの TYPE_REQ16 のメッセージは、どの組み合わせでも、直し方（`val` に型を書く）を言う。位置は、型の分かる、
-     *   最初の集める式。
-     * - 並びのリテラル（`[none, shelf]` は `Shelf?[]`。`main/docs/types.md`「並びのリテラル」）と、値を返す `match`（`none` のアームと
-     *   `Shelf` のアームで `Shelf?`。同「match の型」の 7）は、変えない。どちらも、一つの式の型の決まりで、`val` の型の決まりではない。
+     * - **診断**は、`none` を集める文ごとに、一件。位置は、その `none`。メッセージは、直し方（`val` に型を書く）を言う。値を入れる文の
+     *   `none`（`x = none;`。決定 MAIN_ADR405）と、同じ数え方。
+     * - 一緒に集める式が、省略可能な型 `T?` でも、省略可能でない型 `T` でも、`none` だけでも、同じに断る。断った `none` は、ほかの
+     *   集める式との、型の比べ（TYPE_REQ16。決定 MAIN_ADR407）には、入れない: `none` と `T` の式を集める `val` の診断は、`none` の
+     *   TYPE_REQ23 だけ。
+     * - 型を書いた `val` に集める `none`（`val xs: T?[];` に `xs collect none;`）は、通る。
+     * - 並びのリテラルの要素の `none`（`[none, shelf]` は `Shelf?[]`。`main/docs/types.md`「並びのリテラル」）と、値を返す `match` の
+     *   アームの `none`（`none` のアームと `Shelf` のアームで `Shelf?`。同「match の型」の 7）は、変えない。どちらも、一つの式の型の
+     *   決まりで、`val` の型の決まりではない。
      *
-     * @adr.context 型を書かない `val` に、`none` と `T` の式を集める仕様は、TYPE_REQ16（集める式の型が、そろわない）になり、メッセージは、
-     *   そろわないことだけを言って、直し方を言わなかった。同じ組み合わせでも、並びのリテラル `[none, shelf]` と、アームが `none` と
-     *   `Shelf` の、値を返す `match` は、`Shelf?` として通るので、書く人は、集める文でも `Shelf?[]` になると読めた。分かれ道の別々の道が
-     *   値を入れる、型を書かない `val` は、道ごとの式の型が等しくなければ断り、`val` の型を、式の型から導かない（決定 MAIN_ADR406）。
-     * @adr.consequence 断る仕様は、変わらない。TYPE_REQ16 の、集める式の型がそろわないときのメッセージに、直し方が加わる。
+     * @adr.context 型を書かない `val` に集める `none` は、集める式が、どれも `none` のときだけ、TYPE_REQ23 で断り、省略可能な型 `T?` の
+     *   式と一緒に集める `none` は、通った（`val` の型は `T?[]`。決定 MAIN_ADR405）。省略可能でない型 `T` の式と一緒に集める `none` は、
+     *   TYPE_REQ16（集める式の型が合わない）になり、診断の位置は、`none` でなく、`T` の式で、メッセージは、直し方を言わなかった。値を
+     *   入れる文の `none` は、ほかの道が何を入れていても、文ごとに断る（決定 MAIN_ADR405）ので、同じ `none` の扱いが、値を入れる文と、
+     *   集める文で、違った。並びのリテラル `[none, shelf]` と、アームが `none` と `Shelf` の、値を返す `match` は、`Shelf?` として通るので、
+     *   書く人は、集める文でも `Shelf?[]` になると読めた。型を書かない `val` に集める式は、型が等しくなければ断る（決定 MAIN_ADR407）。
+     * @adr.consequence 省略可能な型の式と一緒に `none` を集めていた、型を書かない `val` は、TYPE_REQ23 になり、型を書く形に直す。決定
+     *   MAIN_ADR405 のうち、「型を書かない `val` に集める式が、どれも `none`」のときだけ断ることと、「省略可能な型 `T?` の式と一緒に
+     *   集める `none`」を断らないことは、この決定に替わる。`none` と `T` の式を集める `val` の診断は、TYPE_REQ16 から TYPE_REQ23 に、
+     *   位置は、`T` の式から `none` に変わる。型を書かない `val` に入る `none` は、値を入れる文でも、集める文でも、文ごとに断る。
+     * @adr.alternative 省略可能な型 `T?` の式と一緒に集める `none` は、通す: `none` を通すかが、その `val` に集める、ほかの文で変わり、
+     *   読む人は、集める文をすべて見ないと、`none` を書けるかが分からない。値を入れる文の `none` の扱いとも、違う
      * @adr.alternative `none` と `T` の式を集める `val` を `T?[]` にする（並びのリテラルと同じ結果）: 集める式の、どれの型でもない `T?` を、
-     *   言語が作ることになる。集める文は、離れた行と、別々のアームに書けるので、読む人は、すべての集める文を見ないと、要素が省略可能だと
-     *   分からない。並びのリテラルの要素と、`match` のアームは、一つの式の中に並ぶ
+     *   言語が作ることになる
+     * @adr.alternative 集める `none` を、TYPE_REQ16（集める式の型が、等しくない）で断る: `none` の式は、比べる型を持たない。直し方も、
+     *   値を入れる文の `none` と同じ（`val` に、省略可能な型を書く）なので、同じ要求 TYPE_REQ23 にする
      * @adr.alternative 並びのリテラルと、値を返す `match` も、`none` と `T` が混ざれば断り、型を書かせる: どちらも、`return` の式や、
      *   呼び出しの引数のような、`val` のない位置に書けて、型を書く所がない。式の型は、その式だけを読めば分かる
      */
+    @adr.amends(Decision400.MAIN_ADR405)
     @adr.proposed
-    MAIN_ADR407;
+    MAIN_ADR408;
   }
 }
