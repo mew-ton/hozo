@@ -519,9 +519,9 @@ impl Tree {
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Tree, A::Error> {
                 let mut entries = Vec::new();
                 while let Some(key) = a.next_key::<String>()? {
-                    if entries.is_empty() && key == NUMBER_KEY && numbers_arrive_as_maps() {
-                        // `serde_json` の feature `arbitrary_precision`: 数が、このキー一つの表として届く。数に戻す
-                        // （`serde_json::Value` の読み方と、同じ。決定 RUST_ADR33）
+                    if entries.is_empty() && key == NUMBER_KEY {
+                        // `serde_json` の feature `arbitrary_precision`（決定 RUST_ADR68）: 数が、このキー一つの表として届く。
+                        // 数に戻す（`serde_json::Value` の読み方と、同じ。決定 RUST_ADR33）
                         let text: String = a.next_value()?;
                         return match text.parse::<serde_json::Number>() {
                             Ok(n) => Ok(Tree::Leaf(serde_json::Value::Number(n))),
@@ -564,36 +564,8 @@ impl Tree {
     }
 }
 
-// `serde_json` の feature `arbitrary_precision` が有効なとき、数が届く表の、キー。
+// `serde_json` の feature `arbitrary_precision`（決定 RUST_ADR68）で、数が届く表の、キー。
 const NUMBER_KEY: &str = "$serde_json::private::Number";
-
-// `serde_json` の読み手が、数を、表として渡すか（feature `arbitrary_precision` が有効か）。feature は、同じビルドの中の、
-// どのクレートが有効にしても効くので、`hozo-runtime` の `cfg` では分からない: 一度、数を読ませて、確かめる。
-fn numbers_arrive_as_maps() -> bool {
-    struct Probe;
-
-    impl<'de> Visitor<'de> for Probe {
-        type Value = bool;
-
-        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            f.write_str("数")
-        }
-
-        fn visit_f64<E: de::Error>(self, _: f64) -> Result<bool, E> {
-            Ok(false)
-        }
-
-        fn visit_map<A: MapAccess<'de>>(self, _: A) -> Result<bool, A::Error> {
-            Ok(true)
-        }
-    }
-
-    static ANSWER: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ANSWER.get_or_init(|| {
-        let mut d = serde_json::Deserializer::from_str("0.5");
-        d.deserialize_any(Probe).unwrap_or(false)
-    })
-}
 
 struct TreeSeed;
 
@@ -624,6 +596,7 @@ impl<'de> Deserializer<'de> for &'de Tree {
 
     fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
         match self {
+            Tree::Leaf(serde_json::Value::Number(n)) => number_any(n, v),
             Tree::Leaf(leaf) => leaf.deserialize_any(v),
             Tree::Array(items) => v.visit_seq(TreeItems(items.iter())),
             Tree::Object(entries) => v.visit_map(TreeEntries {
@@ -670,6 +643,22 @@ impl<'de> Deserializer<'de> for &'de Tree {
     serde::forward_to_deserialize_any! {
         unit_struct seq tuple tuple_struct map struct identifier ignored_any
     }
+}
+
+// 預かった数を、`serde_json` が、JSON の文字列から読むときと、同じ頼み方で渡す: 64 ビットに入る整数の形（`-0` を除く）は、
+// 整数として、ほかは、字の並びのまま、数の表として（決定 RUST_ADR68）。`serde_json::Number` の読み方に任せると、`-0` が `0` に、
+// 範囲を超える整数が 128 ビットの整数になり、字の並びが変わる。
+fn number_any<'de, V: Visitor<'de>>(n: &serde_json::Number, v: V) -> Result<V::Value, serde_json::Error> {
+    let text = n.to_string();
+    if let Ok(u) = text.parse::<u64>() {
+        return v.visit_u64(u);
+    }
+    if text != "-0" {
+        if let Ok(i) = text.parse::<i64>() {
+            return v.visit_i64(i);
+        }
+    }
+    v.visit_map(de::value::MapDeserializer::new(std::iter::once((NUMBER_KEY, text))))
 }
 
 // キー一つのオブジェクトで書いた enum の値: キーが、ヴァリアントの名前。
@@ -1598,8 +1587,8 @@ mod tests {
         }
     }
 
-    // 数は、どこから読んでも、数（`serde_json` の feature `arbitrary_precision` が有効でも。`make test` が、有効にした一回も
-    // 走らせる）: `unknown` に読んだ値は、`serde_json` が、じかに読んだ値と、同じ。
+    // 数は、どこから読んでも、数（`serde_json` の feature `arbitrary_precision` で、数の表として届いても。決定 RUST_ADR68）:
+    // `unknown` に読んだ値は、`serde_json` が、じかに読んだ値と、同じ。
     #[test]
     fn numbers_stay_numbers() {
         for text in [
@@ -1610,7 +1599,7 @@ mod tests {
             r#"[{"$serde_json::private::Number":"1.5","x":1}]"#,
             r#"[{"x":1,"$serde_json::private::Number":"1.5"}]"#,
         ] {
-            // feature が有効なとき、数の表のキーで始まるオブジェクトは、`serde_json` も、読めないことがある: 読めるかどうかも、同じ
+            // 数の表のキーで始まるオブジェクトは、`serde_json` も、読めないことがある: 読めるかどうかも、同じ
             let Ok(want) = serde_json::from_str::<serde_json::Value>(text) else {
                 assert!(from_str::<serde_json::Value>(text).is_err(), "{text}");
                 continue;
@@ -1630,6 +1619,30 @@ mod tests {
             from_str::<Vec<Shape>>(r#"[2,{"x":1}]"#).unwrap(),
             vec![Shape::Two, Shape::Point(Box::new(Point { x: 1 }))]
         );
+    }
+
+    // 約束 `Base.JSON` の `unknown` の行（決定 LANG_ADR157）。union が預かった値の中でも、確かめる
+    #[test]
+    fn unknown_numbers_keep_their_digits() {
+        let exponent = |s: &str| s.replace('E', "e").replace("e+", "e");
+        for text in [
+            "123456789012345678901234567890",
+            "-9223372036854775809",
+            "9007199254740993",
+            "1e400",
+            "1E+2",
+            "1e-400",
+            "0.10",
+            "-0",
+            "-0.0",
+            r#"{"a":[2.50,{"n":1.0}]}"#,
+        ] {
+            let direct = from_str::<serde_json::Value>(text).unwrap_or_else(|e| panic!("{text}: {e}"));
+            assert_eq!(exponent(&to_string(&direct).unwrap()), exponent(text), "{text}");
+            let mut d = serde_json::Deserializer::from_str(text);
+            let buffered = buffer(&mut d).unwrap().read::<serde_json::Value, serde_json::Error>().unwrap();
+            assert_eq!(exponent(&to_string(&buffered).unwrap()), exponent(text), "{text}");
+        }
     }
 
     #[test]
