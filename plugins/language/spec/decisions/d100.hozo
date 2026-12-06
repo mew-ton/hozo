@@ -1337,7 +1337,8 @@ namespace hozo.decisions {
      *
      * - `value` を持つのは、最後の文が `return` のブロック。式の型が何であっても、持つ。
      * - `never` が真のブロックは、`value` を持つことがある。プラグインは、`value` があれば、その式を、アームの値の位置に書く
-     *   （「返らない」式の書き方は、基底の要求が決める）。
+     *   （「返らない」式の書き方は、基底ごとの要求の「アームの本体」が決める: Go の基底は `plugins/go/spec/go.hozo` の
+     *   `Requirement.GO_REQ8`、Rust の基底は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ8`）。
      *
      * @adr.context 決定 LANG_ADR112 は、値を返す `match` のアームのブロックの最後の `return 式;` を、`statements` に入れず、式を
      *   `value` に入れる、と決め、`never` は、最後の文が `throw` か「返らない」式の文のときに真、と決めている。最後の `return` の式が
