@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR64）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR65）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR64 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR65 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1674,5 +1674,40 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR64;
+
+    /**
+     * フィールドを一つも持たない model（`model Empty {}`）の、JSON を読む `read_fields`（`Requirement.RUST_REQ5` の「model」）は、
+     * キーがある間、値を読み飛ばす `while` と、`Ok(Self {})` だけを持つ。`while` の条件は、
+     * `hozo_runtime::json::next_key(&mut a)?.is_some()`。書く側の `write` は、`let m`（`mut` なし）で始めたオブジェクトを、
+     * そのまま閉じる。
+     *
+     * ```rust
+     * fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+     *     while hozo_runtime::json::next_key(&mut a)?.is_some() {
+     *         hozo_runtime::json::skip(&mut a)?;
+     *     }
+     *     Ok(Self {})
+     * }
+     * ```
+     *
+     * @adr.context フィールドを持つ model の `read_fields` は、フィールドごとの変数 `f<n>` と、
+     *   `while let Some(key) = hozo_runtime::json::next_key(&mut a)? { match key.as_str() { … } }` を持つ。`Requirement.RUST_REQ5` は、
+     *   フィールドのない model について、`match` を書かず、`while let Some(_) = … { hozo_runtime::json::skip(&mut a)?; }` と
+     *   `Ok(Self {})` を書く、と、文の中の一行で言い、ファイルでの行の分け方を、決めていなかった。`while let Some(_) = …` は、
+     *   Rust の lint（clippy の `redundant_pattern_matching`）が、`.is_some()` で書くように言う形。期待する出力がなく、基底 `rust` は、
+     *   フィールドのない model を、コード `RUST-INTERNAL` の「まだ実装していない」で、断っていた。
+     * @adr.consequence フィールドのない model が、出せる。読む側は、どのキーも、読み飛ばす（約束 `language.contracts.Base.JSON`:
+     *   読む側の型にないキーは、無視する）。同じキーが二度あれば、読めない値（`read_fields` に渡る `MapAccess` が、`next_key` の
+     *   たびに確かめる）。JSON が、オブジェクトでなければ、読めない値。書く側は、`{}`。`RUST-INTERNAL` で断る、宣言の形は、
+     *   bind で埋まる引数を持つ op だけになる（検査を通る仕様では、`Requirement.RUST_REQ22` が先に断る）。
+     * @adr.alternative `while let Some(_) = hozo_runtime::json::next_key(&mut a)? { … }` と書く: 束ねない値を、パターンで受ける
+     *   形で、clippy が、書き直しを勧める
+     * @adr.alternative フィールドを持つ model と同じ骨組みにする（`while let Some(key) = …` と、`_ => skip` だけの `match`）:
+     *   アームが一つの `match` と、使うだけの `key` が残り、何も分けていないのに、分ける形になる
+     * @adr.alternative パッケージ hozo_runtime に、キーをすべて読み飛ばす関数を足して、呼ぶ: フィールドのない model のためだけの
+     *   関数が、ランタイムに増える
+     */
+    @adr.proposed
+    RUST_ADR65;
   }
 }

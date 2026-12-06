@@ -432,7 +432,31 @@ namespace hozo.rustbase {
      *
      * - 表の関数は、どれも `hozo_runtime::json::` から書く。知らないキーは、`_` のアームで、読み飛ばす。同じキーが二度あるオブジェクトは、読めない値（約束 `Base.JSON`）: `read_object` が `read_fields` に渡す `MapAccess` が、キーを読むたびに、確かめる（読み飛ばすキーも。決定 RUST_ADR33）。生成したコードには、出ない。
      * - 構造体が、Rust のフィールドを一つも持たない model（フィールドが、リテラルの型のものだけ）は、最後を `Ok(Self {})` と書く。
-     * - **フィールドのない model** は、`write` の `m` に `mut` を付けず、`read_fields` の本体は、`while let Some(_) = hozo_runtime::json::next_key(&mut a)? { hozo_runtime::json::skip(&mut a)?; }` と `Ok(Self {})`（`match` は、書かない。未決: #444）。
+     * - **フィールドのない model**（`model Empty {}`）は、`write` の `m` に `mut` を付けず、`read_fields` は、変数も `match` も持たない: キーがある間、値を読み飛ばし、`Ok(Self {})` を返す。決定 RUST_ADR65。
+     *
+     *   ```rust
+     *   impl hozo_runtime::Json for Empty {
+     *       fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+     *           let m = hozo_runtime::json::begin_object(s)?;
+     *           hozo_runtime::json::end_object(m)
+     *       }
+     *
+     *       fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+     *           hozo_runtime::json::read_object(d)
+     *       }
+     *   }
+     *
+     *   impl hozo_runtime::json::Object for Empty {
+     *       const NAME: &'static str = "shop.Empty";
+     *
+     *       fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+     *           while hozo_runtime::json::next_key(&mut a)?.is_some() {
+     *               hozo_runtime::json::skip(&mut a)?;
+     *           }
+     *           Ok(Self {})
+     *       }
+     *   }
+     *   ```
      *
      * ### union
      *
