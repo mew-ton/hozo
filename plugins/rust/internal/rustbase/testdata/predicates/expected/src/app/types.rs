@@ -303,3 +303,6 @@ pub const EFFECT_MARK: hozo_runtime::Effect = hozo_runtime::Effect("app.mark");
 
 /// EFFECT_NOTE は effect app.note。
 pub const EFFECT_NOTE: hozo_runtime::Effect = hozo_runtime::Effect("app.note");
+
+/// EFFECT_CLEAR_DRAFT は effect app.clearDraft。
+pub const EFFECT_CLEAR_DRAFT: hozo_runtime::Effect = hozo_runtime::Effect("app.clearDraft");

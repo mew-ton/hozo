@@ -167,6 +167,153 @@ func RunReply(t *testing.T, cases app.ReplyCases, x ReplyExamples) {
 	})
 }
 
+// ManyExamples は、分類 app.Many の判定の、ケースごとの例: そのケースに当たる値。
+// メソッドが一つでも足りない値は、RunMany に渡すところでコンパイルできない。
+type ManyExamples interface {
+	// AllMail は、ケース AllMail に当たる値。
+	AllMail() []string
+	// Mixed は、ケース Mixed に当たる値。
+	Mixed() []string
+}
+
+// RunMany は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
+// ケースごとに、例の値を、判定関数 ClassifyMany に渡し、そのケースになることを確かめる。
+func RunMany(t *testing.T, cases app.ManyCases, x ManyExamples) {
+	t.Run("app.Many", func(t *testing.T) {
+		t.Run("AllMail", func(t *testing.T) {
+			kind, err := app.ClassifyMany(context.Background(), cases, x.AllMail())
+			if err != nil {
+				t.Fatalf("want case AllMail, got error %v", err)
+			}
+			if kind != app.ManyAllMail {
+				t.Fatalf("want case AllMail, got %s", [...]string{"AllMail", "Mixed"}[kind])
+			}
+		})
+		t.Run("Mixed", func(t *testing.T) {
+			kind, err := app.ClassifyMany(context.Background(), cases, x.Mixed())
+			if err != nil {
+				t.Fatalf("want case Mixed, got error %v", err)
+			}
+			if kind != app.ManyMixed {
+				t.Fatalf("want case Mixed, got %s", [...]string{"AllMail", "Mixed"}[kind])
+			}
+		})
+	})
+}
+
+// MaybeManyExamples は、分類 app.MaybeMany の判定の、ケースごとの例: そのケースに当たる値。
+// メソッドが一つでも足りない値は、RunMaybeMany に渡すところでコンパイルできない。
+type MaybeManyExamples interface {
+	// Mails は、ケース Mails に当たる値。
+	Mails() []string
+	// Listed は、ケース Listed に当たる値。
+	Listed() []string
+	// Nope は、ケース Nope に当たる値。
+	Nope() []string
+}
+
+// RunMaybeMany は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
+// ケースごとに、例の値を、判定関数 ClassifyMaybeMany に渡し、そのケースになることを確かめる。
+func RunMaybeMany(t *testing.T, cases app.MaybeManyCases, x MaybeManyExamples) {
+	t.Run("app.MaybeMany", func(t *testing.T) {
+		t.Run("Mails", func(t *testing.T) {
+			kind, err := app.ClassifyMaybeMany(context.Background(), cases, x.Mails())
+			if err != nil {
+				t.Fatalf("want case Mails, got error %v", err)
+			}
+			if kind != app.MaybeManyMails {
+				t.Fatalf("want case Mails, got %s", [...]string{"Mails", "Listed", "Nope"}[kind])
+			}
+		})
+		t.Run("Listed", func(t *testing.T) {
+			kind, err := app.ClassifyMaybeMany(context.Background(), cases, x.Listed())
+			if err != nil {
+				t.Fatalf("want case Listed, got error %v", err)
+			}
+			if kind != app.MaybeManyListed {
+				t.Fatalf("want case Listed, got %s", [...]string{"Mails", "Listed", "Nope"}[kind])
+			}
+		})
+		t.Run("Nope", func(t *testing.T) {
+			kind, err := app.ClassifyMaybeMany(context.Background(), cases, x.Nope())
+			if err != nil {
+				t.Fatalf("want case Nope, got error %v", err)
+			}
+			if kind != app.MaybeManyNope {
+				t.Fatalf("want case Nope, got %s", [...]string{"Mails", "Listed", "Nope"}[kind])
+			}
+		})
+	})
+}
+
+// DeepExamples は、分類 app.Deep の判定の、ケースごとの例: そのケースに当たる値。
+// メソッドが一つでも足りない値は、RunDeep に渡すところでコンパイルできない。
+type DeepExamples interface {
+	// AllDeep は、ケース AllDeep に当たる値。
+	AllDeep() [][]string
+	// Shallow は、ケース Shallow に当たる値。
+	Shallow() [][]string
+}
+
+// RunDeep は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
+// ケースごとに、例の値を、判定関数 ClassifyDeep に渡し、そのケースになることを確かめる。
+func RunDeep(t *testing.T, cases app.DeepCases, x DeepExamples) {
+	t.Run("app.Deep", func(t *testing.T) {
+		t.Run("AllDeep", func(t *testing.T) {
+			kind, err := app.ClassifyDeep(context.Background(), cases, x.AllDeep())
+			if err != nil {
+				t.Fatalf("want case AllDeep, got error %v", err)
+			}
+			if kind != app.DeepAllDeep {
+				t.Fatalf("want case AllDeep, got %s", [...]string{"AllDeep", "Shallow"}[kind])
+			}
+		})
+		t.Run("Shallow", func(t *testing.T) {
+			kind, err := app.ClassifyDeep(context.Background(), cases, x.Shallow())
+			if err != nil {
+				t.Fatalf("want case Shallow, got error %v", err)
+			}
+			if kind != app.DeepShallow {
+				t.Fatalf("want case Shallow, got %s", [...]string{"AllDeep", "Shallow"}[kind])
+			}
+		})
+	})
+}
+
+// OptsExamples は、分類 app.Opts の判定の、ケースごとの例: そのケースに当たる値。
+// メソッドが一つでも足りない値は、RunOpts に渡すところでコンパイルできない。
+type OptsExamples interface {
+	// AllOpt は、ケース AllOpt に当たる値。
+	AllOpt() []*string
+	// Rest は、ケース Rest に当たる値。
+	Rest() []*string
+}
+
+// RunOpts は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
+// ケースごとに、例の値を、判定関数 ClassifyOpts に渡し、そのケースになることを確かめる。
+func RunOpts(t *testing.T, cases app.OptsCases, x OptsExamples) {
+	t.Run("app.Opts", func(t *testing.T) {
+		t.Run("AllOpt", func(t *testing.T) {
+			kind, err := app.ClassifyOpts(context.Background(), cases, x.AllOpt())
+			if err != nil {
+				t.Fatalf("want case AllOpt, got error %v", err)
+			}
+			if kind != app.OptsAllOpt {
+				t.Fatalf("want case AllOpt, got %s", [...]string{"AllOpt", "Rest"}[kind])
+			}
+		})
+		t.Run("Rest", func(t *testing.T) {
+			kind, err := app.ClassifyOpts(context.Background(), cases, x.Rest())
+			if err != nil {
+				t.Fatalf("want case Rest, got error %v", err)
+			}
+			if kind != app.OptsRest {
+				t.Fatalf("want case Rest, got %s", [...]string{"AllOpt", "Rest"}[kind])
+			}
+		})
+	})
+}
+
 // StockExamples は、分類 app.Stock の判定の、ケースごとの例: そのケースに当たる値。
 // メソッドが一つでも足りない値は、RunStock に渡すところでコンパイルできない。
 type StockExamples interface {
@@ -207,6 +354,74 @@ func RunStock(t *testing.T, cases app.StockCases, x StockExamples) {
 			}
 			if kind != app.StockUnknown {
 				t.Fatalf("want case Unknown, got %s", [...]string{"InStock", "SoldOut", "Unknown"}[kind])
+			}
+		})
+	})
+}
+
+// LengthExamples は、分類 app.Length の判定の、ケースごとの例: そのケースに当たる値。
+// メソッドが一つでも足りない値は、RunLength に渡すところでコンパイルできない。
+type LengthExamples interface {
+	// Long は、ケース Long に当たる値。
+	Long() string
+	// Short は、ケース Short に当たる値。
+	Short() string
+}
+
+// RunLength は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
+// ケースごとに、例の値を、判定関数 ClassifyLength に渡し、そのケースになることを確かめる。
+func RunLength(t *testing.T, cases app.LengthCases, x LengthExamples) {
+	t.Run("app.Length", func(t *testing.T) {
+		t.Run("Long", func(t *testing.T) {
+			kind, err := app.ClassifyLength(context.Background(), cases, x.Long())
+			if err != nil {
+				t.Fatalf("want case Long, got error %v", err)
+			}
+			if kind != app.LengthLong {
+				t.Fatalf("want case Long, got %s", [...]string{"Long", "Short"}[kind])
+			}
+		})
+		t.Run("Short", func(t *testing.T) {
+			kind, err := app.ClassifyLength(context.Background(), cases, x.Short())
+			if err != nil {
+				t.Fatalf("want case Short, got error %v", err)
+			}
+			if kind != app.LengthShort {
+				t.Fatalf("want case Short, got %s", [...]string{"Long", "Short"}[kind])
+			}
+		})
+	})
+}
+
+// CountExamples は、分類 app.Count の判定の、ケースごとの例: そのケースに当たる値。
+// メソッドが一つでも足りない値は、RunCount に渡すところでコンパイルできない。
+type CountExamples interface {
+	// Few は、ケース Few に当たる値。
+	Few() []string
+	// Lots は、ケース Lots に当たる値。
+	Lots() []string
+}
+
+// RunCount は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
+// ケースごとに、例の値を、判定関数 ClassifyCount に渡し、そのケースになることを確かめる。
+func RunCount(t *testing.T, cases app.CountCases, x CountExamples) {
+	t.Run("app.Count", func(t *testing.T) {
+		t.Run("Few", func(t *testing.T) {
+			kind, err := app.ClassifyCount(context.Background(), cases, x.Few())
+			if err != nil {
+				t.Fatalf("want case Few, got error %v", err)
+			}
+			if kind != app.CountFew {
+				t.Fatalf("want case Few, got %s", [...]string{"Few", "Lots"}[kind])
+			}
+		})
+		t.Run("Lots", func(t *testing.T) {
+			kind, err := app.ClassifyCount(context.Background(), cases, x.Lots())
+			if err != nil {
+				t.Fatalf("want case Lots, got error %v", err)
+			}
+			if kind != app.CountLots {
+				t.Fatalf("want case Lots, got %s", [...]string{"Few", "Lots"}[kind])
 			}
 		})
 	})

@@ -7,6 +7,9 @@ import "time"
 // Email は scalar app.Email。
 type Email string
 
+// Work は scalar app.Work。
+type Work Email
+
 // Address は model app.Address。
 type Address struct {
 	City string   `json:"city"`

@@ -100,6 +100,20 @@ type RememberCase struct {
 	Then func(t *testing.T, got string, err error)
 }
 
+// TwoCases は、葉 app.two の、結果ごとのケース。結果の数だけ、メソッドがある。
+type TwoCases interface {
+	// OK は、正常に終わるケース。
+	OK() TwoCase
+}
+
+// TwoCase は、葉 app.two の、ケース一つ: 渡す引数と、足りない確かめ。
+type TwoCase struct {
+	A []app.Email
+	B []app.Email
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	Then func(t *testing.T, got int64, err error)
+}
+
 // PriceOfCases は、葉 app.priceOf の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PriceOfCases interface {
 	// OK は、正常に終わるケース。
@@ -149,6 +163,7 @@ type LeafCases interface {
 	ReceiptText() ReceiptTextCases
 	Send() SendCases
 	Remember() RememberCases
+	Two() TwoCases
 	PriceOf() PriceOfCases
 	BigOnly() BigOnlyCases
 	Show() ShowCases
@@ -240,6 +255,19 @@ func RunLeaves(t *testing.T, leaves app.Leaves, c LeafCases) {
 		t.Run("OK", func(t *testing.T) {
 			k := cases.OK()
 			got, err := leaves.Remember(context.Background(), k.Addr)
+			if err != nil {
+				t.Fatalf("want no error, got %v", err)
+			}
+			if k.Then != nil {
+				k.Then(t, got, err)
+			}
+		})
+	})
+	t.Run("app.two", func(t *testing.T) {
+		cases := c.Two()
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			got, err := leaves.Two(context.Background(), k.A, k.B)
 			if err != nil {
 				t.Fatalf("want no error, got %v", err)
 			}

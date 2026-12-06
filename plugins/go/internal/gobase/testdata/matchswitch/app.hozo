@@ -32,6 +32,16 @@ namespace app {
   state carts: list<Item>;
   /** 注文 */
   state orders: list<Item>;
+  /** メモ */
+  state memo: nullable<string>;
+  /** 下書き */
+  state draft: nullable<string>;
+  /** チケット */
+  state ticket: nullable<string>;
+  /** 下書きを消す */
+  effect fn clearDraft(): effects draft.delete;
+  /** チケットを消す */
+  effect fn clearTicket(): effects ticket.delete;
 
   /** 型で決まる値の分類（variant。残りのケースが、残りのアーム Blank と Note を受ける） */
   classify PageKind of Page {
@@ -80,11 +90,58 @@ namespace app {
     Known: string? as Email?;
     Odd;
   }
+  /** 述語で決まる値の分類。並びを、scalar の並びに絞り込む */
+  classify Many of string[] {
+    AllMail: string[] as Email[];
+    Mixed;
+  }
+  /** 述語で決まる値の分類。省略可能な並びを、省略可能を外さずに（Mails）、外して（Listed）、scalar の並びに絞り込む */
+  classify MaybeMany of string[]? {
+    Mails: string[]? as Email[]?;
+    Listed: string[]? as Email[];
+    Nope;
+  }
+  /** 述語で決まる値の分類。入れ子の並びを、scalar の並びの並びに絞り込む */
+  classify Deep of string[][] {
+    AllDeep: string[][] as Email[][];
+    Shallow;
+  }
+  /** 述語で決まる値の分類。要素が省略可能な並びを、省略可能な scalar の並びに絞り込む */
+  classify Opts of string?[] {
+    AllOpt: string?[] as Email?[];
+    Rest;
+  }
   /** 述語で決まる op の分類（同じ型に絞り込むケースが二つ） */
   classify Stock of findItem {
     InStock: findItem as Item;
     SoldOut: findItem as Item;
     Unknown;
+  }
+  /** 述語で決まる状態の分類。状態を、scalar に絞り込む（省略可能を外すケースと、外さないケース） */
+  classify MemoKind of memo {
+    Mailable: memo as Email;
+    Kept: memo as Email?;
+    Plain;
+  }
+  /** 述語で決まる状態の分類。アームの中の効果が、状態を変える */
+  classify DraftKind of draft {
+    Sendable: draft as Email;
+    Blank;
+  }
+  /** 型で決まる状態の分類（presence）。アームの中の効果が、状態を変える */
+  classify TicketKind of ticket {
+    Held: ticket as string;
+    Missing: ticket as else;
+  }
+  /** 述語で決まる値の分類。絞り込まない。対象の型は、Address が絞り込む前の型 */
+  classify Length of string {
+    Long;
+    Short;
+  }
+  /** 述語で決まる値の分類。絞り込まない。対象の型は、Many が絞り込む前の型 */
+  classify Count of string[] {
+    Few;
+    Lots;
   }
   /** 述語で決まる状態の分類 */
   classify Checkout of carts, orders {
@@ -99,6 +156,7 @@ namespace app {
   export fn receiptText(receipt: Receipt): string;
   export fn send(addr: Email): string;
   export fn remember(addr: Email?): string;
+  export fn two(a: Email[], b: Email[]): int;
   export fn priceOf(item: Item): int;
   export fn bigOnly(item: Item on Size.Big): string;
   export fn show(text: string);
@@ -287,6 +345,57 @@ namespace app {
     };
   }
 
+  // 省略可能な scalar に絞り込んだ対象（Email?）を、元の型の位置（戻り値の string?）に置く: 絞り込んだ値の式を、「型をそろえる」の
+  // 省略可能な scalar の行で、もう一度変える。絞り込んでも型の変わらないアーム（Odd）は、そのまま
+  export fn replyText(addr: string?): string?
+  {
+    return match (addr by Reply) {
+      Known => addr;
+      Odd   => addr;
+    };
+  }
+
+  // 並びを、scalar の並びに絞り込む: 対象を使う文の前に、要素ごとに Email(<要素>) で変えて写すループ。nil は nil のまま
+  export fn mails(addrs: string[]): Email[]
+    throws Bad
+  {
+    return match (addrs by Many) {
+      AllMail => addrs;
+      Mixed   => throw Bad;
+    };
+  }
+
+  // 省略可能な並び: Go の型は、スライスのままなので、省略可能を外しても、外さなくても、同じループ
+  export fn maybeMails(addrs: string[]?): Email[]?
+    throws Bad
+  {
+    return match (addrs by MaybeMany) {
+      Mails  => addrs;
+      Listed => addrs;
+      Nope   => throw Bad;
+    };
+  }
+
+  // 入れ子の並び: 要素（並び）ごとに、もう一段のループ
+  export fn deep(rows: string[][]): Email[][]
+    throws Bad
+  {
+    return match (rows by Deep) {
+      AllDeep => rows;
+      Shallow => throw Bad;
+    };
+  }
+
+  // 要素が省略可能な並び: 要素は、ポインタの型のまま変える (*Email)(<要素>)
+  export fn opts(addrs: string?[]): Email?[]
+    throws Bad
+  {
+    return match (addrs by Opts) {
+      AllOpt => addrs;
+      Rest   => throw Bad;
+    };
+  }
+
   // 述語で決まる op の分類: const と、「返らない」呼び出し・throw のアーム
   @mark export fn price(name: string): int
     throws Bad
@@ -316,12 +425,96 @@ namespace app {
     };
   }
 
+  // 述語で決まる状態の分類の、ブロックのアーム: ブロックの中の文が読んだ状態を、絞り込んだ値の式に置き換える（文ごとに、読み直す）。
+  // 読んだ値の変数は、先に作った変数（Mailable の枝の memo）と当たるので、Kept の枝では memo_
+  export fn memoMail(): string
+  {
+    return match (by MemoKind) {
+      Mailable => {
+        val first = send(memo);
+        show(first);
+        return send(memo);
+      };
+      Kept => {
+        show("kept");
+        return remember(memo);
+      };
+      Plain => "plain";
+    };
+  }
+
   // 述語で決まる状態の分類: 文の match（error を返す呼び出しと、none のアーム）
   export fn checkoutNote()
   {
     match (by Checkout) {
       Shopping => show("shopping");
       Ordered  => none;
+    };
+  }
+
+  // 述語で決まる状態の分類のアームは、絞り込んだ状態を、枝の頭で一度読む。アームの中の効果（clearDraft）が状態を変えても、
+  // 後ろの文は、読み直さず、その値を使う（決定 GO_ADR88）
+  export fn sendDraft(): string
+  {
+    return match (by DraftKind) {
+      Sendable => {
+        clearDraft();
+        return send(draft);
+      };
+      Blank => "blank";
+    };
+  }
+
+  // 型で決まる状態の分類: match の前に読んだ値を、アームのブロックの、どの文でも使う（読み直さない）
+  export fn useTicket(): string
+  {
+    return match (by TicketKind) {
+      Held => {
+        clearTicket();
+        show(ticket);
+        return ticket;
+      };
+      Missing => "none";
+    };
+  }
+
+  // 絞り込んだ対象を、絞り込む前の型の分類で、もう一度分ける: 判定関数に渡す対象を、分類の対象の型にそろえる（決定 GO_ADR89）
+  export fn label(addr: string): string
+  {
+    return match (addr by Address) {
+      Valid => {
+        return match (addr by Length) {
+          Long  => "long mail";
+          Short => "short mail";
+        };
+      };
+      Invalid => "other";
+    };
+  }
+
+  // 並びを絞り込んだ対象を、一つの文が二度使う: ループは、使う所ごと（その文の前に、二つ）
+  export fn pair(addrs: string[]): int
+    throws Bad
+  {
+    return match (addrs by Many) {
+      AllMail => two(addrs, addrs);
+      Mixed   => throw Bad;
+    };
+  }
+
+  // 並びを絞り込んだ対象を、絞り込む前の型の分類で、もう一度分ける: 判定関数には、絞り込んだ並びを、分類の対象の型（string[]）に
+  // そろえて渡す
+  export fn sized(addrs: string[]): string
+    throws Bad
+  {
+    return match (addrs by Many) {
+      AllMail => {
+        return match (addrs by Count) {
+          Few  => "few";
+          Lots => "lots";
+        };
+      };
+      Mixed => throw Bad;
     };
   }
 }

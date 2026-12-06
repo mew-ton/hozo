@@ -376,6 +376,138 @@ func (o *ops) OrElse(ctx context.Context, addr *string, spare Email) (string, er
 	return "", &runtime.ClassificationError{Classify: "app.Reply"}
 }
 
+// ReplyText は op app.replyText。
+func (o *ops) ReplyText(ctx context.Context, addr *string) (*string, error) {
+	// match (addr by app.Reply)
+	k0, err := ClassifyReply(ctx, o.reply, addr)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case ReplyKnown:
+		return (*string)((*Email)(addr)), nil
+	case ReplyOdd:
+		return addr, nil
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.Reply"}
+}
+
+// Mails は op app.mails。
+//
+// Throws: app.Bad
+func (o *ops) Mails(ctx context.Context, addrs []string) ([]Email, error) {
+	// match (addrs by app.Many)
+	k0, err := ClassifyMany(ctx, o.many, addrs)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case ManyAllMail:
+		var v0 []Email
+		if addrs != nil {
+			v0 = make([]Email, len(addrs))
+			for i, e := range addrs {
+				v0[i] = Email(e)
+			}
+		}
+		return v0, nil
+	case ManyMixed:
+		return nil, Bad{}
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.Many"}
+}
+
+// MaybeMails は op app.maybeMails。
+//
+// Throws: app.Bad
+func (o *ops) MaybeMails(ctx context.Context, addrs []string) ([]Email, error) {
+	// match (addrs by app.MaybeMany)
+	k0, err := ClassifyMaybeMany(ctx, o.maybeMany, addrs)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case MaybeManyMails:
+		var v0 []Email
+		if addrs != nil {
+			v0 = make([]Email, len(addrs))
+			for i, e := range addrs {
+				v0[i] = Email(e)
+			}
+		}
+		return v0, nil
+	case MaybeManyListed:
+		var v1 []Email
+		if addrs != nil {
+			v1 = make([]Email, len(addrs))
+			for i, e := range addrs {
+				v1[i] = Email(e)
+			}
+		}
+		return v1, nil
+	case MaybeManyNope:
+		return nil, Bad{}
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.MaybeMany"}
+}
+
+// Deep は op app.deep。
+//
+// Throws: app.Bad
+func (o *ops) Deep(ctx context.Context, rows [][]string) ([][]Email, error) {
+	// match (rows by app.Deep)
+	k0, err := ClassifyDeep(ctx, o.deep, rows)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case DeepAllDeep:
+		var v0 [][]Email
+		if rows != nil {
+			v0 = make([][]Email, len(rows))
+			for i, e := range rows {
+				var v1 []Email
+				if e != nil {
+					v1 = make([]Email, len(e))
+					for i_, e_ := range e {
+						v1[i_] = Email(e_)
+					}
+				}
+				v0[i] = v1
+			}
+		}
+		return v0, nil
+	case DeepShallow:
+		return nil, Bad{}
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.Deep"}
+}
+
+// Opts は op app.opts。
+//
+// Throws: app.Bad
+func (o *ops) Opts(ctx context.Context, addrs []*string) ([]*Email, error) {
+	// match (addrs by app.Opts)
+	k0, err := ClassifyOpts(ctx, o.opts, addrs)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case OptsAllOpt:
+		var v0 []*Email
+		if addrs != nil {
+			v0 = make([]*Email, len(addrs))
+			for i, e := range addrs {
+				v0[i] = (*Email)(e)
+			}
+		}
+		return v0, nil
+	case OptsRest:
+		return nil, Bad{}
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.Opts"}
+}
+
 // Price は op app.price。
 //
 // Throws: app.Bad
@@ -442,6 +574,44 @@ func (o *ops) LiteralSubjects(ctx context.Context) (string, error) {
 	return "", &runtime.ClassificationError{Classify: "app.Size"}
 }
 
+// MemoMail は op app.memoMail。
+//
+// Reads: app.memo
+func (o *ops) MemoMail(ctx context.Context) (string, error) {
+	// match (by app.MemoKind)
+	k0, err := ClassifyMemoKind(ctx, o.memoKind)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case MemoKindMailable:
+		memo, err := o.memo.Get(ctx)
+		if err != nil {
+			return "", err
+		}
+		first, err := o.Send(ctx, Email(*memo))
+		if err != nil {
+			return "", err
+		}
+		if err := o.Show(ctx, first); err != nil {
+			return "", err
+		}
+		return o.Send(ctx, Email(*memo))
+	case MemoKindKept:
+		memo_, err := o.memo.Get(ctx)
+		if err != nil {
+			return "", err
+		}
+		if err := o.Show(ctx, "kept"); err != nil {
+			return "", err
+		}
+		return o.Remember(ctx, (*Email)(memo_))
+	case MemoKindPlain:
+		return "plain", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.MemoKind"}
+}
+
 // CheckoutNote は op app.checkoutNote。
 //
 // Reads: app.carts, app.orders
@@ -459,6 +629,158 @@ func (o *ops) CheckoutNote(ctx context.Context) error {
 	case CheckoutOrdered:
 	}
 	return nil
+}
+
+// SendDraft は op app.sendDraft。
+//
+// Reads: app.draft
+// Effects: app.clearDraft
+func (o *ops) SendDraft(ctx context.Context) (string, error) {
+	// match (by app.DraftKind)
+	k0, err := ClassifyDraftKind(ctx, o.draftKind)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case DraftKindSendable:
+		draft, err := o.draft.Get(ctx)
+		if err != nil {
+			return "", err
+		}
+		if err := o.draft.ClearDraft(ctx); err != nil {
+			return "", err
+		}
+		return o.Send(ctx, Email(*draft))
+	case DraftKindBlank:
+		return "blank", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.DraftKind"}
+}
+
+// UseTicket は op app.useTicket。
+//
+// Reads: app.ticket
+// Effects: app.clearTicket
+func (o *ops) UseTicket(ctx context.Context) (string, error) {
+	ticket, err := o.ticket.Get(ctx)
+	if err != nil {
+		return "", err
+	}
+	// match (by app.TicketKind)
+	if ticket != nil {
+		// Held: ticket は string
+		if err := o.ticket.ClearTicket(ctx); err != nil {
+			return "", err
+		}
+		if err := o.Show(ctx, *ticket); err != nil {
+			return "", err
+		}
+		return *ticket, nil
+	}
+	// Missing
+	return "none", nil
+}
+
+// Label は op app.label。
+func (o *ops) Label(ctx context.Context, addr string) (string, error) {
+	// match (addr by app.Address)
+	k0, err := ClassifyAddress(ctx, o.address, addr)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case AddressValid:
+		// match (addr by app.Length)
+		k1, err := ClassifyLength(ctx, o.length, string(Email(addr)))
+		if err != nil {
+			return "", err
+		}
+		switch k1 {
+		case LengthLong:
+			return "long mail", nil
+		case LengthShort:
+			return "short mail", nil
+		}
+		return "", &runtime.ClassificationError{Classify: "app.Length"}
+	case AddressInvalid:
+		return "other", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.Address"}
+}
+
+// Pair は op app.pair。
+//
+// Throws: app.Bad
+func (o *ops) Pair(ctx context.Context, addrs []string) (int64, error) {
+	// match (addrs by app.Many)
+	k0, err := ClassifyMany(ctx, o.many, addrs)
+	if err != nil {
+		return 0, err
+	}
+	switch k0 {
+	case ManyAllMail:
+		var v0 []Email
+		if addrs != nil {
+			v0 = make([]Email, len(addrs))
+			for i, e := range addrs {
+				v0[i] = Email(e)
+			}
+		}
+		var v1 []Email
+		if addrs != nil {
+			v1 = make([]Email, len(addrs))
+			for i, e := range addrs {
+				v1[i] = Email(e)
+			}
+		}
+		return o.Two(ctx, v0, v1)
+	case ManyMixed:
+		return 0, Bad{}
+	}
+	return 0, &runtime.ClassificationError{Classify: "app.Many"}
+}
+
+// Sized は op app.sized。
+//
+// Throws: app.Bad
+func (o *ops) Sized(ctx context.Context, addrs []string) (string, error) {
+	// match (addrs by app.Many)
+	k0, err := ClassifyMany(ctx, o.many, addrs)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case ManyAllMail:
+		var v0 []Email
+		if addrs != nil {
+			v0 = make([]Email, len(addrs))
+			for i, e := range addrs {
+				v0[i] = Email(e)
+			}
+		}
+		// match (addrs by app.Count)
+		var v1 []string
+		if v0 != nil {
+			v1 = make([]string, len(v0))
+			for i, e := range v0 {
+				v1[i] = string(e)
+			}
+		}
+		k1, err := ClassifyCount(ctx, o.count, v1)
+		if err != nil {
+			return "", err
+		}
+		switch k1 {
+		case CountFew:
+			return "few", nil
+		case CountLots:
+			return "lots", nil
+		}
+		return "", &runtime.ClassificationError{Classify: "app.Count"}
+	case ManyMixed:
+		return "", Bad{}
+	}
+	return "", &runtime.ClassificationError{Classify: "app.Many"}
 }
 
 func ptr[T any](v T) *T { return &v }

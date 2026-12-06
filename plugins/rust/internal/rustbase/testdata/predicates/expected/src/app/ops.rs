@@ -43,6 +43,26 @@ pub trait Ops {
     /// Effects: app.keep, app.say
     fn or_else(&self, addr: &Option<String>, spare: &Email) -> Result<String, hozo_runtime::Error>;
 
+    /// mails は op app.mails。
+    ///
+    /// Throws: app.Bad
+    fn mails(&self, addrs: &Vec<String>) -> Result<Vec<Email>, hozo_runtime::Error>;
+
+    /// maybe_mails は op app.maybeMails。
+    ///
+    /// Throws: app.Bad
+    fn maybe_mails(&self, addrs: &Option<Vec<String>>) -> Result<Option<Vec<Email>>, hozo_runtime::Error>;
+
+    /// deep は op app.deep。
+    ///
+    /// Throws: app.Bad
+    fn deep(&self, rows: &Vec<Vec<String>>) -> Result<Vec<Vec<Work>>, hozo_runtime::Error>;
+
+    /// opts は op app.opts。
+    ///
+    /// Throws: app.Bad
+    fn opts(&self, addrs: &Vec<Option<String>>) -> Result<Vec<Option<Email>>, hozo_runtime::Error>;
+
     /// price は op app.price。
     ///
     /// Throws: app.Bad, app.Gone
@@ -117,6 +137,12 @@ pub trait Ops {
     /// Reads: app.memo
     /// Effects: app.keep
     fn memo_kind(&self) -> Result<String, hozo_runtime::Error>;
+
+    /// send_draft は op app.sendDraft。
+    ///
+    /// Reads: app.draft
+    /// Effects: app.clearDraft
+    fn send_draft(&self) -> Result<String, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
@@ -127,6 +153,9 @@ pub trait Leaves {
 
     /// seat は op app.seat。
     fn seat(&self, work: &Option<Work>) -> Result<String, hozo_runtime::Error>;
+
+    /// send は op app.send。
+    fn send(&self, addr: &Email) -> Result<String, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -136,16 +165,22 @@ pub struct Impl {
     pub(super) token: std::rc::Rc<dyn TokenState>,
     pub(super) backup: std::rc::Rc<dyn BackupState>,
     pub(super) memo: std::rc::Rc<dyn MemoState>,
+    pub(super) draft: std::rc::Rc<dyn DraftState>,
     pub(super) session: std::rc::Rc<dyn SessionState>,
     pub(super) pair: std::rc::Rc<dyn PairState>,
     pub(super) memo_kind: std::rc::Rc<dyn MemoKindState>,
+    pub(super) draft_kind: std::rc::Rc<dyn DraftKindState>,
     pub(super) address: std::rc::Rc<dyn AddressCases>,
     pub(super) contact: std::rc::Rc<dyn ContactCases>,
     pub(super) cover: std::rc::Rc<dyn CoverCases>,
+    pub(super) deep: std::rc::Rc<dyn DeepCases>,
     pub(super) desk: std::rc::Rc<dyn DeskCases>,
     pub(super) hot: std::rc::Rc<dyn HotCases>,
     pub(super) kind: std::rc::Rc<dyn KindCases>,
     pub(super) link_kind: std::rc::Rc<dyn LinkKindCases>,
+    pub(super) many: std::rc::Rc<dyn ManyCases>,
+    pub(super) maybe_many: std::rc::Rc<dyn MaybeManyCases>,
+    pub(super) opts: std::rc::Rc<dyn OptsCases>,
     pub(super) reply: std::rc::Rc<dyn ReplyCases>,
     pub(super) sole: std::rc::Rc<dyn SoleCases>,
     pub(super) staff: std::rc::Rc<dyn StaffCases>,
@@ -163,16 +198,22 @@ impl Impl {
         token: std::rc::Rc<dyn TokenState>,
         backup: std::rc::Rc<dyn BackupState>,
         memo: std::rc::Rc<dyn MemoState>,
+        draft: std::rc::Rc<dyn DraftState>,
         session: std::rc::Rc<dyn SessionState>,
         pair: std::rc::Rc<dyn PairState>,
         memo_kind: std::rc::Rc<dyn MemoKindState>,
+        draft_kind: std::rc::Rc<dyn DraftKindState>,
         address: std::rc::Rc<dyn AddressCases>,
         contact: std::rc::Rc<dyn ContactCases>,
         cover: std::rc::Rc<dyn CoverCases>,
+        deep: std::rc::Rc<dyn DeepCases>,
         desk: std::rc::Rc<dyn DeskCases>,
         hot: std::rc::Rc<dyn HotCases>,
         kind: std::rc::Rc<dyn KindCases>,
         link_kind: std::rc::Rc<dyn LinkKindCases>,
+        many: std::rc::Rc<dyn ManyCases>,
+        maybe_many: std::rc::Rc<dyn MaybeManyCases>,
+        opts: std::rc::Rc<dyn OptsCases>,
         reply: std::rc::Rc<dyn ReplyCases>,
         sole: std::rc::Rc<dyn SoleCases>,
         staff: std::rc::Rc<dyn StaffCases>,
@@ -187,16 +228,22 @@ impl Impl {
             token,
             backup,
             memo,
+            draft,
             session,
             pair,
             memo_kind,
+            draft_kind,
             address,
             contact,
             cover,
+            deep,
             desk,
             hot,
             kind,
             link_kind,
+            many,
+            maybe_many,
+            opts,
             reply,
             sole,
             staff,
@@ -215,6 +262,11 @@ impl Impl {
     /// seat は op app.seat。
     pub(crate) fn seat(&self, work: &Option<Work>) -> Result<String, hozo_runtime::Error> {
         self.leaves.seat(work)
+    }
+
+    /// send は op app.send。
+    pub(crate) fn send(&self, addr: &Email) -> Result<String, hozo_runtime::Error> {
+        self.leaves.send(addr)
     }
 
     /// fail は op app.fail。
@@ -260,6 +312,22 @@ impl Ops for Impl {
 
     fn or_else(&self, addr: &Option<String>, spare: &Email) -> Result<String, hozo_runtime::Error> {
         Impl::or_else(self, addr, spare)
+    }
+
+    fn mails(&self, addrs: &Vec<String>) -> Result<Vec<Email>, hozo_runtime::Error> {
+        Impl::mails(self, addrs)
+    }
+
+    fn maybe_mails(&self, addrs: &Option<Vec<String>>) -> Result<Option<Vec<Email>>, hozo_runtime::Error> {
+        Impl::maybe_mails(self, addrs)
+    }
+
+    fn deep(&self, rows: &Vec<Vec<String>>) -> Result<Vec<Vec<Work>>, hozo_runtime::Error> {
+        Impl::deep(self, rows)
+    }
+
+    fn opts(&self, addrs: &Vec<Option<String>>) -> Result<Vec<Option<Email>>, hozo_runtime::Error> {
+        Impl::opts(self, addrs)
     }
 
     fn price(&self, name: &String) -> Result<String, hozo_runtime::Error> {
@@ -332,5 +400,9 @@ impl Ops for Impl {
 
     fn memo_kind(&self) -> Result<String, hozo_runtime::Error> {
         Impl::memo_kind(self)
+    }
+
+    fn send_draft(&self) -> Result<String, hozo_runtime::Error> {
+        Impl::send_draft(self)
     }
 }

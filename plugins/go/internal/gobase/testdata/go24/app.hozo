@@ -1,0 +1,100 @@
+// plugins/go/spec/go.hozo の Requirement.GO_REQ24 の、見る位置を、一か所ずつ。どれも hozoc の検査は通る。直すのは仕様の名前。
+// 「断らない」と書いた行は、診断にならない（前に字が付く名前、局所の名前、Go の名前にならない宣言）。
+
+/** 継ぎ目の語彙。名前空間の外のデコレータ: FQN の先頭のセグメントは、デコレータの名前 */
+decorator fn _limited();
+
+/** 継ぎ目の語彙。先頭のセグメントが _ で始まる */
+namespace _w {
+  decorator fn limited();
+}
+/** 継ぎ目の語彙。_ で始まるのは、二つ目のセグメント: 断らない */
+namespace a.w {
+  decorator fn limited();
+}
+/** 呼ぶ先。名前空間の名前と、op の名前が _ で始まる */
+namespace _m {
+  export fn _go(text: string): string;
+  export fn other(text: string): string;
+}
+/** 呼ぶ先。_ で始まるのは、二つ目のセグメント: 断らない */
+namespace m._sub {
+  export fn work(text: string): string;
+}
+/** 本体のあるデコレータを宣言する名前空間。名前が _ で始まり、本体が、その名前空間の op を呼ぶ */
+namespace _gate {
+  export fn ticket(): string;
+  export fn _stamp(text: string);
+  export fn note(text: string);
+  // 本体の val の _ と、本体が呼ぶ名前空間 _gate、op _gate._stamp
+  decorator fn checked(next: fn) {
+    val _ = ticket();
+    _stamp(_);
+    next();
+  }
+  // 本体の catch の変数の _
+  decorator fn caught(next: fn) {
+    try {
+      next();
+    } catch (_) {
+      note("failed");
+      throw _;
+    }
+  }
+}
+
+namespace a {
+  // 宣言の名前と、フィールド。リテラルの型そのもののフィールド _kind は、断らない
+  model _1 { _2: int; ok: string; _kind: "one"; }
+  model Row { id: string; }
+  scalar _Email extends string;
+  // union の名前。アーム _circle、_text は、断らない（Shape_text）
+  union _Shape { _circle: Row; _text: string; }
+  // その場で書いた model: 名前は、持ち主の名前 Page で見る。後ろのセグメント _ready は、断らない。フィールド _note は、断る
+  union Page { _ready: { title: string; _note: string; }; Gone: string; }
+  // 例外の名前と、引数
+  exception _Bad(_why: string);
+  ambient _fallback: string;
+  state _3: list<string>;
+  state rows: list<Row>;
+  // read と効果の、名前と引数
+  read fn _find(_key: string): Row? reads rows;
+  effect fn _4(_5: string): effects _3.post;
+  // 述語で決まる分類の、名前とケース
+  classify _6 of Row { _7; Rest; }
+  // 状態の分類の、名前とケース
+  classify _Fill of rows { _some; Empty; }
+  // 型で決まる分類: Go の名前にならない。名前も、ケースも、断らない
+  classify _Kind of _Shape { _c: _Shape as Row; _t: _Shape as string; }
+
+  // op の名前と引数。配線の val と for の変数: _ だけを断り、_10、__、_11 は、断らない
+  export fn _8(_9: Row, ids: string[]): string {
+    val _10 = _m._go(_9.id);
+    val __ = _m.other(_10);
+    val _ = m._sub.work(__);
+    for (val _11 of ids) {
+      _4(_11);
+    }
+    return _10;
+  }
+  // 先に _8 が呼んだ名前空間 _m と op _m._go は、もう一度は、断らない。for の変数 _ と、catch の変数 _ は、断る
+  export fn again(text: string, ids: string[]): string {
+    for (val _ of ids) {
+      _4("x");
+    }
+    try {
+      _4("y");
+    } catch (_) {
+    }
+    return _m._go(text);
+  }
+  // 継ぎ目を持つデコレータ。FQN の先頭のセグメントは、_w.limited では、名前空間の名前、_limited では、デコレータの名前
+  @_w.limited @a.w.limited @_limited
+  export fn guarded(text: string): string;
+  // 本体のあるデコレータを付けた op: 本体の中を、配線と同じに見る。位置は、付けた、最初の op
+  @_gate.checked @_gate.caught
+  export fn work(text: string): string;
+  // 二つ目の op には、もう出さない
+  @_gate.checked
+  export fn workAgain(text: string): string;
+}

@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR83）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR89）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR83 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR89 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1075,8 +1075,8 @@ namespace hozo.decisions {
      *   指す（写さない）: 生成するコードは、ポインタの先を書き換えないので、もとの値は、変わらない。絞り込んだ scalar の元の型が、
      *   また scalar でも（`scalar Work extends Email` で、`string?` を `Work?` に絞り込む）、対象を `Work?` の位置に使う式は、
      *   一度の変換で足りる（`(*Work)(addr)`。Go の型の元は、同じ核の型）。この式が決めるのは、絞り込んだ型と同じ型の位置に
-     *   置く値だけ: 絞り込んだ対象を、その scalar の元の型の位置（`Email?`、`string?`）に置くとき、型をそろえる式は、この決定の
-     *   外にある（未決: #475）。
+     *   置く値だけ: 絞り込んだ対象を、その scalar の元の型の位置（`Email?`、`string?`）に置くとき、型をそろえる式を決めるのは、
+     *   決定 GO_ADR84（`(*Email)(…)` で、もう一度変える）。
      * @adr.alternative 値があれば、取り出して、scalar に変え、新しい変数のポインタにする（`if addr != nil { v := Email(*addr); … &v }`）:
      *   一つの式で書けず、対象を使う位置ごとに、前に、文を置くことになる
      * @adr.alternative パッケージ runtime に、ポインタの先の型を変える関数を置いて、呼ぶ: Go の変換一つで書けることに、生成する
@@ -1120,5 +1120,251 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR83;
+
+    /**
+     * 配線の本体で、省略可能な scalar の値を、その scalar の元の型の、省略可能な型の位置に置くとき（`Email?` の値を `string?` の
+     * 位置に。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「値」の「型をそろえる」）、式は、ポインタの型のまま変えた
+     * `(*<元の型>)(<式>)`。元の型が、また scalar でも（`scalar Work extends Email` の `Work?` を `Email?` か `string?` に）、同じ。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * scalar Work extends Email;
+     * fn note(text: string?);
+     * fn mail(to: Email?);
+     * ```
+     *
+     * ```go
+     * // 仕様: note(email);（email の型は Email?）
+     * if err := o.Note(ctx, (*string)(email)); err != nil {
+     * 	return err
+     * }
+     * // 仕様: mail(work);（work の型は Work?）
+     * if err := o.Mail(ctx, (*Email)(work)); err != nil {
+     * 	return err
+     * }
+     * ```
+     *
+     * @adr.context 言語は、scalar の値を、その元の型の位置に渡すことを通し（`main/docs/types.md`「互換」の規則 11）、省略可能な型
+     *   どうしでも、中の型が渡せれば、通す。「型をそろえる」の表は、scalar を元の型にそろえる式 `<元の型>(<式>)` と、省略可能で
+     *   ない値を、省略可能な位置に置く式 `ptr(<式>)` を決めていたが、省略可能な scalar を、省略可能な元の型にそろえる行が
+     *   なかった。Go では、`Email?` は `*Email`、`string?` は `*string` で、別の型。基底 `go` は、式を、そのまま書き、生成した
+     *   コードは、コンパイルできなかった（`*Work` を `*Email` に渡せない）。
+     * @adr.consequence 値がない（`nil`）なら、`nil` のまま。変えた後のポインタは、もとのポインタと、同じ値を指す（写さない）:
+     *   生成するコードは、ポインタの先を書き換えない。`match` のアームで、省略可能な scalar に絞り込んだ対象（式は
+     *   `(*Work)(<対象>)`。決定 GO_ADR82）を、元の型の位置に置くと、変換が二つ重なる（`(*Email)((*Work)(<対象>))`）。省略可能な
+     *   並び（`Email[]?` を `string[]?` に）は、Go の型が、どちらもスライスなので、省略可能でない並びと同じに、要素ごとに
+     *   そろえて写す。
+     * @adr.alternative 値があれば、取り出して、元の型に変え、新しい変数のポインタにする（`if email != nil { v := string(*email); … &v }`）:
+     *   一つの式で書けず、値を置く位置ごとに、前に、文を置くことになる
+     * @adr.alternative `match` のアームで絞り込んだ対象を、元の型の位置に置くときだけ、絞り込む前の対象から、一度で変える
+     *   （`(*Email)(<対象>)`）: 絞り込んだ値の式と、型をそろえる式を、別々に決めている二つの表を、組み合わせごとに読み替える
+     *   ことになる
+     */
+    @adr.proposed
+    GO_ADR84;
+
+    /**
+     * 配線の本体の、述語で決まる分類での `match`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「match」の「絞り込んだ値」）で、
+     * アームの中の対象が、並びの要素を scalar に替えた型（`string[]` を `Email[]` に）のとき、対象を使う所ごとに、その文の前に、
+     * 同じ長さのスライスを作り、要素ごとに変えて写すループを置き、写した先の `v<n>` を、対象の式にする。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * classify Many of string[] { AllMail: string[] as Email[]; Mixed; }
+     * ```
+     *
+     * ```go
+     * // 仕様: AllMail => send(addrs);（send の引数の型は Email[]）
+     * case ManyAllMail:
+     * 	var v0 []Email
+     * 	if addrs != nil {
+     * 		v0 = make([]Email, len(addrs))
+     * 		for i, e := range addrs {
+     * 			v0[i] = Email(e)
+     * 		}
+     * 	}
+     * 	return o.Send(ctx, v0)
+     * ```
+     *
+     * @adr.context `Requirement.GO_REQ8` の「絞り込んだ値」の、絞り込みの種類が `predicate` の行は、Go の型が違えば、対象を
+     *   `<絞り込んだ型>(<対象>)` に置き換える、と決めている。言語は、`string[]` の対象を `Email[]` に絞り込むケースを、通す
+     *   （`main/docs/types.md`「絞り込める型」）。その行を当てた式 `[]Email(addrs)` は、Go では、コンパイルできない: 要素の型が
+     *   違うスライスは、変換できない。scalar の並びを、元の型の並びの位置に置く向き（`Email[]` を `string[]` に）は、「値」の
+     *   「型をそろえる」の `array` の行が、要素ごとに写すループで書く、と決めている。
+     * @adr.consequence 要素の式は、要素の型で決まる: scalar に替えるなら `Email(e)`、省略可能な要素（`string?[]` を `Email?[]` に）
+     *   なら `(*Email)(e)`（決定 GO_ADR82 と同じ、ポインタの型のままの変換）、並びの要素（`string[][]`）なら、もう一段の
+     *   ループ。省略可能な並び（`string[]?`）は、Go の型が、スライスのままなので、同じループで、`nil` は `nil` のまま。
+     *   ループは、対象を使う所ごとに、その文の前に置く（アームのブロックが、対象を二つの文で使えば、二度写す。一つの文が、
+     *   対象を二度使えば、その文の前に、ループが二つ並ぶ）。Rust の基底も、使う所ごとに、写して変える式を書く（決定
+     *   RUST_ADR67）。写したスライスは、もとのスライスと、要素を共有しない。
+     * @adr.alternative アームの頭で、一度だけ写す: 対象を使わないアームにも、ループを置くことになるか、使うかどうかを先に
+     *   調べることになる
+     * @adr.alternative 一つの文の中では、写した値を使い回す: 文が、入れ子の `match` を持つと、ループを置く枝と、使う枝が分かれ、
+     *   使い回せる所と、使い回せない所ができる
+     * @adr.alternative パッケージ runtime に、要素の型を変える総称の関数を置いて、呼ぶ（`runtime.Each(addrs, …)`）: 入れ子の並びと、
+     *   省略可能な要素で、渡す関数が、入れ子になる。「型をそろえる」の `array` の行（その場のループ）と、書き方が分かれる
+     * @adr.alternative `unsafe` で、スライスの型を読み替える: 生成するコードが、Go の型の検査を外すことになる
+     */
+    @adr.proposed
+    GO_ADR85;
+
+    /**
+     * Go の公開の名前を作る位置に、英字で始まらない名前（`_` で始まる名前: `_1`、`_id`、`_`）を持つ仕様を、基底 `go` は、要求
+     * `Requirement.GO_REQ24`（Go の名前を作る位置の名前は、Go の名前になる）のコードで、断る。見る位置は、その要求の、位置と、
+     * その名前から作る公開の名前の表（`plugins/go/spec/go.hozo`）が持つ。
+     *
+     * ```hozo
+     * namespace a {
+     *   model Row { _id: string; }
+     *   fn _load(key: string): Row;
+     * }
+     * ```
+     *
+     * ```
+     * error[GO_REQ24]: model a.Row のフィールド _id は、英字で始まらない（Go の公開の名前を作れない）
+     * error[GO_REQ24]: op a._load の名前は、英字で始まらない（Go の公開の名前を作れない）
+     * ```
+     *
+     * @adr.context 言語は、`_` で始まる名前（`_1`、`_id`）を、識別子として通す。`plugins/go/spec/go.hozo` の
+     *   `Requirement.GO_REQ3` は、型、フィールド、メソッドの名前を、仕様の名前の先頭の一文字を大文字にして作る。Go が、パッケージの
+     *   外に見せるのは、大文字の英字で始まる名前だけで、`_` には、大文字がない。基底 `go` は、`_id` から、非公開のフィールド `_id`
+     *   を、`_load` から、非公開のメソッド `_load` を出していた: 型のパッケージの型を、定義のパッケージから指せず、口の
+     *   インターフェースを、パッケージの外で実装できず、生成したコードが、コンパイルを通らなかった。非公開のフィールドは、JSON にも
+     *   出ない。
+     * @adr.consequence `_` で始まる名前を、見る位置に持つ仕様は、Go に出力できない。前に字が付く名前になる位置（union のアームを
+     *   包む型 `<Union><アーム>`、分類のケースの定数 `<C><ケース>`、その場で書いた model の、持ち主より後ろのセグメント）と、局所の
+     *   名前になる位置（引数の名前を、メソッドの中で使う所、`val`、`for` の変数）では、`_1` を、そのまま出す。Rust の基底は、
+     *   同じ名前 `_1` を、そのまま Rust の名前にして、通す（決定 RUST_ADR63）: Rust は、外に見せるかを、名前の頭の字ではなく、`pub`
+     *   で決めるので、同じ決まりにならない。
+     * @adr.alternative 基底が、頭に字を足して、公開の名前にする（`_id` を `X_id` に）: 仕様にない字を、基底が選ぶことになり、仕様の
+     *   名前から、Go の名前を読み取れない。基底は、仕様の名前の先頭を大文字にするほかに、名前を変えない
+     * @adr.alternative 頭の `_` を捨てて、残りの先頭を大文字にする（`_id` を `Id` に）: 仕様の `_id` と `id` が、同じ Go の名前に
+     *   なる。`_1` は、捨てた残りが数字で始まり、Go の名前にならない
+     */
+    @adr.proposed
+    GO_ADR86;
+
+    /**
+     * 単位の対象の配線と、単位の対象の op に付けた、本体のあるデコレータの本体の、`val`、`for`、`catch` の変数の名前が `_` だけの
+     * 仕様を、基底 `go` は、要求 `Requirement.GO_REQ24`（Go の名前を作る位置の名前は、Go の名前になる）のコードで、断る。`_` で
+     * 始まる、ほかの名前（`_1`、`__`）の変数は、そのままの名前で出す。
+     *
+     * ```hozo
+     * namespace a {
+     *   fn load(key: string): string;
+     *   export fn run(key: string): string {
+     *     val _ = load(key);
+     *     return _;
+     *   }
+     * }
+     * ```
+     *
+     * ```
+     * error[GO_REQ24]: op a.run の val _ は、Go では、値を束ねない名前（後ろから読めない）
+     * ```
+     *
+     * @adr.context 言語は、`_` を、識別子として通し、`val _ = …;` で束ねた値を、後ろの文から、ほかの名前と同じに読める。
+     *   `plugins/go/spec/go.hozo` の `Requirement.GO_REQ3` は、`val` と `for` の変数を、仕様の名前のままの、Go の局所の変数に
+     *   する。`catch (e)` の変数は、受けた例外を取り出す先の変数（`errors.As(caught, &e)`）にする。本体のあるデコレータの本体は、
+     *   付けた op の、外側のメソッドの本体として、配線と同じ決まりで書く（`Requirement.GO_REQ11`）。Go の `_` は、値を束ねない
+     *   名前で、`_ := …` も `&_` も書けず、式の中で `_` を読めない。基底 `go` は、その仕様から、コンパイルを通らないコードを
+     *   出していた。
+     * @adr.consequence `_` だけの名前の引数は、引数から、公開のフィールドを作る位置があるので、決定 GO_ADR86 の決まりで、断る。
+     *   Rust の基底は、`_` だけでできた名前（`_`、`__`）の変数を、語を持たない名前として断る（決定 RUST_ADR64）。Go は、名前を、語に
+     *   切らないので、`__` は、Go の名前として、そのまま通る。
+     * @adr.alternative 基底が選んだ名前に付け替える（`_` を `v<n>` や `__` に）: 仕様にない名前を、基底が選ぶことになる。局所の
+     *   名前に、基底が足すのは、当たる名前を避ける、末尾の `_` だけ
+     * @adr.alternative 読まれない `_` は、Go の `_` に代入する文で出し、読まれるときだけ断る: 同じ名前の変数の扱いが、後ろの文に
+     *   よって変わる
+     */
+    @adr.proposed
+    GO_ADR87;
+
+    /**
+     * 配線の本体の、述語で決まる状態の分類での `match`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「状態の参照」）で、
+     * アームが、絞り込んだ状態を使うなら、その枝の頭で、その状態を一度読み、アームの中の、その状態の参照は、どの文でも、
+     * その値を使う。アームの中で、その状態を、読み直さない。
+     *
+     * ```hozo
+     * state draft: nullable<string>;
+     * classify DraftKind of draft { Sendable: draft as Email; Blank; }
+     * effect fn clearDraft(): effects draft.delete;
+     * export fn sendDraft(): string {
+     *   return match (by DraftKind) {
+     *     Sendable => {
+     *       clearDraft();
+     *       return send(draft);
+     *     };
+     *     Blank => "blank";
+     *   };
+     * }
+     * ```
+     *
+     * ```go
+     * case DraftKindSendable:
+     * 	draft, err := o.draft.Get(ctx)
+     * 	if err != nil {
+     * 		return "", err
+     * 	}
+     * 	if err := o.draft.ClearDraft(ctx); err != nil {
+     * 		return "", err
+     * 	}
+     * 	return o.Send(ctx, Email(*draft))
+     * ```
+     *
+     * @adr.context `Requirement.GO_REQ8` の「状態の参照」は、状態を、使う文の直前に読み、別の文なら、もう一度読む、と決めている
+     *   （文の間に、効果が挟まりうる）。`match` の対象が状態なら、`match` の前に一度読んだ値を、アームの中で使う、とも決めている。
+     *   述語で決まる状態の分類での `match` は、状態の単位の述語を呼んで分け、状態の値を読まないので、アームのブロックの文は、
+     *   絞り込んだ状態を、文ごとに読み直していた。絞り込みは、分類が見た値に掛かる: 上の例で、`clearDraft()` の後に読み直した
+     *   `draft` は、値がなく、省略可能を外す式 `*draft` が、実行時に落ちていた。
+     * @adr.consequence アームの中の、絞り込んだ状態の値は、枝の頭で読んだ値で、アームの中の効果が状態を変えても、変わらない。
+     *   型で決まる状態の分類（`match` の前に読んだ値を、アームの中で使う）と、Rust の基底（アームの頭で、`let` で読む。
+     *   `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ8`）と、同じ値になる。状態を読む回数は、アームごとに一度。絞り込んだ
+     *   状態を使わないアームは、読まない。絞り込まれない状態の参照は、文ごとに読む。枝の頭で読んだ値が、分類の判定と食い違う
+     *   とき（述語の実装が、値と合わない）の扱いは、値の分類の、述語で決まる絞り込みと同じで、確かめを足さない。
+     * @adr.alternative 文ごとに読み直し、省略可能を外す前に、値があるかを確かめて、なければ分類の誤りを返す: 絞り込んだ型
+     *   （`Email`）の値が、アームの途中で、分類の誤りになりうる。仕様の、アームの中の `draft` の型は `Email` で、失敗を持たない
+     * @adr.alternative 絞り込んだ状態を使う文が、一つだけのアームでは、その文の直前に読む: 読む所が、アームの文の数で変わる
+     */
+    @adr.proposed
+    GO_ADR88;
+
+    /**
+     * 配線の本体の、述語で決まる値の分類・op の分類での `match`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「match」の
+     * 「分け方」）で、判定関数 `Classify<C>` に渡す対象は、分類の対象の型に、同じ要求の「値」の「型をそろえる」で、そろえる。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * classify Address of string { Mail: string as Email; Other; }
+     * classify Length of string { Long; Short; }
+     * export fn label(addr: string): string {
+     *   return match (addr by Address) {
+     *     Mail => {
+     *       return match (addr by Length) { Long => "long mail"; Short => "short mail"; };
+     *     };
+     *     Other => "other";
+     *   };
+     * }
+     * ```
+     *
+     * ```go
+     * // Mail のアームの中: addr は Email。分類 Length の対象の型は string
+     * k1, err := ClassifyLength(ctx, o.length, string(Email(addr)))
+     * ```
+     *
+     * @adr.context 言語は、外の `match` が絞り込んだ対象（`Email`）を、元の型（`string`）を対象にする分類で、もう一度分ける
+     *   ことを、通す（scalar は、元の型の位置に置ける。`main/docs/types.md` の規則 11）。`Requirement.GO_REQ8` は、判定関数に、
+     *   対象を、そのまま渡す、と書いていた。絞り込んだ対象の式は `Email(addr)` で、判定関数の引数の型は `string` なので、Go は、
+     *   コンパイルを通さなかった（並びを絞り込んだ対象でも、同じ）。op の引数や戻り値では、同じ食い違いを、「型をそろえる」が
+     *   埋めている。
+     * @adr.consequence 型が同じなら、対象は、そのまま渡る。絞り込んだ対象は、絞り込んだ式を、もう一度変えた式になる
+     *   （`string(Email(addr))`。省略可能な scalar は `(*string)((*Email)(addr))`。決定 GO_ADR84）。並びを絞り込んだ対象は、
+     *   絞り込むループ（決定 GO_ADR85）と、そろえるループが、続けて並ぶ。
+     * @adr.alternative 絞り込む前の式（`addr`）を、そのまま渡す: アームの中の対象の式が、渡す先によって、絞り込んだ式と、もとの
+     *   式に分かれる。絞り込んだ型と、分類の対象の型が、もとの型と違うとき（`Work` に絞り込んだ対象を、`Email` の分類で分ける）
+     *   には、どのみち、変換が要る
+     */
+    @adr.proposed
+    GO_ADR89;
   }
 }

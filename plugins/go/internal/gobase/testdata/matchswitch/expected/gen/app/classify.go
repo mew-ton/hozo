@@ -77,6 +77,71 @@ func ClassifyReply(ctx context.Context, c ReplyCases, v *string) (Reply, error) 
 	return types.ClassifyReply(ctx, c, v)
 }
 
+// Many は述語で決まる値の分類。並びを、scalar の並びに絞り込む
+type Many = types.Many
+
+const (
+	ManyAllMail = types.ManyAllMail
+	ManyMixed   = types.ManyMixed
+)
+
+// ManyCases は分類 app.Many のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type ManyCases = types.ManyCases
+
+// ClassifyMany は v を app.Many で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyMany(ctx context.Context, c ManyCases, v []string) (Many, error) {
+	return types.ClassifyMany(ctx, c, v)
+}
+
+// MaybeMany は述語で決まる値の分類。省略可能な並びを、省略可能を外さずに（Mails）、外して（Listed）、scalar の並びに絞り込む
+type MaybeMany = types.MaybeMany
+
+const (
+	MaybeManyMails  = types.MaybeManyMails
+	MaybeManyListed = types.MaybeManyListed
+	MaybeManyNope   = types.MaybeManyNope
+)
+
+// MaybeManyCases は分類 app.MaybeMany のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type MaybeManyCases = types.MaybeManyCases
+
+// ClassifyMaybeMany は v を app.MaybeMany で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyMaybeMany(ctx context.Context, c MaybeManyCases, v []string) (MaybeMany, error) {
+	return types.ClassifyMaybeMany(ctx, c, v)
+}
+
+// Deep は述語で決まる値の分類。入れ子の並びを、scalar の並びの並びに絞り込む
+type Deep = types.Deep
+
+const (
+	DeepAllDeep = types.DeepAllDeep
+	DeepShallow = types.DeepShallow
+)
+
+// DeepCases は分類 app.Deep のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type DeepCases = types.DeepCases
+
+// ClassifyDeep は v を app.Deep で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyDeep(ctx context.Context, c DeepCases, v [][]string) (Deep, error) {
+	return types.ClassifyDeep(ctx, c, v)
+}
+
+// Opts は述語で決まる値の分類。要素が省略可能な並びを、省略可能な scalar の並びに絞り込む
+type Opts = types.Opts
+
+const (
+	OptsAllOpt = types.OptsAllOpt
+	OptsRest   = types.OptsRest
+)
+
+// OptsCases は分類 app.Opts のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type OptsCases = types.OptsCases
+
+// ClassifyOpts は v を app.Opts で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyOpts(ctx context.Context, c OptsCases, v []*string) (Opts, error) {
+	return types.ClassifyOpts(ctx, c, v)
+}
+
 // Stock は述語で決まる op の分類（同じ型に絞り込むケースが二つ）
 type Stock = types.Stock
 
@@ -92,6 +157,125 @@ type StockCases = types.StockCases
 // ClassifyStock は v を app.Stock で分類する。すべての述語を呼び、真になった数を数える。
 func ClassifyStock(ctx context.Context, c StockCases, v *Item) (Stock, error) {
 	return types.ClassifyStock(ctx, c, v)
+}
+
+// MemoKind は述語で決まる状態の分類。状態を、scalar に絞り込む（省略可能を外すケースと、外さないケース）
+type MemoKind int
+
+const (
+	MemoKindMailable MemoKind = iota
+	MemoKindKept
+	MemoKindPlain
+)
+
+// ClassifyMemoKind は、状態の分類 app.MemoKind の今のケースを返す。すべての述語を呼び、真になった数を数える。
+func ClassifyMemoKind(ctx context.Context, s MemoKindState) (MemoKind, error) {
+	var hits []string
+	var kind MemoKind
+	var first error
+	if ok, err := s.Mailable(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Mailable")
+		kind = MemoKindMailable
+	}
+	if ok, err := s.Kept(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Kept")
+		kind = MemoKindKept
+	}
+	if ok, err := s.Plain(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Plain")
+		kind = MemoKindPlain
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.MemoKind", Hits: hits}
+}
+
+// DraftKind は述語で決まる状態の分類。アームの中の効果が、状態を変える
+type DraftKind int
+
+const (
+	DraftKindSendable DraftKind = iota
+	DraftKindBlank
+)
+
+// ClassifyDraftKind は、状態の分類 app.DraftKind の今のケースを返す。すべての述語を呼び、真になった数を数える。
+func ClassifyDraftKind(ctx context.Context, s DraftKindState) (DraftKind, error) {
+	var hits []string
+	var kind DraftKind
+	var first error
+	if ok, err := s.Sendable(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Sendable")
+		kind = DraftKindSendable
+	}
+	if ok, err := s.Blank(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Blank")
+		kind = DraftKindBlank
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.DraftKind", Hits: hits}
+}
+
+// Length は述語で決まる値の分類。絞り込まない。対象の型は、Address が絞り込む前の型
+type Length = types.Length
+
+const (
+	LengthLong  = types.LengthLong
+	LengthShort = types.LengthShort
+)
+
+// LengthCases は分類 app.Length のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type LengthCases = types.LengthCases
+
+// ClassifyLength は v を app.Length で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyLength(ctx context.Context, c LengthCases, v string) (Length, error) {
+	return types.ClassifyLength(ctx, c, v)
+}
+
+// Count は述語で決まる値の分類。絞り込まない。対象の型は、Many が絞り込む前の型
+type Count = types.Count
+
+const (
+	CountFew  = types.CountFew
+	CountLots = types.CountLots
+)
+
+// CountCases は分類 app.Count のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type CountCases = types.CountCases
+
+// ClassifyCount は v を app.Count で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyCount(ctx context.Context, c CountCases, v []string) (Count, error) {
+	return types.ClassifyCount(ctx, c, v)
 }
 
 // Checkout は述語で決まる状態の分類

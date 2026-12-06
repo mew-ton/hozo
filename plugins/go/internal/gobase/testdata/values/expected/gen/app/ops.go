@@ -75,6 +75,9 @@ type Ops interface {
 	// ToBase は op app.toBase。
 	ToBase(ctx context.Context, email Email) error
 
+	// OptionalToBase は op app.optionalToBase。
+	OptionalToBase(ctx context.Context, email *Email, work *Work, emails []Email) (*Email, error)
+
 	// Elements は op app.elements。
 	Elements(ctx context.Context, emails []Email, names []string) error
 

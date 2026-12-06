@@ -15,7 +15,7 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 
 `emit` の応答の `errors` で返す。検査だけの実行（`hozoc build --no-emit`）も、同じ応答の診断を使う（どれも error の診断になり、`CheckFailed`。`plugins/language/docs/plugin-protocol.md`「起動」「emit」）。位置は、例外の説明に書いた宣言の FQN。
 
-この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go/spec/go.hozo` の、断る要求のケース（`Requirement.GO_REQ16`〜`GO_REQ23`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
+この見出しの診断の、エラーコードと条件と重さの持ち主は、`plugins/go/spec/go.hozo` の、断る要求のケース（`Requirement.GO_REQ16`〜`GO_REQ24`）と、それを指す例外（書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。エラーコードは、要求のケースの名前。
 
 - **`GO-INTERNAL` は、生成器の不具合**（利用者の仕様の誤りではない）: 生成したコードを `go/format` で整形できない、検査を通った IR には来ないはずの形、`View` が欠けている、型の置き場がない（CFG_REQ15 が通したはずのもの）。仕様の誤りではないので、要求も、例外も、持たない。コードは、この綴りのまま。重さは、失敗。
 - warning は返さない。`catches` を持つデコレータが配線の op に付いているときの warning は、やめた（基底はデコレータの節を見ない。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`（デコレータ））。
@@ -66,7 +66,7 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 | GOEMIT-3 | `valid` の制約が元の型に合わない、など | GOVALID-1。その後、VALID_REQ3〜VALID_REQ6 に移した（`plugins/go-valid/docs/plugin-go-valid.md`「前の ID」） |
 | GOEMIT-4 | 既定値が `valid` の制約に合わない | GOVALID-2（同上。フィールドの既定値をなくしたときに、なくなった） |
 | GOEMIT-5 | 出力どうしの import が循環する | GO-3（今は `GO_REQ17`） |
-| GOEMIT-6 | 組み込みの出力が支えない書き方（移行の間だけの規則） | なし（基底は、検査を通ったすべての書き方を出す。支えないのは、`GO_REQ20` と `GO_REQ23` が断るものだけ） |
+| GOEMIT-6 | 組み込みの出力が支えない書き方（移行の間だけの規則） | なし（基底は、検査を通ったすべての書き方を出す。支えないのは、`GO_REQ20`、`GO_REQ23`、`GO_REQ24` が断るものだけ） |
 | GOEMIT-INTERNAL | 生成器の不具合 | GO-INTERNAL |
 
 この節の細部は、決定 GO_ADR42、GO_ADR50、GO_ADR60 が決めた。

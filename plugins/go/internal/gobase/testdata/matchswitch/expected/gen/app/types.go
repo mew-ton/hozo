@@ -36,3 +36,9 @@ type Result = types.Result
 
 // Bad は exception app.Bad。
 type Bad = types.Bad
+
+// EffectClearDraft は下書きを消す
+const EffectClearDraft = types.EffectClearDraft
+
+// EffectClearTicket はチケットを消す
+const EffectClearTicket = types.EffectClearTicket
