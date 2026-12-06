@@ -772,10 +772,18 @@ type liar struct{}
 func (liar) Sendable(context.Context) (bool, error) { return true, nil }
 func (liar) Blank(context.Context) (bool, error)    { return false, nil }
 
-// 述語が、絞り込んだ型に当たらない値に、そのケースを返したら、絞り込んだ値を取り出す所で、Go の実行時の例外（panic）で止まる。
-// error では返らない（plugins/language/spec/language.hozo の約束 language.contracts.Base.PredicateMismatch。決定 LANG_ADR145、GO_ADR91）
+// emptyDraft は、値のない、状態の単位 DraftState の実装。効果 clearDraft が動いたことを覚える
+type emptyDraft struct{ cleared bool }
+
+func (*emptyDraft) IsEmpty(context.Context) (bool, error) { return true, nil }
+func (*emptyDraft) Get(context.Context) (*string, error)  { return nil, nil }
+func (d *emptyDraft) ClearDraft(context.Context) error    { d.cleared = true; return nil }
+
+// 述語が、絞り込んだ型に、値の形で当たらない値に、そのケースを返したら、アームの頭で、Go の実行時の例外（panic）で止まる。
+// error では返らず、アームの本体の効果（clearDraft）は、動かない（plugins/language/spec/language.hozo の約束
+// language.contracts.Base.PredicateMismatch。決定 LANG_ADR145、GO_ADR92）
 func TestPredicateMismatchPanics(t *testing.T) {
-	draft := &box{}
+	draft := &emptyDraft{}
 	o := app.New(&leaves{}, stage{}, nil, nil, nil, draft, &box{}, nil, liar{}, &checkout{}, addresses{}, &contacts{}, counts{}, deeps{}, lengths{}, manys{}, maybeManys{}, optsCases{}, replies{}, sizes{}, stocks{})
 	var recovered any
 	var got string
@@ -787,8 +795,10 @@ func TestPredicateMismatchPanics(t *testing.T) {
 	if recovered == nil {
 		t.Fatalf("panic しなかった: SendDraft = %q, %v", got, err)
 	}
-	// Go の実行時の誤り（nil のポインタを外した）。基底が panic を呼んだのではない
-	if _, ok := recovered.(interface{ RuntimeError() }); !ok {
-		t.Errorf("panic の値 = %#v（Go の実行時の誤りでない）", recovered)
+	if m, ok := recovered.(*runtime.PredicateMismatchError); !ok || m.Classify != "app.DraftKind" || m.Case != "Sendable" {
+		t.Errorf("panic の値 = %#v（app.DraftKind の Sendable の *runtime.PredicateMismatchError でない）", recovered)
+	}
+	if draft.cleared {
+		t.Error("アームの頭で止まらず、アームの本体の効果 clearDraft が、動いた")
 	}
 }
