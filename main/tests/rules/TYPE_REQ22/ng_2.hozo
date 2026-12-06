@@ -1,0 +1,21 @@
+// TYPE_REQ22（main/docs/types.md「??」の 1。決定 MAIN_ADR410）: 絞り込みを捨てても、省略可能な型でない左。絞り込みが中にある左に、
+// 絞り込まない右。式の型は、左の絞り込みを持たない（絞り込んだ型の位置に渡せば TYPE_REQ4）
+namespace a {
+  model Link { id: string; }
+  classify Chain of Link? { Linked; Loose; }
+  fn use(l: Link): void;
+  fn useLinked(l: Link on Chain.Linked): void;
+  fn useLinkedOpt(l: Link? on Chain.Linked): void;
+  fn f(a: Link on Chain.Linked, spare: Link): void {
+    use(a ?? spare);                   // ERROR: TYPE_REQ22
+  }
+  fn g(link: nullable<Link on Chain.Linked>, spare: Link): void {
+    use(link ?? spare);                // ERROR: TYPE_REQ22
+  }
+  fn h(link: Link? on Chain.Linked, a: Link on Chain.Linked, other: Link? on Chain.Linked): void {
+    val r1 = link ?? a;
+    val r2 = link ?? other;
+    useLinked(r1);                     // ERROR: TYPE_REQ4
+    useLinkedOpt(r2);                  // ERROR: TYPE_REQ4
+  }
+}
