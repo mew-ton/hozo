@@ -12,10 +12,12 @@ import (
 	"example.com/app/gen/app"
 )
 
-// leaves は、葉の op。notes が、note に渡された値。sendErr が、send の返す失敗。
+// leaves は、葉の op。notes が、note に渡された値。sendErr が、send の返す失敗。sends が、send の呼ばれた回数。noteErr が、note の返す失敗。
 type leaves struct {
 	notes   []string
 	sendErr error
+	sends   int
+	noteErr error
 }
 
 func (l *leaves) ZoneOf(_ context.Context, o app.Order) (string, error) {
@@ -30,9 +32,9 @@ func (l *leaves) Surcharge(_ context.Context, zone string) (int64, error) {
 }
 func (l *leaves) Note(_ context.Context, text string) error {
 	l.notes = append(l.notes, text)
-	return nil
+	return l.noteErr
 }
-func (l *leaves) Send(context.Context, app.Order) error { return l.sendErr }
+func (l *leaves) Send(context.Context, app.Order) error { l.sends++; return l.sendErr }
 
 // distance は、識別子で、遠さを決める述語（near / far / それ以外は unknown）。
 type distance struct{}
@@ -129,6 +131,24 @@ func TestTryInDisjoint(t *testing.T) {
 	}
 	if want := []string{"a", "failed"}; !slices.Equal(l.notes, want) {
 		t.Errorf("notes = %v, want %v", l.notes, want)
+	}
+}
+
+// 約束 language.contracts.Base.Disjoint: disjoint のアームは、どれも、一度ずつ動く。アームが失敗したら、disjoint の文は、その失敗で
+// 失敗する（失敗は、包まれずに、そのまま返る）
+func TestDisjointArms(t *testing.T) {
+	ctx := context.Background()
+	ops, l := newOps()
+	if err := ops.Notify(ctx, app.Order{Id: "a"}); err != nil {
+		t.Errorf("Notify = %v、成功を待つ", err)
+	}
+	if want := []string{"a"}; !slices.Equal(l.notes, want) || l.sends != 1 {
+		t.Errorf("notes = %v、send の回数 = %d（期待は、どのアームも一度ずつ: %v と 1）", l.notes, l.sends, want)
+	}
+	ops, l = newOps()
+	l.noteErr = errors.New("書けない")
+	if err := ops.Notify(ctx, app.Order{Id: "a"}); err != l.noteErr {
+		t.Errorf("Notify = %v（期待は、アームの失敗、そのもの）", err)
 	}
 }
 
