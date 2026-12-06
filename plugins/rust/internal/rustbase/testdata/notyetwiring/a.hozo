@@ -3,57 +3,39 @@
 
 namespace a {
   model Plain { id: string; }
-  exception Refused;
   state rows: list<Plain>;
-  read fn byId(id: string): Plain? reads rows;
   effect fn addRow(row: Plain): effects rows.post;
-  effect fn addMaybe(row: Plain?): effects rows.put;
-  effect fn addAll(all: Plain[]): effects rows.put;
+  fn find(id: string): Plain?;
+  classify Size of Plain { Big; Small; }
+  classify Stock of find { Fresh: find as Plain; Stale: find as Plain; Gone: find as else; }
+  classify Load of rows { Light; Heavy; }
 
-  export fn plain(row: Plain) {
-    addRow(row);
-  }
-  // match の文
-  export fn viaMatch(row: Plain?) {
+  export fn plain(row: Plain?) {
     match (row by nullable) {
       Some => addRow(row);
-      None => addAll([]);
+      None => none;
     }
   }
-  // match を返す return（アームの throw も、match の中）
-  export fn pick(row: Plain?): Plain
-    throws Refused
-  {
-    return match (row by nullable) {
-      Some => row;
-      None => throw Refused;
-    };
+  // 述語で決まる値の分類での match
+  export fn bySize(row: Plain) {
+    match (row by Size) {
+      Big => addRow(row);
+      Small => none;
+    }
   }
-  // match を入れる val
-  export fn valMatch(row: Plain?) {
-    val found: Plain? = match (row by nullable) {
-      Some => row;
-      None => none;
-    };
-    addMaybe(found);
+  // 述語で決まる op の分類での match
+  export fn byStock(id: string) {
+    val found = find(id);
+    match (found by Stock) {
+      Fresh => addRow(found);
+      else => none;
+    }
   }
-  // match を入れる、値を入れる文
-  export fn assignMatch(row: Plain?) {
-    val found: Plain?;
-    found = match (row by nullable) {
-      Some => row;
-      None => none;
-    };
-    addMaybe(found);
-  }
-  // match を集める文
-  export fn collectMatch(ids: string[], row: Plain?) {
-    val found: Plain?[];
-    for (val id of ids) {
-      found collect match (row by nullable) {
-        Some => byId(id);
-        None => none;
-      };
+  // 述語で決まる状態の分類での match
+  export fn byLoad(row: Plain) {
+    match (by Load) {
+      Light => addRow(row);
+      Heavy => none;
     }
   }
 }

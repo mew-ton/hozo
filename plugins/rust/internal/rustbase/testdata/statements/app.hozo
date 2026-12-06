@@ -1,5 +1,5 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「呼び出し」「文」「状態の参照」の表の行を、一か所ずつ使う。各 op の上の
-// コメントが、その op が確かめる行。match は、まだ実装していない（入力 notyetwiring）。
+// コメントが、その op が確かめる行。match は、入力 matches。
 
 /** 別の名前空間。単位を持たない */
 namespace dep {
