@@ -12,6 +12,7 @@ import (
 	"github.com/mew-ton/hozo/main/hozotest"
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/sdk"
+	"github.com/mew-ton/hozo/plugins/rust/rusttest"
 )
 
 // goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/rust/spec/rust.hozo の見出し。
@@ -27,6 +28,9 @@ var goldenFixtures = []struct {
 	// behavior は、生成したコードを動かすテスト testdata/<名前>/behavior.rs を持つもの。入力が、相乗りのモジュールの代わりのファイル
 	// （人が書く。testdata/<名前>/piggyback/ の下に、クレートのルートからのパスで）を持てば、それも、クレートに足す。
 	behavior bool
+	// crates は、出力を、二つ以上のクレートのワークスペースに組む入力の、クレート（sourceDir の代わり）。Cargo.lock は、
+	// testdata/<名前>/Cargo.lock（人が書く）。
+	crates []rusttest.Crate
 }{
 	{name: "types", req: "RUST_REQ4", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ3", "RUST_REQ5", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「型」（model、scalar、exception、effect）と「JSON の読み書き」の impl、「名前」（型の形、関数の形、定数の形、予約語）、「コメント」、「モジュールとパス」（別の名前空間の型の完全なパス、既定の source_dir）、op のない名前空間の状態の単位", behavior: true},
@@ -54,6 +58,12 @@ var goldenFixtures = []struct {
 		covers: "「名前」の「数字で始まる識別子」（型、フィールド、引数、op、葉、val、for の変数、状態の単位と、入口の確かめを持つ単位を包む型、効果のメソッドと定数、分類の enum と述語の trait と判定の関数、ケース、union のアーム。継ぎ目を持つ op の中身のメソッドは、入力 seams の desk）", behavior: true},
 	{name: "nested", req: "RUST_REQ2", also: []string{"RUST_REQ1"}, sourceDir: "gen",
 		covers: "「mod.rs」（子孫の名前空間の段: ファイルを指す pub mod と、間のディレクトリの pub mod { … }。同じ単位が出力する名前空間を挟む子孫は、宣言しない）、状態を持たない名前空間の Impl（new は、引数なし）、in が絞るのは op だけ"},
+	{name: "crates", req: "RUST_REQ2",
+		covers: "「モジュールとパス」の、別のクレートの型（source_dir の違う型の置き場を、その単位のオプション crate で始まるパスで指す: model のフィールド、op の引数と戻り値、clone、別の名前空間の分類の判定の関数と enum と述語の trait）",
+		crates: []rusttest.Crate{
+			{Dir: "crates/app", Package: "app", SourceDir: "crates/app/src", Dependencies: []string{`hozo-common = { path = "../common" }`}},
+			{Dir: "crates/common", Package: "hozo-common", SourceDir: "crates/common/src"},
+		}},
 }
 
 // runFixtures は、要求のケース req の入力を走らせる: req を持つ入力は、ゴールデンとの比較と、コンパイルと、あれば振る舞いのテスト。
@@ -79,6 +89,16 @@ func runFixtures(t *testing.T, req string) {
 				for p, content := range readTree(t, filepath.Join("testdata", fx.name, "piggyback")) {
 					extra[p] = content
 				}
+			}
+			if fx.crates != nil {
+				lock, err := os.ReadFile(filepath.Join("testdata", fx.name, "Cargo.lock"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if out, err := rusttest.Build(t, rusttest.Project{Crates: fx.crates, Files: files, Extra: extra, Lock: string(lock)}, args...); err != nil {
+					t.Errorf("生成したコードが cargo %s を通らない: %v\n%s", strings.Join(args, " "), err, out)
+				}
+				return
 			}
 			if out, err := compileCrate(t, fx.sourceDir, files, extra, args...); err != nil {
 				t.Errorf("生成したコードが cargo %s を通らない: %v\n%s", strings.Join(args, " "), err, out)

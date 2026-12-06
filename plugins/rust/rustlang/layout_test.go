@@ -42,6 +42,9 @@ func TestLayout(t *testing.T) {
 		"source_dir が .. を含む":  config("src/a", ir.Options{"source_dir": "../src"}),
 		"出力先が source_dir の外":   config("gen/a", nil),
 		"出力先が source_dir そのもの": config("src", nil),
+		"crate が文字列でない":        config("src/a", ir.Options{"crate": 1.0}),
+		"crate が予約語":           config("src/a", ir.Options{"crate": "type"}),
+		"crate が基底のファイルの名前":    config("src/a", ir.Options{"crate": "ops"}),
 	} {
 		l, err := layoutOf("a", cfg, true)
 		if es := Errors(err); l != nil || len(es) != 1 || es[0].Code != "RUST_REQ20" {
@@ -52,6 +55,10 @@ func TestLayout(t *testing.T) {
 	l, err = layoutOf("a", config("src/Gen/type/std/ok", nil), true)
 	if es := Errors(err); l == nil || len(es) != 3 || es[0].Code != "RUST_REQ17" {
 		t.Errorf("モジュールの名前にできない名前: %+v, %v", l, err)
+	}
+	l, err = layoutOf("a", config("src/a", ir.Options{"crate": "hozo_common"}), true)
+	if err != nil || l.Crate != "hozo_common" || l.Path() != "crate::a" {
+		t.Errorf("crate: %+v, %v", l, err)
 	}
 	if _, err := layoutOf("a", config("src/Gen", nil), false); err != nil {
 		t.Errorf("別の出力の置き場は、名前を見ない: %v", err)
@@ -91,10 +98,27 @@ func TestHomeAndTypes(t *testing.T) {
 	if _, err := ty.Ref("app.Nothing"); err == nil {
 		t.Error("宣言のない型を、書けた")
 	}
-	// 型の置き場の source_dir が違えば、別のクレート: crate:: で書けない
+	// 型の置き場の source_dir が違えば、別のクレート: 置き場の crate で始まるパス。crate がない、クレートの区切りと食い違うなら、書けない
 	other := *home
 	other.SourceDir = "other/src"
 	if _, err := other.PathFrom(own); len(Errors(err)) != 1 || Errors(err)[0].Code != "RUST_REQ20" {
-		t.Errorf("別のクレートの型: %v", err)
+		t.Errorf("crate のない、別のクレートの型: %v", err)
+	}
+	other.Crate = "hozo_common"
+	if got, err := other.PathFrom(own); err != nil || got != "hozo_common::generated::type_" {
+		t.Errorf("別のクレートの型: %q, %v", got, err)
+	}
+	named := *own
+	named.Crate = "hozo_common"
+	if _, err := other.PathFrom(&named); len(Errors(err)) != 1 || Errors(err)[0].Code != "RUST_REQ20" {
+		t.Errorf("違う source_dir に、同じ crate: %v", err)
+	}
+	same := *home
+	same.Crate = "app"
+	if _, err := same.PathFrom(&named); len(Errors(err)) != 1 || Errors(err)[0].Code != "RUST_REQ20" {
+		t.Errorf("同じ source_dir に、違う crate: %v", err)
+	}
+	if got, err := same.PathFrom(own); err != nil || got != "crate::generated::type_" {
+		t.Errorf("同じクレートの型（自分は crate を書かない）: %q, %v", got, err)
 	}
 }

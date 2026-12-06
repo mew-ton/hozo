@@ -239,8 +239,20 @@ func badSourceDir(t *testing.T) {
 	}
 }
 
-// otherCrate は Requirement.RUST_REQ20 の三つ目: 型を使う別の名前空間 M の、型の置き場の単位の source_dir が、U の source_dir と違う。
-// 入力 types の、名前空間 app の View の、type の置き場の設定だけを変える。
+// badCrate は Requirement.RUST_REQ20 の三つ目のうち、入力 rust20 が持たない形: オプション crate が、文字列でない、空。
+func badCrate(t *testing.T) {
+	view := loadViews(t, "states")[0]
+	for name, value := range map[string]any{"文字列でない": 1.0, "空": ""} {
+		files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) {
+			c.Options[TranspilerName] = map[string]any{rustlang.OptionCrate: value}
+		}))
+		wantCodes(t, name, files, diags, codeSourceDir)
+	}
+}
+
+// otherCrate は Requirement.RUST_REQ20 の四つ目から: 型を使う別の名前空間 M の、型の置き場の単位の source_dir が、U と違う（別の
+// クレート）とき、置き場の単位の crate がなければ、断る。crate が、クレートの区切りと食い違えば、断る。U の mod.rs が、その crate の
+// 名前のモジュールを宣言すれば、断る。入力 types の、名前空間 app の View の、設定だけを変える。断らない形の出力の持ち主は、入力 crates。
 func otherCrate(t *testing.T) {
 	var view *ir.View
 	for _, v := range loadViews(t, "types") {
@@ -251,18 +263,42 @@ func otherCrate(t *testing.T) {
 	if view == nil {
 		t.Fatal("入力 types に、名前空間 app の View がない")
 	}
-	v := *view
-	v.Namespaces = map[string][]ir.NamespaceConfig{}
-	for ns, list := range view.Namespaces {
-		for _, c := range list {
-			if ns == "type" {
-				c.Options = ir.TranspilerOptions{TranspilerName: {rustlang.OptionSourceDir: "other/src"}}
+	// withHome は、view の、名前空間 type の置き場の単位のオプションを home にし、自分の単位のオプションを own にしたもの
+	withHome := func(home, own map[string]any, transpilers ...string) *ir.View {
+		v := *withConfig(view, func(c *ir.NamespaceConfig) {
+			c.Options = ir.TranspilerOptions{TranspilerName: own}
+			c.Transpilers = append(c.Transpilers, transpilers...)
+		})
+		v.Namespaces = map[string][]ir.NamespaceConfig{}
+		for ns, list := range view.Namespaces {
+			for _, c := range list {
+				if ns == "type" {
+					c.Options = ir.TranspilerOptions{TranspilerName: home}
+				}
+				v.Namespaces[ns] = append(v.Namespaces[ns], c)
 			}
-			v.Namespaces[ns] = append(v.Namespaces[ns], c)
 		}
+		return &v
 	}
-	files, diags := emitOne(t, &v)
-	wantCodes(t, "別のクレートの型", files, diags, codeSourceDir)
+	src, other := rustlang.OptionSourceDir, "other/src"
+	for name, v := range map[string]*ir.View{
+		"置き場の単位に crate がない":                   withHome(map[string]any{src: other}, map[string]any{}),
+		"違う source_dir に、同じ crate":            withHome(map[string]any{src: other, rustlang.OptionCrate: "app"}, map[string]any{rustlang.OptionCrate: "app"}),
+		"同じ source_dir に、違う crate":            withHome(map[string]any{rustlang.OptionCrate: "common"}, map[string]any{rustlang.OptionCrate: "app"}),
+		"mod.rs が、crate と同じ名前の相乗りのモジュールを宣言する": withHome(map[string]any{src: other, rustlang.OptionCrate: "rust_common"}, map[string]any{}, "rust-common"),
+	} {
+		files, diags := emitOne(t, v)
+		wantCodes(t, name, files, diags, codeSourceDir)
+	}
+	// 断らない形: 置き場の単位が crate を書けば、そのクレートの名前で始まるパス
+	files, diags := emitOne(t, withHome(map[string]any{src: other, rustlang.OptionCrate: "hozo_common"}, map[string]any{rustlang.OptionCrate: "app"}))
+	if len(diags) > 0 {
+		t.Fatalf("診断 %+v", diags)
+	}
+	types := files[path.Join(view.Config.Dir, "types.rs")]
+	if !strings.Contains(types, "hozo_common::generated::type_::") || strings.Contains(types, "crate::generated::type_::") {
+		t.Errorf("types.rs が、名前空間 type の型を、hozo_common:: で始まるパスで指さない:\n%s", types)
+	}
 }
 
 // seamsFollowTheUnit は Requirement.RUST_REQ10: 継ぎ目を持つのは、単位の継ぎ目（View.config.seams）にあるデコレータが付いた、単位の
