@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR411）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR412）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR411 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR412 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -586,5 +586,48 @@ namespace hozo.decisions {
      */
     @adr.proposed
     MAIN_ADR411;
+
+    /**
+     * `none` の本体がある `match` の、そろえる型 T（`main/docs/types.md`「match の型」の 5 と 6）が、分類で絞り込んだ、省略可能な型
+     * （`U? on C.K`。`case(C, Ks, optional(U))`）なら、`match` の型は、絞り込みを捨てた `U?`。
+     *
+     * ```hozo
+     * namespace chain {
+     *   model Link { id: string; }
+     *   classify Chain of Link? { Linked; Loose; }
+     *   fn keep(link: Link?): void;
+     *   fn join(link: Link?): void {
+     *     val kept = match (link by Chain) {
+     *       Linked => link;
+     *       Loose => none;
+     *     };
+     *     keep(kept);
+     *   }
+     * }
+     * ```
+     *
+     * `Linked` のアームの `link` は `Link? on Chain.Linked` で、`kept` の型は `Link?`。
+     *
+     * - **捨てるのは、T の、いちばん外の絞り込み**で、捨てた型が、省略可能な型のときだけ。`??` の左の式を、いちばん外の絞り込みを
+     *   捨てた型で見ること（決定 MAIN_ADR410）と、同じ向き。
+     * - **T が、省略可能でない型を絞り込んだ型**（`U on C.K`）なら、何も捨てない。`none` の本体があれば、`match` の型は
+     *   `nullable<U on C.K>`: 値があれば、その値は、ケース `K` にある。
+     * - **`none` の本体がない `match`** の型は、T のまま（`U? on C.K` のアームだけなら、`U? on C.K`）。
+     * - IR の `match` の `type` は、`match` の型（`U?`）。アームの本体の `Atom` の型は、絞り込んだ型のまま。IR の形は、変わらない。
+     *
+     * @adr.context `match` の型は、`none` の本体があれば `optional(T)` で、T が既に省略可能な型なら T、と決めていた
+     *   （`main/docs/types.md`「match の型」の 7）。絞り込んだ、省略可能な型 `U? on C.K` は、いちばん外が絞り込みなので、省略可能な型と
+     *   見ず、`match` の型は、省略可能を二つ重ねた `nullable<U? on C.K>` になった。この型の値は、`U?` の位置に渡せない（「互換」の 12 は、
+     *   `U? on C.K` を `U` の位置に渡すことを求め、4 が渡せるのは `U?` の位置だけ）ので、対象が `Link?` の分類の `match` で、対象を
+     *   そのまま返すアームと、`none` のアームを書くと、受けた値を、どこにも渡せなかった。
+     * @adr.consequence 対象が省略可能な型の分類の `match` で、対象を返すアームと、`none` のアームを書いた値を、`U?` の位置に渡せる。
+     *   `match` の値は、`none` のアームから来たかもしれないので、ケース `K` にあるとは言えず、`U? on C.K` の位置には、渡せない。
+     * @adr.alternative `match` の型に、絞り込みを残す（`U? on C.K`）: `none` のアームを通った値は、値がなく、値がないことが、ケース `K` に
+     *   あるかを、検査は確かめていない
+     * @adr.alternative 省略可能を、絞り込みの外に、もう一つ重ねる（`nullable<U? on C.K>`）: 値がないことを、二通りに言う型になり、
+     *   IR を読むプラグインが、その二つを、言い分けられない。`U?` の位置にも渡せない
+     */
+    @adr.proposed
+    MAIN_ADR412;
   }
 }
