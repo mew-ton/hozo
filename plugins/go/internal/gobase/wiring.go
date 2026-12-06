@@ -2137,9 +2137,17 @@ func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, 
 	if b.sameGo(from, to) {
 		return value, base, nil
 	}
+	// predicate の絞り込みが、省略可能な union を、アームの型に絞り込む（Page? を Title に）ときも、式は variant と同じ（決定 GO_ADR94）
+	unionArm := false
+	if by == ir.NarrowPredicate {
+		if o, ok := strip(from).(ir.OptionalType); ok && b.e.unionOf(from) != nil {
+			_, stillOptional := strip(to).(ir.OptionalType)
+			unionArm = !stillOptional && !b.sameGo(o.Of, to)
+		}
+	}
 	switch {
 	// 残りのケースで対象の型が変わるのは、残りのアームがちょうど一つの variant だけで、式は variant と同じ
-	case by == ir.NarrowVariant, by == ir.NarrowElse:
+	case by == ir.NarrowVariant, by == ir.NarrowElse, unionArm:
 		if u := b.e.unionOf(from); u != nil {
 			// アームを探すのは、絞り込みを捨てた、もとの型で（アームの中の対象の型は case(C, Ks, <アームの型>)）
 			if arm, ok := b.e.variantArm(u, strip(to), p.m.Classify); ok {
