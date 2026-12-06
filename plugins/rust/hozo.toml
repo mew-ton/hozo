@@ -1,8 +1,21 @@
-# Rust の基底 rust の、決定の記録（spec/decisions/）と、要求（spec/rust.hozo）を読むためのプロジェクト。決定の置き場と番号の決まりは、
-# リポジトリのルートの spec/decisions/README.md。単位（[[emit]]）は、まだ、ない: プラグインの実装（Go のモジュール）を置くときに
-# 足す（決定 RUST_ADR1）。
+# Rust の基底 rust の、決定の記録（spec/decisions/）と、要求（spec/rust.hozo）のプロジェクト。決定の置き場と番号の決まりは、
+# リポジトリのルートの spec/decisions/README.md。単位は、要求ごとの、テストの入れ物の口（internal/spec/rustbasetest）を作る
+# （プラグインの実装は Go なので、出すのは Go。plugins/go/hozo.toml と同じ形）。
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
 # 決定を書く語彙 adr と、要求を書く語彙 prd（プラグイン design）、誤りの印 @error（プラグイン language）
 vocabularies = ["design", "language"]
+
+# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
+[options.go]
+module = "github.com/mew-ton/hozo/plugins/rust"
+
+# 要求ごとの、テストの入れ物の口は go-design
+[[emit]]
+namespace   = "hozo.rustbase"
+transpilers = ["go", "go-design"]
+out         = "internal/spec"
+
+[emit.options.go-design]
+requirements = ["hozo.rustbase.Requirement"]
