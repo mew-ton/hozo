@@ -172,7 +172,7 @@ namespace hozo.rustbase {
     /**
      * 名前。
      *
-     * 骨組みは、決定 RUST_ADR6 が決めた。**語**は、仕様の名前を、次の所で切ったもの: `_`、小文字か数字から大文字に変わる所、大文字が続いた後に小文字が来る所の、最後の大文字の前（`HTTPServer` は `HTTP` と `Server`、`userId` は `user` と `Id`）。未決: #443
+     * 骨組みは、決定 RUST_ADR6 が決めた。**語**は、仕様の名前を、次の所で切ったもの: `_`、小文字か数字から大文字に変わる所、大文字が続いた後に小文字が来る所の、最後の大文字の前（`HTTPServer` は `HTTP` と `Server`、`userId` は `user` と `Id`）。
      *
      * | 形 | 作り方 | 例 |
      * |---|---|---|
@@ -199,6 +199,19 @@ namespace hozo.rustbase {
      *
      * - **予約語**: フィールド、引数、メソッドの名前が、Rust の予約語なら、末尾に `_` を付ける（`type` → `type_`、`in` → `in_`）。生の識別子（`r#type`）は、使わない。予約語は、Rust のエディション 2024 までの、どれかのエディションで、識別子に使えない語（生成したコードが、どのエディションのクレートでも、コンパイルできるように、広い方を取る）: `abstract`、`as`、`async`、`await`、`become`、`box`、`break`、`const`、`continue`、`crate`、`do`、`dyn`、`else`、`enum`、`extern`、`false`、`final`、`fn`、`for`、`gen`、`if`、`impl`、`in`、`let`、`loop`、`macro`、`match`、`mod`、`move`、`mut`、`override`、`priv`、`pub`、`ref`、`return`、`self`、`Self`、`static`、`struct`、`super`、`trait`、`true`、`try`、`type`、`typeof`、`unsafe`、`unsized`、`use`、`virtual`、`where`、`while`、`yield`。
      * - **局所の名前**: 引数の名前が、継ぎ目のメソッドの `body`（Requirement.RUST_REQ10（継ぎ目）の「Seams」）と同じなら、`body` の方の末尾に、当たらなくなるまで `_` を足す。配線の本体の中の名前（`val` と `for` の変数、途中の値）の決まりは、Requirement.RUST_REQ8（配線の本体）。
+     * - **数字で始まる識別子**: 語に切ると、名前の頭の `_` は、なくなる（`_1` の語は `1`）。作った識別子（前後に付ける `EFFECT_`、`classify_`、`State`、`_body` などを含めた、全体）が、数字で始まるなら、頭に `_` を一つ付ける。数字で始まらなければ、付けない。決定 RUST_ADR63。
+     *
+     *   | 仕様の名前 | Rust の名前 |
+     *   |---|---|
+     *   | フィールド、引数、op、`val` の `_1` | `_1` |
+     *   | model、union のアーム、分類のケースの `_1` | `_1` |
+     *   | 状態 `_1` の単位 | `_1State` |
+     *   | 効果 `_1` の定数 | `EFFECT_1` |
+     *   | 分類 `_1` の述語の trait と、判定の関数 | `_1Cases`、`classify_1` |
+     *   | op `_1` の、中身のメソッド | `_1_body` |
+     *   | フィールド `_1st_place`、model `_2Fast` | `_1st_place`、`_2Fast` |
+     *
+     * - **語が一つもない名前**（`_` だけでできた名前: `_`、`__`）は、Rust の名前を作れない。Rust の名前を出す位置に、その名前を持つ仕様は、`Requirement.RUST_REQ23`（Rust の名前を出す位置の名前は、語を持つ）が断る。
      * - **名前を、付け替えない**: 写した結果、名前が当たる仕様は、`Requirement.RUST_REQ16`（生成する名前は、当たらない）が断る。
      * - モジュールの名前は、この写し方に従わない（Requirement.RUST_REQ2（配置）の「モジュールとパス」）。
      */
@@ -1334,6 +1347,20 @@ namespace hozo.rustbase {
      * - 配線の本体の中で、型を `unknown` にそろえる式（`T[]` → `unknown[]`、`T?` → `unknown?` を含む）。
      */
     RUST_REQ22;
+
+    /**
+     * Rust の名前を出す位置の名前は、語を持つ。
+     *
+     * 語が一つもない名前（`_` だけでできた名前: `_`、`__`。語の切り方は Requirement.RUST_REQ3（名前））を、次の位置に持つ仕様は、断る。直すのは、仕様の名前。基底は、名前を、付け替えない（決定 RUST_ADR6、RUST_ADR64）。
+     *
+     * - 名前空間 N の宣言の名前（model、scalar、union、exception、状態、`read`、効果、述語で決まる分類、op）。宣言した名前空間より後ろの、セグメントごと。
+     * - model のフィールド（リテラルの型のフィールドを除く: Rust の名前を出さない）、例外の引数、`read`・効果・op の引数。
+     * - union のアーム、述語で決まる分類のケース。
+     * - 単位の対象の配線の `val` と `for` の変数。
+     *
+     * 型で決まる分類と、対象のない分類は、何も出さないので、その名前とケースは、見ない。数字で始まる語になる名前（`_1`）は、断らない（Requirement.RUST_REQ3（名前）の「数字で始まる識別子」）。
+     */
+    RUST_REQ23;
   }
 
   // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
@@ -1373,4 +1400,9 @@ namespace hozo.rustbase {
   @prd.ref(Requirement.RUST_REQ22)
   @error(Requirement.RUST_REQ22)
   exception DeclarationWithoutRustForm;
+
+  /** メッセージに、名前と、その位置の種類（宣言の名前、フィールド、引数、アーム、ケース、`val`、`for` の変数）を示す。位置は、その名前を持つ宣言。名前ごとに一つ */
+  @prd.ref(Requirement.RUST_REQ23)
+  @error(Requirement.RUST_REQ23)
+  exception NameWithoutWord;
 }

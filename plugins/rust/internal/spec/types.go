@@ -63,3 +63,11 @@ func (DeclarationWithoutRustForm) HozoException() string {
 }
 
 var _ runtime.Exception = DeclarationWithoutRustForm{}
+
+// NameWithoutWord: メッセージに、名前と、その位置の種類（宣言の名前、フィールド、引数、アーム、ケース、`val`、`for` の変数）を示す。位置は、その名前を持つ宣言。名前ごとに一つ
+type NameWithoutWord struct{}
+
+func (NameWithoutWord) Error() string         { return "hozo.rustbase.NameWithoutWord" }
+func (NameWithoutWord) HozoException() string { return "hozo.rustbase.NameWithoutWord" }
+
+var _ runtime.Exception = NameWithoutWord{}

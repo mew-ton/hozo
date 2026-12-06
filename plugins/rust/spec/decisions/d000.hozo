@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR62）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR64）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR62 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR64 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -959,7 +959,7 @@ namespace hozo.decisions {
      * @adr.alternative `val` と `for` の変数だけ、別の名前に付け替える（`_1` を `v_1` に）: 宣言の名前や引数では断る名前を、
      *   ここでだけ、基底が選んだ名前で出すことになる
      */
-    @adr.proposed
+    @adr.superseded(Decision000.RUST_ADR64)
     RUST_ADR31;
 
     /**
@@ -1610,5 +1610,69 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR62;
+
+    /**
+     * 名前の写し方（`Requirement.RUST_REQ3`）で作った Rust の識別子が、数字で始まるなら、頭に `_` を一つ付ける。見るのは、
+     * 前後に付ける字（`EFFECT_`、`classify_`、`State`、`Cases`、`_body`）を含めた、識別子の全体。
+     *
+     * | 仕様の名前 | 語 | Rust の名前 |
+     * |---|---|---|
+     * | フィールド `_1` | `1` | `_1` |
+     * | model `_1` | `1` | `_1` |
+     * | フィールド `_1st_place` | `1st`、`place` | `_1st_place` |
+     * | 状態 `_1` の単位 | `1` | `_1State` |
+     * | 効果 `_1` の定数 | `1` | `EFFECT_1` |
+     * | 分類 `_1` の判定の関数 | `1` | `classify_1` |
+     *
+     * @adr.context 言語は、`_1` を、識別子として通す。`Requirement.RUST_REQ3` は、仕様の名前を、`_` と、大文字と小文字の
+     *   変わり目で、語に切り、語をつないで、Rust の名前を作る。頭の `_` は、語にならないので、`_1` の語は `1` だけで、作った
+     *   名前 `1` は、Rust の識別子にならない。基底 `rust` は、その名前を持つ仕様を、コード `RUST-INTERNAL` の「まだ実装して
+     *   いない」で、断っていた。
+     * @adr.consequence 仕様の `_1` は、Rust でも `_1` と読める。名前の頭の `_` が二つ以上でも、付けるのは一つ（`__1` も `_1`）:
+     *   仕様の `_1` と `__1` は、同じ Rust の名前になり、同じ所にあれば、`Requirement.RUST_REQ16`（生成する名前は、当たらない）が
+     *   断る。前に字が付く識別子（`EFFECT_1`、`classify_1`）は、数字で始まらないので、`_` を足さない（`classify__1` は、Rust の
+     *   コンパイラが、名前の形に warning を出す）。Rust では、`_` で始まる変数と引数は、使われなくても、warning にならない。
+     * @adr.alternative 数字で始まる語になる名前を持つ仕様を、断る: 言語が通し、Rust でも、そのまま書ける名前（`_1`）を、
+     *   基底の都合で、書けなくする
+     * @adr.alternative 別の字を足す（`n1`、`v1`）: 仕様にない字を、基底が選ぶことになり、仕様の名前から、Rust の名前を
+     *   読み取れない。配線の本体の途中の値の名前（`v<n>`）とも、当たりうる
+     * @adr.alternative 前後に付ける字の内側で、足す（`classify__1`、`EFFECT__1`）: Rust のコンパイラが、`_` が二つ続く名前に、
+     *   warning を出す
+     */
+    @adr.proposed
+    RUST_ADR63;
+
+    /**
+     * 語が一つもない名前（`_` だけでできた名前: `_`、`__`）を、Rust の名前を出す位置に持つ仕様を、基底 `rust` は、要求
+     * `Requirement.RUST_REQ23`（Rust の名前を出す位置の名前は、語を持つ）のコードで、断る。見る位置は、宣言の名前、model の
+     * フィールド、例外・`read`・効果・op の引数、union のアーム、述語で決まる分類のケース、単位の対象の配線の `val` と `for` の
+     * 変数。
+     *
+     * ```hozo
+     * namespace a {
+     *   model Row { _: int; }
+     *   fn load(_: string): Row;
+     * }
+     * ```
+     *
+     * ```
+     * error[RUST_REQ23]: model a.Row のフィールド _ は、語を持たない（Rust の名前を作れない）
+     * error[RUST_REQ23]: op a.load の引数 _ は、語を持たない（Rust の名前を作れない）
+     * ```
+     *
+     * @adr.context 言語は、`_` を、識別子として通し、ほかの名前と同じに、後ろから参照できる。`Requirement.RUST_REQ3` の名前の
+     *   写し方は、語をつないで、Rust の名前を作るので、語のない名前からは、空の名前ができる。Rust の `_` は、識別子ではなく、
+     *   値を束ねないパターンで、フィールドや関数の名前に書けず、束ねた値を、後ろから読めない。基底 `rust` は、この名前を持つ
+     *   仕様を、コード `RUST-INTERNAL` の「まだ実装していない」で、断っていた（配線の `val` と `for` の変数も、同じに断る、と
+     *   決めたのが、決定 RUST_ADR31）。出力先のディレクトリの名前が `_` だけの設定は、`Requirement.RUST_REQ17` が、断っている。
+     * @adr.consequence 語のない名前は、形が決まるのを待つ「まだ実装していない」ではなく、直すのが仕様の名前である、仕様の
+     *   誤りになる。数字で始まる語になる名前（`_1`）は、断らない（決定 RUST_ADR63）。`RUST-INTERNAL` で断る名前は、なくなる。
+     * @adr.alternative 引数と `val` の `_` を、Rust の `_`（束ねないパターン）で書く: フィールドや宣言の名前には、書けず、
+     *   位置によって、扱いが分かれる。仕様が、後ろで `_` を読んでいれば、Rust では、読めない
+     * @adr.alternative 基底が選んだ名前に付け替える（`__`、`unnamed`）: 基底は、名前を、付け替えない（決定 RUST_ADR6）。仕様の
+     *   `_` と `__` が、同じ名前になる
+     */
+    @adr.proposed
+    RUST_ADR64;
   }
 }
