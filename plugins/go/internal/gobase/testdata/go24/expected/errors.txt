@@ -19,5 +19,5 @@ GO_REQ24	a._8	op a._8 の引数 _9 は、英字で始まらない（Go の公開
 GO_REQ24	a._8	op a._8 の配線が呼ぶ名前空間 _m の名前は、英字で始まらない（Go の公開の名前を作れない）
 GO_REQ24	a._8	op a._8 の配線が呼ぶ op _m._go の名前は、英字で始まらない（Go の公開の名前を作れない）
 GO_REQ24	a._8	op a._8 の val _ は、Go では、値を束ねない名前（後ろから読めない）
-GO_REQ24	a._8	op a._8 の for の変数 _ は、Go では、値を束ねない名前（後ろから読めない）
+GO_REQ24	a.again	op a.again の for の変数 _ は、Go では、値を束ねない名前（後ろから読めない）
 GO_REQ24	a.guarded	op a.guarded の継ぎ目のデコレータ _w.limited の名前は、英字で始まらない（Go の公開の名前を作れない）
