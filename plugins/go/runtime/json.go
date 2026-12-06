@@ -91,7 +91,7 @@ func JSONConstsOf(model reflect.Type) []JSONConst { return jsonConsts[model] }
 //     []any、文字列は string、真偽は bool（決定 GO_ADR90）。MarshalJSON は、json.Number を、持っている字の並びのまま書く。
 //
 // encoding/json に渡すのは、文字列、数、真偽、自分の読み方を持つ型（日時の型）の値と、any（unknown）の値の全体。基底が出さない形
-// （バイト列、固定長の配列）も、そのまま渡す。
+// （バイト列、固定長の配列）も、そのまま渡す: 固定長の配列の中の any（[N]any）は、encoding/json の読み方のままで、数は float64。
 func UnmarshalJSON(data []byte, dst any) error {
 	// JSON として正しいことを、初めに一度だけ確かめる: オブジェクトを分ける jsonSplit と jsonUnique は、正しい JSON だけを読める
 	if !json.Valid(data) {

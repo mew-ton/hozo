@@ -1384,14 +1384,16 @@ namespace hozo.decisions {
      *   して渡していた。`encoding/json` は、`any` に読む数を、`float64` にする。`float64` が正確に持てる整数は、2^53 までで、
      *   `9007199254740993` を読むと `9007199254740992` になり、書き戻した JSON が、読んだ JSON と違っていた。約束
      *   `language.contracts.Base.JSON` は、`unknown` を書く側に、持っている値の JSON を、そのまま書くことを求める。型 `int` の
-     *   位置（Go の `int64`）は、正確に読めていた。Rust の基底は、`unknown` を `serde_json::Value` で持ち、整数を、正確に持つ。
+     *   位置（Go の `int64`）は、正確に読めていた。Rust の基底は、`unknown` を `serde_json::Value` で持ち、`i64` と `u64` の範囲の
+     *   整数を、正確に持つ（その範囲の外の整数と、小数は、`f64`。未決: #501）。
      * @adr.consequence `unknown` を受ける人のコード（葉の op、状態の単位、相乗りが渡す入力）に見える Go の値が、変わる: JSON から
      *   読んだ `unknown` の中の数は、`float64` ではなく、`json.Number`。`v.(float64)` は、当たらなくなり、`v.(json.Number)` の
      *   `Int64()`、`Float64()`、`String()` で、取り出す。`json.Number` は、文字列の型なので、数どうしの比べ（`1` と `1.0`）は、
      *   取り出してから比べる。人のコードが、自分で `unknown` に入れた Go の値（`int64`、`float64`）は、基底が作り変えないので、
      *   そのまま: `unknown` の中の数の Go の型は、値が、JSON から来たか、Go のコードが作ったかで、違う。配線の、リテラルを
      *   `unknown` に置く式（`int64(<リテラル>)`）は、変わらない。トランスパイラが受け取る IR の、オプションの値
-     *   （`TranspilerOptions`。型は `unknown`）の数も、`json.Number` になる。
+     *   （`TranspilerOptions`。型は `unknown`）の数も、`json.Number` になる。相乗りのトランスパイラ `go-sqlite` が、`@db.json` の列から
+     *   読む `unknown` の値は、パッケージ runtime の `UnmarshalJSON` を通らず、数は `float64` のまま（未決: #489）。
      * @adr.alternative 整数に見える数は `int64`、ほかは `float64` で読む: 同じ `unknown` の位置の数の Go の型が、値によって
      *   変わり、`1` と `1.0` の書き分けが、Go の型の違いになる。`int64` に入らない整数と、`float64` が正確に持てない小数は、
      *   やはり、変わる
@@ -1404,9 +1406,9 @@ namespace hozo.decisions {
     GO_ADR90;
 
     /**
-     * 述語で決まる分類の述語が、絞り込んだ型に当たらない値に、そのケースを返したとき（約束
-     * `language.contracts.Base.PredicateMismatch`）、基底 `go` が出したコードは、アームの中の、絞り込んだ値の式（`plugins/go/spec/go.hozo`
-     * の `Requirement.GO_REQ8` の「絞り込んだ値」）で、Go の panic になる。基底は、式の前に、値を確かめるコードを足さない。
+     * 述語で決まる分類の述語が、絞り込んだ型に、値の形で当たらない値に、そのケースを返したとき（約束
+     * `language.contracts.Base.PredicateMismatch`）、基底 `go` が出したコードが止まる、Go の、実行時の例外に当たるものは、panic
+     * （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「絞り込んだ値」）。`error` では、返さない。
      *
      * ```go
      * // classify MemoKind of memo { Mailable: memo as Email; Plain; }（memo は string?）
@@ -1418,21 +1420,25 @@ namespace hozo.decisions {
      * 	return o.Send(ctx, Email(*memo)) // memo が nil なら、ここで panic
      * ```
      *
-     * @adr.context 約束 `language.contracts.Base.PredicateMismatch` は、述語が、宣言と食い違うケースを返したとき、基底が出した
-     *   コードが、その言語で、実行時の例外に当たるもので止まることを求め、何で止めるかを、基底の仕様に任せる（決定
-     *   LANG_ADR145）。Go で、実行時の例外に当たるものは、panic。`Requirement.GO_REQ8` の、省略可能を外す式 `*<対象>` と、union の
-     *   アームを取り出す式 `<対象>.(<型>)` は、値が当たらなければ、Go が panic させる式で、基底 `go` は、その前に、確かめを
-     *   置いていなかった。
-     * @adr.consequence 基底 `go` が出すコードは、変わらない。panic するのは、アームの中で、絞り込んだ値を、初めて使う式: その前の
-     *   文（効果の呼び出し）は、動いている。panic は、`error` ではないので、配線の「例外を受ける文」
+     * - panic させるのは、絞り込んだ値の式: 省略可能を外す `*<対象>` が、`nil` を外す。union のアームを取り出す
+     *   `<対象>.(<型>)` が、当たらない。基底は、その前に、値を確かめるコードを出さない。
+     * - 絞り込んだ値を使わないアームは、式を置かないので、panic しない。
+     *
+     * @adr.context 約束 `language.contracts.Base.PredicateMismatch` は、述語が、値の形で当たらない値に、ケースを返したとき、基底が
+     *   出したコードが、アームの頭で、その言語で、実行時の例外に当たるもので止まることを求め、何で止めるかを、基底の要求に
+     *   任せる（決定 LANG_ADR145）。`Requirement.GO_REQ8` の、省略可能を外す式 `*<対象>` と、union のアームを取り出す式
+     *   `<対象>.(<型>)` は、値が当たらなければ、Go が panic させる式で、基底 `go` は、その前に、確かめを置いていなかった。
+     *   どの文書も、この panic を、基底の振る舞いとして、言っていなかった。
+     * @adr.consequence 基底 `go` が出すコードは、変わらない。panic は、`error` ではないので、配線の「例外を受ける文」
      *   （`errors.As` で、仕様の例外を受ける）は、受けず、op を呼んだ側の goroutine を、遡る。判定関数が返す分類の誤り
      *   （`*runtime.ClassificationError`: 真の述語が、ちょうど一つでない）は、`error` で返るままで、変わらない（決定 GO_ADR23）。
-     *   基底は、`panic` を呼ぶコードを出さない（同じ決定）: panic させるのは、Go の、ポインタと型の表明の決まり。Rust の基底は、
-     *   同じ所で、分類の誤りを、失敗の値で返す（決定 RUST_ADR42）。
-     * @adr.alternative 式の前で、値を確かめて、`*runtime.ClassificationError` を返す: 絞り込んだ値を使う所ごとに、当たるはずの
-     *   確かめが並ぶ。述語の誤りは、仕様が言う失敗ではなく、Go では、プログラムの誤りを panic で止める
-     * @adr.alternative 確かめて、基底が `panic` を呼ぶ（誤りを言う文を付けて）: Go が、同じ所で panic させるので、止まる所は
-     *   変わらず、コードだけが増える
+     *   基底は、`panic` を呼ぶコードを出さない（同じ決定）: panic させるのは、Go の、ポインタと型の表明の決まり。基底 `go` は、
+     *   約束を、二点で満たしていない。Go の型が `nil` を持つ位置（省略可能を外しても、Go の型が変わらない、並び、インデックスの
+     *   model、union）は、外す式がないので、止まらず、`nil` が、絞り込んだ型の値として渡る（未決: #493）。panic する位置でも、
+     *   止まる所は、アームの頭ではなく、絞り込んだ値を、初めて使う式で、その前の文の効果は、動いている（未決: #491）。
+     * @adr.alternative 分類の誤り `*runtime.ClassificationError` を、`error` で返す: 仕様の例外と同じ道（`error`）に、仕様にない
+     *   失敗が載り、配線の「例外を受ける文」の後ろの文が、それを、op の失敗として、上に返す。述語の誤りは、仕様が言う失敗では
+     *   なく、Go では、プログラムの誤りを panic で止める
      */
     @adr.proposed
     GO_ADR91;
