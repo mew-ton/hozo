@@ -1681,7 +1681,7 @@ type matchValue struct {
 	typ exprType
 }
 
-// matchSubject は `match [x] by C` の対象（C は classify。解決できていなければ nil）。MATCH_REQ7 の
+// matchSubject は `match ([x] by C)` の対象（C は classify。解決できていなければ nil）。MATCH_REQ7 の
 // 「値の分類・op の分類なのに対象がない」「状態の分類なのに対象がある」と、値を対象にした match の MATCH_REQ6。
 func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.MatchSubject, *matchValue) {
 	if c != nil && c.IsSubjectless() {
@@ -1704,14 +1704,14 @@ func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.Mat
 				if n, ok := m.Subject.(*ast.NameAtom); ok {
 					a.peek(n.Name, w.vsc) // 束縛を書いていれば使ったことにする（WIRE_REQ8 を重ねない）
 				}
-				a.errorf("MATCH_REQ7", m.Subject.NodeSpan(), "classify %s は状態の分類なので、match に対象は書けない（対象は分類の宣言が持つ。match by %s と書く）", c.Name, m.Classifier.String())
+				a.errorf("MATCH_REQ7", m.Subject.NodeSpan(), "classify %s は状態の分類なので、match に対象は書けない（対象は分類の宣言が持つ。match (by %s) と書く）", c.Name, m.Classifier.String())
 			}
 			return ir.ClassifyOwnedSubject{}, nil
 		}
 	}
 	if m.Subject == nil {
 		if c != nil && c.SubjectType() != nil {
-			a.errorf("MATCH_REQ7", m.Classifier.Span, "classify %s は%sなので、match に対象が要る（match 値 by %s と書く）", c.Name, classifyKindName(c), m.Classifier.String())
+			a.errorf("MATCH_REQ7", m.Classifier.Span, "classify %s は%sなので、match に対象が要る（match (値 by %s) と書く）", c.Name, classifyKindName(c), m.Classifier.String())
 		}
 		return nil, nil
 	}
@@ -1727,12 +1727,12 @@ func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.Mat
 	return ir.ValueSubject{Atom: atom}, value
 }
 
-// standardSubject は `match x by list` / `by nullable` の対象: 型が list<T>（by list）か nullable<T>（by nullable）の値
+// standardSubject は `match (x by list)` / `by nullable` の対象: 型が list<T>（by list）か nullable<T>（by nullable）の値
 // （main/docs/check.md「標準の分類」）。状態に限らない。MATCH_REQ7: 対象がない、対象の型が array / optional でない。
 func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *matchValue) {
 	name := m.Classifier.String()
 	if m.Subject == nil {
-		a.errorf("MATCH_REQ7", m.Classifier.Span, "match by %s には対象の値が要る（match 値 by %s と書く）", name, name)
+		a.errorf("MATCH_REQ7", m.Classifier.Span, "match の by %s には対象の値が要る（match (値 by %s) と書く）", name, name)
 		return nil, nil
 	}
 	typ, atom, key := a.evalAtomKey(w, m.Subject)
@@ -1753,7 +1753,7 @@ func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *m
 			if name == ir.ClassifyNullable {
 				want = "nullable<T>（T?）"
 			}
-			a.errorf("MATCH_REQ7", m.Subject.NodeSpan(), "match by %s の対象の型は %s でなければならないが、%s", name, want, exprName(typ))
+			a.errorf("MATCH_REQ7", m.Subject.NodeSpan(), "match (… by %s) の対象の型は %s でなければならないが、%s", name, want, exprName(typ))
 			value.typ = unknownType()
 		}
 	}
@@ -1763,7 +1763,7 @@ func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *m
 	return ir.ValueSubject{Atom: atom}, value
 }
 
-// resolveClassifier は `match x by C` / `match by C` の C: classify（値の分類、op の分類、状態の分類）。
+// resolveClassifier は `match (x by C)` / `match (by C)` の C: classify（値の分類、op の分類、状態の分類）。
 // どの名前空間のものでもよく、別の名前空間のものは修飾して書く。状態の分類が別の名前空間のものなら RES_REQ5
 // （読むのは状態で、状態を読めるのは持ち主の名前空間だけ。main/docs/check.md「置き場」）。
 func (a *analyzer) resolveClassifier(w *wiring, m *ast.Match) *ir.Classify {
@@ -1776,7 +1776,7 @@ func (a *analyzer) resolveClassifier(w *wiring, m *ast.Match) *ir.Classify {
 		return nil
 	}
 	if _, isStates := c.SubjectStates(); isStates && r.sym.ns != w.sc.ns {
-		a.errorf("RES_REQ5", m.Classifier.Span, "classify %s は別の名前空間の状態の分類で、match by では読めない（状態を読めるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通して読む）", c.Name, nsName(r.sym.ns))
+		a.errorf("RES_REQ5", m.Classifier.Span, "classify %s は別の名前空間の状態の分類で、match (by …) では読めない（状態を読めるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通して読む）", c.Name, nsName(r.sym.ns))
 		return nil
 	}
 	return c
