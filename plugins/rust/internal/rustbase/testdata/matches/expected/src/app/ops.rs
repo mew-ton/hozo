@@ -119,6 +119,28 @@ pub trait Ops {
     /// Throws: app.Missing
     /// Effects: app.say
     fn blocks(&self, item: &Option<Item>, names: &Vec<String>) -> Result<String, hozo_runtime::Error>;
+
+    /// subjects は op app.subjects。
+    ///
+    /// Effects: app.say
+    fn subjects(&self, a: &Option<String>, b: &Option<String>) -> Result<String, hozo_runtime::Error>;
+
+    /// answers は op app.answers。
+    ///
+    /// Effects: app.say
+    fn answers(&self, item: &Item) -> Result<String, hozo_runtime::Error>;
+
+    /// only_title は op app.onlyTitle。
+    fn only_title(&self, page: &Page) -> Result<String, hozo_runtime::Error>;
+
+    /// through は op app.through。
+    fn through(&self, item: &Item) -> Result<String, hozo_runtime::Error>;
+
+    /// shadow は op app.shadow。
+    ///
+    /// Reads: app.log
+    /// Effects: app.sayAll
+    fn shadow(&self) -> Result<Vec<String>, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
@@ -268,5 +290,25 @@ impl Ops for Impl {
 
     fn blocks(&self, item: &Option<Item>, names: &Vec<String>) -> Result<String, hozo_runtime::Error> {
         Impl::blocks(self, item, names)
+    }
+
+    fn subjects(&self, a: &Option<String>, b: &Option<String>) -> Result<String, hozo_runtime::Error> {
+        Impl::subjects(self, a, b)
+    }
+
+    fn answers(&self, item: &Item) -> Result<String, hozo_runtime::Error> {
+        Impl::answers(self, item)
+    }
+
+    fn only_title(&self, page: &Page) -> Result<String, hozo_runtime::Error> {
+        Impl::only_title(self, page)
+    }
+
+    fn through(&self, item: &Item) -> Result<String, hozo_runtime::Error> {
+        Impl::through(self, item)
+    }
+
+    fn shadow(&self) -> Result<Vec<String>, hozo_runtime::Error> {
+        Impl::shadow(self)
     }
 }

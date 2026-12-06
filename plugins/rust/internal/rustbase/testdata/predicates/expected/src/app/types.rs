@@ -234,6 +234,41 @@ impl hozo_runtime::Json for Chain {
     }
 }
 
+/// Wrap は model app.Wrap。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Wrap {
+    pub link: Option<Link>,
+}
+
+impl hozo_runtime::Json for Wrap {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_optional(&mut m, "link", &self.link)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Wrap {
+    const NAME: &'static str = "app.Wrap";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "link" => f0 = hozo_runtime::json::read_field(&mut a)?,
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        Ok(Self {
+            link: f0,
+        })
+    }
+}
+
 /// Bad は exception app.Bad。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Bad {}
@@ -259,6 +294,9 @@ pub const EFFECT_SAY: hozo_runtime::Effect = hozo_runtime::Effect("app.say");
 
 /// EFFECT_KEEP は effect app.keep。
 pub const EFFECT_KEEP: hozo_runtime::Effect = hozo_runtime::Effect("app.keep");
+
+/// EFFECT_KEEP_BOTH は effect app.keepBoth。
+pub const EFFECT_KEEP_BOTH: hozo_runtime::Effect = hozo_runtime::Effect("app.keepBoth");
 
 /// EFFECT_MARK は effect app.mark。
 pub const EFFECT_MARK: hozo_runtime::Effect = hozo_runtime::Effect("app.mark");

@@ -70,6 +70,29 @@ pub trait Ops {
 
     /// link は op app.link。
     fn link(&self, chain: &Chain) -> Result<String, hozo_runtime::Error>;
+
+    /// tail は op app.tail。
+    fn tail(&self, link: &Link) -> Result<String, hozo_runtime::Error>;
+
+    /// deep_tail は op app.deepTail。
+    fn deep_tail(&self, wrap: &Wrap) -> Result<String, hozo_runtime::Error>;
+
+    /// label は op app.label。
+    ///
+    /// Effects: app.keep, app.say
+    fn label(&self, wrap: &Wrap) -> Result<(), hozo_runtime::Error>;
+
+    /// pair は op app.pair。
+    ///
+    /// Reads: app.token, app.backup
+    /// Effects: app.keepBoth, app.keep
+    fn pair(&self) -> Result<String, hozo_runtime::Error>;
+
+    /// memo_kind は op app.memoKind。
+    ///
+    /// Reads: app.memo
+    /// Effects: app.keep
+    fn memo_kind(&self) -> Result<String, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
@@ -84,7 +107,11 @@ pub struct Impl {
     pub(super) leaves: std::rc::Rc<dyn Leaves>,
     pub(super) log: std::rc::Rc<dyn LogState>,
     pub(super) token: std::rc::Rc<dyn TokenState>,
+    pub(super) backup: std::rc::Rc<dyn BackupState>,
+    pub(super) memo: std::rc::Rc<dyn MemoState>,
     pub(super) session: std::rc::Rc<dyn SessionState>,
+    pub(super) pair: std::rc::Rc<dyn PairState>,
+    pub(super) memo_kind: std::rc::Rc<dyn MemoKindState>,
     pub(super) address: std::rc::Rc<dyn AddressCases>,
     pub(super) contact: std::rc::Rc<dyn ContactCases>,
     pub(super) cover: std::rc::Rc<dyn CoverCases>,
@@ -94,6 +121,7 @@ pub struct Impl {
     pub(super) link_kind: std::rc::Rc<dyn LinkKindCases>,
     pub(super) sole: std::rc::Rc<dyn SoleCases>,
     pub(super) stock: std::rc::Rc<dyn StockCases>,
+    pub(super) tail: std::rc::Rc<dyn TailCases>,
     pub(super) twins: std::rc::Rc<dyn TwinsCases>,
     pub(super) size: std::rc::Rc<dyn crate::kinds::SizeCases>,
 }
@@ -104,7 +132,11 @@ impl Impl {
         leaves: std::rc::Rc<dyn Leaves>,
         log: std::rc::Rc<dyn LogState>,
         token: std::rc::Rc<dyn TokenState>,
+        backup: std::rc::Rc<dyn BackupState>,
+        memo: std::rc::Rc<dyn MemoState>,
         session: std::rc::Rc<dyn SessionState>,
+        pair: std::rc::Rc<dyn PairState>,
+        memo_kind: std::rc::Rc<dyn MemoKindState>,
         address: std::rc::Rc<dyn AddressCases>,
         contact: std::rc::Rc<dyn ContactCases>,
         cover: std::rc::Rc<dyn CoverCases>,
@@ -114,6 +146,7 @@ impl Impl {
         link_kind: std::rc::Rc<dyn LinkKindCases>,
         sole: std::rc::Rc<dyn SoleCases>,
         stock: std::rc::Rc<dyn StockCases>,
+        tail: std::rc::Rc<dyn TailCases>,
         twins: std::rc::Rc<dyn TwinsCases>,
         size: std::rc::Rc<dyn crate::kinds::SizeCases>,
     ) -> Impl {
@@ -121,7 +154,11 @@ impl Impl {
             leaves,
             log,
             token,
+            backup,
+            memo,
             session,
+            pair,
+            memo_kind,
             address,
             contact,
             cover,
@@ -131,6 +168,7 @@ impl Impl {
             link_kind,
             sole,
             stock,
+            tail,
             twins,
             size,
         }
@@ -212,5 +250,25 @@ impl Ops for Impl {
 
     fn link(&self, chain: &Chain) -> Result<String, hozo_runtime::Error> {
         Impl::link(self, chain)
+    }
+
+    fn tail(&self, link: &Link) -> Result<String, hozo_runtime::Error> {
+        Impl::tail(self, link)
+    }
+
+    fn deep_tail(&self, wrap: &Wrap) -> Result<String, hozo_runtime::Error> {
+        Impl::deep_tail(self, wrap)
+    }
+
+    fn label(&self, wrap: &Wrap) -> Result<(), hozo_runtime::Error> {
+        Impl::label(self, wrap)
+    }
+
+    fn pair(&self) -> Result<String, hozo_runtime::Error> {
+        Impl::pair(self)
+    }
+
+    fn memo_kind(&self) -> Result<String, hozo_runtime::Error> {
+        Impl::memo_kind(self)
     }
 }

@@ -322,4 +322,119 @@ impl Impl {
             }
         });
     }
+
+    /// tail は op app.tail。
+    pub fn tail(&self, link: &Link) -> Result<String, hozo_runtime::Error> {
+        // match (link.rest by app.Tail)
+        let v0: Option<Chain> = link.rest.as_ref().map(|v1| <Chain>::clone(&v1));
+        return Ok(match super::classify_tail(&*self.tail, &v0)? {
+            // Ending: link.rest は app.Title
+            Tail::Ending => {
+                let Some(Chain::End(v2)) = link.rest.as_deref() else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Tail", hits: Vec::new() }.into());
+                };
+                <String>::clone(&v2.title)
+            }
+            // Open
+            Tail::Open => String::from("open"),
+        });
+    }
+
+    /// deep_tail は op app.deepTail。
+    pub fn deep_tail(&self, wrap: &Wrap) -> Result<String, hozo_runtime::Error> {
+        // match (wrap.link.rest by app.Tail)
+        let v0: Option<Box<Chain>> = wrap.link.as_ref().and_then(|v1| <Option<Box<Chain>>>::clone(&v1.rest));
+        let v2: Option<Chain> = v0.as_ref().map(|v3| <Chain>::clone(&v3));
+        return Ok(match super::classify_tail(&*self.tail, &v2)? {
+            // Ending: wrap.link.rest は app.Title
+            Tail::Ending => {
+                let Some(Chain::End(v4)) = v0.as_deref() else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Tail", hits: Vec::new() }.into());
+                };
+                <String>::clone(&v4.title)
+            }
+            // Open
+            Tail::Open => String::from("open"),
+        });
+    }
+
+    /// label は op app.label。
+    ///
+    /// Effects: app.keep, app.say
+    pub fn label(&self, wrap: &Wrap) -> Result<(), hozo_runtime::Error> {
+        // match (wrap.link.label by app.Contact)
+        let v0: Option<String> = wrap.link.as_ref().map(|v1| <String>::clone(&v1.label));
+        match super::classify_contact(&*self.contact, &v0)? {
+            // Mail: wrap.link.label は app.Email
+            Contact::Mail => {
+                let Some(v2) = &v0 else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Contact", hits: Vec::new() }.into());
+                };
+                self.token.keep(&Email(<String>::clone(&v2)))?;
+            }
+            // Text: wrap.link.label は string
+            Contact::Text => {
+                let Some(v3) = &v0 else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Contact", hits: Vec::new() }.into());
+                };
+                self.log.say(&v3)?;
+            }
+            // Silent
+            Contact::Silent => {}
+        }
+        Ok(())
+    }
+
+    /// pair は op app.pair。
+    ///
+    /// Reads: app.token, app.backup
+    /// Effects: app.keepBoth, app.keep
+    pub fn pair(&self) -> Result<String, hozo_runtime::Error> {
+        // match (by app.Pair)
+        return Ok(match super::classify_pair(&*self.pair)? {
+            // Both: token は app.Email、backup は app.Email
+            Pair::Both => {
+                let token = self.token.get()?;
+                let Some(v0) = &token else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Pair", hits: Vec::new() }.into());
+                };
+                let backup = self.backup.get()?;
+                let Some(v1) = &backup else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Pair", hits: Vec::new() }.into());
+                };
+                self.token.keep_both(&v1, &v0)?;
+                String::from("both")
+            }
+            // Spare: backup は app.Email
+            Pair::Spare => {
+                let backup = self.backup.get()?;
+                let Some(v2) = &backup else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Pair", hits: Vec::new() }.into());
+                };
+                self.token.keep(&v2)?;
+                String::from("spare")
+            }
+            // Neither
+            Pair::Neither => String::from("neither"),
+        });
+    }
+
+    /// memo_kind は op app.memoKind。
+    ///
+    /// Reads: app.memo
+    /// Effects: app.keep
+    pub fn memo_kind(&self) -> Result<String, hozo_runtime::Error> {
+        // match (by app.MemoKind)
+        return Ok(match super::classify_memo_kind(&*self.memo_kind)? {
+            // Mailable: memo は app.Email
+            MemoKind::Mailable => {
+                let memo_ = self.memo.get()?;
+                let memo: String = String::from("shadow");
+                self.token.keep(&Email(<String>::clone(&memo_)))?;
+                <String>::clone(&memo)
+            }
+            // Plain
+            MemoKind::Plain => String::from("plain"),
+        });
+    }
 }

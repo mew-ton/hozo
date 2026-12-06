@@ -1,0 +1,30 @@
+// 要求（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）にあるが、まだ出さない、配線の本体の書き方を、op ごとに一つ
+// （plugins/rust/internal/rustbase/match.go）。各 op の上のコメントが、その書き方。出せる書き方の op（plain）には、出ない。
+
+namespace a {
+  exception Gone;
+  fn fail(): never throws Gone;
+
+  // 「返らない」文（throw）で終わる、「返らない」ブロック: 出せる
+  export fn plain(name: string?): string
+    throws Gone
+  {
+    return match (name by nullable) {
+      Some => name;
+      None => {
+        throw Gone;
+      };
+    };
+  }
+  // 「返らない」呼び出しを return するアームのブロック: IR が、その文を持たない（未決: #462）
+  export fn returnsNever(name: string?): string
+    throws Gone
+  {
+    return match (name by nullable) {
+      Some => name;
+      None => {
+        return fail();
+      };
+    };
+  }
+}

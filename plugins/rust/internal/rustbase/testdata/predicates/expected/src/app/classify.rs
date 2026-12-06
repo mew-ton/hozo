@@ -379,6 +379,42 @@ pub fn classify_link_kind(c: &dyn LinkKindCases, v: &Option<Link>) -> Result<Lin
     )
 }
 
+/// Tail は classify app.Tail。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tail {
+    Ending,
+    Open,
+}
+
+impl Tail {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Tail::Ending => "Ending",
+            Tail::Open => "Open",
+        }
+    }
+}
+
+/// TailCases は分類 app.Tail のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+pub trait TailCases {
+    /// ending はケース Ending の述語。
+    fn ending(&self, v: &Option<Chain>) -> Result<bool, hozo_runtime::Error>;
+    /// open はケース Open の述語。
+    fn open(&self, v: &Option<Chain>) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// classify_tail は v を app.Tail で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_tail(c: &dyn TailCases, v: &Option<Chain>) -> Result<Tail, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.Tail",
+        [
+            ("Ending", Tail::Ending, c.ending(v)),
+            ("Open", Tail::Open, c.open(v)),
+        ],
+    )
+}
+
 /// Session は classify app.Session。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Session {
@@ -406,6 +442,65 @@ pub fn classify_session(s: &dyn SessionState) -> Result<Session, hozo_runtime::E
             ("Active", Session::Active, s.active()),
             ("Idle", Session::Idle, s.idle()),
             ("Out", Session::Out, s.out()),
+        ],
+    )
+}
+
+/// Pair は classify app.Pair。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pair {
+    Both,
+    Spare,
+    Neither,
+}
+
+impl Pair {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Pair::Both => "Both",
+            Pair::Spare => "Spare",
+            Pair::Neither => "Neither",
+        }
+    }
+}
+
+/// classify_pair は状態を app.Pair で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_pair(s: &dyn PairState) -> Result<Pair, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.Pair",
+        [
+            ("Both", Pair::Both, s.both()),
+            ("Spare", Pair::Spare, s.spare()),
+            ("Neither", Pair::Neither, s.neither()),
+        ],
+    )
+}
+
+/// MemoKind は classify app.MemoKind。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MemoKind {
+    Mailable,
+    Plain,
+}
+
+impl MemoKind {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            MemoKind::Mailable => "Mailable",
+            MemoKind::Plain => "Plain",
+        }
+    }
+}
+
+/// classify_memo_kind は状態を app.MemoKind で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_memo_kind(s: &dyn MemoKindState) -> Result<MemoKind, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.MemoKind",
+        [
+            ("Mailable", MemoKind::Mailable, s.mailable()),
+            ("Plain", MemoKind::Plain, s.plain()),
         ],
     )
 }

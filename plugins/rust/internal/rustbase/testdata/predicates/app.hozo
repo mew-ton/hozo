@@ -25,13 +25,18 @@ namespace app {
   // 型の輪: Chain のアーム More は Box<Option<Link>>
   model Link { label: string; rest: Chain?; }
   union Chain { End: Title; More: Link?; }
+  // 省略可能を通るパスの頭になる model
+  model Wrap { link: Link?; }
   exception Bad;
   exception Gone;
 
   state log: list<string>;
   state token: nullable<Email>;
+  state backup: nullable<Email>;
+  state memo: single<string>;
   effect fn say(text: string): effects log.post;
   effect fn keep(email: Email): effects token.put;
+  effect fn keepBoth(a: Email, b: Email): effects token.put;
   effect fn mark(flag: boolean): effects log.post;
   effect fn note(text: string, email: Email?): effects log.post;
   /** 人が書く葉 */
@@ -59,8 +64,14 @@ namespace app {
   // 型で決まる分類（残りのケースが、型の輪の中のアームを受ける）と、その中で使う、述語で決まる分類
   classify ChainKind of Chain { Ended: Chain as Title; Linked: Chain as else; }
   classify LinkKind of Link? { Named: Link? as Link; Blank; }
+  // 型の輪の中の、省略可能な union（Option<Box<Chain>> のフィールド）を、アームの型に絞る
+  classify Tail of Chain? { Ending: Chain? as Title; Open; }
   // 述語で決まる状態の分類（単位になる）
   classify Session of token { Active: token as Email; Idle: token as Email; Out; }
+  // 対象の状態が二つの、述語で決まる状態の分類: 一つのケースが、二つの状態を絞り込む
+  classify Pair of token, backup { Both: token as Email, backup as Email; Spare: backup as Email; Neither; }
+  // 状態を、scalar に絞り込む、述語で決まる状態の分類
+  classify MemoKind of memo { Mailable: memo as Email; Plain; }
 
   // 別の名前空間の値の分類: return match。アームの並びは、ケースの宣言の順。ケースで絞っただけの対象は、置き換えない
   export fn sizeLabel(parcel: kinds.Parcel): string {
@@ -226,6 +237,58 @@ namespace app {
           Blank => "blank";
         };
       };
+    };
+  }
+
+  // Option<Box<Chain>> のフィールドから、Some の中のヴァリアントを取り出す: let の右は <対象>.as_deref()
+  export fn tail(link: Link): string {
+    return match (link.rest by Tail) {
+      Ending => link.rest.title;
+      Open => "open";
+    };
+  }
+
+  // 同じ絞り込みで、対象が、省略可能を通るパス: 先に受けた v<n>（Option<Box<Chain>>）から、.as_deref() で取り出す
+  export fn deepTail(wrap: Wrap): string {
+    return match (wrap.link.rest by Tail) {
+      Ending => wrap.link.rest.title;
+      Open => "open";
+    };
+  }
+
+  // 対象が、省略可能を通るパス: 先に let v<n> に受け、判定の関数にも、アームの let … else にも、その v<n> を使う
+  export fn label(wrap: Wrap) {
+    match (wrap.link.label by Contact) {
+      Text => say(wrap.link.label);
+      Mail => keep(wrap.link.label);
+      Silent => none;
+    }
+  }
+
+  // 対象の状態が二つ: コメントは「、」でつなぐ。状態ごとに、読む let と let … else を、続けて置く。使う状態だけを読む
+  export fn pair(): string {
+    return match (by Pair) {
+      Both => {
+        keepBoth(backup, token);
+        return "both";
+      };
+      Spare => {
+        keep(backup);
+        return "spare";
+      };
+      Neither => "neither";
+    };
+  }
+
+  // アームの頭で読む状態の名前は、そのアームの val の名前（memo_ は、Rust では memo）を避ける: 読んだ値は memo_
+  export fn memoKind(): string {
+    return match (by MemoKind) {
+      Mailable => {
+        val memo_: string = "shadow";
+        keep(memo);
+        return memo_;
+      };
+      Plain => "plain";
     };
   }
 }

@@ -26,6 +26,22 @@ pub trait TokenState {
     fn get(&self) -> Result<Option<Email>, hozo_runtime::Error>;
     /// keep は命令（効果 app.keep、effects app.token.put）。
     fn keep(&self, email: &Email) -> Result<(), hozo_runtime::Error>;
+    /// keep_both は命令（効果 app.keepBoth、effects app.token.put）。
+    fn keep_both(&self, a: &Email, b: &Email) -> Result<(), hozo_runtime::Error>;
+}
+
+/// BackupState は状態 app.backup（nullable<app.Email>）の単位。実装は Impl::new の引数 backup に渡す。
+pub trait BackupState {
+    /// is_empty は問い合わせ（形 nullable で決まる）: app.backup に値がなければ true。
+    fn is_empty(&self) -> Result<bool, hozo_runtime::Error>;
+    /// get は問い合わせ（形 nullable で決まる）: app.backup の値。なければ None。
+    fn get(&self) -> Result<Option<Email>, hozo_runtime::Error>;
+}
+
+/// MemoState は状態 app.memo（single<string>）の単位。実装は Impl::new の引数 memo に渡す。
+pub trait MemoState {
+    /// get は問い合わせ（形 single で決まる）: app.memo の値。
+    fn get(&self) -> Result<String, hozo_runtime::Error>;
 }
 
 /// SessionState は状態の分類 app.Session（app.token を対象にした classify）の単位。実装は Impl::new の引数 session に渡す。
@@ -36,4 +52,22 @@ pub trait SessionState {
     fn idle(&self) -> Result<bool, hozo_runtime::Error>;
     /// out は問い合わせ: ケース Out の述語。
     fn out(&self) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// PairState は状態の分類 app.Pair（app.token、app.backup を対象にした classify）の単位。実装は Impl::new の引数 pair に渡す。
+pub trait PairState {
+    /// both は問い合わせ: ケース Both の述語。
+    fn both(&self) -> Result<bool, hozo_runtime::Error>;
+    /// spare は問い合わせ: ケース Spare の述語。
+    fn spare(&self) -> Result<bool, hozo_runtime::Error>;
+    /// neither は問い合わせ: ケース Neither の述語。
+    fn neither(&self) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// MemoKindState は状態の分類 app.MemoKind（app.memo を対象にした classify）の単位。実装は Impl::new の引数 memo_kind に渡す。
+pub trait MemoKindState {
+    /// mailable は問い合わせ: ケース Mailable の述語。
+    fn mailable(&self) -> Result<bool, hozo_runtime::Error>;
+    /// plain は問い合わせ: ケース Plain の述語。
+    fn plain(&self) -> Result<bool, hozo_runtime::Error>;
 }

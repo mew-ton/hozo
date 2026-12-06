@@ -46,6 +46,11 @@ namespace app {
   classify Must of boolean { Yes: boolean as true; }
   classify MustNot of boolean { Never: boolean as false; }
   classify Tri of boolean? { Set: boolean? as true; Unset: boolean? as else; }
+  // literal: boolean? の、真だけ（偽と、ない値は、分類の誤り）、真と偽（ない値は、分類の誤り）
+  classify OnlySet of boolean? { IsSet: boolean? as true; }
+  classify Answer of boolean? { Yea: boolean? as true; Nay: boolean? as false; }
+  // variant: どのケースにも入らないアームに、リテラルの型のアーム（Off）がある
+  classify OnlyTitle of Page { JustTitle: Page as Title; }
   // 型で決まる状態の分類: variant と presence
   classify Stage of stage { Showing: stage as Title; Broken: stage as Problem; Hidden: stage as else; }
   classify SignedIn of token { Yes: token as Email; No: token as else; }
@@ -355,6 +360,63 @@ namespace app {
         };
       };
       None => text;
+    };
+  }
+
+  // 名前でもパスでもない対象の、コメントの書き方: 並びのリテラルは […]、none は none、?? の式は … ?? …
+  export fn subjects(a: string?, b: string?): string {
+    val x = match (["a"] by list) {
+      Empty => "empty";
+      HasItems => "some";
+    };
+    say(x);
+    val y = match (none by Present) {
+      Has => "has";
+      Lacks => "lacks";
+    };
+    say(y);
+    return match (a ?? b by nullable) {
+      Some => "some";
+      None => "none";
+    };
+  }
+
+  // boolean? の分類の誤りのアーム: Some(false) | None と、None だけ。コメントは、書かない
+  export fn answers(item: Item): string {
+    val a = match (item.flag by OnlySet) {
+      IsSet => "set";
+    };
+    say(a);
+    return match (item.flag by Answer) {
+      Nay => "nay";
+      Yea => "yea";
+    };
+  }
+
+  // 分類の誤りのアームに、リテラルの型のヴァリアント（束ねない: Page::Off）が入る
+  export fn onlyTitle(page: Page): string {
+    return match (page by OnlyTitle) {
+      JustTitle => page.title;
+    };
+  }
+
+  // 対象が、省略可能を通るパス: 先に let v<n> に受ける（番号は、式の中の名前より前）。束ねるのも、その v<n> から
+  export fn through(item: Item): string {
+    return match (item.next.name by nullable) {
+      Some => item.next.name;
+      None => "none";
+    };
+  }
+
+  // match の前に読んだ状態の名前は、アームの中の val の名前（log_ は、Rust では log）を避ける: 読んだ値は log_
+  export fn shadow(): string[] {
+    return match (log by list) {
+      HasItems => {
+        val log_: string[] = ["shadow"];
+        sayAll(log);
+        return log_;
+      };
+      Empty => log;
     };
   }
 }

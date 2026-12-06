@@ -510,4 +510,98 @@ impl Impl {
             None => <String>::clone(&text),
         });
     }
+
+    /// subjects は op app.subjects。
+    ///
+    /// Effects: app.say
+    pub fn subjects(&self, a: &Option<String>, b: &Option<String>) -> Result<String, hozo_runtime::Error> {
+        // match ([…] by list)
+        let v0: Vec<String> = vec![String::from("a")];
+        let x: String = match v0.is_empty() {
+            // Empty
+            true => String::from("empty"),
+            // HasItems
+            false => String::from("some"),
+        };
+        self.log.say(&x)?;
+        // match (none by app.Present)
+        let v1: Option<Item> = None;
+        let y: String = match &v1 {
+            // Has
+            Some(_) => String::from("has"),
+            // Lacks
+            None => String::from("lacks"),
+        };
+        self.log.say(&y)?;
+        // match (… ?? … by nullable)
+        let v2: Option<String> = match &a { Some(v3) => Some(<String>::clone(&v3)), None => <Option<String>>::clone(&b) };
+        return Ok(match &v2 {
+            // Some
+            Some(_) => String::from("some"),
+            // None
+            None => String::from("none"),
+        });
+    }
+
+    /// answers は op app.answers。
+    ///
+    /// Effects: app.say
+    pub fn answers(&self, item: &Item) -> Result<String, hozo_runtime::Error> {
+        // match (item.flag by app.OnlySet)
+        let a: String = match &item.flag {
+            // IsSet: item.flag は true
+            Some(true) => String::from("set"),
+            Some(false) | None => return Err(hozo_runtime::ClassificationError { classify: "app.OnlySet", hits: Vec::new() }.into()),
+        };
+        self.log.say(&a)?;
+        // match (item.flag by app.Answer)
+        return Ok(match &item.flag {
+            // Yea: item.flag は true
+            Some(true) => String::from("yea"),
+            // Nay: item.flag は false
+            Some(false) => String::from("nay"),
+            None => return Err(hozo_runtime::ClassificationError { classify: "app.Answer", hits: Vec::new() }.into()),
+        });
+    }
+
+    /// only_title は op app.onlyTitle。
+    pub fn only_title(&self, page: &Page) -> Result<String, hozo_runtime::Error> {
+        // match (page by app.OnlyTitle)
+        return Ok(match &page {
+            // JustTitle: page は app.Title
+            Page::Ready(v0) => <String>::clone(&v0.title),
+            Page::Failed(_) | Page::Code(_) | Page::Note(_) | Page::Off => return Err(hozo_runtime::ClassificationError { classify: "app.OnlyTitle", hits: Vec::new() }.into()),
+        });
+    }
+
+    /// through は op app.through。
+    pub fn through(&self, item: &Item) -> Result<String, hozo_runtime::Error> {
+        // match (item.next.name by nullable)
+        let v0: Option<String> = item.next.as_ref().map(|v1| <String>::clone(&v1.name));
+        return Ok(match &v0 {
+            // Some: item.next.name は string
+            Some(v2) => <String>::clone(&v2),
+            // None
+            None => String::from("none"),
+        });
+    }
+
+    /// shadow は op app.shadow。
+    ///
+    /// Reads: app.log
+    /// Effects: app.sayAll
+    pub fn shadow(&self) -> Result<Vec<String>, hozo_runtime::Error> {
+        let log_ = self.log.get()?;
+        // match (log by list)
+        return Ok(match log_.is_empty() {
+            // Empty
+            true => <Vec<String>>::clone(&log_),
+            // HasItems
+            false => {
+                let log: Vec<String> = vec![String::from("shadow")];
+                self.log.say_all(&log_)?;
+                <Vec<String>>::clone(&log)
+            }
+        });
+    }
 }
