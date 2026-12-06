@@ -318,9 +318,11 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 	return json.Unmarshal(data, dst.Addr().Interface())
 }
 
-// jsonDatetime は、型 t が time.Time（datetime）なら、JSON の文字列 data の、秒の小数部が 9 桁までかを確かめる（約束
-// language.contracts.Base.JSON の datetime の行）。time.Time の読み方は、10 桁以上も読んで、9 桁に切る。ほかの型と、文字列でない
-// data は、見ない（読めない値かは、encoding/json が決める）。
+// jsonDatetime は、型 t が time.Time（datetime）なら、JSON の文字列 data が、約束 language.contracts.Base.JSON の datetime の行
+// （決定 LANG_ADR161）の形かを確かめる: `2006-01-02T15:04:05` の各欄が 2 桁（年は 4 桁）、区切りは大文字の T、小数部は `.` と
+// 1〜9 桁、時刻帯は大文字の Z か ±hh:mm（hh は 00〜23、mm は 00〜59）。time.Time の読み方は、この形の外（小数点のコンマ、
+// 一桁の時、10 桁以上の小数部、+24:00 などの時刻帯）も読むので、先に確かめる。日付があるか、時、分、秒の範囲は、time.Time の
+// 読み方が確かめる。ほかの型と、文字列でない data は、見ない（読めない値かは、encoding/json が決める）。
 func jsonDatetime(t reflect.Type, data []byte) error {
 	if t != reflect.TypeFor[time.Time]() {
 		return nil
@@ -329,19 +331,48 @@ func jsonDatetime(t reflect.Type, data []byte) error {
 	if json.Unmarshal(data, &text) != nil {
 		return nil
 	}
-	if dot := strings.IndexByte(text, '.'); dot >= 0 {
-		digits := 0
-		for _, c := range text[dot+1:] {
-			if c < '0' || c > '9' {
-				break
-			}
-			digits++
-		}
-		if digits > 9 {
-			return fmt.Errorf("datetime %q: more than 9 fractional digits", text)
-		}
+	if !jsonDatetimeForm(text) {
+		return fmt.Errorf("datetime %q: not the RFC 3339 form", text)
 	}
 	return nil
+}
+
+// jsonDatetimeForm は、text が、jsonDatetime の言う形か。
+func jsonDatetimeForm(text string) bool {
+	// 年月日と時刻: 数字の位置と、区切りの位置
+	const layout = "dddd-dd-ddTdd:dd:dd"
+	if len(text) < len(layout) {
+		return false
+	}
+	for i := range len(layout) {
+		if c := text[i]; layout[i] == 'd' && (c < '0' || c > '9') || layout[i] != 'd' && c != layout[i] {
+			return false
+		}
+	}
+	rest := text[len(layout):]
+	if strings.HasPrefix(rest, ".") {
+		digits := 0
+		for digits+1 < len(rest) && rest[digits+1] >= '0' && rest[digits+1] <= '9' {
+			digits++
+		}
+		if digits == 0 || digits > 9 {
+			return false
+		}
+		rest = rest[digits+1:]
+	}
+	if rest == "Z" {
+		return true
+	}
+	if len(rest) != 6 || rest[0] != '+' && rest[0] != '-' || rest[3] != ':' {
+		return false
+	}
+	for _, i := range []int{1, 2, 4, 5} {
+		if rest[i] < '0' || rest[i] > '9' {
+			return false
+		}
+	}
+	hours, minutes := int(rest[1]-'0')*10+int(rest[2]-'0'), int(rest[4]-'0')*10+int(rest[5]-'0')
+	return hours <= 23 && minutes <= 59
 }
 
 // errJSONNotObject は、jsonSplit に渡した JSON が、オブジェクトでないこと。
