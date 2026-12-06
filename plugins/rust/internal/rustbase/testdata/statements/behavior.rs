@@ -6,13 +6,17 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rustbase_fixture::app::{CurrentState, DepOps, Gone, Id, Impl, Ops, Row, RowsState, TitleState};
+use rustbase_fixture::app::{
+    CurrentState, DepOps, Gone, Id, Impl, Ops, Row, RowsState, TitleState, TypeState, V0State,
+};
 
 #[derive(Default)]
 struct Memory {
     rows: RefCell<Vec<Row>>,
     current: RefCell<Option<Row>>,
     title: RefCell<String>,
+    kind: RefCell<String>,
+    v0: RefCell<Option<Id>>,
     loads: Cell<i64>,
     reads: Cell<i64>,
     log: RefCell<Vec<String>>,
@@ -118,6 +122,22 @@ impl TitleState for Memory {
     }
 }
 
+impl TypeState for Memory {
+    fn get(&self) -> Result<String, Error> {
+        Ok(self.kind.borrow().clone())
+    }
+}
+
+impl V0State for Memory {
+    fn is_empty(&self) -> Result<bool, Error> {
+        Ok(self.v0.borrow().is_none())
+    }
+
+    fn get(&self) -> Result<Option<Id>, Error> {
+        Ok(self.v0.borrow().clone())
+    }
+}
+
 impl DepOps for Memory {
     fn fetch(&self, id: &Id) -> Result<Row, Error> {
         Ok(Row { id: id.clone(), count: 99 })
@@ -131,7 +151,14 @@ impl DepOps for Memory {
 
 fn build() -> (Rc<Memory>, Impl) {
     let memory = Rc::new(Memory::default());
-    let app = Impl::new(memory.clone(), memory.clone(), memory.clone(), memory.clone());
+    let app = Impl::new(
+        memory.clone(),
+        memory.clone(),
+        memory.clone(),
+        memory.clone(),
+        memory.clone(),
+        memory.clone(),
+    );
     (memory, app)
 }
 
@@ -279,7 +306,33 @@ fn a_state_is_read_again_in_another_statement() {
 fn a_state_value_does_not_shadow_a_parameter() {
     let (memory, app) = build();
     *memory.title.borrow_mut() = "old".to_string();
-    assert_eq!(app.retitle(&"new".to_string()).unwrap(), "new");
+    // 返るのは、読んだ値。状態に入るのは、引数: 読んだ値が、引数を隠していれば、状態に "old" が入る
+    assert_eq!(app.retitle(&"new".to_string()).unwrap(), "old");
+    assert_eq!(*memory.title.borrow(), "new");
+}
+
+#[test]
+fn a_state_named_like_a_keyword_or_a_temporary_is_read() {
+    let (memory, app) = build();
+    *memory.kind.borrow_mut() = "k".to_string();
+    assert_eq!(app.kind().unwrap(), "k");
+    assert_eq!(app.skip().unwrap(), None);
+    *memory.v0.borrow_mut() = Some(id("a"));
+    assert_eq!(app.skip().unwrap(), Some("a".to_string()));
+}
+
+#[test]
+fn a_state_value_does_not_shadow_a_val_or_a_for_variable() {
+    let (memory, app) = build();
+    memory.rows.borrow_mut().push(row("a", 1));
+    *memory.current.borrow_mut() = Some(row("c", 9));
+    let all = vec![row("a", 1), row("x", 0), row("a", 1), row("x", 0)];
+    // val Rows（読んだ行）が save に、for の変数 Current（並びの要素）が save に、状態 current の値が remember に渡る
+    assert_eq!(app.clash(&id("x")).unwrap(), all);
+    assert_eq!(*memory.rows.borrow(), all);
+    let remembered = format!("remember {:?}", Some(row("c", 9)));
+    assert_eq!(log(&memory), vec![remembered.clone(), remembered]);
+    assert_eq!(memory.reads.get(), 4);
 }
 
 #[test]

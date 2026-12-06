@@ -7,8 +7,10 @@ use std::rc::Rc;
 
 use hozo_runtime::Error;
 use rustbase_fixture::app::{
-    Account, Address, Contact, Email, Impl, Labels, LogState, MeState, Node, Ops, Profile, Relay,
+    Account, Address, Contact, Email, Impl, Labels, LogState, MeState, Measure, Node, Ops,
+    OwnerState, Profile, Relay,
 };
+use rustbase_fixture::kit::{Card, Page};
 
 #[derive(Default)]
 struct Recorder {
@@ -115,6 +117,21 @@ impl LogState for Recorder {
     fn take_optional_strings(&self, v: &Vec<Option<String>>) -> Result<(), Error> {
         self.note(v)
     }
+
+    fn take_page(&self, v: &Page) -> Result<(), Error> {
+        self.note(v)
+    }
+
+    fn take_card(&self, v: &Card) -> Result<(), Error> {
+        self.note(v)
+    }
+}
+
+/// 状態 owner は、読まれない: 配線が読むのは、リテラルの型のフィールドだけ。
+impl OwnerState for Recorder {
+    fn get(&self) -> Result<Profile, Error> {
+        panic!("状態 owner を読んだ")
+    }
 }
 
 impl MeState for Recorder {
@@ -129,7 +146,7 @@ impl MeState for Recorder {
 
 fn build() -> (Rc<Recorder>, Impl) {
     let recorder = Rc::new(Recorder::default());
-    let app = Impl::new(recorder.clone(), recorder.clone());
+    let app = Impl::new(recorder.clone(), recorder.clone(), recorder.clone());
     (recorder, app)
 }
 
@@ -341,12 +358,59 @@ fn a_value_put_in_a_union_position_is_wrapped_in_its_arm() {
             Some(Contact::Home(address())),
             vec![Contact::Mail(email("e@x")), Contact::Home(address())],
             Contact::Mail(email("e@x")),
+            Contact::Via(Box::new(relay.clone())),
         ]
     );
 }
 
 #[test]
-fn temporary_names_do_not_capture_a_parameter() {
+fn an_int_literal_value_becomes_a_float() {
+    let (rec, app) = build();
+    let m = Measure { name: s("m") };
+    assert_eq!(app.floats(&m, &Some(m.clone())).unwrap(), 3.0);
+    assert_eq!(
+        rec.take(),
+        lines![3.0_f64, Some(3.0_f64), Some(3.0_f64), 3_i64, Some(3.0_f64), Some(3.0_f64)]
+    );
+    assert_eq!(app.floats(&m, &None).unwrap(), 3.0);
+    assert_eq!(
+        rec.take(),
+        lines![3.0_f64, Some(3.0_f64), None::<f64>, 3_i64, Some(3.0_f64), None::<f64>]
+    );
+}
+
+#[test]
+fn a_state_read_only_for_a_literal_field_is_not_read() {
+    let (rec, app) = build();
+    // 読めば、OwnerState の get が panic する
+    assert_eq!(app.owner_kind().unwrap(), "profile");
+    assert_eq!(rec.take(), lines![s("profile")]);
+}
+
+#[test]
+fn a_coalesce_can_be_a_method_receiver() {
+    let (rec, app) = build();
+    app.receivers(&Some(email("a@x")), &email("b@x"), &Some(email("c@x"))).unwrap();
+    assert_eq!(rec.take(), lines![s("a@x"), Some(s("a@x"))]);
+    app.receivers(&None, &email("b@x"), &Some(email("c@x"))).unwrap();
+    assert_eq!(rec.take(), lines![s("b@x"), Some(s("c@x"))]);
+    app.receivers(&None, &email("b@x"), &None).unwrap();
+    assert_eq!(rec.take(), lines![s("b@x"), None::<String>]);
+}
+
+#[test]
+fn types_of_another_namespace_are_built_by_their_path() {
+    let (rec, app) = build();
+    let card = Card { id: s("k") };
+    app.far(&card).unwrap();
+    assert_eq!(
+        rec.take(),
+        lines![Page::Ready(card.clone()), Card { id: s("c") }, Page::Ready(Card { id: s("d") })]
+    );
+}
+
+#[test]
+fn parameters_named_like_temporaries_are_passed_through() {
     let (rec, app) = build();
     app.temps(&Some(email("a@x")), &vec![email("b@x")]).unwrap();
     assert_eq!(rec.take(), lines![Some(s("a@x")), vec![s("b@x")]]);
