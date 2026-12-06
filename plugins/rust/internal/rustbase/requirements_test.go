@@ -85,6 +85,7 @@ func (requirements) RUST_REQ22(t *testing.T) {
 	rejects(t, "rust22", codeNoForm)
 	t.Run("bind", bindIsRejected)
 }
+func (requirements) RUST_REQ23(t *testing.T) { rejects(t, "rust23", codeNoWord) }
 
 // TestEveryFixtureIsRequired は、入力（goldenFixtures）が、どれも、要求のケースを一つ持つこと: req のない入力は、どの要求からも
 // 走らない。

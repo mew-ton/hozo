@@ -49,6 +49,8 @@ var goldenFixtures = []struct {
 		covers: "「効果の入口の確かめ」（包む型 Checked<状態>State と、その impl。ケースを二つ言う引数、すべてのケースを言う引数、確かめる引数を二つ持つ効果、別の名前空間の分類、対象の型が optional の分類と、その中が、型の引数を持つ型のもの、状態の分類の単位）、「Impl」（分類の述語の引数と、new が単位を包むこと）", behavior: true},
 	{name: "seams", req: "RUST_REQ10", also: []string{"RUST_REQ2", "RUST_REQ3", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「継ぎ目」（Seams、外側と中身の二層: 配線、never を返す op、葉。二つの継ぎ目の入れ子、body と当たる引数の名前、内部の op の外側のコメント、継ぎ目を宣言したトランスパイラを並べない単位）、「Impl」の引数 seams と、状態 seams と当たるときの seams_、mod.rs の相乗りのモジュール", behavior: true},
+	{name: "digits", req: "RUST_REQ3", also: []string{"RUST_REQ14"}, sourceDir: "src",
+		covers: "「名前」の「数字で始まる識別子」（型、フィールド、引数、op、葉、val、for の変数、状態の単位、効果のメソッドと定数、分類の enum と述語の trait と判定の関数、ケース）", behavior: true},
 	{name: "nested", req: "RUST_REQ2", also: []string{"RUST_REQ1"}, sourceDir: "gen",
 		covers: "「mod.rs」（子孫の名前空間の段: ファイルを指す pub mod と、間のディレクトリの pub mod { … }。同じ単位が出力する名前空間を挟む子孫は、宣言しない）、状態を持たない名前空間の Impl（new は、引数なし）、in が絞るのは op だけ"},
 }
@@ -112,6 +114,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"rust20", codeSourceDir},
 	{"rust21", codeLiteralType},
 	{"rust22", codeNoForm},
+	{"rust23", codeNoWord},
 }
 
 // TestErrorCodes は、rust が返す、仕様を断るエラーコードが、仕様（plugins/rust/spec/rust.hozo）の、デコレータ error の付いた例外が指す
@@ -153,7 +156,7 @@ func TestErrorCodes(t *testing.T) {
 	}
 }
 
-// rejects は、断る要求のテスト（requirements_test.go の RUST_REQ16〜RUST_REQ22）と、TestNotYet が呼ぶ: 入力 name が、エラーコード code
+// rejects は、断る要求のテスト（requirements_test.go の RUST_REQ16〜RUST_REQ23）と、TestNotYet が呼ぶ: 入力 name が、エラーコード code
 // だけで断られ、診断（コード、位置、メッセージ）がゴールデンと同じで、診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
 func rejects(t *testing.T, name, code string) {
 	t.Helper()
@@ -175,7 +178,7 @@ func rejects(t *testing.T, name, code string) {
 // RUST-INTERNAL の、「まだ実装していない: …」の診断で断られること: 形を当て推量したコードを、黙って出さない。入力ごとの形は、
 // unimplemented.go の頭のコメントの一覧。実装したら、その行を、ここのゴールデンから、要求のテストの入力へ移す。
 func TestNotYet(t *testing.T) {
-	for _, name := range []string{"notyet", "notyetnames"} {
+	for _, name := range []string{"notyet"} {
 		t.Run(name, func(t *testing.T) {
 			rejects(t, name, codeInternal)
 			for _, d := range emitDiagnostics(t, name) {
