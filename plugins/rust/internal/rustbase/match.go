@@ -271,17 +271,15 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 			return nil, false
 		}
 		c = found
-		if c.DecidedBy != ir.DecidedType {
-			w.unimplemented("述語で決まる分類での match")
-			return nil, false
-		}
 	}
+	predicate := c != nil && c.DecidedBy == ir.DecidedPredicate
 	atom, hasSubject := e.matchSubject(m)
-	if !hasSubject {
+	_, owned := m.Subject.(ir.ClassifyOwnedSubject)
+	if !hasSubject && !(predicate && owned) {
 		w.internal("match（分類 %s）の対象がない", m.Classify)
 		return nil, false
 	}
-	if _, owned := m.Subject.(ir.ClassifyOwnedSubject); owned {
+	if owned {
 		lines = append(lines, "// match (by "+m.Classify+")")
 	} else {
 		lines = append(lines, "// match ("+subjectText(atom)+" by "+m.Classify+")")
@@ -302,19 +300,27 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 	case ir.StateAtom:
 		key = &narrowing{state: a.State, path: a.Path}
 	}
-	if key != nil {
+	switch {
+	case !hasSubject:
+		// 述語で決まる状態の分類での match: 対象の値を持たない。状態は、アームが読む
+	case key != nil:
 		outside = w.atom(atom, nil)
 		subject = outside
 		if outside.typ == nil {
 			return nil, false
 		}
-		// Box の有無だけの違い（Option<Box<T>> と Option<T>）は、違いに数えない（rtype は、Box を書かない）
-		if want != nil && w.rtype(outside.typ) != w.rtype(want) {
+		// 型で決まる分類では、Box の有無だけの違い（Option<Box<T>> と Option<T>）は、違いに数えない（rtype は、Box を書かない）。
+		// 述語で決まる分類では、数える（述語は、分類の対象の型の値への参照を取る）
+		differs := want != nil && w.rtype(outside.typ) != w.rtype(want)
+		if predicate {
+			differs = w.position(outside.typ, outside.boxed) != w.rtype(want)
+		}
+		if differs {
 			name, _ := w.temp()
 			lines = append(lines, "let "+name+": "+w.rtype(want)+" = "+w.align(outside, want, false)+";")
 			subject = value{code: name, typ: want, place: true}
 		}
-	} else {
+	default:
 		t := want
 		if t == nil {
 			switch a := atom.(type) {
@@ -332,9 +338,22 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 		lines = append(lines, "let "+name+": "+w.rtype(t)+" = "+w.value(atom, t, false, nil)+";")
 		subject = value{code: name, typ: t, place: true}
 	}
-	subjectHead, pats, ok := w.patterns(m, c, subject)
-	if !ok {
-		return nil, false
+	var subjectHead string
+	var pats []pattern
+	if predicate {
+		var ok bool
+		if subjectHead, ok = w.classifyCall(c, subject, hasSubject); !ok {
+			return nil, false
+		}
+		enum := e.typePath(c.Name, w.o.Name)
+		for _, cs := range c.Cases {
+			pats = append(pats, pattern{text: fixed(enum + "::" + typeForm(cs.Name)), caseName: cs.Name})
+		}
+	} else {
+		var ok bool
+		if subjectHead, pats, ok = w.patterns(m, c, subject); !ok {
+			return nil, false
+		}
 	}
 
 	// アームの並びは、Rust のパターンの順（アームが受ける最初のパターンの順）
@@ -403,8 +422,16 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 		var texts []string
 		bind := "_"
 		kept := len(w.narrowings)
+		armPinned := w.pinned
+		var prefix []string
+		if predicate {
+			var ok bool
+			if texts, prefix, ok = w.predicateArm(m, a.arm, key, atom, outside, hasSubject); !ok {
+				return nil, false
+			}
+		}
 		for _, n := range a.arm.Narrowed {
-			if key == nil || (n.State != nil && *n.State != key.state) {
+			if predicate || key == nil || (n.State != nil && *n.State != key.state) {
 				continue
 			}
 			if typeDisplay(n.Type) != typeDisplay(outside.typ) {
@@ -440,8 +467,9 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 		for _, p := range a.pats {
 			texts = append(texts, p.text(bind))
 		}
-		expr, block, isBlock := w.armBody(a.arm, valued, to)
+		expr, block, isBlock := w.armBody(a.arm, valued, to, prefix)
 		w.narrowings = w.narrowings[:kept]
+		w.pinned = armPinned
 		body = append(body, "    "+comment)
 		switch {
 		case !isBlock:
@@ -468,8 +496,9 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 }
 
 // armBody は、アーム a の本体（同「アームの本体」の表）: 式のアームなら、その式（isBlock は偽）。ブロックのアームなら、ブロックの中の行。
-// ブロックでない本体も、その本体だけが使う状態があれば、ブロックにして、頭で読む（同「状態の参照」）。
-func (w *wiringBody) armBody(a *ir.MatchArm, valued bool, to ir.Type) (expr string, block []string, isBlock bool) {
+// ブロックでない本体も、その本体だけが使う状態があれば、ブロックにして、頭で読む（同「状態の参照」）。prefix は、ブロックの頭に置く行
+// （述語で決まる分類のアームの絞り込みの let。同「絞り込んだ値」）: あれば、いつも、ブロックにする。
+func (w *wiringBody) armBody(a *ir.MatchArm, valued bool, to ir.Type, prefix []string) (expr string, block []string, isBlock bool) {
 	switch b := a.Body.(type) {
 	case ir.BlockBody:
 		w.push()
@@ -478,14 +507,17 @@ func (w *wiringBody) armBody(a *ir.MatchArm, valued bool, to ir.Type) (expr stri
 			block = append(block, w.blockValue(b.Value, to, a.Arm)...)
 		}
 		w.pop()
-		return "", block, true
+		return "", append(prefix, block...), true
 	case ir.NoneBody:
-		if valued {
+		switch {
+		case valued && len(prefix) > 0:
+			return "", append(prefix, "None"), true
+		case valued:
 			return "None", nil, false
 		}
-		return "", nil, true
+		return "", prefix, true
 	}
-	reads := w.readAtoms(armBodyAtoms(a.Body))
+	reads := append(prefix, w.readAtoms(armBodyAtoms(a.Body))...)
 	statement := false // 式ではなく、文（後ろに `;`）: ブロックの中にしか、書けない
 	switch b := a.Body.(type) {
 	case ir.CallExpr:
@@ -567,4 +599,220 @@ func (w *wiringBody) throw(t *ir.ThrowBody) string {
 		lit = w.e.typePath(x.Name, w.o.Name) + " { " + strings.Join(fields, ", ") + " }"
 	}
 	return "return Err(" + lit + ".into())"
+}
+
+// classifyCall は、述語で決まる分類 c の、判定の関数の呼び出し（同「分け方」の表の、述語で決まる分類の行。`?` まで）。値の分類と
+// op の分類は、Impl の、その分類の述語のフィールドと、対象 subject を渡す。状態の分類（hasSubject が偽）は、その分類の単位を渡す。
+// 別の名前空間の判定の関数は、完全なパス。
+func (w *wiringBody) classifyCall(c *ir.Classify, subject value, hasSubject bool) (string, bool) {
+	e := w.e
+	fn := "super::" + classifyFunc(c.Name)
+	if m := e.declNS[c.Name]; m != e.view.Viewer {
+		fn = e.homePath(m, w.o.Name) + "::" + classifyFunc(c.Name)
+	}
+	if !hasSubject {
+		for _, u := range e.units {
+			if u.classify != nil && u.classify.Name == c.Name {
+				return fn + "(&*self." + u.param + ")?", true
+			}
+		}
+		w.internal("状態の分類 %s の単位が、名前空間 %s にない", c.Name, e.view.Viewer)
+		return "", false
+	}
+	for _, pr := range e.predicates {
+		if pr.classify.Name == c.Name {
+			return fn + "(&*self." + pr.param + ", " + subject.subject() + ")?", true
+		}
+	}
+	w.internal("分類 %s の述語が、Impl の引数にない", c.Name)
+	return "", false
+}
+
+// stateType は、状態 state の値の、いまのアームでの型（外側のアームが絞り込んでいれば、その型）。状態の宣言がなければ nil。
+func (w *wiringBody) stateType(state string) ir.Type {
+	for i := len(w.narrowings) - 1; i >= 0; i-- {
+		if n := w.narrowings[i]; n.state == state && len(n.path) == 0 {
+			return n.v.typ
+		}
+	}
+	if st, isState := ir.As[ir.State](w.e.lookup(state)); isState {
+		return st.Type
+	}
+	return nil
+}
+
+// predicateArm は、述語で決まる分類での match m のアーム a の、絞り込み（同「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」）:
+// 絞り込んだ対象ごとに、置き換え（w.narrowings）を足し、アームのブロックの頭に置く行 prefix（値を取り出す `let`。状態の分類の match
+// では、その前に、状態を読む `let`）を返す。texts は、アームの頭のコメントの「<対象> は <型>」。key、atom、outside は、値を対象にした
+// match の、仕様に書いた対象（名前でもパスでもなければ、key は nil）。hasSubject が偽なら、状態の分類での match。
+func (w *wiringBody) predicateArm(m *ir.Match, a *ir.MatchArm, key *narrowing, atom ir.Atom, outside value, hasSubject bool) (texts, prefix []string, ok bool) {
+	for _, n := range a.Narrowed {
+		// 置き換えごとに、番号を一つ（アームの本体が、絞り込んだ対象を使うかを、一度目に知る）
+		id := w.nextID
+		w.nextID++
+		var nw narrowing
+		var outer ir.Type
+		var label, state string
+		switch {
+		case hasSubject && key != nil && (n.State == nil || *n.State == key.state):
+			nw, outer, label = *key, outside.typ, subjectText(atom)
+		case !hasSubject && n.State != nil:
+			state = *n.State
+			nw, outer, label = narrowing{state: state}, w.stateType(state), short(state)
+		default:
+			continue
+		}
+		if outer == nil {
+			w.internal("match（分類 %s）のアーム %s が絞り込む対象の型が、決まらない", m.Classify, strings.Join(a.Cases, ", "))
+			return nil, nil, false
+		}
+		if typeDisplay(n.Type) != typeDisplay(outer) {
+			texts = append(texts, label+" は "+typeDisplay(n.Type))
+		}
+		if w.rtype(n.Type) == w.rtype(outer) {
+			continue // アームの中の対象の型が、外と、Rust で同じ型: 置き換えない
+		}
+		if lt, isLiteral := stripCase(n.Type).(ir.LiteralType); isLiteral {
+			// リテラルの型に絞り込んだ対象は、そのリテラルの式（let を置かない）
+			nw.v, nw.id = value{code: literal(lt.Literal, false), typ: literalType(lt.Literal)}, -1
+			w.narrowings = append(w.narrowings, nw)
+			continue
+		}
+		used := w.known == nil || w.known[id]
+		from := outside
+		if state != "" {
+			if !used {
+				continue // 絞り込んだ状態を使わないアームは、状態を読まない
+			}
+			prefix = append(prefix, w.readAtoms([]ir.Atom{ir.StateAtom{State: state}})...)
+			w.where = "match のアームが絞り込む状態"
+			from = w.atom(ir.StateAtom{State: state}, nil)
+			pinned := map[string]string{}
+			for s, name := range w.pinned {
+				pinned[s] = name
+			}
+			if name, read := w.states[state]; read {
+				pinned[state] = name
+			}
+			w.pinned = pinned
+		}
+		pat, refutable, bound := w.letPattern(from, n.Type)
+		if pat == nil {
+			// 取り出すものがない: scalar で包んだ式に、置き換える（束ねない）
+			v, wrapped := w.wrapScalar(from, n.Type)
+			if !wrapped {
+				w.internal("match（分類 %s）のアーム %s の対象を、型 %s に絞り込む書き方がない", m.Classify, strings.Join(a.Cases, ", "), typeDisplay(n.Type))
+				return nil, nil, false
+			}
+			nw.v, nw.id = v, id
+			w.narrowings = append(w.narrowings, nw)
+			continue
+		}
+		if !used {
+			continue // 絞り込んだ対象を使わないアームは、let を置かない
+		}
+		bound.code, _ = w.temp()
+		v, wrapped := w.wrapScalar(bound, n.Type)
+		if !wrapped {
+			w.internal("match（分類 %s）のアーム %s の対象を、型 %s に絞り込む書き方がない", m.Classify, strings.Join(a.Cases, ", "), typeDisplay(n.Type))
+			return nil, nil, false
+		}
+		if refutable {
+			prefix = append(prefix,
+				"let "+pat(bound.code)+" = "+from.subject()+" else {",
+				"    return Err(hozo_runtime::ClassificationError { classify: "+rustString(m.Classify)+", hits: Vec::new() }.into());",
+				"};")
+		} else {
+			prefix = append(prefix, "let "+pat(bound.code)+" = "+from.subject()+";")
+		}
+		nw.v, nw.id = v, id
+		w.narrowings = append(w.narrowings, nw)
+	}
+	return texts, prefix, true
+}
+
+// scalarChain は、型 t と、t が scalar なら、その元の型を、元へ辿った並び（t が先）。
+func (w *wiringBody) scalarChain(t ir.Type) []ir.Type {
+	out := []ir.Type{stripCase(t)}
+	for sc := w.scalar(t); sc != nil && len(out) < 16; sc = w.scalar(sc.Base) {
+		out = append(out, stripCase(sc.Base))
+	}
+	return out
+}
+
+// letPattern は、型 from.typ の値から、型 to（scalar で包む前の値なら、その元の型）の値を取り出す、`let` のパターン（同「述語で決まる
+// 分類のアームの絞り込み」の「パターン」）。外での型が optional で、to が optional でなければ `Some(…)`。そこまでの型が union で、
+// to が、そのアームの型なら、その型のヴァリアントを、すべて、`|` でつなぐ（`Some(…)` の中でなく、二つ以上なら、丸かっこで囲む）。
+// 取り出すものがなければ、pat は nil。refutable は、当たらない値があるパターン。bound は、パターンが束ねる値（code は、呼ぶ側が埋める）。
+func (w *wiringBody) letPattern(from value, to ir.Type) (pat func(bind string) string, refutable bool, bound value) {
+	cur, target := stripCase(from.typ), stripCase(to)
+	some := false
+	bound = value{place: true}
+	if o, optional := cur.(ir.OptionalType); optional {
+		if _, targetOptional := target.(ir.OptionalType); !targetOptional {
+			some, refutable = true, true
+			cur = stripCase(o.Of)
+			bound.boxref = from.boxed
+		}
+	}
+	var variants []string
+	if ref, isRef := cur.(ir.RefType); isRef && w.rtype(cur) != w.rtype(target) {
+		if u, isUnion := ir.As[ir.Union](w.e.lookup(ref.Target)); isUnion {
+			path := w.e.typePath(u.Name, w.o.Name)
+			for i := range u.Arms {
+				arm := &u.Arms[i]
+				if !isLiteralType(arm.Type) && w.rtype(arm.Type) == w.rtype(target) {
+					variants = append(variants, path+"::"+typeForm(arm.Name))
+					cur = stripCase(arm.Type)
+					bound.boxref = w.e.reaches(arm.Type, u.Name, map[string]bool{})
+				}
+			}
+			refutable = refutable || len(variants) < len(u.Arms)
+		}
+	}
+	bound.typ = cur
+	if !some && len(variants) == 0 {
+		return nil, false, bound
+	}
+	return func(bind string) string {
+		text := bind
+		if len(variants) > 0 {
+			parts := make([]string, len(variants))
+			for i, v := range variants {
+				parts[i] = v + "(" + bind + ")"
+			}
+			text = strings.Join(parts, " | ")
+			if !some && len(parts) > 1 {
+				text = "(" + text + ")"
+			}
+		}
+		if some {
+			text = "Some(" + text + ")"
+		}
+		return text
+	}, refutable, bound
+}
+
+// wrapScalar は、式 v を、型 to の式にする: Rust で同じ型なら、そのまま。to が、v の型を元にする scalar なら、写して、`<scalar>(…)` で
+// 包む（同「scalar に絞り込む」）。どちらでもなければ、ok は偽。
+func (w *wiringBody) wrapScalar(v value, to ir.Type) (value, bool) {
+	if v.typ == nil {
+		return value{}, false
+	}
+	if w.rtype(v.typ) == w.rtype(to) {
+		v.typ = to
+		return v, true
+	}
+	chain := w.scalarChain(to)
+	for i, t := range chain {
+		if w.rtype(t) != w.rtype(v.typ) {
+			continue
+		}
+		code := w.own(v)
+		for j := i - 1; j >= 0; j-- {
+			code = w.e.typePath(chain[j].(ir.RefType).Target, w.o.Name) + "(" + code + ")"
+		}
+		return value{code: code, typ: to}, true
+	}
+	return value{}, false
 }

@@ -20,11 +20,6 @@ import (
 //     （宣言の名前、フィールド、引数、union のアーム、述語で決まる分類のケース、単位の対象の配線の val と for の変数）。リテラルの型の
 //     フィールドは、見ない
 //
-// 配線の本体の書き方（match.go。入力 notyetwiring）:
-//   - 述語で決まる分類での match（Requirement.RUST_REQ8 の「分け方」の、述語で決まる値の分類・op の分類と、述語で決まる状態の分類。
-//     絞り込みの種類 predicate の `let … else` と、Impl::new の、分類の述語の引数を含む）。標準の分類と、型で決まる分類での match は、
-//     実装してある
-//
 // checkUnimplemented と wiring.go は、次の形も断るが、検査を通る仕様では、ほかの診断が先に出るので、入力を持たない:
 //   - return で終わらない、値を返す配線: 検査（WIRE_REQ3）が通さない
 //   - 型の決まらない val（Statement の type がない。`val x = none;`）: 検査（TYPE_REQ23）が通さない
