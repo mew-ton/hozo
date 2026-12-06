@@ -36,7 +36,7 @@ func (requirements) GO_REQ5(t *testing.T) { runFixtures(t, "GO_REQ5") }
 // パッケージ runtime の MarshalJSON と UnmarshalJSON で、動かす
 
 func (requirements) JSON(t *testing.T) {
-	behaveOnly(t, "json", "TestValues|TestLiteralFields|TestScalars|TestUnknown|TestUnknownNumbers|TestIntegers|TestRequiredFields")
+	behaveOnly(t, "json", "TestValues|TestLiteralFields|TestScalars|TestDatetimeFraction|TestUnknown|TestUnknownNumbers|TestIntegers|TestRequiredFields")
 }
 func (requirements) UnionJSON(t *testing.T) {
 	behaveOnly(t, "json", "TestUnionArms|TestUnionInside|TestUnreadableUnion")

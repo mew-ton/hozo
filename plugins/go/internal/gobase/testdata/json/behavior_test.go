@@ -1,7 +1,7 @@
 // 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 言語の基底への約束（plugins/language/spec/language.hozo の
 // language.contracts.Base）。基底が出した型の値を、パッケージ runtime の MarshalJSON と UnmarshalJSON で、JSON に書き、JSON から読む。
 //
-//   - Base.JSON: 値の JSON の形（TestValues。整数は TestIntegers）、リテラルの型のフィールド（TestLiteralFields）、元が日時の scalar（TestScalars）、
+//   - Base.JSON: 値の JSON の形（TestValues。整数は TestIntegers）、リテラルの型のフィールド（TestLiteralFields）、元が日時の scalar（TestScalars。datetime の小数部は TestDatetimeFraction）、
 //     unknown（TestUnknown。中の数は TestUnknownNumbers）、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null（TestRequiredFields）。
 //   - Base.UnionJSON: アームの値を、そのまま書き、読むときは、決め手のキー、印、リテラルの値で、アームを決める（TestUnionArms）。
 //     省略可能、配列、インデックスの model の中でも（TestUnionInside）。JSON から読めない union は、書けるが、読めない
@@ -226,6 +226,23 @@ func TestScalars(t *testing.T) {
 		back := c.into()
 		if err := runtime.UnmarshalJSON([]byte(c.want), back); err != nil || !reflect.DeepEqual(reflect.ValueOf(back).Elem().Interface(), c.value) {
 			t.Errorf("UnmarshalJSON(%s) = %#v, %v, want %#v", c.want, reflect.ValueOf(back).Elem().Interface(), err, c.value)
+		}
+	}
+}
+
+// 約束 Base.JSON の datetime の行。plugins/rust の入力 types の behavior.rs の datetime_fractions_have_at_most_nine_digits と、同じ値
+func TestDatetimeFraction(t *testing.T) {
+	_, whole := drawing()
+	for in, ok := range map[string]bool{`"2026-01-02T03:04:05.123456789Z"`: true, `"2026-01-02T03:04:05.1234567890Z"`: false,
+		`"2026-01-02T03:04:05.1234567891+09:00"`: false} {
+		var d app.Drawing
+		err := runtime.UnmarshalJSON([]byte(strings.Replace(whole, `"at":"2026-01-02T03:04:05Z"`, `"at":`+in, 1)), &d)
+		if (err == nil) != ok {
+			t.Errorf("at = %s: %v", in, err)
+		}
+		var stamp app.Stamp
+		if err := runtime.UnmarshalJSON([]byte(in), &stamp); (err == nil) != ok {
+			t.Errorf("Stamp %s: %v", in, err)
 		}
 	}
 }

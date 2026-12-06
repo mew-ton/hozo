@@ -6,7 +6,7 @@ use hozo_runtime::json::{from_str, to_string};
 use hozo_runtime::{Date, DateTime, Duration, Error, TimeOfDay};
 use rustbase_fixture::generated::app::{
     AdminId, Clock, Day, HttpCode, Id, Invalid, LimitExceeded, Plain, Public, Ratio, Renamed, Same,
-    User, EFFECT_ADD_USER, EFFECT_DROP_HTTP_USER,
+    Stamp, User, EFFECT_ADD_USER, EFFECT_DROP_HTTP_USER,
 };
 use rustbase_fixture::generated::type_::Address;
 
@@ -79,6 +79,20 @@ fn a_scalar_is_the_json_of_its_base() {
     assert!(from_str::<Id>("1").is_err());
     // 元が float でない scalar は、順序と、ハッシュを持つ
     assert!(Id("a".into()) < Id("b".into()));
+}
+
+// 約束 Base.JSON の datetime の行。plugins/go の入力 json の behavior_test.go の TestDatetimeFraction と、同じ値
+#[test]
+fn datetime_fractions_have_at_most_nine_digits() {
+    for (value, ok) in [
+        (r#""2026-01-02T03:04:05.123456789Z""#, true),
+        (r#""2026-01-02T03:04:05.1234567890Z""#, false),
+        (r#""2026-01-02T03:04:05.1234567891+09:00""#, false),
+    ] {
+        let json = USER.replace(r#""born":"2026-11-20T18:00:00+09:00""#, &format!(r#""born":{value}"#));
+        assert_eq!(from_str::<User>(&json).is_ok(), ok, "born = {value}");
+        assert_eq!(from_str::<Stamp>(value).is_ok(), ok, "Stamp {value}");
+    }
 }
 
 // 約束 Base.JSON の int と duration の行（決定 LANG_ADR158）。plugins/go の入力 json の behavior_test.go の TestIntegers と、同じ値
