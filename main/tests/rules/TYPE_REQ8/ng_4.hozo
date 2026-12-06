@@ -1,0 +1,13 @@
+// TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 MAIN_ADR413）: 要素の絞り込みを捨てた並びに替えても渡せない本体は、断る
+namespace a {
+  scalar Email extends string;
+  classify Addr of Email? { Valid; Invalid; }
+  fn useMany(es: Email?[]): void;
+  fn g(addr: Email?): void {
+    val r = match (addr by Addr) {
+      Valid => { return [addr, addr]; };
+      Invalid => { return [[none]]; };   // ERROR: TYPE_REQ8
+    };
+    useMany(r);
+  }
+}

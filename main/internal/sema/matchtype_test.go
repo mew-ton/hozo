@@ -1,6 +1,8 @@
 package sema
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
@@ -133,5 +135,204 @@ func TestListElemTypeDropsNarrowingOfOptionalWithNone(t *testing.T) {
 		if !ir.TypeEqual(v.Type, w) {
 			t.Errorf("val %s の型 = %s、期待は %s", v.Name, ir.Text(v.Type), ir.Text(w))
 		}
+	}
+}
+
+// TestMatchTypeDropsNarrowingOfListElements は、絞り込んだ型の値を並べたアームと、型の決まらない並びのリテラルのアームが並ぶ
+// match の型（main/docs/types.md「match の型」の 6。決定 MAIN_ADR413）: 要素の絞り込みを捨てた並び。どの本体も渡せる match と、
+// match の外の並びのリテラルは、絞り込んだ型の並びのまま。match の値を受けた val の、IR の型で見る。
+func TestMatchTypeDropsNarrowingOfListElements(t *testing.T) {
+	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
+  scalar Email extends string;
+  model M { id: string; }
+  classify Addr of Email? { Valid; Invalid; }
+  classify C of M { A; B; }
+  fn useMany(es: Email?[]): void;
+  fn useMs(ms: M[]): void;
+  fn wire(addr: Email?, m: M, a: M on C.A): void {
+    val r1 = match (addr by Addr) { Valid => { return [addr, addr]; }; Invalid => { return [none]; }; };
+    val r2 = match (m by C) { A => { return [m]; }; B => { return [{ id: "new" }]; }; };
+    val r3 = match (m by C) { A => { return [m]; }; B => { return []; }; };
+    val r4 = [a, a];
+    useMany(r1);
+    useMs(r2);
+    useMs(r3);
+    useMs(r4);
+  }
+}
+`}, false)
+	noErrors(t, res, fs)
+	stmts := ir.Must[ir.Op](res.Program.Lookup("a.wire")).Body.Statements
+	m := ir.Ref("a.M")
+	narrowed := ir.Array(ir.Case("a.C", []string{"A"}, m))
+	want := []ir.Type{
+		ir.Array(ir.Optional(ir.Ref("a.Email"))),
+		ir.Array(m),
+		narrowed,
+		narrowed,
+	}
+	for i, w := range want {
+		v, ok := stmts[i].(ir.ValStmt)
+		if !ok {
+			t.Fatalf("文 %d が val でない: %T", i, stmts[i])
+		}
+		if !ir.TypeEqual(v.Type, w) {
+			t.Errorf("val %s の型 = %s、期待は %s", v.Name, ir.Text(v.Type), ir.Text(w))
+		}
+	}
+}
+
+// TestListElemTypeDropsNarrowingForLiterals は、絞り込んだ型の値と、リテラルを並べた、当てはめる先のない並びのリテラルの、要素の型
+// （main/docs/types.md「並びのリテラル」の 2 と「match の型」の 6。決定 MAIN_ADR414）: 絞り込みを捨てた型。none の要素があれば、
+// その optional。リテラルの要素がなければ、絞り込んだ型のまま。並びを受けた val の、IR の型で見る。
+func TestListElemTypeDropsNarrowingForLiterals(t *testing.T) {
+	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
+  classify Greeting of string { Custom; Standard; }
+  fn show(lines: string[]): void;
+  fn showOpt(lines: string?[]): void;
+  fn wire(text: string on Greeting.Custom): void {
+    val r1 = [text, "hello"];
+    val r2 = ["hello", text, none];
+    val r3 = [text, text];
+    val r4 = [text, none];
+    show(r1);
+    showOpt(r2);
+    show(r3);
+    showOpt(r4);
+  }
+}
+`}, false)
+	noErrors(t, res, fs)
+	stmts := ir.Must[ir.Op](res.Program.Lookup("a.wire")).Body.Statements
+	str := ir.Type(ir.CoreType{Name: ir.CoreString})
+	custom := ir.Case("a.Greeting", []string{"Custom"}, str)
+	want := []ir.Type{
+		ir.Array(str),
+		ir.Array(ir.Optional(str)),
+		ir.Array(custom),
+		ir.Array(ir.Optional(custom)),
+	}
+	for i, w := range want {
+		v, ok := stmts[i].(ir.ValStmt)
+		if !ok {
+			t.Fatalf("文 %d が val でない: %T", i, stmts[i])
+		}
+		if !ir.TypeEqual(v.Type, w) {
+			t.Errorf("val %s の型 = %s、期待は %s", v.Name, ir.Text(v.Type), ir.Text(w))
+		}
+	}
+}
+
+// TestMatchTypeDropsNarrowingOfListElementsToAlign は、要素の絞り込みだけが違う並びのアームが並ぶ match の型と、当てはめる先の
+// ない並びのリテラルの要素の型（main/docs/types.md「match の型」の 5.1 と「並びのリテラル」の 2。決定 MAIN_ADR415）: 要素の絞り込みを
+// 捨てた並び。絞り込みを捨てなくてもそろう並びは、絞り込んだ型の並びのまま。val の、IR の型で見る。
+func TestMatchTypeDropsNarrowingOfListElementsToAlign(t *testing.T) {
+	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
+  classify Greeting of string { Custom; Standard; }
+  fn show(lines: string[]): void;
+  fn showNested(blocks: string[][]): void;
+  fn wire(text: string, own: string on Greeting.Custom, fixed: string on Greeting.Standard): void {
+    val r1 = match (text by Greeting) { Custom => { return [own]; }; Standard => { return [fixed]; }; };
+    val r2 = match (text by Greeting) { Custom => { return [[own]]; }; Standard => { return [[fixed]]; }; };
+    val r3 = match (text by Greeting) { Custom => { return [own]; }; Standard => { return [own, own]; }; };
+    val r4 = [own, fixed];
+    val r5 = [[own], [fixed]];
+    show(r1);
+    showNested(r2);
+    show(r3);
+    show(r4);
+    showNested(r5);
+  }
+}
+`}, false)
+	noErrors(t, res, fs)
+	stmts := ir.Must[ir.Op](res.Program.Lookup("a.wire")).Body.Statements
+	str := ir.Type(ir.CoreType{Name: ir.CoreString})
+	want := []ir.Type{
+		ir.Array(str),
+		ir.Array(ir.Array(str)),
+		ir.Array(ir.Case("a.Greeting", []string{"Custom"}, str)),
+		ir.Array(str),
+		ir.Array(ir.Array(str)),
+	}
+	for i, w := range want {
+		v, ok := stmts[i].(ir.ValStmt)
+		if !ok {
+			t.Fatalf("文 %d が val でない: %T", i, stmts[i])
+		}
+		if !ir.TypeEqual(v.Type, w) {
+			t.Errorf("val %s の型 = %s、期待は %s", v.Name, ir.Text(v.Type), ir.Text(w))
+		}
+	}
+}
+
+// TestMatchTypeAlignsListsInAnyOrderAndWithNone は、要素の絞り込みを捨ててそろえる match の型（main/docs/types.md「match の型」の
+// 5.1 と 7。決定 MAIN_ADR415）が、アームの順と数によらないこと: 逆順、三つのアーム、none のアームとの組み合わせ（省略可能な並び）。
+// match の値を受けた val の、IR の型で見る。
+func TestMatchTypeAlignsListsInAnyOrderAndWithNone(t *testing.T) {
+	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
+  classify Tone of string { Warm; Cool; Flat; }
+  fn show(lines: string[]): void;
+  fn showOpt(lines: string[]?): void;
+  fn wire(text: string, warm: string on Tone.Warm, cool: string on Tone.Cool, flat: string on Tone.Flat): void {
+    val r1 = match (text by Tone) { Warm => { return [warm]; }; Cool => { return [cool]; }; Flat => { return [flat]; }; };
+    val r2 = match (text by Tone) { Flat => { return [flat]; }; Cool => { return [cool]; }; Warm => { return [warm]; }; };
+    val r3 = match (text by Tone) { Warm => { return [warm]; }; Cool => { return [cool]; }; Flat => none; };
+    val r4 = match (text by Tone) { Flat => none; Cool => { return [cool]; }; Warm => { return [warm]; }; };
+    show(r1);
+    show(r2);
+    showOpt(r3);
+    showOpt(r4);
+  }
+}
+`}, false)
+	noErrors(t, res, fs)
+	stmts := ir.Must[ir.Op](res.Program.Lookup("a.wire")).Body.Statements
+	strs := ir.Array(ir.CoreType{Name: ir.CoreString})
+	want := []ir.Type{strs, strs, ir.Optional(strs), ir.Optional(strs)}
+	for i, w := range want {
+		v, ok := stmts[i].(ir.ValStmt)
+		if !ok {
+			t.Fatalf("文 %d が val でない: %T", i, stmts[i])
+		}
+		if !ir.TypeEqual(v.Type, w) {
+			t.Errorf("val %s の型 = %s、期待は %s", v.Name, ir.Text(v.Type), ir.Text(w))
+		}
+	}
+}
+
+// TestMatchTypeMessagesNameTheTypeAfterDropping は、絞り込みを捨てても渡せない本体の TYPE_REQ8 のメッセージが言う型
+// （main/docs/types.md「match の型」の 6）:
+//   - 型の決まった本体から決めた型（5.1）は、要素の絞り込みを捨てた並びに替わっている（決定 MAIN_ADR413）
+//   - 書いた型から決めた型（5.3）は、替わらない: 絞り込んだ型の並びのまま
+//   - 型の決まった本体から、絞り込みを捨ててそろえた型（決定 MAIN_ADR415）は、その後、none の並びのために、もう一度は、替わらない
+func TestMatchTypeMessagesNameTheTypeAfterDropping(t *testing.T) {
+	res, _ := analyzeProject(t, project{"a.hozo": `namespace a {
+  scalar Email extends string;
+  model M { id: string; }
+  classify Addr of Email? { Valid; Invalid; }
+  classify C of M { A; B; }
+  classify Greeting of string { Custom; Standard; Plain; }
+  fn wire(addr: Email?, m: M, text: string, own: string on Greeting.Custom, fixed: string on Greeting.Standard): void {
+    val r1 = match (addr by Addr) { Valid => { return [addr, addr]; }; Invalid => { return [[none]]; }; };
+    val r2: list<M on C.A> = match (m by C) { A => { return [{ id: "a" }]; }; B => { return [none]; }; };
+    val r3 = match (text by Greeting) { Custom => { return [own]; }; Standard => { return [fixed]; }; Plain => { return [none]; }; };
+  }
+}
+`}, false)
+	var got []string
+	for _, d := range res.Diags {
+		if d.Code == "TYPE_REQ8" {
+			got = append(got, d.Message)
+		}
+	}
+	want := []string{
+		"アームの値 並びのリテラル は、match の型 a.Email?[] に渡せない",
+		"アームの値 並びのリテラル は、match の型 list<a.M on a.C.A> に渡せない",
+		"アームの値 並びのリテラル は、match の型 list<a.M on a.C.A> に渡せない",
+		"アームの値 並びのリテラル は、match の型 string[] に渡せない",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("TYPE_REQ8 のメッセージ =\n%s\n期待は\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

@@ -1,0 +1,18 @@
+// TYPE_REQ8（main/docs/types.md「match の型」の 5.1。決定 MAIN_ADR415）: 省略可能な型の中の絞り込みは、捨てない。要素の絞り込みを
+// 捨てても、そろわない並びのアームも、断る
+namespace a {
+  classify Greeting of string { Custom; Standard; }
+  fn showOpt(lines: string?[]): void;
+  fn compose(text: string, own: string on Greeting.Custom, fixed: string on Greeting.Standard): void {
+    val gaps = match (text by Greeting) { // ERROR: TYPE_REQ8
+      Custom => { return [own, none]; };
+      Standard => { return [fixed, none]; };
+    };
+    showOpt(gaps);
+    val mixed = match (text by Greeting) { // ERROR: TYPE_REQ8
+      Custom => { return [own]; };
+      Standard => { return [1]; };
+    };
+    showOpt(mixed);
+  }
+}

@@ -1,0 +1,32 @@
+// TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 MAIN_ADR413）: 絞り込んだ型の値を並べたアームと、型の決まらない並びのリテラル
+// （none やレコードリテラルを並べた並び）のアームは、要素の絞り込みを捨てた並びにそろう
+namespace a {
+  scalar Email extends string;
+  model M { id: string; }
+  classify Addr of Email? { Valid; Invalid; }
+  classify C of M { A; B; }
+  fn useMany(es: Email?[]): void;
+  fn useMs(ms: M[]): void;
+  fn useNested(mss: M[][]): void;
+  fn g(addr: Email?): void {
+    val r = match (addr by Addr) {
+      Valid => { return [addr, addr]; };
+      Invalid => { return [none]; };
+    };
+    useMany(r);
+  }
+  fn h(m: M): void {
+    val r = match (m by C) {
+      A => { return [m]; };
+      B => { return [{ id: "new" }]; };
+    };
+    useMs(r);
+  }
+  fn i(m: M): void {
+    val r = match (m by C) {
+      A => { return [[m]]; };
+      B => { return [[{ id: "new" }]]; };
+    };
+    useNested(r);
+  }
+}
