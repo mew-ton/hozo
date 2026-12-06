@@ -526,3 +526,18 @@ func TestJSONNonFiniteFloats(t *testing.T) {
 		t.Errorf("float 1e-400: %v, %v", f, err)
 	}
 }
+
+// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR160）。plugins/rust/runtime の src/json.rs の
+// literal_numbers_are_compared_exactly と、同じ値
+func TestJSONSameComparesNumbersExactly(t *testing.T) {
+	for _, c := range [][2]string{{`2`, `2`}, {`2.0`, `2`}, {`2e0`, `2`}, {`20e-1`, `2`}, {`0.50`, `0.5`}, {`5E-1`, `0.5`}, {`-0`, `0`}, {`0e99999999999999999999`, `0`}, {`9007199254740993`, `9007199254740993`}, {`123456789012345678901234567890`, `123456789012345678901234567890`}} {
+		if !jsonSame([]byte(c[0]), c[1]) {
+			t.Errorf("jsonSame(%s, %s) = false, want true", c[0], c[1])
+		}
+	}
+	for _, c := range [][2]string{{`9007199254740993`, `9007199254740992`}, {`9007199254740993.0`, `9007199254740992`}, {`2.0000000000000001`, `2`}, {`0.50000000000000001`, `0.5`}, {`123456789012345678901234567891`, `123456789012345678901234567890`}, {`-2`, `2`}, {`1e99999999999999999999`, `1`}, {`"2"`, `2`}, {`true`, `1`}} {
+		if jsonSame([]byte(c[0]), c[1]) {
+			t.Errorf("jsonSame(%s, %s) = true, want false", c[0], c[1])
+		}
+	}
+}

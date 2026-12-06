@@ -47,7 +47,8 @@ func (requirements) JSON(t *testing.T) {
 
 func (requirements) UnionJSON(t *testing.T) {
 	behaveOnly(t, "unions", "a_union_without_a_tag_is_told_apart_by_the_keys_only_one_arm_has", "a_union_with_a_tag_is_told_apart_by_the_value_of_the_tag",
-		"a_literal_arm_is_the_json_of_its_literal", "a_union_that_cannot_be_read_is_still_written")
+		"a_literal_arm_is_the_json_of_its_literal", "a_union_that_cannot_be_read_is_still_written",
+		"literal_numbers_are_compared_exactly")
 }
 
 // 述語が、宣言と食い違うケースを返したら、失敗の値（分類の誤り）を返して止まる

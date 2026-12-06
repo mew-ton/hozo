@@ -1,7 +1,7 @@
 // 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 言語の基底への約束（plugins/language/spec/language.hozo の
 // language.contracts.Base）。基底が出した型の値を、パッケージ runtime の MarshalJSON と UnmarshalJSON で、JSON に書き、JSON から読む。
 //
-//   - Base.JSON: 値の JSON の形（TestValues。整数は TestIntegers、数でない float は TestNonFiniteFloats）、リテラルの型のフィールド（TestLiteralFields）、元が日時の scalar（TestScalars。datetime の小数部は TestDatetimeFraction）、
+//   - Base.JSON: 値の JSON の形（TestValues。整数は TestIntegers、数でない float は TestNonFiniteFloats）、リテラルの型のフィールド（TestLiteralFields。数のリテラルとの比べは TestLiteralNumbers）、元が日時の scalar（TestScalars。datetime の小数部は TestDatetimeFraction）、
 //     unknown（TestUnknown。中の数は TestUnknownNumbers）、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null（TestRequiredFields）。
 //   - Base.UnionJSON: アームの値を、そのまま書き、読むときは、決め手のキー、印、リテラルの値で、アームを決める（TestUnionArms）。
 //     省略可能、配列、インデックスの model の中でも（TestUnionInside）。JSON から読めない union は、書けるが、読めない
@@ -321,6 +321,24 @@ func TestUnknownNumbers(t *testing.T) {
 		}
 		if got := marshal(t, back); exponent(got) != exponent(in) {
 			t.Errorf("data = %s を読んで書いた JSON が %s", value, got)
+		}
+	}
+}
+
+// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR160）。plugins/rust の入力 unions の behavior.rs の
+// literal_numbers_are_compared_exactly と、同じ値
+func TestLiteralNumbers(t *testing.T) {
+	_, whole := drawing()
+	for in, ok := range map[string]bool{`0.5`: true, `0.50`: true, `5E-1`: true, `0.50000000000000001`: false, `0.6`: false} {
+		var a app.Amount
+		if err := runtime.UnmarshalJSON([]byte(in), &a); (err == nil) != ok || ok && a != app.Amount(app.AmountHalf{}) {
+			t.Errorf("Amount %s: %#v, %v", in, a, err)
+		}
+	}
+	for in, ok := range map[string]bool{`2`: true, `2.0`: true, `2e0`: true, `20e-1`: true, `2.0000000000000001`: false, `3`: false} {
+		var d app.Drawing
+		if err := runtime.UnmarshalJSON([]byte(strings.Replace(whole, `"version":2`, `"version":`+in, 1)), &d); (err == nil) != ok {
+			t.Errorf("version = %s: %v", in, err)
 		}
 	}
 }
