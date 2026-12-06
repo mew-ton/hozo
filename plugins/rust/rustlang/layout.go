@@ -47,8 +47,8 @@ func IsBaseModule(name string) bool {
 // crateNames は、基底のファイルが、完全なパスの頭に書くクレートの名前（Requirement.RUST_REQ17）。
 var crateNames = map[string]bool{"std": true, "hozo_runtime": true, "serde": true, "serde_json": true}
 
-// IsCrateName は、name が、基底のファイルが、完全なパスの頭に書くクレートの名前か。
-func IsCrateName(name string) bool { return crateNames[name] }
+// IsReservedCrate は、name が、基底が予約しているクレートの名前（基底のファイルが、完全なパスの頭に書くクレートの名前）か。
+func IsReservedCrate(name string) bool { return crateNames[name] }
 
 // moduleNameRE は、Rust のモジュールの名前にできるディレクトリの名前（Requirement.RUST_REQ17）: ASCII の小文字か `_` で始まり、
 // ASCII の小文字と数字と `_` が続く。`_` だけの名前と、予約語と、クレートの名前は、別に除く。

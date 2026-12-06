@@ -212,7 +212,7 @@ func (e *emitter) checkLayout() {
 		}
 		name := rustlang.PiggybackModule(t)
 		e.piggybacks = append(e.piggybacks, name)
-		if rustlang.IsBaseModule(name) || rustlang.IsCrateName(name) {
+		if rustlang.IsBaseModule(name) || rustlang.IsReservedCrate(name) {
 			e.errorf(codeOverlap, "", "%d 番目の [[emit]] のトランスパイラ %s の、相乗りのモジュールの名前 %s が、基底のファイルの名前か、基底のファイルが書くクレートの名前と同じ",
 				int(cfg.Index), t, name)
 		}

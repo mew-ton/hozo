@@ -30,7 +30,7 @@
 //	var Options []string                              // オプションのキーのすべて（Requirement.RUST_REQ19）
 //	var BaseModules []string                          // 基底のファイルのモジュールの名前（classify、ops、states、types、wiring）
 //	func IsBaseModule(name string) bool
-//	func IsCrateName(name string) bool                // 基底のファイルが完全なパスの頭に書くクレートの名前か（Requirement.RUST_REQ17）
+//	func IsReservedCrate(name string) bool            // 基底が予約しているクレートの名前（基底のファイルが完全なパスの頭に書く）か（Requirement.RUST_REQ17）
 //	func SourceDirOf(cfg ir.NamespaceConfig) (dir string, raw any, ok bool) // 出力の設定の source_dir（整えたもの）。使えない値なら ok は偽
 //	func ModulesOf(sourceDir, dir string) ([]string, bool) // 出力先 dir の、source_dir より下のモジュールの名前
 //	func ModuleNameProblem(name string) string        // ディレクトリの名前が、モジュールの名前にできない理由。できれば ""
