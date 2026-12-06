@@ -1,0 +1,40 @@
+// TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 MAIN_ADR409）: 絞り込んだ型のアームと、リテラルかレコードリテラルのアームは、
+// 絞り込みを捨てた型にそろう。型の決まった本体だけの match は、絞り込みを持ったまま
+namespace a {
+  model M { id: string; }
+  classify C of M { A; B; D; }
+  classify Greeting of string { Custom; Standard; }
+  classify Length of string { Long; Short; Empty; }
+  fn useString(s: string): void;
+  fn useOpt(s: string?): void;
+  fn use(x: M?): void;
+  fn useM(x: M): void;
+  fn useA(x: M on C.A): void;
+  // return の形
+  fn f(text: string): string {
+    return match (text by Greeting) { Standard => "hello"; Custom => text; };
+  }
+  // val に受ける形（型を書かない、型を書く）。リテラルが二つ。none のアーム
+  fn g(text: string): void {
+    val r1 = match (text by Greeting) { Standard => "hello"; Custom => text; };
+    val r2: string = match (text by Greeting) { Custom => text; Standard => "hello"; };
+    val r3 = match (text by Length) { Long => text; Short => "short"; Empty => "empty"; };
+    val r4 = match (text by Length) { Long => text; Short => "short"; Empty => none; };
+    useString(r1);
+    useString(r2);
+    useString(r3);
+    useOpt(r4);
+  }
+  // レコードリテラルのアーム
+  fn h(x: M): void {
+    val r1 = match (x by C) { A => x; B, D => { id: "new" }; };
+    val r2 = match (x by C) { A => x; B => { id: "new" }; D => none; };
+    useM(r1);
+    use(r2);
+  }
+  // 型の決まった本体だけなら、絞り込んだ型のまま
+  fn k(x: M, a: M on C.A): void {
+    val r = match (x by C) { A => x; B, D => a; };
+    useA(r);
+  }
+}

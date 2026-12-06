@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR408）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR411）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR408 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR411 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -441,5 +441,150 @@ namespace hozo.decisions {
     @adr.amends(Decision400.MAIN_ADR405)
     @adr.proposed
     MAIN_ADR408;
+
+    /**
+     * 値を返す `match` のアームに、絞り込んだ型の本体と、リテラルかレコードリテラルの本体が並ぶとき、`match` の型は、絞り込みを
+     * 捨てた型。アームをそろえる型 T（`main/docs/types.md`「match の型」の 5）が、絞り込んだ型 `U on C.K` で、リテラルか
+     * レコードリテラルの本体を T に渡せなければ、T を U に替えてから、その本体を確かめる（同 6）。
+     *
+     * ```hozo
+     * namespace desk {
+     *   classify Greeting of string { Custom; Standard; }
+     *   fn greeting(text: string): string {
+     *     return match (text by Greeting) { Standard => "hello"; Custom => text; };
+     *   }
+     * }
+     * ```
+     *
+     * `Custom` のアームの `text` は `string on Greeting.Custom` で、`"hello"` は、その位置に渡せない。`match` の型は `string`。
+     *
+     * - **順**: T は、まず、型の決まった本体（値のある呼び出し、名前の `Atom`）だけから決める（「match の型」の 5.1。型の決まった
+     *   本体どうしが渡せなければ、そこで、絞り込みを捨てた型で決め直す）。その T が絞り込んだ型のときに、リテラルとレコードリテラルの
+     *   本体を見て、渡せないものがあれば、T を U に替える。型の決まった本体は、どれも、U に渡せる（絞り込みを捨てれば、渡せる:
+     *   `main/docs/types.md`「互換」の 4）。
+     * - **リテラルとレコードリテラルの本体が、二つ以上**でも、T を替えるのは、一度。どの本体も、U に渡せることを確かめる。
+     * - **U にも渡せない本体**は、そのアームの位置に TYPE_REQ8（`string on Greeting.Custom` のアームと `1` のアーム。メッセージの
+     *   `match` の型は、U）。U が `scalar` で、リテラルを渡したなら TYPE_REQ1。
+     * - **`none` のアーム**があれば、`match` の型は `U?`（「match の型」の 7 は、替えた後の T に当てる）。
+     * - **型の決まった本体だけの `match`** は、変わらない。どのアームも `U on C.K` なら、`match` の型は `U on C.K` のまま。
+     * - 捨てるのは、T のいちばん外の絞り込み（5.1 の、絞り込みを捨てた型と、同じ）。絞り込みが、省略可能な型の中にある T
+     *   （`nullable<U on C.K>`）は、替えない: `nullable<U on C.K>` の値のアームと、レコードリテラル `{ id: "new" }` のアームが
+     *   並ぶ `match` は、レコードリテラルのアームに TYPE_REQ8。
+     * - **T を、型の決まった本体から決めなかった `match`** は、変わらない。アームが、レコードリテラルと `none` だけの `match` の T は、
+     *   op の戻り値の型か、`val` に書いた型（「match の型」の 5.3）で、その型が絞り込んだ型でも、絞り込みを捨てない: 戻り値の型が
+     *   `U on C.K` の op の `return match (x by C) { K => { id: "a" }; J => { id: "b" }; };` は、どちらのアームにも TYPE_REQ8
+     *   （メッセージの `match` の型は、書いたとおりの `U on C.K`）。
+     *
+     * @adr.context リテラルとレコードリテラルは、絞り込んだ型の位置に渡せない（`U` の値は、`U on C.K` の位置に渡せない。
+     *   `main/docs/types.md`「絞り込んだ型」）。アームをそろえる型 T は、型の決まった本体だけから決まるので、絞り込んだ型の本体と
+     *   リテラルの本体が並ぶ `match` は、T が絞り込んだ型になり、リテラルのアームが TYPE_REQ8 になった。絞り込みを捨てた型で決め直す
+     *   決まり（「match の型」の 5.1）は、型の決まった本体どうしが渡せないときにだけ働いた: `U on C.A` のアームと `U` の値のアームは
+     *   `U` にそろうのに、`U` のリテラルのアームとは、そろわなかった。書く人は、型を書いた `val` を空で宣言して、アームのブロックから
+     *   値を入れる形に、書き直すしかなかった。
+     * @adr.consequence 絞り込んだ型の本体と、絞り込みを捨てた型に渡せるリテラルかレコードリテラルの本体が並ぶ `match` は、通り、その型は、
+     *   絞り込みを持たない。その `match` の値を、絞り込んだ型の位置には、渡せない。IR の形は、変わらない。
+     * @adr.alternative 絞り込んだ型の本体とリテラルの本体が並ぶ `match` を、断る: `U` の値を返す呼び出しのアームとなら `U` にそろうのに、
+     *   同じ `U` のリテラルのアームだけを断る理由が、ない
+     * @adr.alternative リテラルを、絞り込んだ型の位置に渡せることにする: そのリテラルの値が、ケース `K` にあるかを、検査は確かめていない。
+     *   `match` の値が、確かめていない絞り込みを持つことになる
+     * @adr.alternative 絞り込んだ型の本体があれば、いつも、絞り込みを捨てる: 型の決まった本体だけの `match` が、絞り込みを運べなくなる
+     */
+    @adr.proposed
+    MAIN_ADR409;
+
+    /**
+     * `a ?? b` の `a` の型が、分類で絞り込んだ型（`T? on C.K`）なら、絞り込みを捨てた型 `T?` で見る。式の型は、`T` か `T?` で、
+     * `a` の絞り込みを持たない。
+     *
+     * ```hozo
+     * namespace chain {
+     *   model Link { id: string; }
+     *   classify Chain of Link? { Linked; Loose; }
+     *   fn attach(link: Link): void;
+     *   fn join(link: Link?, spare: Link): void {
+     *     match (link by Chain) {
+     *       Linked => attach(link ?? spare);
+     *       Loose => attach(spare);
+     *     };
+     *   }
+     * }
+     * ```
+     *
+     * `Linked` のアームの `link` は `Link? on Chain.Linked` で、`link ?? spare` の型は `Link`。
+     *
+     * - **捨てるのは、`a` の型の、いちばん外の絞り込み**（`case(C, Ks, T?)` を `T?` に）。捨てた型が、省略可能な型でなければ、
+     *   TYPE_REQ22（`T on C.K ?? b`。メッセージは、仕様に書いたとおりの、絞り込んだ型を言う）。
+     * - **絞り込みが、省略可能な型の中にある `a`**（`nullable<T on C.K>`）は、もとから、省略可能な型で、何も捨てない。`T` に当たるのは
+     *   `T on C.K` で、`b` は、`T on C.K` か、その省略可能な型の位置に渡せること。式の型は、その絞り込みを持つ。
+     * - **`b` が絞り込んだ型**でも、`b` の決まり（`main/docs/types.md`「??」の 2 と 3）は、同じ: `b` を、`T` か `T?` の位置に渡す。
+     *   絞り込んだ型の値は、絞り込みを捨てた型の位置に渡せる（同「互換」の 4）ので、`U on C.K` の `b` は、`U` の位置に渡せ、式の型は、
+     *   `b` の絞り込みも持たない。
+     * - **`a ?? b ?? c`** は、`a ?? (b ?? c)`。`b` が絞り込んだ型なら、`(b ?? c)` の中で、同じに、絞り込みを捨てる。
+     * - IR の `coalesce` の `value` は、書いたままの `Atom` で、その型は、絞り込んだ型のまま。`type`（式の型）は、絞り込みを捨てた
+     *   `T` か `T?`。IR の形は、変わらない。
+     *
+     * @adr.context `a ?? b` の `a` は、省略可能な型 `T?` でなければ TYPE_REQ22（決定 MAIN_ADR329）で、絞り込んだ型 `T? on C.K` は、
+     *   省略可能な型と見なかった。対象が `Link?` の、述語で決まる分類の `match` のアームの中では、対象の型は `Link? on Chain.Linked` に
+     *   なる（`main/docs/types.md`「アームの中の対象の型」の 3）ので、アームの外で書ける `link ?? spare` が、アームの中では書けなかった。
+     *   絞り込みは、検査のための情報で、値は `Link?` のまま（同「絞り込んだ型」）。フィールドを辿るときは、絞り込んだ型を、もとの型に
+     *   戻してから読む（同「アームの中の対象の型」）。
+     * @adr.consequence 分類のアームの中の対象と、絞り込んだ型を書いた引数や `val` を、`??` の左に書ける。式の値は、`b` かもしれないので、
+     *   `a` のケースにあるとは言えず、絞り込んだ型の位置には、渡せない。
+     * @adr.alternative 絞り込んだ型の `a` を、断る: 書く人は、アームの外で `??` を書いて `val` に受けるか、絞り込まない型の `val` に
+     *   受け直す。値は同じ `T?` なのに、アームの中か外かで、書けるかが変わる
+     * @adr.alternative 式の型に、`a` の絞り込みを残す（`T on C.K`）: `a` に値がなければ、式の値は `b` で、`b` が、ケース `K` に
+     *   あるかを、検査は確かめていない
+     */
+    @adr.proposed
+    MAIN_ADR410;
+
+    /**
+     * 型を書かない `val` に、分かれ道（`match` のアーム、`try` と `catch`）の別々の道が入れるリテラルの式は、値が違えば、型が
+     * 等しくなく、検査が断る（TYPE_REQ16）。`true` と `false`、`1` と `2`、`"a"` と `"b"` の、どれも。書く人は、`val` に型を書く。
+     *
+     * ```hozo
+     * namespace stock {
+     *   model Item { sku: string; }
+     *   classify Supply of Item { InStock; SoldOut; }
+     *   fn mark(item: Item, orderable: boolean): void;
+     *   fn check(item: Item): void {
+     *     val orderable: boolean;
+     *     match (item by Supply) {
+     *       InStock => { orderable = true; };
+     *       SoldOut => { orderable = false; };
+     *     }
+     *     mark(item, orderable);
+     *   }
+     * }
+     * ```
+     *
+     * この例の `val orderable: boolean;` を、型を書かない `val orderable;` にすると、`orderable = false;` の `false` に TYPE_REQ16。
+     *
+     * - **リテラルの式を入れた、型を書かない `val` は、そのリテラルの型を持つ**（`main/docs/types.md`「リテラルの型」）。道が一つの
+     *   `val done = true;` は、型 `true` の位置に渡せる。道が二つでも、同じ値のリテラル（どちらも `true`）なら、型は等しく、通る。
+     * - リテラルの型を持つのは、検査の中でのこと。IR の `val` の `type` には、対応する核の型（`boolean`）で出る。
+     * - 値の違うリテラルの型は、等しくない（同「等しい」）ので、道ごとの式の型が等しいこと（決定 MAIN_ADR406）に、当たらない。
+     *   診断の位置と文面は、ほかの、型の等しくない式と同じ: 後ろの文の式に、二つの型（`true と false`）と、直し方（`val` に型を書く）。
+     * - 型を書いた `val`（`val orderable: boolean;`）は、どのリテラルも、書いた型の位置に渡せればよい。
+     * - 型を書かずに、核の型の値にしたいときは、値を返す `match` を `val` に入れる
+     *   （`val orderable = match (item by Supply) { InStock => true; SoldOut => false; };` は `boolean`。同「match の型」の 5.2）。
+     * - **集める文は、別の決まり**: 型を書かない `val` に集めるリテラルの式は、対応する核の型にしてから比べ、要素の型も、核の型
+     *   （`xs collect true; xs collect false;` は `boolean[]`。決定 MAIN_ADR407）。集める先の `val` は、リテラルの型の並びを持たない。
+     *
+     * @adr.context 型を書かない `val` に、道ごとに入れる式は、型が等しくなければ断る（決定 MAIN_ADR406）。リテラルの式の型は、その
+     *   リテラルの型なので、道ごとに `true` と `false` を入れる `val` は、TYPE_REQ16 になった。IR に出る、その `val` の型は、どちらの
+     *   リテラルでも、核の型 `boolean` で、集める文は、値の違うリテラルを、核の型として通す（決定 MAIN_ADR407）。値の違うリテラルを、
+     *   値を入れる文は断り、集める文は通す。決定 MAIN_ADR406 は、断ることを、例（`"a"` と `"b"`）で言うだけで、集める文と違う理由を
+     *   言っていなかった。
+     * @adr.consequence 検査の振る舞いは、変わらない。値を入れる文と、集める文で、リテラルの扱いが違う理由が、`val` の持つ型（リテラルの
+     *   型か、核の型の並びか）として、読める。
+     * @adr.alternative 道ごとに入れる式が、種類の同じリテラルなら、`val` の型を、対応する核の型にして、通す: `val` がリテラルの型を
+     *   持つかが、道の数で変わる（道が一つなら `true`、二つなら `boolean`）。読む人は、すべての道を見ないと、その `val` を、型 `true` の
+     *   位置に渡せるかが、分からない。`val` に型を書くか、値を返す `match` を入れれば、足りる
+     * @adr.alternative リテラルの式を入れた `val` を、いつも、核の型にする（道が一つでも）: `val done = true;` を、型 `true` の位置に
+     *   渡せなくなる。リテラルの式の型が、そのリテラルの型であること（`main/docs/types.md`「リテラルの型」）と、合わない
+     */
+    @adr.proposed
+    MAIN_ADR411;
   }
 }

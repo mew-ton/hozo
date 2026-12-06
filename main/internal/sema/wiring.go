@@ -2167,7 +2167,8 @@ func (a *analyzer) caseSpan(c *ir.Classify, name string) source.Span {
 // matchType は main/docs/types.md「match の型」。「返らない」アームを除き、残りに値のある本体がなければ「値がない」。
 // 値のある本体と「値がない」が混ざれば TYPE_REQ8。そろえる型 T は、型の決まった本体があれば、ほかのすべてが渡せる型
 // （なければ TYPE_REQ8）。リテラルだけなら、その種類の核の型。レコードリテラルと none だけなら、return の式に限って
-// op の returns から決める（そうでなければ TYPE_REQ7）。リテラルとレコードリテラルの本体は T に渡せること。
+// op の returns から決める（そうでなければ TYPE_REQ7）。リテラルとレコードリテラルの本体は T に渡せること（型の決まった本体から
+// 決めた T が、絞り込んだ型で、渡せない本体があれば、絞り込みを捨てた型に替えてから: main/docs/types.md「match の型」の 6）。
 // none の本体があれば optional(T)。
 func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext, outArms []ir.MatchArm) exprType {
 	var typed, literals, records []armResult
@@ -2213,10 +2214,11 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 	if t, ok := a.matchIntoUnion(arms, ret, outArms); ok {
 		return t // 8. 受ける側の型が union の位置
 	}
-	// 5. そろえる型
+	// 5. そろえる型。fromTyped は、型の決まった本体から決めたか（5.1）
 	var t ir.Type
+	fromTyped := len(typed) > 0
 	switch {
-	case len(typed) > 0:
+	case fromTyped:
 		for _, cand := range typed {
 			all := true
 			for _, other := range typed {
@@ -2265,8 +2267,19 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 		}
 		t = stripOptional(ret.returns)
 	}
-	// 6. リテラルとレコードリテラルの本体は T に渡せること
-	for _, arm := range append(append([]armResult{}, literals...), records...) {
+	// 6. リテラルとレコードリテラルの本体は T に渡せること。型の決まった本体から決めた T が、絞り込んだ型で、渡せない本体があれば、
+	// 絞り込みを捨てた型に替えてから、確かめる（リテラルとレコードリテラルは、絞り込んだ型の位置に渡せない。決定 MAIN_ADR409）。
+	// op の returns か、書いた型から決めた T（5.3）は、替えない
+	untyped := append(append([]armResult{}, literals...), records...)
+	if _, narrowed := t.(ir.CaseType); narrowed && fromTyped {
+		for _, arm := range untyped {
+			if a.direct(arm.typ, t, true) != assignOK {
+				t = uncase(t)
+				break
+			}
+		}
+	}
+	for _, arm := range untyped {
 		switch a.assign(arm.typ, t) {
 		case assignOK:
 		case failScalar:
