@@ -1,0 +1,84 @@
+// TYPE_REQ16（main/docs/types.md「val の型」の 2。決定 MAIN_ADR406）: 型を書かない val に、分かれ道の別々の道が入れる式の型が、等しくない。
+// 位置は、型の等しくない、後ろの文の式（どちらの型の道が後ろでも）
+namespace a {
+  model M { id: string; }
+  classify K of M { A; B; }
+  classify K3 of M { P; Q; R; }
+  exception Lost;
+  fn one(m: M): M;
+  fn maybe(m: M): M?;
+  fn risky(m: M): M throws Lost;
+  fn text(m: M): string;
+  fn use(m: M?);
+  fn note(s: string);
+  // T と T?（渡せるだけでは、通らない）
+  fn f(m: M) {
+    val x;
+    match (m by K) {
+      A => { x = one(m); };
+      B => { x = maybe(m); };          // ERROR: TYPE_REQ16
+    }
+    val y;
+    match (m by K) {
+      A => { y = maybe(m); };
+      B => { y = one(m); };            // ERROR: TYPE_REQ16
+    }
+    use(x);
+    use(y);
+  }
+  // try と catch
+  fn g(m: M) {
+    val x;
+    try {
+      x = risky(m);
+    } catch (e) {
+      x = maybe(m);                    // ERROR: TYPE_REQ16
+    }
+    use(x);
+  }
+  // 絞り込みの違う型。絞り込んだ型と、絞り込まない型
+  fn h(m: M, a: M on K.A, b: M on K.B) {
+    val x;
+    match (m by K) {
+      A => { x = a; };
+      B => { x = b; };                 // ERROR: TYPE_REQ16
+    }
+    val y;
+    match (m by K) {
+      A => { y = a; };
+      B => { y = one(m); };            // ERROR: TYPE_REQ16
+    }
+    use(x);
+    use(y);
+  }
+  // 値の違うリテラル。リテラルと、核の型の値
+  fn i(m: M) {
+    val x;
+    match (m by K) {
+      A => { x = "a"; };
+      B => { x = "b"; };               // ERROR: TYPE_REQ16
+    }
+    val y;
+    match (m by K) {
+      A => { y = "a"; };
+      B => { y = text(m); };           // ERROR: TYPE_REQ16
+    }
+    note(x);
+    note(y);
+  }
+  // 三つの道: 最初の文の式の型と等しくない文ごとに、一件。中の分かれ道の文も、同じ
+  fn j(m: M) {                        // WARN: WIRE_REQ18
+    val x;
+    match (m by K3) {
+      P => { x = one(m); };
+      Q => { x = maybe(m); };          // ERROR: TYPE_REQ16
+      R => {
+        match (m by K) {
+          A => { x = one(m); };
+          B => { x = maybe(m); };      // ERROR: TYPE_REQ16
+        }
+      };
+    }
+    use(x);
+  }
+}

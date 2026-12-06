@@ -1,0 +1,81 @@
+// TYPE_REQ16（main/docs/types.md「val の型」。決定 MAIN_ADR406、MAIN_ADR407）: 型を書かない val に、道ごとに、等しい型の式を入れる。
+// 型を書いた val に、道ごとに、渡せる型の式を入れる。値を返す match を入れる。T と T? の式を集める
+namespace a {
+  model M { id: string; }
+  classify K of M { A; B; }
+  exception Lost;
+  fn one(m: M): M;
+  fn other(m: M): M;
+  fn maybe(m: M): M?;
+  fn risky(m: M): M throws Lost;
+  fn use(m: M?);
+  fn take(m: M);
+  fn takeA(m: M on K.A);
+  fn note(s: string);
+  fn opts(ms: M?[]);
+  fn f(m: M, a: M on K.A) {
+    val x;
+    match (m by K) {
+      A => { x = one(m); };
+      B => { x = other(m); };
+    }
+    val y;
+    match (m by K) {
+      A => { y = maybe(m); };
+      B => { y = maybe(m); };
+    }
+    val z;
+    try {
+      z = risky(m);
+    } catch (e) {
+      z = one(m);
+    }
+    val n;
+    match (m by K) {
+      A => { n = a; };
+      B => { n = a; };
+    }
+    val s;
+    match (m by K) {
+      A => { s = "a"; };
+      B => { s = "a"; };
+    }
+    take(x);
+    use(y);
+    take(z);
+    takeA(n);
+    note(s);
+  }
+  fn g(m: M, a: M on K.A, b: M on K.B) {
+    val x: M?;
+    match (m by K) {
+      A => { x = one(m); };
+      B => { x = maybe(m); };
+    }
+    val y: M;
+    match (m by K) {
+      A => { y = a; };
+      B => { y = b; };
+    }
+    val s: string;
+    match (m by K) {
+      A => { s = "a"; };
+      B => { s = "b"; };
+    }
+    val t = match (m by K) { A => "a"; B => "b"; };
+    val u = match (m by K) { A => one(m); B => maybe(m); };
+    use(x);
+    take(y);
+    note(s);
+    note(t);
+    use(u);
+  }
+  fn h(ms: M[]) {
+    val xs;
+    for (val i of ms) {
+      xs collect one(i);
+      xs collect maybe(i);
+    }
+    opts(xs);
+  }
+}
