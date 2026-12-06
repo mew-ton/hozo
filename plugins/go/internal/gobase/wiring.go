@@ -1,6 +1,7 @@
 package gobase
 
 import (
+	"reflect"
 	"slices"
 	"sort"
 	"strconv"
@@ -234,7 +235,10 @@ type bodyGen struct {
 	// taken は、このメソッドの中で使った Go の識別子（引数、束縛、生成した変数）。生成する変数は、これと当たらない名前にする。
 	taken     map[string]bool
 	overrides []override
-	vn, kn    int
+	// pinned は、今のアームの中で、読み直さない状態（FQN）: match が読んだ値を使う状態（対象の状態）と、枝の頭で読んだ、絞り込んだ状態
+	// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「状態の参照」。決定 GO_ADR88）。
+	pinned map[string]bool
+	vn, kn int
 
 	ret ir.Type // 配線の戻り値の型（void なら nil）
 	// terminated は、直前に書いた文が、関数を抜ける文（return）か。
@@ -1195,7 +1199,7 @@ func addUnique(out *[]string, s string) {
 // skip は、読まない状態（match が読んだ値を使うもの）。
 func (b *bodyGen) read(states []string, skip map[string]bool) {
 	for _, fqn := range states {
-		if skip[fqn] {
+		if skip[fqn] || b.pinned[fqn] {
 			continue
 		}
 		u, ok := b.e.units[fqn]
@@ -2442,15 +2446,34 @@ func (b *bodyGen) branch(p *matchPlan, a *ir.MatchArm, mode matchMode, x string,
 	saved, savedOverrides := b.buf, b.overrides
 	b.buf = &strings.Builder{}
 	b.push()
-	// アームの本体だけが使う状態は、そのアームの枝の中で読む。match が読んだ値を使う状態は、読み直さない
-	b.read(armStates(a), map[string]bool{p.subjectState: p.subjectState != ""})
+	// アームの本体だけが使う状態は、そのアームの枝の中で読む。match が読んだ値を使う状態は、アームの中の、どの文でも、読み直さない
+	savedPinned := b.pinned
+	b.pinned = map[string]bool{}
+	for s := range savedPinned {
+		b.pinned[s] = true
+	}
+	if p.subjectState != "" {
+		b.pinned[p.subjectState] = true
+	}
+	states := armStates(a)
+	var head []string // 枝の頭で読む、絞り込んだ状態（述語で決まる状態の分類。アームが使うものだけ）
+	for _, n := range a.Narrowed {
+		if s := ir.Val(n.State); s != "" && !b.pinned[s] && (slices.Contains(states, s) || usesState(reflect.ValueOf(a.Body), s)) {
+			addUnique(&states, s)
+			head = append(head, s)
+		}
+	}
+	b.read(states, nil)
+	for _, s := range head {
+		b.pinned[s] = true
+	}
 	narrowed := b.narrow(p, a)
 	b.terminated = false
 	b.armBody(p, a, mode, x, t)
 	terminated = b.terminated
 	b.pop()
 	text = b.buf.String()
-	b.buf, b.overrides = saved, savedOverrides
+	b.buf, b.overrides, b.pinned = saved, savedOverrides, savedPinned
 	if text != "" && withComment {
 		head := armCasesText(a)
 		if narrowed != "" {
@@ -2459,6 +2482,30 @@ func (b *bodyGen) branch(p *matchPlan, a *ir.MatchArm, mode matchMode, x string,
 		text = strings.Repeat("\t", b.depth) + "// " + head + "\n" + text
 	}
 	return text, terminated
+}
+
+// usesState は、値 v（アームの本体）の中に、状態 fqn を名前で読む Atom があるか。
+func usesState(v reflect.Value, fqn string) bool {
+	switch v.Kind() {
+	case reflect.Interface, reflect.Pointer:
+		return !v.IsNil() && usesState(v.Elem(), fqn)
+	case reflect.Slice, reflect.Array:
+		for i := 0; i < v.Len(); i++ {
+			if usesState(v.Index(i), fqn) {
+				return true
+			}
+		}
+	case reflect.Struct:
+		if a, ok := v.Interface().(ir.StateAtom); ok {
+			return a.State == fqn
+		}
+		for i := 0; i < v.NumField(); i++ {
+			if v.Type().Field(i).IsExported() && usesState(v.Field(i), fqn) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // armFor は、ケース name を受けるアーム（MatchArm.cases。else のアームも、受けるケースを cases に持つ）。なければ nil。
@@ -2867,7 +2914,9 @@ func (b *bodyGen) matchSwitch(p *matchPlan, mode matchMode, x string, t ir.Type)
 		b.line("switch " + p.subject + ".(type) {")
 	case "value":
 		k := b.kind()
-		b.line(k + ", err := " + qualifier + "Classify" + name + "(ctx, o." + e.fields.classify[c.Name] + ", " + p.subject + ")")
+		// 判定関数に渡す対象は、分類の対象の型にそろえる（絞り込んだ対象を、絞り込む前の型の分類で分けるとき。決定 GO_ADR89）
+		subject := b.convert(p.subject, p.subjectType, c.SubjectType())
+		b.line(k + ", err := " + qualifier + "Classify" + name + "(ctx, o." + e.fields.classify[c.Name] + ", " + subject + ")")
 		b.fail()
 		b.line("switch " + k + " {")
 	case "state":
