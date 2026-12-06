@@ -410,7 +410,7 @@ namespace api {
       else     => nameOf(user);
     };
   }
-  // ケースが一つの分類での match。値がないことは、分類の誤り（約束 language.contracts.Base.Classification）で、throws には現れない
+  // ケースが一つの分類での match。値がないことは、分類の誤り（約束 language.contracts.Base.ClassificationError）で、throws には現れない
   fn onlyArrived(id: UserId): string
   {
     val user = findUser(id);

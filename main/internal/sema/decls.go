@@ -1376,7 +1376,7 @@ func (a *analyzer) narrowBy(s, t ir.Type) ir.NarrowBy {
 }
 
 // decidedBy は main/docs/check.md「ケースの判定」: 型で決まる分類の条件 1〜3 をすべて満たせば type、そうでなければ predicate。
-// 残りを受けるケースがなくても、型で決まる（どのケースの型にも当たらない値の扱いは、約束 language.contracts.Base.Classification）。
+// 残りを受けるケースがなくても、型で決まる（どのケースの型にも当たらない値の扱いは、約束 language.contracts.Base.ClassificationError）。
 // c.Cases の as は、確かめた後のもの（lowerCaseTypings、lowerElseCase）。
 func (a *analyzer) decidedBy(c *ir.Classify) ir.DecidedBy {
 	// 1. 対象が一つ

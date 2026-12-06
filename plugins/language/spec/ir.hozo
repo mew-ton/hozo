@@ -162,7 +162,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -244,7 +244,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -294,7 +294,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -308,7 +308,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -336,7 +336,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -354,7 +354,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -385,7 +385,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -451,7 +451,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -471,7 +471,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -547,7 +547,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;
@@ -663,7 +663,7 @@ namespace language.ir {
     name: string;
     /** 宣言の直前の DocComment */
     description: Doc?;
-    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される） */
+    /** 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」） */
     decorators: Application[];
     /** 宣言の位置 */
     span: Span;

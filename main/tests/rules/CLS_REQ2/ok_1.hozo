@@ -1,4 +1,4 @@
-// CLS_REQ2（main/docs/check.md「classify / match」）: ケースがある。一つでもよい（そのケースでない値は、分類の誤り。約束 language.contracts.Base.Classification）
+// CLS_REQ2（main/docs/check.md「classify / match」）: ケースがある。一つでもよい（そのケースでない値は、分類の誤り。約束 language.contracts.Base.ClassificationError）
 namespace a {
   model M { id: string; }
   classify Ok of M { A; }

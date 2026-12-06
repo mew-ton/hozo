@@ -277,7 +277,7 @@ type Requirements interface {
 	// ```
 	//
 	// - 引数ごとに、フィールド一つの構造体。並びは `Exception.params` の順で、名前と型は、model のフィールドと同じ。引数のない例外は `pub struct <名前> {}`。
-	// - `fqn` が返すのは、例外の FQN。`hozo_runtime::Exception` を実装した型は、`.into()` で `hozo_runtime::Error` になる（決定 RUST_ADR2）。`hozo_runtime::Error` の表示（`Display` と `Debug`）は、例外の FQN だけを出す（約束 `language.contracts.Base.ExceptionDisplay`: 表示に、引数の値を入れない）。引数は、例外の型を取り出して（`downcast_ref::<E>()`）読む。
+	// - `fqn` が返すのは、例外の FQN。`hozo_runtime::Exception` を実装した型は、`.into()` で `hozo_runtime::Error` になる（決定 RUST_ADR2）。`hozo_runtime::Error` の `Display` が、約束 `language.contracts.Base.ExceptionDisplay` の言う、標準の表示。デバッグ用の表示 `Debug` も、例外の FQN だけを出し、引数の値を入れない（Rust は、`unwrap` と `{:?}` の失敗の文が、`Debug` で、ログに出る。決定 RUST_ADR12）。引数は、例外の型を取り出して（`downcast_ref::<E>()`）読む。
 	// - 人が書く葉も、例外を、`Err(<例外> { … }.into())` で返す。
 	// - **形と本体を持つ例外**（`Exception.shape`）と、**ambient** は、まだ、形を持たない（`Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）が断る）。
 	//
@@ -668,7 +668,7 @@ type Requirements interface {
 	//
 	// ```
 	//
-	// - **確かめる引数**は、N の効果の引数のうち、型が、述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。`Param.type` が、そのまま `case`）のもの。型で決まる分類で絞り込んだ引数、`optional` や `array` の中の絞り込み、op と `read` の引数は、確かめない。
+	// - **確かめる引数**（どの引数を確かめるか）の持ち主は、約束 `language.contracts.Base.EntryCheck`（決定 LANG_ADR148）。
 	// - **包む型** `Checked<状態>State` は、確かめる引数を持つ効果が、一つでもある状態の単位ごとに一つ。`states.rs` の、その単位の trait のすぐ後ろに出す。型も、フィールドも `pub(super)`（N のモジュールの外には、見せない）。フィールドは、包んだ単位 `inner` と、使う分類ごとの述語（名前は、`Impl::new` の、その分類の引数と同じ。分類の FQN の辞書順。`inner` と同じ名前なら、述語の方の末尾に `_` を足す）。述語で決まる状態の分類の単位も、同じ形で包み、型のコメントは、一行目の `状態 <状態の FQN>` を `状態の分類 <分類の FQN>` に替える。
 	// - **`impl <状態>State for Checked<状態>State`** は、単位のメソッドを、trait の順に、すべて持つ（Rust は、包んだ値のメソッドを、ひとりでには、引き継がない）。確かめる引数を持たないメソッドは、`self.inner.<メソッド>(<引数>)` を呼ぶだけ。
 	// - **確かめる引数を持つ効果のメソッド**（手順は `language.contracts.Base.EntryCheck`）は、確かめる引数ごとに、判定の関数を、`super::classify_<c>(&*self.<述語>, <引数>)` と呼び（`super::` を付けるのは、同じ名前の引数に、隠されないため。失敗は `?` で返す）、返ったケースが、引数の型が言うケースのどれかなら、何もしない（`<C>::<K1> | <C>::<K2> => {}`）。どれでもなければ、`hozo_runtime::CaseError`（`effect` は効果の FQN、`param` は仕様の引数名、`classify` は分類の FQN、`want` は、言ったケースの、仕様での名前の並び、`got` は、返ったケースの `name()`）を、`.into()` で `hozo_runtime::Error` にして返す。すべて通れば、`self.inner` の、同じ名前のメソッドを、同じ引数で呼んで返す。引数の型が、その分類のすべてのケースを言っていても、同じ形で書く（`got` のアームは、Rust が、届かないと知らせるので、そのときだけ、書かない）。
@@ -727,16 +727,16 @@ type Requirements interface {
 	//
 	// - **enum** は、ケースを、宣言順に並べた、値を持たないヴァリアント。ケースの説明は、ヴァリアントの前の行のコメント。`name` は、ケースの、仕様での名前を返す。
 	// - **述語は、ない側のケースを除く、ケースの数だけある。** 基底は、「ほかのどれでもない」ケースを導かない（`main/docs/check.md`「ケースの判定」）。述語は、分類の対象の値（値の分類は `subject` の型、op の分類はその op の `returns`）を、参照で取り、`Result<bool, hozo_runtime::Error>` を返す。判定の関数は、述語（`c: &dyn <C>Cases`）、対象の値（`v`）を、この順に取る。
-	// - **判定の関数**は、ケースごとに、三つ組（ケースの、仕様での名前、ヴァリアント、そのケースの結果の式）を、宣言順に並べた配列を、`hozo_runtime::classify` に渡す。手順（述語を呼ぶ順と数、述語が失敗したとき、真の数）の持ち主は、約束 `language.contracts.Base.Classification`（決定 LANG_ADR147）。Rust では、配列の式が、並べた順に、すべて、先に評価されるので、すべての述語が、宣言順に呼ばれ、真の数を見るのは `hozo_runtime::classify`。分類の誤りは `hozo_runtime::ClassificationError`（分類の FQN と、真になったケースの名前）を、`hozo_runtime::Error` にしたもの。
+	// - **判定の関数**は、ケースごとに、三つ組（ケースの、仕様での名前、ヴァリアント、そのケースの結果の式）を、宣言順に並べた配列を、`hozo_runtime::classify` に渡す。手順（述語を呼ぶ順と数、述語が失敗したとき、真の数）の持ち主は、約束 `language.contracts.Base.PredicateClassification`（決定 LANG_ADR147）。Rust では、配列の式が、並べた順に、すべて、先に評価されるので、すべての述語が、宣言順に呼ばれ、真の数を見るのは `hozo_runtime::classify`。分類の誤りは `hozo_runtime::ClassificationError`（分類の FQN と、真になったケースの名前）を、`hozo_runtime::Error` にしたもの。
 	// - **ケースの結果の式**:
 	//
 	//	| ケース | 式 |
 	//	|---|---|
 	//	| `as` を持たないケース | `c.<ケース>(v)` |
-	//	| 型で決まる絞り込みの `as` を持つケース（約束 `language.contracts.Base.Classification`: 値が、その型に当たらなければ、述語を呼ばずに偽） | `if <当たる> { c.<ケース>(v) } else { Ok(false) }`。`<当たる>` は、`presence` なら `v.is_some()`、`variant` なら `matches!(v, <union>::<アーム>(_))`（リテラルの型のアームは `<union>::<アーム>`。アームが二つ以上なら、パターンを、union の宣言の順に `\|` でつなぐ）、`literal` の `as true` なら `*v`、`as false` なら `!*v`（対象の型が `boolean?` なら、`*v == Some(true)` と `*v == Some(false)`） |
+	//	| 型で決まる絞り込みの `as` を持つケース（約束 `language.contracts.Base.PredicateClassification`: 値が、その型に当たらなければ、述語を呼ばずに偽） | `if <当たる> { c.<ケース>(v) } else { Ok(false) }`。`<当たる>` は、`presence` なら `v.is_some()`、`variant` なら `matches!(v, <union>::<アーム>(_))`（リテラルの型のアームは `<union>::<アーム>`。アームが二つ以上なら、パターンを、union の宣言の順に `\|` でつなぐ）、`literal` の `as true` なら `*v`、`as false` なら `!*v`（対象の型が `boolean?` なら、`*v == Some(true)` と `*v == Some(false)`） |
 	//	| ない側のケース（`Classify.absent`） | `Ok(v.is_none())`。述語を持たない: `<C>Cases` に、そのメソッドはない |
 	//
-	// - **判定の誤りは、配線が返す**（`language.contracts.Base.Classification`）。判定の関数が返した失敗（述語の失敗か、`hozo_runtime::ClassificationError`）は、配線が、`?` で返す。基底は、`panic!` を呼ぶコードを出さない。
+	// - **判定の誤りの届き方**の持ち主は、約束 `language.contracts.Base.ClassificationError`。Rust では、判定の関数が返した失敗（述語の失敗か、`hozo_runtime::ClassificationError`）を、配線が、`?` で返す。基底は、`panic!` を呼ぶコードを出さない。
 	// - 述語の実装は、その分類を `match` に使う名前空間と、効果の入口の確かめに使う名前空間の `Impl::new` が、引数で受け取る（「Impl」の 3）。
 	// - **述語で決まる状態の分類** C は、`classify.rs` に、enum（`name` を含む）と、判定の関数 `pub fn classify_<c>(s: &dyn <C>State) -> Result<<C>, hozo_runtime::Error>` を出す。述語は状態の単位 `<C>State` のメソッド（「状態の単位」）で、配列の式は `s.<ケース>()`。配線が `match by C` に使っていなくても出す。
 	//
@@ -868,7 +868,7 @@ type Requirements interface {
 	//
 	// | 呼ぶもの（`Call.callee`） | Rust |
 	// |---|---|
-	// | 同じ名前空間の op（葉でも配線でも、`export` の有無によらず） | `self.<op>(<引数>)`。継ぎ目を持つ op は、外側を通る |
+	// | 同じ名前空間の op（葉でも配線でも、`export` の有無によらず） | `self.<op>(<引数>)`（継ぎ目を持つ op の呼び出しが通る所は、約束 `language.contracts.Base.DecoratorOrder`） |
 	// | 別の名前空間の op | `self.<名前空間の引数名>.<op>(<引数>)` |
 	// | `read`（`userByEmail(email)`） | `self.<読む状態の引数名>.<read>(<引数>)` |
 	// | 効果（`createOrder(order);`） | `self.<宛先の単位の引数名>.<効果>(<引数>)` |
@@ -960,7 +960,7 @@ type Requirements interface {
 	// 配線が、自分の名前空間の状態を名前で読む位置（`Atom` の `state`、`match` の対象）は、状態の単位の `get` を呼んで読む: `let <名前> = self.<状態の引数名>.get()?;`。
 	//
 	// - 式が、状態の値を使わない位置（リテラルの型のフィールドだけを読むパス `me.kind`。「値」の「リテラルの型のフィールド」）では、読まない: 読んだ値を使う式がなく、Rust のコンパイラが、使わない名前の warning を出す。その op が状態を読むことは、仕様の `Reads:`（Requirement.RUST_REQ14（コメント））に出ている。
-	// - **読む時点**の持ち主は、約束 `language.contracts.Base.StateRead`（決定 LANG_ADR149）: 使う文の直前に、文ごとに一度。`match` の対象の状態は、`match` の前に一度。述語で決まる状態の分類の、絞り込んだ状態は、それを使うアームの頭に一度（「match」の「述語で決まる分類のアームの絞り込み」）。Rust では、`let` を、その位置に置く。アームの本体だけが使う状態は、そのアームの中で読む: そのアームは、ブロックで書き、頭に `let` を置く。
+	// - **読む時点**の持ち主は、約束 `language.contracts.Base.StateRead`（決定 LANG_ADR149）。Rust では、`let` を、約束の言う位置に置く: 文の直前、`match` の前、アームの頭（述語で決まる状態の分類の、絞り込んだ状態は、「match」の「述語で決まる分類のアームの絞り込み」）。アームの本体だけが使う状態を読むアームは、ブロックで書き、頭に `let` を置く。
 	// - 読んだ値の名前は、状態の名前の、関数の形（予約語なら末尾に `_`）。引数か、見えている `val`・`for` の変数の名前と当たれば、当たらなくなるまで末尾に `_` を足す。同じ状態をもう一度読むときも、同じ名前の `let` を、もう一度書く（Rust では、前の名前を、隠す）。
 	// - **読んだ値を、アームの中で使う `let`**（`match` の前に読む、対象の状態と、述語で決まる状態の分類のアームが、頭で読む状態。「match」の「述語で決まる分類のアームの絞り込み」）の名前は、その値を使うアームの中（アームのブロックと、その中のブロック）の `val` と `for` の変数の名前とも、当たらないようにする（当たらなくなるまで末尾に `_` を足す）: 状態 `log` を対象にした `match` のアームが `val log_` を持つとき（どちらも、Rust の名前は `log`）、読んだ値の名前は `log_`。同じ名前にすると、アームの `val` が、読んだ値を隠し、その後ろの、状態の参照が、黙って、`val` の値を読む。
 	//
@@ -996,7 +996,7 @@ type Requirements interface {
 	//
 	// - **アームの並び**は、仕様のアームを書いた順ではなく、Rust のパターンの順: `Some`、`None`。`true`、`false`。`Some(true)`、`Some(false)`、`None`。ヴァリアントと、述語で決まる分類のケースは、宣言の順（アームが受ける最初のものの順）。分類の誤りのアーム（下）は、どの分け方でも、最後。
 	// - **一つのアームが、二つ以上のパターンを受けるとき**（`else` のアーム、ケースを並べたアーム）は、パターンを `\|` でつなぐ（`Some(false) \| None => …`、`true \| false => …`、`<C>::A \| <C>::B => …`）。位置は、つないだ最初のパターンの所。基底は `MatchArm.else` を読まない: `else` のアームは、受けるケース（`MatchArm.cases`）を名前で並べたアームと、同じコードになる。残りを受けるパターン（`_`）は、書かない: 生成した `match` が、何かを受け忘れていれば、Rust のコンパイラが、誤りにする。
-	// - **分類の誤り**: 型で決まる分類の、どのケースにも当たらない値（どの値かは、約束 `language.contracts.Base.Classification` の表）を受けるアームは、一つの `match` に、一つ: どのケースにも入らないパターンを、Rust のパターンの順に `\|` でつなぎ（束ねない: `Some(false) \| None`、`<Union>::<アーム>(_) \| <Union>::<アーム>`）、`match` の最後に置く（`true` が当たらない `boolean` の分類でも、`false => …` の後ろ）。本体は、`return Err(hozo_runtime::ClassificationError { classify: "<分類の FQN>", hits: Vec::new() }.into()),`。コメントは、書かない。述語で決まる分類の `match` には、ない（判定の関数が、先に、同じ誤りを返す）。
+	// - **分類の誤り**: 型で決まる分類の、どのケースにも当たらない値（どの値かは、約束 `language.contracts.Base.TypeClassification` の表）を受けるアームは、一つの `match` に、一つ: どのケースにも入らないパターンを、Rust のパターンの順に `\|` でつなぎ（束ねない: `Some(false) \| None`、`<Union>::<アーム>(_) \| <Union>::<アーム>`）、`match` の最後に置く（`true` が当たらない `boolean` の分類でも、`false => …` の後ろ）。本体は、`return Err(hozo_runtime::ClassificationError { classify: "<分類の FQN>", hits: Vec::new() }.into()),`。コメントは、書かない。述語で決まる分類の `match` には、ない（判定の関数が、先に、同じ誤りを返す）。
 	// - **アームの頭のコメント**: アームの前の行に、ケースの名前を書く: `// <ケース名>`（複数なら、`MatchArm.cases` の順に、`, ` でつなぐ: 名前で並べたアームは、書いた順、`else` のアームは、分類の宣言の順）。対象が絞り込まれるアームは `// <ケース名>: <対象> は <型>`（型の書き方は Requirement.RUST_REQ14（コメント）の「型の表示」）。絞り込まれるアームとは、`narrowed` の型の表示が、外での型（対象の式の、そのアームの外での型。外側のアームが絞り込んでいれば、その型）の表示と違うアーム。絞り込まれる対象が、二つ以上のアーム（対象の状態を二つ以上持つ、状態の分類のケース）は、`<対象> は <型>` を、`MatchArm.narrowed` の順に、「、」でつなぐ（`// Full: token は app.Email、backup は app.Email`）。
 	//
 	// **絞り込んだ値**: アームの中で、対象と同じ `Atom` と、対象を頭に持つパスは、パターンが束ねた名前（`v<n>`。値への参照）に、残りのパスをつないだものに、置き換えてから、「値」の規則を当てる。
@@ -1122,7 +1122,7 @@ type Requirements interface {
 	// - **中身の名前**（`<op>_body`）を持つのは、基底が中身を出す op（配線と、`never` を返す op）だけ。形（引数と戻り値）は op の形のままで、`pub(super)`（`ops.rs` の外側から呼べ、N のモジュールの外には見せない）。どの trait にも現れない。名前が当たる仕様は、`Requirement.RUST_REQ16`（生成する名前は、当たらない）が断る。
 	// - **葉の実装のメソッドに、中身の名前を付けない**のは、口（`Leaves`）の形を、継ぎ目の有無で変えないため。継ぎ目は、単位にどのトランスパイラを並べたかで決まり、同じ名前空間でも単位ごとに違いうる。
 	// - 継ぎ目が掛かるのは op だけで、`read` と効果には掛からない。
-	// - 継ぎ目を持つ op を、同じ名前空間の配線から呼ぶと（`self.<op>(…)`）、外側を通る。
+	// - 継ぎ目を持つ op を、同じ名前空間の配線から呼ぶ式（`self.<op>(…)`）は、外側のメソッドを呼ぶ（約束 `language.contracts.Base.DecoratorOrder`）。
 	//
 	// ### Seams
 	//
@@ -1445,13 +1445,11 @@ type Requirements interface {
 	//
 	// 指している設計: なし
 	PredicateMismatch(t *testing.T)
-	// Classification は、要求 language.contracts.Base.Classification: 分類の判定。
+	// TypeClassification は、要求 language.contracts.Base.TypeClassification: 型で決まる分類の、当たるケース。
 	//
-	// 動いているときに、値が、分類のどのケースに当たるか。基底が出したコードが、それを決める手順。誤りの届き方（決定 LANG_ADR147）。
-	// 分類が、型で決まるか、述語で決まるか（`Classify.decidedBy`）と、残りのケース（`as else`）、ない側のケース（`as none`）を
-	// 書ける条件の持ち主は、`main/docs/check.md`「ケースの判定」「残りのケース」「ない側のケース」。
-	//
-	// **型で決まる分類**（標準の分類を含む）は、値の型から決まる。述語は、ない。
+	// 型で決まる分類（`Classify.decidedBy` が `type`。標準の分類を含む。型で決まる条件の持ち主は `main/docs/check.md`「ケースの判定」）で、
+	// 動いているときに、値が当たるケース（決定 LANG_ADR147）。述語は、ない。残りのケース（`as else`）と、ない側のケース（`as none`）を
+	// 書ける条件の持ち主は、`main/docs/check.md`「残りのケース」「ない側のケース」。
 	//
 	//   - 当たるケースは、値が、`as` に書いた型に当たるケース。値がなければ、ない側のケース（あれば）。どれにも当たらなければ、
 	//     残りのケース（あれば）。どの値も、高々一つのケースに当たる。
@@ -1465,43 +1463,58 @@ type Requirements interface {
 	//     | `variant` | 値が、どのケースも `as` に書かなかった型のアーム。書いた型が union のすべてのアームの型を覆っていれば、そういう値はない |
 	//     | `literal` | 値が、どのケースも `as` に書かなかった方の真偽の値。対象の型が `boolean?` なら、値がない、も。対象の型が `boolean` で、`true` と `false` の両方を書いていれば、そういう値はない |
 	//
-	// **述語で決まる分類**は、ケースごとに、人が実装した述語で決まる。
+	// - どのケースにも当たらない値の扱いは、Base.ClassificationError。
+	// 指している設計: なし
+	TypeClassification(t *testing.T)
+	// PredicateClassification は、要求 language.contracts.Base.PredicateClassification: 述語で決まる分類の、判定の手順。
 	//
-	//   - 値が当たるのは、述語が真になった、ただ一つのケース。どの述語も真でない値と、二つ以上の述語が真になった値（述語の実装の
-	//     誤り）は、どのケースにも当たらない。
-	//   - ない側のケースを持つ分類（`classify Life of Order? { Draft: Order? as Order; Placed: Order? as Order; Absent: Order? as none; }`）は、
+	// 述語で決まる分類（`Classify.decidedBy` が `predicate`。`main/docs/check.md`「ケースの判定」）で、動いているときに、値が当たる
+	// ケースと、基底が出したコードが、それを決める手順（決定 LANG_ADR147）。述語は、ケースごとに、人が実装する。
+	//
+	//   - **値が当たるのは、述語が真になった、ただ一つのケース。** どの述語も真でない値と、二つ以上の述語が真になった値（述語の
+	//     実装の誤り）は、どのケースにも当たらない（扱いは Base.ClassificationError。真になったケースの名前を、宣言の順に持つ）。
+	//   - **ない側のケースを持つ分類**（`classify Life of Order? { Draft: Order? as Order; Placed: Order? as Order; Absent: Order? as none; }`）は、
 	//     決め方が二段: 値がなければ、ない側のケース（述語は、呼ばない）。値があれば、ほかのケースの述語で決まる。
-	//   - 型で決まる絞り込みの `as` を持つケースは、値が、その型に当たらないとき、述語が真でも、成り立たない（述語は、呼ばない）。
+	//   - **型で決まる絞り込みの `as` を持つケース**は、値が、その型に当たらないとき、成り立たない（述語は、呼ばない）。
 	//   - **述語を、ケースの宣言の順に、すべて呼ぶ。** 真を返した述語があっても、失敗した述語があっても、残りを呼ぶ。呼ばないのは、
 	//     上の二つ（値がないときの、ない側のケースのほかのケース。値が、`as` の型に当たらないケース）だけ。
-	//   - **述語が失敗したら、判定は、最初に失敗した述語の失敗で、失敗する。** 真の数は、見ない。
+	//   - **述語が失敗したら、判定は、最初に失敗した述語の失敗で、失敗する。** 真の数は、見ない。述語の失敗の届き方は、
+	//     Base.ClassificationError。
 	//
-	// **どのケースにも当たらない値は、分類の誤り。**
+	// 判定を使うのは、配線の `match` と、効果の入口の確かめ（Base.EntryCheck）。その言語での書き方（判定の関数、述語を受け取る口）は、
+	// 基底の仕様が決める。
+	// 指している設計: なし
+	PredicateClassification(t *testing.T)
+	// ClassificationError は、要求 language.contracts.Base.ClassificationError: 分類の誤りの届き方。
 	//
-	//   - 分類の誤りは、分類の FQN と、真になったケースの名前（宣言の順。型で決まる分類では、ない）を持つ失敗。
-	//   - `match` は、その値を、どのアームにも渡さない: 名前で並べたアームも、`else` のアームも、動かない。型で決まる分類
-	//     （標準の分類を除く）の `match` でも、同じ。
+	// 値が、分類の、どのケースにも当たらない（どの値かは Base.TypeClassification、Base.PredicateClassification）とき、基底が出した
+	// コードは、**分類の誤り**で失敗する（決定 LANG_ADR147）。
+	//
+	//   - **分類の誤りは、分類の FQN と、真になったケースの名前（宣言の順。型で決まる分類では、ない）を持つ失敗。**
+	//   - **`match` は、その値を、どのアームにも渡さない**: 名前で並べたアームも、`else` のアームも、動かない。
 	//   - **分類の誤りと、述語の失敗は、仕様の例外ではない**: op の `throws` に出ず、配線の `catch` も、デコレータの `catches` も、
 	//     受けない。配線は、ほかの呼び出しの失敗と同じに、そのまま返す（Base.Failure）。
 	//
-	// 判定を使うのは、配線の `match` と、効果の入口の確かめ（Base.EntryCheck）。その言語での書き方（判定の関数、述語を受け取る口、
-	// 分類の誤りの型）は、基底の仕様が決める。
+	// 分類の誤りの型の、その言語での書き方は、基底の仕様が決める。
 	// 指している設計: なし
-	Classification(t *testing.T)
+	ClassificationError(t *testing.T)
 	// EntryCheck は、要求 language.contracts.Base.EntryCheck: 効果の入口の確かめ。
 	//
-	// 絞り込んだ引数（`payment: Payment on Standing.Held`）を持つ効果は、配線から呼ばれたとき、入口で、その引数が、言ったとおりの
+	// 確かめる引数（下。`payment: Payment on Standing.Held`）を持つ効果は、配線から呼ばれたとき、入口で、その引数が、言ったとおりの
 	// ケースにあるかを、動いているときに確かめる（決定 LANG_ADR38、LANG_ADR148）。検査器は、渡した値の型が、そのケースであることを
 	// 確かめる（`main/docs/check.md`「行の遷移」の「呼ぶ側」）が、保存してある行が、動いているときに、そのケースにあるかは、追わない。
 	//
-	//   - **確かめるのは、絞り込んだ引数を、宣言の順に、一つずつ。** 引数を、その分類で判定する（Base.Classification）。
+	//   - **確かめる引数**は、効果の引数のうち、型そのものが、述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。
+	//     `Param.type` が、そのまま `case`）のもの。行の引数でなくてもよい。型で決まる分類で絞り込んだ引数は、確かめない（値の型から
+	//     決まる）。`optional` や `array` の中の絞り込み（`list<Order on Stage.Draft>`）も、確かめない。
+	//   - **確かめるのは、確かめる引数を、宣言の順に、一つずつ。** 引数を、その分類で判定する（Base.PredicateClassification）。
 	//   - **判定が失敗したら**（述語の失敗か、分類の誤り）、その失敗を、そのまま返す。
 	//   - **返ったケースが、引数の型が言うケースの、どれでもなければ、ケースの誤り**: 効果の FQN、引数の名前、分類の FQN、言ったケースの
 	//     名前、返ったケースの名前を持つ失敗。後ろの引数は、確かめない。
 	//   - **失敗したら、効果は、起きない**: 状態の単位の実装は、呼ばれない。すべての引数が通れば、同じ引数で、効果を行う。
 	//   - **ケースの誤りは、仕様の例外ではない**: op の `throws` に出ず、配線の `catch` は、受けない。配線は、ほかの呼び出しの失敗と
 	//     同じに、そのまま返す（Base.Failure）。
-	//   - 絞り込んだ引数を持たない効果と、`read` は、確かめない。
+	//   - 確かめる引数を持たない効果と、op と `read` の引数は、確かめない。
 	//
 	// その言語での書き方（状態の単位を包む型、ケースの誤りの型）は、基底の仕様が決める。
 	// 指している設計: なし
@@ -1521,7 +1534,7 @@ type Requirements interface {
 	//     その状態の参照は、どの文でも、その値を使い、読み直さない。絞り込んだ状態を使わないアームは、その状態を読まない。
 	//   - **読むことが失敗したら**、配線は、その失敗を、そのまま返す（Base.Failure）。
 	//
-	// 状態の値を使わない参照（リテラルの型のフィールドだけを読むパス `me.kind`）で、状態を読むかは、ここでは決めない。
+	// 状態の値を使わない参照（リテラルの型のフィールドだけを読むパス `me.kind`）で、状態を読むか（未決: #496）。
 	// 指している設計: なし
 	StateRead(t *testing.T)
 	// Statements は、要求 language.contracts.Base.Statements: 配線の文がすること。
@@ -1537,7 +1550,7 @@ type Requirements interface {
 	// | `xs collect 式;` | 式を、一度評価し、値を、`xs` の並びの最後に足す（並びの順は Base.Order）。一度も足さなければ、`xs` は、空の並び |
 	// | `return 式;`（配線の本体の最後） | 式を評価し、その値が、op の値になる |
 	// | `throw 例外(引数);` | 引数を評価し、その値を持つ、その例外で、失敗する |
-	// | `match (…) { … }` の文 | 対象を判定し（Base.Classification）、当たったケースを受けるアームの本体だけを、動かす |
+	// | `match (…) { … }` の文 | 対象を判定し（Base.TypeClassification、Base.PredicateClassification）、当たったケースを受けるアームの本体だけを、動かす |
 	// | `for`、`disjoint`、`try` | Base.Order、Base.Disjoint、Base.Failure |
 	//
 	//   - **値を返す `match`**（`val`、値を入れる文、集める文、`return` の式に書いた `match`）の値は、動いたアームの本体の値。本体が
@@ -1557,7 +1570,8 @@ type Requirements interface {
 	// 「Sig(O, v)」の「辿る順」）と、同じ順。
 	//
 	//   - **文は、書いた順に、一つずつ動く。** ブロック（`for`、`match` のアーム、`try`、`catch`、`disjoint` のアーム）の中の文も、
-	//     上から。`match` は、対象を判定した後に、当たったケースを受けるアームだけが動く。
+	//     上から。`match` は、対象を判定した後に、当たったケースを受けるアームだけが動く。`disjoint` のアームどうしの順は、
+	//     Base.Disjoint。
 	//   - **`for (val v of 並び) { … }` は、並びの要素の一つずつに、並びの順に、ブロックを、一回ずつ行う。** 並びが空なら、一回も
 	//     行わない。前の回が終わってから、次の回が始まる（`disjoint for` は、Base.Disjoint）。
 	//   - **集めた値（`xs collect 式;`）の並びは、回の順**で、一つの回の中では、文が動く順。同じ `val` に集める文が、いくつあっても、
@@ -1568,17 +1582,25 @@ type Requirements interface {
 	// Disjoint は、要求 language.contracts.Base.Disjoint: `disjoint` の動かし方。
 	//
 	// `disjoint { アーム … }` と `disjoint for (…) { … }`（回の一つずつを、アームと見る）は、アームどうしが、互いに触れないことを
-	// 言う（検査の持ち主は `main/docs/check.md`「disjoint」）。基底が出したコードは、次のように動かす（決定 LANG_ADR37、LANG_ADR153）。
+	// 言う（検査と、検査が守ることの持ち主は `main/docs/check.md`「disjoint」）。基底が出したコードは、次のように動かす（決定
+	// LANG_ADR37、LANG_ADR153）。
+	//
+	// どの基底にも当たること:
 	//
 	//   - **アームは、並列に動かしても、書いた順に、直列に動かしても、よい。** どちらにするかは、基底が、出力する言語に合わせて
-	//     決める。どちらでも、どのアームも、一度ずつ動き、`disjoint` の文は、すべてのアームが終わってから、終わる。
-	//   - **起きた効果と、読む値と、外の `val` に入れた値は、動かし方によらない**（検査 DISJ_REQ1〜DISJ_REQ3 を通った仕様では）。集めた
-	//     値の順は、Base.Order。
-	//   - **アームが失敗したら、`disjoint` の文は、その失敗で、失敗する**（Base.Failure）。並列に動かしているなら、ほかのアームも、止める。
-	//     起きた効果は、取り消さない。
-	//   - **どの失敗が出るかは、動かし方で、変わってよい**: 失敗しうるアームが二つあれば、先に失敗した方の失敗が出る。直列に
-	//     動かす基底では、書いた順で、先のアームの失敗。
+	//     決める（並列に動かす形を足すときの、既定とオプションは、未決: #330）。
+	//   - **どのアームも失敗しなければ、どのアームも、一度ずつ動き**、`disjoint` の文は、すべてのアームが終わってから、終わる。
+	//   - **アームが失敗したら、`disjoint` の文は、アームの失敗で、失敗する**（Base.Failure）。起きた効果は、取り消さない。
+	//   - 集めた値の順は、Base.Order。
 	//
+	// 直列に動かす基底（基底 `go`、基底 `rust`）に当たること:
+	//
+	// - **アームは、書いた順に、一つずつ動く。** アームが失敗したら、後ろのアームは、動かず、`disjoint` の文は、その失敗で失敗する。
+	//
+	// 並列に動かす基底に当たること（今、当たる基底は、ない。テストの口は、確かめていない）:
+	//
+	// - アームが失敗したら、ほかのアームも、止める。
+	// - 失敗しうるアームが二つあれば、先に失敗した方の失敗が出る。どの失敗が出るかは、動かすたびに、変わってよい。
 	// 指している設計: なし
 	Disjoint(t *testing.T)
 	// Failure は、要求 language.contracts.Base.Failure: 配線の失敗の伝わり方。
@@ -1593,7 +1615,8 @@ type Requirements interface {
 	//   - **起きた効果を、取り消さない。** `for` の前の回の効果も、そのまま。取り消すかは、設計で決める（op に、トランザクションの
 	//     デコレータを付ける、など）。
 	//   - **受けるのは、`try { … } catch (e) { … }` だけ**（書ける形の持ち主は `main/docs/check.md`「例外を受ける」）。`try` のブロックの
-	//     中の失敗が、仕様の例外なら、`try` のブロックは、そこで止まり、`catch` のブロックが動き、配線は、`try` の文の次の文へ進む。
+	//     中の失敗が、仕様の例外なら、`try` のブロックは、そこで止まり、`catch` のブロックが動く。`catch` のブロックが、最後まで
+	//     動けば、配線は、`try` の文の次の文へ進む（`catch` のブロックの中の失敗は、ほかの文の失敗と同じ）。
 	//     仕様の例外でない失敗は、`catch` を通らずに、そのまま返る。
 	//   - **`throw e` は、受けた例外を、そのまま、投げ直す**: 呼び出し元が受け取るのは、`try` のブロックの中で失敗した呼び出しが
 	//     返した、その例外の値。
@@ -1618,9 +1641,12 @@ type Requirements interface {
 	DecoratorOrder(t *testing.T)
 	// ExceptionDisplay は、要求 language.contracts.Base.ExceptionDisplay: 例外の表示。
 	//
-	// 基底が出した例外の値が、失敗として、その言語の、文字での表示（ログに出る文）になるとき、表示は、例外の FQN だけ
-	// （`shop.NotFound`）。例外の引数の値は、入れない（決定 LANG_ADR151）: 表示は、ログに、そのまま出るので、引数の秘密（トークンなど）を、
-	// 出さない。引数の値は、失敗から、例外の値を取り出して、読む。
+	// 基底が出した例外の値が、失敗として、その言語の、標準の、文字での表示（失敗を、そのまま文字にしたとき、ログに出る文）に
+	// なるとき、表示は、例外の FQN だけ（`shop.NotFound`）。例外の引数の値は、入れない（決定 LANG_ADR151）: 標準の表示は、ログに、
+	// そのまま出るので、引数の秘密（トークンなど）を、出さない。引数の値は、失敗から、例外の値を取り出して、読む。
+	//
+	// - その言語で、どれが、標準の表示に当たるかは、基底の仕様が言う。
+	// - 値の中身を見るための、デバッグ用の表示は、この約束の外: 引数の値を出すかは、基底の仕様が決める。
 	// 指している設計: なし
 	ExceptionDisplay(t *testing.T)
 }
@@ -1705,8 +1731,14 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("language.contracts.Base.PredicateMismatch", func(t *testing.T) {
 		c.PredicateMismatch(t)
 	})
-	t.Run("language.contracts.Base.Classification", func(t *testing.T) {
-		c.Classification(t)
+	t.Run("language.contracts.Base.TypeClassification", func(t *testing.T) {
+		c.TypeClassification(t)
+	})
+	t.Run("language.contracts.Base.PredicateClassification", func(t *testing.T) {
+		c.PredicateClassification(t)
+	})
+	t.Run("language.contracts.Base.ClassificationError", func(t *testing.T) {
+		c.ClassificationError(t)
 	})
 	t.Run("language.contracts.Base.EntryCheck", func(t *testing.T) {
 		c.EntryCheck(t)

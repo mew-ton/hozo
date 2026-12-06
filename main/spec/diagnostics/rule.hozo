@@ -352,7 +352,7 @@ namespace hozo.diagnostics {
     DEC_REQ8;
 
     /**
-     * 適用順は op に近いものから。IR では入れ子にせず、順序付きの列に正規化する。
+     * デコレータの適用は、IR では入れ子にせず、書かれた順の、順序付きの列に正規化する。
      *
      * 正規化で行う（`plugins/language/docs/ir.md`「デコレータの適用」）。
      *

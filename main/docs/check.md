@@ -235,8 +235,8 @@
 分類は閉じている: 宣言したケースが、その分類のすべて。どのケースも名前を持ち、「ほかのどれでもない」を言う名前のないケースはない。
 
 - **仕様が使わない場合は、宣言しない。** 相手が送ってくるほかの種類の通知のように、仕様がそこで何もしない場合に、ケースを足さない（勧めは `docs/requirements.md`「書き方の指針」）。
-- **どのケースにも当たらない値**を、動いているときに、どう扱うか（分類の誤り）の持ち主は、約束 `language.contracts.Base.Classification`。
-- **分類の誤りは、仕様の例外ではない。** `throws` に書かず、`Signature` に入らず、検査器は追わない。
+- **どのケースにも当たらない値**を、動いているときに、どう扱うか（分類の誤り）の持ち主は、約束 `language.contracts.Base.ClassificationError`。
+- **分類の誤りは、`Signature` に入らず、検査器は追わない。**
 - **二つに分かれる判定も、両側に名前を付ける**（`classify Role of Member { Admin; Regular; }`）。成り立つ側だけを宣言する書き方はない。
 
 ### 標準の分類
@@ -281,7 +281,7 @@
 3. `as` に書いた型が、ケースの間ですべて違う。
 4. （欠番。「残りを受けるものがある」という条件だった。残りを受けるケースがなくても、型で決まる分類）
 
-動いているときに、値が、どのケースに当たるか（どのケースにも当たらない値を含む）の持ち主は、約束 `language.contracts.Base.Classification`。`presence` の分類は、条件 2 と 3 から、型を書いたケースが一つだけになる。
+動いているときに、値が、どのケースに当たるか（どのケースにも当たらない値を含む）の持ち主は、約束 `language.contracts.Base.TypeClassification`。`presence` の分類は、条件 2 と 3 から、型を書いたケースが一つだけになる。
 
 ```
 classify Registration of findUser {     // findUser(email: Email): User?
@@ -298,18 +298,18 @@ classify Registration of findUser {     // findUser(email: Email): User?
 
 - **ない側のケースを除く、すべてのケースが述語を持つ。** 「ほかのどの述語も真でない」ことから決まるケースはなく、言語は、残りを導かない。二つに分かれる分類なら、述語は二つ（`classify Gathered of Shipment { Complete; Awaiting; }` の `Complete` と `Awaiting`）。ない側のケース（「ない側のケース」）だけは、述語を持たず、値がないことで決まる。
 - **ない側のケースを持つ、述語で決まる分類**（`classify Life of Order? { Draft: Order? as Order; Placed: Order? as Order; Absent: Order? as none; }`）では、ない側のケースだけが、型で決まる。
-- 述語が真になったケースから、値が当たるケースを決める決まり（述語は排他）の持ち主は、約束 `language.contracts.Base.Classification`。
+- 述語が真になったケースから、値が当たるケースを決める決まり（述語は排他）の持ち主は、約束 `language.contracts.Base.PredicateClassification`。
 
 `as` を持つケースは、次の意味を足す。
 
 - 述語が真なら、対象は T の値である。述語を実装する人がそれを保証する（`string` の対象に `Valid: string as Email;` と書いたケースの述語は、値が `Email` の制約を満たすときだけ真を返す）。
-- `as` が型で決まる絞り込みで、値がその型に当たらないときの扱いは、約束 `language.contracts.Base.Classification`。
+- `as` が型で決まる絞り込みで、値がその型に当たらないときの扱いは、約束 `language.contracts.Base.PredicateClassification`。
 
 同じ型に絞り込むケースが二つあれば（`Fresh: findSession as Session; Expired: findSession as Session;`）、条件 3 を満たさないので述語で決まる分類になる。
 
 ### 残りのケース
 
-`<名前>: <対象> as else;` は、型で決まる分類（「ケースの判定」）の残りに、名前を付けたケース（**残りのケース**）。残りは、対象の型のうち、ほかのケースが `as` に書いた型の、どれでもない部分: 絞り込みが `presence` なら「値がない」、`variant` なら、**残りのアーム**（型が、ほかのケースが `as` に書いた型のどれとも等しくないアーム）、`literal` なら、書かなかった方の真偽の値（対象の型が `boolean?` なら「値がない」も）。述語を持たない。動いているときに、値が、残りのケースに当たる決まりは、約束 `language.contracts.Base.Classification`。
+`<名前>: <対象> as else;` は、型で決まる分類（「ケースの判定」）の残りに、名前を付けたケース（**残りのケース**）。残りは、対象の型のうち、ほかのケースが `as` に書いた型の、どれでもない部分: 絞り込みが `presence` なら「値がない」、`variant` なら、**残りのアーム**（型が、ほかのケースが `as` に書いた型のどれとも等しくないアーム）、`literal` なら、書かなかった方の真偽の値（対象の型が `boolean?` なら「値がない」も）。述語を持たない。動いているときに、値が、残りのケースに当たる決まりは、約束 `language.contracts.Base.TypeClassification`。
 
 残りのケースは、ほかのケースと同じく、`match` のアームにも、遷移のケースにも、名前で書く（MATCH_REQ2）。
 
@@ -321,7 +321,7 @@ classify Registration of findUser {     // findUser(email: Email): User?
 - **残りは一つ**（CLS_REQ1）: 残りのケースは一つの分類に高々一つ。
 - `as` の前は、ほかのケースと同じく、その分類の対象（CLS_REQ5）。
 - 残りのケースが成り立つときの対象の型は `main/docs/types.md`「残りのケースでの対象の型」。
-- 上の 1 で書いた残りのケースを持つ分類は、型で決まる分類。2 で、ほかのケースが二つ以上の分類は、述語で決まる分類（同「ない側のケースを持つ、述語で決まる分類」）。
+- 上の 1 で書いた残りのケースを持つ分類は、型で決まる分類。2 で、ほかのケースが二つ以上の分類は、述語で決まる分類（「ケースの判定」の「ない側のケースを持つ、述語で決まる分類」）。
 
 この節の細部は、決定 MAIN_ADR280 が決めた。
 
@@ -357,7 +357,7 @@ classify Life of Order? {
 
 - **名前で並べたアーム**（`Draft, Cancelled => throw NotAccepted;`）は、並べたケースを受ける。並べるのは、その分類のケースで、一つの `match` に同じケースは一度だけ（MATCH_REQ2）。
 - **`else` のアーム**は、その分類が宣言したケースのうち、ほかのアームが並べなかったもののすべてを受ける。受けるケースは、IR に、宣言の順で置く（`MatchArm.cases`。`plugins/language/docs/ir.md`「配線」）。
-- `else` のアームが受けるのは、宣言したケースだけ（どのケースにも当たらない値の扱いは、約束 `language.contracts.Base.Classification`）。
+- `else` のアームが受けるのは、宣言したケースだけ（どのケースにも当たらない値の扱いは、約束 `language.contracts.Base.ClassificationError`）。
 - `else` のアームがなければ、すべてのケースを名前で並べる（足りなければ MATCH_REQ2）。`else` のアームがあれば、足りないケースはない。
 - `else` のアームが受けるケースが一つもなければ（ほかのアームが、すべてのケースを並べている）MATCH_REQ8。
 - 標準の分類の `match` にも、同じに書ける（ケースは「標準の分類」の表）。
@@ -752,7 +752,7 @@ val fee = match (order by Shipping) {
 
 `try { … } catch (e) { … }` は、例外を受ける文（決定 MAIN_ADR140、MAIN_ADR142。構文は `main/docs/grammar.md`「配線」）。この見出しが決めるのは、書ける形と、検査。動かしたときの動きの持ち主は、約束 `language.contracts.Base.Failure`。
 
-- **受けるのは、仕様の例外だけ。** `exception` で宣言した例外のうち、`try` のブロックが投げうるもの（「計算」の「Sig(O, v)」の「例外を受ける文」の、受ける例外の集まり）。動いているときの、受け方と、仕様にない失敗の伝わり方の持ち主は、約束 `language.contracts.Base.Failure`。
+- **受けるのは、仕様の例外だけ。** `exception` で宣言した例外のうち、`try` のブロックが投げうるもの（「計算」の「Sig(O, v)」の「例外を受ける文」の、受ける例外の集まり）。
 - **`e` は、受けた例外の名前。値では、ない。** 書けるのは、`match (e by 分類)` の対象と、`throw e` と、分類で分けたアームの中の、例外の値（`e.status`。下）だけ（ほかの値の位置に、`e` を書けば WIRE_REQ16）。見えるのは、その `catch` のブロックの中。名前の決まりは、`val` と同じ（見えている名前と同じなら WIRE_REQ4）。
 - **受けた例外の値**（決定 MAIN_ADR184、MAIN_ADR332）: `match (e by 分類)` と `catch (e by 分類)` の、アームの中で、そのアームが受けるケースに、残りのケース（`as else`）を含まないとき、`e.f` と書いて、例外の形（「例外の形と本体」）のフィールド `f` を読める。`e` でありうる例外は、そのアームが受けるケースに書いた例外（例外のユニオンは、要素に展開する）で、そのどれもが、形に、フィールド `f` を、等しい型（`main/docs/types.md`「等しい」）で持つときに、読める。`e.f.g` と、続けて読める。読めない所（`by` のない `catch` のブロック、残りのケースを受けるアーム）で書いたか、`f` を持たない例外があるか、型が等しくなければ WIRE_REQ16。読める所と条件を、`e` でありうる例外が、ちょうど一種類の所に替える決まりは、決定 MAIN_ADR395（作業: #277）。
 
@@ -763,7 +763,7 @@ val fee = match (order by Shipping) {
   }
   ```
 
-- **`throw e` は、受けた例外を、投げ直す文**（投げ直す値は、約束 `language.contracts.Base.Failure`）。引数は、書かない（書けば WIRE_REQ16）。`throw 例外` は、別の例外を投げる（「throw」）。`catch` のブロックの `throw` の文は、最後の文にだけ書ける（文法で閉じる）。アームの本体の `throw e` は、`e` が見える所なら、書ける。
+- **`throw e` は、受けた例外を、投げ直す文。** 引数は、書かない（書けば WIRE_REQ16）。`throw 例外` は、別の例外を投げる（「throw」）。`catch` のブロックの `throw` の文は、最後の文にだけ書ける（文法で閉じる）。アームの本体の `throw e` は、`e` が見える所なら、書ける。
 - **`catch` のブロックが「返らない」**とは、最後の文が、`throw` の文か、「返らない」式の文（`main/docs/types.md`「式の型」）であること（`Catch.never`。`plugins/language/docs/ir.md`「配線」）。「返らない」文は、`catch` のブロックでは、最後にだけ書ける（WIRE_REQ9）。
 - **書ける所**: どのブロックにも（`main/docs/grammar.md`「配線」。決定 MAIN_ADR336）。`disjoint` のアームの中の `try` が受けた例外は、そのアームの外へ出ていかない（「disjoint」の「検査」の E(a)）。
 - **`try` と `catch` のブロックに、`return` は書けない**（WIRE_REQ13。`for` と同じ）。値は、外で宣言した `val` に入れて、渡す。`try` と `catch` のブロックの中の、値を返す `match` のアームのブロックの最後の `return` は、別（「値を返すアーム」）。

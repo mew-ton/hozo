@@ -13,7 +13,8 @@ pub trait Exception: Any {
 
 /// 生成したコードの関数が返す失敗。
 ///
-/// 表示（`Display` と `Debug`）は、例外の FQN だけを出し、例外の引数の値を、入れない: 引数の秘密（トークンなど）を、ログに出さない。
+/// 表示は、例外の FQN だけ: `Display` は、約束 language.contracts.Base.ExceptionDisplay の言う、標準の表示。`Debug` も、同じ
+/// （plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4）。
 /// 引数は、例外の型を取り出して（[`Error::downcast_ref`]）読む。
 pub struct Error(Kind);
 
