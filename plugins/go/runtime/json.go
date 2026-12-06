@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"unicode/utf8"
 )
 
 // このファイルは、基底 go が出した型の値の、JSON の読み書き（plugins/go/spec/go.hozo の Requirement.GO_REQ5。形の約束は
@@ -17,7 +18,7 @@ import (
 // フィールド（Go の構造体は、持たない）、元が日時の核の型の scalar（元の型の JSON の読み書きを、受け継がない）。
 // 何が union で、何がアームかは、基底が出したパッケージが、自分の表を、init で登録する（RegisterJSON*）。
 // 読む側は、encoding/json と違い、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null を、読めない値にする
-// （UnmarshalJSON）。
+// （UnmarshalJSON）。同じキーを二度持つオブジェクトも、読めない値にする（決定 GO_ADR80）。
 
 // JSONArm は、union のアーム一つ: 値として持つ Go の型と、JSON から読むときの見分け方。Keys は、決め手（そのアームだけが持つ、
 // 省略可能でないフィールドの、JSON のキー）。Tag と Value は、印のキーと、そのアームの印の JSON。Tag がなく、Value だけなら、
@@ -83,10 +84,22 @@ func JSONConstsOf(model reflect.Type) []JSONConst { return jsonConsts[model] }
 //   - union は、アームの値の JSON、そのままで、どのアームかは、リテラルの型のアームなら、値で、model のアームなら、印の値か、
 //     決め手のキーで決める。リテラルの型のフィールドは、キーがないか、値が違えば、読めない値。
 //   - キーは、タグの名前と、大文字と小文字を区別して比べる。知らないキーは、無視する。
+//   - 同じキーを二度持つオブジェクトは、読めない値（決定 GO_ADR80）: 自分で辿るオブジェクト（構造体、インデックスの model、union の
+//     アーム）は、キーと値に分けるときに確かめる（jsonSplit。無視するキーも。無視するキーの値の中は、見ない）。any（unknown）の
+//     値は、encoding/json に渡す前に、中のオブジェクトを、入れ子の中まで確かめる（jsonUnique）。
 //
 // encoding/json に渡すのは、文字列、数、真偽、自分の読み方を持つ型（日時の型）の値と、any（unknown）の値の全体。基底が出さない形
 // （バイト列、固定長の配列）も、そのまま渡す。
 func UnmarshalJSON(data []byte, dst any) error {
+	// JSON として正しいことを、初めに一度だけ確かめる: オブジェクトを分ける jsonSplit と jsonUnique は、正しい JSON だけを読める
+	if !json.Valid(data) {
+		// 誤りの場所を言う error は、encoding/json に作らせる
+		var probe json.RawMessage
+		if err := json.Unmarshal(data, &probe); err != nil {
+			return err
+		}
+		return errors.New("invalid JSON")
+	}
 	return jsonDecode(data, reflect.ValueOf(dst).Elem(), false)
 }
 
@@ -145,12 +158,18 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 	case reflect.Interface:
 		arms, isUnion := jsonUnions[t]
 		if !isUnion {
-			// union でないインターフェース（unknown の any）: どんな JSON の値でも、そのまま
+			// union でないインターフェース（unknown の any）: どんな JSON の値でも、そのまま。中のオブジェクトのキーは、先に確かめる
+			if err := jsonUnique(data); err != nil {
+				return err
+			}
 			return json.Unmarshal(data, dst.Addr().Interface())
 		}
 		found := -1
-		var obj map[string]json.RawMessage
-		if err := json.Unmarshal(data, &obj); err != nil {
+		obj, err := jsonSplit(data)
+		if err != nil {
+			if !errors.Is(err, errJSONNotObject) {
+				return fmt.Errorf("union %s: %w", t, err)
+			}
 			// オブジェクトでない: リテラルの型のアームのうち、値が同じもの
 			for i := range arms {
 				if arms[i].Tag == "" && arms[i].Value != "" && jsonSame(data, arms[i].Value) {
@@ -216,6 +235,24 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 		dst.Set(v)
 		return nil
 	case reflect.Map:
+		obj, err := jsonSplit(data)
+		if err != nil {
+			return fmt.Errorf("%s: %w", t, err)
+		}
+		if t.Key().Kind() == reflect.String && !reflect.PointerTo(t.Key()).Implements(reflect.TypeFor[encoding.TextUnmarshaler]()) {
+			// インデックスの model: キーは、文字列（か、元が文字列の scalar）
+			v := reflect.MakeMapWithSize(t, len(obj))
+			for key, raw := range obj {
+				item := reflect.New(t.Elem()).Elem()
+				if err := jsonDecode(raw, item, false); err != nil {
+					return err
+				}
+				v.SetMapIndex(reflect.ValueOf(key).Convert(t.Key()), item)
+			}
+			dst.Set(v)
+			return nil
+		}
+		// 基底が出さない形（キーが、文字列でない）: キーは、encoding/json が読む
 		raw := reflect.New(reflect.MapOf(t.Key(), reflect.TypeFor[json.RawMessage]()))
 		if err := json.Unmarshal(data, raw.Interface()); err != nil {
 			return err
@@ -231,9 +268,9 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 		dst.Set(v)
 		return nil
 	case reflect.Struct:
-		var obj map[string]json.RawMessage
-		if err := json.Unmarshal(data, &obj); err != nil {
-			return err
+		obj, err := jsonSplit(data)
+		if err != nil {
+			return fmt.Errorf("%s: %w", t, err)
 		}
 		for _, c := range jsonConsts[t] {
 			if raw, ok := obj[c.Key]; !ok || !jsonSame(raw, c.Value) {
@@ -265,6 +302,135 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 		return nil
 	}
 	return json.Unmarshal(data, dst.Addr().Interface())
+}
+
+// errJSONNotObject は、jsonSplit に渡した JSON が、オブジェクトでないこと。
+var errJSONNotObject = errors.New("not an object")
+
+// jsonSplit は、JSON のオブジェクト data を、キーから、値の JSON（data の一部）への表に分ける。同じキーが二度あれば、error
+// （比べるのは、JSON の文字列を読んだ後のキー）。値の中は、見ない。data は、正しい JSON（UnmarshalJSON が、初めに確かめる）。
+// オブジェクトでなければ、errJSONNotObject。
+func jsonSplit(data []byte) (map[string]json.RawMessage, error) {
+	i := jsonSpace(data, 0)
+	if i >= len(data) || data[i] != '{' {
+		return nil, errJSONNotObject
+	}
+	obj := map[string]json.RawMessage{}
+	for i = jsonSpace(data, i+1); data[i] != '}'; {
+		end := jsonSkip(data, i)
+		key := jsonKey(data[i:end])
+		if _, dup := obj[key]; dup {
+			return nil, fmt.Errorf("duplicate key %q", key)
+		}
+		i = jsonSpace(data, jsonSpace(data, end)+1) // キーの後ろの : を越える
+		end = jsonSkip(data, i)
+		obj[key] = data[i:end:end]
+		if i = jsonSpace(data, end); data[i] == ',' {
+			i = jsonSpace(data, i+1)
+		}
+	}
+	return obj, nil
+}
+
+// jsonUnique は、JSON の値 data の中の、どのオブジェクトも（配列やオブジェクトの入れ子の中も）、同じキーを二度持たないことを
+// 確かめる。data は、正しい JSON（入れ子の深さは、encoding/json が、限っている）。
+func jsonUnique(data []byte) error {
+	if bytes.IndexByte(data, '{') < 0 {
+		return nil
+	}
+	_, err := jsonUniqueAt(data, jsonSpace(data, 0))
+	return err
+}
+
+// jsonUniqueAt は、data の i から始まる値について、jsonUnique を確かめ、値の終わりの次の位置を返す。
+func jsonUniqueAt(data []byte, i int) (int, error) {
+	var err error
+	switch data[i] {
+	case '{':
+		var seen map[string]struct{}
+		for i = jsonSpace(data, i+1); data[i] != '}'; {
+			end := jsonSkip(data, i)
+			key := jsonKey(data[i:end])
+			if _, dup := seen[key]; dup {
+				return 0, fmt.Errorf("duplicate key %q", key)
+			}
+			if seen == nil {
+				seen = map[string]struct{}{}
+			}
+			seen[key] = struct{}{}
+			if i, err = jsonUniqueAt(data, jsonSpace(data, jsonSpace(data, end)+1)); err != nil {
+				return 0, err
+			}
+			if i = jsonSpace(data, i); data[i] == ',' {
+				i = jsonSpace(data, i+1)
+			}
+		}
+		return i + 1, nil
+	case '[':
+		for i = jsonSpace(data, i+1); data[i] != ']'; {
+			if i, err = jsonUniqueAt(data, i); err != nil {
+				return 0, err
+			}
+			if i = jsonSpace(data, i); data[i] == ',' {
+				i = jsonSpace(data, i+1)
+			}
+		}
+		return i + 1, nil
+	}
+	return jsonSkip(data, i), nil
+}
+
+// jsonSpace は、data の i から、空白を飛ばした位置。
+func jsonSpace(data []byte, i int) int {
+	for i < len(data) && (data[i] == ' ' || data[i] == '\t' || data[i] == '\n' || data[i] == '\r') {
+		i++
+	}
+	return i
+}
+
+// jsonSkip は、data の i から始まる JSON の値の、終わりの次の位置。
+func jsonSkip(data []byte, i int) int {
+	switch data[i] {
+	case '"':
+		for i++; data[i] != '"'; i++ {
+			if data[i] == '\\' {
+				i++
+			}
+		}
+		return i + 1
+	case '{', '[':
+		for depth := 0; ; i++ {
+			switch data[i] {
+			case '"':
+				i = jsonSkip(data, i) - 1
+			case '{', '[':
+				depth++
+			case '}', ']':
+				if depth--; depth == 0 {
+					return i + 1
+				}
+			}
+		}
+	}
+	// 数、true、false、null: 区切りの字か、空白まで
+	for ; i < len(data); i++ {
+		switch data[i] {
+		case ',', '}', ']', ' ', '\t', '\n', '\r':
+			return i
+		}
+	}
+	return i
+}
+
+// jsonKey は、JSON の文字列 raw（前後の " を含む）の、読んだ後の値。
+func jsonKey(raw []byte) string {
+	if in := raw[1 : len(raw)-1]; bytes.IndexByte(in, '\\') < 0 && utf8.Valid(in) {
+		return string(in)
+	}
+	// 逃がした字か、UTF-8 でない並びを持つ: 読み方は、encoding/json に任せる
+	var key string
+	_ = json.Unmarshal(raw, &key)
+	return key
 }
 
 func jsonEncode(v reflect.Value) ([]byte, error) {

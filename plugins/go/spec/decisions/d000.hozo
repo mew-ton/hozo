@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR79）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR80）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR79 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR80 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -972,5 +972,35 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR79;
+
+    /**
+     * `runtime.UnmarshalJSON`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ5` の「読む側の決まり」）は、同じキーを二度持つ
+     * JSON のオブジェクトを、`error`（読めない値）にする（約束 `language.contracts.Base.JSON`。決定 LANG_ADR143）。
+     *
+     * - **自分で辿るオブジェクト**（構造体、インデックスの model のマップ、union のアーム）は、キーと値に分けるときに、キーを
+     *   確かめる。読む先の構造体にないキー（無視するキー）も、確かめる。無視するキーの値の中は、JSON として正しいことだけを見て、
+     *   キーは、確かめない。
+     * - **`unknown`（`any`）の値**は、`encoding/json` に渡す前に、中のオブジェクトを、配列やオブジェクトの入れ子の中まで確かめる。
+     *   確かめた後は、値の全体を、`encoding/json` に渡す。
+     * - 比べるのは、JSON の文字列を読んだ後のキー（`"a"` と `"\u0061"` は、同じキー）。
+     *
+     * @adr.context `UnmarshalJSON` は、オブジェクトを、`encoding/json` で、キーから値の JSON への表（`map[string]json.RawMessage`）に
+     *   読んでから、辿っていた。`encoding/json` は、同じキーが二度あれば、後の値を残す。`unknown` の値も、`encoding/json` が、
+     *   同じに読んでいた。決定 GO_ADR79 は、この読み方（後の値で読む）を、決まりにせずに、残していた。`Base.JSON` が、同じキーを
+     *   二度持つオブジェクトを、読めない値と決めた（決定 LANG_ADR143）。
+     * @adr.consequence 生成するコードは、変わらない。後の値で読めていた JSON が、`error` になる（決定 GO_ADR79 の「同じキーが
+     *   二度ある JSON は、後の値で読まれる」は、当たらなくなる）。`UnmarshalJSON` は、オブジェクトをキーと値に分けるのに、
+     *   `encoding/json` を使わない: 初めに、JSON の全体が正しいことを、`encoding/json` で一度確かめ、後は、自分で分ける。
+     *   `encoding/json` に、そのまま渡す値（バイト列、固定長の配列、JSON の読み方を自分で持つ型）の中は、`encoding/json` が
+     *   読み、その中のオブジェクトのキーは、確かめない。相乗り `go-http` が、項目の形の request body（`req.body`）の、
+     *   一番外のオブジェクトを読む所は、`UnmarshalJSON` を通らず、この決定は、届かない（未決: #452）。
+     * @adr.alternative JSON の全体を、読む前に一度辿って、どのオブジェクトのキーも確かめる（型を見ない）: 無視するキーの値の中の
+     *   オブジェクトも、断ることになり、`Base.JSON`（無視するキーの値の中は、見ない）と食い違う
+     * @adr.alternative `unknown` の値を、`encoding/json` に渡さず、`UnmarshalJSON` が、自分で Go の値（`map[string]any`、`[]any`、
+     *   `float64` など）に組み立てる: 数や文字列の読み方を、`encoding/json` と同じに保つコードを、もう一つ持つことになる
+     */
+    @adr.amends(Decision000.GO_ADR79)
+    @adr.proposed
+    GO_ADR80;
   }
 }

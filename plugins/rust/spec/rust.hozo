@@ -417,7 +417,7 @@ namespace hozo.rustbase {
      * | 省略可能（`T?`） | `write_optional(&mut m, "<キー>", &self.<フィールド>)?;`（値がなければ、キーを書かない） | `let mut f<n> = None;` | `f<n> = hozo_runtime::json::read_field(&mut a)?`（`null` は `None`） | `<フィールド>: f<n>,` |
      * | リテラルの型 | `write_literal(&mut m, "<キー>", <リテラルの JSON>)?;` | `let mut f<n> = false;` | `f<n> = hozo_runtime::json::read_literal(&mut a, "<キー>", <リテラルの JSON>)?`（値が違えば、読めない値） | `Ok(…)` の前に `hozo_runtime::json::required_literal(f<n>, "<キー>")?;`（フィールドの順） |
      *
-     * - 表の関数は、どれも `hozo_runtime::json::` から書く。知らないキーは、`_` のアームで、読み飛ばす。同じキーが二度あれば、後の値。
+     * - 表の関数は、どれも `hozo_runtime::json::` から書く。知らないキーは、`_` のアームで、読み飛ばす。同じキーが二度あるオブジェクトは、読めない値（約束 `Base.JSON`）: `read_object` が `read_fields` に渡す `MapAccess` が、キーを読むたびに、確かめる（読み飛ばすキーも。決定 RUST_ADR33）。生成したコードには、出ない。
      * - 構造体が、Rust のフィールドを一つも持たない model（フィールドが、リテラルの型のものだけ）は、最後を `Ok(Self {})` と書く。
      * - **フィールドのない model** は、`write` の `m` に `mut` を付けず、`read_fields` の本体は、`while let Some(_) = hozo_runtime::json::next_key(&mut a)? { hozo_runtime::json::skip(&mut a)?; }` と `Ok(Self {})`（`match` は、書かない。未決: #444）。
      *
