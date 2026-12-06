@@ -2172,7 +2172,8 @@ func (a *analyzer) writtenType(c *ir.Classify, cases []string, state string) ir.
 	return t
 }
 
-// dropNarrowing は、match の型をそろえるときに、渡せない本体があれば替える先の型（main/docs/types.md「match の型」の 6）:
+// dropNarrowing は、match の型をそろえるときに、絞り込みを捨てた型（main/docs/types.md「match の型」の 5.1 のやり直しと、6 の、
+// 渡せない本体があれば替える先。決定 MAIN_ADR415）:
 // 絞り込んだ型 U on C.K は U（決定 MAIN_ADR409）、並びは、要素に同じことをした並び（決定 MAIN_ADR413）。ほかの型は、そのまま
 // （省略可能な型の中の絞り込みは、捨てない）。
 func dropNarrowing(t ir.Type) ir.Type {
@@ -2264,17 +2265,19 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 			}
 		}
 		if t == nil {
-			// 絞り込みを捨てた型で、同じことをする（T on C.A と T on C.B のアームは T にそろう）
+			// 絞り込みを捨てた型で、同じことをする（T on C.A と T on C.B のアームは T にそろう）。並びなら、要素の絞り込みも
+			// 捨てる（決定 MAIN_ADR415）
 			for _, cand := range typed {
+				wide := dropNarrowing(cand.typ.typ)
 				all := true
 				for _, other := range typed {
-					if !a.assignType(other.typ.typ, uncase(cand.typ.typ)) {
+					if !a.assignType(other.typ.typ, wide) {
 						all = false
 						break
 					}
 				}
 				if all {
-					t = uncase(cand.typ.typ)
+					t = wide
 					break
 				}
 			}

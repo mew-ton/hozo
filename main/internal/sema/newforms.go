@@ -84,6 +84,23 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 			}
 		}
 		if elem == nil {
+			// 「match の型」の 5.1: 絞り込みを捨てた型で、同じことをする（要素が並びなら、その要素の絞り込みも。決定 MAIN_ADR415）
+			for _, cand := range typed {
+				wide := dropNarrowing(cand.typ)
+				all := true
+				for _, other := range typed {
+					if !a.assignType(other.typ, wide) {
+						all = false
+						break
+					}
+				}
+				if all {
+					elem = wide
+					break
+				}
+			}
+		}
+		if elem == nil {
 			return nil
 		}
 		// 「match の型」の 6: 絞り込んだ型の T に渡せないリテラルの要素があれば、絞り込みを捨てた型に替えてから、確かめる
