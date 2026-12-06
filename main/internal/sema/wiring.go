@@ -2265,8 +2265,18 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 		}
 		t = stripOptional(ret.returns)
 	}
-	// 6. リテラルとレコードリテラルの本体は T に渡せること
-	for _, arm := range append(append([]armResult{}, literals...), records...) {
+	// 6. リテラルとレコードリテラルの本体は T に渡せること。T が絞り込んだ型で、渡せない本体があれば、絞り込みを捨てた型に替えてから、
+	// 確かめる（リテラルとレコードリテラルは、絞り込んだ型の位置に渡せない。決定 MAIN_ADR409）
+	untyped := append(append([]armResult{}, literals...), records...)
+	if _, narrowed := t.(ir.CaseType); narrowed {
+		for _, arm := range untyped {
+			if a.direct(arm.typ, t, true) != assignOK {
+				t = uncase(t)
+				break
+			}
+		}
+	}
+	for _, arm := range untyped {
 		switch a.assign(arm.typ, t) {
 		case assignOK:
 		case failScalar:
