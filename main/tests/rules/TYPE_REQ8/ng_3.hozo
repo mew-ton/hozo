@@ -1,0 +1,30 @@
+// TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 MAIN_ADR409）: 絞り込みを捨てた型にも渡せないリテラルのアーム。
+// scalar の絞り込んだ型のアームと、リテラルのアームは TYPE_REQ1。絞り込みを捨てた match の値は、絞り込んだ型の位置に渡せない（TYPE_REQ4）
+namespace a {
+  scalar Email extends string;
+  model M { id: string; }
+  classify C of M { A; B; }
+  classify Greeting of string { Custom; Standard; }
+  classify Domain of Email { Inside; Outside; }
+  fn useString(s: string): void;
+  fn useEmail(e: Email): void;
+  fn useA(x: M on C.A): void;
+  fn literalOfOtherKind(text: string): void {
+    val r = match (text by Greeting) {
+      Custom => text;
+      Standard => 1;                   // ERROR: TYPE_REQ8
+    };
+    useString(r);
+  }
+  fn literalToScalar(email: Email): void {
+    val r = match (email by Domain) {
+      Inside => email;
+      Outside => "nobody@example.com"; // ERROR: TYPE_REQ1
+    };
+    useEmail(r);
+  }
+  fn notNarrowed(x: M): void {
+    val r = match (x by C) { A => x; B => { id: "new" }; };
+    useA(r);                           // ERROR: TYPE_REQ4
+  }
+}
