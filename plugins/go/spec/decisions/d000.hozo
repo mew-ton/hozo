@@ -1423,7 +1423,8 @@ namespace hozo.decisions {
      *   LANG_ADR145）。Go で、実行時の例外に当たるものは、panic。`Requirement.GO_REQ8` の、省略可能を外す式 `*<対象>` と、union の
      *   アームを取り出す式 `<対象>.(<型>)` は、値が当たらなければ、Go が panic させる式で、基底 `go` は、その前に、確かめを
      *   置いていなかった。
-     * @adr.consequence 基底 `go` が出すコードは、変わらない。panic は、`error` ではないので、配線の「例外を受ける文」
+     * @adr.consequence 基底 `go` が出すコードは、変わらない。panic するのは、アームの中で、絞り込んだ値を、初めて使う式: その前の
+     *   文（効果の呼び出し）は、動いている。panic は、`error` ではないので、配線の「例外を受ける文」
      *   （`errors.As` で、仕様の例外を受ける）は、受けず、op を呼んだ側の goroutine を、遡る。判定関数が返す分類の誤り
      *   （`*runtime.ClassificationError`: 真の述語が、ちょうど一つでない）は、`error` で返るままで、変わらない（決定 GO_ADR23）。
      *   基底は、`panic` を呼ぶコードを出さない（同じ決定）: panic させるのは、Go の、ポインタと型の表明の決まり。Rust の基底は、
