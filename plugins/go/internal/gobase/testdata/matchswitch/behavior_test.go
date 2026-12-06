@@ -505,3 +505,19 @@ func TestCoalesceOfNarrowedSubject(t *testing.T) {
 		t.Errorf("shown = %v", l.shown)
 	}
 }
+
+// 省略可能な scalar に絞り込んだ対象を、元の型の位置（string?）に返す: 値は、もとのまま。ない値は、ないまま
+func TestNarrowedOptionalScalarToBase(t *testing.T) {
+	ctx := context.Background()
+	o := newOps(&leaves{}, stage{}, &checkout{}, &contacts{})
+	mail, plain := "a@example.com", "plain"
+	if got, err := o.ReplyText(ctx, &mail); err != nil || got == nil || *got != mail {
+		t.Errorf("ReplyText(mail) = %v, %v", got, err)
+	}
+	if got, err := o.ReplyText(ctx, nil); err != nil || got != nil {
+		t.Errorf("ReplyText(nil) = %v, %v", got, err)
+	}
+	if got, err := o.ReplyText(ctx, &plain); err != nil || got == nil || *got != plain {
+		t.Errorf("ReplyText(plain) = %v, %v", got, err)
+	}
+}
