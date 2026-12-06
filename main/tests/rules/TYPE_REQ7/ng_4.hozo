@@ -1,0 +1,30 @@
+// TYPE_REQ7 を、重ねない: 型を書いたが、その型が解決できない val（RES_REQ1）に入れる、レコードリテラル、空の並びのリテラル、
+// アームがレコードリテラルと none だけの match、集めるレコードリテラルには、出さない。型を書いたが、並びでない val に集める
+// レコードリテラルにも、出さない（TYPE_REQ16 だけ）
+namespace a {
+  model M { id: string; }
+  classify K of M { A; B; }
+  fn use(m: M?);
+  fn many(ms: M[]);
+  fn f(m: M) {
+    val x: Nope = { id: "a" };         // ERROR: RES_REQ1
+    val y: Nope = [];                  // ERROR: RES_REQ1
+    val z: Nope = match (m by K) { A => { id: "a" }; B => none; }; // ERROR: RES_REQ1
+    val w: Nope;                       // ERROR: RES_REQ1
+    w = { id: "b" };
+    use(x);
+    use(y);
+    use(z);
+    use(w);
+  }
+  fn g(ms: M[]) {
+    val xs: Nope[];                    // ERROR: RES_REQ1
+    val ys: M;
+    for (val i of ms) {
+      xs collect { id: "c" };
+      ys collect { id: "d" };          // ERROR: TYPE_REQ16
+    }
+    many(xs);
+    use(ys);
+  }
+}
