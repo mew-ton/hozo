@@ -36,8 +36,10 @@ type binding struct {
 	isLoopVar bool
 	// empty は、空で宣言した val か（値を入れる文か、集める文で、値が入る）。
 	empty bool
-	// declType は、宣言に書いた型。書いていなければ nil。
+	// declType は、宣言に書いた型。書いていなければ nil。書いた型が解決できなかったときも nil。
 	declType ir.Type
+	// typed は、宣言に型を書いたか（解決できなかった型でも true。型を書いた val に「型を書く」と言わないため: TYPE_REQ23）。
+	typed bool
 	// unassigned は、代入が、まだ済んでいないか（main/docs/check.md「値の入れ物」の「代入が済んでいるか」）。
 	unassigned bool
 	// filled は、値を入れる文か、集める文が、一つでもあったか（なければ WIRE_REQ12）。
@@ -737,7 +739,7 @@ func (w *wiring) markAssigned(b *binding) {
 }
 
 // valueOf は、val に入れる式（値と一緒の宣言、値を入れる文）を評価する。b の型を書いていれば、そこへ渡せること（TYPE_REQ16）。
-// 書いていなければ、式の型を、b の型にする（main/docs/types.md「val の型」）。 none からは、型を導かない（TYPE_REQ23）。
+// 書いていなければ、式の型を、b の型にする（main/docs/types.md「val の型」）。none からは、型を導かない（TYPE_REQ23）。
 func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (ir.Expr, *ir.ArmRef, bool) {
 	var ctx *returnContext
 	if b.declType != nil {
@@ -761,7 +763,7 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 			t = a.settle(t, value.NodeSpan(), "val "+name)
 		}
 	case etNone:
-		if b.declType == nil {
+		if !b.typed {
 			a.errorf("TYPE_REQ23", value.NodeSpan(), "val %s の型が決まらない（none からは、型を導けない）。val に型を書く（val %s: T?）", name, name)
 			t = unknownType()
 		}
@@ -787,6 +789,7 @@ func (a *analyzer) lowerVal(w *wiring, s *ast.ValStmt) (ir.Statement, bool) {
 	name := s.Name.Name
 	b := &binding{name: name, typ: unknownType(), span: s.Name.Span, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: name, Span: s.Name.Span}}
 	if s.Type != nil {
+		b.typed = true
 		if t, ok := a.lowerType(s.Type, w.sc); ok {
 			b.declType = t
 			b.typ = valueType(t)
@@ -977,7 +980,7 @@ func otherArm(arms map[int]bool, arm int) bool {
 // finishCollect は、型を書かない、集める先の val の型を、集めた式の型から導く（main/docs/types.md「val の型」の 2）:
 // ほかのすべてが渡せる型 U の、並び。そういう型がなければ TYPE_REQ16。集める式が、どれも none なら TYPE_REQ23。
 func (a *analyzer) finishCollect(b *binding) {
-	if !b.collected || b.declType != nil || len(b.collectTypes) == 0 {
+	if !b.collected || b.typed || len(b.collectTypes) == 0 {
 		return
 	}
 	types := b.collectTypes
