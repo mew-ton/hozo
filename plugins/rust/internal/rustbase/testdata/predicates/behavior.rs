@@ -8,9 +8,10 @@ use std::rc::Rc;
 
 use hozo_runtime::Error;
 use rustbase_fixture::app::{
-    AddressCases, BackupState, Bad, Chain, ContactCases, CoverCases, DeskCases, Email, Gone, HotCases, Impl, Item,
-    KindCases, Leaves, Link, LinkKindCases, LogState, MemoKindState, MemoState, Only, Page, PairState, ReplyCases,
-    SessionState, SoleCases, StaffCases, StockCases, TailCases, Title, TokenState, Twin, TwinsCases, Work, Wrap,
+    AddressCases, BackupState, Bad, Chain, ContactCases, CoverCases, DeepCases, DeskCases, Email, Gone, HotCases, Impl,
+    Item, KindCases, Leaves, Link, LinkKindCases, LogState, ManyCases, MaybeManyCases, MemoKindState, MemoState, Only,
+    OptsCases, Page, PairState, ReplyCases, SessionState, SoleCases, StaffCases, StockCases, TailCases, Title,
+    TokenState, Twin, TwinsCases, Work, Wrap,
 };
 use rustbase_fixture::kinds::{Parcel, SizeCases};
 
@@ -226,6 +227,58 @@ impl ReplyCases for Memory {
     }
 }
 
+fn all_mail(v: &[String]) -> bool {
+    v.iter().all(|s| s.contains('@'))
+}
+
+// app.Many: どの要素も "@" を含めば AllMail
+impl ManyCases for Memory {
+    fn all_mail(&self, v: &Vec<String>) -> Result<bool, Error> {
+        Ok(all_mail(v))
+    }
+
+    fn mixed(&self, v: &Vec<String>) -> Result<bool, Error> {
+        Ok(!all_mail(v))
+    }
+}
+
+// app.MaybeMany: ないか、要素が一つで "@" を含めば Mails、ほかの、どの要素も "@" を含む並びは Listed
+impl MaybeManyCases for Memory {
+    fn mails(&self, v: &Option<Vec<String>>) -> Result<bool, Error> {
+        Ok(v.as_ref().is_none_or(|v| v.len() == 1 && all_mail(v)))
+    }
+
+    fn listed(&self, v: &Option<Vec<String>>) -> Result<bool, Error> {
+        Ok(v.as_ref().is_some_and(|v| v.len() != 1 && all_mail(v)))
+    }
+
+    fn nope(&self, v: &Option<Vec<String>>) -> Result<bool, Error> {
+        Ok(v.as_ref().is_some_and(|v| !all_mail(v)))
+    }
+}
+
+// app.Deep: どの並びの、どの要素も "@" を含めば AllDeep
+impl DeepCases for Memory {
+    fn all_deep(&self, v: &Vec<Vec<String>>) -> Result<bool, Error> {
+        Ok(v.iter().all(|row| all_mail(row)))
+    }
+
+    fn shallow(&self, v: &Vec<Vec<String>>) -> Result<bool, Error> {
+        Ok(!v.iter().all(|row| all_mail(row)))
+    }
+}
+
+// app.Opts: 値のある要素が、どれも "@" を含めば AllOpt
+impl OptsCases for Memory {
+    fn all_opt(&self, v: &Vec<Option<String>>) -> Result<bool, Error> {
+        Ok(v.iter().flatten().all(|s| s.contains('@')))
+    }
+
+    fn rest(&self, v: &Vec<Option<String>>) -> Result<bool, Error> {
+        Ok(!v.iter().flatten().all(|s| s.contains('@')))
+    }
+}
+
 // app.Staff: ない値と、"@work" で終わる文字列は Member、ほかは Outsider
 impl StaffCases for Memory {
     fn member(&self, v: &Option<String>) -> Result<bool, Error> {
@@ -402,6 +455,10 @@ fn build() -> (Rc<Memory>, Impl) {
     // app.Tail、app.Twins、
     // kinds.Size）
     let app = Impl::new(
+        memory.clone(),
+        memory.clone(),
+        memory.clone(),
+        memory.clone(),
         memory.clone(),
         memory.clone(),
         memory.clone(),
@@ -829,4 +886,29 @@ fn coalesce_reads_through_the_box_of_a_bound_name() {
     let named = Link { label: "l".to_string(), rest: None };
     assert_eq!(app.link_or(&Chain::More(Box::new(Some(named))), &spare).unwrap(), "l");
     assert_eq!(app.link_or(&Chain::More(Box::new(None)), &spare).unwrap(), "s");
+}
+
+fn mail(s: &str) -> Email {
+    Email(s.to_string())
+}
+
+#[test]
+fn narrowing_an_array_to_an_array_of_scalars_wraps_every_element() {
+    let (_, app) = build();
+    let a = "a@work".to_string();
+    let b = "b@work".to_string();
+    assert_eq!(app.mails(&vec![a.clone(), b.clone()]).unwrap(), vec![mail("a@work"), mail("b@work")]);
+    assert_eq!(app.mails(&Vec::new()).unwrap(), Vec::new());
+    assert!(app.mails(&vec!["plain".to_string()]).unwrap_err().is::<Bad>());
+    // 省略可能な並び: 省略可能を外さないケース（Mails）と、外すケース（Listed）
+    assert_eq!(app.maybe_mails(&None).unwrap(), None);
+    assert_eq!(app.maybe_mails(&Some(vec![a.clone()])).unwrap(), Some(vec![mail("a@work")]));
+    assert_eq!(app.maybe_mails(&Some(vec![a.clone(), b.clone()])).unwrap(), Some(vec![mail("a@work"), mail("b@work")]));
+    // 入れ子の並び。scalar を元にする scalar は、内から包む
+    assert_eq!(
+        app.deep(&vec![vec![a.clone()], Vec::new()]).unwrap(),
+        vec![vec![Work(mail("a@work"))], Vec::new()]
+    );
+    // 要素が省略可能な並び: ない要素は、ないまま
+    assert_eq!(app.opts(&vec![Some(a.clone()), None]).unwrap(), vec![Some(mail("a@work")), None]);
 }

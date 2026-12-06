@@ -142,7 +142,7 @@ func newOps(l *leaves, st stage, co *checkout, cs *contacts) app.Ops {
 }
 
 func newOpsWithMemo(l *leaves, st stage, co *checkout, cs *contacts, m *memo) app.Ops {
-	return app.New(l, st, nil, nil, m, m, co, addresses{}, cs, replies{}, sizes{}, stocks{})
+	return app.New(l, st, nil, nil, m, m, co, addresses{}, cs, deeps{}, manys{}, maybeManys{}, optsCases{}, replies{}, sizes{}, stocks{})
 }
 
 // memo は MemoState と MemoKindState の実装。値が "@" を持てば Mailable、値がないか "kept:" で始まれば Kept、ほかは Plain
@@ -440,7 +440,7 @@ func TestTypeSwitchClassificationError(t *testing.T) {
 // 述語が返した error も、純粋な配線から、包まれずに返る
 func TestPureWiringReturnsPredicateError(t *testing.T) {
 	boom := errors.New("boom")
-	o := app.New(&leaves{}, stage{}, nil, nil, nil, nil, &checkout{}, addresses{}, &contacts{}, replies{}, &failingSizes{err: boom}, stocks{})
+	o := app.New(&leaves{}, stage{}, nil, nil, nil, nil, &checkout{}, addresses{}, &contacts{}, deeps{}, manys{}, maybeManys{}, optsCases{}, replies{}, &failingSizes{err: boom}, stocks{})
 	if _, err := returned(t, func() (string, error) { return o.PureLabel(context.Background(), app.Item{}) }); err != boom {
 		t.Errorf("err = %v, want boom", err)
 	}
@@ -572,5 +572,94 @@ func TestNarrowedStateInBlockArm(t *testing.T) {
 	m.value = &plain
 	if got, err := o.MemoMail(ctx); err != nil || got != "plain" {
 		t.Errorf("MemoMail(Plain) = %q, %v", got, err)
+	}
+}
+
+func allMail(v []string) bool {
+	for _, s := range v {
+		if !strings.Contains(s, "@") {
+			return false
+		}
+	}
+	return true
+}
+
+// manys は ManyCases の実装。どの要素も "@" を持てば AllMail
+type manys struct{}
+
+func (manys) AllMail(_ context.Context, v []string) (bool, error) { return allMail(v), nil }
+func (manys) Mixed(_ context.Context, v []string) (bool, error)   { return !allMail(v), nil }
+
+// maybeManys は MaybeManyCases の実装。ないか、要素が一つで "@" を持てば Mails、ほかの、どの要素も "@" を持つ並びは Listed
+type maybeManys struct{}
+
+func (maybeManys) Mails(_ context.Context, v []string) (bool, error) {
+	return v == nil || len(v) == 1 && allMail(v), nil
+}
+func (maybeManys) Listed(_ context.Context, v []string) (bool, error) {
+	return v != nil && len(v) != 1 && allMail(v), nil
+}
+func (maybeManys) Nope(_ context.Context, v []string) (bool, error) { return !allMail(v), nil }
+
+// deeps は DeepCases の実装。どの並びの、どの要素も "@" を持てば AllDeep
+type deeps struct{}
+
+func (deeps) all(v [][]string) bool {
+	for _, row := range v {
+		if !allMail(row) {
+			return false
+		}
+	}
+	return true
+}
+func (d deeps) AllDeep(_ context.Context, v [][]string) (bool, error) { return d.all(v), nil }
+func (d deeps) Shallow(_ context.Context, v [][]string) (bool, error) { return !d.all(v), nil }
+
+// optsCases は OptsCases の実装。値のある要素が、どれも "@" を持てば AllOpt
+type optsCases struct{}
+
+func (optsCases) all(v []*string) bool {
+	for _, s := range v {
+		if s != nil && !strings.Contains(*s, "@") {
+			return false
+		}
+	}
+	return true
+}
+func (c optsCases) AllOpt(_ context.Context, v []*string) (bool, error) { return c.all(v), nil }
+func (c optsCases) Rest(_ context.Context, v []*string) (bool, error)   { return !c.all(v), nil }
+
+// 並びを、scalar の並びに絞り込んだ対象: 要素ごとに変えて写した、同じ長さの並び。nil は nil のまま
+func TestNarrowToArrayOfScalar(t *testing.T) {
+	ctx := context.Background()
+	o := newOps(&leaves{}, stage{}, &checkout{}, &contacts{})
+	a, b := "a@example.com", "b@example.com"
+	if got, err := o.Mails(ctx, []string{a, b}); err != nil || !reflect.DeepEqual(got, []app.Email{"a@example.com", "b@example.com"}) {
+		t.Errorf("Mails = %v, %v", got, err)
+	}
+	if got, err := o.Mails(ctx, nil); err != nil || got != nil {
+		t.Errorf("Mails(nil) = %v, %v（nil は nil のまま）", got, err)
+	}
+	if _, err := o.Mails(ctx, []string{"plain"}); !errors.Is(err, app.Bad{}) {
+		t.Errorf("Mails(Mixed) の err = %v, want app.Bad", err)
+	}
+	// 省略可能な並び: 省略可能を外さないケース（Mails）と、外すケース（Listed）
+	if got, err := o.MaybeMails(ctx, nil); err != nil || got != nil {
+		t.Errorf("MaybeMails(nil) = %v, %v", got, err)
+	}
+	if got, err := o.MaybeMails(ctx, []string{a}); err != nil || !reflect.DeepEqual(got, []app.Email{"a@example.com"}) {
+		t.Errorf("MaybeMails(Mails) = %v, %v", got, err)
+	}
+	if got, err := o.MaybeMails(ctx, []string{a, b}); err != nil || !reflect.DeepEqual(got, []app.Email{"a@example.com", "b@example.com"}) {
+		t.Errorf("MaybeMails(Listed) = %v, %v", got, err)
+	}
+	// 入れ子の並び。中の nil の並びは、nil のまま
+	if got, err := o.Deep(ctx, [][]string{{a}, nil, {a, b}}); err != nil || !reflect.DeepEqual(got, [][]app.Email{{"a@example.com"}, nil, {"a@example.com", "b@example.com"}}) {
+		t.Errorf("Deep = %v, %v", got, err)
+	}
+	// 要素が省略可能な並び: ない要素は、ないまま
+	got, err := o.Opts(ctx, []*string{&a, nil})
+	if err != nil || len(got) != 2 || got[0] == nil || *got[0] != "a@example.com" || got[1] != nil {
+		t.Errorf("Opts = %v, %v", got, err)
 	}
 }
