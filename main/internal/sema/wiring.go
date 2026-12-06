@@ -2308,8 +2308,12 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 			a.errorf("TYPE_REQ8", arm.span, "アームの値 %s は、match の型 %s に渡せない", exprName(arm.typ), typeName(t))
 		}
 	}
-	// 7. none の本体があれば optional(T)
+	// 7. none の本体があれば optional(T)。T が、絞り込んだ省略可能な型（U? on C.K）なら、絞り込みを捨てた U?:
+	// none のアームを通った値が、ケース K にあるとは言えない（決定 MAIN_ADR412）
 	if hasNone {
+		if _, optional := uncase(t).(ir.OptionalType); optional {
+			return valueType(uncase(t))
+		}
 		return valueType(ir.Optional(t))
 	}
 	return valueType(t)
