@@ -20,8 +20,17 @@
     {"name": "app.Contact/Silent", "file": "gen/app/apptest/classify.go", "lines": {"start": 125, "end": 131}},
     {"name": "app.Reply/Known", "file": "gen/app/apptest/classify.go", "lines": {"start": 150, "end": 156}},
     {"name": "app.Reply/Odd", "file": "gen/app/apptest/classify.go", "lines": {"start": 159, "end": 165}},
-    {"name": "app.Stock/InStock", "file": "gen/app/apptest/classify.go", "lines": {"start": 186, "end": 192}},
-    {"name": "app.Stock/SoldOut", "file": "gen/app/apptest/classify.go", "lines": {"start": 195, "end": 201}},
-    {"name": "app.Stock/Unknown", "file": "gen/app/apptest/classify.go", "lines": {"start": 204, "end": 210}}
+    {"name": "app.Many/AllMail", "file": "gen/app/apptest/classify.go", "lines": {"start": 184, "end": 190}},
+    {"name": "app.Many/Mixed", "file": "gen/app/apptest/classify.go", "lines": {"start": 193, "end": 199}},
+    {"name": "app.MaybeMany/Mails", "file": "gen/app/apptest/classify.go", "lines": {"start": 220, "end": 226}},
+    {"name": "app.MaybeMany/Listed", "file": "gen/app/apptest/classify.go", "lines": {"start": 229, "end": 235}},
+    {"name": "app.MaybeMany/Nope", "file": "gen/app/apptest/classify.go", "lines": {"start": 238, "end": 244}},
+    {"name": "app.Deep/AllDeep", "file": "gen/app/apptest/classify.go", "lines": {"start": 263, "end": 269}},
+    {"name": "app.Deep/Shallow", "file": "gen/app/apptest/classify.go", "lines": {"start": 272, "end": 278}},
+    {"name": "app.Opts/AllOpt", "file": "gen/app/apptest/classify.go", "lines": {"start": 297, "end": 303}},
+    {"name": "app.Opts/Rest", "file": "gen/app/apptest/classify.go", "lines": {"start": 306, "end": 312}},
+    {"name": "app.Stock/InStock", "file": "gen/app/apptest/classify.go", "lines": {"start": 333, "end": 339}},
+    {"name": "app.Stock/SoldOut", "file": "gen/app/apptest/classify.go", "lines": {"start": 342, "end": 348}},
+    {"name": "app.Stock/Unknown", "file": "gen/app/apptest/classify.go", "lines": {"start": 351, "end": 357}}
   ]
 }

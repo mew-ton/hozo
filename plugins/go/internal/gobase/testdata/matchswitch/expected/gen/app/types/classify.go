@@ -222,6 +222,205 @@ func ClassifyReply(ctx context.Context, c ReplyCases, v *string) (Reply, error) 
 	return kind, &runtime.ClassificationError{Classify: "app.Reply", Hits: hits}
 }
 
+// Many は述語で決まる値の分類。並びを、scalar の並びに絞り込む
+type Many int
+
+const (
+	ManyAllMail Many = iota
+	ManyMixed
+)
+
+// ManyCases は分類 app.Many のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type ManyCases interface {
+	// AllMail はケース AllMail の述語。
+	AllMail(ctx context.Context, v []string) (bool, error)
+	// Mixed はケース Mixed の述語。
+	Mixed(ctx context.Context, v []string) (bool, error)
+}
+
+// ClassifyMany は v を app.Many で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyMany(ctx context.Context, c ManyCases, v []string) (Many, error) {
+	var hits []string
+	var kind Many
+	var first error
+	if ok, err := c.AllMail(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "AllMail")
+		kind = ManyAllMail
+	}
+	if ok, err := c.Mixed(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Mixed")
+		kind = ManyMixed
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.Many", Hits: hits}
+}
+
+// MaybeMany は述語で決まる値の分類。省略可能な並びを、省略可能を外さずに（Mails）、外して（Listed）、scalar の並びに絞り込む
+type MaybeMany int
+
+const (
+	MaybeManyMails MaybeMany = iota
+	MaybeManyListed
+	MaybeManyNope
+)
+
+// MaybeManyCases は分類 app.MaybeMany のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type MaybeManyCases interface {
+	// Mails はケース Mails の述語。
+	Mails(ctx context.Context, v []string) (bool, error)
+	// Listed はケース Listed の述語。
+	Listed(ctx context.Context, v []string) (bool, error)
+	// Nope はケース Nope の述語。
+	Nope(ctx context.Context, v []string) (bool, error)
+}
+
+// ClassifyMaybeMany は v を app.MaybeMany で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyMaybeMany(ctx context.Context, c MaybeManyCases, v []string) (MaybeMany, error) {
+	var hits []string
+	var kind MaybeMany
+	var first error
+	if ok, err := c.Mails(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Mails")
+		kind = MaybeManyMails
+	}
+	if ok, err := c.Listed(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Listed")
+		kind = MaybeManyListed
+	}
+	if ok, err := c.Nope(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Nope")
+		kind = MaybeManyNope
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.MaybeMany", Hits: hits}
+}
+
+// Deep は述語で決まる値の分類。入れ子の並びを、scalar の並びの並びに絞り込む
+type Deep int
+
+const (
+	DeepAllDeep Deep = iota
+	DeepShallow
+)
+
+// DeepCases は分類 app.Deep のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type DeepCases interface {
+	// AllDeep はケース AllDeep の述語。
+	AllDeep(ctx context.Context, v [][]string) (bool, error)
+	// Shallow はケース Shallow の述語。
+	Shallow(ctx context.Context, v [][]string) (bool, error)
+}
+
+// ClassifyDeep は v を app.Deep で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyDeep(ctx context.Context, c DeepCases, v [][]string) (Deep, error) {
+	var hits []string
+	var kind Deep
+	var first error
+	if ok, err := c.AllDeep(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "AllDeep")
+		kind = DeepAllDeep
+	}
+	if ok, err := c.Shallow(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Shallow")
+		kind = DeepShallow
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.Deep", Hits: hits}
+}
+
+// Opts は述語で決まる値の分類。要素が省略可能な並びを、省略可能な scalar の並びに絞り込む
+type Opts int
+
+const (
+	OptsAllOpt Opts = iota
+	OptsRest
+)
+
+// OptsCases は分類 app.Opts のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type OptsCases interface {
+	// AllOpt はケース AllOpt の述語。
+	AllOpt(ctx context.Context, v []*string) (bool, error)
+	// Rest はケース Rest の述語。
+	Rest(ctx context.Context, v []*string) (bool, error)
+}
+
+// ClassifyOpts は v を app.Opts で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyOpts(ctx context.Context, c OptsCases, v []*string) (Opts, error) {
+	var hits []string
+	var kind Opts
+	var first error
+	if ok, err := c.AllOpt(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "AllOpt")
+		kind = OptsAllOpt
+	}
+	if ok, err := c.Rest(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Rest")
+		kind = OptsRest
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.Opts", Hits: hits}
+}
+
 // Stock は述語で決まる op の分類（同じ型に絞り込むケースが二つ）
 type Stock int
 

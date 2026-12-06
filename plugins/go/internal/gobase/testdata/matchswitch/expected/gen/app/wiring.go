@@ -392,6 +392,122 @@ func (o *ops) ReplyText(ctx context.Context, addr *string) (*string, error) {
 	return nil, &runtime.ClassificationError{Classify: "app.Reply"}
 }
 
+// Mails は op app.mails。
+//
+// Throws: app.Bad
+func (o *ops) Mails(ctx context.Context, addrs []string) ([]Email, error) {
+	// match (addrs by app.Many)
+	k0, err := ClassifyMany(ctx, o.many, addrs)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case ManyAllMail:
+		var v0 []Email
+		if addrs != nil {
+			v0 = make([]Email, len(addrs))
+			for i, e := range addrs {
+				v0[i] = Email(e)
+			}
+		}
+		return v0, nil
+	case ManyMixed:
+		return nil, Bad{}
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.Many"}
+}
+
+// MaybeMails は op app.maybeMails。
+//
+// Throws: app.Bad
+func (o *ops) MaybeMails(ctx context.Context, addrs []string) ([]Email, error) {
+	// match (addrs by app.MaybeMany)
+	k0, err := ClassifyMaybeMany(ctx, o.maybeMany, addrs)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case MaybeManyMails:
+		var v0 []Email
+		if addrs != nil {
+			v0 = make([]Email, len(addrs))
+			for i, e := range addrs {
+				v0[i] = Email(e)
+			}
+		}
+		return v0, nil
+	case MaybeManyListed:
+		var v1 []Email
+		if addrs != nil {
+			v1 = make([]Email, len(addrs))
+			for i, e := range addrs {
+				v1[i] = Email(e)
+			}
+		}
+		return v1, nil
+	case MaybeManyNope:
+		return nil, Bad{}
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.MaybeMany"}
+}
+
+// Deep は op app.deep。
+//
+// Throws: app.Bad
+func (o *ops) Deep(ctx context.Context, rows [][]string) ([][]Email, error) {
+	// match (rows by app.Deep)
+	k0, err := ClassifyDeep(ctx, o.deep, rows)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case DeepAllDeep:
+		var v0 [][]Email
+		if rows != nil {
+			v0 = make([][]Email, len(rows))
+			for i, e := range rows {
+				var v1 []Email
+				if e != nil {
+					v1 = make([]Email, len(e))
+					for i_, e_ := range e {
+						v1[i_] = Email(e_)
+					}
+				}
+				v0[i] = v1
+			}
+		}
+		return v0, nil
+	case DeepShallow:
+		return nil, Bad{}
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.Deep"}
+}
+
+// Opts は op app.opts。
+//
+// Throws: app.Bad
+func (o *ops) Opts(ctx context.Context, addrs []*string) ([]*Email, error) {
+	// match (addrs by app.Opts)
+	k0, err := ClassifyOpts(ctx, o.opts, addrs)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case OptsAllOpt:
+		var v0 []*Email
+		if addrs != nil {
+			v0 = make([]*Email, len(addrs))
+			for i, e := range addrs {
+				v0[i] = (*Email)(e)
+			}
+		}
+		return v0, nil
+	case OptsRest:
+		return nil, Bad{}
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.Opts"}
+}
+
 // Price は op app.price。
 //
 // Throws: app.Bad

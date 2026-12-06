@@ -206,6 +206,65 @@ impl Impl {
         });
     }
 
+    /// mails は op app.mails。
+    ///
+    /// Throws: app.Bad
+    pub fn mails(&self, addrs: &Vec<String>) -> Result<Vec<Email>, hozo_runtime::Error> {
+        // match (addrs by app.Many)
+        return Ok(match super::classify_many(&*self.many, &addrs)? {
+            // AllMail: addrs は app.Email[]
+            Many::AllMail => <Vec<String>>::clone(&addrs).into_iter().map(Email).collect::<Vec<Email>>(),
+            // Mixed
+            Many::Mixed => return Err(Bad {}.into()),
+        });
+    }
+
+    /// maybe_mails は op app.maybeMails。
+    ///
+    /// Throws: app.Bad
+    pub fn maybe_mails(&self, addrs: &Option<Vec<String>>) -> Result<Option<Vec<Email>>, hozo_runtime::Error> {
+        // match (addrs by app.MaybeMany)
+        return Ok(match super::classify_maybe_many(&*self.maybe_many, &addrs)? {
+            // Mails: addrs は app.Email[]?
+            MaybeMany::Mails => <Option<Vec<String>>>::clone(&addrs).map(|v0| v0.into_iter().map(Email).collect::<Vec<Email>>()),
+            // Listed: addrs は app.Email[]
+            MaybeMany::Listed => {
+                let Some(v1) = &addrs else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.MaybeMany", hits: Vec::new() }.into());
+                };
+                Some(<Vec<String>>::clone(&v1).into_iter().map(Email).collect::<Vec<Email>>())
+            }
+            // Nope
+            MaybeMany::Nope => return Err(Bad {}.into()),
+        });
+    }
+
+    /// deep は op app.deep。
+    ///
+    /// Throws: app.Bad
+    pub fn deep(&self, rows: &Vec<Vec<String>>) -> Result<Vec<Vec<Work>>, hozo_runtime::Error> {
+        // match (rows by app.Deep)
+        return Ok(match super::classify_deep(&*self.deep, &rows)? {
+            // AllDeep: rows は app.Work[][]
+            Deep::AllDeep => <Vec<Vec<String>>>::clone(&rows).into_iter().map(|v0| v0.into_iter().map(Email).map(Work).collect::<Vec<Work>>()).collect::<Vec<Vec<Work>>>(),
+            // Shallow
+            Deep::Shallow => return Err(Bad {}.into()),
+        });
+    }
+
+    /// opts は op app.opts。
+    ///
+    /// Throws: app.Bad
+    pub fn opts(&self, addrs: &Vec<Option<String>>) -> Result<Vec<Option<Email>>, hozo_runtime::Error> {
+        // match (addrs by app.Opts)
+        return Ok(match super::classify_opts(&*self.opts, &addrs)? {
+            // AllOpt: addrs は app.Email?[]
+            Opts::AllOpt => <Vec<Option<String>>>::clone(&addrs).into_iter().map(|v0| v0.map(Email)).collect::<Vec<Option<Email>>>(),
+            // Rest
+            Opts::Rest => return Err(Bad {}.into()),
+        });
+    }
+
     /// price は op app.price。
     ///
     /// Throws: app.Bad, app.Gone

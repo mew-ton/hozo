@@ -77,6 +77,71 @@ func ClassifyReply(ctx context.Context, c ReplyCases, v *string) (Reply, error) 
 	return types.ClassifyReply(ctx, c, v)
 }
 
+// Many は述語で決まる値の分類。並びを、scalar の並びに絞り込む
+type Many = types.Many
+
+const (
+	ManyAllMail = types.ManyAllMail
+	ManyMixed   = types.ManyMixed
+)
+
+// ManyCases は分類 app.Many のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type ManyCases = types.ManyCases
+
+// ClassifyMany は v を app.Many で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyMany(ctx context.Context, c ManyCases, v []string) (Many, error) {
+	return types.ClassifyMany(ctx, c, v)
+}
+
+// MaybeMany は述語で決まる値の分類。省略可能な並びを、省略可能を外さずに（Mails）、外して（Listed）、scalar の並びに絞り込む
+type MaybeMany = types.MaybeMany
+
+const (
+	MaybeManyMails  = types.MaybeManyMails
+	MaybeManyListed = types.MaybeManyListed
+	MaybeManyNope   = types.MaybeManyNope
+)
+
+// MaybeManyCases は分類 app.MaybeMany のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type MaybeManyCases = types.MaybeManyCases
+
+// ClassifyMaybeMany は v を app.MaybeMany で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyMaybeMany(ctx context.Context, c MaybeManyCases, v []string) (MaybeMany, error) {
+	return types.ClassifyMaybeMany(ctx, c, v)
+}
+
+// Deep は述語で決まる値の分類。入れ子の並びを、scalar の並びの並びに絞り込む
+type Deep = types.Deep
+
+const (
+	DeepAllDeep = types.DeepAllDeep
+	DeepShallow = types.DeepShallow
+)
+
+// DeepCases は分類 app.Deep のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type DeepCases = types.DeepCases
+
+// ClassifyDeep は v を app.Deep で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyDeep(ctx context.Context, c DeepCases, v [][]string) (Deep, error) {
+	return types.ClassifyDeep(ctx, c, v)
+}
+
+// Opts は述語で決まる値の分類。要素が省略可能な並びを、省略可能な scalar の並びに絞り込む
+type Opts = types.Opts
+
+const (
+	OptsAllOpt = types.OptsAllOpt
+	OptsRest   = types.OptsRest
+)
+
+// OptsCases は分類 app.Opts のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type OptsCases = types.OptsCases
+
+// ClassifyOpts は v を app.Opts で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyOpts(ctx context.Context, c OptsCases, v []*string) (Opts, error) {
+	return types.ClassifyOpts(ctx, c, v)
+}
+
 // Stock は述語で決まる op の分類（同じ型に絞り込むケースが二つ）
 type Stock = types.Stock
 

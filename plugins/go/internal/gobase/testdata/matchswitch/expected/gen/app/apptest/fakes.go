@@ -261,6 +261,137 @@ func (o contactCasesFake) Silent(ctx context.Context, v *string) (bool, error) {
 	return o.impl.Silent(ctx, v)
 }
 
+// DeepCasesFake は、分類 app.Deep の述語（app.DeepCases）のにせもの。言われていなければ、本物の述語を呼ぶ。
+type DeepCasesFake struct {
+	set  bool
+	kind app.Deep
+}
+
+// Is は、これからの判定が、値によらず、ケース k になるようにする。
+func (f *DeepCasesFake) Is(k app.Deep) { f.set, f.kind = true, k }
+
+// deepCasesFake は、DeepCasesFake を、app.DeepCases にする。
+type deepCasesFake struct {
+	f    *DeepCasesFake
+	impl app.DeepCases
+}
+
+var _ app.DeepCases = deepCasesFake{}
+
+func (o deepCasesFake) AllDeep(ctx context.Context, v [][]string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.DeepAllDeep, nil
+	}
+	return o.impl.AllDeep(ctx, v)
+}
+
+func (o deepCasesFake) Shallow(ctx context.Context, v [][]string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.DeepShallow, nil
+	}
+	return o.impl.Shallow(ctx, v)
+}
+
+// ManyCasesFake は、分類 app.Many の述語（app.ManyCases）のにせもの。言われていなければ、本物の述語を呼ぶ。
+type ManyCasesFake struct {
+	set  bool
+	kind app.Many
+}
+
+// Is は、これからの判定が、値によらず、ケース k になるようにする。
+func (f *ManyCasesFake) Is(k app.Many) { f.set, f.kind = true, k }
+
+// manyCasesFake は、ManyCasesFake を、app.ManyCases にする。
+type manyCasesFake struct {
+	f    *ManyCasesFake
+	impl app.ManyCases
+}
+
+var _ app.ManyCases = manyCasesFake{}
+
+func (o manyCasesFake) AllMail(ctx context.Context, v []string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.ManyAllMail, nil
+	}
+	return o.impl.AllMail(ctx, v)
+}
+
+func (o manyCasesFake) Mixed(ctx context.Context, v []string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.ManyMixed, nil
+	}
+	return o.impl.Mixed(ctx, v)
+}
+
+// MaybeManyCasesFake は、分類 app.MaybeMany の述語（app.MaybeManyCases）のにせもの。言われていなければ、本物の述語を呼ぶ。
+type MaybeManyCasesFake struct {
+	set  bool
+	kind app.MaybeMany
+}
+
+// Is は、これからの判定が、値によらず、ケース k になるようにする。
+func (f *MaybeManyCasesFake) Is(k app.MaybeMany) { f.set, f.kind = true, k }
+
+// maybeManyCasesFake は、MaybeManyCasesFake を、app.MaybeManyCases にする。
+type maybeManyCasesFake struct {
+	f    *MaybeManyCasesFake
+	impl app.MaybeManyCases
+}
+
+var _ app.MaybeManyCases = maybeManyCasesFake{}
+
+func (o maybeManyCasesFake) Mails(ctx context.Context, v []string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.MaybeManyMails, nil
+	}
+	return o.impl.Mails(ctx, v)
+}
+
+func (o maybeManyCasesFake) Listed(ctx context.Context, v []string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.MaybeManyListed, nil
+	}
+	return o.impl.Listed(ctx, v)
+}
+
+func (o maybeManyCasesFake) Nope(ctx context.Context, v []string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.MaybeManyNope, nil
+	}
+	return o.impl.Nope(ctx, v)
+}
+
+// OptsCasesFake は、分類 app.Opts の述語（app.OptsCases）のにせもの。言われていなければ、本物の述語を呼ぶ。
+type OptsCasesFake struct {
+	set  bool
+	kind app.Opts
+}
+
+// Is は、これからの判定が、値によらず、ケース k になるようにする。
+func (f *OptsCasesFake) Is(k app.Opts) { f.set, f.kind = true, k }
+
+// optsCasesFake は、OptsCasesFake を、app.OptsCases にする。
+type optsCasesFake struct {
+	f    *OptsCasesFake
+	impl app.OptsCases
+}
+
+var _ app.OptsCases = optsCasesFake{}
+
+func (o optsCasesFake) AllOpt(ctx context.Context, v []*string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.OptsAllOpt, nil
+	}
+	return o.impl.AllOpt(ctx, v)
+}
+
+func (o optsCasesFake) Rest(ctx context.Context, v []*string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.OptsRest, nil
+	}
+	return o.impl.Rest(ctx, v)
+}
+
 // ReplyCasesFake は、分類 app.Reply の述語（app.ReplyCases）のにせもの。言われていなければ、本物の述語を呼ぶ。
 type ReplyCasesFake struct {
 	set  bool
@@ -388,6 +519,14 @@ type Fakes struct {
 	Address AddressCasesFake
 	// Contact は、分類 app.Contact の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
 	Contact ContactCasesFake
+	// Deep は、分類 app.Deep の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+	Deep DeepCasesFake
+	// Many は、分類 app.Many の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+	Many ManyCasesFake
+	// MaybeMany は、分類 app.MaybeMany の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+	MaybeMany MaybeManyCasesFake
+	// Opts は、分類 app.Opts の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+	Opts OptsCasesFake
 	// Reply は、分類 app.Reply の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
 	Reply ReplyCasesFake
 	// Size は、分類 app.Size の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -397,7 +536,7 @@ type Fakes struct {
 }
 
 // NewOps は、にせもの f の上に、名前空間 app の Ops を組み立てる: 配線は、本物。流れの端と、継ぎ目は、にせもの。
-// 人が書いたもの（leaves、address、contact、reply、size、stock）は、引数で受け取り、にせものが包む。
-func NewOps(f *Fakes, leaves app.Leaves, address app.AddressCases, contact app.ContactCases, reply app.ReplyCases, size app.SizeCases, stock app.StockCases) app.Ops {
-	return app.New(leavesFake{&f.Leaves, leaves}, stageStateFake{&f.Stage}, cartsStateFake{&f.Carts}, ordersStateFake{&f.Orders}, memoStateFake{&f.Memo}, memoKindStateFake{&f.MemoKind}, checkoutStateFake{&f.Checkout}, addressCasesFake{&f.Address, address}, contactCasesFake{&f.Contact, contact}, replyCasesFake{&f.Reply, reply}, sizeCasesFake{&f.Size, size}, stockCasesFake{&f.Stock, stock})
+// 人が書いたもの（leaves、address、contact、deep、many、maybeMany、opts、reply、size、stock）は、引数で受け取り、にせものが包む。
+func NewOps(f *Fakes, leaves app.Leaves, address app.AddressCases, contact app.ContactCases, deep app.DeepCases, many app.ManyCases, maybeMany app.MaybeManyCases, opts app.OptsCases, reply app.ReplyCases, size app.SizeCases, stock app.StockCases) app.Ops {
+	return app.New(leavesFake{&f.Leaves, leaves}, stageStateFake{&f.Stage}, cartsStateFake{&f.Carts}, ordersStateFake{&f.Orders}, memoStateFake{&f.Memo}, memoKindStateFake{&f.MemoKind}, checkoutStateFake{&f.Checkout}, addressCasesFake{&f.Address, address}, contactCasesFake{&f.Contact, contact}, deepCasesFake{&f.Deep, deep}, manyCasesFake{&f.Many, many}, maybeManyCasesFake{&f.MaybeMany, maybeMany}, optsCasesFake{&f.Opts, opts}, replyCasesFake{&f.Reply, reply}, sizeCasesFake{&f.Size, size}, stockCasesFake{&f.Stock, stock})
 }

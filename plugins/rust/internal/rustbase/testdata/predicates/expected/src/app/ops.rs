@@ -43,6 +43,26 @@ pub trait Ops {
     /// Effects: app.keep, app.say
     fn or_else(&self, addr: &Option<String>, spare: &Email) -> Result<String, hozo_runtime::Error>;
 
+    /// mails は op app.mails。
+    ///
+    /// Throws: app.Bad
+    fn mails(&self, addrs: &Vec<String>) -> Result<Vec<Email>, hozo_runtime::Error>;
+
+    /// maybe_mails は op app.maybeMails。
+    ///
+    /// Throws: app.Bad
+    fn maybe_mails(&self, addrs: &Option<Vec<String>>) -> Result<Option<Vec<Email>>, hozo_runtime::Error>;
+
+    /// deep は op app.deep。
+    ///
+    /// Throws: app.Bad
+    fn deep(&self, rows: &Vec<Vec<String>>) -> Result<Vec<Vec<Work>>, hozo_runtime::Error>;
+
+    /// opts は op app.opts。
+    ///
+    /// Throws: app.Bad
+    fn opts(&self, addrs: &Vec<Option<String>>) -> Result<Vec<Option<Email>>, hozo_runtime::Error>;
+
     /// price は op app.price。
     ///
     /// Throws: app.Bad, app.Gone
@@ -142,10 +162,14 @@ pub struct Impl {
     pub(super) address: std::rc::Rc<dyn AddressCases>,
     pub(super) contact: std::rc::Rc<dyn ContactCases>,
     pub(super) cover: std::rc::Rc<dyn CoverCases>,
+    pub(super) deep: std::rc::Rc<dyn DeepCases>,
     pub(super) desk: std::rc::Rc<dyn DeskCases>,
     pub(super) hot: std::rc::Rc<dyn HotCases>,
     pub(super) kind: std::rc::Rc<dyn KindCases>,
     pub(super) link_kind: std::rc::Rc<dyn LinkKindCases>,
+    pub(super) many: std::rc::Rc<dyn ManyCases>,
+    pub(super) maybe_many: std::rc::Rc<dyn MaybeManyCases>,
+    pub(super) opts: std::rc::Rc<dyn OptsCases>,
     pub(super) reply: std::rc::Rc<dyn ReplyCases>,
     pub(super) sole: std::rc::Rc<dyn SoleCases>,
     pub(super) staff: std::rc::Rc<dyn StaffCases>,
@@ -169,10 +193,14 @@ impl Impl {
         address: std::rc::Rc<dyn AddressCases>,
         contact: std::rc::Rc<dyn ContactCases>,
         cover: std::rc::Rc<dyn CoverCases>,
+        deep: std::rc::Rc<dyn DeepCases>,
         desk: std::rc::Rc<dyn DeskCases>,
         hot: std::rc::Rc<dyn HotCases>,
         kind: std::rc::Rc<dyn KindCases>,
         link_kind: std::rc::Rc<dyn LinkKindCases>,
+        many: std::rc::Rc<dyn ManyCases>,
+        maybe_many: std::rc::Rc<dyn MaybeManyCases>,
+        opts: std::rc::Rc<dyn OptsCases>,
         reply: std::rc::Rc<dyn ReplyCases>,
         sole: std::rc::Rc<dyn SoleCases>,
         staff: std::rc::Rc<dyn StaffCases>,
@@ -193,10 +221,14 @@ impl Impl {
             address,
             contact,
             cover,
+            deep,
             desk,
             hot,
             kind,
             link_kind,
+            many,
+            maybe_many,
+            opts,
             reply,
             sole,
             staff,
@@ -260,6 +292,22 @@ impl Ops for Impl {
 
     fn or_else(&self, addr: &Option<String>, spare: &Email) -> Result<String, hozo_runtime::Error> {
         Impl::or_else(self, addr, spare)
+    }
+
+    fn mails(&self, addrs: &Vec<String>) -> Result<Vec<Email>, hozo_runtime::Error> {
+        Impl::mails(self, addrs)
+    }
+
+    fn maybe_mails(&self, addrs: &Option<Vec<String>>) -> Result<Option<Vec<Email>>, hozo_runtime::Error> {
+        Impl::maybe_mails(self, addrs)
+    }
+
+    fn deep(&self, rows: &Vec<Vec<String>>) -> Result<Vec<Vec<Work>>, hozo_runtime::Error> {
+        Impl::deep(self, rows)
+    }
+
+    fn opts(&self, addrs: &Vec<Option<String>>) -> Result<Vec<Option<Email>>, hozo_runtime::Error> {
+        Impl::opts(self, addrs)
     }
 
     fn price(&self, name: &String) -> Result<String, hozo_runtime::Error> {

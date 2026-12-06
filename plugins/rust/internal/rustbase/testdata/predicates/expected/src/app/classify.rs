@@ -189,6 +189,155 @@ pub fn classify_staff(c: &dyn StaffCases, v: &Option<String>) -> Result<Staff, h
     )
 }
 
+/// Many は classify app.Many。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Many {
+    AllMail,
+    Mixed,
+}
+
+impl Many {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Many::AllMail => "AllMail",
+            Many::Mixed => "Mixed",
+        }
+    }
+}
+
+/// ManyCases は分類 app.Many のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+pub trait ManyCases {
+    /// all_mail はケース AllMail の述語。
+    fn all_mail(&self, v: &Vec<String>) -> Result<bool, hozo_runtime::Error>;
+    /// mixed はケース Mixed の述語。
+    fn mixed(&self, v: &Vec<String>) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// classify_many は v を app.Many で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_many(c: &dyn ManyCases, v: &Vec<String>) -> Result<Many, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.Many",
+        [
+            ("AllMail", Many::AllMail, c.all_mail(v)),
+            ("Mixed", Many::Mixed, c.mixed(v)),
+        ],
+    )
+}
+
+/// MaybeMany は classify app.MaybeMany。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MaybeMany {
+    Mails,
+    Listed,
+    Nope,
+}
+
+impl MaybeMany {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            MaybeMany::Mails => "Mails",
+            MaybeMany::Listed => "Listed",
+            MaybeMany::Nope => "Nope",
+        }
+    }
+}
+
+/// MaybeManyCases は分類 app.MaybeMany のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+pub trait MaybeManyCases {
+    /// mails はケース Mails の述語。
+    fn mails(&self, v: &Option<Vec<String>>) -> Result<bool, hozo_runtime::Error>;
+    /// listed はケース Listed の述語。
+    fn listed(&self, v: &Option<Vec<String>>) -> Result<bool, hozo_runtime::Error>;
+    /// nope はケース Nope の述語。
+    fn nope(&self, v: &Option<Vec<String>>) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// classify_maybe_many は v を app.MaybeMany で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_maybe_many(c: &dyn MaybeManyCases, v: &Option<Vec<String>>) -> Result<MaybeMany, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.MaybeMany",
+        [
+            ("Mails", MaybeMany::Mails, c.mails(v)),
+            ("Listed", MaybeMany::Listed, c.listed(v)),
+            ("Nope", MaybeMany::Nope, c.nope(v)),
+        ],
+    )
+}
+
+/// Deep は classify app.Deep。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Deep {
+    AllDeep,
+    Shallow,
+}
+
+impl Deep {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Deep::AllDeep => "AllDeep",
+            Deep::Shallow => "Shallow",
+        }
+    }
+}
+
+/// DeepCases は分類 app.Deep のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+pub trait DeepCases {
+    /// all_deep はケース AllDeep の述語。
+    fn all_deep(&self, v: &Vec<Vec<String>>) -> Result<bool, hozo_runtime::Error>;
+    /// shallow はケース Shallow の述語。
+    fn shallow(&self, v: &Vec<Vec<String>>) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// classify_deep は v を app.Deep で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_deep(c: &dyn DeepCases, v: &Vec<Vec<String>>) -> Result<Deep, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.Deep",
+        [
+            ("AllDeep", Deep::AllDeep, c.all_deep(v)),
+            ("Shallow", Deep::Shallow, c.shallow(v)),
+        ],
+    )
+}
+
+/// Opts は classify app.Opts。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Opts {
+    AllOpt,
+    Rest,
+}
+
+impl Opts {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Opts::AllOpt => "AllOpt",
+            Opts::Rest => "Rest",
+        }
+    }
+}
+
+/// OptsCases は分類 app.Opts のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+pub trait OptsCases {
+    /// all_opt はケース AllOpt の述語。
+    fn all_opt(&self, v: &Vec<Option<String>>) -> Result<bool, hozo_runtime::Error>;
+    /// rest はケース Rest の述語。
+    fn rest(&self, v: &Vec<Option<String>>) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// classify_opts は v を app.Opts で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_opts(c: &dyn OptsCases, v: &Vec<Option<String>>) -> Result<Opts, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.Opts",
+        [
+            ("AllOpt", Opts::AllOpt, c.all_opt(v)),
+            ("Rest", Opts::Rest, c.rest(v)),
+        ],
+    )
+}
+
 /// Stock は classify app.Stock。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stock {

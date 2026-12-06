@@ -93,6 +93,26 @@ type Ops interface {
 	// ReplyText は op app.replyText。
 	ReplyText(ctx context.Context, addr *string) (*string, error)
 
+	// Mails は op app.mails。
+	//
+	// Throws: app.Bad
+	Mails(ctx context.Context, addrs []string) ([]Email, error)
+
+	// MaybeMails は op app.maybeMails。
+	//
+	// Throws: app.Bad
+	MaybeMails(ctx context.Context, addrs []string) ([]Email, error)
+
+	// Deep は op app.deep。
+	//
+	// Throws: app.Bad
+	Deep(ctx context.Context, rows [][]string) ([][]Email, error)
+
+	// Opts は op app.opts。
+	//
+	// Throws: app.Bad
+	Opts(ctx context.Context, addrs []*string) ([]*Email, error)
+
 	// Price は op app.price。
 	//
 	// Throws: app.Bad
@@ -150,24 +170,28 @@ type Leaves interface {
 
 // New はこの名前空間の Ops を組み立てる。引数の並びは、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）。
 // 引数が nil かどうかは確かめない。
-func New(leaves Leaves, stage StageState, carts CartsState, orders OrdersState, memo MemoState, memoKind MemoKindState, checkout CheckoutState, address AddressCases, contact ContactCases, reply ReplyCases, size SizeCases, stock StockCases) Ops {
-	return &ops{leaves: leaves, stage: stage, carts: carts, orders: orders, memo: memo, memoKind: memoKind, checkout: checkout, address: address, contact: contact, reply: reply, size: size, stock: stock}
+func New(leaves Leaves, stage StageState, carts CartsState, orders OrdersState, memo MemoState, memoKind MemoKindState, checkout CheckoutState, address AddressCases, contact ContactCases, deep DeepCases, many ManyCases, maybeMany MaybeManyCases, opts OptsCases, reply ReplyCases, size SizeCases, stock StockCases) Ops {
+	return &ops{leaves: leaves, stage: stage, carts: carts, orders: orders, memo: memo, memoKind: memoKind, checkout: checkout, address: address, contact: contact, deep: deep, many: many, maybeMany: maybeMany, opts: opts, reply: reply, size: size, stock: stock}
 }
 
 // ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。
 type ops struct {
-	leaves   Leaves
-	stage    StageState
-	carts    CartsState
-	orders   OrdersState
-	memo     MemoState
-	memoKind MemoKindState
-	checkout CheckoutState
-	address  AddressCases
-	contact  ContactCases
-	reply    ReplyCases
-	size     SizeCases
-	stock    StockCases
+	leaves    Leaves
+	stage     StageState
+	carts     CartsState
+	orders    OrdersState
+	memo      MemoState
+	memoKind  MemoKindState
+	checkout  CheckoutState
+	address   AddressCases
+	contact   ContactCases
+	deep      DeepCases
+	many      ManyCases
+	maybeMany MaybeManyCases
+	opts      OptsCases
+	reply     ReplyCases
+	size      SizeCases
+	stock     StockCases
 }
 
 func (o *ops) FindItem(ctx context.Context, name string) (*Item, error) {

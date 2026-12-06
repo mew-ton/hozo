@@ -82,6 +82,27 @@ namespace app {
     Known: string? as Email?;
     Odd;
   }
+  /** 述語で決まる値の分類。並びを、scalar の並びに絞り込む */
+  classify Many of string[] {
+    AllMail: string[] as Email[];
+    Mixed;
+  }
+  /** 述語で決まる値の分類。省略可能な並びを、省略可能を外さずに（Mails）、外して（Listed）、scalar の並びに絞り込む */
+  classify MaybeMany of string[]? {
+    Mails: string[]? as Email[]?;
+    Listed: string[]? as Email[];
+    Nope;
+  }
+  /** 述語で決まる値の分類。入れ子の並びを、scalar の並びの並びに絞り込む */
+  classify Deep of string[][] {
+    AllDeep: string[][] as Email[][];
+    Shallow;
+  }
+  /** 述語で決まる値の分類。要素が省略可能な並びを、省略可能な scalar の並びに絞り込む */
+  classify Opts of string?[] {
+    AllOpt: string?[] as Email?[];
+    Rest;
+  }
   /** 述語で決まる op の分類（同じ型に絞り込むケースが二つ） */
   classify Stock of findItem {
     InStock: findItem as Item;
@@ -302,6 +323,47 @@ namespace app {
     return match (addr by Reply) {
       Known => addr;
       Odd   => addr;
+    };
+  }
+
+  // 並びを、scalar の並びに絞り込む: 対象を使う文の前に、要素ごとに Email(<要素>) で変えて写すループ。nil は nil のまま
+  export fn mails(addrs: string[]): Email[]
+    throws Bad
+  {
+    return match (addrs by Many) {
+      AllMail => addrs;
+      Mixed   => throw Bad;
+    };
+  }
+
+  // 省略可能な並び: Go の型は、スライスのままなので、省略可能を外しても、外さなくても、同じループ
+  export fn maybeMails(addrs: string[]?): Email[]?
+    throws Bad
+  {
+    return match (addrs by MaybeMany) {
+      Mails  => addrs;
+      Listed => addrs;
+      Nope   => throw Bad;
+    };
+  }
+
+  // 入れ子の並び: 要素（並び）ごとに、もう一段のループ
+  export fn deep(rows: string[][]): Email[][]
+    throws Bad
+  {
+    return match (rows by Deep) {
+      AllDeep => rows;
+      Shallow => throw Bad;
+    };
+  }
+
+  // 要素が省略可能な並び: 要素は、ポインタの型のまま変える (*Email)(<要素>)
+  export fn opts(addrs: string?[]): Email?[]
+    throws Bad
+  {
+    return match (addrs by Opts) {
+      AllOpt => addrs;
+      Rest   => throw Bad;
     };
   }
 
