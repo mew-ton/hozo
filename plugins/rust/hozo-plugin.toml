@@ -8,10 +8,13 @@ protocol = "0.33"
 # 提供するトランスパイラは rust の一つ。requires を持たない（基底）。言語 rust を定める。語彙は提供せず、どの語彙も読まない
 # （interprets を持たない。plugins/rust/spec/rust.hozo の Requirement.RUST_REQ9）。seams も持たない。
 #
-# オプションは source_dir の一つ: クレートのルートのファイル（main.rs か lib.rs）があるディレクトリ（文字列。プロジェクトのルートからの
-# 相対パス。既定は src）。ふつうは、プロジェクト全体のオプション [options.rust] に書く（main/docs/config.md「プロジェクト全体のオプション」）。
-# 出力のパス（crate::…）を作るのに使う（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「モジュールとパス」）。出力先が、その下に
-# なければ RUST_REQ20。ほかのキーがあれば RUST_REQ19
+# オプションは二つ。どちらも、出力のパス（crate::…、<crate>::…）を作るのに使う（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の
+# 「モジュールとパス」）。ほかのキーがあれば RUST_REQ19。値が使えなければ RUST_REQ20。
+# - source_dir: クレートのルートのファイル（main.rs か lib.rs）があるディレクトリ（文字列。プロジェクトのルートからの相対パス。既定は src）。
+#   source_dir ごとに、クレートが一つ。ふつうは、プロジェクト全体のオプション [options.rust] に書く（main/docs/config.md「プロジェクト
+#   全体のオプション」）。出力先は、その下
+# - crate: その出力があるクレートを、Rust のパスに書くときの名前（文字列。書かなくてよい）。別のクレートから、その出力の型を指すときに要る
+#   （決定 RUST_ADR71）
 [[transpiler]]
 name     = "rust"
 language = "rust"

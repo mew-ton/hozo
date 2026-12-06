@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR70）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR71）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR70 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR71 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1886,5 +1886,71 @@ namespace hozo.decisions {
     @adr.amends(Decision000.RUST_ADR9)
     @adr.proposed
     RUST_ADR70;
+
+    /**
+     * 基底 `rust` は、`source_dir` ごとに、別の Rust のクレートとみなし、別のクレートにある、別の名前空間の型を、オプション `crate` で
+     * 始まるパスで指す。
+     *
+     * - クレートの区切りは、トランスパイラ `rust` へのオプション `source_dir`（クレートのルートのファイルがあるディレクトリ）: 同じ値の
+     *   出力は、同じクレート、違う値の出力は、別のクレート。
+     * - オプション `crate` は、その出力があるクレートの、Rust のパスに書く名前（`hozo_common`）。書かなくてよい。値は、ASCII の小文字か
+     *   `_` で始まり、ASCII の小文字と数字と `_` が続く名前で、Rust の予約語と、基底のファイルが使うクレートの名前（`std`、
+     *   `hozo_runtime`、`serde`、`serde_json`）と、基底のファイルの名前（`types`、`ops`、`states`、`classify`、`wiring`）でない。
+     * - 名前空間 M の型の置き場（`main/docs/config.md`「型の置き場」）が、自分と同じ `source_dir` の出力なら、パスは `crate::` で
+     *   始まる。違う `source_dir` の出力なら、置き場の単位の `crate` で始まり（頭に `::` を付けない）、その後ろは、置き場の出力先の、
+     *   置き場の `source_dir` より下のディレクトリ（`hozo_common::generated::common::Money`）。
+     * - 次の設定は、断る（`Requirement.RUST_REQ20`）: `crate` が、クレートの名前にできない。別のクレートにある型の置き場の単位が、
+     *   `crate` を書いていない。二つの出力の `crate` が、`source_dir` の区切りと食い違う（違う `source_dir` に、同じ `crate`。
+     *   同じ `source_dir` に、違う `crate`）。型を使う出力の `mod.rs` が、指すクレートと同じ名前のモジュール（子孫の名前空間、
+     *   相乗りのモジュール）を宣言する: 基底のファイルは、`use super::*;` で、そのモジュールを引き、クレートが隠れる。
+     * - 使う側のクレートの `Cargo.toml` の依存と、型のクレートのルートから置き場までの `pub mod` の宣言は、人が書く。プラグインは、
+     *   `Cargo.toml` を読まない。
+     *
+     * ```toml
+     * [options.rust]
+     * source_dir = "crates/app/src"
+     *
+     * [[emit]]
+     * namespace   = "shop"
+     * transpilers = ["rust"]
+     * out         = "crates/app/src/generated/shop"
+     *
+     * [[emit]]
+     * namespace   = "common"
+     * transpilers = ["rust"]
+     * out         = "crates/common/src/generated/common"
+     *
+     * [emit.options.rust]
+     * source_dir = "crates/common/src"
+     * crate      = "hozo_common"
+     * ```
+     *
+     * @adr.context 基底 `rust` は、別の名前空間の型を、いつも `crate::` で始まるパスで指し（決定 RUST_ADR5）、型の置き場の単位の
+     *   `source_dir` が、自分の単位と違う設定を、断っていた（決定 RUST_ADR12）。`rust` の単位の出力は、どれも、一つのクレートの中に
+     *   ある前提だった。決定 REPO_ADR151 は、作り直す hozoc の、機能どうしが使う型を、型だけを持つクレート一つに出し、機能の
+     *   クレートが、そのクレートに、path の依存で依存すると決めた: 機能のクレートの出力が、別のクレートの型を指す。Go の基底 `go` は、
+     *   別の出力の型を、その単位のオプション `module`（`go.mod` のモジュールの名前）から作る import パスで指す
+     *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2`）。Rust では、型を指すパスの頭が、クレートの名前で、クレートの名前は、
+     *   `Cargo.toml` が決め、`source_dir` からは、決まらない。
+     * @adr.consequence 型だけのクレートと、それを使うクレートを、一つのプロジェクト（`hozo.toml`）から出せる。別のクレートの型を
+     *   置く単位だけが、`crate` を書く。トランスパイラ `rust` へのオプションのキーは、`source_dir` と `crate`（`Requirement.RUST_REQ19`）。
+     *   クレートをまたぐ型の輪は、クレートの依存の輪になり、`cargo` が断る（基底は、断らない）。`crate` の値が、`Cargo.toml` の
+     *   クレートの名前と違うことは、基底は、見つけず、`cargo` のコンパイルの誤りになる。相乗りも、別のクレートの型を、同じパスで書く
+     *   （`plugins/rust/rustlang` の `Layout.PathFrom`。決定 RUST_ADR69）。
+     * @adr.alternative クレートの区切りを、`crate` の値で決める（`source_dir` は、出力のパスにだけ使う）: 同じディレクトリの下の
+     *   出力が、`crate` を書き忘れただけで、別のクレートとみなされ、`crate` を、どの単位にも書くことになる
+     * @adr.alternative Go の `module` のように、`crate` を、どの単位にも書かせる: 一つのクレートだけのプロジェクトも、使わない名前を
+     *   書くことになる
+     * @adr.alternative クレートの名前を、`source_dir` の上の `Cargo.toml` から読む: プラグインは、出力の設定のほかのファイルを読まない
+     *   （決定 RUST_ADR5）。`[lib]` の `name` と、パッケージの名前の、どちらを使うかを、基底が決めることになる
+     * @adr.alternative 別のクレートの型を、`crate::` のパスで、使う側のクレートに、`pub use` で出し直させる: 出し直しの `mod` を、
+     *   人が、型のクレートのモジュールの形に合わせて書き、型が増えるたびに、直すことになる
+     * @adr.alternative パスの頭に `::` を付ける（`::hozo_common::generated::common::Money`）: 同じ名前のモジュールに隠されないが、
+     *   2015 エディションでは、`::` が、自分のクレートのルートを指し、`dyn ::…` が、`dyn` という名前のパスとして読まれて、
+     *   コンパイルできない。基底のほかのパス（`crate::…`、`hozo_runtime::…`）は、どのエディションでもコンパイルできる
+     */
+    @adr.amends(Decision000.RUST_ADR5, Decision000.RUST_ADR12)
+    @adr.proposed
+    RUST_ADR71;
   }
 }
