@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR81）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR82）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR81 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR82 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1049,5 +1049,37 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR81;
+
+    /**
+     * 配線の本体の、述語で決まる分類での `match`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「match」の「絞り込んだ値」）で、
+     * アームの中の対象が、省略可能を外さずに、中の型だけを scalar に替えた型（`string?` を `Email?` に）のとき、対象を値として
+     * 使う位置の式は、ポインタの型のまま変えた `(*<scalar の型>)(<対象>)`。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * classify Addr of string? { Valid: string? as Email?; Invalid; }
+     * ```
+     *
+     * ```go
+     * // 仕様: Valid => remember(addr);（remember の引数の型は Email?）
+     * case AddrValid:
+     * 	return o.Remember(ctx, (*Email)(addr))
+     * ```
+     *
+     * @adr.context `Requirement.GO_REQ8` の「絞り込んだ値」の、絞り込みの種類が `predicate` の行は、省略可能を外すなら `*<対象>`、
+     *   Go の型が違えば `<絞り込んだ型>(<…>)`、と決めている。省略可能な型は、Go では、ポインタ（`string?` は `*string`、`Email?` は
+     *   `*Email`）。省略可能を外さない絞り込みに、この行を当てると、式は `*Email(addr)` になり、Go は、これを `*(Email(addr))` と
+     *   読むので、コンパイルが通らない。言語は、`string?` の対象を `Email?` に絞り込むケースを、通す（`Email?` は `string?` に
+     *   渡せる。`main/docs/types.md`「絞り込める型」）。
+     * @adr.consequence 値がない（`nil`）対象は、`nil` のまま、`*Email` になる。変えた後のポインタは、もとのポインタと、同じ値を
+     *   指す（写さない）: 生成するコードは、ポインタの先を書き換えないので、もとの値は、変わらない。scalar の元の型が、また scalar
+     *   でも（`scalar Work extends Email`）、Go の型の元は、同じ核の型なので、一度の変換で足りる（`(*Work)(addr)`）。
+     * @adr.alternative 値があれば、取り出して、scalar に変え、新しい変数のポインタにする（`if addr != nil { v := Email(*addr); … &v }`）:
+     *   一つの式で書けず、対象を使う位置ごとに、前に、文を置くことになる
+     * @adr.alternative パッケージ runtime に、ポインタの先の型を変える関数を置いて、呼ぶ: Go の変換一つで書けることに、生成する
+     *   コードが、関数の呼び出しを挟む
+     */
+    @adr.proposed
+    GO_ADR82;
   }
 }

@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR61）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR62）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR61 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR62 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1572,5 +1572,43 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR61;
+
+    /**
+     * 配線の本体の、述語で決まる分類での `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」）で、
+     * アームの中の対象が、省略可能を外さずに、中の型だけを scalar に替えた型（`string?` を `Email?` に）のとき、対象は、束ねずに、
+     * 対象の値の後ろに `.map(<scalar>)` を付けた式に置き換える。scalar の元の型が、また scalar なら、元の型から順に、`.map(…)` を
+     * 続ける。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * scalar Work extends Email;
+     * classify Addr of string? { Valid: string? as Email?; Invalid; }
+     * classify Staff of string? { Member: string? as Work?; Outsider; }
+     * ```
+     *
+     * ```rust
+     * // 仕様: Valid => addr;（match の型は Email?）
+     * // Valid: addr は app.Email?
+     * Addr::Valid => <Option<String>>::clone(&addr).map(Email),
+     * // 仕様: Member => addr;（match の型は Work?）
+     * // Member: addr は app.Work?
+     * Staff::Member => <Option<String>>::clone(&addr).map(Email).map(Work),
+     * ```
+     *
+     * @adr.context `Requirement.RUST_REQ8` は、scalar に絞り込む対象（`string` を `Email` に）を、`<scalar>(<値>)` で包んだ式に
+     *   置き換え、省略可能を外して scalar に絞り込む対象（`string?` を `Email` に）は、`let Some(v<n>) = … else` で取り出した名前を
+     *   包む、と決めている。省略可能を外さない絞り込み（`string?` を `Email?` に）は、取り出すパターンがなく、`Option<String>` を
+     *   `Email(…)` で包むこともできないので、書き方がなかった。言語は、このケースを通す（`Email?` は `string?` に渡せる。
+     *   `main/docs/types.md`「絞り込める型」）。scalar は、Rust では、元の型を一つ持つタプルの構造体（`pub struct Email(pub String);`）
+     *   で、型の名前を、関数として `Option::map` に渡せる。
+     * @adr.consequence 値がない（`None`）対象は、`None` のまま、`Option<Email>` になる。置き換えた式は、対象の値を写す（`clone`）:
+     *   省略可能でない scalar に絞り込む式（`Email(<String>::clone(&addr))`）と、同じ。アームは、`let` を持たない。
+     * @adr.alternative クロージャ一つで包む（`.map(|v| Work(Email(v)))`）: 元の型が scalar でない、ふつうの場合（`.map(Email)`）と、
+     *   書き方が分かれる
+     * @adr.alternative `match` で、値があるときだけ包む（`match &addr { Some(v) => Some(Email(<String>::clone(v))), None => None }`）:
+     *   `Option::map` 一つで書けることを、四行にする
+     */
+    @adr.proposed
+    RUST_ADR62;
   }
 }
