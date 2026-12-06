@@ -23,6 +23,7 @@ struct Memory {
     memo: RefCell<String>,
     draft: RefCell<Option<String>>,
     draft_reads: Cell<i64>,
+    draft_clears: Cell<i64>,
     token_reads: Cell<i64>,
     backup_reads: Cell<i64>,
     memo_reads: Cell<i64>,
@@ -120,7 +121,7 @@ impl PairState for Memory {
 }
 
 // 状態の分類 app.MemoKind の述語: memo が "@" を含めば Mailable、ほかは Plain
-// app.draft: 読んだ回数を数える。clear_draft は、値を消す
+// app.draft: 読んだ回数を数える。clear_draft は、値を消し、呼ばれた回数を数える
 impl DraftState for Memory {
     fn is_empty(&self) -> Result<bool, Error> {
         Ok(self.draft.borrow().is_none())
@@ -132,19 +133,20 @@ impl DraftState for Memory {
     }
 
     fn clear_draft(&self) -> Result<(), Error> {
+        self.draft_clears.set(self.draft_clears.get() + 1);
         *self.draft.borrow_mut() = None;
         Ok(())
     }
 }
 
-// app.DraftKind: 値が "@" を含めば Sendable
+// app.DraftKind: 値が "@" を含めば Sendable。liar なら、値がなくても Sendable
 impl DraftKindState for Memory {
     fn sendable(&self) -> Result<bool, Error> {
-        Ok(self.draft.borrow().as_ref().is_some_and(|d| d.contains('@')))
+        Ok(self.liar.get() || self.draft.borrow().as_ref().is_some_and(|d| d.contains('@')))
     }
 
     fn blank(&self) -> Result<bool, Error> {
-        Ok(!self.draft.borrow().as_ref().is_some_and(|d| d.contains('@')))
+        Ok(!self.liar.get() && !self.draft.borrow().as_ref().is_some_and(|d| d.contains('@')))
     }
 }
 
@@ -481,6 +483,7 @@ fn build() -> (Rc<Memory>, Impl) {
         memo: RefCell::new("plain".to_string()),
         draft: RefCell::new(None),
         draft_reads: Cell::new(0),
+        draft_clears: Cell::new(0),
         token_reads: Cell::new(0),
         backup_reads: Cell::new(0),
         memo_reads: Cell::new(0),
@@ -964,4 +967,16 @@ fn a_narrowed_state_is_read_once_at_the_head_of_the_arm() {
     // 絞り込んだ状態を使わないアームは、状態を読まない
     assert_eq!(app.send_draft().unwrap(), "blank");
     assert_eq!(memory.draft_reads.get(), 1);
+}
+
+// 述語が、値のない状態を Sendable と言う: アームの頭の let … else が、分類の誤りを返し、絞り込んだ値を使う式の前に書いた
+// 効果（clearDraft）は、動かない（約束 language.contracts.Base.PredicateMismatch。Go の基底の入力 matchswitch の、同じ仕様の
+// sendDraft と、同じ所で止まる）
+#[test]
+fn let_else_stops_before_the_effects_of_the_arm() {
+    let (memory, app) = build();
+    memory.liar.set(true);
+    assert_classification(&app.send_draft().unwrap_err(), "app.DraftKind", &[]);
+    assert_eq!(memory.draft_reads.get(), 1);
+    assert_eq!(memory.draft_clears.get(), 0);
 }
