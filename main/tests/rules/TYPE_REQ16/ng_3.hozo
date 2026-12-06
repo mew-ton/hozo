@@ -1,0 +1,47 @@
+// TYPE_REQ16 を、重ねない（決定 MAIN_ADR406）: ほかの診断が出て、型の分からない式とは、道ごとの式の型を比べない。
+// 型を書いたが、その型が解決できない val（RES_REQ1）にも、出さない
+namespace a {
+  model M { id: string; }
+  classify K of M { A; B; }
+  classify K3 of M { P; Q; R; }
+  fn one(m: M): M;
+  fn maybe(m: M): M?;
+  fn log(m: M);
+  fn use(m: M?);
+  fn f(m: M) {
+    val x;
+    match (m by K) {
+      A => { x = none; };              // ERROR: TYPE_REQ23
+      B => { x = one(m); };
+    }
+    val y;
+    match (m by K) {
+      A => { y = one(m); };
+      B => { y = { id: "a" }; };       // ERROR: TYPE_REQ7
+    }
+    val z;
+    match (m by K) {
+      A => { z = log(m); };            // ERROR: WIRE_REQ2
+      B => { z = maybe(m); };
+    }
+    val w: Nope;                       // ERROR: RES_REQ1
+    match (m by K) {
+      A => { w = one(m); };
+      B => { w = maybe(m); };
+    }
+    use(x);
+    use(y);
+    use(z);
+    use(w);
+  }
+  // 型の分からない式を飛ばして、型の分かる最初の文と比べる
+  fn g(m: M) {
+    val x;
+    match (m by K3) {
+      P => { x = none; };              // ERROR: TYPE_REQ23
+      Q => { x = one(m); };
+      R => { x = maybe(m); };          // ERROR: TYPE_REQ16
+    }
+    use(x);
+  }
+}

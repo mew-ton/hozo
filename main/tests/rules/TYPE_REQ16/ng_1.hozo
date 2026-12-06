@@ -1,4 +1,4 @@
-// TYPE_REQ16: 渡せない型。並びでない、集める先。並びでない、for の頭。そろわない、集める式
+// TYPE_REQ16: 渡せない型。並びでない、集める先。並びでない、for の頭。型の等しくない、集める式（位置は、後ろの式）
 namespace a {
   model M { id: string; }
   model N { n: int; }
@@ -18,8 +18,8 @@ namespace a {
     for (val i of ms) {
       xs collect one(i);               // ERROR: TYPE_REQ16
       ys collect one(i);               // ERROR: TYPE_REQ16
-      zs collect one(i);               // ERROR: TYPE_REQ16
-      zs collect other(i);
+      zs collect one(i);
+      zs collect other(i);             // ERROR: TYPE_REQ16
     }
     for (val i of m) {                 // ERROR: TYPE_REQ16
       use(i);

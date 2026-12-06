@@ -1,0 +1,65 @@
+// TYPE_REQ16（main/docs/types.md「val の型」の 2。決定 MAIN_ADR407）: 型を書かない val に集める式の型が、等しくない。
+// 位置は、型の分かる最初の式と等しくない、後ろの式ごと（互いに渡せる型でも）
+namespace a {
+  model M { id: string; }
+  classify K of M { A; B; }
+  fn one(m: M): M;
+  fn maybe(m: M): M?;
+  fn lit(m: M): "a";
+  fn lits(ss: "a"[]);
+  fn nums(ns: float[]);
+  fn opts(ms: M?[]);
+  fn notes(ss: string[]);
+  // T と T?（どちらが後ろでも）。三つ目も、最初の式と比べる
+  fn f(ms: M[]) {
+    val xs;
+    val ys;
+    for (val i of ms) {
+      xs collect one(i);
+      xs collect maybe(i);             // ERROR: TYPE_REQ16
+      xs collect maybe(i);             // ERROR: TYPE_REQ16
+      ys collect maybe(i);
+      ys collect one(i);               // ERROR: TYPE_REQ16
+    }
+    opts(xs);
+    opts(ys);
+  }
+  // 別々のアームが集める式。絞り込みの違う型。アームごとに絞り込まれた、for の変数
+  fn g(ms: M[], a: M on K.A, b: M on K.B) {
+    val xs;
+    val ns;
+    val vs;
+    for (val i of ms) {
+      match (i by K) {
+        A => { xs collect one(i); };
+        B => { xs collect maybe(i); }; // ERROR: TYPE_REQ16
+      }
+      ns collect a;
+      ns collect b;                    // ERROR: TYPE_REQ16
+      match (i by K) {
+        A => { vs collect i; };
+        B => { vs collect i; };        // ERROR: TYPE_REQ16
+      }
+    }
+    opts(xs);
+    opts(ns);
+    opts(vs);
+  }
+  // リテラルの式（核の型として比べる）と、リテラルの型の値（どちらが後ろでも）。整数のリテラルと、小数のリテラル
+  fn h(ms: M[]) {
+    val ss;
+    val ts;
+    val ns;
+    for (val i of ms) {
+      ss collect "a";
+      ss collect lit(i);               // ERROR: TYPE_REQ16
+      ts collect lit(i);
+      ts collect "a";                  // ERROR: TYPE_REQ16
+      ns collect 1;
+      ns collect 1.5;                  // ERROR: TYPE_REQ16
+    }
+    notes(ss);
+    lits(ts);
+    nums(ns);
+  }
+}
