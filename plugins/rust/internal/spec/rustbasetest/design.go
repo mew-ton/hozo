@@ -332,7 +332,8 @@ type Requirements interface {
 	// - **置き場**: `types.rs` の、その型の定義のすぐ後ろ（空の行を一つ挟む）。コメントは、書かない。例外と、分類の enum には、出さない。
 	// - **基底が出さない型の `impl`** は、`hozo-runtime` が持つ: `String`、`i64`、`f64`、`bool`、`serde_json::Value`、日時の四つの型（`hozo_runtime::DateTime`、`Duration`、`Date`、`TimeOfDay`）、`Option<T>`、`Vec<T>`、`Box<T>`、`std::collections::BTreeMap<K, V>`。`Base.JSON` の表のうち、型の位置によらない行（`null` の配列を、空と読む。`null` の `unknown` は、読めない値。日時の形。インデックスの model のキーを、文字列にする）は、この `impl` が持つので、配列の中の配列でも、union のアームの中でも、同じに読める。フィールドでない位置の `None`（配列の要素、インデックスの model の値）は、`null` と書く。
 	// - **`unknown` の数**: `hozo-runtime` は、`serde_json` の feature `arbitrary_precision` を、自分の依存に書いて、いつも有効にする。`serde_json::Value` の数は、`serde_json::Number` が、読んだ字の並びで持つ（決定 RUST_ADR68）。
-	// - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` と、数でない `f64`（`NaN`、無限）は、`null` と書かれ、読む側で、読めない値になる。
+	// - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` は、`null` と書かれ、読む側で、読めない値になる。
+	// - **数でない `f64`**: 書くときの扱いは、約束 `language.contracts.Base.JSON` の `float` の行。
 	// - **読み書きの入口**は、`hozo_runtime::json::to_string(&<値>)`、`to_vec`、`from_str::<型>(…)`、`from_slice`。どれも、`Result<…, serde_json::Error>` を返す。serde の `Serialize`、`Deserialize` が要る所（人のコードが、自分の serde の型の中に、基底の型を置く）には、包む型 `hozo_runtime::json::Of<T>`（`pub struct Of<T>(pub T);`。`Of(<値>)` で包み、`.0` で取り出す）。
 	// - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。数と真偽値のリテラルの、JSON の文字は、`plugins/language/go/languagevocab` の `LiteralJSON` が返す文字（`plugins/language/spec/language.hozo` の `Base.JSON` の表の、リテラルの型の行）。比べ方（数は、数として比べる）は、`hozo-runtime` が持つ。
 	// - **名前**（下の例の `shop.Order`）は、型の FQN。読めない値の誤りの文に、出る。
@@ -1369,7 +1370,7 @@ type Requirements interface {
 	// |---|---|
 	// | `string` | 文字列 |
 	// | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない。読む側は、整数の形の数（小数点も指数も持たない）だけを読み、`-0` は 0 と読む。`1.0`、`1e2`、`-0.0` は、値が整数でも、読めない値（決定 LANG_ADR158） |
-	// | `float` | 数 |
+	// | `float` | 数。数でない値（`NaN`、無限）は、JSON に書けない: 書くことが、失敗する。読む側は、倍精度の範囲を超える数（`1e400`）を、読めない値にする（決定 LANG_ADR159） |
 	// | `boolean` | `true` / `false` |
 	// | `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`） |
 	// | `date` | `2026-11-21` の形の文字列 |

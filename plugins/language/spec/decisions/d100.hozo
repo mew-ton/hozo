@@ -1742,5 +1742,23 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR158;
+
+    /**
+     * 数でない `float` の値（`NaN`、正と負の無限）は、JSON に書けない: 値を JSON に書くことが、その値の所で、失敗する。読む側は、
+     * 倍精度の範囲を超える数（`1e400`）を、無限にせずに、読めない値にする（約束 `language.contracts.Base.JSON` の `float` の行）。
+     * JSON の数は、有限の値だけを表し、`float` の値は、JSON を通って、無限にも `NaN` にもならない。
+     *
+     * @adr.context `float` の行は、「数」とだけ言っていた。基底 `go` は、`NaN` と無限を書くと、失敗を返していた（`encoding/json` の
+     *   書き方）。基底 `rust` は、`null` と書いていた（`serde_json` の書き方）。`null` は、省略可能でない `float` の位置では、読む側で、
+     *   読めない値になる。`1e400` は、どちらの基底も、読めない値にしていた。
+     * @adr.consequence `float` を持つ値を書く人のコードは、書くことの失敗を、受けることになる（どちらの基底でも、JSON に書く関数は、
+     *   もとから、失敗を返す形）。基底の JSON の書き方を使うトランスパイラ（go-http の本文など）でも、書くことが失敗する。その
+     *   失敗の扱いは、それぞれのトランスパイラの要求が持つ。
+     * @adr.alternative `null` と書く: 書いた側は成功し、読む側で、理由の分からない、読めない値になる。誤りが、起きた所から、離れる
+     * @adr.alternative 文字列（`"NaN"`、`"Infinity"`）と書く: `float` の JSON が、数と文字列の二つの形を持つことになり、ほかの言語の
+     *   JSON の読み手が、読めない
+     */
+    @adr.proposed
+    LANG_ADR159;
   }
 }
