@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR80）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR81）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR80 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR81 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1002,5 +1002,41 @@ namespace hozo.decisions {
     @adr.amends(Decision000.GO_ADR79)
     @adr.proposed
     GO_ADR80;
+
+    /**
+     * 配線の本体の `val x = match`（`x = match`、`xs collect match` も）のアームのブロック（`plugins/go/spec/go.hozo` の
+     * `Requirement.GO_REQ8` の「match」の「アームの本体」）で、ブロックの `value` が、どのアームも「返らない」`match`（アームの
+     * 本体が、`throw`、「返らない」呼び出し、「返らない」ブロックのどれか）なら、その `match` を、文の `match` と同じに書く。
+     * `v<n>` に受けず、`x` にも入れない。
+     *
+     * ```go
+     * case ShippingDelivery:
+     * 	// match (order by app.Distance)
+     * 	k1, err := ClassifyDistance(ctx, o.distance, order)
+     * 	if err != nil {
+     * 		return 0, err
+     * 	}
+     * 	switch k1 {
+     * 	case DistanceNear:
+     * 		return 0, Missing{}
+     * 	case DistanceFar, DistanceUnknown:
+     * 		return 0, o.Fail(ctx)
+     * 	}
+     * 	return 0, &runtime.ClassificationError{Classify: "app.Distance"}
+     * ```
+     *
+     * @adr.context `Requirement.GO_REQ8` は、`val x = match` のアームのブロックの `value` が `match` の式なら、`v<n>` に
+     *   `val v<n> = match` と同じに受けてから、`x = v<n>` を書く、と決めている。どのアームも「返らない」`match` は、値を持たず、
+     *   どの枝も関数を抜けるので、後ろの `x = v<n>` は、届かない行になる（`go vet` が、届かないコードとして断る）。IR は、
+     *   `return 式;` で終わるブロックの式を、「返らない」式でも `value` に持つ（決定 LANG_ADR144）ので、この形が、基底に届く。
+     * @adr.consequence 「返らない」`match` を `value` に持つブロックの枝は、`var v<n>` の行も、`x = v<n>` の行も持たない。述語で
+     *   決まる分類の `switch` の後ろには、文の `match` の、どの節も関数を抜けるときと同じに、分類の誤りの `return` が付く。
+     *   `return match` のアームのブロックは、`value` の `match` を `return match` と同じに書くので、変わらない。
+     * @adr.alternative `v<n>` に受けて、`x = v<n>` を書く（値を持つ `match` と同じ）: 届かない行ができ、生成したコードが
+     *   `go vet` を通らない
+     * @adr.alternative `v<n>` に受けて、`x = v<n>` だけを省く: 使われない変数 `v<n>` が残り、Go のコンパイルが通らない
+     */
+    @adr.proposed
+    GO_ADR81;
   }
 }

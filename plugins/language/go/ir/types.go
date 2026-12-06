@@ -1457,9 +1457,10 @@ type BlockBody struct {
 	// kind は、いつも "block"（Go の項目は、ない）
 	// ブロックの文。値を返す match のアームの、最後の `return 式;` は、ここに入れず、その式を value に入れる
 	Statements []Statement `json:"statements"`
-	// 値を返す match のアームの、最後の `return 式;` の式。そのときだけ持つ
+	// 値を返す match のアームの、最後の `return 式;` の式。そのときだけ持つ。式が「返らない」ときも、持つ（決定 LANG_ADR144）
 	Value Expr `json:"value,omitempty"`
-	// ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch の never と同じ決め方）
+	// ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch の never と同じ決め方）。値を返す match のアームの、
+	// 最後の `return 式;` の式が「返らない」ときも、真（決定 LANG_ADR144）
 	Never bool `json:"never"`
 }
 
