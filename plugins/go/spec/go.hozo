@@ -705,7 +705,7 @@ namespace hozo.gobase {
      * | `none` | `nil` |
      * | `record` | 当てはめる model の構造体リテラル `<型>{<フィールド>: <値>, …}`。並びは model のフィールドの順。書かれていないフィールド（省略可能なフィールドだけ。`main/docs/types.md`「当てはまる」）は書かず、零値のまま。当てはめる型が省略可能なら `&<型>{…}`。インデックスの model に当てはまるのは、空のリテラルだけで、`<型>{}`（空のマップ。省略可能でも、`&` を付けない） |
      * | `list` | `List.type` のスライスのリテラル `<型>{<値>, …}`。要素は、要素の型を当てはめる型にして、この表で書く（要素が `arm` を持てば「union に入れる」）。空なら `<型>{}`（`nil` ではない）。当てはめる型が省略可能でも、そのまま（スライスは `nil` が「なし」） |
-     * | `coalesce` | 文の前に、`var v<n> <Coalesce.type の Go の型>` を置き、`value` が `nil` でなければ、`v<n>` に、その値（Go の型が `*T` なら `*<式>`）を、`nil` なら `fallback`（`Coalesce.type` か、その `optional` を外した型を当てはめる型にして。`arm` があれば「union に入れる」）を入れる。式は `v<n>` |
+     * | `coalesce` | 文の前に、`var v<n> <Coalesce.type の Go の型>` を置き、`value` が `nil` でなければ、`v<n>` に、その値（Go の型が `*T` なら `*<式>`）を、`nil` なら `fallback`（`Coalesce.type` か、その `optional` を外した型を当てはめる型にして。`arm` があれば「union に入れる」）を入れる。式は `v<n>`。`value` の式が、名前でもパスでもないとき（絞り込まれた対象の、型を変える式 `(*Email)(addr)`）は、その前に、`v<m> := <value の式>` に受けて、`nil` かを見るのも、値を入れるのも、その `v<m>` で書く（決定 GO_ADR83） |
      * | `ambient` | 宣言した名前空間の型のパッケージの、Go の名前（決定 GO_ADR69: `DefaultMessage`）と、パス。人が `ambient.go` に書く。同じパッケージなら修飾しない |
      * | `caught` | 文の前に、`var v<n> <フィールドの Go の型>` と、受けた例外の型の switch を置く: `Caught.exceptions` の例外ごとに `case <例外の型>: v<n> = x.<フィールド>…`（パスの残りは、`name` のパスと同じ）。式は `v<n>` |
      *

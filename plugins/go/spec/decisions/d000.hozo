@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR82）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR83）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR82 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR83 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1081,5 +1081,41 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR82;
+
+    /**
+     * 配線の本体の `a ?? b`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「値」の `coalesce` の行）で、左の値 `a` の Go の式が、
+     * 名前でもパスでもないとき、その式を、先に、途中の値 `v<m> := <式>` に受ける。値が `nil` かを見る `if` も、結果の `v<n>` に
+     * 入れる値も、その `v<m>` で書く。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * classify Addr of string? { Valid: string? as Email?; Invalid; }
+     * ```
+     *
+     * ```go
+     * // 仕様: Valid => send(addr ?? spare);（send の引数の型と、spare の型は Email）
+     * case AddrValid:
+     * 	v0 := (*Email)(addr)
+     * 	var v1 Email
+     * 	if v0 != nil {
+     * 		v1 = *v0
+     * 	} else {
+     * 		v1 = spare
+     * 	}
+     * 	return o.Send(ctx, v1)
+     * ```
+     *
+     * @adr.context `coalesce` の行は、結果を受ける `var v<n>` を置き、左の値が `nil` でなければ、その値を、`nil` なら、右の値を入れる、
+     *   と決めていて、左の値の式が、名前かパスであることを、前提にしていた。言語は、左が、分類で絞り込んだ省略可能な型の `??` を
+     *   通す（`main/docs/types.md`「??」の 1。決定 MAIN_ADR410）。`match` のアームの中の対象を、左に書くと、左の値の式は、
+     *   絞り込んだ値の式（`Requirement.GO_REQ8` の「match」の「絞り込んだ値」）になり、型を変える式 `(*Email)(addr)` でありうる
+     *   （決定 GO_ADR82）。
+     * @adr.consequence 型を変える式は、一度だけ書く。左の値の式が、名前かパスなら、途中の値に受けない（`if note != nil { v0 = *note }`）。
+     *   途中の値 `v<m>` の番号は、結果の `v<n>` より前。
+     * @adr.alternative 左の値の式を、`nil` かを見る所と、値を入れる所に、そのまま二度書く（`if (*Email)(addr) != nil { v0 = *(*Email)(addr) }`）:
+     *   同じ変換が、二度並び、`*(*Email)(addr)` は、読みにくい
+     */
+    @adr.proposed
+    GO_ADR83;
   }
 }
