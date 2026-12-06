@@ -1,0 +1,20 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の
+# 「モジュールとパス」の、別のクレートの型。source_dir の違う二つの単位が、二つのクレート（crates/app と crates/common）に出し、shop は、
+# common の型と分類を、common の単位のオプション crate で始まるパスで指す（決定 RUST_ADR71）。
+[options.rust]
+source_dir = "crates/app/src"
+
+[[emit]]
+namespace   = "shop"
+transpilers = ["rust"]
+out         = "crates/app/src/generated/shop"
+
+# shop が使う型の置き場（main/docs/config.md「型の置き場」）: 別のクレート。パッケージの名前は hozo-common
+[[emit]]
+namespace   = "common"
+transpilers = ["rust"]
+out         = "crates/common/src/generated/common"
+
+[emit.options.rust]
+source_dir = "crates/common/src"
+crate      = "hozo_common"
