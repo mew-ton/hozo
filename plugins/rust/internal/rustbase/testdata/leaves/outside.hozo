@@ -1,0 +1,18 @@
+// 単位の in が外すファイル。
+
+namespace app {
+  // 配線だが、単位の対象でない: 単位の対象の配線 run が呼ぶので、本体のない op として、Leaves に出る
+  /** 外の手伝い */
+  fn helper(name: string) {
+  }
+  // export の、単位の対象でない op: 呼ばれていれば、Ops にも現れる
+  export fn outer(): int {
+    return countUsers();
+  }
+  // 単位の対象の配線が呼ばない、単位の対象でない op は、出ない
+  fn unused() {
+  }
+  export fn unusedToo(): int {
+    return outer();
+  }
+}

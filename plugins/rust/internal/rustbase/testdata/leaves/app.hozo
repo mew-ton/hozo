@@ -1,0 +1,61 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「op の置き場」「Leaves」「Impl」と、Requirement.RUST_REQ6 の、never を返す op の形を、
+// 一か所ずつ使う。各宣言の上のコメントが、それが確かめる行。
+
+// 葉の op は reads の節を書けない（main/docs/check.md「葉の op」）ので、葉が状態を読むことは、運ぶ節を持つデコレータで言う
+decorator fn reading(...tables: any state): reads tables;
+
+namespace other {
+  exception Denied;
+}
+
+/** 人が書く葉と、never を返す op */
+namespace app {
+  model User { name: string; }
+  scalar Password extends string;
+  exception InvalidCredentials;
+  /** 認証していない */
+  exception Unauthorized;
+  state users: list<User>;
+  // 「Impl」Impl::new の引数の名前が、先に並んだ引数 leaves と当たる状態: 末尾に _
+  state leaves: list<string>;
+  read fn userByName(name: string): User? reads users;
+
+  // 「Leaves」export の葉。Impl のメソッドは pub で、コメントは、書かない（op のコメントは、Ops と Leaves に）
+  /**
+   * パスワードが合わなければ InvalidCredentials（人が書く）
+   *
+   * @param password 入力されたパスワード
+   */
+  export fn checkPassword(user: User, password: Password): throws InvalidCredentials;
+  // 内部の葉。Impl のメソッドは pub(crate) で、op のコメントを持つ
+  /** 名前を整える */
+  fn normalize(name: string): string;
+  // 「名前」op と引数の名前は、関数の形。予約語なら、末尾に _
+  fn HTTPGet(type: string?): string?;
+  // 「op の置き場」葉に付いたデコレータが reads を運んでいても、置き場は Leaves
+  @reading(users)
+  fn countUsers(): int;
+
+  // 「op の置き場」never を返す op: 生成した本体が、例外を返す。export のものと、内部のもの（別の名前空間の例外は、完全なパス）
+  export fn unauthorized(): never throws Unauthorized;
+  /** いつも断る */
+  fn refuse(): never throws other.Denied;
+
+  // 「呼び出し」同じ名前空間の op（葉）: self.<op>(…)
+  export fn find(name: string): User? {
+    return userByName(name);
+  }
+  export fn check(user: User, password: Password) {
+    checkPassword(user, password);
+  }
+  export fn tidy(name: string): string {
+    return normalize(name);
+  }
+  // 「op の置き場」単位の対象でない op（outside.hozo の helper、outer）を呼ぶ: 本体のない op として、Leaves に置く
+  export fn run(name: string) {
+    helper(name);
+  }
+  export fn viaOuter(): int {
+    return outer();
+  }
+}

@@ -1,0 +1,12 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「union」、
+# 「model」のインデックスの model とリテラルの型のフィールド、「型の輪」と、Requirement.RUST_REQ5（それらの JSON の impl）。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust"]
+out         = "src/generated/app"
+
+# app の union のアームになる model の置き場（main/docs/config.md「型の置き場」）
+[[emit]]
+namespace   = "shape"
+transpilers = ["rust"]
+out         = "src/generated/shape"

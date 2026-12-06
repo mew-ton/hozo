@@ -1,0 +1,13 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「op の置き場」
+# 「Leaves」「Impl」（葉を呼ぶメソッドと、never を返す op）と、Requirement.RUST_REQ1 の、単位の対象でない op。in は、outside.hozo を外す。
+[[emit]]
+namespace   = "app"
+in          = ["app.hozo"]
+transpilers = ["rust"]
+out         = "src/app"
+
+# app の never を返す op が投げる例外の置き場（main/docs/config.md「型の置き場」）
+[[emit]]
+namespace   = "other"
+transpilers = ["rust"]
+out         = "src/other"

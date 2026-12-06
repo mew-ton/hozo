@@ -1,0 +1,124 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「分類」と、「状態の単位」のうち、述語で決まる状態の分類の単位と、効果の宛先の単位、
+// Requirement.RUST_REQ14 の、分類と、遷移と、行の遷移のコメントを、一か所ずつ使う。各宣言の上のコメントが、それが確かめる行。
+
+/** 分類と、遷移 */
+namespace app {
+  scalar Email extends string;
+  scalar Token extends string;
+  model Item { name: string; price: int; }
+  model Order { id: string; note: string; }
+  model Circle { r: int; }
+  model Rect { w: int; h: int; }
+  union Shape { Circle: Circle; Rect: Rect; Nothing: "none"; }
+  exception Busy;
+
+  state token: nullable<Token>;
+  state orders: list<Order>;
+
+  // 「分類」述語で決まる値の分類: enum、name、述語の trait、判定の関数。as を持たないケースの式は c.<ケース>(v)。
+  // ケースの説明は、ヴァリアントの前の行。述語の名前が、Rust の予約語なら、末尾に _
+  /** 保証の種類 */
+  classify WarrantyKind of Item {
+    /** 標準の保証 */
+    Standard;
+    Yamada;
+    Type;
+  }
+  // 説明のない分類。述語の要る絞り込みの as を持つケース（string を Email に）の式も、c.<ケース>(v)
+  classify Address of string {
+    Valid: string as Email;
+    Invalid;
+  }
+  // 「分類」presence の as を持つケース（値がなければ、述語を呼ばずに偽）と、ない側のケース（as none。述語を持たない）
+  /**
+   * 注文が、あるか。
+   * あれば、開いているか
+   */
+  classify Life of Order? {
+    Open: Order? as Order;
+    Closed: Order? as Order;
+    /** ない */
+    Absent: Order? as none;
+  }
+  // variant の as を持つケース（リテラルの型のアームは、値を持たないヴァリアント）
+  classify Size of Shape {
+    Big: Shape as Circle;
+    Small: Shape as Circle;
+    Flat: Shape as Rect;
+    Missing: Shape as "none";
+  }
+  // literal の as を持つケース（対象の型が boolean と、boolean?）
+  classify Flag of boolean {
+    On: boolean as true;
+    Lit: boolean as true;
+    Off: boolean as false;
+  }
+  classify Answer of boolean? {
+    Yes: boolean? as true;
+    Sure: boolean? as true;
+    No: boolean? as false;
+  }
+
+  // 「分類」op の分類: 対象の値は、その op の returns。ない側のケースを as else で書いたもの
+  /** 注文を引く */
+  fn findOrder(id: string): Order?;
+  classify Found of findOrder {
+    Fresh: findOrder as Order;
+    Stale: findOrder as Order;
+    Gone: findOrder as else;
+  }
+
+  // 「分類」型で決まる分類は、何も出さない（値の分類と、状態の分類）
+  classify Known of Order? {
+    Present: Order? as Order;
+    None: Order? as none;
+  }
+  classify SignedIn of token {
+    Yes: token as Token;
+    No: token as else;
+  }
+
+  // 「状態の単位」述語で決まる状態の分類: 単位 <C>State（ケースごとの述語と、その分類の遷移を宛先にする効果）と、
+  // classify.rs の enum と判定の関数。Impl::new の引数には、基底の状態と、宣言順に並ぶ
+  /** 同期の具合 */
+  classify Freshness of token, orders {
+    /** 新しい */
+    Current;
+    Stale;
+  }
+  // 説明のない、対象が一つの、述語で決まる状態の分類（どの効果の宛先でもない）
+  classify Load of orders {
+    Light;
+    Heavy;
+  }
+
+  // 「効果の宛先の単位」述語で決まる状態の分類の遷移: その分類の単位の命令。コメントは effects <宛先> as <前> -> <後>
+  /** 同期する */
+  effect fn refresh(): effects Freshness as Stale -> Current;
+  effect fn expire(at: datetime): throws Busy effects Freshness as any -> Stale;
+  // 型で決まる状態の分類の遷移: その分類の、ただ一つの対象の状態の単位の命令
+  /**
+   * ログインする。
+   * 二行目の説明。
+   */
+  effect fn signIn(token: Token): effects SignedIn as any -> Yes;
+  // 基底の状態の遷移（標準の分類）: その状態の単位の命令
+  effect fn clearOrders(): effects orders as HasItems -> Empty;
+
+  // 「コメント」行の遷移を持つ効果: 形は、ほかの効果と同じ。コメントに、行の遷移の表示（as <分類>.<ケース>、as else）
+  classify Stage of Order { Draft; Accepted; }
+  /** 注文を受け付ける */
+  effect fn accept(order: Order): effects orders.post as Stage.Accepted;
+  effect fn patch(order: Order): effects orders.put as else;
+  effect fn purge(order: Order): throws Busy effects orders.delete as Life.Absent;
+  // 型で決まる分類で絞り込んだ引数: 入口では確かめない。コメントに、絞り込んだ引数の表示
+  effect fn keep(order: Order? on Known.Present): effects orders.put;
+
+  // 配線は、遷移の効果も、ほかの効果と同じに呼ぶ
+  export fn renew() {
+    refresh();
+  }
+  export fn lookup(id: string): Order? {
+    return findOrder(id);
+  }
+}

@@ -1,14 +1,1 @@
-RUST-INTERNAL	a.Page	まだ実装していない: union（union a.Page）
-RUST-INTERNAL	a.Counts	まだ実装していない: インデックスの model（model a.Counts）
 RUST-INTERNAL	a.Empty	まだ実装していない: フィールドのない model（model a.Empty）
-RUST-INTERNAL	a.Report	まだ実装していない: リテラルの型のフィールド severity（model a.Report）
-RUST-INTERNAL	a.Node	まだ実装していない: 型の輪（フィールド next の Option<Box<…>>）（model a.Node）
-RUST-INTERNAL	a.Tree	まだ実装していない: 型の輪（フィールド branch の Option<Box<…>>）（model a.Tree）
-RUST-INTERNAL	a.Size	まだ実装していない: 述語で決まる分類（classify.rs）（classify a.Size）
-RUST-INTERNAL	a.Sync	まだ実装していない: 述語で決まる分類（classify.rs）（classify a.Sync）
-RUST-INTERNAL	a.clearRows	まだ実装していない: 宛先が分類の遷移の効果（effect a.clearRows）
-RUST-INTERNAL	a.refresh	まだ実装していない: 宛先が分類の遷移の効果（effect a.refresh）
-RUST-INTERNAL	a.addAsBig	まだ実装していない: 行の遷移を持つ効果（effect a.addAsBig）
-RUST-INTERNAL	a.addBig	まだ実装していない: 効果の入口の確かめ（引数 row）（effect a.addBig）
-RUST-INTERNAL	a.leaf	まだ実装していない: 葉の op（Leaves）（op a.leaf）
-RUST-INTERNAL	a.fail	まだ実装していない: never を返す op（op a.fail）
