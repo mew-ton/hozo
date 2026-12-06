@@ -1,6 +1,0 @@
-# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: 要求（plugins/rust/spec/rust.hozo）にあるが、まだ実装していない、宣言の形（TestNotYet）。
-
-[[emit]]
-namespace   = "a"
-transpilers = ["rust"]
-out         = "src/a"

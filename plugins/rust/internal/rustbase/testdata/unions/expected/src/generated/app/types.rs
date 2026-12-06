@@ -415,6 +415,32 @@ impl hozo_runtime::json::Object for Marker {
     }
 }
 
+/// Empty は model app.Empty。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Empty {}
+
+impl hozo_runtime::Json for Empty {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Empty {
+    const NAME: &'static str = "app.Empty";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        while hozo_runtime::json::next_key(&mut a)?.is_some() {
+            hozo_runtime::json::skip(&mut a)?;
+        }
+        Ok(Self {})
+    }
+}
+
 /// Drawing は絵
 #[derive(Debug, Clone, PartialEq)]
 pub struct Drawing {
