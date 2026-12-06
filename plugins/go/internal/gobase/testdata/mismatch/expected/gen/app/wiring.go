@@ -87,6 +87,40 @@ func (o *ops) SendMails(ctx context.Context, addrs []string) (int64, error) {
 	return 0, &runtime.ClassificationError{Classify: "app.Mails"}
 }
 
+// MaybeShow は op app.maybeShow。
+func (o *ops) MaybeShow(ctx context.Context, page Page) (string, error) {
+	// match (page by app.MaybeShown)
+	k0, err := ClassifyMaybeShown(ctx, o.maybeShown, page)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case MaybeShownHasTitle:
+		runtime.MustNarrowTo[Title](page, "app.MaybeShown", "HasTitle")
+		return o.TitleOf(ctx, page.(Title))
+	case MaybeShownNoTitle:
+		return "untitled", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.MaybeShown"}
+}
+
+// MaybeTitle は op app.maybeTitle。
+func (o *ops) MaybeTitle(ctx context.Context, page Page) (string, error) {
+	// match (page by app.MaybeShown)
+	k0, err := ClassifyMaybeShown(ctx, o.maybeShown, page)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case MaybeShownHasTitle:
+		runtime.MustNarrowTo[Title](page, "app.MaybeShown", "HasTitle")
+		return page.(Title).Title, nil
+	case MaybeShownNoTitle:
+		return "untitled", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.MaybeShown"}
+}
+
 // Show は op app.show。
 //
 // Reads: app.page

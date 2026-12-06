@@ -294,6 +294,37 @@ func (o mailsCasesFake) Unlisted(ctx context.Context, v []string) (bool, error) 
 	return o.impl.Unlisted(ctx, v)
 }
 
+// MaybeShownCasesFake は、分類 app.MaybeShown の述語（app.MaybeShownCases）のにせもの。言われていなければ、本物の述語を呼ぶ。
+type MaybeShownCasesFake struct {
+	set  bool
+	kind app.MaybeShown
+}
+
+// Is は、これからの判定が、値によらず、ケース k になるようにする。
+func (f *MaybeShownCasesFake) Is(k app.MaybeShown) { f.set, f.kind = true, k }
+
+// maybeShownCasesFake は、MaybeShownCasesFake を、app.MaybeShownCases にする。
+type maybeShownCasesFake struct {
+	f    *MaybeShownCasesFake
+	impl app.MaybeShownCases
+}
+
+var _ app.MaybeShownCases = maybeShownCasesFake{}
+
+func (o maybeShownCasesFake) HasTitle(ctx context.Context, v app.Page) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.MaybeShownHasTitle, nil
+	}
+	return o.impl.HasTitle(ctx, v)
+}
+
+func (o maybeShownCasesFake) NoTitle(ctx context.Context, v app.Page) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.MaybeShownNoTitle, nil
+	}
+	return o.impl.NoTitle(ctx, v)
+}
+
 // Fakes は、名前空間 app の、テストの中の組み立て（NewOps）に使う、にせもの。フィールドは、New の引数の順。零値のまま、使える。
 type Fakes struct {
 	// Leaves は、葉のにせもの。言われていない葉は、本物を呼ぶ。
@@ -320,10 +351,12 @@ type Fakes struct {
 	Draft_ DraftCasesFake
 	// Mails は、分類 app.Mails の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
 	Mails MailsCasesFake
+	// MaybeShown は、分類 app.MaybeShown の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+	MaybeShown MaybeShownCasesFake
 }
 
 // NewOps は、にせもの f の上に、名前空間 app の Ops を組み立てる: 配線は、本物。流れの端と、継ぎ目は、にせもの。
-// 人が書いたもの（leaves、draft_、mails）は、引数で受け取り、にせものが包む。
-func NewOps(f *Fakes, leaves app.Leaves, draft_ app.DraftCases, mails app.MailsCases) app.Ops {
-	return app.New(leavesFake{&f.Leaves, leaves}, draftStateFake{&f.Draft}, pageStateFake{&f.Page}, nextStateFake{&f.Next}, scoresStateFake{&f.Scores}, linesStateFake{&f.Lines}, pageKindStateFake{&f.PageKind}, nextKindStateFake{&f.NextKind}, scoresKindStateFake{&f.ScoresKind}, linesKindStateFake{&f.LinesKind}, draftCasesFake{&f.Draft_, draft_}, mailsCasesFake{&f.Mails, mails})
+// 人が書いたもの（leaves、draft_、mails、maybeShown）は、引数で受け取り、にせものが包む。
+func NewOps(f *Fakes, leaves app.Leaves, draft_ app.DraftCases, mails app.MailsCases, maybeShown app.MaybeShownCases) app.Ops {
+	return app.New(leavesFake{&f.Leaves, leaves}, draftStateFake{&f.Draft}, pageStateFake{&f.Page}, nextStateFake{&f.Next}, scoresStateFake{&f.Scores}, linesStateFake{&f.Lines}, pageKindStateFake{&f.PageKind}, nextKindStateFake{&f.NextKind}, scoresKindStateFake{&f.ScoresKind}, linesKindStateFake{&f.LinesKind}, draftCasesFake{&f.Draft_, draft_}, mailsCasesFake{&f.Mails, mails}, maybeShownCasesFake{&f.MaybeShown, maybeShown})
 }

@@ -38,6 +38,12 @@ type Ops interface {
 	// SendMails は op app.sendMails。
 	SendMails(ctx context.Context, addrs []string) (int64, error)
 
+	// MaybeShow は op app.maybeShow。
+	MaybeShow(ctx context.Context, page Page) (string, error)
+
+	// MaybeTitle は op app.maybeTitle。
+	MaybeTitle(ctx context.Context, page Page) (string, error)
+
 	// Show は op app.show。
 	//
 	// Reads: app.page
@@ -83,8 +89,8 @@ type Leaves interface {
 
 // New はこの名前空間の Ops を組み立てる。引数の並びは、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）。
 // 引数が nil かどうかは確かめない。
-func New(leaves Leaves, draft DraftState, page PageState, next NextState, scores ScoresState, lines LinesState, pageKind PageKindState, nextKind NextKindState, scoresKind ScoresKindState, linesKind LinesKindState, draft_ DraftCases, mails MailsCases) Ops {
-	return &ops{leaves: leaves, draft: draft, page: page, next: next, scores: scores, lines: lines, pageKind: pageKind, nextKind: nextKind, scoresKind: scoresKind, linesKind: linesKind, draft_: draft_, mails: mails}
+func New(leaves Leaves, draft DraftState, page PageState, next NextState, scores ScoresState, lines LinesState, pageKind PageKindState, nextKind NextKindState, scoresKind ScoresKindState, linesKind LinesKindState, draft_ DraftCases, mails MailsCases, maybeShown MaybeShownCases) Ops {
+	return &ops{leaves: leaves, draft: draft, page: page, next: next, scores: scores, lines: lines, pageKind: pageKind, nextKind: nextKind, scoresKind: scoresKind, linesKind: linesKind, draft_: draft_, mails: mails, maybeShown: maybeShown}
 }
 
 // ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。
@@ -101,6 +107,7 @@ type ops struct {
 	linesKind  LinesKindState
 	draft_     DraftCases
 	mails      MailsCases
+	maybeShown MaybeShownCases
 }
 
 func (o *ops) Send(ctx context.Context, addr Email) (string, error) {

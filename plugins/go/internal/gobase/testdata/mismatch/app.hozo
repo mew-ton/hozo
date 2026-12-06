@@ -37,6 +37,11 @@ namespace app {
     Listed: string[]? as Email[];
     Unlisted;
   }
+  /** 値の分類。省略可能な union を、アームの型に（省略可能を外して、アームを取り出す） */
+  classify MaybeShown of Page? {
+    HasTitle: Page? as Title;
+    NoTitle;
+  }
   /** 状態の分類。union を、アームの型に */
   classify PageKind of page {
     Titled: page as Title;
@@ -97,6 +102,22 @@ namespace app {
     return match (addrs by Mails) {
       Listed => sendAll(addrs);
       Unlisted => 0;
+    };
+  }
+
+  // 省略可能な union のアームを取り出す式 page.(Title)（値として使う位置）
+  export fn maybeShow(page: Page?): string {
+    return match (page by MaybeShown) {
+      HasTitle => titleOf(page);
+      NoTitle => "untitled";
+    };
+  }
+
+  // 省略可能な union のアームを取り出す式（フィールドを読むパスの先頭）
+  export fn maybeTitle(page: Page?): string {
+    return match (page by MaybeShown) {
+      HasTitle => page.title;
+      NoTitle => "untitled";
     };
   }
 

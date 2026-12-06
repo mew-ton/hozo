@@ -101,3 +101,50 @@ func ClassifyMails(ctx context.Context, c MailsCases, v []string) (Mails, error)
 	}
 	return kind, &runtime.ClassificationError{Classify: "app.Mails", Hits: hits}
 }
+
+// MaybeShown は値の分類。省略可能な union を、アームの型に（省略可能を外して、アームを取り出す）
+type MaybeShown int
+
+const (
+	MaybeShownHasTitle MaybeShown = iota
+	MaybeShownNoTitle
+)
+
+// MaybeShownCases は分類 app.MaybeShown のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type MaybeShownCases interface {
+	// HasTitle はケース HasTitle の述語。
+	HasTitle(ctx context.Context, v Page) (bool, error)
+	// NoTitle はケース NoTitle の述語。
+	NoTitle(ctx context.Context, v Page) (bool, error)
+}
+
+// ClassifyMaybeShown は v を app.MaybeShown で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyMaybeShown(ctx context.Context, c MaybeShownCases, v Page) (MaybeShown, error) {
+	var hits []string
+	var kind MaybeShown
+	var first error
+	if ok, err := c.HasTitle(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "HasTitle")
+		kind = MaybeShownHasTitle
+	}
+	if ok, err := c.NoTitle(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "NoTitle")
+		kind = MaybeShownNoTitle
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.MaybeShown", Hits: hits}
+}

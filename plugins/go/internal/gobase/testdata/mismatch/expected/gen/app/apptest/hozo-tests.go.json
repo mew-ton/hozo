@@ -9,6 +9,8 @@
     {"name": "app.Draft/Sendable", "file": "gen/app/apptest/classify.go", "lines": {"start": 26, "end": 32}},
     {"name": "app.Draft/Blank", "file": "gen/app/apptest/classify.go", "lines": {"start": 35, "end": 41}},
     {"name": "app.Mails/Listed", "file": "gen/app/apptest/classify.go", "lines": {"start": 60, "end": 66}},
-    {"name": "app.Mails/Unlisted", "file": "gen/app/apptest/classify.go", "lines": {"start": 69, "end": 75}}
+    {"name": "app.Mails/Unlisted", "file": "gen/app/apptest/classify.go", "lines": {"start": 69, "end": 75}},
+    {"name": "app.MaybeShown/HasTitle", "file": "gen/app/apptest/classify.go", "lines": {"start": 94, "end": 100}},
+    {"name": "app.MaybeShown/NoTitle", "file": "gen/app/apptest/classify.go", "lines": {"start": 103, "end": 109}}
   ]
 }
