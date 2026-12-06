@@ -1072,8 +1072,11 @@ namespace hozo.decisions {
      *   読むので、コンパイルが通らない。言語は、`string?` の対象を `Email?` に絞り込むケースを、通す（`Email?` は `string?` に
      *   渡せる。`main/docs/types.md`「絞り込める型」）。
      * @adr.consequence 値がない（`nil`）対象は、`nil` のまま、`*Email` になる。変えた後のポインタは、もとのポインタと、同じ値を
-     *   指す（写さない）: 生成するコードは、ポインタの先を書き換えないので、もとの値は、変わらない。scalar の元の型が、また scalar
-     *   でも（`scalar Work extends Email`）、Go の型の元は、同じ核の型なので、一度の変換で足りる（`(*Work)(addr)`）。
+     *   指す（写さない）: 生成するコードは、ポインタの先を書き換えないので、もとの値は、変わらない。絞り込んだ scalar の元の型が、
+     *   また scalar でも（`scalar Work extends Email` で、`string?` を `Work?` に絞り込む）、対象を `Work?` の位置に使う式は、
+     *   一度の変換で足りる（`(*Work)(addr)`。Go の型の元は、同じ核の型）。この式が決めるのは、絞り込んだ型と同じ型の位置に
+     *   置く値だけ: 絞り込んだ対象を、その scalar の元の型の位置（`Email?`、`string?`）に置くとき、型をそろえる式は、この決定の
+     *   外にある（未決: #475）。
      * @adr.alternative 値があれば、取り出して、scalar に変え、新しい変数のポインタにする（`if addr != nil { v := Email(*addr); … &v }`）:
      *   一つの式で書けず、対象を使う位置ごとに、前に、文を置くことになる
      * @adr.alternative パッケージ runtime に、ポインタの先の型を変える関数を置いて、呼ぶ: Go の変換一つで書けることに、生成する

@@ -206,6 +206,7 @@ namespace hozo.rustbase {
      *   | フィールド、引数、op、`val` の `_1` | `_1` |
      *   | model、union のアーム、分類のケースの `_1` | `_1` |
      *   | 状態 `_1` の単位 | `_1State` |
+     *   | 状態 `_1` の、入口の確かめを持つ単位を包む型 | `Checked1State` |
      *   | 効果 `_1` の定数 | `EFFECT_1` |
      *   | 分類 `_1` の述語の trait と、判定の関数 | `_1Cases`、`classify_1` |
      *   | op `_1` の、中身のメソッド | `_1_body` |
@@ -1024,7 +1025,7 @@ namespace hozo.rustbase {
      *   - **`Some(…)` の中で、ヴァリアントを取り出すパターン**（`Some(<Union>::<アーム>(v<n>))`）で、対象が、型の輪の中の省略可能な位置（`Option<Box<Union>>` のフィールドと、それを受けた `v<n>`）のとき、`=` の右は `<対象>.as_deref()`（`Option<&Union>`。頭に `&` を付けない: `let Some(Chain::End(v0)) = link.rest.as_deref() else { … };`）。Rust のパターンは、`Box` を越えて、ヴァリアントに当たらない。`Some(v<n>)` だけのパターンは、`&<対象>` のまま（束ねた名前は `&Box<T>`）。
      *   - 当たらない場合のないパターン（`optional` を外さず、union の、どのアームも、絞り込んだ型。アームが一つだけの union と、同じ型のアームだけを持つ union）は、`else` を付けず、一行（`let <Union>::<アーム>(v<n>) = &<対象>;`、`let (<Union>::A(v<n>) \| <Union>::B(v<n>)) = &<対象>;`）: `else` があると、Rust のコンパイラが warning を出す。
      *   - **scalar に絞り込む**（`string` を `Email` に）ときは、束ねずに、`<scalar>(<値>)` で包んだ式に置き換える（`Email(<String>::clone(&addr))`）。パターンで取り出した値を、さらに scalar に絞り込むとき（`string?` を `Email` に）は、束ねた名前を包む（`Email(<String>::clone(&v<n>))`）。絞り込んだ scalar の元の型が、また scalar なら（`scalar Work extends Email`）、元の型から順に、内から包む（`Work(Email(<String>::clone(&addr)))`）。
-     *   - **省略可能な scalar に絞り込む**（省略可能を外さずに、中の型を scalar に替える。`string?` を `Email?` に）ときも、束ねずに、対象の値の後ろに `.map(<scalar>)` を付けた式に置き換える（`<Option<String>>::clone(&addr).map(Email)`）。絞り込んだ scalar の元の型が、また scalar なら、元の型から順に、`.map(…)` を続ける（`<Option<String>>::clone(&addr).map(Email).map(Work)`）。決定 RUST_ADR62。
+     *   - **省略可能な scalar に絞り込む**（省略可能を外さずに、中の型を scalar に替える。`string?` を `Email?` に）ときも、束ねずに、対象の値の後ろに `.map(<scalar>)` を付けた式に置き換える（`<Option<String>>::clone(&addr).map(Email)`）。絞り込んだ scalar の元の型が、また scalar なら、元の型から順に、`.map(…)` を続ける（`<Option<String>>::clone(&addr).map(Email).map(Work)`）。決定 RUST_ADR62。並びを、scalar の並びに絞り込む（`string[]` を `Email[]` に）ときの式は、未決: #472。
      *   - リテラルの型に絞り込んだ対象は、そのリテラルの式で、`let` を置かない。
      *   - **アームの本体が、絞り込んだ対象を使わなければ、`let` を置かない**（使わない名前に、Rust のコンパイラが warning を出す）。
      *   - **述語で決まる状態の分類での `match`**（`match (by C)`）は、`match` の前に、状態を読まない。アームが、絞り込んだ状態を使うなら、そのアームのブロックの頭で、その状態を読み（「状態の参照」の `let`）、続けて、上の `let … else` を置く。アームの中の、その状態の参照は、その値を使う。絞り込んだ状態を、二つ以上使うアームは、`MatchArm.narrowed` の順に、状態ごとに、読む `let` と、その状態の `let … else` を、続けて置く（一つ目の状態の二つの `let`、二つ目の状態の二つの `let`、…）。
@@ -1381,8 +1382,9 @@ namespace hozo.rustbase {
      * - model のフィールド（リテラルの型のフィールドを除く: Rust の名前を出さない）、例外の引数、`read`・効果・op の引数。
      * - union のアーム、述語で決まる分類のケース。
      * - 単位の対象の配線の `val` と `for` の変数。
+     * - 単位の対象の配線が、op を呼ぶ、別の名前空間の名前。セグメントごと（その名前から、口の trait `<M>Ops` と、`Impl::new` の引数の名前を作る。決定 RUST_ADR66）。
      *
-     * 型で決まる分類と、対象のない分類は、何も出さないので、その名前とケースは、見ない。数字で始まる語になる名前（`_1`）は、断らない（Requirement.RUST_REQ3（名前）の「数字で始まる識別子」）。
+     * その場で書いた model の名前（`union U { A: { x: int; }; }` の `U.A`）は、持ち主の位置（union の名前とアーム、model の名前とフィールド）の名前をつないだもので、その位置で見る。型で決まる分類と、対象のない分類は、何も出さないので、その名前とケースは、見ない。数字で始まる語になる名前（`_1`）は、断らない（Requirement.RUST_REQ3（名前）の「数字で始まる識別子」）。
      */
     RUST_REQ23;
   }
@@ -1425,7 +1427,7 @@ namespace hozo.rustbase {
   @error(Requirement.RUST_REQ22)
   exception DeclarationWithoutRustForm;
 
-  /** メッセージに、名前と、その位置の種類（宣言の名前、フィールド、引数、アーム、ケース、`val`、`for` の変数）を示す。位置は、その名前を持つ宣言。名前ごとに一つ */
+  /** メッセージに、名前と、その位置の種類（宣言の名前、フィールド、引数、アーム、ケース、`val`、`for` の変数、配線が呼ぶ名前空間のセグメント）を示す。位置は、その名前を持つ宣言（呼ぶ名前空間の名前なら、その名前空間の op を呼ぶ、宣言順で最初の op）。名前ごとに一つ */
   @prd.ref(Requirement.RUST_REQ23)
   @error(Requirement.RUST_REQ23)
   exception NameWithoutWord;
