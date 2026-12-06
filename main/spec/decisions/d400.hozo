@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR410）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR411）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR410 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR411 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -531,5 +531,52 @@ namespace hozo.decisions {
      */
     @adr.proposed
     MAIN_ADR410;
+
+    /**
+     * 型を書かない `val` に、分かれ道（`match` のアーム、`try` と `catch`）の別々の道が入れるリテラルの式は、値が違えば、型が
+     * 等しくなく、検査が断る（TYPE_REQ16）。`true` と `false`、`1` と `2`、`"a"` と `"b"` の、どれも。書く人は、`val` に型を書く。
+     *
+     * ```hozo
+     * namespace stock {
+     *   model Item { sku: string; }
+     *   classify Supply of Item { InStock; SoldOut; }
+     *   fn mark(item: Item, orderable: boolean): void;
+     *   fn check(item: Item): void {
+     *     val orderable: boolean;
+     *     match (item by Supply) {
+     *       InStock => { orderable = true; };
+     *       SoldOut => { orderable = false; };
+     *     }
+     *     mark(item, orderable);
+     *   }
+     * }
+     * ```
+     *
+     * この例の `val orderable: boolean;` を、型を書かない `val orderable;` にすると、`orderable = false;` の `false` に TYPE_REQ16。
+     *
+     * - **リテラルの式を入れた、型を書かない `val` は、そのリテラルの型を持つ**（`main/docs/types.md`「リテラルの型」）。道が一つの
+     *   `val done = true;` は、型 `true` の位置に渡せる。道が二つでも、同じ値のリテラル（どちらも `true`）なら、型は等しく、通る。
+     * - 値の違うリテラルの型は、等しくない（同「等しい」）ので、道ごとの式の型が等しいこと（決定 MAIN_ADR406）に、当たらない。
+     *   診断の位置と文面は、ほかの、型の等しくない式と同じ: 後ろの文の式に、二つの型（`true と false`）と、直し方（`val` に型を書く）。
+     * - 型を書いた `val`（`val orderable: boolean;`）は、どのリテラルも、書いた型の位置に渡せればよい。
+     * - 型を書かずに、核の型の値にしたいときは、値を返す `match` を `val` に入れる
+     *   （`val orderable = match (item by Supply) { InStock => true; SoldOut => false; };` は `boolean`。同「match の型」の 5.2）。
+     * - **集める文は、別の決まり**: 型を書かない `val` に集めるリテラルの式は、対応する核の型にしてから比べ、要素の型も、核の型
+     *   （`xs collect true; xs collect false;` は `boolean[]`。決定 MAIN_ADR407）。集める先の `val` は、リテラルの型の並びを持たない。
+     *
+     * @adr.context 型を書かない `val` に、道ごとに入れる式は、型が等しくなければ断る（決定 MAIN_ADR406）。リテラルの式の型は、その
+     *   リテラルの型なので、道ごとに `true` と `false` を入れる `val` は、TYPE_REQ16 になった。IR に出る、その `val` の型は、どちらの
+     *   リテラルでも、核の型 `boolean` で、集める文は、値の違うリテラルを、核の型として通す（決定 MAIN_ADR407）。同じ値の違うリテラル
+     *   でも、値を入れる文だけが断ることを、決定 MAIN_ADR406 は、例（`"a"` と `"b"`）で言うだけで、理由を言っていなかった。
+     * @adr.consequence 検査の振る舞いは、変わらない。値を入れる文と、集める文で、リテラルの扱いが違う理由が、`val` の持つ型（リテラルの
+     *   型か、核の型の並びか）として、読める。
+     * @adr.alternative 道ごとに入れる式が、種類の同じリテラルなら、`val` の型を、対応する核の型にして、通す: `val` がリテラルの型を
+     *   持つかが、道の数で変わる（道が一つなら `true`、二つなら `boolean`）。読む人は、すべての道を見ないと、その `val` を、型 `true` の
+     *   位置に渡せるかが、分からない。`val` に型を書くか、値を返す `match` を入れれば、足りる
+     * @adr.alternative リテラルの式を入れた `val` を、いつも、核の型にする（道が一つでも）: `val done = true;` を、型 `true` の位置に
+     *   渡せなくなる。リテラルの式の型が、そのリテラルの型であること（`main/docs/types.md`「リテラルの型」）と、合わない
+     */
+    @adr.proposed
+    MAIN_ADR411;
   }
 }
