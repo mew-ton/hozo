@@ -1367,9 +1367,10 @@ namespace hozo.diagnostics {
     /**
      * `a ?? b` の `a` は、省略可能な型 `T?` で、`b` は、`T` か `T?` の位置に渡せる。
      *
-     * `a` の型が、省略可能な型でない仕様と、`b` が、`T` にも `T?` にも渡せない仕様は、断る（`main/docs/types.md`「??」）。
+     * `a` の型が、省略可能な型でない仕様と、`b` が、`T` にも `T?` にも渡せない仕様は、断る（`main/docs/types.md`「??」）。`a` の型が、
+     * 分類で絞り込んだ型（`T? on C.K`）なら、絞り込みを捨てた型で見る。
      *
-     * 決めた所と、説明のある所: 決定 MAIN_ADR329
+     * 決めた所と、説明のある所: 決定 MAIN_ADR329、MAIN_ADR410（絞り込んだ型の `a`）
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ22;

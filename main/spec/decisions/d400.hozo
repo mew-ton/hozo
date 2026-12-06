@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR409）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR410）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR409 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR410 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -485,5 +485,51 @@ namespace hozo.decisions {
      */
     @adr.proposed
     MAIN_ADR409;
+
+    /**
+     * `a ?? b` の `a` の型が、分類で絞り込んだ型（`T? on C.K`）なら、絞り込みを捨てた型 `T?` で見る。式の型は、`T` か `T?` で、
+     * `a` の絞り込みを持たない。
+     *
+     * ```hozo
+     * namespace chain {
+     *   model Link { id: string; }
+     *   classify Chain of Link? { Linked; Loose; }
+     *   fn attach(link: Link): void;
+     *   fn join(link: Link?, spare: Link): void {
+     *     match (link by Chain) {
+     *       Linked => attach(link ?? spare);
+     *       Loose => attach(spare);
+     *     };
+     *   }
+     * }
+     * ```
+     *
+     * `Linked` のアームの `link` は `Link? on Chain.Linked` で、`link ?? spare` の型は `Link`。
+     *
+     * - **捨てるのは、`a` の型の、いちばん外の絞り込み**（`case(C, Ks, T?)` を `T?` に）。捨てた型が、省略可能な型でなければ、
+     *   TYPE_REQ22（`T on C.K ?? b`。メッセージは、仕様に書いたとおりの、絞り込んだ型を言う）。
+     * - **絞り込みが、省略可能な型の中にある `a`**（`nullable<T on C.K>`）は、もとから、省略可能な型で、何も捨てない。`T` に当たるのは
+     *   `T on C.K` で、`b` は、`T on C.K` か、その省略可能な型の位置に渡せること。式の型は、その絞り込みを持つ。
+     * - **`b` が絞り込んだ型**でも、`b` の決まり（`main/docs/types.md`「??」の 2 と 3）は、同じ: `b` を、`T` か `T?` の位置に渡す。
+     *   絞り込んだ型の値は、絞り込みを捨てた型の位置に渡せる（同「互換」の 4）ので、`U on C.K` の `b` は、`U` の位置に渡せ、式の型は、
+     *   `b` の絞り込みも持たない。
+     * - **`a ?? b ?? c`** は、`a ?? (b ?? c)`。`b` が絞り込んだ型なら、`(b ?? c)` の中で、同じに、絞り込みを捨てる。
+     * - IR の `coalesce` の `value` は、書いたままの `Atom` で、その型は、絞り込んだ型のまま。`type`（式の型）は、絞り込みを捨てた
+     *   `T` か `T?`。IR の形は、変わらない。
+     *
+     * @adr.context `a ?? b` の `a` は、省略可能な型 `T?` でなければ TYPE_REQ22（決定 MAIN_ADR329）で、絞り込んだ型 `T? on C.K` は、
+     *   省略可能な型と見なかった。対象が `Link?` の、述語で決まる分類の `match` のアームの中では、対象の型は `Link? on Chain.Linked` に
+     *   なる（`main/docs/types.md`「アームの中の対象の型」の 3）ので、アームの外で書ける `link ?? spare` が、アームの中では書けなかった。
+     *   絞り込みは、検査のための情報で、値は `Link?` のまま（同「絞り込んだ型」）。フィールドを辿るときは、絞り込んだ型を、もとの型に
+     *   戻してから読む（同「アームの中の対象の型」）。
+     * @adr.consequence 分類のアームの中の対象と、絞り込んだ型を書いた引数や `val` を、`??` の左に書ける。式の値は、`b` かもしれないので、
+     *   `a` のケースにあるとは言えず、絞り込んだ型の位置には、渡せない。
+     * @adr.alternative 絞り込んだ型の `a` を、断る: 書く人は、アームの外で `??` を書いて `val` に受けるか、絞り込まない型の `val` に
+     *   受け直す。値は同じ `T?` なのに、アームの中か外かで、書けるかが変わる
+     * @adr.alternative 式の型に、`a` の絞り込みを残す（`T on C.K`）: `a` に値がなければ、式の値は `b` で、`b` が、ケース `K` に
+     *   あるかを、検査は確かめていない
+     */
+    @adr.proposed
+    MAIN_ADR410;
   }
 }
