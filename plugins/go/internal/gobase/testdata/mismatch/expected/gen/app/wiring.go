@@ -17,6 +17,7 @@ func (o *ops) SendDraft(ctx context.Context, text *string) (string, error) {
 	}
 	switch k0 {
 	case DraftSendable:
+		runtime.MustNarrow(text != nil, "app.Draft", "Sendable")
 		return o.Send(ctx, Email(*text))
 	case DraftBlank:
 		return "blank", nil
@@ -35,6 +36,7 @@ func (o *ops) ClearAndSend(ctx context.Context, text *string) (string, error) {
 	}
 	switch k0 {
 	case DraftSendable:
+		runtime.MustNarrow(text != nil, "app.Draft", "Sendable")
 		if err := o.draft.ClearDraft(ctx); err != nil {
 			return "", err
 		}
@@ -70,6 +72,7 @@ func (o *ops) SendMails(ctx context.Context, addrs []string) (int64, error) {
 	}
 	switch k0 {
 	case MailsListed:
+		runtime.MustNarrow(addrs != nil, "app.Mails", "Listed")
 		var v0 []Email
 		if addrs != nil {
 			v0 = make([]Email, len(addrs))
@@ -99,6 +102,7 @@ func (o *ops) Show(ctx context.Context) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		runtime.MustNarrowTo[Title](page, "app.PageKind", "Titled")
 		return o.TitleOf(ctx, page.(Title))
 	case PageKindUntitled:
 		return "untitled", nil
@@ -121,6 +125,7 @@ func (o *ops) ShowNext(ctx context.Context) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		runtime.MustNarrow(next != nil, "app.NextKind", "Present")
 		return o.Describe(ctx, next)
 	case NextKindAbsent:
 		return "absent", nil
@@ -143,6 +148,7 @@ func (o *ops) TotalScores(ctx context.Context) (int64, error) {
 		if err != nil {
 			return 0, err
 		}
+		runtime.MustNarrow(scores != nil, "app.ScoresKind", "Scored")
 		return o.Total(ctx, scores)
 	case ScoresKindUnscored:
 		return 0, nil
@@ -165,6 +171,7 @@ func (o *ops) CountLines(ctx context.Context) (int64, error) {
 		if err != nil {
 			return 0, err
 		}
+		runtime.MustNarrow(lines != nil, "app.LinesKind", "Lined")
 		return o.Count(ctx, lines)
 	case LinesKindUnlined:
 		return 0, nil
