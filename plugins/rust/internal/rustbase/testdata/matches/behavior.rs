@@ -387,3 +387,56 @@ fn block_arms_run_their_statements_and_give_their_value() {
     assert_eq!(e.fqn(), Some("app.Missing"));
     assert_eq!(lines(&memory), strings(&["missing"]));
 }
+
+#[test]
+fn subjects_that_are_not_names_are_received_first() {
+    let (memory, app) = build();
+    // ["a"] は HasItems、none は Lacks。a ?? b は、どちらかがあれば Some
+    assert_eq!(app.subjects(&None, &Some("b".to_string())).unwrap(), "some");
+    assert_eq!(lines(&memory), strings(&["some", "lacks"]));
+    assert_eq!(app.subjects(&None, &None).unwrap(), "none");
+}
+
+#[test]
+fn optional_boolean_outside_every_case_is_a_classification_error() {
+    let (memory, app) = build();
+    let mut a = item("a");
+    // OnlySet: ない値と、偽は、分類の誤り
+    assert_classification(&app.answers(&a).unwrap_err(), "app.OnlySet");
+    a.flag = Some(false);
+    assert_classification(&app.answers(&a).unwrap_err(), "app.OnlySet");
+    assert!(lines(&memory).is_empty());
+    a.flag = Some(true);
+    assert_eq!(app.answers(&a).unwrap(), "yea");
+    assert_eq!(lines(&memory), strings(&["set"]));
+}
+
+#[test]
+fn variants_outside_every_case_including_a_literal_one_are_a_classification_error() {
+    let (_, app) = build();
+    assert_eq!(app.only_title(&Page::Ready(title("t"))).unwrap(), "t");
+    assert_classification(&app.only_title(&Page::Off).unwrap_err(), "app.OnlyTitle");
+    assert_classification(&app.only_title(&Page::Code(1)).unwrap_err(), "app.OnlyTitle");
+    assert_classification(&app.only_title(&Page::Note(None)).unwrap_err(), "app.OnlyTitle");
+}
+
+#[test]
+fn path_through_an_optional_is_classified_and_bound_from_one_value() {
+    let (_, app) = build();
+    let mut a = item("a");
+    assert_eq!(app.through(&a).unwrap(), "none");
+    a.next = Some(Box::new(item("b")));
+    assert_eq!(app.through(&a).unwrap(), "b");
+}
+
+#[test]
+fn val_in_an_arm_does_not_hide_the_state_read_before_the_match() {
+    let (memory, app) = build();
+    // Empty: 読んだ値（空）を返す
+    assert_eq!(app.shadow().unwrap(), Vec::<String>::new());
+    // HasItems: say_all には、読んだ状態の値が渡り、アームの val の値（"shadow"）は、返す値にだけ出る
+    memory.lines.borrow_mut().push("x".to_string());
+    assert_eq!(app.shadow().unwrap(), strings(&["shadow"]));
+    assert_eq!(lines(&memory), strings(&["x", "all [\"x\"]"]));
+    assert_eq!(memory.log_reads.get(), 2);
+}

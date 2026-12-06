@@ -1,6 +1,6 @@
 //! 入力 predicates の出力を動かすテスト（plugins/rust/internal/rustbase の runFixtures が、生成したコードのクレートの tests/ に置く）。人が書く。
 //! 走らせるのは、出力の Impl を、メモリの上の状態の単位、葉、分類の述語（このファイルの Memory）で組み立てたもの。
-//! 効果は、呼ばれたことを lines に残し、状態 token を読んだ回数と、述語を呼んだ回数を数える: どのアームが走り、どこで状態を読んだかを、
+//! 効果は、呼ばれたことを lines に残し、状態（token、backup、memo）を読んだ回数と、述語を呼んだ回数を数える: どのアームが走り、どこで状態を読んだかを、
 //! 値で見分ける。liar を立てると、述語が、値が当たらないケースを真にする: アームの頭の let … else が、分類の誤りを返すことを見る。
 
 use std::cell::{Cell, RefCell};
@@ -8,15 +8,20 @@ use std::rc::Rc;
 
 use hozo_runtime::Error;
 use rustbase_fixture::app::{
-    AddressCases, Bad, Chain, ContactCases, CoverCases, DeskCases, Email, Gone, HotCases, Impl, Item, KindCases, Leaves, Link,
-    LinkKindCases, LogState, Only, Page, SessionState, SoleCases, StockCases, Title, TokenState, Twin, TwinsCases, Work,
+    AddressCases, BackupState, Bad, Chain, ContactCases, CoverCases, DeskCases, Email, Gone, HotCases, Impl, Item,
+    KindCases, Leaves, Link, LinkKindCases, LogState, MemoKindState, MemoState, Only, Page, PairState, SessionState,
+    SoleCases, StockCases, TailCases, Title, TokenState, Twin, TwinsCases, Work, Wrap,
 };
 use rustbase_fixture::kinds::{Parcel, SizeCases};
 
 struct Memory {
     lines: RefCell<Vec<String>>,
     token: RefCell<Option<Email>>,
+    backup: RefCell<Option<Email>>,
+    memo: RefCell<String>,
     token_reads: Cell<i64>,
+    backup_reads: Cell<i64>,
+    memo_reads: Cell<i64>,
     predicate_calls: Cell<i64>,
     liar: Cell<bool>,
 }
@@ -65,6 +70,61 @@ impl TokenState for Memory {
     fn keep(&self, email: &Email) -> Result<(), Error> {
         self.lines.borrow_mut().push(format!("keep {}", email.0));
         Ok(())
+    }
+
+    fn keep_both(&self, a: &Email, b: &Email) -> Result<(), Error> {
+        self.lines.borrow_mut().push(format!("keep_both {} {}", a.0, b.0));
+        Ok(())
+    }
+}
+
+impl BackupState for Memory {
+    fn is_empty(&self) -> Result<bool, Error> {
+        Ok(self.backup.borrow().is_none())
+    }
+
+    fn get(&self) -> Result<Option<Email>, Error> {
+        self.backup_reads.set(self.backup_reads.get() + 1);
+        Ok(self.backup.borrow().clone())
+    }
+}
+
+impl MemoState for Memory {
+    fn get(&self) -> Result<String, Error> {
+        self.memo_reads.set(self.memo_reads.get() + 1);
+        Ok(self.memo.borrow().clone())
+    }
+}
+
+// 状態の分類 app.Pair の述語: token と backup が、どちらもあれば Both、backup だけなら Spare、backup がなければ Neither。
+// liar なら、いつも Both
+impl PairState for Memory {
+    fn both(&self) -> Result<bool, Error> {
+        self.called();
+        Ok(self.liar.get() || (self.token.borrow().is_some() && self.backup.borrow().is_some()))
+    }
+
+    fn spare(&self) -> Result<bool, Error> {
+        self.called();
+        Ok(!self.liar.get() && self.token.borrow().is_none() && self.backup.borrow().is_some())
+    }
+
+    fn neither(&self) -> Result<bool, Error> {
+        self.called();
+        Ok(!self.liar.get() && self.backup.borrow().is_none())
+    }
+}
+
+// 状態の分類 app.MemoKind の述語: memo が "@" を含めば Mailable、ほかは Plain
+impl MemoKindState for Memory {
+    fn mailable(&self) -> Result<bool, Error> {
+        self.called();
+        Ok(self.memo.borrow().contains('@'))
+    }
+
+    fn plain(&self) -> Result<bool, Error> {
+        self.called();
+        Ok(!self.memo.borrow().contains('@'))
     }
 }
 
@@ -252,6 +312,19 @@ impl CoverCases for Memory {
     }
 }
 
+// app.Tail: End のヴァリアントなら Ending、ほかは Open。liar なら、どの値も Ending
+impl TailCases for Memory {
+    fn ending(&self, v: &Option<Chain>) -> Result<bool, Error> {
+        self.called();
+        Ok(self.liar.get() || matches!(v, Some(Chain::End(_))))
+    }
+
+    fn open(&self, v: &Option<Chain>) -> Result<bool, Error> {
+        self.called();
+        Ok(!self.liar.get() && !matches!(v, Some(Chain::End(_))))
+    }
+}
+
 // app.Hot: Yes は、いつも真（真でない値では、判定の関数が、述語を呼ばない）。真でなければ Unsure
 impl HotCases for Memory {
     fn yes(&self, _v: &Option<bool>) -> Result<bool, Error> {
@@ -282,13 +355,23 @@ fn build() -> (Rc<Memory>, Impl) {
     let memory = Rc::new(Memory {
         lines: RefCell::new(Vec::new()),
         token: RefCell::new(None),
+        backup: RefCell::new(None),
+        memo: RefCell::new("plain".to_string()),
         token_reads: Cell::new(0),
+        backup_reads: Cell::new(0),
+        memo_reads: Cell::new(0),
         predicate_calls: Cell::new(0),
         liar: Cell::new(false),
     });
-    // 引数の並び: leaves、状態の単位（log、token、Session）、分類の述語（FQN の辞書順: app.Address、app.Contact、app.Cover、app.Desk、app.Hot、
-    // app.Kind、app.LinkKind、app.Sole、app.Stock、app.Twins、kinds.Size）
+    // 引数の並び: leaves、状態の単位（宣言順: log、token、backup、memo、Session、Pair、MemoKind）、分類の述語（FQN の辞書順:
+    // app.Address、app.Contact、app.Cover、app.Desk、app.Hot、app.Kind、app.LinkKind、app.Sole、app.Stock、app.Tail、app.Twins、
+    // kinds.Size）
     let app = Impl::new(
+        memory.clone(),
+        memory.clone(),
+        memory.clone(),
+        memory.clone(),
+        memory.clone(),
         memory.clone(),
         memory.clone(),
         memory.clone(),
@@ -561,4 +644,93 @@ fn subject_bound_to_a_box_is_classified_and_bound_through_the_box() {
     let named = Link { label: "l".to_string(), rest: None };
     assert_eq!(app.link(&Chain::More(Box::new(Some(named)))).unwrap(), "l");
     assert_eq!(app.link(&Chain::More(Box::new(None))).unwrap(), "blank");
+}
+
+fn email(s: &str) -> Option<Email> {
+    Some(Email(s.to_string()))
+}
+
+fn link(label: &str, rest: Option<Chain>) -> Link {
+    Link { label: label.to_string(), rest: rest.map(Box::new) }
+}
+
+#[test]
+fn boxed_optional_union_is_bound_through_as_deref() {
+    let (memory, app) = build();
+    assert_eq!(app.tail(&link("l", None)).unwrap(), "open");
+    assert_eq!(app.tail(&link("l", Some(Chain::End(title("t"))))).unwrap(), "t");
+    assert_eq!(app.tail(&link("l", Some(Chain::More(Box::new(None))))).unwrap(), "open");
+    // 述語が、End でない値を Ending と言う: let … else が、分類の誤りを返す（ない値と、別のヴァリアント）
+    memory.liar.set(true);
+    assert_classification(&app.tail(&link("l", None)).unwrap_err(), "app.Tail", &[]);
+    assert_classification(&app.tail(&link("l", Some(Chain::More(Box::new(None))))).unwrap_err(), "app.Tail", &[]);
+}
+
+#[test]
+fn boxed_optional_union_behind_an_optional_path_is_bound_from_the_received_value() {
+    let (memory, app) = build();
+    assert_eq!(app.deep_tail(&Wrap { link: None }).unwrap(), "open");
+    assert_eq!(app.deep_tail(&Wrap { link: Some(link("l", None)) }).unwrap(), "open");
+    assert_eq!(app.deep_tail(&Wrap { link: Some(link("l", Some(Chain::End(title("t"))))) }).unwrap(), "t");
+    memory.liar.set(true);
+    assert_classification(&app.deep_tail(&Wrap { link: None }).unwrap_err(), "app.Tail", &[]);
+}
+
+#[test]
+fn path_through_an_optional_is_classified_and_bound_from_one_value() {
+    let (memory, app) = build();
+    app.label(&Wrap { link: None }).unwrap();
+    assert!(lines(&memory).is_empty());
+    app.label(&Wrap { link: Some(link("hello", None)) }).unwrap();
+    assert_eq!(lines(&memory), strings(&["hello"]));
+    app.label(&Wrap { link: Some(link("m@example.com", None)) }).unwrap();
+    assert_eq!(lines(&memory), strings(&["hello", "keep m@example.com"]));
+    // 一度の match で、判定は、一度: 述語は、三度の match で、八度（ない値では、Text の述語を、呼ばない）
+    assert_eq!(memory.predicate_calls.get(), 8);
+    memory.liar.set(true);
+    assert_classification(&app.label(&Wrap { link: None }).unwrap_err(), "app.Contact", &[]);
+}
+
+#[test]
+fn state_classify_of_two_states_reads_each_state_the_arm_uses() {
+    let (memory, app) = build();
+    // Neither: どの状態も、読まない
+    assert_eq!(app.pair().unwrap(), "neither");
+    assert_eq!((memory.token_reads.get(), memory.backup_reads.get()), (0, 0));
+    // Spare: backup だけを読む
+    *memory.backup.borrow_mut() = email("b@example.com");
+    assert_eq!(app.pair().unwrap(), "spare");
+    assert_eq!((memory.token_reads.get(), memory.backup_reads.get()), (0, 1));
+    assert_eq!(lines(&memory), strings(&["keep b@example.com"]));
+    // Both: 二つとも読み、効果には、引数の順（backup、token）で渡す
+    *memory.token.borrow_mut() = email("t@example.com");
+    assert_eq!(app.pair().unwrap(), "both");
+    assert_eq!((memory.token_reads.get(), memory.backup_reads.get()), (1, 2));
+    assert_eq!(lines(&memory), strings(&["keep b@example.com", "keep_both b@example.com t@example.com"]));
+}
+
+#[test]
+fn state_classify_of_two_states_checks_the_first_state_before_reading_the_second() {
+    let (memory, app) = build();
+    memory.liar.set(true);
+    // token がない: 一つ目の let … else が、分類の誤りを返し、backup は、読まない
+    assert_classification(&app.pair().unwrap_err(), "app.Pair", &[]);
+    assert_eq!((memory.token_reads.get(), memory.backup_reads.get()), (1, 0));
+    // token だけがある: 二つ目の let … else が、分類の誤りを返す
+    *memory.token.borrow_mut() = email("t@example.com");
+    assert_classification(&app.pair().unwrap_err(), "app.Pair", &[]);
+    assert_eq!((memory.token_reads.get(), memory.backup_reads.get()), (2, 1));
+    assert!(lines(&memory).is_empty());
+}
+
+#[test]
+fn val_in_an_arm_does_not_hide_the_state_the_arm_read() {
+    let (memory, app) = build();
+    assert_eq!(app.memo_kind().unwrap(), "plain");
+    assert_eq!(memory.memo_reads.get(), 0);
+    // Mailable: 効果には、読んだ状態の値が渡り、アームの val の値（"shadow"）は、返す値にだけ出る
+    *memory.memo.borrow_mut() = "m@example.com".to_string();
+    assert_eq!(app.memo_kind().unwrap(), "shadow");
+    assert_eq!(lines(&memory), strings(&["keep m@example.com"]));
+    assert_eq!(memory.memo_reads.get(), 1);
 }
