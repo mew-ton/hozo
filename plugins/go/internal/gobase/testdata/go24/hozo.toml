@@ -1,0 +1,11 @@
+# plugins/go の単体テストの入力（docs/testing.md「単体テスト」）: GO_REQ24（Go の名前を作る位置の名前が、Go の名前にならない）。
+[hozo]
+plugin_dirs = ["plugins"]
+
+[options.go]
+module = "example.com/app"
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go", "go-wrap"]
+out         = "gen/a"
