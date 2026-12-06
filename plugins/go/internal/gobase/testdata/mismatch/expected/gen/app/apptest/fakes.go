@@ -26,6 +26,10 @@ type LeavesFake struct {
 		Lines []string
 		Draft *string
 	}, int64]
+	CountDescribed runtime.Fake[struct {
+		Lines []string
+		Page  app.Page
+	}, int64]
 }
 
 // leavesFake は、LeavesFake を、app.Leaves にする。
@@ -72,6 +76,13 @@ func (o leavesFake) CountNoted(ctx context.Context, lines []string, draft *strin
 		Lines []string
 		Draft *string
 	}{lines, draft}, func() (int64, error) { return o.impl.CountNoted(ctx, lines, draft) })
+}
+
+func (o leavesFake) CountDescribed(ctx context.Context, lines []string, page app.Page) (int64, error) {
+	return o.f.CountDescribed.Call(struct {
+		Lines []string
+		Page  app.Page
+	}{lines, page}, func() (int64, error) { return o.impl.CountDescribed(ctx, lines, page) })
 }
 
 // DraftStateFake は、状態 app.draft の単位（app.DraftState）のにせもの。メソッドごとに、フィールド一つ。
@@ -254,6 +265,26 @@ func (o linesKindStateFake) Unlined(ctx context.Context) (bool, error) {
 	return o.f.Unlined.Call(struct{}{}, nil)
 }
 
+// BothStateFake は、状態 app.Both の単位（app.BothState）のにせもの。メソッドごとに、フィールド一つ。
+// 言われていないメソッドは、零値を返す。
+type BothStateFake struct {
+	Ready   runtime.Fake[struct{}, bool]
+	Unready runtime.Fake[struct{}, bool]
+}
+
+// bothStateFake は、BothStateFake を、app.BothState にする。
+type bothStateFake struct{ f *BothStateFake }
+
+var _ app.BothState = bothStateFake{}
+
+func (o bothStateFake) Ready(ctx context.Context) (bool, error) {
+	return o.f.Ready.Call(struct{}{}, nil)
+}
+
+func (o bothStateFake) Unready(ctx context.Context) (bool, error) {
+	return o.f.Unready.Call(struct{}{}, nil)
+}
+
 // DraftCasesFake は、分類 app.Draft の述語（app.DraftCases）のにせもの。言われていなければ、本物の述語を呼ぶ。
 type DraftCasesFake struct {
 	set  bool
@@ -369,6 +400,8 @@ type Fakes struct {
 	ScoresKind ScoresKindStateFake
 	// LinesKind は、状態 app.LinesKind の単位のにせもの。
 	LinesKind LinesKindStateFake
+	// Both は、状態 app.Both の単位のにせもの。
+	Both BothStateFake
 	// Draft_ は、分類 app.Draft の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
 	Draft_ DraftCasesFake
 	// Mails は、分類 app.Mails の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -380,5 +413,5 @@ type Fakes struct {
 // NewOps は、にせもの f の上に、名前空間 app の Ops を組み立てる: 配線は、本物。流れの端と、継ぎ目は、にせもの。
 // 人が書いたもの（leaves、draft_、mails、maybeShown）は、引数で受け取り、にせものが包む。
 func NewOps(f *Fakes, leaves app.Leaves, draft_ app.DraftCases, mails app.MailsCases, maybeShown app.MaybeShownCases) app.Ops {
-	return app.New(leavesFake{&f.Leaves, leaves}, draftStateFake{&f.Draft}, pageStateFake{&f.Page}, nextStateFake{&f.Next}, scoresStateFake{&f.Scores}, linesStateFake{&f.Lines}, pageKindStateFake{&f.PageKind}, nextKindStateFake{&f.NextKind}, scoresKindStateFake{&f.ScoresKind}, linesKindStateFake{&f.LinesKind}, draftCasesFake{&f.Draft_, draft_}, mailsCasesFake{&f.Mails, mails}, maybeShownCasesFake{&f.MaybeShown, maybeShown})
+	return app.New(leavesFake{&f.Leaves, leaves}, draftStateFake{&f.Draft}, pageStateFake{&f.Page}, nextStateFake{&f.Next}, scoresStateFake{&f.Scores}, linesStateFake{&f.Lines}, pageKindStateFake{&f.PageKind}, nextKindStateFake{&f.NextKind}, scoresKindStateFake{&f.ScoresKind}, linesKindStateFake{&f.LinesKind}, bothStateFake{&f.Both}, draftCasesFake{&f.Draft_, draft_}, mailsCasesFake{&f.Mails, mails}, maybeShownCasesFake{&f.MaybeShown, maybeShown})
 }

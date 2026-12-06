@@ -212,3 +212,42 @@ func ClassifyLinesKind(ctx context.Context, s LinesKindState) (LinesKind, error)
 	}
 	return kind, &runtime.ClassificationError{Classify: "app.LinesKind", Hits: hits}
 }
+
+// Both は状態の分類。対象の状態が二つ: 一つのケースが、二つの状態を絞り込む
+type Both int
+
+const (
+	BothReady Both = iota
+	BothUnready
+)
+
+// ClassifyBoth は、状態の分類 app.Both の今のケースを返す。すべての述語を呼び、真になった数を数える。
+func ClassifyBoth(ctx context.Context, s BothState) (Both, error) {
+	var hits []string
+	var kind Both
+	var first error
+	if ok, err := s.Ready(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Ready")
+		kind = BothReady
+	}
+	if ok, err := s.Unready(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Unready")
+		kind = BothUnready
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.Both", Hits: hits}
+}

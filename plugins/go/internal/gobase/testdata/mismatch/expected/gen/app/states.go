@@ -84,3 +84,12 @@ type LinesKindState interface {
 	// Unlined は問い合わせ: ケース Unlined の述語。
 	Unlined(ctx context.Context) (bool, error)
 }
+
+// BothState は状態の分類 app.Both（app.lines、app.next を対象にした classify）の単位。実装は New の引数 both に渡す。
+// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
+type BothState interface {
+	// Ready は問い合わせ: ケース Ready の述語。
+	Ready(ctx context.Context) (bool, error)
+	// Unready は問い合わせ: ケース Unready の述語。
+	Unready(ctx context.Context) (bool, error)
+}

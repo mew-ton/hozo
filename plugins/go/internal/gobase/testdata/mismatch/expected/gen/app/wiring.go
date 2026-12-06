@@ -240,6 +240,34 @@ func (o *ops) CountNotedLines(ctx context.Context) (int64, error) {
 	return 0, &runtime.ClassificationError{Classify: "app.LinesKind"}
 }
 
+// CountBoth は op app.countBoth。
+//
+// Reads: app.lines, app.next
+func (o *ops) CountBoth(ctx context.Context) (int64, error) {
+	// match (by app.Both)
+	k0, err := ClassifyBoth(ctx, o.both)
+	if err != nil {
+		return 0, err
+	}
+	switch k0 {
+	case BothReady:
+		lines, err := o.lines.Get(ctx)
+		if err != nil {
+			return 0, err
+		}
+		runtime.MustNarrow(lines != nil, "app.Both", "Ready")
+		next, err := o.next.Get(ctx)
+		if err != nil {
+			return 0, err
+		}
+		runtime.MustNarrow(next != nil, "app.Both", "Ready")
+		return o.CountDescribed(ctx, lines, next)
+	case BothUnready:
+		return 0, nil
+	}
+	return 0, &runtime.ClassificationError{Classify: "app.Both"}
+}
+
 // CountLines は op app.countLines。
 //
 // Reads: app.lines

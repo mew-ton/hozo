@@ -63,6 +63,12 @@ namespace app {
     Unlined;
   }
 
+  /** 状態の分類。対象の状態が二つ: 一つのケースが、二つの状態を絞り込む */
+  classify Both of lines, next {
+    Ready: lines as string[], next as Page;
+    Unready;
+  }
+
   export fn send(addr: Email): string;
   export fn sendAll(addrs: Email[]): int;
   export fn titleOf(ready: Title): string;
@@ -71,6 +77,7 @@ namespace app {
   export fn total(scores: Scores): int;
   export fn note(addr: Email, draft: string?): string;
   export fn countNoted(lines: string[], draft: string?): int;
+  export fn countDescribed(lines: string[], page: Page): int;
 
   // 省略可能を外す式 *text
   export fn sendDraft(text: string?): string {
@@ -161,6 +168,14 @@ namespace app {
     return match (by LinesKind) {
       Lined => countNoted(lines, draft);
       Unlined => 0;
+    };
+  }
+
+  // 絞り込んだ状態が二つ: 状態ごとに、Get と、確かめの文を、続ける（lines の確かめは、next の Get より前）
+  export fn countBoth(): int {
+    return match (by Both) {
+      Ready => countDescribed(lines, next);
+      Unready => 0;
     };
   }
 

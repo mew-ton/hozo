@@ -455,6 +455,27 @@ impl Impl {
         Ok(())
     }
 
+    /// pick_mail は op app.pickMail。
+    ///
+    /// Reads: app.token
+    /// Effects: app.note
+    pub fn pick_mail(&self, contact: &Option<String>) -> Result<(), hozo_runtime::Error> {
+        // match (contact by app.Contact)
+        match super::classify_contact(&*self.contact, &contact)? {
+            // Mail: contact は app.Email
+            Contact::Mail => {
+                let Some(v0) = &contact else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Contact", hits: Vec::new() }.into());
+                };
+                let token = self.token.get()?;
+                self.log.note(&Email(<String>::clone(&v0)).0, &token)?;
+            }
+            // Text, Silent
+            Contact::Text | Contact::Silent => {}
+        }
+        Ok(())
+    }
+
     /// known は op app.known。
     pub fn known(&self, name: &String) -> Result<String, hozo_runtime::Error> {
         let item: Option<Item> = self.find_item(&name)?;
