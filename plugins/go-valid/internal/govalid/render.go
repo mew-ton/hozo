@@ -216,7 +216,7 @@ func (f *file) value(expr string, path pathExpr, t ir.Type, cons []constraint, d
 		}
 		return b.String()
 	case ir.RefType:
-		// インデックスの model: キーの辞書順に、値を回す（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ4 の表）
+		// インデックスの model: キーの順（plugins/valid/spec/valid.hozo の Check.Order）に、値を回す（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ4 の表）
 		if idx := f.g.p.IndexOf(x); idx != nil {
 			if !f.g.checked(f.g.through(idx.Value)) {
 				return ""
