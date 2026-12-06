@@ -798,12 +798,12 @@ type Requirements interface {
 	RUST_REQ7(t *testing.T)
 	// RUST_REQ8 は、要求 hozo.rustbase.Requirement.RUST_REQ8: 配線の本体。
 	//
-	// 単位の対象の配線ごとに、`wiring.rs` の `impl Impl` に、メソッドを一つ出す。コメントは Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。実行の順序は、文を辿る順（`main/docs/check.md`「Sig(O, v)」）で、並列にはしない。継ぎ目を持つ配線は、このメソッドの名前が中身の名前（`login_body`）になる。本体の規則は変わらない（Requirement.RUST_REQ10（継ぎ目））。骨組みは、決定 RUST_ADR8、RUST_ADR13 が決めた。
+	// 単位の対象の配線ごとに、`wiring.rs` の `impl Impl` に、メソッドを一つ出す。コメントは Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。実行の順序は、文を辿る順（`main/docs/check.md`「Sig(O, v)」）で、並列にはしない。継ぎ目を持つ配線は、このメソッドの名前が中身の名前（`login_body`）になる。本体の規則は変わらない（Requirement.RUST_REQ10（継ぎ目））。骨組みは、決定 RUST_ADR8、RUST_ADR13 が決めた。細部は、決定 RUST_ADR23〜RUST_ADR32 が決めた。
 	//
 	// ```rust
 	//
 	//	pub fn authenticate(&self, token: &Option<Token>) -> Result<Session, hozo_runtime::Error> {
-	//	    let session = self.store.find_session(&token)?;
+	//	    let session: Option<crate::generated::account::Session> = self.store.find_session(&token)?;
 	//	    // match (session by store.Login)
 	//	    return Ok(match &session {
 	//	        // LoggedIn: session は account.Session
@@ -820,7 +820,7 @@ type Requirements interface {
 	// ### 名前
 	//
 	// - `val` と `for` の変数は、仕様の名前の、関数の形（Requirement.RUST_REQ3（名前）。予約語なら末尾に `_`）。一つのメソッドの、引数、見えている `val`、`for` の変数のうち、どれか二つの、写した名前が当たる仕様は、`Requirement.RUST_REQ16`（生成する名前は、当たらない）が断る。
-	// - 途中の値の名前は `v0`、`v1`、…（メソッドの中の通し番号）。引数と、`val`・`for` の変数の、Rust の名前に当たる番号は、飛ばす。
+	// - 途中の値の名前は `v0`、`v1`、…（メソッドの中の通し番号。メソッドの本文に、名前が初めて現れる順）。引数と、`val`・`for` の変数と、状態を読んだ値の、もとの名前（「状態の参照」の、`_` を足す前の名前）の、Rust の名前に当たる番号は、飛ばす。
 	// - 状態を読んだ値の名前は、「状態の参照」。
 	// - **本体が読まない引数**: Rust のコンパイラが warning を出すので、本体の頭に、引数の順に `let _ = &<引数>;` を置く。
 	//
@@ -845,7 +845,7 @@ type Requirements interface {
 	//
 	// `Atom` を Rust の式にする規則。「当てはめる型」は、その値を渡す位置の型（引数の型、フィールドの型、戻り値の型、`val` の型）。
 	//
-	// **写す**: 名前とパスの値は、値を置く位置（戻り値、`val` に入れる値、構造体のフィールド、例外の引数、配列の要素、集める値、union のヴァリアントの値、`coalesce` の `fallback`、型をそろえて包む式 `Some(…)`・`Box::new(…)`・`<scalar>(…)` の中）では、いつも `<<型>>::clone(&<式>)` で写す（`<Order>::clone(&order)`、`<Option<Box<Order>>>::clone(&order.previous)`）。`<型>` は、式の型の Rust の型で、いつも `<` `>` で囲む。式が、値でも、参照でも、`Box` でも、同じ書き方で、その型の値になる。呼び出しの引数と、`match` の対象は、`&` のすぐ後ろが、名前かパスなら、写さない（`&order`）。包む式を挟むなら、その中で写す（`&Some(<Order>::clone(&order))`）。パスの途中は、写さない。
+	// **写す**: 名前とパスの値は、値を置く位置（戻り値、`val` に入れる値、構造体のフィールド、例外の引数、配列の要素、集める値、union のヴァリアントの値、`coalesce` の `fallback`、型をそろえて包む式 `Some(…)`・`Box::new(…)`・`<scalar>(…)` の中）では、いつも `<<型>>::clone(&<式>)` で写す（`<Order>::clone(&order)`、`<Option<Box<Order>>>::clone(&order.previous)`）。`<型>` は、式の型の Rust の型で、いつも `<` `>` で囲む。式が、値でも、参照でも、`Box` でも、同じ書き方で、その型の値になる。呼び出しの引数と、`match` の対象は、`&` のすぐ後ろが、名前かパスなら、写さない（`&order`）。包む式を挟むなら、その中で写す（`&Some(<Order>::clone(&order))`）。パスの途中は、写さない。名前でもパスでもない式（呼び出しの結果、リテラル、レコード、並び、`coalesce`、省略可能を通るパス）は、もう、値なので、写さない。
 	//
 	// | `Atom` | Rust |
 	// |---|---|
@@ -856,28 +856,29 @@ type Requirements interface {
 	// | `none` | `None` |
 	// | `record` | 当てはめる model の構造体のリテラル `<型> { <フィールド>: <値>, … }`。並びは model のフィールドの順で、フィールドごとに、行を分ける。**書かれていないフィールド（省略可能なフィールドだけ）は、`None` と書く**（Rust は、すべてのフィールドを求める）。リテラルの型のフィールドは、書かない。インデックスの model に当てはまるのは、空のリテラルだけで、`<型>(std::collections::BTreeMap::new())`。別の名前空間の model は、完全なパス |
 	// | `list` | `vec![<値>, …]`。要素は、要素の型を当てはめる型にして、この表で書く。空なら `Vec::new()` |
-	// | `coalesce` | `match &<value> { Some(v<n>) => <<型>>::clone(&v<n>), None => <fallback> }`（`fallback` は、`Coalesce.type` か、その `optional` を外した型を当てはめる型にして書く）。`Coalesce.type` が省略可能なら、`Some` のアームは `Some(<<型>>::clone(&v<n>))` |
+	// | `coalesce` | `match &<value> { Some(v<n>) => <<型>>::clone(&v<n>), None => <fallback> }`（`fallback` は、`Coalesce.type` を当てはめる型にして書く）。`Coalesce.type` が省略可能なら、`Some` のアームは `Some(<<型>>::clone(&v<n>))`。この式を、メソッドの受け手にするとき（下の表の `.as_ref()`、`.iter()`、`.0` と、`for` の並び）は、丸かっこで囲む（`(match … { … }).iter()`） |
 	//
 	// - **型をそろえる**: 値の型が、当てはめる型と Rust で違うとき（`main/docs/types.md`「互換」の規則で渡せる組）は、次のように包む。
 	//
 	// | 値の型 → 当てはめる型 | Rust |
 	// |---|---|
-	// | T → `optional(T)` | `Some(<値>)`。型の輪の中の位置（Requirement.RUST_REQ4（型）の「型の輪」）なら `Some(Box::new(<値>))` |
-	// | `optional(T)` → `optional(T)` で、片方だけが、型の輪の中の位置 | `<式>.as_ref().map(\|v<n>\| Box::new(<T>::clone(&v<n>)))`（`Box` に入れる側）、`<式>.as_ref().map(\|v<n>\| <T>::clone(&v<n>))`（`Box` から出す側） |
-	// | scalar → その元の型（規則 11） | `<式>.0` を、元の型の値として写す（`<String>::clone(&email.0)`） |
-	// | `array` で、要素の型をそろえる必要があるもの | `<式>.iter().map(\|v<n>\| <そろえた要素>).collect()` |
+	// | S → `optional(T)`（S は、省略可能でない） | `Some(<S を T にそろえた値>)`。型の輪の中の位置（Requirement.RUST_REQ4（型）の「型の輪」）なら `Some(Box::new(<…>))` |
+	// | `optional(S)` → `optional(T)` で、中身をそろえる必要があるか、片方だけが、型の輪の中の位置 | `<式>.as_ref().map(\|v<n>\| <v<n> を T にそろえた値>)`（`Box` から出す側は `<式>.as_ref().map(\|v<n>\| <T>::clone(&v<n>))`）。当てはめる側が、型の輪の中の位置なら、クロージャの本体を `Box::new(<…>)` で包む |
+	// | scalar → その元の型（規則 11） | `<式>.0` を、元の型の値として写す（`<String>::clone(&email.0)`）。`<式>` が、名前かパスなら、`<式>.0` も、パスとして扱う: 呼び出しの引数では、写さない（`&email.0`）。元の型を、さらにそろえるなら、`<式>.0` を、その式にして、この表を、もう一度当てる |
+	// | `array` で、要素の型をそろえる必要があるもの | `<式>.iter().map(\|v<n>\| <v<n> を、要素の型にそろえた値>).collect::<<当てはめる型>>()`（`emails.iter().map(\|v0\| <String>::clone(&v0.0)).collect::<Vec<String>>()`）。集める先の型を、いつも書く: 引数でも `val` でも、同じ式になる |
+	// | 整数のリテラルの型（`3`）の値 → `float`（`main/docs/types.md`「互換」の規則 10） | 写した値に `as f64` を付ける（`<i64>::clone(&k) as f64`）。リテラルの型のフィールドを読む式は、この行に来ない: 小数の形のリテラルで書く（下の「リテラルの型のフィールド」） |
 	// | `case(…)` → `of`、`case` どうし | そのまま（Rust では同じ型） |
 	// | T → `unknown` | まだ、形を持たない（この節の頭） |
 	//
 	// - **union に入れる**: 値を置く位置が、`arm` を持つとき（`plugins/language/docs/ir.md`「配線」の `ArmRef`）、当てはめる型は、そのアームの型。アームの型の式を作ってから、ヴァリアントで包む: `<Union>::<アーム>(<式>)`。型の輪の中のアームは `<Union>::<アーム>(Box::new(<式>))`。リテラルの型のアームは `<Union>::<アーム>`（式は、書かない）。位置の型が、その union の省略可能なら、さらに `Some(…)` で包む。別の名前空間の union は、完全なパス。どのアームかは、`arm` を読むだけで、型から、選び直さない。
-	// - **リテラルの型のフィールド**を読む式（`x.kind`）は、そのリテラルの式（上の表の `literal`）。
-	// - **省略可能を通るパス**: パスの途中の値の型が `optional(model)` で、その先のフィールド `<F>` を読むとき、式の型は `optional(<フィールドの型>)`（`main/docs/types.md`「式の型」）。`<x>` は、そこまでの式: `<x>.as_ref().map(\|v<n>\| <<フィールドの型>>::clone(&v<n>.<F>))`。フィールドの型が、もう省略可能なら `<x>.as_ref().and_then(\|v<n>\| <<フィールドの型>>::clone(&v<n>.<F>))`（型の輪の `Box` を挟む型は、上の表で、そろえる）。残りのパスが、さらに省略可能な model を通るなら、クロージャの中に、同じ形を入れ子にする。
+	// - **リテラルの型のフィールド**を読む式（`x.kind`）は、そのリテラルの式（上の表の `literal`。整数のリテラルの型のフィールドを、当てはめる型が `float` の位置に置くときも、同じ表のとおり、小数の形: `3.0_f64`）。配線の本体の中の、リテラルの型の値（そのフィールドを入れた `val`）の Rust の型は、対応する核の型。この式は、パスの頭の名前を読まない: その名前を、本体が、ほかで読んでいなければ、読まれていない名前として扱う（引数は「名前」の「本体が読まない引数」、`val` は「文」の「読まれていない `val`」）。パスの頭が状態なら、その状態を、読まない（「状態の参照」の `let` を、置かない）。省略可能を通るパスの中（`<x>.as_ref().map(\|_\| …)`）では、頭の名前を読む（頭が状態なら、その状態を読む）。
+	// - **省略可能を通るパス**: パスの途中の値の型が `optional(model)` で、その先のフィールド `<F>` を読むとき、式の型は `optional(<フィールドの型>)`（`main/docs/types.md`「式の型」）。`<x>` は、そこまでの式: `<x>.as_ref().map(\|v<n>\| <<フィールドの型>>::clone(&v<n>.<F>))`。フィールドの型が、もう省略可能なら `<x>.as_ref().and_then(\|v<n>\| <<フィールドの型>>::clone(&v<n>.<F>))`（型の輪の `Box` を挟む型は、上の表で、そろえる）。残りのパスが、さらに省略可能な model を通るなら、クロージャの中に、同じ形を入れ子にして、外側を `and_then` にする。最後のフィールドが、リテラルの型なら、クロージャは、引数を使わない: `<x>.as_ref().map(\|_\| <リテラルの式>)`。
 	//
 	// ### 文
 	//
 	// | 文 | Rust |
 	// |---|---|
-	// | `val x = 呼び出し`、`val x = 値` | `let x = <式>;`。型を書いた `val` は `let x: <型> = <式>;`（当てはめる型は、`val` の型） |
+	// | `val x = 呼び出し`、`val x = 値` | `let x: <型> = <式>;`。型は、`val` の型（`Statement` の `type`: 書いた型か、言語が、式から導いた型）で、いつも書く。当てはめる型も、その型。型の決まらない `val`（`val x = none;`: `Statement` が `type` を持たない）の形は、未決: #451 |
 	// | `val x;`（空の宣言。値を入れる文で入る） | `let x: <型>;`（型は、`Statement` の `type`）。名前を並べた宣言は、名前ごとに、一行 |
 	// | `val xs;`（空の宣言。集める文で入る） | `let mut xs: <型> = Vec::new();` |
 	// | `x = 呼び出し`、`x = 値` | `x = <式>;` |
@@ -886,7 +887,7 @@ type Requirements interface {
 	// | `return 呼び出し`（op か `read`） | 型をそろえる必要がなければ `return <呼び出し>;`（戻り値は、どちらも、同じ `Result`）。あれば `return Ok(<そろえた値>);`（呼び出しは `<呼び出し>?`） |
 	// | `return 値` | `return Ok(<値>);` |
 	// | `val x = match …` / `x = match …` / `xs collect match …` / `return match …` / `match …` | 「match」 |
-	// | `for (val v of 並び) { … }` | `for v in <並び>.iter() { … }`（`v` は、要素への参照）。ブロックが `v` を読んでいなければ `for _ in <並び>.iter() { … }`。並びは「値」の規則で書くが、写さない（状態なら、先に読む: 「状態の参照」） |
+	// | `for (val v of 並び) { … }` | `for v in <並び>.iter() { … }`（`v` は、要素への参照）。ブロックが `v` を読んでいなければ `for _ in <並び>.iter() { … }`。並びは「値」の規則で書くが、写さない（状態なら、`for` の前に読む: 「状態の参照」） |
 	// | `disjoint { アーム … }` | `// disjoint` の一行と、ブロック `{ … }`。中に、アームを、書いた順に並べる。ブロックのアームは、ブロック `{ … }`。文の一つのアームは、その文を、そのまま |
 	// | `disjoint for (…) { … }` | `// disjoint` の一行と、上の `for` |
 	// | `throw E` / `throw E(<値>, …)` の文 | `return Err(<E の型> { <フィールド>: <値>, … }.into());`（フィールドは、`Exception.params` の順に、すべて。引数のない例外は `<E の型> {}`） |
@@ -896,7 +897,7 @@ type Requirements interface {
 	// - **`return` は、いつも `return …;` と書く**（メソッドの最後の文でも）。
 	// - **空で宣言した `val`** は、`let x: <型>;` のまま、値を入れる文で、一度だけ入る（Rust は、値を入れる前に読まないことを、確かめる。言語も、確かめている: `main/docs/check.md`「代入が済んでいるか」）。`mut` は、付けない。集める先だけが、`let mut`。
 	// - **`disjoint` は、直列に出す。** 仕様が言うのは、アームどうしが、互いに触れないことで、動かし方ではない（`main/docs/check.md`「disjoint」）。
-	// - **読まれていない `val`**（WIRE_REQ8）: Rust のコンパイラが warning を出すので、値が入った文の直後に `let _ = &x;` を足す。
+	// - **読まれていない `val`**（WIRE_REQ8）: Rust のコンパイラが warning を出すので、値が入った文（値と一緒の宣言と、値を入れる文）の直後に `let _ = &x;` を足す。集める先には、足さない（集める文が、その名前を使うので、warning が出ない）。
 	// - 値を入れる文と、集める文の式も、`val` の式と同じに書く（当てはめる型は、`val` の型、集める先の要素の型）。
 	//
 	// ```rust
@@ -920,8 +921,9 @@ type Requirements interface {
 	//
 	// 配線が、自分の名前空間の状態を名前で読む位置（`Atom` の `state`、`match` の対象）は、状態の単位の `get` を呼んで読む: `let <名前> = self.<状態の引数名>.get()?;`。
 	//
+	// - 式が、状態の値を使わない位置（リテラルの型のフィールドだけを読むパス `me.kind`。「値」の「リテラルの型のフィールド」）では、読まない: 読んだ値を使う式がなく、Rust のコンパイラが、使わない名前の warning を出す。その op が状態を読むことは、仕様の `Reads:`（Requirement.RUST_REQ14（コメント））に出ている。
 	// - 読むのは、その状態を使う文の直前。一つの文の中の同じ状態は、一度だけ読む。別の文なら、もう一度読む（文の間に効果が挟まりうる）。`match` の対象が状態なら、`match` の前に一度読み、アームの中の同じ状態の参照は、その値を使う。アームの本体だけが使う状態は、そのアームの中で読む: そのアームは、ブロックで書き、頭に `let` を置く。
-	// - 読んだ値の名前は、状態の名前の、関数の形。引数か、見えている `val`・`for` の変数の名前と当たれば、当たらなくなるまで末尾に `_` を足す。同じ状態をもう一度読むときも、同じ名前の `let` を、もう一度書く（Rust では、前の名前を、隠す）。
+	// - 読んだ値の名前は、状態の名前の、関数の形（予約語なら末尾に `_`）。引数か、見えている `val`・`for` の変数の名前と当たれば、当たらなくなるまで末尾に `_` を足す。同じ状態をもう一度読むときも、同じ名前の `let` を、もう一度書く（Rust では、前の名前を、隠す）。
 	//
 	// ### match
 	//
@@ -931,7 +933,7 @@ type Requirements interface {
 	//
 	// | 使われ方 | Rust |
 	// |---|---|
-	// | `val x = match …` | `let x = <match の式>;`（型を書いた `val` は `let x: <型> = …`） |
+	// | `val x = match …` | `let x: <型> = <match の式>;`（「文」の `val` と同じ） |
 	// | `x = match …` / `xs collect match …` | `x = <match の式>;` / `xs.push(<match の式>);` |
 	// | `return match …` | `return Ok(<match の式>);` |
 	// | 文の `match` | `<match の式>`（アームは、「アームの本体」の表の、文の `match` の列。値は、ない） |

@@ -16,3 +16,5 @@ RUST-INTERNAL	a._14	まだ実装していない: Rust の識別子にならな�
 RUST-INTERNAL	a._14	まだ実装していない: Rust の識別子にならない名前 _15（ケース。未決: #443）（classify a._14）
 RUST-INTERNAL	a.__	まだ実装していない: Rust の識別子にならない名前 __（宣言の名前。未決: #443）（op a.__）
 RUST-INTERNAL	a.run	まだ実装していない: Rust の識別子にならない名前 _10（引数。未決: #443）（op a.run）
+RUST-INTERNAL	a.locals	まだ実装していない: Rust の識別子にならない名前 _16（val。未決: #443）（op a.locals）
+RUST-INTERNAL	a.locals	まだ実装していない: Rust の識別子にならない名前 _17（for の変数。未決: #443）（op a.locals）

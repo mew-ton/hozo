@@ -13,18 +13,20 @@ import (
 //
 //   - N のモジュールの直下の、型の名前: model、scalar、union、exception の型。状態の単位 `<状態>State`（基底の状態と、述語で決まる状態の
 //     分類）と、入口の確かめを持つ単位を包む型 `Checked<状態>State`。述語で決まる分類の enum `<C>` と、値の分類と op の分類の、述語の trait `<C>Cases`。ops.rs を作る名前空間（N の op が
-//     一つでもある）でだけ、`Ops` と `Impl`。Leaves に置く op があるときだけ、`Leaves`。継ぎ目を持つ op があるときだけ、`Seams`。Rust が初めから見せている名前（preludeNames）と、予約語 `Self`
+//     一つでもある）でだけ、`Ops` と `Impl`。Leaves に置く op があるときだけ、`Leaves`。継ぎ目を持つ op があるときだけ、`Seams`。単位の対象の配線が呼ぶ、別の名前空間の口 `<M>Ops`。Rust が初めから見せている名前（preludeNames）と、予約語 `Self`
 //   - N のモジュールの直下の、値の名前: 効果の定数、述語で決まる分類の、判定の関数 `classify_<c>`
 //   - 一つの構造体のフィールド（model のフィールドのうち、リテラルの型でないもの、例外の引数）
 //   - 一つの enum のヴァリアント（union のアーム、述語で決まる分類のケース）と、予約語 `Self`
-//   - 一つの状態の単位のメソッド: その単位に出す、形で決まる問い合わせ（`is_empty`、`get`）と、read と、効果。状態の分類の単位では、
-//     ケースの述語と、効果
+//   - 一つの状態の単位のメソッド: その単位に出す、形で決まる問い合わせ（`is_empty`、`get`）と、形で決まる命令（`post`、`put`、`delete` の
+//     うち、単位の対象の配線が、直に呼んでいるもの）と、read と、効果。状態の分類の単位では、ケースの述語と、効果
 //   - 一つの述語の trait `<C>Cases` のメソッド（ない側のケースを除く、ケースの述語）
-//   - `Ops` のメソッド（export の op）。`Leaves` のメソッド。`Seams` のメソッド。`Impl` のメソッド（op と `new` と、継ぎ目を持つ op の、
+//   - `Ops` のメソッド（export の op）。`Leaves` のメソッド。一つの `<M>Ops` のメソッド。`Seams` のメソッド。`Impl` のメソッド（op と `new` と、継ぎ目を持つ op の、
 //     基底が出す中身 `<op>_body`）
 //   - 一つのメソッドの引数（op、read、効果）
+//   - 単位の対象の配線のメソッドの、引数と、見えている val と、for の変数（checkLocals）
 //
-// 要求が挙げる、ほかの名前（`<M>Ops`、形で決まる命令、val と for の変数）は、数えない: それを出す形を持つ仕様は、unimplemented.go の一覧が、先に断る。
+// 配線の本体の、途中の値の名前（`v<n>`）と、状態を読んだ値の名前は、数えない: 基底が、当たらない名前を選ぶ（Requirement.RUST_REQ8 の
+// 「名前」「状態の参照」）。
 
 // nameSet は、一つの場所（モジュール、構造体、trait、メソッド）の名前と、それを生んだ宣言。
 type nameSet struct {
@@ -79,6 +81,9 @@ func (e *emitter) checkNames() {
 		if len(u.checks) > 0 {
 			types.add("Checked"+u.typeName, u.kind()+" "+u.owner()+" の単位を包む型", u.owner())
 		}
+	}
+	for _, d := range e.deps {
+		types.add(d.typeName, "名前空間 "+d.namespace+" の口", "")
 	}
 	values := e.names("モジュール " + e.modulePath() + " の値")
 	for _, c := range e.predicateClassifies() {
@@ -154,6 +159,11 @@ func (e *emitter) checkNames() {
 				methods.add("is_empty", "形で決まる問い合わせ is_empty", "")
 			}
 			methods.add("get", "形で決まる問い合わせ get", "")
+			for _, op := range []ir.Operation{ir.OpPost, ir.OpPut, ir.OpDelete} {
+				if name := ir.Text(op); e.direct[u.state.Name][name] {
+					methods.add(name, "形で決まる命令 "+name, "")
+				}
+			}
 		}
 		for _, r := range u.reads {
 			methods.add(ident(short(r.Name)), "read "+r.Name, r.Name)
@@ -188,7 +198,51 @@ func (e *emitter) checkNames() {
 			}
 		}
 		e.checkParams("op", o.Name, o.Params)
+		if e.place(o) == placeWiring {
+			e.checkLocals(o)
+		}
 	}
+	for _, d := range e.deps {
+		methods := e.names("trait " + d.typeName + " のメソッド")
+		for _, o := range d.ops {
+			methods.add(ident(short(o.Name)), "op "+o.Name, o.Name)
+		}
+	}
+}
+
+// checkLocals は、配線 o のメソッドの、引数と、見えている val と、for の変数どうし。引数どうしは、checkParams が見る。
+func (e *emitter) checkLocals(o *ir.Op) {
+	var block func(stmts []ir.Statement, outer *nameSet)
+	inner := func(outer *nameSet) *nameSet {
+		names := e.names(outer.where)
+		for name, owner := range outer.owner {
+			names.owner[name], names.at[name] = owner, outer.at[name]
+		}
+		return names
+	}
+	block = func(stmts []ir.Statement, names *nameSet) {
+		for _, st := range stmts {
+			switch s := st.(type) {
+			case ir.ValStmt:
+				names.add(ident(s.Name), "val "+s.Name, o.Name)
+			case ir.ForStmt:
+				body := inner(names)
+				body.add(ident(s.Var), "for の変数 "+s.Var, o.Name)
+				block(s.Body, body)
+			case ir.DisjointStmt:
+				for _, arm := range s.Arms {
+					block(arm.Statements, inner(names))
+				}
+			}
+		}
+	}
+	names := e.names("op " + o.Name + " のメソッドの、引数と val と for の変数")
+	for _, p := range o.Params {
+		if _, taken := names.owner[ident(p.Name)]; !taken {
+			names.owner[ident(p.Name)], names.at[ident(p.Name)] = "引数 "+p.Name, o.Name
+		}
+	}
+	block(o.Body.Statements, names)
 }
 
 // checkParams は、一つのメソッドの、引数どうし。

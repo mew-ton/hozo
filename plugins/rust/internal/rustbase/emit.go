@@ -121,6 +121,12 @@ type emitter struct {
 	// 値の分類と op の分類（別の名前空間のものを含む）。分類の FQN の辞書順。配線の match が使う分類は、まだ、数えない（match は、まだ実装
 	// していない。wiring.go が断る）。
 	predicates []*predicate
+	// deps は、単位の対象の配線が呼ぶ、別の名前空間（Requirement.RUST_REQ7 の「別の名前空間の op」。名前空間の FQN の辞書順）。
+	// depOf は、名前空間の FQN → それ。
+	deps  []*dep
+	depOf map[string]*dep
+	// direct は、単位の対象の配線が、直に呼ぶ組み込みの効果（状態の FQN → 操作の名前 → 真。同「状態の単位」の、形で決まる命令）。
+	direct map[string]map[string]bool
 	// seamsParam は、Impl::new の引数 seams（= Impl のフィールド）の名前（Requirement.RUST_REQ10）。継ぎ目を持つ op がなければ ""。
 	seamsParam string
 
@@ -140,6 +146,14 @@ type unit struct {
 	// checks は、入口の確かめ（Requirement.RUST_REQ7 の「効果の入口の確かめ」）が使う分類と、包む型のフィールドの名前（分類の FQN の
 	// 辞書順）。空なら、この単位は、包まない。
 	checks []unitCheck
+}
+
+// dep は、単位の対象の配線が呼ぶ、別の名前空間一つ: trait `<M>Ops`。
+type dep struct {
+	namespace string
+	typeName  string   // trait の名前
+	param     string   // Impl::new の引数（= Impl のフィールド）の名前
+	ops       []*ir.Op // 単位の対象の配線が呼ぶ op（M の宣言順）
 }
 
 // predicate は、Impl::new の、分類の述語の引数一つ。
@@ -424,14 +438,24 @@ func (e *emitter) prepare() {
 	}
 	// N の op: 単位の対象の op と、単位の対象の配線が呼んでいる、単位の対象でない N の op（本体のない op として出す）
 	e.inUnit = map[string]bool{}
+	e.depOf = map[string]*dep{}
+	e.direct = map[string]map[string]bool{}
 	called := map[string]bool{}
 	for _, d := range e.ns.Decls {
 		if o, ok := ir.As[ir.Op](d); ok && files[o.Span.File] {
 			e.inUnit[o.Name] = true
 			if o.Body != nil {
 				eachCall(o.Body, func(c *ir.Call) {
-					if callee, isOp := c.Callee.(ir.OpCallee); isOp {
+					switch callee := c.Callee.(type) {
+					case ir.OpCallee:
 						called[callee.Op] = true
+					case ir.EffectCallee:
+						if x, isDirect := callee.Effect.(ir.DirectEffect); isDirect {
+							if e.direct[x.State] == nil {
+								e.direct[x.State] = map[string]bool{}
+							}
+							e.direct[x.State][ir.Text(x.Operation)] = true
+						}
 					}
 				})
 			}
@@ -442,6 +466,26 @@ func (e *emitter) prepare() {
 			e.ops = append(e.ops, o)
 		}
 	}
+	// 別の名前空間の口: 単位の対象の配線が呼ぶ op の、名前空間ごと（FQN の辞書順）。op は、その名前空間の宣言順
+	for fqn := range called {
+		if m, known := e.declNS[fqn]; known && m != e.view.Viewer && e.depOf[m] == nil {
+			d := &dep{namespace: m}
+			for _, seg := range strings.Split(m, ".") {
+				d.typeName += typeForm(seg)
+			}
+			d.typeName += "Ops"
+			if ns := e.p.Namespace(m); ns != nil {
+				for _, decl := range ns.Decls {
+					if o, ok := ir.As[ir.Op](decl); ok && called[o.Name] {
+						d.ops = append(d.ops, o)
+					}
+				}
+			}
+			e.depOf[m] = d
+			e.deps = append(e.deps, d)
+		}
+	}
+	sort.Slice(e.deps, func(i, j int) bool { return e.deps[i].namespace < e.deps[j].namespace })
 	// 入口の確かめが使う分類（FQN の辞書順）と、それを使う単位
 	used := map[string]*predicate{}
 	usedBy := map[*unit]map[string]bool{}
@@ -524,6 +568,20 @@ func (e *emitter) nameParams() {
 			pr.param += "_"
 		}
 		taken[pr.param] = true
+	}
+	for _, d := range e.deps {
+		segs := strings.Split(d.namespace, ".")
+		for i, seg := range segs {
+			segs[i] = funcForm(seg)
+		}
+		d.param = strings.Join(segs, "_")
+		if keywords[d.param] {
+			d.param += "_"
+		}
+		for taken[d.param] {
+			d.param += "_"
+		}
+		taken[d.param] = true
 	}
 	for _, o := range e.ops {
 		if len(e.seamsOf(o)) > 0 {

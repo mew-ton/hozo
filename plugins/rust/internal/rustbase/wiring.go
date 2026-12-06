@@ -8,9 +8,8 @@ import (
 )
 
 // このファイルは wiring.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）: `impl Impl` 一つに、単位の対象の配線の本体を、
-// 宣言順に。実装しているのは、文が、呼び出しの文（`<呼び出し>?;`）と、型をそろえる必要のない `return <呼び出し>;` だけで、呼ぶ先が、
-// 同じ名前空間の op（葉でも配線でも。「返らない」呼び出しを除く）、read、宣言した効果で、引数が、その配線の引数の名前だけの本体。ほかの書き方は、まだ実装していない（body が、
-// コード RUST-INTERNAL で断る。try と、型を unknown にそろえる式は、RUST_REQ22）。
+// 宣言順に。文は、このファイル。値と、型をそろえる式は、values.go。まだ実装していない書き方（match と、型の決まらない val。一覧の
+// 持ち主は unimplemented.go）は、コード RUST-INTERNAL で断る。try と、型を unknown にそろえる式は、RUST_REQ22。
 
 // genWiring は wiring.rs の本体。単位の対象の配線がなければ ""。
 func (e *emitter) genWiring() string {
@@ -37,11 +36,31 @@ func (e *emitter) genWiring() string {
 	return "impl Impl {\n" + strings.Join(methods, "\n") + "}\n"
 }
 
-// wiringBody は、配線の本体一つを書く間の状態。
+// local は、配線の本体の中の名前一つ: 引数、val、for の変数。
+type local struct {
+	name string  // 仕様の名前
+	rust string  // Rust の名前
+	typ  ir.Type // 仕様の型
+	id   int     // 本体の中で、宣言した順の番号（引数が先）
+}
+
+// wiringBody は、配線の本体一つを書く間の状態。本体は、二度書く（body）: 一度目は、どの名前が読まれるかを知るためで、二度目が、出力。
 type wiringBody struct {
-	e    *emitter
-	o    *ir.Op
-	read map[string]bool // 本体が読んだ引数（仕様の名前）
+	e *emitter
+	o *ir.Op
+	// read は、本体が読んだ名前（local.id）。known は、一度目に分かった read（一度目の間は nil: どの名前も、読まれるものとして書く）。
+	read  map[int]bool
+	known map[int]bool
+	// scopes は、見えている名前（内側のブロックが、後ろ）。nextID は、次の local.id。
+	scopes []map[string]*local
+	nextID int
+	// taken は、途中の値の名前 v<n> が避ける名前（Requirement.RUST_REQ8 の「名前」）。nextTemp は、次の n。
+	taken    map[string]bool
+	nextTemp int
+	// states は、いまの文の前で読んだ状態（状態の FQN → 読んだ値の Rust の名前。同「状態の参照」）。
+	states map[string]string
+	// where は、いま書いている値の位置（診断に書く）。
+	where string
 }
 
 // unimplemented は、まだ実装していない書き方の診断（位置は、その op）。
@@ -49,61 +68,387 @@ func (w *wiringBody) unimplemented(what string) {
 	w.e.errorf(codeInternal, w.o.Name, "まだ実装していない: %s（op %s の配線の本体）", what, w.o.Name)
 }
 
-// body は、配線 o の本体（字下げは空白八つ。Requirement.RUST_REQ8 の「文」）。本体が読まない引数は、頭に、引数の順に `let _ = &<引数>;`
-// （同「名前」）。戻り値のない配線は、最後に `Ok(())`。
+// internal は、検査を通った IR には来ないはずの形の診断。
+func (w *wiringBody) internal(format string, args ...any) {
+	w.e.errorf(codeInternal, w.o.Name, "op %s の配線の本体: %s（検査を通った IR には来ないはずの形）", w.o.Name, fmt.Sprintf(format, args...))
+}
+
+// body は、配線 o の本体（字下げは空白八つ。Requirement.RUST_REQ8 の「文」）。
 func (e *emitter) body(o *ir.Op) string {
-	w := &wiringBody{e: e, o: o, read: map[string]bool{}}
-	var lines []string
-	returned := false
-	for _, st := range o.Body.Statements {
-		switch s := st.(type) {
-		case ir.CallStmt:
-			if call, _, ok := w.call(&s.Call); ok {
-				lines = append(lines, call+"?;")
-			}
-		case ir.ReturnStmt:
-			returned = true
-			x, isCall := s.Expr.(ir.CallExpr)
-			if !isCall {
-				w.unimplemented("値か match を返す return")
-				continue
-			}
-			if s.Arm != nil {
-				w.unimplemented("union に入れる値（return）")
-				continue
-			}
-			call, returns, ok := w.call(&x.Call)
-			if !ok {
-				continue
-			}
-			if e.opReturn(o) != e.returnType(returns, o.Name) {
-				w.align(returns, o.Returns, "return の呼び出しの結果")
-				continue
-			}
-			lines = append(lines, "return "+call+";")
-		case ir.TryStmt:
-			e.errorf(codeNoForm, o.Name, "op %s の配線の本体が、try { … } catch を持つ。トランスパイラ rust は、まだ、その Rust の形を持たない", o.Name)
-		default:
-			w.unimplemented(stmtKind(st))
-		}
+	first := &wiringBody{e: e, o: o}
+	first.run()
+	second := &wiringBody{e: e, o: o, known: first.read}
+	return second.run()
+}
+
+// run は、本体を一度書く。本体が読まない引数は、頭に、引数の順に `let _ = &<引数>;`（同「名前」）。戻り値のない配線は、最後に `Ok(())`。
+func (w *wiringBody) run() string {
+	w.read = map[int]bool{}
+	w.taken = map[string]bool{}
+	w.push()
+	params := make([]*local, len(w.o.Params))
+	for i, p := range w.o.Params {
+		params[i] = w.declare(p.Name, p.Type)
 	}
-	if !returned {
-		if o.Returns != nil {
+	ir.WalkStatements(w.o.Body.Statements, func(st ir.Statement) {
+		switch s := st.(type) {
+		case ir.ValStmt:
+			w.taken[ident(s.Name)] = true
+		case ir.ForStmt:
+			w.taken[ident(s.Var)] = true
+		}
+		for _, state := range w.e.ownStates(st) {
+			w.taken[ident(short(state))] = true
+		}
+	})
+	lines, ends := w.block(w.o.Body.Statements)
+	if !ends {
+		if w.o.Returns != nil {
 			w.unimplemented("return で終わらない、値を返す配線")
 		}
 		lines = append(lines, "Ok(())")
 	}
 	var head []string
-	for _, p := range o.Params {
-		if !w.read[p.Name] {
-			head = append(head, "let _ = &"+ident(p.Name)+";")
+	for _, p := range params {
+		if !w.isRead(p) {
+			head = append(head, "let _ = &"+p.rust+";")
 		}
 	}
 	var b strings.Builder
-	for _, line := range append(head, lines...) {
-		b.WriteString("        " + line + "\n")
+	for _, line := range indent(append(head, lines...), "        ") {
+		b.WriteString(line + "\n")
 	}
 	return b.String()
+}
+
+// indent は、行（中に改行を持つものを含む）の、すべての行の頭に、prefix を足す。
+func indent(lines []string, prefix string) []string {
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		out[i] = prefix + strings.ReplaceAll(line, "\n", "\n"+prefix)
+	}
+	return out
+}
+
+func (w *wiringBody) push() { w.scopes = append(w.scopes, map[string]*local{}) }
+func (w *wiringBody) pop()  { w.scopes = w.scopes[:len(w.scopes)-1] }
+
+// declare は、名前 name（型 typ）を、いちばん内側のブロックに足す。
+func (w *wiringBody) declare(name string, typ ir.Type) *local {
+	l := &local{name: name, rust: ident(name), typ: typ, id: w.nextID}
+	w.nextID++
+	w.taken[l.rust] = true
+	w.scopes[len(w.scopes)-1][name] = l
+	return l
+}
+
+// lookupLocal は、見えている名前 name。なければ、診断を足して nil。
+func (w *wiringBody) lookupLocal(name string) *local {
+	for i := len(w.scopes) - 1; i >= 0; i-- {
+		if l := w.scopes[i][name]; l != nil {
+			return l
+		}
+	}
+	w.internal("名前 %s が、見えていない", name)
+	return nil
+}
+
+// isRead は、名前 l が、本体のどこかで読まれるか（一度目の間は、いつも真）。
+func (w *wiringBody) isRead(l *local) bool { return w.known == nil || w.known[l.id] }
+
+// temp は、次の、途中の値の名前 v<n>（Requirement.RUST_REQ8 の「名前」: 本体に現れる順に、0 から。引数、val、for の変数、状態を
+// 読んだ値の名前は、飛ばす）。release は、使わなかった名前を返す関数。
+func (w *wiringBody) temp() (name string, release func()) {
+	before := w.nextTemp
+	for {
+		name = fmt.Sprintf("v%d", w.nextTemp)
+		w.nextTemp++
+		if !w.taken[name] {
+			break
+		}
+	}
+	return name, func() { w.nextTemp = before }
+}
+
+// block は、文の並び stmts の行（字下げなし。中のブロックは、空白四つずつ）。ends は、最後の文が、メソッドを終える文（return か、
+// 「返らない」呼び出し）か。
+func (w *wiringBody) block(stmts []ir.Statement) (lines []string, ends bool) {
+	for _, st := range stmts {
+		var out []string
+		out, ends = w.statement(st)
+		lines = append(lines, out...)
+	}
+	return lines, ends
+}
+
+// nested は、中のブロックの文の並び stmts の行（空白四つ、字下げする）。中で宣言した名前は、外から見えない。
+func (w *wiringBody) nested(stmts []ir.Statement) []string {
+	w.push()
+	lines, _ := w.block(stmts)
+	w.pop()
+	return indent(lines, "    ")
+}
+
+// statement は、文 st の行（Requirement.RUST_REQ8 の「文」の表）。使う状態は、文の前で読む（同「状態の参照」）。
+func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
+	lines = w.readStates(st)
+	add := func(more ...string) { lines = append(lines, more...) }
+	switch s := st.(type) {
+	case ir.ValStmt:
+		if s.Type == nil {
+			w.unimplemented("型の決まらない val " + s.Name + "（未決: #451）")
+			w.declare(s.Name, ir.CoreType{Name: ir.CoreUnknown})
+			return lines, false
+		}
+		typ := w.rtype(s.Type)
+		switch x := s.Expr.(type) {
+		case nil:
+			l := w.declare(s.Name, s.Type)
+			if s.Collected {
+				add("let mut " + l.rust + ": " + typ + " = Vec::new();")
+			} else {
+				add("let " + l.rust + ": " + typ + ";")
+			}
+		case ir.MatchExpr:
+			w.unimplemented("match を入れる val の文")
+			w.declare(s.Name, s.Type)
+		default:
+			w.where = "val " + s.Name
+			code := w.expr(x, s.Type, s.Arm)
+			l := w.declare(s.Name, s.Type) // 式は、自分の名前を、まだ見ない
+			add("let " + l.rust + ": " + typ + " = " + code + ";")
+			if !w.isRead(l) {
+				add("let _ = &" + l.rust + ";")
+			}
+		}
+	case ir.AssignStmt:
+		if _, isMatch := s.Expr.(ir.MatchExpr); isMatch {
+			w.unimplemented("match を入れる、値を入れる文")
+			return lines, false
+		}
+		l := w.lookupLocal(s.Name)
+		if l == nil {
+			return lines, false
+		}
+		w.where = "値を入れる文 " + s.Name
+		add(l.rust + " = " + w.expr(s.Expr, l.typ, s.Arm) + ";")
+		if !w.isRead(l) {
+			add("let _ = &" + l.rust + ";")
+		}
+	case ir.CollectStmt:
+		if _, isMatch := s.Expr.(ir.MatchExpr); isMatch {
+			w.unimplemented("match を集める文")
+			return lines, false
+		}
+		l := w.lookupLocal(s.Name)
+		if l == nil {
+			return lines, false
+		}
+		of, isArray := stripCase(l.typ).(ir.ArrayType)
+		if !isArray {
+			w.internal("集める先 %s の型 %s が、並びでない", s.Name, typeDisplay(l.typ))
+			return lines, false
+		}
+		w.where = "集める文 " + s.Name
+		add(l.rust + ".push(" + w.expr(s.Expr, of.Of, s.Arm) + ");")
+	case ir.CallStmt:
+		call, _, never, ok := w.call(&s.Call)
+		if !ok {
+			return lines, false
+		}
+		if never {
+			add("match " + call + "? {}")
+			return lines, true
+		}
+		add(call + "?;")
+	case ir.ReturnStmt:
+		switch x := s.Expr.(type) {
+		case ir.MatchExpr:
+			w.unimplemented("match を返す return")
+		case ir.CallExpr:
+			call, returns, never, ok := w.call(&x.Call)
+			switch {
+			case !ok:
+			case never:
+				add("match " + call + "? {}")
+			case s.Arm == nil && w.e.opReturn(w.o) == w.e.returnType(returns, w.o.Name):
+				add("return " + call + ";")
+			case returns == nil || w.o.Returns == nil:
+				w.internal("return の呼び出しの結果（%s）を、戻り値（%s）にできない", displayOrVoid(returns), displayOrVoid(w.o.Returns))
+			default:
+				w.where = "return の呼び出しの結果"
+				add("return Ok(" + w.from(value{code: call + "?", typ: returns}, w.o.Returns, false, s.Arm) + ");")
+			}
+		case ir.AtomExpr:
+			if w.o.Returns == nil {
+				w.internal("戻り値のない配線が、値を返す")
+				break
+			}
+			w.where = "return の値"
+			add("return Ok(" + w.value(x.Atom, w.o.Returns, false, s.Arm) + ");")
+		}
+		return lines, true
+	case ir.ForStmt:
+		w.where = "for の並び"
+		seq := w.atom(s.Of, ir.ArrayType{Of: s.VarType})
+		w.push()
+		v := w.declare(s.Var, s.VarType)
+		body, _ := w.block(s.Body)
+		w.pop()
+		name := v.rust
+		if !w.isRead(v) {
+			name = "_"
+		}
+		if s.Disjoint {
+			add("// disjoint")
+		}
+		add("for " + name + " in " + seq.receiver() + ".iter() {")
+		add(indent(body, "    ")...)
+		add("}")
+	case ir.DisjointStmt:
+		add("// disjoint", "{")
+		w.push()
+		for _, arm := range s.Arms {
+			if arm.Block {
+				add("    {")
+				add(indent(w.nested(arm.Statements), "    ")...)
+				add("    }")
+				continue
+			}
+			out, _ := w.block(arm.Statements)
+			add(indent(out, "    ")...)
+		}
+		w.pop()
+		add("}")
+	case ir.TryStmt:
+		w.e.errorf(codeNoForm, w.o.Name, "op %s の配線の本体が、try { … } catch を持つ。トランスパイラ rust は、まだ、その Rust の形を持たない", w.o.Name)
+	default:
+		w.unimplemented(stmtKind(st))
+	}
+	return lines, false
+}
+
+// expr は、式 x（呼び出しか、値）を、型 to の位置に置く式。arm は、その位置が、union に入れる位置なら、そのアーム。
+func (w *wiringBody) expr(x ir.Expr, to ir.Type, arm *ir.ArmRef) string {
+	switch x := x.(type) {
+	case ir.CallExpr:
+		call, returns, never, ok := w.call(&x.Call)
+		if !ok {
+			return "()"
+		}
+		if never || returns == nil {
+			w.internal("%s に、値を返さない呼び出しを入れる", w.where)
+			return "()"
+		}
+		return w.from(value{code: call + "?", typ: returns}, to, false, arm)
+	case ir.AtomExpr:
+		return w.value(x.Atom, to, false, arm)
+	}
+	w.internal("%s の式 %T", w.where, x)
+	return "()"
+}
+
+// ownAtoms は、文 st そのものが持つ値（中のブロックの文の値は、含まない）。
+func ownAtoms(st ir.Statement) []ir.Atom {
+	var out []ir.Atom
+	expr := func(x ir.Expr) {
+		switch x := x.(type) {
+		case ir.CallExpr:
+			for _, a := range x.Call.Args {
+				out = append(out, a.Value)
+			}
+		case ir.AtomExpr:
+			out = append(out, x.Atom)
+		}
+	}
+	switch s := st.(type) {
+	case ir.ValStmt:
+		expr(s.Expr)
+	case ir.AssignStmt:
+		expr(s.Expr)
+	case ir.CollectStmt:
+		expr(s.Expr)
+	case ir.ReturnStmt:
+		expr(s.Expr)
+	case ir.CallStmt:
+		expr(ir.CallExpr{Call: s.Call})
+	case ir.ForStmt:
+		out = append(out, s.Of)
+	}
+	return out
+}
+
+// ownStates は、文 st そのものの値が読む状態の FQN（現れる順。同じ状態は、一度）。値を使わない式（detachedPath）の状態は、読まない。
+func (e *emitter) ownStates(st ir.Statement) []string {
+	var out []string
+	seen := map[string]bool{}
+	var walk func(a ir.Atom)
+	walk = func(a ir.Atom) {
+		switch x := a.(type) {
+		case ir.StateAtom:
+			if s, isState := ir.As[ir.State](e.lookup(x.State)); isState && e.detachedPath(s.Type, x.Path) {
+				return
+			}
+			if !seen[x.State] {
+				seen[x.State] = true
+				out = append(out, x.State)
+			}
+		case ir.RecordAtom:
+			for _, f := range x.Fields {
+				walk(f.Value)
+			}
+		case ir.ListAtom:
+			for _, it := range x.Items {
+				walk(it.Value)
+			}
+		case ir.CoalesceAtom:
+			walk(x.Value)
+			walk(x.Fallback)
+		}
+	}
+	for _, a := range ownAtoms(st) {
+		walk(a)
+	}
+	return out
+}
+
+// readStates は、文 st が使う状態を読む行（Requirement.RUST_REQ8 の「状態の参照」）: 状態ごとに `let <名前> = self.<状態の引数名>.get()?;`。
+// 名前は、状態の名前の、関数の形（予約語なら末尾に _）。引数か、見えている val・for の変数の名前と当たれば、当たらなくなるまで、
+// 末尾に _ を足す。
+func (w *wiringBody) readStates(st ir.Statement) []string {
+	w.states = map[string]string{}
+	var lines []string
+	for _, state := range w.e.ownStates(st) {
+		var u *unit
+		for _, x := range w.e.units {
+			if x.state != nil && x.state.Name == state {
+				u = x
+			}
+		}
+		if u == nil {
+			w.internal("状態 %s の単位が、名前空間 %s にない", state, w.e.view.Viewer)
+			continue
+		}
+		name := ident(short(state))
+		for w.visible(name) {
+			name += "_"
+		}
+		w.states[state] = name
+		lines = append(lines, "let "+name+" = self."+u.param+".get()?;")
+	}
+	return lines
+}
+
+// visible は、Rust の名前 name の、引数か val か for の変数が、見えているか。
+func (w *wiringBody) visible(name string) bool {
+	for _, scope := range w.scopes {
+		for _, l := range scope {
+			if l.rust == name {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // emitted は、op fqn が、この出力の op（N の op）か。
@@ -119,32 +464,17 @@ func (e *emitter) emitted(fqn string) bool {
 // stmtKind は、まだ実装していない文 st の、呼び名（Requirement.RUST_REQ8 の「文」の表の言葉）。
 func stmtKind(st ir.Statement) string {
 	switch st.(type) {
-	case ir.ValStmt:
-		return "val の文"
-	case ir.AssignStmt:
-		return "値を入れる文"
-	case ir.CollectStmt:
-		return "集める文"
 	case ir.MatchStmt:
 		return "match の文"
-	case ir.DisjointStmt:
-		return "disjoint の文"
-	case ir.ForStmt:
-		return "for の文"
 	case ir.ThrowStmt:
 		return "throw の文"
 	}
 	return fmt.Sprintf("配線の文 %T", st)
 }
 
-// align は、型をそろえる必要がある位置（型 from の値を、型 to の位置に渡す。型がなければ、戻り値のないこと）の診断: 型を unknown に
-// そろえる式（alignsToUnknown）なら、RUST_REQ22。そうでなければ、まだ実装していない。
-func (w *wiringBody) align(from, to ir.Type, where string) {
-	if alignsToUnknown(from, to) {
-		w.e.errorf(codeNoForm, w.o.Name, "op %s の配線の本体が、型を unknown にそろえる式を持つ（%s: %s を %s に）。トランスパイラ rust は、まだ、その Rust の形を持たない", w.o.Name, where, displayOrVoid(from), displayOrVoid(to))
-		return
-	}
-	w.unimplemented("型をそろえる式（" + where + ": " + displayOrVoid(from) + " を " + displayOrVoid(to) + " に）")
+// noForm は、型を unknown にそろえる式（alignsToUnknown）の診断（RUST_REQ22）。
+func (w *wiringBody) noForm(from, to ir.Type) {
+	w.e.errorf(codeNoForm, w.o.Name, "op %s の配線の本体が、型を unknown にそろえる式を持つ（%s: %s を %s に）。トランスパイラ rust は、まだ、その Rust の形を持たない", w.o.Name, w.where, displayOrVoid(from), displayOrVoid(to))
 }
 
 func displayOrVoid(t ir.Type) string {
@@ -194,64 +524,70 @@ func (e *emitter) returnType(t ir.Type, at string) string {
 	return e.rustType(t, at)
 }
 
-// call は、呼び出し c の式（`?` を付ける前。Requirement.RUST_REQ8 の「呼び出し」）と、その結果の型（戻り値がなければ nil）。書けなければ、
-// 診断を足して、ok は偽。
-func (w *wiringBody) call(c *ir.Call) (expr string, returns ir.Type, ok bool) {
+// call は、呼び出し c の式（`?` を付ける前。Requirement.RUST_REQ8 の「呼び出し」）と、その結果の型（戻り値がなければ nil）。never は、
+// 「返らない」呼び出し（never を返す op）。書けなければ、診断を足して、ok は偽。
+func (w *wiringBody) call(c *ir.Call) (expr string, returns ir.Type, never, ok bool) {
 	e := w.e
 	if len(c.Bound) > 0 {
 		w.unimplemented("bind で埋まる位置を持つ呼び出し")
-		return "", nil, false
+		return "", nil, false, false
 	}
 	var target string
 	var params []ir.OpParam
 	switch callee := c.Callee.(type) {
 	case ir.OpCallee:
-		if e.declNS[callee.Op] != e.view.Viewer {
-			w.unimplemented("別の名前空間の op " + callee.Op + " の呼び出し（<M>Ops）")
-			return "", nil, false
-		}
 		op, isOp := ir.As[ir.Op](e.lookup(callee.Op))
 		if !isOp {
-			e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ op %s の宣言がない（検査を通った IR には来ないはずの形）", w.o.Name, callee.Op)
-			return "", nil, false
+			w.internal("呼ぶ op %s の宣言がない", callee.Op)
+			return "", nil, false, false
 		}
-		if ir.IsNever(op.Returns) {
-			w.unimplemented("「返らない」呼び出し（never を返す op " + callee.Op + "）")
-			return "", nil, false
-		}
-		if !e.emitted(op.Name) {
+		target = "self." + ident(short(op.Name))
+		if m := e.declNS[callee.Op]; m != e.view.Viewer {
+			// 別の名前空間の op は、その口 <M>Ops を通して呼ぶ
+			d := e.depOf[m]
+			if d == nil {
+				e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ op %s の名前空間 %s の口がない（生成器の不具合）", w.o.Name, callee.Op, m)
+				return "", nil, false, false
+			}
+			target = "self." + d.param + "." + ident(short(op.Name))
+		} else if !e.emitted(op.Name) {
 			e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ op %s が、N の op にない（生成器の不具合）", w.o.Name, callee.Op)
-			return "", nil, false
+			return "", nil, false, false
 		}
-		target, params, returns = "self."+ident(short(op.Name)), op.Params, op.Returns
+		params, returns, never = op.Params, op.Returns, ir.IsNever(op.Returns)
 	case ir.ReadCallee:
 		r, isRead := ir.As[ir.Read](e.lookup(callee.Read))
 		u := e.unitOf[callee.Read]
 		if !isRead || u == nil {
-			e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ read %s の、状態の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", w.o.Name, callee.Read, e.view.Viewer)
-			return "", nil, false
+			w.internal("呼ぶ read %s の、状態の単位が、名前空間 %s にない", callee.Read, e.view.Viewer)
+			return "", nil, false, false
 		}
 		target, params, returns = "self."+u.param+"."+ident(short(r.Name)), r.Params, r.Returns
 	case ir.EffectCallee:
-		named, isNamed := callee.Effect.(ir.NamedEffect)
-		if !isNamed {
-			w.unimplemented("直に呼ぶ組み込みの効果 " + ir.Text(callee.Effect) + "（形で決まる命令）")
-			return "", nil, false
+		switch x := callee.Effect.(type) {
+		case ir.NamedEffect:
+			fx, isEffect := ir.As[ir.Effect](e.lookup(x.Effect))
+			u := e.unitOf[x.Effect]
+			if !isEffect || u == nil {
+				w.internal("呼ぶ効果 %s の、宛先の単位が、名前空間 %s にない", x.Effect, e.view.Viewer)
+				return "", nil, false, false
+			}
+			target, params = "self."+u.param+"."+ident(short(fx.Name)), fx.Params
+		case ir.DirectEffect:
+			// 直に呼ぶ組み込みの効果は、状態の単位の、形で決まる命令
+			u := e.stateUnit(x.State)
+			if u == nil {
+				w.internal("直に呼ぶ組み込みの効果 %s の、状態の単位が、名前空間 %s にない", ir.Text(callee.Effect), e.view.Viewer)
+				return "", nil, false, false
+			}
+			target, params = "self."+u.param+"."+ir.Text(x.Operation), directParams(u.state, x.Operation)
 		}
-		x, isEffect := ir.As[ir.Effect](e.lookup(named.Effect))
-		u := e.unitOf[named.Effect]
-		if !isEffect || u == nil {
-			e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ効果 %s の、宛先の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", w.o.Name, named.Effect, e.view.Viewer)
-			return "", nil, false
-		}
-		target, params, returns = "self."+u.param+"."+ident(short(x.Name)), x.Params, nil
 	default:
 		w.unimplemented("本体のあるデコレータの中の、包んだ関数の呼び出し")
-		return "", nil, false
+		return "", nil, false, false
 	}
 	// 引数は、呼ぶ先の引数の順に、`&<値>`。渡されていない省略可能な引数は `&None`
 	args := make([]string, 0, len(params))
-	ok = true
 	for _, p := range params {
 		var arg *ir.CallArg
 		for i := range c.Args {
@@ -263,36 +599,27 @@ func (w *wiringBody) call(c *ir.Call) (expr string, returns ir.Type, ok bool) {
 			args = append(args, "&None")
 			continue
 		}
-		if arg.Arm != nil {
-			w.unimplemented("union に入れる値（引数 " + p.Name + "）")
-			ok = false
-			continue
-		}
-		name, isName := arg.Value.(ir.NameAtom)
-		if !isName || len(name.Path) != 1 {
-			w.unimplemented("引数 " + p.Name + " の値（配線の引数の名前そのものでない値）")
-			ok = false
-			continue
-		}
-		var from ir.Type
-		found := false
-		for _, own := range w.o.Params {
-			if own.Name == name.Path[0] {
-				from, found = own.Type, true
-			}
-		}
-		if !found {
-			w.unimplemented("引数 " + p.Name + " の値（配線の引数でない名前 " + name.Path[0] + ": val か for の変数）")
-			ok = false
-			continue
-		}
-		w.read[name.Path[0]] = true
-		if e.rustType(from, w.o.Name) != e.rustType(p.Type, w.o.Name) {
-			w.align(from, p.Type, "引数 "+p.Name)
-			ok = false
-			continue
-		}
-		args = append(args, "&"+ident(name.Path[0]))
+		w.where = "引数 " + p.Name
+		args = append(args, w.argument(arg.Value, p.Type, arg.Arm))
 	}
-	return target + "(" + strings.Join(args, ", ") + ")", returns, ok
+	return target + "(" + strings.Join(args, ", ") + ")", returns, never, true
+}
+
+// stateUnit は、基底の状態 fqn の単位。N になければ nil。
+func (e *emitter) stateUnit(fqn string) *unit {
+	for _, u := range e.units {
+		if u.state != nil && u.state.Name == fqn {
+			return u
+		}
+	}
+	return nil
+}
+
+// directParams は、状態 st の、形で決まる命令 op の引数（main/docs/check.md「直に呼ぶ組み込みの効果」の表）: 値を取る操作は、状態の
+// 要素の型の value 一つ。nullable の delete は、なし。
+func directParams(st *ir.State, op ir.Operation) []ir.OpParam {
+	if op == ir.OpDelete && st.Shape == ir.StateNullable {
+		return nil
+	}
+	return []ir.OpParam{{Name: ir.DirectEffectParam, Type: st.Element}}
 }

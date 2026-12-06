@@ -1,0 +1,12 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8（配線の本体）の
+# 「値」（Atom の表、型をそろえる、union に入れる、リテラルの型のフィールド、省略可能を通るパス）と、「名前」の、途中の値の名前。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust"]
+out         = "src/app"
+
+# app が使う型の置き場（main/docs/config.md「型の置き場」）: 別の名前空間の型は、完全なパス crate::kit::…
+[[emit]]
+namespace   = "kit"
+transpilers = ["rust"]
+out         = "src/kit"

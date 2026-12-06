@@ -34,3 +34,9 @@ RUST_REQ16	c.classes.light	trait LoadState のメソッドの名前 light が当
 RUST_REQ16	c.seams.Seams	モジュール crate::c::seams の型の名前 Seams が当たる: 基底の trait Seams と model c.seams.Seams（直すのは仕様の名前）
 RUST_REQ16	c.seams.login_body	Impl のメソッドの名前 login_body が当たる: op c.seams.login の中身のメソッド と op c.seams.login_body（直すのは仕様の名前）
 RUST_REQ16	c.seams.twice	trait Seams のメソッドの名前 twice_c_seams_tagged が当たる: op c.seams.twice の 1 番目の継ぎ目 @c.seams.tagged と op c.seams.twice の 2 番目の継ぎ目 @c.seams.tagged（直すのは仕様の名前）
+RUST_REQ16	c.wires.CFarOps	モジュール crate::c::wires の型の名前 CFarOps が当たる: 名前空間 c.far の口 と model c.wires.CFarOps（直すのは仕様の名前）
+RUST_REQ16	c.wires.post	trait RowsState のメソッドの名前 post が当たる: 形で決まる命令 post と read c.wires.post（直すのは仕様の名前）
+RUST_REQ16	c.wires.run	op c.wires.run のメソッドの、引数と val と for の変数の名前 user_id が当たる: 引数 userId と val user_id（直すのは仕様の名前）
+RUST_REQ16	c.wires.run	op c.wires.run のメソッドの、引数と val と for の変数の名前 foo_bar が当たる: val fooBar と val foo_bar（直すのは仕様の名前）
+RUST_REQ16	c.wires.run	op c.wires.run のメソッドの、引数と val と for の変数の名前 row が当たる: 引数 row と for の変数 Row（直すのは仕様の名前）
+RUST_REQ16	c.far.foo_bar	trait CFarOps のメソッドの名前 foo_bar が当たる: op c.far.fooBar と op c.far.foo_bar（直すのは仕様の名前）

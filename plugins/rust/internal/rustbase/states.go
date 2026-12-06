@@ -7,9 +7,9 @@ import (
 )
 
 // このファイルは states.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「状態の単位」）: 基底の状態と、述語で決まる状態の分類
-// ごとに、trait `<状態>State`（宣言順）。基底の状態の単位のメソッドは、形で決まる問い合わせ、read（宣言順）、効果（宣言順）。状態の分類の
+// ごとに、trait `<状態>State`（宣言順）。基底の状態の単位のメソッドは、形で決まる問い合わせ、形で決まる命令（配線が直に呼ぶものだけ）、read（宣言順）、効果（宣言順）。状態の分類の
 // 単位のメソッドは、ケースごとの述語（宣言順）、効果（宣言順）。メソッドの間は、空けない（同 Requirement.RUST_REQ2 の「整形」）。
-// 入口の確かめを持つ単位は、trait のすぐ後ろに、包む型（genChecked）。形で決まる命令は、まだ実装していない（wiring.go が断る）。
+// 入口の確かめを持つ単位は、trait のすぐ後ろに、包む型（genChecked）。
 
 const resultOf = "Result<%s, hozo_runtime::Error>"
 
@@ -89,7 +89,8 @@ type unitMethod struct {
 	effect  *ir.Effect // 効果のメソッドなら、その効果
 }
 
-// unitMethods は、単位 u の trait のメソッド（trait の順）: 基底の状態の単位は、形で決まる問い合わせ、read（宣言順）、効果（宣言順）。
+// unitMethods は、単位 u の trait のメソッド（trait の順）: 基底の状態の単位は、形で決まる問い合わせ、形で決まる命令（単位の対象の配線が、
+// 直に呼んでいる操作だけ。post、put、delete の順）、read（宣言順）、効果（宣言順）。
 // 状態の分類の単位は、ケースごとの述語（宣言順）、効果（宣言順）。
 func (e *emitter) unitMethods(u *unit) []unitMethod {
 	var out []unitMethod
@@ -119,6 +120,18 @@ func (e *emitter) unitMethods(u *unit) []unitMethod {
 			query("get", "get は問い合わせ（形 nullable で決まる）: "+st.Name+" の値。なければ None。", get)
 		default:
 			query("get", "get は問い合わせ（形 single で決まる）: "+st.Name+" の値。", get)
+		}
+		for _, op := range []ir.Operation{ir.OpPost, ir.OpPut, ir.OpDelete} {
+			name := ir.Text(op)
+			if !e.direct[st.Name][name] {
+				continue
+			}
+			ps := directParams(st, op)
+			out = append(out, unitMethod{
+				comment: name + " は命令（形 " + ir.Text(st.Shape) + " で決まる）: " + st.Name + " の組み込みの効果 " + name + "。",
+				sig:     "fn " + name + "(" + e.params(ps, st.Name) + ") -> " + result("()"),
+				name:    name, args: argNames(ps),
+			})
 		}
 		for _, r := range u.reads {
 			name := ident(short(r.Name))

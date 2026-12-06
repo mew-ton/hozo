@@ -17,21 +17,19 @@ import (
 //
 // 名前（checkIdentifiers。入力 notyetnames）:
 //   - 語が一つもない名前（`_`）と、数字で始まる語になる名前（`_1`）: Rust の識別子にならない（未決: #443）。見るのは、Rust の名前を出す位置
-//     （宣言の名前、フィールド、引数、union のアーム、述語で決まる分類のケース）。リテラルの型のフィールドは、見ない
+//     （宣言の名前、フィールド、引数、union のアーム、述語で決まる分類のケース、単位の対象の配線の val と for の変数）。リテラルの型の
+//     フィールドは、見ない
 //
 // 配線の本体の書き方（wiring.go。入力 notyetwiring）:
-//   - 文: val、値を入れる文、match、disjoint、for。値か match を返す return
-//   - 呼び出し: 別の名前空間の op（<M>Ops）、「返らない」呼び出し（never を返す op）、直に呼ぶ組み込みの効果（形で決まる命令）
-//   - 値: 配線の引数の名前そのものでない値（フィールドを辿るパス、リテラル、レコード、状態の参照、val か for の変数）、
-//     union に入れる値、型をそろえる式（T を T? に、など）
+//   - match: match の文、match を返す return、match を入れる val の文と、値を入れる文、match を集める文
+//     （Requirement.RUST_REQ8 の「match」の、分け方と、アームの本体のすべて。アームの throw を含む）
+//   - 型の決まらない val（`val x = none;`: Statement の type がない。Rust の let に書く型がない。未決: #451）
 //
 // checkUnimplemented と wiring.go は、次の形も断るが、検査を通る仕様では、ほかの診断が先に出るので、入力を持たない:
-//   - 集める文: 書けるのは、for の中だけ（for は、上の「文」）
-//   - throw の文: 書けるのは、match のアームと catch の中だけ（match は、上の「文」。catch は、RUST_REQ22）
+//   - throw の文: 書けるのは、match のアームと catch の中だけ（match は、上の「match」。catch は、RUST_REQ22）
 //   - return で終わらない、値を返す配線: 検査（WIRE_REQ3）が通さない
 //   - bind で埋まる引数を持つ op と、bind で埋まる位置を持つ呼び出し: 位置を持つのは、bind の宣言を持つ名前空間から見たときだけで、
 //     その名前空間は、RUST_REQ22 が断る
-//   - return の、union に入れる値: 値を返す return を、先に断る
 //
 // 要求が、まだ形を決めていないもの（テストの口とにせもの: Requirement.RUST_REQ12、RUST_REQ13）は、出さない。
 
@@ -106,7 +104,7 @@ func rustIdentifier(name string) bool {
 	return len(ws) > 0 && !(ws[0][0] >= '0' && ws[0][0] <= '9')
 }
 
-// checkIdentifiers は、名前空間 N の宣言が出す名前（宣言の名前、フィールド、引数、union のアーム、分類のケース）のうち、Rust の識別子にならないものを、断る。
+// checkIdentifiers は、名前空間 N の宣言が出す名前（宣言の名前、フィールド、引数、union のアーム、分類のケース、配線の val と for の変数）のうち、Rust の識別子にならないものを、断る。
 func (e *emitter) checkIdentifiers() {
 	check := func(d ir.Decl, what, name string) {
 		if !rustIdentifier(name) {
@@ -166,6 +164,17 @@ func (e *emitter) checkIdentifiers() {
 		d := ir.Decl(*o)
 		e.checkDeclName(d)
 		params(d, o.Params)
+		if e.place(o) != placeWiring {
+			continue
+		}
+		ir.WalkStatements(o.Body.Statements, func(st ir.Statement) {
+			switch s := st.(type) {
+			case ir.ValStmt:
+				check(d, "val", s.Name)
+			case ir.ForStmt:
+				check(d, "for の変数", s.Var)
+			}
+		})
 	}
 }
 

@@ -1,5 +1,5 @@
 // Rust の識別子にならない名前を、位置ごとに一つ: 宣言の名前（model、scalar、exception、状態、read、効果、union、述語で決まる分類、op）、
-// フィールド、例外の引数、read・効果・op の引数、union のアーム、分類のケース。数字が、頭でない語に来る名前（a_1、v2）は、断らない。
+// フィールド、例外の引数、read・効果・op の引数、union のアーム、分類のケース、配線の val と for の変数。数字が、頭でない語に来る名前（a_1、v2）は、断らない。
 
 namespace a {
   model _ { x: int; }
@@ -23,5 +23,12 @@ namespace a {
   export fn run(_10: string) {
   }
   export fn plain(a_1: string, v2: string) {
+  }
+  // 配線の val と for の変数
+  export fn locals(ids: string[]) {
+    val _16 = find("x");
+    for (val _17 of ids) {
+      add(_17);
+    }
   }
 }
