@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR67）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR68）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR67 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR68 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1792,5 +1792,29 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR67;
+
+    /**
+     * クレート `hozo-runtime` は、`serde_json` への依存に、feature `arbitrary_precision` を、自分で書く。`unknown`
+     * （`serde_json::Value`）の数は、その feature の `serde_json::Number` が、読んだ字の並びで持ち、書くときに、その字で書く
+     * （約束 `language.contracts.Base.JSON` の `unknown` の行。決定 LANG_ADR157）。
+     *
+     * @adr.context `hozo-runtime` は、`serde_json` を、feature なしで使っていた。feature `arbitrary_precision` は、同じビルドの中の、
+     *   どのクレートが有効にしても、`hozo-runtime` の使う `serde_json` に効くので、`hozo-runtime` は、有効なときと、ないときの、
+     *   どちらでも同じ値に読めるようにし、`make test` は、有効にした一回も走らせていた（決定 RUST_ADR33）。feature がなければ、
+     *   `serde_json::Value` の数は、64 ビットの整数か倍精度で、`unknown` の数が、丸められた。
+     * @adr.consequence `hozo-runtime` を使うビルドでは、いつも、`serde_json` の feature `arbitrary_precision` が有効になる。使う人の
+     *   ビルドの feature で、`unknown` の運ぶ値は、変わらない。使う人が、自分で `serde_json` を使うコードにも、同じ feature が
+     *   効く（その `serde_json::Value` の数も、字の並びで持つ）。`make test` の、feature を有効にした二度目の一回は、ない。
+     *   `serde_json` の読み方のとおり、キー `$serde_json::private::Number` 一つのオブジェクトで、値が数の字の文字列のものは、
+     *   `unknown` の中で、数に読める。約束 `Base.JSON` の `unknown` の行とは違う（未決: #513）。
+     * @adr.alternative `unknown` の Rust の型を、数を字の並びで持つ、`hozo-runtime` の型にする（`serde_json::Value` を使わない）:
+     *   JSON の数の字を受け取るには、どのみち、`serde_json` の feature（`arbitrary_precision` か `raw_value`）が要る。人のコードは、
+     *   `unknown` の値に、`serde_json::Value` の道具を使えなくなる
+     * @adr.alternative feature を、使う人が有効にしたときだけ、数を正確に運ぶ: 同じ生成コードが、使う人のビルドの feature によって、
+     *   違う値を運ぶ
+     */
+    @adr.amends(Decision000.RUST_ADR33)
+    @adr.proposed
+    RUST_ADR68;
   }
 }
