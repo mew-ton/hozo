@@ -92,4 +92,9 @@ namespace desk {
   export fn run()
   {
   }
+  // Requirement.RUST_REQ3 の「数字で始まる識別子」: 数字で始まる語になる名前の op _1 の、中身のメソッドは _1_body。継ぎ目のメソッドは _1_t_limited
+  @t.limited
+  export fn _1()
+  {
+  }
 }

@@ -8,7 +8,7 @@ use super::*;
 pub trait Ops {
     /// _8 は op app._8。
     ///
-    /// Effects: app._4
+    /// Effects: app._4, app._40
     fn _8(&self, _9: &_1, ids: &Vec<String>) -> Result<String, hozo_runtime::Error>;
 }
 
@@ -35,7 +35,7 @@ impl Impl {
     ) -> Impl {
         Impl {
             leaves,
-            _3,
+            _3: std::rc::Rc::new(Checked3State { inner: _3, _6: std::rc::Rc::clone(&_6) }),
             _6,
         }
     }

@@ -10,9 +10,12 @@ RUST_REQ23	a.______	effect a.______ の宣言の名前 ______ は、語を持た
 RUST_REQ23	a.add	effect a.add の引数 _ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a._______	union a._______ の宣言の名前 _______ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.Arms	union a.Arms のアーム _ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	a.Inline	union a.Inline のアーム _ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.________	classify a.________ の宣言の名前 ________ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.________	classify a.________ のケース _ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a._________	op a._________ の宣言の名前 _________ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.run	op a.run の引数 _ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a.locals	op a.locals のval _ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a.locals	op a.locals のfor の変数 __ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	a.locals	op a.locals の val _ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	a.locals	op a.locals の for の変数 __ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	a.calls	op a.calls の配線が呼ぶ名前空間 _ のセグメント _ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	a.calls	op a.calls の配線が呼ぶ名前空間 far._ のセグメント _ は、語を持たない（Rust の名前を作れない）

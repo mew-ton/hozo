@@ -8,12 +8,18 @@ use super::*;
 pub trait Ops {
     /// run は op desk.run。
     fn run(&self) -> Result<(), hozo_runtime::Error>;
+
+    /// _1 は op desk._1。
+    fn _1(&self) -> Result<(), hozo_runtime::Error>;
 }
 
 /// Seams は、継ぎ目: 単位のトランスパイラが継ぎ目を宣言したデコレータの、op への適用ごとに、メソッド一つ。実装は Impl::new の引数 seams_ に渡す。
 pub trait Seams {
     /// run_t_limited は op desk.run に付いた @t.limited の継ぎ目（rust-rate）。body が op の中身で、その前後に置くものを、実装が決める。
     fn run_t_limited(&self, body: &dyn Fn() -> Result<(), hozo_runtime::Error>) -> Result<(), hozo_runtime::Error>;
+
+    /// _1_t_limited は op desk._1 に付いた @t.limited の継ぎ目（rust-rate）。body が op の中身で、その前後に置くものを、実装が決める。
+    fn _1_t_limited(&self, body: &dyn Fn() -> Result<(), hozo_runtime::Error>) -> Result<(), hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -38,10 +44,19 @@ impl Impl {
     pub fn run(&self) -> Result<(), hozo_runtime::Error> {
         self.seams_.run_t_limited(&|| self.run_body())
     }
+
+    /// _1 は、継ぎ目（@t.limited）を通して、中身（self._1_body）を呼ぶ。
+    pub fn _1(&self) -> Result<(), hozo_runtime::Error> {
+        self.seams_._1_t_limited(&|| self._1_body())
+    }
 }
 
 impl Ops for Impl {
     fn run(&self) -> Result<(), hozo_runtime::Error> {
         Impl::run(self)
+    }
+
+    fn _1(&self) -> Result<(), hozo_runtime::Error> {
+        Impl::_1(self)
     }
 }

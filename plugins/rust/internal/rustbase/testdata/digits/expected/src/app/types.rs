@@ -44,5 +44,28 @@ impl hozo_runtime::json::Object for _1 {
     }
 }
 
+/// _14 は union app._14。
+#[derive(Debug, Clone, PartialEq)]
+pub enum _14 {
+    _15(_1),
+    Rest(String),
+}
+
+impl hozo_runtime::Json for _14 {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::_15(v) => hozo_runtime::Json::write(v, s),
+            Self::Rest(v) => hozo_runtime::Json::write(v, s),
+        }
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::unreadable(d, "app._14")
+    }
+}
+
 /// EFFECT_4 は effect app._4。
 pub const EFFECT_4: hozo_runtime::Effect = hozo_runtime::Effect("app._4");
+
+/// EFFECT_40 は effect app._40。
+pub const EFFECT_40: hozo_runtime::Effect = hozo_runtime::Effect("app._40");
