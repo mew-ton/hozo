@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR20）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR22）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR20 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR22 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -742,7 +742,7 @@ namespace hozo.decisions {
      *   リテラルの型のフィールドを持つ model を実装するには、どれも、一通りに決まっている必要がある。
      * @adr.consequence `Requirement.RUST_REQ4` の「model」と、`Requirement.RUST_REQ5` の「model」と、`Requirement.RUST_REQ14` の
      *   「型の表示」が、この形を持つ。Go の基底 `go` が、同じフィールドに置くコメントの行（`plugins/go/spec/go.hozo` の
-     *   `Requirement.GO_REQ4` の `// kind は、いつも "core"（Go の項目は、ない）`、`// version は、いつも 2（Go の項目は、ない）`）と、
+     *   `Requirement.GO_REQ4` の `// kind は、いつも "core"（Go の項目は、ない）`）と、
      *   値の書き方が、そろう。
      * @adr.alternative コメントの行の名前を、Rust の名前にする（`user_kind`）: その名前の Rust のフィールドは、ないので、読む人が、
      *   構造体の中に、探しに行く
@@ -775,5 +775,36 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR20;
+
+    /**
+     * 効果の入口の確かめ（`Requirement.RUST_REQ7`）で、分類の対象の型が `optional(T)`、引数の型が `&T` のとき、判定の関数に
+     * 渡す値は `&Some(<<T>>::clone(<引数>))`。`<T>` は、引数の型の Rust の型で、いつも `<` `>` で囲む
+     * （`&Some(<Payment>::clone(payment))`、`&Some(<Vec<Payment>>::clone(all))`）。
+     *
+     * @adr.context 要求は、この値を、型を囲まずに `Payment::clone(payment)` の形で書いていた。型の引数を持つ型（`Vec<Payment>`）では、
+     *   `Vec<Payment>::clone(all)` になり、Rust は、`<` を、比べる演算子として読んで、コンパイルできない。配線の本体が値を写す
+     *   書き方（`Requirement.RUST_REQ8` の「値」の「写す」）は、どの型も `<` `>` で囲む。
+     * @adr.consequence 入口の確かめと、配線の本体で、値を写す書き方が、そろう（違いは、引数が、もう参照なので、`&` を足さない
+     *   ことだけ）。型の引数を持たない型も、囲む。
+     * @adr.alternative 型を書かずに `Clone::clone(<引数>)` と書く: どの型でも通るが、配線の本体が値を写す書き方と、別の書き方が、
+     *   一つ増える
+     * @adr.alternative 型の引数を持つ型だけを囲む: 型ごとに、書き方が変わり、読む人が、囲む理由を、型から読み取ることになる
+     */
+    @adr.proposed
+    RUST_ADR21;
+
+    /**
+     * 生成したコードのコメントが、引数を名指しするときは、その引数の、Rust での名前を書く（`Requirement.RUST_REQ14`）: `Seams` の
+     * メソッドのコメントの、中身を受ける引数（`body`。op の引数と当たれば `body_`）と、`Seams` の trait のコメントの、
+     * `Impl::new` の継ぎ目の引数（`seams`。状態 `seams` と当たれば `seams_`）。
+     *
+     * @adr.context どちらのコメントも、名前を、決まった字（`body`、`seams`）で書いていた。名前が当たって、末尾に `_` が付くと、
+     *   コメントの `body` は op の引数を、`seams` は状態の単位の引数を、指すことになる。状態の単位の trait のコメントは、
+     *   もう、`Impl::new` の引数の、Rust での名前を書いている。
+     * @adr.consequence コメントの言う名前は、いつも、その行の下の、Rust の引数を指す。
+     * @adr.alternative 名前を、決まった字で書く: 当たったときに、コメントが、別の引数を指す
+     */
+    @adr.proposed
+    RUST_ADR22;
   }
 }
