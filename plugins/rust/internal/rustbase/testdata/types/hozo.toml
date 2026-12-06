@@ -1,0 +1,13 @@
+# plugins/rust の単体テストの入力（docs/testing.md「単体テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4（model、scalar、
+# exception、effect）、Requirement.RUST_REQ5（JSON の impl）、Requirement.RUST_REQ3（名前）、Requirement.RUST_REQ14（コメント）と、
+# Requirement.RUST_REQ2 の「mod.rs」（子孫の名前空間の段）。オプション source_dir は、書かない（既定の src）。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust"]
+out         = "src/generated/app"
+
+# app が使う型の置き場（main/docs/config.md「型の置き場」）。名前空間の名前 type は Rust の予約語なので、出力先の名前を変える
+[[emit]]
+namespace   = "type"
+transpilers = ["rust"]
+out         = "src/generated/type_"

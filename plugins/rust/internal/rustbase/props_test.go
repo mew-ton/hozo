@@ -1,0 +1,380 @@
+package rustbase
+
+import (
+	"os"
+	"path"
+	"reflect"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+)
+
+// このファイルは、要求ごとの、入力のゴールデンでは言えない確かめ（requirements_test.go が呼ぶ）。
+
+// emitOne は、View 一つの出力と診断。
+func emitOne(t *testing.T, view *ir.View) (map[string]string, []plugin.Diagnostic) {
+	t.Helper()
+	return emitViews(t, []*ir.View{view})
+}
+
+// withConfig は、view の写しで、設定を change で変えたもの（もとの View は、変えない）。
+func withConfig(view *ir.View, change func(c *ir.NamespaceConfig)) *ir.View {
+	v := *view
+	options := ir.TranspilerOptions{}
+	for name, table := range view.Config.Options {
+		copied := map[string]any{}
+		for k, val := range table {
+			copied[k] = val
+		}
+		options[name] = copied
+	}
+	v.Config.Options = options
+	v.Config.Transpilers = append([]string(nil), view.Config.Transpilers...)
+	change(&v.Config)
+	return &v
+}
+
+// wantCodes は、診断 diags が、どれもコード code で、一つ以上あること。
+func wantCodes(t *testing.T, what string, files map[string]string, diags []plugin.Diagnostic, code string) {
+	t.Helper()
+	if len(diags) == 0 {
+		t.Errorf("%s: 診断がない（%s のはず）", what, code)
+	}
+	if len(files) != 0 {
+		t.Errorf("%s: 断ったのに、ファイルを返した", what)
+	}
+	for _, d := range diags {
+		if d.Code != code {
+			t.Errorf("%s: コード %s の診断（%s のはず）: %s", what, d.Code, code, d.Message)
+		}
+	}
+}
+
+// nameForms は Requirement.RUST_REQ3 の、名前の写し方（語の切り方、型の形、関数の形、定数の形、予約語）。
+func nameForms(t *testing.T) {
+	for _, c := range []struct{ name, typ, fn, constant string }{
+		{"userId", "UserId", "user_id", "USER_ID"},
+		{"UserId", "UserId", "user_id", "USER_ID"},
+		{"user_id", "UserId", "user_id", "USER_ID"},
+		{"HTTPServer", "HttpServer", "http_server", "HTTP_SERVER"},
+		{"checkPassword", "CheckPassword", "check_password", "CHECK_PASSWORD"},
+		{"v2Api", "V2Api", "v2_api", "V2_API"},
+		{"x", "X", "x", "X"},
+		{"ID", "Id", "id", "ID"},
+	} {
+		if got := typeForm(c.name); got != c.typ {
+			t.Errorf("typeForm(%q) = %q, want %q", c.name, got, c.typ)
+		}
+		if got := funcForm(c.name); got != c.fn {
+			t.Errorf("funcForm(%q) = %q, want %q", c.name, got, c.fn)
+		}
+		if got := constForm(c.name); got != c.constant {
+			t.Errorf("constForm(%q) = %q, want %q", c.name, got, c.constant)
+		}
+	}
+	for name, want := range map[string]string{"type": "type_", "Self": "self_", "match": "match_", "userId": "user_id", "types": "types", "gen": "gen_", "try": "try_"} {
+		if got := ident(name); got != want {
+			t.Errorf("ident(%q) = %q, want %q", name, got, want)
+		}
+	}
+	for fqn, want := range map[string]string{"server.OrderPage.Ready": "OrderPageReady", "server.user": "User", "server.HTTPCode": "HttpCode"} {
+		if got := typeNameOf(fqn, "server"); got != want {
+			t.Errorf("typeNameOf(%q) = %q, want %q", fqn, got, want)
+		}
+	}
+	if got := effectConst("store.createSession"); got != "EFFECT_CREATE_SESSION" {
+		t.Errorf("effectConst = %q", got)
+	}
+	if got := unitTypeName("store.users"); got != "UsersState" {
+		t.Errorf("unitTypeName = %q", got)
+	}
+	if got, want := rustString("a\"b\\c\n\t\x01é"), `"a\"b\\c\n\t\u{1}é"`; got != want {
+		t.Errorf("rustString = %s, want %s", got, want)
+	}
+}
+
+var fnLine = regexp.MustCompile(`^\s*(pub |pub\(crate\) )?fn (\w+)\((.*)\)( -> (.*?))?( \{|;)$`)
+
+// everyMethodReturnsResult は Requirement.RUST_REQ6: 状態の単位、Ops、Impl の、op の形のメソッドは、どれも、`&self` を取り、引数を
+// 参照で受け、`Result<T, hozo_runtime::Error>` を返す（Impl::new は、op の形でない）。
+func everyMethodReturnsResult(t *testing.T) {
+	files := emitFixture(t, "states")
+	seen := 0
+	for _, p := range sortedPaths(files) {
+		if base := path.Base(p); base != fileOps && base != fileStates && base != fileWiring {
+			continue
+		}
+		for i, line := range strings.Split(files[p], "\n") {
+			if !strings.Contains(line, "fn ") || strings.HasPrefix(strings.TrimSpace(line), "//") {
+				continue
+			}
+			m := fnLine.FindStringSubmatch(line)
+			if m == nil {
+				if strings.TrimSpace(line) == "pub fn new(" {
+					continue
+				}
+				t.Errorf("%s の %d 行目の fn を読めない: %s", p, i+1, line)
+				continue
+			}
+			if m[2] == "new" {
+				continue
+			}
+			seen++
+			params := strings.Split(m[3], ", ")
+			if params[0] != "&self" && params[0] != "self" {
+				t.Errorf("%s の %d 行目: 一つ目の引数が &self でない: %s", p, i+1, line)
+			}
+			for _, param := range params[1:] {
+				if _, typ, ok := strings.Cut(param, ": "); ok && !strings.HasPrefix(typ, "&") {
+					t.Errorf("%s の %d 行目: 引数 %s を、参照で受けていない", p, i+1, param)
+				}
+			}
+			if !strings.HasPrefix(m[5], "Result<") || !strings.HasSuffix(m[5], ", hozo_runtime::Error>") {
+				t.Errorf("%s の %d 行目: 戻り値が Result<T, hozo_runtime::Error> でない: %s", p, i+1, line)
+			}
+		}
+	}
+	if seen == 0 {
+		t.Fatal("op の形のメソッドが、一つもない")
+	}
+}
+
+// incompleteUnitDoesNotCompile は Requirement.RUST_REQ7: 状態の単位のメソッドが、一つでも足りない実装は、コンパイルできない
+// （仕様と実装の形の食い違いは、コンパイルエラー）。入力 states の振る舞いのテストから、メソッド一つ（remove_line）を消して、確かめる。
+func incompleteUnitDoesNotCompile(t *testing.T) {
+	files := emitFixture(t, "states")
+	test, err := os.ReadFile("testdata/states/behavior.rs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(string(test), "\n")
+	var kept []string
+	dropped := false
+	for i := 0; i < len(lines); i++ {
+		if strings.HasPrefix(strings.TrimSpace(lines[i]), "fn remove_line(") {
+			for ; strings.TrimRight(lines[i], " ") != "    }"; i++ {
+			}
+			dropped = true
+			continue
+		}
+		kept = append(kept, lines[i])
+	}
+	if !dropped {
+		t.Fatal("testdata/states/behavior.rs に、fn remove_line がない")
+	}
+	out, err := compileCrate(t, ".", files, map[string]string{"tests/behavior.rs": strings.Join(kept, "\n")}, "check", "--locked", "--tests")
+	if err == nil {
+		t.Fatal("メソッドの足りない状態の単位の実装が、コンパイルできた")
+	}
+	if !strings.Contains(out, "E0046") || !strings.Contains(out, "remove_line") {
+		t.Errorf("コンパイルエラーが、足りないメソッド remove_line を言わない:\n%s", out)
+	}
+}
+
+// piggybackModules は Requirement.RUST_REQ2 の「相乗りのファイル」「mod.rs」: 単位の transpilers のうち、rust 自身を除いたものごとに、
+// mod.rs が、相乗りのモジュール（名前は、トランスパイラの名前の `-` を `_` にしたもの）を、辞書順に宣言する。ほかの基底のファイルは、変わらない。
+func piggybackModules(t *testing.T) {
+	view := loadViews(t, "states")[0]
+	plain, diags := emitOne(t, view)
+	if len(diags) > 0 {
+		t.Fatalf("診断 %+v", diags)
+	}
+	files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Transpilers = []string{"rust-valid", "rust", "rust-http"} }))
+	if len(diags) > 0 {
+		t.Fatalf("診断 %+v", diags)
+	}
+	mod := path.Join(view.Config.Dir, fileMod)
+	want := plain[mod] + "\n#[rustfmt::skip]\npub mod rust_http;\n#[rustfmt::skip]\npub mod rust_valid;\n"
+	if files[mod] != want {
+		t.Errorf("mod.rs が、相乗りのモジュールの段を、最後に持たない:\n%s", firstDiff(want, files[mod]))
+	}
+	for p, content := range plain {
+		if p != mod && files[p] != content {
+			t.Errorf("%s が、相乗りのトランスパイラを並べたら、変わった", p)
+		}
+	}
+}
+
+// piggybackNamedLikeBaseFile は Requirement.RUST_REQ18 の最後の段: 相乗りのモジュールの名前が、基底のファイルの名前か、クレートの名前と
+// 同じになる単位は、断る。
+func piggybackNamedLikeBaseFile(t *testing.T) {
+	view := loadViews(t, "states")[0]
+	for _, name := range []string{"types", "ops", "states", "classify", "wiring", "serde", "serde-json", "hozo-runtime", "std"} {
+		files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Transpilers = []string{"rust", name} }))
+		wantCodes(t, "トランスパイラ "+name, files, diags, codeOverlap)
+	}
+}
+
+// badSourceDir は Requirement.RUST_REQ20 の一つ目: オプション source_dir が、文字列でない、空、絶対パス、`..` を含む。
+func badSourceDir(t *testing.T) {
+	view := loadViews(t, "states")[0]
+	for name, value := range map[string]any{"文字列でない": 1.0, "空": "", "絶対パス": "/src", "ドライブの付いたパス": `C:\src`, ".. で始まる": "../src", ".. を含む": "src/../app"} {
+		files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Options[TranspilerName] = map[string]any{optionSourceDir: value} }))
+		wantCodes(t, name, files, diags, codeSourceDir)
+		for _, d := range diags {
+			if d.At != nil {
+				t.Errorf("%s: 位置 %s がある（位置なしのはず）", name, *d.At)
+			}
+		}
+	}
+}
+
+// otherCrate は Requirement.RUST_REQ20 の三つ目: 型を使う別の名前空間 M の、型の置き場の単位の source_dir が、U の source_dir と違う。
+// 入力 types の、名前空間 app の View の、type の置き場の設定だけを変える。
+func otherCrate(t *testing.T) {
+	var view *ir.View
+	for _, v := range loadViews(t, "types") {
+		if v.Viewer == "app" {
+			view = v
+		}
+	}
+	if view == nil {
+		t.Fatal("入力 types に、名前空間 app の View がない")
+	}
+	v := *view
+	v.Namespaces = map[string][]ir.NamespaceConfig{}
+	for ns, list := range view.Namespaces {
+		for _, c := range list {
+			if ns == "type" {
+				c.Options = ir.TranspilerOptions{TranspilerName: {optionSourceDir: "other/src"}}
+			}
+			v.Namespaces[ns] = append(v.Namespaces[ns], c)
+		}
+	}
+	files, diags := emitOne(t, &v)
+	wantCodes(t, "別のクレートの型", files, diags, codeSourceDir)
+}
+
+// seamsAreNotYet は Requirement.RUST_REQ10: 継ぎ目（trait Seams と、op の二層）は、まだ実装していない。単位の継ぎ目にあるデコレータが、
+// 単位の対象の op に付いた仕様は、コード RUST-INTERNAL で断る。op に付いていないデコレータの継ぎ目は、何も変えない。
+func seamsAreNotYet(t *testing.T) {
+	view := loadViews(t, "states")[0]
+	plain, diags := emitOne(t, view)
+	if len(diags) > 0 {
+		t.Fatalf("診断 %+v", diags)
+	}
+	files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Seams = ir.Seams{"app.note": "rust-note"} }))
+	wantCodes(t, "継ぎ目を持つ op", files, diags, codeInternal)
+	if len(diags) != 1 || ir.Val(diags[0].At) != "app.find" || !strings.HasPrefix(diags[0].Message, "まだ実装していない: 継ぎ目") {
+		t.Errorf("診断が、op app.find の継ぎ目を言わない: %+v", diags)
+	}
+	files, diags = emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Seams = ir.Seams{"other.unused": "rust-note"} }))
+	if len(diags) > 0 || !reflect.DeepEqual(files, plain) {
+		t.Errorf("op に付いていないデコレータの継ぎ目で、出力が変わった（診断 %+v）", diags)
+	}
+}
+
+// bodyDecoratorIsRejected は Requirement.RUST_REQ11: 本体のあるデコレータを、単位の対象の op に付けた仕様は、RUST_REQ22 が断る
+// （位置は、その op）。
+func bodyDecoratorIsRejected(t *testing.T) {
+	_, diags := emitViews(t, loadViews(t, "rust22"))
+	for _, d := range diags {
+		if d.Code == codeNoForm && ir.Val(d.At) == "a.guarded" && strings.Contains(d.Message, "本体のあるデコレータ @a.wrapped") {
+			return
+		}
+	}
+	t.Errorf("本体のあるデコレータを付けた op a.guarded を、RUST_REQ22 で断っていない: %+v", diags)
+}
+
+// bindIsRejected は Requirement.RUST_REQ22 の、bind の宣言（位置なし）。
+func bindIsRejected(t *testing.T) {
+	files, diags := emitViews(t, loadViews(t, "bind"))
+	wantCodes(t, "bind", files, diags, codeNoForm)
+	for _, d := range diags {
+		if d.At != nil || !strings.Contains(d.Message, "bind") {
+			t.Errorf("診断が、位置なしの、bind の診断でない: %+v", d)
+		}
+	}
+}
+
+// onlyBaseFiles は Requirement.RUST_REQ12、Requirement.RUST_REQ13: テストの口と、にせものの形は、まだ決めていないので、基底は、どの入力
+// にも、基底のファイル（mod.rs、types.rs、ops.rs、states.rs、wiring.rs）のほかを、出さない。
+func onlyBaseFiles(t *testing.T) {
+	for _, fx := range goldenFixtures {
+		checkShape(t, emitFixture(t, fx.name))
+	}
+}
+
+// sameNamespaceOtherDir は Requirement.RUST_REQ15 の最後の行: 同じ名前空間を、別の出力先に出しても、基底のファイルは、バイト単位で同じ
+// （基底のファイルは、自分の出力のパスを、書かない）。
+func sameNamespaceOtherDir(t *testing.T) {
+	view := loadViews(t, "states")[0]
+	first, diags := emitOne(t, view)
+	if len(diags) > 0 {
+		t.Fatalf("診断 %+v", diags)
+	}
+	second, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Out, c.Dir = "elsewhere/out", "elsewhere/out" }))
+	if len(diags) > 0 {
+		t.Fatalf("診断 %+v", diags)
+	}
+	if len(first) != len(second) {
+		t.Fatalf("ファイルの数が違う: %d と %d", len(first), len(second))
+	}
+	for p, content := range first {
+		moved := "elsewhere/out" + strings.TrimPrefix(p, view.Config.Dir)
+		if second[moved] != content {
+			t.Errorf("%s が、別の out の出力 %s と違う:\n%s", p, moved, firstDiff(content, second[moved]))
+		}
+	}
+}
+
+// readsNothing は Requirement.RUST_REQ15 の一つ目: 作業ディレクトリと環境に依らない。
+func readsNothing(t *testing.T) {
+	views := loadViews(t, "types")
+	want, diags := emitViews(t, views)
+	if len(diags) != 0 {
+		t.Fatalf("診断: %+v", diags)
+	}
+	t.Chdir(t.TempDir())
+	for _, kv := range os.Environ() {
+		name, _, _ := strings.Cut(kv, "=")
+		t.Setenv(name, "")
+		os.Unsetenv(name)
+	}
+	got, diags := emitViews(t, views)
+	if len(diags) != 0 || !reflect.DeepEqual(got, want) {
+		t.Errorf("作業ディレクトリと環境を変えたら、出力が変わった（診断 %+v）", diags)
+	}
+}
+
+// TestInternal は RUST-INTERNAL: View が欠けている（viewer の名前空間が Program にない）。
+func TestInternal(t *testing.T) {
+	view := loadViews(t, "states")[0]
+	v := *view
+	v.Viewer = "nowhere"
+	files, diags := Emit(request(&v))
+	if len(files) != 0 || len(diags) != 1 || diags[0].Code != codeInternal {
+		t.Errorf("files=%d 診断=%+v, want RUST-INTERNAL が一つ", len(files), diags)
+	}
+}
+
+// TestHandler は、プラグインの入口（Handler）: 要求の View から出力し、診断は応答の errors で返す
+// （plugins/language/docs/plugin-protocol.md「emit」）。ほかの名前のトランスパイラは、持たない。
+func TestHandler(t *testing.T) {
+	view := loadViews(t, "states")[0]
+	resp, err := Handler{}.Emit(request(view))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, _ := emitOne(t, view)
+	if len(resp.Files) != len(want) || len(resp.Errors) != 0 || len(resp.Warnings) != 0 {
+		t.Fatalf("files=%d errors=%v warnings=%v", len(resp.Files), resp.Errors, resp.Warnings)
+	}
+	for _, f := range resp.Files {
+		if want[f.Path] != f.Content {
+			t.Errorf("%s が、Emit の出力と違う", f.Path)
+		}
+	}
+	resp, err = Handler{}.Emit(request(loadViews(t, "rust19")[0]))
+	if err != nil || len(resp.Files) != 0 || len(resp.Errors) == 0 {
+		t.Errorf("断る仕様: files=%d errors=%v err=%v", len(resp.Files), resp.Errors, err)
+	}
+	other := request(view)
+	other.Transpiler = "go"
+	if _, err := (Handler{}).Emit(other); err == nil {
+		t.Error("ほかの名前のトランスパイラの要求を、受けた")
+	}
+}

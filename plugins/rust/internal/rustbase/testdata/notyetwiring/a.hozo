@@ -1,0 +1,73 @@
+// 要求（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）にあるが、まだ実装していない、配線の本体の書き方を、op ごとに一つ
+// （plugins/rust/internal/rustbase/wiring.go）。各 op の上のコメントが、その書き方。実装した書き方の op（plain）には、出ない。
+
+namespace dep {
+  export fn work() {
+  }
+}
+
+namespace a {
+  model Plain { id: string; }
+  model Pair { left: Plain; right: Plain?; }
+  exception Refused;
+  state rows: list<Plain>;
+  state count: single<int>;
+  read fn first(): Plain? reads rows;
+  read fn size(): int reads rows;
+  read fn byId(id: string): Plain? reads rows;
+  effect fn addRow(row: Plain): effects rows.post;
+  effect fn addMaybe(row: Plain?): effects rows.put;
+
+  export fn plain(row: Plain) {
+    addRow(row);
+  }
+  // 別の名前空間の op の呼び出し（<M>Ops）
+  export fn far() {
+    dep.work();
+  }
+  // val の文
+  export fn viaVal(): int {
+    val n = size();
+    return n;
+  }
+  // 値を返す return
+  export fn echo(row: Plain): Plain {
+    return row;
+  }
+  // 引数が、配線の引数の名前そのものでない値: フィールドを辿るパス、リテラル、レコード
+  export fn viaPath(pair: Pair) {
+    addRow(pair.left);
+  }
+  export fn viaLiteral(): Plain? {
+    return byId("x");
+  }
+  export fn viaRecord() {
+    addRow({ id: "x" });
+  }
+  // 型をそろえる式: T を T? の位置に（引数と、return の呼び出しの結果）
+  export fn widenArg(row: Plain) {
+    addMaybe(row);
+  }
+  export fn widenReturn(): int? {
+    return size();
+  }
+  // 直に呼ぶ組み込みの効果（形で決まる命令）
+  export fn direct(row: Plain) {
+    rows.post(row);
+  }
+  // for の文
+  export fn each(all: Plain[]) {
+    for (val row of all) {
+      addRow(row);
+    }
+  }
+  // match を返す return
+  export fn pick(row: Plain?): Plain
+    throws Refused
+  {
+    return match (row by nullable) {
+      Some => row;
+      None => throw Refused;
+    };
+  }
+}

@@ -1,0 +1,7 @@
+// 単位の in が外すファイル: op（close）は、出さない。型（Hours）は、in によらず、出す（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ1）。
+
+namespace shop {
+  model Hours { from: time; to: time; }
+  export fn close() {
+  }
+}

@@ -1,0 +1,12 @@
+RUST-INTERNAL	a.far	まだ実装していない: 別の名前空間の op dep.work の呼び出し（<M>Ops）（op a.far の配線の本体）
+RUST-INTERNAL	a.viaVal	まだ実装していない: val の文（op a.viaVal の配線の本体）
+RUST-INTERNAL	a.viaVal	まだ実装していない: 値か match を返す return（op a.viaVal の配線の本体）
+RUST-INTERNAL	a.echo	まだ実装していない: 値か match を返す return（op a.echo の配線の本体）
+RUST-INTERNAL	a.viaPath	まだ実装していない: 引数 row の値（配線の引数の名前そのものでない値）（op a.viaPath の配線の本体）
+RUST-INTERNAL	a.viaLiteral	まだ実装していない: 引数 id の値（配線の引数の名前そのものでない値）（op a.viaLiteral の配線の本体）
+RUST-INTERNAL	a.viaRecord	まだ実装していない: 引数 row の値（配線の引数の名前そのものでない値）（op a.viaRecord の配線の本体）
+RUST-INTERNAL	a.widenArg	まだ実装していない: 型をそろえる式（引数 row: Rust の型 Plain を Option<Plain> に）（op a.widenArg の配線の本体）
+RUST-INTERNAL	a.widenReturn	まだ実装していない: 型をそろえる式（return の呼び出しの結果: Rust の型 i64 を Option<i64> に）（op a.widenReturn の配線の本体）
+RUST-INTERNAL	a.direct	まだ実装していない: 直に呼ぶ組み込みの効果 a.rows.post（形で決まる命令）（op a.direct の配線の本体）
+RUST-INTERNAL	a.each	まだ実装していない: for の文（op a.each の配線の本体）
+RUST-INTERNAL	a.pick	まだ実装していない: 値か match を返す return（op a.pick の配線の本体）

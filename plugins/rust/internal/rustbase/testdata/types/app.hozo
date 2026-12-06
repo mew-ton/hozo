@@ -1,0 +1,104 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 と Requirement.RUST_REQ5 のうち、実装した形を、サンプルが使わない形も含めて、
+// 一か所ずつ使う。op はない（ops.rs と wiring.rs は、作らない）。
+
+/** Types of the app. 説明が ASCII の文字で始まる（「は」の後ろに空白を置く） */
+namespace app {
+  // 「scalar」元の型ごと（derive は、元が float のものだけ、Eq などを持たない）。scalar を継承する scalar
+  /** 識別子 */
+  scalar Id extends string;
+  scalar AdminId extends Id;
+  scalar Count extends int;
+  scalar Ratio extends float;
+  scalar Flag extends boolean;
+  scalar Stamp extends datetime;
+  scalar Wait extends duration;
+  scalar Day extends date;
+  scalar Clock extends time;
+  // 「名前」型の形（語ごとに、頭だけ大文字）
+  scalar HTTPCode extends int;
+
+  /**
+   * 利用者。
+   *
+   * 二つ目の段。
+   */
+  model User {
+    /** 識別子 */
+    id: Id;
+    name: string;
+    nick: string?;
+    tags: string[];
+    born: datetime;
+    wait: duration?;
+    birthday: date;
+    wakes: time?;
+    holidays: Day[];
+    alarm: Clock;
+    score: float;
+    active: boolean;
+    twice: string??;
+    extra: unknown;
+    home: type.Address;
+    homes: type.Address[]?;
+    // 「名前」フィールドは、関数の形。予約語なら、末尾に _。JSON のキーは、仕様の名前のまま
+    homeTown: string;
+    type: string;
+    HTTPStatus: HTTPCode?;
+  }
+
+  // 「model」継承した model: なくしたフィールド、変えたフィールド、足したフィールド。何も変えていないもの
+  model Public extends User {
+    override nick: never;
+    override id: AdminId;
+    more: int;
+  }
+  model Renamed extends User {
+    override twice: never;
+    override tags: never;
+  }
+  model Same extends type.Address {}
+
+  model Problem { reason: string; }
+
+  // 「exception」引数のない例外と、引数を持つ例外（引数ごとにフィールド一つ。並びは引数の順）
+  exception Plain;
+  /** 入力が不正 */
+  exception Invalid(reason: string, at: int?);
+  exception Wrapped(value: Problem);
+  /**
+   * 呼び出しの頻度の制限を超えた。
+   * 二行目の説明。
+   */
+  exception LimitExceeded(retryAfter: duration, home: type.Address, userIds: Id[]);
+  // variant が set の union は、Rust の型にしない
+  union Errors { Plain; Invalid; }
+
+  // 「effect」効果の定数。read は、型を出さない（状態の単位のメソッド。op のない名前空間でも、states.rs に出る）
+  /** 利用者 */
+  state users: list<User>;
+  /** 利用者を足す */
+  effect fn addUser(user: User): effects users.post;
+  effect fn dropHTTPUser(id: Id): effects users.delete;
+  /** 識別子が同じ利用者 */
+  read fn userById(id: Id): User? reads users;
+
+  // 型で決まる分類と、対象のない分類と、decorator の宣言は、何も出さない
+  classify Known of User? {
+    Yes: User? as User;
+    No: User? as else;
+  }
+  decorator mark for model, op;
+  /** 担い手 */
+  classify Actor of never {
+    /** 客 */
+    Customer;
+    Clerk;
+  }
+  @mark
+  model Receipt { id: Id; }
+}
+
+// 説明のない名前空間
+namespace type {
+  model Address { city: string; }
+}

@@ -1,0 +1,22 @@
+# plugins/rust の単体テストの入力（docs/testing.md「単体テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ20（出力先は、
+# source_dir の下）。
+[options.rust]
+source_dir = "crate/src"
+
+# 1: 出力先が、source_dir の下にない
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "gen/a"
+
+# 2: 出力先が、source_dir そのもの
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "crate/src"
+
+# 3: 名前が source_dir で始まるだけの、別のディレクトリ
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "crate/src2/a"

@@ -1,0 +1,23 @@
+RUST_REQ16	c.caps.UserId	モジュール crate::c::caps の型の名前 UserId が当たる: scalar c.caps.userId と scalar c.caps.UserId（直すのは仕様の名前）
+RUST_REQ16	c.units.RowsState	モジュール crate::c::units の型の名前 RowsState が当たる: 状態 c.units.rows の単位 と model c.units.RowsState（直すのは仕様の名前）
+RUST_REQ16	c.ops.Ops	モジュール crate::c::ops の型の名前 Ops が当たる: 基底の trait Ops と model c.ops.Ops（直すのは仕様の名前）
+RUST_REQ16	c.ops.Impl	モジュール crate::c::ops の型の名前 Impl が当たる: 基底の構造体 Impl と model c.ops.Impl（直すのは仕様の名前）
+RUST_REQ16	c.prelude.Option	モジュール crate::c::prelude の型の名前 Option が当たる: Rust が初めから見せている名前 Option と model c.prelude.Option（直すのは仕様の名前）
+RUST_REQ16	c.prelude.String	モジュール crate::c::prelude の型の名前 String が当たる: Rust が初めから見せている名前 String と scalar c.prelude.String（直すのは仕様の名前）
+RUST_REQ16	c.prelude.Err	モジュール crate::c::prelude の型の名前 Err が当たる: Rust が初めから見せている名前 Err と exception c.prelude.Err（直すのは仕様の名前）
+RUST_REQ16	c.selfname.self	モジュール crate::c::selfname の型の名前 Self が当たる: Rust の予約語 Self と model c.selfname.self（直すのは仕様の名前）
+RUST_REQ16	c.fields.User	model c.fields.User の構造体のフィールドの名前 user_id が当たる: フィールド userId と フィールド user_id（直すのは仕様の名前）
+RUST_REQ16	c.fields.Kind	model c.fields.Kind の構造体のフィールドの名前 type_ が当たる: フィールド type と フィールド type_（直すのは仕様の名前）
+RUST_REQ16	c.fields.Bad	exception c.fields.Bad の構造体のフィールドの名前 at_line が当たる: 引数 atLine と 引数 at_line（直すのは仕様の名前）
+RUST_REQ16	c.methods.get	trait RowsState のメソッドの名前 get が当たる: 形で決まる問い合わせ get と read c.methods.get（直すのは仕様の名前）
+RUST_REQ16	c.methods.isEmpty	trait RowsState のメソッドの名前 is_empty が当たる: 形で決まる問い合わせ is_empty と read c.methods.isEmpty（直すのは仕様の名前）
+RUST_REQ16	c.methods.foo_bar	trait RowsState のメソッドの名前 foo_bar が当たる: read c.methods.fooBar と effect c.methods.foo_bar（直すのは仕様の名前）
+RUST_REQ16	c.opnames.foo_bar	trait Ops のメソッドの名前 foo_bar が当たる: op c.opnames.fooBar と op c.opnames.foo_bar（直すのは仕様の名前）
+RUST_REQ16	c.opnames.foo_bar	Impl のメソッドの名前 foo_bar が当たる: op c.opnames.fooBar と op c.opnames.foo_bar（直すのは仕様の名前）
+RUST_REQ16	c.opnames.baz_qux	Impl のメソッドの名前 baz_qux が当たる: op c.opnames.bazQux と op c.opnames.baz_qux（直すのは仕様の名前）
+RUST_REQ16	c.implnew.new	Impl のメソッドの名前 new が当たる: 基底のメソッド new と op c.implnew.new（直すのは仕様の名前）
+RUST_REQ16	c.params.find	read c.params.find のメソッドの引数の名前 user_id が当たる: 引数 userId と 引数 user_id（直すのは仕様の名前）
+RUST_REQ16	c.params.add	effect c.params.add のメソッドの引数の名前 row が当たる: 引数 row と 引数 Row（直すのは仕様の名前）
+RUST_REQ16	c.params.run	op c.params.run のメソッドの引数の名前 type_ が当たる: 引数 type と 引数 type_（直すのは仕様の名前）
+RUST_REQ16	c.consts.add_row	モジュール crate::c::consts の値の名前 EFFECT_ADD_ROW が当たる: effect c.consts.addRow と effect c.consts.add_row（直すのは仕様の名前）
+RUST_REQ16	c.consts.add_row	trait RowsState のメソッドの名前 add_row が当たる: effect c.consts.addRow と effect c.consts.add_row（直すのは仕様の名前）

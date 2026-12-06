@@ -1,0 +1,107 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「状態の単位」「Ops」「Impl」と、Requirement.RUST_REQ8 の「呼び出し」「文」の
+// うち、実装した形を、一か所ずつ使う。各宣言の上のコメントが、それが確かめる行。
+
+/** 状態に触れる read と効果と、それを呼ぶ配線 */
+namespace app {
+  scalar Token extends string;
+  model Line { item: string; count: int; }
+  model Owner { name: string; }
+  model Settings { title: string; owner: Owner?; }
+  exception Full;
+  exception Locked(who: string);
+
+  // 「状態の単位」形ごとの、形で決まる問い合わせ: nullable（is_empty と get）、list（is_empty と get）、single（get だけ）
+  /** 手元のトークン */
+  state token: nullable<Token>;
+  /** カートの行 */
+  state lines: list<Line>;
+  /** 店の設定 */
+  state settings: single<Settings>;
+  // read も効果もなく、どの配線も呼ばない状態: 形で決まる問い合わせだけを持つ。Impl::new の引数には、並ぶ
+  state journal: list<string>;
+  // 「Impl」Impl::new の引数（= Impl のフィールド）の名前が、Rust の予約語なら、末尾に _
+  state type: nullable<string>;
+
+  // 「状態の単位」read: 読む状態の単位の問い合わせ（宣言順）。説明は、メソッドのコメントに写す
+  /** 品目が同じ行 */
+  read fn lineFor(item: string): Line? reads lines;
+  // 説明がなく、引数もない read
+  read fn countLines(): int reads lines;
+  /**
+   * 店の名前。
+   * 設定の title を、そのまま返す。
+   */
+  read fn shopTitle(): string reads settings;
+  // どの配線も呼ばない read も出す。省略可能な引数と、datetime の引数
+  read fn linesSince(since: datetime, limit: int?): Line[] reads lines;
+  /** 手元のトークンの写し */
+  read fn tokenCopy(): Token? reads token;
+  read fn typeName(): string? reads type;
+
+  // 「状態の単位」効果: 宛先の単位の命令（宣言順）。throws を持つ効果は、コメントに throws
+  /** 行を足す */
+  effect fn addLine(line: Line): throws Full effects lines.post;
+  effect fn dropToken(): effects token.delete;
+  // 引数が二つの効果（省略可能な引数を持つ）
+  effect fn rename(title: string, owner: Owner?): throws Full, Locked effects settings.put;
+  // どの配線も呼ばない効果も出す
+  effect fn removeLine(item: string): effects lines.delete;
+  /**
+   * トークンを入れる。
+   * 二行目の説明。
+   */
+  effect fn keepToken(token: Token): effects token.put;
+
+  // 「デコレータ」本体のないデコレータの適用は、何も出さない（op、read、効果、状態、model のフィールド）。op の形も、変わらない
+  decorator note(text: string) for op, read, effect, state, field, model;
+
+  // 「呼び出し」read: return 呼び出し。export を付けた op は、Ops にも現れ、Impl のメソッドは pub
+  /** 品目から行を引く */
+  @note("引く")
+  export fn find(item: string): Line? {
+    return lineFor(item);
+  }
+  export fn total(): int {
+    return countLines();
+  }
+  export fn title(): string {
+    return shopTitle();
+  }
+
+  // 「呼び出し」効果: 文。戻り値のない配線は、最後に Ok(())
+  export fn add(line: Line) {
+    addLine(line);
+  }
+  // 文を二つ持つ配線。渡されない省略可能な引数は &None
+  export fn reset(title: string) {
+    dropToken();
+    rename(title);
+  }
+  // 引数は、呼ぶ先の引数の順（配線の引数の順では、ない）
+  export fn retitle(owner: Owner?, title: string) {
+    rename(title, owner);
+  }
+  // 「名前」本体が読まない引数は、頭に let _ = &<引数>;（引数の順）
+  export fn forget(reason: string, token: Token, at: datetime?) {
+    keepToken(token);
+    dropToken();
+  }
+  // 「呼び出し」同じ名前空間の op: self.<op>(…)。export のない op は、Ops に現れず、Impl のメソッドは pub(crate)
+  fn after(since: datetime, limit: int?): Line[] {
+    return linesSince(since, limit);
+  }
+  export fn recent(since: datetime): Line[] {
+    return after(since);
+  }
+  export fn addTwice(line: Line) {
+    add(line);
+    add(line);
+  }
+  // 「名前」op と引数の名前は、関数の形。予約語なら、末尾に _
+  export fn HTTPToken(type: string?): Token? {
+    return tokenCopy();
+  }
+  // 本体が空の配線
+  fn nothing() {
+  }
+}

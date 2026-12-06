@@ -1,0 +1,8 @@
+RUST_REQ21	a.Maybe	model a.Maybe は、リテラルの型を、Rust の形のない位置に使う（形があるのは、model のフィールドの型そのものと、union のアームの型そのものと、分類のケースの as の型）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ21	a.Many	model a.Many は、リテラルの型を、Rust の形のない位置に使う（形があるのは、model のフィールドの型そのものと、union のアームの型そのものと、分類のケースの as の型）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ21	a.Bad	exception a.Bad は、リテラルの型を、Rust の形のない位置に使う（形があるのは、model のフィールドの型そのものと、union のアームの型そのものと、分類のケースの as の型）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ21	a.flags	state a.flags は、リテラルの型を、Rust の形のない位置に使う（形があるのは、model のフィールドの型そのものと、union のアームの型そのものと、分類のケースの as の型）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ21	a.pick	read a.pick は、リテラルの型を、Rust の形のない位置に使う（形があるのは、model のフィールドの型そのものと、union のアームの型そのものと、分類のケースの as の型）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ21	a.fixed	read a.fixed は、リテラルの型を、Rust の形のない位置に使う（形があるのは、model のフィールドの型そのものと、union のアームの型そのものと、分類のケースの as の型）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ21	a.mark	effect a.mark は、リテラルの型を、Rust の形のない位置に使う（形があるのは、model のフィールドの型そのものと、union のアームの型そのものと、分類のケースの as の型）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ21	a.retry	op a.retry は、リテラルの型を、Rust の形のない位置に使う（形があるのは、model のフィールドの型そのものと、union のアームの型そのものと、分類のケースの as の型）。トランスパイラ rust は、まだ、その Rust の形を持たない
