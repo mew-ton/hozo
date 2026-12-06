@@ -32,14 +32,19 @@ func (requirements) GO_REQ4(t *testing.T) {
 
 func (requirements) GO_REQ5(t *testing.T) { runFixtures(t, "GO_REQ5") }
 
-// ---- 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）: 入力 json の出力を、パッケージ runtime の
-// MarshalJSON と UnmarshalJSON で、動かす
+// ---- 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）: JSON の約束は、入力 json の出力を、
+// パッケージ runtime の MarshalJSON と UnmarshalJSON で、動かす
 
 func (requirements) JSON(t *testing.T) {
 	behaveOnly(t, "json", "TestValues|TestLiteralFields|TestScalars|TestUnknown|TestRequiredFields")
 }
 func (requirements) UnionJSON(t *testing.T) {
 	behaveOnly(t, "json", "TestUnionArms|TestUnionInside|TestUnreadableUnion")
+}
+
+// 述語が、宣言と食い違うケースを返したら、Go の実行時の例外（panic）で止まる: 入力 matchswitch の出力を、動かす
+func (requirements) PredicateMismatch(t *testing.T) {
+	behaveOnly(t, "matchswitch", "TestPredicateMismatchPanics")
 }
 
 func (requirements) GO_REQ6(t *testing.T) {

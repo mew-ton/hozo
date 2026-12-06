@@ -765,3 +765,30 @@ func TestClassifyNarrowedSubjectAgain(t *testing.T) {
 		t.Errorf("Pair = %d, %v", got, err)
 	}
 }
+
+// liar は、状態の分類 DraftKind の述語の、宣言と食い違う実装: 値がなくても、Sendable（draft as Email）を返す
+type liar struct{}
+
+func (liar) Sendable(context.Context) (bool, error) { return true, nil }
+func (liar) Blank(context.Context) (bool, error)    { return false, nil }
+
+// 述語が、絞り込んだ型に当たらない値に、そのケースを返したら、絞り込んだ値を取り出す所で、Go の実行時の例外（panic）で止まる。
+// error では返らない（plugins/language/spec/language.hozo の約束 language.contracts.Base.PredicateMismatch。決定 LANG_ADR145、GO_ADR91）
+func TestPredicateMismatchPanics(t *testing.T) {
+	draft := &box{}
+	o := app.New(&leaves{}, stage{}, nil, nil, nil, draft, &box{}, nil, liar{}, &checkout{}, addresses{}, &contacts{}, counts{}, deeps{}, lengths{}, manys{}, maybeManys{}, optsCases{}, replies{}, sizes{}, stocks{})
+	var recovered any
+	var got string
+	var err error
+	func() {
+		defer func() { recovered = recover() }()
+		got, err = o.SendDraft(context.Background())
+	}()
+	if recovered == nil {
+		t.Fatalf("panic しなかった: SendDraft = %q, %v", got, err)
+	}
+	// Go の実行時の誤り（nil のポインタを外した）。基底が panic を呼んだのではない
+	if _, ok := recovered.(interface{ RuntimeError() }); !ok {
+		t.Errorf("panic の値 = %#v（Go の実行時の誤りでない）", recovered)
+	}
+}
