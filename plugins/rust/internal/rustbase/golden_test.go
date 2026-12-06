@@ -23,13 +23,24 @@ var goldenFixtures = []struct {
 	// sourceDir は、入力の hozo.toml の、オプション source_dir（書いていなければ、既定の src）。
 	sourceDir string
 	covers    string
-	// behavior は、生成したコードを動かすテスト testdata/<名前>/behavior.rs を持つもの。
+	// behavior は、生成したコードを動かすテスト testdata/<名前>/behavior.rs を持つもの。入力が、相乗りのモジュールの代わりのファイル
+	// （人が書く。testdata/<名前>/piggyback/ の下に、クレートのルートからのパスで）を持てば、それも、クレートに足す。
 	behavior bool
 }{
 	{name: "types", req: "RUST_REQ4", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ3", "RUST_REQ5", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「型」（model、scalar、exception、effect）と「JSON の読み書き」の impl、「名前」（型の形、関数の形、定数の形、予約語）、「コメント」、「モジュールとパス」（別の名前空間の型の完全なパス、既定の source_dir）、op のない名前空間の状態の単位", behavior: true},
+	{name: "unions", req: "RUST_REQ5", also: []string{"RUST_REQ4"}, sourceDir: "src",
+		covers: "「型」の「union」（決め手、印、リテラルの型のアーム、JSON から読めない union、別の名前空間とその場で書いた model のアーム）、「model」のインデックスの model とリテラルの型のフィールド、「型の輪」（Option<Box<…>> と、ヴァリアントの Box<…>）と、それらの「JSON の読み書き」の impl", behavior: true},
 	{name: "states", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ6", "RUST_REQ8", "RUST_REQ9", "RUST_REQ14"}, sourceDir: ".",
 		covers: "「状態の単位」（list、nullable、single の、形で決まる問い合わせ。read と効果）、「Ops」「Impl」、「op の形」、「配線の本体」（呼び出しの文、return の呼び出し、読まない引数、渡されない省略可能な引数、同じ名前空間の op の呼び出し）、「デコレータ」（適用は、何も出さない）、source_dir がプロジェクトのルート", behavior: true},
+	{name: "leaves", req: "RUST_REQ6", also: []string{"RUST_REQ1", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
+		covers: "「op の置き場」（葉と、単位の対象でない配線は Leaves。never を返す op は、生成した本体）、「Leaves」、「Impl」（引数 leaves、葉を呼ぶメソッド、名前の当たる引数の _）、「op の形」の never（std::convert::Infallible）、「コメント」の「Impl のメソッド」", behavior: true},
+	{name: "classify", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ14"}, sourceDir: "src",
+		covers: "「分類」（述語で決まる値の分類、op の分類、状態の分類: enum、name、述語の trait、判定の関数、ケースの結果の式、ない側のケース）、「状態の単位」（述語で決まる状態の分類の単位、効果の宛先の単位）、「コメント」（遷移と、行の遷移と、絞り込んだ引数の表示）、classify.rs と mod.rs", behavior: true},
+	{name: "checked", req: "RUST_REQ7", also: []string{"RUST_REQ14"}, sourceDir: "src",
+		covers: "「効果の入口の確かめ」（包む型 Checked<状態>State と、その impl。ケースを二つ言う引数、すべてのケースを言う引数、確かめる引数を二つ持つ効果、別の名前空間の分類、対象の型が optional の分類、状態の分類の単位）、「Impl」（分類の述語の引数と、new が単位を包むこと）", behavior: true},
+	{name: "seams", req: "RUST_REQ10", also: []string{"RUST_REQ2", "RUST_REQ3", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
+		covers: "「継ぎ目」（Seams、外側と中身の二層: 配線、never を返す op、葉。二つの継ぎ目の入れ子、body と当たる引数の名前、内部の op の外側のコメント、継ぎ目を宣言したトランスパイラを並べない単位）、「Impl」の引数 seams、mod.rs の相乗りのモジュール", behavior: true},
 	{name: "nested", req: "RUST_REQ2", also: []string{"RUST_REQ1"}, sourceDir: "gen",
 		covers: "「mod.rs」（子孫の名前空間の段: ファイルを指す pub mod と、間のディレクトリの pub mod { … }。同じ単位が出力する名前空間を挟む子孫は、宣言しない）、状態を持たない名前空間の Impl（new は、引数なし）、in が絞るのは op だけ"},
 }
@@ -54,6 +65,9 @@ func runFixtures(t *testing.T, req string) {
 					t.Fatal(err)
 				}
 				args, extra = []string{"test", "--locked"}, map[string]string{"tests/behavior.rs": string(test)}
+				for p, content := range readTree(t, filepath.Join("testdata", fx.name, "piggyback")) {
+					extra[p] = content
+				}
 			}
 			if out, err := compileCrate(t, fx.sourceDir, files, extra, args...); err != nil {
 				t.Errorf("生成したコードが cargo %s を通らない: %v\n%s", strings.Join(args, " "), err, out)
@@ -153,7 +167,7 @@ func rejects(t *testing.T, name, code string) {
 // RUST-INTERNAL の、「まだ実装していない: …」の診断で断られること: 形を当て推量したコードを、黙って出さない。入力ごとの形は、
 // unimplemented.go の頭のコメントの一覧。実装したら、その行を、ここのゴールデンから、要求のテストの入力へ移す。
 func TestNotYet(t *testing.T) {
-	for _, name := range []string{"notyet", "notyetnames", "notyetwiring", "notyetleaf"} {
+	for _, name := range []string{"notyet", "notyetnames", "notyetwiring"} {
 		t.Run(name, func(t *testing.T) {
 			rejects(t, name, codeInternal)
 			for _, d := range emitDiagnostics(t, name) {

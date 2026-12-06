@@ -248,18 +248,32 @@ func otherCrate(t *testing.T) {
 	wantCodes(t, "別のクレートの型", files, diags, codeSourceDir)
 }
 
-// seamsAreNotYet は Requirement.RUST_REQ10: 継ぎ目（trait Seams と、op の二層）は、まだ実装していない。単位の継ぎ目にあるデコレータが、
-// 単位の対象の op に付いた仕様は、コード RUST-INTERNAL で断る。op に付いていないデコレータの継ぎ目は、何も変えない。
-func seamsAreNotYet(t *testing.T) {
+// seamsFollowTheUnit は Requirement.RUST_REQ10: 継ぎ目を持つのは、単位の継ぎ目（View.config.seams）にあるデコレータが付いた、単位の
+// 対象の op だけ。op に付いたデコレータを、単位の継ぎ目に足すと、ops.rs と wiring.rs だけが変わり（Seams と、外側と、中身の名前）、
+// op に付いていないデコレータの継ぎ目は、何も変えない。
+func seamsFollowTheUnit(t *testing.T) {
 	view := loadViews(t, "states")[0]
 	plain, diags := emitOne(t, view)
 	if len(diags) > 0 {
 		t.Fatalf("診断 %+v", diags)
 	}
 	files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Seams = ir.Seams{"app.note": "rust-note"} }))
-	wantCodes(t, "継ぎ目を持つ op", files, diags, codeInternal)
-	if len(diags) != 1 || ir.Val(diags[0].At) != "app.find" || !strings.HasPrefix(diags[0].Message, "まだ実装していない: 継ぎ目") {
-		t.Errorf("診断が、op app.find の継ぎ目を言わない: %+v", diags)
+	if len(diags) > 0 {
+		t.Fatalf("診断 %+v", diags)
+	}
+	ops, wiring := path.Join(view.Config.Dir, fileOps), path.Join(view.Config.Dir, fileWiring)
+	for _, want := range []string{"pub trait Seams {", "    fn find_app_note(&self, item: &String, body: &dyn Fn(&String) -> ", "seams: std::rc::Rc<dyn Seams>,", "self.seams.find_app_note(item, &|item| self.find_body(item))"} {
+		if !strings.Contains(files[ops], want) {
+			t.Errorf("ops.rs が %q を持たない", want)
+		}
+	}
+	if !strings.Contains(files[wiring], "    pub(super) fn find_body(&self, item: &String) -> ") || strings.Contains(files[wiring], " fn find(") {
+		t.Errorf("wiring.rs が、継ぎ目を持つ配線 find を、中身のメソッド find_body として持たない")
+	}
+	for p, content := range plain {
+		if p != ops && p != wiring && files[p] != content {
+			t.Errorf("%s が、単位の継ぎ目で、変わった", p)
+		}
 	}
 	files, diags = emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Seams = ir.Seams{"other.unused": "rust-note"} }))
 	if len(diags) > 0 || !reflect.DeepEqual(files, plain) {
