@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR156）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR160）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR156 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR160 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1760,5 +1760,26 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR159;
+
+    /**
+     * 読む側が、JSON の数を、リテラルの値と比べるとき（リテラルの型のフィールド、リテラルの型の union のアーム、union の印の値）は、
+     * 二つを、10 進の数の値として、丸めずに比べる（約束 `language.contracts.Base.JSON` の、リテラルの型の行。指数が 64 ビットの整数に
+     * 入らない数の扱いも、その行）。字の並びは、比べない:
+     * `2`、`2.0`、`2e0`、`20e-1` は、同じ値。倍精度や 64 ビットの整数に直してから比べることは、しない: `9007199254740993` と
+     * `9007199254740992`、`2.0000000000000001` と `2` は、違う値。`-0` と `0` は、同じ値。
+     *
+     * @adr.context リテラルの型の行は、「数は、数として比べる」とだけ言い、どの精度で比べるかを言っていなかった。基底 `go` は、
+     *   比べる二つを、倍精度にしてから比べ、2^53 を超える隣の整数（`9007199254740993` と `9007199254740992`）を、同じと読んでいた。
+     *   基底 `rust` は、どちらも 64 ビットに入る整数なら、整数として比べ、ほかは、倍精度にしてから比べていた。`0.50000000000000001`
+     *   は、どちらの基底でも、リテラル `0.5` と同じと読まれていた。
+     * @adr.consequence リテラルと同じ値かは、言語の数の型によらず、決まる。計算は、基底 `go` と `rust` の runtime が、同じ手順で行う
+     *   （手順は、`plugins/go/runtime/json.go` の `jsonNumberKey` と、`plugins/rust/runtime/src/json.rs` の `number_key` のコメント）。
+     * @adr.alternative 倍精度にしてから比べる: 2^53 を超える整数と、17 桁を超える小数で、違う数が、同じリテラルに当たる
+     * @adr.alternative 整数どうしだけを、正確に比べ、ほかは倍精度にする: `9007199254740993.0` と `9007199254740992` のように、
+     *   片方が小数点を持つだけで、また同じと読む。整数かどうかで、比べ方が分かれる
+     * @adr.alternative 字の並びのまま比べる: `2` と `2.0` が、違う値になる。JSON の数を書く側の、書き方の癖で、読めるかが変わる
+     */
+    @adr.proposed
+    LANG_ADR160;
   }
 }
