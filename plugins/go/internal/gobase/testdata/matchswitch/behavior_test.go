@@ -124,6 +124,9 @@ func (*leaves) Remember(_ context.Context, addr *app.Email) (string, error) {
 	}
 	return "remember " + string(*addr), nil
 }
+func (*leaves) Two(_ context.Context, a []app.Email, b []app.Email) (int64, error) {
+	return int64(len(a) + len(b)), nil
+}
 func (*leaves) PriceOf(_ context.Context, item app.Item) (int64, error) { return item.Price, nil }
 func (*leaves) BigOnly(_ context.Context, item app.Item) (string, error) {
 	return "big " + item.Name, nil
@@ -142,7 +145,7 @@ func newOps(l *leaves, st stage, co *checkout, cs *contacts) app.Ops {
 }
 
 func newOpsWithMemo(l *leaves, st stage, co *checkout, cs *contacts, m *memo) app.Ops {
-	return app.New(l, st, nil, nil, m, m, co, addresses{}, cs, deeps{}, manys{}, maybeManys{}, optsCases{}, replies{}, sizes{}, stocks{})
+	return app.New(l, st, nil, nil, m, nil, nil, m, nil, co, addresses{}, cs, counts{}, deeps{}, lengths{}, manys{}, maybeManys{}, optsCases{}, replies{}, sizes{}, stocks{})
 }
 
 // memo は MemoState と MemoKindState の実装。値が "@" を持てば Mailable、値がないか "kept:" で始まれば Kept、ほかは Plain
@@ -440,7 +443,7 @@ func TestTypeSwitchClassificationError(t *testing.T) {
 // 述語が返した error も、純粋な配線から、包まれずに返る
 func TestPureWiringReturnsPredicateError(t *testing.T) {
 	boom := errors.New("boom")
-	o := app.New(&leaves{}, stage{}, nil, nil, nil, nil, &checkout{}, addresses{}, &contacts{}, deeps{}, manys{}, maybeManys{}, optsCases{}, replies{}, &failingSizes{err: boom}, stocks{})
+	o := app.New(&leaves{}, stage{}, nil, nil, nil, nil, nil, nil, nil, &checkout{}, addresses{}, &contacts{}, counts{}, deeps{}, lengths{}, manys{}, maybeManys{}, optsCases{}, replies{}, &failingSizes{err: boom}, stocks{})
 	if _, err := returned(t, func() (string, error) { return o.PureLabel(context.Background(), app.Item{}) }); err != boom {
 		t.Errorf("err = %v, want boom", err)
 	}
@@ -556,8 +559,8 @@ func TestNarrowedStateInBlockArm(t *testing.T) {
 	if got, err := o.MemoMail(ctx); err != nil || got != "sent m@example.com" {
 		t.Errorf("MemoMail(Mailable) = %q, %v", got, err)
 	}
-	if !reflect.DeepEqual(l.shown, []string{"sent m@example.com"}) || m.reads != 2 {
-		t.Errorf("shown = %v、状態を読んだ回数 = %d（文ごとに一度で、2）", l.shown, m.reads)
+	if !reflect.DeepEqual(l.shown, []string{"sent m@example.com"}) || m.reads != 1 {
+		t.Errorf("shown = %v、状態を読んだ回数 = %d（枝の頭で一度。決定 GO_ADR88）", l.shown, m.reads)
 	}
 	kept := "kept:x"
 	m.value = &kept
@@ -661,5 +664,104 @@ func TestNarrowToArrayOfScalar(t *testing.T) {
 	got, err := o.Opts(ctx, []*string{&a, nil})
 	if err != nil || len(got) != 2 || got[0] == nil || *got[0] != "a@example.com" || got[1] != nil {
 		t.Errorf("Opts = %v, %v", got, err)
+	}
+}
+
+// box は、形が nullable の、文字列の状態の単位（DraftState、TicketState）と、状態の分類 DraftKind の述語（DraftKindState）の実装。
+// 値が "@" を持てば Sendable、ほかは Blank。読んだ回数を数える
+type box struct {
+	value *string
+	reads int
+}
+
+func (b *box) IsEmpty(context.Context) (bool, error) { return b.value == nil, nil }
+func (b *box) Get(context.Context) (*string, error) {
+	b.reads++
+	return b.value, nil
+}
+func (b *box) ClearDraft(context.Context) error  { b.value = nil; return nil }
+func (b *box) ClearTicket(context.Context) error { b.value = nil; return nil }
+func (b *box) Sendable(context.Context) (bool, error) {
+	return b.value != nil && strings.Contains(*b.value, "@"), nil
+}
+func (b *box) Blank(context.Context) (bool, error) {
+	return b.value == nil || !strings.Contains(*b.value, "@"), nil
+}
+
+// lengths は app.Length の述語: 6 文字より長ければ Long
+type lengths struct{}
+
+func (lengths) Long(_ context.Context, v string) (bool, error)  { return len(v) > 6, nil }
+func (lengths) Short(_ context.Context, v string) (bool, error) { return len(v) <= 6, nil }
+
+// counts は app.Count の述語: 要素が二つより少なければ Few
+type counts struct{}
+
+func (counts) Few(_ context.Context, v []string) (bool, error)  { return len(v) < 2, nil }
+func (counts) Lots(_ context.Context, v []string) (bool, error) { return len(v) >= 2, nil }
+
+func newOpsWithBoxes(l *leaves, draft, ticket *box) app.Ops {
+	return app.New(l, stage{}, nil, nil, nil, draft, ticket, nil, draft, &checkout{}, addresses{}, &contacts{}, counts{}, deeps{}, lengths{}, manys{}, maybeManys{}, optsCases{}, replies{}, sizes{}, stocks{})
+}
+
+// アームの中の、絞り込んだ状態の値は、枝の頭で一度読んだ値: アームの中の効果が状態を消しても、後ろの文は、読み直さない
+// （決定 GO_ADR88。Rust の基底の入力 predicates の、同じ仕様の sendDraft と、同じ結果）
+func TestNarrowedStateIsReadOnceInArm(t *testing.T) {
+	ctx := context.Background()
+	mail := "m@example.com"
+	draft := &box{value: &mail}
+	o := newOpsWithBoxes(&leaves{}, draft, &box{})
+	if got, err := o.SendDraft(ctx); err != nil || got != "sent m@example.com" {
+		t.Errorf("SendDraft(Sendable) = %q, %v", got, err)
+	}
+	if draft.reads != 1 || draft.value != nil {
+		t.Errorf("状態を読んだ回数 = %d（1 のはず）、消した後の値 = %v（nil のはず）", draft.reads, draft.value)
+	}
+	if got, err := o.SendDraft(ctx); err != nil || got != "blank" {
+		t.Errorf("SendDraft(Blank) = %q, %v", got, err)
+	}
+	if draft.reads != 1 {
+		t.Errorf("絞り込んだ状態を使わないアームが、状態を読んだ（回数 = %d）", draft.reads)
+	}
+}
+
+// 型で決まる状態の分類: match の前に読んだ値を、アームのブロックの、どの文でも使う
+func TestSubjectStateIsNotReadAgainInBlockArm(t *testing.T) {
+	ctx := context.Background()
+	held := "t1"
+	l, ticket := &leaves{}, &box{value: &held}
+	o := newOpsWithBoxes(l, &box{}, ticket)
+	if got, err := o.UseTicket(ctx); err != nil || got != "t1" {
+		t.Errorf("UseTicket(Held) = %q, %v", got, err)
+	}
+	if !reflect.DeepEqual(l.shown, []string{"t1"}) || ticket.reads != 1 || ticket.value != nil {
+		t.Errorf("shown = %v、状態を読んだ回数 = %d（1 のはず）、消した後の値 = %v", l.shown, ticket.reads, ticket.value)
+	}
+	if got, err := o.UseTicket(ctx); err != nil || got != "none" {
+		t.Errorf("UseTicket(Missing) = %q, %v", got, err)
+	}
+}
+
+// 絞り込んだ対象を、絞り込む前の型の分類で、もう一度分ける（決定 GO_ADR89）。一つの文が、絞り込んだ並びを二度使う
+func TestClassifyNarrowedSubjectAgain(t *testing.T) {
+	ctx := context.Background()
+	o := newOpsWithBoxes(&leaves{}, &box{}, &box{})
+	if got, err := o.Label(ctx, "a@example.com"); err != nil || got != "long mail" {
+		t.Errorf("Label(Valid, Long) = %q, %v", got, err)
+	}
+	if got, err := o.Label(ctx, "x"); err != nil || got != "other" {
+		t.Errorf("Label(Invalid) = %q, %v", got, err)
+	}
+	if got, err := o.Sized(ctx, []string{"a@x"}); err != nil || got != "few" {
+		t.Errorf("Sized(Few) = %q, %v", got, err)
+	}
+	if got, err := o.Sized(ctx, []string{"a@x", "b@x"}); err != nil || got != "lots" {
+		t.Errorf("Sized(Lots) = %q, %v", got, err)
+	}
+	if _, err := o.Sized(ctx, []string{"plain"}); !errors.Is(err, app.Bad{}) {
+		t.Errorf("Sized(Mixed) の失敗 = %v", err)
+	}
+	if got, err := o.Pair(ctx, []string{"a@x", "b@x"}); err != nil || got != 4 {
+		t.Errorf("Pair = %d, %v", got, err)
 	}
 }

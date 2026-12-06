@@ -8,7 +8,8 @@ use std::rc::Rc;
 
 use hozo_runtime::Error;
 use rustbase_fixture::app::{
-    AddressCases, BackupState, Bad, Chain, ContactCases, CoverCases, DeepCases, DeskCases, Email, Gone, HotCases, Impl,
+    AddressCases, BackupState, Bad, Chain, ContactCases, CoverCases, DeepCases, DeskCases, DraftKindState, DraftState, Email,
+    Gone, HotCases, Impl,
     Item, KindCases, Leaves, Link, LinkKindCases, LogState, ManyCases, MaybeManyCases, MemoKindState, MemoState, Only,
     OptsCases, Page, PairState, ReplyCases, SessionState, SoleCases, StaffCases, StockCases, TailCases, Title,
     TokenState, Twin, TwinsCases, Work, Wrap,
@@ -20,6 +21,8 @@ struct Memory {
     token: RefCell<Option<Email>>,
     backup: RefCell<Option<Email>>,
     memo: RefCell<String>,
+    draft: RefCell<Option<String>>,
+    draft_reads: Cell<i64>,
     token_reads: Cell<i64>,
     backup_reads: Cell<i64>,
     memo_reads: Cell<i64>,
@@ -117,6 +120,34 @@ impl PairState for Memory {
 }
 
 // 状態の分類 app.MemoKind の述語: memo が "@" を含めば Mailable、ほかは Plain
+// app.draft: 読んだ回数を数える。clear_draft は、値を消す
+impl DraftState for Memory {
+    fn is_empty(&self) -> Result<bool, Error> {
+        Ok(self.draft.borrow().is_none())
+    }
+
+    fn get(&self) -> Result<Option<String>, Error> {
+        self.draft_reads.set(self.draft_reads.get() + 1);
+        Ok(self.draft.borrow().clone())
+    }
+
+    fn clear_draft(&self) -> Result<(), Error> {
+        *self.draft.borrow_mut() = None;
+        Ok(())
+    }
+}
+
+// app.DraftKind: 値が "@" を含めば Sendable
+impl DraftKindState for Memory {
+    fn sendable(&self) -> Result<bool, Error> {
+        Ok(self.draft.borrow().as_ref().is_some_and(|d| d.contains('@')))
+    }
+
+    fn blank(&self) -> Result<bool, Error> {
+        Ok(!self.draft.borrow().as_ref().is_some_and(|d| d.contains('@')))
+    }
+}
+
 impl MemoKindState for Memory {
     fn mailable(&self) -> Result<bool, Error> {
         self.called();
@@ -158,6 +189,10 @@ impl Leaves for Memory {
     }
 
     // 値があれば "seat <値>"、なければ "no seat"
+    fn send(&self, addr: &Email) -> Result<String, Error> {
+        Ok(format!("sent {}", addr.0))
+    }
+
     fn seat(&self, work: &Option<Work>) -> Result<String, Error> {
         Ok(match work {
             Some(w) => format!("seat {}", w.0 .0),
@@ -444,6 +479,8 @@ fn build() -> (Rc<Memory>, Impl) {
         token: RefCell::new(None),
         backup: RefCell::new(None),
         memo: RefCell::new("plain".to_string()),
+        draft: RefCell::new(None),
+        draft_reads: Cell::new(0),
         token_reads: Cell::new(0),
         backup_reads: Cell::new(0),
         memo_reads: Cell::new(0),
@@ -455,6 +492,8 @@ fn build() -> (Rc<Memory>, Impl) {
     // app.Tail、app.Twins、
     // kinds.Size）
     let app = Impl::new(
+        memory.clone(),
+        memory.clone(),
         memory.clone(),
         memory.clone(),
         memory.clone(),
@@ -911,4 +950,18 @@ fn narrowing_an_array_to_an_array_of_scalars_wraps_every_element() {
     );
     // 要素が省略可能な並び: ない要素は、ないまま
     assert_eq!(app.opts(&vec![Some(a.clone()), None]).unwrap(), vec![Some(mail("a@work")), None]);
+}
+
+// アームの中の、絞り込んだ状態の値は、アームの頭で一度読んだ値: アームの中の効果が状態を消しても、後ろの文は、読み直さない
+// （Go の基底の入力 matchswitch の、同じ仕様の sendDraft と、同じ結果。決定 GO_ADR88）
+#[test]
+fn a_narrowed_state_is_read_once_at_the_head_of_the_arm() {
+    let (memory, app) = build();
+    *memory.draft.borrow_mut() = Some("m@example.com".to_string());
+    assert_eq!(app.send_draft().unwrap(), "sent m@example.com");
+    assert_eq!(memory.draft_reads.get(), 1);
+    assert_eq!(*memory.draft.borrow(), None);
+    // 絞り込んだ状態を使わないアームは、状態を読まない
+    assert_eq!(app.send_draft().unwrap(), "blank");
+    assert_eq!(memory.draft_reads.get(), 1);
 }
