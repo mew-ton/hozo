@@ -437,7 +437,7 @@ impl Impl {
 
     /// never は op app.never。
     ///
-    /// Throws: app.Missing, app.Bad
+    /// Throws: app.Bad, app.Missing
     pub fn never(&self, item: &Option<Item>) -> Result<String, hozo_runtime::Error> {
         // match (item by nullable)
         match &item {

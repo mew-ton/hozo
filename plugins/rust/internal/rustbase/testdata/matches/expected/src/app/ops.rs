@@ -108,7 +108,7 @@ pub trait Ops {
 
     /// never は op app.never。
     ///
-    /// Throws: app.Missing, app.Bad
+    /// Throws: app.Bad, app.Missing
     fn never(&self, item: &Option<Item>) -> Result<String, hozo_runtime::Error>;
 
     /// page は op app.page。

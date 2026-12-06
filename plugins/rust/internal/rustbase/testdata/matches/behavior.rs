@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use hozo_runtime::Error;
 use rustbase_fixture::app::{
-    Bad, Chain, Email, Full, Impl, Item, Leaves, Link, LogState, Missing, Ops, Page, Pair, Problem, StageState, Title,
+    Bad, Chain, Email, Full, Impl, Item, Leaves, Link, LogState, Missing, Page, Pair, Problem, StageState, Title,
     TokenState,
 };
 
