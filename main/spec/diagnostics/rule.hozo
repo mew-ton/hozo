@@ -1308,7 +1308,7 @@ namespace hozo.diagnostics {
      * - 型を書かない `val` に集める式の型が、等しくない。直すには、`val` に型を書く。
      * - `for` の頭の並びの型が `list<T>` でない。
      *
-     * 決めた所: 決定 MAIN_ADR406（道ごとに入れる式の型）、MAIN_ADR407（集める式の型）
+     * 決めた所: 決定 MAIN_ADR406（道ごとに入れる式の型）、MAIN_ADR407（集める式の型）、MAIN_ADR411（道ごとに入れる、値の違うリテラル）
      */
     @checkedBy(hozo.compiler.verify)
     TYPE_REQ16;
