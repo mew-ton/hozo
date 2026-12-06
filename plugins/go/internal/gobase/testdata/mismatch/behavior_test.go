@@ -56,6 +56,10 @@ func (l *leaves) CountNoted(_ context.Context, lines []string, _ *string) (int64
 	l.called, l.lines = true, lines
 	return int64(len(lines)), nil
 }
+func (l *leaves) CountDescribed(_ context.Context, lines []string, _ app.Page) (int64, error) {
+	l.called, l.lines = true, lines
+	return int64(len(lines)), nil
+}
 func (l *leaves) Total(_ context.Context, scores app.Scores) (int64, error) {
 	l.called, l.scores = true, scores
 	return int64(len(scores)), nil
@@ -120,10 +124,29 @@ func (stateLiar) Scored(context.Context) (bool, error)   { return true, nil }
 func (stateLiar) Unscored(context.Context) (bool, error) { return false, nil }
 func (stateLiar) Lined(context.Context) (bool, error)    { return true, nil }
 func (stateLiar) Unlined(context.Context) (bool, error)  { return false, nil }
+func (stateLiar) Ready(context.Context) (bool, error)    { return true, nil }
+func (stateLiar) Unready(context.Context) (bool, error)  { return false, nil }
+
+// countedLines と countedNext は、読まれた回数を数える、状態の単位 LinesState と NextState の実装
+type countedLines struct {
+	value []string
+	reads int
+}
+
+func (c *countedLines) IsEmpty(context.Context) (bool, error) { return c.value == nil, nil }
+func (c *countedLines) Get(context.Context) ([]string, error) { c.reads++; return c.value, nil }
+
+type countedNext struct {
+	value app.Page
+	reads int
+}
+
+func (c *countedNext) IsEmpty(context.Context) (bool, error) { return c.value == nil, nil }
+func (c *countedNext) Get(context.Context) (app.Page, error) { c.reads++; return c.value, nil }
 
 // newOps は、今の画面が now で、ほかの状態に値がなく、どの述語も食い違う Ops。
 func newOps(l *leaves, d *draft, now app.Page) app.Ops {
-	return app.New(l, d, page{now}, emptyNext{}, emptyScores{}, emptyLines{}, stateLiar{}, stateLiar{}, stateLiar{}, stateLiar{}, liar{}, liar{}, liar{})
+	return app.New(l, d, page{now}, emptyNext{}, emptyScores{}, emptyLines{}, stateLiar{}, stateLiar{}, stateLiar{}, stateLiar{}, stateLiar{}, liar{}, liar{}, liar{})
 }
 
 // caught は、f を呼んで、panic の値を返す（panic しなければ nil）。
@@ -181,6 +204,27 @@ func TestPredicateMismatchPanicsBeforeReadingOtherStates(t *testing.T) {
 		if d.reads != 0 {
 			t.Errorf("fail = %v: 食い違ったアームが、ほかの状態 draft を、%d 回読んだ", fail, d.reads)
 		}
+	}
+}
+
+// 絞り込んだ状態が二つのアーム（分類 Both は、lines と next を絞り込む）は、状態ごとに、読んで、確かめる（決定 LANG_ADR156）:
+// 一つ目（lines）が食い違っていれば、二つ目（next）は、読まれない。一つ目が当たり、二つ目が食い違っていれば、二つ目を
+// 読んでから、止まる
+func TestPredicateMismatchPanicsStateByState(t *testing.T) {
+	run := func(lines []string) (l *leaves, d *draft, cl *countedLines, cn *countedNext, ops app.Ops) {
+		l, d, cl, cn = &leaves{}, &draft{}, &countedLines{value: lines}, &countedNext{}
+		ops = app.New(l, d, page{}, cn, emptyScores{}, cl, stateLiar{}, stateLiar{}, stateLiar{}, stateLiar{}, stateLiar{}, liar{}, liar{}, liar{})
+		return
+	}
+	l, d, cl, cn, ops := run(nil)
+	mustMismatch(t, l, d, "app.Both", "Ready", func() { _, _ = ops.CountBoth(context.Background()) })
+	if cl.reads != 1 || cn.reads != 0 {
+		t.Errorf("lines がない: lines を %d 回、next を %d 回読んだ（期待は 1 回と 0 回）", cl.reads, cn.reads)
+	}
+	l, d, cl, cn, ops = run([]string{"a"})
+	mustMismatch(t, l, d, "app.Both", "Ready", func() { _, _ = ops.CountBoth(context.Background()) })
+	if cl.reads != 1 || cn.reads != 1 {
+		t.Errorf("next がない: lines を %d 回、next を %d 回読んだ（期待は 1 回と 1 回）", cl.reads, cn.reads)
 	}
 }
 

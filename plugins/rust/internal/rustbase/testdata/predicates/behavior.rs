@@ -980,3 +980,19 @@ fn let_else_stops_before_the_effects_of_the_arm() {
     assert_eq!(memory.draft_reads.get(), 1);
     assert_eq!(memory.draft_clears.get(), 0);
 }
+
+// 食い違いが届くケース（Mail）のアームが、ほかの状態（token）も読む: 述語が、ない値を Mail と言うと、アームの頭の let … else が、
+// 分類の誤りを返し、token は、読まれない（約束 language.contracts.Base.PredicateMismatch。決定 LANG_ADR156）
+#[test]
+fn let_else_stops_before_reading_the_other_states_of_the_arm() {
+    let (memory, app) = build();
+    // 当たる値: 取り出した値と、アームの中で読んだ状態を、効果に渡す
+    app.pick_mail(&Some("m@example.com".to_string())).unwrap();
+    assert_eq!(lines(&memory), strings(&["note m@example.com None"]));
+    assert_eq!(memory.token_reads.get(), 1);
+    // 述語が偽る: token を、読まない
+    memory.liar.set(true);
+    assert_classification(&app.pick_mail(&None).unwrap_err(), "app.Contact", &[]);
+    assert_eq!(memory.token_reads.get(), 1);
+    assert_eq!(lines(&memory).len(), 1);
+}
