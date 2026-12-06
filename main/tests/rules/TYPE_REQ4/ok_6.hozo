@@ -1,0 +1,25 @@
+// TYPE_REQ4（main/docs/types.md「match の型」の 7。決定 MAIN_ADR412）: 絞り込んだ省略可能な型のアームと、none のアームを持つ match の
+// 値は、絞り込みを捨てた省略可能な型で、その位置に渡せる。none の要素がある並びのリテラルの要素も、同じ（「並びのリテラル」の 2）
+namespace a {
+  model Link { id: string; }
+  classify Chain of Link? { Linked; Loose; }
+  fn keep(link: Link?): void;
+  fn join(link: Link?): void {
+    val kept = match (link by Chain) {
+      Linked => link;
+      Loose => none;
+    };
+    keep(kept);
+  }
+  fn pick(link: Link?): Link? {
+    return match (link by Chain) {
+      Linked => link;
+      Loose => none;
+    };
+  }
+  fn keepAll(links: Link?[]): void;
+  fn gather(x: Link? on Chain.Linked): void {
+    val xs = [x, none];
+    keepAll(xs);
+  }
+}

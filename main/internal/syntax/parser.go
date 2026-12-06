@@ -2243,8 +2243,8 @@ func (p *parser) parseRecordLit() *ast.RecordLit {
 	return r
 }
 
-// parseMatch は Match = "match" [ Atom ] "by" ( QualifiedName | "list" | "nullable" ) "{" MatchArm { MatchArm } [ ElseArm ] "}" を読む。
-// 対象を書かない形（match by C）は状態の分類、by list / by nullable は標準の分類。
+// parseMatch は Match = "match" "(" [ Atom ] "by" ( QualifiedName | "list" | "nullable" ) ")" "{" MatchArm { MatchArm } [ ElseArm ] "}" を読む。
+// 対象を書かない形（match (by C)）は状態の分類、by list / by nullable は標準の分類。
 // どの形がどの分類に合うかは検査（MATCH_REQ7）が決める。
 // ElseArm は、MatchArm を一つ以上書いた後ろに、最後に一つだけ（文法で閉じる）: else のアームの後ろのアームは、誤りにして捨てる。
 // MatchArm より前の else のアームは、誤りにして残す（ほかのアームがないので、すべてのケースを受ける）。

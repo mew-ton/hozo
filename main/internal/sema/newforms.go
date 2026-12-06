@@ -101,10 +101,13 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 	default:
 		return nil
 	}
+	// 「match の型」の 7: none の要素があれば optional(T)。T が、絞り込んだ省略可能な型（U? on C.K）なら、絞り込みを捨てた U?
+	// （決定 MAIN_ADR412）
 	if hasNone {
-		if _, already := elem.(ir.OptionalType); !already {
-			elem = ir.Optional(elem)
+		if _, optional := uncase(elem).(ir.OptionalType); optional {
+			return uncase(elem)
 		}
+		return ir.Optional(elem)
 	}
 	return elem
 }

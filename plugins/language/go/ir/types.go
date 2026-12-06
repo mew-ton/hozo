@@ -1407,14 +1407,14 @@ func (ValueSubject) isMatchSubject()         {}
 func (ClassifyOwnedSubject) isMatchSubject() {}
 func (CaughtSubject) isMatchSubject()        {}
 
-// ValueSubject は値を対象にした match の対象（値の分類、op の分類、標準の分類。`match item by C`。plugins/language/docs/ir.md「配線」の subject kind "value"）。
-// 状態を名前で書いた対象（`match token by nullable`）は、atom が StateAtom
+// ValueSubject は値を対象にした match の対象（値の分類、op の分類、標準の分類。`match (item by C)`。plugins/language/docs/ir.md「配線」の subject kind "value"）。
+// 状態を名前で書いた対象（`match (token by nullable)`）は、atom が StateAtom
 type ValueSubject struct {
 	// kind は、いつも "value"（Go の項目は、ない）
 	Atom Atom `json:"atom"`
 }
 
-// ClassifyOwnedSubject は状態の分類での match（`match by C`）。対象は classify が持つので、ここには何もない（plugins/language/docs/ir.md「配線」の subject kind "classify"）
+// ClassifyOwnedSubject は状態の分類での match（`match (by C)`）。対象は classify が持つので、ここには何もない（plugins/language/docs/ir.md「配線」の subject kind "classify"）
 // kind は、いつも "classify"（Go の項目は、ない）
 type ClassifyOwnedSubject struct{}
 

@@ -750,6 +750,8 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 	var ctx *returnContext
 	if b.declType != nil {
 		ctx = &returnContext{returns: b.declType, code: "TYPE_REQ16"}
+	} else if b.typed {
+		ctx = &returnContext{unresolved: true}
 	}
 	t, expr, ok := a.evalExpr(w, value, ctx)
 	switch t.kind {
@@ -760,12 +762,17 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 		a.errorf("WIRE_REQ2", value.NodeSpan(), "val %s に入れる式は決して返らない（val に受けられない）", name)
 		t = unknownType()
 	case etRecord:
+		// 書いた型が解決できなかった val（RES_REQ1）には、TYPE_REQ7 を重ねない（下の、並びのリテラルも）
 		if b.declType == nil {
-			a.errorf("TYPE_REQ7", value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（val %s）。val に型を書くか、引数か return の位置に書く", name)
+			if !b.typed {
+				a.errorf("TYPE_REQ7", value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（val %s）。val に型を書くか、引数か return の位置に書く", name)
+			}
 			t = unknownType()
 		}
 	case etList:
-		if b.declType == nil {
+		if b.declType == nil && b.typed {
+			t = unknownType()
+		} else if b.declType == nil {
 			t = a.settle(t, value.NodeSpan(), "val "+name)
 		}
 	case etNone:
@@ -991,6 +998,8 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 	var ctx *returnContext
 	if elem != nil {
 		ctx = &returnContext{returns: elem, code: "TYPE_REQ16"}
+	} else if b.typed {
+		ctx = &returnContext{unresolved: true}
 	}
 	t, expr, ok := a.evalExpr(w, s.Value, ctx)
 	switch t.kind {
@@ -1001,12 +1010,17 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 		a.errorf("WIRE_REQ2", s.Value.NodeSpan(), "%s に集める式は決して返らない", name)
 		t = unknownType()
 	case etRecord:
+		// 型を書いた val（書いた型が解決できないか、並びでない。RES_REQ1 か TYPE_REQ16 を出してある）には、TYPE_REQ7 を重ねない
 		if elem == nil {
-			a.errorf("TYPE_REQ7", s.Value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（%s に集める式）。集める先の val に型を書く", name)
+			if !b.typed {
+				a.errorf("TYPE_REQ7", s.Value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（%s に集める式）。集める先の val に型を書く", name)
+			}
 			t = unknownType()
 		}
 	case etList:
-		if elem == nil {
+		if elem == nil && b.typed {
+			t = unknownType()
+		} else if elem == nil {
 			t = a.settle(t, s.Value.NodeSpan(), name+" に集める式")
 		}
 	case etNone:
@@ -1169,6 +1183,10 @@ func (a *analyzer) lowerReturn(w *wiring, s *ast.ReturnStmt, last bool) (ir.Stat
 // op の returns から決めるために渡す（main/docs/types.md「match の型」の 5.3）。
 type returnContext struct {
 	returns ir.Type
+	// unresolved は、受ける側の val に型を書いたが、その型を、当てはめる先に使えないか（returns は nil）: 型が解決できなかった
+	// （RES_REQ1、RES_REQ3、RES_REQ4 を出してある）か、並びでない型の val に集めている（TYPE_REQ16 を出す）。当てはめる先が
+	// 決まらないことの TYPE_REQ7 を、重ねない（要求 TYPE_REQ7）。
+	unresolved bool
 	// code は、受ける側の型に渡せないときの診断（return なら TYPE_REQ3、val なら TYPE_REQ16。main/docs/types.md「match の型」の 8）。
 	code string
 }
@@ -1681,7 +1699,7 @@ type matchValue struct {
 	typ exprType
 }
 
-// matchSubject は `match [x] by C` の対象（C は classify。解決できていなければ nil）。MATCH_REQ7 の
+// matchSubject は `match ([x] by C)` の対象（C は classify。解決できていなければ nil）。MATCH_REQ7 の
 // 「値の分類・op の分類なのに対象がない」「状態の分類なのに対象がある」と、値を対象にした match の MATCH_REQ6。
 func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.MatchSubject, *matchValue) {
 	if c != nil && c.IsSubjectless() {
@@ -1704,14 +1722,14 @@ func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.Mat
 				if n, ok := m.Subject.(*ast.NameAtom); ok {
 					a.peek(n.Name, w.vsc) // 束縛を書いていれば使ったことにする（WIRE_REQ8 を重ねない）
 				}
-				a.errorf("MATCH_REQ7", m.Subject.NodeSpan(), "classify %s は状態の分類なので、match に対象は書けない（対象は分類の宣言が持つ。match by %s と書く）", c.Name, m.Classifier.String())
+				a.errorf("MATCH_REQ7", m.Subject.NodeSpan(), "classify %s は状態の分類なので、match に対象は書けない（対象は分類の宣言が持つ。match (by %s) と書く）", c.Name, m.Classifier.String())
 			}
 			return ir.ClassifyOwnedSubject{}, nil
 		}
 	}
 	if m.Subject == nil {
 		if c != nil && c.SubjectType() != nil {
-			a.errorf("MATCH_REQ7", m.Classifier.Span, "classify %s は%sなので、match に対象が要る（match 値 by %s と書く）", c.Name, classifyKindName(c), m.Classifier.String())
+			a.errorf("MATCH_REQ7", m.Classifier.Span, "classify %s は%sなので、match に対象が要る（match (値 by %s) と書く）", c.Name, classifyKindName(c), m.Classifier.String())
 		}
 		return nil, nil
 	}
@@ -1727,12 +1745,12 @@ func (a *analyzer) matchSubject(w *wiring, m *ast.Match, c *ir.Classify) (ir.Mat
 	return ir.ValueSubject{Atom: atom}, value
 }
 
-// standardSubject は `match x by list` / `by nullable` の対象: 型が list<T>（by list）か nullable<T>（by nullable）の値
+// standardSubject は `match (x by list)` / `by nullable` の対象: 型が list<T>（by list）か nullable<T>（by nullable）の値
 // （main/docs/check.md「標準の分類」）。状態に限らない。MATCH_REQ7: 対象がない、対象の型が array / optional でない。
 func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *matchValue) {
 	name := m.Classifier.String()
 	if m.Subject == nil {
-		a.errorf("MATCH_REQ7", m.Classifier.Span, "match by %s には対象の値が要る（match 値 by %s と書く）", name, name)
+		a.errorf("MATCH_REQ7", m.Classifier.Span, "match の by %s には対象の値が要る（match (値 by %s) と書く）", name, name)
 		return nil, nil
 	}
 	typ, atom, key := a.evalAtomKey(w, m.Subject)
@@ -1753,7 +1771,7 @@ func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *m
 			if name == ir.ClassifyNullable {
 				want = "nullable<T>（T?）"
 			}
-			a.errorf("MATCH_REQ7", m.Subject.NodeSpan(), "match by %s の対象の型は %s でなければならないが、%s", name, want, exprName(typ))
+			a.errorf("MATCH_REQ7", m.Subject.NodeSpan(), "match (… by %s) の対象の型は %s でなければならないが、%s", name, want, exprName(typ))
 			value.typ = unknownType()
 		}
 	}
@@ -1763,7 +1781,7 @@ func (a *analyzer) standardSubject(w *wiring, m *ast.Match) (ir.MatchSubject, *m
 	return ir.ValueSubject{Atom: atom}, value
 }
 
-// resolveClassifier は `match x by C` / `match by C` の C: classify（値の分類、op の分類、状態の分類）。
+// resolveClassifier は `match (x by C)` / `match (by C)` の C: classify（値の分類、op の分類、状態の分類）。
 // どの名前空間のものでもよく、別の名前空間のものは修飾して書く。状態の分類が別の名前空間のものなら RES_REQ5
 // （読むのは状態で、状態を読めるのは持ち主の名前空間だけ。main/docs/check.md「置き場」）。
 func (a *analyzer) resolveClassifier(w *wiring, m *ast.Match) *ir.Classify {
@@ -1776,7 +1794,7 @@ func (a *analyzer) resolveClassifier(w *wiring, m *ast.Match) *ir.Classify {
 		return nil
 	}
 	if _, isStates := c.SubjectStates(); isStates && r.sym.ns != w.sc.ns {
-		a.errorf("RES_REQ5", m.Classifier.Span, "classify %s は別の名前空間の状態の分類で、match by では読めない（状態を読めるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通して読む）", c.Name, nsName(r.sym.ns))
+		a.errorf("RES_REQ5", m.Classifier.Span, "classify %s は別の名前空間の状態の分類で、match (by …) では読めない（状態を読めるのは持ち主の名前空間 %s の配線だけ。その名前空間の op を通して読む）", c.Name, nsName(r.sym.ns))
 		return nil
 	}
 	return c
@@ -2261,6 +2279,9 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 			}
 		}
 	default:
+		if ret != nil && ret.unresolved {
+			return unknownType() // 受ける側に書いた型を、当てはめる先に使えない（returnContext.unresolved）。TYPE_REQ7 を重ねない
+		}
 		if ret == nil || ret.returns == nil || ir.IsNever(ret.returns) {
 			a.errorf("TYPE_REQ7", m.Span, "match のアームのレコードリテラルの当てはめる先が決まらない（return の式に書くか、型の決まったアームを書く）")
 			return unknownType()
@@ -2288,8 +2309,12 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 			a.errorf("TYPE_REQ8", arm.span, "アームの値 %s は、match の型 %s に渡せない", exprName(arm.typ), typeName(t))
 		}
 	}
-	// 7. none の本体があれば optional(T)
+	// 7. none の本体があれば optional(T)。T が、絞り込んだ省略可能な型（U? on C.K）なら、絞り込みを捨てた U?:
+	// none のアームを通った値が、ケース K にあるとは言えない（決定 MAIN_ADR412）
 	if hasNone {
+		if _, optional := uncase(t).(ir.OptionalType); optional {
+			return valueType(uncase(t))
+		}
 		return valueType(ir.Optional(t))
 	}
 	return valueType(t)
