@@ -81,6 +81,38 @@ fn a_scalar_is_the_json_of_its_base() {
     assert!(Id("a".into()) < Id("b".into()));
 }
 
+// 約束 Base.JSON の int と duration の行（決定 LANG_ADR158）。plugins/go の入力 json の behavior_test.go の TestIntegers と、同じ値
+#[test]
+fn integers_read_only_the_integer_form() {
+    let with = |value: &str| {
+        USER.replace(r#""HTTPStatus":200"#, &format!(r#""HTTPStatus":{value}"#))
+            .replace(r#""name":"A","#, &format!(r#""name":"A","wait":{value},"#))
+    };
+    for (value, want) in [
+        ("-0", 0),
+        ("0", 0),
+        ("9223372036854775807", i64::MAX),
+        ("-9223372036854775808", i64::MIN),
+    ] {
+        let user = from_str::<User>(&with(value)).unwrap_or_else(|e| panic!("{value}: {e}"));
+        assert_eq!(user.http_status, Some(HttpCode(want)), "{value}");
+        assert_eq!(user.wait, Some(Duration(want)), "{value}");
+    }
+    for value in [
+        "-0.0",
+        "0.0",
+        "1.0",
+        "1e2",
+        "-0e0",
+        "9223372036854775808",
+        "-9223372036854775809",
+        r#""1""#,
+    ] {
+        assert!(from_str::<User>(&with(value)).is_err(), "{value}");
+        assert!(from_str::<User>(&with("1").replace(r#""wait":1"#, &format!(r#""wait":{value}"#))).is_err(), "wait {value}");
+    }
+}
+
 // unknown の中の数は、読んで書いても、字の並びが変わらない。変わってよいのは、指数の書き方（E と e、指数の前の +）だけ
 // （決定 LANG_ADR157）。plugins/go の入力 json の behavior_test.go の TestUnknownNumbers と、同じ値
 #[test]

@@ -448,3 +448,28 @@ func TestMarshalJSONOfHandMadeNumber(t *testing.T) {
 		t.Errorf(`MarshalJSON(json.Number("")) = %s, %v`, out, err)
 	}
 }
+
+// 約束 Base.JSON の int と duration の行（決定 LANG_ADR158）。plugins/rust/runtime の src/json.rs の
+// integers_read_only_the_integer_form と、同じ値
+func TestUnmarshalJSONIntegers(t *testing.T) {
+	for in, want := range map[string]int64{`-0`: 0, `0`: 0, `7`: 7, `9223372036854775807`: 9223372036854775807, `-9223372036854775808`: -9223372036854775808} {
+		var n int64
+		if err := UnmarshalJSON([]byte(in), &n); err != nil || n != want {
+			t.Errorf("int %s: %d, %v（want %d）", in, n, err, want)
+		}
+		var d time.Duration
+		if err := UnmarshalJSON([]byte(in), &d); err != nil || int64(d) != want {
+			t.Errorf("duration %s: %d, %v（want %d）", in, d, err, want)
+		}
+	}
+	for _, in := range []string{`-0.0`, `0.0`, `1.0`, `1e2`, `-0e0`, `9223372036854775808`, `-9223372036854775809`, `"1"`, `01`} {
+		var n int64
+		if err := UnmarshalJSON([]byte(in), &n); err == nil {
+			t.Errorf("int %s: %d（読めない値でない）", in, n)
+		}
+		var d time.Duration
+		if err := UnmarshalJSON([]byte(in), &d); err == nil {
+			t.Errorf("duration %s: %d（読めない値でない）", in, d)
+		}
+	}
+}

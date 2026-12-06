@@ -1,7 +1,7 @@
 // 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 言語の基底への約束（plugins/language/spec/language.hozo の
 // language.contracts.Base）。基底が出した型の値を、パッケージ runtime の MarshalJSON と UnmarshalJSON で、JSON に書き、JSON から読む。
 //
-//   - Base.JSON: 値の JSON の形（TestValues）、リテラルの型のフィールド（TestLiteralFields）、元が日時の scalar（TestScalars）、
+//   - Base.JSON: 値の JSON の形（TestValues。整数は TestIntegers）、リテラルの型のフィールド（TestLiteralFields）、元が日時の scalar（TestScalars）、
 //     unknown（TestUnknown。中の数は TestUnknownNumbers）、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null（TestRequiredFields）。
 //   - Base.UnionJSON: アームの値を、そのまま書き、読むときは、決め手のキー、印、リテラルの値で、アームを決める（TestUnionArms）。
 //     省略可能、配列、インデックスの model の中でも（TestUnionInside）。JSON から読めない union は、書けるが、読めない
@@ -241,6 +241,31 @@ func TestUnknown(t *testing.T) {
 		d.Data = data
 		if got := marshal(t, d); !strings.Contains(got, `"data":`+value+`,`) {
 			t.Errorf("data = %s を書いた JSON が %s", value, got)
+		}
+	}
+}
+
+// 約束 Base.JSON の int の行（決定 LANG_ADR158）。plugins/rust の入力 types の behavior.rs の integers_read_only_the_integer_form と、
+// 同じ値
+func TestIntegers(t *testing.T) {
+	for in, want := range map[string]int64{`-0`: 0, `0`: 0, `9223372036854775807`: 9223372036854775807, `-9223372036854775808`: -9223372036854775808} {
+		var d app.Dot
+		if err := runtime.UnmarshalJSON([]byte(`{"x":`+in+`,"y":1}`), &d); err != nil || d.X != want {
+			t.Errorf("x = %s: %#v, %v", in, d, err)
+		}
+		var size app.Size
+		if err := runtime.UnmarshalJSON([]byte(in), &size); err != nil || int64(size) != want {
+			t.Errorf("Size %s: %d, %v", in, size, err)
+		}
+	}
+	for _, in := range []string{`-0.0`, `0.0`, `1.0`, `1e2`, `-0e0`, `9223372036854775808`, `-9223372036854775809`, `"1"`} {
+		var d app.Dot
+		if err := runtime.UnmarshalJSON([]byte(`{"x":`+in+`,"y":1}`), &d); err == nil {
+			t.Errorf("x = %s: %#v（読めない値でない）", in, d)
+		}
+		var size app.Size
+		if err := runtime.UnmarshalJSON([]byte(in), &size); err == nil {
+			t.Errorf("Size %s: %d（読めない値でない）", in, size)
 		}
 	}
 }
