@@ -3,6 +3,7 @@ package runtime
 import (
 	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 )
@@ -141,7 +142,7 @@ func TestUnmarshalJSONReadsWholeValue(t *testing.T) {
 	want := jsonOrder{
 		Id: "a", Count: 1, Rate: 1.5, Paid: true, At: at, Day: NewDate(2026, 11, 21), Stamp: jsonStamp(at),
 		Line: jsonLine{Id: 1}, Lines: []jsonLine{{Id: 2}}, Tags: jsonTags{"k": "v"}, Shape: jsonPoint{X: 3, Y: 4},
-		Data: map[string]any{"n": 1.0},
+		Data: map[string]any{"n": json.Number("1")},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("読んだ値 = %#v\nwant %#v", got, want)
@@ -199,7 +200,7 @@ func TestUnmarshalJSONOptional(t *testing.T) {
 	full := base[:len(base)-1] + `,"note":"n","extra":{"id":4,"note":null},"more":[{"id":5}],"labels":{"a":"b"},"other":"any","any":[1]}`
 	note := "n"
 	want.Note, want.Extra, want.More = &note, &jsonLine{Id: 4}, []jsonLine{{Id: 5}}
-	want.Labels, want.Other, want.Any = jsonTags{"a": "b"}, jsonShapeAny{}, []any{1.0}
+	want.Labels, want.Other, want.Any = jsonTags{"a": "b"}, jsonShapeAny{}, []any{json.Number("1")}
 	got = jsonOrder{}
 	if err := UnmarshalJSON([]byte(full), &got); err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("読んだ値 = %#v, %v\nwant %#v", got, err, want)
@@ -357,8 +358,8 @@ func TestUnmarshalJSONDuplicateKeys(t *testing.T) {
 	}
 	var data any
 	in = `{"a":{"n":1},"b":{"n":2},"c":[{"n":3},{"n":4}],"n":"{\"n\":1,\"n\":2}","N":5}`
-	want := map[string]any{"a": map[string]any{"n": 1.0}, "b": map[string]any{"n": 2.0},
-		"c": []any{map[string]any{"n": 3.0}, map[string]any{"n": 4.0}}, "n": `{"n":1,"n":2}`, "N": 5.0}
+	want := map[string]any{"a": map[string]any{"n": json.Number("1")}, "b": map[string]any{"n": json.Number("2")},
+		"c": []any{map[string]any{"n": json.Number("3")}, map[string]any{"n": json.Number("4")}}, "n": `{"n":1,"n":2}`, "N": json.Number("5")}
 	if err := UnmarshalJSON([]byte(in), &data); err != nil || !reflect.DeepEqual(data, want) {
 		t.Errorf("unknown: 読んだ値 = %#v, %v（入力 %s）", data, err, in)
 	}
@@ -373,8 +374,11 @@ func TestUnmarshalJSONSplitsLikeEncodingJSON(t *testing.T) {
 		`{"\u00e9":1,"é2":2,"\ud83d\ude00":3,"a\\b":4,"a\/b":5,"":6,"\"":7,"\\\"":8}`,
 		`{"a":{"a":{"a":[{"a":1},{"a":2}]}},"b":[[[]],[{}]]}`,
 	} {
+		// 比べる相手は、数を json.Number で読む encoding/json（unknown の中の数の読み方。決定 GO_ADR90）
 		var want map[string]any
-		if err := json.Unmarshal([]byte(in), &want); err != nil {
+		dec := json.NewDecoder(strings.NewReader(in))
+		dec.UseNumber()
+		if err := dec.Decode(&want); err != nil {
 			t.Fatalf("入力 %s: %v", in, err)
 		}
 		var got map[string]any
@@ -385,5 +389,62 @@ func TestUnmarshalJSONSplitsLikeEncodingJSON(t *testing.T) {
 		if err := UnmarshalJSON([]byte(in), &whole); err != nil || !reflect.DeepEqual(whole, any(want)) {
 			t.Errorf("unknown として読んだ値 = %#v, %v\nwant %#v（入力 %s）", whole, err, want, in)
 		}
+	}
+}
+
+// unknown（any）の位置の数は、json.Number で読む（plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「unknown の値の Go の形」。決定
+// GO_ADR90）: float64 が正確に持てない数（2^53 を超える整数）も、読んで書くと、同じ字の並びに戻る
+func TestUnknownNumbersAreExact(t *testing.T) {
+	in := `{"big":9007199254740993,"neg":-9223372036854775808,"wide":123456789012345678901234567890,"dec":0.1000000000000000055,"exp":1e400,"in":[9007199254740993,{"n":9007199254740993}],"s":"9007199254740993","t":true}`
+	var data any
+	if err := UnmarshalJSON([]byte(in), &data); err != nil {
+		t.Fatalf("UnmarshalJSON: %v", err)
+	}
+	want := map[string]any{
+		"big": json.Number("9007199254740993"), "neg": json.Number("-9223372036854775808"),
+		"wide": json.Number("123456789012345678901234567890"), "dec": json.Number("0.1000000000000000055"), "exp": json.Number("1e400"),
+		"in": []any{json.Number("9007199254740993"), map[string]any{"n": json.Number("9007199254740993")}},
+		"s":  "9007199254740993", "t": true,
+	}
+	if !reflect.DeepEqual(data, want) {
+		t.Errorf("読んだ値 = %#v\nwant %#v", data, want)
+	}
+	if n, err := data.(map[string]any)["big"].(json.Number).Int64(); err != nil || n != 9007199254740993 {
+		t.Errorf("Int64() = %d, %v", n, err)
+	}
+	// 書くと、キーの順（encoding/json は、マップのキーを、辞書順に書く）のほかは、読んだ字の並び
+	out, err := MarshalJSON(data)
+	wantOut := `{"big":9007199254740993,"dec":0.1000000000000000055,"exp":1e400,"in":[9007199254740993,{"n":9007199254740993}],"neg":-9223372036854775808,"s":"9007199254740993","t":true,"wide":123456789012345678901234567890}`
+	if err != nil || string(out) != wantOut {
+		t.Errorf("MarshalJSON = %s, %v\nwant %s", out, err, wantOut)
+	}
+	// フィールドの unknown、省略可能なフィールドの unknown、配列の要素の unknown でも、同じ
+	var order jsonOrder
+	full := jsonObject(jsonOrderFields, "", "data", "9007199254740993")
+	full = full[:len(full)-1] + `,"any":[9007199254740993]}`
+	if err := UnmarshalJSON([]byte(full), &order); err != nil || order.Data != json.Number("9007199254740993") ||
+		!reflect.DeepEqual(order.Any, []any{json.Number("9007199254740993")}) {
+		t.Errorf("フィールドの unknown: Data = %#v、Any = %#v、%v", order.Data, order.Any, err)
+	}
+	var items []any
+	if err := UnmarshalJSON([]byte(`[9007199254740993,1.0]`), &items); err != nil || !reflect.DeepEqual(items, []any{json.Number("9007199254740993"), json.Number("1.0")}) {
+		t.Errorf("配列の要素の unknown: %#v, %v", items, err)
+	}
+	// 人のコードが入れた Go の数は、そのまま書く
+	if out, err := MarshalJSON(map[string]any{"i": int64(9007199254740993), "f": 1.5}); err != nil || string(out) != `{"f":1.5,"i":9007199254740993}` {
+		t.Errorf("Go の数を書く: %s, %v", out, err)
+	}
+}
+
+// 人のコードが作った json.Number が、JSON の数の字の並びでなければ、MarshalJSON は、error を返す。空の json.Number は、0 と書く
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「unknown の値の Go の形」）
+func TestMarshalJSONOfHandMadeNumber(t *testing.T) {
+	for _, n := range []json.Number{"abc", "0x10", "1 2"} {
+		if out, err := MarshalJSON(map[string]any{"n": n}); err == nil {
+			t.Errorf("MarshalJSON(json.Number(%q)) = %s（error でない）", n, out)
+		}
+	}
+	if out, err := MarshalJSON(map[string]any{"n": json.Number("")}); err != nil || string(out) != `{"n":0}` {
+		t.Errorf(`MarshalJSON(json.Number("")) = %s, %v`, out, err)
 	}
 }

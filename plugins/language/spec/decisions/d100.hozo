@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR144）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR145）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR144 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR145 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1356,5 +1356,67 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR144;
+
+    /**
+     * 述語で決まる分類のケースが、対象を絞り込み、人の書いた述語が、絞り込んだ型に、値の形で当たらない値に、そのケースを
+     * 返したとき、言語の基底が出したコードは、そのアームの頭で、その言語で、実行時の例外に当たるもので、止まる
+     * （`plugins/language/spec/language.hozo` の約束 `language.contracts.Base.PredicateMismatch`）。アームの本体の効果は、一つも
+     * 動かない。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * state memo: nullable<string>;
+     * state draft: nullable<string>;
+     * effect fn clearDraft(): effects draft.delete;
+     * classify MemoKind of memo { Mailable: memo as Email; Plain; }
+     * fn send(addr: Email): string;
+     * fn sendMemo(): string {
+     *   return match (by MemoKind) {
+     *     Mailable => {
+     *       clearDraft();
+     *       return send(memo);
+     *     };
+     *     Plain => "plain";
+     *   };
+     * }
+     * ```
+     *
+     * 値のない `memo` に、述語が `Mailable` を返すと、`sendMemo` は、`clearDraft` を呼ぶ前に、止まる。
+     *
+     * - **値の形で判る食い違い**は、二つ: 省略可能を外す絞り込みで、値がない。union を、アームの型に絞り込んで、値が、その
+     *   アームでない。対象の位置の型が、何であっても（scalar、model、並び、インデックスの model、union）、同じに止まる。
+     * - **値の形で判らない食い違い**は、範囲の外: 同じ形の値を、別の型として読む絞り込み（`string as Email`、
+     *   `string[] as Email[]`）と、リテラルの型への絞り込み（`boolean as true` に、偽の値）。止まることを、求めない。
+     * - 仕様の例外ではなく、op の `throws` に出ず、配線の `catch` は、受けない。
+     * - 何で止めるか（その言語の、実行時の例外に当たるもの）は、基底の要求が選ぶ。
+     * - 本体が、絞り込んだ対象を使わないアームは、止まらなくてよい。
+     *
+     * @adr.context 述語で決まる分類は、ケースを、人の書いた述語の真偽で決める。ケースが、対象を絞り込む（`memo as Email`）とき、
+     *   アームの中の対象の型は、絞り込んだ型になるが、値が、その型に当たるかは、述語を書く人が、担保する（`main/docs/check.md`
+     *   「ケースの判定」）。述語が、当たらない値に、そのケースを返すのは、人の実装の誤りで、言語は、検査で見つけられない。
+     *   約束 `language.contracts.Base` は、値の JSON の形だけを言っていて、この振る舞いを、どの文書も、決めていなかった。基底
+     *   `rust` は、アームの頭で、対象から、絞り込んだ型の値を取り出し、当たらなければ、失敗の値 `hozo_runtime::Error` を
+     *   返していた。基底 `go` は、確かめるコードを出さず、アームの中で、絞り込んだ値を初めて使う式が、Go の panic になるか
+     *   （省略可能を外す `*memo`）、その式がない位置（Go の型が、省略可能でも変わらない、並び、インデックスの model、union）
+     *   では、値のない `nil` が、絞り込んだ型の値として、先へ進んでいた。同じ仕様と、同じ誤った述語で、止まるかどうかと、
+     *   止まる前に動く効果が、基底によって違っていた。
+     * @adr.consequence 値の形で判る食い違いは、どの基底でも、同じ所（アームの頭）で止まり、当たらない値が、絞り込んだ型の値と
+     *   して使われることも、アームの効果が、半ばまで動くことも、ない。値の形で判らない食い違い（`string as Email`）は、どの
+     *   基底でも、止まらず、誤った値が、絞り込んだ型の値として、先へ進む。op の `throws` に、足すものはない。基底 `go` は、
+     *   この約束を、二点で満たしていない: Go の型が `nil` を持つ位置では、止まらない。止まる位置でも、止まる所が、アームの
+     *   頭ではなく、絞り込んだ値を初めて使う式。どちらも、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「絞り込んだ値」が、
+     *   満たしていないことを言う。
+     * @adr.alternative どの基底も、分類の誤りを、失敗の値として返す、と決める: 実行時の例外を、失敗の値で運ばない言語の基底が、
+     *   仕様の例外と同じ道に、仕様にない失敗を載せることになる。述語の誤りは、仕様が言う失敗ではなく、その言語の、実行時の
+     *   例外の扱いに、任せられる
+     * @adr.alternative 止まる所を、基底の要求に任せる（アームの頭でも、絞り込んだ値を初めて使う式でも）: 同じ仕様と、同じ
+     *   誤った述語で、止まる前に動く効果が、基底によって違う
+     * @adr.alternative 値の形で判らない食い違い（`string as Email`）も、止める: 値が、その scalar に当たるかを確かめる手段を、
+     *   仕様は持たない。確かめられるのは、述語だけで、その述語が、誤っている
+     * @adr.alternative 約束に書かず、基底ごとの要求にだけ書く: 基底を足す人が、当たらない値のまま進むコードを出してよいかを、
+     *   読み取れない
+     */
+    @adr.proposed
+    LANG_ADR145;
   }
 }

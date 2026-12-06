@@ -175,7 +175,7 @@ type Requirements interface {
 	// | `string` / `boolean` / `int` / `float` | `string` / `bool` / `int64` / `float64` |
 	// | `datetime` / `duration` | `time.Time` / `time.Duration` |
 	// | `date` / `time` | `runtime.Date` / `runtime.TimeOfDay`（Go に、日付だけ、時刻だけの型がないので、パッケージ runtime の説明（plugins/go/runtime/doc.go）が持つ） |
-	// | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（基底は、作り変えない） |
+	// | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（基底は、作り変えない）。`runtime.UnmarshalJSON` が JSON から読んだ値の形は、Requirement.GO_REQ5（JSON）の「読む側の決まり」の「`unknown` の値の Go の形」（数は `json.Number`） |
 	// | `optional(T)` | T が `array`、`unknown`、インデックスの model への `ref`、union（`arms`）への `ref` ならそのまま（`nil` が「なし」）。それ以外は `*T` |
 	// | `array(T)` | `[]T` |
 	// | model への `ref` | 構造体の型。インデックスの model なら、名前付きのマップの型（「model」） |
@@ -345,7 +345,23 @@ type Requirements interface {
 	//     `nil` を持てる（Requirement.GO_REQ4（型）の `optional(T)` の行。model の零値は、その `nil` を持つ）。書く側は、その `nil` を、
 	//     `null`（インデックスの model は `{}`）と書く。読む側が、その `null` を `nil` と読むので、省略可能でない `unknown` と union と
 	//     インデックスの model の位置の `null` は、読めない値にならない: `Base.JSON` を、ここだけ、満たしていない（未決: #440）。
-	//   - キーは、タグの名前と、大文字と小文字を区別して比べる。知らないキーは、無視する。
+	//
+	// - キーは、タグの名前と、大文字と小文字を区別して比べる。知らないキーは、無視する。
+	// - **`unknown` の値の Go の形**（決定 GO_ADR90）: `unknown`（`any`）の位置の JSON を読んだ値は、入れ子の中まで、次の Go の値。
+	//
+	//	| JSON | Go の値 |
+	//	|---|---|
+	//	| オブジェクト | `map[string]any` |
+	//	| 配列 | `[]any` |
+	//	| 文字列 | `string` |
+	//	| 数 | `encoding/json` の `json.Number`（JSON に書かれた字の並びを、そのまま持つ文字列の型） |
+	//	| 真偽 | `bool` |
+	//
+	//	数を `float64` にしない: `float64` は、2^53 を超える整数を、正確に持てない（`9007199254740993` が `9007199254740992` に
+	//	なる）。`json.Number` は、`runtime.MarshalJSON` が、持っている字の並びのまま書くので、読んで書いた数は、変わらない。
+	//	人のコードは、`Int64()`、`Float64()`、`String()` で、数を取り出す。人のコードが `unknown` に入れた Go の数（`int64`、
+	//	`float64`）は、そのまま書く（Requirement.GO_REQ4（型）の `unknown` の行）。人のコードが作った `json.Number` が、JSON の数の
+	//	字の並びでなければ（`json.Number("abc")`）、`runtime.MarshalJSON` は、error を返す。空の `json.Number("")` は、`0` と書く。
 	//   - **同じキーが二度あるオブジェクト**は、読めない値（`Base.JSON`。決定 LANG_ADR143、GO_ADR80）: 自分で辿るオブジェクト（構造体、
 	//     インデックスの model、union のアーム）は、辿るときに、キーを確かめる（無視するキーも。無視するキーの値の中は、見ない）。
 	//     `unknown`（`any`）の値は、`encoding/json` に渡す前に、中のオブジェクトを、入れ子の中まで確かめる。
@@ -952,6 +968,10 @@ type Requirements interface {
 	// | `literal` | 対象の型が `boolean` なら、Go の型（`bool`）が変わらないので、何も置き換えない。対象の型が `boolean?` なら、`as true` と `as false` のケースのアームで `*<対象>`。枝の頭のコメントは、ほかの絞り込みと同じ（`// Dry: o.dryRun は true`） |
 	//
 	// - アームの中の対象の型（`main/docs/types.md`「アームの中の対象の型」）が、外と、Go で同じ型のアームは、何も置き換えない: 標準の分類と状態の分類で、型が変わらないアーム。値の分類と op の分類で、ケースで絞り込んだだけで、もとの型が変わらないアーム（`case(C, Ks, B)` の Go の型は、B の Go の型）。
+	// - **述語が、宣言と食い違うケースを返したとき**（約束 `language.contracts.Base.PredicateMismatch`。決定 LANG_ADR145）: 述語で決まる分類の述語が、絞り込んだ型に、値の形で当たらない値に、そのケースを返したとき、Go で、実行時の例外に当たるものは、panic（決定 GO_ADR91）。panic は、仕様の例外ではなく、`catch` は、受けない（「例外を受ける文」が受けるのは、`error` で返った、仕様の例外だけ）。基底は、確かめるコードを足さず、`panic` を呼ぶコードも出さない: panic させるのは、絞り込んだ値の式（省略可能を外す `*<対象>` が、`nil` を外す。`<対象>.(<型>)` が、当たらない）。絞り込んだ値を使わないアームは、式を置かないので、panic しない。食い違いが、アームに届くのは、絞り込みの種類が `predicate` のケース（`string? as Email`、`string[]? as Email[]`）と、述語で決まる状態の分類のケース（判定関数が、値を見ない）: 値の分類と op の分類の、型で決まる絞り込み（`presence` / `variant` / `literal`）の `as` を持つケースは、値が当たらなければ、判定関数が、述語を呼ばない（「分類」）。約束は、アームの頭で止まり、アームの本体の効果が、一つも動かないことを求めるが、基底 `go` は、次の二点で、**約束を満たしていない**。
+	//   - **Go の型が `nil` を持つ位置は、止まらない**（未決: #493）: 省略可能を外しても、Go の型が変わらない対象（並び、インデックスの model、union。Requirement.GO_REQ4（型）の `optional(T)` の行）は、外す式がなく、値のない `nil` が、絞り込んだ型の値として、そのまま渡る（`string[]? as Email[]` のアームは、`nil` の `[]Email` を使う）。
+	//   - **止まる所は、アームの頭ではない**（未決: #491）: panic するのは、アームの中で、絞り込んだ値を、初めて使う式。その前の文（効果の呼び出し）は、動いている。
+	//
 	// - `variant` の絞り込みで、`as` の型と等しい型のアームを union が二つ以上持つ仕様は、`Requirement.GO_REQ20`（`variant` の絞り込みの型のアームは、一つ）が断る。
 	//
 	// **アームの本体**:
@@ -1978,6 +1998,28 @@ type Requirements interface {
 	// この節の細部は、決定 HTTP_ADR7、HTTP_ADR13 が決めた。
 	// 指している設計: なし
 	UnionJSON(t *testing.T)
+	// PredicateMismatch は、要求 language.contracts.Base.PredicateMismatch: 述語が、宣言と食い違うケースを返したとき。
+	//
+	// 述語で決まる分類（`main/docs/check.md`「ケースの判定」）のケースが、対象を絞り込む（`classify MemoKind of memo { Mailable: memo as Email; Plain; }`。
+	// `memo` は `string?`）とき、アームの中の対象は、絞り込んだ型の値（`main/docs/types.md`「アームの中の対象の型」）。人の書いた
+	// 述語が、絞り込んだ型に、**値の形で**当たらない値（値のない `memo`）に、そのケースを返したら、基底が出したコードは、
+	// **そのアームの頭で、その言語で、実行時の例外に当たるもので、止まる**（決定 LANG_ADR145）。アームの本体の効果は、一つも
+	// 動かない。
+	//
+	//   - **値の形で判る食い違い**は、次の二つ。対象の位置の型が、何であっても（scalar、model、並び、インデックスの model、union）、
+	//     同じに止まる。
+	//   - 省略可能を外す絞り込み（`T?` を `T` に、`T?` を `Email` に）で、値がない。
+	//   - union を、アームの型に絞り込んで、値が、そのアームでない。
+	//   - **値の形で判らない食い違い**は、この約束の範囲の外: 同じ形の値を、別の型として読む絞り込み（`string as Email`、
+	//     `string[] as Email[]`）と、リテラルの型への絞り込み（`boolean as true` に、偽の値）。止まることを、求めない。
+	//   - 仕様の例外（`throws`）ではない: op の `throws` に出ず、配線の `catch` は、受けない。
+	//   - 止め方は、基底が、その言語の、実行時の例外に当たるものを選ぶ。持ち主は、基底の要求（基底 `go` は
+	//     `plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「絞り込んだ値」、基底 `rust` は `plugins/rust/spec/rust.hozo` の
+	//     `Requirement.RUST_REQ8` の「述語で決まる分類のアームの絞り込み」）。
+	//   - 本体が、絞り込んだ対象を使わないアームは、止まらなくてよい。
+	//
+	// 指している設計: なし
+	PredicateMismatch(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -2059,5 +2101,8 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("language.contracts.Base.UnionJSON", func(t *testing.T) {
 		c.UnionJSON(t)
+	})
+	t.Run("language.contracts.Base.PredicateMismatch", func(t *testing.T) {
+		c.PredicateMismatch(t)
 	})
 }

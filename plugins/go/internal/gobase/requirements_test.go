@@ -32,14 +32,24 @@ func (requirements) GO_REQ4(t *testing.T) {
 
 func (requirements) GO_REQ5(t *testing.T) { runFixtures(t, "GO_REQ5") }
 
-// ---- 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）: 入力 json の出力を、パッケージ runtime の
-// MarshalJSON と UnmarshalJSON で、動かす
+// ---- 言語の基底への約束（plugins/language/spec/language.hozo の language.contracts.Base）: JSON の約束は、入力 json の出力を、
+// パッケージ runtime の MarshalJSON と UnmarshalJSON で、動かす
 
 func (requirements) JSON(t *testing.T) {
 	behaveOnly(t, "json", "TestValues|TestLiteralFields|TestScalars|TestUnknown|TestRequiredFields")
 }
 func (requirements) UnionJSON(t *testing.T) {
 	behaveOnly(t, "json", "TestUnionArms|TestUnionInside|TestUnreadableUnion")
+}
+
+// 述語が、値の形で当たらない値に、ケースを返したら、Go の実行時の例外（panic）で止まる: 入力 mismatch（値の分類）と matchswitch
+// （状態の分類）の出力を、動かす。走らせるのは、約束のうち、基底 go が、今、満たしている範囲のテスト（名前が
+// TestPredicateMismatchPanics で始まるもの）だけ。満たしていない二点（Go の型が nil を持つ位置は、止まらない。未決: #493。
+// 止まる所が、アームの頭でない。未決: #491）は、この口では確かめず、入力 mismatch の TestOpen493…、TestOpen491… が、今の
+// 振る舞いを固定する（GO_REQ8 が走らせる）
+func (requirements) PredicateMismatch(t *testing.T) {
+	behaveOnly(t, "mismatch", "TestPredicateMismatchPanics.*")
+	behaveOnly(t, "matchswitch", "TestPredicateMismatchPanics")
 }
 
 func (requirements) GO_REQ6(t *testing.T) {
