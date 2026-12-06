@@ -1,5 +1,1 @@
-RUST-INTERNAL	a.viaMatch	まだ実装していない: match の文（op a.viaMatch の配線の本体）
-RUST-INTERNAL	a.pick	まだ実装していない: match を返す return（op a.pick の配線の本体）
-RUST-INTERNAL	a.valMatch	まだ実装していない: match を入れる val の文（op a.valMatch の配線の本体）
-RUST-INTERNAL	a.assignMatch	まだ実装していない: match を入れる、値を入れる文（op a.assignMatch の配線の本体）
-RUST-INTERNAL	a.collectMatch	まだ実装していない: match を集める文（op a.collectMatch の配線の本体）
+RUST-INTERNAL	a.returnsNever	まだ実装していない: 「返らない」文で終わらない、「返らない」アームのブロック（op a.returnsNever の配線の本体）

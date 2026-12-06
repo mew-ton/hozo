@@ -222,6 +222,15 @@ func (e *emitter) checkLocals(o *ir.Op) {
 	}
 	block = func(stmts []ir.Statement, names *nameSet) {
 		for _, st := range stmts {
+			// match のアームのブロックの中の名前は、そのブロックの中でだけ、見える（ブロックの値の式の match のアームも）。match を入れる
+			// val の名前は、アームの中からは、まだ、見えない
+			for _, b := range ir.StatementArmBlocks(st) {
+				body := b.Body.Statements
+				if v, ok := b.ValueStmt(); ok {
+					body = append(append([]ir.Statement{}, body...), v)
+				}
+				block(body, inner(names))
+			}
 			switch s := st.(type) {
 			case ir.ValStmt:
 				names.add(ident(s.Name), "val "+s.Name, o.Name)

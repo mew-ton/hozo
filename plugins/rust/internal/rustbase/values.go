@@ -22,6 +22,10 @@ type value struct {
 	coalesce bool
 	// detached は、頭の名前を読まない式（リテラルの型のフィールドを読む式は、そのリテラルの式）。
 	detached bool
+	// boxref は、Box の中の値を束ねた名前（`&Box<T>`。同「絞り込んだ値」）: match の対象と、.as_ref() の受け手では、Box を外して書く。
+	boxref bool
+	// through は、省略可能を通るパスの式（値を作る式。同「省略可能を通るパス」）: match の対象にするときは、先に、名前に受ける。
+	through bool
 }
 
 // receiver は、式 v を、メソッドの受け手にする書き方。
@@ -30,6 +34,22 @@ func (v value) receiver() string {
 		return "(" + v.code + ")"
 	}
 	return v.code
+}
+
+// unboxed は、式 v を、`.as_ref()` の受け手にする書き方: Box の中の値を束ねた名前は `(**v<n>)`。
+func (v value) unboxed() string {
+	if v.boxref {
+		return "(**" + v.code + ")"
+	}
+	return v.receiver()
+}
+
+// subject は、式 v を、match の対象にする書き方（`&` から）: Box の中の値を束ねた名前は `&**v<n>`。
+func (v value) subject() string {
+	if v.boxref {
+		return "&**" + v.code
+	}
+	return "&" + v.code
 }
 
 // literalType は、リテラル l の、対応する核の型。
@@ -247,7 +267,7 @@ func (w *wiringBody) align(v value, to ir.Type, boxed bool) string {
 			if boxed {
 				inner = "Box::new(" + inner + ")"
 			}
-			return v.receiver() + ".as_ref().map(|" + name + "| " + inner + ")"
+			return v.unboxed() + ".as_ref().map(|" + name + "| " + inner + ")"
 		}
 		inner := w.align(v, t.Of, false)
 		if boxed {
@@ -282,6 +302,9 @@ func (w *wiringBody) align(v value, to ir.Type, boxed bool) string {
 func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 	switch x := a.(type) {
 	case ir.NameAtom:
+		if v, narrowed := w.narrowed(x.Path[0], "", x.Path[1:], hint); narrowed {
+			return v
+		}
 		l := w.lookupLocal(x.Path[0])
 		if l == nil {
 			return value{code: "()"}
@@ -293,6 +316,9 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 		v.detached = false
 		return v
 	case ir.StateAtom:
+		if v, narrowed := w.narrowed("", x.State, x.Path, hint); narrowed {
+			return v
+		}
 		name, read := w.states[x.State]
 		st, isState := ir.As[ir.State](w.e.lookup(x.State))
 		if isState && !read && w.e.detachedPath(st.Type, x.Path) {
@@ -352,7 +378,7 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 			hit = w.align(some, x.Type, false)
 		}
 		fallback := w.value(x.Fallback, x.Type, false, x.Arm)
-		return value{code: "match &" + left.code + " { Some(" + name + ") => " + hit + ", None => " + fallback + " }", typ: x.Type, coalesce: true}
+		return value{code: "match " + left.subject() + " { Some(" + name + ") => " + hit + ", None => " + fallback + " }", typ: x.Type, coalesce: true}
 	}
 	w.internal("%s の値 %T", w.where, a)
 	return value{code: "()"}
@@ -380,7 +406,7 @@ func (w *wiringBody) path(v value, path []string, float bool) value {
 			release()
 			name = "_"
 		}
-		return value{code: v.receiver() + ".as_ref()." + method + "(|" + name + "| " + w.own(inner) + ")", typ: typ, boxed: inner.boxed}
+		return value{code: v.unboxed() + ".as_ref()." + method + "(|" + name + "| " + w.own(inner) + ")", typ: typ, boxed: inner.boxed, through: true}
 	}
 	ref, isRef := t.(ir.RefType)
 	m, isModel := ir.As[ir.Model](w.e.lookup(ref.Target))
@@ -444,7 +470,6 @@ func (w *wiringBody) record(r ir.RecordAtom, hint ir.Type) value {
 	b.WriteString("}")
 	return value{code: b.String(), typ: ref}
 }
-
 
 // detachedPath は、型 t の値から、フィールドのパス path を辿る式が、その値を使わない式（省略可能を通らずに、リテラルの型の
 // フィールドに着くパス。Requirement.RUST_REQ8 の「リテラルの型のフィールド」）か。

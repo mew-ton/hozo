@@ -8,8 +8,8 @@ import (
 )
 
 // このファイルは wiring.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）: `impl Impl` 一つに、単位の対象の配線の本体を、
-// 宣言順に。文は、このファイル。値と、型をそろえる式は、values.go。まだ実装していない書き方（match と、型の決まらない val。一覧の
-// 持ち主は unimplemented.go）は、コード RUST-INTERNAL で断る。try と、型を unknown にそろえる式は、RUST_REQ22。
+// 宣言順に。文は、このファイル。値と、型をそろえる式は、values.go。match は、match.go。まだ実装していない書き方（一覧の持ち主は
+// unimplemented.go）は、コード RUST-INTERNAL で断る。try と、型を unknown にそろえる式は、RUST_REQ22。
 
 // genWiring は wiring.rs の本体。単位の対象の配線がなければ ""。
 func (e *emitter) genWiring() string {
@@ -57,8 +57,15 @@ type wiringBody struct {
 	// taken は、途中の値の名前 v<n> が避ける名前（Requirement.RUST_REQ8 の「名前」）。nextTemp は、次の n。
 	taken    map[string]bool
 	nextTemp int
-	// states は、いまの文の前で読んだ状態（状態の FQN → 読んだ値の Rust の名前。同「状態の参照」）。
+	// states は、いまの文の前で読んだ状態（状態の FQN → 読んだ値の Rust の名前。同「状態の参照」）。pinned は、外側の match が、対象として
+	// 読んだ状態: そのアームの中では、読み直さず、その値を使う。
 	states map[string]string
+	pinned map[string]string
+	// avoid は、いま読む状態の値を使う、match のアームの中の、val と for の変数の Rust の名前（同「状態の参照」: 読んだ値の名前は、
+	// これも避ける）。
+	avoid map[string]bool
+	// narrowings は、いま書いている match のアームの中での、対象の置き換え（外側のアームが、先。同「絞り込んだ値」）。
+	narrowings []narrowing
 	// where は、いま書いている値の位置（診断に書く）。
 	where string
 }
@@ -97,7 +104,15 @@ func (w *wiringBody) run() string {
 		case ir.ForStmt:
 			w.taken[ident(s.Var)] = true
 		}
-		for _, state := range w.e.ownStates(st) {
+		atoms := w.e.ownAtoms(st)
+		if x, ok := ir.StatementExpr(st); ok {
+			if mx, isMatch := x.(ir.MatchExpr); isMatch {
+				for i := range mx.Match.Arms {
+					atoms = append(atoms, armBodyAtoms(mx.Match.Arms[i].Body)...)
+				}
+			}
+		}
+		for _, state := range w.e.atomStates(atoms) {
 			w.taken[ident(short(state))] = true
 		}
 	})
@@ -195,6 +210,18 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 	add := func(more ...string) { lines = append(lines, more...) }
 	switch s := st.(type) {
 	case ir.ValStmt:
+		if mx, isMatch := s.Expr.(ir.MatchExpr); isMatch && s.Type != nil {
+			out, never := w.match(&mx.Match, true, s.Type, "let "+ident(s.Name)+": "+w.rtype(s.Type)+" = ", ";")
+			add(out...)
+			l := w.declare(s.Name, s.Type) // アームは、自分の名前を、まだ見ない
+			if never {
+				return lines, true
+			}
+			if !w.isRead(l) {
+				add("let _ = &" + l.rust + ";")
+			}
+			return lines, false
+		}
 		if s.Type == nil {
 			w.unimplemented("型の決まらない val " + s.Name)
 			w.declare(s.Name, ir.CoreType{Name: ir.CoreUnknown})
@@ -209,9 +236,6 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 			} else {
 				add("let " + l.rust + ": " + typ + ";")
 			}
-		case ir.MatchExpr:
-			w.unimplemented("match を入れる val の文")
-			w.declare(s.Name, s.Type)
 		default:
 			w.where = "val " + s.Name
 			code := w.expr(x, s.Type, s.Arm)
@@ -222,12 +246,19 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 			}
 		}
 	case ir.AssignStmt:
-		if _, isMatch := s.Expr.(ir.MatchExpr); isMatch {
-			w.unimplemented("match を入れる、値を入れる文")
-			return lines, false
-		}
 		l := w.lookupLocal(s.Name)
 		if l == nil {
+			return lines, false
+		}
+		if mx, isMatch := s.Expr.(ir.MatchExpr); isMatch {
+			out, never := w.match(&mx.Match, true, l.typ, l.rust+" = ", ";")
+			add(out...)
+			if never {
+				return lines, true
+			}
+			if !w.isRead(l) {
+				add("let _ = &" + l.rust + ";")
+			}
 			return lines, false
 		}
 		w.where = "値を入れる文 " + s.Name
@@ -236,10 +267,6 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 			add("let _ = &" + l.rust + ";")
 		}
 	case ir.CollectStmt:
-		if _, isMatch := s.Expr.(ir.MatchExpr); isMatch {
-			w.unimplemented("match を集める文")
-			return lines, false
-		}
 		l := w.lookupLocal(s.Name)
 		if l == nil {
 			return lines, false
@@ -248,6 +275,11 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 		if !isArray {
 			w.internal("集める先 %s の型 %s が、並びでない", s.Name, typeDisplay(l.typ))
 			return lines, false
+		}
+		if mx, isMatch := s.Expr.(ir.MatchExpr); isMatch {
+			out, never := w.match(&mx.Match, true, of.Of, l.rust+".push(", ");")
+			add(out...)
+			return lines, never
 		}
 		w.where = "集める文 " + s.Name
 		add(l.rust + ".push(" + w.expr(s.Expr, of.Of, s.Arm) + ");")
@@ -264,7 +296,11 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 	case ir.ReturnStmt:
 		switch x := s.Expr.(type) {
 		case ir.MatchExpr:
-			w.unimplemented("match を返す return")
+			out, never := w.match(&x.Match, true, w.o.Returns, "return Ok(", ");")
+			if !never && w.o.Returns == nil {
+				w.internal("戻り値のない配線が、match の値を返す")
+			}
+			add(out...)
 		case ir.CallExpr:
 			call, returns, never, ok := w.call(&x.Call)
 			switch {
@@ -320,10 +356,17 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 		}
 		w.pop()
 		add("}")
+	case ir.MatchStmt:
+		out, never := w.match(&s.Match, false, nil, "", "")
+		add(out...)
+		return lines, never
+	case ir.ThrowStmt:
+		add(w.throw(&s.Throw) + ";")
+		return lines, true
 	case ir.TryStmt:
 		w.e.errorf(codeNoForm, w.o.Name, "op %s の配線の本体が、try { … } catch を持つ。トランスパイラ rust は、まだ、その Rust の形を持たない", w.o.Name)
 	default:
-		w.unimplemented(stmtKind(st))
+		w.internal("配線の文 %T", st)
 	}
 	return lines, false
 }
@@ -348,38 +391,37 @@ func (w *wiringBody) expr(x ir.Expr, to ir.Type, arm *ir.ArmRef) string {
 	return "()"
 }
 
-// ownAtoms は、文 st そのものが持つ値（中のブロックの文の値は、含まない）。
-func ownAtoms(st ir.Statement) []ir.Atom {
+// ownAtoms は、文 st そのものが持つ値（中のブロックの文の値と、match のアームの本体の値は、含まない）。match を持つ文は、その対象
+// （matchSubject）。
+func (e *emitter) ownAtoms(st ir.Statement) []ir.Atom {
 	var out []ir.Atom
-	expr := func(x ir.Expr) {
-		switch x := x.(type) {
-		case ir.CallExpr:
-			for _, a := range x.Call.Args {
-				out = append(out, a.Value)
-			}
-		case ir.AtomExpr:
-			out = append(out, x.Atom)
-		}
+	if s, isFor := st.(ir.ForStmt); isFor {
+		return []ir.Atom{s.Of}
 	}
-	switch s := st.(type) {
-	case ir.ValStmt:
-		expr(s.Expr)
-	case ir.AssignStmt:
-		expr(s.Expr)
-	case ir.CollectStmt:
-		expr(s.Expr)
-	case ir.ReturnStmt:
-		expr(s.Expr)
-	case ir.CallStmt:
-		expr(ir.CallExpr{Call: s.Call})
-	case ir.ForStmt:
-		out = append(out, s.Of)
+	if s, isThrow := st.(ir.ThrowStmt); isThrow {
+		return armBodyAtoms(s.Throw)
+	}
+	x, ok := ir.StatementExpr(st)
+	if !ok {
+		return nil
+	}
+	switch x := x.(type) {
+	case ir.CallExpr:
+		for _, a := range x.Call.Args {
+			out = append(out, a.Value)
+		}
+	case ir.AtomExpr:
+		out = append(out, x.Atom)
+	case ir.MatchExpr:
+		if a, hasSubject := e.matchSubject(&x.Match); hasSubject {
+			out = append(out, a)
+		}
 	}
 	return out
 }
 
-// ownStates は、文 st そのものの値が読む状態の FQN（現れる順。同じ状態は、一度）。値を使わない式（detachedPath）の状態は、読まない。
-func (e *emitter) ownStates(st ir.Statement) []string {
+// atomStates は、値 atoms が読む状態の FQN（現れる順。同じ状態は、一度）。値を使わない式（detachedPath）の状態は、読まない。
+func (e *emitter) atomStates(atoms []ir.Atom) []string {
 	var out []string
 	seen := map[string]bool{}
 	var walk func(a ir.Atom)
@@ -406,19 +448,51 @@ func (e *emitter) ownStates(st ir.Statement) []string {
 			walk(x.Fallback)
 		}
 	}
-	for _, a := range ownAtoms(st) {
+	for _, a := range atoms {
 		walk(a)
 	}
 	return out
 }
 
-// readStates は、文 st が使う状態を読む行（Requirement.RUST_REQ8 の「状態の参照」）: 状態ごとに `let <名前> = self.<状態の引数名>.get()?;`。
-// 名前は、状態の名前の、関数の形（予約語なら末尾に _）。引数か、見えている val・for の変数の名前と当たれば、当たらなくなるまで、
-// 末尾に _ を足す。
+// readStates は、文 st が使う状態を読む行（readAtoms）。
+// 文が match を持つなら、読んだ値は、アームの中でも使う: 名前は、アームの中の val と for の変数の名前も避ける。
 func (w *wiringBody) readStates(st ir.Statement) []string {
+	avoid := map[string]bool{}
+	for _, b := range ir.StatementArmBlocks(st) {
+		declaredNames(b.Body.Statements, avoid)
+	}
+	w.avoid = avoid
+	lines := w.readAtoms(w.e.ownAtoms(st))
+	w.avoid = nil
+	return lines
+}
+
+// declaredNames は、文の並び stmts（中のブロックを含む）が宣言する、val と for の変数の Rust の名前を、into に足す。
+func declaredNames(stmts []ir.Statement, into map[string]bool) {
+	ir.WalkStatements(stmts, func(st ir.Statement) {
+		switch s := st.(type) {
+		case ir.ValStmt:
+			into[ident(s.Name)] = true
+		case ir.ForStmt:
+			into[ident(s.Var)] = true
+		}
+	})
+}
+
+// readAtoms は、値 atoms が使う状態を読む行（Requirement.RUST_REQ8 の「状態の参照」）: 状態ごとに `let <名前> = self.<状態の引数名>.get()?;`。
+// 名前は、状態の名前の、関数の形（予約語なら末尾に _）。引数か、見えている val・for の変数の名前と当たれば、当たらなくなるまで、
+// 末尾に _ を足す。読んだ値を使うアームの中の名前（avoid）も、同じに避ける。外側の match が、対象として読んだ状態（pinned）は、
+// 読み直さない。
+func (w *wiringBody) readAtoms(atoms []ir.Atom) []string {
 	w.states = map[string]string{}
+	for state, name := range w.pinned {
+		w.states[state] = name
+	}
 	var lines []string
-	for _, state := range w.e.ownStates(st) {
+	for _, state := range w.e.atomStates(atoms) {
+		if _, read := w.states[state]; read {
+			continue
+		}
 		var u *unit
 		for _, x := range w.e.units {
 			if x.state != nil && x.state.Name == state {
@@ -430,7 +504,7 @@ func (w *wiringBody) readStates(st ir.Statement) []string {
 			continue
 		}
 		name := ident(short(state))
-		for w.visible(name) {
+		for w.visible(name) || w.avoid[name] {
 			name += "_"
 		}
 		w.states[state] = name
@@ -459,17 +533,6 @@ func (e *emitter) emitted(fqn string) bool {
 		}
 	}
 	return false
-}
-
-// stmtKind は、まだ実装していない文 st の、呼び名（Requirement.RUST_REQ8 の「文」の表の言葉）。
-func stmtKind(st ir.Statement) string {
-	switch st.(type) {
-	case ir.MatchStmt:
-		return "match の文"
-	case ir.ThrowStmt:
-		return "throw の文"
-	}
-	return fmt.Sprintf("配線の文 %T", st)
 }
 
 // noForm は、型を unknown にそろえる式（alignsToUnknown）の診断（RUST_REQ22）。

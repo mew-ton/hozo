@@ -1,59 +1,30 @@
-// 要求（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）にあるが、まだ実装していない、配線の本体の書き方を、op ごとに一つ
-// （plugins/rust/internal/rustbase/wiring.go）。各 op の上のコメントが、その書き方。実装した書き方の op（plain）には、出ない。
+// 要求（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）にあるが、まだ出さない、配線の本体の書き方を、op ごとに一つ
+// （plugins/rust/internal/rustbase/match.go）。各 op の上のコメントが、その書き方。出せる書き方の op（plain）には、出ない。
 
 namespace a {
-  model Plain { id: string; }
-  exception Refused;
-  state rows: list<Plain>;
-  read fn byId(id: string): Plain? reads rows;
-  effect fn addRow(row: Plain): effects rows.post;
-  effect fn addMaybe(row: Plain?): effects rows.put;
-  effect fn addAll(all: Plain[]): effects rows.put;
+  exception Gone;
+  fn fail(): never throws Gone;
 
-  export fn plain(row: Plain) {
-    addRow(row);
-  }
-  // match の文
-  export fn viaMatch(row: Plain?) {
-    match (row by nullable) {
-      Some => addRow(row);
-      None => addAll([]);
-    }
-  }
-  // match を返す return（アームの throw も、match の中）
-  export fn pick(row: Plain?): Plain
-    throws Refused
+  // 「返らない」文（throw）で終わる、「返らない」ブロック: 出せる
+  export fn plain(name: string?): string
+    throws Gone
   {
-    return match (row by nullable) {
-      Some => row;
-      None => throw Refused;
-    };
-  }
-  // match を入れる val
-  export fn valMatch(row: Plain?) {
-    val found: Plain? = match (row by nullable) {
-      Some => row;
-      None => none;
-    };
-    addMaybe(found);
-  }
-  // match を入れる、値を入れる文
-  export fn assignMatch(row: Plain?) {
-    val found: Plain?;
-    found = match (row by nullable) {
-      Some => row;
-      None => none;
-    };
-    addMaybe(found);
-  }
-  // match を集める文
-  export fn collectMatch(ids: string[], row: Plain?) {
-    val found: Plain?[];
-    for (val id of ids) {
-      found collect match (row by nullable) {
-        Some => byId(id);
-        None => none;
+    return match (name by nullable) {
+      Some => name;
+      None => {
+        throw Gone;
       };
-    }
+    };
+  }
+  // 「返らない」呼び出しを return するアームのブロック: IR が、その文を持たない（未決: #462）
+  export fn returnsNever(name: string?): string
+    throws Gone
+  {
+    return match (name by nullable) {
+      Some => name;
+      None => {
+        return fail();
+      };
+    };
   }
 }

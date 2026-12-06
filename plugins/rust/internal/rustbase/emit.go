@@ -441,10 +441,18 @@ func (e *emitter) prepare() {
 	e.depOf = map[string]*dep{}
 	e.direct = map[string]map[string]bool{}
 	called := map[string]bool{}
+	matched := map[string]bool{} // 単位の対象の配線が match に使う分類
 	for _, d := range e.ns.Decls {
 		if o, ok := ir.As[ir.Op](d); ok && files[o.Span.File] {
 			e.inUnit[o.Name] = true
 			if o.Body != nil {
+				ir.WalkStatements(o.Body.Statements, func(st ir.Statement) {
+					if x, hasExpr := ir.StatementExpr(st); hasExpr {
+						if mx, isMatch := x.(ir.MatchExpr); isMatch {
+							matched[mx.Match.Classify] = true
+						}
+					}
+				})
 				eachCall(o.Body, func(c *ir.Call) {
 					switch callee := c.Callee.(type) {
 					case ir.OpCallee:
@@ -486,8 +494,14 @@ func (e *emitter) prepare() {
 		}
 	}
 	sort.Slice(e.deps, func(i, j int) bool { return e.deps[i].namespace < e.deps[j].namespace })
-	// 入口の確かめが使う分類（FQN の辞書順）と、それを使う単位
+	// 分類の述語の引数（Requirement.RUST_REQ7 の「Impl」の 3。FQN の辞書順）: 単位の対象の配線が match に使う、述語で決まる値の分類と
+	// op の分類と、入口の確かめが使う分類。入口の確かめが使う分類は、それを使う単位も
 	used := map[string]*predicate{}
+	for fqn := range matched {
+		if cl, ok := ir.As[ir.Classify](e.lookup(fqn)); ok && cl.DecidedBy == ir.DecidedPredicate && cl.SubjectType() != nil {
+			used[cl.Name] = &predicate{classify: cl}
+		}
+	}
 	usedBy := map[*unit]map[string]bool{}
 	for _, u := range e.units {
 		for _, x := range u.effects {
