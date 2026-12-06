@@ -1,0 +1,12 @@
+# 統合テストの入力のためのプラグイン: 語彙のファイルで、標準の語彙の名前空間 valid に、制約を足す（main/docs/vocab.md「語彙の名前空間」:
+# 仕様からは、足せない。足せるのは、語彙のファイルだけ）。rust-valid のテストが読むのは View だけで、このプラグインは起動しない
+# （wasm のファイルは、置いていない）。
+name       = "morevalid"
+wasm       = "plugin.wasm"
+protocol   = "0.33"
+vocabulary = ["valid.hozo"]
+
+[[transpiler]]
+name     = "rust-morevalid"
+language = "rust"
+requires = ["rust"]

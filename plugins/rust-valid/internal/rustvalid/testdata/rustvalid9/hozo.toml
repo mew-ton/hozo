@@ -1,0 +1,9 @@
+[hozo]
+plugin_dirs = ["plugins"]
+
+# plugins/rust-valid の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTVALID_REQ9（標準でない valid の制約が付いている）。
+# 制約を valid に足すのは、fixture のプラグイン morevalid の語彙のファイル（語彙を読ませるために、そのトランスパイラを、単位に並べる）。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust", "rust-valid", "rust-morevalid"]
+out         = "src/app"

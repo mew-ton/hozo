@@ -1,0 +1,5 @@
+// RUSTVALID_REQ10: 位置なし。
+namespace app {
+  @valid.min(1)
+  scalar Count extends int;
+}

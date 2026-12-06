@@ -1,0 +1,2 @@
+RUSTVALID_REQ10		1 番目の [[emit]] の [emit.options.rust-valid] に、知らないキー level がある（rust-valid にオプションはない）
+RUSTVALID_REQ10		1 番目の [[emit]] の [emit.options.rust-valid] に、知らないキー strict がある（rust-valid にオプションはない）

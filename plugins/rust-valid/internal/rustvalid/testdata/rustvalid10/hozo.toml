@@ -1,0 +1,9 @@
+# plugins/rust-valid の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTVALID_REQ10（[emit.options.rust-valid] に、知らないキーがある）。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust", "rust-valid"]
+out         = "src/app"
+
+[emit.options.rust-valid]
+strict = true
+level  = 2

@@ -1,0 +1,31 @@
+# plugins/rust-valid の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTVALID_REQ7（Validate を持つ別の名前空間の型を使うが、
+# その名前空間の型の置き場の単位が rust-valid を並べていない）。
+
+# 1: shared の型の置き場（基底が rust で shared を出力する最初の単位）。rust-valid を並べていない
+[[emit]]
+namespace   = "shared"
+transpilers = ["rust"]
+out         = "src/shared"
+
+# 2: app。shared の型の impl を呼ぶ
+[[emit]]
+namespace   = "app"
+transpilers = ["rust", "rust-valid"]
+out         = "src/app"
+
+# 3: 同じ shared を、rust-valid を並べて出力する。app から見た置き場は 1 なので、これでは足りない
+[[emit]]
+namespace   = "shared"
+transpilers = ["rust", "rust-valid"]
+out         = "src/checked"
+
+# 4、5: front と、その型の名前空間 front.kinds。front.kinds の置き場（5 番目）は rust-valid を並べているので、当たらない
+[[emit]]
+namespace   = "front"
+transpilers = ["rust", "rust-valid"]
+out         = "src/front"
+
+[[emit]]
+namespace   = "front.kinds"
+transpilers = ["rust", "rust-valid"]
+out         = "src/front_kinds"
