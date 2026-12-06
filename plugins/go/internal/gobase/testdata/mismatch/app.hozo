@@ -69,6 +69,8 @@ namespace app {
   export fn describe(page: Page): string;
   export fn count(lines: string[]): int;
   export fn total(scores: Scores): int;
+  export fn note(addr: Email, draft: string?): string;
+  export fn countNoted(lines: string[], draft: string?): int;
 
   // 省略可能を外す式 *text
   export fn sendDraft(text: string?): string {
@@ -85,6 +87,14 @@ namespace app {
         clearDraft();
         return send(text);
       };
+      Blank => "blank";
+    };
+  }
+
+  // 値の分類のアームが、ほかの状態（draft）を読む: 確かめの文は、その Get より前
+  export fn noteDraft(text: string?): string {
+    return match (text by Draft) {
+      Sendable => note(text, draft);
       Blank => "blank";
     };
   }
@@ -142,6 +152,15 @@ namespace app {
     return match (by ScoresKind) {
       Scored => total(scores);
       Unscored => 0;
+    };
+  }
+
+  // 状態の分類のアームが、絞り込んだ状態（lines）と、ほかの状態（draft）を読む: 確かめの文は、lines の Get の後ろ、draft の
+  // Get より前
+  export fn countNotedLines(): int {
+    return match (by LinesKind) {
+      Lined => countNoted(lines, draft);
+      Unlined => 0;
     };
   }
 

@@ -18,6 +18,14 @@ type LeavesFake struct {
 	Describe runtime.Fake[struct{ Page app.Page }, string]
 	Count    runtime.Fake[struct{ Lines []string }, int64]
 	Total    runtime.Fake[struct{ Scores app.Scores }, int64]
+	Note     runtime.Fake[struct {
+		Addr  app.Email
+		Draft *string
+	}, string]
+	CountNoted runtime.Fake[struct {
+		Lines []string
+		Draft *string
+	}, int64]
 }
 
 // leavesFake は、LeavesFake を、app.Leaves にする。
@@ -50,6 +58,20 @@ func (o leavesFake) Count(ctx context.Context, lines []string) (int64, error) {
 
 func (o leavesFake) Total(ctx context.Context, scores app.Scores) (int64, error) {
 	return o.f.Total.Call(struct{ Scores app.Scores }{scores}, func() (int64, error) { return o.impl.Total(ctx, scores) })
+}
+
+func (o leavesFake) Note(ctx context.Context, addr app.Email, draft *string) (string, error) {
+	return o.f.Note.Call(struct {
+		Addr  app.Email
+		Draft *string
+	}{addr, draft}, func() (string, error) { return o.impl.Note(ctx, addr, draft) })
+}
+
+func (o leavesFake) CountNoted(ctx context.Context, lines []string, draft *string) (int64, error) {
+	return o.f.CountNoted.Call(struct {
+		Lines []string
+		Draft *string
+	}{lines, draft}, func() (int64, error) { return o.impl.CountNoted(ctx, lines, draft) })
 }
 
 // DraftStateFake は、状態 app.draft の単位（app.DraftState）のにせもの。メソッドごとに、フィールド一つ。

@@ -47,6 +47,29 @@ func (o *ops) ClearAndSend(ctx context.Context, text *string) (string, error) {
 	return "", &runtime.ClassificationError{Classify: "app.Draft"}
 }
 
+// NoteDraft は op app.noteDraft。
+//
+// Reads: app.draft
+func (o *ops) NoteDraft(ctx context.Context, text *string) (string, error) {
+	// match (text by app.Draft)
+	k0, err := ClassifyDraft(ctx, o.draft_, text)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case DraftSendable:
+		runtime.MustNarrow(text != nil, "app.Draft", "Sendable")
+		draft, err := o.draft.Get(ctx)
+		if err != nil {
+			return "", err
+		}
+		return o.Note(ctx, Email(*text), draft)
+	case DraftBlank:
+		return "blank", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.Draft"}
+}
+
 // NameDraft は op app.nameDraft。
 func (o *ops) NameDraft(ctx context.Context, text *string) (string, error) {
 	// match (text by app.Draft)
@@ -188,6 +211,33 @@ func (o *ops) TotalScores(ctx context.Context) (int64, error) {
 		return 0, nil
 	}
 	return 0, &runtime.ClassificationError{Classify: "app.ScoresKind"}
+}
+
+// CountNotedLines は op app.countNotedLines。
+//
+// Reads: app.lines, app.draft
+func (o *ops) CountNotedLines(ctx context.Context) (int64, error) {
+	// match (by app.LinesKind)
+	k0, err := ClassifyLinesKind(ctx, o.linesKind)
+	if err != nil {
+		return 0, err
+	}
+	switch k0 {
+	case LinesKindLined:
+		lines, err := o.lines.Get(ctx)
+		if err != nil {
+			return 0, err
+		}
+		runtime.MustNarrow(lines != nil, "app.LinesKind", "Lined")
+		draft, err := o.draft.Get(ctx)
+		if err != nil {
+			return 0, err
+		}
+		return o.CountNoted(ctx, lines, draft)
+	case LinesKindUnlined:
+		return 0, nil
+	}
+	return 0, &runtime.ClassificationError{Classify: "app.LinesKind"}
 }
 
 // CountLines は op app.countLines。
