@@ -95,6 +95,21 @@ fn datetime_fractions_have_at_most_nine_digits() {
     }
 }
 
+// 約束 Base.JSON の float の行（決定 LANG_ADR159）。plugins/go の入力 json の behavior_test.go の TestNonFiniteFloats と、同じ値
+#[test]
+fn non_finite_floats_cannot_be_written() {
+    for f in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let mut with = user();
+        with.score = f;
+        assert!(to_string(&with).is_err(), "score = {f}");
+        assert!(to_string(&Ratio(f)).is_err(), "Ratio({f})");
+    }
+    for value in ["1e400", "-1e400"] {
+        let json = USER.replace(r#""score":1.5"#, &format!(r#""score":{value}"#));
+        assert!(from_str::<User>(&json).is_err(), "score = {value}");
+    }
+}
+
 // 約束 Base.JSON の int と duration の行（決定 LANG_ADR158）。plugins/go の入力 json の behavior_test.go の TestIntegers と、同じ値
 #[test]
 fn integers_read_only_the_integer_form() {

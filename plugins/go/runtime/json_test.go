@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"encoding/json"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -500,5 +501,28 @@ func TestUnmarshalJSONDatetimeFraction(t *testing.T) {
 		if err := UnmarshalJSON([]byte(in), &stamp); err == nil {
 			t.Errorf("Stamp %s: %v（読めない値でない）", in, time.Time(stamp))
 		}
+	}
+}
+
+// 約束 Base.JSON の float の行（決定 LANG_ADR159）。plugins/rust/runtime の src/json.rs の non_finite_floats_cannot_be_written と、
+// 同じ値
+func TestJSONNonFiniteFloats(t *testing.T) {
+	for _, f := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+		if out, err := MarshalJSON(f); err == nil {
+			t.Errorf("MarshalJSON(%v) = %s（失敗しない）", f, out)
+		}
+		if out, err := MarshalJSON([]float64{1, f}); err == nil {
+			t.Errorf("MarshalJSON([1, %v]) = %s（失敗しない）", f, out)
+		}
+	}
+	for _, in := range []string{`1e400`, `-1e400`} {
+		var f float64
+		if err := UnmarshalJSON([]byte(in), &f); err == nil {
+			t.Errorf("float %s: %v（読めない値でない）", in, f)
+		}
+	}
+	var f float64
+	if err := UnmarshalJSON([]byte(`1e-400`), &f); err != nil || f != 0 {
+		t.Errorf("float 1e-400: %v, %v", f, err)
 	}
 }

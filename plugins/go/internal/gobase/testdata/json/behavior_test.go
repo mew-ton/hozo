@@ -1,7 +1,7 @@
 // 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 言語の基底への約束（plugins/language/spec/language.hozo の
 // language.contracts.Base）。基底が出した型の値を、パッケージ runtime の MarshalJSON と UnmarshalJSON で、JSON に書き、JSON から読む。
 //
-//   - Base.JSON: 値の JSON の形（TestValues。整数は TestIntegers）、リテラルの型のフィールド（TestLiteralFields）、元が日時の scalar（TestScalars。datetime の小数部は TestDatetimeFraction）、
+//   - Base.JSON: 値の JSON の形（TestValues。整数は TestIntegers、数でない float は TestNonFiniteFloats）、リテラルの型のフィールド（TestLiteralFields）、元が日時の scalar（TestScalars。datetime の小数部は TestDatetimeFraction）、
 //     unknown（TestUnknown。中の数は TestUnknownNumbers）、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null（TestRequiredFields）。
 //   - Base.UnionJSON: アームの値を、そのまま書き、読むときは、決め手のキー、印、リテラルの値で、アームを決める（TestUnionArms）。
 //     省略可能、配列、インデックスの model の中でも（TestUnionInside）。JSON から読めない union は、書けるが、読めない
@@ -12,6 +12,7 @@ package behavior
 
 import (
 	encjson "encoding/json"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -243,6 +244,24 @@ func TestDatetimeFraction(t *testing.T) {
 		var stamp app.Stamp
 		if err := runtime.UnmarshalJSON([]byte(in), &stamp); (err == nil) != ok {
 			t.Errorf("Stamp %s: %v", in, err)
+		}
+	}
+}
+
+// 約束 Base.JSON の float の行（決定 LANG_ADR159）。plugins/rust の入力 types の behavior.rs の non_finite_floats_cannot_be_written
+// と、同じ値
+func TestNonFiniteFloats(t *testing.T) {
+	d, whole := drawing()
+	for _, f := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+		d.Extra = app.FigureCircle{Value: shape.Circle{Radius: f}}
+		if out, err := runtime.MarshalJSON(d); err == nil {
+			t.Errorf("radius = %v を書いた JSON が %s（失敗しない）", f, out)
+		}
+	}
+	for _, in := range []string{`1e400`, `-1e400`} {
+		var back app.Drawing
+		if err := runtime.UnmarshalJSON([]byte(strings.Replace(whole, `"radius":1.5`, `"radius":`+in, 1)), &back); err == nil {
+			t.Errorf("radius = %s: 読めない値でない", in)
 		}
 	}
 }
