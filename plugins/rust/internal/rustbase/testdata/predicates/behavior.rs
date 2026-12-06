@@ -8,8 +8,8 @@ use std::rc::Rc;
 
 use hozo_runtime::Error;
 use rustbase_fixture::app::{
-    AddressCases, Bad, Chain, ContactCases, CoverCases, Email, Gone, HotCases, Impl, Item, KindCases, Leaves, Link,
-    LinkKindCases, LogState, Only, Page, SessionState, SoleCases, StockCases, Title, TokenState,
+    AddressCases, Bad, Chain, ContactCases, CoverCases, DeskCases, Email, Gone, HotCases, Impl, Item, KindCases, Leaves, Link,
+    LinkKindCases, LogState, Only, Page, SessionState, SoleCases, StockCases, Title, TokenState, Twin, TwinsCases, Work,
 };
 use rustbase_fixture::kinds::{Parcel, SizeCases};
 
@@ -132,6 +132,19 @@ impl AddressCases for Memory {
     }
 }
 
+// app.Desk: "@work" で終われば Staff、ほかは Guest
+impl DeskCases for Memory {
+    fn staff(&self, v: &String) -> Result<bool, Error> {
+        self.called();
+        Ok(v.ends_with("@work"))
+    }
+
+    fn guest(&self, v: &String) -> Result<bool, Error> {
+        self.called();
+        Ok(!v.ends_with("@work"))
+    }
+}
+
 // app.Contact: "@" を含めば Mail、含まない文字列は Text、なければ Silent。liar なら、ない値も Mail
 impl ContactCases for Memory {
     fn mail(&self, v: &Option<String>) -> Result<bool, Error> {
@@ -211,6 +224,21 @@ impl SoleCases for Memory {
     }
 }
 
+// app.Twins: 題が "second" なら Second、ほかは First
+impl TwinsCases for Memory {
+    fn first(&self, v: &Twin) -> Result<bool, Error> {
+        self.called();
+        let (Twin::Left(t) | Twin::Right(t)) = v;
+        Ok(t.title != "second")
+    }
+
+    fn second(&self, v: &Twin) -> Result<bool, Error> {
+        self.called();
+        let (Twin::Left(t) | Twin::Right(t)) = v;
+        Ok(t.title == "second")
+    }
+}
+
 // app.Cover: 題を持つページなら Titled、ほかは Bare。liar なら、題を持たない値も Titled
 impl CoverCases for Memory {
     fn titled(&self, v: &Option<Page>) -> Result<bool, Error> {
@@ -224,16 +252,16 @@ impl CoverCases for Memory {
     }
 }
 
-// app.Hot: Yes は、いつも真（偽の値では、判定の関数が、述語を呼ばない）。偽なら Unsure
+// app.Hot: Yes は、いつも真（真でない値では、判定の関数が、述語を呼ばない）。真でなければ Unsure
 impl HotCases for Memory {
-    fn yes(&self, _v: &bool) -> Result<bool, Error> {
+    fn yes(&self, _v: &Option<bool>) -> Result<bool, Error> {
         self.called();
         Ok(true)
     }
 
-    fn unsure(&self, v: &bool) -> Result<bool, Error> {
+    fn unsure(&self, v: &Option<bool>) -> Result<bool, Error> {
         self.called();
-        Ok(!*v)
+        Ok(*v != Some(true))
     }
 }
 
@@ -258,9 +286,11 @@ fn build() -> (Rc<Memory>, Impl) {
         predicate_calls: Cell::new(0),
         liar: Cell::new(false),
     });
-    // 引数の並び: leaves、状態の単位（log、token、Session）、分類の述語（FQN の辞書順: app.Address、app.Contact、app.Cover、app.Hot、
-    // app.Kind、app.LinkKind、app.Sole、app.Stock、kinds.Size）
+    // 引数の並び: leaves、状態の単位（log、token、Session）、分類の述語（FQN の辞書順: app.Address、app.Contact、app.Cover、app.Desk、app.Hot、
+    // app.Kind、app.LinkKind、app.Sole、app.Stock、app.Twins、kinds.Size）
     let app = Impl::new(
+        memory.clone(),
+        memory.clone(),
         memory.clone(),
         memory.clone(),
         memory.clone(),
@@ -361,6 +391,13 @@ fn narrowing_to_a_scalar_wraps_the_value() {
 }
 
 #[test]
+fn narrowing_to_a_scalar_of_a_scalar_wraps_from_the_inside() {
+    let (_, app) = build();
+    assert_eq!(app.desk(&"a@work".to_string()).unwrap(), Some(Work(Email("a@work".to_string()))));
+    assert_eq!(app.desk(&"a@home".to_string()).unwrap(), None);
+}
+
+#[test]
 fn narrowing_an_optional_takes_the_value_out() {
     let (memory, app) = build();
     // Mail: 取り出した値を、scalar で包む
@@ -435,6 +472,14 @@ fn union_with_one_variant_is_bound_without_else() {
 }
 
 #[test]
+fn union_whose_variants_all_have_the_narrowed_type_is_bound_without_else() {
+    let (_, app) = build();
+    assert_eq!(app.twin(&Twin::Left(title("l"))).unwrap(), "l");
+    assert_eq!(app.twin(&Twin::Right(title("r"))).unwrap(), "r");
+    assert_eq!(app.twin(&Twin::Right(title("second"))).unwrap(), "second");
+}
+
+#[test]
 fn state_classify_reads_the_state_only_in_the_arm_that_uses_it() {
     let (memory, app) = build();
     // Out: 状態を読まない
@@ -479,9 +524,10 @@ fn optional_union_is_bound_through_some_and_the_variant() {
 #[test]
 fn subject_narrowed_to_a_literal_type_is_that_literal() {
     let (memory, app) = build();
-    app.hot(&true).unwrap();
+    app.hot(&Some(true)).unwrap();
     assert_eq!(lines(&memory), strings(&["mark true"]));
-    app.hot(&false).unwrap();
+    app.hot(&Some(false)).unwrap();
+    app.hot(&None).unwrap();
     assert_eq!(lines(&memory), strings(&["mark true"]));
 }
 
