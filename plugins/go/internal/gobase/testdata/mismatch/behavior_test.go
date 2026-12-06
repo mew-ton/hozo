@@ -87,6 +87,8 @@ func (liar) Sendable(context.Context, *string) (bool, error)  { return true, nil
 func (liar) Blank(context.Context, *string) (bool, error)     { return false, nil }
 func (liar) Listed(context.Context, []string) (bool, error)   { return true, nil }
 func (liar) Unlisted(context.Context, []string) (bool, error) { return false, nil }
+func (liar) HasTitle(context.Context, app.Page) (bool, error) { return true, nil }
+func (liar) NoTitle(context.Context, app.Page) (bool, error)  { return false, nil }
 
 // stateLiar は、状態の分類の述語の、宣言と食い違う実装: 状態の値によらず、対象を絞り込むケース（一つ目のケース）を返す
 type stateLiar struct{}
@@ -102,7 +104,7 @@ func (stateLiar) Unlined(context.Context) (bool, error)  { return false, nil }
 
 // newOps は、今の画面が now で、ほかの状態に値がなく、どの述語も食い違う Ops。
 func newOps(l *leaves, d *draft, now app.Page) app.Ops {
-	return app.New(l, d, page{now}, emptyNext{}, emptyScores{}, emptyLines{}, stateLiar{}, stateLiar{}, stateLiar{}, stateLiar{}, liar{}, liar{})
+	return app.New(l, d, page{now}, emptyNext{}, emptyScores{}, emptyLines{}, stateLiar{}, stateLiar{}, stateLiar{}, stateLiar{}, liar{}, liar{}, liar{})
 }
 
 // caught は、f を呼んで、panic の値を返す（panic しなければ nil）。
@@ -154,6 +156,26 @@ func TestPredicateMismatchPanicsOnAnotherArm(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			l, d := &leaves{}, &draft{}
 			mustMismatch(t, l, d, "app.PageKind", "Titled", func() { _, _ = newOps(l, d, now).Show(context.Background()) })
+		})
+	}
+}
+
+// 省略可能な union を、アームの型に絞り込む（Page? を Title に。決定 GO_ADR94）: 値が、そのアームなら、取り出した値を使う
+// （値として使う位置と、フィールドを読むパスの先頭）。値がないか、別のアームなら、アームの頭で、panic する
+func TestPredicateMismatchPanicsOnOptionalUnion(t *testing.T) {
+	ctx := context.Background()
+	o := newOps(&leaves{}, &draft{}, nil)
+	if got, err := o.MaybeShow(ctx, app.Title{Title: "ready"}); err != nil || got != "ready" {
+		t.Errorf("MaybeShow(Title) = %q, %v", got, err)
+	}
+	if got, err := o.MaybeTitle(ctx, app.Title{Title: "ready"}); err != nil || got != "ready" {
+		t.Errorf("MaybeTitle(Title) = %q, %v", got, err)
+	}
+	for name, page := range map[string]app.Page{"anotherArm": app.Problem{Reason: "broken"}, "nil": nil} {
+		t.Run(name, func(t *testing.T) {
+			l, d := &leaves{}, &draft{}
+			mustMismatch(t, l, d, "app.MaybeShown", "HasTitle", func() { _, _ = newOps(l, d, nil).MaybeShow(ctx, page) })
+			mustMismatch(t, l, d, "app.MaybeShown", "HasTitle", func() { _, _ = newOps(l, d, nil).MaybeTitle(ctx, page) })
 		})
 	}
 }

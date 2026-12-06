@@ -41,7 +41,7 @@ var goldenFixtures = []struct {
 	{name: "bind", req: "GO_REQ8", also: []string{"GO_REQ1", "GO_REQ7"}, covers: "「bind で埋まる位置」の 1〜4、「別の名前空間の op」"},
 	{name: "matchif", req: "GO_REQ8", covers: "「match」の二つに分ける形（nullable、list、presence）と、アームの本体の組"},
 	{name: "matchswitch", req: "GO_REQ8", covers: "「match」の switch の形（variant、述語で決まる分類）と、その「分類の誤りの枝」（型の switch の default:）、else のアーム、「絞り込んだ値」（絞り込んだ型のアームとリテラルのアームが並ぶ match、絞り込んだ対象が左の ?? を含む）、「分類」", behavior: true},
-	{name: "mismatch", req: "GO_REQ8", covers: "「絞り込んだ値」の「述語が、宣言と食い違うケースを返したとき」（約束 language.contracts.Base.PredicateMismatch）: アームの頭の確かめの文（対象の Go の型ごと: ポインタ、スライス、map、インターフェース。union のアーム）、アームの本体の効果が動かないこと、絞り込んだ値を使わないアーム", behavior: true},
+	{name: "mismatch", req: "GO_REQ8", covers: "「絞り込んだ値」の「述語が、宣言と食い違うケースを返したとき」（約束 language.contracts.Base.PredicateMismatch）: アームの頭の確かめの文（対象の Go の型ごと: ポインタ、スライス、map、インターフェース。union のアーム）、アームの本体の効果が動かないこと、絞り込んだ値を使わないアーム。predicate の絞り込みが、省略可能な union を、アームの型に絞り込む式", behavior: true},
 	{name: "matchelse", req: "GO_REQ8", covers: "「match」の、残りのケース（対象 as else）を持つ型で決まる分類: 二つに分ける形のもう一方の枝（presence）、残りのアームを並べた case と絞り込んだ値（variant）。「分類」（何も出さない）", behavior: true},
 	{name: "matchclosed", req: "GO_REQ8", covers: "「match」の、二つに分ける形の「分類の誤りの枝」（残りのケースを書かない presence の分類）と、else のアーム（受けるケースを名前で並べたアームと同じコード）", behavior: true},
 	{name: "rowstate", req: "GO_REQ7", also: []string{"GO_REQ14"}, covers: "「effect」「状態の単位」「コメント」の、行の遷移を持つ効果（メソッドの形は変わらず、コメントに行の遷移の表示。行の引数を絞り込んだ効果は「効果の入口の確かめ」）と、「分類」の、ない側のケース（述語を持たない。判定関数が、値がないことで決める）、「match」の、ない側のケースを as none で書いた presence の分類", behavior: true},
