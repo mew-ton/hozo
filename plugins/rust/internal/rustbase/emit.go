@@ -1,10 +1,11 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"fmt"
 	"path"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -27,8 +28,7 @@ const (
 	codeInternal    = "RUST-INTERNAL" // 生成器の不具合と、まだ実装していない形
 )
 
-// 基底のファイル名（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「ファイル」）。baseModules は、拡張子を除いた名前（mod.rs が
-// 宣言するモジュールの名前）の、辞書順。
+// 基底のファイル名（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「ファイル」）。モジュールの名前の並びは rustlang.BaseModules。
 const (
 	fileMod      = "mod.rs"
 	fileTypes    = "types.rs"
@@ -37,21 +37,6 @@ const (
 	fileClassify = "classify.rs"
 	fileWiring   = "wiring.rs"
 )
-
-var baseModules = []string{"classify", "ops", "states", "types", "wiring"}
-
-// crateNames は、基底のファイルが、完全なパスの頭に書くクレートの名前（Requirement.RUST_REQ17）。
-var crateNames = map[string]bool{"std": true, "hozo_runtime": true, "serde": true, "serde_json": true}
-
-// optionSourceDir は、トランスパイラ rust へのオプションの、ただ一つのキー（Requirement.RUST_REQ19）。defaultSourceDir は、その既定の値。
-const (
-	optionSourceDir  = "source_dir"
-	defaultSourceDir = "src"
-)
-
-// moduleNameRE は、Rust のモジュールの名前にできるディレクトリの名前（Requirement.RUST_REQ17）: ASCII の小文字か `_` で始まり、
-// ASCII の小文字と数字と `_` が続く。`_` だけの名前と、予約語と、クレートの名前は、別に除く。
-var moduleNameRE = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 
 // Emit は、要求の View の出力 (U, N) のファイルを作る（plugins/rust/spec/rust.hozo）。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
 // 診断があれば、ファイルは返さない。ファイルはパスの辞書順。
@@ -108,8 +93,9 @@ type emitter struct {
 	// dir は Dir(U, N)。mods は、出力のパスの、crate より後ろのモジュールの名前（Requirement.RUST_REQ2 の「モジュールとパス」）。
 	dir  string
 	mods []string
-	// sourceDir は、オプション source_dir（整えたもの）。
-	sourceDir string
+	// layout は、この出力の置き場。types は、この出力のファイルから、型を書く道具（どちらも rustlang）。
+	layout *rustlang.Layout
+	types  *rustlang.Types
 	// children は、mod.rs の「子孫の名前空間」の段の木。piggybacks は、相乗りのモジュールの名前（辞書順）。
 	children   *modTree
 	piggybacks []string
@@ -186,57 +172,17 @@ func (e *emitter) errorf(code, at, format string, args ...any) {
 	e.errs = append(e.errs, d)
 }
 
-// sourceDirOf は、出力の設定 cfg の、オプション source_dir を、整えたもの（`/` 区切り、path.Clean）。書かれていなければ、既定の src。
-// 文字列でない、空、絶対パス、`..` を含むなら、ok は偽（Requirement.RUST_REQ20）。
-func sourceDirOf(cfg ir.NamespaceConfig, transpiler string) (dir string, raw any, ok bool) {
-	v, written := cfg.Options[transpiler][optionSourceDir]
-	if !written {
-		return defaultSourceDir, defaultSourceDir, true
-	}
-	s, isString := v.(string)
-	if !isString || s == "" {
-		return "", v, false
-	}
-	s = filepath.ToSlash(s)
-	if strings.HasPrefix(s, "/") || (len(s) >= 2 && s[1] == ':') {
-		return "", v, false
-	}
-	for _, seg := range strings.Split(s, "/") {
-		if seg == ".." {
-			return "", v, false
-		}
-	}
-	return path.Clean(s), v, true
-}
-
-// modulesOf は、出力先 dir の、source_dir より下のディレクトリの名前の並び。dir が source_dir の下になければ（source_dir そのものでも）、ok は偽。
-func modulesOf(sourceDir, dir string) (mods []string, ok bool) {
-	dir = path.Clean(filepath.ToSlash(dir))
-	rest := dir
-	if sourceDir != "." {
-		var under bool
-		rest, under = strings.CutPrefix(dir, sourceDir+"/")
-		if !under {
-			return nil, false
-		}
-	}
-	if rest == "" || rest == "." || rest == ".." || strings.HasPrefix(rest, "../") || strings.HasPrefix(rest, "/") {
-		return nil, false
-	}
-	return strings.Split(rest, "/"), true
-}
-
 // checkOptions は RUST_REQ19: オプションのキーは source_dir だけ。位置なし。
 func (e *emitter) checkOptions() {
 	var keys []string
 	for key := range e.view.Config.Options[e.transpiler] {
-		if key != optionSourceDir {
+		if key != rustlang.OptionSourceDir {
 			keys = append(keys, key)
 		}
 	}
 	sort.Strings(keys)
 	for _, key := range keys {
-		e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ rust へのオプションに、知らないキー %s がある（あるのは %s）", int(e.view.Config.Index), key, optionSourceDir)
+		e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ rust へのオプションに、知らないキー %s がある（あるのは %s）", int(e.view.Config.Index), key, rustlang.OptionSourceDir)
 	}
 }
 
@@ -244,45 +190,28 @@ func (e *emitter) checkOptions() {
 // モジュールの名前になる）、RUST_REQ18（基底のファイルと相乗りのモジュールは、子の名前空間の出力先と、重ならない）を確かめる。位置なし。
 func (e *emitter) checkLayout() {
 	cfg := e.view.Config
-	e.dir = path.Clean(filepath.ToSlash(cfg.Dir))
-	sourceDir, raw, ok := sourceDirOf(cfg, e.transpiler)
-	if !ok {
-		e.errorf(codeSourceDir, "", "トランスパイラ rust へのオプション %s（%v）から、出力のパスを作れない: 空でない文字列で、プロジェクトのルートからの相対パス（.. を含まない）を書く（名前空間 %s の出力先は %s）",
-			optionSourceDir, raw, e.view.Viewer, e.dir)
-		return
-	}
-	e.sourceDir = sourceDir
-	mods, ok := modulesOf(sourceDir, e.dir)
-	if !ok {
-		e.errorf(codeSourceDir, "", "名前空間 %s の出力先 %s が、トランスパイラ rust へのオプション %s のディレクトリ %s の下にない（クレートのルートのファイルがあるディレクトリの下に出力する。%s そのものにも、出力できない）",
-			e.view.Viewer, e.dir, optionSourceDir, sourceDir, sourceDir)
-		return
-	}
-	e.mods = mods
-	for _, name := range mods {
-		var why string
-		switch {
-		case !moduleNameRE.MatchString(name) || name == "_":
-			why = "ASCII の小文字か _ で始まり、ASCII の小文字と数字と _ が続く名前でない"
-		case keywords[name]:
-			why = "Rust の予約語"
-		case crateNames[name]:
-			why = "基底のファイルが、完全なパスの頭に書くクレートの名前"
-		default:
-			continue
+	layout, err := rustlang.LayoutOf(e.view)
+	if err != nil {
+		for _, le := range rustlang.Errors(err) {
+			e.errorf(le.Code, "", "%s", le.Message)
 		}
-		e.errorf(codeModuleName, "", "名前空間 %s の出力先 %s の、ディレクトリの名前 %s は、Rust のモジュールの名前にできない（%s）。単位の out か、名前空間の名前を直す",
-			e.view.Viewer, e.dir, name, why)
+		if layout == nil {
+			return
+		}
 	}
+	e.layout = layout
+	e.types = rustlang.NewTypes(e.view, layout)
+	e.dir = layout.Dir
+	e.mods = layout.Modules
 
 	// 相乗りのモジュール（Requirement.RUST_REQ2 の「相乗りのファイル」）: 単位の transpilers のうち、rust 自身を除いたもの
 	for _, t := range cfg.Transpilers {
 		if t == e.transpiler {
 			continue
 		}
-		name := strings.ReplaceAll(t, "-", "_")
+		name := rustlang.PiggybackModule(t)
 		e.piggybacks = append(e.piggybacks, name)
-		if isBaseModule(name) || crateNames[name] {
+		if rustlang.IsBaseModule(name) || rustlang.IsCrateName(name) {
 			e.errorf(codeOverlap, "", "%d 番目の [[emit]] のトランスパイラ %s の、相乗りのモジュールの名前 %s が、基底のファイルの名前か、基底のファイルが書くクレートの名前と同じ",
 				int(cfg.Index), t, name)
 		}
@@ -322,7 +251,7 @@ func (e *emitter) checkLayout() {
 			continue
 		}
 		segs := strings.Split(rest, "/")
-		if isBaseModule(segs[0]) {
+		if rustlang.IsBaseModule(segs[0]) {
 			e.errorf(codeOverlap, "", "名前空間 %s の基底のファイル %s.rs が、同じ単位（%d 番目の [[emit]]）が出力する子孫の名前空間 %s の出力先 %s と重なる", e.view.Viewer, segs[0], int(cfg.Index), name, descendants[name])
 		}
 		for _, pb := range e.piggybacks {
@@ -332,15 +261,6 @@ func (e *emitter) checkLayout() {
 		}
 		e.children.add(segs)
 	}
-}
-
-func isBaseModule(name string) bool {
-	for _, b := range baseModules {
-		if b == name {
-			return true
-		}
-	}
-	return false
 }
 
 // modTree は、mod.rs の「子孫の名前空間」の段の、モジュールの木: 葉は、ファイルを指す `pub mod <名前>;`、途中は、中身を書いた
@@ -407,13 +327,13 @@ func (e *emitter) prepare() {
 		switch x := d.(type) {
 		case ir.State:
 			st := x
-			u := &unit{state: &st, typeName: unitTypeName(st.Name)}
+			u := &unit{state: &st, typeName: rustlang.StateUnitName(st.Name)}
 			byOwner[st.Name] = u
 			e.units = append(e.units, u)
 		case ir.Classify:
 			if _, ofStates := x.SubjectStates(); ofStates && x.DecidedBy == ir.DecidedPredicate {
 				c := x
-				u := &unit{classify: &c, typeName: unitTypeName(c.Name)}
+				u := &unit{classify: &c, typeName: rustlang.StateUnitName(c.Name)}
 				byOwner[c.Name] = u
 				e.units = append(e.units, u)
 			}
@@ -483,10 +403,7 @@ func (e *emitter) prepare() {
 	for fqn := range called {
 		if m, known := e.declNS[fqn]; known && m != e.view.Viewer && e.depOf[m] == nil {
 			d := &dep{namespace: m}
-			for _, seg := range strings.Split(m, ".") {
-				d.typeName += typeWords(seg)
-			}
-			d.typeName = leadDigit(d.typeName + "Ops")
+			d.typeName, _ = rustlang.DepName(m)
 			if ns := e.p.Namespace(m); ns != nil {
 				for _, decl := range ns.Decls {
 					if o, ok := ir.As[ir.Op](decl); ok && called[o.Name] {
@@ -575,28 +492,21 @@ func (e *emitter) nameParams() {
 		taken["leaves"] = true
 	}
 	for _, u := range e.units {
-		u.param = ident(short(u.owner()))
+		u.param = rustlang.Ident(short(u.owner()))
 		for taken[u.param] {
 			u.param += "_"
 		}
 		taken[u.param] = true
 	}
 	for _, pr := range e.predicates {
-		pr.param = ident(short(pr.classify.Name))
+		pr.param = rustlang.Ident(short(pr.classify.Name))
 		for taken[pr.param] {
 			pr.param += "_"
 		}
 		taken[pr.param] = true
 	}
 	for _, d := range e.deps {
-		segs := strings.Split(d.namespace, ".")
-		for i, seg := range segs {
-			segs[i] = funcWords(seg)
-		}
-		d.param = leadDigit(strings.Join(segs, "_"))
-		if keywords[d.param] {
-			d.param += "_"
-		}
+		_, d.param = rustlang.DepName(d.namespace)
 		for taken[d.param] {
 			d.param += "_"
 		}
@@ -631,17 +541,11 @@ func (e *emitter) seamsOf(o *ir.Op) []seam {
 		if !has {
 			continue
 		}
-		method := funcForm(short(o.Name))
-		for _, seg := range strings.Split(app.Decorator, ".") {
-			method += "_" + funcWords(seg)
-		}
+		method := rustlang.SeamMethod(o.Name, app.Decorator)
 		out = append(out, seam{method: method, decorator: app.Decorator, transpiler: transpiler})
 	}
 	return out
 }
-
-// bodyMethod は、継ぎ目を持つ op o の、中身のメソッドの名前（`<op>_body`。Requirement.RUST_REQ3）。
-func bodyMethod(o *ir.Op) string { return funcForm(short(o.Name)) + "_body" }
 
 // owner は、単位 u の持ち主の FQN: 基底の状態か、述語で決まる状態の分類。
 func (u *unit) owner() string {
@@ -730,7 +634,7 @@ func (e *emitter) leaves() []*ir.Op {
 func (e *emitter) lookup(fqn string) ir.Decl { return e.p.Lookup(fqn) }
 
 // typeName は宣言 fqn の Rust の型の名前（修飾なし）。
-func (e *emitter) typeName(fqn string) string { return typeNameOf(fqn, e.declNS[fqn]) }
+func (e *emitter) typeName(fqn string) string { return rustlang.TypeName(fqn, e.declNS[fqn]) }
 
 // typeDecl は、N の宣言 d が、types.rs に出す宣言か（Requirement.RUST_REQ1）: model（View が見る側のために合成したものを除く）、scalar、
 // union（arms）、exception、effect。
@@ -788,7 +692,7 @@ func (e *emitter) genMod(made map[string]bool) string {
 	}
 	sections = append(sections, comment("//!", description, ""))
 	var mods, uses string
-	for _, name := range baseModules {
+	for _, name := range rustlang.BaseModules {
 		if !made[name] {
 			continue
 		}

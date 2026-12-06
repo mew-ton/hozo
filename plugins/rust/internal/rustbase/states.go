@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
@@ -20,7 +22,7 @@ func result(t string) string { return strings.Replace(resultOf, "%s", t, 1) }
 func (e *emitter) params(ps []ir.OpParam, at string) string {
 	parts := []string{"&self"}
 	for _, p := range ps {
-		parts = append(parts, ident(p.Name)+": &"+e.rustType(p.Type, at))
+		parts = append(parts, rustlang.Ident(p.Name)+": &"+e.rustType(p.Type, at))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -45,7 +47,7 @@ func effectComment(x *ir.Effect) string {
 	if len(x.Throws) > 0 {
 		throws = "throws " + strings.Join(x.Throws, ", ") + "、"
 	}
-	return unitMethodComment(ident(short(x.Name))+" は命令（効果 "+x.Name+"、"+narrowed+throws+"effects "+effectTarget(x)+"）", x.Description)
+	return unitMethodComment(rustlang.Ident(short(x.Name))+" は命令（効果 "+x.Name+"、"+narrowed+throws+"effects "+effectTarget(x)+"）", x.Description)
 }
 
 // effectTarget は、コメントの中の、効果 x の宛先の書き方（Requirement.RUST_REQ14 の「状態の単位」の「効果」）: 組み込みの効果なら
@@ -100,13 +102,13 @@ func (e *emitter) unitMethods(u *unit) []unitMethod {
 	argNames := func(ps []ir.OpParam) []string {
 		names := make([]string, len(ps))
 		for i, p := range ps {
-			names[i] = ident(p.Name)
+			names[i] = rustlang.Ident(p.Name)
 		}
 		return names
 	}
 	if c := u.classify; c != nil {
 		for _, cs := range c.Cases {
-			query(ident(cs.Name), ident(cs.Name)+" は問い合わせ: ケース "+cs.Name+" の述語。", "bool")
+			query(rustlang.Ident(cs.Name), rustlang.Ident(cs.Name)+" は問い合わせ: ケース "+cs.Name+" の述語。", "bool")
 		}
 	} else {
 		st := u.state
@@ -134,7 +136,7 @@ func (e *emitter) unitMethods(u *unit) []unitMethod {
 			})
 		}
 		for _, r := range u.reads {
-			name := ident(short(r.Name))
+			name := rustlang.Ident(short(r.Name))
 			out = append(out, unitMethod{
 				comment: unitMethodComment(name+" は問い合わせ（read "+r.Name+"）", r.Description),
 				sig:     "fn " + name + "(" + e.params(r.Params, r.Name) + ") -> " + result(e.rustType(r.Returns, r.Name)),
@@ -143,7 +145,7 @@ func (e *emitter) unitMethods(u *unit) []unitMethod {
 		}
 	}
 	for _, x := range u.effects {
-		name := ident(short(x.Name))
+		name := rustlang.Ident(short(x.Name))
 		out = append(out, unitMethod{
 			comment: effectComment(x),
 			sig:     "fn " + name + "(" + e.params(x.Params, x.Name) + ") -> " + result("()"),
@@ -183,7 +185,7 @@ func (e *emitter) genStates() string {
 // impl は、単位のメソッドを、trait の順に、すべて持つ: 確かめる引数を持つ効果は、引数ごとに、判定の関数を呼び、言ったケースでなければ
 // hozo_runtime::CaseError を返す。ほかは、包んだ単位を、そのまま呼ぶ。コメントは、型にだけ書く。
 func (e *emitter) genChecked(u *unit, methods []unitMethod) []string {
-	name := checkedTypeName(u.owner())
+	name := rustlang.CheckedUnitName(u.owner())
 	var def strings.Builder
 	def.WriteString(doc(name+" は、"+u.kind()+" "+u.owner()+" の単位を包む: 絞り込んだ引数を持つ効果の入口で、引数が、言ったとおりのケースにあるかを確かめる。\n"+
 		"Impl::new が、引数 "+u.param+" を、これで包む。ほかのメソッドは、包んだ単位を、そのまま呼ぶ。", ""))
@@ -214,10 +216,10 @@ func (e *emitter) genChecked(u *unit, methods []unitMethod) []string {
 
 // caseCheck は、効果 x の、確かめる引数 p（型 ct、分類 cl）の、入口の確かめの match。
 func (e *emitter) caseCheck(u *unit, x *ir.Effect, p ir.OpParam, ct ir.CaseType, cl *ir.Classify) string {
-	fn, enum := "super::"+classifyFunc(cl.Name), e.typeName(cl.Name)
+	fn, enum := "super::"+rustlang.ClassifyFunc(cl.Name), e.typeName(cl.Name)
 	if m := e.declNS[cl.Name]; m != e.view.Viewer {
 		// 別の名前空間の分類は、判定の関数と enum を、完全なパスで書く
-		fn, enum = e.homePath(m, x.Name)+"::"+classifyFunc(cl.Name), e.typePath(cl.Name, x.Name)
+		fn, enum = e.homePath(m, x.Name)+"::"+rustlang.ClassifyFunc(cl.Name), e.typePath(cl.Name, x.Name)
 	}
 	field := ""
 	for _, c := range u.checks {
@@ -226,7 +228,7 @@ func (e *emitter) caseCheck(u *unit, x *ir.Effect, p ir.OpParam, ct ir.CaseType,
 		}
 	}
 	// 判定の関数に渡す値は、引数そのもの。分類の対象の型が optional(T) で、引数の型が &T なら、&Some(<<T>>::clone(<引数>))（決定 RUST_ADR21）
-	value := ident(p.Name)
+	value := rustlang.Ident(p.Name)
 	if _, optional := cl.SubjectType().(ir.OptionalType); optional {
 		if _, same := stripCase(p.Type).(ir.OptionalType); !same {
 			value = "&Some(<" + e.rustType(p.Type, x.Name) + ">::clone(" + value + "))"
@@ -236,16 +238,16 @@ func (e *emitter) caseCheck(u *unit, x *ir.Effect, p ir.OpParam, ct ir.CaseType,
 	patterns, want := make([]string, len(ct.Cases)), make([]string, len(ct.Cases))
 	for i, k := range ct.Cases {
 		said[k] = true
-		patterns[i], want[i] = enum+"::"+typeForm(k), rustString(k)
+		patterns[i], want[i] = enum+"::"+rustlang.TypeForm(k), rustlang.RustString(k)
 	}
 	var b strings.Builder
 	b.WriteString("        match " + fn + "(&*self." + field + ", " + value + ")? {\n            " + strings.Join(patterns, " | ") + " => {}\n")
 	// 引数の型が、分類のすべてのケースを言っていれば、got のアームは、書かない（Rust が、届かないと知らせる）
 	if len(said) < len(cl.Cases) {
 		b.WriteString("            got => {\n                return Err(hozo_runtime::CaseError {\n" +
-			"                    effect: " + rustString(x.Name) + ",\n" +
-			"                    param: " + rustString(p.Name) + ",\n" +
-			"                    classify: " + rustString(cl.Name) + ",\n" +
+			"                    effect: " + rustlang.RustString(x.Name) + ",\n" +
+			"                    param: " + rustlang.RustString(p.Name) + ",\n" +
+			"                    classify: " + rustlang.RustString(cl.Name) + ",\n" +
 			"                    want: &[" + strings.Join(want, ", ") + "],\n" +
 			"                    got: got.name(),\n                }\n                .into());\n            }\n")
 	}

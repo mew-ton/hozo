@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"sort"
 	"strings"
 
@@ -221,7 +223,7 @@ func (w *wiringBody) patterns(m *ir.Match, c *ir.Classify, subject value) (head 
 		for i := range u.Arms {
 			arm := &u.Arms[i]
 			p := pattern{caseName: orElse(typedCase(c, ir.NarrowVariant, func(t ir.Type) bool { return ir.TypeEqual(t, arm.Type) }), c)}
-			variant := path + "::" + typeForm(arm.Name)
+			variant := path + "::" + rustlang.TypeForm(arm.Name)
 			if isLiteralType(arm.Type) {
 				p.text = fixed(variant)
 			} else {
@@ -357,7 +359,7 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 		}
 		enum := e.typePath(c.Name, w.o.Name)
 		for _, cs := range c.Cases {
-			pats = append(pats, pattern{text: fixed(enum + "::" + typeForm(cs.Name)), caseName: cs.Name})
+			pats = append(pats, pattern{text: fixed(enum + "::" + rustlang.TypeForm(cs.Name)), caseName: cs.Name})
 		}
 	} else {
 		var ok bool
@@ -499,7 +501,7 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 		for _, p := range unmatched {
 			texts = append(texts, p.text("_"))
 		}
-		body = append(body, "    "+strings.Join(texts, " | ")+" => return Err(hozo_runtime::ClassificationError { classify: "+rustString(m.Classify)+", hits: Vec::new() }.into()),")
+		body = append(body, "    "+strings.Join(texts, " | ")+" => return Err(hozo_runtime::ClassificationError { classify: "+rustlang.RustString(m.Classify)+", hits: Vec::new() }.into()),")
 	}
 	body = append(body, "}"+tail)
 	return append(lines, body...), never
@@ -606,7 +608,7 @@ func (w *wiringBody) throw(t *ir.ThrowBody) string {
 				code = w.value(t.Args[i].Value, p.Type, false, t.Args[i].Arm)
 			}
 		}
-		fields = append(fields, ident(p.Name)+": "+code)
+		fields = append(fields, rustlang.Ident(p.Name)+": "+code)
 	}
 	lit := w.e.typePath(x.Name, w.o.Name) + " {}"
 	if len(fields) > 0 {
@@ -620,9 +622,9 @@ func (w *wiringBody) throw(t *ir.ThrowBody) string {
 // 別の名前空間の判定の関数は、完全なパス。
 func (w *wiringBody) classifyCall(c *ir.Classify, subject value, hasSubject bool) (string, bool) {
 	e := w.e
-	fn := "super::" + classifyFunc(c.Name)
+	fn := "super::" + rustlang.ClassifyFunc(c.Name)
 	if m := e.declNS[c.Name]; m != e.view.Viewer {
-		fn = e.homePath(m, w.o.Name) + "::" + classifyFunc(c.Name)
+		fn = e.homePath(m, w.o.Name) + "::" + rustlang.ClassifyFunc(c.Name)
 	}
 	if !hasSubject {
 		for _, u := range e.units {
@@ -744,7 +746,7 @@ func (w *wiringBody) predicateArm(m *ir.Match, a *ir.MatchArm, key *narrowing, a
 		if refutable {
 			prefix = append(prefix,
 				"let "+pat(bound.code)+" = "+right+" else {",
-				"    return Err(hozo_runtime::ClassificationError { classify: "+rustString(m.Classify)+", hits: Vec::new() }.into());",
+				"    return Err(hozo_runtime::ClassificationError { classify: "+rustlang.RustString(m.Classify)+", hits: Vec::new() }.into());",
 				"};")
 		} else {
 			prefix = append(prefix, "let "+pat(bound.code)+" = "+right+";")
@@ -788,7 +790,7 @@ func (w *wiringBody) letPattern(from value, to ir.Type) (pat func(bind string) s
 			for i := range u.Arms {
 				arm := &u.Arms[i]
 				if !isLiteralType(arm.Type) && w.rtype(arm.Type) == w.rtype(target) {
-					variants = append(variants, path+"::"+typeForm(arm.Name))
+					variants = append(variants, path+"::"+rustlang.TypeForm(arm.Name))
 					cur = stripCase(arm.Type)
 					bound.boxref = w.e.reaches(arm.Type, u.Name, map[string]bool{})
 				}

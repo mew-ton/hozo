@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
@@ -24,7 +26,7 @@ func (e *emitter) opReturn(o *ir.Op) string {
 
 // opSignature は、op o のメソッドの、`fn` から戻り値まで（Requirement.RUST_REQ6）。
 func (e *emitter) opSignature(o *ir.Op) string {
-	return "fn " + ident(short(o.Name)) + "(" + e.params(o.Params, o.Name) + ") -> " + result(e.opReturn(o))
+	return "fn " + rustlang.Ident(short(o.Name)) + "(" + e.params(o.Params, o.Name) + ") -> " + result(e.opReturn(o))
 }
 
 // genOps は ops.rs の本体。N の op がなければ ""。
@@ -83,7 +85,7 @@ func (e *emitter) genOps() string {
 				taken := map[string]bool{}
 				types := make([]string, len(o.Params))
 				for i, p := range o.Params {
-					taken[ident(p.Name)] = true
+					taken[rustlang.Ident(p.Name)] = true
 					types[i] = "&" + e.rustType(p.Type, o.Name)
 				}
 				body := "body"
@@ -118,7 +120,7 @@ func (e *emitter) genOps() string {
 		// 入口の確かめを持つ単位は、包む型で包む（Requirement.RUST_REQ7 の「Impl」の「new の本体」）
 		init := ""
 		if len(u.checks) > 0 {
-			init = "std::rc::Rc::new(" + checkedTypeName(u.owner()) + " { inner: " + u.param
+			init = "std::rc::Rc::new(" + rustlang.CheckedUnitName(u.owner()) + " { inner: " + u.param
 			for _, c := range u.checks {
 				init += ", " + c.field + ": std::rc::Rc::clone(&" + c.predicate.param + ")"
 			}
@@ -160,7 +162,7 @@ func (e *emitter) genOps() string {
 	for _, o := range e.ops {
 		names := make([]string, len(o.Params))
 		for i, p := range o.Params {
-			names[i] = ident(p.Name)
+			names[i] = rustlang.Ident(p.Name)
 		}
 		args := strings.Join(names, ", ")
 		vis := "pub"
@@ -172,7 +174,7 @@ func (e *emitter) genOps() string {
 			// 外側: 継ぎ目に、中身を呼ぶクロージャを渡す。Op.decorators の最後（op に最も近い）のものが、最も内側
 			target := "self." + bodyMethod(o)
 			if place == placeLeaf {
-				target = "self.leaves." + ident(short(o.Name))
+				target = "self.leaves." + rustlang.Ident(short(o.Name))
 			}
 			call := target + "(" + args + ")"
 			decorators := make([]string, len(seams))
@@ -184,7 +186,7 @@ func (e *emitter) genOps() string {
 				}
 				call = "self." + e.seamsParam + "." + seams[i].method + "(" + first + "&|" + args + "| " + call + ")"
 			}
-			text := ident(short(o.Name)) + " は、継ぎ目（" + joinJa(decorators) + "）を通して、中身（" + target + "）を呼ぶ。"
+			text := rustlang.Ident(short(o.Name)) + " は、継ぎ目（" + joinJa(decorators) + "）を通して、中身（" + target + "）を呼ぶ。"
 			if !o.Exported {
 				text = opComment(o) + "\n\n" + text
 			}
@@ -192,7 +194,7 @@ func (e *emitter) genOps() string {
 			if place == placeNever {
 				// never を返す op の中身は、外側のすぐ後ろ
 				x := e.neverException(o)
-				members = append(members, doc(bodyMethod(o)+" は op "+o.Name+" の中身（"+e.neverExceptionFQN(o)+" を投げる）。外側の "+ident(short(o.Name))+" が、継ぎ目を通して呼ぶ。", "    ")+
+				members = append(members, doc(bodyMethod(o)+" は op "+o.Name+" の中身（"+e.neverExceptionFQN(o)+" を投げる）。外側の "+rustlang.Ident(short(o.Name))+" が、継ぎ目を通して呼ぶ。", "    ")+
 					"    pub(super) "+e.bodySignature(o)+" {\n        Err("+x+" {}.into())\n    }\n")
 			}
 			continue
@@ -200,7 +202,7 @@ func (e *emitter) genOps() string {
 		var inner string
 		switch place {
 		case placeLeaf:
-			inner = "self.leaves." + ident(short(o.Name)) + "(" + args + ")"
+			inner = "self.leaves." + rustlang.Ident(short(o.Name)) + "(" + args + ")"
 		case placeNever:
 			inner = "Err(" + e.neverException(o) + " {}.into())"
 		default:
@@ -219,9 +221,9 @@ func (e *emitter) genOps() string {
 	for _, o := range exported {
 		names := []string{"self"}
 		for _, p := range o.Params {
-			names = append(names, ident(p.Name))
+			names = append(names, rustlang.Ident(p.Name))
 		}
-		calls = append(calls, "    "+e.opSignature(o)+" {\n        Impl::"+ident(short(o.Name))+"("+strings.Join(names, ", ")+")\n    }\n")
+		calls = append(calls, "    "+e.opSignature(o)+" {\n        Impl::"+rustlang.Ident(short(o.Name))+"("+strings.Join(names, ", ")+")\n    }\n")
 	}
 	return strings.Join(append(blocks, block("impl Ops for Impl", calls)), "\n")
 }
@@ -260,7 +262,7 @@ func (e *emitter) depOpComment(o *ir.Op) string {
 	if sig := e.view.Signature(o.Name); sig != nil {
 		viewed.Signature = ir.Signature{Exceptions: sig.Exceptions, Effects: sig.Effects, Reads: sig.Reads}
 	}
-	first := unitMethodComment(ident(short(o.Name))+" は op "+o.Name, o.Description)
+	first := unitMethodComment(rustlang.Ident(short(o.Name))+" は op "+o.Name, o.Description)
 	rest := opComment(&viewed)
 	if i := strings.Index(rest, "\n\n"); i >= 0 {
 		return first + rest[i:]

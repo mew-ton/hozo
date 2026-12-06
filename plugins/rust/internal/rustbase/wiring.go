@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"fmt"
 	"strings"
 
@@ -20,7 +22,7 @@ func (e *emitter) genWiring() string {
 		}
 		if len(e.seamsOf(o)) > 0 {
 			// 継ぎ目を持つ配線は、中身のメソッド `<op>_body`（Requirement.RUST_REQ10 の「中身」）。外側は、ops.rs
-			methods = append(methods, doc(bodyMethod(o)+" は op "+o.Name+" の中身（配線の本体）。外側の "+ident(short(o.Name))+" が、継ぎ目を通して呼ぶ。", "    ")+
+			methods = append(methods, doc(bodyMethod(o)+" は op "+o.Name+" の中身（配線の本体）。外側の "+rustlang.Ident(short(o.Name))+" が、継ぎ目を通して呼ぶ。", "    ")+
 				"    pub(super) "+e.bodySignature(o)+" {\n"+e.body(o)+"    }\n")
 			continue
 		}
@@ -100,9 +102,9 @@ func (w *wiringBody) run() string {
 	ir.WalkStatements(w.o.Body.Statements, func(st ir.Statement) {
 		switch s := st.(type) {
 		case ir.ValStmt:
-			w.taken[ident(s.Name)] = true
+			w.taken[rustlang.Ident(s.Name)] = true
 		case ir.ForStmt:
-			w.taken[ident(s.Var)] = true
+			w.taken[rustlang.Ident(s.Var)] = true
 		}
 		atoms := w.e.ownAtoms(st)
 		if x, ok := ir.StatementExpr(st); ok {
@@ -113,7 +115,7 @@ func (w *wiringBody) run() string {
 			}
 		}
 		for _, state := range w.e.atomStates(atoms) {
-			w.taken[ident(short(state))] = true
+			w.taken[rustlang.Ident(short(state))] = true
 		}
 	})
 	lines, ends := w.block(w.o.Body.Statements)
@@ -150,7 +152,7 @@ func (w *wiringBody) pop()  { w.scopes = w.scopes[:len(w.scopes)-1] }
 
 // declare は、名前 name（型 typ）を、いちばん内側のブロックに足す。
 func (w *wiringBody) declare(name string, typ ir.Type) *local {
-	l := &local{name: name, rust: ident(name), typ: typ, id: w.nextID}
+	l := &local{name: name, rust: rustlang.Ident(name), typ: typ, id: w.nextID}
 	w.nextID++
 	w.taken[l.rust] = true
 	w.scopes[len(w.scopes)-1][name] = l
@@ -211,7 +213,7 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 	switch s := st.(type) {
 	case ir.ValStmt:
 		if mx, isMatch := s.Expr.(ir.MatchExpr); isMatch && s.Type != nil {
-			out, never := w.match(&mx.Match, true, s.Type, "let "+ident(s.Name)+": "+w.rtype(s.Type)+" = ", ";")
+			out, never := w.match(&mx.Match, true, s.Type, "let "+rustlang.Ident(s.Name)+": "+w.rtype(s.Type)+" = ", ";")
 			add(out...)
 			l := w.declare(s.Name, s.Type) // アームは、自分の名前を、まだ見ない
 			if never {
@@ -472,9 +474,9 @@ func declaredNames(stmts []ir.Statement, into map[string]bool) {
 	ir.WalkStatements(stmts, func(st ir.Statement) {
 		switch s := st.(type) {
 		case ir.ValStmt:
-			into[ident(s.Name)] = true
+			into[rustlang.Ident(s.Name)] = true
 		case ir.ForStmt:
-			into[ident(s.Var)] = true
+			into[rustlang.Ident(s.Var)] = true
 		}
 	})
 }
@@ -503,7 +505,7 @@ func (w *wiringBody) readAtoms(atoms []ir.Atom) []string {
 			w.internal("状態 %s の単位が、名前空間 %s にない", state, w.e.view.Viewer)
 			continue
 		}
-		name := ident(short(state))
+		name := rustlang.Ident(short(state))
 		for w.visible(name) || w.avoid[name] {
 			name += "_"
 		}
@@ -604,7 +606,7 @@ func (w *wiringBody) call(c *ir.Call) (expr string, returns ir.Type, never, ok b
 			w.internal("呼ぶ op %s の宣言がない", callee.Op)
 			return "", nil, false, false
 		}
-		target = "self." + ident(short(op.Name))
+		target = "self." + rustlang.Ident(short(op.Name))
 		if m := e.declNS[callee.Op]; m != e.view.Viewer {
 			// 別の名前空間の op は、その口 <M>Ops を通して呼ぶ
 			d := e.depOf[m]
@@ -612,7 +614,7 @@ func (w *wiringBody) call(c *ir.Call) (expr string, returns ir.Type, never, ok b
 				e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ op %s の名前空間 %s の口がない（生成器の不具合）", w.o.Name, callee.Op, m)
 				return "", nil, false, false
 			}
-			target = "self." + d.param + "." + ident(short(op.Name))
+			target = "self." + d.param + "." + rustlang.Ident(short(op.Name))
 		} else if !e.emitted(op.Name) {
 			e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ op %s が、N の op にない（生成器の不具合）", w.o.Name, callee.Op)
 			return "", nil, false, false
@@ -625,7 +627,7 @@ func (w *wiringBody) call(c *ir.Call) (expr string, returns ir.Type, never, ok b
 			w.internal("呼ぶ read %s の、状態の単位が、名前空間 %s にない", callee.Read, e.view.Viewer)
 			return "", nil, false, false
 		}
-		target, params, returns = "self."+u.param+"."+ident(short(r.Name)), r.Params, r.Returns
+		target, params, returns = "self."+u.param+"."+rustlang.Ident(short(r.Name)), r.Params, r.Returns
 	case ir.EffectCallee:
 		switch x := callee.Effect.(type) {
 		case ir.NamedEffect:
@@ -635,7 +637,7 @@ func (w *wiringBody) call(c *ir.Call) (expr string, returns ir.Type, never, ok b
 				w.internal("呼ぶ効果 %s の、宛先の単位が、名前空間 %s にない", x.Effect, e.view.Viewer)
 				return "", nil, false, false
 			}
-			target, params = "self."+u.param+"."+ident(short(fx.Name)), fx.Params
+			target, params = "self."+u.param+"."+rustlang.Ident(short(fx.Name)), fx.Params
 		case ir.DirectEffect:
 			// 直に呼ぶ組み込みの効果は、状態の単位の、形で決まる命令
 			u := e.stateUnit(x.State)

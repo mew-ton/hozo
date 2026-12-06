@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"fmt"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
@@ -13,7 +15,7 @@ import (
 //
 //   - N のモジュールの直下の、型の名前: model、scalar、union、exception の型。状態の単位 `<状態>State`（基底の状態と、述語で決まる状態の
 //     分類）と、入口の確かめを持つ単位を包む型 `Checked<状態>State`。述語で決まる分類の enum `<C>` と、値の分類と op の分類の、述語の trait `<C>Cases`。ops.rs を作る名前空間（N の op が
-//     一つでもある）でだけ、`Ops` と `Impl`。Leaves に置く op があるときだけ、`Leaves`。継ぎ目を持つ op があるときだけ、`Seams`。単位の対象の配線が呼ぶ、別の名前空間の口 `<M>Ops`。Rust が初めから見せている名前（preludeNames）と、予約語 `Self`
+//     一つでもある）でだけ、`Ops` と `Impl`。Leaves に置く op があるときだけ、`Leaves`。継ぎ目を持つ op があるときだけ、`Seams`。単位の対象の配線が呼ぶ、別の名前空間の口 `<M>Ops`。Rust が初めから見せている名前（rustlang.PreludeNames）と、予約語 `Self`
 //   - N のモジュールの直下の、値の名前: 効果の定数、述語で決まる分類の、判定の関数 `classify_<c>`
 //   - 一つの構造体のフィールド（model のフィールドのうち、リテラルの型でないもの、例外の引数）
 //   - 一つの enum のヴァリアント（union のアーム、述語で決まる分類のケース）と、予約語 `Self`
@@ -55,14 +57,11 @@ func (s *nameSet) add(name, owner, at string) {
 	s.owner[name], s.at[name] = owner, at
 }
 
-// preludeNames は、Rust が、初めから見せている名前のうち、基底のファイルが、修飾なしで書くもの（Requirement.RUST_REQ16）。
-var preludeNames = []string{"Option", "Some", "None", "Result", "Ok", "Err", "Vec", "String", "Box", "Fn"}
-
 // checkNames は RUST_REQ16。
 func (e *emitter) checkNames() {
 	// N のモジュールの直下の、型の名前どうし。Rust が初めから見せている名前と、予約語 Self
 	types := e.names("モジュール " + e.modulePath() + " の型")
-	for _, name := range preludeNames {
+	for _, name := range rustlang.PreludeNames {
 		types.add(name, "Rust が初めから見せている名前 "+name, "")
 	}
 	types.add("Self", "Rust の予約語 Self", "")
@@ -79,7 +78,7 @@ func (e *emitter) checkNames() {
 	for _, u := range e.units {
 		types.add(u.typeName, u.kind()+" "+u.owner()+" の単位", u.owner())
 		if len(u.checks) > 0 {
-			types.add(checkedTypeName(u.owner()), u.kind()+" "+u.owner()+" の単位を包む型", u.owner())
+			types.add(rustlang.CheckedUnitName(u.owner()), u.kind()+" "+u.owner()+" の単位を包む型", u.owner())
 		}
 	}
 	for _, d := range e.deps {
@@ -88,11 +87,11 @@ func (e *emitter) checkNames() {
 	values := e.names("モジュール " + e.modulePath() + " の値")
 	for _, c := range e.predicateClassifies() {
 		types.add(e.typeName(c.Name), "classify "+c.Name, c.Name)
-		values.add(classifyFunc(c.Name), "classify "+c.Name+" の判定の関数", c.Name)
+		values.add(rustlang.ClassifyFunc(c.Name), "classify "+c.Name+" の判定の関数", c.Name)
 		variants := e.names("classify " + c.Name + " の enum のヴァリアント")
 		variants.add("Self", "Rust の予約語 Self", "")
 		for _, cs := range c.Cases {
-			variants.add(typeForm(cs.Name), "ケース "+cs.Name, c.Name)
+			variants.add(rustlang.TypeForm(cs.Name), "ケース "+cs.Name, c.Name)
 		}
 		if _, ofStates := c.SubjectStates(); ofStates {
 			continue // 述語は、状態の単位のメソッド（下）
@@ -101,7 +100,7 @@ func (e *emitter) checkNames() {
 		predicates := e.names("trait " + e.typeName(c.Name) + "Cases のメソッド")
 		for _, cs := range c.Cases {
 			if cs.Name != absentCase(c) {
-				predicates.add(ident(cs.Name), "ケース "+cs.Name, c.Name)
+				predicates.add(rustlang.Ident(cs.Name), "ケース "+cs.Name, c.Name)
 			}
 		}
 	}
@@ -111,7 +110,7 @@ func (e *emitter) checkNames() {
 		}
 		name := ir.NameOf(d)
 		if _, effect := d.(ir.Effect); effect {
-			values.add(effectConst(name), "effect "+name, name)
+			values.add(rustlang.EffectConst(name), "effect "+name, name)
 			continue
 		}
 		types.add(e.typeName(name), ir.KindOf(d)+" "+name, name)
@@ -127,7 +126,7 @@ func (e *emitter) checkNames() {
 			fields := e.names("model " + x.Name + " の構造体のフィールド")
 			for _, f := range x.Fields {
 				if !isLiteralType(f.Type) { // リテラルの型のフィールドは、構造体に、フィールドを持たない
-					fields.add(ident(f.Name), "フィールド "+f.Name, x.Name)
+					fields.add(rustlang.Ident(f.Name), "フィールド "+f.Name, x.Name)
 				}
 			}
 		case ir.Union:
@@ -137,12 +136,12 @@ func (e *emitter) checkNames() {
 			variants := e.names("union " + x.Name + " の enum のヴァリアント")
 			variants.add("Self", "Rust の予約語 Self", "")
 			for _, a := range x.Arms {
-				variants.add(typeForm(a.Name), "アーム "+a.Name, x.Name)
+				variants.add(rustlang.TypeForm(a.Name), "アーム "+a.Name, x.Name)
 			}
 		case ir.Exception:
 			fields := e.names("exception " + x.Name + " の構造体のフィールド")
 			for _, p := range x.Params {
-				fields.add(ident(p.Name), "引数 "+p.Name, x.Name)
+				fields.add(rustlang.Ident(p.Name), "引数 "+p.Name, x.Name)
 			}
 		}
 	}
@@ -152,7 +151,7 @@ func (e *emitter) checkNames() {
 		methods := e.names("trait " + u.typeName + " のメソッド")
 		if c := u.classify; c != nil {
 			for _, cs := range c.Cases {
-				methods.add(ident(cs.Name), "ケース "+cs.Name+" の述語", c.Name)
+				methods.add(rustlang.Ident(cs.Name), "ケース "+cs.Name+" の述語", c.Name)
 			}
 		} else {
 			if u.state.Shape != ir.StateSingle {
@@ -166,11 +165,11 @@ func (e *emitter) checkNames() {
 			}
 		}
 		for _, r := range u.reads {
-			methods.add(ident(short(r.Name)), "read "+r.Name, r.Name)
+			methods.add(rustlang.Ident(short(r.Name)), "read "+r.Name, r.Name)
 			e.checkParams("read", r.Name, r.Params)
 		}
 		for _, x := range u.effects {
-			methods.add(ident(short(x.Name)), "effect "+x.Name, x.Name)
+			methods.add(rustlang.Ident(short(x.Name)), "effect "+x.Name, x.Name)
 			e.checkParams("effect", x.Name, x.Params)
 		}
 	}
@@ -184,12 +183,12 @@ func (e *emitter) checkNames() {
 	seams := e.names("trait Seams のメソッド")
 	for _, o := range e.ops {
 		if o.Exported {
-			ops.add(ident(short(o.Name)), "op "+o.Name, o.Name)
+			ops.add(rustlang.Ident(short(o.Name)), "op "+o.Name, o.Name)
 		}
 		if e.place(o) == placeLeaf {
-			leaves.add(ident(short(o.Name)), "op "+o.Name, o.Name)
+			leaves.add(rustlang.Ident(short(o.Name)), "op "+o.Name, o.Name)
 		}
-		impl.add(ident(short(o.Name)), "op "+o.Name, o.Name)
+		impl.add(rustlang.Ident(short(o.Name)), "op "+o.Name, o.Name)
 		for i, sm := range e.seamsOf(o) {
 			// 同じデコレータを、一つの op に二度付けていれば、メソッドの名前が当たる
 			seams.add(sm.method, fmt.Sprintf("op %s の %d 番目の継ぎ目 @%s", o.Name, i+1, sm.decorator), o.Name)
@@ -205,7 +204,7 @@ func (e *emitter) checkNames() {
 	for _, d := range e.deps {
 		methods := e.names("trait " + d.typeName + " のメソッド")
 		for _, o := range d.ops {
-			methods.add(ident(short(o.Name)), "op "+o.Name, o.Name)
+			methods.add(rustlang.Ident(short(o.Name)), "op "+o.Name, o.Name)
 		}
 	}
 }
@@ -233,10 +232,10 @@ func (e *emitter) checkLocals(o *ir.Op) {
 			}
 			switch s := st.(type) {
 			case ir.ValStmt:
-				names.add(ident(s.Name), "val "+s.Name, o.Name)
+				names.add(rustlang.Ident(s.Name), "val "+s.Name, o.Name)
 			case ir.ForStmt:
 				body := inner(names)
-				body.add(ident(s.Var), "for の変数 "+s.Var, o.Name)
+				body.add(rustlang.Ident(s.Var), "for の変数 "+s.Var, o.Name)
 				block(s.Body, body)
 			case ir.DisjointStmt:
 				for _, arm := range s.Arms {
@@ -247,8 +246,8 @@ func (e *emitter) checkLocals(o *ir.Op) {
 	}
 	names := e.names("op " + o.Name + " のメソッドの、引数と val と for の変数")
 	for _, p := range o.Params {
-		if _, taken := names.owner[ident(p.Name)]; !taken {
-			names.owner[ident(p.Name)], names.at[ident(p.Name)] = "引数 "+p.Name, o.Name
+		if _, taken := names.owner[rustlang.Ident(p.Name)]; !taken {
+			names.owner[rustlang.Ident(p.Name)], names.at[rustlang.Ident(p.Name)] = "引数 "+p.Name, o.Name
 		}
 	}
 	block(o.Body.Statements, names)
@@ -258,15 +257,9 @@ func (e *emitter) checkLocals(o *ir.Op) {
 func (e *emitter) checkParams(kind, fqn string, ps []ir.OpParam) {
 	params := e.names(kind + " " + fqn + " のメソッドの引数")
 	for _, p := range ps {
-		params.add(ident(p.Name), "引数 "+p.Name, fqn)
+		params.add(rustlang.Ident(p.Name), "引数 "+p.Name, fqn)
 	}
 }
 
 // modulePath は、N のモジュールのパス（crate から）。
-func (e *emitter) modulePath() string {
-	out := "crate"
-	for _, m := range e.mods {
-		out += "::" + m
-	}
-	return out
-}
+func (e *emitter) modulePath() string { return e.layout.Path() }
