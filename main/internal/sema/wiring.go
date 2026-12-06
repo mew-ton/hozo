@@ -47,6 +47,9 @@ type binding struct {
 	// collected は、集める文で値が入る val か。collectTypes は、集めた式の型（型を書かない val の、型を導くため）。
 	collected    bool
 	collectTypes []collectedType
+	// firstFill は、型を書かない val に、値を入れた、最初の文の式の型と位置（型が分かったもの）。分かれ道の別の道が入れる式の型が、
+	// これと等しくなければ TYPE_REQ16（main/docs/types.md「val の型」の 2）。
+	firstFill *collectedType
 	// loops は、宣言した所を囲んでいる for の数。
 	loops int
 	// irSpan は、IR の val の文の span（後から、型を入れるための鍵）。
@@ -740,6 +743,7 @@ func (w *wiring) markAssigned(b *binding) {
 
 // valueOf は、val に入れる式（値と一緒の宣言、値を入れる文）を評価する。b の型を書いていれば、そこへ渡せること（TYPE_REQ16）。
 // 書いていなければ、式の型を、b の型にする（main/docs/types.md「val の型」）。none からは、型を導かない（TYPE_REQ23）。
+// 分かれ道の別々の道が入れる式の型は、等しいこと（fillUntyped）。
 func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (ir.Expr, *ir.ArmRef, bool) {
 	var ctx *returnContext
 	if b.declType != nil {
@@ -778,10 +782,45 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 			into = arm
 		}
 		b.typ = valueType(b.declType)
-	} else {
+	} else if b.typed {
+		// 書いた型が解決できなかった val（RES_REQ1）は、入れた式の型で、先を読む
 		b.typ = t
+	} else {
+		a.fillUntyped(b, name, t, value.NodeSpan())
 	}
 	return expr, into, ok
+}
+
+// fillUntyped は、型を書かない val に入れる式の型 t を、val の型にする。分かれ道（match のアーム、try と catch）の別の道が、もう、
+// 値を入れていれば（一つの道が入れるのは、一度だけ: WIRE_REQ11）、その式の型と等しいこと（main/docs/types.md「等しい」）。
+// 等しくなければ TYPE_REQ16: val の型を、道ごとの式の型から、導かない（決定 MAIN_ADR406）。型の分からない式（ほかの診断を出した式）
+// とは、比べない。
+func (a *analyzer) fillUntyped(b *binding, name string, t exprType, span source.Span) {
+	if t.kind == etUnknown {
+		return
+	}
+	first := b.firstFill
+	if first == nil {
+		b.typ, b.firstFill = t, &collectedType{typ: t, span: span}
+		return
+	}
+	if !sameExprType(first.typ, t) {
+		a.errorf("TYPE_REQ16", span, "val %s に、分かれ道ごとに、型の違う式を入れている（%s と %s）。val の型は、道ごとの式の型から導かない。val に型を書く（val %s: T）",
+			name, typeName(settledType(first.typ)), typeName(settledType(t)), name).Related = []diag.Related{related(first.span, "別の道が入れる式")}
+	}
+}
+
+// sameExprType は、型の決まった二つの式の型が、等しいか（main/docs/types.md「等しい」）。リテラルの式の型は、そのリテラルの型。
+func sameExprType(x, y exprType) bool {
+	return ir.TypeEqual(settledType(x), settledType(y))
+}
+
+// settledType は、型の決まった式（値、リテラル）の型。リテラルの式は、リテラルの型（main/docs/types.md「リテラルの型」）。
+func settledType(e exprType) ir.Type {
+	if e.kind == etLiteral && e.lit != nil {
+		return ir.LiteralType{Literal: e.lit}
+	}
+	return e.typ
 }
 
 // lowerVal は val の宣言一つ（main/docs/check.md「値の入れ物」）。WIRE_REQ4、WIRE_REQ2、TYPE_REQ7、TYPE_REQ16、TYPE_REQ23。
@@ -816,6 +855,7 @@ func (a *analyzer) lowerVal(w *wiring, s *ast.ValStmt) (ir.Statement, bool) {
 }
 
 // lowerAssign は値を入れる文 `x = 式;`（main/docs/check.md「値の入れ物」の「値を入れる文」）。WIRE_REQ11、WIRE_REQ2、TYPE_REQ16、TYPE_REQ23。
+// 型を書かない val に、分かれ道の別々の道が入れる式の型が、等しくなければ TYPE_REQ16（fillUntyped）。
 func (a *analyzer) lowerAssign(w *wiring, s *ast.AssignStmt) (ir.Statement, bool) {
 	name := s.Name.Name
 	b, found := w.scope.lookup(name)
@@ -1014,7 +1054,15 @@ func (a *analyzer) finishCollect(b *binding) {
 			return
 		}
 	}
-	a.errorf("TYPE_REQ16", known[0].span, "val %s に集める式の型が、そろわない（ほかのすべてが渡せる型が、ない）", b.name)
+	// 直し方は、val に型を書くこと（決定 MAIN_ADR407）。none を集めていれば、要素は、省略可能な型
+	elem := "T"
+	for _, c := range types {
+		if c.typ.kind == etNone {
+			elem = "T?"
+			break
+		}
+	}
+	a.errorf("TYPE_REQ16", known[0].span, "val %s に集める式の型が、そろわない（ほかのすべてが渡せる型が、ない）。val に型を書く（val %s: %s[]）", b.name, b.name, elem)
 }
 
 // lowerDisjoint は `disjoint { アーム … }`（main/docs/check.md「disjoint」）。どのアームも、disjoint の前の、代入の済んだ集まりから始める。
