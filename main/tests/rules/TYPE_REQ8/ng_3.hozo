@@ -1,5 +1,6 @@
 // TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 MAIN_ADR409）: 絞り込みを捨てた型にも渡せないリテラルのアーム。
-// scalar の絞り込んだ型のアームと、リテラルのアームは TYPE_REQ1。絞り込みを捨てた match の値は、絞り込んだ型の位置に渡せない（TYPE_REQ4）
+// scalar の絞り込んだ型のアームと、リテラルのアームは TYPE_REQ1。絞り込みを捨てた match の値は、絞り込んだ型の位置に渡せない（TYPE_REQ4）。
+// 型の決まった本体から決めたのでない型と、絞り込みが中にある型は、絞り込みを捨てない
 namespace a {
   scalar Email extends string;
   model M { id: string; }
@@ -9,6 +10,7 @@ namespace a {
   fn useString(s: string): void;
   fn useEmail(e: Email): void;
   fn useA(x: M on C.A): void;
+  fn useOptA(x: nullable<M on C.A>): void;
   fn literalOfOtherKind(text: string): void {
     val r = match (text by Greeting) {
       Custom => text;
@@ -26,5 +28,27 @@ namespace a {
   fn notNarrowed(x: M): void {
     val r = match (x by C) { A => x; B => { id: "new" }; };
     useA(r);                           // ERROR: TYPE_REQ4
+  }
+  // レコードリテラルだけの match の型は、op の戻り値の型か、val に書いた型。絞り込んだ型でも、絞り込みを捨てない
+  fn fromReturns(x: M): M on C.A {
+    return match (x by C) {
+      A => { id: "a" };                // ERROR: TYPE_REQ8
+      B => { id: "b" };                // ERROR: TYPE_REQ8
+    };
+  }
+  fn fromVal(x: M): void {
+    val r: M on C.A = match (x by C) {
+      A => { id: "a" };                // ERROR: TYPE_REQ8
+      B => { id: "b" };                // ERROR: TYPE_REQ8
+    };
+    useA(r);
+  }
+  // 絞り込みが、省略可能な型の中にある型のアームと、レコードリテラル
+  fn innerNarrowing(x: M, o: nullable<M on C.A>): void {
+    val r = match (x by C) {
+      A => o;
+      B => { id: "new" };              // ERROR: TYPE_REQ8
+    };
+    useOptA(r);
   }
 }
