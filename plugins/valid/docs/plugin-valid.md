@@ -10,7 +10,7 @@
 - マニフェスト: `plugins/valid/hozo-plugin.toml`。
 - 語彙の宣言（五つのデコレータ）: `plugins/valid/spec/valid.hozo`。
 - 語彙を使う仕様が守る、使い方の決まり（反した仕様を断る。エラーコードと、条件と、重さ）: `plugins/valid/spec/requirements.hozo` の要求 `hozo.valid.Requirement` と、それを指す例外。「診断」が指す。
-- ある言語への出し方（確かめる関数の形）: その言語のトランスパイラ（Go は `plugins/go-valid/spec/go-valid.hozo`）。
+- ある言語への出し方（確かめる関数の形）: その言語のトランスパイラ（Go は `plugins/go-valid/spec/go-valid.hozo`、Rust は `plugins/rust-valid/spec/rust-valid.hozo`）。
 
 ## 対象
 
