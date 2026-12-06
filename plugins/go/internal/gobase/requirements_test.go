@@ -83,16 +83,19 @@ func (requirements) Failure(t *testing.T) {
 func (requirements) Statements(t *testing.T) {
 	behaveOnly(t, "armblock", "TestReturnBlock|TestValBlock|TestStatementBlock|TestNestedBlock|TestNeverCallValue")
 	behaveOnly(t, "throws", "TestThrowSeveralArguments|TestThrowInStatement")
+	behaveOnly(t, "statements", "TestValEvaluatesItsExpressionOnce|TestEmptyValIsFilledByAnAssignment|TestNeverCallFailsAfterTheStatementsBefore")
 }
 
 // 配線の動く順: 文は、書いた順。for は、並びの順に、一回ずつ。集めた値は、回の順（受けて、集めなかった回は、抜ける）
 func (requirements) Order(t *testing.T) {
 	behaveOnly(t, "try", "TestLoopOrder|TestTryInLoop|TestNested")
+	behaveOnly(t, "statements", "TestForRunsInOrderAndCollects")
 }
 
 // disjoint の動かし方: どのアームも、一度ずつ動く。アームの失敗は、disjoint の文の失敗。アームの中の try が受けた例外は、外へ出ない
 func (requirements) Disjoint(t *testing.T) {
 	behaveOnly(t, "armblock", "TestDisjointArms|TestTryInDisjoint")
+	behaveOnly(t, "statements", "TestDisjointArmsAndCollectOrder")
 }
 
 // デコレータの重なる順: 先に書いたものほど、外。外が、包んだものを呼ばなければ、内も、中身も、動かない。配線から呼んでも、外から通る
