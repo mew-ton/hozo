@@ -451,7 +451,7 @@ func TestWholeForms(t *testing.T) {
 	}
 	// 配列のフィールドの null は、空の配列と読む
 	expectEmpty(t, call(t, h, "POST", "/put", `{"name":"pen","quantity":2,"tags":null}`))
-	if want := (api.PutInput{Item: pkgtype.Item{Name: "pen", Quantity: 2}}); leaves.put.Item.Name != want.Item.Name || len(leaves.put.Item.Tags) != 0 {
+	if want := (api.PutInput{Item: pkgtype.Item{Name: "pen", Quantity: 2}}); !reflect.DeepEqual(leaves.put, want) {
 		t.Errorf("tags が null: 入力 = %+v, want %+v", leaves.put, want)
 	}
 	// 本文の全体が null か、省略可能でないフィールドのキーがなければ、読めない本文（TestUnreadableRequests）

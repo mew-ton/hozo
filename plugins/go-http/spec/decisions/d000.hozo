@@ -298,12 +298,9 @@ namespace hozo.decisions {
      *
      * - 読めなかったときの応答は、JSON として読めない本文と同じ: 400 と、文言 `body: invalid JSON`。省略可能でないフィールドの
      *   キーがない、その値が `null`、のための、別の文言は、作らない。
-     * - 本文の項目（`@http.body` のフィールド）そのもののキーがないか、値が `null` のときの扱いは、項目がないときの扱い
-     *   （`@http.required` なら `body <名前>: missing`。`@http.default` なら、その値。どちらもなければ、零値のまま）で、
-     *   この決定は、変えない。この決定が効くのは、項目の値の中（model のフィールド、配列の要素）と、本文の全体の model。
-     * - JSON に書く側（補助 `httpWriteJSON` と、テストの補助の、本文の組み立て）は、通信に出る型の中に、union か、リテラルの
-     *   型のフィールドを持つ model か、元が日時の核の型の scalar があるときだけ、パッケージ runtime の `MarshalJSON` を呼び、
-     *   なければ、`json.Marshal` を呼ぶ。
+     * - `UnmarshalJSON` で読むのは、本文の項目（`@http.body` のフィールド）の値の中（model のフィールド、配列の要素）と、
+     *   本文の全体の model。本文の項目そのもののキーがないか、値が `null` のときは、`UnmarshalJSON` を呼ばず、項目がない
+     *   ときの扱い（`@http.required` なら `body <名前>: missing`。`@http.default` なら、その値。どちらもなければ、零値のまま）。
      *
      * @adr.context 補助は、通信に出る型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar が、
      *   一つでもあるときだけ、JSON の読み書きを、パッケージ runtime の `UnmarshalJSON` と `MarshalJSON` に替え、なければ、
@@ -314,8 +311,9 @@ namespace hozo.decisions {
      *   パッケージ runtime の `UnmarshalJSON`（決定 GO_ADR79）。
      * @adr.consequence request body の model の、省略可能でないフィールドのキーを欠いた request は、op を呼ぶ前に、400 と
      *   `body: invalid JSON` で断られる（零値で、op に渡っていた）。読む補助を出すファイルは、union などを持たない仕様でも、
-     *   パッケージ runtime を import する。空の配列の書き方（`json.Marshal` は、値のない slice を `null`、`MarshalJSON` は `[]`）は、
-     *   通信に出る型によって違うまま。
+     *   パッケージ runtime を import する。JSON に書く側（補助 `httpWriteJSON` と、テストの補助の、本文の組み立て）は、
+     *   変わらない（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「補助」の「union の読み書き」）: 空の配列の
+     *   書き方（`json.Marshal` は、値のない slice を `null`、`MarshalJSON` は `[]`）は、通信に出る型によって違う。
      * @adr.alternative union などを持つときだけ、`UnmarshalJSON` を呼ぶ: 読み方が、通信に出る型の中に、union があるかどうかで
      *   変わる。同じ model の、同じ JSON が、経路の集まりによって、読めたり、読めなかったりする
      * @adr.alternative キーがないことを、項目がないとき（`<場所> <名前>: missing`）と同じ文言で返す: 補助が、model の中の

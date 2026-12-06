@@ -921,8 +921,8 @@ namespace hozo.decisions {
      * パッケージ runtime の `UnmarshalJSON`（`plugins/go/runtime/json.go`）は、基底 `go` が出した、どの型の値も、言語の基底への約束
      * `language.contracts.Base.JSON`（`plugins/language/spec/language.hozo`）の読み方で読む。読めない値は、`error`。
      *
-     * - `UnmarshalJSON` は、構造体、配列、インデックスの model の中を、自分で辿る。Go の標準の `encoding/json` に渡すのは、中を
-     *   持たない値（文字列、数、真偽、日時の型）だけで、`null` でないことを確かめてから渡す。
+     * - `UnmarshalJSON` は、構造体、配列、インデックスの model の中を、自分で辿る。Go の標準の `encoding/json` に渡すのは、
+     *   文字列、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体だけで、`null` でないことを確かめてから渡す。
      * - **キーがないとき**: フィールド（model のフィールド、例外の引数）が省略可能かどうかは、基底が、構造体のフィールドに
      *   書いたタグで決める。`json:"<名前>"` は、省略可能でないフィールドで、キーがなければ、読めない値。
      *   `json:"<名前>,omitempty"` は、省略可能なフィールドで、キーがなければ、値がない（零値のまま）。
@@ -935,7 +935,7 @@ namespace hozo.decisions {
      *   | `any`（`unknown`）、union のインターフェース、インデックスの model のマップ | `nil` |
      *   | そのほか（`string`、`int64`、`float64`、`bool`、日時の型、scalar、model の構造体） | 読めない値 |
      *
-     * - キーは、タグの名前と、大文字と小文字を区別して比べる。同じキーが二度あれば、後の値。
+     * - キーは、タグの名前と、大文字と小文字を区別して比べる。
      *
      * @adr.context `UnmarshalJSON` は、中に、union も、リテラルの型のフィールドを持つ model も、元が日時の核の型の scalar も
      *   持たない型を、`encoding/json` に、そのまま渡していた。それらを持つ型は、自分で辿っていたが、フィールドのキーがなければ、
@@ -952,7 +952,10 @@ namespace hozo.decisions {
      *   なる: 省略可能でないフィールドのキーがない JSON、`string`、数、真偽、日時、model の位置の `null`、キーの大文字と
      *   小文字が、仕様と違う JSON。`UnmarshalJSON` を呼ぶ者（hozoc が IR を読む `plugins/language/go/ir` の `Unmarshal`、相乗り
      *   `go-http` の補助）は、その `error` を、読めない入力として扱う。基底が出した型でない構造体を渡すと、タグに `,omitempty` の
-     *   ないフィールドは、どれも、省略可能でないと読まれる。省略可能でない `unknown`、union、インデックスの model の位置の
+     *   ないフィールドは、どれも、省略可能でないと読まれる。基底が出さない形は、基底の型と同じには、扱わない: 埋め込みの
+     *   フィールドは、中を開かずに、型の名前のキーの、一つのフィールドとして読み、タグの `,string` は、見ない。バイト列
+     *   （`[]byte`）と、固定長の配列は、`encoding/json` に、そのまま渡す。同じキーが二度ある JSON は、今の実装では、後の値で
+     *   読まれる（決まりでは、ない）。省略可能でない `unknown`、union、インデックスの model の位置の
      *   `null` は、読めない値にならず、`nil` と読まれる: この位置では、`Base.JSON`（決定 LANG_ADR142）を満たしていない。
      *   `go` が書いた零値の JSON は、`go` が読める。
      * @adr.alternative 省略可能でないフィールドの表を、基底が、型ごとに、パッケージ runtime に登録する（union のアームの表

@@ -84,7 +84,8 @@ func JSONConstsOf(model reflect.Type) []JSONConst { return jsonConsts[model] }
 //     決め手のキーで決める。リテラルの型のフィールドは、キーがないか、値が違えば、読めない値。
 //   - キーは、タグの名前と、大文字と小文字を区別して比べる。知らないキーは、無視する。
 //
-// encoding/json に渡すのは、中を持たない値（文字列、数、真偽、自分の読み方を持つ型）だけ。
+// encoding/json に渡すのは、文字列、数、真偽、自分の読み方を持つ型（日時の型）の値と、any（unknown）の値の全体。基底が出さない形
+// （バイト列、固定長の配列）も、そのまま渡す。
 func UnmarshalJSON(data []byte, dst any) error {
 	return jsonDecode(data, reflect.ValueOf(dst).Elem(), false)
 }
@@ -118,6 +119,7 @@ func jsonSelf(t reflect.Type) bool {
 
 // jsonDecode は、JSON の data を、dst に読む。optional は、その位置が、省略可能なフィールドか（タグが言う）。null は、
 // optional か、型が jsonNilable なら、値がないこと（零値）。どちらでもなければ、読めない値。
+// 入れ子の段ごとに、中の JSON を読み直すので、深さに比例して遅くなる（未決: #446）。
 func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 	t := dst.Type()
 	if string(bytes.TrimSpace(data)) == "null" {
