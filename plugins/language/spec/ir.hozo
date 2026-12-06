@@ -1043,11 +1043,11 @@ namespace language.ir {
     Caught: CaughtSubject;
   }
   /**
-   * 値を対象にした match の対象（値の分類、op の分類、標準の分類。`match item by C`。plugins/language/docs/ir.md「配線」の subject kind "value"）。
-   * 状態を名前で書いた対象（`match token by nullable`）は、atom が StateAtom
+   * 値を対象にした match の対象（値の分類、op の分類、標準の分類。`match (item by C)`。plugins/language/docs/ir.md「配線」の subject kind "value"）。
+   * 状態を名前で書いた対象（`match (token by nullable)`）は、atom が StateAtom
    */
   model ValueSubject { kind: "value"; atom: Atom; }
-  /** 状態の分類での match（`match by C`）。対象は classify が持つので、ここには何もない（plugins/language/docs/ir.md「配線」の subject kind "classify"） */
+  /** 状態の分類での match（`match (by C)`）。対象は classify が持つので、ここには何もない（plugins/language/docs/ir.md「配線」の subject kind "classify"） */
   model ClassifyOwnedSubject { kind: "classify"; }
   /** 受けた例外の match（`match (e by C)`、`catch (e by C)`。plugins/language/docs/ir.md「配線」の subject kind "caught"） */
   model CaughtSubject {

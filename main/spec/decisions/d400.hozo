@@ -613,7 +613,11 @@ namespace hozo.decisions {
      * - **T が、省略可能でない型を絞り込んだ型**（`U on C.K`）なら、何も捨てない。`none` の本体があれば、`match` の型は
      *   `nullable<U on C.K>`: 値があれば、その値は、ケース `K` にある。
      * - **`none` の本体がない `match`** の型は、T のまま（`U? on C.K` のアームだけなら、`U? on C.K`）。
-     * - IR の `match` の `type` は、`match` の型（`U?`）。アームの本体の `Atom` の型は、絞り込んだ型のまま。IR の形は、変わらない。
+     * - **並びのリテラルの要素**にも、同じに当てる。当てはめる先のない並びのリテラルは、要素の型を、`match` の型と同じにそろえる
+     *   （`main/docs/types.md`「並びのリテラル」の 2）ので、`none` の要素があり、そろえる型が `U? on C.K` なら、要素の型は `U?`
+     *   （`x` が `Link? on Chain.Linked` の `[x, none]` は、`Link?[]`）。
+     * - IR の `Match` は、型を持たない。`match` の値を受けた `val` の `type` が `U?` になる。アームの本体の `Atom` の型は、絞り込んだ
+     *   型のまま。IR の形は、変わらない。
      *
      * @adr.context `match` の型は、`none` の本体があれば `optional(T)` で、T が既に省略可能な型なら T、と決めていた
      *   （`main/docs/types.md`「match の型」の 7）。絞り込んだ、省略可能な型 `U? on C.K` は、いちばん外が絞り込みなので、省略可能な型と

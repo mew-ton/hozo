@@ -429,7 +429,7 @@ interface ArmRef {
 
 interface Match {
   subject: { kind: "value"; atom: Atom }            // 値を対象にした match（値の分類、op の分類、標準の分類）。
-                                                    // 状態を名前で書いた対象（match token by nullable）は、atom が state
+                                                    // 状態を名前で書いた対象（match (token by nullable)）は、atom が state
          | { kind: "classify" }                     // 状態の分類での match（対象は classify が持つ）
          | { kind: "caught"; name: string };        // 受けた例外の match（`match (e by C)`、`catch (e by C)`）。name は Catch.name。
                                                     // classify は、例外の分類。どのアームも、narrowed は []
