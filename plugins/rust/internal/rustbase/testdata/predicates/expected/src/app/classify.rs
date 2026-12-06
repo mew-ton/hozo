@@ -117,6 +117,78 @@ pub fn classify_contact(c: &dyn ContactCases, v: &Option<String>) -> Result<Cont
     )
 }
 
+/// Reply は classify app.Reply。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reply {
+    Known,
+    Odd,
+}
+
+impl Reply {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Reply::Known => "Known",
+            Reply::Odd => "Odd",
+        }
+    }
+}
+
+/// ReplyCases は分類 app.Reply のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+pub trait ReplyCases {
+    /// known はケース Known の述語。
+    fn known(&self, v: &Option<String>) -> Result<bool, hozo_runtime::Error>;
+    /// odd はケース Odd の述語。
+    fn odd(&self, v: &Option<String>) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// classify_reply は v を app.Reply で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_reply(c: &dyn ReplyCases, v: &Option<String>) -> Result<Reply, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.Reply",
+        [
+            ("Known", Reply::Known, c.known(v)),
+            ("Odd", Reply::Odd, c.odd(v)),
+        ],
+    )
+}
+
+/// Staff は classify app.Staff。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Staff {
+    Member,
+    Outsider,
+}
+
+impl Staff {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Staff::Member => "Member",
+            Staff::Outsider => "Outsider",
+        }
+    }
+}
+
+/// StaffCases は分類 app.Staff のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+pub trait StaffCases {
+    /// member はケース Member の述語。
+    fn member(&self, v: &Option<String>) -> Result<bool, hozo_runtime::Error>;
+    /// outsider はケース Outsider の述語。
+    fn outsider(&self, v: &Option<String>) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// classify_staff は v を app.Staff で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_staff(c: &dyn StaffCases, v: &Option<String>) -> Result<Staff, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.Staff",
+        [
+            ("Member", Staff::Member, c.member(v)),
+            ("Outsider", Staff::Outsider, c.outsider(v)),
+        ],
+    )
+}
+
 /// Stock は classify app.Stock。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stock {

@@ -18,6 +18,7 @@ type LeavesFake struct {
 	CodeText    runtime.Fake[struct{ Code int64 }, string]
 	ReceiptText runtime.Fake[struct{ Receipt app.Receipt }, string]
 	Send        runtime.Fake[struct{ Addr app.Email }, string]
+	Remember    runtime.Fake[struct{ Addr *app.Email }, string]
 	PriceOf     runtime.Fake[struct{ Item app.Item }, int64]
 	BigOnly     runtime.Fake[struct{ Item app.Item }, string]
 	Show        runtime.FakeVoid[struct{ Text string }]
@@ -53,6 +54,10 @@ func (o leavesFake) ReceiptText(ctx context.Context, receipt app.Receipt) (strin
 
 func (o leavesFake) Send(ctx context.Context, addr app.Email) (string, error) {
 	return o.f.Send.Call(struct{ Addr app.Email }{addr}, func() (string, error) { return o.impl.Send(ctx, addr) })
+}
+
+func (o leavesFake) Remember(ctx context.Context, addr *app.Email) (string, error) {
+	return o.f.Remember.Call(struct{ Addr *app.Email }{addr}, func() (string, error) { return o.impl.Remember(ctx, addr) })
 }
 
 func (o leavesFake) PriceOf(ctx context.Context, item app.Item) (int64, error) {
@@ -211,6 +216,37 @@ func (o contactCasesFake) Silent(ctx context.Context, v *string) (bool, error) {
 	return o.impl.Silent(ctx, v)
 }
 
+// ReplyCasesFake は、分類 app.Reply の述語（app.ReplyCases）のにせもの。言われていなければ、本物の述語を呼ぶ。
+type ReplyCasesFake struct {
+	set  bool
+	kind app.Reply
+}
+
+// Is は、これからの判定が、値によらず、ケース k になるようにする。
+func (f *ReplyCasesFake) Is(k app.Reply) { f.set, f.kind = true, k }
+
+// replyCasesFake は、ReplyCasesFake を、app.ReplyCases にする。
+type replyCasesFake struct {
+	f    *ReplyCasesFake
+	impl app.ReplyCases
+}
+
+var _ app.ReplyCases = replyCasesFake{}
+
+func (o replyCasesFake) Known(ctx context.Context, v *string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.ReplyKnown, nil
+	}
+	return o.impl.Known(ctx, v)
+}
+
+func (o replyCasesFake) Odd(ctx context.Context, v *string) (bool, error) {
+	if o.f.set {
+		return o.f.kind == app.ReplyOdd, nil
+	}
+	return o.impl.Odd(ctx, v)
+}
+
 // SizeCasesFake は、分類 app.Size の述語（app.SizeCases）のにせもの。言われていなければ、本物の述語を呼ぶ。
 type SizeCasesFake struct {
 	set  bool
@@ -303,6 +339,8 @@ type Fakes struct {
 	Address AddressCasesFake
 	// Contact は、分類 app.Contact の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
 	Contact ContactCasesFake
+	// Reply は、分類 app.Reply の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
+	Reply ReplyCasesFake
 	// Size は、分類 app.Size の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
 	Size SizeCasesFake
 	// Stock は、分類 app.Stock の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -310,7 +348,7 @@ type Fakes struct {
 }
 
 // NewOps は、にせもの f の上に、名前空間 app の Ops を組み立てる: 配線は、本物。流れの端と、継ぎ目は、にせもの。
-// 人が書いたもの（leaves、address、contact、size、stock）は、引数で受け取り、にせものが包む。
-func NewOps(f *Fakes, leaves app.Leaves, address app.AddressCases, contact app.ContactCases, size app.SizeCases, stock app.StockCases) app.Ops {
-	return app.New(leavesFake{&f.Leaves, leaves}, stageStateFake{&f.Stage}, cartsStateFake{&f.Carts}, ordersStateFake{&f.Orders}, checkoutStateFake{&f.Checkout}, addressCasesFake{&f.Address, address}, contactCasesFake{&f.Contact, contact}, sizeCasesFake{&f.Size, size}, stockCasesFake{&f.Stock, stock})
+// 人が書いたもの（leaves、address、contact、reply、size、stock）は、引数で受け取り、にせものが包む。
+func NewOps(f *Fakes, leaves app.Leaves, address app.AddressCases, contact app.ContactCases, reply app.ReplyCases, size app.SizeCases, stock app.StockCases) app.Ops {
+	return app.New(leavesFake{&f.Leaves, leaves}, stageStateFake{&f.Stage}, cartsStateFake{&f.Carts}, ordersStateFake{&f.Orders}, checkoutStateFake{&f.Checkout}, addressCasesFake{&f.Address, address}, contactCasesFake{&f.Contact, contact}, replyCasesFake{&f.Reply, reply}, sizeCasesFake{&f.Size, size}, stockCasesFake{&f.Stock, stock})
 }

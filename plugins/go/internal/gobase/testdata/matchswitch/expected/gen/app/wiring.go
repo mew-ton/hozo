@@ -236,6 +236,22 @@ func (o *ops) Mail(ctx context.Context, addr string, contact *string) (string, e
 	return "", &runtime.ClassificationError{Classify: "app.Contact"}
 }
 
+// Answer は op app.answer。
+func (o *ops) Answer(ctx context.Context, addr *string) (string, error) {
+	// match (addr by app.Reply)
+	k0, err := ClassifyReply(ctx, o.reply, addr)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case ReplyKnown:
+		return o.Remember(ctx, (*Email)(addr))
+	case ReplyOdd:
+		return "odd", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.Reply"}
+}
+
 // Price は op app.price。
 //
 // Throws: app.Bad

@@ -88,6 +88,30 @@ impl Impl {
         });
     }
 
+    /// answer は op app.answer。
+    ///
+    /// Effects: app.note, app.say
+    pub fn answer(&self, addr: &Option<String>) -> Result<Option<Work>, hozo_runtime::Error> {
+        // match (addr by app.Reply)
+        match super::classify_reply(&*self.reply, &addr)? {
+            // Known: addr は app.Email?
+            Reply::Known => {
+                self.log.note(&String::from("known"), &<Option<String>>::clone(&addr).map(Email))?;
+            }
+            // Odd
+            Reply::Odd => {
+                self.log.say(&String::from("odd"))?;
+            }
+        }
+        // match (addr by app.Staff)
+        return Ok(match super::classify_staff(&*self.staff, &addr)? {
+            // Member: addr は app.Work?
+            Staff::Member => <Option<String>>::clone(&addr).map(Email).map(Work),
+            // Outsider
+            Staff::Outsider => None,
+        });
+    }
+
     /// price は op app.price。
     ///
     /// Throws: app.Bad, app.Gone

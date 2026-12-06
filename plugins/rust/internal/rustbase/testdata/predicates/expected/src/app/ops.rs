@@ -22,6 +22,11 @@ pub trait Ops {
     /// desk は op app.desk。
     fn desk(&self, addr: &String) -> Result<Option<Work>, hozo_runtime::Error>;
 
+    /// answer は op app.answer。
+    ///
+    /// Effects: app.note, app.say
+    fn answer(&self, addr: &Option<String>) -> Result<Option<Work>, hozo_runtime::Error>;
+
     /// price は op app.price。
     ///
     /// Throws: app.Bad, app.Gone
@@ -119,7 +124,9 @@ pub struct Impl {
     pub(super) hot: std::rc::Rc<dyn HotCases>,
     pub(super) kind: std::rc::Rc<dyn KindCases>,
     pub(super) link_kind: std::rc::Rc<dyn LinkKindCases>,
+    pub(super) reply: std::rc::Rc<dyn ReplyCases>,
     pub(super) sole: std::rc::Rc<dyn SoleCases>,
+    pub(super) staff: std::rc::Rc<dyn StaffCases>,
     pub(super) stock: std::rc::Rc<dyn StockCases>,
     pub(super) tail: std::rc::Rc<dyn TailCases>,
     pub(super) twins: std::rc::Rc<dyn TwinsCases>,
@@ -144,7 +151,9 @@ impl Impl {
         hot: std::rc::Rc<dyn HotCases>,
         kind: std::rc::Rc<dyn KindCases>,
         link_kind: std::rc::Rc<dyn LinkKindCases>,
+        reply: std::rc::Rc<dyn ReplyCases>,
         sole: std::rc::Rc<dyn SoleCases>,
+        staff: std::rc::Rc<dyn StaffCases>,
         stock: std::rc::Rc<dyn StockCases>,
         tail: std::rc::Rc<dyn TailCases>,
         twins: std::rc::Rc<dyn TwinsCases>,
@@ -166,7 +175,9 @@ impl Impl {
             hot,
             kind,
             link_kind,
+            reply,
             sole,
+            staff,
             stock,
             tail,
             twins,
@@ -202,6 +213,10 @@ impl Ops for Impl {
 
     fn desk(&self, addr: &String) -> Result<Option<Work>, hozo_runtime::Error> {
         Impl::desk(self, addr)
+    }
+
+    fn answer(&self, addr: &Option<String>) -> Result<Option<Work>, hozo_runtime::Error> {
+        Impl::answer(self, addr)
     }
 
     fn price(&self, name: &String) -> Result<String, hozo_runtime::Error> {

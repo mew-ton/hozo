@@ -175,6 +175,53 @@ func ClassifyContact(ctx context.Context, c ContactCases, v *string) (Contact, e
 	return kind, &runtime.ClassificationError{Classify: "app.Contact", Hits: hits}
 }
 
+// Reply は述語で決まる値の分類。省略可能を外さずに、中の型を scalar に替える絞り込み（string? を Email? に）
+type Reply int
+
+const (
+	ReplyKnown Reply = iota
+	ReplyOdd
+)
+
+// ReplyCases は分類 app.Reply のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type ReplyCases interface {
+	// Known はケース Known の述語。
+	Known(ctx context.Context, v *string) (bool, error)
+	// Odd はケース Odd の述語。
+	Odd(ctx context.Context, v *string) (bool, error)
+}
+
+// ClassifyReply は v を app.Reply で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyReply(ctx context.Context, c ReplyCases, v *string) (Reply, error) {
+	var hits []string
+	var kind Reply
+	var first error
+	if ok, err := c.Known(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Known")
+		kind = ReplyKnown
+	}
+	if ok, err := c.Odd(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Odd")
+		kind = ReplyOdd
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.Reply", Hits: hits}
+}
+
 // Stock は述語で決まる op の分類（同じ型に絞り込むケースが二つ）
 type Stock int
 

@@ -75,6 +75,11 @@ namespace app {
     Text: string? as string;
     Silent;
   }
+  /** 述語で決まる値の分類。省略可能を外さずに、中の型を scalar に替える絞り込み（string? を Email? に） */
+  classify Reply of string? {
+    Known: string? as Email?;
+    Odd;
+  }
   /** 述語で決まる op の分類（同じ型に絞り込むケースが二つ） */
   classify Stock of findItem {
     InStock: findItem as Item;
@@ -93,6 +98,7 @@ namespace app {
   export fn codeText(code: int): string;
   export fn receiptText(receipt: Receipt): string;
   export fn send(addr: Email): string;
+  export fn remember(addr: Email?): string;
   export fn priceOf(item: Item): int;
   export fn bigOnly(item: Item on Size.Big): string;
   export fn show(text: string);
@@ -217,6 +223,15 @@ namespace app {
       Mail   => send(contact);
       Text   => contact;
       Silent => fail();
+    };
+  }
+
+  // 絞り込みが predicate で、省略可能を外さずに、中の型を scalar に替える: ポインタの型のまま変える (*<scalar の型>)(<対象>)
+  export fn answer(addr: string?): string
+  {
+    return match (addr by Reply) {
+      Known => remember(addr);
+      Odd   => "odd";
     };
   }
 
