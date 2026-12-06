@@ -1,0 +1,6 @@
+// 単位の in が外すファイル。
+
+namespace a {
+  fn helper() {
+  }
+}

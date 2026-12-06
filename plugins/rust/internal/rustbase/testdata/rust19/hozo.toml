@@ -1,0 +1,13 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ19（トランスパイラ
+# rust へのオプションに、知らないキーがある。source_dir は、知っているキー）。
+[options.rust]
+source_dir = "src"
+
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "src/a"
+
+[emit.options.rust]
+edition = "2021"
+crate   = "app"

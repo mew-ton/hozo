@@ -1,0 +1,56 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ16（生成する名前は、当たらない）。条件ごとに、名前空間が一つ。
+
+[[emit]]
+namespace   = "c.caps"
+transpilers = ["rust"]
+out         = "src/c/caps"
+
+[[emit]]
+namespace   = "c.units"
+transpilers = ["rust"]
+out         = "src/c/units"
+
+[[emit]]
+namespace   = "c.ops"
+transpilers = ["rust"]
+out         = "src/c/ops"
+
+[[emit]]
+namespace   = "c.prelude"
+transpilers = ["rust"]
+out         = "src/c/prelude"
+
+[[emit]]
+namespace   = "c.selfname"
+transpilers = ["rust"]
+out         = "src/c/selfname"
+
+[[emit]]
+namespace   = "c.fields"
+transpilers = ["rust"]
+out         = "src/c/fields"
+
+[[emit]]
+namespace   = "c.methods"
+transpilers = ["rust"]
+out         = "src/c/methods"
+
+[[emit]]
+namespace   = "c.opnames"
+transpilers = ["rust"]
+out         = "src/c/opnames"
+
+[[emit]]
+namespace   = "c.implnew"
+transpilers = ["rust"]
+out         = "src/c/implnew"
+
+[[emit]]
+namespace   = "c.params"
+transpilers = ["rust"]
+out         = "src/c/params"
+
+[[emit]]
+namespace   = "c.consts"
+transpilers = ["rust"]
+out         = "src/c/consts"

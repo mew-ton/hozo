@@ -5,8 +5,9 @@
 // 16 から先（仕様を断る決まり）は、rust の番号。まだ書いていない要求（RUST_REQ11、12、13）は、ケースの説明が、未決の issue を指す。
 // 振る舞いを足すか変えるときは、先に、ここのケースを直す。ケースの説明の中の「見出し」は、同じケースの説明の中の、その見出しの段落。
 //
-// 要求ごとの、テストの入れ物の口を作る単位（plugins/rust/hozo.toml の [[emit]]）は、まだ、ない: プラグインの実装（Go のモジュール）を
-// 置くときに足す（決定 RUST_ADR1 の、置く順）。
+// 実装は plugins/rust/internal/rustbase/（Go。WASM にする）。要求のうち、まだ実装していない形は、仕様を、コード RUST-INTERNAL の診断
+// （「まだ実装していない: …」）で断る（決定 RUST_ADR18）: 一覧の持ち主は plugins/rust/internal/rustbase/unimplemented.go の頭のコメント。
+// 要求ごとの、テストの入れ物の口（plugins/rust/internal/spec/rustbasetest）は、plugins/rust/hozo.toml の単位が、このファイルから作る。
 
 /**
  * Rust の基底のトランスパイラ rust（main/docs/config.md「基底と相乗り」）が、出したコードについて、満たし続けること。
@@ -171,7 +172,7 @@ namespace hozo.rustbase {
     /**
      * 名前。
      *
-     * 骨組みは、決定 RUST_ADR6 が決めた。**語**は、仕様の名前を、次の所で切ったもの: `_`、小文字か数字から大文字に変わる所、大文字が続いた後に小文字が来る所の、最後の大文字の前（`HTTPServer` は `HTTP` と `Server`、`userId` は `user` と `Id`）。
+     * 骨組みは、決定 RUST_ADR6 が決めた。**語**は、仕様の名前を、次の所で切ったもの: `_`、小文字か数字から大文字に変わる所、大文字が続いた後に小文字が来る所の、最後の大文字の前（`HTTPServer` は `HTTP` と `Server`、`userId` は `user` と `Id`）。未決: #443
      *
      * | 形 | 作り方 | 例 |
      * |---|---|---|
@@ -417,7 +418,7 @@ namespace hozo.rustbase {
      * | リテラルの型 | `write_literal(&mut m, "<キー>", <リテラルの JSON>)?;` | `let mut f<n> = false;` | `f<n> = hozo_runtime::json::read_literal(&mut a, "<キー>", <リテラルの JSON>)?`（値が違えば、読めない値） | `Ok(…)` の前に `hozo_runtime::json::required_literal(f<n>, "<キー>")?;`（フィールドの順） |
      *
      * - 表の関数は、どれも `hozo_runtime::json::` から書く。知らないキーは、`_` のアームで、読み飛ばす。同じキーが二度あれば、後の値。
-     * - **フィールドのない model** は、`write` の `m` に `mut` を付けず、`read_fields` の本体は、`while let Some(_) = hozo_runtime::json::next_key(&mut a)? { hozo_runtime::json::skip(&mut a)?; }` と `Ok(Self {})`（`match` は、書かない）。
+     * - **フィールドのない model** は、`write` の `m` に `mut` を付けず、`read_fields` の本体は、`while let Some(_) = hozo_runtime::json::next_key(&mut a)? { hozo_runtime::json::skip(&mut a)?; }` と `Ok(Self {})`（`match` は、書かない。未決: #444）。
      *
      * ### union
      *
@@ -1266,7 +1267,7 @@ namespace hozo.rustbase {
     /**
      * トランスパイラ `rust` へのオプション（設定 `[options.rust]` と `[emit.options.rust]`）のキーは、`source_dir` だけ。
      *
-     * 知らないキーのある設定は、断る（オプションの持ち主は、マニフェスト plugins/rust/hozo-plugin.toml: まだ、ない。置くまでは、決定 RUST_ADR5）。
+     * 知らないキーのある設定は、断る（オプションの持ち主は、マニフェスト plugins/rust/hozo-plugin.toml。決定 RUST_ADR5）。
      */
     RUST_REQ19;
 
@@ -1340,7 +1341,7 @@ namespace hozo.rustbase {
   @error(Requirement.RUST_REQ21)
   exception LiteralTypeWithoutRustForm;
 
-  /** メッセージに、形を持たないものの種類を示す。位置は、その宣言（デコレータなら、付けた op）。宣言ごとに一つ */
+  /** メッセージに、形を持たないものの種類を示す。位置は、その宣言（デコレータなら、付けた op。`bind` なら、埋める状態）。宣言ごとに一つ */
   @prd.ref(Requirement.RUST_REQ22)
   @error(Requirement.RUST_REQ22)
   exception DeclarationWithoutRustForm;

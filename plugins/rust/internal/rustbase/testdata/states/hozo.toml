@@ -1,0 +1,10 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7（状態の単位、
+# Ops、Impl）、Requirement.RUST_REQ6（op の形）、Requirement.RUST_REQ8（配線の本体）のうち、実装した形。
+# クレートのルートのファイルが、プロジェクトのルートにある（source_dir が "."）: 出力のパスは crate::app
+[options.rust]
+source_dir = "."
+
+[[emit]]
+namespace   = "app"
+transpilers = ["rust"]
+out         = "app"

@@ -1,0 +1,5 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17 の入力。仕様は、何でもよい。
+
+namespace a {
+  model A { x: int; }
+}

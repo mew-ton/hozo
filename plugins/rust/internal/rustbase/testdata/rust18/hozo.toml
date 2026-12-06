@@ -1,0 +1,8 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ18（基底の
+# ファイルは、同じ単位が出力する子の名前空間の出力先と、重ならない）。一つの単位が、a と、子の名前空間 a.types、a.wiring、a.ok を出力する
+# （出力先は、名前空間のセグメントごとのディレクトリ）: a の types.rs と、a/types/mod.rs は、並べられない。ファイルを作らないときも
+# （a は、配線を持たない）、断る。
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "src/a"

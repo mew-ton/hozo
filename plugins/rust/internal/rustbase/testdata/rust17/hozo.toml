@@ -1,0 +1,25 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17（出力先の
+# ディレクトリの名前は、Rust のモジュールの名前になる）。source_dir（既定の src）より下の、どのディレクトリも見る。
+# 1: 大文字を含む
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "src/shopAdmin"
+
+# 2: Rust の予約語（途中のディレクトリ）と、数字で始まる名前
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "src/type/2nd"
+
+# 3: 基底のファイルが、完全なパスの頭に書くクレートの名前と、_ だけの名前
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "src/serde/_"
+
+# 4: 断らない（予約語に _ を足した名前、数字と _ を含む名前）
+[[emit]]
+namespace   = "a"
+transpilers = ["rust"]
+out         = "src/type_/v2_x"

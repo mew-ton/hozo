@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR17）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR18）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR17 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR18 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -693,5 +693,35 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUST_ADR4)
     RUST_ADR17;
+
+    /**
+     * 要求（`plugins/rust/spec/rust.hozo`）が形を決めているが、プラグイン `rust` の実装（`plugins/rust/internal/rustbase/`）が、
+     * まだ出せない形を持つ仕様は、コード `RUST-INTERNAL` の診断で断る。
+     *
+     * - メッセージは、`まだ実装していない: <何>（<宣言の種類> <宣言の FQN>）`。位置は、その宣言。配線の本体の書き方なら、
+     *   `まだ実装していない: <何>（op <op の FQN> の配線の本体）` で、位置は、その op。
+     * - 診断を一つでも返した出力は、ファイルを、一つも返さない。
+     * - 要求が、断ると決めている形（`Requirement.RUST_REQ16`〜`RUST_REQ22`）は、その要求のコードで断る。`RUST-INTERNAL` は、
+     *   要求のコードではなく、仕様（`plugins/rust/spec/rust.hozo`）に、例外を持たない。
+     * - `RUST-INTERNAL` で断る形の一覧の持ち主は、`plugins/rust/internal/rustbase/unimplemented.go` の頭のコメント。確かめる
+     *   テストも、そのコメントが名指しする。
+     * - 生成する名前が当たるかの検査（`Requirement.RUST_REQ16`）が数えるのは、実装が、いま出す名前だけ。数える名前の一覧の
+     *   持ち主は、`plugins/rust/internal/rustbase/collide.go` の頭のコメント。
+     * - 形を実装するときは、その形の、手で書いた期待する出力を、先に置き、その形を、`unimplemented.go` の一覧と、一覧が
+     *   名指しするテストの入力から、外す。
+     *
+     * @adr.context プラグイン `rust` の実装は、なかった。要求は、`Requirement.RUST_REQ1`〜`RUST_REQ22` の形を決めているが、
+     *   手で書いた期待する出力があるのは、サンプル `tests/samples/shop-server/` の `gen/rust/type_` と `gen/rust/store` が使う
+     *   形だけ。期待する出力がない形は、要求の文だけから実装すると、要求の読み違いを、比べる相手がないまま、出力にする。
+     * @adr.consequence 要求にある形を使う仕様が、`hozoc build` で、`RUST-INTERNAL` の診断になる。生成器の不具合と、同じコードで、
+     *   メッセージの頭「まだ実装していない: 」で、見分ける。
+     * @adr.alternative 要求の文から、全部の形を実装する: 期待する出力のない形は、出力が要求のとおりかを、確かめられない
+     * @adr.alternative 出せない宣言だけを、黙って落として、残りを出す: 落とした型や op を使う人のコードが、理由の分からない
+     *   コンパイルエラーになる
+     * @adr.alternative まだ実装していない形のための、要求のコードを足す（`RUST_REQ23` など）: 要求は、プラグインが、満たし続ける
+     *   ことを書く所で、実装の進み具合は、要求ではない。番号は、使い回せないので、実装が進むたびに、欠番が増える
+     */
+    @adr.proposed
+    RUST_ADR18;
   }
 }

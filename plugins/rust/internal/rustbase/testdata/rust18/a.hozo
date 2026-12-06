@@ -1,0 +1,14 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ18 の入力。
+
+namespace a {
+  model A { x: int; }
+}
+namespace a.types {
+  model B { x: int; }
+}
+namespace a.wiring {
+  model C { x: int; }
+}
+namespace a.ok {
+  model D { x: int; }
+}

@@ -1,0 +1,11 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「mod.rs」の、
+# 子孫の名前空間の段。一つの単位が、shop と、その子孫を、まとめて出力する（出力先は、名前空間のセグメントごとのディレクトリ。
+# main/docs/config.md「単位」）。in は、closed.hozo を外す: 絞るのは、op だけ。
+[options.rust]
+source_dir = "gen"
+
+[[emit]]
+namespace   = "shop"
+in          = ["shop.hozo"]
+transpilers = ["rust"]
+out         = "gen/shop"

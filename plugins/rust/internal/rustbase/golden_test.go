@@ -1,0 +1,188 @@
+package rustbase
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/mew-ton/hozo/main/hozotest"
+	"github.com/mew-ton/hozo/plugins/language/go/ir"
+	"github.com/mew-ton/hozo/plugins/language/go/sdk"
+)
+
+// goldenFixtures は、出力をゴールデンと比べる入力（testdata/<名前>/）と、それが確かめる plugins/rust/spec/rust.hozo の見出し。
+var goldenFixtures = []struct {
+	name string
+	// req は、この入力を、ゴールデンとの比較と、コンパイル（compileCrate）まで走らせる、要求のケース（hozo.rustbase.Requirement）。
+	req string
+	// also は、この入力を、ゴールデンとの比較だけ走らせる、ほかの要求のケース。
+	also []string
+	// sourceDir は、入力の hozo.toml の、オプション source_dir（書いていなければ、既定の src）。
+	sourceDir string
+	covers    string
+	// behavior は、生成したコードを動かすテスト testdata/<名前>/behavior.rs を持つもの。
+	behavior bool
+}{
+	{name: "types", req: "RUST_REQ4", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ3", "RUST_REQ5", "RUST_REQ14"}, sourceDir: "src",
+		covers: "「型」（model、scalar、exception、effect）と「JSON の読み書き」の impl、「名前」（型の形、関数の形、定数の形、予約語）、「コメント」、「モジュールとパス」（別の名前空間の型の完全なパス、既定の source_dir）、op のない名前空間の状態の単位", behavior: true},
+	{name: "states", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ6", "RUST_REQ8", "RUST_REQ9", "RUST_REQ14"}, sourceDir: ".",
+		covers: "「状態の単位」（list、nullable、single の、形で決まる問い合わせ。read と効果）、「Ops」「Impl」、「op の形」、「配線の本体」（呼び出しの文、return の呼び出し、読まない引数、渡されない省略可能な引数、同じ名前空間の op の呼び出し）、「デコレータ」（適用は、何も出さない）、source_dir がプロジェクトのルート", behavior: true},
+	{name: "nested", req: "RUST_REQ2", also: []string{"RUST_REQ1"}, sourceDir: "gen",
+		covers: "「mod.rs」（子孫の名前空間の段: ファイルを指す pub mod と、間のディレクトリの pub mod { … }。同じ単位が出力する名前空間を挟む子孫は、宣言しない）、状態を持たない名前空間の Impl（new は、引数なし）、in が絞るのは op だけ"},
+}
+
+// runFixtures は、要求のケース req の入力を走らせる: req を持つ入力は、ゴールデンとの比較と、コンパイルと、あれば振る舞いのテスト。
+// also に req を持つ入力は、ゴールデンとの比較だけ。
+func runFixtures(t *testing.T, req string) {
+	for _, fx := range goldenFixtures {
+		primary := fx.req == req
+		if !primary && !slices.Contains(fx.also, req) {
+			continue
+		}
+		t.Run(fx.name, func(t *testing.T) {
+			files := golden(t, fx.name)
+			if !primary {
+				return
+			}
+			args, extra := []string{"check", "--locked"}, map[string]string{}
+			if fx.behavior {
+				test, err := os.ReadFile(filepath.Join("testdata", fx.name, "behavior.rs"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				args, extra = []string{"test", "--locked"}, map[string]string{"tests/behavior.rs": string(test)}
+			}
+			if out, err := compileCrate(t, fx.sourceDir, files, extra, args...); err != nil {
+				t.Errorf("生成したコードが cargo %s を通らない: %v\n%s", strings.Join(args, " "), err, out)
+			}
+		})
+	}
+}
+
+// golden は、入力 name の出力が、ゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、どの入力にも言える形（checkShape）で
+// あること、同じ View から同じバイト列を返すこと（hozo.rustbase.Requirement.RUST_REQ15）を確かめ、出力を返す。
+func golden(t *testing.T, name string) map[string]string {
+	t.Helper()
+	files := emitFixture(t, name)
+	checkShape(t, files)
+	compareTree(t, name, files)
+	again, _ := emitViews(t, loadViews(t, name))
+	if len(again) != len(files) {
+		t.Errorf("二度目の出力のファイルの数が違う: %d と %d", len(files), len(again))
+	}
+	for p, content := range files {
+		if again[p] != content {
+			t.Errorf("%s が、二度目の出力で変わった", p)
+		}
+	}
+	return files
+}
+
+// diagnosticFixtures は、仕様を断る入力（testdata/<名前>/。期待する診断は expected/errors.txt）と、そのエラーコード。
+var diagnosticFixtures = []struct{ name, code string }{
+	{"rust16", codeCollision},
+	{"rust17", codeModuleName},
+	{"rust18", codeOverlap},
+	{"rust19", codeOption},
+	{"rust20", codeSourceDir},
+	{"rust21", codeLiteralType},
+	{"rust22", codeNoForm},
+}
+
+// TestErrorCodes は、rust が返す、仕様を断るエラーコードが、仕様（plugins/rust/spec/rust.hozo）の、デコレータ error の付いた例外が指す
+// 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
+// 返さず、仕様の例外のどれもが、確かめる入力を一つ持つ（diagnosticFixtures）。rust の例外は、どれも、失敗にする重さ。
+// コード RUST-INTERNAL（codeInternal: 生成器の不具合と、まだ実装していない形）は、仕様の誤りではないので、仕様に例外を持たず、
+// ここでは見ない（TestNotYet）。
+func TestErrorCodes(t *testing.T) {
+	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
+		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
+		Vocabularies: []string{"design", "language"},
+	})
+	want := map[string]string{}
+	for _, c := range hozotest.ErrorCodes(spec, "hozo.rustbase") {
+		if c.Warning {
+			t.Errorf("例外 %s の重さが warning（rust が返すのは、失敗にする診断だけ）", c.Exception)
+		}
+		if other, dup := want[c.Code]; dup {
+			t.Errorf("エラーコード %s を、二つの例外（%s、%s）が持つ", c.Code, other, c.Exception)
+		}
+		want[c.Code] = c.Exception
+	}
+	if len(want) == 0 {
+		t.Fatal("仕様に、デコレータ error の付いた例外がない")
+	}
+	got := map[string]string{}
+	for _, fx := range diagnosticFixtures {
+		got[fx.code] = fx.name
+	}
+	for code, input := range got {
+		if _, ok := want[code]; !ok {
+			t.Errorf("入力 %s のコード %s は、仕様の、どの例外のコードでもない", input, code)
+		}
+	}
+	for code, exception := range want {
+		if _, ok := got[code]; !ok {
+			t.Errorf("例外 %s（%s）の入力がない", exception, code)
+		}
+	}
+}
+
+// rejects は、断る要求のテスト（requirements_test.go の RUST_REQ16〜RUST_REQ22）と、TestNotYet が呼ぶ: 入力 name が、エラーコード code
+// だけで断られ、診断（コード、位置、メッセージ）がゴールデンと同じで、診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
+func rejects(t *testing.T, name, code string) {
+	t.Helper()
+	_, diags := emitViews(t, loadViews(t, name))
+	if len(diags) == 0 {
+		t.Fatal("診断がない")
+	}
+	var b bytes.Buffer
+	for _, d := range diags {
+		if d.Code != code {
+			t.Errorf("コード %s の診断がある（%s だけのはず）: %s", d.Code, code, d.Message)
+		}
+		b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
+	}
+	compareTree(t, name, map[string]string{"errors.txt": b.String()})
+}
+
+// TestNotYet は、要求（plugins/rust/spec/rust.hozo）にあるが、まだ実装していない形（unimplemented.go と wiring.go）を持つ仕様が、コード
+// RUST-INTERNAL の、「まだ実装していない: …」の診断で断られること: 形を当て推量したコードを、黙って出さない。入力ごとの形は、
+// unimplemented.go の頭のコメントの一覧。実装したら、その行を、ここのゴールデンから、要求のテストの入力へ移す。
+func TestNotYet(t *testing.T) {
+	for _, name := range []string{"notyet", "notyetnames", "notyetwiring", "notyetleaf"} {
+		t.Run(name, func(t *testing.T) {
+			rejects(t, name, codeInternal)
+			for _, d := range emitDiagnostics(t, name) {
+				if !strings.HasPrefix(d, "まだ実装していない: ") {
+					t.Errorf("メッセージが「まだ実装していない: 」で始まらない: %s", d)
+				}
+			}
+		})
+	}
+}
+
+// emitDiagnostics は、入力 name の診断のメッセージ。
+func emitDiagnostics(t *testing.T, name string) []string {
+	t.Helper()
+	_, diags := emitViews(t, loadViews(t, name))
+	var out []string
+	for _, d := range diags {
+		out = append(out, d.Message)
+	}
+	return out
+}
+
+// TestHandlerRefusesOtherKinds は、基底 rust が、emit のほかの種類（import、coverage）を、持たないと答えること（マニフェストに、
+// importer も、テストの対応表も、持たない）。
+func TestHandlerRefusesOtherKinds(t *testing.T) {
+	if _, err := (Handler{}).Import(nil); err != sdk.ErrUnsupported {
+		t.Errorf("Import: %v（sdk.ErrUnsupported のはず）", err)
+	}
+	if _, err := (Handler{}).Coverage(nil); err != sdk.ErrUnsupported {
+		t.Errorf("Coverage: %v（sdk.ErrUnsupported のはず）", err)
+	}
+}

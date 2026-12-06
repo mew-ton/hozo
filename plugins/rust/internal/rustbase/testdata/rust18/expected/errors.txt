@@ -1,0 +1,2 @@
+RUST_REQ18		名前空間 a の基底のファイル types.rs が、同じ単位（1 番目の [[emit]]）が出力する子孫の名前空間 a.types の出力先 src/a/types と重なる
+RUST_REQ18		名前空間 a の基底のファイル wiring.rs が、同じ単位（1 番目の [[emit]]）が出力する子孫の名前空間 a.wiring の出力先 src/a/wiring と重なる

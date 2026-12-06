@@ -1,0 +1,22 @@
+RUST-INTERNAL	a.far	まだ実装していない: 別の名前空間の op dep.work の呼び出し（<M>Ops）（op a.far の配線の本体）
+RUST-INTERNAL	a.viaVal	まだ実装していない: val の文（op a.viaVal の配線の本体）
+RUST-INTERNAL	a.viaVal	まだ実装していない: 値か match を返す return（op a.viaVal の配線の本体）
+RUST-INTERNAL	a.echo	まだ実装していない: 値か match を返す return（op a.echo の配線の本体）
+RUST-INTERNAL	a.viaPath	まだ実装していない: 引数 row の値（配線の引数の名前そのものでない値）（op a.viaPath の配線の本体）
+RUST-INTERNAL	a.viaLiteral	まだ実装していない: 引数 id の値（配線の引数の名前そのものでない値）（op a.viaLiteral の配線の本体）
+RUST-INTERNAL	a.viaRecord	まだ実装していない: 引数 row の値（配線の引数の名前そのものでない値）（op a.viaRecord の配線の本体）
+RUST-INTERNAL	a.widenArg	まだ実装していない: 型をそろえる式（引数 row: a.Plain を a.Plain? に）（op a.widenArg の配線の本体）
+RUST-INTERNAL	a.widenReturn	まだ実装していない: 型をそろえる式（return の呼び出しの結果: int を int? に）（op a.widenReturn の配線の本体）
+RUST-INTERNAL	a.direct	まだ実装していない: 直に呼ぶ組み込みの効果 a.rows.post（形で決まる命令）（op a.direct の配線の本体）
+RUST-INTERNAL	a.viaState	まだ実装していない: 引数 all の値（配線の引数の名前そのものでない値）（op a.viaState の配線の本体）
+RUST-INTERNAL	a.viaArm	まだ実装していない: union に入れる値（引数 page）（op a.viaArm の配線の本体）
+RUST-INTERNAL	a.viaAssign	まだ実装していない: val の文（op a.viaAssign の配線の本体）
+RUST-INTERNAL	a.viaAssign	まだ実装していない: 値を入れる文（op a.viaAssign の配線の本体）
+RUST-INTERNAL	a.viaAssign	まだ実装していない: 引数 row の値（配線の引数でない名前 found: val か for の変数）（op a.viaAssign の配線の本体）
+RUST-INTERNAL	a.viaCollect	まだ実装していない: val の文（op a.viaCollect の配線の本体）
+RUST-INTERNAL	a.viaCollect	まだ実装していない: for の文（op a.viaCollect の配線の本体）
+RUST-INTERNAL	a.viaMatch	まだ実装していない: match の文（op a.viaMatch の配線の本体）
+RUST-INTERNAL	a.viaDisjoint	まだ実装していない: disjoint の文（op a.viaDisjoint の配線の本体）
+RUST-INTERNAL	a.each	まだ実装していない: for の文（op a.each の配線の本体）
+RUST-INTERNAL	a.pick	まだ実装していない: 値か match を返す return（op a.pick の配線の本体）
+RUST-INTERNAL	dep.Page	まだ実装していない: union（union dep.Page）

@@ -1,0 +1,3 @@
+RUST_REQ20		名前空間 a の出力先 gen/a が、トランスパイラ rust へのオプション source_dir のディレクトリ crate/src の下にない（クレートのルートのファイルがあるディレクトリの下に出力する。crate/src そのものにも、出力できない）
+RUST_REQ20		名前空間 a の出力先 crate/src が、トランスパイラ rust へのオプション source_dir のディレクトリ crate/src の下にない（クレートのルートのファイルがあるディレクトリの下に出力する。crate/src そのものにも、出力できない）
+RUST_REQ20		名前空間 a の出力先 crate/src2/a が、トランスパイラ rust へのオプション source_dir のディレクトリ crate/src の下にない（クレートのルートのファイルがあるディレクトリの下に出力する。crate/src そのものにも、出力できない）

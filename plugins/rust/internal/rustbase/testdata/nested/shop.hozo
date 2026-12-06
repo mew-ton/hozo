@@ -1,0 +1,32 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「mod.rs」: 同じ単位が出力する、N の子孫の名前空間のうち、N との間に、同じ単位が
+// 出力する名前空間を挟まないものを、mod.rs が宣言する。
+
+/** 店 */
+namespace shop {
+  model Item { name: string; }
+  // 状態を持たない名前空間の Impl: フィールドがなく、new は、引数を取らない
+  export fn open() {
+  }
+}
+
+// shop との間に、同じ単位が出力する名前空間を挟まない（shop.admin は、宣言がないので、出力しない）: shop の mod.rs が、
+// pub mod admin { pub mod audit; } と宣言する
+/** 監査 */
+namespace shop.admin.audit {
+  model Entry { item: shop.Item; note: shop.stock.Note?; }
+  state entries: list<Entry>;
+  read fn all(): Entry[] reads entries;
+  export fn list(): Entry[] {
+    return all();
+  }
+}
+
+/** 在庫 */
+namespace shop.stock {
+  model Note { text: string; }
+}
+
+// shop.stock を挟むので、shop の mod.rs ではなく、shop.stock の mod.rs が宣言する
+namespace shop.stock.shelf {
+  model Shelf { items: shop.Item[]; }
+}

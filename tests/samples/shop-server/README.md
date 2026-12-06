@@ -407,7 +407,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 
 ### Rust の出力で足したこと
 
-決定 REPO_ADR159、REPO_ADR160（`../README.md`「置き方」の「Rust のクレート」）。同じ仕様のうち、`type` と `store` を、基底 `rust`（`plugins/rust/spec/rust.hozo`）も出力する。仕様（`.hozo`）は、変えていない。`rust` の実装は、まだ、ない: `transpilers/rust` は、それを名指しして飛び、期待する出力は、サブテスト `rust` が、コンパイルして動かす（`../README.md`「飛ばす条件」）。
+決定 REPO_ADR159、REPO_ADR160（`../README.md`「置き方」の「Rust のクレート」）。同じ仕様のうち、`type` と `store` を、基底 `rust`（`plugins/rust/spec/rust.hozo`）も出力する。仕様（`.hozo`）は、変えていない。期待する出力は、サブテスト `transpilers/rust` が、`rust`（`plugins/rust/`）の出力と、バイト単位で比べ、サブテスト `rust` が、コンパイルして動かす（`../README.md`「テスト」）。
 
 | ファイル | 足したこと |
 |---|---|

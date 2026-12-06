@@ -1,0 +1,88 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ16 の条件を、名前空間ごとに一つずつ。どれも hozoc の検査は通る。直すのは仕様の名前。
+
+// N のモジュールの直下の、型の名前どうし: 名前の写し方で同じになる宣言の名前
+namespace c.caps {
+  scalar userId extends string;
+  scalar UserId extends string;
+}
+
+// 型の名前どうし: <状態>State と型
+namespace c.units {
+  model Row { id: string; }
+  state rows: list<Row>;
+  model RowsState { x: int; }
+}
+
+// 型の名前どうし: 基底の名前 Ops、Impl と型（ops.rs を作る名前空間でだけ）
+namespace c.ops {
+  model Ops { x: int; }
+  model Impl { x: int; }
+  export fn run() {
+  }
+}
+
+// Rust が、初めから見せている名前と同じ、N の型の名前
+namespace c.prelude {
+  model Option { x: int; }
+  scalar String extends string;
+  exception Err;
+}
+
+// 予約語 Self になる、型の名前
+namespace c.selfname {
+  model self { x: int; }
+}
+
+// 一つの構造体のフィールドどうし（例外の引数を含む）
+namespace c.fields {
+  model User { userId: string; user_id: string; }
+  model Kind { type: string; type_: string; }
+  exception Bad(atLine: int, at_line: int);
+}
+
+// 一つの trait のメソッドどうし: 状態の単位の、形で決まるメソッドと read、read と効果
+namespace c.methods {
+  state rows: list<string>;
+  read fn get(): string[] reads rows;
+  read fn isEmpty(): boolean reads rows;
+  read fn fooBar(): string? reads rows;
+  effect fn foo_bar(row: string): effects rows.post;
+  // single の状態の単位は、is_empty を持たないので、当たらない
+  state one: single<string>;
+  read fn is_empty(): boolean reads one;
+}
+
+// Ops の中と、Impl のメソッドどうし: op の名前どうし
+namespace c.opnames {
+  export fn fooBar() {
+  }
+  export fn foo_bar() {
+  }
+  // export のない op どうしは、Impl のメソッドだけが当たる
+  fn bazQux() {
+  }
+  fn baz_qux() {
+  }
+}
+
+// Impl のメソッドどうし: op の名前と new
+namespace c.implnew {
+  fn new() {
+  }
+}
+
+// 一つのメソッドの引数どうし（op、read、効果）
+namespace c.params {
+  state rows: list<string>;
+  read fn find(userId: string, user_id: string): string? reads rows;
+  effect fn add(row: string, Row: string): effects rows.post;
+  export fn run(type: string, type_: string) {
+  }
+}
+
+// N のモジュールの直下の、値の名前どうし: 効果の定数
+namespace c.consts {
+  state rows: list<string>;
+  effect fn addRow(row: string): effects rows.post;
+  effect fn add_row(row: string): effects rows.put;
+}
