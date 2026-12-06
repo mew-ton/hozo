@@ -1,0 +1,7 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8（配線の本体）の
+# 「呼び出し」「文」「状態の参照」と、Requirement.RUST_REQ7 の「別の名前空間の op」「状態の単位」の、形で決まる命令。
+# 名前空間 dep は、単位を持たない（app が、その op の口 DepOps を持つ）。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust"]
+out         = "src/app"

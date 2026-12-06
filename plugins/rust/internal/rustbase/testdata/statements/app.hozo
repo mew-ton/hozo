@@ -1,0 +1,162 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「呼び出し」「文」「状態の参照」の表の行を、一か所ずつ使う。各 op の上の
+// コメントが、その op が確かめる行。match を使う行は、入力 matches。
+
+/** 別の名前空間。単位を持たない */
+namespace dep {
+  /** 外から行を取ってくる */
+  export fn fetch(id: app.Id): app.Row;
+  export fn ping();
+  // app の配線が呼ばない op は、DepOps に出ない
+  export fn unused();
+}
+
+/** 文と呼び出しの形 */
+namespace app {
+  scalar Id extends string;
+  model Row { id: Id; count: int; }
+  exception Gone;
+
+  state rows: list<Row>;
+  state current: nullable<Row>;
+  state title: single<string>;
+
+  read fn load(id: Id): Row reads rows;
+  read fn page(id: Id, limit: int?): Row? reads rows;
+  effect fn save(row: Row): effects rows.post;
+  effect fn keep(found: Row?[], ids: Id[]): effects rows.put;
+  effect fn merge(a: Row[], b: Row[]): effects rows.put;
+  effect fn remember(row: Row?): effects current.put;
+  effect fn touch(): effects title.put;
+  fn fail(): never throws Gone;
+
+  // 「文」val x = 呼び出し、読まれていない val（直後に let _ = &x;）、val x = 値、呼び出しの文、return 値
+  export fn consts(id: Id): Row {
+    val a = load(id);
+    val unused = load(id);
+    val c = a;
+    save(a);
+    return c;
+  }
+
+  // 「文」return 呼び出し: 型をそろえる必要がある（Row を Row? に）
+  export fn widen(id: Id): Row? {
+    return load(id);
+  }
+
+  // 「文」「返らない」呼び出しの return と、文（最後に Ok(()) を足さない）
+  export fn stop(id: Id): Row
+    throws Gone
+  {
+    val a = load(id);
+    save(a);
+    return fail();
+  }
+  export fn stopStatement():
+    throws Gone
+  {
+    touch();
+    fail();
+  }
+
+  // 「文」val x;（名前を並べた宣言は、名前ごとに一行）、x = 呼び出し、型をそろえる x = 呼び出し、x = 値、
+  // 読まれていない空の val（値を入れる文の直後に let _ = &x;）
+  export fn fill(id: Id): Row? {
+    val a, b: Row?, unused: Row;
+    a = load(id);
+    b = load(id);
+    unused = a;
+    return b;
+  }
+
+  // 「文」型を書いた val: 値の型が同じ、違う（Row を Row? に）、呼び出しの型をそろえる
+  export fn typed(id: Id): Row? {
+    val a = load(id);
+    val same: Row = a;
+    val wide: Row? = a;
+    val called: Row? = load(id);
+    save(same);
+    remember(called);
+    return wide;
+  }
+
+  // 「文」for（変数を読む。読まない: for _）、xs collect 呼び出し、型をそろえる xs collect 呼び出し、xs collect 値
+  export fn each(ids: Id[]): Row[] {
+    val items: Row[];
+    val wide: Row?[];
+    val seen: Id[];
+    for (val id of ids) {
+      items collect load(id);
+      wide collect load(id);
+      seen collect id;
+    }
+    for (val id of seen) {
+      touch();
+    }
+    keep(wide, seen);
+    return items;
+  }
+
+  // 「文」disjoint: 文の一つのアーム（そのまま）と、ブロックのアーム。disjoint for
+  export fn apart(id: Id, other: Id, ids: Id[]): Row[] {
+    val a, b;
+    disjoint {
+      a = load(id);
+      {
+        b = load(other);
+        touch();
+      }
+    }
+    save(a);
+    save(b);
+    val items: Row[];
+    disjoint for (val each of ids) {
+      items collect load(each);
+    }
+    return items;
+  }
+
+  // 「呼び出し」別の名前空間の op（self.dep.<op>）、渡されていない省略可能な引数は &None
+  export fn calls(id: Id): Row? {
+    val fetched = dep.fetch(id);
+    dep.ping();
+    save(fetched);
+    return page(id);
+  }
+
+  // 「呼び出し」直に呼ぶ組み込みの効果: 状態の単位の、形で決まる命令（list の post、nullable の post / put / delete、single の put）
+  export fn direct(row: Row, name: string) {
+    rows.post(row);
+    current.post(row);
+    current.put(row);
+    current.delete();
+    title.put(name);
+  }
+
+  // 「状態の参照」return の値の状態、for の並びの状態（for の前に読む）
+  export fn all(): Row[] {
+    return rows;
+  }
+  export fn resave() {
+    for (val row of rows) {
+      save(row);
+    }
+  }
+
+  // 「状態の参照」一つの文の中の同じ状態は、一度だけ読む。別の文なら、もう一度読む（同じ名前の let）
+  export fn double() {
+    merge(rows, rows);
+  }
+  export fn swap(row: Row): Row? {
+    val before = current;
+    current.put(row);
+    val after = current;
+    remember(after);
+    return before;
+  }
+
+  // 「状態の参照」読んだ値の名前が、引数の名前と当たる（引数 Title も、状態 title も、Rust では title）: 末尾に _
+  export fn retitle(Title: string): string {
+    title.put(Title);
+    return title;
+  }
+}

@@ -4,8 +4,3 @@
 namespace   = "a"
 transpilers = ["rust"]
 out         = "src/a"
-
-[[emit]]
-namespace   = "dep"
-transpilers = ["rust"]
-out         = "src/dep"

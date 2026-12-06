@@ -1,87 +1,17 @@
 // 要求（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）にあるが、まだ実装していない、配線の本体の書き方を、op ごとに一つ
 // （plugins/rust/internal/rustbase/wiring.go）。各 op の上のコメントが、その書き方。実装した書き方の op（plain）には、出ない。
 
-namespace dep {
-  model Card { id: string; }
-  union Page { Ready: Card; Code: int; }
-  export fn work() {
-  }
-}
-
 namespace a {
   model Plain { id: string; }
-  model Pair { left: Plain; right: Plain?; }
   exception Refused;
   state rows: list<Plain>;
-  state count: single<int>;
-  read fn first(): Plain? reads rows;
-  read fn size(): int reads rows;
   read fn byId(id: string): Plain? reads rows;
   effect fn addRow(row: Plain): effects rows.post;
   effect fn addMaybe(row: Plain?): effects rows.put;
   effect fn addAll(all: Plain[]): effects rows.put;
-  state spare: list<Plain>;
-  effect fn addSpare(row: Plain): effects spare.post;
-  state pages: list<dep.Page>;
-  effect fn addPage(page: dep.Page): effects pages.post;
 
   export fn plain(row: Plain) {
     addRow(row);
-  }
-  // 別の名前空間の op の呼び出し（<M>Ops）
-  export fn far() {
-    dep.work();
-  }
-  // val の文
-  export fn viaVal(): int {
-    val n = size();
-    return n;
-  }
-  // 値を返す return
-  export fn echo(row: Plain): Plain {
-    return row;
-  }
-  // 引数が、配線の引数の名前そのものでない値: フィールドを辿るパス、リテラル、レコード
-  export fn viaPath(pair: Pair) {
-    addRow(pair.left);
-  }
-  export fn viaLiteral(): Plain? {
-    return byId("x");
-  }
-  export fn viaRecord() {
-    addRow({ id: "x" });
-  }
-  // 型をそろえる式: T を T? の位置に（引数と、return の呼び出しの結果）
-  export fn widenArg(row: Plain) {
-    addMaybe(row);
-  }
-  export fn widenReturn(): int? {
-    return size();
-  }
-  // 直に呼ぶ組み込みの効果（形で決まる命令）
-  export fn direct(row: Plain) {
-    rows.post(row);
-  }
-  // 引数が、状態の参照
-  export fn viaState() {
-    addAll(rows);
-  }
-  // union に入れる値（別の名前空間の union）
-  export fn viaArm(card: dep.Card) {
-    addPage(card);
-  }
-  // 値を入れる文（と、空の val、val の変数を渡す引数）
-  export fn viaAssign() {
-    val found;
-    found = first();
-    addMaybe(found);
-  }
-  // 集める文（書けるのは、for の中だけ。診断は、for の文）
-  export fn viaCollect(ids: string[]) {
-    val found: Plain?[];
-    for (val id of ids) {
-      found collect byId(id);
-    }
   }
   // match の文
   export fn viaMatch(row: Plain?) {
@@ -90,20 +20,7 @@ namespace a {
       None => addAll([]);
     }
   }
-  // disjoint の文
-  export fn viaDisjoint(row: Plain) {
-    disjoint {
-      addRow(row);
-      addSpare(row);
-    }
-  }
-  // for の文
-  export fn each(all: Plain[]) {
-    for (val row of all) {
-      addRow(row);
-    }
-  }
-  // match を返す return
+  // match を返す return（アームの throw も、match の中）
   export fn pick(row: Plain?): Plain
     throws Refused
   {
@@ -112,9 +29,35 @@ namespace a {
       None => throw Refused;
     };
   }
-  // 「返らない」呼び出し（never を返す op）
-  fn refuse(): never throws Refused;
-  export fn viaNever() {
-    refuse();
+  // match を入れる val
+  export fn valMatch(row: Plain?) {
+    val found: Plain? = match (row by nullable) {
+      Some => row;
+      None => none;
+    };
+    addMaybe(found);
+  }
+  // match を入れる、値を入れる文
+  export fn assignMatch(row: Plain?) {
+    val found: Plain?;
+    found = match (row by nullable) {
+      Some => row;
+      None => none;
+    };
+    addMaybe(found);
+  }
+  // match を集める文
+  export fn collectMatch(ids: string[], row: Plain?) {
+    val found: Plain?[];
+    for (val id of ids) {
+      found collect match (row by nullable) {
+        Some => byId(id);
+        None => none;
+      };
+    }
+  }
+  // 型の決まらない val（none だけを入れた val）
+  export fn untyped() {
+    val nothing = none;
   }
 }

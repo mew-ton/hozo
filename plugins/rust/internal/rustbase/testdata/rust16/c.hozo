@@ -132,3 +132,26 @@ namespace c.seams {
   export fn twice() {
   }
 }
+
+// 配線が出す名前: 別の名前空間の口 <M>Ops と model、<M>Ops のメソッドどうし、状態の単位の、形で決まる命令と read、
+// 一つのメソッドの、引数と val と for の変数
+namespace c.far {
+  export fn fooBar();
+  export fn foo_bar();
+}
+
+namespace c.wires {
+  model Row { id: string; }
+  model CFarOps { id: string; }
+  state rows: list<Row>;
+  read fn post(): Row? reads rows;
+  export fn run(userId: string, row: Row, ids: string[]) {
+    c.far.fooBar();
+    c.far.foo_bar();
+    rows.post(row);
+    val user_id = userId;
+    for (val Row of ids) {
+      c.far.fooBar();
+    }
+  }
+}
