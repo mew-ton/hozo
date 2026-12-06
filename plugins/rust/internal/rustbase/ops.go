@@ -6,14 +6,18 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは ops.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「Ops」「Impl」）: Ops、構造体 Impl、impl Impl（new）、
-// impl Ops for Impl。N の op が一つもなければ作らない。Leaves、<M>Ops、Seams と、配線でない Impl のメソッド（葉を呼ぶメソッド、
-// never を返す op、継ぎ目の外側）は、まだ実装していない（checkUnimplemented が断る）。
+// このファイルは ops.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「Ops」「Leaves」「Impl」と、Requirement.RUST_REQ10 の
+// 「Seams」「外側」）: Ops、Leaves、Seams、構造体 Impl、impl Impl（new と、配線の本体でないメソッド: 葉を呼ぶメソッドと、never を返す op と、
+// 継ぎ目を持つ op の外側。op の宣言順）、impl Ops for Impl。N の op が一つもなければ作らない。<M>Ops は、まだ実装していない（wiring.go が断る）。
 
-// opReturn は、op o の、op の形の戻り値の T（Requirement.RUST_REQ6）: returns が型なら、その型。ない（void）なら `()`。
+// opReturn は、op o の、op の形の戻り値の T（Requirement.RUST_REQ6）: returns が型なら、その型。ない（void）なら `()`。never なら
+// `std::convert::Infallible`。
 func (e *emitter) opReturn(o *ir.Op) string {
 	if o.Returns == nil {
 		return "()"
+	}
+	if ir.IsNever(o.Returns) {
+		return "std::convert::Infallible"
 	}
 	return e.rustType(o.Returns, o.Name)
 }
@@ -48,23 +52,150 @@ func (e *emitter) genOps() string {
 	}
 	ops := doc("Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。", "") + block("pub trait Ops", methods)
 
-	// Impl と new: 引数（= フィールド）は、状態の単位（宣言順）
+	// Leaves: 葉と、単位の対象でない配線。宣言順。一つもなければ出さない
+	blocks := []string{ops}
+	leaves := e.leaves()
+	if len(leaves) > 0 {
+		methods = nil
+		for _, o := range leaves {
+			methods = append(methods, doc(opComment(o), "    ")+"    "+e.opSignature(o)+";\n")
+		}
+		blocks = append(blocks, doc("Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。\n実装は Impl::new の引数 leaves に渡す。", "")+
+			block("pub trait Leaves", methods))
+	}
+
+	// Seams: 継ぎ目を持つ op と、それに付いた、単位の継ぎ目にあるデコレータの適用ごとに、メソッド一つ。op の宣言順、その中は、書かれた順
+	if e.seamsParam != "" {
+		methods = nil
+		for _, o := range e.ops {
+			for _, sm := range e.seamsOf(o) {
+				taken := map[string]bool{}
+				types := make([]string, len(o.Params))
+				for i, p := range o.Params {
+					taken[ident(p.Name)] = true
+					types[i] = "&" + e.rustType(p.Type, o.Name)
+				}
+				body := "body"
+				for taken[body] {
+					body += "_"
+				}
+				returns := result(e.opReturn(o))
+				methods = append(methods, doc(sm.method+" は op "+o.Name+" に付いた @"+sm.decorator+" の継ぎ目（"+sm.transpiler+"）。body が op の中身で、その前後に置くものを、実装が決める。", "    ")+
+					"    fn "+sm.method+"("+e.params(o.Params, o.Name)+", "+body+": &dyn Fn("+strings.Join(types, ", ")+") -> "+returns+") -> "+returns+";\n")
+			}
+		}
+		blocks = append(blocks, doc("Seams は、継ぎ目: 単位のトランスパイラが継ぎ目を宣言したデコレータの、op への適用ごとに、メソッド一つ。実装は Impl::new の引数 seams に渡す。", "")+
+			block("pub trait Seams", methods))
+	}
+
+	// Impl と new: 引数（= フィールド）は、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）
 	var fields, args, inits strings.Builder
+	var kinds []string
+	param := func(name, typ, init string) {
+		fields.WriteString("    pub(super) " + name + ": std::rc::Rc<dyn " + typ + ">,\n")
+		args.WriteString("        " + name + ": std::rc::Rc<dyn " + typ + ">,\n")
+		if init != "" {
+			name += ": " + init
+		}
+		inits.WriteString("            " + name + ",\n")
+	}
+	if len(leaves) > 0 {
+		param("leaves", "Leaves", "")
+		kinds = append(kinds, "leaves")
+	}
 	for _, u := range e.units {
-		fields.WriteString("    pub(super) " + u.param + ": std::rc::Rc<dyn " + u.typeName + ">,\n")
-		args.WriteString("        " + u.param + ": std::rc::Rc<dyn " + u.typeName + ">,\n")
-		inits.WriteString("            " + u.param + ",\n")
+		// 入口の確かめを持つ単位は、包む型で包む（Requirement.RUST_REQ7 の「Impl」の「new の本体」）
+		init := ""
+		if len(u.checks) > 0 {
+			init = "std::rc::Rc::new(Checked" + u.typeName + " { inner: " + u.param
+			for _, c := range u.checks {
+				init += ", " + c.field + ": std::rc::Rc::clone(&" + c.predicate.param + ")"
+			}
+			init += " })"
+		}
+		param(u.param, u.typeName, init)
+	}
+	if len(e.units) > 0 {
+		kinds = append(kinds, "状態の単位（宣言順）")
+	}
+	for _, pr := range e.predicates {
+		param(pr.param, e.casesPath(pr.classify, pr.classify.Name), "")
+	}
+	if len(e.predicates) > 0 {
+		kinds = append(kinds, "分類の述語（FQN の辞書順）")
+	}
+	if e.seamsParam != "" {
+		param(e.seamsParam, "Seams", "")
+		kinds = append(kinds, "seams")
 	}
 	impl := doc("Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。", "")
-	var constructor string
-	if len(e.units) == 0 {
+	var members []string
+	if len(kinds) == 0 {
 		impl += "pub struct Impl {}\n"
-		constructor = "impl Impl {\n    /// new は Impl を組み立てる。\n    pub fn new() -> Impl {\n        Impl {}\n    }\n}\n"
+		members = append(members, "    /// new は Impl を組み立てる。\n    pub fn new() -> Impl {\n        Impl {}\n    }\n")
 	} else {
 		impl += "pub struct Impl {\n" + fields.String() + "}\n"
-		constructor = "impl Impl {\n    /// new は Impl を組み立てる。引数の並びは、状態の単位（宣言順）。\n    pub fn new(\n" + args.String() +
-			"    ) -> Impl {\n        Impl {\n" + inits.String() + "        }\n    }\n}\n"
+		members = append(members, "    /// new は Impl を組み立てる。引数の並びは、"+joinJa(kinds)+"。\n    pub fn new(\n"+args.String()+
+			"    ) -> Impl {\n        Impl {\n"+inits.String()+"        }\n    }\n")
 	}
+	// Impl のメソッドのうち、配線の本体でないもの（op の宣言順）: 葉を呼ぶメソッドと、never を返す op と、継ぎ目を持つ op の外側。
+	// コメントは Requirement.RUST_REQ14 の「Impl のメソッド」
+	for _, o := range e.ops {
+		names := make([]string, len(o.Params))
+		for i, p := range o.Params {
+			names[i] = ident(p.Name)
+		}
+		args := strings.Join(names, ", ")
+		vis := "pub"
+		if !o.Exported {
+			vis = "pub(crate)"
+		}
+		place, seams := e.place(o), e.seamsOf(o)
+		if len(seams) > 0 {
+			// 外側: 継ぎ目に、中身を呼ぶクロージャを渡す。Op.decorators の最後（op に最も近い）のものが、最も内側
+			target := "self." + bodyMethod(o)
+			if place == placeLeaf {
+				target = "self.leaves." + ident(short(o.Name))
+			}
+			call := target + "(" + args + ")"
+			decorators := make([]string, len(seams))
+			for i := len(seams) - 1; i >= 0; i-- {
+				decorators[i] = "@" + seams[i].decorator
+				first := args
+				if first != "" {
+					first += ", "
+				}
+				call = "self." + e.seamsParam + "." + seams[i].method + "(" + first + "&|" + args + "| " + call + ")"
+			}
+			text := ident(short(o.Name)) + " は、継ぎ目（" + joinJa(decorators) + "）を通して、中身（" + target + "）を呼ぶ。"
+			if !o.Exported {
+				text = opComment(o) + "\n\n" + text
+			}
+			members = append(members, doc(text, "    ")+"    "+vis+" "+e.opSignature(o)+" {\n        "+call+"\n    }\n")
+			if place == placeNever {
+				// never を返す op の中身は、外側のすぐ後ろ
+				x := e.neverException(o)
+				members = append(members, doc(bodyMethod(o)+" は op "+o.Name+" の中身（"+e.neverExceptionFQN(o)+" を投げる）。外側の "+ident(short(o.Name))+" が、継ぎ目を通して呼ぶ。", "    ")+
+					"    pub(super) "+e.bodySignature(o)+" {\n        Err("+x+" {}.into())\n    }\n")
+			}
+			continue
+		}
+		var inner string
+		switch place {
+		case placeLeaf:
+			inner = "self.leaves." + ident(short(o.Name)) + "(" + args + ")"
+		case placeNever:
+			inner = "Err(" + e.neverException(o) + " {}.into())"
+		default:
+			continue
+		}
+		text := ""
+		if !o.Exported {
+			text = doc(opComment(o), "    ")
+		}
+		members = append(members, text+"    "+vis+" "+e.opSignature(o)+" {\n        "+inner+"\n    }\n")
+	}
+	blocks = append(blocks, impl, "impl Impl {\n"+strings.Join(members, "\n")+"}\n")
 
 	// impl Ops for Impl: Ops のメソッドごとに、Impl の、同じ名前のメソッドを呼ぶだけ
 	var calls []string
@@ -75,5 +206,31 @@ func (e *emitter) genOps() string {
 		}
 		calls = append(calls, "    "+e.opSignature(o)+" {\n        Impl::"+ident(short(o.Name))+"("+strings.Join(names, ", ")+")\n    }\n")
 	}
-	return strings.Join([]string{ops, impl, constructor, block("impl Ops for Impl", calls)}, "\n")
+	return strings.Join(append(blocks, block("impl Ops for Impl", calls)), "\n")
+}
+
+// bodySignature は、継ぎ目を持つ op o の、中身のメソッド `<op>_body` の、`fn` から戻り値まで（形は、op の形のまま）。
+func (e *emitter) bodySignature(o *ir.Op) string {
+	return "fn " + bodyMethod(o) + "(" + e.params(o.Params, o.Name) + ") -> " + result(e.opReturn(o))
+}
+
+// neverExceptionFQN は、never を返す op o が投げる例外の FQN。
+func (e *emitter) neverExceptionFQN(o *ir.Op) string {
+	for _, c := range o.Throws {
+		if len(c.Exceptions) > 0 {
+			return c.Exceptions[0]
+		}
+	}
+	return ""
+}
+
+// neverException は、never を返す op o が投げる例外の型（throws の例外は、ちょうど一つで、引数を持たない。THROWS_REQ1）。
+func (e *emitter) neverException(o *ir.Op) string {
+	for _, c := range o.Throws {
+		if len(c.Exceptions) > 0 {
+			return e.typePath(c.Exceptions[0], o.Name)
+		}
+	}
+	e.errorf(codeInternal, o.Name, "never を返す op %s の throws に例外がない（検査を通った IR には来ないはずの形）", o.Name)
+	return "()"
 }

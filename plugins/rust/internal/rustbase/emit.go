@@ -29,11 +29,12 @@ const (
 // 基底のファイル名（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「ファイル」）。baseModules は、拡張子を除いた名前（mod.rs が
 // 宣言するモジュールの名前）の、辞書順。
 const (
-	fileMod    = "mod.rs"
-	fileTypes  = "types.rs"
-	fileOps    = "ops.rs"
-	fileStates = "states.rs"
-	fileWiring = "wiring.rs"
+	fileMod      = "mod.rs"
+	fileTypes    = "types.rs"
+	fileOps      = "ops.rs"
+	fileStates   = "states.rs"
+	fileClassify = "classify.rs"
+	fileWiring   = "wiring.rs"
 )
 
 var baseModules = []string{"classify", "ops", "states", "types", "wiring"}
@@ -109,23 +110,48 @@ type emitter struct {
 	piggybacks []string
 
 	declNS map[string]string // 宣言の FQN → 宣言した名前空間
-	// units は、状態の単位（基底の状態。宣言順）。unitOf は、N の read と効果の FQN → それをメソッドに持つ単位。
+	// units は、状態の単位（基底の状態と、述語で決まる状態の分類。宣言順）。unitOf は、N の read と効果の FQN → それをメソッドに持つ単位。
 	units  []*unit
 	unitOf map[string]*unit
-	// ops は、N の op のうち、出すもの（単位の対象の op。宣言順）。
-	ops []*ir.Op
+	// ops は、N の op のうち、出すもの（Requirement.RUST_REQ1 の「N の op」: 単位の対象の op と、単位の対象の配線が呼んでいる、単位の
+	// 対象でない op。宣言順）。inUnit は、そのうち、単位の対象の op の FQN。
+	ops    []*ir.Op
+	inUnit map[string]bool
+	// predicates は、Impl::new の、分類の述語の引数（Requirement.RUST_REQ7 の「Impl」の 3）: N の効果の入口の確かめが使う、述語で決まる
+	// 値の分類と op の分類（別の名前空間のものを含む）。分類の FQN の辞書順。配線の match が使う分類は、まだ、数えない（match は、まだ実装
+	// していない。wiring.go が断る）。
+	predicates []*predicate
+	// seamsParam は、Impl::new の引数 seams（= Impl のフィールド）の名前（Requirement.RUST_REQ10）。継ぎ目を持つ op がなければ ""。
+	seamsParam string
 
 	errs []plugin.Diagnostic
 	seen map[string]bool
 }
 
-// unit は、状態の単位一つ（Requirement.RUST_REQ7 の「状態の単位」）: trait `<状態>State`。
+// unit は、状態の単位一つ（Requirement.RUST_REQ7 の「状態の単位」）: trait `<状態>State`。基底の状態の単位は state を、述語で決まる状態の
+// 分類の単位は classify を持つ（どちらか一つ）。
 type unit struct {
 	state    *ir.State
+	classify *ir.Classify
 	typeName string // trait の名前
 	param    string // Impl::new の引数（= Impl のフィールド）の名前
 	reads    []*ir.Read
 	effects  []*ir.Effect
+	// checks は、入口の確かめ（Requirement.RUST_REQ7 の「効果の入口の確かめ」）が使う分類と、包む型のフィールドの名前（分類の FQN の
+	// 辞書順）。空なら、この単位は、包まない。
+	checks []unitCheck
+}
+
+// predicate は、Impl::new の、分類の述語の引数一つ。
+type predicate struct {
+	classify *ir.Classify
+	param    string // Impl::new の引数（= Impl のフィールド）の名前
+}
+
+// unitCheck は、包む型 `Checked<状態>State` の、述語のフィールド一つ。
+type unitCheck struct {
+	predicate *predicate
+	field     string
 }
 
 func (e *emitter) errorf(code, at, format string, args ...any) {
@@ -356,27 +382,29 @@ func (e *emitter) prepare() {
 	for _, f := range e.view.Files {
 		files[f] = true
 	}
-	// 状態の単位（基底の状態。宣言順）と、Impl::new の引数の名前（予約語なら末尾に _。先に並んだ引数と当たれば、当たらなくなるまで _ を足す）
-	byState := map[string]*unit{}
-	taken := map[string]bool{}
+	// 状態の単位（基底の状態と、述語で決まる状態の分類。宣言順）。byOwner は、状態か分類の FQN → その単位
+	byOwner := map[string]*unit{}
 	for _, d := range e.ns.Decls {
-		st, ok := ir.As[ir.State](d)
-		if !ok {
-			continue
+		switch x := d.(type) {
+		case ir.State:
+			st := x
+			u := &unit{state: &st, typeName: unitTypeName(st.Name)}
+			byOwner[st.Name] = u
+			e.units = append(e.units, u)
+		case ir.Classify:
+			if _, ofStates := x.SubjectStates(); ofStates && x.DecidedBy == ir.DecidedPredicate {
+				c := x
+				u := &unit{classify: &c, typeName: unitTypeName(c.Name)}
+				byOwner[c.Name] = u
+				e.units = append(e.units, u)
+			}
 		}
-		u := &unit{state: st, typeName: unitTypeName(st.Name), param: ident(short(st.Name))}
-		for taken[u.param] {
-			u.param += "_"
-		}
-		taken[u.param] = true
-		byState[st.Name] = u
-		e.units = append(e.units, u)
 	}
 	e.unitOf = map[string]*unit{}
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
 		case ir.Read:
-			if u := byState[x.State]; u != nil {
+			if u := byOwner[x.State]; u != nil && u.state != nil {
 				r := x
 				u.reads = append(u.reads, &r)
 				e.unitOf[x.Name] = u
@@ -384,24 +412,241 @@ func (e *emitter) prepare() {
 				e.errorf(codeInternal, x.Name, "read %s の読む状態 %s の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", x.Name, x.State, e.view.Viewer)
 			}
 		case ir.Effect:
-			t, builtin := x.Target.(ir.BuiltinTarget)
-			if !builtin {
-				continue // 宛先が分類の遷移の効果は、まだ実装していない（checkUnimplemented が断る）
-			}
-			if u := byState[t.State]; u != nil {
+			owner := e.effectUnitOwner(&x)
+			if u := byOwner[owner]; u != nil {
 				x := x
 				u.effects = append(u.effects, &x)
 				e.unitOf[x.Name] = u
 			} else {
-				e.errorf(codeInternal, x.Name, "effect %s の宛先の状態 %s の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", x.Name, t.State, e.view.Viewer)
-			}
-		case ir.Op:
-			if files[x.Span.File] {
-				o := x
-				e.ops = append(e.ops, &o)
+				e.errorf(codeInternal, x.Name, "effect %s の宛先の単位（%s）が、名前空間 %s にない（検査を通った IR には来ないはずの形）", x.Name, owner, e.view.Viewer)
 			}
 		}
 	}
+	// N の op: 単位の対象の op と、単位の対象の配線が呼んでいる、単位の対象でない N の op（本体のない op として出す）
+	e.inUnit = map[string]bool{}
+	called := map[string]bool{}
+	for _, d := range e.ns.Decls {
+		if o, ok := ir.As[ir.Op](d); ok && files[o.Span.File] {
+			e.inUnit[o.Name] = true
+			if o.Body != nil {
+				eachCall(o.Body, func(c *ir.Call) {
+					if callee, isOp := c.Callee.(ir.OpCallee); isOp {
+						called[callee.Op] = true
+					}
+				})
+			}
+		}
+	}
+	for _, d := range e.ns.Decls {
+		if o, ok := ir.As[ir.Op](d); ok && (e.inUnit[o.Name] || called[o.Name]) {
+			e.ops = append(e.ops, o)
+		}
+	}
+	// 入口の確かめが使う分類（FQN の辞書順）と、それを使う単位
+	used := map[string]*predicate{}
+	usedBy := map[*unit]map[string]bool{}
+	for _, u := range e.units {
+		for _, x := range u.effects {
+			for _, p := range x.Params {
+				if _, cl := e.checkedParam(p); cl != nil {
+					if used[cl.Name] == nil {
+						used[cl.Name] = &predicate{classify: cl}
+					}
+					if usedBy[u] == nil {
+						usedBy[u] = map[string]bool{}
+					}
+					usedBy[u][cl.Name] = true
+				}
+			}
+		}
+	}
+	var fqns []string
+	for fqn := range used {
+		fqns = append(fqns, fqn)
+	}
+	sort.Strings(fqns)
+	for _, fqn := range fqns {
+		e.predicates = append(e.predicates, used[fqn])
+	}
+	e.nameParams()
+	for _, u := range e.units {
+		taken := map[string]bool{"inner": true}
+		for _, pr := range e.predicates {
+			if !usedBy[u][pr.classify.Name] {
+				continue
+			}
+			field := pr.param
+			for taken[field] {
+				field += "_"
+			}
+			taken[field] = true
+			u.checks = append(u.checks, unitCheck{predicate: pr, field: field})
+		}
+	}
+}
+
+// checkedParam は、効果の引数 p が、入口で確かめる引数（Requirement.RUST_REQ7 の「効果の入口の確かめ」: 型が、そのまま、述語で決まる値の
+// 分類か op の分類で絞り込んだ型）なら、その型と分類。そうでなければ、分類は nil。
+func (e *emitter) checkedParam(p ir.OpParam) (ir.CaseType, *ir.Classify) {
+	ct, isCase := p.Type.(ir.CaseType)
+	if !isCase {
+		return ct, nil
+	}
+	cl, ok := ir.As[ir.Classify](e.lookup(ct.Classify))
+	if !ok || cl.DecidedBy != ir.DecidedPredicate || cl.SubjectType() == nil {
+		return ct, nil
+	}
+	return ct, cl
+}
+
+// casesPath は、分類 c の、述語の trait `<C>Cases` の書き方（別の名前空間のものは、完全なパス）。
+func (e *emitter) casesPath(c *ir.Classify, at string) string {
+	return e.typePath(c.Name, at) + "Cases"
+}
+
+// nameParams は、Impl::new の引数（= Impl のフィールド）の名前を決める（Requirement.RUST_REQ7 の「Impl」）: 並びの順に、予約語なら末尾に _。
+// 先に並んだ引数の名前と当たれば、当たらなくなるまで、末尾に _ を足す。
+func (e *emitter) nameParams() {
+	taken := map[string]bool{}
+	if len(e.leaves()) > 0 {
+		taken["leaves"] = true
+	}
+	for _, u := range e.units {
+		u.param = ident(short(u.owner()))
+		for taken[u.param] {
+			u.param += "_"
+		}
+		taken[u.param] = true
+	}
+	for _, pr := range e.predicates {
+		pr.param = ident(short(pr.classify.Name))
+		for taken[pr.param] {
+			pr.param += "_"
+		}
+		taken[pr.param] = true
+	}
+	for _, o := range e.ops {
+		if len(e.seamsOf(o)) > 0 {
+			e.seamsParam = "seams"
+			for taken[e.seamsParam] {
+				e.seamsParam += "_"
+			}
+			break
+		}
+	}
+}
+
+// seam は、継ぎ目一つ（Requirement.RUST_REQ10 の「Seams」）: 継ぎ目を持つ op に付いた、単位の継ぎ目にあるデコレータの適用。
+type seam struct {
+	method     string // Seams のメソッドの名前（<op>_<デコレータ>）
+	decorator  string // デコレータの FQN
+	transpiler string // 継ぎ目を宣言したトランスパイラの名前
+}
+
+// seamsOf は、op o の継ぎ目（Op.decorators の順）。継ぎ目を持つのは、単位の対象の op だけ。
+func (e *emitter) seamsOf(o *ir.Op) []seam {
+	if !e.inUnit[o.Name] {
+		return nil
+	}
+	var out []seam
+	for _, app := range o.Decorators {
+		transpiler, has := e.view.Config.Seams[app.Decorator]
+		if !has {
+			continue
+		}
+		method := funcForm(short(o.Name))
+		for _, seg := range strings.Split(app.Decorator, ".") {
+			method += "_" + funcForm(seg)
+		}
+		out = append(out, seam{method: method, decorator: app.Decorator, transpiler: transpiler})
+	}
+	return out
+}
+
+// bodyMethod は、継ぎ目を持つ op o の、中身のメソッドの名前（`<op>_body`。Requirement.RUST_REQ3）。
+func bodyMethod(o *ir.Op) string { return funcForm(short(o.Name)) + "_body" }
+
+// owner は、単位 u の持ち主の FQN: 基底の状態か、述語で決まる状態の分類。
+func (u *unit) owner() string {
+	if u.classify != nil {
+		return u.classify.Name
+	}
+	return u.state.Name
+}
+
+// kind は、単位 u の持ち主の種類（診断に書く）。
+func (u *unit) kind() string {
+	if u.classify != nil {
+		return "状態の分類"
+	}
+	return "状態"
+}
+
+// effectUnitOwner は、効果 x の宛先の単位の持ち主の FQN（Requirement.RUST_REQ7 の「効果の宛先の単位」）: 宛先が、組み込みの効果か、基底の
+// 状態の遷移なら、その基底の状態。状態の分類の遷移なら、その分類が述語で決まるならその分類、型で決まるなら、その分類のただ一つの対象の状態。
+func (e *emitter) effectUnitOwner(x *ir.Effect) string {
+	switch t := x.Target.(type) {
+	case ir.BuiltinTarget:
+		return t.State
+	case ir.TransitionTarget:
+		if c, ok := ir.As[ir.Classify](e.lookup(t.Of)); ok && c.DecidedBy != ir.DecidedPredicate {
+			if states, _ := c.SubjectStates(); len(states) == 1 {
+				return states[0]
+			}
+		}
+		return t.Of
+	}
+	return ""
+}
+
+// eachCall は、配線 w のすべての呼び出し（文、束縛、return、match のアーム）に fn を呼ぶ。
+func eachCall(w *ir.Wiring, fn func(c *ir.Call)) {
+	expr := func(x ir.Expr) {
+		switch x := x.(type) {
+		case ir.CallExpr:
+			fn(&x.Call)
+		case ir.MatchExpr:
+			for j := range x.Match.Arms {
+				if ce, ok := x.Match.Arms[j].Body.(ir.CallExpr); ok {
+					fn(&ce.Call)
+				}
+			}
+		}
+	}
+	ir.WalkStatements(w.Statements, func(st ir.Statement) {
+		if x, ok := ir.StatementExpr(st); ok {
+			expr(x)
+		}
+	})
+}
+
+// op の置き場（Requirement.RUST_REQ7 の「op の置き場」の表の番号）。
+const (
+	placeWiring = 1 // 単位の対象の配線: 生成した本体（wiring.rs）
+	placeNever  = 2 // never を返す op: 生成した本体（ops.rs）
+	placeLeaf   = 3 // 葉と、単位の対象でない配線: Leaves
+)
+
+// place は、N の op o の置き場: 表の、上から順に、最初に当たる行。
+func (e *emitter) place(o *ir.Op) int {
+	switch {
+	case o.Body != nil && e.inUnit[o.Name]:
+		return placeWiring
+	case ir.IsNever(o.Returns):
+		return placeNever
+	}
+	return placeLeaf
+}
+
+// leaves は、Leaves に置く op（宣言順）。
+func (e *emitter) leaves() []*ir.Op {
+	var out []*ir.Op
+	for _, o := range e.ops {
+		if e.place(o) == placeLeaf {
+			out = append(out, o)
+		}
+	}
+	return out
 }
 
 // lookup は FQN の宣言。なければ nil。
@@ -431,14 +676,15 @@ func (e *emitter) typeDecl(d ir.Decl) bool {
 // generate は、すべてのファイルを作る。
 func (e *emitter) generate() []plugin.File {
 	bodies := map[string]string{
-		fileTypes:  e.genTypes(),
-		fileStates: e.genStates(),
-		fileOps:    e.genOps(),
-		fileWiring: e.genWiring(),
+		fileTypes:    e.genTypes(),
+		fileStates:   e.genStates(),
+		fileClassify: e.genClassify(),
+		fileOps:      e.genOps(),
+		fileWiring:   e.genWiring(),
 	}
 	var files []plugin.File
 	made := map[string]bool{}
-	for _, name := range []string{fileOps, fileStates, fileTypes, fileWiring} {
+	for _, name := range []string{fileClassify, fileOps, fileStates, fileTypes, fileWiring} {
 		body := strings.TrimRight(bodies[name], "\n")
 		if body == "" {
 			continue

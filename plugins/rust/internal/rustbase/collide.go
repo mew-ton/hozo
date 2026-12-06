@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"fmt"
+
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
@@ -9,16 +11,20 @@ import (
 //
 // **数える名前の一覧**（持ち主は、ここ。決定 RUST_ADR18）: 数えるのは、実装が、いま出す名前だけ。
 //
-//   - N のモジュールの直下の、型の名前: model、scalar、exception の型。状態の単位 `<状態>State`。ops.rs を作る名前空間（N の op が
-//     一つでもある）でだけ、`Ops` と `Impl`。Rust が初めから見せている名前（preludeNames）と、予約語 `Self`
-//   - N のモジュールの直下の、値の名前: 効果の定数
-//   - 一つの構造体のフィールド（model のフィールド、例外の引数）
-//   - 一つの状態の単位のメソッド: その単位に出す、形で決まる問い合わせ（`is_empty`、`get`）と、read と、効果
-//   - `Ops` のメソッド（export の op）。`Impl` のメソッド（op と `new`）
+//   - N のモジュールの直下の、型の名前: model、scalar、union、exception の型。状態の単位 `<状態>State`（基底の状態と、述語で決まる状態の
+//     分類）と、入口の確かめを持つ単位を包む型 `Checked<状態>State`。述語で決まる分類の enum `<C>` と、値の分類と op の分類の、述語の trait `<C>Cases`。ops.rs を作る名前空間（N の op が
+//     一つでもある）でだけ、`Ops` と `Impl`。Leaves に置く op があるときだけ、`Leaves`。継ぎ目を持つ op があるときだけ、`Seams`。Rust が初めから見せている名前（preludeNames）と、予約語 `Self`
+//   - N のモジュールの直下の、値の名前: 効果の定数、述語で決まる分類の、判定の関数 `classify_<c>`
+//   - 一つの構造体のフィールド（model のフィールドのうち、リテラルの型でないもの、例外の引数）
+//   - 一つの enum のヴァリアント（union のアーム、述語で決まる分類のケース）と、予約語 `Self`
+//   - 一つの状態の単位のメソッド: その単位に出す、形で決まる問い合わせ（`is_empty`、`get`）と、read と、効果。状態の分類の単位では、
+//     ケースの述語と、効果
+//   - 一つの述語の trait `<C>Cases` のメソッド（ない側のケースを除く、ケースの述語）
+//   - `Ops` のメソッド（export の op）。`Leaves` のメソッド。`Seams` のメソッド。`Impl` のメソッド（op と `new` と、継ぎ目を持つ op の、
+//     基底が出す中身 `<op>_body`）
 //   - 一つのメソッドの引数（op、read、効果）
 //
-// 要求が挙げる、ほかの名前（`Leaves`、`Seams`、`<M>Ops`、分類の enum とヴァリアントと判定の関数、形で決まる命令、ケースの述語、
-// 中身のメソッド `<op>_body`、val と for の変数）は、数えない: それを出す形を持つ仕様は、unimplemented.go の一覧が、先に断る。
+// 要求が挙げる、ほかの名前（`<M>Ops`、形で決まる命令、val と for の変数）は、数えない: それを出す形を持つ仕様は、unimplemented.go の一覧が、先に断る。
 
 // nameSet は、一つの場所（モジュール、構造体、trait、メソッド）の名前と、それを生んだ宣言。
 type nameSet struct {
@@ -62,10 +68,38 @@ func (e *emitter) checkNames() {
 		types.add("Ops", "基底の trait Ops", "")
 		types.add("Impl", "基底の構造体 Impl", "")
 	}
+	if len(e.leaves()) > 0 {
+		types.add("Leaves", "基底の trait Leaves", "")
+	}
+	if e.seamsParam != "" {
+		types.add("Seams", "基底の trait Seams", "")
+	}
 	for _, u := range e.units {
-		types.add(u.typeName, "状態 "+u.state.Name+" の単位", u.state.Name)
+		types.add(u.typeName, u.kind()+" "+u.owner()+" の単位", u.owner())
+		if len(u.checks) > 0 {
+			types.add("Checked"+u.typeName, u.kind()+" "+u.owner()+" の単位を包む型", u.owner())
+		}
 	}
 	values := e.names("モジュール " + e.modulePath() + " の値")
+	for _, c := range e.predicateClassifies() {
+		types.add(e.typeName(c.Name), "classify "+c.Name, c.Name)
+		values.add(classifyFunc(c.Name), "classify "+c.Name+" の判定の関数", c.Name)
+		variants := e.names("classify " + c.Name + " の enum のヴァリアント")
+		variants.add("Self", "Rust の予約語 Self", "")
+		for _, cs := range c.Cases {
+			variants.add(typeForm(cs.Name), "ケース "+cs.Name, c.Name)
+		}
+		if _, ofStates := c.SubjectStates(); ofStates {
+			continue // 述語は、状態の単位のメソッド（下）
+		}
+		types.add(e.typeName(c.Name)+"Cases", "classify "+c.Name+" の述語の trait", c.Name)
+		predicates := e.names("trait " + e.typeName(c.Name) + "Cases のメソッド")
+		for _, cs := range c.Cases {
+			if cs.Name != absentCase(c) {
+				predicates.add(ident(cs.Name), "ケース "+cs.Name, c.Name)
+			}
+		}
+	}
 	for _, d := range e.ns.Decls {
 		if !e.typeDecl(d) {
 			continue
@@ -87,7 +121,18 @@ func (e *emitter) checkNames() {
 			}
 			fields := e.names("model " + x.Name + " の構造体のフィールド")
 			for _, f := range x.Fields {
-				fields.add(ident(f.Name), "フィールド "+f.Name, x.Name)
+				if !isLiteralType(f.Type) { // リテラルの型のフィールドは、構造体に、フィールドを持たない
+					fields.add(ident(f.Name), "フィールド "+f.Name, x.Name)
+				}
+			}
+		case ir.Union:
+			if x.Variant != ir.UnionArms {
+				continue
+			}
+			variants := e.names("union " + x.Name + " の enum のヴァリアント")
+			variants.add("Self", "Rust の予約語 Self", "")
+			for _, a := range x.Arms {
+				variants.add(typeForm(a.Name), "アーム "+a.Name, x.Name)
 			}
 		case ir.Exception:
 			fields := e.names("exception " + x.Name + " の構造体のフィールド")
@@ -100,10 +145,16 @@ func (e *emitter) checkNames() {
 	// 一つの trait のメソッドどうしと、一つのメソッドの引数どうし
 	for _, u := range e.units {
 		methods := e.names("trait " + u.typeName + " のメソッド")
-		if u.state.Shape != ir.StateSingle {
-			methods.add("is_empty", "形で決まる問い合わせ is_empty", "")
+		if c := u.classify; c != nil {
+			for _, cs := range c.Cases {
+				methods.add(ident(cs.Name), "ケース "+cs.Name+" の述語", c.Name)
+			}
+		} else {
+			if u.state.Shape != ir.StateSingle {
+				methods.add("is_empty", "形で決まる問い合わせ is_empty", "")
+			}
+			methods.add("get", "形で決まる問い合わせ get", "")
 		}
-		methods.add("get", "形で決まる問い合わせ get", "")
 		for _, r := range u.reads {
 			methods.add(ident(short(r.Name)), "read "+r.Name, r.Name)
 			e.checkParams("read", r.Name, r.Params)
@@ -119,11 +170,23 @@ func (e *emitter) checkNames() {
 	ops := e.names("trait Ops のメソッド")
 	impl := e.names("Impl のメソッド")
 	impl.add("new", "基底のメソッド new", "")
+	leaves := e.names("trait Leaves のメソッド")
+	seams := e.names("trait Seams のメソッド")
 	for _, o := range e.ops {
 		if o.Exported {
 			ops.add(ident(short(o.Name)), "op "+o.Name, o.Name)
 		}
+		if e.place(o) == placeLeaf {
+			leaves.add(ident(short(o.Name)), "op "+o.Name, o.Name)
+		}
 		impl.add(ident(short(o.Name)), "op "+o.Name, o.Name)
+		for i, sm := range e.seamsOf(o) {
+			// 同じデコレータを、一つの op に二度付けていれば、メソッドの名前が当たる
+			seams.add(sm.method, fmt.Sprintf("op %s の %d 番目の継ぎ目 @%s", o.Name, i+1, sm.decorator), o.Name)
+			if i == 0 && e.place(o) != placeLeaf {
+				impl.add(bodyMethod(o), "op "+o.Name+" の中身のメソッド", o.Name)
+			}
+		}
 		e.checkParams("op", o.Name, o.Params)
 	}
 }

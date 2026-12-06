@@ -26,6 +26,9 @@ func (e *emitter) checkNoForm() {
 		}
 	}
 	for _, o := range e.ops {
+		if !e.inUnit[o.Name] {
+			continue
+		}
 		for _, app := range o.Decorators {
 			if dec, ok := ir.As[ir.Decorator](e.lookup(app.Decorator)); ok && dec.Body != nil {
 				e.errorf(codeNoForm, o.Name, "op %s は、本体のあるデコレータ @%s を付けた op%s", o.Name, app.Decorator, noFormTail)

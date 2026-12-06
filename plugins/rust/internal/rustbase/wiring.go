@@ -9,14 +9,20 @@ import (
 
 // このファイルは wiring.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）: `impl Impl` 一つに、単位の対象の配線の本体を、
 // 宣言順に。実装しているのは、文が、呼び出しの文（`<呼び出し>?;`）と、型をそろえる必要のない `return <呼び出し>;` だけで、呼ぶ先が、
-// 同じ名前空間の op、read、宣言した効果で、引数が、その配線の引数の名前だけの本体。ほかの書き方は、まだ実装していない（body が、
+// 同じ名前空間の op（葉でも配線でも。「返らない」呼び出しを除く）、read、宣言した効果で、引数が、その配線の引数の名前だけの本体。ほかの書き方は、まだ実装していない（body が、
 // コード RUST-INTERNAL で断る。try と、型を unknown にそろえる式は、RUST_REQ22）。
 
 // genWiring は wiring.rs の本体。単位の対象の配線がなければ ""。
 func (e *emitter) genWiring() string {
 	var methods []string
 	for _, o := range e.ops {
-		if o.Body == nil {
+		if e.place(o) != placeWiring {
+			continue
+		}
+		if len(e.seamsOf(o)) > 0 {
+			// 継ぎ目を持つ配線は、中身のメソッド `<op>_body`（Requirement.RUST_REQ10 の「中身」）。外側は、ops.rs
+			methods = append(methods, doc(bodyMethod(o)+" は op "+o.Name+" の中身（配線の本体）。外側の "+ident(short(o.Name))+" が、継ぎ目を通して呼ぶ。", "    ")+
+				"    pub(super) "+e.bodySignature(o)+" {\n"+e.body(o)+"    }\n")
 			continue
 		}
 		vis := "pub(crate)"
@@ -100,7 +106,7 @@ func (e *emitter) body(o *ir.Op) string {
 	return b.String()
 }
 
-// emitted は、op fqn が、この出力の op（単位の対象の op）か。
+// emitted は、op fqn が、この出力の op（N の op）か。
 func (e *emitter) emitted(fqn string) bool {
 	for _, o := range e.ops {
 		if o.Name == fqn {
@@ -214,7 +220,7 @@ func (w *wiringBody) call(c *ir.Call) (expr string, returns ir.Type, ok bool) {
 			return "", nil, false
 		}
 		if !e.emitted(op.Name) {
-			w.unimplemented("単位の対象でない op " + callee.Op + " の呼び出し（Leaves）")
+			e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ op %s が、N の op にない（生成器の不具合）", w.o.Name, callee.Op)
 			return "", nil, false
 		}
 		target, params, returns = "self."+ident(short(op.Name)), op.Params, op.Returns
