@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"example.com/app/gen/app"
@@ -67,6 +68,16 @@ func (c *contacts) Silent(_ context.Context, v *string) (bool, error) {
 	return v == nil, nil
 }
 
+// replies は ReplyCases の実装。ない値と、"@" を持つ文字列は Known、ほかは Odd
+type replies struct{}
+
+func (replies) Known(_ context.Context, v *string) (bool, error) {
+	return v == nil || strings.Contains(*v, "@"), nil
+}
+func (replies) Odd(_ context.Context, v *string) (bool, error) {
+	return v != nil && !strings.Contains(*v, "@"), nil
+}
+
 // stocks は StockCases の実装。InStock と SoldOut は、値がないときには呼ばれない（型で決まる絞り込みの as を持つ）
 type stocks struct{}
 
@@ -107,6 +118,12 @@ func (*leaves) ReceiptText(context.Context, app.Receipt) (string, error)   { ret
 func (*leaves) Send(_ context.Context, addr app.Email) (string, error) {
 	return "sent " + string(addr), nil
 }
+func (*leaves) Remember(_ context.Context, addr *app.Email) (string, error) {
+	if addr == nil {
+		return "nobody", nil
+	}
+	return "remember " + string(*addr), nil
+}
 func (*leaves) PriceOf(_ context.Context, item app.Item) (int64, error) { return item.Price, nil }
 func (*leaves) BigOnly(_ context.Context, item app.Item) (string, error) {
 	return "big " + item.Name, nil
@@ -121,7 +138,7 @@ type stage struct{ page app.Page }
 func (s stage) Get(context.Context) (app.Page, error) { return s.page, nil }
 
 func newOps(l *leaves, st stage, co *checkout, cs *contacts) app.Ops {
-	return app.New(l, st, nil, nil, co, addresses{}, cs, sizes{}, stocks{})
+	return app.New(l, st, nil, nil, co, addresses{}, cs, replies{}, sizes{}, stocks{})
 }
 
 func classificationError(t *testing.T, err error, classify string, hits []string) {
@@ -398,7 +415,7 @@ func TestTypeSwitchClassificationError(t *testing.T) {
 // 述語が返した error も、純粋な配線から、包まれずに返る
 func TestPureWiringReturnsPredicateError(t *testing.T) {
 	boom := errors.New("boom")
-	o := app.New(&leaves{}, stage{}, nil, nil, &checkout{}, addresses{}, &contacts{}, &failingSizes{err: boom}, stocks{})
+	o := app.New(&leaves{}, stage{}, nil, nil, &checkout{}, addresses{}, &contacts{}, replies{}, &failingSizes{err: boom}, stocks{})
 	if _, err := returned(t, func() (string, error) { return o.PureLabel(context.Background(), app.Item{}) }); err != boom {
 		t.Errorf("err = %v, want boom", err)
 	}
@@ -413,4 +430,20 @@ func returned(t *testing.T, call func() (string, error)) (got string, err error)
 		}
 	}()
 	return call()
+}
+
+// 省略可能を外さずに、scalar に絞り込む対象（string? を Email? に）: 値があれば、その値の Email?、なければ、ないまま
+func TestNarrowToOptionalScalar(t *testing.T) {
+	ctx := context.Background()
+	o := newOps(&leaves{}, stage{}, &checkout{}, &contacts{})
+	mail, plain := "a@example.com", "plain"
+	if got, err := o.Answer(ctx, &mail); err != nil || got != "remember a@example.com" {
+		t.Errorf("Answer(mail) = %q, %v", got, err)
+	}
+	if got, err := o.Answer(ctx, nil); err != nil || got != "nobody" {
+		t.Errorf("Answer(nil) = %q, %v", got, err)
+	}
+	if got, err := o.Answer(ctx, &plain); err != nil || got != "odd" {
+		t.Errorf("Answer(plain) = %q, %v", got, err)
+	}
 }
