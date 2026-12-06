@@ -135,3 +135,88 @@ func TestListElemTypeDropsNarrowingOfOptionalWithNone(t *testing.T) {
 		}
 	}
 }
+
+// TestMatchTypeDropsNarrowingOfListElements は、絞り込んだ型の値を並べたアームと、型の決まらない並びのリテラルのアームが並ぶ
+// match の型（main/docs/types.md「match の型」の 6。決定 MAIN_ADR413）: 要素の絞り込みを捨てた並び。どの本体も渡せる match と、
+// match の外の並びのリテラルは、絞り込んだ型の並びのまま。match の値を受けた val の、IR の型で見る。
+func TestMatchTypeDropsNarrowingOfListElements(t *testing.T) {
+	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
+  scalar Email extends string;
+  model M { id: string; }
+  classify Addr of Email? { Valid; Invalid; }
+  classify C of M { A; B; }
+  fn useMany(es: Email?[]): void;
+  fn useMs(ms: M[]): void;
+  fn wire(addr: Email?, m: M, a: M on C.A): void {
+    val r1 = match (addr by Addr) { Valid => { return [addr, addr]; }; Invalid => { return [none]; }; };
+    val r2 = match (m by C) { A => { return [m]; }; B => { return [{ id: "new" }]; }; };
+    val r3 = match (m by C) { A => { return [m]; }; B => { return []; }; };
+    val r4 = [a, a];
+    useMany(r1);
+    useMs(r2);
+    useMs(r3);
+    useMs(r4);
+  }
+}
+`}, false)
+	noErrors(t, res, fs)
+	stmts := ir.Must[ir.Op](res.Program.Lookup("a.wire")).Body.Statements
+	m := ir.Ref("a.M")
+	narrowed := ir.Array(ir.Case("a.C", []string{"A"}, m))
+	want := []ir.Type{
+		ir.Array(ir.Optional(ir.Ref("a.Email"))),
+		ir.Array(m),
+		narrowed,
+		narrowed,
+	}
+	for i, w := range want {
+		v, ok := stmts[i].(ir.ValStmt)
+		if !ok {
+			t.Fatalf("文 %d が val でない: %T", i, stmts[i])
+		}
+		if !ir.TypeEqual(v.Type, w) {
+			t.Errorf("val %s の型 = %s、期待は %s", v.Name, ir.Text(v.Type), ir.Text(w))
+		}
+	}
+}
+
+// TestListElemTypeDropsNarrowingForLiterals は、絞り込んだ型の値と、リテラルを並べた、当てはめる先のない並びのリテラルの、要素の型
+// （main/docs/types.md「並びのリテラル」の 2 と「match の型」の 6。決定 MAIN_ADR414）: 絞り込みを捨てた型。none の要素があれば、
+// その optional。リテラルの要素がなければ、絞り込んだ型のまま。並びを受けた val の、IR の型で見る。
+func TestListElemTypeDropsNarrowingForLiterals(t *testing.T) {
+	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
+  classify Greeting of string { Custom; Standard; }
+  fn show(lines: string[]): void;
+  fn showOpt(lines: string?[]): void;
+  fn wire(text: string on Greeting.Custom): void {
+    val r1 = [text, "hello"];
+    val r2 = ["hello", text, none];
+    val r3 = [text, text];
+    val r4 = [text, none];
+    show(r1);
+    showOpt(r2);
+    show(r3);
+    showOpt(r4);
+  }
+}
+`}, false)
+	noErrors(t, res, fs)
+	stmts := ir.Must[ir.Op](res.Program.Lookup("a.wire")).Body.Statements
+	str := ir.Type(ir.CoreType{Name: ir.CoreString})
+	custom := ir.Case("a.Greeting", []string{"Custom"}, str)
+	want := []ir.Type{
+		ir.Array(str),
+		ir.Array(ir.Optional(str)),
+		ir.Array(custom),
+		ir.Array(ir.Optional(custom)),
+	}
+	for i, w := range want {
+		v, ok := stmts[i].(ir.ValStmt)
+		if !ok {
+			t.Fatalf("文 %d が val でない: %T", i, stmts[i])
+		}
+		if !ir.TypeEqual(v.Type, w) {
+			t.Errorf("val %s の型 = %s、期待は %s", v.Name, ir.Text(v.Type), ir.Text(w))
+		}
+	}
+}

@@ -1,0 +1,10 @@
+// TYPE_REQ7（main/docs/types.md「並びのリテラル」の 2 と「match の型」の 6。決定 MAIN_ADR414）: 絞り込みを捨てた型にも渡せない
+// リテラルの要素があれば、並びの型は、決まらない
+namespace a {
+  classify Greeting of string { Custom; Standard; }
+  fn show(lines: string[]): void;
+  fn compose(text: string on Greeting.Custom): void {
+    val lines = [text, 1];             // ERROR: TYPE_REQ7
+    show(lines);
+  }
+}
