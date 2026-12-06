@@ -2506,33 +2506,33 @@ func (b *bodyGen) branch(p *matchPlan, a *ir.MatchArm, mode matchMode, x string,
 		b.pinned[p.subjectState] = true
 	}
 	states := armStates(a)
-	var head []string // 枝の頭で読む、絞り込んだ状態（述語で決まる状態の分類。アームが使うものだけ）
+	// 絞り込んだ状態（述語で決まる状態の分類。アームが使うものだけ）は、枝の頭で、先に、一つずつ読む。checkAt は、その状態の
+	// 確かめの文を置く所（その Get の、すぐ後ろ。決定 LANG_ADR156: アームの本体だけが使う状態を読むより前）
+	checkAt := map[string]int{}
 	for _, n := range a.Narrowed {
 		if s := ir.Val(n.State); s != "" && !b.pinned[s] && (slices.Contains(states, s) || usesState(reflect.ValueOf(a.Body), s)) {
-			addUnique(&states, s)
-			head = append(head, s)
+			b.read([]string{s}, nil)
+			b.pinned[s] = true
+			checkAt[s] = b.buf.Len()
 		}
 	}
 	b.read(states, nil)
-	for _, s := range head {
-		b.pinned[s] = true
-	}
 	narrowed := b.narrow(p, a)
-	headEnd := b.buf.Len() // アームの頭（アームが読む状態の Get）の終わり
 	b.terminated = false
 	b.armBody(p, a, mode, x, t)
 	terminated = b.terminated
-	// 本体が、絞り込んだ対象を使ったアームは、頭に、述語の食い違いを止める文を置く（決定 GO_ADR92）
-	checks := ""
-	for _, ov := range b.overrides[len(savedOverrides):] {
-		if ov.check != "" && *ov.used {
-			checks += strings.Repeat("\t", b.depth) + b.f.im.Add(runtimePath, "runtime") + "." + ov.check + "\n"
+	// 本体が、絞り込んだ対象を使ったアームは、頭に、述語の食い違いを止める文を置く（決定 GO_ADR92）: 対象が状態なら、その Get の
+	// 後ろ。そのほか（引数や val の値と、match の前に読んだ状態）は、枝の、最初の文。後ろから差し込む（前の位置が、ずれない）
+	arm := b.overrides[len(savedOverrides):]
+	for i := len(arm) - 1; i >= 0; i-- {
+		ov := arm[i]
+		if ov.check == "" || !*ov.used {
+			continue
 		}
-	}
-	if checks != "" {
+		at := checkAt[ov.state] // なければ 0
 		body := b.buf.String()
 		b.buf = &strings.Builder{}
-		b.buf.WriteString(body[:headEnd] + checks + body[headEnd:])
+		b.buf.WriteString(body[:at] + strings.Repeat("\t", b.depth) + b.f.im.Add(runtimePath, "runtime") + "." + ov.check + "\n" + body[at:])
 	}
 	b.pop()
 	text = b.buf.String()
