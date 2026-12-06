@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR89）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR90）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR89 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR90 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1366,5 +1366,41 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR89;
+
+    /**
+     * パッケージ runtime の `UnmarshalJSON` は、`unknown`（Go の `any`）の位置の JSON の数を、`encoding/json` の `json.Number` で
+     * 読む（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ5` の「読む側の決まり」の「`unknown` の値の Go の形」）。`unknown` の
+     * 値の中の、オブジェクトと配列の中の数も、同じ。
+     *
+     * ```go
+     * var v any
+     * err := runtime.UnmarshalJSON([]byte(`{"id":9007199254740993}`), &v)
+     * id := v.(map[string]any)["id"].(json.Number) // "9007199254740993"
+     * n, err := id.Int64()                          // 9007199254740993
+     * out, err := runtime.MarshalJSON(v)            // {"id":9007199254740993}
+     * ```
+     *
+     * @adr.context `runtime.UnmarshalJSON` は、`unknown` の位置の値の全体を、`encoding/json` の `Unmarshal` に、`any` を読む先に
+     *   して渡していた。`encoding/json` は、`any` に読む数を、`float64` にする。`float64` が正確に持てる整数は、2^53 までで、
+     *   `9007199254740993` を読むと `9007199254740992` になり、書き戻した JSON が、読んだ JSON と違っていた。約束
+     *   `language.contracts.Base.JSON` は、`unknown` を書く側に、持っている値の JSON を、そのまま書くことを求める。型 `int` の
+     *   位置（Go の `int64`）は、正確に読めていた。Rust の基底は、`unknown` を `serde_json::Value` で持ち、整数を、正確に持つ。
+     * @adr.consequence `unknown` を受ける人のコード（葉の op、状態の単位、相乗りが渡す入力）に見える Go の値が、変わる: JSON から
+     *   読んだ `unknown` の中の数は、`float64` ではなく、`json.Number`。`v.(float64)` は、当たらなくなり、`v.(json.Number)` の
+     *   `Int64()`、`Float64()`、`String()` で、取り出す。`json.Number` は、文字列の型なので、数どうしの比べ（`1` と `1.0`）は、
+     *   取り出してから比べる。人のコードが、自分で `unknown` に入れた Go の値（`int64`、`float64`）は、基底が作り変えないので、
+     *   そのまま: `unknown` の中の数の Go の型は、値が、JSON から来たか、Go のコードが作ったかで、違う。配線の、リテラルを
+     *   `unknown` に置く式（`int64(<リテラル>)`）は、変わらない。トランスパイラが受け取る IR の、オプションの値
+     *   （`TranspilerOptions`。型は `unknown`）の数も、`json.Number` になる。
+     * @adr.alternative 整数に見える数は `int64`、ほかは `float64` で読む: 同じ `unknown` の位置の数の Go の型が、値によって
+     *   変わり、`1` と `1.0` の書き分けが、Go の型の違いになる。`int64` に入らない整数と、`float64` が正確に持てない小数は、
+     *   やはり、変わる
+     * @adr.alternative 読んだ JSON の字の並びを、`json.RawMessage` のまま持つ: オブジェクトと配列の中を、人のコードが、自分で
+     *   読み直すことになる
+     * @adr.alternative `float64` で読み、正確に持てない数は、読めない値にする: 約束 `Base.JSON` が通す JSON を、Go の基底だけが、
+     *   断ることになる
+     */
+    @adr.proposed
+    GO_ADR90;
   }
 }

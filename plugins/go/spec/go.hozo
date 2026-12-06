@@ -202,7 +202,7 @@ namespace hozo.gobase {
      * | `string` / `boolean` / `int` / `float` | `string` / `bool` / `int64` / `float64` |
      * | `datetime` / `duration` | `time.Time` / `time.Duration` |
      * | `date` / `time` | `runtime.Date` / `runtime.TimeOfDay`（Go に、日付だけ、時刻だけの型がないので、パッケージ runtime の説明（plugins/go/runtime/doc.go）が持つ） |
-     * | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（基底は、作り変えない） |
+     * | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（基底は、作り変えない）。`runtime.UnmarshalJSON` が JSON から読んだ値の形は、Requirement.GO_REQ5（JSON）の「読む側の決まり」の「`unknown` の値の Go の形」（数は `json.Number`） |
      * | `optional(T)` | T が `array`、`unknown`、インデックスの model への `ref`、union（`arms`）への `ref` ならそのまま（`nil` が「なし」）。それ以外は `*T` |
      * | `array(T)` | `[]T` |
      * | model への `ref` | 構造体の型。インデックスの model なら、名前付きのマップの型（「model」） |
@@ -368,6 +368,20 @@ namespace hozo.gobase {
      *   `null`（インデックスの model は `{}`）と書く。読む側が、その `null` を `nil` と読むので、省略可能でない `unknown` と union と
      *   インデックスの model の位置の `null` は、読めない値にならない: `Base.JSON` を、ここだけ、満たしていない（未決: #440）。
      * - キーは、タグの名前と、大文字と小文字を区別して比べる。知らないキーは、無視する。
+     * - **`unknown` の値の Go の形**（決定 GO_ADR90）: `unknown`（`any`）の位置の JSON を読んだ値は、入れ子の中まで、次の Go の値。
+     *
+     *   | JSON | Go の値 |
+     *   |---|---|
+     *   | オブジェクト | `map[string]any` |
+     *   | 配列 | `[]any` |
+     *   | 文字列 | `string` |
+     *   | 数 | `encoding/json` の `json.Number`（JSON に書かれた字の並びを、そのまま持つ文字列の型） |
+     *   | 真偽 | `bool` |
+     *
+     *   数を `float64` にしない: `float64` は、2^53 を超える整数を、正確に持てない（`9007199254740993` が `9007199254740992` に
+     *   なる）。`json.Number` は、`runtime.MarshalJSON` が、持っている字の並びのまま書くので、読んで書いた数は、変わらない。
+     *   人のコードは、`Int64()`、`Float64()`、`String()` で、数を取り出す。人のコードが `unknown` に入れた Go の数（`int64`、
+     *   `float64`）は、そのまま書く（Requirement.GO_REQ4（型）の `unknown` の行）。
      * - **同じキーが二度あるオブジェクト**は、読めない値（`Base.JSON`。決定 LANG_ADR143、GO_ADR80）: 自分で辿るオブジェクト（構造体、
      *   インデックスの model、union のアーム）は、辿るときに、キーを確かめる（無視するキーも。無視するキーの値の中は、見ない）。
      *   `unknown`（`any`）の値は、`encoding/json` に渡す前に、中のオブジェクトを、入れ子の中まで確かめる。
