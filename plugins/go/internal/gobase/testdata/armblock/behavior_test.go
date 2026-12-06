@@ -129,3 +129,43 @@ func TestTryInDisjoint(t *testing.T) {
 		t.Errorf("notes = %v, want %v", l.notes, want)
 	}
 }
+
+// ブロックの return の式が「返らない」呼び出し: 文を行った後、呼んだ先の例外で終わる（return match と val x = match）
+func TestNeverCallValue(t *testing.T) {
+	ctx := context.Background()
+	ops, l := newOps()
+	if got, err := ops.FeeOrFail(ctx, app.Order{Id: "a"}); err != nil || got != 0 {
+		t.Errorf("FeeOrFail(pickup) = %d, %v", got, err)
+	}
+	if _, err := ops.FeeOrFail(ctx, app.Order{Id: "b", Zone: zone("east")}); !errors.As(err, new(app.Failed)) {
+		t.Errorf("FeeOrFail(delivery) の失敗 = %v、Failed を待つ", err)
+	}
+	if got, err := ops.LabelOrFail(ctx, app.Order{Id: "c"}); err != nil || got != "store" {
+		t.Errorf("LabelOrFail(pickup) = %q, %v", got, err)
+	}
+	if _, err := ops.LabelOrFail(ctx, app.Order{Id: "d", Zone: zone("east")}); !errors.As(err, new(app.Failed)) {
+		t.Errorf("LabelOrFail(delivery) の失敗 = %v、Failed を待つ", err)
+	}
+	if want := []string{"b", "d"}; !slices.Equal(l.notes, want) {
+		t.Errorf("notes = %v, want %v", l.notes, want)
+	}
+}
+
+// ブロックの return の式が、どのアームも「返らない」match: 内側のアームの例外で終わる。値を返すアームは、そのまま
+func TestNeverMatchValue(t *testing.T) {
+	ctx := context.Background()
+	ops, l := newOps()
+	if got, err := ops.FeeOrThrow(ctx, app.Order{Id: "near"}); err != nil || got != 0 {
+		t.Errorf("FeeOrThrow(pickup) = %d, %v", got, err)
+	}
+	if _, err := ops.FeeOrThrow(ctx, app.Order{Id: "near", Zone: zone("east")}); !errors.As(err, new(app.Missing)) {
+		t.Errorf("FeeOrThrow(delivery, near) の失敗 = %v、Missing を待つ", err)
+	}
+	if _, err := ops.FeeOrThrow(ctx, app.Order{Id: "far", Zone: zone("east")}); !errors.As(err, new(app.Failed)) {
+		t.Errorf("FeeOrThrow(delivery, far) の失敗 = %v、Failed を待つ", err)
+	}
+	// 届ける注文は、val の match のブロックで終わる: note は、一度ずつ
+	if want := []string{"near", "far"}; !slices.Equal(l.notes, want) {
+		t.Errorf("notes = %v, want %v", l.notes, want)
+	}
+}

@@ -389,6 +389,40 @@ fn block_arms_run_their_statements_and_give_their_value() {
 }
 
 #[test]
+fn block_arm_whose_value_is_a_never_call_runs_its_statements_then_fails() {
+    let (memory, app) = build();
+    let set = Item { flag: Some(true), ..item("other") };
+    assert_eq!(app.returns_never(&Some(item("a")), &item("other")).unwrap(), "a");
+    assert!(lines(&memory).is_empty());
+    // val の match のブロック: 文（say）の後で、fail の例外
+    let e = app.returns_never(&None, &item("other")).unwrap_err();
+    assert_eq!(e.fqn(), Some("app.Missing"));
+    assert_eq!(lines(&memory), strings(&["lost"]));
+    // return match のブロック: 文のないブロックの、fail の例外
+    let e = app.returns_never(&Some(item("a")), &set).unwrap_err();
+    assert!(e.downcast_ref::<Missing>().is_some());
+    assert_eq!(lines(&memory), strings(&["lost"]));
+}
+
+#[test]
+fn block_arm_whose_value_is_a_never_match_fails_with_the_inner_arm() {
+    let (memory, app) = build();
+    let hot = Item { hot: true, flag: Some(true), ..item("other") };
+    let cold = Item { flag: Some(true), ..item("other") };
+    assert_eq!(app.returns_never_match(&Some(item("a")), &item("other")).unwrap(), "a");
+    // val の match のブロック: 内側の match の、On のアームの throw
+    let e = app.returns_never_match(&None, &item("other")).unwrap_err();
+    assert_eq!(e.downcast_ref::<Bad>().unwrap().reason, "none");
+    assert_eq!(lines(&memory), strings(&["lost"]));
+    // return match のブロック: 内側の match の、On のアームの throw と、Off のアームの fail
+    let e = app.returns_never_match(&Some(item("a")), &hot).unwrap_err();
+    assert_eq!(e.downcast_ref::<Bad>().unwrap().reason, "a");
+    let e = app.returns_never_match(&Some(item("a")), &cold).unwrap_err();
+    assert_eq!(e.fqn(), Some("app.Missing"));
+    assert_eq!(lines(&memory), strings(&["lost", "set", "set"]));
+}
+
+#[test]
 fn subjects_that_are_not_names_are_received_first() {
     let (memory, app) = build();
     // ["a"] は HasItems、none は Lacks。a ?? b は、どちらかがあれば Some
