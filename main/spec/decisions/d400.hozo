@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR412）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR414）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR412 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR414 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -633,5 +633,94 @@ namespace hozo.decisions {
      */
     @adr.proposed
     MAIN_ADR412;
+
+    /**
+     * `match` の、型の決まった本体から決めた、そろえる型 T（`main/docs/types.md`「match の型」の 5.1）が、要素が絞り込んだ型の並び
+     * （`(U on C.K)[]`。`array(case(C, Ks, U))`）で、T に渡せない、型の決まらない並びのリテラルの本体（`[none]`、レコードリテラルを
+     * 並べた `[{ … }]`）があれば、T を、要素の絞り込みを捨てた並び `U[]` に替えてから、確かめる。
+     *
+     * ```hozo
+     * namespace mail {
+     *   scalar Email extends string;
+     *   classify Addr of Email? { Valid; Invalid; }
+     *   fn send(to: Email?[]): void;
+     *   fn notify(addr: Email?): void {
+     *     val to = match (addr by Addr) {
+     *       Valid => { return [addr, addr]; };
+     *       Invalid => { return [none]; };
+     *     };
+     *     send(to);
+     *   }
+     * }
+     * ```
+     *
+     * `Valid` のアームの `addr` は `Email? on Addr.Valid` で、並びのリテラル `[addr, addr]` の型は、その並び。`[none]` は、要素から
+     * 型が決まらない並びのリテラルで、`none` を、絞り込んだ型の位置に渡せない。T を `Email?[]` に替えると、どちらの本体も渡せ、
+     * `to` の型は `Email?[]`。
+     *
+     * - **捨てるのは、並びの要素の、いちばん外の絞り込み**。要素が並びなら、その要素にも、同じことをする（`(U on C.K)[][]` は `U[][]`）。
+     *   T そのものが絞り込んだ型のときに、いちばん外の絞り込みを捨てること（決定 MAIN_ADR409）を、並びの要素に広げた形で、
+     *   替える条件も、同じ: 5.1 で決めた T で、渡せない本体があるときだけ。op の `returns` か、書いた型から決めた T（5.3）は、替えない。
+     * - **並びのリテラルそのものの型は、変わらない。** `[addr, addr]` の型は、`match` の中でも外でも、絞り込んだ型の並びで、型を
+     *   書かない `val` に入れれば、その `val` の型になる。替えるのは、`match` の型だけ。絞り込んだ型の並びは、絞り込みを捨てた並びの
+     *   位置に渡せる（`main/docs/types.md`「互換」の 6 と 4）ので、型の決まった本体は、替えた T に渡せる。
+     * - **どの本体も T に渡せるなら、替えない**（`[addr]` と `[]` のアームの `match` の型は、絞り込んだ型の並びのまま）。
+     * - **省略可能な型の中の絞り込み**（`nullable<U on C.K>[]` の要素、`nullable<(U on C.K)[]>`）は、捨てない。
+     * - 替えても渡せない本体は、そのアームの位置に TYPE_REQ8（メッセージは、替えた後の型を言う）。
+     * - IR の形は、変わらない。`match` の値を受けた `val` の `type` が、替えた後の型になる。
+     *
+     * @adr.context リテラルとレコードリテラルの本体は、T に渡せること、を確かめ、T が絞り込んだ型 `U on C.K` で、渡せない本体が
+     *   あれば、T を U に替えていた（決定 MAIN_ADR409）。替えるのは、T の、いちばん外の絞り込みだけで、T が並びで、絞り込みが
+     *   要素にあるときは、替えなかった。分類の `match` のアームの中では、対象の型が絞り込んだ型になる（`main/docs/types.md`
+     *   「アームの中の対象の型」）ので、対象を並べたアーム（`[addr, addr]`）と、`[none]` のアームを書くと、TYPE_REQ8 になった。
+     *   対象を、並べずに返すアームと `none` のアーム（`Valid => addr; Invalid => none;`）は、書ける。
+     * @adr.consequence 対象を並べたアームと、`none` やレコードリテラルを並べたアームを持つ `match` が、書ける。`match` の値は、
+     *   絞り込んだ型の並びの位置には、渡せない（`none` やレコードリテラルの要素が、ケース `K` にあるかを、検査は確かめていない）。
+     *   リテラルを並べたアーム（`["x"]`）は、型の決まった本体（`string[]`）で、5.1 が、どちらも渡せる型にそろえる。
+     * @adr.alternative 並びのリテラルの要素の型を決めるときに、いつも、要素の絞り込みを捨てる（`[addr, addr]` は `Email?[]`）: 絞り込んだ
+     *   値を並べて、絞り込んだ型の並びの位置に渡す書き方（`val valid = [a, b]; sendAll(valid);`）が、型を書かないと、通らなくなる
+     * @adr.alternative 断る（TYPE_REQ8）: 書く人は、型を書いた `val` に受ける。並べずに返す形は書けるのに、並べると書けない
+     */
+    @adr.proposed
+    MAIN_ADR413;
+
+    /**
+     * 当てはめる先のない並びのリテラルの、型の決まった要素から決めた、そろえる型 T が、絞り込んだ型 `U on C.K`（`case(C, Ks, U)`）で、
+     * T に渡せないリテラルの要素があれば、T を、絞り込みを捨てた型 U に替えてから、確かめる。
+     *
+     * ```hozo
+     * namespace greet {
+     *   classify Greeting of string { Custom; Standard; }
+     *   fn show(lines: string[]): void;
+     *   fn compose(text: string on Greeting.Custom): void {
+     *     val lines = [text, "hello"];
+     *     show(lines);
+     *   }
+     * }
+     * ```
+     *
+     * `lines` の型は `string[]`。
+     *
+     * - `match` のアームの本体をそろえる決まり（`main/docs/types.md`「match の型」の 6。決定 MAIN_ADR409）と、同じ。同じ二つの式は、
+     *   `match` のアームに書いても、並びのリテラルに並べても、同じ型にそろう（`match (…) { Custom => text; Standard => "hello"; }` の
+     *   型も `string`）。
+     * - **捨てるのは、T の、いちばん外の絞り込み**で、渡せないリテラルの要素があるときだけ。どの要素も T に渡せるなら、替えない
+     *   （`[text, text]` は、絞り込んだ型の並びのまま）。
+     * - 替えても渡せないリテラルの要素があれば、並びの型は、決まらない（TYPE_REQ7）。
+     * - `none` の要素は、T を替える理由に、ならない。`none` の要素があれば、要素の型は、T の省略可能な型（T が `U? on C.K` なら `U?`。
+     *   決定 MAIN_ADR412）。
+     * - レコードリテラルの要素がある並びは、当てはめる先がなければ、型が決まらない（TYPE_REQ7）ことは、変わらない。
+     *
+     * @adr.context 当てはめる先のない並びのリテラルは、要素の型を、「match の型」の 5 と 7 と同じにそろえる、と決めていた
+     *   （`main/docs/types.md`「並びのリテラル」の 2）。6（リテラルの本体が、絞り込んだ型の T に渡せなければ、絞り込みを捨てる）に
+     *   当たる扱いは、決めていなかったので、絞り込んだ `string on Greeting.Custom` の値と、リテラル `"hello"` を並べると、
+     *   並びの型が決まらず、TYPE_REQ7 になった。同じ二つを `match` のアームに書けば、型は `string` にそろう。
+     * @adr.consequence 絞り込んだ型の値と、リテラルを、型を書かない `val` に入れる並びや、`for` の並びに、並べて書ける。その並びは、
+     *   絞り込んだ型の並びの位置には、渡せない。
+     * @adr.alternative 断る（TYPE_REQ7）: 書く人は、型を書いた `val` に受ける。`match` のアームと、並びのリテラルで、同じ二つの式の
+     *   そろえ方が違い、その違いに、理由がない
+     */
+    @adr.proposed
+    MAIN_ADR414;
   }
 }
