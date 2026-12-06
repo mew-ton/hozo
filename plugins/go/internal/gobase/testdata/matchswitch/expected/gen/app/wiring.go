@@ -458,6 +458,48 @@ func (o *ops) LiteralSubjects(ctx context.Context) (string, error) {
 	return "", &runtime.ClassificationError{Classify: "app.Size"}
 }
 
+// MemoMail は op app.memoMail。
+//
+// Reads: app.memo
+func (o *ops) MemoMail(ctx context.Context) (string, error) {
+	// match (by app.MemoKind)
+	k0, err := ClassifyMemoKind(ctx, o.memoKind)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case MemoKindMailable:
+		memo, err := o.memo.Get(ctx)
+		if err != nil {
+			return "", err
+		}
+		first, err := o.Send(ctx, Email(*memo))
+		if err != nil {
+			return "", err
+		}
+		if err := o.Show(ctx, first); err != nil {
+			return "", err
+		}
+		memo, err = o.memo.Get(ctx)
+		if err != nil {
+			return "", err
+		}
+		return o.Send(ctx, Email(*memo))
+	case MemoKindKept:
+		if err := o.Show(ctx, "kept"); err != nil {
+			return "", err
+		}
+		memo_, err := o.memo.Get(ctx)
+		if err != nil {
+			return "", err
+		}
+		return o.Remember(ctx, (*Email)(memo_))
+	case MemoKindPlain:
+		return "plain", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.MemoKind"}
+}
+
 // CheckoutNote は op app.checkoutNote。
 //
 // Reads: app.carts, app.orders

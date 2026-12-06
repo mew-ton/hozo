@@ -127,6 +127,51 @@ func (o ordersStateFake) Get(ctx context.Context) ([]app.Item, error) {
 	return o.f.Get.Call(struct{}{}, nil)
 }
 
+// MemoStateFake は、状態 app.memo の単位（app.MemoState）のにせもの。メソッドごとに、フィールド一つ。
+// 言われていないメソッドは、零値を返す。
+type MemoStateFake struct {
+	IsEmpty runtime.Fake[struct{}, bool]
+	Get     runtime.Fake[struct{}, *string]
+}
+
+// memoStateFake は、MemoStateFake を、app.MemoState にする。
+type memoStateFake struct{ f *MemoStateFake }
+
+var _ app.MemoState = memoStateFake{}
+
+func (o memoStateFake) IsEmpty(ctx context.Context) (bool, error) {
+	return o.f.IsEmpty.Call(struct{}{}, nil)
+}
+
+func (o memoStateFake) Get(ctx context.Context) (*string, error) {
+	return o.f.Get.Call(struct{}{}, nil)
+}
+
+// MemoKindStateFake は、状態 app.MemoKind の単位（app.MemoKindState）のにせもの。メソッドごとに、フィールド一つ。
+// 言われていないメソッドは、零値を返す。
+type MemoKindStateFake struct {
+	Mailable runtime.Fake[struct{}, bool]
+	Kept     runtime.Fake[struct{}, bool]
+	Plain    runtime.Fake[struct{}, bool]
+}
+
+// memoKindStateFake は、MemoKindStateFake を、app.MemoKindState にする。
+type memoKindStateFake struct{ f *MemoKindStateFake }
+
+var _ app.MemoKindState = memoKindStateFake{}
+
+func (o memoKindStateFake) Mailable(ctx context.Context) (bool, error) {
+	return o.f.Mailable.Call(struct{}{}, nil)
+}
+
+func (o memoKindStateFake) Kept(ctx context.Context) (bool, error) {
+	return o.f.Kept.Call(struct{}{}, nil)
+}
+
+func (o memoKindStateFake) Plain(ctx context.Context) (bool, error) {
+	return o.f.Plain.Call(struct{}{}, nil)
+}
+
 // CheckoutStateFake は、状態 app.Checkout の単位（app.CheckoutState）のにせもの。メソッドごとに、フィールド一つ。
 // 言われていないメソッドは、零値を返す。
 type CheckoutStateFake struct {
@@ -333,6 +378,10 @@ type Fakes struct {
 	Carts CartsStateFake
 	// Orders は、状態 app.orders の単位のにせもの。
 	Orders OrdersStateFake
+	// Memo は、状態 app.memo の単位のにせもの。
+	Memo MemoStateFake
+	// MemoKind は、状態 app.MemoKind の単位のにせもの。
+	MemoKind MemoKindStateFake
 	// Checkout は、状態 app.Checkout の単位のにせもの。
 	Checkout CheckoutStateFake
 	// Address は、分類 app.Address の述語のにせもの。言われていなければ、本物の述語を呼ぶ。
@@ -350,5 +399,5 @@ type Fakes struct {
 // NewOps は、にせもの f の上に、名前空間 app の Ops を組み立てる: 配線は、本物。流れの端と、継ぎ目は、にせもの。
 // 人が書いたもの（leaves、address、contact、reply、size、stock）は、引数で受け取り、にせものが包む。
 func NewOps(f *Fakes, leaves app.Leaves, address app.AddressCases, contact app.ContactCases, reply app.ReplyCases, size app.SizeCases, stock app.StockCases) app.Ops {
-	return app.New(leavesFake{&f.Leaves, leaves}, stageStateFake{&f.Stage}, cartsStateFake{&f.Carts}, ordersStateFake{&f.Orders}, checkoutStateFake{&f.Checkout}, addressCasesFake{&f.Address, address}, contactCasesFake{&f.Contact, contact}, replyCasesFake{&f.Reply, reply}, sizeCasesFake{&f.Size, size}, stockCasesFake{&f.Stock, stock})
+	return app.New(leavesFake{&f.Leaves, leaves}, stageStateFake{&f.Stage}, cartsStateFake{&f.Carts}, ordersStateFake{&f.Orders}, memoStateFake{&f.Memo}, memoKindStateFake{&f.MemoKind}, checkoutStateFake{&f.Checkout}, addressCasesFake{&f.Address, address}, contactCasesFake{&f.Contact, contact}, replyCasesFake{&f.Reply, reply}, sizeCasesFake{&f.Size, size}, stockCasesFake{&f.Stock, stock})
 }

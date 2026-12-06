@@ -32,6 +32,8 @@ namespace app {
   state carts: list<Item>;
   /** 注文 */
   state orders: list<Item>;
+  /** メモ */
+  state memo: nullable<string>;
 
   /** 型で決まる値の分類（variant。残りのケースが、残りのアーム Blank と Note を受ける） */
   classify PageKind of Page {
@@ -85,6 +87,12 @@ namespace app {
     InStock: findItem as Item;
     SoldOut: findItem as Item;
     Unknown;
+  }
+  /** 述語で決まる状態の分類。状態を、scalar に絞り込む（省略可能を外すケースと、外さないケース） */
+  classify MemoKind of memo {
+    Mailable: memo as Email;
+    Kept: memo as Email?;
+    Plain;
   }
   /** 述語で決まる状態の分類 */
   classify Checkout of carts, orders {
@@ -323,6 +331,24 @@ namespace app {
       Big   => "big";
       Small => "small";
       Tiny  => throw Bad;
+    };
+  }
+
+  // 述語で決まる状態の分類の、ブロックのアーム: ブロックの中の文が読んだ状態を、絞り込んだ値の式に置き換える（文ごとに、読み直す）。
+  // 読んだ値の変数は、先に作った変数（Mailable の枝の memo）と当たるので、Kept の枝では memo_
+  export fn memoMail(): string
+  {
+    return match (by MemoKind) {
+      Mailable => {
+        val first = send(memo);
+        show(first);
+        return send(memo);
+      };
+      Kept => {
+        show("kept");
+        return remember(memo);
+      };
+      Plain => "plain";
     };
   }
 

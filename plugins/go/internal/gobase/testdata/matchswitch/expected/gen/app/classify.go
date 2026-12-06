@@ -94,6 +94,54 @@ func ClassifyStock(ctx context.Context, c StockCases, v *Item) (Stock, error) {
 	return types.ClassifyStock(ctx, c, v)
 }
 
+// MemoKind は述語で決まる状態の分類。状態を、scalar に絞り込む（省略可能を外すケースと、外さないケース）
+type MemoKind int
+
+const (
+	MemoKindMailable MemoKind = iota
+	MemoKindKept
+	MemoKindPlain
+)
+
+// ClassifyMemoKind は、状態の分類 app.MemoKind の今のケースを返す。すべての述語を呼び、真になった数を数える。
+func ClassifyMemoKind(ctx context.Context, s MemoKindState) (MemoKind, error) {
+	var hits []string
+	var kind MemoKind
+	var first error
+	if ok, err := s.Mailable(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Mailable")
+		kind = MemoKindMailable
+	}
+	if ok, err := s.Kept(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Kept")
+		kind = MemoKindKept
+	}
+	if ok, err := s.Plain(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Plain")
+		kind = MemoKindPlain
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.MemoKind", Hits: hits}
+}
+
 // Checkout は述語で決まる状態の分類
 type Checkout int
 

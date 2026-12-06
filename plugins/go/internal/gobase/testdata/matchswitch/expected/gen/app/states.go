@@ -29,6 +29,26 @@ type OrdersState interface {
 	Get(ctx context.Context) ([]Item, error)
 }
 
+// MemoState は状態 app.memo（nullable<string>）の単位。実装は New の引数 memo に渡す。
+// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
+type MemoState interface {
+	// IsEmpty は問い合わせ（形 nullable で決まる）: app.memo に値がなければ true。
+	IsEmpty(ctx context.Context) (bool, error)
+	// Get は問い合わせ（形 nullable で決まる）: app.memo の値。なければ nil。
+	Get(ctx context.Context) (*string, error)
+}
+
+// MemoKindState は状態の分類 app.MemoKind（app.memo を対象にした classify）の単位。実装は New の引数 memoKind に渡す。
+// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
+type MemoKindState interface {
+	// Mailable は問い合わせ: ケース Mailable の述語。
+	Mailable(ctx context.Context) (bool, error)
+	// Kept は問い合わせ: ケース Kept の述語。
+	Kept(ctx context.Context) (bool, error)
+	// Plain は問い合わせ: ケース Plain の述語。
+	Plain(ctx context.Context) (bool, error)
+}
+
 // CheckoutState は状態の分類 app.Checkout（app.carts、app.orders を対象にした classify）の単位。実装は New の引数 checkout に渡す。
 // メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type CheckoutState interface {

@@ -103,6 +103,11 @@ type Ops interface {
 	// Throws: app.Bad
 	LiteralSubjects(ctx context.Context) (string, error)
 
+	// MemoMail は op app.memoMail。
+	//
+	// Reads: app.memo
+	MemoMail(ctx context.Context) (string, error)
+
 	// CheckoutNote は op app.checkoutNote。
 	//
 	// Reads: app.carts, app.orders
@@ -145,8 +150,8 @@ type Leaves interface {
 
 // New はこの名前空間の Ops を組み立てる。引数の並びは、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）。
 // 引数が nil かどうかは確かめない。
-func New(leaves Leaves, stage StageState, carts CartsState, orders OrdersState, checkout CheckoutState, address AddressCases, contact ContactCases, reply ReplyCases, size SizeCases, stock StockCases) Ops {
-	return &ops{leaves: leaves, stage: stage, carts: carts, orders: orders, checkout: checkout, address: address, contact: contact, reply: reply, size: size, stock: stock}
+func New(leaves Leaves, stage StageState, carts CartsState, orders OrdersState, memo MemoState, memoKind MemoKindState, checkout CheckoutState, address AddressCases, contact ContactCases, reply ReplyCases, size SizeCases, stock StockCases) Ops {
+	return &ops{leaves: leaves, stage: stage, carts: carts, orders: orders, memo: memo, memoKind: memoKind, checkout: checkout, address: address, contact: contact, reply: reply, size: size, stock: stock}
 }
 
 // ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。
@@ -155,6 +160,8 @@ type ops struct {
 	stage    StageState
 	carts    CartsState
 	orders   OrdersState
+	memo     MemoState
+	memoKind MemoKindState
 	checkout CheckoutState
 	address  AddressCases
 	contact  ContactCases
