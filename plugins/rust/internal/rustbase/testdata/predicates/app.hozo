@@ -1,0 +1,207 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「match」のうち、述語で決まる分類の行を、一か所ずつ使う: 「分け方」の、
+// 述語で決まる値の分類・op の分類と、述語で決まる状態の分類。「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」。
+// 各 op の上のコメントが、その op が確かめる行。標準の分類と、型で決まる分類は、入力 matches。
+
+/** 別の名前空間の分類: 判定の関数と enum は、完全なパス。述語は、app の Impl::new の引数 */
+namespace kinds {
+  model Parcel { name: string; price: int; }
+  /** 大きさ */
+  classify Size of Parcel { Big; Small; Tiny; }
+}
+
+/** 述語で決まる分類での match */
+namespace app {
+  scalar Email extends string;
+  // 型の輪: Item の next は Option<Box<Item>>
+  model Item { name: string; next: Item?; }
+  model Title { title: string; }
+  // 同じ型のアームを二つ持つ union と、アームが一つだけの union
+  union Page { Ready: Title; Code: int; Draft: Title; }
+  union Only { One: Title; }
+  // 型の輪: Chain のアーム More は Box<Option<Link>>
+  model Link { label: string; rest: Chain?; }
+  union Chain { End: Title; More: Link?; }
+  exception Bad;
+  exception Gone;
+
+  state log: list<string>;
+  state token: nullable<Email>;
+  effect fn say(text: string): effects log.post;
+  effect fn keep(email: Email): effects token.put;
+  effect fn mark(flag: boolean): effects log.post;
+  effect fn note(text: string, email: Email?): effects log.post;
+  /** 人が書く葉 */
+  fn findItem(name: string): Item?;
+  fn fail(): never throws Gone;
+
+  // 述語の要る絞り込み（string を scalar に）と、as を持たないケース
+  classify Address of string { Valid: string as Email; Invalid; }
+  // 対象が省略可能: 取り出してから scalar に絞る（Mail）、取り出すだけ（Text）、as を持たないケース
+  classify Contact of string? { Mail: string? as Email; Text: string? as string; Silent; }
+  // op の分類: 同じ型に絞り込むケースが二つ（presence の as）
+  classify Stock of findItem { InStock: findItem as Item; SoldOut: findItem as Item; Unknown; }
+  // variant の as を持つ、述語で決まる分類: 絞り込んだ型のアームが、union に二つ
+  classify Kind of Page { Short: Page as Title; Long: Page as Title; Other; }
+  // アームが一つだけの union を、そのアームの型に絞る
+  classify Sole of Only { Good: Only as Title; Poor: Only as Title; }
+  // 省略可能な union を、アームの型に絞る（Some と、ヴァリアントの入れ子）
+  classify Cover of Page? { Titled: Page? as Title; Bare; }
+  // literal の as を持つ、述語で決まる分類
+  classify Hot of boolean { Yes: boolean as true; Unsure; }
+  // 型で決まる分類（残りのケースが、型の輪の中のアームを受ける）と、その中で使う、述語で決まる分類
+  classify ChainKind of Chain { Ended: Chain as Title; Linked: Chain as else; }
+  classify LinkKind of Link? { Named: Link? as Link; Blank; }
+  // 述語で決まる状態の分類（単位になる）
+  classify Session of token { Active: token as Email; Idle: token as Email; Out; }
+
+  // 別の名前空間の値の分類: return match。アームの並びは、ケースの宣言の順。ケースで絞っただけの対象は、置き換えない
+  export fn sizeLabel(parcel: kinds.Parcel): string {
+    return match (parcel by kinds.Size) {
+      Small => "small";
+      Big => parcel.name;
+      Tiny => "tiny";
+    };
+  }
+
+  // else のアームは、受けるケースを `|` でつないだアーム。文の match（呼び出しと none）
+  export fn sizeNote(parcel: kinds.Parcel): string {
+    match (parcel by kinds.Size) {
+      Big => say(parcel.name);
+      else => none;
+    }
+    return match (parcel by kinds.Size) {
+      Tiny => "tiny";
+      else => "normal";
+    };
+  }
+
+  // scalar に絞り込む: 束ねずに、<scalar>(<値>) で包む。省略可能な対象は、let … else で取り出してから包む、取り出すだけ
+  export fn mail(addr: string, contact: string?) {
+    match (addr by Address) {
+      Valid => keep(addr);
+      Invalid => say("invalid");
+    }
+    match (contact by Contact) {
+      Mail => keep(contact);
+      Text => say(contact);
+      Silent => none;
+    }
+  }
+
+  // op の分類: val の match。let … else を持つアームは、ブロック。絞り込んだ対象を使わないアームは、let を置かない（throw、
+  // 「返らない」呼び出し）
+  export fn price(name: string): string
+    throws Bad, Gone
+  {
+    val item = findItem(name);
+    val value = match (item by Stock) {
+      InStock => item.name;
+      SoldOut => throw Bad;
+      Unknown => fail();
+    };
+    return value;
+  }
+
+  // 対象の型が、分類の対象の型と、Box の有無で違う: 先に let v<n> に受ける。let … else の右は、仕様に書いた対象（束ねるのは &Box<Item>）
+  export fn nextStock(item: Item): string {
+    return match (item.next by Stock) {
+      InStock => item.next.name;
+      else => "none";
+    };
+  }
+
+  // 対象が名前でもパスでもない（リテラル、レコードのリテラル）: 先に let v<n> に受ける
+  export fn literalSubjects(): string
+    throws Bad
+  {
+    val a = match ("x@example.com" by Address) {
+      Valid => "ok";
+      else => "ng";
+    };
+    say(a);
+    return match ({ name: "box", price: 3 } by kinds.Size) {
+      Big => "big";
+      Small => "small";
+      Tiny => throw Bad;
+    };
+  }
+
+  // variant の絞り込み: 同じ型のアームが二つ（`|` でつなぎ、丸かっこで囲む）。アームが一つだけの union（else を付けない）
+  export fn kind(page: Page): string {
+    return match (page by Kind) {
+      Short => page.title;
+      Long => "long";
+      Other => "other";
+    };
+  }
+  export fn sole(only: Only): string {
+    return match (only by Sole) {
+      Good => only.title;
+      Poor => "poor";
+    };
+  }
+
+  // 述語で決まる状態の分類: match の前に、状態を読まない。絞り込んだ状態を使うアームだけが、頭で読む
+  export fn session(): string {
+    return match (by Session) {
+      Active => {
+        keep(token);
+        return "active";
+      };
+      Idle => "idle";
+      Out => "out";
+    };
+  }
+
+  // Some と、ヴァリアントの入れ子のパターン
+  export fn cover(page: Page?): string {
+    return match (page by Cover) {
+      Titled => page.title;
+      Bare => "bare";
+    };
+  }
+
+  // リテラルの型に絞り込んだ対象は、そのリテラルの式。let を置かない
+  export fn hot(flag: boolean) {
+    match (flag by Hot) {
+      Yes => mark(flag);
+      Unsure => none;
+    }
+  }
+
+  // let … else は、アームの本体だけが使う状態を読む let より前。アームの並びは、受ける最初のケースの順（else のアームが先）
+  export fn pick(contact: string?) {
+    match (contact by Contact) {
+      Text => note(contact, token);
+      else => none;
+    }
+  }
+
+  // 外側のアームが絞り込んだ対象: 外での型は、外側のアームの中の型。分類の対象の型（Item?）と違うので、let v<n> に受け、
+  // 絞り込んだ型（Item）は、外と同じなので、let … else を置かない
+  export fn known(name: string): string {
+    val item = findItem(name);
+    return match (item by nullable) {
+      Some => {
+        return match (item by Stock) {
+          InStock => item.name;
+          else => "sold";
+        };
+      };
+      None => "none";
+    };
+  }
+
+  // Box の中の値を束ねた名前（&Box<Link?>）が対象: 判定の関数の引数も、let … else の右も &**v<n>
+  export fn link(chain: Chain): string {
+    return match (chain by ChainKind) {
+      Ended => "end";
+      Linked => {
+        return match (chain by LinkKind) {
+          Named => chain.label;
+          Blank => "blank";
+        };
+      };
+    };
+  }
+}
