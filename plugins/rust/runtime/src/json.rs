@@ -607,9 +607,9 @@ mod tests {
             note: Some(String::from("n")),
         };
         assert_eq!(to_string(&full).unwrap(), r#"{"kind":"line","id":7,"note":"n"}"#);
-        // 知らないキーは読み飛ばし、null の省略可能は None、同じキーが二度あれば後の値
+        // 知らないキーは読み飛ばし、null の省略可能は None
         assert_eq!(
-            from_str::<Line>(r#"{"extra":{"a":[1]},"note":null,"id":1,"kind":"line","id":7}"#).unwrap(),
+            from_str::<Line>(r#"{"extra":{"a":[1]},"note":null,"kind":"line","id":7}"#).unwrap(),
             line
         );
         assert_eq!(from_str::<Line>(r#"{"kind":"line","id":7,"note":"n"}"#).unwrap(), full);
@@ -701,6 +701,270 @@ mod tests {
         let missing = buffer(&json!({"of": 1})).unwrap();
         assert!(missing.arm::<serde_json::Error>("t.Type", &arms).is_err());
         assert!(unreadable::<Shape, _>(&json!(1), "t.Type").is_err());
+    }
+
+    // 生成したコードと同じ書き方の model: model Doc { line: Line; data: unknown; tags: Tags; shape: Shape?; }
+    // （Tags は、インデックスの model { [name: string]: string; }）
+    #[derive(Debug, Clone, PartialEq)]
+    struct Doc {
+        line: Line,
+        data: serde_json::Value,
+        tags: BTreeMap<String, String>,
+        shape: Option<Shape>,
+    }
+
+    impl Json for Doc {
+        fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            let mut m = begin_object(s)?;
+            write_field(&mut m, "line", &self.line)?;
+            write_field(&mut m, "data", &self.data)?;
+            write_field(&mut m, "tags", &self.tags)?;
+            write_optional(&mut m, "shape", &self.shape)?;
+            end_object(m)
+        }
+
+        fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            read_object(d)
+        }
+    }
+
+    impl Object for Doc {
+        const NAME: &'static str = "test.Doc";
+
+        fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+            let mut f0 = None;
+            let mut f1 = None;
+            let mut f2 = None;
+            let mut f3 = None;
+            while let Some(key) = next_key(&mut a)? {
+                match key.as_str() {
+                    "line" => f0 = Some(read_field(&mut a)?),
+                    "data" => f1 = Some(read_field(&mut a)?),
+                    "tags" => f2 = Some(read_field(&mut a)?),
+                    "shape" => f3 = read_field(&mut a)?,
+                    _ => skip(&mut a)?,
+                }
+            }
+            Ok(Self {
+                line: required(f0, "line")?,
+                data: required(f1, "data")?,
+                tags: required(f2, "tags")?,
+                shape: f3,
+            })
+        }
+    }
+
+    // union Either { Doc: Doc; Point: Point; }（印を持たない: Doc の決め手は line、data、tags、Point の決め手は x）
+    #[derive(Debug, Clone, PartialEq)]
+    enum Either {
+        Doc(Box<Doc>),
+        Point(Point),
+    }
+
+    impl Json for Either {
+        fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            match self {
+                Self::Doc(v) => Json::write(v, s),
+                Self::Point(v) => Json::write(v, s),
+            }
+        }
+
+        fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            let v = buffer(d)?;
+            let arm = v.arm("test.Either", &[Arm::Keys(&["line", "data", "tags"]), Arm::Keys(&["x"])])?;
+            match arm {
+                0 => Ok(Self::Doc(v.read()?)),
+                1 => Ok(Self::Point(v.read()?)),
+                _ => Err(v.unreadable("test.Either")),
+            }
+        }
+    }
+
+    // union Tagged { Line: Line; Other: { kind: "other"; id: int; }; }（印 kind で見分ける。Other は、ここでは、読まない）
+    #[derive(Debug, Clone, PartialEq)]
+    enum Tagged {
+        Line(Line),
+    }
+
+    impl Json for Tagged {
+        fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            match self {
+                Self::Line(v) => Json::write(v, s),
+            }
+        }
+
+        fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            let v = buffer(d)?;
+            let arm = v.arm("test.Tagged", &[Arm::Tag("kind", "\"line\""), Arm::Tag("kind", "\"other\"")])?;
+            match arm {
+                0 => Ok(Self::Line(v.read()?)),
+                _ => Err(v.unreadable("test.Tagged")),
+            }
+        }
+    }
+
+    // Doc の JSON。line、data、tags、shape の値の JSON を、差し替える。
+    fn doc(line: &str, data: &str, tags: &str, shape: &str) -> String {
+        format!(r#"{{"line":{line},"data":{data},"tags":{tags},"shape":{shape}}}"#)
+    }
+
+    const LINE: &str = r#"{"kind":"line","id":7}"#;
+
+    // 同じキーを二度持つオブジェクトは、読めない値（Base.JSON。決定 LANG_ADR143）: 型に照らして読むオブジェクトの、どれでも。
+    #[test]
+    fn duplicate_keys_are_unreadable() {
+        // model（使うキー、省略可能なキー、リテラルの型のキー、値が同じ、前の値が型に合わない、逃がした字、知らないキー）
+        for bad in [
+            r#"{"kind":"line","id":1,"id":7}"#,
+            r#"{"kind":"line","id":7,"id":7}"#,
+            r#"{"kind":"line","id":"x","id":7}"#,
+            r#"{"kind":"line","id":7,"note":"a","note":null}"#,
+            r#"{"kind":"line","kind":"line","id":7}"#,
+            r#"{"kind":"line","id":1,"\u0069d":7}"#,
+            r#"{"kind":"line","id":7,"n\u006fte":"a","\u006eote":"b"}"#,
+            r#"{"kind":"line","id":7,"future":1,"future":2}"#,
+            r#"{"kind":"line","id":7,"a\"b":1,"a\u0022b":2}"#,
+        ] {
+            assert!(from_str::<Line>(bad).is_err(), "{bad}");
+        }
+        // 入れ子の model、配列の要素、省略可能な値、インデックスの model とその値
+        assert!(from_str::<Doc>(&doc(r#"{"kind":"line","id":7,"id":7}"#, "0", "{}", "null")).is_err());
+        assert!(from_str::<Vec<Point>>(r#"[{"x":1},{"x":2,"x":3}]"#).is_err());
+        assert!(from_str::<Option<Point>>(r#"{"x":2,"x":3}"#).is_err());
+        assert!(from_str::<Box<Point>>(r#"{"x":2,"x":3}"#).is_err());
+        assert!(from_str::<BTreeMap<String, String>>(r#"{"k":"v","k":"w"}"#).is_err());
+        assert!(from_str::<BTreeMap<String, String>>(r#"{"k":"v","k":"v"}"#).is_err());
+        assert!(from_str::<BTreeMap<String, String>>(r#"{"k":"v","\u006b":"w"}"#).is_err());
+        assert!(from_str::<BTreeMap<i64, i64>>(r#"{"1":1,"1":2}"#).is_err());
+        assert!(from_str::<BTreeMap<String, Point>>(r#"{"a":{"x":1,"x":2}}"#).is_err());
+        assert!(from_str::<Doc>(&doc(LINE, "0", r#"{"k":"v","k":"v"}"#, "null")).is_err());
+        // unknown の値の中のオブジェクト（入れ子の中も）
+        for bad in [
+            r#"{"n":1,"n":2}"#,
+            r#"{"n":1,"n":1}"#,
+            r#"[1,{"a":[{"n":1,"n":2}]}]"#,
+            r#"{"a":{"b":{"n":1,"\u006e":2}}}"#,
+        ] {
+            assert!(from_str::<serde_json::Value>(bad).is_err(), "{bad}");
+            assert!(from_str::<Option<serde_json::Value>>(bad).is_err(), "{bad}");
+            assert!(from_str::<Vec<serde_json::Value>>(&format!("[1,{bad}]")).is_err(), "{bad}");
+            assert!(from_str::<Doc>(&doc(LINE, bad, "{}", "null")).is_err(), "{bad}");
+        }
+        // union のアーム（決め手のキー、決め手でないキー、知らないキー、印のキー）と、アームの中
+        for bad in [
+            r#"{"x":1,"x":2}"#,
+            r#"{"x":1,"x":1}"#,
+            r#"{"x":1,"z":1,"z":2}"#,
+            r#"{"kind":"line","id":7,"note":"a","note":"b"}"#,
+            r#"{"kind":"line","id":7,"\u006bind":"line"}"#,
+        ] {
+            assert!(from_str::<Shape>(bad).is_err(), "{bad}");
+            assert!(from_str::<Vec<Shape>>(&format!("[{bad}]")).is_err(), "{bad}");
+            assert!(from_str::<Doc>(&doc(LINE, "0", "{}", bad)).is_err(), "{bad}");
+        }
+        for bad in [
+            r#"{"kind":"line","kind":"line","id":7}"#,
+            r#"{"kind":"line","kind":"other","id":7}"#,
+            r#"{"kind":"other","kind":"line","id":7}"#,
+            r#"{"kind":"line","id":7,"id":7}"#,
+        ] {
+            assert!(from_str::<Tagged>(bad).is_err(), "{bad}");
+        }
+        for bad in [
+            doc(r#"{"kind":"line","id":7,"id":7}"#, "0", "{}", "null"),
+            doc(LINE, r#"[{"n":1,"n":2}]"#, "{}", "null"),
+            doc(LINE, "0", r#"{"k":"v","k":"w"}"#, "null"),
+            doc(LINE, "0", "{}", r#"{"x":1,"x":2}"#),
+            format!(r#"{{"line":{LINE},"data":0,"tags":{{}},"data":0}}"#),
+            format!(r#"{{"line":{LINE},"data":0,"tags":{{}},"future":0,"future":0}}"#),
+        ] {
+            assert!(from_str::<Either>(&bad).is_err(), "{bad}");
+            assert!(from_str::<Vec<Either>>(&format!("[{bad}]")).is_err(), "{bad}");
+        }
+    }
+
+    // 無視するキーの値の中は、見ない。大文字と小文字の違うキー、別のオブジェクトの同じ名前のキーは、別のキー。
+    #[test]
+    fn duplicate_keys_inside_ignored_values_are_not_looked_at() {
+        let line = Line { id: 7, note: None };
+        let ignored = r#"{"a":1,"a":2,"b":[{"c":1,"c":2}]}"#;
+        assert_eq!(
+            from_str::<Line>(&format!(
+                r#"{{"future":{ignored},"kind":"line","id":7,"Id":1,"ID":{{"id":1,"id":2}}}}"#
+            ))
+            .unwrap(),
+            line
+        );
+        // union のアームでも、アームの中の model でも、同じ
+        assert_eq!(
+            from_str::<Shape>(&format!(r#"{{"x":1,"z":{ignored}}}"#)).unwrap(),
+            Shape::Point(Box::new(Point { x: 1 }))
+        );
+        let want = Doc {
+            line: line.clone(),
+            data: json!({"a": {"n": 1}, "b": {"n": 2}, "c": [{"n": 3}, {"n": 4}], "n": "{\"n\":1,\"n\":2}", "N": 5}),
+            tags: BTreeMap::from([(String::from("k"), String::from("v")), (String::from("K"), String::from("v"))]),
+            shape: Some(Shape::Point(Box::new(Point { x: 1 }))),
+        };
+        let text = format!(
+            r#"{{"line":{{"kind":"line","id":7,"future":{ignored}}},"data":{data},"tags":{{"k":"v","K":"v"}},"shape":{{"x":1,"z":{ignored}}},"future":{ignored}}}"#,
+            data = r#"{"a":{"n":1},"b":{"n":2},"c":[{"n":3},{"n":4}],"n":"{\"n\":1,\"n\":2}","N":5}"#,
+        );
+        assert_eq!(from_str::<Doc>(&text).unwrap(), want);
+        assert_eq!(from_str::<Either>(&text).unwrap(), Either::Doc(Box::new(want.clone())));
+        // 預かった値（union のアーム）から読んでも、JSON の文字列から読んだときと、同じ値
+        assert_eq!(
+            from_str::<Vec<Either>>(&format!("[{text}]")).unwrap(),
+            vec![Either::Doc(Box::new(want))]
+        );
+        assert_eq!(
+            from_str::<Tagged>(r#"{"id":7,"note":null,"kind":"line"}"#).unwrap(),
+            Tagged::Line(line)
+        );
+    }
+
+    // 預かった値（union のアーム）の中の、どの型も、JSON の文字列から読むときと、同じに読める。
+    #[test]
+    fn buffered_values_read_like_text() {
+        fn both<T: Json + PartialEq + fmt::Debug>(text: &str) -> Option<T> {
+            let direct = from_str::<T>(text).ok();
+            let mut d = serde_json::Deserializer::from_str(text);
+            let buffered = buffer(&mut d).ok().and_then(|v| v.read::<T, serde_json::Error>().ok());
+            assert_eq!(direct, buffered, "{text}");
+            direct
+        }
+        assert_eq!(both::<i64>("-9007199254740993"), Some(-9_007_199_254_740_993));
+        assert_eq!(both::<i64>("1.5"), None);
+        assert_eq!(both::<f64>("2"), Some(2.0));
+        assert_eq!(both::<String>(r#""a\"b""#), Some(String::from("a\"b")));
+        assert_eq!(both::<bool>("true"), Some(true));
+        assert_eq!(both::<Option<i64>>("null"), Some(None));
+        assert_eq!(both::<i64>("null"), None);
+        assert_eq!(both::<Vec<Vec<i64>>>("[null,[1]]"), Some(vec![vec![], vec![1]]));
+        assert_eq!(
+            both::<Vec<Option<String>>>(r#"["a",null]"#),
+            Some(vec![Some(String::from("a")), None])
+        );
+        assert_eq!(both::<serde_json::Value>("null"), None);
+        assert_eq!(
+            both::<serde_json::Value>(r#"{"a":[1,null,"x"]}"#),
+            Some(json!({"a": [1, null, "x"]}))
+        );
+        assert_eq!(both::<Date>(r#""2026-11-21""#), Date::new(2026, 11, 21));
+        assert_eq!(
+            both::<BTreeMap<String, Vec<i64>>>(r#"{"a":null,"b":[1]}"#),
+            Some(BTreeMap::from([(String::from("a"), vec![]), (String::from("b"), vec![1])]))
+        );
+        assert_eq!(
+            both::<BTreeMap<i64, bool>>(r#"{"1":true,"-2":false}"#),
+            Some(BTreeMap::from([(1, true), (-2, false)]))
+        );
+        assert_eq!(both::<BTreeMap<i64, bool>>(r#"{"01":true}"#), None);
+        assert_eq!(both::<BTreeMap<i64, bool>>(r#"{"a":true}"#), None);
+        assert_eq!(both::<Point>(r#"{"x":1,"y":{"x":1,"x":2}}"#), Some(Point { x: 1 }));
+        assert_eq!(both::<Point>(r#"{"x":1,"x":1}"#), None);
+        assert_eq!(both::<Point>("[]"), None);
+        assert_eq!(both::<Shape>(r#""any""#), Some(Shape::Any));
     }
 
     #[test]

@@ -254,16 +254,81 @@ func TestUnmarshalJSONNull(t *testing.T) {
 	}
 }
 
-// 知らないキーは無視し、同じキーが二度あれば、後の値。値の後ろに、JSON でないものが続けば、誤り
+// 知らないキーは無視する。値の後ろに、JSON でないものが続けば、誤り
 func TestUnmarshalJSONKeys(t *testing.T) {
 	var line jsonLine
-	if err := UnmarshalJSON([]byte(`{"future":{"a":[1]},"id":1,"id":7}`), &line); err != nil || line.Id != 7 {
+	if err := UnmarshalJSON([]byte(` {"future":{"a":[1]}, "id" : 7 } `), &line); err != nil || line.Id != 7 {
 		t.Errorf("読んだ値 = %#v, %v", line, err)
 	}
-	for _, in := range []string{`{"id":1} x`, `{"id":"1"}`, `{"id":1.5}`, `[]`, `"a"`, ``} {
+	for _, in := range []string{`{"id":1} x`, `{"id":"1"}`, `{"id":1.5}`, `[]`, `"a"`, ``, `{"id":1,}`, `{"id":1,"future":tru}`} {
 		var l jsonLine
 		if err := UnmarshalJSON([]byte(in), &l); err == nil {
 			t.Errorf("読めてしまった（入力 %q）", in)
 		}
+	}
+}
+
+// 同じキーを二度持つオブジェクトは、読めない値（Base.JSON。決定 LANG_ADR143）: 型に照らして読むオブジェクトの、どれでも
+func TestUnmarshalJSONDuplicateKeys(t *testing.T) {
+	order := func(replace, with string) string { return jsonObject(jsonOrderFields, "", replace, with) }
+	for name, c := range map[string]struct {
+		in   string
+		into any
+	}{
+		"model":       {`{"id":1,"id":7}`, new(jsonLine)},
+		"model（値が同じ）": {`{"id":7,"id":7}`, new(jsonLine)},
+		"model（前の値が、型に合わない）":       {`{"id":"x","id":7}`, new(jsonLine)},
+		"model（省略可能なフィールド）":        {`{"id":1,"note":"a","note":null}`, new(jsonLine)},
+		"model（リテラルの型のフィールド）":      {`{"kind":"order",` + order("", "")[1:], new(jsonOrder)},
+		"逃がした字のキー":                 {`{"id":1,"\u0069d":7}`, new(jsonLine)},
+		"逃がした字のキーどうし":              {`{"id":1,"n\u006fte":"a","\u006eote":"b"}`, new(jsonLine)},
+		"知らないキーが二度":                {`{"id":1,"future":1,"future":2}`, new(jsonLine)},
+		"知らないキーが二度（逃がした字）":         {`{"id":1,"a\"b":1,"a\u0022b":2}`, new(jsonLine)},
+		"union も表も持たない model":      {`{"name":"n","name":"m","lines":[]}`, new(jsonPlain)},
+		"入れ子の model":               {order("line", `{"id":1,"id":1}`), new(jsonOrder)},
+		"省略可能な model の中":           {order("", "")[:len(order("", ""))-1] + `,"extra":{"id":1,"id":2}}`, new(jsonOrder)},
+		"配列の要素の model":             {order("lines", `[{"id":1},{"id":2,"id":3}]`), new(jsonOrder)},
+		"インデックスの model":            {`{"k":"v","k":"w"}`, new(jsonTags)},
+		"インデックスの model（逃がした字）":     {`{"k":"v","\u006b":"w"}`, new(jsonTags)},
+		"フィールドのインデックスの model":      {order("tags", `{"k":"v","k":"v"}`), new(jsonOrder)},
+		"インデックスの model の値の model":  {`{"a":{"id":1,"id":2}}`, new(map[string]jsonLine)},
+		"union のアーム（決め手のキー）":       {`{"x":3,"y":4,"x":5}`, new(jsonShape)},
+		"union のアーム（決め手でないキー）":     {`{"id":1,"note":"a","note":"b"}`, new(jsonShape)},
+		"union のアーム（知らないキー）":       {`{"x":3,"y":4,"z":1,"z":2}`, new(jsonShape)},
+		"フィールドの union のアーム":        {order("shape", `{"x":3,"y":4,"y":4}`), new(jsonOrder)},
+		"unknown":                  {`{"n":1,"n":2}`, new(any)},
+		"unknown の中の配列の中":          {`[1,{"a":[{"n":1,"n":2}]}]`, new(any)},
+		"unknown の中のオブジェクトの中":      {`{"a":{"b":{"n":1,"\u006e":2}}}`, new(any)},
+		"フィールドの unknown":           {order("data", `{"n":1,"n":2}`), new(jsonOrder)},
+		"省略可能なフィールドの unknown の入れ子": {order("", "")[:len(order("", ""))-1] + `,"any":[{"n":{"m":1,"m":1}}]}`, new(jsonOrder)},
+		"配列の要素の unknown":           {`[1,{"n":1,"n":2}]`, new([]any)},
+	} {
+		if err := UnmarshalJSON([]byte(c.in), c.into); err == nil {
+			t.Errorf("%s: 読めてしまった（入力 %s）: %#v", name, c.in, reflect.ValueOf(c.into).Elem().Interface())
+		}
+	}
+	// 無視するキーの値の中は、見ない。大文字と小文字の違うキー、入れ子の別のオブジェクトの同じ名前のキーは、別のキー。
+	// 文字列の値の中の、キーに見える文字も、キーではない
+	var line jsonLine
+	in := `{"future":{"a":1,"a":2,"b":[{"c":1,"c":2}]},"id":7,"Id":1,"ID":{"id":1,"id":2}}`
+	if err := UnmarshalJSON([]byte(in), &line); err != nil || line.Id != 7 {
+		t.Errorf("無視するキーの値の中: 読んだ値 = %#v, %v（入力 %s）", line, err, in)
+	}
+	var shape jsonShape
+	in = `{"x":3,"y":4,"z":{"x":1,"x":2}}`
+	if err := UnmarshalJSON([]byte(in), &shape); err != nil || shape != (jsonPoint{X: 3, Y: 4}) {
+		t.Errorf("union のアームの、無視するキーの値の中: 読んだ値 = %#v, %v（入力 %s）", shape, err, in)
+	}
+	var lines map[string]jsonLine
+	in = `{"a":{"id":1,"note":"{\"id\":1,\"id\":2}"},"b":{"id":1}}`
+	if err := UnmarshalJSON([]byte(in), &lines); err != nil || len(lines) != 2 || lines["a"].Id != 1 || lines["b"].Id != 1 {
+		t.Errorf("入れ子の別のオブジェクトの、同じ名前のキー: 読んだ値 = %#v, %v（入力 %s）", lines, err, in)
+	}
+	var data any
+	in = `{"a":{"n":1},"b":{"n":2},"c":[{"n":3},{"n":4}],"n":"{\"n\":1,\"n\":2}","N":5}`
+	want := map[string]any{"a": map[string]any{"n": 1.0}, "b": map[string]any{"n": 2.0},
+		"c": []any{map[string]any{"n": 3.0}, map[string]any{"n": 4.0}}, "n": `{"n":1,"n":2}`, "N": 5.0}
+	if err := UnmarshalJSON([]byte(in), &data); err != nil || !reflect.DeepEqual(data, want) {
+		t.Errorf("unknown: 読んだ値 = %#v, %v（入力 %s）", data, err, in)
 	}
 }

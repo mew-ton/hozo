@@ -296,6 +296,8 @@ func TestUnreadableRequests(t *testing.T) {
 		"本文の項目の中の、省略可能でないフィールドのキーがない": {"/items?dryRun=true", `{"labels":{},"item":{"name":"x","quantity":1}}`, createHeaders, "body: invalid JSON"},
 		"本文の項目の中の、省略可能でないフィールドが null": {"/items?dryRun=true", `{"labels":{},"item":{"name":null,"quantity":1,"tags":[]}}`, createHeaders, "body: invalid JSON"},
 		"boolean のクエリが読めない":           {"/items?dryRun=maybe", createBody, createHeaders, "query dryRun: invalid boolean"},
+		// 本文の項目の値の中のオブジェクトが、同じキーを二度持てば、読めない本文（language.contracts.Base.JSON）
+		"本文の項目の中の、同じキーが二度": {"/items?dryRun=true", `{"labels":{},"item":{"name":"x","name":"x","quantity":1,"tags":[]}}`, createHeaders, "body: invalid JSON"},
 		// フィールドの順に読み、読めなかった最初の理由で終わる
 		"ヘッダも本文も読めない": {"/items", `{`, nil, "header X-Tenant: missing"},
 		"本文もクエリも読めない": {"/items", `{`, createHeaders, "body: invalid JSON"},
