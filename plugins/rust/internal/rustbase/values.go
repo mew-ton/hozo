@@ -115,6 +115,18 @@ func innermost(t ir.Type) ir.Type {
 	}
 }
 
+// isInt は、型 t が、int か、整数のリテラルの型か。
+func isInt(t ir.Type) bool {
+	switch x := t.(type) {
+	case ir.CoreType:
+		return x.Name == ir.CoreInt
+	case ir.LiteralType:
+		_, isInt := x.Literal.(ir.IntLiteral)
+		return isInt
+	}
+	return false
+}
+
 func isFloat(t ir.Type) bool {
 	c, ok := t.(ir.CoreType)
 	return ok && c.Name == ir.CoreFloat
@@ -250,6 +262,13 @@ func (w *wiringBody) align(v value, to ir.Type, boxed bool) string {
 			return v.receiver() + ".iter().map(|" + name + "| " + inner + ").collect::<" + w.rtype(to) + ">()"
 		}
 	}
+	if isFloat(target) && isInt(from) {
+		// 整数のリテラルの型の値を、float に（規則 10。リテラルの型のフィールドを読む式は、path が、小数の形のリテラルで書く）
+		if v.place {
+			return w.own(v) + " as f64"
+		}
+		return v.receiver() + " as f64"
+	}
 	if sc := w.scalar(from); sc != nil {
 		// scalar を、その元の型に（規則 11）
 		return w.align(value{code: v.receiver() + ".0", typ: sc.Base, place: v.place}, to, boxed)
@@ -267,7 +286,7 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 		if l == nil {
 			return value{code: "()"}
 		}
-		v := w.path(value{code: l.rust, typ: l.typ, place: true, detached: true}, x.Path[1:])
+		v := w.path(value{code: l.rust, typ: l.typ, place: true, detached: true}, x.Path[1:], isFloat(innermost(hint)))
 		if !v.detached || len(x.Path) == 1 {
 			w.read[l.id] = true
 		}
@@ -276,11 +295,17 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 	case ir.StateAtom:
 		name, read := w.states[x.State]
 		st, isState := ir.As[ir.State](w.e.lookup(x.State))
+		if isState && !read && w.e.detachedPath(st.Type, x.Path) {
+			// リテラルの型のフィールドだけを読む式は、状態の値を使わない（その状態は、読んでいない）
+			v := w.path(value{typ: st.Type}, x.Path, isFloat(innermost(hint)))
+			v.detached = false
+			return v
+		}
 		if !read || !isState {
 			w.internal("%s の状態 %s を、文の前で読んでいない", w.where, x.State)
 			return value{code: "()"}
 		}
-		v := w.path(value{code: name, typ: st.Type, place: true}, x.Path)
+		v := w.path(value{code: name, typ: st.Type, place: true}, x.Path, isFloat(innermost(hint)))
 		v.detached = false
 		return v
 	case ir.LiteralAtom:
@@ -335,8 +360,8 @@ func (w *wiringBody) atom(a ir.Atom, hint ir.Type) value {
 
 // path は、式 v から、フィールドのパス path を辿った式（同「値」の name のパス、「リテラルの型のフィールド」、「省略可能を通るパス」）。
 // v.detached は、ここまでの式が、頭の名前を読んでいないこと（呼ぶ側が、真で渡す）: 戻り値の detached は、辿った先が、頭の名前を
-// 読まない式（リテラルの型のフィールド）になったこと。
-func (w *wiringBody) path(v value, path []string) value {
+// 読まない式（リテラルの型のフィールド）になったこと。float は、当てはめる型が float（整数のリテラルの型のフィールドを、小数の形で書く）。
+func (w *wiringBody) path(v value, path []string, float bool) value {
 	if len(path) == 0 {
 		v.detached = false
 		return v
@@ -345,7 +370,7 @@ func (w *wiringBody) path(v value, path []string) value {
 	if o, optional := t.(ir.OptionalType); optional {
 		// 省略可能な model を通る: クロージャの中で、残りのパスを辿る
 		name, release := w.temp()
-		inner := w.path(value{code: name, typ: o.Of, place: true, detached: true}, path)
+		inner := w.path(value{code: name, typ: o.Of, place: true, detached: true}, path, float)
 		method := "map"
 		typ := ir.Type(ir.OptionalType{Of: inner.typ})
 		if _, already := stripCase(inner.typ).(ir.OptionalType); already {
@@ -370,10 +395,13 @@ func (w *wiringBody) path(v value, path []string) value {
 		}
 		if lt, isLiteral := stripCase(f.Type).(ir.LiteralType); isLiteral {
 			// リテラルの型のフィールドを読む式は、そのリテラルの式
+			if _, isInt := lt.Literal.(ir.IntLiteral); isInt && float {
+				return value{code: literal(lt.Literal, true), typ: ir.CoreType{Name: ir.CoreFloat}, detached: true}
+			}
 			return value{code: literal(lt.Literal, false), typ: literalType(lt.Literal), detached: true}
 		}
 		boxed := strings.HasPrefix(w.e.fieldType(m, f), "Option<Box<")
-		return w.path(value{code: v.code + "." + ident(f.Name), typ: f.Type, place: true, boxed: boxed}, path[1:])
+		return w.path(value{code: v.code + "." + ident(f.Name), typ: f.Type, place: true, boxed: boxed}, path[1:], float)
 	}
 	w.internal("%s のパスのフィールド %s が、model %s にない", w.where, path[0], m.Name)
 	return value{code: "()"}
@@ -417,3 +445,28 @@ func (w *wiringBody) record(r ir.RecordAtom, hint ir.Type) value {
 	return value{code: b.String(), typ: ref}
 }
 
+
+// detachedPath は、型 t の値から、フィールドのパス path を辿る式が、その値を使わない式（省略可能を通らずに、リテラルの型の
+// フィールドに着くパス。Requirement.RUST_REQ8 の「リテラルの型のフィールド」）か。
+func (e *emitter) detachedPath(t ir.Type, path []string) bool {
+	for _, name := range path {
+		ref, isRef := stripCase(t).(ir.RefType)
+		m, isModel := ir.As[ir.Model](e.lookup(ref.Target))
+		if !isRef || !isModel {
+			return false
+		}
+		found := false
+		for _, f := range m.Fields {
+			if f.Name == name {
+				if isLiteralType(stripCase(f.Type)) {
+					return true
+				}
+				t, found = f.Type, true
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return false
+}

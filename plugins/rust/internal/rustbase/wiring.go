@@ -97,7 +97,7 @@ func (w *wiringBody) run() string {
 		case ir.ForStmt:
 			w.taken[ident(s.Var)] = true
 		}
-		for _, state := range ownStates(st) {
+		for _, state := range w.e.ownStates(st) {
 			w.taken[ident(short(state))] = true
 		}
 	})
@@ -196,7 +196,7 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 	switch s := st.(type) {
 	case ir.ValStmt:
 		if s.Type == nil {
-			w.unimplemented("型の決まらない val " + s.Name)
+			w.unimplemented("型の決まらない val " + s.Name + "（未決: #451）")
 			w.declare(s.Name, ir.CoreType{Name: ir.CoreUnknown})
 			return lines, false
 		}
@@ -378,14 +378,17 @@ func ownAtoms(st ir.Statement) []ir.Atom {
 	return out
 }
 
-// ownStates は、文 st そのものの値が読む状態の FQN（現れる順。同じ状態は、一度）。
-func ownStates(st ir.Statement) []string {
+// ownStates は、文 st そのものの値が読む状態の FQN（現れる順。同じ状態は、一度）。値を使わない式（detachedPath）の状態は、読まない。
+func (e *emitter) ownStates(st ir.Statement) []string {
 	var out []string
 	seen := map[string]bool{}
 	var walk func(a ir.Atom)
 	walk = func(a ir.Atom) {
 		switch x := a.(type) {
 		case ir.StateAtom:
+			if s, isState := ir.As[ir.State](e.lookup(x.State)); isState && e.detachedPath(s.Type, x.Path) {
+				return
+			}
 			if !seen[x.State] {
 				seen[x.State] = true
 				out = append(out, x.State)
@@ -415,7 +418,7 @@ func ownStates(st ir.Statement) []string {
 func (w *wiringBody) readStates(st ir.Statement) []string {
 	w.states = map[string]string{}
 	var lines []string
-	for _, state := range ownStates(st) {
+	for _, state := range w.e.ownStates(st) {
 		var u *unit
 		for _, x := range w.e.units {
 			if x.state != nil && x.state.Name == state {

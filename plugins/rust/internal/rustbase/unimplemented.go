@@ -23,7 +23,7 @@ import (
 // 配線の本体の書き方（wiring.go。入力 notyetwiring）:
 //   - match: match の文、match を返す return、match を入れる val の文と、値を入れる文、match を集める文
 //     （Requirement.RUST_REQ8 の「match」の、分け方と、アームの本体のすべて。アームの throw を含む）
-//   - 型の決まらない val（`val x = none;`: Statement の type がない。Rust の let に書く型がない）
+//   - 型の決まらない val（`val x = none;`: Statement の type がない。Rust の let に書く型がない。未決: #451）
 //
 // checkUnimplemented と wiring.go は、次の形も断るが、検査を通る仕様では、ほかの診断が先に出るので、入力を持たない:
 //   - throw の文: 書けるのは、match のアームと catch の中だけ（match は、上の「match」。catch は、RUST_REQ22）

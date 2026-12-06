@@ -99,7 +99,7 @@ func (e *emitter) genOps() string {
 			block("pub trait Seams", methods))
 	}
 
-	// Impl と new: 引数（= フィールド）は、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）、別の名前空間（FQN の辞書順）、seams
+	// Impl と new: 引数（= フィールド）は、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）、別の名前空間（名前の辞書順）、seams
 	var fields, args, inits strings.Builder
 	var kinds []string
 	param := func(name, typ, init string) {
