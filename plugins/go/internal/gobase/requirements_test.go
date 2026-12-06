@@ -42,8 +42,13 @@ func (requirements) UnionJSON(t *testing.T) {
 	behaveOnly(t, "json", "TestUnionArms|TestUnionInside|TestUnreadableUnion")
 }
 
-// 述語が、宣言と食い違うケースを返したら、Go の実行時の例外（panic）で止まる: 入力 matchswitch の出力を、動かす
+// 述語が、値の形で当たらない値に、ケースを返したら、Go の実行時の例外（panic）で止まる: 入力 mismatch（値の分類）と matchswitch
+// （状態の分類）の出力を、動かす。走らせるのは、約束のうち、基底 go が、今、満たしている範囲のテスト（名前が
+// TestPredicateMismatchPanics で始まるもの）だけ。満たしていない二点（Go の型が nil を持つ位置は、止まらない。未決: #493。
+// 止まる所が、アームの頭でない。未決: #491）は、この口では確かめず、入力 mismatch の TestOpen493…、TestOpen491… が、今の
+// 振る舞いを固定する（GO_REQ8 が走らせる）
 func (requirements) PredicateMismatch(t *testing.T) {
+	behaveOnly(t, "mismatch", "TestPredicateMismatchPanics.*")
 	behaveOnly(t, "matchswitch", "TestPredicateMismatchPanics")
 }
 

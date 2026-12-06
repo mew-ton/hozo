@@ -435,3 +435,16 @@ func TestUnknownNumbersAreExact(t *testing.T) {
 		t.Errorf("Go の数を書く: %s, %v", out, err)
 	}
 }
+
+// 人のコードが作った json.Number が、JSON の数の字の並びでなければ、MarshalJSON は、error を返す。空の json.Number は、0 と書く
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「unknown の値の Go の形」）
+func TestMarshalJSONOfHandMadeNumber(t *testing.T) {
+	for _, n := range []json.Number{"abc", "0x10", "1 2"} {
+		if out, err := MarshalJSON(map[string]any{"n": n}); err == nil {
+			t.Errorf("MarshalJSON(json.Number(%q)) = %s（error でない）", n, out)
+		}
+	}
+	if out, err := MarshalJSON(map[string]any{"n": json.Number("")}); err != nil || string(out) != `{"n":0}` {
+		t.Errorf(`MarshalJSON(json.Number("")) = %s, %v`, out, err)
+	}
+}

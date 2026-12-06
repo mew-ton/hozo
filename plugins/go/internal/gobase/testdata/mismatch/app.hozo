@@ -1,0 +1,134 @@
+// plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と食い違うケースを返したとき」（約束
+// language.contracts.Base.PredicateMismatch）: 人の述語の食い違いが、アームに届く形（絞り込みの種類が predicate の、値の分類の
+// ケースと、述語で決まる状態の分類のケース）を、対象の Go の型ごとに、一つずつ。動かすテスト（behavior_test.go）が、宣言と
+// 食い違う述語を渡す。op はどれも export（出力は一つのパッケージ）。
+
+/** 述語が、宣言と食い違うとき */
+namespace app {
+  scalar Email extends string;
+  model Title { title: string; }
+  model Problem { reason: string; }
+  model Scores { [name: string]: int; }
+  union Page {
+    Ready: Title;
+    Failed: Problem;
+  }
+
+  /** 下書き */
+  state draft: nullable<string>;
+  /** 今の画面 */
+  state page: single<Page>;
+  /** 次の画面 */
+  state next: nullable<Page>;
+  /** 点数 */
+  state scores: nullable<Scores>;
+  /** 行 */
+  state lines: nullable<string[]>;
+  /** 下書きを消す */
+  effect fn clearDraft(): effects draft.delete;
+
+  /** 値の分類。省略可能を外して、scalar に（Go の型は、ポインタから、値に） */
+  classify Draft of string? {
+    Sendable: string? as Email;
+    Blank;
+  }
+  /** 値の分類。省略可能な並びの、省略可能を外して、scalar の並びに（Go の型は、スライスのまま） */
+  classify Mails of string[]? {
+    Listed: string[]? as Email[];
+    Unlisted;
+  }
+  /** 状態の分類。union を、アームの型に */
+  classify PageKind of page {
+    Titled: page as Title;
+    Untitled;
+  }
+  /** 状態の分類。省略可能な union の、省略可能を外す（Go の型は、同じインターフェース） */
+  classify NextKind of next {
+    Present: next as Page;
+    Absent;
+  }
+  /** 状態の分類。省略可能なインデックスの model の、省略可能を外す（Go の型は、同じ map） */
+  classify ScoresKind of scores {
+    Scored: scores as Scores;
+    Unscored;
+  }
+  /** 状態の分類。省略可能な並びの、省略可能を外す（Go の型は、同じスライス） */
+  classify LinesKind of lines {
+    Lined: lines as string[];
+    Unlined;
+  }
+
+  export fn send(addr: Email): string;
+  export fn sendAll(addrs: Email[]): int;
+  export fn titleOf(ready: Title): string;
+  export fn describe(page: Page): string;
+  export fn count(lines: string[]): int;
+  export fn total(scores: Scores): int;
+
+  // 省略可能を外す式 *text
+  export fn sendDraft(text: string?): string {
+    return match (text by Draft) {
+      Sendable => send(text);
+      Blank => "blank";
+    };
+  }
+
+  // 絞り込んだ値を使う式の前に、効果
+  export fn clearAndSend(text: string?): string {
+    return match (text by Draft) {
+      Sendable => {
+        clearDraft();
+        return send(text);
+      };
+      Blank => "blank";
+    };
+  }
+
+  // 絞り込んだ対象を、使わないアーム
+  export fn nameDraft(text: string?): string {
+    return match (text by Draft) {
+      Sendable => "sendable";
+      Blank => "blank";
+    };
+  }
+
+  // 並び: 外す式がない
+  export fn sendMails(addrs: string[]?): int {
+    return match (addrs by Mails) {
+      Listed => sendAll(addrs);
+      Unlisted => 0;
+    };
+  }
+
+  // union のアームを取り出す式 page.(Title)
+  export fn show(): string {
+    return match (by PageKind) {
+      Titled => titleOf(page);
+      Untitled => "untitled";
+    };
+  }
+
+  // union: 外す式がない
+  export fn showNext(): string {
+    return match (by NextKind) {
+      Present => describe(next);
+      Absent => "absent";
+    };
+  }
+
+  // インデックスの model: 外す式がない
+  export fn totalScores(): int {
+    return match (by ScoresKind) {
+      Scored => total(scores);
+      Unscored => 0;
+    };
+  }
+
+  // 並び（状態）: 外す式がない
+  export fn countLines(): int {
+    return match (by LinesKind) {
+      Lined => count(lines);
+      Unlined => 0;
+    };
+  }
+}
