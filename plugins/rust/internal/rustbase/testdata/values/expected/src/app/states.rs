@@ -50,6 +50,10 @@ pub trait LogState {
     fn take_optional_tags(&self, v: &Option<Vec<String>>) -> Result<(), hozo_runtime::Error>;
     /// take_optional_strings は命令（効果 app.takeOptionalStrings、effects app.log.post）。
     fn take_optional_strings(&self, v: &Vec<Option<String>>) -> Result<(), hozo_runtime::Error>;
+    /// take_page は命令（効果 app.takePage、effects app.log.post）。
+    fn take_page(&self, v: &crate::kit::Page) -> Result<(), hozo_runtime::Error>;
+    /// take_card は命令（効果 app.takeCard、effects app.log.post）。
+    fn take_card(&self, v: &crate::kit::Card) -> Result<(), hozo_runtime::Error>;
 }
 
 /// MeState は状態 app.me（nullable<app.Account>）の単位。実装は Impl::new の引数 me に渡す。
@@ -58,4 +62,10 @@ pub trait MeState {
     fn is_empty(&self) -> Result<bool, hozo_runtime::Error>;
     /// get は問い合わせ（形 nullable で決まる）: app.me の値。なければ None。
     fn get(&self) -> Result<Option<Account>, hozo_runtime::Error>;
+}
+
+/// OwnerState は状態 app.owner（single<app.Profile>）の単位。実装は Impl::new の引数 owner に渡す。
+pub trait OwnerState {
+    /// get は問い合わせ（形 single で決まる）: app.owner の値。
+    fn get(&self) -> Result<Profile, hozo_runtime::Error>;
 }

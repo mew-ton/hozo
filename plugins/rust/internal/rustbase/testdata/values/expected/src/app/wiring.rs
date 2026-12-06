@@ -158,7 +158,59 @@ impl Impl {
         self.log.take_contacts(&vec![Contact::Mail(<Email>::clone(&email)), Contact::Home(<Address>::clone(&address))])?;
         let c: Contact = Contact::Mail(<Email>::clone(&email));
         self.log.take_contact(&c)?;
+        let d: Contact;
+        d = Contact::Via(Box::new(<Relay>::clone(&relay)));
+        self.log.take_contact(&d)?;
         return Ok(Contact::Home(<Address>::clone(&address)));
+    }
+
+    /// floats は op app.floats。
+    ///
+    /// Effects: app.takeFloat, app.takeOptionalFloat, app.takeInt
+    pub fn floats(&self, m: &Measure, o: &Option<Measure>) -> Result<f64, hozo_runtime::Error> {
+        let _ = &m;
+        self.log.take_float(&3.0_f64)?;
+        self.log.take_optional_float(&Some(3.0_f64))?;
+        self.log.take_optional_float(&o.as_ref().map(|_| 3.0_f64))?;
+        self.log.take_int(&3_i64)?;
+        let k: i64 = 3_i64;
+        self.log.take_optional_float(&Some(<i64>::clone(&k) as f64))?;
+        let ok: Option<i64> = o.as_ref().map(|_| 3_i64);
+        self.log.take_optional_float(&ok.as_ref().map(|v0| <i64>::clone(&v0) as f64))?;
+        return Ok(<i64>::clone(&k) as f64);
+    }
+
+    /// owner_kind は op app.ownerKind。
+    ///
+    /// Reads: app.owner
+    /// Effects: app.takeString
+    pub fn owner_kind(&self) -> Result<String, hozo_runtime::Error> {
+        self.log.take_string(&String::from("profile"))?;
+        let k: String = String::from("profile");
+        return Ok(<String>::clone(&k));
+    }
+
+    /// receivers は op app.receivers。
+    ///
+    /// Effects: app.takeString, app.takeOptionalString
+    pub fn receivers(&self, a: &Option<Email>, b: &Email, c: &Option<Email>) -> Result<(), hozo_runtime::Error> {
+        self.log.take_string(&(match &a { Some(v0) => <Email>::clone(&v0), None => <Email>::clone(&b) }).0)?;
+        self.log.take_optional_string(&(match &a { Some(v1) => Some(<Email>::clone(&v1)), None => <Option<Email>>::clone(&c) }).as_ref().map(|v2| <String>::clone(&v2.0)))?;
+        Ok(())
+    }
+
+    /// far は op app.far。
+    ///
+    /// Effects: app.takePage, app.takeCard
+    pub fn far(&self, card: &crate::kit::Card) -> Result<(), hozo_runtime::Error> {
+        self.log.take_page(&crate::kit::Page::Ready(<crate::kit::Card>::clone(&card)))?;
+        self.log.take_card(&crate::kit::Card {
+            id: String::from("c"),
+        })?;
+        self.log.take_page(&crate::kit::Page::Ready(crate::kit::Card {
+            id: String::from("d"),
+        }))?;
+        Ok(())
     }
 
     /// temps は op app.temps。

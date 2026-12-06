@@ -266,6 +266,46 @@ impl hozo_runtime::Json for Contact {
     }
 }
 
+/// Measure は model app.Measure。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Measure {
+    // n は、いつも 3（Rust のフィールドは、ない）
+    pub name: String,
+}
+
+impl hozo_runtime::Json for Measure {
+    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut m = hozo_runtime::json::begin_object(s)?;
+        hozo_runtime::json::write_literal(&mut m, "n", "3")?;
+        hozo_runtime::json::write_field(&mut m, "name", &self.name)?;
+        hozo_runtime::json::end_object(m)
+    }
+
+    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        hozo_runtime::json::read_object(d)
+    }
+}
+
+impl hozo_runtime::json::Object for Measure {
+    const NAME: &'static str = "app.Measure";
+
+    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut f0 = false;
+        let mut f1 = None;
+        while let Some(key) = hozo_runtime::json::next_key(&mut a)? {
+            match key.as_str() {
+                "n" => f0 = hozo_runtime::json::read_literal(&mut a, "n", "3")?,
+                "name" => f1 = Some(hozo_runtime::json::read_field(&mut a)?),
+                _ => hozo_runtime::json::skip(&mut a)?,
+            }
+        }
+        hozo_runtime::json::required_literal(f0, "n")?;
+        Ok(Self {
+            name: hozo_runtime::json::required(f1, "name")?,
+        })
+    }
+}
+
 /// EFFECT_TAKE_STRING は effect app.takeString。
 pub const EFFECT_TAKE_STRING: hozo_runtime::Effect = hozo_runtime::Effect("app.takeString");
 
@@ -325,3 +365,9 @@ pub const EFFECT_TAKE_OPTIONAL_TAGS: hozo_runtime::Effect = hozo_runtime::Effect
 
 /// EFFECT_TAKE_OPTIONAL_STRINGS は effect app.takeOptionalStrings。
 pub const EFFECT_TAKE_OPTIONAL_STRINGS: hozo_runtime::Effect = hozo_runtime::Effect("app.takeOptionalStrings");
+
+/// EFFECT_TAKE_PAGE は effect app.takePage。
+pub const EFFECT_TAKE_PAGE: hozo_runtime::Effect = hozo_runtime::Effect("app.takePage");
+
+/// EFFECT_TAKE_CARD は effect app.takeCard。
+pub const EFFECT_TAKE_CARD: hozo_runtime::Effect = hozo_runtime::Effect("app.takeCard");

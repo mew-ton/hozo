@@ -190,8 +190,42 @@ impl Impl {
     /// Reads: app.title
     /// Effects: app.title.put
     pub fn retitle(&self, title: &String) -> Result<String, hozo_runtime::Error> {
-        self.title.put(&title)?;
         let title_ = self.title.get()?;
-        return Ok(<String>::clone(&title_));
+        let before: String = <String>::clone(&title_);
+        self.title.put(&title)?;
+        return Ok(<String>::clone(&before));
+    }
+
+    /// kind は op app.kind。
+    ///
+    /// Reads: app.type
+    pub fn kind(&self) -> Result<String, hozo_runtime::Error> {
+        let type_ = self.type_.get()?;
+        return Ok(<String>::clone(&type_));
+    }
+
+    /// skip は op app.skip。
+    ///
+    /// Reads: app.v0
+    pub fn skip(&self) -> Result<Option<String>, hozo_runtime::Error> {
+        let v0 = self.v0.get()?;
+        return Ok(v0.as_ref().map(|v1| <String>::clone(&v1.0)));
+    }
+
+    /// clash は op app.clash。
+    ///
+    /// Reads: app.rows, app.current
+    /// Effects: app.save, app.remember
+    pub fn clash(&self, id: &Id) -> Result<Vec<Row>, hozo_runtime::Error> {
+        let rows: Row = self.rows.load(&id)?;
+        self.rows.save(&rows)?;
+        let rows_ = self.rows.get()?;
+        for current in rows_.iter() {
+            let current_ = self.current.get()?;
+            self.current.remember(&current_)?;
+            self.rows.save(&current)?;
+        }
+        let rows_ = self.rows.get()?;
+        return Ok(<Vec<Row>>::clone(&rows_));
     }
 }

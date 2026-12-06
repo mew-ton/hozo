@@ -56,7 +56,7 @@ namespace a {
       };
     }
   }
-  // 型の決まらない val（none だけを入れた val）
+  // 型の決まらない val（none だけを入れた val。未決: #451）
   export fn untyped() {
     val nothing = none;
   }

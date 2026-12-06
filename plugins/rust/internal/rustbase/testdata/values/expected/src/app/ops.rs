@@ -56,6 +56,27 @@ pub trait Ops {
     /// Effects: app.takeContact, app.takeOptionalContact, app.takeContacts
     fn unions(&self, email: &Email, address: &Address, relay: &Relay) -> Result<Contact, hozo_runtime::Error>;
 
+    /// floats は op app.floats。
+    ///
+    /// Effects: app.takeFloat, app.takeOptionalFloat, app.takeInt
+    fn floats(&self, m: &Measure, o: &Option<Measure>) -> Result<f64, hozo_runtime::Error>;
+
+    /// owner_kind は op app.ownerKind。
+    ///
+    /// Reads: app.owner
+    /// Effects: app.takeString
+    fn owner_kind(&self) -> Result<String, hozo_runtime::Error>;
+
+    /// receivers は op app.receivers。
+    ///
+    /// Effects: app.takeString, app.takeOptionalString
+    fn receivers(&self, a: &Option<Email>, b: &Email, c: &Option<Email>) -> Result<(), hozo_runtime::Error>;
+
+    /// far は op app.far。
+    ///
+    /// Effects: app.takePage, app.takeCard
+    fn far(&self, card: &crate::kit::Card) -> Result<(), hozo_runtime::Error>;
+
     /// temps は op app.temps。
     ///
     /// Effects: app.takeOptionalString, app.takeStrings
@@ -71,6 +92,7 @@ pub trait Ops {
 pub struct Impl {
     pub(super) log: std::rc::Rc<dyn LogState>,
     pub(super) me: std::rc::Rc<dyn MeState>,
+    pub(super) owner: std::rc::Rc<dyn OwnerState>,
 }
 
 impl Impl {
@@ -78,10 +100,12 @@ impl Impl {
     pub fn new(
         log: std::rc::Rc<dyn LogState>,
         me: std::rc::Rc<dyn MeState>,
+        owner: std::rc::Rc<dyn OwnerState>,
     ) -> Impl {
         Impl {
             log,
             me,
+            owner,
         }
     }
 }
@@ -125,6 +149,22 @@ impl Ops for Impl {
 
     fn unions(&self, email: &Email, address: &Address, relay: &Relay) -> Result<Contact, hozo_runtime::Error> {
         Impl::unions(self, email, address, relay)
+    }
+
+    fn floats(&self, m: &Measure, o: &Option<Measure>) -> Result<f64, hozo_runtime::Error> {
+        Impl::floats(self, m, o)
+    }
+
+    fn owner_kind(&self) -> Result<String, hozo_runtime::Error> {
+        Impl::owner_kind(self)
+    }
+
+    fn receivers(&self, a: &Option<Email>, b: &Email, c: &Option<Email>) -> Result<(), hozo_runtime::Error> {
+        Impl::receivers(self, a, b, c)
+    }
+
+    fn far(&self, card: &crate::kit::Card) -> Result<(), hozo_runtime::Error> {
+        Impl::far(self, card)
     }
 
     fn temps(&self, v0: &Option<Email>, v2: &Vec<Email>) -> Result<(), hozo_runtime::Error> {

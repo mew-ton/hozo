@@ -49,3 +49,17 @@ pub trait TitleState {
     /// touch は命令（効果 app.touch、effects app.title.put）。
     fn touch(&self) -> Result<(), hozo_runtime::Error>;
 }
+
+/// TypeState は状態 app.type（single<string>）の単位。実装は Impl::new の引数 type_ に渡す。
+pub trait TypeState {
+    /// get は問い合わせ（形 single で決まる）: app.type の値。
+    fn get(&self) -> Result<String, hozo_runtime::Error>;
+}
+
+/// V0State は状態 app.v0（nullable<app.Id>）の単位。実装は Impl::new の引数 v0 に渡す。
+pub trait V0State {
+    /// is_empty は問い合わせ（形 nullable で決まる）: app.v0 に値がなければ true。
+    fn is_empty(&self) -> Result<bool, hozo_runtime::Error>;
+    /// get は問い合わせ（形 nullable で決まる）: app.v0 の値。なければ None。
+    fn get(&self) -> Result<Option<Id>, hozo_runtime::Error>;
+}

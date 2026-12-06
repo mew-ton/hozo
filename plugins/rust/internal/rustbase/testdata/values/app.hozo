@@ -1,6 +1,12 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「値」の表の行と、「型をそろえる」の表の行、「union に入れる」、
 // 「リテラルの型のフィールド」、「省略可能を通るパス」を、一か所ずつ使う。各 op の上のコメントが、その op が確かめる行。
 
+// 別の名前空間の型（app の配線が、完全なパスで書く）
+namespace kit {
+  model Card { id: string; }
+  union Page { Ready: Card; Code: int; }
+}
+
 /** 値の形 */
 namespace app {
   scalar Email extends string;
@@ -13,10 +19,13 @@ namespace app {
   model Relay { to: Contact; }
   // 型の輪の中のアーム（Via は Box<Relay>）と、リテラルの型のアーム
   union Contact { Mail: Email; Home: Address; Via: Relay; Unknown: "unknown"; }
+  // 整数のリテラルの型のフィールド
+  model Measure { n: 3; name: string; }
 
   // 値を受け取る効果（振る舞いのテストが、受け取った値を、記録する）
   state log: list<string>;
   state me: nullable<Account>;
+  state owner: single<Profile>;
   effect fn takeString(v: string): effects log.post;
   effect fn takeInt(v: int): effects log.post;
   effect fn takeFloat(v: float): effects log.post;
@@ -37,6 +46,8 @@ namespace app {
   effect fn takeOptionalContact(v: Contact?): effects log.post;
   effect fn takeOptionalTags(v: string[]?): effects log.post;
   effect fn takeOptionalStrings(v: string?[]): effects log.post;
+  effect fn takePage(v: kit.Page): effects log.post;
+  effect fn takeCard(v: kit.Card): effects log.post;
 
   // 「値」name（パスなし）、name のパス、none
   export fn names(account: Account) {
@@ -126,7 +137,7 @@ namespace app {
   }
 
   // 「union に入れる」scalar のアーム、レコードリテラル、リテラルの型のアーム、型の輪の中のアーム、省略可能な位置、
-  // 並びの要素、型を書いた val、return
+  // 並びの要素、型を書いた val、値を入れる文、return
   export fn unions(email: Email, address: Address, relay: Relay): Contact {
     takeContact(email);
     takeContact({ city: "c", tags: [] });
@@ -136,7 +147,44 @@ namespace app {
     takeContacts([email, address]);
     val c: Contact = email;
     takeContact(c);
+    val d: Contact;
+    d = relay;
+    takeContact(d);
     return address;
+  }
+
+  // 「型をそろえる」整数のリテラルの型の値を float に: リテラルの型のフィールド（小数の形のリテラル。引数 m は、読まれない）、
+  // 省略可能を通るパス、リテラルの型の val（as f64）、その省略可能、return
+  export fn floats(m: Measure, o: Measure?): float {
+    takeFloat(m.n);
+    takeOptionalFloat(m.n);
+    takeOptionalFloat(o.n);
+    takeInt(m.n);
+    val k = m.n;
+    takeOptionalFloat(k);
+    val ok = o.n;
+    takeOptionalFloat(ok);
+    return k;
+  }
+
+  // 「状態の参照」リテラルの型のフィールドだけを読む状態は、読まない（let owner = … を、置かない）
+  export fn ownerKind(): string {
+    takeString(owner.kind);
+    val k = owner.kind;
+    return k;
+  }
+
+  // 「値」coalesce を、メソッドの受け手にする（丸かっこ）: .0 と .as_ref()
+  export fn receivers(a: Email?, b: Email, c: Email?) {
+    takeString(a ?? b);
+    takeOptionalString(a ?? c);
+  }
+
+  // 別の名前空間の型（完全なパス）: union に入れる値、レコード、union に入れるレコード
+  export fn far(card: kit.Card) {
+    takePage(card);
+    takeCard({ id: "c" });
+    takePage({ id: "d" });
   }
 
   // 「名前」途中の値の名前 v<n> は、引数の名前を飛ばす

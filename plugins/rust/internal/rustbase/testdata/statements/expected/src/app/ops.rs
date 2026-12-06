@@ -92,6 +92,22 @@ pub trait Ops {
     /// Reads: app.title
     /// Effects: app.title.put
     fn retitle(&self, title: &String) -> Result<String, hozo_runtime::Error>;
+
+    /// kind は op app.kind。
+    ///
+    /// Reads: app.type
+    fn kind(&self) -> Result<String, hozo_runtime::Error>;
+
+    /// skip は op app.skip。
+    ///
+    /// Reads: app.v0
+    fn skip(&self) -> Result<Option<String>, hozo_runtime::Error>;
+
+    /// clash は op app.clash。
+    ///
+    /// Reads: app.rows, app.current
+    /// Effects: app.save, app.remember
+    fn clash(&self, id: &Id) -> Result<Vec<Row>, hozo_runtime::Error>;
 }
 
 /// DepOps は名前空間 dep の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 dep に渡す。
@@ -108,6 +124,8 @@ pub struct Impl {
     pub(super) rows: std::rc::Rc<dyn RowsState>,
     pub(super) current: std::rc::Rc<dyn CurrentState>,
     pub(super) title: std::rc::Rc<dyn TitleState>,
+    pub(super) type_: std::rc::Rc<dyn TypeState>,
+    pub(super) v0: std::rc::Rc<dyn V0State>,
     pub(super) dep: std::rc::Rc<dyn DepOps>,
 }
 
@@ -117,12 +135,16 @@ impl Impl {
         rows: std::rc::Rc<dyn RowsState>,
         current: std::rc::Rc<dyn CurrentState>,
         title: std::rc::Rc<dyn TitleState>,
+        type_: std::rc::Rc<dyn TypeState>,
+        v0: std::rc::Rc<dyn V0State>,
         dep: std::rc::Rc<dyn DepOps>,
     ) -> Impl {
         Impl {
             rows,
             current,
             title,
+            type_,
+            v0,
             dep,
         }
     }
@@ -194,5 +216,17 @@ impl Ops for Impl {
 
     fn retitle(&self, title: &String) -> Result<String, hozo_runtime::Error> {
         Impl::retitle(self, title)
+    }
+
+    fn kind(&self) -> Result<String, hozo_runtime::Error> {
+        Impl::kind(self)
+    }
+
+    fn skip(&self) -> Result<Option<String>, hozo_runtime::Error> {
+        Impl::skip(self)
+    }
+
+    fn clash(&self, id: &Id) -> Result<Vec<Row>, hozo_runtime::Error> {
+        Impl::clash(self, id)
     }
 }

@@ -1,5 +1,5 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「呼び出し」「文」「状態の参照」の表の行を、一か所ずつ使う。各 op の上の
-// コメントが、その op が確かめる行。match を使う行は、入力 matches。
+// コメントが、その op が確かめる行。match は、まだ実装していない（入力 notyetwiring）。
 
 /** 別の名前空間。単位を持たない */
 namespace dep {
@@ -19,6 +19,9 @@ namespace app {
   state rows: list<Row>;
   state current: nullable<Row>;
   state title: single<string>;
+  // 名前が Rust の予約語の状態と、途中の値の名前 v<n> に当たる名前の状態
+  state type: single<string>;
+  state v0: nullable<Id>;
 
   read fn load(id: Id): Row reads rows;
   read fn page(id: Id, limit: int?): Row? reads rows;
@@ -155,8 +158,31 @@ namespace app {
   }
 
   // 「状態の参照」読んだ値の名前が、引数の名前と当たる（引数 Title も、状態 title も、Rust では title）: 末尾に _
+  // （状態を読んだ後に、引数を使う: 読んだ値が、引数を隠さない）
   export fn retitle(Title: string): string {
+    val before = title;
     title.put(Title);
-    return title;
+    return before;
+  }
+
+  // 「状態の参照」名前が予約語の状態: 読んだ値の名前は type_
+  export fn kind(): string {
+    return type;
+  }
+
+  // 「名前」途中の値の名前 v<n> は、状態を読んだ値の名前（v0）を飛ばす
+  export fn skip(): string? {
+    return v0;
+  }
+
+  // 「状態の参照」読んだ値の名前が、見えている val（Rows）、for の変数（Current）と当たる: 末尾に _。for を抜けた後も、val は見えている
+  export fn clash(id: Id): Row[] {
+    val Rows = load(id);
+    save(Rows);
+    for (val Current of rows) {
+      remember(current);
+      save(Current);
+    }
+    return rows;
   }
 }

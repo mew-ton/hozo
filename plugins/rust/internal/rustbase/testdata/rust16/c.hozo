@@ -134,7 +134,7 @@ namespace c.seams {
 }
 
 // 配線が出す名前: 別の名前空間の口 <M>Ops と model、<M>Ops のメソッドどうし、状態の単位の、形で決まる命令と read、
-// 一つのメソッドの、引数と val と for の変数
+// 一つのメソッドの、引数と val と for の変数（引数と val、val どうし、引数と for の変数）
 namespace c.far {
   export fn fooBar();
   export fn foo_bar();
@@ -150,6 +150,8 @@ namespace c.wires {
     c.far.foo_bar();
     rows.post(row);
     val user_id = userId;
+    val fooBar = userId;
+    val foo_bar = userId;
     for (val Row of ids) {
       c.far.fooBar();
     }

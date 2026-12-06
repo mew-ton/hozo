@@ -37,5 +37,6 @@ RUST_REQ16	c.seams.twice	trait Seams のメソッドの名前 twice_c_seams_tagg
 RUST_REQ16	c.wires.CFarOps	モジュール crate::c::wires の型の名前 CFarOps が当たる: 名前空間 c.far の口 と model c.wires.CFarOps（直すのは仕様の名前）
 RUST_REQ16	c.wires.post	trait RowsState のメソッドの名前 post が当たる: 形で決まる命令 post と read c.wires.post（直すのは仕様の名前）
 RUST_REQ16	c.wires.run	op c.wires.run のメソッドの、引数と val と for の変数の名前 user_id が当たる: 引数 userId と val user_id（直すのは仕様の名前）
+RUST_REQ16	c.wires.run	op c.wires.run のメソッドの、引数と val と for の変数の名前 foo_bar が当たる: val fooBar と val foo_bar（直すのは仕様の名前）
 RUST_REQ16	c.wires.run	op c.wires.run のメソッドの、引数と val と for の変数の名前 row が当たる: 引数 row と for の変数 Row（直すのは仕様の名前）
 RUST_REQ16	c.far.foo_bar	trait CFarOps のメソッドの名前 foo_bar が当たる: op c.far.fooBar と op c.far.foo_bar（直すのは仕様の名前）
