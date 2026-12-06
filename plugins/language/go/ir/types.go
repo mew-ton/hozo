@@ -1066,7 +1066,7 @@ func (ThrowStmt) isStatement()    {}
 type ValStmt struct {
 	// kind は、いつも "val"（Go の項目は、ない）
 	Name string `json:"name"`
-	// 解決した型（書いた型か、入れる式から導いた型。main/docs/types.md「val の型」）。型が決まらない val（`val x = none;`）は、ない
+	// 解決した型（書いた型か、入れる式から導いた型。main/docs/types.md「val の型」）。型が決まらない val（`val x = none;`）は、ない（未決: #455）
 	Type Type `json:"type,omitempty"`
 	// 値と一緒に宣言したときの式。空の宣言なら、ない
 	Expr Expr `json:"expr,omitempty"`
