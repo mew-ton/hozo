@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"bytes"
+	"encoding"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +16,8 @@ import (
 // そのままでは読み書きできないものを、補う: union（Go では、インターフェース。アームの一覧を持たない）、リテラルの型の
 // フィールド（Go の構造体は、持たない）、元が日時の核の型の scalar（元の型の JSON の読み書きを、受け継がない）。
 // 何が union で、何がアームかは、基底が出したパッケージが、自分の表を、init で登録する（RegisterJSON*）。
+// 読む側は、encoding/json と違い、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null を、読めない値にする
+// （UnmarshalJSON）。
 
 // JSONArm は、union のアーム一つ: 値として持つ Go の型と、JSON から読むときの見分け方。Keys は、決め手（そのアームだけが持つ、
 // 省略可能でないフィールドの、JSON のキー）。Tag と Value は、印のキーと、そのアームの印の JSON。Tag がなく、Value だけなら、
@@ -70,11 +73,20 @@ func JSONUnionOf(union reflect.Type) (arms []JSONArm, ok bool) {
 // JSONConstsOf は、model の構造体の型 model に登録した、リテラルの型のフィールドの並び。登録がなければ nil。戻り値は、書き換えない。
 func JSONConstsOf(model reflect.Type) []JSONConst { return jsonConsts[model] }
 
-// UnmarshalJSON は、JSON の data を、dst（ポインタ）の指す先に読む。union は、アームの値の JSON、そのままで、どのアームかは、
-// リテラルの型のアームなら、値で、model のアームなら、印の値か、決め手のキーで決める。リテラルの型のフィールドは、キーがないか、
-// 値が違えば、誤り。union も、リテラルの型のフィールドも、日時の scalar も、中に持たない型は、encoding/json に、そのまま渡す。
+// UnmarshalJSON は、JSON の data を、dst（ポインタ）の指す先に読む。どの型の値も、約束 language.contracts.Base.JSON の読み方で読む
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「読む側の決まり」。決定 GO_ADR79）。読めない値は、error。
+//   - 省略可能でないフィールド（タグに omitempty のないフィールド）は、キーがなければ、読めない値。省略可能なフィールド
+//     （タグに omitempty のあるフィールド）は、キーがなければ、値がない（零値のまま）。
+//   - null は、位置の Go の型で決める（フィールドの値、配列の要素、インデックスの model の値、dst の指す先そのもの、どれでも）:
+//     ポインタは nil、配列は空。any、union のインターフェース、マップは、nil（Go では、省略可能でなくても、値のない nil を
+//     持てる型で、MarshalJSON は、その nil を、null か {} と書く）。そのほかの型は、読めない値。
+//   - union は、アームの値の JSON、そのままで、どのアームかは、リテラルの型のアームなら、値で、model のアームなら、印の値か、
+//     決め手のキーで決める。リテラルの型のフィールドは、キーがないか、値が違えば、読めない値。
+//   - キーは、タグの名前と、大文字と小文字を区別して比べる。知らないキーは、無視する。
+//
+// encoding/json に渡すのは、中を持たない値（文字列、数、真偽、自分の読み方を持つ型）だけ。
 func UnmarshalJSON(data []byte, dst any) error {
-	return jsonDecode(data, reflect.ValueOf(dst).Elem())
+	return jsonDecode(data, reflect.ValueOf(dst).Elem(), false)
 }
 
 // MarshalJSON は、v を JSON にする。union は、アームの値の JSON、そのまま（包む型は、その Value。リテラルの型のアームは、その値）。
@@ -86,10 +98,34 @@ func MarshalJSON(v any) ([]byte, error) {
 	return jsonEncode(reflect.ValueOf(v))
 }
 
-func jsonDecode(data []byte, dst reflect.Value) error {
+// jsonNilable は、型 t が、null を、値がないこと（nil か、空の配列）として読む型か: ポインタ（省略可能な値）、配列（バイト列は、
+// 除く）と、省略可能でなくても、値のない nil を持てる型（any、union のインターフェース、インデックスの model のマップ）。
+func jsonNilable(t reflect.Type) bool {
+	switch t.Kind() {
+	case reflect.Pointer, reflect.Interface, reflect.Map:
+		return true
+	case reflect.Slice:
+		return t.Elem().Kind() != reflect.Uint8
+	}
+	return false
+}
+
+// jsonSelf は、型 t が、JSON の読み方を、自分で持つか（time.Time、Date、TimeOfDay など）。持つ型の中は、辿らない。
+func jsonSelf(t reflect.Type) bool {
+	p := reflect.PointerTo(t)
+	return p.Implements(reflect.TypeFor[json.Unmarshaler]()) || p.Implements(reflect.TypeFor[encoding.TextUnmarshaler]())
+}
+
+// jsonDecode は、JSON の data を、dst に読む。optional は、その位置が、省略可能なフィールドか（タグが言う）。null は、
+// optional か、型が jsonNilable なら、値がないこと（零値）。どちらでもなければ、読めない値。
+func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 	t := dst.Type()
-	if !jsonCodec(t) {
-		return json.Unmarshal(data, dst.Addr().Interface())
+	if string(bytes.TrimSpace(data)) == "null" {
+		if !optional && !jsonNilable(t) {
+			return fmt.Errorf("%s: null", t)
+		}
+		dst.SetZero()
+		return nil
 	}
 	if base, ok := jsonScalars[t]; ok {
 		// 日時の scalar: 元の型の JSON で読んで、scalar の型に変える
@@ -100,13 +136,11 @@ func jsonDecode(data []byte, dst reflect.Value) error {
 		dst.Set(x.Elem().Convert(t))
 		return nil
 	}
-	null := string(bytes.TrimSpace(data)) == "null"
+	if jsonSelf(t) {
+		return json.Unmarshal(data, dst.Addr().Interface())
+	}
 	switch t.Kind() {
 	case reflect.Interface:
-		if null {
-			dst.SetZero()
-			return nil
-		}
 		arms, isUnion := jsonUnions[t]
 		if !isUnion {
 			// union でないインターフェース（unknown の any）: どんな JSON の値でも、そのまま
@@ -150,34 +184,30 @@ func jsonDecode(data []byte, dst reflect.Value) error {
 		if arms[found].Wrap {
 			into = v.Field(0)
 		}
-		if err := jsonDecode(data, into); err != nil {
+		if err := jsonDecode(data, into, false); err != nil {
 			return err
 		}
 		dst.Set(v)
 		return nil
 	case reflect.Pointer:
-		if null {
-			dst.SetZero()
-			return nil
-		}
 		v := reflect.New(t.Elem())
-		if err := jsonDecode(data, v.Elem()); err != nil {
+		if err := jsonDecode(data, v.Elem(), false); err != nil {
 			return err
 		}
 		dst.Set(v)
 		return nil
 	case reflect.Slice:
+		if t.Elem().Kind() == reflect.Uint8 {
+			// バイト列: encoding/json の読み方（base64 の文字列）
+			return json.Unmarshal(data, dst.Addr().Interface())
+		}
 		var items []json.RawMessage
 		if err := json.Unmarshal(data, &items); err != nil {
 			return err
 		}
-		if items == nil {
-			dst.SetZero()
-			return nil
-		}
 		v := reflect.MakeSlice(t, len(items), len(items))
 		for i := range items {
-			if err := jsonDecode(items[i], v.Index(i)); err != nil {
+			if err := jsonDecode(items[i], v.Index(i), false); err != nil {
 				return err
 			}
 		}
@@ -188,14 +218,10 @@ func jsonDecode(data []byte, dst reflect.Value) error {
 		if err := json.Unmarshal(data, raw.Interface()); err != nil {
 			return err
 		}
-		if raw.Elem().IsNil() {
-			dst.SetZero()
-			return nil
-		}
 		v := reflect.MakeMapWithSize(t, raw.Elem().Len())
 		for it := raw.Elem().MapRange(); it.Next(); {
 			item := reflect.New(t.Elem()).Elem()
-			if err := jsonDecode(it.Value().Bytes(), item); err != nil {
+			if err := jsonDecode(it.Value().Bytes(), item, false); err != nil {
 				return err
 			}
 			v.SetMapIndex(it.Key(), item)
@@ -203,9 +229,6 @@ func jsonDecode(data []byte, dst reflect.Value) error {
 		dst.Set(v)
 		return nil
 	case reflect.Struct:
-		if null {
-			return nil
-		}
 		var obj map[string]json.RawMessage
 		if err := json.Unmarshal(data, &obj); err != nil {
 			return err
@@ -216,19 +239,30 @@ func jsonDecode(data []byte, dst reflect.Value) error {
 			}
 		}
 		for i := 0; i < t.NumField(); i++ {
-			name, _, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+			name, opts, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+			if !t.Field(i).IsExported() || name == "-" {
+				continue
+			}
 			if name == "" {
 				name = t.Field(i).Name
 			}
-			if raw, ok := obj[name]; ok && t.Field(i).IsExported() {
-				if err := jsonDecode(raw, dst.Field(i)); err != nil {
-					return err
+			// 省略可能かどうかは、基底が書いたタグが言う（plugins/go/spec/go.hozo の Requirement.GO_REQ3: 型が省略可能なら omitempty）
+			optional := strings.Contains(opts, "omitempty")
+			raw, ok := obj[name]
+			if !ok {
+				if !optional {
+					return fmt.Errorf("%s: missing key %s", t, name)
 				}
+				dst.Field(i).SetZero()
+				continue
+			}
+			if err := jsonDecode(raw, dst.Field(i), optional); err != nil {
+				return fmt.Errorf("%s: key %s: %w", t, name, err)
 			}
 		}
 		return nil
 	}
-	return errors.New("union: unsupported type " + t.String())
+	return json.Unmarshal(data, dst.Addr().Interface())
 }
 
 func jsonEncode(v reflect.Value) ([]byte, error) {
@@ -363,7 +397,7 @@ func jsonList(t reflect.Type) bool {
 }
 
 // jsonNeedsCodec は、型 t の値の中に、union（か、実行時に型の決まる値）か、リテラルの型のフィールドを持つ model か、日時の scalar が
-// 現れうるか。現れない型は、encoding/json に、そのまま渡す。
+// 現れうるか。現れない型の値を書くときは、encoding/json に、そのまま渡す（配列を持つ型は、除く: jsonHasList）。
 func jsonNeedsCodec(t reflect.Type, seen map[reflect.Type]bool) bool {
 	if seen[t] {
 		return false

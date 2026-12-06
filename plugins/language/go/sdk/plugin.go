@@ -256,7 +256,7 @@ func Run(h Handler, in io.Reader, out, errOut io.Writer) int {
 		if err := present(fields, "spec"); err != nil {
 			return fail(errOut, fmt.Errorf("emit: %w", err))
 		}
-		// 出力は、どれも view を持つ（要求の型は、項目がないことを、空の値と見分けないので、ここで確かめる）
+		// 出力は、どれも view を持つ（要求の型で読む前に確かめて、どの出力かを言う）
 		var outputs []map[string]json.RawMessage
 		if json.Unmarshal(fields["outputs"], &outputs) == nil {
 			for i, o := range outputs {

@@ -7,7 +7,8 @@ import (
 )
 
 // このファイルは、通信に出る型の中に、union、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar が、あるかを求める:
-// あれば、補助の JSON の読み書きを、基底の型の値の読み書き（パッケージ runtime。plugins/go/spec/go.hozo の Requirement.GO_REQ5）に替える。
+// あれば、補助が JSON に書く所を、基底の型の値の書き方（パッケージ runtime の MarshalJSON。plugins/go/spec/go.hozo の Requirement.GO_REQ5）に
+// 替える。JSON から読む所は、いつも、パッケージ runtime の UnmarshalJSON で、補助のテキストに、そのまま書いてある（決定 GOHTTP_ADR29）。
 // どの union が、通信に出せるか（HTTP_REQ11）を求めるのは、plugins/http/httpvocab。
 
 // wireScalar は、通信に出る、元が日時の核の型（datetime、date、time）の scalar 一つと、その元の核の型。
@@ -16,7 +17,7 @@ type wireScalar struct {
 	core ir.CoreName
 }
 
-// codec は、補助の JSON の読み書きを、パッケージ runtime のもの（UnmarshalJSON、MarshalJSON）に替えるか（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」の
+// codec は、補助が JSON に書く所を、パッケージ runtime の MarshalJSON に替えるか（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2（出力）の「補助」の
 // 「union の読み書き」）: 通信に出る型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型の scalar があるとき。
 func (g *generator) codec() bool {
 	return g.unions || g.consts || len(g.scalars) > 0
@@ -101,14 +102,11 @@ func (g *generator) timeCore(s *ir.Scalar) (ir.CoreName, bool) {
 	}
 }
 
-// withUnions は、補助 h の中の、encoding/json の読み書きを、基底の型の値の読み書き（パッケージ runtime の UnmarshalJSON、MarshalJSON。
-// plugins/go/spec/go.hozo の Requirement.GO_REQ5）に替えたもの: union、リテラルの型のフィールド、元が日時の scalar を、読み書きできる。
+// withUnions は、補助 h の中の、encoding/json で JSON に書く所を、基底の型の値の書き方（パッケージ runtime の MarshalJSON。
+// plugins/go/spec/go.hozo の Requirement.GO_REQ5）に替えたもの: union、リテラルの型のフィールド、元が日時の scalar を、書ける。
 func withUnions(h helper) helper {
 	text := h.text
 	for _, r := range [][2]string{
-		{"json.Unmarshal(raw, dst)", "runtime.UnmarshalJSON(raw, dst)"},
-		{"json.Unmarshal(data, dst)", "runtime.UnmarshalJSON(data, dst)"},
-		{"json.Unmarshal(raw, &e)", "runtime.UnmarshalJSON(raw, &e)"},
 		{"json.Marshal(v)", "runtime.MarshalJSON(v)"},
 		{"json.Marshal(c.whole)", "runtime.MarshalJSON(c.whole)"},
 		{"json.Marshal(item.value)", "runtime.MarshalJSON(item.value)"},

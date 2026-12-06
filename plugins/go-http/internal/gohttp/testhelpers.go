@@ -159,7 +159,7 @@ func httpFields(v any, item func(name string, v any)) {
 
 `}
 	// 応答が、結果のものであることの確かめ
-	testHelperWantResult = helper{imports: []string{"bytes", "encoding/json", "net/http", "net/http/httptest", "reflect", "testing"}, text: `// httpWantResult は、応答 res が、成功の応答（plugins/http/spec/http.hozo の Wire.HTTP_REQ4）であることを確かめ、返った値を dst に読む。
+	testHelperWantResult = helper{imports: []string{"bytes", "net/http", "net/http/httptest", "reflect", runtimePath, "testing"}, text: `// httpWantResult は、応答 res が、成功の応答（plugins/http/spec/http.hozo の Wire.HTTP_REQ4）であることを確かめ、返った値を dst に読む。
 // 返す値がない（dst が nil: 値を返さない op。dst の指す先がポインタ: 省略可能な結果）なら、204 で本文なし。
 // あれば、200 と、dst に読める JSON（null は、値ではない）。
 func httpWantResult(t *testing.T, res *httptest.ResponseRecorder, dst any) {
@@ -177,7 +177,7 @@ func httpWantResult(t *testing.T, res *httptest.ResponseRecorder, dst any) {
 	if string(bytes.TrimSpace(data)) == "null" {
 		t.Fatalf("want a value, got null")
 	}
-	if err := json.Unmarshal(data, dst); err != nil {
+	if err := runtime.UnmarshalJSON(data, dst); err != nil {
 		t.Fatalf("want a body readable as the result, got %s: %v", data, err)
 	}
 }
@@ -201,7 +201,7 @@ func httpWantBadRequest(t *testing.T, res *httptest.ResponseRecorder) {
 }
 
 `}
-	testHelperWantThrown = helper{imports: []string{"encoding/json", "net/http/httptest", "reflect", runtimePath, "testing"}, text: `// httpWantThrown は、応答 res が、例外 E の失敗の応答であることを確かめる: ステータス status、error が E の FQN。
+	testHelperWantThrown = helper{imports: []string{"net/http/httptest", "reflect", runtimePath, "testing"}, text: `// httpWantThrown は、応答 res が、例外 E の失敗の応答であることを確かめる: ステータス status、error が E の FQN。
 // E が値を運ぶ（引数ごとのフィールドを、一つでも持つ）なら、value は、E に読めるオブジェクト。運ばないなら、value はない。
 func httpWantThrown[E runtime.Exception](t *testing.T, res *httptest.ResponseRecorder, status int) {
 	t.Helper()
@@ -213,7 +213,7 @@ func httpWantThrown[E runtime.Exception](t *testing.T, res *httptest.ResponseRec
 		}
 		return
 	}
-	if err := json.Unmarshal(raw, &e); err != nil {
+	if err := runtime.UnmarshalJSON(raw, &e); err != nil {
 		t.Fatalf("want a value readable as %s, got %s: %v", e.HozoException(), raw, err)
 	}
 }
