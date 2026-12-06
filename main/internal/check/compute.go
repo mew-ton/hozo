@@ -968,7 +968,7 @@ func (c *computer) callSig(cr callRef, ns string) *sigState {
 	return nil
 }
 
-// decoratorSteps は手順 i = 1..n。Op.decorators の末尾（最も内側）から順に、catches の節、次に throws の節を適用する。
+// decoratorSteps は手順 i = 1..n。Op.decorators の末尾から順に（外と内の順は、約束 language.contracts.Base.DecoratorOrder）、catches の節、次に throws の節を適用する。
 func (c *computer) decoratorSteps(o *ir.Op, ns, viewer string, s *sigState, emit bool) {
 	for i := len(o.Decorators) - 1; i >= 0; i-- {
 		app := &o.Decorators[i]

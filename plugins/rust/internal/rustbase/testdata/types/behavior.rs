@@ -122,3 +122,16 @@ fn an_effect_constant_holds_the_fqn_of_the_effect() {
     assert_eq!(EFFECT_ADD_USER.0, "app.addUser");
     assert_eq!(EFFECT_DROP_HTTP_USER.0, "app.dropHTTPUser");
 }
+
+/// 約束 language.contracts.Base.ExceptionDisplay: 例外の表示は、FQN だけで、引数の値を入れない。
+#[test]
+fn the_display_of_an_exception_is_its_fqn_without_its_arguments() {
+    let invalid: Error = Invalid {
+        reason: "secret".into(),
+        at: Some(3),
+    }
+    .into();
+    assert_eq!(invalid.to_string(), "app.Invalid");
+    assert!(!format!("{invalid:?}").contains("secret"));
+    assert!(format!("{invalid:?}").contains("app.Invalid"));
+}

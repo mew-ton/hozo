@@ -352,7 +352,7 @@ namespace hozo.diagnostics {
     DEC_REQ8;
 
     /**
-     * 適用順は op に近いものから。IR では入れ子にせず、順序付きの列に正規化する。
+     * デコレータの適用は、IR では入れ子にせず、書かれた順の、順序付きの列に正規化する。
      *
      * 正規化で行う（`plugins/language/docs/ir.md`「デコレータの適用」）。
      *
@@ -561,7 +561,7 @@ namespace hozo.diagnostics {
      * 値を返さない（か、決して返らない）呼び出しは、`val` に受けず、`return` しない。
      *
      * 次のどれかに当たる仕様は、断る。式の型は `main/docs/types.md`「式の型」。値を返す呼び出しと `match` を、`val` に受けずに、文として書くのは、
-     * 断らない（値を捨てる。決定 MAIN_ADR179、MAIN_ADR334）。
+     * 断らない（決定 MAIN_ADR179、MAIN_ADR334。文の動きは、約束 `language.contracts.Base.Statements`）。
      *
      * - `val x = 式`、`x = 式`、`xs collect 式` で、式が「値がない」か「返らない」。
      * - `return 式` で、式が「値がない」。

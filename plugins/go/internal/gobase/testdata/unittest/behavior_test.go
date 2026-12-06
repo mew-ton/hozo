@@ -331,6 +331,9 @@ func TestEntryCheckOfTwoParams(t *testing.T) {
 	// 二つとも違えば、先の引数の失敗
 	caseError(t, "Fill(few, sent)", o.Fill(ctx, few, sent, 5),
 		runtime.CaseError{Effect: "app.restock", Param: "item", Classify: "stock.Level", Want: []string{"Out"}, Got: "Few"})
+	// 先の引数で断ったら、後ろの引数は、確かめない: 後ろの引数の述語（Note が "!" なら、失敗する）は、呼ばれない
+	caseError(t, "Fill(few, 述語が失敗する注文)", o.Fill(ctx, few, app.Order{Id: "x", Note: "!"}, 5),
+		runtime.CaseError{Effect: "app.restock", Param: "item", Classify: "stock.Level", Want: []string{"Out"}, Got: "Few"})
 	if want := []string{"restock pen by d"}; !reflect.DeepEqual(u.calls, want) {
 		t.Errorf("呼ばれた効果 = %v, want %v", u.calls, want)
 	}

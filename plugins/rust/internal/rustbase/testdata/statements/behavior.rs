@@ -18,6 +18,8 @@ struct Memory {
     kind: RefCell<String>,
     v0: RefCell<Option<Id>>,
     loads: Cell<i64>,
+    // load が、この回（0 から）で、例外 Gone を返す
+    fail_load_at: Cell<Option<i64>>,
     reads: Cell<i64>,
     log: RefCell<Vec<String>>,
 }
@@ -47,6 +49,9 @@ impl RowsState for Memory {
     fn load(&self, id: &Id) -> Result<Row, Error> {
         let count = self.loads.get();
         self.loads.set(count + 1);
+        if self.fail_load_at.get() == Some(count) {
+            return Err(Gone {}.into());
+        }
         Ok(Row { id: id.clone(), count })
     }
 
@@ -340,4 +345,47 @@ fn the_exported_ops_are_reachable_through_the_trait() {
     let (_, app) = build();
     let ops: &dyn Ops = &app;
     assert_eq!(ops.widen(&id("a")).unwrap(), Some(row("a", 0)));
+}
+
+/// 約束 language.contracts.Base.Failure: for の回が失敗したら、配線は、そこで止まる。残りの回も、後ろの文も、動かず、
+/// 失敗は、包まれずに、そのまま返る。
+#[test]
+fn a_failure_in_a_for_stops_the_wiring_and_is_returned_as_is() {
+    let (memory, app) = build();
+    // each は、回ごとに load を二度呼ぶ: 二つ目の回の、一つ目の load（2 番）が、失敗する
+    memory.fail_load_at.set(Some(2));
+    let err = app.each(&vec![id("a"), id("b"), id("c")]).unwrap_err();
+    assert_eq!(err.fqn(), Some("app.Gone"));
+    assert!(err.downcast_ref::<Gone>().is_some());
+    // 三つ目の回の load も、後ろの for の touch も、keep も、呼ばれない
+    assert_eq!(memory.loads.get(), 3);
+    assert_eq!(log(&memory), Vec::<String>::new());
+}
+
+/// 約束 language.contracts.Base.Failure: 失敗の前に起きた効果を、取り消さない。
+#[test]
+fn effects_before_a_failure_are_not_taken_back() {
+    let (memory, app) = build();
+    // apart の、disjoint の二つのアームの load（0 番、1 番）と、save(a)、save(b) の後の、disjoint for の load（2 番）が、失敗する
+    memory.fail_load_at.set(Some(2));
+    let err = app.apart(&id("a"), &id("b"), &vec![id("c")]).unwrap_err();
+    assert_eq!(err.fqn(), Some("app.Gone"));
+    // save が足した行も、touch が書いた題も、そのまま
+    assert_eq!(*memory.rows.borrow(), vec![row("a", 0), row("b", 1)]);
+    assert_eq!(log(&memory), vec!["touch"]);
+}
+
+/// 約束 language.contracts.Base.Disjoint: disjoint のアームが失敗したら、disjoint の文は、その失敗で失敗する（失敗は、包まれずに、
+/// そのまま返る）。直列に動かす基底（rust）では、失敗したアームより後ろのアームは、動かない。
+#[test]
+fn a_failure_in_a_disjoint_arm_fails_the_disjoint() {
+    let (memory, app) = build();
+    // apart の、一つ目のアームの load（0 番）が、失敗する
+    memory.fail_load_at.set(Some(0));
+    let err = app.apart(&id("a"), &id("b"), &vec![id("c")]).unwrap_err();
+    assert_eq!(err.fqn(), Some("app.Gone"));
+    assert!(err.downcast_ref::<Gone>().is_some());
+    // 二つ目のアームの load も、touch も、呼ばれない
+    assert_eq!(memory.loads.get(), 1);
+    assert_eq!(log(&memory), Vec::<String>::new());
 }

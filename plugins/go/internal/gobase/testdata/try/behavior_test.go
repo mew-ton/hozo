@@ -12,17 +12,20 @@ import (
 	"testing"
 
 	"example.com/app/gen/app"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
-// leaves は、葉の op。fail が、葉の名前ごとの、返す失敗。notes が、note に渡された値。
+// leaves は、葉の op。fail が、葉の名前ごとの、返す失敗。notes が、note に渡された値。loads が、load に渡された値。
 type leaves struct {
 	fail  map[string]error
 	notes []string
+	loads []string
 }
 
 func (l *leaves) Send(context.Context, string) error { return l.fail["send"] }
 func (l *leaves) Soft(context.Context, string) error { return l.fail["soft"] }
 func (l *leaves) Load(_ context.Context, id string) (string, error) {
+	l.loads = append(l.loads, id)
 	if err := l.fail["load:"+id]; err != nil {
 		return "", err
 	}
@@ -71,6 +74,31 @@ func TestRethrow(t *testing.T) {
 	o, _ := newOps(map[string]error{"send": app.Refused{}, "note": broken})
 	if err := o.Relay(ctx, "x"); err != broken {
 		t.Errorf("Relay = %v（期待は、catch のブロックの中の失敗）", err)
+	}
+}
+
+// 約束 language.contracts.Base.ClassificationError: 分類の誤りは、仕様の例外ではない。配線の catch も、本体のあるデコレータの
+// catch も、受けず、配線は、同じ値のまま返す
+func TestCatchDoesNotReceiveClassificationError(t *testing.T) {
+	ctx := context.Background()
+	wrong := &runtime.ClassificationError{Classify: "app.Failure", Hits: []string{"Soft", "Hard"}}
+	o, l := newOps(map[string]error{"send": wrong})
+	if err := o.Relay(ctx, "x"); err != error(wrong) {
+		t.Errorf("Relay = %v（期待は、分類の誤り、そのもの）", err)
+	}
+	if err := o.Quiet(ctx, "x"); err != error(wrong) {
+		t.Errorf("Quiet = %v（期待は、分類の誤り、そのもの: 空の catch も、受けない）", err)
+	}
+	if err := o.Sorted(ctx, "x"); err != error(wrong) {
+		t.Errorf("Sorted = %v（期待は、分類の誤り、そのもの: catch (e by 分類) も、受けない）", err)
+	}
+	if len(l.notes) != 0 {
+		t.Errorf("note = %v（catch のブロックは、動かない）", l.notes)
+	}
+	// 本体のあるデコレータ（@noted）の try { next(); } catch も、受けない
+	o, l = newOps(map[string]error{"load": wrong})
+	if got, err := o.Fetch(ctx, "a"); err != error(wrong) || got != "" || len(l.notes) != 0 {
+		t.Errorf("Fetch = %q, %v、note = %v（期待は、分類の誤り、そのもの。catch のブロックは、動かない）", got, err, l.notes)
 	}
 }
 
@@ -210,5 +238,38 @@ func TestDecoratorTry(t *testing.T) {
 	o, _ = newOps(map[string]error{"send": app.Broken{}})
 	if err := o.Push(ctx, "x"); err != error(app.Broken{}) {
 		t.Errorf("Push = %v（期待は Broken: Hard は、投げ直す）", err)
+	}
+}
+
+// 約束 language.contracts.Base.Order: for は、並びの順に、要素ごとに一回ずつ動き、集めた値は、回の順に並ぶ。空の並びなら、一回も
+// 動かない
+func TestLoopOrder(t *testing.T) {
+	o, l := newOps(nil)
+	got, err := o.Each(context.Background(), []string{"c", "a", "b"})
+	if err != nil || !slices.Equal(got, []string{"loaded c", "loaded a", "loaded b"}) {
+		t.Errorf("Each = %v, %v（期待は、並びの順）", got, err)
+	}
+	if !slices.Equal(l.loads, []string{"c", "a", "b"}) {
+		t.Errorf("load = %v（期待は、並びの順に、一回ずつ）", l.loads)
+	}
+	o, l = newOps(nil)
+	if got, err := o.Each(context.Background(), nil); err != nil || len(got) != 0 || len(l.loads) != 0 {
+		t.Errorf("Each(空) = %v, %v、load = %v（期待は、一回も動かない）", got, err, l.loads)
+	}
+}
+
+// 約束 language.contracts.Base.Failure: for の回が、仕様にない失敗で失敗したら、配線は、そこで止まる。catch は受けず、残りの回は
+// 動かず、失敗は、包まれずに、そのまま返る
+func TestLoopStopsAtFailure(t *testing.T) {
+	o, l := newOps(map[string]error{"load:b": broken})
+	got, err := o.Each(context.Background(), []string{"a", "b", "c"})
+	if err != broken || got != nil {
+		t.Errorf("Each = %v, %v（期待は、仕様にない失敗、そのもの）", got, err)
+	}
+	if !slices.Equal(l.loads, []string{"a", "b"}) {
+		t.Errorf("load = %v（期待は、a と b。c の回は、動かない）", l.loads)
+	}
+	if len(l.notes) != 0 {
+		t.Errorf("note = %v（catch は、仕様にない失敗を受けない）", l.notes)
 	}
 }

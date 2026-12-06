@@ -359,7 +359,7 @@ func (w *entryWalker) boundary(caller *entryFrame, u entryUnit, o *ir.Op, c entr
 	}
 }
 
-// entryLayer は、op の中身を包むデコレータ一つ（書かれた順。先頭が最も外側）。
+// entryLayer は、op の中身を包むデコレータ一つ（書かれた順。外と内の順は、約束 language.contracts.Base.DecoratorOrder）。
 type entryLayer struct {
 	dec *ir.Decorator
 }

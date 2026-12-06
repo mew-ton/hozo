@@ -490,7 +490,7 @@ export fn post(in: PostInput): PostOk { … }
 - **本体のあるデコレータは、包んだ関数を、最初の引数で受け取る**（`WrappedParam`。同 MAIN_ADR147）。見分けるのは、型の位置の `fn` で、名前は、書く人が付ける（上の例は `next`）。付ける側は、この引数を書かない: 引数の数、位置、名前の対応（`main/docs/types.md`「呼び出しの引数」、`main/docs/check.md`「デコレータ」）は、この引数を数えずに決まり、IR の `Decorator.params` にも入らない（`plugins/language/docs/ir.md`「decorator」）。
 - **本体があるなら、この引数を、必ず書く。本体がないなら、書けない**（`main/docs/check.md`「デコレータ」の DEC_REQ24）。本体のないデコレータは、プラグインが解釈するので、呼ぶ所がない。ほかの引数と同じ名前も、付けられない（同）。
 - **`fn` を型の位置に書けるのは、ここだけ**: `decorator fn` の、最初の引数。二つ目以降の引数、残りの引数、`for` の形のデコレータの引数、関数の引数、フィールド、`val` の型に書けば、SYN_REQ3（Hozo に、関数を値として渡す書き方は、ない）。`?` も `[]` も、付けられない（同）。
-- **この引数の呼び出し（`next()`）が、包んだ op の中身を呼ぶ。** 二つ以上のデコレータを重ねた op では、外側の呼び出しは、内側のデコレータごと、先へ進める。
+- **この引数の呼び出し（`next()`）が、包んだ op の中身を呼ぶ。** 二つ以上のデコレータを重ねた op での、外と内の順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。
 - **本体の中では、この名前が、同じ名前の op、`read`、効果を隠す**（`main/docs/resolve.md`「手続き」の 1.1）。本体の外では、この名前に、何の意味もない。`proceed` も、ふつうの名前（前は、`proceed()` という決まった書き方だった。同 MAIN_ADR147 が、なくした）。
 - **書ける位置は、二つだけ**: 文（`next();`。アームのブロックの中の文も）と、`match` のアームの本体（`Allowed => next();`）。引数は、書かない。値は、ない: `val` に入れる、`return` する、呼び出しの引数にする、は、書けない（`main/docs/check.md`「デコレータ」の DEC_REQ15）。呼び出しでない位置（`val x = next;`）にも、書けない（同）。`for` と `disjoint` の中にも、書けない（同）。 `try` のブロックに書くなら、最初の文（`try { next(); } catch (e) { noteFailure(); throw e; }`）。`catch` のブロックには、書けない（同）。
 - **本体に、`return` は、書けない**（同 DEC_REQ17）。op の結果は、そのまま、呼び元に返る。
@@ -633,10 +633,10 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
 - **`;` は、文の終わりを、明示する印**（`End`）。文の最後の字句が `}` なら、省ける（書いても、同じ意味）。そうでなければ、要る。`}` で終わるのは、`match`、`disjoint`、`for`、レコードリテラルで終わる文（`return { id, name }`）。`;` は、前の文の一部で、「何もしない文」は、ない（`;;` は、構文エラー）。改行に、意味はない。`MatchArm` と `ElseArm` の `;` は、文の終わりではなく、アームの終わりで、省けない。
 - **`disjoint` は、互いに触れないアームを、二つ以上、並べる。** アームは、ブロック（`{ … }`）か、文の一つ（`ArmStmt`: 値を入れる、集める、呼び出し、`match`、`disjoint`、`for`）。文の一つのアームに、`val` の宣言と、`return` は、書けない（宣言は、ブロックのアームの中に書く）。アームが一つだけの `disjoint` は、構文エラー。`disjoint` は、式ではない（`val x = disjoint { … }` は、書けない）: 値は、外で宣言した `val` に、アームの中で入れて、渡す。
 - **`for` は、並びの要素の一つずつに、ブロックを行う。** 頭は、`(val 名前 of 並び)` の形だけ。並びは `Atom`（呼び出しは、先に `val` に受ける）。数を増やしながら回す形（`for (初め; 条件; 増やし方)`）は、ない。前に `disjoint` を書くと、回どうしが、互いに触れない繰り返し（`disjoint for (…) { … }`）。
-- **`try { … } catch (e) { … }` は、`try` のブロックが投げた、仕様の例外を、`catch` のブロックで受ける**（決定 MAIN_ADR140、MAIN_ADR142）。`e` は、受けた例外の名前で、書けるのは、`match (e by 分類)` の対象と、`throw e`（受けた例外を、そのまま投げ直す）と、分類で分けたアームの中の、例外の値（`e.status`。決定 MAIN_ADR184、MAIN_ADR332。読める所は `main/docs/check.md`「例外を受ける」）だけ。`catch` のブロックは、ふつうのブロックで、最後の文にだけ、`throw` の文（`throw e;`、`throw 例外;`、`throw 例外(値, …);`）を書ける。空のブロック（`catch (e) { }`）は、受けて、何もしない。
+- **`try { … } catch (e) { … }` は、例外を受ける文**（決定 MAIN_ADR140、MAIN_ADR142。動かしたときの動きの持ち主は、約束 `language.contracts.Base.Failure`）。`e` は、受けた例外の名前で、書けるのは、`match (e by 分類)` の対象と、`throw e` と、分類で分けたアームの中の、例外の値（`e.status`。決定 MAIN_ADR184、MAIN_ADR332。読める所は `main/docs/check.md`「例外を受ける」）だけ。`catch` のブロックは、ふつうのブロックで、最後の文にだけ、`throw` の文（`throw e;`、`throw 例外;`、`throw 例外(値, …);`）を書ける。空のブロック（`catch (e) { }`）は、受けて、何もしない。
 - **`catch (e by 分類) { ケース => 本体; … }` は、`catch (e) { match (e by 分類) { ケース => 本体; … } }` の、短い書き方。** 意味は、同じ。`by` の後ろは、例外の分類（「classify」）。波括弧の中は、`match` のアーム（`MatchArm`、`ElseArm`）で、文は書けない。
 - **どの文も、どのブロックの中にも、書ける**（決定 MAIN_ADR336）: op の本体、`for` のブロック、`disjoint` のアーム、`try` と `catch` のブロック、`match` のアームのブロック（`ArmBlock`）。`disjoint` の、文の一つのアーム（`ArmStmt`）にだけは、`try` と `val` と `return` が、ない（文法で閉じる: ブロックのアームに書く）。`finally` に当たる節は、ない。深すぎる入れ子は、warning（`main/docs/check.md`「入れ子の深さ」の WIRE_REQ18）。
-- `return` は、`Block` のどこにでも、構文としては書けるが、書いてよいのは、二か所だけ: op の本体の、いちばん外（op から返る）と、値を返す `match` のアームのブロックの、いちばん外の、最後の文（アームの値になる。下の「アームの本体」）。ほかの所の `return` は WIRE_REQ13（`main/docs/check.md`「値を返すアーム」）。
+- `return` は、`Block` のどこにでも、構文としては書けるが、書いてよいのは、二か所だけ: op の本体の、いちばん外（op から返る）と、値を返す `match` のアームのブロックの、いちばん外の、最後の文（下の「アームの本体」）。ほかの所の `return` は WIRE_REQ13（`main/docs/check.md`「値を返すアーム」）。
 - 文の頭が `Ident` のときは、次の字句で分かれる: `=` なら `Assign`、`collect` なら `Collect`、ほか（`.` か `(`）なら `Call`。`disjoint` のアームの頭が `{` なら、ブロック（レコードリテラルは、文の頭に来ない）。
 - なくした書き方は、新しい書き方をメッセージで示して SYN_REQ3 にする: 文の頭の `const 名前 = 式;`（`val 名前 = 式;` と書く）、丸括弧のない `match` の頭（`match x by C { … }`。頭の全体を、丸括弧で囲む: `match (x by C) { … }`）。
 
@@ -675,7 +675,7 @@ CatchArms  = "{" MatchArm { MatchArm } [ ElseArm ] "}" ;      (* by を書いた
   | `Call` | `Registered => issueSession(user, in.body.password);` | 呼び出し一つ |
   | `Atom` | `LoggedIn => session;`、`None => none;`、`Standard => 1;` | 値そのもの。`none` もここに入る |
   | `Throw` | `Absent => throw type.Unauthorized;`、`Exceeded => throw rate.LimitExceeded(wait);` | その例外を投げる。引数は、例外の宣言の引数に、位置で渡す値。引数のない例外には括弧を書かない（`throw X()` は構文エラー）。書ける例外と引数の規則は `main/docs/check.md`「throw」 |
-  | `ArmBlock` | `Delivery => { val zone = zoneOf(order.address); return feeFor(zone); };`、`Missing => { note(order); throw NotFound; };` | 文の並び（決定 MAIN_ADR336）。中には、どの文も書ける。値を返す `match` のアームなら、最後の文の `return 式;` の式が、アームの値（`main/docs/check.md`「値を返すアーム」） |
+  | `ArmBlock` | `Delivery => { val zone = zoneOf(order.address); return feeFor(zone); };`、`Missing => { note(order); throw NotFound; };` | 文の並び（決定 MAIN_ADR336）。中には、どの文も書ける。値を返す `match` のアームなら、最後の文は `return 式;`（書ける所は `main/docs/check.md`「値を返すアーム」。アームの値は、約束 `language.contracts.Base.Statements`） |
 
 - アームの本体に、ブロックで囲まずに、`match`、`for`、`disjoint`、`try` は、書けない（文法で閉じる）。入れ子の `match` は、`A => { match (…) { … } };` と書く。
 - `=>` の次が `{` なら、レコードリテラル（`Atom`）か `ArmBlock` で、その次の字句で分かれる: `}`（`{ }`）か、名前（予約語も）の後ろが `:`、`,`、`}` なら、レコードリテラル（`Packed => { shipment: shipment, parcel: packed };`、`A => { id };`）。ほかは `ArmBlock`。文は、名前と `:` で始まらず、名前一つだけの文もないので、読み分けは、一つに決まる。何もしないアームは、空のブロックではなく、`none` と書く（`{ }` は、空のレコードリテラル）。
@@ -751,7 +751,7 @@ DocComment の中身 = { 本文の行 } { タグの行 } ;
 | 名前を付けない形は、配線にある: 状態を名前で読むこと（`f(users)`）と、組み込みの効果を直に呼ぶこと（`users.post(user);`）。配線の op の `reads` と `effects` の要素も、名前でも、直にでも書ける（`reads userByEmail` と `reads users`、`effects addUser` と `effects users.post`） | 名前を付けるかどうかを、書く人が選べるようにする。説明もデコレータも要らない読み書きに、宣言を一つ足させない。分類の遷移だけは直に書けない: 前後のケースを節や呼び出しの中に書くと、並びが読めなくなる |
 | `as` の前には対象を、宣言の `of` の後ろと同じに書く。対象が一つでも省略できない | どの対象が何の型になるかを、対象が複数ある状態の分類と同じ形で読めるようにする |
 | `as` の後ろの `else` は予約語（決定 MAIN_ADR46） | 型の位置に来るので、予約しないと同じ名前の型と区別できない。フィールド名には書ける（`FieldName`）。アームの頭の `else` も、ケースの名前（`Ident`）の位置に来るので、同じ予約語で足りる |
-| 分類のケースは、どれも名前を持つ。名前のないケース `default;` と、`condition` の宣言は、なくした（決定 MAIN_ADR47、MAIN_ADR48） | 残りが意味のある状態なら、名前が要る。値がない側なら、残りのケース（`as else`）がある。仕様が使わない場合は、宣言しない: 宣言したケースの外の値は、分類の誤り（`main/docs/check.md`「閉じた分類」）。`default` が受ける正当な残りが、なくなった。`condition` は、成り立たない側が `default` になる糖衣だったので、一緒になくなる |
+| 分類のケースは、どれも名前を持つ。名前のないケース `default;` と、`condition` の宣言は、なくした（決定 MAIN_ADR47、MAIN_ADR48） | 残りが意味のある状態なら、名前が要る。値がない側なら、残りのケース（`as else`）がある。仕様が使わない場合は、宣言しない: 宣言したケースの外の値は、分類の誤り（約束 `language.contracts.Base.ClassificationError`）。`default` が受ける正当な残りが、なくなった。`condition` は、成り立たない側が `default` になる糖衣だったので、一緒になくなる |
 | 核の型と形の名前の 14 語は、予約語にしない。はじめから宣言されている、型の名前で、型の位置でだけ、その意味（決定 MAIN_ADR148） | `time` と `date` は、引数や `val` の名前に、多用される。型の名前と、値の名前は、書く位置が違うので、読み分けられる。14 語を、同じ決まりにすれば、覚えることが、一つで済む。同じ名前の型と分類を、宣言できなくする（RES_REQ7）ので、型の位置の読み方は、変わらない |
 | `default` は予約語のまま。`condition` は予約語から外す | `default` が書かれていた位置（ケースの名前、アームの頭）は `Ident` の位置で、予約を外すと、なくした書き方 `default;` が「`default` という名前のケース」として通る。`condition` が書かれていた位置は宣言の頭で、`Ident` で始まる宣言はないので、予約を外しても、なくした書き方が別の意味で通ることはない（`is` / `omit` と同じ扱い。パーサーは、宣言の頭の `condition` を、メッセージのために見分ける） |
 | `match` の「ほかのすべて」は `else => …`。`MatchArm` の後ろに、最後に一つだけ（決定 MAIN_ADR49） | 残りを言う語は、分類のケースの `as else` と同じ語にする。「ほかの」は、先に名前で並べたアームがあって決まるので、`else` だけの `match` と、`else` の後ろのアームは、文法で閉じる |

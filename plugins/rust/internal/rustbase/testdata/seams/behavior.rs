@@ -1,6 +1,7 @@
 //! 入力 seams の出力を動かすテスト（plugins/rust/internal/rustbase の runFixtures が、生成したコードのクレートの tests/ に置く）。人が書く。
 //! 走らせるのは、出力の Impl を、にせものの葉と状態の単位と継ぎ目（このファイルの Fake）で組み立てたもの。Fake は、呼ばれた順を覚える。
 //! 継ぎ目は、中身の前後に、自分の名前を残す。limit が真なら、t.limited の継ぎ目は、中身を呼ばずに、Closed を返す。
+//! span_stops が真なら、t.trace.span の継ぎ目が、同じことをする。
 
 use std::cell::{Cell, RefCell};
 use std::convert::Infallible;
@@ -14,6 +15,7 @@ use rustbase_fixture::shop::{Closed, Impl, Item, ItemsState, Leaves, Ops, Seams}
 struct Fake {
     log: RefCell<Vec<String>>,
     limit: Cell<bool>,
+    span_stops: Cell<bool>,
 }
 
 impl Fake {
@@ -27,7 +29,9 @@ impl Fake {
 
     /// around は、継ぎ目 name の中身 body を、前後に name を残して呼ぶ。
     fn around<T>(&self, name: &str, body: impl FnOnce() -> Result<T, Error>) -> Result<T, Error> {
-        if self.limit.get() && name.ends_with("_limited") {
+        if self.limit.get() && name.ends_with("_limited")
+            || self.span_stops.get() && name.ends_with("_span")
+        {
             self.note(&format!("{name}: 止めた"));
             return Err(Closed {}.into());
         }
@@ -184,7 +188,8 @@ fn call_from_wiring_goes_through_the_outer() {
     );
 }
 
-/// 二つの継ぎ目は、先に書かれたものほど外側。
+/// 二つの継ぎ目は、先に書かれたものほど外側。add は、二つの間に、op を包まないデコレータ（@t.plain）を持つが、層にならない:
+/// 外側（span）は、内側（limited）を、直に呼ぶ。
 #[test]
 fn seams_nest_in_the_written_order() {
     let f = Rc::new(Fake::default());
@@ -240,6 +245,17 @@ fn seam_decides_whether_to_call_the_body() {
             "add_t_trace_span <"
         ]
     );
+}
+
+/// 約束 language.contracts.Base.DecoratorOrder: 外の継ぎ目（span）が、包んだものを呼ばなければ、内の継ぎ目（limited）も、op の
+/// 中身も、動かない。
+#[test]
+fn inner_seam_does_not_run_when_the_outer_does_not_call_it() {
+    let f = Rc::new(Fake::default());
+    f.span_stops.set(true);
+    let app = app(&f);
+    assert_eq!(app.add(&item("i1")).unwrap_err().fqn(), Some("shop.Closed"));
+    assert_eq!(f.log(), ["add_t_trace_span: 止めた"]);
 }
 
 /// 継ぎ目を宣言したトランスパイラを並べない単位の出力は、継ぎ目を持たない（Impl::new は、seams を取らない）。

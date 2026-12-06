@@ -401,7 +401,7 @@ func TestResendNoticesInOrder(t *testing.T) {
 	}
 }
 
-// TestResendNoticesStopsAtFailure は、一つの回が失敗したら、繰り返しが、そこで止まること（main/docs/check.md「繰り返し」）:
+// TestResendNoticesStopsAtFailure は、一つの回が失敗したら、繰り返しが、そこで止まること（約束 language.contracts.Base.Failure）:
 // 二つ目の注文の通知を送れないと、三つ目は、送らない。一つ目の記録は、残る（言語は、起きた効果を、取り消さない）。
 func TestResendNoticesStopsAtFailure(t *testing.T) {
 	t.Parallel()

@@ -2,6 +2,7 @@ package rustbase
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -83,6 +84,38 @@ func runFixtures(t *testing.T, req string) {
 				t.Errorf("生成したコードが cargo %s を通らない: %v\n%s", strings.Join(args, " "), err, out)
 			}
 		})
+	}
+}
+
+// behaveOnly は、入力 name の出力を、その入力の振る舞いのテスト（testdata/<名前>/behavior.rs）のうち、名前が tests のものだけで、
+// 動かす（ゴールデンとは、比べない: 比べるのは、その入力を持つ要求の口）。一つでも走らなければ、失敗。
+func behaveOnly(t *testing.T, name string, tests ...string) {
+	t.Helper()
+	sourceDir, found := "", false
+	for _, fx := range goldenFixtures {
+		if fx.name == name && fx.behavior {
+			sourceDir, found = fx.sourceDir, true
+		}
+	}
+	if !found {
+		t.Fatalf("入力 %s に、振る舞いのテストがない", name)
+	}
+	files := emitFixture(t, name)
+	test, err := os.ReadFile(filepath.Join("testdata", name, "behavior.rs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	extra := map[string]string{"tests/behavior.rs": string(test)}
+	for p, content := range readTree(t, filepath.Join("testdata", name, "piggyback")) {
+		extra[p] = content
+	}
+	args := append([]string{"test", "--locked", "--test", "behavior", "--", "--exact"}, tests...)
+	out, err := compileCrate(t, sourceDir, files, extra, args...)
+	if err != nil {
+		t.Fatalf("生成したコードのテストが落ちた（cargo %s）: %v\n%s", strings.Join(args, " "), err, out)
+	}
+	if want := fmt.Sprintf("test result: ok. %d passed", len(tests)); !strings.Contains(out, want) {
+		t.Fatalf("走ったテストの数が、%d でない（名前の違うテストがある）:\n%s", len(tests), out)
 	}
 }
 

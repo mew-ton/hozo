@@ -390,7 +390,7 @@ type DeclBase struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -499,7 +499,7 @@ type Model struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -552,7 +552,7 @@ type Scalar struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -566,7 +566,7 @@ type Union struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span    Span         `json:"span"`
@@ -599,7 +599,7 @@ type State struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -617,7 +617,7 @@ type Exception struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -648,7 +648,7 @@ type Effect struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -720,7 +720,7 @@ type Read struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -738,7 +738,7 @@ type Classify struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
@@ -819,7 +819,7 @@ type Decorator struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span   Span    `json:"span"`
@@ -935,7 +935,7 @@ type Op struct {
 	Name string `json:"name"`
 	// 宣言の直前の DocComment
 	Description *Doc `json:"description,omitempty"`
-	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」:最後の要素が最も内側で、最初に適用される）
+	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`

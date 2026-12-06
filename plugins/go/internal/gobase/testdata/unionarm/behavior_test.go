@@ -78,6 +78,8 @@ func TestReturn(t *testing.T) {
 	}
 }
 
+// 約束 language.contracts.Base.Order: 同じ val に集める文が、二つあっても（all collect findDog(); all collect 2;）、集めた値は、
+// 文が動いた順に並ぶ（回ごとに、found、2）
 func TestStmts(t *testing.T) {
 	l := &leaves{}
 	dog := app.Dog{Name: "hachi"}
