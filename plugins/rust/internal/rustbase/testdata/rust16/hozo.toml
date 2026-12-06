@@ -1,5 +1,9 @@
 # plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ16（生成する名前は、当たらない）。条件ごとに、名前空間が一つ。
 
+# 継ぎ目を宣言する相乗り rust-rate（c.seams の単位が並べる）は、この入力のためのプラグイン plugins/seamers
+[hozo]
+plugin_dirs = ["plugins"]
+
 [[emit]]
 namespace   = "c.caps"
 transpilers = ["rust"]
@@ -14,6 +18,11 @@ out         = "src/c/units"
 namespace   = "c.ops"
 transpilers = ["rust"]
 out         = "src/c/ops"
+
+[[emit]]
+namespace   = "c.leaves"
+transpilers = ["rust"]
+out         = "src/c/leaves"
 
 [[emit]]
 namespace   = "c.prelude"
@@ -54,3 +63,18 @@ out         = "src/c/params"
 namespace   = "c.consts"
 transpilers = ["rust"]
 out         = "src/c/consts"
+
+[[emit]]
+namespace   = "c.variants"
+transpilers = ["rust"]
+out         = "src/c/variants"
+
+[[emit]]
+namespace   = "c.classes"
+transpilers = ["rust"]
+out         = "src/c/classes"
+
+[[emit]]
+namespace   = "c.seams"
+transpilers = ["rust", "rust-rate"]
+out         = "src/c/seams"

@@ -1,0 +1,12 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の
+# 「効果の入口の確かめ」と、「Impl」の、分類の述語の引数。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust"]
+out         = "src/app"
+
+# app の効果の引数を絞り込む、別の名前空間の分類の置き場（main/docs/config.md「型の置き場」）
+[[emit]]
+namespace   = "pay"
+transpilers = ["rust"]
+out         = "src/pay"

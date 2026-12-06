@@ -47,8 +47,10 @@ func (requirements) RUST_REQ8(t *testing.T) { runFixtures(t, "RUST_REQ8") }
 
 func (requirements) RUST_REQ9(t *testing.T) { runFixtures(t, "RUST_REQ9") }
 
-// RUST_REQ10（継ぎ目）は、まだ実装していない: 継ぎ目を持つ op のある仕様を、断る。
-func (requirements) RUST_REQ10(t *testing.T) { seamsAreNotYet(t) }
+func (requirements) RUST_REQ10(t *testing.T) {
+	runFixtures(t, "RUST_REQ10")
+	t.Run("seamsFollowTheUnit", seamsFollowTheUnit)
+}
 
 // RUST_REQ11（本体のあるデコレータ）は、形を、まだ決めていない: 単位の対象の op に付けた仕様を、RUST_REQ22 が断る。
 func (requirements) RUST_REQ11(t *testing.T) { bodyDecoratorIsRejected(t) }
@@ -89,7 +91,7 @@ func (requirements) RUST_REQ22(t *testing.T) {
 func TestEveryFixtureIsRequired(t *testing.T) {
 	cases := map[string]bool{
 		"RUST_REQ1": true, "RUST_REQ2": true, "RUST_REQ3": true, "RUST_REQ4": true, "RUST_REQ5": true, "RUST_REQ6": true, "RUST_REQ7": true,
-		"RUST_REQ8": true, "RUST_REQ9": true, "RUST_REQ14": true,
+		"RUST_REQ8": true, "RUST_REQ9": true, "RUST_REQ10": true, "RUST_REQ14": true,
 	}
 	for _, fx := range goldenFixtures {
 		if !cases[fx.req] {

@@ -9,5 +9,10 @@ RUST-INTERNAL	a._6	まだ実装していない: Rust の識別子にならない
 RUST-INTERNAL	a.find	まだ実装していない: Rust の識別子にならない名前 _7（引数。未決: #443）（read a.find）
 RUST-INTERNAL	a._8	まだ実装していない: Rust の識別子にならない名前 _8（宣言の名前。未決: #443）（effect a._8）
 RUST-INTERNAL	a.add	まだ実装していない: Rust の識別子にならない名前 _9（引数。未決: #443）（effect a.add）
+RUST-INTERNAL	a._11	まだ実装していない: Rust の識別子にならない名前 _11（宣言の名前。未決: #443）（union a._11）
+RUST-INTERNAL	a.Arms	まだ実装していない: Rust の識別子にならない名前 _12（アーム。未決: #443）（union a.Arms）
+RUST-INTERNAL	a.Arms	まだ実装していない: Rust の識別子にならない名前 _（アーム。未決: #443）（union a.Arms）
+RUST-INTERNAL	a._14	まだ実装していない: Rust の識別子にならない名前 _14（宣言の名前。未決: #443）（classify a._14）
+RUST-INTERNAL	a._14	まだ実装していない: Rust の識別子にならない名前 _15（ケース。未決: #443）（classify a._14）
 RUST-INTERNAL	a.__	まだ実装していない: Rust の識別子にならない名前 __（宣言の名前。未決: #443）（op a.__）
 RUST-INTERNAL	a.run	まだ実装していない: Rust の識別子にならない名前 _10（引数。未決: #443）（op a.run）

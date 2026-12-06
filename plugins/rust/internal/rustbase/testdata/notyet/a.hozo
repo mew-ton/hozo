@@ -3,45 +3,9 @@
 
 namespace a {
   model Plain { id: string; }
-  // union（Requirement.RUST_REQ4 の「union」）
-  union Page { Ready: Plain; Code: int; }
-  // インデックスの model（同「model」）
-  model Counts { [name: string]: int; }
   // フィールドのない model
   model Empty {}
-  // リテラルの型のフィールド
-  model Report { severity: "error"; id: string; }
-  // 型の輪（省略可能なフィールドが、自分に戻る。じかにと、別の model を通って）
-  model Node { next: Node?; }
-  model Tree { branch: Branch?; }
-  model Branch { tree: Tree; }
-  // array を通る輪は、輪に数えない（Vec は、そのままコンパイルできる）
-  model Folder { children: Folder[]; }
 
-  state rows: list<Plain>;
-  state token: nullable<string>;
-  // 述語で決まる分類（値、op、状態）
-  classify Size of Plain {
-    Big;
-    Small;
-  }
-  classify Sync of rows {
-    Fresh;
-    Stale;
-  }
-  // 宛先が分類の遷移の効果（基底の状態の遷移と、状態の分類の遷移）
-  effect fn clearRows(): effects rows as HasItems -> Empty;
-  effect fn refresh(): effects Sync as Stale -> Fresh;
-  // 行の遷移を持つ効果
-  effect fn addAsBig(row: Plain): effects rows.post as Size.Big;
-  // 効果の入口の確かめ（述語で決まる分類で絞り込んだ引数）
-  effect fn addBig(row: Plain on Size.Big): effects rows.post;
-
-  // 葉の op（Leaves）
-  export fn leaf(p: Plain): int;
-  // never を返す op
-  exception Failed;
-  export fn fail(): never throws Failed;
   export fn plain(p: Plain) {
   }
 }

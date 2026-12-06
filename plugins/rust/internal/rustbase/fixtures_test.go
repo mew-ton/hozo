@@ -202,7 +202,7 @@ func checkShape(t *testing.T, files map[string]string) {
 			if !strings.HasPrefix(content, head+"//! ") {
 				t.Errorf("%s の頭が、ヘッダと、空行と、モジュールの説明でない", p)
 			}
-		case fileTypes, fileOps, fileStates, fileWiring:
+		case fileTypes, fileOps, fileStates, fileClassify, fileWiring:
 			if !strings.HasPrefix(content, head+"#![allow(dead_code, unused_imports)]\n\nuse super::*;\n\n") {
 				t.Errorf("%s の頭が、基底のファイルの頭の五行と、空行でない", p)
 			}

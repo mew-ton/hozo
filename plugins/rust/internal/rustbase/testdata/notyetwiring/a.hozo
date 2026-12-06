@@ -66,7 +66,7 @@ namespace a {
   export fn viaState() {
     addAll(rows);
   }
-  // union に入れる値（別の名前空間の union。この名前空間の union は、宣言を、先に断る）
+  // union に入れる値（別の名前空間の union）
   export fn viaArm(card: dep.Card) {
     addPage(card);
   }
@@ -111,5 +111,10 @@ namespace a {
       Some => row;
       None => throw Refused;
     };
+  }
+  // 「返らない」呼び出し（never を返す op）
+  fn refuse(): never throws Refused;
+  export fn viaNever() {
+    refuse();
   }
 }

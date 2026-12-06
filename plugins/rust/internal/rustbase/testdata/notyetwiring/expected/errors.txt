@@ -19,4 +19,4 @@ RUST-INTERNAL	a.viaMatch	まだ実装していない: match の文（op a.viaMat
 RUST-INTERNAL	a.viaDisjoint	まだ実装していない: disjoint の文（op a.viaDisjoint の配線の本体）
 RUST-INTERNAL	a.each	まだ実装していない: for の文（op a.each の配線の本体）
 RUST-INTERNAL	a.pick	まだ実装していない: 値か match を返す return（op a.pick の配線の本体）
-RUST-INTERNAL	dep.Page	まだ実装していない: union（union dep.Page）
+RUST-INTERNAL	a.viaNever	まだ実装していない: 「返らない」呼び出し（never を返す op a.refuse）（op a.viaNever の配線の本体）

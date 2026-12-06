@@ -1,0 +1,21 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ10（継ぎ目）の各行。
+[hozo]
+plugin_dirs = ["plugins"]
+
+# 1: shop。単位の継ぎ目は t.limited（rust-rate）と、t.trace.span、t.unused（rust-trace）
+[[emit]]
+namespace   = "shop"
+transpilers = ["rust", "rust-rate", "rust-trace"]
+out         = "src/shop"
+
+# 3: desk。状態 seams と、継ぎ目の引数の名前が当たる
+[[emit]]
+namespace   = "desk"
+transpilers = ["rust", "rust-rate"]
+out         = "src/desk"
+
+# 2: 同じ shop を、継ぎ目を宣言したトランスパイラを並べずに出力する。継ぎ目を持つのは 1 の出力だけ
+[[emit]]
+namespace   = "shop"
+transpilers = ["rust"]
+out         = "src/plain"

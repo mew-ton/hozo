@@ -1,0 +1,99 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「効果の入口の確かめ」と、「Impl」の、分類の述語の引数を、一か所ずつ使う。
+// 各宣言の上のコメントが、それが確かめる行。
+
+/** 別の名前空間の分類 */
+namespace pay {
+  model Coin { value: int; }
+  classify Metal of Coin { Gold; Silver; }
+}
+
+/** 効果の入口の確かめ */
+namespace app {
+  scalar Yen extends int;
+  model Payment { id: string; }
+  model Order { id: string; }
+  exception Refused;
+
+  state payments: list<Payment>;
+  state orders: list<Order>;
+  state note: nullable<string>;
+
+  classify Standing of Payment { Pending; Held; Settled; }
+  // 引数 inner と同じ名前になる分類: 包む型のフィールドは、末尾に _
+  classify Inner of Payment { Deep; Shallow; }
+  // 対象の型が optional の分類（op の分類）
+  fn findPayment(id: string): Payment?;
+  classify Found of findPayment {
+    Fresh: findPayment as Payment;
+    Stale: findPayment as Payment;
+    Gone: findPayment as else;
+  }
+  // 対象の型が optional で、中が、型の引数を持つ型（配列）の分類
+  fn findPayments(): Payment[]?;
+  classify Batch of findPayments {
+    Whole: findPayments as Payment[];
+    Part: findPayments as Payment[];
+    Missing: findPayments as else;
+  }
+  // 型で決まる分類: 絞り込んだ引数を、確かめない
+  classify Known of Order? {
+    Present: Order? as Order;
+    Absent: Order? as none;
+  }
+  classify Stage of Order { Draft; Accepted; }
+  classify Load of orders { Light; Heavy; }
+
+  /** 手元の支払い */
+  read fn paymentById(id: string): Payment? reads payments;
+
+  // 「効果の入口の確かめ」確かめる引数を一つ持つ効果: 判定の関数を呼び、言ったケースでなければ hozo_runtime::CaseError
+  /** 売上にする */
+  effect fn capture(payment: Payment on Standing.Held, fee: Yen): effects payments.put as Standing.Settled;
+  // ケースを二つ言う引数（書いた順に | でつなぐ）と、throws を持つ効果
+  effect fn cancel(payment: Payment on Standing.Pending | Standing.Held): throws Refused effects payments.delete;
+  // 分類のすべてのケースを言う引数: got のアームを、書かない
+  effect fn touch(payment: Payment on Standing.Pending | Standing.Held | Standing.Settled): effects payments.put;
+  // 確かめる引数を二つ持つ効果（宣言の順に、一つずつ）。別の名前空間の分類は、判定の関数と enum を、完全なパスで書く
+  effect fn pay(coin: pay.Coin on pay.Metal.Gold, payment: Payment on Inner.Deep): effects payments.post;
+  // 対象の型が optional の分類で、引数の型が T: &Some(<<T>>::clone(<引数>)) を渡す
+  effect fn settle(payment: Payment on Found.Fresh): effects payments.put;
+  // 同じ形で、T が、型の引数を持つ型（Vec<Payment>）
+  effect fn settleAll(all: Payment[] on Batch.Whole): effects payments.put;
+  // 確かめる引数を持たない効果: 包んだ単位を、そのまま呼ぶ
+  effect fn add(payment: Payment): effects payments.post;
+
+  // 確かめる引数を持つ効果のない単位は、包まない。型で決まる分類で絞り込んだ引数は、確かめない
+  effect fn keep(order: Order? on Known.Present): effects orders.put;
+  effect fn clearNote(): effects note.delete;
+
+  // 述語で決まる状態の分類の単位も、確かめる引数を持つ効果があれば、包む
+  effect fn ease(order: Order on Stage.Draft): effects Load as any -> Light;
+
+  // op の引数の絞り込みは、確かめない。配線は、包んだ単位を呼ぶ
+  export fn take(payment: Payment on Standing.Held, fee: Yen) {
+    capture(payment, fee);
+  }
+  export fn drop(payment: Payment on Standing.Pending | Standing.Held):
+    throws Refused
+  {
+    cancel(payment);
+  }
+  export fn poke(payment: Payment on Standing.Pending | Standing.Held | Standing.Settled) {
+    touch(payment);
+  }
+  export fn buy(coin: pay.Coin on pay.Metal.Gold, payment: Payment on Inner.Deep) {
+    pay(coin, payment);
+  }
+  export fn close(payment: Payment on Found.Fresh) {
+    settle(payment);
+  }
+  export fn closeAll(all: Payment[] on Batch.Whole) {
+    settleAll(all);
+  }
+  export fn relax(order: Order on Stage.Draft) {
+    ease(order);
+  }
+  export fn find(id: string): Payment? {
+    return paymentById(id);
+  }
+}

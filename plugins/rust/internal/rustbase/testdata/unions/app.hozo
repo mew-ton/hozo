@@ -1,0 +1,82 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「union」、「model」のインデックスの model とリテラルの型のフィールド、「型の輪」と、
+// Requirement.RUST_REQ5 の「scalar と、インデックスの model」「model」（リテラルの型の行）「union」を、一か所ずつ使う。op も状態もない。
+// 生成したコードを動かすテスト（behavior.rs）は、言語の基底への約束（plugins/language/spec/language.hozo の Base.JSON、Base.UnionJSON）。
+
+/** 別の名前空間の model（union のアームになる） */
+namespace shape {
+  /** 円 */
+  model Circle { radius: float; label: string?; }
+  model Rect { width: float; height: float; label: string?; }
+}
+
+/** 値の JSON */
+namespace app {
+  model Dot { x: int; y: int; }
+  // 「union」印を持たない union: 決め手のキーで見分ける。アームは、この名前空間の model、別の名前空間の model、その場で書いた model。
+  // アームの説明は、ヴァリアントの前の行のコメント
+  /** 図形 */
+  union Figure {
+    /** 点 */
+    Dot: Dot;
+    Circle: shape.Circle;
+    Rect: shape.Rect;
+    Text: { text: string; size: int?; };
+  }
+
+  // 「model」リテラルの型のフィールド: 構造体に、フィールドを持たない（代わりの、コメントの行。フィールドの説明は、その前の行）
+  /** 核の型 */
+  model CoreType {
+    /** 見分ける項目 */
+    kind: "core";
+    name: string;
+  }
+  // 省略可能でないフィールドは、型の輪の中でも、Box にしない
+  model ListType { kind: "list"; of: Type; }
+  // 「union」印（kind）で見分ける union と、リテラルの型のアーム。「型の輪」輪の中のヴァリアントの値は Box
+  union Type { Core: CoreType; List: ListType; Any: "any"; }
+
+  model Count { n: int; }
+  // リテラルの型のアーム（文字列、小数、真偽、整数）と、model のアーム（印を持たない: 決め手）
+  union Amount { Nothing: "none"; Half: 0.5; All: true; Two: 2; Count: Count; }
+
+  // JSON から読めない union（アームが、model でも、リテラルの型でもない）: 書けるが、読めない
+  union Loose { Text: string; Number: int; Many: Dot[]; }
+
+  // 「model」インデックスの model: 表を一つ包む構造体。キーが scalar のもの、値が union のもの
+  model Attrs { [name: string]: string[]; }
+  scalar Key extends string;
+  /** 名前ごとの図形 */
+  model FiguresByName { [key: Key]: Figure; }
+
+  // リテラルの型のフィールドだけの model
+  model Marker { tag: "marker"; version: 2; }
+  // union を、フィールド、省略可能なフィールド、配列、インデックスの model の値に持つ。リテラルの型のフィールドは、途中と末尾
+  /** 絵 */
+  model Drawing {
+    title: string;
+    version: 2;
+    main: Figure;
+    extra: Figure?;
+    all: Figure[];
+    named: FiguresByName;
+    type: Type;
+    amount: Amount;
+    sealed: true;
+  }
+
+  // 「型の輪」省略可能なフィールドが、自分に戻る（じかにと、別の model を通って）: Option<Box<…>>
+  model Node { value: int; next: Node?; }
+  model Tree { branch: Branch?; }
+  model Branch { tree: Tree; }
+  // array を通る輪は、輪に数えない（Vec は、そのままコンパイルできる）
+  model Folder { children: Folder[]; }
+  // union から、その場で書いた model を通って、自分に戻る: 輪の中のヴァリアントだけが Box
+  /** 式 */
+  union Expr {
+    Num: { value: int; };
+    Neg: { of: Expr; };
+    Add: { left: Expr; right: Expr; };
+  }
+  // アームの型が、その union そのもの
+  union Chain { End: "end"; More: Chain; }
+}

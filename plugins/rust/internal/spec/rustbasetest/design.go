@@ -211,7 +211,7 @@ type Requirements interface {
 	//
 	// - フィールドは `Model.fields` の順で、どれも `pub`。フィールドの説明は、フィールドの前の行のコメント。フィールドのない model は `pub struct <名前> {}`。
 	// - **継承した model**（`Model.extends`）は、元の model とは別の、普通の構造体。フィールドは展開済みの `fields`。元の model から写す関数は出さない。コメントに継承の一行を足す（Requirement.RUST_REQ14（コメント））。
-	// - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、フィールドを持たない。その値は、型で決まっていて、ほかの値を、持ちようがない。構造体の中に、フィールドの代わりの、コメントの行を置く: `// kind は、いつも "core"（Rust のフィールドは、ない）`（フィールドの説明があれば、その前の行に、`//` で）。
+	// - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、フィールドを持たない。その値は、型で決まっていて、ほかの値を、持ちようがない。構造体の中の、そのフィールドの位置に、フィールドの代わりの、コメントの行を置く: `// kind は、いつも "core"（Rust のフィールドは、ない）`（名前は、仕様のフィールド名、そのまま。値は、Requirement.RUST_REQ14（コメント）の「型の表示」。フィールドの説明があれば、その前の行に、`//` で）。フィールドが、リテラルの型のものだけの model も、同じ形（`{` と `}` の間が、コメントの行だけ）。
 	// - **インデックスの model**（`Model.index`。`main/docs/types.md`「インデックスの model」）は、表を一つ包む構造体: `pub struct Attrs(pub std::collections::BTreeMap<String, Vec<String>>);`（キーと値の型は、この節の表のとおり）。`derive` とコメントは、ほかの model と同じ。
 	// - model から出すのは、構造体だけ。値を作る関数は出さない: フィールドの既定値は、言語にない（決定 MAIN_ADR317）。`Default` も、付けない（union と、日時は、決まった初めの値を持たない）。
 	//
@@ -319,7 +319,7 @@ type Requirements interface {
 	// - **基底が出さない型の `impl`** は、`hozo-runtime` が持つ: `String`、`i64`、`f64`、`bool`、`serde_json::Value`、日時の四つの型（`hozo_runtime::DateTime`、`Duration`、`Date`、`TimeOfDay`）、`Option<T>`、`Vec<T>`、`Box<T>`、`std::collections::BTreeMap<K, V>`。`Base.JSON` の表のうち、型の位置によらない行（`null` の配列を、空と読む。`null` の `unknown` は、読めない値。日時の形。インデックスの model のキーを、文字列にする）は、この `impl` が持つので、配列の中の配列でも、union のアームの中でも、同じに読める。フィールドでない位置の `None`（配列の要素、インデックスの model の値）は、`null` と書く。
 	// - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` と、数でない `f64`（`NaN`、無限）は、`null` と書かれ、読む側で、読めない値になる。
 	// - **読み書きの入口**は、`hozo_runtime::json::to_string(&<値>)`、`to_vec`、`from_str::<型>(…)`、`from_slice`。どれも、`Result<…, serde_json::Error>` を返す。serde の `Serialize`、`Deserialize` が要る所（人のコードが、自分の serde の型の中に、基底の型を置く）には、包む型 `hozo_runtime::json::Of<T>`（`pub struct Of<T>(pub T);`。`Of(<値>)` で包み、`.0` で取り出す）。
-	// - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。比べ方（数は、数として比べる）は、`hozo-runtime` が持つ。
+	// - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。数と真偽値のリテラルの、JSON の文字は、`plugins/language/go/languagevocab` の `LiteralJSON` が返す文字（`plugins/language/spec/language.hozo` の `Base.JSON` の表の、リテラルの型の行）。比べ方（数は、数として比べる）は、`hozo-runtime` が持つ。
 	// - **名前**（下の例の `shop.Order`）は、型の FQN。読めない値の誤りの文に、出る。
 	// - **自分の型は、`Self` と書く**（`Ok(Self { … })`、`Self::Core(v)`）。`impl` の関数は、型の引数 `S`、`D`、`A` を持つ: 型の名前で書くと、`A` という名前の model が、型の引数に隠される。同じ理由で、読むときの変数に、型を書かない。
 	//
@@ -400,6 +400,7 @@ type Requirements interface {
 	// | リテラルの型 | `write_literal(&mut m, "<キー>", <リテラルの JSON>)?;` | `let mut f<n> = false;` | `f<n> = hozo_runtime::json::read_literal(&mut a, "<キー>", <リテラルの JSON>)?`（値が違えば、読めない値） | `Ok(…)` の前に `hozo_runtime::json::required_literal(f<n>, "<キー>")?;`（フィールドの順） |
 	//
 	// - 表の関数は、どれも `hozo_runtime::json::` から書く。知らないキーは、`_` のアームで、読み飛ばす。同じキーが二度あれば、後の値。
+	// - 構造体が、Rust のフィールドを一つも持たない model（フィールドが、リテラルの型のものだけ）は、最後を `Ok(Self {})` と書く。
 	// - **フィールドのない model** は、`write` の `m` に `mut` を付けず、`read_fields` の本体は、`while let Some(_) = hozo_runtime::json::next_key(&mut a)? { hozo_runtime::json::skip(&mut a)?; }` と `Ok(Self {})`（`match` は、書かない。未決: #444）。
 	//
 	// ### union
@@ -630,10 +631,10 @@ type Requirements interface {
 	// ```
 	//
 	// - **確かめる引数**は、N の効果の引数のうち、型が、述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。`Param.type` が、そのまま `case`）のもの。型で決まる分類で絞り込んだ引数、`optional` や `array` の中の絞り込み、op と `read` の引数は、確かめない。
-	// - **包む型** `Checked<状態>State` は、確かめる引数を持つ効果が、一つでもある状態の単位ごとに一つ。`states.rs` の、その単位の trait のすぐ後ろに出す。型も、フィールドも `pub(super)`（N のモジュールの外には、見せない）。フィールドは、包んだ単位 `inner` と、使う分類ごとの述語（名前は、`Impl::new` の、その分類の引数と同じ。分類の FQN の辞書順。`inner` と同じ名前なら、述語の方の末尾に `_` を足す）。
+	// - **包む型** `Checked<状態>State` は、確かめる引数を持つ効果が、一つでもある状態の単位ごとに一つ。`states.rs` の、その単位の trait のすぐ後ろに出す。型も、フィールドも `pub(super)`（N のモジュールの外には、見せない）。フィールドは、包んだ単位 `inner` と、使う分類ごとの述語（名前は、`Impl::new` の、その分類の引数と同じ。分類の FQN の辞書順。`inner` と同じ名前なら、述語の方の末尾に `_` を足す）。述語で決まる状態の分類の単位も、同じ形で包み、型のコメントは、一行目の `状態 <状態の FQN>` を `状態の分類 <分類の FQN>` に替える。
 	// - **`impl <状態>State for Checked<状態>State`** は、単位のメソッドを、trait の順に、すべて持つ（Rust は、包んだ値のメソッドを、ひとりでには、引き継がない）。確かめる引数を持たないメソッドは、`self.inner.<メソッド>(<引数>)` を呼ぶだけ。
 	// - **確かめる引数を持つ効果のメソッド**は、確かめる引数を、宣言の順に、一つずつ: 判定の関数を、`super::classify_<c>(&*self.<述語>, <引数>)` と呼び（`super::` を付けるのは、同じ名前の引数に、隠されないため。失敗は `?` で返す）、返ったケースが、引数の型が言うケースのどれかなら、何もしない（`<C>::<K1> | <C>::<K2> => {}`）。どれでもなければ、`hozo_runtime::CaseError`（`effect` は効果の FQN、`param` は仕様の引数名、`classify` は分類の FQN、`want` は、言ったケースの、仕様での名前の並び、`got` は、返ったケースの `name()`）を、`.into()` で `hozo_runtime::Error` にして返す。すべて通れば、`self.inner` の、同じ名前のメソッドを、同じ引数で呼んで返す。引数の型が、その分類のすべてのケースを言っていても、同じ形で書く（`got` のアームは、Rust が、届かないと知らせるので、そのときだけ、書かない）。
-	// - 判定の関数に渡す値は、引数そのもの。分類の対象の型が `optional(T)` で、引数の型が `&T` なら、`&Some(<T>::clone(<引数>))`。
+	// - 判定の関数に渡す値は、引数そのもの。分類の対象の型が `optional(T)` で、引数の型が `&T` なら、`&Some(<<T>>::clone(<引数>))`（`<T>` は、引数の型の Rust の型で、いつも `<` `>` で囲む: `&Some(<Payment>::clone(payment))`、`&Some(<Vec<Payment>>::clone(all))`）。
 	// - 別の名前空間の分類は、判定の関数と enum を、完全なパスで書く（`crate::generated::pay::classify_standing`）。
 	// - **包むのは `Impl::new`**（「Impl」）。配線は、いつも、包んだ単位を呼ぶので、単位の実装が、相乗りのものでも、人が書いたものでも、確かめは掛かる。`Impl::new` に渡す前の単位を、人のコードが直に呼べば、確かめは掛からない。
 	// - 確かめの失敗は、仕様の例外ではない（`throws` に出ない。`main/docs/check.md`「行の遷移」）。配線は、ほかの呼び出しの失敗と同じに、そのまま返す。
@@ -1142,9 +1143,9 @@ type Requirements interface {
 	// | effect | `/// <定数名> は<説明>`。説明がなければ `/// <定数名> は effect <FQN>。`。宛先が分類の遷移（`Effect.target` が `transition`）の効果は、末尾に一行足す: `/// effects <宛先の FQN> as <前> -> <後>`（ケースの集合は `any` か `A, B`）。行の遷移を持つ効果（`Effect.row`）は、末尾に一行足す: `/// [<絞り込んだ引数の表示>、]effects <状態の FQN>.<post / put / delete> <行の遷移の表示>` |
 	// | 述語で決まる分類の enum | `/// <型名> は<説明>`。説明がなければ `/// <型名> は classify <FQN>。` |
 	// | 述語の trait、述語、判定の関数、`name` | Requirement.RUST_REQ7（実装を受け取る口）の「分類」の例の文（`<FQN>`、ケース名、名前が入る）。状態の分類の判定の関数は `/// classify_<c> は状態を <FQN> で分類する。すべての述語を呼び、真になった数を数える。` |
-	// | `Ops`、`Leaves`、`<M>Ops`、`Impl`、`new`、`Seams`、包む型 `Checked<状態>State` | Requirement.RUST_REQ7（実装を受け取る口）と Requirement.RUST_REQ10（継ぎ目）の、それぞれの例の文 |
+	// | `Ops`、`Leaves`、`<M>Ops`、`Impl`、`new`、`Seams`、包む型 `Checked<状態>State` | Requirement.RUST_REQ7（実装を受け取る口）と Requirement.RUST_REQ10（継ぎ目）の、それぞれの例の文。`Seams` の文の `引数 seams` は、`Impl::new` の、継ぎ目の引数の名前（先に並んだ引数と当たって `_` が付けば、付いた名前） |
 	// | op（`Ops`、`Leaves` のメソッド、配線の本体） | 下の「op のコメント」 |
-	// | `Seams` のメソッド | `/// <メソッド名> は op <FQN> に付いた @<デコレータの FQN> の継ぎ目（<宣言したトランスパイラの名前>）。body が op の中身で、その前後に置くものを、実装が決める。` |
+	// | `Seams` のメソッド | `/// <メソッド名> は op <FQN> に付いた @<デコレータの FQN> の継ぎ目（<宣言したトランスパイラの名前>）。<body> が op の中身で、その前後に置くものを、実装が決める。`。`<body>` は、そのメソッドの、中身を受ける引数の名前（`body`。op の引数と当たって `_` が付けば、付いた名前） |
 	// | 継ぎ目を持つ op の外側（`ops.rs`） | `/// <op> は、継ぎ目（<@デコレータの FQN を、書かれた順に「、」で>）を通して、中身（<中身を呼ぶ式の、引数の前まで>）を呼ぶ。`（`self.login_body`、`self.leaves.login`） |
 	// | 継ぎ目を持つ op の中身（`<op>_body`） | 配線なら `/// <op>_body は op <FQN> の中身（配線の本体）。外側の <op> が、継ぎ目を通して呼ぶ。`、`never` を返す op なら `/// <op>_body は op <FQN> の中身（<例外の FQN> を投げる）。外側の <op> が、継ぎ目を通して呼ぶ。`。op のコメント（説明、`Throws:` など）は、中身には、書かない（下の「Impl のメソッド」） |
 	// | `<M>Ops` のメソッド | 「op のコメント」の一行目を `/// <メソッド名> は op <FQN>: <説明>` に替えたもの。`Throws:` などは、見る側から見た `View.ops[<FQN>]` の値 |
@@ -1201,7 +1202,7 @@ type Requirements interface {
 	//
 	// **絞り込んだ引数の表示**: 効果の引数（`Effect.params`）のうち、型が `case` のものを、宣言の順に、`、` でつなぐ: `<仕様の引数名> on <分類の FQN>.<ケース名>`（いくつかのケースは ` | ` でつなぐ）。
 	//
-	// **型の表示**（コメントの中の型）: 核の型は名前、`ref` は FQN、`optional(T)` は `T?`、`array(T)` は `T[]`、`case` はその `of`。
+	// **型の表示**（コメントの中の型）: 核の型は名前、`ref` は FQN、`optional(T)` は `T?`、`array(T)` は `T[]`、`case` はその `of`、リテラルの型は、そのリテラルを、仕様に書く形で（文字列は `"core"`、整数は `2`、小数は `0.5`、真偽値は `true`）。
 	// 指している設計: なし
 	RUST_REQ14(t *testing.T)
 	// RUST_REQ15 は、要求 hozo.rustbase.Requirement.RUST_REQ15: 決定性。

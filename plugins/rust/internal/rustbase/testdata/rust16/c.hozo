@@ -21,6 +21,13 @@ namespace c.ops {
   }
 }
 
+// 型の名前どうし: 基底の名前 Leaves と型（Leaves に置く op がある名前空間でだけ）。Leaves の中と、Impl のメソッドどうし
+namespace c.leaves {
+  model Leaves { x: int; }
+  fn fooBar();
+  fn foo_bar();
+}
+
 // Rust が、初めから見せている名前と同じ、N の型の名前
 namespace c.prelude {
   model Option { x: int; }
@@ -38,6 +45,8 @@ namespace c.fields {
   model User { userId: string; user_id: string; }
   model Kind { type: string; type_: string; }
   exception Bad(atLine: int, at_line: int);
+  // リテラルの型のフィールドは、構造体に、フィールドを持たないので、当たらない
+  model Tagged { kind: "a"; Kind: string; }
 }
 
 // 一つの trait のメソッドどうし: 状態の単位の、形で決まるメソッドと read、read と効果
@@ -85,4 +94,41 @@ namespace c.consts {
   state rows: list<string>;
   effect fn addRow(row: string): effects rows.post;
   effect fn add_row(row: string): effects rows.put;
+}
+
+// 一つの enum のヴァリアントどうし（union のアーム）と、予約語 Self になるヴァリアント
+namespace c.variants {
+  union Level { fooBar: "a"; FooBar: "b"; }
+  union Who { self: "me"; Other: "you"; }
+}
+
+// 述語で決まる分類の名前: enum のヴァリアントどうし、述語の trait <C>Cases のメソッドどうし、<C>Cases と model、
+// 状態の分類の単位のメソッドどうし（ケースの述語と、効果）。入口の確かめを持つ単位を包む型 Checked<状態>State と model
+namespace c.classes {
+  model Row { id: string; }
+  model KindCases { id: string; }
+  classify Kind of Row { fooBar; foo_bar; }
+  state rows: list<Row>;
+  classify Load of rows { Light; Heavy; }
+  effect fn light(): effects Load as any -> Light;
+  model CheckedRowsState { id: string; }
+  classify Tone of Row { High; Low; }
+  effect fn mark(row: Row on Tone.High): effects rows.put;
+}
+
+// 継ぎ目の名前: 基底の trait Seams と model、Impl のメソッドどうし（継ぎ目を持つ op の中身のメソッド <op>_body と、op）、
+// trait Seams のメソッドどうし（同じデコレータを、一つの op に二度）
+namespace c.seams {
+  decorator fn limited();
+  model Seams { id: string; }
+  @limited
+  export fn login() {
+  }
+  fn login_body() {
+  }
+  @repeatable decorator fn tagged(n: int);
+  @tagged(1)
+  @tagged(2)
+  export fn twice() {
+  }
 }

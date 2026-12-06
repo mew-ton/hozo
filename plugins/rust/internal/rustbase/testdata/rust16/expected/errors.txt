@@ -2,6 +2,9 @@ RUST_REQ16	c.caps.UserId	モジュール crate::c::caps の型の名前 UserId �
 RUST_REQ16	c.units.RowsState	モジュール crate::c::units の型の名前 RowsState が当たる: 状態 c.units.rows の単位 と model c.units.RowsState（直すのは仕様の名前）
 RUST_REQ16	c.ops.Ops	モジュール crate::c::ops の型の名前 Ops が当たる: 基底の trait Ops と model c.ops.Ops（直すのは仕様の名前）
 RUST_REQ16	c.ops.Impl	モジュール crate::c::ops の型の名前 Impl が当たる: 基底の構造体 Impl と model c.ops.Impl（直すのは仕様の名前）
+RUST_REQ16	c.leaves.Leaves	モジュール crate::c::leaves の型の名前 Leaves が当たる: 基底の trait Leaves と model c.leaves.Leaves（直すのは仕様の名前）
+RUST_REQ16	c.leaves.foo_bar	trait Leaves のメソッドの名前 foo_bar が当たる: op c.leaves.fooBar と op c.leaves.foo_bar（直すのは仕様の名前）
+RUST_REQ16	c.leaves.foo_bar	Impl のメソッドの名前 foo_bar が当たる: op c.leaves.fooBar と op c.leaves.foo_bar（直すのは仕様の名前）
 RUST_REQ16	c.prelude.Option	モジュール crate::c::prelude の型の名前 Option が当たる: Rust が初めから見せている名前 Option と model c.prelude.Option（直すのは仕様の名前）
 RUST_REQ16	c.prelude.String	モジュール crate::c::prelude の型の名前 String が当たる: Rust が初めから見せている名前 String と scalar c.prelude.String（直すのは仕様の名前）
 RUST_REQ16	c.prelude.Err	モジュール crate::c::prelude の型の名前 Err が当たる: Rust が初めから見せている名前 Err と exception c.prelude.Err（直すのは仕様の名前）
@@ -21,3 +24,13 @@ RUST_REQ16	c.params.add	effect c.params.add のメソッドの引数の名前 ro
 RUST_REQ16	c.params.run	op c.params.run のメソッドの引数の名前 type_ が当たる: 引数 type と 引数 type_（直すのは仕様の名前）
 RUST_REQ16	c.consts.add_row	モジュール crate::c::consts の値の名前 EFFECT_ADD_ROW が当たる: effect c.consts.addRow と effect c.consts.add_row（直すのは仕様の名前）
 RUST_REQ16	c.consts.add_row	trait RowsState のメソッドの名前 add_row が当たる: effect c.consts.addRow と effect c.consts.add_row（直すのは仕様の名前）
+RUST_REQ16	c.variants.Level	union c.variants.Level の enum のヴァリアントの名前 FooBar が当たる: アーム fooBar と アーム FooBar（直すのは仕様の名前）
+RUST_REQ16	c.variants.Who	union c.variants.Who の enum のヴァリアントの名前 Self が当たる: Rust の予約語 Self と アーム self（直すのは仕様の名前）
+RUST_REQ16	c.classes.Kind	classify c.classes.Kind の enum のヴァリアントの名前 FooBar が当たる: ケース fooBar と ケース foo_bar（直すのは仕様の名前）
+RUST_REQ16	c.classes.Kind	trait KindCases のメソッドの名前 foo_bar が当たる: ケース fooBar と ケース foo_bar（直すのは仕様の名前）
+RUST_REQ16	c.classes.KindCases	モジュール crate::c::classes の型の名前 KindCases が当たる: classify c.classes.Kind の述語の trait と model c.classes.KindCases（直すのは仕様の名前）
+RUST_REQ16	c.classes.CheckedRowsState	モジュール crate::c::classes の型の名前 CheckedRowsState が当たる: 状態 c.classes.rows の単位を包む型 と model c.classes.CheckedRowsState（直すのは仕様の名前）
+RUST_REQ16	c.classes.light	trait LoadState のメソッドの名前 light が当たる: ケース Light の述語 と effect c.classes.light（直すのは仕様の名前）
+RUST_REQ16	c.seams.Seams	モジュール crate::c::seams の型の名前 Seams が当たる: 基底の trait Seams と model c.seams.Seams（直すのは仕様の名前）
+RUST_REQ16	c.seams.login_body	Impl のメソッドの名前 login_body が当たる: op c.seams.login の中身のメソッド と op c.seams.login_body（直すのは仕様の名前）
+RUST_REQ16	c.seams.twice	trait Seams のメソッドの名前 twice_c_seams_tagged が当たる: op c.seams.twice の 1 番目の継ぎ目 @c.seams.tagged と op c.seams.twice の 2 番目の継ぎ目 @c.seams.tagged（直すのは仕様の名前）
