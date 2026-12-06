@@ -98,7 +98,21 @@ macro_rules! plain {
     )*};
 }
 
-plain!(String, f64, bool);
+plain!(String, bool);
+
+/// `float`: 数でない値（`NaN`、無限）は、書けない（誤りを返す。約束 `Base.JSON`。決定 LANG_ADR159）。
+impl Json for f64 {
+    fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if !self.is_finite() {
+            return Err(serde::ser::Error::custom(format!("数でない float は、JSON に書けない: {self}")));
+        }
+        s.serialize_f64(*self)
+    }
+
+    fn read<'de, D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        serde::Deserialize::deserialize(d)
+    }
+}
 
 /// `int`: 整数の形の数（小数点も指数も持たない数）だけを、64 ビットの範囲で読む。`-0` は 0（約束 `Base.JSON`。決定 LANG_ADR158）。
 impl Json for i64 {
@@ -935,7 +949,7 @@ mod tests {
         assert_eq!(from_str::<i64>("-9007199254740993").unwrap(), -9_007_199_254_740_993);
         assert!(from_str::<i64>("1.5").is_err());
         assert_eq!(from_str::<f64>("2").unwrap(), 2.0);
-        assert_eq!(to_string(&f64::NAN).unwrap(), "null");
+        assert!(to_string(&f64::NAN).is_err());
         assert!(from_str::<bool>("true").unwrap());
         assert_eq!(to_vec(&true).unwrap(), b"true");
         assert_eq!(from_slice::<i64>(b" 7 ").unwrap(), 7);
@@ -960,6 +974,19 @@ mod tests {
         ] {
             assert!(from_str::<DateTime>(text).is_err(), "{text}");
         }
+    }
+
+    // 約束 `Base.JSON` の `float` の行（決定 LANG_ADR159）。plugins/go/runtime の json_test.go の TestJSONNonFiniteFloats と、同じ値
+    #[test]
+    fn non_finite_floats_cannot_be_written() {
+        for f in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(to_string(&f).is_err(), "{f}");
+            assert!(to_string(&vec![1.0, f]).is_err(), "{f}");
+        }
+        for text in ["1e400", "-1e400"] {
+            assert!(from_str::<f64>(text).is_err(), "{text}");
+        }
+        assert_eq!(from_str::<f64>("1e-400").unwrap(), 0.0);
     }
 
     #[test]
