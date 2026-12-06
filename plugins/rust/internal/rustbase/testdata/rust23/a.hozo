@@ -1,0 +1,37 @@
+// 語が一つもない名前（_ だけでできた名前）を、Rust の名前を出す位置ごとに一つ: 宣言の名前（model、scalar、exception、状態、read、効果、
+// union、述語で決まる分類、op）、フィールド、例外の引数、read・効果・op の引数、union のアーム、分類のケース、配線の val と for の変数。
+// 語を持つ名前（数字で始まる語になる _1 を含む）と、Rust の名前を出さない位置（リテラルの型のフィールド、型で決まる分類）は、断らない。
+
+namespace a {
+  model _ { x: int; }
+  scalar __ extends string;
+  exception ___;
+  model Fields { _: int; _1: int; a_1: int; }
+  exception Args(_: int);
+  state ____: list<string>;
+  state rows: list<string>;
+  read fn _____(): string? reads rows;
+  read fn find(_: string): string? reads rows;
+  effect fn ______(row: string): effects rows.post;
+  effect fn add(_: string): effects rows.post;
+  union _______ { A: "a"; B: "b"; }
+  union Arms { _: "a"; _2: "b"; }
+  classify ________ of Fields { _; Rest; }
+  // リテラルの型のフィールドは、Rust の名前を出さない（コメントの行に、仕様の名前を写すだけ）ので、断らない
+  model Lit { _: "x"; n: int; }
+  // 型で決まる分類は、何も出さないので、ケースの名前を、見ない
+  classify Present of Fields? { _: Fields? as Fields; Rest: Fields? as else; }
+  export fn _________() {
+  }
+  export fn run(_: string) {
+  }
+  export fn plain(_3: string, v2: string) {
+  }
+  // 配線の val と for の変数
+  export fn locals(ids: string[]) {
+    val _ = find("x");
+    for (val __ of ids) {
+      add(__);
+    }
+  }
+}

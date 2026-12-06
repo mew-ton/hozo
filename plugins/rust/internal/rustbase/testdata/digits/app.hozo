@@ -1,0 +1,28 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3 の「数字で始まる識別子」の表の行を、一か所ずつ使う: 作った識別子が、数字で
+// 始まるなら、頭に _ を一つ付ける。前に字が付く識別子（EFFECT_、classify_）には、付けない。
+
+/** 数字で始まる語になる名前 */
+namespace app {
+  // 型の名前 _1、フィールド _2、語が二つのフィールド _1st_place
+  model _1 { _2: int; _1st_place: string; }
+  // 状態の単位 _3State。Impl::new の引数と、Impl のフィールドは _3
+  state _3: list<string>;
+  // 効果のメソッド _4、引数 _5、定数 EFFECT_4
+  effect fn _4(_5: string): effects _3.post;
+  // 分類の enum _6、述語の trait _6Cases、判定の関数 classify_6、ケース _7（ヴァリアントと、述語のメソッド）
+  classify _6 of _1 { _7; Rest; }
+  // 葉 _12、引数 _13
+  fn _12(_13: string): string;
+  // op _8、引数 _9、val _10、for の変数 _11
+  export fn _8(_9: _1, ids: string[]): string {
+    val _10 = _12(_9._1st_place);
+    for (val _11 of ids) {
+      _4(_11);
+    }
+    match (_9 by _6) {
+      _7 => _4(_10);
+      Rest => none;
+    }
+    return _10;
+  }
+}
