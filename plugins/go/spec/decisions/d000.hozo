@@ -991,8 +991,8 @@ namespace hozo.decisions {
      * @adr.consequence 生成するコードは、変わらない。後の値で読めていた JSON が、`error` になる（決定 GO_ADR79 の「同じキーが
      *   二度ある JSON は、後の値で読まれる」は、当たらなくなる）。`UnmarshalJSON` は、オブジェクトをキーと値に分けるのに、
      *   `encoding/json` を使わない: 初めに、JSON の全体が正しいことを、`encoding/json` で一度確かめ、後は、自分で分ける。
-     *   基底が出さない形（バイト列、固定長の配列、キーが文字列でないマップ、JSON の読み方を自分で持つ型）の中は、
-     *   `encoding/json` が読み、その中のオブジェクトのキーは、確かめない。
+     *   `encoding/json` に、そのまま渡す値（バイト列、固定長の配列、JSON の読み方を自分で持つ型）の中は、`encoding/json` が
+     *   読み、その中のオブジェクトのキーは、確かめない。
      * @adr.alternative JSON の全体を、読む前に一度辿って、どのオブジェクトのキーも確かめる（型を見ない）: 無視するキーの値の中の
      *   オブジェクトも、断ることになり、`Base.JSON`（無視するキーの値の中は、見ない）と食い違う
      * @adr.alternative `unknown` の値を、`encoding/json` に渡さず、`UnmarshalJSON` が、自分で Go の値（`map[string]any`、`[]any`、
