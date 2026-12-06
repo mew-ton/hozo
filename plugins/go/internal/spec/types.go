@@ -68,8 +68,8 @@ func (LiteralTypeWithoutGoForm) HozoException() string { return "hozo.gobase.Lit
 
 var _ runtime.Exception = LiteralTypeWithoutGoForm{}
 
-// NameWithoutGoName: メッセージに、宣言と、位置の種類（名前、フィールド、引数、ケース、配線が呼ぶ名前空間と op、継ぎ目のデコレータ、`val`、`for` の変数）と、名前を示す。
-// 位置は、その宣言（配線が呼ぶ名前空間と op、継ぎ目のデコレータ、`val`、`for` の変数は、その op。呼ぶ名前空間と op は、宣言順で最初に呼ぶ op に、一度だけ）
+// NameWithoutGoName: メッセージに、宣言と、位置の種類（名前、フィールド、引数、ケース、配線かデコレータの本体が呼ぶ名前空間と op、継ぎ目のデコレータ（FQN の先頭のセグメントが、名前空間の名前なら「名前空間の名前」、デコレータの名前なら「名前」）、`val`、`for` と `catch` の変数）と、名前を示す。
+// 位置は、その宣言（その場で書いた model のフィールドは、その model。配線が呼ぶ名前空間と op、継ぎ目のデコレータ、`val`、`for` と `catch` の変数は、その op。本体のあるデコレータの本体の中のものは、そのデコレータを付けた、宣言順で最初の、単位の対象の op。呼ぶ名前空間と op は、宣言順で最初に呼ぶ op に、一度だけ）
 type NameWithoutGoName struct{}
 
 func (NameWithoutGoName) Error() string         { return "hozo.gobase.NameWithoutGoName" }
