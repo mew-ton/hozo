@@ -1085,9 +1085,12 @@ namespace language.ir {
     kind: "block";
     /** ブロックの文。値を返す match のアームの、最後の `return 式;` は、ここに入れず、その式を value に入れる */
     statements: Statement[];
-    /** 値を返す match のアームの、最後の `return 式;` の式。そのときだけ持つ */
+    /** 値を返す match のアームの、最後の `return 式;` の式。そのときだけ持つ。式が「返らない」ときも、持つ（決定 LANG_ADR144） */
     value: Expr?;
-    /** ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch の never と同じ決め方） */
+    /**
+     * ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch の never と同じ決め方）。値を返す match のアームの、
+     * 最後の `return 式;` の式が「返らない」ときも、真（決定 LANG_ADR144）
+     */
     never: boolean;
   }
   /** アームの中で絞り込まれた対象の型（plugins/language/docs/ir.md「配線」の Narrowing） */

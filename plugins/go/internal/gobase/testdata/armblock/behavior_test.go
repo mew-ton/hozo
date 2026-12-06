@@ -24,8 +24,10 @@ func (l *leaves) ZoneOf(_ context.Context, o app.Order) (string, error) {
 	}
 	return *o.Zone, nil
 }
-func (l *leaves) FeeFor(_ context.Context, zone string) (int64, error)    { return int64(len(zone)), nil }
-func (l *leaves) Surcharge(_ context.Context, zone string) (int64, error) { return 100 + int64(len(zone)), nil }
+func (l *leaves) FeeFor(_ context.Context, zone string) (int64, error) { return int64(len(zone)), nil }
+func (l *leaves) Surcharge(_ context.Context, zone string) (int64, error) {
+	return 100 + int64(len(zone)), nil
+}
 func (l *leaves) Note(_ context.Context, text string) error {
 	l.notes = append(l.notes, text)
 	return nil
@@ -127,5 +129,86 @@ func TestTryInDisjoint(t *testing.T) {
 	}
 	if want := []string{"a", "failed"}; !slices.Equal(l.notes, want) {
 		t.Errorf("notes = %v, want %v", l.notes, want)
+	}
+}
+
+// ブロックの return の式が「返らない」呼び出し: 文を行った後、呼んだ先の例外で終わる（return match と val x = match）
+func TestNeverCallValue(t *testing.T) {
+	ctx := context.Background()
+	ops, l := newOps()
+	if got, err := ops.FeeOrFail(ctx, app.Order{Id: "a"}); err != nil || got != 0 {
+		t.Errorf("FeeOrFail(pickup) = %d, %v", got, err)
+	}
+	if _, err := ops.FeeOrFail(ctx, app.Order{Id: "b", Zone: zone("east")}); !errors.As(err, new(app.Failed)) {
+		t.Errorf("FeeOrFail(delivery) の失敗 = %v、Failed を待つ", err)
+	}
+	if got, err := ops.LabelOrFail(ctx, app.Order{Id: "c"}); err != nil || got != "store" {
+		t.Errorf("LabelOrFail(pickup) = %q, %v", got, err)
+	}
+	if _, err := ops.LabelOrFail(ctx, app.Order{Id: "d", Zone: zone("east")}); !errors.As(err, new(app.Failed)) {
+		t.Errorf("LabelOrFail(delivery) の失敗 = %v、Failed を待つ", err)
+	}
+	if want := []string{"b", "d"}; !slices.Equal(l.notes, want) {
+		t.Errorf("notes = %v, want %v", l.notes, want)
+	}
+}
+
+// ブロックの return の式が、どのアームも「返らない」match: 内側のアームの例外で終わる。値を返すアームは、そのまま
+func TestNeverMatchValue(t *testing.T) {
+	ctx := context.Background()
+	ops, l := newOps()
+	if got, err := ops.FeeOrThrow(ctx, app.Order{Id: "near"}); err != nil || got != 0 {
+		t.Errorf("FeeOrThrow(pickup) = %d, %v", got, err)
+	}
+	if _, err := ops.FeeOrThrow(ctx, app.Order{Id: "near", Zone: zone("east")}); !errors.As(err, new(app.Missing)) {
+		t.Errorf("FeeOrThrow(delivery, near) の失敗 = %v、Missing を待つ", err)
+	}
+	if _, err := ops.FeeOrThrow(ctx, app.Order{Id: "far", Zone: zone("east")}); !errors.As(err, new(app.Failed)) {
+		t.Errorf("FeeOrThrow(delivery, far) の失敗 = %v、Failed を待つ", err)
+	}
+	// 届ける注文は、val の match のブロックで終わる: note は、一度ずつ
+	if want := []string{"near", "far"}; !slices.Equal(l.notes, want) {
+		t.Errorf("notes = %v, want %v", l.notes, want)
+	}
+}
+
+// 「返らない」match を値に持つブロックの、内側のアームがブロック: 内側のブロックの文を行い、その「返らない」式で終わる
+// （val x = match、x = match、xs collect match。決定 GO_ADR81）。零値のまま、先へ進まない
+func TestNeverMatchWithBlockArms(t *testing.T) {
+	ctx := context.Background()
+	for name, run := range map[string]func(app.Ops, app.Order) (int64, error){
+		"DeepVal":    func(ops app.Ops, o app.Order) (int64, error) { return ops.DeepVal(ctx, o) },
+		"DeepAssign": func(ops app.Ops, o app.Order) (int64, error) { return ops.DeepAssign(ctx, o) },
+		"DeepCollect": func(ops app.Ops, o app.Order) (int64, error) {
+			got, err := ops.DeepCollect(ctx, []app.Order{{Id: "first"}, o})
+			if err != nil {
+				return 0, err
+			}
+			if len(got) != 2 {
+				t.Errorf("DeepCollect の長さ = %d", len(got))
+				return 0, nil
+			}
+			return got[1], nil
+		},
+	} {
+		ops, l := newOps()
+		if got, err := run(ops, app.Order{Id: "near"}); err != nil || got != 0 {
+			t.Errorf("%s(pickup) = %d, %v", name, got, err)
+		}
+		// Near: 文（note）の後の return fail();
+		if _, err := run(ops, app.Order{Id: "near", Zone: zone("east")}); !errors.As(err, new(app.Failed)) {
+			t.Errorf("%s(delivery, near) の失敗 = %v、Failed を待つ", name, err)
+		}
+		// Far: 文の後の、さらに内側の match の throw
+		if _, err := run(ops, app.Order{Id: "far", Zone: zone("east")}); !errors.As(err, new(app.Missing)) {
+			t.Errorf("%s(delivery, far) の失敗 = %v、Missing を待つ", name, err)
+		}
+		// Unknown: ブロックでないアームの fail()
+		if _, err := run(ops, app.Order{Id: "x", Zone: zone("east")}); !errors.As(err, new(app.Failed)) {
+			t.Errorf("%s(delivery, unknown) の失敗 = %v、Failed を待つ", name, err)
+		}
+		if want := []string{"near", "far"}; !slices.Equal(l.notes, want) {
+			t.Errorf("%s: notes = %v, want %v", name, l.notes, want)
+		}
 	}
 }

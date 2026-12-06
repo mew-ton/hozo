@@ -450,7 +450,8 @@ interface MatchArm {
                                                     // アームのブロック（main/docs/grammar.md「配線」の ArmBlock。決定 MAIN_ADR336、LANG_ADR112）。
                                                     // statements は、ブロックの文。値を返す match のアームの、最後の `return 式;` は、ここに入れず、
                                                     // その式を value に入れる（main/docs/check.md「値を返すアーム」）。value を持つのは、そのときだけ。
-                                                    // never は、ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch.never と同じ）
+                                                    // never は、ブロックが「返らない」か（最後の文が throw か、「返らない」式の文。Catch.never と同じ）。
+                                                    // 最後の `return 式;` の式が「返らない」ときも、never は真で、value は、その式を持つ（決定 LANG_ADR144）
   narrowed: Narrowing[];          // このアームの中で、外と型が違う対象（main/docs/types.md「アームの中の対象の型」）。なければ []
   arm?: ArmRef;                   // 受ける側の型が union の位置の match（main/docs/types.md「match の型」の 8。決定 MAIN_ADR335）で、本体の値を入れた
                                   // union のアーム。そのときの match を持つ文（val、assign、collect、return）は、arm を持たない

@@ -92,6 +92,132 @@ namespace app {
     };
   }
 
+  export fn fail(): never throws Failed;
+
+  // return match のブロック: 文の後に、return の式が「返らない」呼び出し（IR は、value に持ち、never は真。決定 LANG_ADR144）
+  export fn feeOrFail(order: Order): int {
+    return match (order by Shipping) {
+      Pickup => 0;
+      Delivery => {
+        note(order.id);
+        return fail();
+      };
+    };
+  }
+
+  // val x = match のブロック: return の式が「返らない」呼び出し
+  export fn labelOrFail(order: Order): string {
+    val text = match (order by Shipping) {
+      Pickup => "store";
+      Delivery => {
+        note(order.id);
+        return fail();
+      };
+    };
+    return text;
+  }
+
+  // ブロックの return の式が、どのアームも「返らない」match（return match と val x = match）
+  export fn feeOrThrow(order: Order): int {
+    val fee = match (order by Shipping) {
+      Pickup => 0;
+      Delivery => {
+        note(order.id);
+        return match (order by Distance) {
+          Near => throw Missing;
+          else => fail();
+        };
+      };
+    };
+    return match (order by Shipping) {
+      Pickup => fee;
+      Delivery => {
+        note(order.id);
+        return match (order by Distance) {
+          Near => throw Missing;
+          else => fail();
+        };
+      };
+    };
+  }
+
+  // val x = match のブロックの return の式が、どのアームも「返らない」match で、その内側のアームがブロック（文の後に
+  // return fail();。さらに内側の「返らない」match）: 内側の match を、return match と同じに書く（決定 GO_ADR81）
+  export fn deepVal(order: Order): int {
+    val fee = match (order by Shipping) {
+      Pickup => 0;
+      Delivery => {
+        return match (order by Distance) {
+          Near => {
+            note("near");
+            return fail();
+          };
+          Far => {
+            note("far");
+            return match (order by Distance) {
+              Far => throw Missing;
+              else => fail();
+            };
+          };
+          Unknown => fail();
+        };
+      };
+    };
+    return fee;
+  }
+
+  // x = match で、同じ形
+  export fn deepAssign(order: Order): int {
+    val fee;
+    fee = match (order by Shipping) {
+      Pickup => 0;
+      Delivery => {
+        return match (order by Distance) {
+          Near => {
+            note("near");
+            return fail();
+          };
+          Far => {
+            note("far");
+            return match (order by Distance) {
+              Far => throw Missing;
+              else => fail();
+            };
+          };
+          Unknown => fail();
+        };
+      };
+    };
+    return fee;
+  }
+
+  // xs collect match で、同じ形
+  export fn deepCollect(orders: Order[]): int[] {
+    val fees: int[];
+    for (val order of orders) {
+      fees collect match (order by Shipping) {
+        Pickup => 0;
+        Delivery => {
+          return match (order by Distance) {
+            Near => {
+              note("near");
+              return fail();
+            };
+            Far => {
+              note("far");
+              return match (order by Distance) {
+                Far => throw Missing;
+                else => fail();
+              };
+            };
+            Unknown => fail();
+          };
+        };
+      };
+    }
+    return fees;
+  }
+
   // disjoint のアームの中の try: 受けて、記録する
   export fn notify(order: Order) {
     disjoint {

@@ -120,6 +120,258 @@ func (o *ops) Nested(ctx context.Context, order Order) (int64, error) {
 	return 0, &runtime.ClassificationError{Classify: "app.Shipping"}
 }
 
+// FeeOrFail は op app.feeOrFail。
+//
+// Throws: app.Failed
+func (o *ops) FeeOrFail(ctx context.Context, order Order) (int64, error) {
+	// match (order by app.Shipping)
+	k0, err := ClassifyShipping(ctx, o.shipping, order)
+	if err != nil {
+		return 0, err
+	}
+	switch k0 {
+	case ShippingPickup:
+		return 0, nil
+	case ShippingDelivery:
+		if err := o.Note(ctx, order.Id); err != nil {
+			return 0, err
+		}
+		return 0, o.Fail(ctx)
+	}
+	return 0, &runtime.ClassificationError{Classify: "app.Shipping"}
+}
+
+// LabelOrFail は op app.labelOrFail。
+//
+// Throws: app.Failed
+func (o *ops) LabelOrFail(ctx context.Context, order Order) (string, error) {
+	// match (order by app.Shipping)
+	var text string
+	k0, err := ClassifyShipping(ctx, o.shipping, order)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case ShippingPickup:
+		text = "store"
+	case ShippingDelivery:
+		if err := o.Note(ctx, order.Id); err != nil {
+			return "", err
+		}
+		return "", o.Fail(ctx)
+	}
+	return text, nil
+}
+
+// FeeOrThrow は op app.feeOrThrow。
+//
+// Throws: app.Missing, app.Failed
+func (o *ops) FeeOrThrow(ctx context.Context, order Order) (int64, error) {
+	// match (order by app.Shipping)
+	var fee int64
+	k0, err := ClassifyShipping(ctx, o.shipping, order)
+	if err != nil {
+		return 0, err
+	}
+	switch k0 {
+	case ShippingPickup:
+		fee = 0
+	case ShippingDelivery:
+		if err := o.Note(ctx, order.Id); err != nil {
+			return 0, err
+		}
+		// match (order by app.Distance)
+		k1, err := ClassifyDistance(ctx, o.distance, order)
+		if err != nil {
+			return 0, err
+		}
+		switch k1 {
+		case DistanceNear:
+			return 0, Missing{}
+		case DistanceFar, DistanceUnknown:
+			return 0, o.Fail(ctx)
+		}
+		return 0, &runtime.ClassificationError{Classify: "app.Distance"}
+	}
+	// match (order by app.Shipping)
+	k2, err := ClassifyShipping(ctx, o.shipping, order)
+	if err != nil {
+		return 0, err
+	}
+	switch k2 {
+	case ShippingPickup:
+		return fee, nil
+	case ShippingDelivery:
+		if err := o.Note(ctx, order.Id); err != nil {
+			return 0, err
+		}
+		// match (order by app.Distance)
+		k3, err := ClassifyDistance(ctx, o.distance, order)
+		if err != nil {
+			return 0, err
+		}
+		switch k3 {
+		case DistanceNear:
+			return 0, Missing{}
+		case DistanceFar, DistanceUnknown:
+			return 0, o.Fail(ctx)
+		}
+		return 0, &runtime.ClassificationError{Classify: "app.Distance"}
+	}
+	return 0, &runtime.ClassificationError{Classify: "app.Shipping"}
+}
+
+// DeepVal は op app.deepVal。
+//
+// Throws: app.Failed, app.Missing
+func (o *ops) DeepVal(ctx context.Context, order Order) (int64, error) {
+	// match (order by app.Shipping)
+	var fee int64
+	k0, err := ClassifyShipping(ctx, o.shipping, order)
+	if err != nil {
+		return 0, err
+	}
+	switch k0 {
+	case ShippingPickup:
+		fee = 0
+	case ShippingDelivery:
+		// match (order by app.Distance)
+		k1, err := ClassifyDistance(ctx, o.distance, order)
+		if err != nil {
+			return 0, err
+		}
+		switch k1 {
+		case DistanceNear:
+			if err := o.Note(ctx, "near"); err != nil {
+				return 0, err
+			}
+			return 0, o.Fail(ctx)
+		case DistanceFar:
+			if err := o.Note(ctx, "far"); err != nil {
+				return 0, err
+			}
+			// match (order by app.Distance)
+			k2, err := ClassifyDistance(ctx, o.distance, order)
+			if err != nil {
+				return 0, err
+			}
+			switch k2 {
+			case DistanceNear, DistanceUnknown:
+				return 0, o.Fail(ctx)
+			case DistanceFar:
+				return 0, Missing{}
+			}
+			return 0, &runtime.ClassificationError{Classify: "app.Distance"}
+		case DistanceUnknown:
+			return 0, o.Fail(ctx)
+		}
+		return 0, &runtime.ClassificationError{Classify: "app.Distance"}
+	}
+	return fee, nil
+}
+
+// DeepAssign は op app.deepAssign。
+//
+// Throws: app.Failed, app.Missing
+func (o *ops) DeepAssign(ctx context.Context, order Order) (int64, error) {
+	var fee int64
+	// match (order by app.Shipping)
+	k0, err := ClassifyShipping(ctx, o.shipping, order)
+	if err != nil {
+		return 0, err
+	}
+	switch k0 {
+	case ShippingPickup:
+		fee = 0
+	case ShippingDelivery:
+		// match (order by app.Distance)
+		k1, err := ClassifyDistance(ctx, o.distance, order)
+		if err != nil {
+			return 0, err
+		}
+		switch k1 {
+		case DistanceNear:
+			if err := o.Note(ctx, "near"); err != nil {
+				return 0, err
+			}
+			return 0, o.Fail(ctx)
+		case DistanceFar:
+			if err := o.Note(ctx, "far"); err != nil {
+				return 0, err
+			}
+			// match (order by app.Distance)
+			k2, err := ClassifyDistance(ctx, o.distance, order)
+			if err != nil {
+				return 0, err
+			}
+			switch k2 {
+			case DistanceNear, DistanceUnknown:
+				return 0, o.Fail(ctx)
+			case DistanceFar:
+				return 0, Missing{}
+			}
+			return 0, &runtime.ClassificationError{Classify: "app.Distance"}
+		case DistanceUnknown:
+			return 0, o.Fail(ctx)
+		}
+		return 0, &runtime.ClassificationError{Classify: "app.Distance"}
+	}
+	return fee, nil
+}
+
+// DeepCollect は op app.deepCollect。
+//
+// Throws: app.Failed, app.Missing
+func (o *ops) DeepCollect(ctx context.Context, orders []Order) ([]int64, error) {
+	var fees []int64
+	for _, order := range orders {
+		// match (order by app.Shipping)
+		var v0 int64
+		k0, err := ClassifyShipping(ctx, o.shipping, order)
+		if err != nil {
+			return nil, err
+		}
+		switch k0 {
+		case ShippingPickup:
+			v0 = 0
+		case ShippingDelivery:
+			// match (order by app.Distance)
+			k1, err := ClassifyDistance(ctx, o.distance, order)
+			if err != nil {
+				return nil, err
+			}
+			switch k1 {
+			case DistanceNear:
+				if err := o.Note(ctx, "near"); err != nil {
+					return nil, err
+				}
+				return nil, o.Fail(ctx)
+			case DistanceFar:
+				if err := o.Note(ctx, "far"); err != nil {
+					return nil, err
+				}
+				// match (order by app.Distance)
+				k2, err := ClassifyDistance(ctx, o.distance, order)
+				if err != nil {
+					return nil, err
+				}
+				switch k2 {
+				case DistanceNear, DistanceUnknown:
+					return nil, o.Fail(ctx)
+				case DistanceFar:
+					return nil, Missing{}
+				}
+				return nil, &runtime.ClassificationError{Classify: "app.Distance"}
+			case DistanceUnknown:
+				return nil, o.Fail(ctx)
+			}
+			return nil, &runtime.ClassificationError{Classify: "app.Distance"}
+		}
+		fees = append(fees, v0)
+	}
+	return fees, nil
+}
+
 // Notify は op app.notify。
 func (o *ops) Notify(ctx context.Context, order Order) error {
 	// disjoint

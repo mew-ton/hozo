@@ -1,1 +1,0 @@
-RUST-INTERNAL	a.returnsNever	まだ実装していない: 「返らない」文で終わらない、「返らない」アームのブロック（op a.returnsNever の配線の本体）

@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR143）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR144）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR143 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR144 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1324,5 +1324,37 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR143;
+    /**
+     * 値を返す `match` のアームのブロック（`MatchArm.body` の `block`）の、最後の文 `return 式;` の式が「返らない」（`never` を返す op の
+     * 呼び出しか、どのアームも「返らない」`match`）とき、IR のブロックは、その式を `value` に持ち、`never` は真。
+     *
+     * | 仕様のアームのブロック | `statements` | `value` | `never` |
+     * |---|---|---|---|
+     * | `{ note(x); return load(x); }` | `note(x)` の文 | `load(x)` の呼び出し | 偽 |
+     * | `{ note(x); return fail(); }`（`fail` は `never` を返す op） | `note(x)` の文 | `fail()` の呼び出し | 真 |
+     * | `{ note(x); fail(); }` | `note(x)` の文と、`fail()` の文 | 持たない | 真 |
+     * | `{ note(x); throw Missing; }` | `note(x)` の文と、`throw` の文 | 持たない | 真 |
+     *
+     * - `value` を持つのは、最後の文が `return` のブロック。式の型が何であっても、持つ。
+     * - `never` が真のブロックは、`value` を持つことがある。プラグインは、`value` があれば、その式を、アームの値の位置に書く
+     *   （「返らない」式の書き方は、基底ごとの要求の「アームの本体」が決める: Go の基底は `plugins/go/spec/go.hozo` の
+     *   `Requirement.GO_REQ8`、Rust の基底は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ8`）。
+     *
+     * @adr.context 決定 LANG_ADR112 は、値を返す `match` のアームのブロックの最後の `return 式;` を、`statements` に入れず、式を
+     *   `value` に入れる、と決め、`never` は、最後の文が `throw` か「返らない」式の文のときに真、と決めている。最後の `return` の式が
+     *   「返らない」ブロックについて、`value` と `never` の組み合わせは、言っていなかった。本体は、このブロックを、`never` が真で、
+     *   `value` を持たず、`statements` にも、その式を持たない形で渡していて、プラグインは、`fail()` の呼び出しを、出力に書けなかった
+     *   （生成したコードが、呼び出しを落とす）。
+     * @adr.consequence `return 式;` で終わるブロックの式は、いつも `value` にあり、プラグインは、「返らない」かどうかで、読む場所を
+     *   変えない。`never` が真なら `value` がない、とは言えない: ブロックが、文だけで終わるかは、`value` があるかで見る。IR の形
+     *   （項目と型）は、変わらないので、IR の版は、上げない。
+     * @adr.alternative 「返らない」式の `return` を、`statements` の最後の、式の文として持つ（`value` は持たない）: 仕様に書いた
+     *   `return` が、式の型によって、`value` と `statements` に分かれ、決定 LANG_ADR112 の「最後の `return 式;` の式は `value`」に、
+     *   例外ができる
+     * @adr.alternative `value` に持ち、`never` は偽にする（`never` は、文で終わるブロックだけを言う）: アームが「返らない」かを、
+     *   プラグインが、`value` の式の中（呼ぶ先の op の戻り値、内側の `match` のアーム）まで見て、決めることになる
+     */
+    @adr.proposed
+    LANG_ADR144;
   }
 }

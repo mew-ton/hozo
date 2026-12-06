@@ -2244,6 +2244,12 @@ func (b *bodyGen) armBody(p *matchPlan, a *ir.MatchArm, mode matchMode, x string
 			case modeReturn:
 				b.match(&v.Match, modeReturn, "", nil, nil)
 			case modeConst:
+				if b.matchNever(&v.Match) {
+					// どのアームも「返らない」match は、値を持たない: x に入れずに、return match と同じに書く（決定 GO_ADR81。
+					// 文の match として書くと、内側のアームのブロックの value が、落ちる）
+					b.match(&v.Match, modeReturn, "", nil, nil)
+					return
+				}
 				tmp := b.temp()
 				b.matchInto(&v.Match, tmp, t)
 				b.line(x + " = " + tmp)
@@ -2258,6 +2264,26 @@ func (b *bodyGen) armBody(p *matchPlan, a *ir.MatchArm, mode matchMode, x string
 	default:
 		b.armValue(a.Body, mode, x, t)
 	}
+}
+
+// matchNever は、match m の、どのアームも「返らない」か: throw、never を返す op の呼び出し、「返らない」ブロック（`BlockBody.never`）。
+func (b *bodyGen) matchNever(m *ir.Match) bool {
+	for i := range m.Arms {
+		switch body := m.Arms[i].Body.(type) {
+		case ir.ThrowBody:
+		case ir.BlockBody:
+			if !body.Never {
+				return false
+			}
+		case ir.CallExpr:
+			if tg, ok := b.targetOf(&body.Call); !ok || !tg.never {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // armEntered は、受ける側の型が union の match（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」）で、アームの値（本体か、
