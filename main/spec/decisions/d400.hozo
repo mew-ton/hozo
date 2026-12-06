@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR408）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR409）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR408 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR409 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -441,5 +441,49 @@ namespace hozo.decisions {
     @adr.amends(Decision400.MAIN_ADR405)
     @adr.proposed
     MAIN_ADR408;
+
+    /**
+     * 値を返す `match` のアームに、絞り込んだ型の本体と、リテラルかレコードリテラルの本体が並ぶとき、`match` の型は、絞り込みを
+     * 捨てた型。アームをそろえる型 T（`main/docs/types.md`「match の型」の 5）が、絞り込んだ型 `U on C.K` で、リテラルか
+     * レコードリテラルの本体を T に渡せなければ、T を U に替えてから、その本体を確かめる（同 6）。
+     *
+     * ```hozo
+     * namespace desk {
+     *   classify Greeting of string { Custom; Standard; }
+     *   fn greeting(text: string): string {
+     *     return match (text by Greeting) { Standard => "hello"; Custom => text; };
+     *   }
+     * }
+     * ```
+     *
+     * `Custom` のアームの `text` は `string on Greeting.Custom` で、`"hello"` は、その位置に渡せない。`match` の型は `string`。
+     *
+     * - **順**: T は、まず、型の決まった本体（値のある呼び出し、名前の `Atom`）だけから決める（「match の型」の 5.1。型の決まった
+     *   本体どうしが渡せなければ、そこで、絞り込みを捨てた型で決め直す）。その T が絞り込んだ型のときに、リテラルとレコードリテラルの
+     *   本体を見て、渡せないものがあれば、T を U に替える。型の決まった本体は、どれも、U に渡せる（絞り込みを捨てれば、渡せる:
+     *   `main/docs/types.md`「互換」の 4）。
+     * - **リテラルとレコードリテラルの本体が、二つ以上**でも、T を替えるのは、一度。どの本体も、U に渡せることを確かめる。
+     * - **U にも渡せない本体**は、そのアームの位置に TYPE_REQ8（`string on Greeting.Custom` のアームと `1` のアーム。メッセージの
+     *   `match` の型は、U）。U が `scalar` で、リテラルを渡したなら TYPE_REQ1。
+     * - **`none` のアーム**があれば、`match` の型は `U?`（「match の型」の 7 は、替えた後の T に当てる）。
+     * - **型の決まった本体だけの `match`** は、変わらない。どのアームも `U on C.K` なら、`match` の型は `U on C.K` のまま。
+     * - 捨てるのは、T のいちばん外の絞り込み（5.1 の、絞り込みを捨てた型と、同じ）。
+     *
+     * @adr.context リテラルとレコードリテラルは、絞り込んだ型の位置に渡せない（`U` の値は、`U on C.K` の位置に渡せない。
+     *   `main/docs/types.md`「絞り込んだ型」）。アームをそろえる型 T は、型の決まった本体だけから決まるので、絞り込んだ型の本体と
+     *   リテラルの本体が並ぶ `match` は、T が絞り込んだ型になり、リテラルのアームが TYPE_REQ8 になった。絞り込みを捨てた型で決め直す
+     *   決まり（「match の型」の 5.1）は、型の決まった本体どうしが渡せないときにだけ働いた: `U on C.A` のアームと `U` の値のアームは
+     *   `U` にそろうのに、`U` のリテラルのアームとは、そろわなかった。書く人は、`val` を空で宣言して、アームのブロックから値を入れる
+     *   形に、書き直すしかなかった。
+     * @adr.consequence 絞り込んだ型の本体と、絞り込みを捨てた型に渡せるリテラルかレコードリテラルの本体が並ぶ `match` は、通り、その型は、
+     *   絞り込みを持たない。その `match` の値を、絞り込んだ型の位置には、渡せない。IR の形は、変わらない。
+     * @adr.alternative 絞り込んだ型の本体とリテラルの本体が並ぶ `match` を、断る: `U` の値を返す呼び出しのアームとなら `U` にそろうのに、
+     *   同じ `U` のリテラルのアームだけを断る理由が、ない
+     * @adr.alternative リテラルを、絞り込んだ型の位置に渡せることにする: そのリテラルの値が、ケース `K` にあるかを、検査は確かめていない。
+     *   `match` の値が、確かめていない絞り込みを持つことになる
+     * @adr.alternative 絞り込んだ型の本体があれば、いつも、絞り込みを捨てる: 型の決まった本体だけの `match` が、絞り込みを運べなくなる
+     */
+    @adr.proposed
+    MAIN_ADR409;
   }
 }
