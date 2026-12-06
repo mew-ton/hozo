@@ -2172,6 +2172,19 @@ func (a *analyzer) writtenType(c *ir.Classify, cases []string, state string) ir.
 	return t
 }
 
+// dropNarrowing は、match の型をそろえるときに、渡せない本体があれば替える先の型（main/docs/types.md「match の型」の 6）:
+// 絞り込んだ型 U on C.K は U（決定 MAIN_ADR409）、並びは、要素に同じことをした並び（決定 MAIN_ADR413）。ほかの型は、そのまま
+// （省略可能な型の中の絞り込みは、捨てない）。
+func dropNarrowing(t ir.Type) ir.Type {
+	switch x := t.(type) {
+	case ir.CaseType:
+		return x.Of
+	case ir.ArrayType:
+		return ir.Array(dropNarrowing(x.Of))
+	}
+	return t
+}
+
 // caseSpan は classify のケース名の定義の位置。
 func (a *analyzer) caseSpan(c *ir.Classify, name string) source.Span {
 	if s := a.syms[c.Name]; s != nil {
@@ -2290,12 +2303,14 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 	}
 	// 6. リテラルとレコードリテラルの本体は T に渡せること。型の決まった本体から決めた T が、絞り込んだ型で、渡せない本体があれば、
 	// 絞り込みを捨てた型に替えてから、確かめる（リテラルとレコードリテラルは、絞り込んだ型の位置に渡せない。決定 MAIN_ADR409）。
+	// T が、要素が絞り込んだ型の並びのときも、同じに、要素の絞り込みを捨てた並びに替える（型の決まらない並びのリテラルの本体
+	// [none] を、渡せるように。並びのリテラルそのものの型は、変えない。決定 MAIN_ADR413）。
 	// op の returns か、書いた型から決めた T（5.3）は、替えない
 	untyped := append(append([]armResult{}, literals...), records...)
-	if _, narrowed := t.(ir.CaseType); narrowed && fromTyped {
+	if wide := dropNarrowing(t); fromTyped && !ir.TypeEqual(wide, t) {
 		for _, arm := range untyped {
 			if a.direct(arm.typ, t, true) != assignOK {
-				t = uncase(t)
+				t = wide
 				break
 			}
 		}

@@ -44,7 +44,7 @@ func (a *analyzer) evalList(w *wiring, l *ast.ListLit) (exprType, ir.Atom) {
 	return t, atom
 }
 
-// listElemType は、要素の型を、match の型の 5 と 7 と同じにそろえた型（main/docs/types.md「並びのリテラル」の 2）。決まらなければ nil。
+// listElemType は、要素の型を、match の型の 5、6、7 と同じにそろえた型（main/docs/types.md「並びのリテラル」の 2）。決まらなければ nil。
 func (a *analyzer) listElemType(lv *listVal) ir.Type {
 	var typed, literals []exprType
 	hasNone := false
@@ -85,6 +85,16 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 		}
 		if elem == nil {
 			return nil
+		}
+		// 「match の型」の 6: 絞り込んだ型の T に渡せないリテラルの要素があれば、絞り込みを捨てた型に替えてから、確かめる
+		// （決定 MAIN_ADR409、MAIN_ADR414）
+		if _, narrowed := elem.(ir.CaseType); narrowed {
+			for _, l := range literals {
+				if a.assign(l, elem) != assignOK {
+					elem = uncase(elem)
+					break
+				}
+			}
 		}
 		for _, l := range literals {
 			if a.assign(l, elem) != assignOK {
