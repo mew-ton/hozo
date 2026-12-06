@@ -2069,7 +2069,10 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 		late := func(subject string) (value, base string, lit ir.Literal) {
 			return b.narrowedValue(p, subject, from, narrowedType, by)
 		}
-		if read {
+		if read && b.narrowLoops(from, narrowedType, by) {
+			// 並びを、scalar の並びに絞り込む: 式一つでは変えられないので、対象を使う所ごとに、その文の前に、ループを置く（決定 GO_ADR85）
+			ov.value, ov.base, ov.subject, ov.late = subject, subject, subject, late
+		} else if read {
 			ov.value, ov.base, ov.lit = late(subject)
 		} else {
 			// アームに入る所では、この状態を、まだ読んでいない（式のアームが使っていないか、アームのブロックの文が、文ごとに読む）:
@@ -2117,7 +2120,10 @@ func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, 
 			}
 		}
 		value = e
-		if !b.sameGo(inner, to) {
+		if b.narrowLoops(from, to, by) {
+			value = b.narrowConvert(e, inner, to)
+			base = value
+		} else if !b.sameGo(inner, to) {
 			// Go の型が違えば `<絞り込んだ型>(<…>)`（string を Email に）
 			// 省略可能を外さない絞り込み（string? を Email? に）は、ポインタの型のまま変える: `(*Email)(<対象>)`（決定 GO_ADR82）
 			goTo := b.f.goType(to)
@@ -2129,6 +2135,53 @@ func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, 
 		}
 	}
 	return value, base, nil
+}
+
+// narrowLoops は、型 from の対象を、型 to に絞り込んだ値を作るのに、ループが要るか: presence か predicate の絞り込みで、Go の型が違い、
+// 絞り込んだ型が（省略可能を外して）並び（同「絞り込んだ値」の predicate の行。決定 GO_ADR85）。
+func (b *bodyGen) narrowLoops(from, to ir.Type, by ir.NarrowBy) bool {
+	if by == ir.NarrowVariant || by == ir.NarrowElse || b.sameGo(from, to) {
+		return false
+	}
+	t := strip(to)
+	if o, ok := t.(ir.OptionalType); ok {
+		t = strip(o.Of)
+	}
+	_, isArray := t.(ir.ArrayType)
+	return isArray
+}
+
+// narrowConvert は、型 from の式 expr を、絞り込んだ型 to の値にする: scalar は `<型>(<式>)`、省略可能な scalar は `(*<型>)(<式>)`、
+// 並びは、文の前に、要素ごとに変えるループを置く（nil は nil のまま。同「絞り込んだ値」の predicate の行。決定 GO_ADR85）。
+// convert の逆の向き（元の型から、それを元にする scalar へ）。
+func (b *bodyGen) narrowConvert(expr string, from, to ir.Type) string {
+	if b.sameGo(from, to) {
+		return expr
+	}
+	from, to = strip(from), strip(to)
+	fopt, fromOpt := from.(ir.OptionalType)
+	topt, toOpt := to.(ir.OptionalType)
+	switch {
+	case fromOpt && toOpt:
+		if golang.IsNillable(fopt.Of, b.e.p) {
+			return b.narrowConvert(expr, fopt.Of, topt.Of)
+		}
+		return "(" + b.f.goType(to) + ")(" + expr + ")"
+	case fromOpt:
+		if !golang.IsNillable(fopt.Of, b.e.p) {
+			expr = "*" + expr
+		}
+		return b.narrowConvert(expr, fopt.Of, to)
+	}
+	if ta, ok := to.(ir.ArrayType); ok {
+		if fa, ok := from.(ir.ArrayType); ok {
+			src := b.simple(expr)
+			return b.convertEach(src, to, "len("+src+")", func(dst, src, idx, el string) {
+				b.line(dst + "[" + idx + "] = " + b.narrowConvert(el, fa.Of, ta.Of))
+			})
+		}
+	}
+	return b.f.goType(to) + "(" + expr + ")"
 }
 
 // armStates は、アームの本体が読む状態（match が読んだ値を使うものを除く）。

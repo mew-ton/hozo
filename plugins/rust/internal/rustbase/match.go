@@ -830,24 +830,9 @@ func (w *wiringBody) wrapScalar(v value, to ir.Type) (value, bool) {
 		v.typ = to
 		return v, true
 	}
-	if fo, fromOptional := stripCase(v.typ).(ir.OptionalType); fromOptional {
-		// 省略可能を外さずに、中の型を scalar に替える: 対象の値に、元の型から順に、`.map(<scalar>)` を続ける（決定 RUST_ADR62）
-		to2, toOptional := stripCase(to).(ir.OptionalType)
-		if !toOptional {
-			return value{}, false
-		}
-		chain := w.scalarChain(to2.Of)
-		for i, t := range chain {
-			if w.rtype(t) != w.rtype(fo.Of) {
-				continue
-			}
-			code := w.own(v)
-			for j := i - 1; j >= 0; j-- {
-				code += ".map(" + w.e.typePath(chain[j].(ir.RefType).Target, w.o.Name) + ")"
-			}
-			return value{code: code, typ: to}, true
-		}
-		return value{}, false
+	if suffix, ok := w.narrowSuffix(v.typ, to); ok {
+		// 省略可能を外さない絞り込みと、並びの絞り込み: 対象の値に、要素を変える `.map(…)` を続ける（決定 RUST_ADR62、RUST_ADR67）
+		return value{code: w.own(v) + suffix, typ: to}, true
 	}
 	chain := w.scalarChain(to)
 	for i, t := range chain {
@@ -861,4 +846,41 @@ func (w *wiringBody) wrapScalar(v value, to ir.Type) (value, bool) {
 		return value{code: code, typ: to}, true
 	}
 	return value{}, false
+}
+
+// narrowSuffix は、型 from の、持つ値の式に続けて、型 to の値にする、メソッドの並び（同「scalar に絞り込む」）: 省略可能は `.map(…)`、
+// 並びは `.into_iter()`、`.map(…)`、`.collect::<型>()`。from と to が、どちらも省略可能か、どちらも並びで、中の型を変えられるときだけ、ok。
+func (w *wiringBody) narrowSuffix(from, to ir.Type) (string, bool) {
+	from, to = stripCase(from), stripCase(to)
+	switch f := from.(type) {
+	case ir.OptionalType:
+		if t, ok := to.(ir.OptionalType); ok {
+			return w.narrowMaps(f.Of, t.Of)
+		}
+	case ir.ArrayType:
+		if t, ok := to.(ir.ArrayType); ok {
+			maps, ok := w.narrowMaps(f.Of, t.Of)
+			return ".into_iter()" + maps + ".collect::<" + w.rtype(to) + ">()", ok
+		}
+	}
+	return "", false
+}
+
+// narrowMaps は、型 from の要素を、型 to に変える `.map(…)` の並び: to が、from を元にする scalar なら、元の型から順に `.map(<scalar>)`。
+// 要素が、省略可能か並びなら、途中の値 `v<n>` を引数にするクロージャ `.map(|v<n>| v<n>…)`。
+func (w *wiringBody) narrowMaps(from, to ir.Type) (string, bool) {
+	chain := w.scalarChain(to)
+	for i, t := range chain {
+		if w.rtype(t) != w.rtype(from) {
+			continue
+		}
+		maps := ""
+		for j := i - 1; j >= 0; j-- {
+			maps += ".map(" + w.e.typePath(chain[j].(ir.RefType).Target, w.o.Name) + ")"
+		}
+		return maps, true
+	}
+	name, _ := w.temp()
+	suffix, ok := w.narrowSuffix(from, to)
+	return ".map(|" + name + "| " + name + suffix + ")", ok
 }
