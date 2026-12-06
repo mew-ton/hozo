@@ -78,6 +78,18 @@ type Ops interface {
 	// Answer は op app.answer。
 	Answer(ctx context.Context, addr *string) (string, error)
 
+	// TextOf は op app.textOf。
+	TextOf(ctx context.Context, contact *string) (string, error)
+
+	// TextOrNone は op app.textOrNone。
+	TextOrNone(ctx context.Context, contact *string) (*string, error)
+
+	// HeldText は op app.heldText。
+	HeldText(ctx context.Context, contact *string) (*string, error)
+
+	// OrElse は op app.orElse。
+	OrElse(ctx context.Context, addr *string, spare Email) (string, error)
+
 	// Price は op app.price。
 	//
 	// Throws: app.Bad

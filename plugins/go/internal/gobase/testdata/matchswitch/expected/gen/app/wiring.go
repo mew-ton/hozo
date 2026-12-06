@@ -252,6 +252,130 @@ func (o *ops) Answer(ctx context.Context, addr *string) (string, error) {
 	return "", &runtime.ClassificationError{Classify: "app.Reply"}
 }
 
+// TextOf は op app.textOf。
+func (o *ops) TextOf(ctx context.Context, contact *string) (string, error) {
+	// match (contact by app.Contact)
+	var first string
+	k0, err := ClassifyContact(ctx, o.contact, contact)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case ContactMail, ContactSilent:
+		first = "other"
+	case ContactText:
+		first = *contact
+	}
+	if err := o.Show(ctx, first); err != nil {
+		return "", err
+	}
+	// match (contact by app.Contact)
+	k1, err := ClassifyContact(ctx, o.contact, contact)
+	if err != nil {
+		return "", err
+	}
+	switch k1 {
+	case ContactMail:
+		return "mail", nil
+	case ContactText:
+		return *contact, nil
+	case ContactSilent:
+		return "silent", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.Contact"}
+}
+
+// TextOrNone は op app.textOrNone。
+func (o *ops) TextOrNone(ctx context.Context, contact *string) (*string, error) {
+	// match (contact by app.Contact)
+	k0, err := ClassifyContact(ctx, o.contact, contact)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case ContactMail:
+		return ptr(string("mail")), nil
+	case ContactText:
+		return ptr(*contact), nil
+	case ContactSilent:
+		return nil, nil
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.Contact"}
+}
+
+// HeldText は op app.heldText。
+func (o *ops) HeldText(ctx context.Context, contact *string) (*string, error) {
+	// match (contact by app.Contact)
+	var held *string
+	k0, err := ClassifyContact(ctx, o.contact, contact)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case ContactMail:
+		held = ptr(string("mail"))
+	case ContactText:
+		held = ptr(*contact)
+	case ContactSilent:
+	}
+	return held, nil
+}
+
+// OrElse は op app.orElse。
+func (o *ops) OrElse(ctx context.Context, addr *string, spare Email) (string, error) {
+	// match (addr by app.Reply)
+	var first string
+	k0, err := ClassifyReply(ctx, o.reply, addr)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case ReplyKnown:
+		v0 := (*Email)(addr)
+		var v1 Email
+		if v0 != nil {
+			v1 = *v0
+		} else {
+			v1 = spare
+		}
+		v2, err := o.Send(ctx, v1)
+		if err != nil {
+			return "", err
+		}
+		first = v2
+	case ReplyOdd:
+		var v3 string
+		if addr != nil {
+			v3 = *addr
+		} else {
+			v3 = "odd"
+		}
+		first = v3
+	}
+	if err := o.Show(ctx, first); err != nil {
+		return "", err
+	}
+	// match (addr by app.Reply)
+	k1, err := ClassifyReply(ctx, o.reply, addr)
+	if err != nil {
+		return "", err
+	}
+	switch k1 {
+	case ReplyKnown:
+		v4 := (*Email)(addr)
+		var v5 *Email
+		if v4 != nil {
+			v5 = v4
+		} else {
+			v5 = nil
+		}
+		return o.Remember(ctx, v5)
+	case ReplyOdd:
+		return "odd", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.Reply"}
+}
+
 // Price は op app.price。
 //
 // Throws: app.Bad

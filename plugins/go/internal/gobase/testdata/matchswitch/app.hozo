@@ -235,6 +235,58 @@ namespace app {
     };
   }
 
+  // 絞り込んだ型のアーム（Text の contact は string on Contact.Text）と、リテラルのアームが並ぶ match: match の型は、絞り込みを捨てた型
+  // （string。main/docs/types.md「match の型」の 6）。val に受ける形と、return の形
+  export fn textOf(contact: string?): string
+  {
+    val first = match (contact by Contact) {
+      Text => contact;
+      else => "other";
+    };
+    show(first);
+    return match (contact by Contact) {
+      Text   => contact;
+      Mail   => "mail";
+      Silent => "silent";
+    };
+  }
+
+  // 同じ並びに、none のアーム: match の型は string?。絞り込んだ値も、リテラルも、string? にそろえる。return の形
+  export fn textOrNone(contact: string?): string?
+  {
+    return match (contact by Contact) {
+      Text   => contact;
+      Mail   => "mail";
+      Silent => none;
+    };
+  }
+
+  // 同じ match を、val に受ける形
+  export fn heldText(contact: string?): string?
+  {
+    val held = match (contact by Contact) {
+      Text   => contact;
+      Mail   => "mail";
+      Silent => none;
+    };
+    return held;
+  }
+
+  // 左が、分類で絞り込んだ省略可能な型の ??（アームの中の対象を、左に書く。main/docs/types.md「??」の 1）: 左は、絞り込んだ値の式
+  // （Known なら (*Email)(addr)、Odd なら addr のまま）。右が T（?? の型は T）と、右が none（?? の型は T?）
+  export fn orElse(addr: string?, spare: Email): string
+  {
+    val first = match (addr by Reply) {
+      Known => send(addr ?? spare);
+      Odd   => addr ?? "odd";
+    };
+    show(first);
+    return match (addr by Reply) {
+      Known => remember(addr ?? none);
+      Odd   => "odd";
+    };
+  }
+
   // 述語で決まる op の分類: const と、「返らない」呼び出し・throw のアーム
   @mark export fn price(name: string): int
     throws Bad

@@ -27,6 +27,22 @@ pub trait Ops {
     /// Effects: app.note, app.say
     fn answer(&self, addr: &Option<String>) -> Result<String, hozo_runtime::Error>;
 
+    /// text_of は op app.textOf。
+    ///
+    /// Effects: app.say
+    fn text_of(&self, contact: &Option<String>) -> Result<String, hozo_runtime::Error>;
+
+    /// text_or_none は op app.textOrNone。
+    fn text_or_none(&self, contact: &Option<String>) -> Result<Option<String>, hozo_runtime::Error>;
+
+    /// held_text は op app.heldText。
+    fn held_text(&self, contact: &Option<String>) -> Result<Option<String>, hozo_runtime::Error>;
+
+    /// or_else は op app.orElse。
+    ///
+    /// Effects: app.keep, app.say
+    fn or_else(&self, addr: &Option<String>, spare: &Email) -> Result<String, hozo_runtime::Error>;
+
     /// price は op app.price。
     ///
     /// Throws: app.Bad, app.Gone
@@ -75,6 +91,9 @@ pub trait Ops {
 
     /// link は op app.link。
     fn link(&self, chain: &Chain) -> Result<String, hozo_runtime::Error>;
+
+    /// link_or は op app.linkOr。
+    fn link_or(&self, chain: &Chain, spare: &Link) -> Result<String, hozo_runtime::Error>;
 
     /// tail は op app.tail。
     fn tail(&self, link: &Link) -> Result<String, hozo_runtime::Error>;
@@ -227,6 +246,22 @@ impl Ops for Impl {
         Impl::answer(self, addr)
     }
 
+    fn text_of(&self, contact: &Option<String>) -> Result<String, hozo_runtime::Error> {
+        Impl::text_of(self, contact)
+    }
+
+    fn text_or_none(&self, contact: &Option<String>) -> Result<Option<String>, hozo_runtime::Error> {
+        Impl::text_or_none(self, contact)
+    }
+
+    fn held_text(&self, contact: &Option<String>) -> Result<Option<String>, hozo_runtime::Error> {
+        Impl::held_text(self, contact)
+    }
+
+    fn or_else(&self, addr: &Option<String>, spare: &Email) -> Result<String, hozo_runtime::Error> {
+        Impl::or_else(self, addr, spare)
+    }
+
     fn price(&self, name: &String) -> Result<String, hozo_runtime::Error> {
         Impl::price(self, name)
     }
@@ -273,6 +308,10 @@ impl Ops for Impl {
 
     fn link(&self, chain: &Chain) -> Result<String, hozo_runtime::Error> {
         Impl::link(self, chain)
+    }
+
+    fn link_or(&self, chain: &Chain, spare: &Link) -> Result<String, hozo_runtime::Error> {
+        Impl::link_or(self, chain, spare)
     }
 
     fn tail(&self, link: &Link) -> Result<String, hozo_runtime::Error> {
