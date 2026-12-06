@@ -273,6 +273,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | `main/spec/cli.hozo`（と、それが指す、`main/spec/` の `*.hozo`） | `main/internal/gen/hozo/compiler/**`、`main/internal/gen/hozo/cli/**` | `tools/selfgen`（`make generate`。下の「自己生成の手順」） |
 | `main/spec/lsp.hozo` の `hozo.lsp.server`（言語サーバー自身の要求。本体の `main/hozo.toml` の三つ目の単位。決定 MAIN_ADR296） | `main/internal/gen/hozo/lsp/server/**` | 同じ |
 | `plugins/go/spec/go.hozo`（go 自身の要求。`plugins/go/hozo.toml` のプロジェクト。決定 GO_ADR63） | `plugins/go/internal/spec/**` | 同じ |
+| `plugins/rust/spec/rust.hozo`（rust 自身の要求）と `plugins/language/spec/language.hozo`（言語の基底への約束。`plugins/rust/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 LANG_ADR146） | `plugins/rust/internal/spec/**` | 同じ |
 | `plugins/go-cli/spec/go-cli.hozo`（go-cli 自身の要求。`plugins/go-cli/hozo.toml` のプロジェクト。決定 GOCLI_ADR4） | `plugins/go-cli/internal/spec/**` | 同じ |
 | `plugins/go-design/spec/go-design.hozo`（go-design 自身の要求。`plugins/go-design/hozo.toml` のプロジェクト。決定 GODESIGN_ADR10） | `plugins/go-design/internal/spec/**` | 同じ |
 | `plugins/go-http/spec/go-http.hozo`（go-http 自身の要求）と `plugins/http/spec/http.hozo`（語彙 http の約束。`plugins/go-http/hozo.toml` のプロジェクトが、設定の `vocabularies` で読む。決定 HTTP_ADR18） | `plugins/go-http/internal/spec/**` | 同じ |
