@@ -3,6 +3,7 @@ package rustbase
 import (
 	"github.com/mew-ton/hozo/plugins/rust/rustlang"
 
+	"slices"
 	"strconv"
 	"strings"
 
@@ -37,7 +38,8 @@ func (e *emitter) rustType(t ir.Type, at string) string {
 }
 
 // typePath は、宣言 fqn の型の書き方（rustlang.Types の Ref）: N の型は、修飾なしの名前（`use super::*;` で引く）。別の名前空間 M の型は、
-// M の型の置き場の出力のパスで、完全なパス（`crate::type_::User`。Requirement.RUST_REQ2 の「モジュールとパス」）。
+// M の型の置き場の出力のパスで、完全なパス（`crate::type_::User`。別のクレートなら `hozo_common::type_::User`。Requirement.RUST_REQ2 の
+// 「モジュールとパス」）。
 func (e *emitter) typePath(fqn, at string) string {
 	if _, known := e.declNS[fqn]; !known {
 		e.errorf(codeInternal, at, "%s が使う型 %s の宣言がない（検査を通った IR には来ないはずの形）", at, fqn)
@@ -45,6 +47,9 @@ func (e *emitter) typePath(fqn, at string) string {
 	}
 	ref, err := e.types.Ref(fqn)
 	e.pathError(err, at)
+	if err == nil {
+		e.checkHidden(ref)
+	}
 	return ref
 }
 
@@ -56,7 +61,22 @@ func (e *emitter) homePath(m, at string) string {
 	if err != nil {
 		return "crate"
 	}
+	e.checkHidden(path)
 	return path
+}
+
+// checkHidden は RUST_REQ20 の最後の行: 完全なパス p が、別のクレートの名前で始まり、mod.rs が、同じ名前のモジュール（相乗りのモジュール、
+// 子孫の名前空間の、最初のディレクトリ）を宣言すれば、断る（基底のファイルは `use super::*;` で、そのモジュールを引き、クレートが隠れる）。
+// 基底のファイルの名前は、オプション crate にできない（rustlang.CrateNameProblem）。位置なし。
+func (e *emitter) checkHidden(p string) {
+	first, _, qualified := strings.Cut(p, "::")
+	if !qualified || first == "crate" {
+		return
+	}
+	if slices.Contains(e.piggybacks, first) || (e.children != nil && e.children.kids[first] != nil) {
+		e.errorf(codeSourceDir, "", "名前空間 %s の mod.rs が宣言するモジュール %s が、型を指す別のクレート %s を隠す（基底のファイルは use super::*; で、そのモジュールを引く）。型の置き場の単位のオプション crate か、子孫の名前空間の出力先か、相乗りのトランスパイラを直す",
+			e.view.Viewer, first, first)
+	}
 }
 
 // pathError は、型の置き場の出力のパスを書けなかった誤り err を、診断にする: rustlang の *Error は、そのコードで（位置なし）、置き場が

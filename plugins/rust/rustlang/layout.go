@@ -14,11 +14,16 @@ import (
 // このファイルは、出力の置き場の規則（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「モジュールとパス」「ファイル」
 // 「相乗りのファイル」）と、それを作れない設定を断る決まり（Requirement.RUST_REQ17、Requirement.RUST_REQ20）。
 
-// OptionSourceDir は、トランスパイラ rust へのオプションの、ただ一つのキー（Requirement.RUST_REQ19）。DefaultSourceDir は、その既定の値。
+// OptionSourceDir と OptionCrate は、トランスパイラ rust へのオプションのキー（Requirement.RUST_REQ19）。DefaultSourceDir は、source_dir の
+// 既定の値。crate に既定の値はない（別のクレートから型を指されるときだけ要る。決定 RUST_ADR71）。
 const (
 	OptionSourceDir  = "source_dir"
+	OptionCrate      = "crate"
 	DefaultSourceDir = "src"
 )
+
+// Options は、トランスパイラ rust へのオプションのキーの、すべて（Requirement.RUST_REQ19）。
+var Options = []string{OptionSourceDir, OptionCrate}
 
 // 基底が返すエラーコード（Error.Code）。
 const (
@@ -60,6 +65,39 @@ func ModuleNameProblem(name string) string {
 		return "基底のファイルが、完全なパスの頭に書くクレートの名前"
 	}
 	return ""
+}
+
+// CrateNameProblem は、name を、オプション crate（Rust のパスに書くクレートの名前）にできない理由（Requirement.RUST_REQ20）。できれば ""。
+// モジュールの名前の規則（ModuleNameProblem）に、基底のファイルの名前を足したもの: mod.rs が、その名前のモジュールを宣言すると、
+// 基底のファイルが、クレートを引けない。
+func CrateNameProblem(name string) string {
+	if why := ModuleNameProblem(name); why != "" {
+		return why
+	}
+	if IsBaseModule(name) {
+		return "基底のファイルの名前"
+	}
+	return ""
+}
+
+// CrateOf は、出力の設定 cfg の、基底へのオプション crate。書かれていなければ ""（ok は真）。使えない値なら、ok は偽で、why が理由。
+// raw は、書かれた値。
+func CrateOf(cfg ir.NamespaceConfig) (name string, raw any, ok bool, why string) {
+	v, written := cfg.Options[cfg.Base][OptionCrate]
+	if !written {
+		return "", nil, true, ""
+	}
+	s, isString := v.(string)
+	switch {
+	case !isString:
+		return "", v, false, "文字列でない"
+	case s == "":
+		return "", v, false, "空"
+	}
+	if why := CrateNameProblem(s); why != "" {
+		return "", v, false, why
+	}
+	return s, v, true, ""
 }
 
 // SourceDirOf は、出力の設定 cfg の、基底へのオプション source_dir（cfg.Options[cfg.Base]）を、整えたもの（`/` 区切り、path.Clean）。
@@ -145,6 +183,8 @@ type Layout struct {
 	SourceDir string
 	// Modules は、出力のパスの、crate より後ろのモジュールの名前。
 	Modules []string
+	// Crate は、オプション crate（その出力があるクレートの、Rust のパスに書く名前）。書かれていなければ ""。
+	Crate string
 }
 
 // layoutOf は、名前空間 namespace の、設定 cfg の出力の置き場と、誤り（LayoutOf）。
@@ -165,6 +205,12 @@ func layoutOf(namespace string, cfg ir.NamespaceConfig, names bool) (*Layout, er
 	}
 	l.Modules = mods
 	var errs []error
+	if name, raw, ok, why := CrateOf(cfg); ok {
+		l.Crate = name
+	} else {
+		errs = append(errs, &Error{codeSourceDir, fmt.Sprintf("%d 番目の [[emit]] の、トランスパイラ rust へのオプション %s（%v）は、Rust のクレートの名前にできない（%s）。Cargo.toml の [lib] の name か、パッケージの名前の - を _ にしたものを書く",
+			int(cfg.Index), OptionCrate, raw, why)})
+	}
 	for _, name := range mods {
 		if !names {
 			break
@@ -174,12 +220,13 @@ func layoutOf(namespace string, cfg ir.NamespaceConfig, names bool) (*Layout, er
 				namespace, l.Dir, name, why)})
 		}
 	}
-	// モジュールの名前にできない名前があっても、置き場は返す（基底は、ほかの決まりも確かめ続ける）
+	// モジュールの名前にできない名前と、使えない crate があっても、置き場は返す（基底は、ほかの決まりも確かめ続ける）
 	return l, errors.Join(errs...)
 }
 
-// LayoutOf は、view の出力 (U, N) の置き場。作れなければ、置き場は nil で、*Error（RUST_REQ20）。出力先のディレクトリの名前に、
-// Rust のモジュールの名前にできないものがあれば、置き場と、名前ごとの *Error（RUST_REQ17）を errors.Join したものを、両方返す。
+// LayoutOf は、view の出力 (U, N) の置き場。作れなければ、置き場は nil で、*Error（RUST_REQ20）。オプション crate が使えない値なら
+// （RUST_REQ20）、出力先のディレクトリの名前に、Rust のモジュールの名前にできないものがあれば（名前ごとに RUST_REQ17）、置き場と、
+// その *Error を errors.Join したものを、両方返す。
 func LayoutOf(view *ir.View) (*Layout, error) { return layoutOf(view.Viewer, view.Config, true) }
 
 // HomeOf は、view の単位 U から見た、別の名前空間 namespace の型の置き場（main/docs/config.md「型の置き場」）: U 自身が namespace を
@@ -213,15 +260,28 @@ func HomeOf(view *ir.View, namespace string) (*Layout, error) {
 // Path は、出力のパス: `crate` に、モジュールの名前を `::` でつないだもの（`crate::generated::shop`）。自分のクレートの中から書く形。
 func (l *Layout) Path() string { return "crate::" + strings.Join(l.Modules, "::") }
 
-// PathFrom は、出力 from のファイルから書く、この出力のパス。同じクレート（source_dir が同じ）なら Path。別のクレートの出力は、
-// 書けない（*Error。RUST_REQ20）。
+// PathFrom は、出力 from のファイルから書く、この出力のパス（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR71）。
+// 同じクレート（source_dir が同じ）なら Path。別のクレートなら、この出力の Crate で始まるパス（`hozo_common::generated::common`）。
+// 次のときは、書けない（*Error。RUST_REQ20）: 別のクレートで、この出力に Crate がない。別のクレートなのに、Crate が from と同じ。
+// 同じクレートなのに、Crate が from と違う（どちらも書いたとき）。
 func (l *Layout) PathFrom(from *Layout) (string, error) {
+	where := fmt.Sprintf("名前空間 %s が型を使う名前空間 %s の、型の置き場（%d 番目の [[emit]]）", from.Namespace, l.Namespace, int(l.Config.Index))
 	if l.SourceDir == from.SourceDir {
+		if l.Crate != "" && from.Crate != "" && l.Crate != from.Crate {
+			return "", &Error{codeSourceDir, fmt.Sprintf("%sは、この出力（%d 番目の [[emit]]）と同じ %s（%s）の、同じクレートなのに、オプション %s（%s）が、この出力の %s（%s）と違う",
+				where, int(from.Config.Index), OptionSourceDir, l.SourceDir, OptionCrate, l.Crate, OptionCrate, from.Crate)}
+		}
 		return l.Path(), nil
 	}
-	_, raw, _ := SourceDirOf(l.Config)
-	return "", &Error{codeSourceDir, fmt.Sprintf("名前空間 %s が型を使う名前空間 %s の、型の置き場（%d 番目の [[emit]]）のオプション %s（%v）が、この出力（%d 番目の [[emit]]）の %s と違う（別のクレートの型は、crate:: で指せない）",
-		from.Namespace, l.Namespace, int(l.Config.Index), OptionSourceDir, raw, int(from.Config.Index), from.SourceDir)}
+	switch l.Crate {
+	case "":
+		return "", &Error{codeSourceDir, fmt.Sprintf("%sは、%s（%s）が、この出力（%d 番目の [[emit]]）の %s（%s）と違う、別のクレートなのに、オプション %s がない（別のクレートの型は、その単位の %s で始まるパスで指す）",
+			where, OptionSourceDir, l.SourceDir, int(from.Config.Index), OptionSourceDir, from.SourceDir, OptionCrate, OptionCrate)}
+	case from.Crate:
+		return "", &Error{codeSourceDir, fmt.Sprintf("%sは、%s（%s）が、この出力（%d 番目の [[emit]]）の %s（%s）と違う、別のクレートなのに、オプション %s が、どちらも %s",
+			where, OptionSourceDir, l.SourceDir, int(from.Config.Index), OptionSourceDir, from.SourceDir, OptionCrate, l.Crate)}
+	}
+	return l.Crate + "::" + strings.Join(l.Modules, "::"), nil
 }
 
 // PiggybackModule は、相乗りのトランスパイラ transpiler のモジュールの名前: トランスパイラの名前の `-` を `_` にしたもの（`rust-http` →

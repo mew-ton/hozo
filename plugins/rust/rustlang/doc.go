@@ -26,18 +26,21 @@
 //	const OpsTrait, LeavesTrait, SeamsTrait, ImplType // 基底が決めた名前 Ops、Leaves、Seams、Impl（Requirement.RUST_REQ7（実装を受け取る口））
 //
 //	// 置き場（Requirement.RUST_REQ2（配置）の「モジュールとパス」「ファイル」「相乗りのファイル」）
-//	const OptionSourceDir, DefaultSourceDir           // オプション source_dir と、その既定の値 src
+//	const OptionSourceDir, OptionCrate, DefaultSourceDir // オプション source_dir と crate と、source_dir の既定の値 src
+//	var Options []string                              // オプションのキーのすべて（Requirement.RUST_REQ19）
 //	var BaseModules []string                          // 基底のファイルのモジュールの名前（classify、ops、states、types、wiring）
 //	func IsBaseModule(name string) bool
 //	func IsCrateName(name string) bool                // 基底のファイルが完全なパスの頭に書くクレートの名前か（Requirement.RUST_REQ17）
 //	func SourceDirOf(cfg ir.NamespaceConfig) (dir string, raw any, ok bool) // 出力の設定の source_dir（整えたもの）。使えない値なら ok は偽
 //	func ModulesOf(sourceDir, dir string) ([]string, bool) // 出力先 dir の、source_dir より下のモジュールの名前
 //	func ModuleNameProblem(name string) string        // ディレクトリの名前が、モジュールの名前にできない理由。できれば ""
-//	type Layout struct{ … }                           // 一つの出力 (U, N) の置き場: Namespace、Config、Dir、SourceDir、Modules
-//	func LayoutOf(view *ir.View) (*Layout, error)     // この View の出力の置き場。作れなければ *Error（RUST_REQ20）。名前の誤り（RUST_REQ17）は、置き場と一緒に返す
+//	func CrateNameProblem(name string) string         // オプション crate にできない理由。できれば ""
+//	func CrateOf(cfg ir.NamespaceConfig) (name string, raw any, ok bool, why string) // 出力の設定の crate。書かれていなければ ""。使えない値なら ok は偽
+//	type Layout struct{ … }                           // 一つの出力 (U, N) の置き場: Namespace、Config、Dir、SourceDir、Modules、Crate
+//	func LayoutOf(view *ir.View) (*Layout, error)     // この View の出力の置き場。作れなければ *Error（RUST_REQ20）。使えない crate（RUST_REQ20）と名前の誤り（RUST_REQ17）は、置き場と一緒に返す
 //	func HomeOf(view *ir.View, namespace string) (*Layout, error) // view の単位から見た、別の名前空間の型の置き場（main/docs/config.md「型の置き場」）
 //	func (*Layout) Path() string                      // 自分のクレートの中から書く、出力のパス（crate::generated::shop）
-//	func (*Layout) PathFrom(from *Layout) (string, error) // 出力 from のファイルから書く、この出力のパス。書けなければ *Error（RUST_REQ20）
+//	func (*Layout) PathFrom(from *Layout) (string, error) // 出力 from のファイルから書く、この出力のパス（別のクレートなら <crate>::…）。書けなければ *Error（RUST_REQ20）
 //	func PiggybackModule(transpiler string) string    // 相乗りのモジュールの名前（rust-http → rust_http）
 //	func (*Layout) PiggybackFile(transpiler string) string // 相乗りのファイルのパス（<Dir>/rust_http.rs）
 //	type Error struct{ Code, Message string }         // 設定から置き場を作れないこと。Code は、基底が返すエラーコード

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -172,17 +173,17 @@ func (e *emitter) errorf(code, at, format string, args ...any) {
 	e.errs = append(e.errs, d)
 }
 
-// checkOptions は RUST_REQ19: オプションのキーは source_dir だけ。位置なし。
+// checkOptions は RUST_REQ19: オプションのキーは source_dir と crate だけ。位置なし。
 func (e *emitter) checkOptions() {
 	var keys []string
 	for key := range e.view.Config.Options[e.transpiler] {
-		if key != rustlang.OptionSourceDir {
+		if !slices.Contains(rustlang.Options, key) {
 			keys = append(keys, key)
 		}
 	}
 	sort.Strings(keys)
 	for _, key := range keys {
-		e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ rust へのオプションに、知らないキー %s がある（あるのは %s）", int(e.view.Config.Index), key, rustlang.OptionSourceDir)
+		e.errorf(codeOption, "", "%d 番目の [[emit]] の、トランスパイラ rust へのオプションに、知らないキー %s がある（あるのは %s）", int(e.view.Config.Index), key, strings.Join(rustlang.Options, "、"))
 	}
 }
 
