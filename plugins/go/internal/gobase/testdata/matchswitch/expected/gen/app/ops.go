@@ -90,6 +90,9 @@ type Ops interface {
 	// OrElse は op app.orElse。
 	OrElse(ctx context.Context, addr *string, spare Email) (string, error)
 
+	// ReplyText は op app.replyText。
+	ReplyText(ctx context.Context, addr *string) (*string, error)
+
 	// Price は op app.price。
 	//
 	// Throws: app.Bad

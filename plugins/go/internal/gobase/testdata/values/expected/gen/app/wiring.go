@@ -101,6 +101,27 @@ func (o *ops) ToBase(ctx context.Context, email Email) error {
 	return nil
 }
 
+// OptionalToBase は op app.optionalToBase。
+func (o *ops) OptionalToBase(ctx context.Context, email *Email, work *Work, emails []Email) (*Email, error) {
+	if err := o.TakeOptionalString(ctx, (*string)(email)); err != nil {
+		return nil, err
+	}
+	if err := o.TakeOptionalString(ctx, (*string)(work)); err != nil {
+		return nil, err
+	}
+	var v0 []string
+	if emails != nil {
+		v0 = make([]string, len(emails))
+		for i, e := range emails {
+			v0[i] = string(e)
+		}
+	}
+	if err := o.TakeOptionalTags(ctx, v0); err != nil {
+		return nil, err
+	}
+	return (*Email)(work), nil
+}
+
 // Elements は op app.elements。
 func (o *ops) Elements(ctx context.Context, emails []Email, names []string) error {
 	var v0 []string

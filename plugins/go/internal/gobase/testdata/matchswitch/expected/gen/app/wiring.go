@@ -376,6 +376,22 @@ func (o *ops) OrElse(ctx context.Context, addr *string, spare Email) (string, er
 	return "", &runtime.ClassificationError{Classify: "app.Reply"}
 }
 
+// ReplyText は op app.replyText。
+func (o *ops) ReplyText(ctx context.Context, addr *string) (*string, error) {
+	// match (addr by app.Reply)
+	k0, err := ClassifyReply(ctx, o.reply, addr)
+	if err != nil {
+		return nil, err
+	}
+	switch k0 {
+	case ReplyKnown:
+		return (*string)((*Email)(addr)), nil
+	case ReplyOdd:
+		return addr, nil
+	}
+	return nil, &runtime.ClassificationError{Classify: "app.Reply"}
+}
+
 // Price は op app.price。
 //
 // Throws: app.Bad

@@ -287,6 +287,16 @@ namespace app {
     };
   }
 
+  // 省略可能な scalar に絞り込んだ対象（Email?）を、元の型の位置（戻り値の string?）に置く: 絞り込んだ値の式を、「型をそろえる」の
+  // 省略可能な scalar の行で、もう一度変える。絞り込んでも型の変わらないアーム（Odd）は、そのまま
+  export fn replyText(addr: string?): string?
+  {
+    return match (addr by Reply) {
+      Known => addr;
+      Odd   => addr;
+    };
+  }
+
   // 述語で決まる op の分類: const と、「返らない」呼び出し・throw のアーム
   @mark export fn price(name: string): int
     throws Bad

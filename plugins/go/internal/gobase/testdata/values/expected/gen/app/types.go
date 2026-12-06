@@ -7,6 +7,9 @@ import "example.com/app/gen/app/types"
 // Email は scalar app.Email。
 type Email = types.Email
 
+// Work は scalar app.Work。
+type Work = types.Work
+
 // Address は model app.Address。
 type Address = types.Address
 

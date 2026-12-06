@@ -4,6 +4,8 @@
 /** 値の形 */
 namespace app {
   scalar Email extends string;
+  // scalar を元にする scalar
+  scalar Work extends Email;
   model Address { city: string; zip: string?; tags: string[]; }
   model Profile { name: string; address: Address?; nick: string?; age: int?; active: boolean?; }
   model Account { id: string; profile: Profile?; email: Email; }
@@ -81,6 +83,16 @@ namespace app {
   {
     takeString(email);
     takeOptionalString(email);
+  }
+
+  // 「型をそろえる」省略可能な scalar → 省略可能な元の型: ポインタの型のまま変える（元の型が、また scalar でも、一度で）。
+  // 省略可能な並びは、array の行と同じ（スライスは nil が「なし」）
+  export fn optionalToBase(email: Email?, work: Work?, emails: Email[]?): Email?
+  {
+    takeOptionalString(email);
+    takeOptionalString(work);
+    takeOptionalTags(emails);
+    return work;
   }
 
   // 「型をそろえる」array の要素をそろえる（その文の前のループ。nil は nil のまま）
