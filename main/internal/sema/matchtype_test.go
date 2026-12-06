@@ -220,3 +220,46 @@ func TestListElemTypeDropsNarrowingForLiterals(t *testing.T) {
 		}
 	}
 }
+
+// TestMatchTypeDropsNarrowingOfListElementsToAlign は、要素の絞り込みだけが違う並びのアームが並ぶ match の型と、当てはめる先の
+// ない並びのリテラルの要素の型（main/docs/types.md「match の型」の 5.1 と「並びのリテラル」の 2。決定 MAIN_ADR415）: 要素の絞り込みを
+// 捨てた並び。絞り込みを捨てなくてもそろう並びは、絞り込んだ型の並びのまま。val の、IR の型で見る。
+func TestMatchTypeDropsNarrowingOfListElementsToAlign(t *testing.T) {
+	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
+  classify Greeting of string { Custom; Standard; }
+  fn show(lines: string[]): void;
+  fn showNested(blocks: string[][]): void;
+  fn wire(text: string, own: string on Greeting.Custom, fixed: string on Greeting.Standard): void {
+    val r1 = match (text by Greeting) { Custom => { return [own]; }; Standard => { return [fixed]; }; };
+    val r2 = match (text by Greeting) { Custom => { return [[own]]; }; Standard => { return [[fixed]]; }; };
+    val r3 = match (text by Greeting) { Custom => { return [own]; }; Standard => { return [own, own]; }; };
+    val r4 = [own, fixed];
+    val r5 = [[own], [fixed]];
+    show(r1);
+    showNested(r2);
+    show(r3);
+    show(r4);
+    showNested(r5);
+  }
+}
+`}, false)
+	noErrors(t, res, fs)
+	stmts := ir.Must[ir.Op](res.Program.Lookup("a.wire")).Body.Statements
+	str := ir.Type(ir.CoreType{Name: ir.CoreString})
+	want := []ir.Type{
+		ir.Array(str),
+		ir.Array(ir.Array(str)),
+		ir.Array(ir.Case("a.Greeting", []string{"Custom"}, str)),
+		ir.Array(str),
+		ir.Array(ir.Array(str)),
+	}
+	for i, w := range want {
+		v, ok := stmts[i].(ir.ValStmt)
+		if !ok {
+			t.Fatalf("文 %d が val でない: %T", i, stmts[i])
+		}
+		if !ir.TypeEqual(v.Type, w) {
+			t.Errorf("val %s の型 = %s、期待は %s", v.Name, ir.Text(v.Type), ir.Text(w))
+		}
+	}
+}
