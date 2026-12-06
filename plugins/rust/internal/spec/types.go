@@ -36,7 +36,7 @@ func (UnknownOption) HozoException() string { return "hozo.rustbase.UnknownOptio
 
 var _ runtime.Exception = UnknownOption{}
 
-// OutputOutsideSourceDir: メッセージに、`source_dir` と、出力先のディレクトリを示す。位置なし
+// OutputOutsideSourceDir: メッセージに、使えないオプションの値（`source_dir`、`crate`）と、出力先のディレクトリか、型の置き場の名前空間を示す。位置なし
 type OutputOutsideSourceDir struct{}
 
 func (OutputOutsideSourceDir) Error() string         { return "hozo.rustbase.OutputOutsideSourceDir" }
