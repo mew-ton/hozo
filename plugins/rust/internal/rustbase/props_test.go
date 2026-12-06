@@ -263,7 +263,8 @@ func otherCrate(t *testing.T) {
 	if view == nil {
 		t.Fatal("入力 types に、名前空間 app の View がない")
 	}
-	// withHome は、view の、名前空間 type の置き場の単位のオプションを home にし、自分の単位のオプションを own にしたもの
+	// withHome は、view の、名前空間 type の置き場の単位のオプションを home にし（source_dir があれば、出力先を、その下に移す）、自分の
+	// 単位のオプションを own にし、単位の transpilers に transpilers を足したもの
 	withHome := func(home, own map[string]any, transpilers ...string) *ir.View {
 		v := *withConfig(view, func(c *ir.NamespaceConfig) {
 			c.Options = ir.TranspilerOptions{TranspilerName: own}
@@ -274,6 +275,9 @@ func otherCrate(t *testing.T) {
 			for _, c := range list {
 				if ns == "type" {
 					c.Options = ir.TranspilerOptions{TranspilerName: home}
+					if dir, set := home[rustlang.OptionSourceDir].(string); set {
+						c.Out, c.Dir = dir+"/generated/type_", dir+"/generated/type_"
+					}
 				}
 				v.Namespaces[ns] = append(v.Namespaces[ns], c)
 			}

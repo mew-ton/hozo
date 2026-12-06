@@ -1,5 +1,5 @@
 # plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ20（出力先は、
-# source_dir の下）。4 から: オプション crate が、Rust のクレートの名前にできない。
+# source_dir の下）。4 から: オプション crate が、Rust のクレートの名前にできない（出力先は、ほかの単位と重ならないように、別の source_dir の下）。
 [options.rust]
 source_dir = "crate/src"
 
@@ -25,34 +25,38 @@ out         = "crate/src2/a"
 [[emit]]
 namespace   = "a"
 transpilers = ["rust"]
-out         = "crate/src/a"
+out         = "lib/src/a4"
 
 [emit.options.rust]
-crate = "Shop"
+source_dir = "lib/src"
+crate      = "Shop"
 
 # 5: crate が、Rust の予約語
 [[emit]]
 namespace   = "a"
 transpilers = ["rust"]
-out         = "crate/src/a"
+out         = "lib/src/a5"
 
 [emit.options.rust]
-crate = "type"
+source_dir = "lib/src"
+crate      = "type"
 
 # 6: crate が、基底のファイルの名前
 [[emit]]
 namespace   = "a"
 transpilers = ["rust"]
-out         = "crate/src/a"
+out         = "lib/src/a6"
 
 [emit.options.rust]
-crate = "types"
+source_dir = "lib/src"
+crate      = "types"
 
 # 7: crate が、基底のファイルが書くクレートの名前
 [[emit]]
 namespace   = "a"
 transpilers = ["rust"]
-out         = "crate/src/a"
+out         = "lib/src/a7"
 
 [emit.options.rust]
-crate = "serde"
+source_dir = "lib/src"
+crate      = "serde"

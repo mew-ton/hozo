@@ -42,13 +42,17 @@ func TestLayout(t *testing.T) {
 		"source_dir が .. を含む":  config("src/a", ir.Options{"source_dir": "../src"}),
 		"出力先が source_dir の外":   config("gen/a", nil),
 		"出力先が source_dir そのもの": config("src", nil),
-		"crate が文字列でない":        config("src/a", ir.Options{"crate": 1.0}),
-		"crate が予約語":           config("src/a", ir.Options{"crate": "type"}),
-		"crate が基底のファイルの名前":    config("src/a", ir.Options{"crate": "ops"}),
 	} {
 		l, err := layoutOf("a", cfg, true)
 		if es := Errors(err); l != nil || len(es) != 1 || es[0].Code != "RUST_REQ20" {
 			t.Errorf("%s: %+v, %v（RUST_REQ20 のはず）", name, l, err)
+		}
+	}
+	// 使えない crate は、一つ。置き場も返す（出力のパスは、crate を使わない）
+	for name, value := range map[string]any{"文字列でない": 1.0, "予約語": "type", "基底のファイルの名前": "ops"} {
+		l, err := layoutOf("a", config("src/a", ir.Options{"crate": value}), true)
+		if es := Errors(err); l == nil || l.Crate != "" || len(es) != 1 || es[0].Code != "RUST_REQ20" {
+			t.Errorf("crate が%s: %+v, %v（置き場と、RUST_REQ20 のはず）", name, l, err)
 		}
 	}
 	// モジュールの名前にできない名前は、名前ごとに一つ。置き場も返す
