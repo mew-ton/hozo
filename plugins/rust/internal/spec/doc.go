@@ -5,7 +5,8 @@
 // 入力は plugins/language/docs/ir.md の View（出力ごとに一つ。見る側は出力する名前空間）、出力は View.config.dir の下のファイル
 // （パスは、ルートからの相対）。生成したコードが使うクレートは hozo-runtime（plugins/rust/runtime/。決定 RUST_ADR1、RUST_ADR15）。
 // 生成したコードが書く、そのクレートの名前（hozo_runtime::…）の形の持ち主は、ここのケースの説明の例。人のコードだけが使う
-// 名前（日時の型を作る関数など）の持ち主は、クレートの説明（決定 RUST_ADR15）。
+// 名前（日時の型を作る関数など）の持ち主は、クレートの説明（決定 RUST_ADR15）。相乗り rust-valid の出力が使う名前（hozo_runtime::Validate など）の
+// 形の持ち主は、plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ6（決定 RUST_ADR72）。
 //
 // 基底が出すのは、語彙を知らなくても、仕様と設定だけから一通りに決まるもの: 型、op の関数の形、実装を受け取る口（trait。
 // read と効果は、状態の単位のメソッド）、配線の本体、単位のトランスパイラが宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））、
