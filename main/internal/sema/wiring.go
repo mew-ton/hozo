@@ -1959,6 +1959,10 @@ func (a *analyzer) lowerArmBlock(w *wiring, b *ast.ArmBlock, value bool, ret *re
 	out := ir.BlockBody{Statements: orEmptyStmts(stmts), Never: f.never}
 	switch {
 	case f.never:
+		// `return <返らない式>;` で終わるブロックも、その式を value に持つ（決定 LANG_ADR144）
+		if value && f.returned {
+			out.Value = f.expr
+		}
 		return neverType(), out
 	case !value:
 		return noValue(), out

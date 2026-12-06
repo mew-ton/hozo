@@ -515,8 +515,7 @@ func (w *wiringBody) armBody(a *ir.MatchArm, valued bool, to ir.Type, prefix []s
 		var ends bool
 		block, ends = w.block(b.Statements)
 		if b.Never && b.Value == nil && !ends {
-			// `return <返らない式>;` で終わるアームのブロックは、IR が、その文を持たない（未決: #462）
-			w.unimplemented("「返らない」文で終わらない、「返らない」アームのブロック")
+			w.internal("「返らない」アームのブロックが、「返らない」文でも、「返らない」式の value でも終わらない")
 		}
 		if b.Value != nil {
 			block = append(block, w.blockValue(b.Value, to, a.Arm)...)
