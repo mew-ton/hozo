@@ -39,6 +39,8 @@ var goldenFixtures = []struct {
 		covers: "「配線の本体」の「値」（名前、パス、none、リテラル、レコード、並び、coalesce）、「型をそろえる」（T を T? に、scalar を元の型に、省略可能どうし、array の要素、型の輪の中の位置）、「union に入れる」、「リテラルの型のフィールド」、「省略可能を通るパス」、状態の値のパス、「名前」の、途中の値の名前、別の名前空間の型（完全なパス）、整数のリテラルの型の値を float に、リテラルの型のフィールドだけを読む状態", behavior: true},
 	{name: "matches", req: "RUST_REQ8", also: []string{"RUST_REQ14"}, sourceDir: "src",
 		covers: "「配線の本体」の「match」のうち、標準の分類（nullable、list）と、型で決まる分類（presence、variant、literal、状態の分類）の「分け方」、分類の誤りのアーム、「絞り込んだ値」（束ねる名前、リテラルの型のアーム、Box の中の値を束ねた名前）、「アームの本体」（呼び出し、「返らない」呼び出し、値、none、throw、ブロック）、使われ方（val、値を入れる文、集める文、return、文、どのアームも返らない match）、「状態の参照」の、match の対象の状態と、アームの本体だけが使う状態", behavior: true},
+	{name: "predicates", req: "RUST_REQ8", also: []string{"RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
+		covers: "「配線の本体」の「match」のうち、述語で決まる分類（値の分類、op の分類、状態の分類、別の名前空間の分類）の「分け方」、「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」（let … else、Some とヴァリアントのパターン、当たらない場合のないパターン、scalar に絞り込む、リテラルの型、使わない対象、状態の分類のアームが読む状態、Box の中の値を束ねた名前）、対象を先に受ける let（Box の有無、名前でもパスでもない対象）、「Impl」の、配線の match が使う分類の述語の引数", behavior: true},
 	{name: "leaves", req: "RUST_REQ6", also: []string{"RUST_REQ1", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「op の置き場」（葉と、単位の対象でない配線は Leaves。never を返す op は、生成した本体）、「Leaves」、「Impl」（引数 leaves、葉を呼ぶメソッド、名前の当たる引数の _）、「op の形」の never（std::convert::Infallible）、「コメント」の「Impl のメソッド」", behavior: true},
 	{name: "classify", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ14"}, sourceDir: "src",
@@ -173,7 +175,7 @@ func rejects(t *testing.T, name, code string) {
 // RUST-INTERNAL の、「まだ実装していない: …」の診断で断られること: 形を当て推量したコードを、黙って出さない。入力ごとの形は、
 // unimplemented.go の頭のコメントの一覧。実装したら、その行を、ここのゴールデンから、要求のテストの入力へ移す。
 func TestNotYet(t *testing.T) {
-	for _, name := range []string{"notyet", "notyetnames", "notyetwiring"} {
+	for _, name := range []string{"notyet", "notyetnames"} {
 		t.Run(name, func(t *testing.T) {
 			rejects(t, name, codeInternal)
 			for _, d := range emitDiagnostics(t, name) {

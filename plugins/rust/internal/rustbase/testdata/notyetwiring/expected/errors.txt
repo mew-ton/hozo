@@ -1,3 +1,0 @@
-RUST-INTERNAL	a.bySize	まだ実装していない: 述語で決まる分類での match（op a.bySize の配線の本体）
-RUST-INTERNAL	a.byStock	まだ実装していない: 述語で決まる分類での match（op a.byStock の配線の本体）
-RUST-INTERNAL	a.byLoad	まだ実装していない: 述語で決まる分類での match（op a.byLoad の配線の本体）
