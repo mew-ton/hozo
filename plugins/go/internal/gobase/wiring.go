@@ -205,6 +205,10 @@ type override struct {
 	// lit は、対象が、リテラルの型のアームに絞られたとき（variant）の、そのリテラル。value は、そのリテラルの式
 	// （当てはめる型のない形）。そうでなければ nil。
 	lit ir.Literal
+	// late は、value と base と lit を、対象を使う所で作る絞り込み（nil なら、上の三つを、そのまま使う）: 対象の式 subject を
+	// 受けて、作る。subject が "" なら、対象が状態で、使う所で読んだ値（アームのブロックの中の文は、状態を、文ごとに読む）。
+	late    func(subject string) (value, base string, lit ir.Literal)
+	subject string
 }
 
 // matchMode は match の使われ方。
@@ -577,9 +581,17 @@ func (b *bodyGen) refLiteral(name, state string, path []string, emit bool) (stri
 	if ov := b.narrowedFor(name, state, path); ov != nil {
 		rest = path[len(ov.path):]
 		typ = ov.typ
-		expr = ov.base
+		value, base, vlit := ov.value, ov.base, ov.lit
+		if ov.late != nil && emit {
+			subject := ov.subject
+			if subject == "" {
+				subject, _ = b.stateVar(state)
+			}
+			value, base, vlit = ov.late(subject)
+		}
+		expr = base
 		if len(rest) == 0 {
-			expr, lit = ov.value, ov.lit
+			expr, lit = value, vlit
 		}
 	} else if state != "" {
 		v, _ := b.stateVar(state)
@@ -2031,21 +2043,15 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 		var subject string
 		var from ir.Type
 		text := ""
+		read := true
 		if n.State != nil { // 状態の分類での match
-			v, read := b.stateVar(ir.Val(n.State))
 			st, ok := ir.As[ir.State](b.e.lookup(ir.Val(n.State)))
 			if !ok {
 				continue
 			}
-			ov.state, subject, from = ir.Val(n.State), v, st.Type
+			subject, read = b.stateVar(ir.Val(n.State))
+			ov.state, from = ir.Val(n.State), st.Type
 			text = short(ir.Val(n.State))
-			if !read {
-				// アームの本体が、この状態を使っていない
-				if golang.TypeDisplay(n.Type) != golang.TypeDisplay(from) {
-					texts = append(texts, text+" は "+golang.TypeDisplay(n.Type))
-				}
-				continue
-			}
 		} else {
 			if !p.hasKey {
 				continue // 対象が名前でない Atom なら、絞り込みは何にも掛からない
@@ -2058,52 +2064,71 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 		if golang.TypeDisplay(n.Type) != golang.TypeDisplay(from) {
 			texts = append(texts, text+" は "+golang.TypeDisplay(n.Type))
 		}
-		ov.value, ov.base = subject, subject
-		if !b.sameGo(from, n.Type) {
-			switch by := p.narrowBy(a, ir.Val(n.State)); {
-			// 残りのケースで対象の型が変わるのは、残りのアームがちょうど一つの variant だけで、式は variant と同じ
-			case by == ir.NarrowVariant, by == ir.NarrowElse:
-				if u := b.e.unionOf(from); u != nil {
-					// アームを探すのは、絞り込みを捨てた、もとの型で（アームの中の対象の型は case(C, Ks, <アームの型>)）
-					if arm, ok := b.e.variantArm(u, strip(n.Type), p.m.Classify); ok {
-						ov.value = subject + ".(" + b.e.armGoType(b.f, u, arm) + ")"
-						if arm.wrapped {
-							ov.value += ".Value"
-						}
-						if arm.literal != nil {
-							// リテラルの型のアーム: 包む型は、値を持たない。対象は、そのリテラルの式
-							ov.value, ov.lit = b.f.literal(arm.literal, nil), arm.literal
-						}
-						ov.base = ov.value
-					}
-				}
-			default: // presence と predicate
-				e := subject
-				inner := strip(from)
-				if o, ok := inner.(ir.OptionalType); ok {
-					if _, stillOptional := strip(n.Type).(ir.OptionalType); !stillOptional {
-						inner = o.Of
-						if b.e.isPointer(from) {
-							e = "*" + subject
-						}
-					}
-				}
-				ov.value = e
-				if !b.sameGo(inner, n.Type) {
-					// Go の型が違えば `<絞り込んだ型>(<…>)`（string を Email に）
-					// 省略可能を外さない絞り込み（string? を Email? に）は、ポインタの型のまま変える: `(*Email)(<対象>)`（決定 GO_ADR82）
-					to := b.f.goType(n.Type)
-					if strings.HasPrefix(to, "*") {
-						to = "(" + to + ")"
-					}
-					ov.value = to + "(" + e + ")"
-					ov.base = ov.value
-				}
-			}
+		by := p.narrowBy(a, ir.Val(n.State))
+		narrowedType := n.Type
+		late := func(subject string) (value, base string, lit ir.Literal) {
+			return b.narrowedValue(p, subject, from, narrowedType, by)
+		}
+		if read {
+			ov.value, ov.base, ov.lit = late(subject)
+		} else {
+			// アームに入る所では、この状態を、まだ読んでいない（式のアームが使っていないか、アームのブロックの文が、文ごとに読む）:
+			// 絞り込んだ値の式は、使う所で読んだ値から作る
+			ov.late = late
 		}
 		b.overrides = append(b.overrides, ov)
 	}
 	return strings.Join(texts, "、")
+}
+
+// narrowedValue は、アームの中で、型 from の対象（式 subject）を、型 to に絞り込んだ値の式（同「絞り込んだ値」）: 対象を値として使う
+// 位置の式 value と、対象を先頭に持つ、より長いパスの、先頭の式 base。リテラルの型のアームに絞られたなら、そのリテラル lit。
+func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, by ir.NarrowBy) (value, base string, lit ir.Literal) {
+	value, base = subject, subject
+	if b.sameGo(from, to) {
+		return value, base, nil
+	}
+	switch {
+	// 残りのケースで対象の型が変わるのは、残りのアームがちょうど一つの variant だけで、式は variant と同じ
+	case by == ir.NarrowVariant, by == ir.NarrowElse:
+		if u := b.e.unionOf(from); u != nil {
+			// アームを探すのは、絞り込みを捨てた、もとの型で（アームの中の対象の型は case(C, Ks, <アームの型>)）
+			if arm, ok := b.e.variantArm(u, strip(to), p.m.Classify); ok {
+				value = subject + ".(" + b.e.armGoType(b.f, u, arm) + ")"
+				if arm.wrapped {
+					value += ".Value"
+				}
+				if arm.literal != nil {
+					// リテラルの型のアーム: 包む型は、値を持たない。対象は、そのリテラルの式
+					value, lit = b.f.literal(arm.literal, nil), arm.literal
+				}
+				base = value
+			}
+		}
+	default: // presence と predicate
+		e := subject
+		inner := strip(from)
+		if o, ok := inner.(ir.OptionalType); ok {
+			if _, stillOptional := strip(to).(ir.OptionalType); !stillOptional {
+				inner = o.Of
+				if b.e.isPointer(from) {
+					e = "*" + subject
+				}
+			}
+		}
+		value = e
+		if !b.sameGo(inner, to) {
+			// Go の型が違えば `<絞り込んだ型>(<…>)`（string を Email に）
+			// 省略可能を外さない絞り込み（string? を Email? に）は、ポインタの型のまま変える: `(*Email)(<対象>)`（決定 GO_ADR82）
+			goTo := b.f.goType(to)
+			if strings.HasPrefix(goTo, "*") {
+				goTo = "(" + goTo + ")"
+			}
+			value = goTo + "(" + e + ")"
+			base = value
+		}
+	}
+	return value, base, nil
 }
 
 // armStates は、アームの本体が読む状態（match が読んだ値を使うものを除く）。
