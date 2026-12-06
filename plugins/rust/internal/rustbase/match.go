@@ -17,7 +17,8 @@ type narrowing struct {
 	name, state string
 	path        []string
 	v           value
-	// id は、パターンが束ねた名前の番号（wiringBody.read の鍵）。束ねた名前でなければ（リテラルの式）-1。
+	// id は、置き換えの番号（wiringBody.read の鍵: アームの本体が、置き換えた対象を使ったか）。パターンが束ねた名前と、scalar で
+	// 包んだ式は、番号を持つ。リテラルの式は -1（使ったかを、見ない）。
 	id int
 }
 
@@ -304,11 +305,20 @@ func (w *wiringBody) match(m *ir.Match, valued bool, to ir.Type, head, tail stri
 	case !hasSubject:
 		// 述語で決まる状態の分類での match: 対象の値を持たない。状態は、アームが読む
 	case key != nil:
+		mark := w.nextTemp
 		outside = w.atom(atom, nil)
-		subject = outside
 		if outside.typ == nil {
 			return nil, false
 		}
+		if outside.through {
+			// 省略可能を通るパスは、先に、名前に受ける（名前の番号は、式の中の名前より前）。この名前が、仕様に書いた対象の値
+			w.nextTemp = mark
+			name, _ := w.temp()
+			again := w.atom(atom, nil)
+			lines = append(lines, "let "+name+": "+w.position(again.typ, again.boxed)+" = "+again.code+";")
+			outside = value{code: name, typ: again.typ, place: true, boxed: again.boxed}
+		}
+		subject = outside
 		// 型で決まる分類では、Box の有無だけの違い（Option<Box<T>> と Option<T>）は、違いに数えない（rtype は、Box を書かない）。
 		// 述語で決まる分類では、数える（述語は、分類の対象の型の値への参照を取る）
 		differs := want != nil && w.rtype(outside.typ) != w.rtype(want)
@@ -502,7 +512,12 @@ func (w *wiringBody) armBody(a *ir.MatchArm, valued bool, to ir.Type, prefix []s
 	switch b := a.Body.(type) {
 	case ir.BlockBody:
 		w.push()
-		block, _ = w.block(b.Statements)
+		var ends bool
+		block, ends = w.block(b.Statements)
+		if b.Never && b.Value == nil && !ends {
+			// `return <返らない式>;` で終わるアームのブロックは、IR が、その文を持たない（未決: #462）
+			w.unimplemented("「返らない」文で終わらない、「返らない」アームのブロック")
+		}
 		if b.Value != nil {
 			block = append(block, w.blockValue(b.Value, to, a.Arm)...)
 		}
@@ -684,7 +699,13 @@ func (w *wiringBody) predicateArm(m *ir.Match, a *ir.MatchArm, key *narrowing, a
 			if !used {
 				continue // 絞り込んだ状態を使わないアームは、状態を読まない
 			}
+			// 読んだ値は、このアームの中で使う: 名前は、アームの中の val と for の変数の名前も避ける
+			w.avoid = map[string]bool{}
+			if b, isBlock := a.Body.(ir.BlockBody); isBlock {
+				declaredNames(b.Statements, w.avoid)
+			}
 			prefix = append(prefix, w.readAtoms([]ir.Atom{ir.StateAtom{State: state}})...)
+			w.avoid = nil
 			w.where = "match のアームが絞り込む状態"
 			from = w.atom(ir.StateAtom{State: state}, nil)
 			pinned := map[string]string{}
@@ -696,7 +717,7 @@ func (w *wiringBody) predicateArm(m *ir.Match, a *ir.MatchArm, key *narrowing, a
 			}
 			w.pinned = pinned
 		}
-		pat, refutable, bound := w.letPattern(from, n.Type)
+		pat, refutable, deref, bound := w.letPattern(from, n.Type)
 		if pat == nil {
 			// 取り出すものがない: scalar で包んだ式に、置き換える（束ねない）
 			v, wrapped := w.wrapScalar(from, n.Type)
@@ -717,13 +738,17 @@ func (w *wiringBody) predicateArm(m *ir.Match, a *ir.MatchArm, key *narrowing, a
 			w.internal("match（分類 %s）のアーム %s の対象を、型 %s に絞り込む書き方がない", m.Classify, strings.Join(a.Cases, ", "), typeDisplay(n.Type))
 			return nil, nil, false
 		}
+		right := from.subject()
+		if deref {
+			right = from.receiver() + ".as_deref()"
+		}
 		if refutable {
 			prefix = append(prefix,
-				"let "+pat(bound.code)+" = "+from.subject()+" else {",
+				"let "+pat(bound.code)+" = "+right+" else {",
 				"    return Err(hozo_runtime::ClassificationError { classify: "+rustString(m.Classify)+", hits: Vec::new() }.into());",
 				"};")
 		} else {
-			prefix = append(prefix, "let "+pat(bound.code)+" = "+from.subject()+";")
+			prefix = append(prefix, "let "+pat(bound.code)+" = "+right+";")
 		}
 		nw.v, nw.id = v, id
 		w.narrowings = append(w.narrowings, nw)
@@ -743,8 +768,10 @@ func (w *wiringBody) scalarChain(t ir.Type) []ir.Type {
 // letPattern は、型 from.typ の値から、型 to（scalar で包む前の値なら、その元の型）の値を取り出す、`let` のパターン（同「述語で決まる
 // 分類のアームの絞り込み」の「パターン」）。外での型が optional で、to が optional でなければ `Some(…)`。そこまでの型が union で、
 // to が、そのアームの型なら、その型のヴァリアントを、すべて、`|` でつなぐ（`Some(…)` の中でなく、二つ以上なら、丸かっこで囲む）。
-// 取り出すものがなければ、pat は nil。refutable は、当たらない値があるパターン。bound は、パターンが束ねる値（code は、呼ぶ側が埋める）。
-func (w *wiringBody) letPattern(from value, to ir.Type) (pat func(bind string) string, refutable bool, bound value) {
+// 取り出すものがなければ、pat は nil。refutable は、当たらない値があるパターン。deref は、`Some(…)` の中で、`Box` の中の union の
+// ヴァリアントを取り出すパターン（`=` の右は `<対象>.as_deref()`: パターンは、`Box` を越えて、ヴァリアントに当たらない）。bound は、
+// パターンが束ねる値（code は、呼ぶ側が埋める）。
+func (w *wiringBody) letPattern(from value, to ir.Type) (pat func(bind string) string, refutable, deref bool, bound value) {
 	cur, target := stripCase(from.typ), stripCase(to)
 	some := false
 	bound = value{place: true}
@@ -772,8 +799,9 @@ func (w *wiringBody) letPattern(from value, to ir.Type) (pat func(bind string) s
 	}
 	bound.typ = cur
 	if !some && len(variants) == 0 {
-		return nil, false, bound
+		return nil, false, false, bound
 	}
+	deref = some && len(variants) > 0 && from.boxed
 	return func(bind string) string {
 		text := bind
 		if len(variants) > 0 {
@@ -790,7 +818,7 @@ func (w *wiringBody) letPattern(from value, to ir.Type) (pat func(bind string) s
 			text = "Some(" + text + ")"
 		}
 		return text
-	}, refutable, bound
+	}, refutable, deref, bound
 }
 
 // wrapScalar は、式 v を、型 to の式にする: Rust で同じ型なら、そのまま。to が、v の型を元にする scalar なら、写して、`<scalar>(…)` で

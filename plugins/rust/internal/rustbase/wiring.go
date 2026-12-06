@@ -61,6 +61,9 @@ type wiringBody struct {
 	// 読んだ状態: そのアームの中では、読み直さず、その値を使う。
 	states map[string]string
 	pinned map[string]string
+	// avoid は、いま読む状態の値を使う、match のアームの中の、val と for の変数の Rust の名前（同「状態の参照」: 読んだ値の名前は、
+	// これも避ける）。
+	avoid map[string]bool
 	// narrowings は、いま書いている match のアームの中での、対象の置き換え（外側のアームが、先。同「絞り込んだ値」）。
 	narrowings []narrowing
 	// where は、いま書いている値の位置（診断に書く）。
@@ -452,11 +455,34 @@ func (e *emitter) atomStates(atoms []ir.Atom) []string {
 }
 
 // readStates は、文 st が使う状態を読む行（readAtoms）。
-func (w *wiringBody) readStates(st ir.Statement) []string { return w.readAtoms(w.e.ownAtoms(st)) }
+// 文が match を持つなら、読んだ値は、アームの中でも使う: 名前は、アームの中の val と for の変数の名前も避ける。
+func (w *wiringBody) readStates(st ir.Statement) []string {
+	avoid := map[string]bool{}
+	for _, b := range ir.StatementArmBlocks(st) {
+		declaredNames(b.Body.Statements, avoid)
+	}
+	w.avoid = avoid
+	lines := w.readAtoms(w.e.ownAtoms(st))
+	w.avoid = nil
+	return lines
+}
+
+// declaredNames は、文の並び stmts（中のブロックを含む）が宣言する、val と for の変数の Rust の名前を、into に足す。
+func declaredNames(stmts []ir.Statement, into map[string]bool) {
+	ir.WalkStatements(stmts, func(st ir.Statement) {
+		switch s := st.(type) {
+		case ir.ValStmt:
+			into[ident(s.Name)] = true
+		case ir.ForStmt:
+			into[ident(s.Var)] = true
+		}
+	})
+}
 
 // readAtoms は、値 atoms が使う状態を読む行（Requirement.RUST_REQ8 の「状態の参照」）: 状態ごとに `let <名前> = self.<状態の引数名>.get()?;`。
 // 名前は、状態の名前の、関数の形（予約語なら末尾に _）。引数か、見えている val・for の変数の名前と当たれば、当たらなくなるまで、
-// 末尾に _ を足す。外側の match が、対象として読んだ状態（pinned）は、読み直さない。
+// 末尾に _ を足す。読んだ値を使うアームの中の名前（avoid）も、同じに避ける。外側の match が、対象として読んだ状態（pinned）は、
+// 読み直さない。
 func (w *wiringBody) readAtoms(atoms []ir.Atom) []string {
 	w.states = map[string]string{}
 	for state, name := range w.pinned {
@@ -478,7 +504,7 @@ func (w *wiringBody) readAtoms(atoms []ir.Atom) []string {
 			continue
 		}
 		name := ident(short(state))
-		for w.visible(name) {
+		for w.visible(name) || w.avoid[name] {
 			name += "_"
 		}
 		w.states[state] = name

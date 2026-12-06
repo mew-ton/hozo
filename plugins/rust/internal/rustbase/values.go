@@ -24,6 +24,8 @@ type value struct {
 	detached bool
 	// boxref は、Box の中の値を束ねた名前（`&Box<T>`。同「絞り込んだ値」）: match の対象と、.as_ref() の受け手では、Box を外して書く。
 	boxref bool
+	// through は、省略可能を通るパスの式（値を作る式。同「省略可能を通るパス」）: match の対象にするときは、先に、名前に受ける。
+	through bool
 }
 
 // receiver は、式 v を、メソッドの受け手にする書き方。
@@ -404,7 +406,7 @@ func (w *wiringBody) path(v value, path []string, float bool) value {
 			release()
 			name = "_"
 		}
-		return value{code: v.unboxed() + ".as_ref()." + method + "(|" + name + "| " + w.own(inner) + ")", typ: typ, boxed: inner.boxed}
+		return value{code: v.unboxed() + ".as_ref()." + method + "(|" + name + "| " + w.own(inner) + ")", typ: typ, boxed: inner.boxed, through: true}
 	}
 	ref, isRef := t.(ir.RefType)
 	m, isModel := ir.As[ir.Model](w.e.lookup(ref.Target))
