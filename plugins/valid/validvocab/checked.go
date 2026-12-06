@@ -2,20 +2,14 @@ package validvocab
 
 import "github.com/mew-ton/hozo/plugins/language/go/ir"
 
-// このファイルは、確かめる型の規則（plugins/valid/spec/valid.hozo の Check.Targets）の写し。制約を確かめるコードを出すトランスパイラ
-// （go-valid と、その規則を使う相乗り）は、規則を自分で計算せず、ここの Checked を使う（決定 VALID_ADR8）。
+// このファイルは、確かめる型の規則（plugins/valid/spec/valid.hozo の Check.Targets）の写し。規則の文は、そちらを読む。制約を確かめるコードを
+// 出すトランスパイラ（go-valid と、govalid.HasValidate を通して go-http、go-cli。rust-valid）は、規則を自分で計算せず、ここを使う（決定 VALID_ADR8）。
 
-// Checked は、プログラム p の scalar、model、union（arms）のうち、確かめる型（Check.Targets）の FQN の集合。仕様だけから決まり、
-// 設定によらない。次のどれかに当たるものが確かめる型で、当たるものがなくなるまで繰り返して決める（互いを参照する model があってもよい）:
-//
-//  1. `@valid.*`（Applied）が付いた scalar。
-//  2. 元の型（Scalar.base）が、確かめる scalar である scalar。
-//  3. `@valid.*` が付いたフィールドを持つ model。
-//  4. 確かめる型を、フィールドの型（Through で通して見たもの）に持つ model。インデックスの model そのものは、当たらない。
-//  5. アームの型のどれかが、確かめる scalar か model への ref である union。
-//
-// 継承した model は、展開済みのフィールド（受け継いだデコレータを含む）で判定する。exception は、当たらない。View が見る側のために合成した
-// model（synthesizedFrom が op の FQN）は、仕様の宣言でないので、当たらない。p が nil なら、空。
+// Checked は、プログラム p の scalar、model、union（arms）のうち、確かめる型（Check.Targets）の FQN の集合。コードに特有の点:
+//   - 「`@valid.*`」は Applied で見る。フィールドの型は Through で通して見る。
+//   - 同じ FQN の宣言が二度あれば、最初のものだけを見る。
+//   - View が見る側のために合成した model は、synthesizedFrom が op の FQN であることで見分ける。
+//   - p が nil なら、空。
 func Checked(p *ir.Program) map[string]bool {
 	has := map[string]bool{}
 	if p == nil {
