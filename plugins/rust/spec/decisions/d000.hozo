@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR68）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR69）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR68 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR69 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1816,5 +1816,38 @@ namespace hozo.decisions {
     @adr.amends(Decision000.RUST_ADR33)
     @adr.proposed
     RUST_ADR68;
+
+    /**
+     * 基底 `rust` は、相乗りのトランスパイラのために、Go のパッケージを二つ、`plugins/rust/` の `internal/` の外に置いて、外へ出す。
+     *
+     * | パッケージ | 中身 | import してよいもの |
+     * |---|---|---|
+     * | `plugins/rust/rustlang` | `plugins/rust/spec/rust.hozo` の、名前と置き場の規則の写し: 名前の写し方（`Requirement.RUST_REQ3`）、出力のパスと、別の名前空間の型の置き場と、相乗りのモジュールの名前（`Requirement.RUST_REQ2`）、型の書き方（`Requirement.RUST_REQ4` の表） | マニフェストの `requires` に `rust` を書いたプラグイン |
+     * | `plugins/rust/rusttest` | 相乗りの統合テストの道具: 出力のファイルを、一時のディレクトリの Rust のクレートに組み（`Cargo.toml`、`Cargo.lock`、クレートのルートのファイルの `mod` の宣言を書く）、`rustfmt --check`、`cargo clippy`、`cargo` の指図（`check`、`test`）を走らせる。基底 `rust` の出力は、基底のプラグインを、その場で `go build` して起動し、得る | テストのファイルだけ |
+     *
+     * - 基底 `rust` の中身（`plugins/rust/internal/rustbase`）も、名前と置き場を、`rustlang` の関数で求める。規則の写しは、`rustlang` の一つだけ。
+     * - `rusttest` は、`rustbase` を import しない。`rustbase` のテストも、`rusttest` で、クレートを組む。
+     * - 公開の関数の一覧の持ち主は、それぞれのパッケージの説明（`doc.go`）。
+     *
+     * @adr.context Go の基底 `go` は、名前と置き場の規則を写したパッケージ `plugins/go/golang` を外へ出し、相乗り（`go-valid`、
+     *   `go-cli` など）は、それで基底の形を求める（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
+     *   Go の相乗りの統合テストは、基底のプラグインを、その場で `go build` し、起動して、基底のファイルを得て、自分の出力と
+     *   合わせて `go vet` に掛ける。`rust` の名前と置き場の規則は、すべて `plugins/rust/internal/rustbase` の中にあり、Go は、
+     *   `internal/` の下のパッケージを、別のモジュール（別のプラグイン）から、import させない。生成したコードを、一時の
+     *   クレートに組んで `cargo` に掛ける関数も、`rustbase` のテストのファイルの中にあった。
+     * @adr.consequence 相乗りは、規則を書き写さずに、基底と同じ名前と置き場を求める。規則を変えると、基底と相乗りが、一緒に
+     *   変わる。`rusttest` が基底を起動するので、相乗りのテストには、Go の道具（`go build`）と、Rust の道具（`cargo`、`rustfmt`、
+     *   `clippy`）が要る。`Impl::new` の引数の並びのように、出力ごとに、仕様の宣言を数えて決まる口の形は、`rustlang` に入って
+     *   いない: 相乗りが要るようになったときに、`rustbase` から移す。
+     * @adr.alternative `rustbase` を、`internal/` の外へ移して、そのまま外へ出す: 相乗りが、ファイルのテキストを作る関数にまで、
+     *   依存できる
+     * @adr.alternative 規則の写しと、テストの道具を、一つのパッケージに置く: 相乗りのプラグインの本体（WASM）が、テストの道具と、
+     *   その依存（Go の `testing`）を、取り込む
+     * @adr.alternative `rusttest` が、基底の出力を、`rustbase` の関数を、じかに呼んで得る: `rustbase` のテストが `rusttest` を使うと、
+     *   import が輪になり、Go のテストは、輪を許さない
+     * @adr.alternative 相乗りが、`rust.hozo` の規則を、自分のコードに書き写す: 規則を変えたとき、写しが、ずれる
+     */
+    @adr.proposed
+    RUST_ADR69;
   }
 }

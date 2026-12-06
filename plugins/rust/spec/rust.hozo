@@ -5,7 +5,8 @@
 // 16 から先（仕様を断る決まり）は、rust の番号。まだ書いていない要求（RUST_REQ11、12、13）は、ケースの説明が、未決の issue を指す。
 // 振る舞いを足すか変えるときは、先に、ここのケースを直す。ケースの説明の中の「見出し」は、同じケースの説明の中の、その見出しの段落。
 //
-// 実装は plugins/rust/internal/rustbase/（Go。WASM にする）。要求のうち、まだ実装していない形は、仕様を、コード RUST-INTERNAL の診断
+// 実装は plugins/rust/internal/rustbase/（Go。WASM にする）と、相乗りにも出す、名前と置き場の規則の写し plugins/rust/rustlang/
+// （Requirement.RUST_REQ2 の「相乗りのファイル」）。要求のうち、まだ実装していない形は、仕様を、コード RUST-INTERNAL の診断
 // （「まだ実装していない: …」）で断る（決定 RUST_ADR18）: 一覧の持ち主は plugins/rust/internal/rustbase/unimplemented.go の頭のコメント。
 // 要求ごとの、テストの入れ物の口（plugins/rust/internal/spec/rustbasetest）は、plugins/rust/hozo.toml の単位が、このファイルから作る。
 
@@ -165,7 +166,14 @@ namespace hozo.rustbase {
      * - 相乗りのファイルは、自分のモジュールなので、その中の名前は、基底の名前とも、ほかの相乗りの名前とも、当たらない。N の名前は、`super::` で引く。`Impl` のフィールドは、相乗りのモジュールから見える（Requirement.RUST_REQ7（実装を受け取る口）の「Impl」）。
      * - 型にメソッドを足す相乗りも、自分のファイルに書く（Rust は、同じクレートの中なら、型を定義したモジュールの外にも、`impl` を書かせる）。
      * - 関数の引数の並び（Requirement.RUST_REQ6（op の形））を決めるのは基底だけで、相乗りは変えられない。相乗りが基底の出力に足せるのは、自分のファイルと、宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））だけ。
-     * - 相乗りが、基底の名前と置き場を求める方法の持ち主は `plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」。`rust` が、そのために外へ出すパッケージと、相乗りの、テストのコードの置き場は、まだ、ない（未決: #425）。
+     * - 相乗りが、基底の名前と置き場を求める方法の持ち主は `plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」。`rust` が、そのために外へ出す Go のパッケージは、二つ（決定 RUST_ADR69）。公開の関数の一覧の持ち主は、それぞれのパッケージの説明（`doc.go`）。
+     *
+     *   | パッケージ | 中身 | import してよいもの |
+     *   |---|---|---|
+     *   | `plugins/rust/rustlang` | この仕様の、名前と置き場の規則の写し: 名前の写し方（Requirement.RUST_REQ3（名前））、出力のパスと型の置き場（「モジュールとパス」）、相乗りのモジュールの名前（この節）、型の書き方（Requirement.RUST_REQ4（型）の表）。基底も、同じ関数を呼ぶ | マニフェストの `requires` に `rust` を書いたプラグイン |
+     *   | `plugins/rust/rusttest` | 相乗りの統合テストの道具: 出力のファイルを Rust のクレートに組み、`rustfmt --check`、`cargo clippy`、`cargo` の指図（`check`、`test`）を走らせる。基底の出力は、基底のプラグインを、その場でビルドして起動し、得る（Go の相乗りのテストと同じ。`docs/testing.md`「プラグインの統合テスト」） | テストのファイルだけ |
+     *
+     * - 相乗りの、テストのコードの置き場は、まだ、ない（未決: #425）。
      */
     RUST_REQ2;
 
