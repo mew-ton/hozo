@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR16）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR17）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR16 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR17 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -655,5 +655,43 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR16;
+
+    /**
+     * 別の名前空間 M の出力の `Impl` を、呼ぶ側の名前空間 N の口 `<M>Ops` に当てる `impl <M>Ops for <M の Impl>` は、アプリを
+     * 組み立てる人が書く。`rust` は、出さない。
+     *
+     * ```rust
+     * // 人が書く（組み立てる所）: server の相手に、このクレートの store を当てる
+     * impl crate::generated::server::StoreOps for crate::generated::store::Impl {
+     *     fn find_user(&self, email: &crate::generated::store::Email) -> Result<Option<crate::generated::store::User>, hozo_runtime::Error> {
+     *         crate::generated::store::Impl::find_user(self, email)
+     *     }
+     * }
+     * ```
+     *
+     * - 仕様の配線（`store.findUser(email)`）が言うのは、N が、M の op を呼ぶことまで。その op を、誰が実装するか（同じクレートの
+     *   M の出力か、別のサービスを呼ぶ型か、テストのにせものか）は、仕様が言わない。それは、`Impl::new` に渡す値と同じく、
+     *   組み立てる人が選ぶ。
+     * - N の出力は、M が、出力を持つかどうかで、変わらない: M について出すのは、trait `<M>Ops`、
+     *   それを受け取る `Impl::new` の引数、それを呼ぶ配線だけ。
+     * - `rust` が、別の名前空間から import するのは、`main/docs/config.md`「型の置き場」の表が数えるもの（型、例外、述語で
+     *   決まる分類）だけ。その表は、別の名前空間の op そのものを数えず、`rust` の出力は、その表を広げることを、要らない。
+     *
+     * 持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ7` の「別の名前空間の op」。
+     *
+     * @adr.context 決定 RUST_ADR4 は、この `impl` を、人が書くと決めていたが、理由は、`rust` が M の `Impl` を import できない
+     *   （`main/docs/config.md`「型の置き場」の表が、別の名前空間の op そのものを、import してよいものに数えない）ことだけで、
+     *   その表を広げて、`rust` が出すようにするかは、決めていなかった。
+     * @adr.consequence M の op を呼ぶ配線を、仕様に足すと、`<M>Ops` にメソッドが増え、人が書いた `impl` が、コンパイルエラーに
+     *   なる（書き忘れは、実行の前に分かる）。人は、呼ぶ op 一つにつき、呼び直すメソッドを一つ書く。決定 RUST_ADR4 のうち、
+     *   この `impl` を人が書く理由（`rust` が、M の `Impl` を import できない）と、採らなかった案の「約束を広げるかは、本体の
+     *   文書の持ち主が決める」は、この決定の本文の理由に、置き換わる。RUST_ADR4 のほかの部分は、変わらない。
+     * @adr.alternative `main/docs/config.md`「型の置き場」の表に、別の名前空間の入口（`Impl`）を足し、`rust` が、この `impl` を、
+     *   呼ぶ側の出力に出す: 人が書くコードは減るが、N の出力が、仕様にない文（N の相手は、この M の `Impl`）を持ち、同じ
+     *   仕様でも、M を出力する `rust` の単位が `hozo.toml` にあるかどうかで、N の出力に、この `impl` が、出たり、出なかったりする
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUST_ADR4)
+    RUST_ADR17;
   }
 }
