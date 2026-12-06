@@ -79,7 +79,7 @@ pub trait Ops {
 
     /// label は op app.label。
     ///
-    /// Effects: app.keep, app.say
+    /// Effects: app.say, app.keep
     fn label(&self, wrap: &Wrap) -> Result<(), hozo_runtime::Error>;
 
     /// pair は op app.pair。

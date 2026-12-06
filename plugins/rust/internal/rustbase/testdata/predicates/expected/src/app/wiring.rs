@@ -360,7 +360,7 @@ impl Impl {
 
     /// label は op app.label。
     ///
-    /// Effects: app.keep, app.say
+    /// Effects: app.say, app.keep
     pub fn label(&self, wrap: &Wrap) -> Result<(), hozo_runtime::Error> {
         // match (wrap.link.label by app.Contact)
         let v0: Option<String> = wrap.link.as_ref().map(|v1| <String>::clone(&v1.label));
