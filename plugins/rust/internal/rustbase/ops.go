@@ -8,7 +8,7 @@ import (
 
 // このファイルは ops.rs（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「Ops」「Leaves」「Impl」と、Requirement.RUST_REQ10 の
 // 「Seams」「外側」）: Ops、Leaves、Seams、構造体 Impl、impl Impl（new と、配線の本体でないメソッド: 葉を呼ぶメソッドと、never を返す op と、
-// 継ぎ目を持つ op の外側。op の宣言順）、impl Ops for Impl。N の op が一つもなければ作らない。<M>Ops は、まだ実装していない（wiring.go が断る）。
+// 継ぎ目を持つ op の外側。op の宣言順）、impl Ops for Impl。N の op が一つもなければ作らない。別の名前空間の口 <M>Ops は、Leaves と Seams の間。
 
 // opReturn は、op o の、op の形の戻り値の T（Requirement.RUST_REQ6）: returns が型なら、その型。ない（void）なら `()`。never なら
 // `std::convert::Infallible`。
@@ -64,6 +64,17 @@ func (e *emitter) genOps() string {
 			block("pub trait Leaves", methods))
 	}
 
+	// <M>Ops: 単位の対象の配線が呼ぶ、別の名前空間 M ごとに一つ（名前空間の FQN の辞書順）。メソッドは、M の op のうち、単位の対象の
+	// 配線が呼ぶものだけ（M の宣言順）
+	for _, d := range e.deps {
+		methods = nil
+		for _, o := range d.ops {
+			methods = append(methods, doc(e.depOpComment(o), "    ")+"    "+e.opSignature(o)+";\n")
+		}
+		blocks = append(blocks, doc(d.typeName+" は名前空間 "+d.namespace+" の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 "+d.param+" に渡す。", "")+
+			block("pub trait "+d.typeName, methods))
+	}
+
 	// Seams: 継ぎ目を持つ op と、それに付いた、単位の継ぎ目にあるデコレータの適用ごとに、メソッド一つ。op の宣言順、その中は、書かれた順
 	if e.seamsParam != "" {
 		methods = nil
@@ -88,7 +99,7 @@ func (e *emitter) genOps() string {
 			block("pub trait Seams", methods))
 	}
 
-	// Impl と new: 引数（= フィールド）は、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）
+	// Impl と new: 引数（= フィールド）は、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）、別の名前空間（FQN の辞書順）、seams
 	var fields, args, inits strings.Builder
 	var kinds []string
 	param := func(name, typ, init string) {
@@ -123,6 +134,12 @@ func (e *emitter) genOps() string {
 	}
 	if len(e.predicates) > 0 {
 		kinds = append(kinds, "分類の述語（FQN の辞書順）")
+	}
+	for _, d := range e.deps {
+		param(d.param, d.typeName, "")
+	}
+	if len(e.deps) > 0 {
+		kinds = append(kinds, "別の名前空間（名前の辞書順）")
 	}
 	if e.seamsParam != "" {
 		param(e.seamsParam, "Seams", "")
@@ -233,4 +250,20 @@ func (e *emitter) neverException(o *ir.Op) string {
 	}
 	e.errorf(codeInternal, o.Name, "never を返す op %s の throws に例外がない（検査を通った IR には来ないはずの形）", o.Name)
 	return "()"
+}
+
+// depOpComment は、<M>Ops の、op o のメソッドのコメントのテキスト（Requirement.RUST_REQ14 の「<M>Ops のメソッド」）: 「op のコメント」の
+// 一行目を「<メソッド名> は op <FQN>: <説明>」（説明がなければ「<メソッド名> は op <FQN>。」）に替えたもの。Throws / Reads / Effects は、
+// 見る側から見た View.ops[<FQN>] の値。
+func (e *emitter) depOpComment(o *ir.Op) string {
+	viewed := *o
+	if sig := e.view.Signature(o.Name); sig != nil {
+		viewed.Signature = ir.Signature{Exceptions: sig.Exceptions, Effects: sig.Effects, Reads: sig.Reads}
+	}
+	first := unitMethodComment(ident(short(o.Name))+" は op "+o.Name, o.Description)
+	rest := opComment(&viewed)
+	if i := strings.Index(rest, "\n\n"); i >= 0 {
+		return first + rest[i:]
+	}
+	return first
 }
