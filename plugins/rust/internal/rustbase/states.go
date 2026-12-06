@@ -183,7 +183,7 @@ func (e *emitter) genStates() string {
 // impl は、単位のメソッドを、trait の順に、すべて持つ: 確かめる引数を持つ効果は、引数ごとに、判定の関数を呼び、言ったケースでなければ
 // hozo_runtime::CaseError を返す。ほかは、包んだ単位を、そのまま呼ぶ。コメントは、型にだけ書く。
 func (e *emitter) genChecked(u *unit, methods []unitMethod) []string {
-	name := "Checked" + u.typeName
+	name := checkedTypeName(u.owner())
 	var def strings.Builder
 	def.WriteString(doc(name+" は、"+u.kind()+" "+u.owner()+" の単位を包む: 絞り込んだ引数を持つ効果の入口で、引数が、言ったとおりのケースにあるかを確かめる。\n"+
 		"Impl::new が、引数 "+u.param+" を、これで包む。ほかのメソッドは、包んだ単位を、そのまま呼ぶ。", ""))

@@ -9,4 +9,9 @@ impl Impl {
     pub(super) fn run_body(&self) -> Result<(), hozo_runtime::Error> {
         Ok(())
     }
+
+    /// _1_body は op desk._1 の中身（配線の本体）。外側の _1 が、継ぎ目を通して呼ぶ。
+    pub(super) fn _1_body(&self) -> Result<(), hozo_runtime::Error> {
+        Ok(())
+    }
 }

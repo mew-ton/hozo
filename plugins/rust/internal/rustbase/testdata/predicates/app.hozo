@@ -41,6 +41,7 @@ namespace app {
   effect fn note(text: string, email: Email?): effects log.post;
   /** 人が書く葉 */
   fn findItem(name: string): Item?;
+  fn seat(work: Work?): string;
   fn fail(): never throws Gone;
 
   // 述語の要る絞り込み（string を scalar に）と、as を持たないケース
@@ -49,6 +50,9 @@ namespace app {
   classify Desk of string { Staff: string as Work; Guest; }
   // 対象が省略可能: 取り出してから scalar に絞る（Mail）、取り出すだけ（Text）、as を持たないケース
   classify Contact of string? { Mail: string? as Email; Text: string? as string; Silent; }
+  // 省略可能な scalar に絞り込む（省略可能を外さない）: scalar と、scalar を元にする scalar
+  classify Reply of string? { Known: string? as Email?; Odd; }
+  classify Staff of string? { Member: string? as Work?; Outsider; }
   // op の分類: 同じ型に絞り込むケースが二つ（presence の as）
   classify Stock of findItem { InStock: findItem as Item; SoldOut: findItem as Item; Unknown; }
   // variant の as を持つ、述語で決まる分類: 絞り込んだ型のアームが、union に二つ
@@ -112,6 +116,66 @@ namespace app {
     return match (addr by Desk) {
       Staff => addr;
       Guest => none;
+    };
+  }
+
+  // 省略可能な scalar に絞り込む: 束ねずに、対象の値に .map(<scalar>) を付ける。元が scalar の scalar は、.map(…) を続ける。
+  // let を置かない（式のアームのまま）
+  export fn answer(addr: string?): string {
+    match (addr by Reply) {
+      Known => note("known", addr);
+      Odd => say("odd");
+    }
+    return match (addr by Staff) {
+      Member => seat(addr);
+      Outsider => "outside";
+    };
+  }
+
+  // 絞り込んだ型のアーム（Text の contact は string on Contact.Text）と、リテラルのアームが並ぶ match: match の型は、絞り込みを捨てた型
+  // （string。main/docs/types.md「match の型」の 6）。val に受ける形と、return の形
+  export fn textOf(contact: string?): string {
+    val first = match (contact by Contact) {
+      Text => contact;
+      else => "other";
+    };
+    say(first);
+    return match (contact by Contact) {
+      Text => contact;
+      Mail => "mail";
+      Silent => "silent";
+    };
+  }
+
+  // 同じ並びに、none のアーム: match の型は string?。絞り込んだ値も、リテラルも、Some(…) で包む。return の形
+  export fn textOrNone(contact: string?): string? {
+    return match (contact by Contact) {
+      Text => contact;
+      Mail => "mail";
+      Silent => none;
+    };
+  }
+
+  // 同じ match を、val に受ける形
+  export fn heldText(contact: string?): string? {
+    val held = match (contact by Contact) {
+      Text => contact;
+      Mail => "mail";
+      Silent => none;
+    };
+    return held;
+  }
+
+  // 左が、分類で絞り込んだ省略可能な型の ??（アームの中の対象を、左に書く。main/docs/types.md「??」の 1）: ?? の match の対象は、
+  // 絞り込んだ値の式（Known なら .map(Email) を付けた式、Odd なら addr のまま）。右が T（?? の型は T）と、右が none（?? の型は T?）
+  export fn orElse(addr: string?, spare: Email): string {
+    match (addr by Reply) {
+      Known => keep(addr ?? spare);
+      Odd => say(addr ?? "odd");
+    }
+    return match (addr by Staff) {
+      Member => seat(addr ?? none);
+      Outsider => "outside";
     };
   }
 
@@ -236,6 +300,17 @@ namespace app {
           Named => chain.label;
           Blank => "blank";
         };
+      };
+    };
+  }
+
+  // Box の中の値を束ねた名前（&Box<Link?>）が、?? の左: ?? の match の対象も &**v<n>
+  export fn linkOr(chain: Chain, spare: Link): string {
+    return match (chain by ChainKind) {
+      Ended => "end";
+      Linked => {
+        val got = chain ?? spare;
+        return got.label;
       };
     };
   }

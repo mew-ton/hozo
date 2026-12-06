@@ -133,6 +133,40 @@ func RunContact(t *testing.T, cases app.ContactCases, x ContactExamples) {
 	})
 }
 
+// ReplyExamples は、分類 app.Reply の判定の、ケースごとの例: そのケースに当たる値。
+// メソッドが一つでも足りない値は、RunReply に渡すところでコンパイルできない。
+type ReplyExamples interface {
+	// Known は、ケース Known に当たる値。
+	Known() *string
+	// Odd は、ケース Odd に当たる値。
+	Odd() *string
+}
+
+// RunReply は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
+// ケースごとに、例の値を、判定関数 ClassifyReply に渡し、そのケースになることを確かめる。
+func RunReply(t *testing.T, cases app.ReplyCases, x ReplyExamples) {
+	t.Run("app.Reply", func(t *testing.T) {
+		t.Run("Known", func(t *testing.T) {
+			kind, err := app.ClassifyReply(context.Background(), cases, x.Known())
+			if err != nil {
+				t.Fatalf("want case Known, got error %v", err)
+			}
+			if kind != app.ReplyKnown {
+				t.Fatalf("want case Known, got %s", [...]string{"Known", "Odd"}[kind])
+			}
+		})
+		t.Run("Odd", func(t *testing.T) {
+			kind, err := app.ClassifyReply(context.Background(), cases, x.Odd())
+			if err != nil {
+				t.Fatalf("want case Odd, got error %v", err)
+			}
+			if kind != app.ReplyOdd {
+				t.Fatalf("want case Odd, got %s", [...]string{"Known", "Odd"}[kind])
+			}
+		})
+	})
+}
+
 // StockExamples は、分類 app.Stock の判定の、ケースごとの例: そのケースに当たる値。
 // メソッドが一つでも足りない値は、RunStock に渡すところでコンパイルできない。
 type StockExamples interface {

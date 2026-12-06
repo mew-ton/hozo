@@ -50,6 +50,8 @@ namespace app {
 
   // リテラルの型のフィールドだけの model
   model Marker { tag: "marker"; version: 2; }
+  // フィールドのない model: read_fields は、キーを読み飛ばすだけ（変数も match も持たない）
+  model Empty {}
   // union を、フィールド、省略可能なフィールド、配列、インデックスの model の値に持つ。リテラルの型のフィールドは、途中と末尾
   /** 絵 */
   model Drawing {

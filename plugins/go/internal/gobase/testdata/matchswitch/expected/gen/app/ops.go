@@ -24,6 +24,9 @@ type Ops interface {
 	// Send は op app.send。
 	Send(ctx context.Context, addr Email) (string, error)
 
+	// Remember は op app.remember。
+	Remember(ctx context.Context, addr *Email) (string, error)
+
 	// PriceOf は op app.priceOf。
 	PriceOf(ctx context.Context, item Item) (int64, error)
 
@@ -72,6 +75,21 @@ type Ops interface {
 	// Throws: app.Bad
 	Mail(ctx context.Context, addr string, contact *string) (string, error)
 
+	// Answer は op app.answer。
+	Answer(ctx context.Context, addr *string) (string, error)
+
+	// TextOf は op app.textOf。
+	TextOf(ctx context.Context, contact *string) (string, error)
+
+	// TextOrNone は op app.textOrNone。
+	TextOrNone(ctx context.Context, contact *string) (*string, error)
+
+	// HeldText は op app.heldText。
+	HeldText(ctx context.Context, contact *string) (*string, error)
+
+	// OrElse は op app.orElse。
+	OrElse(ctx context.Context, addr *string, spare Email) (string, error)
+
 	// Price は op app.price。
 	//
 	// Throws: app.Bad
@@ -109,6 +127,9 @@ type Leaves interface {
 	// Send は op app.send。
 	Send(ctx context.Context, addr Email) (string, error)
 
+	// Remember は op app.remember。
+	Remember(ctx context.Context, addr *Email) (string, error)
+
 	// PriceOf は op app.priceOf。
 	PriceOf(ctx context.Context, item Item) (int64, error)
 
@@ -121,8 +142,8 @@ type Leaves interface {
 
 // New はこの名前空間の Ops を組み立てる。引数の並びは、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）。
 // 引数が nil かどうかは確かめない。
-func New(leaves Leaves, stage StageState, carts CartsState, orders OrdersState, checkout CheckoutState, address AddressCases, contact ContactCases, size SizeCases, stock StockCases) Ops {
-	return &ops{leaves: leaves, stage: stage, carts: carts, orders: orders, checkout: checkout, address: address, contact: contact, size: size, stock: stock}
+func New(leaves Leaves, stage StageState, carts CartsState, orders OrdersState, checkout CheckoutState, address AddressCases, contact ContactCases, reply ReplyCases, size SizeCases, stock StockCases) Ops {
+	return &ops{leaves: leaves, stage: stage, carts: carts, orders: orders, checkout: checkout, address: address, contact: contact, reply: reply, size: size, stock: stock}
 }
 
 // ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。
@@ -134,6 +155,7 @@ type ops struct {
 	checkout CheckoutState
 	address  AddressCases
 	contact  ContactCases
+	reply    ReplyCases
 	size     SizeCases
 	stock    StockCases
 }
@@ -160,6 +182,10 @@ func (o *ops) ReceiptText(ctx context.Context, receipt Receipt) (string, error) 
 
 func (o *ops) Send(ctx context.Context, addr Email) (string, error) {
 	return o.leaves.Send(ctx, addr)
+}
+
+func (o *ops) Remember(ctx context.Context, addr *Email) (string, error) {
+	return o.leaves.Remember(ctx, addr)
 }
 
 func (o *ops) PriceOf(ctx context.Context, item Item) (int64, error) {

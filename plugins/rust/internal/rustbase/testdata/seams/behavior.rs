@@ -311,9 +311,17 @@ fn seams_argument_coexists_with_a_state_named_seams() {
             *self.0.borrow_mut() += 1;
             body()
         }
+
+        fn _1_t_limited(&self, body: &dyn Fn() -> Result<(), Error>) -> Result<(), Error> {
+            *self.0.borrow_mut() += 10;
+            body()
+        }
     }
 
     let d = Rc::new(Desk(RefCell::new(0)));
     desk::Ops::run(&desk::Impl::new(d.clone(), d.clone())).unwrap();
     assert_eq!(*d.0.borrow(), 1);
+    // 数字で始まる語になる名前の op _1: 外側 _1 が、継ぎ目 _1_t_limited を通して、中身 _1_body を呼ぶ
+    desk::Ops::_1(&desk::Impl::new(d.clone(), d.clone())).unwrap();
+    assert_eq!(*d.0.borrow(), 11);
 }

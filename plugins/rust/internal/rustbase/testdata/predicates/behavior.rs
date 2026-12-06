@@ -9,8 +9,8 @@ use std::rc::Rc;
 use hozo_runtime::Error;
 use rustbase_fixture::app::{
     AddressCases, BackupState, Bad, Chain, ContactCases, CoverCases, DeskCases, Email, Gone, HotCases, Impl, Item,
-    KindCases, Leaves, Link, LinkKindCases, LogState, MemoKindState, MemoState, Only, Page, PairState, SessionState,
-    SoleCases, StockCases, TailCases, Title, TokenState, Twin, TwinsCases, Work, Wrap,
+    KindCases, Leaves, Link, LinkKindCases, LogState, MemoKindState, MemoState, Only, Page, PairState, ReplyCases,
+    SessionState, SoleCases, StaffCases, StockCases, TailCases, Title, TokenState, Twin, TwinsCases, Work, Wrap,
 };
 use rustbase_fixture::kinds::{Parcel, SizeCases};
 
@@ -155,6 +155,14 @@ impl Leaves for Memory {
         }
         Ok(Some(item(&format!("found {}", name))))
     }
+
+    // 値があれば "seat <値>"、なければ "no seat"
+    fn seat(&self, work: &Option<Work>) -> Result<String, Error> {
+        Ok(match work {
+            Some(w) => format!("seat {}", w.0 .0),
+            None => "no seat".to_string(),
+        })
+    }
 }
 
 // kinds.Size: price が 100 以上なら Big、10 以上 100 未満と 999 なら Small、0 以上 10 未満なら Tiny。
@@ -202,6 +210,32 @@ impl DeskCases for Memory {
     fn guest(&self, v: &String) -> Result<bool, Error> {
         self.called();
         Ok(!v.ends_with("@work"))
+    }
+}
+
+// app.Reply: ない値と、"@" を含む文字列は Known、ほかは Odd
+impl ReplyCases for Memory {
+    fn known(&self, v: &Option<String>) -> Result<bool, Error> {
+        self.called();
+        Ok(v.as_ref().is_none_or(|s| s.contains('@')))
+    }
+
+    fn odd(&self, v: &Option<String>) -> Result<bool, Error> {
+        self.called();
+        Ok(v.as_ref().is_some_and(|s| !s.contains('@')))
+    }
+}
+
+// app.Staff: ない値と、"@work" で終わる文字列は Member、ほかは Outsider
+impl StaffCases for Memory {
+    fn member(&self, v: &Option<String>) -> Result<bool, Error> {
+        self.called();
+        Ok(v.as_ref().is_none_or(|s| s.ends_with("@work")))
+    }
+
+    fn outsider(&self, v: &Option<String>) -> Result<bool, Error> {
+        self.called();
+        Ok(v.as_ref().is_some_and(|s| !s.ends_with("@work")))
     }
 }
 
@@ -364,9 +398,12 @@ fn build() -> (Rc<Memory>, Impl) {
         liar: Cell::new(false),
     });
     // 引数の並び: leaves、状態の単位（宣言順: log、token、backup、memo、Session、Pair、MemoKind）、分類の述語（FQN の辞書順:
-    // app.Address、app.Contact、app.Cover、app.Desk、app.Hot、app.Kind、app.LinkKind、app.Sole、app.Stock、app.Tail、app.Twins、
+    // app.Address、app.Contact、app.Cover、app.Desk、app.Hot、app.Kind、app.LinkKind、app.Reply、app.Sole、app.Staff、app.Stock、
+    // app.Tail、app.Twins、
     // kinds.Size）
     let app = Impl::new(
+        memory.clone(),
+        memory.clone(),
         memory.clone(),
         memory.clone(),
         memory.clone(),
@@ -471,6 +508,20 @@ fn narrowing_to_a_scalar_wraps_the_value() {
     assert_eq!(lines(&memory), strings(&["keep a@example.com"]));
     app.mail(&"nowhere".to_string(), &None).unwrap();
     assert_eq!(lines(&memory), strings(&["keep a@example.com", "invalid"]));
+}
+
+#[test]
+fn narrowing_to_an_optional_scalar_keeps_the_absent_value() {
+    let (memory, app) = build();
+    // 値のある対象: Email? と Work? の値になる
+    assert_eq!(app.answer(&Some("a@work".to_string())).unwrap(), "seat a@work");
+    assert_eq!(lines(&memory), strings(&["note known Some(\"a@work\")"]));
+    // 値のない対象: ないまま
+    assert_eq!(app.answer(&None).unwrap(), "no seat");
+    assert_eq!(lines(&memory), strings(&["note known Some(\"a@work\")", "note known None"]));
+    // ほかのケース
+    assert_eq!(app.answer(&Some("plain".to_string())).unwrap(), "outside");
+    assert_eq!(lines(&memory), strings(&["note known Some(\"a@work\")", "note known None", "odd"]));
 }
 
 #[test]
@@ -733,4 +784,49 @@ fn val_in_an_arm_does_not_hide_the_state_the_arm_read() {
     assert_eq!(app.memo_kind().unwrap(), "shadow");
     assert_eq!(lines(&memory), strings(&["keep m@example.com"]));
     assert_eq!(memory.memo_reads.get(), 1);
+}
+
+#[test]
+fn narrowed_arms_and_literal_arms_share_the_type_without_the_narrowing() {
+    let (memory, app) = build();
+    let plain = Some("plain".to_string());
+    let mail = Some("a@example.com".to_string());
+    // return の形: Text は、絞り込んだ値。ほかは、リテラル
+    assert_eq!(app.text_of(&plain).unwrap(), "plain");
+    assert_eq!(app.text_of(&mail).unwrap(), "mail");
+    assert_eq!(app.text_of(&None).unwrap(), "silent");
+    // val に受ける形（else のアームが、リテラル）
+    assert_eq!(lines(&memory), strings(&["plain", "other", "other"]));
+    // none のアームつき: 値は Some(…)、none は None
+    assert_eq!(app.text_or_none(&plain).unwrap(), Some("plain".to_string()));
+    assert_eq!(app.text_or_none(&mail).unwrap(), Some("mail".to_string()));
+    assert_eq!(app.text_or_none(&None).unwrap(), None);
+    assert_eq!(app.held_text(&plain).unwrap(), Some("plain".to_string()));
+    assert_eq!(app.held_text(&mail).unwrap(), Some("mail".to_string()));
+    assert_eq!(app.held_text(&None).unwrap(), None);
+}
+
+#[test]
+fn coalesce_reads_the_narrowed_subject() {
+    let (memory, app) = build();
+    let spare = Email("spare@work".to_string());
+    // Known と Member で、値がある: 左の値（Email、Work? に変えた addr）
+    assert_eq!(app.or_else(&Some("a@work".to_string()), &spare).unwrap(), "seat a@work");
+    assert_eq!(lines(&memory), strings(&["keep a@work"]));
+    // 値がない: 右の値（spare と、none）
+    assert_eq!(app.or_else(&None, &spare).unwrap(), "no seat");
+    assert_eq!(lines(&memory), strings(&["keep a@work", "keep spare@work"]));
+    // Odd: 対象は、もとの型のまま
+    assert_eq!(app.or_else(&Some("plain".to_string()), &spare).unwrap(), "outside");
+    assert_eq!(lines(&memory), strings(&["keep a@work", "keep spare@work", "plain"]));
+}
+
+#[test]
+fn coalesce_reads_through_the_box_of_a_bound_name() {
+    let (_, app) = build();
+    let spare = Link { label: "s".to_string(), rest: None };
+    assert_eq!(app.link_or(&Chain::End(title("t")), &spare).unwrap(), "end");
+    let named = Link { label: "l".to_string(), rest: None };
+    assert_eq!(app.link_or(&Chain::More(Box::new(Some(named))), &spare).unwrap(), "l");
+    assert_eq!(app.link_or(&Chain::More(Box::new(None)), &spare).unwrap(), "s");
 }

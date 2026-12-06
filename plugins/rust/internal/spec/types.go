@@ -63,3 +63,11 @@ func (DeclarationWithoutRustForm) HozoException() string {
 }
 
 var _ runtime.Exception = DeclarationWithoutRustForm{}
+
+// NameWithoutWord: メッセージに、名前と、その位置の種類（宣言の名前、フィールド、引数、アーム、ケース、`val`、`for` の変数、配線が呼ぶ名前空間のセグメント）を示す。位置は、その名前を持つ宣言（呼ぶ名前空間の名前なら、その名前空間の op を呼ぶ、宣言順で最初の op）。名前ごとに一つ
+type NameWithoutWord struct{}
+
+func (NameWithoutWord) Error() string         { return "hozo.rustbase.NameWithoutWord" }
+func (NameWithoutWord) HozoException() string { return "hozo.rustbase.NameWithoutWord" }
+
+var _ runtime.Exception = NameWithoutWord{}

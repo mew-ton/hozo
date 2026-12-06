@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR81）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR83）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR81 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR83 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1049,5 +1049,76 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR81;
+
+    /**
+     * 配線の本体の、述語で決まる分類での `match`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「match」の「絞り込んだ値」）で、
+     * アームの中の対象が、省略可能を外さずに、中の型だけを scalar に替えた型（`string?` を `Email?` に）のとき、対象を値として
+     * 使う位置の式は、ポインタの型のまま変えた `(*<scalar の型>)(<対象>)`。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * classify Addr of string? { Valid: string? as Email?; Invalid; }
+     * ```
+     *
+     * ```go
+     * // 仕様: Valid => remember(addr);（remember の引数の型は Email?）
+     * case AddrValid:
+     * 	return o.Remember(ctx, (*Email)(addr))
+     * ```
+     *
+     * @adr.context `Requirement.GO_REQ8` の「絞り込んだ値」の、絞り込みの種類が `predicate` の行は、省略可能を外すなら `*<対象>`、
+     *   Go の型が違えば `<絞り込んだ型>(<…>)`、と決めている。省略可能な型は、Go では、ポインタ（`string?` は `*string`、`Email?` は
+     *   `*Email`）。省略可能を外さない絞り込みに、この行を当てると、式は `*Email(addr)` になり、Go は、これを `*(Email(addr))` と
+     *   読むので、コンパイルが通らない。言語は、`string?` の対象を `Email?` に絞り込むケースを、通す（`Email?` は `string?` に
+     *   渡せる。`main/docs/types.md`「絞り込める型」）。
+     * @adr.consequence 値がない（`nil`）対象は、`nil` のまま、`*Email` になる。変えた後のポインタは、もとのポインタと、同じ値を
+     *   指す（写さない）: 生成するコードは、ポインタの先を書き換えないので、もとの値は、変わらない。絞り込んだ scalar の元の型が、
+     *   また scalar でも（`scalar Work extends Email` で、`string?` を `Work?` に絞り込む）、対象を `Work?` の位置に使う式は、
+     *   一度の変換で足りる（`(*Work)(addr)`。Go の型の元は、同じ核の型）。この式が決めるのは、絞り込んだ型と同じ型の位置に
+     *   置く値だけ: 絞り込んだ対象を、その scalar の元の型の位置（`Email?`、`string?`）に置くとき、型をそろえる式は、この決定の
+     *   外にある（未決: #475）。
+     * @adr.alternative 値があれば、取り出して、scalar に変え、新しい変数のポインタにする（`if addr != nil { v := Email(*addr); … &v }`）:
+     *   一つの式で書けず、対象を使う位置ごとに、前に、文を置くことになる
+     * @adr.alternative パッケージ runtime に、ポインタの先の型を変える関数を置いて、呼ぶ: Go の変換一つで書けることに、生成する
+     *   コードが、関数の呼び出しを挟む
+     */
+    @adr.proposed
+    GO_ADR82;
+
+    /**
+     * 配線の本体の `a ?? b`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「値」の `coalesce` の行）で、左の値 `a` の Go の式が、
+     * 名前でもパスでもないとき、その式を、先に、途中の値 `v<m> := <式>` に受ける。値が `nil` かを見る `if` も、結果の `v<n>` に
+     * 入れる値も、その `v<m>` で書く。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * classify Addr of string? { Valid: string? as Email?; Invalid; }
+     * ```
+     *
+     * ```go
+     * // 仕様: Valid => send(addr ?? spare);（send の引数の型と、spare の型は Email）
+     * case AddrValid:
+     * 	v0 := (*Email)(addr)
+     * 	var v1 Email
+     * 	if v0 != nil {
+     * 		v1 = *v0
+     * 	} else {
+     * 		v1 = spare
+     * 	}
+     * 	return o.Send(ctx, v1)
+     * ```
+     *
+     * @adr.context `coalesce` の行は、結果を受ける `var v<n>` を置き、左の値が `nil` でなければ、その値を、`nil` なら、右の値を入れる、
+     *   と決めていて、左の値の式が、名前かパスであることを、前提にしていた。言語は、左が、分類で絞り込んだ省略可能な型の `??` を
+     *   通す（`main/docs/types.md`「??」の 1。決定 MAIN_ADR410）。`match` のアームの中の対象を、左に書くと、左の値の式は、
+     *   絞り込んだ値の式（`Requirement.GO_REQ8` の「match」の「絞り込んだ値」）になり、型を変える式 `(*Email)(addr)` でありうる
+     *   （決定 GO_ADR82）。
+     * @adr.consequence 型を変える式は、一度だけ書く。左の値の式が、名前かパスなら、途中の値に受けない（`if note != nil { v0 = *note }`）。
+     *   途中の値 `v<m>` の番号は、結果の `v<n>` より前。
+     * @adr.alternative 左の値の式を、`nil` かを見る所と、値を入れる所に、そのまま二度書く（`if (*Email)(addr) != nil { v0 = *(*Email)(addr) }`）:
+     *   同じ変換が、二度並び、`*(*Email)(addr)` は、読みにくい
+     */
+    @adr.proposed
+    GO_ADR83;
   }
 }

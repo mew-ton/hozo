@@ -42,8 +42,21 @@ func words(name string) []string {
 	return out
 }
 
-// typeForm は、型の形: 語ごとに、頭を大文字、残りを小文字にして、つなぐ（`userId` → `UserId`、`HTTPServer` → `HttpServer`）。
-func typeForm(name string) string {
+// leadDigit は、作った識別子 id が、数字で始まるなら、頭に `_` を一つ付けたもの（Requirement.RUST_REQ3 の「数字で始まる識別子」。決定
+// RUST_ADR63）。見るのは、前後に付ける字を含めた、識別子の全体: 字を付けて作る名前は、付けた後で、ここを通す。
+func leadDigit(id string) string {
+	if id != "" && id[0] >= '0' && id[0] <= '9' {
+		return "_" + id
+	}
+	return id
+}
+
+// typeForm は、型の形: 語ごとに、頭を大文字、残りを小文字にして、つなぐ（`userId` → `UserId`、`HTTPServer` → `HttpServer`）。数字で
+// 始まれば、頭に `_`（`_1` → `_1`）。
+func typeForm(name string) string { return leadDigit(typeWords(name)) }
+
+// typeWords は、型の形の、語をつないだだけのもの（数字で始まりうる）: 前に字を付ける名前を作る所が、使う。
+func typeWords(name string) string {
 	var b strings.Builder
 	for _, w := range words(name) {
 		rs := []rune(strings.ToLower(w))
@@ -53,8 +66,11 @@ func typeForm(name string) string {
 	return b.String()
 }
 
-// funcForm は、関数の形: 語を小文字にして、`_` でつなぐ（`checkPassword` → `check_password`）。
-func funcForm(name string) string {
+// funcForm は、関数の形: 語を小文字にして、`_` でつなぐ（`checkPassword` → `check_password`）。数字で始まれば、頭に `_`。
+func funcForm(name string) string { return leadDigit(funcWords(name)) }
+
+// funcWords は、関数の形の、語をつないだだけのもの（数字で始まりうる）。
+func funcWords(name string) string {
 	ws := words(name)
 	for i := range ws {
 		ws[i] = strings.ToLower(ws[i])
@@ -62,8 +78,11 @@ func funcForm(name string) string {
 	return strings.Join(ws, "_")
 }
 
-// constForm は、定数の形: 語を大文字にして、`_` でつなぐ（`createUser` → `CREATE_USER`）。
-func constForm(name string) string {
+// constForm は、定数の形: 語を大文字にして、`_` でつなぐ（`createUser` → `CREATE_USER`）。数字で始まれば、頭に `_`。
+func constForm(name string) string { return leadDigit(constWords(name)) }
+
+// constWords は、定数の形の、語をつないだだけのもの（数字で始まりうる）。
+func constWords(name string) string {
 	ws := words(name)
 	for i := range ws {
 		ws[i] = strings.ToUpper(ws[i])
@@ -108,16 +127,20 @@ func typeNameOf(fqn, namespace string) string {
 	}
 	var b strings.Builder
 	for _, seg := range strings.Split(rest, ".") {
-		b.WriteString(typeForm(seg))
+		b.WriteString(typeWords(seg))
 	}
-	return b.String()
+	return leadDigit(b.String())
 }
 
 // effectConst は、効果の定数の名前: 定数の形の前に `EFFECT_`（`EFFECT_CREATE_SESSION`）。
-func effectConst(fqn string) string { return "EFFECT_" + constForm(short(fqn)) }
+func effectConst(fqn string) string { return "EFFECT_" + constWords(short(fqn)) }
 
 // unitTypeName は、状態の単位の trait の名前: 状態の名前を型の形にして `State` を付ける（`UsersState`）。
-func unitTypeName(fqn string) string { return typeForm(short(fqn)) + "State" }
+func unitTypeName(fqn string) string { return leadDigit(typeWords(short(fqn)) + "State") }
+
+// checkedTypeName は、入口の確かめを持つ単位を包む型の名前: 単位の名前の前に `Checked`（`CheckedUsersState`）。前に字が付くので、
+// 数字で始まる語になる名前でも、`_` を足さない（状態 `_1` は `Checked1State`。Requirement.RUST_REQ3 の「数字で始まる識別子」）。
+func checkedTypeName(fqn string) string { return "Checked" + typeWords(short(fqn)) + "State" }
 
 // rustString は、文字列 s の、Rust の文字列リテラル（Requirement.RUST_REQ8 の「値」の literal の逃がし方）。
 func rustString(s string) string {

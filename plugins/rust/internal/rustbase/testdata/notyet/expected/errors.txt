@@ -1,1 +1,0 @@
-RUST-INTERNAL	a.Empty	まだ実装していない: フィールドのない model（model a.Empty）

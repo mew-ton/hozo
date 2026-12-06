@@ -30,7 +30,7 @@ var goldenFixtures = []struct {
 	{name: "types", req: "RUST_REQ4", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ3", "RUST_REQ5", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「型」（model、scalar、exception、effect）と「JSON の読み書き」の impl、「名前」（型の形、関数の形、定数の形、予約語）、「コメント」、「モジュールとパス」（別の名前空間の型の完全なパス、既定の source_dir）、op のない名前空間の状態の単位", behavior: true},
 	{name: "unions", req: "RUST_REQ5", also: []string{"RUST_REQ4"}, sourceDir: "src",
-		covers: "「型」の「union」（決め手、印、リテラルの型のアーム、JSON から読めない union、別の名前空間とその場で書いた model のアーム）、「model」のインデックスの model とリテラルの型のフィールド、「型の輪」（Option<Box<…>> と、ヴァリアントの Box<…>）と、それらの「JSON の読み書き」の impl", behavior: true},
+		covers: "「型」の「union」（決め手、印、リテラルの型のアーム、JSON から読めない union、別の名前空間とその場で書いた model のアーム）、「model」のインデックスの model とリテラルの型のフィールドとフィールドのない model、「型の輪」（Option<Box<…>> と、ヴァリアントの Box<…>）と、それらの「JSON の読み書き」の impl", behavior: true},
 	{name: "states", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ6", "RUST_REQ8", "RUST_REQ9", "RUST_REQ14"}, sourceDir: ".",
 		covers: "「状態の単位」（list、nullable、single の、形で決まる問い合わせ。read と効果）、「Ops」「Impl」、「op の形」、「配線の本体」（呼び出しの文、return の呼び出し、読まない引数、渡されない省略可能な引数、同じ名前空間の op の呼び出し）、「デコレータ」（適用は、何も出さない）、source_dir がプロジェクトのルート", behavior: true},
 	{name: "statements", req: "RUST_REQ8", also: []string{"RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
@@ -40,7 +40,7 @@ var goldenFixtures = []struct {
 	{name: "matches", req: "RUST_REQ8", also: []string{"RUST_REQ14"}, sourceDir: "src",
 		covers: "「配線の本体」の「match」のうち、標準の分類（nullable、list）と、型で決まる分類（presence、variant、literal、状態の分類）の「分け方」、分類の誤りのアーム、「絞り込んだ値」（束ねる名前、リテラルの型のアーム、Box の中の値を束ねた名前）、「アームの本体」（呼び出し、「返らない」呼び出し、値、none、throw、ブロック）、使われ方（val、値を入れる文、集める文、return、文、どのアームも返らない match）、名前でもパスでもない対象と、省略可能を通るパスの対象、「状態の参照」の、match の対象の状態と、アームの本体だけが使う状態、読んだ値の名前が、アームの中の val を避けること", behavior: true},
 	{name: "predicates", req: "RUST_REQ8", also: []string{"RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
-		covers: "「配線の本体」の「match」のうち、述語で決まる分類（値の分類、op の分類、状態の分類、別の名前空間の分類）の「分け方」、「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」（let … else、Some とヴァリアントのパターン、当たらない場合のないパターン、scalar に絞り込む、リテラルの型、使わない対象、状態の分類のアームが読む状態、対象の状態が二つの分類、Box の中の値を束ねた名前、Option<Box<Union>> の対象の .as_deref()）、省略可能を通るパスの対象、対象を先に受ける let（Box の有無、名前でもパスでもない対象）、「Impl」の、配線の match が使う分類の述語の引数", behavior: true},
+		covers: "「配線の本体」の「match」のうち、述語で決まる分類（値の分類、op の分類、状態の分類、別の名前空間の分類）の「分け方」、「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」（let … else、Some とヴァリアントのパターン、当たらない場合のないパターン、scalar に絞り込む、リテラルの型、使わない対象、状態の分類のアームが読む状態、対象の状態が二つの分類、Box の中の値を束ねた名前、Option<Box<Union>> の対象の .as_deref()、絞り込んだ型のアームとリテラルのアームが並ぶ match、絞り込んだ対象が左の ??）、省略可能を通るパスの対象、対象を先に受ける let（Box の有無、名前でもパスでもない対象）、「Impl」の、配線の match が使う分類の述語の引数", behavior: true},
 	{name: "leaves", req: "RUST_REQ6", also: []string{"RUST_REQ1", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「op の置き場」（葉と、単位の対象でない配線は Leaves。never を返す op は、生成した本体）、「Leaves」、「Impl」（引数 leaves、葉を呼ぶメソッド、名前の当たる引数の _）、「op の形」の never（std::convert::Infallible）、「コメント」の「Impl のメソッド」", behavior: true},
 	{name: "classify", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ14"}, sourceDir: "src",
@@ -49,6 +49,8 @@ var goldenFixtures = []struct {
 		covers: "「効果の入口の確かめ」（包む型 Checked<状態>State と、その impl。ケースを二つ言う引数、すべてのケースを言う引数、確かめる引数を二つ持つ効果、別の名前空間の分類、対象の型が optional の分類と、その中が、型の引数を持つ型のもの、状態の分類の単位）、「Impl」（分類の述語の引数と、new が単位を包むこと）", behavior: true},
 	{name: "seams", req: "RUST_REQ10", also: []string{"RUST_REQ2", "RUST_REQ3", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「継ぎ目」（Seams、外側と中身の二層: 配線、never を返す op、葉。二つの継ぎ目の入れ子、body と当たる引数の名前、内部の op の外側のコメント、継ぎ目を宣言したトランスパイラを並べない単位）、「Impl」の引数 seams と、状態 seams と当たるときの seams_、mod.rs の相乗りのモジュール", behavior: true},
+	{name: "digits", req: "RUST_REQ3", also: []string{"RUST_REQ14"}, sourceDir: "src",
+		covers: "「名前」の「数字で始まる識別子」（型、フィールド、引数、op、葉、val、for の変数、状態の単位と、入口の確かめを持つ単位を包む型、効果のメソッドと定数、分類の enum と述語の trait と判定の関数、ケース、union のアーム。継ぎ目を持つ op の中身のメソッドは、入力 seams の desk）", behavior: true},
 	{name: "nested", req: "RUST_REQ2", also: []string{"RUST_REQ1"}, sourceDir: "gen",
 		covers: "「mod.rs」（子孫の名前空間の段: ファイルを指す pub mod と、間のディレクトリの pub mod { … }。同じ単位が出力する名前空間を挟む子孫は、宣言しない）、状態を持たない名前空間の Impl（new は、引数なし）、in が絞るのは op だけ"},
 }
@@ -112,13 +114,14 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"rust20", codeSourceDir},
 	{"rust21", codeLiteralType},
 	{"rust22", codeNoForm},
+	{"rust23", codeNoWord},
 }
 
 // TestErrorCodes は、rust が返す、仕様を断るエラーコードが、仕様（plugins/rust/spec/rust.hozo）の、デコレータ error の付いた例外が指す
 // 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、確かめる入力を一つ持つ（diagnosticFixtures）。rust の例外は、どれも、失敗にする重さ。
 // コード RUST-INTERNAL（codeInternal: 生成器の不具合と、まだ実装していない形）は、仕様の誤りではないので、仕様に例外を持たず、
-// ここでは見ない（TestNotYet）。
+// ここでは見ない（検査を通る仕様で、「まだ実装していない」の診断になる形は、ない。unimplemented.go の頭のコメント）。
 func TestErrorCodes(t *testing.T) {
 	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
 		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
@@ -153,7 +156,7 @@ func TestErrorCodes(t *testing.T) {
 	}
 }
 
-// rejects は、断る要求のテスト（requirements_test.go の RUST_REQ16〜RUST_REQ22）と、TestNotYet が呼ぶ: 入力 name が、エラーコード code
+// rejects は、断る要求のテスト（requirements_test.go の RUST_REQ16〜RUST_REQ23）が呼ぶ: 入力 name が、エラーコード code
 // だけで断られ、診断（コード、位置、メッセージ）がゴールデンと同じで、診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
 func rejects(t *testing.T, name, code string) {
 	t.Helper()
@@ -169,33 +172,6 @@ func rejects(t *testing.T, name, code string) {
 		b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
 	}
 	compareTree(t, name, map[string]string{"errors.txt": b.String()})
-}
-
-// TestNotYet は、要求（plugins/rust/spec/rust.hozo）にあるが、まだ実装していない形（unimplemented.go と wiring.go）を持つ仕様が、コード
-// RUST-INTERNAL の、「まだ実装していない: …」の診断で断られること: 形を当て推量したコードを、黙って出さない。入力ごとの形は、
-// unimplemented.go の頭のコメントの一覧。実装したら、その行を、ここのゴールデンから、要求のテストの入力へ移す。
-func TestNotYet(t *testing.T) {
-	for _, name := range []string{"notyet", "notyetnames"} {
-		t.Run(name, func(t *testing.T) {
-			rejects(t, name, codeInternal)
-			for _, d := range emitDiagnostics(t, name) {
-				if !strings.HasPrefix(d, "まだ実装していない: ") {
-					t.Errorf("メッセージが「まだ実装していない: 」で始まらない: %s", d)
-				}
-			}
-		})
-	}
-}
-
-// emitDiagnostics は、入力 name の診断のメッセージ。
-func emitDiagnostics(t *testing.T, name string) []string {
-	t.Helper()
-	_, diags := emitViews(t, loadViews(t, name))
-	var out []string
-	for _, d := range diags {
-		out = append(out, d.Message)
-	}
-	return out
 }
 
 // TestHandlerRefusesOtherKinds は、基底 rust が、emit のほかの種類（import、coverage）を、持たないと答えること（マニフェストに、

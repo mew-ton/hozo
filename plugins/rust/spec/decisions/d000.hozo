@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR61）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR66）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR61 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR66 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -702,10 +702,10 @@ namespace hozo.decisions {
      * - メッセージは、`まだ実装していない: <何>（<宣言の種類> <宣言の FQN>）`。位置は、その宣言。配線の本体の書き方なら、
      *   `まだ実装していない: <何>（op <op の FQN> の配線の本体）` で、位置は、その op。
      * - 診断を一つでも返した出力は、ファイルを、一つも返さない。
-     * - 要求が、断ると決めている形（`Requirement.RUST_REQ16`〜`RUST_REQ22`）は、その要求のコードで断る。`RUST-INTERNAL` は、
+     * - 要求が、断ると決めている形（`Requirement.RUST_REQ16` より後ろの、仕様を断る要求）は、その要求のコードで断る。`RUST-INTERNAL` は、
      *   要求のコードではなく、仕様（`plugins/rust/spec/rust.hozo`）に、例外を持たない。
      * - `RUST-INTERNAL` で断る形の一覧の持ち主は、`plugins/rust/internal/rustbase/unimplemented.go` の頭のコメント。確かめる
-     *   テストも、そのコメントが名指しする。
+     *   テストがあれば、そのコメントが名指しする。
      * - 生成する名前が当たるかの検査（`Requirement.RUST_REQ16`）が数えるのは、実装が、いま出す名前だけ。数える名前の一覧の
      *   持ち主は、`plugins/rust/internal/rustbase/collide.go` の頭のコメント。
      * - 形を実装するときは、その形の、手で書いた期待する出力を、先に置き、その形を、`unimplemented.go` の一覧と、一覧が
@@ -719,7 +719,7 @@ namespace hozo.decisions {
      * @adr.alternative 要求の文から、全部の形を実装する: 期待する出力のない形は、出力が要求のとおりかを、確かめられない
      * @adr.alternative 出せない宣言だけを、黙って落として、残りを出す: 落とした型や op を使う人のコードが、理由の分からない
      *   コンパイルエラーになる
-     * @adr.alternative まだ実装していない形のための、要求のコードを足す（`RUST_REQ23` など）: 要求は、プラグインが、満たし続ける
+     * @adr.alternative まだ実装していない形のための、要求のコードを、新しく足す: 要求は、プラグインが、満たし続ける
      *   ことを書く所で、実装の進み具合は、要求ではない。番号は、使い回せないので、実装が進むたびに、欠番が増える
      */
     @adr.proposed
@@ -959,7 +959,7 @@ namespace hozo.decisions {
      * @adr.alternative `val` と `for` の変数だけ、別の名前に付け替える（`_1` を `v_1` に）: 宣言の名前や引数では断る名前を、
      *   ここでだけ、基底が選んだ名前で出すことになる
      */
-    @adr.proposed
+    @adr.superseded(Decision000.RUST_ADR63, Decision000.RUST_ADR64)
     RUST_ADR31;
 
     /**
@@ -1572,5 +1572,183 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR61;
+
+    /**
+     * 配線の本体の、述語で決まる分類での `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」）で、
+     * アームの中の対象が、省略可能を外さずに、中の型だけを scalar に替えた型（`string?` を `Email?` に）のとき、対象は、束ねずに、
+     * 対象の値の後ろに `.map(<scalar>)` を付けた式に置き換える。scalar の元の型が、また scalar なら、元の型から順に、`.map(…)` を
+     * 続ける。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * scalar Work extends Email;
+     * classify Addr of string? { Valid: string? as Email?; Invalid; }
+     * classify Staff of string? { Member: string? as Work?; Outsider; }
+     * ```
+     *
+     * ```rust
+     * // 仕様: Valid => remember(addr);（remember の引数の型は Email?）
+     * // Valid: addr は app.Email?
+     * Addr::Valid => self.remember(&<Option<String>>::clone(&addr).map(Email))?,
+     * // 仕様: Member => seat(addr);（seat の引数の型は Work?）
+     * // Member: addr は app.Work?
+     * Staff::Member => self.seat(&<Option<String>>::clone(&addr).map(Email).map(Work))?,
+     * ```
+     *
+     * @adr.context `Requirement.RUST_REQ8` は、scalar に絞り込む対象（`string` を `Email` に）を、`<scalar>(<値>)` で包んだ式に
+     *   置き換え、省略可能を外して scalar に絞り込む対象（`string?` を `Email` に）は、`let Some(v<n>) = … else` で取り出した名前を
+     *   包む、と決めている。省略可能を外さない絞り込み（`string?` を `Email?` に）は、取り出すパターンがなく、`Option<String>` を
+     *   `Email(…)` で包むこともできないので、書き方がなかった。言語は、このケースを通す（`Email?` は `string?` に渡せる。
+     *   `main/docs/types.md`「絞り込める型」）。scalar は、Rust では、元の型を一つ持つタプルの構造体（`pub struct Email(pub String);`）
+     *   で、型の名前を、関数として `Option::map` に渡せる。
+     * @adr.consequence 値がない（`None`）対象は、`None` のまま、`Option<Email>` になる。置き換えた式は、対象の値を写す（`clone`）:
+     *   省略可能でない scalar に絞り込む式（`Email(<String>::clone(&addr))`）と、同じ。アームは、`let` を持たない。
+     * @adr.alternative クロージャ一つで包む（`.map(|v| Work(Email(v)))`）: 元の型が scalar でない、ふつうの場合（`.map(Email)`）と、
+     *   書き方が分かれる
+     * @adr.alternative `match` で、値があるときだけ包む（`match &addr { Some(v) => Some(Email(<String>::clone(v))), None => None }`）:
+     *   `Option::map` 一つで書けることを、四行にする
+     */
+    @adr.proposed
+    RUST_ADR62;
+
+    /**
+     * 名前の写し方（`Requirement.RUST_REQ3`）で作った Rust の識別子が、数字で始まるなら、頭に `_` を一つ付ける。見るのは、
+     * 前後に付ける字（`EFFECT_`、`classify_`、`State`、`Cases`、`_body`）を含めた、識別子の全体。
+     *
+     * | 仕様の名前 | 語 | Rust の名前 |
+     * |---|---|---|
+     * | フィールド `_1` | `1` | `_1` |
+     * | model `_1` | `1` | `_1` |
+     * | フィールド `_1st_place` | `1st`、`place` | `_1st_place` |
+     * | 状態 `_1` の単位 | `1` | `_1State` |
+     * | 状態 `_1` の、入口の確かめを持つ単位を包む型 | `1` | `Checked1State` |
+     * | 効果 `_1` の定数 | `1` | `EFFECT_1` |
+     * | 分類 `_1` の判定の関数 | `1` | `classify_1` |
+     *
+     * @adr.context 言語は、`_1` を、識別子として通す。`Requirement.RUST_REQ3` は、仕様の名前を、`_` と、大文字と小文字の
+     *   変わり目で、語に切り、語をつないで、Rust の名前を作る。頭の `_` は、語にならないので、`_1` の語は `1` だけで、作った
+     *   名前 `1` は、Rust の識別子にならない。基底 `rust` は、その名前を持つ仕様を、コード `RUST-INTERNAL` の「まだ実装して
+     *   いない」で、断っていた（宣言の名前、フィールド、引数、union のアーム、述語で決まる分類のケース。単位の対象の配線の
+     *   `val` と `for` の変数も、同じに断る、と決めたのが、決定 RUST_ADR31）。
+     * @adr.consequence 仕様の `_1` は、Rust でも `_1` と読める。名前の頭の `_` が二つ以上でも、付けるのは一つ（`__1` も `_1`）:
+     *   仕様の `_1` と `__1` は、同じ Rust の名前になり、同じ所にあれば、`Requirement.RUST_REQ16`（生成する名前は、当たらない）が
+     *   断る。前に字が付く識別子（`EFFECT_1`、`classify_1`、`Checked1State`）は、数字で始まらないので、`_` を足さない。
+     *   Rust では、`_` で始まる変数と引数は、使われなくても、warning にならない。
+     * @adr.alternative 数字で始まる語になる名前を持つ仕様を、断る: 言語が通し、Rust でも、そのまま書ける名前（`_1`）を、
+     *   基底の都合で、書けなくする
+     * @adr.alternative 別の字を足す（`n1`、`v1`）: 仕様にない字を、基底が選ぶことになり、仕様の名前から、Rust の名前を
+     *   読み取れない。配線の本体の途中の値の名前（`v<n>`）とも、当たりうる
+     * @adr.alternative 前後に付ける字の内側で、足す（`classify__1`、`EFFECT__1`、`Checked_1State`）: Rust のコンパイラが、
+     *   `_` が二つ続く関数や定数の名前と、途中に `_` のある型の名前に、名前の形の warning を出す
+     */
+    @adr.proposed
+    RUST_ADR63;
+
+    /**
+     * 語が一つもない名前（`_` だけでできた名前: `_`、`__`）を、Rust の名前を出す位置に持つ仕様を、基底 `rust` は、要求
+     * `Requirement.RUST_REQ23`（Rust の名前を出す位置の名前は、語を持つ）のコードで、断る。見る位置は、宣言の名前、model の
+     * フィールド、例外・`read`・効果・op の引数、union のアーム、述語で決まる分類のケース、単位の対象の配線の `val` と `for` の
+     * 変数。
+     *
+     * ```hozo
+     * namespace a {
+     *   model Row { _: int; }
+     *   fn load(_: string): Row;
+     * }
+     * ```
+     *
+     * ```
+     * error[RUST_REQ23]: model a.Row のフィールド _ は、語を持たない（Rust の名前を作れない）
+     * error[RUST_REQ23]: op a.load の引数 _ は、語を持たない（Rust の名前を作れない）
+     * ```
+     *
+     * @adr.context 言語は、`_` を、識別子として通し、ほかの名前と同じに、後ろから参照できる。`Requirement.RUST_REQ3` の名前の
+     *   写し方は、語をつないで、Rust の名前を作るので、語のない名前からは、空の名前ができる。Rust の `_` は、識別子ではなく、
+     *   値を束ねないパターンで、フィールドや関数の名前に書けず、束ねた値を、後ろから読めない。基底 `rust` は、この名前を持つ
+     *   仕様を、コード `RUST-INTERNAL` の「まだ実装していない」で、断っていた（配線の `val` と `for` の変数も、同じに断る、と
+     *   決めたのが、決定 RUST_ADR31）。出力先のディレクトリの名前が `_` だけの設定は、`Requirement.RUST_REQ17` が、断っている。
+     * @adr.consequence 語のない名前は、形が決まるのを待つ「まだ実装していない」ではなく、直すのが仕様の名前である、仕様の
+     *   誤りになる。数字で始まる語になる名前（`_1`）は、断らない（決定 RUST_ADR63）。「まだ実装していない」の診断になる名前は、
+     *   なくなる。
+     * @adr.alternative 引数と `val` の `_` を、Rust の `_`（束ねないパターン）で書く: フィールドや宣言の名前には、書けず、
+     *   位置によって、扱いが分かれる。仕様が、後ろで `_` を読んでいれば、Rust では、読めない
+     * @adr.alternative 基底が選んだ名前に付け替える（`__`、`unnamed`）: 基底は、名前を、付け替えない（決定 RUST_ADR6）。仕様の
+     *   `_` と `__` が、同じ名前になる
+     */
+    @adr.proposed
+    RUST_ADR64;
+
+    /**
+     * フィールドを一つも持たない model（`model Empty {}`）の、JSON を読む `read_fields`（`Requirement.RUST_REQ5` の「model」）は、
+     * キーがある間、値を読み飛ばす `while` と、`Ok(Self {})` だけを持つ。`while` の条件は、
+     * `hozo_runtime::json::next_key(&mut a)?.is_some()`。書く側の `write` は、`let m`（`mut` なし）で始めたオブジェクトを、
+     * そのまま閉じる。
+     *
+     * ```rust
+     * fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+     *     while hozo_runtime::json::next_key(&mut a)?.is_some() {
+     *         hozo_runtime::json::skip(&mut a)?;
+     *     }
+     *     Ok(Self {})
+     * }
+     * ```
+     *
+     * @adr.context フィールドを持つ model の `read_fields` は、フィールドごとの変数 `f<n>` と、
+     *   `while let Some(key) = hozo_runtime::json::next_key(&mut a)? { match key.as_str() { … } }` を持つ。`Requirement.RUST_REQ5` は、
+     *   フィールドのない model について、`match` を書かず、`while let Some(_) = … { hozo_runtime::json::skip(&mut a)?; }` と
+     *   `Ok(Self {})` を書く、と、文の中の一行で言い、ファイルでの行の分け方を、決めていなかった。`while let Some(_) = …` は、
+     *   Rust の lint（clippy の `redundant_pattern_matching`）が、`.is_some()` で書くように言う形。期待する出力がなく、基底 `rust` は、
+     *   フィールドのない model を、コード `RUST-INTERNAL` の「まだ実装していない」で、断っていた。
+     * @adr.consequence フィールドのない model が、出せる。読む側は、どのキーも、読み飛ばす（約束 `language.contracts.Base.JSON`:
+     *   読む側の型にないキーは、無視する）。同じキーが二度あれば、読めない値（`read_fields` に渡る `MapAccess` が、`next_key` の
+     *   たびに確かめる）。JSON が、オブジェクトでなければ、読めない値。書く側は、`{}`。「まだ実装していない」の診断で断る、
+     *   宣言の形は、bind で埋まる引数を持つ op だけになる（検査を通る仕様では、`Requirement.RUST_REQ22` が先に断る）。
+     * @adr.alternative `while let Some(_) = hozo_runtime::json::next_key(&mut a)? { … }` と書く: 束ねない値を、パターンで受ける
+     *   形で、clippy が、書き直しを勧める
+     * @adr.alternative フィールドを持つ model と同じ骨組みにする（`while let Some(key) = …` と、`_ => skip` だけの `match`）:
+     *   アームが一つの `match` と、使うだけの `key` が残り、何も分けていないのに、分ける形になる
+     * @adr.alternative パッケージ hozo_runtime に、キーをすべて読み飛ばす関数を足して、呼ぶ: フィールドのない model のためだけの
+     *   関数が、ランタイムに増える
+     */
+    @adr.proposed
+    RUST_ADR65;
+
+    /**
+     * 単位の対象の配線が、op を呼ぶ、別の名前空間の名前に、語が一つもないセグメント（`_`、`__`）があれば、基底 `rust` は、その
+     * 仕様を、要求 `Requirement.RUST_REQ23`（Rust の名前を出す位置の名前は、語を持つ）のコードで、断る。位置は、その名前空間の
+     * op を呼ぶ、宣言順で最初の op。
+     *
+     * ```hozo
+     * namespace _ {
+     *   export fn go(text: string): string;
+     * }
+     * namespace b {
+     *   export fn run(text: string): string {
+     *     return _.go(text);
+     *   }
+     * }
+     * ```
+     *
+     * ```
+     * error[RUST_REQ23]: op b.run の配線が呼ぶ名前空間 _ のセグメント _ は、語を持たない（Rust の名前を作れない）
+     * ```
+     *
+     * @adr.context 基底 `rust` は、単位の対象の配線が呼ぶ、別の名前空間 M の op を、口の trait `<M>Ops` と、`Impl::new` の引数で
+     *   受ける。どちらの名前も、M の名前のセグメントを、語に切って、つないで作る（`Requirement.RUST_REQ3`）。名前空間 `_` からは、
+     *   trait の名前が `Ops`、引数の名前が、空になる。`Requirement.RUST_REQ23` は、語のない名前を断る位置に、名前空間 N の宣言の
+     *   名前、フィールド、引数、union のアーム、述語で決まる分類のケース、配線の `val` と `for` の変数を並べていて（決定
+     *   RUST_ADR64）、呼ぶ先の名前空間の名前は、見ていなかった。その仕様は、trait `Ops`（N の、外から呼べる op の trait）と名前が
+     *   当たる、という `Requirement.RUST_REQ16` の診断になり、直す所（名前空間の名前）が、読めなかった。
+     * @adr.consequence 語のないセグメントが、一部だけの名前（`a._`）も、断る: セグメントが、Rust の名前から消えると、`a._` の口と、
+     *   `a` の口が、同じ名前（`AOps`）になる。名前空間 `_` を、それだけで出力する単位（その名前から、Rust の名前を作らない。
+     *   モジュールの名前は、出力先のディレクトリから決まる）は、断らない。
+     * @adr.alternative 見ないままにして、`Requirement.RUST_REQ16` に任せる: 診断が、当たった二つの名前（`Ops`）を言うだけで、
+     *   名前空間の名前に、語がないことを、言わない
+     * @adr.alternative セグメントの、どれかが語を持てば、通す（`a._` は `AOps`）: 仕様の名前の一部が、Rust の名前に出ず、別の
+     *   名前空間の口と、当たりうる
+     */
+    @adr.amends(Decision000.RUST_ADR64)
+    @adr.proposed
+    RUST_ADR66;
   }
 }

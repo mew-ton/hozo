@@ -88,6 +88,124 @@ impl Impl {
         });
     }
 
+    /// answer は op app.answer。
+    ///
+    /// Effects: app.note, app.say
+    pub fn answer(&self, addr: &Option<String>) -> Result<String, hozo_runtime::Error> {
+        // match (addr by app.Reply)
+        match super::classify_reply(&*self.reply, &addr)? {
+            // Known: addr は app.Email?
+            Reply::Known => {
+                self.log.note(&String::from("known"), &<Option<String>>::clone(&addr).map(Email))?;
+            }
+            // Odd
+            Reply::Odd => {
+                self.log.say(&String::from("odd"))?;
+            }
+        }
+        // match (addr by app.Staff)
+        return Ok(match super::classify_staff(&*self.staff, &addr)? {
+            // Member: addr は app.Work?
+            Staff::Member => self.seat(&<Option<String>>::clone(&addr).map(Email).map(Work))?,
+            // Outsider
+            Staff::Outsider => String::from("outside"),
+        });
+    }
+
+    /// text_of は op app.textOf。
+    ///
+    /// Effects: app.say
+    pub fn text_of(&self, contact: &Option<String>) -> Result<String, hozo_runtime::Error> {
+        // match (contact by app.Contact)
+        let first: String = match super::classify_contact(&*self.contact, &contact)? {
+            // Mail, Silent
+            Contact::Mail | Contact::Silent => String::from("other"),
+            // Text: contact は string
+            Contact::Text => {
+                let Some(v0) = &contact else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Contact", hits: Vec::new() }.into());
+                };
+                <String>::clone(&v0)
+            }
+        };
+        self.log.say(&first)?;
+        // match (contact by app.Contact)
+        return Ok(match super::classify_contact(&*self.contact, &contact)? {
+            // Mail: contact は app.Email
+            Contact::Mail => String::from("mail"),
+            // Text: contact は string
+            Contact::Text => {
+                let Some(v1) = &contact else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Contact", hits: Vec::new() }.into());
+                };
+                <String>::clone(&v1)
+            }
+            // Silent
+            Contact::Silent => String::from("silent"),
+        });
+    }
+
+    /// text_or_none は op app.textOrNone。
+    pub fn text_or_none(&self, contact: &Option<String>) -> Result<Option<String>, hozo_runtime::Error> {
+        // match (contact by app.Contact)
+        return Ok(match super::classify_contact(&*self.contact, &contact)? {
+            // Mail: contact は app.Email
+            Contact::Mail => Some(String::from("mail")),
+            // Text: contact は string
+            Contact::Text => {
+                let Some(v0) = &contact else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Contact", hits: Vec::new() }.into());
+                };
+                Some(<String>::clone(&v0))
+            }
+            // Silent
+            Contact::Silent => None,
+        });
+    }
+
+    /// held_text は op app.heldText。
+    pub fn held_text(&self, contact: &Option<String>) -> Result<Option<String>, hozo_runtime::Error> {
+        // match (contact by app.Contact)
+        let held: Option<String> = match super::classify_contact(&*self.contact, &contact)? {
+            // Mail: contact は app.Email
+            Contact::Mail => Some(String::from("mail")),
+            // Text: contact は string
+            Contact::Text => {
+                let Some(v0) = &contact else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.Contact", hits: Vec::new() }.into());
+                };
+                Some(<String>::clone(&v0))
+            }
+            // Silent
+            Contact::Silent => None,
+        };
+        return Ok(<Option<String>>::clone(&held));
+    }
+
+    /// or_else は op app.orElse。
+    ///
+    /// Effects: app.keep, app.say
+    pub fn or_else(&self, addr: &Option<String>, spare: &Email) -> Result<String, hozo_runtime::Error> {
+        // match (addr by app.Reply)
+        match super::classify_reply(&*self.reply, &addr)? {
+            // Known: addr は app.Email?
+            Reply::Known => {
+                self.token.keep(&match &<Option<String>>::clone(&addr).map(Email) { Some(v0) => <Email>::clone(&v0), None => <Email>::clone(&spare) })?;
+            }
+            // Odd
+            Reply::Odd => {
+                self.log.say(&match &addr { Some(v1) => <String>::clone(&v1), None => String::from("odd") })?;
+            }
+        }
+        // match (addr by app.Staff)
+        return Ok(match super::classify_staff(&*self.staff, &addr)? {
+            // Member: addr は app.Work?
+            Staff::Member => self.seat(&match &<Option<String>>::clone(&addr).map(Email).map(Work) { Some(v2) => Some(<Work>::clone(&v2)), None => None })?,
+            // Outsider
+            Staff::Outsider => String::from("outside"),
+        });
+    }
+
     /// price は op app.price。
     ///
     /// Throws: app.Bad, app.Gone
@@ -319,6 +437,20 @@ impl Impl {
                     // Blank
                     LinkKind::Blank => String::from("blank"),
                 }
+            }
+        });
+    }
+
+    /// link_or は op app.linkOr。
+    pub fn link_or(&self, chain: &Chain, spare: &Link) -> Result<String, hozo_runtime::Error> {
+        // match (chain by app.ChainKind)
+        return Ok(match &chain {
+            // Ended: chain は app.Title
+            Chain::End(_) => String::from("end"),
+            // Linked: chain は app.Link?
+            Chain::More(v0) => {
+                let got: Link = match &**v0 { Some(v1) => <Link>::clone(&v1), None => <Link>::clone(&spare) };
+                <String>::clone(&got.label)
             }
         });
     }

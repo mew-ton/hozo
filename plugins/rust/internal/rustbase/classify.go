@@ -22,7 +22,7 @@ func (e *emitter) predicateClassifies() []*ir.Classify {
 }
 
 // classifyFunc は、分類 fqn の、判定の関数の名前: `classify_<C の関数の形>`（Requirement.RUST_REQ3）。
-func classifyFunc(fqn string) string { return "classify_" + funcForm(short(fqn)) }
+func classifyFunc(fqn string) string { return "classify_" + funcWords(short(fqn)) }
 
 // absentCase は、分類 c の、ない側のケースの名前（Classify.absent）。なければ ""。
 func absentCase(c *ir.Classify) string { return ir.Val(c.Absent) }

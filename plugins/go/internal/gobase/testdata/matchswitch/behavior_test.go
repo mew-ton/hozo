@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"example.com/app/gen/app"
@@ -67,6 +68,16 @@ func (c *contacts) Silent(_ context.Context, v *string) (bool, error) {
 	return v == nil, nil
 }
 
+// replies は ReplyCases の実装。ない値と、"@" を持つ文字列は Known、ほかは Odd
+type replies struct{}
+
+func (replies) Known(_ context.Context, v *string) (bool, error) {
+	return v == nil || strings.Contains(*v, "@"), nil
+}
+func (replies) Odd(_ context.Context, v *string) (bool, error) {
+	return v != nil && !strings.Contains(*v, "@"), nil
+}
+
 // stocks は StockCases の実装。InStock と SoldOut は、値がないときには呼ばれない（型で決まる絞り込みの as を持つ）
 type stocks struct{}
 
@@ -107,6 +118,12 @@ func (*leaves) ReceiptText(context.Context, app.Receipt) (string, error)   { ret
 func (*leaves) Send(_ context.Context, addr app.Email) (string, error) {
 	return "sent " + string(addr), nil
 }
+func (*leaves) Remember(_ context.Context, addr *app.Email) (string, error) {
+	if addr == nil {
+		return "nobody", nil
+	}
+	return "remember " + string(*addr), nil
+}
 func (*leaves) PriceOf(_ context.Context, item app.Item) (int64, error) { return item.Price, nil }
 func (*leaves) BigOnly(_ context.Context, item app.Item) (string, error) {
 	return "big " + item.Name, nil
@@ -121,7 +138,7 @@ type stage struct{ page app.Page }
 func (s stage) Get(context.Context) (app.Page, error) { return s.page, nil }
 
 func newOps(l *leaves, st stage, co *checkout, cs *contacts) app.Ops {
-	return app.New(l, st, nil, nil, co, addresses{}, cs, sizes{}, stocks{})
+	return app.New(l, st, nil, nil, co, addresses{}, cs, replies{}, sizes{}, stocks{})
 }
 
 func classificationError(t *testing.T, err error, classify string, hits []string) {
@@ -398,7 +415,7 @@ func TestTypeSwitchClassificationError(t *testing.T) {
 // 述語が返した error も、純粋な配線から、包まれずに返る
 func TestPureWiringReturnsPredicateError(t *testing.T) {
 	boom := errors.New("boom")
-	o := app.New(&leaves{}, stage{}, nil, nil, &checkout{}, addresses{}, &contacts{}, &failingSizes{err: boom}, stocks{})
+	o := app.New(&leaves{}, stage{}, nil, nil, &checkout{}, addresses{}, &contacts{}, replies{}, &failingSizes{err: boom}, stocks{})
 	if _, err := returned(t, func() (string, error) { return o.PureLabel(context.Background(), app.Item{}) }); err != boom {
 		t.Errorf("err = %v, want boom", err)
 	}
@@ -413,4 +430,78 @@ func returned(t *testing.T, call func() (string, error)) (got string, err error)
 		}
 	}()
 	return call()
+}
+
+// 省略可能を外さずに、scalar に絞り込む対象（string? を Email? に）: 値があれば、その値の Email?、なければ、ないまま
+func TestNarrowToOptionalScalar(t *testing.T) {
+	ctx := context.Background()
+	o := newOps(&leaves{}, stage{}, &checkout{}, &contacts{})
+	mail, plain := "a@example.com", "plain"
+	if got, err := o.Answer(ctx, &mail); err != nil || got != "remember a@example.com" {
+		t.Errorf("Answer(mail) = %q, %v", got, err)
+	}
+	if got, err := o.Answer(ctx, nil); err != nil || got != "nobody" {
+		t.Errorf("Answer(nil) = %q, %v", got, err)
+	}
+	if got, err := o.Answer(ctx, &plain); err != nil || got != "odd" {
+		t.Errorf("Answer(plain) = %q, %v", got, err)
+	}
+}
+
+// 絞り込んだ型のアームと、リテラルのアームが並ぶ match: どのアームの値も、絞り込みを捨てた型（string、none のアームがあれば string?）で出る
+func TestNarrowedArmsWithLiteralArms(t *testing.T) {
+	ctx := context.Background()
+	l := &leaves{}
+	o := newOps(l, stage{}, &checkout{}, &contacts{})
+	mail, plain := "a@example.com", "plain"
+	for _, c := range []struct {
+		name    string
+		contact *string
+		text    string  // textOf の戻り値
+		orNone  *string // textOrNone と heldText の戻り値
+	}{
+		{"Text", &plain, "plain", &plain},
+		{"Mail", &mail, "mail", ptrTo("mail")},
+		{"Silent", nil, "silent", nil},
+	} {
+		if got, err := o.TextOf(ctx, c.contact); err != nil || got != c.text {
+			t.Errorf("TextOf(%s) = %q, %v", c.name, got, err)
+		}
+		if got, err := o.TextOrNone(ctx, c.contact); err != nil || !reflect.DeepEqual(got, c.orNone) {
+			t.Errorf("TextOrNone(%s) = %v, %v", c.name, got, err)
+		}
+		if got, err := o.HeldText(ctx, c.contact); err != nil || !reflect.DeepEqual(got, c.orNone) {
+			t.Errorf("HeldText(%s) = %v, %v", c.name, got, err)
+		}
+	}
+	// textOf の val に受ける match: Text は、絞り込んだ値。else のアームは、リテラル
+	if !reflect.DeepEqual(l.shown, []string{"plain", "other", "other"}) {
+		t.Errorf("shown = %v", l.shown)
+	}
+}
+
+func ptrTo(s string) *string { return &s }
+
+// 左が、分類で絞り込んだ省略可能な型の ??: 値があれば、絞り込んだ型の値、なければ、右の値
+func TestCoalesceOfNarrowedSubject(t *testing.T) {
+	ctx := context.Background()
+	l := &leaves{}
+	o := newOps(l, stage{}, &checkout{}, &contacts{})
+	mail, plain := "a@example.com", "plain"
+	spare := app.Email("spare@example.com")
+	// Known で、値がある: 左の値（Email に変えた addr）
+	if got, err := o.OrElse(ctx, &mail, spare); err != nil || got != "remember a@example.com" {
+		t.Errorf("OrElse(mail) = %q, %v", got, err)
+	}
+	// Known で、値がない: 右の値（spare と、none）
+	if got, err := o.OrElse(ctx, nil, spare); err != nil || got != "nobody" {
+		t.Errorf("OrElse(nil) = %q, %v", got, err)
+	}
+	// Odd: 対象は、もとの型のまま
+	if got, err := o.OrElse(ctx, &plain, spare); err != nil || got != "odd" {
+		t.Errorf("OrElse(plain) = %q, %v", got, err)
+	}
+	if !reflect.DeepEqual(l.shown, []string{"sent a@example.com", "sent spare@example.com", "plain"}) {
+		t.Errorf("shown = %v", l.shown)
+	}
 }

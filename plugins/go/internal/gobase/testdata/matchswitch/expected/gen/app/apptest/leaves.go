@@ -87,6 +87,19 @@ type SendCase struct {
 	Then func(t *testing.T, got string, err error)
 }
 
+// RememberCases は、葉 app.remember の、結果ごとのケース。結果の数だけ、メソッドがある。
+type RememberCases interface {
+	// OK は、正常に終わるケース。
+	OK() RememberCase
+}
+
+// RememberCase は、葉 app.remember の、ケース一つ: 渡す引数と、足りない確かめ。
+type RememberCase struct {
+	Addr *app.Email
+	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
+	Then func(t *testing.T, got string, err error)
+}
+
 // PriceOfCases は、葉 app.priceOf の、結果ごとのケース。結果の数だけ、メソッドがある。
 type PriceOfCases interface {
 	// OK は、正常に終わるケース。
@@ -135,6 +148,7 @@ type LeafCases interface {
 	CodeText() CodeTextCases
 	ReceiptText() ReceiptTextCases
 	Send() SendCases
+	Remember() RememberCases
 	PriceOf() PriceOfCases
 	BigOnly() BigOnlyCases
 	Show() ShowCases
@@ -213,6 +227,19 @@ func RunLeaves(t *testing.T, leaves app.Leaves, c LeafCases) {
 		t.Run("OK", func(t *testing.T) {
 			k := cases.OK()
 			got, err := leaves.Send(context.Background(), k.Addr)
+			if err != nil {
+				t.Fatalf("want no error, got %v", err)
+			}
+			if k.Then != nil {
+				k.Then(t, got, err)
+			}
+		})
+	})
+	t.Run("app.remember", func(t *testing.T) {
+		cases := c.Remember()
+		t.Run("OK", func(t *testing.T) {
+			k := cases.OK()
+			got, err := leaves.Remember(context.Background(), k.Addr)
 			if err != nil {
 				t.Fatalf("want no error, got %v", err)
 			}

@@ -64,6 +64,13 @@ func nameForms(t *testing.T) {
 		{"v2Api", "V2Api", "v2_api", "V2_API"},
 		{"x", "X", "x", "X"},
 		{"ID", "Id", "id", "ID"},
+		// 数字で始まる識別子: 頭に _ を一つ（頭の _ が、いくつあっても）
+		{"_1", "_1", "_1", "_1"},
+		{"__1", "_1", "_1", "_1"},
+		{"_1st_place", "_1stPlace", "_1st_place", "_1ST_PLACE"},
+		{"_2Fast", "_2Fast", "_2_fast", "_2_FAST"},
+		// 頭が _ でも、数字で始まらなければ、付けない
+		{"_user", "User", "user", "USER"},
 	} {
 		if got := typeForm(c.name); got != c.typ {
 			t.Errorf("typeForm(%q) = %q, want %q", c.name, got, c.typ)
@@ -80,7 +87,7 @@ func nameForms(t *testing.T) {
 			t.Errorf("ident(%q) = %q, want %q", name, got, want)
 		}
 	}
-	for fqn, want := range map[string]string{"server.OrderPage.Ready": "OrderPageReady", "server.user": "User", "server.HTTPCode": "HttpCode"} {
+	for fqn, want := range map[string]string{"server.OrderPage.Ready": "OrderPageReady", "server.user": "User", "server.HTTPCode": "HttpCode", "server._1": "_1", "server._1._2": "_12", "server.Page._1": "Page1"} {
 		if got := typeNameOf(fqn, "server"); got != want {
 			t.Errorf("typeNameOf(%q) = %q, want %q", fqn, got, want)
 		}
@@ -90,6 +97,12 @@ func nameForms(t *testing.T) {
 	}
 	if got := unitTypeName("store.users"); got != "UsersState" {
 		t.Errorf("unitTypeName = %q", got)
+	}
+	// 前に字が付く識別子は、数字で始まらないので、_ を足さない。後ろに字が付く識別子は、全体の頭に
+	for got, want := range map[string]string{effectConst("store._1"): "EFFECT_1", classifyFunc("store._1"): "classify_1", unitTypeName("store._1"): "_1State"} {
+		if got != want {
+			t.Errorf("数字で始まる名前から作った識別子 = %q, want %q", got, want)
+		}
 	}
 	if got, want := rustString("a\"b\\c\n\t\x01é"), `"a\"b\\c\n\t\u{1}é"`; got != want {
 		t.Errorf("rustString = %s, want %s", got, want)

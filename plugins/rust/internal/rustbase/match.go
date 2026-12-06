@@ -830,6 +830,25 @@ func (w *wiringBody) wrapScalar(v value, to ir.Type) (value, bool) {
 		v.typ = to
 		return v, true
 	}
+	if fo, fromOptional := stripCase(v.typ).(ir.OptionalType); fromOptional {
+		// 省略可能を外さずに、中の型を scalar に替える: 対象の値に、元の型から順に、`.map(<scalar>)` を続ける（決定 RUST_ADR62）
+		to2, toOptional := stripCase(to).(ir.OptionalType)
+		if !toOptional {
+			return value{}, false
+		}
+		chain := w.scalarChain(to2.Of)
+		for i, t := range chain {
+			if w.rtype(t) != w.rtype(fo.Of) {
+				continue
+			}
+			code := w.own(v)
+			for j := i - 1; j >= 0; j-- {
+				code += ".map(" + w.e.typePath(chain[j].(ir.RefType).Target, w.o.Name) + ")"
+			}
+			return value{code: code, typ: to}, true
+		}
+		return value{}, false
+	}
 	chain := w.scalarChain(to)
 	for i, t := range chain {
 		if w.rtype(t) != w.rtype(v.typ) {

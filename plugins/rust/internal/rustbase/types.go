@@ -268,7 +268,10 @@ func (e *emitter) genModel(m *ir.Model) []string {
 
 	const rt = "hozo_runtime::json::"
 	var def, write, vars, arms, literals, fields strings.Builder
-	def.WriteString(head + " {\n")
+	def.WriteString(head + " {")
+	if len(m.Fields) > 0 { // フィールドのない model は、`{}` を一行に書く（フィールドのない例外の構造体と同じ形）
+		def.WriteString("\n")
+	}
 	for i := range m.Fields {
 		f := &m.Fields[i]
 		key, field, v := rustString(f.Name), ident(f.Name), "f"+strconv.Itoa(i)
@@ -300,25 +303,36 @@ func (e *emitter) genModel(m *ir.Model) []string {
 	if fields.Len() > 0 {
 		made = "        Ok(Self {\n" + fields.String() + "        })\n"
 	}
+	mut := "mut "
+	if len(m.Fields) == 0 {
+		mut = "" // フィールドのない model: 何も書かないので、mut は要らない（付けると、Rust のコンパイラが warning を出す）
+	}
 	json := "impl hozo_runtime::Json for " + name + " {\n" +
 		"    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {\n" +
-		"        let mut m = " + rt + "begin_object(s)?;\n" +
+		"        let " + mut + "m = " + rt + "begin_object(s)?;\n" +
 		write.String() +
 		"        " + rt + "end_object(m)\n" +
 		"    }\n\n" +
 		"    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {\n" +
 		"        " + rt + "read_object(d)\n" +
 		"    }\n}\n"
+	// フィールドのない model は、変数も match も持たない: キーがある間、値を読み飛ばす（決定 RUST_ADR65）
+	loop := "        while " + rt + "next_key(&mut a)?.is_some() {\n" +
+		"            " + rt + "skip(&mut a)?;\n" +
+		"        }\n"
+	if len(m.Fields) > 0 {
+		loop = "        while let Some(key) = " + rt + "next_key(&mut a)? {\n" +
+			"            match key.as_str() {\n" +
+			arms.String() +
+			"                _ => " + rt + "skip(&mut a)?,\n" +
+			"            }\n" +
+			"        }\n"
+	}
 	object := "impl " + rt + "Object for " + name + " {\n" +
 		"    const NAME: &'static str = " + rustString(m.Name) + ";\n\n" +
 		"    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {\n" +
 		vars.String() +
-		"        while let Some(key) = " + rt + "next_key(&mut a)? {\n" +
-		"            match key.as_str() {\n" +
-		arms.String() +
-		"                _ => " + rt + "skip(&mut a)?,\n" +
-		"            }\n" +
-		"        }\n" +
+		loop +
 		literals.String() +
 		made +
 		"    }\n}\n"

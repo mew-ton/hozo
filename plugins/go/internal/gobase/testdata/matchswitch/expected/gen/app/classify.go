@@ -61,6 +61,22 @@ func ClassifyContact(ctx context.Context, c ContactCases, v *string) (Contact, e
 	return types.ClassifyContact(ctx, c, v)
 }
 
+// Reply は述語で決まる値の分類。省略可能を外さずに、中の型を scalar に替える絞り込み（string? を Email? に）
+type Reply = types.Reply
+
+const (
+	ReplyKnown = types.ReplyKnown
+	ReplyOdd   = types.ReplyOdd
+)
+
+// ReplyCases は分類 app.Reply のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type ReplyCases = types.ReplyCases
+
+// ClassifyReply は v を app.Reply で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyReply(ctx context.Context, c ReplyCases, v *string) (Reply, error) {
+	return types.ClassifyReply(ctx, c, v)
+}
+
 // Stock は述語で決まる op の分類（同じ型に絞り込むケースが二つ）
 type Stock = types.Stock
 

@@ -1,6 +1,0 @@
-# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: 語が一つもない名前と、数字で始まる語になる名前
-# （plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3 の「未決: #443」）。決まるまで、断る（TestNotYet）。
-[[emit]]
-namespace   = "a"
-transpilers = ["rust"]
-out         = "src/a"

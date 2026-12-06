@@ -22,6 +22,27 @@ pub trait Ops {
     /// desk は op app.desk。
     fn desk(&self, addr: &String) -> Result<Option<Work>, hozo_runtime::Error>;
 
+    /// answer は op app.answer。
+    ///
+    /// Effects: app.note, app.say
+    fn answer(&self, addr: &Option<String>) -> Result<String, hozo_runtime::Error>;
+
+    /// text_of は op app.textOf。
+    ///
+    /// Effects: app.say
+    fn text_of(&self, contact: &Option<String>) -> Result<String, hozo_runtime::Error>;
+
+    /// text_or_none は op app.textOrNone。
+    fn text_or_none(&self, contact: &Option<String>) -> Result<Option<String>, hozo_runtime::Error>;
+
+    /// held_text は op app.heldText。
+    fn held_text(&self, contact: &Option<String>) -> Result<Option<String>, hozo_runtime::Error>;
+
+    /// or_else は op app.orElse。
+    ///
+    /// Effects: app.keep, app.say
+    fn or_else(&self, addr: &Option<String>, spare: &Email) -> Result<String, hozo_runtime::Error>;
+
     /// price は op app.price。
     ///
     /// Throws: app.Bad, app.Gone
@@ -71,6 +92,9 @@ pub trait Ops {
     /// link は op app.link。
     fn link(&self, chain: &Chain) -> Result<String, hozo_runtime::Error>;
 
+    /// link_or は op app.linkOr。
+    fn link_or(&self, chain: &Chain, spare: &Link) -> Result<String, hozo_runtime::Error>;
+
     /// tail は op app.tail。
     fn tail(&self, link: &Link) -> Result<String, hozo_runtime::Error>;
 
@@ -100,6 +124,9 @@ pub trait Ops {
 pub trait Leaves {
     /// find_item は人が書く葉
     fn find_item(&self, name: &String) -> Result<Option<Item>, hozo_runtime::Error>;
+
+    /// seat は op app.seat。
+    fn seat(&self, work: &Option<Work>) -> Result<String, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -119,7 +146,9 @@ pub struct Impl {
     pub(super) hot: std::rc::Rc<dyn HotCases>,
     pub(super) kind: std::rc::Rc<dyn KindCases>,
     pub(super) link_kind: std::rc::Rc<dyn LinkKindCases>,
+    pub(super) reply: std::rc::Rc<dyn ReplyCases>,
     pub(super) sole: std::rc::Rc<dyn SoleCases>,
+    pub(super) staff: std::rc::Rc<dyn StaffCases>,
     pub(super) stock: std::rc::Rc<dyn StockCases>,
     pub(super) tail: std::rc::Rc<dyn TailCases>,
     pub(super) twins: std::rc::Rc<dyn TwinsCases>,
@@ -144,7 +173,9 @@ impl Impl {
         hot: std::rc::Rc<dyn HotCases>,
         kind: std::rc::Rc<dyn KindCases>,
         link_kind: std::rc::Rc<dyn LinkKindCases>,
+        reply: std::rc::Rc<dyn ReplyCases>,
         sole: std::rc::Rc<dyn SoleCases>,
+        staff: std::rc::Rc<dyn StaffCases>,
         stock: std::rc::Rc<dyn StockCases>,
         tail: std::rc::Rc<dyn TailCases>,
         twins: std::rc::Rc<dyn TwinsCases>,
@@ -166,7 +197,9 @@ impl Impl {
             hot,
             kind,
             link_kind,
+            reply,
             sole,
+            staff,
             stock,
             tail,
             twins,
@@ -177,6 +210,11 @@ impl Impl {
     /// find_item は人が書く葉
     pub(crate) fn find_item(&self, name: &String) -> Result<Option<Item>, hozo_runtime::Error> {
         self.leaves.find_item(name)
+    }
+
+    /// seat は op app.seat。
+    pub(crate) fn seat(&self, work: &Option<Work>) -> Result<String, hozo_runtime::Error> {
+        self.leaves.seat(work)
     }
 
     /// fail は op app.fail。
@@ -202,6 +240,26 @@ impl Ops for Impl {
 
     fn desk(&self, addr: &String) -> Result<Option<Work>, hozo_runtime::Error> {
         Impl::desk(self, addr)
+    }
+
+    fn answer(&self, addr: &Option<String>) -> Result<String, hozo_runtime::Error> {
+        Impl::answer(self, addr)
+    }
+
+    fn text_of(&self, contact: &Option<String>) -> Result<String, hozo_runtime::Error> {
+        Impl::text_of(self, contact)
+    }
+
+    fn text_or_none(&self, contact: &Option<String>) -> Result<Option<String>, hozo_runtime::Error> {
+        Impl::text_or_none(self, contact)
+    }
+
+    fn held_text(&self, contact: &Option<String>) -> Result<Option<String>, hozo_runtime::Error> {
+        Impl::held_text(self, contact)
+    }
+
+    fn or_else(&self, addr: &Option<String>, spare: &Email) -> Result<String, hozo_runtime::Error> {
+        Impl::or_else(self, addr, spare)
     }
 
     fn price(&self, name: &String) -> Result<String, hozo_runtime::Error> {
@@ -250,6 +308,10 @@ impl Ops for Impl {
 
     fn link(&self, chain: &Chain) -> Result<String, hozo_runtime::Error> {
         Impl::link(self, chain)
+    }
+
+    fn link_or(&self, chain: &Chain, spare: &Link) -> Result<String, hozo_runtime::Error> {
+        Impl::link_or(self, chain, spare)
     }
 
     fn tail(&self, link: &Link) -> Result<String, hozo_runtime::Error> {
