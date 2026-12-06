@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR46）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR47）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR46 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR47 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1303,5 +1303,24 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR46;
+
+    /**
+     * 配線の本体の `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」）で、述語で決まる分類のアームが置く、値を取り出す `let` に、
+     * `else` を付けないのは、パターンが、対象の型の、どの値にも当たるとき: `optional` を外さず、union の、どのアームも、絞り込んだ型で
+     * あるとき。アームが一つだけの union（`let <Union>::<アーム>(v<n>) = &<対象>;`）と、同じ型のアームだけを持つ union
+     * （`let (<Union>::A(v<n>) | <Union>::B(v<n>)) = &<対象>;`）が、当たる。ほかのパターンは、`else` を付ける。
+     *
+     * @adr.context 決定 RUST_ADR42 は、`else` を付けない場合を、`optional` を外さず、union のアームが一つだけのとき、と決めていた。
+     *   同じ型のアームを二つ持ち、ほかのアームを持たない union（`union Twin { Left: Title; Right: Title; }`）を、その型に絞り込む
+     *   アームのパターン（`Twin::Left(v0) | Twin::Right(v0)`）も、当たらない値を持たないが、その決まりでは、`else` が付く。当たらない
+     *   値のないパターンの `let … else` に、Rust のコンパイラは、warning を出す。
+     * @adr.consequence 生成物は、warning なしで、コンパイルが通る。union に、別の型のアームを足すと、その union を絞り込むアームの
+     *   `let` に、`else` が付く。
+     * @adr.alternative union を絞り込む `let` には、いつも `else` を付け、その `let` に `#[allow(irrefutable_let_patterns)]` を置く:
+     *   どの `let` も、同じ形になる。生成物に、lint を黙らせる属性が増え、届かない `return Err(…)` が残る
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUST_ADR42)
+    RUST_ADR47;
   }
 }
