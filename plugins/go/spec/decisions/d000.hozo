@@ -1465,11 +1465,11 @@ namespace hozo.decisions {
      *
      * | 絞り込み | アームの頭の文 |
      * |---|---|
-     * | 省略可能を外す（`string?` を `Email` に、`string[]?` を `string[]` に） | `runtime.MustNarrow(<対象> != nil, "<分類の FQN>", "<ケース>")` |
-     * | union を、アームの型に（`Page` を `Title` に、`Page?` を `Title` に） | `runtime.MustNarrowTo[<アームの Go の型>](<対象>, "<分類の FQN>", "<ケース>")` |
+     * | 省略可能を外す（`string?` を `Email` に、`string[]?` を `string[]` に、`Page?` を `Page` に） | `runtime.MustNarrow(<対象> != nil, "<分類の FQN>", "<ケース>")` |
+     * | union を、アームの型に（`Page` を `Title` に、`Page?` を `Title` に） | `runtime.MustNarrowTo[<アームの Go の型>](<対象>, "<分類の FQN>", "<ケース>")`（アームを包む型なら、その包む型） |
      *
-     * - 文の形は、対象の Go の型によらない: ポインタ、スライス（並び）、map（インデックスの model）、インターフェース（union）の、
-     *   どれも、`<対象> != nil` で確かめる。
+     * - 省略可能を外す絞り込みでは、対象の Go の型（ポインタ、スライス（並び）、map（インデックスの model）、インターフェース
+     *   （union））によらず、`<対象> != nil` で確かめる。
      * - panic の値は、`*runtime.PredicateMismatchError`（`Classify` は分類の FQN、`Case` はアームが受けるケースの名前。二つ以上なら
      *   `, ` でつなぐ）。`error` を満たすが、仕様の例外（`runtime.Exception`）ではない。
      * - 置く所は、アームの頭で、アームの本体だけが使う状態の `Get` より前（決定 LANG_ADR156）: 対象が、引数や `val` の値なら、
@@ -1518,11 +1518,12 @@ namespace hozo.decisions {
      * @adr.context 決定 GO_ADR23 は、述語で決まる分類の判定の誤りを、配線が `error` として返すと決め、「基底は、`panic` を呼ぶ
      *   コードを出さない」と言った。約束 `language.contracts.Base.PredicateMismatch` は、述語が、値の形で当たらない値に、ケースを
      *   返したとき、基底が出したコードが、その言語の、実行時の例外に当たるもので止まることを求める（決定 LANG_ADR145）。Go で、
-     *   それに当たるものは、panic で、Go が自分で panic させる式のない対象（並び、インデックスの model、union）では、出した
+     *   それに当たるものは、panic で、Go が自分で panic させる式のない対象（並び、インデックスの model と、省略可能を外すだけで絞り込む union）では、出した
      *   コードが、panic に行き着く確かめを、持つ必要がある。
      * @adr.consequence 生成したコードが panic するのは、Go が panic させる式（基底が、当たると決めて出した式）と、
-     *   `runtime.MustNarrow`、`runtime.MustNarrowTo` の呼び出しだけ。生成したコードが `panic` を呼ばないことを確かめるテストは、
-     *   そのまま通る。
+     *   `runtime.MustNarrow`、`runtime.MustNarrowTo` の呼び出しだけ。生成したコードが `panic` を呼ばないことを確かめるテスト
+     *   （`plugins/go/internal/gobase/uniform_test.go` の `noGeneratedPanic`。識別子 `panic` の呼び出しを探す）は、
+     *   `runtime.MustNarrow` の呼び出しを数えないので、通る。
      * @adr.alternative 述語の食い違いも、`error` で返す（`panic` に行き着くコードを、一つも出さない）: 仕様の例外と同じ道に、
      *   仕様にない失敗が載る。約束が求めるのは、その言語の、実行時の例外に当たるもの
      */

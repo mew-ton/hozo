@@ -43,7 +43,8 @@ func (requirements) UnionJSON(t *testing.T) {
 }
 
 // 述語が、値の形で当たらない値に、ケースを返したら、アームの頭で、Go の実行時の例外（panic）で止まり、アームの本体の効果は、
-// 動かない: 入力 mismatch（対象の Go の型ごと）と matchswitch（状態の分類）の出力を、動かす
+// 動かない。確かめは、アームの本体だけが使う状態を読む前で、絞り込んだ状態が二つなら、状態ごと（決定 LANG_ADR156）:
+// 入力 mismatch（対象の Go の型ごと）と matchswitch（状態の分類）の出力を、動かす
 func (requirements) PredicateMismatch(t *testing.T) {
 	behaveOnly(t, "mismatch", "TestPredicateMismatchPanics.*")
 	behaveOnly(t, "matchswitch", "TestPredicateMismatchPanics")
