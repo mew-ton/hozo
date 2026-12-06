@@ -1858,6 +1858,8 @@ namespace hozo.decisions {
      * #![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
      * ```
      *
+     * - 決定 RUST_ADR9 の、使われていない生成物への warning をファイルごとの属性で止める決まり（基底のファイルの頭の
+     *   `#![allow(dead_code, unused_imports)]`）に、`mod.rs` の、この clippy の属性を足す。
      * - 基底のテストは、生成したコードを組んだクレートに、`cargo clippy --locked -- -D warnings -W clippy::pedantic` を掛ける。
      *
      * @adr.context 基底のファイル（`types.rs` など）の頭は、使われていない生成物への rustc の warning を止める
@@ -1900,8 +1902,8 @@ namespace hozo.decisions {
      *   始まる。違う `source_dir` の出力なら、置き場の単位の `crate` で始まり（頭に `::` を付けない）、その後ろは、置き場の出力先の、
      *   置き場の `source_dir` より下のディレクトリ（`hozo_common::generated::common::Money`）。
      * - 次の設定は、断る（`Requirement.RUST_REQ20`）: `crate` が、クレートの名前にできない。別のクレートにある型の置き場の単位が、
-     *   `crate` を書いていない。二つの出力の `crate` が、`source_dir` の区切りと食い違う（違う `source_dir` に、同じ `crate`。
-     *   同じ `source_dir` に、違う `crate`）。型を使う出力の `mod.rs` が、指すクレートと同じ名前のモジュール（子孫の名前空間、
+     *   `crate` を書いていない。型を使う出力と、その型の置き場の出力の `crate` が、`source_dir` の区切りと食い違う（違う
+     *   `source_dir` に、同じ `crate`。同じ `source_dir` に、どちらも書いた、違う `crate`）。型を使う出力の `mod.rs` が、指すクレートと同じ名前のモジュール（子孫の名前空間、
      *   相乗りのモジュール）を宣言する: 基底のファイルは、`use super::*;` で、そのモジュールを引き、クレートが隠れる。
      * - 使う側のクレートの `Cargo.toml` の依存と、型のクレートのルートから置き場までの `pub mod` の宣言は、人が書く。プラグインは、
      *   `Cargo.toml` を読まない。

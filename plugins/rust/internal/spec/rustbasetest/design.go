@@ -41,10 +41,10 @@ type Requirements interface {
 	// - 出力 (U, N) のファイルは `<ルート>/<Dir(U, N)>/` の下に置く（`View.config.dir`）。名前空間一つが、Rust のモジュール一つ: そのディレクトリと、`mod.rs`。
 	// - **モジュールの名前**は、ディレクトリの名前、そのまま（Requirement.RUST_REQ3（名前）の写し方に、従わない）。モジュールの名前にできないディレクトリは、`Requirement.RUST_REQ17`（出力先のディレクトリの名前は、Rust のモジュールの名前になる）が断る。
 	// - **出力のパス**は、`crate` に、`<Dir(U, N)>` から、オプション `source_dir`（クレートのルートのファイル `main.rs` か `lib.rs` があるディレクトリ。プロジェクトのルートからの相対パス。既定は `src`）を除いた残りのディレクトリを、`::` でつないだもの（`source_dir` が `src`、`Dir` が `src/generated/shop/admin` なら `crate::generated::shop::admin`）。`source_dir` の下にない出力先は、`Requirement.RUST_REQ20`（出力先は、`source_dir` の下）が断る。プラグインは、`Cargo.toml` も、ほかのファイルも、環境変数も、読まない。
-	// - **クレート**は、`source_dir` ごとに一つ: `source_dir` が同じ出力は、同じクレートの中にあり、違う出力は、別のクレートの中にある（決定 RUST_ADR71）。オプション `crate` は、その出力があるクレートを、Rust のパスに書くときの名前（`Cargo.toml` の `[lib]` の `name`。書かなければ、パッケージの名前の `-` を `_` にしたもの。`hozo-common` なら `hozo_common`）。書かなくてよい: 使うのは、別のクレートから、その出力の型を指すときだけ。値が、クレートの名前にできないものは、`Requirement.RUST_REQ20` が断る。
+	// - **クレート**は、`source_dir` ごとに一つ: `source_dir` が同じ出力は、同じクレートの中にあり、違う出力は、別のクレートの中にある（決定 RUST_ADR71）。オプション `crate` は、その出力があるクレートを、Rust のパスに書くときの名前。値は、そのクレートの名前: `Cargo.toml` の `[lib]` の `name`、それがなければ、パッケージの名前の `-` を `_` にしたもの（`hozo-common` なら `hozo_common`）。書かなくてよい: 使うのは、別のクレートから、その出力の型を指すときだけ。値が、クレートの名前にできないものは、`Requirement.RUST_REQ20` が断る。`crate` の値と `Cargo.toml` のクレートの名前の食い違いは、基底は確かめない（未決: #514）。
 	// - **別の名前空間 M の型**（と、述語で決まる、値の分類・op の分類）は、M の型の置き場（`main/docs/config.md`「型の置き場」: U 自身が M を出力するならその出力、そうでなければ基底が `rust` で M を出力する最初の単位の出力）の出力のパスで、いつも、完全なパスを書く（`crate::generated::shop::admin::Note`）。`use` は、書かない。複製はしない。置き場があることは hozoc が確かめている（CFG_REQ15）。
-	// - **別のクレートの型**: M の型の置き場が、U と違う `source_dir` の出力なら、そのパスは、`crate` の代わりに、置き場の単位のオプション `crate`（`View.namespaces` の、その出力の `options`）で始める（`hozo_common::generated::common::Money`）。頭に `::` を付けない（`hozo_runtime::Error` と同じ。2015 エディションでは、`::` は、自分のクレートのルートを指す）。置き場の単位が `crate` を書いていない設定と、二つの出力の `crate` が、クレートの区切り（`source_dir`）と食い違う設定と、U の `mod.rs` が、その名前のモジュールを宣言する（クレートを隠す）設定は、`Requirement.RUST_REQ20` が断る。
-	// - 別のクレートの型を使うために、人が書くもの: 使う側のクレートの `Cargo.toml` の、型のクレートへの依存と、型のクレートのルートのファイルから、置き場の出力までの `pub mod` の宣言（基底が出す `mod.rs` は、子孫の名前空間を、`pub mod` で宣言する）。基底は、どれも、確かめない。クレートの依存が輪になる設定は、`cargo` が断る（プラグインは、断らない）。
+	// - **別のクレートの型**: M の型の置き場が、U と違う `source_dir` の出力なら、そのパスは、`crate` の代わりに、置き場の単位のオプション `crate`（`View.namespaces` の、その出力の `options`）で始める（`hozo_common::generated::common::Money`）。頭に `::` を付けない（`hozo_runtime::Error` と同じ。2015 エディションでは、`::` は、自分のクレートのルートを指す）。置き場の単位が `crate` を書いていない設定と、U と置き場の単位の `crate` が、クレートの区切り（`source_dir`）と食い違う設定と、U の `mod.rs` が、その名前のモジュールを宣言する（クレートを隠す）設定は、`Requirement.RUST_REQ20` が断る。
+	// - 別のクレートの型を使うために、人が書くもの: 使う側のクレートの `Cargo.toml` の、型のクレートへの依存と、型のクレートのルートのファイルから、置き場の出力までの `pub mod` の宣言（基底が出す `mod.rs` は、子孫の名前空間を、`pub mod` で宣言する）。基底は、どれも、確かめない。クレートの依存が輪になる設定は、`cargo` が断る（プラグインは、断らない。未決: #515）。
 	// - 同じ名前空間 N を出力する別の単位のモジュールは、使わない。
 	// - 型と関数を、別のモジュールに分けない。名前空間をまたぐ型の輪も、同じクレートの中なら、そのままコンパイルできる（同じクレートの中のモジュールは、互いに使ってよい）。クレートをまたぐ型の輪は、クレートの依存の輪になり、`cargo` が断る。
 	//
@@ -1342,7 +1342,8 @@ type Requirements interface {
 	// - 出力先 `<Dir(U, N)>` が、`source_dir` の下にない。`source_dir` そのものである。
 	// - オプション `crate` が、文字列でない。Rust のクレートの名前にできない: ASCII の小文字か `_` で始まり、ASCII の小文字と数字と `_` が続く名前でない（`_` だけの名前も）、Rust の予約語（Requirement.RUST_REQ3（名前）の「予約語」の一覧）、基底のファイルが、完全なパスの頭に書くクレートの名前（`std`、`hozo_runtime`、`serde`、`serde_json`）、基底のファイルの名前（`types`、`ops`、`states`、`classify`、`wiring`。`mod.rs` が、その名前のモジュールを、いつも宣言しうる）。
 	// - 型を使う別の名前空間 M の、型の置き場の単位（`View.namespaces` の、その出力の `options`）の `source_dir` が、U と違い（別のクレート）、置き場の単位が、`crate` を書いていない。
-	// - その置き場の単位の `crate` が、U と違う `source_dir` なのに、U の `crate` と同じ。U と同じ `source_dir` なのに、U の `crate` と違う（どちらも書いたとき）。
+	// - 型の置き場の単位が、U と違う `source_dir` なのに、`crate` が U と同じ。
+	// - 型の置き場の単位が、U と同じ `source_dir` なのに、`crate` が U と違う（どちらも書いたとき）。
 	// - U の `mod.rs` が宣言するモジュール（子孫の名前空間の、最初のディレクトリ。相乗りのモジュール）の名前が、U が型を指す、別のクレートの `crate` と同じ（基底のファイルは `use super::*;` で、そのモジュールを引くので、クレートが隠れる）。
 	// 指している設計: hozo.rustbase.OutputOutsideSourceDir
 	RUST_REQ20(t *testing.T)
