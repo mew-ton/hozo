@@ -101,6 +101,7 @@ func (requirements) GO_REQ20(t *testing.T) { rejects(t, "go6", codeVariant) }
 func (requirements) GO_REQ21(t *testing.T) { rejects(t, "go7", codeSeamOnBody) }
 func (requirements) GO_REQ22(t *testing.T) { noModule(t) }
 func (requirements) GO_REQ23(t *testing.T) { rejects(t, "go9", codeLiteralType) }
+func (requirements) GO_REQ24(t *testing.T) { rejects(t, "go24", codeNoGoName) }
 
 // TestEveryFixtureIsRequired は、入力（goldenFixtures）が、どれも、要求のケースを一つ持つこと: req のない入力は、どの要求からも
 // 走らない。
