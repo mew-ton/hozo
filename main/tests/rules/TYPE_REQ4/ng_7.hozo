@@ -1,0 +1,16 @@
+// TYPE_REQ4（main/docs/types.md「match の型」の 7。決定 MAIN_ADR412）: 絞り込んだ省略可能な型のアームと、none のアームを持つ match の
+// 値は、絞り込みを持たない。絞り込んだ型の位置にも、省略可能でない型の位置にも、渡せない
+namespace a {
+  model Link { id: string; }
+  classify Chain of Link? { Linked; Loose; }
+  fn keepLinked(link: Link? on Chain.Linked): void;
+  fn use(link: Link): void;
+  fn join(link: Link?): void {
+    val kept = match (link by Chain) {
+      Linked => link;
+      Loose => none;
+    };
+    keepLinked(kept);                  // ERROR: TYPE_REQ4
+    use(kept);                         // ERROR: TYPE_REQ4
+  }
+}
