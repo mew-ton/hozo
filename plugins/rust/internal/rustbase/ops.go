@@ -80,11 +80,11 @@ func (e *emitter) genOps() string {
 					body += "_"
 				}
 				returns := result(e.opReturn(o))
-				methods = append(methods, doc(sm.method+" は op "+o.Name+" に付いた @"+sm.decorator+" の継ぎ目（"+sm.transpiler+"）。body が op の中身で、その前後に置くものを、実装が決める。", "    ")+
+				methods = append(methods, doc(sm.method+" は op "+o.Name+" に付いた @"+sm.decorator+" の継ぎ目（"+sm.transpiler+"）。"+body+" が op の中身で、その前後に置くものを、実装が決める。", "    ")+
 					"    fn "+sm.method+"("+e.params(o.Params, o.Name)+", "+body+": &dyn Fn("+strings.Join(types, ", ")+") -> "+returns+") -> "+returns+";\n")
 			}
 		}
-		blocks = append(blocks, doc("Seams は、継ぎ目: 単位のトランスパイラが継ぎ目を宣言したデコレータの、op への適用ごとに、メソッド一つ。実装は Impl::new の引数 seams に渡す。", "")+
+		blocks = append(blocks, doc("Seams は、継ぎ目: 単位のトランスパイラが継ぎ目を宣言したデコレータの、op への適用ごとに、メソッド一つ。実装は Impl::new の引数 "+e.seamsParam+" に渡す。", "")+
 			block("pub trait Seams", methods))
 	}
 

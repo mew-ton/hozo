@@ -26,7 +26,7 @@ var coreTypes = map[ir.CoreName]string{
 }
 
 // rustType は型 t の、基底のファイルでの Rust の型（Requirement.RUST_REQ4 の表）。N の型は、修飾なし。別の名前空間の型は、完全なパス
-// （typePath）。リテラルの型と never は、型の位置に出ない（先に、checkLiteralTypes と checkUnimplemented が断る）。at は診断の位置。
+// （typePath）。リテラルの型は、型の位置に出ない（先に、checkLiteralTypes が断る）。never は、op の戻り値にだけ出て、opReturn が書く。at は診断の位置。
 func (e *emitter) rustType(t ir.Type, at string) string {
 	switch x := t.(type) {
 	case ir.CoreType:

@@ -16,7 +16,8 @@ import (
 //   - フィールドのない model（未決: #444）
 //
 // 名前（checkIdentifiers。入力 notyetnames）:
-//   - 語が一つもない名前（`_`）と、数字で始まる語になる名前（`_1`）: Rust の識別子にならない（未決: #443）
+//   - 語が一つもない名前（`_`）と、数字で始まる語になる名前（`_1`）: Rust の識別子にならない（未決: #443）。見るのは、Rust の名前を出す位置
+//     （宣言の名前、フィールド、引数、union のアーム、述語で決まる分類のケース）。リテラルの型のフィールドは、見ない
 //
 // 配線の本体の書き方（wiring.go。入力 notyetwiring）:
 //   - 文: val、値を入れる文、match、disjoint、for。値か match を返す return
@@ -105,7 +106,7 @@ func rustIdentifier(name string) bool {
 	return len(ws) > 0 && !(ws[0][0] >= '0' && ws[0][0] <= '9')
 }
 
-// checkIdentifiers は、名前空間 N の宣言が出す名前（宣言の名前、フィールド、引数）のうち、Rust の識別子にならないものを、断る。
+// checkIdentifiers は、名前空間 N の宣言が出す名前（宣言の名前、フィールド、引数、union のアーム、分類のケース）のうち、Rust の識別子にならないものを、断る。
 func (e *emitter) checkIdentifiers() {
 	check := func(d ir.Decl, what, name string) {
 		if !rustIdentifier(name) {
@@ -125,7 +126,18 @@ func (e *emitter) checkIdentifiers() {
 			}
 			e.checkDeclName(d)
 			for _, f := range x.Fields {
+				if isLiteralType(f.Type) {
+					continue // リテラルの型のフィールドは、Rust の名前を出さない（コメントの行に、仕様の名前を写すだけ）
+				}
 				check(d, "フィールド", f.Name)
+			}
+		case ir.Union:
+			if x.Variant != ir.UnionArms {
+				continue
+			}
+			e.checkDeclName(d)
+			for _, a := range x.Arms {
+				check(d, "アーム", a.Name)
 			}
 		case ir.Scalar:
 			e.checkDeclName(d)
