@@ -8,6 +8,7 @@ package behavior
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -51,15 +52,15 @@ func TestUnknownJSON(t *testing.T) {
 		t.Fatalf("POST /envelopes: %d %s", rec.Code, rec.Body)
 	}
 	want := app.Envelope{
-		Data:    map[string]any{"k": []any{1.0, "a", true}},
+		Data:    map[string]any{"k": []any{json.Number("1"), "a", true}},
 		Extra:   "text",
-		Items:   []any{1.5, "a", map[string]any{"x": false}},
-		Options: app.Options{"module": "example.com/app", "depth": 2.0},
+		Items:   []any{json.Number("1.5"), "a", map[string]any{"x": false}},
+		Options: app.Options{"module": "example.com/app", "depth": json.Number("2")},
 	}
 	if !reflect.DeepEqual(l.put.Envelope, want) {
 		t.Errorf("読んだ Envelope = %#v, want %#v", l.put.Envelope, want)
 	}
-	if !reflect.DeepEqual(l.put.Data, []any{1.0, 2.0}) || !reflect.DeepEqual(l.put.Extra, map[string]any{"deep": map[string]any{"deeper": "x"}}) {
+	if !reflect.DeepEqual(l.put.Data, []any{json.Number("1"), json.Number("2")}) || !reflect.DeepEqual(l.put.Extra, map[string]any{"deep": map[string]any{"deeper": "x"}}) {
 		t.Errorf("読んだ data と extra = %#v、%#v", l.put.Data, l.put.Extra)
 	}
 	// 結果を書く: 持っている値の JSON を、そのまま
@@ -76,8 +77,9 @@ func TestUnknownJSON(t *testing.T) {
 		t.Errorf("なかった extra = %#v、%#v, want nil", l.put.Extra, l.put.Envelope.Extra)
 	}
 
-	// 結果そのものが unknown: 文字列、数、真偽、配列、オブジェクトを、そのまま
-	for _, value := range []string{`"text"`, `1.5`, `true`, `[1,"a"]`, `{"k":{"n":1}}`} {
+	// 結果そのものが unknown: 文字列、数、真偽、配列、オブジェクトを、そのまま。数は、json.Number で読むので、倍精度が正確に
+	// 持てない整数（2^53 を超える）も、変わらない（plugins/go/spec/go.hozo の Requirement.GO_REQ5。決定 GO_ADR90）
+	for _, value := range []string{`"text"`, `1.5`, `true`, `[1,"a"]`, `{"k":{"n":1}}`, `9007199254740993`, `{"k":[9007199254740993]}`} {
 		rec := post(h, "/echo", `{"data":`+value+`}`)
 		if body := strings.TrimSpace(rec.Body.String()); rec.Code != 200 || body != value {
 			t.Errorf("POST /echo %s = %d %s, want 200 %s", value, rec.Code, body, value)
