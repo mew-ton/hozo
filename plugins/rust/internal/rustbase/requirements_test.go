@@ -84,6 +84,14 @@ func (requirements) Failure(t *testing.T) {
 	behaveOnly(t, "statements", "a_failure_in_a_for_stops_the_wiring_and_is_returned_as_is")
 }
 
+// 配線の文がすること: val と値を入れる文、集める文、値を返す match の値、アームのブロックの return、throw、「返らない」呼び出し
+func (requirements) Statements(t *testing.T) {
+	behaveOnly(t, "statements", "a_val_holds_the_result_of_its_call", "an_empty_val_is_filled_by_an_assignment",
+		"a_call_that_never_returns_ends_the_wiring_with_its_exception", "a_for_runs_its_block_per_item_and_collects")
+	behaveOnly(t, "matches", "match_as_val_assign_collect_and_statement", "block_arms_run_their_statements_and_give_their_value",
+		"block_arm_whose_value_is_a_never_call_runs_its_statements_then_fails", "nullable_some_arm_reads_the_bound_value_and_none_arm_throws")
+}
+
 // 配線の動く順: 文は、書いた順。for は、並びの順に、一回ずつ（空なら、一回も）。集めた値は、回の順
 func (requirements) Order(t *testing.T) {
 	behaveOnly(t, "statements", "a_for_runs_its_block_per_item_and_collects")
