@@ -38,6 +38,28 @@ type MemoState interface {
 	Get(ctx context.Context) (*string, error)
 }
 
+// DraftState は状態 app.draft（nullable<string>）の単位。実装は New の引数 draft に渡す。
+// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
+type DraftState interface {
+	// IsEmpty は問い合わせ（形 nullable で決まる）: app.draft に値がなければ true。
+	IsEmpty(ctx context.Context) (bool, error)
+	// Get は問い合わせ（形 nullable で決まる）: app.draft の値。なければ nil。
+	Get(ctx context.Context) (*string, error)
+	// ClearDraft は命令（効果 app.clearDraft、effects app.draft.delete）: 下書きを消す
+	ClearDraft(ctx context.Context) error
+}
+
+// TicketState は状態 app.ticket（nullable<string>）の単位。実装は New の引数 ticket に渡す。
+// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
+type TicketState interface {
+	// IsEmpty は問い合わせ（形 nullable で決まる）: app.ticket に値がなければ true。
+	IsEmpty(ctx context.Context) (bool, error)
+	// Get は問い合わせ（形 nullable で決まる）: app.ticket の値。なければ nil。
+	Get(ctx context.Context) (*string, error)
+	// ClearTicket は命令（効果 app.clearTicket、effects app.ticket.delete）: チケットを消す
+	ClearTicket(ctx context.Context) error
+}
+
 // MemoKindState は状態の分類 app.MemoKind（app.memo を対象にした classify）の単位。実装は New の引数 memoKind に渡す。
 // メソッドが一つでも足りない値は、渡すところでコンパイルできない。
 type MemoKindState interface {
@@ -47,6 +69,15 @@ type MemoKindState interface {
 	Kept(ctx context.Context) (bool, error)
 	// Plain は問い合わせ: ケース Plain の述語。
 	Plain(ctx context.Context) (bool, error)
+}
+
+// DraftKindState は状態の分類 app.DraftKind（app.draft を対象にした classify）の単位。実装は New の引数 draftKind に渡す。
+// メソッドが一つでも足りない値は、渡すところでコンパイルできない。
+type DraftKindState interface {
+	// Sendable は問い合わせ: ケース Sendable の述語。
+	Sendable(ctx context.Context) (bool, error)
+	// Blank は問い合わせ: ケース Blank の述語。
+	Blank(ctx context.Context) (bool, error)
 }
 
 // CheckoutState は状態の分類 app.Checkout（app.carts、app.orders を対象にした classify）の単位。実装は New の引数 checkout に渡す。

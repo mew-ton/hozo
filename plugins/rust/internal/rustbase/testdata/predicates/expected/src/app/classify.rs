@@ -725,3 +725,31 @@ pub fn classify_memo_kind(s: &dyn MemoKindState) -> Result<MemoKind, hozo_runtim
         ],
     )
 }
+
+/// DraftKind は classify app.DraftKind。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DraftKind {
+    Sendable,
+    Blank,
+}
+
+impl DraftKind {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            DraftKind::Sendable => "Sendable",
+            DraftKind::Blank => "Blank",
+        }
+    }
+}
+
+/// classify_draft_kind は状態を app.DraftKind で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_draft_kind(s: &dyn DraftKindState) -> Result<DraftKind, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.DraftKind",
+        [
+            ("Sendable", DraftKind::Sendable, s.sendable()),
+            ("Blank", DraftKind::Blank, s.blank()),
+        ],
+    )
+}

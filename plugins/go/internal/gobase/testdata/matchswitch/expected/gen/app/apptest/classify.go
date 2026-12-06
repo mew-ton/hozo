@@ -358,3 +358,71 @@ func RunStock(t *testing.T, cases app.StockCases, x StockExamples) {
 		})
 	})
 }
+
+// LengthExamples は、分類 app.Length の判定の、ケースごとの例: そのケースに当たる値。
+// メソッドが一つでも足りない値は、RunLength に渡すところでコンパイルできない。
+type LengthExamples interface {
+	// Long は、ケース Long に当たる値。
+	Long() string
+	// Short は、ケース Short に当たる値。
+	Short() string
+}
+
+// RunLength は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
+// ケースごとに、例の値を、判定関数 ClassifyLength に渡し、そのケースになることを確かめる。
+func RunLength(t *testing.T, cases app.LengthCases, x LengthExamples) {
+	t.Run("app.Length", func(t *testing.T) {
+		t.Run("Long", func(t *testing.T) {
+			kind, err := app.ClassifyLength(context.Background(), cases, x.Long())
+			if err != nil {
+				t.Fatalf("want case Long, got error %v", err)
+			}
+			if kind != app.LengthLong {
+				t.Fatalf("want case Long, got %s", [...]string{"Long", "Short"}[kind])
+			}
+		})
+		t.Run("Short", func(t *testing.T) {
+			kind, err := app.ClassifyLength(context.Background(), cases, x.Short())
+			if err != nil {
+				t.Fatalf("want case Short, got error %v", err)
+			}
+			if kind != app.LengthShort {
+				t.Fatalf("want case Short, got %s", [...]string{"Long", "Short"}[kind])
+			}
+		})
+	})
+}
+
+// CountExamples は、分類 app.Count の判定の、ケースごとの例: そのケースに当たる値。
+// メソッドが一つでも足りない値は、RunCount に渡すところでコンパイルできない。
+type CountExamples interface {
+	// Few は、ケース Few に当たる値。
+	Few() []string
+	// Lots は、ケース Lots に当たる値。
+	Lots() []string
+}
+
+// RunCount は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
+// ケースごとに、例の値を、判定関数 ClassifyCount に渡し、そのケースになることを確かめる。
+func RunCount(t *testing.T, cases app.CountCases, x CountExamples) {
+	t.Run("app.Count", func(t *testing.T) {
+		t.Run("Few", func(t *testing.T) {
+			kind, err := app.ClassifyCount(context.Background(), cases, x.Few())
+			if err != nil {
+				t.Fatalf("want case Few, got error %v", err)
+			}
+			if kind != app.CountFew {
+				t.Fatalf("want case Few, got %s", [...]string{"Few", "Lots"}[kind])
+			}
+		})
+		t.Run("Lots", func(t *testing.T) {
+			kind, err := app.ClassifyCount(context.Background(), cases, x.Lots())
+			if err != nil {
+				t.Fatalf("want case Lots, got error %v", err)
+			}
+			if kind != app.CountLots {
+				t.Fatalf("want case Lots, got %s", [...]string{"Few", "Lots"}[kind])
+			}
+		})
+	})
+}

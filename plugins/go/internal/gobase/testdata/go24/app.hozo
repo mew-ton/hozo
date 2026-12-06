@@ -1,6 +1,9 @@
 // plugins/go/spec/go.hozo の Requirement.GO_REQ24 の、見る位置を、一か所ずつ。どれも hozoc の検査は通る。直すのは仕様の名前。
 // 「断らない」と書いた行は、診断にならない（前に字が付く名前、局所の名前、Go の名前にならない宣言）。
 
+/** 継ぎ目の語彙。名前空間の外のデコレータ: FQN の先頭のセグメントは、デコレータの名前 */
+decorator fn _limited();
+
 /** 継ぎ目の語彙。先頭のセグメントが _ で始まる */
 namespace _w {
   decorator fn limited();
@@ -18,6 +21,27 @@ namespace _m {
 namespace m._sub {
   export fn work(text: string): string;
 }
+/** 本体のあるデコレータを宣言する名前空間。名前が _ で始まり、本体が、その名前空間の op を呼ぶ */
+namespace _gate {
+  export fn ticket(): string;
+  export fn _stamp(text: string);
+  export fn note(text: string);
+  // 本体の val の _ と、本体が呼ぶ名前空間 _gate、op _gate._stamp
+  decorator fn checked(next: fn) {
+    val _ = ticket();
+    _stamp(_);
+    next();
+  }
+  // 本体の catch の変数の _
+  decorator fn caught(next: fn) {
+    try {
+      next();
+    } catch (_) {
+      note("failed");
+      throw _;
+    }
+  }
+}
 
 namespace a {
   // 宣言の名前と、フィールド。リテラルの型そのもののフィールド _kind は、断らない
@@ -26,8 +50,8 @@ namespace a {
   scalar _Email extends string;
   // union の名前。アーム _circle、_text は、断らない（Shape_text）
   union _Shape { _circle: Row; _text: string; }
-  // その場で書いた model: 持ち主の名前 Page で見る。後ろのセグメント _ready は、断らない
-  union Page { _ready: { title: string; }; Gone: string; }
+  // その場で書いた model: 名前は、持ち主の名前 Page で見る。後ろのセグメント _ready は、断らない。フィールド _note は、断る
+  union Page { _ready: { title: string; _note: string; }; Gone: string; }
   // 例外の名前と、引数
   exception _Bad(_why: string);
   ambient _fallback: string;
@@ -53,14 +77,24 @@ namespace a {
     }
     return _10;
   }
-  // 先に _8 が呼んだ名前空間 _m と op _m._go は、もう一度は、断らない。for の変数 _ は、断る
+  // 先に _8 が呼んだ名前空間 _m と op _m._go は、もう一度は、断らない。for の変数 _ と、catch の変数 _ は、断る
   export fn again(text: string, ids: string[]): string {
     for (val _ of ids) {
       _4("x");
     }
+    try {
+      _4("y");
+    } catch (_) {
+    }
     return _m._go(text);
   }
-  // 継ぎ目を持つデコレータ
-  @_w.limited @a.w.limited
+  // 継ぎ目を持つデコレータ。FQN の先頭のセグメントは、_w.limited では、名前空間の名前、_limited では、デコレータの名前
+  @_w.limited @a.w.limited @_limited
   export fn guarded(text: string): string;
+  // 本体のあるデコレータを付けた op: 本体の中を、配線と同じに見る。位置は、付けた、最初の op
+  @_gate.checked @_gate.caught
+  export fn work(text: string): string;
+  // 二つ目の op には、もう出さない
+  @_gate.checked
+  export fn workAgain(text: string): string;
 }

@@ -1,15 +1,16 @@
 {
   "tests": [
-    {"name": "app.findItem/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 163, "end": 170}},
-    {"name": "app.load/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 176, "end": 183}},
-    {"name": "app.titleOf/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 189, "end": 196}},
-    {"name": "app.codeText/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 202, "end": 209}},
-    {"name": "app.receiptText/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 215, "end": 222}},
-    {"name": "app.send/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 228, "end": 235}},
-    {"name": "app.remember/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 241, "end": 248}},
-    {"name": "app.priceOf/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 254, "end": 261}},
-    {"name": "app.bigOnly/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 267, "end": 274}},
-    {"name": "app.show/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 280, "end": 287}},
+    {"name": "app.findItem/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 178, "end": 185}},
+    {"name": "app.load/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 191, "end": 198}},
+    {"name": "app.titleOf/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 204, "end": 211}},
+    {"name": "app.codeText/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 217, "end": 224}},
+    {"name": "app.receiptText/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 230, "end": 237}},
+    {"name": "app.send/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 243, "end": 250}},
+    {"name": "app.remember/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 256, "end": 263}},
+    {"name": "app.two/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 269, "end": 276}},
+    {"name": "app.priceOf/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 282, "end": 289}},
+    {"name": "app.bigOnly/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 295, "end": 302}},
+    {"name": "app.show/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 308, "end": 315}},
     {"name": "app.Size/Big", "file": "gen/app/apptest/classify.go", "lines": {"start": 28, "end": 34}},
     {"name": "app.Size/Small", "file": "gen/app/apptest/classify.go", "lines": {"start": 37, "end": 43}},
     {"name": "app.Size/Tiny", "file": "gen/app/apptest/classify.go", "lines": {"start": 46, "end": 52}},
@@ -31,6 +32,10 @@
     {"name": "app.Opts/Rest", "file": "gen/app/apptest/classify.go", "lines": {"start": 306, "end": 312}},
     {"name": "app.Stock/InStock", "file": "gen/app/apptest/classify.go", "lines": {"start": 333, "end": 339}},
     {"name": "app.Stock/SoldOut", "file": "gen/app/apptest/classify.go", "lines": {"start": 342, "end": 348}},
-    {"name": "app.Stock/Unknown", "file": "gen/app/apptest/classify.go", "lines": {"start": 351, "end": 357}}
+    {"name": "app.Stock/Unknown", "file": "gen/app/apptest/classify.go", "lines": {"start": 351, "end": 357}},
+    {"name": "app.Length/Long", "file": "gen/app/apptest/classify.go", "lines": {"start": 376, "end": 382}},
+    {"name": "app.Length/Short", "file": "gen/app/apptest/classify.go", "lines": {"start": 385, "end": 391}},
+    {"name": "app.Count/Few", "file": "gen/app/apptest/classify.go", "lines": {"start": 410, "end": 416}},
+    {"name": "app.Count/Lots", "file": "gen/app/apptest/classify.go", "lines": {"start": 419, "end": 425}}
   ]
 }

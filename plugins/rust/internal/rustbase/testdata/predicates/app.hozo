@@ -34,6 +34,7 @@ namespace app {
   state token: nullable<Email>;
   state backup: nullable<Email>;
   state memo: single<string>;
+  state draft: nullable<string>;
   effect fn say(text: string): effects log.post;
   effect fn keep(email: Email): effects token.put;
   effect fn keepBoth(a: Email, b: Email): effects token.put;
@@ -42,6 +43,8 @@ namespace app {
   /** 人が書く葉 */
   fn findItem(name: string): Item?;
   fn seat(work: Work?): string;
+  fn send(addr: Email): string;
+  effect fn clearDraft(): effects draft.delete;
   fn fail(): never throws Gone;
 
   // 述語の要る絞り込み（string を scalar に）と、as を持たないケース
@@ -84,6 +87,8 @@ namespace app {
   classify Pair of token, backup { Both: token as Email, backup as Email; Spare: backup as Email; Neither; }
   // 状態を、scalar に絞り込む、述語で決まる状態の分類
   classify MemoKind of memo { Mailable: memo as Email; Plain; }
+  // 述語で決まる状態の分類。アームの中の効果が、状態を変える
+  classify DraftKind of draft { Sendable: draft as Email; Blank; }
 
   // 別の名前空間の値の分類: return match。アームの並びは、ケースの宣言の順。ケースで絞っただけの対象は、置き換えない
   export fn sizeLabel(parcel: kinds.Parcel): string {
@@ -413,6 +418,18 @@ namespace app {
         return memo_;
       };
       Plain => "plain";
+    };
+  }
+
+  // 絞り込んだ状態は、アームの頭で一度読む。アームの中の効果（clearDraft）が状態を変えても、後ろの文は、その値を使う
+  // （Go の基底の入力 matchswitch の sendDraft と、同じ仕様。決定 GO_ADR88）
+  export fn sendDraft(): string {
+    return match (by DraftKind) {
+      Sendable => {
+        clearDraft();
+        return send(draft);
+      };
+      Blank => "blank";
     };
   }
 }

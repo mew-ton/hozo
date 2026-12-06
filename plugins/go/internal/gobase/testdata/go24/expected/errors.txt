@@ -2,6 +2,7 @@ GO_REQ24	a._1	model a._1 の名前は、英字で始まらない（Go の公開�
 GO_REQ24	a._1	model a._1 のフィールド _2 は、英字で始まらない（Go の公開の名前を作れない）
 GO_REQ24	a._Email	scalar a._Email の名前は、英字で始まらない（Go の公開の名前を作れない）
 GO_REQ24	a._Shape	union a._Shape の名前は、英字で始まらない（Go の公開の名前を作れない）
+GO_REQ24	a.Page._ready	model a.Page._ready のフィールド _note は、英字で始まらない（Go の公開の名前を作れない）
 GO_REQ24	a._Bad	exception a._Bad の名前は、英字で始まらない（Go の公開の名前を作れない）
 GO_REQ24	a._Bad	exception a._Bad の引数 _why は、英字で始まらない（Go の公開の名前を作れない）
 GO_REQ24	a._fallback	ambient a._fallback の名前は、英字で始まらない（Go の公開の名前を作れない）
@@ -20,4 +21,10 @@ GO_REQ24	a._8	op a._8 の配線が呼ぶ名前空間 _m の名前は、英字で
 GO_REQ24	a._8	op a._8 の配線が呼ぶ op _m._go の名前は、英字で始まらない（Go の公開の名前を作れない）
 GO_REQ24	a._8	op a._8 の val _ は、Go では、値を束ねない名前（後ろから読めない）
 GO_REQ24	a.again	op a.again の for の変数 _ は、Go では、値を束ねない名前（後ろから読めない）
-GO_REQ24	a.guarded	op a.guarded の継ぎ目のデコレータ _w.limited の名前は、英字で始まらない（Go の公開の名前を作れない）
+GO_REQ24	a.again	op a.again の catch の変数 _ は、Go では、値を束ねない名前（後ろから読めない）
+GO_REQ24	a.guarded	op a.guarded の継ぎ目のデコレータ _w.limited の名前空間の名前は、英字で始まらない（Go の公開の名前を作れない）
+GO_REQ24	a.guarded	op a.guarded の継ぎ目のデコレータ _limited の名前は、英字で始まらない（Go の公開の名前を作れない）
+GO_REQ24	a.work	op a.work に付けたデコレータ _gate.checked の本体が呼ぶ名前空間 _gate の名前は、英字で始まらない（Go の公開の名前を作れない）
+GO_REQ24	a.work	op a.work に付けたデコレータ _gate.checked の val _ は、Go では、値を束ねない名前（後ろから読めない）
+GO_REQ24	a.work	op a.work に付けたデコレータ _gate.checked の本体が呼ぶ op _gate._stamp の名前は、英字で始まらない（Go の公開の名前を作れない）
+GO_REQ24	a.work	op a.work に付けたデコレータ _gate.caught の catch の変数 _ は、Go では、値を束ねない名前（後ろから読めない）

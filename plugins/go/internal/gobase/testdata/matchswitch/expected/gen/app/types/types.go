@@ -66,6 +66,12 @@ func (Bad) HozoException() string { return "app.Bad" }
 
 var _ runtime.Exception = Bad{}
 
+// EffectClearDraft は下書きを消す
+const EffectClearDraft runtime.Effect = "app.clearDraft"
+
+// EffectClearTicket はチケットを消す
+const EffectClearTicket runtime.Effect = "app.clearTicket"
+
 // 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。
 func init() {
 	runtime.RegisterJSONUnion(reflect.TypeFor[Page](), []runtime.JSONArm{

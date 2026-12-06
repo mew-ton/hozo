@@ -44,6 +44,16 @@ pub trait MemoState {
     fn get(&self) -> Result<String, hozo_runtime::Error>;
 }
 
+/// DraftState は状態 app.draft（nullable<string>）の単位。実装は Impl::new の引数 draft に渡す。
+pub trait DraftState {
+    /// is_empty は問い合わせ（形 nullable で決まる）: app.draft に値がなければ true。
+    fn is_empty(&self) -> Result<bool, hozo_runtime::Error>;
+    /// get は問い合わせ（形 nullable で決まる）: app.draft の値。なければ None。
+    fn get(&self) -> Result<Option<String>, hozo_runtime::Error>;
+    /// clear_draft は命令（効果 app.clearDraft、effects app.draft.delete）。
+    fn clear_draft(&self) -> Result<(), hozo_runtime::Error>;
+}
+
 /// SessionState は状態の分類 app.Session（app.token を対象にした classify）の単位。実装は Impl::new の引数 session に渡す。
 pub trait SessionState {
     /// active は問い合わせ: ケース Active の述語。
@@ -70,4 +80,12 @@ pub trait MemoKindState {
     fn mailable(&self) -> Result<bool, hozo_runtime::Error>;
     /// plain は問い合わせ: ケース Plain の述語。
     fn plain(&self) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// DraftKindState は状態の分類 app.DraftKind（app.draft を対象にした classify）の単位。実装は Impl::new の引数 draft_kind に渡す。
+pub trait DraftKindState {
+    /// sendable は問い合わせ: ケース Sendable の述語。
+    fn sendable(&self) -> Result<bool, hozo_runtime::Error>;
+    /// blank は問い合わせ: ケース Blank の述語。
+    fn blank(&self) -> Result<bool, hozo_runtime::Error>;
 }

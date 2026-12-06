@@ -34,6 +34,14 @@ namespace app {
   state orders: list<Item>;
   /** メモ */
   state memo: nullable<string>;
+  /** 下書き */
+  state draft: nullable<string>;
+  /** チケット */
+  state ticket: nullable<string>;
+  /** 下書きを消す */
+  effect fn clearDraft(): effects draft.delete;
+  /** チケットを消す */
+  effect fn clearTicket(): effects ticket.delete;
 
   /** 型で決まる値の分類（variant。残りのケースが、残りのアーム Blank と Note を受ける） */
   classify PageKind of Page {
@@ -115,6 +123,26 @@ namespace app {
     Kept: memo as Email?;
     Plain;
   }
+  /** 述語で決まる状態の分類。アームの中の効果が、状態を変える */
+  classify DraftKind of draft {
+    Sendable: draft as Email;
+    Blank;
+  }
+  /** 型で決まる状態の分類（presence）。アームの中の効果が、状態を変える */
+  classify TicketKind of ticket {
+    Held: ticket as string;
+    Missing: ticket as else;
+  }
+  /** 述語で決まる値の分類。絞り込まない。対象の型は、Address が絞り込む前の型 */
+  classify Length of string {
+    Long;
+    Short;
+  }
+  /** 述語で決まる値の分類。絞り込まない。対象の型は、Many が絞り込む前の型 */
+  classify Count of string[] {
+    Few;
+    Lots;
+  }
   /** 述語で決まる状態の分類 */
   classify Checkout of carts, orders {
     Shopping;
@@ -128,6 +156,7 @@ namespace app {
   export fn receiptText(receipt: Receipt): string;
   export fn send(addr: Email): string;
   export fn remember(addr: Email?): string;
+  export fn two(a: Email[], b: Email[]): int;
   export fn priceOf(item: Item): int;
   export fn bigOnly(item: Item on Size.Big): string;
   export fn show(text: string);
@@ -420,6 +449,72 @@ namespace app {
     match (by Checkout) {
       Shopping => show("shopping");
       Ordered  => none;
+    };
+  }
+
+  // 述語で決まる状態の分類のアームは、絞り込んだ状態を、枝の頭で一度読む。アームの中の効果（clearDraft）が状態を変えても、
+  // 後ろの文は、読み直さず、その値を使う（決定 GO_ADR88）
+  export fn sendDraft(): string
+  {
+    return match (by DraftKind) {
+      Sendable => {
+        clearDraft();
+        return send(draft);
+      };
+      Blank => "blank";
+    };
+  }
+
+  // 型で決まる状態の分類: match の前に読んだ値を、アームのブロックの、どの文でも使う（読み直さない）
+  export fn useTicket(): string
+  {
+    return match (by TicketKind) {
+      Held => {
+        clearTicket();
+        show(ticket);
+        return ticket;
+      };
+      Missing => "none";
+    };
+  }
+
+  // 絞り込んだ対象を、絞り込む前の型の分類で、もう一度分ける: 判定関数に渡す対象を、分類の対象の型にそろえる（決定 GO_ADR89）
+  export fn label(addr: string): string
+  {
+    return match (addr by Address) {
+      Valid => {
+        return match (addr by Length) {
+          Long  => "long mail";
+          Short => "short mail";
+        };
+      };
+      Invalid => "other";
+    };
+  }
+
+  // 並びを絞り込んだ対象を、一つの文が二度使う: ループは、使う所ごと（その文の前に、二つ）
+  export fn pair(addrs: string[]): int
+    throws Bad
+  {
+    return match (addrs by Many) {
+      AllMail => two(addrs, addrs);
+      Mixed   => throw Bad;
+    };
+  }
+
+  // 並びを絞り込んだ対象を、絞り込む前の型の分類で、もう一度分ける: 判定関数には、絞り込んだ並びを、分類の対象の型（string[]）に
+  // そろえて渡す
+  export fn sized(addrs: string[]): string
+    throws Bad
+  {
+    return match (addrs by Many) {
+      AllMail => {
+        return match (addrs by Count) {
+          Few  => "few";
+          Lots => "lots";
+        };
+      };
+      Mixed => throw Bad;
     };
   }
 }

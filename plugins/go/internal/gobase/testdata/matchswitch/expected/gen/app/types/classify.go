@@ -482,3 +482,97 @@ func ClassifyStock(ctx context.Context, c StockCases, v *Item) (Stock, error) {
 	}
 	return kind, &runtime.ClassificationError{Classify: "app.Stock", Hits: hits}
 }
+
+// Length は述語で決まる値の分類。絞り込まない。対象の型は、Address が絞り込む前の型
+type Length int
+
+const (
+	LengthLong Length = iota
+	LengthShort
+)
+
+// LengthCases は分類 app.Length のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type LengthCases interface {
+	// Long はケース Long の述語。
+	Long(ctx context.Context, v string) (bool, error)
+	// Short はケース Short の述語。
+	Short(ctx context.Context, v string) (bool, error)
+}
+
+// ClassifyLength は v を app.Length で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyLength(ctx context.Context, c LengthCases, v string) (Length, error) {
+	var hits []string
+	var kind Length
+	var first error
+	if ok, err := c.Long(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Long")
+		kind = LengthLong
+	}
+	if ok, err := c.Short(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Short")
+		kind = LengthShort
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.Length", Hits: hits}
+}
+
+// Count は述語で決まる値の分類。絞り込まない。対象の型は、Many が絞り込む前の型
+type Count int
+
+const (
+	CountFew Count = iota
+	CountLots
+)
+
+// CountCases は分類 app.Count のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type CountCases interface {
+	// Few はケース Few の述語。
+	Few(ctx context.Context, v []string) (bool, error)
+	// Lots はケース Lots の述語。
+	Lots(ctx context.Context, v []string) (bool, error)
+}
+
+// ClassifyCount は v を app.Count で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyCount(ctx context.Context, c CountCases, v []string) (Count, error) {
+	var hits []string
+	var kind Count
+	var first error
+	if ok, err := c.Few(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Few")
+		kind = CountFew
+	}
+	if ok, err := c.Lots(ctx, v); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Lots")
+		kind = CountLots
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.Count", Hits: hits}
+}

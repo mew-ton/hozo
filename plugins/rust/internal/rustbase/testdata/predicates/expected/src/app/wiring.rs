@@ -628,4 +628,25 @@ impl Impl {
             MemoKind::Plain => String::from("plain"),
         });
     }
+
+    /// send_draft は op app.sendDraft。
+    ///
+    /// Reads: app.draft
+    /// Effects: app.clearDraft
+    pub fn send_draft(&self) -> Result<String, hozo_runtime::Error> {
+        // match (by app.DraftKind)
+        return Ok(match super::classify_draft_kind(&*self.draft_kind)? {
+            // Sendable: draft は app.Email
+            DraftKind::Sendable => {
+                let draft = self.draft.get()?;
+                let Some(v0) = &draft else {
+                    return Err(hozo_runtime::ClassificationError { classify: "app.DraftKind", hits: Vec::new() }.into());
+                };
+                self.draft.clear_draft()?;
+                self.send(&Email(<String>::clone(&v0)))?
+            }
+            // Blank
+            DraftKind::Blank => String::from("blank"),
+        });
+    }
 }

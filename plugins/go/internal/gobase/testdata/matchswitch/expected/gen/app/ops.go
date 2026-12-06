@@ -27,6 +27,9 @@ type Ops interface {
 	// Remember は op app.remember。
 	Remember(ctx context.Context, addr *Email) (string, error)
 
+	// Two は op app.two。
+	Two(ctx context.Context, a []Email, b []Email) (int64, error)
+
 	// PriceOf は op app.priceOf。
 	PriceOf(ctx context.Context, item Item) (int64, error)
 
@@ -132,6 +135,31 @@ type Ops interface {
 	//
 	// Reads: app.carts, app.orders
 	CheckoutNote(ctx context.Context) error
+
+	// SendDraft は op app.sendDraft。
+	//
+	// Reads: app.draft
+	// Effects: app.clearDraft
+	SendDraft(ctx context.Context) (string, error)
+
+	// UseTicket は op app.useTicket。
+	//
+	// Reads: app.ticket
+	// Effects: app.clearTicket
+	UseTicket(ctx context.Context) (string, error)
+
+	// Label は op app.label。
+	Label(ctx context.Context, addr string) (string, error)
+
+	// Pair は op app.pair。
+	//
+	// Throws: app.Bad
+	Pair(ctx context.Context, addrs []string) (int64, error)
+
+	// Sized は op app.sized。
+	//
+	// Throws: app.Bad
+	Sized(ctx context.Context, addrs []string) (string, error)
 }
 
 // Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
@@ -158,6 +186,9 @@ type Leaves interface {
 	// Remember は op app.remember。
 	Remember(ctx context.Context, addr *Email) (string, error)
 
+	// Two は op app.two。
+	Two(ctx context.Context, a []Email, b []Email) (int64, error)
+
 	// PriceOf は op app.priceOf。
 	PriceOf(ctx context.Context, item Item) (int64, error)
 
@@ -170,8 +201,8 @@ type Leaves interface {
 
 // New はこの名前空間の Ops を組み立てる。引数の並びは、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）。
 // 引数が nil かどうかは確かめない。
-func New(leaves Leaves, stage StageState, carts CartsState, orders OrdersState, memo MemoState, memoKind MemoKindState, checkout CheckoutState, address AddressCases, contact ContactCases, deep DeepCases, many ManyCases, maybeMany MaybeManyCases, opts OptsCases, reply ReplyCases, size SizeCases, stock StockCases) Ops {
-	return &ops{leaves: leaves, stage: stage, carts: carts, orders: orders, memo: memo, memoKind: memoKind, checkout: checkout, address: address, contact: contact, deep: deep, many: many, maybeMany: maybeMany, opts: opts, reply: reply, size: size, stock: stock}
+func New(leaves Leaves, stage StageState, carts CartsState, orders OrdersState, memo MemoState, draft DraftState, ticket TicketState, memoKind MemoKindState, draftKind DraftKindState, checkout CheckoutState, address AddressCases, contact ContactCases, count CountCases, deep DeepCases, length LengthCases, many ManyCases, maybeMany MaybeManyCases, opts OptsCases, reply ReplyCases, size SizeCases, stock StockCases) Ops {
+	return &ops{leaves: leaves, stage: stage, carts: carts, orders: orders, memo: memo, draft: draft, ticket: ticket, memoKind: memoKind, draftKind: draftKind, checkout: checkout, address: address, contact: contact, count: count, deep: deep, length: length, many: many, maybeMany: maybeMany, opts: opts, reply: reply, size: size, stock: stock}
 }
 
 // ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。
@@ -181,11 +212,16 @@ type ops struct {
 	carts     CartsState
 	orders    OrdersState
 	memo      MemoState
+	draft     DraftState
+	ticket    TicketState
 	memoKind  MemoKindState
+	draftKind DraftKindState
 	checkout  CheckoutState
 	address   AddressCases
 	contact   ContactCases
+	count     CountCases
 	deep      DeepCases
+	length    LengthCases
 	many      ManyCases
 	maybeMany MaybeManyCases
 	opts      OptsCases
@@ -220,6 +256,10 @@ func (o *ops) Send(ctx context.Context, addr Email) (string, error) {
 
 func (o *ops) Remember(ctx context.Context, addr *Email) (string, error) {
 	return o.leaves.Remember(ctx, addr)
+}
+
+func (o *ops) Two(ctx context.Context, a []Email, b []Email) (int64, error) {
+	return o.leaves.Two(ctx, a, b)
 }
 
 func (o *ops) PriceOf(ctx context.Context, item Item) (int64, error) {

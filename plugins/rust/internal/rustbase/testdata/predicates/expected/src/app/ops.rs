@@ -137,6 +137,12 @@ pub trait Ops {
     /// Reads: app.memo
     /// Effects: app.keep
     fn memo_kind(&self) -> Result<String, hozo_runtime::Error>;
+
+    /// send_draft は op app.sendDraft。
+    ///
+    /// Reads: app.draft
+    /// Effects: app.clearDraft
+    fn send_draft(&self) -> Result<String, hozo_runtime::Error>;
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
@@ -147,6 +153,9 @@ pub trait Leaves {
 
     /// seat は op app.seat。
     fn seat(&self, work: &Option<Work>) -> Result<String, hozo_runtime::Error>;
+
+    /// send は op app.send。
+    fn send(&self, addr: &Email) -> Result<String, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -156,9 +165,11 @@ pub struct Impl {
     pub(super) token: std::rc::Rc<dyn TokenState>,
     pub(super) backup: std::rc::Rc<dyn BackupState>,
     pub(super) memo: std::rc::Rc<dyn MemoState>,
+    pub(super) draft: std::rc::Rc<dyn DraftState>,
     pub(super) session: std::rc::Rc<dyn SessionState>,
     pub(super) pair: std::rc::Rc<dyn PairState>,
     pub(super) memo_kind: std::rc::Rc<dyn MemoKindState>,
+    pub(super) draft_kind: std::rc::Rc<dyn DraftKindState>,
     pub(super) address: std::rc::Rc<dyn AddressCases>,
     pub(super) contact: std::rc::Rc<dyn ContactCases>,
     pub(super) cover: std::rc::Rc<dyn CoverCases>,
@@ -187,9 +198,11 @@ impl Impl {
         token: std::rc::Rc<dyn TokenState>,
         backup: std::rc::Rc<dyn BackupState>,
         memo: std::rc::Rc<dyn MemoState>,
+        draft: std::rc::Rc<dyn DraftState>,
         session: std::rc::Rc<dyn SessionState>,
         pair: std::rc::Rc<dyn PairState>,
         memo_kind: std::rc::Rc<dyn MemoKindState>,
+        draft_kind: std::rc::Rc<dyn DraftKindState>,
         address: std::rc::Rc<dyn AddressCases>,
         contact: std::rc::Rc<dyn ContactCases>,
         cover: std::rc::Rc<dyn CoverCases>,
@@ -215,9 +228,11 @@ impl Impl {
             token,
             backup,
             memo,
+            draft,
             session,
             pair,
             memo_kind,
+            draft_kind,
             address,
             contact,
             cover,
@@ -247,6 +262,11 @@ impl Impl {
     /// seat は op app.seat。
     pub(crate) fn seat(&self, work: &Option<Work>) -> Result<String, hozo_runtime::Error> {
         self.leaves.seat(work)
+    }
+
+    /// send は op app.send。
+    pub(crate) fn send(&self, addr: &Email) -> Result<String, hozo_runtime::Error> {
+        self.leaves.send(addr)
     }
 
     /// fail は op app.fail。
@@ -380,5 +400,9 @@ impl Ops for Impl {
 
     fn memo_kind(&self) -> Result<String, hozo_runtime::Error> {
         Impl::memo_kind(self)
+    }
+
+    fn send_draft(&self) -> Result<String, hozo_runtime::Error> {
+        Impl::send_draft(self)
     }
 }

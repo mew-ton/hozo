@@ -207,6 +207,77 @@ func ClassifyMemoKind(ctx context.Context, s MemoKindState) (MemoKind, error) {
 	return kind, &runtime.ClassificationError{Classify: "app.MemoKind", Hits: hits}
 }
 
+// DraftKind は述語で決まる状態の分類。アームの中の効果が、状態を変える
+type DraftKind int
+
+const (
+	DraftKindSendable DraftKind = iota
+	DraftKindBlank
+)
+
+// ClassifyDraftKind は、状態の分類 app.DraftKind の今のケースを返す。すべての述語を呼び、真になった数を数える。
+func ClassifyDraftKind(ctx context.Context, s DraftKindState) (DraftKind, error) {
+	var hits []string
+	var kind DraftKind
+	var first error
+	if ok, err := s.Sendable(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Sendable")
+		kind = DraftKindSendable
+	}
+	if ok, err := s.Blank(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Blank")
+		kind = DraftKindBlank
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.DraftKind", Hits: hits}
+}
+
+// Length は述語で決まる値の分類。絞り込まない。対象の型は、Address が絞り込む前の型
+type Length = types.Length
+
+const (
+	LengthLong  = types.LengthLong
+	LengthShort = types.LengthShort
+)
+
+// LengthCases は分類 app.Length のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type LengthCases = types.LengthCases
+
+// ClassifyLength は v を app.Length で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyLength(ctx context.Context, c LengthCases, v string) (Length, error) {
+	return types.ClassifyLength(ctx, c, v)
+}
+
+// Count は述語で決まる値の分類。絞り込まない。対象の型は、Many が絞り込む前の型
+type Count = types.Count
+
+const (
+	CountFew  = types.CountFew
+	CountLots = types.CountLots
+)
+
+// CountCases は分類 app.Count のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type CountCases = types.CountCases
+
+// ClassifyCount は v を app.Count で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyCount(ctx context.Context, c CountCases, v []string) (Count, error) {
+	return types.ClassifyCount(ctx, c, v)
+}
+
 // Checkout は述語で決まる状態の分類
 type Checkout int
 
