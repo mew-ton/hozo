@@ -1,6 +1,6 @@
 // Package rusttest は、Rust の基底 rust と、それに相乗りするトランスパイラの、統合テストの道具（決定 RUST_ADR69。docs/testing.md
-// 「プラグインの統合テスト」）: 出力のファイルを、一時のディレクトリの Rust のクレートに組み、`rustfmt --check` と、`cargo` の指図を
-// 走らせる。基底 rust の出力は、基底のプラグインを、その場でビルドして起動し、得る（BaseFiles。Go の相乗りのテストと同じ）。
+// 「プラグインの統合テスト」）: 出力のファイルを、一時のディレクトリの Rust のクレートに組み、`rustfmt --check`、`cargo clippy`、`cargo` の
+// 指図を走らせる。基底 rust の出力は、基底のプラグインを、その場でビルドして起動し、得る（BaseFiles。Go の相乗りのテストと同じ）。
 //
 // import してよいのは、テストのファイルだけ（docs/packages.md「依存の向き」）。基底の中身（plugins/rust/internal/rustbase）は、import しない
 // （rustbase のテストも、これで、クレートを組む）。
@@ -11,7 +11,7 @@
 //	type Project struct{ Crates []Crate; Files, Extra map[string]string; Lock string } // 組むプロジェクト（クレートが二つ以上なら、ワークスペース）
 //	func BaseLock() string                                   // 基底の出力だけを使うクレート一つの Cargo.lock（このパッケージの Cargo.lock）
 //	func Write(t testing.TB, p Project) string               // プロジェクトを一時のディレクトリに書き、そのルートを返す
-//	func Check(t testing.TB, root string, p Project, cargoArgs ...string) (string, error) // rustfmt --check（誤りは t に）と、cargo の指図
+//	func Check(t testing.TB, root string, p Project, cargoArgs ...string) (string, error) // rustfmt --check と clippy（誤りは t に）、cargo の指図
 //	func Build(t testing.TB, p Project, cargoArgs ...string) (string, error) // Write と Check
 //	func Tool(t testing.TB, name string) string              // Rust か Go の道具の実行ファイル。なければ t を落とす（飛ばさない）
 //	func BaseFiles(t testing.TB, views []*ir.View) map[string]string // 基底 rust の出力（views のそれぞれ。パス → 内容）
@@ -252,8 +252,10 @@ func targetDir() string { return filepath.Join(os.TempDir(), "hozo-rusttest-targ
 //
 //   - クレートのルートのファイルに `rustfmt --check` を掛けても、変える所がないこと（Requirement.RUST_REQ2 の「ファイル」の「整形」:
 //     rustfmt は、ルートから、出力の mod.rs を辿る。基底のファイルは、mod.rs の #[rustfmt::skip] で、rustfmt が触れない）。
+//   - `cargo clippy --locked --workspace -- -D warnings -W clippy::pedantic` を通ること（クレートのライブラリ。人が書くテストのファイルは、
+//     見ない。Requirement.RUST_REQ2 の「mod.rs」の、clippy の lint を許す属性。決定 RUST_ADR70）。
 //
-// その誤りは、t に書く（t.Errorf）。
+// 前の二つの誤りは、t に書く（t.Errorf）。
 func Check(t testing.TB, root string, p Project, cargoArgs ...string) (string, error) {
 	t.Helper()
 	for _, c := range p.crates() {
@@ -261,6 +263,9 @@ func Check(t testing.TB, root string, p Project, cargoArgs ...string) (string, e
 		if out, err := exec.Command(Tool(t, "rustfmt"), "--check", "--edition", "2021", lib).CombinedOutput(); err != nil {
 			t.Errorf("生成したコードのクレート %s が、rustfmt --check を通らない: %v\n%s", c.dir(), err, out)
 		}
+	}
+	if out, err := cargo(t, root, "clippy", "--locked", "--workspace", "--", "-D", "warnings", "-W", "clippy::pedantic"); err != nil {
+		t.Errorf("生成したコードのクレートが、cargo clippy -D warnings を通らない: %v\n%s", err, out)
 	}
 	return cargo(t, root, cargoArgs...)
 }
