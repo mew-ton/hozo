@@ -1371,6 +1371,19 @@ namespace hozo.diagnostics {
     TYPE_REQ22;
 
     /**
+     * 型を書かない `val` の型は、入れる式から決まる。`none` の型の式からは、決まらない。
+     *
+     * 次のどれかに当たる仕様は、断る（`main/docs/types.md`「val の型」）。直すには、`val` に型を書く（`val x: T? = none;`）。
+     *
+     * - 型を書かない `val` に、`none` を入れる（値と一緒の宣言 `val x = none;`、値を入れる文 `x = none;`）。
+     * - 型を書かない `val` に集める式が、どれも `none`。
+     *
+     * 決めた所: 決定 MAIN_ADR405
+     */
+    @checkedBy(hozo.compiler.verify)
+    TYPE_REQ23;
+
+    /**
      * 整数リテラルは、64 ビット符号付きの範囲に収まり、`duration` のリテラルは、ナノ秒で同じ範囲に収まる。
      *
      * 整数リテラルが 64 ビット符号付きの範囲を超える仕様は、断る。`duration` のリテラルがナノ秒で同じ範囲を超える仕様も、断る。
@@ -2232,6 +2245,11 @@ namespace hozo.diagnostics {
   @prd.ref(Rule.TYPE_REQ22)
   @error(Rule.TYPE_REQ22)
   exception CoalesceMismatch;
+
+  /** 位置は、入れた `none`。集める式が、どれも `none` のときは、最初の集める式。メッセージに、直し方（`val` に型を書く）を示す */
+  @prd.ref(Rule.TYPE_REQ23)
+  @error(Rule.TYPE_REQ23)
+  exception BindingTypeUndetermined;
 
   /** 位置は、そのリテラル */
   @prd.ref(Rule.LIT_REQ1)

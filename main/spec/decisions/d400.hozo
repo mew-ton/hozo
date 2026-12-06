@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR404）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR405）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR404 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR405 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -196,5 +196,57 @@ namespace hozo.decisions {
     @adr.amends(Decision300.MAIN_ADR347, Decision300.MAIN_ADR348)
     @adr.accepted
     MAIN_ADR404;
+
+    /**
+     * 型を書かない `val` の型は、入れる式から決まらなければならない。`none` の型（`main/docs/types.md`「型の種類」）の式からは、
+     * `val` の型を導かない。次の形は、どのトランスパイラで出す仕様でも、検査が断る（TYPE_REQ23）。位置は、その `none`。
+     *
+     * - 型を書かない `val` に、`none` を入れる: 値と一緒の宣言（`val x = none;`）と、値を入れる文（`val x;` に `x = none;`）。
+     *   分かれ道（`match` のアーム、`try` と `catch`、`disjoint` のアーム）の、一部の道だけが `none` を入れるときも、その文を断る。
+     * - 型を書かない `val` に集める式が、どれも `none`（集める文が `xs collect none;` だけ）。位置は、最初の集める式。
+     *
+     * 書く人は、`val` に型を書く。メッセージは、その直し方を言う。
+     *
+     * ```hozo
+     * namespace shop {
+     *   model Order { id: string; }
+     *   fn keep(order: Order?);
+     *   fn clear() {
+     *     val order: Order? = none;
+     *     keep(order);
+     *   }
+     * }
+     * ```
+     *
+     * 断らない形:
+     *
+     * - 型を書いた `val` に入れる `none`（`val x: Order? = none;`。`val x: Order?;` に `x = none;`。`val xs: Order?[];` に
+     *   `xs collect none;`）。
+     * - 型を書かない `val` に、型の決まる式と一緒に集める `none`: 集める先の型は、集める式の型のうち、ほかのすべてが渡せる型の
+     *   並び（`main/docs/types.md`「val の型」の 2）なので、`Order?` を返す呼び出しと `none` を集める `val` は、`Order?[]`。
+     * - `a ?? none`: 式の型は `T?` で、`none` の型ではない（`main/docs/types.md`「??」）。
+     *
+     * アームの本体が `none` だけの `match` を入れる `val`（WIRE_REQ2: 式が値を持たない）と、空の並びや `none` だけの並びのリテラルを
+     * 入れる、型を書かない `val`（TYPE_REQ7: 並びのリテラルの型が決まらない）は、この決定より前から、断っている。
+     *
+     * @adr.context 型を書かない `val` の型は、入れた式の型で、`none` を入れた `val` の型は、`none` の型のままだった。その `val` は、
+     *   IR の `Statement` に `type` を持たず、宣言に型を書く言語（Rust の `let x: <型>`）のトランスパイラは、書く型を持たなかった。
+     *   分かれ道の、別々の道が `x = none;` と `x = find(id);` を入れた `val` の型は、後ろに書いた文の式の型になり、`none` を入れる
+     *   道があるのに、省略できない型の位置に渡せた。型の決まらない `val` は、仕様を読む人にも、何が入る入れ物かが見えない。
+     * @adr.consequence `val x = none;` と書いていた仕様は、TYPE_REQ23 になり、型を書く形に直す。検査を通った仕様の `val` は、どれも、
+     *   型が決まっている: IR の `val` の `Statement` は、`type` を持ち、トランスパイラは、型のない `val` の形を持たなくてよい。
+     * @adr.alternative 宣言に型を書く言語のトランスパイラだけが断る（例: Rust の基底）: 同じ仕様が、出す言語ごとに、通ったり、
+     *   断られたりする。何が入る入れ物かが見えないことは、出す言語によらない
+     * @adr.alternative 言語が、後ろの文（`return x;` の戻り値の型、渡した引数の型）から、`val` の型を付ける: 書いていない型を、
+     *   使われ方から推論することになる。`val` の型は、宣言と、入れる式だけで決まる
+     * @adr.alternative トランスパイラが、型を書かずに出す（Rust なら `let x = None;`）: 誤りが、仕様の検査でなく、生成したコードの
+     *   コンパイルで出る。Rust の基底が、式を、置いた位置と後ろの文によらず型が決まる形で書く決まり（決定 RUST_ADR24）にも反する
+     * @adr.alternative 型を書かない `val` に集める `none` も、一つずつ断る: 集める先の型は、集める式の全体から決まるので、ほかの式が
+     *   `T?` なら、型は決まっていて、何が入る入れ物かも、その式から読める
+     * @adr.alternative レコードリテラルと並びのリテラルの要求 TYPE_REQ7 に含める: TYPE_REQ7 は、リテラルを当てはめる先の要求で、
+     *   直し方が、位置ごとに違う（引数か `return` の位置に書く、要素の型をそろえる）。`none` の直し方は、`val` に型を書くことだけ
+     */
+    @adr.proposed
+    MAIN_ADR405;
   }
 }
