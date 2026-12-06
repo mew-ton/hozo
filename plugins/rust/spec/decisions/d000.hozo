@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR45）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR46）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR45 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR46 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1285,5 +1285,23 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR45;
+
+    /**
+     * 配線の本体の `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」）で、述語で決まる分類のアームが置く `let … else` の
+     * パターンが、`Some(…)` の中に、`|` でつないだヴァリアントを持つとき、つないだものを、丸かっこで囲まない
+     * （`let Some(<Union>::A(v<n>) | <Union>::B(v<n>)) = &<対象> else { … };`）。丸かっこで囲むのは、`|` でつないだものが、
+     * パターンの、いちばん外にあるときだけ（`let (<Union>::A(v<n>) | <Union>::B(v<n>)) = &<対象> else { … };`）。
+     *
+     * @adr.context 決定 RUST_ADR42 は、絞り込んだ型のアームが、union に二つ以上あれば、`|` でつなぎ、丸かっこで囲む、と決め、
+     *   外での型が `optional` なら、`Some(…)` の中に、入れ子にする、と決めていた。省略可能な union（`Page?`）を、同じ型のアームを
+     *   二つ持つ union のアームの型に絞り込むアームは、両方に当たり、丸かっこを書くかが、決まっていなかった。`let` のパターンの、
+     *   いちばん外の `|` は、Rust の文法が、丸かっこを求める。`Some(…)` の中の `|` を、丸かっこで囲むと、Rust のコンパイラが、
+     *   要らないかっこの warning を出す。
+     * @adr.consequence 生成物は、warning なしで、コンパイルが通る。丸かっこの有無は、パターンの形で決まり、アームごとに違う。
+     * @adr.alternative `|` でつないだものを、いつも、丸かっこで囲む: 決まりは、一つになる。`Some(…)` の中で、Rust のコンパイラが
+     *   warning を出し、warning を誤りにしてコンパイルする利用者のクレートが、通らない
+     */
+    @adr.proposed
+    RUST_ADR46;
   }
 }
