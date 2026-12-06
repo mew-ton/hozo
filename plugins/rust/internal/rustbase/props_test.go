@@ -223,7 +223,7 @@ func piggybackNamedLikeBaseFile(t *testing.T) {
 	}
 }
 
-// badSourceDir は Requirement.RUST_REQ20 の一つ目: オプション source_dir が、文字列でない、空、絶対パス、`..` を含む。
+// badSourceDir は Requirement.RUST_REQ20 の箇条「オプション `source_dir` が、文字列でない…」: オプション source_dir が、文字列でない、空、絶対パス、`..` を含む。
 func badSourceDir(t *testing.T) {
 	view := loadViews(t, "states")[0]
 	for name, value := range map[string]any{"文字列でない": 1.0, "空": "", "絶対パス": "/src", "ドライブの付いたパス": `C:\src`, ".. で始まる": "../src", ".. を含む": "src/../app"} {
@@ -239,7 +239,7 @@ func badSourceDir(t *testing.T) {
 	}
 }
 
-// badCrate は Requirement.RUST_REQ20 の三つ目のうち、入力 rust20 が持たない形: オプション crate が、文字列でない、空。
+// badCrate は Requirement.RUST_REQ20 の箇条「オプション `crate` が、文字列でない…」のうち、入力 rust20 が持たない形: オプション crate が、文字列でない、空。
 func badCrate(t *testing.T) {
 	view := loadViews(t, "states")[0]
 	for name, value := range map[string]any{"文字列でない": 1.0, "空": ""} {
@@ -250,7 +250,9 @@ func badCrate(t *testing.T) {
 	}
 }
 
-// otherCrate は Requirement.RUST_REQ20 の四つ目から: 型を使う別の名前空間 M の、型の置き場の単位の source_dir が、U と違う（別の
+// otherCrate は Requirement.RUST_REQ20 の、型の置き場の単位の箇条（「型を使う別の名前空間 M の、型の置き場の単位…」
+// 「型の置き場の単位が、U と違う `source_dir` なのに…」「型の置き場の単位が、U と同じ `source_dir` なのに…」）と、
+// 「U の `mod.rs` が宣言するモジュール…」の箇条: 型を使う別の名前空間 M の、型の置き場の単位の source_dir が、U と違う（別の
 // クレート）とき、置き場の単位の crate がなければ、断る。crate が、クレートの区切りと食い違えば、断る。U の mod.rs が、その crate の
 // 名前のモジュールを宣言すれば、断る。入力 types の、名前空間 app の View の、設定だけを変える。断らない形の出力の持ち主は、入力 crates。
 func otherCrate(t *testing.T) {
@@ -392,7 +394,7 @@ func sameNamespaceOtherDir(t *testing.T) {
 	}
 }
 
-// readsNothing は Requirement.RUST_REQ15 の一つ目: 作業ディレクトリと環境に依らない。
+// readsNothing は Requirement.RUST_REQ15 の箇条「同じ `View` から、同じバイト列を返す…」: 作業ディレクトリと環境に依らない。
 func readsNothing(t *testing.T) {
 	views := loadViews(t, "types")
 	want, diags := emitViews(t, views)
