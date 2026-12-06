@@ -6,7 +6,7 @@
 
 ## `plugins/valid/validvocab`（外へ出す）
 
-`plugins/valid/docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ2`（形式）、`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」「診断」と、使い方の決まり（`plugins/valid/spec/requirements.hozo` の要求 `hozo.valid.Requirement`）の写し: 語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugins/http/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 LANG_ADR66）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
+`plugins/valid/docs/plugin-valid.md`「制約」、`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ2`（形式）、`Check.Targets`（確かめる型）、`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」「診断」と、使い方の決まり（`plugins/valid/spec/requirements.hozo` の要求 `hozo.valid.Requirement`）の写し: 語彙 `valid` の、言語に依らない読み解き。語彙のプラグイン `valid`（`plugins/valid`）と、`valid` の制約を読むプラグイン（`go-valid`、`go-cli`、`plugins/http/httpvocab` を通して語彙のプラグイン `http`）が共有する（決定 LANG_ADR66）。読むのは `ir.Program` だけで、単位にも、言語にも、依らない。
 
 ```go
 const Namespace = "valid"                              // この語彙の名前空間
@@ -21,10 +21,12 @@ type Problem struct { Code, Message string }           // 制約の使い方の�
 func Scalar(p *ir.Program, s *ir.Scalar) ([]Constraint, []Problem)             // scalar に付いた標準の制約（書かれた順）と、誤り
 func Field(p *ir.Program, m *ir.Model, f *ir.Field) ([]Constraint, []Problem)  // model のフィールドに付いた標準の制約（書かれた順）と、誤り
 func CoreOf(p *ir.Program, t ir.Type) (ir.CoreName, bool)                      // 元の型（scalar の継承を辿った核の型）
+func Checked(p *ir.Program) map[string]bool                                     // 確かめる型（Check.Targets）の scalar、model、union の FQN の集合
+func Through(p *ir.Program, t ir.Type) ir.Type                                  // フィールドの型を、optional、array、インデックスの model の値を通して見た型
 type Mismatch struct { Decorator, Text, Scalar string } // 値が合わなかった制約一つ: デコレータの FQN（valid.min）、書き方（@valid.min(1)）、
                                                        // scalar に付いた制約なら、その scalar の FQN（フィールドに付いたものなら ""）
 func CheckLiteral(p *ir.Program, field *ir.Field, lit ir.Literal) []Mismatch   // リテラル lit が、フィールド field の制約に合うか。合わなかった制約を返す
 ```
 
-- 制約を出すトランスパイラは、`Scalar` と `Field` で、自分の出力の型の制約を読む。誤り（`Problem`）が返れば、語彙のプラグインの検査を通っていない仕様で、トランスパイラは、診断にせず、異常終了する（`plugins/go-valid/docs/plugin-go-valid.md`「診断」）。
+- 制約を出すトランスパイラは、`Checked` で、どの型の値を確かめるかを求め（規則を自分で計算しない。決定 VALID_ADR8）、`Scalar` と `Field` で、自分の出力の型の制約を読む。誤り（`Problem`）が返れば、語彙のプラグインの検査を通っていない仕様で、トランスパイラは、診断にせず、異常終了する（`plugins/go-valid/docs/plugin-go-valid.md`「診断」）。
 - `CheckLiteral` は、値一つを制約で確かめる、ただ一つの写し（`plugins/valid/docs/plugin-valid.md`「値一つを確かめる」）。境界のデコレータが補う値（`@http.default`、`@cli.default`）を、`http` の HTTP_REQ21 と、`go-cli` の GOCLI_REQ19 が、これで確かめる。リテラルがフィールドの型に渡せることは、呼ぶ側が先に確かめる（HTTP_REQ20、GOCLI_REQ18）。`format` は `runtime.CheckFormat` を、そのまま呼ぶ（`runtime` に依存するのは、このため）。

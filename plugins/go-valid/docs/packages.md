@@ -6,11 +6,10 @@
 
 ## `plugins/go-valid/govalid`（外へ出す）
 
-`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ1` の規則の写し。`go-valid` と、`Validate` を呼ぶ相乗り（`go-http`、`go-cli`）が共有する。どのデコレータが `@valid.*` かは、`plugins/valid/validvocab` の `Applied`。
+`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ1` の規則の写し。`go-valid` と、`Validate` を呼ぶ相乗り（`go-http`、`go-cli`）が共有する。確かめる型の規則は、`plugins/valid/validvocab` の `Checked`（`plugins/valid/spec/valid.hozo` の `Check.Targets`）で、ここは、それを Go の `Validate` に読み替えるだけ。
 
 ```go
-func HasValidate(p *ir.Program, typeFQN string) bool   // その scalar か model が Validate を持つか。仕様だけで決まる
-func Through(p *ir.Program, t ir.Type) ir.Type         // フィールドの型を、optional、array、インデックスの model の値を通して見た型
+func HasValidate(p *ir.Program, typeFQN string) bool   // その scalar か model が Validate を持つか（validvocab.Checked に入る scalar と model）。仕様だけで決まる
 const Transpiler = "go-valid"                          // Validate を出すトランスパイラの名前
 func Unlisted(view *ir.View, namespace string) (unit int, ok bool)   // view の単位から見た namespace の型の置き場の単位が、transpilers に go-valid を並べていなければ、
                                                        // その単位が何番目の [[emit]] かと true。並べていれば、または置き場がなければ、0 と false

@@ -7,7 +7,7 @@
 ほかのことの持ち主（決定 VALID_ADR5）:
 
 - 生成する Go のコード（どの型が `Validate` を持つか、`validate.go` の形、制約の条件の Go の式、違反の形）: `plugins/go-valid/spec/go-valid.hozo` の要求 `hozo.govalid.Requirement`。
-- 制約が、どの値を通すか（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。go-valid の単体テストが、これも満たす。
+- 制約が、どの値を通すかと、どの型の値を、どの順に確かめ、違反をどう返すか（言語に依らない約束）: `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint` と `valid.contracts.Check`。go-valid の単体テストが、これも満たす。
 - 制約を何に付けられるかと、その検査（VALID_REQ*）: `plugins/valid/docs/plugin-valid.md`。
 - マニフェスト: `plugins/go-valid/hozo-plugin.toml`。
 - 仕様を断る決まり（エラーコードと、条件と、重さ）: 「診断」が指す。
