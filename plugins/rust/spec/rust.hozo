@@ -804,7 +804,7 @@ namespace hozo.rustbase {
     /**
      * 配線の本体。
      *
-     * 単位の対象の配線ごとに、`wiring.rs` の `impl Impl` に、メソッドを一つ出す。コメントは Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。実行の順序は、文を辿る順（`main/docs/check.md`「Sig(O, v)」）で、並列にはしない。継ぎ目を持つ配線は、このメソッドの名前が中身の名前（`login_body`）になる。本体の規則は変わらない（Requirement.RUST_REQ10（継ぎ目））。骨組みは、決定 RUST_ADR8、RUST_ADR13 が決めた。細部は、決定 RUST_ADR23〜RUST_ADR32 が決めた。「match」の細部は、決定 RUST_ADR34〜RUST_ADR47 が決めた。
+     * 単位の対象の配線ごとに、`wiring.rs` の `impl Impl` に、メソッドを一つ出す。コメントは Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。実行の順序は、文を辿る順（`main/docs/check.md`「Sig(O, v)」）で、並列にはしない。継ぎ目を持つ配線は、このメソッドの名前が中身の名前（`login_body`）になる。本体の規則は変わらない（Requirement.RUST_REQ10（継ぎ目））。骨組みは、決定 RUST_ADR8、RUST_ADR13 が決めた。細部は、決定 RUST_ADR23〜RUST_ADR32 が決めた。「match」の細部は、決定 RUST_ADR34〜RUST_ADR48 が決めた。
      *
      * ```rust
      * pub fn authenticate(&self, token: &Option<Token>) -> Result<Session, hozo_runtime::Error> {
@@ -984,7 +984,7 @@ namespace hozo.rustbase {
      *   - **パターン**は、外での型と、絞り込んだ型から作る（ケースの `as` の絞り込みの種類は、読まない）。外での型が `optional` で、絞り込んだ型が `optional` でなければ `Some(…)`。そこまでの型が union で、絞り込んだ型が、そのアームの型なら `<Union>::<アーム>(v<n>)`（同じ型のアームが二つ以上なら、`\|` でつなぎ、丸かっこで囲む: `let (<Union>::A(v<n>) \| <Union>::B(v<n>)) = …`）。両方なら、入れ子（`Some(<Union>::<アーム>(v<n>))`）。`Some(…)` の中では、`\|` でつないだものを、丸かっこで囲まない（`Some(<Union>::A(v<n>) \| <Union>::B(v<n>))`）: 囲むと、Rust のコンパイラが warning を出す。
      *   - `=` の右は、仕様に書いた対象を、`match` の対象と同じに書いたもの（`&<対象>`。`Box` の中の値を束ねた名前は `&**v<n>`）。対象を、先に `let v<n>` に受けていても、その `v<n>` ではない。
      *   - 当たらない場合のないパターン（`optional` を外さず、union の、どのアームも、絞り込んだ型。アームが一つだけの union と、同じ型のアームだけを持つ union）は、`else` を付けず、一行（`let <Union>::<アーム>(v<n>) = &<対象>;`、`let (<Union>::A(v<n>) \| <Union>::B(v<n>)) = &<対象>;`）: `else` があると、Rust のコンパイラが warning を出す。
-     *   - **scalar に絞り込む**（`string` を `Email` に）ときは、束ねずに、`<scalar>(<値>)` で包んだ式に置き換える（`Email(<String>::clone(&addr))`）。パターンで取り出した値を、さらに scalar に絞り込むとき（`string?` を `Email` に）は、束ねた名前を包む（`Email(<String>::clone(&v<n>))`）。
+     *   - **scalar に絞り込む**（`string` を `Email` に）ときは、束ねずに、`<scalar>(<値>)` で包んだ式に置き換える（`Email(<String>::clone(&addr))`）。パターンで取り出した値を、さらに scalar に絞り込むとき（`string?` を `Email` に）は、束ねた名前を包む（`Email(<String>::clone(&v<n>))`）。絞り込んだ scalar の元の型が、また scalar なら（`scalar Work extends Email`）、元の型から順に、内から包む（`Work(Email(<String>::clone(&addr)))`）。
      *   - リテラルの型に絞り込んだ対象は、そのリテラルの式で、`let` を置かない。
      *   - **アームの本体が、絞り込んだ対象を使わなければ、`let` を置かない**（使わない名前に、Rust のコンパイラが warning を出す）。
      *   - **述語で決まる状態の分類での `match`**（`match (by C)`）は、`match` の前に、状態を読まない。アームが、絞り込んだ状態を使うなら、そのアームのブロックの頭で、その状態を読み（「状態の参照」の `let`）、続けて、上の `let … else` を置く。アームの中の、その状態の参照は、その値を使う。

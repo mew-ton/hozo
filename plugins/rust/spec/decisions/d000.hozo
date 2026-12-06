@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR47）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR48）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR47 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR48 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1322,5 +1322,21 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUST_ADR42)
     RUST_ADR47;
+
+    /**
+     * 配線の本体の `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」）で、述語で決まる分類のアームが、対象を、scalar を元にする
+     * scalar（`scalar Email extends string; scalar Work extends Email;` の `Work`）に絞り込むとき、アームの中の対象は、値を、元の型から
+     * 順に、内から包んだ式（`string` の `addr` を `Work` に: `Work(Email(<String>::clone(&addr)))`）。
+     *
+     * @adr.context 決定 RUST_ADR44 は、scalar に絞り込んだ対象を、`<scalar>(<値>)` で包んだ式に置き換える、と決めていた
+     *   （`string` を `Email` に: `Email(<String>::clone(&addr))`）。絞り込んだ scalar の元の型が、また scalar のときの書き方は、
+     *   決めていなかった。Rust の scalar の型（`pub struct Work(pub Email);`）は、元の型の値を一つ持つので、`Work(<String の値>)` は、
+     *   コンパイルが通らない。
+     * @adr.consequence 包む深さは、絞り込んだ scalar から、対象の型までの、`extends` の段の数。
+     * @adr.alternative scalar を元にする scalar に絞り込む `match` を、断る: 検査を通った仕様を、基底が断ることになる。書き方は、
+     *   一段の場合の繰り返しで、決まる
+     */
+    @adr.proposed
+    RUST_ADR48;
   }
 }
