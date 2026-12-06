@@ -87,6 +87,8 @@ func JSONConstsOf(model reflect.Type) []JSONConst { return jsonConsts[model] }
 //   - 同じキーを二度持つオブジェクトは、読めない値（決定 GO_ADR80）: 自分で辿るオブジェクト（構造体、インデックスの model、union の
 //     アーム）は、キーと値に分けるときに確かめる（jsonSplit。無視するキーも。無視するキーの値の中は、見ない）。any（unknown）の
 //     値は、encoding/json に渡す前に、中のオブジェクトを、入れ子の中まで確かめる（jsonUnique）。
+//   - any（unknown）の値の中の数は、json.Number（JSON に書かれた字の並びのまま）で読む。オブジェクトは map[string]any、配列は
+//     []any、文字列は string、真偽は bool（決定 GO_ADR90）。MarshalJSON は、json.Number を、持っている字の並びのまま書く。
 //
 // encoding/json に渡すのは、文字列、数、真偽、自分の読み方を持つ型（日時の型）の値と、any（unknown）の値の全体。基底が出さない形
 // （バイト列、固定長の配列）も、そのまま渡す。
@@ -162,7 +164,10 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 			if err := jsonUnique(data); err != nil {
 				return err
 			}
-			return json.Unmarshal(data, dst.Addr().Interface())
+			// 数は、json.Number で読む（float64 にしない: 2^53 を超える整数が、読んで書くと、変わる。決定 GO_ADR90）
+			dec := json.NewDecoder(bytes.NewReader(data))
+			dec.UseNumber()
+			return dec.Decode(dst.Addr().Interface())
 		}
 		found := -1
 		obj, err := jsonSplit(data)
