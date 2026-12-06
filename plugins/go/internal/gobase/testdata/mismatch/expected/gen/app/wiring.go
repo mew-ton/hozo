@@ -17,6 +17,7 @@ func (o *ops) SendDraft(ctx context.Context, text *string) (string, error) {
 	}
 	switch k0 {
 	case DraftSendable:
+		runtime.MustNarrow(text != nil, "app.Draft", "Sendable")
 		return o.Send(ctx, Email(*text))
 	case DraftBlank:
 		return "blank", nil
@@ -35,10 +36,34 @@ func (o *ops) ClearAndSend(ctx context.Context, text *string) (string, error) {
 	}
 	switch k0 {
 	case DraftSendable:
+		runtime.MustNarrow(text != nil, "app.Draft", "Sendable")
 		if err := o.draft.ClearDraft(ctx); err != nil {
 			return "", err
 		}
 		return o.Send(ctx, Email(*text))
+	case DraftBlank:
+		return "blank", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.Draft"}
+}
+
+// NoteDraft は op app.noteDraft。
+//
+// Reads: app.draft
+func (o *ops) NoteDraft(ctx context.Context, text *string) (string, error) {
+	// match (text by app.Draft)
+	k0, err := ClassifyDraft(ctx, o.draft_, text)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case DraftSendable:
+		runtime.MustNarrow(text != nil, "app.Draft", "Sendable")
+		draft, err := o.draft.Get(ctx)
+		if err != nil {
+			return "", err
+		}
+		return o.Note(ctx, Email(*text), draft)
 	case DraftBlank:
 		return "blank", nil
 	}
@@ -70,6 +95,7 @@ func (o *ops) SendMails(ctx context.Context, addrs []string) (int64, error) {
 	}
 	switch k0 {
 	case MailsListed:
+		runtime.MustNarrow(addrs != nil, "app.Mails", "Listed")
 		var v0 []Email
 		if addrs != nil {
 			v0 = make([]Email, len(addrs))
@@ -82,6 +108,40 @@ func (o *ops) SendMails(ctx context.Context, addrs []string) (int64, error) {
 		return 0, nil
 	}
 	return 0, &runtime.ClassificationError{Classify: "app.Mails"}
+}
+
+// MaybeShow は op app.maybeShow。
+func (o *ops) MaybeShow(ctx context.Context, page Page) (string, error) {
+	// match (page by app.MaybeShown)
+	k0, err := ClassifyMaybeShown(ctx, o.maybeShown, page)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case MaybeShownHasTitle:
+		runtime.MustNarrowTo[Title](page, "app.MaybeShown", "HasTitle")
+		return o.TitleOf(ctx, page.(Title))
+	case MaybeShownNoTitle:
+		return "untitled", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.MaybeShown"}
+}
+
+// MaybeTitle は op app.maybeTitle。
+func (o *ops) MaybeTitle(ctx context.Context, page Page) (string, error) {
+	// match (page by app.MaybeShown)
+	k0, err := ClassifyMaybeShown(ctx, o.maybeShown, page)
+	if err != nil {
+		return "", err
+	}
+	switch k0 {
+	case MaybeShownHasTitle:
+		runtime.MustNarrowTo[Title](page, "app.MaybeShown", "HasTitle")
+		return page.(Title).Title, nil
+	case MaybeShownNoTitle:
+		return "untitled", nil
+	}
+	return "", &runtime.ClassificationError{Classify: "app.MaybeShown"}
 }
 
 // Show は op app.show。
@@ -99,6 +159,7 @@ func (o *ops) Show(ctx context.Context) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		runtime.MustNarrowTo[Title](page, "app.PageKind", "Titled")
 		return o.TitleOf(ctx, page.(Title))
 	case PageKindUntitled:
 		return "untitled", nil
@@ -121,6 +182,7 @@ func (o *ops) ShowNext(ctx context.Context) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		runtime.MustNarrow(next != nil, "app.NextKind", "Present")
 		return o.Describe(ctx, next)
 	case NextKindAbsent:
 		return "absent", nil
@@ -143,11 +205,67 @@ func (o *ops) TotalScores(ctx context.Context) (int64, error) {
 		if err != nil {
 			return 0, err
 		}
+		runtime.MustNarrow(scores != nil, "app.ScoresKind", "Scored")
 		return o.Total(ctx, scores)
 	case ScoresKindUnscored:
 		return 0, nil
 	}
 	return 0, &runtime.ClassificationError{Classify: "app.ScoresKind"}
+}
+
+// CountNotedLines は op app.countNotedLines。
+//
+// Reads: app.lines, app.draft
+func (o *ops) CountNotedLines(ctx context.Context) (int64, error) {
+	// match (by app.LinesKind)
+	k0, err := ClassifyLinesKind(ctx, o.linesKind)
+	if err != nil {
+		return 0, err
+	}
+	switch k0 {
+	case LinesKindLined:
+		lines, err := o.lines.Get(ctx)
+		if err != nil {
+			return 0, err
+		}
+		runtime.MustNarrow(lines != nil, "app.LinesKind", "Lined")
+		draft, err := o.draft.Get(ctx)
+		if err != nil {
+			return 0, err
+		}
+		return o.CountNoted(ctx, lines, draft)
+	case LinesKindUnlined:
+		return 0, nil
+	}
+	return 0, &runtime.ClassificationError{Classify: "app.LinesKind"}
+}
+
+// CountBoth は op app.countBoth。
+//
+// Reads: app.lines, app.next
+func (o *ops) CountBoth(ctx context.Context) (int64, error) {
+	// match (by app.Both)
+	k0, err := ClassifyBoth(ctx, o.both)
+	if err != nil {
+		return 0, err
+	}
+	switch k0 {
+	case BothReady:
+		lines, err := o.lines.Get(ctx)
+		if err != nil {
+			return 0, err
+		}
+		runtime.MustNarrow(lines != nil, "app.Both", "Ready")
+		next, err := o.next.Get(ctx)
+		if err != nil {
+			return 0, err
+		}
+		runtime.MustNarrow(next != nil, "app.Both", "Ready")
+		return o.CountDescribed(ctx, lines, next)
+	case BothUnready:
+		return 0, nil
+	}
+	return 0, &runtime.ClassificationError{Classify: "app.Both"}
 }
 
 // CountLines は op app.countLines。
@@ -165,6 +283,7 @@ func (o *ops) CountLines(ctx context.Context) (int64, error) {
 		if err != nil {
 			return 0, err
 		}
+		runtime.MustNarrow(lines != nil, "app.LinesKind", "Lined")
 		return o.Count(ctx, lines)
 	case LinesKindUnlined:
 		return 0, nil

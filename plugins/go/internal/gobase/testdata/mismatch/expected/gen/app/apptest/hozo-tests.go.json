@@ -1,14 +1,19 @@
 {
   "tests": [
-    {"name": "app.send/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 107, "end": 114}},
-    {"name": "app.sendAll/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 120, "end": 127}},
-    {"name": "app.titleOf/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 133, "end": 140}},
-    {"name": "app.describe/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 146, "end": 153}},
-    {"name": "app.count/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 159, "end": 166}},
-    {"name": "app.total/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 172, "end": 179}},
+    {"name": "app.send/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 152, "end": 159}},
+    {"name": "app.sendAll/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 165, "end": 172}},
+    {"name": "app.titleOf/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 178, "end": 185}},
+    {"name": "app.describe/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 191, "end": 198}},
+    {"name": "app.count/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 204, "end": 211}},
+    {"name": "app.total/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 217, "end": 224}},
+    {"name": "app.note/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 230, "end": 237}},
+    {"name": "app.countNoted/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 243, "end": 250}},
+    {"name": "app.countDescribed/OK", "file": "gen/app/apptest/leaves.go", "lines": {"start": 256, "end": 263}},
     {"name": "app.Draft/Sendable", "file": "gen/app/apptest/classify.go", "lines": {"start": 26, "end": 32}},
     {"name": "app.Draft/Blank", "file": "gen/app/apptest/classify.go", "lines": {"start": 35, "end": 41}},
     {"name": "app.Mails/Listed", "file": "gen/app/apptest/classify.go", "lines": {"start": 60, "end": 66}},
-    {"name": "app.Mails/Unlisted", "file": "gen/app/apptest/classify.go", "lines": {"start": 69, "end": 75}}
+    {"name": "app.Mails/Unlisted", "file": "gen/app/apptest/classify.go", "lines": {"start": 69, "end": 75}},
+    {"name": "app.MaybeShown/HasTitle", "file": "gen/app/apptest/classify.go", "lines": {"start": 94, "end": 100}},
+    {"name": "app.MaybeShown/NoTitle", "file": "gen/app/apptest/classify.go", "lines": {"start": 103, "end": 109}}
   ]
 }

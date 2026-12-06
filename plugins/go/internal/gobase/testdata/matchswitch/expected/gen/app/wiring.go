@@ -227,6 +227,7 @@ func (o *ops) Mail(ctx context.Context, addr string, contact *string) (string, e
 	}
 	switch k1 {
 	case ContactMail:
+		runtime.MustNarrow(contact != nil, "app.Contact", "Mail")
 		return o.Send(ctx, Email(*contact))
 	case ContactText:
 		return *contact, nil
@@ -437,6 +438,7 @@ func (o *ops) MaybeMails(ctx context.Context, addrs []string) ([]Email, error) {
 		}
 		return v0, nil
 	case MaybeManyListed:
+		runtime.MustNarrow(addrs != nil, "app.MaybeMany", "Listed")
 		var v1 []Email
 		if addrs != nil {
 			v1 = make([]Email, len(addrs))
@@ -589,6 +591,7 @@ func (o *ops) MemoMail(ctx context.Context) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		runtime.MustNarrow(memo != nil, "app.MemoKind", "Mailable")
 		first, err := o.Send(ctx, Email(*memo))
 		if err != nil {
 			return "", err
@@ -647,6 +650,7 @@ func (o *ops) SendDraft(ctx context.Context) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		runtime.MustNarrow(draft != nil, "app.DraftKind", "Sendable")
 		if err := o.draft.ClearDraft(ctx); err != nil {
 			return "", err
 		}

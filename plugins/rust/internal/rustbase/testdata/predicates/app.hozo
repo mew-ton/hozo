@@ -330,6 +330,15 @@ namespace app {
     }
   }
 
+  // 食い違いが届くケース（Mail。絞り込みの種類は predicate）のアームが、ほかの状態（token）を読む: 述語が偽れば、let … else で
+  // 止まり、token は、読まれない（決定 LANG_ADR156）
+  export fn pickMail(contact: string?) {
+    match (contact by Contact) {
+      Mail => note(contact, token);
+      else => none;
+    }
+  }
+
   // 外側のアームが絞り込んだ対象: 外での型は、外側のアームの中の型。分類の対象の型（Item?）と違うので、let v<n> に受け、
   // 絞り込んだ型（Item）は、外と同じなので、let … else を置かない
   export fn known(name: string): string {

@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR155）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR156）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR155 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR156 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1403,9 +1403,7 @@ namespace hozo.decisions {
      * @adr.consequence 値の形で判る食い違いは、どの基底でも、同じ所（アームの頭）で止まり、当たらない値が、絞り込んだ型の値と
      *   して使われることも、アームの効果が、半ばまで動くことも、ない。値の形で判らない食い違い（`string as Email`）は、どの
      *   基底でも、止まらず、誤った値が、絞り込んだ型の値として、先へ進む。op の `throws` に、足すものはない。基底 `go` は、
-     *   この約束を、二点で満たしていない: Go の型が `nil` を持つ位置では、止まらない。止まる位置でも、止まる所が、アームの
-     *   頭ではなく、絞り込んだ値を初めて使う式。どちらも、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「絞り込んだ値」が、
-     *   満たしていないことを言う。
+     *   アームの頭に、確かめて panic する文を置く（決定 GO_ADR92）。
      * @adr.alternative どの基底も、分類の誤りを、失敗の値として返す、と決める: 実行時の例外を、失敗の値で運ばない言語の基底が、
      *   仕様の例外と同じ道に、仕様にない失敗を載せることになる。述語の誤りは、仕様が言う失敗ではなく、その言語の、実行時の
      *   例外の扱いに、任せられる
@@ -1659,5 +1657,50 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR155;
+
+    /**
+     * 述語が、宣言と食い違うケースを返したとき（約束 `language.contracts.Base.PredicateMismatch`）、基底が出したコードが止まるのは、
+     * アームの本体だけが使う状態（約束 `language.contracts.Base.StateRead`）を読む前。アームに入って、絞り込んだ対象が状態なら、
+     * その状態を読んだ後、ほかの何よりも先に、確かめる。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * state draft: nullable<string>;
+     * state token: nullable<string>;
+     * classify DraftKind of draft { Sendable: draft as Email; Blank; }
+     * fn note(addr: Email, token: string?): string;
+     * fn sendDraft(): string {
+     *   return match (by DraftKind) {
+     *     Sendable => note(draft, token);
+     *     Blank => "blank";
+     *   };
+     * }
+     * ```
+     *
+     * 値のない `draft` に、述語が `Sendable` を返すと、`sendDraft` は、`draft` を読み、食い違いの失敗で止まる。`token` は、
+     * 読まれない。`token` を読むことが失敗する作りでも、返るのは、食い違いの失敗。
+     *
+     * - 絞り込んだ対象が、引数や `val` の値（値の分類、op の分類）なら、アームに入って、最初に確かめる。
+     * - 絞り込んだ状態が二つ以上（対象の状態が二つ以上の、状態の分類）なら、状態ごとに、読んで、確かめる: 一つ目が食い違って
+     *   いれば、二つ目は、読まれない。
+     * - `match` の前に読んだ状態（`match` の対象に書いた状態と、その文より前の文が読んだ状態）は、この決まりの外。
+     *
+     * @adr.context 約束 `Base.PredicateMismatch` は、値の形で判る食い違いで、基底が出したコードが、アームの頭で止まり、アームの
+     *   本体の効果が、一つも動かないことを求める（決定 LANG_ADR145）。約束 `Base.StateRead` は、アームの本体だけが使う状態を、
+     *   そのアームの中で読む、と言う（決定 LANG_ADR149）。食い違いの確かめと、その読みの、どちらが先かは、どちらの約束も、
+     *   言っていなかった。基底 `rust` は、確かめ（アームの頭の `let … else`）を、先に置いていた。基底 `go` に、アームの頭で
+     *   確かめる文を置くと決めた決定 GO_ADR92 は、その文を、アームの本体だけが使う状態の読みの前と後の、どちらに置くかを、
+     *   決める必要があった。後ろに置くと、食い違いがあっても、ほかの状態が、一度読まれ、その読みが失敗すれば、食い違いでは
+     *   なく、読みの失敗で止まる。
+     * @adr.consequence 「アームの頭で止まる」が、基底によらない、一つの点になる: 食い違った値のまま、アームの中の読みは、進まない。
+     *   状態を読む回数と、食い違いと読みの失敗が重なったときに返る失敗が、基底で同じになる。基底 `go` は、確かめの文を、
+     *   アームの本体だけが使う状態の読みの前に置く。基底 `rust` の出力は、変わらない。
+     * @adr.alternative 順を、基底に任せる: 読むことは、効果ではないが、状態の単位の実装（人のコード）は、読まれた回数と、読みの
+     *   失敗を、見ることができる。同じ仕様と、同じ誤った述語で、見えるものが、基底によって違う
+     * @adr.alternative アームの本体の式が使う状態を、すべて読んでから、確かめる: 食い違った値を持ったまま、アームの中の読みが
+     *   進む。読みが失敗すると、述語の誤りが、読みの失敗に隠れる
+     */
+    @adr.proposed
+    LANG_ADR156;
   }
 }

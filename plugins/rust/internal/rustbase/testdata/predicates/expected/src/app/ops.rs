@@ -106,6 +106,12 @@ pub trait Ops {
     /// Effects: app.note
     fn pick(&self, contact: &Option<String>) -> Result<(), hozo_runtime::Error>;
 
+    /// pick_mail は op app.pickMail。
+    ///
+    /// Reads: app.token
+    /// Effects: app.note
+    fn pick_mail(&self, contact: &Option<String>) -> Result<(), hozo_runtime::Error>;
+
     /// known は op app.known。
     fn known(&self, name: &String) -> Result<String, hozo_runtime::Error>;
 
@@ -368,6 +374,10 @@ impl Ops for Impl {
 
     fn pick(&self, contact: &Option<String>) -> Result<(), hozo_runtime::Error> {
         Impl::pick(self, contact)
+    }
+
+    fn pick_mail(&self, contact: &Option<String>) -> Result<(), hozo_runtime::Error> {
+        Impl::pick_mail(self, contact)
     }
 
     fn known(&self, name: &String) -> Result<String, hozo_runtime::Error> {

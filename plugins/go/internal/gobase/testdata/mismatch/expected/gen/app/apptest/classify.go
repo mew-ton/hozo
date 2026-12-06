@@ -76,3 +76,37 @@ func RunMails(t *testing.T, cases app.MailsCases, x MailsExamples) {
 		})
 	})
 }
+
+// MaybeShownExamples は、分類 app.MaybeShown の判定の、ケースごとの例: そのケースに当たる値。
+// メソッドが一つでも足りない値は、RunMaybeShown に渡すところでコンパイルできない。
+type MaybeShownExamples interface {
+	// HasTitle は、ケース HasTitle に当たる値。
+	HasTitle() app.Page
+	// NoTitle は、ケース NoTitle に当たる値。
+	NoTitle() app.Page
+}
+
+// RunMaybeShown は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
+// ケースごとに、例の値を、判定関数 ClassifyMaybeShown に渡し、そのケースになることを確かめる。
+func RunMaybeShown(t *testing.T, cases app.MaybeShownCases, x MaybeShownExamples) {
+	t.Run("app.MaybeShown", func(t *testing.T) {
+		t.Run("HasTitle", func(t *testing.T) {
+			kind, err := app.ClassifyMaybeShown(context.Background(), cases, x.HasTitle())
+			if err != nil {
+				t.Fatalf("want case HasTitle, got error %v", err)
+			}
+			if kind != app.MaybeShownHasTitle {
+				t.Fatalf("want case HasTitle, got %s", [...]string{"HasTitle", "NoTitle"}[kind])
+			}
+		})
+		t.Run("NoTitle", func(t *testing.T) {
+			kind, err := app.ClassifyMaybeShown(context.Background(), cases, x.NoTitle())
+			if err != nil {
+				t.Fatalf("want case NoTitle, got error %v", err)
+			}
+			if kind != app.MaybeShownNoTitle {
+				t.Fatalf("want case NoTitle, got %s", [...]string{"HasTitle", "NoTitle"}[kind])
+			}
+		})
+	})
+}

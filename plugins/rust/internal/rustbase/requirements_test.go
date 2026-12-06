@@ -51,7 +51,10 @@ func (requirements) UnionJSON(t *testing.T) {
 // 述語が、宣言と食い違うケースを返したら、失敗の値（分類の誤り）を返して止まる
 func (requirements) PredicateMismatch(t *testing.T) {
 	// 値の形で判る食い違い（値がない。union の、別のアーム）は、アームの頭で、失敗の値で止まり、アームの本体の効果は、動かない
-	behaveOnly(t, "predicates", "let_else_returns_a_classification_error_when_the_value_does_not_fit_the_case", "state_classify_let_else_returns_a_classification_error", "optional_union_is_bound_through_some_and_the_variant")
+	behaveOnly(t, "predicates", "let_else_returns_a_classification_error_when_the_value_does_not_fit_the_case", "state_classify_let_else_returns_a_classification_error", "optional_union_is_bound_through_some_and_the_variant",
+		"let_else_stops_before_the_effects_of_the_arm",
+		// 確かめは、ほかの状態を読む前（決定 LANG_ADR156）: 一つ目の状態が食い違っていれば、二つ目の状態は、読まれない
+		"state_classify_of_two_states_checks_the_first_state_before_reading_the_second", "let_else_stops_before_reading_the_other_states_of_the_arm")
 }
 
 // 型で決まる分類の判定: 当たるケースは、値の形で決まる。どのケースにも当たらない値は、分類の誤り

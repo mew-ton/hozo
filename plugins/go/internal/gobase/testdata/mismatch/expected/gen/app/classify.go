@@ -41,6 +41,22 @@ func ClassifyMails(ctx context.Context, c MailsCases, v []string) (Mails, error)
 	return types.ClassifyMails(ctx, c, v)
 }
 
+// MaybeShown は値の分類。省略可能な union を、アームの型に（省略可能を外して、アームを取り出す）
+type MaybeShown = types.MaybeShown
+
+const (
+	MaybeShownHasTitle = types.MaybeShownHasTitle
+	MaybeShownNoTitle  = types.MaybeShownNoTitle
+)
+
+// MaybeShownCases は分類 app.MaybeShown のケースごとの述語。人が実装し、この分類を match に使う名前空間の New に渡す。
+type MaybeShownCases = types.MaybeShownCases
+
+// ClassifyMaybeShown は v を app.MaybeShown で分類する。すべての述語を呼び、真になった数を数える。
+func ClassifyMaybeShown(ctx context.Context, c MaybeShownCases, v Page) (MaybeShown, error) {
+	return types.ClassifyMaybeShown(ctx, c, v)
+}
+
 // PageKind は状態の分類。union を、アームの型に
 type PageKind int
 
@@ -195,4 +211,43 @@ func ClassifyLinesKind(ctx context.Context, s LinesKindState) (LinesKind, error)
 		return kind, nil
 	}
 	return kind, &runtime.ClassificationError{Classify: "app.LinesKind", Hits: hits}
+}
+
+// Both は状態の分類。対象の状態が二つ: 一つのケースが、二つの状態を絞り込む
+type Both int
+
+const (
+	BothReady Both = iota
+	BothUnready
+)
+
+// ClassifyBoth は、状態の分類 app.Both の今のケースを返す。すべての述語を呼び、真になった数を数える。
+func ClassifyBoth(ctx context.Context, s BothState) (Both, error) {
+	var hits []string
+	var kind Both
+	var first error
+	if ok, err := s.Ready(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Ready")
+		kind = BothReady
+	}
+	if ok, err := s.Unready(ctx); err != nil {
+		if first == nil {
+			first = err
+		}
+	} else if ok {
+		hits = append(hits, "Unready")
+		kind = BothUnready
+	}
+	if first != nil {
+		return kind, first
+	}
+	switch len(hits) {
+	case 1:
+		return kind, nil
+	}
+	return kind, &runtime.ClassificationError{Classify: "app.Both", Hits: hits}
 }

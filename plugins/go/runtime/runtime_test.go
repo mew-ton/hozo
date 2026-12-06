@@ -145,3 +145,47 @@ func TestCaseErrorMessage(t *testing.T) {
 		t.Error("CaseError が Exception を満たしている")
 	}
 }
+
+// mismatchOf は、f を呼んで、panic の値を返す（panic しなければ nil）。
+func mismatchOf(f func()) (recovered any) {
+	defer func() { recovered = recover() }()
+	f()
+	return nil
+}
+
+// MustNarrow と MustNarrowTo は、確かめが真なら、何もせず、偽なら、*PredicateMismatchError で panic する（plugins/go/spec/go.hozo の
+// Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と食い違うケースを返したとき」。決定 GO_ADR92）
+func TestMustNarrow(t *testing.T) {
+	type title struct{ Title string }
+	type problem struct{ Reason string }
+	want := PredicateMismatchError{Classify: "app.Draft", Case: "Sendable"}
+	passes := map[string]func(){
+		"MustNarrow(true)":         func() { MustNarrow(true, want.Classify, want.Case) },
+		"MustNarrowTo(the arm)":    func() { MustNarrowTo[title](title{"a"}, want.Classify, want.Case) },
+		"MustNarrowTo(an any arm)": func() { MustNarrowTo[any](1, want.Classify, want.Case) },
+	}
+	for name, f := range passes {
+		if r := mismatchOf(f); r != nil {
+			t.Errorf("%s が panic した: %v", name, r)
+		}
+	}
+	panics := map[string]func(){
+		"MustNarrow(false)":         func() { MustNarrow(false, want.Classify, want.Case) },
+		"MustNarrowTo(another arm)": func() { MustNarrowTo[title](problem{"b"}, want.Classify, want.Case) },
+		"MustNarrowTo(nil)":         func() { MustNarrowTo[title](nil, want.Classify, want.Case) },
+	}
+	for name, f := range panics {
+		m, ok := mismatchOf(f).(*PredicateMismatchError)
+		if !ok || *m != want {
+			t.Errorf("%s の panic の値 = %#v", name, mismatchOf(f))
+		}
+	}
+	// error を満たすが、仕様の例外（Exception）ではない
+	var err error = &want
+	if _, isException := err.(Exception); isException {
+		t.Error("*PredicateMismatchError が、Exception を満たす")
+	}
+	if got := err.Error(); got != "predicate mismatch: app.Draft returned Sendable for a value that is not of the narrowed type" {
+		t.Errorf("Error() = %q", got)
+	}
+}

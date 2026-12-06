@@ -24,6 +24,15 @@ type Ops interface {
 	// Total は op app.total。
 	Total(ctx context.Context, scores Scores) (int64, error)
 
+	// Note は op app.note。
+	Note(ctx context.Context, addr Email, draft *string) (string, error)
+
+	// CountNoted は op app.countNoted。
+	CountNoted(ctx context.Context, lines []string, draft *string) (int64, error)
+
+	// CountDescribed は op app.countDescribed。
+	CountDescribed(ctx context.Context, lines []string, page Page) (int64, error)
+
 	// SendDraft は op app.sendDraft。
 	SendDraft(ctx context.Context, text *string) (string, error)
 
@@ -32,11 +41,22 @@ type Ops interface {
 	// Effects: app.clearDraft
 	ClearAndSend(ctx context.Context, text *string) (string, error)
 
+	// NoteDraft は op app.noteDraft。
+	//
+	// Reads: app.draft
+	NoteDraft(ctx context.Context, text *string) (string, error)
+
 	// NameDraft は op app.nameDraft。
 	NameDraft(ctx context.Context, text *string) (string, error)
 
 	// SendMails は op app.sendMails。
 	SendMails(ctx context.Context, addrs []string) (int64, error)
+
+	// MaybeShow は op app.maybeShow。
+	MaybeShow(ctx context.Context, page Page) (string, error)
+
+	// MaybeTitle は op app.maybeTitle。
+	MaybeTitle(ctx context.Context, page Page) (string, error)
 
 	// Show は op app.show。
 	//
@@ -52,6 +72,16 @@ type Ops interface {
 	//
 	// Reads: app.scores
 	TotalScores(ctx context.Context) (int64, error)
+
+	// CountNotedLines は op app.countNotedLines。
+	//
+	// Reads: app.lines, app.draft
+	CountNotedLines(ctx context.Context) (int64, error)
+
+	// CountBoth は op app.countBoth。
+	//
+	// Reads: app.lines, app.next
+	CountBoth(ctx context.Context) (int64, error)
 
 	// CountLines は op app.countLines。
 	//
@@ -79,12 +109,21 @@ type Leaves interface {
 
 	// Total は op app.total。
 	Total(ctx context.Context, scores Scores) (int64, error)
+
+	// Note は op app.note。
+	Note(ctx context.Context, addr Email, draft *string) (string, error)
+
+	// CountNoted は op app.countNoted。
+	CountNoted(ctx context.Context, lines []string, draft *string) (int64, error)
+
+	// CountDescribed は op app.countDescribed。
+	CountDescribed(ctx context.Context, lines []string, page Page) (int64, error)
 }
 
 // New はこの名前空間の Ops を組み立てる。引数の並びは、leaves、状態の単位（宣言順）、分類の述語（FQN の辞書順）。
 // 引数が nil かどうかは確かめない。
-func New(leaves Leaves, draft DraftState, page PageState, next NextState, scores ScoresState, lines LinesState, pageKind PageKindState, nextKind NextKindState, scoresKind ScoresKindState, linesKind LinesKindState, draft_ DraftCases, mails MailsCases) Ops {
-	return &ops{leaves: leaves, draft: draft, page: page, next: next, scores: scores, lines: lines, pageKind: pageKind, nextKind: nextKind, scoresKind: scoresKind, linesKind: linesKind, draft_: draft_, mails: mails}
+func New(leaves Leaves, draft DraftState, page PageState, next NextState, scores ScoresState, lines LinesState, pageKind PageKindState, nextKind NextKindState, scoresKind ScoresKindState, linesKind LinesKindState, both BothState, draft_ DraftCases, mails MailsCases, maybeShown MaybeShownCases) Ops {
+	return &ops{leaves: leaves, draft: draft, page: page, next: next, scores: scores, lines: lines, pageKind: pageKind, nextKind: nextKind, scoresKind: scoresKind, linesKind: linesKind, both: both, draft_: draft_, mails: mails, maybeShown: maybeShown}
 }
 
 // ops は New が返す非公開の構造体。フィールドは New の引数そのまま。メソッドは、この名前空間の op のすべて。
@@ -99,8 +138,10 @@ type ops struct {
 	nextKind   NextKindState
 	scoresKind ScoresKindState
 	linesKind  LinesKindState
+	both       BothState
 	draft_     DraftCases
 	mails      MailsCases
+	maybeShown MaybeShownCases
 }
 
 func (o *ops) Send(ctx context.Context, addr Email) (string, error) {
@@ -125,4 +166,16 @@ func (o *ops) Count(ctx context.Context, lines []string) (int64, error) {
 
 func (o *ops) Total(ctx context.Context, scores Scores) (int64, error) {
 	return o.leaves.Total(ctx, scores)
+}
+
+func (o *ops) Note(ctx context.Context, addr Email, draft *string) (string, error) {
+	return o.leaves.Note(ctx, addr, draft)
+}
+
+func (o *ops) CountNoted(ctx context.Context, lines []string, draft *string) (int64, error) {
+	return o.leaves.CountNoted(ctx, lines, draft)
+}
+
+func (o *ops) CountDescribed(ctx context.Context, lines []string, page Page) (int64, error) {
+	return o.leaves.CountDescribed(ctx, lines, page)
 }

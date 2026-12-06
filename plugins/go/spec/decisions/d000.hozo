@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR91）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR94）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR91 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR94 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1440,7 +1440,126 @@ namespace hozo.decisions {
      *   失敗が載り、配線の「例外を受ける文」の後ろの文が、それを、op の失敗として、上に返す。述語の誤りは、仕様が言う失敗では
      *   なく、Go では、プログラムの誤りを panic で止める
      */
-    @adr.proposed
+    @adr.superseded(Decision000.GO_ADR92)
     GO_ADR91;
+
+    /**
+     * 述語で決まる分類の述語が、絞り込んだ型に、値の形で当たらない値に、そのケースを返したとき（約束
+     * `language.contracts.Base.PredicateMismatch`）、基底 `go` が出したコードは、アームの頭で、Go の panic で止まる。アームの頭に、
+     * パッケージ runtime の、確かめて panic する関数を呼ぶ文を、一つ置く（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の
+     * 「絞り込んだ値」の「述語が、宣言と食い違うケースを返したとき」）。
+     *
+     * ```go
+     * // classify DraftKind of draft { Sendable: draft as Email; Blank; }（draft は string?）
+     * case DraftKindSendable:
+     * 	draft, err := o.draft.Get(ctx)
+     * 	if err != nil {
+     * 		return "", err
+     * 	}
+     * 	runtime.MustNarrow(draft != nil, "app.DraftKind", "Sendable")
+     * 	if err := o.draft.ClearDraft(ctx); err != nil {
+     * 		return "", err
+     * 	}
+     * 	return o.Send(ctx, Email(*draft))
+     * ```
+     *
+     * | 絞り込み | アームの頭の文 |
+     * |---|---|
+     * | 省略可能を外す（`string?` を `Email` に、`string[]?` を `string[]` に、`Page?` を `Page` に） | `runtime.MustNarrow(<対象> != nil, "<分類の FQN>", "<ケース>")` |
+     * | union を、アームの型に（`Page` を `Title` に、`Page?` を `Title` に） | `runtime.MustNarrowTo[<アームの Go の型>](<対象>, "<分類の FQN>", "<ケース>")`（アームを包む型なら、その包む型） |
+     *
+     * - 省略可能を外す絞り込みでは、対象の Go の型（ポインタ、スライス（並び）、map（インデックスの model）、インターフェース
+     *   （union））によらず、`<対象> != nil` で確かめる。
+     * - panic の値は、`*runtime.PredicateMismatchError`（`Classify` は分類の FQN、`Case` はアームが受けるケースの名前。二つ以上なら
+     *   `, ` でつなぐ）。`error` を満たすが、仕様の例外（`runtime.Exception`）ではない。
+     * - 置く所は、アームの頭で、アームの本体だけが使う状態の `Get` より前（決定 LANG_ADR156）: 対象が、引数や `val` の値なら、
+     *   アームの、最初の文。対象が状態なら、その状態を、アームの頭で一度読む `Get`（決定 GO_ADR88）の、すぐ後ろ。
+     * - 置くのは、本体が、絞り込んだ対象を使うアームだけ。
+     * - 置くのは、食い違いが届くアームだけ: 絞り込みの種類が `predicate` の、値の分類と op の分類のケースと、述語で決まる状態の
+     *   分類のケース。値の分類と op の分類の、型で決まる絞り込み（`presence` / `variant` / `literal`）のケースは、値が
+     *   当たらなければ、判定関数 `Classify<C>` が、述語を呼ばないので、置かない。
+     * - 省略可能を外す式 `*<対象>` と、union のアームを取り出す式 `<対象>.(<型>)` は、アームの中の、対象を使う所に、そのまま残る。
+     *
+     * @adr.context 約束 `language.contracts.Base.PredicateMismatch` は、値の形で判る食い違い（省略可能を外す絞り込みで、値が
+     *   ない。union を、アームの型に絞り込んで、値が、そのアームでない）で、基底が出したコードが、アームの頭で、その言語の、
+     *   実行時の例外に当たるもので止まり、アームの本体の効果が、一つも動かないことを求める（決定 LANG_ADR145）。基底 `go` は、
+     *   確かめるコードを出さず、アームの中で、絞り込んだ値を初めて使う式（`*<対象>`、`<対象>.(<型>)`）が、Go の panic になる
+     *   ことに任せていた（決定 GO_ADR91）。そのため、約束を、二点で満たしていなかった: 省略可能を外しても、Go の型が変わらない
+     *   対象（並び、インデックスの model、union）は、panic する式がなく、値のない `nil` が、絞り込んだ型の値として、葉の op に
+     *   渡っていた。panic する対象でも、その式より前に書いた効果は、動いていた。
+     * @adr.consequence 値の形で判る食い違いは、対象の Go の型によらず、アームの頭の、同じ形の文で止まり、panic の値から、どの
+     *   分類の、どのケースの述語が、食い違ったかが、分かる。panic の値は、Go の実行時の誤り（`runtime.Error`）では、なくなる。
+     *   絞り込んだ対象を使うアームの出力に、一行が足される。値の形で判らない食い違い（`string as Email`）のアームと、絞り込んだ
+     *   対象を使わないアームの出力は、変わらない。基底は、`panic` を呼ぶコードを、じかには出さない（決定 GO_ADR93）。panic は、
+     *   `error` で返らないので、配線の「例外を受ける文」は、受けない。
+     * @adr.alternative 確かめを足さず、絞り込んだ値の式を、アームの頭で、変数に受ける（`v0 := *draft`、`v0 := page.(Title)`）:
+     *   ポインタと union では、Go が panic させるが、並びとインデックスの model と、省略可能を外すだけの union には、panic する式が
+     *   ない。その位置にだけ、別の確かめを足すと、止まり方と、panic の値が、対象の Go の型で分かれる
+     * @adr.alternative 基底が、`if <対象> == nil { panic(…) }` を出す: アームごとに、三行になる。union のアームの確かめは、
+     *   `if _, ok := <対象>.(<型>); !ok { panic(…) }` で、形が、もう一つ増える
+     * @adr.alternative 判定関数 `Classify<C>` が、述語を呼ぶ前に、値の形を確かめる: 状態の分類の判定関数は、状態の値を受け
+     *   取らない。値の分類では、形の当たらない値に、述語が呼ばれず、どのケースにも当たらない分類の誤り（`error`）になり、
+     *   述語の誤りが、仕様にない失敗として、`error` の道に載る
+     * @adr.alternative 食い違いが届かないアーム（判定関数が確かめたケース）にも、同じ文を置く: 当たることが決まっている確かめが、
+     *   出力に並ぶ
+     */
+    @adr.proposed
+    GO_ADR92;
+
+    /**
+     * 基底 `go` は、`panic` を呼ぶコードを、じかには出さない。ただ一つ、述語が、宣言と食い違うケースを返したときに止める
+     * ための、パッケージ runtime の関数 `runtime.MustNarrow` と `runtime.MustNarrowTo` を呼ぶ文は、出す（決定 GO_ADR92）。この
+     * 二つの関数は、確かめが偽なら、`*runtime.PredicateMismatchError` で panic する。
+     *
+     * - 判定関数 `Classify<C>` が返す誤り（述語の `error` と、`*runtime.ClassificationError`）は、配線が、`error` として返す
+     *   ことは、変わらない（決定 GO_ADR23）。
+     * - 生成したコードに、`panic(` は、現れない。
+     *
+     * @adr.context 決定 GO_ADR23 は、述語で決まる分類の判定の誤りを、配線が `error` として返すと決め、「基底は、`panic` を呼ぶ
+     *   コードを出さない」と言った。約束 `language.contracts.Base.PredicateMismatch` は、述語が、値の形で当たらない値に、ケースを
+     *   返したとき、基底が出したコードが、その言語の、実行時の例外に当たるもので止まることを求める（決定 LANG_ADR145）。Go で、
+     *   それに当たるものは、panic で、Go が自分で panic させる式のない対象（並び、インデックスの model と、省略可能を外すだけで絞り込む union）では、出した
+     *   コードが、panic に行き着く確かめを、持つ必要がある。
+     * @adr.consequence 生成したコードが panic するのは、Go が panic させる式（基底が、当たると決めて出した式）と、
+     *   `runtime.MustNarrow`、`runtime.MustNarrowTo` の呼び出しだけ。生成したコードが `panic` を呼ばないことを確かめるテスト
+     *   （`plugins/go/internal/gobase/uniform_test.go` の `noGeneratedPanic`。識別子 `panic` の呼び出しを探す）は、
+     *   `runtime.MustNarrow` の呼び出しを数えないので、通る。
+     * @adr.alternative 述語の食い違いも、`error` で返す（`panic` に行き着くコードを、一つも出さない）: 仕様の例外と同じ道に、
+     *   仕様にない失敗が載る。約束が求めるのは、その言語の、実行時の例外に当たるもの
+     */
+    @adr.proposed
+    @adr.amends(Decision000.GO_ADR23)
+    GO_ADR93;
+
+    /**
+     * 絞り込みの種類が `predicate` のケースが、省略可能な union を、アームの型に絞り込む（`Page?` を `Title` に）とき、アームの中の
+     * 対象の式は、絞り込みの種類が `variant` のときと同じ、型の表明（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の
+     * 「絞り込んだ値」の `predicate` の行）。
+     *
+     * ```hozo
+     * union Page { Ready: Title; Failed: Problem; }
+     * classify MaybeShown of Page? { HasTitle: Page? as Title; NoTitle; }
+     * ```
+     *
+     * ```go
+     * case MaybeShownHasTitle:
+     * 	runtime.MustNarrowTo[Title](page, "app.MaybeShown", "HasTitle")
+     * 	return o.TitleOf(ctx, page.(Title))
+     * ```
+     *
+     * - アームを包む型（核の型のアーム）なら、`<対象>.(<包む型>).Value`。
+     * - フィールドを読むパスの先頭も、同じ式（`page.(Title).Title`）。
+     *
+     * @adr.context 省略可能な union の値の分類で、型を書いた `as` のケースと、`as` のないケースが並ぶと、分類は、述語で決まり、
+     *   ケースの絞り込みの種類は `predicate` になる。`Requirement.GO_REQ8` の「絞り込んだ値」の `predicate` の行は、Go の型が違えば
+     *   `<絞り込んだ型>(<対象>)` と決めていて、union のアームを取り出す場合を、言っていなかった。基底 `go` は `Title(page)` を
+     *   出し、インターフェースの値は、構造体の型に変換できないので、生成したコードが、コンパイルできなかった。
+     * @adr.consequence その仕様から生成したコードが、コンパイルできる。述語が、値のない対象か、別のアームの値に、ケースを
+     *   返したときは、アームの頭の `runtime.MustNarrowTo` が、panic で止める（決定 GO_ADR92）。
+     * @adr.alternative その仕様を、基底が断る（まだ形を持たない、と診断を出す）: 言語が通す絞り込みで、Go の式も、`variant` の行に
+     *   既にある
+     */
+    @adr.proposed
+    GO_ADR94;
   }
 }

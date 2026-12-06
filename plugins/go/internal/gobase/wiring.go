@@ -210,6 +210,11 @@ type override struct {
 	// 受けて、作る。subject が "" なら、対象が状態で、使う所で読んだ値（アームのブロックの中の文は、状態を、文ごとに読む）。
 	late    func(subject string) (value, base string, lit ir.Literal)
 	subject string
+	// check は、アームの頭に置く、述語の食い違いを止める文の、パッケージ runtime の関数の呼び出し（narrowCheck。パッケージの名前を
+	// 除く。置かないなら ""）。used は、アームの本体が、対象を
+	// 使ったか（その文を置くのは、使ったアームだけ）。
+	check string
+	used  *bool
 }
 
 // matchMode は match の使われ方。
@@ -583,6 +588,9 @@ func (b *bodyGen) refLiteral(name, state string, path []string, emit bool) (stri
 	var lit ir.Literal
 	rest := path
 	if ov := b.narrowedFor(name, state, path); ov != nil {
+		if emit && ov.used != nil {
+			*ov.used = true
+		}
 		rest = path[len(ov.path):]
 		typ = ov.typ
 		value, base, vlit := ov.value, ov.base, ov.lit
@@ -2073,6 +2081,10 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 		late := func(subject string) (value, base string, lit ir.Literal) {
 			return b.narrowedValue(p, subject, from, narrowedType, by)
 		}
+		if read {
+			// まだ読んでいない状態（read が偽）は、アームが使わない: 確かめの文は、要らない
+			ov.check, ov.used = b.narrowCheck(p, a, subject, from, narrowedType, by), new(bool)
+		}
 		if read && b.narrowLoops(from, narrowedType, by) {
 			// 並びを、scalar の並びに絞り込む: 式一つでは変えられないので、対象を使う所ごとに、その文の前に、ループを置く（決定 GO_ADR85）
 			ov.value, ov.base, ov.subject, ov.late = subject, subject, subject, late
@@ -2088,6 +2100,36 @@ func (b *bodyGen) narrow(p *matchPlan, a *ir.MatchArm) string {
 	return strings.Join(texts, "、")
 }
 
+// narrowCheck は、アーム a の頭に置く、述語の食い違いを止める文（同「絞り込んだ値」の「述語が、宣言と食い違うケースを返した
+// とき」。決定 GO_ADR92）: 型 from の対象（式 subject）を、型 to に絞り込むアームで、値の形で判る食い違い（省略可能を外すのに、
+// 値がない。union を、アームの型に絞り込むのに、別のアーム）を、パッケージ runtime の関数で確かめる。戻り値は、その関数の
+// 呼び出し（パッケージの名前を除く: import は、文を置くときに足す）。置かないなら ""。
+// 置くのは、食い違いが届くアームだけ: 述語で決まる状態の分類と、絞り込みの種類が predicate の、値の分類・op の分類（型で決まる
+// 絞り込みのケースは、判定関数が、値を確かめてから述語を呼ぶ）。
+func (b *bodyGen) narrowCheck(p *matchPlan, a *ir.MatchArm, subject string, from, to ir.Type, by ir.NarrowBy) string {
+	if p.form != "state" && !(p.form == "value" && by == ir.NarrowPredicate) {
+		return ""
+	}
+	inner := strip(from)
+	o, fromOpt := inner.(ir.OptionalType)
+	if fromOpt {
+		inner = o.Of
+	}
+	if _, toOpt := strip(to).(ir.OptionalType); toOpt {
+		return "" // 省略可能を外さない絞り込みは、値の形で判らない
+	}
+	names := strconv.Quote(p.m.Classify) + ", " + strconv.Quote(armCasesText(a))
+	if u := b.e.unionOf(from); u != nil && !b.sameGo(inner, to) {
+		if arm, ok := b.e.variantArm(u, strip(to), p.m.Classify); ok {
+			return "MustNarrowTo[" + b.e.armGoType(b.f, u, arm) + "](" + subject + ", " + names + ")"
+		}
+	}
+	if fromOpt {
+		return "MustNarrow(" + subject + " != nil, " + names + ")"
+	}
+	return ""
+}
+
 // narrowedValue は、アームの中で、型 from の対象（式 subject）を、型 to に絞り込んだ値の式（同「絞り込んだ値」）: 対象を値として使う
 // 位置の式 value と、対象を先頭に持つ、より長いパスの、先頭の式 base。リテラルの型のアームに絞られたなら、そのリテラル lit。
 func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, by ir.NarrowBy) (value, base string, lit ir.Literal) {
@@ -2095,9 +2137,17 @@ func (b *bodyGen) narrowedValue(p *matchPlan, subject string, from, to ir.Type, 
 	if b.sameGo(from, to) {
 		return value, base, nil
 	}
+	// predicate の絞り込みが、省略可能な union を、アームの型に絞り込む（Page? を Title に）ときも、式は variant と同じ（決定 GO_ADR94）
+	unionArm := false
+	if by == ir.NarrowPredicate {
+		if o, ok := strip(from).(ir.OptionalType); ok && b.e.unionOf(from) != nil {
+			_, stillOptional := strip(to).(ir.OptionalType)
+			unionArm = !stillOptional && !b.sameGo(o.Of, to)
+		}
+	}
 	switch {
 	// 残りのケースで対象の型が変わるのは、残りのアームがちょうど一つの variant だけで、式は variant と同じ
-	case by == ir.NarrowVariant, by == ir.NarrowElse:
+	case by == ir.NarrowVariant, by == ir.NarrowElse, unionArm:
 		if u := b.e.unionOf(from); u != nil {
 			// アームを探すのは、絞り込みを捨てた、もとの型で（アームの中の対象の型は case(C, Ks, <アームの型>)）
 			if arm, ok := b.e.variantArm(u, strip(to), p.m.Classify); ok {
@@ -2456,21 +2506,34 @@ func (b *bodyGen) branch(p *matchPlan, a *ir.MatchArm, mode matchMode, x string,
 		b.pinned[p.subjectState] = true
 	}
 	states := armStates(a)
-	var head []string // 枝の頭で読む、絞り込んだ状態（述語で決まる状態の分類。アームが使うものだけ）
+	// 絞り込んだ状態（述語で決まる状態の分類。アームが使うものだけ）は、枝の頭で、先に、一つずつ読む。checkAt は、その状態の
+	// 確かめの文を置く所（その Get の、すぐ後ろ。決定 LANG_ADR156: アームの本体だけが使う状態を読むより前）
+	checkAt := map[string]int{}
 	for _, n := range a.Narrowed {
 		if s := ir.Val(n.State); s != "" && !b.pinned[s] && (slices.Contains(states, s) || usesState(reflect.ValueOf(a.Body), s)) {
-			addUnique(&states, s)
-			head = append(head, s)
+			b.read([]string{s}, nil)
+			b.pinned[s] = true
+			checkAt[s] = b.buf.Len()
 		}
 	}
 	b.read(states, nil)
-	for _, s := range head {
-		b.pinned[s] = true
-	}
 	narrowed := b.narrow(p, a)
 	b.terminated = false
 	b.armBody(p, a, mode, x, t)
 	terminated = b.terminated
+	// 本体が、絞り込んだ対象を使ったアームは、頭に、述語の食い違いを止める文を置く（決定 GO_ADR92）: 対象が状態なら、その Get の
+	// 後ろ。そのほか（引数や val の値と、match の前に読んだ状態）は、枝の、最初の文。後ろから差し込む（前の位置が、ずれない）
+	arm := b.overrides[len(savedOverrides):]
+	for i := len(arm) - 1; i >= 0; i-- {
+		ov := arm[i]
+		if ov.check == "" || !*ov.used {
+			continue
+		}
+		at := checkAt[ov.state] // なければ 0
+		body := b.buf.String()
+		b.buf = &strings.Builder{}
+		b.buf.WriteString(body[:at] + strings.Repeat("\t", b.depth) + b.f.im.Add(runtimePath, "runtime") + "." + ov.check + "\n" + body[at:])
+	}
 	b.pop()
 	text = b.buf.String()
 	b.buf, b.overrides, b.pinned = saved, savedOverrides, savedPinned
