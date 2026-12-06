@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR90）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR91）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR90 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR91 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1402,5 +1402,38 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR90;
+
+    /**
+     * 述語で決まる分類の述語が、絞り込んだ型に当たらない値に、そのケースを返したとき（約束
+     * `language.contracts.Base.PredicateMismatch`）、基底 `go` が出したコードは、アームの中の、絞り込んだ値の式（`plugins/go/spec/go.hozo`
+     * の `Requirement.GO_REQ8` の「絞り込んだ値」）で、Go の panic になる。基底は、式の前に、値を確かめるコードを足さない。
+     *
+     * ```go
+     * // classify MemoKind of memo { Mailable: memo as Email; Plain; }（memo は string?）
+     * case MemoKindMailable:
+     * 	memo, err := o.memo.Get(ctx)
+     * 	if err != nil {
+     * 		return "", err
+     * 	}
+     * 	return o.Send(ctx, Email(*memo)) // memo が nil なら、ここで panic
+     * ```
+     *
+     * @adr.context 約束 `language.contracts.Base.PredicateMismatch` は、述語が、宣言と食い違うケースを返したとき、基底が出した
+     *   コードが、その言語で、実行時の例外に当たるもので止まることを求め、何で止めるかを、基底の仕様に任せる（決定
+     *   LANG_ADR145）。Go で、実行時の例外に当たるものは、panic。`Requirement.GO_REQ8` の、省略可能を外す式 `*<対象>` と、union の
+     *   アームを取り出す式 `<対象>.(<型>)` は、値が当たらなければ、Go が panic させる式で、基底 `go` は、その前に、確かめを
+     *   置いていなかった。
+     * @adr.consequence 基底 `go` が出すコードは、変わらない。panic は、`error` ではないので、配線の「例外を受ける文」
+     *   （`errors.As` で、仕様の例外を受ける）は、受けず、op を呼んだ側の goroutine を、遡る。判定関数が返す分類の誤り
+     *   （`*runtime.ClassificationError`: 真の述語が、ちょうど一つでない）は、`error` で返るままで、変わらない（決定 GO_ADR23）。
+     *   基底は、`panic` を呼ぶコードを出さない（同じ決定）: panic させるのは、Go の、ポインタと型の表明の決まり。Rust の基底は、
+     *   同じ所で、分類の誤りを、失敗の値で返す（決定 RUST_ADR42）。
+     * @adr.alternative 式の前で、値を確かめて、`*runtime.ClassificationError` を返す: 絞り込んだ値を使う所ごとに、当たるはずの
+     *   確かめが並ぶ。述語の誤りは、仕様が言う失敗ではなく、Go では、プログラムの誤りを panic で止める
+     * @adr.alternative 確かめて、基底が `panic` を呼ぶ（誤りを言う文を付けて）: Go が、同じ所で panic させるので、止まる所は
+     *   変わらず、コードだけが増える
+     */
+    @adr.proposed
+    GO_ADR91;
   }
 }

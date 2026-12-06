@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR144）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR145）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR144 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR145 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1356,5 +1356,39 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR144;
+
+    /**
+     * 述語で決まる分類のケースが、対象を絞り込み、人の書いた述語が、絞り込んだ型に当たらない値に、そのケースを返したとき、
+     * 言語の基底が出したコードは、アームの中で、絞り込んだ値を取り出す所で、その言語で、実行時の例外に当たるもので、止まる
+     * （`plugins/language/spec/language.hozo` の約束 `language.contracts.Base.PredicateMismatch`）。仕様の例外ではなく、配線の
+     * `catch` は、受けない。何で止めるかは、基底ごとの仕様が選ぶ。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * state memo: nullable<string>;
+     * classify MemoKind of memo { Mailable: memo as Email; Plain; }
+     * ```
+     *
+     * | 基底 | 値のない `memo` に、述語が `Mailable` を返したとき、`memo` を使うアームで |
+     * |---|---|
+     * | `go` | 省略可能を外す式 `*memo` が、Go の panic になる |
+     * | `rust` | アームの頭の `let Some(v0) = &memo else { … }` が、分類の誤り（`hozo_runtime::Error`）を返す |
+     *
+     * @adr.context 述語で決まる分類は、ケースを、人の書いた述語の真偽で決める。ケースが、対象を絞り込む（`memo as Email`）とき、
+     *   アームの中の対象の型は、絞り込んだ型になるが、値が、その型に当たるかは、述語を書く人が、担保する（`main/docs/check.md`
+     *   「ケースの判定」）。述語が、当たらない値に、そのケースを返すのは、人の実装の誤りで、言語は、検査で見つけられない。
+     *   そのとき、基底 `go` は panic し、基底 `rust` は、分類の誤りを返していた。約束 `language.contracts.Base` は、値の JSON の形
+     *   だけを言っていて、この振る舞いを、どの文書も、決めていなかった。
+     * @adr.consequence 同じ仕様と、同じ誤った述語で、止まり方は、基底によって違う。違いは、その言語の、実行時の例外の形の違いで、
+     *   どの基底でも、当たらない値のまま、アームの本体は、進まない。op の `throws` に、足すものはない。配線の `try` と `catch` は、
+     *   仕様の例外だけを受けるので、この止まり方を、受けない。基底 `go` と `rust` の、今の振る舞いは、変わらない。
+     * @adr.alternative どの基底も、分類の誤りを、失敗の値として返す、と決める: 実行時の例外を、失敗の値で運ばない言語の基底が、
+     *   絞り込んだ値を取り出す所ごとに、確かめるコードを出すことになる。述語の誤りは、仕様が言う失敗ではなく、その言語の、
+     *   実行時の例外の扱いに、任せられる
+     * @adr.alternative 約束に書かず、基底ごとの仕様にだけ書く: 基底を足す人が、当たらない値のまま進むコードを出してよいかを、
+     *   読み取れない
+     */
+    @adr.proposed
+    LANG_ADR145;
   }
 }

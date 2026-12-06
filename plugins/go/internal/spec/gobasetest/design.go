@@ -967,6 +967,7 @@ type Requirements interface {
 	// | `literal` | 対象の型が `boolean` なら、Go の型（`bool`）が変わらないので、何も置き換えない。対象の型が `boolean?` なら、`as true` と `as false` のケースのアームで `*<対象>`。枝の頭のコメントは、ほかの絞り込みと同じ（`// Dry: o.dryRun は true`） |
 	//
 	// - アームの中の対象の型（`main/docs/types.md`「アームの中の対象の型」）が、外と、Go で同じ型のアームは、何も置き換えない: 標準の分類と状態の分類で、型が変わらないアーム。値の分類と op の分類で、ケースで絞り込んだだけで、もとの型が変わらないアーム（`case(C, Ks, B)` の Go の型は、B の Go の型）。
+	// - **述語が、宣言と食い違うケースを返したとき**（約束 `language.contracts.Base.PredicateMismatch`。決定 LANG_ADR145）: 述語で決まる分類の述語が、絞り込んだ型に当たらない値に、そのケースを返したら、絞り込んだ値の式が、Go の panic になる（省略可能を外す `*<対象>` が、`nil` を外す。`<対象>.(<型>)` が、当たらない）。基底は、その前に確かめるコードを足さず、`panic` を呼ぶコードも出さない（決定 GO_ADR91）。panic は、仕様の例外ではなく、`catch` は、受けない（「例外を受ける文」が受けるのは、`error` で返った、仕様の例外だけ）。絞り込んだ値を使わないアームは、式を置かないので、panic しない。
 	// - `variant` の絞り込みで、`as` の型と等しい型のアームを union が二つ以上持つ仕様は、`Requirement.GO_REQ20`（`variant` の絞り込みの型のアームは、一つ）が断る。
 	//
 	// **アームの本体**:
@@ -1993,6 +1994,21 @@ type Requirements interface {
 	// この節の細部は、決定 HTTP_ADR7、HTTP_ADR13 が決めた。
 	// 指している設計: なし
 	UnionJSON(t *testing.T)
+	// PredicateMismatch は、要求 language.contracts.Base.PredicateMismatch: 述語が、宣言と食い違うケースを返したとき。
+	//
+	// 述語で決まる分類（`main/docs/check.md`「ケースの判定」）のケースが、対象を絞り込む（`classify MemoKind of memo { Mailable: memo as Email; Plain; }`。
+	// `memo` は `string?`）とき、アームの中の対象は、絞り込んだ型の値（`main/docs/types.md`「アームの中の対象の型」）。人の書いた
+	// 述語が、絞り込んだ型に当たらない値（値のない `memo`）に、そのケースを返したら、基底が出したコードは、アームの中で、絞り込んだ
+	// 値を取り出す所で、**その言語で、実行時の例外に当たるもので、止まる**（決定 LANG_ADR145）。当たらない値のまま、アームの本体を
+	// 進めない。
+	//
+	//   - 仕様の例外（`throws`）ではない: op の `throws` に出ず、配線の `catch` は、受けない。
+	//   - 何で止めるかは、基底の仕様が、その言語の決まりとして選ぶ（基底 `go` は、Go の panic。基底 `rust` は、失敗の値
+	//     `hozo_runtime::Error` を返す）。
+	//   - 絞り込んだ値を使わないアームは、値を取り出さないので、止まらなくてよい。
+	//
+	// 指している設計: なし
+	PredicateMismatch(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -2074,5 +2090,8 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("language.contracts.Base.UnionJSON", func(t *testing.T) {
 		c.UnionJSON(t)
+	})
+	t.Run("language.contracts.Base.PredicateMismatch", func(t *testing.T) {
+		c.PredicateMismatch(t)
 	})
 }
