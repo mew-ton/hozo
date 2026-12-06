@@ -519,6 +519,15 @@ impl Tree {
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Tree, A::Error> {
                 let mut entries = Vec::new();
                 while let Some(key) = a.next_key::<String>()? {
+                    if entries.is_empty() && key == NUMBER_KEY && numbers_arrive_as_maps() {
+                        // `serde_json` の feature `arbitrary_precision`: 数が、このキー一つの表として届く。数に戻す
+                        // （`serde_json::Value` の読み方と、同じ。決定 RUST_ADR33）
+                        let text: String = a.next_value()?;
+                        return match text.parse::<serde_json::Number>() {
+                            Ok(n) => Ok(Tree::Leaf(serde_json::Value::Number(n))),
+                            Err(e) => Err(de::Error::custom(e)),
+                        };
+                    }
                     entries.push((key, a.next_value_seed(TreeSeed)?));
                 }
                 Ok(Tree::Object(entries))
@@ -555,6 +564,37 @@ impl Tree {
     }
 }
 
+// `serde_json` の feature `arbitrary_precision` が有効なとき、数が届く表の、キー。
+const NUMBER_KEY: &str = "$serde_json::private::Number";
+
+// `serde_json` の読み手が、数を、表として渡すか（feature `arbitrary_precision` が有効か）。feature は、同じビルドの中の、
+// どのクレートが有効にしても効くので、`hozo-runtime` の `cfg` では分からない: 一度、数を読ませて、確かめる。
+fn numbers_arrive_as_maps() -> bool {
+    struct Probe;
+
+    impl<'de> Visitor<'de> for Probe {
+        type Value = bool;
+
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.write_str("数")
+        }
+
+        fn visit_f64<E: de::Error>(self, _: f64) -> Result<bool, E> {
+            Ok(false)
+        }
+
+        fn visit_map<A: MapAccess<'de>>(self, _: A) -> Result<bool, A::Error> {
+            Ok(true)
+        }
+    }
+
+    static ANSWER: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ANSWER.get_or_init(|| {
+        let mut d = serde_json::Deserializer::from_str("0.5");
+        d.deserialize_any(Probe).unwrap_or(false)
+    })
+}
+
 struct TreeSeed;
 
 impl<'de> de::DeserializeSeed<'de> for TreeSeed {
@@ -565,7 +605,20 @@ impl<'de> de::DeserializeSeed<'de> for TreeSeed {
     }
 }
 
-// 預かった値から、読む。JSON の文字列から読むときと、同じに読める。
+// 葉（文字列、数、真偽、null）を、型を名指しして読む頼みは、`serde_json::Value` の、同じ頼みに渡す。
+macro_rules! leaf_as_value {
+    ($($method:ident)*) => {$(
+        fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+            match self {
+                Tree::Leaf(leaf) => leaf.$method(v),
+                _ => self.deserialize_any(v),
+            }
+        }
+    )*};
+}
+
+// 預かった値から、読む。`serde_json::Value` から読むときと、同じ値に読める（決定 RUST_ADR33）: 違うのは、オブジェクトが、
+// 同じキーを二度持てること（[`TreeEntries`] が、書いてあった順に、すべて渡す）だけ。
 impl<'de> Deserializer<'de> for &'de Tree {
     type Error = serde_json::Error;
 
@@ -587,9 +640,80 @@ impl<'de> Deserializer<'de> for &'de Tree {
         }
     }
 
+    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _: &'static str, v: V) -> Result<V::Value, serde_json::Error> {
+        v.visit_newtype_struct(self)
+    }
+
+    // enum は、ヴァリアントの名前の文字列か、ヴァリアントの名前をキーにした、キー一つのオブジェクト。
+    fn deserialize_enum<V: Visitor<'de>>(
+        self,
+        name: &'static str,
+        variants: &'static [&'static str],
+        v: V,
+    ) -> Result<V::Value, serde_json::Error> {
+        match self {
+            Tree::Leaf(leaf) => leaf.deserialize_enum(name, variants, v),
+            Tree::Object(entries) => match entries.as_slice() {
+                [(variant, value)] => v.visit_enum(TreeEnum { variant, value }),
+                _ => Err(de::Error::invalid_value(de::Unexpected::Map, &"キー一つのオブジェクト")),
+            },
+            Tree::Array(_) => Err(de::Error::invalid_type(de::Unexpected::Seq, &"文字列かオブジェクト")),
+        }
+    }
+
+    leaf_as_value! {
+        deserialize_bool deserialize_i8 deserialize_i16 deserialize_i32 deserialize_i64 deserialize_i128
+        deserialize_u8 deserialize_u16 deserialize_u32 deserialize_u64 deserialize_u128 deserialize_f32 deserialize_f64
+        deserialize_char deserialize_str deserialize_string deserialize_bytes deserialize_byte_buf deserialize_unit
+    }
+
     serde::forward_to_deserialize_any! {
-        bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string bytes byte_buf unit unit_struct
-        newtype_struct seq tuple tuple_struct map struct enum identifier ignored_any
+        unit_struct seq tuple tuple_struct map struct identifier ignored_any
+    }
+}
+
+// キー一つのオブジェクトで書いた enum の値: キーが、ヴァリアントの名前。
+struct TreeEnum<'de> {
+    variant: &'de str,
+    value: &'de Tree,
+}
+
+impl<'de> de::EnumAccess<'de> for TreeEnum<'de> {
+    type Error = serde_json::Error;
+    type Variant = TreeVariant<'de>;
+
+    fn variant_seed<V: de::DeserializeSeed<'de>>(self, seed: V) -> Result<(V::Value, TreeVariant<'de>), serde_json::Error> {
+        let name = seed.deserialize(de::value::BorrowedStrDeserializer::new(self.variant))?;
+        Ok((name, TreeVariant(self.value)))
+    }
+}
+
+struct TreeVariant<'de>(&'de Tree);
+
+impl<'de> de::VariantAccess<'de> for TreeVariant<'de> {
+    type Error = serde_json::Error;
+
+    fn unit_variant(self) -> Result<(), serde_json::Error> {
+        serde::Deserialize::deserialize(self.0)
+    }
+
+    fn newtype_variant_seed<T: de::DeserializeSeed<'de>>(self, seed: T) -> Result<T::Value, serde_json::Error> {
+        seed.deserialize(self.0)
+    }
+
+    fn tuple_variant<V: Visitor<'de>>(self, _: usize, v: V) -> Result<V::Value, serde_json::Error> {
+        match self.0 {
+            Tree::Array(items) if items.is_empty() => v.visit_unit(),
+            Tree::Array(items) => v.visit_seq(TreeItems(items.iter())),
+            _ => Err(de::Error::custom("組のヴァリアントの値が、配列でない")),
+        }
+    }
+
+    fn struct_variant<V: Visitor<'de>>(self, _: &'static [&'static str], v: V) -> Result<V::Value, serde_json::Error> {
+        match self.0 {
+            Tree::Object(_) => self.0.deserialize_any(v),
+            _ => Err(de::Error::custom("フィールドを持つヴァリアントの値が、オブジェクトでない")),
+        }
     }
 }
 
@@ -635,8 +759,24 @@ impl<'de> MapAccess<'de> for TreeEntries<'de> {
     }
 }
 
-// 預かったオブジェクトのキー。文字列として読む。整数として読む型（インデックスの表のキーが `i64`）には、キーの文字を、
-// JSON の整数として読んで渡す（serde_json が、JSON の文字列からキーを読むときと、同じ）。
+// キーを、数として読む頼み: キーの文字を、JSON の数として読んで渡す。数の前後に、ほかの字があれば、読めない値。
+macro_rules! key_as_number {
+    ($($method:ident)*) => {$(
+        fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+            let starts = matches!(self.0.as_bytes().first(), Some(b'0'..=b'9' | b'-'));
+            if !starts || self.0.ends_with([' ', '\t', '\n', '\r']) {
+                return Err(de::Error::custom(format!("キー {:?} が、数でない", self.0)));
+            }
+            let mut d = serde_json::Deserializer::from_str(self.0);
+            let out = (&mut d).$method(v)?;
+            d.end()?;
+            Ok(out)
+        }
+    )*};
+}
+
+// 預かったオブジェクトのキー。`serde_json::Value` のオブジェクトのキーと、同じに読める（決定 RUST_ADR33）: 文字列のほか、
+// 数、真偽、省略可能、一つの値を包む構造体、enum（ヴァリアントの名前）として読む頼みに、答える。
 struct TreeKey<'de>(&'de str);
 
 impl<'de> Deserializer<'de> for TreeKey<'de> {
@@ -646,16 +786,39 @@ impl<'de> Deserializer<'de> for TreeKey<'de> {
         v.visit_borrowed_str(self.0)
     }
 
-    fn deserialize_i64<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
-        match serde_json::from_str::<i64>(self.0) {
-            Ok(n) if !self.0.contains(char::is_whitespace) => v.visit_i64(n),
-            _ => Err(de::Error::custom(format!("キー {:?} が、整数でない", self.0))),
+    key_as_number! {
+        deserialize_i8 deserialize_i16 deserialize_i32 deserialize_i64 deserialize_i128
+        deserialize_u8 deserialize_u16 deserialize_u32 deserialize_u64 deserialize_u128 deserialize_f32 deserialize_f64
+    }
+
+    fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        match self.0 {
+            "true" => v.visit_bool(true),
+            "false" => v.visit_bool(false),
+            _ => Err(de::Error::invalid_type(de::Unexpected::Str(self.0), &v)),
         }
     }
 
+    // キーに、null は、ない。
+    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        v.visit_some(self)
+    }
+
+    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _: &'static str, v: V) -> Result<V::Value, serde_json::Error> {
+        v.visit_newtype_struct(self)
+    }
+
+    fn deserialize_enum<V: Visitor<'de>>(
+        self,
+        name: &'static str,
+        variants: &'static [&'static str],
+        v: V,
+    ) -> Result<V::Value, serde_json::Error> {
+        de::value::BorrowedStrDeserializer::new(self.0).deserialize_enum(name, variants, v)
+    }
+
     serde::forward_to_deserialize_any! {
-        bool i8 i16 i32 i128 u8 u16 u32 u64 u128 f32 f64 char str string bytes byte_buf option unit unit_struct
-        newtype_struct seq tuple tuple_struct map struct enum identifier ignored_any
+        char str string bytes byte_buf unit unit_struct seq tuple tuple_struct map struct identifier ignored_any
     }
 }
 
@@ -1425,7 +1588,7 @@ mod tests {
                 Ok(out)
             }
         }
-        for text in [r#"{"1.5":1,"-2e3":2,"7":3}"#, r#"{"x":1}"#, r#"{"1.5x":1}"#] {
+        for text in [r#"{"-2e3":2,"1.5":1,"7":3}"#, r#"{"x":1}"#, r#"{"1.5x":1}"#] {
             let value: serde_json::Value = serde_json::from_str(text).unwrap();
             let want = serde::Deserializer::deserialize_map(&value, Floats).ok();
             let mut d = serde_json::Deserializer::from_str(text);
@@ -1447,7 +1610,11 @@ mod tests {
             r#"[{"$serde_json::private::Number":"1.5","x":1}]"#,
             r#"[{"x":1,"$serde_json::private::Number":"1.5"}]"#,
         ] {
-            let want: serde_json::Value = serde_json::from_str(text).unwrap();
+            // feature が有効なとき、数の表のキーで始まるオブジェクトは、`serde_json` も、読めないことがある: 読めるかどうかも、同じ
+            let Ok(want) = serde_json::from_str::<serde_json::Value>(text) else {
+                assert!(from_str::<serde_json::Value>(text).is_err(), "{text}");
+                continue;
+            };
             assert_eq!(from_str::<serde_json::Value>(text).unwrap(), want, "{text}");
             let mut d = serde_json::Deserializer::from_str(text);
             let buffered = buffer(&mut d).unwrap();
