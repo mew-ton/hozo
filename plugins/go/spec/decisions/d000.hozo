@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR83）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR84）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR83 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR84 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1075,8 +1075,8 @@ namespace hozo.decisions {
      *   指す（写さない）: 生成するコードは、ポインタの先を書き換えないので、もとの値は、変わらない。絞り込んだ scalar の元の型が、
      *   また scalar でも（`scalar Work extends Email` で、`string?` を `Work?` に絞り込む）、対象を `Work?` の位置に使う式は、
      *   一度の変換で足りる（`(*Work)(addr)`。Go の型の元は、同じ核の型）。この式が決めるのは、絞り込んだ型と同じ型の位置に
-     *   置く値だけ: 絞り込んだ対象を、その scalar の元の型の位置（`Email?`、`string?`）に置くとき、型をそろえる式は、この決定の
-     *   外にある（未決: #475）。
+     *   置く値だけ: 絞り込んだ対象を、その scalar の元の型の位置（`Email?`、`string?`）に置くとき、型をそろえる式を決めるのは、
+     *   決定 GO_ADR84（`(*Email)(…)` で、もう一度変える）。
      * @adr.alternative 値があれば、取り出して、scalar に変え、新しい変数のポインタにする（`if addr != nil { v := Email(*addr); … &v }`）:
      *   一つの式で書けず、対象を使う位置ごとに、前に、文を置くことになる
      * @adr.alternative パッケージ runtime に、ポインタの先の型を変える関数を置いて、呼ぶ: Go の変換一つで書けることに、生成する
@@ -1120,5 +1120,47 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR83;
+
+    /**
+     * 配線の本体で、省略可能な scalar の値を、その scalar の元の型の、省略可能な型の位置に置くとき（`Email?` の値を `string?` の
+     * 位置に。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「値」の「型をそろえる」）、式は、ポインタの型のまま変えた
+     * `(*<元の型>)(<式>)`。元の型が、また scalar でも（`scalar Work extends Email` の `Work?` を `Email?` か `string?` に）、同じ。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * scalar Work extends Email;
+     * fn note(text: string?);
+     * fn mail(to: Email?);
+     * ```
+     *
+     * ```go
+     * // 仕様: note(email);（email の型は Email?）
+     * if err := o.Note(ctx, (*string)(email)); err != nil {
+     * 	return err
+     * }
+     * // 仕様: mail(work);（work の型は Work?）
+     * if err := o.Mail(ctx, (*Email)(work)); err != nil {
+     * 	return err
+     * }
+     * ```
+     *
+     * @adr.context 言語は、scalar の値を、その元の型の位置に渡すことを通し（`main/docs/types.md`「互換」の規則 11）、省略可能な型
+     *   どうしでも、中の型が渡せれば、通す。「型をそろえる」の表は、scalar を元の型にそろえる式 `<元の型>(<式>)` と、省略可能で
+     *   ない値を、省略可能な位置に置く式 `ptr(<式>)` を決めていたが、省略可能な scalar を、省略可能な元の型にそろえる行が
+     *   なかった。Go では、`Email?` は `*Email`、`string?` は `*string` で、別の型。基底 `go` は、式を、そのまま書き、生成した
+     *   コードは、コンパイルできなかった（`*Work` を `*Email` に渡せない）。
+     * @adr.consequence 値がない（`nil`）なら、`nil` のまま。変えた後のポインタは、もとのポインタと、同じ値を指す（写さない）:
+     *   生成するコードは、ポインタの先を書き換えない。`match` のアームで、省略可能な scalar に絞り込んだ対象（式は
+     *   `(*Work)(<対象>)`。決定 GO_ADR82）を、元の型の位置に置くと、変換が二つ重なる（`(*Email)((*Work)(<対象>))`）。省略可能な
+     *   並び（`Email[]?` を `string[]?` に）は、Go の型が、どちらもスライスなので、省略可能でない並びと同じに、要素ごとに
+     *   そろえて写す。
+     * @adr.alternative 値があれば、取り出して、元の型に変え、新しい変数のポインタにする（`if email != nil { v := string(*email); … &v }`）:
+     *   一つの式で書けず、値を置く位置ごとに、前に、文を置くことになる
+     * @adr.alternative `match` のアームで絞り込んだ対象を、元の型の位置に置くときだけ、絞り込む前の対象から、一度で変える
+     *   （`(*Email)(<対象>)`）: 絞り込んだ値の式と、型をそろえる式を、別々に決めている二つの表を、組み合わせごとに読み替える
+     *   ことになる
+     */
+    @adr.proposed
+    GO_ADR84;
   }
 }
