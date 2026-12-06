@@ -13,8 +13,7 @@ func TestRequirements(t *testing.T) {
 }
 
 // requirements は、要求ごとの、テストの入れ物。出したコードの形の要求は、そのケースの入力（goldenFixtures の req と also。runFixtures）を
-// 走らせ、ケースに固有の確かめを足す。確かめるのは、実装した形だけ: 要求にあるが、まだ実装していない形は、TestNotYet が、断られる
-// ことを確かめる。
+// 走らせ、ケースに固有の確かめを足す。要求にあるが、まだ実装していない形の一覧の持ち主は、unimplemented.go の頭のコメント。
 type requirements struct{}
 
 func (requirements) RUST_REQ1(t *testing.T) { runFixtures(t, "RUST_REQ1") }

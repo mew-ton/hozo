@@ -30,7 +30,7 @@ var goldenFixtures = []struct {
 	{name: "types", req: "RUST_REQ4", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ3", "RUST_REQ5", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「型」（model、scalar、exception、effect）と「JSON の読み書き」の impl、「名前」（型の形、関数の形、定数の形、予約語）、「コメント」、「モジュールとパス」（別の名前空間の型の完全なパス、既定の source_dir）、op のない名前空間の状態の単位", behavior: true},
 	{name: "unions", req: "RUST_REQ5", also: []string{"RUST_REQ4"}, sourceDir: "src",
-		covers: "「型」の「union」（決め手、印、リテラルの型のアーム、JSON から読めない union、別の名前空間とその場で書いた model のアーム）、「model」のインデックスの model とリテラルの型のフィールド、「型の輪」（Option<Box<…>> と、ヴァリアントの Box<…>）と、それらの「JSON の読み書き」の impl", behavior: true},
+		covers: "「型」の「union」（決め手、印、リテラルの型のアーム、JSON から読めない union、別の名前空間とその場で書いた model のアーム）、「model」のインデックスの model とリテラルの型のフィールドとフィールドのない model、「型の輪」（Option<Box<…>> と、ヴァリアントの Box<…>）と、それらの「JSON の読み書き」の impl", behavior: true},
 	{name: "states", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ6", "RUST_REQ8", "RUST_REQ9", "RUST_REQ14"}, sourceDir: ".",
 		covers: "「状態の単位」（list、nullable、single の、形で決まる問い合わせ。read と効果）、「Ops」「Impl」、「op の形」、「配線の本体」（呼び出しの文、return の呼び出し、読まない引数、渡されない省略可能な引数、同じ名前空間の op の呼び出し）、「デコレータ」（適用は、何も出さない）、source_dir がプロジェクトのルート", behavior: true},
 	{name: "statements", req: "RUST_REQ8", also: []string{"RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
@@ -121,7 +121,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 // 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、確かめる入力を一つ持つ（diagnosticFixtures）。rust の例外は、どれも、失敗にする重さ。
 // コード RUST-INTERNAL（codeInternal: 生成器の不具合と、まだ実装していない形）は、仕様の誤りではないので、仕様に例外を持たず、
-// ここでは見ない（TestNotYet）。
+// ここでは見ない（検査を通る仕様で、このコードになる形は、ない。unimplemented.go の頭のコメント）。
 func TestErrorCodes(t *testing.T) {
 	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
 		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
@@ -156,7 +156,7 @@ func TestErrorCodes(t *testing.T) {
 	}
 }
 
-// rejects は、断る要求のテスト（requirements_test.go の RUST_REQ16〜RUST_REQ23）と、TestNotYet が呼ぶ: 入力 name が、エラーコード code
+// rejects は、断る要求のテスト（requirements_test.go の RUST_REQ16〜RUST_REQ23）が呼ぶ: 入力 name が、エラーコード code
 // だけで断られ、診断（コード、位置、メッセージ）がゴールデンと同じで、診断を返した出力がファイルを返さないこと（emitViews が確かめる）。
 func rejects(t *testing.T, name, code string) {
 	t.Helper()
@@ -172,33 +172,6 @@ func rejects(t *testing.T, name, code string) {
 		b.WriteString(d.Code + "\t" + ir.Val(d.At) + "\t" + d.Message + "\n")
 	}
 	compareTree(t, name, map[string]string{"errors.txt": b.String()})
-}
-
-// TestNotYet は、要求（plugins/rust/spec/rust.hozo）にあるが、まだ実装していない形（unimplemented.go と wiring.go）を持つ仕様が、コード
-// RUST-INTERNAL の、「まだ実装していない: …」の診断で断られること: 形を当て推量したコードを、黙って出さない。入力ごとの形は、
-// unimplemented.go の頭のコメントの一覧。実装したら、その行を、ここのゴールデンから、要求のテストの入力へ移す。
-func TestNotYet(t *testing.T) {
-	for _, name := range []string{"notyet"} {
-		t.Run(name, func(t *testing.T) {
-			rejects(t, name, codeInternal)
-			for _, d := range emitDiagnostics(t, name) {
-				if !strings.HasPrefix(d, "まだ実装していない: ") {
-					t.Errorf("メッセージが「まだ実装していない: 」で始まらない: %s", d)
-				}
-			}
-		})
-	}
-}
-
-// emitDiagnostics は、入力 name の診断のメッセージ。
-func emitDiagnostics(t *testing.T, name string) []string {
-	t.Helper()
-	_, diags := emitViews(t, loadViews(t, name))
-	var out []string
-	for _, d := range diags {
-		out = append(out, d.Message)
-	}
-	return out
 }
 
 // TestHandlerRefusesOtherKinds は、基底 rust が、emit のほかの種類（import、coverage）を、持たないと答えること（マニフェストに、

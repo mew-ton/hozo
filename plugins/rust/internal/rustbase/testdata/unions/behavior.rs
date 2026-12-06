@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use hozo_runtime::json::{from_str, to_string};
 use rustbase_fixture::generated::app::{
     Amount, Attrs, Branch, Chain, CoreType, Count, Dot, Drawing, Expr, ExprAdd, ExprNeg, ExprNum,
-    Figure, FigureText, FiguresByName, Folder, Key, ListType, Loose, Marker, Node, Tree, Type,
+    Empty, Figure, FigureText, FiguresByName, Folder, Key, ListType, Loose, Marker, Node, Tree, Type,
 };
 use rustbase_fixture::generated::shape::{Circle, Rect};
 
@@ -103,6 +103,16 @@ fn an_index_model_is_an_object_keyed_by_the_string_of_its_key() {
     )]));
     round_trip(named, r#"{"first":{"x":1,"y":2}}"#);
     assert!(from_str::<Attrs>("[]").is_err());
+}
+
+#[test]
+fn a_model_without_fields_is_an_empty_object_and_ignores_every_key() {
+    round_trip(Empty {}, "{}");
+    // 読む側の型にないキーは、無視する。同じキーが二度あれば、読めない値。オブジェクトでなければ、読めない値
+    assert_eq!(from_str::<Empty>(r#"{"a":1,"b":{"c":[true]}}"#).unwrap(), Empty {});
+    assert!(from_str::<Empty>(r#"{"a":1,"a":2}"#).is_err());
+    assert!(from_str::<Empty>("[]").is_err());
+    assert!(from_str::<Empty>("null").is_err());
 }
 
 #[test]

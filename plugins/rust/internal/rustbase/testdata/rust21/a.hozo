@@ -1,7 +1,7 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ21: リテラルの型を、Rust の形のない位置に使う宣言ごとに、一つ: optional の中（Maybe）、
 // array の中（Many）、例外の引数（Bad）、状態の型（flags）、read の引数（pick）と戻り値（fixed）、効果の引数（mark）、op の引数（retry）。
-// 断らない位置（model のフィールドの型そのもの、union のアームの型そのもの、分類のケースの as）は、ここに置かない: その形は、
-// まだ実装していないので、別のコードで断る（入力 notyet）。リテラルの型を使わない宣言（Plain、plain）には、出ない。位置は、その宣言。
+// 断らない位置（model のフィールドの型そのもの、union のアームの型そのもの、分類のケースの as）は、ここに置かない（その形の入力は、
+// unions と classify）。リテラルの型を使わない宣言（Plain、plain）には、出ない。位置は、その宣言。
 
 namespace a {
   model Plain { id: string; }
