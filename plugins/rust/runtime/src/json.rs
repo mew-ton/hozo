@@ -1216,6 +1216,255 @@ mod tests {
         assert_eq!(both::<Shape>(r#""any""#), Some(Shape::Any));
     }
 
+    // serde の読み方を、そのまま使う型（人が、`Json` を手で書いて、中で、serde の型を読む形）。書く側は、ここでは、使わない。
+    #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+    struct Serde<T>(T);
+
+    impl<T: for<'a> serde::Deserialize<'a>> Json for Serde<T> {
+        fn write<S: serde::Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
+            Err(serde::ser::Error::custom("書かない"))
+        }
+
+        fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            T::deserialize(d).map(Serde)
+        }
+    }
+
+    // serde の derive が出すのと同じ頼み方で読む enum: enum Plain { Unit, One(i64), Pair(i64, i64), Rec { x: i64 } }
+    #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+    enum Plain {
+        Unit,
+        One(i64),
+        Pair(i64, i64),
+        Rec { x: i64 },
+    }
+
+    impl<'de> serde::Deserialize<'de> for Plain {
+        fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            struct Pair;
+
+            impl<'de> Visitor<'de> for Pair {
+                type Value = Plain;
+
+                fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                    f.write_str("二つの整数")
+                }
+
+                fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Plain, A::Error> {
+                    match (a.next_element()?, a.next_element()?) {
+                        (Some(x), Some(y)) => Ok(Plain::Pair(x, y)),
+                        _ => Err(de::Error::custom("二つない")),
+                    }
+                }
+            }
+
+            struct Rec;
+
+            impl<'de> Visitor<'de> for Rec {
+                type Value = Plain;
+
+                fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                    f.write_str("x を持つ表")
+                }
+
+                fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Plain, A::Error> {
+                    match a.next_entry::<String, i64>()? {
+                        Some((key, x)) if key == "x" => Ok(Plain::Rec { x }),
+                        _ => Err(de::Error::custom("x がない")),
+                    }
+                }
+            }
+
+            struct V;
+
+            impl<'de> Visitor<'de> for V {
+                type Value = Plain;
+
+                fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                    f.write_str("enum Plain")
+                }
+
+                fn visit_enum<A: de::EnumAccess<'de>>(self, a: A) -> Result<Plain, A::Error> {
+                    use de::VariantAccess;
+                    let (name, variant) = a.variant::<String>()?;
+                    match name.as_str() {
+                        "Unit" => variant.unit_variant().map(|()| Plain::Unit),
+                        "One" => variant.newtype_variant().map(Plain::One),
+                        "Pair" => variant.tuple_variant(2, Pair),
+                        "Rec" => variant.struct_variant(&["x"], Rec),
+                        _ => Err(de::Error::custom("知らないヴァリアント")),
+                    }
+                }
+            }
+
+            d.deserialize_enum("Plain", &["Unit", "One", "Pair", "Rec"], V)
+        }
+    }
+
+    // serde の derive が出すのと同じ頼み方で読む、一つの値を包む構造体: struct Wrap(i64);
+    #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+    struct Wrap(i64);
+
+    impl<'de> serde::Deserialize<'de> for Wrap {
+        fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            struct V;
+
+            impl<'de> Visitor<'de> for V {
+                type Value = Wrap;
+
+                fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                    f.write_str("struct Wrap")
+                }
+
+                fn visit_newtype_struct<D: serde::Deserializer<'de>>(self, d: D) -> Result<Wrap, D::Error> {
+                    serde::Deserialize::deserialize(d).map(Wrap)
+                }
+            }
+
+            d.deserialize_newtype_struct("Wrap", V)
+        }
+    }
+
+    // 預かった値（union のアーム）から読む値は、`serde_json::Value` から読む値と、同じ（預かる値が `serde_json::Value`
+    // だったときと、同じに読める）: serde の読み方の enum、一つの値を包む構造体、インデックスの表の、文字列でないキー。
+    #[test]
+    fn buffered_values_read_like_serde_json_values() {
+        fn both<T: for<'a> serde::Deserialize<'a> + PartialEq + fmt::Debug>(text: &str) -> Option<T> {
+            let value: serde_json::Value = serde_json::from_str(text).unwrap();
+            let want = T::deserialize(&value).ok();
+            let mut d = serde_json::Deserializer::from_str(text);
+            let got = buffer(&mut d).unwrap().read::<Serde<T>, serde_json::Error>().ok().map(|v| v.0);
+            assert_eq!(got, want, "{text}");
+            got
+        }
+        assert_eq!(both::<Plain>(r#""Unit""#), Some(Plain::Unit));
+        assert_eq!(both::<Plain>(r#"{"Unit":null}"#), Some(Plain::Unit));
+        assert_eq!(both::<Plain>(r#"{"One":7}"#), Some(Plain::One(7)));
+        assert_eq!(both::<Plain>(r#"{"Pair":[1,2]}"#), Some(Plain::Pair(1, 2)));
+        assert_eq!(both::<Plain>(r#"{"Rec":{"x":3}}"#), Some(Plain::Rec { x: 3 }));
+        for bad in [
+            r#""One""#,
+            r#""Other""#,
+            r#"{"Unit":1}"#,
+            r#"{"One":"x"}"#,
+            r#"{"Pair":{"x":1}}"#,
+            r#"{"Pair":[1]}"#,
+            r#"{"Rec":[3]}"#,
+            r#"{"Rec":{"y":3}}"#,
+            r#"{}"#,
+            r#"{"One":7,"Unit":null}"#,
+            "7",
+            "[]",
+            "null",
+        ] {
+            assert_eq!(both::<Plain>(bad), None, "{bad}");
+        }
+        assert_eq!(both::<Vec<Plain>>(r#"["Unit",{"One":1}]"#), Some(vec![Plain::Unit, Plain::One(1)]));
+        assert_eq!(both::<Wrap>("7"), Some(Wrap(7)));
+        assert_eq!(both::<Wrap>(r#""7""#), None);
+        assert_eq!(both::<Option<Wrap>>("null"), Some(None));
+        assert_eq!(both::<(i64, String)>(r#"[1,"a"]"#), Some((1, String::from("a"))));
+        assert_eq!(both::<()>("null"), Some(()));
+        assert_eq!(both::<()>("1"), None);
+        assert_eq!(both::<char>(r#""a""#), Some('a'));
+        assert_eq!(both::<u8>("300"), None);
+        assert_eq!(both::<f32>("1.5"), Some(1.5));
+        // インデックスの表のキー: 真偽、整数（幅ごと）、小数、enum、包む構造体、省略可能
+        assert_eq!(
+            both::<BTreeMap<bool, i64>>(r#"{"true":1,"false":2}"#),
+            Some(BTreeMap::from([(true, 1), (false, 2)]))
+        );
+        assert_eq!(both::<BTreeMap<bool, i64>>(r#"{"yes":1}"#), None);
+        assert_eq!(both::<BTreeMap<u8, i64>>(r#"{"7":1}"#), Some(BTreeMap::from([(7, 1)])));
+        assert_eq!(both::<BTreeMap<u8, i64>>(r#"{"300":1}"#), None);
+        assert_eq!(both::<BTreeMap<u8, i64>>(r#"{"-1":1}"#), None);
+        assert_eq!(both::<BTreeMap<i32, i64>>(r#"{"-7":1}"#), Some(BTreeMap::from([(-7, 1)])));
+        assert_eq!(both::<BTreeMap<i32, i64>>(r#"{"1.5":1}"#), None);
+        assert_eq!(both::<BTreeMap<i32, i64>>(r#"{" 1":1}"#), None);
+        assert_eq!(both::<BTreeMap<i32, i64>>(r#"{"1 ":1}"#), None);
+        assert_eq!(both::<BTreeMap<i32, i64>>(r#"{"01":1}"#), None);
+        assert_eq!(both::<BTreeMap<i32, i64>>(r#"{"":1}"#), None);
+        assert_eq!(
+            both::<BTreeMap<u64, i64>>(r#"{"18446744073709551615":1}"#),
+            Some(BTreeMap::from([(u64::MAX, 1)]))
+        );
+        assert_eq!(
+            both::<BTreeMap<i128, i64>>(r#"{"-170141183460469231731687303715884105728":1}"#),
+            Some(BTreeMap::from([(i128::MIN, 1)]))
+        );
+        assert_eq!(both::<Vec<(f64, i64)>>("[[1.5,1]]"), Some(vec![(1.5, 1)]));
+        assert_eq!(
+            both::<BTreeMap<Plain, i64>>(r#"{"Unit":1}"#),
+            Some(BTreeMap::from([(Plain::Unit, 1)]))
+        );
+        assert_eq!(both::<BTreeMap<Plain, i64>>(r#"{"One":1}"#), None);
+        assert_eq!(both::<BTreeMap<Wrap, i64>>(r#"{"7":1}"#), Some(BTreeMap::from([(Wrap(7), 1)])));
+        assert_eq!(
+            both::<BTreeMap<Option<i64>, i64>>(r#"{"7":1}"#),
+            Some(BTreeMap::from([(Some(7), 1)]))
+        );
+        assert_eq!(
+            both::<BTreeMap<String, i64>>(r#"{"a\"b":1}"#),
+            Some(BTreeMap::from([(String::from("a\"b"), 1)]))
+        );
+        // 小数のキー（順序を持たないので、表でなく、組の並びに読む）
+        struct Floats;
+
+        impl<'de> Visitor<'de> for Floats {
+            type Value = Vec<(f64, i64)>;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("小数のキーの表")
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Vec<(f64, i64)>, A::Error> {
+                let mut out = Vec::new();
+                while let Some(entry) = a.next_entry()? {
+                    out.push(entry);
+                }
+                Ok(out)
+            }
+        }
+        for text in [r#"{"1.5":1,"-2e3":2,"7":3}"#, r#"{"x":1}"#, r#"{"1.5x":1}"#] {
+            let value: serde_json::Value = serde_json::from_str(text).unwrap();
+            let want = serde::Deserializer::deserialize_map(&value, Floats).ok();
+            let mut d = serde_json::Deserializer::from_str(text);
+            let Buffered(tree) = buffer(&mut d).unwrap();
+            let got = serde::Deserializer::deserialize_map(&tree, Floats).ok();
+            assert_eq!(got, want, "{text}");
+        }
+    }
+
+    // 数は、どこから読んでも、数（`serde_json` の feature `arbitrary_precision` が有効でも。`make test` が、有効にした一回も
+    // 走らせる）: `unknown` に読んだ値は、`serde_json` が、じかに読んだ値と、同じ。
+    #[test]
+    fn numbers_stay_numbers() {
+        for text in [
+            "1.5",
+            "[1.5,2,-3,1e2,18446744073709551615,-9007199254740993]",
+            r#"{"a":{"b":[0.1,{"c":2}]}}"#,
+            r#"{"$serde_json::private::Number":"1.5"}"#,
+            r#"[{"$serde_json::private::Number":"1.5","x":1}]"#,
+            r#"[{"x":1,"$serde_json::private::Number":"1.5"}]"#,
+        ] {
+            let want: serde_json::Value = serde_json::from_str(text).unwrap();
+            assert_eq!(from_str::<serde_json::Value>(text).unwrap(), want, "{text}");
+            let mut d = serde_json::Deserializer::from_str(text);
+            let buffered = buffer(&mut d).unwrap();
+            assert_eq!(buffered.read::<serde_json::Value, serde_json::Error>().unwrap(), want, "{text}");
+            // 預かった値を、もう一度、預かっても（union のアームの中の union）、同じ
+            let Buffered(tree) = buffered;
+            let again = buffer(&tree).unwrap();
+            assert_eq!(again.read::<serde_json::Value, serde_json::Error>().unwrap(), want, "{text}");
+        }
+        assert_eq!(from_str::<Vec<f64>>("[1.5,2]").unwrap(), vec![1.5, 2.0]);
+        assert_eq!(from_str::<Shape>("2.0").unwrap(), Shape::Two);
+        assert_eq!(
+            from_str::<Vec<Shape>>(r#"[2,{"x":1}]"#).unwrap(),
+            vec![Shape::Two, Shape::Point(Box::new(Point { x: 1 }))]
+        );
+    }
+
     #[test]
     fn of_bridges_to_serde() {
         #[allow(dead_code)]

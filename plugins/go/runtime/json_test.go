@@ -33,6 +33,20 @@ func (jsonLine) isJSONShape()     {}
 func (jsonPoint) isJSONShape()    {}
 func (jsonShapeAny) isJSONShape() {}
 
+// union Tagged { Line: { kind: "line"; id: int; }; List: { kind: "list"; id: int; }; }（印 kind で見分ける）
+type jsonTagged interface{ isJSONTagged() }
+
+type jsonTagLine struct {
+	Id int64 `json:"id"`
+}
+
+type jsonTagList struct {
+	Id int64 `json:"id"`
+}
+
+func (jsonTagLine) isJSONTagged() {}
+func (jsonTagList) isJSONTagged() {}
+
 // scalar Stamp extends datetime;
 type jsonStamp time.Time
 
@@ -80,6 +94,12 @@ func init() {
 		{Type: reflect.TypeFor[jsonPoint](), Keys: []string{"x", "y"}},
 		{Type: reflect.TypeFor[jsonShapeAny](), Value: `"any"`},
 	})
+	RegisterJSONUnion(reflect.TypeFor[jsonTagged](), []JSONArm{
+		{Type: reflect.TypeFor[jsonTagLine](), Tag: "kind", Value: `"line"`},
+		{Type: reflect.TypeFor[jsonTagList](), Tag: "kind", Value: `"list"`},
+	})
+	RegisterJSONConsts(reflect.TypeFor[jsonTagLine](), []JSONConst{{At: 0, Key: "kind", Value: `"line"`}})
+	RegisterJSONConsts(reflect.TypeFor[jsonTagList](), []JSONConst{{At: 0, Key: "kind", Value: `"list"`}})
 	RegisterJSONConsts(reflect.TypeFor[jsonOrder](), []JSONConst{{At: 0, Key: "kind", Value: `"order"`}})
 	RegisterJSONScalar(reflect.TypeFor[jsonStamp](), reflect.TypeFor[time.Time]())
 }
@@ -278,27 +298,32 @@ func TestUnmarshalJSONDuplicateKeys(t *testing.T) {
 	}{
 		"model":       {`{"id":1,"id":7}`, new(jsonLine)},
 		"model（値が同じ）": {`{"id":7,"id":7}`, new(jsonLine)},
-		"model（前の値が、型に合わない）":       {`{"id":"x","id":7}`, new(jsonLine)},
-		"model（省略可能なフィールド）":        {`{"id":1,"note":"a","note":null}`, new(jsonLine)},
-		"model（リテラルの型のフィールド）":      {`{"kind":"order",` + order("", "")[1:], new(jsonOrder)},
-		"逃がした字のキー":                 {`{"id":1,"\u0069d":7}`, new(jsonLine)},
-		"逃がした字のキーどうし":              {`{"id":1,"n\u006fte":"a","\u006eote":"b"}`, new(jsonLine)},
-		"知らないキーが二度":                {`{"id":1,"future":1,"future":2}`, new(jsonLine)},
-		"知らないキーが二度（逃がした字）":         {`{"id":1,"a\"b":1,"a\u0022b":2}`, new(jsonLine)},
-		"union も表も持たない model":      {`{"name":"n","name":"m","lines":[]}`, new(jsonPlain)},
-		"入れ子の model":               {order("line", `{"id":1,"id":1}`), new(jsonOrder)},
-		"省略可能な model の中":           {order("", "")[:len(order("", ""))-1] + `,"extra":{"id":1,"id":2}}`, new(jsonOrder)},
-		"配列の要素の model":             {order("lines", `[{"id":1},{"id":2,"id":3}]`), new(jsonOrder)},
-		"インデックスの model":            {`{"k":"v","k":"w"}`, new(jsonTags)},
-		"インデックスの model（逃がした字）":     {`{"k":"v","\u006b":"w"}`, new(jsonTags)},
-		"フィールドのインデックスの model":      {order("tags", `{"k":"v","k":"v"}`), new(jsonOrder)},
-		"インデックスの model の値の model":  {`{"a":{"id":1,"id":2}}`, new(map[string]jsonLine)},
-		"union のアーム（決め手のキー）":       {`{"x":3,"y":4,"x":5}`, new(jsonShape)},
-		"union のアーム（決め手でないキー）":     {`{"id":1,"note":"a","note":"b"}`, new(jsonShape)},
-		"union のアーム（知らないキー）":       {`{"x":3,"y":4,"z":1,"z":2}`, new(jsonShape)},
-		"フィールドの union のアーム":        {order("shape", `{"x":3,"y":4,"y":4}`), new(jsonOrder)},
-		"unknown":                  {`{"n":1,"n":2}`, new(any)},
-		"unknown の中の配列の中":          {`[1,{"a":[{"n":1,"n":2}]}]`, new(any)},
+		"model（前の値が、型に合わない）":           {`{"id":"x","id":7}`, new(jsonLine)},
+		"model（省略可能なフィールド）":            {`{"id":1,"note":"a","note":null}`, new(jsonLine)},
+		"model（リテラルの型のフィールド）":          {`{"kind":"order",` + order("", "")[1:], new(jsonOrder)},
+		"逃がした字のキー":                     {`{"id":1,"\u0069d":7}`, new(jsonLine)},
+		"逃がした字のキーどうし":                  {`{"id":1,"n\u006fte":"a","\u006eote":"b"}`, new(jsonLine)},
+		"知らないキーが二度":                    {`{"id":1,"future":1,"future":2}`, new(jsonLine)},
+		"知らないキーが二度（逃がした字）":             {`{"id":1,"a\"b":1,"a\u0022b":2}`, new(jsonLine)},
+		"union も表も持たない model":          {`{"name":"n","name":"m","lines":[]}`, new(jsonPlain)},
+		"入れ子の model":                   {order("line", `{"id":1,"id":1}`), new(jsonOrder)},
+		"省略可能な model の中":               {order("", "")[:len(order("", ""))-1] + `,"extra":{"id":1,"id":2}}`, new(jsonOrder)},
+		"配列の要素の model":                 {order("lines", `[{"id":1},{"id":2,"id":3}]`), new(jsonOrder)},
+		"インデックスの model":                {`{"k":"v","k":"w"}`, new(jsonTags)},
+		"インデックスの model（逃がした字）":         {`{"k":"v","\u006b":"w"}`, new(jsonTags)},
+		"フィールドのインデックスの model":          {order("tags", `{"k":"v","k":"v"}`), new(jsonOrder)},
+		"インデックスの model の値の model":      {`{"a":{"id":1,"id":2}}`, new(map[string]jsonLine)},
+		"union のアーム（決め手のキー）":           {`{"x":3,"y":4,"x":5}`, new(jsonShape)},
+		"union のアーム（決め手でないキー）":         {`{"id":1,"note":"a","note":"b"}`, new(jsonShape)},
+		"union のアーム（知らないキー）":           {`{"x":3,"y":4,"z":1,"z":2}`, new(jsonShape)},
+		"フィールドの union のアーム":            {order("shape", `{"x":3,"y":4,"y":4}`), new(jsonOrder)},
+		"印のキーが二度（後の値が、どのアームの値でもない）":    {`{"kind":"line","kind":"zzz","id":7}`, new(jsonTagged)},
+		"印のキーが二度（前の値が、どのアームの値でもない）":    {`{"kind":"zzz","kind":"line","id":7}`, new(jsonTagged)},
+		"印のキーが二度（別のアームの値）":             {`{"kind":"line","kind":"list","id":7}`, new(jsonTagged)},
+		"印のキーが二度（同じ値）":                 {`{"kind":"line","id":7,"kind":"line"}`, new(jsonTagged)},
+		"印で見分ける union のアームの、印でないキーが二度": {`{"kind":"list","id":7,"id":7}`, new(jsonTagged)},
+		"unknown":         {`{"n":1,"n":2}`, new(any)},
+		"unknown の中の配列の中": {`[1,{"a":[{"n":1,"n":2}]}]`, new(any)},
 		"unknown の中のオブジェクトの中":      {`{"a":{"b":{"n":1,"\u006e":2}}}`, new(any)},
 		"フィールドの unknown":           {order("data", `{"n":1,"n":2}`), new(jsonOrder)},
 		"省略可能なフィールドの unknown の入れ子": {order("", "")[:len(order("", ""))-1] + `,"any":[{"n":{"m":1,"m":1}}]}`, new(jsonOrder)},
@@ -319,6 +344,11 @@ func TestUnmarshalJSONDuplicateKeys(t *testing.T) {
 	in = `{"x":3,"y":4,"z":{"x":1,"x":2}}`
 	if err := UnmarshalJSON([]byte(in), &shape); err != nil || shape != (jsonPoint{X: 3, Y: 4}) {
 		t.Errorf("union のアームの、無視するキーの値の中: 読んだ値 = %#v, %v（入力 %s）", shape, err, in)
+	}
+	var tagged jsonTagged
+	in = `{"id":7,"kind":"line","Kind":"list","z":{"kind":1,"kind":2}}`
+	if err := UnmarshalJSON([]byte(in), &tagged); err != nil || tagged != (jsonTagLine{Id: 7}) {
+		t.Errorf("印で見分ける union: 読んだ値 = %#v, %v（入力 %s）", tagged, err, in)
 	}
 	var lines map[string]jsonLine
 	in = `{"a":{"id":1,"note":"{\"id\":1,\"id\":2}"},"b":{"id":1}}`
