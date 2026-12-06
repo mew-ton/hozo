@@ -583,9 +583,10 @@ func TestProtocol(t *testing.T) {
 		t.Errorf("応答 = %s\nwant 先頭が %s", out, want)
 	}
 	// 実装しない direction。check は、なくした direction（plugins/language/docs/plugin-protocol.md「検査のための頼みごとを、なくしたこと」）
-	for _, dir := range []string{"import", "check"} {
+	// （import の要求は、省略可能でない項目 format と files を持つ。欠けた要求は、読めない要求で、終了コード 1）
+	for dir, rest := range map[string]string{"import": `,"format":"openapi","files":[]`, "check": ``} {
 		var o, e bytes.Buffer
-		code := sdk.Run(Handler{}, strings.NewReader(`{"protocol":"`+ir.Version+`","direction":"`+dir+`"}`), &o, &e)
+		code := sdk.Run(Handler{}, strings.NewReader(`{"protocol":"`+ir.Version+`","direction":"`+dir+`"`+rest+`}`), &o, &e)
 		if code != 2 || !strings.Contains(o.String(), `"code":"unsupported"`) {
 			t.Errorf("%s: code = %d, stdout = %s", dir, code, o.String())
 		}

@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR78）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR79）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR78 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR79 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -916,5 +916,61 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GO_ADR78;
+
+    /**
+     * パッケージ runtime の `UnmarshalJSON`（`plugins/go/runtime/json.go`）は、基底 `go` が出した、どの型の値も、言語の基底への約束
+     * `language.contracts.Base.JSON`（`plugins/language/spec/language.hozo`）の読み方で読む。読めない値は、`error`。
+     *
+     * - `UnmarshalJSON` は、構造体、配列、インデックスの model の中を、自分で辿る。Go の標準の `encoding/json` に渡すのは、
+     *   文字列、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体だけで、`null` でないことを確かめてから渡す。
+     * - **キーがないとき**: フィールド（model のフィールド、例外の引数）が省略可能かどうかは、基底が、構造体のフィールドに
+     *   書いたタグで決める。`json:"<名前>"` は、省略可能でないフィールドで、キーがなければ、読めない値。
+     *   `json:"<名前>,omitempty"` は、省略可能なフィールドで、キーがなければ、値がない（零値のまま）。
+     * - **`null`** は、その位置（フィールドの値、配列の要素、インデックスの model の値、読む先そのもの）の Go の型で決める:
+     *
+     *   | Go の型 | `null` |
+     *   |---|---|
+     *   | `*T`（省略可能な値） | 値がない（`nil`） |
+     *   | `[]T` | 空の配列 |
+     *   | `any`（`unknown`）、union のインターフェース、インデックスの model のマップ | `nil` |
+     *   | そのほか（`string`、`int64`、`float64`、`bool`、日時の型、scalar、model の構造体） | 読めない値 |
+     *
+     * - キーは、タグの名前と、大文字と小文字を区別して比べる。
+     *
+     * @adr.context `UnmarshalJSON` は、中に、union も、リテラルの型のフィールドを持つ model も、元が日時の核の型の scalar も
+     *   持たない型を、`encoding/json` に、そのまま渡していた。それらを持つ型は、自分で辿っていたが、フィールドのキーがなければ、
+     *   何も読まずに、零値のままにしていた。`encoding/json` は、キーのないフィールドと、`null` の値を、零値のままにし、キーを、
+     *   大文字と小文字を区別せずに比べる。`Base.JSON` が、省略可能でないフィールドのキーがない JSON（決定 LANG_ADR141）と、
+     *   省略可能でない位置の `null`（決定 LANG_ADR142）を、読めない値と決めたので、Go の構造体のフィールドが、省略可能か
+     *   どうかを、読むときに知る手段が要る。基底は、フィールドの型が省略可能なときだけ、タグに `,omitempty` を書いている
+     *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3`）。`unknown`、union、インデックスの model は、省略可能でも、そうで
+     *   なくても、同じ Go の型（`any`、インターフェース、マップ。同 `Requirement.GO_REQ4` の `optional(T)` の行）で、省略可能で
+     *   なくても、値のない `nil` を持てる: model と例外の零値（`Order{}`）は、その `nil` を持ち、`MarshalJSON` は、それを、
+     *   `null`（マップは `{}`）と書く。相乗り `go-http` が作るテストは、例外の零値（`<例外の型>{}`）を投げさせて、応答の値が、
+     *   その例外の型に読めることを確かめる（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`）。
+     * @adr.consequence 生成するコードは、変わらない（タグは、すでに、出している）。零値で読めていた JSON が、`error` に
+     *   なる: 省略可能でないフィールドのキーがない JSON、`string`、数、真偽、日時、model の位置の `null`、キーの大文字と
+     *   小文字が、仕様と違う JSON。`UnmarshalJSON` を呼ぶ者（hozoc が IR を読む `plugins/language/go/ir` の `Unmarshal`、相乗り
+     *   `go-http` の補助）は、その `error` を、読めない入力として扱う。基底が出した型でない構造体を渡すと、タグに `,omitempty` の
+     *   ないフィールドは、どれも、省略可能でないと読まれる。基底が出さない形は、基底の型と同じには、扱わない: 埋め込みの
+     *   フィールドは、中を開かずに、型の名前のキーの、一つのフィールドとして読み、タグの `,string` は、見ない。バイト列
+     *   （`[]byte`）と、固定長の配列は、`encoding/json` に、そのまま渡す。同じキーが二度ある JSON は、今の実装では、後の値で
+     *   読まれる（決まりでは、ない）。省略可能でない `unknown`、union、インデックスの model の位置の
+     *   `null` は、読めない値にならず、`nil` と読まれる: この位置では、`Base.JSON`（決定 LANG_ADR142）を満たしていない。
+     *   `go` が書いた零値の JSON は、`go` が読める。
+     * @adr.alternative 省略可能でないフィールドの表を、基底が、型ごとに、パッケージ runtime に登録する（union のアームの表
+     *   `RegisterJSONUnion` と同じ形）: 生成するコードが、model と例外の数だけ増え、タグと同じことを、二か所が言う
+     * @adr.alternative キーがないときの読み方も、Go の型から決める（ポインタと、`nil` を持つ型のフィールドを、省略可能と読む）:
+     *   `T[]` と `T[]?`、`unknown` と `unknown?` は、同じ Go の型なので、決められない。宣言ではなく、型の形から、読み方を
+     *   推論することになる
+     * @adr.alternative タグに `,omitempty` のないフィールドの `null` は、型によらず、読めない値にする（`[]T` を除く）: フィールドの
+     *   位置では、`Base.JSON` を満たす。`go` が書いた、model と例外の零値の JSON（省略可能でない union の `null`）を、`go` が
+     *   読めなくなり、`go-http` が作る、例外の零値を投げさせるテストが、union か `unknown` の引数を持つ例外で、落ちる。配列の
+     *   要素の位置（`unknown[]`）には、タグがなく、どちらにしても、届かない
+     * @adr.alternative 基底が、model ごとに、JSON を読む関数を出す（Rust の基底の形）: 生成するコードが、型ごとに長くなる。
+     *   読み方を直すたびに、生成したコードを、作り直すことになる
+     */
+    @adr.proposed
+    GO_ADR79;
   }
 }

@@ -395,7 +395,7 @@ type Requirements interface {
 	//
 	// | フィールド | 書く | 変数 | 読む（`match` のアーム） | 読み終えた後 |
 	// |---|---|---|---|---|
-	// | 省略可能でない | `write_field(&mut m, "<キー>", &self.<フィールド>)?;` | `let mut f<n> = None;` | `f<n> = Some(hozo_runtime::json::read_field(&mut a)?)` | `<フィールド>: hozo_runtime::json::required(f<n>, "<キー>")?,`（キーがなければ、読めない値。約束 `Base.JSON` は、この場合を言っていない。未決: #432） |
+	// | 省略可能でない | `write_field(&mut m, "<キー>", &self.<フィールド>)?;` | `let mut f<n> = None;` | `f<n> = Some(hozo_runtime::json::read_field(&mut a)?)` | `<フィールド>: hozo_runtime::json::required(f<n>, "<キー>")?,`（キーがなければ、読めない値。約束 `Base.JSON`） |
 	// | 省略可能（`T?`） | `write_optional(&mut m, "<キー>", &self.<フィールド>)?;`（値がなければ、キーを書かない） | `let mut f<n> = None;` | `f<n> = hozo_runtime::json::read_field(&mut a)?`（`null` は `None`） | `<フィールド>: f<n>,` |
 	// | リテラルの型 | `write_literal(&mut m, "<キー>", <リテラルの JSON>)?;` | `let mut f<n> = false;` | `f<n> = hozo_runtime::json::read_literal(&mut a, "<キー>", <リテラルの JSON>)?`（値が違えば、読めない値） | `Ok(…)` の前に `hozo_runtime::json::required_literal(f<n>, "<キー>")?;`（フィールドの順） |
 	//

@@ -106,7 +106,7 @@ func (q *httpRequest) query(name string, dst any, opts ...httpOption) {
 }
 
 `}
-	helperBody = helper{imports: []string{"encoding/json"}, text: `// body は、本文（JSON のオブジェクト）のキー name の値を dst（フィールドへのポインタ）に読む（@http.body）。
+	helperBody = helper{imports: []string{"encoding/json", runtimePath}, text: `// body は、本文（JSON のオブジェクト）のキー name の値を dst（フィールドへのポインタ）に読む（@http.body）。
 // キーがないか、値が null なら、項目がない（missing）。
 func (q *httpRequest) body(name string, dst any, opts ...httpOption) {
 	if q.fail != "" {
@@ -127,7 +127,7 @@ func (q *httpRequest) body(name string, dst any, opts ...httpOption) {
 		q.missing("body", name, dst, opts)
 		return
 	}
-	if err := json.Unmarshal(raw, dst); err != nil {
+	if err := runtime.UnmarshalJSON(raw, dst); err != nil {
 		q.fail = "body: invalid JSON"
 	}
 }
@@ -155,7 +155,7 @@ func (q *httpRequest) queryObj(dst any) {
 }
 
 `}
-	helperBodyObj = helper{imports: []string{"encoding/json"}, text: `// bodyObj は、本文の全体を、JSON の値一つとして dst（model のフィールドへのポインタ）に読む（@http.bodyObj）。
+	helperBodyObj = helper{imports: []string{runtimePath}, text: `// bodyObj は、本文の全体を、JSON の値一つとして dst（model のフィールドへのポインタ）に読む（@http.bodyObj）。
 func (q *httpRequest) bodyObj(dst any) {
 	if q.fail != "" {
 		return
@@ -164,7 +164,7 @@ func (q *httpRequest) bodyObj(dst any) {
 	if !ok {
 		return
 	}
-	if err := json.Unmarshal(data, dst); err != nil {
+	if err := runtime.UnmarshalJSON(data, dst); err != nil {
 		q.fail = "body: invalid JSON"
 	}
 }

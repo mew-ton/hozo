@@ -15,10 +15,12 @@
 //
 // 値の JSON の読み書き（plugins/go/spec/go.hozo の Requirement.GO_REQ5。形の約束は plugins/language/spec/language.hozo の
 // language.contracts.Base）。基底の型の値を、JSON で読み書きする者（HTTP の本文、IR の受け渡し）は、encoding/json の代わりに、これを呼ぶ。
-// 表は、基底が出したパッケージの init が、登録する。
+// 表は、基底が出したパッケージの init が、登録する。UnmarshalJSON は、どの型の値も、約束の読み方で読む: 省略可能でないフィールド
+// （タグに omitempty のないフィールド）のキーがない JSON と、nil を持てない Go の型の位置の null は、error（読み方の全体は、
+// 同じ要求の「読む側の決まり」）。
 //
 //	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする。空の配列と、空のインデックスの model は、値がなくても（nil でも）、[] と {} で書く
-//	func UnmarshalJSON(data []byte, dst any) error   // JSON の data を、dst（ポインタ）の指す先に読む
+//	func UnmarshalJSON(data []byte, dst any) error   // JSON の data を、dst（ポインタ）の指す先に読む。読めない値は、error
 //	type JSONArm struct { Type reflect.Type; Keys []string; Tag, Value string; Wrap bool }   // union のアーム一つと、見分け方
 //	type JSONConst struct { At int; Key, Value string }                                      // リテラルの型のフィールド一つ
 //	func RegisterJSONUnion(union reflect.Type, arms []JSONArm)

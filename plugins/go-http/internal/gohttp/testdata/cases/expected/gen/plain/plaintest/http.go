@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	plain "example.com/app/gen/plain"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // OneHTTPCases は、入口 plain.one（GET /one）の、人か AI が書くケース。メソッドごとに、一つ。
@@ -137,7 +138,7 @@ func httpWantResult(t *testing.T, res *httptest.ResponseRecorder, dst any) {
 	if string(bytes.TrimSpace(data)) == "null" {
 		t.Fatalf("want a value, got null")
 	}
-	if err := json.Unmarshal(data, dst); err != nil {
+	if err := runtime.UnmarshalJSON(data, dst); err != nil {
 		t.Fatalf("want a body readable as the result, got %s: %v", data, err)
 	}
 }

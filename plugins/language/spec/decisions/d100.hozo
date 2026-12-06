@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR140）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR142）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR140 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR142 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1214,5 +1214,74 @@ namespace hozo.decisions {
      */
     @adr.accepted
     LANG_ADR140;
+
+    /**
+     * 言語の基底への約束 `language.contracts.Base.JSON`（`plugins/language/spec/language.hozo`）: 省略可能でないフィールド（`optional(T)` で
+     * ないフィールド。`array(T)` のフィールドを含む）のキーが、JSON のオブジェクトにないとき、読む側は、読めない値にする。キーが
+     * なくてよいのは、`optional(T)` のフィールドだけ。書く側は、省略可能でないフィールドのキーを、いつも書く（空の配列も、キーごと
+     * 省かない）。
+     *
+     * ```hozo
+     * model Order {
+     *   id: string;
+     *   note: string?;
+     * }
+     * ```
+     *
+     * | JSON | `Order` として読むと |
+     * |---|---|
+     * | `{"id":"a","note":"n"}` | 読める |
+     * | `{"id":"a"}` | 読める（`note` は、値がない） |
+     * | `{"id":""}` | 読める（`id` は、空の文字列） |
+     * | `{"note":"n"}` | 読めない値（`id` のキーがない） |
+     *
+     * @adr.context `Base.JSON` は、キーがないときの読み方を、`optional(T)` のフィールド（「ない」と読む）と、リテラルの型のフィールド
+     *   （読めない値）についてだけ言い、ほかのフィールドについては、言っていなかった。読み方は、基底ごとに分かれていた: Go の基底
+     *   `go` は、Go の標準の `encoding/json` の読み方で、型ごとの零値（文字列は空、数は 0、model は、どのフィールドも零値）にし、
+     *   Rust の基底 `rust` は、読めない値にしていた（決定 RUST_ADR14。Rust の構造体と enum には、零値がない）。同じ仕様から作った
+     *   二つのプログラムが、同じ JSON を、片方は読み、片方は断っていた。
+     * @adr.consequence 仕様の書き分け（`id: string` と `note: string?`）が、どの基底の出力でも、そのまま、読み方になる。読んだ値の
+     *   空の文字列は、JSON に書いてあった空の文字列で、キーがなかったことではない。フィールドを足した model を、足す前の書き手の
+     *   JSON（そのキーがない）からも読むには、足すフィールドを、省略可能にする。Go の基底 `go` と、その上の相乗り `go-http` は、
+     *   読み方を、この決まりに合わせる（決定 GO_ADR79、GOHTTP_ADR29）: 零値で読めていた JSON が、読めない値になる。hozoc が
+     *   プラグインに渡す IR も、この約束の JSON なので、省略可能でない項目のキーを欠いた IR は、読めない。
+     * @adr.alternative キーがないときの読み方を、基底ごとに決める: 同じ仕様から、基底によって、同じ JSON を読むプログラムと、断る
+     *   プログラムができる。仕様が、振る舞いの、ただ一つの正でなくなる
+     * @adr.alternative キーがなければ、型ごとの零値にする（文字列は空、数は 0、配列は空）: model と union には、零値がない。零値の
+     *   ある型でも、読んだ側が、空の文字列と、キーがなかったことを、区別できない。仕様は、省略可能かどうかを書き分けているのに、
+     *   読み方が、それと別の区別（零値を持つ型かどうか）で決まる
+     * @adr.alternative `array(T)` のフィールドだけは、キーがなければ、空の配列と読む（`null` を、空の配列と読むのと揃える）:
+     *   キーを省けるかどうかが、フィールドの型で変わり、「キーがなくてよいのは、省略可能なフィールドだけ」と言えなくなる
+     */
+    @adr.proposed
+    LANG_ADR141;
+
+    /**
+     * 言語の基底への約束 `language.contracts.Base.JSON`（`plugins/language/spec/language.hozo`）: `optional(T)` でない位置の `null` は、
+     * 読めない値。位置は、フィールドの値、配列の要素、インデックスの model の値、union のアームの値、JSON の全体の、どれでも。
+     * `array(T)` の位置の `null` だけは、空の配列と読む。
+     *
+     * | 位置の型 | `null` の読み方 |
+     * |---|---|
+     * | `optional(T)` | 値がない |
+     * | `array(T)` | 空の配列 |
+     * | そのほか（`string`、`int` などの核の型、`unknown`、scalar、リテラルの型、model、インデックスの model、union） | 読めない値 |
+     *
+     * @adr.context `Base.JSON` は、`null` の読み方を、`optional(T)` のフィールド（「ない」と読む）、`array(T)`（空の配列と読む）、
+     *   `unknown`（値がない）についてだけ言い、省略可能でない `string`、`int`、model、union などの位置の `null` については、
+     *   言っていなかった。Rust の基底のクレート `hozo-runtime` は、表のとおりに読んでいた。Go の基底 `go` は、Go の標準の
+     *   `encoding/json` の読み方で、`null` を、何も書いていないものとして、零値のままにしていた。省略可能でないフィールドの
+     *   キーがない JSON は、読めない値（決定 LANG_ADR141）なので、`null` を零値と読むままでは、`{"id":null}` が読めて、`{}` が
+     *   読めない。
+     * @adr.consequence 省略可能でないフィールド `id` について、`{"id":null}` と `{}` は、どちらも、読めない値。配列の要素の
+     *   `null`（`string[]` の位置の `["a",null]`）も、読めない値。`array(T)` の位置では、`null` と `[]` を、同じに読む。
+     * @adr.alternative 省略可能でない位置の `null` を、型ごとの零値と読む: model と union には、零値がない。キーがないときは
+     *   読めない値なのに、キーがあって値のない JSON は読める、という食い違いが残る
+     * @adr.alternative `array(T)` の位置の `null` も、読めない値にする: 空の配列を `null` と書く書き手（Go の標準の `encoding/json`
+     *   は、値のない slice を、`null` と書く）の JSON が、読めなくなる。`Base.JSON` は、書く側に、空の配列を `[]` でも `null` でも
+     *   書くことを、認めている
+     */
+    @adr.proposed
+    LANG_ADR142;
   }
 }

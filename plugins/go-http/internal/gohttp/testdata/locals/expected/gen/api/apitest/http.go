@@ -573,7 +573,7 @@ func httpWantResult(t *testing.T, res *httptest.ResponseRecorder, dst any) {
 	if string(bytes.TrimSpace(data)) == "null" {
 		t.Fatalf("want a value, got null")
 	}
-	if err := json.Unmarshal(data, dst); err != nil {
+	if err := runtime.UnmarshalJSON(data, dst); err != nil {
 		t.Fatalf("want a body readable as the result, got %s: %v", data, err)
 	}
 }
@@ -607,7 +607,7 @@ func httpWantThrown[E runtime.Exception](t *testing.T, res *httptest.ResponseRec
 		}
 		return
 	}
-	if err := json.Unmarshal(raw, &e); err != nil {
+	if err := runtime.UnmarshalJSON(raw, &e); err != nil {
 		t.Fatalf("want a value readable as %s, got %s: %v", e.HozoException(), raw, err)
 	}
 }

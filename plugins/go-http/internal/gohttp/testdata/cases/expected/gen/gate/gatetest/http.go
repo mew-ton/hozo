@@ -13,6 +13,7 @@ import (
 
 	gate "example.com/app/gen/gate"
 	"example.com/app/gen/parcel"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // SortedHTTPCases は、入口 gate.sorted（GET /sorted）の、人か AI が書くケース。メソッドごとに、一つ。
@@ -147,7 +148,7 @@ func httpWantResult(t *testing.T, res *httptest.ResponseRecorder, dst any) {
 	if string(bytes.TrimSpace(data)) == "null" {
 		t.Fatalf("want a value, got null")
 	}
-	if err := json.Unmarshal(data, dst); err != nil {
+	if err := runtime.UnmarshalJSON(data, dst); err != nil {
 		t.Fatalf("want a body readable as the result, got %s: %v", data, err)
 	}
 }

@@ -567,7 +567,8 @@ namespace hozo.decisions {
      * @adr.consequence model の多くが、`derive` で済まないので、読み書きの書き方は、`impl` の一つだけ。生成したコードは、型ごとに、`impl` の分、長い。基底の型は、serde の `Serialize`、`Deserialize` を、
      *   じかには、実装しない: `serde_json::to_string(&order)` は、コンパイルできず、`hozo_runtime::json::to_string(&order)` と書く。
      *   union を読むときは、その値を、一度、`serde_json::Value` の木にする: union が入れ子になった深さの分、同じ部分を、読み直す。
-     *   キーの欠けた JSON の読み方が、`go` と違う（`go` は、零値。`rust` は、読めない値）。
+     *   省略可能でないフィールドのキーが欠けた JSON を、読めない値にすることは、言語の基底への約束 `Base.JSON` が、どの基底にも
+     *   求める（決定 LANG_ADR141）。
      * @adr.alternative serde の `derive` と属性を使い、書けない型だけ、手で `impl` を出す: リテラルの型のフィールドを持つ model が
      *   多く、二つの書き方が、同じ名前空間に混ざる。入れ子の配列の `null` には、届かない
      * @adr.alternative リテラルの型のフィールドを、構造体に、大きさのない型のフィールドとして持たせ、`derive` で読み書きする:

@@ -435,7 +435,7 @@ func TestCoverage(t *testing.T) {
 		}
 		return &plugin.CoverageResponse{Recognized: true, Files: []plugin.CoveredFile{{Path: "gen/a.go", Lines: []plugin.LineRange{{Start: 3, End: 5}}}, {Path: "gen/b.go"}}}, nil
 	}}
-	code, out, _ := run(t, h, fmt.Sprintf(`{"protocol":%q,"direction":"coverage","coverage":{"path":"/p/cover.out","content":"mode: set\n"},"files":["gen/a.go","gen/b.go"]}`, ir.Version))
+	code, out, _ := run(t, h, fmt.Sprintf(`{"protocol":%q,"direction":"coverage","coverage":{"path":"/p/cover.out","content":"mode: set\n"},"files":["gen/a.go","gen/b.go"],"outputs":[]}`, ir.Version))
 	if code != 0 {
 		t.Fatalf("code = %d", code)
 	}
@@ -448,7 +448,7 @@ func TestCoverage(t *testing.T) {
 	h = &fake{cov: func(*plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
 		return &plugin.CoverageResponse{}, nil
 	}}
-	code, out, _ = run(t, h, fmt.Sprintf(`{"protocol":%q,"direction":"coverage","coverage":{"path":"x","content":"?"},"files":[]}`, ir.Version))
+	code, out, _ = run(t, h, fmt.Sprintf(`{"protocol":%q,"direction":"coverage","coverage":{"path":"x","content":"?"},"files":[],"outputs":[]}`, ir.Version))
 	if want := `{"recognized":false,"files":[]}` + "\n"; code != 0 || out != want {
 		t.Errorf("code = %d, response = %s, want %s", code, out, want)
 	}
@@ -503,7 +503,11 @@ func TestUnsupportedDirection(t *testing.T) {
 	for _, dir := range []string{"emit", "import", "coverage"} {
 		t.Run(dir, func(t *testing.T) {
 			h := &fake{} // すべて ErrUnsupported
-			input := fmt.Sprintf(`{"protocol":%q,"direction":%q}`, ir.Version, dir)
+			// 要求は、その direction の、省略可能でない項目を、すべて持つ（欠けた要求は、読めない要求で、終了コード 1）
+			input := map[string]string{
+				"import":   fmt.Sprintf(`{"protocol":%q,"direction":"import","format":"openapi","files":[]}`, ir.Version),
+				"coverage": fmt.Sprintf(`{"protocol":%q,"direction":"coverage","coverage":{"path":"/p/cover.out","content":""},"files":[],"outputs":[]}`, ir.Version),
+			}[dir]
 			if dir == "emit" { // emit は、頼まれたトランスパイラごとに Handler を呼ぶ
 				input = emitJSON(outputJSON("a", "go"))
 			}

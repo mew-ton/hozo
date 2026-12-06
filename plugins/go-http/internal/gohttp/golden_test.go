@@ -611,7 +611,7 @@ func optionValidate(t *testing.T) {
 		t.Error("validate = true: NewHandler のコメントの二行目がない")
 	}
 	for name, off := range map[string]string{"書かない": emit(nil), "validate = false": emit(map[string]any{"validate": false}), "空のテーブル": emit(map[string]any{})} {
-		if strings.Contains(off, "Validate") || strings.Contains(off, "httpPlace") || strings.Contains(off, "runtime") {
+		if strings.Contains(off, "Validate") || strings.Contains(off, "httpPlace") || strings.Contains(off, "runtime.ValidationError") {
 			t.Errorf("%s: 制約の検査を出した", name)
 		}
 		// ほかは、変わらない: 制約の検査の行と補助を除けば、同じテキスト
