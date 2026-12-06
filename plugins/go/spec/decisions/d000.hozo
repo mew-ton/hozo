@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR93）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR94）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR93 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR94 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1529,5 +1529,36 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.GO_ADR23)
     GO_ADR93;
+
+    /**
+     * 絞り込みの種類が `predicate` のケースが、省略可能な union を、アームの型に絞り込む（`Page?` を `Title` に）とき、アームの中の
+     * 対象の式は、絞り込みの種類が `variant` のときと同じ、型の表明（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の
+     * 「絞り込んだ値」の `predicate` の行）。
+     *
+     * ```hozo
+     * union Page { Ready: Title; Failed: Problem; }
+     * classify MaybeShown of Page? { HasTitle: Page? as Title; NoTitle; }
+     * ```
+     *
+     * ```go
+     * case MaybeShownHasTitle:
+     * 	runtime.MustNarrowTo[Title](page, "app.MaybeShown", "HasTitle")
+     * 	return o.TitleOf(ctx, page.(Title))
+     * ```
+     *
+     * - アームを包む型（核の型のアーム）なら、`<対象>.(<包む型>).Value`。
+     * - フィールドを読むパスの先頭も、同じ式（`page.(Title).Title`）。
+     *
+     * @adr.context 省略可能な union の値の分類で、型を書いた `as` のケースと、`as` のないケースが並ぶと、分類は、述語で決まり、
+     *   ケースの絞り込みの種類は `predicate` になる。`Requirement.GO_REQ8` の「絞り込んだ値」の `predicate` の行は、Go の型が違えば
+     *   `<絞り込んだ型>(<対象>)` と決めていて、union のアームを取り出す場合を、言っていなかった。基底 `go` は `Title(page)` を
+     *   出し、インターフェースの値は、構造体の型に変換できないので、生成したコードが、コンパイルできなかった。
+     * @adr.consequence その仕様から生成したコードが、コンパイルできる。述語が、値のない対象か、別のアームの値に、ケースを
+     *   返したときは、アームの頭の `runtime.MustNarrowTo` が、panic で止める（決定 GO_ADR92）。
+     * @adr.alternative その仕様を、基底が断る（まだ形を持たない、と診断を出す）: 言語が通す絞り込みで、Go の式も、`variant` の行に
+     *   既にある
+     */
+    @adr.proposed
+    GO_ADR94;
   }
 }
