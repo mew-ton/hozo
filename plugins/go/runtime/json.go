@@ -319,8 +319,7 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 }
 
 // jsonDatetime は、型 t が time.Time（datetime）なら、JSON の文字列 data が、約束 language.contracts.Base.JSON の datetime の行
-// （決定 LANG_ADR161）の形かを確かめる: `2006-01-02T15:04:05` の各欄が 2 桁（年は 4 桁）、区切りは大文字の T、小数部は `.` と
-// 1〜9 桁、時刻帯は大文字の Z か ±hh:mm（hh は 00〜23、mm は 00〜59）。time.Time の読み方は、この形の外（小数点のコンマ、
+// の形かを確かめる（どの欄を見るかは、jsonDatetimeForm）。time.Time の読み方は、この形の外（小数点のコンマ、
 // 一桁の時、10 桁以上の小数部、+24:00 などの時刻帯）も読むので、先に確かめる。日付があるか、時、分、秒の範囲は、time.Time の
 // 読み方が確かめる。ほかの型と、文字列でない data は、見ない（読めない値かは、encoding/json が決める）。
 func jsonDatetime(t reflect.Type, data []byte) error {
@@ -332,12 +331,13 @@ func jsonDatetime(t reflect.Type, data []byte) error {
 		return nil
 	}
 	if !jsonDatetimeForm(text) {
-		return fmt.Errorf("datetime %q: not the RFC 3339 form", text)
+		return fmt.Errorf("datetime %q: not the form of the contract (RFC 3339, upper-case T and Z, seconds up to 59)", text)
 	}
 	return nil
 }
 
-// jsonDatetimeForm は、text が、jsonDatetime の言う形か。
+// jsonDatetimeForm は、text が、約束 language.contracts.Base.JSON の datetime の行の形か: 年月日と時刻の数字と区切り（layout）、
+// 小数部、時刻帯の形と、時刻帯の時と分の範囲を見る。
 func jsonDatetimeForm(text string) bool {
 	// 年月日と時刻: 数字の位置と、区切りの位置
 	const layout = "dddd-dd-ddTdd:dd:dd"
