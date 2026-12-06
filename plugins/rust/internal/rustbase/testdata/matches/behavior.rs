@@ -422,6 +422,37 @@ fn block_arm_whose_value_is_a_never_match_fails_with_the_inner_arm() {
     assert_eq!(lines(&memory), strings(&["lost", "set", "set"]));
 }
 
+/// 「返らない」match を値に持つブロックの、内側のアームがブロックの op（deepVal、deepAssign、deepCollect）を、run で呼ぶ:
+/// 内側のブロックの文を行い、その「返らない」式で終わる。
+fn assert_deep_never(run: impl Fn(&Impl, &Option<Item>, &Item) -> Result<String, Error>) {
+    let (memory, app) = build();
+    assert_eq!(run(&app, &Some(item("a")), &item("other")).unwrap(), "a");
+    assert!(lines(&memory).is_empty());
+    // Set: 文（say）の後の return fail();
+    let e = run(&app, &None, &Item { flag: Some(true), ..item("other") }).unwrap_err();
+    assert_eq!(e.fqn(), Some("app.Missing"));
+    assert_eq!(lines(&memory), strings(&["set"]));
+    // Unset: 文の後の、さらに内側の match の、On のアームの throw と、Off のアームの fail
+    let e = run(&app, &None, &Item { hot: true, ..item("other") }).unwrap_err();
+    assert_eq!(e.downcast_ref::<Bad>().unwrap().reason, "hot");
+    let e = run(&app, &None, &item("other")).unwrap_err();
+    assert_eq!(e.fqn(), Some("app.Missing"));
+    assert_eq!(lines(&memory), strings(&["set", "unset", "unset"]));
+}
+
+#[test]
+fn never_match_with_block_arms_as_val_assign_and_collect() {
+    assert_deep_never(|app, item, other| app.deep_val(item, other));
+    assert_deep_never(|app, item, other| app.deep_assign(item, other));
+    assert_deep_never(|app, item, other| {
+        let names = strings(&["n"]);
+        let got = app.deep_collect(item, other, &names)?;
+        // Some のアームは、並びの名前を集める。値は、ほかの二つと比べられるように、item の名前に替える
+        assert_eq!(got, names);
+        Ok(item.as_ref().unwrap().name.clone())
+    });
+}
+
 #[test]
 fn subjects_that_are_not_names_are_received_first() {
     let (memory, app) = build();
