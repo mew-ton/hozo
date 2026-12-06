@@ -26,6 +26,7 @@ const (
 	codeSeamOnBody  = "GO_REQ21"    // 単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している
 	codeNoModule    = "GO_REQ22"    // オプション module が、書かれていない、文字列でない、空
 	codeLiteralType = "GO_REQ23"    // 宣言が、リテラルの型を、Go の形のない位置に使う（基底は、まだ、その Go の形を持たない）
+	codeNoGoName    = "GO_REQ24"    // Go の名前を作る位置の名前が、Go の名前にならない（_ で始まる名前、_ だけの変数）
 	codeInternal    = "GO-INTERNAL" // 生成器の不具合
 )
 
@@ -86,6 +87,7 @@ func Emit(req *sdk.TranspileRequest, stderr io.Writer) ([]plugin.File, []plugin.
 	e.checkTestNames()
 	e.checkImportCycle()
 	e.checkLiteralTypes()
+	e.checkGoNames()
 	if len(e.errs) > 0 {
 		return nil, e.errs
 	}
