@@ -785,3 +785,48 @@ fn val_in_an_arm_does_not_hide_the_state_the_arm_read() {
     assert_eq!(lines(&memory), strings(&["keep m@example.com"]));
     assert_eq!(memory.memo_reads.get(), 1);
 }
+
+#[test]
+fn narrowed_arms_and_literal_arms_share_the_type_without_the_narrowing() {
+    let (memory, app) = build();
+    let plain = Some("plain".to_string());
+    let mail = Some("a@example.com".to_string());
+    // return の形: Text は、絞り込んだ値。ほかは、リテラル
+    assert_eq!(app.text_of(&plain).unwrap(), "plain");
+    assert_eq!(app.text_of(&mail).unwrap(), "mail");
+    assert_eq!(app.text_of(&None).unwrap(), "silent");
+    // val に受ける形（else のアームが、リテラル）
+    assert_eq!(lines(&memory), strings(&["plain", "other", "other"]));
+    // none のアームつき: 値は Some(…)、none は None
+    assert_eq!(app.text_or_none(&plain).unwrap(), Some("plain".to_string()));
+    assert_eq!(app.text_or_none(&mail).unwrap(), Some("mail".to_string()));
+    assert_eq!(app.text_or_none(&None).unwrap(), None);
+    assert_eq!(app.held_text(&plain).unwrap(), Some("plain".to_string()));
+    assert_eq!(app.held_text(&mail).unwrap(), Some("mail".to_string()));
+    assert_eq!(app.held_text(&None).unwrap(), None);
+}
+
+#[test]
+fn coalesce_reads_the_narrowed_subject() {
+    let (memory, app) = build();
+    let spare = Email("spare@work".to_string());
+    // Known と Member で、値がある: 左の値（Email、Work? に変えた addr）
+    assert_eq!(app.or_else(&Some("a@work".to_string()), &spare).unwrap(), "seat a@work");
+    assert_eq!(lines(&memory), strings(&["keep a@work"]));
+    // 値がない: 右の値（spare と、none）
+    assert_eq!(app.or_else(&None, &spare).unwrap(), "no seat");
+    assert_eq!(lines(&memory), strings(&["keep a@work", "keep spare@work"]));
+    // Odd: 対象は、もとの型のまま
+    assert_eq!(app.or_else(&Some("plain".to_string()), &spare).unwrap(), "outside");
+    assert_eq!(lines(&memory), strings(&["keep a@work", "keep spare@work", "plain"]));
+}
+
+#[test]
+fn coalesce_reads_through_the_box_of_a_bound_name() {
+    let (_, app) = build();
+    let spare = Link { label: "s".to_string(), rest: None };
+    assert_eq!(app.link_or(&Chain::End(title("t")), &spare).unwrap(), "end");
+    let named = Link { label: "l".to_string(), rest: None };
+    assert_eq!(app.link_or(&Chain::More(Box::new(Some(named))), &spare).unwrap(), "l");
+    assert_eq!(app.link_or(&Chain::More(Box::new(None)), &spare).unwrap(), "s");
+}

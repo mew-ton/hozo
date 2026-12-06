@@ -447,3 +447,61 @@ func TestNarrowToOptionalScalar(t *testing.T) {
 		t.Errorf("Answer(plain) = %q, %v", got, err)
 	}
 }
+
+// 絞り込んだ型のアームと、リテラルのアームが並ぶ match: どのアームの値も、絞り込みを捨てた型（string、none のアームがあれば string?）で出る
+func TestNarrowedArmsWithLiteralArms(t *testing.T) {
+	ctx := context.Background()
+	l := &leaves{}
+	o := newOps(l, stage{}, &checkout{}, &contacts{})
+	mail, plain := "a@example.com", "plain"
+	for _, c := range []struct {
+		name    string
+		contact *string
+		text    string  // textOf の戻り値
+		orNone  *string // textOrNone と heldText の戻り値
+	}{
+		{"Text", &plain, "plain", &plain},
+		{"Mail", &mail, "mail", ptrTo("mail")},
+		{"Silent", nil, "silent", nil},
+	} {
+		if got, err := o.TextOf(ctx, c.contact); err != nil || got != c.text {
+			t.Errorf("TextOf(%s) = %q, %v", c.name, got, err)
+		}
+		if got, err := o.TextOrNone(ctx, c.contact); err != nil || !reflect.DeepEqual(got, c.orNone) {
+			t.Errorf("TextOrNone(%s) = %v, %v", c.name, got, err)
+		}
+		if got, err := o.HeldText(ctx, c.contact); err != nil || !reflect.DeepEqual(got, c.orNone) {
+			t.Errorf("HeldText(%s) = %v, %v", c.name, got, err)
+		}
+	}
+	// textOf の val に受ける match: Text は、絞り込んだ値。else のアームは、リテラル
+	if !reflect.DeepEqual(l.shown, []string{"plain", "other", "other"}) {
+		t.Errorf("shown = %v", l.shown)
+	}
+}
+
+func ptrTo(s string) *string { return &s }
+
+// 左が、分類で絞り込んだ省略可能な型の ??: 値があれば、絞り込んだ型の値、なければ、右の値
+func TestCoalesceOfNarrowedSubject(t *testing.T) {
+	ctx := context.Background()
+	l := &leaves{}
+	o := newOps(l, stage{}, &checkout{}, &contacts{})
+	mail, plain := "a@example.com", "plain"
+	spare := app.Email("spare@example.com")
+	// Known で、値がある: 左の値（Email に変えた addr）
+	if got, err := o.OrElse(ctx, &mail, spare); err != nil || got != "remember a@example.com" {
+		t.Errorf("OrElse(mail) = %q, %v", got, err)
+	}
+	// Known で、値がない: 右の値（spare と、none）
+	if got, err := o.OrElse(ctx, nil, spare); err != nil || got != "nobody" {
+		t.Errorf("OrElse(nil) = %q, %v", got, err)
+	}
+	// Odd: 対象は、もとの型のまま
+	if got, err := o.OrElse(ctx, &plain, spare); err != nil || got != "odd" {
+		t.Errorf("OrElse(plain) = %q, %v", got, err)
+	}
+	if !reflect.DeepEqual(l.shown, []string{"sent a@example.com", "sent spare@example.com", "plain"}) {
+		t.Errorf("shown = %v", l.shown)
+	}
+}
