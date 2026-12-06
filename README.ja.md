@@ -386,7 +386,7 @@ effect fn acceptOrder(order: Order on Standing.AwaitingPayment): effects orders.
 effect fn expireOrder(order: Order on Standing.AwaitingPayment): effects orders.put as Standing.Expired;
 ```
 
-**得られるもの**: 効果は、`on` のケースにあると分かっている行にしか、呼べない: ほかは、仕様の error。動いているときも、効果は、入口で、行が、そのケースにあることを、確かめる。
+**得られるもの**: 効果は、`on` のケースにあると分かっている行にしか、呼べない: ほかは、仕様の error。動いているときも、効果は、入口で、引数が、型の言うケースにあることを、確かめる（どの引数を、どう確かめるかは、`plugins/language/spec/language.hozo` の約束 `language.contracts.Base.EntryCheck`）。
 
 </details>
 

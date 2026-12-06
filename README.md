@@ -386,7 +386,7 @@ effect fn acceptOrder(order: Order on Standing.AwaitingPayment): effects orders.
 effect fn expireOrder(order: Order on Standing.AwaitingPayment): effects orders.put as Standing.Expired;
 ```
 
-**You get**: An effect can be called only on a row that is known to be in its `on` case: anything else is an error in the specification. When the code runs, the effect checks at its entry that the row is in that case.
+**You get**: An effect can be called only on a row that is known to be in its `on` case: anything else is an error in the specification. When the code runs, the effect checks at its entry that its arguments are in the cases their types name (which arguments, and how, is owned by the contract `language.contracts.Base.EntryCheck` in `plugins/language/spec/language.hozo`).
 
 </details>
 
