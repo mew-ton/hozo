@@ -138,7 +138,32 @@ type stage struct{ page app.Page }
 func (s stage) Get(context.Context) (app.Page, error) { return s.page, nil }
 
 func newOps(l *leaves, st stage, co *checkout, cs *contacts) app.Ops {
-	return app.New(l, st, nil, nil, co, addresses{}, cs, replies{}, sizes{}, stocks{})
+	return newOpsWithMemo(l, st, co, cs, nil)
+}
+
+func newOpsWithMemo(l *leaves, st stage, co *checkout, cs *contacts, m *memo) app.Ops {
+	return app.New(l, st, nil, nil, m, m, co, addresses{}, cs, replies{}, sizes{}, stocks{})
+}
+
+// memo は MemoState と MemoKindState の実装。値が "@" を持てば Mailable、値がないか "kept:" で始まれば Kept、ほかは Plain
+type memo struct {
+	value *string
+	reads int
+}
+
+func (m *memo) IsEmpty(context.Context) (bool, error) { return m.value == nil, nil }
+func (m *memo) Get(context.Context) (*string, error) {
+	m.reads++
+	return m.value, nil
+}
+func (m *memo) Mailable(context.Context) (bool, error) {
+	return m.value != nil && strings.Contains(*m.value, "@"), nil
+}
+func (m *memo) Kept(context.Context) (bool, error) {
+	return m.value == nil || strings.HasPrefix(*m.value, "kept:"), nil
+}
+func (m *memo) Plain(context.Context) (bool, error) {
+	return m.value != nil && !strings.Contains(*m.value, "@") && !strings.HasPrefix(*m.value, "kept:"), nil
 }
 
 func classificationError(t *testing.T, err error, classify string, hits []string) {
@@ -415,7 +440,7 @@ func TestTypeSwitchClassificationError(t *testing.T) {
 // 述語が返した error も、純粋な配線から、包まれずに返る
 func TestPureWiringReturnsPredicateError(t *testing.T) {
 	boom := errors.New("boom")
-	o := app.New(&leaves{}, stage{}, nil, nil, &checkout{}, addresses{}, &contacts{}, replies{}, &failingSizes{err: boom}, stocks{})
+	o := app.New(&leaves{}, stage{}, nil, nil, nil, nil, &checkout{}, addresses{}, &contacts{}, replies{}, &failingSizes{err: boom}, stocks{})
 	if _, err := returned(t, func() (string, error) { return o.PureLabel(context.Background(), app.Item{}) }); err != boom {
 		t.Errorf("err = %v, want boom", err)
 	}
@@ -519,5 +544,33 @@ func TestNarrowedOptionalScalarToBase(t *testing.T) {
 	}
 	if got, err := o.ReplyText(ctx, &plain); err != nil || got == nil || *got != plain {
 		t.Errorf("ReplyText(plain) = %v, %v", got, err)
+	}
+}
+
+// 述語で決まる状態の分類の、ブロックのアーム: 文ごとに読んだ状態が、絞り込んだ型の値（Email、Email?）として渡る
+func TestNarrowedStateInBlockArm(t *testing.T) {
+	ctx := context.Background()
+	mail := "m@example.com"
+	l, m := &leaves{}, &memo{value: &mail}
+	o := newOpsWithMemo(l, stage{}, &checkout{}, &contacts{}, m)
+	if got, err := o.MemoMail(ctx); err != nil || got != "sent m@example.com" {
+		t.Errorf("MemoMail(Mailable) = %q, %v", got, err)
+	}
+	if !reflect.DeepEqual(l.shown, []string{"sent m@example.com"}) || m.reads != 2 {
+		t.Errorf("shown = %v、状態を読んだ回数 = %d（文ごとに一度で、2）", l.shown, m.reads)
+	}
+	kept := "kept:x"
+	m.value = &kept
+	if got, err := o.MemoMail(ctx); err != nil || got != "remember kept:x" {
+		t.Errorf("MemoMail(Kept) = %q, %v", got, err)
+	}
+	m.value = nil
+	if got, err := o.MemoMail(ctx); err != nil || got != "nobody" {
+		t.Errorf("MemoMail(Kept、値なし) = %q, %v", got, err)
+	}
+	plain := "plain"
+	m.value = &plain
+	if got, err := o.MemoMail(ctx); err != nil || got != "plain" {
+		t.Errorf("MemoMail(Plain) = %q, %v", got, err)
 	}
 }
