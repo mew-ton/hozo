@@ -98,7 +98,48 @@ macro_rules! plain {
     )*};
 }
 
-plain!(String, i64, f64, bool);
+plain!(String, f64, bool);
+
+/// `int`: 整数の形の数（小数点も指数も持たない数）だけを、64 ビットの範囲で読む。`-0` は 0（約束 `Base.JSON`。決定 LANG_ADR158）。
+impl Json for i64 {
+    fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_i64(*self)
+    }
+
+    fn read<'de, D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+
+        impl<'de> Visitor<'de> for V {
+            type Value = i64;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("64 ビットの範囲の、整数の形の数")
+            }
+
+            fn visit_i64<E: de::Error>(self, v: i64) -> Result<i64, E> {
+                Ok(v)
+            }
+
+            fn visit_u64<E: de::Error>(self, v: u64) -> Result<i64, E> {
+                i64::try_from(v).map_err(|_| de::Error::invalid_value(de::Unexpected::Unsigned(v), &self))
+            }
+
+            // キー `$serde_json::private::Number` 一つのオブジェクト（値は数の字。以下、数の表。`serde_json` の feature
+            // `arbitrary_precision`。決定 RUST_ADR68）: 64 ビットに入らない整数、`-0`、小数点か指数を持つ数が、この形で届く。
+            // 整数の形の字だけを読む
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<i64, A::Error> {
+                if a.next_key::<String>()?.as_deref() != Some(NUMBER_KEY) {
+                    return Err(de::Error::invalid_type(de::Unexpected::Map, &self));
+                }
+                let text: String = a.next_value()?;
+                text.parse::<i64>()
+                    .map_err(|_| de::Error::custom(format!("64 ビットの範囲の、整数の形の数でない: {text}")))
+            }
+        }
+
+        d.deserialize_any(V)
+    }
+}
 
 // 文字列の形を持つ型（日時）: 表示の形で書き、parse で読む。
 macro_rules! text {
@@ -124,7 +165,7 @@ impl Json for Duration {
     }
 
     fn read<'de, D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        serde::Deserialize::deserialize(d).map(Duration)
+        i64::read(d).map(Duration)
     }
 }
 
@@ -253,7 +294,9 @@ impl<K: Json + Ord, T: Json> Json for BTreeMap<K, T> {
 
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<BTreeMap<K, T>, A::Error> {
                 let mut out = BTreeMap::new();
-                while let Some(k) = a.next_key_seed(Seed::<K>(PhantomData))? {
+                // キーは、字の並びで受けてから、キーの型で読む（JSON の文字列から読んでも、預かった値から読んでも、同じ読み方）
+                while let Some(key) = a.next_key::<String>()? {
+                    let k = K::read(TreeKey(&key)).map_err(de::Error::custom)?;
                     if out.contains_key(&k) {
                         return Err(de::Error::custom("同じキーが、二度ある"));
                     }
@@ -771,7 +814,27 @@ struct TreeKey<'de>(&'de str);
 impl<'de> Deserializer<'de> for TreeKey<'de> {
     type Error = serde_json::Error;
 
+    // 数の字のキーは、JSON の数として渡す（整数のキーを、`i64` の `Json::read` が読む）。ほかは、文字列
     fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        let starts = matches!(self.0.as_bytes().first(), Some(b'0'..=b'9' | b'-'));
+        if starts && !self.0.ends_with([' ', '\t', '\n', '\r']) && self.0.parse::<serde_json::Number>().is_ok() {
+            let mut d = serde_json::Deserializer::from_str(self.0);
+            let out = (&mut d).deserialize_any(v)?;
+            d.end()?;
+            return Ok(out);
+        }
+        v.visit_borrowed_str(self.0)
+    }
+
+    fn deserialize_str<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        v.visit_borrowed_str(self.0)
+    }
+
+    fn deserialize_string<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        v.visit_borrowed_str(self.0)
+    }
+
+    fn deserialize_identifier<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
         v.visit_borrowed_str(self.0)
     }
 
@@ -807,7 +870,7 @@ impl<'de> Deserializer<'de> for TreeKey<'de> {
     }
 
     serde::forward_to_deserialize_any! {
-        char str string bytes byte_buf unit unit_struct seq tuple tuple_struct map struct identifier ignored_any
+        char bytes byte_buf unit unit_struct seq tuple tuple_struct map struct ignored_any
     }
 }
 
@@ -1619,6 +1682,43 @@ mod tests {
             from_str::<Vec<Shape>>(r#"[2,{"x":1}]"#).unwrap(),
             vec![Shape::Two, Shape::Point(Box::new(Point { x: 1 }))]
         );
+    }
+
+    // 約束 `Base.JSON` の `int` と `duration` の行（決定 LANG_ADR158）。union が預かった値からも、確かめる。plugins/go/runtime の
+    // json_test.go の TestUnmarshalJSONIntegers と、同じ値
+    #[test]
+    fn integers_read_only_the_integer_form() {
+        fn both<T: Json>(text: &str) -> Option<T> {
+            let direct = from_str::<T>(text).ok();
+            let mut d = serde_json::Deserializer::from_str(text);
+            let buffered = buffer(&mut d).ok().and_then(|v| v.read::<T, serde_json::Error>().ok());
+            assert_eq!(direct.is_some(), buffered.is_some(), "{text}");
+            direct
+        }
+        for (text, want) in [
+            ("-0", 0),
+            ("0", 0),
+            ("7", 7),
+            ("9223372036854775807", i64::MAX),
+            ("-9223372036854775808", i64::MIN),
+        ] {
+            assert_eq!(both::<i64>(text), Some(want), "{text}");
+            assert_eq!(both::<Duration>(text), Some(Duration(want)), "{text}");
+        }
+        for text in [
+            "-0.0",
+            "0.0",
+            "1.0",
+            "1e2",
+            "-0e0",
+            "9223372036854775808",
+            "-9223372036854775809",
+            r#""1""#,
+            "01",
+        ] {
+            assert_eq!(both::<i64>(text), None, "{text}");
+            assert_eq!(both::<Duration>(text), None, "{text}");
+        }
     }
 
     // 約束 `Base.JSON` の `unknown` の行（決定 LANG_ADR157）。union が預かった値の中でも、確かめる
