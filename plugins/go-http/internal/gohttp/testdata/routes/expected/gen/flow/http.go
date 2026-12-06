@@ -144,7 +144,7 @@ func (q *httpRequest) bodyObj(dst any) {
 	if !ok {
 		return
 	}
-	if err := json.Unmarshal(data, dst); err != nil {
+	if err := runtime.UnmarshalJSON(data, dst); err != nil {
 		q.fail = "body: invalid JSON"
 	}
 }

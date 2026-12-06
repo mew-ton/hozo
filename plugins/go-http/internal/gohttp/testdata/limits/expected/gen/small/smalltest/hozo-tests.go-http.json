@@ -1,8 +1,8 @@
 {
   "tests": [
-    {"name": "small.put/OK", "file": "gen/small/smalltest/http.go", "lines": {"start": 83, "end": 88}},
-    {"name": "small.put/BadRequest", "file": "gen/small/smalltest/http.go", "lines": {"start": 91, "end": 96}},
-    {"name": "small.whole/OK", "file": "gen/small/smalltest/http.go", "lines": {"start": 114, "end": 119}},
-    {"name": "small.whole/BadRequest", "file": "gen/small/smalltest/http.go", "lines": {"start": 122, "end": 127}}
+    {"name": "small.put/OK", "file": "gen/small/smalltest/http.go", "lines": {"start": 84, "end": 89}},
+    {"name": "small.put/BadRequest", "file": "gen/small/smalltest/http.go", "lines": {"start": 92, "end": 97}},
+    {"name": "small.whole/OK", "file": "gen/small/smalltest/http.go", "lines": {"start": 115, "end": 120}},
+    {"name": "small.whole/BadRequest", "file": "gen/small/smalltest/http.go", "lines": {"start": 123, "end": 128}}
   ]
 }

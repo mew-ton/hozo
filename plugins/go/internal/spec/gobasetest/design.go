@@ -323,6 +323,30 @@ type Requirements interface {
 	// 書く側の決まり: 空の配列（`array(T)`）と、空のインデックスの model は、Go の値がなくても（nil でも）、`[]` と `{}` で書く
 	// （`Base.JSON` は、空の配列を `[]` でも `null` でも書けると言う。基底 `go` は、いつも `[]`。決定 GO_ADR66）。
 	//
+	// 読む側の決まり（決定 GO_ADR79）: `runtime.UnmarshalJSON` は、どの型の値も、`Base.JSON` の読み方で読む。構造体、配列、
+	// インデックスの model の中は、自分で辿り、`encoding/json` に渡すのは、中を持たない値（文字列、数、真偽、日時の型）だけ。
+	// 読めない値は、`error`。
+	//
+	//   - **キーがないとき**: フィールド（model のフィールドと、例外の引数）が省略可能かどうかは、基底が書いたタグ
+	//     （Requirement.GO_REQ3（名前））で決める。タグが `json:"<名前>"`（`,omitempty` がない）なら、省略可能でないフィールドで、
+	//     キーがなければ、読めない値。`json:"<名前>,omitempty"` なら、キーがなければ、値がない（零値のまま）。
+	//
+	//   - **`null`** は、その位置（フィールドの値、配列の要素、インデックスの model の値、読む先そのもの）の Go の型で決める:
+	//
+	//     | Go の型 | `null` |
+	//     |---|---|
+	//     | `*T`（省略可能な値） | 値がない（`nil`） |
+	//     | `[]T` | 空の配列 |
+	//     | `any`（`unknown`）、union のインターフェース、インデックスの model のマップ | `nil` |
+	//     | そのほか（`string`、`int64`、`float64`、`bool`、日時の型、scalar、model の構造体） | 読めない値 |
+	//
+	//     `unknown`、union、インデックスの model は、省略可能でも、そうでなくても、同じ Go の型で、省略可能でなくても、値のない
+	//     `nil` を持てる（Requirement.GO_REQ4（型）の `optional(T)` の行。model の零値は、その `nil` を持つ）。書く側は、その `nil` を、
+	//     `null`（インデックスの model は `{}`）と書く。読む側が、その `null` を `nil` と読むので、省略可能でない `unknown` と union と
+	//     インデックスの model の位置の `null` は、読めない値にならない: `Base.JSON` を、ここだけ、満たしていない。
+	//
+	// - キーは、タグの名前と、大文字と小文字を区別して比べる。同じキーが二度あれば、後の値。知らないキーは、無視する。
+	//
 	// | 補うもの | なぜ、そのままでは読み書きできないか | 登録するもの |
 	// |---|---|---|
 	// | union（Requirement.GO_REQ4（型）の「union」） | Go のインターフェースは、アームの一覧を持たない | `runtime.RegisterJSONUnion(<union の型>, <アームの並び>)` |
@@ -364,7 +388,7 @@ type Requirements interface {
 	//   - **リテラルの型のフィールド**は、フィールドの順。`At` は、その前にある、Go の項目の数（書く位置）、`Key` は、フィールド名、
 	//     `Value` は、そのリテラルの JSON。
 	//
-	// この節の細部は、決定 GO_ADR65 が決めた。
+	// この節の細部は、決定 GO_ADR65、GO_ADR79 が決めた。
 	// 指している設計: なし
 	GO_REQ5(t *testing.T)
 	// GO_REQ6 は、要求 hozo.gobase.Requirement.GO_REQ6: op の形。
@@ -1890,7 +1914,12 @@ type Requirements interface {
 	//
 	// 読む側は、知らないキーを無視する。
 	//
-	// 省略可能でないフィールドのキーがない JSON の読み方は、未決: #432。
+	// 省略可能でないフィールド（`optional(T)` でないフィールド。`array(T)` のフィールドを含む）のキーが、JSON のオブジェクトに
+	// なければ、読めない値（決定 LANG_ADR141）。キーがなくてよいのは、`optional(T)` のフィールドだけ。書く側は、省略可能でない
+	// フィールドのキーを、いつも書く（空の配列も、キーごと省かない）。
+	//
+	// `null` は、値がないこと。`optional(T)` でない位置（フィールドの値、配列の要素、インデックスの model の値、union のアームの値、
+	// JSON の全体）の `null` は、読めない値。`array(T)` の位置の `null` だけは、表のとおり、空の配列と読む（決定 LANG_ADR142）。
 	// 指している設計: なし
 	JSON(t *testing.T)
 	// UnionJSON は、要求 language.contracts.Base.UnionJSON: union の JSON。
