@@ -4,7 +4,8 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
-# 決定を書く語彙 adr と、要求を書く語彙 prd（プラグイン design）、誤りの印 @error（プラグイン language）
+# 決定を書く語彙 adr と、要求を書く語彙 prd（プラグイン design）、誤りの印 @error と、言語の基底への約束
+# （plugins/language/spec/language.hozo の language.contracts.Base。プラグイン language）
 vocabularies = ["design", "language"]
 
 # Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
@@ -18,4 +19,4 @@ transpilers = ["go", "go-design"]
 out         = "internal/spec"
 
 [emit.options.go-design]
-requirements = ["hozo.rustbase.Requirement"]
+requirements = ["hozo.rustbase.Requirement", "language.contracts.Base"]

@@ -302,7 +302,7 @@ namespace hozo.rustbase {
      * ```
      *
      * - 引数ごとに、フィールド一つの構造体。並びは `Exception.params` の順で、名前と型は、model のフィールドと同じ。引数のない例外は `pub struct <名前> {}`。
-     * - `fqn` が返すのは、例外の FQN。`hozo_runtime::Exception` を実装した型は、`.into()` で `hozo_runtime::Error` になる（決定 RUST_ADR2）。`hozo_runtime::Error` の表示（`Display` と `Debug`）は、例外の FQN だけを出し、引数の値を、入れない: 引数の秘密（トークンなど）を、ログに出さない。引数は、例外の型を取り出して（`downcast_ref::<E>()`）読む。
+     * - `fqn` が返すのは、例外の FQN。`hozo_runtime::Exception` を実装した型は、`.into()` で `hozo_runtime::Error` になる（決定 RUST_ADR2）。`hozo_runtime::Error` の表示（`Display` と `Debug`）は、例外の FQN だけを出す（約束 `language.contracts.Base.ExceptionDisplay`: 表示に、引数の値を入れない）。引数は、例外の型を取り出して（`downcast_ref::<E>()`）読む。
      * - 人が書く葉も、例外を、`Err(<例外> { … }.into())` で返す。
      * - **形と本体を持つ例外**（`Exception.shape`）と、**ambient** は、まだ、形を持たない（`Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）が断る）。
      *
@@ -639,7 +639,7 @@ namespace hozo.rustbase {
      *
      * ### 効果の入口の確かめ
      *
-     * 絞り込んだ引数を持つ効果は、入口で、引数が、言ったとおりのケースにあるかを確かめる（決定 LANG_ADR38）。
+     * 絞り込んだ引数を持つ効果は、入口で、引数が、言ったとおりのケースにあるかを確かめる。確かめる順、失敗したときに返るもの、効果が起きないことの持ち主は、約束 `language.contracts.Base.EntryCheck`（決定 LANG_ADR38、LANG_ADR148）で、この節が決めるのは、Rust での形。
      *
      * ```ts
      * classify Standing of Payment { Pending; Held; Settled; }
@@ -683,11 +683,11 @@ namespace hozo.rustbase {
      * - **確かめる引数**は、N の効果の引数のうち、型が、述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。`Param.type` が、そのまま `case`）のもの。型で決まる分類で絞り込んだ引数、`optional` や `array` の中の絞り込み、op と `read` の引数は、確かめない。
      * - **包む型** `Checked<状態>State` は、確かめる引数を持つ効果が、一つでもある状態の単位ごとに一つ。`states.rs` の、その単位の trait のすぐ後ろに出す。型も、フィールドも `pub(super)`（N のモジュールの外には、見せない）。フィールドは、包んだ単位 `inner` と、使う分類ごとの述語（名前は、`Impl::new` の、その分類の引数と同じ。分類の FQN の辞書順。`inner` と同じ名前なら、述語の方の末尾に `_` を足す）。述語で決まる状態の分類の単位も、同じ形で包み、型のコメントは、一行目の `状態 <状態の FQN>` を `状態の分類 <分類の FQN>` に替える。
      * - **`impl <状態>State for Checked<状態>State`** は、単位のメソッドを、trait の順に、すべて持つ（Rust は、包んだ値のメソッドを、ひとりでには、引き継がない）。確かめる引数を持たないメソッドは、`self.inner.<メソッド>(<引数>)` を呼ぶだけ。
-     * - **確かめる引数を持つ効果のメソッド**は、確かめる引数を、宣言の順に、一つずつ: 判定の関数を、`super::classify_<c>(&*self.<述語>, <引数>)` と呼び（`super::` を付けるのは、同じ名前の引数に、隠されないため。失敗は `?` で返す）、返ったケースが、引数の型が言うケースのどれかなら、何もしない（`<C>::<K1> | <C>::<K2> => {}`）。どれでもなければ、`hozo_runtime::CaseError`（`effect` は効果の FQN、`param` は仕様の引数名、`classify` は分類の FQN、`want` は、言ったケースの、仕様での名前の並び、`got` は、返ったケースの `name()`）を、`.into()` で `hozo_runtime::Error` にして返す。すべて通れば、`self.inner` の、同じ名前のメソッドを、同じ引数で呼んで返す。引数の型が、その分類のすべてのケースを言っていても、同じ形で書く（`got` のアームは、Rust が、届かないと知らせるので、そのときだけ、書かない）。
+     * - **確かめる引数を持つ効果のメソッド**（手順は `language.contracts.Base.EntryCheck`）は、確かめる引数ごとに、判定の関数を、`super::classify_<c>(&*self.<述語>, <引数>)` と呼び（`super::` を付けるのは、同じ名前の引数に、隠されないため。失敗は `?` で返す）、返ったケースが、引数の型が言うケースのどれかなら、何もしない（`<C>::<K1> | <C>::<K2> => {}`）。どれでもなければ、`hozo_runtime::CaseError`（`effect` は効果の FQN、`param` は仕様の引数名、`classify` は分類の FQN、`want` は、言ったケースの、仕様での名前の並び、`got` は、返ったケースの `name()`）を、`.into()` で `hozo_runtime::Error` にして返す。すべて通れば、`self.inner` の、同じ名前のメソッドを、同じ引数で呼んで返す。引数の型が、その分類のすべてのケースを言っていても、同じ形で書く（`got` のアームは、Rust が、届かないと知らせるので、そのときだけ、書かない）。
      * - 判定の関数に渡す値は、引数そのもの。分類の対象の型が `optional(T)` で、引数の型が `&T` なら、`&Some(<<T>>::clone(<引数>))`（`<T>` は、引数の型の Rust の型で、いつも `<` `>` で囲む: `&Some(<Payment>::clone(payment))`、`&Some(<Vec<Payment>>::clone(all))`）。
      * - 別の名前空間の分類は、判定の関数と enum を、完全なパスで書く（`crate::generated::pay::classify_standing`）。
      * - **包むのは `Impl::new`**（「Impl」）。配線は、いつも、包んだ単位を呼ぶので、単位の実装が、相乗りのものでも、人が書いたものでも、確かめは掛かる。`Impl::new` に渡す前の単位を、人のコードが直に呼べば、確かめは掛からない。
-     * - 確かめの失敗は、仕様の例外ではない（`throws` に出ない。`main/docs/check.md`「行の遷移」）。配線は、ほかの呼び出しの失敗と同じに、そのまま返す。
+     * - 確かめの失敗（`hozo_runtime::CaseError`）は、仕様の例外ではなく、`hozo_runtime::Exception` を実装しない（`language.contracts.Base.EntryCheck`）。
      *
      * ### 分類
      *
@@ -735,16 +735,16 @@ namespace hozo.rustbase {
      *
      * - **enum** は、ケースを、宣言順に並べた、値を持たないヴァリアント。ケースの説明は、ヴァリアントの前の行のコメント。`name` は、ケースの、仕様での名前を返す。
      * - **述語は、ない側のケースを除く、ケースの数だけある。** 基底は、「ほかのどれでもない」ケースを導かない（`main/docs/check.md`「ケースの判定」）。述語は、分類の対象の値（値の分類は `subject` の型、op の分類はその op の `returns`）を、参照で取り、`Result<bool, hozo_runtime::Error>` を返す。判定の関数は、述語（`c: &dyn <C>Cases`）、対象の値（`v`）を、この順に取る。
-     * - **判定の関数**は、ケースごとに、三つ組（ケースの、仕様での名前、ヴァリアント、そのケースの結果の式）を、宣言順に並べた配列を、`hozo_runtime::classify` に渡す。配列の式は、並べた順に、すべて、先に評価されるので、すべての述語が、宣言順に呼ばれる。`hozo_runtime::classify` は、失敗した述語があれば、最初の失敗を返し、なければ、真がちょうど一つなら、そのケースを返す。0 か、二つ以上なら、`hozo_runtime::ClassificationError`（分類の FQN と、真になったケースの名前）を、`hozo_runtime::Error` にして返す。
+     * - **判定の関数**は、ケースごとに、三つ組（ケースの、仕様での名前、ヴァリアント、そのケースの結果の式）を、宣言順に並べた配列を、`hozo_runtime::classify` に渡す。手順（述語を呼ぶ順と数、述語が失敗したとき、真の数）の持ち主は、約束 `language.contracts.Base.Classification`（決定 LANG_ADR147）。Rust では、配列の式が、並べた順に、すべて、先に評価されるので、すべての述語が、宣言順に呼ばれ、真の数を見るのは `hozo_runtime::classify`。分類の誤りは `hozo_runtime::ClassificationError`（分類の FQN と、真になったケースの名前）を、`hozo_runtime::Error` にしたもの。
      * - **ケースの結果の式**:
      *
      *   | ケース | 式 |
      *   |---|---|
      *   | `as` を持たないケース | `c.<ケース>(v)` |
-     *   | 型で決まる絞り込みの `as` を持つケース（`main/docs/check.md`「ケースの判定」: 値が、その型に当たらなければ、述語を呼ばずに偽） | `if <当たる> { c.<ケース>(v) } else { Ok(false) }`。`<当たる>` は、`presence` なら `v.is_some()`、`variant` なら `matches!(v, <union>::<アーム>(_))`（リテラルの型のアームは `<union>::<アーム>`。アームが二つ以上なら、パターンを、union の宣言の順に `\|` でつなぐ）、`literal` の `as true` なら `*v`、`as false` なら `!*v`（対象の型が `boolean?` なら、`*v == Some(true)` と `*v == Some(false)`） |
+     *   | 型で決まる絞り込みの `as` を持つケース（約束 `language.contracts.Base.Classification`: 値が、その型に当たらなければ、述語を呼ばずに偽） | `if <当たる> { c.<ケース>(v) } else { Ok(false) }`。`<当たる>` は、`presence` なら `v.is_some()`、`variant` なら `matches!(v, <union>::<アーム>(_))`（リテラルの型のアームは `<union>::<アーム>`。アームが二つ以上なら、パターンを、union の宣言の順に `\|` でつなぐ）、`literal` の `as true` なら `*v`、`as false` なら `!*v`（対象の型が `boolean?` なら、`*v == Some(true)` と `*v == Some(false)`） |
      *   | ない側のケース（`Classify.absent`） | `Ok(v.is_none())`。述語を持たない: `<C>Cases` に、そのメソッドはない |
      *
-     * - **判定の誤りは、配線が返す。** 判定の関数が返した失敗（述語の失敗か、`hozo_runtime::ClassificationError`）は、配線が、`?` で、そのまま返す。基底は、`panic!` を呼ぶコードを出さない。どちらも、仕様の例外（`throws`）ではない失敗として、呼び出し元に届く。
+     * - **判定の誤りは、配線が返す**（`language.contracts.Base.Classification`）。判定の関数が返した失敗（述語の失敗か、`hozo_runtime::ClassificationError`）は、配線が、`?` で返す。基底は、`panic!` を呼ぶコードを出さない。
      * - 述語の実装は、その分類を `match` に使う名前空間と、効果の入口の確かめに使う名前空間の `Impl::new` が、引数で受け取る（「Impl」の 3）。
      * - **述語で決まる状態の分類** C は、`classify.rs` に、enum（`name` を含む）と、判定の関数 `pub fn classify_<c>(s: &dyn <C>State) -> Result<<C>, hozo_runtime::Error>` を出す。述語は状態の単位 `<C>State` のメソッド（「状態の単位」）で、配列の式は `s.<ケース>()`。配線が `match by C` に使っていなくても出す。
      *
@@ -842,7 +842,7 @@ namespace hozo.rustbase {
     /**
      * 配線の本体。
      *
-     * 単位の対象の配線ごとに、`wiring.rs` の `impl Impl` に、メソッドを一つ出す。コメントは Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。実行の順序は、文を辿る順（`main/docs/check.md`「Sig(O, v)」）で、並列にはしない。継ぎ目を持つ配線は、このメソッドの名前が中身の名前（`login_body`）になる。本体の規則は変わらない（Requirement.RUST_REQ10（継ぎ目））。骨組みは、決定 RUST_ADR8、RUST_ADR13 が決めた。細部は、決定 RUST_ADR23〜RUST_ADR32 が決めた。「match」の細部は、決定 RUST_ADR34〜RUST_ADR60 が決めた。
+     * 単位の対象の配線ごとに、`wiring.rs` の `impl Impl` に、メソッドを一つ出す。コメントは Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。実行の順序の持ち主は、約束 `language.contracts.Base.Order`（`disjoint` は、直列に出す。「文」）。継ぎ目を持つ配線は、このメソッドの名前が中身の名前（`login_body`）になる。本体の規則は変わらない（Requirement.RUST_REQ10（継ぎ目））。骨組みは、決定 RUST_ADR8、RUST_ADR13 が決めた。細部は、決定 RUST_ADR23〜RUST_ADR32 が決めた。「match」の細部は、決定 RUST_ADR34〜RUST_ADR60 が決めた。
      *
      * ```rust
      * pub fn authenticate(&self, token: &Option<Token>) -> Result<Session, hozo_runtime::Error> {
@@ -879,7 +879,7 @@ namespace hozo.rustbase {
      * | 直に呼ぶ組み込みの効果（`users.post(user);`） | `self.<状態の引数名>.<操作>(<引数>)`（`self.users.post(&user)`、`self.token.delete()`） |
      *
      * - **引数**は、呼ぶ先の引数の順に、`&<値>`（「値」。当てはめる型は、引数の型）。値が、もう参照でも（引数の名前、`for` の変数）、`&` を付ける: Rust が、参照の参照を、ほどく。渡されていない省略可能な引数は `&None`。
-     * - **失敗の扱い**: 呼び出しは、どれも `Result` を返す。値を使う位置（`val`、文、引数の中、アームの値）では、後ろに `?` を付ける: 失敗は、包まず、そのまま、このメソッドの戻り値になる。`for` と `disjoint` のブロックの中でも、同じ。型ごとの零値は、要らない。
+     * - **失敗の扱い**（動きの持ち主は、約束 `language.contracts.Base.Failure`: そこで止まり、失敗を、包まず、そのまま返す。決定 LANG_ADR150）: 呼び出しは、どれも `Result` を返す。値を使う位置（`val`、文、引数の中、アームの値）では、後ろに `?` を付ける: 失敗は、このメソッドの戻り値になる。`for` と `disjoint` のブロックの中でも、同じ。型ごとの零値は、要らない。
      * - **「返らない」呼び出し**（`never` を返す op）は、`match <呼び出し>? {}`: 値の要る位置にも、文の位置にも、置ける。文の位置では、ブロックの最後の式として書く（後ろに `;` を付けない）。
      * - 状態を名前で読むこと（名前を付けない `read`）は、呼び出しではなく、値（「状態の参照」）。
      *
@@ -938,7 +938,7 @@ namespace hozo.rustbase {
      *
      * - **`return` は、いつも `return …;` と書く**（メソッドの最後の文でも）。
      * - **空で宣言した `val`** は、`let x: <型>;` のまま、値を入れる文で、一度だけ入る（Rust は、値を入れる前に読まないことを、確かめる。言語も、確かめている: `main/docs/check.md`「代入が済んでいるか」）。`mut` は、付けない。集める先だけが、`let mut`。
-     * - **`disjoint` は、直列に出す。** 仕様が言うのは、アームどうしが、互いに触れないことで、動かし方ではない（`main/docs/check.md`「disjoint」）。
+     * - **`disjoint` は、直列に出す。** 直列か、並列かは、基底が選ぶ（約束 `language.contracts.Base.Disjoint`）。
      * - **読まれていない `val`**（WIRE_REQ8）: Rust のコンパイラが warning を出すので、値が入った文（値と一緒の宣言と、値を入れる文）の直後に `let _ = &x;` を足す。集める先には、足さない（集める文が、その名前を使うので、warning が出ない）。
      * - 値を入れる文と、集める文の式も、`val` の式と同じに書く（当てはめる型は、`val` の型、集める先の要素の型）。
      *
@@ -962,7 +962,7 @@ namespace hozo.rustbase {
      * 配線が、自分の名前空間の状態を名前で読む位置（`Atom` の `state`、`match` の対象）は、状態の単位の `get` を呼んで読む: `let <名前> = self.<状態の引数名>.get()?;`。
      *
      * - 式が、状態の値を使わない位置（リテラルの型のフィールドだけを読むパス `me.kind`。「値」の「リテラルの型のフィールド」）では、読まない: 読んだ値を使う式がなく、Rust のコンパイラが、使わない名前の warning を出す。その op が状態を読むことは、仕様の `Reads:`（Requirement.RUST_REQ14（コメント））に出ている。
-     * - 読むのは、その状態を使う文の直前。一つの文の中の同じ状態は、一度だけ読む。別の文なら、もう一度読む（文の間に効果が挟まりうる）。`match` の対象が状態なら、`match` の前に一度読み、アームの中の同じ状態の参照は、その値を使う。アームの本体だけが使う状態は、そのアームの中で読む: そのアームは、ブロックで書き、頭に `let` を置く。
+     * - **読む時点**の持ち主は、約束 `language.contracts.Base.StateRead`（決定 LANG_ADR149）: 使う文の直前に、文ごとに一度。`match` の対象の状態は、`match` の前に一度。述語で決まる状態の分類の、絞り込んだ状態は、それを使うアームの頭に一度（「match」の「述語で決まる分類のアームの絞り込み」）。Rust では、`let` を、その位置に置く。アームの本体だけが使う状態は、そのアームの中で読む: そのアームは、ブロックで書き、頭に `let` を置く。
      * - 読んだ値の名前は、状態の名前の、関数の形（予約語なら末尾に `_`）。引数か、見えている `val`・`for` の変数の名前と当たれば、当たらなくなるまで末尾に `_` を足す。同じ状態をもう一度読むときも、同じ名前の `let` を、もう一度書く（Rust では、前の名前を、隠す）。
      * - **読んだ値を、アームの中で使う `let`**（`match` の前に読む、対象の状態と、述語で決まる状態の分類のアームが、頭で読む状態。「match」の「述語で決まる分類のアームの絞り込み」）の名前は、その値を使うアームの中（アームのブロックと、その中のブロック）の `val` と `for` の変数の名前とも、当たらないようにする（当たらなくなるまで末尾に `_` を足す）: 状態 `log` を対象にした `match` のアームが `val log_` を持つとき（どちらも、Rust の名前は `log`）、読んだ値の名前は `log_`。同じ名前にすると、アームの `val` が、読んだ値を隠し、その後ろの、状態の参照が、黙って、`val` の値を読む。
      *
@@ -998,7 +998,7 @@ namespace hozo.rustbase {
      *
      * - **アームの並び**は、仕様のアームを書いた順ではなく、Rust のパターンの順: `Some`、`None`。`true`、`false`。`Some(true)`、`Some(false)`、`None`。ヴァリアントと、述語で決まる分類のケースは、宣言の順（アームが受ける最初のものの順）。分類の誤りのアーム（下）は、どの分け方でも、最後。
      * - **一つのアームが、二つ以上のパターンを受けるとき**（`else` のアーム、ケースを並べたアーム）は、パターンを `\|` でつなぐ（`Some(false) \| None => …`、`true \| false => …`、`<C>::A \| <C>::B => …`）。位置は、つないだ最初のパターンの所。基底は `MatchArm.else` を読まない: `else` のアームは、受けるケース（`MatchArm.cases`）を名前で並べたアームと、同じコードになる。残りを受けるパターン（`_`）は、書かない: 生成した `match` が、何かを受け忘れていれば、Rust のコンパイラが、誤りにする。
-     * - **分類の誤り**: 型で決まる分類の、どのケースにも当たらない値（`main/docs/check.md`「ケースの判定」の「当たらない値」）を受けるアームは、一つの `match` に、一つ: どのケースにも入らないパターンを、Rust のパターンの順に `\|` でつなぎ（束ねない: `Some(false) \| None`、`<Union>::<アーム>(_) \| <Union>::<アーム>`）、`match` の最後に置く（`true` が当たらない `boolean` の分類でも、`false => …` の後ろ）。本体は、`return Err(hozo_runtime::ClassificationError { classify: "<分類の FQN>", hits: Vec::new() }.into()),`。コメントは、書かない。述語で決まる分類の `match` には、ない（判定の関数が、先に、同じ誤りを返す）。
+     * - **分類の誤り**: 型で決まる分類の、どのケースにも当たらない値（どの値かは、約束 `language.contracts.Base.Classification` の表）を受けるアームは、一つの `match` に、一つ: どのケースにも入らないパターンを、Rust のパターンの順に `\|` でつなぎ（束ねない: `Some(false) \| None`、`<Union>::<アーム>(_) \| <Union>::<アーム>`）、`match` の最後に置く（`true` が当たらない `boolean` の分類でも、`false => …` の後ろ）。本体は、`return Err(hozo_runtime::ClassificationError { classify: "<分類の FQN>", hits: Vec::new() }.into()),`。コメントは、書かない。述語で決まる分類の `match` には、ない（判定の関数が、先に、同じ誤りを返す）。
      * - **アームの頭のコメント**: アームの前の行に、ケースの名前を書く: `// <ケース名>`（複数なら、`MatchArm.cases` の順に、`, ` でつなぐ: 名前で並べたアームは、書いた順、`else` のアームは、分類の宣言の順）。対象が絞り込まれるアームは `// <ケース名>: <対象> は <型>`（型の書き方は Requirement.RUST_REQ14（コメント）の「型の表示」）。絞り込まれるアームとは、`narrowed` の型の表示が、外での型（対象の式の、そのアームの外での型。外側のアームが絞り込んでいれば、その型）の表示と違うアーム。絞り込まれる対象が、二つ以上のアーム（対象の状態を二つ以上持つ、状態の分類のケース）は、`<対象> は <型>` を、`MatchArm.narrowed` の順に、「、」でつなぐ（`// Full: token は app.Email、backup は app.Email`）。
      *
      * **絞り込んだ値**: アームの中で、対象と同じ `Atom` と、対象を頭に持つパスは、パターンが束ねた名前（`v<n>`。値への参照）に、残りのパスをつないだものに、置き換えてから、「値」の規則を当てる。
@@ -1147,7 +1147,7 @@ namespace hozo.rustbase {
      * 継ぎ目を持つ op の、`Impl` のメソッド `<op>`（`impl Ops for Impl` が呼ぶメソッド）。`ops.rs` の `impl Impl` の、配線でないメソッドの並びの、その op の位置に置く。形は op の形のまま。
      *
      * - 継ぎ目が一つなら `self.seams.<op>_<デコレータ>(<引数>, &|<引数の名前>| <中身を呼ぶ式>)`。クロージャの引数の名前は、op の引数の名前と同じ（外の名前を、隠す）。
-     * - **継ぎ目が二つ以上なら、クロージャを入れ子にする。順序は、言語のデコレータの適用順（DEC_REQ9: op に近いものから）**: `Op.decorators` の最後（op に最も近い）のものが最も内側で、中身を直に呼ぶ。先に書かれたものほど外側。継ぎ目を持たないデコレータは、間にあっても層にならない。
+     * - **継ぎ目が二つ以上なら、クロージャを入れ子にする。** 外と内の順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。最も内側は、中身を直に呼ぶ。
      *
      * ```rust
      * // @trace.span
