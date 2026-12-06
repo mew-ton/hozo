@@ -999,6 +999,22 @@ mod tests {
         }
     }
 
+    // 約束 `Base.JSON` の `datetime` の行（決定 LANG_ADR161）: RFC 3339 でない形と、小文字の `t`、`z`、秒の `60` は、読めない値。
+    // plugins/go/runtime の json_test.go の TestUnmarshalJSONDatetimeForm と、同じ値
+    #[test]
+    fn datetime_outside_the_form_is_unreadable() {
+        for text in [
+            r#""2024-01-02T03:04:05,5Z""#,
+            r#""2024-01-02T3:04:05Z""#,
+            r#""2024-01-02T03:04:05+09:60""#,
+            r#""2024-01-02T03:04:05+24:00""#,
+            r#""2024-01-02t03:04:05z""#,
+            r#""2024-01-02T03:04:60Z""#,
+        ] {
+            assert!(from_str::<DateTime>(text).is_err(), "{text}");
+        }
+    }
+
     // 約束 `Base.JSON` の `float` の行（決定 LANG_ADR159）。plugins/go/runtime の json_test.go の TestJSONNonFiniteFloats と、同じ値
     #[test]
     fn non_finite_floats_cannot_be_written() {
