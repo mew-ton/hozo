@@ -288,3 +288,32 @@ fn unit_without_the_transpilers_has_no_seams() {
     assert_eq!(app.closed().unwrap_err().fqn(), Some("shop.Closed"));
     assert_eq!(f.log(), ["item_by_id i1"]);
 }
+
+/// 状態 seams を持つ名前空間でも（継ぎ目の引数は seams_）、外側は、継ぎ目を通して、中身を呼ぶ。
+#[test]
+fn seams_argument_coexists_with_a_state_named_seams() {
+    use rustbase_fixture::desk;
+
+    struct Desk(RefCell<u32>);
+
+    impl desk::SeamsState for Desk {
+        fn is_empty(&self) -> Result<bool, Error> {
+            Ok(true)
+        }
+
+        fn get(&self) -> Result<Option<String>, Error> {
+            Ok(None)
+        }
+    }
+
+    impl desk::Seams for Desk {
+        fn run_t_limited(&self, body: &dyn Fn() -> Result<(), Error>) -> Result<(), Error> {
+            *self.0.borrow_mut() += 1;
+            body()
+        }
+    }
+
+    let d = Rc::new(Desk(RefCell::new(0)));
+    desk::Ops::run(&desk::Impl::new(d.clone(), d.clone())).unwrap();
+    assert_eq!(*d.0.borrow(), 1);
+}

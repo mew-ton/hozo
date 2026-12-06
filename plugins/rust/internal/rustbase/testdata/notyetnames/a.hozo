@@ -1,5 +1,5 @@
-// Rust の識別子にならない名前を、位置ごとに一つ: 宣言の名前（model、scalar、exception、状態、read、効果、op）、フィールド、例外の引数、
-// read・効果・op の引数。数字が、頭でない語に来る名前（a_1、v2）は、断らない。
+// Rust の識別子にならない名前を、位置ごとに一つ: 宣言の名前（model、scalar、exception、状態、read、効果、union、述語で決まる分類、op）、
+// フィールド、例外の引数、read・効果・op の引数、union のアーム、分類のケース。数字が、頭でない語に来る名前（a_1、v2）は、断らない。
 
 namespace a {
   model _ { x: int; }
@@ -13,6 +13,11 @@ namespace a {
   read fn find(_7: string): string? reads rows;
   effect fn _8(row: string): effects rows.post;
   effect fn add(_9: string): effects rows.post;
+  union _11 { A: "a"; B: "b"; }
+  union Arms { _12: "a"; _: "b"; a_1: "c"; }
+  classify _14 of Fields { _15; Rest; }
+  // リテラルの型のフィールドは、Rust の名前を出さない（コメントの行に、仕様の名前を写すだけ）ので、断らない
+  model Lit { _13: "x"; n: int; }
   export fn __() {
   }
   export fn run(_10: string) {

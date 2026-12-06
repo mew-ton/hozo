@@ -8,4 +8,4 @@ protocol = "0.33"
 name     = "rust-rate"
 language = "rust"
 requires = ["rust"]
-seams    = ["c.seams.limited"]
+seams    = ["c.seams.limited", "c.seams.tagged"]

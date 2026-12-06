@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use hozo_runtime::Error;
 use rustbase_fixture::app::{
-    FoundCases, Impl, InnerCases, Leaves, LoadState, NoteState, Ops, Order, OrdersState, Payment,
+    BatchCases, FoundCases, Impl, InnerCases, Leaves, LoadState, NoteState, Ops, Order, OrdersState, Payment,
     PaymentsState, StageCases, StandingCases, Yen,
 };
 use rustbase_fixture::pay::{Coin, MetalCases};
@@ -59,6 +59,16 @@ impl FoundCases for Fake {
 
     fn stale(&self, v: &Option<Payment>) -> Result<bool, Error> {
         Ok(v.as_ref().is_some_and(|p| p.id != "Fresh"))
+    }
+}
+
+impl BatchCases for Fake {
+    fn whole(&self, v: &Option<Vec<Payment>>) -> Result<bool, Error> {
+        Ok(v.as_ref().is_some_and(|ps| ps.len() >= 2))
+    }
+
+    fn part(&self, v: &Option<Vec<Payment>>) -> Result<bool, Error> {
+        Ok(v.as_ref().is_some_and(|ps| ps.len() < 2))
     }
 }
 
@@ -115,6 +125,10 @@ impl PaymentsState for Fake {
         self.did("settle")
     }
 
+    fn settle_all(&self, _: &Vec<Payment>) -> Result<(), Error> {
+        self.did("settle_all")
+    }
+
     fn add(&self, _: &Payment) -> Result<(), Error> {
         self.did("add")
     }
@@ -166,6 +180,10 @@ impl Leaves for Fake {
     fn find_payment(&self, id: &String) -> Result<Option<Payment>, Error> {
         Ok(Some(payment(id)))
     }
+
+    fn find_payments(&self) -> Result<Option<Vec<Payment>>, Error> {
+        Ok(None)
+    }
 }
 
 fn payment(id: &str) -> Payment {
@@ -178,6 +196,7 @@ fn order(id: &str) -> Order {
 
 fn app(f: &Rc<Fake>) -> Impl {
     Impl::new(
+        f.clone(),
         f.clone(),
         f.clone(),
         f.clone(),
@@ -233,6 +252,61 @@ fn effect_is_refused_when_the_argument_is_in_another_case() {
         ("app.ease", "order", "app.Stage", "Accepted")
     );
     assert!(f.done().is_empty());
+}
+
+/// すべてのケースを言う引数は、どのケースでも通る。
+#[test]
+fn every_case_passes_when_all_are_named() {
+    let f = Rc::new(Fake::default());
+    let app = app(&f);
+    for id in ["Pending", "Held", "Settled"] {
+        app.poke(&payment(id)).unwrap();
+    }
+    assert_eq!(f.done(), ["touch", "touch", "touch"]);
+}
+
+/// 確かめる引数が二つなら、宣言の順に確かめ、どちらかで断れば、効果は呼ばない。
+#[test]
+fn two_checked_arguments_are_checked_in_order() {
+    let f = Rc::new(Fake::default());
+    let app = app(&f);
+    app.buy(&Coin { value: 100 }, &payment("Deep")).unwrap();
+    assert_eq!(f.done(), ["pay"]);
+
+    let e = app.buy(&Coin { value: 1 }, &payment("x")).unwrap_err();
+    let c = e.case().expect("CaseError のはず");
+    assert_eq!(
+        (c.effect, c.param, c.classify, c.want, c.got),
+        ("app.pay", "coin", "pay.Metal", &["Gold"][..], "Silver")
+    );
+
+    let e = app.buy(&Coin { value: 100 }, &payment("x")).unwrap_err();
+    let c = e.case().expect("CaseError のはず");
+    assert_eq!(
+        (c.param, c.classify, c.want, c.got),
+        ("payment", "app.Inner", &["Deep"][..], "Shallow")
+    );
+    assert_eq!(f.done(), ["pay"]);
+}
+
+/// 対象の型が optional の分類の述語は、引数を Some に包んだ値を受ける（型の引数を持つ型でも）。
+#[test]
+fn optional_target_receives_the_argument_in_some() {
+    let f = Rc::new(Fake::default());
+    let app = app(&f);
+    app.close(&payment("Fresh")).unwrap();
+    app.close_all(&vec![payment("a"), payment("b")]).unwrap();
+    assert_eq!(f.done(), ["settle", "settle_all"]);
+
+    let e = app.close(&payment("old")).unwrap_err();
+    assert_eq!(e.case().expect("CaseError のはず").got, "Stale");
+    let e = app.close_all(&vec![payment("a")]).unwrap_err();
+    let c = e.case().expect("CaseError のはず");
+    assert_eq!(
+        (c.effect, c.param, c.classify, c.got),
+        ("app.settleAll", "all", "app.Batch", "Part")
+    );
+    assert_eq!(f.done(), ["settle", "settle_all"]);
 }
 
 /// どのケースにも当たらない引数は、判定の関数の、分類の誤りが、そのまま返る。

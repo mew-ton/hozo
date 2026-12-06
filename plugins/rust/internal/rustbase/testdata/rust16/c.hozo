@@ -116,7 +116,8 @@ namespace c.classes {
   effect fn mark(row: Row on Tone.High): effects rows.put;
 }
 
-// 継ぎ目の名前: 基底の trait Seams と model、Impl のメソッドどうし（継ぎ目を持つ op の中身のメソッド <op>_body と、op）
+// 継ぎ目の名前: 基底の trait Seams と model、Impl のメソッドどうし（継ぎ目を持つ op の中身のメソッド <op>_body と、op）、
+// trait Seams のメソッドどうし（同じデコレータを、一つの op に二度）
 namespace c.seams {
   decorator fn limited();
   model Seams { id: string; }
@@ -124,5 +125,10 @@ namespace c.seams {
   export fn login() {
   }
   fn login_body() {
+  }
+  @repeatable decorator fn tagged(n: int);
+  @tagged(1)
+  @tagged(2)
+  export fn twice() {
   }
 }
