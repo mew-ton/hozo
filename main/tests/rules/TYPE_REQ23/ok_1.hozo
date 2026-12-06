@@ -1,4 +1,4 @@
-// TYPE_REQ23（main/docs/types.md「val の型」）: 型を書いた val に入れる none。型の決まる式と一緒に集める none。?? の右の none
+// TYPE_REQ23（main/docs/types.md「val の型」）: 型を書いた val に入れる none。省略可能な型 T? の式と一緒に集める none。?? の右の none
 namespace a {
   model M { id: string; }
   classify K of M { A; B; }
