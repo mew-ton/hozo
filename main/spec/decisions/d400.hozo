@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR414）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR415）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR414 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR415 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -722,5 +722,54 @@ namespace hozo.decisions {
      */
     @adr.proposed
     MAIN_ADR414;
+
+    /**
+     * `match` の、型の決まった本体の型のうちに、ほかのすべてが渡せる型がないとき、それぞれの型から絞り込みを捨てた型で、もう一度
+     * 探す（`main/docs/types.md`「match の型」の 5.1）。そのとき捨てる絞り込みは、型の、いちばん外の絞り込みと、型が並びなら、その
+     * 要素の、いちばん外の絞り込み（`(U on C.K)[]` は `U[]`）。
+     *
+     * ```hozo
+     * namespace greet {
+     *   classify Greeting of string { Custom; Standard; }
+     *   fn show(lines: string[]): void;
+     *   fn compose(text: string, own: string on Greeting.Custom, fixed: string on Greeting.Standard): void {
+     *     val lines = match (text by Greeting) {
+     *       Custom => { return [own]; };
+     *       Standard => { return [fixed]; };
+     *     };
+     *     show(lines);
+     *   }
+     * }
+     * ```
+     *
+     * `[own]` の型は `string on Greeting.Custom` の並び、`[fixed]` の型は `string on Greeting.Standard` の並びで、どちらも、もう一方の
+     * 位置に渡せない。要素の絞り込みを捨てた `string[]` には、どちらも渡せるので、`lines` の型は `string[]`。
+     *
+     * - 並べずに返す `Custom => own; Standard => fixed;` が、`string` にそろうのと、同じ。
+     * - **捨てる深さ**は、T に渡せない本体があるときに T を替える決まり（決定 MAIN_ADR413）と、同じ: 要素が並びなら、その要素にも、
+     *   同じことをする（`(U on C.K)[][]` は `U[][]`）。省略可能な型の中の絞り込み（`nullable<U on C.K>[]` の要素）は、捨てない。
+     * - **絞り込みを捨てなくても、ほかのすべてが渡せる型があれば、捨てない**（`[own]` と `[own]` のアームは、絞り込んだ型の並びのまま。
+     *   `[own]` と、絞り込まない `string` を並べたアームは、`string[]`）。
+     * - **並びのリテラルそのものの型は、変わらない。** `[own]` の型は、絞り込んだ型の並びのままで、替わるのは、`match` の型だけ。
+     * - **当てはめる先のない並びのリテラルの要素**も、同じにそろえる（`main/docs/types.md`「並びのリテラル」の 2）: `[own, fixed]` は
+     *   `string[]`、`[[own], [fixed]]` は `string[][]`。
+     * - 絞り込みを捨てても、ほかのすべてが渡せる型がなければ、TYPE_REQ8（並びのリテラルの要素なら、型が決まらず、TYPE_REQ7）。
+     * - IR の形は、変わらない。
+     *
+     * @adr.context 5.1 が捨てるのは、型の、いちばん外の絞り込みだけだった（`T on C.A` と `T on C.B` のアームは `T` にそろう）。絞り込みが
+     *   並びの要素にあるとき（`(T on C.A)[]` と `(T on C.B)[]`）は、捨てず、TYPE_REQ8 になった。T に渡せない本体があるときに T を
+     *   替える決まりは、並びの要素の絞り込みも捨てる（決定 MAIN_ADR413）ので、`[own]` と `[none]` のアームは書けるのに、`[own]` と
+     *   `[fixed]` のアームは書けなかった。当てはめる先のない並びのリテラルの要素は、5.1 と同じにそろえる、と決めていた
+     *   （`main/docs/types.md`「並びのリテラル」の 2）が、検査器は、絞り込みを捨てて探し直すことを、要素には、していなかった
+     *   （`[own, fixed]` が TYPE_REQ7）。
+     * @adr.consequence ケースごとに、絞り込んだ値を並べて返す `match` と、ケースの違う絞り込んだ値を並べた並びのリテラルが、書ける。
+     *   その値は、絞り込んだ型の並びの位置には、渡せない。
+     * @adr.alternative 断る（TYPE_REQ8）: 書く人は、型を書いた `val` に受ける。並べずに返す形は `string` にそろうのに、並べると
+     *   書けず、その違いに、理由がない
+     * @adr.alternative 省略可能な型の中の絞り込みも捨てる（`nullable<U on C.A>[]` と `nullable<U on C.B>[]` を `U?[]` に）: いちばん外の
+     *   `nullable<U on C.A>` と `nullable<U on C.B>` のアームも、5.1 は、そろえない。並びの中だけ、深く捨てることになる
+     */
+    @adr.proposed
+    MAIN_ADR415;
   }
 }
