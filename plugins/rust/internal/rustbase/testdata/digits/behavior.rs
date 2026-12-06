@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rustbase_fixture::app::{Impl, Leaves, Ops, _1, _3State, _6, _6Cases, classify_6, EFFECT_4};
+use rustbase_fixture::app::{Impl, Leaves, Ops, _1, _14, _3State, _6, _6Cases, classify_6, EFFECT_4, EFFECT_40};
 
 struct Memory {
     lines: RefCell<Vec<String>>,
@@ -22,6 +22,11 @@ impl _3State for Memory {
 
     fn _4(&self, _5: &String) -> Result<(), Error> {
         self.lines.borrow_mut().push(_5.clone());
+        Ok(())
+    }
+
+    fn _40(&self, _41: &_1) -> Result<(), Error> {
+        self.lines.borrow_mut().push(format!("kept {}", _41._1st_place));
         Ok(())
     }
 }
@@ -55,13 +60,22 @@ fn names_that_start_with_a_digit_keep_one_leading_underscore() {
     let ids = vec!["a".to_string(), "b".to_string()];
     let first = _1 { _2: 1, _1st_place: "gold".to_string() };
     assert_eq!(Ops::_8(&app, &first, &ids).unwrap(), "leaf gold");
-    assert_eq!(*memory.lines.borrow(), vec!["a".to_string(), "b".to_string(), "leaf gold".to_string()]);
+    // 絞り込んだ引数を持つ効果 _40 は、包む型 Checked3State の入口の確かめを通って、単位に届く
+    assert_eq!(*memory.lines.borrow(), vec!["a".to_string(), "b".to_string(), "leaf gold".to_string(), "kept gold".to_string()]);
     let rest = _1 { _2: 0, _1st_place: "none".to_string() };
     assert_eq!(app._8(&rest, &Vec::new()).unwrap(), "leaf none");
-    assert_eq!(memory.lines.borrow().len(), 3);
+    assert_eq!(memory.lines.borrow().len(), 4);
     assert_eq!(classify_6(&*memory, &first).unwrap(), _6::_7);
     assert_eq!(classify_6(&*memory, &rest).unwrap().name(), "Rest");
     assert_eq!(EFFECT_4.0, "app._4");
+    assert_eq!(EFFECT_40.0, "app._40");
+}
+
+#[test]
+fn union_arms_that_start_with_a_digit_are_variants_with_one_leading_underscore() {
+    let value = _14::_15(_1 { _2: 7, _1st_place: "x".to_string() });
+    assert_eq!(hozo_runtime::json::to_string(&value).unwrap(), r#"{"_2":7,"_1st_place":"x"}"#);
+    assert_eq!(hozo_runtime::json::to_string(&_14::Rest("r".to_string())).unwrap(), r#""r""#);
 }
 
 #[test]

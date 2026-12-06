@@ -50,7 +50,7 @@ var goldenFixtures = []struct {
 	{name: "seams", req: "RUST_REQ10", also: []string{"RUST_REQ2", "RUST_REQ3", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「継ぎ目」（Seams、外側と中身の二層: 配線、never を返す op、葉。二つの継ぎ目の入れ子、body と当たる引数の名前、内部の op の外側のコメント、継ぎ目を宣言したトランスパイラを並べない単位）、「Impl」の引数 seams と、状態 seams と当たるときの seams_、mod.rs の相乗りのモジュール", behavior: true},
 	{name: "digits", req: "RUST_REQ3", also: []string{"RUST_REQ14"}, sourceDir: "src",
-		covers: "「名前」の「数字で始まる識別子」（型、フィールド、引数、op、葉、val、for の変数、状態の単位、効果のメソッドと定数、分類の enum と述語の trait と判定の関数、ケース）", behavior: true},
+		covers: "「名前」の「数字で始まる識別子」（型、フィールド、引数、op、葉、val、for の変数、状態の単位と、入口の確かめを持つ単位を包む型、効果のメソッドと定数、分類の enum と述語の trait と判定の関数、ケース、union のアーム。継ぎ目を持つ op の中身のメソッドは、入力 seams の desk）", behavior: true},
 	{name: "nested", req: "RUST_REQ2", also: []string{"RUST_REQ1"}, sourceDir: "gen",
 		covers: "「mod.rs」（子孫の名前空間の段: ファイルを指す pub mod と、間のディレクトリの pub mod { … }。同じ単位が出力する名前空間を挟む子孫は、宣言しない）、状態を持たない名前空間の Impl（new は、引数なし）、in が絞るのは op だけ"},
 }
@@ -121,7 +121,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 // 要求のコードと、ちょうど同じであること（plugins/language/docs/requirements.md「誤りは、要求に反した例外」）: 仕様にないコードを
 // 返さず、仕様の例外のどれもが、確かめる入力を一つ持つ（diagnosticFixtures）。rust の例外は、どれも、失敗にする重さ。
 // コード RUST-INTERNAL（codeInternal: 生成器の不具合と、まだ実装していない形）は、仕様の誤りではないので、仕様に例外を持たず、
-// ここでは見ない（検査を通る仕様で、このコードになる形は、ない。unimplemented.go の頭のコメント）。
+// ここでは見ない（検査を通る仕様で、「まだ実装していない」の診断になる形は、ない。unimplemented.go の頭のコメント）。
 func TestErrorCodes(t *testing.T) {
 	spec := hozotest.Spec(t, filepath.Join("..", "..", "spec"), hozotest.Options{
 		PluginDirs:   []string{filepath.Join(repoRoot(t), "plugins")},
