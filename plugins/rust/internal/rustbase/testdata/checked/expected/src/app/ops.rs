@@ -17,6 +17,26 @@ pub trait Ops {
     /// Effects: app.cancel
     fn drop(&self, payment: &Payment) -> Result<(), hozo_runtime::Error>;
 
+    /// poke は op app.poke。
+    ///
+    /// Effects: app.touch
+    fn poke(&self, payment: &Payment) -> Result<(), hozo_runtime::Error>;
+
+    /// buy は op app.buy。
+    ///
+    /// Effects: app.pay
+    fn buy(&self, coin: &crate::pay::Coin, payment: &Payment) -> Result<(), hozo_runtime::Error>;
+
+    /// close は op app.close。
+    ///
+    /// Effects: app.settle
+    fn close(&self, payment: &Payment) -> Result<(), hozo_runtime::Error>;
+
+    /// close_all は op app.closeAll。
+    ///
+    /// Effects: app.settleAll
+    fn close_all(&self, all: &Vec<Payment>) -> Result<(), hozo_runtime::Error>;
+
     /// relax は op app.relax。
     ///
     /// Effects: app.ease
@@ -33,6 +53,9 @@ pub trait Ops {
 pub trait Leaves {
     /// find_payment は op app.findPayment。
     fn find_payment(&self, id: &String) -> Result<Option<Payment>, hozo_runtime::Error>;
+
+    /// find_payments は op app.findPayments。
+    fn find_payments(&self) -> Result<Option<Vec<Payment>>, hozo_runtime::Error>;
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。
@@ -42,6 +65,7 @@ pub struct Impl {
     pub(super) orders: std::rc::Rc<dyn OrdersState>,
     pub(super) note: std::rc::Rc<dyn NoteState>,
     pub(super) load: std::rc::Rc<dyn LoadState>,
+    pub(super) batch: std::rc::Rc<dyn BatchCases>,
     pub(super) found: std::rc::Rc<dyn FoundCases>,
     pub(super) inner: std::rc::Rc<dyn InnerCases>,
     pub(super) stage: std::rc::Rc<dyn StageCases>,
@@ -57,6 +81,7 @@ impl Impl {
         orders: std::rc::Rc<dyn OrdersState>,
         note: std::rc::Rc<dyn NoteState>,
         load: std::rc::Rc<dyn LoadState>,
+        batch: std::rc::Rc<dyn BatchCases>,
         found: std::rc::Rc<dyn FoundCases>,
         inner: std::rc::Rc<dyn InnerCases>,
         stage: std::rc::Rc<dyn StageCases>,
@@ -65,10 +90,11 @@ impl Impl {
     ) -> Impl {
         Impl {
             leaves,
-            payments: std::rc::Rc::new(CheckedPaymentsState { inner: payments, found: std::rc::Rc::clone(&found), inner_: std::rc::Rc::clone(&inner), standing: std::rc::Rc::clone(&standing), metal: std::rc::Rc::clone(&metal) }),
+            payments: std::rc::Rc::new(CheckedPaymentsState { inner: payments, batch: std::rc::Rc::clone(&batch), found: std::rc::Rc::clone(&found), inner_: std::rc::Rc::clone(&inner), standing: std::rc::Rc::clone(&standing), metal: std::rc::Rc::clone(&metal) }),
             orders,
             note,
             load: std::rc::Rc::new(CheckedLoadState { inner: load, stage: std::rc::Rc::clone(&stage) }),
+            batch,
             found,
             inner,
             stage,
@@ -81,6 +107,11 @@ impl Impl {
     pub(crate) fn find_payment(&self, id: &String) -> Result<Option<Payment>, hozo_runtime::Error> {
         self.leaves.find_payment(id)
     }
+
+    /// find_payments は op app.findPayments。
+    pub(crate) fn find_payments(&self) -> Result<Option<Vec<Payment>>, hozo_runtime::Error> {
+        self.leaves.find_payments()
+    }
 }
 
 impl Ops for Impl {
@@ -90,6 +121,22 @@ impl Ops for Impl {
 
     fn drop(&self, payment: &Payment) -> Result<(), hozo_runtime::Error> {
         Impl::drop(self, payment)
+    }
+
+    fn poke(&self, payment: &Payment) -> Result<(), hozo_runtime::Error> {
+        Impl::poke(self, payment)
+    }
+
+    fn buy(&self, coin: &crate::pay::Coin, payment: &Payment) -> Result<(), hozo_runtime::Error> {
+        Impl::buy(self, coin, payment)
+    }
+
+    fn close(&self, payment: &Payment) -> Result<(), hozo_runtime::Error> {
+        Impl::close(self, payment)
+    }
+
+    fn close_all(&self, all: &Vec<Payment>) -> Result<(), hozo_runtime::Error> {
+        Impl::close_all(self, all)
     }
 
     fn relax(&self, order: &Order) -> Result<(), hozo_runtime::Error> {

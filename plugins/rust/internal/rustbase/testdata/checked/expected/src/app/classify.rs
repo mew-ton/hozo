@@ -120,6 +120,45 @@ pub fn classify_found(c: &dyn FoundCases, v: &Option<Payment>) -> Result<Found, 
     )
 }
 
+/// Batch は classify app.Batch。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Batch {
+    Whole,
+    Part,
+    Missing,
+}
+
+impl Batch {
+    /// name は、ケースの、仕様での名前。
+    pub fn name(self) -> &'static str {
+        match self {
+            Batch::Whole => "Whole",
+            Batch::Part => "Part",
+            Batch::Missing => "Missing",
+        }
+    }
+}
+
+/// BatchCases は分類 app.Batch のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+pub trait BatchCases {
+    /// whole はケース Whole の述語。
+    fn whole(&self, v: &Option<Vec<Payment>>) -> Result<bool, hozo_runtime::Error>;
+    /// part はケース Part の述語。
+    fn part(&self, v: &Option<Vec<Payment>>) -> Result<bool, hozo_runtime::Error>;
+}
+
+/// classify_batch は v を app.Batch で分類する。すべての述語を呼び、真になった数を数える。
+pub fn classify_batch(c: &dyn BatchCases, v: &Option<Vec<Payment>>) -> Result<Batch, hozo_runtime::Error> {
+    hozo_runtime::classify(
+        "app.Batch",
+        [
+            ("Whole", Batch::Whole, if v.is_some() { c.whole(v) } else { Ok(false) }),
+            ("Part", Batch::Part, if v.is_some() { c.part(v) } else { Ok(false) }),
+            ("Missing", Batch::Missing, Ok(v.is_none())),
+        ],
+    )
+}
+
 /// Stage は classify app.Stage。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stage {

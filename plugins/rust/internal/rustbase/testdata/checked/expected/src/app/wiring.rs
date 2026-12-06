@@ -22,6 +22,38 @@ impl Impl {
         Ok(())
     }
 
+    /// poke は op app.poke。
+    ///
+    /// Effects: app.touch
+    pub fn poke(&self, payment: &Payment) -> Result<(), hozo_runtime::Error> {
+        self.payments.touch(&payment)?;
+        Ok(())
+    }
+
+    /// buy は op app.buy。
+    ///
+    /// Effects: app.pay
+    pub fn buy(&self, coin: &crate::pay::Coin, payment: &Payment) -> Result<(), hozo_runtime::Error> {
+        self.payments.pay(&coin, &payment)?;
+        Ok(())
+    }
+
+    /// close は op app.close。
+    ///
+    /// Effects: app.settle
+    pub fn close(&self, payment: &Payment) -> Result<(), hozo_runtime::Error> {
+        self.payments.settle(&payment)?;
+        Ok(())
+    }
+
+    /// close_all は op app.closeAll。
+    ///
+    /// Effects: app.settleAll
+    pub fn close_all(&self, all: &Vec<Payment>) -> Result<(), hozo_runtime::Error> {
+        self.payments.settle_all(&all)?;
+        Ok(())
+    }
+
     /// relax は op app.relax。
     ///
     /// Effects: app.ease

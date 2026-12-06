@@ -81,7 +81,7 @@ pub trait Seams {
     /// sweep_t_limited は op shop.sweep に付いた @t.limited の継ぎ目（rust-rate）。body が op の中身で、その前後に置くものを、実装が決める。
     fn sweep_t_limited(&self, body: &dyn Fn() -> Result<(), hozo_runtime::Error>) -> Result<(), hozo_runtime::Error>;
 
-    /// post_t_limited は op shop.post に付いた @t.limited の継ぎ目（rust-rate）。body が op の中身で、その前後に置くものを、実装が決める。
+    /// post_t_limited は op shop.post に付いた @t.limited の継ぎ目（rust-rate）。body_ が op の中身で、その前後に置くものを、実装が決める。
     fn post_t_limited(&self, body: &String, note: &String, body_: &dyn Fn(&String, &String) -> Result<String, hozo_runtime::Error>) -> Result<String, hozo_runtime::Error>;
 }
 

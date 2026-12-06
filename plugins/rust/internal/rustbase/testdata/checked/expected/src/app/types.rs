@@ -114,6 +114,9 @@ pub const EFFECT_PAY: hozo_runtime::Effect = hozo_runtime::Effect("app.pay");
 /// EFFECT_SETTLE は effect app.settle。
 pub const EFFECT_SETTLE: hozo_runtime::Effect = hozo_runtime::Effect("app.settle");
 
+/// EFFECT_SETTLE_ALL は effect app.settleAll。
+pub const EFFECT_SETTLE_ALL: hozo_runtime::Effect = hozo_runtime::Effect("app.settleAll");
+
 /// EFFECT_ADD は effect app.add。
 pub const EFFECT_ADD: hozo_runtime::Effect = hozo_runtime::Effect("app.add");
 

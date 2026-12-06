@@ -22,6 +22,8 @@ pub trait PaymentsState {
     fn pay(&self, coin: &crate::pay::Coin, payment: &Payment) -> Result<(), hozo_runtime::Error>;
     /// settle は命令（効果 app.settle、payment on app.Found.Fresh、effects app.payments.put）。
     fn settle(&self, payment: &Payment) -> Result<(), hozo_runtime::Error>;
+    /// settle_all は命令（効果 app.settleAll、all on app.Batch.Whole、effects app.payments.put）。
+    fn settle_all(&self, all: &Vec<Payment>) -> Result<(), hozo_runtime::Error>;
     /// add は命令（効果 app.add、effects app.payments.post）。
     fn add(&self, payment: &Payment) -> Result<(), hozo_runtime::Error>;
 }
@@ -30,6 +32,7 @@ pub trait PaymentsState {
 /// Impl::new が、引数 payments を、これで包む。ほかのメソッドは、包んだ単位を、そのまま呼ぶ。
 pub(super) struct CheckedPaymentsState {
     pub(super) inner: std::rc::Rc<dyn PaymentsState>,
+    pub(super) batch: std::rc::Rc<dyn BatchCases>,
     pub(super) found: std::rc::Rc<dyn FoundCases>,
     pub(super) inner_: std::rc::Rc<dyn InnerCases>,
     pub(super) standing: std::rc::Rc<dyn StandingCases>,
@@ -121,7 +124,7 @@ impl PaymentsState for CheckedPaymentsState {
     }
 
     fn settle(&self, payment: &Payment) -> Result<(), hozo_runtime::Error> {
-        match super::classify_found(&*self.found, &Some(Payment::clone(payment)))? {
+        match super::classify_found(&*self.found, &Some(<Payment>::clone(payment)))? {
             Found::Fresh => {}
             got => {
                 return Err(hozo_runtime::CaseError {
@@ -135,6 +138,23 @@ impl PaymentsState for CheckedPaymentsState {
             }
         }
         self.inner.settle(payment)
+    }
+
+    fn settle_all(&self, all: &Vec<Payment>) -> Result<(), hozo_runtime::Error> {
+        match super::classify_batch(&*self.batch, &Some(<Vec<Payment>>::clone(all)))? {
+            Batch::Whole => {}
+            got => {
+                return Err(hozo_runtime::CaseError {
+                    effect: "app.settleAll",
+                    param: "all",
+                    classify: "app.Batch",
+                    want: &["Whole"],
+                    got: got.name(),
+                }
+                .into());
+            }
+        }
+        self.inner.settle_all(all)
     }
 
     fn add(&self, payment: &Payment) -> Result<(), hozo_runtime::Error> {

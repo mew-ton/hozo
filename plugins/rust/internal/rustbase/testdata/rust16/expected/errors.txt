@@ -33,3 +33,4 @@ RUST_REQ16	c.classes.CheckedRowsState	モジュール crate::c::classes の型�
 RUST_REQ16	c.classes.light	trait LoadState のメソッドの名前 light が当たる: ケース Light の述語 と effect c.classes.light（直すのは仕様の名前）
 RUST_REQ16	c.seams.Seams	モジュール crate::c::seams の型の名前 Seams が当たる: 基底の trait Seams と model c.seams.Seams（直すのは仕様の名前）
 RUST_REQ16	c.seams.login_body	Impl のメソッドの名前 login_body が当たる: op c.seams.login の中身のメソッド と op c.seams.login_body（直すのは仕様の名前）
+RUST_REQ16	c.seams.twice	trait Seams のメソッドの名前 twice_c_seams_tagged が当たる: op c.seams.twice の 1 番目の継ぎ目 @c.seams.tagged と op c.seams.twice の 2 番目の継ぎ目 @c.seams.tagged（直すのは仕様の名前）
