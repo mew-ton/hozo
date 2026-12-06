@@ -12,6 +12,7 @@ package behavior
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"example.com/app/gen/app"
@@ -47,17 +48,35 @@ func (l *leaves) Count(_ context.Context, lines []string) (int64, error) {
 	l.called, l.lines = true, lines
 	return int64(len(lines)), nil
 }
+func (l *leaves) Note(_ context.Context, addr app.Email, _ *string) (string, error) {
+	l.called = true
+	return "note " + string(addr), nil
+}
+func (l *leaves) CountNoted(_ context.Context, lines []string, _ *string) (int64, error) {
+	l.called, l.lines = true, lines
+	return int64(len(lines)), nil
+}
 func (l *leaves) Total(_ context.Context, scores app.Scores) (int64, error) {
 	l.called, l.scores = true, scores
 	return int64(len(scores)), nil
 }
 
-// draft は、状態の単位 DraftState の実装。効果 clearDraft が動いたことを覚える
-type draft struct{ cleared bool }
+// draft は、状態の単位 DraftState の実装。効果 clearDraft が動いたことと、読まれた回数を覚える。fail なら、読むことが失敗する
+type draft struct {
+	cleared bool
+	reads   int
+	fail    bool
+}
 
 func (*draft) IsEmpty(context.Context) (bool, error) { return true, nil }
-func (*draft) Get(context.Context) (*string, error)  { return nil, nil }
-func (d *draft) ClearDraft(context.Context) error    { d.cleared = true; return nil }
+func (d *draft) Get(context.Context) (*string, error) {
+	d.reads++
+	if d.fail {
+		return nil, errors.New("draft を読めない")
+	}
+	return nil, nil
+}
+func (d *draft) ClearDraft(context.Context) error { d.cleared = true; return nil }
 
 // page は、状態の単位 PageState の実装（今の画面）
 type page struct{ value app.Page }
@@ -148,6 +167,21 @@ func TestPredicateMismatchPanicsOnAbsentValue(t *testing.T) {
 func TestPredicateMismatchPanicsBeforeTheEffectsOfTheArm(t *testing.T) {
 	l, d := &leaves{}, &draft{}
 	mustMismatch(t, l, d, "app.Draft", "Sendable", func() { _, _ = newOps(l, d, nil).ClearAndSend(context.Background(), nil) })
+}
+
+// アームの本体だけが使う状態（draft）は、確かめより後ろで読む（決定 LANG_ADR156）: 食い違っていれば、その状態は、読まれない。
+// 読むことが失敗する作りでも、止まるのは、食い違いの panic で、読みの error は、返らない。値の分類（対象は引数）と、状態の
+// 分類（絞り込んだ状態 lines は、確かめの前に読む）
+func TestPredicateMismatchPanicsBeforeReadingOtherStates(t *testing.T) {
+	ctx := context.Background()
+	for _, fail := range []bool{false, true} {
+		l, d := &leaves{}, &draft{fail: fail}
+		mustMismatch(t, l, d, "app.Draft", "Sendable", func() { _, _ = newOps(l, d, nil).NoteDraft(ctx, nil) })
+		mustMismatch(t, l, d, "app.LinesKind", "Lined", func() { _, _ = newOps(l, d, nil).CountNotedLines(ctx) })
+		if d.reads != 0 {
+			t.Errorf("fail = %v: 食い違ったアームが、ほかの状態 draft を、%d 回読んだ", fail, d.reads)
+		}
+	}
 }
 
 // union を、アームの型に絞り込む（状態 page を Title に）のに、値が、別のアームか、値のない union（nil のインターフェース）
