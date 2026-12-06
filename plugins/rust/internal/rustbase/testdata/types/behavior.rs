@@ -6,7 +6,7 @@ use hozo_runtime::json::{from_str, to_string};
 use hozo_runtime::{Date, DateTime, Duration, Error, TimeOfDay};
 use rustbase_fixture::generated::app::{
     AdminId, Clock, Day, HttpCode, Id, Invalid, LimitExceeded, Plain, Public, Ratio, Renamed, Same,
-    User, EFFECT_ADD_USER, EFFECT_DROP_HTTP_USER,
+    Stamp, User, EFFECT_ADD_USER, EFFECT_DROP_HTTP_USER,
 };
 use rustbase_fixture::generated::type_::Address;
 
@@ -79,6 +79,91 @@ fn a_scalar_is_the_json_of_its_base() {
     assert!(from_str::<Id>("1").is_err());
     // 元が float でない scalar は、順序と、ハッシュを持つ
     assert!(Id("a".into()) < Id("b".into()));
+}
+
+// 約束 Base.JSON の datetime の行。plugins/go の入力 json の behavior_test.go の TestDatetimeFraction と、同じ値
+#[test]
+fn datetime_fractions_have_at_most_nine_digits() {
+    for (value, ok) in [
+        (r#""2026-01-02T03:04:05.123456789Z""#, true),
+        (r#""2026-01-02T03:04:05.1234567890Z""#, false),
+        (r#""2026-01-02T03:04:05.1234567891+09:00""#, false),
+    ] {
+        let json = USER.replace(r#""born":"2026-11-20T18:00:00+09:00""#, &format!(r#""born":{value}"#));
+        assert_eq!(from_str::<User>(&json).is_ok(), ok, "born = {value}");
+        assert_eq!(from_str::<Stamp>(value).is_ok(), ok, "Stamp {value}");
+    }
+}
+
+// 約束 Base.JSON の float の行（決定 LANG_ADR159）。plugins/go の入力 json の behavior_test.go の TestNonFiniteFloats と、同じ値
+#[test]
+fn non_finite_floats_cannot_be_written() {
+    for f in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let mut with = user();
+        with.score = f;
+        assert!(to_string(&with).is_err(), "score = {f}");
+        assert!(to_string(&Ratio(f)).is_err(), "Ratio({f})");
+    }
+    for value in ["1e400", "-1e400"] {
+        let json = USER.replace(r#""score":1.5"#, &format!(r#""score":{value}"#));
+        assert!(from_str::<User>(&json).is_err(), "score = {value}");
+    }
+}
+
+// 約束 Base.JSON の int と duration の行（決定 LANG_ADR158）。plugins/go の入力 json の behavior_test.go の TestIntegers と、同じ値
+#[test]
+fn integers_read_only_the_integer_form() {
+    let with = |value: &str| {
+        USER.replace(r#""HTTPStatus":200"#, &format!(r#""HTTPStatus":{value}"#))
+            .replace(r#""name":"A","#, &format!(r#""name":"A","wait":{value},"#))
+    };
+    for (value, want) in [
+        ("-0", 0),
+        ("0", 0),
+        ("9223372036854775807", i64::MAX),
+        ("-9223372036854775808", i64::MIN),
+    ] {
+        let user = from_str::<User>(&with(value)).unwrap_or_else(|e| panic!("{value}: {e}"));
+        assert_eq!(user.http_status, Some(HttpCode(want)), "{value}");
+        assert_eq!(user.wait, Some(Duration(want)), "{value}");
+    }
+    for value in [
+        "-0.0",
+        "0.0",
+        "1.0",
+        "1e2",
+        "-0e0",
+        "9223372036854775808",
+        "-9223372036854775809",
+        r#""1""#,
+    ] {
+        assert!(from_str::<User>(&with(value)).is_err(), "{value}");
+        assert!(from_str::<User>(&with("1").replace(r#""wait":1"#, &format!(r#""wait":{value}"#))).is_err(), "wait {value}");
+    }
+}
+
+// unknown の中の数は、読んで書いても、字の並びが変わらない。変わってよいのは、指数の書き方（E と e、指数の前の +）だけ
+// （決定 LANG_ADR157）。plugins/go の入力 json の behavior_test.go の TestUnknownNumbers と、同じ値
+#[test]
+fn unknown_numbers_keep_their_digits() {
+    let exponent = |s: &str| s.replace('E', "e").replace("e+", "e");
+    for value in [
+        "123456789012345678901234567890",
+        "-9223372036854775809",
+        "9007199254740993",
+        "1e400",
+        "1E+2",
+        "1e-400",
+        "0.10",
+        "-0",
+        "-0.0",
+        r#"[2.50,{"n":1.0}]"#,
+    ] {
+        let json = USER.replace(r#""extra":{"k":[1,2]}"#, &format!(r#""extra":{value}"#));
+        let back = from_str::<User>(&json).unwrap_or_else(|e| panic!("extra = {value}: {e}"));
+        let got = to_string(&back).unwrap();
+        assert_eq!(exponent(&got), exponent(&json), "extra = {value}");
+    }
 }
 
 #[test]

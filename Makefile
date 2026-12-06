@@ -28,12 +28,10 @@ generate:
 vet:
 	for m in $(MODULES); do (cd $$m && go vet ./...) || exit 1; done
 	for c in $(CRATES); do (cd $$c && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings) || exit 1; done
-# Rust のクレートは、warning を誤りにして、cargo test。plugins/rust/runtime は、serde_json の feature arbitrary_precision を
-# 有効にした一回も（数の届き方が変わる。決定 RUST_ADR33。docs/testing.md「CI」の「Rust のクレート」）
+# Rust のクレートは、warning を誤りにして、cargo test
 test:
 	for m in $(MODULES); do (cd $$m && go test ./...) || exit 1; done
 	for c in $(CRATES); do (cd $$c && RUSTFLAGS="-D warnings" cargo test --locked) || exit 1; done
-	cd plugins/rust/runtime && RUSTFLAGS="-D warnings" cargo test --locked --features serde_json/arbitrary_precision
 # どのモジュールの go.mod と go.sum も、過不足がないようにする
 tidy:
 	for m in $(MODULES); do (cd $$m && go mod tidy) || exit 1; done

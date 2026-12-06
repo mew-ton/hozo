@@ -38,14 +38,17 @@ func (requirements) RUST_REQ5(t *testing.T) { runFixtures(t, "RUST_REQ5") }
 
 func (requirements) JSON(t *testing.T) {
 	behaveOnly(t, "types", "a_model_writes_its_fields_in_order_with_the_names_of_the_spec", "optional_fields_are_left_out_when_none_and_read_null_as_none",
-		"a_missing_required_key_is_unreadable", "a_scalar_is_the_json_of_its_base")
+		"a_missing_required_key_is_unreadable", "a_scalar_is_the_json_of_its_base",
+		"datetime_fractions_have_at_most_nine_digits", "integers_read_only_the_integer_form", "non_finite_floats_cannot_be_written",
+		"unknown_numbers_keep_their_digits")
 	behaveOnly(t, "unions", "an_index_model_is_an_object_keyed_by_the_string_of_its_key", "a_model_without_fields_is_an_empty_object_and_ignores_every_key",
 		"a_literal_field_is_written_and_must_be_there_with_its_value")
 }
 
 func (requirements) UnionJSON(t *testing.T) {
 	behaveOnly(t, "unions", "a_union_without_a_tag_is_told_apart_by_the_keys_only_one_arm_has", "a_union_with_a_tag_is_told_apart_by_the_value_of_the_tag",
-		"a_literal_arm_is_the_json_of_its_literal", "a_union_that_cannot_be_read_is_still_written")
+		"a_literal_arm_is_the_json_of_its_literal", "a_union_that_cannot_be_read_is_still_written",
+		"literal_numbers_are_compared_exactly")
 }
 
 // 述語が、宣言と食い違うケースを返したら、失敗の値（分類の誤り）を返して止まる

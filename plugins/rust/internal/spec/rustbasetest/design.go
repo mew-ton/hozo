@@ -331,9 +331,11 @@ type Requirements interface {
 	//
 	// - **置き場**: `types.rs` の、その型の定義のすぐ後ろ（空の行を一つ挟む）。コメントは、書かない。例外と、分類の enum には、出さない。
 	// - **基底が出さない型の `impl`** は、`hozo-runtime` が持つ: `String`、`i64`、`f64`、`bool`、`serde_json::Value`、日時の四つの型（`hozo_runtime::DateTime`、`Duration`、`Date`、`TimeOfDay`）、`Option<T>`、`Vec<T>`、`Box<T>`、`std::collections::BTreeMap<K, V>`。`Base.JSON` の表のうち、型の位置によらない行（`null` の配列を、空と読む。`null` の `unknown` は、読めない値。日時の形。インデックスの model のキーを、文字列にする）は、この `impl` が持つので、配列の中の配列でも、union のアームの中でも、同じに読める。フィールドでない位置の `None`（配列の要素、インデックスの model の値）は、`null` と書く。
-	// - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` と、数でない `f64`（`NaN`、無限）は、`null` と書かれ、読む側で、読めない値になる。
+	// - **`unknown` の数**: `hozo-runtime` は、`serde_json` の feature `arbitrary_precision` を、自分の依存に書いて、いつも有効にする。`serde_json::Value` の数は、`serde_json::Number` が、読んだ字の並びで持つ（決定 RUST_ADR68）。
+	// - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` は、`null` と書かれ、読む側で、読めない値になる。
+	// - **数でない `f64`**: 書くときの扱いは、約束 `language.contracts.Base.JSON` の `float` の行。
 	// - **読み書きの入口**は、`hozo_runtime::json::to_string(&<値>)`、`to_vec`、`from_str::<型>(…)`、`from_slice`。どれも、`Result<…, serde_json::Error>` を返す。serde の `Serialize`、`Deserialize` が要る所（人のコードが、自分の serde の型の中に、基底の型を置く）には、包む型 `hozo_runtime::json::Of<T>`（`pub struct Of<T>(pub T);`。`Of(<値>)` で包み、`.0` で取り出す）。
-	// - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。数と真偽値のリテラルの、JSON の文字は、`plugins/language/go/languagevocab` の `LiteralJSON` が返す文字（`plugins/language/spec/language.hozo` の `Base.JSON` の表の、リテラルの型の行）。比べ方（数は、数として比べる）は、`hozo-runtime` が持つ。
+	// - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。数と真偽値のリテラルの、JSON の文字は、`plugins/language/go/languagevocab` の `LiteralJSON` が返す文字（`plugins/language/spec/language.hozo` の `Base.JSON` の表の、リテラルの型の行）。比べ方（約束 `Base.JSON` の、リテラルの型の行）は、`hozo-runtime` が持つ。
 	// - **名前**（下の例の `shop.Order`）は、型の FQN。読めない値の誤りの文に、出る。
 	// - **自分の型は、`Self` と書く**（`Ok(Self { … })`、`Self::Core(v)`）。`impl` の関数は、型の引数 `S`、`D`、`A` を持つ: 型の名前で書くと、`A` という名前の model が、型の引数に隠される。同じ理由で、読むときの変数に、型を書かない。
 	//
@@ -1367,16 +1369,16 @@ type Requirements interface {
 	// | 型 | JSON |
 	// |---|---|
 	// | `string` | 文字列 |
-	// | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない |
-	// | `float` | 数 |
+	// | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない。読む側は、整数の形の数（小数点も指数も持たない）だけを読み、`-0` は 0 と読む。`1.0`、`1e2`、`-0.0` は、値が整数でも、読めない値（決定 LANG_ADR158） |
+	// | `float` | 数。数でない値（`NaN`、無限）は、JSON に書けない: 書くことが、失敗する。読む側は、倍精度の範囲を超える数（`1e400`）を、読めない値にする（決定 LANG_ADR159） |
 	// | `boolean` | `true` / `false` |
 	// | `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`） |
 	// | `date` | `2026-11-21` の形の文字列 |
 	// | `time` | `09:30:00` の形の文字列。秒より細かい部分は、小数部（書くときは、末尾の 0 を除く。読むときは、0〜9 桁） |
-	// | `duration` | 数（整数のナノ秒） |
-	// | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | どんな JSON の値でも（オブジェクト、配列、文字列、数、真偽）。書く側は、持っている値の JSON を、そのまま書く。`null` は、`unknown` の値ではない: ほかの型と同じに、値がないことで、読み方は、表の下の `null` の段落 |
+	// | `duration` | 数（整数のナノ秒）。読み方は、`int` と同じ |
+	// | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | どんな JSON の値でも（オブジェクト、配列、文字列、数、真偽）。書く側は、持っている値の JSON を、そのまま書く。中の数は、読んで書いても、字の並びが変わらない（`123456789012345678901234567890`、`1e400`、`0.10` も）。変わってよいのは、指数の書き方（`1E2` と `1e+2`）だけ（決定 LANG_ADR157）。`null` は、`unknown` の値ではない: ほかの型と同じに、値がないことで、読み方は、表の下の `null` の段落 |
 	// | scalar | 元の型の JSON |
-	// | リテラルの型（`main/docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数として比べる: 整数のリテラル `2` は、`2` とも `2.0` とも同じ）。リテラルの型のフィールドは、キーがなくても、読めない値 |
+	// | リテラルの型（`main/docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数の値として、丸めずに比べる: 整数のリテラル `2` は、`2` とも `2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。`9007199254740993` と `9007199254740992` も違う。指数が 64 ビットの整数に入らない数（`1e99999999999999999999`）は、0 のほか、どのリテラルとも違う値。決定 LANG_ADR160）。リテラルの型のフィールドは、キーがなくても、読めない値 |
 	// | model | オブジェクト。キーはフィールド名（仕様に書いたまま）。並びはフィールドの順 |
 	// | `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む |
 	// | `array(T)` | 配列。書く側は、空の配列を、`[]` か `null` で書く。読む側は、`null` も空の配列と読む |

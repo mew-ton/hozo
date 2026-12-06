@@ -6,9 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"reflect"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 )
 
@@ -146,6 +149,9 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 	}
 	if base, ok := jsonScalars[t]; ok {
 		// 日時の scalar: 元の型の JSON で読んで、scalar の型に変える
+		if err := jsonDatetime(base, data); err != nil {
+			return err
+		}
 		x := reflect.New(base)
 		if err := json.Unmarshal(data, x.Interface()); err != nil {
 			return err
@@ -154,6 +160,9 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 		return nil
 	}
 	if jsonSelf(t) {
+		if err := jsonDatetime(t, data); err != nil {
+			return err
+		}
 		return json.Unmarshal(data, dst.Addr().Interface())
 	}
 	switch t.Kind() {
@@ -307,6 +316,32 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 		return nil
 	}
 	return json.Unmarshal(data, dst.Addr().Interface())
+}
+
+// jsonDatetime は、型 t が time.Time（datetime）なら、JSON の文字列 data の、秒の小数部が 9 桁までかを確かめる（約束
+// language.contracts.Base.JSON の datetime の行）。time.Time の読み方は、10 桁以上も読んで、9 桁に切る。ほかの型と、文字列でない
+// data は、見ない（読めない値かは、encoding/json が決める）。
+func jsonDatetime(t reflect.Type, data []byte) error {
+	if t != reflect.TypeFor[time.Time]() {
+		return nil
+	}
+	var text string
+	if json.Unmarshal(data, &text) != nil {
+		return nil
+	}
+	if dot := strings.IndexByte(text, '.'); dot >= 0 {
+		digits := 0
+		for _, c := range text[dot+1:] {
+			if c < '0' || c > '9' {
+				break
+			}
+			digits++
+		}
+		if digits > 9 {
+			return fmt.Errorf("datetime %q: more than 9 fractional digits", text)
+		}
+	}
+	return nil
 }
 
 // errJSONNotObject は、jsonSplit に渡した JSON が、オブジェクトでないこと。
@@ -644,18 +679,68 @@ func jsonArmOf(t reflect.Type) *JSONArm {
 	return found
 }
 
-// jsonSame は、JSON の raw が、JSON の value と、同じ値か（数は、数として比べる）。
+// jsonSame は、JSON の raw が、JSON の value と、同じ値か。数は、10 進の数の値として、丸めずに比べる（jsonNumberKey。約束
+// language.contracts.Base.JSON の、リテラルの型の行。決定 LANG_ADR160）。
 func jsonSame(raw []byte, value string) bool {
 	// 文字列どうしで、エスケープがなければ、バイト列で比べる（印 kind の比べが、ほとんど、これ）
 	if trimmed := bytes.TrimSpace(raw); len(trimmed) > 0 && trimmed[0] == '"' && len(value) > 0 && value[0] == '"' &&
 		bytes.IndexByte(trimmed, '\\') < 0 && strings.IndexByte(value, '\\') < 0 {
 		return string(trimmed) == value
 	}
-	var a, b any
-	if json.Unmarshal(raw, &a) != nil || json.Unmarshal([]byte(value), &b) != nil {
+	a, errA := jsonDecodeNumbers(raw)
+	b, errB := jsonDecodeNumbers([]byte(value))
+	if errA != nil || errB != nil {
 		return false
 	}
+	if na, ok := a.(json.Number); ok {
+		nb, ok := b.(json.Number)
+		if !ok {
+			return false
+		}
+		ka, okA := jsonNumberKey(string(na))
+		kb, okB := jsonNumberKey(string(nb))
+		return okA && okB && ka == kb
+	}
 	return reflect.DeepEqual(a, b)
+}
+
+// jsonDecodeNumbers は、JSON の data を、数を json.Number（字の並びのまま）にして読む。
+func jsonDecodeNumbers(data []byte) (any, error) {
+	var v any
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	err := dec.Decode(&v)
+	return v, err
+}
+
+// jsonNumberKey は、JSON の数の字 n を、値で比べるための形にする: 符号、頭と末尾の 0 を落とした数字の並び、10 の指数。同じ値の
+// 数は、同じ形になる（2、2.0、20e-1 は、どれも "+2e0"）。0 は、符号によらず "0"。指数が 64 ビットの整数に入らず、数字が残れば、
+// ok は偽（どの値とも、同じにしない）。plugins/rust/runtime の src/json.rs の number_key と、同じ計算。
+func jsonNumberKey(n string) (key string, ok bool) {
+	sign := "+"
+	if strings.HasPrefix(n, "-") {
+		sign, n = "-", n[1:]
+	}
+	mantissa, exp, _ := strings.Cut(strings.ToLower(n), "e")
+	whole, frac, _ := strings.Cut(mantissa, ".")
+	digits := strings.TrimLeft(whole+frac, "0")
+	if digits == "" {
+		return "0", true
+	}
+	e, err := strconv.ParseInt(strings.TrimPrefix(exp, "+"), 10, 64)
+	if exp == "" {
+		e, err = 0, nil
+	}
+	if err != nil {
+		return "", false
+	}
+	trimmed := strings.TrimRight(digits, "0")
+	// 指数を、小数部の桁の分だけ下げ、落とした末尾の 0 の分だけ上げる（64 ビットを超えたら、ok は偽）
+	shift := int64(len(digits)-len(trimmed)) - int64(len(frac))
+	if (shift > 0 && e > math.MaxInt64-shift) || (shift < 0 && e < math.MinInt64-shift) {
+		return "", false
+	}
+	return sign + trimmed + "e" + strconv.FormatInt(e+shift, 10), true
 }
 
 // jsonEmpty は、encoding/json の omitempty が、キーを省く値か。

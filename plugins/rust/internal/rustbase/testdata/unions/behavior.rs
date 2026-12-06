@@ -76,6 +76,22 @@ fn a_literal_arm_is_the_json_of_its_literal() {
     assert!(from_str::<Amount>("3").is_err());
 }
 
+// 約束 Base.JSON の、リテラルの型の行（決定 LANG_ADR160）。plugins/go の入力 json の behavior_test.go の TestLiteralNumbers と、同じ値
+#[test]
+fn literal_numbers_are_compared_exactly() {
+    for (value, ok) in [("0.5", true), ("0.50", true), ("5E-1", true), ("0.50000000000000001", false), ("0.6", false)] {
+        match from_str::<Amount>(value) {
+            Ok(a) => assert!(ok && a == Amount::Half, "Amount {value}: {a:?}"),
+            Err(e) => assert!(!ok, "Amount {value}: {e}"),
+        }
+    }
+    let json = r#"{"title":"t","version":2,"main":{"x":1,"y":2},"all":[],"named":{},"type":{"kind":"core","name":"int"},"amount":0.5,"sealed":true}"#;
+    for (value, ok) in [("2", true), ("2.0", true), ("2e0", true), ("20e-1", true), ("2.0000000000000001", false), ("3", false)] {
+        let text = json.replace(r#""version":2"#, &format!(r#""version":{value}"#));
+        assert_eq!(from_str::<Drawing>(&text).is_ok(), ok, "version = {value}");
+    }
+}
+
 #[test]
 fn a_union_that_cannot_be_read_is_still_written() {
     assert_eq!(to_string(&Loose::Text("a".into())).unwrap(), r#""a""#);
