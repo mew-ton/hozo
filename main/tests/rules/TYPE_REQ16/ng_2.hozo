@@ -11,6 +11,8 @@ namespace a {
   fn text(m: M): string;
   fn use(m: M?);
   fn note(s: string);
+  fn flag(b: boolean);
+  fn num(n: int);
   // T と T?（渡せるだけでは、通らない）
   fn f(m: M) {
     val x;
@@ -63,8 +65,20 @@ namespace a {
       A => { y = "a"; };
       B => { y = text(m); };           // ERROR: TYPE_REQ16
     }
+    val b;
+    match (m by K) {
+      A => { b = true; };
+      B => { b = false; };             // ERROR: TYPE_REQ16
+    }
+    val n;
+    match (m by K) {
+      A => { n = 1; };
+      B => { n = 2; };                 // ERROR: TYPE_REQ16
+    }
     note(x);
     note(y);
+    flag(b);
+    num(n);
   }
   // 三つの道: 最初の文の式の型と等しくない文ごとに、一件。中の分かれ道の文も、同じ
   fn j(m: M) {                        // WARN: WIRE_REQ18

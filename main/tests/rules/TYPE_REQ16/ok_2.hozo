@@ -1,5 +1,5 @@
 // TYPE_REQ16（main/docs/types.md「val の型」。決定 MAIN_ADR406、MAIN_ADR407）: 型を書かない val に、道ごとに、等しい型の式を入れる。
-// 型を書いた val に、道ごとに、渡せる型の式を入れる。値を返す match を入れる。等しい型の式を集める。型を書いた val に、T と T? の式と none を集める
+// 型を書いた val に、道ごとに、渡せる型の式を入れる。値を返す match を入れる。等しい型の式を集める（リテラルの式は、核の型として比べる: 決定 MAIN_ADR407）。型を書いた val に、T と T? の式と none を集める
 namespace a {
   model M { id: string; }
   classify K of M { A; B; }
@@ -15,6 +15,11 @@ namespace a {
   fn opts(ms: M?[]);
   fn many(ms: M[]);
   fn notes(ss: string[]);
+  fn text(m: M): string;
+  fn lit(m: M): "a";
+  fn nums(ns: int[]);
+  fn flags(bs: boolean[]);
+  fn lits(ss: "a"[]);
   fn f(m: M, a: M on K.A) {
     val x;
     match (m by K) {
@@ -83,10 +88,27 @@ namespace a {
       ys collect maybe(i);
       ys collect none;
       ss collect "a";
-      ss collect "a";
+      ss collect "b";
+      ss collect text(i);
     }
     many(xs);
     opts(ys);
     notes(ss);
+  }
+  fn k(ms: M[]) {
+    val ns;
+    val bs;
+    val ls;
+    for (val i of ms) {
+      ns collect 1;
+      ns collect 2;
+      bs collect true;
+      bs collect false;
+      ls collect lit(i);
+      ls collect lit(i);
+    }
+    nums(ns);
+    flags(bs);
+    lits(ls);
   }
 }

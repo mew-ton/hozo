@@ -5,7 +5,9 @@ namespace a {
   classify K of M { A; B; }
   fn one(m: M): M;
   fn maybe(m: M): M?;
-  fn text(m: M): string;
+  fn lit(m: M): "a";
+  fn lits(ss: "a"[]);
+  fn nums(ns: float[]);
   fn opts(ms: M?[]);
   fn notes(ss: string[]);
   // T と T?（どちらが後ろでも）。三つ目も、最初の式と比べる
@@ -22,12 +24,11 @@ namespace a {
     opts(xs);
     opts(ys);
   }
-  // 別々のアームが集める式。絞り込みの違う型。値の違うリテラル。リテラルと、核の型の値
+  // 別々のアームが集める式。絞り込みの違う型。アームごとに絞り込まれた、for の変数
   fn g(ms: M[], a: M on K.A, b: M on K.B) {
     val xs;
     val ns;
-    val ss;
-    val ts;
+    val vs;
     for (val i of ms) {
       match (i by K) {
         A => { xs collect one(i); };
@@ -35,14 +36,30 @@ namespace a {
       }
       ns collect a;
       ns collect b;                    // ERROR: TYPE_REQ16
-      ss collect "a";
-      ss collect "b";                  // ERROR: TYPE_REQ16
-      ts collect "a";
-      ts collect text(i);              // ERROR: TYPE_REQ16
+      match (i by K) {
+        A => { vs collect i; };
+        B => { vs collect i; };        // ERROR: TYPE_REQ16
+      }
     }
     opts(xs);
     opts(ns);
+    opts(vs);
+  }
+  // リテラルの式（核の型として比べる）と、リテラルの型の値（どちらが後ろでも）。整数のリテラルと、小数のリテラル
+  fn h(ms: M[]) {
+    val ss;
+    val ts;
+    val ns;
+    for (val i of ms) {
+      ss collect "a";
+      ss collect lit(i);               // ERROR: TYPE_REQ16
+      ts collect lit(i);
+      ts collect "a";                  // ERROR: TYPE_REQ16
+      ns collect 1;
+      ns collect 1.5;                  // ERROR: TYPE_REQ16
+    }
     notes(ss);
-    notes(ts);
+    lits(ts);
+    nums(ns);
   }
 }
