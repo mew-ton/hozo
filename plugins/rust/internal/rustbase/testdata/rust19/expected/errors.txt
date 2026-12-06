@@ -1,2 +1,2 @@
-RUST_REQ19		1 番目の [[emit]] の、トランスパイラ rust へのオプションに、知らないキー crate がある（あるのは source_dir）
-RUST_REQ19		1 番目の [[emit]] の、トランスパイラ rust へのオプションに、知らないキー edition がある（あるのは source_dir）
+RUST_REQ19		1 番目の [[emit]] の、トランスパイラ rust へのオプションに、知らないキー edition がある（あるのは source_dir、crate）
+RUST_REQ19		1 番目の [[emit]] の、トランスパイラ rust へのオプションに、知らないキー package がある（あるのは source_dir、crate）

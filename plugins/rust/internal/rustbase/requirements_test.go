@@ -175,6 +175,7 @@ func (requirements) RUST_REQ19(t *testing.T) { rejects(t, "rust19", codeOption) 
 func (requirements) RUST_REQ20(t *testing.T) {
 	rejects(t, "rust20", codeSourceDir)
 	t.Run("badSourceDir", badSourceDir)
+	t.Run("badCrate", badCrate)
 	t.Run("otherCrate", otherCrate)
 }
 func (requirements) RUST_REQ21(t *testing.T) { rejects(t, "rust21", codeLiteralType) }

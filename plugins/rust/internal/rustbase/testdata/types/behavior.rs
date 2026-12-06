@@ -4,11 +4,11 @@
 
 use hozo_runtime::json::{from_str, to_string};
 use hozo_runtime::{Date, DateTime, Duration, Error, TimeOfDay};
-use rustbase_fixture::generated::app::{
+use rusttest_crate::generated::app::{
     AdminId, Clock, Day, HttpCode, Id, Invalid, LimitExceeded, Plain, Public, Ratio, Renamed, Same,
     Stamp, User, EFFECT_ADD_USER, EFFECT_DROP_HTTP_USER,
 };
-use rustbase_fixture::generated::type_::Address;
+use rusttest_crate::generated::type_::Address;
 
 fn address() -> Address {
     Address {

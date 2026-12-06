@@ -52,6 +52,8 @@ plugins/<name>/        プラグイン。一つのディレクトリが、一つ
 plugins/go/            Go の基底のプラグイン（main。中身は internal/gobase/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go.hozo: go 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ gobasetest の、要求のテストの入れ物の口）
 plugins/rust/          Rust の基底のプラグイン（main。中身は internal/rustbase/。Go で書き、WASM にする。決定 RUST_ADR1）。go と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/rust.hozo: rust 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ rustbasetest の、要求のテストの入れ物の口）
 plugins/rust/runtime/  生成した Rust のコードが使うクレート hozo-runtime（外へ出す。下の「Rust のクレート」）
+plugins/rust/rustlang/ Rust の基底の形の規則: 名前、置き場、型の書き方（外へ出す）
+plugins/rust/rusttest/ 相乗りの統合テストの道具: 出力を Rust のクレートに組み、cargo に掛ける（外へ出す。テストのファイルだけが import する）
 plugins/go-valid/      go-valid プラグイン（main。中身は internal/govalid/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-valid.hozo: go-valid 自身の要求）で、internal/spec/ はその生成物
 plugins/go-sqlite/     go-sqlite プラグイン（main。中身は internal/gosqlite/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-sqlite.hozo: go-sqlite 自身の要求）で、internal/spec/ はその生成物
 plugins/go-http/       go-http プラグイン（main。中身は internal/gohttp/）。それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-http.hozo: go-http 自身の要求。spec/runtime.hozo は補助の設計）で、internal/spec/ はその生成物（テストのパッケージ gohttptest の、要求のテストの入れ物の口）
@@ -165,7 +167,9 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/go/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/go/internal/spec/gobasetest` | — |
 | `plugins/rust` | `plugins/language/go/sdk`、`plugins/rust/internal/rustbase` |
-| `plugins/rust/internal/rustbase` | `plugins/language/go/ir`、`plugins/language/go/languagevocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
+| `plugins/rust/internal/rustbase` | `plugins/language/go/ir`、`plugins/language/go/languagevocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk`、`plugins/rust/rustlang` |
+| `plugins/rust/rustlang` | `plugins/language/go/ir` |
+| `plugins/rust/rusttest` | `plugins/language/go/ir`、`plugins/language/go/sdk`、`plugins/rust/rustlang` |
 | `plugins/rust/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/rust/internal/spec/rustbasetest` | — |
 | `plugins/go-valid` | `plugins/go-valid/internal/govalid`、`plugins/language/go/sdk` |
@@ -205,7 +209,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/language/go/plugin` | `plugins/language/go/plugin/types` |
 
 - **本体の中（`main/internal/`）は、`main/` の下からだけ使う。** Go が確かめる（`internal` の仕組み）。例外は、ない（外へ出す `main/hozotest` は、`main/` の下）: リポジトリのルートの `tests` は、別のモジュールで、本体を使うときは、`hozoc` の実行ファイルを通し、段取りだけを `main/hozotest` から得る（`docs/testing.md`「テストの置き場」）。
-- **プラグインが外へ出すパッケージは、`plugins/<名前>/` の下の、`internal/` の外に置いたもの**（決定 REPO_ADR120）。`internal/` の下は、Go が、外から見えなくする。今、外へ出しているのは、上の「ディレクトリ」が「外へ出す」と書いたパッケージ: `plugins/language/go/` の下（`ir`、`plugin`、`sdk`、`languagevocab`）、`plugins/go/golang`、`plugins/go/runtime`、`plugins/go-valid/govalid`、`plugins/http/httpvocab`、`plugins/valid/validvocab`、`plugins/db/dbvocab`。
+- **プラグインが外へ出すパッケージは、`plugins/<名前>/` の下の、`internal/` の外に置いたもの**（決定 REPO_ADR120）。`internal/` の下は、Go が、外から見えなくする。今、外へ出しているのは、上の「ディレクトリ」が「外へ出す」と書いたパッケージ: `plugins/language/go/` の下（`ir`、`plugin`、`sdk`、`languagevocab`）、`plugins/go/golang`、`plugins/go/runtime`、`plugins/rust/rustlang`、`plugins/rust/rusttest`、`plugins/go-valid/govalid`、`plugins/http/httpvocab`、`plugins/valid/validvocab`、`plugins/db/dbvocab`。
 - **プラグインが、別のプラグインの、外へ出したパッケージを import してよいのは、マニフェストの `requires` に、そのプラグインを書いたとき**。相乗りが基底やほかの相乗りの形を知るのは、これを通してだけ（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。`requires` に書かずに見てよいのは、二つ: `plugins/language/go/` の下（`language` は、口の持ち主）と、`plugins/go/runtime`（基底 `go` が出した Go のコードが使うライブラリ）。テスト用のプラグインも同じ。今の例外（`requires` に書かずに見ている所）は、`tests/deps_test.go` の `knownUnrequired`。プラグインは、別の語彙の意味に立ち入らないので（決定 LANG_ADR138）、この例外は、なくす（作業: #249）。
 - **プラグインも、プラグインが外へ出すパッケージも、本体（`main/`）を import しない。例外は、一つ: テストのファイルは、テストの補助 `main/hozotest` を import してよい**（決定 REPO_ADR122。`docs/testing.md`「プラグインの統合テスト」）。そのために、プラグインの `go.mod` は、本体を `require` する（プラグインのビルドには、入らない）。`plugins/language` と `plugins/go/runtime` は、できない: 本体が、この二つを `require` するので、輪になる。
 - **hozoc 本体（`main/cmd/hozoc-old` と `main/internal/` のパッケージ。生成物 `main/internal/gen/` を除く）は、特定の言語の出力のコードを持たない。** `plugins/` の下で、本体が import してよいのは、`plugins/language/go/` の下（口の形と、その Go の型）だけ: `plugins/go/golang`、`plugins/go-valid/govalid` など、ほかは import しない（言語を知るのはプラグインだけ。`plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。語彙ごとの決まりも、持たない: `plugins/http/httpvocab`、`plugins/valid/validvocab` を import しない（語彙の決まりを知るのは、語彙のプラグインと、その語彙を出すトランスパイラだけ。同「語彙のプラグイン」）。`plugins/go/runtime` を import するのは、生成物だけ。
@@ -233,6 +237,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/valid/validvocab`（外へ出す） | `plugins/valid/docs/packages.md` |
 | `plugins/db/dbvocab`（外へ出す） | `plugins/db/docs/packages.md` |
 | `plugins/go-valid/govalid`（外へ出す） | `plugins/go-valid/docs/packages.md` |
+| `plugins/rust/rustlang`、`plugins/rust/rusttest`（外へ出す） | それぞれのパッケージの説明（`doc.go`）。何を持つかは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」 |
 | プラグインの `main` と、`internal/` の下 | 下の「`plugins/<名前>`」 |
 
 ### `plugins/<名前>`

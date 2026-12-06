@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"reflect"
 	"strings"
 
@@ -149,7 +151,7 @@ func usesLiteralType(v reflect.Value) bool {
 func (e *emitter) checkWords() bool {
 	found := false
 	check := func(d ir.Decl, what, name string) {
-		if len(words(name)) == 0 {
+		if len(rustlang.Words(name)) == 0 {
 			found = true
 			e.errorf(codeNoWord, ir.NameOf(d), "%s %s の%s %s は、語を持たない（Rust の名前を作れない）", ir.KindOf(d), ir.NameOf(d), what, name)
 		}

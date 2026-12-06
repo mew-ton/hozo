@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use hozo_runtime::{DateTime, Error};
-use rustbase_fixture::app::{
+use rusttest_crate::app::{
     Full, Impl, JournalState, Line, LinesState, Ops, Owner, Settings, SettingsState, Token,
     TokenState, TypeState,
 };

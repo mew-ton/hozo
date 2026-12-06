@@ -1,0 +1,9 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「モジュールとパス」の、別のクレートの型の置き場。出力は、自分のクレートの中の
+// ことだけを書く（crate:: で始まるパスだけを書く）。
+
+/** 共通の型 */
+namespace common {
+  model Money { amount: int; currency: string; }
+  /** 額の大きさ */
+  classify Size of Money { Big; Small; }
+}

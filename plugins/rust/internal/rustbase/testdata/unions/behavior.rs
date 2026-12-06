@@ -5,11 +5,11 @@
 use std::collections::BTreeMap;
 
 use hozo_runtime::json::{from_str, to_string};
-use rustbase_fixture::generated::app::{
+use rusttest_crate::generated::app::{
     Amount, Attrs, Branch, Chain, CoreType, Count, Dot, Drawing, Expr, ExprAdd, ExprNeg, ExprNum,
     Empty, Figure, FigureText, FiguresByName, Folder, Key, ListType, Loose, Marker, Node, Tree, Type,
 };
-use rustbase_fixture::generated::shape::{Circle, Rect};
+use rusttest_crate::generated::shape::{Circle, Rect};
 
 fn round_trip<T: hozo_runtime::Json + PartialEq + std::fmt::Debug>(value: T, json: &str) {
     assert_eq!(to_string(&value).unwrap(), json);

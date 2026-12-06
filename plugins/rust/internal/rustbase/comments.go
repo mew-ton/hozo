@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
@@ -59,11 +61,11 @@ func describe(name string, d *ir.Doc, fallback string) string {
 // 「<メソッド名> は op <FQN>。」。`引数:` の段は、@param があるときだけ。Throws / Reads / Effects の行は、Op.signature の、それぞれが
 // 空でないときだけ。説明の段と次の段の間は、空の行で空ける。
 func opComment(o *ir.Op) string {
-	sections := []string{describe(ident(short(o.Name)), o.Description, "op "+o.Name+"。")}
+	sections := []string{describe(rustlang.Ident(short(o.Name)), o.Description, "op "+o.Name+"。")}
 	if o.Description != nil && len(o.Description.Params) > 0 {
 		lines := []string{"引数:"}
 		for _, p := range o.Description.Params {
-			lines = append(lines, "  - "+ident(p.Name)+": "+strings.ReplaceAll(strings.TrimSpace(p.Text), "\n", " "))
+			lines = append(lines, "  - "+rustlang.Ident(p.Name)+": "+strings.ReplaceAll(strings.TrimSpace(p.Text), "\n", " "))
 		}
 		sections = append(sections, strings.Join(lines, "\n"))
 	}

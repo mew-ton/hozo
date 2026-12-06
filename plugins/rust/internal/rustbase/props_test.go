@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"os"
 	"path"
 	"reflect"
@@ -72,39 +74,39 @@ func nameForms(t *testing.T) {
 		// 頭が _ でも、数字で始まらなければ、付けない
 		{"_user", "User", "user", "USER"},
 	} {
-		if got := typeForm(c.name); got != c.typ {
-			t.Errorf("typeForm(%q) = %q, want %q", c.name, got, c.typ)
+		if got := rustlang.TypeForm(c.name); got != c.typ {
+			t.Errorf("rustlang.TypeForm(%q) = %q, want %q", c.name, got, c.typ)
 		}
-		if got := funcForm(c.name); got != c.fn {
-			t.Errorf("funcForm(%q) = %q, want %q", c.name, got, c.fn)
+		if got := rustlang.FuncForm(c.name); got != c.fn {
+			t.Errorf("rustlang.FuncForm(%q) = %q, want %q", c.name, got, c.fn)
 		}
-		if got := constForm(c.name); got != c.constant {
-			t.Errorf("constForm(%q) = %q, want %q", c.name, got, c.constant)
+		if got := rustlang.ConstForm(c.name); got != c.constant {
+			t.Errorf("rustlang.ConstForm(%q) = %q, want %q", c.name, got, c.constant)
 		}
 	}
 	for name, want := range map[string]string{"type": "type_", "Self": "self_", "match": "match_", "userId": "user_id", "types": "types", "gen": "gen_", "try": "try_"} {
-		if got := ident(name); got != want {
-			t.Errorf("ident(%q) = %q, want %q", name, got, want)
+		if got := rustlang.Ident(name); got != want {
+			t.Errorf("rustlang.Ident(%q) = %q, want %q", name, got, want)
 		}
 	}
 	for fqn, want := range map[string]string{"server.OrderPage.Ready": "OrderPageReady", "server.user": "User", "server.HTTPCode": "HttpCode", "server._1": "_1", "server._1._2": "_12", "server.Page._1": "Page1"} {
-		if got := typeNameOf(fqn, "server"); got != want {
-			t.Errorf("typeNameOf(%q) = %q, want %q", fqn, got, want)
+		if got := rustlang.TypeName(fqn, "server"); got != want {
+			t.Errorf("rustlang.TypeName(%q) = %q, want %q", fqn, got, want)
 		}
 	}
-	if got := effectConst("store.createSession"); got != "EFFECT_CREATE_SESSION" {
+	if got := rustlang.EffectConst("store.createSession"); got != "EFFECT_CREATE_SESSION" {
 		t.Errorf("effectConst = %q", got)
 	}
-	if got := unitTypeName("store.users"); got != "UsersState" {
+	if got := rustlang.StateUnitName("store.users"); got != "UsersState" {
 		t.Errorf("unitTypeName = %q", got)
 	}
 	// 前に字が付く識別子は、数字で始まらないので、_ を足さない。後ろに字が付く識別子は、全体の頭に
-	for got, want := range map[string]string{effectConst("store._1"): "EFFECT_1", classifyFunc("store._1"): "classify_1", unitTypeName("store._1"): "_1State"} {
+	for got, want := range map[string]string{rustlang.EffectConst("store._1"): "EFFECT_1", rustlang.ClassifyFunc("store._1"): "classify_1", rustlang.StateUnitName("store._1"): "_1State"} {
 		if got != want {
 			t.Errorf("数字で始まる名前から作った識別子 = %q, want %q", got, want)
 		}
 	}
-	if got, want := rustString("a\"b\\c\n\t\x01é"), `"a\"b\\c\n\t\u{1}é"`; got != want {
+	if got, want := rustlang.RustString("a\"b\\c\n\t\x01é"), `"a\"b\\c\n\t\u{1}é"`; got != want {
 		t.Errorf("rustString = %s, want %s", got, want)
 	}
 }
@@ -221,11 +223,13 @@ func piggybackNamedLikeBaseFile(t *testing.T) {
 	}
 }
 
-// badSourceDir は Requirement.RUST_REQ20 の一つ目: オプション source_dir が、文字列でない、空、絶対パス、`..` を含む。
+// badSourceDir は Requirement.RUST_REQ20 の箇条「オプション `source_dir` が、文字列でない…」: オプション source_dir が、文字列でない、空、絶対パス、`..` を含む。
 func badSourceDir(t *testing.T) {
 	view := loadViews(t, "states")[0]
 	for name, value := range map[string]any{"文字列でない": 1.0, "空": "", "絶対パス": "/src", "ドライブの付いたパス": `C:\src`, ".. で始まる": "../src", ".. を含む": "src/../app"} {
-		files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Options[TranspilerName] = map[string]any{optionSourceDir: value} }))
+		files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) {
+			c.Options[TranspilerName] = map[string]any{rustlang.OptionSourceDir: value}
+		}))
 		wantCodes(t, name, files, diags, codeSourceDir)
 		for _, d := range diags {
 			if d.At != nil {
@@ -235,8 +239,22 @@ func badSourceDir(t *testing.T) {
 	}
 }
 
-// otherCrate は Requirement.RUST_REQ20 の三つ目: 型を使う別の名前空間 M の、型の置き場の単位の source_dir が、U の source_dir と違う。
-// 入力 types の、名前空間 app の View の、type の置き場の設定だけを変える。
+// badCrate は Requirement.RUST_REQ20 の箇条「オプション `crate` が、文字列でない…」のうち、入力 rust20 が持たない形: オプション crate が、文字列でない、空。
+func badCrate(t *testing.T) {
+	view := loadViews(t, "states")[0]
+	for name, value := range map[string]any{"文字列でない": 1.0, "空": ""} {
+		files, diags := emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) {
+			c.Options[TranspilerName] = map[string]any{rustlang.OptionCrate: value}
+		}))
+		wantCodes(t, name, files, diags, codeSourceDir)
+	}
+}
+
+// otherCrate は Requirement.RUST_REQ20 の、型の置き場の単位の箇条（「型を使う別の名前空間 M の、型の置き場の単位…」
+// 「型の置き場の単位が、U と違う `source_dir` なのに…」「型の置き場の単位が、U と同じ `source_dir` なのに…」）と、
+// 「U の `mod.rs` が宣言するモジュール…」の箇条: 型を使う別の名前空間 M の、型の置き場の単位の source_dir が、U と違う（別の
+// クレート）とき、置き場の単位の crate がなければ、断る。crate が、クレートの区切りと食い違えば、断る。U の mod.rs が、その crate の
+// 名前のモジュールを宣言すれば、断る。入力 types の、名前空間 app の View の、設定だけを変える。断らない形の出力の持ち主は、入力 crates。
 func otherCrate(t *testing.T) {
 	var view *ir.View
 	for _, v := range loadViews(t, "types") {
@@ -247,18 +265,46 @@ func otherCrate(t *testing.T) {
 	if view == nil {
 		t.Fatal("入力 types に、名前空間 app の View がない")
 	}
-	v := *view
-	v.Namespaces = map[string][]ir.NamespaceConfig{}
-	for ns, list := range view.Namespaces {
-		for _, c := range list {
-			if ns == "type" {
-				c.Options = ir.TranspilerOptions{TranspilerName: {optionSourceDir: "other/src"}}
+	// withHome は、view の、名前空間 type の置き場の単位のオプションを home にし（source_dir があれば、出力先を、その下に移す）、自分の
+	// 単位のオプションを own にし、単位の transpilers に transpilers を足したもの
+	withHome := func(home, own map[string]any, transpilers ...string) *ir.View {
+		v := *withConfig(view, func(c *ir.NamespaceConfig) {
+			c.Options = ir.TranspilerOptions{TranspilerName: own}
+			c.Transpilers = append(c.Transpilers, transpilers...)
+		})
+		v.Namespaces = map[string][]ir.NamespaceConfig{}
+		for ns, list := range view.Namespaces {
+			for _, c := range list {
+				if ns == "type" {
+					c.Options = ir.TranspilerOptions{TranspilerName: home}
+					if dir, set := home[rustlang.OptionSourceDir].(string); set {
+						c.Out, c.Dir = dir+"/generated/type_", dir+"/generated/type_"
+					}
+				}
+				v.Namespaces[ns] = append(v.Namespaces[ns], c)
 			}
-			v.Namespaces[ns] = append(v.Namespaces[ns], c)
 		}
+		return &v
 	}
-	files, diags := emitOne(t, &v)
-	wantCodes(t, "別のクレートの型", files, diags, codeSourceDir)
+	src, other := rustlang.OptionSourceDir, "other/src"
+	for name, v := range map[string]*ir.View{
+		"置き場の単位に crate がない":                   withHome(map[string]any{src: other}, map[string]any{}),
+		"違う source_dir に、同じ crate":            withHome(map[string]any{src: other, rustlang.OptionCrate: "app"}, map[string]any{rustlang.OptionCrate: "app"}),
+		"同じ source_dir に、違う crate":            withHome(map[string]any{rustlang.OptionCrate: "common"}, map[string]any{rustlang.OptionCrate: "app"}),
+		"mod.rs が、crate と同じ名前の相乗りのモジュールを宣言する": withHome(map[string]any{src: other, rustlang.OptionCrate: "rust_common"}, map[string]any{}, "rust-common"),
+	} {
+		files, diags := emitOne(t, v)
+		wantCodes(t, name, files, diags, codeSourceDir)
+	}
+	// 断らない形: 置き場の単位が crate を書けば、そのクレートの名前で始まるパス
+	files, diags := emitOne(t, withHome(map[string]any{src: other, rustlang.OptionCrate: "hozo_common"}, map[string]any{rustlang.OptionCrate: "app"}))
+	if len(diags) > 0 {
+		t.Fatalf("診断 %+v", diags)
+	}
+	types := files[path.Join(view.Config.Dir, "types.rs")]
+	if !strings.Contains(types, "hozo_common::generated::type_::") || strings.Contains(types, "crate::generated::type_::") {
+		t.Errorf("types.rs が、名前空間 type の型を、hozo_common:: で始まるパスで指さない:\n%s", types)
+	}
 }
 
 // seamsFollowTheUnit は Requirement.RUST_REQ10: 継ぎ目を持つのは、単位の継ぎ目（View.config.seams）にあるデコレータが付いた、単位の
@@ -348,7 +394,7 @@ func sameNamespaceOtherDir(t *testing.T) {
 	}
 }
 
-// readsNothing は Requirement.RUST_REQ15 の一つ目: 作業ディレクトリと環境に依らない。
+// readsNothing は Requirement.RUST_REQ15 の箇条「同じ `View` から、同じバイト列を返す…」: 作業ディレクトリと環境に依らない。
 func readsNothing(t *testing.T) {
 	views := loadViews(t, "types")
 	want, diags := emitViews(t, views)

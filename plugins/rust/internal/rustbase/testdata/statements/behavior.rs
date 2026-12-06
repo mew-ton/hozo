@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rustbase_fixture::app::{
+use rusttest_crate::app::{
     CurrentState, DepOps, Gone, Id, Impl, Ops, Row, RowsState, TitleState, TypeState, V0State,
 };
 

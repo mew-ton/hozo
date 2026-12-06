@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rustbase_fixture::app::{Impl, Leaves, Ops, _1, _14, _3State, _6, _6Cases, classify_6, EFFECT_4, EFFECT_40};
+use rusttest_crate::app::{Impl, Leaves, Ops, _1, _14, _3State, _6, _6Cases, classify_6, EFFECT_4, EFFECT_40};
 
 struct Memory {
     lines: RefCell<Vec<String>>,

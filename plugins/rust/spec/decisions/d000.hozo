@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR68）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR71）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR68 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR71 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1816,5 +1816,143 @@ namespace hozo.decisions {
     @adr.amends(Decision000.RUST_ADR33)
     @adr.proposed
     RUST_ADR68;
+
+    /**
+     * 基底 `rust` は、相乗りのトランスパイラのために、Go のパッケージを二つ、`plugins/rust/` の `internal/` の外に置いて、外へ出す。
+     *
+     * | パッケージ | 中身 | import してよいもの |
+     * |---|---|---|
+     * | `plugins/rust/rustlang` | `plugins/rust/spec/rust.hozo` の、名前と置き場の規則の写し: 名前の写し方（`Requirement.RUST_REQ3`）、出力のパスと、別の名前空間の型の置き場と、相乗りのモジュールの名前（`Requirement.RUST_REQ2`）、型の書き方（`Requirement.RUST_REQ4` の表） | マニフェストの `requires` に `rust` を書いたプラグイン |
+     * | `plugins/rust/rusttest` | 相乗りの統合テストの道具: 出力のファイルを、一時のディレクトリの Rust のクレートに組み（`Cargo.toml`、`Cargo.lock`、クレートのルートのファイルの `mod` の宣言を書く）、`rustfmt --check`、`cargo clippy`、`cargo` の指図（`check`、`test`）を走らせる。基底 `rust` の出力は、基底のプラグインを、その場で `go build` して起動し、得る | テストのファイルだけ |
+     *
+     * - 基底 `rust` の中身（`plugins/rust/internal/rustbase`）も、名前と置き場を、`rustlang` の関数で求める。規則の写しは、`rustlang` の一つだけ。
+     * - `rusttest` は、`rustbase` を import しない。`rustbase` のテストも、`rusttest` で、クレートを組む。
+     * - 公開の関数の一覧の持ち主は、それぞれのパッケージの説明（`doc.go`）。
+     *
+     * @adr.context Go の基底 `go` は、名前と置き場の規則を写したパッケージ `plugins/go/golang` を外へ出し、相乗り（`go-valid`、
+     *   `go-cli` など）は、それで基底の形を求める（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
+     *   Go の相乗りの統合テストは、基底のプラグインを、その場で `go build` し、起動して、基底のファイルを得て、自分の出力と
+     *   合わせて `go vet` に掛ける。`rust` の名前と置き場の規則は、すべて `plugins/rust/internal/rustbase` の中にあり、Go は、
+     *   `internal/` の下のパッケージを、別のモジュール（別のプラグイン）から、import させない。生成したコードを、一時の
+     *   クレートに組んで `cargo` に掛ける関数も、`rustbase` のテストのファイルの中にあった。
+     * @adr.consequence 相乗りは、規則を書き写さずに、基底と同じ名前と置き場を求める。規則を変えると、基底と相乗りが、一緒に
+     *   変わる。`rusttest` が基底を起動するので、相乗りのテストには、Go の道具（`go build`）と、Rust の道具（`cargo`、`rustfmt`、
+     *   `clippy`）が要る。`Impl::new` の引数の並びのように、出力ごとに、仕様の宣言を数えて決まる口の形は、`rustlang` に入って
+     *   いない: 相乗りが要るようになったときに、`rustbase` から移す。
+     * @adr.alternative `rustbase` を、`internal/` の外へ移して、そのまま外へ出す: 相乗りが、ファイルのテキストを作る関数にまで、
+     *   依存できる
+     * @adr.alternative 規則の写しと、テストの道具を、一つのパッケージに置く: 相乗りのプラグインの本体（WASM）が、テストの道具と、
+     *   その依存（Go の `testing`）を、取り込む
+     * @adr.alternative `rusttest` が、基底の出力を、`rustbase` の関数を、じかに呼んで得る: `rustbase` のテストが `rusttest` を使うと、
+     *   import が輪になり、Go のテストは、輪を許さない
+     * @adr.alternative 相乗りが、`rust.hozo` の規則を、自分のコードに書き写す: 規則を変えたとき、写しが、ずれる
+     */
+    @adr.proposed
+    RUST_ADR69;
+
+    /**
+     * 基底 `rust` が出す `mod.rs` は、ヘッダの行の次に、clippy の lint の群れを、すべて許す、内側の属性を持つ。名前空間のモジュールと、
+     * その下のすべて（基底のファイル、同じ単位が出力する子孫の名前空間、相乗りのモジュール）に効く。
+     *
+     * ```rust
+     * #![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
+     * ```
+     *
+     * - 決定 RUST_ADR9 の、使われていない生成物への warning をファイルごとの属性で止める決まり（基底のファイルの頭の
+     *   `#![allow(dead_code, unused_imports)]`）に、`mod.rs` の、この clippy の属性を足す。
+     * - 基底のテストは、生成したコードを組んだクレートに、`cargo clippy --locked -- -D warnings -W clippy::pedantic` を掛ける。
+     *
+     * @adr.context 基底のファイル（`types.rs` など）の頭は、使われていない生成物への rustc の warning を止める
+     *   `#![allow(dead_code, unused_imports)]` だけを持ち、`mod.rs` は、属性を持たなかった（決定 RUST_ADR9）。hozoc 自身の仕様
+     *   （`main/spec/`）を `rust` だけで出したクレートに、`cargo clippy -- -D warnings` を掛けると、`needless_return`（関数の最後の
+     *   `return` の文）と `needless_borrow`（要らない `&`）の誤りになった。基底のテストの入力の出力は、ほかに、`ptr_arg`（`&String`
+     *   と `&Vec<T>` の引数）、`too_many_arguments`（`Impl::new`）、`new_without_default`（引数のない `Impl::new`）、
+     *   `just_underscores_and_digits`（`_1` のような名前）、`needless_late_init`、`manual_map`、`single_match`、`explicit_auto_deref` の
+     *   誤りにもなった。`ptr_arg` は、op のメソッドが、どの型の引数も `&<型>` で受け取る形（`Requirement.RUST_REQ6`）から、
+     *   `too_many_arguments` は、`Impl::new` が、受け取る口ごとに引数を一つ持つ形（`Requirement.RUST_REQ7`）から、生じる。`mod.rs` は、
+     *   仕様の名前空間の説明を、文書のコメント `//!` に写す（`Requirement.RUST_REQ14`）: 群れ `clippy::pedantic` の `doc_markdown` は、
+     *   その文の中の、逆引用符のないコードの字面（`Impl::new`）を、誤りにする。clippy は、版ごとに lint を足す。基底のテストは、
+     *   生成したコードを、rustc の warning を誤りにしてコンパイルしていたが、clippy には掛けていなかった。
+     * @adr.consequence 人のクレートが、clippy の warning を誤りにしても（群れ `clippy::pedantic` を足しても）、生成したモジュールは、
+     *   誤りを出さない。clippy の版が上がって lint が増えても、変わらない。相乗りのモジュールにも効くので、相乗りは、自分の
+     *   ファイルに、clippy の属性を書かなくてよく、clippy の lint を、自分のファイルだけで有効にすることは、できない。生成したコードの
+     *   書き方が、clippy の勧める書き方でないこと（`return` の文、要らない `&`）は、残る。
+     * @adr.alternative clippy が言う書き方に、出すコードを直す: `ptr_arg` を避けると、引数の書き方が、型によって分かれ（`&str`、
+     *   `&[T]`）、`Impl::new` の引数の数は、仕様で決まる。名前空間の説明の文は、仕様を書く人の文で、基底は、直せない。clippy の次の版の
+     *   lint には、備えられない
+     * @adr.alternative 当たる lint だけを、名指しで許す（例: `clippy::needless_return`）: 許す一覧を、clippy の版ごとに、追いかけることになる
+     * @adr.alternative 基底のファイル（`types.rs` など）の頭にだけ、置く: `mod.rs` の、名前空間の説明の文に、効かない
+     * @adr.alternative 許さず、人のクレートの設定（`Cargo.toml` の `[lints]`）に任せる: その設定は、クレート全体に効き、生成した
+     *   モジュールだけを外せない
+     */
+    @adr.amends(Decision000.RUST_ADR9)
+    @adr.proposed
+    RUST_ADR70;
+
+    /**
+     * 基底 `rust` は、`source_dir` ごとに、別の Rust のクレートとみなし、別のクレートにある、別の名前空間の型を、オプション `crate` で
+     * 始まるパスで指す。
+     *
+     * - クレートの区切りは、トランスパイラ `rust` へのオプション `source_dir`（クレートのルートのファイルがあるディレクトリ）: 同じ値の
+     *   出力は、同じクレート、違う値の出力は、別のクレート。
+     * - オプション `crate` は、その出力があるクレートの、Rust のパスに書く名前（`hozo_common`）。書かなくてよい。値は、ASCII の小文字か
+     *   `_` で始まり、ASCII の小文字と数字と `_` が続く名前で、Rust の予約語と、基底のファイルが使うクレートの名前（`std`、
+     *   `hozo_runtime`、`serde`、`serde_json`）と、基底のファイルの名前（`types`、`ops`、`states`、`classify`、`wiring`）でない。
+     * - 名前空間 M の型の置き場（`main/docs/config.md`「型の置き場」）が、自分と同じ `source_dir` の出力なら、パスは `crate::` で
+     *   始まる。違う `source_dir` の出力なら、置き場の単位の `crate` で始まり（頭に `::` を付けない）、その後ろは、置き場の出力先の、
+     *   置き場の `source_dir` より下のディレクトリ（`hozo_common::generated::common::Money`）。
+     * - 次の設定は、断る（`Requirement.RUST_REQ20`）: `crate` が、クレートの名前にできない。別のクレートにある型の置き場の単位が、
+     *   `crate` を書いていない。型を使う出力と、その型の置き場の出力の `crate` が、`source_dir` の区切りと食い違う（違う
+     *   `source_dir` に、同じ `crate`。同じ `source_dir` に、どちらも書いた、違う `crate`）。型を使う出力の `mod.rs` が、指すクレートと同じ名前のモジュール（子孫の名前空間、
+     *   相乗りのモジュール）を宣言する: 基底のファイルは、`use super::*;` で、そのモジュールを引き、クレートが隠れる。
+     * - 使う側のクレートの `Cargo.toml` の依存と、型のクレートのルートから置き場までの `pub mod` の宣言は、人が書く。プラグインは、
+     *   `Cargo.toml` を読まない。
+     *
+     * ```toml
+     * [options.rust]
+     * source_dir = "crates/app/src"
+     *
+     * [[emit]]
+     * namespace   = "shop"
+     * transpilers = ["rust"]
+     * out         = "crates/app/src/generated/shop"
+     *
+     * [[emit]]
+     * namespace   = "common"
+     * transpilers = ["rust"]
+     * out         = "crates/common/src/generated/common"
+     *
+     * [emit.options.rust]
+     * source_dir = "crates/common/src"
+     * crate      = "hozo_common"
+     * ```
+     *
+     * @adr.context 基底 `rust` は、別の名前空間の型を、いつも `crate::` で始まるパスで指し（決定 RUST_ADR5）、型の置き場の単位の
+     *   `source_dir` が、自分の単位と違う設定を、断っていた（決定 RUST_ADR12）。`rust` の単位の出力は、どれも、一つのクレートの中に
+     *   ある前提だった。決定 REPO_ADR151 は、作り直す hozoc の、機能どうしが使う型を、型だけを持つクレート一つに出し、機能の
+     *   クレートが、そのクレートに、path の依存で依存すると決めた: 機能のクレートの出力が、別のクレートの型を指す。Go の基底 `go` は、
+     *   別の出力の型を、その単位のオプション `module`（`go.mod` のモジュールの名前）から作る import パスで指す
+     *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2`）。Rust では、型を指すパスの頭が、クレートの名前で、クレートの名前は、
+     *   `Cargo.toml` が決め、`source_dir` からは、決まらない。
+     * @adr.consequence 型だけのクレートと、それを使うクレートを、一つのプロジェクト（`hozo.toml`）から出せる。別のクレートの型を
+     *   置く単位だけが、`crate` を書く。トランスパイラ `rust` へのオプションのキーは、`source_dir` と `crate`（`Requirement.RUST_REQ19`）。
+     *   クレートをまたぐ型の輪は、クレートの依存の輪になり、`cargo` が断る（基底は、断らない）。`crate` の値が、`Cargo.toml` の
+     *   クレートの名前と違うことは、基底は、見つけず、`cargo` のコンパイルの誤りになる。相乗りも、別のクレートの型を、同じパスで書く
+     *   （`plugins/rust/rustlang` の `Layout.PathFrom`。決定 RUST_ADR69）。
+     * @adr.alternative クレートの区切りを、`crate` の値で決める（`source_dir` は、出力のパスにだけ使う）: 同じディレクトリの下の
+     *   出力が、`crate` を書き忘れただけで、別のクレートとみなされ、`crate` を、どの単位にも書くことになる
+     * @adr.alternative Go の `module` のように、`crate` を、どの単位にも書かせる: 一つのクレートだけのプロジェクトも、使わない名前を
+     *   書くことになる
+     * @adr.alternative クレートの名前を、`source_dir` の上の `Cargo.toml` から読む: プラグインは、出力の設定のほかのファイルを読まない
+     *   （決定 RUST_ADR5）。`[lib]` の `name` と、パッケージの名前の、どちらを使うかを、基底が決めることになる
+     * @adr.alternative 別のクレートの型を、`crate::` のパスで、使う側のクレートに、`pub use` で出し直させる: 出し直しの `mod` を、
+     *   人が、型のクレートのモジュールの形に合わせて書き、型が増えるたびに、直すことになる
+     * @adr.alternative パスの頭に `::` を付ける（`::hozo_common::generated::common::Money`）: 同じ名前のモジュールに隠されないが、
+     *   2015 エディションでは、`::` が、自分のクレートのルートを指し、`dyn ::…` が、`dyn` という名前のパスとして読まれて、
+     *   コンパイルできない。基底のほかのパス（`crate::…`、`hozo_runtime::…`）は、どのエディションでもコンパイルできる
+     */
+    @adr.amends(Decision000.RUST_ADR5, Decision000.RUST_ADR12)
+    @adr.proposed
+    RUST_ADR71;
   }
 }

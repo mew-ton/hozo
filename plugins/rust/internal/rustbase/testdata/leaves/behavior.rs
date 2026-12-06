@@ -5,10 +5,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rustbase_fixture::app::{
+use rusttest_crate::app::{
     Impl, InvalidCredentials, Leaves, LeavesState, Ops, Password, Unauthorized, User, UsersState,
 };
-use rustbase_fixture::other::Denied;
+use rusttest_crate::other::Denied;
 
 #[derive(Default)]
 struct Fake {

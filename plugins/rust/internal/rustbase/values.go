@@ -1,6 +1,8 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
 	"strconv"
 	"strings"
 
@@ -103,7 +105,7 @@ func (w *wiringBody) own(v value) string {
 func literal(l ir.Literal, float bool) string {
 	switch x := l.(type) {
 	case ir.StringLiteral:
-		return "String::from(" + rustString(x.Value) + ")"
+		return "String::from(" + rustlang.RustString(x.Value) + ")"
 	case ir.IntLiteral:
 		if float {
 			return strconv.FormatInt(x.Value, 10) + ".0_f64"
@@ -228,7 +230,7 @@ func (w *wiringBody) inArm(arm *ir.ArmRef, to ir.Type, boxed bool, inner func(ar
 		w.internal("%s の union %s に、アーム %s がない", w.where, arm.Union, arm.Arm)
 		return "()"
 	}
-	code := w.e.typePath(u.Name, w.o.Name) + "::" + typeForm(a.Name)
+	code := w.e.typePath(u.Name, w.o.Name) + "::" + rustlang.TypeForm(a.Name)
 	if !isLiteralType(a.Type) {
 		x := inner(a.Type)
 		if w.e.reaches(a.Type, u.Name, map[string]bool{}) {
@@ -427,7 +429,7 @@ func (w *wiringBody) path(v value, path []string, float bool) value {
 			return value{code: literal(lt.Literal, false), typ: literalType(lt.Literal), detached: true}
 		}
 		boxed := strings.HasPrefix(w.e.fieldType(m, f), "Option<Box<")
-		return w.path(value{code: v.code + "." + ident(f.Name), typ: f.Type, place: true, boxed: boxed}, path[1:], float)
+		return w.path(value{code: v.code + "." + rustlang.Ident(f.Name), typ: f.Type, place: true, boxed: boxed}, path[1:], float)
 	}
 	w.internal("%s のパスのフィールド %s が、model %s にない", w.where, path[0], m.Name)
 	return value{code: "()"}
@@ -465,7 +467,7 @@ func (w *wiringBody) record(r ir.RecordAtom, hint ir.Type) value {
 				code = w.value(written.Value, f.Type, boxed, written.Arm)
 			}
 		}
-		b.WriteString("    " + ident(f.Name) + ": " + strings.ReplaceAll(code, "\n", "\n    ") + ",\n")
+		b.WriteString("    " + rustlang.Ident(f.Name) + ": " + strings.ReplaceAll(code, "\n", "\n    ") + ",\n")
 	}
 	b.WriteString("}")
 	return value{code: b.String(), typ: ref}

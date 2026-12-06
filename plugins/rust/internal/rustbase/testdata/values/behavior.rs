@@ -6,11 +6,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rustbase_fixture::app::{
+use rusttest_crate::app::{
     Account, Address, Contact, Email, Impl, Labels, LogState, MeState, Measure, Node, Ops,
     OwnerState, Profile, Relay,
 };
-use rustbase_fixture::kit::{Card, Page};
+use rusttest_crate::kit::{Card, Page};
 
 #[derive(Default)]
 struct Recorder {

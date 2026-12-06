@@ -8,8 +8,8 @@ use std::convert::Infallible;
 use std::rc::Rc;
 
 use hozo_runtime::Error;
-use rustbase_fixture::plain;
-use rustbase_fixture::shop::{Closed, Impl, Item, ItemsState, Leaves, Ops, Seams};
+use rusttest_crate::plain;
+use rusttest_crate::shop::{Closed, Impl, Item, ItemsState, Leaves, Ops, Seams};
 
 #[derive(Default)]
 struct Fake {
@@ -308,7 +308,7 @@ fn unit_without_the_transpilers_has_no_seams() {
 /// 状態 seams を持つ名前空間でも（継ぎ目の引数は seams_）、外側は、継ぎ目を通して、中身を呼ぶ。
 #[test]
 fn seams_argument_coexists_with_a_state_named_seams() {
-    use rustbase_fixture::desk;
+    use rusttest_crate::desk;
 
     struct Desk(RefCell<u32>);
 

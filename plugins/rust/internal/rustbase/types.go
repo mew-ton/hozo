@@ -1,6 +1,9 @@
 package rustbase
 
 import (
+	"github.com/mew-ton/hozo/plugins/rust/rustlang"
+
+	"slices"
 	"strconv"
 	"strings"
 
@@ -12,25 +15,15 @@ import (
 // effect を、宣言の順に一つずつ。model、scalar、union は、すぐ後ろに、JSON の読み書きの impl。フィールドのない model は、まだ実装して
 // いない（checkUnimplemented が断る）。
 
-// coreTypes は、核の型の Rust の型（Requirement.RUST_REQ4 の表）。
-var coreTypes = map[ir.CoreName]string{
-	ir.CoreString:   "String",
-	ir.CoreBoolean:  "bool",
-	ir.CoreInt:      "i64",
-	ir.CoreFloat:    "f64",
-	ir.CoreDatetime: "hozo_runtime::DateTime",
-	ir.CoreDuration: "hozo_runtime::Duration",
-	ir.CoreDate:     "hozo_runtime::Date",
-	ir.CoreTime:     "hozo_runtime::TimeOfDay",
-	ir.CoreUnknown:  "serde_json::Value",
-}
-
-// rustType は型 t の、基底のファイルでの Rust の型（Requirement.RUST_REQ4 の表）。N の型は、修飾なし。別の名前空間の型は、完全なパス
-// （typePath）。リテラルの型は、型の位置に出ない（先に、checkLiteralTypes が断る）。never は、op の戻り値にだけ出て、opReturn が書く。at は診断の位置。
+// rustType は型 t の、基底のファイルでの Rust の型（Requirement.RUST_REQ4 の表。書き方の持ち主は rustlang.Types）。N の型は、修飾なし。
+// 別の名前空間の型は、完全なパス（typePath）。リテラルの型は、型の位置に出ない（先に、checkLiteralTypes が断る）。never は、op の戻り値に
+// だけ出て、opReturn が書く。at は診断の位置。
 func (e *emitter) rustType(t ir.Type, at string) string {
 	switch x := t.(type) {
 	case ir.CoreType:
-		return coreTypes[x.Name]
+		if s := rustlang.CoreType(x.Name); s != "" {
+			return s
+		}
 	case ir.RefType:
 		return e.typePath(x.Target, at)
 	case ir.OptionalType:
@@ -44,53 +37,61 @@ func (e *emitter) rustType(t ir.Type, at string) string {
 	return "()"
 }
 
-// typePath は、宣言 fqn の型の書き方: N の型は、修飾なしの名前（`use super::*;` で引く）。別の名前空間 M の型は、M の型の置き場の出力の
-// パスで、完全なパス（`crate::type_::User`。Requirement.RUST_REQ2 の「モジュールとパス」）。
+// typePath は、宣言 fqn の型の書き方（rustlang.Types の Ref）: N の型は、修飾なしの名前（`use super::*;` で引く）。別の名前空間 M の型は、
+// M の型の置き場の出力のパスで、完全なパス（`crate::type_::User`。別のクレートなら `hozo_common::type_::User`。Requirement.RUST_REQ2 の
+// 「モジュールとパス」）。
 func (e *emitter) typePath(fqn, at string) string {
-	m, known := e.declNS[fqn]
-	if !known {
+	if _, known := e.declNS[fqn]; !known {
 		e.errorf(codeInternal, at, "%s が使う型 %s の宣言がない（検査を通った IR には来ないはずの形）", at, fqn)
-		return typeNameOf(fqn, "")
+		return rustlang.TypeName(fqn, "")
 	}
-	if m == e.view.Viewer {
-		return typeNameOf(fqn, m)
+	ref, err := e.types.Ref(fqn)
+	e.pathError(err, at)
+	if err == nil {
+		e.checkHidden(ref)
 	}
-	return e.homePath(m, at) + "::" + typeNameOf(fqn, m)
+	return ref
 }
 
-// homePath は、別の名前空間 m の、型の置き場の出力のパス（`crate::type_`）: この単位自身が m を出力するならその出力、そうでなければ、
-// 基底が同じで、m を出力する最初の単位の出力（main/docs/config.md「型の置き場」）。置き場の source_dir が、この出力のものと違えば
-// RUST_REQ20（別のクレートの型は、crate:: で指せない）。
+// homePath は、別の名前空間 m の、型の置き場の出力のパス（`crate::type_`。rustlang.Types の Module）。置き場の source_dir が、この出力の
+// ものと違えば RUST_REQ20（rustlang の誤り）。
 func (e *emitter) homePath(m, at string) string {
-	var home *ir.NamespaceConfig
-	list := e.view.Namespaces[m]
-	for i := range list {
-		if int(list[i].Index) == int(e.view.Config.Index) {
-			home = &list[i]
-			break
+	path, err := e.types.Module(m)
+	e.pathError(err, at)
+	if err != nil {
+		return "crate"
+	}
+	e.checkHidden(path)
+	return path
+}
+
+// checkHidden は RUST_REQ20 の最後の行: 完全なパス p が、別のクレートの名前で始まり、mod.rs が、同じ名前のモジュール（相乗りのモジュール、
+// 子孫の名前空間の、最初のディレクトリ）を宣言すれば、断る（基底のファイルは `use super::*;` で、そのモジュールを引き、クレートが隠れる）。
+// 基底のファイルの名前は、オプション crate にできない（rustlang.CrateNameProblem）。位置なし。
+func (e *emitter) checkHidden(p string) {
+	first, _, qualified := strings.Cut(p, "::")
+	if !qualified || first == "crate" {
+		return
+	}
+	if slices.Contains(e.piggybacks, first) || (e.children != nil && e.children.kids[first] != nil) {
+		e.errorf(codeSourceDir, "", "名前空間 %s の mod.rs が宣言するモジュール %s が、型を指す別のクレート %s を隠す（基底のファイルは use super::*; で、そのモジュールを引く）。型の置き場の単位のオプション crate か、子孫の名前空間の出力先か、相乗りのトランスパイラを直す",
+			e.view.Viewer, first, first)
+	}
+}
+
+// pathError は、型の置き場の出力のパスを書けなかった誤り err を、診断にする: rustlang の *Error は、そのコードで（位置なし）、置き場が
+// ないことは、生成器の不具合（CFG_REQ15 が通したはずのもの）。
+func (e *emitter) pathError(err error, at string) {
+	if err == nil {
+		return
+	}
+	if les := rustlang.Errors(err); len(les) > 0 {
+		for _, le := range les {
+			e.errorf(le.Code, "", "%s", le.Message)
 		}
+		return
 	}
-	for i := range list {
-		if home == nil && list[i].Base == e.view.Config.Base {
-			home = &list[i]
-		}
-	}
-	if home == nil {
-		e.errorf(codeInternal, at, "%s が使う名前空間 %s の、型の置き場がない（CFG_REQ15 が通したはずのもの）", at, m)
-		return "crate"
-	}
-	sourceDir, raw, ok := sourceDirOf(*home, home.Base)
-	if !ok || sourceDir != e.sourceDir {
-		e.errorf(codeSourceDir, "", "名前空間 %s が型を使う名前空間 %s の、型の置き場（%d 番目の [[emit]]）のオプション %s（%v）が、この出力（%d 番目の [[emit]]）の %s と違う（別のクレートの型は、crate:: で指せない）",
-			e.view.Viewer, m, int(home.Index), optionSourceDir, raw, int(e.view.Config.Index), e.sourceDir)
-		return "crate"
-	}
-	mods, ok := modulesOf(sourceDir, home.Dir)
-	if !ok {
-		e.errorf(codeSourceDir, "", "名前空間 %s が型を使う名前空間 %s の出力先 %s が、オプション %s のディレクトリ %s の下にない", e.view.Viewer, m, home.Dir, optionSourceDir, sourceDir)
-		return "crate"
-	}
-	return "crate::" + strings.Join(mods, "::")
+	e.errorf(codeInternal, at, "%s が使う型の置き場を求められない: %v（CFG_REQ15 が通したはずのもの）", at, err)
 }
 
 // scalarCore は、scalar s の extends を、核の型までたどった先。たどれなければ ok は偽。
@@ -118,7 +119,7 @@ func (e *emitter) scalarCore(s *ir.Scalar) (ir.CoreName, bool) {
 func structFields(b *strings.Builder, names, types []string, docs []*ir.Doc) {
 	for i, name := range names {
 		b.WriteString(doc(body(docs[i]), "    "))
-		b.WriteString("    pub " + ident(name) + ": " + types[i] + ",\n")
+		b.WriteString("    pub " + rustlang.Ident(name) + ": " + types[i] + ",\n")
 	}
 }
 
@@ -145,7 +146,7 @@ func (e *emitter) armType(u *ir.Union, a *ir.UnionArm) string {
 func literalJSON(lit ir.Literal) string {
 	s, isString := lit.(ir.StringLiteral)
 	if !isString {
-		return rustString(languagevocab.LiteralJSON(lit))
+		return rustlang.RustString(languagevocab.LiteralJSON(lit))
 	}
 	var b strings.Builder
 	b.WriteByte('"')
@@ -168,7 +169,7 @@ func literalJSON(lit ir.Literal) string {
 		}
 	}
 	b.WriteByte('"')
-	return rustString(b.String())
+	return rustlang.RustString(b.String())
 }
 
 // genTypes は types.rs の本体。出す宣言がなければ ""。
@@ -188,7 +189,7 @@ func (e *emitter) genTypes() string {
 		case ir.Exception:
 			blocks = append(blocks, e.genException(&x)...)
 		case ir.Effect:
-			name := effectConst(x.Name)
+			name := rustlang.EffectConst(x.Name)
 			text := describe(name, x.Description, "effect "+x.Name+"。")
 			// 宛先が分類の遷移の効果と、行の遷移を持つ効果は、末尾に一行（Requirement.RUST_REQ14 の表の「effect」）
 			if _, transition := x.Target.(ir.TransitionTarget); transition {
@@ -201,7 +202,7 @@ func (e *emitter) genTypes() string {
 				}
 			}
 			blocks = append(blocks, doc(text, "")+
-				"pub const "+name+": hozo_runtime::Effect = hozo_runtime::Effect("+rustString(x.Name)+");\n")
+				"pub const "+name+": hozo_runtime::Effect = hozo_runtime::Effect("+rustlang.RustString(x.Name)+");\n")
 		}
 	}
 	return strings.Join(blocks, "\n")
@@ -274,7 +275,7 @@ func (e *emitter) genModel(m *ir.Model) []string {
 	}
 	for i := range m.Fields {
 		f := &m.Fields[i]
-		key, field, v := rustString(f.Name), ident(f.Name), "f"+strconv.Itoa(i)
+		key, field, v := rustlang.RustString(f.Name), rustlang.Ident(f.Name), "f"+strconv.Itoa(i)
 		if lt, literal := f.Type.(ir.LiteralType); literal {
 			def.WriteString(comment("//", body(f.Description), "    "))
 			def.WriteString("    // " + f.Name + " は、いつも " + typeDisplay(f.Type) + "（Rust のフィールドは、ない）\n")
@@ -329,7 +330,7 @@ func (e *emitter) genModel(m *ir.Model) []string {
 			"        }\n"
 	}
 	object := "impl " + rt + "Object for " + name + " {\n" +
-		"    const NAME: &'static str = " + rustString(m.Name) + ";\n\n" +
+		"    const NAME: &'static str = " + rustlang.RustString(m.Name) + ";\n\n" +
 		"    fn read_fields<'de, A: serde::de::MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {\n" +
 		vars.String() +
 		loop +
@@ -344,14 +345,14 @@ func (e *emitter) genModel(m *ir.Model) []string {
 // 読めない union（Base.UnionJSON の条件を満たさない）は、read の本体が、hozo_runtime::json::unreadable の一行。
 func (e *emitter) genUnion(u *ir.Union) []string {
 	name := e.typeName(u.Name)
-	fqn := rustString(u.Name)
+	fqn := rustlang.RustString(u.Name)
 	const rt = "hozo_runtime::json::"
 	var def, write, reads strings.Builder
 	def.WriteString(doc(describe(name, u.Description, "union "+u.Name+"。"), ""))
 	def.WriteString("#[derive(Debug, Clone, PartialEq)]\npub enum " + name + " {\n")
 	for i := range u.Arms {
 		a := &u.Arms[i]
-		variant := typeForm(a.Name)
+		variant := rustlang.TypeForm(a.Name)
 		def.WriteString(doc(body(a.Description), "    "))
 		if lt, literal := a.Type.(ir.LiteralType); literal {
 			def.WriteString("    " + variant + ",\n")
@@ -373,11 +374,11 @@ func (e *emitter) genUnion(u *ir.Union) []string {
 			case a.Literal != nil:
 				arms.WriteString("            " + rt + "Arm::Literal(" + literalJSON(a.Literal) + "),\n")
 			case readable.Tag != "":
-				arms.WriteString("            " + rt + "Arm::Tag(" + rustString(readable.Tag) + ", " + literalJSON(a.TagValue) + "),\n")
+				arms.WriteString("            " + rt + "Arm::Tag(" + rustlang.RustString(readable.Tag) + ", " + literalJSON(a.TagValue) + "),\n")
 			default:
 				keys := make([]string, len(a.Keys))
 				for i, k := range a.Keys {
-					keys[i] = rustString(k)
+					keys[i] = rustlang.RustString(k)
 				}
 				arms.WriteString("            " + rt + "Arm::Keys(&[" + strings.Join(keys, ", ") + "]),\n")
 			}
@@ -443,7 +444,7 @@ func (e *emitter) genException(x *ir.Exception) []string {
 	def.WriteString("}\n")
 	impl := "impl hozo_runtime::Exception for " + name + " {\n" +
 		"    fn fqn(&self) -> &'static str {\n" +
-		"        " + rustString(x.Name) + "\n" +
+		"        " + rustlang.RustString(x.Name) + "\n" +
 		"    }\n}\n"
 	return []string{def.String(), impl}
 }

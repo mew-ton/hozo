@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use hozo_runtime::{DateTime, Error};
-use rustbase_fixture::app::{
+use rusttest_crate::app::{
     classify_address, classify_answer, classify_flag, classify_found, classify_freshness,
     classify_life, classify_load, classify_size, classify_stage, classify_warranty_kind, Address,
     AddressCases, Answer, AnswerCases, Busy, Circle, Flag, FlagCases, Found, FoundCases, Freshness,

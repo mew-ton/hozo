@@ -1,0 +1,18 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の「モジュールとパス」の、別のクレートの型: model のフィールド、op の引数と戻り値、
+// 型をそろえる clone、述語で決まる別の名前空間の分類（判定の関数、enum、述語の trait）。どれも hozo_common:: で始まる完全なパス。
+
+/** 店 */
+namespace shop {
+  model Item { name: string; price: common.Money; }
+
+  export fn price(item: Item): common.Money {
+    return item.price;
+  }
+
+  export fn sizeLabel(money: common.Money): string {
+    return match (money by common.Size) {
+      Big => "big";
+      Small => "small";
+    };
+  }
+}
