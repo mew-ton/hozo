@@ -332,22 +332,45 @@ fn literal(json: &str) -> Option<serde_json::Value> {
     serde_json::from_str(json).ok()
 }
 
-// 値が、リテラルと同じか。数は、数として比べる（`2` は、`2.0` とも同じ）。どちらも整数なら、整数で比べる（2^53 を
-// 超える隣の値を、同じにしない）。
+// 値が、リテラルと同じか。数は、10 進の数の値として、丸めずに比べる（[`number_key`]。約束 `Base.JSON` の、リテラルの型の行。
+// 決定 LANG_ADR160）: `2` は、`2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。
 fn same(v: &serde_json::Value, json: &str) -> bool {
     let Some(want) = literal(json) else {
         return false;
     };
-    if let (Some(a), Some(b)) = (v.as_i64(), want.as_i64()) {
-        return a == b;
-    }
-    if let (Some(a), Some(b)) = (v.as_u64(), want.as_u64()) {
-        return a == b;
-    }
-    match (v.as_f64(), want.as_f64()) {
-        (Some(a), Some(b)) => a == b,
+    match (v, &want) {
+        (serde_json::Value::Number(a), serde_json::Value::Number(b)) => {
+            matches!((number_key(&a.to_string()), number_key(&b.to_string())), (Some(a), Some(b)) if a == b)
+        }
         _ => *v == want,
     }
+}
+
+// JSON の数の字 `n` を、値で比べるための形にする: 符号、頭と末尾の 0 を落とした数字の並び、10 の指数。同じ値の数は、同じ形に
+// なる（`2`、`2.0`、`20e-1` は、どれも `+2e0`）。0 は、符号によらず `0`。指数が 64 ビットの整数に入らず、数字が残れば、`None`
+// （どの値とも、同じにしない）。plugins/go/runtime の json.go の jsonNumberKey と、同じ計算。
+fn number_key(n: &str) -> Option<String> {
+    let (sign, n) = match n.strip_prefix('-') {
+        Some(rest) => ("-", rest),
+        None => ("+", n),
+    };
+    let lower = n.to_ascii_lowercase();
+    let (mantissa, exp) = lower.split_once('e').unwrap_or((&lower, ""));
+    let (whole, frac) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let joined = format!("{whole}{frac}");
+    let digits = joined.trim_start_matches('0');
+    if digits.is_empty() {
+        return Some(String::from("0"));
+    }
+    let e: i64 = if exp.is_empty() {
+        0
+    } else {
+        exp.strip_prefix('+').unwrap_or(exp).parse().ok()?
+    };
+    let trimmed = digits.trim_end_matches('0');
+    // 指数を、小数部の桁の分だけ下げ、落とした末尾の 0 の分だけ上げる（64 ビットを超えたら、None）
+    let shift = (digits.len() - trimmed.len()) as i64 - frac.len() as i64;
+    Some(format!("{sign}{trimmed}e{}", e.checked_add(shift)?))
 }
 
 // ---- model を書く ----
@@ -1144,6 +1167,40 @@ mod tests {
         assert!(same(&serde_json::json!(2.0), "2"));
         assert!(same(&serde_json::json!(9007199254740992i64), "9007199254740992"));
         assert!(!same(&serde_json::json!(9007199254740993i64), "9007199254740992"));
+    }
+
+    // 約束 `Base.JSON` の、リテラルの型の行（決定 LANG_ADR160）。plugins/go/runtime の json_test.go の
+    // TestJSONSameComparesNumbersExactly と、同じ値
+    #[test]
+    fn literal_numbers_are_compared_exactly() {
+        let read = |text: &str| from_str::<serde_json::Value>(text).unwrap();
+        for (text, literal) in [
+            (r#"2"#, "2"),
+            (r#"2.0"#, "2"),
+            (r#"2e0"#, "2"),
+            (r#"20e-1"#, "2"),
+            (r#"0.50"#, "0.5"),
+            (r#"5E-1"#, "0.5"),
+            (r#"-0"#, "0"),
+            (r#"0e99999999999999999999"#, "0"),
+            (r#"9007199254740993"#, "9007199254740993"),
+            (r#"123456789012345678901234567890"#, "123456789012345678901234567890"),
+        ] {
+            assert!(same(&read(text), literal), "{text} と {literal}");
+        }
+        for (text, literal) in [
+            (r#"9007199254740993"#, "9007199254740992"),
+            (r#"9007199254740993.0"#, "9007199254740992"),
+            (r#"2.0000000000000001"#, "2"),
+            (r#"0.50000000000000001"#, "0.5"),
+            (r#"123456789012345678901234567891"#, "123456789012345678901234567890"),
+            (r#"-2"#, "2"),
+            (r#"1e99999999999999999999"#, "1"),
+            (r#""2""#, "2"),
+            (r#"true"#, "1"),
+        ] {
+            assert!(!same(&read(text), literal), "{text} と {literal}");
+        }
     }
 
     // union Shape { Line: Line; Point: Point; Any: "any"; Two: 2; }（印を持たない: Line の決め手は、省略できないフィールド kind、id、Point の決め手は x）
