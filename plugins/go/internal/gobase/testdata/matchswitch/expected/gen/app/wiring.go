@@ -782,3 +782,5 @@ func (o *ops) Sized(ctx context.Context, addrs []string) (string, error) {
 	}
 	return "", &runtime.ClassificationError{Classify: "app.Many"}
 }
+
+func ptr[T any](v T) *T { return &v }
