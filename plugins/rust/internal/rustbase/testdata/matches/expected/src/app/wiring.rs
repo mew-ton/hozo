@@ -577,6 +577,115 @@ impl Impl {
         });
     }
 
+    /// deep_val は op app.deepVal。
+    ///
+    /// Throws: app.Missing, app.Bad
+    /// Effects: app.say
+    pub fn deep_val(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error> {
+        // match (item by nullable)
+        let text: String = match &item {
+            // Some: item は app.Item
+            Some(v0) => <String>::clone(&v0.name),
+            // None
+            None => {
+                // match (other.flag by app.Tri)
+                match &other.flag {
+                    // Set: other.flag は true
+                    Some(true) => {
+                        self.log.say(&String::from("set"))?;
+                        match self.fail()? {}
+                    }
+                    // Unset
+                    Some(false) | None => {
+                        self.log.say(&String::from("unset"))?;
+                        // match (other.hot by app.Flag)
+                        match &other.hot {
+                            // On: other.hot は true
+                            true => return Err(Bad { reason: String::from("hot"), code: None }.into()),
+                            // Off: other.hot は false
+                            false => match self.fail()? {},
+                        }
+                    }
+                }
+            }
+        };
+        return Ok(<String>::clone(&text));
+    }
+
+    /// deep_assign は op app.deepAssign。
+    ///
+    /// Throws: app.Missing, app.Bad
+    /// Effects: app.say
+    pub fn deep_assign(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error> {
+        let text: String;
+        // match (item by nullable)
+        text = match &item {
+            // Some: item は app.Item
+            Some(v0) => <String>::clone(&v0.name),
+            // None
+            None => {
+                // match (other.flag by app.Tri)
+                match &other.flag {
+                    // Set: other.flag は true
+                    Some(true) => {
+                        self.log.say(&String::from("set"))?;
+                        match self.fail()? {}
+                    }
+                    // Unset
+                    Some(false) | None => {
+                        self.log.say(&String::from("unset"))?;
+                        // match (other.hot by app.Flag)
+                        match &other.hot {
+                            // On: other.hot は true
+                            true => return Err(Bad { reason: String::from("hot"), code: None }.into()),
+                            // Off: other.hot は false
+                            false => match self.fail()? {},
+                        }
+                    }
+                }
+            }
+        };
+        return Ok(<String>::clone(&text));
+    }
+
+    /// deep_collect は op app.deepCollect。
+    ///
+    /// Throws: app.Missing, app.Bad
+    /// Effects: app.say
+    pub fn deep_collect(&self, item: &Option<Item>, other: &Item, names: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        let mut all: Vec<String> = Vec::new();
+        for name in names.iter() {
+            // match (item by nullable)
+            all.push(match &item {
+                // Some: item は app.Item
+                Some(_) => <String>::clone(&name),
+                // None
+                None => {
+                    // match (other.flag by app.Tri)
+                    match &other.flag {
+                        // Set: other.flag は true
+                        Some(true) => {
+                            self.log.say(&String::from("set"))?;
+                            match self.fail()? {}
+                        }
+                        // Unset
+                        Some(false) | None => {
+                            self.log.say(&String::from("unset"))?;
+                            // match (other.hot by app.Flag)
+                            match &other.hot {
+                                // On: other.hot は true
+                                true => return Err(Bad { reason: String::from("hot"), code: None }.into()),
+                                // Off: other.hot は false
+                                false => match self.fail()? {},
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        return Ok(<Vec<String>>::clone(&all));
+    }
+
     /// subjects は op app.subjects。
     ///
     /// Effects: app.say

@@ -409,6 +409,86 @@ namespace app {
     };
   }
 
+  // val x = match のブロックの value が、どのアームも「返らない」match で、その内側のアームがブロック（文の後に return fail();。
+  // さらに内側の「返らない」match）: どのブロックも、最後に、「返らない」式（決定 RUST_ADR61）
+  export fn deepVal(item: Item?, other: Item): string
+    throws Missing, Bad
+  {
+    val text = match (item by nullable) {
+      Some => item.name;
+      None => {
+        return match (other.flag by Tri) {
+          Set => {
+            say("set");
+            return fail();
+          };
+          Unset => {
+            say("unset");
+            return match (other.hot by Flag) {
+              On => throw Bad("hot");
+              Off => fail();
+            };
+          };
+        };
+      };
+    };
+    return text;
+  }
+
+  // x = match で、同じ形
+  export fn deepAssign(item: Item?, other: Item): string
+    throws Missing, Bad
+  {
+    val text;
+    text = match (item by nullable) {
+      Some => item.name;
+      None => {
+        return match (other.flag by Tri) {
+          Set => {
+            say("set");
+            return fail();
+          };
+          Unset => {
+            say("unset");
+            return match (other.hot by Flag) {
+              On => throw Bad("hot");
+              Off => fail();
+            };
+          };
+        };
+      };
+    };
+    return text;
+  }
+
+  // xs collect match で、同じ形
+  export fn deepCollect(item: Item?, other: Item, names: string[]): string[]
+    throws Missing, Bad
+  {
+    val all: string[];
+    for (val name of names) {
+      all collect match (item by nullable) {
+        Some => name;
+        None => {
+          return match (other.flag by Tri) {
+            Set => {
+              say("set");
+              return fail();
+            };
+            Unset => {
+              say("unset");
+              return match (other.hot by Flag) {
+                On => throw Bad("hot");
+                Off => fail();
+              };
+            };
+          };
+        };
+      };
+    }
+    return all;
+  }
+
   // 名前でもパスでもない対象の、コメントの書き方: 並びのリテラルは […]、none は none、?? の式は … ?? …
   export fn subjects(a: string?, b: string?): string {
     val x = match (["a"] by list) {

@@ -132,6 +132,24 @@ pub trait Ops {
     /// Effects: app.say
     fn returns_never_match(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error>;
 
+    /// deep_val は op app.deepVal。
+    ///
+    /// Throws: app.Missing, app.Bad
+    /// Effects: app.say
+    fn deep_val(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error>;
+
+    /// deep_assign は op app.deepAssign。
+    ///
+    /// Throws: app.Missing, app.Bad
+    /// Effects: app.say
+    fn deep_assign(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error>;
+
+    /// deep_collect は op app.deepCollect。
+    ///
+    /// Throws: app.Missing, app.Bad
+    /// Effects: app.say
+    fn deep_collect(&self, item: &Option<Item>, other: &Item, names: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error>;
+
     /// subjects は op app.subjects。
     ///
     /// Effects: app.say
@@ -310,6 +328,18 @@ impl Ops for Impl {
 
     fn returns_never_match(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error> {
         Impl::returns_never_match(self, item, other)
+    }
+
+    fn deep_val(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error> {
+        Impl::deep_val(self, item, other)
+    }
+
+    fn deep_assign(&self, item: &Option<Item>, other: &Item) -> Result<String, hozo_runtime::Error> {
+        Impl::deep_assign(self, item, other)
+    }
+
+    fn deep_collect(&self, item: &Option<Item>, other: &Item, names: &Vec<String>) -> Result<Vec<String>, hozo_runtime::Error> {
+        Impl::deep_collect(self, item, other, names)
     }
 
     fn subjects(&self, a: &Option<String>, b: &Option<String>) -> Result<String, hozo_runtime::Error> {

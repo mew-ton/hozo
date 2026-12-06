@@ -57,6 +57,21 @@ type Ops interface {
 	// Throws: app.Missing, app.Failed
 	FeeOrThrow(ctx context.Context, order Order) (int64, error)
 
+	// DeepVal は op app.deepVal。
+	//
+	// Throws: app.Failed, app.Missing
+	DeepVal(ctx context.Context, order Order) (int64, error)
+
+	// DeepAssign は op app.deepAssign。
+	//
+	// Throws: app.Failed, app.Missing
+	DeepAssign(ctx context.Context, order Order) (int64, error)
+
+	// DeepCollect は op app.deepCollect。
+	//
+	// Throws: app.Failed, app.Missing
+	DeepCollect(ctx context.Context, orders []Order) ([]int64, error)
+
 	// Notify は op app.notify。
 	Notify(ctx context.Context, order Order) error
 }
