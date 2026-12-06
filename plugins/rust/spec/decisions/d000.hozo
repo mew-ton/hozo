@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR32）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR33）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR32 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR33 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -984,5 +984,46 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR32;
+
+    /**
+     * クレート `hozo-runtime` は、同じキーを二度持つ JSON のオブジェクトを、読めない値にする（約束
+     * `language.contracts.Base.JSON`。決定 LANG_ADR143）。生成するコードの形（`plugins/rust/spec/rust.hozo` の
+     * `Requirement.RUST_REQ5`）は、変わらない。確かめるのは、`hozo-runtime` の中の、次の所。
+     *
+     * - **model**: `hozo_runtime::json::read_object` が、model の `read_fields` に渡す `MapAccess` が、キーを読むたびに、
+     *   それまでに読んだキーと比べる。読み飛ばすキー（`match` の `_` のアーム）も、比べる。読み飛ばす値の中は、見ない。
+     * - **インデックスの model**（`std::collections::BTreeMap<K, V>`）: 読んだキーが、表に、すでにあれば、読めない値。
+     * - **union が預かる値**（`hozo_runtime::json::buffer` が返す `Buffered`）は、`serde_json::Value` ではなく、`hozo-runtime` の
+     *   中の木に読む。その木のオブジェクトは、キーと値の組を、JSON に書いてあった順に、同じキーが二度あっても、すべて持つ。
+     *   アーム（印のキーの値、決め手のキー）は、同じキーが二度あれば、最初の値で決める。決まったアームの型で、木から読むときに、
+     *   model とインデックスの model の確かめが、同じに働き、読めない値になる。
+     * - **`unknown`**（`serde_json::Value`）は、一度、同じ木に読んでから、`serde_json::Value` にする。にするときに、中の
+     *   オブジェクト（配列やオブジェクトの入れ子の中も）が、同じキーを二度持てば、読めない値。
+     * - **木から読むとき**は、`serde_json::Value` から読むときと、同じ値になる: 数は、数（`serde_json` の feature
+     *   `arbitrary_precision` が有効で、数が、キー `$serde_json::private::Number` 一つの表として届くときも、数に戻す）。serde の
+     *   `derive` が出す読み方（enum、一つの値を包む構造体）も、インデックスの表の、整数や真偽のキーも、読める。
+     *
+     * @adr.context 決定 RUST_ADR14 は、union を読むとき、値を、一度、`serde_json::Value` として受けると決めていた。
+     *   `serde_json::Value` のオブジェクトは、同じキーの、前の値を捨てて、後の値だけを残すので、預かった値からは、同じキーが
+     *   二度あったことが、分からない。`unknown` の値も、`serde_json::Value` として読んでいて、同じ。model は、`read_fields` が、
+     *   キーが出てくるたびに、値を読み、後の値で、前の値を置き換えていた。`Base.JSON` が、同じキーを二度持つオブジェクトを、
+     *   読めない値と決め、無視するキーの値の中は、見ない、とも決めた（決定 LANG_ADR143）。`serde_json` の feature は、同じ
+     *   ビルドの中の、どのクレートが有効にしても、`hozo-runtime` が使う `serde_json` に効く。
+     * @adr.consequence 後の値で読めていた JSON が、読めない値になる。union を読むときに、値を、一度、木にすること（union が
+     *   入れ子になった深さの分、同じ部分を、読み直す）は、変わらない。`unknown` の値は、木と `serde_json::Value` の二つを、
+     *   順に作る。`hozo-runtime` は、`serde_json` の feature `arbitrary_precision` を有効にしたテストも、持つ（`make test` が、
+     *   有効にした一回を、走らせる）。その feature が有効でないとき、キー `$serde_json::private::Number` 一つのオブジェクトは、
+     *   ただのオブジェクトとして読む。
+     * @adr.alternative 預かる値を、`serde_json::Value` のまま持ち、預かるときに、中のどのオブジェクトにも、同じキーが二度ないことを
+     *   確かめる: アームの model が無視するキーの値の中の重なりも、断ることになる。同じ model が、union のアームとして読むときだけ、
+     *   読めない値になる
+     * @adr.alternative 生成する `read_fields` に、キーごとの「もう読んだ」の確かめを出す: 生成するコードが、フィールドの数だけ長くなる。
+     *   読み飛ばすキーの重なりは、それでも、`hozo-runtime` が覚えることになり、確かめが、二か所に分かれる
+     * @adr.alternative `unknown` を、木を通さず、同じキーを断りながら、じかに `serde_json::Value` に読む: 作る値は、一つで済む。
+     *   JSON の値を読み取る書き方（数、文字列、配列、オブジェクトの受け方）を、木に読むものと、二つ持つことになる
+     */
+    @adr.amends(Decision000.RUST_ADR14)
+    @adr.proposed
+    RUST_ADR33;
   }
 }
