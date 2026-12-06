@@ -737,7 +737,7 @@ func (w *wiring) markAssigned(b *binding) {
 }
 
 // valueOf は、val に入れる式（値と一緒の宣言、値を入れる文）を評価する。b の型を書いていれば、そこへ渡せること（TYPE_REQ16）。
-// 書いていなければ、式の型を、b の型にする（main/docs/types.md「val の型」）。
+// 書いていなければ、式の型を、b の型にする（main/docs/types.md「val の型」）。 none からは、型を導かない（TYPE_REQ23）。
 func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (ir.Expr, *ir.ArmRef, bool) {
 	var ctx *returnContext
 	if b.declType != nil {
@@ -760,6 +760,11 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 		if b.declType == nil {
 			t = a.settle(t, value.NodeSpan(), "val "+name)
 		}
+	case etNone:
+		if b.declType == nil {
+			a.errorf("TYPE_REQ23", value.NodeSpan(), "val %s の型が決まらない（none からは、型を導けない）。val に型を書く（val %s: T?）", name, name)
+			t = unknownType()
+		}
 	}
 	var into *ir.ArmRef
 	if b.declType != nil {
@@ -777,7 +782,7 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 	return expr, into, ok
 }
 
-// lowerVal は val の宣言一つ（main/docs/check.md「値の入れ物」）。WIRE_REQ4、WIRE_REQ2、TYPE_REQ7、TYPE_REQ16。
+// lowerVal は val の宣言一つ（main/docs/check.md「値の入れ物」）。WIRE_REQ4、WIRE_REQ2、TYPE_REQ7、TYPE_REQ16、TYPE_REQ23。
 func (a *analyzer) lowerVal(w *wiring, s *ast.ValStmt) (ir.Statement, bool) {
 	name := s.Name.Name
 	b := &binding{name: name, typ: unknownType(), span: s.Name.Span, target: Target{Kind: TargetBinding, Decl: w.job.sym.fqn, Name: name, Span: s.Name.Span}}
@@ -807,7 +812,7 @@ func (a *analyzer) lowerVal(w *wiring, s *ast.ValStmt) (ir.Statement, bool) {
 	return ir.ValStmt{Name: name, Expr: expr, Arm: into, Span: span}, true
 }
 
-// lowerAssign は値を入れる文 `x = 式;`（main/docs/check.md「値の入れ物」の「値を入れる文」）。WIRE_REQ11、WIRE_REQ2、TYPE_REQ16。
+// lowerAssign は値を入れる文 `x = 式;`（main/docs/check.md「値の入れ物」の「値を入れる文」）。WIRE_REQ11、WIRE_REQ2、TYPE_REQ16、TYPE_REQ23。
 func (a *analyzer) lowerAssign(w *wiring, s *ast.AssignStmt) (ir.Statement, bool) {
 	name := s.Name.Name
 	b, found := w.scope.lookup(name)
@@ -970,7 +975,7 @@ func otherArm(arms map[int]bool, arm int) bool {
 }
 
 // finishCollect は、型を書かない、集める先の val の型を、集めた式の型から導く（main/docs/types.md「val の型」の 2）:
-// ほかのすべてが渡せる型 U の、並び。そういう型がなければ TYPE_REQ16。
+// ほかのすべてが渡せる型 U の、並び。そういう型がなければ TYPE_REQ16。集める式が、どれも none なら TYPE_REQ23。
 func (a *analyzer) finishCollect(b *binding) {
 	if !b.collected || b.declType != nil || len(b.collectTypes) == 0 {
 		return
@@ -984,6 +989,13 @@ func (a *analyzer) finishCollect(b *binding) {
 		}
 	}
 	if len(known) == 0 {
+		// 集める式が、どれも none なら、型が決まらない（TYPE_REQ23）。ほかの診断を出した式（型が分からない）があれば、重ねない
+		for _, c := range types {
+			if c.typ.kind != etNone {
+				return
+			}
+		}
+		a.errorf("TYPE_REQ23", types[0].span, "val %s の型が決まらない（集める式が、どれも none）。val に型を書く（val %s: T?[]）", b.name, b.name)
 		return
 	}
 	for _, cand := range known {

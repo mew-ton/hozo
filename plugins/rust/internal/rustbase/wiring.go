@@ -196,7 +196,7 @@ func (w *wiringBody) statement(st ir.Statement) (lines []string, ends bool) {
 	switch s := st.(type) {
 	case ir.ValStmt:
 		if s.Type == nil {
-			w.unimplemented("型の決まらない val " + s.Name + "（未決: #451）")
+			w.unimplemented("型の決まらない val " + s.Name)
 			w.declare(s.Name, ir.CoreType{Name: ir.CoreUnknown})
 			return lines, false
 		}
