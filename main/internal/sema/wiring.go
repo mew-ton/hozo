@@ -750,6 +750,8 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 	var ctx *returnContext
 	if b.declType != nil {
 		ctx = &returnContext{returns: b.declType, code: "TYPE_REQ16"}
+	} else if b.typed {
+		ctx = &returnContext{unresolved: true}
 	}
 	t, expr, ok := a.evalExpr(w, value, ctx)
 	switch t.kind {
@@ -760,12 +762,17 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 		a.errorf("WIRE_REQ2", value.NodeSpan(), "val %s に入れる式は決して返らない（val に受けられない）", name)
 		t = unknownType()
 	case etRecord:
+		// 書いた型が解決できなかった val（RES_REQ1）には、TYPE_REQ7 を重ねない（下の、並びのリテラルも）
 		if b.declType == nil {
-			a.errorf("TYPE_REQ7", value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（val %s）。val に型を書くか、引数か return の位置に書く", name)
+			if !b.typed {
+				a.errorf("TYPE_REQ7", value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（val %s）。val に型を書くか、引数か return の位置に書く", name)
+			}
 			t = unknownType()
 		}
 	case etList:
-		if b.declType == nil {
+		if b.declType == nil && b.typed {
+			t = unknownType()
+		} else if b.declType == nil {
 			t = a.settle(t, value.NodeSpan(), "val "+name)
 		}
 	case etNone:
@@ -991,6 +998,8 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 	var ctx *returnContext
 	if elem != nil {
 		ctx = &returnContext{returns: elem, code: "TYPE_REQ16"}
+	} else if b.typed {
+		ctx = &returnContext{unresolved: true}
 	}
 	t, expr, ok := a.evalExpr(w, s.Value, ctx)
 	switch t.kind {
@@ -1001,12 +1010,17 @@ func (a *analyzer) lowerCollect(w *wiring, s *ast.CollectStmt) (ir.Statement, bo
 		a.errorf("WIRE_REQ2", s.Value.NodeSpan(), "%s に集める式は決して返らない", name)
 		t = unknownType()
 	case etRecord:
+		// 型を書いた val（書いた型が解決できないか、並びでない。RES_REQ1 か TYPE_REQ16 を出してある）には、TYPE_REQ7 を重ねない
 		if elem == nil {
-			a.errorf("TYPE_REQ7", s.Value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（%s に集める式）。集める先の val に型を書く", name)
+			if !b.typed {
+				a.errorf("TYPE_REQ7", s.Value.NodeSpan(), "レコードリテラルの当てはめる先が決まらない（%s に集める式）。集める先の val に型を書く", name)
+			}
 			t = unknownType()
 		}
 	case etList:
-		if elem == nil {
+		if elem == nil && b.typed {
+			t = unknownType()
+		} else if elem == nil {
 			t = a.settle(t, s.Value.NodeSpan(), name+" に集める式")
 		}
 	case etNone:
@@ -1169,6 +1183,9 @@ func (a *analyzer) lowerReturn(w *wiring, s *ast.ReturnStmt, last bool) (ir.Stat
 // op の returns から決めるために渡す（main/docs/types.md「match の型」の 5.3）。
 type returnContext struct {
 	returns ir.Type
+	// unresolved は、受ける側に型を書いたが、その型が解決できなかったか（RES_REQ1 を出してある。returns は nil）。当てはめる先が
+	// 決まらないことの TYPE_REQ7 を、重ねない。
+	unresolved bool
 	// code は、受ける側の型に渡せないときの診断（return なら TYPE_REQ3、val なら TYPE_REQ16。main/docs/types.md「match の型」の 8）。
 	code string
 }
@@ -2261,6 +2278,9 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 			}
 		}
 	default:
+		if ret != nil && ret.unresolved {
+			return unknownType() // 受ける側の型が解決できなかった（RES_REQ1）。TYPE_REQ7 を重ねない
+		}
 		if ret == nil || ret.returns == nil || ir.IsNever(ret.returns) {
 			a.errorf("TYPE_REQ7", m.Span, "match のアームのレコードリテラルの当てはめる先が決まらない（return の式に書くか、型の決まったアームを書く）")
 			return unknownType()
