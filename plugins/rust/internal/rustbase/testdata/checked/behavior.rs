@@ -15,6 +15,8 @@ use rustbase_fixture::pay::{Coin, MetalCases};
 #[derive(Default)]
 struct Fake {
     done: RefCell<Vec<&'static str>>,
+    /// 分類 Inner の述語が、呼ばれた回数。
+    inner_calls: std::cell::Cell<u32>,
 }
 
 impl Fake {
@@ -44,6 +46,7 @@ impl StandingCases for Fake {
 
 impl InnerCases for Fake {
     fn deep(&self, v: &Payment) -> Result<bool, Error> {
+        self.inner_calls.set(self.inner_calls.get() + 1);
         Ok(v.id == "Deep")
     }
 
@@ -273,12 +276,15 @@ fn two_checked_arguments_are_checked_in_order() {
     app.buy(&Coin { value: 100 }, &payment("Deep")).unwrap();
     assert_eq!(f.done(), ["pay"]);
 
+    let before = f.inner_calls.get();
     let e = app.buy(&Coin { value: 1 }, &payment("x")).unwrap_err();
     let c = e.case().expect("CaseError のはず");
     assert_eq!(
         (c.effect, c.param, c.classify, c.want, c.got),
         ("app.pay", "coin", "pay.Metal", &["Gold"][..], "Silver")
     );
+    // 先の引数 coin で断ったら、後ろの引数 payment は、確かめない: 分類 Inner の述語は、呼ばれない
+    assert_eq!(f.inner_calls.get(), before);
 
     let e = app.buy(&Coin { value: 100 }, &payment("x")).unwrap_err();
     let c = e.case().expect("CaseError のはず");

@@ -54,14 +54,24 @@ func (requirements) PredicateMismatch(t *testing.T) {
 	behaveOnly(t, "predicates", "let_else_returns_a_classification_error_when_the_value_does_not_fit_the_case", "state_classify_let_else_returns_a_classification_error", "optional_union_is_bound_through_some_and_the_variant")
 }
 
-// 分類の判定: 述語を、宣言の順に、すべて呼ぶ。真がちょうど一つ。述語の失敗は、最初のもの。型で決まる分類の、当たらない値
-func (requirements) Classification(t *testing.T) {
-	behaveOnly(t, "classify", "one_true_predicate_decides", "zero_or_many_true_predicates_are_an_error", "failing_predicate_is_returned",
-		"absent_case_is_decided_without_predicates", "variant_narrowing_skips_predicates_of_other_arms", "literal_narrowing_skips_predicates_of_the_other_value")
-	behaveOnly(t, "predicates", "no_predicate_true_is_a_classification_error_with_no_hits", "two_predicates_true_is_a_classification_error_naming_both",
-		"a_failing_predicate_fails_the_wiring_with_that_failure")
+// 型で決まる分類の判定: 当たるケースは、値の形で決まる。どのケースにも当たらない値は、分類の誤り
+func (requirements) TypeClassification(t *testing.T) {
 	behaveOnly(t, "matches", "presence_without_an_absent_case_is_a_classification_error_on_none", "boolean_value_without_a_case_is_a_classification_error",
 		"variants_outside_every_case_including_a_literal_one_are_a_classification_error")
+}
+
+// 述語で決まる分類の判定: 述語を、宣言の順に、すべて呼ぶ。真がちょうど一つ。as の型に当たらなければ、述語を呼ばない。
+// ない側のケースは、述語なしに決まる。述語の失敗は、最初のもの
+func (requirements) PredicateClassification(t *testing.T) {
+	behaveOnly(t, "classify", "one_true_predicate_decides", "zero_or_many_true_predicates_are_an_error", "failing_predicate_is_returned",
+		"absent_case_is_decided_without_predicates", "variant_narrowing_skips_predicates_of_other_arms", "literal_narrowing_skips_predicates_of_the_other_value")
+	behaveOnly(t, "predicates", "a_failing_predicate_fails_the_wiring_with_that_failure")
+}
+
+// 分類の誤りの届き方: 分類の FQN と、真だったケースの名前を持ち、配線は、そのまま返す（try … catch は、基底 rust が、まだ形を
+// 持たない: RUST_REQ22。本体のあるデコレータも: RUST_REQ11。「受けない」は、確かめる所がない）
+func (requirements) ClassificationError(t *testing.T) {
+	behaveOnly(t, "predicates", "no_predicate_true_is_a_classification_error_with_no_hits", "two_predicates_true_is_a_classification_error_naming_both")
 }
 
 // 効果の入口の確かめ: 宣言の順に、一つずつ。判定の失敗は、そのまま。違えば、ケースの誤りで、効果は起きない
@@ -77,11 +87,11 @@ func (requirements) StateRead(t *testing.T) {
 	behaveOnly(t, "predicates", "state_classify_reads_the_state_only_in_the_arm_that_uses_it", "a_narrowed_state_is_read_once_at_the_head_of_the_arm")
 }
 
-// 配線の失敗の伝わり方: そこで止まり、包まずに返す（try … catch は、基底 rust が、まだ形を持たない: RUST_REQ22）
+// 配線の失敗の伝わり方: そこで止まり、包まずに返す。起きた効果は、取り消さない（try … catch は、基底 rust が、まだ形を持たない: RUST_REQ22）
 func (requirements) Failure(t *testing.T) {
 	behaveOnly(t, "states", "a_wiring_stops_at_the_first_failure")
 	behaveOnly(t, "leaves", "a_wiring_calls_a_leaf_and_returns_its_failure")
-	behaveOnly(t, "statements", "a_failure_in_a_for_stops_the_wiring_and_is_returned_as_is")
+	behaveOnly(t, "statements", "a_failure_in_a_for_stops_the_wiring_and_is_returned_as_is", "effects_before_a_failure_are_not_taken_back")
 }
 
 // 配線の文がすること: val と値を入れる文、集める文、値を返す match の値、アームのブロックの return、throw、「返らない」呼び出し
@@ -97,15 +107,16 @@ func (requirements) Order(t *testing.T) {
 	behaveOnly(t, "statements", "a_for_runs_its_block_per_item_and_collects")
 }
 
-// disjoint の動かし方: どのアームも、一度ずつ動く。アームの失敗は、disjoint の文の失敗
+// disjoint の動かし方: どのアームも、一度ずつ動く。アームの失敗は、disjoint の文の失敗で、後ろのアームは、動かない（直列）
 func (requirements) Disjoint(t *testing.T) {
 	behaveOnly(t, "statements", "disjoint_arms_run_in_the_written_order", "a_failure_in_a_disjoint_arm_fails_the_disjoint")
 }
 
 // デコレータの重なる順（継ぎ目。本体のあるデコレータは、基底 rust が、まだ出さない: RUST_REQ11）: 先に書いたものほど、外。
-// 外が、中身を呼ばなければ、中身は動かない。配線から呼んでも、外から通る
+// op を包まないデコレータは、層にならない。外が、包んだものを呼ばなければ、内も、中身も、動かない。配線から呼んでも、外から通る
 func (requirements) DecoratorOrder(t *testing.T) {
-	behaveOnly(t, "seams", "seams_nest_in_the_written_order", "seam_decides_whether_to_call_the_body", "call_from_wiring_goes_through_the_outer")
+	behaveOnly(t, "seams", "seams_nest_in_the_written_order", "seam_decides_whether_to_call_the_body", "call_from_wiring_goes_through_the_outer",
+		"inner_seam_does_not_run_when_the_outer_does_not_call_it")
 }
 
 // 例外の表示: FQN だけ

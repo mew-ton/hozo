@@ -135,7 +135,7 @@ func TestTryInDisjoint(t *testing.T) {
 }
 
 // 約束 language.contracts.Base.Disjoint: disjoint のアームは、どれも、一度ずつ動く。アームが失敗したら、disjoint の文は、その失敗で
-// 失敗する（失敗は、包まれずに、そのまま返る）
+// 失敗する（失敗は、包まれずに、そのまま返る）。直列に動かす基底（go）では、失敗したアームより後ろのアームは、動かない
 func TestDisjointArms(t *testing.T) {
 	ctx := context.Background()
 	ops, l := newOps()
@@ -149,6 +149,9 @@ func TestDisjointArms(t *testing.T) {
 	l.noteErr = errors.New("書けない")
 	if err := ops.Notify(ctx, app.Order{Id: "a"}); err != l.noteErr {
 		t.Errorf("Notify = %v（期待は、アームの失敗、そのもの）", err)
+	}
+	if l.sends != 0 {
+		t.Errorf("send の回数 = %d（期待は 0: 一つ目のアームが失敗したら、後ろのアームは、動かない）", l.sends)
 	}
 }
 

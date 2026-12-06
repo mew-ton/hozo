@@ -177,6 +177,7 @@ func TestSeamsPassThrough(t *testing.T) {
 }
 
 // 二つの継ぎ目は入れ子: 先に書かれたもの（@t.traced）が外側、op に近いもの（@t.limited）が内側で、中身を直に受け取る。
+// find は、二つの間に、op を包まないデコレータ（@t.plain）を持つが、層にならない: 外側（traced）は、内側（limited）を、直に呼ぶ。
 // 継ぎ目を持つ op を同じ名前空間の配線から呼んでも、外側を通る
 func TestSeamsNesting(t *testing.T) {
 	ctx := context.Background()

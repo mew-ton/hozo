@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"example.com/app/gen/app"
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // leaves は、葉の op。fail が、葉の名前ごとの、返す失敗。notes が、note に渡された値。loads が、load に渡された値。
@@ -73,6 +74,31 @@ func TestRethrow(t *testing.T) {
 	o, _ := newOps(map[string]error{"send": app.Refused{}, "note": broken})
 	if err := o.Relay(ctx, "x"); err != broken {
 		t.Errorf("Relay = %v（期待は、catch のブロックの中の失敗）", err)
+	}
+}
+
+// 約束 language.contracts.Base.ClassificationError: 分類の誤りは、仕様の例外ではない。配線の catch も、本体のあるデコレータの
+// catch も、受けず、配線は、同じ値のまま返す
+func TestCatchDoesNotReceiveClassificationError(t *testing.T) {
+	ctx := context.Background()
+	wrong := &runtime.ClassificationError{Classify: "app.Failure", Hits: []string{"Soft", "Hard"}}
+	o, l := newOps(map[string]error{"send": wrong})
+	if err := o.Relay(ctx, "x"); err != error(wrong) {
+		t.Errorf("Relay = %v（期待は、分類の誤り、そのもの）", err)
+	}
+	if err := o.Quiet(ctx, "x"); err != error(wrong) {
+		t.Errorf("Quiet = %v（期待は、分類の誤り、そのもの: 空の catch も、受けない）", err)
+	}
+	if err := o.Sorted(ctx, "x"); err != error(wrong) {
+		t.Errorf("Sorted = %v（期待は、分類の誤り、そのもの: catch (e by 分類) も、受けない）", err)
+	}
+	if len(l.notes) != 0 {
+		t.Errorf("note = %v（catch のブロックは、動かない）", l.notes)
+	}
+	// 本体のあるデコレータ（@noted）の try { next(); } catch も、受けない
+	o, l = newOps(map[string]error{"load": wrong})
+	if got, err := o.Fetch(ctx, "a"); err != error(wrong) || got != "" || len(l.notes) != 0 {
+		t.Errorf("Fetch = %q, %v、note = %v（期待は、分類の誤り、そのもの。catch のブロックは、動かない）", got, err, l.notes)
 	}
 }
 

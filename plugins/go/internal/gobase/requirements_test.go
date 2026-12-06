@@ -54,11 +54,24 @@ func (requirements) PredicateMismatch(t *testing.T) {
 
 // ---- 振る舞いの約束（決定 LANG_ADR146）: それぞれの入力の出力を、動かす
 
-// 分類の判定: 述語を、宣言の順に、すべて呼ぶ。真がちょうど一つ。述語の失敗は、最初のもの。型で決まる分類の、当たらない値
-func (requirements) Classification(t *testing.T) {
+// 型で決まる分類の判定: 当たるケースは、値の形で決まる。どのケースにも当たらない値は、分類の誤り
+func (requirements) TypeClassification(t *testing.T) {
+	behaveOnly(t, "matchswitch", "TestTypeSwitchClassificationError")
+}
+
+// 述語で決まる分類の判定: 述語を、宣言の順に、すべて呼ぶ。真がちょうど一つ。as の型に当たらなければ、述語を呼ばずに偽。
+// ない側のケースは、述語なしに決まる。述語の失敗は、最初のもの
+func (requirements) PredicateClassification(t *testing.T) {
 	behaveOnly(t, "matchswitch", "TestClassifyExactlyOne|TestClassifyPredicateError|TestClassifyTwoSided|TestClassifyPresenceGuard|"+
-		"TestPureWiringReturnsClassificationError|TestTypeSwitchClassificationError|TestPureWiringReturnsPredicateError")
+		"TestPureWiringReturnsPredicateError")
 	behaveOnly(t, "rowstate", "TestAbsentCaseHasNoPredicate|TestClassifyWithAbsentCase")
+}
+
+// 分類の誤りの届き方: 配線は、そのまま返す。仕様の例外ではなく、配線の catch も、本体のあるデコレータの catch も、受けない
+// （宣言の節 catches から、基底は、何も出さない: GO_REQ9。受けるのは、人の書く継ぎ目で、基底のテストの口は、確かめない）
+func (requirements) ClassificationError(t *testing.T) {
+	behaveOnly(t, "matchswitch", "TestPureWiringReturnsClassificationError")
+	behaveOnly(t, "try", "TestCatchDoesNotReceiveClassificationError")
 }
 
 // 効果の入口の確かめ: 宣言の順に、一つずつ。判定の失敗は、そのまま。違えば、ケースの誤りで、効果は起きない
@@ -86,19 +99,23 @@ func (requirements) Statements(t *testing.T) {
 	behaveOnly(t, "statements", "TestValEvaluatesItsExpressionOnce|TestEmptyValIsFilledByAnAssignment|TestNeverCallFailsAfterTheStatementsBefore")
 }
 
-// 配線の動く順: 文は、書いた順。for は、並びの順に、一回ずつ。集めた値は、回の順（受けて、集めなかった回は、抜ける）
+// 配線の動く順: 文は、書いた順。for は、並びの順に、一回ずつ。集めた値は、回の順（受けて、集めなかった回は、抜ける）。
+// 同じ val に集める文が、二つあっても、文が動いた順
 func (requirements) Order(t *testing.T) {
 	behaveOnly(t, "try", "TestLoopOrder|TestTryInLoop|TestNested")
 	behaveOnly(t, "statements", "TestForRunsInOrderAndCollects")
+	behaveOnly(t, "unionarm", "TestStmts")
 }
 
-// disjoint の動かし方: どのアームも、一度ずつ動く。アームの失敗は、disjoint の文の失敗。アームの中の try が受けた例外は、外へ出ない
+// disjoint の動かし方: どのアームも、一度ずつ動く。アームの失敗は、disjoint の文の失敗で、後ろのアームは、動かない（直列）。
+// アームの中の try が受けた例外は、外へ出ない
 func (requirements) Disjoint(t *testing.T) {
 	behaveOnly(t, "armblock", "TestDisjointArms|TestTryInDisjoint")
 	behaveOnly(t, "statements", "TestDisjointArmsAndCollectOrder")
 }
 
-// デコレータの重なる順: 先に書いたものほど、外。外が、包んだものを呼ばなければ、内も、中身も、動かない。配線から呼んでも、外から通る
+// デコレータの重なる順: 先に書いたものほど、外。op を包まないデコレータは、層にならない。外が、包んだものを呼ばなければ、
+// 内も、中身も、動かない。配線から呼んでも、外から通る
 func (requirements) DecoratorOrder(t *testing.T) {
 	behaveOnly(t, "seams", "TestSeamsNesting")
 	behaveOnly(t, "wraps", "TestLayers")
