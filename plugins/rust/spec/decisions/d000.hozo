@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR41）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR45）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR41 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR45 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1185,5 +1185,105 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR41;
+
+    /**
+     * 配線の本体の `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」）で、述語で決まる分類のアームは、絞り込んだ値を、アームの
+     * ブロックの頭の `let … else` で取り出す。ケースの `as` の絞り込みの種類（`CaseTyping.by`）が `presence` でも、`variant` でも、
+     * `predicate` でも、同じ。
+     *
+     * ```rust
+     * let Some(v0) = &item else {
+     *     return Err(hozo_runtime::ClassificationError { classify: "app.Stock", hits: Vec::new() }.into());
+     * };
+     * ```
+     *
+     * - パターンは、対象の、アームの外での型と、絞り込んだ型から作る。外での型が `optional` で、絞り込んだ型が `optional` で
+     *   なければ `Some(…)`。そこまでの型が union で、絞り込んだ型が、そのアームの型なら `<Union>::<アーム>(v<n>)`。両方なら、
+     *   入れ子にする（`Some(<Union>::<アーム>(v<n>))`）。
+     * - 絞り込んだ型のアームが、union に二つ以上あれば、`|` でつなぎ、丸かっこで囲む
+     *   （`let (<Union>::A(v<n>) | <Union>::B(v<n>)) = &<対象> else { … };`）。
+     * - `=` の右は、仕様に書いた対象（`&<対象>`）。対象を、分類の対象の型に合わせて、先に `let v<n>` に受けていても、その `v<n>`
+     *   ではない。
+     * - 当たらない場合のないパターン（`optional` を外さず、union のアームが一つだけ）は、`else` を付けず、一行で書く。
+     * - `else` を持つ `let` は、三行に分ける（`else {` で行を分け、中に `return Err(…);`、`};` で閉じる）。
+     *
+     * @adr.context 要求の「絞り込んだ値」の表は、束ね方を、絞り込みの種類（`CaseTyping.by`）ごとの行で決めていた。`presence` の行は
+     *   `Some(v<n>)`、`variant` の行は `<Union>::<アーム>(v<n>)` で、どちらも、`match` のパターンが束ねる書き方。`let … else` は、
+     *   `predicate` の行にだけ、あった。述語で決まる分類の `match` のパターンは、分類の enum のケース（`<C>::<ケース>`）で、値を
+     *   束ねない。そのケースが、`presence` や `variant` の `as` を持つとき（`classify Stock of findItem { InStock: findItem as Item;
+     *   SoldOut: findItem as Item; Unknown; }`）、表の、どの行でも、書けなかった。対象の型が、union の `optional` のとき
+     *   （`Page?` を、アームの型 `Title` に絞る）のパターンも、なかった。
+     * @adr.consequence 述語で決まる分類のアームの絞り込みは、どれも、同じ形になる。基底は、絞り込みの種類を読まずに、二つの型
+     *   だけから、パターンを作る。
+     * @adr.alternative `match` の対象を、判定の結果と、値の組にして、パターンで束ねる
+     *   （`match (classify_stock(…)?, &item) { (Stock::InStock, Some(v0)) => …, … }`）: 組の、当たらない並び（`(Stock::InStock, None)`）を
+     *   受けるアームが、要る。残りを受けるパターン（`_`）を書かない決まりと、合わない
+     * @adr.alternative `if let <パターン> = &<対象> { <本体> } else { <分類の誤り> }` で、本体を包む: 本体が、一段、深くなる。値を返す
+     *   アームでは、`if` の式の両側の型を、そろえることになる
+     */
+    @adr.proposed
+    RUST_ADR42;
+
+    /**
+     * 配線の本体の `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」）で、述語で決まる分類のアームの本体が、絞り込んだ対象を
+     * 使わなければ、そのアームに、値を取り出す `let`（決定 RUST_ADR42 の `let … else`）を置かない。
+     *
+     * @adr.context 要求は、型で決まる分類のパターンについて、束ねるのは、アームの本体が、その名前を使うときだけ、と決めていた
+     *   （使わなければ `Some(_)`）。述語で決まる分類のアームの `let … else` については、決めていなかった。使わない名前を束ねる
+     *   `let` に、Rust のコンパイラは、warning を出す。
+     * @adr.consequence 絞り込んだ対象を使わないアーム（`SoldOut => throw Bad;`）は、式のアームのまま、一行で書ける。そのアームでは、
+     *   値が、絞り込んだ型に当たることを、確かめない（`as` が、型で決まる絞り込みなら、判定の関数が、ケースを返す前に、確かめて
+     *   いる: `Requirement.RUST_REQ7` の「分類」の、ケースの結果の式）。
+     * @adr.alternative 使わなくても、束ねずに置く（`let Some(_) = &item else { … };`）: どのアームも、型を確かめる。判定の関数が、
+     *   もう確かめたことを、アームごとに、もう一度書く。式で済むアームが、ブロックになる
+     */
+    @adr.proposed
+    RUST_ADR43;
+
+    /**
+     * 配線の本体の `match`（`Requirement.RUST_REQ8` の「絞り込んだ値」）で、述語で決まる分類のアームが、対象を、パターンで
+     * 取り出した上で、さらに scalar に絞り込むとき（`string?` の対象を `Email` に）は、`let … else` が束ねた名前を、scalar で包んだ
+     * 式に、置き換える（`let Some(v0) = &contact else { … };` と、`Email(<String>::clone(&v0))`）。
+     *
+     * @adr.context 要求は、scalar への絞り込みを、「束ねずに、`<scalar>(<値>)` で包む」と決めていた（`string` の `addr` を
+     *   `Email(<String>::clone(&addr))` に）。対象が `string?` のときは、値を、`Some` から取り出さないと、包めないが、取り出しと、
+     *   包むことの、両方が要る場合は、決めていなかった。
+     * @adr.consequence 包んだ式は、使う所ごとに、書く（`Email(…)` を、名前に受けない）。`string` の対象のときと、同じ。
+     * @adr.alternative 包んだ値を、名前に受ける（`let v1: Email = Email(<String>::clone(&v0));`）: 使う所は、名前で済む。取り出さずに
+     *   包むとき（名前に受けない）と、書き方が分かれる
+     */
+    @adr.proposed
+    RUST_ADR44;
+
+    /**
+     * 配線の本体の、述語で決まる状態の分類での `match`（`match (by C)`。`Requirement.RUST_REQ8` の「match」）は、`match` の前に、
+     * 対象の状態を読まない。アームが、絞り込んだ状態を使うなら、そのアームのブロックの頭で、その状態を読み
+     * （`let <状態> = self.<状態>.get()?;`）、続けて、絞り込んだ値を取り出す `let … else`（決定 RUST_ADR42）を置く。アームの中の、
+     * その状態の参照は、その値を使い、読み直さない。
+     *
+     * ```rust
+     * // match (by app.Session)
+     * match super::classify_session(&*self.session)? {
+     *     // Active: token は app.Email
+     *     Session::Active => {
+     *         let token = self.token.get()?;
+     *         let Some(v0) = &token else {
+     *             return Err(hozo_runtime::ClassificationError { classify: "app.Session", hits: Vec::new() }.into());
+     *         };
+     *         self.token.keep(&v0)?;
+     *     }
+     * ```
+     *
+     * @adr.context 言語は、状態の分類での `match` のアームの中の、対象の状態の名前を、「`match` が読んだ値」と決めている
+     *   （`main/docs/types.md`「アームの中の対象の型」）。型で決まる状態の分類では、基底は、`match` の前に、状態を読み、その値を
+     *   分ける。述語で決まる状態の分類では、判定の関数が、分類の単位（`<C>State`）の述語を呼ぶだけで、基底が出す `match` は、
+     *   状態の値を持たない。アームが、絞り込んだ状態を使うときの、値の出どころが、要求になかった。
+     * @adr.consequence 絞り込んだ状態を使わないアームと、状態を使わない `match` は、状態を読まない。読むアームでは、判定の後に、
+     *   状態を、もう一度読むことになる: 判定と、読むことの間に、状態が変わっていれば、`let … else` が、分類の誤りを返す。
+     * @adr.alternative `match` の前に、対象の状態を、すべて読む: どのアームも、同じ値を使える。状態を使わない `match`
+     *   （`Shopping => show("shopping");`）でも、対象の状態を、すべて読むことになる
+     */
+    @adr.proposed
+    RUST_ADR45;
   }
 }
