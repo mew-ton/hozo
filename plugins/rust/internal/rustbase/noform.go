@@ -2,12 +2,14 @@ package rustbase
 
 import (
 	"reflect"
+	"strings"
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
 // このファイルは、要求が、もともと断ると決めている形: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22（基底が、まだ Rust の形を
-// 持たない宣言は、出力しない）と、Requirement.RUST_REQ21（リテラルの型を使うのは、基底が Rust の形を持つ位置だけ）。
+// 持たない宣言は、出力しない）と、Requirement.RUST_REQ21（リテラルの型を使うのは、基底が Rust の形を持つ位置だけ）と、
+// Requirement.RUST_REQ23（Rust の名前を出す位置の名前は、語を持つ）。
 
 const noFormTail = "。トランスパイラ rust は、まだ、その Rust の形を持たない"
 
@@ -139,4 +141,93 @@ func usesLiteralType(v reflect.Value) bool {
 		}
 	}
 	return false
+}
+
+// checkWords は RUST_REQ23: 名前空間 N の宣言が、Rust の名前を出す位置（宣言の名前、フィールド、引数、union のアーム、述語で決まる分類の
+// ケース、単位の対象の配線の val と for の変数）に持つ名前のうち、語が一つもないもの（`_` だけでできた名前。語の切り方は
+// Requirement.RUST_REQ3）を、断る。位置は、その名前を持つ宣言。名前ごとに一つ。断ったものがあれば、真。
+func (e *emitter) checkWords() bool {
+	found := false
+	check := func(d ir.Decl, what, name string) {
+		if len(words(name)) == 0 {
+			found = true
+			e.errorf(codeNoWord, ir.NameOf(d), "%s %s の%s %s は、語を持たない（Rust の名前を作れない）", ir.KindOf(d), ir.NameOf(d), what, name)
+		}
+	}
+	e.wordCheck = check
+	params := func(d ir.Decl, ps []ir.OpParam) {
+		for _, p := range ps {
+			check(d, "引数", p.Name)
+		}
+	}
+	for _, d := range e.ns.Decls {
+		switch x := d.(type) {
+		case ir.Model:
+			if !e.typeDecl(d) {
+				continue
+			}
+			e.checkDeclName(d)
+			for _, f := range x.Fields {
+				if isLiteralType(f.Type) {
+					continue // リテラルの型のフィールドは、Rust の名前を出さない（コメントの行に、仕様の名前を写すだけ）
+				}
+				check(d, "フィールド", f.Name)
+			}
+		case ir.Union:
+			if x.Variant != ir.UnionArms {
+				continue
+			}
+			e.checkDeclName(d)
+			for _, a := range x.Arms {
+				check(d, "アーム", a.Name)
+			}
+		case ir.Scalar:
+			e.checkDeclName(d)
+		case ir.Exception:
+			e.checkDeclName(d)
+			params(d, x.Params)
+		case ir.State:
+			e.checkDeclName(d)
+		case ir.Classify:
+			if x.DecidedBy != ir.DecidedPredicate {
+				continue // 型で決まる分類と、対象のない分類は、何も出さない
+			}
+			e.checkDeclName(d)
+			for _, cs := range x.Cases {
+				check(d, "ケース", cs.Name)
+			}
+		case ir.Read:
+			e.checkDeclName(d)
+			params(d, x.Params)
+		case ir.Effect:
+			e.checkDeclName(d)
+			params(d, x.Params)
+		}
+	}
+	for _, o := range e.ops {
+		d := ir.Decl(*o)
+		e.checkDeclName(d)
+		params(d, o.Params)
+		if e.place(o) != placeWiring {
+			continue
+		}
+		ir.WalkStatements(o.Body.Statements, func(st ir.Statement) {
+			switch s := st.(type) {
+			case ir.ValStmt:
+				check(d, "val", s.Name)
+			case ir.ForStmt:
+				check(d, "for の変数", s.Var)
+			}
+		})
+	}
+	e.wordCheck = nil
+	return found
+}
+
+// checkDeclName は、宣言 d の名前（宣言した名前空間より後ろの、セグメントごと）。
+func (e *emitter) checkDeclName(d ir.Decl) {
+	name := ir.NameOf(d)
+	for _, seg := range strings.Split(strings.TrimPrefix(name, e.view.Viewer+"."), ".") {
+		e.wordCheck(d, "宣言の名前", seg)
+	}
 }

@@ -23,6 +23,7 @@ const (
 	codeSourceDir   = "RUST_REQ20"    // 出力先が、source_dir の下にない
 	codeLiteralType = "RUST_REQ21"    // 宣言が、リテラルの型を、Rust の形のない位置に使う
 	codeNoForm      = "RUST_REQ22"    // 基底が、まだ Rust の形を持たない宣言
+	codeNoWord      = "RUST_REQ23"    // Rust の名前を出す位置の名前が、語を持たない
 	codeInternal    = "RUST-INTERNAL" // 生成器の不具合と、まだ実装していない形
 )
 
@@ -70,8 +71,10 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic) {
 	e.checkNoForm()
 	e.checkLiteralTypes()
 	e.checkUnimplemented()
-	e.checkIdentifiers()
-	e.checkNames()
+	if !e.checkWords() {
+		// 語のない名前からは、空の名前ができ、互いに当たる: 当たる名前（RUST_REQ16）は、数えない
+		e.checkNames()
+	}
 	if len(e.errs) > 0 {
 		// 配線の本体が持つ、RUST_REQ22 の書き方（try、型を unknown にそろえる式）は、本体を書くときに分かる: 宣言を断ったときも、
 		// それだけは、足す（ほかの診断は、断った宣言から生じたものでありうるので、足さない）
@@ -99,6 +102,8 @@ type emitter struct {
 	transpiler string
 	p          *ir.Program
 	ns         *ir.Namespace // N
+	// wordCheck は、checkWords が走る間だけ持つ、名前一つの確かめ（noform.go）。
+	wordCheck func(d ir.Decl, what, name string)
 
 	// dir は Dir(U, N)。mods は、出力のパスの、crate より後ろのモジュールの名前（Requirement.RUST_REQ2 の「モジュールとパス」）。
 	dir  string
@@ -479,9 +484,9 @@ func (e *emitter) prepare() {
 		if m, known := e.declNS[fqn]; known && m != e.view.Viewer && e.depOf[m] == nil {
 			d := &dep{namespace: m}
 			for _, seg := range strings.Split(m, ".") {
-				d.typeName += typeForm(seg)
+				d.typeName += typeWords(seg)
 			}
-			d.typeName += "Ops"
+			d.typeName = leadDigit(d.typeName + "Ops")
 			if ns := e.p.Namespace(m); ns != nil {
 				for _, decl := range ns.Decls {
 					if o, ok := ir.As[ir.Op](decl); ok && called[o.Name] {
@@ -586,9 +591,9 @@ func (e *emitter) nameParams() {
 	for _, d := range e.deps {
 		segs := strings.Split(d.namespace, ".")
 		for i, seg := range segs {
-			segs[i] = funcForm(seg)
+			segs[i] = funcWords(seg)
 		}
-		d.param = strings.Join(segs, "_")
+		d.param = leadDigit(strings.Join(segs, "_"))
 		if keywords[d.param] {
 			d.param += "_"
 		}
@@ -628,7 +633,7 @@ func (e *emitter) seamsOf(o *ir.Op) []seam {
 		}
 		method := funcForm(short(o.Name))
 		for _, seg := range strings.Split(app.Decorator, ".") {
-			method += "_" + funcForm(seg)
+			method += "_" + funcWords(seg)
 		}
 		out = append(out, seam{method: method, decorator: app.Decorator, transpiler: transpiler})
 	}
