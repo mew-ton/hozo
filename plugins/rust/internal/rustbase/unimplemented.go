@@ -8,12 +8,9 @@ import (
 // 間違ったコードを黙って出さない: コード RUST-INTERNAL の診断（メッセージは「まだ実装していない: <何>」と、宣言の FQN。位置は、
 // その宣言）を返す。要求が、もともと断ると決めている形（RUST_REQ21、RUST_REQ22）は、noform.go。
 //
-// **まだ実装していない形の一覧**（持ち主は、ここ）。確かめるのは、TestNotYet の入力（括弧の中が、入力の名前）。
+// **まだ実装していない形の一覧**（持ち主は、ここ）。検査を通る仕様で、この診断になる形は、いまは、ない。
 //
-// 宣言の形（checkUnimplemented。入力 notyet）:
-//   - フィールドのない model（未決: #444）
-//
-// checkUnimplemented と wiring.go は、次の形も断るが、検査を通る仕様では、ほかの診断が先に出るので、入力を持たない:
+// checkUnimplemented と wiring.go は、次の形を断るが、検査を通る仕様では、ほかの診断が先に出るので、テストの入力を持たない:
 //   - return で終わらない、値を返す配線: 検査（WIRE_REQ3）が通さない
 //   - 型の決まらない val（Statement の type がない。`val x = none;`）: 検査（TYPE_REQ23）が通さない
 //   - bind で埋まる引数を持つ op と、bind で埋まる位置を持つ呼び出し: 位置を持つのは、bind の宣言を持つ名前空間から見たときだけで、
@@ -29,17 +26,6 @@ func (e *emitter) notYet(d ir.Decl, what string) {
 
 // checkUnimplemented は、名前空間 N の宣言のうち、まだ実装していない形を持つものを、断る。
 func (e *emitter) checkUnimplemented() {
-	for _, d := range e.ns.Decls {
-		switch x := d.(type) {
-		case ir.Model:
-			if !e.typeDecl(d) {
-				continue
-			}
-			if x.Index == nil && len(x.Fields) == 0 {
-				e.notYet(d, "フィールドのない model")
-			}
-		}
-	}
 	for _, o := range e.ops {
 		d := ir.Decl(*o)
 		if sig := e.view.Signature(o.Name); sig != nil && len(sig.Bound) > 0 {
