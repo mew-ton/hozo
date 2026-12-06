@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR84）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR85）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR84 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR85 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1162,5 +1162,47 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR84;
+
+    /**
+     * 配線の本体の、述語で決まる分類での `match`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8` の「match」の「絞り込んだ値」）で、
+     * アームの中の対象が、並びの要素を scalar に替えた型（`string[]` を `Email[]` に）のとき、対象を使う文の前に、同じ長さの
+     * スライスを作り、要素ごとに変えて写すループを置き、写した先の `v<n>` を、対象の式にする。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * classify Many of string[] { AllMail: string[] as Email[]; Mixed; }
+     * ```
+     *
+     * ```go
+     * // 仕様: AllMail => send(addrs);（send の引数の型は Email[]）
+     * case ManyAllMail:
+     * 	var v0 []Email
+     * 	if addrs != nil {
+     * 		v0 = make([]Email, len(addrs))
+     * 		for i, e := range addrs {
+     * 			v0[i] = Email(e)
+     * 		}
+     * 	}
+     * 	return o.Send(ctx, v0)
+     * ```
+     *
+     * @adr.context `Requirement.GO_REQ8` の「絞り込んだ値」の、絞り込みの種類が `predicate` の行は、Go の型が違えば、対象を
+     *   `<絞り込んだ型>(<対象>)` に置き換える、と決めている。言語は、`string[]` の対象を `Email[]` に絞り込むケースを、通す
+     *   （`main/docs/types.md`「絞り込める型」）。その行を当てた式 `[]Email(addrs)` は、Go では、コンパイルできない: 要素の型が
+     *   違うスライスは、変換できない。scalar の並びを、元の型の並びの位置に置く向き（`Email[]` を `string[]` に）は、「値」の
+     *   「型をそろえる」の `array` の行が、要素ごとに写すループで書く、と決めている。
+     * @adr.consequence 要素の式は、要素の型で決まる: scalar に替えるなら `Email(e)`、省略可能な要素（`string?[]` を `Email?[]` に）
+     *   なら `(*Email)(e)`（決定 GO_ADR82 と同じ、ポインタの型のままの変換）、並びの要素（`string[][]`）なら、もう一段の
+     *   ループ。省略可能な並び（`string[]?`）は、Go の型が、スライスのままなので、同じループで、`nil` は `nil` のまま。
+     *   ループは、対象を使う文ごとに、その文の前に置く（アームのブロックが、対象を二つの文で使えば、二度写す）。写した
+     *   スライスは、もとのスライスと、要素を共有しない。
+     * @adr.alternative アームの頭で、一度だけ写す: 対象を使わないアームにも、ループを置くことになるか、使うかどうかを先に
+     *   調べることになる。状態の分類では、状態を、文ごとに読み直すので、アームの頭で写した値は、古くなりうる
+     * @adr.alternative パッケージ runtime に、要素の型を変える総称の関数を置いて、呼ぶ（`runtime.Each(addrs, …)`）: 入れ子の並びと、
+     *   省略可能な要素で、渡す関数が、入れ子になる。「型をそろえる」の `array` の行（その場のループ）と、書き方が分かれる
+     * @adr.alternative `unsafe` で、スライスの型を読み替える: 生成するコードが、Go の型の検査を外すことになる
+     */
+    @adr.proposed
+    GO_ADR85;
   }
 }

@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR66）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR67）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR66 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR67 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1750,5 +1750,47 @@ namespace hozo.decisions {
     @adr.amends(Decision000.RUST_ADR64)
     @adr.proposed
     RUST_ADR66;
+
+    /**
+     * 配線の本体の、述語で決まる分類での `match`（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ8` の「match」の「述語で決まる
+     * 分類のアームの絞り込み」）で、アームの中の対象が、並びの要素を scalar に替えた型（`string[]` を `Email[]` に）のとき、対象を
+     * 値として使う位置の式は、写した対象の値に、`.into_iter()`、要素を変える `.map(…)`、`.collect::<絞り込んだ型>()` を続けた式。
+     *
+     * ```hozo
+     * scalar Email extends string;
+     * classify Many of string[] { AllMail: string[] as Email[]; Mixed; }
+     * ```
+     *
+     * ```rust
+     * // 仕様: AllMail => addrs;（戻り値の型は Email[]）
+     * Many::AllMail => <Vec<String>>::clone(&addrs).into_iter().map(Email).collect::<Vec<Email>>(),
+     * ```
+     *
+     * | 絞り込み | 対象の値に続ける式 |
+     * |---|---|
+     * | `string[]` を `Email[]` に | `.into_iter().map(Email).collect::<Vec<Email>>()` |
+     * | `string[]` を `Work[]` に（`scalar Work extends Email`） | `.into_iter().map(Email).map(Work).collect::<Vec<Work>>()` |
+     * | `string?[]` を `Email?[]` に | `.into_iter().map(\|v0\| v0.map(Email)).collect::<Vec<Option<Email>>>()` |
+     * | `string[][]` を `Email[][]` に | `.into_iter().map(\|v0\| v0.into_iter().map(Email).collect::<Vec<Email>>()).collect::<Vec<Vec<Email>>>()` |
+     * | `string[]?` を `Email[]?` に | `.map(\|v0\| v0.into_iter().map(Email).collect::<Vec<Email>>())` |
+     *
+     * @adr.context `Requirement.RUST_REQ8` は、述語で決まる分類のアームで、対象を scalar に絞り込むとき、写した値を
+     *   `<scalar>(…)` で包み、省略可能な scalar に絞り込むとき、対象の値に `.map(<scalar>)` を続ける、と決めている（決定
+     *   RUST_ADR62）。言語は、`string[]` の対象を `Email[]` に絞り込むケースも、通す（`main/docs/types.md`「絞り込める型」）。
+     *   `Vec<String>` と `Vec<Email>` は、別の型で、要素を、一つずつ包み直すことになるが、その式が、決まっていなかった。基底
+     *   `rust` は、この形を持つ仕様を、コード `RUST-INTERNAL` で、断っていた。
+     * @adr.consequence 式は、一つの式のままで、`let` を置かない（省略可能を外す `string[]?` を `Email[]` に、のときだけ、ほかの
+     *   省略可能を外す絞り込みと同じ `let … else` で取り出してから、続ける）。`.collect` には、絞り込んだ型を、いつも書く:
+     *   値を置く位置から、型が決まらない所（`for` の並び）でも、同じ式で通る。クロージャの引数の名前は、配線の本体の途中の値と
+     *   同じ `v<n>`。対象の値は、写してから変えるので、もとの値は、変わらない。
+     * @adr.alternative `.iter().cloned().map(…)` で、写さずに辿る: 対象の値を、値を置く位置で写す決まり（`<<型>>::clone(&<式>)`）と、
+     *   書き方が分かれる
+     * @adr.alternative `.collect()` に、型を書かない: 型が、置く位置から決まる所では通るが、決まらない所で、コンパイルできない。
+     *   位置によって、式が変わる
+     * @adr.alternative パッケージ hozo_runtime に、並びの要素を包み直す関数を置いて、呼ぶ: 入れ子の並びと、省略可能な要素で、
+     *   渡す関数が、入れ子になり、標準のメソッドで書ける式を、ランタイムの関数で隠す
+     */
+    @adr.proposed
+    RUST_ADR67;
   }
 }
