@@ -1,0 +1,360 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8 の「match」の表の行を、一か所ずつ使う: 標準の分類と、型で決まる分類の
+// 「分け方」、「絞り込んだ値」、「アームの本体」、使われ方。各 op の上のコメントが、その op が確かめる行。
+// 述語で決まる分類は、入力 predicates。
+
+/** match の形 */
+namespace app {
+  scalar Email extends string;
+  model Title { title: string; }
+  model Problem { reason: string; }
+  // 型の輪: Item の next は Option<Box<Item>>。Chain のアーム More は Box<Option<Link>>、Link の rest は Option<Box<Chain>>
+  model Item { name: string; hot: boolean; flag: boolean?; next: Item?; }
+  model Link { label: string; rest: Chain?; }
+  union Page { Ready: Title; Failed: Problem; Code: int; Note: string?; Off: "off"; }
+  union Chain { End: Title; More: Link?; }
+  // 同じ型のアームを二つ持つ union
+  union Pair { Left: Title; Right: Title; Num: int; }
+  exception Missing;
+  exception Bad(reason: string, code: int?);
+  exception Full(lines: string[]);
+
+  state log: list<string>;
+  state stage: single<Page>;
+  state token: nullable<Email>;
+  effect fn say(text: string): effects log.post;
+  effect fn sayMaybe(text: string?): effects log.post;
+  effect fn sayAll(texts: string[]): effects log.post;
+  effect fn keep(email: Email): effects token.put;
+  /** 人が書く葉 */
+  fn findItem(name: string): Item?;
+  fn fail(): never throws Missing;
+
+  // 型で決まる分類（variant）: 残りのケースが、残りのアーム（Note、Off）を受ける
+  classify PageKind of Page { IsReady: Page as Title; IsFailed: Page as Problem; IsCode: Page as int; Rest: Page as else; }
+  // variant: 残りのケースがなく、リテラルの型のアームを、ケースが受ける。どのケースにも入らないアームは、分類の誤り
+  classify Shown of Page { ShowsTitle: Page as Title; ShowsOff: Page as "off"; }
+  // variant: 型を書いたケースが、同じ型のアームを二つ受ける。残りのアームがちょうど一つの、残りのケース（対象は int になる）
+  classify Side of Pair { Titled: Pair as Title; Counted: Pair as else; }
+  // variant: 残りのケースが受ける、ただ一つのアームが、型の輪の中（対象は Link? になる）
+  classify ChainKind of Chain { Ended: Chain as Title; Linked: Chain as else; }
+  // presence: ない側のケース（as none）、op の分類の残りのケース、ない側を受けるケースのないもの
+  classify Present of Item? { Has: Item? as Item; Lacks: Item? as none; }
+  classify Found of findItem { Hit: findItem as Item; Miss: findItem as else; }
+  classify MustHave of Item? { Sure: Item? as Item; }
+  // literal: 真と偽、真だけ、偽だけ、boolean? の真と残り
+  classify Flag of boolean { On: boolean as true; Off: boolean as false; }
+  classify Must of boolean { Yes: boolean as true; }
+  classify MustNot of boolean { Never: boolean as false; }
+  classify Tri of boolean? { Set: boolean? as true; Unset: boolean? as else; }
+  // 型で決まる状態の分類: variant と presence
+  classify Stage of stage { Showing: stage as Title; Broken: stage as Problem; Hidden: stage as else; }
+  classify SignedIn of token { Yes: token as Email; No: token as else; }
+
+  // 標準の分類 nullable: return match。アームの並びは Some、None（書いた順によらない）。絞り込んだ値のパス、値を型にそろえる、throw
+  export fn nameOf(item: Item?): string?
+    throws Missing
+  {
+    return match (item by nullable) {
+      None => throw Missing;
+      Some => item.name;
+    };
+  }
+
+  // nullable: 束ねた名前を使わないアーム（Some(_)）、none のアーム、対象がパス（型の輪の中の、省略可能なフィールド）
+  export fn hasNext(item: Item): string? {
+    return match (item.next by nullable) {
+      Some => "next";
+      None => none;
+    };
+  }
+
+  // nullable: 型の輪の中の値を束ねた名前（&Box<Item>）を、match の対象（&**v）と、引数、パスに使う
+  export fn nextName(item: Item): string {
+    return match (item.next by nullable) {
+      Some => {
+        return match (item.next.next by nullable) {
+          Some => item.next.next.name;
+          None => item.next.name;
+        };
+      };
+      None => item.name;
+    };
+  }
+
+  // 標準の分類 list: 文の match。呼び出しのアーム、none のアーム、一つのアームが両方のケース
+  export fn count(names: string[]) {
+    match (names by list) {
+      HasItems => say("some");
+      Empty => none;
+    }
+    match (names by list) {
+      Empty, HasItems => say("any");
+    }
+  }
+
+  // variant: return match。アームの並びは、ヴァリアントの宣言の順。絞り込んだ値（引数、フィールド、核の型）、残りのケース
+  export fn describe(page: Page): string {
+    return match (page by PageKind) {
+      Rest => "other";
+      IsCode => "code";
+      IsFailed => page.reason;
+      IsReady => page.title;
+    };
+  }
+
+  // variant: else のアームは、受けるケースを名前で並べたアームと同じ。複数のケースを受けるアーム（束ねない）
+  export fn describeElse(page: Page): string {
+    return match (page by PageKind) {
+      IsReady => page.title;
+      else => "other";
+    };
+  }
+
+  // variant: リテラルの型のアーム（束ねない。アームの中の対象は、そのリテラルの式）と、分類の誤りのアーム（最後）
+  export fn shown(page: Page): string {
+    return match (page by Shown) {
+      ShowsOff => page;
+      ShowsTitle => page.title;
+    };
+  }
+
+  // variant: 同じ型のアームを二つ受けるケース（同じ名前で束ねる）。残りのアームがちょうど一つの残りのケース（束ねる。使わなければ _）
+  export fn side(pair: Pair): string? {
+    return match (pair by Side) {
+      Titled => pair.title;
+      Counted => none;
+    };
+  }
+  export fn number(pair: Pair): int? {
+    return match (pair by Side) {
+      Counted => pair;
+      else => none;
+    };
+  }
+
+  // 型の輪の中のヴァリアントが束ねた名前（&Box<Link?>）: 写す式と引数は、そのまま。.as_ref() の受け手（(**v).as_ref()）と、
+  // match の対象（&**v）は、Box を外す
+  export fn chain(chain: Chain): string? {
+    return match (chain by ChainKind) {
+      Ended => chain.title;
+      Linked => {
+        val link = chain;
+        sayMaybe(chain.label);
+        return match (chain by nullable) {
+          Some => chain.label;
+          None => link.label;
+        };
+      };
+    };
+  }
+
+  // 型の輪の中の、省略可能なフィールドの Some が束ねた名前（&Box<Chain>）を、match の対象にする（&**v）
+  export fn rest(link: Link): string? {
+    return match (link.rest by nullable) {
+      Some => {
+        return match (link.rest by ChainKind) {
+          Ended => link.rest.title;
+          Linked => none;
+        };
+      };
+      None => none;
+    };
+  }
+
+  // presence: ない側のケース、残りのケース（op の分類）、ない側を受けるケースがない（None は、分類の誤り）
+  export fn present(item: Item?): string {
+    return match (item by Present) {
+      Has => item.name;
+      Lacks => "none";
+    };
+  }
+  export fn found(name: string): string
+    throws Missing
+  {
+    val item = findItem(name);
+    return match (item by Found) {
+      Hit => item.name;
+      Miss => fail();
+    };
+  }
+  export fn sure(item: Item?): string {
+    return match (item by MustHave) {
+      Sure => item.name;
+    };
+  }
+
+  // 対象の型が、分類の対象の型と Rust で違う（Item を Item? の分類で）と、対象が名前でもパスでもない: 先に let v<n> に受ける。
+  // アームの中の対象の型が、外（仕様に書いた対象）と Rust で同じなら、置き換えない。型の輪の Box だけの違い（item.next）は、受けない
+  export fn wrapped(item: Item): string {
+    val a = match (item by Present) {
+      Has => item.name;
+      Lacks => "none";
+    };
+    say(a);
+    val b = match (item.next by Present) {
+      Has => item.next.name;
+      Lacks => "last";
+    };
+    say(b);
+    return match (true by Flag) {
+      On => "on";
+      Off => "off";
+    };
+  }
+
+  // literal: boolean（真と偽。真だけ、偽だけ: 分類の誤りのアームは、最後）、boolean?（Some(true)、Some(false) | None）
+  export fn flags(item: Item): string {
+    val a = match (item.hot by Flag) {
+      Off => "cold";
+      On => "hot";
+    };
+    say(a);
+    return match (item.flag by Tri) {
+      Unset => "unset";
+      Set => "set";
+    };
+  }
+  export fn must(item: Item) {
+    match (item.hot by Must) {
+      Yes => say("must");
+    }
+  }
+  export fn mustNot(item: Item) {
+    match (item.hot by MustNot) {
+      Never => say("never");
+    }
+  }
+
+  // 型で決まる状態の分類: 対象の状態を読んでから分ける（variant と presence）。絞り込んだ状態の値
+  export fn stageText(): string {
+    return match (by Stage) {
+      Showing => stage.title;
+      Broken => stage.reason;
+      else => "hidden";
+    };
+  }
+  export fn signedIn() {
+    match (by SignedIn) {
+      Yes => keep(token);
+      No => say("anonymous");
+    }
+  }
+
+  // 対象が状態: match の前に一度読む。アームの中の同じ状態は、その値。アームの本体だけが使う状態は、そのアームの中で読む
+  export fn tokenOrStage(): string {
+    return match (token by nullable) {
+      Some => {
+        keep(token);
+        return "token";
+      };
+      None => {
+        return match (stage by PageKind) {
+          IsReady => stage.title;
+          else => "none";
+        };
+      };
+    };
+  }
+
+  // アームの本体だけが使う状態は、そのアームの中で読む: アームをブロックで書き、頭に let（呼び出し、値、throw の引数）
+  export fn armStates(item: Item?): string[]
+    throws Full
+  {
+    match (item by nullable) {
+      Some => sayAll(log);
+      None => none;
+    }
+    val lines = match (item by nullable) {
+      Some => log;
+      None => throw Full(log);
+    };
+    return lines;
+  }
+
+  // 使われ方: val x = match（型をそろえる）、x = match、xs collect match、文の match。アームの本体: 呼び出し、「返らない」呼び出し、
+  // 引数のある throw、読まれていない val
+  export fn uses(item: Item?, names: string[]): string?[]
+    throws Missing, Bad
+  {
+    val first: string? = match (item by nullable) {
+      Some => item.name;
+      None => none;
+    };
+    val second;
+    second = match (item by nullable) {
+      Some => findItem(item.name);
+      None => fail();
+    };
+    val unused = match (names by list) {
+      HasItems => 1;
+      Empty => throw Bad("no names", 7);
+    };
+    val all: string?[];
+    for (val name of names) {
+      all collect match (second by nullable) {
+        Some => name;
+        None => first;
+      };
+    }
+    match (second by nullable) {
+      Some => sayMaybe(second.name);
+      None => throw Bad("no second");
+    }
+    return all;
+  }
+
+  // どのアームも「返らない」match: 使われ方によらず、文の match（Ok(…) で包まない。本体の最後の式）
+  export fn never(item: Item?): string
+    throws Missing, Bad
+  {
+    return match (item by nullable) {
+      Some => throw Bad(item.name);
+      None => fail();
+    };
+  }
+
+  // 受ける側の型が union の match: アームの値を、そのアームで包む
+  export fn page(item: Item?): Page {
+    return match (item by nullable) {
+      Some => { title: item.name };
+      None => 3;
+    };
+  }
+
+  // アームのブロック: 文と value（return の式）、「返らない」ブロック、文の match のブロック、ブロックの中の val と match と for
+  export fn blocks(item: Item?, names: string[]): string
+    throws Missing
+  {
+    val text = match (item by nullable) {
+      Some => {
+        val name = item.name;
+        say(name);
+        return name;
+      };
+      None => {
+        say("missing");
+        throw Missing;
+      };
+    };
+    match (names by list) {
+      HasItems => {
+        for (val name of names) {
+          say(name);
+        }
+      };
+      Empty => {
+        say(text);
+      };
+    }
+    return match (item by nullable) {
+      Some => {
+        say("again");
+        return match (item.flag by Tri) {
+          Set => "set";
+          else => text;
+        };
+      };
+      None => text;
+    };
+  }
+}

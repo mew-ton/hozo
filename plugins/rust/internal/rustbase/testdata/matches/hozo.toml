@@ -1,0 +1,6 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8（配線の本体）の
+# 「match」のうち、標準の分類と、型で決まる分類の分け方、絞り込んだ値、アームの本体、使われ方。述語で決まる分類は、入力 predicates。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust"]
+out         = "src/app"
