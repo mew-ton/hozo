@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"encoding/json"
 	"reflect"
 	"testing"
 	"time"
@@ -330,5 +331,29 @@ func TestUnmarshalJSONDuplicateKeys(t *testing.T) {
 		"c": []any{map[string]any{"n": 3.0}, map[string]any{"n": 4.0}}, "n": `{"n":1,"n":2}`, "N": 5.0}
 	if err := UnmarshalJSON([]byte(in), &data); err != nil || !reflect.DeepEqual(data, want) {
 		t.Errorf("unknown: 読んだ値 = %#v, %v（入力 %s）", data, err, in)
+	}
+}
+
+// オブジェクトを、キーと値に分ける読み方は、同じキーが二度ない JSON では、encoding/json と同じ（空白、逃がした字、
+// 文字列の中の括弧と引用符、入れ子）
+func TestUnmarshalJSONSplitsLikeEncodingJSON(t *testing.T) {
+	for _, in := range []string{
+		`{}`, ` { } `, "{\n\t\"a\" : 1 ,\r\n \"b\":[ ] , \"c\" : { } }\n",
+		`{"a":"}","b":"]\"{","c":"\\","d":["[","{\"x\":1}",{"e":"\\\"}"}],"f":-1.5e+3,"g":true,"h":null,"i":false}`,
+		`{"\u00e9":1,"é2":2,"\ud83d\ude00":3,"a\\b":4,"a\/b":5,"":6,"\"":7,"\\\"":8}`,
+		`{"a":{"a":{"a":[{"a":1},{"a":2}]}},"b":[[[]],[{}]]}`,
+	} {
+		var want map[string]any
+		if err := json.Unmarshal([]byte(in), &want); err != nil {
+			t.Fatalf("入力 %s: %v", in, err)
+		}
+		var got map[string]any
+		if err := UnmarshalJSON([]byte(in), &got); err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("表として読んだ値 = %#v, %v\nwant %#v（入力 %s）", got, err, want, in)
+		}
+		var whole any
+		if err := UnmarshalJSON([]byte(in), &whole); err != nil || !reflect.DeepEqual(whole, any(want)) {
+			t.Errorf("unknown として読んだ値 = %#v, %v\nwant %#v（入力 %s）", whole, err, want, in)
+		}
 	}
 }

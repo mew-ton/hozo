@@ -6,7 +6,7 @@
 
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::ser::{SerializeMap, SerializeSeq, Serializer};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 use std::marker::PhantomData;
 
@@ -129,13 +129,14 @@ impl Json for Duration {
 }
 
 /// `unknown` の値。`null` は、値がないことなので、読めない値（省略可能な `unknown` は、`Option` が、先に `None` と読む）。
+/// 中のオブジェクト（入れ子の中も）が、同じキーを二度持てば、読めない値。
 impl Json for serde_json::Value {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         serde::Serialize::serialize(self, s)
     }
 
     fn read<'de, D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v: serde_json::Value = serde::Deserialize::deserialize(d)?;
+        let v = Tree::read(d)?.unknown()?;
         if v.is_null() {
             return Err(de::Error::custom("null は、値がない"));
         }
@@ -230,7 +231,7 @@ impl<T: Json> Json for Vec<T> {
     }
 }
 
-/// インデックスの model の表。キーは、キーの型の文字列。
+/// インデックスの model の表。キーは、キーの型の文字列。同じキーが二度あれば、読めない値。
 impl<K: Json + Ord, T: Json> Json for BTreeMap<K, T> {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = s.serialize_map(Some(self.len()))?;
@@ -253,6 +254,9 @@ impl<K: Json + Ord, T: Json> Json for BTreeMap<K, T> {
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<BTreeMap<K, T>, A::Error> {
                 let mut out = BTreeMap::new();
                 while let Some(k) = a.next_key_seed(Seed::<K>(PhantomData))? {
+                    if out.contains_key(&k) {
+                        return Err(de::Error::custom("同じキーが、二度ある"));
+                    }
                     out.insert(k, a.next_value_seed(Seed::<T>(PhantomData))?);
                 }
                 Ok(out)
@@ -341,7 +345,8 @@ pub trait Object: Sized {
     fn read_fields<'de, A: MapAccess<'de>>(a: A) -> Result<Self, A::Error>;
 }
 
-/// model を読む。JSON が、オブジェクトでなければ、読めない値。
+/// model を読む。JSON が、オブジェクトでなければ、読めない値。同じキーが二度あれば（読み飛ばすキーでも）、読めない値:
+/// `read_fields` に渡す `MapAccess` が、[`next_key`] のたびに、確かめる。
 pub fn read_object<'de, T: Object, D: Deserializer<'de>>(d: D) -> Result<T, D::Error> {
     struct V<T>(PhantomData<T>);
 
@@ -353,11 +358,45 @@ pub fn read_object<'de, T: Object, D: Deserializer<'de>>(d: D) -> Result<T, D::E
         }
 
         fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<T, A::Error> {
-            T::read_fields(a)
+            T::read_fields(Unique {
+                inner: a,
+                seen: HashSet::new(),
+            })
         }
     }
 
     d.deserialize_map(V(PhantomData))
+}
+
+// 読んだキーを覚えて、同じキーが二度あれば、読めない値にする `MapAccess`。比べるのは、JSON の文字列を読んだ後のキー。
+// 値の中は、見ない。
+struct Unique<A> {
+    inner: A,
+    seen: HashSet<String>,
+}
+
+impl<'de, A: MapAccess<'de>> MapAccess<'de> for Unique<A> {
+    type Error = A::Error;
+
+    fn next_key_seed<K: de::DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, A::Error> {
+        let Some(key) = self.inner.next_key::<String>()? else {
+            return Ok(None);
+        };
+        if self.seen.contains(&key) {
+            return Err(de::Error::custom(format!("キー {key} が、二度ある")));
+        }
+        let v = seed.deserialize(de::value::StrDeserializer::new(&key))?;
+        self.seen.insert(key);
+        Ok(Some(v))
+    }
+
+    fn next_value_seed<V: de::DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, A::Error> {
+        self.inner.next_value_seed(seed)
+    }
+
+    fn size_hint(&self) -> Option<usize> {
+        self.inner.size_hint()
+    }
 }
 
 /// 次のキーを読む。もうなければ `None`。
@@ -412,22 +451,232 @@ pub enum Arm {
     Keys(&'static [&'static str]),
 }
 
-/// 一度、預かった JSON の値。アームを決めてから、そのアームの型で読む。
-pub struct Buffered(serde_json::Value);
+// 読んだままの JSON の値。オブジェクトは、キーと値を、書いてあった順に、同じキーが二度あっても、そのまま持つ:
+// 同じキーを確かめるのは、型に照らして読むとき（[`read_object`]、インデックスの model、`unknown`）で、無視するキーの値の
+// 中は、確かめない。`serde_json::Value` は、同じキーの、前の値を捨てるので、預かる値には、使えない。
+enum Tree {
+    // オブジェクトでも配列でもない値（文字列、数、真偽、null）
+    Leaf(serde_json::Value),
+    Array(Vec<Tree>),
+    Object(Vec<(String, Tree)>),
+}
+
+impl Tree {
+    fn read<'de, D: Deserializer<'de>>(d: D) -> Result<Tree, D::Error> {
+        struct V;
+
+        impl<'de> Visitor<'de> for V {
+            type Value = Tree;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("JSON の値")
+            }
+
+            fn visit_bool<E: de::Error>(self, v: bool) -> Result<Tree, E> {
+                Ok(Tree::Leaf(v.into()))
+            }
+
+            fn visit_i64<E: de::Error>(self, v: i64) -> Result<Tree, E> {
+                Ok(Tree::Leaf(v.into()))
+            }
+
+            fn visit_u64<E: de::Error>(self, v: u64) -> Result<Tree, E> {
+                Ok(Tree::Leaf(v.into()))
+            }
+
+            fn visit_f64<E: de::Error>(self, v: f64) -> Result<Tree, E> {
+                Ok(Tree::Leaf(v.into()))
+            }
+
+            fn visit_str<E: de::Error>(self, v: &str) -> Result<Tree, E> {
+                Ok(Tree::Leaf(v.into()))
+            }
+
+            fn visit_string<E: de::Error>(self, v: String) -> Result<Tree, E> {
+                Ok(Tree::Leaf(v.into()))
+            }
+
+            fn visit_none<E: de::Error>(self) -> Result<Tree, E> {
+                Ok(Tree::Leaf(serde_json::Value::Null))
+            }
+
+            fn visit_unit<E: de::Error>(self) -> Result<Tree, E> {
+                Ok(Tree::Leaf(serde_json::Value::Null))
+            }
+
+            fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Tree, D::Error> {
+                Tree::read(d)
+            }
+
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Tree, A::Error> {
+                let mut items = Vec::new();
+                while let Some(v) = a.next_element_seed(TreeSeed)? {
+                    items.push(v);
+                }
+                Ok(Tree::Array(items))
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Tree, A::Error> {
+                let mut entries = Vec::new();
+                while let Some(key) = a.next_key::<String>()? {
+                    entries.push((key, a.next_value_seed(TreeSeed)?));
+                }
+                Ok(Tree::Object(entries))
+            }
+        }
+
+        d.deserialize_any(V)
+    }
+
+    // `unknown` の値にする。中のオブジェクト（入れ子の中も）が、同じキーを二度持てば、読めない値。
+    fn unknown<E: de::Error>(self) -> Result<serde_json::Value, E> {
+        match self {
+            Tree::Leaf(v) => Ok(v),
+            Tree::Array(items) => {
+                let items: Result<Vec<_>, E> = items.into_iter().map(Tree::unknown).collect();
+                items.map(serde_json::Value::Array)
+            }
+            Tree::Object(entries) => {
+                let mut out = serde_json::Map::new();
+                for (key, v) in entries {
+                    if out.contains_key(&key) {
+                        return Err(de::Error::custom(format!("キー {key} が、二度ある")));
+                    }
+                    out.insert(key, v.unknown()?);
+                }
+                Ok(serde_json::Value::Object(out))
+            }
+        }
+    }
+
+    // オブジェクトの、キー `key` の、最初の値。
+    fn get<'a>(entries: &'a [(String, Tree)], key: &str) -> Option<&'a Tree> {
+        entries.iter().find(|(k, _)| k == key).map(|(_, v)| v)
+    }
+}
+
+struct TreeSeed;
+
+impl<'de> de::DeserializeSeed<'de> for TreeSeed {
+    type Value = Tree;
+
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Tree, D::Error> {
+        Tree::read(d)
+    }
+}
+
+// 預かった値から、読む。JSON の文字列から読むときと、同じに読める。
+impl<'de> Deserializer<'de> for &'de Tree {
+    type Error = serde_json::Error;
+
+    fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        match self {
+            Tree::Leaf(leaf) => leaf.deserialize_any(v),
+            Tree::Array(items) => v.visit_seq(TreeItems(items.iter())),
+            Tree::Object(entries) => v.visit_map(TreeEntries {
+                rest: entries.iter(),
+                value: None,
+            }),
+        }
+    }
+
+    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        match self {
+            Tree::Leaf(serde_json::Value::Null) => v.visit_none(),
+            _ => v.visit_some(self),
+        }
+    }
+
+    serde::forward_to_deserialize_any! {
+        bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string bytes byte_buf unit unit_struct
+        newtype_struct seq tuple tuple_struct map struct enum identifier ignored_any
+    }
+}
+
+struct TreeItems<'de>(std::slice::Iter<'de, Tree>);
+
+impl<'de> SeqAccess<'de> for TreeItems<'de> {
+    type Error = serde_json::Error;
+
+    fn next_element_seed<T: de::DeserializeSeed<'de>>(&mut self, seed: T) -> Result<Option<T::Value>, serde_json::Error> {
+        self.0.next().map(|item| seed.deserialize(item)).transpose()
+    }
+
+    fn size_hint(&self) -> Option<usize> {
+        Some(self.0.len())
+    }
+}
+
+struct TreeEntries<'de> {
+    rest: std::slice::Iter<'de, (String, Tree)>,
+    value: Option<&'de Tree>,
+}
+
+impl<'de> MapAccess<'de> for TreeEntries<'de> {
+    type Error = serde_json::Error;
+
+    fn next_key_seed<K: de::DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, serde_json::Error> {
+        let Some((key, value)) = self.rest.next() else {
+            return Ok(None);
+        };
+        self.value = Some(value);
+        seed.deserialize(TreeKey(key)).map(Some)
+    }
+
+    fn next_value_seed<V: de::DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, serde_json::Error> {
+        match self.value.take() {
+            Some(value) => seed.deserialize(value),
+            None => Err(de::Error::custom("キーより先に、値を読んだ")),
+        }
+    }
+
+    fn size_hint(&self) -> Option<usize> {
+        Some(self.rest.len())
+    }
+}
+
+// 預かったオブジェクトのキー。文字列として読む。整数として読む型（インデックスの表のキーが `i64`）には、キーの文字を、
+// JSON の整数として読んで渡す（serde_json が、JSON の文字列からキーを読むときと、同じ）。
+struct TreeKey<'de>(&'de str);
+
+impl<'de> Deserializer<'de> for TreeKey<'de> {
+    type Error = serde_json::Error;
+
+    fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        v.visit_borrowed_str(self.0)
+    }
+
+    fn deserialize_i64<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        match serde_json::from_str::<i64>(self.0) {
+            Ok(n) if !self.0.contains(char::is_whitespace) => v.visit_i64(n),
+            _ => Err(de::Error::custom(format!("キー {:?} が、整数でない", self.0))),
+        }
+    }
+
+    serde::forward_to_deserialize_any! {
+        bool i8 i16 i32 i128 u8 u16 u32 u64 u128 f32 f64 char str string bytes byte_buf option unit unit_struct
+        newtype_struct seq tuple tuple_struct map struct enum identifier ignored_any
+    }
+}
+
+/// 一度、預かった JSON の値。アームを決めてから、そのアームの型で読む。同じキーを二度持つオブジェクトも、そのまま預かり、
+/// アームの型で読むときに、読めない値になる。
+pub struct Buffered(Tree);
 
 /// JSON の値を、預かる。
 pub fn buffer<'de, D: Deserializer<'de>>(d: D) -> Result<Buffered, D::Error> {
-    serde::Deserialize::deserialize(d).map(Buffered)
+    Tree::read(d).map(Buffered)
 }
 
 impl Buffered {
     /// 預かった値のアームを、`arms`（union の宣言の順）の中の番号で返す。決まらなければ、読めない値。`name` は、union の FQN。
+    /// 同じキーが二度あれば、最初の値で決める（その値は、アームの型で読むときに、読めない値になる）。
     pub fn arm<E: de::Error>(&self, name: &'static str, arms: &[Arm]) -> Result<usize, E> {
         let hit = match &self.0 {
-            serde_json::Value::Object(o) => {
+            Tree::Object(o) => {
                 let mut hits = arms.iter().enumerate().filter(|(_, arm)| match arm {
-                    Arm::Tag(key, json) => o.get(*key).is_some_and(|v| same(v, json)),
-                    Arm::Keys(keys) => keys.iter().any(|key| o.contains_key(*key)),
+                    Arm::Tag(key, json) => matches!(Tree::get(o, key), Some(Tree::Leaf(v)) if same(v, json)),
+                    Arm::Keys(keys) => keys.iter().any(|key| Tree::get(o, key).is_some()),
                     Arm::Literal(_) => false,
                 });
                 match (hits.next(), hits.next()) {
@@ -435,8 +684,8 @@ impl Buffered {
                     _ => None,
                 }
             }
-            serde_json::Value::Array(_) | serde_json::Value::Null => None,
-            v => arms.iter().position(|arm| matches!(arm, Arm::Literal(json) if same(v, json))),
+            Tree::Array(_) | Tree::Leaf(serde_json::Value::Null) => None,
+            Tree::Leaf(v) => arms.iter().position(|arm| matches!(arm, Arm::Literal(json) if same(v, json))),
         };
         hit.ok_or_else(|| self.unreadable(name))
     }
