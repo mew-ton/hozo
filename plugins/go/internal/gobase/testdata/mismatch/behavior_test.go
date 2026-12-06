@@ -1,7 +1,7 @@
 // 生成したコードの振る舞いのテスト（docs/testing.md「単体テスト」の `plugins/go`）: 人の書いた述語が、宣言と食い違うケースを
 // 返したときの、配線の止まり方（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と食い違う
 // ケースを返したとき」。plugins/language/spec/language.hozo の約束 language.contracts.Base.PredicateMismatch。決定 LANG_ADR145、
-// GO_ADR91）。
+// GO_ADR92）。
 //
 //   - TestPredicateMismatchPanics…: 約束どおり、値の形で判る食い違いが、アームの頭で、panic で止まること（約束のテストの口が
 //     走らせる）。対象の Go の型（ポインタ、スライス、map、インターフェース）ごとに、一つずつ。
