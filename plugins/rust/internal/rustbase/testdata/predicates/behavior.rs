@@ -899,7 +899,7 @@ fn narrowing_an_array_to_an_array_of_scalars_wraps_every_element() {
     let b = "b@work".to_string();
     assert_eq!(app.mails(&vec![a.clone(), b.clone()]).unwrap(), vec![mail("a@work"), mail("b@work")]);
     assert_eq!(app.mails(&Vec::new()).unwrap(), Vec::new());
-    assert!(app.mails(&vec!["plain".to_string()]).unwrap_err().is::<Bad>());
+    assert_eq!(app.mails(&vec!["plain".to_string()]).unwrap_err().downcast_ref::<Bad>(), Some(&Bad {}));
     // 省略可能な並び: 省略可能を外さないケース（Mails）と、外すケース（Listed）
     assert_eq!(app.maybe_mails(&None).unwrap(), None);
     assert_eq!(app.maybe_mails(&Some(vec![a.clone()])).unwrap(), Some(vec![mail("a@work")]));
