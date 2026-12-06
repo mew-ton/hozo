@@ -143,7 +143,7 @@ type Requirements interface {
 	RUST_REQ2(t *testing.T)
 	// RUST_REQ3 は、要求 hozo.rustbase.Requirement.RUST_REQ3: 名前。
 	//
-	// 骨組みは、決定 RUST_ADR6 が決めた。**語**は、仕様の名前を、次の所で切ったもの: `_`、小文字か数字から大文字に変わる所、大文字が続いた後に小文字が来る所の、最後の大文字の前（`HTTPServer` は `HTTP` と `Server`、`userId` は `user` と `Id`）。
+	// 骨組みは、決定 RUST_ADR6 が決めた。**語**は、仕様の名前を、次の所で切ったもの: `_`、小文字か数字から大文字に変わる所、大文字が続いた後に小文字が来る所の、最後の大文字の前（`HTTPServer` は `HTTP` と `Server`、`userId` は `user` と `Id`）。未決: #443
 	//
 	// | 形 | 作り方 | 例 |
 	// |---|---|---|
@@ -400,7 +400,7 @@ type Requirements interface {
 	// | リテラルの型 | `write_literal(&mut m, "<キー>", <リテラルの JSON>)?;` | `let mut f<n> = false;` | `f<n> = hozo_runtime::json::read_literal(&mut a, "<キー>", <リテラルの JSON>)?`（値が違えば、読めない値） | `Ok(…)` の前に `hozo_runtime::json::required_literal(f<n>, "<キー>")?;`（フィールドの順） |
 	//
 	// - 表の関数は、どれも `hozo_runtime::json::` から書く。知らないキーは、`_` のアームで、読み飛ばす。同じキーが二度あれば、後の値。
-	// - **フィールドのない model** は、`write` の `m` に `mut` を付けず、`read_fields` の本体は、`while let Some(_) = hozo_runtime::json::next_key(&mut a)? { hozo_runtime::json::skip(&mut a)?; }` と `Ok(Self {})`（`match` は、書かない）。
+	// - **フィールドのない model** は、`write` の `m` に `mut` を付けず、`read_fields` の本体は、`while let Some(_) = hozo_runtime::json::next_key(&mut a)? { hozo_runtime::json::skip(&mut a)?; }` と `Ok(Self {})`（`match` は、書かない。未決: #444）。
 	//
 	// ### union
 	//

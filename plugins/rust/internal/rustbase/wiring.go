@@ -70,8 +70,8 @@ func (e *emitter) body(o *ir.Op) string {
 			if !ok {
 				continue
 			}
-			if got, want := e.opReturn(o), returns; got != want {
-				w.align(want, got, o.Returns, "return の呼び出しの結果")
+			if e.opReturn(o) != e.returnType(returns, o.Name) {
+				w.align(returns, o.Returns, "return の呼び出しの結果")
 				continue
 			}
 			lines = append(lines, "return "+call+";")
@@ -100,6 +100,16 @@ func (e *emitter) body(o *ir.Op) string {
 	return b.String()
 }
 
+// emitted は、op fqn が、この出力の op（単位の対象の op）か。
+func (e *emitter) emitted(fqn string) bool {
+	for _, o := range e.ops {
+		if o.Name == fqn {
+			return true
+		}
+	}
+	return false
+}
+
 // stmtKind は、まだ実装していない文 st の、呼び名（Requirement.RUST_REQ8 の「文」の表の言葉）。
 func stmtKind(st ir.Statement) string {
 	switch st.(type) {
@@ -121,23 +131,70 @@ func stmtKind(st ir.Statement) string {
 	return fmt.Sprintf("配線の文 %T", st)
 }
 
-// align は、型をそろえる必要がある位置（Rust の型 from の値を、Rust の型 to の位置に渡す）の診断: 当てはめる型 target が unknown を含めば、
-// RUST_REQ22（型を unknown にそろえる式）。そうでなければ、まだ実装していない。
-func (w *wiringBody) align(from, to string, target ir.Type, where string) {
-	if strings.Contains(to, coreTypes[ir.CoreUnknown]) && !strings.Contains(from, coreTypes[ir.CoreUnknown]) {
-		w.e.errorf(codeNoForm, w.o.Name, "op %s の配線の本体が、型を unknown にそろえる式を持つ（%s: %s）。トランスパイラ rust は、まだ、その Rust の形を持たない", w.o.Name, where, typeDisplay(target))
+// align は、型をそろえる必要がある位置（型 from の値を、型 to の位置に渡す。型がなければ、戻り値のないこと）の診断: 型を unknown に
+// そろえる式（alignsToUnknown）なら、RUST_REQ22。そうでなければ、まだ実装していない。
+func (w *wiringBody) align(from, to ir.Type, where string) {
+	if alignsToUnknown(from, to) {
+		w.e.errorf(codeNoForm, w.o.Name, "op %s の配線の本体が、型を unknown にそろえる式を持つ（%s: %s を %s に）。トランスパイラ rust は、まだ、その Rust の形を持たない", w.o.Name, where, displayOrVoid(from), displayOrVoid(to))
 		return
 	}
-	w.unimplemented("型をそろえる式（" + where + ": Rust の型 " + from + " を " + to + " に）")
+	w.unimplemented("型をそろえる式（" + where + ": " + displayOrVoid(from) + " を " + displayOrVoid(to) + " に）")
 }
 
-// call は、呼び出し c の式（`?` を付ける前。Requirement.RUST_REQ8 の「呼び出し」）と、その結果の Rust の型。書けなければ、診断を足して、
-// ok は偽。
-func (w *wiringBody) call(c *ir.Call) (expr, returns string, ok bool) {
+func displayOrVoid(t ir.Type) string {
+	if t == nil {
+		return "（値なし）"
+	}
+	return typeDisplay(t)
+}
+
+// alignsToUnknown は、型 from の値を、型 to の位置に渡すことが、型を unknown にそろえる式か（Requirement.RUST_REQ22。`T[]` → `unknown[]`、
+// `T?` → `unknown?` を含む）: 当てはめる型 to から、optional と array を外した先が unknown で、値の型 from から、同じに外した先（to の
+// optional は、from が optional のときだけ、一緒に外す。to の array は、from も array のときだけ、外せる）が unknown でない。
+func alignsToUnknown(from, to ir.Type) bool {
+	if from == nil || to == nil {
+		return false
+	}
+	for {
+		from, to = stripCase(from), stripCase(to)
+		if o, ok := to.(ir.OptionalType); ok {
+			to = o.Of
+			if fo, ok := from.(ir.OptionalType); ok {
+				from = fo.Of
+			}
+			continue
+		}
+		ta, toArray := to.(ir.ArrayType)
+		fa, fromArray := from.(ir.ArrayType)
+		if toArray && fromArray {
+			from, to = fa.Of, ta.Of
+			continue
+		}
+		break
+	}
+	return isUnknown(to) && !isUnknown(from)
+}
+
+func isUnknown(t ir.Type) bool {
+	c, ok := t.(ir.CoreType)
+	return ok && c.Name == ir.CoreUnknown
+}
+
+// returnType は、呼び出しの結果の型 t（なければ、戻り値のないこと）の Rust の型。
+func (e *emitter) returnType(t ir.Type, at string) string {
+	if t == nil {
+		return "()"
+	}
+	return e.rustType(t, at)
+}
+
+// call は、呼び出し c の式（`?` を付ける前。Requirement.RUST_REQ8 の「呼び出し」）と、その結果の型（戻り値がなければ nil）。書けなければ、
+// 診断を足して、ok は偽。
+func (w *wiringBody) call(c *ir.Call) (expr string, returns ir.Type, ok bool) {
 	e := w.e
 	if len(c.Bound) > 0 {
 		w.unimplemented("bind で埋まる位置を持つ呼び出し")
-		return "", "", false
+		return "", nil, false
 	}
 	var target string
 	var params []ir.OpParam
@@ -145,42 +202,46 @@ func (w *wiringBody) call(c *ir.Call) (expr, returns string, ok bool) {
 	case ir.OpCallee:
 		if e.declNS[callee.Op] != e.view.Viewer {
 			w.unimplemented("別の名前空間の op " + callee.Op + " の呼び出し（<M>Ops）")
-			return "", "", false
+			return "", nil, false
 		}
 		op, isOp := ir.As[ir.Op](e.lookup(callee.Op))
 		if !isOp {
 			e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ op %s の宣言がない（検査を通った IR には来ないはずの形）", w.o.Name, callee.Op)
-			return "", "", false
+			return "", nil, false
 		}
 		if ir.IsNever(op.Returns) {
 			w.unimplemented("「返らない」呼び出し（never を返す op " + callee.Op + "）")
-			return "", "", false
+			return "", nil, false
 		}
-		target, params, returns = "self."+ident(short(op.Name)), op.Params, e.opReturn(op)
+		if !e.emitted(op.Name) {
+			w.unimplemented("単位の対象でない op " + callee.Op + " の呼び出し（Leaves）")
+			return "", nil, false
+		}
+		target, params, returns = "self."+ident(short(op.Name)), op.Params, op.Returns
 	case ir.ReadCallee:
 		r, isRead := ir.As[ir.Read](e.lookup(callee.Read))
 		u := e.unitOf[callee.Read]
 		if !isRead || u == nil {
 			e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ read %s の、状態の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", w.o.Name, callee.Read, e.view.Viewer)
-			return "", "", false
+			return "", nil, false
 		}
-		target, params, returns = "self."+u.param+"."+ident(short(r.Name)), r.Params, e.rustType(r.Returns, r.Name)
+		target, params, returns = "self."+u.param+"."+ident(short(r.Name)), r.Params, r.Returns
 	case ir.EffectCallee:
 		named, isNamed := callee.Effect.(ir.NamedEffect)
 		if !isNamed {
 			w.unimplemented("直に呼ぶ組み込みの効果 " + ir.Text(callee.Effect) + "（形で決まる命令）")
-			return "", "", false
+			return "", nil, false
 		}
 		x, isEffect := ir.As[ir.Effect](e.lookup(named.Effect))
 		u := e.unitOf[named.Effect]
 		if !isEffect || u == nil {
 			e.errorf(codeInternal, w.o.Name, "op %s が呼ぶ効果 %s の、宛先の単位が、名前空間 %s にない（検査を通った IR には来ないはずの形）", w.o.Name, named.Effect, e.view.Viewer)
-			return "", "", false
+			return "", nil, false
 		}
-		target, params, returns = "self."+u.param+"."+ident(short(x.Name)), x.Params, "()"
+		target, params, returns = "self."+u.param+"."+ident(short(x.Name)), x.Params, nil
 	default:
 		w.unimplemented("本体のあるデコレータの中の、包んだ関数の呼び出し")
-		return "", "", false
+		return "", nil, false
 	}
 	// 引数は、呼ぶ先の引数の順に、`&<値>`。渡されていない省略可能な引数は `&None`
 	args := make([]string, 0, len(params))
@@ -215,13 +276,13 @@ func (w *wiringBody) call(c *ir.Call) (expr, returns string, ok bool) {
 			}
 		}
 		if !found {
-			e.errorf(codeInternal, w.o.Name, "op %s の配線の本体が読む名前 %s が、引数にない（検査を通った IR には来ないはずの形）", w.o.Name, name.Path[0])
+			w.unimplemented("引数 " + p.Name + " の値（配線の引数でない名前 " + name.Path[0] + ": val か for の変数）")
 			ok = false
 			continue
 		}
 		w.read[name.Path[0]] = true
-		if got, want := e.rustType(from, w.o.Name), e.rustType(p.Type, w.o.Name); got != want {
-			w.align(got, want, p.Type, "引数 "+p.Name)
+		if e.rustType(from, w.o.Name) != e.rustType(p.Type, w.o.Name) {
+			w.align(from, p.Type, "引数 "+p.Name)
 			ok = false
 			continue
 		}

@@ -1,4 +1,4 @@
-# plugins/rust の単体テストの入力（docs/testing.md「単体テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ16（生成する名前は、当たらない）。条件ごとに、名前空間が一つ。
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ16（生成する名前は、当たらない）。条件ごとに、名前空間が一つ。
 
 [[emit]]
 namespace   = "c.caps"

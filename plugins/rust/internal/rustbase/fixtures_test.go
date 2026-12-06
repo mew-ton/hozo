@@ -271,13 +271,33 @@ func writeCrate(t *testing.T, sourceDir string, files map[string]string) string 
 			tree.add(mods)
 		}
 	}
-	writeFile(t, filepath.Join(root, filepath.FromSlash(sourceDir), "lib.rs"), tree.render(""))
+	writeFile(t, filepath.Join(root, filepath.FromSlash(sourceDir), "lib.rs"), libModules(tree, ""))
 	return root
 }
 
-// compileCrate は、出力 files が、warning を誤りにして（RUSTFLAGS=-D warnings）、コンパイルできることと、クレートに `rustfmt --check` を
-// 掛けても、変える所がないこと（Requirement.RUST_REQ2 の「ファイル」の「整形」: mod.rs は、rustfmt を通しても変わらない形で、基底の
-// ファイルは、#[rustfmt::skip] で、rustfmt が触れない）を確かめる。ビルドしたものは、OS の一時ディレクトリの下の、決まった場所に
+// libModules は、クレートのルートのファイルの、mod の宣言（名前の辞書順）。`#[rustfmt::skip]` は、付けない: 人が書くファイルに
+// 当たり、rustfmt は、ここから、出力の mod.rs を辿る（compileCrate の rustfmt --check が、mod.rs を見る）。
+func libModules(t *modTree, indent string) string {
+	var names []string
+	for name := range t.kids {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	var b strings.Builder
+	for _, name := range names {
+		if k := t.kids[name]; len(k.kids) > 0 {
+			b.WriteString(indent + "pub mod " + name + " {\n" + libModules(k, indent+"    ") + indent + "}\n")
+			continue
+		}
+		b.WriteString(indent + "pub mod " + name + ";\n")
+	}
+	return b.String()
+}
+
+// compileCrate は、出力 files が、warning を誤りにして（RUSTFLAGS=-D warnings）、コンパイルできることと、クレートのルートのファイルに
+// `rustfmt --check` を掛けても、変える所がないこと（Requirement.RUST_REQ2 の「ファイル」の「整形」: rustfmt は、ルートから、出力の
+// mod.rs を辿る。mod.rs は、rustfmt を通しても変わらない形で、基底のファイルは、mod.rs の #[rustfmt::skip] で、rustfmt が触れない）を
+// 確かめる。ビルドしたものは、OS の一時ディレクトリの下の、決まった場所に
 // 置く（二度目から、依存をビルドし直さない）。extra は、クレートに足す、人が書くファイル（ルートからの相対パス → 内容）。
 func compileCrate(t *testing.T, sourceDir string, files, extra map[string]string, cargoArgs ...string) (string, error) {
 	t.Helper()

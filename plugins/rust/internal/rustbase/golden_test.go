@@ -150,10 +150,10 @@ func rejects(t *testing.T, name, code string) {
 }
 
 // TestNotYet は、要求（plugins/rust/spec/rust.hozo）にあるが、まだ実装していない形（unimplemented.go と wiring.go）を持つ仕様が、コード
-// RUST-INTERNAL の、「まだ実装していない: …」の診断で断られること: 形を当て推量したコードを、黙って出さない。入力 notyet は、宣言の形、
-// 入力 notyetwiring は、配線の本体の書き方。実装したら、その行を、ここのゴールデンから、要求のテストの入力へ移す。
+// RUST-INTERNAL の、「まだ実装していない: …」の診断で断られること: 形を当て推量したコードを、黙って出さない。入力ごとの形は、
+// unimplemented.go の頭のコメントの一覧。実装したら、その行を、ここのゴールデンから、要求のテストの入力へ移す。
 func TestNotYet(t *testing.T) {
-	for _, name := range []string{"notyet", "notyetwiring"} {
+	for _, name := range []string{"notyet", "notyetnames", "notyetwiring", "notyetleaf"} {
 		t.Run(name, func(t *testing.T) {
 			rejects(t, name, codeInternal)
 			for _, d := range emitDiagnostics(t, name) {

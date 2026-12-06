@@ -8,6 +8,7 @@ RUST-INTERNAL	a.Size	まだ実装していない: 述語で決まる分類（cla
 RUST-INTERNAL	a.Sync	まだ実装していない: 述語で決まる分類（classify.rs）（classify a.Sync）
 RUST-INTERNAL	a.clearRows	まだ実装していない: 宛先が分類の遷移の効果（effect a.clearRows）
 RUST-INTERNAL	a.refresh	まだ実装していない: 宛先が分類の遷移の効果（effect a.refresh）
+RUST-INTERNAL	a.addAsBig	まだ実装していない: 行の遷移を持つ効果（effect a.addAsBig）
 RUST-INTERNAL	a.addBig	まだ実装していない: 効果の入口の確かめ（引数 row）（effect a.addBig）
 RUST-INTERNAL	a.leaf	まだ実装していない: 葉の op（Leaves）（op a.leaf）
 RUST-INTERNAL	a.fail	まだ実装していない: never を返す op（op a.fail）

@@ -1,4 +1,4 @@
-# plugins/rust の単体テストの入力（docs/testing.md「単体テスト」）: 要求（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）にあるが、まだ実装していない、配線の本体の書き方（TestNotYet）。
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: 要求（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ8）にあるが、まだ実装していない、配線の本体の書き方（TestNotYet）。
 
 [[emit]]
 namespace   = "a"

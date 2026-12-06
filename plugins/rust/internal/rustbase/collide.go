@@ -5,8 +5,20 @@ import (
 )
 
 // このファイルは plugins/rust/spec/rust.hozo の Requirement.RUST_REQ16（生成する名前は、当たらない）。基底は、名前を付け替えない:
-// 当たる仕様を、断る。数えるのは、基底が、いま出す名前だけ（Leaves、Seams、<M>Ops、分類の enum、判定の関数、中身のメソッド
-// `<op>_body`、val と for の変数は、それを持つ仕様を、unimplemented.go と wiring.go が、先に断る）。
+// 当たる仕様を、断る。
+//
+// **数える名前の一覧**（持ち主は、ここ。決定 RUST_ADR18）: 数えるのは、実装が、いま出す名前だけ。
+//
+//   - N のモジュールの直下の、型の名前: model、scalar、exception の型。状態の単位 `<状態>State`。ops.rs を作る名前空間（N の op が
+//     一つでもある）でだけ、`Ops` と `Impl`。Rust が初めから見せている名前（preludeNames）と、予約語 `Self`
+//   - N のモジュールの直下の、値の名前: 効果の定数
+//   - 一つの構造体のフィールド（model のフィールド、例外の引数）
+//   - 一つの状態の単位のメソッド: その単位に出す、形で決まる問い合わせ（`is_empty`、`get`）と、read と、効果
+//   - `Ops` のメソッド（export の op）。`Impl` のメソッド（op と `new`）
+//   - 一つのメソッドの引数（op、read、効果）
+//
+// 要求が挙げる、ほかの名前（`Leaves`、`Seams`、`<M>Ops`、分類の enum とヴァリアントと判定の関数、形で決まる命令、ケースの述語、
+// 中身のメソッド `<op>_body`、val と for の変数）は、数えない: それを出す形を持つ仕様は、unimplemented.go の一覧が、先に断る。
 
 // nameSet は、一つの場所（モジュール、構造体、trait、メソッド）の名前と、それを生んだ宣言。
 type nameSet struct {

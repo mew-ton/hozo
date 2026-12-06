@@ -700,30 +700,21 @@ namespace hozo.decisions {
      *
      * - メッセージは、`まだ実装していない: <何>（<宣言の種類> <宣言の FQN>）`。位置は、その宣言。配線の本体の書き方なら、
      *   `まだ実装していない: <何>（op <op の FQN> の配線の本体）` で、位置は、その op。
-     * - 診断を一つでも返した出力は、ファイルを、一つも返さない（形を当て推量したコードも、その宣言だけを落としたコードも、出さない）。
+     * - 診断を一つでも返した出力は、ファイルを、一つも返さない。
      * - 要求が、断ると決めている形（`Requirement.RUST_REQ16`〜`RUST_REQ22`）は、その要求のコードで断る。`RUST-INTERNAL` は、
      *   要求のコードではなく、仕様（`plugins/rust/spec/rust.hozo`）に、例外を持たない。
-     * - 実装が、いま出す形は、型（model、scalar、exception、効果の定数。`Requirement.RUST_REQ4`）と、その JSON の読み書き
-     *   （`Requirement.RUST_REQ5`）、基底の状態の単位（形で決まる問い合わせ、read、宛先が組み込みの効果である効果）、`Ops`、`Impl`
-     *   （`Requirement.RUST_REQ7`）、`mod.rs`（`Requirement.RUST_REQ2`）と、文が、呼び出しの文か、呼び出しを返す `return` だけで、
-     *   呼ぶ先が、同じ名前空間の op、read、宣言した効果で、引数が、その配線の引数の名前そのものである配線の本体
-     *   （`Requirement.RUST_REQ8`）。
-     * - `RUST-INTERNAL` で断る形の一覧の持ち主は、`plugins/rust/internal/rustbase/unimplemented.go` の頭のコメント。
-     *   確かめるテストは、同じディレクトリの `TestNotYet`（入力 `testdata/notyet`、`testdata/notyetwiring`）。
-     * - フィールドを一つも持たない model も、この診断で断る: 要求（`Requirement.RUST_REQ5` の「model」）は、その `read_fields` の
-     *   本体の文（`while let Some(_) = … { … }` と `Ok(Self {})`）を、文の中の一行で書いていて、ファイルでの行の分け方を、
-     *   書いていない。期待する出力も、ない。
-     * - 生成する名前が当たるかの検査（`Requirement.RUST_REQ16`）が数えるのは、実装が、いま出す名前だけ: `Ops` と `Impl` は、
-     *   `ops.rs` を作る名前空間でだけ数え、`Leaves`、`Seams`、`<M>Ops`、分類の enum、中身のメソッド `<op>_body` は、数えない
-     *   （それを持つ仕様は、この決定の診断が、先に断る）。
+     * - `RUST-INTERNAL` で断る形の一覧の持ち主は、`plugins/rust/internal/rustbase/unimplemented.go` の頭のコメント。確かめる
+     *   テストも、そのコメントが名指しする。
+     * - 生成する名前が当たるかの検査（`Requirement.RUST_REQ16`）が数えるのは、実装が、いま出す名前だけ。数える名前の一覧の
+     *   持ち主は、`plugins/rust/internal/rustbase/collide.go` の頭のコメント。
+     * - 形を実装するときは、その形の、手で書いた期待する出力を、先に置き、その形を、`unimplemented.go` の一覧と、一覧が
+     *   名指しするテストの入力から、外す。
      *
-     * @adr.context プラグイン `rust` の実装を、要求の全部ではなく、手で書いた期待する出力（サンプル `tests/samples/shop-server/`
-     *   の `gen/rust/type_` と `gen/rust/store`）が確かめられる形から、置く。期待する出力がない形（union、述語で決まる分類、
-     *   葉の op、別の名前空間の op の呼び出し、継ぎ目、`match` など）は、要求の文だけから実装すると、要求の読み違いを、
-     *   比べる相手がないまま、出力にする。
-     * @adr.consequence 要求にある形を使う仕様が、`hozoc build` で、`RUST-INTERNAL` の診断になる（生成器の不具合と、同じコード。
-     *   メッセージの頭「まだ実装していない: 」で、見分ける）。形を実装するときは、期待する出力を先に置き、その形を、
-     *   `unimplemented.go` の一覧と、`TestNotYet` のゴールデンから、外す。
+     * @adr.context プラグイン `rust` の実装は、なかった。要求は、`Requirement.RUST_REQ1`〜`RUST_REQ22` の形を決めているが、
+     *   手で書いた期待する出力があるのは、サンプル `tests/samples/shop-server/` の `gen/rust/type_` と `gen/rust/store` が使う
+     *   形だけ。期待する出力がない形は、要求の文だけから実装すると、要求の読み違いを、比べる相手がないまま、出力にする。
+     * @adr.consequence 要求にある形を使う仕様が、`hozoc build` で、`RUST-INTERNAL` の診断になる。生成器の不具合と、同じコードで、
+     *   メッセージの頭「まだ実装していない: 」で、見分ける。
      * @adr.alternative 要求の文から、全部の形を実装する: 期待する出力のない形は、出力が要求のとおりかを、確かめられない
      * @adr.alternative 出せない宣言だけを、黙って落として、残りを出す: 落とした型や op を使う人のコードが、理由の分からない
      *   コンパイルエラーになる

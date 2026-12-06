@@ -1,0 +1,22 @@
+// Rust の識別子にならない名前を、位置ごとに一つ: 宣言の名前（model、scalar、exception、状態、read、効果、op）、フィールド、例外の引数、
+// read・効果・op の引数。数字が、頭でない語に来る名前（a_1、v2）は、断らない。
+
+namespace a {
+  model _ { x: int; }
+  scalar _1 extends string;
+  exception _2;
+  model Fields { _: int; _3: int; a_1: int; v2: int; }
+  exception Args(_4: int);
+  state _5: list<string>;
+  state rows: list<string>;
+  read fn _6(): string? reads rows;
+  read fn find(_7: string): string? reads rows;
+  effect fn _8(row: string): effects rows.post;
+  effect fn add(_9: string): effects rows.post;
+  export fn __() {
+  }
+  export fn run(_10: string) {
+  }
+  export fn plain(a_1: string, v2: string) {
+  }
+}

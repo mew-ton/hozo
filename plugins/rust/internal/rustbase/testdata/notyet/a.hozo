@@ -32,6 +32,8 @@ namespace a {
   // 宛先が分類の遷移の効果（基底の状態の遷移と、状態の分類の遷移）
   effect fn clearRows(): effects rows as HasItems -> Empty;
   effect fn refresh(): effects Sync as Stale -> Fresh;
+  // 行の遷移を持つ効果
+  effect fn addAsBig(row: Plain): effects rows.post as Size.Big;
   // 効果の入口の確かめ（述語で決まる分類で絞り込んだ引数）
   effect fn addBig(row: Plain on Size.Big): effects rows.post;
 

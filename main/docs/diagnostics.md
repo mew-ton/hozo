@@ -37,7 +37,7 @@ type Related struct {
 
 ### 要求のケースの名前でないコード
 
-本体と、このリポジトリのプラグイン（`plugins/`）が出すコードのうち、要求のケースの名前でないのは、Go の基底の不具合の `GO-INTERNAL` だけ。持ち主は `plugins/go/docs/plugin-go.md`「診断」。
+本体と、このリポジトリのプラグイン（`plugins/`）が出すコードのうち、要求のケースの名前でないのは、Go の基底の不具合の `GO-INTERNAL`（持ち主は `plugins/go/docs/plugin-go.md`「診断」）と、Rust の基底の `RUST-INTERNAL`（決定 RUST_ADR18）だけ。
 
 ### 前の ID
 

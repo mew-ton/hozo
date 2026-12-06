@@ -1,4 +1,4 @@
-# plugins/rust の単体テストの入力（docs/testing.md「単体テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22 の、bind の宣言。
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22 の、bind の宣言。
 
 [[emit]]
 namespace   = "web"

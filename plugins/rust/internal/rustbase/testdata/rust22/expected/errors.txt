@@ -2,4 +2,7 @@ RUST_REQ22	a.Broken	exception a.Broken は、形と本体を持つ例外。ト�
 RUST_REQ22	a.fallback	ambient a.fallback は、ambient の宣言。トランスパイラ rust は、まだ、その Rust の形を持たない
 RUST_REQ22	a.guarded	op a.guarded は、本体のあるデコレータ @a.wrapped を付けた op。トランスパイラ rust は、まだ、その Rust の形を持たない
 RUST_REQ22	a.relay	op a.relay の配線の本体が、try { … } catch を持つ。トランスパイラ rust は、まだ、その Rust の形を持たない
-RUST_REQ22	a.keepAny	op a.keepAny の配線の本体が、型を unknown にそろえる式を持つ（引数 value: unknown）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ22	a.keepAny	op a.keepAny の配線の本体が、型を unknown にそろえる式を持つ（引数 value: a.Plain を unknown に）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ22	a.listAsAny	op a.listAsAny の配線の本体が、型を unknown にそろえる式を持つ（引数 value: unknown[] を unknown に）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ22	a.eachAsAny	op a.eachAsAny の配線の本体が、型を unknown にそろえる式を持つ（引数 values: a.Plain[] を unknown[] に）。トランスパイラ rust は、まだ、その Rust の形を持たない
+RUST_REQ22	a.maybeAny	op a.maybeAny の配線の本体が、型を unknown にそろえる式を持つ（引数 value: a.Plain を unknown? に）。トランスパイラ rust は、まだ、その Rust の形を持たない

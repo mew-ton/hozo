@@ -12,7 +12,7 @@ import (
 const noFormTail = "。トランスパイラ rust は、まだ、その Rust の形を持たない"
 
 // checkNoForm は RUST_REQ22 のうち、宣言から分かるもの: 本体のあるデコレータを付けた、単位の対象の op。形と本体を持つ例外。ambient。
-// bind。位置は、その宣言（デコレータなら、付けた op。bind は、位置なし）。宣言ごとに一つ。配線の本体の try と、型を unknown に
+// bind。位置は、その宣言（デコレータなら、付けた op。bind なら、埋める状態: bind の宣言は、FQN を持たない）。宣言ごとに一つ。配線の本体の try と、型を unknown に
 // そろえる式は、本体を書くとき（wiring.go）に断る。
 func (e *emitter) checkNoForm() {
 	for _, d := range e.ns.Decls {
@@ -35,9 +35,17 @@ func (e *emitter) checkNoForm() {
 	}
 	for _, b := range e.p.Binds {
 		if b.Namespace == e.view.Viewer {
-			e.errorf(codeNoForm, "", "名前空間 %s は、bind の宣言（状態 %s）を持つ%s", e.view.Viewer, b.State, noFormTail)
+			e.errorf(codeNoForm, b.State, "state %s は、bind の宣言（bind %s to %s）で埋める状態%s", b.State, short(b.State), bindTarget(b.Target), noFormTail)
 		}
 	}
+}
+
+// bindTarget は、bind の対象の、仕様での書き方（`api.*`、`api.**`）。
+func bindTarget(t ir.BindTarget) string {
+	if t.Deep {
+		return t.Namespace + ".**"
+	}
+	return t.Namespace + ".*"
 }
 
 // checkLiteralTypes は RUST_REQ21: 名前空間 N の宣言が、基底が、まだ Rust の形を持たない、リテラルの型の使い方をしていれば、その宣言を断る。

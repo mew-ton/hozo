@@ -1,4 +1,4 @@
-# plugins/rust の単体テストの入力（docs/testing.md「単体テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17（出力先の
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ17（出力先の
 # ディレクトリの名前は、Rust のモジュールの名前になる）。source_dir（既定の src）より下の、どのディレクトリも見る。
 # 1: 大文字を含む
 [[emit]]

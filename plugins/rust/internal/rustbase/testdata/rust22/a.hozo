@@ -1,5 +1,5 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22 の条件を、一か所ずつ: 本体のあるデコレータを付けた op（guarded。位置は op）、
-// 形と本体を持つ例外（Broken）、ambient（fallback）、配線の本体の try（relay）、型を unknown にそろえる式（keepAny）。
+// 形と本体を持つ例外（Broken）、ambient（fallback）、配線の本体の try（relay）、型を unknown にそろえる式（keepAny、listAsAny、eachAsAny、maybeAny）。
 // どれでもない宣言（Plain、plain）には、出ない。
 
 namespace a {
@@ -39,5 +39,22 @@ namespace a {
   }
   export fn keepAny(row: Plain) {
     addAny(row);
+  }
+  // 型を unknown にそろえる式: unknown[] を unknown に、T[] を unknown[] に、T を unknown? に
+  effect fn addAnys(values: unknown[]): effects anything.put;
+  state maybe: nullable<unknown>;
+  effect fn keepMaybe(value: unknown?): effects maybe.put;
+  export fn listAsAny(values: unknown[]) {
+    addAny(values);
+  }
+  export fn eachAsAny(rows: Plain[]) {
+    addAnys(rows);
+  }
+  export fn maybeAny(row: Plain) {
+    keepMaybe(row);
+  }
+  // unknown を unknown に渡すのは、そろえる式でない（断らない）
+  export fn sameAny(value: unknown) {
+    addAny(value);
   }
 }

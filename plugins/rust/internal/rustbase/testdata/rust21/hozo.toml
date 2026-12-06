@@ -1,4 +1,4 @@
-# plugins/rust の単体テストの入力（docs/testing.md「単体テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ21（リテラルの型を使うのは、基底が Rust の形を持つ位置だけ）。
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ21（リテラルの型を使うのは、基底が Rust の形を持つ位置だけ）。
 
 [[emit]]
 namespace   = "a"

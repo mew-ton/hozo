@@ -279,13 +279,13 @@ func bodyDecoratorIsRejected(t *testing.T) {
 	t.Errorf("本体のあるデコレータを付けた op a.guarded を、RUST_REQ22 で断っていない: %+v", diags)
 }
 
-// bindIsRejected は Requirement.RUST_REQ22 の、bind の宣言（位置なし）。
+// bindIsRejected は Requirement.RUST_REQ22 の、bind の宣言（位置は、埋める状態）。
 func bindIsRejected(t *testing.T) {
 	files, diags := emitViews(t, loadViews(t, "bind"))
 	wantCodes(t, "bind", files, diags, codeNoForm)
 	for _, d := range diags {
-		if d.At != nil || !strings.Contains(d.Message, "bind") {
-			t.Errorf("診断が、位置なしの、bind の診断でない: %+v", d)
+		if ir.Val(d.At) != "web.token" || !strings.Contains(d.Message, "bind token to web.*") {
+			t.Errorf("診断が、状態 web.token を位置にした、bind の診断でない: %+v", d)
 		}
 	}
 }

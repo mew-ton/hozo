@@ -54,7 +54,7 @@ func (LiteralTypeWithoutRustForm) HozoException() string {
 
 var _ runtime.Exception = LiteralTypeWithoutRustForm{}
 
-// DeclarationWithoutRustForm: メッセージに、形を持たないものの種類を示す。位置は、その宣言（デコレータなら、付けた op）。宣言ごとに一つ
+// DeclarationWithoutRustForm: メッセージに、形を持たないものの種類を示す。位置は、その宣言（デコレータなら、付けた op。`bind` なら、埋める状態）。宣言ごとに一つ
 type DeclarationWithoutRustForm struct{}
 
 func (DeclarationWithoutRustForm) Error() string { return "hozo.rustbase.DeclarationWithoutRustForm" }
