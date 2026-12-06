@@ -1,6 +1,9 @@
 package ir
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 func span(file string, l1, c1, l2, c2 int) Span {
 	return Span{File: file, Start: Pos{Line: int64(l1), Col: int64(c1)}, End: Pos{Line: int64(l2), Col: int64(c2)}}
@@ -661,14 +664,14 @@ func sampleView() *View {
 		Version: Version,
 		Viewer:  "browser",
 		Config: NamespaceConfig{Index: 1, Language: "go", Base: "go", Out: "gen/browser", Dir: "gen/browser", Transpilers: []string{"go", "go-cli"},
-			Options: TranspilerOptions{"go-cli": {"z": true, "a": float64(1), "nested": map[string]any{"y": "s", "x": 1.5}}},
+			Options: TranspilerOptions{"go-cli": {"z": true, "a": json.Number("1"), "nested": map[string]any{"y": "s", "x": json.Number("1.5")}}},
 			Seams:   map[string]string{"rate.limited": "go-ratelimit"}},
 		Files: []string{"browser.hozo", "server.hozo", "hozo:plugin/http/spec/http.hozo"},
 		// server は二つの単位が出力する（設定の順）。server.admin は server の単位の対象で、Dir(U, server.admin) は
 		// <out>/admin（main/docs/config.md「単位の対象」）
 		Namespaces: map[string][]NamespaceConfig{
 			"browser": {{Index: 1, Language: "go", Base: "go", Out: "gen/browser", Dir: "gen/browser", Transpilers: []string{"go", "go-cli"},
-				Options: TranspilerOptions{"go-cli": {"z": true, "a": float64(1), "nested": map[string]any{"y": "s", "x": 1.5}}},
+				Options: TranspilerOptions{"go-cli": {"z": true, "a": json.Number("1"), "nested": map[string]any{"y": "s", "x": json.Number("1.5")}}},
 				Seams:   map[string]string{"rate.limited": "go-ratelimit"}}},
 			"server": {
 				{Index: 2, Language: "go", Base: "go", Out: "gen/server", Dir: "gen/server", Transpilers: []string{"go", "go-http"}},

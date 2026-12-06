@@ -11,6 +11,7 @@
 package behavior
 
 import (
+	encjson "encoding/json"
 	"reflect"
 	"strings"
 	"testing"
@@ -38,7 +39,7 @@ func drawing() (app.Drawing, string) {
 		Day:    app.Day(runtime.NewDate(2026, 11, 21)),
 		Clock:  app.Clock(runtime.NewTimeOfDay(9, 30, 0, 0)),
 		Size:   7,
-		Data:   map[string]any{"k": []any{1.0, "a"}},
+		Data:   map[string]any{"k": []any{encjson.Number("1"), "a"}},
 	}
 	json := `{"title":"t","version":2,"main":{"x":1,"y":2},"extra":{"radius":1.5},` +
 		`"all":[{"width":2,"height":3},{"text":"a"}],"named":{"dot":{"x":3,"y":4}},` +
@@ -69,6 +70,19 @@ func TestValues(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("読んだ値 = %#v\nwant %#v", got, want)
+	}
+
+	// unknown の中の数は、json.Number: float64 が正確に持てない整数も、読んで書くと、変わらない（決定 GO_ADR90）
+	big := strings.Replace(text, `"data":{"k":[1,"a"]}`, `"data":{"k":[9007199254740993,"a"]}`, 1)
+	var exact app.Drawing
+	if err := runtime.UnmarshalJSON([]byte(big), &exact); err != nil {
+		t.Fatal(err)
+	}
+	if k := exact.Data.(map[string]any)["k"].([]any)[0]; k != encjson.Number("9007199254740993") {
+		t.Errorf("unknown の中の数 = %#v（json.Number の 9007199254740993 のはず）", k)
+	}
+	if again := marshal(t, exact); again != big {
+		t.Errorf("読んで書いた JSON = %s\nwant %s", again, big)
 	}
 
 	// 省略可能なフィールドは、値がなければ、キーを省く。読む側は、キーがないことと null を、どちらも「ない」と読む
