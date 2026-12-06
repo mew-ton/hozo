@@ -1183,8 +1183,9 @@ func (a *analyzer) lowerReturn(w *wiring, s *ast.ReturnStmt, last bool) (ir.Stat
 // op の returns から決めるために渡す（main/docs/types.md「match の型」の 5.3）。
 type returnContext struct {
 	returns ir.Type
-	// unresolved は、受ける側に型を書いたが、その型が解決できなかったか（RES_REQ1 を出してある。returns は nil）。当てはめる先が
-	// 決まらないことの TYPE_REQ7 を、重ねない。
+	// unresolved は、受ける側の val に型を書いたが、その型を、当てはめる先に使えないか（returns は nil）: 型が解決できなかった
+	// （RES_REQ1、RES_REQ3、RES_REQ4 を出してある）か、並びでない型の val に集めている（TYPE_REQ16 を出す）。当てはめる先が
+	// 決まらないことの TYPE_REQ7 を、重ねない（要求 TYPE_REQ7）。
 	unresolved bool
 	// code は、受ける側の型に渡せないときの診断（return なら TYPE_REQ3、val なら TYPE_REQ16。main/docs/types.md「match の型」の 8）。
 	code string
@@ -2279,7 +2280,7 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 		}
 	default:
 		if ret != nil && ret.unresolved {
-			return unknownType() // 受ける側の型が解決できなかった（RES_REQ1）。TYPE_REQ7 を重ねない
+			return unknownType() // 受ける側に書いた型を、当てはめる先に使えない（returnContext.unresolved）。TYPE_REQ7 を重ねない
 		}
 		if ret == nil || ret.returns == nil || ir.IsNever(ret.returns) {
 			a.errorf("TYPE_REQ7", m.Span, "match のアームのレコードリテラルの当てはめる先が決まらない（return の式に書くか、型の決まったアームを書く）")

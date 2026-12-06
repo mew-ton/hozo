@@ -1304,7 +1304,7 @@ type RecordField struct {
 // NodeSpan は Node の実装。
 func (n *RecordField) NodeSpan() source.Span { return n.Span }
 
-// Match は "match [Atom] by (QualifiedName | list | nullable) { MatchArm... }"（main/docs/grammar.md「配線」）。
+// Match は "match ( [Atom] by (QualifiedName | list | nullable) ) { MatchArm... }"（main/docs/grammar.md「配線」）。
 type Match struct {
 	Span source.Span
 	// Subject は対象。書かれていなければ nil（状態の分類での match）。
