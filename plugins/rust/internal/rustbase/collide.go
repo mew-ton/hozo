@@ -79,7 +79,7 @@ func (e *emitter) checkNames() {
 	for _, u := range e.units {
 		types.add(u.typeName, u.kind()+" "+u.owner()+" の単位", u.owner())
 		if len(u.checks) > 0 {
-			types.add("Checked"+u.typeName, u.kind()+" "+u.owner()+" の単位を包む型", u.owner())
+			types.add(checkedTypeName(u.owner()), u.kind()+" "+u.owner()+" の単位を包む型", u.owner())
 		}
 	}
 	for _, d := range e.deps {

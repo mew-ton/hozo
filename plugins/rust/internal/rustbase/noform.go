@@ -144,7 +144,7 @@ func usesLiteralType(v reflect.Value) bool {
 }
 
 // checkWords は RUST_REQ23: 名前空間 N の宣言が、Rust の名前を出す位置（宣言の名前、フィールド、引数、union のアーム、述語で決まる分類の
-// ケース、単位の対象の配線の val と for の変数）に持つ名前のうち、語が一つもないもの（`_` だけでできた名前。語の切り方は
+// ケース、単位の対象の配線の val と for の変数、配線が op を呼ぶ別の名前空間の名前）に持つ名前のうち、語が一つもないもの（`_` だけでできた名前。語の切り方は
 // Requirement.RUST_REQ3）を、断る。位置は、その名前を持つ宣言。名前ごとに一つ。断ったものがあれば、真。
 func (e *emitter) checkWords() bool {
 	found := false
@@ -166,7 +166,11 @@ func (e *emitter) checkWords() bool {
 			if !e.typeDecl(d) {
 				continue
 			}
-			e.checkDeclName(d)
+			if x.SynthesizedFrom == nil {
+				// その場で書いた model の名前は、持ち主の位置（union の名前とアーム、model の名前とフィールド）の名前をつないだもの:
+				// その位置で見る（名前ごとに、診断は一つ）
+				e.checkDeclName(d)
+			}
 			for _, f := range x.Fields {
 				if isLiteralType(f.Type) {
 					continue // リテラルの型のフィールドは、Rust の名前を出さない（コメントの行に、仕様の名前を写すだけ）
@@ -204,6 +208,7 @@ func (e *emitter) checkWords() bool {
 			params(d, x.Params)
 		}
 	}
+	calledNS := map[string]bool{} // もう見た、呼ぶ先の名前空間
 	for _, o := range e.ops {
 		d := ir.Decl(*o)
 		e.checkDeclName(d)
@@ -214,9 +219,25 @@ func (e *emitter) checkWords() bool {
 		ir.WalkStatements(o.Body.Statements, func(st ir.Statement) {
 			switch s := st.(type) {
 			case ir.ValStmt:
-				check(d, "val", s.Name)
+				check(d, " val", s.Name) // 英字で始まる位置の名前は、「の」との間を空ける（`の val _`）
 			case ir.ForStmt:
-				check(d, "for の変数", s.Var)
+				check(d, " for の変数", s.Var)
+			}
+		})
+		// 配線が op を呼ぶ、別の名前空間の名前（口の trait `<M>Ops` と、Impl::new の引数の名前を作る。決定 RUST_ADR66）: セグメントごと。
+		// 名前空間ごとに一度で、位置は、最初に呼ぶ op
+		eachCall(o.Body, func(c *ir.Call) {
+			callee, isOp := c.Callee.(ir.OpCallee)
+			if !isOp {
+				return
+			}
+			m, known := e.declNS[callee.Op]
+			if !known || m == e.view.Viewer || calledNS[m] {
+				return
+			}
+			calledNS[m] = true
+			for _, seg := range strings.Split(m, ".") {
+				check(d, "配線が呼ぶ名前空間 "+m+" のセグメント", seg)
 			}
 		})
 	}

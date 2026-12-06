@@ -118,7 +118,7 @@ func (e *emitter) genOps() string {
 		// 入口の確かめを持つ単位は、包む型で包む（Requirement.RUST_REQ7 の「Impl」の「new の本体」）
 		init := ""
 		if len(u.checks) > 0 {
-			init = "std::rc::Rc::new(Checked" + u.typeName + " { inner: " + u.param
+			init = "std::rc::Rc::new(" + checkedTypeName(u.owner()) + " { inner: " + u.param
 			for _, c := range u.checks {
 				init += ", " + c.field + ": std::rc::Rc::clone(&" + c.predicate.param + ")"
 			}

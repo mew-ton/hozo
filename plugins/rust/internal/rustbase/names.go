@@ -138,6 +138,10 @@ func effectConst(fqn string) string { return "EFFECT_" + constWords(short(fqn)) 
 // unitTypeName は、状態の単位の trait の名前: 状態の名前を型の形にして `State` を付ける（`UsersState`）。
 func unitTypeName(fqn string) string { return leadDigit(typeWords(short(fqn)) + "State") }
 
+// checkedTypeName は、入口の確かめを持つ単位を包む型の名前: 単位の名前の前に `Checked`（`CheckedUsersState`）。前に字が付くので、
+// 数字で始まる語になる名前でも、`_` を足さない（状態 `_1` は `Checked1State`。Requirement.RUST_REQ3 の「数字で始まる識別子」）。
+func checkedTypeName(fqn string) string { return "Checked" + typeWords(short(fqn)) + "State" }
+
 // rustString は、文字列 s の、Rust の文字列リテラル（Requirement.RUST_REQ8 の「値」の literal の逃がし方）。
 func rustString(s string) string {
 	var b strings.Builder
