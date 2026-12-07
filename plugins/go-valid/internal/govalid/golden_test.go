@@ -377,8 +377,10 @@ func (m Tagged) Validate() error {
 	if l := len(m.Notes); l > 2 {
 		violations = append(violations, runtime.Violation{Path: "notes", Constraint: "count"})
 	}
-	if l := len(m.Later); l < 2 {
-		violations = append(violations, runtime.Violation{Path: "later", Constraint: "count"})
+	if m.Later != nil {
+		if l := len(m.Later); l < 2 {
+			violations = append(violations, runtime.Violation{Path: "later", Constraint: "count"})
+		}
 	}
 	if len(violations) == 0 {
 		return nil
