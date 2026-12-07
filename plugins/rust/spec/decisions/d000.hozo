@@ -2018,9 +2018,12 @@ namespace hozo.decisions {
      * 中身が返す値、受けさせる例外の値）は、人が書く。
      *
      * - `Suite::case(<ラベル>, <クロージャ>)` は、クロージャの中の `panic!` を受け止めて、失敗として覚え、次のケースへ進む。
-     *   `Suite::finish` は、失敗したケースの名前を並べて、`panic!` する。ラベルは、Go の基底 `go` と同じ（`<op の FQN>/<結果>` など）。
-     * - 結果ごとのケースを返す trait（`<Op>Cases`、`<D>Cases`、`<C>Examples`）と、まとめの trait（`LeafCases`、`SeamCases`）は、`go` の
-     *   インターフェースと同じ分け方。ケースを書き忘れた `impl` は、コンパイルできない。
+     *   `Suite::finish` は、失敗したケースの名前を並べて、`panic!` する。ラベルは、葉の op は `<op の FQN>/<結果>`、分類の判定は
+     *   `<分類の FQN>/<ケース>`（持ち主は `ide/docs/ide-chain.md`「テストの規約」）、継ぎ目は `<op の FQN>@<デコレータの FQN>/<結果>`
+     *   （持ち主は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「デコレータのテストの口」）。
+     * - trait は、葉、分類、デコレータごとに一つで、結果（分類はケース）ごとに、メソッドを一つ持つ（`<Op>Cases`、`<C>Examples`、
+     *   `<D>Cases`）。葉ごとの trait は、まとめの trait `LeafCases` が、デコレータごとの trait は `SeamCases` が、メソッド一つずつで返す。
+     *   ケースを書き忘れた `impl` は、コンパイルできない。
      * - 葉のケースの、足りない確かめ `then` は `Option<Box<dyn Fn(&Result<<戻り値>, hozo_runtime::Error>)>>`: 葉が返したものを、そのまま受け取る。
      * - 値が一つに決まる型（`()`、引数のない例外）の値は、基底が書く。決まらない型の値は、`SeamCases` のメソッドが返す: 継ぎ目を持つ
      *   op ごとの `<Op>Call`（op の引数と、値を返す op の `returns`）と、引数を持つ、受けさせる例外ごとの `caught_<例外>`。
@@ -2095,8 +2098,10 @@ namespace hozo.decisions {
      *   中身を書き換えるので、スレッドをまたいで使えない（口の trait も、`Send` と `Sync` を求めない。決定 RUST_ADR3）。
      * @adr.alternative 引数を、メソッドごとに、名前のある構造体（`ItemByIdArgs { id }`）で覚える: 生成する型の名前が、メソッドの数だけ
      *   増え、状態の単位の間で当たる名前（`GetArgs`）を、言い分けることになる
-     * @adr.alternative 言われていない `Fake` も、何かを返す（`Default` の値）: 基底の型は `Default` を持たない（決定 RUST_ADR74）
-     * @adr.alternative にせものの型と、口を満たす型を分ける（`go` の `sessionsStateFake`）: Rust では、フィールドとメソッドが、同じ名前を
+     * @adr.alternative 言われていない `Fake` も、何かを返す（`Default` の値）: 基底の型は `Default` を持たない（`Requirement.RUST_REQ4` の
+     *   「model」: union と日時は、決まった初めの値を持たない）
+     * @adr.alternative にせものの型と、口を満たす型を分ける（`go` の `sessionsStateFake`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`
+     *   の「にせものの型」の例）: Rust では、フィールドとメソッドが、同じ名前を
      *   持てるので、分ける理由がない
      * @adr.alternative `new_ops` が、`std::rc::Rc<dyn Ops>` を返す（`go` は、入口の `Ops` を返す）: `Impl` の内部の op のメソッドは
      *   `pub(crate)` で、クレートの外からは、もともと呼べない

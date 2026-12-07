@@ -62,7 +62,7 @@
 
 ラベルと、見込み（同 IDE_ADR60、GODESIGN_ADR1、LANG_ADR40）:
 
-- **ラベルは、テストの名前。** 書かなければならないテストと、テストコードを、名前で結ぶ。E2E テストのラベルは、フローの名前（下の「E2E テスト」）。要求のテストのラベルは、要求の名前（下の「要求のテスト」）。どちらも、Go の形は `plugins/go-design/docs/plugin-go-design.md`。単体テストのラベルは、`<op の FQN>/<結果>` と、`<分類の FQN>/<ケース>`（Go の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`）。インテグレーションテストのラベルも、`<op の FQN>/<結果>`（HTTP の入口の形は `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`）。
+- **ラベルは、テストの名前。** 書かなければならないテストと、テストコードを、名前で結ぶ。E2E テストのラベルは、フローの名前（下の「E2E テスト」）。要求のテストのラベルは、要求の名前（下の「要求のテスト」）。どちらも、Go の形は `plugins/go-design/docs/plugin-go-design.md`。単体テストのラベルは、`<op の FQN>/<結果>` と、`<分類の FQN>/<ケース>`（Go の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。Rust の形は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`）。インテグレーションテストのラベルも、`<op の FQN>/<結果>`（HTTP の入口の形は `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`）。
 - **ラベルから、対応するコードへ、飛べる。**
 - **テストカバレッジで、確かめられる。** 求めるテストが、走ったかを、カバレッジと突き合わせる（下の「担保すること」の二つ目）。
 - **テストコードは、実装がある前提で、書ける。** op から、コードの枠が作れるので、テストコードは、中身がなくても、枠に対して書ける。
@@ -96,7 +96,7 @@
 - **葉の op の単体テストは、引数と、結果だけで書ける。** 葉の op は、状態に触れない（`main/docs/check.md`「状態に触れるもの」の「葉の op」）。
 - **目標: 呼ぶ先の op を、にせものに差し替えて、テストの対象の op だけを、単体で試せるようにする。** 効率がよいが、実測に基づいて判断することなので、いったん、目標として置く。
 
-基底 `go` が出す口の形（口の置き場、`<Op>Cases` と `<Op>Case`、分類の判定の `<C>Examples`、走らせる関数）の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。
+基底 `go` が出す口の形（口の置き場、`<Op>Cases` と `<Op>Case`、分類の判定の `<C>Examples`、走らせる関数）の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。Rust の形は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`。
 
 ### インテグレーションテスト
 
