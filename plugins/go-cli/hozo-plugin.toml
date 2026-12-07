@@ -1,19 +1,17 @@
-# go-cli のマニフェスト（決定 LANG_ADR91、GOCLI_ADR4。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# go-cli のマニフェスト（決定 LANG_ADR91、GOCLI_ADR4、CLI_ADR1。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-cli"
 # 作り方は、ほかの Go のプラグインと同じ（plugins/go/hozo-plugin.toml）
 wasm     = "plugin.wasm"
 protocol = "0.33"
 
-vocabulary = ["cli.hozo"]       # cli の語彙はこのプラグインが提供する（main/docs/vocab.md「語彙のプラグインが配らない語彙」）
-
 # 提供するトランスパイラは go-cli の一つ（頼まれたトランスパイラがそれ以外なら code "unsupported"。plugins/language/docs/plugin-protocol.md「要求と応答」）。
-# Go の基底 go に相乗りし、解釈した入力の制約を確かめるために、検証の go-valid に依存する。オプションはない（[emit.options.go-cli] に
-# キーがあれば GOCLI_REQ13）。
+# Go の基底 go に相乗りし、解釈した入力の制約を確かめるために、検証の go-valid に依存する。語彙 cli は、語彙のプラグイン cli（plugins/cli/。
+# 決定 CLI_ADR1）が配る: 語彙の宣言を読み、満たす約束は cli.contracts。オプションはない（[emit.options.go-cli] にキーがあれば GOCLI_REQ13）。
 [[transpiler]]
 name     = "go-cli"
 language = "go"
-requires = ["go", "go-valid"]
-# 解釈するのは、自分の語彙 cli の七つ。既定値を確かめるために読む valid の制約は、書かない（解釈するのは、requires の go-valid）
+requires = ["go", "go-valid", "cli"]
+# 解釈するのは、語彙 cli の七つ。既定値を確かめるために読む valid の制約は、書かない（解釈するのは、requires の go-valid）
 interprets = [
   "cli.command", "cli.arg", "cli.flag", "cli.env",
   "cli.required", "cli.default", "cli.exitCode",

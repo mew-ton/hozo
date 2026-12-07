@@ -1,0 +1,151 @@
+// 語彙 cli（決定 CLI_ADR1）。**持ち主は、このファイル**: 語彙のプラグイン cli が、マニフェストの vocabulary で配る（読み込みの規則は
+// main/docs/vocab.md「読み込み」）。名前空間は二つ。
+//   - cli: 語彙の宣言（デコレータ）と、その意味。語彙を使う仕様が読む。
+//   - cli.contracts: 語彙 cli を実装するトランスパイラが、生成した CLI の振る舞いで満たす約束（引数の解釈、終了コード、表示、使い方）。実装する
+//     プラグイン（Go は go-cli）のプロジェクトが、ケースごとの、テストの入れ物の口を作って、満たす。語彙を使うだけの仕様は、使わない。
+// 実装するプラグインの仕様（plugins/go-cli/spec/go-cli.hozo）は、ここの意味の上に、その言語での書き方を重ねる。語彙を使う仕様が守る、使い方の決まり
+// （入力の model に書けるもの。反した仕様は、実装するトランスパイラが断る）の持ち主は、今は、実装するプラグインの要求（Go は hozo.gocli.Requirement の
+// GOCLI_REQ6〜GOCLI_REQ19）。
+//
+// ## 出典からの変更
+//
+// 出典（examples/hozoc.hozo の namespace cli { command / arg / flag / env / exitCode }）から変えたところ: arg の位置は、引数で言う。flag と env は、
+// 名前を省ける（決定 GOCLI_ADR2）。値が与えられなかったときの扱いを言う required と default を足した（決定 HTTP_ADR3、HTTP_ADR4）。
+
+/** コマンドラインの語彙（http と同じ位置づけの語彙プラグイン） */
+namespace cli {
+  /**
+   * op をサブコマンドとして公開する。付ける op には export が要る（断るのは、語彙を実装するトランスパイラ。Go は
+   * plugins/go-cli/spec/go-cli.hozo の hozo.gocli.Requirement.GOCLI_REQ11）。
+   *
+   * @param name サブコマンドの名前
+   */
+  @entry
+  decorator fn command(name: string);
+
+  /**
+   * 位置引数として受け取る。位置は、この引数で言い、フィールドの宣言の順からは読まない。位置は、1 から、重なりも抜けもなく続く
+   * （断るのは、語彙を実装するトランスパイラ。Go は plugins/go-cli/spec/go-cli.hozo の hozo.gocli.Requirement.GOCLI_REQ15）。array のフィールドは、
+   * その位置から後ろの、残りすべてを受け取る（cli.contracts.Run.Arguments）。
+   *
+   * @param position 1 から数える位置
+   */
+  decorator arg(position: int) for field;
+
+  /**
+   * フラグとして受け取る。name を省けば、フィールドの名前（flag verbose は --verbose）。名前を省いたときの決まりは、http の語彙の
+   * 項目と同じ（plugins/http/spec/http.hozo）。
+   *
+   * @param name フラグの名前（`--` を除く）。省けば、フィールドの名前
+   */
+  decorator flag(name: string?) for field;
+
+  /**
+   * 環境変数から受け取る。name を省けば、フィールドの名前。フラグか位置引数と一緒に付ければ、それが与えられなかったときの代わり
+   * （優先は、cli.contracts.Run.Arguments）。
+   *
+   * @param name 環境変数の名前。省けば、フィールドの名前
+   */
+  decorator env(name: string?) for field;
+
+  /**
+   * このフィールドに値が与えられなければ、誤り。
+   *
+   * 値が与えられなかったときの扱いは、この required と default の二つだけが言う。どちらもないフィールドは、零値のまま op に渡る
+   * （cli.contracts.Run.Arguments）。フィールドの型（省略可能かどうか）からは決めず、型の宣言に書く既定値は、言語にない（決定 MAIN_ADR317）。
+   * http の語彙の http.required / http.default（plugins/http/spec/http.hozo）と同じ決まり。書いたものの整合を確かめるのは、語彙を実装する
+   * トランスパイラ（Go は plugins/go-cli/spec/go-cli.hozo の hozo.gocli.Requirement.GOCLI_REQ16〜GOCLI_REQ19）。
+   */
+  decorator required for field;
+
+  /**
+   * このフィールドに値が与えられなければ、value にする（扱いの決まりは required の説明）。
+   *
+   * @param value 値が与えられなかったときに入れる値。型は、フィールドに書ける型（Go は plugins/go-cli/spec/go-cli.hozo の
+   *   hozo.gocli.Requirement.GOCLI_REQ8）のリテラルの型
+   */
+  decorator default(value: string | int | float | boolean) for field;
+
+  /**
+   * この例外で終了するときの終了コード。付いていない例外は 70（cli.contracts.Run.Outcome）。
+   *
+   * @param code 終了コード
+   */
+  decorator exitCode(code: int) for exception;
+
+  /** 語彙 cli の、言語に依らない約束 */
+  namespace contracts {
+    /**
+     * 生成した CLI の振る舞い: 語彙 cli を実装するトランスパイラ（Go は go-cli: plugins/go-cli/spec/go-cli.hozo）が出す CLI が、引数をどう読み、
+     * op をどう呼び、何をどこに表示し、どの終了コードで終わるかは、この分類のケースが言うとおりでなければならない。実装するトランスパイラは、
+     * どれも、これに合わせ、自分のプロジェクトの要求として、ケースごとのテストの口を埋める。その言語での書き方（関数と型の名前と形、
+     * 表示の差し替え方、値の読み方の細目）は、そのトランスパイラの仕様が決める（決定 CLI_ADR1）。違ってよい振る舞いは、ケースが、違ってよいと
+     * 書く。書いていなければ、違いは、トランスパイラの不具合。
+     *
+     * 下の「コマンド」は、`@cli.command` の付いた op。「入力」は、その op の引数の model（引数がなければ、入力はない）。「フィールド」は、入力の
+     * model のフィールド。
+     */
+    classify Run of never {
+      /**
+       * 引数の解釈。
+       *
+       * コマンドラインは `<prog> <command> [flags] [args]`。
+       *
+       * - `<command>` がなければ、使い方を標準エラーに出して、終了コード 64。`help`、`--help`、`-h` なら、使い方を標準出力に出して、0。
+       *   `<command> --help`（`-h` も）は、そのコマンドの使い方（`Run.Usage`（使い方の表示））。
+       * - フラグは `--name value`、`--name=value`。フィールドの型が `boolean`（元が `boolean` の scalar と、その省略可能を含む）のフラグは、
+       *   `--name` で true で、値を取らない（`--name=false` は取れる）。同じフラグが二度あれば、後のものが勝つ。`-x` の形は、フラグではなく
+       *   位置引数（`-h` を除く。負の数を渡せるようにするため）。`--` 以降は、位置引数。
+       * - 次のときは、使い方を標準エラーに出して 64（op は呼ばない）: 知らないコマンド、知らないフラグ、フラグの値がない、値を型に読めない
+       *   （`int` に `"x"`）、必須のフィールド（`@cli.required` の付いたもの）に値が与えられない、位置引数が多い。
+       * - `@cli.arg(n)` は、n 番目の位置引数を受け取る。型が `array` のフィールドは、その位置から後ろの残りすべて（0 個でもよい）。
+       * - `@cli.env` は、フラグ（`@cli.arg` と一緒なら、その位置引数）が与えられなかったときに、環境変数の値を使う（フラグと位置引数が優先）。
+       *   環境変数が空文字列なら、「ない」とみなす。残りを受け取る `array` のフィールドに、環境変数から値が与えられたときは、その値一つだけを
+       *   要素にする。
+       * - 値が与えられなかったフィールド（フラグでも、位置引数でも、`@cli.env` の環境変数でも）の扱いは、デコレータだけで決まり、
+       *   フィールドの型（省略可能かどうか）は、見ない。`@cli.required` なら、誤り（上の 64）。残りを受け取る `array` の `@cli.arg` に付ければ、
+       *   位置引数が一つは要る。`@cli.default(v)` なら、値を v にする。どちらもなければ、零値のまま（省略可能なフィールドは、値がない。
+       *   足りない位置引数も同じ）。
+       * - 値の読み方: `string` は、そのまま。`int` は、十進の整数（64 ビット）。`float` は、数。`boolean` は、真偽。scalar は、元の型で読んで
+       *   から、scalar の型にする。読める文字列の細目（符号、指数、真偽の綴り）は、トランスパイラの仕様が決め、トランスパイラごとに違ってよい。
+       * - 解釈した入力は、op を呼ぶ前に、制約（`@valid.*`）で確かめる。確かめるのは、入力が、確かめる型（`plugins/valid/spec/valid.hozo` の
+       *   `valid.contracts.Check.Targets`（確かめる型））のときだけ。違反があれば、64。メッセージに、違反ごとの道（`valid.contracts.Check.Path`
+       *   （違反の道））と、違反の名前（`valid.contracts.Constraint.VALID_REQ1`）を出す。使い方は、出さない。
+       */
+      Arguments;
+
+      /**
+       * 実行と、終了コードと、既定の表示。
+       *
+       * 1. 引数の解釈（`Run.Arguments`（引数の解釈））が通れば、コマンドの op を、解釈した入力で呼ぶ（入力のない op は、入力なしで）。
+       * 2. 成功なら、結果を標準出力に表示して、0。
+       * 3. 例外なら、op の宣言の例外（`Signature.exceptions` の順）から、どの例外かを見分け、例外を標準エラーに表示して、終わる。終了コードは、
+       *    見分けた例外に `@cli.exitCode(code)` があれば、その code、なければ 70。どの宣言の例外にも当たらない誤りも、表示して、70。
+       * 4. 表示そのものが失敗したら、その誤りを標準エラーに出して、70。
+       *
+       * 表示は、差し替えられる（差し替え方は、トランスパイラの仕様が決める）。既定の表示は、JSON を、二つの空白で字下げして出す:
+       *
+       * - 結果: 結果の値の JSON。値を返さない op なら、何も出さない。
+       * - 例外: `{"error": "<例外の FQN>", "value": <運ぶ値>}`。運ぶ値は、例外の値の JSON（引数の名前をキーにしたオブジェクト）で、引数のない
+       *   例外は、`value` を省く。形は、語彙 `http` の失敗の応答と同じ（`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ5`（失敗の応答））。
+       *   宣言の例外に当たらない誤りは `{"error": "<誤りのメッセージ>"}`。
+       * - 値の JSON の形は、言語の基底への約束 `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`（決定 GOCLI_ADR5）。
+       *   合わせる作業（未決: #294）が済むまで、トランスパイラごとに違ってよい。
+       */
+      Outcome;
+
+      /**
+       * 使い方の表示。
+       *
+       * - 全体の使い方は、`usage: <prog> <command> [flags]` の行と、コマンドごとの一行。コマンドの一行は、op の説明の一行目
+       *   （`Op.description.summary`）。
+       * - コマンドごとの使い方は、コマンドの名前と、op の説明の一行目と、入力のフィールドを、位置引数（位置の順）、フラグ、環境変数に分けて
+       *   並べ、それぞれに、フィールドの説明の一行目（`description.summary`）を添える。付記は、`required`、`default: <値>`、`env: <名前>`。
+       * - 位置引数の名前は、フィールドの名前を大文字と `_` にしたもの（`dryRun` は `DRY_RUN`）。残りを受け取る位置引数は `<名前>...`。
+       *   値を取らないフラグは `--name` だけ、ほかは `--name <型の名前>`。
+       * - `<prog>` は、実行したプログラムのパスの、最後の要素。
+       */
+      Usage;
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# 語彙のプラグイン cli のマニフェスト（決定 CLI_ADR1。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
+# 語彙 cli の宣言と解説（名前空間 cli）と、語彙 cli を実装するトランスパイラが満たす約束（名前空間 cli.contracts）を配る。確かめる決まり（診断）も、
+# トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。
+name     = "cli"
+protocol = "0.33"
+
+# 読むのは、cli を requires に書いたトランスパイラ（Go は go-cli）を並べたプロジェクトと、設定の [hozo].vocabularies に cli と書いたプロジェクト
+# （main/docs/vocab.md「読み込み」）
+vocabulary = ["spec/cli.hozo"]
+# 約束の名前空間: どの単位の対象にもならない（main/docs/config.md「単位の対象」）
+contracts  = ["cli.contracts"]

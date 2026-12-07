@@ -2,8 +2,8 @@
 [hozo]
 sources      = ["spec/**/*.hozo"]
 plugin_dirs  = [".."]
-# デコレータ error（plugins/language/spec/error.hozo）を読む
-vocabularies = ["language"]
+# 語彙 cli の、言語に依らない約束（plugins/cli/spec/cli.hozo の cli.contracts.Run）と、デコレータ error（plugins/language/spec/error.hozo）を読む
+vocabularies = ["cli", "language"]
 
 # Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
 [options.go]
@@ -16,4 +16,4 @@ transpilers = ["go", "go-design"]
 out         = "internal/spec"
 
 [emit.options.go-design]
-requirements = ["hozo.gocli.Requirement"]
+requirements = ["hozo.gocli.Requirement", "cli.contracts.Run"]

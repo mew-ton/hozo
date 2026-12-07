@@ -64,7 +64,8 @@ plugins/db/            語彙のプラグイン db（main。中身は、公開�
 plugins/design/        語彙のプラグイン design: 語彙 prd（設計の図の語彙）のファイル spec/prd.hozo と、語彙 adr（決定の記録の語彙）のファイル spec/adr.hozo を配る。本体（main と WASM）は、持たない
 plugins/browser/       語彙のプラグイン browser: 語彙 browser のファイル spec/browser.hozo を配る。本体は、持たない
 plugins/fs/            語彙のプラグイン fs: 語彙 fs のファイル spec/fs.hozo を配る。本体は、持たない
-plugins/go-cli/        go-cli プラグイン（main。中身は internal/gocli/）と、その語彙 cli.hozo。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-cli.hozo: go-cli 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ goclitest の、要求のテストの入れ物の口）
+plugins/cli/           語彙のプラグイン cli: 語彙 cli のファイル spec/cli.hozo（語彙 cli の宣言と解説、実装するトランスパイラが満たす約束。`main/docs/vocab.md`「語彙のプラグインが配る語彙」）を配る。本体は、持たない
+plugins/go-cli/        go-cli プラグイン（main。中身は internal/gocli/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-cli.hozo: go-cli 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ goclitest の、要求のテストの入れ物の口）
 plugins/go-design/     go-design プラグイン（main。中身は internal/godesign/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-design.hozo: go-design 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ godesigntest の、要求のテストの入れ物の口。作るのは、go-design 自身）
 plugins/language/schema/     IR の JSON スキーマ（go generate の置き場のパッケージ schema。作る道具は plugins/language/internal/tools/irschema/）
 editors/vscode/        VS Code 拡張（syntaxes/ は TextMate の文法。Go のパッケージではない）
@@ -76,7 +77,7 @@ tests/samples/<名前>/  サンプル（仕様と、手で書いた完成した�
 docs/                  設計文書のうち、どれか一つの持ち物でないもの。ほかは、持ち主の docs/（main/docs/、plugins/<name>/docs/、editors/vscode/docs/。docs/README.md「文書の置き場」）
 ```
 
-- **仕様を持つ Hozo のプロジェクト（`main` と、トランスパイラのプラグイン）は、仕様を、そのプロジェクトの `spec/` の下に置く**（決定 REPO_ADR117）。その `hozo.toml` の `sources` は、`spec/**/*.hozo` 一つ。決定の記録は、持ち主ごとのプロジェクトの `spec/decisions/`（`spec/decisions/README.md`「持ち主と置き場」）。仕様を持たない持ち主（リポジトリのルート、`ide/`、`editors/vscode/`、語彙のプラグイン design、browser）には、決定を読むだけのプロジェクト（単位のない `hozo.toml`。`sources` は `spec/decisions/**/*.hozo`）がある。語彙のプラグイン http、db、valid のプロジェクトは、単位を持ち、`sources` で、自分の要求（`spec/requirements.hozo`。語彙の使い方の決まり。決定 LANG_ADR111）と、決定を読む: 同じ `spec/` にある語彙のファイルは、`sources` に並べず、`vocabularies` で読む（語彙の名前空間は、仕様からは足せない: RES_REQ8）。語彙のプラグイン language のプロジェクトは、単位を持つが、仕様のファイルを語彙として読むので、`sources` が読むのは、決定だけ（`plugins/language/hozo.toml`）。トランスパイラを提供するプラグインの語彙のファイル（マニフェストの `vocabulary` が名指しする。`plugins/go-cli/cli.hozo`）は、そのプラグインのプロジェクトの仕様ではないので、`spec/` の外に置く。語彙のプラグイン（プロジェクトは、語彙のファイルを、`sources` では読まない）の語彙のファイルは、`spec/` に置く（`plugins/http/spec/http.hozo` など）。
+- **仕様を持つ Hozo のプロジェクト（`main` と、トランスパイラのプラグイン）は、仕様を、そのプロジェクトの `spec/` の下に置く**（決定 REPO_ADR117）。その `hozo.toml` の `sources` は、`spec/**/*.hozo` 一つ。決定の記録は、持ち主ごとのプロジェクトの `spec/decisions/`（`spec/decisions/README.md`「持ち主と置き場」）。仕様を持たない持ち主（リポジトリのルート、`ide/`、`editors/vscode/`、語彙のプラグイン design、browser、cli）には、決定を読むだけのプロジェクト（単位のない `hozo.toml`。`sources` は `spec/decisions/**/*.hozo`）がある。語彙のプラグイン http、db、valid のプロジェクトは、単位を持ち、`sources` で、自分の要求（`spec/requirements.hozo`。語彙の使い方の決まり。決定 LANG_ADR111）と、決定を読む: 同じ `spec/` にある語彙のファイルは、`sources` に並べず、`vocabularies` で読む（語彙の名前空間は、仕様からは足せない: RES_REQ8）。語彙のプラグイン language のプロジェクトは、単位を持つが、仕様のファイルを語彙として読むので、`sources` が読むのは、決定だけ（`plugins/language/hozo.toml`）。トランスパイラを提供するプラグインの語彙のファイル（マニフェストの `vocabulary` が名指しする。今は、ない）は、そのプラグインのプロジェクトの仕様ではないので、`spec/` の外に置く。語彙のプラグイン（プロジェクトは、語彙のファイルを、`sources` では読まない）の語彙のファイルは、`spec/` に置く（`plugins/http/spec/http.hozo` など）。
 
 この節の細部は、決定 MAIN_ADR263、MAIN_ADR271、REPO_ADR117 が決めた。
 
@@ -87,7 +88,7 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 | ディレクトリ | module | 中身 |
 |---|---|---|
 | `main` | `github.com/mew-ton/hozo/main` | hozoc 本体と、そのテスト |
-| `plugins/<名前>`（Go の実装を持つプラグインごと） | `github.com/mew-ton/hozo/plugins/<名前>` | プラグイン一つ。`browser`、`design`、`fs` は、Go のコードがないので、モジュールではない |
+| `plugins/<名前>`（Go の実装を持つプラグインごと） | `github.com/mew-ton/hozo/plugins/<名前>` | プラグイン一つ。`browser`、`cli`、`design`、`fs` は、Go のコードがないので、モジュールではない |
 | `plugins/go/runtime` | `github.com/mew-ton/hozo/plugins/go/runtime` | 生成した Go のコードが使うライブラリ。プラグイン `go` の持ち物だが、モジュールは別（下） |
 | `tests` | `github.com/mew-ton/hozo/tests` | リポジトリ全体の決まりを確かめるテストと、本体と、全部のプラグインを通すテスト |
 | `tools/selfgen` | `github.com/mew-ton/hozo/tools/selfgen` | 自己生成の道具 |

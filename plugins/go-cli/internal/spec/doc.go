@@ -5,7 +5,7 @@
 // 出すコードは、型に依らない（plugins/language/docs/requirements.md「出力を推論しない」）: コマンドごと、フィールドごと、例外ごとに出すコードは、
 // デコレータの引数だけから作り、どの型でも同じ形（同じ補助の呼び出し）にする。値を取らないフラグかどうか、文字列の読み方は、
 // 共通の補助が、実行時に決める（Requirement.GOCLI_REQ3（コマンドごとの関数））。値が与えられなかったときの扱い（誤りにする、決まった値を入れる）は、
-// デコレータ（@cli.required、@cli.default）が言う（Requirement.GOCLI_REQ2（引数の解釈））。型は、書いたものが食い違っていないかを確かめるのにだけ
+// デコレータ（@cli.required、@cli.default）が言う（plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments（引数の解釈））。型は、書いたものが食い違っていないかを確かめるのにだけ
 // 使う（型についての、断る要求は、四つ: Requirement.GOCLI_REQ8（フィールドの型は、文字列から読めるものだけ）、GOCLI_REQ9（`array` の `@cli.arg` は、
 // いちばん後ろの一つだけ）、GOCLI_REQ16（`@cli.required` と `@cli.default` は、省略可能でないフィールドにだけ付く）、GOCLI_REQ18（`@cli.default` の
 // リテラルは、フィールドの型に渡せる）。どれも、出力を変えない）。

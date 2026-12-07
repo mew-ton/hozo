@@ -2,12 +2,13 @@
 
 ## この文書が決めること
 
-トランスパイラ `go-cli`（プラグインは `plugins/go-cli/`）について、何がサブコマンドになるか（「対象」）、補う値を制約で確かめること（「補う値と制約」）と、診断の補足（「診断」）。`go-cli` は、語彙 `cli` を Go の CLI の骨組みにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）と、検証の `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）に相乗りする。hozoc 自身の骨組みも、これで生成する（`docs/requirements.md`「自己展開」）。
+トランスパイラ `go-cli`（プラグインは `plugins/go-cli/`）について、何がサブコマンドになるか（「対象」）、補う値を制約で確かめること（「補う値と制約」）と、診断の補足（「診断」）。`go-cli` は、語彙 `cli`（語彙のプラグイン `cli` が配る。決定 CLI_ADR1）を Go の CLI の骨組みにし、Go の基底 `go`（`plugins/go/spec/go.hozo`）と、検証の `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）に相乗りする。hozoc 自身の骨組みも、これで生成する（`docs/requirements.md`「自己展開」）。
 
-ほかのことの持ち主は、プラグインのファイル（決定 GOCLI_ADR4）:
+ほかのことの持ち主は、プラグインのファイル（決定 GOCLI_ADR4、CLI_ADR1）:
 
-- 生成する CLI の骨組みの形と振る舞い: `plugins/go-cli/spec/go-cli.hozo` の要求 `hozo.gocli.Requirement`（`Requirement.GOCLI_REQ1`〜`GOCLI_REQ5`）。
-- 語彙 `cli` の宣言と意味: `plugins/go-cli/cli.hozo`。
+- 生成する CLI の骨組みの、Go での形: `plugins/go-cli/spec/go-cli.hozo` の要求 `hozo.gocli.Requirement`（`Requirement.GOCLI_REQ1`〜`GOCLI_REQ5`）。
+- 生成する CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方）: 語彙 cli の約束 `plugins/cli/spec/cli.hozo` の `cli.contracts.Run`。
+- 語彙 `cli` の宣言と意味: `plugins/cli/spec/cli.hozo`。
 - マニフェスト: `plugins/go-cli/hozo-plugin.toml`。
 - 仕様を断る決まりと、warning で知らせる決まり（エラーコードと、条件と、重さ）: 「診断」が指す。
 
@@ -79,3 +80,5 @@ warning は一つ: GOCLI_REQ20（go-cli を並べた単位の名前空間は、`
 | `Requirement.CommandFunctions` | `GOCLI_REQ3` |
 | `Requirement.Run` | `GOCLI_REQ4` |
 | `Requirement.Usage` | `GOCLI_REQ5` |
+
+`GOCLI_REQ2`、`GOCLI_REQ4`、`GOCLI_REQ5` が言っていた、言語に依らない振る舞いは、今は、語彙 cli の約束 `plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Arguments`、`Run.Outcome`、`Run.Usage`（決定 CLI_ADR1）。

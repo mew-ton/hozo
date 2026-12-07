@@ -100,7 +100,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 決定 LANG_ADR57、LANG_ADR61、LANG_ADR66、MAIN_ADR293、MAIN_ADR294。**語彙のプラグイン**は、ある語彙を持つプラグイン: 語彙の宣言と解説を配り（マニフェストの `vocabulary`）、その語彙の、言語に依らない決まりがあれば、確かめる（マニフェストの `[read]`）。今あるものの一覧は `main/docs/vocab.md`「語彙のプラグインが配る語彙」。
 
 - **決まりを確かめる語彙のプラグイン**（`http`: `plugins/http/docs/plugin-http.md`、`valid`: `plugins/valid/docs/plugin-valid.md`、`db`: `plugins/db/docs/plugin-db.md`）は、マニフェストに `[read]` を持つ。頼みごとは一つで、`read`（「read」）: 仕様を受け取り、診断を返す。この節の、頼みごとについての決まり（表と、その後の箇条書き）は、`[read]` を持つプラグインのもの。
-- **決まりを持たない語彙のプラグイン**（`design`、`browser`、`fs`）は、`[read]` も、本体（`wasm`）も持たない。語彙を配るだけで、起動されない。
+- **決まりを持たない語彙のプラグイン**（`design`、`browser`、`fs`、`cli`）は、`[read]` も、本体（`wasm`）も持たない。語彙を配るだけで、起動されない。
 
 | | 語彙のプラグイン | トランスパイラを提供するプラグイン |
 |---|---|---|

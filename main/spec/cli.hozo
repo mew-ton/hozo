@@ -569,7 +569,7 @@ namespace hozo.cli {
   scalar OutputFormat extends string;
 
   /**
-   * build の入力。フラグ（noEmit、dryRun）は、省略可能でない boolean で、付いていなければ偽（plugins/go-cli/cli.hozo）
+   * build の入力。フラグ（noEmit、dryRun）は、省略可能でない boolean で、付いていなければ偽（plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments）
    */
   model BuildInput {
     /** 設定ファイルの場所 */

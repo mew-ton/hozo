@@ -4,7 +4,7 @@ package goclitest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gocli.Requirement のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.gocli.Requirement、cli.contracts.Run のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// GOCLI_REQ1 は、要求 hozo.gocli.Requirement.GOCLI_REQ1: 出力: View.viewer の名前空間 N について、View.config.dir の下に cli/cli.go（パッケージ cli）を一つ出す（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「相乗りのファイル」
@@ -41,28 +41,18 @@ type Requirements interface {
 	//
 	// 指している設計: なし
 	GOCLI_REQ1(t *testing.T)
-	// GOCLI_REQ2 は、要求 hozo.gocli.Requirement.GOCLI_REQ2: 引数の解釈: `<prog> <command> [flags] [args]`。
+	// GOCLI_REQ2 は、要求 hozo.gocli.Requirement.GOCLI_REQ2: 引数の解釈の、Go での書き方。振る舞い（コマンドラインの形、フラグと位置引数と環境変数、値が与えられなかったときの扱い、誤りと終了コード、
+	// 制約の確かめ）は、語彙 cli の約束 plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments（引数の解釈）。
 	//
-	//   - <command> がなければ、使い方を標準エラーに出して 64。help か --help / -h なら、使い方を標準出力に出して 0。
-	//     <command> --help は、そのコマンドの使い方。
-	//   - フラグは --name value、--name=value。boolean は --name で true（値は取らない。--name=false は取れる）。値を取らないフラグか
-	//     どうかは、補助が、実行時に、読む先の Go の型が真偽値（か、そのポインタ）かどうかで見る。同じフラグが二度あれば、後のものが勝つ。
-	//     -x の形は、フラグではなく位置引数（-h を除く。負の数を渡せるようにするため）。-- 以降は位置引数。
-	//   - 知らないフラグ、フラグの値がない、値を型に変換できない（int に "x"）、必須のフィールド（@cli.required の付いたもの）に値が与えられない、位置引数が多い
-	//     → 使い方を標準エラーに出して 64。
-	//   - 値が与えられなかったフィールド（フラグでも、位置引数でも、@cli.env の環境変数でも）の扱いは、デコレータだけで決まる。必須
-	//     （@cli.required）なら、誤り（使い方を標準エラーに出して 64）。残りを受け取る array の @cli.arg に付ければ、位置引数が一つは要る。@cli.default(v) なら、
-	//     読む先を v にする。どちらもなければ、読む先に何も書かない（零値のまま。足りない位置引数も同じ）。フィールドの型は、見ない。
-	//   - @cli.env は、フラグ（@cli.arg と一緒なら、その位置引数）が与えられなかったときに、環境変数の値を使う（フラグと位置引数が優先）。
-	//     環境変数が空文字列なら、「ない」とみなす。
-	//   - @cli.arg(n) は、n 番目の位置引数を受け取る。array は、その位置から後ろの残りすべて（0 個でもよい）。残りを受け取るかどうかは、
-	//     補助が、実行時に、読む先がスライスかどうかで見る。残りを受け取る読む先に、環境変数から値が与えられたときは、その値一つだけを
-	//     要素にする。
+	//   - 値を取らないフラグかどうかは、補助が、実行時に、読む先の Go の型が真偽値（か、そのポインタ）かどうかで見る。残りを受け取るかどうかは、
+	//     補助が、実行時に、読む先がスライスかどうかで見る。
 	//   - 値の変換: int は strconv.ParseInt(v, 10, 64)、float は ParseFloat、boolean は ParseBool。scalar は、元の型で変換してから、
 	//     scalar の型にする。
+	//   - 値が与えられず、@cli.required も @cli.default もないフィールドは、読む先に何も書かない（Go の零値のまま。足りない位置引数も同じ）。
+	//     フィールドの型は、見ない。
 	//   - 解釈した入力の制約を確かめる。入力が Validate を持つかどうかで、出すコードを変えない: 入力を持つどのコマンドにも、同じ補助の
-	//     呼び出しを出し、補助が、実行時に、入力が Validate() error を持つかを見る（持たなければ、確かめるものがない）。違反は 64
-	//     （メッセージに Violation の Path と Constraint。使い方は出さない）。
+	//     呼び出しを出し、補助が、実行時に、入力が Validate() error を持つかを見る（持たなければ、確かめるものがない）。違反のメッセージは、
+	//     Violation の Path と Constraint。
 	//   - 入力は var in <Model> で置き、どのフィールドも零値で始まる。基底は、初めの値を入れる関数を出さない（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「model」）。
 	//
 	// 指している設計: なし
@@ -86,11 +76,11 @@ type Requirements interface {
 	//     引数。省いていれば、フィールドの名前。<リテラル> の Go での書き方は、基底と同じ（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の表の literal の行）で、
 	//     フィールドの型への変換は書かない（補助が、実行時に、読む先の型に変える）。行に書くのは、デコレータが言ったことだけで、
 	//     フィールドの型で変わるものは、何も書かない。
-	//   - 補助 cliLine は、並べた行（名前か位置と、読む先）を覚え、その後で、引数の並びを一度に解釈する（Requirement.GOCLI_REQ2（引数の解釈））。読む先の Go の型は、
+	//   - 補助 cliLine は、並べた行（名前か位置と、読む先）を覚え、その後で、引数の並びを一度に解釈する（Requirement.GOCLI_REQ2（引数の解釈の、Go での書き方））。読む先の Go の型は、
 	//     実行時に見る（reflect）: 真偽値なら値を取らないフラグ、スライスなら残りの位置引数、ポインタなら省略可能。同じ読む先に flag と
 	//     env があれば、フラグが優先。どの行からも値が与えられなかった読む先は、required の行があれば、必須が足りない。orDefault の行が
 	//     あれば、その値にする。型では決めない。
-	//   - 制約の検査は、入力を持つどのコマンドにも、同じ補助の呼び出し一つ（Requirement.GOCLI_REQ2（引数の解釈））。
+	//   - 制約の検査は、入力を持つどのコマンドにも、同じ補助の呼び出し一つ（Requirement.GOCLI_REQ2（引数の解釈の、Go での書き方））。
 	//   - 補助と import は、使うものだけを出す。何を使うかは、付いたデコレータと、入力と例外の有無で決まり、型では決まらない。
 	//   - 例外は、fail<Op> の中で、Signature.exceptions の順に、例外ごとに一行の同じ形: 型引数に例外の型を、引数に終了コード
 	//     （@cli.exitCode(code) の code。なければ 70）を渡す補助の呼び出し。補助は、errors.As で例外の値の型を見分け、Failure の Name
@@ -99,31 +89,28 @@ type Requirements interface {
 	//
 	// 指している設計: なし
 	GOCLI_REQ3(t *testing.T)
-	// GOCLI_REQ4 は、要求 hozo.gocli.Requirement.GOCLI_REQ4: 実行と表示:
+	// GOCLI_REQ4 は、要求 hozo.gocli.Requirement.GOCLI_REQ4: 実行と表示の、Go での書き方。振る舞い（呼ぶ順、終了コード、既定の表示の形）は、語彙 cli の約束 plugins/cli/spec/cli.hozo の
+	// cli.contracts.Run.Outcome（実行と、終了コードと、既定の表示）。
 	//
 	//  1. ops.<Op>(ctx, input) を呼ぶ（引数が 0 個なら ops.<Op>(ctx)）。op のメソッドは、どれも ctx を取り、error を返す
 	//     （plugins/go/spec/go.hozo の Requirement.GO_REQ6（op の形））。
-	//  2. 成功なら p.Present(stdout, command, input, result) を呼び（void なら result は nil）、0。
+	//  2. 成功なら p.Present(stdout, command, input, result) を呼ぶ（void なら result は nil）。
 	//  3. 例外なら、Signature.exceptions の順に errors.As で例外の値の型を見分けて Failure を作り（例外は値で返る。plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」
-	//     。形は Requirement.GOCLI_REQ3（コマンドごとの関数））、終了コードを決めてから p.PresentError(stderr, command, input, failure) を呼ぶ。終了コードは、
-	//     見分けた例外に @cli.exitCode(code) があれば、その code、なければ 70。見分けられなければ Failure{Err: err} で 70。
-	//  4. Present / PresentError 自体が失敗したら、その誤りを標準エラーに出して 70。
+	//     。形は Requirement.GOCLI_REQ3（コマンドごとの関数））、終了コードを決めてから p.PresentError(stderr, command, input, failure) を呼ぶ。
+	//     見分けられなければ Failure{Err: err}。
+	//  4. Present / PresentError 自体が返した誤りは、約束の「表示そのものの失敗」。
 	//
-	// JSONPresenter:
+	// JSONPresenter（既定の表示）:
 	//
 	//   - Present: result を json.MarshalIndent(result, "", "  ") で標準出力に。nil なら、何も出さない。値の JSON の形は、Go の型から encoding/json が決める
-	//     （形の持ち主を語彙に置くか: 未決: #294）。
+	//     （cli.contracts.Run.Outcome が言う language.contracts.Base.JSON の形に合わせるのは、未決: #294）。
 	//   - PresentError: Name があれば {"error": "<Name>", "value": <Value>}（Value が nil なら value を省く）を、なければ
-	//     {"error": "<Err.Error()>"} を標準エラーに。value は、例外の形の JSON（引数だけの例外なら、引数の名前をキーにしたオブジェクト）で、形は go-http の失敗の応答と
-	//     同じ（plugins/http/spec/http.hozo の Wire.HTTP_REQ5（失敗の応答））。
+	//     {"error": "<Err.Error()>"} を標準エラーに。
 	//
 	// 指している設計: なし
 	GOCLI_REQ4(t *testing.T)
-	// GOCLI_REQ5 は、要求 hozo.gocli.Requirement.GOCLI_REQ5: 使い方の表示:
+	// GOCLI_REQ5 は、要求 hozo.gocli.Requirement.GOCLI_REQ5: 使い方の表示の、Go での書き方。何を、どの並びで出すかは、語彙 cli の約束 plugins/cli/spec/cli.hozo の cli.contracts.Run.Usage（使い方の表示）。
 	//
-	//   - 全体の使い方は、usage: <prog> <command> [flags] の行と、コマンドごとの一行。コマンドの一行は Op.description.summary。
-	//   - コマンドごとの使い方は、フィールドの description.summary を --flag / ARG / ENV と並べる。ARG は、フィールドの名前を大文字と _ に
-	//     したもの（dryRun は DRY_RUN）。
 	//   - コマンドごとの使い方も、型に依らない形で出す: usage<Op> が返すのは、説明だけ（コマンドの名前と一行の説明と、入力のフィールドの
 	//     順に、フィールドの名前と一行の説明）。フラグ、位置引数（位置の順）、環境変数の並びと、付記（required、default: <値>、env: <名前>）は、
 	//     補助 cliLine が、並べた行（Requirement.GOCLI_REQ3（コマンドごとの関数））から、実行時に作る。読む先の型で変わるところ（値を取らないフラグは --name だけ、
@@ -142,7 +129,8 @@ type Requirements interface {
 	//
 	// 出どころを一つも持たないフィールドか、`@cli.arg` と `@cli.flag` の両方が付いたフィールドのある仕様は、断る。`@cli.required` か
 	// `@cli.default` だけが付いたフィールドも、出どころを持たない（この二つは、値が与えられなかったときの扱いで、値の出どころではない）。
-	// `@cli.env` は、`@cli.arg` か `@cli.flag` と一緒に付けられる（与えられなかったときの代わり。`Requirement.GOCLI_REQ2`（引数の解釈））。
+	// `@cli.env` は、`@cli.arg` か `@cli.flag` と一緒に付けられる（与えられなかったときの代わり。`plugins/cli/spec/cli.hozo` の
+	// `cli.contracts.Run.Arguments`（引数の解釈））。
 	// 指している設計: hozo.gocli.FieldSource
 	GOCLI_REQ7(t *testing.T)
 	// GOCLI_REQ8 は、要求 hozo.gocli.Requirement.GOCLI_REQ8: 入力の model のフィールドの型は、コマンドラインの文字列から読めるものだけ。
@@ -162,7 +150,8 @@ type Requirements interface {
 	GOCLI_REQ8(t *testing.T)
 	// GOCLI_REQ9 は、要求 hozo.gocli.Requirement.GOCLI_REQ9: `array` の `@cli.arg` は、いちばん後ろの位置の一つだけ。
 	//
-	// `array` のフィールドは、その位置から後ろの、残りの位置引数をすべて受け取る（`Requirement.GOCLI_REQ2`（引数の解釈））。いちばん後ろの
+	// `array` のフィールドは、その位置から後ろの、残りの位置引数をすべて受け取る（`plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Arguments`
+	// （引数の解釈））。いちばん後ろの
 	// 位置でない `array` の `@cli.arg`（`array` の `@cli.arg` が二つ以上あるときを含む）のある仕様は、断る。出力は変えない。
 	// 指している設計: hozo.gocli.ArrayArgNotLast
 	GOCLI_REQ9(t *testing.T)
@@ -196,7 +185,7 @@ type Requirements interface {
 	// `Requirement.GOVALID_REQ1`（Validate を持つ型））なのに、M の型の置き場（`main/docs/config.md`「型の置き場」）の単位が、`transpilers` に
 	// `go-valid` を並べていない仕様は、断る: `Validate` のメソッドが出ないので、入力が、確かめられないまま op に渡る（`cli.go` は、どの入力
 	// にも同じ補助を呼び、補助は、入力が `Validate` を持つかを実行時に見るので、コンパイルはできてしまう。`Requirement.GOCLI_REQ2`
-	// （引数の解釈））。確かめ方は、go-valid と同じ `govalid.Unlisted`。N の model は、自分の単位が `go-valid` を並べている（CFG_REQ12）。
+	// （引数の解釈の、Go での書き方））。確かめ方は、go-valid と同じ `govalid.Unlisted`。N の model は、自分の単位が `go-valid` を並べている（CFG_REQ12）。
 	// 出力は変えない。
 	// 指している設計: hozo.gocli.InputValidateHomeWithoutGoValid
 	GOCLI_REQ14(t *testing.T)
@@ -235,6 +224,64 @@ type Requirements interface {
 	// `Requirement.GOCLI_REQ13`（設定は、キーを持たない）だけ）は、warning を返さない。基底のオプション `module` がないときも、返す。
 	// 指している設計: hozo.gocli.NoCommands
 	GOCLI_REQ20(t *testing.T)
+	// Arguments は、要求 cli.contracts.Run.Arguments: 引数の解釈。
+	//
+	// コマンドラインは `<prog> <command> [flags] [args]`。
+	//
+	//   - `<command>` がなければ、使い方を標準エラーに出して、終了コード 64。`help`、`--help`、`-h` なら、使い方を標準出力に出して、0。
+	//     `<command> --help`（`-h` も）は、そのコマンドの使い方（`Run.Usage`（使い方の表示））。
+	//   - フラグは `--name value`、`--name=value`。フィールドの型が `boolean`（元が `boolean` の scalar と、その省略可能を含む）のフラグは、
+	//     `--name` で true で、値を取らない（`--name=false` は取れる）。同じフラグが二度あれば、後のものが勝つ。`-x` の形は、フラグではなく
+	//     位置引数（`-h` を除く。負の数を渡せるようにするため）。`--` 以降は、位置引数。
+	//   - 次のときは、使い方を標準エラーに出して 64（op は呼ばない）: 知らないコマンド、知らないフラグ、フラグの値がない、値を型に読めない
+	//     （`int` に `"x"`）、必須のフィールド（`@cli.required` の付いたもの）に値が与えられない、位置引数が多い。
+	//   - `@cli.arg(n)` は、n 番目の位置引数を受け取る。型が `array` のフィールドは、その位置から後ろの残りすべて（0 個でもよい）。
+	//   - `@cli.env` は、フラグ（`@cli.arg` と一緒なら、その位置引数）が与えられなかったときに、環境変数の値を使う（フラグと位置引数が優先）。
+	//     環境変数が空文字列なら、「ない」とみなす。残りを受け取る `array` のフィールドに、環境変数から値が与えられたときは、その値一つだけを
+	//     要素にする。
+	//   - 値が与えられなかったフィールド（フラグでも、位置引数でも、`@cli.env` の環境変数でも）の扱いは、デコレータだけで決まり、
+	//     フィールドの型（省略可能かどうか）は、見ない。`@cli.required` なら、誤り（上の 64）。残りを受け取る `array` の `@cli.arg` に付ければ、
+	//     位置引数が一つは要る。`@cli.default(v)` なら、値を v にする。どちらもなければ、零値のまま（省略可能なフィールドは、値がない。
+	//     足りない位置引数も同じ）。
+	//   - 値の読み方: `string` は、そのまま。`int` は、十進の整数（64 ビット）。`float` は、数。`boolean` は、真偽。scalar は、元の型で読んで
+	//     から、scalar の型にする。読める文字列の細目（符号、指数、真偽の綴り）は、トランスパイラの仕様が決め、トランスパイラごとに違ってよい。
+	//   - 解釈した入力は、op を呼ぶ前に、制約（`@valid.*`）で確かめる。確かめるのは、入力が、確かめる型（`plugins/valid/spec/valid.hozo` の
+	//     `valid.contracts.Check.Targets`（確かめる型））のときだけ。違反があれば、64。メッセージに、違反ごとの道（`valid.contracts.Check.Path`
+	//     （違反の道））と、違反の名前（`valid.contracts.Constraint.VALID_REQ1`）を出す。使い方は、出さない。
+	//
+	// 指している設計: なし
+	Arguments(t *testing.T)
+	// Outcome は、要求 cli.contracts.Run.Outcome: 実行と、終了コードと、既定の表示。
+	//
+	//  1. 引数の解釈（`Run.Arguments`（引数の解釈））が通れば、コマンドの op を、解釈した入力で呼ぶ（入力のない op は、入力なしで）。
+	//  2. 成功なら、結果を標準出力に表示して、0。
+	//  3. 例外なら、op の宣言の例外（`Signature.exceptions` の順）から、どの例外かを見分け、例外を標準エラーに表示して、終わる。終了コードは、
+	//     見分けた例外に `@cli.exitCode(code)` があれば、その code、なければ 70。どの宣言の例外にも当たらない誤りも、表示して、70。
+	//  4. 表示そのものが失敗したら、その誤りを標準エラーに出して、70。
+	//
+	// 表示は、差し替えられる（差し替え方は、トランスパイラの仕様が決める）。既定の表示は、JSON を、二つの空白で字下げして出す:
+	//
+	//   - 結果: 結果の値の JSON。値を返さない op なら、何も出さない。
+	//   - 例外: `{"error": "<例外の FQN>", "value": <運ぶ値>}`。運ぶ値は、例外の値の JSON（引数の名前をキーにしたオブジェクト）で、引数のない
+	//     例外は、`value` を省く。形は、語彙 `http` の失敗の応答と同じ（`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ5`（失敗の応答））。
+	//     宣言の例外に当たらない誤りは `{"error": "<誤りのメッセージ>"}`。
+	//   - 値の JSON の形は、言語の基底への約束 `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`（決定 GOCLI_ADR5）。
+	//     合わせる作業（未決: #294）が済むまで、トランスパイラごとに違ってよい。
+	//
+	// 指している設計: なし
+	Outcome(t *testing.T)
+	// Usage は、要求 cli.contracts.Run.Usage: 使い方の表示。
+	//
+	//   - 全体の使い方は、`usage: <prog> <command> [flags]` の行と、コマンドごとの一行。コマンドの一行は、op の説明の一行目
+	//     （`Op.description.summary`）。
+	//   - コマンドごとの使い方は、コマンドの名前と、op の説明の一行目と、入力のフィールドを、位置引数（位置の順）、フラグ、環境変数に分けて
+	//     並べ、それぞれに、フィールドの説明の一行目（`description.summary`）を添える。付記は、`required`、`default: <値>`、`env: <名前>`。
+	//   - 位置引数の名前は、フィールドの名前を大文字と `_` にしたもの（`dryRun` は `DRY_RUN`）。残りを受け取る位置引数は `<名前>...`。
+	//     値を取らないフラグは `--name` だけ、ほかは `--name <型の名前>`。
+	//   - `<prog>` は、実行したプログラムのパスの、最後の要素。
+	//
+	// 指している設計: なし
+	Usage(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -298,5 +345,14 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.gocli.Requirement.GOCLI_REQ20", func(t *testing.T) {
 		c.GOCLI_REQ20(t)
+	})
+	t.Run("cli.contracts.Run.Arguments", func(t *testing.T) {
+		c.Arguments(t)
+	})
+	t.Run("cli.contracts.Run.Outcome", func(t *testing.T) {
+		c.Outcome(t)
+	})
+	t.Run("cli.contracts.Run.Usage", func(t *testing.T) {
+		c.Usage(t)
 	})
 }
