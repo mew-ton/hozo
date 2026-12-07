@@ -317,20 +317,10 @@ func outputDir(t *testing.T) {
 // diagnosticFixtures は、診断を返す入力（testdata/<名前>/。名前の番号は、前の ID のもの: plugins/go-cli/docs/plugin-go-cli.md「前の ID」）。期待する診断は testdata/<名前>/expected/errors.txt
 // （一行に、コード、位置、メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
-	{"cli1", codeCLIParams},       // @cli.command の op の引数が、0 個でも model 一つでもない
-	{"cli2", codeCLISource},       // 入力の model のフィールドに値の出どころがない、または @cli.arg と @cli.flag の両方がある
-	{"cli3", codeCLIFieldType},    // フィールドの型が受け付けられない
-	{"cli4", codeCLIArrayArg},     // array の @cli.arg が、いちばん後ろの位置でない
-	{"cli5", codeCLIDuplicate},    // フラグ名かコマンド名の重複
-	{"cli6", codeCLIExport},       // @cli.command の付いた op に export がない
-	{"cli7", codeCLIDir},          // ディレクトリ cli が、同じ単位が出力する子の名前空間 N.cli の出力先と重なる
-	{"cli8", codeCLIOption},       // [emit.options.go-cli] に、知らないキーがある
-	{"cli9", codeCLIValidate},     // Validate を持つ入力の model の置き場の単位が、go-valid を並べていない
-	{"cli10", codeCLIPosition},    // @cli.arg の位置が、1 から、重なりも抜けもなく続いていない
-	{"cli11", codeCLIOptional},    // @cli.required か @cli.default の付いたフィールドの型が、省略可能
-	{"cli12", codeCLIBoth},        // 一つのフィールドに、@cli.required と @cli.default の両方がある
-	{"cli13", codeCLIDefaultType}, // @cli.default のリテラルが、フィールドの型に渡せない
-	{"cli14", codeCLIDefault},     // @cli.default の値が、フィールドの制約（@valid.*）に合わない
+	{"cli7", codeCLIDir},      // ディレクトリ cli が、同じ単位が出力する子の名前空間 N.cli の出力先と重なる
+	{"cli8", codeCLIOption},   // [emit.options.go-cli] に、知らないキーがある
+	{"cli9", codeCLIValidate}, // Validate を持つ入力の model の置き場の単位が、go-valid を並べていない
+	{"cli14", codeCLIDefault}, // @cli.default の値が、フィールドの制約（@valid.*）に合わない
 }
 
 // warningFixtures は、warning を返す入力（testdata/<名前>/）と、そのコード。viewer が空でなければ、その名前空間の View だけを出力する。
@@ -405,7 +395,7 @@ func TestErrorCodes(t *testing.T) {
 }
 
 // TestEveryDiagnosticFixtureIsRequired は、診断の入力（diagnosticFixtures）が、どれも、断る要求のテスト（requirements_test.go の
-// GOCLI_REQ6〜GOCLI_REQ19）から、同じコードで走ること: 要求に結ばない入力を足せば、ここで落ちる。
+// GOCLI_REQ12〜GOCLI_REQ14、GOCLI_REQ19）から、同じコードで走ること: 要求に結ばない入力を足せば、ここで落ちる。
 func TestEveryDiagnosticFixtureIsRequired(t *testing.T) {
 	src, err := os.ReadFile("requirements_test.go")
 	if err != nil {
@@ -418,7 +408,7 @@ func TestEveryDiagnosticFixtureIsRequired(t *testing.T) {
 	}
 }
 
-// rejects は、断る要求のテスト（requirements_test.go の GOCLI_REQ6〜GOCLI_REQ19）が呼ぶ: 入力 name が、エラーコード code だけで断られ、
+// rejects は、断る要求のテスト（requirements_test.go の GOCLI_REQ12〜GOCLI_REQ14、GOCLI_REQ19）が呼ぶ: 入力 name が、エラーコード code だけで断られ、
 // 診断（コード、位置、メッセージ）がゴールデンと同じであること。診断を返した出力が、ファイルも warning も返さないことは、
 // emitViews が確かめる。
 func rejects(t *testing.T, name, code string) {
@@ -443,19 +433,9 @@ func rejects(t *testing.T, name, code string) {
 // TestDiagnosticPositions は、診断の位置と数（plugins/go-cli/spec/go-cli.hozo の、例外の説明）: 説明に書いた宣言の FQN。GOCLI_REQ12 と GOCLI_REQ13 は位置なし。
 func TestDiagnosticPositions(t *testing.T) {
 	for name, want := range map[string][]string{
-		"cli1":  {"app.two", "app.core", "app.named", "app.optional", "app.many"},
-		"cli2":  {"app.In", "app.In", "app.In", "app.In"},
-		"cli3":  {"app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In"},
-		"cli4":  {"app.Early", "app.Twice", "app.Order"},
-		"cli5":  {"app.In", "app.again", "app.third", "app.Implied"},
-		"cli6":  {"app.hidden", "app.also"},
 		"cli7":  {""},
 		"cli8":  {"", ""},
 		"cli9":  {"app.a", "app.b"},
-		"cli10": {"app.Zero", "app.Twice", "app.Gap", "app.Late"},
-		"cli11": {"app.In", "app.In", "app.In", "app.In"},
-		"cli12": {"app.In", "app.In"},
-		"cli13": {"app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In"},
 		"cli14": {"app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In", "app.In"},
 	} {
 		_, diags, _ := emitViews(t, newRoot(t), loadViews(t, name))
@@ -471,14 +451,14 @@ func TestDiagnosticPositions(t *testing.T) {
 
 // TestAllErrorsAreReported: 一つの出力に複数の誤りがあれば、止まらずにすべて報告する（別の規則のものも）。
 func TestAllErrorsAreReported(t *testing.T) {
-	view := *loadViews(t, "cli6")[0]
+	view := *viewOf(t, "cli9", "app")
 	view.Config.Options = ir.TranspilerOptions{TranspilerName: {"color": true}}
 	_, diags, _ := emitViews(t, newRoot(t), []*ir.View{&view})
 	var codes []string
 	for _, d := range diags {
 		codes = append(codes, d.Code)
 	}
-	if got := strings.Join(codes, " "); got != "GOCLI_REQ13 GOCLI_REQ11 GOCLI_REQ11" {
+	if got := strings.Join(codes, " "); got != "GOCLI_REQ13 GOCLI_REQ14 GOCLI_REQ14" {
 		t.Errorf("診断 = %s", got)
 	}
 }
@@ -490,9 +470,9 @@ func TestNoModule(t *testing.T) {
 	if len(files) != 0 || len(diags) != 0 || len(warnings) != 0 {
 		t.Errorf("files=%v 診断=%+v warnings=%+v, want どれも空（GO_REQ22 は基底が返す）", sortedPaths(files), diags, warnings)
 	}
-	_, diags, _ = emitViews(t, "", noModule(loadViews(t, "cli6")))
-	if len(diags) == 0 || diags[0].Code != codeCLIExport {
-		t.Errorf("診断 = %+v, want GOCLI_REQ11", diags)
+	_, diags, _ = emitViews(t, "", noModule(loadViews(t, "cli9")))
+	if len(diags) == 0 || diags[0].Code != codeCLIValidate {
+		t.Errorf("診断 = %+v, want GOCLI_REQ14", diags)
 	}
 }
 
@@ -578,8 +558,8 @@ func TestProtocol(t *testing.T) {
 		t.Errorf("warnings は []、errors と select は書かない: %.200s", out)
 	}
 	// 診断: files は []
-	out = run(loadViews(t, "cli6")[0])
-	if want := `{"outputs":[{"results":[{"files":[],"warnings":[],"errors":[{"code":"GOCLI_REQ11","at":"app.hidden","message":`; !strings.HasPrefix(out, want) {
+	out = run(viewOf(t, "cli9", "app"))
+	if want := `{"outputs":[{"results":[{"files":[],"warnings":[],"errors":[{"code":"GOCLI_REQ14","at":"app.a","message":`; !strings.HasPrefix(out, want) {
 		t.Errorf("応答 = %s\nwant 先頭が %s", out, want)
 	}
 	// 実装しない direction。check は、なくした direction（plugins/language/docs/plugin-protocol.md「検査のための頼みごとを、なくしたこと」）

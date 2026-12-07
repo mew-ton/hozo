@@ -1,0 +1,2 @@
+CLI_REQ6	app.hidden	op app.hidden に @cli.command が付いているが、export がない（コマンドの op は、名前空間の外から呼ばれる入口。サブコマンドを黙って飛ばすことはしない）
+CLI_REQ6	app.also	op app.also に @cli.command が付いているが、export がない（コマンドの op は、名前空間の外から呼ばれる入口。サブコマンドを黙って飛ばすことはしない）

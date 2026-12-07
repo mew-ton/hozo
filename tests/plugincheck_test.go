@@ -258,6 +258,56 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 	}
 }
 
+// TestCLIVocabularyDiagnostics は、語彙のプラグイン cli が、語彙 cli の使い方の誤り（CLI_REQ6。plugins/cli/spec/requirements.hozo の
+// Requirement.CLI_REQ6）を、出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5、CLI_ADR2）。同じ仕様に、go-cli の単位を足しても、
+// 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-cli は、同じ診断を、自分では返さない。
+// plugins/go-cli/docs/plugin-go-cli.md「対象」）。hozoc build も、同じ診断で止まり、何も書き出さない。
+func TestCLIVocabularyDiagnostics(t *testing.T) {
+	root, lines := vocabularyProject(t, "clivocab", "cli6", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"cli\"]\n")
+	var stdout, stderr bytes.Buffer
+	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 1 {
+		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
+	}
+	wantVocabularyDiagnostics(t, stderr.String(), "CLI_REQ6", lines)
+
+	// 語彙 cli を、正しく使っている仕様（plugins/cli/clivocab の入力 clean）は、単位がなくても、通る
+	ok, err := os.ReadFile(filepath.Join("..", "plugins", "cli", "clivocab", "testdata", "clean", "app.hozo"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	clean := t.TempDir()
+	for name, data := range map[string][]byte{"app.hozo": ok, "hozo.toml": []byte("[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"cli\", \"valid\"]\n")} {
+		if err := os.WriteFile(filepath.Join(clean, name), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if code := hozocCorpus(t, clean, []string{"build", "--no-emit"}, &stdout, &stderr); code != 0 || !strings.HasPrefix(stdout.String(), "0 errors") {
+		t.Errorf("正しい仕様の hozoc build --no-emit の終了コード = %d\n%s%s", code, stdout.String(), stderr.String())
+	}
+
+	config := "[options.go]\nmodule = \"example.com/app\"\n\n[[emit]]\nnamespace = \"app\"\ntranspilers = [\"go\", \"go-valid\", \"go-cli\"]\nout = \"gen/app\"\n"
+	root, lines = vocabularyProject(t, "clivocab", "cli6", config)
+	stdout.Reset()
+	stderr.Reset()
+	if code := hozocCorpus(t, root, []string{"build", "--no-emit"}, &stdout, &stderr); code != 1 {
+		t.Fatalf("hozoc build --no-emit の終了コード = %d（期待は 1: CheckFailed）\n%s", code, stderr.String())
+	}
+	wantVocabularyDiagnostics(t, stderr.String(), "CLI_REQ6", lines)
+	if strings.Contains(stderr.String(), "GOCLI_") || strings.Contains(stderr.String(), "PLG-") {
+		t.Errorf("語彙 cli の使い方の誤りが、go-cli からも出た\n%s", stderr.String())
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if code := hozocCorpus(t, root, []string{"build"}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "error[CLI_REQ6]") {
+		t.Errorf("hozoc build の終了コード = %d\n%s", code, stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(root, "gen")); !os.IsNotExist(err) {
+		t.Errorf("診断で止まったのに、gen/ がある（%v）", err)
+	}
+}
+
 // TestDBVocabularyDiagnostics は、語彙のプラグイン db が、db のデコレータと宣言の食い違い（DB_REQ16。plugins/db/docs/plugin-db.md「診断」）を、
 // 出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5）。同じ仕様に、go-sqlite の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-sqlite は、同じ診断を、自分では返さない。

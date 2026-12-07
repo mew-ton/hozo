@@ -358,6 +358,21 @@ func warnNothing(t *testing.T) {
 	}
 }
 
+// requirementRetired は、hozo.godesign.Requirement.GODESIGN_REQ4 の、なくした要求（印 prd.retired の付いたケース。入力 flows の design.Req.R4）:
+// 入れ物の口（Requirements のメソッドと、RunRequirements の行）を持たない。GODESIGN_REQ14 の warning にならないことは、warnUnreferenced が数える。
+func requirementRetired(t *testing.T) {
+	files, _, _ := emitViews(t, newRoot(t), loadViews(t, "flows"))
+	for _, p := range []string{"gen/flows/flowstest/design.go", "gen/reqonly/reqonlytest/design.go"} {
+		content, ok := files[p]
+		if !ok {
+			t.Fatalf("flows: %s がない", p)
+		}
+		if strings.Contains(content, "R4") {
+			t.Errorf("flows: %s に、なくした要求 design.Req.R4 の口がある", p)
+		}
+	}
+}
+
 // warnUnreferenced は、hozo.godesign.Requirement.GODESIGN_REQ5（指している設計）と GODESIGN_REQ14 の warning: どこからも指されていない要求は、
 // 要求ごとに、それを並べた単位ごとに、warning（コードは GODESIGN_REQ14）を一つ（位置は、その分類）で、口は、出す。
 func warnUnreferenced(t *testing.T) {

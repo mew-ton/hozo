@@ -1,0 +1,19 @@
+// 入力の model の診断は、その model を使うコマンドの op が、いくつあっても、一度だけ（plugins/cli/spec/requirements.hozo の、分類
+// hozo.cli.Requirement の説明）。コマンドの名前の重なりは、名前空間ごとに見る（Requirement.CLI_REQ5）: 別の名前空間の、同じ名前のコマンドは、
+// 重なりではない。
+namespace types {
+  // 値の出どころを持たないフィールド（CLI_REQ2）。位置は model
+  model In { bare: string; }
+}
+
+namespace one {
+  @cli.command("run")
+  export fn run(in: types.In);
+  @cli.command("again")
+  export fn again(in: types.In);
+}
+
+namespace two {
+  @cli.command("run")
+  export fn run(in: types.In);
+}

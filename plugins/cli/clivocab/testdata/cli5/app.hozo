@@ -1,0 +1,31 @@
+// CLI_REQ5: 位置は、フラグ名なら model、コマンド名なら後ろの op。
+namespace app {
+  model In {
+    @cli.flag("name") first: string?;
+    @cli.flag("name") second: string?;
+    @cli.flag("other") other: string?;
+  }
+  @cli.command("run")
+  export fn run(in: In);
+
+  // 同じコマンド名
+  @cli.command("run")
+  export fn again();
+  @cli.command("run")
+  export fn third();
+
+  // 別の model の同じフラグ名は、重複ではない
+  model Else { @cli.flag("name") name: string?; }
+  @cli.command("else")
+  export fn else_(in: Else);
+
+  // 名前を省いた @cli.flag は、フィールドの名前がフラグ名（書いた名前と当たる）
+  model Implied {
+    @cli.flag("verbose") loud: boolean?;
+    @cli.flag verbose: boolean?;
+    // 環境変数の名前は、フラグ名と比べない
+    @cli.env("verbose") quiet: string?;
+  }
+  @cli.command("implied")
+  export fn implied(in: Implied);
+}
