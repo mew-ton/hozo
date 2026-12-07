@@ -110,9 +110,8 @@ func TestValues(t *testing.T) {
 	}
 }
 
-// 値がないことと、空の値（空の配列、空のインデックスの model）は、別の値: 値のない T[]? と、省略可能なインデックスの model は、
-// キーを省き、空の値は、キーと [] と {} を書く。どちらも、読むと、同じ値に戻る（値のない Go の値は nil、空の値は、長さ 0 の nil でない値）。
-// null は、「ない」
+// 約束 language.contracts.Base.JSON の「値がないことと、空の値」を確かめる（Go の値は、値がなければ nil、空の値は、長さ 0 の nil でない値。
+// plugins/go/spec/go.hozo の Requirement.GO_REQ4 の optional(T) の行）。
 func TestEmptyIsNotAbsent(t *testing.T) {
 	for _, c := range []struct {
 		name string
