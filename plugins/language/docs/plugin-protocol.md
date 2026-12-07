@@ -352,7 +352,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - 要求の `outputs` は、`files` を出した出力（単位と名前空間の組）の設定（`plugins/language/docs/ir.md`「その名前空間から見た IR」の `NamespaceConfig`。単位の設定の順、その中は名前空間の IR の順）。プラグインは、ファイルを読まないので、言語のパッケージの名前など、設定から決まるものは、ここから取る（Go なら、`options.go.module`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「カバレッジを読む」）。
 - `coverage` はトランスパイラごとではなくプラグインごとの処理で、要求は `spec` も、トランスパイラの名前も、持たない。
 - 応答は、同じ要求から同じバイト列（「emit」と同じ）。
-- `coverage` を持つ基底は、今、`go` だけ。TS の基底の対応表と、読むカバレッジの形: 未決: #321
+- `coverage` を持つ基底は、今、`go` と `rust`（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「カバレッジを読む」）。TS の基底の対応表と、読むカバレッジの形: 未決: #321
 
 ### import
 
@@ -379,9 +379,9 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 }
 ```
 
-- **ファイルの名前**は `hozo-tests.<トランスパイラの名前>.json`。置き場は、Dir(U, N) の下なら、どこでもよい（Go のトランスパイラは、テストのパッケージのディレクトリ）。名前にトランスパイラの名前を入れるのは、同じディレクトリに、基底と相乗りが、それぞれの対応表を置けるようにするため（同じ `path` は CFG_REQ1）。hozoc は、名前が `hozo-tests.` で始まり `.json` で終わるファイルを、対応表として読む。
+- **ファイルの名前**は `hozo-tests.<トランスパイラの名前>.json`。置き場は、Dir(U, N) の下なら、どこでもよい（Go のトランスパイラは、テストのパッケージのディレクトリ。Rust の基底は、テストのモジュールのディレクトリ `testkit`、Rust の相乗りは Dir(U, N)。`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2`）。名前にトランスパイラの名前を入れるのは、同じディレクトリに、基底と相乗りが、それぞれの対応表を置けるようにするため（同じ `path` は CFG_REQ1）。hozoc は、名前が `hozo-tests.` で始まり `.json` で終わるファイルを、対応表として読む。
 - 対応表は、ほかの `files` と同じに書き出され、出力先ごとの記録（`main/spec/cli.hozo` の `write`の `.hozoc-outputs.json`）に載る。hozoc が、置き場から読み直すことはない: `hozoc tests` は、今の仕様から集め直した応答の対応表を使い、置き場のものは、それと同じ内容かを確かめるだけ（`main/spec/cli.hozo` の `confirmTests`）。
-- **`lines` の約束**: その範囲の行のどこかが実行されるのは、そのテストが走ったときだけで、そのテストが走れば、その範囲のどこかが、必ず実行される。範囲をどう取るかは、トランスパイラが、その言語のカバレッジの数え方に合わせて決める（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「テストの対応表」）。
+- **`lines` の約束**: その範囲の行のどこかが実行されるのは、そのテストが走ったときだけで、そのテストが走れば、その範囲のどこかが、必ず実行される。範囲をどう取るかは、トランスパイラが、その言語のカバレッジの数え方に合わせて決める（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「テストの対応表」、Rust は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「テストの対応表」）。
 - `name` は、その対応表の中で重ならない。テストを受け取る口の文書が「テストの名前」と呼ぶもの（`<op の FQN>/<結果>` など）。
 - `file` は、同じ答え（トランスパイラ一つの `files`）の `path` の一つ。
 - テストを受け取る口を一つも出さない応答は、対応表を出さない。
