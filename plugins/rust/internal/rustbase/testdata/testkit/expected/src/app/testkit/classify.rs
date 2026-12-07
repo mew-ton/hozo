@@ -11,8 +11,8 @@ pub trait BandExamples {
     fn dear(&self) -> crate::app::Item;
 }
 
-/// run_band は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_band に渡し、そのケースになることを確かめる。
+/// run_band は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_band に渡し、そのケースになることを確かめる。
 pub fn run_band(cases: &dyn crate::app::BandCases, x: &dyn BandExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.Band/Cheap", || {
@@ -41,8 +41,8 @@ pub trait ShelfExamples {
     fn sold(&self) -> Option<crate::app::Item>;
 }
 
-/// run_shelf は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_shelf に渡し、そのケースになることを確かめる。
+/// run_shelf は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_shelf に渡し、そのケースになることを確かめる。
 pub fn run_shelf(cases: &dyn crate::app::ShelfCases, x: &dyn ShelfExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.Shelf/Kept", || {
@@ -78,8 +78,8 @@ pub trait PickedExamples {
     fn stale(&self) -> crate::app::Item;
 }
 
-/// run_picked は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_picked に渡し、そのケースになることを確かめる。
+/// run_picked は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_picked に渡し、そのケースになることを確かめる。
 pub fn run_picked(cases: &dyn crate::app::PickedCases, x: &dyn PickedExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.Picked/Fresh", || {

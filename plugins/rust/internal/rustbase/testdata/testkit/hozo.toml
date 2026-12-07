@@ -1,5 +1,6 @@
 # plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ12
 # （単体テストの口）と Requirement.RUST_REQ13（テストのにせもの）の各行。名前空間 mail は、出力しない（app が、その op の口 MailOps を持つ）。
+# piggyback/ は、相乗り rust-trace が出すモジュールの代わりに人が書いたもの（クレートに足す）。lcov.info は、この出力を測った LCOV を手で書いたもの（props_test.go の coverage が読む）。
 [hozo]
 plugin_dirs = ["plugins"]
 

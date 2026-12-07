@@ -11,8 +11,8 @@ pub trait MetalExamples {
     fn silver(&self) -> crate::pay::Coin;
 }
 
-/// run_metal は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_metal に渡し、そのケースになることを確かめる。
+/// run_metal は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_metal に渡し、そのケースになることを確かめる。
 pub fn run_metal(cases: &dyn crate::pay::MetalCases, x: &dyn MetalExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("pay.Metal/Gold", || {

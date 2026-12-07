@@ -11,8 +11,8 @@ pub trait _6Examples {
     fn rest(&self) -> crate::app::_1;
 }
 
-/// run_6 は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_6 に渡し、そのケースになることを確かめる。
+/// run_6 は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_6 に渡し、そのケースになることを確かめる。
 pub fn run_6(cases: &dyn crate::app::_6Cases, x: &dyn _6Examples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app._6/_7", || {

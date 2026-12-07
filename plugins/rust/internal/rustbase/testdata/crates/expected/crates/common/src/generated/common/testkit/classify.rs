@@ -11,8 +11,8 @@ pub trait SizeExamples {
     fn small(&self) -> crate::generated::common::Money;
 }
 
-/// run_size は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_size に渡し、そのケースになることを確かめる。
+/// run_size は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_size に渡し、そのケースになることを確かめる。
 pub fn run_size(cases: &dyn crate::generated::common::SizeCases, x: &dyn SizeExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("common.Size/Big", || {

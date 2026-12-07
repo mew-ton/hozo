@@ -13,8 +13,8 @@ pub trait StandingExamples {
     fn settled(&self) -> crate::app::Payment;
 }
 
-/// run_standing は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_standing に渡し、そのケースになることを確かめる。
+/// run_standing は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_standing に渡し、そのケースになることを確かめる。
 pub fn run_standing(cases: &dyn crate::app::StandingCases, x: &dyn StandingExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.Standing/Pending", || {
@@ -50,8 +50,8 @@ pub trait InnerExamples {
     fn shallow(&self) -> crate::app::Payment;
 }
 
-/// run_inner は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_inner に渡し、そのケースになることを確かめる。
+/// run_inner は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_inner に渡し、そのケースになることを確かめる。
 pub fn run_inner(cases: &dyn crate::app::InnerCases, x: &dyn InnerExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.Inner/Deep", || {
@@ -80,8 +80,8 @@ pub trait FoundExamples {
     fn stale(&self) -> Option<crate::app::Payment>;
 }
 
-/// run_found は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_found に渡し、そのケースになることを確かめる。
+/// run_found は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_found に渡し、そのケースになることを確かめる。
 pub fn run_found(cases: &dyn crate::app::FoundCases, x: &dyn FoundExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.Found/Fresh", || {
@@ -117,8 +117,8 @@ pub trait BatchExamples {
     fn part(&self) -> Option<Vec<crate::app::Payment>>;
 }
 
-/// run_batch は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_batch に渡し、そのケースになることを確かめる。
+/// run_batch は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_batch に渡し、そのケースになることを確かめる。
 pub fn run_batch(cases: &dyn crate::app::BatchCases, x: &dyn BatchExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.Batch/Whole", || {
@@ -154,8 +154,8 @@ pub trait StageExamples {
     fn accepted(&self) -> crate::app::Order;
 }
 
-/// run_stage は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。
-/// ケースごとに、例の値を、判定の関数 classify_stage に渡し、そのケースになることを確かめる。
+/// run_stage は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
+/// ケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 classify_stage に渡し、そのケースになることを確かめる。
 pub fn run_stage(cases: &dyn crate::app::StageCases, x: &dyn StageExamples) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("app.Stage/Draft", || {
