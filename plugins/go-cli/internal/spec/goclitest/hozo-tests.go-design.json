@@ -1,17 +1,17 @@
 {
   "tests": [
-    {"name": "hozo.gocli.Requirement.GOCLI_REQ1", "file": "internal/spec/goclitest/design.go", "lines": {"start": 218, "end": 218}},
-    {"name": "hozo.gocli.Requirement.GOCLI_REQ2", "file": "internal/spec/goclitest/design.go", "lines": {"start": 221, "end": 221}},
-    {"name": "hozo.gocli.Requirement.GOCLI_REQ3", "file": "internal/spec/goclitest/design.go", "lines": {"start": 224, "end": 224}},
-    {"name": "hozo.gocli.Requirement.GOCLI_REQ4", "file": "internal/spec/goclitest/design.go", "lines": {"start": 227, "end": 227}},
-    {"name": "hozo.gocli.Requirement.GOCLI_REQ5", "file": "internal/spec/goclitest/design.go", "lines": {"start": 230, "end": 230}},
-    {"name": "hozo.gocli.Requirement.GOCLI_REQ12", "file": "internal/spec/goclitest/design.go", "lines": {"start": 233, "end": 233}},
-    {"name": "hozo.gocli.Requirement.GOCLI_REQ13", "file": "internal/spec/goclitest/design.go", "lines": {"start": 236, "end": 236}},
-    {"name": "hozo.gocli.Requirement.GOCLI_REQ14", "file": "internal/spec/goclitest/design.go", "lines": {"start": 239, "end": 239}},
-    {"name": "hozo.gocli.Requirement.GOCLI_REQ19", "file": "internal/spec/goclitest/design.go", "lines": {"start": 242, "end": 242}},
-    {"name": "hozo.gocli.Requirement.GOCLI_REQ20", "file": "internal/spec/goclitest/design.go", "lines": {"start": 245, "end": 245}},
-    {"name": "cli.contracts.Run.Arguments", "file": "internal/spec/goclitest/design.go", "lines": {"start": 248, "end": 248}},
-    {"name": "cli.contracts.Run.Outcome", "file": "internal/spec/goclitest/design.go", "lines": {"start": 251, "end": 251}},
-    {"name": "cli.contracts.Run.Usage", "file": "internal/spec/goclitest/design.go", "lines": {"start": 254, "end": 254}}
+    {"name": "hozo.gocli.Requirement.GOCLI_REQ1", "file": "internal/spec/goclitest/design.go", "lines": {"start": 224, "end": 224}},
+    {"name": "hozo.gocli.Requirement.GOCLI_REQ2", "file": "internal/spec/goclitest/design.go", "lines": {"start": 227, "end": 227}},
+    {"name": "hozo.gocli.Requirement.GOCLI_REQ3", "file": "internal/spec/goclitest/design.go", "lines": {"start": 230, "end": 230}},
+    {"name": "hozo.gocli.Requirement.GOCLI_REQ4", "file": "internal/spec/goclitest/design.go", "lines": {"start": 233, "end": 233}},
+    {"name": "hozo.gocli.Requirement.GOCLI_REQ5", "file": "internal/spec/goclitest/design.go", "lines": {"start": 236, "end": 236}},
+    {"name": "hozo.gocli.Requirement.GOCLI_REQ12", "file": "internal/spec/goclitest/design.go", "lines": {"start": 239, "end": 239}},
+    {"name": "hozo.gocli.Requirement.GOCLI_REQ13", "file": "internal/spec/goclitest/design.go", "lines": {"start": 242, "end": 242}},
+    {"name": "hozo.gocli.Requirement.GOCLI_REQ14", "file": "internal/spec/goclitest/design.go", "lines": {"start": 245, "end": 245}},
+    {"name": "hozo.gocli.Requirement.GOCLI_REQ19", "file": "internal/spec/goclitest/design.go", "lines": {"start": 248, "end": 248}},
+    {"name": "hozo.gocli.Requirement.GOCLI_REQ20", "file": "internal/spec/goclitest/design.go", "lines": {"start": 251, "end": 251}},
+    {"name": "cli.contracts.Run.Arguments", "file": "internal/spec/goclitest/design.go", "lines": {"start": 254, "end": 254}},
+    {"name": "cli.contracts.Run.Outcome", "file": "internal/spec/goclitest/design.go", "lines": {"start": 257, "end": 257}},
+    {"name": "cli.contracts.Run.Usage", "file": "internal/spec/goclitest/design.go", "lines": {"start": 260, "end": 260}}
   ]
 }

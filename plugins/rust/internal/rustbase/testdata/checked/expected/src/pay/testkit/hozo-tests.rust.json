@@ -1,0 +1,6 @@
+{
+  "tests": [
+    {"name": "pay.Metal/Gold", "file": "src/pay/testkit/classify.rs", "lines": {"start": 19, "end": 23}},
+    {"name": "pay.Metal/Silver", "file": "src/pay/testkit/classify.rs", "lines": {"start": 26, "end": 30}}
+  ]
+}

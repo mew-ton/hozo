@@ -11,3 +11,6 @@ mod types;
 
 pub use classify::*;
 pub use types::*;
+
+#[rustfmt::skip]
+pub mod testkit;

@@ -16,8 +16,6 @@ import (
 //   - 型の決まらない val（Statement の type がない。`val x = none;`）: 検査（TYPE_REQ23）が通さない
 //   - bind で埋まる引数を持つ op と、bind で埋まる位置を持つ呼び出し: 位置を持つのは、bind の宣言を持つ名前空間から見たときだけで、
 //     その名前空間は、RUST_REQ22 が断る
-//
-// 要求が、まだ形を決めていないもの（テストの口とにせもの: Requirement.RUST_REQ12、RUST_REQ13）は、出さない。
 
 // notYet は、まだ実装していない形の診断。
 func (e *emitter) notYet(d ir.Decl, what string) {

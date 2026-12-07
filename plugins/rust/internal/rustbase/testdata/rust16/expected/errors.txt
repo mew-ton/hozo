@@ -5,6 +5,8 @@ RUST_REQ16	c.ops.Impl	モジュール crate::c::ops の型の名前 Impl が当�
 RUST_REQ16	c.leaves.Leaves	モジュール crate::c::leaves の型の名前 Leaves が当たる: 基底の trait Leaves と model c.leaves.Leaves（直すのは仕様の名前）
 RUST_REQ16	c.leaves.foo_bar	trait Leaves のメソッドの名前 foo_bar が当たる: op c.leaves.fooBar と op c.leaves.foo_bar（直すのは仕様の名前）
 RUST_REQ16	c.leaves.foo_bar	Impl のメソッドの名前 foo_bar が当たる: op c.leaves.fooBar と op c.leaves.foo_bar（直すのは仕様の名前）
+RUST_REQ16	c.leaves.foo_bar	モジュール crate::c::leaves::testkit の型の名前 FooBarCases が当たる: 葉 c.leaves.fooBar のケースの trait と 葉 c.leaves.foo_bar のケースの trait（直すのは仕様の名前）
+RUST_REQ16	c.leaves.foo_bar	モジュール crate::c::leaves::testkit の型の名前 FooBarCase が当たる: 葉 c.leaves.fooBar のケースの構造体 と 葉 c.leaves.foo_bar のケースの構造体（直すのは仕様の名前）
 RUST_REQ16	c.prelude.Option	モジュール crate::c::prelude の型の名前 Option が当たる: Rust が初めから見せている名前 Option と model c.prelude.Option（直すのは仕様の名前）
 RUST_REQ16	c.prelude.String	モジュール crate::c::prelude の型の名前 String が当たる: Rust が初めから見せている名前 String と scalar c.prelude.String（直すのは仕様の名前）
 RUST_REQ16	c.prelude.Err	モジュール crate::c::prelude の型の名前 Err が当たる: Rust が初めから見せている名前 Err と exception c.prelude.Err（直すのは仕様の名前）
@@ -31,6 +33,7 @@ RUST_REQ16	c.classes.Kind	trait KindCases のメソッドの名前 foo_bar が�
 RUST_REQ16	c.classes.KindCases	モジュール crate::c::classes の型の名前 KindCases が当たる: classify c.classes.Kind の述語の trait と model c.classes.KindCases（直すのは仕様の名前）
 RUST_REQ16	c.classes.CheckedRowsState	モジュール crate::c::classes の型の名前 CheckedRowsState が当たる: 状態 c.classes.rows の単位を包む型 と model c.classes.CheckedRowsState（直すのは仕様の名前）
 RUST_REQ16	c.classes.light	trait LoadState のメソッドの名前 light が当たる: ケース Light の述語 と effect c.classes.light（直すのは仕様の名前）
+RUST_REQ16	c.classes.Kind	trait KindExamples のメソッドの名前 foo_bar が当たる: ケース fooBar と ケース foo_bar（直すのは仕様の名前）
 RUST_REQ16	c.seams.Seams	モジュール crate::c::seams の型の名前 Seams が当たる: 基底の trait Seams と model c.seams.Seams（直すのは仕様の名前）
 RUST_REQ16	c.seams.login_body	Impl のメソッドの名前 login_body が当たる: op c.seams.login の中身のメソッド と op c.seams.login_body（直すのは仕様の名前）
 RUST_REQ16	c.seams.twice	trait Seams のメソッドの名前 twice_c_seams_tagged が当たる: op c.seams.twice の 1 番目の継ぎ目 @c.seams.tagged と op c.seams.twice の 2 番目の継ぎ目 @c.seams.tagged（直すのは仕様の名前）
@@ -41,3 +44,4 @@ RUST_REQ16	c.wires.run	op c.wires.run のメソッドの、引数と val と for
 RUST_REQ16	c.wires.run	op c.wires.run のメソッドの、引数と val と for の変数の名前 row が当たる: 引数 row と for の変数 Row（直すのは仕様の名前）
 RUST_REQ16	c.wires.arms	op c.wires.arms のメソッドの、引数と val と for の変数の名前 user_id が当たる: 引数 userId と val user_id（直すのは仕様の名前）
 RUST_REQ16	c.far.foo_bar	trait CFarOps のメソッドの名前 foo_bar が当たる: op c.far.fooBar と op c.far.foo_bar（直すのは仕様の名前）
+RUST_REQ16	c.tests.leaf	モジュール crate::c::tests::testkit の型の名前 LeafCases が当たる: 葉 c.tests.leaf のケースの trait と 基底の trait LeafCases（直すのは仕様の名前）

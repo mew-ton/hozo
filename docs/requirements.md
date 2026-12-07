@@ -185,7 +185,7 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 | 実装の漏れは、コンパイルエラーになる | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7`（Go の基底） |
 | 閉じた分類: 宣言したケースの外の値は、誤り | `main/docs/check.md`「閉じた分類」。動かしたときの扱いは、約束 `language.contracts.Base.ClassificationError` |
 | 行の遷移: 宣言と、呼ぶ側の検査 | `main/docs/check.md`「行の遷移」 |
-| テストの口（求めるケースが欠ければ、コンパイルエラー）と、例外の出どころごとのテスト | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4` |
+| テストの口（求めるケースが欠ければ、コンパイルエラー）と、例外の出どころごとのテスト | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4` |
 | テストの生成の残り（行の遷移の保証、アサーション）。**まだない** | 「段階」 |
 
 ### PRD の水準の記述
@@ -476,8 +476,8 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 
 | 入れたもの | 持ち主 |
 |---|---|
-| テストの対応表（走らせる関数の、どの行が、どのテストか）を、口を出すトランスパイラ（基底 `go`、`go-http`、`go-design`）が、出力と一緒に出す | `plugins/language/docs/plugin-protocol.md`「テストの対応表」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「テストの対応表」 |
-| カバレッジのファイルを読む direction `coverage`（基底のプラグインが実装する。Go は、`go test -coverprofile` の形） | `plugins/language/docs/plugin-protocol.md`「coverage」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「カバレッジを読む」 |
+| テストの対応表（走らせる関数の、どの行が、どのテストか）を、口を出すトランスパイラ（基底 `go`、基底 `rust`、`go-http`、`go-design`）が、出力と一緒に出す | `plugins/language/docs/plugin-protocol.md`「テストの対応表」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「テストの対応表」、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「テストの対応表」 |
+| カバレッジのファイルを読む direction `coverage`（基底のプラグインが実装する。Go は、`go test -coverprofile` の形。Rust は、LCOV の形） | `plugins/language/docs/plugin-protocol.md`「coverage」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「カバレッジを読む」、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「カバレッジを読む」 |
 | コマンド `hozoc tests --coverage <パス>`（TESTS_REQ1〜TESTS_REQ3） | `main/spec/cli.hozo` の `confirmTests`、`main/docs/cli.md`「診断」 |
 | 担保の言い方を、三つ（欠けていない、走った、通った）に分けること | `ide/docs/ide-chain.md`「テストの規約」の「担保すること」 |
 | サンプル `shop-server` の、対応表の期待する出力と、突き合わせのテスト | `tests/samples/README.md`、`docs/testing.md`「サンプル」 |

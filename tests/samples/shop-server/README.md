@@ -412,7 +412,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 | ファイル | 足したこと |
 |---|---|
 | `hozo.toml` | `[options.rust]` の `source_dir = "gen/rust"` と、単位を二つ（8: `type` を `gen/rust/type_` に。9: `store` を `gen/rust/store` に。どちらも `transpilers = ["rust"]`） |
-| `sample.json` | `rust` の `files`（七つ）と、`handwritten` の `gen/rust/lib.rs` |
+| `sample.json` | `rust` の `files`（九つ）と、`handwritten` の `gen/rust/lib.rs` |
 | `gen/rust/type_/`、`gen/rust/store/` | `rust` の期待する出力（手で書いた） |
 | `gen/rust/lib.rs`、`Cargo.toml`、`Cargo.lock` | 人が書く: Rust のクレートのルートと、その定義 |
 | `app-rust/store.rs`、`app-rust/json.rs` | 人が書く: メモリの上の状態の単位と、テスト（「人が書いたもの」） |
@@ -592,6 +592,7 @@ func (s RateSeams) <Op>RateLimited(<op の形の引数>, body func(<op の形の
 | `gen/go/flows/flowstest/design.go` `hozo-tests.go-design.json` | `go-design`（テストのパッケージ: フローの E2E テストの口と、要求ごとの、テストの入れ物の口と、その、テストの対応表。`plugins/go-design/docs/plugin-go-design.md`。基底が、同じパッケージに出すのは、`doc.go` と `fakes.go`） |
 | `gen/rust/type_/mod.rs` `types.rs` | `rust`（`types.rs` は、型と、その JSON の読み書きの `impl`） |
 | `gen/rust/store/mod.rs` `types.rs` `ops.rs` `states.rs` `wiring.rs` | `rust`（`types.rs` は、効果の定数。`store` は、葉も、別の名前空間の op も、継ぎ目も持たないので、`ops.rs` は、`Ops` と `Impl` だけ） |
+| `gen/rust/store/testkit/mod.rs` `fakes.rs` | `rust`（テストのモジュール: 状態のにせものと、`Fakes` と `new_ops`。`store` は、葉も、述語で決まる分類も、継ぎ目も持たないので、口のファイルと、テストの対応表はない。`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`Requirement.RUST_REQ13`） |
 | `gen/rust/lib.rs` | 人が書く: Rust のクレートのルート（`mod` の宣言だけ。`sample.json` の `handwritten`） |
 | `Cargo.toml`、`Cargo.lock` | 人が書く: Rust のクレートの定義（`../README.md`「置き方」の「Rust のクレート」） |
 | `gen/*/*/.hozoc-outputs.json` | hozoc の記録（`spec/cli.hozo` の `write`）。その出力のすべてのファイルのパス（`gen/go/server` の記録は、`inner/` の下のファイルも持つ） |

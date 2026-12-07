@@ -31,6 +31,8 @@ type Types struct {
 	view   *ir.View
 	own    *Layout
 	declNS map[string]string // 宣言の FQN → 宣言した名前空間
+	// qualified なら、N の型も、完全なパスで書く（Qualified）。
+	qualified bool
 }
 
 // NewTypes は、view の出力（置き場 own）のファイルから、型を書く道具。
@@ -48,6 +50,14 @@ func NewTypes(view *ir.View, own *Layout) *Types {
 		}
 	}
 	return ty
+}
+
+// Qualified は、N の型も、完全なパス（この出力の Path）で書く道具: テストのモジュールのファイルが使う（Requirement.RUST_REQ12 の
+// 「テストのモジュール」）。
+func (ty *Types) Qualified() *Types {
+	c := *ty
+	c.qualified = true
+	return &c
 }
 
 // Namespace は、宣言 fqn を宣言した名前空間。宣言がなければ、ok は偽。
@@ -75,7 +85,7 @@ func (ty *Types) Ref(fqn string) (string, error) {
 	if !known {
 		return TypeName(fqn, ""), fmt.Errorf("型 %s の宣言がない", fqn)
 	}
-	if m == ty.view.Viewer {
+	if m == ty.view.Viewer && !ty.qualified {
 		return TypeName(fqn, m), nil
 	}
 	path, err := ty.Module(m)

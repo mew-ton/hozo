@@ -66,7 +66,7 @@ func (requirements) GOCLI_REQ20(t *testing.T) { outputNoCommands(t) }
 // 約束 cli.contracts.Run.Arguments（引数の解釈）を、生成した CLI を動かして確かめる。
 func (requirements) Arguments(t *testing.T) {
 	behave(t, "commands", "TestTool", "TestDemo", "TestAddInput", "TestCopyInput", "TestMoveInput", "TestBare")
-	behave(t, "shapes", "TestRequired", "TestValidate", "TestSameArguments")
+	behave(t, "shapes", "TestRequired", "TestValidate", "TestSameArguments", "TestUsage")
 }
 
 // 約束 cli.contracts.Run.Outcome（実行と、終了コードと、既定の表示）を、生成した CLI を動かして確かめる。

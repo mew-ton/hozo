@@ -1,9 +1,9 @@
-// 語彙のプラグイン cli の決定の記録（CLI_ADR1〜CLI_ADR2）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン cli の決定の記録（CLI_ADR1〜CLI_ADR6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン cli の決定。CLI_ADR1〜CLI_ADR2 */
+  /** 語彙のプラグイン cli の決定。CLI_ADR1〜CLI_ADR6 */
   classify Decision000 of never {
     /**
      * 語彙 `cli` は、語彙のプラグイン `cli`（`plugins/cli/`）が持つ。宣言と意味の持ち主は `plugins/cli/spec/cli.hozo` の名前空間 `cli`。
@@ -82,8 +82,8 @@ namespace hozo.decisions {
      *   （`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」）。仕様を書く人に見えるエラーコードは、`GOCLI_REQ<n>` から `CLI_REQ<n>`
      *   に変わる（対応は `plugins/go-cli/docs/plugin-go-cli.md`「前の ID」）。`CLI_REQ6` の診断のメッセージは、Go の `Main` と `Ops` を言わない。コマンドの名前の重なりは、同じ名前空間の、
      *   単位の対象でない op とも比べる。`go-cli` は、移した決まりの診断を返さず、その入力（`go-cli` の単体テストの `cli1`〜`cli6`、`cli10`〜`cli13`）は、
-     *   語彙のプラグイン `cli` の単体テストの入力になる。`rust-cli` は、使い方の決まりを、自分の要求に持たない。
-     * @adr.alternative 使い方の決まりを、`go-cli` の要求に残し、ほかの言語の相乗り（`rust-cli`）は、同じ決まりを自分の要求に書き写す: 決まりが
+     *   語彙のプラグイン `cli` の単体テストの入力になる。後から作る Rust の相乗り（`rust-cli`。まだない）は、使い方の決まりを、自分の要求に持たない。
+     * @adr.alternative 使い方の決まりを、`go-cli` の要求に残し、ほかの言語の相乗り（まだない `rust-cli` など）は、同じ決まりを自分の要求に書き写す: 決まりが
      *   言語の数だけの場所にあり、片方だけを直した変更に気づく手段がない。同じ仕様が、言語によって、通ったり断られたりする
      * @adr.alternative `GOCLI_REQ19`（`@cli.default` の値と、フィールドの `valid` の制約の突き合わせ）も、語彙のプラグイン `cli` に移す: 語彙のプラグイン
      *   `cli` が、別の語彙 `valid` の意味に立ち入り、`valid` の Go のライブラリに依存する。決定 LANG_ADR138 は、その突き合わせを、なくす
@@ -91,5 +91,122 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.CLI_ADR1)
     CLI_ADR2;
+
+    /**
+     * 生成した CLI は、約束 `cli.contracts.Run.Arguments`（`plugins/cli/spec/cli.hozo`）の、次の三つの振る舞いを持つ。どのトランスパイラも同じ。
+     *
+     * - **知らないコマンドは、誤り**: 使い方を標準エラーに出して、終了コード 64。op は呼ばない。
+     * - **`<command> --help` と `<command> -h` は、そのコマンドの使い方**（`Run.Usage`）を標準出力に出して、0。
+     * - **値を取らないフラグは、フィールドの型が `boolean` のもの**。元が `boolean` の scalar と、その省略可能も含む。`--name` で true になる。
+     *
+     * @adr.context 約束 `cli.contracts.Run` は、`go-cli` の要求 `GOCLI_REQ2`、`GOCLI_REQ4`、`GOCLI_REQ5` の、言語によらない文を移して作った
+     *   （決定 CLI_ADR1）。その文は、上の三つを言っていなかった。三つは、`go-cli` が生成する CLI の補助（`plugins/go-cli/internal/gocli` が出す
+     *   `cliLine` と `Main`）がしていたことで、Go のテスト（`plugins/go-cli/internal/gocli/testdata/commands/behavior_test.go`）が確かめていた:
+     *   知らないコマンドは `TestTool` の「知らないコマンド」、`<command> --help` と `<command> -h` は `TestTool` の「コマンドの --help」と
+     *   「環境変数だけのフィールドの使い方」、元が `boolean` の scalar のフラグ（`--force`）は `TestCopyInput`。約束にない振る舞いは、
+     *   ほかの言語の相乗り（まだない Rust の相乗り `rust-cli` など）が、違えてよいのかが読めない。
+     * @adr.consequence 三つは、約束の `Run.Arguments` の文で、`go-cli` の約束のテストの口（`Arguments`）が確かめる。後から作る、ほかの言語の
+     *   相乗りも、同じに作る。
+     * @adr.alternative 知らないコマンドを、全体の使い方を標準出力に出して 0 にする: 打ち間違えたコマンドが、成功として終わり、スクリプトが
+     *   気づけない
+     * @adr.alternative 値を取らないフラグを、型が `boolean` そのもののフィールドに限る: `boolean` の scalar にしたフィールドが、`--name true` と
+     *   値を要る。型に名前を付けただけで、コマンドラインの書き方が変わる
+     */
+    @adr.proposed
+    CLI_ADR3;
+
+    /**
+     * 語彙のプラグイン `cli` 自身の要求（`plugins/cli/spec/requirements.hozo`）の名前空間は `hozo.cli`。
+     *
+     * @adr.context 語彙のプラグイン `cli` が、使い方の決まりを、自分の要求に持つ（決定 CLI_ADR2）。要求を置くには、名前空間の名前が要った。
+     *   ほかの語彙のプラグインの要求は、語彙の名前をそのまま使う（語彙のプラグイン `valid` の要求は `hozo.valid`）。
+     * @adr.consequence 名前空間 `hozo.cli` は、hozoc 自身の仕様（`main/spec/cli.hozo` の `namespace hozo.cli`）と同じ名前だが、
+     *   プロジェクトが別（`plugins/cli/hozo.toml` と `main/hozo.toml`）なので、名前は衝突しない。
+     * @adr.alternative 要求の名前空間を `hozo.clivocab` のように、hozoc 自身の名前空間と違う名前にする: 語彙のプラグインごとに名前の作り方が
+     *   違うと、要求を探す人が迷う
+     */
+    @adr.proposed
+    CLI_ADR4;
+
+    /**
+     * 生成した CLI が、使い方を標準出力に出して終了コード 0 で終わるとき（`help`、`--help`、`-h` の全体の使い方と、`<command> --help`、
+     * `<command> -h` のコマンドの使い方）は、op を呼ばず、標準エラーに何も出さない。約束 `cli.contracts.Run.Arguments`
+     * （`plugins/cli/spec/cli.hozo`）の文が、この決まりを持つ。どのトランスパイラが生成する CLI も、この決まりに従い、そのトランスパイラの、
+     * 約束 `cli.contracts.Run.Arguments` のテストで確かめる。
+     *
+     * この決定は、`<command>` の後ろで `--help` と `-h` を受け付ける位置と、`--help`、`-h` と、使い方を標準エラーに出して 64 で終わる誤り
+     * （知らないフラグ、フラグの値がない、値を型に読めない、必須の値の不足、位置引数が多い）や制約の違反との順を、決めない（issue #533 で
+     * 扱う）。知らないコマンドは、この順に入らない: `<command> --help` が出すのは、そのコマンドの使い方（`Run.Usage`）で、知らない名前には、
+     * 出す使い方がない。全体の使い方を出すのは、`<command>` が `help`、`--help`、`-h` のとき。なので、`bogus --help` は、知らないコマンドの
+     * 64（決定 CLI_ADR3）になる。この決定は、64 で終わる誤りの扱い（op を呼ばない）を変えない。
+     *
+     * @adr.context 約束 `cli.contracts.Run.Arguments` は、`help`、`--help`、`-h` と `<command> --help`（`-h` も）では、使い方を標準出力に
+     *   出して 0 にすると言っていた（`<command> --help` は決定 CLI_ADR3）。そのとき op を呼ぶか、標準エラーに何かを出すかは、言っていなかった。
+     *   知らないコマンド、知らないフラグなど、使い方を標準エラーに出して 64 で終わる誤りには、「op は呼ばない」と書いていた。
+     *   `go-cli` が生成する CLI（`plugins/go-cli/internal/gocli/render.go` が出す、全体の使い方を出す `Main` と、コマンドの使い方を出す補助
+     *   `cliLine.read`）は、使い方を出したら、op を呼ばず、標準エラーに何も書かずに、0 で返していた。`go-cli` のテスト
+     *   （`plugins/go-cli/internal/gocli/testdata/<入力>/behavior_test.go`）は、使い方を出して 0 で終わる行のうち、op を呼ばないことも、
+     *   標準エラーが空であることも、それぞれ一部の行でだけ確かめていた（両方を確かめていた行は、`TestTool` の「コマンドの --help」と
+     *   `TestDemo` の「コマンドの使い方」の二つ）。入力 shapes の `TestUsage` は、どちらも確かめていなかった。仕様の文だけを読んで
+     *   `cli.contracts.Run.Arguments` を実装するトランスパイラ（hozoc を Rust で作り直す作業（#410）の中で作る、Rust の相乗り `rust-cli`
+     *   など）は、使い方を出した後に op を呼ぶか、標準エラーに何かを出すかを、決められない。
+     * @adr.consequence `go-cli` が生成する CLI の振る舞いは、変わらない。変わるのは、`go-cli` のテスト。`go-cli` では、約束のテストの口
+     *   （`plugins/go-cli/internal/gocli/requirements_test.go` の型 `requirements` のメソッド `Arguments`）が走らせるテスト（`plugins/go-cli/internal/gocli/testdata/<入力>/behavior_test.go`）が、次の使い方の行で、
+     *   op を呼ばないことと、標準エラーが空であることを確かめる。
+     *   - 入力 commands の `TestTool` と `TestDemo`: 表に並べた、全体の help、--help、-h と、コマンドの --help、-h の行。
+     *   - 入力 commands の `TestBare`: `noop -h` と `noop --help`。
+     *   - 入力 shapes の `TestUsage`: 名前空間 `shapea` と `shapeb` の `run --help`。
+     *   このうち、`TestTool` の「引数の後ろの -h」（`emit a -h`）は、`--help` と `-h` を受け付ける位置に頼る。必須の値を渡さない行
+     *   （`TestDemo` の「コマンドの使い方」（`add --help`）、「copy の使い方」（`copy -h`）、「move の使い方（位置の順）」（`move -h`）と、
+     *   `TestUsage` の `run --help`）は、ほかの誤りとの順に頼る。`shapeb` の `run --help` は、制約の違反との順にも頼る: `SHAPE_HOME` を
+     *   渡さないので、必須の値の確かめを飛ばして制約の確かめに進む実装では、空文字列の `home` が、その型 `Name` の
+     *   `@valid.length(min: 2)` に反する。位置と順は issue #533 が決め、その答えによっては、これらの行が変わる。
+     * @adr.alternative 使い方を出した後も、解釈した入力で op を呼ぶ: `--help` で中身を確かめようとした人のコマンドが、実際に動いてしまう
+     * @adr.alternative 使い方に加えて、標準エラーに案内（例: `help requested`）を出す: 標準エラーに何かが出たことを誤りの合図にする
+     *   呼び出し側（スクリプトや CI）が、使い方の表示を誤りと取り違える
+     * @adr.alternative 決めずに、トランスパイラごとに任せる: 同じ仕様から生成した CLI の、`--help` での終わり方が、出力の言語によって変わる
+     */
+    @adr.proposed
+    CLI_ADR5;
+
+    /**
+     * 生成した CLI は、`<command>` がないとき、使い方を標準エラーに出して終了コード 64 で終わり、op を呼ばない。約束
+     * `cli.contracts.Run.Arguments`（`plugins/cli/spec/cli.hozo`）の文が、この決まりを持つ。どのトランスパイラが生成する CLI も、
+     * この決まりに従い、そのトランスパイラの、約束 `cli.contracts.Run.Arguments` のテストで確かめる。
+     *
+     * この決定は、先頭の引数が `-` で始まり、`--help`、`-h` のどちらでもないとき（例: `prog --verbose`）を、「`<command>` がない」に
+     * 入れるかを、決めない（issue #534 で扱う）。入れれば、約束 `Run.Arguments` の「`<command>` がなければ」の箇条で、使い方を標準エラーに
+     * 出して 64 になる。入れなければ、先頭の引数をコマンドの名前として読み、その名前のコマンドがなければ、知らないコマンドとして、使い方を
+     * 標準エラーに出して 64 になる（決定 CLI_ADR3）。宣言にない名前なら、どちらでも、op は呼ばない。語彙 `cli` は、`-` で始まる
+     * コマンドの名前を断らない（綴りの決まりを足すかは、issue #535 で扱う）。そのため、先頭の引数が宣言したコマンドの名前のこともある。
+     * そのときは、そのコマンドの op を呼ぶか、`<command>` がないとして呼ばないかのどちらかで、どちらでも、この決まりに反しない。
+     *
+     * 使い方のほかに、何が誤りだったかを知らせる一行を標準エラーに出すかも、決めない（issue #536 で扱う）。
+     *
+     * @adr.context 約束 `cli.contracts.Run.Arguments` は、`<command>` がないとき「使い方を標準エラーに出して、終了コード 64」とだけ言い、
+     *   op を呼ぶかを言っていなかった。同じ約束 `Run.Arguments` の、知らないコマンド、知らないフラグなどの箇条は、
+     *   「使い方を標準エラーに出して 64（op は呼ばない）」と言っていた。約束 `cli.contracts.Run.Outcome` は、
+     *   引数の解釈が通れば op を呼ぶと言っていたが、`<command>` がないことが、解釈が通らない場合に入るかは、言っていなかった。
+     *   `go-cli` が生成する CLI（`plugins/go-cli/internal/gocli/render.go` の `(f *file) main` が出す `Main`）は、
+     *   引数が一つもなければ、op を呼ばずに 64 で返していた。そのため、仕様の文だけを読んで実装するトランスパイラは、
+     *   `<command>` がないときに op を呼んでよいのか、ほかの 64 の誤りと同じに呼ばないのかを、決められない。
+     *   まだない Rust の相乗り `rust-cli`（hozoc を Rust で作り直す作業 #410 の中で作る）が、その例。
+     * @adr.consequence `go-cli` が生成する CLI の振る舞いは、変わらない。この決まりは、
+     *   `plugins/go-cli/internal/gocli/testdata/commands/behavior_test.go` の `TestTool` の「コマンドがない」の行
+     *   （`calls: "-"`。どの op も呼ばれない）が確かめる。約束の文で、使い方を標準エラーに出して 64 で終わる誤りの箇条は、
+     *   どれも「op は呼ばない」と書く形になる。
+     * @adr.alternative コマンドがないとき、仕様が宣言で選んだ既定のコマンドの op を呼ぶ（例: 語彙 `cli` に、op に付けるデコレータ
+     *   `@cli.defaultCommand` を足す）: 生成した CLI は、既定のコマンドを呼びたい呼び出しと、引数を渡し忘れた呼び出しを見分けられず、
+     *   渡し忘れた呼び出しで、既定の op が動く
+     * @adr.alternative コマンドがないとき、トランスパイラがコマンドの数などから選んだ op を呼ぶ（例: コマンドが一つだけなら、その op）:
+     *   宣言が言っていない既定のコマンドを当てることになり（`plugins/language/docs/requirements.md`「出力を推論しない」）、
+     *   引数を渡し忘れた呼び出しで、どの op が動くかが、コマンドの数で変わる
+     * @adr.alternative 決めずに、トランスパイラごとに任せる: 同じ仕様から生成した CLI が、引数なしで op を動かすかどうかが、出力の言語に
+     *   よって変わる
+     * @adr.alternative コマンドがないときは、全体の使い方を標準出力に出して 0 で終わる（`help` と同じに扱う）: 引数を渡し忘れた呼び出しが、
+     *   成功として扱われ、スクリプトや CI が誤りに気づかない
+     */
+    @adr.proposed
+    CLI_ADR6;
   }
 }

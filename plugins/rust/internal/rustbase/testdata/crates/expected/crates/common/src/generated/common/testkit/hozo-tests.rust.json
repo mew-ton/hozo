@@ -1,0 +1,6 @@
+{
+  "tests": [
+    {"name": "common.Size/Big", "file": "crates/common/src/generated/common/testkit/classify.rs", "lines": {"start": 19, "end": 23}},
+    {"name": "common.Size/Small", "file": "crates/common/src/generated/common/testkit/classify.rs", "lines": {"start": 26, "end": 30}}
+  ]
+}

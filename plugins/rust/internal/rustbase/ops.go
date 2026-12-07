@@ -82,19 +82,9 @@ func (e *emitter) genOps() string {
 		methods = nil
 		for _, o := range e.ops {
 			for _, sm := range e.seamsOf(o) {
-				taken := map[string]bool{}
-				types := make([]string, len(o.Params))
-				for i, p := range o.Params {
-					taken[rustlang.Ident(p.Name)] = true
-					types[i] = "&" + e.rustType(p.Type, o.Name)
-				}
-				body := "body"
-				for taken[body] {
-					body += "_"
-				}
-				returns := result(e.opReturn(o))
+				sig, body := e.seamSignature(o, sm)
 				methods = append(methods, doc(sm.method+" は op "+o.Name+" に付いた @"+sm.decorator+" の継ぎ目（"+sm.transpiler+"）。"+body+" が op の中身で、その前後に置くものを、実装が決める。", "    ")+
-					"    fn "+sm.method+"("+e.params(o.Params, o.Name)+", "+body+": &dyn Fn("+strings.Join(types, ", ")+") -> "+returns+") -> "+returns+";\n")
+					"    "+sig+";\n")
 			}
 		}
 		blocks = append(blocks, doc("Seams は、継ぎ目: 単位のトランスパイラが継ぎ目を宣言したデコレータの、op への適用ごとに、メソッド一つ。実装は Impl::new の引数 "+e.seamsParam+" に渡す。", "")+
@@ -226,6 +216,23 @@ func (e *emitter) genOps() string {
 		calls = append(calls, "    "+e.opSignature(o)+" {\n        Impl::"+rustlang.Ident(short(o.Name))+"("+strings.Join(names, ", ")+")\n    }\n")
 	}
 	return strings.Join(append(blocks, block("impl Ops for Impl", calls)), "\n")
+}
+
+// seamSignature は、op o の継ぎ目 sm の、Seams のメソッドの `fn` から戻り値まで（Requirement.RUST_REQ10 の「Seams」）と、op の中身を
+// 受ける引数の名前（body。op の引数と当たれば、末尾に _）。
+func (e *emitter) seamSignature(o *ir.Op, sm seam) (sig, body string) {
+	taken := map[string]bool{}
+	types := make([]string, len(o.Params))
+	for i, p := range o.Params {
+		taken[rustlang.Ident(p.Name)] = true
+		types[i] = "&" + e.rustType(p.Type, o.Name)
+	}
+	body = "body"
+	for taken[body] {
+		body += "_"
+	}
+	returns := result(e.opReturn(o))
+	return "fn " + sm.method + "(" + e.params(o.Params, o.Name) + ", " + body + ": &dyn Fn(" + strings.Join(types, ", ") + ") -> " + returns + ") -> " + returns, body
 }
 
 // bodySignature は、継ぎ目を持つ op o の、中身のメソッド `<op>_body` の、`fn` から戻り値まで（形は、op の形のまま）。

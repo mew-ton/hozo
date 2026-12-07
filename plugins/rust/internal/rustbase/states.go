@@ -88,6 +88,8 @@ type unitMethod struct {
 	sig     string // `fn` から戻り値まで
 	name    string
 	args    []string   // 引数の名前（&self を除く）
+	types   []string   // 引数の型（& を除く。args の順）
+	returns string     // op の形の Result の中身
 	effect  *ir.Effect // 効果のメソッドなら、その効果
 }
 
@@ -97,7 +99,14 @@ type unitMethod struct {
 func (e *emitter) unitMethods(u *unit) []unitMethod {
 	var out []unitMethod
 	query := func(name, comment, returns string) {
-		out = append(out, unitMethod{comment: comment, sig: "fn " + name + "(&self) -> " + result(returns), name: name})
+		out = append(out, unitMethod{comment: comment, sig: "fn " + name + "(&self) -> " + result(returns), name: name, returns: returns})
+	}
+	argTypes := func(ps []ir.OpParam, at string) []string {
+		types := make([]string, len(ps))
+		for i, p := range ps {
+			types[i] = e.rustType(p.Type, at)
+		}
+		return types
 	}
 	argNames := func(ps []ir.OpParam) []string {
 		names := make([]string, len(ps))
@@ -132,15 +141,16 @@ func (e *emitter) unitMethods(u *unit) []unitMethod {
 			out = append(out, unitMethod{
 				comment: name + " は命令（形 " + ir.Text(st.Shape) + " で決まる）: " + st.Name + " の組み込みの効果 " + name + "。",
 				sig:     "fn " + name + "(" + e.params(ps, st.Name) + ") -> " + result("()"),
-				name:    name, args: argNames(ps),
+				name:    name, args: argNames(ps), types: argTypes(ps, st.Name), returns: "()",
 			})
 		}
 		for _, r := range u.reads {
 			name := rustlang.Ident(short(r.Name))
+			returns := e.rustType(r.Returns, r.Name)
 			out = append(out, unitMethod{
 				comment: unitMethodComment(name+" は問い合わせ（read "+r.Name+"）", r.Description),
-				sig:     "fn " + name + "(" + e.params(r.Params, r.Name) + ") -> " + result(e.rustType(r.Returns, r.Name)),
-				name:    name, args: argNames(r.Params),
+				sig:     "fn " + name + "(" + e.params(r.Params, r.Name) + ") -> " + result(returns),
+				name:    name, args: argNames(r.Params), types: argTypes(r.Params, r.Name), returns: returns,
 			})
 		}
 	}
@@ -149,7 +159,7 @@ func (e *emitter) unitMethods(u *unit) []unitMethod {
 		out = append(out, unitMethod{
 			comment: effectComment(x),
 			sig:     "fn " + name + "(" + e.params(x.Params, x.Name) + ") -> " + result("()"),
-			name:    name, args: argNames(x.Params), effect: x,
+			name:    name, args: argNames(x.Params), types: argTypes(x.Params, x.Name), returns: "()", effect: x,
 		})
 	}
 	return out

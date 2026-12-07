@@ -9,6 +9,9 @@ namespace a.types {
 namespace a.wiring {
   model C { x: int; }
 }
+namespace a.testkit {
+  model E { x: int; }
+}
 namespace a.ok {
   model D { x: int; }
 }

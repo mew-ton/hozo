@@ -1,0 +1,15 @@
+{
+  "tests": [
+    {"name": "shop.notify/OK", "file": "src/shop/testkit/leaves.rs", "lines": {"start": 72, "end": 79}},
+    {"name": "shop.audit/OK", "file": "src/shop/testkit/leaves.rs", "lines": {"start": 82, "end": 89}},
+    {"name": "shop.post/OK", "file": "src/shop/testkit/leaves.rs", "lines": {"start": 92, "end": 99}},
+    {"name": "shop.plain/OK", "file": "src/shop/testkit/leaves.rs", "lines": {"start": 102, "end": 109}},
+    {"name": "shop.find@t.limited/OK", "file": "src/shop/testkit/seams.rs", "lines": {"start": 82, "end": 94}},
+    {"name": "shop.notify@t.limited/OK", "file": "src/shop/testkit/seams.rs", "lines": {"start": 97, "end": 109}},
+    {"name": "shop.add@t.trace.span/OK", "file": "src/shop/testkit/seams.rs", "lines": {"start": 112, "end": 124}},
+    {"name": "shop.add@t.limited/OK", "file": "src/shop/testkit/seams.rs", "lines": {"start": 127, "end": 139}},
+    {"name": "shop.audit@t.trace.span/OK", "file": "src/shop/testkit/seams.rs", "lines": {"start": 142, "end": 154}},
+    {"name": "shop.sweep@t.limited/OK", "file": "src/shop/testkit/seams.rs", "lines": {"start": 157, "end": 168}},
+    {"name": "shop.post@t.limited/OK", "file": "src/shop/testkit/seams.rs", "lines": {"start": 171, "end": 183}}
+  ]
+}

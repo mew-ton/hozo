@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {"name": "shop.notify/OK", "file": "src/plain/testkit/leaves.rs", "lines": {"start": 72, "end": 79}},
+    {"name": "shop.audit/OK", "file": "src/plain/testkit/leaves.rs", "lines": {"start": 82, "end": 89}},
+    {"name": "shop.post/OK", "file": "src/plain/testkit/leaves.rs", "lines": {"start": 92, "end": 99}},
+    {"name": "shop.plain/OK", "file": "src/plain/testkit/leaves.rs", "lines": {"start": 102, "end": 109}}
+  ]
+}

@@ -34,8 +34,12 @@ const (
 // BaseModules は、基底のファイルの、拡張子を除いた名前（mod.rs が宣言するモジュールの名前）の、辞書順（Requirement.RUST_REQ2 の「ファイル」）。
 var BaseModules = []string{"classify", "ops", "states", "types", "wiring"}
 
-// IsBaseModule は、name が、基底のファイルのモジュールの名前か。
-func IsBaseModule(name string) bool {
+// IsBaseOrTestModule は、name が、基底のファイルのモジュールの名前（BaseModules）か、テストのモジュールの名前 TestModule か（どちらも、
+// N の mod.rs が宣言する: Requirement.RUST_REQ18、Requirement.RUST_REQ20）。
+func IsBaseOrTestModule(name string) bool {
+	if name == TestModule {
+		return true
+	}
 	for _, b := range BaseModules {
 		if b == name {
 			return true
@@ -74,8 +78,8 @@ func CrateNameProblem(name string) string {
 	if why := ModuleNameProblem(name); why != "" {
 		return why
 	}
-	if IsBaseModule(name) {
-		return "基底のファイルの名前"
+	if IsBaseOrTestModule(name) {
+		return "基底のファイルか、テストのモジュールの名前"
 	}
 	return ""
 }

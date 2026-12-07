@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR72）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR76）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR72 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR76 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -1977,5 +1977,136 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR72;
+
+    /**
+     * 基底 `rust` が、テストのために出すもの（単体テストの口と、にせもの）は、名前空間 N のモジュールの子のモジュール `testkit`
+     * （ディレクトリ `<Dir(U, N)>/testkit/`）に置く。`testkit` のファイルは、N の名前も、完全なパス（`crate::app::Leaves`）で書く。
+     * 相乗りが出すテストのコードは、相乗り自身のモジュール（`<Dir(U, N)>/<相乗りのモジュール>.rs`）に置く。
+     *
+     * - `testkit` は、`#[cfg(test)]` も、cargo の feature も、付けない、いつもコンパイルされる公開のモジュール。N の `mod.rs` が
+     *   `pub mod testkit;` で宣言し、名前を、N に出し直さない。
+     * - `testkit` のファイルは、`use` を書かない。N の名前（`Leaves`、述語の trait `<C>Cases`、型）も、別の名前空間の名前と同じく、
+     *   完全なパスで書く。
+     * - 相乗りのテストの対応表は `<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`。基底の対応表は `<Dir(U, N)>/testkit/hozo-tests.rust.json`。
+     *
+     * @adr.context Go の基底 `go` は、テストのためのものを、名前空間ごとのテストのパッケージ（`gen/server/servertest`）に置く: Go では、
+     *   パッケージ `testing` を import するコードを、アプリのコードと、分ける必要がある（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`）。
+     *   相乗りのテストのコードも、そのパッケージに置く。基底 `rust` は、テストのために何も出しておらず、相乗りの、テストのコードの
+     *   置き場もなかった（#425）。基底のファイルは、`use super::*;` で、N の名前を、修飾なしで引く（`Requirement.RUST_REQ2`）。
+     * @adr.consequence 人のテストは、クレートの中（`#[cfg(test)]` のモジュール）からも、クレートの外（`tests/*.rs`、ほかのクレート）からも、
+     *   `<N のパス>::testkit::…` を使える。テストのためのコードが、アプリのライブラリにも入る（呼ばれなければ、リンクの時に落ちる）。
+     *   子の名前空間と、相乗りのモジュールと、オプション `crate` に、名前 `testkit` を使えない（`Requirement.RUST_REQ18`、
+     *   `Requirement.RUST_REQ20`）。テストのモジュールの名前（`<Op>Cases`、`LeafCases` など）が、N の名前（分類 `CheckPassword` の
+     *   `CheckPasswordCases` など）と同じでも、断らない。同じ名前空間の二つの単位の、`testkit` のファイルは、自分の出力のパスの分、
+     *   違う（`Requirement.RUST_REQ15`）。相乗りは、基底の `testkit` を `super::testkit::…` で引く。
+     * @adr.alternative テストのためのものを、`#[cfg(test)]` を付けたモジュールにする: そのクレートの単体テストからしか見えず、
+     *   クレートの外のテスト（`tests/*.rs`）と、ほかのクレートからは、使えない
+     * @adr.alternative cargo の feature（`hozo-testkit` など）で、テストのためのものを入れる: 基底は `Cargo.toml` を読まず、書かない
+     *   （決定 RUST_ADR5）ので、人が、feature の宣言と、テストの時に有効にする設定を書くことになる。書き忘れた feature は、cargo の警告になる
+     * @adr.alternative `testkit` のファイルも、`use super::super::*;` で N の名前を修飾なしで書く: テストのモジュールの名前と、N の名前が
+     *   当たると、同じファイルの中で、N の名前が隠れる。当たる組を、すべて断ることになる
+     * @adr.alternative 相乗りのテストのコードも、`testkit` のモジュールに、相乗りごとのファイルで置く: `testkit` の `mod.rs` が、相乗りの
+     *   モジュールを宣言することになり、テストのコードを持たない相乗り（`rust-valid` など）も、空のファイルを出すことになる。Rust では、
+     *   テストのコードを、アプリのコードと分ける必要がない
+     */
+    @adr.proposed
+    RUST_ADR73;
+
+    /**
+     * 基底 `rust` の、単体テストを走らせる関数（`run_leaves`、`run_<C>`、`run_seams`）は、Rust の `#[test]` 一つの中で、ケースを、
+     * `hozo_runtime::testing::Suite` で、一つずつ走らせる。継ぎ目のテストで、Rust で値が一つに決まらないもの（op の引数、にせものの
+     * 中身が返す値、受けさせる例外の値）は、人が書く。
+     *
+     * - `Suite::case(<ラベル>, <クロージャ>)` は、クロージャの中の `panic!` を受け止めて、失敗として覚え、次のケースへ進む。
+     *   `Suite::finish` は、失敗したケースの名前を並べて、`panic!` する。ラベルは、葉の op は `<op の FQN>/<結果>`、分類の判定は
+     *   `<分類の FQN>/<ケース>`（持ち主は `ide/docs/ide-chain.md`「テストの規約」）、継ぎ目は `<op の FQN>@<デコレータの FQN>/<結果>`
+     *   （持ち主は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「デコレータのテストの口」）。
+     * - trait は、葉、分類、デコレータごとに一つで、結果（分類はケース）ごとに、メソッドを一つ持つ（`<Op>Cases`、`<C>Examples`、
+     *   `<D>Cases`）。葉ごとの trait は、まとめの trait `LeafCases` が、デコレータごとの trait は `SeamCases` が、メソッド一つずつで返す。
+     *   ケースを書き忘れた `impl` は、コンパイルできない。
+     * - 葉のケースの、足りない確かめ `then` は `Option<Box<dyn Fn(&Result<<戻り値>, hozo_runtime::Error>)>>`: 葉が返したものを、そのまま受け取る。
+     * - 値が一つに決まる型（`()`、引数のない例外）の値は、基底が書く。決まらない型の値は、`SeamCases` のメソッドが返す: 継ぎ目を持つ
+     *   op ごとの `<Op>Call`（op の引数と、値を返す op の `returns`）と、引数を持つ、受けさせる例外ごとの `caught_<例外>`。
+     * - `never` を返す op の継ぎ目には、テストを作らない。
+     *
+     * @adr.context Go の基底 `go` は、ケースごとに、`t.Run` で、名前を付けたテストを作り、継ぎ目のテストでは、継ぎ目に op の引数の零値を
+     *   渡し、にせものの中身が、零値を返す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`）。Rust の標準のテストには、テストの中で
+     *   名前を付けたテストを作るもの（`t.Run`）がない。Rust の値には零値がなく、基底 `rust` の型は `Default` を持たない（`Requirement.RUST_REQ4`）。
+     *   `never` を返す op の、中身の戻り値の型は `Result<std::convert::Infallible, hozo_runtime::Error>` で、正常に返る値を作れない。
+     * @adr.consequence `cargo test` の一覧には、ケースごとではなく、走らせる関数を呼ぶ `#[test]` ごとに、一行が出る。失敗したケースの名前は、
+     *   その `#[test]` の `panic!` の文面と、ケースごとの `panic!` の出力に出る。`cargo test <名前>` で、一つのケースだけを選んでは、
+     *   走らせられない。どのケースが走ったかは、`hozoc tests` が、カバレッジと、テストの対応表から見る（ケースのクロージャの本体の行）。
+     *   継ぎ目のテストのために、人が書くメソッドが、`go` より多い（op ごとの呼ぶ値と、引数を持つ、受けさせる例外の値）。`never` を返す
+     *   op に付けた継ぎ目の実装は、基底のテストでは、確かめない。
+     * @adr.alternative ケースごとに `#[test]` の関数を作るマクロ（`macro_rules!`）を出す: マクロを、名前空間ごとに、クレートの中で
+     *   当たらない名前で出し、人は、ケースの型を、マクロの引数に書くことになる。カバレッジの道具が、マクロの展開した行を、呼んだ所の行に
+     *   数えるので、ケースごとの行を、テストの対応表に書けない
+     * @adr.alternative 走らせる関数が、最初に失敗したケースで止まる（`Suite` を使わない）: 後ろのケースが走らず、カバレッジにも、
+     *   走っていないと出る
+     * @adr.alternative 継ぎ目のテストに渡す値を、型の `Default` で作る: 基底の型は `Default` を持たない（union と日時は、決まった初めの
+     *   値を持たない）
+     * @adr.alternative 結果ごとのケース（`<D>Case`）が、継ぎ目の実装と一緒に、呼ぶ値も持つ: 一つのデコレータを、引数の型の違う op に
+     *   付けられるので、ケースの型が、op ごとに分かれ、ケースの数が、op の数だけ増える
+     */
+    @adr.proposed
+    RUST_ADR74;
+
+    /**
+     * 基底 `rust` が、`hozoc tests` のために読むカバレッジ（プラグインとのやり取りの `coverage`）は、LCOV の形
+     * （`cargo llvm-cov --lcov` などが書く、`SF:`、`DA:<行>,<回数>`、`end_of_record` の行）。
+     *
+     * - ファイルの記録は、`SF:` のパスが、要求のファイル（プロジェクトのルートからの相対パス）と同じか、`/<ファイル>` で終わるもの。
+     *   当たる記録が二つ以上なら、合わせる。
+     * - 返す行は、回数が 1 以上の `DA:` の行ごとに、一行の範囲。
+     * - マニフェストの `[coverage] enabled` は `true`。
+     *
+     * @adr.context `hozoc tests` は、言語の基底のプラグインに、カバレッジのファイルを渡し、実行された行に読み替えさせる
+     *   （`plugins/language/docs/plugin-protocol.md`「coverage」）。Go の基底 `go` は、`go test -coverprofile` の形を読む
+     *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`）。Rust には、言語に付いた形がなく、道具ごとに形が違う: `cargo llvm-cov` は、
+     *   LCOV、`llvm-cov export` の JSON、HTML などを書き、`cargo tarpaulin` と `grcov` も、LCOV を書ける。どの道具も、ファイルを
+     *   絶対パスで書く。プラグインは、プロジェクトのルートの絶対パスを知らない。
+     * @adr.consequence CI は、`cargo llvm-cov`（`rustup component add llvm-tools-preview` と、`cargo install cargo-llvm-cov` が要る）か、LCOV を
+     *   書く、ほかの道具を使う。プロジェクトの外に、同じ相対パスで終わるファイルがあれば、その記録も合わさる。LCOV の行の回数は、
+     *   その行で始まる区切りの回数を含むので、`s.case(` の行は、ケースのクロージャを呼ばなくても、走らせる関数が呼ばれれば、実行済みに
+     *   数えられる。そのため、テストの対応表の行は、ケースのクロージャの本体だけにする（`Requirement.RUST_REQ12`）。
+     * @adr.alternative `llvm-cov export` の JSON（区切りごとの、行と列）を読む: 道具が `cargo llvm-cov` に限られる。テストの対応表は、
+     *   行だけで分けるので、列は要らない
+     * @adr.alternative `SF:` のパスを、`coverage.path` のディレクトリからの相対パスとして読む: カバレッジのファイルを、プロジェクトのルートに
+     *   置かなければ、どのファイルも当たらない
+     */
+    @adr.proposed
+    RUST_ADR75;
+
+    /**
+     * 基底 `rust` のテストのにせもの（`fakes.rs`）は、`Impl::new` の引数ごとの、にせものの型と、それを持つ `Fakes`、にせものの上に `Impl` を
+     * 組み立てる `new_ops` からなる。にせものの型は、口の trait を、自分で満たし、メソッドごとに、クレート `hozo-runtime` の
+     * `hozo_runtime::testing::Fake<A, R>`（値を返すメソッド）か `FakeVoid<A>`（返さないメソッド）のフィールドを持つ。
+     *
+     * - 呼ばれた引数は、タプル `A`（`(T1, T2)`、`(T,)`、`()`）で覚える。
+     * - 言われていないとき: 本物を包むもの（葉、分類の述語）と、継ぎ目は、本物（継ぎ目は、op の中身）を呼ぶ。ほか（状態の単位、別の
+     *   名前空間の op）は、`Fake` は `panic!` し、`FakeVoid` は `Ok(())` を返す。
+     * - 別の名前空間の口 `<M>Ops` は、いつも、にせもの `<M>OpsFake`。
+     * - `Fakes` のフィールドは `std::rc::Rc<にせもの>`。`Fakes` は `Default` で作る。`new_ops` は、`Impl` を返す。
+     *
+     * @adr.context Go の基底 `go` は、にせものの引数を、名前のない構造体で覚え（`runtime.Fake[struct{ Token pkgtype.Token }, …]`）、言われて
+     *   いないメソッドは、零値を返す。別の名前空間 M を、同じ基底の単位が出力していれば、M の配線を本物で通す
+     *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`）。Rust には、名前のない構造体と、零値がない。Rust では、M の `Impl` は
+     *   `<M>Ops` を満たさず、満たす `impl` は、アプリを組み立てる人が書く（決定 RUST_ADR17）。口の trait のメソッドは `&self` を取る
+     *   （決定 RUST_ADR4）。
+     * @adr.consequence テストは、使うメソッドの返す値を、すべて言う（言い忘れは、どのフィールドかを言う `panic!` で分かる）。呼ばれた
+     *   引数は、位置で読む（`f.mail.send.calls()[0].0`）。`go` の、M の配線を本物で通すテスト（入口から、M の配線までを通す）は、
+     *   基底の `new_ops` だけでは、組めない: 人が、`<M>Ops` を満たす型を書いて、`Impl::new` を、自分で呼ぶ。`Fake` は、`std::cell` で、
+     *   中身を書き換えるので、スレッドをまたいで使えない（口の trait も、`Send` と `Sync` を求めない。決定 RUST_ADR3）。
+     * @adr.alternative 引数を、メソッドごとに、名前のある構造体（`ItemByIdArgs { id }`）で覚える: 生成する型の名前が、メソッドの数だけ
+     *   増え、状態の単位の間で当たる名前（`GetArgs`）を、言い分けることになる
+     * @adr.alternative 言われていない `Fake` も、何かを返す（`Default` の値）: 基底の型は `Default` を持たない（`Requirement.RUST_REQ4` の
+     *   「model」: union と日時は、決まった初めの値を持たない）
+     * @adr.alternative にせものの型と、口を満たす型を分ける（`go` の `sessionsStateFake`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`
+     *   の「にせものの型」の例）: Rust では、フィールドとメソッドが、同じ名前を持てるので、分ける理由がない
+     * @adr.alternative `new_ops` が、`std::rc::Rc<dyn Ops>` を返す（`go` は、入口の `Ops` を返す）: `Impl` の内部の op のメソッドは
+     *   `pub(crate)` で、クレートの外からは、もともと呼べない
+     */
+    @adr.proposed
+    RUST_ADR76;
   }
 }

@@ -54,6 +54,8 @@ var goldenFixtures = []struct {
 		covers: "「効果の入口の確かめ」（包む型 Checked<状態>State と、その impl。ケースを二つ言う引数、すべてのケースを言う引数、確かめる引数を二つ持つ効果、別の名前空間の分類、対象の型が optional の分類と、その中が、型の引数を持つ型のもの、状態の分類の単位）、「Impl」（分類の述語の引数と、new が単位を包むこと）", behavior: true},
 	{name: "seams", req: "RUST_REQ10", also: []string{"RUST_REQ2", "RUST_REQ3", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「継ぎ目」（Seams、外側と中身の二層: 配線、never を返す op、葉。二つの継ぎ目の入れ子、body と当たる引数の名前、内部の op の外側のコメント、継ぎ目を宣言したトランスパイラを並べない単位）、「Impl」の引数 seams と、状態 seams と当たるときの seams_、mod.rs の相乗りのモジュール", behavior: true},
+	{name: "testkit", req: "RUST_REQ12", also: []string{"RUST_REQ2", "RUST_REQ13"}, sourceDir: "src",
+		covers: "「テストのモジュール」（mod.rs の段、完全なパス）、「葉の op」（結果、名前の当たる例外、引数 then、戻り値を絞り込んだ葉と、対象が optional の分類）、「分類の判定」（値の分類、ない側のケース、op の分類）、「継ぎ目のテストの口」（prevents と keeps、受けるケースの recovers と ignores、<Op>Call を持たない op、引数を持つ例外の値、never を返す op の継ぎ目）、「テストの対応表」、「にせもの」（葉、状態の単位、分類の述語、別の名前空間、継ぎ目）と Fakes と new_ops、相乗りのモジュールから testkit を引く", behavior: true},
 	{name: "digits", req: "RUST_REQ3", also: []string{"RUST_REQ14"}, sourceDir: "src",
 		covers: "「名前」の「数字で始まる識別子」（型、フィールド、引数、op、葉、val、for の変数、状態の単位と、入口の確かめを持つ単位を包む型、効果のメソッドと定数、分類の enum と述語の trait と判定の関数、ケース、union のアーム。継ぎ目を持つ op の中身のメソッドは、入力 seams の desk）", behavior: true},
 	{name: "nested", req: "RUST_REQ2", also: []string{"RUST_REQ1"}, sourceDir: "gen",
@@ -227,13 +229,10 @@ func rejects(t *testing.T, name, code string) {
 	compareTree(t, name, map[string]string{"errors.txt": b.String()})
 }
 
-// TestHandlerRefusesOtherKinds は、基底 rust が、emit のほかの種類（import、coverage）を、持たないと答えること（マニフェストに、
-// importer も、テストの対応表も、持たない）。
+// TestHandlerRefusesOtherKinds は、基底 rust が、emit と coverage のほかの種類（import）を、持たないと答えること（マニフェストに、
+// importer を持たない）。
 func TestHandlerRefusesOtherKinds(t *testing.T) {
 	if _, err := (Handler{}).Import(nil); err != sdk.ErrUnsupported {
 		t.Errorf("Import: %v（sdk.ErrUnsupported のはず）", err)
-	}
-	if _, err := (Handler{}).Coverage(nil); err != sdk.ErrUnsupported {
-		t.Errorf("Coverage: %v（sdk.ErrUnsupported のはず）", err)
 	}
 }

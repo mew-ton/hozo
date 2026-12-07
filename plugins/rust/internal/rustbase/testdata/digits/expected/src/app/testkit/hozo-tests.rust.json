@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "app._12/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 29, "end": 36}},
+    {"name": "app._6/_7", "file": "src/app/testkit/classify.rs", "lines": {"start": 19, "end": 23}},
+    {"name": "app._6/Rest", "file": "src/app/testkit/classify.rs", "lines": {"start": 26, "end": 30}}
+  ]
+}

@@ -15,7 +15,7 @@ import (
 // TranspilerName は、このプラグインが提供するただ一つのトランスパイラの名前（plugins/rust/hozo-plugin.toml）。
 const TranspilerName = "rust"
 
-// Handler は rust の sdk.Handler。emit だけを実装する。
+// Handler は rust の sdk.Handler。emit と coverage を実装する。
 type Handler struct{}
 
 var _ sdk.Handler = Handler{}
@@ -41,7 +41,11 @@ func (Handler) Import(*plugin.ImportRequest) (*plugin.ImportResponse, error) {
 	return nil, sdk.ErrUnsupported
 }
 
-// Coverage は実装しない（テストの出力の形は、まだ、ない: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ12）。
-func (Handler) Coverage(*plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
-	return nil, sdk.ErrUnsupported
+// Coverage は、LCOV の形のカバレッジから、要求のファイルの、実行された行を取り出す（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ12 の
+// 「カバレッジを読む」）。
+func (Handler) Coverage(req *plugin.CoverageRequest) (*plugin.CoverageResponse, error) {
+	if req == nil {
+		return nil, fmt.Errorf("coverage: no request")
+	}
+	return Coverage(req)
 }

@@ -2,6 +2,8 @@
   "gen/rust/store/mod.rs",
   "gen/rust/store/ops.rs",
   "gen/rust/store/states.rs",
+  "gen/rust/store/testkit/fakes.rs",
+  "gen/rust/store/testkit/mod.rs",
   "gen/rust/store/types.rs",
   "gen/rust/store/wiring.rs"
 ]

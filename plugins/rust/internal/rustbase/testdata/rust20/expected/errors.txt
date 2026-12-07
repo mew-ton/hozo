@@ -3,5 +3,5 @@ RUST_REQ20		名前空間 a の出力先 crate/src が、トランスパイラ ru
 RUST_REQ20		名前空間 a の出力先 crate/src2/a が、トランスパイラ rust へのオプション source_dir のディレクトリ crate/src の下にない（クレートのルートのファイルがあるディレクトリの下に出力する。crate/src そのものにも、出力できない）
 RUST_REQ20		4 番目の [[emit]] の、トランスパイラ rust へのオプション crate（Shop）は、Rust のクレートの名前にできない（ASCII の小文字か _ で始まり、ASCII の小文字と数字と _ が続く名前でない）。Cargo.toml の [lib] の name か、パッケージの名前の - を _ にしたものを書く
 RUST_REQ20		5 番目の [[emit]] の、トランスパイラ rust へのオプション crate（type）は、Rust のクレートの名前にできない（Rust の予約語）。Cargo.toml の [lib] の name か、パッケージの名前の - を _ にしたものを書く
-RUST_REQ20		6 番目の [[emit]] の、トランスパイラ rust へのオプション crate（types）は、Rust のクレートの名前にできない（基底のファイルの名前）。Cargo.toml の [lib] の name か、パッケージの名前の - を _ にしたものを書く
+RUST_REQ20		6 番目の [[emit]] の、トランスパイラ rust へのオプション crate（types）は、Rust のクレートの名前にできない（基底のファイルか、テストのモジュールの名前）。Cargo.toml の [lib] の name か、パッケージの名前の - を _ にしたものを書く
 RUST_REQ20		7 番目の [[emit]] の、トランスパイラ rust へのオプション crate（serde）は、Rust のクレートの名前にできない（基底のファイルが、完全なパスの頭に書くクレートの名前）。Cargo.toml の [lib] の name か、パッケージの名前の - を _ にしたものを書く
