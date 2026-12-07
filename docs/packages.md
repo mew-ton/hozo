@@ -48,6 +48,7 @@ plugins/go-valid/govalid/    go-valid の形の規則: どの型が Validate を
 plugins/http/httpvocab/      語彙 http の、言語に依らない読み解き: 経路、通信に出る union、使い方の検査（外へ出す）
 plugins/valid/validvocab/    語彙 valid の、言語に依らない読み解き: 制約、使い方の検査、値一つが制約に合うか（外へ出す）
 plugins/db/dbvocab/          語彙 db の、言語にも保存先にも依らない読み解き: 表の状態、列、read と効果、使い方の検査（外へ出す）
+plugins/cli/clivocab/        語彙 cli の、言語に依らない使い方の検査（外へ出す）
 plugins/<name>/        プラグイン。一つのディレクトリが、一つの WASM（main パッケージをビルドした plugin.wasm。リポジトリには入れない）と hozo-plugin.toml（提供するトランスパイラの一覧を持つ）
 plugins/go/            Go の基底のプラグイン（main。中身は internal/gobase/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go.hozo: go 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ gobasetest の、要求のテストの入れ物の口）
 plugins/rust/          Rust の基底のプラグイン（main。中身は internal/rustbase/。Go で書き、WASM にする。決定 RUST_ADR1）。go と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/rust.hozo: rust 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ rustbasetest の、要求のテストの入れ物の口）
@@ -64,7 +65,7 @@ plugins/db/            語彙のプラグイン db（main。中身は、公開�
 plugins/design/        語彙のプラグイン design: 語彙 prd（設計の図の語彙）のファイル spec/prd.hozo と、語彙 adr（決定の記録の語彙）のファイル spec/adr.hozo を配る。本体（main と WASM）は、持たない
 plugins/browser/       語彙のプラグイン browser: 語彙 browser のファイル spec/browser.hozo を配る。本体は、持たない
 plugins/fs/            語彙のプラグイン fs: 語彙 fs のファイル spec/fs.hozo を配る。本体は、持たない
-plugins/cli/           語彙のプラグイン cli: 語彙 cli のファイル spec/cli.hozo（語彙 cli の宣言と解説、実装するトランスパイラが満たす約束。`main/docs/vocab.md`「語彙のプラグインが配る語彙」）を配る。本体は、持たない
+plugins/cli/           語彙のプラグイン cli（main。中身は、公開のライブラリ plugins/cli/clivocab）と、それが配る語彙のファイル spec/cli.hozo（語彙 cli の宣言と解説、実装するトランスパイラが満たす約束。`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/requirements.hozo: 語彙 cli の、使い方の決まり。配らない）で、internal/spec/ はその生成物（テストのパッケージ clitest の、要求のテストの入れ物の口）
 plugins/go-cli/        go-cli プラグイン（main。中身は internal/gocli/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-cli.hozo: go-cli 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ goclitest の、要求のテストの入れ物の口）
 plugins/go-design/     go-design プラグイン（main。中身は internal/godesign/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/go-design.hozo: go-design 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ godesigntest の、要求のテストの入れ物の口。作るのは、go-design 自身）
 plugins/language/schema/     IR の JSON スキーマ（go generate の置き場のパッケージ schema。作る道具は plugins/language/internal/tools/irschema/）
@@ -77,7 +78,7 @@ tests/samples/<名前>/  サンプル（仕様と、手で書いた完成した�
 docs/                  設計文書のうち、どれか一つの持ち物でないもの。ほかは、持ち主の docs/（main/docs/、plugins/<name>/docs/、editors/vscode/docs/。docs/README.md「文書の置き場」）
 ```
 
-- **仕様を持つ Hozo のプロジェクト（`main` と、トランスパイラのプラグイン）は、仕様を、そのプロジェクトの `spec/` の下に置く**（決定 REPO_ADR117）。その `hozo.toml` の `sources` は、`spec/**/*.hozo` 一つ。決定の記録は、持ち主ごとのプロジェクトの `spec/decisions/`（`spec/decisions/README.md`「持ち主と置き場」）。仕様を持たない持ち主（リポジトリのルート、`ide/`、`editors/vscode/`、語彙のプラグイン design、browser、cli）には、決定を読むだけのプロジェクト（単位のない `hozo.toml`。`sources` は `spec/decisions/**/*.hozo`）がある。語彙のプラグイン http、db、valid のプロジェクトは、単位を持ち、`sources` で、自分の要求（`spec/requirements.hozo`。語彙の使い方の決まり。決定 LANG_ADR111）と、決定を読む: 同じ `spec/` にある語彙のファイルは、`sources` に並べず、`vocabularies` で読む（語彙の名前空間は、仕様からは足せない: RES_REQ8）。語彙のプラグイン language のプロジェクトは、単位を持つが、仕様のファイルを語彙として読むので、`sources` が読むのは、決定だけ（`plugins/language/hozo.toml`）。トランスパイラを提供するプラグインの語彙のファイル（マニフェストの `vocabulary` が名指しする。今は、ない）は、そのプラグインのプロジェクトの仕様ではないので、`spec/` の外に置く。語彙のプラグイン（プロジェクトは、語彙のファイルを、`sources` では読まない）の語彙のファイルは、`spec/` に置く（`plugins/http/spec/http.hozo` など）。
+- **仕様を持つ Hozo のプロジェクト（`main` と、トランスパイラのプラグイン）は、仕様を、そのプロジェクトの `spec/` の下に置く**（決定 REPO_ADR117）。その `hozo.toml` の `sources` は、`spec/**/*.hozo` 一つ。決定の記録は、持ち主ごとのプロジェクトの `spec/decisions/`（`spec/decisions/README.md`「持ち主と置き場」）。仕様を持たない持ち主（リポジトリのルート、`ide/`、`editors/vscode/`、語彙のプラグイン design、browser）には、決定を読むだけのプロジェクト（単位のない `hozo.toml`。`sources` は `spec/decisions/**/*.hozo`）がある。語彙のプラグイン http、db、valid、cli のプロジェクトは、単位を持ち、`sources` で、自分の要求（`spec/requirements.hozo`。語彙の使い方の決まり。決定 LANG_ADR111）と、決定を読む: 同じ `spec/` にある語彙のファイルは、`sources` に並べず、`vocabularies` で読む（語彙の名前空間は、仕様からは足せない: RES_REQ8）。語彙のプラグイン language のプロジェクトは、単位を持つが、仕様のファイルを語彙として読むので、`sources` が読むのは、決定だけ（`plugins/language/hozo.toml`）。トランスパイラを提供するプラグインの語彙のファイル（マニフェストの `vocabulary` が名指しする。今は、ない）は、そのプラグインのプロジェクトの仕様ではないので、`spec/` の外に置く。語彙のプラグイン（プロジェクトは、語彙のファイルを、`sources` では読まない）の語彙のファイルは、`spec/` に置く（`plugins/http/spec/http.hozo` など）。
 
 この節の細部は、決定 MAIN_ADR263、MAIN_ADR271、REPO_ADR117 が決めた。
 
@@ -88,7 +89,7 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 | ディレクトリ | module | 中身 |
 |---|---|---|
 | `main` | `github.com/mew-ton/hozo/main` | hozoc 本体と、そのテスト |
-| `plugins/<名前>`（Go の実装を持つプラグインごと） | `github.com/mew-ton/hozo/plugins/<名前>` | プラグイン一つ。`browser`、`cli`、`design`、`fs` は、Go のコードがないので、モジュールではない |
+| `plugins/<名前>`（Go の実装を持つプラグインごと） | `github.com/mew-ton/hozo/plugins/<名前>` | プラグイン一つ。`browser`、`design`、`fs` は、Go のコードがないので、モジュールではない |
 | `plugins/go/runtime` | `github.com/mew-ton/hozo/plugins/go/runtime` | 生成した Go のコードが使うライブラリ。プラグイン `go` の持ち物だが、モジュールは別（下） |
 | `tests` | `github.com/mew-ton/hozo/tests` | リポジトリ全体の決まりを確かめるテストと、本体と、全部のプラグインを通すテスト |
 | `tools/selfgen` | `github.com/mew-ton/hozo/tools/selfgen` | 自己生成の道具 |
@@ -163,6 +164,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/language/go/languagevocab` | `plugins/language/go/ir` |
 | `plugins/valid/validvocab` | `plugins/go/runtime`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | `plugins/db/dbvocab` | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
+| `plugins/cli/clivocab` | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | `plugins/go/runtime` | — |
 | `plugins/go` | `plugins/go/internal/gobase`、`plugins/language/go/sdk` |
 | `plugins/go/internal/gobase` | `plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/languagevocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
@@ -199,6 +201,9 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/db` | `plugins/db/dbvocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | `plugins/db/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/db/internal/spec/dbtest` | — |
+| `plugins/cli` | `plugins/cli/clivocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
+| `plugins/cli/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
+| `plugins/cli/internal/spec/clitest` | — |
 | `plugins/go-cli` | `plugins/go-cli/internal/gocli`、`plugins/language/go/sdk` |
 | `plugins/go-cli/internal/gocli` | `plugins/go-valid/govalid`、`plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk`、`plugins/valid/validvocab` |
 | `plugins/go-cli/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
@@ -215,7 +220,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/language/go/plugin` | `plugins/language/go/plugin/types` |
 
 - **本体の中（`main/internal/`）は、`main/` の下からだけ使う。** Go が確かめる（`internal` の仕組み）。例外は、ない（外へ出す `main/hozotest` は、`main/` の下）: リポジトリのルートの `tests` は、別のモジュールで、本体を使うときは、`hozoc` の実行ファイルを通し、段取りだけを `main/hozotest` から得る（`docs/testing.md`「テストの置き場」）。
-- **プラグインが外へ出すパッケージは、`plugins/<名前>/` の下の、`internal/` の外に置いたもの**（決定 REPO_ADR120）。`internal/` の下は、Go が、外から見えなくする。今、外へ出しているのは、上の「ディレクトリ」が「外へ出す」と書いたパッケージ: `plugins/language/go/` の下（`ir`、`plugin`、`sdk`、`languagevocab`）、`plugins/go/golang`、`plugins/go/runtime`、`plugins/rust/rustlang`、`plugins/rust/rusttest`、`plugins/go-valid/govalid`、`plugins/http/httpvocab`、`plugins/valid/validvocab`、`plugins/db/dbvocab`。
+- **プラグインが外へ出すパッケージは、`plugins/<名前>/` の下の、`internal/` の外に置いたもの**（決定 REPO_ADR120）。`internal/` の下は、Go が、外から見えなくする。今、外へ出しているのは、上の「ディレクトリ」が「外へ出す」と書いたパッケージ: `plugins/language/go/` の下（`ir`、`plugin`、`sdk`、`languagevocab`）、`plugins/go/golang`、`plugins/go/runtime`、`plugins/rust/rustlang`、`plugins/rust/rusttest`、`plugins/go-valid/govalid`、`plugins/http/httpvocab`、`plugins/valid/validvocab`、`plugins/db/dbvocab`、`plugins/cli/clivocab`。
 - **プラグインが、別のプラグインの、外へ出したパッケージを import してよいのは、マニフェストの `requires` に、そのプラグインを書いたとき**。相乗りが基底やほかの相乗りの形を知るのは、これを通してだけ（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。`requires` に書かずに見てよいのは、二つ: `plugins/language/go/` の下（`language` は、口の持ち主）と、`plugins/go/runtime`（基底 `go` が出した Go のコードが使うライブラリ）。テスト用のプラグインも同じ。今の例外（`requires` に書かずに見ている所）は、`tests/deps_test.go` の `knownUnrequired`。プラグインは、別の語彙の意味に立ち入らないので（決定 LANG_ADR138）、この例外は、なくす（作業: #249）。
 - **プラグインも、プラグインが外へ出すパッケージも、本体（`main/`）を import しない。例外は、一つ: テストのファイルは、テストの補助 `main/hozotest` を import してよい**（決定 REPO_ADR122。`docs/testing.md`「プラグインの統合テスト」）。そのために、プラグインの `go.mod` は、本体を `require` する（プラグインのビルドには、入らない）。`plugins/language` と `plugins/go/runtime` は、できない: 本体が、この二つを `require` するので、輪になる。
 - **hozoc 本体（`main/cmd/hozoc-old` と `main/internal/` のパッケージ。生成物 `main/internal/gen/` を除く）は、特定の言語の出力のコードを持たない。** `plugins/` の下で、本体が import してよいのは、`plugins/language/go/` の下（口の形と、その Go の型）だけ: `plugins/go/golang`、`plugins/go-valid/govalid` など、ほかは import しない（言語を知るのはプラグインだけ。`plugins/language/docs/plugin-protocol.md`「この文書が決めること」）。語彙ごとの決まりも、持たない: `plugins/http/httpvocab`、`plugins/valid/validvocab` を import しない（語彙の決まりを知るのは、語彙のプラグインと、その語彙を出すトランスパイラだけ。同「語彙のプラグイン」）。`plugins/go/runtime` を import するのは、生成物だけ。
@@ -242,6 +247,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/http/httpvocab`（外へ出す） | `plugins/http/docs/packages.md` |
 | `plugins/valid/validvocab`（外へ出す） | `plugins/valid/docs/packages.md` |
 | `plugins/db/dbvocab`（外へ出す） | `plugins/db/docs/packages.md` |
+| `plugins/cli/clivocab`（外へ出す） | まだ、ない（上の「ディレクトリ」の一行と、`plugins/cli/spec/requirements.hozo`） |
 | `plugins/go-valid/govalid`（外へ出す） | `plugins/go-valid/docs/packages.md` |
 | `plugins/rust/rustlang`、`plugins/rust/rusttest`（外へ出す） | それぞれのパッケージの説明（`doc.go`）。何を持つかは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」 |
 | プラグインの `main` と、`internal/` の下 | 下の「`plugins/<名前>`」 |
@@ -260,6 +266,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | `plugins/http` | `plugins/http/docs/plugin-http.md`、`plugins/http/spec/http.hozo`（通信の上の形）、`plugins/http/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: `main` が `sdk.Main(sdk.ReadOnly(…))` を呼び、`plugins/http/httpvocab` の `Check` の診断を返す。HTTP_REQ* |
 | `plugins/valid` | `plugins/valid/docs/plugin-valid.md`、`plugins/valid/spec/valid.hozo`（制約の意味）、`plugins/valid/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: 同じ形で、`plugins/valid/validvocab` の `Check` の診断を返す。VALID_REQ* |
 | `plugins/db` | `plugins/db/docs/plugin-db.md`、`plugins/db/spec/db.hozo`（保存の上の約束）、`plugins/db/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: 同じ形で、`plugins/db/dbvocab` の `Check` の診断を返す。DB_REQ* |
+| `plugins/cli` | `plugins/cli/spec/cli.hozo`（語彙と、言語に依らない約束）、`plugins/cli/spec/requirements.hozo`（使い方の決まり） | 語彙のプラグイン: 同じ形で、`plugins/cli/clivocab` の `Check` の診断を返す。CLI_REQ* |
 | `plugins/go-cli` | `plugins/go-cli/spec/go-cli.hozo`、`plugins/go-cli/docs/plugin-go-cli.md`（受け付けない書き方と診断） | `internal/gocli`: `cli/cli.go`。GOCLI_REQ* |
 | `plugins/go-design` | `plugins/go-design/spec/go-design.hozo`、`plugins/go-design/docs/plugin-go-design.md`（受け付けない書き方） | `internal/godesign`: テストのパッケージの `design.go`。GODESIGN_REQ* |
 
@@ -284,6 +291,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 | `plugins/http/spec/requirements.hozo`（語彙のプラグイン http 自身の要求: 語彙 http の、使い方の決まり。`plugins/http/hozo.toml` のプロジェクト。決定 LANG_ADR111） | `plugins/http/internal/spec/**` | 同じ |
 | `plugins/db/spec/requirements.hozo`（語彙のプラグイン db 自身の要求: 語彙 db の、使い方の決まり。`plugins/db/hozo.toml` のプロジェクト。決定 LANG_ADR111） | `plugins/db/internal/spec/**` | 同じ |
 | `plugins/valid/spec/requirements.hozo`（語彙のプラグイン valid 自身の要求: 語彙 valid の、使い方の決まり。`plugins/valid/hozo.toml` のプロジェクト。決定 LANG_ADR111） | `plugins/valid/internal/spec/**` | 同じ |
+| `plugins/cli/spec/requirements.hozo`（語彙のプラグイン cli 自身の要求: 語彙 cli の、使い方の決まり。`plugins/cli/hozo.toml` のプロジェクト。決定 CLI_ADR2） | `plugins/cli/internal/spec/**` | 同じ |
 
 生成物はコミットする。CI で生成し直して差分がないことを確かめる（`docs/testing.md`「生成物の一致」）。
 

@@ -1,11 +1,11 @@
-// 語彙 cli（決定 CLI_ADR1）。**持ち主は、このファイル**: 語彙のプラグイン cli が、マニフェストの vocabulary で配る（読み込みの規則は
+// 語彙 cli（決定 CLI_ADR1、CLI_ADR2）。**持ち主は、このファイル**: 語彙のプラグイン cli が、マニフェストの vocabulary で配る（読み込みの規則は
 // main/docs/vocab.md「読み込み」）。名前空間は二つ。
 //   - cli: 語彙の宣言（デコレータ）と、その意味。語彙を使う仕様が読む。
 //   - cli.contracts: 語彙 cli を実装するトランスパイラが、生成した CLI の振る舞いで満たす約束（引数の解釈、終了コード、表示、使い方）。実装する
 //     プラグイン（Go は go-cli）のプロジェクトが、ケースごとの、テストの入れ物の口を作って、満たす。語彙を使うだけの仕様は、使わない。
 // 実装するプラグインの仕様（plugins/go-cli/spec/go-cli.hozo）は、ここの意味の上に、その言語での書き方を重ねる。語彙を使う仕様が守る、使い方の決まり
-// （入力の model に書けるもの。反した仕様は、実装するトランスパイラが断る）の持ち主は、今は、実装するプラグインの要求（Go は hozo.gocli.Requirement の
-// GOCLI_REQ6〜GOCLI_REQ19。未決: #525）。
+// （入力の model に書けるもの。反した仕様は、語彙のプラグイン cli が断る）の持ち主は、配らない要求 plugins/cli/spec/requirements.hozo の
+// hozo.cli.Requirement。
 //
 // ## 出典からの変更
 //
@@ -15,8 +15,8 @@
 /** コマンドラインの語彙（http と同じ位置づけの語彙プラグイン） */
 namespace cli {
   /**
-   * op をサブコマンドとして公開する。付ける op には export が要る（断るのは、語彙を実装するトランスパイラ。Go は
-   * plugins/go-cli/spec/go-cli.hozo の hozo.gocli.Requirement.GOCLI_REQ11）。
+   * op をサブコマンドとして公開する。付ける op には export が要る（断るのは、語彙のプラグイン cli。plugins/cli/spec/requirements.hozo の
+   * hozo.cli.Requirement.CLI_REQ6）。
    *
    * @param name サブコマンドの名前
    */
@@ -25,7 +25,7 @@ namespace cli {
 
   /**
    * 位置引数として受け取る。位置は、この引数で言い、フィールドの宣言の順からは読まない。位置は、1 から、重なりも抜けもなく続く
-   * （断るのは、語彙を実装するトランスパイラ。Go は plugins/go-cli/spec/go-cli.hozo の hozo.gocli.Requirement.GOCLI_REQ15）。array のフィールドは、
+   * （断るのは、語彙のプラグイン cli。plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ7）。array のフィールドは、
    * その位置から後ろの、残りすべてを受け取る（cli.contracts.Run.Arguments）。
    *
    * @param position 1 から数える位置
@@ -53,16 +53,16 @@ namespace cli {
    *
    * 値が与えられなかったときの扱いは、この required と default の二つだけが言う。どちらもないフィールドは、零値のまま op に渡る
    * （cli.contracts.Run.Arguments）。フィールドの型（省略可能かどうか）からは決めず、型の宣言に書く既定値は、言語にない（決定 MAIN_ADR317）。
-   * http の語彙の http.required / http.default（plugins/http/spec/http.hozo）と同じ決まり。書いたものの整合を確かめるのは、語彙を実装する
-   * トランスパイラ（Go は plugins/go-cli/spec/go-cli.hozo の hozo.gocli.Requirement.GOCLI_REQ16〜GOCLI_REQ19）。
+   * http の語彙の http.required / http.default（plugins/http/spec/http.hozo）と同じ決まり。書いたものの整合を確かめるのは、語彙のプラグイン cli
+   * （plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ8〜CLI_REQ10）。
    */
   decorator required for field;
 
   /**
    * このフィールドに値が与えられなければ、value にする（扱いの決まりは required の説明）。
    *
-   * @param value 値が与えられなかったときに入れる値。型は、フィールドに書ける型（Go は plugins/go-cli/spec/go-cli.hozo の
-   *   hozo.gocli.Requirement.GOCLI_REQ8）のリテラルの型
+   * @param value 値が与えられなかったときに入れる値。型は、フィールドに書ける型（plugins/cli/spec/requirements.hozo の
+   *   hozo.cli.Requirement.CLI_REQ3）のリテラルの型
    */
   decorator default(value: string | int | float | boolean) for field;
 

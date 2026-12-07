@@ -143,5 +143,24 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GODESIGN_ADR11;
+
+    /**
+     * なくした要求（印 `prd.retired` の付いた、要求の分類のケース。`plugins/design/spec/prd.hozo`）は、`go-design` が作る、要求ごとのテストの
+     * 入れ物の口（インターフェース `Requirements` のメソッドと、`RunRequirements` の中の、要求ごとの行）を持たず、要求 `GODESIGN_REQ14`
+     * （要求は、どれかの設計から指される）の warning の対象にもならない。オプション `requirements` に並べた分類の、ほかのケースは、
+     * それまでどおり、ケースごとに口を持つ。
+     *
+     * @adr.context 要求をなくすときは、ケースを消さずに、印 `prd.retired` を付ける（決定 DESIGN_ADR29）。`go-design` は、オプション
+     *   `requirements` に並べた分類の、すべてのケースに、口を作っていた。なくした要求の口は、埋める中身がなく、なくした要求を指す例外も
+     *   消えるので、`GODESIGN_REQ14` の warning が出続けた。`go-cli` の使い方の決まりを語彙のプラグイン `cli` に移し、移した要求を欠番に
+     *   するとき（決定 CLI_ADR2）に、初めて、`go-design` の口を持つ分類に、なくした要求が入った。
+     * @adr.consequence なくした要求の口は、生成されず、プラグインのテストは、その口のメソッドを書かない。なくした要求の番号は、仕様の
+     *   ケースとして残るので、使い回されない。`main/tests` の規則のテストが、なくした要求を除いて数えるのと、同じ扱いになる。
+     * @adr.alternative なくした要求にも口を作り、テストは、移した先の要求を名指しするだけの中身で埋める: 確かめることのないテストが、
+     *   要求のテストとして数えられ、テストの対応表が、何も確かめない行を、要求の行として指す
+     * @adr.alternative なくした要求のケースを、仕様から消す: 番号が、別の意味に使い回されうる（決定 DESIGN_ADR29 が、それを防いでいる）
+     */
+    @adr.proposed
+    GODESIGN_ADR12;
   }
 }

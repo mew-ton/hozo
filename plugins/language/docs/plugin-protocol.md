@@ -99,8 +99,8 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 決定 LANG_ADR57、LANG_ADR61、LANG_ADR66、MAIN_ADR293、MAIN_ADR294。**語彙のプラグイン**は、ある語彙を持つプラグイン: 語彙の宣言と解説を配り（マニフェストの `vocabulary`）、その語彙の、言語に依らない決まりがあれば、確かめる（マニフェストの `[read]`）。今あるものの一覧は `main/docs/vocab.md`「語彙のプラグインが配る語彙」。
 
-- **決まりを確かめる語彙のプラグイン**（`http`: `plugins/http/docs/plugin-http.md`、`valid`: `plugins/valid/docs/plugin-valid.md`、`db`: `plugins/db/docs/plugin-db.md`）は、マニフェストに `[read]` を持つ。頼みごとは一つで、`read`（「read」）: 仕様を受け取り、診断を返す。この節の、頼みごとについての決まり（表と、その後の箇条書き）は、`[read]` を持つプラグインのもの。
-- **決まりを持たない語彙のプラグイン**（`design`、`browser`、`fs`、`cli`）は、`[read]` も、本体（`wasm`）も持たない。語彙を配るだけで、起動されない。
+- **決まりを確かめる語彙のプラグイン**（`http`: `plugins/http/docs/plugin-http.md`、`valid`: `plugins/valid/docs/plugin-valid.md`、`db`: `plugins/db/docs/plugin-db.md`、`cli`: `plugins/cli/spec/requirements.hozo`）は、マニフェストに `[read]` を持つ。頼みごとは一つで、`read`（「read」）: 仕様を受け取り、診断を返す。この節の、頼みごとについての決まり（表と、その後の箇条書き）は、`[read]` を持つプラグインのもの。
+- **決まりを持たない語彙のプラグイン**（`design`、`browser`、`fs`）は、`[read]` も、本体（`wasm`）も持たない。語彙を配るだけで、起動されない。
 
 | | 語彙のプラグイン | トランスパイラを提供するプラグイン |
 |---|---|---|
@@ -281,7 +281,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 - **`spec` は、`emit` の要求の `spec` と、同じもの**（同じ実行の中で、同じ中身）。出力ごとの部分（`outputs`）は、ない: 語彙のプラグインは、単位に依らない決まりだけを、確かめる。
 - `errors` と `warnings` の要素は、`emit` の応答のものと、同じ形で、同じに扱う（「emit」: `at` の読み方、`errors` は error の診断で `CheckFailed`、同じ診断は、一度だけ）。`code` は、語彙のプラグインが決め、言語の名前を付けない（HTTP_REQ*: 語彙のプラグインの、要求のケースの名前。`plugins/http/docs/plugin-http.md`「診断」）。
-- `warnings` の要素は、省ける `code` を持てる（「emit」の表）。省いた要素は、コードが `PLG_REQ4` の warning の診断になり、メッセージの先頭に、プラグインの名前が付く。今の語彙のプラグイン（http、db、valid）は、warning を返さない（返すことになれば、`code` を付ける: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」の「warning も、コードを運ぶ」）。
+- `warnings` の要素は、省ける `code` を持てる（「emit」の表）。省いた要素は、コードが `PLG_REQ4` の warning の診断になり、メッセージの先頭に、プラグインの名前が付く。今の語彙のプラグイン（http、db、valid、cli）は、warning を返さない（返すことになれば、`code` を付ける: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」の「warning も、コードを運ぶ」）。
 - ファイルは、返せない（`files` を書いても、読まれない）。
 - 応答は、同じ要求から同じバイト列でなければならない（「emit」と同じ）。
 
