@@ -1,4 +1,4 @@
-// 語彙のプラグイン cli 自身の要求（決定 LANG_ADR111、CLI_ADR2）。名前空間 hozo.cli。**持ち主は、このファイル**: 語彙 cli を使う仕様が守る、使い方の決まり
+// 語彙のプラグイン cli 自身の要求（決定 LANG_ADR111、CLI_ADR2）。名前空間 hozo.cli（決定 CLI_ADR3）。**持ち主は、このファイル**: 語彙 cli を使う仕様が守る、使い方の決まり
 // （要求の分類 hozo.cli.Requirement のケース）と、反した仕様の断り方（例外）。確かめるのは、語彙のプラグイン cli 自身（読み解きのコードは
 // plugins/cli/clivocab）。このファイルは、配らない: 語彙のファイル（plugins/cli/spec/cli.hozo）と違って、マニフェストの vocabulary に並べないので、
 // 語彙 cli を使うプロジェクトは、読まない。
