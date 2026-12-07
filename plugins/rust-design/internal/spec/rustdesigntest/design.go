@@ -170,7 +170,7 @@ type Requirements interface {
 	// RUSTDESIGN_REQ7 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ7: rust-design が、まだ Rust の形を持たないフローは、出力しない。
 	//
 	// N の、単位の対象の op に、`prd.business.flow` の付いたもの（フロー）がある仕様は、断る。フローごとの E2E テストの口の Rust の形は、まだ、
-	// 決めていない。黙って口を出さずに済ませると、フローを足しても、E2E テストのケースが要らないことになる（`ide/docs/ide-chain.md`「テストの規約」の
+	// 決めていない（未決: #541）。黙って口を出さずに済ませると、フローを足しても、E2E テストのケースが要らないことになる（`ide/docs/ide-chain.md`「テストの規約」の
 	// 「E2E テスト」）。
 	// 指している設計: hozo.rustdesign.FlowNotSupported
 	RUSTDESIGN_REQ7(t *testing.T)

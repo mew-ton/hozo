@@ -7,7 +7,8 @@
 // （基底の出力は見ない。plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
 // 要求のテストの、言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は ide/docs/ide-chain.md「テストの規約」の「要求のテスト」で、
-// ここは、その Rust の形。Go の形は、plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4。
+// ここは、その Rust の形。Go の形は、plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4。言語によらない決まりのうち、
+// go-design の要求にしかないもの（決定 RUSTDESIGN_ADR5 が名指す四つ）の持ち主をどこにするかは、未決: #540。
 //
 // 出すのは、口と、それを走らせる関数だけ。入れ物の中身は、人か AI が書く。人が書くのは、口を満たす型と、走らせる関数を呼ぶ、テスト一つ
 // （`app::rust_design::run_requirements(&MyRequirements)`）。
