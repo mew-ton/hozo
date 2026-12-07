@@ -246,7 +246,7 @@ func TestTool(t *testing.T) {
 		{name: "Validate の違反は 64", args: []string{"check", "--format", "xml"}, code: 64, stdoutEmpty: true, stderr: []string{prog + ": invalid input: format: pattern"}, notStderr: []string{"usage:"}, calls: "-"},
 		{name: "知らないフラグ", args: []string{"check", "--bogus"}, code: 64, stderr: []string{prog + ": unknown flag --bogus", "usage: " + prog + " check"}, calls: "-"},
 		{name: "値のないフラグ", args: []string{"check", "--config"}, code: 64, stderr: []string{"flag --config needs a value", "usage: " + prog + " check"}, calls: "-"},
-		{name: "コマンドがない", args: nil, code: 64, stdoutEmpty: true, stderr: []string{"usage: " + prog + " <command> [flags]\n\ncommands:\n  check   調べる。ファイルは書き出さない\n  emit    調べてから、 書き出す\n  serve   標準入出力で動き続ける\n"}},
+		{name: "コマンドがない", args: nil, code: 64, stdoutEmpty: true, stderr: []string{"usage: " + prog + " <command> [flags]\n\ncommands:\n  check   調べる。ファイルは書き出さない\n  emit    調べてから、 書き出す\n  serve   標準入出力で動き続ける\n"}, calls: "-"},
 		{name: "知らないコマンド", args: []string{"bogus"}, code: 64, stderr: []string{prog + `: unknown command "bogus"`, "usage: " + prog + " <command> [flags]"}, calls: "-"},
 		{name: "help", args: []string{"help"}, code: 0, stdout: []string{"usage: " + prog + " <command> [flags]", "  emit    "}, stderrEmpty: true},
 		{name: "--help", args: []string{"--help"}, code: 0, stdout: []string{"commands:"}, stderrEmpty: true},
