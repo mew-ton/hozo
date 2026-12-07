@@ -210,6 +210,36 @@ func (o *ops) Blank(ctx context.Context) (*Item, error) {
 	return nothing, nil
 }
 
+// HoldCall は op app.holdCall。
+func (o *ops) HoldCall(ctx context.Context) ([]Item, error) {
+	v0, err := o.AsItems(ctx)
+	if err != nil {
+		return nil, err
+	}
+	kept := runtime.PresentList(v0)
+	return kept, nil
+}
+
+// FillCall は op app.fillCall。
+func (o *ops) FillCall(ctx context.Context) ([]Item, error) {
+	var kept []Item
+	v0, err := o.AsItems(ctx)
+	if err != nil {
+		return nil, err
+	}
+	kept = runtime.PresentList(v0)
+	return kept, nil
+}
+
+// PassCall は op app.passCall。
+func (o *ops) PassCall(ctx context.Context) ([]Item, error) {
+	v0, err := o.AsItems(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return runtime.PresentList(v0), nil
+}
+
 // Apart は op app.apart。
 func (o *ops) Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, error) {
 	var a Item

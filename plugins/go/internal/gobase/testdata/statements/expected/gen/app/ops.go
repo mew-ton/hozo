@@ -103,6 +103,15 @@ type Ops interface {
 	// Blank は op app.blank。
 	Blank(ctx context.Context) (*Item, error)
 
+	// HoldCall は op app.holdCall。
+	HoldCall(ctx context.Context) ([]Item, error)
+
+	// FillCall は op app.fillCall。
+	FillCall(ctx context.Context) ([]Item, error)
+
+	// PassCall は op app.passCall。
+	PassCall(ctx context.Context) ([]Item, error)
+
 	// Apart は op app.apart。
 	Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, error)
 

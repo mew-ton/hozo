@@ -174,6 +174,27 @@ namespace app {
     return nothing;
   }
 
+  // 「文」val x = 呼び出し: 型を書いた val に、省略可能でない並びを返す op の値を置く（runtime.PresentList で包む）
+  export fn holdCall(): Item[]?
+  {
+    val kept: Item[]? = asItems();
+    return kept;
+  }
+
+  // 「文」x = 呼び出し: 省略可能な並びの val に、省略可能でない並びを返す op の値を入れる（runtime.PresentList で包む）
+  export fn fillCall(): Item[]?
+  {
+    val kept: Item[]?;
+    kept = asItems();
+    return kept;
+  }
+
+  // 「文」return 呼び出し: 省略可能でない並びを返す op の値を、省略可能な並びとして返す（runtime.PresentList で包む）
+  export fn passCall(): Item[]?
+  {
+    return asItems();
+  }
+
   // 「文」disjoint: 文の一つのアーム（そのまま）と、ブロックのアーム（Go のブロック。文が一つのブロックも）。disjoint for。
   // 「match」x = match、xs collect match
   @mark export fn apart(id: Id, other: Id, ids: Id[]): Item[]
