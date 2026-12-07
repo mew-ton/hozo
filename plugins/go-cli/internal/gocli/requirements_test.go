@@ -72,19 +72,19 @@ func (requirements) GOCLI_REQ20(t *testing.T) { outputNoCommands(t) }
 
 // ---- 語彙 cli の約束（plugins/cli/spec/cli.hozo の cli.contracts.Run）。生成した CLI を動かして確かめる
 
-// 引数の解釈: コマンドラインの形、フラグと位置引数と環境変数、値が与えられなかったときの扱い、誤りの 64、制約の確かめ。
+// 約束 cli.contracts.Run.Arguments（引数の解釈）を、生成した CLI を動かして確かめる。
 func (requirements) Arguments(t *testing.T) {
 	behave(t, "commands", "TestTool", "TestDemo", "TestAddInput", "TestCopyInput", "TestMoveInput", "TestBare")
 	behave(t, "shapes", "TestRequired", "TestValidate", "TestSameArguments")
 }
 
-// 実行と、終了コードと、既定の表示: 成功の 0、例外の終了コード（@cli.exitCode か 70）、表示そのものの失敗、JSON の形。
+// 約束 cli.contracts.Run.Outcome（実行と、終了コードと、既定の表示）を、生成した CLI を動かして確かめる。
 func (requirements) Outcome(t *testing.T) {
 	behave(t, "commands", "TestTool", "TestDemo", "TestPresenter", "TestJSONPresenter")
 	behave(t, "shapes", "TestThrown")
 }
 
-// 使い方の表示: 全体の使い方と、コマンドごとの使い方の並びと付記。
+// 約束 cli.contracts.Run.Usage（使い方の表示）を、生成した CLI を動かして確かめる。
 func (requirements) Usage(t *testing.T) {
 	behave(t, "commands", "TestTool", "TestDemo")
 	behave(t, "shapes", "TestUsage")

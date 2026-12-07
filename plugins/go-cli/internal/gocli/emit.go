@@ -54,7 +54,7 @@ const (
 	cliExitCode = "cli.exitCode"
 )
 
-// defaultExitCode は、@cli.exitCode のない例外と、見分けられなかった誤りの終了コード（plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ4）。
+// defaultExitCode は、@cli.exitCode のない例外と、見分けられなかった誤りの終了コード（plugins/cli/spec/cli.hozo の cli.contracts.Run.Outcome）。
 const defaultExitCode = 70
 
 // Output は、一つの出力 (U, N) についての応答の中身。Errors が一つでもあれば、Files も Warnings も空。
@@ -625,8 +625,7 @@ func goLiteral(l ir.Literal) string {
 	return "nil"
 }
 
-// oneLine は、summary を使い方の一行にする: 改行と連続する空白を一つの空白にし、末尾の句点を落とす
-// （plugins/go-cli/spec/go-cli.hozo の Requirement.GOCLI_REQ5 の例は「仕様を検査する。ファイルは書き出さない」と、末尾に句点がない）。
+// oneLine は、summary を使い方の一行にする: 改行と連続する空白を一つの空白にし、末尾の句点を落とす。
 func oneLine(s string) string {
 	s = strings.Join(strings.Fields(s), " ")
 	s = strings.TrimSuffix(s, "。")

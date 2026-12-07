@@ -47,9 +47,8 @@ type Requirements interface {
 	//   - 値を取らないフラグかどうかは、補助が、実行時に、読む先の Go の型が真偽値（か、そのポインタ）かどうかで見る。残りを受け取るかどうかは、
 	//     補助が、実行時に、読む先がスライスかどうかで見る。
 	//   - 値の変換: int は strconv.ParseInt(v, 10, 64)、float は ParseFloat、boolean は ParseBool。scalar は、元の型で変換してから、
-	//     scalar の型にする。
-	//   - 値が与えられず、@cli.required も @cli.default もないフィールドは、読む先に何も書かない（Go の零値のまま。足りない位置引数も同じ）。
-	//     フィールドの型は、見ない。
+	//     scalar の型にする（読む綴りを約束でそろえるか: 未決: #526）。
+	//   - 値が与えられず、@cli.required も @cli.default もないフィールドは、読む先に何も書かない（Go の零値のまま）。
 	//   - 解釈した入力の制約を確かめる。入力が Validate を持つかどうかで、出すコードを変えない: 入力を持つどのコマンドにも、同じ補助の
 	//     呼び出しを出し、補助が、実行時に、入力が Validate() error を持つかを見る（持たなければ、確かめるものがない）。違反のメッセージは、
 	//     Violation の Path と Constraint。
@@ -77,13 +76,13 @@ type Requirements interface {
 	//     フィールドの型への変換は書かない（補助が、実行時に、読む先の型に変える）。行に書くのは、デコレータが言ったことだけで、
 	//     フィールドの型で変わるものは、何も書かない。
 	//   - 補助 cliLine は、並べた行（名前か位置と、読む先）を覚え、その後で、引数の並びを一度に解釈する（Requirement.GOCLI_REQ2（引数の解釈の、Go での書き方））。読む先の Go の型は、
-	//     実行時に見る（reflect）: 真偽値なら値を取らないフラグ、スライスなら残りの位置引数、ポインタなら省略可能。同じ読む先に flag と
-	//     env があれば、フラグが優先。どの行からも値が与えられなかった読む先は、required の行があれば、必須が足りない。orDefault の行が
-	//     あれば、その値にする。型では決めない。
+	//     実行時に見る（reflect）: 真偽値なら値を取らないフラグ、スライスなら残りの位置引数、ポインタなら省略可能。同じ読む先に
+	//     いくつもの行があるときと、どの行からも値が与えられなかったときの扱いは、約束 cli.contracts.Run.Arguments（引数の解釈）に従い、
+	//     型では決めない。
 	//   - 制約の検査は、入力を持つどのコマンドにも、同じ補助の呼び出し一つ（Requirement.GOCLI_REQ2（引数の解釈の、Go での書き方））。
 	//   - 補助と import は、使うものだけを出す。何を使うかは、付いたデコレータと、入力と例外の有無で決まり、型では決まらない。
 	//   - 例外は、fail<Op> の中で、Signature.exceptions の順に、例外ごとに一行の同じ形: 型引数に例外の型を、引数に終了コード
-	//     （@cli.exitCode(code) の code。なければ 70）を渡す補助の呼び出し。補助は、errors.As で例外の値の型を見分け、Failure の Name
+	//     （約束 cli.contracts.Run.Outcome（実行と、終了コードと、既定の表示）が決める値）を渡す補助の呼び出し。補助は、errors.As で例外の値の型を見分け、Failure の Name
 	//     （例外の FQN。HozoException()）と Value を入れる。Value は、例外の構造体が、引数ごとのフィールド（plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」）を
 	//     一つでも持てば、その例外の値そのもの、持たなければ nil（実行時に見る）。
 	//
@@ -98,7 +97,7 @@ type Requirements interface {
 	//  3. 例外なら、Signature.exceptions の順に errors.As で例外の値の型を見分けて Failure を作り（例外は値で返る。plugins/go/spec/go.hozo の Requirement.GO_REQ4 の「exception」
 	//     。形は Requirement.GOCLI_REQ3（コマンドごとの関数））、終了コードを決めてから p.PresentError(stderr, command, input, failure) を呼ぶ。
 	//     見分けられなければ Failure{Err: err}。
-	//  4. Present / PresentError 自体が返した誤りは、約束の「表示そのものの失敗」。
+	//  4. Present / PresentError 自体が返した誤りは、cli.contracts.Run.Outcome の 4（表示そのものが失敗したとき）。
 	//
 	// JSONPresenter（既定の表示）:
 	//
@@ -112,9 +111,9 @@ type Requirements interface {
 	// GOCLI_REQ5 は、要求 hozo.gocli.Requirement.GOCLI_REQ5: 使い方の表示の、Go での書き方。何を、どの並びで出すかは、語彙 cli の約束 plugins/cli/spec/cli.hozo の cli.contracts.Run.Usage（使い方の表示）。
 	//
 	//   - コマンドごとの使い方も、型に依らない形で出す: usage<Op> が返すのは、説明だけ（コマンドの名前と一行の説明と、入力のフィールドの
-	//     順に、フィールドの名前と一行の説明）。フラグ、位置引数（位置の順）、環境変数の並びと、付記（required、default: <値>、env: <名前>）は、
-	//     補助 cliLine が、並べた行（Requirement.GOCLI_REQ3（コマンドごとの関数））から、実行時に作る。読む先の型で変わるところ（値を取らないフラグは --name だけ、
-	//     ほかは --name <型の名前>。残りを受け取る位置引数は ARG...）も、そこで決まる。
+	//     順に、フィールドの名前と一行の説明）。フラグ、位置引数、環境変数の並びと付記（約束
+	//     cli.contracts.Run.Usage（使い方の表示）が言うもの）は、補助 cliLine が、並べた行（Requirement.GOCLI_REQ3（コマンドごとの関数））から、
+	//     実行時に作る。読む先の型で変わるところ（約束が言う、値を取らないフラグと、残りを受け取る位置引数の書き方）も、補助が実行時に決める。
 	//   - 使い方に出すプログラム名は filepath.Base(os.Args[0])。Main の args は os.Args[1:] の約束で、プログラム名を含まない。
 	//
 	// 指している設計: なし
@@ -265,7 +264,7 @@ type Requirements interface {
 	//   - 例外: `{"error": "<例外の FQN>", "value": <運ぶ値>}`。運ぶ値は、例外の値の JSON（引数の名前をキーにしたオブジェクト）で、引数のない
 	//     例外は、`value` を省く。形は、語彙 `http` の失敗の応答と同じ（`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ5`（失敗の応答））。
 	//     宣言の例外に当たらない誤りは `{"error": "<誤りのメッセージ>"}`。
-	//   - 値の JSON の形は、言語の基底への約束 `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`（決定 GOCLI_ADR5）。
+	//   - 値の JSON の形は、言語の基底への約束 `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。
 	//     合わせる作業（未決: #294）が済むまで、トランスパイラごとに違ってよい。
 	//
 	// 指している設計: なし

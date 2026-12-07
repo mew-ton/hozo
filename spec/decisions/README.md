@@ -15,7 +15,8 @@
 | `go` | 基底のトランスパイラ `go` が出すコードの形 | `plugins/go/spec/decisions/` |
 | `rust` | 基底のトランスパイラ `rust` が出すコードの形 | `plugins/rust/spec/decisions/` |
 | `go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`、`rust-valid` | その相乗りのトランスパイラが出すコードの形と、その診断 | `plugins/<名前>/spec/decisions/` |
-| `http`、`db`、`valid`、`browser`、`cli` | その語彙の宣言と意味、使い方の検査、言語に依らない約束 | `plugins/<名前>/spec/decisions/` |
+| `http`、`db`、`valid`、`browser` | その語彙の宣言と意味、使い方の検査、言語に依らない約束 | `plugins/<名前>/spec/decisions/` |
+| `cli` | その語彙の宣言と意味、言語に依らない約束 | `plugins/<名前>/spec/decisions/` |
 | `design` | 語彙 `prd` と、語彙 `adr` | `plugins/design/spec/decisions/` |
 | `vscode` | VS Code 拡張と、TextMate の文法 | `editors/vscode/spec/decisions/` |
 

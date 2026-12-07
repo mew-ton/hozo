@@ -80,5 +80,3 @@ warning は一つ: GOCLI_REQ20（go-cli を並べた単位の名前空間は、`
 | `Requirement.CommandFunctions` | `GOCLI_REQ3` |
 | `Requirement.Run` | `GOCLI_REQ4` |
 | `Requirement.Usage` | `GOCLI_REQ5` |
-
-`GOCLI_REQ2`、`GOCLI_REQ4`、`GOCLI_REQ5` が言っていた、言語に依らない振る舞いは、今は、語彙 cli の約束 `plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Arguments`、`Run.Outcome`、`Run.Usage`（決定 CLI_ADR1）。

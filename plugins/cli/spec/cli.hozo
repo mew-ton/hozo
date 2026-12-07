@@ -129,7 +129,7 @@ namespace cli {
        * - 例外: `{"error": "<例外の FQN>", "value": <運ぶ値>}`。運ぶ値は、例外の値の JSON（引数の名前をキーにしたオブジェクト）で、引数のない
        *   例外は、`value` を省く。形は、語彙 `http` の失敗の応答と同じ（`plugins/http/spec/http.hozo` の `http.contracts.Wire.HTTP_REQ5`（失敗の応答））。
        *   宣言の例外に当たらない誤りは `{"error": "<誤りのメッセージ>"}`。
-       * - 値の JSON の形は、言語の基底への約束 `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`（決定 GOCLI_ADR5）。
+       * - 値の JSON の形は、言語の基底への約束 `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。
        *   合わせる作業（未決: #294）が済むまで、トランスパイラごとに違ってよい。
        */
       Outcome;
