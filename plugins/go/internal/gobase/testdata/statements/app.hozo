@@ -167,6 +167,13 @@ namespace app {
     return kept;
   }
 
+  // 「文」の val x = 値: 型を書いた val に、none を置く（型付きで宣言する）
+  export fn blank(): Item?
+  {
+    val nothing: Item? = none;
+    return nothing;
+  }
+
   // 「文」disjoint: 文の一つのアーム（そのまま）と、ブロックのアーム（Go のブロック。文が一つのブロックも）。disjoint for。
   // 「match」x = match、xs collect match
   @mark export fn apart(id: Id, other: Id, ids: Id[]): Item[]

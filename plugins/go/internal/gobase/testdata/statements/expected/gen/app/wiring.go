@@ -204,6 +204,12 @@ func (o *ops) Hold(ctx context.Context, ids []Id) ([]Id, error) {
 	return kept, nil
 }
 
+// Blank は op app.blank。
+func (o *ops) Blank(ctx context.Context) (*Item, error) {
+	var nothing *Item = nil
+	return nothing, nil
+}
+
 // Apart は op app.apart。
 func (o *ops) Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, error) {
 	var a Item

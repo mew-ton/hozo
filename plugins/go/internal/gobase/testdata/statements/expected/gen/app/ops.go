@@ -100,6 +100,9 @@ type Ops interface {
 	// Hold は op app.hold。
 	Hold(ctx context.Context, ids []Id) ([]Id, error)
 
+	// Blank は op app.blank。
+	Blank(ctx context.Context) (*Item, error)
+
 	// Apart は op app.apart。
 	Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, error)
 
