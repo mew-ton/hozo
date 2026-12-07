@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR76）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR77）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR76 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR77 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -2108,5 +2108,24 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR76;
+
+    /**
+     * クレート `hozo-runtime` は、語彙 `cli` の相乗り `rust-cli` の出力が使う名前も持つ: モジュール `hozo_runtime::cli`（引数の解釈、使い方、
+     * 表示の手順と、表示の口のトレイト `Presenter`、既定の表示 `JsonPresenter`）と、クレートのルートのマクロ `hozo_runtime::validate_input`
+     * （入力が `hozo_runtime::Validate` を持てば確かめる）。依存するクレートは、増えない。
+     *
+     * - 名前の形の持ち主は、`rust-cli` の要求（`plugins/rust-cli/spec/rust-cli.hozo` の `Requirement.RUSTCLI_REQ6`）。基底 `rust` の出力は、
+     *   これらの名前を使わない。
+     *
+     * @adr.context `hozo-runtime` は、基底 `rust` の出力が使うもの（失敗、日時、効果の名前、分類の判定、JSON の読み書き）と、相乗り `rust-valid` の
+     *   出力が使う検証の名前（決定 RUST_ADR72）を持っていた。`rust-cli` は、引数の解釈と表示の手順を、生成したファイルに出さず、ランタイムに置く
+     *   （決定 RUSTCLI_ADR2）。
+     * @adr.consequence 生成した Rust のコードを持つクレートは、`hozo-runtime` 一つに依存すれば、`rust-cli` の出力も使える。`hozo-runtime` の
+     *   `Cargo.lock` は、変わらない。
+     * @adr.alternative CLI のための、別のクレート（`hozo-runtime-cli`）: 生成したコードを持つクレートが、二つのクレートに依存し、`rust-cli` を単位に
+     *   足すたびに、`Cargo.toml` を直すことになる
+     */
+    @adr.proposed
+    RUST_ADR77;
   }
 }

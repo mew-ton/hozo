@@ -33,6 +33,7 @@ var decisionOwners = map[string]decisionOwner{
 	"go-design":  {"GODESIGN", "plugins/go-design"},
 	"rust":       {"RUST", "plugins/rust"},
 	"rust-valid": {"RUSTVALID", "plugins/rust-valid"},
+	"rust-cli":   {"RUSTCLI", "plugins/rust-cli"},
 	"http":       {"HTTP", "plugins/http"},
 	"db":         {"DB", "plugins/db"},
 	"valid":      {"VALID", "plugins/valid"},

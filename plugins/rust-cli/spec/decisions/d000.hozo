@@ -1,0 +1,160 @@
+// トランスパイラ rust-cli の決定の記録（RUSTCLI_ADR1〜RUSTCLI_ADR6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** トランスパイラ rust-cli の決定。RUSTCLI_ADR1〜RUSTCLI_ADR6 */
+  classify Decision000 of never {
+    /**
+     * 語彙 `cli` の CLI の骨組みを出す Rust の相乗り `rust-cli` の持ち物は、`plugins/rust-cli/` に置く。
+     *
+     * | もの | 置き場 |
+     * |---|---|
+     * | 決定の記録（接頭語 `RUSTCLI`、名前は `RUSTCLI_ADR<番号>`） | `plugins/rust-cli/spec/decisions/` |
+     * | 要求（出力の形と、仕様を断る決まり。名前は `RUSTCLI_REQ<番号>`。名前空間 `hozo.rustcli`） | `plugins/rust-cli/spec/rust-cli.hozo` |
+     * | マニフェスト（トランスパイラ `rust-cli`、言語 `rust`。`requires` は `rust` と `cli`。オプションなし） | `plugins/rust-cli/hozo-plugin.toml` |
+     * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-cli/`（Go のモジュール） |
+     * | 生成したコードが使う型と関数 | クレート `hozo-runtime`（`plugins/rust/runtime/`）のモジュール `hozo_runtime::cli` と、マクロ `hozo_runtime::validate_input`（形の持ち主は、要求 `Requirement.RUSTCLI_REQ6`） |
+     *
+     * - 生成した CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方）は、語彙 `cli` の約束 `cli.contracts.Run` に従い、`rust-cli` の
+     *   要求は、その Rust での書き方だけを言う（決定 CLI_ADR1: 語彙 `cli` を実装するトランスパイラは、約束を満たし、使い方の規則を自分では持たない）。
+     *   約束のケースごとのテストの口は、`rust-cli` のプロジェクトが、`go-design` で作る。
+     * - 要求の番号は、`rust-cli` の番号で、`go-cli` の要求（`plugins/go-cli/spec/go-cli.hozo`）の番号とは、そろえない。
+     * - マニフェストの `requires` に、検証の相乗り `rust-valid` を書かない（決定 LANG_ADR139: 境界のトランスパイラは、検証のトランスパイラを名指しせず、
+     *   `requires` にも書かない）。入力を確かめる形は、決定 RUSTCLI_ADR4。
+     *
+     * @adr.context 語彙 `cli` を実装するトランスパイラは、Go の `go-cli` だけだった。作り直す hozoc（Rust）は、自分のコマンドライン（`main/spec/cli.hozo`
+     *   の名前空間 `hozo.cli`）を、語彙 `cli` で書いている。Rust の基底 `rust`（`plugins/rust/`）は、語彙に固有のものを出さない。`go-cli` の
+     *   要求の番号は、語彙のプラグイン `cli` へ移した決まりの欠番（`GOCLI_REQ6`〜`GOCLI_REQ11`、`GOCLI_REQ15`〜`GOCLI_REQ18`）と、Go の置き場でだけ
+     *   起きる決まり（`GOCLI_REQ12`: ディレクトリ `cli` が、子の名前空間の出力先と重なる）を持つ。
+     * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-cli`
+     *   （接頭語 `RUSTCLI`）が加わる。Go のモジュール `plugins/rust-cli` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。`rust-cli` を
+     *   並べる単位は、`rust-valid` を並べなくてよい。
+     * @adr.alternative 要求の番号を、`go-cli` の要求と、同じ主題に、同じ番号にする: 欠番と、Rust では起きない決まりの番号が、`rust-cli` にも
+     *   空きとして残り、読む人が、空きの理由を `go-cli` の要求で調べることになる
+     * @adr.alternative CLI の骨組みを、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo` の頭の説明）
+     */
+    @adr.proposed
+    RUSTCLI_ADR1;
+
+    /**
+     * 引数の解釈、使い方、表示の手順は、クレート `hozo-runtime` のモジュール `hozo_runtime::cli` が持ち、`rust-cli` が出すファイル `rust_cli.rs` は、
+     * コマンドの並びと、コマンドごとの関数（フィールドに付いたデコレータごとの一行、入力の構造体を作る式、op の呼び出し、例外ごとの一行）と、
+     * 例外ごとの、運ぶ値を書く関数だけを持つ。
+     *
+     * - `rust_cli.rs` の公開の名前は、関数 `main` 一つ。表示の差し替えの口（トレイト `Presenter`）、例外の内容（`Failure`）、既定の表示
+     *   （`JsonPresenter`）は、`hozo_runtime::cli` の名前で、名前空間ごとには出さない。
+     * - `main` は、`ops: &dyn super::Ops`、`p: &dyn hozo_runtime::cli::Presenter`、`args: &[String]`、`env: &dyn Fn(&str) -> Option<String>`、
+     *   `stdout` と `stderr`（`&mut dyn std::io::Write`）を受け取り、終了コードを `i32` で返す。文脈の引数（Go の `context.Context`）は、持たない:
+     *   基底 `rust` の op のメソッドが、持たない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ6`）。
+     *
+     * @adr.context Go の `go-cli` は、解釈と使い方と表示の補助（`cliLine`、`cliUsage`、`JSONPresenter` など）を、名前空間ごとに、生成した `cli.go` の中に
+     *   出す。Go の基底のライブラリ（`plugins/go/runtime`）は、語彙 `cli` の補助を持たない。Rust の出力は、どれも、クレート `hozo-runtime` に依存し、
+     *   `hozo-runtime` は、相乗り `rust-valid` の出力が使う名前も持つ（決定 RUST_ADR72）。
+     * @adr.consequence 解釈の手順を直すとき、生成したコードは変わらず、`hozo-runtime` だけが変わる。手順の単体テストは、`hozo-runtime` の中に書ける。
+     *   `rust_cli.rs` の行は、デコレータの引数と、宣言の名前だけから決まる。`hozo-runtime` に、モジュール `cli` が加わる（決定 RUST_ADR77）。
+     * @adr.alternative 補助を、`rust_cli.rs` の中に、名前空間ごとに出す（Go の `go-cli` の形）: 同じ補助が、名前空間の数だけ、クレートの中に重なり、
+     *   補助を直すたびに、生成物が変わる
+     * @adr.alternative 表示の口 `Presenter` を、名前空間ごとに、`rust_cli.rs` に出す: 二つの名前空間のコマンドラインを持つプログラムは、同じ表示を、
+     *   二つのトレイトに実装することになる
+     */
+    @adr.proposed
+    RUSTCLI_ADR2;
+
+    /**
+     * 生成したコードは、フィールドの値の型を書かない。補助 `hozo_runtime::cli::Line::field` が、値の型を、型引数 `T` で受け取り、`T` は、入力の構造体の
+     * フィールドの位置（`read.take(f<n>)`）から、Rust のコンパイラが決める。`T` の読み方は、補助が、実行時に、`T` の JSON の読み方
+     * （トレイト `hozo_runtime::Json` の `read`）に、値を持たない読み手を渡して見る。使い方に出す型の名前は、`std::any::type_name::<T>()` から作る。
+     *
+     * - 読み手は、`T::read` が、どの読み方を求めたかを記録する: `deserialize_bool` なら値を取らないフラグ、`deserialize_option` なら省略可能、
+     *   `deserialize_any` で並びを読んだら残りを受け取る位置引数（要素の読み方は、同じ読み手で見る）、並びを読まなければ `int`、
+     *   `deserialize_f64` なら `float`、`deserialize_string` か `deserialize_str` なら `string`。
+     * - 値を読むときも、同じ `T::read` に、コマンドラインの文字列を、求められた読み方で渡す。scalar は、基底の `Json` の `impl` が、元の型の
+     *   読み方を求めるので、元の型で読んでから、scalar の型になる。
+     * - 型の名前は、`type_name` の、`Option<…>` と `Vec<…>` を外した中の型の名前: 核の型なら、その種類の名前（`string`、`int`、`float`、`boolean`）、
+     *   それ以外（scalar の構造体）は、パスの最後の要素。
+     *
+     * @adr.context Go の `go-cli` は、読む先の Go の型を、実行時に `reflect` で見て、値を取らないフラグか、残りを受け取るか、型の名前を決める
+     *   （`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。出すコードは、型に依らない（`plugins/language/docs/requirements.md`
+     *   「出力を推論しない」）。Rust には、実行時に型の形を見る `reflect` がない。基底 `rust` は、どの model、scalar の型にも、`hozo_runtime::Json` の
+     *   `impl` を出す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ5`）。
+     * @adr.consequence フィールドの行は、どの型でも同じテキスト。値の型が違う、二つの名前空間の `rust_cli.rs` は、名前のほかは同じ。`Json` の `impl` の
+     *   読み方が変われば、コマンドラインの読み方も、同じに変わる。`type_name` の書き方は、Rust のコンパイラの版で変わりうる（標準ライブラリが、
+     *   形を約束していない）: 変われば、使い方の型の名前だけが変わる。
+     * @adr.alternative フィールドの行に、値の型の種類を書く（`line.flag_bool(…)`、`line.rest(…)`）: 出力が、フィールドの型で変わる
+     * @adr.alternative コマンドラインの値を読むための、別のトレイトを、基底か `hozo-runtime` に置き、scalar の型ごとに `impl` を出す: 基底が、語彙 `cli`
+     *   のための `impl` を出すことになり、出さない相乗りは、自分では、別の名前空間の scalar に `impl` を書けない（ファイルの外の型）
+     * @adr.alternative 生成したコードに、行ごとに、値を読む閉包（`|in_| &in_.a`）を書いて、型を決める: 入力の構造体を作る式（`read.take`）が、すでに型を
+     *   決めるので、同じことを二度書く
+     */
+    @adr.proposed
+    RUSTCLI_ADR3;
+
+    /**
+     * 解釈した入力の制約の確かめは、どのコマンドでも、マクロ `hozo_runtime::validate_input!(&in_)` で書く。マクロは、コンパイルのときに、入力の型が
+     * トレイト `hozo_runtime::Validate` を持つかを見て（メソッドの呼び出しの、参照を自動で付ける順で、二つのトレイトのメソッドから選ぶ書き方。autoref specialization と呼ばれる）、持てば `Validate::validate` を呼び、
+     * 持たなければ `Ok(())` になる。
+     *
+     * - `rust-cli` は、どの型が `Validate` を持つかを、生成のときに知らない。単位に `rust-valid` を並べなければ、どの入力も `Validate` を持たず、
+     *   確かめない。
+     * - 入力の model の置き場の単位が、`rust-valid` を並べているかは、確かめない（断らない）。
+     *
+     * @adr.context 約束 `cli.contracts.Run.Arguments` は、解釈した入力を、op を呼ぶ前に、制約で確かめると言う。決定 LANG_ADR139 は、境界のトランスパイラが、
+     *   検証を名指しで呼ばず、言語の基底が、model の値を作る所に用意する余地を通して、検証が組み合わさると言う。Rust の基底 `rust` は、その余地を、
+     *   まだ持たない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の model は、公開のフィールドを持つ構造体で、値を作る関数を出さない）。
+     *   Go の `go-cli` は、生成したコードの補助が、実行時に、入力がメソッド `Validate() error` を持つかを見て呼ぶ（`plugins/go-cli/spec/go-cli.hozo` の
+     *   `Requirement.GOCLI_REQ2`）。
+     * @adr.consequence `rust-valid` を並べる単位では、入力は、op を呼ぶ前に確かめられる。並べない単位では、確かめない。基底 `rust` が、model の値を作る所の
+     *   余地を持てば、この確かめは、その余地に移り、マクロ `validate_input` は、要らなくなる。
+     * @adr.alternative マニフェストの `requires` に `rust-valid` を書き、`Validate` を持つ入力にだけ、`Validate::validate` の呼び出しを出す: 決定 LANG_ADR139
+     *   に反し、出力が、入力の型で変わる
+     * @adr.alternative どの入力にも、`hozo_runtime::Validate::validate(&in_)` を出す: `Validate` を持たない入力（制約のない model、`rust-valid` を並べない
+     *   単位）で、コンパイルできない
+     * @adr.alternative 確かめを、基底 `rust` に、model の値を作る所の余地ができるまで、出さない: 約束 `cli.contracts.Run.Arguments` の、制約の確かめを
+     *   満たさない
+     */
+    @adr.proposed
+    RUSTCLI_ADR4;
+
+    /**
+     * 例外の運ぶ値は、`rust_cli.rs` の、例外ごとの関数 `exception_<例外>` が、引数ごとに `Fields::field` を呼んで、JSON のオブジェクトの文字列にする。
+     * `hozo_runtime::cli::Failure` の `value` は、その文字列（`Option<String>`）。
+     *
+     * - 関数は、例外の宣言（引数の名前と順）だけから作る。コマンドの関数（`run_<op>`）の、例外ごとの一行 `thrown::<E>(code, exception_<例外>)` は、
+     *   例外が引数を持つかどうかによらず、同じ形。
+     * - 表示が、例外の値の型を読みたいときは、`Failure` の `error` から、`downcast_ref::<E>()` で取り出す。
+     *
+     * @adr.context 基底 `rust` の例外は、引数ごとの公開のフィールドを持つ構造体で、`hozo_runtime::Exception` を実装し、`hozo_runtime::Json` の `impl` を
+     *   持たない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4`）。Go の `go-cli` は、`Failure` の `Value` に、例外の値そのものを入れ、
+     *   既定の表示が `encoding/json` で書く（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ3`、`GOCLI_REQ4`）。約束
+     *   `cli.contracts.Run.Outcome` は、運ぶ値を、引数の名前をキーにしたオブジェクトと言う。
+     * @adr.consequence 例外の運ぶ値のキーの並びは、宣言の引数の順。値のない省略可能な引数は、キーを書かない。運ぶ値の JSON は、生成した関数が、
+     *   基底の `Json` で、引数ごとに書く。
+     * @adr.alternative 基底 `rust` が、例外にも `Json` の `impl` を出す: 基底の出力の形（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4`、`RUST_REQ5`）を、語彙 `cli` のために変える
+     * @adr.alternative `Failure` の `value` を、`serde_json::Value` にする: `hozo-runtime` の `serde_json` は、オブジェクトのキーを辞書順に並べ、宣言の
+     *   引数の順を失う
+     */
+    @adr.proposed
+    RUSTCLI_ADR5;
+
+    /**
+     * `rust-cli` は、コマンドが一つもない名前空間にも、ファイル `rust_cli.rs` を、ヘッダの一行だけで出し、warning `RUSTCLI_REQ8` を返す。
+     * `@cli.default` の値が、フィールドの制約に合うかは、確かめない。
+     *
+     * - ファイルを出すのは、基底の `mod.rs` が、単位の `transpilers` に並んだ相乗りごとに、モジュールを宣言するから（`plugins/rust/spec/rust.hozo` の
+     *   `Requirement.RUST_REQ2` の「mod.rs」）。出さなければ、クレートがコンパイルできない。
+     * - `@cli.default` の値と制約は、語彙 `valid` の意味で、`rust-cli` は、別の語彙の意味に立ち入らない（決定 LANG_ADR138）。合わない値は、そのフィールドを
+     *   与えない呼び出しで、制約の違反（64）になる。
+     *
+     * @adr.context Go の `go-cli` は、コマンドが一つもなければ、ファイル `cli.go` を出さずに warning を返し（`plugins/go-cli/spec/go-cli.hozo` の
+     *   `Requirement.GOCLI_REQ20`）、`@cli.default` の値がフィールドの制約に合わない仕様を断る（`Requirement.GOCLI_REQ19`）。Go のパッケージは、
+     *   ファイルがなければ、なくてよい。決定 LANG_ADR138 は、ほかの語彙の意味に立ち入る検査を、プラグインが持たないと言う。
+     * @adr.consequence `rust-cli` は、語彙 `valid` の宣言を読まない（マニフェストの `interprets` は、語彙 `cli` の七つだけ）。コマンドのない名前空間の
+     *   `rust_cli.rs` は、公開の名前を持たない。
+     * @adr.alternative コマンドが一つもなければ、ファイルを出さない（Go の `go-cli` の形）: 基底の `mod.rs` の、モジュールの宣言が、ファイルを見つけられない
+     * @adr.alternative `@cli.default` の値を、生成のときに、制約で確かめる（Go の `go-cli` の `GOCLI_REQ19`）: 決定 LANG_ADR138 に反する
+     */
+    @adr.proposed
+    RUSTCLI_ADR6;
+  }
+}
