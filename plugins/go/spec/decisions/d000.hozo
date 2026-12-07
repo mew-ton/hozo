@@ -1581,7 +1581,9 @@ namespace hozo.decisions {
      *   `T[]?` の位置に、そのまま置いていた。
      * @adr.consequence 省略可能でない配列か、インデックスの model の値を、省略可能な位置に置く配線の出力に、`runtime.PresentList` と
      *   `runtime.PresentIndex` の呼び出しが増える。
-     *   基底が出した型の値を、`runtime.MarshalJSON` でなく、`encoding/json` で書く相乗りは、長さ 0 の、省略可能な配列のキーを省く。
+     *   go-http の補助（`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2` の「union の読み書き」）は、基底が出した型の値を、
+     *   `runtime.MarshalJSON` でなく、`encoding/json` で書くことがあり、そのときは、長さ 0 の、省略可能な配列のキーを省く（約束
+     *   `language.contracts.Base.JSON` と食い違う。未決: #532）。
      * @adr.alternative 集める先の `val` を、長さ 0 の `nil` でないスライス（`xs := []T{}`）で宣言する: 集めた値は直るが、人の書く葉が返した
      *   `nil` と、JSON の `null` を読んだ値は、省略可能な位置で、「ない」のまま
      * @adr.alternative `T[]?` を、スライスへのポインタ（`*[]T`）にする: 値の型が変わり、人の書く葉と、相乗りの出力の、省略可能な配列を
