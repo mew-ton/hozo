@@ -69,5 +69,10 @@ namespace app {
   /** 読めない union を持つ model */
   model Note { loose: Loose; }
 
+  /** 名前ごとの数 */
+  model CountsByName { [name: string]: int; }
+  /** 袋。省略可能な配列と、省略可能なインデックスの model: 値がないことと、空の値は、別の値 */
+  model Bag { tags: string[]?; counts: CountsByName?; }
+
   export fn keep(drawing: Drawing): Drawing;
 }

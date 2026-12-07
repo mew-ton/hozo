@@ -38,6 +38,7 @@ func (requirements) RUST_REQ5(t *testing.T) { runFixtures(t, "RUST_REQ5") }
 
 func (requirements) JSON(t *testing.T) {
 	behaveOnly(t, "types", "a_model_writes_its_fields_in_order_with_the_names_of_the_spec", "optional_fields_are_left_out_when_none_and_read_null_as_none",
+		"an_empty_optional_list_is_not_an_absent_one",
 		"a_missing_required_key_is_unreadable", "a_scalar_is_the_json_of_its_base",
 		"datetime_fractions_have_at_most_nine_digits", "datetime_outside_the_form_is_unreadable", "integers_read_only_the_integer_form", "non_finite_floats_cannot_be_written",
 		"unknown_numbers_keep_their_digits")

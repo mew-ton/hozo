@@ -446,7 +446,7 @@ func (o *ops) MaybeMails(ctx context.Context, addrs []string) ([]Email, error) {
 				v1[i] = Email(e)
 			}
 		}
-		return v1, nil
+		return runtime.PresentList(v1), nil
 	case MaybeManyNope:
 		return nil, Bad{}
 	}

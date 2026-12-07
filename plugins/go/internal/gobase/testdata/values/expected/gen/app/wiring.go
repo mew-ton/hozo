@@ -5,6 +5,8 @@ package app
 import (
 	"context"
 	"time"
+
+	"github.com/mew-ton/hozo/plugins/go/runtime"
 )
 
 // Names は op app.names。
@@ -84,7 +86,7 @@ func (o *ops) ToOptional(ctx context.Context, name string, tags []string) error 
 	if err := o.TakeOptionalInt(ctx, ptr(int64(3))); err != nil {
 		return err
 	}
-	if err := o.TakeOptionalTags(ctx, tags); err != nil {
+	if err := o.TakeOptionalTags(ctx, runtime.PresentList(tags)); err != nil {
 		return err
 	}
 	return nil
@@ -152,7 +154,7 @@ func (o *ops) Tables(ctx context.Context, byName Labels) error {
 	if err := o.TakeTable(ctx, byName); err != nil {
 		return err
 	}
-	if err := o.TakeOptionalTable(ctx, byName); err != nil {
+	if err := o.TakeOptionalTable(ctx, runtime.PresentIndex(byName)); err != nil {
 		return err
 	}
 	if err := o.TakeTable(ctx, Labels{}); err != nil {
@@ -191,7 +193,7 @@ func (o *ops) OptionalPaths(ctx context.Context, account Account) (*string, erro
 	var v2 []string
 	if account.Profile != nil {
 		if account.Profile.Address != nil {
-			v2 = account.Profile.Address.Tags
+			v2 = runtime.PresentList(account.Profile.Address.Tags)
 		}
 	}
 	if err := o.TakeOptionalTags(ctx, v2); err != nil {

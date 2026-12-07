@@ -92,7 +92,7 @@ type Requirements interface {
 	// | union（`arms`）への `ref` | `if u0, ok := m.<F>.(interface{ Validate() error }); ok { violations = validAppend(violations, "<フィールド名>", u0.Validate()) }`。値が当たっているアームの値が、`Validate` を持てば、呼ぶ（値のない、省略可能な union は、インターフェースが `nil` で、当たらない）。配列やインデックスの model の中では、番号は、その深さ（`u1`、…） |
 	// | インデックスの model への `ref`（値の型が T） | `for _, k0 := range validKeys(m.<F>) { x0 := m.<F>[k0]; … }`（`validKeys` は、キーを、文字列の `<` の順に並べ替えて返す補助の関数）の中で、値 `x0` について 1。道は `"<フィールド名>["+string(k0)+"]"` |
 	//
-	// - 省略可能な array と、省略可能な、インデックスの model は、Go でポインタにならない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）ので、`nil` を確かめずに、`array(T)` の行と、インデックスの model の行のまま回す（値のない `T[]?` に付いた `length` を確かめるか: 未決: #517）。
+	// - 省略可能な array と、省略可能な、インデックスの model は、Go でポインタにならない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）ので、`nil` を確かめずに、`array(T)` の行と、インデックスの model の行のまま回す（`nil` の値は、回らない）。ただし、型が `T[]?` のフィールドに付いた `@valid.length`（2）は、`if m.<F> != nil { … }` の中に置く（確かめるかの決まりは、`plugins/valid/spec/valid.hozo` の `Check.Order` の `optional(T)` の行。決定 VALID_ADR9）。
 	// - 入れ子の番号は、配列とインデックスの model で通しに振る（`x0` の中の `k1`、`x1`）。
 	//
 	// このケースの細部は、決定 GOVALID_ADR4 が決めた。
@@ -238,7 +238,7 @@ type Requirements interface {
 	//
 	// | フィールドの型 | 確かめ方 |
 	// |---|---|
-	// | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに値がないとき、フィールドに付いた `length`（要素の数）を確かめるかは、決まるまで、トランスパイラごとに違ってよい（未決: #517） |
+	// | `optional(T)` | 値があれば、その値について 1 と 2。値がなければ、確かめない。型が `T[]?` のフィールドに付いた `length`（要素の数）も、値がなければ確かめず、値が空の配列なら、要素の数 0 として確かめる（値がないことと、空の配列は、別の値: `plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`。決定 VALID_ADR9） |
 	// | `array(T)` | 要素を、添字の順に、要素ごとに 1。その後に、配列のフィールドに付いた `length`（要素の数に掛かる）を、2 として |
 	// | インデックスの model への `ref`（値の型が T） | 値を、キーの順（キーの文字列の、バイトの辞書順）に、値ごとに 1。キーは、確かめない |
 	//

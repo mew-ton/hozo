@@ -176,7 +176,7 @@ type Requirements interface {
 	// | `datetime` / `duration` | `time.Time` / `time.Duration` |
 	// | `date` / `time` | `runtime.Date` / `runtime.TimeOfDay`（Go に、日付だけ、時刻だけの型がないので、パッケージ runtime の説明（plugins/go/runtime/doc.go）が持つ） |
 	// | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（基底は、作り変えない）。`runtime.UnmarshalJSON` が JSON から読んだ値の形は、Requirement.GO_REQ5（JSON）の「読む側の決まり」の「`unknown` の値の Go の形」（数は `json.Number`） |
-	// | `optional(T)` | T が `array`、`unknown`、インデックスの model への `ref`、union（`arms`）への `ref` ならそのまま（`nil` が「なし」）。それ以外は `*T` |
+	// | `optional(T)` | T が `array`、`unknown`、インデックスの model への `ref`、union（`arms`）への `ref` ならそのまま（`nil` が「なし」）。それ以外は `*T`。`array` とインデックスの model では、長さ 0 の `nil` でない値が、空の値（値がないことと、空の値は、別の値: `plugins/language/spec/language.hozo` の `Base.JSON`。決定 GO_ADR95） |
 	// | `array(T)` | `[]T` |
 	// | model への `ref` | 構造体の型。インデックスの model なら、名前付きのマップの型（「model」） |
 	// | scalar への `ref` | 名前付きの型 |
@@ -207,7 +207,7 @@ type Requirements interface {
 	// - **継承した model**（`Model.extends`）は、元の model とは別の、普通の構造体。フィールドは展開済みの `fields`（なくしたフィールドは、もうない）。元の model から写す関数は出さない。コメントに継承の一行を足す（Requirement.GO_REQ14（コメント））。
 	// - union のアームの合成 model には、union のマーカーメソッドを足す（「union」）。
 	// - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.GO_REQ8（配線の本体）の「値」。JSON などの、外の形に、その値を読み書きするのは、その形を持つ相乗り（`go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助」の「union の読み書き」）。
-	// - **インデックスの model**（`Model.index`。`main/docs/types.md`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。値のないマップ（`nil`）は、空の構造と同じに扱う。
+	// - **インデックスの model**（`Model.index`。`main/docs/types.md`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。省略可能でない位置では、`nil` のマップは、空の構造と同じに扱う（省略可能な位置では、`nil` が「なし」: 上の表の `optional(T)` の行）。
 	// - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 MAIN_ADR317）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
 	//
 	// この節の細部は、決定 GO_ADR57 が決めた。
@@ -321,8 +321,10 @@ type Requirements interface {
 	// `encoding/json` は、基底の型の形のために、三つのものを、そのままでは読み書きできない。基底は、それを補う表を、型を定義する
 	// ファイル（Requirement.GO_REQ2（配置）の「型のパッケージ」。`types.go`）の末尾の `init` で、パッケージ runtime に登録する。
 	//
-	// 書く側の決まり: 空の配列（`array(T)`）と、空のインデックスの model は、Go の値がなくても（nil でも）、`[]` と `{}` で書く
-	// （`Base.JSON` は、空の配列を `[]` でも `null` でも書けると言う。基底 `go` は、いつも `[]`。決定 GO_ADR66）。
+	// 書く側の決まり: 空の配列（`array(T)`）と、空のインデックスの model は、Go の値が `nil` でも、`[]` と `{}` で書く
+	// （`Base.JSON` は、空の配列を `[]` でも `null` でも書けると言う。基底 `go` は、いつも `[]`。決定 GO_ADR66）。省略可能なフィールド
+	// （タグに `,omitempty` がある）のキーを省くのは、値が `nil` のときだけ: 長さ 0 の `nil` でないスライスとマップは、キーと `[]`、`{}` を
+	// 書く（Go の標準の `encoding/json` の `omitempty` は、長さ 0 なら省くが、基底は、その形に従わない。決定 GO_ADR95）。
 	//
 	// 読む側の決まり（決定 GO_ADR79）: `runtime.UnmarshalJSON` は、どの型の値も、`Base.JSON` の読み方で読む。構造体、配列、
 	// インデックスの model の中は、自分で辿り、`encoding/json` に渡すのは、文字列、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体だけ。
@@ -713,23 +715,24 @@ type Requirements interface {
 	// | `literal` | 文字列は Go の文字列リテラル（`strconv.Quote`）、整数は 10 進、小数は `strconv.FormatFloat(v, 'g', -1, 64)`（`.` も `e` も含まなければ `.0` を足す）、真偽値は `true` / `false`、`duration` は `time.Duration(<ナノ秒>)` |
 	// | `none` | `nil` |
 	// | `record` | 当てはめる model の構造体リテラル `<型>{<フィールド>: <値>, …}`。並びは model のフィールドの順。書かれていないフィールド（省略可能なフィールドだけ。`main/docs/types.md`「当てはまる」）は書かず、零値のまま。当てはめる型が省略可能なら `&<型>{…}`。インデックスの model に当てはまるのは、空のリテラルだけで、`<型>{}`（空のマップ。省略可能でも、`&` を付けない） |
-	// | `list` | `List.type` のスライスのリテラル `<型>{<値>, …}`。要素は、要素の型を当てはめる型にして、この表で書く（要素が `arm` を持てば「union に入れる」）。空なら `<型>{}`（`nil` ではない）。当てはめる型が省略可能でも、そのまま（スライスは `nil` が「なし」） |
+	// | `list` | `List.type` のスライスのリテラル `<型>{<値>, …}`。要素は、要素の型を当てはめる型にして、この表で書く（要素が `arm` を持てば「union に入れる」）。空なら `<型>{}`（`nil` ではない）。当てはめる型が省略可能でも、そのまま（リテラルは `nil` にならないので、空でも、空の配列） |
 	// | `coalesce` | 文の前に、`var v<n> <Coalesce.type の Go の型>` を置き、`value` が `nil` でなければ、`v<n>` に、その値（Go の型が `*T` なら `*<式>`）を、`nil` なら `fallback`（`Coalesce.type` か、その `optional` を外した型を当てはめる型にして。`arm` があれば「union に入れる」）を入れる。式は `v<n>`。`value` の式が、名前でもパスでもないとき（絞り込まれた対象の、型を変える式 `(*Email)(addr)`）は、その前に、`v<m> := <value の式>` に受けて、`nil` かを見るのも、値を入れるのも、その `v<m>` で書く（決定 GO_ADR83） |
 	// | `ambient` | 宣言した名前空間の型のパッケージの、Go の名前（決定 GO_ADR69: `DefaultMessage`）と、パス。人が `ambient.go` に書く。同じパッケージなら修飾しない |
 	// | `caught` | 文の前に、`var v<n> <フィールドの Go の型>` と、受けた例外の型の switch を置く: `Caught.exceptions` の例外ごとに `case <例外の型>: v<n> = x.<フィールド>…`（パスの残りは、`name` のパスと同じ）。式は `v<n>` |
 	//
 	// - **絞り込まれた対象**（`match` のアームの中の、対象と同じ `Atom`。`main/docs/types.md`「アームの中の対象の型」）は、「match」の「絞り込んだ値」の式に置き換えてから、上の表を当てる。
-	// - **型をそろえる**: 値の型が、当てはめる型と Go で違うとき（`main/docs/types.md`「互換」の規則で渡せる組）は、次のように包む。
+	// - **型をそろえる**: 値の型が、当てはめる型と Go で違うとき（`main/docs/types.md`「互換」の規則で渡せる組）と、下の表が、Go の型が同じでも包むと言う組は、次のように包む。
 	//
 	// | 値の型 → 当てはめる型 | Go |
 	// |---|---|
 	// | T → `optional(T)` で、Go の型が `*T` | `ptr(<式>)`。リテラルは `ptr(<T の Go の型>(<リテラル>))` |
-	// | T → `optional(T)` で、Go の型がそのまま（`array`、`unknown`、インデックスの model、union） | そのまま |
+	// | T → `optional(T)` で、T が `array` かインデックスの model | `runtime.PresentList(<式>)`、`runtime.PresentIndex(<式>)`（`nil` を、長さ 0 の `nil` でない値にする: 空の値を、「なし」にしない。決定 GO_ADR95）。Go の型が同じでも、そろえる必要がある、と数える（効く先は、「文」の表の、型をそろえる必要があるかで出し方が変わる行: `val x = 呼び出し`、型を書いた `val x = 値`、`x = 呼び出し`、`return 呼び出し`）。要素の型をそろえる必要があれば、そろえた式（下の「`array` で、要素の型をそろえる必要があるもの」の行）を包む。式が、複合リテラル（`<型>{…}`）なら、包まない（`nil` にならない） |
+	// | T → `optional(T)` で、T が `unknown` か union | そのまま |
 	// | T → `unknown`（規則 15） | そのまま（Go の `any` に、代入できる）。リテラルは、型の付いた式（整数は `int64(<リテラル>)`） |
 	// | `optional(T)` → `optional(unknown)` で、`optional(T)` の Go の型が `*T` | `var v<n> any` を置き、値が `nil` でなければ `v<n> = *<式>`（`nil` のポインタを、`any` に包まない: 「なし」は、`any` の `nil`） |
 	// | scalar → その元の型（規則 11） | `<元の型>(<式>)` |
 	// | `optional(scalar)` → `optional(その元の型)` で、Go の型が `*T` | ポインタの型のまま変える: `(*<元の型>)(<式>)`（`Email?` を `string?` に: `(*string)(email)`。元の型が、また scalar の `Work?` を `Email?` に: `(*Email)(work)`）。`nil` は `nil` のまま（決定 GO_ADR84） |
-	// | `optional(array)` → `optional(array)` で、要素の型をそろえる必要があるもの | この表の「`array` で、要素の型をそろえる必要があるもの」の行と同じ（Go の型は、どちらもスライスで、`nil` が「なし」） |
+	// | `optional(array)` → `optional(array)` で、要素の型をそろえる必要があるもの | この表の「`array` で、要素の型をそろえる必要があるもの」の行と同じ（Go の型は、どちらもスライスで、`nil` が「なし」。`nil` でない空のスライスは、空のスライスのまま） |
 	// | `array` で、要素の型をそろえる必要があるもの | 同じ長さのスライスを作り、要素ごとにそろえて写すループを、その文の前に置く。値が `nil` なら `nil` のまま |
 	// | `case(…)` → `of`、`case` どうし | そのまま（Go では同じ型） |
 	//
@@ -760,7 +763,7 @@ type Requirements interface {
 	// ```
 	//
 	// - `ptr` は `func ptr[T any](v T) *T { return &v }`。`wiring.go` が使っていれば、その末尾に一つだけ出す（Requirement.GO_REQ2（配置）の「ファイル」）。
-	// - **省略可能を通るパス**: パスの途中の値の型が `optional(model)`（Go ではポインタ）で、その先のフィールドを読むとき、式の型は `optional(<フィールドの型>)` になる（`main/docs/types.md`「式の型」）。その文の前に、途中の値を作る。`<x>` はそこまでの式、`<F>` は残りのパス。フィールドの型が既に `nil` を持てる型なら `v<n> = <x>.<F>`。残りのパスが、さらに省略可能な model を通るなら、同じ形を入れ子にする。
+	// - **省略可能を通るパス**: パスの途中の値の型が `optional(model)`（Go ではポインタ）で、その先のフィールドを読むとき、式の型は `optional(<フィールドの型>)` になる（`main/docs/types.md`「式の型」）。その文の前に、途中の値を作る。`<x>` はそこまでの式、`<F>` は残りのパス。フィールドの型が既に `nil` を持てる型なら `v<n> = <x>.<F>`。ただし、省略可能でない `array` とインデックスの model なら、`v<n> = runtime.PresentList(<x>.<F>)`、`v<n> = runtime.PresentIndex(<x>.<F>)`（「型をそろえる」の、T → `optional(T)` の行と同じ: 途中の値があれば、空の値を「なし」にしない。決定 GO_ADR95）。残りのパスが、さらに省略可能な model を通るなら、同じ形を入れ子にする。
 	//
 	// ```go
 	// var v0 <optional(フィールドの型) の Go の型>
@@ -780,7 +783,7 @@ type Requirements interface {
 	// | 文 | Go |
 	// |---|---|
 	// | `val x = 呼び出し`（op か `read`） | `x, err := <呼び出し>` と失敗の扱い。型を書いた `val` で、型をそろえる必要があれば、`v<n>, err := <呼び出し>` と失敗の扱い、`x := <そろえた値>` |
-	// | `val x = 値` | `x := <値>`（当てはめる型は、値の型）。型を書いた `val` で、値の型と Go の型が違うとき（と、値がレコードリテラルのとき）は、`var x <val の型の Go の型> = <値>`（当てはめる型は、`val` の型） |
+	// | `val x = 値` | `x := <値>`（当てはめる型は、値の型）。型を書いた `val` で、値の型と Go の型が違うか、型をそろえる必要があるとき（と、値がレコードリテラルか `none` のとき）は、`var x <val の型の Go の型> = <値>`（当てはめる型は、`val` の型） |
 	// | `val x;`（空の宣言。名前を並べた宣言は、名前ごとに一行） | `var x <val の型の Go の型>`（型は、`Statement` の `type`） |
 	// | `x = 呼び出し`（op か `read`） | `x, err = <呼び出し>` と失敗の扱い。型をそろえる必要があれば、`v<n>, err := <呼び出し>` と失敗の扱い、`x = <そろえた値>` |
 	// | `x = 値` | `x = <値>` |
@@ -1965,8 +1968,8 @@ type Requirements interface {
 	// | scalar | 元の型の JSON |
 	// | リテラルの型（`main/docs/types.md`「リテラルの型」） | そのリテラルの JSON（文字列、数、`true` / `false`）。読む側は、値が、そのリテラルと違えば、読めない値（数は、数の値として、丸めずに比べる: 整数のリテラル `2` は、`2` とも `2.0` とも `2e0` とも同じで、`2.0000000000000001` とは違う。`9007199254740993` と `9007199254740992` も違う。指数が 64 ビットの整数に入らない数（`1e99999999999999999999`）は、0 のほか、どのリテラルとも違う値。決定 LANG_ADR160）。リテラルの型のフィールドは、キーがなくても、読めない値 |
 	// | model | オブジェクト。キーはフィールド名（仕様に書いたまま）。並びはフィールドの順 |
-	// | `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む |
-	// | `array(T)` | 配列。書く側は、空の配列を、`[]` か `null` で書く。読む側は、`null` も空の配列と読む |
+	// | `optional(T)` のフィールド | 値がなければ、キーを省く。読む側は、キーがないことと `null` を、どちらも「ない」と読む。値があれば、空の値（空の配列、空のインデックスの model）も、キーと値（`[]`、`{}`）を書く: `null` では書かない |
+	// | `array(T)` | 配列。書く側は、空の配列を、`[]` か `null` で書く（`optional(array(T))` の位置では、値があれば、空の配列も `[]` で書き、`null` では書かない）。読む側は、`array(T)` の位置の `null` を、空の配列と読む |
 	// | インデックスの model への `ref` | オブジェクト。キーは、キーの型の文字列 |
 	// | union（`arms`） | アームの値の JSON、そのまま。どのアームかは、書かない（Base.UnionJSON） |
 	//
@@ -1983,6 +1986,9 @@ type Requirements interface {
 	//
 	// `null` は、値がないこと。`optional(T)` でない位置（フィールドの値、配列の要素、インデックスの model の値、union のアームの値、
 	// JSON の全体）の `null` は、読めない値。`array(T)` の位置の `null` だけは、表のとおり、空の配列と読む（決定 LANG_ADR142）。
+	//
+	// 値がないことと、空の値: `optional(T)` の値がないことと、T の空の値（空の配列、空のインデックスの model）は、別の値で、書いて読んでも、
+	// 変わらない（書き方は、表の `optional(T)` のフィールドの行。決定 LANG_ADR162）。
 	// 指している設計: なし
 	JSON(t *testing.T)
 	// UnionJSON は、要求 language.contracts.Base.UnionJSON: union の JSON。
@@ -2153,6 +2159,9 @@ type Requirements interface {
 	//   - **「返らない」呼び出し**（`never` を返す op）は、いつも、その op の例外で失敗する。式の位置にあっても、値は、ない: 文は、
 	//     そこで失敗し、`val` には、何も入らない。
 	//   - **戻り値の型を持たない op の配線**は、最後の文まで動いたら、値なしで、成功で終わる。
+	//   - **空の値は、省略可能な位置でも、空の値**: 空の配列（一度も `collect` しなかった並びの `val` も）と、空のインデックスの model を、省略可能な位置
+	//     （`T[]?` か、省略可能なインデックスの model の、引数、フィールド、戻り値、`val`）に置くと、その値は、空の値で、値がないことにならない（Base.JSON の、表の下の
+	//     「値がないことと、空の値」の段落。決定 LANG_ADR162）。
 	//
 	// 指している設計: なし
 	Statements(t *testing.T)

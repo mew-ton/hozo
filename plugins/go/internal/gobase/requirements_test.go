@@ -36,7 +36,7 @@ func (requirements) GO_REQ5(t *testing.T) { runFixtures(t, "GO_REQ5") }
 // パッケージ runtime の MarshalJSON と UnmarshalJSON で、動かす
 
 func (requirements) JSON(t *testing.T) {
-	behaveOnly(t, "json", "TestValues|TestLiteralFields|TestLiteralNumbers|TestScalars|TestDatetimeFraction|TestDatetimeForm|TestUnknown|TestUnknownNumbers|TestIntegers|TestNonFiniteFloats|TestRequiredFields")
+	behaveOnly(t, "json", "TestValues|TestLiteralFields|TestLiteralNumbers|TestScalars|TestDatetimeFraction|TestDatetimeForm|TestUnknown|TestUnknownNumbers|TestIntegers|TestNonFiniteFloats|TestRequiredFields|TestEmptyIsNotAbsent")
 }
 func (requirements) UnionJSON(t *testing.T) {
 	behaveOnly(t, "json", "TestUnionArms|TestUnionInside|TestUnreadableUnion")
@@ -90,11 +90,13 @@ func (requirements) Failure(t *testing.T) {
 	behaveOnly(t, "try", "TestRethrow|TestSwallow|TestLoopStopsAtFailure")
 }
 
-// 配線の文がすること: val と値を入れる文、値を返す match の値、アームのブロックの return、throw の引数、「返らない」呼び出し
+// 配線の文がすること: val と値を入れる文、値を返す match の値、アームのブロックの return、throw の引数、「返らない」呼び出し、
+// 省略可能な位置（型を書いた val、値を入れる文、return）に置いた空の値
 func (requirements) Statements(t *testing.T) {
 	behaveOnly(t, "armblock", "TestReturnBlock|TestValBlock|TestStatementBlock|TestNestedBlock|TestNeverCallValue")
 	behaveOnly(t, "throws", "TestThrowSeveralArguments|TestThrowInStatement")
-	behaveOnly(t, "statements", "TestValEvaluatesItsExpressionOnce|TestEmptyValIsFilledByAnAssignment|TestNeverCallFailsAfterTheStatementsBefore")
+	behaveOnly(t, "statements", "TestValEvaluatesItsExpressionOnce|TestEmptyValIsFilledByAnAssignment|TestNeverCallFailsAfterTheStatementsBefore|"+
+		"TestEmptyListStaysEmptyInOptional|TestEmptyListStaysEmptyInOptionalVal|TestEmptyListStaysEmptyFromCall")
 }
 
 // 配線の動く順: 文は、書いた順。for は、並びの順に、一回ずつ。集めた値は、回の順（受けて、集めなかった回は、抜ける）。

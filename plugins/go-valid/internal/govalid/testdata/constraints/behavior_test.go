@@ -249,6 +249,20 @@ func TestArrayCount(t *testing.T) {
 	}
 }
 
+// TestOptionalArrayCount は、省略可能な配列のフィールドに付けた length（plugins/valid/spec/valid.hozo の Check.Order の optional(T) の行）:
+// 値がなければ（nil）確かめず、空の配列（長さ 0 の nil でないスライス）は、要素の数 0 として確かめる。
+func TestOptionalArrayCount(t *testing.T) {
+	ok := app.Tagged{Tags: []app.Tag{"a"}}
+	if got := violations(t, ok); len(got) != 0 {
+		t.Errorf("値のない later の違反 = %v（確かめないはず）", got)
+	}
+	empty := ok
+	empty.Later = []int64{}
+	if got, want := violations(t, empty), []string{"later: count"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("空の later の違反 = %v, want %v", got, want)
+	}
+}
+
 // TestUnionArms は、union のアームの検証: 値が当たっているアームの Validate を呼ぶ。この名前空間の model、包む型（別の名前空間の
 // model、scalar）。制約のないアームと、値のない union は、確かめない。Path に、アームの名前は入らない。
 func TestUnionArms(t *testing.T) {

@@ -94,6 +94,24 @@ type Ops interface {
 	// Each は op app.each。
 	Each(ctx context.Context, ids []Id) ([]Item, error)
 
+	// Gather は op app.gather。
+	Gather(ctx context.Context, ids []Id) ([]Id, error)
+
+	// Hold は op app.hold。
+	Hold(ctx context.Context, ids []Id) ([]Id, error)
+
+	// Blank は op app.blank。
+	Blank(ctx context.Context) (*Item, error)
+
+	// HoldCall は op app.holdCall。
+	HoldCall(ctx context.Context) ([]Item, error)
+
+	// FillCall は op app.fillCall。
+	FillCall(ctx context.Context) ([]Item, error)
+
+	// PassCall は op app.passCall。
+	PassCall(ctx context.Context) ([]Item, error)
+
 	// Apart は op app.apart。
 	Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, error)
 

@@ -194,7 +194,19 @@ func (f *file) value(expr string, path pathExpr, t ir.Type, cons []constraint, d
 		return f.value(expr, path, x.Of, cons, depth, violations)
 	case ir.OptionalType:
 		if golang.IsNillable(x.Of, f.g.p) {
-			// Go でポインタにならない（array、インデックスの model の nil が「なし」）: そのまま回す
+			// Go でポインタにならない（array、インデックスの model の nil が「なし」）: そのまま回す（nil は、回らない）。
+			// ただし、T[]? に付いた length（2）は、値がなければ確かめない（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ4。
+			// 決定 VALID_ADR9）
+			if arr, isArray := x.Of.(ir.ArrayType); isArray && len(cons) > 0 {
+				var b strings.Builder
+				b.WriteString(f.value(expr, path, arr, nil, depth, violations))
+				fmt.Fprintf(&b, "if %s != nil {\n", expr)
+				for _, c := range cons {
+					b.WriteString(f.violation(c, expr, path.render(), violations))
+				}
+				b.WriteString("}\n")
+				return b.String()
+			}
 			return f.value(expr, path, x.Of, cons, depth, violations)
 		}
 		inner := f.value("*"+expr, path, x.Of, cons, depth, violations)
