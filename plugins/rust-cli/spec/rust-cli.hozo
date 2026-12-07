@@ -98,12 +98,12 @@ namespace hozo.rustcli {
      *   `str::parse::<f64>`、`boolean` は `str::parse::<bool>`（`true` と `false` だけ）。scalar は、元の型で読んでから、scalar の型にする
      *   （基底の `Json` の `impl` が、そうする）。綴りを約束でそろえるかは、未決: #526。
      * - `@cli.default(<リテラル>)` の値は、リテラルを文字列にしたもの（`Requirement.RUSTCLI_REQ3` の「補う値の文字列」）を、コマンドラインの値と同じ読み方で、
-     *   フィールドの型に読む。
+     *   フィールドの型に読む。値がフィールドの制約に合うかは、生成のときに確かめない（未決: #544）。
      * - 値が与えられず、`@cli.required` も `@cli.default` もないフィールドは、零値: `Option` は `None`、`Vec` は空、`String` は空、`i64` は 0、`f64` は 0、
      *   `bool` は `false`（scalar は、元の型の零値を、scalar の型にしたもの）。
      * - 解釈した入力の制約を確かめる。入力が `hozo_runtime::Validate`（`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`）を
      *   持つかどうかで、出すコードを変えない: 入力を持つどのコマンドにも、同じ `hozo_runtime::validate_input!(&in_)` を出す。マクロが、
-     *   コンパイルのときに、入力の型が `Validate` を持つかを見て、持てば `validate` を呼び、持たなければ `Ok(())`（決定 RUSTCLI_ADR4）。
+     *   コンパイルのときに、入力の型が `Validate` を持つかを見て、持てば `validate` を呼び、持たなければ `Ok(())`（決定 RUSTCLI_ADR4。未決: #543）。
      *   違反のメッセージは、`Violation` の `path` と `constraint` を `<path>: <constraint>` にし、`; ` でつないだもの（`path` が空なら `constraint` だけ）。
      */
     RUSTCLI_REQ2;
@@ -204,7 +204,7 @@ namespace hozo.rustcli {
      * - コマンドごとの使い方は、補助 `Line` が、並べた行（`Requirement.RUSTCLI_REQ3`（コマンドごとの関数））から、実行時に作る。値を取らないフラグと、
      *   残りを受け取る位置引数の書き方は、`Requirement.RUSTCLI_REQ2`（引数の解釈の、Rust での書き方）の、実行時に見た読み方で決める。
      * - フラグの `<型の名前>` は、`std::any::type_name::<T>()` の、`Option<…>` と `Vec<…>` を外した型の名前: `String` は `string`、`i64` は `int`、`f64` は
-     *   `float`、`bool` は `boolean`、それ以外（scalar の構造体）は、パスの最後の要素（`Path`）（決定 RUSTCLI_ADR3）。
+     *   `float`、`bool` は `boolean`、それ以外（scalar の構造体）は、パスの最後の要素（`Path`）（決定 RUSTCLI_ADR3。未決: #545）。
      * - 表の左の欄は、いちばん長い左の欄の、バイトの数に、空白三つを足した幅にそろえる。右の欄（説明と付記）が空の行は、左の欄だけ（行末に空白を残さない）。
      *   付記 `default: <値>` の値は、補う値の文字列（`Requirement.RUSTCLI_REQ3` の「補う値の文字列」）。
      * - 使い方に出す `<prog>` は、`std::env::args_os()` の初めの要素の、ファイルの名前（`std::path::Path::file_name`）。初めの要素がなければ `program`。
