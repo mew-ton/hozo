@@ -97,6 +97,9 @@ type Ops interface {
 	// Gather は op app.gather。
 	Gather(ctx context.Context, ids []Id) ([]Id, error)
 
+	// Hold は op app.hold。
+	Hold(ctx context.Context, ids []Id) ([]Id, error)
+
 	// Apart は op app.apart。
 	Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, error)
 

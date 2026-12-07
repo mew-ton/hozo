@@ -160,6 +160,13 @@ namespace app {
     return seen;
   }
 
+  // 「文」の val x = 値: 型を書いた val に、省略可能でない並びを置く（Go の型は同じでも、runtime.PresentList で包む）
+  export fn hold(ids: Id[]): Id[]?
+  {
+    val kept: Id[]? = ids;
+    return kept;
+  }
+
   // 「文」disjoint: 文の一つのアーム（そのまま）と、ブロックのアーム（Go のブロック。文が一つのブロックも）。disjoint for。
   // 「match」x = match、xs collect match
   @mark export fn apart(id: Id, other: Id, ids: Id[]): Item[]

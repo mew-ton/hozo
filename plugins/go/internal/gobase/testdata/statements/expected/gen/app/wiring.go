@@ -198,6 +198,12 @@ func (o *ops) Gather(ctx context.Context, ids []Id) ([]Id, error) {
 	return runtime.PresentList(seen), nil
 }
 
+// Hold は op app.hold。
+func (o *ops) Hold(ctx context.Context, ids []Id) ([]Id, error) {
+	var kept []Id = runtime.PresentList(ids)
+	return kept, nil
+}
+
 // Apart は op app.apart。
 func (o *ops) Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, error) {
 	var a Item
