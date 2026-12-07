@@ -120,8 +120,8 @@ namespace hozo.decisions {
      *
      * @adr.context 語彙のプラグイン `cli` が、使い方の決まりを、自分の要求に持つ（決定 CLI_ADR2）。要求を置くには、名前空間の名前が要った。
      *   ほかの語彙のプラグインの要求は、語彙の名前をそのまま使う（語彙のプラグイン `valid` の要求は `hozo.valid`）。
-     * @adr.consequence 名前空間 `hozo.cli` は、hozoc 自身の仕様の名前空間 `hozo.cli`（`main/spec/cli.hozo` の後半）と同じ名前だが、
-     *   別のプロジェクトなので、名前は衝突しない。
+     * @adr.consequence 名前空間 `hozo.cli` は、hozoc 自身の仕様（`main/spec/cli.hozo` の `namespace hozo.cli`）と同じ名前だが、
+     *   プロジェクトが別（`plugins/cli/hozo.toml` と `main/hozo.toml`）なので、名前は衝突しない。
      * @adr.alternative 要求の名前空間を `hozo.clivocab` のように、hozoc 自身の名前空間と違う名前にする: 語彙のプラグインごとに名前の作り方が
      *   違うと、要求を探す人が迷う
      */
