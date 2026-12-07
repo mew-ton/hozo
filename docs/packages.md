@@ -164,7 +164,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/language/go/languagevocab` | `plugins/language/go/ir` |
 | `plugins/valid/validvocab` | `plugins/go/runtime`、`plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
 | `plugins/db/dbvocab` | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
-| `plugins/cli/clivocab` | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |
+| `plugins/cli/clivocab` | `plugins/language/go/ir`、`plugins/language/go/plugin` |
 | `plugins/go/runtime` | — |
 | `plugins/go` | `plugins/go/internal/gobase`、`plugins/language/go/sdk` |
 | `plugins/go/internal/gobase` | `plugins/go/golang`、`plugins/language/go/ir`、`plugins/language/go/languagevocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk` |

@@ -118,55 +118,6 @@ type Requirements interface {
 	//
 	// 指している設計: なし
 	GOCLI_REQ5(t *testing.T)
-	// GOCLI_REQ6 は、要求 hozo.gocli.Requirement.GOCLI_REQ6: `@cli.command` の op の引数は、0 個か、model 一つ。
-	//
-	// 引数が二つ以上あるか、一つの引数の型が、model への参照でない（核の型、scalar、省略可能、配列）仕様は、断る。その model を、
-	// 下の要求は「入力の model」と呼ぶ。
-	// 指している設計: hozo.gocli.CommandParameters
-	GOCLI_REQ6(t *testing.T)
-	// GOCLI_REQ7 は、要求 hozo.gocli.Requirement.GOCLI_REQ7: 入力の model のフィールドは、値の出どころ（`@cli.arg`、`@cli.flag`、`@cli.env`）を持ち、位置引数（`@cli.arg`）とフラグ（`@cli.flag`）は、どちらか一つ。
-	//
-	// 出どころを一つも持たないフィールドか、`@cli.arg` と `@cli.flag` の両方が付いたフィールドのある仕様は、断る。`@cli.required` か
-	// `@cli.default` だけが付いたフィールドも、出どころを持たない（この二つは、値が与えられなかったときの扱いで、値の出どころではない）。
-	// `@cli.env` は、`@cli.arg` か `@cli.flag` と一緒に付けられる（与えられなかったときの代わり。`plugins/cli/spec/cli.hozo` の
-	// `cli.contracts.Run.Arguments`（引数の解釈））。
-	// 指している設計: hozo.gocli.FieldSource
-	GOCLI_REQ7(t *testing.T)
-	// GOCLI_REQ8 は、要求 hozo.gocli.Requirement.GOCLI_REQ8: 入力の model のフィールドの型は、コマンドラインの文字列から読めるものだけ。
-	//
-	// 受け付ける型は、`string`、`boolean`、`int`、`float`、元がこれらの `scalar`、それらの `optional`、`@cli.arg` に限り `string`（と
-	// `string` の scalar）の `array`。次のどれかのフィールドのある仕様は、断る:
-	//
-	//   - そのほかの型（model（インデックスの model を含む）、`datetime`）。
-	//   - `optional` の `array`（`array` は、0 個を表せるので、`optional` は付けない）。
-	//   - `@cli.arg` の付いていない `array` と、要素が `string`（か `string` の scalar）でない `array`。
-	//   - `@cli.arg` の付いた `boolean`。
-	//   - リテラルの型（`main/docs/types.md`「リテラルの型」）と、リテラルの型のアームを持つ union。まだ、受け付けない: 値の集まりを、フラグや
-	//     引数の値として読む形（合わない値の扱いを含む）を、決めていない（未決: #129）。
-	//
-	// 書いたものの整合の検査で、出力を変えない（どの型でも、同じ補助の呼び出しになる。`Requirement.GOCLI_REQ3`（コマンドごとの関数））。
-	// 指している設計: hozo.gocli.UnreadableFieldType
-	GOCLI_REQ8(t *testing.T)
-	// GOCLI_REQ9 は、要求 hozo.gocli.Requirement.GOCLI_REQ9: `array` の `@cli.arg` は、いちばん後ろの位置の一つだけ。
-	//
-	// `array` のフィールドは、その位置から後ろの、残りの位置引数をすべて受け取る（`plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Arguments`
-	// （引数の解釈））。いちばん後ろの
-	// 位置でない `array` の `@cli.arg`（`array` の `@cli.arg` が二つ以上あるときを含む）のある仕様は、断る。出力は変えない。
-	// 指している設計: hozo.gocli.ArrayArgNotLast
-	GOCLI_REQ9(t *testing.T)
-	// GOCLI_REQ10 は、要求 hozo.gocli.Requirement.GOCLI_REQ10: フラグの名前は、入力の model の中で、コマンドの名前は、出力の中で、重ならない。
-	//
-	// 一つの入力の model に、同じフラグの名前（`@cli.flag` の引数。省いていれば、フィールドの名前）が二つあるか、一つの出力（`View.viewer`
-	// の名前空間の、単位の対象の op）に、同じ `@cli.command` の名前が二つある仕様は、断る。
-	// 指している設計: hozo.gocli.DuplicateName
-	GOCLI_REQ10(t *testing.T)
-	// GOCLI_REQ11 は、要求 hozo.gocli.Requirement.GOCLI_REQ11: `@cli.command` の付いた op は、`export` を持つ。
-	//
-	// 持たない仕様は、断る: `Main` は、名前空間の外から、入口の `Ops`（`export` の op だけ。plugins/go/spec/go.hozo の `Requirement.GO_REQ7`
-	// の「Ops」）を通して op を呼ぶ。サブコマンドを、黙って飛ばすことはしない。語彙 `http` が、`export` のない op を断るのと同じ理由
-	// （`plugins/http/docs/plugin-http.md`「対象」）。
-	// 指している設計: hozo.gocli.CommandNotExported
-	GOCLI_REQ11(t *testing.T)
 	// GOCLI_REQ12 は、要求 hozo.gocli.Requirement.GOCLI_REQ12: `cli.go` を置くディレクトリ `cli` は、同じ単位が出力する子の名前空間 `N.cli` の出力先と重ならない。
 	//
 	// `Dir(U, N.cli)` は `<Dir(U, N)>/cli` で、`cli.go` の置き場（`Requirement.GOCLI_REQ1`（出力））と同じディレクトリになる。同じ単位が、
@@ -180,7 +131,7 @@ type Requirements interface {
 	GOCLI_REQ13(t *testing.T)
 	// GOCLI_REQ14 は、要求 hozo.gocli.Requirement.GOCLI_REQ14: `Validate` を持つ、別の名前空間の入力の model を使うなら、その型の置き場の単位は、go-valid を並べている。
 	//
-	// 入力の model が、別の名前空間 M のもので、`Validate` を持つ型（`govalid.HasValidate`。plugins/go-valid/spec/go-valid.hozo の
+	// 入力の model（plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ1（コマンドの op の引数））が、別の名前空間 M のもので、`Validate` を持つ型（`govalid.HasValidate`。plugins/go-valid/spec/go-valid.hozo の
 	// `Requirement.GOVALID_REQ1`（Validate を持つ型））なのに、M の型の置き場（`main/docs/config.md`「型の置き場」）の単位が、`transpilers` に
 	// `go-valid` を並べていない仕様は、断る: `Validate` のメソッドが出ないので、入力が、確かめられないまま op に渡る（`cli.go` は、どの入力
 	// にも同じ補助を呼び、補助は、入力が `Validate` を持つかを実行時に見るので、コンパイルはできてしまう。`Requirement.GOCLI_REQ2`
@@ -188,28 +139,6 @@ type Requirements interface {
 	// 出力は変えない。
 	// 指している設計: hozo.gocli.InputValidateHomeWithoutGoValid
 	GOCLI_REQ14(t *testing.T)
-	// GOCLI_REQ15 は、要求 hozo.gocli.Requirement.GOCLI_REQ15: `@cli.arg` の位置は、1 から、重なりも抜けもなく続く（一つなら 1、三つなら 1、2、3）。
-	//
-	// 一つの入力の model に、1 より小さい位置、同じ位置が二つ、抜けた位置のどれかがある仕様は、断る。
-	// 指している設計: hozo.gocli.ArgPositionsNotContiguous
-	GOCLI_REQ15(t *testing.T)
-	// GOCLI_REQ16 は、要求 hozo.gocli.Requirement.GOCLI_REQ16: `@cli.required` と `@cli.default` は、省略可能でないフィールドにだけ付く。
-	//
-	// 省略可能なフィールド（`T?`）に、どちらかが付いた仕様は、断る: 型は「なくてよい」と言っている。なければ誤りにするなら、また、
-	// なければ値を入れるなら、省略可能にしない。出力は変えない。
-	// 指している設計: hozo.gocli.RequiredOrDefaultOnOptional
-	GOCLI_REQ16(t *testing.T)
-	// GOCLI_REQ17 は、要求 hozo.gocli.Requirement.GOCLI_REQ17: 一つのフィールドに付く、`@cli.required` と `@cli.default` は、どちらか一つ。
-	//
-	// 両方が付いたフィールドのある仕様は、断る（値が与えられなかったときの扱いは、一つ）。
-	// 指している設計: hozo.gocli.RequiredAndDefault
-	GOCLI_REQ17(t *testing.T)
-	// GOCLI_REQ18 は、要求 hozo.gocli.Requirement.GOCLI_REQ18: `@cli.default` のリテラルは、フィールドの型（scalar は、元の核の型）に渡せる。
-	//
-	// 渡せない仕様は、断る。渡せるかどうかの決まりは `main/docs/types.md`「互換」の 10（整数のリテラルは、`float` にも渡せる）。`array` の
-	// フィールドに渡せるリテラルは、ない。出力は変えない。
-	// 指している設計: hozo.gocli.DefaultLiteralMismatch
-	GOCLI_REQ18(t *testing.T)
 	// GOCLI_REQ19 は、要求 hozo.gocli.Requirement.GOCLI_REQ19: `@cli.default` の値は、フィールドの制約（`@valid.*`。フィールドに付いたものと、型の scalar に付いたもの）に合う。
 	//
 	// 合わない仕様は、断る: そのフィールドを与えない呼び出しが、いつも誤りになる。生成するときに確かめる。確かめ方の持ち主は
@@ -300,24 +229,6 @@ func RunRequirements(t *testing.T, c Requirements) {
 	t.Run("hozo.gocli.Requirement.GOCLI_REQ5", func(t *testing.T) {
 		c.GOCLI_REQ5(t)
 	})
-	t.Run("hozo.gocli.Requirement.GOCLI_REQ6", func(t *testing.T) {
-		c.GOCLI_REQ6(t)
-	})
-	t.Run("hozo.gocli.Requirement.GOCLI_REQ7", func(t *testing.T) {
-		c.GOCLI_REQ7(t)
-	})
-	t.Run("hozo.gocli.Requirement.GOCLI_REQ8", func(t *testing.T) {
-		c.GOCLI_REQ8(t)
-	})
-	t.Run("hozo.gocli.Requirement.GOCLI_REQ9", func(t *testing.T) {
-		c.GOCLI_REQ9(t)
-	})
-	t.Run("hozo.gocli.Requirement.GOCLI_REQ10", func(t *testing.T) {
-		c.GOCLI_REQ10(t)
-	})
-	t.Run("hozo.gocli.Requirement.GOCLI_REQ11", func(t *testing.T) {
-		c.GOCLI_REQ11(t)
-	})
 	t.Run("hozo.gocli.Requirement.GOCLI_REQ12", func(t *testing.T) {
 		c.GOCLI_REQ12(t)
 	})
@@ -326,18 +237,6 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.gocli.Requirement.GOCLI_REQ14", func(t *testing.T) {
 		c.GOCLI_REQ14(t)
-	})
-	t.Run("hozo.gocli.Requirement.GOCLI_REQ15", func(t *testing.T) {
-		c.GOCLI_REQ15(t)
-	})
-	t.Run("hozo.gocli.Requirement.GOCLI_REQ16", func(t *testing.T) {
-		c.GOCLI_REQ16(t)
-	})
-	t.Run("hozo.gocli.Requirement.GOCLI_REQ17", func(t *testing.T) {
-		c.GOCLI_REQ17(t)
-	})
-	t.Run("hozo.gocli.Requirement.GOCLI_REQ18", func(t *testing.T) {
-		c.GOCLI_REQ18(t)
 	})
 	t.Run("hozo.gocli.Requirement.GOCLI_REQ19", func(t *testing.T) {
 		c.GOCLI_REQ19(t)
