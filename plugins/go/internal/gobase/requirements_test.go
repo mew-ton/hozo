@@ -91,12 +91,12 @@ func (requirements) Failure(t *testing.T) {
 }
 
 // 配線の文がすること: val と値を入れる文、値を返す match の値、アームのブロックの return、throw の引数、「返らない」呼び出し、
-// 省略可能な位置に置いた空の値
+// 省略可能な位置（型を書いた val、値を入れる文、return）に置いた空の値
 func (requirements) Statements(t *testing.T) {
 	behaveOnly(t, "armblock", "TestReturnBlock|TestValBlock|TestStatementBlock|TestNestedBlock|TestNeverCallValue")
 	behaveOnly(t, "throws", "TestThrowSeveralArguments|TestThrowInStatement")
 	behaveOnly(t, "statements", "TestValEvaluatesItsExpressionOnce|TestEmptyValIsFilledByAnAssignment|TestNeverCallFailsAfterTheStatementsBefore|"+
-		"TestEmptyListStaysEmptyInOptional|TestEmptyListStaysEmptyInOptionalVal")
+		"TestEmptyListStaysEmptyInOptional|TestEmptyListStaysEmptyInOptionalVal|TestEmptyListStaysEmptyFromCall")
 }
 
 // 配線の動く順: 文は、書いた順。for は、並びの順に、一回ずつ。集めた値は、回の順（受けて、集めなかった回は、抜ける）。
