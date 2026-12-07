@@ -1,0 +1,4 @@
+RUSTDESIGN_REQ9	design.Req	要求 design.Req.R2 は、どこからも指されていない（@prd.ref で指す設計がない）
+RUSTDESIGN_REQ9	design.Req	要求 design.Req.r3 は、どこからも指されていない（@prd.ref で指す設計がない）
+RUSTDESIGN_REQ9	design.Req	要求 design.Req.R2 は、どこからも指されていない（@prd.ref で指す設計がない）
+RUSTDESIGN_REQ9	design.Req	要求 design.Req.r3 は、どこからも指されていない（@prd.ref で指す設計がない）

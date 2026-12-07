@@ -1,0 +1,16 @@
+// RUSTDESIGN_REQ6: 位置は、後に並んだ要求の分類。
+namespace design {
+  classify Req of never { R1; Dup; }
+  // Req と、同じ名前のケースを持つ。関数の形にすると同じになるケース（dup と Dup）も
+  classify Other of never { R1; dup; }
+  // 関数の形にすると、どちらも r
+  classify Hidden of never { _R; R; }
+}
+
+namespace app {
+  @prd.ref(design.Req.R1, design.Req.Dup, design.Other.R1, design.Other.dup, design.Hidden._R, design.Hidden.R)
+  model Order { id: string; }
+}
+
+namespace twice { model A { x: int; } }
+namespace hidden { model A { x: int; } }

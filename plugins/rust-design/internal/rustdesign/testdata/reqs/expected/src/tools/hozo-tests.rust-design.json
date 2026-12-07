@@ -1,0 +1,6 @@
+{
+  "tests": [
+    {"name": "design.Extra.X1", "file": "src/tools/rust_design.rs", "lines": {"start": 24, "end": 26}},
+    {"name": "design.Extra.UnionJSON", "file": "src/tools/rust_design.rs", "lines": {"start": 29, "end": 31}}
+  ]
+}

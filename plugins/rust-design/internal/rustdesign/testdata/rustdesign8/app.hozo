@@ -1,0 +1,4 @@
+// RUSTDESIGN_REQ8: 位置は、名前空間 N。ファイルは、ヘッダの一行だけで出す。
+namespace app {
+  model Order { id: string; }
+}

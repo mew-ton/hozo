@@ -1,0 +1,1 @@
+RUSTDESIGN_REQ8	app	[emit.options.rust-design] の requirements が空なので、名前空間 app の rust_design.rs は、ヘッダの一行だけ（要求の、テストの入れ物の口がない）
