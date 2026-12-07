@@ -212,7 +212,7 @@ func (e *emitter) checkLayout() {
 		}
 		name := rustlang.PiggybackModule(t)
 		e.piggybacks = append(e.piggybacks, name)
-		if rustlang.IsBaseModule(name) || rustlang.IsReservedCrate(name) {
+		if rustlang.IsBaseOrTestModule(name) || rustlang.IsReservedCrate(name) {
 			e.errorf(codeOverlap, "", "%d 番目の [[emit]] のトランスパイラ %s の、相乗りのモジュールの名前 %s が、基底のファイルの名前か、テストのモジュールの名前か、基底のファイルが書くクレートの名前と同じ",
 				int(cfg.Index), t, name)
 		}
@@ -252,7 +252,7 @@ func (e *emitter) checkLayout() {
 			continue
 		}
 		segs := strings.Split(rest, "/")
-		if rustlang.IsBaseModule(segs[0]) {
+		if rustlang.IsBaseOrTestModule(segs[0]) {
 			what := "基底のファイル " + segs[0] + ".rs "
 			if segs[0] == rustlang.TestModule {
 				what = "テストのモジュール " + segs[0] + " "

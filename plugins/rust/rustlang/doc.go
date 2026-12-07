@@ -29,7 +29,7 @@
 //	const OptionSourceDir, OptionCrate, DefaultSourceDir // オプション source_dir と crate と、source_dir の既定の値 src
 //	var Options []string                              // オプションのキーのすべて（Requirement.RUST_REQ19）
 //	var BaseModules []string                          // 基底のファイルのモジュールの名前（classify、ops、states、types、wiring）
-//	func IsBaseModule(name string) bool               // 基底のファイルか、テストのモジュール（testkit）の名前か
+//	func IsBaseOrTestModule(name string) bool         // 基底のファイル（BaseModules）か、テストのモジュール（TestModule）の名前か
 //	func IsReservedCrate(name string) bool            // 基底が予約しているクレートの名前（基底のファイルが完全なパスの頭に書く）か（Requirement.RUST_REQ17）
 //	func SourceDirOf(cfg ir.NamespaceConfig) (dir string, raw any, ok bool) // 出力の設定の source_dir（整えたもの）。使えない値なら ok は偽
 //	func ModulesOf(sourceDir, dir string) ([]string, bool) // 出力先 dir の、source_dir より下のモジュールの名前

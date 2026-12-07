@@ -31,9 +31,9 @@ type testResult struct {
 	name, method, exception string
 }
 
-// testResults は、結果（Requirement.RUST_REQ12 の「葉の op」の「結果」: go の GO_REQ12 と同じ）: 正常の OK と、clauses の例外ごと（書かれた
-// 順。同じ例外は、一度だけ。Program にない例外と、デコレータの引数の名前は、入れない）。名前が当たる例外は、名前空間のセグメントを、
-// それぞれ型の形にして、前に付ける。withOK が偽なら、OK を入れない（受けるケースのラベル）。
+// testResults は、結果（規則の持ち主は plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「葉の op」の「必要なケース」「結果の名前」。
+// Requirement.RUST_REQ12 の「葉の op」が名指す）: 正常の OK と、clauses の例外。Program にない例外と、デコレータの引数の名前は、入れない。
+// withOK が偽なら、OK を入れない（受けるケースのラベル）。
 func (e *emitter) testResults(clauses []ir.ThrowsClause, withOK bool) []testResult {
 	var out []testResult
 	if withOK {
@@ -285,7 +285,7 @@ func argTargets(v ir.ArgValue) []string {
 
 // seamCatches は、op o への、デコレータ d（FQN は fqn）の適用のすべてについて、受ける例外（catches の節の例外。節の順。同じ例外は、
 // 一度だけで、扱いは、最初の節のもの）と、デコレータが投げうる例外（throws の節の例外。書かれた順。同じ例外は、一度だけ）。デコレータの
-// 引数の名前は、その適用が渡した例外で置き換える（go の GO_REQ12 の「受けるケース」と同じ）。Program にない例外は、入れない。
+// 引数の名前は、その適用が渡した例外で置き換える（規則の持ち主は plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「受けるケース」）。Program にない例外は、入れない。
 func (e *emitter) seamCatches(o *ir.Op, fqn string, d *ir.Decorator) (catches []seamCatch, throws []string) {
 	seenCatch, seenThrow := map[string]bool{}, map[string]bool{}
 	for _, app := range o.Decorators {
@@ -496,7 +496,7 @@ func (e *emitter) genTestLeaves() string {
 	}
 	params = append(params, "c: &dyn LeafCases")
 	b.Reset()
-	b.WriteString(doc("run_leaves は、葉ごと、結果ごとに、テストを一つ走らせる。テストの名前は、<op の FQN>/<結果>。\nケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。", ""))
+	b.WriteString(doc("run_leaves は、葉ごと、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。\nケースの名前は、<op の FQN>/<結果>。ケースごとに、leaves の葉を呼び、結果が、そのケースのものであることを確かめてから、then を呼ぶ。", ""))
 	b.WriteString("pub fn run_leaves(" + strings.Join(params, ", ") + ") {\n    let mut s = hozo_runtime::testing::Suite::new();\n")
 	for _, lt := range tests {
 		o := lt.op
@@ -567,7 +567,7 @@ func (e *emitter) genTestClassify() string {
 		blocks = append(blocks, b.String())
 		b.Reset()
 		fn, enum := e.classifyCall(c), e.typePath(c.Name, c.Name)
-		b.WriteString(doc(runName(c)+" は、ケースごとに、テストを一つ走らせる。テストの名前は、<分類の FQN>/<ケース>。\nケースごとに、例の値を、判定の関数 "+rustlang.ClassifyFunc(c.Name)+" に渡し、そのケースになることを確かめる。", ""))
+		b.WriteString(doc(runName(c)+" は、分類のケースごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。\nケースの名前は、<分類の FQN>/<ケース>。ケースごとに、例の値を、判定の関数 "+rustlang.ClassifyFunc(c.Name)+" に渡し、そのケースになることを確かめる。", ""))
 		b.WriteString("pub fn " + runName(c) + "(cases: &dyn " + e.casesPath(c, c.Name) + ", x: &dyn " + name + "Examples) {\n    let mut s = hozo_runtime::testing::Suite::new();\n")
 		for _, cs := range c.Cases {
 			value := "&x." + rustlang.Ident(cs.Name) + "()"
@@ -659,11 +659,11 @@ func (e *emitter) genTestSeams() string {
 	for _, st := range set.tests {
 		catching = catching || len(st.catches) > 0
 	}
-	text := "run_seams は、継ぎ目ごと（付けた op と、デコレータの組）、結果ごとに、テストを一つ走らせる。テストの名前は、\n" +
-		"<op の FQN>@<デコレータの FQN>/<結果>。ケースごとに、継ぎ目を、にせものの中身（呼ばれた回数を数え、呼ぶ値の returns を返す）と\n" +
-		"一緒に呼び、結果が、そのケースのものであることを確かめる。"
+	text := "run_seams は、継ぎ目ごと（付けた op と、デコレータの組）、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。\n" +
+		"hozo_runtime::testing::Suite）。ケースの名前は、<op の FQN>@<デコレータの FQN>/<結果>。ケースごとに、継ぎ目を、にせものの中身\n" +
+		"（呼ばれた回数を数え、呼ぶ値の returns を返す）と一緒に呼び、結果が、そのケースのものであることを確かめる。"
 	if catching {
-		text += "\n例外を受けるデコレータの継ぎ目には、受ける例外ごとのテスト（<op の FQN>@<デコレータの FQN>/catches/<例外の名前>）を足す:\n" +
+		text += "\n例外を受けるデコレータの継ぎ目には、受ける例外ごとのケース（<op の FQN>@<デコレータの FQN>/catches/<例外の名前>）を足す:\n" +
 			"正常のケースの継ぎ目を、その例外を返す、にせものの中身と一緒に呼び、デコレータの宣言のとおりに終わることを確かめる。"
 	}
 	b.Reset()
