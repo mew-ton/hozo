@@ -13,7 +13,8 @@ import (
 )
 
 // leaves は、葉の op。log が、呼ばれた順の記録。load は、呼ばれた回数を Count に持つ Item を返し、make は、Count が -1 の
-// Item を返す。find は、known にある識別子だけを返す。asItems は、items を返す（入れなければ、nil の空の並び）。ここで使わない葉は、埋め込んだ（nil の）app.Leaves のまま。
+// Item を返す。find は、known にある識別子だけを返す。asItems は、items を返す（入れなければ、nil の空の並び）。
+// ここで使わない葉は、埋め込んだ（nil の）app.Leaves のまま。
 type leaves struct {
 	app.Leaves
 	log   []string
