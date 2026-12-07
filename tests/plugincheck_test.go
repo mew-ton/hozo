@@ -261,7 +261,7 @@ func TestValidVocabularyDiagnostics(t *testing.T) {
 // TestCLIVocabularyDiagnostics は、語彙のプラグイン cli が、語彙 cli の使い方の誤り（CLI_REQ6。plugins/cli/spec/requirements.hozo の
 // Requirement.CLI_REQ6）を、出力の単位がなくても、位置と一緒に出すこと（決定 HTTP_ADR5、CLI_ADR2）。同じ仕様に、go-cli の単位を足しても、
 // 診断は、一度だけ出る: 語彙のプラグインが error を返したら、emit は、頼まない（go-cli は、同じ診断を、自分では返さない。
-// plugins/go-cli/docs/plugin-go-cli.md「対象」）。hozoc build も、同じ診断で止まり、何も書き出さない。
+// plugins/go-cli/docs/plugin-go-cli.md「この文書が決めること」）。hozoc build も、同じ診断で止まり、何も書き出さない。
 func TestCLIVocabularyDiagnostics(t *testing.T) {
 	root, lines := vocabularyProject(t, "clivocab", "cli6", "# 単位は、一つもない\n[hozo]\nsources = [\"*.hozo\"]\nvocabularies = [\"cli\"]\n")
 	var stdout, stderr bytes.Buffer

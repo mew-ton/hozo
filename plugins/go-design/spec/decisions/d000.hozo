@@ -1,9 +1,9 @@
-// トランスパイラ go-design の決定の記録（GODESIGN_ADR1〜GODESIGN_ADR11）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-design の決定の記録（GODESIGN_ADR1〜GODESIGN_ADR12）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-design の決定。GODESIGN_ADR1〜GODESIGN_ADR11 */
+  /** トランスパイラ go-design の決定。GODESIGN_ADR1〜GODESIGN_ADR12 */
   classify Decision000 of never {
     /**
      * テスト用の単位が出す形。フローの op は、ふつうの配線の op なので、配線のコードは、基底が作る。テストのプラグイン（仮の名前 `go-e2e`。基底に相乗りする）が足すのは、テストを受け取る口だけ: フローごとの、ケースの型（フローの引数、今の状態を用意する `Given`、後の状態と返り値を確かめる `Then`）、フローごとにケースを返すメソッドを並べたインターフェース、フローごとにテストを一つ走らせる関数（テストの名前は、フローの名前）。フローを足して、ケースを書かなければ、コンパイルできない。呼ぶ所は、Hozo が作り、`Given` と `Then` は、人か AI が書く。テストのラベルは、テストの名前（フローの名前）。今は、Go だけ（フロントエンドが、TS の基底で出るようになったら、同じ形を、TS で出す）。DESIGN_ADR4・DESIGN_ADR5 の、Screenplay パターンのインターフェース（人が実装するタスク）を、置き換える: タスクに当たるのは、作られる、操作の op そのもの。DESIGN_ADR5 の「シナリオのコードは、Hozo が作る」は、残る。採らなかった案: ユースケースごとに、テストを受け取る口だけを出す（画面を操作する E2E。中身は、すべて、人か AI）。テストの関数の雛形を、ファイルとして出す
@@ -148,14 +148,15 @@ namespace hozo.decisions {
      * なくした要求（印 `prd.retired` の付いた、要求の分類のケース。`plugins/design/spec/prd.hozo`）は、`go-design` が作る、要求ごとのテストの
      * 入れ物の口（インターフェース `Requirements` のメソッドと、`RunRequirements` の中の、要求ごとの行）を持たず、要求 `GODESIGN_REQ14`
      * （要求は、どれかの設計から指される）の warning の対象にもならない。オプション `requirements` に並べた分類の、ほかのケースは、
-     * それまでどおり、ケースごとに口を持つ。
+     * ケースごとに口を持つ。
      *
      * @adr.context 要求をなくすときは、ケースを消さずに、印 `prd.retired` を付ける（決定 DESIGN_ADR29）。`go-design` は、オプション
-     *   `requirements` に並べた分類の、すべてのケースに、口を作っていた。なくした要求の口は、埋める中身がなく、なくした要求を指す例外も
-     *   消えるので、`GODESIGN_REQ14` の warning が出続けた。`go-cli` の使い方の決まりを語彙のプラグイン `cli` に移し、移した要求を欠番に
-     *   するとき（決定 CLI_ADR2）に、初めて、`go-design` の口を持つ分類に、なくした要求が入った。
+     *   `requirements` に並べた分類の、すべてのケースに、口を作っていた。そのままでは、なくした要求の口が、埋める中身のないまま残り、
+     *   なくした要求を指す例外も消えるので、`GODESIGN_REQ14` の warning が出ることになる。`go-cli` の使い方の決まりを語彙のプラグイン
+     *   `cli` に移し、移した要求を欠番にするとき（決定 CLI_ADR2）に、初めて、`go-design` の口を持つ分類に、なくした要求が入った。
      * @adr.consequence なくした要求の口は、生成されず、プラグインのテストは、その口のメソッドを書かない。なくした要求の番号は、仕様の
-     *   ケースとして残るので、使い回されない。`main/tests` の規則のテストが、なくした要求を除いて数えるのと、同じ扱いになる。
+     *   ケースとして残るので、使い回されない。規則ごとのテストのディレクトリを求める `main/tests/rules_test.go` の `TestRulesCoverDocs` が、
+     *   なくした要求を除くのと、同じ扱いになる。
      * @adr.alternative なくした要求にも口を作り、テストは、移した先の要求を名指しするだけの中身で埋める: 確かめることのないテストが、
      *   要求のテストとして数えられ、テストの対応表が、何も確かめない行を、要求の行として指す
      * @adr.alternative なくした要求のケースを、仕様から消す: 番号が、別の意味に使い回されうる（決定 DESIGN_ADR29 が、それを防いでいる）

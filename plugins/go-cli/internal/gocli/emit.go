@@ -17,7 +17,8 @@ import (
 
 // 診断のコード（plugins/go-cli/spec/go-cli.hozo の、断る要求 Requirement.GOCLI_REQ12〜GOCLI_REQ14、GOCLI_REQ19 と、warning で知らせる要求
 // GOCLI_REQ20 の名前）。warning のコードは、応答の warnings の要素の code で返す。語彙 cli の、言語に依らない使い方の決まり
-// （plugins/cli/spec/requirements.hozo の CLI_REQ*）は、語彙のプラグイン cli が断り、go-cli は、それを通った仕様を前提にする（決定 CLI_ADR2）。
+// （plugins/cli/spec/requirements.hozo の CLI_REQ*）は、語彙のプラグイン cli が断る（go-cli が返さない理由は plugins/go-cli/docs/plugin-go-cli.md
+// 「この文書が決めること」）。
 const (
 	codeCLIDir        = "GOCLI_REQ12" // ディレクトリ cli が、同じ単位が出力する子の名前空間 N.cli の出力先と重なる
 	codeCLIOption     = "GOCLI_REQ13" // [emit.options.go-cli] に、知らないキーがある
@@ -195,7 +196,7 @@ type exception struct {
 
 // check は、対象の op（@cli.command の付いた、単位の対象の op。宣言順）を見て、診断（GOCLI_REQ12、GOCLI_REQ14、GOCLI_REQ19）を集め、
 // サブコマンドを返す（対象は plugins/go-cli/docs/plugin-go-cli.md「対象」）。op と入力の model は、語彙のプラグイン cli の決まり
-// （plugins/cli/spec/requirements.hozo の CLI_REQ*）を通っている: 引数は、0 個か、入力の model 一つ。
+// （plugins/cli/spec/requirements.hozo の CLI_REQ*）を通っている（plugins/go-cli/docs/plugin-go-cli.md「この文書が決めること」）: 引数は、0 個か、入力の model 一つ。
 func (g *generator) check(targets []string) []command {
 	var commands []command
 	for _, fqn := range targets {

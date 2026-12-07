@@ -51,9 +51,8 @@ type Requirements interface {
 	CLI_REQ5(t *testing.T)
 	// CLI_REQ6 は、要求 hozo.cli.Requirement.CLI_REQ6: `@cli.command` の付いた op は、`export` を持つ。
 	//
-	// 持たない仕様は、断る: コマンドの op は、名前空間の外からの呼び出しが届く入口（生成した CLI が、名前空間の外から呼ぶ）。黙って、その
-	// サブコマンドを飛ばすことは、しない。`@cli.command` が付いていれば `export` と見なすことも、しない（語彙のデコレータが、本体の検査の
-	// 結果を変えることになる）。語彙 `http` の経路の op と、同じ決まり（`plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ7`）。
+	// 持たない仕様は、断る。黙って、そのサブコマンドを飛ばすことも、`@cli.command` が付いていれば `export` と見なすことも、しない。
+	// 理由は、語彙 `http` の経路の op と同じ（`plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ7`）。
 	// 指している設計: hozo.cli.CommandNotExported
 	CLI_REQ6(t *testing.T)
 	// CLI_REQ7 は、要求 hozo.cli.Requirement.CLI_REQ7: `@cli.arg` の位置は、1 から、重なりも抜けもなく続く（一つなら 1、三つなら 1、2、3）。

@@ -1,7 +1,8 @@
 // go-cli 自身の要求（決定 REPO_ADR118、GOCLI_ADR4、CLI_ADR1、CLI_ADR2）。名前空間 hozo.gocli。**持ち主は、このファイル**: go-cli が生成する CLI の骨組みの
 // Go での形と、go-cli が断る仕様は、ここのケースの説明が言う。生成した CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方）は、
 // 語彙 cli の約束で、持ち主は plugins/cli/spec/cli.hozo の分類 cli.contracts.Run。語彙 cli の、言語に依らない使い方の決まり（反した仕様を断る）は、
-// 語彙のプラグイン cli の要求 plugins/cli/spec/requirements.hozo の hozo.cli.Requirement で、go-cli は、それを通った仕様を前提にする（決定 CLI_ADR2）。
+// 語彙のプラグイン cli の要求 plugins/cli/spec/requirements.hozo の hozo.cli.Requirement（決定 CLI_ADR2。go-cli がその診断を返さない理由は、
+// plugins/go-cli/docs/plugin-go-cli.md「この文書が決めること」）。
 // go-cli のほかのことの持ち主は、
 // plugins/go-cli/docs/plugin-go-cli.md「この文書が決めること」が並べる。
 //
@@ -17,10 +18,8 @@
  * 出すコードは、型に依らない（plugins/language/docs/requirements.md「出力を推論しない」）: コマンドごと、フィールドごと、例外ごとに出すコードは、
  * デコレータの引数だけから作り、どの型でも同じ形（同じ補助の呼び出し）にする。値を取らないフラグかどうか、文字列の読み方は、
  * 共通の補助が、実行時に決める（Requirement.GOCLI_REQ3（コマンドごとの関数））。値が与えられなかったときの扱い（誤りにする、決まった値を入れる）は、
- * デコレータ（@cli.required、@cli.default）が言う（plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments（引数の解釈））。型は、書いたものが食い違っていないかを確かめるのにだけ
- * 使う（型についての、断る要求は、語彙のプラグイン cli の四つ: plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ3（フィールドの型は、
- * 文字列から読めるものだけ）、CLI_REQ4（`array` の `@cli.arg` は、いちばん後ろの一つだけ）、CLI_REQ8（`@cli.required` と `@cli.default` は、省略可能でない
- * フィールドにだけ付く）、CLI_REQ10（`@cli.default` のリテラルは、フィールドの型に渡せる）。どれも、出力を変えない）。
+ * デコレータ（@cli.required、@cli.default）が言う（plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments（引数の解釈））。型は、出力を変えない。
+ * 型で仕様を断るのは、語彙のプラグイン cli（plugins/cli/spec/requirements.hozo）。
  *
  * N のパッケージと、その型とメソッドの名前と形は、plugins/go/golang（plugins/go/docs/packages.md「`plugins/go/golang`（外へ出す）」）で求める。基底の規則は、
  * ここに書き写さない（plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。

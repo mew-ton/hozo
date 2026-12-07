@@ -10,7 +10,7 @@
 - 生成する CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方）: 語彙 cli の約束 `plugins/cli/spec/cli.hozo` の `cli.contracts.Run`。
 - 語彙 `cli` の宣言と意味: `plugins/cli/spec/cli.hozo`。
 - マニフェスト: `plugins/go-cli/hozo-plugin.toml`。
-- 語彙 `cli` の、言語に依らない使い方の決まり（仕様を断る決まり）: 語彙のプラグイン `cli` の要求 `plugins/cli/spec/requirements.hozo` の `hozo.cli.Requirement`（決定 CLI_ADR2）。`go-cli` は、それを通った仕様を前提にする。
+- 語彙 `cli` の、言語に依らない使い方の決まり（仕様を断る決まり）: 語彙のプラグイン `cli` の要求 `plugins/cli/spec/requirements.hozo` の `hozo.cli.Requirement`（決定 CLI_ADR2）。`go-cli` は、その診断を返さず、その決まりを通った仕様を前提にする: 語彙のプラグインが error を返した実行では、`emit` は頼まれない（`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」）。
 - `go-cli` にしかない、仕様を断る決まりと、warning で知らせる決まり（エラーコードと、条件と、重さ）: 「診断」が指す。
 
 ## 対象
