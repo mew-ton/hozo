@@ -1215,7 +1215,7 @@ namespace hozo.rustbase {
     /**
      * 単体テストの口。
      *
-     * 人か AI が中身を書く関数（葉の op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。何を担保し、どこで確かめるか（ケースの漏れは、コンパイルエラー。走ったかは、テストの対応表と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）と、ラベル（`<op の FQN>/<結果>`、`<分類の FQN>/<ケース>`）の持ち主は、`ide/docs/ide-chain.md`「テストの規約」。必要なケース（結果の数え方と、その名前）と、継ぎ目のテストの確かめは、Go の基底 `go` と同じ（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「葉の op」「分類の判定」「デコレータのテストの口」）。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73、RUST_ADR74 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
+     * 人か AI が中身を書く関数（葉の op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。何を担保し、どこで確かめるか（ケースの漏れは、コンパイルエラー。走ったかは、テストの対応表と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）と、ラベル（`<op の FQN>/<結果>`、`<分類の FQN>/<ケース>`）の持ち主は、`ide/docs/ide-chain.md`「テストの規約」。必要なケース（結果の数え方と、その名前）と、継ぎ目のテストの確かめは、Go の基底 `go` と同じ（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「葉の op」「分類の判定」「デコレータのテストの口」。言語に依らない約束に移すか: 未決: #530）。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73、RUST_ADR74 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
      *
      * 人が書くのは、口を満たす型と、それを走らせる関数を呼ぶ、テスト一つ:
      *
@@ -1424,7 +1424,7 @@ namespace hozo.rustbase {
      *
      * ### カバレッジを読む
      *
-     * 基底 `rust` は、direction `coverage`（`plugins/language/docs/plugin-protocol.md`「coverage」）を実装する。読むのは、LCOV の形（決定 RUST_ADR75）。
+     * 基底 `rust` は、direction `coverage`（`plugins/language/docs/plugin-protocol.md`「coverage」）を実装する。読むのは、LCOV の形（決定 RUST_ADR75。CI で、道具が出した LCOV を読んで確かめるのは、未決: #528）。
      *
      * ```bash
      * cargo llvm-cov --workspace --lcov --output-path lcov.info
