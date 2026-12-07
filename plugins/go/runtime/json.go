@@ -774,13 +774,34 @@ func jsonNumberKey(n string) (key string, ok bool) {
 	return sign + trimmed + "e" + strconv.FormatInt(e+shift, 10), true
 }
 
-// jsonEmpty は、encoding/json の omitempty が、キーを省く値か。
+// jsonEmpty は、省略可能なフィールド（タグに omitempty がある）の値が、値がない（キーを省く）値か。配列とインデックスの model
+// （Go の slice と map）は、nil のときだけ: 長さ 0 の nil でない値は、空の値で、キーと [] と {} を書く（決定 GO_ADR95。
+// encoding/json の omitempty は、長さ 0 なら省く）。基底が出さない形（固定長の配列、文字列）は、encoding/json と同じ。
 func jsonEmpty(v reflect.Value) bool {
 	switch v.Kind() {
-	case reflect.Array, reflect.Map, reflect.Slice, reflect.String:
+	case reflect.Map, reflect.Slice:
+		return v.IsNil()
+	case reflect.Array, reflect.String:
 		return v.Len() == 0
 	case reflect.Interface, reflect.Pointer:
 		return v.IsNil()
 	}
 	return v.IsZero() && v.Kind() != reflect.Struct
+}
+
+// PresentList は、省略可能でない配列の値 xs を、省略可能な配列の位置に置く値にする: nil（省略可能でない位置では、空の配列）を、
+// 長さ 0 の nil でないスライスにする（省略可能な位置の nil は、値がないこと。決定 GO_ADR95）。ほかの値は、そのまま。
+func PresentList[S ~[]E, E any](xs S) S {
+	if xs == nil {
+		return S{}
+	}
+	return xs
+}
+
+// PresentIndex は、PresentList と同じことを、インデックスの model のマップ m にする: nil を、空の nil でないマップにする。
+func PresentIndex[M ~map[K]V, K comparable, V any](m M) M {
+	if m == nil {
+		return M{}
+	}
+	return m
 }

@@ -476,6 +476,49 @@ func (e *emitter) nilable(t ir.Type) bool {
 // sameGo は、二つの型の Go の型が同じか。
 func (b *bodyGen) sameGo(s, t ir.Type) bool { return b.e.goKey(s) == b.e.goKey(t) }
 
+// fits は、型 s の値を、型 t の位置に、式を変えずに置けるか: Go の型が同じで、包む必要もない（present が ""）。
+func (b *bodyGen) fits(s, t ir.Type) bool { return b.sameGo(s, t) && b.e.present(s, t) == "" }
+
+// present は、型 from の値を、型 to の位置に置くとき、空の値を「なし」にしないために包む、パッケージ runtime の関数の名前
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の「型をそろえる」の、T → optional(T) で、T が array かインデックスの
+// model の行。決定 GO_ADR95）: to が optional(array) か、省略可能なインデックスの model で、from が省略可能でないとき。ほかは ""。
+func (e *emitter) present(from, to ir.Type) string {
+	if from == nil || to == nil {
+		return ""
+	}
+	topt, ok := strip(to).(ir.OptionalType)
+	if !ok {
+		return ""
+	}
+	if _, fromOpt := strip(from).(ir.OptionalType); fromOpt {
+		return ""
+	}
+	return e.presentOf(topt.Of)
+}
+
+// presentOf は、省略可能でない型 t の値を、省略可能な位置に置くとき、包む関数の名前: array なら PresentList、インデックスの model
+// なら PresentIndex。ほかは ""。
+func (e *emitter) presentOf(t ir.Type) string {
+	switch x := strip(t).(type) {
+	case ir.ArrayType:
+		return "PresentList"
+	case ir.RefType:
+		if e.p.IndexOf(x) != nil {
+			return "PresentIndex"
+		}
+	}
+	return ""
+}
+
+// wrapPresent は、式 expr を、パッケージ runtime の関数 fn（present の答え）で包む。fn が "" か、expr が複合リテラル（<型>{…}。nil に
+// ならない）なら、そのまま。
+func (b *bodyGen) wrapPresent(fn, expr string, t ir.Type) string {
+	if fn == "" || strings.HasPrefix(expr, b.f.goType(t)+"{") {
+		return expr
+	}
+	return b.f.im.Add(runtimePath, "runtime") + "." + fn + "(" + expr + ")"
+}
+
 // goKey は、型 t の Go の型を見分ける文字列（GoType と同じ形で、ref は FQN のまま。import を足さない）。
 func (e *emitter) goKey(t ir.Type) string {
 	switch x := t.(type) {
@@ -679,7 +722,10 @@ func (b *bodyGen) optionalPath(x string, inner ir.Type, rest []string, emit bool
 		b.line("if " + c + " {")
 		b.depth++
 	}
-	if b.e.nilable(typ) {
+	if fn := b.e.presentOf(typ); fn != "" {
+		// 省略可能でない array かインデックスの model: 途中の値があれば、空の値を「なし」にしない（決定 GO_ADR95）
+		b.line(v + " = " + b.wrapPresent(fn, expr, typ))
+	} else if b.e.nilable(typ) {
 		b.line(v + " = " + expr)
 	} else {
 		b.line(v + " = " + b.f.ptr(expr))
@@ -987,6 +1033,11 @@ func (b *bodyGen) entered(ex ir.Expr, arm *ir.ArmRef) string {
 // convert は、型 from の式 expr を、型 to の位置に渡す式にする（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の「型をそろえる」）。
 // Go の型が同じなら、そのまま。array の要素をそろえる必要があれば、文の前にループを置く。
 func (b *bodyGen) convert(expr string, from, to ir.Type) string {
+	if fn := b.e.present(from, to); fn != "" {
+		// 省略可能でない array かインデックスの model → 省略可能: 中の型でそろえてから、nil を、空の値にする
+		inner := strip(to).(ir.OptionalType).Of
+		return b.wrapPresent(fn, b.convert(expr, from, inner), inner)
+	}
 	if from == nil || to == nil || b.sameGo(from, to) {
 		return expr
 	}
@@ -1537,7 +1588,7 @@ func (b *bodyGen) stmt(s ir.Statement, rest []ir.Statement) {
 			statesOfCall(&ex.Call, &states)
 			b.read(states, nil)
 			ci := b.call(&ex.Call)
-			if x.Type != nil && ci.ret != nil && !b.sameGo(ci.ret, x.Type) {
+			if x.Type != nil && ci.ret != nil && !b.fits(ci.ret, x.Type) {
 				// 型を書いた val で、型をそろえる
 				v := b.temp()
 				b.line(v + ", err := " + ci.expr)
@@ -1556,7 +1607,7 @@ func (b *bodyGen) stmt(s ir.Statement, rest []ir.Statement) {
 			statesOfAtom(ex.Atom, &states)
 			b.read(states, nil)
 			// 値の型と、val の型（型を書いた val）が、Go で違うとき（か、値がレコードリテラルのとき）だけ、型を付けて宣言する
-			if at := b.atomType(ex.Atom); x.Type != nil && (at == nil || !b.sameGo(at, x.Type)) {
+			if at := b.atomType(ex.Atom); x.Type != nil && (at == nil || !b.fits(at, x.Type)) {
 				expr, _ := b.atom(ex.Atom, x.Type)
 				name := b.bind(x.Name, x.Type)
 				b.line("var " + name + " " + b.f.goType(x.Type) + " = " + expr)
@@ -1586,7 +1637,7 @@ func (b *bodyGen) stmt(s ir.Statement, rest []ir.Statement) {
 			statesOfCall(&ex.Call, &states)
 			b.read(states, nil)
 			ci := b.call(&ex.Call)
-			if ci.ret != nil && l.typ != nil && !b.sameGo(ci.ret, l.typ) {
+			if ci.ret != nil && l.typ != nil && !b.fits(ci.ret, l.typ) {
 				v := b.temp()
 				b.line(v + ", err := " + ci.expr)
 				b.fail()
@@ -1854,7 +1905,7 @@ func (b *bodyGen) returnCall(ci callInfo) {
 		b.callStmt(ci)
 		b.line("return nil")
 		b.terminated = true
-	case b.sameGo(ci.ret, b.ret):
+	case b.fits(ci.ret, b.ret):
 		b.line("return " + ci.expr)
 		b.terminated = true
 	default:
