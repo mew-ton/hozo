@@ -1,0 +1,9 @@
+# plugins/rust-cli の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTCLI_REQ7（[emit.options.rust-cli] に、知らないキーがある）。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust", "rust-cli"]
+out         = "src/app"
+
+[emit.options.rust-cli]
+color = true
+width = 80

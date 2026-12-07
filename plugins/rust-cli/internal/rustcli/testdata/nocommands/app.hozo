@@ -1,0 +1,5 @@
+// @cli.command の op が一つもなければ、rust_cli.rs を、ヘッダの一行だけで出し、warning を一つ返す。
+namespace app {
+  model In { @cli.flag("x") x: string?; }
+  export fn run(in: In): string;
+}

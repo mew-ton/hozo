@@ -1,0 +1,34 @@
+# plugins/rust-cli の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust-cli/spec/rust-cli.hozo の Requirement.RUSTCLI_REQ1〜
+# RUSTCLI_REQ6 の各行と、約束 cli.contracts.Run（plugins/cli/spec/cli.hozo）の各行。振る舞いは behavior.rs が、生成した main を動かして確かめる。
+
+# 1: tool。内部の op を持つ。入力は省略可能なフラグと環境変数と、残りすべての位置引数。例外は、引数を持つもの（一つと、三つ）、持たないもの、
+# 終了コードのないもの、別の名前空間のもの
+[[emit]]
+namespace   = "tool"
+transpilers = ["rust", "rust-valid", "rust-cli"]
+out         = "src/tool"
+
+# 2: demo。値の変換（int / float / boolean / scalar）、値が与えられなかったときの三つの扱い（@cli.required、@cli.default、どちらもない）、
+# 位置を書いた @cli.arg、名前を省いた @cli.flag / @cli.env、引数のない op、never を返す op、Rust の予約語の op（move）
+[[emit]]
+namespace   = "demo"
+transpilers = ["rust", "rust-valid", "rust-cli"]
+out         = "src/demo"
+
+# 3: tool の op が投げる例外の型の置き場（main/docs/config.md「型の置き場」）。rust-cli を並べない（rust_cli.rs を出さない）
+[[emit]]
+namespace   = "fail"
+transpilers = ["rust"]
+out         = "src/fail"
+
+# 4: bare。入力も例外も持たないコマンドだけ
+[[emit]]
+namespace   = "bare"
+transpilers = ["rust", "rust-cli"]
+out         = "src/bare"
+
+# 5: plain。rust-valid を並べない単位: 制約を持つ入力も、確かめない（決定 RUSTCLI_ADR4）。入力の model がフィールドを持たないコマンド
+[[emit]]
+namespace   = "plain"
+transpilers = ["rust", "rust-cli"]
+out         = "src/plain"
