@@ -596,7 +596,7 @@ func intArg(app *ir.Application, param string) (int64, bool) {
 }
 
 // nameArg は、名前を取るデコレータ（@cli.flag、@cli.env）の適用 app の名前: 引数 name。省いていれば、フィールドの名前
-// （plugins/go-cli/cli.hozo）。
+// （plugins/cli/spec/cli.hozo）。
 func nameArg(app *ir.Application, fieldName string) string {
 	if name, ok := stringArg(app, "name"); ok {
 		return name
