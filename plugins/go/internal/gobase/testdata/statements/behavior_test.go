@@ -130,6 +130,19 @@ func TestEmptyListStaysEmptyInOptional(t *testing.T) {
 	}
 }
 
+// 約束 language.contracts.Base.Statements の「空の値は、省略可能な位置でも、空の値」の、型を書いた val の位置: 空の並びを、`T[]?` の
+// val に置いても、空の並びで、「なし」にならない
+func TestEmptyListStaysEmptyInOptionalVal(t *testing.T) {
+	o, _ := newOps()
+	got, err := o.Hold(context.Background(), nil)
+	if err != nil || got == nil || len(got) != 0 {
+		t.Errorf("Hold(空) = %#v, %v（空の並びのはず）", got, err)
+	}
+	if got, err := o.Hold(context.Background(), []app.Id{"a"}); err != nil || !slices.Equal(got, []app.Id{"a"}) {
+		t.Errorf("Hold = %#v, %v", got, err)
+	}
+}
+
 // 約束 language.contracts.Base.Disjoint、Base.Order: disjoint のアームは、どれも、一度ずつ動き、入れた val は、後ろの文が読める。
 // disjoint for の中で集めた値も、回の順
 func TestDisjointArmsAndCollectOrder(t *testing.T) {
