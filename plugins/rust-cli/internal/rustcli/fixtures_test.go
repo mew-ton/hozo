@@ -153,10 +153,11 @@ func listed(view *ir.View) bool {
 }
 
 // emitViews は、views のうち rust-cli を並べた単位のものを出力し、ファイル（パス → 内容）と、診断と、warning を集める。
-func emitViews(t *testing.T, views []*ir.View) (map[string]string, []plugin.Diagnostic, []plugin.Diagnostic) {
+func emitViews(t *testing.T, views []*ir.View) (map[string]string, []plugin.Diagnostic, []plugin.Warning) {
 	t.Helper()
 	files := map[string]string{}
-	var diags, warnings []plugin.Diagnostic
+	var diags []plugin.Diagnostic
+	var warnings []plugin.Warning
 	for _, v := range views {
 		if !listed(v) {
 			continue
@@ -184,8 +185,11 @@ func emitViews(t *testing.T, views []*ir.View) (map[string]string, []plugin.Diag
 func emitFixture(t *testing.T, name string) map[string]string {
 	t.Helper()
 	files, diags, warnings := emitViews(t, loadViews(t, name))
-	for _, d := range append(diags, warnings...) {
+	for _, d := range diags {
 		t.Errorf("診断 %s（%s）: %s", d.Code, ir.Val(d.At), d.Message)
+	}
+	for _, w := range warnings {
+		t.Errorf("warning %s（%s）: %s", ir.Val(w.Code), ir.Val(w.At), w.Message)
 	}
 	if t.Failed() {
 		t.FailNow()
