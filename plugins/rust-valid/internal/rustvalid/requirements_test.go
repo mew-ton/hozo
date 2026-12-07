@@ -80,9 +80,10 @@ func (requirements) Targets(t *testing.T) {
 }
 
 // 確かめる順と、違反の列: 元の scalar が先（test_scalar_base）、フィールドの順に、型の確かめが制約より先で、すべて集める（test_model）、
-// 値のない省略可能な値（test_optional）、配列の添字の順（test_array）、インデックスの model のキーの順（test_record）。
+// 値のない省略可能な値（test_optional。省略可能な配列に付けた length は test_optional_array_count）、配列の添字の順（test_array）、
+// インデックスの model のキーの順（test_record）。
 func (requirements) Order(t *testing.T) {
-	behave(t, "constraints", "test_scalar_base", "test_model", "test_optional", "test_array", "test_record")
+	behave(t, "constraints", "test_scalar_base", "test_model", "test_optional", "test_optional_array_count", "test_array", "test_record")
 }
 
 // 違反の道: フィールドの名前と、. の前置（test_model）、配列の添字（test_array）、インデックスの model のキー（test_record）、
@@ -94,7 +95,7 @@ func (requirements) Path(t *testing.T) {
 // behaviorTests は、要求が走らせる、入力ごとの behavior.rs のテスト。TestEveryBehaviorIsRequired が、入力の behavior.rs のテストと、
 // ちょうど同じであることを確かめる。
 var behaviorTests = map[string][]string{
-	"constraints": {"test_array", "test_array_count", "test_error", "test_model", "test_no_validate", "test_optional", "test_record",
+	"constraints": {"test_array", "test_array_count", "test_error", "test_model", "test_no_validate", "test_optional", "test_optional_array_count", "test_record",
 		"test_scalar_base", "test_scalar_constraints", "test_union_arms"},
 }
 

@@ -212,6 +212,52 @@ func TestUnmarshalJSONOptional(t *testing.T) {
 	}
 }
 
+// 省略可能な配列とインデックスの model の、値がないこと（nil）と、空の値（長さ 0 の nil でない値）は、別の値（約束
+// language.contracts.Base.JSON の「値がないことと、空の値」。決定 GO_ADR95）: MarshalJSON は、nil のキーだけを省き、空の値は、
+// キーと [] と {} を書く。読むと、同じ値に戻る
+func TestMarshalJSONKeepsEmptyOptional(t *testing.T) {
+	base := jsonObject(jsonOrderFields, "", "", "")
+	var absent jsonOrder
+	if err := UnmarshalJSON([]byte(base), &absent); err != nil {
+		t.Fatal(err)
+	}
+	empty := absent
+	empty.More, empty.Labels = []jsonLine{}, jsonTags{}
+	for name, c := range map[string]struct {
+		v    jsonOrder
+		want string
+	}{
+		"値がない": {absent, base},
+		"空の値":  {empty, base[:len(base)-1] + `,"more":[],"labels":{}}`},
+	} {
+		data, err := MarshalJSON(c.v)
+		if err != nil || string(data) != c.want {
+			t.Errorf("%s: 書いた JSON = %s, %v\nwant %s", name, data, err, c.want)
+			continue
+		}
+		var back jsonOrder
+		if err := UnmarshalJSON(data, &back); err != nil || !reflect.DeepEqual(back, c.v) {
+			t.Errorf("%s: 読んだ値 = %#v, %v\nwant %#v", name, back, err, c.v)
+		}
+	}
+}
+
+// PresentList と PresentIndex は、nil を、長さ 0 の nil でない値にし、ほかの値は、そのまま返す
+func TestPresent(t *testing.T) {
+	if got := PresentList([]int(nil)); got == nil || len(got) != 0 {
+		t.Errorf("PresentList(nil) = %#v", got)
+	}
+	if got := PresentList([]int{1}); !reflect.DeepEqual(got, []int{1}) {
+		t.Errorf("PresentList([1]) = %#v", got)
+	}
+	if got := PresentIndex(jsonTags(nil)); got == nil || len(got) != 0 {
+		t.Errorf("PresentIndex(nil) = %#v", got)
+	}
+	if got := PresentIndex(jsonTags{"a": "b"}); !reflect.DeepEqual(got, jsonTags{"a": "b"}) {
+		t.Errorf("PresentIndex = %#v", got)
+	}
+}
+
 // null は、位置の Go の型で決まる: nil を持てない型（文字列、数、真偽、日時、scalar、model）は、読めない値。配列は、空の配列。
 // any（unknown）、union、インデックスの model は、省略可能でないフィールドでも、nil
 func TestUnmarshalJSONNull(t *testing.T) {

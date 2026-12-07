@@ -74,9 +74,10 @@ func (requirements) Targets(t *testing.T) {
 }
 
 // 確かめる順と、違反の列: 元の scalar が先（TestScalarBase）、フィールドの順に、型の確かめが制約より先で、すべて集める（TestModel）、
-// 値のない省略可能な値（TestOptional）、配列の添字の順（TestArray）、インデックスの model のキーの順（TestRecord）。
+// 値のない省略可能な値（TestOptional。省略可能な配列に付けた length は TestOptionalArrayCount）、配列の添字の順（TestArray）、
+// インデックスの model のキーの順（TestRecord）。
 func (requirements) Order(t *testing.T) {
-	behave(t, "constraints", "TestScalarBase", "TestModel", "TestOptional", "TestArray", "TestRecord")
+	behave(t, "constraints", "TestScalarBase", "TestModel", "TestOptional", "TestOptionalArrayCount", "TestArray", "TestRecord")
 }
 
 // 違反の道: フィールドの名前と、. の前置（TestModel）、配列の添字（TestArray）、インデックスの model のキー（TestRecord）、
@@ -88,7 +89,7 @@ func (requirements) Path(t *testing.T) {
 // behaviorTests は、要求が走らせる、入力ごとの behavior_test.go のテスト。TestEveryBehaviorIsRequired が、入力の
 // behavior_test.go のテストと、ちょうど同じであることを確かめる。
 var behaviorTests = map[string][]string{
-	"constraints": {"TestArray", "TestArrayCount", "TestEntryAlias", "TestModel", "TestNoValidate", "TestOptional", "TestRecord", "TestScalarBase",
+	"constraints": {"TestArray", "TestArrayCount", "TestEntryAlias", "TestModel", "TestNoValidate", "TestOptional", "TestOptionalArrayCount", "TestRecord", "TestScalarBase",
 		"TestScalarConstraints", "TestUnionArms"},
 }
 

@@ -2,7 +2,8 @@
 // language.contracts.Base）。基底が出した型の値を、パッケージ runtime の MarshalJSON と UnmarshalJSON で、JSON に書き、JSON から読む。
 //
 //   - Base.JSON: 値の JSON の形（TestValues。整数は TestIntegers、数でない float は TestNonFiniteFloats）、リテラルの型のフィールド（TestLiteralFields。数のリテラルとの比べは TestLiteralNumbers）、元が日時の scalar（TestScalars。datetime の小数部は TestDatetimeFraction、形は TestDatetimeForm）、
-//     unknown（TestUnknown。中の数は TestUnknownNumbers）、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null（TestRequiredFields）。
+//     unknown（TestUnknown。中の数は TestUnknownNumbers）、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null（TestRequiredFields）、
+//     値のない省略可能な配列とインデックスの model と、空の値の区別（TestEmptyIsNotAbsent）。
 //   - Base.UnionJSON: アームの値を、そのまま書き、読むときは、決め手のキー、印、リテラルの値で、アームを決める（TestUnionArms）。
 //     省略可能、配列、インデックスの model の中でも（TestUnionInside）。JSON から読めない union は、書けるが、読めない
 //     （TestUnreadableUnion）。
@@ -106,6 +107,36 @@ func TestValues(t *testing.T) {
 	var back app.Drawing
 	if err := runtime.UnmarshalJSON([]byte(in), &back); err != nil || len(back.All) != 0 || back.Title != "t" {
 		t.Errorf("読んだ値 = %#v, %v（入力 %s）", back, err, in)
+	}
+}
+
+// 値がないことと、空の値（空の配列、空のインデックスの model）は、別の値: 値のない T[]? と、省略可能なインデックスの model は、
+// キーを省き、空の値は、キーと [] と {} を書く。どちらも、読むと、同じ値に戻る（値のない Go の値は nil、空の値は、長さ 0 の nil でない値）。
+// null は、「ない」
+func TestEmptyIsNotAbsent(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		bag  app.Bag
+		json string
+	}{
+		{"値がない", app.Bag{}, `{}`},
+		{"空の値", app.Bag{Tags: []string{}, Counts: app.CountsByName{}}, `{"tags":[],"counts":{}}`},
+		{"要素がある", app.Bag{Tags: []string{"a"}, Counts: app.CountsByName{"a": 1}}, `{"tags":["a"],"counts":{"a":1}}`},
+	} {
+		if got := marshal(t, c.bag); got != c.json {
+			t.Errorf("%s: 書いた JSON = %s, want %s", c.name, got, c.json)
+		}
+		var back app.Bag
+		if err := runtime.UnmarshalJSON([]byte(c.json), &back); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if !reflect.DeepEqual(back, c.bag) { // reflect.DeepEqual は、nil と、長さ 0 の nil でない値を、別に見る
+			t.Errorf("%s: 読んだ値 = %#v, want %#v", c.name, back, c.bag)
+		}
+	}
+	var back app.Bag
+	if err := runtime.UnmarshalJSON([]byte(`{"tags":null,"counts":null}`), &back); err != nil || back.Tags != nil || back.Counts != nil {
+		t.Errorf("null の読んだ値 = %#v, %v（値がない、のはず）", back, err)
 	}
 }
 

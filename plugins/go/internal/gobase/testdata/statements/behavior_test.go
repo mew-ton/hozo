@@ -117,6 +117,19 @@ func TestForRunsInOrderAndCollects(t *testing.T) {
 	}
 }
 
+// 約束 language.contracts.Base.Statements の「空の値は、省略可能な位置でも、空の値」: 一度も集めなかった並びを、省略可能な並びの
+// 位置に返すと、空の並び（Go では、長さ 0 の nil でないスライス）で、値がない（nil）ことにならない
+func TestEmptyListStaysEmptyInOptional(t *testing.T) {
+	o, _ := newOps()
+	got, err := o.Gather(context.Background(), nil)
+	if err != nil || got == nil || len(got) != 0 {
+		t.Errorf("Gather(空) = %#v, %v（空の並びのはず）", got, err)
+	}
+	if got, err := o.Gather(context.Background(), []app.Id{"a"}); err != nil || !slices.Equal(got, []app.Id{"a"}) {
+		t.Errorf("Gather = %#v, %v", got, err)
+	}
+}
+
 // 約束 language.contracts.Base.Disjoint、Base.Order: disjoint のアームは、どれも、一度ずつ動き、入れた val は、後ろの文が読める。
 // disjoint for の中で集めた値も、回の順
 func TestDisjointArmsAndCollectOrder(t *testing.T) {
