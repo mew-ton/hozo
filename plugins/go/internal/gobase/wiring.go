@@ -1606,7 +1606,8 @@ func (b *bodyGen) stmt(s ir.Statement, rest []ir.Statement) {
 			var states []string
 			statesOfAtom(ex.Atom, &states)
 			b.read(states, nil)
-			// 型を書いた val で、値をそのまま置けないとき（fits でないとき）と、値がレコードリテラルのときだけ、型を付けて宣言する
+			// 型を書いた val で、値をそのまま置けないとき（fits でないとき）と、値の型が決まらないとき（atomType が nil: レコードリテラルと none）
+			// だけ、型を付けて宣言する
 			// （Requirement.GO_REQ8 の「文」の表の val x = 値 の行）
 			if at := b.atomType(ex.Atom); x.Type != nil && (at == nil || !b.fits(at, x.Type)) {
 				expr, _ := b.atom(ex.Atom, x.Type)
