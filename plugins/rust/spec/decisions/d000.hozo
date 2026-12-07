@@ -2067,7 +2067,8 @@ namespace hozo.decisions {
      *   絶対パスで書く。プラグインは、プロジェクトのルートの絶対パスを知らない。
      * @adr.consequence CI は、`cargo llvm-cov`（`rustup component add llvm-tools-preview` と、`cargo install cargo-llvm-cov` が要る）か、LCOV を
      *   書く、ほかの道具を使う。プロジェクトの外に、同じ相対パスで終わるファイルがあれば、その記録も合わさる。LCOV の行の回数は、
-     *   その行で始まる区切りの回数を含むので、テストの対応表の行は、ケースのクロージャの本体だけにする（`Requirement.RUST_REQ12`）。
+     *   その行で始まる区切りの回数を含むので、`s.case(` の行は、ケースのクロージャを呼ばなくても、走らせる関数が呼ばれれば、実行済みに
+     *   数えられる。そのため、テストの対応表の行は、ケースのクロージャの本体だけにする（`Requirement.RUST_REQ12`）。
      * @adr.alternative `llvm-cov export` の JSON（区切りごとの、行と列）を読む: 道具が `cargo llvm-cov` に限られる。テストの対応表は、
      *   行だけで分けるので、列は要らない
      * @adr.alternative `SF:` のパスを、`coverage.path` のディレクトリからの相対パスとして読む: カバレッジのファイルを、プロジェクトのルートに
@@ -2101,8 +2102,7 @@ namespace hozo.decisions {
      * @adr.alternative 言われていない `Fake` も、何かを返す（`Default` の値）: 基底の型は `Default` を持たない（`Requirement.RUST_REQ4` の
      *   「model」: union と日時は、決まった初めの値を持たない）
      * @adr.alternative にせものの型と、口を満たす型を分ける（`go` の `sessionsStateFake`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`
-     *   の「にせものの型」の例）: Rust では、フィールドとメソッドが、同じ名前を
-     *   持てるので、分ける理由がない
+     *   の「にせものの型」の例）: Rust では、フィールドとメソッドが、同じ名前を持てるので、分ける理由がない
      * @adr.alternative `new_ops` が、`std::rc::Rc<dyn Ops>` を返す（`go` は、入口の `Ops` を返す）: `Impl` の内部の op のメソッドは
      *   `pub(crate)` で、クレートの外からは、もともと呼べない
      */

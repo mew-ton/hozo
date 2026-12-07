@@ -1262,7 +1262,7 @@ type Requirements interface {
 	//
 	//	/// run_seams は、継ぎ目ごと（付けた op と、デコレータの組）、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。
 	//	/// hozo_runtime::testing::Suite）。ケースの名前は、<op の FQN>@<デコレータの FQN>/<結果>。ケースごとに、継ぎ目を、にせものの中身
-	//	/// （呼ばれた回数を数え、呼ぶ値の returns を返す）と一緒に呼び、結果が、そのケースのものであることを確かめる。
+	//	/// （呼ばれた回数を数え、値を返す op では、呼ぶ値の returns を返す）と一緒に呼び、結果が、そのケースのものであることを確かめる。
 	//	/// 例外を受けるデコレータの継ぎ目には、受ける例外ごとのケース（<op の FQN>@<デコレータの FQN>/catches/<例外の名前>）を足す:
 	//	/// 正常のケースの継ぎ目を、その例外を返す、にせものの中身と一緒に呼び、デコレータの宣言のとおりに終わることを確かめる。
 	//	```
@@ -1433,7 +1433,7 @@ type Requirements interface {
 	// - **`SeamCases`** のメソッドは、この順: デコレータごと（名前は、`<D>` の関数の形の `t_traced`。`<D>Cases` の並び）、`<Op>Call` ごと（`<op の関数の形>_call`。op の宣言順）、受けさせる例外の値（例外が、最初に出てくる継ぎ目の順）。**`run_seams`** の引数は、`c`（`&dyn SeamCases`）だけ。
 	// - **ケースの本体**は、`let k = c.<D>().<結果>();`、`let v = c.<op>_call();`（`<Op>Call` があるとき）、`let calls = std::cell::Cell::new(0);`、継ぎ目の呼び出し、確かめ。継ぎ目に渡すのは、`v` の、op の引数ごとのフィールドへの参照と、にせものの中身のクロージャ（引数は、どれも `_`。`calls` に一を足し、`Ok(<<型>>::clone(&v.returns))` を返す。値を返さない op は `Ok(())`）。
 	// - **確かめること**（`calls` の数と、返った失敗）の持ち主は、`Requirement.GO_REQ12` の「デコレータのテストの口」の表。`calls` を見ない結果は、`calls` の確かめを書かない。文面は、`want the body called once, got {}`、`want the body not called (prevents effects), got {}`、`want the body called once (keeps effects), got {}`。
-	// - **受けるケース**（`catches` の節を持つデコレータ）の数え方と、ラベル（`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`）と、確かめることの持ち主は、`Requirement.GO_REQ12` の「受けるケース」。Rust の形: にせものの中身は、`calls` に一を足し、`Err(<例外の値>.into())` を返す。継ぎ目の実装は、`c.<D>().ok()` のもの。返った失敗が、受けた例外でないこと（変数 `caught` の確かめ）と、`throws` の例外の、どれかであること（変数 `want0`、`want1`、… の確かめ）は、`match &got` の、ガード付きのアームで書く（`Err(err) if err.downcast_ref::<<例外>>().is_some() => panic!("want exception <FQN> caught (recovers), got {}", err),`、`Err(err) if <どの throws の例外でもない> => panic!("want no error or one of the decorator's exceptions (<FQN を「, 」で>), got {}", err),`、`_ => {}`）。失敗が返らないことは、正常のケースと同じ `if let` で、文面は `want no error (catches <FQN> <扱い>), got {}`。
+	// - **受けるケース**（`catches` の節を持つデコレータ）の数え方と、ラベル（`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`）と、確かめることの持ち主は、`Requirement.GO_REQ12` の「受けるケース」。Rust の形: にせものの中身は、`calls` に一を足し、`Err(<例外の値>.into())` を返す。継ぎ目の実装は、`c.<D>().ok()` のもの。返った失敗が、受けた例外でないこと（`Requirement.GO_REQ12` の「受けるケース」の表の、`recovers` と `halts` の行）と、`throws` の例外の、どれかであること（同じ表の、`throws` を持つ `recovers` の行）は、`match &got` の、ガード付きのアームで書く（`Err(err) if err.downcast_ref::<<例外>>().is_some() => panic!("want exception <FQN> caught (recovers), got {}", err),`、`Err(err) if <どの throws の例外でもない> => panic!("want no error or one of the decorator's exceptions (<FQN を「, 」で>), got {}", err),`、`_ => {}`）。失敗が返らないことは、正常のケースと同じ `if let` で、文面は `want no error (catches <FQN> <扱い>), got {}`。
 	//
 	// ### 口を持たないもの
 	//
