@@ -1561,5 +1561,34 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR94;
+
+    /**
+     * 基底 go は、省略可能な配列（`T[]?`）と、省略可能なインデックスの model を、そのままのスライスとマップで持ち、`nil` を「ない」、
+     * 長さ 0 の `nil` でない値を、空の値とする（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の `optional(T)` の行）。
+     *
+     * - JSON に書くとき（パッケージ runtime の `MarshalJSON`）、省略可能なフィールドのキーを省くのは、値が `nil` のときだけ。長さ 0 の
+     *   `nil` でないスライスとマップは、キーと `[]`、`{}` を書く（`Requirement.GO_REQ5` の「書く側の決まり」）。
+     * - 配線が、省略可能でない配列か、インデックスの model の値を、省略可能な位置に置くときは、`runtime.PresentList(<式>)`、
+     *   `runtime.PresentIndex(<式>)` で包み、`nil` を、長さ 0 の `nil` でない値にする（`Requirement.GO_REQ8` の「値」の「型をそろえる」）。
+     *   省略可能でない位置では、`nil` も、空の値なので、一度も集めなかった `val`、人の書く葉が返した `nil`、JSON の `null` を読んだ値の
+     *   どれも、省略可能な位置に置けば、空の値になる。式が、複合リテラル（`<型>{…}`）なら、包まない。省略可能な model を通るパスの、
+     *   最後のフィールドが、省略可能でない配列か、インデックスの model のときも、同じに包む（`Requirement.GO_REQ8` の「省略可能を通るパス」）。
+     *
+     * @adr.context 約束 `language.contracts.Base.JSON` は、`optional(T)` の値がないことと、空の配列、空のインデックスの model が、別の値で、
+     *   書いて読んでも変わらない、と言う（決定 LANG_ADR162）。基底 go は、`T[]?` の `nil` を「ない」としていたが、`MarshalJSON` は、
+     *   タグ `,omitempty` のフィールドを、Go の標準の `encoding/json` と同じく、長さ 0 なら省いていた（`runtime` の `jsonEmpty`）ので、
+     *   空の配列を書いて読むと「ない」になった。配線では、`val xs: T[];` を `var xs []T`（`nil`）で宣言し、一度も集めなければ `nil` のまま、
+     *   `T[]?` の位置に、そのまま置いていた。
+     * @adr.consequence 省略可能でない配列の値を、省略可能な配列の位置に置く配線の出力に、`runtime.PresentList` の呼び出しが増える。
+     *   基底が出した型の値を、`runtime.MarshalJSON` でなく、`encoding/json` で書く相乗りは、長さ 0 の、省略可能な配列のキーを省く。
+     * @adr.alternative 集める先の `val` を、長さ 0 の `nil` でないスライス（`xs := []T{}`）で宣言する: 集めた値は直るが、人の書く葉が返した
+     *   `nil` と、JSON の `null` を読んだ値は、省略可能な位置で、「ない」のまま
+     * @adr.alternative `T[]?` を、スライスへのポインタ（`*[]T`）にする: 値の型が変わり、人の書く葉と、相乗りの出力の、省略可能な配列を
+     *   扱う所の、すべてが変わる
+     * @adr.alternative タグを `,omitzero`（Go 1.24 の `encoding/json`。スライスは `nil` のときだけ省く）にする: 省略可能かどうかを、タグで
+     *   読む所（`runtime.UnmarshalJSON` と、相乗り）と、出力のすべてのタグが変わる
+     */
+    @adr.proposed
+    GO_ADR95;
   }
 }
