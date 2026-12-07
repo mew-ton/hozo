@@ -152,9 +152,19 @@ func (requirements) RUST_REQ10(t *testing.T) {
 // RUST_REQ11（本体のあるデコレータ）は、形を、まだ決めていない: 単位の対象の op に付けた仕様を、RUST_REQ22 が断る。
 func (requirements) RUST_REQ11(t *testing.T) { bodyDecoratorIsRejected(t) }
 
-// RUST_REQ12（単体テストの口）と RUST_REQ13（テストのにせもの）は、形を、まだ決めていない: 基底は、そのためのファイルを、出さない。
-func (requirements) RUST_REQ12(t *testing.T) { onlyBaseFiles(t) }
-func (requirements) RUST_REQ13(t *testing.T) { onlyBaseFiles(t) }
+func (requirements) RUST_REQ12(t *testing.T) {
+	runFixtures(t, "RUST_REQ12")
+	t.Run("missingCaseDoesNotCompile", missingCaseDoesNotCompile)
+	t.Run("noTestkitWithoutTests", noTestkitWithoutTests)
+	t.Run("coverage", coverage)
+}
+
+// RUST_REQ13 の、にせものの振る舞い: 言われていないにせもの、言われたにせもの、呼ばれた引数、入口の確かめと is
+func (requirements) RUST_REQ13(t *testing.T) {
+	runFixtures(t, "RUST_REQ13")
+	behaveOnly(t, "testkit", "new_ops_runs_the_real_wiring_on_the_fakes_and_records_the_calls", "a_told_fake_returns_or_throws_what_it_was_told",
+		"an_untold_fake_that_returns_a_value_panics_with_its_name", "is_steers_the_predicates_and_the_entry_check_applies_to_the_fake_unit")
+}
 
 func (requirements) RUST_REQ14(t *testing.T) { runFixtures(t, "RUST_REQ14") }
 
@@ -190,7 +200,7 @@ func (requirements) RUST_REQ23(t *testing.T) { rejects(t, "rust23", codeNoWord) 
 func TestEveryFixtureIsRequired(t *testing.T) {
 	cases := map[string]bool{
 		"RUST_REQ1": true, "RUST_REQ2": true, "RUST_REQ3": true, "RUST_REQ4": true, "RUST_REQ5": true, "RUST_REQ6": true, "RUST_REQ7": true,
-		"RUST_REQ8": true, "RUST_REQ9": true, "RUST_REQ10": true, "RUST_REQ14": true,
+		"RUST_REQ8": true, "RUST_REQ9": true, "RUST_REQ10": true, "RUST_REQ12": true, "RUST_REQ13": true, "RUST_REQ14": true,
 	}
 	for _, fx := range goldenFixtures {
 		if !cases[fx.req] {

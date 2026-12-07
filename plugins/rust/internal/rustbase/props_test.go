@@ -3,6 +3,7 @@ package rustbase
 import (
 	"github.com/mew-ton/hozo/plugins/rust/rustlang"
 
+	"encoding/json"
 	"os"
 	"path"
 	"reflect"
@@ -330,9 +331,13 @@ func seamsFollowTheUnit(t *testing.T) {
 		t.Errorf("wiring.rs が、継ぎ目を持つ配線 find を、中身のメソッド find_body として持たない")
 	}
 	for p, content := range plain {
-		if p != ops && p != wiring && files[p] != content {
+		// テストのモジュールは、継ぎ目のテストの口と、継ぎ目のにせもの（Requirement.RUST_REQ12、Requirement.RUST_REQ13）を持つので、変わる
+		if p != ops && p != wiring && !strings.HasPrefix(p, path.Join(view.Config.Dir, rustlang.TestModule)+"/") && files[p] != content {
 			t.Errorf("%s が、単位の継ぎ目で、変わった", p)
 		}
+	}
+	if !strings.Contains(files[path.Join(view.Config.Dir, rustlang.TestModule, fileTestFakes)], "pub struct SeamsFake {") {
+		t.Errorf("テストのモジュールが、継ぎ目のにせもの SeamsFake を持たない")
 	}
 	files, diags = emitOne(t, withConfig(view, func(c *ir.NamespaceConfig) { c.Seams = ir.Seams{"other.unused": "rust-note"} }))
 	if len(diags) > 0 || !reflect.DeepEqual(files, plain) {
@@ -363,11 +368,113 @@ func bindIsRejected(t *testing.T) {
 	}
 }
 
-// onlyBaseFiles は Requirement.RUST_REQ12、Requirement.RUST_REQ13: テストの口と、にせものの形は、まだ決めていないので、基底は、どの入力
-// にも、基底のファイル（mod.rs、types.rs、ops.rs、states.rs、wiring.rs）のほかを、出さない。
-func onlyBaseFiles(t *testing.T) {
-	for _, fx := range goldenFixtures {
-		checkShape(t, emitFixture(t, fx.name))
+// missingCaseDoesNotCompile は Requirement.RUST_REQ12: ケースの漏れは、コンパイルエラー。入力 testkit の振る舞いのテストから、葉
+// app.checkPassword の結果 t.Busy のケースのメソッド t_busy を除くと、cargo が、足りないメソッド（E0046）で止まる。
+func missingCaseDoesNotCompile(t *testing.T) {
+	files := emitFixture(t, "testkit")
+	test, err := os.ReadFile("testdata/testkit/behavior.rs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(string(test), "\n")
+	var kept []string
+	dropped := false
+	for i := 0; i < len(lines); i++ {
+		if strings.HasPrefix(strings.TrimSpace(lines[i]), "fn t_busy(") {
+			for ; strings.TrimRight(lines[i], " ") != "    }"; i++ {
+			}
+			dropped = true
+			continue
+		}
+		kept = append(kept, lines[i])
+	}
+	if !dropped {
+		t.Fatal("testdata/testkit/behavior.rs に、fn t_busy がない")
+	}
+	extra := map[string]string{"tests/behavior.rs": strings.Join(kept, "\n")}
+	for p, content := range readTree(t, "testdata/testkit/piggyback") {
+		extra[p] = content
+	}
+	out, err := compileCrate(t, "src", files, extra, "check", "--locked", "--tests")
+	if err == nil {
+		t.Fatal("ケースのメソッドの足りない CheckPasswordCases の実装が、コンパイルできた")
+	}
+	if !strings.Contains(out, "E0046") || !strings.Contains(out, "t_busy") {
+		t.Errorf("コンパイルエラーが、足りないメソッド t_busy を言わない:\n%s", out)
+	}
+}
+
+// noTestkitWithoutTests は Requirement.RUST_REQ12 の「テストのモジュール」: 口も、にせものも持たない出力（op も、述語で決まる分類も
+// ない名前空間）は、テストのモジュールを作らず、mod.rs に、その段がない。
+func noTestkitWithoutTests(t *testing.T) {
+	for p, content := range emitFixture(t, "testkit") {
+		if strings.HasPrefix(p, "src/t/") && (strings.Contains(p, "/testkit/") || strings.Contains(content, "pub mod testkit;")) {
+			t.Errorf("名前空間 t の出力が、テストのモジュールを持つ: %s", p)
+		}
+	}
+}
+
+// coverage は Requirement.RUST_REQ12 の「カバレッジを読む」: 入力 testkit の出力を測った、LCOV の形のカバレッジ（testdata/testkit/lcov.info。
+// cargo llvm-cov --lcov の書く形を、手で書いたもの）を読み、テストの対応表と突き合わせると、走ったケースが分かる。
+func coverage(t *testing.T) {
+	files := emitFixture(t, "testkit")
+	lcov, err := os.ReadFile("testdata/testkit/lcov.info")
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaves := "src/app/testkit/leaves.rs"
+	resp, err := Handler{}.Coverage(&plugin.CoverageRequest{
+		Coverage: plugin.File{Path: "/home/dev/shop/lcov.info", Content: string(lcov)},
+		Files:    []string{leaves, "src/app/ops.rs", "src/app/testkit/seams.rs"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !resp.Recognized {
+		t.Fatal("LCOV が、読める形と言われない")
+	}
+	// 測られたのは、記録のある二つだけ（seams.rs は、記録がない）。leaves.rs の二つの記録は、合わせる。src/other/… は、当たらない
+	hit := map[string][]int64{}
+	for _, f := range resp.Files {
+		for _, r := range f.Lines {
+			if r.Start != r.End {
+				t.Errorf("%s の範囲 %d-%d が、一行でない", f.Path, r.Start, r.End)
+			}
+			hit[f.Path] = append(hit[f.Path], r.Start)
+		}
+	}
+	want := map[string][]int64{leaves: {107, 108, 109, 110, 111, 112, 115, 120, 121}, "src/app/ops.rs": {150, 151}}
+	if !reflect.DeepEqual(hit, want) {
+		t.Fatalf("実行された行が違う:\n got %v\nwant %v", hit, want)
+	}
+	// テストの対応表の、ケースの本体の行が、一つでも実行されていれば、そのケースは走った
+	var m plugin.TestMap
+	if err := json.Unmarshal([]byte(files["src/app/testkit/hozo-tests.rust.json"]), &m); err != nil {
+		t.Fatal(err)
+	}
+	var ran []string
+	for _, test := range m.Tests {
+		for _, n := range hit[test.File] {
+			if test.Lines.Start <= n && n <= test.Lines.End {
+				ran = append(ran, test.Name)
+				break
+			}
+		}
+	}
+	if want := []string{"app.checkPassword/OK", "app.checkPassword/InvalidCredentials"}; !reflect.DeepEqual(ran, want) {
+		t.Errorf("走ったケースが違う: %v（%v のはず）", ran, want)
+	}
+
+	// 読めない形: 空行を除いた最初の行が TN: でも SF: でもない（go test -coverprofile の形）
+	resp, err = Handler{}.Coverage(&plugin.CoverageRequest{Coverage: plugin.File{Path: "c.out", Content: "\nmode: set\nx.go:1.1,2.2 1 1\n"}, Files: []string{leaves}})
+	if err != nil || resp.Recognized {
+		t.Errorf("go の形のカバレッジを、読める形と言った: %+v, %v", resp, err)
+	}
+	// 形の誤りは、行の番号を言う
+	for content, line := range map[string]string{"SF:a.rs\nDA:x,1\n": "2 行目", "TN:\nDA:1,1\n": "2 行目", "SF:a.rs\nnot lcov\n": "2 行目"} {
+		if _, err := (Handler{}).Coverage(&plugin.CoverageRequest{Coverage: plugin.File{Path: "lcov.info", Content: content}}); err == nil || !strings.Contains(err.Error(), line) {
+			t.Errorf("%q: 誤りが、%s を言わない: %v", content, line, err)
+		}
 	}
 }
 
@@ -388,8 +495,14 @@ func sameNamespaceOtherDir(t *testing.T) {
 	}
 	for p, content := range first {
 		moved := "elsewhere/out" + strings.TrimPrefix(p, view.Config.Dir)
-		if second[moved] != content {
-			t.Errorf("%s が、別の out の出力 %s と違う:\n%s", p, moved, firstDiff(content, second[moved]))
+		got := second[moved]
+		if strings.HasPrefix(p, path.Join(view.Config.Dir, rustlang.TestModule)+"/") {
+			// テストのモジュールのファイルは、N の名前を、完全なパスで書き、対応表は、自分のパスを書く: それだけが違う
+			got = strings.ReplaceAll(got, "crate::elsewhere::out::", "crate::"+strings.ReplaceAll(view.Config.Dir, "/", "::")+"::")
+			got = strings.ReplaceAll(got, `"file": "elsewhere/out/`, `"file": "`+view.Config.Dir+"/")
+		}
+		if got != content {
+			t.Errorf("%s が、別の out の出力 %s と違う:\n%s", p, moved, firstDiff(content, got))
 		}
 	}
 }
