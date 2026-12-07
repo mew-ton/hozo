@@ -181,6 +181,8 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/rust-valid/internal/rustvalid` | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk`、`plugins/rust/rustlang`、`plugins/valid/validvocab` |
 | `plugins/rust-valid/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/rust-valid/internal/spec/rustvalidtest` | — |
+| `plugins/rust-design` | `plugins/language/go/sdk`、`plugins/rust-design/internal/rustdesign` |
+| `plugins/rust-design/internal/rustdesign` | `plugins/language/go/ir`、`plugins/language/go/plugin`、`plugins/language/go/sdk`、`plugins/rust/rustlang` |
 | `plugins/rust-design/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/rust-design/internal/spec/rustdesigntest` | — |
 | `plugins/go-valid` | `plugins/go-valid/internal/govalid`、`plugins/language/go/sdk` |

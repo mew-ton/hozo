@@ -59,13 +59,13 @@ var (
 	// pluginProjects は、プラグインのプロジェクト（plugins/ の下の名前）。仕様は、トランスパイラが plugins/<名前>/spec/<名前>.hozo、語彙の
 	// プラグイン（cli、db、http、valid）が plugins/<名前>/spec/requirements.hozo。置き場は
 	// plugins/<名前>/internal/spec で、置き換えたつもりでビルドするのは、そのプラグインのモジュールの、全部。
-	pluginProjects = []string{"cli", "db", "go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid", "http", "rust", "rust-valid", "valid"}
+	pluginProjects = []string{"cli", "db", "go", "go-cli", "go-design", "go-http", "go-sqlite", "go-valid", "http", "rust", "rust-design", "rust-valid", "valid"}
 	// languageDirs は、語彙のプラグイン language のプロジェクト（plugins/language/hozo.toml）の置き場: IR の型（go/ir。手で書いたファイルも
 	// 置いてある）と、プラグインとのやり取りの形（go/plugin）。
 	languageDirs = []string{filepath.Join("plugins", "language", "go", "ir"), filepath.Join("plugins", "language", "go", "plugin")}
 	// languageUsers は、language の生成物を置き換えたつもりでビルドする、Go のモジュール（リポジトリのルートからの相対パス）:
 	// language が外へ出すパッケージを require するもの、全部。
-	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", mainDir}
+	languageUsers = []string{"plugins/language", "plugins/go", "plugins/rust", "plugins/valid", "plugins/db", "plugins/http", "plugins/cli", "plugins/go-valid", "plugins/go-sqlite", "plugins/go-http", "plugins/go-cli", "plugins/go-design", "plugins/rust-valid", "plugins/rust-design", mainDir}
 )
 
 // user は、生成物を置き換えたつもりでビルドする先: Go のモジュール dir（リポジトリのルートからの相対パス）の、パッケージ pkgs。

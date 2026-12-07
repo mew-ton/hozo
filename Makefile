@@ -6,7 +6,7 @@ MODULES := $(PLUGIN_MODULES) main tests tools/selfgen
 # Rust のクレート（docs/packages.md「Rust のクレート」）。サンプルのクレートは、入れない: tests の TestSamples が動かす
 CRATES := plugins/rust/runtime
 # 実装（main パッケージ）を持つプラグイン
-WASM_PLUGINS := go rust go-valid go-sqlite go-http go-cli go-design http valid db cli rust-valid
+WASM_PLUGINS := go rust go-valid go-sqlite go-http go-cli go-design http valid db cli rust-valid rust-design
 # go.work があっても、使わない: モジュールが、自分の go.mod だけでビルドできることを、確かめる（docs/packages.md「モジュール」）
 export GOWORK := off
 
