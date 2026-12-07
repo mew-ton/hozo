@@ -15,14 +15,14 @@ import (
 )
 
 // Names は、語彙を配るプラグインの名前（リポジトリの plugins/ にあるもの。配る語彙の名前空間は、design が prd、ほかは、名前と同じ）。
-var Names = []string{"browser", "db", "design", "fs", "http", "language", "valid"}
+var Names = []string{"browser", "cli", "db", "design", "fs", "http", "language", "valid"}
 
 // files は、プラグインの名前 → 語彙のファイルの、プラグインのディレクトリからの相対パス（マニフェストの vocabulary と同じ並び）。
-var files = map[string][]string{"browser": {"spec/browser.hozo"}, "db": {"spec/db.hozo"}, "design": {"spec/prd.hozo"}, "fs": {"spec/fs.hozo"},
+var files = map[string][]string{"browser": {"spec/browser.hozo"}, "cli": {"spec/cli.hozo"}, "db": {"spec/db.hozo"}, "design": {"spec/prd.hozo"}, "fs": {"spec/fs.hozo"},
 	"http": {"spec/http.hozo"}, "language": {"spec/language.hozo", "spec/ir.hozo", "spec/plugin.hozo"}, "valid": {"spec/valid.hozo"}}
 
 // contracts は、プラグインの名前 → 約束の名前空間（マニフェストの contracts と同じ）。約束を持たないプラグインは、ない。
-var contracts = map[string]string{"db": "db.contracts", "http": "http.contracts", "language": "language.contracts", "valid": "valid.contracts"}
+var contracts = map[string]string{"cli": "cli.contracts", "db": "db.contracts", "http": "http.contracts", "language": "language.contracts", "valid": "valid.contracts"}
 
 // repoPlugins は、リポジトリの plugins/ の絶対パス（このファイルの場所から求める）。
 func repoPlugins(t testing.TB) string {

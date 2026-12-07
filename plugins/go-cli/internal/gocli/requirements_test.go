@@ -11,8 +11,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/go-cli/internal/spec/goclitest"
 )
 
-// TestRequirements は、go-cli 自身の要求（plugins/go-cli/spec/go-cli.hozo の hozo.gocli.Requirement）を、仕様から作った口
-// （goclitest.RunRequirements）で走らせる。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
+// TestRequirements は、go-cli 自身の要求（plugins/go-cli/spec/go-cli.hozo の hozo.gocli.Requirement）と、語彙 cli の約束
+// （plugins/cli/spec/cli.hozo の cli.contracts.Run）を、仕様から作った口（goclitest.RunRequirements）で走らせる。要求か約束のケースを足せば、
+// requirements のメソッドを書くまで、ここがコンパイルできない。
 func TestRequirements(t *testing.T) {
 	goclitest.RunRequirements(t, requirements{})
 }
@@ -68,6 +69,26 @@ func (requirements) GOCLI_REQ19(t *testing.T) { rejects(t, "cli14", codeCLIDefau
 // ---- 断らずに、warning で知らせる要求
 
 func (requirements) GOCLI_REQ20(t *testing.T) { outputNoCommands(t) }
+
+// ---- 語彙 cli の約束（plugins/cli/spec/cli.hozo の cli.contracts.Run）。生成した CLI を動かして確かめる
+
+// 引数の解釈: コマンドラインの形、フラグと位置引数と環境変数、値が与えられなかったときの扱い、誤りの 64、制約の確かめ。
+func (requirements) Arguments(t *testing.T) {
+	behave(t, "commands", "TestTool", "TestDemo", "TestAddInput", "TestCopyInput", "TestMoveInput", "TestBare")
+	behave(t, "shapes", "TestRequired", "TestValidate", "TestSameArguments")
+}
+
+// 実行と、終了コードと、既定の表示: 成功の 0、例外の終了コード（@cli.exitCode か 70）、表示そのものの失敗、JSON の形。
+func (requirements) Outcome(t *testing.T) {
+	behave(t, "commands", "TestTool", "TestDemo", "TestPresenter", "TestJSONPresenter")
+	behave(t, "shapes", "TestThrown")
+}
+
+// 使い方の表示: 全体の使い方と、コマンドごとの使い方の並びと付記。
+func (requirements) Usage(t *testing.T) {
+	behave(t, "commands", "TestTool", "TestDemo")
+	behave(t, "shapes", "TestUsage")
+}
 
 // behaviorTests は、要求が走らせる、入力ごとの behavior_test.go のテスト。TestEveryBehaviorIsRequired が、入力の
 // behavior_test.go のテストと、ちょうど同じであることを確かめる。

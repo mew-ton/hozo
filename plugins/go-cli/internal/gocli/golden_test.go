@@ -23,7 +23,7 @@ var goldenFixtures = []struct {
 	covers   string
 	behavior bool
 }{
-	{name: "commands", covers: "hozo.gocli.Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5 の各行", behavior: true},
+	{name: "commands", covers: "hozo.gocli.Requirement.GOCLI_REQ1、Requirement.GOCLI_REQ2、Requirement.GOCLI_REQ3、Requirement.GOCLI_REQ4、Requirement.GOCLI_REQ5 と、cli.contracts.Run の各行", behavior: true},
 	{name: "shapes", covers: "hozo.gocli.Requirement.GOCLI_REQ3: フィールドの型と、例外が引数を持つかどうかによらず、同じ形（docs/testing.md「プラグインの統合テスト」の「型に依らない形の確かめ」）", behavior: true},
 	{name: "locals", covers: "名前空間のパッケージの名前が、生成したコードの局所の名前や、標準ライブラリのパッケージの名前と当たるとき（plugins/go/spec/go.hozo の Requirement.GO_REQ2 の「パッケージと import パス」の import の名前）", behavior: true},
 }
@@ -634,10 +634,8 @@ func TestManifest(t *testing.T) {
 		"protocol": regexp.MustCompile(`(?m)^protocol\s*=\s*"` + regexp.QuoteMeta(ir.Version) + `"$`),
 		// 提供するトランスパイラは一つ: 名前は TranspilerName、言語は go
 		"transpiler": regexp.MustCompile(`(?m)^\[\[transpiler\]\]\nname\s*=\s*"` + regexp.QuoteMeta(TranspilerName) + `"\nlanguage\s*=\s*"go"$`),
-		// Go の基底 go と、検証の go-valid に相乗りする
-		"requires": regexp.MustCompile(`(?m)^requires\s*=\s*\["go", "go-valid"\]$`),
-		// cli の語彙は、このプラグインが提供する
-		"vocabulary": regexp.MustCompile(`(?m)^vocabulary\s*=\s*\["cli\.hozo"\]`),
+		// Go の基底 go と、検証の go-valid に相乗りし、語彙 cli は、語彙のプラグイン cli から読む（決定 CLI_ADR1）
+		"requires": regexp.MustCompile(`(?m)^requires\s*=\s*\["go", "go-valid", "cli"\]$`),
 	}
 	for name, re := range checks {
 		if !re.MatchString(s) {
@@ -647,7 +645,8 @@ func TestManifest(t *testing.T) {
 	if strings.Count(s, "[[transpiler]]") != 1 {
 		t.Errorf("提供するトランスパイラは一つ:\n%s", s)
 	}
-	if _, err := os.Stat(filepath.Join("..", "..", "cli.hozo")); err != nil {
-		t.Errorf("plugins/go-cli/cli.hozo がない: %v", err)
+	// 語彙は、配らない（語彙 cli を配るのは、語彙のプラグイン cli）
+	if regexp.MustCompile(`(?m)^vocabulary\s*=`).MatchString(s) {
+		t.Errorf("マニフェストに vocabulary がある:\n%s", s)
 	}
 }

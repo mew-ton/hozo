@@ -123,7 +123,7 @@ func TestLoadManifestRepoGoCLI(t *testing.T) {
 	if len(diags) != 0 || m == nil {
 		t.Fatalf("m=%+v diags=%+v", m, diags)
 	}
-	if tr := m.Transpiler("go-cli"); tr == nil || tr.Language != "go" || len(m.Transpilers) != 1 || !reflect.DeepEqual(m.Vocabulary, []string{"cli.hozo"}) {
+	if tr := m.Transpiler("go-cli"); tr == nil || tr.Language != "go" || len(m.Transpilers) != 1 || len(m.Vocabulary) != 0 {
 		t.Errorf("%+v", m)
 	}
 }
