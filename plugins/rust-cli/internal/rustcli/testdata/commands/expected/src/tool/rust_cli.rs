@@ -68,8 +68,8 @@ fn run_emit(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
             hozo_runtime::cli::thrown::<super::CheckFailed>(1, exception_check_failed),
             hozo_runtime::cli::thrown::<super::ConfigInvalid>(2, exception_config_invalid),
             hozo_runtime::cli::thrown::<super::Busy>(70, exception_busy),
-            hozo_runtime::cli::thrown::<super::UnknownName>(64, exception_unknown_name),
             hozo_runtime::cli::thrown::<crate::fail::Crashed>(70, exception_crashed),
+            hozo_runtime::cli::thrown::<super::UnknownName>(64, exception_unknown_name),
         ]),
     }
 }
