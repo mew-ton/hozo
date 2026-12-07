@@ -117,7 +117,7 @@ func TestForRunsInOrderAndCollects(t *testing.T) {
 	}
 }
 
-// 約束 language.contracts.Base.Statements の「空の値は、省略可能な位置でも、空の値」: 一度も集めなかった並びを、省略可能な並びの
+// 約束 language.contracts.Base.Statements の「空の値は、省略可能な位置でも、空の値」: 一度も `collect` しなかった並びの `val` を、省略可能な並びの
 // 位置に返すと、空の並び（Go では、長さ 0 の nil でないスライス）で、値がない（nil）ことにならない
 func TestEmptyListStaysEmptyInOptional(t *testing.T) {
 	o, _ := newOps()
