@@ -774,9 +774,9 @@ func jsonNumberKey(n string) (key string, ok bool) {
 	return sign + trimmed + "e" + strconv.FormatInt(e+shift, 10), true
 }
 
-// jsonEmpty は、省略可能なフィールド（タグに omitempty がある）の値が、値がない（キーを省く）値か。配列とインデックスの model
-// （Go の slice と map）は、nil のときだけ: 長さ 0 の nil でない値は、空の値で、キーと [] と {} を書く（決定 GO_ADR95。
-// encoding/json の omitempty は、長さ 0 なら省く）。基底が出さない形（固定長の配列、文字列）は、encoding/json と同じ。
+// jsonEmpty は、省略可能なフィールド（タグに omitempty がある）の値が、キーを省く値か。slice と map では、encoding/json の
+// omitempty と違う（書く側の決まりは、Requirement.GO_REQ5 の「書く側の決まり」。決定 GO_ADR95）。基底が出さない形（固定長の配列、
+// 文字列）は、encoding/json と同じ。
 func jsonEmpty(v reflect.Value) bool {
 	switch v.Kind() {
 	case reflect.Map, reflect.Slice:
