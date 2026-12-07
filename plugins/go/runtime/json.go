@@ -775,8 +775,8 @@ func jsonNumberKey(n string) (key string, ok bool) {
 }
 
 // jsonEmpty は、省略可能なフィールド（タグに omitempty がある）の値が、キーを省く値か。slice と map では、encoding/json の
-// omitempty と違う（書く側の決まりは、Requirement.GO_REQ5 の「書く側の決まり」。決定 GO_ADR95）。基底が出さない形（固定長の配列、
-// 文字列）は、encoding/json と同じ。
+// omitempty と違う（書く側の決まりは、Requirement.GO_REQ5 の「書く側の決まり」。決定 GO_ADR95）。タグに omitempty を付けて基底が
+// 出すことのない形（固定長の配列、文字列。省略可能な文字列は *string）は、encoding/json と同じ。
 func jsonEmpty(v reflect.Value) bool {
 	switch v.Kind() {
 	case reflect.Map, reflect.Slice:
