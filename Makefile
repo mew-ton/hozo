@@ -1,7 +1,7 @@
 .PHONY: build plugins generate vet test tidy
 # Go のモジュール（docs/packages.md「モジュール」）。リポジトリのルートは、モジュールではない: どの道具も、モジュールごとに走らせる。
 # 並びは、依存の向き（先のものを、後のものが require する）
-PLUGIN_MODULES := plugins/go/runtime plugins/language plugins/go plugins/rust plugins/valid plugins/db plugins/http plugins/cli plugins/go-valid plugins/go-sqlite plugins/go-http plugins/go-cli plugins/go-design plugins/rust-valid
+PLUGIN_MODULES := plugins/go/runtime plugins/language plugins/go plugins/rust plugins/valid plugins/db plugins/http plugins/cli plugins/go-valid plugins/go-sqlite plugins/go-http plugins/go-cli plugins/go-design plugins/rust-valid plugins/rust-design
 MODULES := $(PLUGIN_MODULES) main tests tools/selfgen
 # Rust のクレート（docs/packages.md「Rust のクレート」）。サンプルのクレートは、入れない: tests の TestSamples が動かす
 CRATES := plugins/rust/runtime

@@ -1,0 +1,109 @@
+// トランスパイラ rust-design の決定の記録（RUSTDESIGN_ADR1〜RUSTDESIGN_ADR5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** トランスパイラ rust-design の決定。RUSTDESIGN_ADR1〜RUSTDESIGN_ADR5 */
+  classify Decision000 of never {
+    /**
+     * 要求ごとの、テストの入れ物の口を Rust で出す相乗り `rust-design` の持ち物は、`plugins/rust-design/` に置く。
+     *
+     * | もの | 置き場 |
+     * |---|---|
+     * | 決定の記録（接頭語 `RUSTDESIGN`、名前は `RUSTDESIGN_ADR<番号>`） | `plugins/rust-design/spec/decisions/` |
+     * | 要求（出力の形と、仕様を断る決まりと、warning で知らせる決まり。名前は `RUSTDESIGN_REQ<番号>`。名前空間 `hozo.rustdesign`） | `plugins/rust-design/spec/rust-design.hozo` |
+     * | マニフェスト（トランスパイラ `rust-design`、言語 `rust`。`requires` は `rust` と `design`。オプション `requirements`） | `plugins/rust-design/hozo-plugin.toml` |
+     * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-design/`（Go のモジュール） |
+     * | 生成したコードが使う型 | クレート `hozo-runtime` のモジュール `testing` の `Suite`（`plugins/rust/runtime/`。形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`） |
+     *
+     * - 要求の番号は、`go-design` の要求（`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ1`〜`GODESIGN_REQ14`）と揃えない: `go-design` の
+     *   番号の半分ほどは、`rust-design` が持たないフローの決まり（E2E テストの口と、フローの op の形）に使われている。
+     * - 読む語彙は、設計の図の語彙のうち、`prd.ref`、`prd.retired`、`prd.business.flow`（フローを断るためだけ）。
+     *
+     * @adr.context 要求ごとの、テストの入れ物の口を出すトランスパイラは、Go の `go-design` だけだった。作り直す hozoc（Rust）の仕様（`main/spec/`）は、
+     *   要求を、語彙 `prd` で書き、その入れ物の口を、Rust のテストから満たす必要がある。Rust の基底 `rust`（`plugins/rust/`）は、語彙を知らないで決まる
+     *   ものだけを出す。
+     * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-design`
+     *   （接頭語 `RUSTDESIGN`）が加わる。Go のモジュール `plugins/rust-design` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。
+     * @adr.alternative `go-design` に、Rust の出力も出させる（言語ごとに、出す形を切り替える）: 一つのトランスパイラは、一つの言語の基底に相乗りする
+     *   （マニフェストの `language`）。Go の口と Rust の口は、置き場も、名前の規則の写し（`plugins/go/golang` と `plugins/rust/rustlang`）も違う
+     * @adr.alternative 要求の入れ物の口を、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo` の頭の説明）。
+     *   要求は、語彙 `prd` と、オプション `requirements` で決まる
+     */
+    @adr.proposed
+    RUSTDESIGN_ADR1;
+
+    /**
+     * 要求の入れ物は、トレイト `Requirements` の、要求ごとのメソッド `fn <メソッド>(&self, t: &mut hozo_runtime::testing::Suite)` で、走らせる関数
+     * `run_requirements(c: &dyn Requirements)` は、要求ごとに、`hozo_runtime::testing::Suite` のケースを一つ走らせる。ケースの本体は、新しい `Suite` を
+     * 作り、入れ物に渡し、入れ物が返った後に、その `Suite` の `finish` を呼ぶ。
+     *
+     * - 人は、入れ物の中に、ケースを `t.case("<名前>", || { … });` で、いくつでも書ける。ケースを書かずに、`panic!` で落としてもよい。
+     * - 入れ物の中のケースが一つでも落ちれば、その要求のケースが落ち、ほかの要求のケースは、続けて走る。
+     * - テストの名前は、要求の名前（`<分類の FQN>.<ケース>`）。テストの対応表の `lines` は、要求ごとのケースの、クロージャの本体の三行。
+     *
+     * @adr.context Go の `go-design` の入れ物は、要求ごとのメソッド `<メソッド>(t *testing.T)` で、人は、中に、サブテスト（`t.Run`）を書く。Rust の
+     *   標準のテストには、サブテストがない。基底 `rust` の単体テストの口は、走らせる関数一つが、ケースを `hozo_runtime::testing::Suite` で一つずつ走らせ、
+     *   ケースの中の `panic!` を受け止める（決定 RUST_ADR74）。要求の入れ物の中に、いくつのケースを、どう書くかを、決める必要があった。
+     * @adr.consequence 人が書く Rust のテストは、`#[test]` 一つで、すべての要求の入れ物を走らせる。入れ物の中のケースの名前は、落ちたときの
+     *   `Suite::finish` の文面にだけ出て、テストの対応表には、載らない（求めるのは、要求ごとの入れ物で、中のケースの数は、決めない）。
+     * @adr.alternative 入れ物を、引数のないメソッド `fn <メソッド>(&self)` にする: 中に、いくつものケースを書くと、最初に落ちたケースで止まり、
+     *   残りのケースが走らない。人が `Suite` を自分で作れば避けられるが、要求ごとに、同じ三行を書くことになる
+     * @adr.alternative 走らせる関数の `Suite` を、そのまま入れ物に渡す: `Suite::case` のクロージャの中からは、同じ `Suite` を、借りられない
+     *   （`&mut` を、二つ同時に持てない）
+     * @adr.alternative 要求ごとに、`#[test]` の関数を出す: 生成したファイルは、人の、口を満たす型を知らない。`#[cfg(test)]` を付ければ、ライブラリの
+     *   クレートの外のテスト（`tests/`）から、使えない
+     */
+    @adr.proposed
+    RUSTDESIGN_ADR2;
+
+    /**
+     * 口は、相乗りのファイル `<Dir(U, N)>/rust_design.rs` に出し、テストの対応表は、`<Dir(U, N)>/hozo-tests.rust-design.json` に出す。要求が一つもない
+     * 出力でも、`rust_design.rs` を、ヘッダの一行だけで出す。
+     *
+     * @adr.context 基底 `rust` の `mod.rs` は、単位の `transpilers` の相乗りごとに、`pub mod <モジュールの名前>;` を書く。相乗りの、テストのコードは、
+     *   自分のファイル（相乗りのモジュール）に置き、テストの対応表は `<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`（決定 RUST_ADR73。
+     *   `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。Go の `go-design` は、要求も、フローもない単位には、ファイルを
+     *   出さない。
+     * @adr.consequence 人のコードは、`<N のパス>::rust_design::run_requirements` と書く。要求のない単位は、warning（`RUSTDESIGN_REQ8`）で知らせるだけで、
+     *   コンパイルできる。
+     * @adr.alternative 要求のない単位には、ファイルを出さない（`go-design` と同じ）: 基底の `mod.rs` が宣言するモジュールのファイルがなく、
+     *   コンパイルできない
+     * @adr.alternative 口を、基底のテストのモジュール `testkit` の下に置く: `testkit` のファイルと名前は、基底のもので、相乗りが足すと、当たりうる
+     */
+    @adr.proposed
+    RUSTDESIGN_ADR3;
+
+    /**
+     * `rust-design` は、フロー（印 `prd.business.flow` の付いた、単位の対象の op）の、E2E テストの口を出さず、フローを持つ単位を、
+     * `RUSTDESIGN_REQ7` で断る。
+     *
+     * @adr.context Go の `go-design` は、フローごとに、E2E テストのケースを受け取る口（`<Op>FlowCase`、`FlowCases`、`RunFlows`）を出す。作り直す
+     *   hozoc（Rust）の仕様は、フローを持たず、先に要るのは、要求の入れ物だけ。Rust のフローのケースの形（`Given` と `Then` を、クロージャで持つか、
+     *   トレイトのメソッドにするか）は、決めていない。
+     * @adr.consequence フローを書いた仕様を、`rust-design` を並べた単位で出力すると、診断で止まる。E2E テストの口を足すときは、新しい要求を足し、
+     *   `RUSTDESIGN_REQ7` を欠番にする。
+     * @adr.alternative フローを読み飛ばす: フローを足しても、E2E テストのケースが要らないことになり、黙って、ハーネスが欠ける
+     * @adr.alternative フローの口も、今、出す: 使う仕様がなく、形を、使う側から確かめられない
+     */
+    @adr.proposed
+    RUSTDESIGN_ADR4;
+
+    /**
+     * 言語によらない決まりのうち、`go-design` の要求にしか書かれていないもの（要求の分類を言うオプション `requirements` の意味と、断る条件、
+     * 指している設計の集め方と並び、どこからも指されていない要求を warning にすること、印 `prd.retired` の付いたケースを要求に数えないこと）は、
+     * `rust-design` の要求が、`plugins/go-design/spec/go-design.hozo` の要求（`Requirement.GODESIGN_REQ4`、`GODESIGN_REQ5`、`GODESIGN_REQ10`、
+     * `GODESIGN_REQ14`）を名指して、従う。エラーコードは、`rust-design` の要求のもの（`RUSTDESIGN_REQ5`、`RUSTDESIGN_REQ9`）。
+     *
+     * @adr.context 要求のテストの、言語によらない決まりの持ち主は `ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」だが、そこは、
+     *   オプションの名前、断る条件、指している設計の並びを決めておらず、それらは、`go-design` の要求の説明だけにあった。
+     * @adr.consequence 同じ仕様と、同じ `requirements` から、`go-design` と `rust-design` は、同じ要求に、同じ名前のテストと、同じ指している設計の一覧を
+     *   出す。`go-design` の要求を変えると、`rust-design` の振る舞いも変わる。
+     * @adr.alternative 決まりを、`rust-design` の要求に書き写す: 同じ決まりを、二か所に持ち、片方だけが直りうる
+     * @adr.alternative 決まりを、語彙 `design` の約束（言語によらない約束の分類）に移してから、両方が名指す: 持ち主を移すのは、`go-design` と語彙
+     *   `design` の決定で、この相乗りを作る作業の範囲を超える
+     */
+    @adr.proposed
+    RUSTDESIGN_ADR5;
+  }
+}

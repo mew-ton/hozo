@@ -1,0 +1,20 @@
+# rust-design 自身の要求（spec/rust-design.hozo）と、決定の記録（spec/decisions/）。このディレクトリを、一つの Hozo のプロジェクトにする
+# （plugins/rust-valid/hozo.toml と同じ形。プラグインの実装は Go なので、単位が出すのは Go）
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = [".."]
+# 決定を書く語彙 adr と、要求を書く語彙 prd（プラグイン design）と、誤りの印 @error（プラグイン language）
+vocabularies = ["design", "language"]
+
+# Go のモジュールの名前（このプラグインの go.mod の module と同じもの）
+[options.go]
+module = "github.com/mew-ton/hozo/plugins/rust-design"
+
+# 要求ごとの、テストの入れ物の口は go-design
+[[emit]]
+namespace   = "hozo.rustdesign"
+transpilers = ["go", "go-design"]
+out         = "internal/spec"
+
+[emit.options.go-design]
+requirements = ["hozo.rustdesign.Requirement"]
