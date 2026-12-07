@@ -24,7 +24,7 @@
 // （タグに omitempty のないフィールド）のキーがない JSON と、nil を持てない Go の型の位置の null は、error（読み方の全体は、
 // 同じ要求の「読む側の決まり」）。
 //
-//	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする。空の配列と、空のインデックスの model は、値がなくても（nil でも）、[] と {} で書く。省略可能なフィールドのキーを省くのは、値が nil のときだけ
+//	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする（書く側の決まりは、Requirement.GO_REQ5 の「書く側の決まり」。決定 GO_ADR95）
 //	func UnmarshalJSON(data []byte, dst any) error   // JSON の data を、dst（ポインタ）の指す先に読む。読めない値は、error
 //	type JSONArm struct { Type reflect.Type; Keys []string; Tag, Value string; Wrap bool }   // union のアーム一つと、見分け方
 //	type JSONConst struct { At int; Key, Value string }                                      // リテラルの型のフィールド一つ

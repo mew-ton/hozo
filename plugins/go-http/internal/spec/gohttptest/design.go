@@ -140,7 +140,7 @@ type Requirements interface {
 	// ```go
 	// // httpWriteResult は、op が成功したときの応答。何を返すかは、実行時に、out で決める:
 	// // 返す値がない（戻り値のない op は nil を渡す。省略可能な戻り値で、値がない）なら、204 で本文なし。
-	// // あれば、200 と、その JSON。値のない配列（nil）は空の配列 [] に、値のない、インデックスの model（nil のマップ）は空のオブジェクト {} にする。
+	// // あれば、200 と、その JSON。nil の配列は空の配列 [] に、nil のマップ（インデックスの model）は空のオブジェクト {} にする。
 	//
 	//	func httpWriteResult(w http.ResponseWriter, out any) {
 	//		v := reflect.ValueOf(out)
@@ -172,7 +172,7 @@ type Requirements interface {
 	// - `httpWriteError` は、経路の op のどれかが投げうる例外（`Op.signature.exceptions`）のうち、`@http.status(code)` を持つものを、最初に現れた順（op の宣言順、その中は `exceptions` の順）に、例外ごとに一行 `case httpThrown[<例外の型>](w, err, <code>):`。引数を持つ例外も、持たない例外も、同じ形（引数の数と型は、行を変えない）。例外の型は、その名前空間の型の置き場の入口のパッケージから import する。`@http.status` を持つ例外が一つもなければ、`switch` を書かず、いつも 500（`httpInternal(w, r, err, o)` の一行）。500 は、どれも補助 `httpInternal` が返す: `o` に `WithInternalError` の関数があれば、それを、request とエラーで呼んでから、500 と `{"error":"internal"}`。
 	// - 例外は値の型で見分ける。葉の実装が例外をポインタで返せば、見分けられずに 500 になる（基底の `throw` は値で返す。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「exception」）。
 	// - **値の JSON の読み書き**（決定 GOHTTP_ADR29）: 基底の型の値を、JSON から読む所（`body` が読むキーの値、`bodyObj` が読む本文の全体）は、いつも、`runtime.UnmarshalJSON(…, dst)`: 省略可能でないフィールドのキーがない JSON と、省略可能でない位置の `null` は、読めない値（`plugins/language/spec/language.hozo` の `Base.JSON`。Go での読み方は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ5`（JSON の表）の「読む側の決まり」）。`body` が、本文を、キーごとの JSON に分ける所は、`json.Unmarshal` のまま。
-	// - **union の読み書き**（と、リテラルの型のフィールドと、日時の scalar の読み書き）: 経路の op の、本文、結果、`@http.status` を持つ例外の引数の型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型（`datetime`、`date`、`time`。何段の scalar を経ても）の scalar が、一つでもあれば、補助の中の `json.Marshal(v)`（`httpWriteJSON`）を `runtime.MarshalJSON(v)` に替える。一つもなければ、書く側の補助のテキストは、`encoding/json` を、そのまま使う（空の `T[]?` のキーが消え、約束 `language.contracts.Base.JSON` と食い違う: 未決: #532）。
+	// - **union の読み書き**（と、リテラルの型のフィールドと、日時の scalar の読み書き）: 経路の op の、本文、結果、`@http.status` を持つ例外の引数の型の中に、union か、リテラルの型のフィールドを持つ model か、元が日時の核の型（`datetime`、`date`、`time`。何段の scalar を経ても）の scalar が、一つでもあれば、補助の中の `json.Marshal(v)`（`httpWriteJSON`）を `runtime.MarshalJSON(v)` に替える。一つもなければ、書く側の補助のテキストは、`encoding/json` を、そのまま使う（未決: #532）。
 	//   - 読み書きの中身と、それが要る表（union のアーム、リテラルの型のフィールド、日時の scalar）は、基底が持つ（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ5`（JSON の表）。パッケージ runtime の説明（plugins/go/runtime/doc.go）の `MarshalJSON`、`UnmarshalJSON`。決定 GO_ADR64、GO_ADR65）。go-http は、表も、読み書きの補助も、出さない。形の約束は、`plugins/language/spec/language.hozo` の `language.contracts.Base` と、HTTP が足す分（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ2`（値の JSON）、`Wire.HTTP_REQ3`（union））。
 	//
 	// - 補助に、受け付けない型の値が渡ることは、plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ10（ヘッダかクエリから読むフィールドの型は、文字列一つから読める型）、HTTP_REQ11（通信に出る型の中の union は、通信に出せる union）、HTTP_REQ22（本文の項目のフィールドの型は、リテラルの型そのものでない）が先に断るので、ない（そのときの振る舞いは、決めない）。読む先を型引数にしないのは、省略可能な読む先（`**T`）と、そうでない読む先（`*T`）を、一つの関数で、型を書かずに受け取れないため（Go は、その二つの和の制約から T を推論できない）。

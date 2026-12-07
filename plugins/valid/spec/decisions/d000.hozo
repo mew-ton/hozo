@@ -186,7 +186,7 @@ namespace hozo.decisions {
      *   （`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ4`）。`rust-valid` の振る舞いは、約束どおりになる。値のない `T[]?` と、
      *   空の配列を、基底が言い分けること（決定 LANG_ADR162）に、この決まりは、乗る。
      * @adr.alternative 値のない `T[]?` を、要素の数 0 として確かめる: 省略可能なフィールドの、ほかの制約（`@valid.min`、`@valid.format`）は、
-     *   値がなければ確かめないのに、配列の `length` だけが違う。`T[]?` と `@valid.length(min: 1)` で、「ない」を書けなくなる
+     *   値がなければ確かめないのに、配列の `length` だけが違う。`T[]?` に `@valid.length(min: 1)` を付けると、値がないことが違反 `count` になり、「ないか、1 個以上」を言えない
      */
     @adr.proposed
     VALID_ADR9;

@@ -1579,7 +1579,8 @@ namespace hozo.decisions {
      *   タグ `,omitempty` のフィールドを、Go の標準の `encoding/json` と同じく、長さ 0 なら省いていた（`runtime` の `jsonEmpty`）ので、
      *   空の配列を書いて読むと「ない」になった。配線では、`val xs: T[];` を `var xs []T`（`nil`）で宣言し、一度も集めなければ `nil` のまま、
      *   `T[]?` の位置に、そのまま置いていた。
-     * @adr.consequence 省略可能でない配列の値を、省略可能な配列の位置に置く配線の出力に、`runtime.PresentList` の呼び出しが増える。
+     * @adr.consequence 省略可能でない配列か、インデックスの model の値を、省略可能な位置に置く配線の出力に、`runtime.PresentList` と
+     *   `runtime.PresentIndex` の呼び出しが増える。
      *   基底が出した型の値を、`runtime.MarshalJSON` でなく、`encoding/json` で書く相乗りは、長さ 0 の、省略可能な配列のキーを省く。
      * @adr.alternative 集める先の `val` を、長さ 0 の `nil` でないスライス（`xs := []T{}`）で宣言する: 集めた値は直るが、人の書く葉が返した
      *   `nil` と、JSON の `null` を読んだ値は、省略可能な位置で、「ない」のまま

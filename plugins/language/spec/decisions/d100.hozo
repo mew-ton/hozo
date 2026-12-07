@@ -1805,9 +1805,9 @@ namespace hozo.decisions {
     /**
      * 省略可能な値がないことと、空の値（空の配列、空のインデックスの model）は、別の値。言語の基底が出したコードは、この二つを言い分け、
      * JSON に書いて読んでも、変わらない: 値のない `T[]?` のフィールドは、キーを省き、空の配列の `T[]?` のフィールドは、`[]` を書く。
-     * 空の配列と、空のインデックスの model を、省略可能な位置（`T[]?` の引数、フィールド、戻り値、`val`）に置いた値も、空の値で、
-     * 値がないことにならない。持ち主は、約束 `language.contracts.Base.JSON`（`plugins/language/spec/language.hozo`。表の `optional(T)` と
-     * `array(T)` の行と、表の下の「値がないことと、空の値」の段落）と、`Base.Statements`（「空の値は、省略可能な位置でも、空の値」）。
+     * 空の配列と、空のインデックスの model を、省略可能な位置（`T[]?` か、省略可能なインデックスの model の、引数、フィールド、戻り値、`val`）に置いた値も、空の値で、
+     * 値がないことにならない。持ち主は、約束 `language.contracts.Base.JSON`（`plugins/language/spec/language.hozo`。表の `optional(T)` の
+     * フィールドの行と、表の下の「値がないことと、空の値」の段落）と、`Base.Statements`（「空の値は、省略可能な位置でも、空の値」）。
      *
      * @adr.context 約束 `Base.JSON` は、`optional(T)` のフィールドを、値がなければキーを省き、キーがないことと `null` を「ない」と読む、と
      *   言い、`array(T)` は、空の配列を `[]` か `null` で書ける、と言っていた。`optional(array(T))` で、空の配列を `null` で書けば、読む側は

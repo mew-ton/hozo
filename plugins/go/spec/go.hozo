@@ -232,7 +232,7 @@ namespace hozo.gobase {
      * - **継承した model**（`Model.extends`）は、元の model とは別の、普通の構造体。フィールドは展開済みの `fields`（なくしたフィールドは、もうない）。元の model から写す関数は出さない。コメントに継承の一行を足す（Requirement.GO_REQ14（コメント））。
      * - union のアームの合成 model には、union のマーカーメソッドを足す（「union」）。
      * - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.GO_REQ8（配線の本体）の「値」。JSON などの、外の形に、その値を読み書きするのは、その形を持つ相乗り（`go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助」の「union の読み書き」）。
-     * - **インデックスの model**（`Model.index`。`main/docs/types.md`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。省略可能でない位置では、値のないマップ（`nil`）は、空の構造と同じに扱う（省略可能な位置では、`nil` が「なし」: 上の表の `optional(T)` の行）。
+     * - **インデックスの model**（`Model.index`。`main/docs/types.md`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。省略可能でない位置では、`nil` のマップは、空の構造と同じに扱う（省略可能な位置では、`nil` が「なし」: 上の表の `optional(T)` の行）。
      * - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 MAIN_ADR317）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
      *
      * この節の細部は、決定 GO_ADR57 が決めた。
@@ -344,7 +344,7 @@ namespace hozo.gobase {
      * `encoding/json` は、基底の型の形のために、三つのものを、そのままでは読み書きできない。基底は、それを補う表を、型を定義する
      * ファイル（Requirement.GO_REQ2（配置）の「型のパッケージ」。`types.go`）の末尾の `init` で、パッケージ runtime に登録する。
      *
-     * 書く側の決まり: 空の配列（`array(T)`）と、空のインデックスの model は、Go の値がなくても（nil でも）、`[]` と `{}` で書く
+     * 書く側の決まり: 空の配列（`array(T)`）と、空のインデックスの model は、Go の値が `nil` でも、`[]` と `{}` で書く
      * （`Base.JSON` は、空の配列を `[]` でも `null` でも書けると言う。基底 `go` は、いつも `[]`。決定 GO_ADR66）。省略可能なフィールド
      * （タグに `,omitempty` がある）のキーを省くのは、値が `nil` のときだけ: 長さ 0 の `nil` でないスライスとマップは、キーと `[]`、`{}` を
      * 書く（Go の標準の `encoding/json` の `omitempty` は、長さ 0 なら省くが、基底は、その形に従わない。決定 GO_ADR95）。
@@ -734,7 +734,7 @@ namespace hozo.gobase {
      * | 値の型 → 当てはめる型 | Go |
      * |---|---|
      * | T → `optional(T)` で、Go の型が `*T` | `ptr(<式>)`。リテラルは `ptr(<T の Go の型>(<リテラル>))` |
-     * | T → `optional(T)` で、T が `array` かインデックスの model | `runtime.PresentList(<式>)`、`runtime.PresentIndex(<式>)`（`nil` を、長さ 0 の `nil` でない値にする: 空の値を、「なし」にしない。決定 GO_ADR95）。Go の型が同じでも、そろえる必要がある、と数える。要素の型をそろえる必要があれば、そろえた式（下の「`array` で、要素の型をそろえる必要があるもの」の行）を包む。式が、複合リテラル（`<型>{…}`）なら、包まない（`nil` にならない） |
+     * | T → `optional(T)` で、T が `array` かインデックスの model | `runtime.PresentList(<式>)`、`runtime.PresentIndex(<式>)`（`nil` を、長さ 0 の `nil` でない値にする: 空の値を、「なし」にしない。決定 GO_ADR95）。Go の型が同じでも、そろえる必要がある、と数える（効く先は、「文」の表の、呼び出しの値を `v<n>` に受けてから、そろえた値を置く行: `val x = 呼び出し`、`x = 呼び出し`、`return 呼び出し`）。要素の型をそろえる必要があれば、そろえた式（下の「`array` で、要素の型をそろえる必要があるもの」の行）を包む。式が、複合リテラル（`<型>{…}`）なら、包まない（`nil` にならない） |
      * | T → `optional(T)` で、T が `unknown` か union | そのまま |
      * | T → `unknown`（規則 15） | そのまま（Go の `any` に、代入できる）。リテラルは、型の付いた式（整数は `int64(<リテラル>)`） |
      * | `optional(T)` → `optional(unknown)` で、`optional(T)` の Go の型が `*T` | `var v<n> any` を置き、値が `nil` でなければ `v<n> = *<式>`（`nil` のポインタを、`any` に包まない: 「なし」は、`any` の `nil`） |
