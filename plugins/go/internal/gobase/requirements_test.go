@@ -96,7 +96,7 @@ func (requirements) Statements(t *testing.T) {
 	behaveOnly(t, "armblock", "TestReturnBlock|TestValBlock|TestStatementBlock|TestNestedBlock|TestNeverCallValue")
 	behaveOnly(t, "throws", "TestThrowSeveralArguments|TestThrowInStatement")
 	behaveOnly(t, "statements", "TestValEvaluatesItsExpressionOnce|TestEmptyValIsFilledByAnAssignment|TestNeverCallFailsAfterTheStatementsBefore|"+
-		"TestEmptyListStaysEmptyInOptional")
+		"TestEmptyListStaysEmptyInOptional|TestEmptyListStaysEmptyInOptionalVal")
 }
 
 // 配線の動く順: 文は、書いた順。for は、並びの順に、一回ずつ。集めた値は、回の順（受けて、集めなかった回は、抜ける）。
