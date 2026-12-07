@@ -149,7 +149,7 @@ namespace app {
     return items;
   }
 
-  // 「値」の「型をそろえる」集めた並びを、省略可能な並びの位置に返す（runtime.PresentList で包む: 一度も集めなければ、空の並びで、
+  // 「値」の「型をそろえる」集めた並びを、省略可能な並びの位置に返す（runtime.PresentList で包む: 一度も `collect` しなければ、空の並びで、
   // 「なし」ではない）
   export fn gather(ids: Id[]): Id[]?
   {
