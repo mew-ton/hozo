@@ -37,6 +37,7 @@ const (
 	businessFlow = "prd.business.flow"
 	usecaseOf    = "prd.usecase.of"
 	prdRef       = "prd.ref"
+	prdRetired   = "prd.retired"
 )
 
 // options は [emit.options.go-design]（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。
@@ -316,12 +317,25 @@ func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 		cl := class{decl: c}
 		for i := range c.Cases {
 			k := &c.Cases[i]
+			if retired(k) {
+				continue // なくした要求は、口を持たず、warning にもならない（Requirement.GODESIGN_REQ4、GODESIGN_REQ14）
+			}
 			label := c.Name + "." + k.Name
 			cl.cases = append(cl.cases, requirement{method: golang.Capitalize(k.Name), label: label, doc: k.Description, designs: designs[label]})
 		}
 		classes = append(classes, cl)
 	}
 	return classes
+}
+
+// retired は、ケース k が、なくした要求か: 印 prd.retired が付いている（plugins/design/spec/prd.hozo）。
+func retired(k *ir.ClassifyCase) bool {
+	for i := range k.Decorators {
+		if k.Decorators[i].Decorator == prdRetired {
+			return true
+		}
+	}
+	return false
 }
 
 // designs は、要求の名前（<分類の FQN>.<ケース>）→ それを指している設計（@prd.ref の引数に、その要求を持つ宣言の FQN）。

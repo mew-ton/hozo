@@ -512,7 +512,7 @@ Go にした理由は `plugins/language/docs/requirements.md`「プラグイン�
 | プラグインの探索、マニフェストの追加項目（トランスパイラの一覧を含む）、語彙に固有の検査 | §4.6 に形だけ | `plugins/language/docs/plugin-protocol.md` |
 | 言語ごとの出力の担い手と形 | §4.3 に方針 | 担い手は、言語ごとの基底のトランスパイラ（`main/docs/config.md`「基底と相乗り」）。本体は言語を知らない。Go の形は `plugins/go/spec/go.hozo`。TS は段階 5 |
 | 語彙ごとの出力（検証、HTTP、DB） | §4.2、§4.3 に方針 | `plugins/go-valid/spec/go-valid.hozo`、`plugins/valid/spec/valid.hozo`（制約の意味）、`plugins/valid/docs/plugin-valid.md`（制約を付けられる先）、`plugins/go-http/spec/go-http.hozo`、`plugins/http/docs/plugin-http.md`（HTTP の通信の形）、`plugins/go-sqlite/spec/go-sqlite.hozo`、`plugins/db/docs/plugin-db.md`（表と、`read` と効果の決まり） |
-| `cli` の語彙の意味 | `examples/hozoc.hozo` | `plugins/go-cli/docs/plugin-go-cli.md` |
+| `cli` の語彙の意味 | `examples/hozoc.hozo` | `plugins/cli/spec/cli.hozo` |
 | 診断の形と終了コード | `examples/hozoc.hozo` に一部 | `main/docs/diagnostics.md` |
 | hozoc の振る舞いと `main/spec/cli.hozo` | `examples/hozoc.hozo` | `main/docs/cli.md` |
 | 言語サーバー | なし | `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` |

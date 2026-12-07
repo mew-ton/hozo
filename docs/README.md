@@ -49,7 +49,8 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`plugins/go-sqlite/docs/plugin-go-sqlite.md`](../plugins/go-sqlite/docs/plugin-go-sqlite.md) | `db` の状態を SQLite の表と読み書きにする相乗り `go-sqlite` の、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-sqlite/spec/go-sqlite.hozo` | `plugins/go-sqlite` |
 | [`plugins/http/docs/plugin-http.md`](../plugins/http/docs/plugin-http.md) | 語彙のプラグイン `http`: `http` の語彙の、経路と、診断の補足。使い方の決まり（反した仕様を断る要求。HTTP_REQ7〜）の持ち主は、`plugins/http/spec/requirements.hozo`。HTTP の通信の上の形（言語に依らない約束）の持ち主は、`plugins/http/spec/http.hozo` | `plugins/http`、`plugins/http/httpvocab` |
 | [`plugins/go-http/docs/plugin-go-http.md`](../plugins/go-http/docs/plugin-go-http.md) | `http` の op を `net/http` のハンドラにする相乗り `go-http` の、対象と、診断の補足。出すコードの形と振る舞いの持ち主は、`plugins/go-http/spec/go-http.hozo` | `plugins/go-http` |
-| [`plugins/go-cli/docs/plugin-go-cli.md`](../plugins/go-cli/docs/plugin-go-cli.md) | `cli` の語彙を Go の CLI にする相乗り `go-cli` | `plugins/go-cli` |
+| [`plugins/cli/spec/cli.hozo`](../plugins/cli/spec/cli.hozo) | 語彙のプラグイン `cli`: `cli` の語彙の宣言と意味と、生成した CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方。約束 `cli.contracts.Run`）。なぜ、そう決めたかの持ち主は、`plugins/cli/spec/decisions/` | `plugins/cli` |
+| [`plugins/go-cli/docs/plugin-go-cli.md`](../plugins/go-cli/docs/plugin-go-cli.md) | `cli` の語彙を Go の CLI にする相乗り `go-cli` の、対象と、診断の補足。出すコードの形の持ち主は、`plugins/go-cli/spec/go-cli.hozo` | `plugins/go-cli` |
 | [`plugins/go-design/docs/plugin-go-design.md`](../plugins/go-design/docs/plugin-go-design.md) | 設計の図の語彙（`prd.business.flow`、`prd.usecase.of`、`prd.ref`）から、フローの E2E テストの口と、要求ごとの、テストの入れ物の口を出す相乗り `go-design` | `plugins/go-design` |
 | [`main/docs/diagnostics.md`](../main/docs/diagnostics.md) | 診断の形、表示、終了コード | `main/internal/diag` |
 | [`main/docs/cli.md`](../main/docs/cli.md) | `hozoc` の振る舞いと `main/spec/cli.hozo` | `main/spec/cli.hozo`、`main/internal/app`、`main/cmd/hozoc-old` |
@@ -121,7 +122,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 「値がない」「返らない」（式の型） | `main/docs/types.md`「型の種類」 |
 | 状態の単位（生成した Go の中の、状態ごとのインターフェース。設定の単位とは別） | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「状態の単位」 |
 | 語彙の名前空間 | `main/docs/vocab.md`「語彙の名前空間」 |
-| `main/spec/cli.hozo`（hozoc 自身の仕様）と `plugins/go-cli/cli.hozo`（go-cli の語彙） | `main/docs/cli.md`「cli.hozo」 |
+| `main/spec/cli.hozo`（hozoc 自身の仕様）と `plugins/cli/spec/cli.hozo`（語彙 cli） | `main/docs/cli.md`「cli.hozo」 |
 | hozoc の担い手（`Actor`）と、hozoc の要求（`Requirement`） | `main/spec/cli.hozo` の、その名前の分類 |
 
 ## 書き方

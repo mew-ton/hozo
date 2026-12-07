@@ -11,8 +11,9 @@ import (
 	"github.com/mew-ton/hozo/plugins/go-cli/internal/spec/goclitest"
 )
 
-// TestRequirements は、go-cli 自身の要求（plugins/go-cli/spec/go-cli.hozo の hozo.gocli.Requirement）を、仕様から作った口
-// （goclitest.RunRequirements）で走らせる。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
+// TestRequirements は、go-cli 自身の要求（plugins/go-cli/spec/go-cli.hozo の hozo.gocli.Requirement）と、語彙 cli の約束
+// （plugins/cli/spec/cli.hozo の cli.contracts.Run）を、仕様から作った口（goclitest.RunRequirements）で走らせる。要求か約束のケースを足せば、
+// requirements のメソッドを書くまで、ここがコンパイルできない。
 func TestRequirements(t *testing.T) {
 	goclitest.RunRequirements(t, requirements{})
 }
@@ -48,26 +49,37 @@ func (requirements) GOCLI_REQ5(t *testing.T) {
 	behave(t, "shapes", "TestUsage")
 }
 
-// ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）
+// ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）。欠番の要求（GOCLI_REQ6〜GOCLI_REQ11、
+// GOCLI_REQ15〜GOCLI_REQ18。語彙のプラグイン cli に移した: 決定 CLI_ADR2）は、口を持たない
 
-func (requirements) GOCLI_REQ6(t *testing.T)  { rejects(t, "cli1", codeCLIParams) }
-func (requirements) GOCLI_REQ7(t *testing.T)  { rejects(t, "cli2", codeCLISource) }
-func (requirements) GOCLI_REQ8(t *testing.T)  { rejects(t, "cli3", codeCLIFieldType) }
-func (requirements) GOCLI_REQ9(t *testing.T)  { rejects(t, "cli4", codeCLIArrayArg) }
-func (requirements) GOCLI_REQ10(t *testing.T) { rejects(t, "cli5", codeCLIDuplicate) }
-func (requirements) GOCLI_REQ11(t *testing.T) { rejects(t, "cli6", codeCLIExport) }
 func (requirements) GOCLI_REQ12(t *testing.T) { rejects(t, "cli7", codeCLIDir) }
 func (requirements) GOCLI_REQ13(t *testing.T) { rejects(t, "cli8", codeCLIOption) }
 func (requirements) GOCLI_REQ14(t *testing.T) { rejects(t, "cli9", codeCLIValidate) }
-func (requirements) GOCLI_REQ15(t *testing.T) { rejects(t, "cli10", codeCLIPosition) }
-func (requirements) GOCLI_REQ16(t *testing.T) { rejects(t, "cli11", codeCLIOptional) }
-func (requirements) GOCLI_REQ17(t *testing.T) { rejects(t, "cli12", codeCLIBoth) }
-func (requirements) GOCLI_REQ18(t *testing.T) { rejects(t, "cli13", codeCLIDefaultType) }
 func (requirements) GOCLI_REQ19(t *testing.T) { rejects(t, "cli14", codeCLIDefault) }
 
 // ---- 断らずに、warning で知らせる要求
 
 func (requirements) GOCLI_REQ20(t *testing.T) { outputNoCommands(t) }
+
+// ---- 語彙 cli の約束（plugins/cli/spec/cli.hozo の cli.contracts.Run）。生成した CLI を動かして確かめる
+
+// 約束 cli.contracts.Run.Arguments（引数の解釈）を、生成した CLI を動かして確かめる。
+func (requirements) Arguments(t *testing.T) {
+	behave(t, "commands", "TestTool", "TestDemo", "TestAddInput", "TestCopyInput", "TestMoveInput", "TestBare")
+	behave(t, "shapes", "TestRequired", "TestValidate", "TestSameArguments")
+}
+
+// 約束 cli.contracts.Run.Outcome（実行と、終了コードと、既定の表示）を、生成した CLI を動かして確かめる。
+func (requirements) Outcome(t *testing.T) {
+	behave(t, "commands", "TestTool", "TestDemo", "TestPresenter", "TestJSONPresenter")
+	behave(t, "shapes", "TestThrown")
+}
+
+// 約束 cli.contracts.Run.Usage（使い方の表示）を、生成した CLI を動かして確かめる。
+func (requirements) Usage(t *testing.T) {
+	behave(t, "commands", "TestTool", "TestDemo")
+	behave(t, "shapes", "TestUsage")
+}
 
 // behaviorTests は、要求が走らせる、入力ごとの behavior_test.go のテスト。TestEveryBehaviorIsRequired が、入力の
 // behavior_test.go のテストと、ちょうど同じであることを確かめる。

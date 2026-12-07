@@ -1,0 +1,168 @@
+// 語彙のプラグイン cli 自身の要求（決定 LANG_ADR111、CLI_ADR2）。名前空間 hozo.cli。**持ち主は、このファイル**: 語彙 cli を使う仕様が守る、使い方の決まり
+// （要求の分類 hozo.cli.Requirement のケース）と、反した仕様の断り方（例外）。確かめるのは、語彙のプラグイン cli 自身（読み解きのコードは
+// plugins/cli/clivocab）。このファイルは、配らない: 語彙のファイル（plugins/cli/spec/cli.hozo）と違って、マニフェストの vocabulary に並べないので、
+// 語彙 cli を使うプロジェクトは、読まない。
+//
+// 番号は、ここのケースだけで、CLI_REQ1 から一続き: 語彙を実装するトランスパイラが満たす約束（plugins/cli/spec/cli.hozo の分類 cli.contracts.Run）の
+// ケースは、中身を言う名前で、番号を持たない（決定 CLI_ADR1）。
+//
+// plugins/cli/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/cli/internal/spec/clitest の Requirements と
+// RunRequirements）を作る: ここの hozo.cli.Requirement の、ケースごとに一つ。満たすのは、語彙のプラグイン cli のテスト
+// （plugins/cli/clivocab/requirements_test.go）。決まりを足すか変えるときは、先に、ここのケースを直す。
+
+/**
+ * 語彙 cli を使う仕様が、守ること。
+ *
+ * 語彙のプラグイン cli は、仕様の、すべての名前空間の、`@cli.command` の付いた op（コマンドの op）と、その引数の model（入力の model。
+ * Requirement.CLI_REQ1（コマンドの op の引数））を読み、ここの要求に反した仕様を断る。同じ入力の model を、いくつのコマンドの op が使っていても、
+ * その model の診断は、一度だけ返す。単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない。
+ */
+namespace hozo.cli {
+  /**
+   * 要求: 語彙 cli の、使い方の決まり（CLI_REQ1〜。どれも、反した仕様を断る。書き方は plugins/language/docs/requirements.md
+   * 「誤りは、要求に反した例外」）
+   */
+  classify Requirement of never {
+    /**
+     * `@cli.command` の op の引数は、0 個か、model 一つ。
+     *
+     * 引数が二つ以上あるか、一つの引数の型が、model への参照でない（核の型、scalar、省略可能、配列）仕様は、断る。その model を、
+     * 下の要求は「入力の model」と呼ぶ。
+     */
+    CLI_REQ1;
+
+    /**
+     * 入力の model のフィールドは、値の出どころ（`@cli.arg`、`@cli.flag`、`@cli.env`）を持ち、位置引数（`@cli.arg`）とフラグ（`@cli.flag`）は、どちらか一つ。
+     *
+     * 出どころを一つも持たないフィールドか、`@cli.arg` と `@cli.flag` の両方が付いたフィールドのある仕様は、断る。`@cli.required` か
+     * `@cli.default` だけが付いたフィールドも、出どころを持たない（この二つは、値が与えられなかったときの扱いで、値の出どころではない）。
+     * `@cli.env` は、`@cli.arg` か `@cli.flag` と一緒に付けられる（与えられなかったときの代わり。`plugins/cli/spec/cli.hozo` の
+     * `cli.contracts.Run.Arguments`（引数の解釈））。
+     */
+    CLI_REQ2;
+
+    /**
+     * 入力の model のフィールドの型は、コマンドラインの文字列から読めるものだけ。
+     *
+     * 受け付ける型は、`string`、`boolean`、`int`、`float`、元がこれらの `scalar`、それらの `optional`、`@cli.arg` に限り `string`（と
+     * `string` の scalar）の `array`。次のどれかのフィールドのある仕様は、断る:
+     *
+     * - そのほかの型（model（インデックスの model を含む）、`datetime`、`duration`、`bytes`、`unknown`）。
+     * - `optional` の `array`（`array` は、0 個を表せるので、`optional` は付けない）。
+     * - `@cli.arg` の付いていない `array` と、要素が `string`（か `string` の scalar）でない `array`。
+     * - `@cli.arg` の付いた `boolean`。
+     * - リテラルの型（`main/docs/types.md`「リテラルの型」）と、リテラルの型のアームを持つ union。まだ、受け付けない: 値の集まりを、フラグや
+     *   引数の値として読む形（合わない値の扱いを含む）を、決めていない（未決: #129）。
+     *
+     * 書いたものの整合の検査で、語彙を実装するトランスパイラは、型によって出すコードを変えない（`plugins/language/docs/requirements.md`
+     * 「出力を推論しない」）。
+     */
+    CLI_REQ3;
+
+    /**
+     * `array` の `@cli.arg` は、いちばん後ろの位置の一つだけ。
+     *
+     * `array` のフィールドは、その位置から後ろの、残りの位置引数をすべて受け取る（`plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Arguments`
+     * （引数の解釈））。いちばん後ろの位置でない `array` の `@cli.arg`（`array` の `@cli.arg` が二つ以上あるときを含む）のある仕様は、断る。
+     */
+    CLI_REQ4;
+
+    /**
+     * フラグの名前は、入力の model の中で、コマンドの名前は、名前空間の中で、重ならない。
+     *
+     * 一つの入力の model に、同じフラグの名前（`@cli.flag` の引数。省いていれば、フィールドの名前）が二つあるか、一つの名前空間の op に、
+     * 同じ `@cli.command` の名前が二つある仕様は、断る。
+     */
+    CLI_REQ5;
+
+    /**
+     * `@cli.command` の付いた op は、`export` を持つ。
+     *
+     * 持たない仕様は、断る。黙って、そのサブコマンドを飛ばすことも、`@cli.command` が付いていれば `export` と見なすことも、しない。
+     * 理由は、語彙 `http` の経路の op と同じ（`plugins/http/spec/requirements.hozo` の `Requirement.HTTP_REQ7`）。
+     */
+    CLI_REQ6;
+
+    /**
+     * `@cli.arg` の位置は、1 から、重なりも抜けもなく続く（一つなら 1、三つなら 1、2、3）。
+     *
+     * 一つの入力の model に、1 より小さい位置、同じ位置が二つ、抜けた位置のどれかがある仕様は、断る。
+     */
+    CLI_REQ7;
+
+    /**
+     * `@cli.required` と `@cli.default` は、省略可能でないフィールドにだけ付く。
+     *
+     * 省略可能なフィールド（`T?`）に、どちらかが付いた仕様は、断る: 型は「なくてよい」と言っている。なければ誤りにするなら、また、
+     * なければ値を入れるなら、省略可能にしない。
+     */
+    CLI_REQ8;
+
+    /**
+     * 一つのフィールドに付く、`@cli.required` と `@cli.default` は、どちらか一つ。
+     *
+     * 両方が付いたフィールドのある仕様は、断る（値が与えられなかったときの扱いは、一つ）。
+     */
+    CLI_REQ9;
+
+    /**
+     * `@cli.default` のリテラルは、フィールドの型（scalar は、元の核の型）に渡せる。
+     *
+     * 渡せない仕様は、断る。渡せるかどうかの決まりは `main/docs/types.md`「互換」の 10（整数のリテラルは、`float` にも渡せる）。`array` の
+     * フィールドに渡せるリテラルは、ない。
+     */
+    CLI_REQ10;
+  }
+
+  // ---- 仕様を断るときの例外。書き方（説明に書くこと、条件の持ち主）は、plugins/language/docs/requirements.md「誤りは、要求に反した例外」。
+
+  /** 位置は op */
+  @prd.ref(Requirement.CLI_REQ1)
+  @error(Requirement.CLI_REQ1)
+  exception CommandParameters;
+
+  /** 位置は model */
+  @prd.ref(Requirement.CLI_REQ2)
+  @error(Requirement.CLI_REQ2)
+  exception FieldSource;
+
+  /** 位置は model */
+  @prd.ref(Requirement.CLI_REQ3)
+  @error(Requirement.CLI_REQ3)
+  exception UnreadableFieldType;
+
+  /** 位置は model */
+  @prd.ref(Requirement.CLI_REQ4)
+  @error(Requirement.CLI_REQ4)
+  exception ArrayArgNotLast;
+
+  /** 位置は、フラグの名前なら model、コマンドの名前なら、後ろの op */
+  @prd.ref(Requirement.CLI_REQ5)
+  @error(Requirement.CLI_REQ5)
+  exception DuplicateName;
+
+  /** 位置は op */
+  @prd.ref(Requirement.CLI_REQ6)
+  @error(Requirement.CLI_REQ6)
+  exception CommandNotExported;
+
+  /** 位置は model */
+  @prd.ref(Requirement.CLI_REQ7)
+  @error(Requirement.CLI_REQ7)
+  exception ArgPositionsNotContiguous;
+
+  /** 位置は model */
+  @prd.ref(Requirement.CLI_REQ8)
+  @error(Requirement.CLI_REQ8)
+  exception RequiredOrDefaultOnOptional;
+
+  /** 位置は model */
+  @prd.ref(Requirement.CLI_REQ9)
+  @error(Requirement.CLI_REQ9)
+  exception RequiredAndDefault;
+
+  /** メッセージに、フィールド、リテラル、フィールドの型を示す。位置は model */
+  @prd.ref(Requirement.CLI_REQ10)
+  @error(Requirement.CLI_REQ10)
+  exception DefaultLiteralMismatch;
+}

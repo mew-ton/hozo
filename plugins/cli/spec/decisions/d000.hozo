@@ -1,0 +1,95 @@
+// 語彙のプラグイン cli の決定の記録（CLI_ADR1〜CLI_ADR2）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** 語彙のプラグイン cli の決定。CLI_ADR1〜CLI_ADR2 */
+  classify Decision000 of never {
+    /**
+     * 語彙 `cli` は、語彙のプラグイン `cli`（`plugins/cli/`）が持つ。宣言と意味の持ち主は `plugins/cli/spec/cli.hozo` の名前空間 `cli`。
+     * 生成した CLI の振る舞いのうち、出力の言語によらないもの（引数の解釈、op の呼び方、終了コード、既定の表示の形、使い方の表示）は、
+     * 同じファイルの約束 `cli.contracts.Run` のケース（`Run.Arguments`、`Run.Outcome`、`Run.Usage`）が持つ。語彙 `cli` を実装するトランスパイラ
+     * （Go は `go-cli`）の要求が持つのは、その言語での書き方（関数と型の名前と形、表示の差し替え方、値の読み方の細目、ファイルの置き場）だけで、
+     * 振る舞いは、約束のケースを名指しして引く。
+     *
+     * - **どのトランスパイラも、約束のケースを、要求として読む**: プロジェクトの設定（`plugins/go-cli/hozo.toml` の `[emit.options.go-design]` の
+     *   `requirements`）に `cli.contracts.Run` を並べ、ケースごとの、テストの入れ物の口を、生成した CLI を動かすテストで埋める。
+     * - **実装するトランスパイラは、マニフェストの `requires` に、語彙のプラグイン `cli` を書く**（`plugins/go-cli/hozo-plugin.toml`）。語彙 `cli` を
+     *   配るのは、語彙のプラグイン `cli` だけで、`go-cli` のマニフェストは、`vocabulary` を持たない。
+     * - **約束のケースの名前は、中身を言う名前**（`Arguments`）。語彙のプラグイン `cli` は、使い方の決まり（要求）を、まだ持たないので、
+     *   番号 `CLI_REQ<n>` は、使わない。
+     * - **使い方の決まり**（入力の model に書けるもの、位置の並び、`@cli.required` と `@cli.default` の整合など）は、実装するトランスパイラの
+     *   要求のまま（Go は `plugins/go-cli/spec/go-cli.hozo` の `GOCLI_REQ6`〜`GOCLI_REQ19`）。エラーコードは、要求のケースの名前なので、
+     *   要求を語彙のプラグインに移せば、コードが変わる。この決定は、使い方の決まりの持ち主を動かさない。
+     * - **トランスパイラごとに違ってよい振る舞いは、約束のケースが、違ってよいと書く**。書いていなければ、違いは、トランスパイラの不具合。
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: GOCLI_ADR4、MAIN_ADR12（語彙 `cli` を、`go-cli` のマニフェストの `vocabulary` が配る、という部分）
+     *
+     * @adr.context 語彙 `cli` の宣言は、Go の相乗り `go-cli` が、自分のマニフェストの `vocabulary` で配るファイル `plugins/go-cli/cli.hozo`
+     *   だった（決定 MAIN_ADR12、GOCLI_ADR4）。生成した CLI の振る舞いは、引数の読み方、終了コード、表示の形のような、言語によらないものも、
+     *   `go-cli` の要求（`plugins/go-cli/spec/go-cli.hozo` の `GOCLI_REQ2`、`GOCLI_REQ4`、`GOCLI_REQ5`）が、Go のコードの形と同じ文の中に
+     *   書いていた。Rust の相乗りを作るには、語彙を読むために、Rust のプロジェクトの設定に Go の相乗りを書くことになり、同じ振る舞いを、
+     *   もう一度書くことになった。語彙 `http` と `valid` は、語彙のプラグインが、宣言と、言語によらない約束（`http.contracts`、
+     *   `valid.contracts`）を持っていた。
+     * @adr.consequence 語彙 `cli` を実装するトランスパイラを足す人は、約束のケースを読めば、満たす振る舞いが分かり、ケースごとのテストの口を
+     *   受ける。語彙 `cli` だけを使うプロジェクトは、設定の `[hozo].vocabularies` に `cli` と書いて、語彙を読める。`plugins/go-cli/cli.hozo` は、
+     *   ない。`go-cli` の要求 `GOCLI_REQ2`、`GOCLI_REQ4`、`GOCLI_REQ5` は、Go での書き方だけを言い、約束のケースを名指す。`go-cli` の出力は、
+     *   変わらない。語彙 `cli` の、これより前の決定（GOCLI_ADR2、GOCLI_ADR3、GOCLI_ADR7）は、`go-cli` の決定の記録に、そのまま残る。
+     * @adr.alternative 語彙 `cli` を、`go-cli` が持ち続け、ほかの言語の相乗りは、`go-cli` を `requires` に書く: Go を使わないプロジェクトが、
+     *   語彙を読むために、Go の相乗りと、それが依存する Go の基底を、入れることになる
+     * @adr.alternative 振る舞いを、トランスパイラごとの要求に書き、文をそろえる: 片方だけを直した変更に、気づく手段がない。同じコマンドラインが、
+     *   言語によって、違う終了コードになる
+     * @adr.alternative 使い方の決まり（`GOCLI_REQ6`〜`GOCLI_REQ19` のうち、言語によらないもの）も、語彙のプラグインの要求に移し、語彙のプラグインが
+     *   断る（語彙 `valid` の `VALID_REQ3`〜 の形）: エラーコードが変わり、`go-cli` の期待する出力（断る入力の診断）が変わる。この決定とは別に決める
+     * @adr.alternative 約束のケースに、番号（`CLI_REQ1`〜）を付ける: 使い方の決まりを語彙のプラグインに移すとき、約束と使い方の決まりの
+     *   番号が一つの並びに混ざり、番号から、約束のケースか、仕様を断る決まりかが分からない
+     */
+    @adr.proposed
+    CLI_ADR1;
+
+    /**
+     * 語彙 `cli` の、言語によらない使い方の決まり（語彙を使う仕様が守り、反した仕様を断る決まり）は、語彙のプラグイン `cli` の要求
+     * `plugins/cli/spec/requirements.hozo` の分類 `hozo.cli.Requirement`（`CLI_REQ1`〜）が持ち、語彙のプラグイン `cli` が、`read` で確かめて断る。
+     * 語彙 `valid` の使い方の決まり（`plugins/valid/spec/requirements.hozo` の `hozo.valid.Requirement`）と同じ形。語彙 `cli` を実装するトランスパイラは、
+     * 同じ診断を、自分では返さない: 語彙のプラグインが error を返した実行では、トランスパイラは `emit` を頼まれない
+     * （`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」）。トランスパイラの要求に残すのは、その言語にしかない決まりだけ。
+     *
+     * - **語彙のプラグイン `cli` が断る決まり**: コマンドの op の引数（`CLI_REQ1`）、フィールドの値の出どころ（`CLI_REQ2`）、フィールドに書ける型
+     *   （`CLI_REQ3`）、`array` の `@cli.arg` の位置（`CLI_REQ4`）、フラグの名前とコマンドの名前の重なり（`CLI_REQ5`）、コマンドの op の `export`
+     *   （`CLI_REQ6`）、`@cli.arg` の位置の続き方（`CLI_REQ7`）、`@cli.required` と `@cli.default` の付け方（`CLI_REQ8`、`CLI_REQ9`）、
+     *   `@cli.default` のリテラルの型（`CLI_REQ10`）。
+     * - **コマンドの名前の重なりは、名前空間ごとに見る**（`CLI_REQ5`）。語彙のプラグインは、単位を知らないので、出力ごとには見ない。
+     * - **`go-cli` の要求に残る決まり**（`plugins/go-cli/spec/go-cli.hozo`）: ファイル `cli.go` を置くディレクトリ `cli` と、子の名前空間 `N.cli` の
+     *   出力先の重なり（`GOCLI_REQ12`）、設定 `[emit.options.go-cli]` のキー（`GOCLI_REQ13`）、`Validate` を持つ入力の model の置き場の単位が
+     *   `go-valid` を並べていること（`GOCLI_REQ14`）、`@cli.command` の op のない名前空間の warning（`GOCLI_REQ20`）。どれも、Go の置き場、
+     *   `go-cli` の設定、Go の相乗りの組み合わせ、`go-cli` を並べた単位についての決まり。
+     * - **`GOCLI_REQ19`**（`@cli.default` の値を、フィールドの `valid` の制約と突き合わせる）は、語彙のプラグイン `cli` に移さない。別の語彙の
+     *   意味に立ち入る決まりで、決定 LANG_ADR138 が欠番にする（今は、まだ `go-cli` の要求。作業: #249）。
+     * - **移した `go-cli` の要求は、欠番**（印 `prd.retired`。番号は、使い回さない）。移した先の `CLI_REQ<n>` との対応は
+     *   `plugins/go-cli/docs/plugin-go-cli.md`「前の ID」の表。
+     * - **番号 `CLI_REQ<n>` は、使い方の決まりだけに付ける**。約束 `cli.contracts.Run` のケースは、中身を言う名前のまま（`Run.Arguments`）。
+     *
+     * この決定は、決定 CLI_ADR1 のうち、使い方の決まりを、語彙を実装するトランスパイラの要求に置き、番号 `CLI_REQ<n>` を使わない、という部分を直す。
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: GOCLI_ADR2（`@cli.arg` の位置の重なりと抜けを、トランスパイラの error とする部分）、
+     * GOCLI_ADR6（`bytes` のフィールドを断る要求を、`GOCLI_REQ8` とする部分）
+     *
+     * @adr.context 語彙 `cli` の宣言と、言語によらない振る舞いの約束（`cli.contracts.Run`）は、語彙のプラグイン `cli` が持っていた（決定 CLI_ADR1）。
+     *   一方、使い方の決まりは、Go の相乗り `go-cli` の要求 `GOCLI_REQ6`〜`GOCLI_REQ19` で、`go-cli` が、生成するときに断っていた。語彙のプラグイン
+     *   `cli` は、決まりを持たず、本体（`wasm`）も持たなかった。Rust の相乗りを作ると、同じ決まりを、その要求に、もう一度書くことになった。
+     *   語彙 `http`、`db`、`valid` の使い方の決まりは、どれも、語彙のプラグインの要求が持っていた。
+     * @adr.consequence 語彙のプラグイン `cli` は、マニフェストに `wasm` と `[read]` を持ち、`cli` のデコレータを使う仕様を、単位がなくても確かめる
+     *   （`plugins/language/docs/plugin-protocol.md`「語彙のプラグイン」）。仕様を書く人に見えるエラーコードは、`GOCLI_REQ<n>` から `CLI_REQ<n>`
+     *   に変わる（対応は `plugins/go-cli/docs/plugin-go-cli.md`「前の ID」）。`CLI_REQ6` の診断のメッセージは、Go の `Main` と `Ops` を言わない。コマンドの名前の重なりは、同じ名前空間の、
+     *   単位の対象でない op とも比べる。`go-cli` は、移した決まりの診断を返さず、その入力（`go-cli` の単体テストの `cli1`〜`cli6`、`cli10`〜`cli13`）は、
+     *   語彙のプラグイン `cli` の単体テストの入力になる。`rust-cli` は、使い方の決まりを、自分の要求に持たない。
+     * @adr.alternative 使い方の決まりを、`go-cli` の要求に残し、ほかの言語の相乗り（`rust-cli`）は、同じ決まりを自分の要求に書き写す: 決まりが
+     *   言語の数だけの場所にあり、片方だけを直した変更に気づく手段がない。同じ仕様が、言語によって、通ったり断られたりする
+     * @adr.alternative `GOCLI_REQ19`（`@cli.default` の値と、フィールドの `valid` の制約の突き合わせ）も、語彙のプラグイン `cli` に移す: 語彙のプラグイン
+     *   `cli` が、別の語彙 `valid` の意味に立ち入り、`valid` の Go のライブラリに依存する。決定 LANG_ADR138 は、その突き合わせを、なくす
+     */
+    @adr.proposed
+    @adr.amends(Decision000.CLI_ADR1)
+    CLI_ADR2;
+  }
+}

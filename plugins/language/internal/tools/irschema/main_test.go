@@ -274,7 +274,7 @@ func TestNegative(t *testing.T) {
 		{"plugin error other code", "PluginError", `{"error":{"code":"crash","message":"m"}}`, false},
 		{"plugin error no message", "PluginError", `{"error":{"code":"protocol"}}`, false},
 		{"emit response", "TranspilerResult", `{"files":[{"path":"a/b.go","content":"x"}],"warnings":[{"at":"a.b","message":"m"}]}`, true},
-		{"emit response with errors", "TranspilerResult", `{"files":[],"warnings":[],"errors":[{"code":"GOCLI_REQ6","at":"a.b","message":"m"}]}`, true},
+		{"emit response with errors", "TranspilerResult", `{"files":[],"warnings":[],"errors":[{"code":"GOCLI_REQ13","at":"a.b","message":"m"}]}`, true},
 		{"emit response missing warnings", "TranspilerResult", `{"files":[]}`, false},
 		// emit の要求と応答は、出力ごと、トランスパイラごとの並び（plugins/language/docs/plugin-protocol.md「emit」）
 		{"emit batch response", "EmitResponse", `{"outputs":[{"results":[{"files":[],"warnings":[]},{"files":[],"warnings":[],"errors":[{"code":"X-1","at":"a.b","message":"m"}]}]},{"results":[]}]}`, true},

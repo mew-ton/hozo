@@ -101,6 +101,7 @@ type Requirements interface {
 	//     design.go の行ではないので、包まなければ、テストの対応表（Requirement.GODESIGN_REQ2（出力））が、要求ごとの行を指せない。
 	//   - メソッドの名前は、ケースの名前の、先頭を大文字にしたもの（PRD_001、prd1 → Prd1）。並びは、requirements に書いた分類の順、その中は、
 	//     ケースの宣言順。
+	//   - 印 prd.retired の付いたケース（なくした要求。plugins/design/spec/prd.hozo）は、メソッドを持たない: 確かめることが、ない（決定 GODESIGN_ADR12）。
 	//   - Requirements のコメントの括弧の中は、requirements の分類の FQN を、書いた順に「、」でつないだもの。
 	//   - メソッドのコメントの一行目は、`// <メソッド名> は、要求 <要求の名前>: <説明>`（説明が二行以上なら、二行目から先は、行ごとに `// ` を
 	//     付けて続ける）。説明がなければ、`// <メソッド名> は、要求 <要求の名前>。`。その後ろに、指している設計の一行（Requirement.GODESIGN_REQ5（指している設計））。
@@ -108,7 +109,7 @@ type Requirements interface {
 	//     走らせる側は、アプリの口を、受け取らない。
 	//   - 要求を、それを確かめる内部の op と、規則の例に結ぶ形: 未決: #176
 	//
-	// 決めた決定: DESIGN_ADR17、GODESIGN_ADR5、GODESIGN_ADR8、GODESIGN_ADR9。
+	// 決めた決定: DESIGN_ADR17、GODESIGN_ADR5、GODESIGN_ADR8、GODESIGN_ADR9、GODESIGN_ADR12。
 	// 指している設計: なし
 	GODESIGN_REQ4(t *testing.T)
 	// GODESIGN_REQ5 は、要求 hozo.godesign.Requirement.GODESIGN_REQ5: 指している設計: 要求のメソッドのコメントに、その要求を指している設計を、一行で書く。
@@ -196,7 +197,7 @@ type Requirements interface {
 	GODESIGN_REQ13(t *testing.T)
 	// GODESIGN_REQ14 は、要求 hozo.godesign.Requirement.GODESIGN_REQ14: 要求は、どれかの設計から指される。
 	//
-	// オプション requirements に並べた分類のケース（要求）のうち、指している設計（Requirement.GODESIGN_REQ5（指している設計））が
+	// オプション requirements に並べた分類のケース（要求。印 prd.retired の付いたケースを除く）のうち、指している設計（Requirement.GODESIGN_REQ5（指している設計））が
 	// 一つもないものがある仕様は、断らずに、その要求ごとに、warning を一つ返す。辿る先のない要求は、穴
 	// （ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、
 	// 止めないため。入れ物の口は、指されていなくても、出す。go-design が、断る要求（Requirement.GODESIGN_REQ6〜GODESIGN_REQ12）の error を

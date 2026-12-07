@@ -4,54 +4,6 @@ package gocli
 
 import "github.com/mew-ton/hozo/plugins/go/runtime"
 
-// CommandParameters: 位置は op
-type CommandParameters struct{}
-
-func (CommandParameters) Error() string         { return "hozo.gocli.CommandParameters" }
-func (CommandParameters) HozoException() string { return "hozo.gocli.CommandParameters" }
-
-var _ runtime.Exception = CommandParameters{}
-
-// FieldSource: 位置は model
-type FieldSource struct{}
-
-func (FieldSource) Error() string         { return "hozo.gocli.FieldSource" }
-func (FieldSource) HozoException() string { return "hozo.gocli.FieldSource" }
-
-var _ runtime.Exception = FieldSource{}
-
-// UnreadableFieldType: 位置は model
-type UnreadableFieldType struct{}
-
-func (UnreadableFieldType) Error() string         { return "hozo.gocli.UnreadableFieldType" }
-func (UnreadableFieldType) HozoException() string { return "hozo.gocli.UnreadableFieldType" }
-
-var _ runtime.Exception = UnreadableFieldType{}
-
-// ArrayArgNotLast: 位置は model
-type ArrayArgNotLast struct{}
-
-func (ArrayArgNotLast) Error() string         { return "hozo.gocli.ArrayArgNotLast" }
-func (ArrayArgNotLast) HozoException() string { return "hozo.gocli.ArrayArgNotLast" }
-
-var _ runtime.Exception = ArrayArgNotLast{}
-
-// DuplicateName: 位置は、フラグの名前なら model、コマンドの名前なら、後ろの op
-type DuplicateName struct{}
-
-func (DuplicateName) Error() string         { return "hozo.gocli.DuplicateName" }
-func (DuplicateName) HozoException() string { return "hozo.gocli.DuplicateName" }
-
-var _ runtime.Exception = DuplicateName{}
-
-// CommandNotExported: 位置は op
-type CommandNotExported struct{}
-
-func (CommandNotExported) Error() string         { return "hozo.gocli.CommandNotExported" }
-func (CommandNotExported) HozoException() string { return "hozo.gocli.CommandNotExported" }
-
-var _ runtime.Exception = CommandNotExported{}
-
 // DirectoryOverlap: 位置なし
 type DirectoryOverlap struct{}
 
@@ -79,42 +31,6 @@ func (InputValidateHomeWithoutGoValid) HozoException() string {
 }
 
 var _ runtime.Exception = InputValidateHomeWithoutGoValid{}
-
-// ArgPositionsNotContiguous: 位置は model
-type ArgPositionsNotContiguous struct{}
-
-func (ArgPositionsNotContiguous) Error() string { return "hozo.gocli.ArgPositionsNotContiguous" }
-func (ArgPositionsNotContiguous) HozoException() string {
-	return "hozo.gocli.ArgPositionsNotContiguous"
-}
-
-var _ runtime.Exception = ArgPositionsNotContiguous{}
-
-// RequiredOrDefaultOnOptional: 位置は model
-type RequiredOrDefaultOnOptional struct{}
-
-func (RequiredOrDefaultOnOptional) Error() string { return "hozo.gocli.RequiredOrDefaultOnOptional" }
-func (RequiredOrDefaultOnOptional) HozoException() string {
-	return "hozo.gocli.RequiredOrDefaultOnOptional"
-}
-
-var _ runtime.Exception = RequiredOrDefaultOnOptional{}
-
-// RequiredAndDefault: 位置は model
-type RequiredAndDefault struct{}
-
-func (RequiredAndDefault) Error() string         { return "hozo.gocli.RequiredAndDefault" }
-func (RequiredAndDefault) HozoException() string { return "hozo.gocli.RequiredAndDefault" }
-
-var _ runtime.Exception = RequiredAndDefault{}
-
-// DefaultLiteralMismatch: メッセージに、フィールド、リテラル、フィールドの型を示す。位置は model
-type DefaultLiteralMismatch struct{}
-
-func (DefaultLiteralMismatch) Error() string         { return "hozo.gocli.DefaultLiteralMismatch" }
-func (DefaultLiteralMismatch) HozoException() string { return "hozo.gocli.DefaultLiteralMismatch" }
-
-var _ runtime.Exception = DefaultLiteralMismatch{}
 
 // DefaultViolatesConstraint: メッセージに、フィールドの名前と、合わなかった制約を示す。位置は model
 type DefaultViolatesConstraint struct{}

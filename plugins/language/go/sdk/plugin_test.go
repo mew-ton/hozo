@@ -315,14 +315,14 @@ func TestEmitErrorsAndWarnings(t *testing.T) {
 	h := &fake{emit: func(r *TranspileRequest) (*plugin.TranspilerResult, error) {
 		return &plugin.TranspilerResult{
 			Warnings: []plugin.Warning{{At: ir.Opt("hozoc.emit"), Message: "w"}, {Code: ir.Opt("GOCLI_REQ20"), At: ir.Opt("hozoc"), Message: "coded"}},
-			Errors:   []plugin.Diagnostic{{Code: "GOCLI_REQ6", At: ir.Opt("hozoc.check"), Message: "e"}},
+			Errors:   []plugin.Diagnostic{{Code: "GOCLI_REQ13", At: ir.Opt("hozoc.check"), Message: "e"}},
 		}, nil
 	}}
 	code, out, _ := run(t, h, emitJSON(outputJSON("hozoc", "go-cli")))
 	if code != 0 {
 		t.Fatalf("code = %d", code)
 	}
-	want := `{"outputs":[{"results":[{"files":[],"warnings":[{"at":"hozoc.emit","message":"w"},{"code":"GOCLI_REQ20","at":"hozoc","message":"coded"}],"errors":[{"code":"GOCLI_REQ6","at":"hozoc.check","message":"e"}]}]}]}` + "\n"
+	want := `{"outputs":[{"results":[{"files":[],"warnings":[{"at":"hozoc.emit","message":"w"},{"code":"GOCLI_REQ20","at":"hozoc","message":"coded"}],"errors":[{"code":"GOCLI_REQ13","at":"hozoc.check","message":"e"}]}]}]}` + "\n"
 	if out != want {
 		t.Errorf("stdout = %s\nwant %s", out, want)
 	}

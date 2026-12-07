@@ -72,6 +72,18 @@ func loadViews(t *testing.T, name string) []*ir.View {
 	return hozotest.Views(t, filepath.Join("testdata", name), hozotest.Options{PluginDirs: []string{filepath.Join(repoRoot(t), "plugins")}})
 }
 
+// viewOf は、入力 name の View のうち、見る側が名前空間 viewer のもの。なければ、落とす。
+func viewOf(t *testing.T, name, viewer string) *ir.View {
+	t.Helper()
+	for _, v := range loadViews(t, name) {
+		if v.Viewer == viewer {
+			return v
+		}
+	}
+	t.Fatalf("testdata/%s に、名前空間 %s の View がない", name, viewer)
+	return nil
+}
+
 // request は、hozoc がトランスパイラ transpiler に送る emit の要求（plugins/language/docs/plugin-protocol.md「emit」）。
 func request(view *ir.View, transpiler string) *sdk.TranspileRequest {
 	return &sdk.TranspileRequest{Protocol: ir.Version, Transpiler: transpiler, View: view}

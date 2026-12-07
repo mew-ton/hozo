@@ -37,6 +37,7 @@ var decisionOwners = map[string]decisionOwner{
 	"db":         {"DB", "plugins/db"},
 	"valid":      {"VALID", "plugins/valid"},
 	"browser":    {"BROWSER", "plugins/browser"},
+	"cli":        {"CLI", "plugins/cli"},
 	"design":     {"DESIGN", "plugins/design"},
 	"vscode":     {"VSCODE", "editors/vscode"},
 }

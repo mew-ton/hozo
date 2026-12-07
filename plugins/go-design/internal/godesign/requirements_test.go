@@ -34,6 +34,7 @@ func (requirements) GODESIGN_REQ3(t *testing.T) {
 
 func (requirements) GODESIGN_REQ4(t *testing.T) {
 	t.Run("contents", requirementContents)
+	t.Run("retired", requirementRetired)
 	t.Run("behavior", requirementBehavior)
 	t.Run("incomplete", func(t *testing.T) { incomplete(t, requirementOmissions) })
 }

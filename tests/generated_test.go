@@ -85,9 +85,9 @@ func TestGeneratedUpToDate(t *testing.T) {
 
 // pluginProjects は、プラグインのプロジェクト（plugins/<名前>/hozo.toml。tools/selfgen の pluginProjects と同じ）。
 // 名前 → そのプラグイン自身の要求の仕様（plugins/<名前>/spec/ の下の、ファイルの名前）: トランスパイラは <名前>.hozo、語彙のプラグイン
-// （db、http、valid）は requirements.hozo。置き場は plugins/<名前>/internal/spec。
+// （cli、db、http、valid）は requirements.hozo。置き場は plugins/<名前>/internal/spec。
 var pluginProjects = map[string]string{
-	"db": "requirements.hozo", "go": "go.hozo", "go-cli": "go-cli.hozo", "go-design": "go-design.hozo", "go-http": "go-http.hozo",
+	"cli": "requirements.hozo", "db": "requirements.hozo", "go": "go.hozo", "go-cli": "go-cli.hozo", "go-design": "go-design.hozo", "go-http": "go-http.hozo",
 	"go-sqlite": "go-sqlite.hozo", "go-valid": "go-valid.hozo", "http": "requirements.hozo", "rust": "rust.hozo", "rust-valid": "rust-valid.hozo", "valid": "requirements.hozo",
 }
 
