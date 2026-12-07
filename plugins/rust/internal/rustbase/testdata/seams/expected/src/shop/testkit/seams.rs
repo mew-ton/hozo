@@ -75,7 +75,7 @@ pub trait SeamCases {
 
 /// run_seams は、継ぎ目ごと（付けた op と、デコレータの組）、結果ごとに、テストのケースを一つずつ走らせる（呼んだテスト一つの中で。
 /// hozo_runtime::testing::Suite）。ケースの名前は、<op の FQN>@<デコレータの FQN>/<結果>。ケースごとに、継ぎ目を、にせものの中身
-/// （呼ばれた回数を数え、呼ぶ値の returns を返す）と一緒に呼び、結果が、そのケースのものであることを確かめる。
+/// （呼ばれた回数を数え、値を返す op では、呼ぶ値の returns を返す）と一緒に呼び、結果が、そのケースのものであることを確かめる。
 pub fn run_seams(c: &dyn SeamCases) {
     let mut s = hozo_runtime::testing::Suite::new();
     s.case("shop.find@t.limited/OK", || {
