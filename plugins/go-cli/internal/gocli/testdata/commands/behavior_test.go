@@ -2,11 +2,12 @@
 // 置いて走らせる）。確かめること（plugins/go-cli/spec/go-cli.hozo の要求と、plugins/cli/spec/cli.hozo の約束 cli.contracts.Run）:
 //
 //   - hozo.gocli.Requirement.GOCLI_REQ1: Main は、基底の New の戻り値（入口の Ops）をそのまま受け取り、ctx を op にそのまま渡す。
-//   - cli.contracts.Run.Arguments と hozo.gocli.Requirement.GOCLI_REQ2 の各規則: コマンドがない・知らない、help / --help / -h、--name value と --name=value、値を取らない boolean の
-//     フラグ（読む先の型で、実行時に決まる）、同じフラグが二度、-x は位置引数、-- 以降は位置引数、知らないフラグ・値のないフラグ・
-//     変換できない値・位置引数が多い（どれも 64）、@cli.env（フラグと位置引数が優先、空文字列は「ない」）、@cli.arg（位置は引数で
-//     決まり、宣言の順ではない。array は残りすべて）、名前を省いた @cli.flag / @cli.env（フィールドの名前）、値の変換
-//     （int / float / boolean / scalar）、Validate の違反（64）。
+//   - cli.contracts.Run.Arguments と hozo.gocli.Requirement.GOCLI_REQ2 の各規則: コマンドがない・知らない、help / --help / -h と
+//     <command> --help / -h（使い方を出したら op を呼ばず、標準エラーは空。決定 CLI_ADR5）、--name value と --name=value、
+//     値を取らない boolean のフラグ（読む先の型で、実行時に決まる）、同じフラグが二度、-x は位置引数、-- 以降は位置引数、
+//     知らないフラグ・値のないフラグ・変換できない値・位置引数が多い（どれも 64）、@cli.env（フラグと位置引数が優先、空文字列は「ない」）、
+//     @cli.arg（位置は引数で決まり、宣言の順ではない。array は残りすべて）、名前を省いた @cli.flag / @cli.env（フィールドの名前）、
+//     値の変換（int / float / boolean / scalar）、Validate の違反（64）。
 //   - 値が与えられなかったときの三つの扱い: @cli.required（誤り。64）、@cli.default（その値）、どちらもない（零値のまま）。
 //     フラグ、位置引数、環境変数だけのフィールド、残りを受け取る array で。
 //   - cli.contracts.Run.Outcome と hozo.gocli.Requirement.GOCLI_REQ4: 成功は Present を呼んで 0。例外は Signature の順に値の型で見分けて Failure を作り、@cli.exitCode か 70。
@@ -174,6 +175,10 @@ func runDemo(l *demoLeaves, env map[string]string, args ...string) run {
 }
 
 // scenario は一度の実行と、期待する終了コードと出力。stdout / stderr は含まれるべき部分文字列。
+// 使い方を出す行（全体の使い方の help、--help、-h と、コマンドの --help / -h）は、code を 0、calls を "-"、stderrEmpty を true にする
+// （決まりは、plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments。決定 CLI_ADR5）。受け付ける位置と、必須の値の不足などほかの誤りとの
+// 順は、決まっていない（未決: #533）。頼る行: 位置に「引数の後ろの -h」、順に「コマンドの使い方」（add --help）、「copy の使い方」（copy -h）、
+// 「move の使い方（位置の順）」（move -h）。
 type scenario struct {
 	name        string
 	args        []string
@@ -248,13 +253,13 @@ func TestTool(t *testing.T) {
 		{name: "値のないフラグ", args: []string{"check", "--config"}, code: 64, stderr: []string{"flag --config needs a value", "usage: " + prog + " check"}, calls: "-"},
 		{name: "コマンドがない", args: nil, code: 64, stdoutEmpty: true, stderr: []string{"usage: " + prog + " <command> [flags]\n\ncommands:\n  check   調べる。ファイルは書き出さない\n  emit    調べてから、 書き出す\n  serve   標準入出力で動き続ける\n"}, calls: "-"},
 		{name: "知らないコマンド", args: []string{"bogus"}, code: 64, stderr: []string{prog + `: unknown command "bogus"`, "usage: " + prog + " <command> [flags]"}, calls: "-"},
-		{name: "help", args: []string{"help"}, code: 0, stdout: []string{"usage: " + prog + " <command> [flags]", "  emit    "}, stderrEmpty: true},
-		{name: "--help", args: []string{"--help"}, code: 0, stdout: []string{"commands:"}, stderrEmpty: true},
-		{name: "-h", args: []string{"-h"}, code: 0, stdout: []string{"commands:"}, stderrEmpty: true},
+		{name: "help", args: []string{"help"}, code: 0, stdout: []string{"usage: " + prog + " <command> [flags]", "  emit    "}, stderrEmpty: true, calls: "-"},
+		{name: "--help", args: []string{"--help"}, code: 0, stdout: []string{"commands:"}, stderrEmpty: true, calls: "-"},
+		{name: "-h", args: []string{"-h"}, code: 0, stdout: []string{"commands:"}, stderrEmpty: true, calls: "-"},
 		{name: "コマンドの --help", args: []string{"emit", "--help"}, code: 0, stderrEmpty: true, calls: "-",
 			stdout: []string{"usage: " + prog + " emit [flags] [NAMES...]\n\n調べてから、 書き出す\n\narguments:\n  NAMES...   書き出す名前（一つもなければすべて）\n\nflags:\n  --config <Path>   設定ファイルの場所 (env: TOOL_CONFIG)\n  --dry-run         書き出さずに、予定だけを表示する\n"}},
-		{name: "環境変数だけのフィールドの使い方", args: []string{"check", "-h"}, code: 0, stdout: []string{"\nenvironment:\n  TOOL_PATH   探す場所\n", "--format <Format>   表示の形式"}},
-		{name: "引数の後ろの -h", args: []string{"emit", "a", "-h"}, code: 0, stdout: []string{"usage: " + prog + " emit"}, calls: "-"},
+		{name: "環境変数だけのフィールドの使い方", args: []string{"check", "-h"}, code: 0, stdout: []string{"\nenvironment:\n  TOOL_PATH   探す場所\n", "--format <Format>   表示の形式"}, stderrEmpty: true, calls: "-"},
+		{name: "引数の後ろの -h", args: []string{"emit", "a", "-h"}, code: 0, stdout: []string{"usage: " + prog + " emit"}, stderrEmpty: true, calls: "-"},
 		{name: "位置引数と boolean のフラグ", args: []string{"emit", "a", "b", "--dry-run"}, code: 0, stdout: []string{`"a"`, `"b"`, `"dry"`}, calls: "check write"},
 		{name: "boolean のフラグは値を取らない（後ろは位置引数）", args: []string{"emit", "--dry-run", "false"}, code: 0, stdout: []string{`"false"`, `"dry"`}},
 		{name: "-- 以降は位置引数", args: []string{"emit", "--", "--dry-run", "-h"}, code: 0, stdout: []string{`"--dry-run"`, `"-h"`}, notStdout: []string{`"dry"`}},
@@ -301,16 +306,16 @@ func TestDemo(t *testing.T) {
 		{name: "引数のない void", args: []string{"ping"}, code: 0, stdoutEmpty: true, stderrEmpty: true, calls: "ping"},
 		{name: "引数のないコマンドに位置引数", args: []string{"ping", "x"}, code: 64, stderr: []string{"too many arguments: 1 given, at most 0 expected"}, calls: "-"},
 		{name: "引数のないコマンドにフラグ", args: []string{"ping", "--x"}, code: 64, stderr: []string{"unknown flag --x"}, calls: "-"},
-		{name: "引数のないコマンドの使い方", args: []string{"ping", "--help"}, code: 0, stdout: []string{"usage: " + prog + " ping\n\n何もしない\n"}},
+		{name: "引数のないコマンドの使い方", args: []string{"ping", "--help"}, code: 0, stdout: []string{"usage: " + prog + " ping\n\n何もしない\n"}, stderrEmpty: true, calls: "-"},
 		{name: "never を返す op", args: []string{"quit"}, code: 5, stdoutEmpty: true, stderr: []string{`"error": "demo.Overflow"`}},
-		{name: "全体の使い方（説明のないコマンド）", args: []string{"help"}, code: 0, stdout: []string{"commands:\n  add    足す\n  copy\n  move   動かす\n  ping   何もしない\n  quit   いつも失敗する\n"}},
+		{name: "全体の使い方（説明のないコマンド）", args: []string{"help"}, code: 0, stdout: []string{"commands:\n  add    足す\n  copy\n  move   動かす\n  ping   何もしない\n  quit   いつも失敗する\n"}, stderrEmpty: true, calls: "-"},
 		{name: "環境変数を代わりに持つ必須の位置引数がない", args: []string{"copy"}, code: 64, stderr: []string{"missing required argument FROM"}, calls: "-"},
 		{name: "scalar を元にした scalar の Validate", args: []string{"copy", "a", "--steps", "-2"}, code: 64, stderr: []string{"invalid input: steps: min"}, calls: "-"},
 		{name: "環境変数の boolean を変換できない", args: []string{"copy", "a"}, env: map[string]string{"DEMO_FORCE": "perhaps"}, code: 64, stderr: []string{`invalid value "perhaps" for DEMO_FORCE: want boolean`}, calls: "-"},
-		{name: "copy の使い方", args: []string{"copy", "-h"}, code: 0,
+		{name: "copy の使い方", args: []string{"copy", "-h"}, code: 0, stderrEmpty: true, calls: "-",
 			stdout: []string{"usage: " + prog + " copy [flags] FROM [TO...]\n\narguments:\n  FROM    元 (required, env: DEMO_FROM)\n  TO...   先\n\nflags:\n  --steps <Steps>   (env: DEMO_STEPS)\n  --ratio <Ratio>   (default: 0.5)\n  --force           (env: DEMO_FORCE)\n  --offset <int>    (default: -1)\n"}},
 		{name: "必須の、残りを受け取る位置引数がない", args: []string{"move", "a", "b"}, code: 64, stderr: []string{"missing required argument REST", "usage: " + prog + " move"}, calls: "-"},
-		{name: "move の使い方（位置の順）", args: []string{"move", "-h"}, code: 0,
+		{name: "move の使い方（位置の順）", args: []string{"move", "-h"}, code: 0, stderrEmpty: true, calls: "-",
 			stdout: []string{"usage: " + prog + " move [flags] [FROM] [TO] REST...\n\n動かす\n\narguments:\n  FROM      元\n  TO        先\n  REST...   残り (required, env: DEMO_REST)\n\nflags:\n  --keep             (default: true)\n  --suffix <Name>    (default: ~)\n  --weight <float>   (default: 2)\n"}},
 	}
 	for _, s := range scenarios {
@@ -439,23 +444,25 @@ func (l *bareLeaves) Noop(ctx context.Context) error {
 	return nil
 }
 
-// TestBare: 入力も例外も持たないコマンドだけの名前空間でも、引数の解釈は同じ（位置引数とフラグは誤り、--help は使い方）。
+// TestBare: 入力も例外も持たないコマンドだけの名前空間でも、引数の解釈は同じ（位置引数とフラグは誤り、--help と -h は使い方）。
 func TestBare(t *testing.T) {
 	for _, c := range []struct {
 		args  []string
 		code  int
 		calls int
+		usage bool   // 使い方の行。標準エラーに何も出さない（cli.contracts.Run.Arguments、決定 CLI_ADR5）
 		want  string // stdout か stderr に含まれるべき部分文字列
 	}{
-		{[]string{"noop"}, 0, 1, ""},
-		{[]string{"noop", "x"}, 64, 0, "too many arguments: 1 given, at most 0 expected"},
-		{[]string{"noop", "--x"}, 64, 0, "unknown flag --x"},
-		{[]string{"noop", "-h"}, 0, 0, "usage: " + prog + " noop\n\n何もしない\n"},
+		{[]string{"noop"}, 0, 1, false, ""},
+		{[]string{"noop", "x"}, 64, 0, false, "too many arguments: 1 given, at most 0 expected"},
+		{[]string{"noop", "--x"}, 64, 0, false, "unknown flag --x"},
+		{[]string{"noop", "-h"}, 0, 0, true, "usage: " + prog + " noop\n\n何もしない\n"},
+		{[]string{"noop", "--help"}, 0, 0, true, "usage: " + prog + " noop\n\n何もしない\n"},
 	} {
 		l := &bareLeaves{}
 		var out, errOut bytes.Buffer
 		code := barecli.Main(context.Background(), bare.New(l), barecli.JSONPresenter{}, c.args, nil, &out, &errOut)
-		if code != c.code || l.calls != c.calls || !strings.Contains(out.String()+errOut.String(), c.want) {
+		if code != c.code || l.calls != c.calls || !strings.Contains(out.String()+errOut.String(), c.want) || (c.usage && errOut.Len() != 0) {
 			t.Errorf("%v: code=%d calls=%d stdout=%q stderr=%q", c.args, code, l.calls, out.String(), errOut.String())
 		}
 	}
