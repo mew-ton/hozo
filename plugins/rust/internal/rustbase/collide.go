@@ -26,6 +26,10 @@ import (
 //     基底が出す中身 `<op>_body`）
 //   - 一つのメソッドの引数（op、read、効果）
 //   - 単位の対象の配線のメソッドの、引数と、見えている val と、for の変数（checkLocals）
+//   - テストのモジュール testkit の、型の名前どうしと、関数の名前どうし（作るファイルの名前だけ: 葉の `<Op>Cases`、`<Op>Case`、
+//     `LeafCases`、`run_leaves`。分類の `<C>Examples`、`run_<c>`。継ぎ目の `<D>Cases`、`<D>Case`、`<Op>Call`、`SeamCases`、`run_seams`。
+//     にせものの型と `With<…>`、`Fakes`、`new_ops`）。一つの trait のメソッドどうし（`<Op>Cases`、`<C>Examples`、`<D>Cases`、
+//     `SeamCases`）（checkTestNames）
 //
 // 配線の本体の、途中の値の名前（`v<n>`）と、状態を読んだ値の名前は、数えない: 基底が、当たらない名前を選ぶ（Requirement.RUST_REQ8 の
 // 「名前」「状態の参照」）。
@@ -59,6 +63,7 @@ func (s *nameSet) add(name, owner, at string) {
 
 // checkNames は RUST_REQ16。
 func (e *emitter) checkNames() {
+	defer e.checkTestNames() // テストのモジュールの名前は、ほかの名前の後ろに（ほかの名前の当たりから、続いて当たることが多い）
 	// N のモジュールの直下の、型の名前どうし。Rust が初めから見せている名前と、予約語 Self
 	types := e.names("モジュール " + e.modulePath() + " の型")
 	for _, name := range rustlang.PreludeNames {
@@ -263,3 +268,83 @@ func (e *emitter) checkParams(kind, fqn string, ps []ir.OpParam) {
 
 // modulePath は、N のモジュールのパス（crate から）。
 func (e *emitter) modulePath() string { return e.layout.Path() }
+
+// checkTestNames は、テストのモジュールの名前（Requirement.RUST_REQ16 の「テストのモジュール」の行）。
+func (e *emitter) checkTestNames() {
+	where := "モジュール " + e.modulePath() + "::" + rustlang.TestModule
+	types, values := e.names(where+" の型"), e.names(where+" の関数")
+	leaves := e.leafTests()
+	for _, lt := range leaves {
+		types.add(lt.typ+"Cases", "葉 "+lt.op.Name+" のケースの trait", lt.op.Name)
+		types.add(lt.typ+"Case", "葉 "+lt.op.Name+" のケースの構造体", lt.op.Name)
+		methods := e.names("trait " + lt.typ + "Cases のメソッド")
+		for _, r := range lt.results {
+			methods.add(r.method, "結果 "+r.name, lt.op.Name)
+		}
+	}
+	if len(leaves) > 0 {
+		types.add("LeafCases", "基底の trait LeafCases", "")
+		values.add("run_leaves", "基底の関数 run_leaves", "")
+	}
+	for _, c := range e.classifyTests() {
+		name := e.typeName(c.Name)
+		types.add(name+"Examples", "分類 "+c.Name+" の例の trait", c.Name)
+		values.add(runName(c), "分類 "+c.Name+" を走らせる関数", c.Name)
+		methods := e.names("trait " + name + "Examples のメソッド")
+		for _, cs := range c.Cases {
+			if cs.Name != absentCase(c) {
+				methods.add(rustlang.Ident(cs.Name), "ケース "+cs.Name, c.Name)
+			}
+		}
+	}
+	set := e.seamTests()
+	if len(set.tests) > 0 {
+		types.add("SeamCases", "基底の trait SeamCases", "")
+		values.add("run_seams", "基底の関数 run_seams", "")
+		seamCases := e.names("trait SeamCases のメソッド")
+		decs := map[string]*ir.Decorator{}
+		for _, st := range set.tests {
+			decs[st.seam.decorator] = st.dec
+		}
+		for _, fqn := range set.decorators {
+			name := decoratorType(fqn)
+			types.add(name+"Cases", "デコレータ "+fqn+" のケースの trait", fqn)
+			types.add(name+"Case", "デコレータ "+fqn+" のケースの構造体", fqn)
+			seamCases.add(rustlang.Ident(name), "デコレータ "+fqn, fqn)
+			methods := e.names("trait " + name + "Cases のメソッド")
+			for _, r := range e.testResults(decs[fqn].Throws, true) {
+				methods.add(r.method, "結果 "+r.name, fqn)
+			}
+		}
+		for _, o := range set.calls {
+			types.add(rustlang.TypeForm(short(o.Name))+"Call", "op "+o.Name+" を呼ぶ値の構造体", o.Name)
+			seamCases.add(rustlang.Ident(short(o.Name))+"_call", "op "+o.Name+" を呼ぶ値", o.Name)
+		}
+		for _, x := range set.caught {
+			seamCases.add(caughtMethod(x), "受けさせる例外 "+x+" の値", x)
+		}
+	}
+	if !e.fakesWanted() {
+		return
+	}
+	types.add("Fakes", "基底の構造体 Fakes", "")
+	values.add("new_ops", "基底の関数 new_ops", "")
+	if len(e.leaves()) > 0 {
+		types.add("LeavesFake", "葉のにせもの", "")
+		types.add(withName("LeavesFake"), "葉のにせものを包む型", "")
+	}
+	for _, u := range e.units {
+		types.add(u.typeName+"Fake", u.kind()+" "+u.owner()+" の単位のにせもの", u.owner())
+	}
+	for _, pr := range e.predicates {
+		fake := e.typeName(pr.classify.Name) + "CasesFake"
+		types.add(fake, "分類 "+pr.classify.Name+" の述語のにせもの", pr.classify.Name)
+		types.add(withName(fake), "分類 "+pr.classify.Name+" の述語のにせものを包む型", pr.classify.Name)
+	}
+	for _, d := range e.deps {
+		types.add(d.typeName+"Fake", "名前空間 "+d.namespace+" の op のにせもの", "")
+	}
+	if e.seamsParam != "" {
+		types.add("SeamsFake", "継ぎ目のにせもの", "")
+	}
+}

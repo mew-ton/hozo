@@ -172,7 +172,7 @@ Go のパッケージ（リポジトリのルートからの相対パス）ご�
 | `plugins/go/internal/spec/gobasetest` | — |
 | `plugins/rust` | `plugins/language/go/sdk`、`plugins/rust/internal/rustbase` |
 | `plugins/rust/internal/rustbase` | `plugins/language/go/ir`、`plugins/language/go/languagevocab`、`plugins/language/go/plugin`、`plugins/language/go/sdk`、`plugins/rust/rustlang` |
-| `plugins/rust/rustlang` | `plugins/language/go/ir` |
+| `plugins/rust/rustlang` | `plugins/language/go/ir`、`plugins/language/go/plugin` |
 | `plugins/rust/rusttest` | `plugins/language/go/ir`、`plugins/language/go/sdk`、`plugins/rust/rustlang` |
 | `plugins/rust/internal/spec` | `plugins/go/runtime`（仕様の例外の型が、使う） |
 | `plugins/rust/internal/spec/rustbasetest` | — |

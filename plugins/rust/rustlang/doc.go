@@ -29,7 +29,7 @@
 //	const OptionSourceDir, OptionCrate, DefaultSourceDir // オプション source_dir と crate と、source_dir の既定の値 src
 //	var Options []string                              // オプションのキーのすべて（Requirement.RUST_REQ19）
 //	var BaseModules []string                          // 基底のファイルのモジュールの名前（classify、ops、states、types、wiring）
-//	func IsBaseModule(name string) bool
+//	func IsBaseModule(name string) bool               // 基底のファイルか、テストのモジュール（testkit）の名前か
 //	func IsReservedCrate(name string) bool            // 基底が予約しているクレートの名前（基底のファイルが完全なパスの頭に書く）か（Requirement.RUST_REQ17）
 //	func SourceDirOf(cfg ir.NamespaceConfig) (dir string, raw any, ok bool) // 出力の設定の source_dir（整えたもの）。使えない値なら ok は偽
 //	func ModulesOf(sourceDir, dir string) ([]string, bool) // 出力先 dir の、source_dir より下のモジュールの名前
@@ -54,4 +54,10 @@
 //	func (*Types) Ref(fqn string) (string, error)     // 宣言の型の書き方: N の型は修飾なし、別の名前空間の型は完全なパス
 //	func (*Types) Module(namespace string) (string, error) // 名前空間の、型の置き場の出力のパス（N なら own の Path）
 //	func (*Types) Type(t ir.Type) (string, error)     // 型の書き方（Option、Vec、case の of）。リテラルの型と never は、書けない（誤り）
+//	func (*Types) Qualified() *Types                  // N の型も、完全なパスで書く道具（テストのモジュールのファイル）
+//
+//	// テスト（Requirement.RUST_REQ12（単体テストの口）の「テストのモジュール」「テストの対応表」）
+//	const TestModule                                  // テストのモジュールの名前 testkit
+//	func (*Layout) TestDir() string                   // テストのモジュールのディレクトリ（<Dir>/testkit）
+//	func TestMap(file, content string) ([]plugin.RequiredTest, error) // 出したファイルのテキストから、テストの対応表のテストを作る
 package rustlang

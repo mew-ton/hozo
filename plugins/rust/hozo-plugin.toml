@@ -18,3 +18,7 @@ protocol = "0.33"
 [[transpiler]]
 name     = "rust"
 language = "rust"
+
+# hozoc tests が渡すカバレッジのファイル（LCOV の形）を読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ12 の「カバレッジを読む」）
+[coverage]
+enabled = true
