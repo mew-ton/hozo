@@ -94,6 +94,9 @@ type Ops interface {
 	// Each は op app.each。
 	Each(ctx context.Context, ids []Id) ([]Item, error)
 
+	// Gather は op app.gather。
+	Gather(ctx context.Context, ids []Id) ([]Id, error)
+
 	// Apart は op app.apart。
 	Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, error)
 

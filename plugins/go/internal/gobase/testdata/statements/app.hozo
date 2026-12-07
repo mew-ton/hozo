@@ -149,6 +149,17 @@ namespace app {
     return items;
   }
 
+  // 「値」の「型をそろえる」集めた並びを、省略可能な並びの位置に返す（runtime.PresentList で包む: 一度も集めなければ、空の並びで、
+  // 「なし」ではない）
+  export fn gather(ids: Id[]): Id[]?
+  {
+    val seen: Id[];
+    for (val id of ids) {
+      seen collect id;
+    }
+    return seen;
+  }
+
   // 「文」disjoint: 文の一つのアーム（そのまま）と、ブロックのアーム（Go のブロック。文が一つのブロックも）。disjoint for。
   // 「match」x = match、xs collect match
   @mark export fn apart(id: Id, other: Id, ids: Id[]): Item[]

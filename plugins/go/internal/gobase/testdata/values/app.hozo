@@ -69,7 +69,7 @@ namespace app {
     takeOptionalProfile({ name: "p" });
   }
 
-  // 「型をそろえる」T → optional(T) で Go の型が *T（リテラルは型を付ける）、Go の型がそのままのもの（array）
+  // 「型をそろえる」T → optional(T) で Go の型が *T（リテラルは型を付ける）、T が array（runtime.PresentList で包む）
   export fn toOptional(name: string, tags: string[])
   {
     takeOptionalString(name);
@@ -102,7 +102,7 @@ namespace app {
     takeOptionalStrings(names);
   }
 
-  // 「値」インデックスの model: そのまま渡す。省略可能な位置にも、そのまま（nil が「なし」）。空のレコードリテラルは、空のマップ
+  // 「値」インデックスの model: そのまま渡す。省略可能な位置には、runtime.PresentIndex で包む（nil を、空のマップに）。空のレコードリテラルは、空のマップで、包まない
   export fn tables(byName: Labels)
   {
     takeTable(byName);

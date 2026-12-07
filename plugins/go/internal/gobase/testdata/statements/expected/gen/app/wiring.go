@@ -189,6 +189,15 @@ func (o *ops) Each(ctx context.Context, ids []Id) ([]Item, error) {
 	return items, nil
 }
 
+// Gather は op app.gather。
+func (o *ops) Gather(ctx context.Context, ids []Id) ([]Id, error) {
+	var seen []Id
+	for _, id := range ids {
+		seen = append(seen, id)
+	}
+	return runtime.PresentList(seen), nil
+}
+
 // Apart は op app.apart。
 func (o *ops) Apart(ctx context.Context, id Id, other Id, ids []Id) ([]Item, error) {
 	var a Item
