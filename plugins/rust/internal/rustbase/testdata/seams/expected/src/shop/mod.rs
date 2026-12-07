@@ -18,6 +18,9 @@ pub use states::*;
 pub use types::*;
 
 #[rustfmt::skip]
+pub mod testkit;
+
+#[rustfmt::skip]
 pub mod rust_rate;
 #[rustfmt::skip]
 pub mod rust_trace;

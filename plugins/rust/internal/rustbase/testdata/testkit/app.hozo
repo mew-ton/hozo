@@ -1,0 +1,108 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ12（単体テストの口）と Requirement.RUST_REQ13（テストのにせもの）の各行を、一か所ずつ使う。
+// 各宣言の上のコメントが、その宣言が確かめる行。
+
+/** テストの語彙: 継ぎ目のデコレータと、それが投げる、受ける例外 */
+namespace t {
+  /** 混んでいる */
+  exception Busy;
+  /** 遅れた */
+  exception Late;
+  /** 落ちた */
+  exception Down(reason: string);
+  /** 切れた */
+  exception Cut;
+  // 「継ぎ目のテストの口」結果ごとの確かめ: prevents effects（中身を呼ばない）と keeps effects（中身を呼んでいる）
+  /** 中身の前後に、印を残す */
+  decorator fn traced(): throws Busy prevents effects throws Late keeps effects;
+  // 「受けるケース」recovers と throws: 受けた例外が返らず、返るなら Late。受けさせる例外 Down は、引数を持つ（人が値を書く）
+  /** 落ちても、続ける */
+  decorator fn steady(): catches Down recovers throws Late;
+  // 「受けるケース」ignores: 失敗が返らない。受けさせる例外 Cut は、引数を持たない（基底が Cut {} を書く）
+  /** 切れても、何もなかったことにする */
+  decorator fn quiet(): catches Cut ignores;
+}
+
+/** 単位を持たない、別の名前空間: app の配線が呼ぶ（Fakes の、別の名前空間のにせもの） */
+namespace mail {
+  /** 知らせる */
+  export fn send(who: string): throws t.Cut;
+  /** 送った数 */
+  export fn count(): int;
+}
+
+/** 単体テストの口と、にせもの */
+namespace app {
+  model Item { id: string; price: int; }
+  scalar Password extends string;
+  exception InvalidCredentials;
+  exception Busy;
+
+  /** 品物 */
+  state items: list<Item>;
+  /** 識別子が同じ品物 */
+  read fn itemById(id: string): Item? reads items;
+  // 「にせものの型」の、状態の単位。入口の確かめ（Band.Cheap）は、Impl::new が、にせものの単位にも掛ける
+  /** 品物を足す */
+  effect fn addItem(item: Item on Band.Cheap): effects items.post;
+
+  // 「分類の判定」述語で決まる値の分類
+  /** 値段の帯 */
+  classify Band of Item { Cheap; Dear; }
+  // 「分類の判定」ない側のケース Gone は、例を求めない（判定の関数に &None）
+  /** 棚の品物 */
+  classify Shelf of Item? {
+    Kept: Item? as Item;
+    Sold: Item? as Item;
+    Gone: Item? as none;
+  }
+  // 「分類の判定」op の分類: 例の型は、op の戻り値の型
+  /** 選んだ品物の新しさ */
+  classify Picked of pick { Fresh; Stale; }
+
+  // 「葉の op」結果は、正常と、例外三つ。その op の中で名前が当たる例外（app.Busy と t.Busy）は、名前空間を前に付ける
+  /** 合言葉を確かめる（人が書く） */
+  fn checkPassword(name: string, password: Password): throws InvalidCredentials, Busy, t.Busy;
+  // 「葉の op」引数 then のフィールドは then_。値を返す
+  /** 値段を付ける（人が書く） */
+  fn price(item: Item, then: int): int;
+  // 「葉の op」戻り値の型が、述語で決まる分類で絞り込んだ型: 正常のケースで、判定の関数も呼ぶ
+  /** 品物を選ぶ（人が書く） */
+  export fn pick(id: string): Item on Band.Cheap;
+  // 「葉の op」戻り値の型を絞り込む分類の対象が optional: 判定の関数に &Some(…) を渡す
+  /** 品物を引く（人が書く） */
+  export fn find(id: string): Item on Shelf.Kept;
+  // 「継ぎ目のテストの口」受けるケース（recovers）を持つ継ぎ目を付けた葉。<Op>Call は、引数 id と、returns（Option<Item>）
+  /** 品物を取ってくる（人が書く） */
+  @t.steady
+  export fn fetch(id: string): Item? throws t.Down;
+  // 「葉の op」値を返さない葉
+  /** 呼びかける（人が書く） */
+  export fn ping(host: string): throws t.Cut;
+  // 「口を持たないもの」never を返す op と、その継ぎ目
+  /** いつも、断る */
+  @t.traced
+  export fn refuse(): never throws t.Cut;
+
+  // 「口を持たないもの」配線。「Fakes と new_ops」配線は本物で、葉、状態の単位、別の名前空間の op、継ぎ目を呼ぶ
+  /** 合言葉を確かめて、品物を選び、足し、知らせる */
+  @t.traced
+  export fn buy(name: string, password: Password, id: string): Item? {
+    checkPassword(name, password);
+    val item = pick(id);
+    addItem(item);
+    mail.send(name);
+    return itemById(id);
+  }
+  // 「継ぎ目のテストの口」引数がなく、値を返す op: <Op>Call は returns だけ
+  /** 送った数 */
+  @t.traced
+  export fn sent(): int {
+    return mail.count();
+  }
+  // 「継ぎ目のテストの口」受けるケース（ignores）を持つ継ぎ目を付けた、引数がなく、値を返さない op: <Op>Call を持たない
+  /** 休む */
+  @t.quiet
+  export fn rest() {
+    ping("home");
+  }
+}

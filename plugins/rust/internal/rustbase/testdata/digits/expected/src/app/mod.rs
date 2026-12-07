@@ -19,3 +19,6 @@ pub use classify::*;
 pub use ops::*;
 pub use states::*;
 pub use types::*;
+
+#[rustfmt::skip]
+pub mod testkit;

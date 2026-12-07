@@ -13,3 +13,6 @@ mod wiring;
 
 pub use ops::*;
 pub use types::*;
+
+#[rustfmt::skip]
+pub mod testkit;

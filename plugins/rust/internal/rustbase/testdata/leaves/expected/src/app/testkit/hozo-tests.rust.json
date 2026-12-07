@@ -1,0 +1,11 @@
+{
+  "tests": [
+    {"name": "app.checkPassword/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 100, "end": 107}},
+    {"name": "app.checkPassword/InvalidCredentials", "file": "src/app/testkit/leaves.rs", "lines": {"start": 110, "end": 119}},
+    {"name": "app.normalize/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 122, "end": 129}},
+    {"name": "app.HTTPGet/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 132, "end": 139}},
+    {"name": "app.countUsers/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 142, "end": 149}},
+    {"name": "app.helper/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 152, "end": 159}},
+    {"name": "app.outer/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 162, "end": 169}}
+  ]
+}

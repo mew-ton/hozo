@@ -1,0 +1,33 @@
+{
+  "tests": [
+    {"name": "app.checkPassword/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 111, "end": 118}},
+    {"name": "app.checkPassword/InvalidCredentials", "file": "src/app/testkit/leaves.rs", "lines": {"start": 121, "end": 130}},
+    {"name": "app.checkPassword/AppBusy", "file": "src/app/testkit/leaves.rs", "lines": {"start": 133, "end": 142}},
+    {"name": "app.checkPassword/TBusy", "file": "src/app/testkit/leaves.rs", "lines": {"start": 145, "end": 154}},
+    {"name": "app.price/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 157, "end": 164}},
+    {"name": "app.pick/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 167, "end": 181}},
+    {"name": "app.find/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 184, "end": 198}},
+    {"name": "app.fetch/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 201, "end": 208}},
+    {"name": "app.fetch/Down", "file": "src/app/testkit/leaves.rs", "lines": {"start": 211, "end": 220}},
+    {"name": "app.ping/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 223, "end": 230}},
+    {"name": "app.ping/Cut", "file": "src/app/testkit/leaves.rs", "lines": {"start": 233, "end": 242}},
+    {"name": "app.Band/Cheap", "file": "src/app/testkit/classify.rs", "lines": {"start": 19, "end": 23}},
+    {"name": "app.Band/Dear", "file": "src/app/testkit/classify.rs", "lines": {"start": 26, "end": 30}},
+    {"name": "app.Shelf/Kept", "file": "src/app/testkit/classify.rs", "lines": {"start": 49, "end": 53}},
+    {"name": "app.Shelf/Sold", "file": "src/app/testkit/classify.rs", "lines": {"start": 56, "end": 60}},
+    {"name": "app.Shelf/Gone", "file": "src/app/testkit/classify.rs", "lines": {"start": 63, "end": 67}},
+    {"name": "app.Picked/Fresh", "file": "src/app/testkit/classify.rs", "lines": {"start": 86, "end": 90}},
+    {"name": "app.Picked/Stale", "file": "src/app/testkit/classify.rs", "lines": {"start": 93, "end": 97}},
+    {"name": "app.fetch@t.steady/OK", "file": "src/app/testkit/seams.rs", "lines": {"start": 93, "end": 105}},
+    {"name": "app.fetch@t.steady/Late", "file": "src/app/testkit/seams.rs", "lines": {"start": 108, "end": 119}},
+    {"name": "app.fetch@t.steady/catches/Down", "file": "src/app/testkit/seams.rs", "lines": {"start": 122, "end": 136}},
+    {"name": "app.buy@t.traced/OK", "file": "src/app/testkit/seams.rs", "lines": {"start": 139, "end": 151}},
+    {"name": "app.buy@t.traced/Busy", "file": "src/app/testkit/seams.rs", "lines": {"start": 154, "end": 168}},
+    {"name": "app.buy@t.traced/Late", "file": "src/app/testkit/seams.rs", "lines": {"start": 171, "end": 185}},
+    {"name": "app.sent@t.traced/OK", "file": "src/app/testkit/seams.rs", "lines": {"start": 188, "end": 200}},
+    {"name": "app.sent@t.traced/Busy", "file": "src/app/testkit/seams.rs", "lines": {"start": 203, "end": 217}},
+    {"name": "app.sent@t.traced/Late", "file": "src/app/testkit/seams.rs", "lines": {"start": 220, "end": 234}},
+    {"name": "app.rest@t.quiet/OK", "file": "src/app/testkit/seams.rs", "lines": {"start": 237, "end": 248}},
+    {"name": "app.rest@t.quiet/catches/Cut", "file": "src/app/testkit/seams.rs", "lines": {"start": 251, "end": 262}}
+  ]
+}

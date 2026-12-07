@@ -1,0 +1,19 @@
+{
+  "tests": [
+    {"name": "app.findPayment/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 42, "end": 49}},
+    {"name": "app.findPayments/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 52, "end": 59}},
+    {"name": "app.Standing/Pending", "file": "src/app/testkit/classify.rs", "lines": {"start": 21, "end": 25}},
+    {"name": "app.Standing/Held", "file": "src/app/testkit/classify.rs", "lines": {"start": 28, "end": 32}},
+    {"name": "app.Standing/Settled", "file": "src/app/testkit/classify.rs", "lines": {"start": 35, "end": 39}},
+    {"name": "app.Inner/Deep", "file": "src/app/testkit/classify.rs", "lines": {"start": 58, "end": 62}},
+    {"name": "app.Inner/Shallow", "file": "src/app/testkit/classify.rs", "lines": {"start": 65, "end": 69}},
+    {"name": "app.Found/Fresh", "file": "src/app/testkit/classify.rs", "lines": {"start": 88, "end": 92}},
+    {"name": "app.Found/Stale", "file": "src/app/testkit/classify.rs", "lines": {"start": 95, "end": 99}},
+    {"name": "app.Found/Gone", "file": "src/app/testkit/classify.rs", "lines": {"start": 102, "end": 106}},
+    {"name": "app.Batch/Whole", "file": "src/app/testkit/classify.rs", "lines": {"start": 125, "end": 129}},
+    {"name": "app.Batch/Part", "file": "src/app/testkit/classify.rs", "lines": {"start": 132, "end": 136}},
+    {"name": "app.Batch/Missing", "file": "src/app/testkit/classify.rs", "lines": {"start": 139, "end": 143}},
+    {"name": "app.Stage/Draft", "file": "src/app/testkit/classify.rs", "lines": {"start": 162, "end": 166}},
+    {"name": "app.Stage/Accepted", "file": "src/app/testkit/classify.rs", "lines": {"start": 169, "end": 173}}
+  ]
+}

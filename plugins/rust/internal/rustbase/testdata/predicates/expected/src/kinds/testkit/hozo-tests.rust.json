@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"name": "kinds.Size/Big", "file": "src/kinds/testkit/classify.rs", "lines": {"start": 21, "end": 25}},
+    {"name": "kinds.Size/Small", "file": "src/kinds/testkit/classify.rs", "lines": {"start": 28, "end": 32}},
+    {"name": "kinds.Size/Tiny", "file": "src/kinds/testkit/classify.rs", "lines": {"start": 35, "end": 39}}
+  ]
+}

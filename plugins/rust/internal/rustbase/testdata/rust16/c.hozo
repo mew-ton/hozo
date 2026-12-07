@@ -169,3 +169,8 @@ namespace c.wires {
     }
   }
 }
+
+// テストのモジュールの名前どうし: 葉 leaf の、ケースの trait LeafCases と、まとめの trait LeafCases
+namespace c.tests {
+  fn leaf();
+}

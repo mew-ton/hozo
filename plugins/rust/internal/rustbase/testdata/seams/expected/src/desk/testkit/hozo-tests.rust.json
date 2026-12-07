@@ -1,0 +1,6 @@
+{
+  "tests": [
+    {"name": "desk.run@t.limited/OK", "file": "src/desk/testkit/seams.rs", "lines": {"start": 29, "end": 40}},
+    {"name": "desk._1@t.limited/OK", "file": "src/desk/testkit/seams.rs", "lines": {"start": 43, "end": 54}}
+  ]
+}

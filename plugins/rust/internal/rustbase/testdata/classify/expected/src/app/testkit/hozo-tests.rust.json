@@ -1,0 +1,28 @@
+{
+  "tests": [
+    {"name": "app.findOrder/OK", "file": "src/app/testkit/leaves.rs", "lines": {"start": 29, "end": 36}},
+    {"name": "app.WarrantyKind/Standard", "file": "src/app/testkit/classify.rs", "lines": {"start": 21, "end": 25}},
+    {"name": "app.WarrantyKind/Yamada", "file": "src/app/testkit/classify.rs", "lines": {"start": 28, "end": 32}},
+    {"name": "app.WarrantyKind/Type", "file": "src/app/testkit/classify.rs", "lines": {"start": 35, "end": 39}},
+    {"name": "app.Address/Valid", "file": "src/app/testkit/classify.rs", "lines": {"start": 58, "end": 62}},
+    {"name": "app.Address/Invalid", "file": "src/app/testkit/classify.rs", "lines": {"start": 65, "end": 69}},
+    {"name": "app.Life/Open", "file": "src/app/testkit/classify.rs", "lines": {"start": 88, "end": 92}},
+    {"name": "app.Life/Closed", "file": "src/app/testkit/classify.rs", "lines": {"start": 95, "end": 99}},
+    {"name": "app.Life/Absent", "file": "src/app/testkit/classify.rs", "lines": {"start": 102, "end": 106}},
+    {"name": "app.Size/Big", "file": "src/app/testkit/classify.rs", "lines": {"start": 129, "end": 133}},
+    {"name": "app.Size/Small", "file": "src/app/testkit/classify.rs", "lines": {"start": 136, "end": 140}},
+    {"name": "app.Size/Flat", "file": "src/app/testkit/classify.rs", "lines": {"start": 143, "end": 147}},
+    {"name": "app.Size/Missing", "file": "src/app/testkit/classify.rs", "lines": {"start": 150, "end": 154}},
+    {"name": "app.Flag/On", "file": "src/app/testkit/classify.rs", "lines": {"start": 175, "end": 179}},
+    {"name": "app.Flag/Lit", "file": "src/app/testkit/classify.rs", "lines": {"start": 182, "end": 186}},
+    {"name": "app.Flag/Off", "file": "src/app/testkit/classify.rs", "lines": {"start": 189, "end": 193}},
+    {"name": "app.Answer/Yes", "file": "src/app/testkit/classify.rs", "lines": {"start": 214, "end": 218}},
+    {"name": "app.Answer/Sure", "file": "src/app/testkit/classify.rs", "lines": {"start": 221, "end": 225}},
+    {"name": "app.Answer/No", "file": "src/app/testkit/classify.rs", "lines": {"start": 228, "end": 232}},
+    {"name": "app.Found/Fresh", "file": "src/app/testkit/classify.rs", "lines": {"start": 251, "end": 255}},
+    {"name": "app.Found/Stale", "file": "src/app/testkit/classify.rs", "lines": {"start": 258, "end": 262}},
+    {"name": "app.Found/Gone", "file": "src/app/testkit/classify.rs", "lines": {"start": 265, "end": 269}},
+    {"name": "app.Stage/Draft", "file": "src/app/testkit/classify.rs", "lines": {"start": 288, "end": 292}},
+    {"name": "app.Stage/Accepted", "file": "src/app/testkit/classify.rs", "lines": {"start": 295, "end": 299}}
+  ]
+}
