@@ -1,9 +1,9 @@
-// 語彙のプラグイン cli の決定の記録（CLI_ADR1〜CLI_ADR5）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン cli の決定の記録（CLI_ADR1〜CLI_ADR6）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン cli の決定。CLI_ADR1〜CLI_ADR5 */
+  /** 語彙のプラグイン cli の決定。CLI_ADR1〜CLI_ADR6 */
   classify Decision000 of never {
     /**
      * 語彙 `cli` は、語彙のプラグイン `cli`（`plugins/cli/`）が持つ。宣言と意味の持ち主は `plugins/cli/spec/cli.hozo` の名前空間 `cli`。
@@ -168,5 +168,45 @@ namespace hozo.decisions {
      */
     @adr.proposed
     CLI_ADR5;
+
+    /**
+     * 生成した CLI は、`<command>` がないとき、使い方を標準エラーに出して終了コード 64 で終わり、op を呼ばない。約束
+     * `cli.contracts.Run.Arguments`（`plugins/cli/spec/cli.hozo`）の文が、この決まりを持つ。どのトランスパイラが生成する CLI も、
+     * この決まりに従い、そのトランスパイラの、約束 `cli.contracts.Run.Arguments` のテストで確かめる。
+     *
+     * この決定は、先頭の引数が `-` で始まり、`--help`、`-h` のどちらでもないとき（例: `prog --verbose`）を、「`<command>` がない」に
+     * 入れるかを、決めない（issue #534 で扱う）。入れれば、約束 `Run.Arguments` の「`<command>` がなければ」の箇条で、使い方を標準エラーに
+     * 出して 64 になる。入れなければ、先頭の引数をコマンドの名前として読み、その名前のコマンドがなければ、知らないコマンドとして、使い方を
+     * 標準エラーに出して 64 になる（決定 CLI_ADR3）。宣言にない名前なら、どちらでも、op は呼ばない。語彙 `cli` は、`-` で始まる
+     * コマンドの名前を断らない（綴りの決まりを足すかは、issue #535 で扱う）。そのため、先頭の引数が宣言したコマンドの名前のこともある。
+     * そのときは、そのコマンドの op を呼ぶか、`<command>` がないとして呼ばないかのどちらかで、どちらでも、この決まりに反しない。
+     *
+     * 使い方のほかに、何が誤りだったかを知らせる一行を標準エラーに出すかも、決めない（issue #536 で扱う）。
+     *
+     * @adr.context 約束 `cli.contracts.Run.Arguments` は、`<command>` がないとき「使い方を標準エラーに出して、終了コード 64」とだけ言い、
+     *   op を呼ぶかを言っていなかった。同じ約束 `Run.Arguments` の、知らないコマンド、知らないフラグなどの箇条は、
+     *   「使い方を標準エラーに出して 64（op は呼ばない）」と言っていた。約束 `cli.contracts.Run.Outcome` は、
+     *   引数の解釈が通れば op を呼ぶと言っていたが、`<command>` がないことが、解釈が通らない場合に入るかは、言っていなかった。
+     *   `go-cli` が生成する CLI（`plugins/go-cli/internal/gocli/render.go` の `(f *file) main` が出す `Main`）は、
+     *   引数が一つもなければ、op を呼ばずに 64 で返していた。そのため、仕様の文だけを読んで実装するトランスパイラは、
+     *   `<command>` がないときに op を呼んでよいのか、ほかの 64 の誤りと同じに呼ばないのかを、決められない。
+     *   まだない Rust の相乗り `rust-cli`（hozoc を Rust で作り直す作業 #410 の中で作る）が、その例。
+     * @adr.consequence `go-cli` が生成する CLI の振る舞いは、変わらない。この決まりは、
+     *   `plugins/go-cli/internal/gocli/testdata/commands/behavior_test.go` の `TestTool` の「コマンドがない」の行
+     *   （`calls: "-"`。どの op も呼ばれない）が確かめる。約束の文で、使い方を標準エラーに出して 64 で終わる誤りの箇条は、
+     *   どれも「op は呼ばない」と書く形になる。
+     * @adr.alternative コマンドがないとき、仕様が宣言で選んだ既定のコマンドの op を呼ぶ（例: 語彙 `cli` に、op に付けるデコレータ
+     *   `@cli.defaultCommand` を足す）: 生成した CLI は、既定のコマンドを呼びたい呼び出しと、引数を渡し忘れた呼び出しを見分けられず、
+     *   渡し忘れた呼び出しで、既定の op が動く
+     * @adr.alternative コマンドがないとき、トランスパイラがコマンドの数などから選んだ op を呼ぶ（例: コマンドが一つだけなら、その op）:
+     *   宣言が言っていない既定のコマンドを当てることになり（`plugins/language/docs/requirements.md`「出力を推論しない」）、
+     *   引数を渡し忘れた呼び出しで、どの op が動くかが、コマンドの数で変わる
+     * @adr.alternative 決めずに、トランスパイラごとに任せる: 同じ仕様から生成した CLI が、引数なしで op を動かすかどうかが、出力の言語に
+     *   よって変わる
+     * @adr.alternative コマンドがないときは、全体の使い方を標準出力に出して 0 で終わる（`help` と同じに扱う）: 引数を渡し忘れた呼び出しが、
+     *   成功として扱われ、スクリプトや CI が誤りに気づかない
+     */
+    @adr.proposed
+    CLI_ADR6;
   }
 }

@@ -1,13 +1,15 @@
 // 入力 commands の出力を動かす（plugins/go-cli の TestRequirements が、基底 go・go-valid・go-cli の出力を書いたモジュールのルートに
-// 置いて走らせる）。確かめること（plugins/go-cli/spec/go-cli.hozo の要求と、plugins/cli/spec/cli.hozo の約束 cli.contracts.Run）:
+// 置いて走らせる）。引数の解釈と、制約の確かめ（Validate）で 64 になるものは、どれも op を呼ばない（cli.contracts.Run.Arguments）。
+// 表の行の決まりは、型 scenario のコメント。TestBare の 64 の行は、op を呼んだ数が 0 であることで確かめる。
+// 確かめること（plugins/go-cli/spec/go-cli.hozo の要求と、plugins/cli/spec/cli.hozo の約束 cli.contracts.Run）:
 //
 //   - hozo.gocli.Requirement.GOCLI_REQ1: Main は、基底の New の戻り値（入口の Ops）をそのまま受け取り、ctx を op にそのまま渡す。
-//   - cli.contracts.Run.Arguments と hozo.gocli.Requirement.GOCLI_REQ2 の各規則: コマンドがない・知らない、help / --help / -h と
-//     <command> --help / -h（使い方を出したら op を呼ばず、標準エラーは空。決定 CLI_ADR5）、--name value と --name=value、
-//     値を取らない boolean のフラグ（読む先の型で、実行時に決まる）、同じフラグが二度、-x は位置引数、-- 以降は位置引数、
-//     知らないフラグ・値のないフラグ・変換できない値・位置引数が多い（どれも 64）、@cli.env（フラグと位置引数が優先、空文字列は「ない」）、
-//     @cli.arg（位置は引数で決まり、宣言の順ではない。array は残りすべて）、名前を省いた @cli.flag / @cli.env（フィールドの名前）、
-//     値の変換（int / float / boolean / scalar）、Validate の違反（64）。
+//   - cli.contracts.Run.Arguments と hozo.gocli.Requirement.GOCLI_REQ2 の各規則: コマンドがない（決定 CLI_ADR6）・知らない（決定 CLI_ADR3）、
+//     help / --help / -h と <command> --help / -h（使い方を出したら op を呼ばず、標準エラーは空。決定 CLI_ADR5）、
+//     --name value と --name=value、値を取らない boolean のフラグ（読む先の型で、実行時に決まる）、同じフラグが二度、
+//     -x は位置引数、-- 以降は位置引数、知らないフラグ・値のないフラグ・変換できない値・位置引数が多い（どれも 64）、
+//     @cli.env（フラグと位置引数が優先、空文字列は「ない」）、@cli.arg（位置は引数で決まり、宣言の順ではない。array は残りすべて）、
+//     名前を省いた @cli.flag / @cli.env（フィールドの名前）、値の変換（int / float / boolean / scalar）、Validate の違反（64）。
 //   - 値が与えられなかったときの三つの扱い: @cli.required（誤り。64）、@cli.default（その値）、どちらもない（零値のまま）。
 //     フラグ、位置引数、環境変数だけのフィールド、残りを受け取る array で。
 //   - cli.contracts.Run.Outcome と hozo.gocli.Requirement.GOCLI_REQ4: 成功は Present を呼んで 0。例外は Signature の順に値の型で見分けて Failure を作り、@cli.exitCode か 70。
@@ -179,6 +181,8 @@ func runDemo(l *demoLeaves, env map[string]string, args ...string) run {
 // （決まりは、plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments。決定 CLI_ADR5）。受け付ける位置と、必須の値の不足などほかの誤りとの
 // 順は、決まっていない（未決: #533）。頼る行: 位置に「引数の後ろの -h」、順に「コマンドの使い方」（add --help）、「copy の使い方」（copy -h）、
 // 「move の使い方（位置の順）」（move -h）。
+// 引数の解釈と Validate で 64 になる行は、calls を "-" にする。TestTool の「引数を持たない例外」は、@cli.exitCode(64) の例外で、
+// op を呼んだ後の 64。
 type scenario struct {
 	name        string
 	args        []string

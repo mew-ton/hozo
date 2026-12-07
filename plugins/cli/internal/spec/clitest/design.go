@@ -46,7 +46,7 @@ type Requirements interface {
 	// CLI_REQ5 は、要求 hozo.cli.Requirement.CLI_REQ5: フラグの名前は、入力の model の中で、コマンドの名前は、名前空間の中で、重ならない。
 	//
 	// 一つの入力の model に、同じフラグの名前（`@cli.flag` の引数。省いていれば、フィールドの名前）が二つあるか、一つの名前空間の op に、
-	// 同じ `@cli.command` の名前が二つある仕様は、断る。
+	// 同じ `@cli.command` の名前が二つある仕様は、断る。コマンドの名前の綴りに、重なりのほかの決まりがあるかは、決まっていない（未決: #535）。
 	// 指している設計: hozo.cli.DuplicateName
 	CLI_REQ5(t *testing.T)
 	// CLI_REQ6 は、要求 hozo.cli.Requirement.CLI_REQ6: `@cli.command` の付いた op は、`export` を持つ。
