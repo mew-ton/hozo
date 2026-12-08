@@ -144,6 +144,7 @@ func targets(t *testing.T) {
 	for p, want := range map[string][]string{
 		"src/app/rust_design.rs":   {"design.Req.R1", "design.Req.R2", "design.Req.r3", "design.Req.Move", "design.Extra.X1", "design.Extra.UnionJSON"},
 		"src/tools/rust_design.rs": {"design.Extra.X1", "design.Extra.UnionJSON"},
+		"src/names/rust_design.rs": {"design.Names._Y", "design.Names._1"},
 		"src/bare/rust_design.rs":  nil,
 	} {
 		content, ok := files[p]
