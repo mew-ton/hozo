@@ -38,7 +38,7 @@ type Requirements interface {
 	//   - `main` の中は、`hozo_runtime::cli::Io::new` の一行と、`hozo_runtime::cli::main` の呼び出し一つ。コマンドの並びは、コマンドの宣言順に、
 	//     一つ一行の `hozo_runtime::cli::Command { name: "<コマンドの名前>", summary: "<一行の説明>", run: run_<op> }`。`<コマンドの名前>` は、
 	//     `@cli.command` の引数。`<一行の説明>` は、op の説明の一行目（`Op.description.summary`）の、改行と続く空白を一つの空白にし、末尾の
-	//     `。` か `.` を一つ落としたもの（約束 `cli.contracts.Run.Usage`（使い方の表示）の、コマンドの一行）。
+	//     `。` を一つ落とし、そのうえで末尾の `.` を一つ落としたもの（`x.。` は `x`）（約束 `cli.contracts.Run.Usage`（使い方の表示）の、コマンドの一行）。
 	//   - 文字列のリテラルは、基底と同じ書き方（`rustlang.RustString`。`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ8`（配線の本体）の「値」）。
 	//   - **名前**: N の名前（`Ops` と、N の型）は、`super::` で引く。別の名前空間の型（入力の model と、例外）は、基底と同じ完全なパス（`rustlang.Types` の
 	//     `Ref`。`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「モジュールとパス」）。`hozo_runtime::…` と、`std::…` は、完全なパス。
@@ -65,12 +65,13 @@ type Requirements interface {
 	//     `str::parse::<f64>`、`boolean` は `str::parse::<bool>`（`true` と `false` だけ）。scalar は、元の型で読んでから、scalar の型にする
 	//     （基底の `Json` の `impl` が、そうする）。綴りを約束でそろえるかは、未決: #526。
 	//   - `@cli.default(<リテラル>)` の値は、リテラルを文字列にしたもの（`Requirement.RUSTCLI_REQ3` の「補う値の文字列」）を、コマンドラインの値と同じ読み方で、
-	//     フィールドの型に読む。値がフィールドの制約に合うかは、生成のときに確かめない（未決: #544）。
+	//     フィールドの型に読む。値がフィールドの制約に合うかは、生成のときに確かめない（決定 LANG_ADR138、RUSTCLI_ADR7）。
 	//   - 値が与えられず、`@cli.required` も `@cli.default` もないフィールドは、零値: `Option` は `None`、`Vec` は空、`String` は空、`i64` は 0、`f64` は 0、
 	//     `bool` は `false`（scalar は、元の型の零値を、scalar の型にしたもの）。
 	//   - 解釈した入力の制約を確かめる。入力が `hozo_runtime::Validate`（`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`）を
 	//     持つかどうかで、出すコードを変えない: 入力を持つどのコマンドにも、同じ `hozo_runtime::validate_input!(&in_)` を出す。マクロが、
-	//     コンパイルのときに、入力の型が `Validate` を持つかを見て、持てば `validate` を呼び、持たなければ `Ok(())`（決定 RUSTCLI_ADR4。未決: #543）。
+	//     コンパイルのときに、入力の型が `Validate` を持つかを見て、持てば `validate` を呼び、持たなければ `Ok(())`（決定 RUSTCLI_ADR4。未決: #543）。入力の model の型の置き場の単位が `rust-valid` を
+	//     並べているかは、確かめない（未決: #544）。
 	//     違反のメッセージは、`Violation` の `path` と `constraint` を `<path>: <constraint>` にし、`; ` でつないだもの（`path` が空なら `constraint` だけ）。
 	//
 	// 指している設計: なし
@@ -153,7 +154,8 @@ type Requirements interface {
 	//     引数のない例外は、中が空で、引数の名前は `_`。
 	//   - `hozo_runtime::cli::thrown::<E>(code, f)` は、`io.fail` が、誤りが例外 `E` か（`hozo_runtime::Error::downcast_ref::<E>`）を見る一行。並びの前から
 	//     見て、初めに当たったものの終了コードで終わり、`Failure` の `name` に例外の FQN（`hozo_runtime::Exception::fqn`）を、`value` に、`f` が書いた
-	//     値（`Fields` を JSON のオブジェクトにした文字列。`f` が一つも書かなければ `None`）を入れる。どれにも当たらなければ、`name` も `value` も `None`
+	//     値（`Fields` を JSON のオブジェクトにした文字列）を入れる。`f` が `Fields::field` を一度も呼ばなければ（引数のない例外）`None`、呼んだなら、
+	//     書いたキーが一つもなくても（省略可能な引数のどれにも値がない例外）`{}`（約束 `cli.contracts.Run.Outcome` が `value` を省くのは、引数のない例外だけ）。どれにも当たらなければ、`name` も `value` も `None`
 	//     で、70。
 	//   - `Fields::field` は、値の JSON（`hozo_runtime::Json`）が `null` なら、キーを書かない（省略可能な引数に値がない例外）。キーの並びは、呼んだ順。
 	//   - **表示**: 成功なら `Presenter::present(stdout, command, input, result)`、例外なら `Presenter::present_error(stderr, command, input, failure)`。
@@ -236,7 +238,9 @@ type Requirements interface {
 	//   - 使い方の誤り（約束 `cli.contracts.Run.Arguments` の 64）は、`<prog>: <文言>` の一行と、空行と、使い方を、標準エラーに出す。文言は、
 	//     `unknown command "<名前>"`、`unknown flag --<名前>`、`flag --<名前> needs a value`、`too many arguments: <数> given, at most <数> expected`、
 	//     `missing required argument <名前>`（フラグなら `flag --<名前>`、環境変数だけなら `environment variable <名前>`）、
-	//     `invalid value "<値>" for <出どころ>: want <型>`（`<出どころ>` は `--<フラグ>`、位置引数の名前、環境変数の名前。`<型>` は `int`、`float`、
+	//     `invalid value "<値>" for <出どころ>: want <型>`（`<出どころ>` は `--<フラグ>`、位置引数の名前、環境変数の名前。`@cli.default` の値なら
+	//     `the default of <missing required と同じ書き方>`（語彙のプラグイン cli が、リテラルがフィールドの型に渡せることを確かめる（CLI_REQ10）ので、
+	//     生成した CLI では起きない）。`<型>` は `int`、`float`、
 	//     `boolean`、`string`）。`"<…>"` は、Rust の `{:?}` の書き方。
 	//   - 制約の違反は、`<prog>: invalid input: <違反のメッセージ>` の一行を、標準エラーに出して 64（使い方は、出さない）。
 	//
@@ -253,6 +257,13 @@ type Requirements interface {
 	// `Requirement.RUSTCLI_REQ1`（出力するファイル））。rust-cli が、error を一つでも返すときは、warning を返さない。
 	// 指している設計: hozo.rustcli.NoCommands
 	RUSTCLI_REQ8(t *testing.T)
+	// RUSTCLI_REQ9 は、要求 hozo.rustcli.Requirement.RUSTCLI_REQ9: N の単位のコマンドが投げうる例外の `@cli.exitCode` の値は、`i32` に入る（-2147483648 から 2147483647）。
+	//
+	// 入らない仕様は、断る: 終了コードは、`hozo_runtime::cli::thrown::<E>(code, f)` の `code: i32` に渡し、`main` が `i32` で返す
+	// （`std::process::exit` が受け取る型）ので、入らない値は、生成したコードがコンパイルできない（決定 LANG_ADR163 の決まり 2）。語彙 `cli` は、`@cli.exitCode` の引数を `int` と言い、範囲を
+	// 言わない（決定 RUSTCLI_ADR8）。
+	// 指している設計: hozo.rustcli.ExitCodeOutOfRange
+	RUSTCLI_REQ9(t *testing.T)
 	// Arguments は、要求 cli.contracts.Run.Arguments: 引数の解釈。
 	//
 	// コマンドラインは `<prog> <command> [flags] [args]`。
@@ -344,6 +355,9 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.rustcli.Requirement.RUSTCLI_REQ8", func(t *testing.T) {
 		c.RUSTCLI_REQ8(t)
+	})
+	t.Run("hozo.rustcli.Requirement.RUSTCLI_REQ9", func(t *testing.T) {
+		c.RUSTCLI_REQ9(t)
 	})
 	t.Run("cli.contracts.Run.Arguments", func(t *testing.T) {
 		c.Arguments(t)

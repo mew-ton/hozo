@@ -1,6 +1,6 @@
 //! 入力 shapes の出力を動かすテスト（plugins/rust-cli の要求のテスト（requirements_test.go の behave）が、基底 rust、rust-valid、rust-cli の
 //! 出力を組んだクレートの tests/ に置く）。人が書く。shapea と shapeb の rust_cli.rs の main とコマンドごとの関数は、同じテキスト
-//! （requirements_test.go の sameShape）。ここでは、型の違いが、実行時に出ることを確かめる（docs/testing.md「単体テスト」の「型に依らない
+//! （requirements_test.go の sameShape）。ここでは、型の違いが、実行時に出ることを確かめる（docs/testing.md「プラグインの統合テスト」の「型に依らない
 //! 形の確かめ」）: 値を取らないフラグか、残りの位置引数か、省略可能か、文字列の読み方（int / float / scalar）、補う値の型、入力が
 //! Validate を持つか、例外が引数を持つか。usage は、--help の終わり方（終了コード 0、op を呼ばない、標準エラーが空。決定 CLI_ADR5）も
 //! 確かめる。順に頼る点は、usage の説明。

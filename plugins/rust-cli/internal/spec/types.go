@@ -19,3 +19,11 @@ func (NoCommands) Error() string         { return "hozo.rustcli.NoCommands" }
 func (NoCommands) HozoException() string { return "hozo.rustcli.NoCommands" }
 
 var _ runtime.Exception = NoCommands{}
+
+// ExitCodeOutOfRange: メッセージに、値と、範囲を示す。位置は、その例外
+type ExitCodeOutOfRange struct{}
+
+func (ExitCodeOutOfRange) Error() string         { return "hozo.rustcli.ExitCodeOutOfRange" }
+func (ExitCodeOutOfRange) HozoException() string { return "hozo.rustcli.ExitCodeOutOfRange" }
+
+var _ runtime.Exception = ExitCodeOutOfRange{}

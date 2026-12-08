@@ -1,15 +1,16 @@
 {
   "tests": [
-    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ1", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 325, "end": 325}},
-    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ2", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 328, "end": 328}},
-    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ3", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 331, "end": 331}},
-    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ4", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 334, "end": 334}},
-    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ5", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 337, "end": 337}},
-    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ6", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 340, "end": 340}},
-    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ7", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 343, "end": 343}},
-    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ8", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 346, "end": 346}},
-    {"name": "cli.contracts.Run.Arguments", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 349, "end": 349}},
-    {"name": "cli.contracts.Run.Outcome", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 352, "end": 352}},
-    {"name": "cli.contracts.Run.Usage", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 355, "end": 355}}
+    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ1", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 336, "end": 336}},
+    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ2", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 339, "end": 339}},
+    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ3", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 342, "end": 342}},
+    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ4", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 345, "end": 345}},
+    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ5", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 348, "end": 348}},
+    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ6", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 351, "end": 351}},
+    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ7", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 354, "end": 354}},
+    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ8", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 357, "end": 357}},
+    {"name": "hozo.rustcli.Requirement.RUSTCLI_REQ9", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 360, "end": 360}},
+    {"name": "cli.contracts.Run.Arguments", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 363, "end": 363}},
+    {"name": "cli.contracts.Run.Outcome", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 366, "end": 366}},
+    {"name": "cli.contracts.Run.Usage", "file": "internal/spec/rustclitest/design.go", "lines": {"start": 369, "end": 369}}
   ]
 }
