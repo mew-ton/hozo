@@ -107,7 +107,7 @@ namespace hozo.rustdesign {
      * /// メソッドが一つでも足りない impl は、コンパイルできない。
      * pub trait Requirements {
      *     /// r1 は、要求 design.Req.R1: 買ったものは、控えに残る
-     *     /// 指している設計: act.buy、flows.checkout
+     *     /// 指している設計: act.buy、data.Row
      *     fn r1(&self, t: &mut hozo_runtime::testing::Suite);
      *     /// r2 は、要求 design.Req.R2。
      *     /// 指している設計: なし
@@ -144,8 +144,8 @@ namespace hozo.rustdesign {
      * - **入れ物**は、要求ごとのメソッド `fn <メソッド>(&self, t: &mut hozo_runtime::testing::Suite);`。中に、ケースを、`t.case("<名前>", || { … });` で、
      *   いくつでも書ける。中のケースの数は、決めない。ケースを書かずに、`panic!` で落としてもよい。要求を足して、メソッドを書かなければ、
      *   口を満たす型の `impl` が、コンパイルできない。
-     * - **メソッドの名前**は、ケースの名前の、関数の形（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`（名前）。`PRD_001` → `prd_001`）。Rust の
-     *   予約語なら、末尾に `_`。並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。語を持たない名前と、名前が当たる仕様は、`Requirement.RUSTDESIGN_REQ6`
+     * - **メソッドの名前**は、ケースの名前の、関数の形（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`（名前）。その
+     *   「予約語」を含む。`PRD_001` → `prd_001`、`Move` → `move_`）。並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。語を持たない名前と、名前が当たる仕様は、`Requirement.RUSTDESIGN_REQ6`
      *   （Requirements のメソッドの名前は、語を持ち、当たらない）が断る。
      * - **テストの名前**（ラベル）は、要求の名前: `<分類の FQN>.<ケース>`（`design.Requirement.PRD_001`。`ide/docs/ide-chain.md`「テストの規約」の
      *   「要求のテスト」）。

@@ -17,7 +17,8 @@ namespace hozo.decisions {
      * | 生成したコードが使う型 | クレート `hozo-runtime` のモジュール `testing` の `Suite`（`plugins/rust/runtime/`。形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`） |
      *
      * - 要求の番号は、`go-design` の要求（`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ1`〜`GODESIGN_REQ14`）と揃えない: `go-design` の
-     *   番号の半分ほどは、`rust-design` が持たないフローの決まり（E2E テストの口と、フローの op の形）に使われている。
+     *   14 の番号のうち五つ（`GODESIGN_REQ3`、`GODESIGN_REQ6`〜`GODESIGN_REQ9`）は、`rust-design` が持たないフローの決まり（E2E テストの口と、
+     *   フローの op の形）に使われている。
      * - 読む語彙は、設計の図の語彙のうち、`prd.ref`、`prd.retired`、`prd.business.flow`（フローを断るためだけ）。
      *
      * @adr.context 要求ごとの、テストの入れ物の口を出すトランスパイラは、Go の `go-design` だけだった。作り直す hozoc（Rust）の仕様（`main/spec/`）は、
@@ -109,7 +110,7 @@ namespace hozo.decisions {
      *   設計の一覧を出す（`_R` のように `_` で始まる名前の要求は、`go-design` が断り、`rust-design` は出す。決定 RUSTDESIGN_ADR6）。
      *   `go-design` の要求を変えると、`rust-design` の振る舞いも変わる。
      * @adr.alternative 決まりを、`rust-design` の要求に書き写す: 同じ決まりを、二か所に持ち、片方だけが直りうる
-     * @adr.alternative 決まりを、語彙 `design` の約束（言語によらない約束の分類）に移してから、両方が名指す: 約束へ移すかは、`go-design` の要求と、
+     * @adr.alternative 決まりを、語彙 `design` の約束（言語によらない約束の分類。例: `design.contracts.Requirements`）に移してから、両方が名指す: 約束へ移すかは、`go-design` の要求と、
      *   そのテストの入れ物の口も変える別の決まりで、まだ決めていない。この決定は、移すまでの間も、決まりを一か所に保つ
      */
     @adr.proposed
