@@ -28,6 +28,10 @@ unsupported = []
 seams       = ["rate.limited"]
 interprets  = ["browser.page.route", "browser.page.dialog"]
 
+[transpiler.language_options]
+fills = ["validate"]
+level = 2
+
 [read]
 namespaces = ["page"]
 
@@ -81,12 +85,13 @@ func TestLoadManifestExample(t *testing.T) {
 	}
 	want := &Manifest{
 		Name: "react-router", Wasm: "dist/plugin.wasm", Protocol: "0.34",
-		Vocabulary:  []string{"vocab/page.hozo"},
-		Contracts:   []string{},
-		Transpilers: []Transpiler{{Name: "react-router", Language: "ts", Requires: []string{"ts", "ts-valid", "http"}, Unsupported: []string{}, Seams: []string{"rate.limited"}, Interprets: []string{"browser.page.route", "browser.page.dialog"}, RequiresPlugins: []string{}}},
-		Read:        Read{Namespaces: []string{"page"}},
-		Import:      Import{Formats: []string{}},
-		Coverage:    Coverage{Enabled: true},
+		Vocabulary: []string{"vocab/page.hozo"},
+		Contracts:  []string{},
+		Transpilers: []Transpiler{{Name: "react-router", Language: "ts", Requires: []string{"ts", "ts-valid", "http"}, Unsupported: []string{}, Seams: []string{"rate.limited"}, Interprets: []string{"browser.page.route", "browser.page.dialog"}, RequiresPlugins: []string{},
+			LanguageOptions: map[string]any{"fills": []any{"validate"}, "level": int64(2)}}},
+		Read:     Read{Namespaces: []string{"page"}},
+		Import:   Import{Formats: []string{}},
+		Coverage: Coverage{Enabled: true},
 	}
 	if !reflect.DeepEqual(m, want) {
 		t.Errorf("got %+v\nwant %+v", m, want)
@@ -243,6 +248,11 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"interprets empty string", base + tr + "interprets = [\"\"]\n", []string{"MAN_REQ3"}, true},
 		{"interprets twice", base + tr + "interprets = [\"http.get\", \"http.get\"]\n", []string{"MAN_REQ3"}, true},
 		{"interprets wrong type", base + tr + "interprets = \"http.get\"\n", []string{"MAN_REQ3"}, true},
+		// language_options: 表なら、中身は確かめない（基底が読む。plugins/language/docs/plugin-protocol.md「マニフェスト」）。表でなければ MAN_REQ3
+		{"language_options", base + tr + "\n[transpiler.language_options]\nfills = [\"validate\"]\nother = { x = 1 }\n", nil, false},
+		{"language_options empty", base + tr + "\n[transpiler.language_options]\n", nil, false},
+		{"language_options wrong type", base + tr + "language_options = \"validate\"\n", []string{"MAN_REQ3"}, true},
+		{"language_options array", base + tr + "language_options = [\"validate\"]\n", []string{"MAN_REQ3"}, true},
 		{"interprets overlaps seams", base + tr + "seams = [\"rate.limited\"]\ninterprets = [\"rate.limited\"]\n", []string{"MAN_REQ3"}, true},
 		{"transpiler twice", base + tr + tr, []string{"MAN_REQ3"}, true},
 		{"transpiler is a table", base + "[transpiler]\nname = \"t\"\nlanguage = \"go\"\n", []string{"MAN_REQ3"}, true},

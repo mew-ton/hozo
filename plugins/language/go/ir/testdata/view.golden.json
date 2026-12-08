@@ -23,6 +23,13 @@
     },
     "seams": {
       "rate.limited": "go-ratelimit"
+    },
+    "languageOptions": {
+      "go-cli": {
+        "fills": [
+          "validate"
+        ]
+      }
     }
   },
   "files": [
@@ -54,6 +61,13 @@
         },
         "seams": {
           "rate.limited": "go-ratelimit"
+        },
+        "languageOptions": {
+          "go-cli": {
+            "fills": [
+              "validate"
+            ]
+          }
         }
       }
     ],
@@ -69,7 +83,8 @@
           "go-http"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       },
       {
         "index": 3,
@@ -82,7 +97,8 @@
           "go-cli"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       }
     ],
     "server.admin": [
@@ -97,7 +113,8 @@
           "go-http"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       },
       {
         "index": 3,
@@ -110,7 +127,8 @@
           "go-cli"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       }
     ]
   },

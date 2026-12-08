@@ -68,7 +68,7 @@ func specJSON() string {
 // outputJSON は、要求の outputs の要素一つ: 見る側が viewer の出力で、頼むトランスパイラが transpilers。
 func outputJSON(viewer string, transpilers ...string) string {
 	names, _ := json.Marshal(transpilers)
-	return fmt.Sprintf(`{"transpilers":%s,"view":{"viewer":%q,"config":{"index":1,"language":"go","base":"go","out":"gen","dir":"gen","transpilers":["go","cli"],"options":{},"seams":{}},"files":[],"synthesized":[],"entries":[],"ops":{}}}`,
+	return fmt.Sprintf(`{"transpilers":%s,"view":{"viewer":%q,"config":{"index":1,"language":"go","base":"go","out":"gen","dir":"gen","transpilers":["go","cli"],"options":{},"seams":{},"languageOptions":{}},"files":[],"synthesized":[],"entries":[],"ops":{}}}`,
 		names, viewer)
 }
 
@@ -112,7 +112,7 @@ func TestRunEmitBatch(t *testing.T) {
 		`{"name":"a","decls":[{"kind":"model","name":"a.M","span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"decorators":[],"fields":[]}]},`+
 		`{"name":"b","decls":[]}],"binds":[]}}`, ir.Version, ir.Version)
 	view := func(viewer, synthesized string) string {
-		return fmt.Sprintf(`{"viewer":%q,"config":{"index":1,"language":"go","base":"go","out":"gen","dir":"gen/%s","transpilers":["go","cli"],"options":{},"seams":{}},"files":["a.hozo"],"synthesized":[%s],"entries":[],"ops":{}}`,
+		return fmt.Sprintf(`{"viewer":%q,"config":{"index":1,"language":"go","base":"go","out":"gen","dir":"gen/%s","transpilers":["go","cli"],"options":{},"seams":{},"languageOptions":{}},"files":["a.hozo"],"synthesized":[%s],"entries":[],"ops":{}}`,
 			viewer, viewer, synthesized)
 	}
 	synth := `{"kind":"model","name":"a.f$in","span":{"file":"a.hozo","start":{"line":2,"col":1},"end":{"line":2,"col":2}},"decorators":[],"synthesizedFrom":"a.f","fields":[]}`
@@ -178,7 +178,7 @@ func TestRunIgnoresUnknownFields(t *testing.T) {
 			`{"name":"id","type":{"kind":"core","name":"string"` + extra + `},"optional":false,"decorators":[],"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}}` + extra + `}]` + extra + `}`
 	}
 	request := func(extra string) string {
-		config := `{"index":1,"language":"go","base":"go","out":"gen","dir":"gen/a","transpilers":["go"],"options":{"go":{"module":"example.com/app"}},"seams":{}` + extra + `}`
+		config := `{"index":1,"language":"go","base":"go","out":"gen","dir":"gen/a","transpilers":["go"],"options":{"go":{"module":"example.com/app"}},"seams":{},"languageOptions":{}` + extra + `}`
 		return fmt.Sprintf(`{"protocol":%q,"direction":"emit"%s,"spec":{"version":%q,"namespaces":{"a":[%s]},"program":{"version":%q,"namespaces":[{"name":"a","decls":[%s]%s}],"binds":[]%s}%s},`+
 			`"outputs":[{"transpilers":["go"],"view":{"viewer":"a","config":%s,"files":["a.hozo"],"synthesized":[],"entries":[],"ops":{}%s}%s}]}`,
 			ir.Version, extra, ir.Version, config, ir.Version, decl(extra), extra, extra, extra, config, extra, extra)

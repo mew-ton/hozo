@@ -1244,10 +1244,11 @@ func fakeTranspiler(t *testing.T, dir, name, lang, extra, transpilerExtra, stdou
 	fakeplugin.Install(t, pluginDir)
 	write(t, filepath.Join(pluginDir, "response.json"), stdout)
 	write(t, filepath.Join(pluginDir, "exit"), string(rune('0'+exit)))
-	// にせもののトランスパイラは、設計書のコーパスのデコレータを、解釈する、と名乗る（fakeplugin.DesignDecorators: CFG_REQ19 を出さない）
+	// にせもののトランスパイラは、設計書のコーパスのデコレータを、解釈する、と名乗る（fakeplugin.DesignDecorators: CFG_REQ19 を出さない）。
+	// transpilerExtra は最後に置く（表 [transpiler.language_options] で終わってよい）
 	manifest := "name = \"" + name + "\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.34\"\n" + extra +
-		"\n[[transpiler]]\nname = \"" + name + "\"\nlanguage = \"" + lang + "\"\n" + transpilerExtra +
-		fakeplugin.Interprets(fakeplugin.DesignDecorators...)
+		"\n[[transpiler]]\nname = \"" + name + "\"\nlanguage = \"" + lang + "\"\n" +
+		fakeplugin.Interprets(fakeplugin.DesignDecorators...) + transpilerExtra
 	write(t, filepath.Join(pluginDir, "hozo-plugin.toml"), manifest)
 }
 
@@ -1280,14 +1281,15 @@ type request struct {
 	View       struct {
 		Viewer string `json:"viewer"`
 		Config struct {
-			Index       int                       `json:"index"`
-			Language    string                    `json:"language"`
-			Base        string                    `json:"base"`
-			Out         string                    `json:"out"`
-			Dir         string                    `json:"dir"`
-			Transpilers []string                  `json:"transpilers"`
-			Options     map[string]map[string]any `json:"options"`
-			Seams       map[string]string         `json:"seams"`
+			Index           int                       `json:"index"`
+			Language        string                    `json:"language"`
+			Base            string                    `json:"base"`
+			Out             string                    `json:"out"`
+			Dir             string                    `json:"dir"`
+			Transpilers     []string                  `json:"transpilers"`
+			Options         map[string]map[string]any `json:"options"`
+			Seams           map[string]string         `json:"seams"`
+			LanguageOptions map[string]map[string]any `json:"languageOptions"`
 		} `json:"config"`
 		Files []string `json:"files"`
 	} `json:"view"`
@@ -1374,7 +1376,7 @@ namespace shop.admin {
 
 // unitsProject は単位のテストのプロジェクトを一時ディレクトリに作る。単位は三つ:
 //
-//  1. in = ["shop/api.hozo"]、namespace shop、トランスパイラ api（基底）と rider（api に相乗り。オプション付き）、out は gen/api
+//  1. in = ["shop/api.hozo"]、namespace shop、トランスパイラ api（基底）と rider（api に相乗り。オプションと、言語固有のオプション付き）、out は gen/api
 //  2. namespace shop（in なし）、トランスパイラ api、out は gen/batch
 //  3. namespace shop.admin、トランスパイラ admin（基底）、out は gen/admin。shop.admin は shop.Item を使うので、型の置き場として
 //     admin の単位 4（namespace shop、out は gen/adminshop）も置く
@@ -1391,7 +1393,7 @@ func unitsProject(t *testing.T) string {
 		"[emit.options.rider]\nvalidate = true\n\n"+
 		unit("shop", "gen/batch", `"api"`)+unit("shop.admin", "gen/admin", `"admin"`)+unit("shop", "gen/adminshop", `"admin"`))
 	fakePlugin(t, dir, "api", "go", "", `{"files":[{"path":"@DIR@/api.txt","content":"@NS@"}],"warnings":[]}`, 0)
-	fakeTranspiler(t, dir, "rider", "go", "", "requires = [\"api\"]\nseams = [\"shop.dec\"]\n", `{"files":[{"path":"@DIR@/rider.txt","content":"@NS@"}],"warnings":[]}`, 0)
+	fakeTranspiler(t, dir, "rider", "go", "", "requires = [\"api\"]\nseams = [\"shop.dec\"]\n\n[transpiler.language_options]\nlevel = 2\n", `{"files":[{"path":"@DIR@/rider.txt","content":"@NS@"}],"warnings":[]}`, 0)
 	fakePlugin(t, dir, "admin", "go", "", `{"files":[{"path":"@DIR@/admin.txt","content":"@NS@"}],"warnings":[]}`, 0)
 	return dir
 }
@@ -1468,6 +1470,14 @@ func TestEmitUnits(t *testing.T) {
 			}
 			if c.index == 3 && (len(cfg.Options) != 0 || len(cfg.Seams) != 0) {
 				t.Errorf("%s: options = %v, seams = %v", c.name, cfg.Options, cfg.Seams)
+			}
+			// 言語固有のオプションも、単位のすべてのトランスパイラに、トランスパイラの名前ごとに渡る（plugin-protocol.md「マニフェスト」、決定 LANG_ADR164）。
+			// 書いていないトランスパイラ（api）の鍵は、ない
+			if c.index == 1 && (cfg.LanguageOptions["rider"]["level"] != float64(2) || len(cfg.LanguageOptions) != 1) {
+				t.Errorf("%s: languageOptions = %v", c.name, cfg.LanguageOptions)
+			}
+			if c.index == 3 && (cfg.LanguageOptions == nil || len(cfg.LanguageOptions) != 0) {
+				t.Errorf("%s: languageOptions = %v", c.name, cfg.LanguageOptions)
 			}
 		}
 	})

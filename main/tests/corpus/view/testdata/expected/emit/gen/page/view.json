@@ -11,7 +11,8 @@
       "view-dump"
     ],
     "options": {},
-    "seams": {}
+    "seams": {},
+    "languageOptions": {}
   },
   "files": [
     "api.hozo",
@@ -36,7 +37,8 @@
           "view-dump"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       }
     ],
     "browser.page": [
@@ -50,7 +52,8 @@
           "view-dump"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       }
     ],
     "web": [
@@ -64,7 +67,8 @@
           "view-dump"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       }
     ]
   },

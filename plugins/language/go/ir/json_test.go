@@ -644,7 +644,7 @@ func TestEmptyProgramJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `{"version":"0.34","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}},"files":[],"namespaces":{},"program":{"version":"0.34","namespaces":[],"binds":[]},"entries":[],"ops":{}}`
+	want = `{"version":"0.34","viewer":"","config":{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}},"files":[],"namespaces":{},"program":{"version":"0.34","namespaces":[],"binds":[]},"entries":[],"ops":{}}`
 	if string(b) != want {
 		t.Errorf("want %s\ngot  %s", want, b)
 	}
@@ -762,7 +762,7 @@ func TestNamespacesKeysSorted(t *testing.T) {
 		}
 		last = j
 	}
-	if !strings.Contains(s, `"a":[{"index":0,"language":"go","base":"","out":"gen","dir":"gen/a","transpilers":[],"options":{},"seams":{}},{"index":0,"language":"go","base":"","out":"cmd","dir":"cmd","transpilers":["t"],"options":{},"seams":{}}]`) {
+	if !strings.Contains(s, `"a":[{"index":0,"language":"go","base":"","out":"gen","dir":"gen/a","transpilers":[],"options":{},"seams":{},"languageOptions":{}},{"index":0,"language":"go","base":"","out":"cmd","dir":"cmd","transpilers":["t"],"options":{},"seams":{},"languageOptions":{}}]`) {
 		t.Errorf("namespace config shape: %s", b)
 	}
 	var back View
@@ -944,15 +944,17 @@ func TestKinds(t *testing.T) {
 // キーの辞書順（入れ子のテーブルも）、なければ {}。
 func TestNamespaceConfigJSON(t *testing.T) {
 	c := NamespaceConfig{Index: 5, Language: "go", Base: "go", Out: "gen/server", Dir: "gen/server/admin",
-		Transpilers: []string{"go", "go-http"},
-		Options:     TranspilerOptions{"go-http": {"validate": true, "limits": map[string]any{"b": int64(2), "a": 1.5}}, "go": {}},
-		Seams:       map[string]string{"trace.span": "go-trace", "rate.limited": "go-ratelimit"}}
+		Transpilers:     []string{"go", "go-http"},
+		Options:         TranspilerOptions{"go-http": {"validate": true, "limits": map[string]any{"b": int64(2), "a": 1.5}}, "go": {}},
+		Seams:           map[string]string{"trace.span": "go-trace", "rate.limited": "go-ratelimit"},
+		LanguageOptions: TranspilerOptions{"go-http": {"fills": []any{"validate"}}}}
 	b, err := Marshal(c)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := `{"index":5,"language":"go","base":"go","out":"gen/server","dir":"gen/server/admin","transpilers":["go","go-http"],` +
-		`"options":{"go":{},"go-http":{"limits":{"a":1.5,"b":2},"validate":true}},"seams":{"rate.limited":"go-ratelimit","trace.span":"go-trace"}}`
+		`"options":{"go":{},"go-http":{"limits":{"a":1.5,"b":2},"validate":true}},"seams":{"rate.limited":"go-ratelimit","trace.span":"go-trace"},` +
+		`"languageOptions":{"go-http":{"fills":["validate"]}}}`
 	if string(b) != want {
 		t.Errorf("got  %s\nwant %s", b, want)
 	}
@@ -960,11 +962,12 @@ func TestNamespaceConfigJSON(t *testing.T) {
 	if err := Unmarshal(b, &back); err != nil {
 		t.Fatal(err)
 	}
-	if int(back.Index) != 5 || back.Base != "go" || back.Seams["rate.limited"] != "go-ratelimit" || back.Options["go-http"]["validate"] != true {
+	if int(back.Index) != 5 || back.Base != "go" || back.Seams["rate.limited"] != "go-ratelimit" || back.Options["go-http"]["validate"] != true ||
+		len(back.LanguageOptions["go-http"]["fills"].([]any)) != 1 {
 		t.Errorf("読み戻した値が違う: %+v", back)
 	}
 	empty, _ := Marshal(NamespaceConfig{})
-	if want := `{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{}}`; string(empty) != want {
+	if want := `{"index":0,"language":"","base":"","out":"","dir":"","transpilers":[],"options":{},"seams":{},"languageOptions":{}}`; string(empty) != want {
 		t.Errorf("got  %s\nwant %s", empty, want)
 	}
 }

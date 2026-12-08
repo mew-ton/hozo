@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -797,6 +798,48 @@ func TestSeams(t *testing.T) {
 	p = load(unit("a", "gen/a", "go", "go-trace", "go-rate"))
 	if got := strings.Join(codes(p.Diags), ","); got != "CFG_REQ8" {
 		t.Fatalf("codes = %v, want [CFG_REQ8]\n%s", got, text(p))
+	}
+}
+
+// TestLanguageOptions は plugins/language/docs/plugin-protocol.md「マニフェスト」の language_options（決定 LANG_ADR164）: 単位の
+// 言語固有のオプションは、単位のトランスパイラのうち、マニフェストに表 language_options を書いたものの表を、トランスパイラの
+// 名前ごとに集めたもの。中身は確かめず、そのまま渡す。書いていないトランスパイラの鍵はない。解決できなかったトランスパイラの表は見ない。
+// View の config と、namespaces[N] の要素ごとに、その単位のものが載る。
+func TestLanguageOptions(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f();\n}\n")
+	manifest(t, dir, "kit", [2]string{"go", ""},
+		[2]string{"go-fill", "requires = [\"go\"]\n\n[transpiler.language_options]\nfills = [\"validate\"]\nlevel = 2\n"},
+		[2]string{"go-plain", "requires = [\"go\"]\n"})
+	load := func(units string) *Project {
+		write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+units)
+		return Load(dir, "", nil)
+	}
+	p := load(unit("a", "gen/a", "go", "go-fill", "go-plain") + unit("a", "gen/b", "go", "go-plain"))
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	want := map[string]map[string]any{"go-fill": {"fills": []any{"validate"}, "level": int64(2)}}
+	if got := p.Units[0].LanguageOptions; !reflect.DeepEqual(got, want) {
+		t.Errorf("Units[0].LanguageOptions = %v", got)
+	}
+	if got := p.Units[1].LanguageOptions; got == nil || len(got) != 0 { // 書いたトランスパイラがない単位は、空（null ではない）
+		t.Errorf("Units[1].LanguageOptions = %#v", got)
+	}
+	views := p.Views()
+	wantIR := ir.TranspilerOptions{"go-fill": ir.Options(want["go-fill"])}
+	if got := views[0]["a"].Config.LanguageOptions; !reflect.DeepEqual(got, wantIR) {
+		t.Errorf("View.config.languageOptions = %v", got)
+	}
+	// namespaces[N] の要素ごとに、その単位の言語固有のオプションを持つ
+	if got := views[0]["a"].Namespaces["a"]; len(got) != 2 || !reflect.DeepEqual(got[0].LanguageOptions, wantIR) || got[1].LanguageOptions == nil || len(got[1].LanguageOptions) != 0 {
+		t.Errorf("View.namespaces[a] = %+v", got)
+	}
+	// 解決できなかった（CFG_REQ8 の）トランスパイラの表は見ない
+	manifest(t, dir, "other", [2]string{"go-fill", "requires = [\"go\"]\n"})
+	p = load(unit("a", "gen/a", "go", "go-fill"))
+	if got := strings.Join(codes(p.Diags), ","); got != "CFG_REQ8" || len(p.Units[0].LanguageOptions) != 0 {
+		t.Fatalf("codes = %v, want [CFG_REQ8], LanguageOptions = %v\n%s", got, p.Units[0].LanguageOptions, text(p))
 	}
 }
 

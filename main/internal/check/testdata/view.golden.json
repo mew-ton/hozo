@@ -11,7 +11,8 @@
       "react-router"
     ],
     "options": {},
-    "seams": {}
+    "seams": {},
+    "languageOptions": {}
   },
   "files": [
     "client.hozo",
@@ -30,7 +31,8 @@
           "react-router"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       },
       {
         "index": 3,
@@ -49,7 +51,8 @@
         },
         "seams": {
           "cache.cached": "pinia"
-        }
+        },
+        "languageOptions": {}
       }
     ],
     "server": [
@@ -63,7 +66,8 @@
           "t"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       }
     ]
   },
