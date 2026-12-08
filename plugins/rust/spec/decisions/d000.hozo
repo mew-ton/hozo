@@ -2128,5 +2128,68 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUST_ADR77;
+
+    /**
+     * 基底 `rust` は、単位の出力 (U, N) の model、scalar、union のどれにも、トレイト `hozo_runtime::Validate`（値の制約を確かめる口）の `impl` を出す。
+     * `validate` の中身は、単位の相乗りのうち、マニフェストの `language_options` の鍵 `fills` に `"validate"` を書いたもの（確かめる口を埋める相乗り）が
+     * 出すメソッドを、単位の `transpilers` の順に呼び、違反を、その順につなげたもの。
+     *
+     * - 確かめる口を埋める相乗りは、N の model、scalar、union のどれにも、固有のメソッド
+     *   `<相乗りのモジュールの名前>_validate(&self) -> Result<(), hozo_runtime::ValidationError>` を、自分のモジュールに、可視性 `pub(super)` で出す。
+     *   確かめるものがない型にも出す。
+     * - 埋める相乗りが単位にないときは、`impl hozo_runtime::Validate for <型> {}`（トレイトの既定のメソッドが `Ok(())` を返す）。
+     * - 境界を持つ相乗りは、読み取った値に、型によらず `hozo_runtime::Validate::validate(&<値>)` を呼ぶ。どの型が何を確かめるかを、知らない。
+     * - 基底 `rust` が `language_options` で読む鍵は `fills` だけで、値は文字列の配列、要素は `"validate"` だけ。ほかの鍵か値は、そのトランスパイラの
+     *   マニフェストの誤りで、基底は、診断にせず、異常終了する（`Crashed`）。
+     *
+     * ```rust
+     * // types.rs（基底）: 単位に、確かめる口を埋める相乗りがない
+     * impl hozo_runtime::Validate for Note {}
+     *
+     * // types.rs（基底）: 単位に rust-valid がある
+     * impl hozo_runtime::Validate for User {
+     *     fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+     *         self.rust_valid_validate()
+     *     }
+     * }
+     *
+     * // types.rs（基底）: 確かめる口を埋める相乗りが二つ（a と b）
+     * impl hozo_runtime::Validate for User {
+     *     fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+     *         let mut violations = Vec::new();
+     *         hozo_runtime::valid::append(&mut violations, "", self.a_validate());
+     *         hozo_runtime::valid::append(&mut violations, "", self.b_validate());
+     *         hozo_runtime::valid::finish(violations)
+     *     }
+     * }
+     *
+     * // rust_valid.rs（rust-valid）
+     * impl super::User {
+     *     pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+     *         let mut violations = Vec::new();
+     *         hozo_runtime::valid::append(&mut violations, "email", hozo_runtime::Validate::validate(&self.email));
+     *         hozo_runtime::valid::finish(violations)
+     *     }
+     * }
+     * ```
+     *
+     * @adr.context 決定 LANG_ADR139 は、言語の基底が、model の値を作る所に、ほかのプラグインがコードを差し込める余地を用意し、境界のトランスパイラは、
+     *   検証を名指しで呼ばない、とした。決定 LANG_ADR164 は、基底が、余地を埋めるトランスパイラを、マニフェストの `language_options` で知るとした。
+     *   基底 `rust` の model は、公開のフィールドを持つ構造体で、値を作る所の余地を持たず、相乗り `rust-valid` が、確かめるものを持つ型にだけ、
+     *   `impl hozo_runtime::Validate` を出していた。境界を持つ相乗り `rust-cli` は、入力の型が `Validate` を持つかを知らずに確かめるため、
+     *   コンパイルのときにトレイトの有無で呼び分けるマクロ `hozo_runtime::validate_input!` を使っていた。`rust-valid` の確かめは、フィールドの型を
+     *   辿って、入れ子の model、scalar、union の値にも効く（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Order`）
+     * @adr.consequence 基底 `rust` の出力の、どの model、scalar、union も、`Validate` を持つ。境界は、入力を、いつも同じ式で確かめる。マクロ
+     *   `hozo_runtime::validate_input!` は、ない。`hozo_runtime::Validate` の `validate` は、既定のメソッド（`Ok(())`）を持つ。二つの相乗りが確かめる口を
+     *   埋めても、`impl` は型ごとに一つで、違反がつながる。`View` が見る側のために合成した model は、Rust の型にならないので、`impl` も出さない
+     * @adr.alternative 確かめる口を埋める相乗りが `impl hozo_runtime::Validate` を出し、基底は、埋める者がない型にだけ出す: 二つの相乗りが同じ型を
+     *   確かめれば、`impl` が二つになりコンパイルできず、基底は、相乗りが、どの型に `impl` を出すかを知ることになる
+     * @adr.alternative 口を、フィールドと、そこに付いたデコレータの組ごとに置く: 確かめは、フィールドの型を辿って入れ子の値にも効くので、フィールドに
+     *   付いたデコレータだけでは、どの型に口が要るかが決まらない
+     * @adr.alternative 埋める相乗りが単位にないときは、`impl` を出さない: 境界が、入力の型が `Validate` を持つかを知らずには、呼べない
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUST_ADR77)
+    RUST_ADR78;
   }
 }

@@ -174,5 +174,35 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUSTVALID_ADR8;
+
+    /**
+     * `rust-valid` は、基底 `rust` の、型ごとの値を確かめる口を埋める相乗り: マニフェストの `[transpiler.language_options]` に `fills = ["validate"]`
+     * を書き、N の model、scalar、union のどれにも、固有のメソッド `rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError>` を、
+     * 相乗りのファイル `rust_valid.rs` に、可視性 `pub(super)` で出す。トレイト `hozo_runtime::Validate` の `impl` は、基底が出し、このメソッドを呼ぶ
+     * （決定 RUST_ADR78）。
+     *
+     * - 確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）のメソッドの中身は、型の制約を確かめるコード（`impl` の中に
+     *   書いていたものと同じ）。確かめる型でない型のメソッドは、`Ok(())` を返す。
+     * - ほかの型の検証は、トレイトの関数をパスで呼ぶ（`hozo_runtime::Validate::validate(<参照>)`。決定 RUSTVALID_ADR2）。
+     *
+     * ```rust
+     * /// type.Note は、確かめるものを持たない。
+     * impl super::Note {
+     *     pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+     *         Ok(())
+     *     }
+     * }
+     * ```
+     *
+     * @adr.context `rust-valid` は、確かめる型（scalar、model、union）ごとに、`impl hozo_runtime::Validate for super::<型>` を、相乗りのファイルに
+     *   出していた。決定 RUST_ADR78 は、基底 `rust` が、型ごとの `Validate` の `impl` を出し、中身を、`language_options` で確かめる口を埋めると
+     *   申告した相乗りのメソッドに任せる、とした
+     * @adr.consequence `Validate` を持つかは、型によらなくなり、`rust-valid` の出力は、どの型にも、メソッドを一つ持つ。メソッドの名前が、相乗りの
+     *   モジュールの名前で始まるので、ほかの相乗りが同じ型に出すメソッドと当たらない
+     * @adr.alternative 確かめる型にだけ、メソッドを出す: 基底は、どの型にメソッドがあるかを知らずに呼ぶので、確かめる型でない型で、コンパイルできない
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUSTVALID_ADR2, Decision000.RUSTVALID_ADR3)
+    RUSTVALID_ADR9;
   }
 }

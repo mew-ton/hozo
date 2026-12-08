@@ -1859,5 +1859,48 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.LANG_ADR20)
     LANG_ADR163;
+
+    /**
+     * トランスパイラは、マニフェストの `[[transpiler]]` に、表 `language_options` を書ける。中身は、そのトランスパイラの言語（`language`）の基底が
+     * 読む申告で、鍵と値の意味は、その言語の基底の仕様が決める。hozoc は、中身を読まず、表であることだけを確かめる（表でなければ MAN_REQ3）。
+     *
+     * - hozoc は、単位のトランスパイラのうち、`language_options` を書いたものの表を、View の `config.languageOptions`（鍵は、トランスパイラの名前）に
+     *   入れ、単位のどのトランスパイラにも渡す。
+     * - 申告の食い違いを見つけて扱うのも、その言語の基底。
+     *
+     * 例: 基底 `rust` に、型ごとの値を確かめる口を埋めると申告する相乗り（鍵 `fills` の意味は、基底 `rust` の仕様が決める）。
+     *
+     * ```toml
+     * [[transpiler]]
+     * name       = "rust-valid"
+     * language   = "rust"
+     * requires   = ["rust", "valid"]
+     * interprets = ["valid.min", "valid.max", "valid.length", "valid.pattern", "valid.format"]
+     *
+     * [transpiler.language_options]
+     * fills = ["validate"]
+     * ```
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: MAIN_ADR353（マニフェストが申告するのは、解釈するデコレータ `interprets` だけ、の一文）
+     *
+     * @adr.context 決定 LANG_ADR139 は、言語の基底が、model の値を作る所に、ほかのプラグインがコードを差し込める余地を用意し、検証のトランスパイラを
+     *   並べない単位では、余地は何もしない、とした。基底が出す形は、単位のどのトランスパイラが余地を埋めるかで変わるので、基底は、それを、ほかの
+     *   トランスパイラの出力を見ずに知らなければならない。マニフェストの `interprets`（解釈するデコレータの FQN の一覧）は、デコレータを読んで出力に
+     *   使うことを言うだけで、余地を埋めるトランスパイラと、読むだけのトランスパイラ（制約を文書に書くものなど）を、見分けられない。マニフェストには、
+     *   op を包む継ぎ目を申告する鍵 `seams` があったが、決定 MAIN_ADR353 は、それをなくし、op を二層にするかを、デコレータの宣言だけで決めるとした。
+     *   余地の形（どの単位に、何を差し込むか）は、言語の基底ごとに違う（基底 `rust` では、型ごとのトレイトの `impl`。基底 `go` の形は、未決: #413）
+     * @adr.consequence マニフェストの `[[transpiler]]` は、鍵 `language_options` を持ち、IR の版が上がって、`NamespaceConfig` は `languageOptions` を持つ。
+     *   hozoc は、言語ごとの鍵を知らない。鍵の一覧と、食い違いの扱いの持ち主は、言語ごとの基底の仕様（基底 `rust` は `plugins/rust/spec/rust.hozo`）。
+     *   単位に並べたトランスパイラで、基底の出力が変わることがある（LANG_ADR139 の、検証を並べない単位と同じ）
+     * @adr.alternative 余地を埋めることを、デコレータの宣言で言う（例: 制約のデコレータに `implicit` を付け、基底が、宣言から余地を作る）: 言語の宣言の
+     *   語が、プラグインの組み合わせ方を言うことになり、言語ごとに例外の形が見つかったとき、言語の宣言を直すことになる
+     * @adr.alternative `interprets` だけで知り、制約のデコレータを解釈するトランスパイラを、単位に一つに限る: 読むだけのトランスパイラを、検証の
+     *   トランスパイラと同じ単位に並べられない
+     * @adr.alternative 言語に依らない鍵（例: 余地を埋めるデコレータの一覧 `fills`）をマニフェストに足し、hozoc が重なりを断る: 余地の単位（型ごと、
+     *   フィールドごと）と、二つのトランスパイラが同じ余地を埋めてよいかは、言語の基底の形で違い、hozoc が、言語ごとの形の言葉を持つことになる
+     * @adr.alternative 相乗りが、`emit` の応答で申告する: 基底と相乗りは、互いの出力を見ないので、基底の出力が、ほかのトランスパイラの応答に依ることになる
+     */
+    @adr.proposed
+    LANG_ADR164;
   }
 }

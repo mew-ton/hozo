@@ -202,5 +202,21 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUSTCLI_ADR9;
+
+    /**
+     * 解釈した入力の制約の確かめは、どのコマンドでも、`hozo_runtime::Validate::validate(&in_)` で書く。どの型も `hozo_runtime::Validate` を持ち、
+     * 何を確かめるかは、基底 `rust` と、単位に並べた、確かめる口を埋める相乗りが決める（決定 RUST_ADR78）。`rust-cli` は、入力の型が何を確かめるかを、
+     * 知らない。
+     *
+     * @adr.context 約束 `cli.contracts.Run.Arguments` は、解釈した入力を、op を呼ぶ前に、制約で確かめると言う。決定 LANG_ADR139 は、境界の
+     *   トランスパイラが、検証を名指しで呼ばず、言語の基底が用意する余地を通して、検証が組み合わさる、とした。基底 `rust` は、出力のどの model、
+     *   scalar、union にも、`Validate` の `impl` を出す（決定 RUST_ADR78）
+     * @adr.consequence 入力の型の置き場の単位が、確かめる口を埋める相乗り（`rust-valid`）を並べていれば、入力は、op を呼ぶ前に確かめられる。
+     *   並べていなければ、`validate` は `Ok(())` を返し、確かめない。`rust-cli` のマニフェストの `requires` は、`rust-valid` を書かない
+     * @adr.alternative マニフェストの `requires` に `rust-valid` を書き、確かめるものを持つ入力にだけ、確かめを出す: 境界が、検証の規則（どの型が
+     *   確かめるものを持つか）を知ることになり、出力が、入力の型で変わる
+     */
+    @adr.proposed
+    RUSTCLI_ADR10;
   }
 }
