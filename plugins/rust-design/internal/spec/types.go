@@ -12,7 +12,7 @@ func (InvalidOption) HozoException() string { return "hozo.rustdesign.InvalidOpt
 
 var _ runtime.Exception = InvalidOption{}
 
-// RequirementMethodCollision: メッセージに、当たった二つの要求と、メソッドの名前を示す。位置は、後に並んだ要求の分類
+// RequirementMethodCollision: メッセージに、当たった二つの要求と、メソッドの名前を示す（語のない名前なら、その要求を示す）。位置は、後に並んだ要求の分類（語のない名前なら、その要求の分類）
 type RequirementMethodCollision struct{}
 
 func (RequirementMethodCollision) Error() string { return "hozo.rustdesign.RequirementMethodCollision" }

@@ -81,11 +81,14 @@ namespace hozo.decisions {
      * @adr.context Go の `go-design` は、フローごとに、E2E テストのケースを受け取る口（`<Op>FlowCase`、`FlowCases`、`RunFlows`）を出す。作り直す
      *   hozoc（Rust）の仕様は、フローを持たず、先に要るのは、要求の入れ物だけ。Rust のフローのケースの形（`Given` と `Then` を、クロージャで持つか、
      *   トレイトのメソッドにするか）は、決めていない。
-     * @adr.consequence フローを書いた仕様を、`rust-design` を並べた単位で出力すると、診断で止まる。断るのは、設計のとおりの出力（フローの
-     *   E2E テストの口）を作れないからで、Rust の言語の仕様の制約ではない（決定 LANG_ADR163 の決まり 1: 設計のとおりに作れない出力を、黙って省かない）。E2E テストの口を足すときは、新しい要求を足し、
+     * @adr.consequence フローを書いた仕様を、`rust-design` を並べた単位で出力すると、診断で止まる。フローの E2E テストの口の Rust の形が
+     *   決まっていないので、決定 LANG_ADR163 の決まり 1（出力は、設計（仕様）のとおりに作る）を満たす出力を作れず、口を省いて出すと、決まり 1 に反する。
+     *   断るのは、そのためで、Rust の言語の仕様の制約（決まり 2）ではない。E2E テストの口を足すときは、新しい要求を足し、
      *   `RUSTDESIGN_REQ7` を欠番にする。
      * @adr.alternative フローを読み飛ばす: フローを足しても、E2E テストのケースが要らないことになり、黙って、ハーネスが欠ける
      * @adr.alternative フローの口も、今、出す: 使う仕様がなく、形を、使う側から確かめられない
+     * @adr.alternative 番号のない内部の診断（基底 `rust` が、決めたがまだ実装していない形を断る `RUST-INTERNAL`。決定 RUST_ADR18）で断る: フローの形は、
+     *   決めていない仕様の範囲で、生成器の不具合ではない。仕様を書く人が、要求の名前から、なぜ断られたかを辿れない
      */
     @adr.proposed
     RUSTDESIGN_ADR4;
@@ -94,7 +97,7 @@ namespace hozo.decisions {
      * 言語によらない決まりのうち、`go-design` の要求にしか書かれていないもの（要求の分類を言うオプション `requirements` の意味と、断る条件、
      * 指している設計の集め方と並び、どこからも指されていない要求を warning にすること、印 `prd.retired` の付いたケースを要求に数えないこと）は、
      * `rust-design` の要求が、`plugins/go-design/spec/go-design.hozo` の要求（`Requirement.GODESIGN_REQ4`、`GODESIGN_REQ5`、`GODESIGN_REQ10`、
-     * `GODESIGN_REQ14`）を名指して、従う。エラーコードは、`rust-design` の要求のもの（`RUSTDESIGN_REQ5`、`RUSTDESIGN_REQ9`）。
+     * `GODESIGN_REQ13`、`GODESIGN_REQ14`）を名指して、従う。エラーコードは、`rust-design` の要求のもの（`RUSTDESIGN_REQ5`、`RUSTDESIGN_REQ8`、`RUSTDESIGN_REQ9`）。
      *
      * @adr.context 要求のテストの、言語によらない決まりの持ち主は `ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」だが、そこは、
      *   オプションの名前、断る条件、指している設計の並びを決めておらず、それらは、`go-design` の要求の説明だけにあった。
@@ -106,5 +109,23 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUSTDESIGN_ADR5;
+
+    /**
+     * `Requirements` のメソッドの名前は、要求のケースの名前の、関数の形（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`）。関数の形にすると
+     * 語を持たない名前（`_`、`__`）の要求は、`RUSTDESIGN_REQ6` で断る。ほかの `_` で始まる名前（`_R`）は、それだけでは断らず、関数の形にする（`r`）。
+     *
+     * @adr.context Go の `go-design` は、`_` で始まる要求の名前を、どれも断る（`plugins/go-design/spec/go-design.hozo` の
+     *   `Requirement.GODESIGN_REQ11`）: Go のメソッドの名前は、先頭を大文字にして公開の名前にするが、`_` で始まる名前は、公開の名前にならない。Rust の
+     *   トレイトのメソッドは、名前の形で公開を決めない。基底 `rust` は、語のない名前を断る（`Requirement.RUST_REQ23`）が、対象のない分類のケースは、
+     *   見ない。
+     * @adr.consequence `_R` と `R` のように、関数の形で同じになる名前は、`RUSTDESIGN_REQ6` の、名前が当たる誤りになる。`_` だけの名前から、
+     *   コンパイルできないメソッドを出すことは、ない。
+     * @adr.alternative `go-design` と同じく、`_` で始まる名前を、どれも断る: Rust では、名前にできるものまで断ることになる。Go の公開の名前の決まりは、
+     *   Rust にない
+     * @adr.alternative 語のない名前に、語を足して、メソッドの名前にする（`_` → `r_`）: 基底と同じく、名前を付け替えない（決定 RUST_ADR6、RUST_ADR64）。
+     *   付け替えた名前は、仕様のどこにもなく、人が書く impl から、要求を辿れない
+     */
+    @adr.proposed
+    RUSTDESIGN_ADR6;
   }
 }
