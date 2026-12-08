@@ -151,7 +151,7 @@ namespace hozo.rustcli {
      *   フィールドに付いた cli のデコレータごとに一行、デコレータを書いた順に: `flag` なら `line.flag(f<n>, "<名前>");`、`env` なら
      *   `line.env(f<n>, "<名前>");`、`arg(k)` なら `line.arg(f<n>, k);`、`required` なら `line.required(f<n>);`、`default(<リテラル>)` なら
      *   `line.or_default(f<n>, "<補う値の文字列>");`。`<名前>` は、デコレータの引数。省いていれば、フィールドの名前。`<フィールドの名前>` は、仕様の
-     *   名前のまま（使い方の位置引数の名前と、誤りの文言に出る）。`<一行の説明>` は、フィールドの説明の一行目を、`Requirement.RUSTCLI_REQ1`（出力するファイル）
+     *   名前のまま（補助が、実行時に、約束 `cli.contracts.Run.Usage` の位置引数の名前（大文字と `_`）にして、使い方と誤りの文言に出す）。`<一行の説明>` は、フィールドの説明の一行目を、`Requirement.RUSTCLI_REQ1`（出力するファイル）
      *   の「一行の説明」と同じに整えたもの。
      * - **補う値の文字列**: `@cli.default` のリテラルの値を、文字列にしたもの。文字列はそのまま、整数は十進、小数は Go の `strconv.FormatFloat(v, 'g', -1, 64)`
      *   の形（`0.5`、`1e+21`）、真偽は `true` か `false`。行に書くのは、デコレータが言ったことだけで、フィールドの型で変わるものは、何も書かない。
@@ -266,7 +266,7 @@ namespace hozo.rustcli {
      *   それ以外は、名前の当たるコマンドの `run` を、残りの引数で呼ぶ。当たらなければ、`unknown command "<名前>"` の誤り。
      * - 使い方の誤り（約束 `cli.contracts.Run.Arguments` の 64）は、`<prog>: <文言>` の一行と、空行と、使い方を、標準エラーに出す。文言は、
      *   `unknown command "<名前>"`、`unknown flag --<名前>`、`flag --<名前> needs a value`、`too many arguments: <数> given, at most <数> expected`、
-     *   `missing required argument <名前>`（フラグなら `flag --<名前>`、環境変数だけなら `environment variable <名前>`）、
+     *   `missing required argument <名前>`（`<名前>` は、約束 `cli.contracts.Run.Usage` の位置引数の名前。フラグなら `flag --<名前>`、環境変数だけなら `environment variable <名前>`）、
      *   `invalid value "<値>" for <出どころ>: want <型>`（`<出どころ>` は `--<フラグ>`、位置引数の名前、環境変数の名前。`@cli.default` の値なら
      *   `the default of <missing required と同じ書き方>`（語彙のプラグイン cli が、リテラルがフィールドの型に渡せることを確かめる（CLI_REQ10）ので、
      *   生成した CLI では起きない）。`<型>` は `int`、`float`、

@@ -67,7 +67,7 @@ namespace cli {
   decorator default(value: string | int | float | boolean) for field;
 
   /**
-   * この例外で終了するときの終了コード。付いていない例外は 70（cli.contracts.Run.Outcome）。
+   * この例外で終了するときの終了コード。付いていない例外は 70（cli.contracts.Run.Outcome）。値の範囲は、未決: #556。
    *
    * @param code 終了コード
    */
@@ -150,6 +150,7 @@ namespace cli {
        * - 位置引数の名前は、フィールドの名前を大文字と `_` にしたもの（`dryRun` は `DRY_RUN`）。残りを受け取る位置引数は `<名前>...`。
        *   値を取らないフラグは `--name` だけ、ほかは `--name <型の名前>`。
        * - `<prog>` は、実行したプログラムのパスの、最後の要素。
+       * - 見出し、括弧、付記の書き方の持ち主は、未決: #557。
        */
       Usage;
     }

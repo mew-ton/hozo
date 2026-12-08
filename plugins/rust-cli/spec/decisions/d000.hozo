@@ -1,9 +1,9 @@
-// トランスパイラ rust-cli の決定の記録（RUSTCLI_ADR1〜RUSTCLI_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ rust-cli の決定の記録（RUSTCLI_ADR1〜RUSTCLI_ADR9）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ rust-cli の決定。RUSTCLI_ADR1〜RUSTCLI_ADR8 */
+  /** トランスパイラ rust-cli の決定。RUSTCLI_ADR1〜RUSTCLI_ADR9 */
   classify Decision000 of never {
     /**
      * 語彙 `cli` の CLI の骨組みを出す Rust の相乗り `rust-cli` の持ち物は、`plugins/rust-cli/` に置く。
@@ -19,19 +19,16 @@ namespace hozo.decisions {
      * - 生成した CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方）は、語彙 `cli` の約束 `cli.contracts.Run` に従い、`rust-cli` の
      *   要求は、その Rust での書き方だけを言う（決定 CLI_ADR1: 語彙 `cli` を実装するトランスパイラは、約束を満たし、使い方の規則を自分では持たない）。
      *   約束のケースごとのテストの口は、`rust-cli` のプロジェクトが、`go-design` で作る。
-     * - 要求の番号は、`rust-cli` の番号で、`go-cli` の要求（`plugins/go-cli/spec/go-cli.hozo`）の番号とは、そろえない。
      * - マニフェストの `requires` に、検証の相乗り `rust-valid` を書かない（決定 LANG_ADR139: 境界のトランスパイラは、検証のトランスパイラを名指しせず、
      *   `requires` にも書かない）。入力を確かめる形は、決定 RUSTCLI_ADR4。
      *
      * @adr.context 語彙 `cli` を実装するトランスパイラは、Go の `go-cli` だけだった。作り直す hozoc（Rust）は、自分のコマンドライン（`main/spec/cli.hozo`
      *   の名前空間 `hozo.cli`）を、語彙 `cli` で書いている。Rust の基底 `rust`（`plugins/rust/`）は、語彙に固有のものを出さない。`go-cli` の
      *   要求の番号は、語彙のプラグイン `cli` へ移した決まりの欠番（`GOCLI_REQ6`〜`GOCLI_REQ11`、`GOCLI_REQ15`〜`GOCLI_REQ18`）と、Go の置き場でだけ
-     *   起きる決まり（`GOCLI_REQ12`: ディレクトリ `cli` が、子の名前空間の出力先と重なる）を持つ。
+     *   起きる決まり（`GOCLI_REQ12`: ディレクトリ `cli` が、子の名前空間の出力先と重なる）を持つ（`plugins/go-cli/spec/go-cli.hozo`）。
      * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-cli`
      *   （接頭語 `RUSTCLI`）が加わる。Go のモジュール `plugins/rust-cli` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。`rust-cli` を
      *   並べる単位は、`rust-valid` を並べなくてよい。
-     * @adr.alternative 要求の番号を、`go-cli` の要求と、同じ主題に、同じ番号にする: 欠番と、Rust では起きない決まりの番号が、`rust-cli` にも
-     *   空きとして残り、読む人が、空きの理由を `go-cli` の要求で調べることになる
      * @adr.alternative CLI の骨組みを、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo` の頭の説明）
      */
     @adr.proposed
@@ -112,7 +109,8 @@ namespace hozo.decisions {
      *   単位）で、コンパイルできない
      * @adr.alternative 確かめを、基底 `rust` に、model の値を作る所の余地ができるまで、出さない: 約束 `cli.contracts.Run.Arguments` の、制約の確かめを
      *   満たさない
-     * @adr.alternative 入力の model の型の置き場の単位が `rust-valid` を並べていなければ、仕様を断る（Go の `go-cli` の `GOCLI_REQ14`）: `rust-cli` が、
+     * @adr.alternative `Validate` を持つ、別の名前空間の入力の model の型の置き場の単位が `rust-valid` を並べていなければ、仕様を断る
+     *   （Go の `go-cli` の `GOCLI_REQ14`）: `rust-cli` が、
      *   語彙 `valid` の宣言（どの型が `Validate` を持つか）を読むことになり、ほかの語彙の意味に立ち入る検査を持たない、という決定 LANG_ADR138 に反する
      */
     @adr.proposed
@@ -146,9 +144,12 @@ namespace hozo.decisions {
      *   `Requirement.RUST_REQ2` の「mod.rs」）。出さなければ、クレートがコンパイルできない。
      *
      * @adr.context Go の `go-cli` は、コマンドが一つもなければ、ファイル `cli.go` を出さずに warning を返す（`plugins/go-cli/spec/go-cli.hozo` の
-     *   `Requirement.GOCLI_REQ20`）。Go のパッケージは、ファイルがなければ、なくてよい。
+     *   `Requirement.GOCLI_REQ20`）。Go のパッケージは、ファイルがなければ、なくてよい。コマンドのない名前空間に `rust-cli` を並べた仕様は、
+     *   出力の言語で満たせないものではなく、`rust-cli` を並べた意味がないことを知らせるだけの warning（決定 LANG_ADR109: 知らせるだけなら warning）。
      * @adr.consequence コマンドのない名前空間の `rust_cli.rs` は、公開の名前を持たない。
      * @adr.alternative コマンドが一つもなければ、ファイルを出さない（Go の `go-cli` の形）: 基底の `mod.rs` の、モジュールの宣言が、ファイルを見つけられない
+     * @adr.alternative warning を返さない: `rust-cli` を並べた単位で、CLI が一つもできないことに、仕様を書く人が気づけない
+     * @adr.alternative 仕様を断る: 出力は、ヘッダの一行だけのファイルとして作れ、クレートもコンパイルできる
      */
     @adr.proposed
     RUSTCLI_ADR6;
@@ -175,14 +176,29 @@ namespace hozo.decisions {
      * @adr.context 語彙 `cli` は、`@cli.exitCode` の引数を `int`（64 ビット）と言い、範囲を言わない。`rust-cli` の出力は、終了コードを、
      *   `hozo_runtime::cli::thrown` の引数 `code: i32` に書き、`main` は、`i32` を返す（`std::process::exit` が受け取る型）。`i32` に入らない
      *   値のリテラルは、Rust のコンパイラが断る。Go の `go-cli` の出力は、終了コードを `int` に書き、`os.Exit(int)` に渡すので、コンパイルできなくはならない。
-     *   決定 LANG_ADR163 は、出力の言語の仕様で設計を満たせないときは、トランスパイラの error にすると言う。
+     *   決定 LANG_ADR163 は、出力の言語の仕様で設計を満たせないときは、トランスパイラの error にすると言う。Unix では、プロセスの終了状態は、
+     *   下位 8 ビットしか親に渡らず、`i32` に入る 256 も 0 で終わる。これは、Go の `os.Exit` でも同じで、言語によらないので、この決定では扱わない
+     *   （語彙 `cli` の `@cli.exitCode` の範囲として、未決: #556）。
      * @adr.consequence 範囲は、Rust の型 `i32` の範囲（-2147483648 から 2147483647）。コマンドが投げない例外の `@cli.exitCode` は、見ない
      *   （出力に書かない）。
-     * @adr.alternative 終了コードを `i64` で受け取り、`main` で `i32` に詰める: 設計の値と違う終了コードで終わり、決定 LANG_ADR163 の、出力は設計の
-     *   とおりに作る、に反する
+     * @adr.alternative 終了コードを `i64` で受け取り、`main` で `i32` に詰める: `i32` に入らない値を、Rust の側で黙って切り詰め、仕様を書いた人に
+     *   知らせない（決定 LANG_ADR163 の決まり 2 は、満たせないことを error で知らせると言う）
      * @adr.alternative 語彙 `cli` の要求で、終了コードの範囲を決める: 範囲は、Rust の型から来るもので、Go の出力には要らない
      */
     @adr.proposed
     RUSTCLI_ADR8;
+
+    /**
+     * `rust-cli` の要求の番号は、`rust-cli` の番号で、`go-cli` の要求（`plugins/go-cli/spec/go-cli.hozo`）の番号とは、そろえない。同じ主題の
+     * 要求の対応は、`plugins/rust-cli/spec/rust-cli.hozo` の頭のコメントが言う。
+     *
+     * @adr.context `go-cli` の要求の番号は、語彙のプラグイン `cli` へ移した決まりの欠番（`GOCLI_REQ6`〜`GOCLI_REQ11`、`GOCLI_REQ15`〜`GOCLI_REQ18`）と、
+     *   Go の置き場でだけ起きる決まり（`GOCLI_REQ12`: ディレクトリ `cli` が、子の名前空間の出力先と重なる）を持つ。
+     * @adr.consequence `rust-cli` の要求には、欠番も、Go でだけ起きる決まりの番号もない。
+     * @adr.alternative 要求の番号を、`go-cli` の要求と、同じ主題に、同じ番号にする: 欠番と、Rust では起きない決まりの番号が、`rust-cli` にも
+     *   空きとして残り、読む人が、空きの理由を `go-cli` の要求で調べることになる
+     */
+    @adr.proposed
+    RUSTCLI_ADR9;
   }
 }

@@ -2118,7 +2118,8 @@ namespace hozo.decisions {
      *   これらの名前を使わない。
      *
      * @adr.context `hozo-runtime` は、基底 `rust` の出力が使うもの（失敗、日時、効果の名前、分類の判定、JSON の読み書き）と、相乗り `rust-valid` の
-     *   出力が使う検証の名前（決定 RUST_ADR72）を持っていた。`rust-cli` は、引数の解釈と表示の手順を、生成したファイルに出さず、ランタイムに置く
+     *   出力が使う検証の名前（決定 RUST_ADR72）と、基底のテストのモジュール `testkit` と相乗り `rust-design` の出力が使うモジュール `testing`
+     *   （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）を持っていた。`rust-cli` は、引数の解釈と表示の手順を、生成したファイルに出さず、ランタイムに置く
      *   （決定 RUSTCLI_ADR2）。
      * @adr.consequence 生成した Rust のコードを持つクレートは、`hozo-runtime` 一つに依存すれば、`rust-cli` の出力も使える。`hozo-runtime` の
      *   `Cargo.lock` は、変わらない。
