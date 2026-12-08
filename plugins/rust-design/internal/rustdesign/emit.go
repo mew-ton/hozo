@@ -255,12 +255,17 @@ func caseValues(v ir.ArgValue) []ir.CaseValue {
 	return nil
 }
 
-// checkMethods は RUSTDESIGN_REQ6: Requirements のメソッドの名前どうしが当たる。位置は、後に並んだ要求の分類。
+// checkMethods は RUSTDESIGN_REQ6: Requirements のメソッドの名前が、語を持たない（位置は、その要求の分類）か、ほかの要求のメソッドの名前と
+// 当たる（位置は、後に並んだ要求の分類）。
 func (g *generator) checkMethods(classes []class) {
 	methods := map[string]string{}
 	for _, c := range classes {
 		for i := range c.cases {
 			k := &c.cases[i]
+			if k.method == "" {
+				g.errorf(codeMethod, c.decl.Name, "要求 %s の名前は、関数の形にすると語を持たず、Requirements のメソッドの名前にならない（直すのは仕様の名前）", k.label)
+				continue
+			}
 			if prev, dup := methods[k.method]; dup {
 				g.errorf(codeMethod, c.decl.Name, "要求 %s の入れ物 %s が、要求 %s の入れ物と当たる（どちらも、Requirements のメソッド %s。直すのは仕様の名前）",
 					k.label, k.method, prev, k.method)
