@@ -1,4 +1,4 @@
-# plugins/rust-design の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTDESIGN_REQ8（要求のない単位。warning）。
+# plugins/rust-design の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTDESIGN_REQ8（requirements が空の単位。warning）。
 # 単位 gone は、RUSTDESIGN_REQ2（出力）の、要求のない出力の確かめ（golden_test.go の none）にも使う。
 [[emit]]
 namespace   = "app"

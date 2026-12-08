@@ -11,7 +11,7 @@ out         = "src/app"
 [emit.options.rust-design]
 requirements = ["design.Req", "design.Extra"]
 
-# 2: 要求のない単位: rust_design.rs は、ヘッダの一行だけ（RUSTDESIGN_REQ8 の warning）
+# 2: requirements が空の単位: rust_design.rs は、ヘッダの一行だけ（RUSTDESIGN_REQ8 の warning）
 [[emit]]
 namespace   = "bare"
 transpilers = ["rust", "rust-design"]
