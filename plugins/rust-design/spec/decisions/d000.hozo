@@ -67,10 +67,13 @@ namespace hozo.decisions {
      *   ファイルを出さず、`design.go` を出せば、テストがなくても、テストの対応表を出す。基底 `rust` は、走らせる関数を一つでも出したときだけ、
      *   テストの対応表を出す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「テストの対応表」）。
      * @adr.consequence 人のコードは、`<N のパス>::rust_design::run_requirements` と書く。`requirements` が空の単位は、warning（`RUSTDESIGN_REQ8`）で知らせるだけで、
-     *   コンパイルできる。要求が一つもない出力は、走らせる関数がないので、基底 `rust` と同じく、テストの対応表を出さない。並べた分類のケースが、
-     *   どれも印 prd.retired の付いたものなら、`go-design` はテストのない対応表を出し、`rust-design` は出さない。
+     *   コンパイルできる。並べた分類のケースが、どれも印 prd.retired の付いた単位では、`go-design` はテストのない対応表を出し、`rust-design` は
+     *   出さないので、出すファイルが違う。
      * @adr.alternative 要求のない単位には、ファイルを出さない（`requirements` が空で、フローもない単位の `go-design` と同じ）: 基底の `mod.rs` が宣言するモジュールのファイルがなく、
      *   コンパイルできない
+     * @adr.alternative 要求のない出力にも、テストのない対応表を出す（`design.go` を出せば対応表を出す `go-design` と同じ）: 基底 `rust` は、
+     *   走らせる関数を一つでも出したときだけ対応表を出し（`Requirement.RUST_REQ12` の「テストの対応表」）、走らせる関数のない出力に対応表を
+     *   出すと、同じ言語の基底と相乗りで、対応表を出す条件が分かれる
      * @adr.alternative 口を、基底のテストのモジュール `testkit` の下に置く: `testkit` のファイルと名前は、基底のもので、相乗りが足すと、当たりうる
      */
     @adr.proposed
