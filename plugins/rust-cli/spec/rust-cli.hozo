@@ -192,7 +192,7 @@ namespace hozo.rustcli {
      * - `Fields::field` は、値の JSON（`hozo_runtime::Json`）が `null` なら、キーを書かない（省略可能な引数に値がない例外）。キーの並びは、呼んだ順。
      * - **表示**: 成功なら `Presenter::present(stdout, command, input, result)`、例外なら `Presenter::present_error(stderr, command, input, failure)`。
      *   `input` は、入力（入力のないコマンドは `None`）、`result` は、op の結果（値を返さない op は `None`）で、どちらも `&dyn hozo_runtime::cli::Shown`
-     *   （JSON にできて、元の型に取り出せる値）。表示が `Err` を返したら、`<prog>: <誤り>` を標準エラーに出して、70。
+     *   （JSON にできて、元の型に取り出せる値）。表示が `Err` を返したら、`<prog>: <誤り>` を標準エラーに出して、70（`<prog>` は、`Requirement.RUSTCLI_REQ5`）。
      * - **既定の表示** `hozo_runtime::cli::JsonPresenter`: `present` は、`result` があれば、その JSON を、二つの空白で字下げして出し、改行を一つ足す。
      *   なければ、何も出さない。`present_error` は、`name` があれば `{"error": "<name>", "value": <value>}`（`value` が `None` なら、キー `value` を
      *   省く）を、なければ `{"error": "<誤りの Display>"}` を、同じ字下げで出す。値の JSON の形は、基底の `Json` の `impl` が決める（約束

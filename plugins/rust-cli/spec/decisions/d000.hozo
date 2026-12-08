@@ -104,8 +104,8 @@ namespace hozo.decisions {
      *   余地を持てば、この確かめは、その余地に移り、マクロ `validate_input` は、要らなくなる。
      * @adr.alternative マニフェストの `requires` に `rust-valid` を書き、`Validate` を持つ入力にだけ、`Validate::validate` の呼び出しを出す: 決定 LANG_ADR139
      *   に反し、出力が、入力の型で変わる
-     * @adr.alternative どの入力にも、`hozo_runtime::Validate::validate(&in_)` を出す: `Validate` を持たない入力（制約のない model、`rust-valid` を並べない
-     *   単位）で、コンパイルできない
+     * @adr.alternative どの入力にも、`hozo_runtime::Validate::validate(&in_)` を出す: `Validate` を持たない入力（制約のない model、置き場の単位が
+     *   `rust-valid` を並べない model）で、コンパイルできない
      * @adr.alternative 確かめを、基底 `rust` に、model の値を作る所の余地ができるまで、出さない: 約束 `cli.contracts.Run.Arguments` の、制約の確かめを
      *   満たさない
      * @adr.alternative `Validate` を持つ、別の名前空間の入力の model の型の置き場の単位が `rust-valid` を並べていなければ、仕様を断る

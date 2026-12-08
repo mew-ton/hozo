@@ -2,7 +2,7 @@
 //
 // Handler が sdk.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、N の出力の相乗りのファイル rust_cli.rs を作る:
 // `@cli.command` の付いた op ごとにコマンドを一つ持つ関数 main。置き場と名前は plugins/rust/rustlang で求める（基底の出力は見ない。
-// plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。rust-cli にしかない誤りは、診断（RUSTCLI_REQ7）で、
+// plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。rust-cli にしかない誤りは、診断（RUSTCLI_REQ7、RUSTCLI_REQ9）で、
 // `@cli.command` の付いた op が一つもないことは、warning（RUSTCLI_REQ8）で返す。語彙 cli の使い方の誤り（CLI_REQ*）は、語彙のプラグイン cli が断る
 // （決定 CLI_ADR2）。
 package rustcli
