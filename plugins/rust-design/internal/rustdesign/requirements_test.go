@@ -46,7 +46,11 @@ func (requirements) RUSTDESIGN_REQ4(t *testing.T) {
 // ---- 仕様を断る要求。入力は、診断のゴールデン（testdata/<名前>/expected/errors.txt）
 
 func (requirements) RUSTDESIGN_REQ5(t *testing.T) { rejects(t, "rustdesign5", codeOption) }
-func (requirements) RUSTDESIGN_REQ6(t *testing.T) { rejects(t, "rustdesign6", codeMethod) }
+func (requirements) RUSTDESIGN_REQ6(t *testing.T) {
+	t.Run("rejects", func(t *testing.T) { rejects(t, "rustdesign6", codeMethod) })
+	// 語を持つ、_ で始まる名前は、断らずに通す（入力 reqs の単位 names: _Y は y、_1 は _1）
+	t.Run("names", names)
+}
 func (requirements) RUSTDESIGN_REQ7(t *testing.T) { rejects(t, "rustdesign7", codeFlow) }
 
 // ---- 断らずに、warning で知らせる要求。入力は、warning のゴールデン（testdata/<名前>/expected/warnings.txt）
