@@ -25,7 +25,7 @@ var goldenFixtures = []struct {
 }{
 	{name: "flows", covers: "hozo.godesign.Requirement.GODESIGN_REQ2（出力）、Requirement.GODESIGN_REQ3（E2E テストの口）、Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口）: 値を返すフローと、返さないフロー、引数のないフロー、説明のないフロー、" +
 		"Given・Then と当たる引数の名前、match・for・disjoint の中から操作の op を呼ぶフロー、二つの要求の分類、説明のない要求、どこからも" +
-		"指されていない要求、op のほかの宣言からの @prd.ref、要求だけの単位、フローだけの単位、基底が、テストのパッケージを作る出力と、作らない出力"},
+		"指されていない要求、op のほかの宣言からの @prd.ref、要求だけの単位、並べた分類のケースが、どれもなくした要求の単位、フローだけの単位、基底が、テストのパッケージを作る出力と、作らない出力"},
 }
 
 // TestGolden は、入力ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で同じこと、go/format を通した形で
@@ -257,6 +257,7 @@ func outputContents(t *testing.T) {
 	// 出すファイルは、go-design を並べた単位ごとに、テストのパッケージの design.go と、その、テストの対応表（act の単位は、
 	// 並べていない）
 	if got := strings.Join(sortedPaths(files), " "); got != "gen/flows/flowstest/design.go gen/flows/flowstest/hozo-tests.go-design.json "+
+		"gen/gone/gonetest/design.go gen/gone/gonetest/hozo-tests.go-design.json "+
 		"gen/k/ktest/design.go gen/k/ktest/hozo-tests.go-design.json gen/mixed/mixedtest/design.go gen/mixed/mixedtest/hozo-tests.go-design.json "+
 		"gen/reqonly/reqonlytest/design.go gen/reqonly/reqonlytest/hozo-tests.go-design.json" {
 		t.Errorf("出したファイル = %s", got)
@@ -337,7 +338,7 @@ func designContents(t *testing.T) {
 }
 
 // warnNothing は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）と GODESIGN_REQ13 の warning: フローも、要求もない単位は、ファイルを出さず
-// warning（コードは GODESIGN_REQ13）を一つ。
+// warning（コードは GODESIGN_REQ13）を一つ。並べた分類のケースが、どれもなくした要求の単位は、warning を返さない。
 func warnNothing(t *testing.T) {
 	root := newRoot(t)
 	files, diags, warnings := emitViews(t, root, loadViews(t, "empty"))
@@ -348,6 +349,17 @@ func warnNothing(t *testing.T) {
 		if ir.Val(warnings[i].Code) != codeNothing || ir.Val(warnings[i].At) != at || !strings.Contains(warnings[i].Message, "@prd.business.flow") || !strings.Contains(warnings[i].Message, "requirements") {
 			t.Errorf("empty: warning = %+v, want コードが %s、At が %s", warnings[i], codeNothing, at)
 		}
+	}
+	// 並べた分類のケースが、どれも印 prd.retired の付いたもの（入力 flows の単位 gone）: 要求はないが、requirements が空でないので、
+	// warning を返さず、メソッドのない Requirements と RunRequirements を出す（未決: #551）
+	files, _, warnings = emitViews(t, newRoot(t), loadViews(t, "flows"))
+	for _, w := range warnings {
+		if ir.Val(w.Code) == codeNothing {
+			t.Errorf("flows: warning = %+v, want コード %s の warning がない", w, codeNothing)
+		}
+	}
+	if !strings.Contains(files["gen/gone/gonetest/design.go"], "type Requirements interface {\n}\n") {
+		t.Error("flows: 単位 gone に、メソッドのない Requirements がない")
 	}
 	resp, err := Handler{}.Emit(request(loadViews(t, "empty")[0], TranspilerName))
 	if err != nil {
