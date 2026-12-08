@@ -417,7 +417,7 @@ var diagnosticFixtures = []struct{ name, code string }{
 
 // warningFixtures は、warning を返す入力（testdata/<名前>/）と、そのコード。viewer が空でなければ、その名前空間の View だけを出力する。
 var warningFixtures = []struct{ name, viewer, code string }{
-	{"empty", "", codeNothing},      // フローも、要求もない単位
+	{"empty", "", codeNothing},      // フローがなく、requirements が空の単位
 	{"flows", "", codeUnreferenced}, // どこからも指されていない要求
 }
 
