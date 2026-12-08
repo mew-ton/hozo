@@ -5,7 +5,7 @@
 /** 確かめる口 */
 namespace app {
   /** 札 */
-  scalar Code = string;
+  scalar Code extends string;
   /** 書き置き */
   model Note { title: string; code: Code; }
   /** 印 */

@@ -29,7 +29,10 @@ func (Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error)
 	if req.Transpiler != TranspilerName {
 		return nil, fmt.Errorf("transpiler %q is not provided by rust (it provides %q): %w", req.Transpiler, TranspilerName, sdk.ErrUnsupported)
 	}
-	files, errs := Emit(req)
+	files, errs, err := Emit(req)
+	if err != nil {
+		return nil, err
+	}
 	if len(errs) > 0 {
 		return &plugin.TranspilerResult{Errors: errs}, nil
 	}

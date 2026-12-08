@@ -531,9 +531,38 @@ func TestInternal(t *testing.T) {
 	view := loadViews(t, "states")[0]
 	v := *view
 	v.Viewer = "nowhere"
-	files, diags := Emit(request(&v))
-	if len(files) != 0 || len(diags) != 1 || diags[0].Code != codeInternal {
-		t.Errorf("files=%d 診断=%+v, want RUST-INTERNAL が一つ", len(files), diags)
+	files, diags, err := Emit(request(&v))
+	if err != nil || len(files) != 0 || len(diags) != 1 || diags[0].Code != codeInternal {
+		t.Errorf("files=%d 診断=%+v err=%v, want RUST-INTERNAL が一つ", len(files), diags, err)
+	}
+}
+
+// TestBadLanguageOptions は、Requirement.RUST_REQ4 の「確かめる口」: 単位のトランスパイラのマニフェストの language_options が、鍵 fills
+// （文字列の配列で、要素は "validate" だけ）のほかを持てば、診断にせず、誤りを返す（Handler は、それを返し、プラグインは異常終了する）。
+func TestBadLanguageOptions(t *testing.T) {
+	view := loadViews(t, "validate")[0]
+	for _, c := range []struct {
+		name string
+		opts ir.Options
+		want string
+	}{
+		{"知らない鍵", ir.Options{"fills": []any{"validate"}, "level": int64(2)}, "知らない鍵 level"},
+		{"配列でない", ir.Options{"fills": "validate"}, "文字列の配列でない"},
+		{"知らない口", ir.Options{"fills": []any{"validate", "audit"}}, `"audit"`},
+		{"文字列でない要素", ir.Options{"fills": []any{int64(1)}}, "要素 1"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			v := *view
+			v.Config.LanguageOptions = ir.TranspilerOptions{"rust-check": c.opts}
+			files, diags, err := Emit(request(&v))
+			if err == nil || !strings.Contains(err.Error(), c.want) || len(files) != 0 || len(diags) != 0 {
+				t.Errorf("files=%d 診断=%+v err=%v, want 誤り（%s）", len(files), diags, err, c.want)
+			}
+			res, herr := Handler{}.Emit(request(&v))
+			if herr == nil || res != nil {
+				t.Errorf("Handler: res=%+v err=%v, want 誤り", res, herr)
+			}
+		})
 	}
 }
 

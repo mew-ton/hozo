@@ -180,12 +180,16 @@ func (e *emitter) genTypes() string {
 			continue
 		}
 		switch x := d.(type) {
+		// model、scalar、union は、JSON の読み書きの impl の後ろに、確かめる口の impl（Requirement.RUST_REQ4 の「確かめる口」）
 		case ir.Model:
 			blocks = append(blocks, e.genModel(&x)...)
+			blocks = append(blocks, validateImpl(e.typeName(x.Name), e.fillers))
 		case ir.Scalar:
 			blocks = append(blocks, e.genScalar(&x)...)
+			blocks = append(blocks, validateImpl(e.typeName(x.Name), e.fillers))
 		case ir.Union:
 			blocks = append(blocks, e.genUnion(&x)...)
+			blocks = append(blocks, validateImpl(e.typeName(x.Name), e.fillers))
 		case ir.Exception:
 			blocks = append(blocks, e.genException(&x)...)
 		case ir.Effect:

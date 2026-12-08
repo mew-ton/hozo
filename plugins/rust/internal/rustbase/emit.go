@@ -40,18 +40,22 @@ const (
 )
 
 // Emit は、要求の View の出力 (U, N) のファイルを作る（plugins/rust/spec/rust.hozo）。読むのは、要求だけ（ファイルも、環境変数も、読まない）。
-// 診断があれば、ファイルは返さない。ファイルはパスの辞書順。
-func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic) {
+// 診断があれば、ファイルは返さない。ファイルはパスの辞書順。単位のマニフェストの language_options が誤っていれば、誤りを返す（validateFillers）。
+func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic, error) {
 	view := req.View
-	e := &emitter{view: view, transpiler: req.Transpiler}
+	fillers, err := validateFillers(&view.Config, req.Transpiler)
+	if err != nil {
+		return nil, nil, err
+	}
+	e := &emitter{view: view, transpiler: req.Transpiler, fillers: fillers}
 	if view.Program.Namespace(view.Viewer) == nil {
 		e.errorf(codeInternal, "", "View に、名前空間 %s の Program がない", view.Viewer)
-		return nil, e.errs
+		return nil, e.errs, nil
 	}
 	e.checkOptions()
 	e.checkLayout()
 	if len(e.errs) > 0 {
-		return nil, e.errs
+		return nil, e.errs, nil
 	}
 	e.prepare()
 	e.checkNoForm()
@@ -72,14 +76,14 @@ func Emit(req *sdk.TranspileRequest) ([]plugin.File, []plugin.Diagnostic) {
 				declared = append(declared, d)
 			}
 		}
-		return nil, declared
+		return nil, declared, nil
 	}
 	files := e.generate()
 	if len(e.errs) > 0 {
-		return nil, e.errs
+		return nil, e.errs, nil
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
-	return files, nil
+	return files, nil, nil
 }
 
 // emitter は一つの出力 (U, N) を作る状態。
@@ -100,6 +104,8 @@ type emitter struct {
 	// children は、mod.rs の「子孫の名前空間」の段の木。piggybacks は、相乗りのモジュールの名前（辞書順）。
 	children   *modTree
 	piggybacks []string
+	// fillers は、確かめる口を埋める相乗りのモジュールの名前（単位の transpilers の順。fills.go）。
+	fillers []string
 
 	declNS map[string]string // 宣言の FQN → 宣言した名前空間
 	// units は、状態の単位（基底の状態と、述語で決まる状態の分類。宣言順）。unitOf は、N の read と効果の FQN → それをメソッドに持つ単位。

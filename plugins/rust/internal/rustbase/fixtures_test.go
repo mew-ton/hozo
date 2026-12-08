@@ -67,7 +67,10 @@ func emitViews(t *testing.T, views []*ir.View) (map[string]string, []plugin.Diag
 	files := map[string]string{}
 	var diags []plugin.Diagnostic
 	for _, v := range views {
-		out, errs := Emit(request(v))
+		out, errs, err := Emit(request(v))
+		if err != nil {
+			t.Fatalf("%s: %v", v.Viewer, err)
+		}
 		diags = append(diags, errs...)
 		if len(errs) > 0 && len(out) > 0 {
 			t.Errorf("%s: 診断があるのに、ファイルを返した", v.Viewer)

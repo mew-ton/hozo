@@ -222,7 +222,7 @@ struct Field {
     // 残りの位置引数をすべて受け取る（Vec）
     rest: bool,
     // 使い方のフラグに出す、型の名前
-    type_label: String,
+    type_label: &'static str,
     decode: Decode,
 }
 
@@ -278,8 +278,9 @@ impl Line {
         }
     }
 
-    /// 入力のフィールド `name`（一行の説明 `summary`）を、型 `T` の値として読む行を足す。
-    pub fn field<T: Json + 'static>(&mut self, name: &'static str, summary: &'static str) -> Slot<T> {
+    /// 入力のフィールド `name`（一行の説明 `summary`）を、型 `T` の値として読む行を足す。`type_name` は、使い方のフラグに出す、
+    /// フィールドの宣言の型の名前（`?` と `[]` を外したもの）。
+    pub fn field<T: Json + 'static>(&mut self, name: &'static str, summary: &'static str, type_name: &'static str) -> Slot<T> {
         let (kind, rest) = probe::<T>();
         self.fields.push(Field {
             name,
@@ -291,7 +292,7 @@ impl Line {
             fallback: None,
             kind,
             rest,
-            type_label: type_label::<T>(),
+            type_label: type_name,
             decode: decode::<T>,
         });
         Slot(self.fields.len() - 1, PhantomData)
@@ -759,24 +760,6 @@ fn probe<T: Json>() -> (Kind, bool) {
     (kind.get().unwrap_or(Kind::Text), rest.get())
 }
 
-// 使い方のフラグに出す、型の名前: `Option<…>` と `Vec<…>` を外した型の名前。
-fn type_label<T>() -> String {
-    let mut name = std::any::type_name::<T>();
-    while let Some(inner) = name.strip_suffix('>').and_then(|s| {
-        let (outer, inner) = s.split_once('<')?;
-        (outer.ends_with("Option") || outer.ends_with("Vec")).then_some(inner)
-    }) {
-        name = inner;
-    }
-    match name {
-        "alloc::string::String" | "std::string::String" => "string".to_string(),
-        "i64" => "int".to_string(),
-        "f64" => "float".to_string(),
-        "bool" => "boolean".to_string(),
-        _ => name.rsplit("::").next().unwrap_or(name).to_string(),
-    }
-}
-
 // 与えられた文字列（`None` なら、零値）を、型 `T` の値にする。`from` は、誤りの文言に出す、値の出どころ。
 fn decode<T: Json + 'static>(values: Option<&[String]>, from: &str, rest: bool) -> Result<Box<dyn Any>, String> {
     T::read(Feed { values, from, rest })
@@ -880,47 +863,6 @@ impl<'de> SeqAccess<'de> for FeedItems<'_> {
     }
 }
 
-// ---- マクロ validate_input の展開した先が使うもの
-
-#[doc(hidden)]
-pub mod __private {
-    /// 確かめる入力。
-    pub struct Input<'a, T: ?Sized>(pub &'a T);
-
-    /// 入力の型が `Validate` を持つとき、選ばれる。
-    pub trait ViaValidate {
-        fn __hozo_validate(&self) -> Result<(), crate::ValidationError>;
-    }
-
-    impl<T: crate::Validate + ?Sized> ViaValidate for Input<'_, T> {
-        fn __hozo_validate(&self) -> Result<(), crate::ValidationError> {
-            self.0.validate()
-        }
-    }
-
-    /// 入力の型が `Validate` を持たないとき、選ばれる。確かめるものがない。
-    pub trait ViaNothing {
-        fn __hozo_validate(&self) -> Result<(), crate::ValidationError>;
-    }
-
-    impl<T: ?Sized> ViaNothing for &Input<'_, T> {
-        fn __hozo_validate(&self) -> Result<(), crate::ValidationError> {
-            Ok(())
-        }
-    }
-}
-
-/// 入力 `$input`（`&<入力の型>`）の制約を確かめる。入力の型が [`Validate`](crate::Validate) を持てば、その `validate` の結果。
-/// 持たなければ `Ok(())`（決定 RUSTCLI_ADR4）。どちらかは、コンパイルのときに決まる。
-#[macro_export]
-macro_rules! validate_input {
-    ($input:expr) => {{
-        #[allow(unused_imports)]
-        use $crate::cli::__private::{ViaNothing as _, ViaValidate as _};
-        (&$crate::cli::__private::Input($input)).__hozo_validate()
-    }};
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -938,20 +880,6 @@ mod tests {
         }
     }
 
-    struct Positive(i64);
-
-    impl crate::Validate for Positive {
-        fn validate(&self) -> Result<(), crate::ValidationError> {
-            let mut violations = Vec::new();
-            if self.0 < 1 {
-                crate::valid::push(&mut violations, "n", "min");
-            }
-            crate::valid::finish(violations)
-        }
-    }
-
-    struct Unchecked;
-
     #[test]
     fn probes_read_shapes() {
         assert_eq!(probe::<String>(), (Kind::Text, false));
@@ -965,13 +893,18 @@ mod tests {
         assert_eq!(probe::<crate::Date>(), (Kind::Text, false));
     }
 
+    // フラグの型の名前は、行に渡した宣言の型の名前（Rust の型の名前から求めない。plugins/rust-cli/spec/rust-cli.hozo の
+    // Requirement.RUSTCLI_REQ3 の「行」）
     #[test]
-    fn labels_types() {
-        assert_eq!(type_label::<String>(), "string");
-        assert_eq!(type_label::<Option<i64>>(), "int");
-        assert_eq!(type_label::<Vec<f64>>(), "float");
-        assert_eq!(type_label::<bool>(), "boolean");
-        assert_eq!(type_label::<Option<Count>>(), "Count");
+    fn flags_show_the_declared_type_name() {
+        let mut line = Line::new("run", "");
+        let n = line.field::<Option<Count>>("n", "回数", "Steps");
+        line.flag(n, "n");
+        let ids = line.field::<Vec<String>>("ids", "番号", "Name");
+        line.flag(ids, "id");
+        let usage = line.usage("app");
+        assert!(usage.contains("--n <Steps>"), "{usage}");
+        assert!(usage.contains("--id <Name>"), "{usage}");
     }
 
     #[test]
@@ -1009,13 +942,6 @@ mod tests {
             decode::<Vec<f64>>(Some(&one("x")), "R", true).err().unwrap(),
             "invalid value \"x\" for R: want float"
         );
-    }
-
-    #[test]
-    fn validate_input_uses_validate_when_present() {
-        assert!(crate::validate_input!(&Positive(0)).is_err());
-        assert!(crate::validate_input!(&Positive(1)).is_ok());
-        assert!(crate::validate_input!(&Unchecked).is_ok());
     }
 
     #[test]

@@ -56,14 +56,17 @@ impl fmt::Display for ValidationError {
 
 impl std::error::Error for ValidationError {}
 
-/// 制約を確かめられる型。`rust-valid` が、制約を持つ型ごとに `impl` を出す。
+/// 制約を確かめられる型。`impl` は、基底 `rust` が、model、scalar、union のどれにも出す（中身は、確かめる口を埋める相乗りの
+/// メソッドを呼ぶ。埋める相乗りがなければ、既定のメソッド）。
 pub trait Validate {
-    /// 値の制約を、すべて確かめる。違反がなければ `Ok(())`。
+    /// 値の制約を、すべて確かめる。違反がなければ `Ok(())`。既定は、確かめるものを持たない型の `Ok(())`。
     ///
     /// # Errors
     ///
     /// 違反があれば、そのすべて（確かめた順）。
-    fn validate(&self) -> Result<(), ValidationError>;
+    fn validate(&self) -> Result<(), ValidationError> {
+        Ok(())
+    }
 }
 
 /// 中の値の `validate`（型の輪の中で、基底が `Box` に入れた値を、同じ式で確かめる）。
@@ -314,6 +317,18 @@ mod tests {
         assert_eq!(e.to_string(), "validation failed: a: min; min; b[0].c: length; d: count");
         assert_eq!(finish(Vec::new()), Ok(()));
         assert_eq!(Box::new(Positive(0)).validate().unwrap_err().violations.len(), 1);
+    }
+
+    // 確かめるものを持たない型の impl は、中身を書かず、既定のメソッドが Ok(()) を返す（plugins/rust/spec/rust.hozo の
+    // Requirement.RUST_REQ4 の「確かめる口」）
+    struct Unchecked;
+
+    impl Validate for Unchecked {}
+
+    #[test]
+    fn validate_defaults_to_ok() {
+        assert_eq!(Unchecked.validate(), Ok(()));
+        assert_eq!(Box::new(Unchecked).validate(), Ok(()));
     }
 
     #[test]

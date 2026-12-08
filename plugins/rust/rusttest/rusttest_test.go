@@ -27,7 +27,10 @@ func TestBaseFiles(t *testing.T) {
 	got := rusttest.BaseFiles(t, views)
 	want := map[string]string{}
 	for _, v := range views {
-		files, diags := rustbase.Emit(&sdk.TranspileRequest{Protocol: ir.Version, Transpiler: "rust", View: v})
+		files, diags, err := rustbase.Emit(&sdk.TranspileRequest{Protocol: ir.Version, Transpiler: "rust", View: v})
+		if err != nil {
+			t.Fatal(err)
+		}
 		if len(diags) > 0 {
 			t.Fatalf("診断 %+v", diags)
 		}
