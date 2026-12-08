@@ -8,7 +8,7 @@
 //
 // 要求のテストの、言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は ide/docs/ide-chain.md「テストの規約」の「要求のテスト」で、
 // ここは、その Rust の形。Go の形は、plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4。言語によらない決まりのうち、
-// go-design の要求にしかないもの（決定 RUSTDESIGN_ADR5 が名指す四つ）の持ち主をどこにするかは、未決: #540。
+// go-design の要求にしかないものは、決定 RUSTDESIGN_ADR5 のとおり、go-design の要求を名指して従う（未決: #540）。
 //
 // 出すのは、口と、それを走らせる関数だけ。入れ物の中身は、人か AI が書く。人が書くのは、口を満たす型と、走らせる関数を呼ぶ、テスト一つ
 // （`app::rust_design::run_requirements(&MyRequirements)`）。

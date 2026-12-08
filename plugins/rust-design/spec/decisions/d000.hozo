@@ -81,7 +81,8 @@ namespace hozo.decisions {
      * @adr.context Go の `go-design` は、フローごとに、E2E テストのケースを受け取る口（`<Op>FlowCase`、`FlowCases`、`RunFlows`）を出す。作り直す
      *   hozoc（Rust）の仕様は、フローを持たず、先に要るのは、要求の入れ物だけ。Rust のフローのケースの形（`Given` と `Then` を、クロージャで持つか、
      *   トレイトのメソッドにするか）は、決めていない。
-     * @adr.consequence フローを書いた仕様を、`rust-design` を並べた単位で出力すると、診断で止まる。E2E テストの口を足すときは、新しい要求を足し、
+     * @adr.consequence フローを書いた仕様を、`rust-design` を並べた単位で出力すると、診断で止まる。断るのは、設計のとおりの出力（フローの
+     *   E2E テストの口）を作れないからで、Rust の言語の仕様の制約ではない（決定 LANG_ADR163 の決まり 1: 設計のとおりに作れない出力を、黙って省かない）。E2E テストの口を足すときは、新しい要求を足し、
      *   `RUSTDESIGN_REQ7` を欠番にする。
      * @adr.alternative フローを読み飛ばす: フローを足しても、E2E テストのケースが要らないことになり、黙って、ハーネスが欠ける
      * @adr.alternative フローの口も、今、出す: 使う仕様がなく、形を、使う側から確かめられない
@@ -100,8 +101,8 @@ namespace hozo.decisions {
      * @adr.consequence 同じ仕様と、同じ `requirements` から、`go-design` と `rust-design` は、同じ要求に、同じ名前のテストと、同じ指している設計の一覧を
      *   出す。`go-design` の要求を変えると、`rust-design` の振る舞いも変わる。
      * @adr.alternative 決まりを、`rust-design` の要求に書き写す: 同じ決まりを、二か所に持ち、片方だけが直りうる
-     * @adr.alternative 決まりを、語彙 `design` の約束（言語によらない約束の分類）に移してから、両方が名指す: 持ち主を移すのは、`go-design` と語彙
-     *   `design` の決定で、この相乗りを作る作業の範囲を超える
+     * @adr.alternative 決まりを、語彙 `design` の約束（言語によらない約束の分類）に移してから、両方が名指す: 持ち主を移すには、`go-design` の要求と、
+     *   語彙 `design` の約束の両方を変える決定が要り、その決定は、`rust-design` が出すものを決めるこの決定より、広い範囲に効く
      */
     @adr.proposed
     RUSTDESIGN_ADR5;

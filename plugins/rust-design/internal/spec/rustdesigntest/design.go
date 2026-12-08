@@ -9,15 +9,15 @@ import "testing"
 type Requirements interface {
 	// RUSTDESIGN_REQ1 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ1: 対象: 何から、口を作るか。
 	//
-	//   - 要求は、オプション `requirements`（`[emit.options.rust-design]` の、文字列の配列。既定は、空）に並べた分類のケース。並べ方と、要求かどうかを
+	//   - 要求は、オプション `requirements`（値の形は `Requirement.RUSTDESIGN_REQ5`。既定は、空）に並べた分類のケース。並べ方と、要求かどうかを
 	//     設定で言う理由は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` の「要求の分類」と同じ（オプションを書く所だけが、
 	//     `[emit.options.rust-design]`）。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
 	//   - 印 `prd.retired` の付いたケース（なくした要求。`plugins/design/spec/prd.hozo`）は、要求に数えない: 口を持たず、
 	//     `Requirement.RUSTDESIGN_REQ9`（要求は、どれかの設計から指される）の warning の対象にもならない。
 	//   - フロー（`prd.business.flow` の付いた、単位の対象の op）の、E2E テストの口は、出さない。フローを持つ単位は、
 	//     `Requirement.RUSTDESIGN_REQ7`（rust-design が、まだ Rust の形を持たないフローは、出力しない）が断る。
-	//   - 要求のない単位（`requirements` が空）も、ファイルを出す（`Requirement.RUSTDESIGN_REQ2`（出力））。`Requirement.RUSTDESIGN_REQ8`
-	//     （rust-design を並べた単位は、要求を持つ）が、warning で知らせる。
+	//   - 要求のない単位のファイルは `Requirement.RUSTDESIGN_REQ2`（出力）、warning は `Requirement.RUSTDESIGN_REQ8`（rust-design を並べた単位は、
+	//     requirements に分類を並べる）。
 	//
 	// 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR4、RUSTDESIGN_ADR5。
 	// 指している設計: なし
@@ -74,7 +74,7 @@ type Requirements interface {
 	// 入れ物が要ることと、その中のテストが、通っていること（確かめる所は `ide/docs/ide-chain.md`「テストの規約」の「担保すること」）。
 	//
 	// ```rust
-	// /// Requirements は、要求ごとの、テストの入れ物。要求（design.Req、design.Extra のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+	// /// Requirements は、要求ごとの、テストの入れ物。要求（design.Req、design.Extra のケース）ごとに、メソッド一つ（分類の順、その中は宣言順）。中身は、人か AI が書く。
 	// /// メソッドが一つでも足りない impl は、コンパイルできない。
 	//
 	//	pub trait Requirements {
@@ -163,8 +163,9 @@ type Requirements interface {
 	// 要求のメソッドの名前（`Requirement.RUSTDESIGN_REQ3`（要求の、テストの入れ物の口））が、ほかの要求のメソッドの名前と同じになる仕様は、断る:
 	// 二つの分類が、同じ名前のケースを持つ（`design.Req.R1` と `design.Other.R1`）、関数の形にすると同じになる（`Dup` と `dup`、`_R` と `R`）。分類の名前を前に付けて、黙って避けることは、しない。
 	//
-	// `Requirements` と `run_requirements` は、相乗りのファイルの中の名前なので、基底の名前とも、ほかの相乗りの名前とも、当たらない
-	// （`Requirement.RUSTDESIGN_REQ2`（出力））。
+	// `_` で始まる要求の名前は、それだけでは断らない: メソッドの名前は、基底の `Requirement.RUST_REQ3`（名前）の関数の形にし（`_R` → `r`）、
+	// Rust のトレイトのメソッドは、公開の名前の形を要らない（Go の `go-design` は、公開の名前にならないので断る。`Requirement.GODESIGN_REQ11`）。
+	// `Requirements` と `run_requirements` が、ほかの名前と当たらないことは、`Requirement.RUSTDESIGN_REQ2`（出力）。
 	// 指している設計: hozo.rustdesign.RequirementMethodCollision
 	RUSTDESIGN_REQ6(t *testing.T)
 	// RUSTDESIGN_REQ7 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ7: rust-design が、まだ Rust の形を持たないフローは、出力しない。
@@ -174,19 +175,20 @@ type Requirements interface {
 	// 「E2E テスト」）。
 	// 指している設計: hozo.rustdesign.FlowNotSupported
 	RUSTDESIGN_REQ7(t *testing.T)
-	// RUSTDESIGN_REQ8 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ8: rust-design を並べた単位は、要求を持つ。
+	// RUSTDESIGN_REQ8 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ8: rust-design を並べた単位は、requirements に分類を並べる。
 	//
-	// オプション `requirements` が空の単位（`Requirement.RUSTDESIGN_REQ1`（対象））の仕様は、断らずに、warning を一つ返す（ファイルは、ヘッダの一行だけで
-	// 出す。`Requirement.RUSTDESIGN_REQ2`（出力））。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも
-	// 返すときは、warning を返さない。出力の置き場を求められないときも、返す。
+	// オプション `requirements` が空の単位（`Requirement.RUSTDESIGN_REQ1`（対象））の仕様は、断らずに、warning を一つ返す（ファイルは
+	// `Requirement.RUSTDESIGN_REQ2`（出力）のとおり）。並べた分類のケースが、どれも印 `prd.retired` の付いたものでも、warning は返さない
+	// （`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ13` と同じ条件。未決: #551）。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも
+	// 返すときは、warning を返さない。
 	// 指している設計: hozo.rustdesign.NothingToTest
 	RUSTDESIGN_REQ8(t *testing.T)
 	// RUSTDESIGN_REQ9 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ9: 要求は、どれかの設計から指される。
 	//
 	// 要求（`Requirement.RUSTDESIGN_REQ1`（対象））のうち、指している設計（`Requirement.RUSTDESIGN_REQ4`（指している設計））が一つもないものがある仕様は、
 	// 断らずに、その要求ごとに、warning を一つ返す。辿る先のない要求は、穴（`ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」）。error に
-	// しないのは、要求を先に書いて、設計を後から足す順を、止めないため。入れ物の口は、指されていなくても、出す。rust-design が、断る要求
-	// （`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも返すときは、warning を返さない。出力の置き場を求められないときも、返す。
+	// しないのは、要求を先に書いて、設計を後から足す順を、止めないため。入れ物の口は、`Requirement.RUSTDESIGN_REQ4`（指している設計）のとおり、
+	// 指されていなくても出す。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも返すときは、warning を返さない。
 	// 指している設計: hozo.rustdesign.UnreferencedRequirement
 	RUSTDESIGN_REQ9(t *testing.T)
 }
