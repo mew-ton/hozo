@@ -109,7 +109,7 @@ namespace hozo.decisions {
      *   （Go の `go-cli` の `GOCLI_REQ14`）: `rust-cli` が、
      *   語彙 `valid` の宣言（どの型が `Validate` を持つか）を読むことになり、ほかの語彙の意味に立ち入る検査を持たない、という決定 LANG_ADR138 に反する
      */
-    @adr.proposed
+    @adr.rejected
     RUSTCLI_ADR4;
 
     /**
