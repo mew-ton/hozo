@@ -2494,6 +2494,13 @@
         "language": {
           "type": "string"
         },
+        "languageOptions": {
+          "additionalProperties": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "type": "object"
+        },
         "options": {
           "additionalProperties": {
             "additionalProperties": {},
@@ -2525,7 +2532,8 @@
         "dir",
         "transpilers",
         "options",
-        "seams"
+        "seams",
+        "languageOptions"
       ],
       "type": "object"
     },

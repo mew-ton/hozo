@@ -1698,6 +1698,9 @@ type NamespaceConfig struct {
 	Options TranspilerOptions `json:"options"`
 	// U の継ぎ目（main/docs/config.md「継ぎ目」）。キーは継ぎ目を持つデコレータの FQN、値はそれをマニフェストの seams で宣言した U のトランスパイラの名前。JSON ではキーを辞書順に出す。なければ {}
 	Seams Seams `json:"seams"`
+	// U のトランスパイラの、マニフェストの language_options（plugins/language/docs/plugin-protocol.md「マニフェスト」。決定 LANG_ADR164）。
+	// キーはトランスパイラの名前で、書いていないトランスパイラのキーはない。中身は、その言語の基底が読む
+	LanguageOptions TranspilerOptions `json:"languageOptions"`
 }
 
 // TranspilerOptions はトランスパイラの名前から、そのオプション
