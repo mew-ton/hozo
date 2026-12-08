@@ -13,7 +13,7 @@ type Requirements interface {
 	//     付いたもの。宣言順。
 	//   - 要求は、オプション requirements に並べた分類のケース（Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。分類は、どの名前空間のものでもよい（単位を
 	//     置かない名前空間のものも）。N のものである必要はない。
-	//   - フローも、要求もない単位は、ファイルを出さない（Requirement.GODESIGN_REQ13（go-design を並べた単位の名前空間は、フローか、
+	//   - フローがなく、オプション requirements が空の単位は、ファイルを出さない（Requirement.GODESIGN_REQ13（go-design を並べた単位の名前空間は、フローか、
 	//     要求を持つ））。
 	//   - フローの op の形と、呼べる先と、置き場の決まりに反した仕様は、Requirement.GODESIGN_REQ6（フローは export を持つ）〜
 	//     Requirement.GODESIGN_REQ9（フローの名前空間は、操作の op を持たない）が断る。

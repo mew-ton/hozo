@@ -337,7 +337,7 @@ func designContents(t *testing.T) {
 	)
 }
 
-// warnNothing は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）と GODESIGN_REQ13 の warning: フローも、要求もない単位は、ファイルを出さず
+// warnNothing は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）と GODESIGN_REQ13 の warning: フローがなく、requirements が空の単位は、ファイルを出さず
 // warning（コードは GODESIGN_REQ13）を一つ。並べた分類のケースが、どれもなくした要求の単位は、warning を返さない。
 func warnNothing(t *testing.T) {
 	root := newRoot(t)

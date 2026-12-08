@@ -25,7 +25,7 @@ const (
 	codeOption       = "GODESIGN_REQ10" // [emit.options.go-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
 	codeTestName     = "GODESIGN_REQ11" // テストのパッケージに足す名前が、当たる、または Go の公開の名前にならない
 	codeTestDir      = "GODESIGN_REQ12" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
-	codeNothing      = "GODESIGN_REQ13" // warning: フローも、要求もない単位
+	codeNothing      = "GODESIGN_REQ13" // warning: フローがなく、requirements が空の単位
 	codeUnreferenced = "GODESIGN_REQ14" // warning: どこからも指されていない要求
 )
 

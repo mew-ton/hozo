@@ -10,7 +10,7 @@
 //! - JSON の読み書き: [`Json`] と、モジュール [`json`]
 //! - 制約の検証（トランスパイラ `rust-valid` が出したコードが使うもの。形の持ち主は `plugins/rust-valid/spec/rust-valid.hozo` の
 //!   `Requirement.RUSTVALID_REQ6`）: [`Validate`]、[`ValidationError`]、[`Violation`] と、モジュール [`valid`]
-//! - テストのためのもの（基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力と、人が書く要求の入れ物が使うもの。形の持ち主は `Requirement.RUST_REQ12`、`RUST_REQ13` と、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）:
+//! - テストのためのもの（基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力と、人が書く要求の入れ物（`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）が使うもの。形の持ち主は `Requirement.RUST_REQ12`、`RUST_REQ13`）:
 //!   モジュール [`testing`]
 
 mod error;
