@@ -136,7 +136,7 @@ type Requirements interface {
 	// `go-valid` を並べていない仕様は、断る: `Validate` のメソッドが出ないので、入力が、確かめられないまま op に渡る（`cli.go` は、どの入力
 	// にも同じ補助を呼び、補助は、入力が `Validate` を持つかを実行時に見るので、コンパイルはできてしまう。`Requirement.GOCLI_REQ2`
 	// （引数の解釈の、Go での書き方））。確かめ方は、go-valid と同じ `govalid.Unlisted`。N の model は、自分の単位が `go-valid` を並べている（CFG_REQ12）。
-	// 出力は変えない。Rust の `rust-cli` は、確かめない（未決: #544）。
+	// 出力は変えない（未決: #544）。
 	// 指している設計: hozo.gocli.InputValidateHomeWithoutGoValid
 	GOCLI_REQ14(t *testing.T)
 	// GOCLI_REQ19 は、要求 hozo.gocli.Requirement.GOCLI_REQ19: `@cli.default` の値は、フィールドの制約（`@valid.*`。フィールドに付いたものと、型の scalar に付いたもの）に合う。

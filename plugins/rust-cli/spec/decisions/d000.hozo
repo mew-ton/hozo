@@ -66,7 +66,7 @@ namespace hozo.decisions {
      * フィールドの位置（`read.take(f<n>)`）から、Rust のコンパイラが決める。`T` の読み方は、補助が、実行時に、`T` の JSON の読み方
      * （トレイト `hozo_runtime::Json` の `read`）に、値を持たない読み手を渡して見る。使い方に出す型の名前は、`std::any::type_name::<T>()` から作る。
      *
-     * - 読み手は、`T::read` が、どの読み方を求めたかを記録する: `deserialize_bool` なら値を取らないフラグ、`deserialize_option` なら省略可能、
+     * - 読み手は、`T::read` が、どの読み方を求めたかを記録する（`deserialize_option` は、中の型の読み方を、続けて見る。省略可能かは、記録しない）: `deserialize_bool` なら値を取らないフラグ、
      *   `deserialize_any` で並びを読んだら残りを受け取る位置引数（要素の読み方は、同じ読み手で見る）、並びを読まなければ `int`、
      *   `deserialize_f64` なら `float`、`deserialize_string` か `deserialize_str` なら `string`。
      * - 値を読むときも、同じ `T::read` に、コマンドラインの文字列を、求められた読み方で渡す。scalar は、基底の `Json` の `impl` が、元の型の
@@ -156,8 +156,8 @@ namespace hozo.decisions {
     /**
      * `rust-cli` は、`@cli.default` の値が、フィールドの制約（語彙 `valid` の `@valid.*`）に合うかを、確かめない。
      *
-     * - `@cli.default` の値と制約は、語彙 `valid` の意味で、`rust-cli` は、別の語彙の意味に立ち入らない（決定 LANG_ADR138）。合わない値は、そのフィールドを
-     *   与えない呼び出しで、制約の違反（64）になる。
+     * - `@cli.default` の値と制約は、語彙 `valid` の意味で、`rust-cli` は、別の語彙の意味に立ち入らない（決定 LANG_ADR138）。合わない値は、`rust-valid` を並べる単位では、
+     *   そのフィールドを与えない呼び出しで、制約の違反（64）になり、並べない単位では、確かめずに op に渡る（決定 RUSTCLI_ADR4）。
      *
      * @adr.context Go の `go-cli` は、`@cli.default` の値がフィールドの制約に合わない仕様を断る（`plugins/go-cli/spec/go-cli.hozo` の
      *   `Requirement.GOCLI_REQ19`）。決定 LANG_ADR138 は、ほかの語彙の意味に立ち入る検査を、プラグインが持たないと言い、`GOCLI_REQ19` を欠番にする
