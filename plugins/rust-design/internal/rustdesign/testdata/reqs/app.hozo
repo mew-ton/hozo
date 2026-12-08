@@ -30,6 +30,14 @@ namespace design {
     /** 大文字が続く名前の要求 */
     UnionJSON;
   }
+
+  /** 名前の頭に _ を持つ要求の分類（Requirement.RUSTDESIGN_REQ3 の「メソッドの名前」） */
+  classify Names of never {
+    /** 頭の _ を落として、関数の形にする要求 */
+    _Y;
+    /** 語に切ると数字で始まるので、頭に _ を一つ付ける要求 */
+    _1;
+  }
 }
 
 /** 指している設計: op のほかの宣言からの @prd.ref */
@@ -60,6 +68,12 @@ namespace app {
 
 /** 要求のない単位 */
 namespace bare {
+  model Note { text: string; }
+}
+
+/** 名前の頭に _ を持つ要求の分類を並べる単位 */
+namespace names {
+  @prd.ref(design.Names._Y, design.Names._1)
   model Note { text: string; }
 }
 

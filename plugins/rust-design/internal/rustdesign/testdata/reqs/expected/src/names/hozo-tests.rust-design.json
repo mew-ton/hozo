@@ -1,0 +1,6 @@
+{
+  "tests": [
+    {"name": "design.Names._Y", "file": "src/names/rust_design.rs", "lines": {"start": 21, "end": 23}},
+    {"name": "design.Names._1", "file": "src/names/rust_design.rs", "lines": {"start": 26, "end": 28}}
+  ]
+}

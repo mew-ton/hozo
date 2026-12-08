@@ -25,3 +25,12 @@ out         = "src/tools"
 
 [emit.options.rust-design]
 requirements = ["design.Extra"]
+
+# 4: 名前の頭に _ を持つ要求: _Y は y、_1 は _1（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3 の「語」「数字で始まる識別子」）
+[[emit]]
+namespace   = "names"
+transpilers = ["rust", "rust-design"]
+out         = "src/names"
+
+[emit.options.rust-design]
+requirements = ["design.Names"]
