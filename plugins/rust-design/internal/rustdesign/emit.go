@@ -135,7 +135,7 @@ type class struct {
 
 // requirement は、要求一つ: 要求の分類のケース。
 type requirement struct {
-	// method は、Requirements のメソッドの名前: ケースの名前の関数の形（予約語なら末尾に _）。
+	// method は、Requirements のメソッドの名前: ケースの名前の関数の形（rustlang.Ident。決まりは plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3）。
 	method string
 	// label は、要求の名前（<分類の FQN>.<ケース>）。テストの名前でもある。
 	label string
