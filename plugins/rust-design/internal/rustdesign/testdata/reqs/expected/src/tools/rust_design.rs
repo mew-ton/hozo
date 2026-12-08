@@ -2,7 +2,7 @@
 
 #![allow(dead_code)]
 
-/// Requirements は、要求ごとの、テストの入れ物。要求（design.Extra のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+/// Requirements は、要求ごとの、テストの入れ物。要求（design.Extra のケース）ごとに、メソッド一つ（分類の順、その中は宣言順）。中身は、人か AI が書く。
 /// メソッドが一つでも足りない impl は、コンパイルできない。
 pub trait Requirements {
     /// x1 は、要求 design.Extra.X1: 二行以上の説明を持つ要求。
