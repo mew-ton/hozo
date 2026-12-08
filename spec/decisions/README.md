@@ -14,7 +14,7 @@
 | `ide` | まだ作っていない IDE の設計 | `ide/spec/decisions/` |
 | `go` | 基底のトランスパイラ `go` が出すコードの形 | `plugins/go/spec/decisions/` |
 | `rust` | 基底のトランスパイラ `rust` が出すコードの形 | `plugins/rust/spec/decisions/` |
-| `go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`、`rust-valid` | その相乗りのトランスパイラが出すコードの形と、その診断 | `plugins/<名前>/spec/decisions/` |
+| `go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`、`rust-valid`、`rust-design` | その相乗りのトランスパイラが出すコードの形と、その診断 | `plugins/<名前>/spec/decisions/` |
 | `http`、`db`、`valid`、`cli`、`browser` | その語彙の宣言と意味、使い方の検査、言語に依らない約束 | `plugins/<名前>/spec/decisions/` |
 | `design` | 語彙 `prd` と、語彙 `adr` | `plugins/design/spec/decisions/` |
 | `vscode` | VS Code 拡張と、TextMate の文法 | `editors/vscode/spec/decisions/` |
@@ -39,7 +39,7 @@
 | `go-sqlite` | `GOSQL` | `vscode` | `VSCODE` |
 | `go-valid` | `GOVALID` | `go-cli` | `GOCLI` |
 | `rust` | `RUST` | `rust-valid` | `RUSTVALID` |
-| `cli` | `CLI` | | |
+| `cli` | `CLI` | `rust-design` | `RUSTDESIGN` |
 
 - 同じ接頭語で始まる名前は、接頭語の次の語で見分ける: `_ADR` は、決定（`DB_ADR5`。決定 REPO_ADR129）、`_REQ` は、要求（`DB_REQ13`。エラーコードにもなる: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。本体の規則の要求だけは、接頭語が、持ち主ではなく、分野（`RES_REQ1`、`CFG_REQ19`。決定 MAIN_ADR327）。
 - ファイルは、番号の百の位ごとに一つ（`d000.hozo` に 1〜99、`d100.hozo` に 100〜199）。分類も、ファイルごとに一つ（`Decision000`、`Decision100`）。

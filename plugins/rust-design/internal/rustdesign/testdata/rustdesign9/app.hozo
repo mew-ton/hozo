@@ -1,0 +1,17 @@
+// RUSTDESIGN_REQ9: 位置は、その要求の分類。なくした要求（R4）は、指されていなくても、warning にならない。
+namespace design {
+  classify Req of never {
+    R1;
+    R2;
+    r3;
+    @prd.retired
+    R4;
+  }
+}
+
+namespace app {
+  @prd.ref(design.Req.R1)
+  model Order { id: string; }
+}
+
+namespace more { model A { x: int; } }

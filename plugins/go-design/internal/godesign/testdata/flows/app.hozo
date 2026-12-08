@@ -30,6 +30,12 @@ namespace design {
      */
     X1;
   }
+
+  /** ケースが、どれも印 prd.retired の付いた分類 */
+  classify Gone of never {
+    @prd.retired
+    Old;
+  }
 }
 
 /** 状態と、read と、効果と、例外: op のほかの宣言からの @prd.ref */
@@ -141,6 +147,11 @@ namespace mixed {
 
 /** 要求だけの単位 */
 namespace reqonly {
+  model Note { text: string; }
+}
+
+/** 並べた分類のケースが、どれもなくした要求の単位 */
+namespace gone {
   model Note { text: string; }
 }
 

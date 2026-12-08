@@ -1,0 +1,17 @@
+// RUSTDESIGN_REQ5: 位置なし。
+namespace design {
+  classify Req of never { R1; }
+  model Note { text: string; }
+  // 対象を持つ分類
+  classify Size of int { Small; Large; }
+}
+
+namespace app {
+  @prd.ref(design.Req.R1)
+  model Order { id: string; }
+}
+
+namespace unknown { model A { x: int; } }
+namespace onestr { model A { x: int; } }
+namespace numbers { model A { x: int; } }
+namespace entries { model A { x: int; } }

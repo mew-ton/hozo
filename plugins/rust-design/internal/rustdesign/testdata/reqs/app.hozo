@@ -1,0 +1,84 @@
+// plugins/rust-design の統合テストの入力: plugins/rust-design/spec/rust-design.hozo の Requirement.RUSTDESIGN_REQ1（対象）、
+// Requirement.RUSTDESIGN_REQ2（出力）、Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口）、Requirement.RUSTDESIGN_REQ4（指している設計）の
+// 各行と、Requirement.RUSTDESIGN_REQ6 の、断らずに通す名前（名前空間 names）。
+
+/** 設計の図が持つ名前 */
+namespace design {
+  /** 要求 */
+  classify Req of never {
+    /** 買ったものは、控えに残る */
+    R1;
+    // 説明のない要求
+    R2;
+    /** どこからも指されていない要求（warning） */
+    r3;
+    /** なくした要求: 入れ物の口を持たず、どこからも指されていなくても、warning にならない */
+    @prd.retired
+    R4;
+    /** メソッドの名前が、Rust の予約語に当たる要求 */
+    Move;
+  }
+
+  /** もう一つの、要求の分類 */
+  classify Extra of never {
+    /**
+     * 二行以上の説明を持つ要求。
+     * 二行目。
+     *
+     * 空行の後の行。
+     */
+    X1;
+    /** 大文字が続く名前の要求 */
+    UnionJSON;
+  }
+
+  /** 名前の頭に _ を持つ要求の分類（Requirement.RUSTDESIGN_REQ3 の「メソッドの名前」） */
+  classify Names of never {
+    /** 頭の _ を落として、関数の形にする要求 */
+    _Y;
+    /** 語に切ると数字で始まるので、頭に _ を一つ付ける要求 */
+    _1;
+  }
+}
+
+/** 指している設計: op のほかの宣言からの @prd.ref */
+namespace data {
+  @prd.ref(design.Req.R1, design.Req.R2)
+  model Row { name: string; }
+
+  // 同じ要求を、一つの @prd.ref に二度書いても、指している設計には、一度だけ
+  @prd.ref(design.Req.R2, design.Req.R2, design.Extra.X1)
+  state rows: list<Row>;
+
+  @prd.ref(design.Extra.UnionJSON)
+  exception Missing;
+
+  @prd.ref(design.Req.R2)
+  read fn first(): Row? reads rows;
+}
+
+/** 要求を確かめるアプリ */
+namespace app {
+  /** 控え */
+  model Receipt { item: string; count: int; }
+
+  /** 買う */
+  @prd.ref(design.Req.R1, design.Req.Move)
+  fn buy(item: string, count: int): Receipt;
+}
+
+/** 要求のない単位 */
+namespace bare {
+  model Note { text: string; }
+}
+
+/** 名前の頭に _ を持つ要求の分類を並べる単位 */
+namespace names {
+  @prd.ref(design.Names._Y, design.Names._1)
+  model Note { text: string; }
+}
+
+/** 同じ分類を並べる、もう一つの単位 */
+namespace tools {
+  model Tool { name: string; }
+}

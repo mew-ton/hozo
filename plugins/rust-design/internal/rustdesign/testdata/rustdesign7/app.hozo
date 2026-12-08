@@ -1,0 +1,25 @@
+// RUSTDESIGN_REQ7: 位置は、そのフローの op。
+namespace design {
+  classify Req of never { R1; }
+}
+
+namespace act {
+  @prd.usecase.of()
+  export fn touch();
+}
+
+namespace flows {
+  @prd.ref(design.Req.R1)
+  @prd.business.flow
+  export fn checkout() {
+    act.touch();
+  }
+
+  // フローでない op は、断らない
+  export fn plain(): int;
+
+  @prd.business.flow
+  export fn ping() {
+    act.touch();
+  }
+}

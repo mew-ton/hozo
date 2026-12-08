@@ -1,0 +1,2 @@
+RUSTDESIGN_REQ7	flows.checkout	op flows.checkout に @prd.business.flow が付いているが、rust-design は、フローの E2E テストの口を、まだ出さない（Rust の形を決めていない）
+RUSTDESIGN_REQ7	flows.ping	op flows.ping に @prd.business.flow が付いているが、rust-design は、フローの E2E テストの口を、まだ出さない（Rust の形を決めていない）

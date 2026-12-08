@@ -25,7 +25,7 @@ const (
 	codeOption       = "GODESIGN_REQ10" // [emit.options.go-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
 	codeTestName     = "GODESIGN_REQ11" // テストのパッケージに足す名前が、当たる、または Go の公開の名前にならない
 	codeTestDir      = "GODESIGN_REQ12" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
-	codeNothing      = "GODESIGN_REQ13" // warning: フローも、要求もない単位
+	codeNothing      = "GODESIGN_REQ13" // warning: フローがなく、requirements が空の単位
 	codeUnreferenced = "GODESIGN_REQ14" // warning: どこからも指されていない要求
 )
 
@@ -54,7 +54,7 @@ type Output struct {
 }
 
 // Emit は、要求の View の出力 (U, N) の、テストのパッケージの design.go（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））を作る。読むのは、要求だけ
-// （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。フローも、要求もなければ、ファイルを
+// （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。フローがなく、requirements が空なら、ファイルを
 // 出さず warning を一つ返す。どこからも指されていない要求ごとに、warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *sdk.TranspileRequest) (*Output, error) {

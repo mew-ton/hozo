@@ -1,0 +1,37 @@
+# plugins/rust-design の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust-design/spec/rust-design.hozo の
+# Requirement.RUSTDESIGN_REQ1（対象）、RUSTDESIGN_REQ2（出力）、RUSTDESIGN_REQ3（要求の、テストの入れ物の口）、RUSTDESIGN_REQ4（指している設計）の
+# 各行と、RUSTDESIGN_REQ6 の、断らずに通す名前（単位 names）。
+# 名前空間 design（要求の分類）と data（指している設計）には、単位を置かない。
+
+# 1: 二つの要求の分類。葉の op を持つので、基底は、テストのモジュール testkit も作る
+[[emit]]
+namespace   = "app"
+transpilers = ["rust", "rust-design"]
+out         = "src/app"
+
+[emit.options.rust-design]
+requirements = ["design.Req", "design.Extra"]
+
+# 2: requirements が空の単位: rust_design.rs は、ヘッダの一行だけ（RUSTDESIGN_REQ8 の warning）
+[[emit]]
+namespace   = "bare"
+transpilers = ["rust", "rust-design"]
+out         = "src/bare"
+
+# 3: 同じ分類を、別の単位にも並べる: 単位ごとに、口と、テストの対応表を出す
+[[emit]]
+namespace   = "tools"
+transpilers = ["rust", "rust-design"]
+out         = "src/tools"
+
+[emit.options.rust-design]
+requirements = ["design.Extra"]
+
+# 4: 名前の頭に _ を持つ要求: _Y は y、_1 は _1（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3 の「語」「数字で始まる識別子」。RUSTDESIGN_REQ6 の、断らない側）
+[[emit]]
+namespace   = "names"
+transpilers = ["rust", "rust-design"]
+out         = "src/names"
+
+[emit.options.rust-design]
+requirements = ["design.Names"]

@@ -1,4 +1,4 @@
-//! テストのためのもの: 基底 `rust` のテストのモジュール（`testkit`）が使う、ケースを走らせる [`Suite`] と、にせもの [`Fake`]、[`FakeVoid`]。
+//! テストのためのもの: 基底 `rust` のテストのモジュール（`testkit`）と、相乗り `rust-design` の出力と、人が書く要求の入れ物（`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）が使う、ケースを走らせる [`Suite`] と、にせもの [`Fake`]、[`FakeVoid`]。
 //!
 //! 生成したコードが書く形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`（単体テストの口）と
 //! `Requirement.RUST_REQ13`（テストのにせもの）。このモジュールは、その形を、実装する。
