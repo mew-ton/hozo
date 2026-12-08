@@ -9,5 +9,5 @@ namespace app {
   exception Unused;
 
   @cli.command("run")
-  export fn run() throws Big, Edge;
+  export fn run(): throws Big, Edge;
 }
