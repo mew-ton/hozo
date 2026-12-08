@@ -185,8 +185,8 @@ namespace hozo.decisions {
      *   知らせない（決定 LANG_ADR163 の決まり 2 は、満たせないことを error で知らせると言う）
      * @adr.alternative `main` が、`std::process::ExitCode` を返す（Rust の標準ライブラリの文書は、`std::process::exit` はデストラクタを走らせないので、
      *   `main` から `Termination` の型を返すことを勧める）: `ExitCode` は、安定版では `u8` からしか作れず、`i32` の終了コードを表せない。
-     *   `<N>::rust_cli::main` は、自分の値をすべて落としてから返るので、人が書く入口が、その戻り値で `std::process::exit` を呼ぶ所には、
-     *   走らないデストラクタがない（同じ文書が、許す使い方）
+     *   人が書く入口は、実装と引数の値を、ブロックの中で組み立てて落としてから、終了コードで `std::process::exit` を呼ぶ（入口の形の持ち主は、
+     *   `plugins/rust-cli/spec/rust-cli.hozo` の `Requirement.RUSTCLI_REQ1`）。その所には、走らないデストラクタがない（同じ文書が、許す使い方）
      * @adr.alternative `i32` の範囲を、語彙 `cli` の要求にする: `i32` の範囲は、Rust の型から来るもので、Go の出力には要らない（言語によらない
      *   範囲の持ち主は、`plugins/cli/spec/cli.hozo` の `decorator exitCode` の説明）
      */

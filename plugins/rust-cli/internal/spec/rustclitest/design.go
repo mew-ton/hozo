@@ -33,8 +33,9 @@ type Requirements interface {
 	//     宣言順、その中は `Signature.exceptions` の順で、初めて出てきた順に。どの二つの間も、空行を一つ。
 	//   - `main` の引数: `ops` は、N の口の trait `Ops`（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ7`（実装を受け取る口））で、基底の
 	//     `Impl::new` が返した値を、そのまま渡せる。`args` は、プログラム名を含まない引数の並び（`std::env::args().skip(1)`）。`env` は、環境変数の値を
-	//     返す関数（`|name| std::env::var(name).ok()`）。戻り値は、終了コード。`main` は、プログラムの入口ではない: 人が書く入口が、実装を組み立てて、
-	//     `std::process::exit(<N>::rust_cli::main(…))` を呼ぶ。
+	//     返す関数（`|name| std::env::var(name).ok()`）。戻り値は、終了コード。`main` は、プログラムの入口ではない: 人が書く入口が、ブロックの中で
+	//     実装を組み立てて `<N>::rust_cli::main(…)` を呼び、ブロックを出て、その値をすべて落としてから、終了コードで `std::process::exit` を呼ぶ
+	//     （`let code = { let ops = …; <N>::rust_cli::main(&ops, …) }; std::process::exit(code)`。`std::process::exit` は、デストラクタを走らせない）。
 	//   - `main` の中は、`hozo_runtime::cli::Io::new` の一行と、`hozo_runtime::cli::main` の呼び出し一つ。コマンドの並びは、コマンドの宣言順に、
 	//     一つ一行の `hozo_runtime::cli::Command { name: "<コマンドの名前>", summary: "<一行の説明>", run: run_<op> }`。`<コマンドの名前>` は、
 	//     `@cli.command` の引数。`<一行の説明>` は、op の説明の一行目（`Op.description.summary`）の、空白の並び（改行を含む）を一つの空白にし、前後の空白を落とし、
@@ -149,7 +150,9 @@ type Requirements interface {
 	// ```
 	//
 	//   - **例外ごとの関数**: コマンドが投げうる例外ごとに一つ、例外の運ぶ値を書く関数を出す。名前は `exception_<例外の名前の関数の形>`（`CheckFailed` は
-	//     `exception_check_failed`）。別の名前空間の、同じ名前の例外が、後から出てくれば、後のものに `_2`、`_3` と足す。中は、例外の引数ごとに、
+	//     `exception_check_failed`）。後から出てきた例外の関数の名前が、先に出た例外の関数の名前と同じになれば
+	//     （別の名前空間の、同じ名前の例外。`HTTPError` と `HttpError` のように、名前が違っても、関数の形が同じになる例外）、後のものに、`_2`、`_3`、…の
+	//     うち、先に出た関数の名前と当たらない最初のものを足す。中は、例外の引数ごとに、
 	//     宣言の順に一行の `v.field("<引数の名前>", &e.<フィールド>);`（`<フィールド>` は、基底の例外の構造体のフィールドの名前。`rustlang.Ident`）。
 	//     引数のない例外は、中が空で、引数の名前は `_`。
 	//   - `hozo_runtime::cli::thrown::<E>(code, f)` は、`io.fail` が、誤りが例外 `E` か（`hozo_runtime::Error::downcast_ref::<E>`）を見る一行。並びの前から
