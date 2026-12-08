@@ -519,11 +519,14 @@ pub fn thrown<E: crate::Exception>(code: i32, value: fn(&E, &mut Fields)) -> Thr
 #[derive(Default)]
 pub struct Fields {
     entries: Vec<(&'static str, String)>,
+    // `field` を、一度でも呼んだか（例外が、引数を持つか）
+    called: bool,
 }
 
 impl Fields {
     /// 引数 `name` の値を書く。値の JSON が `null` なら、書かない。
     pub fn field<T: Json>(&mut self, name: &'static str, value: &T) {
+        self.called = true;
         if let Ok(text) = json::to_string_pretty(value) {
             if text != "null" {
                 self.entries.push((name, text));
@@ -531,10 +534,14 @@ impl Fields {
         }
     }
 
-    // 書いた値の、JSON のオブジェクト（二つの空白で字下げ）。一つも書かなければ `None`。
+    // 書いた値の、JSON のオブジェクト（二つの空白で字下げ）。`field` を一度も呼ばなければ（引数のない例外）`None`。呼んだなら、書いた値が
+    // 一つもなくても（省略可能な引数のどれにも値がない例外）`{}`（plugins/rust-cli/spec/rust-cli.hozo の Requirement.RUSTCLI_REQ4）。
     fn object(&self) -> Option<String> {
-        if self.entries.is_empty() {
+        if !self.called {
             return None;
+        }
+        if self.entries.is_empty() {
+            return Some("{}".to_string());
         }
         let lines: Vec<String> = self.entries.iter().map(|(k, v)| format!("  {}: {}", quote(k), indent(v))).collect();
         Some(format!("{{\n{}\n}}", lines.join(",\n")))
@@ -1019,5 +1026,12 @@ mod tests {
         f.field("b", &None::<String>);
         f.field("c", &"x".to_string());
         assert_eq!(f.object().unwrap(), "{\n  \"a\": [\n    1\n  ],\n  \"c\": \"x\"\n}");
+    }
+
+    #[test]
+    fn fields_of_an_exception_with_arguments_but_no_values_are_an_empty_object() {
+        let mut f = Fields::default();
+        f.field("hint", &None::<String>);
+        assert_eq!(f.object().as_deref(), Some("{}"));
     }
 }

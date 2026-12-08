@@ -2,6 +2,7 @@ package rustcli
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -16,6 +17,7 @@ import (
 const (
 	codeOption     = "RUSTCLI_REQ7" // [emit.options.rust-cli] に、知らないキーがある
 	codeNoCommands = "RUSTCLI_REQ8" // warning: N の単位の対象に、@cli.command の付いた op が一つもない
+	codeExitCode   = "RUSTCLI_REQ9" // コマンドが投げうる例外の @cli.exitCode の値が、i32 に入らない
 )
 
 // 読む語彙（plugins/cli/spec/cli.hozo。plugins/rust-cli/hozo-plugin.toml の interprets）。
@@ -189,6 +191,11 @@ func (g *generator) commands(targets []string) ([]command, error) {
 			if app := application(ex.Decorators, cliExitCode); app != nil {
 				if code, ok := intArg(app, "code"); ok {
 					e.exitCode = code
+					// RUSTCLI_REQ9: 終了コードは、Rust の i32 で返す
+					if code < math.MinInt32 || code > math.MaxInt32 {
+						g.errorf(codeExitCode, ex.Name, "例外 %s の @cli.exitCode の値 %d は、i32 に入らない（%d から %d。終了コードは、Rust の i32 で返す）",
+							ex.Name, code, math.MinInt32, math.MaxInt32)
+					}
 				}
 			}
 			c.thrown = append(c.thrown, e)
