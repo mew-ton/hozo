@@ -192,7 +192,7 @@ type Requirements interface {
 	// フローも、要求もない単位（N の単位の対象の op に、prd.business.flow の付いたものがなく、オプション requirements が空。
 	// Requirement.GODESIGN_REQ1（対象））の仕様は、断らずに、warning を一つ返す（ファイルは、出さない）。go-design が、断る要求
 	// （Requirement.GODESIGN_REQ6〜GODESIGN_REQ12）の error を一つでも返すときは、warning を返さない。基底のオプション module が
-	// ないときも、返す（並べた分類のケースが、どれも印 prd.retired の付いたものでも、返さない。未決: #551）。
+	// ないときも、返す。並べた分類のケースが、どれも印 prd.retired の付いたものでも、返さない（未決: #551）。
 	// 指している設計: hozo.godesign.NothingToTest
 	GODESIGN_REQ13(t *testing.T)
 	// GODESIGN_REQ14 は、要求 hozo.godesign.Requirement.GODESIGN_REQ14: 要求は、どれかの設計から指される。

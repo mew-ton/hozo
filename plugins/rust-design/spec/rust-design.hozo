@@ -168,8 +168,7 @@ namespace hozo.rustdesign {
     /**
      * 指している設計: 要求のメソッドのコメントに、その要求を指している設計を、一行で書く。
      *
-     * - 要求を指している設計と、その並びは、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ5`（指している設計）と同じ: `prd.ref` の
-     *   引数に、その要求を持つ宣言を、仕様の全体（`View.program`）から集め、名前空間の FQN の辞書順、その中は宣言順に、同じ宣言は一度だけ。
+     * - 要求を指している設計の集め方と、その並びは、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ5`（指している設計）に従う。
      * - コメントの一行は、`/// 指している設計: <宣言の FQN を「、」で>`。指している設計がなければ、`/// 指している設計: なし`
      *   （`Requirement.RUSTDESIGN_REQ9`（要求は、どれかの設計から指される）が、warning で知らせる）。入れ物の口は、指されていなくても、出す。
      * - `prd.ref` は、辿るための印で、テストの中身は、そこから作らない（`ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」）。
@@ -181,8 +180,7 @@ namespace hozo.rustdesign {
     /**
      * 設定 `[emit.options.rust-design]` のキーは、`requirements` だけで、その値は、対象のない分類の FQN を、一度ずつ並べた、文字列の配列。
      *
-     * 断る条件は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ10` の四つ（知らないキー、文字列の配列でない値、対象のない分類の
-     * FQN でない項目、同じ FQN を二度）を、`[emit.options.rust-design]` に当てたもの。オプション `requirements` の意味は、
+     * 断る条件は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ10` を、`[emit.options.rust-design]` に当てたもの。オプション `requirements` の意味は、
      * `Requirement.RUSTDESIGN_REQ1`（対象）。
      */
     RUSTDESIGN_REQ5;
@@ -216,7 +214,7 @@ namespace hozo.rustdesign {
      *
      * オプション `requirements` が空の単位（`Requirement.RUSTDESIGN_REQ1`（対象））の仕様は、断らずに、warning を一つ返す（ファイルは
      * `Requirement.RUSTDESIGN_REQ2`（出力）のとおり）。並べた分類のケースが、どれも印 `prd.retired` の付いたものでも、warning は返さない
-     * （`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ13` と同じ条件。未決: #551）。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも
+     * （`prd.retired` の扱いは、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ13` と同じ。未決: #551）。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも
      * 返すときは、warning を返さない。
      */
     RUSTDESIGN_REQ8;
