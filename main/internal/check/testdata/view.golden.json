@@ -52,7 +52,13 @@
         "seams": {
           "cache.cached": "pinia"
         },
-        "languageOptions": {}
+        "languageOptions": {
+          "pinia": {
+            "fills": [
+              "validate"
+            ]
+          }
+        }
       }
     ],
     "server": [

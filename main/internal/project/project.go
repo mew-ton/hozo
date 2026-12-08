@@ -95,6 +95,9 @@ type Unit struct {
 	// Seams は単位の継ぎ目（main/docs/config.md「継ぎ目」）: 継ぎ目を持つデコレータの FQN → それをマニフェストの seams で宣言した
 	// 単位のトランスパイラの名前。二つ以上が宣言していれば（CFG_REQ16）、設定の順で最初のもの。なければ空（nil ではない）。
 	Seams map[string]string
+	// LanguageOptions は単位の言語固有のオプション（plugins/language/docs/plugin-protocol.md「マニフェスト」の language_options。決定 LANG_ADR164）:
+	// 単位のトランスパイラ（解決できたもの）のうち、マニフェストに表 language_options を書いたものの名前 → その表。なければ空（nil ではない）。
+	LanguageOptions map[string]map[string]any
 	// Files は in に合ったユーザーのファイル（Project.Sources の形、辞書順）と、その後に、読み込んだすべての語彙のファイル
 	// （辞書順。main/docs/config.md「in」）。in を省いた単位なら、読み込んだすべてのファイル。
 	Files []string
@@ -253,7 +256,7 @@ func (p *Project) Views() []map[string]*ir.View {
 func (p *Project) checkUnits() []check.Unit {
 	units := make([]check.Unit, len(p.Units))
 	for i := range p.Units {
-		units[i] = check.Unit{Language: p.Units[i].Language, Base: p.Units[i].Base, Seams: p.Units[i].Seams, Files: p.Units[i].Files}
+		units[i] = check.Unit{Language: p.Units[i].Language, Base: p.Units[i].Base, Seams: p.Units[i].Seams, LanguageOptions: p.Units[i].LanguageOptions, Files: p.Units[i].Files}
 	}
 	return units
 }
@@ -352,7 +355,7 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 	p.Units = make([]Unit, len(p.Config.Units))
 	for i := range p.Config.Units {
 		cu := &p.Config.Units[i]
-		u := Unit{Unit: cu, Seams: map[string]string{}}
+		u := Unit{Unit: cu, Seams: map[string]string{}, LanguageOptions: map[string]map[string]any{}}
 		// certain は、名前がただ一つのプラグインに解決できたトランスパイラ（CFG_REQ7 でも CFG_REQ8 でもない）。
 		// requires と seams を見るのは、これだけ（main/docs/config.md「診断」の CFG_REQ12 / CFG_REQ16）。
 		var certain []Transpiler
@@ -483,6 +486,11 @@ func (p *Project) resolveUnits(env hostplugin.SearchEnv) []diag.Diagnostic {
 		// 単位の継ぎ目と CFG_REQ16: 二つ以上のトランスパイラが、同じデコレータを seams に書いている。単位とデコレータの組ごとに一つ
 		var decorators []string
 		declarers := map[string][]string{}
+		for _, t := range certain {
+			if t.Decl.LanguageOptions != nil {
+				u.LanguageOptions[t.Name] = t.Decl.LanguageOptions
+			}
+		}
 		for _, t := range certain {
 			for _, fqn := range t.Decl.Seams {
 				if _, seen := declarers[fqn]; !seen {
