@@ -108,7 +108,7 @@ docs/                  設計文書のうち、どれか一つの持ち物でな
 
 | ディレクトリ | クレート | 中身 |
 |---|---|---|
-| `plugins/rust/runtime` | `hozo-runtime` | 生成した Rust のコードが使うライブラリ（失敗の型、効果の名前の型、日時の型、分類の判定、JSON の読み書きと、相乗り `rust-valid` の出力が使う制約の検証と、基底のテストのモジュール `testkit` が使うモジュール `testing`: ケースを走らせる `Suite`、にせもの `Fake`、`FakeVoid`）。プラグイン `rust` の持ち物。依存は、`serde`、`serde_json` と、正規表現の `regex`（決定 RUST_ADR72）。名前の形の持ち主は、`plugins/rust/spec/rust.hozo` の頭のコメント（決定 RUST_ADR15）。`testing` を使うコードの形の持ち主は、同じ文書の `Requirement.RUST_REQ12`、`Requirement.RUST_REQ13`。制約の検証の名前の形の持ち主は、`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6` |
+| `plugins/rust/runtime` | `hozo-runtime` | 生成した Rust のコードが使うライブラリ（失敗の型、効果の名前の型、日時の型、分類の判定、JSON の読み書きと、相乗り `rust-valid` の出力が使う制約の検証と、基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力が使うモジュール `testing`: ケースを走らせる `Suite`、にせもの `Fake`、`FakeVoid`）。プラグイン `rust` の持ち物。依存は、`serde`、`serde_json` と、正規表現の `regex`（決定 RUST_ADR72）。名前の形の持ち主は、`plugins/rust/spec/rust.hozo` の頭のコメント（決定 RUST_ADR15）。`testing` を使うコードの形の持ち主は、同じ文書の `Requirement.RUST_REQ12`、`Requirement.RUST_REQ13` と、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`。制約の検証の名前の形の持ち主は、`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6` |
 
 - クレートは、自分の `Cargo.toml` と `Cargo.lock` と、空の `[workspace]` を持つ: リポジトリ全体の workspace は、ない。
 - サンプルのクレート（`tests/samples/<名前>/Cargo.toml`）は、この表に入れない: サンプルの Go のモジュールと同じく、`make` は、じかには見ず、`TestSamples` が動かす（`tests/samples/README.md`「置き方」の「Rust のクレート」）。
