@@ -59,15 +59,17 @@ namespace hozo.decisions {
 
     /**
      * 口は、相乗りのファイル `<Dir(U, N)>/rust_design.rs` に出し、テストの対応表は、`<Dir(U, N)>/hozo-tests.rust-design.json` に出す。要求が一つもない
-     * 出力でも、`rust_design.rs` を、ヘッダの一行だけで出す。
+     * 出力でも、`rust_design.rs` を、ヘッダの一行だけで出し、テストの対応表は、出さない。
      *
      * @adr.context 基底 `rust` の `mod.rs` は、単位の `transpilers` の相乗りごとに、`pub mod <モジュールの名前>;` を書く。相乗りの、テストのコードは、
      *   自分のファイル（相乗りのモジュール）に置き、テストの対応表は `<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`（決定 RUST_ADR73。
-     *   `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。Go の `go-design` は、要求も、フローもない単位には、ファイルを
-     *   出さない。
+     *   `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。Go の `go-design` は、`requirements` が空で、フローもない単位には、
+     *   ファイルを出さず、`design.go` を出せば、テストがなくても、テストの対応表を出す。基底 `rust` は、走らせる関数を一つでも出したときだけ、
+     *   テストの対応表を出す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「テストの対応表」）。
      * @adr.consequence 人のコードは、`<N のパス>::rust_design::run_requirements` と書く。`requirements` が空の単位は、warning（`RUSTDESIGN_REQ8`）で知らせるだけで、
-     *   コンパイルできる。
-     * @adr.alternative 要求のない単位には、ファイルを出さない（`go-design` と同じ）: 基底の `mod.rs` が宣言するモジュールのファイルがなく、
+     *   コンパイルできる。要求が一つもない出力は、走らせる関数がないので、基底 `rust` と同じく、テストの対応表を出さない。並べた分類のケースが、
+     *   どれも印 prd.retired の付いたものなら、`go-design` はテストのない対応表を出し、`rust-design` は出さない。
+     * @adr.alternative 要求のない単位には、ファイルを出さない（`requirements` が空で、フローもない単位の `go-design` と同じ）: 基底の `mod.rs` が宣言するモジュールのファイルがなく、
      *   コンパイルできない
      * @adr.alternative 口を、基底のテストのモジュール `testkit` の下に置く: `testkit` のファイルと名前は、基底のもので、相乗りが足すと、当たりうる
      */
@@ -80,10 +82,9 @@ namespace hozo.decisions {
      *
      * @adr.context Go の `go-design` は、フローごとに、E2E テストのケースを受け取る口（`<Op>FlowCase`、`FlowCases`、`RunFlows`）を出す。作り直す
      *   hozoc（Rust）の仕様は、フローを持たず、先に要るのは、要求の入れ物だけ。Rust のフローのケースの形（`Given` と `Then` を、クロージャで持つか、
-     *   トレイトのメソッドにするか）は、決めていない。
-     * @adr.consequence フローを書いた仕様を、`rust-design` を並べた単位で出力すると、診断で止まる。フローの E2E テストの口の Rust の形が
-     *   決まっていないので、決定 LANG_ADR163 の決まり 1（出力は、設計（仕様）のとおりに作る）を満たす出力を作れず、口を省いて出すと、決まり 1 に反する。
-     *   断るのは、そのためで、Rust の言語の仕様の制約（決まり 2）ではない。E2E テストの口を足すときは、新しい要求を足し、
+     *   トレイトのメソッドにするか）は、決めていない。形が決まっていないので、決定 LANG_ADR163 の決まり 1（出力は、設計（仕様）のとおりに作る）を
+     *   満たす出力を作れず、口を省いて出すと、決まり 1 に反する。断るのは、そのためで、Rust の言語の仕様の制約（決まり 2）ではない。
+     * @adr.consequence フローを書いた仕様を、`rust-design` を並べた単位で出力すると、診断で止まる。E2E テストの口を足すときは、新しい要求を足し、
      *   `RUSTDESIGN_REQ7` を欠番にする。
      * @adr.alternative フローを読み飛ばす: フローを足しても、E2E テストのケースが要らないことになり、黙って、ハーネスが欠ける
      * @adr.alternative フローの口も、今、出す: 使う仕様がなく、形を、使う側から確かめられない
