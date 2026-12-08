@@ -2112,7 +2112,8 @@ namespace hozo.decisions {
     /**
      * クレート `hozo-runtime` は、語彙 `cli` の相乗り `rust-cli` の出力が使う名前も持つ: モジュール `hozo_runtime::cli`（引数の解釈、使い方、
      * 表示の手順と、表示の口のトレイト `Presenter`、既定の表示 `JsonPresenter`）と、クレートのルートのマクロ `hozo_runtime::validate_input`
-     * （入力が `hozo_runtime::Validate` を持てば確かめる）。依存するクレートは、増えない。
+     * （入力が `hozo_runtime::Validate` を持てば確かめる）。この二つは、`hozo-runtime` の依存（`serde`、`serde_json`、`regex`）のほかの
+     * クレートを使わない。
      *
      * - 名前の形の持ち主は、`rust-cli` の要求（`plugins/rust-cli/spec/rust-cli.hozo` の `Requirement.RUSTCLI_REQ6`）。基底 `rust` の出力は、
      *   これらの名前を使わない。

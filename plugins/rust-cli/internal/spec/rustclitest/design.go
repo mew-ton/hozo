@@ -173,7 +173,7 @@ type Requirements interface {
 	//   - コマンドごとの使い方は、補助 `Line` が、並べた行（`Requirement.RUSTCLI_REQ3`（コマンドごとの関数））から、実行時に作る。値を取らないフラグと、
 	//     残りを受け取る位置引数の書き方は、`Requirement.RUSTCLI_REQ2`（引数の解釈の、Rust での書き方）の、実行時に見た読み方で決める。
 	//   - フラグの `<型の名前>` は、`std::any::type_name::<T>()` の、`Option<…>` と `Vec<…>` を外した型の名前: `String` は `string`、`i64` は `int`、`f64` は
-	//     `float`、`bool` は `boolean`、それ以外（scalar の構造体）は、パスの最後の要素（`Path`）（決定 RUSTCLI_ADR3。未決: #545）。
+	//     `float`、`bool` は `boolean`、それ以外（scalar の構造体）は、パスの最後の要素（例: scalar `Path` は `Path`）（決定 RUSTCLI_ADR3。未決: #545）。
 	//   - 表の左の欄は、いちばん長い左の欄の、バイトの数に、空白三つを足した幅にそろえる。右の欄（説明と付記）が空の行は、左の欄だけ（行末に空白を残さない）。
 	//     付記 `default: <値>` の値は、補う値の文字列（`Requirement.RUSTCLI_REQ3` の「補う値の文字列」）。
 	//   - 使い方に出す `<prog>` は、`std::env::args_os()` の初めの要素の、ファイルの名前（`std::path::Path::file_name`）。初めの要素がなければ `program`。
@@ -323,7 +323,7 @@ type Requirements interface {
 	//   - 位置引数の名前は、フィールドの名前を大文字と `_` にしたもの（`dryRun` は `DRY_RUN`）。残りを受け取る位置引数は `<名前>...`。
 	//     値を取らないフラグは `--name` だけ、ほかは `--name <型の名前>`。
 	//   - `<prog>` は、実行したプログラムのパスの、最後の要素。
-	//   - 見出し、括弧、付記の書き方の持ち主は、未決: #557。
+	//   - 見出し、括弧、付記の書き方と、コマンドの一行の説明の整え方の持ち主は、未決: #557。
 	//
 	// 指している設計: なし
 	Usage(t *testing.T)

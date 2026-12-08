@@ -91,8 +91,8 @@ namespace hozo.decisions {
      * トレイト `hozo_runtime::Validate` を持つかを見て（メソッドの呼び出しの、参照を自動で付ける順で、二つのトレイトのメソッドから選ぶ書き方。autoref specialization と呼ばれる）、持てば `Validate::validate` を呼び、
      * 持たなければ `Ok(())` になる。
      *
-     * - `rust-cli` は、どの型が `Validate` を持つかを、生成のときに知らない。単位に `rust-valid` を並べなければ、どの入力も `Validate` を持たず、
-     *   確かめない。
+     * - `rust-cli` は、どの型が `Validate` を持つかを、生成のときに知らない。入力の model の型の置き場の単位が `rust-valid` を並べなければ、
+     *   その入力は `Validate` を持たず、確かめない。
      * - 入力の model の置き場の単位が、`rust-valid` を並べているかは、確かめない（断らない）。
      *
      * @adr.context 約束 `cli.contracts.Run.Arguments` は、解釈した入力を、op を呼ぶ前に、制約で確かめると言う。決定 LANG_ADR139 は、境界のトランスパイラが、
@@ -100,7 +100,7 @@ namespace hozo.decisions {
      *   まだ持たない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の model は、公開のフィールドを持つ構造体で、値を作る関数を出さない）。
      *   Go の `go-cli` は、生成したコードの補助が、実行時に、入力がメソッド `Validate() error` を持つかを見て呼ぶ（`plugins/go-cli/spec/go-cli.hozo` の
      *   `Requirement.GOCLI_REQ2`）。
-     * @adr.consequence `rust-valid` を並べる単位では、入力は、op を呼ぶ前に確かめられる。並べない単位では、確かめない。基底 `rust` が、model の値を作る所の
+     * @adr.consequence 入力の model の型の置き場の単位が `rust-valid` を並べていれば、入力は、op を呼ぶ前に確かめられる。並べていなければ、確かめない。基底 `rust` が、model の値を作る所の
      *   余地を持てば、この確かめは、その余地に移り、マクロ `validate_input` は、要らなくなる。
      * @adr.alternative マニフェストの `requires` に `rust-valid` を書き、`Validate` を持つ入力にだけ、`Validate::validate` の呼び出しを出す: 決定 LANG_ADR139
      *   に反し、出力が、入力の型で変わる
@@ -130,8 +130,8 @@ namespace hozo.decisions {
      * @adr.consequence 例外の運ぶ値のキーの並びは、宣言の引数の順。値のない省略可能な引数は、キーを書かない。運ぶ値の JSON は、生成した関数が、
      *   基底の `Json` で、引数ごとに書く。
      * @adr.alternative 基底 `rust` が、例外にも `Json` の `impl` を出す: 基底の出力の形（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4`、`RUST_REQ5`）を、語彙 `cli` のために変える
-     * @adr.alternative `Failure` の `value` を、`serde_json::Value` にする: `hozo-runtime` の `serde_json` は、オブジェクトのキーを辞書順に並べ、宣言の
-     *   引数の順を失う
+     * @adr.alternative `Failure` の `value` を、`serde_json::Value` にする: `serde_json` のオブジェクトのキーの順は、feature `preserve_order` が
+     *   有効かで変わり（有効でなければ辞書順）、feature は使う人のビルドで足されうるので、宣言の引数の順が決まらない
      */
     @adr.proposed
     RUSTCLI_ADR5;
@@ -156,8 +156,9 @@ namespace hozo.decisions {
     /**
      * `rust-cli` は、`@cli.default` の値が、フィールドの制約（語彙 `valid` の `@valid.*`）に合うかを、確かめない。
      *
-     * - `@cli.default` の値と制約は、語彙 `valid` の意味で、`rust-cli` は、別の語彙の意味に立ち入らない（決定 LANG_ADR138）。合わない値は、`rust-valid` を並べる単位では、
-     *   そのフィールドを与えない呼び出しで、制約の違反（64）になり、並べない単位では、確かめずに op に渡る（決定 RUSTCLI_ADR4）。
+     * - `@cli.default` の値と制約は、語彙 `valid` の意味で、`rust-cli` は、別の語彙の意味に立ち入らない（決定 LANG_ADR138）。合わない値は、入力の model の型の置き場の
+     *   単位が `rust-valid` を並べていれば、そのフィールドを与えない呼び出しで、制約の違反（64）になり、並べていなければ、確かめずに op に渡る
+     *   （決定 RUSTCLI_ADR4）。
      *
      * @adr.context Go の `go-cli` は、`@cli.default` の値がフィールドの制約に合わない仕様を断る（`plugins/go-cli/spec/go-cli.hozo` の
      *   `Requirement.GOCLI_REQ19`）。決定 LANG_ADR138 は、ほかの語彙の意味に立ち入る検査を、プラグインが持たないと言い、`GOCLI_REQ19` を欠番にする
@@ -177,13 +178,13 @@ namespace hozo.decisions {
      *   値のリテラルは、Rust のコンパイラが断る。Go の `go-cli` の出力は、終了コードを `int` に書き、`os.Exit(int)` に渡すので、コンパイルできなくはならない。
      *   決定 LANG_ADR163 は、出力の言語の仕様で設計を満たせないときは、トランスパイラの error にすると言う。Unix では、プロセスの終了状態は、
      *   下位 8 ビットしか親に渡らず、`i32` に入る 256 も 0 で終わる。これは、Go の `os.Exit` でも同じで、言語によらないので、この決定では扱わない
-     *   （語彙 `cli` の `@cli.exitCode` の範囲として、未決: #556）。
+     *   （語彙 `cli` の `@cli.exitCode` の範囲の問い。持ち主は、`plugins/cli/spec/cli.hozo` の `decorator exitCode` の説明）。
      * @adr.consequence 範囲は、Rust の型 `i32` の範囲（-2147483648 から 2147483647）。コマンドが投げない例外の `@cli.exitCode` は、見ない
      *   （出力に書かない）。
      * @adr.alternative 終了コードを `i64` で受け取り、`main` で `i32` に詰める: `i32` に入らない値を、Rust の側で黙って切り詰め、仕様を書いた人に
      *   知らせない（決定 LANG_ADR163 の決まり 2 は、満たせないことを error で知らせると言う）
      * @adr.alternative `i32` の範囲を、語彙 `cli` の要求にする: `i32` の範囲は、Rust の型から来るもので、Go の出力には要らない（言語によらない
-     *   範囲は、未決: #556）
+     *   範囲の持ち主は、`plugins/cli/spec/cli.hozo` の `decorator exitCode` の説明）
      */
     @adr.proposed
     RUSTCLI_ADR8;
