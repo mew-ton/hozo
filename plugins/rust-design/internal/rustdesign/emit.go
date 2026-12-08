@@ -305,7 +305,7 @@ func render(classes []class, n int) string {
 		fqns[i] = c.decl.Name
 	}
 	b.WriteString("\n#![allow(dead_code)]\n\n")
-	b.WriteString("/// Requirements は、要求ごとの、テストの入れ物。要求（" + strings.Join(fqns, "、") + " のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。\n")
+	b.WriteString("/// Requirements は、要求ごとの、テストの入れ物。要求（" + strings.Join(fqns, "、") + " のケース）ごとに、メソッド一つ（分類の順、その中は宣言順）。中身は、人か AI が書く。\n")
 	b.WriteString("/// メソッドが一つでも足りない impl は、コンパイルできない。\n")
 	b.WriteString("pub trait Requirements {\n")
 	for _, c := range classes {
