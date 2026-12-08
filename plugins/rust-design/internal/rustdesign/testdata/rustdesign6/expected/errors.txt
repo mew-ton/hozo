@@ -2,3 +2,4 @@ RUSTDESIGN_REQ6	design.Other	要求 design.Other.R1 の入れ物 r1 が、要求
 RUSTDESIGN_REQ6	design.Other	要求 design.Other.dup の入れ物 dup が、要求 design.Req.Dup の入れ物と当たる（どちらも、Requirements のメソッド dup。直すのは仕様の名前）
 RUSTDESIGN_REQ6	design.Hidden	要求 design.Hidden.R の入れ物 r が、要求 design.Hidden._R の入れ物と当たる（どちらも、Requirements のメソッド r。直すのは仕様の名前）
 RUSTDESIGN_REQ6	design.Hidden	要求 design.Hidden._ の名前は、関数の形にすると語を持たず、Requirements のメソッドの名前にならない（直すのは仕様の名前）
+RUSTDESIGN_REQ6	design.Hidden	要求 design.Hidden.__ の名前は、関数の形にすると語を持たず、Requirements のメソッドの名前にならない（直すのは仕様の名前）
