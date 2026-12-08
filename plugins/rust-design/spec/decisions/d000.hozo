@@ -65,7 +65,7 @@ namespace hozo.decisions {
      *   自分のファイル（相乗りのモジュール）に置き、テストの対応表は `<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`（決定 RUST_ADR73。
      *   `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。Go の `go-design` は、要求も、フローもない単位には、ファイルを
      *   出さない。
-     * @adr.consequence 人のコードは、`<N のパス>::rust_design::run_requirements` と書く。要求のない単位は、warning（`RUSTDESIGN_REQ8`）で知らせるだけで、
+     * @adr.consequence 人のコードは、`<N のパス>::rust_design::run_requirements` と書く。`requirements` が空の単位は、warning（`RUSTDESIGN_REQ8`）で知らせるだけで、
      *   コンパイルできる。
      * @adr.alternative 要求のない単位には、ファイルを出さない（`go-design` と同じ）: 基底の `mod.rs` が宣言するモジュールのファイルがなく、
      *   コンパイルできない
@@ -101,8 +101,9 @@ namespace hozo.decisions {
      *
      * @adr.context 要求のテストの、言語によらない決まりの持ち主は `ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」だが、そこは、
      *   オプションの名前、断る条件、指している設計の並びを決めておらず、それらは、`go-design` の要求の説明だけにあった。
-     * @adr.consequence 同じ仕様と、同じ `requirements` から、`go-design` と `rust-design` は、同じ要求に、同じ名前のテストと、同じ指している設計の一覧を
-     *   出す。`go-design` の要求を変えると、`rust-design` の振る舞いも変わる。
+     * @adr.consequence 同じ仕様と、同じ `requirements` から、`go-design` と `rust-design` は、どちらも出力する要求に、同じ名前のテストと、同じ指している
+     *   設計の一覧を出す（`_R` のように `_` で始まる名前の要求は、`go-design` が断り、`rust-design` は出す。決定 RUSTDESIGN_ADR6）。
+     *   `go-design` の要求を変えると、`rust-design` の振る舞いも変わる。
      * @adr.alternative 決まりを、`rust-design` の要求に書き写す: 同じ決まりを、二か所に持ち、片方だけが直りうる
      * @adr.alternative 決まりを、語彙 `design` の約束（言語によらない約束の分類）に移してから、両方が名指す: 約束へ移すかは、`go-design` の要求と、
      *   そのテストの入れ物の口も変える別の決まりで、まだ決めていない。この決定は、移すまでの間も、決まりを一か所に保つ

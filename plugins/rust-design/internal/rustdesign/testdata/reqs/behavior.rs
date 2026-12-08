@@ -1,7 +1,7 @@
 //! 入力 reqs の出力を動かすテスト（plugins/rust-design の要求のテスト（requirements_test.go の behave）が、基底 rust の出力と rust-design の
 //! 出力を組んだクレートの tests/ に置く）。人が書く。確かめること（plugins/rust-design/spec/rust-design.hozo の Requirement.RUSTDESIGN_REQ3）:
 //!
-//! - 口を満たす型を run_requirements に渡せば、要求ごとの入れ物が、宣言順に一度ずつ呼ばれ、どれも通れば、run_requirements は返る。
+//! - 口を満たす型を run_requirements に渡せば、要求ごとの入れ物が、分類の順、その中は宣言順に、一度ずつ呼ばれ、どれも通れば、run_requirements は返る。
 //! - 入れ物の中に、ケースを t.case でいくつでも書ける。中のケースが一つでも落ちれば、その要求のケースが落ち、中の残りのケースも走る。
 //! - 入れ物が、ケースを書かずに panic! しても、その要求のケースが落ちる。
 //! - 落ちた要求があっても、ほかの要求の入れ物は、続けて走る。run_requirements は、落ちた要求の名前（<分類の FQN>.<ケース>）を並べて panic! する。
