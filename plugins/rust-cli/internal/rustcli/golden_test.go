@@ -382,8 +382,8 @@ func TestDiagnosticPositions(t *testing.T) {
 		}
 	}
 	_, diags, _ = emitViews(t, loadViews(t, "rustcli9"))
-	if len(diags) != 1 || ir.Val(diags[0].At) != "app.Big" {
-		t.Errorf("RUSTCLI_REQ9 の診断 = %v, want 位置 app.Big の一つだけ（i32 の端の Edge と、コマンドが投げない Unused は、断らない）", diags)
+	if len(diags) != 2 || ir.Val(diags[0].At) != "app.Big" || ir.Val(diags[1].At) != "app.Low" {
+		t.Errorf("RUSTCLI_REQ9 の診断 = %v, want 位置 app.Big と app.Low の二つだけ（i32 の端の Edge と LowEdge と、コマンドが投げない Unused は、断らない）", diags)
 	}
 	_, _, warnings := emitViews(t, loadViews(t, "nocommands"))
 	for _, w := range warnings {
