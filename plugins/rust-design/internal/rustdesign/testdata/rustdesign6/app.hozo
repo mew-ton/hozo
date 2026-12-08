@@ -3,12 +3,12 @@ namespace design {
   classify Req of never { R1; Dup; }
   // Req と、同じ名前のケースを持つ。関数の形にすると同じになるケース（dup と Dup）も
   classify Other of never { R1; dup; }
-  // 関数の形にすると、どちらも r
-  classify Hidden of never { _R; R; }
+  // 関数の形にすると、どちらも r。_ は、関数の形にすると語を持たない
+  classify Hidden of never { _R; R; _; }
 }
 
 namespace app {
-  @prd.ref(design.Req.R1, design.Req.Dup, design.Other.R1, design.Other.dup, design.Hidden._R, design.Hidden.R)
+  @prd.ref(design.Req.R1, design.Req.Dup, design.Other.R1, design.Other.dup, design.Hidden._R, design.Hidden.R, design.Hidden._)
   model Order { id: string; }
 }
 

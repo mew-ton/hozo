@@ -9,7 +9,7 @@ out         = "src/twice"
 [emit.options.rust-design]
 requirements = ["design.Req", "design.Other"]
 
-# 一つの分類の中で、関数の形にすると同じになるケース（_R と R）
+# 一つの分類の中で、関数の形にすると同じになるケース（_R と R）と、語を持たないケース（_）
 [[emit]]
 namespace   = "hidden"
 transpilers = ["rust", "rust-design"]
