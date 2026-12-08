@@ -125,7 +125,7 @@ namespace hozo.godesign {
      * - メソッドの名前は、ケースの名前の、先頭を大文字にしたもの（PRD_001、prd1 → Prd1）。並びは、requirements に書いた分類の順、その中は、
      *   ケースの宣言順。
      * - 印 prd.retired の付いたケース（なくした要求。plugins/design/spec/prd.hozo）は、メソッドを持たない: 確かめることが、ない（決定 GODESIGN_ADR12）。
-     * - Requirements のコメントの括弧の中は、requirements の分類の FQN を、書いた順に「、」でつないだもの。
+     * - Requirements のコメントの括弧の中は、requirements の分類の FQN を、書いた順に「、」でつないだもの（未決: #552）。
      * - メソッドのコメントの一行目は、`// <メソッド名> は、要求 <要求の名前>: <説明>`（説明が二行以上なら、二行目から先は、行ごとに `// ` を
      *   付けて続ける）。説明がなければ、`// <メソッド名> は、要求 <要求の名前>。`。その後ろに、指している設計の一行（Requirement.GODESIGN_REQ5（指している設計））。
      * - RunRequirements の引数は、t と、c（Requirements）。どの設計（入口、フロー）を通して確かめるかは、書く人が、要求ごとに選ぶので、
