@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Token {
     }
 }
 
+impl hozo_runtime::Validate for Token {}
+
 /// Line は model app.Line。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Line {
@@ -58,6 +60,8 @@ impl hozo_runtime::json::Object for Line {
     }
 }
 
+impl hozo_runtime::Validate for Line {}
+
 /// Owner は model app.Owner。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Owner {
@@ -92,6 +96,8 @@ impl hozo_runtime::json::Object for Owner {
         })
     }
 }
+
+impl hozo_runtime::Validate for Owner {}
 
 /// Settings は model app.Settings。
 #[derive(Debug, Clone, PartialEq)]
@@ -132,6 +138,8 @@ impl hozo_runtime::json::Object for Settings {
         })
     }
 }
+
+impl hozo_runtime::Validate for Settings {}
 
 /// Full は exception app.Full。
 #[derive(Debug, Clone, PartialEq)]

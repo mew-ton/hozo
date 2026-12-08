@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Email {
     }
 }
 
+impl hozo_runtime::Validate for Email {}
+
 /// Token は scalar app.Token。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Token(pub String);
@@ -31,6 +33,8 @@ impl hozo_runtime::Json for Token {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Token {}
 
 /// Item は model app.Item。
 #[derive(Debug, Clone, PartialEq)]
@@ -72,6 +76,8 @@ impl hozo_runtime::json::Object for Item {
     }
 }
 
+impl hozo_runtime::Validate for Item {}
+
 /// Order は model app.Order。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Order {
@@ -112,6 +118,8 @@ impl hozo_runtime::json::Object for Order {
     }
 }
 
+impl hozo_runtime::Validate for Order {}
+
 /// Circle は model app.Circle。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Circle {
@@ -146,6 +154,8 @@ impl hozo_runtime::json::Object for Circle {
         })
     }
 }
+
+impl hozo_runtime::Validate for Circle {}
 
 /// Rect は model app.Rect。
 #[derive(Debug, Clone, PartialEq)]
@@ -187,6 +197,8 @@ impl hozo_runtime::json::Object for Rect {
     }
 }
 
+impl hozo_runtime::Validate for Rect {}
+
 /// Shape は union app.Shape。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Shape {
@@ -219,6 +231,8 @@ impl hozo_runtime::Json for Shape {
         }
     }
 }
+
+impl hozo_runtime::Validate for Shape {}
 
 /// Busy は exception app.Busy。
 #[derive(Debug, Clone, PartialEq)]

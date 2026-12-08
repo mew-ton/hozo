@@ -43,3 +43,5 @@ impl hozo_runtime::json::Object for Money {
         })
     }
 }
+
+impl hozo_runtime::Validate for Money {}

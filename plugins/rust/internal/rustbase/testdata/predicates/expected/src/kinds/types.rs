@@ -43,3 +43,5 @@ impl hozo_runtime::json::Object for Parcel {
         })
     }
 }
+
+impl hozo_runtime::Validate for Parcel {}

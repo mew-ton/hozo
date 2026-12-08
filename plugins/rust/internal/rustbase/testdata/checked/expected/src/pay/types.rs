@@ -38,3 +38,5 @@ impl hozo_runtime::json::Object for Coin {
         })
     }
 }
+
+impl hozo_runtime::Validate for Coin {}

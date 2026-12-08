@@ -39,6 +39,8 @@ impl hozo_runtime::json::Object for Item {
     }
 }
 
+impl hozo_runtime::Validate for Item {}
+
 /// Closed: 閉店している
 #[derive(Debug, Clone, PartialEq)]
 pub struct Closed {}

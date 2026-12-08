@@ -13,25 +13,25 @@ pub fn main(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, args: &[
 
 fn run_add(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
     let mut line = hozo_runtime::cli::Line::new("add", "足す");
-    let f0 = line.field("a", "左");
+    let f0 = line.field("a", "左", "int");
     line.required(f0);
     line.arg(f0, 1);
-    let f1 = line.field("b", "右");
+    let f1 = line.field("b", "右", "float");
     line.arg(f1, 2);
-    let f2 = line.field("count", "回数");
+    let f2 = line.field("count", "回数", "Count");
     line.flag(f2, "count");
     line.or_default(f2, "1");
-    let f3 = line.field("verbose", "詳しく");
+    let f3 = line.field("verbose", "詳しく", "boolean");
     line.flag(f3, "verbose");
-    let f4 = line.field("label", "名札");
+    let f4 = line.field("label", "名札", "string");
     line.flag(f4, "label");
     line.env(f4, "DEMO_LABEL");
-    let f5 = line.field("scale", "倍率");
+    let f5 = line.field("scale", "倍率", "float");
     line.env(f5, "DEMO_SCALE");
-    let f6 = line.field("mode", "動かし方");
+    let f6 = line.field("mode", "動かし方", "string");
     line.flag(f6, "mode");
     line.required(f6);
-    let f7 = line.field("tag", "札（環境変数 tag）");
+    let f7 = line.field("tag", "札（環境変数 tag）", "string");
     line.env(f7, "tag");
     line.or_default(f7, "none");
     let mut read = match line.read(io) {
@@ -48,7 +48,7 @@ fn run_add(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut 
         mode: read.take(f6),
         tag: read.take(f7),
     };
-    if let Err(code) = io.validate(hozo_runtime::validate_input!(&in_)) {
+    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
         return code;
     }
     match ops.add(&in_) {
@@ -62,23 +62,23 @@ fn run_add(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut 
 
 fn run_copy(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
     let mut line = hozo_runtime::cli::Line::new("copy", "");
-    let f0 = line.field("from", "元");
+    let f0 = line.field("from", "元", "Name");
     line.arg(f0, 1);
     line.env(f0, "DEMO_FROM");
     line.required(f0);
-    let f1 = line.field("steps", "");
+    let f1 = line.field("steps", "", "Steps");
     line.flag(f1, "steps");
     line.env(f1, "DEMO_STEPS");
-    let f2 = line.field("ratio", "");
+    let f2 = line.field("ratio", "", "Ratio");
     line.flag(f2, "ratio");
     line.or_default(f2, "0.5");
-    let f3 = line.field("force", "");
+    let f3 = line.field("force", "", "Flag");
     line.flag(f3, "force");
     line.env(f3, "DEMO_FORCE");
-    let f4 = line.field("offset", "");
+    let f4 = line.field("offset", "", "int");
     line.flag(f4, "offset");
     line.or_default(f4, "-1");
-    let f5 = line.field("to", "先");
+    let f5 = line.field("to", "先", "Name");
     line.arg(f5, 2);
     let mut read = match line.read(io) {
         Ok(read) => read,
@@ -92,7 +92,7 @@ fn run_copy(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
         offset: read.take(f4),
         to: read.take(f5),
     };
-    if let Err(code) = io.validate(hozo_runtime::validate_input!(&in_)) {
+    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
         return code;
     }
     match ops.copy(&in_) {
@@ -103,21 +103,21 @@ fn run_copy(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
 
 fn run_move(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
     let mut line = hozo_runtime::cli::Line::new("move", "動かす（op の名前 move は、Rust の予約語）");
-    let f0 = line.field("rest", "残り");
+    let f0 = line.field("rest", "残り", "string");
     line.arg(f0, 3);
     line.env(f0, "DEMO_REST");
     line.required(f0);
-    let f1 = line.field("to", "先");
+    let f1 = line.field("to", "先", "Name");
     line.arg(f1, 2);
-    let f2 = line.field("from", "元");
+    let f2 = line.field("from", "元", "Name");
     line.arg(f2, 1);
-    let f3 = line.field("keep", "");
+    let f3 = line.field("keep", "", "boolean");
     line.flag(f3, "keep");
     line.or_default(f3, "true");
-    let f4 = line.field("suffix", "");
+    let f4 = line.field("suffix", "", "Name");
     line.flag(f4, "suffix");
     line.or_default(f4, "~");
-    let f5 = line.field("weight", "");
+    let f5 = line.field("weight", "", "float");
     line.flag(f5, "weight");
     line.or_default(f5, "2");
     let mut read = match line.read(io) {
@@ -132,7 +132,7 @@ fn run_move(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
         suffix: read.take(f4),
         weight: read.take(f5),
     };
-    if let Err(code) = io.validate(hozo_runtime::validate_input!(&in_)) {
+    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
         return code;
     }
     match ops.move_(&in_) {

@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Id {
     }
 }
 
+impl hozo_runtime::Validate for Id {}
+
 /// Row は model app.Row。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
@@ -57,6 +59,8 @@ impl hozo_runtime::json::Object for Row {
         })
     }
 }
+
+impl hozo_runtime::Validate for Row {}
 
 /// Gone は exception app.Gone。
 #[derive(Debug, Clone, PartialEq)]

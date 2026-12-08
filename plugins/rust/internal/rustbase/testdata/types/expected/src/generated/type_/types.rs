@@ -38,3 +38,5 @@ impl hozo_runtime::json::Object for Address {
         })
     }
 }
+
+impl hozo_runtime::Validate for Address {}

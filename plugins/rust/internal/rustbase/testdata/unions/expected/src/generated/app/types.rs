@@ -44,6 +44,8 @@ impl hozo_runtime::json::Object for Dot {
     }
 }
 
+impl hozo_runtime::Validate for Dot {}
+
 /// Figure は図形
 #[derive(Debug, Clone, PartialEq)]
 pub enum Figure {
@@ -81,6 +83,8 @@ impl hozo_runtime::Json for Figure {
         }
     }
 }
+
+impl hozo_runtime::Validate for Figure {}
 
 /// FigureText は model app.Figure.Text。
 #[derive(Debug, Clone, PartialEq)]
@@ -121,6 +125,8 @@ impl hozo_runtime::json::Object for FigureText {
         })
     }
 }
+
+impl hozo_runtime::Validate for FigureText {}
 
 /// CoreType は核の型
 #[derive(Debug, Clone, PartialEq)]
@@ -163,6 +169,8 @@ impl hozo_runtime::json::Object for CoreType {
     }
 }
 
+impl hozo_runtime::Validate for CoreType {}
+
 /// ListType は model app.ListType。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ListType {
@@ -203,6 +211,8 @@ impl hozo_runtime::json::Object for ListType {
     }
 }
 
+impl hozo_runtime::Validate for ListType {}
+
 /// Type は union app.Type。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Type {
@@ -235,6 +245,8 @@ impl hozo_runtime::Json for Type {
         }
     }
 }
+
+impl hozo_runtime::Validate for Type {}
 
 /// Count は model app.Count。
 #[derive(Debug, Clone, PartialEq)]
@@ -270,6 +282,8 @@ impl hozo_runtime::json::Object for Count {
         })
     }
 }
+
+impl hozo_runtime::Validate for Count {}
 
 /// Amount は union app.Amount。
 #[derive(Debug, Clone, PartialEq)]
@@ -312,6 +326,8 @@ impl hozo_runtime::Json for Amount {
     }
 }
 
+impl hozo_runtime::Validate for Amount {}
+
 /// Loose は union app.Loose。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Loose {
@@ -334,6 +350,8 @@ impl hozo_runtime::Json for Loose {
     }
 }
 
+impl hozo_runtime::Validate for Loose {}
+
 /// Attrs は model app.Attrs。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Attrs(pub std::collections::BTreeMap<String, Vec<String>>);
@@ -347,6 +365,8 @@ impl hozo_runtime::Json for Attrs {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Attrs {}
 
 /// Key は scalar app.Key。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -362,6 +382,8 @@ impl hozo_runtime::Json for Key {
     }
 }
 
+impl hozo_runtime::Validate for Key {}
+
 /// FiguresByName は名前ごとの図形
 #[derive(Debug, Clone, PartialEq)]
 pub struct FiguresByName(pub std::collections::BTreeMap<Key, Figure>);
@@ -375,6 +397,8 @@ impl hozo_runtime::Json for FiguresByName {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for FiguresByName {}
 
 /// Marker は model app.Marker。
 #[derive(Debug, Clone, PartialEq)]
@@ -415,6 +439,8 @@ impl hozo_runtime::json::Object for Marker {
     }
 }
 
+impl hozo_runtime::Validate for Marker {}
+
 /// Empty は model app.Empty。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Empty {}
@@ -440,6 +466,8 @@ impl hozo_runtime::json::Object for Empty {
         Ok(Self {})
     }
 }
+
+impl hozo_runtime::Validate for Empty {}
 
 /// Drawing は絵
 #[derive(Debug, Clone, PartialEq)]
@@ -516,6 +544,8 @@ impl hozo_runtime::json::Object for Drawing {
     }
 }
 
+impl hozo_runtime::Validate for Drawing {}
+
 /// Node は model app.Node。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Node {
@@ -556,6 +586,8 @@ impl hozo_runtime::json::Object for Node {
     }
 }
 
+impl hozo_runtime::Validate for Node {}
+
 /// Tree は model app.Tree。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tree {
@@ -590,6 +622,8 @@ impl hozo_runtime::json::Object for Tree {
         })
     }
 }
+
+impl hozo_runtime::Validate for Tree {}
 
 /// Branch は model app.Branch。
 #[derive(Debug, Clone, PartialEq)]
@@ -626,6 +660,8 @@ impl hozo_runtime::json::Object for Branch {
     }
 }
 
+impl hozo_runtime::Validate for Branch {}
+
 /// Folder は model app.Folder。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Folder {
@@ -661,6 +697,8 @@ impl hozo_runtime::json::Object for Folder {
     }
 }
 
+impl hozo_runtime::Validate for Folder {}
+
 /// Expr は式
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
@@ -693,6 +731,8 @@ impl hozo_runtime::Json for Expr {
         }
     }
 }
+
+impl hozo_runtime::Validate for Expr {}
 
 /// ExprNum は model app.Expr.Num。
 #[derive(Debug, Clone, PartialEq)]
@@ -729,6 +769,8 @@ impl hozo_runtime::json::Object for ExprNum {
     }
 }
 
+impl hozo_runtime::Validate for ExprNum {}
+
 /// ExprNeg は model app.Expr.Neg。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExprNeg {
@@ -763,6 +805,8 @@ impl hozo_runtime::json::Object for ExprNeg {
         })
     }
 }
+
+impl hozo_runtime::Validate for ExprNeg {}
 
 /// ExprAdd は model app.Expr.Add。
 #[derive(Debug, Clone, PartialEq)]
@@ -804,6 +848,8 @@ impl hozo_runtime::json::Object for ExprAdd {
     }
 }
 
+impl hozo_runtime::Validate for ExprAdd {}
+
 /// Chain は union app.Chain。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Chain {
@@ -823,3 +869,5 @@ impl hozo_runtime::Json for Chain {
         hozo_runtime::json::unreadable(d, "app.Chain")
     }
 }
+
+impl hozo_runtime::Validate for Chain {}

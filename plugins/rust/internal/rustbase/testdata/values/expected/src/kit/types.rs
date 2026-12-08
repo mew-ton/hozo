@@ -39,6 +39,8 @@ impl hozo_runtime::json::Object for Card {
     }
 }
 
+impl hozo_runtime::Validate for Card {}
+
 /// Page は union kit.Page。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Page {
@@ -58,3 +60,5 @@ impl hozo_runtime::Json for Page {
         hozo_runtime::json::unreadable(d, "kit.Page")
     }
 }
+
+impl hozo_runtime::Validate for Page {}

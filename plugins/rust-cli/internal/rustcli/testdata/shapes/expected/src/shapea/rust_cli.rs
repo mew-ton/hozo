@@ -9,22 +9,22 @@ pub fn main(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, args: &[
 
 fn run_run(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
     let mut line = hozo_runtime::cli::Line::new("run", "走らせる");
-    let f0 = line.field("name", "名前");
+    let f0 = line.field("name", "名前", "string");
     line.flag(f0, "name");
-    let f1 = line.field("level", "");
+    let f1 = line.field("level", "", "int");
     line.flag(f1, "level");
     line.or_default(f1, "1");
-    let f2 = line.field("on", "");
+    let f2 = line.field("on", "", "string");
     line.flag(f2, "on");
-    let f3 = line.field("first", "");
+    let f3 = line.field("first", "", "string");
     line.arg(f3, 1);
     line.required(f3);
-    let f4 = line.field("rest", "");
+    let f4 = line.field("rest", "", "string");
     line.arg(f4, 2);
-    let f5 = line.field("home", "");
+    let f5 = line.field("home", "", "string");
     line.env(f5, "SHAPE_HOME");
     line.required(f5);
-    let f6 = line.field("size", "");
+    let f6 = line.field("size", "", "int");
     line.flag(f6, "size");
     line.env(f6, "size");
     let mut read = match line.read(io) {
@@ -40,7 +40,7 @@ fn run_run(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut 
         home: read.take(f5),
         size: read.take(f6),
     };
-    if let Err(code) = io.validate(hozo_runtime::validate_input!(&in_)) {
+    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
         return code;
     }
     match ops.run(&in_) {

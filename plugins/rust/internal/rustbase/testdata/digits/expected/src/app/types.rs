@@ -44,6 +44,8 @@ impl hozo_runtime::json::Object for _1 {
     }
 }
 
+impl hozo_runtime::Validate for _1 {}
+
 /// _14 は union app._14。
 #[derive(Debug, Clone, PartialEq)]
 pub enum _14 {
@@ -63,6 +65,8 @@ impl hozo_runtime::Json for _14 {
         hozo_runtime::json::unreadable(d, "app._14")
     }
 }
+
+impl hozo_runtime::Validate for _14 {}
 
 /// EFFECT_4 は effect app._4。
 pub const EFFECT_4: hozo_runtime::Effect = hozo_runtime::Effect("app._4");

@@ -5,6 +5,7 @@ import (
 	"os"
 	pathpkg "path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -178,21 +179,32 @@ func noWarningWithErrors(t *testing.T) {
 
 // sameShape は、型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」、plugins/language/docs/requirements.md「出力を推論しない」）:
 // 入力 shapes の二つの名前空間（宣言の名前と、cli のデコレータが同じで、型だけが違う）の rust_cli.rs は、main とコマンドごとの関数
-// （初めの例外ごとの関数より前）が、同じテキスト。例外ごとの関数は、例外の引数で違う（Requirement.RUSTCLI_REQ4）。
+// （初めの例外ごとの関数より前）が、名前のほかは同じテキスト: 違ってよいのは、行に書く、フィールドの宣言の型の名前（line.field の三つ目の
+// 引数。Requirement.RUSTCLI_REQ3）だけ。例外ごとの関数は、例外の引数で違う（Requirement.RUSTCLI_REQ4）。
 func sameShape(t *testing.T) {
 	files := emitFixture(t, "shapes")
 	a, b := files["src/shapea/rust_cli.rs"], files["src/shapeb/rust_cli.rs"]
+	typeName := regexp.MustCompile(`(line\.field\("[^"]*", "[^"]*", )"[^"]*"\);`)
 	commands := func(s string) string {
 		if i := strings.Index(s, "\nfn exception_"); i >= 0 {
-			return s[:i]
+			s = s[:i]
 		}
-		return s
+		return typeName.ReplaceAllString(s, `${1}"<型の名前>");`)
+	}
+	if !typeName.MatchString(a) {
+		t.Errorf("shapea の rust_cli.rs に、型の名前を書いた行（line.field の三つの引数）がない")
 	}
 	if a == "" || b == "" || commands(a) != commands(b) {
 		t.Errorf("shapea と shapeb の main とコマンドごとの関数が、違う:\n%s", firstDiff(commands(a), commands(b)))
 	}
-	if a == b {
-		t.Errorf("shapea と shapeb の rust_cli.rs が、例外ごとの関数まで同じ（入力が、引数を持つ例外を持たない）")
+	exceptions := func(s string) string {
+		if i := strings.Index(s, "\nfn exception_"); i >= 0 {
+			return s[i:]
+		}
+		return ""
+	}
+	if exceptions(a) == exceptions(b) {
+		t.Errorf("shapea と shapeb の rust_cli.rs の、例外ごとの関数が同じ（入力が、引数を持つ例外を持たない）")
 	}
 }
 

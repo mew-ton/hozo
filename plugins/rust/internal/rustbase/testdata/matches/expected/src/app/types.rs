@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Email {
     }
 }
 
+impl hozo_runtime::Validate for Email {}
+
 /// Title は model app.Title。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Title {
@@ -53,6 +55,8 @@ impl hozo_runtime::json::Object for Title {
     }
 }
 
+impl hozo_runtime::Validate for Title {}
+
 /// Problem は model app.Problem。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
@@ -87,6 +91,8 @@ impl hozo_runtime::json::Object for Problem {
         })
     }
 }
+
+impl hozo_runtime::Validate for Problem {}
 
 /// Item は model app.Item。
 #[derive(Debug, Clone, PartialEq)]
@@ -138,6 +144,8 @@ impl hozo_runtime::json::Object for Item {
     }
 }
 
+impl hozo_runtime::Validate for Item {}
+
 /// Link は model app.Link。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Link {
@@ -178,6 +186,8 @@ impl hozo_runtime::json::Object for Link {
     }
 }
 
+impl hozo_runtime::Validate for Link {}
+
 /// Page は union app.Page。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Page {
@@ -204,6 +214,8 @@ impl hozo_runtime::Json for Page {
     }
 }
 
+impl hozo_runtime::Validate for Page {}
+
 /// Chain は union app.Chain。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Chain {
@@ -223,6 +235,8 @@ impl hozo_runtime::Json for Chain {
         hozo_runtime::json::unreadable(d, "app.Chain")
     }
 }
+
+impl hozo_runtime::Validate for Chain {}
 
 /// Pair は union app.Pair。
 #[derive(Debug, Clone, PartialEq)]
@@ -245,6 +259,8 @@ impl hozo_runtime::Json for Pair {
         hozo_runtime::json::unreadable(d, "app.Pair")
     }
 }
+
+impl hozo_runtime::Validate for Pair {}
 
 /// Missing は exception app.Missing。
 #[derive(Debug, Clone, PartialEq)]

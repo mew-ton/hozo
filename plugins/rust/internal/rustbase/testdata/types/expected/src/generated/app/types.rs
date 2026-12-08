@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Id {
     }
 }
 
+impl hozo_runtime::Validate for Id {}
+
 /// AdminId は scalar app.AdminId。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AdminId(pub Id);
@@ -31,6 +33,8 @@ impl hozo_runtime::Json for AdminId {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for AdminId {}
 
 /// Count は scalar app.Count。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -46,6 +50,8 @@ impl hozo_runtime::Json for Count {
     }
 }
 
+impl hozo_runtime::Validate for Count {}
+
 /// Ratio は scalar app.Ratio。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ratio(pub f64);
@@ -59,6 +65,8 @@ impl hozo_runtime::Json for Ratio {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Ratio {}
 
 /// Flag は scalar app.Flag。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -74,6 +82,8 @@ impl hozo_runtime::Json for Flag {
     }
 }
 
+impl hozo_runtime::Validate for Flag {}
+
 /// Stamp は scalar app.Stamp。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Stamp(pub hozo_runtime::DateTime);
@@ -87,6 +97,8 @@ impl hozo_runtime::Json for Stamp {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Stamp {}
 
 /// Wait は scalar app.Wait。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -102,6 +114,8 @@ impl hozo_runtime::Json for Wait {
     }
 }
 
+impl hozo_runtime::Validate for Wait {}
+
 /// Day は scalar app.Day。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Day(pub hozo_runtime::Date);
@@ -115,6 +129,8 @@ impl hozo_runtime::Json for Day {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Day {}
 
 /// Clock は scalar app.Clock。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -130,6 +146,8 @@ impl hozo_runtime::Json for Clock {
     }
 }
 
+impl hozo_runtime::Validate for Clock {}
+
 /// HttpCode は scalar app.HTTPCode。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct HttpCode(pub i64);
@@ -143,6 +161,8 @@ impl hozo_runtime::Json for HttpCode {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for HttpCode {}
 
 /// User は利用者。
 ///
@@ -272,6 +292,8 @@ impl hozo_runtime::json::Object for User {
     }
 }
 
+impl hozo_runtime::Validate for User {}
+
 /// Public は model app.Public。
 /// app.User を継承し（extends）、nick をなくした、id を変えた、more を足したもの。app.User とは別の型で、暗黙には渡せない。
 #[derive(Debug, Clone, PartialEq)]
@@ -398,6 +420,8 @@ impl hozo_runtime::json::Object for Public {
     }
 }
 
+impl hozo_runtime::Validate for Public {}
+
 /// Renamed は model app.Renamed。
 /// app.User を継承し（extends）、twice、tags をなくしたもの。app.User とは別の型で、暗黙には渡せない。
 #[derive(Debug, Clone, PartialEq)]
@@ -515,6 +539,8 @@ impl hozo_runtime::json::Object for Renamed {
     }
 }
 
+impl hozo_runtime::Validate for Renamed {}
+
 /// Same は model app.Same。
 /// type.Address を継承し（extends）、何も変えていないもの。type.Address とは別の型で、暗黙には渡せない。
 #[derive(Debug, Clone, PartialEq)]
@@ -551,6 +577,8 @@ impl hozo_runtime::json::Object for Same {
     }
 }
 
+impl hozo_runtime::Validate for Same {}
+
 /// Problem は model app.Problem。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
@@ -585,6 +613,8 @@ impl hozo_runtime::json::Object for Problem {
         })
     }
 }
+
+impl hozo_runtime::Validate for Problem {}
 
 /// Plain は exception app.Plain。
 #[derive(Debug, Clone, PartialEq)]
@@ -676,3 +706,5 @@ impl hozo_runtime::json::Object for Receipt {
         })
     }
 }
+
+impl hozo_runtime::Validate for Receipt {}

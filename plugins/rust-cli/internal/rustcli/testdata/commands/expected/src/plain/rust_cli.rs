@@ -10,7 +10,7 @@ pub fn main(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, args: &[
 
 fn run_echo(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
     let mut line = hozo_runtime::cli::Line::new("echo", "繰り返す");
-    let f0 = line.field("times", "回数");
+    let f0 = line.field("times", "回数", "int");
     line.flag(f0, "times");
     line.or_default(f0, "1");
     let mut read = match line.read(io) {
@@ -20,7 +20,7 @@ fn run_echo(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
     let in_ = super::EchoInput {
         times: read.take(f0),
     };
-    if let Err(code) = io.validate(hozo_runtime::validate_input!(&in_)) {
+    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
         return code;
     }
     match ops.echo(&in_) {
@@ -35,7 +35,7 @@ fn run_empty(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
         return code;
     }
     let in_ = super::EmptyInput {};
-    if let Err(code) = io.validate(hozo_runtime::validate_input!(&in_)) {
+    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
         return code;
     }
     match ops.empty(&in_) {

@@ -43,3 +43,5 @@ impl hozo_runtime::json::Object for Item {
         })
     }
 }
+
+impl hozo_runtime::Validate for Item {}

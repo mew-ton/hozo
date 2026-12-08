@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Yen {
     }
 }
 
+impl hozo_runtime::Validate for Yen {}
+
 /// Payment は model app.Payment。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Payment {
@@ -53,6 +55,8 @@ impl hozo_runtime::json::Object for Payment {
     }
 }
 
+impl hozo_runtime::Validate for Payment {}
+
 /// Order は model app.Order。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Order {
@@ -87,6 +91,8 @@ impl hozo_runtime::json::Object for Order {
         })
     }
 }
+
+impl hozo_runtime::Validate for Order {}
 
 /// Refused は exception app.Refused。
 #[derive(Debug, Clone, PartialEq)]

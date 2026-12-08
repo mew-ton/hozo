@@ -13,7 +13,7 @@ namespace shared {
   }
 }
 
-/** Validate を持つ型のない名前空間 */
+/** 確かめる型のない名前空間（rust-valid のメソッドは、どれも Ok(()) を返す） */
 namespace bare {
   scalar Name extends string;
   model Pair { left: Name; right: int?; }
@@ -50,7 +50,7 @@ namespace app {
   @valid.format("date-time")
   scalar Stamp extends string;
 
-  // RUSTVALID_REQ3 元の scalar が Validate を持つ: 自分の制約がないもの、あるもの（元が先）、別の名前空間の scalar、その先
+  // RUSTVALID_REQ3 元の scalar が確かめる型: 自分の制約がないもの、あるもの（元が先）、別の名前空間の scalar、その先
   scalar Tiny extends Short;
   @valid.length(min: 2)
   scalar TinyCode extends Short;
@@ -64,13 +64,13 @@ namespace app {
   @positive
   scalar Count extends int;
 
-  // 制約のない scalar は Validate を持たない
+  // 制約のない scalar は、確かめる型でない（メソッドは Ok(()) を返す）
   scalar Plain extends string;
   scalar PlainCount extends int;
 
   // ---- model ----
 
-  // RUSTVALID_REQ4 フィールドの型の Validate（1）と、フィールドに付いた制約（2）。どちらもないフィールドは飛ばす。元が scalar のフィールドの制約は、.0 で読む
+  // RUSTVALID_REQ4 フィールドの型の確かめ（1）と、フィールドに付いた制約（2）。どちらもないフィールドは飛ばす。元が scalar のフィールドの制約は、.0 で読む
   model Item {
     sku: Sku;
     @valid.length(min: 1, max: 40) name: string;
@@ -80,7 +80,7 @@ namespace app {
     @valid.format("uri") image: Plain;
     note: string;
     plain: Plain;
-    // 1 の後に 2: 型の Validate を呼んでから、フィールドの制約
+    // 1 の後に 2: 型の確かめを呼んでから、フィールドの制約
     @valid.length(max: 4) code: Code;
     // 別の名前空間の型
     seller: shared.Email;
@@ -100,7 +100,7 @@ namespace app {
     plain: Plain?;
   }
 
-  // RUSTVALID_REQ4 の array: 要素の Validate。入れ子の配列（i1、x1）、省略可能な要素、省略可能な配列
+  // RUSTVALID_REQ4 の array: 要素の確かめ。入れ子の配列（i1、x1）、省略可能な要素、省略可能な配列
   model Lists {
     items: Item[];
     grid: Percent[][];
@@ -110,7 +110,7 @@ namespace app {
     plains: Plain[][];
   }
 
-  // RUSTVALID_REQ4 インデックスの model: キーの順。値の Validate。scalar のキー、配列の値、インデックスの model の配列、
+  // RUSTVALID_REQ4 インデックスの model: キーの順。値の確かめ。scalar のキー、配列の値、インデックスの model の配列、
   // 値が、別のインデックスの model（入れ子）
   model ItemsByName { [name: string]: Item; }
   model PercentBySku { [sku: Sku]: Percent; }
@@ -127,7 +127,7 @@ namespace app {
     pages: RatiosByName[];
     opt: LinksByName?;
     labels: Labels;
-    // キーが Validate を持っていても、キーは確かめない
+    // キーが確かめる型でも、キーは確かめない
     counts: CountsBySku;
     nested: ItemsByGroup;
   }
@@ -146,7 +146,7 @@ namespace app {
     override plain: never;
     @valid.min(1) stock: int;
   }
-  // 制約の付いたフィールドをすべてなくせば、Validate を持たない
+  // 制約の付いたフィールドをすべてなくせば、確かめる型でない
   model Bare extends Paging {
     override page: never;
     override size: never;
@@ -165,22 +165,22 @@ namespace app {
     parent: Tree?;
   }
 
-  // 制約のない model は Validate を持たない
+  // 制約のない model は、確かめる型でない
   model Free { id: Plain; at: datetime; free: Free?; }
 
-  // アームに Validate を持つ型のない union は、Validate を持たない
+  // アームに確かめる型のない union は、確かめる型でない
   union Shape {
     Dot: Free;
     Label: string;
   }
   model Drawing { shape: Shape; @valid.min(1) layer: int; }
 
-  // 例外の引数の型が Validate を持つ型でも（scalar、model、別の名前空間の型、包まれた型）、例外には impl を出さない
+  // 例外の引数の型が確かめる型でも（scalar、model、別の名前空間の型、包まれた型）、例外には impl を出さない
   exception Rejected(code: Percent, item: Item, seller: shared.Email?, others: Item[], reason: string);
   exception Plainly;
 
-  // その場で書いた model（union のアームの { … }）も、普通の model: 制約があれば Validate を持ち、なければ持たない。
-  // アームが Validate を持つ union は、Validate を持つ（フィールドの型にしなくても）
+  // その場で書いた model（union のアームの { … }）も、普通の model: 制約があれば確かめる型でち、なければ持たない。
+  // アームが確かめる型の union は、確かめる型（フィールドの型にしなくても）
   union Outcome {
     Failed: { @valid.min(400) code: int; @valid.length(min: 1) reason: string; item: Item?; };
     Skipped: { why: string; };
@@ -223,7 +223,7 @@ namespace app {
     byName: PartiesByName;
   }
 
-  // 型の輪の中の union: アームの値（Box<NodeBranch>）と、省略可能なフィールド（Option<Box<Node>>）が Box に入る。どのアームも Validate を持つ
+  // 型の輪の中の union: アームの値（Box<NodeBranch>）と、省略可能なフィールド（Option<Box<Node>>）が Box に入る。どのアームも確かめる型
   union Node {
     Leaf: Named;
     Branch: { next: Node?; @valid.min(0) depth: int; };

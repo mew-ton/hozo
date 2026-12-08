@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Email {
     }
 }
 
+impl hozo_runtime::Validate for Email {}
+
 /// Work は scalar app.Work。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Work(pub Email);
@@ -31,6 +33,8 @@ impl hozo_runtime::Json for Work {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Work {}
 
 /// Item は model app.Item。
 #[derive(Debug, Clone, PartialEq)]
@@ -72,6 +76,8 @@ impl hozo_runtime::json::Object for Item {
     }
 }
 
+impl hozo_runtime::Validate for Item {}
+
 /// Title は model app.Title。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Title {
@@ -107,6 +113,8 @@ impl hozo_runtime::json::Object for Title {
     }
 }
 
+impl hozo_runtime::Validate for Title {}
+
 /// Page は union app.Page。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Page {
@@ -128,6 +136,8 @@ impl hozo_runtime::Json for Page {
         hozo_runtime::json::unreadable(d, "app.Page")
     }
 }
+
+impl hozo_runtime::Validate for Page {}
 
 /// Only は union app.Only。
 #[derive(Debug, Clone, PartialEq)]
@@ -154,6 +164,8 @@ impl hozo_runtime::Json for Only {
     }
 }
 
+impl hozo_runtime::Validate for Only {}
+
 /// Twin は union app.Twin。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Twin {
@@ -173,6 +185,8 @@ impl hozo_runtime::Json for Twin {
         hozo_runtime::json::unreadable(d, "app.Twin")
     }
 }
+
+impl hozo_runtime::Validate for Twin {}
 
 /// Link は model app.Link。
 #[derive(Debug, Clone, PartialEq)]
@@ -214,6 +228,8 @@ impl hozo_runtime::json::Object for Link {
     }
 }
 
+impl hozo_runtime::Validate for Link {}
+
 /// Chain は union app.Chain。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Chain {
@@ -233,6 +249,8 @@ impl hozo_runtime::Json for Chain {
         hozo_runtime::json::unreadable(d, "app.Chain")
     }
 }
+
+impl hozo_runtime::Validate for Chain {}
 
 /// Wrap は model app.Wrap。
 #[derive(Debug, Clone, PartialEq)]
@@ -268,6 +286,8 @@ impl hozo_runtime::json::Object for Wrap {
         })
     }
 }
+
+impl hozo_runtime::Validate for Wrap {}
 
 /// Bad は exception app.Bad。
 #[derive(Debug, Clone, PartialEq)]

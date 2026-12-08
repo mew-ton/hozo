@@ -27,7 +27,7 @@ namespace   = "bare"
 transpilers = ["rust", "rust-cli"]
 out         = "src/bare"
 
-# 5: plain。rust-valid を並べない単位: 制約を持つ入力も、確かめない（決定 RUSTCLI_ADR4）。入力の model がフィールドを持たないコマンド
+# 5: plain。rust-valid を並べない単位: 制約を持つ入力も、確かめない（決定 RUSTCLI_ADR10）。入力の model がフィールドを持たないコマンド
 [[emit]]
 namespace   = "plain"
 transpilers = ["rust", "rust-cli"]

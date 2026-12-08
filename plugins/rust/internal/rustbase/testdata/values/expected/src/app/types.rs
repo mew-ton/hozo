@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Email {
     }
 }
 
+impl hozo_runtime::Validate for Email {}
+
 /// Address は model app.Address。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Address {
@@ -62,6 +64,8 @@ impl hozo_runtime::json::Object for Address {
         })
     }
 }
+
+impl hozo_runtime::Validate for Address {}
 
 /// Profile は model app.Profile。
 #[derive(Debug, Clone, PartialEq)]
@@ -108,6 +112,8 @@ impl hozo_runtime::json::Object for Profile {
     }
 }
 
+impl hozo_runtime::Validate for Profile {}
+
 /// Account は model app.Account。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Account {
@@ -153,6 +159,8 @@ impl hozo_runtime::json::Object for Account {
     }
 }
 
+impl hozo_runtime::Validate for Account {}
+
 /// Labels は model app.Labels。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Labels(pub std::collections::BTreeMap<String, String>);
@@ -166,6 +174,8 @@ impl hozo_runtime::Json for Labels {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Labels {}
 
 /// Node は model app.Node。
 #[derive(Debug, Clone, PartialEq)]
@@ -207,6 +217,8 @@ impl hozo_runtime::json::Object for Node {
     }
 }
 
+impl hozo_runtime::Validate for Node {}
+
 /// Relay は model app.Relay。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Relay {
@@ -242,6 +254,8 @@ impl hozo_runtime::json::Object for Relay {
     }
 }
 
+impl hozo_runtime::Validate for Relay {}
+
 /// Contact は union app.Contact。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Contact {
@@ -265,6 +279,8 @@ impl hozo_runtime::Json for Contact {
         hozo_runtime::json::unreadable(d, "app.Contact")
     }
 }
+
+impl hozo_runtime::Validate for Contact {}
 
 /// Measure は model app.Measure。
 #[derive(Debug, Clone, PartialEq)]
@@ -305,6 +321,8 @@ impl hozo_runtime::json::Object for Measure {
         })
     }
 }
+
+impl hozo_runtime::Validate for Measure {}
 
 /// EFFECT_TAKE_STRING は effect app.takeString。
 pub const EFFECT_TAKE_STRING: hozo_runtime::Effect = hozo_runtime::Effect("app.takeString");

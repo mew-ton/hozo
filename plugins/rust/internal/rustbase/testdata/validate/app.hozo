@@ -1,0 +1,13 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「確かめる口」の表の各行: 確かめる口を埋める相乗りがない単位（none）、一つの単位（one）、
+// 二つの単位（two。単位の transpilers の順）。埋める相乗りは、plugins/checkers の三つのトランスパイラ（中身は、piggyback/ の、人が書くファイル）。
+// scalar、model、union を一つずつ。基底は、デコレータを読まないので、制約は付けない。
+
+/** 確かめる口 */
+namespace app {
+  /** 札 */
+  scalar Code = string;
+  /** 書き置き */
+  model Note { title: string; code: Code; }
+  /** 印 */
+  union Mark { Text: string; Note: Note; }
+}

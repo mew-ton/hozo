@@ -44,6 +44,8 @@ impl hozo_runtime::json::Object for Circle {
     }
 }
 
+impl hozo_runtime::Validate for Circle {}
+
 /// Rect は model shape.Rect。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rect {
@@ -88,3 +90,5 @@ impl hozo_runtime::json::Object for Rect {
         })
     }
 }
+
+impl hozo_runtime::Validate for Rect {}

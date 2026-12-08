@@ -2,7 +2,7 @@
 //! 出力を組んだクレートの tests/ に置く）。人が書く。shapea と shapeb の rust_cli.rs の main とコマンドごとの関数は、同じテキスト
 //! （requirements_test.go の sameShape）。ここでは、型の違いが、実行時に出ることを確かめる（docs/testing.md「プラグインの統合テスト」の「型に依らない
 //! 形の確かめ」）: 値を取らないフラグか、残りの位置引数か、省略可能か、文字列の読み方（int / float / scalar）、補う値の型、入力が
-//! Validate を持つか、例外が引数を持つか。usage は、--help の終わり方（終了コード 0、op を呼ばない、標準エラーが空。決定 CLI_ADR5）も
+//! 制約を持つか、例外が引数を持つか。usage は、--help の終わり方（終了コード 0、op を呼ばない、標準エラーが空。決定 CLI_ADR5）も
 //! 確かめる。順に頼る点は、usage の説明。
 
 use std::cell::RefCell;
@@ -165,15 +165,15 @@ fn required() {
     assert!(r.code == 64 && r.stderr.contains("missing required environment variable SHAPE_HOME") && b.is_none(), "shapeb: {r:?}");
 }
 
-/// どちらのコマンドも、同じ validate_input! を呼ぶ。入力が Validate を持つ shapeb だけが、違反を 64 にする。
+/// どちらのコマンドも、同じ hozo_runtime::Validate::validate を呼ぶ。入力が制約を持つ shapeb だけが、違反を 64 にする。
 #[test]
 fn validate() {
     let (r, a) = run_a(HOME, &["run", "5", "--name", "n"]);
-    assert!(r.code == 0 && r.stderr.is_empty() && a.is_some(), "shapea（Validate を持たない）: {r:?}");
+    assert!(r.code == 0 && r.stderr.is_empty() && a.is_some(), "shapea（制約を持たない）: {r:?}");
     let (r, b) = run_b(HOME, &["run", "6", "--name", "n"]);
     assert!(
         r.code == 64 && r.stderr.contains("invalid input: name: length") && !r.stderr.contains("usage:") && b.is_none(),
-        "shapeb（Validate を持つ）: {r:?}"
+        "shapeb（制約を持つ）: {r:?}"
     );
     // 環境変数から読んだ値も、array の要素も確かめる
     let (r, _) = run_b(&[("SHAPE_HOME", "h")], &["run", "6", "ok", "x"]);

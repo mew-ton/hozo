@@ -56,7 +56,7 @@ namespace tool {
     @cli.flag("dry-run") dryRun: boolean?;
   }
 
-  /** serve の入力。制約を持たない（Validate を持たない model） */
+  /** serve の入力。制約を持たない（確かめるものを持たない model） */
   model ServeInput {
     /** ログの書き出し先 */
     @cli.flag("log") @cli.env("TOOL_LOG") log: Path?;
@@ -189,7 +189,7 @@ namespace bare {
 
 /** rust-valid を並べない単位の名前空間 */
 namespace plain {
-  /** 制約を持つ入力。この単位では、Validate を持たない */
+  /** 制約を持つ入力。この単位では、確かめる口を埋める相乗りがないので、確かめない */
   model EchoInput {
     /** 回数 */
     @valid.min(1) @cli.flag("times") @cli.default(1) times: int;

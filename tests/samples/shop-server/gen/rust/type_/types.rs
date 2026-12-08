@@ -18,6 +18,8 @@ impl hozo_runtime::Json for UserId {
     }
 }
 
+impl hozo_runtime::Validate for UserId {}
+
 /// Email はメールアドレス
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Email(pub String);
@@ -31,6 +33,8 @@ impl hozo_runtime::Json for Email {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Email {}
 
 /// Password はパスワード（平文。入力でだけ使う）
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -46,6 +50,8 @@ impl hozo_runtime::Json for Password {
     }
 }
 
+impl hozo_runtime::Validate for Password {}
+
 /// Token はログインセッションのトークン
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Token(pub String);
@@ -59,6 +65,8 @@ impl hozo_runtime::Json for Token {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Token {}
 
 /// OrderId は注文の識別子
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -74,6 +82,8 @@ impl hozo_runtime::Json for OrderId {
     }
 }
 
+impl hozo_runtime::Validate for OrderId {}
+
 /// ItemId は商品の識別子
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ItemId(pub String);
@@ -87,6 +97,8 @@ impl hozo_runtime::Json for ItemId {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for ItemId {}
 
 /// User はユーザー
 #[derive(Debug, Clone, PartialEq)]
@@ -139,6 +151,8 @@ impl hozo_runtime::json::Object for User {
     }
 }
 
+impl hozo_runtime::Validate for User {}
+
 /// PublicUser は外に見せるユーザー（ハッシュを持たない）
 /// type.User を継承し（extends）、hash をなくしたもの。type.User とは別の型で、暗黙には渡せない。
 #[derive(Debug, Clone, PartialEq)]
@@ -185,6 +199,8 @@ impl hozo_runtime::json::Object for PublicUser {
     }
 }
 
+impl hozo_runtime::Validate for PublicUser {}
+
 /// Session はログインセッション
 #[derive(Debug, Clone, PartialEq)]
 pub struct Session {
@@ -230,6 +246,8 @@ impl hozo_runtime::json::Object for Session {
     }
 }
 
+impl hozo_runtime::Validate for Session {}
+
 /// OrderLine は注文の一行
 #[derive(Debug, Clone, PartialEq)]
 pub struct OrderLine {
@@ -269,6 +287,8 @@ impl hozo_runtime::json::Object for OrderLine {
         })
     }
 }
+
+impl hozo_runtime::Validate for OrderLine {}
 
 /// Order は注文
 #[derive(Debug, Clone, PartialEq)]
@@ -332,6 +352,8 @@ impl hozo_runtime::json::Object for Order {
     }
 }
 
+impl hozo_runtime::Validate for Order {}
+
 /// Notification はユーザーへの通知
 #[derive(Debug, Clone, PartialEq)]
 pub struct Notification {
@@ -371,6 +393,8 @@ impl hozo_runtime::json::Object for Notification {
         })
     }
 }
+
+impl hozo_runtime::Validate for Notification {}
 
 /// InvalidCredentials: メールアドレスかパスワードが一致しない
 #[derive(Debug, Clone, PartialEq)]

@@ -11,12 +11,12 @@ pub fn main(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, args: &[
 
 fn run_check(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
     let mut line = hozo_runtime::cli::Line::new("check", "調べる。ファイルは書き出さない");
-    let f0 = line.field("config", "設定ファイルの場所");
+    let f0 = line.field("config", "設定ファイルの場所", "Path");
     line.flag(f0, "config");
     line.env(f0, "TOOL_CONFIG");
-    let f1 = line.field("format", "表示の形式");
+    let f1 = line.field("format", "表示の形式", "Format");
     line.flag(f1, "format");
-    let f2 = line.field("searchPath", "探す場所");
+    let f2 = line.field("searchPath", "探す場所", "string");
     line.env(f2, "TOOL_PATH");
     let mut read = match line.read(io) {
         Ok(read) => read,
@@ -27,7 +27,7 @@ fn run_check(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
         format: read.take(f1),
         search_path: read.take(f2),
     };
-    if let Err(code) = io.validate(hozo_runtime::validate_input!(&in_)) {
+    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
         return code;
     }
     match ops.check(&in_) {
@@ -45,12 +45,12 @@ fn run_check(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
 
 fn run_emit(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
     let mut line = hozo_runtime::cli::Line::new("emit", "調べてから、 書き出す");
-    let f0 = line.field("config", "設定ファイルの場所");
+    let f0 = line.field("config", "設定ファイルの場所", "Path");
     line.flag(f0, "config");
     line.env(f0, "TOOL_CONFIG");
-    let f1 = line.field("names", "書き出す名前（一つもなければすべて）");
+    let f1 = line.field("names", "書き出す名前（一つもなければすべて）", "string");
     line.arg(f1, 1);
-    let f2 = line.field("dryRun", "書き出さずに、予定だけを表示する");
+    let f2 = line.field("dryRun", "書き出さずに、予定だけを表示する", "boolean");
     line.flag(f2, "dry-run");
     let mut read = match line.read(io) {
         Ok(read) => read,
@@ -61,7 +61,7 @@ fn run_emit(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
         names: read.take(f1),
         dry_run: read.take(f2),
     };
-    if let Err(code) = io.validate(hozo_runtime::validate_input!(&in_)) {
+    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
         return code;
     }
     match ops.emit(&in_) {
@@ -80,7 +80,7 @@ fn run_emit(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
 
 fn run_serve(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {
     let mut line = hozo_runtime::cli::Line::new("serve", "標準入出力で動き続ける");
-    let f0 = line.field("log", "ログの書き出し先");
+    let f0 = line.field("log", "ログの書き出し先", "Path");
     line.flag(f0, "log");
     line.env(f0, "TOOL_LOG");
     let mut read = match line.read(io) {
@@ -90,7 +90,7 @@ fn run_serve(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
     let in_ = super::ServeInput {
         log: read.take(f0),
     };
-    if let Err(code) = io.validate(hozo_runtime::validate_input!(&in_)) {
+    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
         return code;
     }
     match ops.serve(&in_) {

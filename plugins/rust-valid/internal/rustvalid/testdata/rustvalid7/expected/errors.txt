@@ -1,6 +1,6 @@
-RUSTVALID_REQ7	app.User	model app.User のフィールド email の型 shared.Email は Validate を持つが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の impl を出すのは、その単位）
-RUSTVALID_REQ7	app.User	model app.User のフィールド homes の型 shared.Address は Validate を持つが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の impl を出すのは、その単位）
-RUSTVALID_REQ7	app.User	model app.User のフィールド byId の型 shared.Address は Validate を持つが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の impl を出すのは、その単位）
-RUSTVALID_REQ7	app.User	model app.User のフィールド contact の型 shared.Contact は Validate を持つが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の impl を出すのは、その単位）
-RUSTVALID_REQ7	app.WorkEmail	scalar app.WorkEmail の元の型 shared.Email は Validate を持つが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の impl を出すのは、その単位）
-RUSTVALID_REQ7	app.Reach	union app.Reach のアーム Mail の型 shared.Email は Validate を持つが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の impl を出すのは、その単位）
+RUSTVALID_REQ7	app.User	model app.User のフィールド email の型 shared.Email は確かめる型だが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の制約を確かめるメソッドを出すのは、その単位）
+RUSTVALID_REQ7	app.User	model app.User のフィールド homes の型 shared.Address は確かめる型だが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の制約を確かめるメソッドを出すのは、その単位）
+RUSTVALID_REQ7	app.User	model app.User のフィールド byId の型 shared.Address は確かめる型だが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の制約を確かめるメソッドを出すのは、その単位）
+RUSTVALID_REQ7	app.User	model app.User のフィールド contact の型 shared.Contact は確かめる型だが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の制約を確かめるメソッドを出すのは、その単位）
+RUSTVALID_REQ7	app.WorkEmail	scalar app.WorkEmail の元の型 shared.Email は確かめる型だが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の制約を確かめるメソッドを出すのは、その単位）
+RUSTVALID_REQ7	app.Reach	union app.Reach のアーム Mail の型 shared.Email は確かめる型だが、名前空間 shared の型の置き場の単位（1 番目の [[emit]]）が、transpilers に rust-valid を並べていない（その型の制約を確かめるメソッドを出すのは、その単位）

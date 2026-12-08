@@ -13,8 +13,8 @@ static PATTERN_PUBLIC_ITEM_COLOR: hozo_runtime::valid::Pattern = hozo_runtime::v
 static PATTERN_ITEM_COLOR_2: hozo_runtime::valid::Pattern = hozo_runtime::valid::Pattern::new("^[a-z]+$");
 
 /// app.Percent の制約を確かめる。
-impl hozo_runtime::Validate for super::Percent {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Percent {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if self.0 < 1 {
             hozo_runtime::valid::push(&mut violations, "", "min");
@@ -27,8 +27,8 @@ impl hozo_runtime::Validate for super::Percent {
 }
 
 /// app.Ratio の制約を確かめる。
-impl hozo_runtime::Validate for super::Ratio {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Ratio {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if self.0 > 10.0 {
             hozo_runtime::valid::push(&mut violations, "", "max");
@@ -41,8 +41,8 @@ impl hozo_runtime::Validate for super::Ratio {
 }
 
 /// app.Code の制約を確かめる。
-impl hozo_runtime::Validate for super::Code {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Code {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         let l = hozo_runtime::valid::chars(&self.0);
         if l < 3 {
@@ -53,8 +53,8 @@ impl hozo_runtime::Validate for super::Code {
 }
 
 /// app.Short の制約を確かめる。
-impl hozo_runtime::Validate for super::Short {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Short {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         let l = hozo_runtime::valid::chars(&self.0);
         if l > 5 {
@@ -65,8 +65,8 @@ impl hozo_runtime::Validate for super::Short {
 }
 
 /// app.Loose の制約を確かめる。
-impl hozo_runtime::Validate for super::Loose {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Loose {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         let l = hozo_runtime::valid::chars(&self.0);
         if l < -1 || l > 3 {
@@ -77,8 +77,8 @@ impl hozo_runtime::Validate for super::Loose {
 }
 
 /// app.Sku の制約を確かめる。
-impl hozo_runtime::Validate for super::Sku {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Sku {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if !PATTERN_SKU.is_match(&self.0) {
             hozo_runtime::valid::push(&mut violations, "", "pattern");
@@ -88,8 +88,8 @@ impl hozo_runtime::Validate for super::Sku {
 }
 
 /// app.Link の制約を確かめる。
-impl hozo_runtime::Validate for super::Link {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Link {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if !hozo_runtime::valid::check_format("uri", &self.0) {
             hozo_runtime::valid::push(&mut violations, "", "format");
@@ -99,8 +99,8 @@ impl hozo_runtime::Validate for super::Link {
 }
 
 /// app.Uid の制約を確かめる。
-impl hozo_runtime::Validate for super::Uid {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Uid {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if !hozo_runtime::valid::check_format("uuid", &self.0) {
             hozo_runtime::valid::push(&mut violations, "", "format");
@@ -110,8 +110,8 @@ impl hozo_runtime::Validate for super::Uid {
 }
 
 /// app.Stamp の制約を確かめる。
-impl hozo_runtime::Validate for super::Stamp {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Stamp {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if !hozo_runtime::valid::check_format("date-time", &self.0) {
             hozo_runtime::valid::push(&mut violations, "", "format");
@@ -121,8 +121,8 @@ impl hozo_runtime::Validate for super::Stamp {
 }
 
 /// app.Tiny の制約を確かめる。
-impl hozo_runtime::Validate for super::Tiny {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Tiny {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         hozo_runtime::valid::append(&mut violations, "", hozo_runtime::Validate::validate(&self.0));
         hozo_runtime::valid::finish(violations)
@@ -130,8 +130,8 @@ impl hozo_runtime::Validate for super::Tiny {
 }
 
 /// app.TinyCode の制約を確かめる。
-impl hozo_runtime::Validate for super::TinyCode {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::TinyCode {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         hozo_runtime::valid::append(&mut violations, "", hozo_runtime::Validate::validate(&self.0));
         let l = hozo_runtime::valid::chars(&self.0.0);
@@ -143,8 +143,8 @@ impl hozo_runtime::Validate for super::TinyCode {
 }
 
 /// app.WorkEmail の制約を確かめる。
-impl hozo_runtime::Validate for super::WorkEmail {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::WorkEmail {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         hozo_runtime::valid::append(&mut violations, "", hozo_runtime::Validate::validate(&self.0));
         hozo_runtime::valid::finish(violations)
@@ -152,8 +152,8 @@ impl hozo_runtime::Validate for super::WorkEmail {
 }
 
 /// app.ShortSlug の制約を確かめる。
-impl hozo_runtime::Validate for super::ShortSlug {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::ShortSlug {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         hozo_runtime::valid::append(&mut violations, "", hozo_runtime::Validate::validate(&self.0));
         let l = hozo_runtime::valid::chars(&self.0.0);
@@ -165,8 +165,8 @@ impl hozo_runtime::Validate for super::ShortSlug {
 }
 
 /// app.BossEmail の制約を確かめる。
-impl hozo_runtime::Validate for super::BossEmail {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::BossEmail {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         hozo_runtime::valid::append(&mut violations, "", hozo_runtime::Validate::validate(&self.0));
         hozo_runtime::valid::finish(violations)
@@ -174,8 +174,8 @@ impl hozo_runtime::Validate for super::BossEmail {
 }
 
 /// app.Count の制約を確かめる。
-impl hozo_runtime::Validate for super::Count {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Count {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if self.0 < 1 {
             hozo_runtime::valid::push(&mut violations, "", "min");
@@ -184,9 +184,23 @@ impl hozo_runtime::Validate for super::Count {
     }
 }
 
+/// app.Plain は、確かめるものを持たない。
+impl super::Plain {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
+/// app.PlainCount は、確かめるものを持たない。
+impl super::PlainCount {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
 /// app.Item の制約を確かめる。
-impl hozo_runtime::Validate for super::Item {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Item {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         hozo_runtime::valid::append(&mut violations, "sku", hozo_runtime::Validate::validate(&self.sku));
         let l = hozo_runtime::valid::chars(&self.name);
@@ -224,8 +238,8 @@ impl hozo_runtime::Validate for super::Item {
 }
 
 /// app.Optionals の制約を確かめる。
-impl hozo_runtime::Validate for super::Optionals {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Optionals {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if let Some(x0) = &self.link {
             hozo_runtime::valid::append(&mut violations, "link", hozo_runtime::Validate::validate(x0));
@@ -259,8 +273,8 @@ impl hozo_runtime::Validate for super::Optionals {
 }
 
 /// app.Lists の制約を確かめる。
-impl hozo_runtime::Validate for super::Lists {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Lists {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         for (i0, x0) in self.items.iter().enumerate() {
             hozo_runtime::valid::append(&mut violations, &format!("items[{i0}]"), hozo_runtime::Validate::validate(x0));
@@ -284,9 +298,65 @@ impl hozo_runtime::Validate for super::Lists {
     }
 }
 
+/// app.ItemsByName は、確かめるものを持たない。
+impl super::ItemsByName {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
+/// app.PercentBySku は、確かめるものを持たない。
+impl super::PercentBySku {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
+/// app.ItemGroups は、確かめるものを持たない。
+impl super::ItemGroups {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
+/// app.RatiosByName は、確かめるものを持たない。
+impl super::RatiosByName {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
+/// app.LinksByName は、確かめるものを持たない。
+impl super::LinksByName {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
+/// app.Labels は、確かめるものを持たない。
+impl super::Labels {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
+/// app.CountsBySku は、確かめるものを持たない。
+impl super::CountsBySku {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
+/// app.ItemsByGroup は、確かめるものを持たない。
+impl super::ItemsByGroup {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
 /// app.Maps の制約を確かめる。
-impl hozo_runtime::Validate for super::Maps {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Maps {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         for (k0, x0) in &self.by_name.0 {
             hozo_runtime::valid::append(&mut violations, &format!("byName[{k0}]"), hozo_runtime::Validate::validate(x0));
@@ -321,8 +391,8 @@ impl hozo_runtime::Validate for super::Maps {
 }
 
 /// app.Paging の制約を確かめる。
-impl hozo_runtime::Validate for super::Paging {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Paging {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         hozo_runtime::valid::append(&mut violations, "page", hozo_runtime::Validate::validate(&self.page));
         if self.size < 1 {
@@ -341,8 +411,8 @@ impl hozo_runtime::Validate for super::Paging {
 }
 
 /// app.PublicItem の制約を確かめる。
-impl hozo_runtime::Validate for super::PublicItem {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::PublicItem {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         hozo_runtime::valid::append(&mut violations, "sku", hozo_runtime::Validate::validate(&self.sku));
         let l = hozo_runtime::valid::chars(&self.name);
@@ -382,9 +452,16 @@ impl hozo_runtime::Validate for super::PublicItem {
     }
 }
 
+/// app.Bare は、確かめるものを持たない。
+impl super::Bare {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
 /// app.Tree の制約を確かめる。
-impl hozo_runtime::Validate for super::Tree {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Tree {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         for (i0, x0) in self.children.iter().enumerate() {
             hozo_runtime::valid::append(&mut violations, &format!("children[{i0}]"), hozo_runtime::Validate::validate(x0));
@@ -397,8 +474,8 @@ impl hozo_runtime::Validate for super::Tree {
 }
 
 /// app.Leaf の制約を確かめる。
-impl hozo_runtime::Validate for super::Leaf {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Leaf {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if self.weight < 0 {
             hozo_runtime::valid::push(&mut violations, "weight", "min");
@@ -410,9 +487,23 @@ impl hozo_runtime::Validate for super::Leaf {
     }
 }
 
+/// app.Free は、確かめるものを持たない。
+impl super::Free {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
+/// app.Shape は、確かめるものを持たない。
+impl super::Shape {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
 /// app.Drawing の制約を確かめる。
-impl hozo_runtime::Validate for super::Drawing {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Drawing {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if self.layer < 1 {
             hozo_runtime::valid::push(&mut violations, "layer", "min");
@@ -422,8 +513,8 @@ impl hozo_runtime::Validate for super::Drawing {
 }
 
 /// union app.Outcome の、値が当たっているアームの制約を確かめる。
-impl hozo_runtime::Validate for super::Outcome {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Outcome {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         match self {
             Self::Failed(v) => hozo_runtime::Validate::validate(v),
             _ => Ok(()),
@@ -432,8 +523,8 @@ impl hozo_runtime::Validate for super::Outcome {
 }
 
 /// app.Outcome.Failed の制約を確かめる。
-impl hozo_runtime::Validate for super::OutcomeFailed {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::OutcomeFailed {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if self.code < 400 {
             hozo_runtime::valid::push(&mut violations, "code", "min");
@@ -449,9 +540,16 @@ impl hozo_runtime::Validate for super::OutcomeFailed {
     }
 }
 
+/// app.Outcome.Skipped は、確かめるものを持たない。
+impl super::OutcomeSkipped {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
 /// app.ItemColor の制約を確かめる。
-impl hozo_runtime::Validate for super::ItemColor {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::ItemColor {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if !PATTERN_ITEM_COLOR_2.is_match(&self.0) {
             hozo_runtime::valid::push(&mut violations, "", "pattern");
@@ -461,8 +559,8 @@ impl hozo_runtime::Validate for super::ItemColor {
 }
 
 /// app.Tag の制約を確かめる。
-impl hozo_runtime::Validate for super::Tag {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Tag {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         let l = hozo_runtime::valid::chars(&self.0);
         if l < 1 || l > 5 {
@@ -473,8 +571,8 @@ impl hozo_runtime::Validate for super::Tag {
 }
 
 /// app.Tagged の制約を確かめる。
-impl hozo_runtime::Validate for super::Tagged {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Tagged {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         for (i0, x0) in self.tags.iter().enumerate() {
             hozo_runtime::valid::append(&mut violations, &format!("tags[{i0}]"), hozo_runtime::Validate::validate(x0));
@@ -498,8 +596,8 @@ impl hozo_runtime::Validate for super::Tagged {
 }
 
 /// app.Named の制約を確かめる。
-impl hozo_runtime::Validate for super::Named {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Named {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         let l = hozo_runtime::valid::chars(&self.name);
         if l < 1 {
@@ -510,8 +608,8 @@ impl hozo_runtime::Validate for super::Named {
 }
 
 /// union app.Party の、値が当たっているアームの制約を確かめる。
-impl hozo_runtime::Validate for super::Party {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Party {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         match self {
             Self::Named(v) => hozo_runtime::Validate::validate(v),
             Self::At(v) => hozo_runtime::Validate::validate(v),
@@ -521,9 +619,23 @@ impl hozo_runtime::Validate for super::Party {
     }
 }
 
+/// app.Party.Anon は、確かめるものを持たない。
+impl super::PartyAnon {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
+/// app.PartiesByName は、確かめるものを持たない。
+impl super::PartiesByName {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+        Ok(())
+    }
+}
+
 /// app.Deal の制約を確かめる。
-impl hozo_runtime::Validate for super::Deal {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Deal {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         hozo_runtime::valid::append(&mut violations, "buyer", hozo_runtime::Validate::validate(&self.buyer));
         if let Some(x0) = &self.seller {
@@ -540,8 +652,8 @@ impl hozo_runtime::Validate for super::Deal {
 }
 
 /// union app.Node の、値が当たっているアームの制約を確かめる。
-impl hozo_runtime::Validate for super::Node {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Node {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         match self {
             Self::Leaf(v) => hozo_runtime::Validate::validate(v),
             Self::Branch(v) => hozo_runtime::Validate::validate(v),
@@ -550,8 +662,8 @@ impl hozo_runtime::Validate for super::Node {
 }
 
 /// app.Node.Branch の制約を確かめる。
-impl hozo_runtime::Validate for super::NodeBranch {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::NodeBranch {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if let Some(x0) = &self.next {
             hozo_runtime::valid::append(&mut violations, "next", hozo_runtime::Validate::validate(x0));

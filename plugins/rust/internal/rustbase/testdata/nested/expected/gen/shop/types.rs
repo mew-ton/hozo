@@ -44,6 +44,8 @@ impl hozo_runtime::json::Object for Hours {
     }
 }
 
+impl hozo_runtime::Validate for Hours {}
+
 /// Item は model shop.Item。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
@@ -78,3 +80,5 @@ impl hozo_runtime::json::Object for Item {
         })
     }
 }
+
+impl hozo_runtime::Validate for Item {}

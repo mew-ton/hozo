@@ -631,7 +631,7 @@ impl plain::Leaves for PlainLeaves {
     }
 }
 
-/// rust-valid を並べない単位: 制約（@valid.min(1)）を持つ入力も、確かめずに op を呼ぶ（決定 RUSTCLI_ADR4）。フィールドを持たない入力。
+/// rust-valid を並べない単位: 制約（@valid.min(1)）を持つ入力も、確かめずに op を呼ぶ（決定 RUSTCLI_ADR10）。フィールドを持たない入力。
 #[test]
 fn plain_without_validation() {
     for (args, out) in [(vec!["echo", "--times", "0"], "\"echo 0\"\n"), (vec!["echo"], "\"echo 1\"\n"), (vec!["empty"], "\"empty\"\n")] {
