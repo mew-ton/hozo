@@ -12,7 +12,7 @@
 //!   `Requirement.RUSTVALID_REQ6`）: [`Validate`]、[`ValidationError`]、[`Violation`] と、モジュール [`valid`]
 //! - コマンドラインの骨組み（トランスパイラ `rust-cli` が出したコードが使うもの。形の持ち主は `plugins/rust-cli/spec/rust-cli.hozo` の
 //!   `Requirement.RUSTCLI_REQ6`）: モジュール [`cli`] と、マクロ [`validate_input`]
-//! - テストのためのもの（基底のテストのモジュール `testkit` が使うもの。形の持ち主は `Requirement.RUST_REQ12`、`RUST_REQ13`）:
+//! - テストのためのもの（基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力と、人が書く要求の入れ物（`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）が使うもの。形の持ち主は `Requirement.RUST_REQ12`、`RUST_REQ13`）:
 //!   モジュール [`testing`]
 
 pub mod cli;

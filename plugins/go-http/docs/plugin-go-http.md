@@ -18,7 +18,7 @@ N の単位の対象の op（`main/docs/config.md`「in」）のうち、**経�
 
 - **経路の op は、基底の入口の `Ops`（`export` の op だけ）のメソッドとして呼ぶ。** 経路の op が `export` を持つことは、HTTP_REQ7 が確かめている（`plugins/http/docs/plugin-http.md`「診断」）。
 - **ハンドラにできない結果の型がある。** 条件と理由は、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ13`（結果の型は、省略可能な配列でも、省略可能な、インデックスの model でもない）。
-- 値のない配列（Go の `nil`）は、空の配列で、`[]` を返す。値のない、インデックスの model（Go の `nil` のマップ）は、空の構造で、`{}` を返す。
+- 結果の配列が Go の `nil` なら、空の配列 `[]` を返す。インデックスの model が `nil` のマップなら、空のオブジェクト `{}` を返す（結果の型は省略可能でないので、`nil` は「なし」でなく、空の値。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）。
 - 経路にない request（404）と、メソッドの合わない request（405）は、`net/http` の既定の応答（JSON ではない）。
 - `http` の語彙を、自分では読み解かない: 経路、入力の読み方、通信に出る union は、語彙のプラグインと同じライブラリ `plugins/http/httpvocab` で求める（`plugins/http/docs/packages.md`「`plugins/http/httpvocab`（外へ出す）」）。
 

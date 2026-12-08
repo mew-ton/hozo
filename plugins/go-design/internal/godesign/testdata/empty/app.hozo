@@ -1,4 +1,4 @@
-// フローも、要求もない: @prd.usecase.of の op だけでは、何も出さない。
+// フローがなく、requirements が空: @prd.usecase.of の op だけでは、何も出さない。
 namespace design {
   classify Actor of never { @prd.actor.human User; }
 }

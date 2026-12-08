@@ -13,12 +13,14 @@ import (
 )
 
 // leaves は、葉の op。log が、呼ばれた順の記録。load は、呼ばれた回数を Count に持つ Item を返し、make は、Count が -1 の
-// Item を返す。find は、known にある識別子だけを返す。ここで使わない葉は、埋め込んだ（nil の）app.Leaves のまま。
+// Item を返す。find は、known にある識別子だけを返す。asItems は、items を返す（入れなければ、nil の空の並び）。
+// ここで使わない葉は、埋め込んだ（nil の）app.Leaves のまま。
 type leaves struct {
 	app.Leaves
 	log   []string
 	loads int64
 	known []app.Id
+	items []app.Item
 }
 
 func (l *leaves) Load(_ context.Context, id app.Id) (app.Item, error) {
@@ -52,6 +54,10 @@ func (l *leaves) Find(_ context.Context, id app.Id, _ *int64, _ *string) (*app.I
 		return &app.Item{Id: id, Count: 100}, nil
 	}
 	return nil, nil
+}
+
+func (l *leaves) AsItems(context.Context) ([]app.Item, error) {
+	return l.items, nil
 }
 
 func newOps() (app.Ops, *leaves) {
@@ -114,6 +120,56 @@ func TestForRunsInOrderAndCollects(t *testing.T) {
 	}
 	if want := []string{"keep"}; !slices.Equal(l.log, want) {
 		t.Errorf("呼ばれた順 = %v, want %v", l.log, want)
+	}
+}
+
+// 約束 language.contracts.Base.Statements の「空の値は、省略可能な位置でも、空の値」: 一度も `collect` しなかった並びの `val` を、省略可能な並びの
+// 位置に返すと、空の並び（Go では、長さ 0 の nil でないスライス）で、値がない（nil）ことにならない
+func TestEmptyListStaysEmptyInOptional(t *testing.T) {
+	o, _ := newOps()
+	got, err := o.Gather(context.Background(), nil)
+	if err != nil || got == nil || len(got) != 0 {
+		t.Errorf("Gather(空) = %#v, %v（空の並びのはず）", got, err)
+	}
+	if got, err := o.Gather(context.Background(), []app.Id{"a"}); err != nil || !slices.Equal(got, []app.Id{"a"}) {
+		t.Errorf("Gather = %#v, %v", got, err)
+	}
+}
+
+// 約束 language.contracts.Base.Statements の「空の値は、省略可能な位置でも、空の値」の、型を書いた val の位置: 空の並びを、`T[]?` の
+// val に置いても、空の並びで、「なし」にならない
+func TestEmptyListStaysEmptyInOptionalVal(t *testing.T) {
+	o, _ := newOps()
+	got, err := o.Hold(context.Background(), nil)
+	if err != nil || got == nil || len(got) != 0 {
+		t.Errorf("Hold(空) = %#v, %v（空の並びのはず）", got, err)
+	}
+	if got, err := o.Hold(context.Background(), []app.Id{"a"}); err != nil || !slices.Equal(got, []app.Id{"a"}) {
+		t.Errorf("Hold = %#v, %v", got, err)
+	}
+}
+
+// 約束 language.contracts.Base.Statements の「空の値は、省略可能な位置でも、空の値」の、呼び出しの値を置く位置: 空の並び（Go では nil）を
+// 返す op の値を、型を書いた val（holdCall）、値を入れる文（fillCall）、return（passCall）で、`T[]?` の位置に置いても、空の並びで、
+// 「なし」にならない
+func TestEmptyListStaysEmptyFromCall(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		op   func(app.Ops, context.Context) ([]app.Item, error)
+	}{
+		{"HoldCall", app.Ops.HoldCall},
+		{"FillCall", app.Ops.FillCall},
+		{"PassCall", app.Ops.PassCall},
+	} {
+		o, l := newOps()
+		got, err := c.op(o, context.Background())
+		if err != nil || got == nil || len(got) != 0 {
+			t.Errorf("%s(空) = %#v, %v（空の並びのはず）", c.name, got, err)
+		}
+		l.items = []app.Item{{Id: "a"}}
+		if got, err := c.op(o, context.Background()); err != nil || len(got) != 1 || got[0].Id != "a" {
+			t.Errorf("%s = %#v, %v", c.name, got, err)
+		}
 	}
 }
 

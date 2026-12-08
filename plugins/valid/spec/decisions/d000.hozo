@@ -170,5 +170,25 @@ namespace hozo.decisions {
      */
     @adr.proposed
     VALID_ADR8;
+
+    /**
+     * 省略可能な配列（`T[]?`）のフィールドに付いた `@valid.length`（要素の数）は、値がなければ（JSON に書かれていない、`null`）確かめない。
+     * 値が空の配列なら、要素の数 0 として確かめる。持ち主は、約束 `valid.contracts.Check.Order`（`plugins/valid/spec/valid.hozo`）の
+     * `optional(T)` の行。
+     *
+     * `T[]?` に `@valid.length(min: 1)` を付けると、値は、ないか、1 個以上の配列: 空の配列は、違反 `count`。
+     *
+     * @adr.context 約束 `Check.Order` は、省略可能なフィールドに値がなければ、そのフィールドを確かめない、と言い、型が `T[]?` のフィールドに
+     *   値がないとき、フィールドに付いた `@valid.length` を確かめるかは、トランスパイラごとに違ってよい、としていた。Go の相乗り
+     *   `go-valid` は、値のない `T[]?`（Go の `nil`）を、要素の数 0 として確かめ、`length(min: 2)` なら、違反 `count` を返した。Rust の相乗り
+     *   `rust-valid` は、値がなければ（`None`）確かめなかった（決定 RUSTVALID_ADR5）。
+     * @adr.consequence `go-valid` は、`T[]?` のフィールドに付いた `@valid.length` を、`if m.<F> != nil { … }` の中に置く
+     *   （`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ4`）。`rust-valid` は、もともとこの振る舞い（決定 RUSTVALID_ADR5）で、出力は変わらない。値のない `T[]?` と、
+     *   空の配列を、基底が言い分けること（決定 LANG_ADR162）に、この決まりは、乗る。
+     * @adr.alternative 値のない `T[]?` を、要素の数 0 として確かめる: 省略可能なフィールドの、ほかの制約（`@valid.min`、`@valid.format`）は、
+     *   値がなければ確かめないのに、配列の `length` だけが違う。`T[]?` に `@valid.length(min: 1)` を付けると、値がないことが違反 `count` になり、「ないか、1 個以上」を言えない
+     */
+    @adr.proposed
+    VALID_ADR9;
   }
 }

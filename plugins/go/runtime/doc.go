@@ -6,7 +6,7 @@
 //
 // # Go の基底の出力が使うもの
 //
-// 生成したコードが import する `github.com/mew-ton/hozo/plugins/go/runtime`。基底の出力が使うのは、次の四つと、核の型 `date`・`time` の値の型（下の表）。
+// 生成したコードが import する `github.com/mew-ton/hozo/plugins/go/runtime`。基底の出力が使うのは、次のものと、核の型 `date`・`time` の値の型（下の表）。
 //
 //	type Effect string
 //	type Exception interface { error; HozoException() string }
@@ -15,6 +15,8 @@
 //	type PredicateMismatchError struct { Classify, Case string }   // 述語の食い違い（plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「絞り込んだ値」の「述語が、宣言と食い違うケースを返したとき」）。MustNarrow と MustNarrowTo の、panic の値。Error() を持つ
 //	func MustNarrow(ok bool, classify, cases string)   // 述語で決まる分類のアームの頭の確かめ: ok が偽なら、*PredicateMismatchError で panic する
 //	func MustNarrowTo[T any](v any, classify, cases string)   // 同じ確かめ: v が、union のアームの Go の型 T の値でなければ、panic する
+//	func PresentList[S ~[]E, E any](xs S) S                  // 省略可能でない配列の値を、省略可能な位置に置く値にする: nil を、長さ 0 の nil でないスライスにする
+//	func PresentIndex[M ~map[K]V, K comparable, V any](m M) M // 同じことを、インデックスの model のマップに（nil を、空の nil でないマップに）
 //
 // 値の JSON の読み書き（plugins/go/spec/go.hozo の Requirement.GO_REQ5。形の約束は plugins/language/spec/language.hozo の
 // language.contracts.Base）。基底の型の値を、JSON で読み書きする者（HTTP の本文、IR の受け渡し）は、encoding/json の代わりに、これを呼ぶ。
@@ -22,7 +24,7 @@
 // （タグに omitempty のないフィールド）のキーがない JSON と、nil を持てない Go の型の位置の null は、error（読み方の全体は、
 // 同じ要求の「読む側の決まり」）。
 //
-//	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする。空の配列と、空のインデックスの model は、値がなくても（nil でも）、[] と {} で書く
+//	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする（書く側の決まりは、Requirement.GO_REQ5 の「書く側の決まり」。決定 GO_ADR95）
 //	func UnmarshalJSON(data []byte, dst any) error   // JSON の data を、dst（ポインタ）の指す先に読む。読めない値は、error
 //	type JSONArm struct { Type reflect.Type; Keys []string; Tag, Value string; Wrap bool }   // union のアーム一つと、見分け方
 //	type JSONConst struct { At int; Key, Value string }                                      // リテラルの型のフィールド一つ

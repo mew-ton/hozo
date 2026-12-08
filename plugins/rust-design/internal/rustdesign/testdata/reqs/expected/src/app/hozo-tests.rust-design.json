@@ -1,0 +1,10 @@
+{
+  "tests": [
+    {"name": "design.Req.R1", "file": "src/app/rust_design.rs", "lines": {"start": 36, "end": 38}},
+    {"name": "design.Req.R2", "file": "src/app/rust_design.rs", "lines": {"start": 41, "end": 43}},
+    {"name": "design.Req.r3", "file": "src/app/rust_design.rs", "lines": {"start": 46, "end": 48}},
+    {"name": "design.Req.Move", "file": "src/app/rust_design.rs", "lines": {"start": 51, "end": 53}},
+    {"name": "design.Extra.X1", "file": "src/app/rust_design.rs", "lines": {"start": 56, "end": 58}},
+    {"name": "design.Extra.UnionJSON", "file": "src/app/rust_design.rs", "lines": {"start": 61, "end": 63}}
+  ]
+}

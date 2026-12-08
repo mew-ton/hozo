@@ -277,20 +277,23 @@ func scanTestRuns(t *testing.T, file, src string) []plugin.RequiredTest {
 	return out
 }
 
-// checkTestMaps は、出力のテストの対応表を、出力の Go のテキストに当てて確かめる: テストのパッケージのファイル（design.go）が
-// あるディレクトリにだけ、一つあり、中身は、そのファイルの、いちばん内側の t.Run を、行の順に、テスト一つを一行で並べたもの
-// （plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「テストの対応表」）。
+// checkTestMaps は、出力のテストの対応表を、出力の Go のテキストに当てて確かめる: テストのパッケージのファイル（design.go）の
+// ディレクトリごとに、一つあり、中身は、そのファイルの、いちばん内側の t.Run を、行の順に、テスト一つを一行で並べたもの
+// （plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「テストの対応表」）。design.go が t.Run を持たない（並べた分類のケースが、どれも
+// なくした要求）ときも、テストのない対応表を一つ出す（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））。
 func checkTestMaps(t *testing.T, files map[string]string) {
 	t.Helper()
 	want := map[string]string{} // 対応表のパス → 中身
 	for p, content := range files {
-		if isTestMap(p) || !strings.Contains(content, "t.Run(") {
+		if isTestMap(p) || filepath.Base(p) != FileName {
 			continue
 		}
-		tests := scanTestRuns(t, p, content)
-		if len(tests) == 0 {
-			t.Errorf("%s が t.Run を持つが、テストが一つもない", p)
-			continue
+		var tests []plugin.RequiredTest
+		if strings.Contains(content, "t.Run(") {
+			if tests = scanTestRuns(t, p, content); len(tests) == 0 {
+				t.Errorf("%s が t.Run を持つが、テストが一つもない", p)
+				continue
+			}
 		}
 		f := sdk.TestMapFile(path.Dir(p), TranspilerName, tests)
 		want[f.Path] = f.Content
@@ -302,7 +305,7 @@ func checkTestMaps(t *testing.T, files map[string]string) {
 		expected, ok := want[p]
 		delete(want, p)
 		if !ok {
-			t.Errorf("%s: t.Run のないディレクトリに、対応表を出した", p)
+			t.Errorf("%s: %s のないディレクトリに、対応表を出した", p, FileName)
 			continue
 		}
 		if files[p] != expected {
@@ -310,7 +313,7 @@ func checkTestMaps(t *testing.T, files map[string]string) {
 		}
 	}
 	for p := range want {
-		t.Errorf("%s を出していない（同じディレクトリのファイルが、t.Run を持つ）", p)
+		t.Errorf("%s を出していない（同じディレクトリに、%s がある）", p, FileName)
 	}
 }
 

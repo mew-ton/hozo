@@ -49,7 +49,7 @@ warning は二つ: GODESIGN_REQ13（go-design を並べた単位の名前空間�
 | GODESIGN-5 | `GODESIGN_REQ10` |
 | GODESIGN-6 | `GODESIGN_REQ11` |
 | GODESIGN-7 | `GODESIGN_REQ12` |
-| （ID なし。フローも、要求もないことの warning） | `GODESIGN_REQ13` |
+| （ID なし。フローがなく、requirements が空であることの warning） | `GODESIGN_REQ13` |
 | （ID なし。どこからも指されていない要求の warning） | `GODESIGN_REQ14` |
 
 要求のケースの名前も、前は、中身を言う名前だった。

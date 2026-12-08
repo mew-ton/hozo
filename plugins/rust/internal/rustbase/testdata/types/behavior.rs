@@ -62,6 +62,18 @@ fn optional_fields_are_left_out_when_none_and_read_null_as_none() {
     assert_eq!(from_str::<User>(&nulls).unwrap(), user());
 }
 
+/// 値がないことと、空の配列は、別の値（約束 Base.JSON の「値がないことと、空の値」）: 空の配列の `T[]?` は、キーと `[]` を書き、読んでも、空の配列
+#[test]
+fn an_empty_optional_list_is_not_an_absent_one() {
+    let mut empty = user();
+    empty.homes = Some(vec![]);
+    let json = to_string(&empty).unwrap();
+    assert!(json.contains(r#""homes":[]"#), "{json}");
+    assert_eq!(from_str::<User>(&json).unwrap().homes, Some(vec![]));
+    assert!(!to_string(&user()).unwrap().contains(r#""homes""#));
+    assert_eq!(from_str::<User>(USER).unwrap().homes, None);
+}
+
 #[test]
 fn a_missing_required_key_is_unreadable() {
     assert!(from_str::<User>(&USER.replace(r#""type":"guest","#, "")).is_err());

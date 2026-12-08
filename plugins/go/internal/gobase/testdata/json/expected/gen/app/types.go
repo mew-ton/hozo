@@ -75,3 +75,9 @@ type Drawing = types.Drawing
 
 // Note は読めない union を持つ model
 type Note = types.Note
+
+// CountsByName は名前ごとの数
+type CountsByName = types.CountsByName
+
+// Bag は袋。省略可能な配列と、省略可能なインデックスの model: 値がないことと、空の値は、別の値
+type Bag = types.Bag

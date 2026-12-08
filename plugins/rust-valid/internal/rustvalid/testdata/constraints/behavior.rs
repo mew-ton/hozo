@@ -459,6 +459,25 @@ fn test_array_count() {
     );
 }
 
+/// 省略可能な配列のフィールドに付けた length（plugins/valid/spec/valid.hozo の Check.Order の optional(T) の行）: 値がなければ（None）
+/// 確かめず、空の配列（Some(vec![])）は、要素の数 0 として確かめる。
+#[test]
+fn test_optional_array_count() {
+    expect!(Tagged {
+        tags: vec![Tag(s("a"))],
+        notes: vec![],
+        later: None,
+    });
+    expect!(
+        Tagged {
+            tags: vec![Tag(s("a"))],
+            notes: vec![],
+            later: Some(vec![]),
+        },
+        "later: count"
+    );
+}
+
 /// union の検証: 値が当たっているアームの検証を呼ぶ（この名前空間の model、別の名前空間の model と scalar）。制約のないアームは、確かめない。
 /// path に、アームの名前は入らない。型の輪の中の union（アームの値と、省略可能なフィールドが Box）。
 #[test]

@@ -88,8 +88,7 @@ func TestGeneratedUpToDate(t *testing.T) {
 // （cli、db、http、valid）は requirements.hozo。置き場は plugins/<名前>/internal/spec。
 var pluginProjects = map[string]string{
 	"cli": "requirements.hozo", "db": "requirements.hozo", "go": "go.hozo", "go-cli": "go-cli.hozo", "go-design": "go-design.hozo", "go-http": "go-http.hozo",
-	"go-sqlite": "go-sqlite.hozo", "go-valid": "go-valid.hozo", "http": "requirements.hozo", "rust": "rust.hozo", "rust-cli": "rust-cli.hozo", "rust-valid": "rust-valid.hozo",
-	"valid": "requirements.hozo",
+	"go-sqlite": "go-sqlite.hozo", "go-valid": "go-valid.hozo", "http": "requirements.hozo", "rust": "rust.hozo", "rust-cli": "rust-cli.hozo", "rust-valid": "rust-valid.hozo", "rust-design": "rust-design.hozo", "valid": "requirements.hozo",
 }
 
 // TestGeneratedPluginSpecsUpToDate は、プラグインのプロジェクトごとに、コミットされた plugins/<名前>/internal/spec/** が、

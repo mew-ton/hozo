@@ -130,6 +130,15 @@ type Note struct {
 	Loose Loose `json:"loose"`
 }
 
+// CountsByName は名前ごとの数
+type CountsByName map[string]int64
+
+// Bag は袋。省略可能な配列と、省略可能なインデックスの model: 値がないことと、空の値は、別の値
+type Bag struct {
+	Tags   []string     `json:"tags,omitempty"`
+	Counts CountsByName `json:"counts,omitempty"`
+}
+
 // 値の JSON の読み書き（runtime.MarshalJSON、runtime.UnmarshalJSON）のための表を、登録する。
 func init() {
 	runtime.RegisterJSONUnion(reflect.TypeFor[Figure](), []runtime.JSONArm{

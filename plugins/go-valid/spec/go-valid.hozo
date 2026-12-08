@@ -113,7 +113,7 @@ namespace hozo.govalid {
      * | union（`arms`）への `ref` | `if u0, ok := m.<F>.(interface{ Validate() error }); ok { violations = validAppend(violations, "<フィールド名>", u0.Validate()) }`。値が当たっているアームの値が、`Validate` を持てば、呼ぶ（値のない、省略可能な union は、インターフェースが `nil` で、当たらない）。配列やインデックスの model の中では、番号は、その深さ（`u1`、…） |
      * | インデックスの model への `ref`（値の型が T） | `for _, k0 := range validKeys(m.<F>) { x0 := m.<F>[k0]; … }`（`validKeys` は、キーを、文字列の `<` の順に並べ替えて返す補助の関数）の中で、値 `x0` について 1。道は `"<フィールド名>["+string(k0)+"]"` |
      *
-     * - 省略可能な array と、省略可能な、インデックスの model は、Go でポインタにならない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）ので、`nil` を確かめずに、`array(T)` の行と、インデックスの model の行のまま回す（値のない `T[]?` に付いた `length` を確かめるか: 未決: #517）。
+     * - 省略可能な array と、省略可能な、インデックスの model は、Go でポインタにならない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4`）ので、`nil` を確かめずに、`array(T)` の行と、インデックスの model の行のまま回す（`nil` の値は、回らない）。ただし、型が `T[]?` のフィールドに付いた `@valid.length`（2）は、`if m.<F> != nil { … }` の中に置く（確かめるかの決まりは、`plugins/valid/spec/valid.hozo` の `Check.Order` の `optional(T)` の行。決定 VALID_ADR9）。
      * - 入れ子の番号は、配列とインデックスの model で通しに振る（`x0` の中の `k1`、`x1`）。
      *
      * このケースの細部は、決定 GOVALID_ADR4 が決めた。
