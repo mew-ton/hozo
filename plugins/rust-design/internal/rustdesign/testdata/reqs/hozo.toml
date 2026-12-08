@@ -1,5 +1,6 @@
 # plugins/rust-design の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust-design/spec/rust-design.hozo の
-# Requirement.RUSTDESIGN_REQ2（出力）、RUSTDESIGN_REQ3（要求の、テストの入れ物の口）、RUSTDESIGN_REQ4（指している設計）の各行。
+# Requirement.RUSTDESIGN_REQ1（対象）、RUSTDESIGN_REQ2（出力）、RUSTDESIGN_REQ3（要求の、テストの入れ物の口）、RUSTDESIGN_REQ4（指している設計）の
+# 各行と、RUSTDESIGN_REQ6 の、断らずに通す名前（単位 names）。
 # 名前空間 design（要求の分類）と data（指している設計）には、単位を置かない。
 
 # 1: 二つの要求の分類。葉の op を持つので、基底は、テストのモジュール testkit も作る
@@ -26,7 +27,7 @@ out         = "src/tools"
 [emit.options.rust-design]
 requirements = ["design.Extra"]
 
-# 4: 名前の頭に _ を持つ要求: _Y は y、_1 は _1（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3 の「語」「数字で始まる識別子」）
+# 4: 名前の頭に _ を持つ要求: _Y は y、_1 は _1（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3 の「語」「数字で始まる識別子」。RUSTDESIGN_REQ6 の、断らない側）
 [[emit]]
 namespace   = "names"
 transpilers = ["rust", "rust-design"]

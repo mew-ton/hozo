@@ -209,7 +209,8 @@ func testMap(t *testing.T) {
 	}
 }
 
-// names は Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口）の「メソッドの名前」。
+// names は Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口）の「メソッドの名前」。RUSTDESIGN_REQ6 も、語を持つ _ で始まる名前を
+// 断らないことの確かめに使う。
 func names(t *testing.T) {
 	files := emitFixture(t, "reqs")
 	want := []string{"r1", "r2", "r3", "move_", "x1", "union_json"}

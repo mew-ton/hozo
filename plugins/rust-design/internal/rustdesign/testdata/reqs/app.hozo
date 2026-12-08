@@ -1,5 +1,6 @@
-// plugins/rust-design の統合テストの入力: plugins/rust-design/spec/rust-design.hozo の Requirement.RUSTDESIGN_REQ2（出力）、
-// Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口）、Requirement.RUSTDESIGN_REQ4（指している設計）の各行。
+// plugins/rust-design の統合テストの入力: plugins/rust-design/spec/rust-design.hozo の Requirement.RUSTDESIGN_REQ1（対象）、
+// Requirement.RUSTDESIGN_REQ2（出力）、Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口）、Requirement.RUSTDESIGN_REQ4（指している設計）の
+// 各行と、Requirement.RUSTDESIGN_REQ6 の、断らずに通す名前（名前空間 names）。
 
 /** 設計の図が持つ名前 */
 namespace design {
