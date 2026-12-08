@@ -176,6 +176,7 @@ impl tool::Leaves for ToolLeaves {
             "x5" => return Err(fail::Crashed {}.into()),
             "x6" => return Err(other("boom")),
             "x7" => return Err(tool::Busy {}.into()),
+            "x10" => return Err(fail::Busy {}.into()),
             "x9" => return Err(tool::Pending { reason: None }.into()),
             "x8" => return Err(demo::Tired {}.into()),
             _ => {}
@@ -234,6 +235,7 @@ fn tool_scenarios() {
         sc("別の名前空間の例外（終了コードなし）", &["check", "--config", "x5"], 70).err("\"error\": \"fail.Crashed\""),
         sc("宣言にない誤り", &["check", "--config", "x6"], 70).err("{\n  \"error\": \"boom\"\n}\n"),
         sc("終了コードのない例外は 70", &["check", "--config", "x7"], 70).err("\"error\": \"tool.Busy\"").no_err("\"value\""),
+        sc("別の名前空間の、同じ名前の例外（exception_busy_2。終了コードは 5）", &["check", "--config", "x10"], 5).err("{\n  \"error\": \"fail.Busy\"\n}\n"),
         sc("省略可能な引数だけを持つ例外で、どれにも値がない（value は {}）", &["check", "--config", "x9"], 3)
             .err("{\n  \"error\": \"tool.Pending\",\n  \"value\": {}\n}\n"),
         sc("宣言にない例外は 70（表示は、例外の FQN）", &["check", "--config", "x8"], 70).err("{\n  \"error\": \"demo.Tired\"\n}\n"),
