@@ -17,7 +17,7 @@ import (
 // 指す要求と、ちょうど同じであることは、golden_test.go の TestErrorCodes が確かめる。
 const (
 	codeOption       = "RUSTDESIGN_REQ5" // [emit.options.rust-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
-	codeMethod       = "RUSTDESIGN_REQ6" // Requirements のメソッドの名前が当たる
+	codeMethod       = "RUSTDESIGN_REQ6" // Requirements のメソッドの名前が、語を持たないか、当たる
 	codeFlow         = "RUSTDESIGN_REQ7" // 単位の対象の op に、prd.business.flow が付いている
 	codeNothing      = "RUSTDESIGN_REQ8" // warning: requirements が空の単位
 	codeUnreferenced = "RUSTDESIGN_REQ9" // warning: どこからも指されていない要求
