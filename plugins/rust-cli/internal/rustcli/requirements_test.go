@@ -61,6 +61,8 @@ func (requirements) RUSTCLI_REQ6(t *testing.T) {
 
 func (requirements) RUSTCLI_REQ7(t *testing.T) { rejects(t, "rustcli7", codeOption) }
 
+func (requirements) RUSTCLI_REQ9(t *testing.T) { rejects(t, "rustcli9", codeExitCode) }
+
 // ---- 断らずに、warning で知らせる要求
 
 func (requirements) RUSTCLI_REQ8(t *testing.T) {

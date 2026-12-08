@@ -200,6 +200,7 @@ func sameShape(t *testing.T) {
 // メッセージをタブで区切って。View の順、その中は返した順）。
 var diagnosticFixtures = []struct{ name, code string }{
 	{"rustcli7", codeOption},
+	{"rustcli9", codeExitCode},
 }
 
 // warningFixtures は、warning を返す入力（testdata/<名前>/）と、そのコード。
@@ -372,13 +373,17 @@ func TestHandler(t *testing.T) {
 }
 
 // TestDiagnosticPositions は、診断と warning の位置（plugins/rust-cli/spec/rust-cli.hozo の、例外の説明）。RUSTCLI_REQ7 は位置なし、
-// RUSTCLI_REQ8 は名前空間。
+// RUSTCLI_REQ8 は名前空間、RUSTCLI_REQ9 はその例外。
 func TestDiagnosticPositions(t *testing.T) {
 	_, diags, _ := emitViews(t, loadViews(t, "rustcli7"))
 	for _, d := range diags {
 		if ir.Val(d.At) != "" {
 			t.Errorf("RUSTCLI_REQ7 の位置 = %q, want なし", ir.Val(d.At))
 		}
+	}
+	_, diags, _ = emitViews(t, loadViews(t, "rustcli9"))
+	if len(diags) != 1 || ir.Val(diags[0].At) != "app.Big" {
+		t.Errorf("RUSTCLI_REQ9 の診断 = %v, want 位置 app.Big の一つだけ（i32 の端の Edge と、コマンドが投げない Unused は、断らない）", diags)
 	}
 	_, _, warnings := emitViews(t, loadViews(t, "nocommands"))
 	for _, w := range warnings {
