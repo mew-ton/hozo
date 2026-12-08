@@ -180,8 +180,8 @@ type Requirements interface {
 	// RUSTDESIGN_REQ8 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ8: rust-design を並べた単位は、requirements に分類を並べる。
 	//
 	// オプション `requirements` が空の単位（`Requirement.RUSTDESIGN_REQ1`（対象））の仕様は、断らずに、warning を一つ返す（ファイルは
-	// `Requirement.RUSTDESIGN_REQ2`（出力）のとおり）。並べた分類のケースが、どれも印 `prd.retired` の付いたものでも、warning は返さない
-	// （未決: #551）。`prd.retired` の扱いは、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ13` と同じ。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも
+	// `Requirement.RUSTDESIGN_REQ2`（出力）のとおり）。並べた分類のケースが、どれも印 `prd.retired` の付いたもののときの
+	// 扱いは、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ13` と同じ（未決: #551）。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも
 	// 返すときは、warning を返さない。
 	// 指している設計: hozo.rustdesign.NothingToTest
 	RUSTDESIGN_REQ8(t *testing.T)
