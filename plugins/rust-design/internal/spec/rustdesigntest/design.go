@@ -122,9 +122,9 @@ type Requirements interface {
 	//     いくつでも書ける。中のケースの数は、決めない。ケースを書かずに、`panic!` で落としてもよい。要求を足して、メソッドを書かなければ、
 	//     口を満たす型の `impl` が、コンパイルできない。
 	//   - **メソッドの名前**は、ケースの名前の、関数の形（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`（名前）の
-	//     決まりのすべて。`PRD_001` → `prd_001`、予約語 `Move` → `move_`）。
-	//     並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。語を持たない名前と、名前が当たる仕様は、`Requirement.RUSTDESIGN_REQ6`
-	//     （Requirements のメソッドの名前は、語を持ち、当たらない）が断る。
+	//     「語」「予約語」「数字で始まる識別子」と、表の関数の形。`PRD_001` → `prd_001`、予約語 `Move` → `move_`）。語を持たない名前と、
+	//     名前が当たる仕様は、基底の要求ではなく、`Requirement.RUSTDESIGN_REQ6`（Requirements のメソッドの名前は、語を持ち、当たらない）が断る。
+	//     並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。
 	//   - **テストの名前**（ラベル）は、要求の名前: `<分類の FQN>.<ケース>`（`design.Requirement.PRD_001`。`ide/docs/ide-chain.md`「テストの規約」の
 	//     「要求のテスト」）。
 	//   - **走らせる側**は、要求ごとに、`s.case("<要求の名前>", || { … });` を一つ。クロージャの本体は、この三行: 新しい `Suite` を作る、入れ物を
