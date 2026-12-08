@@ -54,7 +54,7 @@ type Output struct {
 }
 
 // Emit は、要求の View の出力 (U, N) の、テストのパッケージの design.go（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））を作る。読むのは、要求だけ
-// （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。フローも、要求もなければ、ファイルを
+// （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。フローがなく、requirements が空なら、ファイルを
 // 出さず warning を一つ返す。どこからも指されていない要求ごとに、warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *sdk.TranspileRequest) (*Output, error) {

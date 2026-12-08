@@ -42,7 +42,7 @@ out         = "gen/twice"
 [emit.options.go-design]
 requirements = ["design.Req", "design.Other"]
 
-# フローも、要求もなければ、口を出さないので、当たらない（warning）
+# フローがなく、requirements が空なら、口を出さないので、当たらない（warning）
 [[emit]]
 namespace   = "quiet"
 transpilers = ["go", "go-design"]

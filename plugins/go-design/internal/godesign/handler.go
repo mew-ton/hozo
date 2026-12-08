@@ -28,7 +28,7 @@ type Handler struct {
 var _ sdk.Handler = Handler{}
 
 // Emit は View.viewer の名前空間の、テストのパッケージの design.go を作る（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））。診断（GODESIGN_REQ6〜GODESIGN_REQ12）が
-// あれば Files も Warnings も空で、Errors にそれを入れる。フローも、要求もなければ、ファイルを出さず warning を一つ返す。
+// あれば Files も Warnings も空で、Errors にそれを入れる。フローがなく、requirements が空なら、ファイルを出さず warning を一つ返す。
 // 要求の transpiler が [TranspilerName] でなければ sdk.ErrUnsupported（code "unsupported"）。
 func (h Handler) Emit(req *sdk.TranspileRequest) (*plugin.TranspilerResult, error) {
 	if req == nil || req.View == nil {
