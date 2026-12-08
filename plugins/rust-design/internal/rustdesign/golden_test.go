@@ -170,8 +170,8 @@ func none(t *testing.T) {
 	if _, ok := files["src/bare/"+sdk.TestMapName(TranspilerName)]; ok {
 		t.Error("要求のない単位に、テストの対応表を出した")
 	}
-	if len(files) != 5 {
-		t.Errorf("ファイル = %v, want rust_design.rs が三つと、テストの対応表が二つ", sortedPaths(files))
+	if len(files) != 7 {
+		t.Errorf("ファイル = %v, want rust_design.rs が四つと、テストの対応表が三つ", sortedPaths(files))
 	}
 	// 並べた分類のケースが、どれも印 prd.retired の付いたもの（入力 rustdesign8 の単位 gone）も、要求のない出力（決定 RUSTDESIGN_ADR3）
 	gone := emitFixture(t, "rustdesign8")
@@ -187,7 +187,7 @@ func none(t *testing.T) {
 // （rustlang.TestMap）で作ったものと同じで、要求ごとの行の範囲は、ケースのクロージャの本体の三行。
 func testMap(t *testing.T) {
 	files := emitFixture(t, "reqs")
-	for _, dir := range []string{"src/app", "src/tools"} {
+	for _, dir := range []string{"src/app", "src/names", "src/tools"} {
 		source := dir + "/rust_design.rs"
 		tests, err := rustlang.TestMap(source, files[source])
 		if err != nil {
@@ -208,12 +208,17 @@ func testMap(t *testing.T) {
 	}
 }
 
-// names は Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口）の、メソッドの名前: ケースの名前の関数の形で、予約語なら末尾に _。
+// names は Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口）の「メソッドの名前」。
 func names(t *testing.T) {
 	files := emitFixture(t, "reqs")
 	want := []string{"r1", "r2", "r3", "move_", "x1", "union_json"}
 	if got := methods(files["src/app/rust_design.rs"]); strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("src/app/rust_design.rs のメソッド = %v, want %v", got, want)
+	}
+	// 名前の頭に _ を持つ要求: _Y は、頭の _ を落として y。_1 は、語に切ると数字で始まるので、頭に _ を一つ付けて _1
+	want = []string{"y", "_1"}
+	if got := methods(files["src/names/rust_design.rs"]); strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("src/names/rust_design.rs のメソッド = %v, want %v", got, want)
 	}
 }
 
