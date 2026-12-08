@@ -1,13 +1,17 @@
 // RUSTCLI_REQ9: 位置は、その例外。コマンドが投げうる例外の @cli.exitCode の値が、i32 に入らない仕様を断る。
-// i32 の端（2147483647）は通り、コマンドが投げない例外（Unused）は、値によらず見ない。
+// i32 の端（2147483647 と -2147483648）は通り、コマンドが投げない例外（Unused）は、値によらず見ない。
 namespace app {
   @cli.exitCode(2147483648)
   exception Big;
   @cli.exitCode(2147483647)
   exception Edge;
+  @cli.exitCode(-2147483649)
+  exception Low;
+  @cli.exitCode(-2147483648)
+  exception LowEdge;
   @cli.exitCode(9999999999)
   exception Unused;
 
   @cli.command("run")
-  export fn run(): throws Big, Edge;
+  export fn run(): throws Big, Edge, Low, LowEdge;
 }

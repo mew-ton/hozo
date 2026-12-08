@@ -4,6 +4,9 @@
 namespace fail {
   /** 外の仕組みが止まった */
   exception Crashed;
+  /** 外の仕組みが混んでいる（tool.Busy と同じ名前。例外ごとの関数の名前に _2 が付く） */
+  @cli.exitCode(5)
+  exception Busy;
 }
 
 /** ファイルを調べて書き出す道具 */
@@ -67,7 +70,7 @@ namespace tool {
   @cli.command("check")
   export fn check(in: CheckInput): CheckResult
     throws CheckFailed, ConfigInvalid, Busy, Pending
-    throws fail.Crashed;
+    throws fail.Crashed, fail.Busy;
 
   /** 書き出す（内部の op。サブコマンドではない） */
   fn write(in: EmitInput, checked: CheckResult): EmitResult
@@ -80,7 +83,7 @@ namespace tool {
   @cli.command("emit")
   export fn emit(in: EmitInput): EmitResult
     throws CheckFailed, ConfigInvalid, Busy, Pending, UnknownName
-    throws fail.Crashed
+    throws fail.Crashed, fail.Busy
   {
     val checked = check({ config: in.config });
     return write(in, checked);

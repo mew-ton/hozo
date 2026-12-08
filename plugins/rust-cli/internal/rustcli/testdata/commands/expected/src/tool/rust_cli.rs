@@ -38,6 +38,7 @@ fn run_check(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
             hozo_runtime::cli::thrown::<super::Busy>(70, exception_busy),
             hozo_runtime::cli::thrown::<super::Pending>(3, exception_pending),
             hozo_runtime::cli::thrown::<crate::fail::Crashed>(70, exception_crashed),
+            hozo_runtime::cli::thrown::<crate::fail::Busy>(5, exception_busy_2),
         ]),
     }
 }
@@ -71,6 +72,7 @@ fn run_emit(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
             hozo_runtime::cli::thrown::<super::Busy>(70, exception_busy),
             hozo_runtime::cli::thrown::<super::Pending>(3, exception_pending),
             hozo_runtime::cli::thrown::<crate::fail::Crashed>(70, exception_crashed),
+            hozo_runtime::cli::thrown::<crate::fail::Busy>(5, exception_busy_2),
             hozo_runtime::cli::thrown::<super::UnknownName>(64, exception_unknown_name),
         ]),
     }
@@ -114,5 +116,7 @@ fn exception_pending(e: &super::Pending, v: &mut hozo_runtime::cli::Fields) {
 }
 
 fn exception_crashed(_: &crate::fail::Crashed, _: &mut hozo_runtime::cli::Fields) {}
+
+fn exception_busy_2(_: &crate::fail::Busy, _: &mut hozo_runtime::cli::Fields) {}
 
 fn exception_unknown_name(_: &super::UnknownName, _: &mut hozo_runtime::cli::Fields) {}
