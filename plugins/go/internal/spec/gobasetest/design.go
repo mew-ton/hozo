@@ -176,7 +176,7 @@ type Requirements interface {
 	// | `datetime` / `duration` | `time.Time` / `time.Duration` |
 	// | `date` / `time` | `runtime.Date` / `runtime.TimeOfDay`（Go に、日付だけ、時刻だけの型がないので、パッケージ runtime の説明（plugins/go/runtime/doc.go）が持つ） |
 	// | `unknown`（`main/docs/types.md`「型の種類」の「unknown」） | `any`。中の値は、入れた側の Go の値（基底は、作り変えない）。`runtime.UnmarshalJSON` が JSON から読んだ値の形は、Requirement.GO_REQ5（JSON）の「読む側の決まり」の「`unknown` の値の Go の形」（数は `json.Number`） |
-	// | `optional(T)` | T が `array`、`unknown`、インデックスの model への `ref`、union（`arms`）への `ref` ならそのまま（`nil` が「なし」）。それ以外は `*T`。`array` とインデックスの model では、長さ 0 の `nil` でない値が、空の値（値がないことと、空の値は、別の値: `plugins/language/spec/language.hozo` の `Base.JSON`。決定 GO_ADR95） |
+	// | `optional(T)` | T が `array`、`unknown`、インデックスの model への `ref`、union（`arms`）への `ref` ならそのまま（`nil` が「なし」）。それ以外は `*T`。`array` とインデックスの model では、長さ 0 の `nil` でない値が、空の値（値がないことと、空の値は、別の値: `plugins/language/spec/language.hozo` の `Base.JSON`。決定 GO_ADR95）（未決: #546） |
 	// | `array(T)` | `[]T` |
 	// | model への `ref` | 構造体の型。インデックスの model なら、名前付きのマップの型（「model」） |
 	// | scalar への `ref` | 名前付きの型 |
