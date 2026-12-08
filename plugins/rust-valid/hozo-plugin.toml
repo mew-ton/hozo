@@ -2,7 +2,7 @@
 name     = "rust-valid"
 # このディレクトリの main パッケージを、WASM（GOOS=wasip1 GOARCH=wasm）にビルドしたもの。リポジトリには、入れない（docs/testing.md「プラグインの WASM」）
 wasm     = "plugin.wasm"
-protocol = "0.33"
+protocol = "0.34"
 
 # 提供するトランスパイラは一つ。Rust の基底 rust に相乗りする。語彙は提供しない。オプションはない（[emit.options.rust-valid] にキーがあれば RUSTVALID_REQ10）
 [[transpiler]]

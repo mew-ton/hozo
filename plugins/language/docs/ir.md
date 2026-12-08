@@ -21,7 +21,7 @@ TypeScript 風の記法で書く。`?` は省略可（JSON での扱いは「JSO
 
 ```ts
 interface Program {
-  version: "0.33";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
+  version: "0.34";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
   namespaces: Namespace[];        // グローバルは name "" の Namespace として先頭に置く
   binds: Bind[];
 }
@@ -569,7 +569,7 @@ interface Bind {
 
 ```ts
 interface View {
-  version: "0.33"; 
+  version: "0.34"; 
   viewer: string;                 // 見る側の名前空間の FQN
   config: NamespaceConfig;        // この View の単位での viewer の設定
   files: string[];                // この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル
@@ -629,6 +629,9 @@ interface NamespaceConfig {       // 単位 U での名前空間 N の設定
                                   // 順序は、キーの辞書順（入れ子のテーブルも）
   seams: Record<string, string>;  // U の継ぎ目（main/docs/config.md「継ぎ目」）。キーは、継ぎ目を持つデコレータの FQN、値は、それをマニフェストの seams で
                                   // 宣言した U のトランスパイラの名前（一つに決まる。CFG_REQ16）。順序は、キーの辞書順。なければ {}
+  languageOptions: Record<string, Record<string, unknown>>;   // U のトランスパイラの、マニフェストの language_options（plugins/language/docs/plugin-protocol.md「マニフェスト」）。
+                                  // キーはトランスパイラの名前、値は表を JSON に写したもの（options と同じ写し方）。書いていないトランスパイラのキーはない。
+                                  // 順序は、キーの辞書順（入れ子の表も）。なければ {}
 }
 
 interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
@@ -641,7 +644,7 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 ```
 
 - `Program` 全体を渡すのは、トランスパイラが参照先（別の名前空間の型、語彙の宣言、`in` の外の宣言）を自分で探さなくて済むようにするため。何を出力するかは、基底が `View` だけから決める（Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）。`View` のうち、相乗りが基底の形を知るのに使う項目は `plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」。
-- `config.seams` は、仕様（`Program`）からではなく、単位のトランスパイラのマニフェストから作る。同じ名前空間でも、単位ごとに違いうる（`namespaces[N]` の要素ごとに、その単位のものを持つ）。
+- `config.seams` と `config.languageOptions` は、仕様（`Program`）からではなく、単位のトランスパイラのマニフェストから作る。同じ名前空間でも、単位ごとに違いうる（`namespaces[N]` の要素ごとに、その単位のものを持つ）。
 - `files` は、トランスパイラが単位の対象の宣言を見分けるための最小の情報。宣言ごとの印を `Program` に足さないのは、`Program` を単位によらず同じにするため。合成した model（`<viewer>.<op 名>$<引数名>`）の `span` は元の引数のもので、op と同じファイルになる。
 - `namespaces` に入るのは、どれかの単位が出力する名前空間（`main/docs/config.md`「単位の対象」「in」）。同じ名前空間を複数の単位が出力していれば、値は複数の要素を持つ。`namespaces[viewer]` のうち `index` が `config.index` と同じ要素が、この View の単位のもの。別の名前空間の型の置き場（`main/docs/config.md`「型の置き場」）は、`namespaces[M]` の要素のうち、`index` が `config.index` と同じもの、なければ `base` が `config.base` と同じ最初のもの。
 - `ViewedSignature.params` と、それが合成する model（`<viewer>.<op 名>$<引数名>`）は、`bind` で埋まる位置を呼ぶ側の引数から消した形が要るトランスパイラ（別のプロセスの op を呼ぶ口を作るもの）のためのもの。Go の基底は使わない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）。
@@ -659,7 +662,7 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 
 ```ts
 interface Spec {                  // 出力に依らない部分。要求に、一度だけ
-  version: "0.33";                 // View.version
+  version: "0.34";                 // View.version
   namespaces: Record<string, NamespaceConfig[]>;   // View.namespaces
   program: Program;               // 全体そのまま。合成した model（ViewedSignature.params）は、含まない
 }
@@ -688,7 +691,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.33"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 MAIN_ADR45）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.34"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 MAIN_ADR45）は、0.6 の中にある。
 
 **版が覆うもの**（決定 LANG_ADR67）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
@@ -698,6 +701,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
+| 0.34 | `NamespaceConfig` に `languageOptions`（単位のトランスパイラの、マニフェストの `language_options`。決定 LANG_ADR164）を足した。マニフェストの `[[transpiler]]` に、表 `language_options` を足した（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）。足すだけの変更（ほかの構造と、やり取りの形は、0.33 と同じ） |
 | 0.33 | `MatchArm.body` に、アームのブロック（`kind: "block"`）を足した（決定 MAIN_ADR336、LANG_ADR112）。ブロックの文は、ほかのブロックと同じ `Statement[]` で、`disjoint` のアームの中に、`try` の文が現れうる。足すだけの変更（ほかの構造と、やり取りの形は、0.32 と同じ） |
 | 0.32 | 宣言に `Ambient`（`kind: "ambient"`）を足した。`Exception` に、省ける `shape` と `body` を足した。`Atom` に、`list`、`coalesce`、`ambient`、`caught` を足した。`MatchArm` に、省ける `arm` を足した（決定 MAIN_ADR178、MAIN_ADR328〜MAIN_ADR333、MAIN_ADR335）。列挙のアームの値は、`literal` で渡すので、形は増えない |
 | 0.31 | やり取りの形: 応答の warning（`emit`、`read`、`import` の応答の `warnings` の要素）に、省ける `code` を足した。あれば、hozoc は、それを、warning の診断のコードにする（`warning[GOSQL_REQ22]`。なければ `PLG_REQ4`。`plugins/language/docs/plugin-protocol.md`「emit」、決定 LANG_ADR110）。足すだけの変更（IR の構造は、0.30 と同じ） |

@@ -351,7 +351,7 @@ type EntryTargetKindClassify struct{}
 
 // Program は IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/docs/ir.md「原則」の「宣言の順序は出現順」に従う
 type Program struct {
-	// この文書の版（今は "0.33"）
+	// この文書の版（今は "0.34"）
 	Version string `json:"version"`
 	// 名前空間の列。グローバルは name "" として先頭
 	Namespaces []Namespace `json:"namespaces"`

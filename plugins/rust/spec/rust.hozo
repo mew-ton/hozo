@@ -22,7 +22,8 @@
  *
  * 基底が出すのは、語彙を知らなくても、仕様と設定だけから一通りに決まるもの: 型、op の関数の形、実装を受け取る口（trait。
  * read と効果は、状態の単位のメソッド）、配線の本体、単位のトランスパイラが宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））、
- * それらを持つ構造体 Impl。「設定」は、hozo.toml と、単位のトランスパイラのマニフェスト（View.config）。
+ * それらを持つ構造体 Impl。「設定」は、hozo.toml と、単位のトランスパイラのマニフェスト（View.config。マニフェストの language_options を含む）。
+ * 型ごとの確かめる口（トレイト hozo_runtime::Validate の impl。Requirement.RUST_REQ4（型）の「確かめる口」）も出すが、その中身は、単位の相乗りが埋める。
  * 語彙に固有のもの（制約を確かめる関数、HTTP のハンドラ、表と SQL、CLI）は、出さない: それは、この形の上に相乗りするトランスパイラが足す。
  * 型を写す op の中身も、機械的に決まる場合を含めて、出さない（写すのは、人が書く葉の op）。
  *
@@ -87,7 +88,7 @@ namespace hozo.rustbase {
      * | ファイル | 中身（この順） |
      * |---|---|
      * | `mod.rs` | 「mod.rs」 |
-     * | `types.rs` | model、scalar、union、exception、effect を、宣言の順に一つずつ（Requirement.RUST_REQ4（型））。model、scalar、union は、すぐ後ろに、JSON の読み書きの `impl`（Requirement.RUST_REQ5（JSON の読み書き）） |
+     * | `types.rs` | model、scalar、union、exception、effect を、宣言の順に一つずつ（Requirement.RUST_REQ4（型））。model、scalar、union は、すぐ後ろに、JSON の読み書きの `impl`（Requirement.RUST_REQ5（JSON の読み書き））と、確かめる口の `impl`（Requirement.RUST_REQ4（型）の「確かめる口」） |
      * | `ops.rs` | `Ops`、`Leaves`、`<M>Ops`（名前空間の FQN の辞書順）、`Seams`、構造体 `Impl`、`impl Impl`（`new` と、`Impl` のメソッドのうち配線の本体でないもの。op の宣言順）、`impl Ops for Impl`（Requirement.RUST_REQ7（実装を受け取る口））。N の op が一つもなければ作らない |
      * | `states.rs` | 状態の単位（基底の状態と、述語で決まる状態の分類を、宣言順に）。入口の確かめを持つ単位は、trait のすぐ後ろに、包む型 `Checked<状態>State` と、その `impl`（同「効果の入口の確かめ」） |
      * | `classify.rs` | 述語で決まる分類の、enum、述語の trait、判定の関数（宣言順。同「分類」） |
@@ -179,7 +180,7 @@ namespace hozo.rustbase {
      * - ファイルは、N のディレクトリに、一つ。名前は、トランスパイラの名前の `-` を `_` にしたものに `.rs`（トランスパイラ `rust-http` なら `rust_http.rs`）。`mod.rs` が、その名前のモジュールを宣言する（「mod.rs」）ので、**出すものがない名前空間にも、いつも出す**（なければ、コンパイルできない）。
      * - 相乗りのファイルは、自分のモジュールなので、その中の名前は、基底の名前とも、ほかの相乗りの名前とも、当たらない。N の名前は、`super::` で引く。`Impl` のフィールドは、相乗りのモジュールから見える（Requirement.RUST_REQ7（実装を受け取る口）の「Impl」）。
      * - 型にメソッドを足す相乗りも、自分のファイルに書く（Rust は、同じクレートの中なら、型を定義したモジュールの外にも、`impl` を書かせる）。
-     * - 関数の引数の並び（Requirement.RUST_REQ6（op の形））を決めるのは基底だけで、相乗りは変えられない。相乗りが基底の出力に足せるのは、自分のファイルと、宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））だけ。
+     * - 関数の引数の並び（Requirement.RUST_REQ6（op の形））を決めるのは基底だけで、相乗りは変えられない。相乗りが基底の出力に足せるのは、自分のファイルと、宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））と、マニフェストの `language_options` で申告した確かめる口の中身（Requirement.RUST_REQ4（型）の「確かめる口」）だけ。
      * - 相乗りが、基底の名前と置き場を求める方法の持ち主は `plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」。`rust` が、そのために外へ出す Go のパッケージは、二つ（決定 RUST_ADR69）。公開の関数の一覧の持ち主は、それぞれのパッケージの説明（`doc.go`）。
      *
      *   | パッケージ | 中身 | import してよいもの |
@@ -259,7 +260,7 @@ namespace hozo.rustbase {
      * | `case(C, cases, of)` | `of` の型（絞り込みは Rust の型にしない） |
      * | リテラルの型（`literal`。`main/docs/types.md`「リテラルの型」） | 取りうる値が、一つしかない型。**合わない値を、Rust の型で、作れなくする**。model のフィールドの型そのものなら、構造体に、フィールドを持たない（「model」）。union のアームの型そのものなら、値を持たないヴァリアント（「union」）。ほかの位置に使う仕様は、`Requirement.RUST_REQ21`（リテラルの型を使うのは、基底が Rust の形を持つ位置だけ）が断る |
      *
-     * `never` は、型の位置に出ない（Requirement.RUST_REQ6（op の形））。別の名前空間の型は、完全なパスで書く（Requirement.RUST_REQ2（配置）の「モジュールとパス」）。JSON の読み書きは、`derive` ではなく、型の後ろの `impl`（Requirement.RUST_REQ5（JSON の読み書き））。
+     * `never` は、型の位置に出ない（Requirement.RUST_REQ6（op の形））。別の名前空間の型は、完全なパスで書く（Requirement.RUST_REQ2（配置）の「モジュールとパス」）。JSON の読み書きは、`derive` ではなく、型の後ろの `impl`（Requirement.RUST_REQ5（JSON の読み書き））。その後ろに、確かめる口の `impl`（「確かめる口」）。
      *
      * ### model
      *
@@ -358,6 +359,32 @@ namespace hozo.rustbase {
      *     Node(Box<TreeNode>),
      * }
      * ```
+     *
+     * ### 確かめる口
+     *
+     * N の model、scalar、union のどれにも、トレイト `hozo_runtime::Validate`（値の制約を確かめる口。形の持ち主は `plugins/rust-valid/spec/rust-valid.hozo` の
+     * `Requirement.RUSTVALID_REQ6`）の `impl` を、JSON の読み書きの `impl` の後ろに一つ出す。中身は、単位の**確かめる口を埋める相乗り**（マニフェストの
+     * `[transpiler.language_options]` の `fills` に `"validate"` を書いたトランスパイラ。`plugins/language/docs/plugin-protocol.md`「マニフェスト」の
+     * `language_options`）の数で決まる。決定 RUST_ADR78。
+     *
+     * | 埋める相乗り | `impl` |
+     * |---|---|
+     * | ない | `impl hozo_runtime::Validate for <型> {}`（トレイトの既定のメソッドが `Ok(())` を返す） |
+     * | 一つ | `validate` が、`self.<相乗りのモジュールの名前>_validate()` を返す |
+     * | 二つ以上 | `validate` が、`let mut violations = Vec::new();` の後、単位の `transpilers` の順に `hozo_runtime::valid::append(&mut violations, "", self.<相乗りのモジュールの名前>_validate());` を一行ずつ、最後に `hozo_runtime::valid::finish(violations)` |
+     *
+     * ```rust
+     * impl hozo_runtime::Validate for User {
+     *     fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+     *         self.rust_valid_validate()
+     *     }
+     * }
+     * ```
+     *
+     * - 相乗りのモジュールの名前は、Requirement.RUST_REQ2（配置）の「相乗りのファイル」。メソッドは、埋める相乗りが、自分のモジュールに出す（基底は、出さない）。
+     * - `impl` の前の行に、コメントを付けない。
+     * - 基底が `language_options` で読む鍵は `fills` だけで、値は文字列の配列、要素は `"validate"` だけ。それ以外の鍵か値を持つマニフェストのトランスパイラが
+     *   単位にあれば、マニフェストの誤りで、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
      */
     RUST_REQ4;
 

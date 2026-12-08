@@ -15,7 +15,7 @@
 ```toml
 name     = "go-http"            # プラグインの名前
 wasm     = "plugin.wasm"        # プラグインの本体（WASM）。マニフェストのディレクトリからの相対パス。語彙を配るだけのプラグインは、省く
-protocol = "0.33"               # このプラグインが話す plugins/language/docs/ir.md の version。0.x の間は、hozoc の版と、ぴったり同じ（「版の合わせ方」）
+protocol = "0.34"               # このプラグインが話す plugins/language/docs/ir.md の version。0.x の間は、hozoc の版と、ぴったり同じ（「版の合わせ方」）
 
 vocabulary = []                 # このプラグインが提供する語彙。マニフェストからの相対パス。省略時は []
 contracts  = []                 # 約束の名前空間: どの単位の対象にもならない名前空間。省略時は []
@@ -27,6 +27,8 @@ requires    = ["go", "go-valid", "http"]   # このトランスパイラが依�
 unsupported = []                # 意味を保てない記法（デコレータの FQN）。使われていれば CFG_REQ2。省略時は []
 seams       = []                # 継ぎ目を要るデコレータの FQN（main/docs/config.md「継ぎ目」）。例: ["rate.limited"]。省略時は []
 interprets  = ["http.get", "http.post"]   # 解釈するデコレータの FQN（main/docs/config.md「解釈するトランスパイラ」）。省略時は []
+
+[transpiler.language_options]   # 単位の基底への申告。中身は、言語（language）の基底が決める。テーブルごと省ける
 
 [read]                          # 語彙のプラグインが書く（「語彙のプラグイン」）。テーブルごと省けば、語彙のプラグインではない
 namespaces = ["rate"]           # 読み解く語彙の名前空間の FQN。一つ以上
@@ -69,10 +71,15 @@ enabled = false                 # true なら hozoc tests で direction "coverag
   - 書くのは、汎用のデコレータの FQN か、名前付きデコレータの FQN。その FQN のデコレータが宣言されているかは、確かめない（`seams` と同じ）。ワイルドカードはない。
   - 文字列の配列でない、空の文字列がある、同じ FQN を二度書く、は MAN_REQ3。
   - 書いたとおりに解釈しているかを、hozoc は確かめない（プラグインの申告）。
+- **`language_options`** は、このトランスパイラの言語（`language`）の基底が読む申告の表（決定 LANG_ADR164）。基底が出す形のうち、単位にどのトランスパイラが並ぶかで変わるもの（基底 `rust` では、型ごとの確かめる口を、どの相乗りが埋めるか）を、基底が、ほかのトランスパイラの出力を見ずに知るためのもの。
+  - 鍵と値の意味、申告どうしの食い違いの扱いの持ち主は、その言語の基底の仕様（基底 `rust` は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」）。hozoc は、中身を読まない。
+  - 表でない値は MAN_REQ3。表の中身は、確かめない。
+  - hozoc は、単位のトランスパイラのうち、これを書いたものの表を、`View.config.languageOptions` に入れて、単位のどのトランスパイラにも渡す（`plugins/language/docs/ir.md`「View」の `NamespaceConfig`）。
+  - 基底（トランスパイラへの依存がない）も書ける。オプションによらない。
 - 言語を持つのはトランスパイラで、プラグインは持たない（一つのプラグインが言語の違うトランスパイラを提供してよい）。単位の言語の決め方は `main/docs/config.md`「基底と相乗り」。
 - トランスパイラが受け取るオプション（`main/docs/config.md`「オプション」）は、マニフェストには書かない。キーと値の型を確かめるのはトランスパイラ自身で、一覧はそのプラグインの文書が持つ。
 - `protocol` が、hozoc の `plugins/language/docs/ir.md` の `version` と合わなければ MAN_REQ1（「版の合わせ方」。省いたときも、合わないものとして MAN_REQ1）。
-- 省いたときの値: `vocabulary` と `contracts` は `[]`、`[[transpiler]]` はなし、`requires` と `unsupported` と `seams` と `interprets` は `[]`、`[read]` はなし（語彙のプラグインではない）、`[import]` は `formats = []`（`import` を持たない）、`[coverage]` は `enabled = false`（`coverage` を呼ばない）。`name` と `wasm` は省けない（MAN_REQ3）。
+- 省いたときの値: `vocabulary` と `contracts` は `[]`、`[[transpiler]]` はなし、`requires` と `unsupported` と `seams` と `interprets` は `[]`、`language_options` はなし（`View.config.languageOptions` に、そのトランスパイラの鍵がない）、`[read]` はなし（語彙のプラグインではない）、`[import]` は `formats = []`（`import` を持たない）、`[coverage]` は `enabled = false`（`coverage` を呼ばない）。`name` と `wasm` は省けない（MAN_REQ3）。
 - 前にあった `[check]`（検査のための頼みごと direction `check` を、呼ぶか）は、なくした（決定 LANG_ADR61。「検査のための頼みごとを、なくしたこと」）。書けば、知らないキーで MAN_REQ3。
 - `vocabulary` の `.hozo` の読み込みは `main/docs/vocab.md`「読み込み」。
 - **`contracts`** は、約束の名前空間の一覧（決定 MAIN_ADR293）: このプラグインの語彙を読むプロジェクトで、ここに書いた名前空間と、その下は、どの単位の対象にもならない（`main/docs/config.md`「単位の対象」）。語彙のプラグインが、語彙を実装するトランスパイラの満たす約束（`http.contracts` など）を、語彙を使うプロジェクトの出力に出さないために書く。その名前空間が、宣言されているかは、確かめない。
@@ -229,7 +236,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 **今は、0.x で、ぴったり合わせる**（決定 LANG_ADR77）: マニフェストの `protocol` が、hozoc の版と、同じでなければ MAN_REQ1。要求の `protocol` が、プラグインの話す版と、同じでなければ、`code: "protocol"` の `error`。下の表の合わせ方（小さい版の大小）は、1.0（最初に、外へ出す版）から効く: 大きい版が 0 の間は、hozoc も SDK も、同じ版だけを、合う、とする。
 
-版は「大きい版.小さい版」（`0.33`）で、hozoc の版は `plugins/language/docs/ir.md`「版」が持つ。足すだけの変更は、小さい版を上げ、壊す変更は、大きい版を上げる（上げ方の持ち主は、同じ見出し。決定 LANG_ADR63）。
+版は「大きい版.小さい版」（`0.34`）で、hozoc の版は `plugins/language/docs/ir.md`「版」が持つ。足すだけの変更は、小さい版を上げ、壊す変更は、大きい版を上げる（上げ方の持ち主は、同じ見出し。決定 LANG_ADR63）。
 
 | 比べる所 | 合う | 合わなければ |
 |---|---|---|
@@ -268,9 +275,9 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ```jsonc
 // 要求
-{ "protocol": "0.33", "direction": "read",
+{ "protocol": "0.34", "direction": "read",
   "spec": {                               // 仕様: emit の spec と同じ形（plugins/language/docs/ir.md「まとめた形」の Spec）
-    "version": "0.33",
+    "version": "0.34",
     "namespaces": { /* 名前空間の FQN → その名前空間を出力する単位ごとの設定。単位がなければ {} */ },
     "program": { /* plugins/language/docs/ir.md の Program */ } } }
 
@@ -289,9 +296,9 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ```jsonc
 // 要求
-{ "protocol": "0.33", "direction": "emit",
+{ "protocol": "0.34", "direction": "emit",
   "spec": {                               // 仕様: 出力に依らない部分（plugins/language/docs/ir.md「まとめた形」の Spec）。一度だけ
-    "version": "0.33",
+    "version": "0.34",
     "namespaces": { /* 名前空間の FQN → その名前空間を出力する単位ごとの設定 */ },
     "program": { /* plugins/language/docs/ir.md の Program */ } },
   "outputs": [                            // このプラグインが受け持つ出力（「起動」）。単位の設定の順、名前空間の IR の順
@@ -332,7 +339,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ```jsonc
 // 要求
-{ "protocol": "0.33", "direction": "coverage",
+{ "protocol": "0.34", "direction": "coverage",
   "coverage": { "path": "/home/me/shop/cover.out", "content": "mode: set\n..." },   // hozoc tests に渡された、カバレッジのファイル
   "files": [ "gen/server/servertest/http.go", "gen/server/servertest/leaves.go" ],  // 実行された行を知りたいファイル
   "outputs": [ { "index": 5, "base": "go", "dir": "gen/server", "options": { "go": { "module": "example.com/shop-server" } }, /* … */ } ] } // files を出した出力の設定
@@ -357,7 +364,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 ### import
 
 ```jsonc
-{ "protocol": "0.33", "direction": "import", "format": "openapi", "files": [ { "path": "openapi.yaml", "content": "..." } ] }
+{ "protocol": "0.34", "direction": "import", "format": "openapi", "files": [ { "path": "openapi.yaml", "content": "..." } ] }
 
 { "ir": { /* plugins/language/docs/ir.md の Program */ }, "warnings": [ /* 同上 */ ] }
 ```

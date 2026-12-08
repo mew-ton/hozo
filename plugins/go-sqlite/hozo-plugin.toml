@@ -1,7 +1,7 @@
 # go-sqlite のマニフェスト（決定 LANG_ADR91、DB_ADR21。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-sqlite"
 wasm     = "plugin.wasm"
-protocol = "0.33"
+protocol = "0.34"
 
 # 提供するトランスパイラは一つ。Go の基底 go に相乗りする。語彙は提供しない。オプションはない（[emit.options.go-sqlite] にキーがあれば GOSQL_REQ15）
 [[transpiler]]

@@ -1,7 +1,7 @@
 # テストの fixture: 語彙を提供するプラグイン。中身は、にせもの（main/tests/rules_test.go の placeFakes）
 name       = "vocplug"
 wasm       = "plugin.wasm"
-protocol = "0.33"
+protocol = "0.34"
 vocabulary = ["v.hozo"]
 
 [[transpiler]]

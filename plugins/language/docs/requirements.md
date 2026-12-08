@@ -68,7 +68,7 @@
 
 ### 版
 
-決定 LANG_ADR63。今の版は、0.33 で、hozoc とプラグインは、版を、ぴったり合わせる。1.0 は、最初に、外へ出す版が名乗り（同 LANG_ADR77）、そこから先は、足すだけの変更で、古いプラグインが、止まらない: 版の上げ方の持ち主は `plugins/language/docs/ir.md`「版」、合わせ方と、知らない項目の扱いの持ち主は `plugins/language/docs/plugin-protocol.md`「版の合わせ方」。
+決定 LANG_ADR63。今の版は、0.34 で、hozoc とプラグインは、版を、ぴったり合わせる。1.0 は、最初に、外へ出す版が名乗り（同 LANG_ADR77）、そこから先は、足すだけの変更で、古いプラグインが、止まらない: 版の上げ方の持ち主は `plugins/language/docs/ir.md`「版」、合わせ方と、知らない項目の扱いの持ち主は `plugins/language/docs/plugin-protocol.md`「版の合わせ方」。
 
 ### 決めていないこと
 
