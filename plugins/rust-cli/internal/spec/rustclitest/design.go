@@ -57,7 +57,7 @@ type Requirements interface {
 	// RUSTCLI_REQ2 は、要求 hozo.rustcli.Requirement.RUSTCLI_REQ2: 引数の解釈の、Rust での書き方。振る舞い（コマンドラインの形、フラグと位置引数と環境変数、値が与えられなかったときの扱い、誤りと終了コード、
 	// 制約の確かめ）は、語彙 cli の約束 `plugins/cli/spec/cli.hozo` の `cli.contracts.Run.Arguments`（引数の解釈）。
 	//
-	//   - フィールドの値の型は、生成したコードには書かない: 補助 `Line::field` が、型引数 `T` で受け取り、`T` は、Rust のコンパイラが、入力の構造体の
+	//   - フィールドの値の Rust の型は、生成したコードには書かない: 補助 `Line::field` が、型引数 `T` で受け取り、`T` は、Rust のコンパイラが、入力の構造体の
 	//     フィールドの位置（`Requirement.RUSTCLI_REQ3`（コマンドごとの関数）の `read.take(f<n>)`）から決める。
 	//   - 値を取らないフラグか（`T` が `bool` か、それを読む型か）、残りの位置引数を受け取るか（`T` が `Vec` か）は、
 	//     補助が、実行時に、`T` の JSON の読み方（`hozo_runtime::Json` の `read`）に、値を持たない読み手を渡して、`T` が求める読み方から見る
@@ -66,13 +66,12 @@ type Requirements interface {
 	//     `str::parse::<f64>`、`boolean` は `str::parse::<bool>`（`true` と `false` だけ）。scalar は、元の型で読んでから、scalar の型にする
 	//     （基底の `Json` の `impl` が、そうする）。綴りを約束でそろえるかは、未決: #526。
 	//   - `@cli.default(<リテラル>)` の値は、リテラルを文字列にしたもの（`Requirement.RUSTCLI_REQ3` の「補う値の文字列」）を、コマンドラインの値と同じ読み方で、
-	//     フィールドの型に読む。値がフィールドの制約に合うかは、生成のときに確かめない（決定 LANG_ADR138、RUSTCLI_ADR7）。
+	//     フィールドの型に読む。
 	//   - 値が与えられず、`@cli.required` も `@cli.default` もないフィールドは、零値: `Option` は `None`、`Vec` は空、`String` は空、`i64` は 0、`f64` は 0、
 	//     `bool` は `false`（scalar は、元の型の零値を、scalar の型にしたもの）。
 	//   - 解釈した入力の制約を確かめる。入力が `hozo_runtime::Validate`（`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`）を
 	//     持つかどうかで、出すコードを変えない: 入力を持つどのコマンドにも、同じ `hozo_runtime::validate_input!(&in_)` を出す。マクロが、
-	//     コンパイルのときに、入力の型が `Validate` を持つかを見て、持てば `validate` を呼び、持たなければ `Ok(())`（決定 RUSTCLI_ADR4。未決: #543）。入力の model の型の置き場の単位が `rust-valid` を
-	//     並べているかは、確かめない（未決: #544）。
+	//     コンパイルのときに、入力の型が `Validate` を持つかを見て、持てば `validate` を呼び、持たなければ `Ok(())`（決定 RUSTCLI_ADR4。未決: #543）。
 	//     違反のメッセージは、`Violation` の `path` と `constraint` を `<path>: <constraint>` にし、`; ` でつないだもの（`path` が空なら `constraint` だけ）。
 	//
 	// 指している設計: なし
@@ -115,7 +114,9 @@ type Requirements interface {
 	// （docs/testing.md「プラグインの統合テスト」）。
 	//
 	//   - 名前は `run_<op>`。`<op>` は、op の名前の関数の形（`rustlang.FuncForm`。`dryRun` は `dry_run`）。引数は `ops`、`p`、`io` の三つで、どのコマンドも同じ。
-	//   - **行**: 入力のフィールドごとに、`let f<n> = line.field("<フィールドの名前>", "<一行の説明>");` を一行（`n` は、フィールドの順に 0 から）。その後に、
+	//   - **行**: 入力のフィールドごとに、`let f<n> = line.field("<フィールドの名前>", "<一行の説明>", "<型の名前>");` を一行（`n` は、フィールドの順に 0 から。
+	//     `<型の名前>` は、フィールドの宣言の型から `?` と `[]` を外した型の名前: 核の型なら、その名前（`string`、`int`、`float`、`boolean`）、scalar なら、
+	//     その宣言の名前（名前空間を付けない）。使い方の `<型の名前>`（`Requirement.RUSTCLI_REQ5`）に出る）。その後に、
 	//     フィールドに付いた cli のデコレータごとに一行、デコレータを書いた順に: `flag` なら `line.flag(f<n>, "<名前>");`、`env` なら
 	//     `line.env(f<n>, "<名前>");`、`arg(k)` なら `line.arg(f<n>, k);`、`required` なら `line.required(f<n>);`、`default(<リテラル>)` なら
 	//     `line.or_default(f<n>, "<補う値の文字列>");`。`<名前>` は、デコレータの引数。省いていれば、フィールドの名前。`<フィールドの名前>` は、仕様の
@@ -175,8 +176,7 @@ type Requirements interface {
 	//
 	//   - コマンドごとの使い方は、補助 `Line` が、並べた行（`Requirement.RUSTCLI_REQ3`（コマンドごとの関数））から、実行時に作る。値を取らないフラグと、
 	//     残りを受け取る位置引数の書き方は、`Requirement.RUSTCLI_REQ2`（引数の解釈の、Rust での書き方）の、実行時に見た読み方で決める。
-	//   - フラグの `<型の名前>` は、`std::any::type_name::<T>()` の、`Option<…>` と `Vec<…>` を外した型の名前: `String` は `string`、`i64` は `int`、`f64` は
-	//     `float`、`bool` は `boolean`、それ以外（scalar の構造体）は、パスの最後の要素（例: scalar `Path` は `Path`）（決定 RUSTCLI_ADR3。未決: #545）。
+	//   - フラグの `<型の名前>` は、行の `<型の名前>`（`Requirement.RUSTCLI_REQ3`（コマンドごとの関数）の「行」）。
 	//   - 表の左の欄は、いちばん長い左の欄の、バイトの数に、空白三つを足した幅にそろえる。右の欄（説明と付記）が空の行は、左の欄だけ（行末に空白を残さない）。
 	//     付記 `default: <値>` の値は、補う値の文字列（`Requirement.RUSTCLI_REQ3` の「補う値の文字列」）。
 	//   - 使い方に出す `<prog>` は、`std::env::args_os()` の初めの要素の、ファイルの名前（`std::path::Path::file_name`）。初めの要素がなければ `program`。

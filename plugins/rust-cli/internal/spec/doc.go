@@ -8,7 +8,8 @@
 //
 // 出すコードは、型に依らない（plugins/language/docs/requirements.md「出力を推論しない」）: コマンドごと、フィールドごと、例外ごとに出すコードは、
 // デコレータの引数と、宣言の名前だけから作り、どの型でも同じ形（同じ補助の呼び出し）にする。値を取らないフラグかどうか、残りを受け取るか、
-// 文字列の読み方、使い方に出す型の名前は、hozo-runtime の補助が、実行時に決める（Requirement.RUSTCLI_REQ2（引数の解釈の、Rust での書き方））。
+// 文字列の読み方は、hozo-runtime の補助が、実行時に決める（Requirement.RUSTCLI_REQ2（引数の解釈の、Rust での書き方））。使い方に出す型の名前は、
+// 宣言の型の名前を、行の引数に書く（Requirement.RUSTCLI_REQ3（コマンドごとの関数））。
 //
 //   - 語彙のプラグイン cli の検査（CLI_REQ*）を通っていない仕様を受け取ったら、診断にせず、異常終了する（`Crashed`。
 //     plugins/language/docs/plugin-protocol.md「起動」）。hozoc からは、起きない: 語彙のプラグイン cli が error を返せば、emit は頼まれない。

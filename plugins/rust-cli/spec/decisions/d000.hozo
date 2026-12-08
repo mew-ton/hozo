@@ -57,25 +57,22 @@ namespace hozo.decisions {
     RUSTCLI_ADR2;
 
     /**
-     * 生成したコードは、フィールドの値の型を書かない。補助 `hozo_runtime::cli::Line::field` が、値の型を、型引数 `T` で受け取り、`T` は、入力の構造体の
+     * 生成したコードは、フィールドの値の Rust の型を書かない。補助 `hozo_runtime::cli::Line::field` が、値の型を、型引数 `T` で受け取り、`T` は、入力の構造体の
      * フィールドの位置（`read.take(f<n>)`）から、Rust のコンパイラが決める。`T` の読み方は、補助が、実行時に、`T` の JSON の読み方
-     * （トレイト `hozo_runtime::Json` の `read`）に、値を持たない読み手を渡して見る。使い方に出す型の名前は、`std::any::type_name::<T>()` から作る。
+     * （トレイト `hozo_runtime::Json` の `read`）に、値を持たない読み手を渡して見る。
      *
      * - 読み手は、`T::read` が、どの読み方を求めたかを記録する（`deserialize_option` は、中の型の読み方を、続けて見る。省略可能かは、記録しない）: `deserialize_bool` なら値を取らないフラグ、
      *   `deserialize_any` で並びを読んだら残りを受け取る位置引数（要素の読み方は、同じ読み手で見る）、並びを読まなければ `int`、
      *   `deserialize_f64` なら `float`、`deserialize_string` か `deserialize_str` なら `string`。
      * - 値を読むときも、同じ `T::read` に、コマンドラインの文字列を、求められた読み方で渡す。scalar は、基底の `Json` の `impl` が、元の型の
      *   読み方を求めるので、元の型で読んでから、scalar の型になる。
-     * - 型の名前は、`type_name` の、`Option<…>` と `Vec<…>` を外した中の型の名前: 核の型なら、その種類の名前（`string`、`int`、`float`、`boolean`）、
-     *   それ以外（scalar の構造体）は、パスの最後の要素。
      *
      * @adr.context Go の `go-cli` は、読む先の Go の型を、実行時に `reflect` で見て、値を取らないフラグか、残りを受け取るか、型の名前を決める
      *   （`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。出すコードは、型に依らない（`plugins/language/docs/requirements.md`
      *   「出力を推論しない」）。Rust には、実行時に型の形を見る `reflect` がない。基底 `rust` は、どの model、scalar の型にも、`hozo_runtime::Json` の
      *   `impl` を出す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ5`）。
      * @adr.consequence フィールドの行は、どの型でも同じテキスト。値の型が違う、二つの名前空間の `rust_cli.rs` は、名前のほかは同じ。`Json` の `impl` の
-     *   読み方が変われば、コマンドラインの読み方も、同じに変わる。`type_name` の書き方は、Rust のコンパイラの版で変わりうる（標準ライブラリが、
-     *   形を約束していない）: 変われば、使い方の型の名前だけが変わる。
+     *   読み方が変われば、コマンドラインの読み方も、同じに変わる。
      * @adr.alternative フィールドの行に、値の型の種類を書く（`line.flag_bool(…)`、`line.rest(…)`）: 出力が、フィールドの型で変わる
      * @adr.alternative コマンドラインの値を読むための、別のトレイトを、基底か `hozo-runtime` に置き、scalar の型ごとに `impl` を出す: 基底が、語彙 `cli`
      *   のための `impl` を出すことになる。基底が出さなければ、`rust-cli` は、別のクレートにある scalar（決定 RUST_ADR71: 型の置き場の単位は、
