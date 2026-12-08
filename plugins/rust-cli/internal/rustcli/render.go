@@ -67,7 +67,7 @@ func (g *generator) renderCommand(b *strings.Builder, c command, names map[strin
 		b.WriteString("    let mut line = " + newLine)
 		for i, f := range c.input.fields {
 			slot := fmt.Sprintf("f%d", i)
-			fmt.Fprintf(b, "    let %s = line.field(%s, %s);\n", slot, rustlang.RustString(f.name), rustlang.RustString(f.summary))
+			fmt.Fprintf(b, "    let %s = line.field(%s, %s, %s);\n", slot, rustlang.RustString(f.name), rustlang.RustString(f.summary), rustlang.RustString(f.typeName))
 			for _, l := range f.lines {
 				b.WriteString("    line." + fmt.Sprintf(l, slot) + ";\n")
 			}
@@ -92,7 +92,7 @@ func (g *generator) renderCommand(b *strings.Builder, c command, names map[strin
 			}
 			b.WriteString("    };\n")
 		}
-		b.WriteString("    if let Err(code) = io.validate(hozo_runtime::validate_input!(&in_)) {\n        return code;\n    }\n")
+		b.WriteString("    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {\n        return code;\n    }\n")
 		input = "Some(&in_)"
 		call = fmt.Sprintf("ops.%s(&in_)", rustlang.Ident(short(c.op.Name)))
 	}

@@ -142,10 +142,11 @@ type model struct {
 // field は、入力の model のフィールド一つについて、rust_cli.rs に書くもの: 名前と、説明と、cli のデコレータごとの一行。
 // フィールドの型は、ここに持たない: 出すコードは、デコレータの引数だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）。
 type field struct {
-	name    string // 仕様の名前
-	ident   string // 基底の構造体のフィールドの名前
-	summary string
-	lines   []string // デコレータを書いた順の、`line.<method>(f<n>…)` の、f<n> の後ろ（`, "count")` など）とメソッドの名前
+	name     string // 仕様の名前
+	ident    string // 基底の構造体のフィールドの名前
+	summary  string
+	typeName string   // 使い方に出す、宣言の型の名前（typeName）
+	lines    []string // デコレータを書いた順の、`line.<method>(f<n>…)` の、f<n> の後ろ（`, "count")` など）とメソッドの名前
 }
 
 // exception は、op が投げうる例外一つ（Signature.exceptions の順）。
@@ -205,6 +206,23 @@ func (g *generator) commands(targets []string) ([]command, error) {
 	return commands, nil
 }
 
+// typeName は、行に書く、フィールドの宣言の型 t の名前（Requirement.RUSTCLI_REQ3 の「行」）: `?` と `[]` を外した型が、核の型なら、その名前、
+// 宣言への参照なら、その宣言の名前（名前空間を付けない）。
+func typeName(t ir.Type) string {
+	for {
+		switch x := t.(type) {
+		case ir.OptionalType:
+			t = x.Of
+		case ir.ArrayType:
+			t = x.Of
+		case ir.RefType:
+			return short(x.Target)
+		default:
+			return ir.Text(t)
+		}
+	}
+}
+
 // model は、op の引数の型 t（入力の model への参照）の、フィールドごとの行。
 func (g *generator) model(op *ir.Op, t ir.Type) (*model, error) {
 	var decl *ir.Model
@@ -217,7 +235,7 @@ func (g *generator) model(op *ir.Op, t ir.Type) (*model, error) {
 	m := &model{fqn: decl.Name}
 	for i := range decl.Fields {
 		fd := &decl.Fields[i]
-		f := field{name: fd.Name, ident: rustlang.Ident(fd.Name)}
+		f := field{name: fd.Name, ident: rustlang.Ident(fd.Name), typeName: typeName(fd.Type)}
 		if fd.Description != nil {
 			f.summary = oneLine(fd.Description.Summary)
 		}
