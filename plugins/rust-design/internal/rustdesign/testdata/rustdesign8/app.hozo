@@ -2,3 +2,13 @@
 namespace app {
   model Order { id: string; }
 }
+
+// requirements に並べた分類のケースが、どれも prd.retired: 要求はないが、requirements が空でないので、warning は返さない（未決: #551）
+namespace design {
+  classify Gone of never {
+    @prd.retired
+    Old;
+  }
+}
+
+namespace gone { model A { x: int; } }

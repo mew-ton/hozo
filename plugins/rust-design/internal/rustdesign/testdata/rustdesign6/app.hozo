@@ -1,6 +1,7 @@
-// RUSTDESIGN_REQ6: 位置は、後に並んだ要求の分類。
+// RUSTDESIGN_REQ6（Requirements のメソッドの名前は、語を持ち、当たらない）: 位置は、後に並んだ要求の分類（語のない名前なら、その要求の分類）。
 namespace design {
-  classify Req of never { R1; Dup; }
+  // Unref は、どこからも指されていない（RUSTDESIGN_REQ9 の条件）が、error を返す出力なので、warning は返さない
+  classify Req of never { R1; Dup; Unref; }
   // Req と、同じ名前のケースを持つ。関数の形にすると同じになるケース（dup と Dup）も
   classify Other of never { R1; dup; }
   // 関数の形にすると、どちらも r。_ は、関数の形にすると語を持たない

@@ -3,3 +3,12 @@
 namespace   = "app"
 transpilers = ["rust", "rust-design"]
 out         = "src/app"
+
+# requirements に並べた分類のケースが、どれも prd.retired（warning を返さない）
+[[emit]]
+namespace   = "gone"
+transpilers = ["rust", "rust-design"]
+out         = "src/gone"
+
+[emit.options.rust-design]
+requirements = ["design.Gone"]

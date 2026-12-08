@@ -1,4 +1,4 @@
-# plugins/rust-design の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTDESIGN_REQ6（Requirements のメソッドの名前が当たる）。
+# plugins/rust-design の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTDESIGN_REQ6（Requirements のメソッドの名前は、語を持ち、当たらない）。
 
 # 二つの分類が、同じ名前のケースを持つ。関数の形にすると同じになるケース（Dup と dup）も
 [[emit]]
