@@ -2122,8 +2122,7 @@ namespace hozo.decisions {
      *   出力が使う検証の名前（決定 RUST_ADR72）と、基底のテストのモジュール `testkit` と相乗り `rust-design` の出力が使うモジュール `testing`
      *   （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）を持っていた。`rust-cli` は、引数の解釈と表示の手順を、生成したファイルに出さず、ランタイムに置く
      *   （決定 RUSTCLI_ADR2）。
-     * @adr.consequence 生成した Rust のコードを持つクレートは、`hozo-runtime` 一つに依存すれば、`rust-cli` の出力も使える。`hozo-runtime` の
-     *   `Cargo.lock` は、変わらない。
+     * @adr.consequence 生成した Rust のコードを持つクレートは、`hozo-runtime` 一つに依存すれば、`rust-cli` の出力も使える。
      * @adr.alternative CLI のための、別のクレート（`hozo-runtime-cli`）: 生成したコードを持つクレートが、二つのクレートに依存し、`rust-cli` を単位に
      *   足すたびに、`Cargo.toml` を直すことになる
      */
