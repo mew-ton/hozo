@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR77）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR78）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR77 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR78 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。

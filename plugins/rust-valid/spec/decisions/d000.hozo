@@ -1,9 +1,9 @@
-// トランスパイラ rust-valid の決定の記録（RUSTVALID_ADR1〜RUSTVALID_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ rust-valid の決定の記録（RUSTVALID_ADR1〜RUSTVALID_ADR9）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ rust-valid の決定。RUSTVALID_ADR1〜RUSTVALID_ADR8 */
+  /** トランスパイラ rust-valid の決定。RUSTVALID_ADR1〜RUSTVALID_ADR9 */
   classify Decision000 of never {
     /**
      * 語彙 `valid` の制約を確かめる Rust のコードを出す相乗り `rust-valid` の持ち物は、`plugins/rust-valid/` に置く。

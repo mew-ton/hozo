@@ -1,9 +1,9 @@
-// トランスパイラ rust-cli の決定の記録（RUSTCLI_ADR1〜RUSTCLI_ADR9）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ rust-cli の決定の記録（RUSTCLI_ADR1〜RUSTCLI_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ rust-cli の決定。RUSTCLI_ADR1〜RUSTCLI_ADR9 */
+  /** トランスパイラ rust-cli の決定。RUSTCLI_ADR1〜RUSTCLI_ADR10 */
   classify Decision000 of never {
     /**
      * 語彙 `cli` の CLI の骨組みを出す Rust の相乗り `rust-cli` の持ち物は、`plugins/rust-cli/` に置く。
