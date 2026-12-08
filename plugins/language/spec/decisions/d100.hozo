@@ -1856,7 +1856,7 @@ namespace hozo.decisions {
      * @adr.alternative デコレータを付けていない宣言には、慣習の warning も出さない: 基底は、デコレータのない宣言の型も出す（例: `T[]?` の
      *   スライス）ので、その出力と慣習とのずれが、仕様を書く人に見えなくなる。慣習とのずれは、設計の選び方の事実で、デコレータの有無に依らない
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.LANG_ADR20)
     LANG_ADR163;
   }
