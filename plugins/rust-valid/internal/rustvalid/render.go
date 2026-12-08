@@ -32,7 +32,7 @@ type renderer struct {
 	byCon    map[*validvocab.Constraint]string // pattern の制約 → 変数の名前
 }
 
-// render は、impl を出す型 targets（宣言順）の rust_valid.rs。
+// render は、確かめるメソッドを出す型 targets（宣言順）の rust_valid.rs。
 func (g *generator) render(targets []target) string {
 	r := &renderer{g: g, byCon: map[*validvocab.Constraint]string{}}
 	used := map[string]bool{}
@@ -59,6 +59,7 @@ func (g *generator) render(targets []target) string {
 	for i, t := range targets {
 		all[i].target = t
 		switch {
+		case !t.checked: // 確かめる型でなければ、制約は見ない（メソッドは、Ok(()) を返す）
 		case t.scalar != nil:
 			all[i].scalarCons = g.scalarConstraints(t.scalar)
 			add(all[i].scalarCons, rustlang.ConstForm(r.typeName(t.scalar.Name)), t.scalar.Name)
@@ -79,6 +80,8 @@ func (g *generator) render(targets []target) string {
 	}
 	for _, c := range all {
 		switch {
+		case !c.checked:
+			items = append(items, r.unchecked(c.fqn()))
 		case c.scalar != nil:
 			items = append(items, r.impl(c.scalar.Name, false, r.scalarBody(c.scalar, c.scalarCons)))
 		case c.model != nil:
@@ -98,17 +101,27 @@ func (g *generator) render(targets []target) string {
 // typeName は、N の宣言 fqn の、基底の型の名前（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ3）。
 func (r *renderer) typeName(fqn string) string { return rustlang.TypeName(fqn, r.g.view.Viewer) }
 
-// impl は、型 fqn の impl（body は、メソッドの中の行。字下げなし）。
+// method は、基底の型 fqn に足す、確かめるメソッドの頭の二行（Requirement.RUSTVALID_REQ1。基底の Validate の impl が呼ぶ）。
+func (r *renderer) method(fqn string) []string {
+	return []string{
+		"impl super::" + r.typeName(fqn) + " {",
+		"    pub(super) fn " + rustlang.PiggybackModule(TranspilerName) + "_validate(&self) -> Result<(), hozo_runtime::ValidationError> {",
+	}
+}
+
+// unchecked は、確かめる型でない型 fqn の、Ok(()) を返すメソッド（Requirement.RUSTVALID_REQ2）。
+func (r *renderer) unchecked(fqn string) string {
+	lines := append([]string{"/// " + fqn + " は、確かめるものを持たない。"}, r.method(fqn)...)
+	return strings.Join(append(lines, "        Ok(())", "    }", "}"), "\n")
+}
+
+// impl は、確かめる型 fqn の、確かめるメソッド（body は、メソッドの中の行。字下げなし）。
 func (r *renderer) impl(fqn string, union bool, body []string) string {
 	comment := "/// " + fqn + " の制約を確かめる。"
 	if union {
 		comment = "/// union " + fqn + " の、値が当たっているアームの制約を確かめる。"
 	}
-	lines := []string{
-		comment,
-		"impl hozo_runtime::Validate for super::" + r.typeName(fqn) + " {",
-		"    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {",
-	}
+	lines := append([]string{comment}, r.method(fqn)...)
 	if !union {
 		lines = append(lines, "        let mut violations = Vec::new();")
 	}

@@ -5,11 +5,11 @@ import (
 	"github.com/mew-ton/hozo/plugins/valid/validvocab"
 )
 
-// このファイルは、どの型が Validate を持つか（plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ1）。1〜5 は、go-valid の規則
+// このファイルは、どの型が確かめる型か（plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ1）。1〜5 は、go-valid の規則
 // （plugins/go-valid/govalid の HasValidate）と同じで、6（union）だけが、rust-valid のもの。go-valid の規則の写しは import しない
 // （相乗りのプラグインは、ほかの相乗りの規則に依らない。docs/packages.md「依存の向き」）。
 
-// validated は、プログラム p の scalar、model、union のうち、Validate を持つものの FQN の集合。
+// validated は、プログラム p の scalar、model、union のうち、確かめる型の FQN の集合。
 func validated(p *ir.Program) map[string]bool {
 	decls := map[string]ir.Decl{}
 	var order []ir.Decl
@@ -26,7 +26,7 @@ func validated(p *ir.Program) map[string]bool {
 		}
 	}
 	has := map[string]bool{}
-	// 6: アームの型のどれかが、Validate を持つ scalar か model への ref である union
+	// 6: アームの型のどれかが、確かめる型の scalar か model への ref である union
 	union := func(d ir.Decl) bool {
 		u, ok := ir.As[ir.Union](d)
 		if !ok || u.Variant != ir.UnionArms {

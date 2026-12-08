@@ -16,3 +16,8 @@ interprets = [
   "valid.min", "valid.max", "valid.length", "valid.pattern",
   "valid.format",
 ]
+
+# 基底 rust の、型ごとの確かめる口を埋める（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「確かめる口」、決定 RUSTVALID_ADR9）:
+# 基底の Validate の impl が、rust-valid の出すメソッド rust_valid_validate を呼ぶ
+[transpiler.language_options]
+fills = ["validate"]
