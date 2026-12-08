@@ -1,0 +1,5 @@
+# plugins/rust-cli の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTCLI_REQ9（@cli.exitCode の値が、i32 に入らない）。
+[[emit]]
+namespace   = "app"
+transpilers = ["rust", "rust-cli"]
+out         = "src/app"

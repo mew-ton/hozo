@@ -26,6 +26,9 @@ namespace tool {
   exception UnknownName;
   /** 終了コードを書いていない例外 */
   exception Busy;
+  /** 省略可能な引数だけを持つ例外（どの引数にも値がなければ、表示の value は {}。引数のない例外と違い、value を省かない） */
+  @cli.exitCode(3)
+  exception Pending(reason: string?);
 
   model CheckResult { warnings: Note[]; }
   model EmitResult { written: Path[]; removed: Path[]; }
@@ -63,7 +66,7 @@ namespace tool {
    */
   @cli.command("check")
   export fn check(in: CheckInput): CheckResult
-    throws CheckFailed, ConfigInvalid, Busy
+    throws CheckFailed, ConfigInvalid, Busy, Pending
     throws fail.Crashed;
 
   /** 書き出す（内部の op。サブコマンドではない） */
@@ -76,7 +79,7 @@ namespace tool {
    */
   @cli.command("emit")
   export fn emit(in: EmitInput): EmitResult
-    throws CheckFailed, ConfigInvalid, Busy, UnknownName
+    throws CheckFailed, ConfigInvalid, Busy, Pending, UnknownName
     throws fail.Crashed
   {
     val checked = check({ config: in.config });

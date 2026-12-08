@@ -11,7 +11,7 @@
 //! - 値が与えられなかったときの三つの扱い: @cli.required（誤り。64）、@cli.default（その値）、どちらもない（零値）。
 //! - cli.contracts.Run.Outcome と Requirement.RUSTCLI_REQ4: 成功は present を呼んで 0。例外は宣言の順に見分けて Failure を作り、@cli.exitCode か 70。
 //!   見分けられなければ 70。present / present_error の失敗は 70。JsonPresenter の形。Failure の value は、引数の名前をキーにしたオブジェクトの
-//!   JSON で、引数を持たない例外は None。
+//!   JSON で、引数を持たない例外は None、引数を持つ例外は、書いたキーが一つもなくても {}。
 //! - cli.contracts.Run.Usage と Requirement.RUSTCLI_REQ5: 全体とコマンドごと。プログラム名は、std::env::args_os() の初めの要素のファイルの名前。
 
 use std::cell::RefCell;
@@ -176,6 +176,7 @@ impl tool::Leaves for ToolLeaves {
             "x5" => return Err(fail::Crashed {}.into()),
             "x6" => return Err(other("boom")),
             "x7" => return Err(tool::Busy {}.into()),
+            "x9" => return Err(tool::Pending { reason: None }.into()),
             "x8" => return Err(demo::Tired {}.into()),
             _ => {}
         }
@@ -233,6 +234,8 @@ fn tool_scenarios() {
         sc("別の名前空間の例外（終了コードなし）", &["check", "--config", "x5"], 70).err("\"error\": \"fail.Crashed\""),
         sc("宣言にない誤り", &["check", "--config", "x6"], 70).err("{\n  \"error\": \"boom\"\n}\n"),
         sc("終了コードのない例外は 70", &["check", "--config", "x7"], 70).err("\"error\": \"tool.Busy\"").no_err("\"value\""),
+        sc("省略可能な引数だけを持つ例外で、どれにも値がない（value は {}）", &["check", "--config", "x9"], 3)
+            .err("{\n  \"error\": \"tool.Pending\",\n  \"value\": {}\n}\n"),
         sc("宣言にない例外は 70（表示は、例外の FQN）", &["check", "--config", "x8"], 70).err("{\n  \"error\": \"demo.Tired\"\n}\n"),
         sc("引数を持たない例外", &["emit", "--config", "x4"], 64)
             .out_empty()
@@ -732,6 +735,14 @@ fn presenter() {
         let seen = rec.seen.borrow();
         let (name, value, _, _) = seen.failure.clone().unwrap();
         assert!(r.code == 70 && name == Some("tool.Busy") && value.is_none(), "引数を持たない例外: {r:?} {seen:?}");
+    }
+    // 引数を持つ例外は、書いたキーが一つもなくても、value は {}（Requirement.RUSTCLI_REQ4）
+    let rec = Recorder::default();
+    let (r, _) = run_tool(&rec, &["check", "--config", "x9"], &[]);
+    {
+        let seen = rec.seen.borrow();
+        let (name, value, _, _) = seen.failure.clone().unwrap();
+        assert!(r.code == 3 && name == Some("tool.Pending") && value.as_deref() == Some("{}"), "値のない省略可能な引数だけの例外: {r:?} {seen:?}");
     }
     let rec = Recorder::default();
     let (r, _) = run_tool(&rec, &["check", "--config", "x6"], &[]);

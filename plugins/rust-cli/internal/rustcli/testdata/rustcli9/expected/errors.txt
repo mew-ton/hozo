@@ -1,0 +1,1 @@
+RUSTCLI_REQ9	app.Big	例外 app.Big の @cli.exitCode の値 2147483648 は、i32 に入らない（-2147483648 から 2147483647。終了コードは、Rust の i32 で返す）
