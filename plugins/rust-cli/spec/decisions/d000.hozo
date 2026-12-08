@@ -23,9 +23,7 @@ namespace hozo.decisions {
      *   `requires` にも書かない）。入力を確かめる形は、決定 RUSTCLI_ADR4。
      *
      * @adr.context 語彙 `cli` を実装するトランスパイラは、Go の `go-cli` だけだった。作り直す hozoc（Rust）は、自分のコマンドライン（`main/spec/cli.hozo`
-     *   の名前空間 `hozo.cli`）を、語彙 `cli` で書いている。Rust の基底 `rust`（`plugins/rust/`）は、語彙に固有のものを出さない。`go-cli` の
-     *   要求の番号は、語彙のプラグイン `cli` へ移した決まりの欠番（`GOCLI_REQ6`〜`GOCLI_REQ11`、`GOCLI_REQ15`〜`GOCLI_REQ18`）と、Go の置き場でだけ
-     *   起きる決まり（`GOCLI_REQ12`: ディレクトリ `cli` が、子の名前空間の出力先と重なる）を持つ（`plugins/go-cli/spec/go-cli.hozo`）。
+     *   の名前空間 `hozo.cli`）を、語彙 `cli` で書いている。Rust の基底 `rust`（`plugins/rust/`）は、語彙に固有のものを出さない。
      * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-cli`
      *   （接頭語 `RUSTCLI`）が加わる。Go のモジュール `plugins/rust-cli` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。`rust-cli` を
      *   並べる単位は、`rust-valid` を並べなくてよい。
@@ -80,7 +78,8 @@ namespace hozo.decisions {
      *   形を約束していない）: 変われば、使い方の型の名前だけが変わる。
      * @adr.alternative フィールドの行に、値の型の種類を書く（`line.flag_bool(…)`、`line.rest(…)`）: 出力が、フィールドの型で変わる
      * @adr.alternative コマンドラインの値を読むための、別のトレイトを、基底か `hozo-runtime` に置き、scalar の型ごとに `impl` を出す: 基底が、語彙 `cli`
-     *   のための `impl` を出すことになり、出さない相乗りは、自分では、別の名前空間の scalar に `impl` を書けない（ファイルの外の型）
+     *   のための `impl` を出すことになる。基底が出さなければ、`rust-cli` は、別のクレートにある scalar（決定 RUST_ADR71: 型の置き場の単位は、
+     *   別のクレートにありうる）に、`hozo-runtime` のトレイトの `impl` を書けない（Rust の orphan rule: 型もトレイトも、自分のクレートの外）
      * @adr.alternative 生成したコードに、行ごとに、値を読む閉包（`|in_| &in_.a`）を書いて、型を決める: 入力の構造体を作る式（`read.take`）が、すでに型を
      *   決めるので、同じことを二度書く
      */
@@ -183,7 +182,8 @@ namespace hozo.decisions {
      *   （出力に書かない）。
      * @adr.alternative 終了コードを `i64` で受け取り、`main` で `i32` に詰める: `i32` に入らない値を、Rust の側で黙って切り詰め、仕様を書いた人に
      *   知らせない（決定 LANG_ADR163 の決まり 2 は、満たせないことを error で知らせると言う）
-     * @adr.alternative 語彙 `cli` の要求で、終了コードの範囲を決める: 範囲は、Rust の型から来るもので、Go の出力には要らない
+     * @adr.alternative `i32` の範囲を、語彙 `cli` の要求にする: `i32` の範囲は、Rust の型から来るもので、Go の出力には要らない（言語によらない
+     *   範囲は、未決: #556）
      */
     @adr.proposed
     RUSTCLI_ADR8;
