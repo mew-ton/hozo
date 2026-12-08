@@ -44,7 +44,7 @@ namespace hozo.rustdesign {
      *   `Requirement.RUSTDESIGN_REQ9`（要求は、どれかの設計から指される）の warning の対象にもならない。
      * - フロー（`prd.business.flow` の付いた、単位の対象の op）の、E2E テストの口は、出さない。フローを持つ単位は、
      *   `Requirement.RUSTDESIGN_REQ7`（rust-design が、まだ Rust の形を持たないフローは、出力しない）が断る。
-     * - 要求のない単位のファイルは `Requirement.RUSTDESIGN_REQ2`（出力）、warning は `Requirement.RUSTDESIGN_REQ8`（rust-design を並べた単位は、
+     * - 要求のない単位のファイルは `Requirement.RUSTDESIGN_REQ2`（出力）、warning の条件は `Requirement.RUSTDESIGN_REQ8`（rust-design を並べた単位は、
      *   requirements に分類を並べる）。
      *
      * 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR4、RUSTDESIGN_ADR5。
