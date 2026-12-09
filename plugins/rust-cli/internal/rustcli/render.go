@@ -9,7 +9,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/rust/rustlang"
 )
 
-// render は、rust_cli.rs の中身（Requirement.RUSTCLI_REQ1）: ヘッダ、main、コマンドごとの run_<op>、例外ごとの exception_<例外>。
+// render は、rust_cli.rs の中身（Requirement.RUSTCLI_REQ1）: ヘッダ、main、コマンドごとの run_<op>、トレイト Carried と、例外ごとの impl Carried。
 // コマンドがなければ、ヘッダの一行だけ。
 func (g *generator) render(commands []command) (string, error) {
 	var b strings.Builder
@@ -25,33 +25,28 @@ func (g *generator) render(commands []command) (string, error) {
 	}
 	b.WriteString("    ])\n}\n")
 
-	// 例外ごとの関数の名前: 初めて出てきた順に。同じ名前は、後のものに _2、_3
-	names := map[string]string{}
+	// 例外は、型で区別する: 初めて出てきた順に、一つの型に一つの impl（決定 RUSTCLI_ADR12）
+	seen := map[string]bool{}
 	var order []string
-	used := map[string]bool{}
 	for _, c := range commands {
 		for _, e := range c.thrown {
-			if _, ok := names[e.fqn]; ok {
-				continue
+			if !seen[e.fqn] {
+				seen[e.fqn] = true
+				order = append(order, e.fqn)
 			}
-			base := "exception_" + rustlang.FuncForm(short(e.fqn))
-			name := base
-			for n := 2; used[name]; n++ {
-				name = fmt.Sprintf("%s_%d", base, n)
-			}
-			used[name] = true
-			names[e.fqn] = name
-			order = append(order, e.fqn)
 		}
 	}
 
 	for _, c := range commands {
-		if err := g.renderCommand(&b, c, names); err != nil {
+		if err := g.renderCommand(&b, c); err != nil {
 			return "", err
 		}
 	}
+	if len(order) > 0 {
+		b.WriteString("\ntrait Carried {\n    fn carry(&self, v: &mut hozo_runtime::cli::Fields);\n}\n")
+	}
 	for _, fqn := range order {
-		if err := g.renderException(&b, fqn, names[fqn]); err != nil {
+		if err := g.renderException(&b, fqn); err != nil {
 			return "", err
 		}
 	}
@@ -59,7 +54,7 @@ func (g *generator) render(commands []command) (string, error) {
 }
 
 // renderCommand は、コマンド c の関数 run_<op>（Requirement.RUSTCLI_REQ3）。
-func (g *generator) renderCommand(b *strings.Builder, c command, names map[string]string) error {
+func (g *generator) renderCommand(b *strings.Builder, c command) error {
 	fmt.Fprintf(b, "\nfn %s(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut hozo_runtime::cli::Io<'_>) -> i32 {\n", runName(c.op))
 	newLine := fmt.Sprintf("hozo_runtime::cli::Line::new(%s, %s);\n", rustlang.RustString(c.name), rustlang.RustString(c.summary))
 	input := "None"
@@ -117,7 +112,7 @@ func (g *generator) renderCommand(b *strings.Builder, c command, names map[strin
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(b, "            hozo_runtime::cli::thrown::<%s>(%d, %s),\n", ref, e.exitCode, names[e.fqn])
+			fmt.Fprintf(b, "            hozo_runtime::cli::thrown::<%s>(%d, Carried::carry),\n", ref, e.exitCode)
 		}
 		b.WriteString("        ]),\n")
 	}
@@ -125,22 +120,22 @@ func (g *generator) renderCommand(b *strings.Builder, c command, names map[strin
 	return nil
 }
 
-// renderException は、例外 fqn の値を書く関数 name（Requirement.RUSTCLI_REQ4）。
-func (g *generator) renderException(b *strings.Builder, fqn, name string) error {
+// renderException は、例外 fqn の運ぶ値を書く impl Carried（Requirement.RUSTCLI_REQ4）。
+func (g *generator) renderException(b *strings.Builder, fqn string) error {
 	ref, err := g.ref(fqn)
 	if err != nil {
 		return err
 	}
 	ex, _ := ir.As[ir.Exception](g.p.Lookup(fqn))
 	if ex == nil || len(ex.Params) == 0 {
-		fmt.Fprintf(b, "\nfn %s(_: &%s, _: &mut hozo_runtime::cli::Fields) {}\n", name, ref)
+		fmt.Fprintf(b, "\nimpl Carried for %s {\n    fn carry(&self, _: &mut hozo_runtime::cli::Fields) {}\n}\n", ref)
 		return nil
 	}
-	fmt.Fprintf(b, "\nfn %s(e: &%s, v: &mut hozo_runtime::cli::Fields) {\n", name, ref)
+	fmt.Fprintf(b, "\nimpl Carried for %s {\n    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {\n", ref)
 	for _, param := range ex.Params {
-		fmt.Fprintf(b, "    v.field(%s, &e.%s);\n", rustlang.RustString(param.Name), rustlang.Ident(param.Name))
+		fmt.Fprintf(b, "        v.field(%s, &self.%s);\n", rustlang.RustString(param.Name), rustlang.Ident(param.Name))
 	}
-	b.WriteString("}\n")
+	b.WriteString("    }\n}\n")
 	return nil
 }
 
