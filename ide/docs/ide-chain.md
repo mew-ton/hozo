@@ -215,9 +215,9 @@
 - **要求を指す印（`@prd.ref`。`plugins/design/spec/prd.hozo`「設計の図の語彙」）は、辿るためのもの**: 要求から、それを指す設計と、そのテストへ。テストの中身は、そこから作らない。どこからも指されていない要求は、穴として出す。
 - **ファイルは、人か AI が作る。** 要求ごとに、一ファイルにするのは、書き方の勧め。Hozo が、ファイルの雛形を作ることは、しない（作り直しで、人の中身を、どう守るかが要る。同 LANG_ADR36 と、一緒に考える）。
 
-**どの分類のケースが、要求かは、設定で言う**: テストのプラグインのオプションに、要求の分類を並べる。語彙の印にしないのは、同じ、対象のない分類のケースでも、担い手は、要求でないから。
+**どの分類のケースが、要求かは、設定で言う**: テストのプラグインのオプションに、要求の分類を並べる（語彙の印にしない理由とともに、持ち主は、約束 `prd.contracts.RequirementTests.Selection`）。
 
-`go-design` が出す口の形（要求の分類の言い方、口の置き場、`Requirements`、走らせる `RunRequirements`、指している設計の一覧、どこからも指されていない要求の扱い）の持ち主は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` と `Requirement.Designs`。人か AI が書く側は、`Requirements` を満たす型の、要求ごとのメソッド（要求ごとに、一ファイルにするのが、書き方の勧め）。
+入れ物の口を出すトランスパイラが、言語に依らず守ること（どのケースが要求か、指している設計、どこからも指されていない要求と、要求の分類のない単位の扱い）の持ち主は、語彙 `prd` の約束 `prd.contracts.RequirementTests`（`plugins/design/spec/prd.hozo`。決定 DESIGN_ADR42）。`go-design` が出す口の形（口の置き場、`Requirements`、走らせる `RunRequirements`、指している設計の書き方）の持ち主は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` と `Requirement.GODESIGN_REQ5`。人か AI が書く側は、`Requirements` を満たす型の、要求ごとのメソッド（要求ごとに、一ファイルにするのが、書き方の勧め）。
 
 三つの段と、要求のテストに共通して、決めていないこと（テストの名前の細かい形、ラベルから飛ぶ先、カバレッジ、テストのコードの置き場、仕様から決まる確かめ）: 未決: #374
 
