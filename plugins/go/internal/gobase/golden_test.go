@@ -21,7 +21,8 @@ var goldenFixtures = []struct {
 	name string
 	// req は、この入力を、ゴールデンとの比較、go vet、振る舞いのテストまで走らせる、要求のケース（hozo.gobase.Requirement）。
 	req string
-	// also は、この入力を、ゴールデンとの比較だけ走らせる、ほかの要求のケース。
+	// also は、この入力を、ゴールデンとの比較だけ走らせる、ほかの要求のケース。言語の約束 language.contracts.Base のケースは、
+	// ケースの名前だけで書く（Targets）。
 	also     []string
 	covers   string
 	behavior bool
@@ -30,28 +31,28 @@ var goldenFixtures = []struct {
 	{name: "literals", req: "GO_REQ4", covers: "「型」の、リテラルの型の行: 「model」のリテラルの型のフィールド、「union」のリテラルの型のアーム、「値」の、リテラルの型のアームに入れる式とフィールドを読む式、「match」の variant（リテラルの型のアーム）と三つに分ける形（対象が boolean?）、「分類」の、対象が boolean? の literal の確かめ", behavior: true},
 	{name: "unknown", req: "GO_REQ4", covers: "「型」の、unknown の行（any）と、「値」の「型をそろえる」の、unknown に入れる行（そのまま、リテラル、並び、T? から unknown?）", behavior: true},
 	{name: "json", req: "GO_REQ5", covers: "「JSON の表」: union（決め手、印、リテラルの型のアーム、包む型、JSON から読めないもの）、リテラルの型のフィールドを持つ model、元が日時の核の型の scalar の登録。別の名前空間の型は、その名前空間の出力が登録する"},
-	{name: "types", req: "GO_REQ4", also: []string{"GO_REQ1", "GO_REQ14"}, covers: "「型」（model、scalar、union、exception、effect）と「コメント」、予約語の名前空間のパッケージ名、op のない名前空間の状態の単位、「分類」の、対象のない分類（何も出さない）"},
+	{name: "types", req: "GO_REQ4", also: []string{"GO_REQ1", "GO_REQ14", "Targets"}, covers: "「型」（model、scalar、union、exception、effect）と「コメント」、予約語の名前空間のパッケージ名、op のない名前空間の状態の単位、「分類」の、対象のない分類（何も出さない）"},
 	{name: "names", req: "GO_REQ3", also: []string{"GO_REQ13"}, covers: "「名前」の局所の名前、「パッケージと import パス」の import の名前、「New」の引数の名前、「別の名前空間の op」"},
 	{name: "pkgnames", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「パッケージと import パス」の import の名前のうち、名前空間のパッケージ名が、基底が決まった名前で使う識別子（ops、ptr、o、ctx、err）や、途中の値（v0、k0）と同じとき。「New」の引数の名前 ops"},
 	{name: "statements", req: "GO_REQ8", covers: "「呼び出し」「文」の表の各行（空の val、値を入れる文、集める文、for、disjoint を含む）、「match」の x = match と xs collect match、失敗の扱いの零値"},
 	{name: "values", req: "GO_REQ8", covers: "「値」の表の各行、「型をそろえる」、「省略可能を通るパス」"},
 	{name: "newforms", req: "GO_REQ8", also: []string{"GO_REQ4"}, covers: "「値」の list、coalesce、ambient、caught の行と、受ける側の型が union の match、値を捨てる呼び出しの文。「型」の exception の、形と本体を持つ例外と、作る関数", behavior: true},
 	{name: "unionarm", req: "GO_REQ8", covers: "「値」の「union に入れる」（引数、レコードリテラルのフィールド、return、val、値を入れる文、集める文、throw の引数。構造体のアームと、包む型のアーム）", behavior: true},
-	{name: "states", req: "GO_REQ7", also: []string{"GO_REQ14"}, covers: "「op の置き場」（デコレータが reads と effects を運ぶ葉も Leaves）、「コメント」の Reads / Effects（配線に運ばれたものを含む）、「状態の単位」（read、効果、形で決まる命令）、「呼び出し」の read・効果・直に呼ぶ組み込みの効果、「状態の参照」", behavior: true},
-	{name: "bind", req: "GO_REQ8", also: []string{"GO_REQ1", "GO_REQ7"}, covers: "「bind で埋まる位置」の 1〜4、「別の名前空間の op」"},
+	{name: "states", req: "GO_REQ7", also: []string{"GO_REQ14", "Targets"}, covers: "「op の置き場」（デコレータが reads と effects を運ぶ葉も Leaves）、「コメント」の Reads / Effects（配線に運ばれたものを含む）、「状態の単位」（read、効果、形で決まる命令）、「呼び出し」の read・効果・直に呼ぶ組み込みの効果、「状態の参照」", behavior: true},
+	{name: "bind", req: "GO_REQ8", also: []string{"GO_REQ1", "GO_REQ7", "Targets"}, covers: "「bind で埋まる位置」の 1〜4、「別の名前空間の op」"},
 	{name: "matchif", req: "GO_REQ8", covers: "「match」の二つに分ける形（nullable、list、presence）と、アームの本体の組"},
 	{name: "matchswitch", req: "GO_REQ8", covers: "「match」の switch の形（variant、述語で決まる分類）と、その「分類の誤りの枝」（型の switch の default:）、else のアーム、「絞り込んだ値」（絞り込んだ型のアームとリテラルのアームが並ぶ match、絞り込んだ対象が左の ?? を含む）、「分類」", behavior: true},
 	{name: "mismatch", req: "GO_REQ8", covers: "「絞り込んだ値」の「述語が、宣言と食い違うケースを返したとき」（約束 language.contracts.Base.PredicateMismatch）: アームの頭の確かめの文（対象の Go の型ごと: ポインタ、スライス、map、インターフェース。union のアーム）、アームの本体の効果が動かないこと、確かめの文が、アームの本体だけが使う状態の Get より前にあること、絞り込んだ状態が二つのアームが、状態ごとに、読んで確かめること、絞り込んだ値を使わないアーム。predicate の絞り込みが、省略可能な union を、アームの型に絞り込む式", behavior: true},
-	{name: "matchelse", req: "GO_REQ8", covers: "「match」の、残りのケース（対象 as else）を持つ型で決まる分類: 二つに分ける形のもう一方の枝（presence）、残りのアームを並べた case と絞り込んだ値（variant）。「分類」（何も出さない）", behavior: true},
+	{name: "matchelse", req: "GO_REQ8", also: []string{"Targets"}, covers: "「match」の、残りのケース（対象 as else）を持つ型で決まる分類: 二つに分ける形のもう一方の枝（presence）、残りのアームを並べた case と絞り込んだ値（variant）。「分類」（何も出さない）", behavior: true},
 	{name: "matchclosed", req: "GO_REQ8", covers: "「match」の、二つに分ける形の「分類の誤りの枝」（残りのケースを書かない presence の分類）と、else のアーム（受けるケースを名前で並べたアームと同じコード）", behavior: true},
 	{name: "rowstate", req: "GO_REQ7", also: []string{"GO_REQ14"}, covers: "「effect」「状態の単位」「コメント」の、行の遷移を持つ効果（メソッドの形は変わらず、コメントに行の遷移の表示。行の引数を絞り込んだ効果は「効果の入口の確かめ」）と、「分類」の、ない側のケース（述語を持たない。判定関数が、値がないことで決める）、「match」の、ない側のケースを as none で書いた presence の分類", behavior: true},
 	{name: "throws", req: "GO_REQ8", covers: "「exception」（引数ごとにフィールド一つ）と、「match」のアームの本体の throw E(<値>, …)、例外を投げる効果（「状態の単位」と、単位のメソッドのコメントの throws）", behavior: true},
 	{name: "armblock", req: "GO_REQ8", covers: "「match」の「アームの本体」の、ブロックの行（return match、val x = match、文の match。最後が throw のブロック。ブロックの中の、値を返す match。return の式が「返らない」呼び出しのブロックと、どのアームも「返らない」match のブロック。その match の内側のアームがブロックの形を、val x = match、x = match、xs collect match で。決定 LANG_ADR144、GO_ADR81）と、disjoint のアームの中の try（決定 MAIN_ADR336）", behavior: true},
 	{name: "try", req: "GO_REQ8", covers: "「例外を受ける文」の各行（try のブロックの関数、catch (e)、throw e、throw 例外(値)、空の catch、catch (e by 分類) の型の switch と default、try と catch が入れる val、for の中の try、入れ子、本体のあるデコレータの try { next(); }）", behavior: true},
 	{name: "seams", req: "GO_REQ10", also: []string{"GO_REQ2", "GO_REQ9"}, covers: "「継ぎ目」の各行、「内側のフォルダと入口」", behavior: true},
-	{name: "wraps", req: "GO_REQ11", also: []string{"GO_REQ9", "GO_REQ12"}, covers: "「本体のあるデコレータ」の各行（外側のメソッド、包んだ関数の呼び出しの式、値を返す op の result、値の引数、別の名前空間の op と分類の述語、継ぎ目との入れ子、包んだ関数の呼び出しのアームを持つ match の後ろの文、never を返す op）と、「デコレータのテストの口」の、関係ごとの確かめと、「受けるケース」（名前空間 desk: ignores、recovers、halts、引数で渡した例外、残りの引数、ユニオン、同じデコレータを二度、当たる名前、受けた例外が throws にもあるもの、op の例外にない例外）", behavior: true},
+	{name: "wraps", req: "GO_REQ11", also: []string{"GO_REQ9", "GO_REQ12", "DecoratorTests"}, covers: "「本体のあるデコレータ」の各行（外側のメソッド、包んだ関数の呼び出しの式、値を返す op の result、値の引数、別の名前空間の op と分類の述語、継ぎ目との入れ子、包んだ関数の呼び出しのアームを持つ match の後ろの文、never を返す op）と、「デコレータのテストの口」の、関係ごとの確かめと、「受けるケース」（名前空間 desk: ignores、recovers、halts、引数で渡した例外、残りの引数、ユニオン、同じデコレータを二度、当たる名前、受けた例外が throws にもあるもの、op の例外にない例外）", behavior: true},
 	{name: "typespkg", req: "GO_REQ2", also: []string{"GO_REQ13"}, covers: "「型のパッケージ」（関数を持つ名前空間の型を、types/ に置く。定義のパッケージの再公開。別の名前空間は、型のパッケージを import する。型だけの名前空間は、分けない）と、「パッケージと import パス」（互いの型を使う二つの名前空間が、輪にならない）", behavior: true},
-	{name: "unittest", req: "GO_REQ12", also: []string{"GO_REQ7"}, covers: "「単体テストの口」（葉の op の結果ごとのケース、当たる結果の名前、Then_、絞り込んだ戻り値の確かめ、分類の判定の例、口を持たないもの）と、「効果の入口の確かめ」（包む型、New が包むこと、別の名前空間の分類の述語）", behavior: true},
+	{name: "unittest", req: "GO_REQ12", also: []string{"GO_REQ7", "UnitTests"}, covers: "「単体テストの口」（葉の op の結果ごとのケース、当たる結果の名前、Then_、絞り込んだ戻り値の確かめ、分類の判定の例、口を持たないもの）と、「効果の入口の確かめ」（包む型、New が包むこと、別の名前空間の分類の述語）", behavior: true},
 }
 
 // runFixtures は、要求のケース req の入力を走らせる: req を持つ入力は、ゴールデンとの比較、go vet、あれば振る舞いのテスト。
