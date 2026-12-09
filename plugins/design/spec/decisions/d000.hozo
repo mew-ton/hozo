@@ -840,12 +840,12 @@ namespace hozo.decisions {
      * @adr.context 要求のテストの、言語に依らない決まりのうち、オプション `requirements` の意味と断る条件、指している設計の集め方と並び、二つの
      *   warning、印 `prd.retired` の付いたケースの扱いは、Go のトランスパイラ `go-design` の要求（`GODESIGN_REQ4`、`GODESIGN_REQ5`、`GODESIGN_REQ10`、
      *   `GODESIGN_REQ13`、`GODESIGN_REQ14`）にだけ書かれていた。Rust のトランスパイラ `rust-design` の要求は、それを書き写さず、`go-design` の
-     *   要求を名指して従っていた（決定 RUSTDESIGN_ADR5）。そのため、Rust の決まりを読むには Go のトランスパイラの要求を開くことになり、`go-design` の
+     *   要求を名指して従っていた。そのため、Rust の決まりを読むには Go のトランスパイラの要求を開くことになり、`go-design` の
      *   要求を Go の事情で直すと、`rust-design` の決まりも変わった。言語に依らない振る舞いを、語彙の約束に置く形は、語彙 `cli`（約束 `cli.contracts.Run`。
      *   決定 CLI_ADR1）と語彙 `valid`（約束 `valid.contracts.Check`。決定 VALID_ADR8）が、すでに採っている
      * @adr.consequence 語彙のプラグイン `design` は、名前空間 `prd.contracts` を持つ。名前空間 `prd` は語彙の名前空間なので、使う人は、そこに宣言を
-     *   足せない（RES_REQ8）。`go-design` と `rust-design` のプロジェクトのテストの入れ物に、約束のケースごとのメソッドが加わる。決定 RUSTDESIGN_ADR5
-     *   は、この決定に置き換えられる。go-design のフローの決まり（E2E テストの口）は、まだ Go のトランスパイラだけが持つので、約束に含めない
+     *   足せない（RES_REQ8）。`go-design` と `rust-design` のプロジェクトのテストの入れ物に、約束のケースごとのメソッドが加わる。
+     *   go-design のフローの決まり（E2E テストの口）は、まだ Go のトランスパイラだけが持つので、約束に含めない
      * @adr.alternative 決まりを、`ide/docs/ide-chain.md`「要求のテスト」の文に移す: 設計の文書の文になり、ケースごとのテストの口を作れない
      * @adr.alternative 決まりを `go-design` の要求に残し、ほかの言語のトランスパイラは、それを名指す: ほかの言語の決まりが、Go のトランスパイラの
      *   要求に寄りかかり、Go の事情の変更が、ほかの言語に及ぶ
