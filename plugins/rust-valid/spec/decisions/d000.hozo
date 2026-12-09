@@ -16,19 +16,12 @@ namespace hozo.decisions {
      * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-valid/`（Go のモジュール） |
      * | 生成したコードが使う型と関数 | クレート `hozo-runtime`（`plugins/rust/runtime/`。形の持ち主は、要求 `Requirement.RUSTVALID_REQ6`） |
      *
-     * - 要求の番号は、`go-valid` の要求（`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ1`〜`GOVALID_REQ11`）と、同じ主題に、同じ番号
-     *   を使う（1〜9）。`go-valid` の、フィールド `validate` を断る決まり（`GOVALID_REQ10`。Go では、フィールド `Validate` と、メソッド `Validate` が当たる）
-     *   に当たる決まりは、持たない: Rust のフィールドとメソッドは、名前が当たらず、確かめる関数は、トレイトのメソッド（決定 RUSTVALID_ADR2）。10 は、
-     *   設定のキーの決まり（`go-valid` の `GOVALID_REQ11` に当たる）。
      * - 言語に依らない振る舞い（確かめる型、確かめる順、違反の道）は、語彙 `valid` の約束 `valid.contracts.Check` に従う（決定 VALID_ADR8）。
-     *   確かめられないアーム、標準でない制約、置き場の単位が並べていない型を断る決まりは、`go-valid` と同じ形にする（確かめられないアームの
-     *   範囲は、未決: #522）。
      *
      * @adr.context 語彙 `valid` の制約を確かめる Rust のコードを出すトランスパイラは、なかった。作り直す hozoc（Rust）の仕様
      *   （`main/spec/`）は、語彙 `valid` を使い、Rust の基底 `rust`（`plugins/rust/`）は、語彙に固有のものを出さない。
      * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-valid`
      *   （接頭語 `RUSTVALID`）が加わる。Go のモジュール `plugins/rust-valid` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。
-     * @adr.alternative 要求を、`go-valid` の要求への差分だけで書く: 読む人が、`go-valid` の要求と突き合わせないと、Rust の出力の形が分からない
      * @adr.alternative 語彙 `valid` の制約を確かめるコードを、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo`
      *   の頭の説明）
      */

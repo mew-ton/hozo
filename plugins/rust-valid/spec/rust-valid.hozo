@@ -4,9 +4,6 @@
 // （plugins/rust-valid/spec/decisions/）。制約が、どの値を通すかと、どの型の値を、どの順に確かめ、違反をどう返すか（言語に依らない約束）の
 // 持ち主は、plugins/valid/spec/valid.hozo の分類 valid.contracts.Constraint と valid.contracts.Check。
 //
-// 番号は、go-valid の要求（plugins/go-valid/spec/go-valid.hozo の Requirement.GOVALID_REQ1〜GOVALID_REQ11）と、同じ主題に、同じ番号を使う（1〜9）。
-// GOVALID_REQ10（フィールド validate）に当たる決まりは、Rust では要らないので、10 は、設定の決まり（GOVALID_REQ11 に当たる）。
-//
 // plugins/rust-valid/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/rust-valid/internal/spec/rustvalidtest の
 // Requirements と RunRequirements）を作る: ここの hozo.rustvalid.Requirement と、語彙 valid の約束 valid.contracts.Constraint と valid.contracts.Check
 // （設定の vocabularies で読む）の、ケースごとに一つ。満たすのは、rust-valid の統合テスト（plugins/rust-valid/internal/rustvalid/requirements_test.go）。振る舞いを足すか
