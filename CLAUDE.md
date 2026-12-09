@@ -25,7 +25,7 @@ Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕�
 
 ### 順番: 文書、期待する出力、テスト、実装
 
-振る舞いを変えるときは、この順に直す: 文書 → サンプルの仕様と、手で書く期待する出力 → テスト → 実装。実装を先に書いて、文書を後から合わせることは、しない。サンプルの期待する出力は、実装に出させて置き直さない（`docs/testing.md`「トランスパイラのテスト」）。
+振る舞いを変えるときは、この順に直す: 文書 → サンプルの仕様と、手で書く期待する出力 → テスト → 実装。実装を先に書いて、文書を後から合わせることは、しない。テストは、実装の前に落ちるのを見て、実装の後に、実装を壊して落ちるのを見る（`docs/testing.md`「テストが誤りを捕まえることの確かめ」）。サンプルの期待する出力は、実装に出させて置き直さない（`docs/testing.md`「トランスパイラのテスト」）。
 
 ### 食い違いを、実装で隠さない
 
@@ -127,6 +127,7 @@ make generate && git diff --exit-code
 (cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"
 ```
 
+- テストを足した、テストが確かめる実装を変えたときは、実装を一つずつ壊して、そのテストが落ちるのを見てから、元に戻す（`docs/testing.md`「テストが誤りを捕まえることの確かめ」）。
 - 決定を足した、直したときは、`(cd tests && go test . -run TestDecision -count=1)`（どの持ち主のプロジェクトも検査を通ること、番号、指し方。`docs/testing.md`「文書とコードの一致」）。
 - `make build` / `make vet` / `make test` は、Go のモジュールごとに回す。一つだけ見るなら、そのモジュールのディレクトリで `go test ./...`（ルートでは、走らない）。
 - サンプルだけを見るなら `(cd tests && go test . -run TestSamples -count=1 -v)`。

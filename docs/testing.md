@@ -229,6 +229,15 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 
 この節の細部は、決定 REPO_ADR122 が決めた。
 
+## テストが誤りを捕まえることの確かめ
+
+テストは、通るだけでは、誤りを捕まえるかが分からない。どの言語、どのパッケージのテストも、次の二つで確かめる（決定 REPO_ADR163）。
+
+- **先に落ちるのを見る**: テストは、実装の前に書いて走らせ、落ちるのを見てから、実装を書く（順番の持ち主は `CLAUDE.md`「順番」）。見る落ち方は、確かめる振る舞いがまだないことによるもので、構文の誤りやビルドの誤りではない。
+- **壊して落ちるのを見る**: 実装を書いた後、テストが確かめる振る舞いを、実装の中で一つずつ壊し、そのテストが落ちるのを見てから、元に戻す。壊し方は、誤りを返す所を読み飛ばす、出す値を変える、中身を `panic` や `unimplemented!()` にする、など。テストを足したときと、テストが確かめる実装を変えたときに行う。壊した変更は、コミットしない。
+- 何を壊し、どのテストが落ちたかは、PR の本文に書く。
+- 道具（変異テスト）で自動にするかは、未決: #559。
+
 ## CI
 
 `.github/workflows/ci.yml`: `make build`、`make vet`、`make test`（どれも、Go のモジュールごとに、`GOWORK=off` で走る。`docs/packages.md`「モジュール」）、生成物の一致、秘密の検出（下）。`make vet` と `make test` は、リポジトリの Rust のクレート（`docs/packages.md`「Rust のクレート」）も見る（下）。プラグインの WASM は、テストと `make generate` が、自分で作る（「プラグインの WASM」）ので、CI に、そのための手順は、ない。`editors/vscode` は Node 22 で、`npm ci`、ビルド（`npm run build`）、`npm test`。`editors/vscode` のテストのうち、`test/trust.test.js` は、ビルドした `out/trust.js` を読む（`editors/vscode/docs/editors.md`「VS Code 拡張」）。
