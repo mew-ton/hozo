@@ -67,8 +67,8 @@ namespace hozo.decisions {
      *   ならない（`Requirement.RUSTVALID_REQ7`）。フィールドの型でない union も、アームに確かめる形のないものがあれば、断られる。
      * @adr.alternative union に `impl` を出さず、model の検証の中で、フィールドの union の値を `match` する: 値が `Box` の中に
      *   あるかで書き方が変わり、それを、相乗りは知らない
-     * @adr.alternative どの形のアームも確かめる（配列のアームの要素を回す）: `go-valid` が断る仕様を、`rust-valid` だけが通し、確かめる範囲が、
-     *   言語で違う
+     * @adr.alternative どの形のアームも確かめる（配列のアームの要素を回す）: 確かめる範囲を、語彙 `valid` の約束が決める前に、`rust-valid` だけが
+     *   広げ、同じ約束を実装する、ほかの言語のトランスパイラと、通す仕様が違う（断る範囲は、未決: #522）
      */
     @adr.proposed
     RUSTVALID_ADR3;
@@ -132,17 +132,10 @@ namespace hozo.decisions {
     /**
      * `rust-valid` が確かめるメソッドを出す型は、語彙 `valid` の約束の、確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）の
      * scalar、model、union の、すべて。`rust-valid` の中身（`plugins/rust-valid/internal/rustvalid`）は、規則を自分で計算せず、語彙のプラグインの
-     * 公開のパッケージ `plugins/valid/validvocab` の `Checked` と `Through` を import する。`go-valid` の規則の写し（`plugins/go-valid/govalid` の
-     * `HasValidate`）は、import しない。
+     * 公開のパッケージ `plugins/valid/validvocab` の `Checked` と `Through` を import する。
      *
-     * @adr.context 確かめる型の規則と、その写しは、語彙 `valid` の約束と `validvocab.Checked` が持つ（決定 VALID_ADR8）。`plugins/go-valid/govalid` は、
-     *   `go-valid` の出力の形の規則を、Go の相乗り（`go-http`、`go-cli`）に出す公開のパッケージで、`HasValidate` は、確かめる型のうち、scalar と
-     *   model だけを答え、union には、いつも偽を答える（Go の union のインターフェースには、メソッドを足せない）。Go のモジュール
-     *   `plugins/go-valid` は、基底 `go` の規則の写し `plugins/go/golang` に依存する。Rust では、union は enum で、`impl` を持てる。
-     * @adr.consequence `rust-valid` が確かめる型は、`validvocab.Checked` の一つの計算で決まる。`rust-valid` のモジュールは、Go の基底と相乗りの
-     *   モジュールに、依存しない。確かめる型の規則を変えるときは、約束のケースと `validvocab.Checked` を直せば、それを import する相乗りのどれにも効く。
-     * @adr.alternative `plugins/go-valid/govalid` を import し、union の規則だけを足す: Rust の相乗りのモジュールが、Go の相乗りのモジュールと、
-     *   それが依存する Go の基底の規則に、依存する。`go-valid` の規則を、Go の出力の事情で変えると、Rust の出力も変わる
+     * @adr.context 確かめる型の規則と、その写しは、語彙 `valid` の約束と `validvocab.Checked` が持つ（決定 VALID_ADR8）。
+     * @adr.consequence `rust-valid` が確かめる型は、`validvocab.Checked` の一つの計算で決まる。確かめる型の規則を変えるときは、約束のケースと `validvocab.Checked` を直せば、それを import する相乗りのどれにも効く。
      * @adr.alternative 規則を、`rust-valid` の中身で、自分で計算する: 規則の文は一つでも、計算が二つあれば、食い違いは、それぞれの統合テストの
      *   入力が、たまたま当たったときにしか見えない
      */
