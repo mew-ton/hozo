@@ -5,10 +5,6 @@
 // 持ち主は plugins/cli/spec/cli.hozo の分類 cli.contracts.Run。語彙 cli の、言語に依らない使い方の決まり（反した仕様を断る）は、語彙のプラグイン
 // cli の要求 plugins/cli/spec/requirements.hozo の hozo.cli.Requirement（決定 CLI_ADR2）。
 //
-// 番号は、rust-cli の番号で、go-cli の要求（plugins/go-cli/spec/go-cli.hozo）の番号とは、そろえない（決定 RUSTCLI_ADR9）。同じ主題は、RUSTCLI_REQ1〜RUSTCLI_REQ5 が GOCLI_REQ1〜GOCLI_REQ5、
-// RUSTCLI_REQ7 が GOCLI_REQ13、RUSTCLI_REQ8 が GOCLI_REQ20。RUSTCLI_REQ6 は、go-cli にない（go-cli は、補助を、出すファイルに書く。決定 RUSTCLI_ADR2）。RUSTCLI_REQ9 は、go-cli にない
-// （決定 RUSTCLI_ADR8）。
-//
 // plugins/rust-cli/hozo.toml の単位が、go-design で、要求ごとの、テストの入れ物の口（plugins/rust-cli/internal/spec/rustclitest の
 // Requirements と RunRequirements）を作る: ここの hozo.rustcli.Requirement と、語彙 cli の約束 cli.contracts.Run（設定の vocabularies で読む）の、
 // ケースごとに一つ。満たすのは、rust-cli の統合テスト（plugins/rust-cli/internal/rustcli/requirements_test.go）。振る舞いを足すか変えるときは、

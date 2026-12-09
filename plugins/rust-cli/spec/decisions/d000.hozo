@@ -200,7 +200,7 @@ namespace hozo.decisions {
      * @adr.alternative 要求の番号を、`go-cli` の要求と、同じ主題に、同じ番号にする: 欠番と、Rust では起きない決まりの番号が、`rust-cli` にも
      *   空きとして残り、読む人が、空きの理由を `go-cli` の要求で調べることになる
      */
-    @adr.proposed
+    @adr.rejected
     RUSTCLI_ADR9;
 
     /**
