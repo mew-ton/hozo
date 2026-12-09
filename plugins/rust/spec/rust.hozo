@@ -1,8 +1,7 @@
 // Rust の基底のトランスパイラ rust 自身の要求（決定 RUST_ADR1）。名前空間 hozo.rustbase。**持ち主は、このファイル**: rust が、どんな仕様に
 // 対しても何を出すかは、ここのケースの説明が言う。形を、なぜ、そう決めたかの持ち主は、決定（plugins/rust/spec/decisions/）。
 //
-// 番号は、Go の基底 go の要求（plugins/go/spec/go.hozo の Requirement.GO_REQ1〜GO_REQ15）と、同じ主題に、同じ番号を使う（1〜15）。
-// 16 から先（仕様を断る決まり）は、rust の番号。まだ書いていない要求（RUST_REQ11）は、ケースの説明が、未決の issue を指す。
+// まだ書いていない要求（RUST_REQ11）は、ケースの説明が、未決の issue を指す。
 // 振る舞いを足すか変えるときは、先に、ここのケースを直す。ケースの説明の中の「見出し」は、同じケースの説明の中の、その見出しの段落。
 //
 // 実装は plugins/rust/internal/rustbase/（Go。WASM にする）と、相乗りにも出す、名前と置き場の規則の写し plugins/rust/rustlang/

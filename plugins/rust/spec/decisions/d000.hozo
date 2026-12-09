@@ -19,10 +19,9 @@ namespace hozo.decisions {
      * - 置く順は、`CLAUDE.md`「順番: 文書、期待する出力、テスト、実装」のとおり: 決定と要求が、先。
      * - 語彙によらずに決まる Rust の出力の形の持ち主は、要求（`plugins/rust/spec/rust.hozo`）。この持ち主の決定は、その形を、なぜ、
      *   そう決めたかを持つ。
-     * - 要求は、Go の基底 `go` の要求（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`〜`GO_REQ23`）と、同じ分け方で書く。その
-     *   分け方のうち、この決定と、決定 RUST_ADR2〜RUST_ADR8 が骨組みを決めるのは、どの宣言を出すか、置き場、名前、型、op の形、
+     * - 要求のうち、この決定と、決定 RUST_ADR2〜RUST_ADR8 が骨組みを決めるのは、どの宣言を出すか、置き場、名前、型、op の形、
      *   実装を受け取る口、配線の本体、継ぎ目。
-     *   言語に依らない決まり（どの宣言を出力の対象にするか、デコレータの名前から何も生成しないこと、継ぎ目を、外側と中身の二層に
+     * - 言語に依らない決まり（どの宣言を出力の対象にするか、デコレータの名前から何も生成しないこと、継ぎ目を、外側と中身の二層に
      *   すること、同じ入力から、同じバイト列を返すこと）は、`go` と同じにし、Rust の言語の事情で変わる所だけを、変える。
      * - 口の名前（`Ops`、`Leaves`、`Seams`）は、`go` の出力の名前と、同じにする。
      * - 骨組みを決めていない形（本体のあるデコレータ、形と本体を持つ例外、`ambient`、リテラルの型、コメント、JSON の読み書きの細部、
@@ -37,7 +36,6 @@ namespace hozo.decisions {
      * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、
      *   `rust`（接頭語 `RUST`）が加わる。リポジトリに、Rust のクレート（`plugins/rust/runtime/`）が入るのは、それを置くとき。
      *   `go` の出力に出ている、Hozo の概念の名前（`Leaves`、`Seams`）が、`rust` の出力にも出る。
-     * @adr.alternative 要求を、`go` の要求への差分だけで書く: 読む人が、`go` の要求と突き合わせないと、Rust の出力の形が分からない
      */
     @adr.proposed
     RUST_ADR1;
