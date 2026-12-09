@@ -187,19 +187,6 @@ namespace hozo.decisions {
     RUSTCLI_ADR8;
 
     /**
-     * `rust-cli` の要求の番号は、`rust-cli` の番号で、`go-cli` の要求（`plugins/go-cli/spec/go-cli.hozo`）の番号とは、そろえない。同じ主題の
-     * 要求の対応は、`plugins/rust-cli/spec/rust-cli.hozo` の頭のコメントが言う。
-     *
-     * @adr.context `go-cli` の要求の番号は、語彙のプラグイン `cli` へ移した決まりの欠番（`GOCLI_REQ6`〜`GOCLI_REQ11`、`GOCLI_REQ15`〜`GOCLI_REQ18`）と、
-     *   Go の置き場でだけ起きる決まり（`GOCLI_REQ12`: ディレクトリ `cli` が、子の名前空間の出力先と重なる）を持つ。
-     * @adr.consequence `rust-cli` の要求には、欠番も、Go でだけ起きる決まりの番号もない。
-     * @adr.alternative 要求の番号を、`go-cli` の要求と、同じ主題に、同じ番号にする: 欠番と、Rust では起きない決まりの番号が、`rust-cli` にも
-     *   空きとして残り、読む人が、空きの理由を `go-cli` の要求で調べることになる
-     */
-    @adr.rejected
-    RUSTCLI_ADR9;
-
-    /**
      * 解釈した入力の制約の確かめは、どのコマンドでも、`hozo_runtime::Validate::validate(&in_)` で書く。どの型も `hozo_runtime::Validate` を持ち、
      * 何を確かめるかは、基底 `rust` と、単位に並べた、確かめる口を埋める相乗りが決める（決定 RUST_ADR78）。`rust-cli` は、入力の型が何を確かめるかを、
      * 知らない。
