@@ -163,7 +163,7 @@ namespace hozo.decisions {
      * @adr.consequence `rust-cli` は、語彙 `valid` の宣言を読まない（マニフェストの `interprets` は、語彙 `cli` の七つだけ）。
      * @adr.alternative `@cli.default` の値を、生成のときに、制約で確かめる（Go の `go-cli` の `GOCLI_REQ19`）: 決定 LANG_ADR138 に反する
      */
-    @adr.proposed
+    @adr.rejected
     RUSTCLI_ADR7;
 
     /**
