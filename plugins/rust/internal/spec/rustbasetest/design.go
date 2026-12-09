@@ -9,27 +9,24 @@ import "testing"
 type Requirements interface {
 	// RUST_REQ1 は、要求 hozo.rustbase.Requirement.RUST_REQ1: 出力の対象。
 	//
-	// 出力 (U, N) に出す宣言。選ぶ者はいない。設定だけで決まる。最後の行（`go` は、形を持つ）のほかは、Go の基底 `go` と同じ（`plugins/go/spec/go.hozo` の
-	// `Requirement.GO_REQ1`。決定 RUST_ADR1 の「言語に依らない決まり」）。
+	// 出力 (U, N) に、どの宣言を出し、どれを出さないかは、約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。
+	// この節が決めるのは、出すものの、Rust での形の置き場と、まだ Rust の形を持たないもの。
 	//
-	// | 宣言 | 出すもの |
+	// | 出すもの（`language.contracts.Base.Targets` の表） | Rust での形 |
 	// |---|---|
-	// | N の model / scalar / union（`arms`）/ exception | **すべて**。`in` によらない |
-	// | N の effect | **すべて**: 定数（Requirement.RUST_REQ4（型）の「effect」）と、宛先の単位の命令（Requirement.RUST_REQ7（実装を受け取る口）の「状態の単位」）。`in` によらない |
-	// | N の read | **すべて**: 読む状態の単位の問い合わせ（同「状態の単位」）。`in` によらない |
-	// | N の基底の状態 | すべて（状態の単位）。`in` によらない |
-	// | N の分類 | 述語で決まる分類（`Classify.decidedBy` が `predicate`）はすべて。型で決まる分類と、対象のない分類は、何も出さない（Requirement.RUST_REQ7（実装を受け取る口）の「分類」） |
-	// | N の op | **単位の対象の op のすべて**（`View.InUnit`。`main/docs/config.md`「in」）。起点から辿れるものだけに絞らない。`export` の有無は、出すかどうかを変えない |
-	// | N の op のうち、単位の対象でないもの | 単位の対象の配線が呼んでいるものだけを、**本体のない op として**出す（配線でも本体を出さず、人が実装する葉として `Leaves` に置く。Requirement.RUST_REQ7（実装を受け取る口）の「op の置き場」） |
-	// | 別の名前空間の op | 単位の対象の配線が呼んでいるものを、実装を受け取る口のメソッドとして出す（同「別の名前空間の op」） |
-	// | decorator（宣言）、`set` の union | 何も出さない |
-	// | デコレータの適用 | 単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す（Requirement.RUST_REQ10（継ぎ目））。それ以外の適用には、何も出さない（Requirement.RUST_REQ9（デコレータ）） |
-	// | 本体のあるデコレータの適用、形と本体を持つ例外、`ambient`、`bind` | 出さない。`Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）が断る |
+	// | N の model / scalar / union（`arms`）/ exception | 型（Requirement.RUST_REQ4（型）） |
+	// | N の effect | 定数（Requirement.RUST_REQ4（型）の「effect」）と、宛先の単位の命令（Requirement.RUST_REQ7（実装を受け取る口）の「状態の単位」） |
+	// | N の read | 読む状態の単位の問い合わせ（同「状態の単位」） |
+	// | N の基底の状態 | 状態の単位（同「状態の単位」） |
+	// | N の、述語で決まる分類 | Requirement.RUST_REQ7（実装を受け取る口）の「分類」 |
+	// | N の op | Requirement.RUST_REQ6（op の形）と、Requirement.RUST_REQ7（実装を受け取る口）の「op の置き場」 |
+	// | 本体のない op として出すもの | 人が実装する葉として、`Leaves` に置く（同「op の置き場」） |
+	// | 別の名前空間の op | 実装を受け取る口のメソッド（同「別の名前空間の op」） |
+	// | 継ぎ目 | Requirement.RUST_REQ10（継ぎ目） |
+	// | それ以外のデコレータの適用 | 何も出さない（Requirement.RUST_REQ9（デコレータ）） |
 	//
-	// - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力がこの出力の型を使え（`main/docs/config.md`「型の置き場」）、状態の単位の形が、`in` で変わらないようにするため（状態の単位を実装する者は、単位の対象を知らない）。`in` が絞るのは op だけ。
-	// - この仕様のケースの説明が「N の op」と言えば、上の表で出す op（単位の対象の op と、本体のない op として出すもの）。
-	// - `View` が見る側のために合成した model（`<viewer>.<op 名>$<引数名>`。`plugins/language/docs/ir.md`「その名前空間から見た IR」）は出さない。
-	// - コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す。
+	// まだ Rust の形を持たないもの（本体のあるデコレータの適用、形と本体を持つ例外、`ambient`、`bind`）は、出さずに、
+	// `Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）が断る。リテラルの型の使い方は、`Requirement.RUST_REQ21`。
 	// 指している設計: なし
 	RUST_REQ1(t *testing.T)
 	// RUST_REQ2 は、要求 hozo.rustbase.Requirement.RUST_REQ2: 配置。
@@ -155,7 +152,7 @@ type Requirements interface {
 	//	| パッケージ | 中身 | import してよいもの |
 	//	|---|---|---|
 	//	| `plugins/rust/rustlang` | この仕様の、名前と置き場の規則の写し: 名前の写し方（Requirement.RUST_REQ3（名前））、出力のパスと型の置き場（「モジュールとパス」）、相乗りのモジュールの名前（この節）、型の書き方（Requirement.RUST_REQ4（型）の表）、テストのモジュールの名前と、テストの対応表の作り方（Requirement.RUST_REQ12（単体テストの口））。基底も、同じ関数を呼ぶ | マニフェストの `requires` に `rust` を書いたプラグイン |
-	//	| `plugins/rust/rusttest` | 相乗りの統合テストの道具: 出力のファイルを Rust のクレートに組み、`rustfmt --check`、`cargo clippy`、`cargo` の指図（`check`、`test`）を走らせる。基底の出力は、基底のプラグインを、その場でビルドして起動し、得る（Go の相乗りのテストと同じ。`docs/testing.md`「プラグインの統合テスト」） | テストのファイルだけ |
+	//	| `plugins/rust/rusttest` | 相乗りの統合テストの道具: 出力のファイルを Rust のクレートに組み、`rustfmt --check`、`cargo clippy`、`cargo` の指図（`check`、`test`）を走らせる。基底の出力は、基底のプラグインを、その場でビルドして起動し、得る（`docs/testing.md`「プラグインの統合テスト」） | テストのファイルだけ |
 	//
 	// - **相乗りの、テストのコード**（テストを受け取る口と、それを走らせる関数）は、自分のファイル（相乗りのモジュール）に置く（決定 RUST_ADR73）。テストの対応表（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）は、`<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`。対応表の行の取り方の持ち主は、Requirement.RUST_REQ12（単体テストの口）の「テストの対応表」（`rustlang.TestMap` で作る）。基底のテストのモジュールの名前（にせもの `Fakes`、`new_ops` など）は、`super::testkit::…` で引く。
 	// - 相乗りは、自分のファイルから、さらにモジュールを宣言してよい（`pub mod x;` のファイルは `<Dir(U, N)>/<モジュールの名前>/x.rs`）。
@@ -597,7 +594,7 @@ type Requirements interface {
 	//
 	// - **基底は、どの関数が失敗しうるかを判定しない**（原則の持ち主は `plugins/language/docs/requirements.md`「op の中身に立ち入らない」）。基底が出す関数のうち、仕様の宣言を写したものは、どれも同じ形: op（配線でも葉でも）のほかに、`read` と効果のメソッド（Requirement.RUST_REQ7（実装を受け取る口）の「状態の単位」）、分類の述語と判定の関数（同「分類」）、継ぎ目のメソッドとその `body`（Requirement.RUST_REQ10（継ぎ目）の「Seams」）。
 	// - 仕様の宣言を写したものでない関数は、この形にしない: `Impl::new`（Requirement.RUST_REQ7（実装を受け取る口）の「Impl」）、例外の `fqn`（Requirement.RUST_REQ4（型）の「exception」）、分類の enum の `name`（Requirement.RUST_REQ7（実装を受け取る口）の「分類」）。
-	// - **同期の関数**（`async` でない）で、Go の `context.Context` に当たる引数は、取らない。口の trait に、`Send`、`Sync` の制約は、付けない（決定 RUST_ADR3）。
+	// - **同期の関数**（`async` でない）で、呼び出しの取り消しや期限を運ぶ引数は、取らない。口の trait に、`Send`、`Sync` の制約は、付けない（決定 RUST_ADR3）。
 	// - 純粋さ（`main/docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない。
 	// - `throws` を持たない op の実装も、`Err` を返せる。仕様の例外でない失敗（入出力の失敗など）は、人が書く中身が `hozo_runtime::Error::other(<もとの誤り>)` で包み、配線が、そのまま呼び出し元へ返す。
 	// - **`never` を返す op** の中身は、基底が出す（Requirement.RUST_REQ7（実装を受け取る口）の「op の置き場」）。
@@ -709,7 +706,7 @@ type Requirements interface {
 	// - **例外を投げる効果**（`Effect.throws`）と、**行の遷移を持つ効果**（`Effect.row`）も、宛先の単位のメソッドで、形は、ほかの効果と同じ。基底が、`throws` と行の遷移から出すのは、コメントだけ（Requirement.RUST_REQ14（コメント））。
 	// - **絞り込んだ引数を持つ効果**は、入口で、引数のケースを確かめる（「効果の入口の確かめ」）。trait の形は、変わらない。
 	// - **述語で決まる状態の分類** C も、同じ形の単位 `<C>State` を持つ。メソッドは、ケースごとの述語（宣言順。`fn <ケースの関数の形>(&self) -> Result<bool, hozo_runtime::Error>`）、命令（その分類の遷移を宛先にする効果。宣言順）。型で決まる状態の分類は、単位を持たない。
-	// - 単位のメソッドの実装は、その `read` か効果のデコレータを読む相乗りが出すか、人が書く。Rust の trait は、一つの `impl` が、すべてのメソッドを持つので、相乗りが、一部のメソッドだけを出し、人が、残りを書き足す形（`go` では、相乗りの型を、人の型に埋め込む）は、そのままでは、作れない。`Leaves` も、同じ。相乗りと人で、一つの口を分けて実装する形は、まだ、決めていない（未決: #427）。
+	// - 単位のメソッドの実装は、その `read` か効果のデコレータを読む相乗りが出すか、人が書く。Rust の trait は、一つの `impl` が、すべてのメソッドを持つので、相乗りが、一部のメソッドだけを出し、人が、残りを書き足す形は、そのままでは、作れない。`Leaves` も、同じ。相乗りと人で、一つの口を分けて実装する形は、まだ、決めていない（未決: #427）。
 	//
 	// ### 効果の入口の確かめ
 	//
@@ -1119,7 +1116,7 @@ type Requirements interface {
 	//
 	// - アームの中の対象の型が、外と、Rust で同じ型のアームは、何も置き換えず、束ねない。「外」は、仕様に書いた対象（名前かパス）の、アームの外での型で、`let v<n>` に受けた値の型ではない: `Order` の値 `order` を、`Order?` の分類で分けた、型を書いたケースのアームは、`Some(_)` と書き、アームの中の `order` は、そのまま `order`。
 	// - **`Box` の中の値を束ねた名前**（`&Box<T>`）は、二つ: 型の輪の中のヴァリアントが束ねた名前と、型の輪の中の省略可能なフィールド（`Option<Box<T>>`）の `Some` が束ねた名前。`match` の対象（`??` の `match` を含む）と、`.as_ref()` の受け手では、`Box` を外して書く: `match &**v<n> { … }`、`(**v<n>).as_ref().map(…)`。引数（`&v<n>`）、写す式、フィールドを読む式は、そのまま。
-	// - 同じ型のアームを、union が二つ以上持っていても、断らない: ケースは、その型のヴァリアントを、すべて並べて受ける（`go` の `Requirement.GO_REQ20` に当たる決まりは、ない）。
+	// - 同じ型のアームを、union が二つ以上持っていても、断らない: ケースは、その型のヴァリアントを、すべて並べて受ける。
 	//
 	// **アームの本体**:
 	//
@@ -1143,7 +1140,7 @@ type Requirements interface {
 	RUST_REQ8(t *testing.T)
 	// RUST_REQ9 は、要求 hozo.rustbase.Requirement.RUST_REQ9: デコレータ。
 	//
-	// **デコレータの適用が何を出力するかは、そのデコレータを読むトランスパイラが決める。** 基底は語彙を知らないので、デコレータの名前からも、宣言の節（`throws`、`catches … recovers` / `halts` / `ignores`）からも、何も生成しない。デコレータが基底の出力に効くのは、検査が計算した `Throws:` などのコメントと、単位のトランスパイラが宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））の二つだけ。op のメソッドの形は、デコレータの有無で変わらない（Requirement.RUST_REQ6（op の形））。Go の基底 `go` と同じ（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`。決定 RUST_ADR1 の「言語に依らない決まり」）。
+	// **デコレータの適用が何を出力するかは、そのデコレータを読むトランスパイラが決める。** 基底は語彙を知らないので、デコレータの名前からも、宣言の節（`throws`、`catches … recovers` / `halts` / `ignores`）からも、何も生成しない。デコレータが基底の出力に効くのは、検査が計算した `Throws:` などのコメントと、単位のトランスパイラが宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））の二つだけ。op のメソッドの形は、デコレータの有無で変わらない（Requirement.RUST_REQ6（op の形））。基底が、デコレータの宣言の節を見ないことの持ち主は、`main/docs/config.md`「継ぎ目」。
 	//
 	// **付ける先で、デコレータのできることが分かれる**（原則の持ち主は `plugins/language/docs/requirements.md`「出力を推論しない」）。
 	//
@@ -1275,7 +1272,7 @@ type Requirements interface {
 	RUST_REQ11(t *testing.T)
 	// RUST_REQ12 は、要求 hozo.rustbase.Requirement.RUST_REQ12: 単体テストの口。
 	//
-	// 人か AI が中身を書く関数（葉の op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。何を担保し、どこで確かめるかと、ラベルの持ち主は、`ide/docs/ide-chain.md`「テストの規約」。必要なケース（結果の数え方と、その名前）と、継ぎ目のテストの確かめの持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「葉の op」「分類の判定」「デコレータのテストの口」（言語に依らない約束に移すか: 未決: #530）。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73、RUST_ADR74 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
+	// 人か AI が中身を書く関数（葉の op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。何を担保し、どこで確かめるかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73、RUST_ADR74 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数を呼ぶ、テスト一つ:
 	//
@@ -1378,7 +1375,7 @@ type Requirements interface {
 	//
 	// ```
 	//
-	// - **結果**と、ラベルの `<結果>` の持ち主は、`Requirement.GO_REQ12` の「葉の op」の「必要なケース」「結果の名前」。`<Op>Cases` のメソッドの名前は、`<結果>` の関数の形（`OK` は `ok`。予約語なら末尾に `_`）。
+	// - **結果**と、ラベルの `<結果>` の持ち主は、`language.contracts.Base.UnitTests` の「葉の op」。`<Op>Cases` のメソッドは、結果ごとに一つで、名前は、`<結果>` の関数の形（`OK` は `ok`。予約語なら末尾に `_`）。
 	// - **`<Op>Case` のフィールド**は、op の引数（`Op.params` の順。名前と型は、op の引数と同じで、型は、値: `&` を付けない）と、その後ろに `then`。`then` と当たる引数は、末尾に `_` を足す（`then_`）。`then` の型は `Option<Box<dyn Fn(&Result<<戻り値>, hozo_runtime::Error>)>>`（`<戻り値>` は、op の形の `Result` の中身: 値を返さない op は `()`）。人は、構造体のリテラルで書く（`then: None`）。
 	// - **`LeafCases`** のメソッドは、葉ごとに一つで、名前は、葉の `Leaves` のメソッドの名前。返すのは `&dyn <Op>Cases`（人は、自分自身を返してよい）。
 	// - **`run_leaves` の引数**は、`leaves`（`&dyn <N>::Leaves`）、戻り値の確かめに使う分類の述語（`&dyn <C>Cases`。分類の FQN の辞書順。名前は、`Impl::new` の、その分類の引数と同じ決まり）、`c`（`&dyn LeafCases`）。述語の名前が、`leaves`、`c`、`s`、`k`、`got`、`v`、先に並んだ述語の名前と当たれば、当たらなくなるまで末尾に `_`。
@@ -1436,7 +1433,7 @@ type Requirements interface {
 	//
 	// ### 継ぎ目のテストの口
 	//
-	// **対象**の持ち主は、`Requirement.GO_REQ12` の「デコレータのテストの口」（`Seams` にメソッドを持つデコレータ）。ただし、`never` を返す op の継ぎ目は、テストを作らない（決定 RUST_ADR74）。対象の継ぎ目が一つもなければ、`seams.rs` を出さない。
+	// **対象**の持ち主は、`language.contracts.Base.DecoratorTests`（`Seams` にメソッドを持つデコレータ）。`never` を返す op の継ぎ目は、テストを作らない（決定 RUST_ADR74）。対象の継ぎ目が一つもなければ、`seams.rs` を出さない。
 	//
 	// ```rust
 	// /// TTracedCases は、デコレータ t.traced の、結果ごとのケース。結果の数だけ、メソッドがある。
@@ -1494,12 +1491,12 @@ type Requirements interface {
 	//
 	// ```
 	//
-	// - **`<D>Cases` と `<D>Case`**: `<D>` は、デコレータの FQN のセグメントを、それぞれ型の形にして連結したもの（`t.traced` → `TTraced`）。並びと、結果と、結果の名前の持ち主は、`Requirement.GO_REQ12` の「デコレータのテストの口」。メソッドの名前は、結果の関数の形。`<D>Case` のフィールドは `seams` 一つで、型は `std::rc::Rc<dyn <N>::Seams>`。
+	// - **`<D>Cases` と `<D>Case`**: `<D>` は、デコレータの FQN のセグメントを、それぞれ型の形にして連結したもの（`t.traced` → `TTraced`）。並びは、`Seams` のメソッドの並び（`never` を返す op のものを除く）で、そのデコレータが、最初に出てくる順。結果と、結果の名前の持ち主は、`language.contracts.Base.DecoratorTests`。メソッドは、結果ごとに一つで、名前は、結果の関数の形。`<D>Case` のフィールドは `seams` 一つで、型は `std::rc::Rc<dyn <N>::Seams>`。
 	// - **値が一つに決まらないもの**は、人が書く（決定 RUST_ADR74）: 継ぎ目を持つ op ごとの、呼ぶ値の構造体 `<Op>Call`（フィールドは、op の引数と、値を返す op の、にせものの中身が返す値 `returns`。`returns` と当たる引数は、末尾に `_`）と、受けさせる例外のうち、引数を持つもの（`caught_<例外の FQN のセグメントを関数の形にして _ でつないだもの>`）。`<Op>Call` のフィールドがない op（引数がなく、値を返さない）は、構造体もメソッドもなく、引数のない例外は、`<例外の型> {}` を、基底が書く。
 	// - **`SeamCases`** のメソッドは、この順: デコレータごと（名前は、`<D>` の関数の形の `t_traced`。`<D>Cases` の並び）、`<Op>Call` ごと（`<op の関数の形>_call`。op の宣言順）、受けさせる例外の値（例外が、最初に出てくる継ぎ目の順）。**`run_seams`** の引数は、`c`（`&dyn SeamCases`）だけ。
 	// - **ケースの本体**は、`let k = c.<D>().<結果>();`、`let v = c.<op>_call();`（`<Op>Call` があるとき）、`let calls = std::cell::Cell::new(0);`、継ぎ目の呼び出し、確かめ。継ぎ目に渡すのは、`v` の、op の引数ごとのフィールドへの参照と、にせものの中身のクロージャ（引数は、どれも `_`。`calls` に一を足し、`Ok(<<型>>::clone(&v.returns))` を返す。値を返さない op は `Ok(())`）。
-	// - **確かめること**（`calls` の数と、返った失敗）の持ち主は、`Requirement.GO_REQ12` の「デコレータのテストの口」の表。`calls` を見ない結果は、`calls` の確かめを書かない。文面は、`want the body called once, got {}`、`want the body not called (prevents effects), got {}`、`want the body called once (keeps effects), got {}`。
-	// - **受けるケース**（`catches` の節を持つデコレータ）の数え方と、ラベル（`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`）と、確かめることの持ち主は、`Requirement.GO_REQ12` の「受けるケース」。Rust の形: にせものの中身は、`calls` に一を足し、`Err(<例外の値>.into())` を返す。継ぎ目の実装は、`c.<D>().ok()` のもの。返った失敗が、受けた例外でないこと（`Requirement.GO_REQ12` の「受けるケース」の表の、「`recovers`（その `throws` の例外が、一つでもある）」の行と、`halts` の行）と、`throws` の例外の、どれかであること（同じ表の、「`recovers`（その `throws` の例外が、一つでもある）」の行）は、`match &got` の、ガード付きのアームで書く（`Err(err) if err.downcast_ref::<<例外>>().is_some() => panic!("want exception <FQN> caught (recovers), got {}", err),`、`Err(err) if <どの throws の例外でもない> => panic!("want no error or one of the decorator's exceptions (<FQN を「, 」で>), got {}", err),`、`_ => {}`）。失敗が返らないこと（同じ表の、`ignores` の行と、「`recovers`（その op への適用の引数を当てた後の、デコレータの `throws` の例外が、一つもない）」の行）は、正常のケースと同じ `if let` で、文面は `want no error (catches <FQN> <扱い>), got {}`。
+	// - **確かめること**（中身の呼ばれた回数と、返った失敗）の持ち主は、`language.contracts.Base.DecoratorTests` の表。呼ばれた回数は、`calls` で数える。回数を見ない結果は、`calls` の確かめを書かない。文面は、`want the body called once, got {}`、`want the body not called (prevents effects), got {}`、`want the body called once (keeps effects), got {}`。
+	// - **受けるケース**（`catches` の節を持つデコレータ）の数え方と、ラベル（`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`）と、確かめることの持ち主は、`language.contracts.Base.DecoratorTests` の「受けるケース」。Rust の形: にせものの中身は、`calls` に一を足し、`Err(<例外の値>.into())` を返す。継ぎ目の実装は、`c.<D>().ok()` のもの。返った失敗が、受けた例外でないこと（約束の「受けるケース」の表の、「`recovers`（その `throws` の例外が、一つでもある）」の行と、`halts` の行）と、`throws` の例外の、どれかであること（同じ表の、「`recovers`（その `throws` の例外が、一つでもある）」の行）は、`match &got` の、ガード付きのアームで書く（`Err(err) if err.downcast_ref::<<例外>>().is_some() => panic!("want exception <FQN> caught (recovers), got {}", err),`、`Err(err) if <どの throws の例外でもない> => panic!("want no error or one of the decorator's exceptions (<FQN を「, 」で>), got {}", err),`、`_ => {}`）。失敗が返らないこと（同じ表の、`ignores` の行と、「`recovers`（その op への適用の引数を当てた後の、デコレータの `throws` の例外が、一つもない）」の行）は、正常のケースと同じ `if let` で、文面は `want no error (catches <FQN> <扱い>), got {}`。
 	//
 	// ### 口を持たないもの
 	//
@@ -1507,7 +1504,7 @@ type Requirements interface {
 	//
 	// ### テストの対応表
 	//
-	// 走らせる関数を一つでも出せば、テストのモジュールのディレクトリに、テストの対応表 `hozo-tests.rust.json` を出す（形の持ち主は `plugins/language/docs/plugin-protocol.md`「テストの対応表」。ファイルの書き方の持ち主は、`Requirement.GO_REQ12` の「テストの対応表」で、`sdk.TestMapFile` が書く）。
+	// 走らせる関数を一つでも出せば、テストのモジュールのディレクトリに、テストの対応表 `hozo-tests.rust.json` を出す（形の持ち主は `plugins/language/docs/plugin-protocol.md`「テストの対応表」。ファイルの書き方も、同じ所。`sdk.TestMapFile` が書く）。
 	//
 	// - **テスト一つ**は、走らせる関数の中の `s.case("<名前>", || {` の行から、`});` の行まで。**`lines`** は、クロージャの本体: `{` の次の行から、`});` の前の行まで（決定 RUST_ADR75）。
 	// - 並びは、ファイルの順（`leaves.rs`、`classify.rs`、`seams.rs`）、その中は、行の順。
@@ -1635,7 +1632,7 @@ type Requirements interface {
 	RUST_REQ13(t *testing.T)
 	// RUST_REQ14 は、要求 hozo.rustbase.Requirement.RUST_REQ14: コメント。
 	//
-	// 宣言（型、trait、メソッド、関数、定数、フィールド、ヴァリアント）のコメントは、Rust の文書のコメント `///`。`mod.rs` の名前空間のコメントは `//!`。関数の本体の中のコメントと、フィールドの代わりのコメント（Requirement.RUST_REQ4（型）の「model」）は `//`。文は、Go の基底 `go` のコメント（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14`）と同じにし、名前を、Rust の名前にする。
+	// 宣言（型、trait、メソッド、関数、定数、フィールド、ヴァリアント）のコメントは、Rust の文書のコメント `///`。`mod.rs` の名前空間のコメントは `//!`。関数の本体の中のコメントと、フィールドの代わりのコメント（Requirement.RUST_REQ4（型）の「model」）は `//`。文の持ち主は、この節の表と、表が名指す、ほかのケースの例と箇条（決定 RUST_ADR80）。
 	//
 	// 説明（`description.body`）は、行ごとに `/// ` を付けて写す（空の行は `///`）。説明がなければ、下の表の、「説明がなければ」の文を使う。説明の中のコードブロックと、`<` や `[` を含む字面を、rustdoc が、コードやリンクとして読むこと（ライブラリのクレートでは、`cargo test` が、説明の中のコードを動かす）への備えは、まだ、決めていない（未決: #427）。`<名前> は<説明>` の形で、説明が ASCII の文字で始まるときは、「は」の後ろに空白を一つ置く（`/// find_user は email からユーザーを引く`）。
 	//
@@ -1645,6 +1642,10 @@ type Requirements interface {
 	// | model、scalar、union | `/// <型名> は<説明>`。説明がなければ `/// <型名> は <種類> <FQN>。`（種類は `model` / `scalar` / `union`） |
 	// | 継承した model | 上の後ろに、`/// <元の FQN> を継承し（extends）、<句>もの。<元の FQN> とは別の型で、暗黙には渡せない。`。句は、当たるものをこの順に「、」でつなぐ: なくしたフィールドがあれば `<名前の並び> をなくした`、変えたフィールドがあれば `<名前の並び> を変えた`、足したフィールドがあれば `<名前の並び> を足した`（名前は、仕様の名前。並びは「、」でつなぐ）。どれもなければ `何も変えていない` |
 	// | exception | `/// <型名>: <説明>`。説明がなければ `/// <型名> は exception <FQN>。` |
+	// | model のフィールド、union のアーム（ヴァリアント）、述語で決まる分類のケース（enum のヴァリアント） | 説明があれば、行ごとに `/// ` を付けて写す（`<名前> は` を付けない）。説明がなければ、書かない |
+	// | 例外の引数（構造体のフィールド） | 書かない |
+	// | リテラルの型のフィールド（Rust のフィールドを持たない） | Requirement.RUST_REQ4（型）の「model」の、フィールドの代わりのコメント |
+	// | 下書きの構造体と、`build` | Requirement.RUST_REQ4（型）の「下書きと仕上げ」の例の文 |
 	// | effect | `/// <定数名> は<説明>`。説明がなければ `/// <定数名> は effect <FQN>。`。宛先が分類の遷移（`Effect.target` が `transition`）の効果は、末尾に一行足す: `/// effects <宛先の FQN> as <前> -> <後>`（ケースの集合は `any` か `A, B`）。行の遷移を持つ効果（`Effect.row`）は、末尾に一行足す: `/// [<絞り込んだ引数の表示>、]effects <状態の FQN>.<post / put / delete> <行の遷移の表示>` |
 	// | 述語で決まる分類の enum | `/// <型名> は<説明>`。説明がなければ `/// <型名> は classify <FQN>。` |
 	// | 述語の trait、述語、判定の関数、`name` | Requirement.RUST_REQ7（実装を受け取る口）の「分類」の例の文（`<FQN>`、ケース名、名前が入る）。状態の分類の判定の関数は `/// classify_<c> は状態を <FQN> で分類する。すべての述語を呼び、真になった数を数える。` |
@@ -1655,6 +1656,7 @@ type Requirements interface {
 	// | 継ぎ目を持つ op の中身（`<op>_body`） | 配線なら `/// <op>_body は op <FQN> の中身（配線の本体）。外側の <op> が、継ぎ目を通して呼ぶ。`、`never` を返す op なら `/// <op>_body は op <FQN> の中身（<例外の FQN> を投げる）。外側の <op> が、継ぎ目を通して呼ぶ。`。op のコメント（説明、`Throws:` など）は、中身には、書かない（下の「Impl のメソッド」） |
 	// | `<M>Ops` のメソッド | 「op のコメント」の一行目を `/// <メソッド名> は op <FQN>: <説明>` に替えたもの。`Throws:` などは、見る側から見た `View.ops[<FQN>]` の値 |
 	// | 状態の単位と、そのメソッド | 下の「状態の単位」 |
+	// | テストのモジュール（`testkit`）の宣言 | 下の「テストのモジュール」 |
 	//
 	// **op のコメント**:
 	//
@@ -1702,6 +1704,26 @@ type Requirements interface {
 	//
 	// - 説明が二行以上なら、二行目から先は、行ごとに `/// ` を付けて続ける。
 	// - 包む型 `Checked<状態>State` の `impl` のメソッドには、コメントを書かない。
+	//
+	// **テストのモジュール**（Requirement.RUST_REQ12（単体テストの口）、Requirement.RUST_REQ13（テストのにせもの））:
+	//
+	// | 宣言 | コメント |
+	// |---|---|
+	// | `mod.rs`、走らせる関数（`run_leaves`、`run_<C>`、`run_seams`） | Requirement.RUST_REQ12（単体テストの口）の「テストのモジュール」「走らせる関数」の文 |
+	// | `<Op>Cases` | `/// <Op>Cases は、葉 <op の FQN> の、結果ごとのケース。結果の数だけ、メソッドがある。` |
+	// | `<Op>Cases` のメソッド | 正常は `/// <メソッド名> は、正常に終わるケース。`、例外は `/// <メソッド名> は、例外 <例外の FQN> を投げるケース。` |
+	// | `<Op>Case` | `/// <Op>Case は、葉 <op の FQN> の、ケース一つ: 渡す引数と、足りない確かめ。`。フィールドは、`then` にだけ書く: `/// then は、結果が、そのケースのものだと確かめた後に、葉が返したものを受け取る（None なら、呼ばない）。` |
+	// | `LeafCases` | `/// LeafCases は、人が実装する葉の op の、単体テストのケース。葉ごとに、メソッド一つ（Leaves と同じ並び）。` と `/// メソッドが一つでも足りない impl は、コンパイルできない。` の二行。メソッドには、書かない |
+	// | `<C>Examples` | `/// <C>Examples は、分類 <FQN> の判定の、ケースごとの例: そのケースに当たる値。` と、`LeafCases` と同じ二行目 |
+	// | `<C>Examples` のメソッド | `/// <メソッド名> は、ケース <ケース名> に当たる値。` |
+	// | `<D>Cases` | `/// <D>Cases は、デコレータ <デコレータの FQN> の、結果ごとのケース。結果の数だけ、メソッドがある。` |
+	// | `<D>Cases` のメソッド | 正常は `/// <メソッド名> は、op の中身を、ちょうど一度呼んで、その結果を、そのまま返すケース。`。例外は `/// <メソッド名> は、例外 <例外の FQN> を投げるケース<注>。`: 注は、その例外の節の関係が `prevents effects` だけなら `（prevents effects: op の中身を、呼ばない）`、`keeps effects` だけなら `（keeps effects: op の中身を、呼んでいる）`、ほかは、ない |
+	// | `<D>Case` | `/// <D>Case は、デコレータ <デコレータの FQN> の、ケース一つ: その結果になる状態の、継ぎ目の実装。`。フィールド `seams` は `/// seams は、継ぎ目の実装。走らせる側が、付けた op ごとに、使う。` |
+	// | `<Op>Call` | `/// <Op>Call は、継ぎ目を持つ op <op の FQN> を、継ぎ目のテストで呼ぶ値: op の引数と、にせものの中身が返す値。`。フィールドは、`returns` にだけ書く: `/// returns は、にせものの中身が、正常に終わるときに返す値。` |
+	// | `SeamCases` | `/// SeamCases は、継ぎ目を持つデコレータの、テストのケース: デコレータごとのケースと、継ぎ目を持つ op を呼ぶ値と、受けさせる例外の値。` と、`LeafCases` と同じ二行目 |
+	// | `SeamCases` のメソッド | デコレータごとのメソッドには、書かない。`<op>_call` は `/// <メソッド名> は、op <op の FQN> を、継ぎ目のテストで呼ぶ値。`、受けさせる例外は `/// <メソッド名> は、継ぎ目に受けさせる例外 <例外の FQN> の値。` |
+	// | にせものの型、`With<…>`、`Fakes` と、そのフィールド、`new_ops` | Requirement.RUST_REQ13（テストのにせもの）の「にせものの型」の「コメント」の箇条と、「Fakes と new_ops」の例と箇条 |
+	// | `<C>CasesFake` のメソッド `is` | `/// is は、これからの判定が、値によらず、ケース k になるようにする。` |
 	//
 	// **行の遷移の表示**（`Effect.row`）: `to` があれば `as <分類の FQN>.<ケース名>`、なければ `as else`。
 	//
@@ -1773,7 +1795,7 @@ type Requirements interface {
 	RUST_REQ20(t *testing.T)
 	// RUST_REQ21 は、要求 hozo.rustbase.Requirement.RUST_REQ21: リテラルの型を使うのは、基底が Rust の形を持つ位置だけ。
 	//
-	// 名前空間 N の宣言が、基底が、まだ Rust の形を持たない、リテラルの型の使い方をしている仕様は、断る（未決: #427）。形を当て推量しない。Go の基底 `go` が断るものと、同じ（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ23`）。
+	// 名前空間 N の宣言が、基底が、まだ Rust の形を持たない、リテラルの型の使い方をしている仕様は、断る（未決: #427）。形を当て推量しない。
 	//
 	// - **断るもの**: リテラルの型（`main/docs/types.md`「リテラルの型」）を、op・`read`・効果・デコレータの引数と戻り値、例外の引数、状態の型、`optional` と `array` の中、インデックスの model のキーと値、分類の対象に使う宣言。`literal` の絞り込みを持つ、状態の分類。
 	// - **断らないもの**（Rust の形がある）: model のフィールドの型そのもの（Requirement.RUST_REQ4（型）の「model」）、union のアームの型そのもの（同「union」）、分類のケースの `as` に書いたリテラルの型。
@@ -2103,6 +2125,138 @@ type Requirements interface {
 	// - 値の中身を見るための、デバッグ用の表示は、この約束の外: 引数の値を出すかは、基底の仕様が決める。
 	// 指している設計: なし
 	ExceptionDisplay(t *testing.T)
+	// Targets は、要求 language.contracts.Base.Targets: 出力の対象。
+	//
+	// 出力 (U, N)（U は、設定の単位: `main/docs/config.md`「単位」。N は、出力する名前空間: `View.viewer`）に、基底が出す宣言
+	// （決定 LANG_ADR165）。選ぶ者はいない。設定（`hozo.toml` と、単位のトランスパイラのマニフェスト。`View.config`）だけで決まる。
+	// それぞれを、その言語の、どんな形で出すかは、基底の仕様が決める。
+	//
+	// | 宣言 | 出すもの |
+	// |---|---|
+	// | N の model / scalar / union（`arms`）/ exception | **すべて**。`in` によらない |
+	// | N の effect | **すべて**: 効果を名指す値と、宛先の状態の単位の命令。`in` によらない |
+	// | N の read | **すべて**: 読む状態の単位の問い合わせ。`in` によらない |
+	// | N の基底の状態 | すべて（状態の単位）。`in` によらない |
+	// | N の分類 | 述語で決まる分類（`Classify.decidedBy` が `predicate`）は、すべて。型で決まる分類（`type`）と、対象のない分類（`none`）は、何も出さない |
+	// | N の op | **単位の対象の op のすべて**（`View.InUnit`。`main/docs/config.md`「in」）。起点から辿れるものだけに絞らない。`export` の有無は、出すかどうかを変えない |
+	// | N の op のうち、単位の対象でないもの | 単位の対象の配線が呼んでいるものだけを、**本体のない op として**出す（配線でも、本体を出さず、人が実装する葉にする） |
+	// | 別の名前空間の op | 単位の対象の配線が呼んでいるものを、実装を受け取る口のメソッドとして出す |
+	// | decorator（宣言）、`set` の union、`bind` | 何も出さない |
+	// | デコレータの適用 | 単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）は、付いた op を、その本体で包む（重なる順は Base.DecoratorOrder）。それ以外の適用には、何も出さない |
+	//
+	//   - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力が、この出力の型を使え（`main/docs/config.md`「型の置き場」）、
+	//     状態の単位の形が、`in` で変わらないようにするため（状態の単位を実装する者は、単位の対象を知らない）。`in` が絞るのは、op だけ。
+	//   - 基底の仕様が「N の op」と言えば、上の表で出す op（単位の対象の op と、本体のない op として出すもの）。
+	//   - `View` が見る側のために合成した model（`<viewer>.<op 名>$<引数名>`。`synthesizedFrom` が op の FQN。`plugins/language/docs/ir.md`
+	//     「その名前空間から見た IR」）は、出さない。別の名前空間の op の引数は、相手の宣言のまま使う。
+	//   - コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す。
+	//   - 基底が、その言語の形を、まだ持たない宣言（と、その使い方）は、出さずに、仕様を断る。どれを断るかと、そのエラーコードは、基底の
+	//     仕様が決める。
+	//
+	// 指している設計: なし
+	Targets(t *testing.T)
+	// UnitTests は、要求 language.contracts.Base.UnitTests: 単体テストの口。
+	//
+	// 人か AI が中身を書く関数に、基底は、結果ごとの単体テストのケースを受け取る口と、それを走らせる関数を出す。この約束は、どの関数に、
+	// どのケースを求め、走らせて、何を確かめるか（決定 LANG_ADR39、LANG_ADR40、LANG_ADR165）。何を担保し、どこで確かめるか、誰が何を
+	// 書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
+	// 関数の、名前、形、置き場。ラベルを、その言語のテストに載せる仕方）は、基底の仕様が決める。継ぎ目の実装のテストは、Base.DecoratorTests。
+	//
+	// **対象**は、二つ。
+	//
+	// - 葉の op: 本体のない op（Base.Targets の表の、単位の対象の op のうち、本体のないものと、本体のない op として出すもの）。
+	// - N が宣言した、述語で決まる値の分類と、op の分類の判定（ケースごとの述語を、人が書く）。
+	//
+	// 口を出さないもの:
+	//
+	//   - 配線の op（中身は、基底が作る）。`never` を返す op。型で決まる分類。
+	//   - 状態の単位の、人が書くメソッド（デコレータのない `read` と効果、形で決まるメソッド）と、述語で決まる状態の分類（状態を用意する
+	//     道が要る）。対象に入れるかは、未決: #374。
+	//   - 呼ぶ先の op を、にせものに差し替えて、配線の op 一つだけを試す口（LANG_ADR40 の、目標）。
+	//
+	// ### 葉の op
+	//
+	//   - **必要なケース**は、葉の結果ごとに、一つ: 正常と、その op が `throws` に書いた例外ごと（`Op.throws` の、書かれた順。同じ例外は、
+	//     一度だけ）。デコレータが運ぶ例外（`Op.carried`）は、数えない（投げるのは、デコレータの処理で、葉の中身ではない）。例外を一つ
+	//     足せば、口のケースが一つ増え、口を満たしていた実装は、走らせる関数に渡すところで、コンパイルできなくなる。
+	//   - **結果の名前**: 正常は `OK`。例外は、宣言の名前（`type.InvalidCredentials` は `InvalidCredentials`）。その op の結果どうしで、
+	//     名前が当たるとき（別の名前空間の、同じ名前の例外。例外 `OK`）は、当たったものを、名前空間のセグメントを、それぞれ先頭大文字に
+	//     して前に付けた名前にする（`rate.Busy` は `RateBusy`）。
+	//   - **ラベル**（テストの名前）は、`<op の FQN>/<結果>`（`server.checkPassword/InvalidCredentials`）。
+	//   - **ケース一つ**で、人か AI が書くのは、葉に渡す引数と、足りない確かめ（なくてよい。走らせる関数が、結果を確かめた後に、葉が
+	//     返したものを渡して、呼ぶ）。
+	//   - **走らせる関数は、葉を、直に呼ぶ**: 継ぎ目も、ほかの op も、通らない。葉は、状態に触れない（`main/docs/check.md`「葉の op」）
+	//     ので、状態の用意は、要らない。
+	//   - **走らせる関数が確かめること**: 正常のケースは、失敗が返らないこと。例外のケースは、返った失敗が、その例外であること。戻り値の型が、
+	//     述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。`Op.returns` が、そのまま `case`）なら、正常のケースで、戻り値を、
+	//     その分類で判定し（Base.PredicateClassification）、返ったケースが、型が言うケースの、どれかであることも、確かめる。
+	//
+	// ### 分類の判定
+	//
+	//   - **必要なケース**は、分類のケースごとに、一つ（宣言順）。人か AI が書くのは、そのケースに当たる値の例（型は、分類の対象の型）。
+	//   - **走らせる関数は、例の値を、判定（Base.PredicateClassification）に渡し、そのケースになることを確かめる。** 判定は、すべての述語を
+	//     呼ぶので、一つの例が、ほかのケースの述語が偽を返すことも、確かめる。
+	//   - **ない側のケース**（`Classify.absent`）は、例を求めない: 走らせる関数が、値がないことを渡して、そのケースになることを確かめる。
+	//   - **ラベル**は、`<分類の FQN>/<ケース>`。
+	//
+	// 指している設計: なし
+	UnitTests(t *testing.T)
+	// DecoratorTests は、要求 language.contracts.Base.DecoratorTests: デコレータのテストの口。
+	//
+	// 継ぎ目の実装（継ぎ目の中身。`main/docs/config.md`「継ぎ目」）に、基底は、デコレータの結果ごとのテストのケースを受け取る口と、
+	// それを走らせる関数を出す。この約束は、どのデコレータに、どのケースを求め、走らせて、何を確かめるか（決定
+	// LANG_ADR43、LANG_ADR52、LANG_ADR54、LANG_ADR165）。何を担保するか、誰が何を書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の
+	// 「デコレータのテスト」。その言語での書き方（口と、走らせる関数の、名前、形、置き場。継ぎ目に渡す値の作り方）は、基底の仕様が決める。
+	//
+	//   - **対象**は、単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの
+	//     （基底が、継ぎ目を出すもの: Base.Targets の表の、デコレータの適用の行）。本体のあるデコレータと、語彙として読むだけのデコレータは、
+	//     対象にしない。`never` を返す op の継ぎ目（その op の中身は、正常に返らない）に、テストを作るかは、基底の仕様が決める。
+	//   - **結果**は、正常（`OK`）と、デコレータの宣言の `throws` の例外ごと（書かれた順。同じ例外は、一度だけ）。結果の名前は、Base.UnitTests
+	//     の、葉の op の結果の名前と、同じ決まり（例外の宣言の名前。デコレータの結果どうしで当たれば、名前空間のセグメントを前に付ける）。
+	//     `throws` に、デコレータの引数の名前で書いた例外（`throws error`）は、結果にしない（未決: #374）。`catches` の節も、結果にしない
+	//     （下の「受けるケース」）。`throws` を持たず、`catches` だけのデコレータの結果は、`OK` だけ。
+	//   - **必要なケース**は、デコレータの宣言ごとに、結果ごとに、一つ: 付けた op の数で、増えない。ケース一つは、その結果になる状態の、
+	//     継ぎ目の実装。
+	//   - **走らせる単位**は、継ぎ目ごと（付けた op と、デコレータの組）、結果ごと。**ラベル**は、`<op の FQN>@<デコレータの FQN>/<結果>`
+	//     （`server.login@rate.limited/LimitExceeded`）。
+	//   - **走らせる関数は、継ぎ目を、op の引数の値と、にせものの中身と一緒に呼ぶ。** にせものの中身は、呼ばれた回数を数え、正常に終わる
+	//     （値を返す op では、値を返す）。
+	//   - **確かめること**は、結果と、その `throws` の節の関係（`prevents effects` / `keeps effects`）で決まる。
+	//
+	// | 結果 | 確かめること |
+	// |---|---|
+	// | `OK` | 失敗が返らない。中身が、ちょうど一度、呼ばれた |
+	// | 例外（その例外の節の関係が `prevents effects` だけ） | 返った失敗が、その例外。中身が、呼ばれていない |
+	// | 例外（その例外の節の関係が `keeps effects` だけ） | 返った失敗が、その例外。中身が、ちょうど一度、呼ばれた |
+	// | 例外（関係がない。両方ある） | 返った失敗が、その例外。中身の呼ばれた回数は、見ない |
+	//
+	// ### 受けるケース
+	//
+	// `catches` の節を持つデコレータの継ぎ目には、走らせる関数が、受ける例外ごとに、テストを一つ足す（決定 LANG_ADR54）。人か AI が書く
+	// ケースは、増えない。
+	//
+	//   - **受ける例外**は、継ぎ目ごと（付けた op と、デコレータの組）に決める: その op への、そのデコレータの適用のすべて（`@repeatable` の
+	//     デコレータを、二度付けたものを含む。`Op.decorators` の順）の、宣言の `catches` の節の例外（節の順、節の中の順）。デコレータの
+	//     引数の名前（`catches error`）は、その適用が渡した例外で置き換える（`Application.args`。`A | B` と、残りの引数で渡したものは、
+	//     渡した例外ごと。渡していなければ、ない）。例外のユニオンは、メンバーごと（IR で、展開済み）。同じ例外は、一度だけで、扱い
+	//     （`recovers` / `halts` / `ignores`）は、最初に出てきた節のもの。
+	//   - **その op の、計算した例外にない例外**（DEC_REQ14 の warning が出る適用。`main/docs/check.md`「デコレータ」）にも、作る。確かめるのは、
+	//     継ぎ目の実装が、デコレータの宣言のとおりに動くかで、op の中身が、その例外を投げうるかでは、ない。
+	//   - **ラベル**は、`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`。例外の名前の決まりは、結果の名前と同じ（例外の宣言の名前。
+	//     受ける例外どうしで当たれば、名前空間のセグメントを前に付ける）。`catches` は、予約語（`main/docs/grammar.md`「字句」）なので、
+	//     結果の名前（`OK` と、例外の宣言の名前）と、当たらない。
+	//   - **継ぎ目の実装**は、正常のケースのもの。
+	//   - **にせものの中身**は、呼ばれた回数を数え、その例外で失敗する。
+	//   - **確かめること**は、その例外を受けた節の扱いで決まる。どの扱いでも、中身が、ちょうど一度、呼ばれた。
+	//
+	// | 扱い | 確かめること |
+	// |---|---|
+	// | `ignores` | 失敗が返らない |
+	// | `recovers`（その op への適用の引数を当てた後の、デコレータの `throws` の例外が、一つもない） | 失敗が返らない |
+	// | `recovers`（その `throws` の例外が、一つでもある） | 返った失敗が、受けた例外でない。失敗が返るなら、その `throws` の例外の、どれか（適用の順、節の順。同じ例外は、一度）。受けた例外が、`throws` にもあれば（DEC_REQ6 の warning が出る宣言）、受けた例外でないことは、確かめない |
+	// | `halts` | 返った失敗が、受けた例外でない。`halts` の効果が、呼ばれたかは、見ない（継ぎ目の口は、効果を受け取らない。未決: #374） |
+	// 指している設計: なし
+	DecoratorTests(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -2217,5 +2371,14 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("language.contracts.Base.ExceptionDisplay", func(t *testing.T) {
 		c.ExceptionDisplay(t)
+	})
+	t.Run("language.contracts.Base.Targets", func(t *testing.T) {
+		c.Targets(t)
+	})
+	t.Run("language.contracts.Base.UnitTests", func(t *testing.T) {
+		c.UnitTests(t)
+	})
+	t.Run("language.contracts.Base.DecoratorTests", func(t *testing.T) {
+		c.DecoratorTests(t)
 	})
 }

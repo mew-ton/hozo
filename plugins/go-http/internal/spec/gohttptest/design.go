@@ -357,7 +357,7 @@ type Requirements interface {
 	// | `arm`（`match` のアーム） | op のメソッドの名前と、ケースの名前を、先頭大文字でつないだもの（`server.sessionOf.LoggedOut` → `SessionOfLoggedOut`）。デコレータの本体の中なら、op の名前の後ろに、デコレータの FQN のセグメント |
 	// | `arm`（`catch` のブロックの `throw 例外`） | 同じ形で、ケースの名前の前に `Catch`（`server.pay.catch.Lost` → `PayCatchLost`） |
 	//
-	// - **例外の名前**は、基底と同じ決まり（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「葉の op」の「結果の名前」）: 宣言の名前。その op の中で、名前が当たる例外（別の名前空間の、同じ名前の例外。例外 `OK`、`BadRequest`）は、名前空間のセグメントを先頭大文字にして、前に付ける。
+	// - **例外の名前**は、基底の単体テストと同じ決まり（言語の約束 `language.contracts.Base.UnitTests` の「葉の op」の「結果の名前」。`plugins/language/spec/language.hozo`）: 宣言の名前。その op の中で、名前が当たる例外（別の名前空間の、同じ名前の例外。例外 `OK`、`BadRequest`）は、名前空間のセグメントを先頭大文字にして、前に付ける。
 	// - **`t.Run` の重ね方**: op、結果（`OK`、`BadRequest`、例外の名前）、例外なら、出どころ。出どころが見つからない例外は、例外の名前の段が、テスト。受ける道は、op、`caught`、例外の名前、出どころ。
 	// - **受ける道の、例外の名前**は、同じ決まりで、当たるかは、その op の、受ける道の例外どうしで見る。
 	// - **`RunHTTP` のコメント**（「口の形」の例の三行）には、受ける道を持つ入口が、一つでもあれば、最後に、一行を足す: `// 受ける道（流れの中の catch が、例外を受けて、正常に終わる道）は、出どころごとに、<op の FQN>/caught/<例外>/<出どころ>。`
