@@ -127,7 +127,7 @@ make generate && git diff --exit-code
 (cd tools/secretlint && npm ci) && tools/secretlint/node_modules/.bin/secretlint --secretlintrc tools/secretlint/.secretlintrc.json "**/*"
 ```
 
-- テストを足した、テストが確かめる実装を変えたときは、実装を一つずつ壊して、そのテストが落ちるのを見てから、元に戻す（`docs/testing.md`「テストが誤りを捕まえることの確かめ」）。
+- テストを足した、テストが確かめる実装を変えたときは、実装を一つずつ壊して、そのテストが落ちるのを見てから、元に戻す（壊して見る範囲と、やり方は `docs/testing.md`「テストが誤りを捕まえることの確かめ」）。
 - 決定を足した、直したときは、`(cd tests && go test . -run TestDecision -count=1)`（どの持ち主のプロジェクトも検査を通ること、番号、指し方。`docs/testing.md`「文書とコードの一致」）。
 - `make build` / `make vet` / `make test` は、Go のモジュールごとに回す。一つだけ見るなら、そのモジュールのディレクトリで `go test ./...`（ルートでは、走らない）。
 - サンプルだけを見るなら `(cd tests && go test . -run TestSamples -count=1 -v)`。
