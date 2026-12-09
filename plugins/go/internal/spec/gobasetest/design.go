@@ -1454,7 +1454,7 @@ type Requirements interface {
 	//
 	// 決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。対象、結果、確かめること、受けるケースの持ち主は、約束 `language.contracts.Base.DecoratorTests`。何を担保するかは、`ide/docs/ide-chain.md`「テストの規約」の「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
 	//
-	// **対象**（`language.contracts.Base.DecoratorTests`）は、`Seams` にメソッドを持つデコレータ（Requirement.GO_REQ10（継ぎ目））。`never` を返す op の継ぎ目にも、テストを作る。対象が一つもなければ、ファイルを出さない。
+	// **対象**（`language.contracts.Base.DecoratorTests`）は、`Seams` にメソッドを持つデコレータ（Requirement.GO_REQ10（継ぎ目））。`never` を返す op の継ぎ目にも、テストを作る: 中身の関数は `error` だけを返すので、にせものの中身は `nil` を返せる（決定 GO_ADR96）。対象が一つもなければ、ファイルを出さない。
 	//
 	// ```go
 	// // seams.go
@@ -2317,7 +2317,7 @@ type Requirements interface {
 	//     対象にしない。`never` を返す op の継ぎ目（その op の中身は、正常に返らない）に、テストを作るかは、基底の仕様が決める。
 	//   - **結果**は、正常（`OK`）と、デコレータの宣言の `throws` の例外ごと（書かれた順。同じ例外は、一度だけ）。結果の名前は、Base.UnitTests
 	//     の、葉の op の結果の名前と、同じ決まり（例外の宣言の名前。デコレータの結果どうしで当たれば、名前空間のセグメントを前に付ける）。
-	//     `throws` に、デコレータの引数の名前で書いた例外（`throws error`）は、結果にしない（未決: #374）。`catches` の節も、結果にしない
+	//     `throws` に、デコレータの引数の名前で書いた例外（`throws error`）は、結果にしない（未決: #378）。`catches` の節も、結果にしない
 	//     （下の「受けるケース」）。`throws` を持たず、`catches` だけのデコレータの結果は、`OK` だけ。
 	//   - **必要なケース**は、デコレータの宣言ごとに、結果ごとに、一つ: 付けた op の数で、増えない。ケース一つは、その結果になる状態の、
 	//     継ぎ目の実装。
@@ -2358,7 +2358,7 @@ type Requirements interface {
 	// | `ignores` | 失敗が返らない |
 	// | `recovers`（その op への適用の引数を当てた後の、デコレータの `throws` の例外が、一つもない） | 失敗が返らない |
 	// | `recovers`（その `throws` の例外が、一つでもある） | 返った失敗が、受けた例外でない。失敗が返るなら、その `throws` の例外の、どれか（適用の順、節の順。同じ例外は、一度）。受けた例外が、`throws` にもあれば（DEC_REQ6 の warning が出る宣言）、受けた例外でないことは、確かめない |
-	// | `halts` | 返った失敗が、受けた例外でない。`halts` の効果が、呼ばれたかは、見ない（継ぎ目の口は、効果を受け取らない。未決: #374） |
+	// | `halts` | 返った失敗が、受けた例外でない。`halts` の効果が、呼ばれたかは、見ない（継ぎ目の口は、効果を受け取らない。未決: #378） |
 	// 指している設計: なし
 	DecoratorTests(t *testing.T)
 }
