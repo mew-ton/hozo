@@ -24,6 +24,7 @@
  * read と効果は、状態の単位のメソッド）、配線の本体、単位のトランスパイラが宣言した継ぎ目（Requirement.RUST_REQ10（継ぎ目））、
  * それらを持つ構造体 Impl。「設定」は、hozo.toml と、単位のトランスパイラのマニフェスト（View.config。マニフェストの language_options を含む）。
  * 型ごとの確かめる口（トレイト hozo_runtime::Validate の impl。Requirement.RUST_REQ4（型）の「確かめる口」）も出すが、その中身は、単位の相乗りが埋める。
+ * model の値を作る所（下書きと、仕上げる関数。Requirement.RUST_REQ4（型）の「下書きと仕上げ」）も出し、境界の相乗りは、それを呼んで値を作る。
  * 語彙に固有のもの（制約を確かめる関数、HTTP のハンドラ、表と SQL、CLI）は、出さない: それは、この形の上に相乗りするトランスパイラが足す。
  * 型を写す op の中身も、機械的に決まる場合を含めて、出さない（写すのは、人が書く葉の op）。
  *
@@ -88,7 +89,7 @@ namespace hozo.rustbase {
      * | ファイル | 中身（この順） |
      * |---|---|
      * | `mod.rs` | 「mod.rs」 |
-     * | `types.rs` | model、scalar、union、exception、effect を、宣言の順に一つずつ（Requirement.RUST_REQ4（型））。model、scalar、union は、すぐ後ろに、JSON の読み書きの `impl`（Requirement.RUST_REQ5（JSON の読み書き））と、確かめる口の `impl`（Requirement.RUST_REQ4（型）の「確かめる口」） |
+     * | `types.rs` | model、scalar、union、exception、effect を、宣言の順に一つずつ（Requirement.RUST_REQ4（型））。model、scalar、union は、すぐ後ろに、JSON の読み書きの `impl`（Requirement.RUST_REQ5（JSON の読み書き））と、確かめる口の `impl`（Requirement.RUST_REQ4（型）の「確かめる口」）。model は、その後ろに、下書きと、仕上げる関数（同「下書きと仕上げ」） |
      * | `ops.rs` | `Ops`、`Leaves`、`<M>Ops`（名前空間の FQN の辞書順）、`Seams`、構造体 `Impl`、`impl Impl`（`new` と、`Impl` のメソッドのうち配線の本体でないもの。op の宣言順）、`impl Ops for Impl`（Requirement.RUST_REQ7（実装を受け取る口））。N の op が一つもなければ作らない |
      * | `states.rs` | 状態の単位（基底の状態と、述語で決まる状態の分類を、宣言順に）。入口の確かめを持つ単位は、trait のすぐ後ろに、包む型 `Checked<状態>State` と、その `impl`（同「効果の入口の確かめ」） |
      * | `classify.rs` | 述語で決まる分類の、enum、述語の trait、判定の関数（宣言順。同「分類」） |
@@ -260,7 +261,7 @@ namespace hozo.rustbase {
      * | `case(C, cases, of)` | `of` の型（絞り込みは Rust の型にしない） |
      * | リテラルの型（`literal`。`main/docs/types.md`「リテラルの型」） | 取りうる値が、一つしかない型。**合わない値を、Rust の型で、作れなくする**。model のフィールドの型そのものなら、構造体に、フィールドを持たない（「model」）。union のアームの型そのものなら、値を持たないヴァリアント（「union」）。ほかの位置に使う仕様は、`Requirement.RUST_REQ21`（リテラルの型を使うのは、基底が Rust の形を持つ位置だけ）が断る |
      *
-     * `never` は、型の位置に出ない（Requirement.RUST_REQ6（op の形））。別の名前空間の型は、完全なパスで書く（Requirement.RUST_REQ2（配置）の「モジュールとパス」）。JSON の読み書きは、`derive` ではなく、型の後ろの `impl`（Requirement.RUST_REQ5（JSON の読み書き））。その後ろに、確かめる口の `impl`（「確かめる口」）。
+     * `never` は、型の位置に出ない（Requirement.RUST_REQ6（op の形））。別の名前空間の型は、完全なパスで書く（Requirement.RUST_REQ2（配置）の「モジュールとパス」）。JSON の読み書きは、`derive` ではなく、型の後ろの `impl`（Requirement.RUST_REQ5（JSON の読み書き））。その後ろに、確かめる口の `impl`（「確かめる口」）。model は、さらにその後ろに、下書きと、仕上げる関数（「下書きと仕上げ」）。
      *
      * ### model
      *
@@ -280,7 +281,7 @@ namespace hozo.rustbase {
      * - **継承した model**（`Model.extends`）は、元の model とは別の、普通の構造体。フィールドは展開済みの `fields`。元の model から写す関数は出さない。コメントに継承の一行を足す（Requirement.RUST_REQ14（コメント））。
      * - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、フィールドを持たない。その値は、型で決まっていて、ほかの値を、持ちようがない。構造体の中の、そのフィールドの位置に、フィールドの代わりの、コメントの行を置く: `// kind は、いつも "core"（Rust のフィールドは、ない）`（名前は、仕様のフィールド名、そのまま。値は、Requirement.RUST_REQ14（コメント）の「型の表示」。フィールドの説明があれば、その前の行に、`//` で）。フィールドが、リテラルの型のものだけの model も、同じ形（`{` と `}` の間が、コメントの行だけ）。
      * - **インデックスの model**（`Model.index`。`main/docs/types.md`「インデックスの model」）は、表を一つ包む構造体: `pub struct Attrs(pub std::collections::BTreeMap<String, Vec<String>>);`（キーと値の型は、この節の表のとおり）。`derive` とコメントは、ほかの model と同じ。
-     * - model から出すのは、構造体だけ。値を作る関数は出さない: フィールドの既定値は、言語にない（決定 MAIN_ADR317）。`Default` も、付けない（union と、日時は、決まった初めの値を持たない）。
+     * - model から出す、値を作る関数は、下書きから仕上げる `build` だけ（「下書きと仕上げ」）。フィールドを埋めて作る関数は出さない: フィールドの既定値は、言語にない（決定 MAIN_ADR317）。`Default` も、付けない（union と、日時は、決まった初めの値を持たない）。
      *
      * ### scalar
      *
@@ -385,6 +386,39 @@ namespace hozo.rustbase {
      * - `impl` の前の行に、コメントを付けない。
      * - 基底が `language_options` で読む鍵は `fills` だけで、値は文字列の配列、要素は `"validate"` だけ。それ以外の鍵か値を持つマニフェストのトランスパイラが
      *   単位にあれば、マニフェストの誤りで、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
+     *
+     * ### 下書きと仕上げ
+     *
+     * N の model（インデックスの model を除く）ごとに、確かめる口の `impl` の後ろに、**下書き**の構造体
+     * `<型>Draft` と、下書きから値を**仕上げる**関連関数 `<型>::build` を出す（決定 RUST_ADR79。言語の基底が値を作る所の余地を持つことは、決定 LANG_ADR139）。
+     * 境界の相乗り（`rust-cli` など）は、読み取った値を下書きに入れ、`build` を呼んで値を作る。確かめる口を名指しで呼ばない。
+     *
+     * ```rust
+     * /// User の下書き。値を入れてから、User::build で仕上げる。
+     * pub struct UserDraft {
+     *     pub name: String,
+     *     pub email: Email,
+     * }
+     *
+     * impl User {
+     *     /// 下書きから User を仕上げる。
+     *     pub fn build(draft: UserDraft) -> Result<User, hozo_runtime::ValidationError> {
+     *         let value = User {
+     *             name: draft.name,
+     *             email: draft.email,
+     *         };
+     *         hozo_runtime::Validate::validate(&value)?;
+     *         Ok(value)
+     *     }
+     * }
+     * ```
+     *
+     * - 下書きのフィールドは、model の構造体のフィールドと、同じ名前、同じ型、同じ順で、どれも `pub`。リテラルの型のフィールドは、構造体と同じく、持たない
+     *   （コメントの行も、置かない）。フィールドのない model は `pub struct <型>Draft {}`。
+     * - 下書きには、`derive` を付けない。コメントは、下書きの前の行に `/// <型> の下書き。値を入れてから、<型>::build で仕上げる。`、`build` の前の行に
+     *   `/// 下書きから <型> を仕上げる。`（`<型>` は、Rust の型の名前）。`impl` の前の行には、付けない。
+     * - `build` は、下書きのフィールドを、そのまま構造体に移し（フィールドのない model は `let value = <型> {};`）、確かめる口を呼んで、誤りなら返す。
+     * - 下書きの名前 `<型>Draft` は、N のモジュールの直下の型の名前。ほかの名前と当たる仕様は、`Requirement.RUST_REQ16`（生成する名前は、当たらない）が断る。
      */
     RUST_REQ4;
 
@@ -1676,7 +1710,7 @@ namespace hozo.rustbase {
      *
      * 次のどれかで、生成する名前が当たる仕様は、断る。直すのは、仕様の名前。基底は、名前を、付け替えない（決定 RUST_ADR6）。
      *
-     * - **N のモジュールの直下の名前どうし**。型の名前（型、口の trait、`Impl`、分類の enum）どうしと、値の名前（効果の定数、判定の関数）どうし。名前の写し方で同じになる二つの宣言（`userId` と `UserId` という二つの model、合成した名前と宣言の名前）、宣言の名前と基底の名前（model `Ops`、`Leaves`、`Seams`、`Impl`、状態 `users` があるときの model `UsersState`）を含む。
+     * - **N のモジュールの直下の名前どうし**。型の名前（型、口の trait、`Impl`、分類の enum）どうしと、値の名前（効果の定数、判定の関数）どうし。名前の写し方で同じになる二つの宣言（`userId` と `UserId` という二つの model、合成した名前と宣言の名前）、宣言の名前と基底の名前（model `Ops`、`Leaves`、`Seams`、`Impl`、状態 `users` があるときの model `UsersState`、model `User` があるときの model `UserDraft`）を含む。
      * - **Rust が、初めから見せている名前と同じ、N の型の名前**: `Option`、`Some`、`None`、`Result`、`Ok`、`Err`、`Vec`、`String`、`Box`、`Fn`（基底のファイルが、修飾なしで書く名前。Requirement.RUST_REQ2（配置）の「ファイル」）。
      * - **予約語 `Self` になる、型の名前と、enum のヴァリアント**（union のアーム、分類のケース）。
      * - 一つの構造体のフィールドどうし（例外の引数を含む。`userId` と `user_id`、`type` と `type_`）。一つの enum のヴァリアントどうし。

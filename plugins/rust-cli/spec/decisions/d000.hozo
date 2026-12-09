@@ -1,9 +1,9 @@
-// トランスパイラ rust-cli の決定の記録（RUSTCLI_ADR1〜RUSTCLI_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ rust-cli の決定の記録（RUSTCLI_ADR1〜RUSTCLI_ADR11）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ rust-cli の決定。RUSTCLI_ADR1〜RUSTCLI_ADR10 */
+  /** トランスパイラ rust-cli の決定。RUSTCLI_ADR1〜RUSTCLI_ADR11 */
   classify Decision000 of never {
     /**
      * 語彙 `cli` の CLI の骨組みを出す Rust の相乗り `rust-cli` の持ち物は、`plugins/rust-cli/` に置く。
@@ -216,7 +216,34 @@ namespace hozo.decisions {
      * @adr.alternative マニフェストの `requires` に `rust-valid` を書き、確かめるものを持つ入力にだけ、確かめを出す: 境界が、検証の規則（どの型が
      *   確かめるものを持つか）を知ることになり、出力が、入力の型で変わる
      */
-    @adr.proposed
+    @adr.superseded(Decision000.RUSTCLI_ADR11)
     RUSTCLI_ADR10;
+
+    /**
+     * 解釈した入力は、どのコマンドでも、基底 `rust` が出す下書き `<入力の model>Draft` に入れ、`<入力の model>::build` で仕上げて作る（決定 RUST_ADR79）。
+     * `build` が返す `Result` を、`hozo_runtime::cli::Io::validate` に渡し、誤りなら、その終了コードで終わる。`rust-cli` は、確かめを呼ばず、値を作る所に
+     * 何が差し込まれているかを、知らない。
+     *
+     * ```rust
+     * let in_ = match io.validate(super::Input::build(super::InputDraft {
+     *     a: read.take(f0),
+     * })) {
+     *     Ok(v) => v,
+     *     Err(code) => return code,
+     * };
+     * ```
+     *
+     * @adr.context 約束 `cli.contracts.Run.Arguments` は、解釈した入力を、op を呼ぶ前に、制約で確かめると言う。決定 LANG_ADR139 は、境界の
+     *   トランスパイラが、読み取った値を下書きに入れて仕上げるだけで、検証を名指しで呼ばない、とした。`rust-cli` の出力は、入力の構造体を、構造体の
+     *   式で作り、`hozo_runtime::Validate::validate(&in_)` を呼んでいた。基底 `rust` は、model ごとに、下書きと、仕上げる関数 `build` を出す
+     *   （決定 RUST_ADR79）
+     * @adr.consequence `rust-cli` の出力に、確かめの呼び出しはない。入力の型の置き場の単位が、確かめる口を埋める相乗り（`rust-valid`）を並べていれば、
+     *   `build` が確かめ、並べていなければ、確かめずに値を作る。`hozo_runtime::cli::Io::validate` は、`build` の結果（`Result<T, ValidationError>`）を
+     *   受け取り、値か終了コードを返す
+     * @adr.alternative 構造体の式で入力を作り、`hozo_runtime::Validate::validate(&in_)` を呼ぶ: 決定 LANG_ADR139 が採らなかった、境界が、値を作った後に
+     *   確かめの手順を持つ形
+     */
+    @adr.proposed
+    RUSTCLI_ADR11;
   }
 }

@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR78）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR79）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR78 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR79 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -2191,5 +2191,66 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUST_ADR77)
     RUST_ADR78;
+
+    /**
+     * 基底 `rust` は、単位の出力 (U, N) の model（インデックスの model を除く）ごとに、**下書き**の構造体
+     * `<型>Draft` と、下書きから値を**仕上げる**関連関数 `<型>::build` を出す。値を作る所の余地は、`build` の中で走る、トレイト
+     * `hozo_runtime::Validate` の `impl`（決定 RUST_ADR78 の、確かめる口）。境界を持つ相乗りは、読み取った値を下書きに入れ、`build` で仕上げるだけで、
+     * 確かめを呼ばない。
+     *
+     * - 下書きは、model の構造体と同じ、公開のフィールド（名前、型、並び。リテラルの型のフィールドは、持たない）を持つ構造体。`derive` は付けない。
+     * - `build` は、下書きのフィールドを、そのまま model の構造体に移し、`hozo_runtime::Validate::validate` を呼んで、違反がなければ値を、あれば
+     *   `hozo_runtime::ValidationError` を返す（`Result<<型>, hozo_runtime::ValidationError>`）。
+     * - 下書きの名前 `<型>Draft` は、N のモジュールの直下の型の名前に数える（名前が当たれば RUST_REQ16）。
+     *
+     * ```rust
+     * // types.rs（基底）
+     * /// User の下書き。値を入れてから、User::build で仕上げる。
+     * pub struct UserDraft {
+     *     pub name: String,
+     *     pub email: Email,
+     * }
+     *
+     * impl User {
+     *     /// 下書きから User を仕上げる。
+     *     pub fn build(draft: UserDraft) -> Result<User, hozo_runtime::ValidationError> {
+     *         let value = User {
+     *             name: draft.name,
+     *             email: draft.email,
+     *         };
+     *         hozo_runtime::Validate::validate(&value)?;
+     *         Ok(value)
+     *     }
+     * }
+     *
+     * // rust_cli.rs（境界を持つ相乗り）
+     * let in_ = match io.validate(super::User::build(super::UserDraft {
+     *     name: read.take(f0),
+     *     email: read.take(f1),
+     * })) {
+     *     Ok(v) => v,
+     *     Err(code) => return code,
+     * };
+     * ```
+     *
+     * @adr.context 決定 LANG_ADR139 は、言語の基底が、model の値を作る所（下書き、フィールドごとに値を入れる所、仕上げ）に余地を用意し、境界の
+     *   トランスパイラは、読み取った値を下書きに入れて仕上げるだけで、検証を名指しで呼ばない、とした。同じ決定は、基底のランタイムに検証を呼ぶ口を
+     *   置き、境界が、値を作った後に呼ぶ形を、境界が検証の手順を持ち続けるとして採らなかった。決定 RUST_ADR78 は、基底 `rust` が、どの model、
+     *   scalar、union にも `hozo_runtime::Validate` の `impl` を出すとし、境界を持つ相乗りは、作った値に `hozo_runtime::Validate::validate` を呼ぶと
+     *   していた。基底 `rust` の model は、公開のフィールドを持つ構造体で、値を作る関数を持たなかった
+     * @adr.consequence 境界を持つ相乗りの出力は、確かめを呼ばない。値を作る所に差し込むものが増えても、境界の出力は変わらない。境界が知るのは、
+     *   `build` が返す誤りの型 `hozo_runtime::ValidationError` だけ。model の構造体のフィールドは公開のままで、人のコードは、構造体の式でも値を
+     *   作れる（そのときは、確かめが走らない）。入れ子の値（フィールドの model、scalar、union）は、`build` を通さず、外側の値の `Validate` が辿って
+     *   確かめる。フィールドの既定値を入れる関数は、出さない（決定 MAIN_ADR317: 既定値は、言語にない）
+     * @adr.alternative 境界が、作った値に `hozo_runtime::Validate::validate` を呼ぶ（決定 RUST_ADR78 の、境界についての箇条）: 決定 LANG_ADR139 が
+     *   採らなかった形で、境界が、確かめの手順を持つ
+     * @adr.alternative 下書きの型を作らず、model の構造体の式を下書きとみなし、トレイトの関数で仕上げる（`hozo_runtime::Build::build(User { … })`）:
+     *   仕上げる前の値と、仕上げた値が、同じ型になり、境界が、仕上げる前の値を、そのまま使えてしまう
+     * @adr.alternative 仕上げる関数が、フィールドを、引数として一つずつ受け取る（`User::build(name, email)`）: Rust の関数の引数には名前がなく、
+     *   同じ型のフィールドの並びを取り違えても、コンパイルが通る
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUST_ADR78)
+    RUST_ADR79;
   }
 }
