@@ -109,6 +109,8 @@ namespace hozo.decisions {
      * 省略可能なフィールドの値がなければ（`None`）、`rust-valid` は、そのフィールドを確かめない。省略可能な配列（`T[]?`）も同じで、値がなければ、
      * 配列のフィールドに付けた `@valid.length` も、確かめない。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: VALID_ADR9
+     *
      * @adr.context 基底 `rust` は、`T[]?` を `Option<Vec<T>>` にし、値がないことと、空の配列を、言い分ける。Go の基底 `go` は、`T[]?` を、`T[]` と同じ
      *   スライスにし、`go-valid` は、値がない（`nil`）配列を、要素の数が 0 の配列として、`@valid.length` で確かめていた（`length(min: 2)` なら、違反
      *   `count`）。語彙 `valid` の約束（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Order`）は、値のない、省略可能なフィールドは確かめないと
@@ -119,7 +121,7 @@ namespace hozo.decisions {
      * @adr.alternative 値のない、省略可能な配列を、空の配列として確かめる: ほかの省略可能なフィールド（scalar、model）は、
      *   値がなければ確かめないのに、配列だけが違う
      */
-    @adr.proposed
+    @adr.superseded
     RUSTVALID_ADR5;
 
     /**
