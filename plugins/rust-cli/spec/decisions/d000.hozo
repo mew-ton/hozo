@@ -82,35 +82,6 @@ namespace hozo.decisions {
     RUSTCLI_ADR3;
 
     /**
-     * 解釈した入力の制約の確かめは、どのコマンドでも、マクロ `hozo_runtime::validate_input!(&in_)` で書く。マクロは、コンパイルのときに、入力の型が
-     * トレイト `hozo_runtime::Validate` を持つかを見て（メソッドの呼び出しの、参照を自動で付ける順で、二つのトレイトのメソッドから選ぶ書き方。autoref specialization と呼ばれる）、持てば `Validate::validate` を呼び、
-     * 持たなければ `Ok(())` になる。
-     *
-     * - `rust-cli` は、どの型が `Validate` を持つかを、生成のときに知らない。入力の model の型の置き場の単位が `rust-valid` を並べなければ、
-     *   その入力は `Validate` を持たず、確かめない。
-     * - 入力の model の置き場の単位が、`rust-valid` を並べているかは、確かめない（断らない）。
-     *
-     * @adr.context 約束 `cli.contracts.Run.Arguments` は、解釈した入力を、op を呼ぶ前に、制約で確かめると言う。決定 LANG_ADR139 は、境界のトランスパイラが、
-     *   検証を名指しで呼ばず、言語の基底が、model の値を作る所に用意する余地を通して、検証が組み合わさると言う。Rust の基底 `rust` は、その余地を、
-     *   まだ持たない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の model は、公開のフィールドを持つ構造体で、値を作る関数を出さない）。
-     *   Go の `go-cli` は、生成したコードの補助が、実行時に、入力がメソッド `Validate() error` を持つかを見て呼ぶ（`plugins/go-cli/spec/go-cli.hozo` の
-     *   `Requirement.GOCLI_REQ2`）。
-     * @adr.consequence 入力の model の型の置き場の単位が `rust-valid` を並べていれば、入力は、op を呼ぶ前に確かめられる。並べていなければ、確かめない。基底 `rust` が、model の値を作る所の
-     *   余地を持てば、この確かめは、その余地に移り、マクロ `validate_input` は、要らなくなる。
-     * @adr.alternative マニフェストの `requires` に `rust-valid` を書き、`Validate` を持つ入力にだけ、`Validate::validate` の呼び出しを出す: 決定 LANG_ADR139
-     *   に反し、出力が、入力の型で変わる
-     * @adr.alternative どの入力にも、`hozo_runtime::Validate::validate(&in_)` を出す: `Validate` を持たない入力（制約のない model、置き場の単位が
-     *   `rust-valid` を並べない model）で、コンパイルできない
-     * @adr.alternative 確かめを、基底 `rust` に、model の値を作る所の余地ができるまで、出さない: 約束 `cli.contracts.Run.Arguments` の、制約の確かめを
-     *   満たさない
-     * @adr.alternative `Validate` を持つ、別の名前空間の入力の model の型の置き場の単位が `rust-valid` を並べていなければ、仕様を断る
-     *   （Go の `go-cli` の `GOCLI_REQ14`）: `rust-cli` が、
-     *   語彙 `valid` の宣言（どの型が `Validate` を持つか）を読むことになり、ほかの語彙の意味に立ち入る検査を持たない、という決定 LANG_ADR138 に反する
-     */
-    @adr.rejected
-    RUSTCLI_ADR4;
-
-    /**
      * 例外の運ぶ値は、`rust_cli.rs` の、例外ごとの関数 `exception_<例外>` が、引数ごとに `Fields::field` を呼んで、JSON のオブジェクトの文字列にする。
      * `hozo_runtime::cli::Failure` の `value` は、その文字列（`Option<String>`）。
      *
@@ -145,22 +116,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUSTCLI_ADR6;
-
-    /**
-     * `rust-cli` は、`@cli.default` の値が、フィールドの制約（語彙 `valid` の `@valid.*`）に合うかを、確かめない。
-     *
-     * - `@cli.default` の値と制約は、語彙 `valid` の意味で、`rust-cli` は、別の語彙の意味に立ち入らない（決定 LANG_ADR138）。合わない値は、入力の model の型の置き場の
-     *   単位が `rust-valid` を並べていれば、そのフィールドを与えない呼び出しで、制約の違反（64）になり、並べていなければ、確かめずに op に渡る
-     *   （決定 RUSTCLI_ADR4）。
-     *
-     * @adr.context Go の `go-cli` は、`@cli.default` の値がフィールドの制約に合わない仕様を断る（`plugins/go-cli/spec/go-cli.hozo` の
-     *   `Requirement.GOCLI_REQ19`）。決定 LANG_ADR138 は、ほかの語彙の意味に立ち入る検査を、プラグインが持たないと言い、`GOCLI_REQ19` を欠番にする
-     *   と言う（その作業は #249）。
-     * @adr.consequence `rust-cli` は、語彙 `valid` の宣言を読まない（マニフェストの `interprets` は、語彙 `cli` の七つだけ）。
-     * @adr.alternative `@cli.default` の値を、生成のときに、制約で確かめる（Go の `go-cli` の `GOCLI_REQ19`）: 決定 LANG_ADR138 に反する
-     */
-    @adr.rejected
-    RUSTCLI_ADR7;
 
     /**
      * `rust-cli` は、コマンドが投げうる例外の `@cli.exitCode` の値が、`i32` に入らない仕様を、断る（`plugins/rust-cli/spec/rust-cli.hozo` の
