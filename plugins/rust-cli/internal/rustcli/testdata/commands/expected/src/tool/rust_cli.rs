@@ -33,12 +33,12 @@ fn run_check(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
     match ops.check(&in_) {
         Ok(result) => io.present(p, "check", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "check", Some(&in_), &e, &[
-            hozo_runtime::cli::thrown::<super::CheckFailed>(1, exception_check_failed),
-            hozo_runtime::cli::thrown::<super::ConfigInvalid>(2, exception_config_invalid),
-            hozo_runtime::cli::thrown::<super::Busy>(70, exception_busy),
-            hozo_runtime::cli::thrown::<super::Pending>(3, exception_pending),
-            hozo_runtime::cli::thrown::<crate::fail::Crashed>(70, exception_crashed),
-            hozo_runtime::cli::thrown::<crate::fail::Busy>(5, exception_busy_2),
+            hozo_runtime::cli::thrown::<super::CheckFailed>(1, Carried::carry),
+            hozo_runtime::cli::thrown::<super::ConfigInvalid>(2, Carried::carry),
+            hozo_runtime::cli::thrown::<super::Busy>(70, Carried::carry),
+            hozo_runtime::cli::thrown::<super::Pending>(3, Carried::carry),
+            hozo_runtime::cli::thrown::<crate::fail::Crashed>(70, Carried::carry),
+            hozo_runtime::cli::thrown::<crate::fail::Busy>(5, Carried::carry),
         ]),
     }
 }
@@ -67,13 +67,13 @@ fn run_emit(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
     match ops.emit(&in_) {
         Ok(result) => io.present(p, "emit", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "emit", Some(&in_), &e, &[
-            hozo_runtime::cli::thrown::<super::CheckFailed>(1, exception_check_failed),
-            hozo_runtime::cli::thrown::<super::ConfigInvalid>(2, exception_config_invalid),
-            hozo_runtime::cli::thrown::<super::Busy>(70, exception_busy),
-            hozo_runtime::cli::thrown::<super::Pending>(3, exception_pending),
-            hozo_runtime::cli::thrown::<crate::fail::Crashed>(70, exception_crashed),
-            hozo_runtime::cli::thrown::<crate::fail::Busy>(5, exception_busy_2),
-            hozo_runtime::cli::thrown::<super::UnknownName>(64, exception_unknown_name),
+            hozo_runtime::cli::thrown::<super::CheckFailed>(1, Carried::carry),
+            hozo_runtime::cli::thrown::<super::ConfigInvalid>(2, Carried::carry),
+            hozo_runtime::cli::thrown::<super::Busy>(70, Carried::carry),
+            hozo_runtime::cli::thrown::<super::Pending>(3, Carried::carry),
+            hozo_runtime::cli::thrown::<crate::fail::Crashed>(70, Carried::carry),
+            hozo_runtime::cli::thrown::<crate::fail::Busy>(5, Carried::carry),
+            hozo_runtime::cli::thrown::<super::UnknownName>(64, Carried::carry),
         ]),
     }
 }
@@ -99,24 +99,42 @@ fn run_serve(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
     }
 }
 
-fn exception_check_failed(e: &super::CheckFailed, v: &mut hozo_runtime::cli::Fields) {
-    v.field("notes", &e.notes);
+trait Carried {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields);
 }
 
-fn exception_config_invalid(e: &super::ConfigInvalid, v: &mut hozo_runtime::cli::Fields) {
-    v.field("file", &e.file);
-    v.field("notes", &e.notes);
-    v.field("hint", &e.hint);
+impl Carried for super::CheckFailed {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+        v.field("notes", &self.notes);
+    }
 }
 
-fn exception_busy(_: &super::Busy, _: &mut hozo_runtime::cli::Fields) {}
-
-fn exception_pending(e: &super::Pending, v: &mut hozo_runtime::cli::Fields) {
-    v.field("reason", &e.reason);
+impl Carried for super::ConfigInvalid {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+        v.field("file", &self.file);
+        v.field("notes", &self.notes);
+        v.field("hint", &self.hint);
+    }
 }
 
-fn exception_crashed(_: &crate::fail::Crashed, _: &mut hozo_runtime::cli::Fields) {}
+impl Carried for super::Busy {
+    fn carry(&self, _: &mut hozo_runtime::cli::Fields) {}
+}
 
-fn exception_busy_2(_: &crate::fail::Busy, _: &mut hozo_runtime::cli::Fields) {}
+impl Carried for super::Pending {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+        v.field("reason", &self.reason);
+    }
+}
 
-fn exception_unknown_name(_: &super::UnknownName, _: &mut hozo_runtime::cli::Fields) {}
+impl Carried for crate::fail::Crashed {
+    fn carry(&self, _: &mut hozo_runtime::cli::Fields) {}
+}
+
+impl Carried for crate::fail::Busy {
+    fn carry(&self, _: &mut hozo_runtime::cli::Fields) {}
+}
+
+impl Carried for super::UnknownName {
+    fn carry(&self, _: &mut hozo_runtime::cli::Fields) {}
+}

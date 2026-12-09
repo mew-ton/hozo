@@ -54,8 +54,8 @@ fn run_add(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut 
     match ops.add(&in_) {
         Ok(result) => io.present(p, "add", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "add", Some(&in_), &e, &[
-            hozo_runtime::cli::thrown::<super::Overflow>(5, exception_overflow),
-            hozo_runtime::cli::thrown::<super::Tired>(70, exception_tired),
+            hozo_runtime::cli::thrown::<super::Overflow>(5, Carried::carry),
+            hozo_runtime::cli::thrown::<super::Tired>(70, Carried::carry),
         ]),
     }
 }
@@ -160,11 +160,19 @@ fn run_quit(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
     match ops.quit() {
         Ok(never) => match never {},
         Err(e) => io.fail(p, "quit", None, &e, &[
-            hozo_runtime::cli::thrown::<super::Overflow>(5, exception_overflow),
+            hozo_runtime::cli::thrown::<super::Overflow>(5, Carried::carry),
         ]),
     }
 }
 
-fn exception_overflow(_: &super::Overflow, _: &mut hozo_runtime::cli::Fields) {}
+trait Carried {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields);
+}
 
-fn exception_tired(_: &super::Tired, _: &mut hozo_runtime::cli::Fields) {}
+impl Carried for super::Overflow {
+    fn carry(&self, _: &mut hozo_runtime::cli::Fields) {}
+}
+
+impl Carried for super::Tired {
+    fn carry(&self, _: &mut hozo_runtime::cli::Fields) {}
+}

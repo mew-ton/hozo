@@ -46,14 +46,22 @@ fn run_run(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut 
     match ops.run(&in_) {
         Ok(result) => io.present(p, "run", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "run", Some(&in_), &e, &[
-            hozo_runtime::cli::thrown::<super::Broken>(3, exception_broken),
-            hozo_runtime::cli::thrown::<super::Lost>(70, exception_lost),
+            hozo_runtime::cli::thrown::<super::Broken>(3, Carried::carry),
+            hozo_runtime::cli::thrown::<super::Lost>(70, Carried::carry),
         ]),
     }
 }
 
-fn exception_broken(e: &super::Broken, v: &mut hozo_runtime::cli::Fields) {
-    v.field("value", &e.value);
+trait Carried {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields);
 }
 
-fn exception_lost(_: &super::Lost, _: &mut hozo_runtime::cli::Fields) {}
+impl Carried for super::Broken {
+    fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+        v.field("value", &self.value);
+    }
+}
+
+impl Carried for super::Lost {
+    fn carry(&self, _: &mut hozo_runtime::cli::Fields) {}
+}
