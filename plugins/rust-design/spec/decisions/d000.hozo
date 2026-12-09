@@ -16,9 +16,6 @@ namespace hozo.decisions {
      * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-design/`（Go のモジュール） |
      * | 生成したコードが使う型 | クレート `hozo-runtime` のモジュール `testing` の `Suite`（`plugins/rust/runtime/`。形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`） |
      *
-     * - 要求の番号は、`go-design` の要求（`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ1`〜`GODESIGN_REQ14`）と揃えない: `go-design` の
-     *   14 の番号のうち五つ（`GODESIGN_REQ3`、`GODESIGN_REQ6`〜`GODESIGN_REQ9`）は、`rust-design` が持たないフローの決まり（E2E テストの口と、
-     *   フローの op の形）に使われている。
      * - 読む語彙は、設計の図の語彙のうち、`prd.ref`、`prd.retired`、`prd.business.flow`（フローを断るためだけ）。
      *
      * @adr.context 要求ごとの、テストの入れ物の口を Rust で出すトランスパイラは、なかった。作り直す hozoc（Rust）の仕様（`main/spec/`）は、
