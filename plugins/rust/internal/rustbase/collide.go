@@ -119,6 +119,9 @@ func (e *emitter) checkNames() {
 			continue
 		}
 		types.add(e.typeName(name), ir.KindOf(d)+" "+name, name)
+		if m, ok := d.(ir.Model); ok && m.Index == nil {
+			types.add(rustlang.DraftName(e.typeName(name)), "model "+name+" の下書き", name)
+		}
 	}
 
 	// 一つの構造体のフィールドどうし（例外の引数を含む）

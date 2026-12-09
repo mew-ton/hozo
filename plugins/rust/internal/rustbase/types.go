@@ -180,10 +180,12 @@ func (e *emitter) genTypes() string {
 			continue
 		}
 		switch x := d.(type) {
-		// model、scalar、union は、JSON の読み書きの impl の後ろに、確かめる口の impl（Requirement.RUST_REQ4 の「確かめる口」）
+		// model、scalar、union は、JSON の読み書きの impl の後ろに、確かめる口の impl（Requirement.RUST_REQ4 の「確かめる口」）。
+		// model は、その後ろに、下書きと、仕上げる関数（同「下書きと仕上げ」）
 		case ir.Model:
 			blocks = append(blocks, e.genModel(&x)...)
 			blocks = append(blocks, validateImpl(e.typeName(x.Name), e.fillers))
+			blocks = append(blocks, e.genDraft(&x)...)
 		case ir.Scalar:
 			blocks = append(blocks, e.genScalar(&x)...)
 			blocks = append(blocks, validateImpl(e.typeName(x.Name), e.fillers))
@@ -210,6 +212,43 @@ func (e *emitter) genTypes() string {
 		}
 	}
 	return strings.Join(blocks, "\n")
+}
+
+// genDraft は、model の下書きの構造体と、下書きから値を仕上げる関数 build（Requirement.RUST_REQ4 の「下書きと仕上げ」）。インデックスの
+// model は、持たない。下書きのフィールドは、model の構造体のフィールド（リテラルの型のフィールドを除く）と、同じ名前、型、並び。
+func (e *emitter) genDraft(m *ir.Model) []string {
+	if m.Index != nil {
+		return nil
+	}
+	name := e.typeName(m.Name)
+	draft := rustlang.DraftName(name)
+	var def, moved strings.Builder
+	for i := range m.Fields {
+		f := &m.Fields[i]
+		if _, literal := f.Type.(ir.LiteralType); literal {
+			continue
+		}
+		field := rustlang.Ident(f.Name)
+		def.WriteString("    pub " + field + ": " + e.fieldType(m, f) + ",\n")
+		moved.WriteString("            " + field + ": draft." + field + ",\n")
+	}
+	head := doc(name+" の下書き。値を入れてから、"+name+"::build で仕上げる。", "") + "pub struct " + draft
+	value, param := "        let value = "+name+" {};\n", "_draft" // 使わない引数（draft だと、Rust のコンパイラが warning を出す）
+	if def.Len() == 0 {
+		head += " {}\n"
+	} else {
+		param = "draft"
+		head += " {\n" + def.String() + "}\n"
+		value = "        let value = " + name + " {\n" + moved.String() + "        };\n"
+	}
+	build := "impl " + name + " {\n" +
+		doc("下書きから "+name+" を仕上げる。", "    ") +
+		"    pub fn build(" + param + ": " + draft + ") -> Result<" + name + ", hozo_runtime::ValidationError> {\n" +
+		value +
+		"        hozo_runtime::Validate::validate(&value)?;\n" +
+		"        Ok(value)\n" +
+		"    }\n}\n"
+	return []string{head, build}
 }
 
 // modelComment は model のコメントのテキスト: 「<型名> は<説明>」と、継承した model なら、継承の一行（Requirement.RUST_REQ14）。

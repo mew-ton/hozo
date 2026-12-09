@@ -83,16 +83,18 @@ func (g *generator) renderCommand(b *strings.Builder, c command, names map[strin
 		if err != nil {
 			return err
 		}
+		// 入力は、基底の下書きに入れて、基底の build で仕上げる。確かめは、build の中（決定 RUSTCLI_ADR11）
+		build := "    let in_ = match io.validate(" + ref + "::build(" + rustlang.DraftName(ref)
 		if len(c.input.fields) == 0 {
-			b.WriteString("    let in_ = " + ref + " {};\n")
+			b.WriteString(build + " {})) {\n")
 		} else {
-			b.WriteString("    let in_ = " + ref + " {\n")
+			b.WriteString(build + " {\n")
 			for i, f := range c.input.fields {
 				fmt.Fprintf(b, "        %s: read.take(f%d),\n", f.ident, i)
 			}
-			b.WriteString("    };\n")
+			b.WriteString("    })) {\n")
 		}
-		b.WriteString("    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {\n        return code;\n    }\n")
+		b.WriteString("        Ok(v) => v,\n        Err(code) => return code,\n    };\n")
 		input = "Some(&in_)"
 		call = fmt.Sprintf("ops.%s(&in_)", rustlang.Ident(short(c.op.Name)))
 	}
