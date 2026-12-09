@@ -31,7 +31,7 @@ fn run_run(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut 
         Ok(read) => read,
         Err(code) => return code,
     };
-    let in_ = super::RunInput {
+    let in_ = match io.validate(super::RunInput::build(super::RunInputDraft {
         name: read.take(f0),
         level: read.take(f1),
         on: read.take(f2),
@@ -39,10 +39,10 @@ fn run_run(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut 
         rest: read.take(f4),
         home: read.take(f5),
         size: read.take(f6),
+    })) {
+        Ok(v) => v,
+        Err(code) => return code,
     };
-    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
-        return code;
-    }
     match ops.run(&in_) {
         Ok(result) => io.present(p, "run", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "run", Some(&in_), &e, &[

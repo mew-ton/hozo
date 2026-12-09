@@ -46,6 +46,24 @@ impl hozo_runtime::json::Object for _1 {
 
 impl hozo_runtime::Validate for _1 {}
 
+/// _1 の下書き。値を入れてから、_1::build で仕上げる。
+pub struct _1Draft {
+    pub _2: i64,
+    pub _1st_place: String,
+}
+
+impl _1 {
+    /// 下書きから _1 を仕上げる。
+    pub fn build(draft: _1Draft) -> Result<_1, hozo_runtime::ValidationError> {
+        let value = _1 {
+            _2: draft._2,
+            _1st_place: draft._1st_place,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// _14 は union app._14。
 #[derive(Debug, Clone, PartialEq)]
 pub enum _14 {

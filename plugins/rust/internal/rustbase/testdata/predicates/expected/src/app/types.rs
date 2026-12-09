@@ -78,6 +78,24 @@ impl hozo_runtime::json::Object for Item {
 
 impl hozo_runtime::Validate for Item {}
 
+/// Item の下書き。値を入れてから、Item::build で仕上げる。
+pub struct ItemDraft {
+    pub name: String,
+    pub next: Option<Box<Item>>,
+}
+
+impl Item {
+    /// 下書きから Item を仕上げる。
+    pub fn build(draft: ItemDraft) -> Result<Item, hozo_runtime::ValidationError> {
+        let value = Item {
+            name: draft.name,
+            next: draft.next,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Title は model app.Title。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Title {
@@ -114,6 +132,22 @@ impl hozo_runtime::json::Object for Title {
 }
 
 impl hozo_runtime::Validate for Title {}
+
+/// Title の下書き。値を入れてから、Title::build で仕上げる。
+pub struct TitleDraft {
+    pub title: String,
+}
+
+impl Title {
+    /// 下書きから Title を仕上げる。
+    pub fn build(draft: TitleDraft) -> Result<Title, hozo_runtime::ValidationError> {
+        let value = Title {
+            title: draft.title,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
 
 /// Page は union app.Page。
 #[derive(Debug, Clone, PartialEq)]
@@ -230,6 +264,24 @@ impl hozo_runtime::json::Object for Link {
 
 impl hozo_runtime::Validate for Link {}
 
+/// Link の下書き。値を入れてから、Link::build で仕上げる。
+pub struct LinkDraft {
+    pub label: String,
+    pub rest: Option<Box<Chain>>,
+}
+
+impl Link {
+    /// 下書きから Link を仕上げる。
+    pub fn build(draft: LinkDraft) -> Result<Link, hozo_runtime::ValidationError> {
+        let value = Link {
+            label: draft.label,
+            rest: draft.rest,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Chain は union app.Chain。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Chain {
@@ -288,6 +340,22 @@ impl hozo_runtime::json::Object for Wrap {
 }
 
 impl hozo_runtime::Validate for Wrap {}
+
+/// Wrap の下書き。値を入れてから、Wrap::build で仕上げる。
+pub struct WrapDraft {
+    pub link: Option<Link>,
+}
+
+impl Wrap {
+    /// 下書きから Wrap を仕上げる。
+    pub fn build(draft: WrapDraft) -> Result<Wrap, hozo_runtime::ValidationError> {
+        let value = Wrap {
+            link: draft.link,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
 
 /// Bad は exception app.Bad。
 #[derive(Debug, Clone, PartialEq)]

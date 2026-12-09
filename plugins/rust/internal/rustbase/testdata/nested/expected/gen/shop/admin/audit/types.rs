@@ -45,3 +45,21 @@ impl hozo_runtime::json::Object for Entry {
 }
 
 impl hozo_runtime::Validate for Entry {}
+
+/// Entry の下書き。値を入れてから、Entry::build で仕上げる。
+pub struct EntryDraft {
+    pub item: crate::shop::Item,
+    pub note: Option<crate::shop::stock::Note>,
+}
+
+impl Entry {
+    /// 下書きから Entry を仕上げる。
+    pub fn build(draft: EntryDraft) -> Result<Entry, hozo_runtime::ValidationError> {
+        let value = Entry {
+            item: draft.item,
+            note: draft.note,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}

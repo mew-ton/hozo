@@ -45,3 +45,21 @@ impl hozo_runtime::json::Object for Parcel {
 }
 
 impl hozo_runtime::Validate for Parcel {}
+
+/// Parcel の下書き。値を入れてから、Parcel::build で仕上げる。
+pub struct ParcelDraft {
+    pub name: String,
+    pub price: i64,
+}
+
+impl Parcel {
+    /// 下書きから Parcel を仕上げる。
+    pub fn build(draft: ParcelDraft) -> Result<Parcel, hozo_runtime::ValidationError> {
+        let value = Parcel {
+            name: draft.name,
+            price: draft.price,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}

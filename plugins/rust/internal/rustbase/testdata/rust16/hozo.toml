@@ -15,6 +15,11 @@ transpilers = ["rust"]
 out         = "src/c/units"
 
 [[emit]]
+namespace   = "c.drafts"
+transpilers = ["rust"]
+out         = "src/c/drafts"
+
+[[emit]]
 namespace   = "c.ops"
 transpilers = ["rust"]
 out         = "src/c/ops"

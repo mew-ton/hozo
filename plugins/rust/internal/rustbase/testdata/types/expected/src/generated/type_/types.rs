@@ -40,3 +40,19 @@ impl hozo_runtime::json::Object for Address {
 }
 
 impl hozo_runtime::Validate for Address {}
+
+/// Address の下書き。値を入れてから、Address::build で仕上げる。
+pub struct AddressDraft {
+    pub city: String,
+}
+
+impl Address {
+    /// 下書きから Address を仕上げる。
+    pub fn build(draft: AddressDraft) -> Result<Address, hozo_runtime::ValidationError> {
+        let value = Address {
+            city: draft.city,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}

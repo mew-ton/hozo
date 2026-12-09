@@ -17,12 +17,12 @@ fn run_echo(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
         Ok(read) => read,
         Err(code) => return code,
     };
-    let in_ = super::EchoInput {
+    let in_ = match io.validate(super::EchoInput::build(super::EchoInputDraft {
         times: read.take(f0),
+    })) {
+        Ok(v) => v,
+        Err(code) => return code,
     };
-    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
-        return code;
-    }
     match ops.echo(&in_) {
         Ok(result) => io.present(p, "echo", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "echo", Some(&in_), &e, &[]),
@@ -34,10 +34,10 @@ fn run_empty(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
     if let Err(code) = line.read(io) {
         return code;
     }
-    let in_ = super::EmptyInput {};
-    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
-        return code;
-    }
+    let in_ = match io.validate(super::EmptyInput::build(super::EmptyInputDraft {})) {
+        Ok(v) => v,
+        Err(code) => return code,
+    };
     match ops.empty(&in_) {
         Ok(result) => io.present(p, "empty", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "empty", Some(&in_), &e, &[]),

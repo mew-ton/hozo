@@ -40,3 +40,19 @@ impl hozo_runtime::json::Object for Coin {
 }
 
 impl hozo_runtime::Validate for Coin {}
+
+/// Coin の下書き。値を入れてから、Coin::build で仕上げる。
+pub struct CoinDraft {
+    pub value: i64,
+}
+
+impl Coin {
+    /// 下書きから Coin を仕上げる。
+    pub fn build(draft: CoinDraft) -> Result<Coin, hozo_runtime::ValidationError> {
+        let value = Coin {
+            value: draft.value,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}

@@ -294,6 +294,58 @@ impl hozo_runtime::json::Object for User {
 
 impl hozo_runtime::Validate for User {}
 
+/// User の下書き。値を入れてから、User::build で仕上げる。
+pub struct UserDraft {
+    pub id: Id,
+    pub name: String,
+    pub nick: Option<String>,
+    pub tags: Vec<String>,
+    pub born: hozo_runtime::DateTime,
+    pub wait: Option<hozo_runtime::Duration>,
+    pub birthday: hozo_runtime::Date,
+    pub wakes: Option<hozo_runtime::TimeOfDay>,
+    pub holidays: Vec<Day>,
+    pub alarm: Clock,
+    pub score: f64,
+    pub active: bool,
+    pub twice: Option<String>,
+    pub extra: serde_json::Value,
+    pub home: crate::generated::type_::Address,
+    pub homes: Option<Vec<crate::generated::type_::Address>>,
+    pub home_town: String,
+    pub type_: String,
+    pub http_status: Option<HttpCode>,
+}
+
+impl User {
+    /// 下書きから User を仕上げる。
+    pub fn build(draft: UserDraft) -> Result<User, hozo_runtime::ValidationError> {
+        let value = User {
+            id: draft.id,
+            name: draft.name,
+            nick: draft.nick,
+            tags: draft.tags,
+            born: draft.born,
+            wait: draft.wait,
+            birthday: draft.birthday,
+            wakes: draft.wakes,
+            holidays: draft.holidays,
+            alarm: draft.alarm,
+            score: draft.score,
+            active: draft.active,
+            twice: draft.twice,
+            extra: draft.extra,
+            home: draft.home,
+            homes: draft.homes,
+            home_town: draft.home_town,
+            type_: draft.type_,
+            http_status: draft.http_status,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Public は model app.Public。
 /// app.User を継承し（extends）、nick をなくした、id を変えた、more を足したもの。app.User とは別の型で、暗黙には渡せない。
 #[derive(Debug, Clone, PartialEq)]
@@ -422,6 +474,58 @@ impl hozo_runtime::json::Object for Public {
 
 impl hozo_runtime::Validate for Public {}
 
+/// Public の下書き。値を入れてから、Public::build で仕上げる。
+pub struct PublicDraft {
+    pub id: AdminId,
+    pub name: String,
+    pub tags: Vec<String>,
+    pub born: hozo_runtime::DateTime,
+    pub wait: Option<hozo_runtime::Duration>,
+    pub birthday: hozo_runtime::Date,
+    pub wakes: Option<hozo_runtime::TimeOfDay>,
+    pub holidays: Vec<Day>,
+    pub alarm: Clock,
+    pub score: f64,
+    pub active: bool,
+    pub twice: Option<String>,
+    pub extra: serde_json::Value,
+    pub home: crate::generated::type_::Address,
+    pub homes: Option<Vec<crate::generated::type_::Address>>,
+    pub home_town: String,
+    pub type_: String,
+    pub http_status: Option<HttpCode>,
+    pub more: i64,
+}
+
+impl Public {
+    /// 下書きから Public を仕上げる。
+    pub fn build(draft: PublicDraft) -> Result<Public, hozo_runtime::ValidationError> {
+        let value = Public {
+            id: draft.id,
+            name: draft.name,
+            tags: draft.tags,
+            born: draft.born,
+            wait: draft.wait,
+            birthday: draft.birthday,
+            wakes: draft.wakes,
+            holidays: draft.holidays,
+            alarm: draft.alarm,
+            score: draft.score,
+            active: draft.active,
+            twice: draft.twice,
+            extra: draft.extra,
+            home: draft.home,
+            homes: draft.homes,
+            home_town: draft.home_town,
+            type_: draft.type_,
+            http_status: draft.http_status,
+            more: draft.more,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Renamed は model app.Renamed。
 /// app.User を継承し（extends）、twice、tags をなくしたもの。app.User とは別の型で、暗黙には渡せない。
 #[derive(Debug, Clone, PartialEq)]
@@ -541,6 +645,54 @@ impl hozo_runtime::json::Object for Renamed {
 
 impl hozo_runtime::Validate for Renamed {}
 
+/// Renamed の下書き。値を入れてから、Renamed::build で仕上げる。
+pub struct RenamedDraft {
+    pub id: Id,
+    pub name: String,
+    pub nick: Option<String>,
+    pub born: hozo_runtime::DateTime,
+    pub wait: Option<hozo_runtime::Duration>,
+    pub birthday: hozo_runtime::Date,
+    pub wakes: Option<hozo_runtime::TimeOfDay>,
+    pub holidays: Vec<Day>,
+    pub alarm: Clock,
+    pub score: f64,
+    pub active: bool,
+    pub extra: serde_json::Value,
+    pub home: crate::generated::type_::Address,
+    pub homes: Option<Vec<crate::generated::type_::Address>>,
+    pub home_town: String,
+    pub type_: String,
+    pub http_status: Option<HttpCode>,
+}
+
+impl Renamed {
+    /// 下書きから Renamed を仕上げる。
+    pub fn build(draft: RenamedDraft) -> Result<Renamed, hozo_runtime::ValidationError> {
+        let value = Renamed {
+            id: draft.id,
+            name: draft.name,
+            nick: draft.nick,
+            born: draft.born,
+            wait: draft.wait,
+            birthday: draft.birthday,
+            wakes: draft.wakes,
+            holidays: draft.holidays,
+            alarm: draft.alarm,
+            score: draft.score,
+            active: draft.active,
+            extra: draft.extra,
+            home: draft.home,
+            homes: draft.homes,
+            home_town: draft.home_town,
+            type_: draft.type_,
+            http_status: draft.http_status,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Same は model app.Same。
 /// type.Address を継承し（extends）、何も変えていないもの。type.Address とは別の型で、暗黙には渡せない。
 #[derive(Debug, Clone, PartialEq)]
@@ -579,6 +731,22 @@ impl hozo_runtime::json::Object for Same {
 
 impl hozo_runtime::Validate for Same {}
 
+/// Same の下書き。値を入れてから、Same::build で仕上げる。
+pub struct SameDraft {
+    pub city: String,
+}
+
+impl Same {
+    /// 下書きから Same を仕上げる。
+    pub fn build(draft: SameDraft) -> Result<Same, hozo_runtime::ValidationError> {
+        let value = Same {
+            city: draft.city,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Problem は model app.Problem。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
@@ -615,6 +783,22 @@ impl hozo_runtime::json::Object for Problem {
 }
 
 impl hozo_runtime::Validate for Problem {}
+
+/// Problem の下書き。値を入れてから、Problem::build で仕上げる。
+pub struct ProblemDraft {
+    pub reason: String,
+}
+
+impl Problem {
+    /// 下書きから Problem を仕上げる。
+    pub fn build(draft: ProblemDraft) -> Result<Problem, hozo_runtime::ValidationError> {
+        let value = Problem {
+            reason: draft.reason,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
 
 /// Plain は exception app.Plain。
 #[derive(Debug, Clone, PartialEq)]
@@ -708,3 +892,19 @@ impl hozo_runtime::json::Object for Receipt {
 }
 
 impl hozo_runtime::Validate for Receipt {}
+
+/// Receipt の下書き。値を入れてから、Receipt::build で仕上げる。
+pub struct ReceiptDraft {
+    pub id: Id,
+}
+
+impl Receipt {
+    /// 下書きから Receipt を仕上げる。
+    pub fn build(draft: ReceiptDraft) -> Result<Receipt, hozo_runtime::ValidationError> {
+        let value = Receipt {
+            id: draft.id,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}

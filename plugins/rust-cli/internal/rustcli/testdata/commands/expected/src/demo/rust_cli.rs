@@ -38,7 +38,7 @@ fn run_add(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut 
         Ok(read) => read,
         Err(code) => return code,
     };
-    let in_ = super::AddInput {
+    let in_ = match io.validate(super::AddInput::build(super::AddInputDraft {
         a: read.take(f0),
         b: read.take(f1),
         count: read.take(f2),
@@ -47,10 +47,10 @@ fn run_add(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut 
         scale: read.take(f5),
         mode: read.take(f6),
         tag: read.take(f7),
+    })) {
+        Ok(v) => v,
+        Err(code) => return code,
     };
-    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
-        return code;
-    }
     match ops.add(&in_) {
         Ok(result) => io.present(p, "add", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "add", Some(&in_), &e, &[
@@ -84,17 +84,17 @@ fn run_copy(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
         Ok(read) => read,
         Err(code) => return code,
     };
-    let in_ = super::CopyInput {
+    let in_ = match io.validate(super::CopyInput::build(super::CopyInputDraft {
         from: read.take(f0),
         steps: read.take(f1),
         ratio: read.take(f2),
         force: read.take(f3),
         offset: read.take(f4),
         to: read.take(f5),
+    })) {
+        Ok(v) => v,
+        Err(code) => return code,
     };
-    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
-        return code;
-    }
     match ops.copy(&in_) {
         Ok(result) => io.present(p, "copy", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "copy", Some(&in_), &e, &[]),
@@ -124,17 +124,17 @@ fn run_move(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
         Ok(read) => read,
         Err(code) => return code,
     };
-    let in_ = super::MoveInput {
+    let in_ = match io.validate(super::MoveInput::build(super::MoveInputDraft {
         rest: read.take(f0),
         to: read.take(f1),
         from: read.take(f2),
         keep: read.take(f3),
         suffix: read.take(f4),
         weight: read.take(f5),
+    })) {
+        Ok(v) => v,
+        Err(code) => return code,
     };
-    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
-        return code;
-    }
     match ops.move_(&in_) {
         Ok(result) => io.present(p, "move", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "move", Some(&in_), &e, &[]),

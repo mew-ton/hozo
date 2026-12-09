@@ -62,6 +62,24 @@ impl hozo_runtime::json::Object for Line {
 
 impl hozo_runtime::Validate for Line {}
 
+/// Line の下書き。値を入れてから、Line::build で仕上げる。
+pub struct LineDraft {
+    pub item: String,
+    pub count: i64,
+}
+
+impl Line {
+    /// 下書きから Line を仕上げる。
+    pub fn build(draft: LineDraft) -> Result<Line, hozo_runtime::ValidationError> {
+        let value = Line {
+            item: draft.item,
+            count: draft.count,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Owner は model app.Owner。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Owner {
@@ -98,6 +116,22 @@ impl hozo_runtime::json::Object for Owner {
 }
 
 impl hozo_runtime::Validate for Owner {}
+
+/// Owner の下書き。値を入れてから、Owner::build で仕上げる。
+pub struct OwnerDraft {
+    pub name: String,
+}
+
+impl Owner {
+    /// 下書きから Owner を仕上げる。
+    pub fn build(draft: OwnerDraft) -> Result<Owner, hozo_runtime::ValidationError> {
+        let value = Owner {
+            name: draft.name,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
 
 /// Settings は model app.Settings。
 #[derive(Debug, Clone, PartialEq)]
@@ -140,6 +174,24 @@ impl hozo_runtime::json::Object for Settings {
 }
 
 impl hozo_runtime::Validate for Settings {}
+
+/// Settings の下書き。値を入れてから、Settings::build で仕上げる。
+pub struct SettingsDraft {
+    pub title: String,
+    pub owner: Option<Owner>,
+}
+
+impl Settings {
+    /// 下書きから Settings を仕上げる。
+    pub fn build(draft: SettingsDraft) -> Result<Settings, hozo_runtime::ValidationError> {
+        let value = Settings {
+            title: draft.title,
+            owner: draft.owner,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
 
 /// Full は exception app.Full。
 #[derive(Debug, Clone, PartialEq)]

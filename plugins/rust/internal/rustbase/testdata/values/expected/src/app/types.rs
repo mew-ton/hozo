@@ -67,6 +67,26 @@ impl hozo_runtime::json::Object for Address {
 
 impl hozo_runtime::Validate for Address {}
 
+/// Address の下書き。値を入れてから、Address::build で仕上げる。
+pub struct AddressDraft {
+    pub city: String,
+    pub zip: Option<String>,
+    pub tags: Vec<String>,
+}
+
+impl Address {
+    /// 下書きから Address を仕上げる。
+    pub fn build(draft: AddressDraft) -> Result<Address, hozo_runtime::ValidationError> {
+        let value = Address {
+            city: draft.city,
+            zip: draft.zip,
+            tags: draft.tags,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Profile は model app.Profile。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Profile {
@@ -114,6 +134,24 @@ impl hozo_runtime::json::Object for Profile {
 
 impl hozo_runtime::Validate for Profile {}
 
+/// Profile の下書き。値を入れてから、Profile::build で仕上げる。
+pub struct ProfileDraft {
+    pub name: String,
+    pub address: Option<Address>,
+}
+
+impl Profile {
+    /// 下書きから Profile を仕上げる。
+    pub fn build(draft: ProfileDraft) -> Result<Profile, hozo_runtime::ValidationError> {
+        let value = Profile {
+            name: draft.name,
+            address: draft.address,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Account は model app.Account。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Account {
@@ -160,6 +198,26 @@ impl hozo_runtime::json::Object for Account {
 }
 
 impl hozo_runtime::Validate for Account {}
+
+/// Account の下書き。値を入れてから、Account::build で仕上げる。
+pub struct AccountDraft {
+    pub id: String,
+    pub profile: Option<Profile>,
+    pub email: Email,
+}
+
+impl Account {
+    /// 下書きから Account を仕上げる。
+    pub fn build(draft: AccountDraft) -> Result<Account, hozo_runtime::ValidationError> {
+        let value = Account {
+            id: draft.id,
+            profile: draft.profile,
+            email: draft.email,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
 
 /// Labels は model app.Labels。
 #[derive(Debug, Clone, PartialEq)]
@@ -219,6 +277,24 @@ impl hozo_runtime::json::Object for Node {
 
 impl hozo_runtime::Validate for Node {}
 
+/// Node の下書き。値を入れてから、Node::build で仕上げる。
+pub struct NodeDraft {
+    pub value: i64,
+    pub next: Option<Box<Node>>,
+}
+
+impl Node {
+    /// 下書きから Node を仕上げる。
+    pub fn build(draft: NodeDraft) -> Result<Node, hozo_runtime::ValidationError> {
+        let value = Node {
+            value: draft.value,
+            next: draft.next,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Relay は model app.Relay。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Relay {
@@ -255,6 +331,22 @@ impl hozo_runtime::json::Object for Relay {
 }
 
 impl hozo_runtime::Validate for Relay {}
+
+/// Relay の下書き。値を入れてから、Relay::build で仕上げる。
+pub struct RelayDraft {
+    pub to: Contact,
+}
+
+impl Relay {
+    /// 下書きから Relay を仕上げる。
+    pub fn build(draft: RelayDraft) -> Result<Relay, hozo_runtime::ValidationError> {
+        let value = Relay {
+            to: draft.to,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
 
 /// Contact は union app.Contact。
 #[derive(Debug, Clone, PartialEq)]
@@ -323,6 +415,22 @@ impl hozo_runtime::json::Object for Measure {
 }
 
 impl hozo_runtime::Validate for Measure {}
+
+/// Measure の下書き。値を入れてから、Measure::build で仕上げる。
+pub struct MeasureDraft {
+    pub name: String,
+}
+
+impl Measure {
+    /// 下書きから Measure を仕上げる。
+    pub fn build(draft: MeasureDraft) -> Result<Measure, hozo_runtime::ValidationError> {
+        let value = Measure {
+            name: draft.name,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
 
 /// EFFECT_TAKE_STRING は effect app.takeString。
 pub const EFFECT_TAKE_STRING: hozo_runtime::Effect = hozo_runtime::Effect("app.takeString");

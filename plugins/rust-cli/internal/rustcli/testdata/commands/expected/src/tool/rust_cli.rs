@@ -22,14 +22,14 @@ fn run_check(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
         Ok(read) => read,
         Err(code) => return code,
     };
-    let in_ = super::CheckInput {
+    let in_ = match io.validate(super::CheckInput::build(super::CheckInputDraft {
         config: read.take(f0),
         format: read.take(f1),
         search_path: read.take(f2),
+    })) {
+        Ok(v) => v,
+        Err(code) => return code,
     };
-    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
-        return code;
-    }
     match ops.check(&in_) {
         Ok(result) => io.present(p, "check", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "check", Some(&in_), &e, &[
@@ -56,14 +56,14 @@ fn run_emit(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mut
         Ok(read) => read,
         Err(code) => return code,
     };
-    let in_ = super::EmitInput {
+    let in_ = match io.validate(super::EmitInput::build(super::EmitInputDraft {
         config: read.take(f0),
         names: read.take(f1),
         dry_run: read.take(f2),
+    })) {
+        Ok(v) => v,
+        Err(code) => return code,
     };
-    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
-        return code;
-    }
     match ops.emit(&in_) {
         Ok(result) => io.present(p, "emit", Some(&in_), Some(&result)),
         Err(e) => io.fail(p, "emit", Some(&in_), &e, &[
@@ -87,12 +87,12 @@ fn run_serve(ops: &dyn super::Ops, p: &dyn hozo_runtime::cli::Presenter, io: &mu
         Ok(read) => read,
         Err(code) => return code,
     };
-    let in_ = super::ServeInput {
+    let in_ = match io.validate(super::ServeInput::build(super::ServeInputDraft {
         log: read.take(f0),
+    })) {
+        Ok(v) => v,
+        Err(code) => return code,
     };
-    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
-        return code;
-    }
     match ops.serve(&in_) {
         Ok(()) => io.present(p, "serve", Some(&in_), None),
         Err(e) => io.fail(p, "serve", Some(&in_), &e, &[]),

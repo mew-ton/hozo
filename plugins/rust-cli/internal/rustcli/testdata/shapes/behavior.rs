@@ -165,7 +165,7 @@ fn required() {
     assert!(r.code == 64 && r.stderr.contains("missing required environment variable SHAPE_HOME") && b.is_none(), "shapeb: {r:?}");
 }
 
-/// どちらのコマンドも、同じ hozo_runtime::Validate::validate を呼ぶ。入力が制約を持つ shapeb だけが、違反を 64 にする。
+/// どちらのコマンドも、同じ形で、入力を下書きから build で仕上げる。入力が制約を持つ shapeb だけが、違反を 64 にする。
 #[test]
 fn validate() {
     let (r, a) = run_a(HOME, &["run", "5", "--name", "n"]);

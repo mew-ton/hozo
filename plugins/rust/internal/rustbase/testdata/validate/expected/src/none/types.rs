@@ -62,6 +62,24 @@ impl hozo_runtime::json::Object for Note {
 
 impl hozo_runtime::Validate for Note {}
 
+/// Note の下書き。値を入れてから、Note::build で仕上げる。
+pub struct NoteDraft {
+    pub title: String,
+    pub code: Code,
+}
+
+impl Note {
+    /// 下書きから Note を仕上げる。
+    pub fn build(draft: NoteDraft) -> Result<Note, hozo_runtime::ValidationError> {
+        let value = Note {
+            title: draft.title,
+            code: draft.code,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Mark は印
 #[derive(Debug, Clone, PartialEq)]
 pub enum Mark {

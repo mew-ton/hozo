@@ -41,6 +41,22 @@ impl hozo_runtime::json::Object for User {
 
 impl hozo_runtime::Validate for User {}
 
+/// User の下書き。値を入れてから、User::build で仕上げる。
+pub struct UserDraft {
+    pub name: String,
+}
+
+impl User {
+    /// 下書きから User を仕上げる。
+    pub fn build(draft: UserDraft) -> Result<User, hozo_runtime::ValidationError> {
+        let value = User {
+            name: draft.name,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Password は scalar app.Password。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Password(pub String);
