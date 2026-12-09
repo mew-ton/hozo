@@ -25,7 +25,6 @@ namespace hozo.decisions {
      *   （`plugins/language/spec/language.hozo`。決定 LANG_ADR165）。デコレータの名前と宣言の節から何も生成しないことと、継ぎ目を、外側と
      *   中身の二層にすることは、`main/docs/config.md`「継ぎ目」。同じ入力から、同じバイト列を返すことは、`plugins/language/docs/plugin-protocol.md`
      *   「emit」。
-     * - 口の名前（`Ops`、`Leaves`、`Seams`）は、`go` の出力の名前と、同じにする。
      * - 骨組みを決めていない形（本体のあるデコレータ、形と本体を持つ例外、`ambient`、リテラルの型、コメント、JSON の読み書きの細部、
      *   テストのために出すもの）は、要求を書くときに決め、決定として足す。
      *
@@ -37,7 +36,6 @@ namespace hozo.decisions {
      *   ライブラリ（`runtime/`）として、置いてあった。
      * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、
      *   `rust`（接頭語 `RUST`）が加わる。リポジトリに、Rust のクレート（`plugins/rust/runtime/`）が入るのは、それを置くとき。
-     *   `go` の出力に出ている、Hozo の概念の名前（`Leaves`、`Seams`）が、`rust` の出力にも出る。
      */
     @adr.proposed
     RUST_ADR1;
