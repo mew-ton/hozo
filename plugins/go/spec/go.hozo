@@ -1428,7 +1428,7 @@ namespace hozo.gobase {
      *
      * 決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。対象、結果、確かめること、受けるケースの持ち主は、約束 `language.contracts.Base.DecoratorTests`。何を担保するかは、`ide/docs/ide-chain.md`「テストの規約」の「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
      *
-     * **対象**（`language.contracts.Base.DecoratorTests`）は、`Seams` にメソッドを持つデコレータ（Requirement.GO_REQ10（継ぎ目））。`never` を返す op の継ぎ目にも、テストを作る。対象が一つもなければ、ファイルを出さない。
+     * **対象**（`language.contracts.Base.DecoratorTests`）は、`Seams` にメソッドを持つデコレータ（Requirement.GO_REQ10（継ぎ目））。`never` を返す op の継ぎ目にも、テストを作る: 中身の関数は `error` だけを返すので、にせものの中身は `nil` を返せる（決定 GO_ADR96）。対象が一つもなければ、ファイルを出さない。
      *
      * ```go
      * // seams.go

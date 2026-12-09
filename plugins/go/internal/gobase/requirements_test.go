@@ -208,7 +208,7 @@ func TestEveryFixtureIsRequired(t *testing.T) {
 	cases := map[string]bool{
 		"GO_REQ1": true, "GO_REQ2": true, "GO_REQ3": true, "GO_REQ4": true, "GO_REQ5": true, "GO_REQ6": true, "GO_REQ7": true, "GO_REQ8": true, "GO_REQ9": true,
 		"GO_REQ10": true, "GO_REQ11": true, "GO_REQ12": true, "GO_REQ13": true, "GO_REQ14": true, "GO_REQ15": true,
-		// 言語の約束 language.contracts.Base のケース（also にだけ書く）
+		// 言語の約束 language.contracts.Base のケース（golden_test.go の goldenFixtures の also にだけ書く）
 		"Targets": true, "UnitTests": true, "DecoratorTests": true,
 	}
 	for _, fx := range goldenFixtures {

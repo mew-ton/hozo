@@ -1917,7 +1917,10 @@ namespace hozo.decisions {
      *   （出すものの形の置き場、口と走らせる関数の名前、形、置き場、ラベルを、その言語のテストに載せる仕方、継ぎ目に渡す値の作り方）だけを持つ。
      * - 約束が、基底に任せることは、二つ: まだ、その言語の形を持たない宣言を、断るか（と、そのエラーコード）。`never` を返す op の継ぎ目に、テストを
      *   作るか。
-     * - 何を担保し、どこで確かめるか、誰が何を書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」のまま。
+     * - 何を担保し、どこで確かめるか、誰が何を書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」。
+     * - 約束 `Base.Targets` は、本体のあるデコレータの適用が、付いた op を、その本体で包むことも言う（層の重なる順は、`Base.DecoratorOrder`）。
+     * - テストの対応表のファイルの形と、カバレッジの読み方は、約束に含めない（持ち主は、`plugins/language/docs/plugin-protocol.md`「テストの対応表」
+     *   「coverage」と、基底ごとの要求）。
      *
      * @adr.context これらの決まりは、基底 `go` の要求 `GO_REQ1`（出力の対象）と `GO_REQ12`（単体テストの口。「葉の op」「分類の判定」「デコレータの
      *   テストの口」「受けるケース」）にだけ書かれ、Go の形（`t.Run`、`<Op>Cases`、零値、`errors.As`）と、一つの段落の中で混ざっていた。基底 `rust` の
@@ -1929,10 +1932,7 @@ namespace hozo.decisions {
      * @adr.consequence 基底 `go` と基底 `rust` のプロジェクト（`plugins/go/hozo.toml`、`plugins/rust/hozo.toml`）は、`language.contracts.Base` を
      *   `requirements` に並べているので、要求ごとのテストの入れ物に、ケース `Targets`、`UnitTests`、`DecoratorTests` のメソッドが加わり、基底の
      *   単体テストが、それを埋める。`ide/docs/ide-chain.md`「テストの規約」の「単体テスト」「デコレータのテスト」は、何を担保するか、誰が何を
-     *   書くかの持ち主で、細かい決まり（結果ごとに確かめることの表を含む）の持ち主は、約束。
-     *   約束の「出力の対象」は、本体のあるデコレータの適用が、付いた op を、その本体で包むことも言う（同じ分類の `Base.DecoratorOrder` が、その層の
-     *   重なる順を言っていた）。テストの対応表のファイルの形と、カバレッジの読み方は、約束に含めない（持ち主は、`plugins/language/docs/plugin-protocol.md`
-     *   「テストの対応表」「coverage」と、基底ごとの要求）
+     *   書くかの持ち主で、細かい決まり（結果ごとに確かめることの表を含む）を、持たない
      * @adr.alternative 決まりを、`ide/docs/ide-chain.md`「テストの規約」と、言語の文書（`plugins/language/docs/`）の文に移す: 設計の文書の文に
      *   なり、ケースごとのテストの口を作れない
      * @adr.alternative 決まりを `go` の要求に残し、ほかの基底の要求は、それを名指す: ほかの言語の決まりが、Go の基底の要求に寄りかかり、Go の事情の

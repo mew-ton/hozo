@@ -145,7 +145,7 @@ type requirement struct {
 }
 
 // requirementClasses は、オプション requirements を読み、要求の分類と、そのケースと、指している設計を返す（Requirement.RUSTDESIGN_REQ1（対象））。
-// RUSTDESIGN_REQ5 を集める。条件は plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ10 と同じ。
+// 断る設定（Requirement.RUSTDESIGN_REQ5）を集める。
 func (g *generator) requirementClasses(req *sdk.TranspileRequest) []class {
 	var opts options
 	index := int(g.view.Config.Index)

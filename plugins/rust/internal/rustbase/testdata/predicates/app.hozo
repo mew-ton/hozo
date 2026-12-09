@@ -431,7 +431,7 @@ namespace app {
   }
 
   // 絞り込んだ状態は、アームの頭で一度読む。アームの中の効果（clearDraft）が状態を変えても、後ろの文は、その値を使う
-  // （Go の基底の入力 matchswitch の sendDraft と、同じ仕様。決定 GO_ADR88）
+  // （言語の約束 language.contracts.Base.StateRead。plugins/language/spec/language.hozo）
   export fn sendDraft(): string {
     return match (by DraftKind) {
       Sendable => {

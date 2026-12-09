@@ -91,10 +91,10 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 型の置き場、「名前空間が基底の出力を持つ」 | `main/docs/config.md`「型の置き場」 |
 | 単位の対象（単位が対象にする名前空間）、Dir(U, N) | `main/docs/config.md`「単位の対象」 |
 | 単位の対象の宣言、出力（単位と、その単位が出力する名前空間の組） | `main/docs/config.md`「in」 |
-| 出力の対象（基底が一つの出力に出す宣言） | 言語の約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。Go での形の置き場は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1` |
+| 出力の対象（基底が一つの出力に出す宣言） | 言語の約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。Go での形の置き場は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`、Rust では `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ1` |
 | 定義のパッケージ、入口のパッケージ、内側のフォルダ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「内側のフォルダと入口」 |
 | op の置き場、形で決まる問い合わせ、問い合わせ、命令 | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「op の置き場」、`Requirement.GO_REQ7` の「状態の単位」 |
-| テストのパッケージ、単体テストの口（人か AI が中身を書く関数の、結果ごとのケースを受け取る口）、効果の入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`Requirement.GO_REQ7` の「効果の入口の確かめ」。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」「ステートマシン図」と、言語の約束 `language.contracts.Base.UnitTests`、`language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`） |
+| テストのパッケージ、単体テストの口（人か AI が中身を書く関数の、結果ごとのケースを受け取る口）、効果の入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`Requirement.GO_REQ7` の「効果の入口の確かめ」。Rust では `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`。言語によらない決まりのうち、何を担保し、誰が何を書くかは `ide/docs/ide-chain.md`「テストの規約」「ステートマシン図」、対象、ケース、ラベル、確かめることは、言語の約束 `language.contracts.Base.UnitTests`、`language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`） |
 | 通信の形（HTTP の要求と応答の JSON） | `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire` |
 | インテグレーションテストの口（入口のデコレータを持つ op の、結果ごとのケースを受け取る口。HTTP の入口のもの） | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテスト」 |
 | E2E テストの口（フローの op の、ケースを受け取る口）、要求の、テストの入れ物の口、要求の分類、指している設計 | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4`、`Requirement.GODESIGN_REQ5`。要求の、テストの入れ物の口の Rust の形は、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」の「E2E テスト」「要求のテスト」と、`plugins/design/spec/prd.hozo` の約束 `prd.contracts.RequirementTests`（どのケースが要求か、指している設計、二つの warning） |

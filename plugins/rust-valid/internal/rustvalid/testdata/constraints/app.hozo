@@ -1,5 +1,4 @@
 // plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ5 の表の各行と、Requirement.RUSTVALID_REQ3、RUSTVALID_REQ4 の形を、一か所ずつ使う。
-// 入力は、go-valid の統合テストの入力（plugins/go-valid/internal/govalid/testdata/constraints/app.hozo）と、同じ場合を持つ。
 
 /** 共有の型 */
 namespace shared {

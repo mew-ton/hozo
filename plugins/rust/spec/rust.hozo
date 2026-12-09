@@ -54,7 +54,7 @@ namespace hozo.rustbase {
      * | 本体のない op として出すもの | 人が実装する葉として、`Leaves` に置く（同「op の置き場」） |
      * | 別の名前空間の op | 実装を受け取る口のメソッド（同「別の名前空間の op」） |
      * | 継ぎ目 | Requirement.RUST_REQ10（継ぎ目） |
-     * | それ以外のデコレータの適用 | 何も出さない（Requirement.RUST_REQ9（デコレータ）） |
+     * | 継ぎ目のない、本体のないデコレータの適用 | 何も出さない（Requirement.RUST_REQ9（デコレータ）） |
      *
      * まだ Rust の形を持たないもの（本体のあるデコレータの適用、形と本体を持つ例外、`ambient`、`bind`）は、出さずに、
      * `Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）が断る。リテラルの型の使い方は、`Requirement.RUST_REQ21`。

@@ -134,7 +134,8 @@ namespace hozo.decisions {
      * scalar、model、union の、すべて。`rust-valid` の中身（`plugins/rust-valid/internal/rustvalid`）は、規則を自分で計算せず、語彙のプラグインの
      * 公開のパッケージ `plugins/valid/validvocab` の `Checked` と `Through` を import する。
      *
-     * @adr.context 確かめる型の規則と、その写しは、語彙 `valid` の約束と `validvocab.Checked` が持つ（決定 VALID_ADR8）。
+     * @adr.context `rust-valid` の中身は、どの型が確かめる型かを、自分で計算していた。確かめる型の規則の持ち主は、語彙 `valid` の約束
+     *   `valid.contracts.Check.Targets` で、その規則を Go のコードで計算したものは、`validvocab.Checked` が持つ（決定 VALID_ADR8）。
      * @adr.consequence `rust-valid` が確かめる型は、`validvocab.Checked` の一つの計算で決まる。確かめる型の規則を変えるときは、約束のケースと `validvocab.Checked` を直せば、それを import する相乗りのどれにも効く。
      * @adr.alternative 規則を、`rust-valid` の中身で、自分で計算する: 規則の文は一つでも、計算が二つあれば、食い違いは、それぞれの統合テストの
      *   入力が、たまたま当たったときにしか見えない

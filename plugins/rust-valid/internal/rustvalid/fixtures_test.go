@@ -17,8 +17,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/rust/rusttest"
 )
 
-// このファイルは、統合テストの入力と、ゴールデンの比べ方（docs/testing.md「プラグインの統合テスト」の `plugins/rust-valid`）。形は、go-valid の
-// テスト（plugins/go-valid/internal/govalid/fixtures_test.go）と同じ。
+// このファイルは、統合テストの入力と、ゴールデンの比べ方（docs/testing.md「プラグインの統合テスト」の `plugins/rust-valid`）。
 //
 // 入力は testdata/<名前>/ の小さなプロジェクト（hozo.toml と .hozo）。このパッケージは、.hozo を自分では解析しない: 本体の、テストの補助
 // （main/hozotest の Views）に解析させて、hozoc がトランスパイラに渡すのと同じ View を得る（loadViews）。期待する出力は

@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR94）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR96）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR94 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR96 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1593,5 +1593,24 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR95;
+
+    /**
+     * 基底 `go` は、`never` を返す op の継ぎ目にも、デコレータのテスト（`RunSeams` の、継ぎ目ごと、結果ごとのテスト）を作る。にせものの中身は、
+     * ほかの op と同じに、呼ばれた回数を数え、`nil` を返す。
+     *
+     * - 持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「デコレータのテストの口」の「対象」。
+     * - 言語の約束 `language.contracts.Base.DecoratorTests` は、`never` を返す op の継ぎ目に、テストを作るかを、基底の仕様に任せる。
+     *
+     * @adr.context `never` を返す op の、Go の中身の関数の形は `func(ctx context.Context) error` で、正常に返る値を持たない（Requirement.GO_REQ6）。
+     *   仕様の上では、その op の中身は、正常に返らない。基底 `go` の要求は、`never` を返す op の継ぎ目に、テストを作るかを、言っていなかった。
+     *   入力 seams（`plugins/go/internal/gobase/testdata/seams/`）の、手で書いた期待する出力は、`never` を返す op `shop.closed` の継ぎ目の
+     *   テスト `shop.closed@t.limited` を持っていた
+     * @adr.consequence 人か AI が書く継ぎ目の実装は、`never` を返す op に付いたものも、ほかの op と同じ確かめ（結果ごとの、返った失敗と、中身の
+     *   呼ばれた回数）を受ける。テストの中のにせものの中身は、仕様の上では起きない「正常に終わる中身」を演じる
+     * @adr.alternative `never` を返す op の継ぎ目には、テストを作らない: 継ぎ目の実装が、宣言のとおりに中身を呼ぶか、例外を返すかを、その継ぎ目では
+     *   確かめられない。Go の中身の関数は `error` だけを返すので、`nil` を返すにせものは、型の上では、ほかの op と同じに書ける
+     */
+    @adr.proposed
+    GO_ADR96;
   }
 }
