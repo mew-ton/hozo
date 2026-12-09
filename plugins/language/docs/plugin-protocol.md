@@ -373,7 +373,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ## テストの対応表
 
-テストを受け取る口（ケースを受け取り、テストを走らせる関数。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`など）を出すトランスパイラは、`emit` の応答の `files` に、**テストの対応表**を一つ足す: 自分が出した、走らせる関数の、どの行が、どのテストか。`hozoc tests` が、カバレッジの「実行された行」と突き合わせて、求めるテストが走ったかを確かめるのに使う（`main/spec/cli.hozo` の `confirmTests`、決定 LANG_ADR42）。
+テストを受け取る口（ケースを受け取り、テストを走らせる関数。言語の基底なら、約束 `language.contracts.Base` の `UnitTests`、`DecoratorTests` の口）を出すトランスパイラは、`emit` の応答の `files` に、**テストの対応表**を一つ足す: 自分が出した、走らせる関数の、どの行が、どのテストか。`hozoc tests` が、カバレッジの「実行された行」と突き合わせて、求めるテストが走ったかを確かめるのに使う（`main/spec/cli.hozo` の `confirmTests`、決定 LANG_ADR42）。
 
 ```jsonc
 // gen/server/servertest/hozo-tests.go.json
@@ -389,6 +389,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - **ファイルの名前**は `hozo-tests.<トランスパイラの名前>.json`。置き場は、Dir(U, N) の下なら、どこでもよい（Go のトランスパイラは、テストのパッケージのディレクトリ。Rust の基底は、テストのモジュールのディレクトリ `testkit`、Rust の相乗りは Dir(U, N)。`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2`）。名前にトランスパイラの名前を入れるのは、同じディレクトリに、基底と相乗りが、それぞれの対応表を置けるようにするため（同じ `path` は CFG_REQ1）。hozoc は、名前が `hozo-tests.` で始まり `.json` で終わるファイルを、対応表として読む。
 - 対応表は、ほかの `files` と同じに書き出され、出力先ごとの記録（`main/spec/cli.hozo` の `write`の `.hozoc-outputs.json`）に載る。hozoc が、置き場から読み直すことはない: `hozoc tests` は、今の仕様から集め直した応答の対応表を使い、置き場のものは、それと同じ内容かを確かめるだけ（`main/spec/cli.hozo` の `confirmTests`）。
 - **`lines` の約束**: その範囲の行のどこかが実行されるのは、そのテストが走ったときだけで、そのテストが走れば、その範囲のどこかが、必ず実行される。範囲をどう取るかは、トランスパイラが、その言語のカバレッジの数え方に合わせて決める（Go は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「テストの対応表」、Rust は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「テストの対応表」）。
+- **ファイルの書き方**: テスト一つを、一行に書く。項目の順は `name`、`file`、`lines`。字下げは空白二つで、末尾に改行を一つ。並びは、トランスパイラが決める。Go で書いたプラグインは、SDK の `sdk.TestMapFile` で書く（`plugins/language/docs/packages.md`）。
 - `name` は、その対応表の中で重ならない。テストを受け取る口の文書が「テストの名前」と呼ぶもの（`<op の FQN>/<結果>` など）。
 - `file` は、同じ答え（トランスパイラ一つの `files`）の `path` の一つ。
 - テストを受け取る口を一つも出さない応答は、対応表を出さない。
@@ -428,7 +429,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 版 0.3 までの `emit` の応答は `select`（`roots` / `stops` / `states` / `wraps`）を持ち、hozoc が、単位のすべてのトランスパイラの `select` を合わせて、本体に組み込んだ出力（「既定の出力」）の対象を決めていた。版 0.4 でなくした（決定 LANG_ADR17）。
 
-- 何を出すかは、基底が、仕様と設定だけから決める（Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`: 型と状態はすべて、op は単位の対象のすべて）。トランスパイラが選ぶ余地はない。
+- 何を出すかは、基底が、仕様と設定だけから決める（言語の約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）: 型と状態はすべて、op は単位の対象のすべて）。トランスパイラが選ぶ余地はない。
 - コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す（`main/docs/config.md`「in」）。
 - デコレータに応じて包む関数を本体が生成する仕組み（`wraps`）もない。デコレータの意味は、それを読むトランスパイラが形にする（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ9`）。op の中身の前後に処理を置くデコレータは、マニフェストの `seams` で継ぎ目を宣言する（`main/docs/config.md`「継ぎ目」）。`wraps` と違うのは、宣言が応答ではなくマニフェストにあり（起動の前に決まる）、口を出すのが本体ではなく基底で、中身を出すのが宣言したトランスパイラであること。
 - SDK の `Select`、`Wrap` は持たない。「このデコレータが付いた、単位の対象の op」を集める関数（`OpsWith`）は、相乗りが自分の対象を探すための道具として残す。

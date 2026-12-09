@@ -626,7 +626,7 @@ GOTOOLCHAIN=local go run ./app/cmd/shop-sqlite   # http://localhost:8080。ユ�
 
 | 前の項目 | 文書の見出し |
 |---|---|
-| 出すもの、`in` | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1` |
+| 出すもの、`in` | 言語の約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。Go での形の置き場は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1` |
 | ヘッダ、ファイル、パッケージ | 同「配置」 |
 | 継承した model | 同「model」 |
 | 実装はインターフェースで受け取る、`Ops`、`Leaves`、状態の単位（`read` と効果のメソッド）、`<Ns>Ops` | 同「実装を受け取る口」 |

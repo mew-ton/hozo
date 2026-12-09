@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR79）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR80）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR79 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR80 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -21,8 +21,10 @@ namespace hozo.decisions {
      *   そう決めたかを持つ。
      * - 要求のうち、この決定と、決定 RUST_ADR2〜RUST_ADR8 が骨組みを決めるのは、どの宣言を出すか、置き場、名前、型、op の形、
      *   実装を受け取る口、配線の本体、継ぎ目。
-     * - 言語に依らない決まり（どの宣言を出力の対象にするか、デコレータの名前から何も生成しないこと、継ぎ目を、外側と中身の二層に
-     *   すること、同じ入力から、同じバイト列を返すこと）は、`go` と同じにし、Rust の言語の事情で変わる所だけを、変える。
+     * - 言語に依らない決まりには、それぞれの持ち主に従う: どの宣言を出力の対象にするかは、言語の約束 `language.contracts.Base.Targets`
+     *   （`plugins/language/spec/language.hozo`。決定 LANG_ADR165）。デコレータの名前と宣言の節から何も生成しないことと、継ぎ目を、外側と
+     *   中身の二層にすることは、`main/docs/config.md`「継ぎ目」。同じ入力から、同じバイト列を返すことは、`plugins/language/docs/plugin-protocol.md`
+     *   「emit」。
      * - 口の名前（`Ops`、`Leaves`、`Seams`）は、`go` の出力の名前と、同じにする。
      * - 骨組みを決めていない形（本体のあるデコレータ、形と本体を持つ例外、`ambient`、リテラルの型、コメント、JSON の読み書きの細部、
      *   テストのために出すもの）は、要求を書くときに決め、決定として足す。
@@ -1990,7 +1992,7 @@ namespace hozo.decisions {
      * - `Suite::case(<ラベル>, <クロージャ>)` は、クロージャの中の `panic!` を受け止めて、失敗として覚え、次のケースへ進む。
      *   `Suite::finish` は、失敗したケースの名前を並べて、`panic!` する。ラベルは、葉の op は `<op の FQN>/<結果>`、分類の判定は
      *   `<分類の FQN>/<ケース>`（持ち主は `ide/docs/ide-chain.md`「テストの規約」）、継ぎ目は `<op の FQN>@<デコレータの FQN>/<結果>`
-     *   （持ち主は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「デコレータのテストの口」）。
+     *   （持ち主は、言語の約束 `language.contracts.Base.DecoratorTests`。`plugins/language/spec/language.hozo`）。
      * - trait は、葉、分類、デコレータごとに一つで、結果（分類はケース）ごとに、メソッドを一つ持つ（`<Op>Cases`、`<C>Examples`、
      *   `<D>Cases`）。葉ごとの trait は、まとめの trait `LeafCases` が、デコレータごとの trait は `SeamCases` が、メソッド一つずつで返す。
      *   ケースを書き忘れた `impl` は、コンパイルできない。
@@ -2219,5 +2221,32 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUST_ADR78)
     RUST_ADR79;
+
+    /**
+     * 基底 `rust` が出す、宣言のコメントの文の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ14`（コメント）の表と、表が名指す、
+     * ほかのケースの例と箇条。文は、Rust の出力のものとして、そこに書く。
+     *
+     * - 表は、出す宣言ごとに、説明（`description.body`）があるときの文と、ないときの文を言う。テストのモジュール（`testkit`）の宣言の文も、同じ表に並べる。
+     * - ほかの基底の、コメントの文と揃える決まりは、置かない。文を変えるときは、`RUST_REQ14` を直す。
+     *
+     * この決定が直す、決定 RUST_ADR11 の行: 表の「宣言のコメント」の行のうち、「文は、`go` のコメントと同じにし、名前を、Rust の名前にする」。
+     * コメントの記法（宣言は `///`、名前空間は `//!`）は、RUST_ADR11 のまま。
+     *
+     * @adr.context 決定 RUST_ADR11 は、宣言のコメントの文を、基底 `go` のコメント（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14`）と同じにし、
+     *   名前だけを Rust の名前にする、と決めていた。`RUST_REQ14` の説明も、そう言い、表は、Go の基底の文を、Rust の名前に読み替えて並べていた。基底 `rust` が出す宣言には、Go の基底に
+     *   ないもの（下書きの構造体と `build`、分類の enum の `name`、状態の単位を包む `Checked<状態>State`、テストの `<Op>Call` や `SeamCases` の
+     *   値のメソッド）があり、その文は、`GO_REQ14` に照らしても決まらなかった。`GO_REQ14` を Go の事情で直すと、Rust の出力の文も、変えることに
+     *   なっていた
+     * @adr.consequence Rust の出力のコメントの文は、`RUST_REQ14` だけを読めば分かる。Go の基底のコメントを直しても、Rust の出力は、変わらない。
+     *   二つの基底の文は、別々に変わりうる。出力そのものは、変えない: `RUST_REQ14` の表は、基底 `rust` の実装と期待する出力が、すでに出している文を
+     *   書き起こしたもの
+     * @adr.alternative 言語に依らない文を、言語の約束 `language.contracts.Base` のケースにする: 約束が、Go の形（`New`、パッケージ）や Rust の形
+     *   （`Impl::new`、モジュール）の読み替えを持つことになる。コメントの文を、機械で読むものは、ない
+     * @adr.alternative 文を、`go` と同じにする決まりを残し、Rust にしかない宣言の文だけを、`RUST_REQ14` に書く: Rust の文を読むのに、Go の基底の要求を
+     *   開くことになり、Go の事情の変更が、Rust の出力に及ぶ
+     */
+    @adr.amends(Decision000.RUST_ADR11)
+    @adr.proposed
+    RUST_ADR80;
   }
 }

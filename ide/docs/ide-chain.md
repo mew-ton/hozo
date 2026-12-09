@@ -62,7 +62,7 @@
 
 ラベルと、見込み（同 IDE_ADR60、GODESIGN_ADR1、LANG_ADR40）:
 
-- **ラベルは、テストの名前。** 書かなければならないテストと、テストコードを、名前で結ぶ。E2E テストのラベルは、フローの名前（下の「E2E テスト」）。要求のテストのラベルは、要求の名前（下の「要求のテスト」）。どちらも、Go の形は `plugins/go-design/docs/plugin-go-design.md`。単体テストのラベルは、`<op の FQN>/<結果>` と、`<分類の FQN>/<ケース>`（Go の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。Rust の形は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`）。インテグレーションテストのラベルも、`<op の FQN>/<結果>`（HTTP の入口の形は `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`）。
+- **ラベルは、テストの名前。** 書かなければならないテストと、テストコードを、名前で結ぶ。E2E テストのラベルは、フローの名前（下の「E2E テスト」）。要求のテストのラベルは、要求の名前（下の「要求のテスト」）。どちらも、Go の形は `plugins/go-design/docs/plugin-go-design.md`。単体テストのラベルは、`<op の FQN>/<結果>` と、`<分類の FQN>/<ケース>`（持ち主は、言語の約束 `language.contracts.Base.UnitTests`。継ぎ目のテストのラベル `<op の FQN>@<デコレータの FQN>/<結果>` は `language.contracts.Base.DecoratorTests`。どちらも `plugins/language/spec/language.hozo`。Go の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。Rust の形は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`）。インテグレーションテストのラベルも、`<op の FQN>/<結果>`（HTTP の入口の形は `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`）。
 - **ラベルから、対応するコードへ、飛べる。**
 - **テストカバレッジで、確かめられる。** 求めるテストが、走ったかを、カバレッジと突き合わせる（下の「担保すること」の二つ目）。
 - **テストコードは、実装がある前提で、書ける。** op から、コードの枠が作れるので、テストコードは、中身がなくても、枠に対して書ける。
@@ -90,13 +90,13 @@
 決定 LANG_ADR39、LANG_ADR40。
 
 - **必要なケースは、関数の結果ごとに、一つ**: 正常と、`throws` の例外ごと。例外を一つ足せば、ケースが一つ足りなくなり、コンパイルできない。
-- **ケースを求めるのは、人か AI が中身を書く関数**: 葉の op と、分類の判定（述語。「ステートマシン図」）。基底が口を作る関数（状態の判定のための関数など）は、なるべく、テストの対象として、支える。基底 `go` と `rust` が、今、対象にしているのは、葉の op と、述語で決まる値の分類・op の分類の判定（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`）。継ぎ目の実装は、下の「デコレータのテスト」。状態の単位の、人が書くメソッドと、状態の分類の判定を、対象に入れるかは、未決: #374。
+- **ケースを求めるのは、人か AI が中身を書く関数**: 葉の op と、分類の判定（述語。「ステートマシン図」）。基底が口を作る関数（状態の判定のための関数など）は、なるべく、テストの対象として、支える。基底が、今、対象にしているのは、葉の op と、述語で決まる値の分類・op の分類の判定（約束 `language.contracts.Base.UnitTests`）。継ぎ目の実装は、下の「デコレータのテスト」。状態の単位の、人が書くメソッドと、状態の分類の判定を、対象に入れるかは、未決: #374。
 - **中身が作られる op（配線の op）には、ケースを求めない。** 作れたものには、人の責任は、要らない（同 REPO_ADR45）。配線の op が、正しくつながっていることは、インテグレーションテストと、E2E テストが、通して確かめる。
 - **走らせる所は、基底が作る。** ケースごとに、関数を呼び、結果が、そのケースのものであることを確かめる: 例外のケースなら、返ってきた失敗が、その例外であること。返り値が、絞り込んだ型（`main/docs/types.md`「絞り込んだ型」）なら、その判定も当てる。
 - **葉の op の単体テストは、引数と、結果だけで書ける。** 葉の op は、状態に触れない（`main/docs/check.md`「状態に触れるもの」の「葉の op」）。
 - **目標: 呼ぶ先の op を、にせものに差し替えて、テストの対象の op だけを、単体で試せるようにする。** 効率がよいが、実測に基づいて判断することなので、いったん、目標として置く。
 
-基底 `go` が出す口の形（口の置き場、`<Op>Cases` と `<Op>Case`、分類の判定の `<C>Examples`、走らせる関数）の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。Rust の形は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`。
+対象、必要なケースの数え方と結果の名前、ラベル、走らせる所が確かめることの、細かい決まりの持ち主は、言語の約束 `language.contracts.Base.UnitTests`（`plugins/language/spec/language.hozo`。決定 LANG_ADR165）。基底 `go` が出す口の形（口の置き場、`<Op>Cases` と `<Op>Case`、分類の判定の `<C>Examples`、走らせる関数）の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`。Rust の形は `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`。
 
 ### インテグレーションテスト
 
@@ -157,7 +157,7 @@
 
 ### デコレータのテスト
 
-決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。Go での口の形（`<D>Cases` と `<D>Case`、まとめの `SeamCases`、走らせる `RunSeams`）の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「デコレータのテストの口」。Rust での形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「継ぎ目のテストの口」。
+決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。対象、結果の数え方と名前、ラベル、確かめること、受けるケースの、細かい決まりの持ち主は、言語の約束 `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`。決定 LANG_ADR165）。Go での口の形（`<D>Cases` と `<D>Case`、まとめの `SeamCases`、走らせる `RunSeams`）の持ち主は、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「デコレータのテストの口」。Rust での形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「継ぎ目のテストの口」。
 
 - **対象は、中身がなく、プラグインが包むデコレータ**（単位の継ぎ目にあるもの。`main/docs/config.md`「継ぎ目」）。中身のあるデコレータ（`main/docs/grammar.md`「decorator の宣言」）には、口を出さない: 作られたものには、テストを求めない（同 REPO_ADR45）。語彙として読むだけのデコレータにも、出さない。
 - **必要なケースは、デコレータの宣言ごとに、結果ごとに、一つ**: 正常と、`throws` の例外ごと。付けた op の数で、人が書く量は、増えない。

@@ -100,7 +100,7 @@ const Version = "0.0.0-dev"                                         // このリ
 // テストの対応表（plugins/language/docs/plugin-protocol.md「テストの対応表」。型 TestMap と RequiredTest は、生成物）
 func TestMapName(transpiler string) string                          // "hozo-tests.<transpiler>.json"
 func TestMapTranspiler(path string) (string, bool)                  // path の名前が、対応表のもの（hozo-tests.<名前>.json）なら、その <名前>
-func TestMapFile(dir, transpiler string, tests []RequiredTest) File  // dir の下の、対応表のファイル。テスト一つを一行に書く（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「テストの対応表」の並びと字下げ）
+func TestMapFile(dir, transpiler string, tests []RequiredTest) File  // dir の下の、対応表のファイル。テスト一つを一行に書く（書き方は plugin-protocol.md「テストの対応表」）
 
 // Main は標準入力の要求を読み、protocol を確かめ、h を呼び、標準出力に応答を書く。終了コードを返す
 // （plugins/language/docs/plugin-protocol.md「要求と応答」「起動」。文字列でない protocol も「合わない」で code "protocol"）。

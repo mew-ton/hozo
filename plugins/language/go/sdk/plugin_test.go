@@ -454,7 +454,7 @@ func TestCoverage(t *testing.T) {
 	}
 }
 
-// テストの対応表のファイル（plugins/language/docs/plugin-protocol.md「テストの対応表」、plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「テストの対応表」の並びと字下げ）。
+// テストの対応表のファイル（書き方は plugins/language/docs/plugin-protocol.md「テストの対応表」）。
 func TestTestMapFile(t *testing.T) {
 	f := TestMapFile("gen/server/servertest", "go-http", []plugin.RequiredTest{
 		{Name: "server.login/OK", File: "gen/server/servertest/http.go", Lines: plugin.LineRange{Start: 216, End: 222}},
