@@ -11,7 +11,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/rust-design/internal/spec/rustdesigntest"
 )
 
-// TestRequirements は、rust-design 自身の要求（plugins/rust-design/spec/rust-design.hozo の hozo.rustdesign.Requirement）を、仕様から作った口
+// TestRequirements は、rust-design 自身の要求（plugins/rust-design/spec/rust-design.hozo の hozo.rustdesign.Requirement）と、語彙 prd の約束
+// （plugins/design/spec/prd.hozo の prd.contracts.RequirementTests）を、仕様から作った口
 // （rustdesigntest.RunRequirements）で走らせる。要求を足せば、requirements のメソッドを書くまで、ここがコンパイルできない。
 func TestRequirements(t *testing.T) {
 	rustdesigntest.RunRequirements(t, requirements{})
@@ -61,6 +62,20 @@ func (requirements) RUSTDESIGN_REQ8(t *testing.T) {
 }
 
 func (requirements) RUSTDESIGN_REQ9(t *testing.T) {
+	warns(t, "rustdesign9", codeUnreferenced)
+	t.Run("reqs", warnUnreferencedInReqs)
+}
+
+// ---- 語彙 prd の、言語に依らない約束（plugins/design/spec/prd.hozo の prd.contracts.RequirementTests）
+
+func (requirements) Selection(t *testing.T) {
+	t.Run("targets", targets)
+	t.Run("rejects", func(t *testing.T) { rejects(t, "rustdesign5", codeOption) })
+}
+
+func (requirements) Traces(t *testing.T) { designs(t) }
+func (requirements) Empty(t *testing.T)  { warns(t, "rustdesign8", codeNothing) }
+func (requirements) Unreferenced(t *testing.T) {
 	warns(t, "rustdesign9", codeUnreferenced)
 	t.Run("reqs", warnUnreferencedInReqs)
 }
