@@ -66,9 +66,8 @@ namespace hozo.decisions {
      *
      * @adr.context 仕様の op は、宣言した例外（`throws`）で失敗しうる。人が書く中身は、宣言にない失敗（入出力の誤りなど）も起こしうる。
      *   Hozo は、op の中身に立ち入らない（`plugins/language/docs/requirements.md`「op の中身に立ち入らない」）: 中身を書き直して、失敗を
-     *   返すようになっただけで、関数の形と、呼ぶ側のコードが、変わってはならない。Go の基底 `go` は、どの関数も、最後の戻り値に
-     *   `error` を返す形にしている。Rust の標準の `Box<dyn std::error::Error>` は、どの失敗も入るが、仕様の例外かどうかを、
-     *   言い分けない。Rust では、一つの型に、「`Exception` を
+     *   返すようになっただけで、関数の形と、呼ぶ側のコードが、変わってはならない。Rust の標準の `Box<dyn std::error::Error>` は、
+     *   どの失敗も入るが、仕様の例外かどうかを、言い分けない。Rust では、一つの型に、「`Exception` を
      *   実装した型からの変換」と、「標準の誤りの trait を実装した型からの変換」の、両方を、`From` として持たせることは、できない
      *   （二つの `impl` が、重なる）。
      * @adr.consequence 生成したコードは、失敗を、どこでも `?` で渡せる。どの例外で失敗しうるかは、型には出ず、コメント（`Throws:`）に
@@ -88,12 +87,12 @@ namespace hozo.decisions {
     RUST_ADR2;
 
     /**
-     * `rust` が出す関数は、同期の関数（`async` でない）で、Go の `context.Context` に当たる引数を、取らない。生成したコードは、
+     * `rust` が出す関数は、同期の関数（`async` でない）で、呼び出しの中断と期限を伝える引数（文脈の値）を、取らない。生成したコードは、
      * 一つのスレッドで動かす前提で、口の trait に、`Send`、`Sync` の制約を付けない。
      *
-     * @adr.context Go の基底 `go` は、仕様の宣言を写した関数の、最初の引数に、どれも `ctx context.Context` を取る
-     *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`）: Go の作法で、中断と期限を伝える。継ぎ目の実装が、呼び出しの間だけの
-     *   値（相乗り `go-sqlite` のトランザクション）を載せることもある。Rust には、それに当たる、標準の型も、作法も、ない。Rust で、
+     * @adr.context 仕様の宣言を写した関数を、途中でやめられるようにし、期限を伝えるには、そのための引数か、関数の形が要る。
+     *   そうした引数は、継ぎ目の実装が、呼び出しの間だけの値（トランザクションなど）を載せる場所にもなる。Rust には、中断と
+     *   期限を伝える引数の、標準の型も、作法も、ない。Rust で、
      *   入出力の待ちを、途中でやめられるようにする、ふつうの形は、関数を `async` にすることで、`async` は、呼ぶ側の関数すべてに及び、
      *   実行の仕組み（ランタイムのクレート）を選ぶことになる。`rust` を、いま使うのは、hozoc 自身（コマンドラインのコンパイラ。
      *   決定 REPO_ADR149）で、待ちを途中でやめる必要も、並行に動かす必要も、ない。
@@ -153,10 +152,8 @@ namespace hozo.decisions {
      * ```
      *
      * @adr.context 仕様の宣言と、人の実装の形が食い違うことは、コンパイルエラーにする（`CLAUDE.md`「仕様と実装の形の食い違いは、
-     *   コンパイルエラーにする」）。Go の基底 `go` は、実装を、インターフェースで受け取り、`New` の位置引数で渡す。別の名前空間に
-     *   ついては、呼ぶ op だけを並べたインターフェース（`<相手>Ops`）を、呼ぶ側に出し、相手の入口の型が、宣言なしに、
-     *   それを満たす: Go のインターフェースは、メソッドの形が合えば、満たされる。相手が、出力を持たない名前空間（人の操作や、
-     *   外の仕組み）でも、同じ形で受け取れる。Rust の trait は、`impl` を書いた型だけが、満たす。
+     *   コンパイルエラーにする」）。別の名前空間の op を呼ぶ名前空間は、相手が、出力を持つ名前空間でも、出力を持たない名前空間
+     *   （人の操作や、外の仕組み）でも、同じ形で、実装を受け取れる必要がある。Rust の trait は、`impl` を書いた型だけが、満たす。
      *   Rust では、一つの型への、一つの trait の `impl` は、一か所にしか書けず、構造体のフィールドは、可視性を書かなければ、
      *   宣言したモジュールの外（兄弟のモジュールを含む）から、見えない。
      * @adr.consequence 口を一つ実装し忘れると、`Impl::new` に渡せず、メソッドを一つ書き忘れると、`impl` が通らない。別の名前空間の
@@ -211,18 +208,14 @@ namespace hozo.decisions {
      *   相対パス。既定は `src`）を除いた残りを、`::` でつないだもの。`source_dir` の下にない出力先と、`source_dir` そのものである
      *   出力先は、断る。
      *
-     * @adr.context Go の基底 `go` は、名前空間一つを、Go のパッケージ一つにする。そのうえで、内部の op があれば、定義を `inner/` に置いて、
-     *   入口のパッケージが、公開するものだけを、別名で出し直す: 内部の op を、出力先の外に置くテストから、呼べるようにするため
-     *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2`）。関数を持つ名前空間は、型を `types/` に分ける: Go は、パッケージの
-     *   import が輪になると、コンパイルできない。import パスは、オプション `module`（`go.mod` のモジュールの名前）と、出力先の
-     *   ディレクトリから作る。Go は、同じディレクトリのファイルを、宣言なしに、同じパッケージにする。Rust は、`mod` で宣言した
-     *   ファイルだけをコンパイルし、公開する範囲を、宣言ごとに書け（`pub`、`pub(crate)`）、同じクレートの中のモジュールは、互いに
-     *   使ってよい。出力先は、名前空間のセグメントから決まり（`main/docs/config.md`「単位の対象」）、トランスパイラは、ほかの所に
-     *   ファイルを置けない。hozoc は、トランスパイラに、単位の `transpilers` と、どの単位が、どの名前空間を、どこに出力するかを
-     *   渡す（`plugins/language/docs/ir.md`「その名前空間から見た IR」）。
-     * @adr.consequence `go` の、内側のフォルダと、型のパッケージと、型のパッケージの import の輪を断る決まり（`GO_REQ17`）に当たる
-     *   ものは、要らない。出力先の重なりを断る決まり（`GO_REQ18`）に当たるものは、Rust にも要る（ファイルの名前と、子の
-     *   名前空間の名前）。`rust` の単位の出力は、どれも、一つのクレートの中にある前提になる。
+     * @adr.context Rust は、`mod` で宣言したファイルだけをコンパイルし、公開する範囲を、宣言ごとに書け（`pub`、`pub(crate)`）、
+     *   同じクレートの中のモジュールは、互いに使ってよい（使い合いが輪になっても、コンパイルできる）。出力先は、名前空間の
+     *   セグメントから決まり（`main/docs/config.md`「単位の対象」）、トランスパイラは、ほかの所にファイルを置けない。hozoc は、
+     *   トランスパイラに、単位の `transpilers` と、どの単位が、どの名前空間を、どこに出力するかを渡す
+     *   （`plugins/language/docs/ir.md`「その名前空間から見た IR」）。
+     * @adr.consequence 内部の op を、別のモジュールに置いて出し直すことも、型を、関数と別のモジュールに分けることもない。
+     *   名前空間のモジュールどうしの使い合いが輪になっても、断らない。基底のファイルの名前と、子の名前空間の名前が当たる
+     *   出力は、断る。`rust` の単位の出力は、どれも、一つのクレートの中にある前提になる。
      *   内部の op を呼べるのは、同じクレートの中のコード（クレートの中に書くテストを含む）だけで、クレートの外のテスト（`tests/` の
      *   統合テスト）からは、呼べない。単位の `namespace` より下のセグメントが、Rust の予約語か、識別子でない名前空間は、その単位では、
      *   出力できない（その名前空間を `namespace` に書いた単位を足し、`out` に、識別子の名前のディレクトリを書けば、出力できる）。
@@ -259,8 +252,7 @@ namespace hozo.decisions {
      *   （例: `userId` と `user_id`）、同じ trait か `Impl` のメソッドどうし（中身のメソッド `<op>_body` を含む）。
      * - モジュールの名前は、この写し方に従わない: 出力先のディレクトリの名前、そのまま（決定 RUST_ADR5）。
      *
-     * @adr.context Go の基底 `go` は、仕様の名前の、先頭の字だけを大文字にして、Go の名前にする（Go は、先頭が大文字の名前を、
-     *   公開する）。Rust は、公開するかを `pub` で書き、名前の形は、公開とは関わらない。Rust のコンパイラは、慣習と違う形の名前
+     * @adr.context Rust は、公開するかを `pub` で書き、名前の形は、公開とは関わらない。Rust のコンパイラは、慣習と違う形の名前
      *   （型でない名前の大文字など）に、warning を出す。
      * @adr.consequence 生成したコードは、名前の形についての warning なしでコンパイルでき、人が書くコードから、Rust の慣習の名前で
      *   使える。仕様の名前と、コードの名前が、字面で一致しないので、仕様の名前から、コードの名前を探すには、写し方を知っている
@@ -304,13 +296,10 @@ namespace hozo.decisions {
      *   型ごとの `impl` か、`hozo-runtime` の関数を呼ぶ属性を出す。
      * - 日時の四つの型は、`hozo-runtime` が持ち、日時のクレートには、依らない。
      *
-     * @adr.context Go の基底 `go` は、`T?` を、ポインタ（`*T`）にするか、そのままにする（配列、union などは、nil が「なし」を表す）かを、
-     *   型ごとに使い分け、union を、印のメソッドを持つインターフェースと、アームを包む型にし、Go の標準の JSON では読み書き
-     *   できないもの（union、リテラルの型、日時の scalar）を、実行時に、表として登録する。Rust には、`Option` と、値を持つ enum が
-     *   あり、JSON の読み書きは、serde が、事実上の標準。仕様は、`T?` と union を通って、自分に戻る型を許す
-     *   （`main/docs/types.md`「値を、有限に作れない型」。例: `model A { a: A?; }`）。Rust の構造体と enum は、自分を、じかに含むと、
-     *   大きさが決まらず、コンパイルできない。`go` のポインタとインターフェースには、この制約がない。
-     * @adr.consequence `go` の、ポインタを作る補助と、JSON の表の登録（`GO_REQ5`）に当たるものは、要らない。生成したコードは、
+     * @adr.context Rust には、値の有無を表す `Option` と、値を持つ enum があり、JSON の読み書きは、serde が、事実上の標準。仕様は、
+     *   `T?` と union を通って、自分に戻る型を許す（`main/docs/types.md`「値を、有限に作れない型」。例: `model A { a: A?; }`）。
+     *   Rust の構造体と enum は、自分を、じかに含むと、大きさが決まらず、コンパイルできない。
+     * @adr.consequence `T?` も union も、型の値として、そのまま書け、JSON の読み書きのために、型を、実行時に登録しない。生成したコードは、
      *   クレート `serde`、`serde_json`、`hozo-runtime` に依る。表の並びが、キーの順に決まる（`BTreeMap`）ので、JSON に書いた結果が、
      *   実行ごとに変わらない。`hozo-runtime` は、日時の読み書き（JSON での形）と、比べ方を、自分で持つ: 暦の計算は、持たない。
      *   型の輪の中のフィールドは、人のコードから、`Box` を通して読み書きする。
@@ -350,15 +339,12 @@ namespace hozo.decisions {
      *   配線の op なら `self.<op>_body(…)`、葉なら `self.leaves.<op>(…)` を呼ぶ。継ぎ目が二つ以上なら、クロージャを入れ子にする: op に近いデコレータが、内側。
      * - `disjoint` は、書いた順に、続けて呼ぶ。
      *
-     * @adr.context Go の基底 `go` は、配線の本体を、文ごとに Go に写す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8`）。失敗は、
-     *   呼び出しごとに `if err != nil { return <零値>, err }` を書き、型ごとの零値の決まりを持つ。`try` は、すぐ呼ぶ関数と、例外の型の
-     *   取り出しで書き、union の `match` は、型の `switch` で書く。継ぎ目は、メソッドの値を、中身として渡す
-     *   （`Requirement.GO_REQ10`）。Go は、値を、代入で写す。Rust は、値を、置いた所へ移すので、参照で受けた値や、後でも使う値を、
+     * @adr.context 仕様の op、`read`、効果の呼び出しは、どれも、失敗しうる（決定 RUST_ADR2: どれも `Result` を返す）。仕様の
+     *   union は、同じ型のアームを、二つ以上持てる。Rust は、値を、置いた所へ移すので、参照で受けた値や、後でも使う値を、
      *   値として置くには、写す必要がある。Rust のクロージャの中からは、外で、値を入れずに宣言した名前に、値を入れられない。
-     * @adr.consequence 失敗のときに返す、零値の決まりは、要らない。生成した `match` が、union のアームを一つ受け忘れていれば、Rust のコンパイラが、
-     *   誤りにする。`go` の、同じ型のアームを二つ持つ union の絞り込みを断る決まり（`GO_REQ20`）に当たるものは、要らない:
-     *   同じ型のアームも、別のヴァリアントで、ケースは、その型のヴァリアントを、すべて並べて受ける。配線の本体は、要らない
-     *   写し（`.clone()`）を、含みうる。
+     * @adr.consequence 失敗は `?` で返り、失敗のときに返す値を、型ごとに決めない。生成した `match` が、union のアームを一つ受け忘れていれば、
+     *   Rust のコンパイラが、誤りにする。同じ型のアームを二つ持つ union も、断らずに絞り込める: 同じ型のアームも、別のヴァリアントで、
+     *   ケースは、その型のヴァリアントを、すべて並べて受ける。配線の本体は、要らない写し（`.clone()`）を、含みうる。
      * @adr.alternative 継ぎ目のメソッドが、中身を `Box<dyn Fn…>` で受け取る: 呼び出しのたびに、ヒープに置くことになる
      * @adr.alternative 継ぎ目のメソッドが、中身を、型の引数（`impl Fn…`）で受け取る: 型の引数を持つメソッドのある trait は、
      *   `dyn` にできず、`Seams` を `Rc<dyn Seams>` で持てない（決定 RUST_ADR4）
@@ -386,8 +372,7 @@ namespace hozo.decisions {
      *   クレートの外から見えない、使われていない関数、定数、フィールド、trait のメソッドに、warning を出す: 実行ファイルの
      *   クレートでは、`pub` を付けたものも、当たる。どれが使われるかは、人が書くコードで決まり、`rust` には、分からない。
      *   モジュールに、Rust が初めから見せている名前（`Result` など）と同じ名前の型があると、そのモジュールの中では、その型が、
-     *   標準の型を隠す。プラグインは、WASM で動き、外のコマンド（`rustfmt`）を、呼べない（Go の基底 `go` は、Go で書いた
-     *   整形のライブラリを、自分の中で呼ぶ）。`rustfmt` は、`#[rustfmt::skip]` を付けた `mod` のファイルを、整形しない。
+     *   標準の型を隠す。プラグインは、WASM で動き、外のコマンド（`rustfmt`）を、呼べない。`rustfmt` は、`#[rustfmt::skip]` を付けた `mod` のファイルを、整形しない。
      * @adr.consequence 仕様の宣言を足し引きしても、`use` の行は、変わらない。内部の op のメソッドごとの `#[allow(dead_code)]`
      *   （決定 RUST_ADR5 が決めた形）は、ない: ファイルの頭の属性が、兼ねる。生成したコードの、使われていないものに、warning は
      *   出ない: 人が、口を実装し忘れたことは、`Impl::new` に渡せないことで分かる（決定 RUST_ADR4）ので、warning には、頼らない。
@@ -417,14 +402,13 @@ namespace hozo.decisions {
      *
      * 断る決まりの持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ21`、`Requirement.RUST_REQ22`。形を決めたら、その決まりから、外す。
      *
-     * @adr.context Go の基底 `go` は、本体のあるデコレータ、形と本体を持つ例外、`ambient`、`bind` に、Go の形を持つ（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ11`、`GO_REQ4`、
-     *   `GO_REQ8`）。リテラルの型の、ほかの位置は、`go` も、形を持たず、断る（`Requirement.GO_REQ23`）。`rust` の決定
-     *   RUST_ADR1〜RUST_ADR8 は、どの形も、決めていない。`rust` を、いま使うのは、hozoc 自身の仕様（`main/spec/`。
+     * @adr.context `rust` の決定 RUST_ADR1〜RUST_ADR8 は、本体のあるデコレータ、形と本体を持つ例外、`ambient`、`bind`、リテラルの
+     *   型の、ほかの位置の、どの形も、決めていない。`rust` を、いま使うのは、hozoc 自身の仕様（`main/spec/`。
      *   決定 REPO_ADR149）で、その仕様は、断る宣言の、どれも、使っていない。
      * @adr.consequence 断る宣言を使う仕様は、`rust` の単位では、出力できない: 仕様を書く人は、検査の誤りで、それを知る。形を
      *   決めるまで、`rust` の要求と実装は、その分、小さい。
      * @adr.alternative 形を持たない宣言に、何も出さずに、続ける: 生成したコードが、仕様と違う振る舞いをしても、誰も気づかない
-     * @adr.alternative `go` の形を、そのまま Rust に写して、いま決める: 使う仕様がなく、期待する出力を、確かめられない
+     * @adr.alternative 断る宣言の Rust の形を、いま決める: 使う仕様がなく、期待する出力を、確かめられない
      */
     @adr.proposed
     RUST_ADR10;
@@ -470,9 +454,8 @@ namespace hozo.decisions {
      *   日時の型）の形の持ち主は、クレートを置くまでは、`plugins/rust/spec/rust.hozo` のケースの説明の例。置いた後は、クレートの説明。
      * - 型を使う相手の名前空間の、型の置き場の単位の `source_dir`（決定 RUST_ADR5）が、自分の単位と違う設定は、断る。
      *
-     * @adr.context Go の基底 `go` は、リテラルの型のフィールドを、構造体に持たせない（`plugins/go/spec/go.hozo` の
-     *   `Requirement.GO_REQ4`）: 持たせると、人が書く中身が、合わない値を入れられる。`go` の例外の `Error()` は、完全な名前だけを
-     *   返す: 文言は、ログにそのまま出るので、引数の秘密（トークンなど）を、出さない。`rust` の例外の構造体は、`Debug` を
+     * @adr.context リテラルの型のフィールドを、構造体に持たせると、人が書く中身が、合わない値を入れられる。失敗の表示の文言は、
+     *   ログにそのまま出る: 例外の引数の値を出すと、引数の秘密（トークンなど）が出る。`rust` の例外の構造体は、`Debug` を
      *   持つ（決定 RUST_ADR7）。`go` のライブラリ `runtime` の形の持ち主は、そのパッケージの説明（`plugins/go/runtime/doc.go`）。
      *   `hozo-runtime` は、まだ、ない（置く順は、決定 RUST_ADR1）。`rust` は、別の名前空間の型を、`crate::` で始まるパスで指す
      *   （決定 RUST_ADR5）ので、別のクレートにある型は、指せない。
@@ -510,10 +493,7 @@ namespace hozo.decisions {
      *   決定 RUST_ADR10 から変わるのは、断るものに、この二つが加わること。
      *
      * @adr.context 決定 RUST_ADR8 は、配線の本体の骨組み（呼び出しの失敗を `?` で返す、`match` を、参照で受けて、ヴァリアントを
-     *   すべて並べる、値を写す、`try` をクロージャにする）を決め、文ごとの形は、決めていない。Go の基底 `go` は、Go の `if` と
-     *   `switch` が、値を返さないので、値を返す `match` を、先に宣言した変数に、枝ごとに入れる形で書き、絞り込んだ値を、
-     *   ポインタを辿る式（`*x`）と、型を取り出す式（`x.(T)`）で書く（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ8`）。Rust の
-     *   `match` は、値を返す式で、パターンが、中の値を、名前に束ねる。Rust は、`Option` の中身を、確かめずに取り出す式を、
+     *   すべて並べる、値を写す、`try` をクロージャにする）を決め、文ごとの形は、決めていない。Rust の `match` は、値を返す式で、パターンが、中の値を、名前に束ねる。Rust は、`Option` の中身を、確かめずに取り出す式を、
      *   持たない（`unwrap` は、値がなければ、止まる）。Rust の構造体のリテラルは、すべてのフィールドを書かないと、コンパイルできない。`Vec` を、値のまま `for` に渡すと、
      *   `Vec` が、その後、使えなくなる（`.iter()` は、要素への参照を渡す）。Rust のコンパイラは、使われない引数と変数に、warning を
      *   出す。引数や `val` が、判定の関数と同じ名前（`classify_<分類>`）なら、修飾なしの呼び出しは、関数に届かない。
@@ -563,7 +543,7 @@ namespace hozo.decisions {
      *   しか届かず、配列の中の配列、インデックスの model の値の配列には、届かない。(3) union を読むときの、アームの決め方
      *   （`Base.UnionJSON` の、印と、決め手）は、serde の、印を書かない enum（`untagged`）の読み方（アームを、順に試す）と違う。
      *   `Base` は、省略可能でないフィールドのキーがない JSON を、どう読むかを、リテラルの型のフィールドのほかは、言っていない。
-     *   Go の基底 `go` は、そのフィールドを、型ごとの零値にする。Rust の構造体と enum には、零値がない。
+     *   Rust の構造体と enum には、零値がない。
      * @adr.consequence model の多くが、`derive` で済まないので、読み書きの書き方は、`impl` の一つだけ。生成したコードは、型ごとに、`impl` の分、長い。基底の型は、serde の `Serialize`、`Deserialize` を、
      *   じかには、実装しない: `serde_json::to_string(&order)` は、コンパイルできず、`hozo_runtime::json::to_string(&order)` と書く。
      *   union を読むときは、その値を、一度、`serde_json::Value` の木にする: union が入れ子になった深さの分、同じ部分を、読み直す。
@@ -741,9 +721,7 @@ namespace hozo.decisions {
      *   リテラルの値をどう書くか、行をどこに置くか、Rust のフィールドが一つも残らない model をどう書くかは、書いていなかった。
      *   リテラルの型のフィールドを持つ model を実装するには、どれも、一通りに決まっている必要がある。
      * @adr.consequence `Requirement.RUST_REQ4` の「model」と、`Requirement.RUST_REQ5` の「model」と、`Requirement.RUST_REQ14` の
-     *   「型の表示」が、この形を持つ。Go の基底 `go` が、同じフィールドに置くコメントの行（`plugins/go/spec/go.hozo` の
-     *   `Requirement.GO_REQ4` の `// kind は、いつも "core"（Go の項目は、ない）`）と、
-     *   値の書き方が、そろう。
+     *   「型の表示」が、この形を持つ。
      * @adr.alternative コメントの行の名前を、Rust の名前にする（`user_kind`）: その名前の Rust のフィールドは、ないので、読む人が、
      *   構造体の中に、探しに行く
      * @adr.alternative フィールドが、リテラルの型のものだけの model を、中かっこのない構造体にする（`pub struct Marker;`）:
@@ -1042,8 +1020,7 @@ namespace hozo.decisions {
      *
      * @adr.context 要求は、「分ける前に」この一行を置く、とだけ言い、`match` が、`let` や `return Ok(…)` の中の式になるときと、
      *   `match` の前に、状態を読む行や、対象を受ける行が要るときの、並びを決めていなかった。
-     * @adr.consequence 状態を読む行は、ほかの文と同じく、その状態を使う文の並びの頭に来る。Go の基底の出力（`Get` の呼び出しの
-     *   後ろに、この一行）と、同じ並びになる。
+     * @adr.consequence 状態を読む行は、ほかの文と同じく、その状態を使う文の並びの頭に来る。
      * @adr.alternative この一行を、`match` のために足した行（状態を読む `let`）の前にも置く: 一行が、`match` の全体の頭に来る。
      *   状態を読む行だけが、文の頭に来ない文になり、「状態を読むのは、使う文の直前」の並びが、`match` でだけ変わる
      * @adr.alternative `match` の式の中（`match &x {` の次の行）に置く: `let` や `return` の頭から離れ、アームのコメントと、
@@ -1829,10 +1806,9 @@ namespace hozo.decisions {
      * - `rusttest` は、`rustbase` を import しない。`rustbase` のテストも、`rusttest` で、クレートを組む。
      * - 公開の関数の一覧の持ち主は、それぞれのパッケージの説明（`doc.go`）。
      *
-     * @adr.context Go の基底 `go` は、名前と置き場の規則を写したパッケージ `plugins/go/golang` を外へ出し、相乗り（`go-valid`、
-     *   `go-cli` など）は、それで基底の形を求める（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。
-     *   Go の相乗りの統合テストは、基底のプラグインを、その場で `go build` し、起動して、基底のファイルを得て、自分の出力と
-     *   合わせて `go vet` に掛ける。`rust` の名前と置き場の規則は、すべて `plugins/rust/internal/rustbase` の中にあり、Go は、
+     * @adr.context 相乗りは、基底が出すファイルの置き場と名前を、基底の規則を写した、公開のパッケージの関数で求め、規則を
+     *   自分で書き写さない（`plugins/language/docs/plugin-protocol.md`「相乗りが基底の形を知る方法」）。相乗りの出力は、基底の
+     *   ファイルと合わせて、はじめてコンパイルできる。`rust` の名前と置き場の規則は、すべて `plugins/rust/internal/rustbase` の中にあり、Go は、
      *   `internal/` の下のパッケージを、別のモジュール（別のプラグイン）から、import させない。生成したコードを、一時の
      *   クレートに組んで `cargo` に掛ける関数も、`rustbase` のテストのファイルの中にあった。
      * @adr.consequence 相乗りは、規則を書き写さずに、基底と同じ名前と置き場を求める。規則を変えると、基底と相乗りが、一緒に
@@ -1930,9 +1906,7 @@ namespace hozo.decisions {
      * @adr.context 基底 `rust` は、別の名前空間の型を、いつも `crate::` で始まるパスで指し（決定 RUST_ADR5）、型の置き場の単位の
      *   `source_dir` が、自分の単位と違う設定を、断っていた（決定 RUST_ADR12）。`rust` の単位の出力は、どれも、一つのクレートの中に
      *   ある前提だった。決定 REPO_ADR151 は、作り直す hozoc の、機能どうしが使う型を、型だけを持つクレート一つに出し、機能の
-     *   クレートが、そのクレートに、path の依存で依存すると決めた: 機能のクレートの出力が、別のクレートの型を指す。Go の基底 `go` は、
-     *   別の出力の型を、その単位のオプション `module`（`go.mod` のモジュールの名前）から作る import パスで指す
-     *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2`）。Rust では、型を指すパスの頭が、クレートの名前で、クレートの名前は、
+     *   クレートが、そのクレートに、path の依存で依存すると決めた: 機能のクレートの出力が、別のクレートの型を指す。Rust では、型を指すパスの頭が、クレートの名前で、クレートの名前は、
      *   `Cargo.toml` が決め、`source_dir` からは、決まらない。
      * @adr.consequence 型だけのクレートと、それを使うクレートを、一つのプロジェクト（`hozo.toml`）から出せる。別のクレートの型を
      *   置く単位だけが、`crate` を書く。トランスパイラ `rust` へのオプションのキーは、`source_dir` と `crate`（`Requirement.RUST_REQ19`）。
@@ -1941,7 +1915,7 @@ namespace hozo.decisions {
      *   （`plugins/rust/rustlang` の `Layout.PathFrom`。決定 RUST_ADR69）。
      * @adr.alternative クレートの区切りを、`crate` の値で決める（`source_dir` は、出力のパスにだけ使う）: 同じディレクトリの下の
      *   出力が、`crate` を書き忘れただけで、別のクレートとみなされ、`crate` を、どの単位にも書くことになる
-     * @adr.alternative Go の `module` のように、`crate` を、どの単位にも書かせる: 一つのクレートだけのプロジェクトも、使わない名前を
+     * @adr.alternative `crate` を、どの単位にも書かせる: 一つのクレートだけのプロジェクトも、使わない名前を
      *   書くことになる
      * @adr.alternative クレートの名前を、`source_dir` の上の `Cargo.toml` から読む: プラグインは、出力の設定のほかのファイルを読まない
      *   （決定 RUST_ADR5）。`[lib]` の `name` と、パッケージの名前の、どちらを使うかを、基底が決めることになる
@@ -1966,8 +1940,8 @@ namespace hozo.decisions {
      *   RUSTVALID_ADR4）。
      *
      * @adr.context `hozo-runtime` は、基底 `rust` の出力が使うもの（失敗、日時、効果の名前、分類の判定、JSON の読み書き）だけを持ち、依存は
-     *   `serde` と `serde_json` だけだった。Go では、`go-valid` の出力が使う型（`Violation`、`ValidationError`、`CheckFormat`）を、基底の
-     *   ライブラリ `plugins/go/runtime` が持つ（出力が import するライブラリを一つにするため。`plugins/go/runtime/doc.go`）。
+     *   `serde` と `serde_json` だけだった。`rust-valid` の出力は、基底 `rust` の出力と同じクレートに入り、
+     *   同じクレートの依存（`Cargo.toml`）を使う。
      * @adr.consequence 生成した Rust のコードを持つクレートは、`hozo-runtime` 一つに依存すれば、`rust-valid` の出力も使える。`hozo-runtime` を
      *   使う、どのクレートの `Cargo.lock` にも、`regex` と、その依存（`regex-automata`、`regex-syntax`）が入る（`rust-valid` を使わなくても）。
      * @adr.alternative 検証のための、別のクレート（`hozo-runtime-valid`）: 生成したコードを持つクレートが、二つのクレートに依存し、
@@ -1989,9 +1963,7 @@ namespace hozo.decisions {
      *   完全なパスで書く。
      * - 相乗りのテストの対応表は `<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`。基底の対応表は `<Dir(U, N)>/testkit/hozo-tests.rust.json`。
      *
-     * @adr.context Go の基底 `go` は、テストのためのものを、名前空間ごとのテストのパッケージ（`gen/server/servertest`）に置く: Go では、
-     *   パッケージ `testing` を import するコードを、アプリのコードと、分ける必要がある（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`）。
-     *   相乗りのテストのコードも、そのパッケージに置く。基底 `rust` は、テストのために何も出しておらず、相乗りの、テストのコードの
+     * @adr.context 基底 `rust` は、テストのために何も出しておらず、相乗りの、テストのコードの
      *   置き場もなかった（#425）。基底のファイルは、`use super::*;` で、N の名前を、修飾なしで引く（`Requirement.RUST_REQ2`）。
      * @adr.consequence 人のテストは、クレートの中（`#[cfg(test)]` のモジュール）からも、クレートの外（`tests/*.rs`、ほかのクレート）からも、
      *   `<N のパス>::testkit::…` を使える。テストのためのコードが、アプリのライブラリにも入る（呼ばれなければ、リンクの時に落ちる）。
@@ -2029,14 +2001,14 @@ namespace hozo.decisions {
      *   op ごとの `<Op>Call`（op の引数と、値を返す op の `returns`）と、引数を持つ、受けさせる例外ごとの `caught_<例外>`。
      * - `never` を返す op の継ぎ目には、テストを作らない。
      *
-     * @adr.context Go の基底 `go` は、ケースごとに、`t.Run` で、名前を付けたテストを作り、継ぎ目のテストでは、継ぎ目に op の引数の零値を
-     *   渡し、にせものの中身が、零値を返す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`）。Rust の標準のテストには、テストの中で
-     *   名前を付けたテストを作るもの（`t.Run`）がない。Rust の値には零値がなく、基底 `rust` の型は `Default` を持たない（`Requirement.RUST_REQ4`）。
+     * @adr.context 単体テストは、葉の結果、分類のケース、継ぎ目の結果ごとに、ケースを一つ持つ。継ぎ目のテストは、継ぎ目に、op の引数を
+     *   渡し、にせものの中身が、値を返す。Rust の標準のテストには、テストの中で、名前を付けたテストを作るものがない。Rust の値には
+     *   零値がなく、基底 `rust` の型は `Default` を持たない（`Requirement.RUST_REQ4`）。
      *   `never` を返す op の、中身の戻り値の型は `Result<std::convert::Infallible, hozo_runtime::Error>` で、正常に返る値を作れない。
      * @adr.consequence `cargo test` の一覧には、ケースごとではなく、走らせる関数を呼ぶ `#[test]` ごとに、一行が出る。失敗したケースの名前は、
      *   その `#[test]` の `panic!` の文面と、ケースごとの `panic!` の出力に出る。`cargo test <名前>` で、一つのケースだけを選んでは、
      *   走らせられない。どのケースが走ったかは、`hozoc tests` が、カバレッジと、テストの対応表から見る（ケースのクロージャの本体の行）。
-     *   継ぎ目のテストのために、人が書くメソッドが、`go` より多い（op ごとの呼ぶ値と、引数を持つ、受けさせる例外の値）。`never` を返す
+     *   継ぎ目のテストのために、人が書くメソッドがある（op ごとの呼ぶ値と、引数を持つ、受けさせる例外の値）。`never` を返す
      *   op に付けた継ぎ目の実装は、基底のテストでは、確かめない。
      * @adr.alternative ケースごとに `#[test]` の関数を作るマクロ（`macro_rules!`）を出す: マクロを、名前空間ごとに、クレートの中で
      *   当たらない名前で出し、人は、ケースの型を、マクロの引数に書くことになる。カバレッジの道具が、マクロの展開した行を、呼んだ所の行に
@@ -2061,8 +2033,7 @@ namespace hozo.decisions {
      * - マニフェストの `[coverage] enabled` は `true`。
      *
      * @adr.context `hozoc tests` は、言語の基底のプラグインに、カバレッジのファイルを渡し、実行された行に読み替えさせる
-     *   （`plugins/language/docs/plugin-protocol.md`「coverage」）。Go の基底 `go` は、`go test -coverprofile` の形を読む
-     *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`）。Rust には、言語に付いた形がなく、道具ごとに形が違う: `cargo llvm-cov` は、
+     *   （`plugins/language/docs/plugin-protocol.md`「coverage」）。Rust には、言語に付いたカバレッジの形がなく、道具ごとに形が違う: `cargo llvm-cov` は、
      *   LCOV、`llvm-cov export` の JSON、HTML などを書き、`cargo tarpaulin` と `grcov` も、LCOV を書ける。どの道具も、ファイルを
      *   絶対パスで書く。プラグインは、プロジェクトのルートの絶対パスを知らない。
      * @adr.consequence CI は、`cargo llvm-cov`（`rustup component add llvm-tools-preview` と、`cargo install cargo-llvm-cov` が要る）か、LCOV を
@@ -2088,22 +2059,20 @@ namespace hozo.decisions {
      * - 別の名前空間の口 `<M>Ops` は、いつも、にせもの `<M>OpsFake`。
      * - `Fakes` のフィールドは `std::rc::Rc<にせもの>`。`Fakes` は `Default` で作る。`new_ops` は、`Impl` を返す。
      *
-     * @adr.context Go の基底 `go` は、にせものの引数を、名前のない構造体で覚え（`runtime.Fake[struct{ Token pkgtype.Token }, …]`）、言われて
-     *   いないメソッドは、零値を返す。別の名前空間 M を、同じ基底の単位が出力していれば、M の配線を本物で通す
-     *   （`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`）。Rust には、名前のない構造体と、零値がない。Rust では、M の `Impl` は
+     * @adr.context にせものは、呼ばれた引数を覚え、テストが言った値を返す。Rust で、値の組を、型の名前を付けずに書けるのは、
+     *   タプルだけ。Rust の値には、型ごとの零値がない。Rust では、M の `Impl` は
      *   `<M>Ops` を満たさず、満たす `impl` は、アプリを組み立てる人が書く（決定 RUST_ADR17）。口の trait のメソッドは `&self` を取る
      *   （決定 RUST_ADR4）。
      * @adr.consequence テストは、使うメソッドの返す値を、すべて言う（言い忘れは、どのフィールドかを言う `panic!` で分かる）。呼ばれた
-     *   引数は、位置で読む（`f.mail.send.calls()[0].0`）。`go` の、M の配線を本物で通すテスト（入口から、M の配線までを通す）は、
+     *   引数は、位置で読む（`f.mail.send.calls()[0].0`）。別の名前空間 M の配線を本物で通すテスト（入口から、M の配線までを通す）は、
      *   基底の `new_ops` だけでは、組めない: 人が、`<M>Ops` を満たす型を書いて、`Impl::new` を、自分で呼ぶ。`Fake` は、`std::cell` で、
      *   中身を書き換えるので、スレッドをまたいで使えない（口の trait も、`Send` と `Sync` を求めない。決定 RUST_ADR3）。
      * @adr.alternative 引数を、メソッドごとに、名前のある構造体（`ItemByIdArgs { id }`）で覚える: 生成する型の名前が、メソッドの数だけ
      *   増え、状態の単位の間で当たる名前（`GetArgs`）を、言い分けることになる
      * @adr.alternative 言われていない `Fake` も、何かを返す（`Default` の値）: 基底の型は `Default` を持たない（`Requirement.RUST_REQ4` の
      *   「model」: union と日時は、決まった初めの値を持たない）
-     * @adr.alternative にせものの型と、口を満たす型を分ける（`go` の `sessionsStateFake`。`plugins/go/spec/go.hozo` の `Requirement.GO_REQ13`
-     *   の「にせものの型」の例）: Rust では、フィールドとメソッドが、同じ名前を持てるので、分ける理由がない
-     * @adr.alternative `new_ops` が、`std::rc::Rc<dyn Ops>` を返す（`go` は、入口の `Ops` を返す）: `Impl` の内部の op のメソッドは
+     * @adr.alternative にせものの型と、口を満たす型を分ける: Rust では、フィールドとメソッドが、同じ名前を持てるので、分ける理由がない
+     * @adr.alternative `new_ops` が、`std::rc::Rc<dyn Ops>` を返す: `Impl` の内部の op のメソッドは
      *   `pub(crate)` で、クレートの外からは、もともと呼べない
      */
     @adr.proposed
