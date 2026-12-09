@@ -69,9 +69,9 @@ type Requirements interface {
 	//     フィールドの型に読む。
 	//   - 値が与えられず、`@cli.required` も `@cli.default` もないフィールドは、零値: `Option` は `None`、`Vec` は空、`String` は空、`i64` は 0、`f64` は 0、
 	//     `bool` は `false`（scalar は、元の型の零値を、scalar の型にしたもの）。
-	//   - 解釈した入力の制約を確かめる: 入力を持つどのコマンドにも、同じ `hozo_runtime::Validate::validate(&in_)` を出す。基底 `rust` が、どの model にも
-	//     `hozo_runtime::Validate` の `impl` を出し（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」）、何を確かめるかは、入力の型の
-	//     置き場の単位に並べた、確かめる口を埋める相乗り（`rust-valid`）が決める。`rust-cli` は、入力の型が何を確かめるかを知らない（決定 RUSTCLI_ADR10）。
+	//   - 解釈した入力の制約を確かめる: 入力を持つどのコマンドも、入力を、基底 `rust` が出す下書き `<入力の model>Draft` に入れ、`<入力の model>::build` で
+	//     仕上げる（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「下書きと仕上げ」）。`build` が何を確かめるかは、入力の型の置き場の単位に並べた、
+	//     確かめる口を埋める相乗り（`rust-valid`）が決める。`rust-cli` は、確かめを呼ばず、入力の型が何を確かめるかを知らない（決定 RUSTCLI_ADR11）。
 	//     違反のメッセージは、`Violation` の `path` と `constraint` を `<path>: <constraint>` にし、`; ` でつないだもの（`path` が空なら `constraint` だけ）。
 	//
 	// 指している設計: なし
@@ -92,13 +92,13 @@ type Requirements interface {
 	//	        Ok(read) => read,
 	//	        Err(code) => return code,
 	//	    };
-	//	    let in_ = super::AddInput {
+	//	    let in_ = match io.validate(super::AddInput::build(super::AddInputDraft {
 	//	        a: read.take(f0),
 	//	        count: read.take(f1),
+	//	    })) {
+	//	        Ok(v) => v,
+	//	        Err(code) => return code,
 	//	    };
-	//	    if let Err(code) = io.validate(hozo_runtime::Validate::validate(&in_)) {
-	//	        return code;
-	//	    }
 	//	    match ops.add(&in_) {
 	//	        Ok(result) => io.present(p, "add", Some(&in_), Some(&result)),
 	//	        Err(e) => io.fail(p, "add", Some(&in_), &e, &[
@@ -124,11 +124,11 @@ type Requirements interface {
 	//     の「一行の説明」と同じに整えたもの。
 	//   - **補う値の文字列**: `@cli.default` のリテラルの値を、文字列にしたもの。文字列はそのまま、整数は十進、小数は Go の `strconv.FormatFloat(v, 'g', -1, 64)`
 	//     の形（`0.5`、`1e+21`）、真偽は `true` か `false`。行に書くのは、デコレータが言ったことだけで、フィールドの型で変わるものは、何も書かない。
-	//   - **読む**: 入力を持つコマンドは、`let mut read = match line.read(io) { … };` の後に、入力の構造体を、フィールドの順に、どれも `read.take(f<n>)` で
-	//     作る（`let in_ = <入力の model> { <フィールド>: read.take(f<n>), … };`）。`<フィールド>` は、基底のフィールドの名前（`rustlang.Ident`）。その後に、
-	//     `hozo_runtime::Validate::validate(&in_)` の確かめ（`Requirement.RUSTCLI_REQ2`（引数の解釈の、Rust での書き方））。入力のないコマンドは、`let line = …;` と
+	//   - **読む**: 入力を持つコマンドは、`let mut read = match line.read(io) { … };` の後に、入力の下書きを、フィールドの順に、どれも `read.take(f<n>)` で
+	//     埋めて、仕上げる（`let in_ = match io.validate(<入力の model>::build(<入力の model>Draft { <フィールド>: read.take(f<n>), … })) { Ok(v) => v, Err(code) => return code, };`。
+	//     `Requirement.RUSTCLI_REQ2`（引数の解釈の、Rust での書き方））。`<フィールド>` は、基底のフィールドの名前（`rustlang.Ident`）。入力のないコマンドは、`let line = …;` と
 	//     `if let Err(code) = line.read(io) { return code; }` だけ。入力の model がフィールドを持たなければ、読み方は、入力のないコマンドと同じで、
-	//     その後に `let in_ = <入力の model> {};` と、`hozo_runtime::Validate::validate(&in_)` の確かめ。
+	//     その後に、空の下書き（`<入力の model>Draft {}`）を、同じ形で仕上げる。
 	//   - **呼ぶ**: `match ops.<op>(&in_)`（入力がなければ `ops.<op>()`）。`<op>` は、基底の op のメソッドの名前（`rustlang.Ident`）。成功のアームは、値を返す op なら
 	//     `Ok(result) => io.present(p, "<コマンドの名前>", <入力>, Some(&result))`、値を返さない op なら `Ok(()) => io.present(p, "<コマンドの名前>", <入力>, None)`、
 	//     `never` を返す op なら `Ok(never) => match never {}`。`<入力>` は、`Some(&in_)` か `None`。
@@ -193,7 +193,7 @@ type Requirements interface {
 	//
 	//	impl<'a> Io<'a> {
 	//	    pub fn new(args: &'a [String], env: &'a dyn Fn(&str) -> Option<String>, stdout: &'a mut dyn std::io::Write, stderr: &'a mut dyn std::io::Write) -> Io<'a>;
-	//	    pub fn validate(&mut self, checked: Result<(), crate::ValidationError>) -> Result<(), i32>;
+	//	    pub fn validate<T>(&mut self, built: Result<T, crate::ValidationError>) -> Result<T, i32>;
 	//	    pub fn present(&mut self, p: &dyn Presenter, command: &str, input: Option<&dyn Shown>, result: Option<&dyn Shown>) -> i32;
 	//	    pub fn fail(&mut self, p: &dyn Presenter, command: &str, input: Option<&dyn Shown>, error: &crate::Error, thrown: &[Thrown]) -> i32;
 	//	}
@@ -231,7 +231,7 @@ type Requirements interface {
 	// impl Presenter for JsonPresenter { … }
 	// ```
 	//
-	//   - 上は、モジュール `hozo_runtime::cli` の公開の名前の、すべて（`crate::` は `hozo_runtime::`）。入力の確かめは、`hozo_runtime::Validate`
+	//   - 上は、モジュール `hozo_runtime::cli` の公開の名前の、すべて（`crate::` は `hozo_runtime::`）。誤りの型は、`hozo_runtime::ValidationError`
 	//     （`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`）を、そのまま使う。
 	//   - `main` は、`args` が空なら、全体の使い方を標準エラーに出して 64。初めの引数が `help`、`--help`、`-h` なら、全体の使い方を標準出力に出して 0。
 	//     それ以外は、名前の当たるコマンドの `run` を、残りの引数で呼ぶ。当たらなければ、`unknown command "<名前>"` の誤り。
