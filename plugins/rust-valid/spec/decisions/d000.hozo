@@ -156,7 +156,7 @@ namespace hozo.decisions {
     RUSTVALID_ADR7;
 
     /**
-     * どの型が `Validate` を持つかは、語彙 `valid` の約束の、確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）の
+     * `rust-valid` が確かめるメソッドを出す型は、語彙 `valid` の約束の、確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）の
      * scalar、model、union の、すべて。`rust-valid` の中身（`plugins/rust-valid/internal/rustvalid`）は、規則を自分で計算せず、語彙のプラグインの
      * 公開のパッケージ `plugins/valid/validvocab` の `Checked` と `Through` を import する。`go-valid` の規則の写し（`plugins/go-valid/govalid` の
      * `HasValidate`）は、import しない。
