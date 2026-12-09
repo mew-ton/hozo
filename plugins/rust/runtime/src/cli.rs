@@ -109,14 +109,16 @@ impl<'a> Io<'a> {
         }
     }
 
-    /// 入力の制約を確かめた結果。違反があれば、`<prog>: invalid input: <違反>; <違反>` を標準エラーに出して `Err(64)`。
+    /// 入力を下書きから仕上げた結果（基底が出す `<型>::build` の戻り値）。違反があれば、`<prog>: invalid input: <違反>; <違反>` を
+    /// 標準エラーに出して `Err(64)`。なければ、仕上げた値。
     ///
     /// # Errors
     ///
     /// 違反があれば、終了コード 64。
-    pub fn validate(&mut self, checked: Result<(), crate::ValidationError>) -> Result<(), i32> {
-        let Err(invalid) = checked else {
-            return Ok(());
+    pub fn validate<T>(&mut self, built: Result<T, crate::ValidationError>) -> Result<T, i32> {
+        let invalid = match built {
+            Ok(value) => return Ok(value),
+            Err(invalid) => invalid,
         };
         let parts: Vec<String> = invalid.violations.iter().map(ToString::to_string).collect();
         let _ = writeln!(self.stderr, "{}: invalid input: {}", self.prog, parts.join("; "));
@@ -905,6 +907,26 @@ mod tests {
         let usage = line.usage("app");
         assert!(usage.contains("--n <Steps>"), "{usage}");
         assert!(usage.contains("--id <Name>"), "{usage}");
+    }
+
+    // 仕上げた値は、そのまま返す。違反は、標準エラーに一行と、終了コード 64（plugins/rust-cli/spec/rust-cli.hozo の
+    // Requirement.RUSTCLI_REQ6）
+    #[test]
+    fn validate_passes_the_built_value_or_ends_with_64() {
+        let args: Vec<String> = Vec::new();
+        let env = |_: &str| None;
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        let mut io = Io::new(&args, &env, &mut stdout, &mut stderr);
+        assert_eq!(io.validate(Ok(Count(3))), Ok(Count(3)));
+        let invalid = crate::ValidationError {
+            violations: vec![crate::valid::Violation {
+                path: "a".to_string(),
+                constraint: "positive".to_string(),
+            }],
+        };
+        assert_eq!(io.validate::<Count>(Err(invalid)), Err(64));
+        let message = String::from_utf8(stderr).unwrap();
+        assert!(message.ends_with(": invalid input: a: positive\n"), "{message}");
     }
 
     #[test]
