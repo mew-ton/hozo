@@ -8,8 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// このファイルは、コメントのテキスト（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ14）。文は、Go の基底 go のコメントと同じで、
-// 名前だけが、Rust の名前。
+// このファイルは、コメントのテキスト。文の持ち主は、plugins/rust/spec/rust.hozo の Requirement.RUST_REQ14 の表（決定 RUST_ADR80）。
 
 // comment は text の行ごとに、字下げ indent と、印 mark（`///`、`//!`）と、空白を付ける（空の行は、印だけ）。末尾に改行を一つ付ける。
 // text が空なら ""。
