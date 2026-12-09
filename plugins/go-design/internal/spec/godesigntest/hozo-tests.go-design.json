@@ -1,18 +1,22 @@
 {
   "tests": [
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ1", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 212, "end": 212}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ2", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 215, "end": 215}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ3", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 218, "end": 218}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ4", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 221, "end": 221}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ5", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 224, "end": 224}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ6", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 227, "end": 227}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ7", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 230, "end": 230}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ8", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 233, "end": 233}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ9", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 236, "end": 236}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ10", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 239, "end": 239}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ11", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 242, "end": 242}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ12", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 245, "end": 245}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ13", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 248, "end": 248}},
-    {"name": "hozo.godesign.Requirement.GODESIGN_REQ14", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 251, "end": 251}}
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ1", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 237, "end": 237}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ2", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 240, "end": 240}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ3", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 243, "end": 243}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ4", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 246, "end": 246}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ5", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 249, "end": 249}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ6", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 252, "end": 252}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ7", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 255, "end": 255}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ8", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 258, "end": 258}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ9", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 261, "end": 261}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ10", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 264, "end": 264}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ11", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 267, "end": 267}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ12", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 270, "end": 270}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ13", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 273, "end": 273}},
+    {"name": "hozo.godesign.Requirement.GODESIGN_REQ14", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 276, "end": 276}},
+    {"name": "prd.contracts.RequirementTests.Selection", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 279, "end": 279}},
+    {"name": "prd.contracts.RequirementTests.Traces", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 282, "end": 282}},
+    {"name": "prd.contracts.RequirementTests.Empty", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 285, "end": 285}},
+    {"name": "prd.contracts.RequirementTests.Unreferenced", "file": "internal/spec/godesigntest/design.go", "lines": {"start": 288, "end": 288}}
   ]
 }

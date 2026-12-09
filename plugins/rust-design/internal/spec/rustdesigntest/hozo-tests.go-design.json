@@ -1,13 +1,17 @@
 {
   "tests": [
-    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ1", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 202, "end": 202}},
-    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ2", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 205, "end": 205}},
-    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ3", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 208, "end": 208}},
-    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ4", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 211, "end": 211}},
-    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ5", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 214, "end": 214}},
-    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ6", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 217, "end": 217}},
-    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ7", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 220, "end": 220}},
-    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ8", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 223, "end": 223}},
-    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ9", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 226, "end": 226}}
+    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ1", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 234, "end": 234}},
+    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ2", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 237, "end": 237}},
+    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ3", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 240, "end": 240}},
+    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ4", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 243, "end": 243}},
+    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ5", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 246, "end": 246}},
+    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ6", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 249, "end": 249}},
+    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ7", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 252, "end": 252}},
+    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ8", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 255, "end": 255}},
+    {"name": "hozo.rustdesign.Requirement.RUSTDESIGN_REQ9", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 258, "end": 258}},
+    {"name": "prd.contracts.RequirementTests.Selection", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 261, "end": 261}},
+    {"name": "prd.contracts.RequirementTests.Traces", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 264, "end": 264}},
+    {"name": "prd.contracts.RequirementTests.Empty", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 267, "end": 267}},
+    {"name": "prd.contracts.RequirementTests.Unreferenced", "file": "internal/spec/rustdesigntest/design.go", "lines": {"start": 270, "end": 270}}
   ]
 }
