@@ -184,9 +184,6 @@ func TestDecisionReferences(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		// 決定のファイルの中では、ない決定の名前が残ってよい: 消した決定を指す、認めた決定と却下した決定の本文は、書き直さない
-		// （spec/decisions/README.md「番号とファイル」）。
-		inDecisions := strings.HasSuffix(filepath.Dir(rel), "spec/decisions") && filepath.Ext(rel) == ".hozo"
 		skipBare := false
 		for _, prefix := range bareAllowed.prefixes {
 			skipBare = skipBare || strings.HasPrefix(rel, prefix)
@@ -200,8 +197,8 @@ func TestDecisionReferences(t *testing.T) {
 				}
 				if num, _ := strconv.Atoi(m[3]); num < 1 || num > n {
 					t.Errorf("%s:%d: 決定 %s_ADR%s は、ない（番号は、%s_ADR%d まで）", rel, i+1, m[2], m[3], m[2], n)
-				} else if !inDecisions && !names[m[2]+"_ADR"+m[3]] {
-					t.Errorf("%s:%d: 決定 %s_ADR%s は、ない（消した決定は、指さない: spec/decisions/README.md「番号とファイル」）", rel, i+1, m[2], m[3])
+				} else if !names[m[2]+"_ADR"+m[3]] {
+					t.Errorf("%s:%d: 決定 %s_ADR%s は、ない（消した決定を指す所は、なくす: spec/decisions/README.md「番号とファイル」）", rel, i+1, m[2], m[3])
 				}
 			}
 			if skipBare {
