@@ -305,12 +305,11 @@ namespace hozo.decisions {
     GOHTTP_ADR29;
 
     /**
-     * `go-http` は、request body の上限（語彙 `http` の決まり: 超えた要求は、本文を読まずに 413 で断る。決定 HTTP_ADR14）の値を、単位の
-     * オプション `maxBodyBytes`（正の整数。既定は 1048576）で持ち、`NewHandler` が、`mux` を `http.MaxBytesHandler(mux, <値>)` で
-     * 包んで返す。request body を読む経路がなくても、いつも包む。
+     * `go-http` は、request body の上限の値を、単位のオプション `maxBodyBytes`（正の整数。既定は 1048576）で持ち、`NewHandler` が、
+     * `mux` を `http.MaxBytesHandler(mux, <値>)` で包んで返す。request body を読む経路がなくても、いつも包む。
      *
-     * @adr.context 語彙 `http` は、request body に上限を持つことと、上限の値は、サーバーを出すトランスパイラが決めることを決めた
-     *   （決定 HTTP_ADR14）。上限は、どの経路にも要る、サーバーの決まりなので、request body を読まない経路も含めて包む。
+     * @adr.context 語彙 `http` は、request body に上限を持ち、上限の値は、サーバーを出すトランスパイラが決める、と決めた（決定
+     *   HTTP_ADR14）。上限は、どの経路にも要る、サーバーの決まりなので、request body を読まない経路も含めて包む。
      * @adr.consequence 1 MiB を超える本文を受ける経路は、オプションで上限を上げる。
      * @adr.alternative 上限は、使う側が `NewHandler` を `http.MaxBytesHandler` で包んで持ち、生成するコードは、超えたときの応答を 413 に
      *   するだけ: 包み忘れれば、上限がないままで、仕様にも、設定にも、上限が現れない

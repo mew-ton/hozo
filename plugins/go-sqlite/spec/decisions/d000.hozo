@@ -211,9 +211,8 @@ namespace hozo.decisions {
      * `hozo.gosqlite.Requirement.GOSQL_REQ12` に書き、そこから作るテストで確かめる。
      *
      * @adr.context `go-sqlite` の入れ子の内側は、外側のトランザクションに加わるだけで、内側だけを取り消すこと（セーブポイント）は
-     *   しなかった（`docs/plugin-go-sqlite.md`「トランザクション」）。語彙 `db` は、`db.transaction` の約束を、呼ばれ方によらないものに
-     *   決めた: 入れ子の内側が失敗すれば、内側がしたことだけが消える（決定 DB_ADR20）。
-     * @adr.consequence 入れ子の内側の失敗を受けて成功する外側は、内側の書き込みを、確定しなくなる。
+     *   しなかった。語彙 `db` は、`db.transaction` の約束を、呼ばれ方によらないものに決めた: 入れ子の内側が失敗すれば、内側がした
+     *   ことだけが消える（決定 DB_ADR20）。
      */
     @adr.proposed
     GOSQL_ADR20;

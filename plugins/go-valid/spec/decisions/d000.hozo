@@ -69,7 +69,7 @@ namespace hozo.decisions {
     GOVALID_ADR7;
 
     /**
-     * `go-valid` の、インデックスの model の扱い: インデックスの model そのものは、`Validate` を持たず、それをフィールドの型に持つ model が、値を回す（出るコードは、`Record` のときと同じ）
+     * `go-valid` の、インデックスの model の扱い: インデックスの model そのものは、`Validate` を持たず、それをフィールドの型に持つ model が、値を回す（出るコードは、インデックスの model の前にあった、キーが決まっていない構造の型 `Record<K, V>` のときと同じ）
      *
      * 別の案: インデックスの model が、自分の `Validate` を持つ
      */
