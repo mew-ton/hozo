@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR164）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR165）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR164 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR165 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -508,7 +508,7 @@ namespace hozo.decisions {
      * @adr.context 決定の名前は、持ち主の接頭語、`_D`、番号だった（REPO_ADR127 が決めた形。例は `GO_D12`）。同じ接頭語は、
      *   そのプラグインの診断の ID も持つ（診断 GO-3 の、仕様の中の綴りは `GO_3`）ので、決定と診断が、一文字の違いになり、
      *   D が、決定（Decision）とも、診断（Diagnostic）とも読めた。
-     * @adr.consequence `_D` の形の名前は、ない。ケースの名前、印の引数、文の中の名前、`spec/decisions/renumbered.md` の表を、
+     * @adr.consequence `_D` の形の名前は、ない。ケースの名前、印の引数、文の中の名前、振り直す前の番号との対応の表（`spec/decisions/renumbered.md`。今は、ない）を、
      *   `_ADR` の形に書き換えた。REPO_ADR127 の本文の「`_D`」は、この決定が置き換える。
      * @adr.alternative 決定の印を、一文字のままにして、診断の側の綴りを変える: 診断の ID は、利用者に見える表示と、文書と、
      *   テストの期待に出ていて、変える範囲が、決定の名前より、ずっと広い
@@ -1494,5 +1494,26 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision100.REPO_ADR160)
     REPO_ADR164;
+
+    /**
+     * 振り直す前の決定の番号（旧 D1〜旧 D844、旧 S1〜旧 S30）と、今の決定の名前の対応は、リポジトリに残さない。振り直す前の番号の
+     * 決定は、振り直す前のコミットの `main/spec/decisions/` で読む。文書は、決定を、今の名前で指すか、指さずに書き、前の番号を書かない。
+     * 決定の本文に書いた前の番号（「旧 D479」）は、書き直さない。
+     *
+     * @adr.context 決定を持ち主ごとに分けて、番号を振り直したとき（決定 REPO_ADR127）、前の番号と今の名前の対応を、表
+     *   `spec/decisions/renumbered.md`（約 880 行）に置いた。コミットの記録、PR、issue が前の番号で決定を指すので、それを引くためだった。
+     *   文書は、前の番号の範囲（「旧 D294〜旧 D343」）で、段階ごとの決定をまとめて指し、今の番号はこの表で引く、と添えていた。
+     *   決定を消せるようになり（決定 REPO_ADR162）、消した決定を指す所をなくすことになったが、この表は「足さない、直さない」としていた。
+     * @adr.consequence 表 `spec/decisions/renumbered.md` は、ない。前の番号と今の名前の対応は、番号を振り直したコミットの差分が持つ。
+     *   文書の「旧 D…〜旧 D…（今の番号は表で引く）」は、範囲を言わない文か、今の決定の名前（と「ほか」）に替わる。
+     *   `tests/decisions_test.go` は、接頭語のない番号を書いてよい所に、この表を数えない。認めた決定 REPO_ADR127 の本文の
+     *   「振り直す前の番号との対応の持ち主は `spec/decisions/renumbered.md`」は、この決定が直す。
+     * @adr.alternative 表を残し、消した決定の行だけを消す: 表が持つ対応は、git の履歴の写しで、読む人が、それを引く場面がほとんどない
+     * @adr.alternative 文書の前の番号の範囲を、今の決定の名前の並びに書き直す: 一つの範囲が、持ち主をまたいだ百を超える名前に
+     *   なり、段階の記録のために、読めない並びを置くことになる
+     */
+    @adr.proposed
+    @adr.amends(Decision100.REPO_ADR127)
+    REPO_ADR165;
   }
 }

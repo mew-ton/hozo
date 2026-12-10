@@ -8,7 +8,7 @@
 
 ## プラグインの要件
 
-決定 旧 D406〜旧 D428（今の番号は spec/decisions/renumbered.md） で、決め直した要件。作り直しの段（下の「作り直しの段」）は、入れると決めた段が、すべて入った。今の実装の形の持ち主は、`plugins/language/docs/plugin-protocol.md` と、プラグインごとの文書（`plugins/go/spec/go.hozo` など）。この見出しの要件のうち、まだ設計していないものは、下の「決めていないこと」。
+決め直した要件。作り直しの段（下の「作り直しの段」）は、入れると決めた段が、すべて入った。今の実装の形の持ち主は、`plugins/language/docs/plugin-protocol.md` と、プラグインごとの文書（`plugins/go/spec/go.hozo` など）。この見出しの要件のうち、まだ設計していないものは、下の「決めていないこと」。
 
 ### 役割の分け
 
