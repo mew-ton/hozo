@@ -353,6 +353,8 @@ namespace hozo.gobase {
      * インデックスの model の中は、自分で辿り、`encoding/json` に渡すのは、文字列、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体だけ。
      * 読めない値は、`error`。
      *
+     * - **読めない JSON の字**（片方だけのサロゲートと、128 段を超える入れ子。約束 `Base.JSON`。決定 LANG_ADR167）: `runtime.UnmarshalJSON`
+     *   は、読む前に、JSON の全体の字を見て、決める。`encoding/json` に渡す値の中（`unknown` の値）も、無視するキーの値の中も、同じ。
      * - **キーがないとき**: フィールド（model のフィールドと、例外の引数）が省略可能かどうかは、基底が書いたタグ
      *   （Requirement.GO_REQ3（名前））で決める。タグが `json:"<名前>"`（`,omitempty` がない）なら、省略可能でないフィールドで、
      *   キーがなければ、読めない値。`json:"<名前>,omitempty"` なら、キーがなければ、値がない（零値のまま）。
