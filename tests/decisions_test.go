@@ -139,14 +139,13 @@ var (
 )
 
 // bareAllowed は、接頭語のない番号を、書いてよい所。
-//   - パスが、prefixes のどれかで始まるファイル: 振り直す前の番号との対応の表、このテスト、決定と関わりのない仕様の例（テストの入力）。
+//   - パスが、prefixes のどれかで始まるファイル: このテスト、決定と関わりのない仕様の例（テストの入力）。
 //   - 行が、lines のどれかを含むもの: 仕様の例（決定を指していないもの）。
 var bareAllowed = struct {
 	prefixes []string
 	lines    []string
 }{
 	prefixes: []string{
-		"spec/decisions/renumbered.md",
 		"tests/decisions_test.go",
 		"main/tests/rules/", "main/internal/sema/testdata/", "main/internal/syntax/testdata/",
 	},

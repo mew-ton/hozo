@@ -8,7 +8,7 @@
 
 ```
 hozo.toml              リポジトリ全体の決定の記録を読むプロジェクト（単位は、ない。spec/decisions/README.md）
-spec/decisions/        リポジトリ全体の決定の記録と、決定の置き場と番号の決まり（README.md）、振り直す前の番号との対応（renumbered.md）
+spec/decisions/        リポジトリ全体の決定の記録と、決定の置き場と番号の決まり（README.md）
 <持ち主>/spec/decisions/  持ち主ごとの決定の記録（main/、plugins/<名前>/、ide/、editors/vscode/ の下。fs のほかの、どのプラグインにもある）。仕様を持たない持ち主には、読むためのプロジェクト hozo.toml も
 ide/                   まだ作っていない IDE の設計: 文書（docs/）と、決定の記録（spec/decisions/。読むためのプロジェクト hozo.toml）
 Makefile               build / generate（「自己生成の手順」）/ vet / test / tidy。モジュールごとに回す（「モジュール」）

@@ -713,7 +713,7 @@ namespace hozo.decisions {
 
     /**
      * docs/open.md「聞かずに決めて、確かめていない決定」の行（232 行）を、decisions/ に移し、その見出しを、なくす。
-     * 一行を、一つの決定にし、入れるときに、番号を振る（REPO_ADR69）: 旧 D555〜旧 D786（今の番号は spec/decisions/renumbered.md）。状態の印は、どれも @adr.proposed。
+     * 一行を、一つの決定にし、入れるときに、番号を振る（REPO_ADR69）: 旧 D555〜旧 D786。状態の印は、どれも @adr.proposed。
      * 本文の形は、REPO_ADR71 の当てはめ: 「決めたこと」の列を本文に、「別の案」の列（「—」でなければ）を、本文の後ろに足す。REPO_ADR79 の書き直しのほかは、行の文章のまま。
      * 「持ち主」の列は、本文に移さない。列が名指しした文書の見出しの側が、「この節の細部は、決定 DN が決めた。」と、決定を名指しする
      * （文書の全体を名指ししていたら、「この文書の細部は、…」）。見出しが、もう決定を名指ししていれば、足さない。
@@ -767,7 +767,7 @@ namespace hozo.decisions {
     REPO_ADR80;
 
     /**
-     * 記録の文書（`docs/wiring-trial.md`、サンプルの README、コーパスの README）の中の、宣言の例も、新しい綴りに直した。`decisions/` に移した決定（旧 D1〜旧 D533（今の番号は spec/decisions/renumbered.md））の本文の例は、古い綴りのまま
+     * 記録の文書（`docs/wiring-trial.md`、サンプルの README、コーパスの README）の中の、宣言の例も、新しい綴りに直した。`decisions/` に移した決定（旧 D1〜旧 D533）の本文の例は、古い綴りのまま
      *
      * 別の案: 記録は、書いた時点の綴りを残す
      *

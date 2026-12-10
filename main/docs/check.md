@@ -487,7 +487,7 @@ fn bad(order: Order) {
 
 ## op の宣言と本体
 
-`export`、`never` を返す op、アームの `throw`、状態の参照、値の入れ物（`val`）、繰り返し（`for`）、`disjoint` の規則。決定 MAIN_ADR310、MAIN_ADR312、MAIN_ADR313、MAIN_ADR316 に、例外が引数を持つこと（`main/docs/grammar.md`「exception / effect / read」）を当てたもの。構文は `main/docs/grammar.md`「op」「配線」。 値の入れ物、繰り返し、`disjoint` は、決定 旧 D294〜旧 D343（今の番号は spec/decisions/renumbered.md） を当てたもの。
+`export`、`never` を返す op、アームの `throw`、状態の参照、値の入れ物（`val`）、繰り返し（`for`）、`disjoint` の規則。決定 MAIN_ADR310、MAIN_ADR312、MAIN_ADR313、MAIN_ADR316 に、例外が引数を持つこと（`main/docs/grammar.md`「exception / effect / read」）を当てたもの。構文は `main/docs/grammar.md`「op」「配線」。 値の入れ物、繰り返し、`disjoint` は、IDE の設計から出た決定（段階 R6: `docs/requirements.md`「作り直しの段階」）を当てたもの。
 
 ### export
 
