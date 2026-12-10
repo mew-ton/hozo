@@ -1789,12 +1789,24 @@ mod tests {
         ] {
             assert!(from_str::<serde_json::Value>(text).is_err(), "{text}");
         }
-        // int: 値が整数の形なら、その整数
+        // int: 値が、Rust の i64 の字（符号と数字だけ。頭の 0 も読む）で、キーがそれ一つなら、その整数
         assert_eq!(from_str::<i64>(seven).unwrap(), 7);
-        assert!(from_str::<i64>(one).is_err());
+        for (value, want) in [("+7", 7), ("007", 7), ("-0", 0), ("-9223372036854775808", i64::MIN)] {
+            let text = format!(r#"{{"$serde_json::private::Number":"{value}"}}"#);
+            assert_eq!(from_str::<i64>(&text).unwrap(), want, "{text}");
+        }
+        for text in [
+            one,
+            r#"{"$serde_json::private::Number":"1e2"}"#,
+            r#"{"$serde_json::private::Number":"9223372036854775808"}"#,
+            r#"{"$serde_json::private::Number":"7","a":1}"#,
+        ] {
+            assert!(from_str::<i64>(text).is_err(), "{text}");
+        }
         // そのほかの型は、その型の読み方のまま
         assert!(from_str::<f64>(one).is_err());
         assert!(from_str::<String>(one).is_err());
+        assert!(from_str::<Point>(one).is_err());
         assert_eq!(
             from_str::<BTreeMap<String, String>>(one).unwrap(),
             BTreeMap::from([(String::from("$serde_json::private::Number"), String::from("1.5"))])
