@@ -1315,7 +1315,7 @@ type Requirements interface {
 	RUST_REQ11(t *testing.T)
 	// RUST_REQ12 は、要求 hozo.rustbase.Requirement.RUST_REQ12: 単体テストの口。
 	//
-	// 人か AI が中身を書く関数（葉の op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。何を担保し、どこで確かめるかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73、RUST_ADR74 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
+	// 人か AI が中身を書く関数（葉の op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。何を担保し、どこで確かめるかの持ち主は、`docs/test-conventions.md`。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73、RUST_ADR74 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数を呼ぶ、テスト一つ:
 	//
@@ -1573,7 +1573,7 @@ type Requirements interface {
 	RUST_REQ12(t *testing.T)
 	// RUST_REQ13 は、要求 hozo.rustbase.Requirement.RUST_REQ13: テストのにせもの。
 	//
-	// 基底は、出力ごとに、実装を受け取る口（Requirement.RUST_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Impl` を組み立てる関数 `new_ops` を、テストのモジュールの `fakes.rs` に出す。何を、にせものにするかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR76 が決めた。
+	// 基底は、出力ごとに、実装を受け取る口（Requirement.RUST_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Impl` を組み立てる関数 `new_ops` を、テストのモジュールの `fakes.rs` に出す。何を、にせものにするかの持ち主は、`docs/test-conventions.md`「インテグレーションテストの作り直し」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR76 が決めた。
 	//
 	// ```rust
 	// let f = testkit::Fakes::default();                          // 言われていないにせものは、下の表のとおり
@@ -2203,7 +2203,7 @@ type Requirements interface {
 	//
 	// 人か AI が中身を書く関数に、基底は、結果ごとの単体テストのケースを受け取る口と、それを走らせる関数を出す。この約束は、どの関数に、
 	// どのケースを求め、走らせて、何を確かめるか（決定 LANG_ADR39、LANG_ADR40、LANG_ADR165）。何を担保し、どこで確かめるか、誰が何を
-	// 書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
+	// 書くかの持ち主は、`docs/test-conventions.md`「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
 	// 関数の、名前、形、置き場。ラベルを、その言語のテストに載せる仕方）は、基底の仕様が決める。継ぎ目の実装のテストは、Base.DecoratorTests。
 	//
 	// **対象**は、二つ。
@@ -2249,7 +2249,7 @@ type Requirements interface {
 	//
 	// 継ぎ目の実装（継ぎ目の中身。`main/docs/config.md`「継ぎ目」）に、基底は、デコレータの結果ごとのテストのケースを受け取る口と、
 	// それを走らせる関数を出す。この約束は、どのデコレータに、どのケースを求め、走らせて、何を確かめるか（決定
-	// LANG_ADR43、LANG_ADR52、LANG_ADR54、LANG_ADR165）。何を担保するか、誰が何を書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の
+	// LANG_ADR43、LANG_ADR52、LANG_ADR54、LANG_ADR165）。何を担保するか、誰が何を書くかの持ち主は、`docs/test-conventions.md`
 	// 「デコレータのテスト」。その言語での書き方（口と、走らせる関数の、名前、形、置き場。継ぎ目に渡す値の作り方）は、基底の仕様が決める。
 	//
 	//   - **対象**は、単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの

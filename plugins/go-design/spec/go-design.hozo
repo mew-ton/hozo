@@ -11,7 +11,7 @@
  *
  * go-design は、設計の図の語彙（plugins/design/spec/prd.hozo「設計の図の語彙」）のうち、prd.business.flow、prd.usecase.of、prd.ref を読んで、テストを
  * 受け取る口を出す: フローごとの E2E テストを受け取る口（Requirement.GODESIGN_REQ3（E2E テストの口））と、要求ごとの、テストの入れ物を受け取る口
- * （Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。言語によらない決まり（何を担保するか、誰が何を書くか）の持ち主は ide/docs/ide-chain.md「テストの規約」の
+ * （Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。言語によらない決まり（何を担保するか、誰が何を書くか）の持ち主は docs/test-conventions.md
  * 「E2E テスト」「要求のテスト」で、口を出すトランスパイラが言語に依らず守ることの持ち主は、語彙 prd の約束（plugins/design/spec/prd.hozo）: 要求の
  * テストの入れ物（どのケースが要求か、指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR42）、フローの E2E テスト
  * （どの op がフローか、口の振る舞い、フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR43）。ここは、その Go の形。期待する出力の実物は、サンプル tests/samples/shop-server/ の
@@ -38,7 +38,7 @@ namespace hozo.godesign {
      *   要求を持つ））。
      * - フローの op の形と、呼べる先と、置き場の決まりに反した仕様は、Requirement.GODESIGN_REQ6（フローは export を持つ）〜
      *   Requirement.GODESIGN_REQ9（フローの名前空間は、操作の op を持たない）が断る。
-     * - フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）。go-design を並べる単位が、その
+     * - フローの名前空間は、テスト用の単位だけの対象にする（plugins/design/spec/prd.hozo「担い手の種類と、フローの名前空間」）。go-design を並べる単位が、その
      *   テスト用の単位。
      *
      * 決めた決定: GODESIGN_ADR5、DESIGN_ADR43。
@@ -72,7 +72,7 @@ namespace hozo.godesign {
     GODESIGN_REQ2;
     /**
      * E2E テストの口: prd.business.flow の付いた op（フロー）ごとに、E2E テストのケースを一つ受け取る口と、それを走らせる関数を出す。
-     * Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は ide/docs/ide-chain.md「テストの規約」の
+     * Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は docs/test-conventions.md
      * 「担保すること」）。
      *
      * 出すのは、フローごとの構造体 <Op>FlowCase、フローごとにメソッド一つ（宣言順）を持つインターフェース FlowCases、関数
@@ -94,12 +94,12 @@ namespace hozo.godesign {
      *   名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #351）。
      * - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
      *
-     * 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、IDE_ADR100、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
+     * 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
      */
     GODESIGN_REQ3;
     /**
      * 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を
-     * 足したら、入れ物が要ることと、その中のテストが、通っていること（確かめる所は ide/docs/ide-chain.md「テストの規約」の「担保すること」）。
+     * 足したら、入れ物が要ることと、その中のテストが、通っていること（確かめる所は docs/test-conventions.md「担保すること」）。
      *
      * 要求の分類:
      *

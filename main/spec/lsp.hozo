@@ -2,6 +2,7 @@
 // 名前空間 hozo.editor、入口から入る操作の名前空間 hozo.operation。
 // この三つは、**写し。持ち主は、文書（editors/vscode/docs/editors.md、ide/docs/tools.md「ユースケース」「操作」）と、Go の型（main/internal/lsp/protocol）。
 // 生成に使うようになるまで。** 食い違えば、持ち主が正しい。どの単位の対象でもない: コードには、ならない。
+// ide/docs/ の文書は、消した（IDE の設計は、web/ide/spec/ で作り直している）。このファイルの ide/docs/ の名指しは、写した出どころの記録で、もう開けない。
 // 言語サーバーが、何を話し、何を返すか（振る舞い）の持ち主は、このファイルの末尾の、名前空間 hozo.lsp.server の要求（写しではない）。
 //
 // 分け方（同 MAIN_ADR161、MAIN_ADR162 の線: 入口と、ユースケースを分ける。フラグや、やり取りの形を知っているのは、入口だけ）:

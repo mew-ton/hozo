@@ -1,0 +1,66 @@
+// IDE は、エンジニアでない人が、プロジェクトを開いて設計する道具（VS Code などは「エディタ」と呼び、IDE とは呼ばない）。
+// IDE の場の、概念の水準のユースケース。場は、担い手によらず、記述の場とレビューの場に分ける（決定 WEBIDE_ADR1）。
+// 次の段で、それぞれの場に、合う作図と設計の手法を一つずつ入れて、ユースケースを細かくし、担い手（@prd.usecase.of）を付ける。
+// 引数と戻り値の model は、形をまだ決めていない。
+
+/** 記述の場: 設計として書く作図と設定。描くこと、書くことが、そのまま仕様を足す、直す */
+namespace hozo.ide.authoring {
+  /** 設計図: 設計として書く作図（設計の手法の図） */
+  model DesignDiagram {}
+  /** 設定項目 */
+  model Settings {}
+  /** 設計図か設定項目への、一つの編集 */
+  model Edit {}
+  /** 二つの版の差 */
+  model Difference {}
+  /** 並べて見比べたもの */
+  model Comparison {}
+  /** 図に残すコメント */
+  model Comment {}
+
+  /** 設定項目を編集する */
+  export fn editSettings(settings: Settings, edit: Edit): Settings;
+  /** 設計図を追加する */
+  export fn addDiagram(): DesignDiagram;
+  /** 設計図を削除する */
+  export fn removeDiagram(diagram: DesignDiagram);
+  /** 設計図を編集する */
+  export fn editDiagram(diagram: DesignDiagram, edit: Edit): DesignDiagram;
+  /** 設計図の修正差分を見比べる */
+  export fn diffDiagram(diagram: DesignDiagram): Difference;
+  /** 設計図を複数見比べる */
+  export fn compareDiagrams(diagrams: DesignDiagram[]): Comparison;
+  /** 設計図にコメントを残す */
+  export fn commentOnDiagram(diagram: DesignDiagram, comment: Comment);
+}
+
+/** レビューの場: 設計の出力として見る作図と統計。仕様から作り、仕様は変えない */
+namespace hozo.ide.review {
+  /** レビューの図: 仕様から作る作図か統計 */
+  model ReviewDiagram {}
+  /** 閲覧範囲を絞り込む条件 */
+  model Scope {}
+  /** 見つけた漏れかミス */
+  model Finding {}
+
+  /** 設計の形を見る */
+  export fn see(): ReviewDiagram;
+  /** レビューの図から設計を参照する */
+  export fn toDesign(diagram: ReviewDiagram): hozo.ide.authoring.DesignDiagram[];
+  /** 設計からレビューの図を参照する */
+  export fn fromDesign(diagram: hozo.ide.authoring.DesignDiagram): ReviewDiagram[];
+  /** レビューの図を複数見比べる */
+  export fn compareDiagrams(diagrams: ReviewDiagram[]): hozo.ide.authoring.Comparison;
+  /** レビューの図の修正差分を見比べる */
+  export fn diffDiagram(diagram: ReviewDiagram): hozo.ide.authoring.Difference;
+  /** レビューの図にコメントを残す */
+  export fn commentOnDiagram(diagram: ReviewDiagram, comment: hozo.ide.authoring.Comment);
+  /** レビューの図の閲覧範囲を、特定のスコープに絞り込む */
+  export fn narrow(diagram: ReviewDiagram, scope: Scope): ReviewDiagram;
+  /** 絞り込む条件を保存する */
+  export fn saveScope(scope: Scope);
+  /** 設計の漏れを検査する: 検査器が名指せる漏れ（error、warning）を、レビューの図の上で確かめる */
+  export fn inspect(diagram: ReviewDiagram): Finding[];
+  /** 設計のミスを探す: 人が、レビューの図（例外の行き先など、計算で分かるもの）を読み、考えていなかったことを見つける */
+  export fn search(diagram: ReviewDiagram): Finding[];
+}

@@ -16,7 +16,7 @@ type Requirements interface {
 	//     要求を持つ））。
 	//   - フローの op の形と、呼べる先と、置き場の決まりに反した仕様は、Requirement.GODESIGN_REQ6（フローは export を持つ）〜
 	//     Requirement.GODESIGN_REQ9（フローの名前空間は、操作の op を持たない）が断る。
-	//   - フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）。go-design を並べる単位が、その
+	//   - フローの名前空間は、テスト用の単位だけの対象にする（plugins/design/spec/prd.hozo「担い手の種類と、フローの名前空間」）。go-design を並べる単位が、その
 	//     テスト用の単位。
 	//
 	// 決めた決定: GODESIGN_ADR5、DESIGN_ADR43。
@@ -48,7 +48,7 @@ type Requirements interface {
 	// 指している設計: なし
 	GODESIGN_REQ2(t *testing.T)
 	// GODESIGN_REQ3 は、要求 hozo.godesign.Requirement.GODESIGN_REQ3: E2E テストの口: prd.business.flow の付いた op（フロー）ごとに、E2E テストのケースを一つ受け取る口と、それを走らせる関数を出す。
-	// Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は ide/docs/ide-chain.md「テストの規約」の
+	// Hozo が担保するのは、フローごとに、ケースが用意されていて、通っていること（確かめる所は docs/test-conventions.md
 	// 「担保すること」）。
 	//
 	// 出すのは、フローごとの構造体 <Op>FlowCase、フローごとにメソッド一つ（宣言順）を持つインターフェース FlowCases、関数
@@ -70,11 +70,11 @@ type Requirements interface {
 	//     名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #351）。
 	//   - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
 	//
-	// 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、IDE_ADR100、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
+	// 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
 	// 指している設計: なし
 	GODESIGN_REQ3(t *testing.T)
 	// GODESIGN_REQ4 は、要求 hozo.godesign.Requirement.GODESIGN_REQ4: 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を
-	// 足したら、入れ物が要ることと、その中のテストが、通っていること（確かめる所は ide/docs/ide-chain.md「テストの規約」の「担保すること」）。
+	// 足したら、入れ物が要ることと、その中のテストが、通っていること（確かめる所は docs/test-conventions.md「担保すること」）。
 	//
 	// 要求の分類:
 	//
@@ -217,7 +217,7 @@ type Requirements interface {
 	// Unreferenced は、要求 prd.contracts.RequirementTests.Unreferenced: どこからも指されていない要求。
 	//
 	// 要求のうち、指している設計（`RequirementTests.Traces`）が一つもないものごとに、断らずに、warning を一つ返す。辿る先のない要求は、穴
-	// （ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、止めないため。
+	// （docs/test-conventions.md「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、止めないため。
 	// トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。
 	// 指している設計: なし
 	Unreferenced(t *testing.T)
@@ -260,7 +260,7 @@ type Requirements interface {
 	// 指している設計: なし
 	Calls(t *testing.T)
 	// Home は、要求 prd.contracts.FlowTests.Home: フローを持つ名前空間は、操作の op を持たない。フローを持つ名前空間 N に、操作の op（単位の対象でないものも。フローでもある op も）が
-	// ある仕様は、断る: フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）ので、操作の op は、
+	// ある仕様は、断る: フローの名前空間は、テスト用の単位だけの対象にする（このファイルの頭の「担い手の種類と、フローの名前空間」）ので、操作の op は、
 	// 別の名前空間に置く。
 	// 指している設計: なし
 	Home(t *testing.T)

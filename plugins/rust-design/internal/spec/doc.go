@@ -7,7 +7,7 @@
 // 要求ごとの、テストの入れ物を受け取る口（Requirement.RUSTDESIGN_REQ3（要求の、テストの入れ物の口））。Rust の基底 rust（plugins/rust/spec/rust.hozo）に相乗りする。名前と置き場は、基底の規則の写し plugins/rust/rustlang で求める
 // （基底の出力は見ない。plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
-// 言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は ide/docs/ide-chain.md「テストの規約」の「E2E テスト」「要求のテスト」で、
+// 言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は docs/test-conventions.md「E2E テスト」「要求のテスト」で、
 // 口を出すトランスパイラが言語に依らず守ることの持ち主は、語彙 prd の約束（plugins/design/spec/prd.hozo）: 要求のテストの入れ物（どのケースが要求か、
 // 指している設計、二つの warning）は prd.contracts.RequirementTests（決定 DESIGN_ADR42）、フローの E2E テスト（どの op がフローか、口の振る舞い、
 // フローを断る条件）は prd.contracts.FlowTests（決定 DESIGN_ADR43）。ここは、その Rust の形。
