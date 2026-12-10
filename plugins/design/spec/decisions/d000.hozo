@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR43）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR44）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR43 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR44 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -886,5 +886,25 @@ namespace hozo.decisions {
     @adr.amends(Decision000.DESIGN_ADR42)
     @adr.proposed
     DESIGN_ADR43;
+
+    /**
+     * 要求のテストの入れ物の口を出すトランスパイラは、要求（オプション `requirements` に並べた分類のケースのうち、印 `prd.retired` の付いていない
+     * もの）が一つもない単位に、warning を一つ返す（約束 `prd.contracts.RequirementTests.Empty`）。`requirements` が空の単位も、並べた分類の
+     * ケースが、どれも印 `prd.retired` の付いたものの単位も、当たる。単位がフローを持てば返さないことと、仕様を断る error を返すときは返さない
+     * ことは、変わらない。
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: GODESIGN_ADR5
+     *
+     * @adr.context 約束 `prd.contracts.RequirementTests.Empty` は、warning の条件を「`requirements` が空」と言っていた（決定 DESIGN_ADR42。
+     *   Go のトランスパイラ `go-design` の決定 GODESIGN_ADR5 も、同じ条件）。`requirements` に分類を並べても、そのケースが、どれも印
+     *   `prd.retired`（なくした要求）の付いたものなら、要求は一つもなく、入れ物の口は出ない。その単位には、warning が返らなかった
+     * @adr.consequence 要求を、みな なくした単位も、warning を返す。言語ごとのトランスパイラは、warning の文面で、どちらの場合かを言い分けて
+     *   よい。出すファイルは、変わらない
+     * @adr.alternative warning の条件を「`requirements` が空」にする: 要求を、みな なくして、要求のテストが一つも要らなくなったことが、知らされない。
+     *   warning の目的（入れ物の口が出ないことを知らせる）に当たる場合を、取りこぼす
+     */
+    @adr.amends(Decision000.DESIGN_ADR42)
+    @adr.proposed
+    DESIGN_ADR44;
   }
 }

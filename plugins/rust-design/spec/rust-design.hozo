@@ -232,7 +232,7 @@ namespace hozo.rustdesign {
     /**
      * rust-design を並べた単位は、フローか、要求を持つ。
      *
-     * オプション `requirements` が空の単位の warning と、単位がフローを持てば返さないことは、約束 `prd.contracts.RequirementTests.Empty`
+     * 要求が一つもない単位の warning と、単位がフローを持てば返さないことは、約束 `prd.contracts.RequirementTests.Empty`
      * （`plugins/design/spec/prd.hozo`）。ファイルは `Requirement.RUSTDESIGN_REQ2`（出力）のとおり。仕様を断る error を一つでも返すときは、返さない。
      */
     RUSTDESIGN_REQ8;

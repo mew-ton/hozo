@@ -208,8 +208,9 @@ namespace hozo.godesign {
     /**
      * go-design を並べた単位の名前空間は、フローか、要求を持つ。
      *
-     * オプション requirements が空の単位の warning と、単位がフローを持てば返さないことは、約束 prd.contracts.RequirementTests.Empty
-     * （plugins/design/spec/prd.hozo）。フローも要求もない単位は、ファイルを、出さない。断る error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。基底のオプション module が
+     * 要求が一つもない単位の warning と、単位がフローを持てば返さないことは、約束 prd.contracts.RequirementTests.Empty
+     * （plugins/design/spec/prd.hozo）。出すファイルは、Requirement.GODESIGN_REQ1（対象）のとおり（フローがなく、オプション requirements が空の単位は、
+     * ファイルを出さない）。断る error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。基底のオプション module が
      * ないときも、この warning は、返す。
      */
     GODESIGN_REQ13;
