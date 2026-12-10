@@ -37,7 +37,7 @@ var goldenFixtures = []struct {
 
 // golden は、要求のケース req の入力（goldenFixtures の req と also）ごとに、出力がゴールデン testdata/<名前>/expected/ とバイト単位で
 // 同じこと、どの入力にも言える形（checkShape）であること、同じ View から同じバイト列を返すこと、基底 rust の出力と合わせてコンパイルできる
-// （rusttest.Build: rustfmt --check、clippy、cargo check）ことを確かめる。
+// （rusttest.Build: rustfmt --check、clippy、cargo check）こと、出した「正規表現を作れることのテスト」が走って通ることを確かめる。
 func golden(t *testing.T, req string) {
 	t.Helper()
 	for _, fx := range goldenFixtures {
@@ -61,6 +61,21 @@ func golden(t *testing.T, req string) {
 			}
 			if out, err := build(t, views, files, nil, "check", "--locked"); err != nil {
 				t.Errorf("生成したコードが cargo check を通らない: %v\n%s", err, out)
+			}
+			// 出した「正規表現を作れることのテスト」（Requirement.RUSTVALID_REQ2）は、コンパイルでき、走って、通る: モジュール pattern_tests を
+			// 持つファイルの数だけ、テストが走る
+			modules := 0
+			for _, content := range files {
+				modules += strings.Count(content, "\nmod pattern_tests {\n")
+			}
+			if modules > 0 {
+				out, err := build(t, views, files, nil, "test", "--locked", "--lib", "pattern_tests::patterns_compile")
+				if err != nil {
+					t.Errorf("出した、正規表現を作れることのテストが落ちた: %v\n%s", err, out)
+				}
+				if want := fmt.Sprintf("test result: ok. %d passed", modules); !strings.Contains(out, want) {
+					t.Errorf("走った、正規表現を作れることのテストの数が、%d でない:\n%s", modules, out)
+				}
 			}
 		})
 	}

@@ -266,7 +266,7 @@ impl Pattern {
     /// # Panics
     ///
     /// 正規表現を作れないとき。正規表現は、クレート `regex` で作り、作れる正規表現の上限は、`regex` の既定のまま（作った後の大きさで
-    /// 10 MiB、括弧の入れ子の深さで 250）。`rust-valid` が書く正規表現が、作れないのは、この上限のどちらかを超えるときだけで、`rust-valid` が出すテスト
+    /// 10 MiB、正規表現の木の入れ子の深さで 250: 括弧のほか、繰り返し、連接、選択、角括弧の文字の集まりも、一段と数える）。`rust-valid` が書く正規表現は、`regex` の文法に合う。作れないのは、この上限のどちらかを超えるときで、`rust-valid` が出すテスト
     /// `pattern_tests::patterns_compile` が、`cargo test` で、それを見つける（`plugins/rust-valid/spec/rust-valid.hozo` の
     /// `Requirement.RUSTVALID_REQ5` の「正規表現を、何で作るか」。決定 RUSTVALID_ADR10）。
     pub fn is_match(&self, v: &str) -> bool {
@@ -440,23 +440,33 @@ mod tests {
 
     // クレート regex が作れない大きさの正規表現（作った後の大きさの上限は、regex の既定の 10 MiB）は、初めて使うときに、
     // 正規表現を名指しして、パニックする（plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ5 の
-    // 「正規表現を、何で作るか」。決定 RUSTVALID_ADR10）。rust-valid が出すテストは、これで落ちる
+    // 「正規表現を、何で作るか」。決定 RUSTVALID_ADR10）
     #[test]
-    #[should_panic(expected = r#"正規表現 "(?:[\\x{80}-\\x{10FFFF}]{1000}){1000}" を作れない: "#)]
+    #[should_panic(expected = r#"正規表現 "(?:[\\x{80}-\\x{10FFFF}]{1000}){1000}" を作れない: Compiled regex exceeds size limit"#)]
     fn a_pattern_over_the_size_limit_panics_on_first_use() {
         static TOO_LARGE: Pattern = Pattern::new(r"(?:[\x{80}-\x{10FFFF}]{1000}){1000}");
         let _ = TOO_LARGE.is_match("");
     }
 
-    // 括弧の入れ子が、regex の既定の上限（250）より深い正規表現も、同じく、初めて使うときに、パニックする。250 までは、作れる
+    // 木の入れ子が、regex の既定の上限（250）より深い正規表現も、同じく、初めて使うときに、パニックする。一文字を、括弧 250 段で
+    // 包んだものは、作れ、251 段では、作れない。括弧のほか、連接と繰り返しも、一段と数える: 二文字を、括弧 250 段で包んだものと、
+    // 二文字を、括弧と繰り返し `(?:…)*` の 125 段で包んだものは、作れない
     #[test]
     fn a_pattern_nested_deeper_than_the_limit_panics_on_first_use() {
-        let nested =
-            |depth: usize| -> &'static str { Box::leak(format!("{}a{}", "(?:".repeat(depth), ")".repeat(depth)).into_boxed_str()) };
-        assert!(Pattern::new(nested(250)).is_match("a"));
-        let too_deep = std::panic::catch_unwind(|| Pattern::new(nested(251)).is_match("a"));
-        let message = *too_deep.unwrap_err().downcast::<String>().unwrap();
-        assert!(message.starts_with("正規表現 \"(?:(?:"), "{message}");
-        assert!(message.contains("を作れない: "), "{message}");
+        let nested = |open: &str, depth: usize, inner: &str, close: &str| -> &'static str {
+            Box::leak(format!("{}{inner}{}", open.repeat(depth), close.repeat(depth)).into_boxed_str())
+        };
+        assert!(Pattern::new(nested("(?:", 250, "a", ")")).is_match("a"));
+        for too_deep in [
+            nested("(?:", 251, "a", ")"),
+            nested("(?:", 250, "ab", ")"),
+            nested("(?:", 125, "ab", ")*"),
+        ] {
+            let panicked = std::panic::catch_unwind(|| Pattern::new(too_deep).is_match("a"));
+            let message = *panicked.unwrap_err().downcast::<String>().unwrap();
+            assert!(message.starts_with("正規表現 \"(?:(?:"), "{message}");
+            assert!(message.contains("を作れない: "), "{message}");
+            assert!(message.contains("exceed the maximum number of nested"), "{message}");
+        }
     }
 }
