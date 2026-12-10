@@ -1,4 +1,4 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR167）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR166）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
@@ -1972,30 +1972,5 @@ namespace hozo.decisions {
     @adr.amends(Decision100.LANG_ADR124)
     @adr.proposed
     LANG_ADR166;
-
-    /**
-     * 値の JSON を読む側は、文字列の中の、片方だけのサロゲート（対にせずに逃がした `\ud800`〜`\udfff`。`"\ud800"`、`"\udc00a"`）を、
-     * 読めない値にする。JSON の入れ子（配列とオブジェクト）は、128 段まで読み、128 段より深ければ（129 段から）、読めない値にする（`[]` が
-     * 1 段、`[[]]` が 2 段）。どちらも、JSON の全体に掛かる: キーにも、値にも、`unknown` の値の中にも、読む側が無視するキーの
-     * 値の中にも（約束 `language.contracts.Base.JSON`）。
-     *
-     * @adr.context 約束 `language.contracts.Base.JSON` は、片方だけのサロゲートも、入れ子の深さも、言っていなかった。基底 `go`
-     *   は、片方だけのサロゲートを U+FFFD に置き換えて読み、入れ子を 10000 段まで読んでいた（Go の `encoding/json` の振る舞い）。
-     *   基底 `rust` は、片方だけのサロゲートを、読む値の中では、読めない値にし、無視するキーの値の中では、見ずに読み飛ばして
-     *   いた。入れ子は、読む値の中では 127 段まで読み、無視するキーの値の中では、深さを数えずに読み飛ばしていた（Rust の
-     *   `serde_json` の振る舞い）。
-     *   同じ JSON を、基底によって、読めたり、読めなかったりした。
-     * @adr.consequence 片方だけのサロゲートは、どの基底でも、読めない値で、U+FFFD に置き換えて読む基底は、ない。入れ子の
-     *   深さは、読む前に、JSON の字を数えて決まる: 読む型（`unknown` か、model か）にも、キーを無視するかにも、よらない。
-     *   書く側は、128 段より深い値を、書ける（書くことは、失敗しない）が、その JSON は、読めない値。
-     * @adr.alternative 片方だけのサロゲートを、U+FFFD に置き換えて読む: 読んで書くと、元の字と違う字になり、書いた側が送った
-     *   値が、黙って変わる
-     * @adr.alternative 深さの上限を、基底ごとに決める: 同じ JSON が、基底によって、読めたり、読めなかったりする
-     * @adr.alternative 深さを、型に照らして読む位置だけで数える（`unknown` の値の中と、無視するキーの値の中は、数えない）: その位置は、
-     *   基底の JSON の読み手（Go の `encoding/json`、Rust の `serde_json`）がたどり、上限は、読み手ごとに違う（Go は 10000 段、Rust は
-     *   `unknown` の中で 127 段、無視するキーの値の中では上限がない）。同じ JSON が、基底によって、読めたり、読めなかったりする
-     */
-    @adr.proposed
-    LANG_ADR167;
   }
 }

@@ -1,4 +1,4 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR84）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR83）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
@@ -2319,32 +2319,5 @@ namespace hozo.decisions {
     @adr.amends(Decision000.RUST_ADR4)
     @adr.proposed
     RUST_ADR83;
-
-    /**
-     * `hozo-runtime` の、JSON を読む入口 `hozo_runtime::json::from_str` と `from_slice` は、読む前に、JSON の全体の字を一度
-     * 見て、片方だけのサロゲート（対にせずに逃がした `\ud800`〜`\udfff`）と、128 段を超える入れ子（配列とオブジェクト）を、
-     * 読めない値にする（約束 `language.contracts.Base.JSON`。決定 LANG_ADR167）。その後で、値を読む `serde_json::Deserializer`
-     * は、入れ子の深さの上限を外して（`serde_json` の feature `unbounded_depth` の `disable_recursion_limit`）使う: 深さは、先に
-     * 見て、128 段までに限ってある。
-     *
-     * 包む型 `hozo_runtime::json::Of<T>` を、人のコードが、自分の serde の型の中に置いて読むときは、入口を通らない。そのときの
-     * 片方だけのサロゲートと、入れ子の深さは、人が使う読み手の決まりで決まる（`serde_json::from_str` なら、片方だけのサロゲートは、
-     * 読む文字列では誤りで、読み飛ばす値では見ない。入れ子は、読む値では 127 段まで、読み飛ばす値では上限がない）。
-     *
-     * @adr.context `from_str` と `from_slice` は、`serde_json::Deserializer` で、そのまま読んでいた。`serde_json` は、片方だけの
-     *   サロゲートを、読む文字列では誤りにし、読み飛ばす値（無視するキーの値）では見ない。入れ子は、読む値では 127 段まで読み
-     *   （128 段目に入るときに、誤りにする）、読み飛ばす値では、深さを数えない。決定 LANG_ADR167 は、約束 `Base.JSON` の入れ子の
-     *   上限を、どの位置でも 128 段と決めた。
-     * @adr.consequence `hozo-runtime` を使うビルドでは、`serde_json` の feature `unbounded_depth` が有効になる（feature は、同じ
-     *   ビルドの中で一つにまとまる）。この feature は、メソッド `disable_recursion_limit` を足すだけで、呼ばない読み手の上限は、
-     *   変わらない。入口で読む JSON は、字を二度たどる（一度目は、深さとサロゲートを見るだけ）。
-     * @adr.alternative 値を読む途中で、深さを数える（`Json::read` の impl に、深さを渡す）: 無視するキーの値と、`unknown`
-     *   （`serde_json::Value`）の中は、`serde_json` が読むので、そこの深さを数えられない
-     * @adr.alternative `serde_json` の上限（127 段）を使う: 約束 `Base.JSON` の 128 段と、一段違う
-     * @adr.alternative `Of<T>` の `Deserialize` の impl でも、深さとサロゲートを見る: serde の `Deserializer` は、字を渡さない
-     *   ので、`Of<T>` は、読む前の字を見られない
-     */
-    @adr.proposed
-    RUST_ADR84;
   }
 }

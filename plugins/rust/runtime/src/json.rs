@@ -73,9 +73,7 @@ pub(crate) fn to_string_pretty<T: Json>(v: &T) -> Result<String, serde_json::Err
 
 /// JSON の文字列から、値を読む。値の後ろに、空白でないものが続けば、誤り。
 pub fn from_str<T: Json>(s: &str) -> Result<T, serde_json::Error> {
-    check_text(s.as_bytes())?;
     let mut d = serde_json::Deserializer::from_str(s);
-    d.disable_recursion_limit();
     let v = T::read(&mut d)?;
     d.end()?;
     Ok(v)
@@ -83,66 +81,10 @@ pub fn from_str<T: Json>(s: &str) -> Result<T, serde_json::Error> {
 
 /// JSON のバイト列から、値を読む。値の後ろに、空白でないものが続けば、誤り。
 pub fn from_slice<T: Json>(b: &[u8]) -> Result<T, serde_json::Error> {
-    check_text(b)?;
     let mut d = serde_json::Deserializer::from_slice(b);
-    d.disable_recursion_limit();
     let v = T::read(&mut d)?;
     d.end()?;
     Ok(v)
-}
-
-// 読める入れ子（配列とオブジェクト）の深さの上限（約束 `Base.JSON`。決定 LANG_ADR167）。
-const MAX_DEPTH: usize = 128;
-
-// 読む前に、JSON の全体の字を見て、128 段を超える入れ子と、片方だけのサロゲート（対にせずに逃がした `\ud800`〜`\udfff`）を、
-// 誤りにする（約束 `Base.JSON` の「読めない JSON の字」。決定 RUST_ADR84）。`serde_json` が読み飛ばす値（無視するキーの値）の
-// 中も、ここで見る。JSON として正しいかは、見ない: 正しくない JSON は、ここか `serde_json` の、どちらかが誤りにする（`\u` の
-// 後ろが 16 進の 4 字でなければ、ここで見るのをやめ、`serde_json` に任せる。誤りの文は、どちらが先に止まるかで違う）。
-fn check_text(b: &[u8]) -> Result<(), serde_json::Error> {
-    use serde::de::Error as _;
-    let hex4 = |at: usize| -> Option<u32> {
-        let digits = std::str::from_utf8(b.get(at..at + 4)?).ok()?;
-        u32::from_str_radix(digits, 16).ok()
-    };
-    let mut depth = 0usize;
-    let mut i = 0;
-    while i < b.len() {
-        match b[i] {
-            b'[' | b'{' => {
-                depth += 1;
-                if depth > MAX_DEPTH {
-                    return Err(serde_json::Error::custom(format!("JSON nested deeper than {MAX_DEPTH} levels")));
-                }
-            }
-            b']' | b'}' => depth = depth.saturating_sub(1),
-            b'"' => {
-                i += 1;
-                while i < b.len() && b[i] != b'"' {
-                    if b[i] == b'\\' {
-                        i += 1;
-                        if b.get(i) == Some(&b'u') {
-                            let Some(r) = hex4(i + 1) else { return Ok(()) };
-                            i += 4;
-                            if (0xD800..=0xDFFF).contains(&r) {
-                                // 上のサロゲートの直後に、逃がした下のサロゲートが続くときだけ、対
-                                let paired = r <= 0xDBFF
-                                    && b.get(i + 1..i + 3) == Some(b"\\u")
-                                    && hex4(i + 3).is_some_and(|low| (0xDC00..=0xDFFF).contains(&low));
-                                if !paired {
-                                    return Err(serde_json::Error::custom(format!("lone surrogate \\u{r:04x} in JSON string")));
-                                }
-                                i += 6;
-                            }
-                        }
-                    }
-                    i += 1;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    Ok(())
 }
 
 // ---- 基底が出さない型 ----
@@ -1935,69 +1877,5 @@ mod tests {
         needs_serde::<Of<Point>>();
         assert_eq!(serde_json::to_string(&Of(Point { x: 1 })).unwrap(), r#"{"x":1}"#);
         assert_eq!(serde_json::from_str::<Of<Point>>(r#"{"x":1}"#).unwrap().0, Point { x: 1 });
-    }
-
-    // 配列を n 段に入れ子にした JSON（`[]` が 1 段）。
-    fn deep(n: usize) -> String {
-        format!("{}{}", "[".repeat(n), "]".repeat(n))
-    }
-
-    // 約束 `Base.JSON` の「読めない JSON の字」（決定 LANG_ADR167。読み方は決定 RUST_ADR84）: 片方だけのサロゲートと、
-    // 128 段を超える入れ子は、JSON の全体のどこにあっても、読めない値。plugins/go/runtime の json_test.go の
-    // TestUnmarshalJSONUnreadableText と、同じ場合（入力は、読む型に合わせて違う）
-    #[test]
-    fn unreadable_text_is_unreadable_anywhere() {
-        for bad in [
-            r#""\ud800""#,
-            r#""\udfff""#,
-            r#""\ud800a""#,
-            r#""\ud800\u0041""#,
-            r#""\ud800\ud800""#,
-            r#""\udc00\ud800""#,
-            r#""\udc00\udc00""#,
-            r#""\uD800""#,
-        ] {
-            assert!(from_str::<String>(bad).is_err(), "{bad}");
-            assert!(from_slice::<String>(bad.as_bytes()).is_err(), "{bad}");
-        }
-        let objects = |n: usize| format!("{}1{}", r#"{"a":"#.repeat(n), "}".repeat(n));
-        let unreadable = |bad: &str| from_str::<Line>(bad).is_err() && from_slice::<Line>(bad.as_bytes()).is_err();
-        for bad in [
-            r#"{"kind":"line","id":1,"note":"\ud800"}"#.to_string(),
-            r#"{"kind":"line","id":1,"future":"\ud800"}"#.to_string(),
-            r#"{"kind":"line","id":1,"future":"\udc00\udc00"}"#.to_string(),
-            r#"{"kind":"line","id":1,"future":[{"a":"\udfff"}]}"#.to_string(),
-            r#"{"kind":"line","id":1,"\ud800":1}"#.to_string(),
-            format!(r#"{{"kind":"line","id":1,"future":{}}}"#, deep(128)),
-        ] {
-            assert!(unreadable(&bad), "{bad:.80}");
-        }
-        assert!(from_str::<BTreeMap<String, String>>(r#"{"\ud800":"v"}"#).is_err());
-        for bad in [
-            r#"[1,{"a":"\ud800"}]"#.to_string(),
-            r#"{"\udc00":1}"#.to_string(),
-            deep(129),
-            objects(129),
-        ] {
-            assert!(from_str::<serde_json::Value>(&bad).is_err(), "{bad:.80}");
-            assert!(from_slice::<serde_json::Value>(bad.as_bytes()).is_err(), "{bad:.80}");
-        }
-        assert!(from_str::<Vec<serde_json::Value>>(&deep(129)).is_err());
-        // 対のサロゲート、逃がした \ の後の字、文字列の中の括弧は、読める
-        for (text, want) in [
-            (r#""\ud83d\ude00""#.to_string(), "😀".to_string()),
-            (r#""\uD83D\uDE00""#.to_string(), "😀".to_string()),
-            (r#""\\ud800""#.to_string(), r"\ud800".to_string()),
-            ("\"😀\"".to_string(), "😀".to_string()),
-            (format!("\"{}\"", "[".repeat(200)), "[".repeat(200)),
-        ] {
-            assert_eq!(from_str::<String>(&text).unwrap(), want, "{text:.80}");
-        }
-        // 128 段までは、読める
-        assert!(from_str::<serde_json::Value>(&deep(128)).is_ok());
-        assert!(from_slice::<serde_json::Value>(deep(128).as_bytes()).is_ok());
-        assert!(from_str::<serde_json::Value>(&objects(128)).is_ok());
-        let text = format!(r#"{{"kind":"line","id":7,"future":{}}}"#, deep(127));
-        assert_eq!(from_str::<Line>(&text).unwrap(), Line { id: 7, note: None });
     }
 }
