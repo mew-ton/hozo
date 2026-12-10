@@ -66,13 +66,19 @@ namespace hozo.ide.authoring.requirements {
   model RequirementList {}
   /** op、model、状態、効果、read、例外のどれか */
   model DesignElement {}
+  model Category {}
+  model DesignSummary {}
 
   export fn addRequirement(list: RequirementList, text: string): Requirement;
   export fn editRequirement(requirement: Requirement, text: string): Requirement;
   export fn retireRequirement(requirement: Requirement, replacedBy: Requirement[]);
   export fn linkToRequirement(requirement: Requirement, element: DesignElement);
   export fn unlinkFromRequirement(requirement: Requirement, element: DesignElement);
+  export fn categorize(requirement: Requirement, category: Category);
+  export fn searchRequirements(list: RequirementList, query: string): Requirement[];
+  export fn summarizeDesign(requirement: Requirement): DesignSummary;
   export fn toDesign(requirement: Requirement): DesignElement[];
+  export fn toRequirement(diagram: hozo.ide.authoring.DesignDiagram): Requirement[];
 }
 
 namespace hozo.ide.review.requirements {
