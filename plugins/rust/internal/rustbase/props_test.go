@@ -35,6 +35,11 @@ func withConfig(view *ir.View, change func(c *ir.NamespaceConfig)) *ir.View {
 		options[name] = copied
 	}
 	v.Config.Options = options
+	languageOptions := ir.TranspilerOptions{}
+	for name, table := range view.Config.LanguageOptions {
+		languageOptions[name] = table
+	}
+	v.Config.LanguageOptions = languageOptions
 	v.Config.Transpilers = append([]string(nil), view.Config.Transpilers...)
 	change(&v.Config)
 	return &v
@@ -534,6 +539,23 @@ func TestInternal(t *testing.T) {
 	files, diags, err := Emit(request(&v))
 	if err != nil || len(files) != 0 || len(diags) != 1 || diags[0].Code != codeInternal {
 		t.Errorf("files=%d 診断=%+v err=%v, want RUST-INTERNAL が一つ", len(files), diags, err)
+	}
+}
+
+// TestOwnFillsNotCounted は、Requirement.RUST_REQ4 の「確かめる口」: rust 自身のマニフェストの language_options が fills に "validate" を
+// 書いていても、埋める相乗りに数えない（入力 validate の、埋める相乗りがない単位と、同じ出力）。
+func TestOwnFillsNotCounted(t *testing.T) {
+	view := loadViews(t, "validate")[0]
+	want, wantDiags, err := Emit(request(view))
+	if err != nil || len(wantDiags) != 0 {
+		t.Fatalf("診断=%+v err=%v", wantDiags, err)
+	}
+	v := withConfig(view, func(c *ir.NamespaceConfig) {
+		c.LanguageOptions["rust"] = ir.Options{"fills": []any{"validate"}}
+	})
+	got, diags, err := Emit(request(v))
+	if err != nil || len(diags) != 0 || !reflect.DeepEqual(got, want) {
+		t.Errorf("rust 自身の fills で、出力が変わった（診断=%+v err=%v）", diags, err)
 	}
 }
 
