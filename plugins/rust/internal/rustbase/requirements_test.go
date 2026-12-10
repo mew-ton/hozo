@@ -175,6 +175,7 @@ func (requirements) RUST_REQ12(t *testing.T) {
 	t.Run("missingCaseDoesNotCompile", missingCaseDoesNotCompile)
 	t.Run("noTestkitWithoutTests", noTestkitWithoutTests)
 	t.Run("coverage", coverage)
+	t.Run("realCoverage", realCoverage)
 }
 
 // RUST_REQ13 の、にせものの振る舞い: 言われていないにせもの、言われたにせもの、呼ばれた引数、入口の確かめと is
