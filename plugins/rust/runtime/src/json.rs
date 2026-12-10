@@ -9,6 +9,12 @@
 //! 扱い。同じキーを二度持つオブジェクトは、後の値を読む: model、インデックスの model、`unknown`、union のアームを決める印のキーと
 //! 決め手のキーの、どれも。model とインデックスの model は、キーが出るたびに、値を、その位置の型で読むので、前の値も、型に
 //! 合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。`unknown` は、`serde_json::Value` と同じく、前の値を捨てる。
+//!
+//! キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形（feature
+//! `arbitrary_precision`）なので、JSON の字に書いてあっても、数として読む（決定 RUST_ADR85）: `unknown` の位置では、値が数の字の
+//! 文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。整数の位置では、値が整数の字なら、その整数。そのほかの
+//! 型の位置では、その型の読み方のまま。union の値の中では、どの位置でも、先に `unknown` として読む。最初のキーでなければ、
+//! ほかのオブジェクトと同じ。位置ごとの読み方の全体は、`plugins/rust/spec/decisions/d000.hozo` の決定 RUST_ADR85。
 
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::ser::{SerializeMap, SerializeSeq, Serializer};
@@ -690,8 +696,17 @@ impl<'de> Deserializer<'de> for &'de Tree {
         deserialize_char deserialize_str deserialize_string deserialize_bytes deserialize_byte_buf deserialize_unit
     }
 
+    // オブジェクトを読む頼み（model、インデックスの model）に、預かった数は、渡さない: `number_any` は、数を、数の表（`visit_map`）
+    // として渡すことがあり、オブジェクトを読む側が、それを、キー一つのオブジェクトとして受けてしまう。
+    fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        match self {
+            Tree::Leaf(serde_json::Value::Number(_)) => Err(de::Error::invalid_type(de::Unexpected::Other("数"), &v)),
+            _ => self.deserialize_any(v),
+        }
+    }
+
     serde::forward_to_deserialize_any! {
-        unit_struct seq tuple tuple_struct map struct identifier ignored_any
+        unit_struct seq tuple tuple_struct struct identifier ignored_any
     }
 }
 
@@ -1754,6 +1769,74 @@ mod tests {
             let got = serde::Deserializer::deserialize_map(&tree, Floats).ok();
             assert_eq!(got, want, "{text}");
         }
+    }
+
+    // JSON の字に書いてある、キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` の読み方のまま、数として
+    // 読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ5 の「何で読むか」。決定 RUST_ADR85）
+    #[test]
+    fn an_object_starting_with_the_number_key_reads_as_a_number() {
+        let one = r#"{"$serde_json::private::Number":"1.5"}"#;
+        let seven = r#"{"$serde_json::private::Number":"7"}"#;
+        // unknown: 値が数の字の文字列で、キーがそれ一つなら、その数。書くと、数
+        let v = from_str::<serde_json::Value>(one).unwrap();
+        assert_eq!(v, from_str::<serde_json::Value>("1.5").unwrap());
+        assert_eq!(to_string(&v).unwrap(), "1.5");
+        // unknown: 値が数の字でないか、後ろに別のキーが続けば、読めない値
+        for text in [
+            r#"{"$serde_json::private::Number":"abc"}"#,
+            r#"{"$serde_json::private::Number":1}"#,
+            r#"{"$serde_json::private::Number":"1.5","a":"b"}"#,
+        ] {
+            assert!(from_str::<serde_json::Value>(text).is_err(), "{text}");
+        }
+        // int: 値が、Rust の i64 の字（符号と数字だけ。頭の 0 も読む）で、キーがそれ一つなら、その整数
+        assert_eq!(from_str::<i64>(seven).unwrap(), 7);
+        for (value, want) in [("+7", 7), ("007", 7), ("-0", 0), ("-9223372036854775808", i64::MIN)] {
+            let text = format!(r#"{{"$serde_json::private::Number":"{value}"}}"#);
+            assert_eq!(from_str::<i64>(&text).unwrap(), want, "{text}");
+        }
+        for text in [
+            one,
+            r#"{"$serde_json::private::Number":"1e2"}"#,
+            r#"{"$serde_json::private::Number":"9223372036854775808"}"#,
+            r#"{"$serde_json::private::Number":"7","a":1}"#,
+        ] {
+            assert!(from_str::<i64>(text).is_err(), "{text}");
+        }
+        // そのほかの型は、その型の読み方のまま
+        assert!(from_str::<f64>(one).is_err());
+        assert!(from_str::<String>(one).is_err());
+        assert!(from_str::<Point>(one).is_err());
+        assert_eq!(
+            from_str::<BTreeMap<String, String>>(one).unwrap(),
+            BTreeMap::from([(String::from("$serde_json::private::Number"), String::from("1.5"))])
+        );
+        // union の値の中（預かった値）では、先に unknown として読む: 数になれば、その位置の型は、数が書いてあったときと同じに読む
+        let buffered = |text: &str| buffer(&mut serde_json::Deserializer::from_str(text)).unwrap();
+        assert_eq!(buffered(one).read::<f64, serde_json::Error>().unwrap(), 1.5);
+        assert_eq!(buffered(seven).read::<i64, serde_json::Error>().unwrap(), 7);
+        assert!(buffered(one).read::<String, serde_json::Error>().is_err());
+        // 預かった数（書いてあった数でも、数として読んだオブジェクトでも）は、model と、インデックスの model の位置では、読めない値
+        // （約束 language.contracts.Base.JSON: オブジェクトでなければ、読めない値）
+        for text in ["1.5", "-0", "18446744073709551616", one] {
+            assert!(
+                buffered(text).read::<BTreeMap<String, String>, serde_json::Error>().is_err(),
+                "{text}"
+            );
+            assert!(buffered(text).read::<Point, serde_json::Error>().is_err(), "{text}");
+            assert!(
+                buffered(text).read::<Vec<BTreeMap<String, String>>, serde_json::Error>().is_err(),
+                "{text}"
+            );
+        }
+        assert!(buffered("[1.5]")
+            .read::<Vec<BTreeMap<String, String>>, serde_json::Error>()
+            .is_err());
+        // 最初のキーでなければ、ほかのオブジェクトと同じ
+        assert_eq!(
+            from_str::<serde_json::Value>(r#"{"a":"b","$serde_json::private::Number":"1.5"}"#).unwrap(),
+            json!({"a": "b", "$serde_json::private::Number": "1.5"})
+        );
     }
 
     // 数は、どこから読んでも、数（`serde_json` の feature `arbitrary_precision` で、数の表として届いても。決定 RUST_ADR68）:

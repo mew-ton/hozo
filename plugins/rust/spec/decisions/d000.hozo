@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR84）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR85）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR84 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR85 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -2352,5 +2352,42 @@ namespace hozo.decisions {
     @adr.amends(Decision000.RUST_ADR33, Decision000.RUST_ADR65)
     @adr.proposed
     RUST_ADR84;
+
+    /**
+     * `hozo-runtime` は、JSON の字に書いてある、キー `$serde_json::private::Number` で始まるオブジェクトを、`serde_json` の読み方の
+     * まま、数として読む。`hozo-runtime` は、JSON の字に書いてあったこのオブジェクトを、`serde_json` が数を渡す形と見分ける処理を、
+     * 持たない。
+     *
+     * | 読む位置 | `{"$serde_json::private::Number":"1.5"}` の読み方 |
+     * |---|---|
+     * | `unknown` | 値が数の字の文字列で、キーがそれ一つなら、その数（例は、数 `1.5`。書くと `1.5`）。値が数の字でないか、後ろに別のキーが続けば、読めない値 |
+     * | `int` | 値が、Rust の `i64` の字（符号 `+` か `-` と、数字だけ。頭の `0` も読む）で、64 ビットの範囲にあり、キーがそれ一つなら、その整数（`"7"` も `"+7"` も `"007"` も 7、`"-0"` は 0）。例の `"1.5"` と、指数を持つ `"1e2"` は、読めない値 |
+     * | そのほかの型（`float`、`string`、model、インデックスの model など） | その型の読み方のまま（`float` と `string` は、読めない値。インデックスの model は、キーと値の表） |
+     *
+     * union の値の中（アームを決めるために、`hozo-runtime` が、値を先に預かる所）では、どの位置でも、先に `unknown` の行で
+     * 読む: 数になれば、その位置の型は、JSON に数が書いてあったときと同じに読む（`float` の位置の例は、1.5。model と、
+     * インデックスの model の位置では、読めない値）。
+     *
+     * このキーが、オブジェクトの最初のキーでなければ、どの位置でも、ほかのオブジェクトと同じに読む。この読み方は、
+     * `Requirement.RUST_REQ5` の「何で読むか」と、`hozo-runtime` のモジュール `json` の説明に書く。
+     *
+     * @adr.context `hozo-runtime` は、`unknown` の数を、読んだ字の並びのまま持つために、`serde_json` の feature
+     *   `arbitrary_precision` を、いつも有効にする（決定 RUST_ADR68）。この feature の下で、`serde_json` は、JSON の数のうち、64 ビットに
+     *   入らない整数、`-0`、小数点か指数を持つ数を、読む側のコードに、キー `$serde_json::private::Number` 一つのオブジェクト（値は、数の字の文字列）の形で渡す。`hozo-runtime` は、
+     *   その形を受けて、数に戻す。JSON の字に、同じ形のオブジェクトが、じかに書いてあると、`serde_json` から届く形が、本物の数と
+     *   同じになり、`hozo-runtime` からは、見分けられない。約束 `language.contracts.Base.JSON` の `unknown` の行は、どんな JSON の
+     *   値でも読み、そのまま書く、と言い、基底 `rust` は、このオブジェクトについてだけ、その行と違う読み方をする。
+     * @adr.consequence このキーで始まるオブジェクトを、`unknown` や `int` の位置、union の値の中に持つ JSON は、基底 `rust` では、数として読めるか、
+     *   読めない値になる。約束 `Base.JSON` の `unknown` の行（どんな JSON の値でも読み、そのまま書く）は、基底 `rust` では、
+     *   このオブジェクトにだけ、当たらない。このキーは、`serde_json` の内部の印で、仕様から作ったアプリが、自分で書くことはない。
+     * @adr.alternative `hozo-runtime` が、`serde_json` に渡す前に、JSON の字を自分で走査して、このオブジェクトを見分ける: 読む
+     *   たびに、全体の走査が一回増え、`hozo-runtime` の中に、JSON の字の読み手を、もう一つ持つことになる
+     * @adr.alternative 約束 `Base.JSON` の `unknown` の行に、このキーの例外を書く: 言語に依らない約束に、一つの言語の、一つの
+     *   ライブラリの、内部の印が出る
+     * @adr.alternative feature `arbitrary_precision` を使わない: `unknown` の数が、64 ビットの浮動小数点数に丸められ、読んで
+     *   書くと、字が変わる（決定 RUST_ADR68 が、採らなかった）
+     */
+    @adr.proposed
+    RUST_ADR85;
   }
 }
