@@ -9,10 +9,16 @@ import (
 	syntoken "github.com/mew-ton/hozo/main/internal/syntax/token"
 )
 
+// typeName は、宣言の名前が、型の位置の名前（model / scalar / exception / union / classify）か。そうでなければ、実行・適用されるものの
+// 名前（NAME_REQ1、RES_REQ11 の、二つの組）。
+func (k declKind) typeName() bool {
+	return k == kindModel || k == kindScalar || k == kindException || k == kindUnion || k == kindClassify
+}
+
 // checkName は NAME_REQ1（main/docs/check.md「名前空間」。warning）: model / scalar / exception / union / classify の名前は
 // 先頭が大文字、state / op / effect / read / decorator は先頭が小文字。`_` で始まる名前も警告。語彙は対象外。
 func (a *analyzer) checkName(s *symbol) {
-	upper := s.kind == kindModel || s.kind == kindScalar || s.kind == kindException || s.kind == kindUnion || s.kind == kindClassify
+	upper := s.kind.typeName()
 	// RES_REQ7（main/docs/resolve.md「名前空間の併合と重複」）: 核の型と形の名前は、型と分類の宣言の名前にできない。
 	// 型の位置と match の by の位置は、この名前を、解決せずに読む（main/docs/grammar.md「型」）ので、宣言しても、名前だけでは指せない
 	if upper && syntoken.IsTypeName(s.name) {

@@ -203,10 +203,35 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 		a.reportDuplicate(prev, s)
 		return
 	}
+	a.checkNearDuplicate(ns, s)
 	ns.syms[s.name] = s
 	ns.order = append(ns.order, s)
 	a.syms[s.fqn] = s
 	a.checkName(s)
+}
+
+// checkNearDuplicate は RES_REQ11（main/docs/resolve.md「名前空間の併合と重複」）: 同じスコープの、同じ組（型の位置の名前か、
+// 実行・適用されるものの名前か）の宣言で、名前が、大文字・小文字と _ だけ違うものが、先にあれば、報告する。位置はユーザーの
+// ファイルの側、両方ユーザーか、両方語彙なら、後の方。どちらの宣言も、表に残す。
+func (a *analyzer) checkNearDuplicate(ns *namespace, s *symbol) {
+	folded := foldName(s.name)
+	for _, prev := range ns.order {
+		if prev.kind.typeName() != s.kind.typeName() || foldName(prev.name) != folded {
+			continue
+		}
+		loser, other := s, prev
+		if prev.vocab != s.vocab && s.vocab {
+			loser, other = prev, s
+		}
+		d := a.errorf("RES_REQ11", loser.nameSpan, "%s は、同じスコープの %s と、大文字・小文字と _ だけが違う（%s）", loser.fqn, other.name, loser.kind)
+		d.Related = append(d.Related, diag.Related{Span: other.nameSpan, Message: "もう一方の宣言"})
+		return
+	}
+}
+
+// foldName は、名前から _ を除き、小文字にしたもの（RES_REQ11 の比べ方）。
+func foldName(name string) string {
+	return strings.ToLower(strings.ReplaceAll(name, "_", ""))
 }
 
 // reportDuplicate は RES_REQ6 / NS_REQ3（main/docs/resolve.md「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
