@@ -24,6 +24,13 @@
 // （タグに omitempty のないフィールド）のキーがない JSON と、nil を持てない Go の型の位置の null は、error（読み方の全体は、
 // 同じ要求の「読む側の決まり」）。
 //
+// JSON を何で読むか（Requirement.GO_REQ5 の「何で読むか」。決定 LANG_ADR167、GO_ADR97）: 読み手は、Go の標準ライブラリの
+// encoding/json。UnmarshalJSON は、初めに json.Valid で、JSON として正しいことを確かめ、文字列（キーを含む）の字と、unknown の値の
+// 全体を、encoding/json で読む。構造体、インデックスの model のマップ、union のアームのオブジェクトは、UnmarshalJSON が自分で、キーと
+// 値に分ける。文字列の中の、字にならない並び（片方だけのサロゲート、UTF-8 として正しくないバイト）と、入れ子の深さの上限は、
+// encoding/json の扱い。同じキーを二度持つオブジェクトは、後の値を読み、前の値は、型で読まずに捨てる（union のアームを決める、
+// 印のキーと決め手のキーも。unknown の値の中は、encoding/json が、後の値を残す）。
+//
 //	func MarshalJSON(v any) ([]byte, error)          // v を JSON にする（書く側の決まりは、Requirement.GO_REQ5 の「書く側の決まり」。決定 GO_ADR95）
 //	func UnmarshalJSON(data []byte, dst any) error   // JSON の data を、dst（ポインタ）の指す先に読む。読めない値は、error
 //	type JSONArm struct { Type reflect.Type; Keys []string; Tag, Value string; Wrap bool }   // union のアーム一つと、見分け方
