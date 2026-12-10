@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR416）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR417）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR416 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR417 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -826,5 +826,54 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR416;
+
+    /**
+     * 一つの宣言の中の、同じ種類の二つの名前が、大文字・小文字と `_` だけ違う仕様と、まったく同じ仕様は、言語の検査が断る
+     * （`Rule.RES_REQ12`）。比べ方は、宣言の名前（`Rule.RES_REQ11`）と同じ: 二つの名前から `_` を除き、大文字と小文字を区別せずに
+     * 比べて、同じなら、当たる。
+     *
+     * | 比べる名前 | 例 |
+     * |---|---|
+     * | 一つの model のフィールドどうし（その場で書いた model と、元の model から受け継ぐフィールドを含む） | `userId` と `user_id` |
+     * | 一つの op、効果、read、例外、デコレータの引数どうし（デコレータの、包んだ関数の引数を含む） | `code` と `Code` |
+     * | 一つの union のアームどうし | `Ready` と `READY` |
+     * | 一つの分類のケースどうし | `Big` と `BIG` |
+     * | 配線の中で宣言する名前（`val`、`for` の変数）と、そこで見えている名前（引数、外のブロックと、同じブロックの上の `val`、囲んでいる `for` の変数） | 引数 `userId` と `val user_id` |
+     *
+     * ```
+     * namespace shop {
+     *   model User {
+     *     userId: string;
+     *     user_id: string;   // RES_REQ12: userId と、大文字・小文字と _ だけが違う
+     *   }
+     *   fn find(id: string, id: int): User;   // RES_REQ12: 引数 id が二つある
+     * }
+     * ```
+     *
+     * - まったく同じ名前のアーム（`Rule.UNION_REQ1`）、ケース（`Rule.CLS_REQ1`）、元の model のフィールドと同じ名前のフィールド
+     *   （`Rule.TYPE_REQ13`）、包んだ関数の引数と同じ名前のデコレータの引数（`Rule.DEC_REQ24`）、見えている名前と同じ名前の
+     *   `val` と `for` の変数（`Rule.WIRE_REQ4`）は、それぞれの要求が断り、`Rule.RES_REQ12` は、重ねて断らない。
+     * - 並んだブロックの名前どうし（`disjoint` の別々のアーム、続けて書いた二つの `for`）は、互いに見えていないので、比べない。
+     * - 語彙の宣言の中の名前も、比べる。診断の位置は、二つのうち、後に書いた方。
+     *
+     * @adr.context 言語の検査は、宣言の中の名前を、アームどうし、ケースどうし、配線の中の名前と見えている名前が、まったく同じ場合に
+     *   だけ断っていた（`Rule.UNION_REQ1`、`Rule.CLS_REQ1`、`Rule.WIRE_REQ4`）。一つの model に、同じ名前のフィールドが二つあっても、一つの op に、同じ名前の引数が二つあっても、通った。
+     *   大文字・小文字と `_` だけが違う二つの名前は、出力の言語の名前に写すと、同じになることがある: Rust の基底は、フィールドと
+     *   引数の名前を snake_case に写すので、`userId` と `user_id` は、どちらも `user_id` になり、基底が断っていた
+     *   （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ16`）。Go の基底は、フィールドの名前の頭だけを大文字にするので、
+     *   その二つは、別の名前になり、通った。仕様が通るかが、どの基底を使うかで変わった。決定 MAIN_ADR416 は、宣言の名前どうしを
+     *   言語の検査で断ると決め、宣言の中の名前は、比べない、としていた。
+     * @adr.consequence 宣言の中の、同じ種類の二つの名前が、大文字・小文字と `_` だけ違う仕様は、どの基底を使っても、言語の検査で断られる。
+     *   基底は、一つの構造体のフィールドどうし、一つの列挙のヴァリアントどうし、一つの関数の引数どうしが、写した名前で当たる仕様を、
+     *   受け取らない。`userId` と `user_id` の両方を、フィールドに持つ model は、書けない: 外の JSON が、その二つのキーを持つなら、
+     *   片方のフィールドの名前を変える。
+     * @adr.alternative 言語の検査では断らず、基底ごとに断る: 仕様が通るかが、どの基底を使うかで変わる
+     * @adr.alternative まったく同じ名前のフィールドどうし、引数どうしを、別の要求で断る: まったく同じ二つの名前は、`_` を除き、大文字と
+     *   小文字を区別せずに比べても同じで、同じ検査が見つける。宣言の名前では、まったく同じ名前を断る要求（`Rule.RES_REQ6`）が先に
+     *   あったので、分かれている
+     */
+    @adr.amends(Decision400.MAIN_ADR416)
+    @adr.proposed
+    MAIN_ADR417;
   }
 }

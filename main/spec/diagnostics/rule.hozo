@@ -1162,13 +1162,45 @@ namespace hozo.diagnostics {
      *
      * - 組の違う二つの宣言は、比べない: `model Hover` と `fn hover` は、断らない。
      * - 名前がまったく同じ二つの宣言は、組によらず、`Rule.RES_REQ6`（同じスコープの宣言の名前は、重ならない）が断り、この要求は、重ねて断らない。
-     * - 宣言の中の名前（フィールド、引数、union のアーム、分類のケース）は、比べない（未決: #577）。
+     * - 宣言の中の名前（フィールド、引数、union のアーム、分類のケース）は、`Rule.RES_REQ12` が比べる。
      * - 語彙の宣言も、比べる。
      *
      * 決めた所と、説明のある所: 決定 MAIN_ADR416。`main/docs/resolve.md`「名前空間の併合と重複」
      */
     @checkedBy(hozo.compiler.verify)
     RES_REQ11;
+
+    /**
+     * 一つの宣言の中の、同じ種類の名前は、大文字・小文字と `_` のほかにも、違う。
+     *
+     * 次の二つの名前が、`_` を除き、大文字と小文字を区別せずに比べると同じになる仕様は、断る。
+     *
+     * - 一つの model の、フィールドどうし（`userId` と `user_id`）。その場で書いた model のフィールドと、継承した model が、元の model から受け継ぐフィールドを含む。
+     * - 一つの op、効果、read、例外、デコレータの、引数どうし（`fn find(userId: string, user_id: string)`）。デコレータの、包んだ関数の引数を含む。
+     * - 一つの union の、アームどうし（`Ready` と `READY`）。
+     * - 一つの分類の、ケースどうし（`Big` と `BIG`）。
+     * - 配線の中で宣言する名前（`val`、`for` の変数）と、そこで見えている名前（引数、外のブロックの `val`、同じブロックの上の `val`、囲んでいる `for` の変数。`main/docs/check.md`「値の入れ物」）。
+     *
+     * まったく同じ名前の二つも、この要求が断る。ただし、次の五つは、それぞれの要求が断り、この要求は、重ねて断らない。
+     *
+     * - まったく同じ名前のアーム: `Rule.UNION_REQ1`。
+     * - まったく同じ名前のケース: `Rule.CLS_REQ1`。
+     * - 元の model のフィールドとまったく同じ名前の、継承した model のフィールド: `Rule.TYPE_REQ13`。
+     * - 包んだ関数の引数とまったく同じ名前の、デコレータの引数: `Rule.DEC_REQ24`。
+     * - 見えている名前とまったく同じ名前の、`val` と `for` の変数: `Rule.WIRE_REQ4`。
+     *
+     * 比べないもの:
+     *
+     * - 種類の違う名前（一つの model のフィールドと、その model を返す op の引数）。
+     * - 並んだブロックの名前どうし（`disjoint` の別々のアーム、続けて書いた二つの `for`）: 互いに、見えていない。
+     * - レコードリテラルのフィールド: 宣言ではない（同じフィールドが二度あれば `Rule.TYPE_REQ6`）。
+     *
+     * 語彙の宣言の中の名前も、比べる。
+     *
+     * 決めた所: 決定 MAIN_ADR417
+     */
+    @checkedBy(hozo.compiler.verify)
+    RES_REQ12;
 
     // main/docs/types.md「診断」が説明する規則
 
@@ -2164,6 +2196,13 @@ namespace hozo.diagnostics {
   @prd.ref(Rule.RES_REQ11)
   @error(Rule.RES_REQ11)
   exception DeclarationNamesDifferOnlyByCase;
+
+  /**
+   * 位置は、二つの名前のうち、宣言の中で後に書いた方。受け継いだフィールドと当たるときは、継承した model に書いたフィールド。`Related` に、相手の位置を示す。メッセージに、相手の名前を示す
+   */
+  @prd.ref(Rule.RES_REQ12)
+  @error(Rule.RES_REQ12)
+  exception MemberNamesDifferOnlyByCase;
 
   // main/docs/types.md「診断」が説明する規則
 
