@@ -265,7 +265,10 @@ impl Pattern {
     ///
     /// # Panics
     ///
-    /// 正規表現を作れないとき（`rust-valid` は、作れる正規表現だけを書く）。
+    /// 正規表現を作れないとき。正規表現は、クレート `regex` で作り、作れる大きさの上限は、`regex` の既定（作った後の大きさで
+    /// 10 MiB）のまま。`rust-valid` が書く正規表現が、作れないのは、この上限を超えるときだけで、`rust-valid` が出すテスト
+    /// `pattern_tests::patterns_compile` が、`cargo test` で、それを見つける（`plugins/rust-valid/spec/rust-valid.hozo` の
+    /// `Requirement.RUSTVALID_REQ5` の「正規表現を、何で作るか」。決定 RUSTVALID_ADR10）。
     pub fn is_match(&self, v: &str) -> bool {
         self.regex
             .get_or_init(|| regex::Regex::new(self.source).unwrap_or_else(|e| panic!("正規表現 {:?} を作れない: {e}", self.source)))
