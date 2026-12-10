@@ -265,8 +265,8 @@ impl Pattern {
     ///
     /// # Panics
     ///
-    /// 正規表現を作れないとき。正規表現は、クレート `regex` で作り、作れる大きさの上限は、`regex` の既定（作った後の大きさで
-    /// 10 MiB）のまま。`rust-valid` が書く正規表現が、作れないのは、この上限を超えるときだけで、`rust-valid` が出すテスト
+    /// 正規表現を作れないとき。正規表現は、クレート `regex` で作り、作れる正規表現の上限は、`regex` の既定のまま（作った後の大きさで
+    /// 10 MiB、括弧の入れ子の深さで 250）。`rust-valid` が書く正規表現が、作れないのは、この上限のどちらかを超えるときだけで、`rust-valid` が出すテスト
     /// `pattern_tests::patterns_compile` が、`cargo test` で、それを見つける（`plugins/rust-valid/spec/rust-valid.hozo` の
     /// `Requirement.RUSTVALID_REQ5` の「正規表現を、何で作るか」。決定 RUSTVALID_ADR10）。
     pub fn is_match(&self, v: &str) -> bool {
@@ -446,5 +446,17 @@ mod tests {
     fn a_pattern_over_the_size_limit_panics_on_first_use() {
         static TOO_LARGE: Pattern = Pattern::new(r"(?:[\x{80}-\x{10FFFF}]{1000}){1000}");
         let _ = TOO_LARGE.is_match("");
+    }
+
+    // 括弧の入れ子が、regex の既定の上限（250）より深い正規表現も、同じく、初めて使うときに、パニックする。250 までは、作れる
+    #[test]
+    fn a_pattern_nested_deeper_than_the_limit_panics_on_first_use() {
+        let nested =
+            |depth: usize| -> &'static str { Box::leak(format!("{}a{}", "(?:".repeat(depth), ")".repeat(depth)).into_boxed_str()) };
+        assert!(Pattern::new(nested(250)).is_match("a"));
+        let too_deep = std::panic::catch_unwind(|| Pattern::new(nested(251)).is_match("a"));
+        let message = *too_deep.unwrap_err().downcast::<String>().unwrap();
+        assert!(message.starts_with("正規表現 \"(?:(?:"), "{message}");
+        assert!(message.contains("を作れない: "), "{message}");
     }
 }
