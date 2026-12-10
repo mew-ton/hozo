@@ -105,7 +105,7 @@ Hozo は、アプリの設計の、ただ一つの正（SSOT）になる、仕�
 
 ## 確かめ方
 
-push する前に、変えた範囲に当たるものを走らせる。CI（`.github/workflows/ci.yml` のジョブ `go`、`node`、`secretlint`）が確かめることの持ち主は `docs/testing.md`「CI」「生成物の一致」。`make vet` と `make test` は、Rust の道具（`cargo`、`rustfmt`、`clippy`。`make test` は `cargo-llvm-cov` も）も使う（同「CI」の「Rust のクレート」）。
+push する前に、変えた範囲に当たるものを走らせる。CI（`.github/workflows/ci.yml` のジョブ `go`、`node`、`secretlint`）が確かめることの持ち主は `docs/testing.md`「CI」「生成物の一致」。`make vet` と `make test` は、Rust の道具（`cargo`、`rustfmt`、`clippy`。`make test` は、カバレッジの道具も）も使う（同「CI」の「Rust のクレート」）。
 
 ```bash
 make build && make vet && make test
