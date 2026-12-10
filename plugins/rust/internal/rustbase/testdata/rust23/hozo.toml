@@ -4,3 +4,23 @@
 namespace   = "a"
 transpilers = ["rust"]
 out         = "src/a"
+
+[[emit]]
+namespace   = "b"
+transpilers = ["rust"]
+out         = "src/b"
+
+[[emit]]
+namespace   = "c"
+transpilers = ["rust"]
+out         = "src/c"
+
+[[emit]]
+namespace   = "d"
+transpilers = ["rust"]
+out         = "src/d"
+
+[[emit]]
+namespace   = "e"
+transpilers = ["rust"]
+out         = "src/e"

@@ -17,12 +17,6 @@ namespace rate.x {
 namespace c {
 }
 
-// 公開の名前どうし: 大文字化で同じになる宣言の名前
-namespace c.caps {
-  scalar id extends string;
-  scalar Id extends string;
-}
-
 // 公開の名前どうし: 合成した名前と宣言の名前
 namespace c.synth {
   union Page { Ready: { title: string; }; }
@@ -77,12 +71,6 @@ namespace c.fields {
   exception Bad(code: int, Code: string);
 }
 
-// 一つのインターフェースのメソッドどうし: Ops の中の foo と Foo
-namespace c.methods {
-  export fn foo(): int;
-  export fn Foo(): int;
-}
-
 // 一つのインターフェースのメソッドどうし: 状態の単位の、形で決まるメソッド（Get と、配線が直に呼ぶ Post）と、ケースの述語と、
 // その単位の read と効果の名前を先頭大文字にしたもの
 namespace c.units {
@@ -90,9 +78,6 @@ namespace c.units {
   state rows: list<Row>;
   // 形で決まる問い合わせ Get と read get
   read fn get(): int reads rows;
-  // 同じ状態の read findRow と効果 FindRow
-  read fn findRow(id: string): Row? reads rows;
-  effect fn FindRow(id: string): effects rows.delete;
   // 形で決まる命令 Post（配線が直に呼ぶ）と効果 post
   effect fn post(row: Row): effects rows.post;
   export fn add(row: Row)
@@ -129,4 +114,9 @@ namespace c.given {
   model Body { note: string; }
   model NewGone { note: string; }
   exception Gone: Body { return { note: "gone" }; }
+}
+
+// テストのパッケージの公開の名前どうし: 葉 leaf の、ケースの口 LeafCases と、まとめ LeafCases
+namespace c.tests {
+  fn leaf(): int;
 }

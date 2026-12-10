@@ -71,11 +71,3 @@ func (UsecaseBesideFlow) Error() string         { return "hozo.rustdesign.Usecas
 func (UsecaseBesideFlow) HozoException() string { return "hozo.rustdesign.UsecaseBesideFlow" }
 
 var _ runtime.Exception = UsecaseBesideFlow{}
-
-// FlowCaseCollision: メッセージに、当たった二つのフローと、型の名前を示す。位置は、後に宣言したフローの op
-type FlowCaseCollision struct{}
-
-func (FlowCaseCollision) Error() string         { return "hozo.rustdesign.FlowCaseCollision" }
-func (FlowCaseCollision) HozoException() string { return "hozo.rustdesign.FlowCaseCollision" }
-
-var _ runtime.Exception = FlowCaseCollision{}

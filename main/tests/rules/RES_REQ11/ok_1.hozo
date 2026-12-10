@@ -1,0 +1,18 @@
+// RES_REQ11（main/docs/resolve.md「名前空間の併合と重複」）: 組の違う宣言と、スコープの違う宣言は、比べない
+namespace a {
+  // 型の位置の名前と、実行・適用されるものの名前は、組が違う
+  model Hover { line: int; }
+  fn hover(): Hover;
+  exception BadRequest;
+  decorator fn badRequest();
+  // 大文字・小文字と _ のほかにも違う名前
+  model HttpError { code: int; }
+  model HttpErrors { codes: int[]; }
+}
+// 別の名前空間の宣言とは、比べない
+namespace a.sub {
+  model HTTPError { code: int; }
+  fn h_over(): string;
+}
+// グローバルの宣言と、名前空間の宣言は、別のスコープ
+model HTTP_Error { code: int; }
