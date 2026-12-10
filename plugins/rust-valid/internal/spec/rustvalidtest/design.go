@@ -231,7 +231,7 @@ type Requirements interface {
 	//
 	// ```
 	//
-	// - rust-valid の出力は、`append` の `path` に、配列の添字とキーを書く。`append` の前置の決まりは、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の前置の規則と同じ。
+	// - rust-valid の出力は、`append` の `path` に、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の、その値への道（配列の添字とキーを含む）を書く。前置の決まりは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」。
 	// - `Pattern` は、正規表現を、初めて `is_match` を呼んだときに、一度だけ作る。作れなければ、パニックする（rust-valid は、作れる正規表現だけを書く。`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」）。
 	// - `check_format` の四つの形式は、`Constraint.VALID_REQ2`（形式）の表の文を、そのまま実装する（決定 RUSTVALID_ADR7。`uri` と `date-time` の表の文が決め切っていない所: 未決: #518）。
 	// 指している設計: なし
