@@ -244,14 +244,6 @@ namespace hozo.decisions {
     MAIN_ADR30;
 
     /**
-     * MAIN_ADR308〜MAIN_ADR316 のための規則の ID: 新しいものは NS-5、READS-1、READS-2、THROWS-3、WIRE-9、CLS-4〜CLS-6、MATCH-8、TYPE-14〜TYPE-16、GOEMIT-6。NS-4 は欠番。TYPE-10、STATE-3、RES-5 は、同じ規則を今の書き方に合わせて書き直した
-     *
-     * 持ち主: `docs/check.md`「診断」、`docs/types.md`「診断」、`docs/resolve.md`「診断」。GOEMIT-6 は、MAIN_ADR36 で欠番にした
-     */
-    @adr.accepted
-    MAIN_ADR31;
-
-    /**
      * 型（model、scalar、union、exception）は、基底ごとに一度だけ出力し、使う側は import する。使う側に複製しない。出力のある名前空間は、自分の型をすべて出す。使う宣言の名前空間が、同じ基底の出力を持たなければエラー（CFG-22）で、足す単位をメッセージに示す。型の置き場は、自分の単位を先に、次に設定の順で最初の単位（P7、P8）
      *
      * 持ち主: `docs/config.md`「型の置き場」
