@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR163）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR164）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR163 */
+  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR164 */
   classify Decision100 of never {
     /**
      * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
@@ -1469,5 +1469,30 @@ namespace hozo.decisions {
      */
     @adr.proposed
     REPO_ADR163;
+    /**
+     * 基底 `rust` のテストは、カバレッジを読む口（direction `coverage`）を、道具 `cargo-llvm-cov` が実際に出した LCOV でも確かめる。
+     * そのため、`make test` と CI（ジョブ `go`）に、Rust の道具 `cargo-llvm-cov` と、rustup の部品 `llvm-tools-preview` が要る。
+     *
+     * - Rust の道具のうち、カバレッジの道具は、ランナーに入っていないので、CI のジョブ `go` が、`make test` の前に入れる。`cargo-llvm-cov` の版は、
+     *   一つに固め、`cargo install` の `--locked` で入れる。
+     * - 手元にも、同じ道具が要る。なければ、テストは落ちる（飛ばさない）。
+     * - 版と、入れる手順の持ち主は、`docs/testing.md`「CI」の「Rust のクレート」。
+     * - 決定 REPO_ADR160 の「Rust の道具（`cargo`、`rustfmt`、`clippy`）は、ランナーに入っているものを使う」に、カバレッジの道具は当たらない。
+     *
+     * @adr.context 基底 `rust` は、カバレッジを LCOV の形で読む（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「カバレッジを
+     *   読む」。決定 RUST_ADR75）。テストは、`cargo llvm-cov --lcov` の書く形を手で書いた LCOV（`plugins/rust/internal/rustbase/testdata/testkit/lcov.info`）
+     *   だけを読んでいて、道具が実際に出す LCOV を読めるかは、確かめていなかった。CI と `make test` が使う Rust の道具は、ランナーに
+     *   入っている `cargo`、`rustfmt`、`clippy` だけだった（決定 REPO_ADR160）。
+     * @adr.consequence `make test` は、`plugins/rust/internal/rustbase/testdata/testkit` から作るクレートを `cargo llvm-cov` で一度走らせる分
+     *   （テスト `TestRequirements` の `RUST_REQ12/realCoverage`）、長くなる。CI のジョブ `go` は、`cargo-llvm-cov` をビルドして入れる分、長くなる。
+     *   道具の版を上げるときは、`docs/testing.md` と `.github/workflows/ci.yml` を直す（この決定は直さない）。
+     * @adr.alternative 手で書いた LCOV だけを読む: 道具が書く形が変わっても、テストは通り、`hozoc tests --coverage` が、実際の LCOV を
+     *   読めなくなったことに、気づかない
+     * @adr.alternative `cargo-llvm-cov` がなければ、そのテストを飛ばす: 手元で、道具がないまま通り、CI だけで落ちる
+     * @adr.alternative ビルド済みの実行ファイルを入れる、外の GitHub Actions を使う: 速いが、リポジトリが、もう一つの外のアクションに頼る
+     */
+    @adr.proposed
+    @adr.amends(Decision100.REPO_ADR160)
+    REPO_ADR164;
   }
 }

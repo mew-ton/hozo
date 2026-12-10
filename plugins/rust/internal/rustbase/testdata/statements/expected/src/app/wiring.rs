@@ -93,6 +93,18 @@ impl Impl {
         return Ok(<Vec<Row>>::clone(&items));
     }
 
+    /// twice は op app.twice。
+    ///
+    /// Reads: app.rows
+    pub fn twice(&self, ids: &Vec<Id>) -> Result<Vec<Row>, hozo_runtime::Error> {
+        let mut items: Vec<Row> = Vec::new();
+        for id in ids.iter() {
+            items.push(self.rows.load(&id)?);
+            items.push(self.rows.load(&id)?);
+        }
+        return Ok(<Vec<Row>>::clone(&items));
+    }
+
     /// apart は op app.apart。
     ///
     /// Reads: app.rows

@@ -242,6 +242,15 @@ fn a_for_runs_its_block_per_item_and_collects() {
     assert_eq!(log(&memory), vec!["keep [] []"]);
 }
 
+/// 約束 language.contracts.Base.Order: 同じ val に集める文が二つでも、集めた並びは、回の順で、一つの回の中では、文の順。
+#[test]
+fn two_collects_into_one_val_keep_the_order_of_rounds_and_statements() {
+    let (memory, app) = build();
+    let got = app.twice(&vec![id("a"), id("b")]).unwrap();
+    assert_eq!(got, vec![row("a", 0), row("a", 1), row("b", 2), row("b", 3)]);
+    assert_eq!(log(&memory), Vec::<String>::new());
+}
+
 #[test]
 fn disjoint_arms_run_in_the_written_order() {
     let (memory, app) = build();

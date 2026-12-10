@@ -47,6 +47,11 @@ pub trait Ops {
     /// Effects: app.touch, app.keep
     fn each(&self, ids: &Vec<Id>) -> Result<Vec<Row>, hozo_runtime::Error>;
 
+    /// twice は op app.twice。
+    ///
+    /// Reads: app.rows
+    fn twice(&self, ids: &Vec<Id>) -> Result<Vec<Row>, hozo_runtime::Error>;
+
     /// apart は op app.apart。
     ///
     /// Reads: app.rows
@@ -184,6 +189,10 @@ impl Ops for Impl {
 
     fn each(&self, ids: &Vec<Id>) -> Result<Vec<Row>, hozo_runtime::Error> {
         Impl::each(self, ids)
+    }
+
+    fn twice(&self, ids: &Vec<Id>) -> Result<Vec<Row>, hozo_runtime::Error> {
+        Impl::twice(self, ids)
     }
 
     fn apart(&self, id: &Id, other: &Id, ids: &Vec<Id>) -> Result<Vec<Row>, hozo_runtime::Error> {

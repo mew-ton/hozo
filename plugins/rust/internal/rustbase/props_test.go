@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 	"github.com/mew-ton/hozo/plugins/language/go/plugin"
+	"github.com/mew-ton/hozo/plugins/rust/rusttest"
 )
 
 // このファイルは、要求ごとの、入力のゴールデンでは言えない確かめ（requirements_test.go が呼ぶ）。
@@ -613,5 +615,71 @@ func TestHandler(t *testing.T) {
 	other.Transpiler = "go"
 	if _, err := (Handler{}).Emit(other); err == nil {
 		t.Error("ほかの名前のトランスパイラの要求を、受けた")
+	}
+}
+
+// realCoverage は Requirement.RUST_REQ12 の「カバレッジを読む」を、道具が実際に出した LCOV で確かめる（決定 REPO_ADR164）: 入力 testkit の
+// 出力のクレートで、葉のケースをすべて走らせる振る舞いのテスト一つを、cargo llvm-cov --lcov で測り、その LCOV を読むと、葉のケースが
+// すべて走ったと分かる。cargo-llvm-cov がなければ、落ちる（飛ばさない）。
+func realCoverage(t *testing.T) {
+	files := emitFixture(t, "testkit")
+	test, err := os.ReadFile(filepath.Join("testdata", "testkit", "behavior.rs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	extra := map[string]string{"tests/behavior.rs": string(test)}
+	for p, content := range readTree(t, filepath.Join("testdata", "testkit", "piggyback")) {
+		extra[p] = content
+	}
+	p := rusttest.Project{Crates: []rusttest.Crate{{SourceDir: "src"}}, Files: files, Extra: extra}
+	root := rusttest.Write(t, p)
+	lcovPath := filepath.Join(root, "lcov.info")
+	if out, err := rusttest.Check(t, root, p, "llvm-cov", "--locked", "--lcov", "--output-path", lcovPath,
+		"--test", "behavior", "--", "--exact", "run_leaves_passes_for_leaves_that_keep_their_cases"); err != nil {
+		t.Fatalf("cargo llvm-cov が通らない: %v\n%s", err, out)
+	}
+	lcov, err := os.ReadFile(lcovPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaves := "src/app/testkit/leaves.rs"
+	resp, err := Handler{}.Coverage(&plugin.CoverageRequest{Coverage: plugin.File{Path: lcovPath, Content: string(lcov)}, Files: []string{leaves}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !resp.Recognized {
+		t.Fatal("cargo llvm-cov が出した LCOV が、読める形と言われない")
+	}
+	hit := map[int64]bool{}
+	for _, f := range resp.Files {
+		for _, r := range f.Lines {
+			for n := r.Start; n <= r.End; n++ {
+				hit[n] = true
+			}
+		}
+	}
+	var m plugin.TestMap
+	if err := json.Unmarshal([]byte(files["src/app/testkit/hozo-tests.rust.json"]), &m); err != nil {
+		t.Fatal(err)
+	}
+	// 走らせたテストは、run_leaves の葉のケースを、すべて走らせる: 対応表のうち、leaves.rs のケースが、すべて走ったと読めるはず
+	var ran, want []string
+	for _, test := range m.Tests {
+		if test.File != leaves {
+			continue
+		}
+		want = append(want, test.Name)
+		for n := test.Lines.Start; n <= test.Lines.End; n++ {
+			if hit[n] {
+				ran = append(ran, test.Name)
+				break
+			}
+		}
+	}
+	if len(want) == 0 {
+		t.Fatal("テストの対応表に、leaves.rs のケースがない")
+	}
+	if !reflect.DeepEqual(ran, want) {
+		t.Errorf("走ったケースが違う:\n got %v\nwant %v", ran, want)
 	}
 }

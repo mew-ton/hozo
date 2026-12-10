@@ -99,6 +99,16 @@ namespace app {
     return items;
   }
 
+  // 「文」同じ val に集める文が二つ: 集めた並びは、回の順で、一つの回の中では、文の順（約束 language.contracts.Base.Order）
+  export fn twice(ids: Id[]): Row[] {
+    val items: Row[];
+    for (val id of ids) {
+      items collect load(id);
+      items collect load(id);
+    }
+    return items;
+  }
+
   // 「文」disjoint: 文の一つのアーム（そのまま）と、ブロックのアーム。disjoint for
   export fn apart(id: Id, other: Id, ids: Id[]): Row[] {
     val a, b;
