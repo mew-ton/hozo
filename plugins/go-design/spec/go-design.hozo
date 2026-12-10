@@ -220,7 +220,7 @@ namespace hozo.godesign {
      * オプション requirements が空の単位の warning は、約束 prd.contracts.RequirementTests.Empty（plugins/design/spec/prd.hozo）。go-design は、
      * 単位がフローを持てば（N の単位の対象の op に、prd.business.flow の付いたものがある。Requirement.GODESIGN_REQ1（対象））、warning を返さない。
      * フローも要求もない単位は、ファイルを、出さない。断る error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。基底のオプション module が
-     * ないときも、返す。
+     * ないときも、この warning は、返す。
      */
     GODESIGN_REQ13;
 
@@ -229,7 +229,7 @@ namespace hozo.godesign {
      *
      * 条件と、error にしない理由は、約束 prd.contracts.RequirementTests.Unreferenced（plugins/design/spec/prd.hozo）。入れ物の口は、
      * Requirement.GODESIGN_REQ5（指している設計）のとおり、指されていなくても出す。断る error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。
-     * 基底のオプション module がないときも、返す。
+     * 基底のオプション module がないときも、この warning は、返す。
      */
     GODESIGN_REQ14;
   }

@@ -1889,7 +1889,7 @@ namespace hozo.decisions {
      *   使うことを言うだけで、余地を埋めるトランスパイラと、読むだけのトランスパイラ（制約を文書に書くものなど）を、見分けられない。マニフェストには、
      *   op を包む継ぎ目を申告する鍵 `seams` があったが、決定 MAIN_ADR353 は、それをなくし、op を二層にするかを、デコレータの宣言だけで決めるとした。
      *   余地の形（どの単位に、何を差し込むか）は、言語の基底ごとに違う（基底 `rust` では、型ごとのトレイトの `impl`。基底 `go` の形は、未決: #413）
-     * @adr.consequence マニフェストの `[[transpiler]]` は、鍵 `language_options` を持ち、IR の版が上がって、`NamespaceConfig` は `languageOptions` を持つ。
+     * @adr.consequence マニフェストの `[[transpiler]]` は、鍵 `language_options` を持ち、IR の版が 0.34 に上がって、`NamespaceConfig` は `languageOptions` を持つ。
      *   hozoc は、言語ごとの鍵を知らない。鍵の一覧と、食い違いの扱いの持ち主は、言語ごとの基底の仕様（基底 `rust` は `plugins/rust/spec/rust.hozo`）。
      *   単位に並べたトランスパイラで、基底の出力が変わることがある（LANG_ADR139 の、検証を並べない単位と同じ）
      * @adr.alternative 余地を埋めることを、デコレータの宣言で言う（例: 制約のデコレータに `implicit` を付け、基底が、宣言から余地を作る）: 言語の宣言の

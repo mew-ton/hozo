@@ -56,7 +56,7 @@ plugins/rust/runtime/  生成した Rust のコードが使うクレート hozo-
 plugins/rust/rustlang/ Rust の基底の形の規則: 名前、置き場、型の書き方、テストの対応表の作り方（TestMap）（外へ出す）
 plugins/rust/rusttest/ 相乗りの統合テストの道具: 出力を Rust のクレートに組み、cargo に掛ける（外へ出す。テストのファイルだけが import する）
 plugins/go-valid/      go-valid プラグイン（main。中身は internal/govalid/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-valid.hozo: go-valid 自身の要求）で、internal/spec/ はその生成物
-plugins/rust-valid/    rust-valid プラグイン（main。中身は internal/rustvalid/。Rust の基底 rust に相乗りし、Go で書き、WASM にする。決定 RUSTVALID_ADR1）。go-valid と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/rust-valid.hozo: rust-valid 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ rustvalidtest の、要求のテストの入れ物の口）
+plugins/rust-valid/    rust-valid プラグイン（main。中身は internal/rustvalid/。Rust の基底 rust に相乗りし、Go で書き、WASM にする。決定 RUSTVALID_ADR1）。それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/rust-valid.hozo: rust-valid 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ rustvalidtest の、要求のテストの入れ物の口）
 plugins/rust-design/   rust-design プラグイン（main。中身は internal/rustdesign/。Rust の基底 rust に相乗りし、Go で書き、WASM にする。決定 RUSTDESIGN_ADR1）。rust-valid と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/rust-design.hozo: rust-design 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ rustdesigntest の、要求のテストの入れ物の口）
 plugins/rust-cli/      rust-cli プラグイン（main。中身は internal/rustcli/。Rust の基底 rust に相乗りし、Go で書き、WASM にする。決定 RUSTCLI_ADR1）。go-cli と同じく、それ自体が一つの Hozo のプロジェクト（hozo.toml と spec/rust-cli.hozo: rust-cli 自身の要求）で、internal/spec/ はその生成物（テストのパッケージ rustclitest の、要求のテストの入れ物の口）
 plugins/go-sqlite/     go-sqlite プラグイン（main。中身は internal/gosqlite/）。go-http と同じく、それ自体が一つの Hozo のプロジェクト（spec/go-sqlite.hozo: go-sqlite 自身の要求）で、internal/spec/ はその生成物
@@ -270,7 +270,7 @@ Go のプラグインは、どれも同じ形: `main` パッケージが `sdk.Ma
 |---|---|---|
 | `plugins/go` | `plugins/go/spec/go.hozo` | `internal/gobase`: 形は `plugins/go/golang` で求め、ファイルのテキストを作る。GO_REQ* |
 | `plugins/go-valid` | `plugins/go-valid/spec/go-valid.hozo` | `internal/govalid`: `validate.go`。GOVALID_REQ* |
-| `plugins/rust-valid` | `plugins/rust-valid/spec/rust-valid.hozo` | `internal/rustvalid`: `rust_valid.rs`。どの型が確かめる型か（確かめるメソッドの中身を持つか）は、`plugins/valid/validvocab` の `Checked` で求める（`plugins/go-valid/govalid` は import しない）。RUSTVALID_REQ* |
+| `plugins/rust-valid` | `plugins/rust-valid/spec/rust-valid.hozo` | `internal/rustvalid`: `rust_valid.rs`。どの型が確かめる型か（確かめるメソッドの中身を持つか）は、`plugins/valid/validvocab` の `Checked` で求める。RUSTVALID_REQ* |
 | `plugins/rust-design` | `plugins/rust-design/spec/rust-design.hozo` | `internal/rustdesign`: `rust_design.rs` と、テストの対応表 `hozo-tests.rust-design.json`。RUSTDESIGN_REQ* |
 | `plugins/rust-cli` | `plugins/rust-cli/spec/rust-cli.hozo` | `internal/rustcli`: `rust_cli.rs`。引数の解釈と表示の手順は、`hozo-runtime` のモジュール `cli` が持つ。RUSTCLI_REQ* |
 | `plugins/go-sqlite` | `plugins/go-sqlite/spec/go-sqlite.hozo` | `internal/gosqlite`: `db.go`。表、列、`read` と効果は、`plugins/db/dbvocab` の `ReadNamespace` で読む。GOSQL_REQ* |

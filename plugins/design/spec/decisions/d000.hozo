@@ -831,11 +831,11 @@ namespace hozo.decisions {
      * `requirements` の意味と、断る条件と、印 `prd.retired` の付いたケースを数えないこと）、指している設計の集め方と並び（`Traces`）、
      * `requirements` が空の単位の warning（`Empty`）、どこからも指されていない要求の warning（`Unreferenced`）。
      *
-     * - 言語ごとのトランスパイラ（`go-design`、`rust-design`）の要求は、約束のケースを名指し、その言語での形（口の名前と形、指している設計の
+     * - 言語ごとのトランスパイラの要求は、約束のケースを名指し、その言語での形（口の名前と形、指している設計の
      *   書き方）と、断るときと知らせるときのエラーコード（`GODESIGN_REQ10`、`RUSTDESIGN_REQ5` など）だけを持つ。
      * - トランスパイラのプロジェクトは、自分の `hozo.toml` の `requirements` に `prd.contracts.RequirementTests` を並べ、ケースごとのテストの口を
      *   埋める。
-     * - 何を担保するか、誰が何を書くか、テストの名前の持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」のまま。
+     * - 何を担保するか、誰が何を書くか、テストの名前の持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」。
      *
      * @adr.context 要求のテストの、言語に依らない決まりのうち、オプション `requirements` の意味と断る条件、指している設計の集め方と並び、二つの
      *   warning、印 `prd.retired` の付いたケースの扱いは、Go のトランスパイラ `go-design` の要求（`GODESIGN_REQ4`、`GODESIGN_REQ5`、`GODESIGN_REQ10`、
@@ -844,8 +844,8 @@ namespace hozo.decisions {
      *   要求を Go の事情で直すと、`rust-design` の決まりも変わった。言語に依らない振る舞いを、語彙の約束に置く形は、語彙 `cli`（約束 `cli.contracts.Run`。
      *   決定 CLI_ADR1）と語彙 `valid`（約束 `valid.contracts.Check`。決定 VALID_ADR8）が、すでに採っている
      * @adr.consequence 語彙のプラグイン `design` は、名前空間 `prd.contracts` を持つ。名前空間 `prd` は語彙の名前空間なので、使う人は、そこに宣言を
-     *   足せない（RES_REQ8）。`go-design` と `rust-design` のプロジェクトのテストの入れ物に、約束のケースごとのメソッドが加わる。
-     *   go-design のフローの決まり（E2E テストの口）は、まだ Go のトランスパイラだけが持つので、約束に含めない
+     *   足せない（RES_REQ8）。言語ごとのトランスパイラのプロジェクトのテストの入れ物に、約束のケースごとのメソッドが加わる。
+     *   フローの決まり（E2E テストの口）は、まだ一つのトランスパイラだけが持つので、約束に含めない
      * @adr.alternative 決まりを、`ide/docs/ide-chain.md`「要求のテスト」の文に移す: 設計の文書の文になり、ケースごとのテストの口を作れない
      * @adr.alternative 決まりを `go-design` の要求に残し、ほかの言語のトランスパイラは、それを名指す: ほかの言語の決まりが、Go のトランスパイラの
      *   要求に寄りかかり、Go の事情の変更が、ほかの言語に及ぶ
