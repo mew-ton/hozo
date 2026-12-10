@@ -1787,7 +1787,7 @@ type Requirements interface {
 	//
 	// 次のどれかで、生成する名前が当たる仕様は、断る。直すのは、仕様の名前。基底は、名前を、付け替えない（決定 RUST_ADR6）。
 	//
-	// - **N のモジュールの直下の名前どうし**。型の名前（型、口の trait、`Impl`、分類の enum）どうしと、値の名前（効果の定数、判定の関数）どうし。合成した名前と宣言の名前、宣言の名前と基底の名前（model `Ops`、`Leaves`、`Seams`、`Impl`、状態 `users` があるときの model `UsersState`、model `User` があるときの model `UserDraft`）を含む。
+	// - **N のモジュールの直下の名前どうし**。型の名前（型、口の trait、`Impl`、分類の enum）どうし。合成した名前と宣言の名前、宣言の名前と基底の名前（model `Ops`、`Leaves`、`Seams`、`Impl`、状態 `users` があるときの model `UsersState`、model `User` があるときの model `UserDraft`）を含む。
 	// - **Rust が、初めから見せている名前と同じ、N の型の名前**: `Option`、`Some`、`None`、`Result`、`Ok`、`Err`、`Vec`、`String`、`Box`、`Fn`（基底のファイルが、修飾なしで書く名前。Requirement.RUST_REQ2（配置）の「ファイル」）。
 	// - **予約語 `Self` になる、型の名前と、enum のヴァリアント**（union のアーム、分類のケース）。
 	// - 一つの構造体のフィールドどうし（例外の引数を含む。`userId` と `user_id`、`type` と `type_`）。一つの enum のヴァリアントどうし。
@@ -1796,7 +1796,7 @@ type Requirements interface {
 	// - 一つのメソッドの、引数、見えている `val`、`for` の変数のうち、どれか二つ（`userId` と `user_id`。Requirement.RUST_REQ8（配線の本体）の「名前」）。
 	// - テストのモジュール（Requirement.RUST_REQ12（単体テストの口）の「テストのモジュール」）の名前どうし（op `leaf` の `LeafCases` と、まとめの `LeafCases`、分類 `leaves` の `run_leaves` と、葉の `run_leaves`）。一つの trait のメソッドどうし（`<Op>Cases` の結果、`<C>Examples` のケース、`<D>Cases` の結果、`SeamCases` の、デコレータと、呼ぶ値と、受けさせる例外の値）。
 	//
-	// 同じ名前空間の、同じ組の二つの宣言の名前が、名前の写し方で同じになる仕様（`scalar userId` と `scalar UserId`、op `fooBar` と op `foo_bar`、効果 `addRow` と効果 `add_row`）は、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`: 大文字・小文字と `_` だけが違う名前）。
+	// 同じ名前空間の、同じ組（型の位置の名前か、実行・適用されるものの名前か）の二つの宣言の名前が、名前の写し方で同じになる仕様（`scalar userId` と `scalar UserId`、op `fooBar` と op `foo_bar`、効果 `addRow` と効果 `add_row`、同じ状態の read `fooBar` と効果 `foo_bar`）は、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`: 大文字・小文字と `_` だけが違う名前）。
 	//
 	// `Impl::new` の引数と `Impl` のフィールドは、当たっても断らず、後ろの名前に `_` を足す（Requirement.RUST_REQ7（実装を受け取る口）の「Impl」）。名前の作り方の持ち主は Requirement.RUST_REQ3（名前）。
 	// 指している設計: hozo.rustbase.NameCollision
