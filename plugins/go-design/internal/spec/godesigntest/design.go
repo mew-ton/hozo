@@ -168,8 +168,7 @@ type Requirements interface {
 	// GODESIGN_REQ13 は、要求 hozo.godesign.Requirement.GODESIGN_REQ13: go-design を並べた単位の名前空間は、フローか、要求を持つ。
 	//
 	// 要求が一つもない単位の warning と、単位がフローを持てば返さないことは、約束 prd.contracts.RequirementTests.Empty
-	// （plugins/design/spec/prd.hozo）。出すファイルは、Requirement.GODESIGN_REQ1（対象）のとおり（フローがなく、オプション requirements が空の単位は、
-	// ファイルを出さない）。断る error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。基底のオプション module が
+	// （plugins/design/spec/prd.hozo）。出すファイルは、Requirement.GODESIGN_REQ1（対象）のとおり。断る error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。基底のオプション module が
 	// ないときも、この warning は、返す。
 	// 指している設計: hozo.godesign.NothingToTest
 	GODESIGN_REQ13(t *testing.T)
@@ -209,7 +208,7 @@ type Requirements interface {
 	// Empty は、要求 prd.contracts.RequirementTests.Empty: 要求を、一つも持たない単位。
 	//
 	// 要求（`RequirementTests.Selection` が数えるケース）が一つもない単位は、断らずに、warning を一つ返す: 要求のテストの入れ物の口が出ないことを、
-	// 知らせる。`requirements` が空の単位と、並べた分類のケースが、どれも印 `prd.retired` の付いたもの（要求を、みな なくした）の単位が、当たる。
+	// 知らせる（例: `requirements` が空の単位。並べた分類のケースが、どれも印 `prd.retired` の付いたもの（要求を、みな なくした）の単位）。
 	// 要求を、みな なくすと、要求のテストが一つも要らなくなり、見落としやすい。フローの E2E テストの口も出すトランスパイラは、単位がフロー
 	// （約束 `FlowTests.Flows`）を持てば、warning を返さない: フローの口を出すので、トランスパイラを並べた意味がある。トランスパイラが、
 	// 仕様を断る error を一つでも返すときは、この warning を返さない。
