@@ -69,8 +69,6 @@ namespace hozo.ide {
     @prd.actor.human Reviewer;
     /** 設計を手伝う AI のエージェント。案を出し、採るかは人が決める */
     @prd.actor.ai Assistant;
-    /** 仕様を検査し、テストを走らせる機械 */
-    @prd.actor.bot Checker;
   }
 }
 
@@ -102,6 +100,10 @@ namespace hozo.ide.authoring.requirements {
   export fn editCategoryDescription(category: Category, description: string): Category;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn moveToCategory(requirement: Requirement, category: Category);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn acceptDraftedRequirement(list: RequirementList, drafted: Requirement): Requirement;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn rejectDraftedRequirement(drafted: Requirement);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn searchRequirements(list: RequirementList, query: string): Requirement[];
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
@@ -139,9 +141,9 @@ namespace hozo.ide.review.requirements {
 
   @prd.usecase.of(hozo.ide.Actor.Reviewer)
   export fn trace(scope: hozo.ide.review.Scope): Traceability;
-  @prd.usecase.of(hozo.ide.Actor.Checker)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn findUnreferenced(scope: hozo.ide.review.Scope): hozo.ide.authoring.requirements.Requirement[];
-  @prd.usecase.of(hozo.ide.Actor.Checker)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn testStatus(scope: hozo.ide.review.Scope): RequirementTestStatus;
 }
 
@@ -200,8 +202,8 @@ namespace hozo.ide.authoring.decisions {
 }
 
 namespace hozo.ide.review.decisions {
-  @prd.usecase.of(hozo.ide.Actor.Checker)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn findProposed(scope: hozo.ide.review.Scope): hozo.ide.authoring.decisions.Decision[];
-  @prd.usecase.of(hozo.ide.Actor.Checker)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn history(decision: hozo.ide.authoring.decisions.Decision): hozo.ide.authoring.decisions.Decision[];
 }
