@@ -662,11 +662,13 @@ func realCoverage(t *testing.T) {
 	if err := json.Unmarshal([]byte(files["src/app/testkit/hozo-tests.rust.json"]), &m); err != nil {
 		t.Fatal(err)
 	}
-	var ran []string
+	// 走らせたテストは、run_leaves の葉のケースを、すべて走らせる: 対応表のうち、leaves.rs のケースが、すべて走ったと読めるはず
+	var ran, want []string
 	for _, test := range m.Tests {
 		if test.File != leaves {
 			continue
 		}
+		want = append(want, test.Name)
 		for n := test.Lines.Start; n <= test.Lines.End; n++ {
 			if hit[n] {
 				ran = append(ran, test.Name)
@@ -674,8 +676,9 @@ func realCoverage(t *testing.T) {
 			}
 		}
 	}
-	want := []string{"app.checkPassword/OK", "app.checkPassword/InvalidCredentials", "app.checkPassword/AppBusy", "app.checkPassword/TBusy",
-		"app.price/OK", "app.pick/OK", "app.find/OK", "app.fetch/OK", "app.fetch/Down", "app.ping/OK", "app.ping/Cut"}
+	if len(want) == 0 {
+		t.Fatal("テストの対応表に、leaves.rs のケースがない")
+	}
 	if !reflect.DeepEqual(ran, want) {
 		t.Errorf("走ったケースが違う:\n got %v\nwant %v", ran, want)
 	}
