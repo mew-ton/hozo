@@ -333,8 +333,8 @@ type Requirements interface {
 	//
 	// ### 確かめる口
 	//
-	// N の model、scalar、union のどれにも、トレイト `hozo_runtime::Validate`（値の制約を確かめる口。形の持ち主は `plugins/rust-valid/spec/rust-valid.hozo` の
-	// `Requirement.RUSTVALID_REQ6`）の `impl` を、JSON の読み書きの `impl` の後ろに一つ出す。中身は、単位の**確かめる口を埋める相乗り**（マニフェストの
+	// N の model、scalar、union のどれにも、トレイト `hozo_runtime::Validate`（値の制約を確かめる口。形は、下）の `impl` を、JSON の読み書きの
+	// `impl` の後ろに一つ出す。中身は、単位の**確かめる口を埋める相乗り**（マニフェストの
 	// `[transpiler.language_options]` の `fills` に `"validate"` を書いたトランスパイラ。`plugins/language/docs/plugin-protocol.md`「マニフェスト」の
 	// `language_options`）の数で決まる。決定 RUST_ADR78。
 	//
@@ -354,8 +354,28 @@ type Requirements interface {
 	//
 	// ```
 	//
-	//   - 相乗りのモジュールの名前は、Requirement.RUST_REQ2（配置）の「相乗りのファイル」。メソッドは、埋める相乗りが、自分のモジュールに出す（基底は、出さない）。
+	// - 相乗りのモジュールの名前は、Requirement.RUST_REQ2（配置）の「相乗りのファイル」。メソッドは、埋める相乗りが、自分のモジュールに出す（基底は、出さない）。
+	// - 確かめる口の名前の形（`hozo-runtime`。決定 RUST_ADR80）:
+	//
+	//	```rust
+	//	pub struct Violation { pub path: String, pub constraint: String }  // Display は "<path>: <constraint>"（path が空なら constraint だけ）
+	//	pub struct ValidationError { pub violations: Vec<Violation> }     // Display は "validation failed: <違反>; <違反>"。std::error::Error。violations は、空にはならない
+	//	pub trait Validate { fn validate(&self) -> Result<(), ValidationError> { Ok(()) } }
+	//	impl<T: Validate + ?Sized> Validate for Box<T>                   // 中の値の validate
+	//
+	//	pub mod valid {
+	//	    pub fn append(violations: &mut Vec<Violation>, path: &str, result: Result<(), ValidationError>);
+	//	    pub fn finish(violations: Vec<Violation>) -> Result<(), ValidationError>;  // 空なら Ok(())
+	//	}
+	//	```
+	//
+	//	`Violation`、`ValidationError` の `derive` は、`Debug`、`Clone`、`PartialEq`、`Eq`。`append(violations, path, result)` は、`result` が `Err` なら、
+	//	その違反を、道を前置して、`violations` に足す: 違反の道が空なら `path`、`path` が空なら違反の道、どちらもあれば `<path>.<違反の道>`。
+	//	モジュール `valid` の、ほかの名前は、`rust-valid` の出力だけが使う（形の持ち主は `plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`）。
 	//   - `impl` の前の行に、コメントを付けない。
+	//   - 埋める相乗りは、単位の `transpilers` のうち、`fills` に `"validate"` を書いた、`rust` 自身でないトランスパイラ。`rust` 自身のマニフェストが
+	//     `fills` を書いていても、数えない（基底は、相乗りのメソッドを出さない）。二つ以上の相乗りが埋めても、食い違いではなく、上の表の「二つ以上」の行で、
+	//     違反をつなぐ。
 	//   - 基底が `language_options` で読む鍵は `fills` だけで、値は文字列の配列、要素は `"validate"` だけ。それ以外の鍵か値を持つマニフェストのトランスパイラが
 	//     単位にあれば、マニフェストの誤りで、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 	//
