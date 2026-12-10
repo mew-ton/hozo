@@ -1,0 +1,12 @@
+// RES_REQ12: 一つの union のアームどうし、一つの分類のケースどうし
+namespace a {
+  union State {
+    Ready: "ready";
+    READY: "READY";   // ERROR: RES_REQ12
+  }
+  model Order { total: int; }
+  classify Size of Order {
+    Big;
+    BIG;              // ERROR: RES_REQ12
+  }
+}

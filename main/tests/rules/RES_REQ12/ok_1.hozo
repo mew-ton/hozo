@@ -1,0 +1,18 @@
+// 種類の違う名前と、別の宣言の名前は、比べない。並んだブロックの名前どうしも、比べない
+namespace a {
+  model User { userId: string; name: string; }
+  model Account { user_id: string; NAME: string; }
+  fn find(user_id: string, Name: string): User;
+  fn leaf(n: int): int;
+  fn note(n: int);
+  fn run(items: list<int>) {
+    for (val item of items) {
+      val total = leaf(item);
+      note(total);
+    }
+    for (val Item of items) {
+      val Total = leaf(Item);
+      note(Total);
+    }
+  }
+}

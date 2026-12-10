@@ -1,0 +1,23 @@
+// まったく同じ名前のアーム、ケース、元の model のフィールドと同じ名前のフィールド、見えている名前と同じ名前の val は、
+// それぞれの要求が断り、RES_REQ12 は、重ねて断らない
+namespace a {
+  union State {
+    Ready: "ready";
+    Ready: "again";   // ERROR: UNION_REQ1
+  }
+  model Order { total: int; }
+  classify Size of Order {
+    Big;
+    Big;              // ERROR: CLS_REQ1
+  }
+  model Base { id: string; }
+  model Derived extends Base {
+    id: string;       // ERROR: TYPE_REQ13
+  }
+  fn leaf(n: int): int;
+  fn run(n: int): int {
+    val n = leaf(n);  // ERROR: WIRE_REQ4
+    return n;
+  }
+  model Pair { leftSide: int; left_side: int; }   // ERROR: RES_REQ12
+}
