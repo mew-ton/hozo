@@ -31,7 +31,7 @@ type Requirements interface {
 	// - N の union（`arms`）の、包む型のアーム（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「union」）で、アームの型が `Validate` を持つ型への `ref` のものには、union の宣言の位置に、アームの順で、`func (v <Union><アーム名>) Validate() error { return v.Value.Validate() }` を出す（コメントは `// Validate は union <FQN> のアーム <名前>（<型>）の制約を確かめる。違反がなければ nil。`）。
 	// - 違反の列（`plugins/valid/spec/valid.hozo` の `Check.Order`（確かめる順と、違反の列））は `*runtime.ValidationError`（`Requirement.GOVALID_REQ6`（違反の形））で返す。列が空なら `nil`。
 	// - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の置き場（`main/docs/config.md`「型の置き場」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていない仕様は、`Requirement.GOVALID_REQ7` が断る（黙って確かめずに済ませない）。
-	// - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.GOVALID_REQ6`（違反の形））と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.GOVALID_REQ4`（model の Validate））の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り（大きさの上限: 未決: #520）、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
+	// - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.GOVALID_REQ6`（違反の形））と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.GOVALID_REQ4`（model の Validate））の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り（作れる正規表現の上限は、Go の標準ライブラリ `regexp` のもの。go-valid は、自分では測らない）、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
 	// - メソッドの中の局所の名前（レシーバ `v` / `m`、違反を集める `violations`）が、このファイルが import するパッケージの名前（元の scalar の名前空間のパッケージ）と当たれば、局所の名前の方の末尾に `_` を足す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3` の「局所の名前」と同じ扱い）。
 	// 指している設計: なし
 	GOVALID_REQ2(t *testing.T)
@@ -178,7 +178,7 @@ type Requirements interface {
 	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
 	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/docs/plugin-valid.md`「制約」）。
 	// - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
-	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。正規表現の大きさの上限（未決: #520）。
+	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。作れる正規表現の上限（大きさ、入れ子の深さ）は、語彙は決めない: 正規表現を作る実装の上限に任せ、トランスパイラが、何で作るかを、自分の仕様に書く。
 	// - 一つの先に付けた制約は、値が、すべてを通らなければならない。
 	//
 	// このケースの細部は、決定 GOVALID_ADR2、VALID_ADR1、VALID_ADR3 が決めた。

@@ -67,7 +67,20 @@ type Requirements interface {
 	//	}
 	//	```
 	//
-	// - メソッドの中の名前（`violations`、`l`、`v`、`x<n>`、`i<n>`、`k<n>`）と、変数の名前（`PATTERN_…`）は、仕様の名前と当たらない: 仕様の名前は、`super::`、`self.` の後ろにだけ書く。
+	// - **正規表現を作れることのテスト**: `pattern` の変数を一つでも出すファイルは、終わりに、空行を挟んで、テストのモジュールを一つ持つ（決定 RUSTVALID_ADR10）。テストは、変数を、出した順に、一行ずつ、空の文字列に当てる。`Pattern` は、初めて使うときに、正規表現を作るので、クレート `regex` が作れない正規表現（`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」の上限を超えるもの）があれば、利用者の `cargo test` で、このテストが、正規表現を名指しして落ちる。人は、このテストを、呼ばなくてよい。テストの対応表（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）には、載せない: 人が書く中身を、持たない。
+	//
+	//	```rust
+	//	#[cfg(test)]
+	//	mod pattern_tests {
+	//	    /// pattern の正規表現は、どれも、作れる（作れない正規表現は、初めて使うときに、パニックする）。
+	//	    #[test]
+	//	    fn patterns_compile() {
+	//	        let _ = super::PATTERN_SLUG.is_match("");
+	//	    }
+	//	}
+	//	```
+	//
+	// - メソッドの中の名前（`violations`、`l`、`v`、`x<n>`、`i<n>`、`k<n>`）と、変数の名前（`PATTERN_…`）と、テストのモジュールの名前（`pattern_tests`）は、仕様の名前と当たらない: 仕様の名前は、`super::`、`self.` の後ろにだけ書く。
 	// - **整形**: 自分の決まり（字下げは空白四つ。`impl` の間は一行空ける）で書き、`rustfmt` は、呼ばない。基底の `mod.rs` が、相乗りのモジュールの宣言に `#[rustfmt::skip]` を付けるので、人が `cargo fmt` を走らせても、変わらない。clippy の lint は、基底の `mod.rs` が、名前空間のモジュール全体に、許す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「mod.rs」）。Rust のコンパイラの warning が出ないコードを書く。
 	// - 同じ `View` から、同じバイト列を返す。読むのは `View` だけ（ファイルも、環境変数も、読まない）。
 	// 指している設計: なし
@@ -209,7 +222,7 @@ type Requirements interface {
 	//	| どの文字にも当たらない文字クラス | `[^\x{0}-\x{10FFFF}]` |
 	//
 	// - `Pattern::is_match` が真のときが、`Constraint.VALID_REQ1`（通す値と、違反の名前）の `pattern` の行の「当たる」。
-	// - クレート `regex` が組める正規表現の大きさには、上限がある（既定で 10 MiB）。RE2 で組めても、それを超える正規表現は、`Pattern` が初めて使われたときに、パニックする（未決: #520）。
+	// - **正規表現を、何で作るか**（決定 RUSTVALID_ADR10）: クレート `regex`（Rust の標準ライブラリは、正規表現を持たない。`regex` は、Rust のプロジェクトが保守する、事実上標準の正規表現のクレート）。作れる正規表現の上限は、二つあり、どちらも、`regex` の既定に任せる: 作った後の大きさ（10 MiB）と、括弧の入れ子の深さ（250）。rust-valid は、上限を変えず、自分では測らない。RE2 のほかの実装で作れても、どちらかを超える正規表現は、`Pattern` が初めて使われたときに、パニックする。それを、利用者のテストで見つけるのが、`Requirement.RUSTVALID_REQ2`（出力するファイル）の「正規表現を作れることのテスト」。
 	// 指している設計: なし
 	RUSTVALID_REQ5(t *testing.T)
 	// RUSTVALID_REQ6 は、要求 hozo.rustvalid.Requirement.RUSTVALID_REQ6: 違反の形。
@@ -232,7 +245,7 @@ type Requirements interface {
 	// ```
 	//
 	// - rust-valid の出力は、`append` の `path` に、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の、その値への道（配列の添字とキーを含む）を書く。前置の決まりは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」。
-	// - `Pattern` は、正規表現を、初めて `is_match` を呼んだときに、一度だけ作る。作れなければ、パニックする（rust-valid は、作れる正規表現だけを書く。`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」）。
+	// - `Pattern` は、正規表現を、初めて `is_match` を呼んだときに、一度だけ作る。作れなければ、正規表現を名指しして、パニックする（rust-valid が書く正規表現が、作れないのは、クレート `regex` の上限（作った後の大きさ、括弧の入れ子の深さ）を超えるときだけ。`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」）。
 	// - `check_format` の四つの形式は、`Constraint.VALID_REQ2`（形式）の表の文を、そのまま実装する（決定 RUSTVALID_ADR7。`uri` と `date-time` の表の文が決め切っていない所: 未決: #518）。
 	// 指している設計: なし
 	RUSTVALID_REQ6(t *testing.T)
@@ -280,7 +293,7 @@ type Requirements interface {
 	// - **違反の名前**は、違反を伝えるときに、どの制約に合わなかったかを言う名前（HTTP では、`http.BadRequest` の `violations` の `constraint`: `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire`）。デコレータの名前と同じ。**例外は一つ**: 配列のフィールドに付けた `length` の違反は、`count`（文字列の長さの違反 `length` と、言い分ける）。
 	// - **配列のフィールドに付けた `length` が、要素に掛かることは、ない。** 要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`plugins/valid/docs/plugin-valid.md`「制約」）。
 	// - **数は、丸めずに比べる**: 元の型が `int` の値は、2^53 を超える整数も、そのまま `value` と比べる。
-	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。正規表現の大きさの上限（未決: #520）。
+	// - **正規表現の文法は、RE2**（<https://github.com/google/re2/wiki/Syntax>。後読み、後方参照は、ない）。RE2 に決める理由: 当たるかどうかが、言語の正規表現の実装の違いで変わらないように、文法を一つに決める。RE2 は、当てるのに掛かる時間が、値の長さに比例する。作れる正規表現の上限（大きさ、入れ子の深さ）は、語彙は決めない: 正規表現を作る実装の上限に任せ、トランスパイラが、何で作るかを、自分の仕様に書く。
 	// - 一つの先に付けた制約は、値が、すべてを通らなければならない。
 	//
 	// このケースの細部は、決定 GOVALID_ADR2、VALID_ADR1、VALID_ADR3 が決めた。
