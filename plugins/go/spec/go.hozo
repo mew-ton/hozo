@@ -353,8 +353,9 @@ namespace hozo.gobase {
      * インデックスの model の中は、自分で辿り、`encoding/json` に渡すのは、文字列、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体だけ。
      * 読めない値は、`error`。
      *
-     * - **JSON の読み手**は、Go の標準ライブラリの `encoding/json`。JSON の字の異常（片方だけのサロゲート、深い入れ子、UTF-8 として
-     *   正しくないバイト）の扱いは、`encoding/json` に任せる（約束 `Base.JSON`。決定 LANG_ADR167）。
+     * - **JSON の読み手**は、Go の標準ライブラリの `encoding/json`。オブジェクトをキーと値に分けるのは、基底の runtime だが、JSON の
+     *   全体を、初めに `json.Valid` で確かめ、文字列（キーを含む）の字は、`encoding/json` の読み方で読む。約束 `Base.JSON` が読み手に
+     *   任せる点（決定 LANG_ADR167）は、`encoding/json` の扱いになる。
      * - **キーがないとき**: フィールド（model のフィールドと、例外の引数）が省略可能かどうかは、基底が書いたタグ
      *   （Requirement.GO_REQ3（名前））で決める。タグが `json:"<名前>"`（`,omitempty` がない）なら、省略可能でないフィールドで、
      *   キーがなければ、読めない値。`json:"<名前>,omitempty"` なら、キーがなければ、値がない（零値のまま）。
