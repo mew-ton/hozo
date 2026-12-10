@@ -32,8 +32,6 @@
 | `cli.go` の置き場と、子の名前空間 `N.cli` | `Requirement.GOCLI_REQ12` |
 | 設定 `[emit.options.go-cli]` | `Requirement.GOCLI_REQ13` |
 
-この節の細部は、決定 HTTP_ADR11 が決めた。
-
 ## 補う値と制約
 
 `@cli.default` の値は、生成するときに、そのフィールドの制約（`@valid.*`）で確かめる（合わない仕様は、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ19`（`@cli.default` の値は、フィールドの制約に合う）が断る）。確かめ方の持ち主は `plugins/valid/docs/plugin-valid.md`「値一つを確かめる」。生成するときに確かめる理由は、語彙のプラグイン `http` と同じ（`plugins/http/docs/plugin-http.md`「補う値と制約」）。
