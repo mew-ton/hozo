@@ -1,13 +1,9 @@
 // IDE は、エンジニアでない人が、プロジェクトを開いて設計する道具（VS Code などは「エディタ」と呼び、IDE とは呼ばない）。
-// IDE の場の、概念の水準のユースケース。場は、担い手によらず、記述の場とレビューの場に分ける（決定 WEBIDE_ADR1）。
-// 次の段で、それぞれの場に、合う作図と設計の手法を一つずつ入れて、ユースケースを細かくし、担い手（@prd.usecase.of）を付ける。
-// 引数と戻り値の model は、形をまだ決めていない。
 
 /** 記述の場: 設計として書く作図と設定。描くこと、書くことが、そのまま仕様を足す、直す */
 namespace hozo.ide.authoring {
   /** 設計図: 設計として書く作図（設計の手法の図） */
   model DesignDiagram {}
-  /** 設定項目 */
   model Settings {}
   /** 設計図か設定項目への、一つの編集 */
   model Edit {}
@@ -63,4 +59,28 @@ namespace hozo.ide.review {
   export fn inspect(diagram: ReviewDiagram): Finding[];
   /** 設計のミスを探す: 人が、レビューの図（例外の行き先など、計算で分かるもの）を読み、考えていなかったことを見つける */
   export fn search(diagram: ReviewDiagram): Finding[];
+}
+
+namespace hozo.ide.authoring.requirements {
+  model Requirement {}
+  model RequirementList {}
+  /** op、model、状態、効果、read、例外のどれか */
+  model DesignElement {}
+
+  export fn addRequirement(list: RequirementList, text: string): Requirement;
+  export fn editRequirement(requirement: Requirement, text: string): Requirement;
+  export fn retireRequirement(requirement: Requirement, replacedBy: Requirement[]);
+  export fn linkToRequirement(requirement: Requirement, element: DesignElement);
+  export fn unlinkFromRequirement(requirement: Requirement, element: DesignElement);
+}
+
+namespace hozo.ide.review.requirements {
+  /** 要求ごとの、指している設計と、要求のテストの入れ物 */
+  model Traceability {}
+  /** 入れ物の中のテストが、走ったか、通ったか */
+  model RequirementTestStatus {}
+
+  export fn trace(scope: hozo.ide.review.Scope): Traceability;
+  export fn findUnreferenced(scope: hozo.ide.review.Scope): hozo.ide.authoring.requirements.Requirement[];
+  export fn testStatus(scope: hozo.ide.review.Scope): RequirementTestStatus;
 }
