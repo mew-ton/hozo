@@ -439,7 +439,7 @@ type Requirements interface {
 	// - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` は、`null` と書かれ、読む側で、読めない値になる。
 	// - **数でない `f64`**: 書くときの扱いは、約束 `language.contracts.Base.JSON` の `float` の行。
 	// - **読み書きの入口**は、`hozo_runtime::json::to_string(&<値>)`、`to_vec`、`from_str::<型>(…)`、`from_slice`。どれも、`Result<…, serde_json::Error>` を返す。serde の `Serialize`、`Deserialize` が要る所（人のコードが、自分の serde の型の中に、基底の型を置く）には、包む型 `hozo_runtime::json::Of<T>`（`pub struct Of<T>(pub T);`。`Of(<値>)` で包み、`.0` で取り出す）。
-	// - **JSON の読み手**は、`serde_json`（Rust の標準ライブラリは、JSON の読み手を持たない。`serde_json` は、事実上標準の読み手）。JSON の字の異常（片方だけのサロゲート、深い入れ子、UTF-8 として正しくないバイト）の扱いは、`serde_json` に任せる（約束 `Base.JSON`。決定 LANG_ADR167）。
+	// - **JSON の読み手**は、`serde_json`（Rust の標準ライブラリは、JSON の読み手を持たない。`serde_json` は、事実上標準の読み手）。約束 `Base.JSON` が読み手に任せる点（決定 LANG_ADR167）は、`serde_json` の扱いになる。
 	// - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。数と真偽値のリテラルの、JSON の文字は、`plugins/language/go/languagevocab` の `LiteralJSON` が返す文字（`plugins/language/spec/language.hozo` の `Base.JSON` の表の、リテラルの型の行）。比べ方（約束 `Base.JSON` の、リテラルの型の行）は、`hozo-runtime` が持つ。
 	// - **名前**（下の例の `shop.Order`）は、型の FQN。読めない値の誤りの文に、出る。
 	// - **自分の型は、`Self` と書く**（`Ok(Self { … })`、`Self::Core(v)`）。`impl` の関数は、型の引数 `S`、`D`、`A` を持つ: 型の名前で書くと、`A` という名前の model が、型の引数に隠される。同じ理由で、読むときの変数に、型を書かない。
@@ -1898,9 +1898,10 @@ type Requirements interface {
 	// 無視するキーが二度あっても、読めない値。無視するキーの値の中は、見ない。比べるのは、JSON の文字列を読んだ後のキー
 	// （`"a"` と `"\u0061"` は、同じキー）。
 	//
-	// JSON の字の異常（片方だけのサロゲート `"\ud800"`、深い入れ子、UTF-8 として正しくないバイト）の扱いは、この約束の外。
-	// 基底は、言語標準の JSON の読み手を使い（言語標準になければ、事実上標準の読み手）、扱いを、その読み手に任せる。どの読み手を
-	// 使うかは、基底の仕様が書く（決定 LANG_ADR167）。
+	// 読み手に任せる点（決定 LANG_ADR167）: JSON の文字列の中の、字にならない並び（片方だけのサロゲート `"\ud800"`、UTF-8 として
+	// 正しくないバイト）と、入れ子の深さの上限の扱いは、この約束の外。基底は、言語標準の JSON の読み手を使い（言語標準になければ、
+	// 事実上標準の読み手）、その扱いを、読み手に任せる。どの読み手を使うか（事実上標準の読み手なら、その理由も）は、基底の仕様が
+	// 書く。この約束のほかの決まりは、読み手が字を読んだ後の値に掛かる。
 	//
 	// 省略可能でないフィールド（`optional(T)` でないフィールド。`array(T)` のフィールドを含む）のキーが、JSON のオブジェクトに
 	// なければ、読めない値（決定 LANG_ADR141）。キーがなくてよいのは、`optional(T)` のフィールドだけ。書く側は、省略可能でない
