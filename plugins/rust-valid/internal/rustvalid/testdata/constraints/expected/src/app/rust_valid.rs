@@ -674,3 +674,15 @@ impl super::NodeBranch {
         hozo_runtime::valid::finish(violations)
     }
 }
+
+#[cfg(test)]
+mod pattern_tests {
+    /// pattern の正規表現は、どれも、作れる（作れない正規表現は、初めて使うときに、パニックする）。
+    #[test]
+    fn patterns_compile() {
+        let _ = super::PATTERN_SKU.is_match("");
+        let _ = super::PATTERN_ITEM_COLOR.is_match("");
+        let _ = super::PATTERN_PUBLIC_ITEM_COLOR.is_match("");
+        let _ = super::PATTERN_ITEM_COLOR_2.is_match("");
+    }
+}
