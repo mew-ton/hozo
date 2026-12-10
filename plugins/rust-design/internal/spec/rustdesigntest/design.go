@@ -195,8 +195,9 @@ type Requirements interface {
 	//     ないから: `prd.ref` が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
 	//     出力の話なので、出力の設定に置く。
 	//   - 口の並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。
-	//   - 印 `prd.retired` の付いたケース（なくした要求）は、要求に数えない: 口を持たず、`RequirementTests.Unreferenced` の warning の対象にもならない
-	//     （決定 GODESIGN_ADR12）。
+	//   - 印 `prd.retired` の付いたケース（なくした要求）は、要求に数えない: 口を持たず、`RequirementTests.Unreferenced` の warning の対象にもならない。
+	//     なくした要求には、確かめることがなく、口を作れば、何も確かめないテストが、要求のテストとして数えられる。なくした要求を指す設計も
+	//     なくなるので、warning の対象にすれば、どの単位でも warning が出る。
 	//   - 次のどれかに当たる `requirements` は、断る: 文字列の配列でない。項目が、対象のない分類の FQN でない（宣言がない、分類でない、対象を持つ分類）。
 	//     同じ FQN を、二度書いた。`requirements` のほかに、オプションが持てるキーは、トランスパイラが決める。
 	//
@@ -215,7 +216,7 @@ type Requirements interface {
 	// Empty は、要求 prd.contracts.RequirementTests.Empty: 要求の分類を、並べていない単位。
 	//
 	// `requirements` が空の単位は、断らずに、warning を一つ返す: トランスパイラを並べた意味がないことを、知らせる。単位が、要求のほかに、口を出す
-	// もの（go-design のフロー）を持てば、warning を返さないかは、トランスパイラが決める。並べた分類のケースが、どれも印 `prd.retired` の付いた
+	// もの（フローの口など）を持てば、warning を返さないかは、トランスパイラが決める。並べた分類のケースが、どれも印 `prd.retired` の付いた
 	// もののときの扱いは、未決: #551。トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。
 	// 指している設計: なし
 	Empty(t *testing.T)
