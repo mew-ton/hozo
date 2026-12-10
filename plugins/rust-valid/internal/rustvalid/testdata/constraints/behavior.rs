@@ -511,7 +511,7 @@ fn test_union_arms() {
     expect!(branch(None, 0));
 }
 
-/// 違反の形（Requirement.RUSTVALID_REQ6）: rust-valid の出力が返す ValidationError の、違反の列と、表示と、std::error::Error（表示の形の持ち主は、plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「確かめる口」）。
+/// 違反の形（Requirement.RUSTVALID_REQ6）: rust-valid の出力が返す違反の列の、道と順（Check.Path、Check.Order）。表示を通して見る（表示の形の持ち主は、plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「確かめる口」）。
 #[test]
 fn test_error() {
     let err = Paging {

@@ -399,7 +399,8 @@ namespace hozo.rustbase {
      *   モジュール `valid` の、ほかの名前は、`rust-valid` の出力だけが使う（形の持ち主は `plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`）。
      * - `impl` の前の行に、コメントを付けない。
      * - 埋める相乗りは、単位の `transpilers` のうち、`fills` に `"validate"` を書いた、`rust` 自身でないトランスパイラ。`rust` 自身のマニフェストが
-     *   `fills` を書いていても、数えない（基底は、相乗りのメソッドを出さない）。二つ以上の相乗りが埋めても、食い違いではなく、上の表の「二つ以上」の行で、
+     *   `fills` に `"validate"` を書いていても、埋める相乗りに数えない: 基底は、自分のモジュールに確かめるメソッドを出さないので、数えると、ないメソッドを
+     *   呼ぶ `impl` になる。二つ以上の相乗りが埋めても、食い違いではなく、上の表の「二つ以上」の行で、
      *   違反をつなぐ。
      * - 基底が `language_options` で読む鍵は `fills` だけで、値は文字列の配列、要素は `"validate"` だけ。それ以外の鍵か値を持つマニフェストのトランスパイラが
      *   単位にあれば、マニフェストの誤りで、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
