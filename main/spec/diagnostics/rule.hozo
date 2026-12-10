@@ -1158,9 +1158,9 @@ namespace hozo.diagnostics {
     /**
      * 同じスコープの、同じ組の宣言の名前は、大文字・小文字と `_` のほかにも、違う。
      *
-     * 組は、二つ: 型の位置の名前（`model`、`scalar`、`union`、`exception`、`classify`）と、実行・適用されるものの名前（`state`、`op`、`effect`、`read`、`decorator`、`ambient`）。同じスコープ（同じ名前空間か、グローバル）の、同じ組の二つの宣言の名前が、違っていて、`_` を除き、大文字と小文字を区別せずに比べると同じになる仕様は、断る（`model HTTPError` と `model HttpError`、`op userId` と `op user_id`）。
+     * 組は、二つ: 型の位置の名前（`model`、`scalar`、`union`、`exception`、`classify`）と、実行・適用されるものの名前（`state`、`op`、`effect`、`read`、`decorator`、`ambient`）。同じスコープ（同じ名前空間か、グローバル）の、同じ組の二つの宣言の名前が、違っていて、`_` を除き、大文字と小文字を区別せずに比べると同じになる仕様は、断る（`model HTTPError` と `model HttpError`、`fn userId` と `fn user_id`）。
      *
-     * - 組の違う二つの宣言は、比べない: `model Hover` と `op hover` は、断らない。
+     * - 組の違う二つの宣言は、比べない: `model Hover` と `fn hover` は、断らない。
      * - 名前がまったく同じ二つの宣言は、組によらず、`Rule.RES_REQ6`（同じスコープの宣言の名前は、重ならない）が断り、この要求は、重ねて断らない。
      * - 宣言の中の名前（フィールド、引数、union のアーム、分類のケース）は、比べない（未決: #577）。
      * - 語彙の宣言も、比べる。
