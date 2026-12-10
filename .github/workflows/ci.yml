@@ -3,9 +3,10 @@ on:
   push:
     branches: [main]
   pull_request:
-# 実行の組は、PR ごと（docs/testing.md「CI」）: 同じ PR の新しい実行が、前の実行を止める。main への push は、実行ごとの組で、止めない
+# 実行の組は、PR ごと（docs/testing.md「CI」）: 同じ PR の新しい実行が、前の実行を止める。main への push は、ref ごとの組で、
+# 動いている実行を止めない（待っている実行は、新しい実行に置き換わる）
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   go:
