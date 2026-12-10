@@ -225,7 +225,7 @@ namespace hozo.gohttp {
     /**
      * インテグレーションテストの口。
      *
-     * 経路の op（plugins/go-http/docs/plugin-go-http.md「対象」）ごとに、インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数を出す（決定 LANG_ADR39、LANG_ADR41、LANG_ADR43〜LANG_ADR48、REPO_ADR47、LANG_ADR49〜LANG_ADR51）。何を、本物で通し、何を、にせものにするか、どのケースを、Hozo が作るかの決まりの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテスト」「インテグレーションテストの作り直し」。Hozo が担保することと、確かめる所は、同「担保すること」。この節が決めるのは、HTTP の層と、Go での形。期待する出力の実物は、サンプル `tests/samples/shop-server/` の `gen/go/server/servertest/http.go`。
+     * 経路の op（plugins/go-http/docs/plugin-go-http.md「対象」）ごとに、インテグレーションテストを受け取る口と、それを、HTTP の層を通して走らせる関数を出す（決定 LANG_ADR39、LANG_ADR41、LANG_ADR43〜LANG_ADR48、REPO_ADR47、LANG_ADR49〜LANG_ADR51）。何を、本物で通し、何を、にせものにするか、どのケースを、Hozo が作るかの決まりの持ち主は、`docs/test-conventions.md`「インテグレーションテスト」「インテグレーションテストの作り直し」。Hozo が担保することと、確かめる所は、同「担保すること」。この節が決めるのは、HTTP の層と、Go での形。期待する出力の実物は、サンプル `tests/samples/shop-server/` の `gen/go/server/servertest/http.go`。
      *
      * 人が書くのは、口を満たす型と、それを走らせる関数に渡す、一行のテスト:
      *
@@ -351,7 +351,7 @@ namespace hozo.gohttp {
      *
      * ### 必要なケース
      *
-     * 入口ごとに、次のテストを、この順に走らせる。数えるのは、ハンドラが、その経路から返しうる応答の種類（plugins/http/spec/http.hozo の Wire.HTTP_REQ4（成功の応答）と Wire.HTTP_REQ5（失敗の応答））で、例外は、出どころごと（`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」）。出どころと、受ける道は、本体が求めたもの（`View.entries`。`main/docs/check.md`「入口ごとの、求めるケース」）を読む。
+     * 入口ごとに、次のテストを、この順に走らせる。数えるのは、ハンドラが、その経路から返しうる応答の種類（plugins/http/spec/http.hozo の Wire.HTTP_REQ4（成功の応答）と Wire.HTTP_REQ5（失敗の応答））で、例外は、出どころごと（`docs/test-conventions.md`「インテグレーションテストの作り直し」）。出どころと、受ける道は、本体が求めたもの（`View.entries`。`main/docs/check.md`「入口ごとの、求めるケース」）を読む。
      *
      * | 結果 | テストの名前 | ある op | ケースを書くのは | 走らせる側が確かめること |
      * |---|---|---|---|---|

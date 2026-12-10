@@ -24,7 +24,6 @@ var decisionOwners = map[string]decisionOwner{
 	"main":        {"MAIN", "main"},
 	"repo":        {"REPO", "."},
 	"language":    {"LANG", "plugins/language"},
-	"ide":         {"IDE", "ide"},
 	"go":          {"GO", "plugins/go"},
 	"go-http":     {"GOHTTP", "plugins/go-http"},
 	"go-sqlite":   {"GOSQL", "plugins/go-sqlite"},
@@ -42,6 +41,7 @@ var decisionOwners = map[string]decisionOwner{
 	"cli":         {"CLI", "plugins/cli"},
 	"design":      {"DESIGN", "plugins/design"},
 	"vscode":      {"VSCODE", "editors/vscode"},
+	"web-ide":     {"WEBIDE", "web/ide"},
 }
 
 var (

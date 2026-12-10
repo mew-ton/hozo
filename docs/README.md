@@ -20,7 +20,6 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | `plugins/language/docs/` | 本体とプラグインの間の約束（IR、プラグインとのやり取り）、プラグインの要件と、プラグインを書く側が守る原則（`requirements.md`） |
 | `plugins/<名前>/docs/` | そのプラグインの文書。外へ出すパッケージがあれば、その責務と API（`packages.md`） |
 | `editors/vscode/docs/` | VS Code 拡張の文書 |
-| `ide/docs/` | まだ作っていない IDE の設計と、その確かめの記録。道具の境目 |
 | `docs/`（ここ） | どれか一つの持ち物でないもの: この入口、価値と要件、リポジトリの構成、テスト、未決の点。言語とサンプルの、確かめの記録 |
 
 決定の置き場は、文書と同じ分け方で、持ち主ごとの `spec/decisions/`（`spec/decisions/README.md`「持ち主と置き場」）。
@@ -59,19 +58,10 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | [`main/docs/lsp.md`](../main/docs/lsp.md) | 言語サーバーが提供する機能の一覧と、本体への前提条件。まだ作っていない機能。話す範囲と、各機能の中身の持ち主は `main/spec/lsp.hozo` の `hozo.lsp.server.Requirement` | `main/internal/lsp` |
 | [`packages.md`](packages.md) | ディレクトリ、Go のモジュール、依存の向き、生成するもの。パッケージごとの責務と API の文書（持ち主ごとに一つ）の一覧は、`packages.md`「パッケージ」の表 | 全体 |
 | [`testing.md`](testing.md) | テストの置き場と書き方、CI | `tests/`、`.github/workflows` |
+| [`test-conventions.md`](test-conventions.md) | テストの規約: Hozo が仕様から求めるテストの、言語によらない決まり（何を担保し、どこで確かめるか。段ごとに、誰が何を作り、誰が何を書くか） | — |
 | [`editors/vscode/docs/editors.md`](../editors/vscode/docs/editors.md) | VS Code 拡張と、シンタックスハイライト（色を付けるものと、その理由）、TextMate の文法 | `editors/vscode` |
-| [`ide/docs/tools.md`](../ide/docs/tools.md) | 誰が、何のために、どの道具（IDE、MCP サーバー、言語サーバー、VS Code 拡張、CLI）で、何をするか。道具の境目と、共有する操作、作る順（前提のほかは、案） | — |
-| [`ide/docs/ide-scenarios.md`](../ide/docs/ide-scenarios.md) | IDE の設計の段 1: 設計する人のユースケースの、具体例の上の筋書き（案） | — |
-| [`ide/docs/ide-methods.md`](../ide/docs/ide-methods.md) | IDE の設計の段 1: サンプル `order-app` を、設計の手法（UML など）に写した結果。調べの記録 | — |
-| [`ide/docs/ide-needs.md`](../ide/docs/ide-needs.md) | IDE の設計の段 2: 筋書きが要る情報と操作。今、どこから得られるか（案） | — |
-| [`ide/docs/ide-screens.md`](../ide/docs/ide-screens.md) | IDE の設計の段 3: 設計の場であるノート（自由なキャンバス）、ノートに置ける図形と線と塊、ノートのほかの場、移り方、割り当ての確かめ（前提のほかは、案） | — |
-| [`ide/docs/ide-shapes.md`](../ide/docs/ide-shapes.md) | IDE の設計の段 3: ノートに置く図形と線を、プラグインが定義する仕組み（前提のほかは、案） | — |
-| [`ide/docs/ide-chain.md`](../ide/docs/ide-chain.md) | IDE の設計の段 3: 設計の手法の部品ごとに、描くと、仕様の何に反映され、どんなハーネスが生まれるか（対応の表は、案） | — |
-| [`ide/docs/ide-harness-trial.md`](../ide/docs/ide-harness-trial.md) | IDE の設計の段 3 の確かめ: ハーネスのプレビュー（節ごとの二つの強度）を、サンプル `order-app` に当てて、数えた記録 | — |
 | [`test-weight-trial.md`](test-weight-trial.md) | 求めるテストの重さを、サンプル `order-app` と `shop-server` で数えた記録: 入口ごとのケースの数、人か AI が書くものと Hozo が作るもの、道の上に、人か AI が書いた中身がないケース、例外の広がり（記録） | — |
 | [`wiring-trial.md`](wiring-trial.md) | R6 の、配線の綴りの確かめ: 文法の全体の案と、サンプル `order-app` の op の書き直しと、分かったこと（記録） | — |
-| [`ide/docs/ide-mock.md`](../ide/docs/ide-mock.md) | IDE の設計の段 4: ノートの見本（`ide-mock/notes.html`）と、筋書きをなぞって分かったこと（案） | — |
-| [`ide/docs/ide-stack.md`](../ide/docs/ide-stack.md) | IDE の設計の段 5: 動きの要件、枠組みを選ぶ規準、候補の比べ、動く試作で確かめること（案） | — |
 
 ## 言葉
 
@@ -94,24 +84,22 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | 出力の対象（基底が一つの出力に出す宣言） | 言語の約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。Go での形の置き場は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`、Rust では `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ1` |
 | 定義のパッケージ、入口のパッケージ、内側のフォルダ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「内側のフォルダと入口」 |
 | op の置き場、形で決まる問い合わせ、問い合わせ、命令 | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「op の置き場」、`Requirement.GO_REQ7` の「状態の単位」 |
-| テストのパッケージ、単体テストの口（人か AI が中身を書く関数の、結果ごとのケースを受け取る口）、効果の入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`Requirement.GO_REQ7` の「効果の入口の確かめ」。Rust では `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`。言語によらない決まりのうち、何を担保し、誰が何を書くかは `ide/docs/ide-chain.md`「テストの規約」「ステートマシン図」、対象、ケース、ラベル、確かめることは、言語の約束 `language.contracts.Base.UnitTests`、`language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`） |
+| テストのパッケージ、単体テストの口（人か AI が中身を書く関数の、結果ごとのケースを受け取る口）、効果の入口の確かめ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`Requirement.GO_REQ7` の「効果の入口の確かめ」。Rust では `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`。言語によらない決まりのうち、何を担保し、誰が何を書くかは `test-conventions.md`、対象、ケース、ラベル、確かめることは、言語の約束 `language.contracts.Base.UnitTests`、`language.contracts.Base.DecoratorTests`、効果の入口の確かめは `language.contracts.Base.EntryCheck`（どれも `plugins/language/spec/language.hozo`） |
 | 通信の形（HTTP の要求と応答の JSON） | `plugins/http/spec/http.hozo` の分類 `http.contracts.Wire` |
-| インテグレーションテストの口（入口のデコレータを持つ op の、結果ごとのケースを受け取る口。HTTP の入口のもの） | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテスト」 |
-| E2E テストの口（フローの op の、ケースを受け取る口）、要求の、テストの入れ物の口、要求の分類、指している設計 | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4`、`Requirement.GODESIGN_REQ5`。Rust の形は、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ10`、`Requirement.RUSTDESIGN_REQ3`、`Requirement.RUSTDESIGN_REQ4`。言語によらない決まりは `ide/docs/ide-chain.md`「テストの規約」の「E2E テスト」「要求のテスト」と、`plugins/design/spec/prd.hozo` の約束 `prd.contracts.RequirementTests`（どのケースが要求か、指している設計、二つの warning）と `prd.contracts.FlowTests`（どの op がフローか、口の振る舞い、フローを断る条件） |
+| インテグレーションテストの口（入口のデコレータを持つ op の、結果ごとのケースを受け取る口。HTTP の入口のもの） | `plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`。言語によらない決まりは `test-conventions.md`「インテグレーションテスト」 |
+| E2E テストの口（フローの op の、ケースを受け取る口）、要求の、テストの入れ物の口、要求の分類、指している設計 | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4`、`Requirement.GODESIGN_REQ5`。Rust の形は、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ10`、`Requirement.RUSTDESIGN_REQ3`、`Requirement.RUSTDESIGN_REQ4`。言語によらない決まりは `test-conventions.md`「E2E テスト」「要求のテスト」と、`plugins/design/spec/prd.hozo` の約束 `prd.contracts.RequirementTests`（どのケースが要求か、指している設計、二つの warning）と `prd.contracts.FlowTests`（どの op がフローか、口の振る舞い、フローを断る条件） |
 |書き出しの対象（一度の `hozoc build` が書き出す出力） | `main/spec/cli.hozo` の `write` |
 | 基底の状態、状態の分類、値の分類 | `main/docs/check.md`「状態の形」 |
 | op の分類、標準の分類、型で決まる分類、述語で決まる分類 | `main/docs/check.md`「分類」 |
 | 読む op、内部の op、純粋 | `main/docs/check.md`「reads」「export」「純粋」 |
 | 直に読む状態、直に持つ効果、デコレータが運ぶもの（`Op.carried`） | `main/docs/check.md`「デコレータが運ぶ reads と effects」 |
-| IDE（エンジニアでない人が、プロジェクトを開いて設計する道具。VS Code などは「エディタ」と呼び、IDE とは呼ばない。決定 REPO_ADR1 の「IDE」は、エディタのこと）、MCP サーバー、担い手（設計する人、AI、エンジニア）、ユースケースの名前、入口（仕様の中の、誰からも呼ばれない op） | `ide/docs/tools.md`「道具」「担い手」「ユースケース」「試作で分かったこと」 |
-| ノート（IDE の、自由なキャンバス。設計は持たず、配置と自由な図形だけを持つ）、結ばれた図形と自由な図形、宣言の線と導いた線、塊、アウトライン、コンテキスト（詳細に設計する単位。名前空間） | `ide/docs/ide-screens.md`「決まっている前提」「図形の二つの種類」「ノート」 |
+| IDE（エンジニアでない人が、プロジェクトを開いて設計する道具。VS Code などは「エディタ」と呼び、IDE とは呼ばない。決定 REPO_ADR1 の「IDE」は、エディタのこと）、記述の場、レビューの場 | `web/ide/spec/ide.hozo` の頭のコメント |
+| 入口（見る側の単位の対象の op のうち、入口のデコレータ（`@entry` の付いたデコレータ）を持つもの） | `main/docs/check.md`「入口ごとの、求めるケース」の「入口」 |
+| 担い手（処理を呼び出すもの。人間、ボット、AI） | `plugins/design/spec/prd.hozo`「担い手の種類と、フローの名前空間」 |
 | ただ一つの正（SSOT。Hozo の価値: 設計を言うものは、仕様だけ） | `requirements.md`「価値と位置づけ」「ただ一つの正」 |
 | ハーネス（中身が仕様から外れないことを確かめる仕組みの全体） | `requirements.md`「ハーネス」 |
-| 仕様の図（IDE の場の一つ。仕様の全体を、op と、その依存の図として、漏れなく出し、直す） | `ide/docs/ide-screens.md`「仕様の図」 |
-| 領域（ノートの上の、設計図の一つ分の場。設計図の種類を一つ持ち、その図形しか置けない） | `ide/docs/ide-screens.md`「領域」 |
-| 強度（op、効果、read の一つずつに出す、中身の強度と、設計を守る強度）、穴 | `ide/docs/ide-screens.md`「ハーネスのプレビュー」 |
-| テストの規約、書かなければならないテスト（設計から決まるテスト。必要なテストケースが、用意されていて、通っていることを、Hozo が担保する。確かめる所は、三つに分かれる: 「担保すること」） | `ide/docs/ide-chain.md`「テストの規約」 |
-| 要求（システムが、守らなければならないこと。約束と、同じもの。DESIGN_ADR12 より前の文書は、「約束」と書いている。そろえる残りは、未決: #233） | `ide/docs/ide-chain.md`「要求の文書」「要求トレーサビリティマトリクス」 |
+| テストの規約、書かなければならないテスト（設計から決まるテスト。必要なテストケースが、用意されていて、通っていることを、Hozo が担保する。確かめる所は、三つに分かれる: 「担保すること」） | `test-conventions.md` |
+| 要求（システムが、守らなければならないこと。約束と、同じもの: 決定 DESIGN_ADR12。DESIGN_ADR12 より前の文書は、「約束」と書いている。そろえる残りは、未決: #233） | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
 | 出力を推論しない（プラグインの原則: op のデコレータは包むだけで、出すコードは型に依らない。op 以外は、宣言の全体から作る） | `plugins/language/docs/requirements.md`「出力を推論しない」 |
 | op の中身に立ち入らない（基底の原則: op の中身に何が要るかを判定せず、言語の作法で関数に付くものを、どの関数にも同じ形で与える） | `plugins/language/docs/requirements.md`「op の中身に立ち入らない」 |
 | 表の状態、表の model | `plugins/db/docs/plugin-db.md`「対象」「表」（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |

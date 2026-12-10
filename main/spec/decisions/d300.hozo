@@ -1532,7 +1532,7 @@ namespace hozo.decisions {
     MAIN_ADR365;
 
     /**
-     * ハーネスのプレビューの二つの強度（`ide/docs/ide-screens.md`「二つの強度」。決定 IDE_ADR25、IDE_ADR26、IDE_ADR77）の材料は、hozoc が、
+     * ハーネスのプレビューの二つの強度（節ごとの、中身の強度と、設計を守る強度。`ide/docs/ide-screens.md`「二つの強度」）の材料は、hozoc が、
      * 宣言だけから計算し、op、効果、`read`、分類ごとに、IR に出す。プラグインに聞き直さない。テストが今通っているかは、含めない。
      *
      * - **中身の持ち主**: プラグイン（`implicit` の付いたもの。決定 LANG_ADR127。語彙のデコレータを解釈するプラグインが中身を作るもの）、

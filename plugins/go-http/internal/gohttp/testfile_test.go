@@ -278,7 +278,7 @@ func writeRoutes(t *testing.T, tests ...string) string {
 
 // httpCases は、生成した口を、一時のモジュールで、同じ入力のハンドラに当てて走らせる（testdata/routes/httpcases_test.go。確かめる
 // ことは、そのファイルの頭）: すべてのケースを満たす型を RunHTTP に渡せば、通る。テストの名前（ラベル）は、<op の FQN>/<結果>で、経路を
-// 二つ持つ op は、その下に、経路ごとの段（ide/docs/ide-chain.md「テストの規約」）。
+// 二つ持つ op は、その下に、経路ごとの段（docs/test-conventions.md）。
 func httpCases(t *testing.T) {
 	t.Parallel()
 	root := writeRoutes(t, "behavior_test.go", "httpcases_test.go")

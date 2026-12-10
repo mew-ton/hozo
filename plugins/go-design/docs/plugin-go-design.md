@@ -12,7 +12,7 @@
 
 ## フローの op の決まり
 
-フローの op（`@prd.business.flow` の付いた op）が守ることは、四つ。条件と理由の持ち主は、語彙 `prd` の約束 `prd.contracts.FlowTests`（`plugins/design/spec/prd.hozo`。決定 DESIGN_ADR43）のケースで、エラーコードの持ち主は、それを名指す、`plugins/go-design/spec/go-design.hozo` の、断る要求のケース。反した仕様は、error（「診断」）。フローと、操作の op の役の持ち主は `ide/docs/ide-chain.md`「業務フロー図」。
+フローの op（`@prd.business.flow` の付いた op）が守ることは、四つ。条件と理由の持ち主は、語彙 `prd` の約束 `prd.contracts.FlowTests`（`plugins/design/spec/prd.hozo`。決定 DESIGN_ADR43）のケースで、エラーコードの持ち主は、それを名指す、`plugins/go-design/spec/go-design.hozo` の、断る要求のケース。反した仕様は、error（「診断」）。フローと、操作の op の役の持ち主は `plugins/design/spec/prd.hozo`「担い手の種類と、フローの名前空間」。
 
 | 決まり | 約束のケース | 要求 |
 |---|---|---|
