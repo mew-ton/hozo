@@ -1896,6 +1896,7 @@ mod tests {
             r#""\ud800\u0041""#,
             r#""\ud800\ud800""#,
             r#""\udc00\ud800""#,
+            r#""\udc00\udc00""#,
             r#""\uD800""#,
         ] {
             assert!(from_str::<String>(bad).is_err(), "{bad}");

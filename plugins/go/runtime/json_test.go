@@ -619,6 +619,7 @@ func TestUnmarshalJSONUnreadableText(t *testing.T) {
 		"上のサロゲートの後に、逃がしたほかの字":    {`"\ud800A"`, new(string)},
 		"上のサロゲートが二つ":             {`"\ud800\ud800"`, new(string)},
 		"下のサロゲートが先":              {`"\udc00\ud800"`, new(string)},
+		"下のサロゲートが二つ":             {`"\udc00\udc00"`, new(string)},
 		"大文字の逃がし方":               {`"\uD800"`, new(string)},
 		"フィールドの値":                {`{"id":1,"note":"\ud800"}`, new(jsonLine)},
 		"インデックスの model のキー":      {`{"\ud800":"v"}`, new(jsonTags)},
