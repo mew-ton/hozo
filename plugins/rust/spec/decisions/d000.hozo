@@ -1,46 +1,10 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR82）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR2〜RUST_ADR82）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR82 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR2〜RUST_ADR82 */
   classify Decision000 of never {
-    /**
-     * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
-     *
-     * | もの | 置き場 |
-     * |---|---|
-     * | 決定の記録（接頭語 `RUST`、名前は `RUST_ADR<番号>`） | `plugins/rust/spec/decisions/` |
-     * | 要求（出力の形と、仕様を断る決まり。名前は `RUST_REQ<番号>`。名前空間 `hozo.rustbase`） | `plugins/rust/spec/rust.hozo` |
-     * | マニフェスト（トランスパイラ `rust`、言語 `rust`。`requires` を持たない基底） | `plugins/rust/hozo-plugin.toml` |
-     * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust/`（Go のモジュール） |
-     * | 生成した Rust のコードが使うクレート `hozo-runtime` | `plugins/rust/runtime/` |
-     *
-     * - 置く順は、`CLAUDE.md`「順番: 文書、期待する出力、テスト、実装」のとおり: 決定と要求が、先。
-     * - 語彙によらずに決まる Rust の出力の形の持ち主は、要求（`plugins/rust/spec/rust.hozo`）。この持ち主の決定は、その形を、なぜ、
-     *   そう決めたかを持つ。
-     * - 要求のうち、この決定と、決定 RUST_ADR2〜RUST_ADR8 が骨組みを決めるのは、どの宣言を出すか、置き場、名前、型、op の形、
-     *   実装を受け取る口、配線の本体、継ぎ目。
-     * - 言語に依らない決まりには、それぞれの持ち主に従う: どの宣言を出力の対象にするかは、言語の約束 `language.contracts.Base.Targets`
-     *   （`plugins/language/spec/language.hozo`。決定 LANG_ADR165）。基底が、デコレータの名前と宣言の節から何も生成しないことは、
-     *   `main/docs/config.md`「継ぎ目」の「基底は、デコレータの宣言の節を見ない」（Rust での持ち主は、`Requirement.RUST_REQ9`）。継ぎ目を、外側と
-     *   中身の二層にすることは、`main/docs/config.md`「継ぎ目」。同じ入力から、同じバイト列を返すことは、`plugins/language/docs/plugin-protocol.md`
-     *   「emit」。
-     * - 骨組みを決めていない形（本体のあるデコレータ、形と本体を持つ例外、`ambient`、リテラルの型、コメント、JSON の読み書きの細部、
-     *   テストのために出すもの）は、要求を書くときに決め、決定として足す。
-     *
-     * 形を決めた、ほかの持ち主の決定: REPO_ADR149（作り直す hozoc は Rust で実装し、仕様から作れる部分は、Rust の基底で作る）、
-     * REPO_ADR153（`rust` は、Go で書き、WASM にビルドする）
-     *
-     * @adr.context Rust のコードを出すトランスパイラは、なかった。言語の基底は、Go のコードを出す `go`（`plugins/go/`）だけで、その
-     *   持ち物は、`plugins/go/` の下に、決定（`spec/decisions/`）、要求（`spec/go.hozo`）、マニフェスト、実装、生成したコードが使う
-     *   ライブラリ（`runtime/`）として、置いてあった。
-     * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、
-     *   `rust`（接頭語 `RUST`）が加わる。リポジトリに、Rust のクレート（`plugins/rust/runtime/`）が入るのは、それを置くとき。
-     */
-    @adr.proposed
-    RUST_ADR1;
-
     /**
      * `rust` が、仕様の宣言を写して出す関数は、どれも、`Result<T, hozo_runtime::Error>` を返す。純粋か、`throws` があるか、`export` かで、
      * 形を変えない。
@@ -49,7 +13,7 @@ namespace hozo.decisions {
      * - 値を返さない op は `Result<(), hozo_runtime::Error>`。
      * - `never` を返す op（いつも例外で終わる op）は `Result<std::convert::Infallible, hozo_runtime::Error>`。呼ぶ側は、
      *   `match self.<op>(…)? {}` と書く: 値の要る位置にも、文の位置にも、置ける。
-     * - `hozo_runtime::Error` は、クレート `hozo-runtime`（決定 RUST_ADR1）の型で、仕様の例外か、それ以外の失敗の、どちらかを持つ。
+     * - `hozo_runtime::Error` は、クレート `hozo-runtime`（`plugins/rust/runtime/`）の型で、仕様の例外か、それ以外の失敗の、どちらかを持つ。
      * - 仕様の例外は、例外ごとの構造体で、trait `hozo_runtime::Exception`（例外の完全な名前を返す）を実装する。`Exception` を
      *   実装した型は、`.into()` で `Error` になる。仕様の `throw E(…)` は、`return Err(E { … }.into());`。
      * - 仕様の例外でない失敗（人が書く中身の、入出力の誤りなど）は、`hozo_runtime::Error::other(<もとの誤り>)` で `Error` にする。
@@ -401,7 +365,7 @@ namespace hozo.decisions {
      *
      * 断る決まりの持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ21`、`Requirement.RUST_REQ22`。形を決めたら、その決まりから、外す。
      *
-     * @adr.context `rust` の決定 RUST_ADR1〜RUST_ADR8 は、本体のあるデコレータ、形と本体を持つ例外、`ambient`、`bind`、リテラルの
+     * @adr.context `rust` の決定 RUST_ADR2〜RUST_ADR8 は、本体のあるデコレータ、形と本体を持つ例外、`ambient`、`bind`、リテラルの
      *   型の、ほかの位置の、どの形も、決めていない。`rust` を、いま使うのは、hozoc 自身の仕様（`main/spec/`。
      *   決定 REPO_ADR149）で、その仕様は、断る宣言の、どれも、使っていない。
      * @adr.consequence 断る宣言を使う仕様は、`rust` の単位では、出力できない: 仕様を書く人は、検査の誤りで、それを知る。形を
@@ -590,7 +554,7 @@ namespace hozo.decisions {
      *     曜日、時刻帯の規則は、持たない。
      * - **JSON の誤り**は、`serde_json::Error`。読めない値の文は、日本語で、キーか型の名前を言う。
      *
-     * @adr.context 決定 RUST_ADR1 は、クレートの置き場を `plugins/rust/runtime/` と決めていた。クレートを置く前は、
+     * @adr.context クレートの置き場は、`plugins/rust/runtime/` と決まっていた。クレートを置く前は、
      *   `hozo_runtime::…` の名前の形を書いていたのは、`plugins/rust/spec/rust.hozo` の要求の例だけだった。要求の例は、生成したコードが書く
      *   名前を、すでに、すべて持っていて（`hozo_runtime::json::write_field` など）、クレートの説明に持ち主を移すと、同じ形を、
      *   二か所が言う。決定 RUST_ADR7 は、日時の四つの型を、`hozo-runtime` が、日時のクレートに依らずに持ち、「暦の計算は、
