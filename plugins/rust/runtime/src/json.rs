@@ -1756,6 +1756,41 @@ mod tests {
         }
     }
 
+    // JSON の字に書いてある、キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` の読み方のまま、数として
+    // 読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ5 の「何で読むか」。決定 RUST_ADR85）
+    #[test]
+    fn an_object_starting_with_the_number_key_reads_as_a_number() {
+        let one = r#"{"$serde_json::private::Number":"1.5"}"#;
+        let seven = r#"{"$serde_json::private::Number":"7"}"#;
+        // unknown: 値が数の字の文字列で、キーがそれ一つなら、その数。書くと、数
+        let v = from_str::<serde_json::Value>(one).unwrap();
+        assert_eq!(v, from_str::<serde_json::Value>("1.5").unwrap());
+        assert_eq!(to_string(&v).unwrap(), "1.5");
+        // unknown: 値が数の字でないか、後ろに別のキーが続けば、読めない値
+        for text in [
+            r#"{"$serde_json::private::Number":"abc"}"#,
+            r#"{"$serde_json::private::Number":1}"#,
+            r#"{"$serde_json::private::Number":"1.5","a":"b"}"#,
+        ] {
+            assert!(from_str::<serde_json::Value>(text).is_err(), "{text}");
+        }
+        // int: 値が整数の形なら、その整数
+        assert_eq!(from_str::<i64>(seven).unwrap(), 7);
+        assert!(from_str::<i64>(one).is_err());
+        // そのほかの型は、その型の読み方のまま
+        assert!(from_str::<f64>(one).is_err());
+        assert!(from_str::<String>(one).is_err());
+        assert_eq!(
+            from_str::<BTreeMap<String, String>>(one).unwrap(),
+            BTreeMap::from([(String::from("$serde_json::private::Number"), String::from("1.5"))])
+        );
+        // 最初のキーでなければ、ほかのオブジェクトと同じ
+        assert_eq!(
+            from_str::<serde_json::Value>(r#"{"a":"b","$serde_json::private::Number":"1.5"}"#).unwrap(),
+            json!({"a": "b", "$serde_json::private::Number": "1.5"})
+        );
+    }
+
     // 数は、どこから読んでも、数（`serde_json` の feature `arbitrary_precision` で、数の表として届いても。決定 RUST_ADR68）:
     // `unknown` に読んだ値は、`serde_json` が、じかに読んだ値と、同じ。
     #[test]
