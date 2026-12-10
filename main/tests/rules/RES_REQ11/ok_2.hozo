@@ -1,0 +1,8 @@
+// RES_REQ11（main/docs/resolve.md「名前空間の併合と重複」）: 宣言の中の名前（フィールド、引数、union のアーム、分類のケース）は、比べない
+namespace a {
+  model User { userId: string; user_id: string; }
+  exception Bad(atLine: int, at_line: int);
+  union Level { FooBar: "a"; Foo_Bar: "b"; }
+  classify Size of User { BigOne; Big_One; }
+  fn find(userId: string, user_id: string): string;
+}

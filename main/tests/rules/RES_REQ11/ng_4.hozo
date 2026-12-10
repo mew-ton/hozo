@@ -1,0 +1,5 @@
+// RES_REQ11（main/docs/resolve.md「名前空間の併合と重複」）: 名前がまったく同じ二つの宣言は、RES_REQ6 だけ（RES_REQ11 は、重ねて出ない）
+namespace a {
+  model Order { id: string; }
+  model Order { id: string; }          // ERROR: RES_REQ6
+}

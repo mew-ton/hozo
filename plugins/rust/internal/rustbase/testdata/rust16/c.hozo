@@ -1,10 +1,6 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ16 の条件を、名前空間ごとに一つずつ。どれも hozoc の検査は通る。直すのは仕様の名前。
-
-// N のモジュールの直下の、型の名前どうし: 名前の写し方で同じになる宣言の名前
-namespace c.caps {
-  scalar userId extends string;
-  scalar UserId extends string;
-}
+// 同じ名前空間の、同じ組の二つの宣言の名前が、写した名前で当たる仕様（scalar userId と scalar UserId、op fooBar と op foo_bar）は、
+// 先に、言語の検査が断る（main/spec/diagnostics/rule.hozo の Rule.RES_REQ11）ので、ここには、ない
 
 // 型の名前どうし: <状態>State と型
 namespace c.units {
@@ -29,11 +25,10 @@ namespace c.ops {
   }
 }
 
-// 型の名前どうし: 基底の名前 Leaves と型（Leaves に置く op がある名前空間でだけ）。Leaves の中と、Impl のメソッドどうし
+// 型の名前どうし: 基底の名前 Leaves と型（Leaves に置く op がある名前空間でだけ）
 namespace c.leaves {
   model Leaves { x: int; }
   fn fooBar();
-  fn foo_bar();
 }
 
 // Rust が、初めから見せている名前と同じ、N の型の名前
@@ -57,29 +52,17 @@ namespace c.fields {
   model Tagged { kind: "a"; Kind: string; }
 }
 
-// 一つの trait のメソッドどうし: 状態の単位の、形で決まるメソッドと read、read と効果
+// 一つの trait のメソッドどうし: 状態の単位の、形で決まるメソッドと read
 namespace c.methods {
   state rows: list<string>;
   read fn get(): string[] reads rows;
   read fn isEmpty(): boolean reads rows;
-  read fn fooBar(): string? reads rows;
-  effect fn foo_bar(row: string): effects rows.post;
-  // single の状態の単位は、is_empty を持たないので、当たらない
-  state one: single<string>;
-  read fn is_empty(): boolean reads one;
 }
 
-// Ops の中と、Impl のメソッドどうし: op の名前どうし
-namespace c.opnames {
-  export fn fooBar() {
-  }
-  export fn foo_bar() {
-  }
-  // export のない op どうしは、Impl のメソッドだけが当たる
-  fn bazQux() {
-  }
-  fn baz_qux() {
-  }
+// single の状態の単位は、is_empty を持たないので、read is_empty は、当たらない
+namespace c.single {
+  state one: single<string>;
+  read fn is_empty(): boolean reads one;
 }
 
 // Impl のメソッドどうし: op の名前と new
@@ -95,13 +78,6 @@ namespace c.params {
   effect fn add(row: string, Row: string): effects rows.post;
   export fn run(type: string, type_: string) {
   }
-}
-
-// N のモジュールの直下の、値の名前どうし: 効果の定数
-namespace c.consts {
-  state rows: list<string>;
-  effect fn addRow(row: string): effects rows.post;
-  effect fn add_row(row: string): effects rows.put;
 }
 
 // 一つの enum のヴァリアントどうし（union のアーム）と、予約語 Self になるヴァリアント
@@ -141,11 +117,10 @@ namespace c.seams {
   }
 }
 
-// 配線が出す名前: 別の名前空間の口 <M>Ops と model、<M>Ops のメソッドどうし、状態の単位の、形で決まる命令と read、
+// 配線が出す名前: 別の名前空間の口 <M>Ops と model、状態の単位の、形で決まる命令と read、
 // 一つのメソッドの、引数と val と for の変数（引数と val、val どうし、引数と for の変数）
 namespace c.far {
   export fn fooBar();
-  export fn foo_bar();
 }
 
 namespace c.wires {
@@ -155,7 +130,6 @@ namespace c.wires {
   read fn post(): Row? reads rows;
   export fn run(userId: string, row: Row, ids: string[]) {
     c.far.fooBar();
-    c.far.foo_bar();
     rows.post(row);
     val user_id = userId;
     val fooBar = userId;

@@ -253,7 +253,6 @@ var diagnosticFixtures = []struct{ name, code string }{
 	{"rustdesign12", codeFlowShape},
 	{"rustdesign13", codeFlowCalls},
 	{"rustdesign14", codeFlowHome},
-	{"rustdesign15", codeFlowCase},
 }
 
 // warningFixtures は、warning を返す入力（testdata/<名前>/）。期待する warning は testdata/<名前>/expected/warnings.txt（形は errors.txt と同じ）。
@@ -308,7 +307,7 @@ func TestErrorCodes(t *testing.T) {
 	}
 }
 
-// rejects は、断る要求のテスト（requirements_test.go の RUSTDESIGN_REQ5、RUSTDESIGN_REQ6、RUSTDESIGN_REQ11〜RUSTDESIGN_REQ15）が呼ぶ: 入力 name が、エラーコード code だけで
+// rejects は、断る要求のテスト（requirements_test.go の RUSTDESIGN_REQ5、RUSTDESIGN_REQ6、RUSTDESIGN_REQ11〜RUSTDESIGN_REQ14）が呼ぶ: 入力 name が、エラーコード code だけで
 // 断られ、診断（コード、位置、メッセージ）がゴールデンと同じであること。診断を返した出力が、ファイルも warning も返さないことは、emitViews が
 // 確かめる。
 func rejects(t *testing.T, name, code string) {

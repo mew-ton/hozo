@@ -1,31 +1,25 @@
 // 語が一つもない名前（_ だけでできた名前）を、Rust の名前を出す位置ごとに一つ: 宣言の名前（model、scalar、exception、状態、read、効果、
 // union、述語で決まる分類、op）、フィールド、例外の引数、read・効果・op の引数、union のアーム、分類のケース、配線の val と for の変数。
 // 配線が op を呼ぶ、別の名前空間の名前（セグメントごと。名前空間ごとに一つで、位置は、最初に呼ぶ op）。
+// _ だけでできた二つの名前は、_ だけが違う名前なので、同じ名前空間の、同じ組（型の位置の名前か、実行・適用されるものの名前か）に、
+// 二つは置けない（main/spec/diagnostics/rule.hozo の Rule.RES_REQ11）。宣言の名前は、名前空間 a〜e に、組ごとに一つずつ置く。
 // 語を持つ名前（数字で始まる語になる _1 を含む）と、Rust の名前を出さない位置（リテラルの型のフィールド、型で決まる分類）は、断らない。
 
 namespace a {
   model _ { x: int; }
-  scalar __ extends string;
-  exception ___;
   model Fields { _: int; _1: int; a_1: int; }
   exception Args(_: int);
   state ____: list<string>;
   state rows: list<string>;
-  read fn _____(): string? reads rows;
   read fn find(_: string): string? reads rows;
-  effect fn ______(row: string): effects rows.post;
   effect fn add(_: string): effects rows.post;
-  union _______ { A: "a"; B: "b"; }
   union Arms { _: "a"; _2: "b"; }
   // その場で書いた model のアーム: model の名前 a.Inline._ は、アームの位置で見る（診断は、一つ）
   union Inline { _: { x: int; }; B: "b"; }
-  classify ________ of Fields { _; Rest; }
   // リテラルの型のフィールドは、Rust の名前を出さない（コメントの行に、仕様の名前を写すだけ）ので、断らない
   model Lit { _: "x"; n: int; }
   // 型で決まる分類は、何も出さないので、ケースの名前を、見ない
   classify Present of Fields? { _: Fields? as Fields; Rest: Fields? as else; }
-  export fn _________() {
-  }
   export fn run(_: string) {
   }
   export fn plain(_3: string, v2: string) {
@@ -45,6 +39,29 @@ namespace a {
   export fn callsAgain(text: string): string {
     return _.go(text);
   }
+}
+
+namespace b {
+  scalar __ extends string;
+  state rows: list<string>;
+  read fn _____(): string? reads rows;
+}
+
+namespace c {
+  exception ___;
+  state rows: list<string>;
+  effect fn ______(row: string): effects rows.post;
+}
+
+namespace d {
+  union _______ { A: "a"; B: "b"; }
+  export fn _________() {
+  }
+}
+
+namespace e {
+  model Fields { x: int; }
+  classify ________ of Fields { _; Rest; }
 }
 
 namespace _ {

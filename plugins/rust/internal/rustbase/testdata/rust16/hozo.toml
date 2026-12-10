@@ -5,11 +5,6 @@
 plugin_dirs = ["plugins"]
 
 [[emit]]
-namespace   = "c.caps"
-transpilers = ["rust"]
-out         = "src/c/caps"
-
-[[emit]]
 namespace   = "c.units"
 transpilers = ["rust"]
 out         = "src/c/units"
@@ -50,9 +45,9 @@ transpilers = ["rust"]
 out         = "src/c/methods"
 
 [[emit]]
-namespace   = "c.opnames"
+namespace   = "c.single"
 transpilers = ["rust"]
-out         = "src/c/opnames"
+out         = "src/c/single"
 
 [[emit]]
 namespace   = "c.implnew"
@@ -63,11 +58,6 @@ out         = "src/c/implnew"
 namespace   = "c.params"
 transpilers = ["rust"]
 out         = "src/c/params"
-
-[[emit]]
-namespace   = "c.consts"
-transpilers = ["rust"]
-out         = "src/c/consts"
 
 [[emit]]
 namespace   = "c.variants"
