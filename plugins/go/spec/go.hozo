@@ -1603,7 +1603,7 @@ namespace hozo.gobase {
      * n := len(f.Store.Orders.CreateOrder.Calls)           // どの効果が、何の値で、呼ばれたか
      * ```
      *
-     * この節の細部は、決定 GO_ADR47、GO_ADR48、MAIN_ADR244 が決めた。
+     * この節の細部は、決定 GO_ADR47、GO_ADR48、GO_ADR97 が決めた。
      *
      * ### 出すとき
      *
@@ -1681,7 +1681,7 @@ namespace hozo.gobase {
      * - **別の単位の `in` は、見えない**（`View` にあるのは、この単位の `in` に合ったファイルだけ）。別の単位の出力の形（葉を持つか、など）は、`in` を省いた単位として、求める（`golang.HomeOf` と、同じ）。`in` で絞った単位の出力を、別の単位から通すと、`NewOps` の引数が合わず、コンパイルできないことがある。
      * - テストのパッケージは、通す出力の、入口のパッケージと、テストのパッケージを import する（テストのコードに限った、単位をまたぐ import。テストでない出力は、今までどおり、別の名前空間の op を import しない）。
      *
-     * この節の細部は、決定 GO_ADR47、GO_ADR48、MAIN_ADR244 が決めた。
+     * この節の細部は、決定 GO_ADR47、GO_ADR48、GO_ADR97 が決めた。
      *
      * ### Fakes と NewOps
      *

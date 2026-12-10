@@ -1,9 +1,9 @@
-// トランスパイラ go-http の決定の記録（GOHTTP_ADR1〜GOHTTP_ADR29）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-http の決定の記録（GOHTTP_ADR1〜GOHTTP_ADR30）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-http の決定。GOHTTP_ADR1〜GOHTTP_ADR29 */
+  /** トランスパイラ go-http の決定。GOHTTP_ADR1〜GOHTTP_ADR30 */
   classify Decision000 of never {
     /**
      * HTTP の成功の応答は、一つの共通の関数が、実行時に、返す値で決める: 返す値がなければ 204 で本文なし、あれば 200 と JSON。「返す値がない」は、戻り値のない op と、省略可能な戻り値で値がないとき（これまでは 200 と `null`）。空の配列は値で、200 と `[]`（`nil` の配列も `[]`）。ハンドラは、ステータスを書かない。`@http.status` を持たない例外が 500 であることは、変えない。HTTP_ADR1 が持ち主にした「通信の形」の、成功の応答を変える
@@ -303,5 +303,19 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GOHTTP_ADR29;
+
+    /**
+     * `go-http` は、request body の上限（語彙 `http` の決まり: 超えた要求は、本文を読まずに 413 で断る。決定 HTTP_ADR14）の値を、単位の
+     * オプション `maxBodyBytes`（正の整数。既定は 1048576）で持ち、`NewHandler` が、`mux` を `http.MaxBytesHandler(mux, <値>)` で
+     * 包んで返す。request body を読む経路がなくても、いつも包む。
+     *
+     * @adr.context 語彙 `http` は、request body に上限を持つことと、上限の値は、サーバーを出すトランスパイラが決めることを決めた
+     *   （決定 HTTP_ADR14）。上限は、どの経路にも要る、サーバーの決まりなので、request body を読まない経路も含めて包む。
+     * @adr.consequence 1 MiB を超える本文を受ける経路は、オプションで上限を上げる。
+     * @adr.alternative 上限は、使う側が `NewHandler` を `http.MaxBytesHandler` で包んで持ち、生成するコードは、超えたときの応答を 413 に
+     *   するだけ: 包み忘れれば、上限がないままで、仕様にも、設定にも、上限が現れない
+     */
+    @adr.proposed
+    GOHTTP_ADR30;
   }
 }

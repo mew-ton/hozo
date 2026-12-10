@@ -106,16 +106,11 @@ namespace hozo.decisions {
     /**
      * request body に上限を持つ。上限を超えた要求は、本文を読まずに 413 で断り、op は呼ばない。本文は、ほかの読めない要求と同じ
      * `http.BadRequest` で、message は `body: too large`、violations は空。上限の値は、サーバーを出すトランスパイラが決める。
-     * `go-http` は、単位のオプション `maxBodyBytes`（正の整数。既定は 1048576）で持ち、`NewHandler` が、`mux` を
-     * `http.MaxBytesHandler(mux, <値>)` で包んで返す。request body を読む経路がなくても、いつも包む。
      *
      * @adr.context 生成したハンドラは、request body を、上限なしで、すべてメモリに読んでいた（#164 の 1）。大きな本文を送られると、
-     * サーバーのメモリを使い切れる。上限は、どの経路にも要る、サーバーの決まりなので、request body を読まない経路も含めて包む。
-     * @adr.consequence 生成したコードを、そのまま外に出しても、大きな request body でメモリを使い切らない。1 MiB を超える本文を
-     * 受ける経路は、オプションで上限を上げる。
+     * サーバーのメモリを使い切れる。
+     * @adr.consequence 生成したコードを、そのまま外に出しても、大きな request body でメモリを使い切らない。
      * @adr.alternative 上限を持たない（これまでの形。文書は「本文の大きさは制限しない」と決めていた）: 大きな本文で、メモリを使い切れる
-     * @adr.alternative 上限は、使う側が NewHandler を http.MaxBytesHandler で包んで持ち、生成するコードは、超えたときの応答を 413 に
-     * するだけ: 包み忘れれば、上限がないままで、仕様にも、設定にも、上限が現れない
      * @adr.alternative 上限を超えた要求に、新しい例外（http.PayloadTooLarge など）を足す: 語彙の宣言が増え、クライアントの読み方が分かれる
      */
     @adr.proposed
@@ -141,7 +136,6 @@ namespace hozo.decisions {
     /**
      * ヘッダとクエリの項目の float の値は、有限の値だけを読む。NaN と無限大（strconv.ParseFloat が読む、Inf、-Infinity など）は、
      * 読めない値で、op を呼ばずに 400 の `<場所> <名前>: invalid float`。通信の形の float は「10 進の小数か指数」で、有限の値だけ。
-     * go-http 自身の要求 hozo.gohttp.Requirement.GOHTTP_REQ7 に書き、そこから作るテストで確かめる（GOHTTP_ADR23）。
      *
      * @adr.context go-http は strconv.ParseFloat の読めるものを、そのまま op に渡していた（#164 の 3）。NaN と無限大は、通信の形の
      * 「10 進の小数か指数」に入らず、request body の JSON では、もともと送れない。

@@ -733,7 +733,7 @@ namespace hozo.decisions {
     LANG_ADR90;
 
     /**
-     * 標準のプラグインの `interprets`: `go-valid` は `valid` の五つ、`go-http` は `http` の十一（`http.retry` を除く）、`go-sqlite` は `db` の二十（`db.transaction` は `seams`）、`go-cli` は `cli` の七つ、`go-design` は `prd.business.flow`、`prd.usecase.of`、`prd.ref`。基底 `go` は、持たない。`go-cli` と `go-http` が、確かめのために読む `valid` の制約は、書かない（解釈するのは、`requires` の `go-valid`）
+     * トランスパイラのマニフェストの `interprets` に書くのは、そのトランスパイラが解釈するデコレータ。確かめのために読むだけの、ほかの語彙のデコレータは、書かない（解釈するのは、`requires` に書いたトランスパイラ）
      *
      * 別の案: 読むものを、すべて書く
      */

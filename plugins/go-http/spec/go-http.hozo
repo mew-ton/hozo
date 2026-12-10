@@ -196,7 +196,7 @@ namespace hozo.gohttp {
      *   - 読み書きの中身と、それが要る表（union のアーム、リテラルの型のフィールド、日時の scalar）は、基底が持つ（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ5`（JSON の表）。パッケージ runtime の説明（plugins/go/runtime/doc.go）の `MarshalJSON`、`UnmarshalJSON`。決定 GO_ADR64、GO_ADR65）。go-http は、表も、読み書きの補助も、出さない。形の約束は、`plugins/language/spec/language.hozo` の `language.contracts.Base` と、HTTP が足す分（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ2`（値の JSON）、`Wire.HTTP_REQ3`（union））。
      * - 補助に、受け付けない型の値が渡ることは、plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ10（ヘッダかクエリから読むフィールドの型は、文字列一つから読める型）、HTTP_REQ11（通信に出る型の中の union は、通信に出せる union）、HTTP_REQ22（本文の項目のフィールドの型は、リテラルの型そのものでない）が先に断るので、ない（そのときの振る舞いは、決めない）。読む先を型引数にしないのは、省略可能な読む先（`**T`）と、そうでない読む先（`*T`）を、一つの関数で、型を書かずに受け取れないため（Go は、その二つの和の制約から T を推論できない）。
      *
-     * この節の細部は、決定 GOHTTP_ADR22、HTTP_ADR14、GOHTTP_ADR29 が決めた。
+     * この節の細部は、決定 GOHTTP_ADR22、GOHTTP_ADR29、GOHTTP_ADR30 が決めた。
      *
      * ### 補助の設計
      *
