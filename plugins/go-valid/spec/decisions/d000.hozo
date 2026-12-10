@@ -38,7 +38,7 @@ namespace hozo.decisions {
     GOVALID_ADR4;
 
     /**
-     * `requires_vocabulary = ["valid"]` を書くのは、`go-valid` だけ。`go-http` と `go-cli` は、`@valid.*` を読む（補う値の検査、`Validate` を持つ型）が、`requires` に `go-valid` を持ち、単位に `go-valid` が並ぶので、書かない。`go-sqlite`、`go-design`、基底 `go` は、`valid` を読まない
+     * `requires_vocabulary = ["valid"]` を書くのは、`go-valid` だけ。`@valid.*` を読む、ほかのプラグインのトランスパイラは、`requires` に `go-valid` を持ち、単位に `go-valid` が並ぶなら、書かない
      *
      * 別の案: `valid` を読むトランスパイラの、すべてに書く
      */
