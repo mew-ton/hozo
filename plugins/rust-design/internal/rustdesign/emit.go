@@ -18,7 +18,7 @@ import (
 const (
 	codeOption       = "RUSTDESIGN_REQ5"  // [emit.options.rust-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
 	codeMethod       = "RUSTDESIGN_REQ6"  // Requirements のメソッドの名前が、語を持たないか、当たる
-	codeNothing      = "RUSTDESIGN_REQ8"  // warning: フローがなく、requirements が空の単位
+	codeNothing      = "RUSTDESIGN_REQ8"  // warning: フローがなく、要求が一つもない単位
 	codeUnreferenced = "RUSTDESIGN_REQ9"  // warning: どこからも指されていない要求
 	codeFlowExport   = "RUSTDESIGN_REQ11" // フローに export がない
 	codeFlowShape    = "RUSTDESIGN_REQ12" // フローが、本体を持たない（葉）、または never を返す
@@ -75,10 +75,14 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	for _, c := range classes {
 		n += len(c.cases)
 	}
-	if len(classes) == 0 && len(flows) == 0 { // RUSTDESIGN_REQ8
+	if n == 0 && len(flows) == 0 { // RUSTDESIGN_REQ8
+		why := "requirements が空"
+		if len(classes) > 0 {
+			why = "requirements に並べた分類のケースが、どれも、なくした要求（@" + prdRetired + "）"
+		}
 		warnings = append(warnings, plugin.Warning{Code: ir.Opt(codeNothing), At: ir.Opt(view.Viewer),
-			Message: fmt.Sprintf("[emit.options.%s] の requirements が空なので、名前空間 %s の %s は、ヘッダの一行だけ（要求の、テストの入れ物の口がない）",
-				TranspilerName, view.Viewer, rustlang.PiggybackModule(TranspilerName)+".rs")})
+			Message: fmt.Sprintf("[emit.options.%s] の %sなので、名前空間 %s の %s は、ヘッダの一行だけ（要求の、テストの入れ物の口がない）",
+				TranspilerName, why, view.Viewer, rustlang.PiggybackModule(TranspilerName)+".rs")})
 	}
 	for _, c := range classes { // RUSTDESIGN_REQ9
 		for i := range c.cases {
