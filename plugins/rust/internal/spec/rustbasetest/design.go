@@ -439,6 +439,7 @@ type Requirements interface {
 	// - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` は、`null` と書かれ、読む側で、読めない値になる。
 	// - **数でない `f64`**: 書くときの扱いは、約束 `language.contracts.Base.JSON` の `float` の行。
 	// - **読み書きの入口**は、`hozo_runtime::json::to_string(&<値>)`、`to_vec`、`from_str::<型>(…)`、`from_slice`。どれも、`Result<…, serde_json::Error>` を返す。serde の `Serialize`、`Deserialize` が要る所（人のコードが、自分の serde の型の中に、基底の型を置く）には、包む型 `hozo_runtime::json::Of<T>`（`pub struct Of<T>(pub T);`。`Of(<値>)` で包み、`.0` で取り出す）。
+	// - **読めない JSON の字**（片方だけのサロゲートと、128 段を超える入れ子。約束 `Base.JSON`。決定 LANG_ADR167）: 入口の `from_str` と `from_slice` が、読む前に、JSON の全体の字を見て、決める。`Of<T>` を、人の serde の型の中で読むときは、入口を通らないので、人が使う読み手の決まりで読む（決定 RUST_ADR84）。
 	// - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。数と真偽値のリテラルの、JSON の文字は、`plugins/language/go/languagevocab` の `LiteralJSON` が返す文字（`plugins/language/spec/language.hozo` の `Base.JSON` の表の、リテラルの型の行）。比べ方（約束 `Base.JSON` の、リテラルの型の行）は、`hozo-runtime` が持つ。
 	// - **名前**（下の例の `shop.Order`）は、型の FQN。読めない値の誤りの文に、出る。
 	// - **自分の型は、`Self` と書く**（`Ok(Self { … })`、`Self::Core(v)`）。`impl` の関数は、型の引数 `S`、`D`、`A` を持つ: 型の名前で書くと、`A` という名前の model が、型の引数に隠される。同じ理由で、読むときの変数に、型を書かない。
@@ -1894,8 +1895,12 @@ type Requirements interface {
 	//
 	// 同じ名前のキーを二度持つオブジェクトは、読めない値（決定 LANG_ADR143）。読む値の中の、型に照らして読むオブジェクトの、
 	// どれにも掛かる: model、インデックスの model、union の model のアーム、`unknown` の値の中のオブジェクト（入れ子の中も）。
-	// 無視するキーが二度あっても、読めない値。無視するキーの値の中は、見ない。比べるのは、JSON の文字列を読んだ後のキー
+	// 無視するキーが二度あっても、読めない値。無視するキーの値の中の、オブジェクトのキーの重なりは、見ない。比べるのは、JSON の文字列を読んだ後のキー
 	// （`"a"` と `"\u0061"` は、同じキー）。
+	//
+	// 読めない JSON の字（決定 LANG_ADR167）: 文字列の中の、片方だけのサロゲート（`"\ud800"` のように、対にせずに逃がした
+	// `\ud800`〜`\udfff`）は、読めない値。JSON の入れ子（配列とオブジェクト）の深さが 128 段を超えれば、読めない値（`[]` が
+	// 1 段。`unknown` の値の中も、無視するキーの値の中も、数える）。どちらも、JSON の全体のどこにあっても、掛かる。
 	//
 	// 省略可能でないフィールド（`optional(T)` でないフィールド。`array(T)` のフィールドを含む）のキーが、JSON のオブジェクトに
 	// なければ、読めない値（決定 LANG_ADR141）。キーがなくてよいのは、`optional(T)` のフィールドだけ。書く側は、省略可能でない
