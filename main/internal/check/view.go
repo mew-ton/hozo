@@ -16,6 +16,8 @@ type Unit struct {
 	Base string
 	// Seams は単位の継ぎ目: 継ぎ目を持つデコレータの FQN → それを宣言した単位のトランスパイラの名前（マニフェストの seams から）。
 	Seams map[string]string
+	// LanguageOptions は単位の言語固有のオプション: トランスパイラの名前 → そのマニフェストの表 language_options（書いたものだけ）。
+	LanguageOptions map[string]map[string]any
 	// Files は単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル（Span.File と同じ形で、ユーザーのファイルを
 	// 辞書順に、その後に語彙のファイルを辞書順に）。in を省いた単位なら、読み込んだすべてのファイル。
 	Files []string
@@ -112,12 +114,17 @@ func namespaceConfig(cfg *config.Config, i int, name string, u Unit) ir.Namespac
 		Transpilers: append([]string{}, cu.Transpilers...),
 		Options:     ir.TranspilerOptions{},
 		Seams:       ir.Seams{},
+
+		LanguageOptions: ir.TranspilerOptions{},
 	}
 	for k, v := range cu.Options {
 		conf.Options[k] = v
 	}
 	for k, v := range u.Seams {
 		conf.Seams[k] = v
+	}
+	for k, v := range u.LanguageOptions {
+		conf.LanguageOptions[k] = v
 	}
 	return conf
 }

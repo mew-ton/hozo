@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Email {
     }
 }
 
+impl hozo_runtime::Validate for Email {}
+
 /// Token は scalar app.Token。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Token(pub String);
@@ -31,6 +33,8 @@ impl hozo_runtime::Json for Token {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Token {}
 
 /// Item は model app.Item。
 #[derive(Debug, Clone, PartialEq)]
@@ -69,6 +73,26 @@ impl hozo_runtime::json::Object for Item {
             name: hozo_runtime::json::required(f0, "name")?,
             price: hozo_runtime::json::required(f1, "price")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for Item {}
+
+/// Item の下書き。値を入れてから、Item::build で仕上げる。
+pub struct ItemDraft {
+    pub name: String,
+    pub price: i64,
+}
+
+impl Item {
+    /// 下書きから Item を仕上げる。
+    pub fn build(draft: ItemDraft) -> Result<Item, hozo_runtime::ValidationError> {
+        let value = Item {
+            name: draft.name,
+            price: draft.price,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 
@@ -112,6 +136,26 @@ impl hozo_runtime::json::Object for Order {
     }
 }
 
+impl hozo_runtime::Validate for Order {}
+
+/// Order の下書き。値を入れてから、Order::build で仕上げる。
+pub struct OrderDraft {
+    pub id: String,
+    pub note: String,
+}
+
+impl Order {
+    /// 下書きから Order を仕上げる。
+    pub fn build(draft: OrderDraft) -> Result<Order, hozo_runtime::ValidationError> {
+        let value = Order {
+            id: draft.id,
+            note: draft.note,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Circle は model app.Circle。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Circle {
@@ -144,6 +188,24 @@ impl hozo_runtime::json::Object for Circle {
         Ok(Self {
             r: hozo_runtime::json::required(f0, "r")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for Circle {}
+
+/// Circle の下書き。値を入れてから、Circle::build で仕上げる。
+pub struct CircleDraft {
+    pub r: i64,
+}
+
+impl Circle {
+    /// 下書きから Circle を仕上げる。
+    pub fn build(draft: CircleDraft) -> Result<Circle, hozo_runtime::ValidationError> {
+        let value = Circle {
+            r: draft.r,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 
@@ -187,6 +249,26 @@ impl hozo_runtime::json::Object for Rect {
     }
 }
 
+impl hozo_runtime::Validate for Rect {}
+
+/// Rect の下書き。値を入れてから、Rect::build で仕上げる。
+pub struct RectDraft {
+    pub w: i64,
+    pub h: i64,
+}
+
+impl Rect {
+    /// 下書きから Rect を仕上げる。
+    pub fn build(draft: RectDraft) -> Result<Rect, hozo_runtime::ValidationError> {
+        let value = Rect {
+            w: draft.w,
+            h: draft.h,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Shape は union app.Shape。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Shape {
@@ -219,6 +301,8 @@ impl hozo_runtime::Json for Shape {
         }
     }
 }
+
+impl hozo_runtime::Validate for Shape {}
 
 /// Busy は exception app.Busy。
 #[derive(Debug, Clone, PartialEq)]

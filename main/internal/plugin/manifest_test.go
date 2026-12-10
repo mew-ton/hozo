@@ -16,7 +16,7 @@ import (
 const exampleManifest = `
 name     = "react-router"
 wasm     = "dist/plugin.wasm"
-protocol = "0.33"
+protocol = "0.34"
 
 vocabulary = ["vocab/page.hozo"]
 
@@ -27,6 +27,10 @@ requires    = ["ts", "ts-valid", "http"]
 unsupported = []
 seams       = ["rate.limited"]
 interprets  = ["browser.page.route", "browser.page.dialog"]
+
+[transpiler.language_options]
+fills = ["validate"]
+level = 2
 
 [read]
 namespaces = ["page"]
@@ -42,7 +46,7 @@ enabled = true
 const goCLIManifest = `
 name     = "go-cli"
 wasm     = "plugin.wasm"
-protocol = "0.33"
+protocol = "0.34"
 
 [[transpiler]]
 name     = "go-cli"
@@ -50,7 +54,7 @@ language = "go"
 `
 
 // base は name = "x" の最小のマニフェスト（protocol は hozoc のもの）。後ろにテーブルを足して使う。
-const base = "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.33\"\n"
+const base = "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.34\"\n"
 
 func writeManifest(t *testing.T, dir, content string) string {
 	t.Helper()
@@ -80,13 +84,14 @@ func TestLoadManifestExample(t *testing.T) {
 		t.Fatalf("diags = %+v", diags)
 	}
 	want := &Manifest{
-		Name: "react-router", Wasm: "dist/plugin.wasm", Protocol: "0.33",
-		Vocabulary:  []string{"vocab/page.hozo"},
-		Contracts:   []string{},
-		Transpilers: []Transpiler{{Name: "react-router", Language: "ts", Requires: []string{"ts", "ts-valid", "http"}, Unsupported: []string{}, Seams: []string{"rate.limited"}, Interprets: []string{"browser.page.route", "browser.page.dialog"}, RequiresPlugins: []string{}}},
-		Read:        Read{Namespaces: []string{"page"}},
-		Import:      Import{Formats: []string{}},
-		Coverage:    Coverage{Enabled: true},
+		Name: "react-router", Wasm: "dist/plugin.wasm", Protocol: "0.34",
+		Vocabulary: []string{"vocab/page.hozo"},
+		Contracts:  []string{},
+		Transpilers: []Transpiler{{Name: "react-router", Language: "ts", Requires: []string{"ts", "ts-valid", "http"}, Unsupported: []string{}, Seams: []string{"rate.limited"}, Interprets: []string{"browser.page.route", "browser.page.dialog"}, RequiresPlugins: []string{},
+			LanguageOptions: map[string]any{"fills": []any{"validate"}, "level": int64(2)}}},
+		Read:     Read{Namespaces: []string{"page"}},
+		Import:   Import{Formats: []string{}},
+		Coverage: Coverage{Enabled: true},
 	}
 	if !reflect.DeepEqual(m, want) {
 		t.Errorf("got %+v\nwant %+v", m, want)
@@ -130,7 +135,7 @@ func TestLoadManifestRepoGoCLI(t *testing.T) {
 
 // plugins/language/docs/plugin-protocol.md「マニフェスト」の wasm: マニフェストのディレクトリからの相対パス。整えて持つ。
 func TestLoadManifestWasm(t *testing.T) {
-	m, diags := LoadManifest(writeManifest(t, t.TempDir(), "name = \"x\"\nwasm = \"./bin/../bin/x.wasm\"\nprotocol = \"0.33\"\n"))
+	m, diags := LoadManifest(writeManifest(t, t.TempDir(), "name = \"x\"\nwasm = \"./bin/../bin/x.wasm\"\nprotocol = \"0.34\"\n"))
 	if len(diags) != 0 || m.Wasm != "bin/x.wasm" || m.HasEmit() {
 		t.Errorf("m=%+v diags=%+v", m, diags)
 	}
@@ -143,9 +148,9 @@ func TestLoadManifestWasm(t *testing.T) {
 // plugins/language/docs/plugin-protocol.md「診断」の MAN_REQ5: なくした書き方 command があれば、wasm に書き直すことを示す。wasm も書いてあっても、同じ。
 func TestLoadManifestCommandIsGone(t *testing.T) {
 	for _, body := range []string{
-		"name = \"x\"\ncommand = [\"go\", \"run\", \"example.com/x\"]\nprotocol = \"0.33\"\n",
-		"name = \"x\"\ncommand = \"hozoc-plugin-x\"\nprotocol = \"0.33\"\n",
-		"name = \"x\"\ncommand = \"hozoc-plugin-x\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.33\"\n",
+		"name = \"x\"\ncommand = [\"go\", \"run\", \"example.com/x\"]\nprotocol = \"0.34\"\n",
+		"name = \"x\"\ncommand = \"hozoc-plugin-x\"\nprotocol = \"0.34\"\n",
+		"name = \"x\"\ncommand = \"hozoc-plugin-x\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.34\"\n",
 	} {
 		m, diags := LoadManifest(writeManifest(t, t.TempDir(), body))
 		var man6 []diag.Diagnostic
@@ -189,18 +194,18 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"unknown transpiler key", base + tr + "foo = 1\n", []string{"MAN_REQ3"}, true},
 		{"unknown table", base + "[extra]\na = 1\n", []string{"MAN_REQ3"}, true},
 		// wasm は、起動される口（[[transpiler]]、[read]、[import]）を持つマニフェストに、要る。語彙を配るだけなら、省ける
-		{"no wasm (vocabulary only)", "name = \"x\"\nprotocol = \"0.33\"\nvocabulary = [\"v.hozo\"]\n", nil, false},
-		{"no wasm with transpiler", "name = \"x\"\nprotocol = \"0.33\"\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\n", []string{"MAN_REQ3"}, true},
-		{"no wasm with read", "name = \"x\"\nprotocol = \"0.33\"\n[read]\nnamespaces = [\"v\"]\n", []string{"MAN_REQ3"}, true},
-		{"empty wasm", "name = \"x\"\nwasm = \"\"\nprotocol = \"0.33\"\n", []string{"MAN_REQ3"}, true},
-		{"wasm is an array", "name = \"x\"\nwasm = [\"x.wasm\"]\nprotocol = \"0.33\"\n", []string{"MAN_REQ3"}, true},
-		{"wasm wrong type", "name = \"x\"\nwasm = 1\nprotocol = \"0.33\"\n", []string{"MAN_REQ3"}, true},
-		{"absolute wasm", "name = \"x\"\nwasm = \"/usr/lib/x.wasm\"\nprotocol = \"0.33\"\n", []string{"MAN_REQ3"}, true},
-		{"wasm outside the directory", "name = \"x\"\nwasm = \"../x.wasm\"\nprotocol = \"0.33\"\n", []string{"MAN_REQ3"}, true},
-		{"wasm outside the directory, hidden", "name = \"x\"\nwasm = \"bin/../../x.wasm\"\nprotocol = \"0.33\"\n", []string{"MAN_REQ3"}, true},
-		{"wasm is the directory", "name = \"x\"\nwasm = \".\"\nprotocol = \"0.33\"\n", []string{"MAN_REQ3"}, true},
-		{"command (MAN_REQ5) and no wasm", "name = \"x\"\ncommand = \"x\"\nprotocol = \"0.33\"\n", []string{"MAN_REQ5"}, true},
-		{"no name", "wasm = \"x.wasm\"\nprotocol = \"0.33\"\n", []string{"MAN_REQ3"}, true},
+		{"no wasm (vocabulary only)", "name = \"x\"\nprotocol = \"0.34\"\nvocabulary = [\"v.hozo\"]\n", nil, false},
+		{"no wasm with transpiler", "name = \"x\"\nprotocol = \"0.34\"\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\n", []string{"MAN_REQ3"}, true},
+		{"no wasm with read", "name = \"x\"\nprotocol = \"0.34\"\n[read]\nnamespaces = [\"v\"]\n", []string{"MAN_REQ3"}, true},
+		{"empty wasm", "name = \"x\"\nwasm = \"\"\nprotocol = \"0.34\"\n", []string{"MAN_REQ3"}, true},
+		{"wasm is an array", "name = \"x\"\nwasm = [\"x.wasm\"]\nprotocol = \"0.34\"\n", []string{"MAN_REQ3"}, true},
+		{"wasm wrong type", "name = \"x\"\nwasm = 1\nprotocol = \"0.34\"\n", []string{"MAN_REQ3"}, true},
+		{"absolute wasm", "name = \"x\"\nwasm = \"/usr/lib/x.wasm\"\nprotocol = \"0.34\"\n", []string{"MAN_REQ3"}, true},
+		{"wasm outside the directory", "name = \"x\"\nwasm = \"../x.wasm\"\nprotocol = \"0.34\"\n", []string{"MAN_REQ3"}, true},
+		{"wasm outside the directory, hidden", "name = \"x\"\nwasm = \"bin/../../x.wasm\"\nprotocol = \"0.34\"\n", []string{"MAN_REQ3"}, true},
+		{"wasm is the directory", "name = \"x\"\nwasm = \".\"\nprotocol = \"0.34\"\n", []string{"MAN_REQ3"}, true},
+		{"command (MAN_REQ5) and no wasm", "name = \"x\"\ncommand = \"x\"\nprotocol = \"0.34\"\n", []string{"MAN_REQ5"}, true},
+		{"no name", "wasm = \"x.wasm\"\nprotocol = \"0.34\"\n", []string{"MAN_REQ3"}, true},
 		// 版 0.22 でなくした [check]（plugins/language/docs/plugin-protocol.md「マニフェスト」）は、知らないキー
 		{"removed check table", base + "\n[check]\nenabled = true\n", []string{"MAN_REQ3"}, true},
 		{"unsupported wrong type", base + tr + "unsupported = \"a\"\n", []string{"MAN_REQ3"}, true},
@@ -243,6 +248,11 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"interprets empty string", base + tr + "interprets = [\"\"]\n", []string{"MAN_REQ3"}, true},
 		{"interprets twice", base + tr + "interprets = [\"http.get\", \"http.get\"]\n", []string{"MAN_REQ3"}, true},
 		{"interprets wrong type", base + tr + "interprets = \"http.get\"\n", []string{"MAN_REQ3"}, true},
+		// language_options: 表なら、中身は確かめない（基底が読む。plugins/language/docs/plugin-protocol.md「マニフェスト」）。表でなければ MAN_REQ3
+		{"language_options", base + tr + "\n[transpiler.language_options]\nfills = [\"validate\"]\nother = { x = 1 }\n", nil, false},
+		{"language_options empty", base + tr + "\n[transpiler.language_options]\n", nil, false},
+		{"language_options wrong type", base + tr + "language_options = \"validate\"\n", []string{"MAN_REQ3"}, true},
+		{"language_options array", base + tr + "language_options = [\"validate\"]\n", []string{"MAN_REQ3"}, true},
 		{"interprets overlaps seams", base + tr + "seams = [\"rate.limited\"]\ninterprets = [\"rate.limited\"]\n", []string{"MAN_REQ3"}, true},
 		{"transpiler twice", base + tr + tr, []string{"MAN_REQ3"}, true},
 		{"transpiler is a table", base + "[transpiler]\nname = \"t\"\nlanguage = \"go\"\n", []string{"MAN_REQ3"}, true},
@@ -252,11 +262,11 @@ func TestLoadManifestDiagnostics(t *testing.T) {
 		{"MAN_REQ1", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.1\"\n", []string{"MAN_REQ1"}, false},
 		{"MAN_REQ1 missing protocol", "name = \"x\"\nwasm = \"x.wasm\"\n", []string{"MAN_REQ1"}, false},
 		{"MAN_REQ1 with transpiler", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"9\"\n" + tr, []string{"MAN_REQ1"}, false},
-		// 版の合わせ方（plugins/language/docs/plugin-protocol.md「版の合わせ方」。hozoc は 0.33 で、0.x の間は、ぴったり同じ版だけ）: 小さい版が違う、大きい版が違う、は MAN_REQ1
-		{"MAN_REQ1 newer minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.34\"\n", []string{"MAN_REQ1"}, false},
+		// 版の合わせ方（plugins/language/docs/plugin-protocol.md「版の合わせ方」。hozoc は 0.34 で、0.x の間は、ぴったり同じ版だけ）: 小さい版が違う、大きい版が違う、は MAN_REQ1
+		{"MAN_REQ1 newer minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.35\"\n", []string{"MAN_REQ1"}, false},
 		{"MAN_REQ1 older minor", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.23\"\n", []string{"MAN_REQ1"}, false},
 		{"MAN_REQ1 newer major", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"1.0\"\n", []string{"MAN_REQ1"}, false},
-		{"MAN_REQ1 not a version", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.33.0\"\n", []string{"MAN_REQ1"}, false},
+		{"MAN_REQ1 not a version", "name = \"x\"\nwasm = \"x.wasm\"\nprotocol = \"0.34.0\"\n", []string{"MAN_REQ1"}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -311,7 +321,7 @@ func TestDiscoverOrder(t *testing.T) {
 
 	// where は、どこのマニフェストかをトランスパイラの名前に書いたマニフェスト
 	manifest := func(name, where string) string {
-		return "name = \"" + name + "\"\nwasm = \"p.wasm\"\nprotocol = \"0.33\"\n[[transpiler]]\nname = \"" + where + "\"\nlanguage = \"go\"\n"
+		return "name = \"" + name + "\"\nwasm = \"p.wasm\"\nprotocol = \"0.34\"\n[[transpiler]]\nname = \"" + where + "\"\nlanguage = \"go\"\n"
 	}
 	plugins, diags := Discover(cfg, env)
 	if len(plugins) != 0 || len(diags) != 0 {
@@ -384,7 +394,7 @@ func TestDiscoverNameMismatch(t *testing.T) {
 	env := SearchEnv{}
 	cfg := config.Default(root)
 	cfg.Hozo.PluginDirs = []string{"plugins"}
-	p := writeManifest(t, filepath.Join(root, "plugins", "p"), "name = \"q\"\nwasm = \"q.wasm\"\nprotocol = \"0.33\"\n")
+	p := writeManifest(t, filepath.Join(root, "plugins", "p"), "name = \"q\"\nwasm = \"q.wasm\"\nprotocol = \"0.34\"\n")
 	plugins, diags := Discover(cfg, env)
 	if len(plugins) != 0 || !reflect.DeepEqual(codes(diags), []string{"MAN_REQ2"}) || diags[0].File != p {
 		t.Errorf("plugins=%v diags=%+v", names(plugins), diags)
@@ -400,7 +410,7 @@ func TestDiscoverBadManifest(t *testing.T) {
 	cfg := config.Default(root)
 	cfg.Hozo.PluginDirs = []string{"plugins"}
 	writeManifest(t, filepath.Join(root, "plugins", "p"), "name = \n")
-	writeManifest(t, filepath.Join(home, ".hozo", "plugins", "p"), "name = \"p\"\nwasm = \"p.wasm\"\nprotocol = \"0.33\"\n")
+	writeManifest(t, filepath.Join(home, ".hozo", "plugins", "p"), "name = \"p\"\nwasm = \"p.wasm\"\nprotocol = \"0.34\"\n")
 	plugins, diags := Discover(cfg, env)
 	if len(plugins) != 0 || !reflect.DeepEqual(codes(diags), []string{"MAN_REQ3"}) {
 		t.Errorf("plugins=%v diags=%+v", names(plugins), diags)

@@ -4,8 +4,8 @@
 static PATTERN_SLUG: hozo_runtime::valid::Pattern = hozo_runtime::valid::Pattern::new("^[a-z]+$");
 
 /// shared.Email の制約を確かめる。
-impl hozo_runtime::Validate for super::Email {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Email {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if !hozo_runtime::valid::check_format("email", &self.0) {
             hozo_runtime::valid::push(&mut violations, "", "format");
@@ -15,8 +15,8 @@ impl hozo_runtime::Validate for super::Email {
 }
 
 /// shared.Slug の制約を確かめる。
-impl hozo_runtime::Validate for super::Slug {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Slug {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         if !PATTERN_SLUG.is_match(&self.0) {
             hozo_runtime::valid::push(&mut violations, "", "pattern");
@@ -26,8 +26,8 @@ impl hozo_runtime::Validate for super::Slug {
 }
 
 /// shared.Address の制約を確かめる。
-impl hozo_runtime::Validate for super::Address {
-    fn validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+impl super::Address {
+    pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
         let mut violations = Vec::new();
         let l = hozo_runtime::valid::chars(&self.city);
         if l < 1 {

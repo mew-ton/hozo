@@ -19,7 +19,7 @@ type decisionOwner struct{ prefix, dir string }
 
 // decisionOwners は、持ち主の名前 → 接頭語と置き場。持ち主と接頭語の持ち主は spec/decisions/README.md「番号とファイル」の表:
 // この表の持ち主と接頭語の組が、どれも、そこにあること（TestDecisionOwnersDocumented）。置き場は、決定のファイルがあることで確かめる
-// （decisionCounts）。
+// （decisionNames）。
 var decisionOwners = map[string]decisionOwner{
 	"main":        {"MAIN", "main"},
 	"repo":        {"REPO", "."},
@@ -34,6 +34,7 @@ var decisionOwners = map[string]decisionOwner{
 	"rust":        {"RUST", "plugins/rust"},
 	"rust-valid":  {"RUSTVALID", "plugins/rust-valid"},
 	"rust-design": {"RUSTDESIGN", "plugins/rust-design"},
+	"rust-cli":    {"RUSTCLI", "plugins/rust-cli"},
 	"http":        {"HTTP", "plugins/http"},
 	"db":          {"DB", "plugins/db"},
 	"valid":       {"VALID", "plugins/valid"},
@@ -48,10 +49,12 @@ var (
 	decisionClass = regexp.MustCompile(`(?m)^\s*classify (\w+) of never \{`)
 )
 
-// decisionCounts は、接頭語ごとの、決定の数を返す。途中で、番号とファイルの決まり（spec/decisions/README.md「番号とファイル」）を
-// 確かめる: ケースの名前は <接頭語>_ADR1 から続き、ファイル d<百の位>.hozo が、分類 Decision<百の位> 一つに、その百の位の決定を持つ。
-func decisionCounts(t *testing.T) map[string]int {
+// decisionNames は、ある決定の名前（REPO_ADR5 の形）の集まりと、接頭語ごとの、いちばん大きい番号を返す。途中で、番号とファイルの
+// 決まり（spec/decisions/README.md「番号とファイル」）を確かめる: ケースの名前は <接頭語>_ADR<番号> で、番号は、ファイルの中の並びで
+// 大きくなる（消した決定の欠番は、通す）。ファイル d<百の位>.hozo が、分類 Decision<百の位> 一つに、その百の位の決定を持つ。
+func decisionNames(t *testing.T) (map[string]bool, map[string]int) {
 	t.Helper()
+	names := map[string]bool{}
 	counts := map[string]int{}
 	for owner, o := range decisionOwners {
 		files, err := filepath.Glob(filepath.Join("..", o.dir, "spec", "decisions", "*.hozo"))
@@ -63,7 +66,7 @@ func decisionCounts(t *testing.T) map[string]int {
 			continue
 		}
 		sort.Strings(files)
-		next := 1
+		last := 0
 		for i, f := range files {
 			want := fmt.Sprintf("d%03d.hozo", i*100)
 			if filepath.Base(f) != want {
@@ -79,23 +82,26 @@ func decisionCounts(t *testing.T) map[string]int {
 			}
 			for _, m := range decisionCase.FindAllSubmatch(data, -1) {
 				name := string(m[1])
-				if name != o.prefix+"_ADR"+strconv.Itoa(next) {
-					t.Errorf("%s: ケース %s は、%s_ADR%d のはず（番号は、1 から、続く）", f, name, o.prefix, next)
+				num, err := strconv.Atoi(strings.TrimPrefix(name, o.prefix+"_ADR"))
+				if !strings.HasPrefix(name, o.prefix+"_ADR") || err != nil || num <= last {
+					t.Errorf("%s: ケース %s は、%s_ADR<%d より大きい番号> のはず（番号は、足した順に大きくなる）", f, name, o.prefix, last)
+					continue
 				}
-				if next/100 != i {
-					t.Errorf("%s: 決定 %s_ADR%d は、d%03d.hozo に置く", f, o.prefix, next, next/100*100)
+				if num/100 != i {
+					t.Errorf("%s: 決定 %s は、d%03d.hozo に置く", f, name, num/100*100)
 				}
-				next++
+				names[name] = true
+				last = num
 			}
 		}
-		counts[o.prefix] = next - 1
+		counts[o.prefix] = last
 	}
-	return counts
+	return names, counts
 }
 
 // TestDecisionNumbers は、どの持ち主の決定も、番号とファイルの決まりを守っていることを確かめる。
 func TestDecisionNumbers(t *testing.T) {
-	decisionCounts(t)
+	decisionNames(t)
 }
 
 // TestDecisionOwnersDocumented は、spec/decisions/README.md が、decisionOwners の持ち主と接頭語を、すべて名指ししていることを確かめる。
@@ -154,7 +160,7 @@ var bareAllowed = struct {
 // TestDecisionReferences は、文書、コード、仕様の中の、決定の指し方を確かめる（spec/decisions/README.md「指し方」）: 決定の名前の
 // 形の語（大文字、_ADR、数字）は、どれも、実在する決定の名前。接頭語のない番号は、決められた所のほかには、ない（「旧 D479」と書いた、振り直す前の番号は、よい）。
 func TestDecisionReferences(t *testing.T) {
-	counts := decisionCounts(t)
+	names, counts := decisionNames(t)
 	root, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)
@@ -190,7 +196,9 @@ func TestDecisionReferences(t *testing.T) {
 					continue
 				}
 				if num, _ := strconv.Atoi(m[3]); num < 1 || num > n {
-					t.Errorf("%s:%d: 決定 %s_ADR%s は、ない（あるのは、%s_ADR1〜%s_ADR%d）", rel, i+1, m[2], m[3], m[2], m[2], n)
+					t.Errorf("%s:%d: 決定 %s_ADR%s は、ない（番号は、%s_ADR%d まで）", rel, i+1, m[2], m[3], m[2], n)
+				} else if !names[m[2]+"_ADR"+m[3]] {
+					t.Errorf("%s:%d: 決定 %s_ADR%s は、ない（消した決定を指す所は、なくす: spec/decisions/README.md「番号とファイル」）", rel, i+1, m[2], m[3])
 				}
 			}
 			if skipBare {

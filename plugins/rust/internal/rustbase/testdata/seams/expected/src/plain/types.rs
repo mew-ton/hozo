@@ -39,6 +39,24 @@ impl hozo_runtime::json::Object for Item {
     }
 }
 
+impl hozo_runtime::Validate for Item {}
+
+/// Item の下書き。値を入れてから、Item::build で仕上げる。
+pub struct ItemDraft {
+    pub id: String,
+}
+
+impl Item {
+    /// 下書きから Item を仕上げる。
+    pub fn build(draft: ItemDraft) -> Result<Item, hozo_runtime::ValidationError> {
+        let value = Item {
+            id: draft.id,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Closed: 閉店している
 #[derive(Debug, Clone, PartialEq)]
 pub struct Closed {}

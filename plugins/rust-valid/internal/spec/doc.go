@@ -7,8 +7,8 @@
 // plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
 //
 // rust-valid が出すのは、**確かめるコード**だけ。**いつ確かめるか**（HTTP の request を受けたとき、コマンドの引数を読んだとき）は、境界を持つ相乗りが
-// 決め、失敗を、その語彙の形で伝える（Go の相乗りでの約束は plugins/go-valid/docs/plugin-go-valid.md「ほかの相乗りとの約束」。Rust の、境界を持つ相乗りは、
-// まだない）。
+// 決め、失敗を、その語彙の形で伝える。rust-valid の出したメソッドは、基底の確かめる口（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の
+// 「確かめる口」）から呼ばれる。
 //
 //   - 語彙のプラグイン valid の検査（VALID_REQ*）を通っていない仕様を受け取ったら、診断にせず、異常終了する（`Crashed`。
 //     plugins/language/docs/plugin-protocol.md「起動」）。hozoc からは、起きない: 語彙のプラグイン valid が error を返せば、emit は頼まれない。

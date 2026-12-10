@@ -44,6 +44,26 @@ impl hozo_runtime::json::Object for Hours {
     }
 }
 
+impl hozo_runtime::Validate for Hours {}
+
+/// Hours の下書き。値を入れてから、Hours::build で仕上げる。
+pub struct HoursDraft {
+    pub from: hozo_runtime::TimeOfDay,
+    pub to: hozo_runtime::TimeOfDay,
+}
+
+impl Hours {
+    /// 下書きから Hours を仕上げる。
+    pub fn build(draft: HoursDraft) -> Result<Hours, hozo_runtime::ValidationError> {
+        let value = Hours {
+            from: draft.from,
+            to: draft.to,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Item は model shop.Item。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
@@ -76,5 +96,23 @@ impl hozo_runtime::json::Object for Item {
         Ok(Self {
             name: hozo_runtime::json::required(f0, "name")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for Item {}
+
+/// Item の下書き。値を入れてから、Item::build で仕上げる。
+pub struct ItemDraft {
+    pub name: String,
+}
+
+impl Item {
+    /// 下書きから Item を仕上げる。
+    pub fn build(draft: ItemDraft) -> Result<Item, hozo_runtime::ValidationError> {
+        let value = Item {
+            name: draft.name,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }

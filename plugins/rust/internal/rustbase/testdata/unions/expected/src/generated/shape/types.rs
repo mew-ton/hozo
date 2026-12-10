@@ -44,6 +44,26 @@ impl hozo_runtime::json::Object for Circle {
     }
 }
 
+impl hozo_runtime::Validate for Circle {}
+
+/// Circle の下書き。値を入れてから、Circle::build で仕上げる。
+pub struct CircleDraft {
+    pub radius: f64,
+    pub label: Option<String>,
+}
+
+impl Circle {
+    /// 下書きから Circle を仕上げる。
+    pub fn build(draft: CircleDraft) -> Result<Circle, hozo_runtime::ValidationError> {
+        let value = Circle {
+            radius: draft.radius,
+            label: draft.label,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Rect は model shape.Rect。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rect {
@@ -86,5 +106,27 @@ impl hozo_runtime::json::Object for Rect {
             height: hozo_runtime::json::required(f1, "height")?,
             label: f2,
         })
+    }
+}
+
+impl hozo_runtime::Validate for Rect {}
+
+/// Rect の下書き。値を入れてから、Rect::build で仕上げる。
+pub struct RectDraft {
+    pub width: f64,
+    pub height: f64,
+    pub label: Option<String>,
+}
+
+impl Rect {
+    /// 下書きから Rect を仕上げる。
+    pub fn build(draft: RectDraft) -> Result<Rect, hozo_runtime::ValidationError> {
+        let value = Rect {
+            width: draft.width,
+            height: draft.height,
+            label: draft.label,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }

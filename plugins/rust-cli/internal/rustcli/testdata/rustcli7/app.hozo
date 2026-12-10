@@ -1,0 +1,5 @@
+// RUSTCLI_REQ7: 位置なし。オプションはないので、どのキーも知らないキー。
+namespace app {
+  @cli.command("run")
+  export fn run();
+}

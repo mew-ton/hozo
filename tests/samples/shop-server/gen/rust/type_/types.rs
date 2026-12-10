@@ -18,6 +18,8 @@ impl hozo_runtime::Json for UserId {
     }
 }
 
+impl hozo_runtime::Validate for UserId {}
+
 /// Email はメールアドレス
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Email(pub String);
@@ -31,6 +33,8 @@ impl hozo_runtime::Json for Email {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Email {}
 
 /// Password はパスワード（平文。入力でだけ使う）
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -46,6 +50,8 @@ impl hozo_runtime::Json for Password {
     }
 }
 
+impl hozo_runtime::Validate for Password {}
+
 /// Token はログインセッションのトークン
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Token(pub String);
@@ -59,6 +65,8 @@ impl hozo_runtime::Json for Token {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Token {}
 
 /// OrderId は注文の識別子
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -74,6 +82,8 @@ impl hozo_runtime::Json for OrderId {
     }
 }
 
+impl hozo_runtime::Validate for OrderId {}
+
 /// ItemId は商品の識別子
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ItemId(pub String);
@@ -87,6 +97,8 @@ impl hozo_runtime::Json for ItemId {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for ItemId {}
 
 /// User はユーザー
 #[derive(Debug, Clone, PartialEq)]
@@ -139,6 +151,30 @@ impl hozo_runtime::json::Object for User {
     }
 }
 
+impl hozo_runtime::Validate for User {}
+
+/// User の下書き。値を入れてから、User::build で仕上げる。
+pub struct UserDraft {
+    pub id: UserId,
+    pub email: Email,
+    pub name: String,
+    pub hash: String,
+}
+
+impl User {
+    /// 下書きから User を仕上げる。
+    pub fn build(draft: UserDraft) -> Result<User, hozo_runtime::ValidationError> {
+        let value = User {
+            id: draft.id,
+            email: draft.email,
+            name: draft.name,
+            hash: draft.hash,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// PublicUser は外に見せるユーザー（ハッシュを持たない）
 /// type.User を継承し（extends）、hash をなくしたもの。type.User とは別の型で、暗黙には渡せない。
 #[derive(Debug, Clone, PartialEq)]
@@ -182,6 +218,28 @@ impl hozo_runtime::json::Object for PublicUser {
             email: hozo_runtime::json::required(f1, "email")?,
             name: hozo_runtime::json::required(f2, "name")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for PublicUser {}
+
+/// PublicUser の下書き。値を入れてから、PublicUser::build で仕上げる。
+pub struct PublicUserDraft {
+    pub id: UserId,
+    pub email: Email,
+    pub name: String,
+}
+
+impl PublicUser {
+    /// 下書きから PublicUser を仕上げる。
+    pub fn build(draft: PublicUserDraft) -> Result<PublicUser, hozo_runtime::ValidationError> {
+        let value = PublicUser {
+            id: draft.id,
+            email: draft.email,
+            name: draft.name,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 
@@ -230,6 +288,28 @@ impl hozo_runtime::json::Object for Session {
     }
 }
 
+impl hozo_runtime::Validate for Session {}
+
+/// Session の下書き。値を入れてから、Session::build で仕上げる。
+pub struct SessionDraft {
+    pub token: Token,
+    pub user_id: UserId,
+    pub expires_at: hozo_runtime::DateTime,
+}
+
+impl Session {
+    /// 下書きから Session を仕上げる。
+    pub fn build(draft: SessionDraft) -> Result<Session, hozo_runtime::ValidationError> {
+        let value = Session {
+            token: draft.token,
+            user_id: draft.user_id,
+            expires_at: draft.expires_at,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// OrderLine は注文の一行
 #[derive(Debug, Clone, PartialEq)]
 pub struct OrderLine {
@@ -267,6 +347,26 @@ impl hozo_runtime::json::Object for OrderLine {
             item: hozo_runtime::json::required(f0, "item")?,
             quantity: hozo_runtime::json::required(f1, "quantity")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for OrderLine {}
+
+/// OrderLine の下書き。値を入れてから、OrderLine::build で仕上げる。
+pub struct OrderLineDraft {
+    pub item: ItemId,
+    pub quantity: i64,
+}
+
+impl OrderLine {
+    /// 下書きから OrderLine を仕上げる。
+    pub fn build(draft: OrderLineDraft) -> Result<OrderLine, hozo_runtime::ValidationError> {
+        let value = OrderLine {
+            item: draft.item,
+            quantity: draft.quantity,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 
@@ -332,6 +432,34 @@ impl hozo_runtime::json::Object for Order {
     }
 }
 
+impl hozo_runtime::Validate for Order {}
+
+/// Order の下書き。値を入れてから、Order::build で仕上げる。
+pub struct OrderDraft {
+    pub id: OrderId,
+    pub user_id: UserId,
+    pub lines: Vec<OrderLine>,
+    pub placed_at: hozo_runtime::DateTime,
+    pub deliver_on: Option<hozo_runtime::Date>,
+    pub deliver_from: Option<hozo_runtime::TimeOfDay>,
+}
+
+impl Order {
+    /// 下書きから Order を仕上げる。
+    pub fn build(draft: OrderDraft) -> Result<Order, hozo_runtime::ValidationError> {
+        let value = Order {
+            id: draft.id,
+            user_id: draft.user_id,
+            lines: draft.lines,
+            placed_at: draft.placed_at,
+            deliver_on: draft.deliver_on,
+            deliver_from: draft.deliver_from,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Notification はユーザーへの通知
 #[derive(Debug, Clone, PartialEq)]
 pub struct Notification {
@@ -369,6 +497,26 @@ impl hozo_runtime::json::Object for Notification {
             user_id: hozo_runtime::json::required(f0, "userId")?,
             message: hozo_runtime::json::required(f1, "message")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for Notification {}
+
+/// Notification の下書き。値を入れてから、Notification::build で仕上げる。
+pub struct NotificationDraft {
+    pub user_id: UserId,
+    pub message: String,
+}
+
+impl Notification {
+    /// 下書きから Notification を仕上げる。
+    pub fn build(draft: NotificationDraft) -> Result<Notification, hozo_runtime::ValidationError> {
+        let value = Notification {
+            user_id: draft.user_id,
+            message: draft.message,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 

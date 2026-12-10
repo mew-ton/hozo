@@ -66,6 +66,11 @@ pub fn to_vec<T: Json>(v: &T) -> Result<Vec<u8>, serde_json::Error> {
     serde_json::to_vec(&Ref(v))
 }
 
+/// 値を、二つの空白で字下げした JSON の文字列にする（モジュール `cli` の表示が使う）。
+pub(crate) fn to_string_pretty<T: Json>(v: &T) -> Result<String, serde_json::Error> {
+    serde_json::to_string_pretty(&Ref(v))
+}
+
 /// JSON の文字列から、値を読む。値の後ろに、空白でないものが続けば、誤り。
 pub fn from_str<T: Json>(s: &str) -> Result<T, serde_json::Error> {
     let mut d = serde_json::Deserializer::from_str(s);

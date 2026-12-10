@@ -65,7 +65,7 @@ func TestUnitsCorpus(t *testing.T) {
 			}
 		}
 	})
-	t.Run("config.md in と go の Requirement.GO_REQ1/in が絞るのは op だけ", func(t *testing.T) {
+	t.Run("config.md in と language.contracts.Base.Targets/in が絞るのは op だけ", func(t *testing.T) {
 		// 単位 2 の in は shop/api.hozo だけ。型（Report は batch.hozo の宣言）と状態は、in によらずすべて出る（上のサブテスト）。
 		// op は、単位の対象のもの（open、save、issue）と、単位の対象の配線 open が呼んでいる nightly（batch.hozo の配線）。
 		// nightly は、本体を出さず、人が実装する葉（Leaves の口）として出す。nightly が呼ぶ sweep と、呼ばれていない report は出ない

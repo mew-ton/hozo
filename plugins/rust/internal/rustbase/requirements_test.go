@@ -131,6 +131,22 @@ func (requirements) ExceptionDisplay(t *testing.T) {
 	behaveOnly(t, "types", "the_display_of_an_exception_is_its_fqn_without_its_arguments")
 }
 
+// 出力の対象: 型、状態、read と効果は、すべて。op は、単位の対象と、それが呼ぶもの。何も出さない宣言
+func (requirements) Targets(t *testing.T) { runFixtures(t, "Targets") }
+
+// 単体テストの口: 葉の op の結果ごとのケースと、分類の判定の例。走らせる関数の確かめ
+func (requirements) UnitTests(t *testing.T) {
+	runFixtures(t, "UnitTests")
+	behaveOnly(t, "testkit", "run_leaves_passes_for_leaves_that_keep_their_cases", "run_leaves_counts_the_failed_cases",
+		"run_leaves_checks_the_case_of_a_refined_return", "run_classify_passes_for_examples_of_each_case")
+}
+
+// デコレータのテストの口: 結果ごとの確かめ
+func (requirements) DecoratorTests(t *testing.T) {
+	runFixtures(t, "DecoratorTests")
+	behaveOnly(t, "testkit", "run_seams_passes_for_seams_that_keep_the_declaration", "run_seams_fails_a_seam_that_calls_the_body_when_it_prevents_effects")
+}
+
 func (requirements) RUST_REQ6(t *testing.T) {
 	runFixtures(t, "RUST_REQ6")
 	t.Run("everyMethodReturnsResult", everyMethodReturnsResult)
@@ -202,6 +218,8 @@ func TestEveryFixtureIsRequired(t *testing.T) {
 	cases := map[string]bool{
 		"RUST_REQ1": true, "RUST_REQ2": true, "RUST_REQ3": true, "RUST_REQ4": true, "RUST_REQ5": true, "RUST_REQ6": true, "RUST_REQ7": true,
 		"RUST_REQ8": true, "RUST_REQ9": true, "RUST_REQ10": true, "RUST_REQ12": true, "RUST_REQ13": true, "RUST_REQ14": true,
+		// 言語の約束 language.contracts.Base のケース（golden_test.go の goldenFixtures の also にだけ書く）
+		"Targets": true, "UnitTests": true, "DecoratorTests": true,
 	}
 	for _, fx := range goldenFixtures {
 		if !cases[fx.req] {

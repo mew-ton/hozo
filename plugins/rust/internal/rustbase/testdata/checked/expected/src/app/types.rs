@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Yen {
     }
 }
 
+impl hozo_runtime::Validate for Yen {}
+
 /// Payment は model app.Payment。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Payment {
@@ -53,6 +55,24 @@ impl hozo_runtime::json::Object for Payment {
     }
 }
 
+impl hozo_runtime::Validate for Payment {}
+
+/// Payment の下書き。値を入れてから、Payment::build で仕上げる。
+pub struct PaymentDraft {
+    pub id: String,
+}
+
+impl Payment {
+    /// 下書きから Payment を仕上げる。
+    pub fn build(draft: PaymentDraft) -> Result<Payment, hozo_runtime::ValidationError> {
+        let value = Payment {
+            id: draft.id,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Order は model app.Order。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Order {
@@ -85,6 +105,24 @@ impl hozo_runtime::json::Object for Order {
         Ok(Self {
             id: hozo_runtime::json::required(f0, "id")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for Order {}
+
+/// Order の下書き。値を入れてから、Order::build で仕上げる。
+pub struct OrderDraft {
+    pub id: String,
+}
+
+impl Order {
+    /// 下書きから Order を仕上げる。
+    pub fn build(draft: OrderDraft) -> Result<Order, hozo_runtime::ValidationError> {
+        let value = Order {
+            id: draft.id,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 

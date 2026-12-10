@@ -1,9 +1,9 @@
-// トランスパイラ rust-valid の決定の記録（RUSTVALID_ADR1〜RUSTVALID_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ rust-valid の決定の記録（RUSTVALID_ADR1〜RUSTVALID_ADR9）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ rust-valid の決定。RUSTVALID_ADR1〜RUSTVALID_ADR8 */
+  /** トランスパイラ rust-valid の決定。RUSTVALID_ADR1〜RUSTVALID_ADR9 */
   classify Decision000 of never {
     /**
      * 語彙 `valid` の制約を確かめる Rust のコードを出す相乗り `rust-valid` の持ち物は、`plugins/rust-valid/` に置く。
@@ -16,19 +16,12 @@ namespace hozo.decisions {
      * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-valid/`（Go のモジュール） |
      * | 生成したコードが使う型と関数 | クレート `hozo-runtime`（`plugins/rust/runtime/`。形の持ち主は、要求 `Requirement.RUSTVALID_REQ6`） |
      *
-     * - 要求の番号は、`go-valid` の要求（`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ1`〜`GOVALID_REQ11`）と、同じ主題に、同じ番号
-     *   を使う（1〜9）。`go-valid` の、フィールド `validate` を断る決まり（`GOVALID_REQ10`。Go では、フィールド `Validate` と、メソッド `Validate` が当たる）
-     *   に当たる決まりは、持たない: Rust のフィールドとメソッドは、名前が当たらず、確かめる関数は、トレイトのメソッド（決定 RUSTVALID_ADR2）。10 は、
-     *   設定のキーの決まり（`go-valid` の `GOVALID_REQ11` に当たる）。
      * - 言語に依らない振る舞い（確かめる型、確かめる順、違反の道）は、語彙 `valid` の約束 `valid.contracts.Check` に従う（決定 VALID_ADR8）。
-     *   確かめられないアーム、標準でない制約、置き場の単位が並べていない型を断る決まりは、`go-valid` と同じ形にする（確かめられないアームの
-     *   範囲は、未決: #522）。
      *
-     * @adr.context 語彙 `valid` の制約を確かめるコードを出すトランスパイラは、Go の `go-valid` だけだった。作り直す hozoc（Rust）の仕様
+     * @adr.context 語彙 `valid` の制約を確かめる Rust のコードを出すトランスパイラは、なかった。作り直す hozoc（Rust）の仕様
      *   （`main/spec/`）は、語彙 `valid` を使い、Rust の基底 `rust`（`plugins/rust/`）は、語彙に固有のものを出さない。
      * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-valid`
      *   （接頭語 `RUSTVALID`）が加わる。Go のモジュール `plugins/rust-valid` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。
-     * @adr.alternative 要求を、`go-valid` の要求への差分だけで書く: 読む人が、`go-valid` の要求と突き合わせないと、Rust の出力の形が分からない
      * @adr.alternative 語彙 `valid` の制約を確かめるコードを、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo`
      *   の頭の説明）
      */
@@ -44,7 +37,7 @@ namespace hozo.decisions {
      * - `hozo-runtime` は、`impl<T: Validate + ?Sized> Validate for Box<T>` を持つ: 基底が、型の輪を切るために `Box` に入れた値も、同じ式で呼べる。
      * - 違反がなければ `Ok(())`、あれば `Err(ValidationError)`。`ValidationError` は、違反の列を持つ。
      *
-     * @adr.context Go の `go-valid` は、型ごとに、メソッド `Validate() error` を出す。Rust では、型を定義したモジュールの外（相乗りのファイル）にも、
+     * @adr.context Rust では、型を定義したモジュールの外（相乗りのファイル）にも、
      *   同じクレートの中なら、`impl` を書ける。どこに、どの形で書くかは、決まっていなかった。基底 `rust` が、どの値を `Box` に入れるか（型の輪）は、
      *   基底の中で決まり、相乗りが使う規則の写し `plugins/rust/rustlang` は、それを出さない。
      * @adr.consequence 確かめる値を受け取る呼び出し側（境界を持つ相乗り）は、`T: hozo_runtime::Validate` を、型の制約に書ける。メソッドの名前
@@ -65,19 +58,17 @@ namespace hozo.decisions {
      * - union をフィールドの型に持つ model の検証は、ほかの型のフィールドと同じに、union の検証を呼ぶ。
      * - アームの検証の違反の道は、`valid.contracts.Check.Path` のとおり。
      * - 確かめる形のないアーム（`ref` でない、インデックスの model、別の union への `ref` で、その中に `Validate` を持つ型があるもの）を、断る
-     *   （`Requirement.RUSTVALID_REQ8`）のは、model のフィールドの型の union（`go-valid` と同じ）と、`Validate` を持つ union の、両方。
+     *   （`Requirement.RUSTVALID_REQ8`）のは、model のフィールドの型の union と、`Validate` を持つ union の、両方。
      *
-     * @adr.context Go の `go-valid` は、union（Go ではインターフェース）にメソッドを足せないので、union をフィールドに持つ model の `Validate` が、
-     *   実行時に、アームの値が `Validate() error` を持つかを見て呼ぶ。Rust の union は enum で、`impl` を持てる。基底は、型の輪の中の省略可能な
+     * @adr.context Rust の union は enum で、`impl` を持てる。基底は、型の輪の中の省略可能な
      *   union を `Option<Box<Union>>` に入れ、どの値を `Box` に入れたかを、相乗りが使う規則の写し `plugins/rust/rustlang` は出さないので、相乗りは
      *   知らない。
      * @adr.consequence 確かめる関数の形が、scalar、model、union で一つになる。`Validate` を持つ union の置き場の単位も、`rust-valid` を並べていなければ
-     *   ならない（`Requirement.RUSTVALID_REQ7`）。フィールドの型でない union も、アームに確かめる形のないものがあれば断るので、`go-valid` が通す仕様
-     *   （確かめる形のないアームを持つが、どのフィールドの型でもない union）を、`rust-valid` は断ることがある。
-     * @adr.alternative union に `impl` を出さず、model の検証の中で、フィールドの union の値を `match` する（`go-valid` の形）: 値が `Box` の中に
+     *   ならない（`Requirement.RUSTVALID_REQ7`）。フィールドの型でない union も、アームに確かめる形のないものがあれば、断られる。
+     * @adr.alternative union に `impl` を出さず、model の検証の中で、フィールドの union の値を `match` する: 値が `Box` の中に
      *   あるかで書き方が変わり、それを、相乗りは知らない
-     * @adr.alternative どの形のアームも確かめる（配列のアームの要素を回す）: `go-valid` が断る仕様を、`rust-valid` だけが通し、確かめる範囲が、
-     *   言語で違う
+     * @adr.alternative どの形のアームも確かめる（配列のアームの要素を回す）: 確かめる範囲を、語彙 `valid` の約束が決める前に、`rust-valid` だけが
+     *   広げ、同じ約束を実装する、ほかの言語のトランスパイラと、通す仕様が違う（断る範囲は、未決: #522）
      */
     @adr.proposed
     RUSTVALID_ADR3;
@@ -93,34 +84,17 @@ namespace hozo.decisions {
      *   大文字と小文字を区別しない文字も、符号位置の範囲で書くので、二つの実装の、Unicode の表の違いにも、よらない。
      * - 生成したコードには、仕様の正規表現を、コメント（`RE2: "…"`）で残す。
      *
-     * @adr.context 語彙 `valid` の約束（`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ1`）は、正規表現の文法を RE2 に決めている。Go は、標準
-     *   ライブラリの `regexp` が RE2 なので、仕様の正規表現を、そのまま使う。Rust の標準ライブラリには、正規表現がない。
+     * @adr.context 語彙 `valid` の約束（`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ1`）は、正規表現の文法を RE2 に決めている。Rust の標準ライブラリには、
+     *   正規表現がない。
      * @adr.consequence 当てるのに掛かる時間が、値の長さに比例する（`regex` も RE2 と同じく、後読みと後方参照を持たない）。Unicode の文字のクラスを
      *   使った正規表現は、生成したコードの中で、長い範囲の並びになる。`hozo-runtime` の依存に、`regex` が加わる（決定 RUST_ADR72）。
-     * @adr.alternative 仕様の正規表現を、そのまま `regex` に渡す: `\d` などの意味が、Go の出力と違う
+     * @adr.alternative 仕様の正規表現を、そのまま `regex` に渡す: `\d` などの意味が、約束が決めた RE2 の文法と違う
      * @adr.alternative バックトラックする正規表現のクレート（`fancy-regex`、PCRE）: RE2 の文法と違い、当てる時間が、値の長さに比例しない
      * @adr.alternative RE2 の C++ の実装を、クレートで包んで使う: 生成したコードを使うクレートのビルドに、C++ のコンパイラが要る
      * @adr.alternative 生成したコードが、`regex::Regex` を、じかに作る: 生成したコードを持つクレートが、`regex` を、自分の依存に書くことになる
      */
     @adr.proposed
     RUSTVALID_ADR4;
-
-    /**
-     * 省略可能なフィールドの値がなければ（`None`）、`rust-valid` は、そのフィールドを確かめない。省略可能な配列（`T[]?`）も同じで、値がなければ、
-     * 配列のフィールドに付けた `@valid.length` も、確かめない。
-     *
-     * @adr.context 基底 `rust` は、`T[]?` を `Option<Vec<T>>` にし、値がないことと、空の配列を、言い分ける。Go の基底 `go` は、`T[]?` を、`T[]` と同じ
-     *   スライスにし、`go-valid` は、値がない（`nil`）配列を、要素の数が 0 の配列として、`@valid.length` で確かめていた（`length(min: 2)` なら、違反
-     *   `count`）。語彙 `valid` の約束（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Order`）は、値のない、省略可能なフィールドは確かめないと
-     *   言い、型が `T[]?` のフィールドに値がないとき、フィールドに付いた `@valid.length` を確かめるかは、決めていなかった。言語の約束（`plugins/language/spec/language.hozo` の `language.contracts.Base.JSON`）は、`optional(T)` のフィールドの、キーがない
-     *   ことと `null` を、「ない」と読む。
-     * @adr.consequence `rust-valid` の振る舞いは、約束 `valid.contracts.Check.Order` の `optional(T)` の行（決定 VALID_ADR9: 値のない `T[]?` に
-     *   付いた `@valid.length` は確かめず、空の配列は、要素の数 0 として確かめる）と同じで、`go-valid` とそろう。
-     * @adr.alternative 値のない、省略可能な配列を、空の配列として確かめる: ほかの省略可能なフィールド（scalar、model）は、
-     *   値がなければ確かめないのに、配列だけが違う
-     */
-    @adr.proposed
-    RUSTVALID_ADR5;
 
     /**
      * 文字と要素の数は、`hozo-runtime` の関数（`hozo_runtime::valid::chars`、`hozo_runtime::valid::count`）で、`i64` として数え、`@valid.length` の
@@ -138,41 +112,65 @@ namespace hozo.decisions {
 
     /**
      * `hozo_runtime::valid::check_format` の四つの形式は、語彙 `valid` の約束（`plugins/valid/spec/valid.hozo` の `Constraint.VALID_REQ2`）の表の文を、
-     * そのまま実装する。Go の実装（`plugins/go/runtime/format.go` の `CheckFormat`）が、標準ライブラリの読み方（`net/url` の `url.Parse`、`time` の
-     * `time.Parse`）に任せている所は、写さない。
+     * そのまま実装する。
      *
      * - `uri`: scheme（英字で始まり、英字、数字、`+`、`-`、`.` が続く）と `:` で始まり、どの文字も、ASCII の `!` から `~`。
      * - `date-time`: RFC 3339 の `date-time` の文法（秒の小数は `.` と一つ以上の数字。時刻帯は `Z` か `+hh:mm` / `-hh:mm`）。日は、月と閏年に合う日。
      *   時は 00〜23、分は 00〜59、秒は 00〜60。`T` と `Z` は、小文字でもよい。
-     * - `email`、`uuid`: 表の文のとおり（Go の実装も、表の文を、そのまま書いている）。
+     * - `email`、`uuid`: 表の文のとおり。
      *
-     * @adr.context Go の実装は、`uri` を `url.Parse` が読めること、`date-time` を `time.Parse` が読めることで確かめ、表の文にない条件（`%` の後の
-     *   二つの十六進、ポートの数字、秒の小数の区切りの `,`、時刻帯の時と分の範囲）が、その読み方で決まる。Rust の標準ライブラリには、URI と日時を読む関数がない。
-     * @adr.consequence 表の文が言わない条件で、Go の出力と、通す文字列が違うことがある（Go は `http://a/%zz` を通さず、`2024-01-02T03:04:05+24:00` を通す。Rust は、その逆）。その差は、語彙 `valid` の
-     *   約束の表の文を、細かくして、なくす（未決: #518）。
-     * @adr.alternative URI と日時を読むクレート（`url`、`chrono`）に任せる: 表の文にない条件が、そのクレートの読み方で決まり、Go の出力とも違う
+     * @adr.context 約束の表の文は、言わない条件（`%` の後の二つの十六進、ポートの数字、秒の小数の区切りの `,`、時刻帯の時と分の範囲）を持つ。
+     *   URI と日時を読む関数に任せれば、その条件は、その関数の読み方で決まる。Rust の標準ライブラリには、URI と日時を読む関数がない。
+     * @adr.consequence 表の文が言わない条件は、上の箇条で決まる（`http://a/%zz` を通し、`2024-01-02T03:04:05+24:00` を通さない）。同じ約束を
+     *   実装する、ほかの言語のトランスパイラとは、通す文字列が違うことがある。その差は、語彙 `valid` の約束の表の文を、細かくして、なくす
+     *   （未決: #518）。
+     * @adr.alternative URI と日時を読むクレート（`url`、`chrono`）に任せる: 表の文にない条件が、そのクレートの読み方で決まる
      */
     @adr.proposed
     RUSTVALID_ADR7;
 
     /**
-     * どの型が `Validate` を持つかは、語彙 `valid` の約束の、確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）の
+     * `rust-valid` が確かめるメソッドを出す型は、語彙 `valid` の約束の、確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）の
      * scalar、model、union の、すべて。`rust-valid` の中身（`plugins/rust-valid/internal/rustvalid`）は、規則を自分で計算せず、語彙のプラグインの
-     * 公開のパッケージ `plugins/valid/validvocab` の `Checked` と `Through` を import する。`go-valid` の規則の写し（`plugins/go-valid/govalid` の
-     * `HasValidate`）は、import しない。
+     * 公開のパッケージ `plugins/valid/validvocab` の `Checked` と `Through` を import する。
      *
-     * @adr.context 確かめる型の規則と、その写しは、語彙 `valid` の約束と `validvocab.Checked` が持つ（決定 VALID_ADR8）。`plugins/go-valid/govalid` は、
-     *   `go-valid` の出力の形の規則を、Go の相乗り（`go-http`、`go-cli`）に出す公開のパッケージで、`HasValidate` は、確かめる型のうち、scalar と
-     *   model だけを答え、union には、いつも偽を答える（Go の union のインターフェースには、メソッドを足せない）。Go のモジュール
-     *   `plugins/go-valid` は、基底 `go` の規則の写し `plugins/go/golang` に依存する。Rust では、union は enum で、`impl` を持てる。
-     * @adr.consequence `rust-valid` と `go-valid` が確かめる型は、同じ一つの計算で決まる。`rust-valid` のモジュールは、Go の基底と相乗りの
-     *   モジュールに、依存しない。確かめる型の規則を変えるときは、約束のケースと `validvocab.Checked` を直せば、二つの相乗りに効く。
-     * @adr.alternative `plugins/go-valid/govalid` を import し、union の規則だけを足す: Rust の相乗りのモジュールが、Go の相乗りのモジュールと、
-     *   それが依存する Go の基底の規則に、依存する。`go-valid` の規則を、Go の出力の事情で変えると、Rust の出力も変わる
+     * @adr.context `rust-valid` の中身は、どの型が確かめる型かを、自分で計算していた。確かめる型の規則の持ち主は、語彙 `valid` の約束
+     *   `valid.contracts.Check.Targets` で、その規則を Go のコードで計算したものは、`validvocab.Checked` が持つ（決定 VALID_ADR8）。
+     * @adr.consequence `rust-valid` が確かめる型は、`validvocab.Checked` の一つの計算で決まる。確かめる型の規則を変えるときは、約束のケースと `validvocab.Checked` を直せば、それを import する相乗りのどれにも効く。
      * @adr.alternative 規則を、`rust-valid` の中身で、自分で計算する: 規則の文は一つでも、計算が二つあれば、食い違いは、それぞれの統合テストの
      *   入力が、たまたま当たったときにしか見えない
      */
     @adr.proposed
     RUSTVALID_ADR8;
+
+    /**
+     * `rust-valid` は、基底 `rust` の、型ごとの値を確かめる口を埋める相乗り: マニフェストの `[transpiler.language_options]` に `fills = ["validate"]`
+     * を書き、N の model、scalar、union のどれにも、固有のメソッド `rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError>` を、
+     * 相乗りのファイル `rust_valid.rs` に、可視性 `pub(super)` で出す。トレイト `hozo_runtime::Validate` の `impl` は、基底が出し、このメソッドを呼ぶ
+     * （決定 RUST_ADR78）。
+     *
+     * - 確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）のメソッドの中身は、型の制約を確かめるコード。確かめる型でない型の
+     *   メソッドは、`Ok(())` を返す。
+     * - ほかの型の検証は、トレイトの関数をパスで呼ぶ（`hozo_runtime::Validate::validate(<参照>)`。決定 RUSTVALID_ADR2）。
+     *
+     * ```rust
+     * /// type.Note は、確かめるものを持たない。
+     * impl super::Note {
+     *     pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError> {
+     *         Ok(())
+     *     }
+     * }
+     * ```
+     *
+     * @adr.context `rust-valid` は、確かめる型（scalar、model、union）ごとに、`impl hozo_runtime::Validate for super::<型>` を、相乗りのファイルに
+     *   出していた。決定 RUST_ADR78 は、基底 `rust` が、型ごとの `Validate` の `impl` を出し、中身を、`language_options` で確かめる口を埋めると
+     *   申告した相乗りのメソッドに任せる、とした
+     * @adr.consequence どの型も `Validate` を持ち、`rust-valid` の出力は、確かめる型かどうかによらず、どの型にも、メソッドを一つ持つ。メソッドの名前が、相乗りの
+     *   モジュールの名前で始まるので、ほかの相乗りが同じ型に出すメソッドと当たらない
+     * @adr.alternative 確かめる型にだけ、メソッドを出す: 基底は、どの型にメソッドがあるかを知らずに呼ぶので、確かめる型でない型で、コンパイルできない
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUSTVALID_ADR2, Decision000.RUSTVALID_ADR3)
+    RUSTVALID_ADR9;
   }
 }

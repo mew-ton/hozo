@@ -6,7 +6,7 @@
 //! - Requirement.RUSTVALID_REQ3: 元の scalar の検証が先、次に自分の制約。path は ""。
 //! - Requirement.RUSTVALID_REQ4: フィールドの順に、型の検証（1）、フィールドの制約（2）。path はフィールド名を . でつないだもの。省略可能
 //!   （値がなければ確かめない）、配列（path に添字）、インデックスの model（キーの順。path にキー）、union（当たっているアーム）、型の輪の Box。
-//! - Requirement.RUSTVALID_REQ1: Validate を持たない型には、impl がない。
+//! - Requirement.RUSTVALID_REQ1: 確かめる型でない型も Validate を持ち（基底の impl）、いつも Ok(())。例外は Validate を持たない。
 
 use std::collections::BTreeMap;
 use std::marker::PhantomData;
@@ -402,26 +402,20 @@ macro_rules! has_validate {
 }
 
 #[test]
-fn test_no_validate() {
+fn test_unchecked_types() {
+    // 確かめる型でない型も、Validate を持ち（基底 rust の impl が、rust-valid のメソッドを呼ぶ）、どの値でも Ok(())
+    check(&Plain(s("")), &[]);
+    check(&PlainCount(-1), &[]);
+    check(&Shape::Label(s("")), &[]);
+    check(&OutcomeSkipped { why: s("") }, &[]);
+    check(&PartyAnon { n: -1 }, &[]);
     // 探り（Probe）が、Validate を持つ型を見分けること
     assert!(has_validate!(Item));
-    assert!(has_validate!(Percent));
-    assert!(has_validate!(Outcome));
+    assert!(has_validate!(Plain));
     assert!(!has_validate!(String));
-    // 制約のない scalar と model、制約をすべてなくした継承、アームに Validate を持つ型のない union、インデックスの model
-    assert!(!has_validate!(Plain));
-    assert!(!has_validate!(PlainCount));
-    assert!(!has_validate!(Free));
-    assert!(!has_validate!(Bare));
-    assert!(!has_validate!(Shape));
-    assert!(!has_validate!(ItemsByName));
-    assert!(!has_validate!(PartiesByName));
-    // 例外は、引数の型が Validate を持つ型でも、Validate を持たない（引数のない例外も）
+    // 例外は、引数の型が確かめる型でも、Validate を持たない（引数のない例外も。基底は、例外に impl を出さない）
     assert!(!has_validate!(Rejected));
     assert!(!has_validate!(Plainly));
-    // その場で書いた model も、制約がなければ持たない
-    assert!(!has_validate!(OutcomeSkipped));
-    assert!(!has_validate!(PartyAnon));
     // 例外の引数の値は、それぞれの型の検証で、呼ぶ人が確かめられる（例外の値を確かめる者は、いない）
     expect!(Percent(0), "min");
 }
@@ -517,7 +511,7 @@ fn test_union_arms() {
     expect!(branch(None, 0));
 }
 
-/// 違反の形（Requirement.RUSTVALID_REQ6）: ValidationError の表示と、std::error::Error。
+/// 違反の形（Requirement.RUSTVALID_REQ6）: rust-valid の出力が返す違反の列の、道と順（Check.Path、Check.Order）。表示を通して見る（表示の形の持ち主は、plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「確かめる口」）。
 #[test]
 fn test_error() {
     let err = Paging {

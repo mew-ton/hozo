@@ -185,7 +185,7 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 | 実装の漏れは、コンパイルエラーになる | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7`（Go の基底） |
 | 閉じた分類: 宣言したケースの外の値は、誤り | `main/docs/check.md`「閉じた分類」。動かしたときの扱いは、約束 `language.contracts.Base.ClassificationError` |
 | 行の遷移: 宣言と、呼ぶ側の検査 | `main/docs/check.md`「行の遷移」 |
-| テストの口（求めるケースが欠ければ、コンパイルエラー）と、例外の出どころごとのテスト | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4` |
+| テストの口（求めるケースが欠ければ、コンパイルエラー）と、例外の出どころごとのテスト | 言語の約束 `language.contracts.Base.UnitTests`、`language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4` |
 | テストの生成の残り（行の遷移の保証、アサーション）。**まだない** | 「段階」 |
 
 ### PRD の水準の記述
@@ -216,7 +216,7 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 |---|---|
 | `hozo.toml` は出力の単位（`[[emit]]`）の一覧で、単位はトランスパイラを名前で選ぶ。プラグインは入れるもので、トランスパイラを提供する | `main/docs/config.md`「単位」、`plugins/language/docs/plugin-protocol.md`「この文書が決めること」「マニフェスト」 |
 | どの単位の対象でもない名前空間は出力しない。エラーにもしない | `main/docs/config.md`「単位の対象」 |
-| 出力するものは、設定だけで決まる。基底は、出力する名前空間の型のすべてと、単位の対象の op のすべてを出す。コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す | `main/docs/config.md`「in」「型の置き場」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ1` |
+| 出力するものは、設定だけで決まる。基底は、出力する名前空間の型のすべてと、単位の対象の op のすべてを出す。コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す | `main/docs/config.md`「in」「型の置き場」、言語の約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`） |
 | どのトランスパイラも読まないデコレータは印で、何も生成しない。`throws` / `catches` を宣言していても同じ | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ9` |
 | デコレータは名前空間には付けられない。印は中の宣言（op、model など）に付ける（理由は持ち主の文書） | `main/docs/grammar.md`「ファイルと宣言」「決めたこと」 |
 | 人の操作を、担い手ごとの名前空間として書くか、op に印を付けて書くかは、言語が決めない。書いてみて分かりやすい方を選ぶ | — |

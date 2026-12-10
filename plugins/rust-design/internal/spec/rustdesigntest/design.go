@@ -4,23 +4,19 @@ package rustdesigntest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.rustdesign.Requirement のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.rustdesign.Requirement、prd.contracts.RequirementTests のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// RUSTDESIGN_REQ1 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ1: 対象: 何から、口を作るか。
 	//
-	//   - 要求は、オプション `requirements`（値の形は `Requirement.RUSTDESIGN_REQ5`。既定は、空）に並べた分類のケース。並べ方と、要求かどうかを
-	//     設定で言う理由は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` の「要求の分類」と同じ（オプションを書く所だけが、
-	//     `[emit.options.rust-design]`）。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
-	//   - 印 `prd.retired` の付いたケース（なくした要求。`plugins/design/spec/prd.hozo`）は、要求に数えない（`plugins/go-design/spec/go-design.hozo` の
-	//     `Requirement.GODESIGN_REQ4`、`GODESIGN_REQ14` と同じ）: 口を持たず、
-	//     `Requirement.RUSTDESIGN_REQ9`（要求は、どれかの設計から指される）の warning の対象にもならない。
+	//   - どのケースが要求か（オプション `requirements` の意味、並び、印 `prd.retired` の付いたケース）は、約束 `prd.contracts.RequirementTests.Selection`
+	//     （`plugins/design/spec/prd.hozo`）。オプションを書く所は、`[emit.options.rust-design]`。断る設定のエラーコードは、`Requirement.RUSTDESIGN_REQ5`。
 	//   - フロー（`prd.business.flow` の付いた、単位の対象の op）の、E2E テストの口は、出さない。フローを持つ単位は、
 	//     `Requirement.RUSTDESIGN_REQ7`（rust-design が、まだ Rust の形を持たないフローは、出力しない）が断る。
 	//   - 要求のない単位のファイルは `Requirement.RUSTDESIGN_REQ2`（出力）、warning の条件は `Requirement.RUSTDESIGN_REQ8`（rust-design を並べた単位は、
 	//     requirements に分類を並べる）。
 	//
-	// 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR4、RUSTDESIGN_ADR5。
+	// 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR4、DESIGN_ADR42。
 	// 指している設計: なし
 	RUSTDESIGN_REQ1(t *testing.T)
 	// RUSTDESIGN_REQ2 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ2: 出力: 何を、どこに出すか。
@@ -144,18 +140,17 @@ type Requirements interface {
 	RUSTDESIGN_REQ3(t *testing.T)
 	// RUSTDESIGN_REQ4 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ4: 指している設計: 要求のメソッドのコメントに、その要求を指している設計を、一行で書く。
 	//
-	//   - 要求を指している設計の集め方と、その並びは、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ5`（指している設計）に従う。
+	//   - 要求を指している設計の集め方と、その並びは、約束 `prd.contracts.RequirementTests.Traces`（`plugins/design/spec/prd.hozo`）。
 	//   - コメントの一行は、`/// 指している設計: <宣言の FQN を「、」で>`。指している設計がなければ、`/// 指している設計: なし`
 	//     （`Requirement.RUSTDESIGN_REQ9`（要求は、どれかの設計から指される）が、warning で知らせる）。入れ物の口は、指されていなくても、出す。
-	//   - `prd.ref` は、辿るための印で、テストの中身は、そこから作らない（`ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」）。
 	//
-	// 決めた決定: RUSTDESIGN_ADR5。
+	// 決めた決定: DESIGN_ADR42。
 	// 指している設計: なし
 	RUSTDESIGN_REQ4(t *testing.T)
 	// RUSTDESIGN_REQ5 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ5: 設定 `[emit.options.rust-design]` のキーは、`requirements` だけで、その値は、対象のない分類の FQN を、一度ずつ並べた、文字列の配列。
 	//
-	// 断る条件は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ10` を、`[emit.options.rust-design]` に当てたもの。オプション `requirements` の意味は、
-	// `Requirement.RUSTDESIGN_REQ1`（対象）。
+	// 知らないキーがある設定と、`requirements` の値が、約束 `prd.contracts.RequirementTests.Selection`（`plugins/design/spec/prd.hozo`）が断る値の
+	// 設定は、断る。オプション `requirements` の意味も、同じ約束のケース。
 	// 指している設計: hozo.rustdesign.InvalidOption
 	RUSTDESIGN_REQ5(t *testing.T)
 	// RUSTDESIGN_REQ6 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ6: `Requirements` のメソッドの名前は、語を持ち、当たらない。
@@ -180,20 +175,58 @@ type Requirements interface {
 	RUSTDESIGN_REQ7(t *testing.T)
 	// RUSTDESIGN_REQ8 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ8: rust-design を並べた単位は、requirements に分類を並べる。
 	//
-	// オプション `requirements` が空の単位（`Requirement.RUSTDESIGN_REQ1`（対象））の仕様は、断らずに、warning を一つ返す（ファイルは
-	// `Requirement.RUSTDESIGN_REQ2`（出力）のとおり）。並べた分類のケースが、どれも印 `prd.retired` の付いたもののときの
-	// 扱いは、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ13` と同じ（未決: #551）。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも
-	// 返すときは、warning を返さない。
+	// オプション `requirements` が空の単位の warning は、約束 `prd.contracts.RequirementTests.Empty`（`plugins/design/spec/prd.hozo`）。rust-design は、
+	// フローの口を出さないので、条件を足さない。ファイルは `Requirement.RUSTDESIGN_REQ2`（出力）のとおり。断る error は、
+	// `Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`。
 	// 指している設計: hozo.rustdesign.NothingToTest
 	RUSTDESIGN_REQ8(t *testing.T)
 	// RUSTDESIGN_REQ9 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ9: 要求は、どれかの設計から指される。
 	//
-	// 条件と、error にしない理由は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ14` を、`[emit.options.rust-design]` の
-	// `requirements` に当てたもの。warning は、出力 (U, N) ごとに、その要求ごとに一つ。入れ物の口は、`Requirement.RUSTDESIGN_REQ4`（指している設計）
-	// のとおり、指されていなくても出す。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも返すときは、
-	// warning を返さない。
+	// 条件と、error にしない理由は、約束 `prd.contracts.RequirementTests.Unreferenced`（`plugins/design/spec/prd.hozo`）。warning は、出力 (U, N) ごとに、
+	// その要求ごとに一つ。入れ物の口は、`Requirement.RUSTDESIGN_REQ4`（指している設計）のとおり、指されていなくても出す。断る error は、
+	// `Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`。
 	// 指している設計: hozo.rustdesign.UnreferencedRequirement
 	RUSTDESIGN_REQ9(t *testing.T)
+	// Selection は、要求 prd.contracts.RequirementTests.Selection: どのケースが要求か。
+	//
+	//   - 要求は、単位のトランスパイラのオプション `requirements`（文字列の配列。既定は、空）に並べた分類のケース。並べるのは、対象のない分類
+	//     （`classify … of never`。main/docs/check.md「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
+	//   - 語彙の印（ケースか、分類に付けるデコレータ）にしないのは、同じ、対象のない分類のケースでも、担い手（`prd.actor` の付いたケース）は、要求で
+	//     ないから: `prd.ref` が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、
+	//     出力の話なので、出力の設定に置く。
+	//   - 口の並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。
+	//   - 印 `prd.retired` の付いたケース（なくした要求）は、要求に数えない: 口を持たず、`RequirementTests.Unreferenced` の warning の対象にもならない。
+	//     なくした要求には、確かめることがなく、口を作れば、何も確かめないテストが、要求のテストとして数えられる。なくした要求を指す設計も
+	//     なくなるので、warning の対象にすれば、どの単位でも warning が出る。
+	//   - 次のどれかに当たる `requirements` は、断る: 文字列の配列でない。項目が、対象のない分類の FQN でない（宣言がない、分類でない、対象を持つ分類）。
+	//     同じ FQN を、二度書いた。`requirements` のほかに、オプションが持てるキーは、トランスパイラが決める。
+	//
+	// 指している設計: なし
+	Selection(t *testing.T)
+	// Traces は、要求 prd.contracts.RequirementTests.Traces: 指している設計。
+	//
+	//   - 要求を指している設計は、`prd.ref` の引数に、その要求（分類とケース）を持つ宣言（op、model、状態、効果、read、例外）。仕様の全体から
+	//     集める: 単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない。
+	//   - 並びは、名前空間の FQN の辞書順、その中は、宣言順。同じ宣言は、一度だけ。
+	//   - トランスパイラは、要求ごとの口のそばに、指している設計の一覧を書く（指している設計がなければ、ないと書く）。入れ物の口は、指されていなくても、出す。
+	//   - `prd.ref` は、辿るための印で、テストの中身は、そこから作らない（決定 DESIGN_ADR17）。
+	//
+	// 指している設計: なし
+	Traces(t *testing.T)
+	// Empty は、要求 prd.contracts.RequirementTests.Empty: 要求の分類を、並べていない単位。
+	//
+	// `requirements` が空の単位は、断らずに、warning を一つ返す: トランスパイラを並べた意味がないことを、知らせる。単位が、要求のほかに、口を出す
+	// もの（フローの口など）を持てば、warning を返さないかは、トランスパイラが決める。並べた分類のケースが、どれも印 `prd.retired` の付いた
+	// もののときの扱いは、未決: #551。トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。
+	// 指している設計: なし
+	Empty(t *testing.T)
+	// Unreferenced は、要求 prd.contracts.RequirementTests.Unreferenced: どこからも指されていない要求。
+	//
+	// 要求のうち、指している設計（`RequirementTests.Traces`）が一つもないものごとに、断らずに、warning を一つ返す。辿る先のない要求は、穴
+	// （ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、止めないため。
+	// トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。
+	// 指している設計: なし
+	Unreferenced(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -224,5 +257,17 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.rustdesign.Requirement.RUSTDESIGN_REQ9", func(t *testing.T) {
 		c.RUSTDESIGN_REQ9(t)
+	})
+	t.Run("prd.contracts.RequirementTests.Selection", func(t *testing.T) {
+		c.Selection(t)
+	})
+	t.Run("prd.contracts.RequirementTests.Traces", func(t *testing.T) {
+		c.Traces(t)
+	})
+	t.Run("prd.contracts.RequirementTests.Empty", func(t *testing.T) {
+		c.Empty(t)
+	})
+	t.Run("prd.contracts.RequirementTests.Unreferenced", func(t *testing.T) {
+		c.Unreferenced(t)
 	})
 }

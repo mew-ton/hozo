@@ -44,6 +44,26 @@ impl hozo_runtime::json::Object for Dot {
     }
 }
 
+impl hozo_runtime::Validate for Dot {}
+
+/// Dot の下書き。値を入れてから、Dot::build で仕上げる。
+pub struct DotDraft {
+    pub x: i64,
+    pub y: i64,
+}
+
+impl Dot {
+    /// 下書きから Dot を仕上げる。
+    pub fn build(draft: DotDraft) -> Result<Dot, hozo_runtime::ValidationError> {
+        let value = Dot {
+            x: draft.x,
+            y: draft.y,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Figure は図形
 #[derive(Debug, Clone, PartialEq)]
 pub enum Figure {
@@ -82,6 +102,8 @@ impl hozo_runtime::Json for Figure {
     }
 }
 
+impl hozo_runtime::Validate for Figure {}
+
 /// FigureText は model app.Figure.Text。
 #[derive(Debug, Clone, PartialEq)]
 pub struct FigureText {
@@ -119,6 +141,26 @@ impl hozo_runtime::json::Object for FigureText {
             text: hozo_runtime::json::required(f0, "text")?,
             size: f1,
         })
+    }
+}
+
+impl hozo_runtime::Validate for FigureText {}
+
+/// FigureText の下書き。値を入れてから、FigureText::build で仕上げる。
+pub struct FigureTextDraft {
+    pub text: String,
+    pub size: Option<i64>,
+}
+
+impl FigureText {
+    /// 下書きから FigureText を仕上げる。
+    pub fn build(draft: FigureTextDraft) -> Result<FigureText, hozo_runtime::ValidationError> {
+        let value = FigureText {
+            text: draft.text,
+            size: draft.size,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 
@@ -163,6 +205,24 @@ impl hozo_runtime::json::Object for CoreType {
     }
 }
 
+impl hozo_runtime::Validate for CoreType {}
+
+/// CoreType の下書き。値を入れてから、CoreType::build で仕上げる。
+pub struct CoreTypeDraft {
+    pub name: String,
+}
+
+impl CoreType {
+    /// 下書きから CoreType を仕上げる。
+    pub fn build(draft: CoreTypeDraft) -> Result<CoreType, hozo_runtime::ValidationError> {
+        let value = CoreType {
+            name: draft.name,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// ListType は model app.ListType。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ListType {
@@ -203,6 +263,24 @@ impl hozo_runtime::json::Object for ListType {
     }
 }
 
+impl hozo_runtime::Validate for ListType {}
+
+/// ListType の下書き。値を入れてから、ListType::build で仕上げる。
+pub struct ListTypeDraft {
+    pub of: Type,
+}
+
+impl ListType {
+    /// 下書きから ListType を仕上げる。
+    pub fn build(draft: ListTypeDraft) -> Result<ListType, hozo_runtime::ValidationError> {
+        let value = ListType {
+            of: draft.of,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Type は union app.Type。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Type {
@@ -236,6 +314,8 @@ impl hozo_runtime::Json for Type {
     }
 }
 
+impl hozo_runtime::Validate for Type {}
+
 /// Count は model app.Count。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Count {
@@ -268,6 +348,24 @@ impl hozo_runtime::json::Object for Count {
         Ok(Self {
             n: hozo_runtime::json::required(f0, "n")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for Count {}
+
+/// Count の下書き。値を入れてから、Count::build で仕上げる。
+pub struct CountDraft {
+    pub n: i64,
+}
+
+impl Count {
+    /// 下書きから Count を仕上げる。
+    pub fn build(draft: CountDraft) -> Result<Count, hozo_runtime::ValidationError> {
+        let value = Count {
+            n: draft.n,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 
@@ -312,6 +410,8 @@ impl hozo_runtime::Json for Amount {
     }
 }
 
+impl hozo_runtime::Validate for Amount {}
+
 /// Loose は union app.Loose。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Loose {
@@ -334,6 +434,8 @@ impl hozo_runtime::Json for Loose {
     }
 }
 
+impl hozo_runtime::Validate for Loose {}
+
 /// Attrs は model app.Attrs。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Attrs(pub std::collections::BTreeMap<String, Vec<String>>);
@@ -347,6 +449,8 @@ impl hozo_runtime::Json for Attrs {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Attrs {}
 
 /// Key は scalar app.Key。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -362,6 +466,8 @@ impl hozo_runtime::Json for Key {
     }
 }
 
+impl hozo_runtime::Validate for Key {}
+
 /// FiguresByName は名前ごとの図形
 #[derive(Debug, Clone, PartialEq)]
 pub struct FiguresByName(pub std::collections::BTreeMap<Key, Figure>);
@@ -375,6 +481,8 @@ impl hozo_runtime::Json for FiguresByName {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for FiguresByName {}
 
 /// Marker は model app.Marker。
 #[derive(Debug, Clone, PartialEq)]
@@ -415,6 +523,20 @@ impl hozo_runtime::json::Object for Marker {
     }
 }
 
+impl hozo_runtime::Validate for Marker {}
+
+/// Marker の下書き。値を入れてから、Marker::build で仕上げる。
+pub struct MarkerDraft {}
+
+impl Marker {
+    /// 下書きから Marker を仕上げる。
+    pub fn build(_draft: MarkerDraft) -> Result<Marker, hozo_runtime::ValidationError> {
+        let value = Marker {};
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Empty は model app.Empty。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Empty {}
@@ -438,6 +560,20 @@ impl hozo_runtime::json::Object for Empty {
             hozo_runtime::json::skip(&mut a)?;
         }
         Ok(Self {})
+    }
+}
+
+impl hozo_runtime::Validate for Empty {}
+
+/// Empty の下書き。値を入れてから、Empty::build で仕上げる。
+pub struct EmptyDraft {}
+
+impl Empty {
+    /// 下書きから Empty を仕上げる。
+    pub fn build(_draft: EmptyDraft) -> Result<Empty, hozo_runtime::ValidationError> {
+        let value = Empty {};
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 
@@ -516,6 +652,36 @@ impl hozo_runtime::json::Object for Drawing {
     }
 }
 
+impl hozo_runtime::Validate for Drawing {}
+
+/// Drawing の下書き。値を入れてから、Drawing::build で仕上げる。
+pub struct DrawingDraft {
+    pub title: String,
+    pub main: Figure,
+    pub extra: Option<Figure>,
+    pub all: Vec<Figure>,
+    pub named: FiguresByName,
+    pub type_: Type,
+    pub amount: Amount,
+}
+
+impl Drawing {
+    /// 下書きから Drawing を仕上げる。
+    pub fn build(draft: DrawingDraft) -> Result<Drawing, hozo_runtime::ValidationError> {
+        let value = Drawing {
+            title: draft.title,
+            main: draft.main,
+            extra: draft.extra,
+            all: draft.all,
+            named: draft.named,
+            type_: draft.type_,
+            amount: draft.amount,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Node は model app.Node。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Node {
@@ -556,6 +722,26 @@ impl hozo_runtime::json::Object for Node {
     }
 }
 
+impl hozo_runtime::Validate for Node {}
+
+/// Node の下書き。値を入れてから、Node::build で仕上げる。
+pub struct NodeDraft {
+    pub value: i64,
+    pub next: Option<Box<Node>>,
+}
+
+impl Node {
+    /// 下書きから Node を仕上げる。
+    pub fn build(draft: NodeDraft) -> Result<Node, hozo_runtime::ValidationError> {
+        let value = Node {
+            value: draft.value,
+            next: draft.next,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Tree は model app.Tree。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tree {
@@ -588,6 +774,24 @@ impl hozo_runtime::json::Object for Tree {
         Ok(Self {
             branch: f0,
         })
+    }
+}
+
+impl hozo_runtime::Validate for Tree {}
+
+/// Tree の下書き。値を入れてから、Tree::build で仕上げる。
+pub struct TreeDraft {
+    pub branch: Option<Box<Branch>>,
+}
+
+impl Tree {
+    /// 下書きから Tree を仕上げる。
+    pub fn build(draft: TreeDraft) -> Result<Tree, hozo_runtime::ValidationError> {
+        let value = Tree {
+            branch: draft.branch,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 
@@ -626,6 +830,24 @@ impl hozo_runtime::json::Object for Branch {
     }
 }
 
+impl hozo_runtime::Validate for Branch {}
+
+/// Branch の下書き。値を入れてから、Branch::build で仕上げる。
+pub struct BranchDraft {
+    pub tree: Tree,
+}
+
+impl Branch {
+    /// 下書きから Branch を仕上げる。
+    pub fn build(draft: BranchDraft) -> Result<Branch, hozo_runtime::ValidationError> {
+        let value = Branch {
+            tree: draft.tree,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Folder は model app.Folder。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Folder {
@@ -658,6 +880,24 @@ impl hozo_runtime::json::Object for Folder {
         Ok(Self {
             children: hozo_runtime::json::required(f0, "children")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for Folder {}
+
+/// Folder の下書き。値を入れてから、Folder::build で仕上げる。
+pub struct FolderDraft {
+    pub children: Vec<Folder>,
+}
+
+impl Folder {
+    /// 下書きから Folder を仕上げる。
+    pub fn build(draft: FolderDraft) -> Result<Folder, hozo_runtime::ValidationError> {
+        let value = Folder {
+            children: draft.children,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 
@@ -694,6 +934,8 @@ impl hozo_runtime::Json for Expr {
     }
 }
 
+impl hozo_runtime::Validate for Expr {}
+
 /// ExprNum は model app.Expr.Num。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExprNum {
@@ -729,6 +971,24 @@ impl hozo_runtime::json::Object for ExprNum {
     }
 }
 
+impl hozo_runtime::Validate for ExprNum {}
+
+/// ExprNum の下書き。値を入れてから、ExprNum::build で仕上げる。
+pub struct ExprNumDraft {
+    pub value: i64,
+}
+
+impl ExprNum {
+    /// 下書きから ExprNum を仕上げる。
+    pub fn build(draft: ExprNumDraft) -> Result<ExprNum, hozo_runtime::ValidationError> {
+        let value = ExprNum {
+            value: draft.value,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// ExprNeg は model app.Expr.Neg。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExprNeg {
@@ -761,6 +1021,24 @@ impl hozo_runtime::json::Object for ExprNeg {
         Ok(Self {
             of: hozo_runtime::json::required(f0, "of")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for ExprNeg {}
+
+/// ExprNeg の下書き。値を入れてから、ExprNeg::build で仕上げる。
+pub struct ExprNegDraft {
+    pub of: Expr,
+}
+
+impl ExprNeg {
+    /// 下書きから ExprNeg を仕上げる。
+    pub fn build(draft: ExprNegDraft) -> Result<ExprNeg, hozo_runtime::ValidationError> {
+        let value = ExprNeg {
+            of: draft.of,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 
@@ -804,6 +1082,26 @@ impl hozo_runtime::json::Object for ExprAdd {
     }
 }
 
+impl hozo_runtime::Validate for ExprAdd {}
+
+/// ExprAdd の下書き。値を入れてから、ExprAdd::build で仕上げる。
+pub struct ExprAddDraft {
+    pub left: Expr,
+    pub right: Expr,
+}
+
+impl ExprAdd {
+    /// 下書きから ExprAdd を仕上げる。
+    pub fn build(draft: ExprAddDraft) -> Result<ExprAdd, hozo_runtime::ValidationError> {
+        let value = ExprAdd {
+            left: draft.left,
+            right: draft.right,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Chain は union app.Chain。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Chain {
@@ -823,3 +1121,5 @@ impl hozo_runtime::Json for Chain {
         hozo_runtime::json::unreadable(d, "app.Chain")
     }
 }
+
+impl hozo_runtime::Validate for Chain {}

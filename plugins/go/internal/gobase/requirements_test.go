@@ -126,6 +126,24 @@ func (requirements) ExceptionDisplay(t *testing.T) {
 	behaveOnly(t, "throws", "TestThrowOneArgument")
 }
 
+// 出力の対象: 型、状態、read と効果は、すべて。op は、単位の対象と、それが呼ぶもの。何も出さない宣言
+func (requirements) Targets(t *testing.T) { runFixtures(t, "Targets") }
+
+// 単体テストの口: 葉の op の結果ごとのケースと、分類の判定の例。ラベルと、走らせる関数の確かめ
+func (requirements) UnitTests(t *testing.T) {
+	runFixtures(t, "UnitTests")
+	behaveOnly(t, "unittest", "TestLeafCases|TestStage|TestLife|TestLookup|TestLevel")
+	t.Run("unitTestNames", unitTestNames)
+	t.Run("unitTestSeamFails", unitTestSeamFails)
+}
+
+// デコレータのテストの口: 結果ごとの確かめと、受けるケース
+func (requirements) DecoratorTests(t *testing.T) {
+	runFixtures(t, "DecoratorTests")
+	behaveOnly(t, "wraps", "TestSeamCases|TestCatchCases")
+	t.Run("catchCasesFail", catchCasesFail)
+}
+
 func (requirements) GO_REQ6(t *testing.T) {
 	t.Run("everyFunctionTakesCtxAndReturnsError", everyFunctionTakesCtxAndReturnsError)
 	t.Run("pureOpsHaveTheSameShape", pureOpsHaveTheSameShape)
@@ -156,10 +174,7 @@ func (requirements) GO_REQ11(t *testing.T) { runFixtures(t, "GO_REQ11") }
 func (requirements) GO_REQ12(t *testing.T) {
 	runFixtures(t, "GO_REQ12")
 	t.Run("incompleteCasesDoNotCompile", incompleteCasesDoNotCompile)
-	t.Run("unitTestNames", unitTestNames)
-	t.Run("unitTestSeamFails", unitTestSeamFails)
 	t.Run("unitTestSplitOutput", unitTestSplitOutput)
-	t.Run("catchCasesFail", catchCasesFail)
 	t.Run("coverageLines", coverageLines)
 }
 
@@ -193,6 +208,8 @@ func TestEveryFixtureIsRequired(t *testing.T) {
 	cases := map[string]bool{
 		"GO_REQ1": true, "GO_REQ2": true, "GO_REQ3": true, "GO_REQ4": true, "GO_REQ5": true, "GO_REQ6": true, "GO_REQ7": true, "GO_REQ8": true, "GO_REQ9": true,
 		"GO_REQ10": true, "GO_REQ11": true, "GO_REQ12": true, "GO_REQ13": true, "GO_REQ14": true, "GO_REQ15": true,
+		// 言語の約束 language.contracts.Base のケース（golden_test.go の goldenFixtures の also にだけ書く）
+		"Targets": true, "UnitTests": true, "DecoratorTests": true,
 	}
 	for _, fx := range goldenFixtures {
 		if !cases[fx.req] {

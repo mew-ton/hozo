@@ -20,7 +20,8 @@ var goldenFixtures = []struct {
 	name string
 	// req は、この入力を、ゴールデンとの比較と、コンパイル（compileCrate）まで走らせる、要求のケース（hozo.rustbase.Requirement）。
 	req string
-	// also は、この入力を、ゴールデンとの比較だけ走らせる、ほかの要求のケース。
+	// also は、この入力を、ゴールデンとの比較だけ走らせる、ほかの要求のケース。言語の約束 language.contracts.Base のケースは、
+	// ケースの名前だけで書く（Targets）。
 	also []string
 	// sourceDir は、入力の hozo.toml の、オプション source_dir（書いていなければ、既定の src）。
 	sourceDir string
@@ -32,11 +33,11 @@ var goldenFixtures = []struct {
 	// testdata/<名前>/Cargo.lock（人が書く）。
 	crates []rusttest.Crate
 }{
-	{name: "types", req: "RUST_REQ4", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ3", "RUST_REQ5", "RUST_REQ14"}, sourceDir: "src",
+	{name: "types", req: "RUST_REQ4", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ3", "RUST_REQ5", "RUST_REQ14", "Targets"}, sourceDir: "src",
 		covers: "「型」（model、scalar、exception、effect）と「JSON の読み書き」の impl、「名前」（型の形、関数の形、定数の形、予約語）、「コメント」、「モジュールとパス」（別の名前空間の型の完全なパス、既定の source_dir）、op のない名前空間の状態の単位", behavior: true},
 	{name: "unions", req: "RUST_REQ5", also: []string{"RUST_REQ4"}, sourceDir: "src",
 		covers: "「型」の「union」（決め手、印、リテラルの型のアーム、JSON から読めない union、別の名前空間とその場で書いた model のアーム）、「model」のインデックスの model とリテラルの型のフィールドとフィールドのない model、「型の輪」（Option<Box<…>> と、ヴァリアントの Box<…>）と、それらの「JSON の読み書き」の impl", behavior: true},
-	{name: "states", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ6", "RUST_REQ8", "RUST_REQ9", "RUST_REQ14"}, sourceDir: ".",
+	{name: "states", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ6", "RUST_REQ8", "RUST_REQ9", "RUST_REQ14", "Targets"}, sourceDir: ".",
 		covers: "「状態の単位」（list、nullable、single の、形で決まる問い合わせ。read と効果）、「Ops」「Impl」、「op の形」、「配線の本体」（呼び出しの文、return の呼び出し、読まない引数、渡されない省略可能な引数、同じ名前空間の op の呼び出し）、「デコレータ」（適用は、何も出さない）、source_dir がプロジェクトのルート", behavior: true},
 	{name: "statements", req: "RUST_REQ8", also: []string{"RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「配線の本体」の「文」（val、空の val、値を入れる文、集める文、return、for、disjoint、「返らない」呼び出し、読まれていない val）、「呼び出し」（別の名前空間の op、直に呼ぶ組み込みの効果、型をそろえる return）、「状態の参照」（文ごとに読む、名前の当たる引数）、「別の名前空間の op」（<M>Ops と Impl の引数）、「状態の単位」の、形で決まる命令（post、put、delete）", behavior: true},
@@ -46,16 +47,18 @@ var goldenFixtures = []struct {
 		covers: "「配線の本体」の「match」のうち、標準の分類（nullable、list）と、型で決まる分類（presence、variant、literal、状態の分類）の「分け方」、分類の誤りのアーム、「絞り込んだ値」（束ねる名前、リテラルの型のアーム、Box の中の値を束ねた名前）、「アームの本体」（呼び出し、「返らない」呼び出し、値、none、throw、ブロック）、使われ方（val、値を入れる文、集める文、return、文、どのアームも返らない match）、名前でもパスでもない対象と、省略可能を通るパスの対象、「状態の参照」の、match の対象の状態と、アームの本体だけが使う状態、読んだ値の名前が、アームの中の val を避けること", behavior: true},
 	{name: "predicates", req: "RUST_REQ8", also: []string{"RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「配線の本体」の「match」のうち、述語で決まる分類（値の分類、op の分類、状態の分類、別の名前空間の分類）の「分け方」、「絞り込んだ値」の「述語で決まる分類のアームの絞り込み」（let … else、Some とヴァリアントのパターン、当たらない場合のないパターン、scalar に絞り込む、リテラルの型、使わない対象、状態の分類のアームが読む状態、対象の状態が二つの分類、Box の中の値を束ねた名前、Option<Box<Union>> の対象の .as_deref()、絞り込んだ型のアームとリテラルのアームが並ぶ match、絞り込んだ対象が左の ??）、省略可能を通るパスの対象、対象を先に受ける let（Box の有無、名前でもパスでもない対象）、「Impl」の、配線の match が使う分類の述語の引数", behavior: true},
-	{name: "leaves", req: "RUST_REQ6", also: []string{"RUST_REQ1", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
+	{name: "leaves", req: "RUST_REQ6", also: []string{"RUST_REQ1", "RUST_REQ7", "RUST_REQ14", "Targets"}, sourceDir: "src",
 		covers: "「op の置き場」（葉と、単位の対象でない配線は Leaves。never を返す op は、生成した本体）、「Leaves」、「Impl」（引数 leaves、葉を呼ぶメソッド、名前の当たる引数の _）、「op の形」の never（std::convert::Infallible）、「コメント」の「Impl のメソッド」", behavior: true},
-	{name: "classify", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ14"}, sourceDir: "src",
+	{name: "classify", req: "RUST_REQ7", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ14", "Targets"}, sourceDir: "src",
 		covers: "「分類」（述語で決まる値の分類、op の分類、状態の分類: enum、name、述語の trait、判定の関数、ケースの結果の式、ない側のケース）、「状態の単位」（述語で決まる状態の分類の単位、効果の宛先の単位）、「コメント」（遷移と、行の遷移と、絞り込んだ引数の表示）、classify.rs と mod.rs", behavior: true},
 	{name: "checked", req: "RUST_REQ7", also: []string{"RUST_REQ14"}, sourceDir: "src",
 		covers: "「効果の入口の確かめ」（包む型 Checked<状態>State と、その impl。ケースを二つ言う引数、すべてのケースを言う引数、確かめる引数を二つ持つ効果、別の名前空間の分類、対象の型が optional の分類と、その中が、型の引数を持つ型のもの、状態の分類の単位）、「Impl」（分類の述語の引数と、new が単位を包むこと）", behavior: true},
 	{name: "seams", req: "RUST_REQ10", also: []string{"RUST_REQ2", "RUST_REQ3", "RUST_REQ7", "RUST_REQ14"}, sourceDir: "src",
 		covers: "「継ぎ目」（Seams、外側と中身の二層: 配線、never を返す op、葉。二つの継ぎ目の入れ子、body と当たる引数の名前、内部の op の外側のコメント、継ぎ目を宣言したトランスパイラを並べない単位）、「Impl」の引数 seams と、状態 seams と当たるときの seams_、mod.rs の相乗りのモジュール", behavior: true},
-	{name: "testkit", req: "RUST_REQ12", also: []string{"RUST_REQ2", "RUST_REQ13"}, sourceDir: "src",
+	{name: "testkit", req: "RUST_REQ12", also: []string{"RUST_REQ2", "RUST_REQ13", "UnitTests", "DecoratorTests"}, sourceDir: "src",
 		covers: "「テストのモジュール」（mod.rs の段、完全なパス）、「葉の op」（結果、名前の当たる例外、引数 then、戻り値を絞り込んだ葉と、対象が optional の分類）、「分類の判定」（値の分類、ない側のケース、op の分類）、「継ぎ目のテストの口」（prevents と keeps、受けるケースの recovers と ignores、<Op>Call を持たない op、引数を持つ例外の値、never を返す op の継ぎ目）、「テストの対応表」、「にせもの」（葉、状態の単位、分類の述語、別の名前空間、継ぎ目）と Fakes と new_ops、相乗りのモジュールから testkit を引く", behavior: true},
+	{name: "validate", req: "RUST_REQ4", also: []string{"RUST_REQ2"}, sourceDir: "src",
+		covers: "「確かめる口」（埋める相乗りがない単位と、language_options に validate を書かない相乗り、埋める相乗りが一つ、二つ（transpilers の順に違反をつなげる）。scalar、model、union）、mod.rs の相乗りのモジュール", behavior: true},
 	{name: "digits", req: "RUST_REQ3", also: []string{"RUST_REQ14"}, sourceDir: "src",
 		covers: "「名前」の「数字で始まる識別子」（型、フィールド、引数、op、葉、val、for の変数、状態の単位と、入口の確かめを持つ単位を包む型、効果のメソッドと定数、分類の enum と述語の trait と判定の関数、ケース、union のアーム。継ぎ目を持つ op の中身のメソッドは、入力 seams の desk）", behavior: true},
 	{name: "nested", req: "RUST_REQ2", also: []string{"RUST_REQ1"}, sourceDir: "gen",

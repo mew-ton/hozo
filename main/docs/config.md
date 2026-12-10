@@ -191,7 +191,7 @@ CFG_REQ19 を出すのは、デコレータの適用が、次のすべてに当�
 - **単位の対象の宣言**は、単位の対象の名前空間の宣言のうち、`in` に合うファイル（と語彙のファイル）に書かれたもの。対象の名前空間が、そういう宣言を一つも持たなければ、その単位はその名前空間を出力しない（トランスパイラも起動しない）。
 - 単位 U と、U が出力する名前空間 N（U の対象の名前空間のうち、単位の対象の宣言を一つでも持つもの）の組 (U, N) を**出力**と呼ぶ。出力ごとにトランスパイラを起動し（`plugins/language/docs/plugin-protocol.md`「起動」）、Dir(U, N) に書き出す（`main/spec/cli.hozo` の `write`）。「対象」と付く言葉はほかに二つあり、どれも別のもの: 基底が一つの出力に何の宣言を出すかが**出力の対象**（Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）、一度の `hozoc build` がどの出力を書き出すかが **書き出しの対象**（`main/spec/cli.hozo` の `write`）。
 - 検査は変わらない。`sources` の全体を一つのプログラムとして読み、検査する。`in` が絞るのは出力だけ。
-- `in` の外の宣言が出力にどう現れるかは、基底が決める（Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`: 型と状態は `in` によらずすべて出し、op は `in` に合うものだけを出す）。
+- `in` の外の宣言が出力にどう現れるかは、言語の約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）が決める（型と状態は `in` によらずすべて出し、op は `in` に合うものだけを出す）。その言語での形は、基底の文書が決める（Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）。
 - `in` の glob が、読み込んだファイルのどれにも合わなければ CFG_REQ11。
 
 単位の設定と Dir(U, N)、`in` に合ったファイルは、`View.config`、`View.namespaces`、`View.files` としてトランスパイラに渡す（`plugins/language/docs/ir.md`「その名前空間から見た IR」）。
@@ -200,7 +200,7 @@ CFG_REQ19 を出すのは、デコレータの適用が、次のすべてに当�
 
 型（model、scalar、union、exception）は、基底ごとに一度だけ出力し、使う側は import する。使う側の出力に複製しない（決定 MAIN_ADR32）。
 
-- **名前空間 M が基底 B の出力を持つ**とは、基底が B である単位のどれかが M を出力すること（「in」の出力）。基底は、出力する名前空間の型をすべて出す（Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）ので、M の型がどこにあるかは、設定だけで決まる。
+- **名前空間 M が基底 B の出力を持つ**とは、基底が B である単位のどれかが M を出力すること（「in」の出力）。基底は、出力する名前空間の型をすべて出す（言語の約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`））ので、M の型がどこにあるかは、設定だけで決まる。
 - **型の置き場**: 基底が B の単位 U から見た、名前空間 M の型の置き場は、U が M を出力するなら U 自身の出力 (U, M)、そうでなければ、基底が B で M を出力する単位のうち、設定の順で最初のものの出力。同じ単位の中で閉じられる依存を、別の単位へ向けないため。
 - **使う型の名前空間は、同じ基底の出力を持たなければならない。** 出力 (U, N) が、別の名前空間 M の宣言を使っていて（下の表）、M が U の基底の出力を持たなければ CFG_REQ15。メッセージに、使っている宣言の一つと、足す単位の形を示す（`3 番目の [[emit]]（namespace = "server"）は type.User を使うが、type を出力する go の単位がない。[[emit]] namespace = "type"、transpilers = ["go"] の単位を足す`）。
 - 語彙の名前空間の型（`http` の例外、プロジェクトが宣言した語彙の型）も同じ規則で、使うなら、その名前空間の単位を置く（`namespace = "http"`、`transpilers = ["go"]`）。型を持たない語彙（デコレータだけの `valid`、`db` など）は、使っても置き場は要らない。
@@ -216,7 +216,7 @@ CFG_REQ19 を出すのは、デコレータの適用が、次のすべてに当�
 | 4 | 単位の対象の配線が呼ぶ op（別の名前空間のものを含む） | 引数と戻り値の型 |
 | 5 | 単位の対象の配線の `match` | 述語で決まる分類（`Classify.decidedBy` が `predicate`。`main/docs/check.md`「ケースの判定」）のうち、別の名前空間のもの |
 | 6 | N の効果の引数のうち、型が、そのまま、絞り込んだ型（`T on C.K`）のもの | その分類 C が、述語で決まり、別の名前空間のものなら、C（基底が、効果の入口で、判定関数を呼ぶ: Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「効果の入口の確かめ」） |
-| 7 | 単位の対象の、本体のない op の戻り値のうち、型が、そのまま、絞り込んだ型のもの | 6 と同じ分類（基底が、単体テストを走らせる側で、判定関数を呼ぶ: Go なら `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`） |
+| 7 | 単位の対象の、本体のない op の戻り値のうち、型が、そのまま、絞り込んだ型のもの | 6 と同じ分類（基底が、単体テストを走らせる側で、判定する: 言語の約束 `language.contracts.Base.UnitTests` の「葉の op」。Go の形は `plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`） |
 
 - 数えるのは、型（`ref`）、例外、5〜7 の分類が指す宣言の名前空間が N でないもの。型の中の型（`array`、`optional`）は辿るが、参照先の宣言の中までは辿らない（参照先の名前空間の単位が、自分の分を同じ規則で確かめる）。
 - デコレータの適用とその引数、別の名前空間の効果と `read` の宣言そのもの（配線の op の `effects` / `reads` の節に書いたもの）、別の名前空間の op そのもの（呼び出し先は、型ではなく、実装を受け取る口になる）、型で決まる分類は数えない。

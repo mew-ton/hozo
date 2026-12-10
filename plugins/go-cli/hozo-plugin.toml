@@ -2,7 +2,7 @@
 name     = "go-cli"
 # 作り方は、ほかの Go のプラグインと同じ（plugins/go/hozo-plugin.toml）
 wasm     = "plugin.wasm"
-protocol = "0.33"
+protocol = "0.34"
 
 # 提供するトランスパイラは go-cli の一つ（頼まれたトランスパイラがそれ以外なら code "unsupported"。plugins/language/docs/plugin-protocol.md「要求と応答」）。
 # Go の基底 go に相乗りし、解釈した入力の制約を確かめるために、検証の go-valid に依存する。語彙 cli は、語彙のプラグイン cli（plugins/cli/。

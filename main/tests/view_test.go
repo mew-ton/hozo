@@ -127,7 +127,7 @@ func TestViewFromEntry(t *testing.T) {
 		}
 		// グローバルが先頭、ユーザーのファイル（api.hozo、t.hozo、web.hozo）の順、その後に語彙のファイルの、パスの辞書順
 		// （設定の vocabularies で読んだ、語彙のプラグインの hozo:plugin/<プラグインの名前>/…）
-		expect(t, "名前空間の順", names, []string{"", "api", "t", "web", "browser", "browser.page", "db", "db.contracts", "adr", "prd", "prd.actor", "prd.usecase", "prd.business", "fs", "http", "http.contracts"})
+		expect(t, "名前空間の順", names, []string{"", "api", "t", "web", "browser", "browser.page", "db", "db.contracts", "adr", "prd", "prd.actor", "prd.usecase", "prd.business", "prd.contracts", "fs", "http", "http.contracts"})
 		// nullable<api.Token>: 空になりうることは形が持ち、要素の型は optional にならない（plugins/language/docs/ir.md「state / exception / effect」）
 		expect(t, "web.token の要素（別の名前空間の scalar は FQN）", typeStr(ir.Must[ir.State](declOf(t, prog, "web.token")).Element), "api.Token")
 		expect(t, "web.location の要素（語彙の型は FQN）", typeStr(ir.Must[ir.State](declOf(t, prog, "web.location")).Element), "browser.page.Route")

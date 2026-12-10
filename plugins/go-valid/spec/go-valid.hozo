@@ -37,7 +37,7 @@ namespace hozo.govalid {
      *   - アームの型が、union と同じ名前空間の model で、その model が `Validate` を持つ（その構造体が、アームの値）。
      *   - アームの型が、`Validate` を持つ型への `ref` で、アームの値が、包む型（別の名前空間の model、scalar）。包む型に、`Validate` を出す（`Requirement.GOVALID_REQ2`（出力するファイル））。
      * - そのほかの形のアームの中に、`Validate` を持つ型がある仕様は、`Requirement.GOVALID_REQ8` が断る。
-     * - `View` が見る側のために合成した model（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ1`）は、確かめる型に数えない（`Check.Targets`）。Go の型にもならない。
+     * - `View` が見る側のために合成した model（基底が出さない: 言語の約束 `language.contracts.Base.Targets`。`plugins/language/spec/language.hozo`）は、確かめる型に数えない（`Check.Targets`）。Go の型にもならない。
      *
      * このケースの細部は、決定 GOHTTP_ADR10 が決めた。
      */

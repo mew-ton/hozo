@@ -1,8 +1,10 @@
 # 語彙のプラグイン design のマニフェスト（決定 MAIN_ADR294。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）:
-# 語彙 prd（設計の図の語彙: prd、prd.actor、prd.usecase、prd.business）と、語彙 adr（決定の記録の語彙。決定 DESIGN_ADR28）の宣言と解説を配る。確かめる決まり（診断）も、トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。
+# 語彙 prd（設計の図の語彙: prd、prd.actor、prd.usecase、prd.business）と、語彙 adr（決定の記録の語彙。決定 DESIGN_ADR28）の宣言と解説と、
+# 要求のテストの入れ物の口を出すトランスパイラが満たす約束（名前空間 prd.contracts。決定 DESIGN_ADR42）を配る。確かめる決まり（診断）も、トランスパイラも、持たないので、本体（wasm）を持たず、起動されない。
 name     = "design"
-protocol = "0.33"
+protocol = "0.34"
 
 # 読むのは、design を requires に書いたトランスパイラを並べたプロジェクトと、設定の [hozo].vocabularies に design と書いたプロジェクト
 # （main/docs/vocab.md「読み込み」）
 vocabulary = ["spec/prd.hozo", "spec/adr.hozo"]
+contracts  = ["prd.contracts"]

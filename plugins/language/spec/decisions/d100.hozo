@@ -1,9 +1,9 @@
-// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR161）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定の記録（LANG_ADR100〜LANG_ADR165）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR161 */
+  /** 語彙のプラグイン language（IR と、プラグインとのやり取り）の決定。LANG_ADR100〜LANG_ADR165 */
   classify Decision100 of never {
     /**
      * IR と、プラグインとのやり取りの形の持ち主を、.hozo にする道は、一つ: .hozo から、Go の型と、JSON Schema を、生成する（LANG_ADR78）。
@@ -1859,5 +1859,87 @@ namespace hozo.decisions {
     @adr.accepted
     @adr.amends(Decision000.LANG_ADR20)
     LANG_ADR163;
+
+    /**
+     * トランスパイラは、マニフェストの `[[transpiler]]` に、表 `language_options` を書ける。中身は、そのトランスパイラの言語（`language`）の基底が
+     * 読む申告で、鍵と値の意味は、その言語の基底の仕様が決める。hozoc は、中身を読まず、表であることだけを確かめる（表でなければ MAN_REQ3）。
+     *
+     * - hozoc は、単位のトランスパイラのうち、`language_options` を書いたものの表を、View の `config.languageOptions`（鍵は、トランスパイラの名前）に
+     *   入れ、単位のどのトランスパイラにも渡す。
+     * - 申告の食い違いを見つけて扱うのも、その言語の基底。
+     *
+     * 例: 基底 `rust` に、型ごとの値を確かめる口を埋めると申告する相乗り（鍵 `fills` の意味は、基底 `rust` の仕様が決める）。
+     *
+     * ```toml
+     * [[transpiler]]
+     * name       = "rust-valid"
+     * language   = "rust"
+     * requires   = ["rust", "valid"]
+     * interprets = ["valid.min", "valid.max", "valid.length", "valid.pattern", "valid.format"]
+     *
+     * [transpiler.language_options]
+     * fills = ["validate"]
+     * ```
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: MAIN_ADR353（マニフェストが申告するのは、解釈するデコレータ `interprets` だけ、の一文）
+     *
+     * @adr.context 決定 LANG_ADR139 は、言語の基底が、model の値を作る所に、ほかのプラグインがコードを差し込める余地を用意し、検証のトランスパイラを
+     *   並べない単位では、余地は何もしない、とした。基底が出す形は、単位のどのトランスパイラが余地を埋めるかで変わるので、基底は、それを、ほかの
+     *   トランスパイラの出力を見ずに知らなければならない。マニフェストの `interprets`（解釈するデコレータの FQN の一覧）は、デコレータを読んで出力に
+     *   使うことを言うだけで、余地を埋めるトランスパイラと、読むだけのトランスパイラ（制約を文書に書くものなど）を、見分けられない。マニフェストには、
+     *   op を包む継ぎ目を申告する鍵 `seams` があったが、決定 MAIN_ADR353 は、それをなくし、op を二層にするかを、デコレータの宣言だけで決めるとした。
+     *   余地の形（どの単位に、何を差し込むか）は、言語の基底ごとに違う（基底 `rust` では、型ごとのトレイトの `impl`。基底 `go` の形は、未決: #413）
+     * @adr.consequence マニフェストの `[[transpiler]]` は、鍵 `language_options` を持ち、IR の版が 0.34 に上がって、`NamespaceConfig` は `languageOptions` を持つ。
+     *   hozoc は、言語ごとの鍵を知らない。鍵の一覧と、食い違いの扱いの持ち主は、言語ごとの基底の仕様（基底 `rust` は `plugins/rust/spec/rust.hozo`）。
+     *   単位に並べたトランスパイラで、基底の出力が変わることがある（LANG_ADR139 の、検証を並べない単位と同じ）
+     * @adr.alternative 余地を埋めることを、デコレータの宣言で言う（例: 制約のデコレータに `implicit` を付け、基底が、宣言から余地を作る）: 言語の宣言の
+     *   語が、プラグインの組み合わせ方を言うことになり、言語ごとに例外の形が見つかったとき、言語の宣言を直すことになる
+     * @adr.alternative `interprets` だけで知り、制約のデコレータを解釈するトランスパイラを、単位に一つに限る: 読むだけのトランスパイラを、検証の
+     *   トランスパイラと同じ単位に並べられない
+     * @adr.alternative 言語に依らない鍵（例: 余地を埋めるデコレータの一覧 `fills`）をマニフェストに足し、hozoc が重なりを断る: 余地の単位（型ごと、
+     *   フィールドごと）と、二つのトランスパイラが同じ余地を埋めてよいかは、言語の基底の形で違い、hozoc が、言語ごとの形の言葉を持つことになる
+     * @adr.alternative 相乗りが、`emit` の応答で申告する: 基底と相乗りは、互いの出力を見ないので、基底の出力が、ほかのトランスパイラの応答に依ることになる
+     */
+    @adr.proposed
+    LANG_ADR164;
+
+    /**
+     * 言語の基底が、言語に依らず守る、次の三つの決まりの持ち主は、言語の約束 `language.contracts.Base`（`plugins/language/spec/language.hozo`）の
+     * ケース。
+     *
+     * | ケース | 決まり |
+     * |---|---|
+     * | `Base.Targets` | 出力（単位と、出力する名前空間の組）に、どの宣言を出し、どれを出さないか: 型、状態、`read`、効果は `in` によらず、すべて。述語で決まる分類は、すべて。op は、単位の対象のすべてと、単位の対象の配線が呼ぶ、単位の対象でない op（本体のない op として）。継ぎ目は、単位の継ぎ目にあるデコレータが、単位の対象の op に付いているものだけ。見る側のために合成した model は、出さない |
+     * | `Base.UnitTests` | 単体テストの口: 対象（葉の op と、述語で決まる値の分類・op の分類の判定）と、口を出さないもの。必要なケース（葉の結果ごと、分類のケースごと）、結果の名前、ラベル（`<op の FQN>/<結果>`、`<分類の FQN>/<ケース>`）、走らせる関数が確かめること |
+     * | `Base.DecoratorTests` | デコレータのテストの口: 対象（単位の対象の op に付いた、継ぎ目のあるデコレータ）、結果と、その名前、ラベル（`<op の FQN>@<デコレータの FQN>/<結果>`）、結果ごとに確かめること、`catches` の節から作る、受ける例外ごとのテストの数え方、ラベル、確かめること |
+     *
+     * - 基底ごとの要求（基底 `go` は `plugins/go/spec/go.hozo`、基底 `rust` は `plugins/rust/spec/rust.hozo`）は、約束のケースを名指し、その言語での形
+     *   （出すものの形の置き場、口と走らせる関数の名前、形、置き場、ラベルを、その言語のテストに載せる仕方、継ぎ目に渡す値の作り方）だけを持つ。
+     * - 約束が、基底に任せることは、二つ: まだ、その言語の形を持たない宣言を、断るか（と、そのエラーコード）。`never` を返す op の継ぎ目に、テストを
+     *   作るか。
+     * - 何を担保し、どこで確かめるか、誰が何を書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」。
+     * - 約束 `Base.Targets` は、本体のあるデコレータの適用が、付いた op を、その本体で包むことも言う（層の重なる順は、`Base.DecoratorOrder`）。
+     * - テストの対応表のファイルの形と、カバレッジの読み方は、約束に含めない（持ち主は、`plugins/language/docs/plugin-protocol.md`「テストの対応表」
+     *   「coverage」と、基底ごとの要求）。
+     *
+     * @adr.context これらの決まりは、基底 `go` の要求 `GO_REQ1`（出力の対象）と `GO_REQ12`（単体テストの口。「葉の op」「分類の判定」「デコレータの
+     *   テストの口」「受けるケース」）にだけ書かれ、Go の形（`t.Run`、`<Op>Cases`、零値、`errors.As`）と、一つの段落の中で混ざっていた。基底 `rust` の
+     *   要求 `RUST_REQ1` と `RUST_REQ12` は、それを書き写さず、`GO_REQ1` と `GO_REQ12` を名指して従っていた。そのため、Rust の決まりを読むには、Go の
+     *   基底の要求を開くことになり、`GO_REQ1` か `GO_REQ12` を Go の事情で直すと、`rust` の決まりも変わった。言語に依らない振る舞いを約束に置く形は、
+     *   語彙 `cli`（約束 `cli.contracts.Run`。決定 CLI_ADR1）、語彙 `valid`（約束 `valid.contracts.Check`。決定 VALID_ADR8）、語彙 `prd`（約束
+     *   `prd.contracts.RequirementTests`。決定 DESIGN_ADR42）が、すでに採っている。言語の基底への約束 `language.contracts.Base` は、値の JSON と、
+     *   配線の振る舞いのケースを、すでに持っていた
+     * @adr.consequence 基底 `go` と基底 `rust` のプロジェクト（`plugins/go/hozo.toml`、`plugins/rust/hozo.toml`）は、`language.contracts.Base` を
+     *   `requirements` に並べているので、要求ごとのテストの入れ物に、ケース `Targets`、`UnitTests`、`DecoratorTests` のメソッドが加わり、基底の
+     *   単体テストが、それを埋める。`ide/docs/ide-chain.md`「テストの規約」の「単体テスト」「デコレータのテスト」は、何を担保するか、誰が何を
+     *   書くかの持ち主で、細かい決まり（結果ごとに確かめることの表を含む）を、持たない
+     * @adr.alternative 決まりを、`ide/docs/ide-chain.md`「テストの規約」と、言語の文書（`plugins/language/docs/`）の文に移す: 設計の文書の文に
+     *   なり、ケースごとのテストの口を作れない
+     * @adr.alternative 決まりを `go` の要求に残し、ほかの基底の要求は、それを名指す: ほかの言語の決まりが、Go の基底の要求に寄りかかり、Go の事情の
+     *   変更が、ほかの言語に及ぶ
+     * @adr.alternative 決まりを、基底ごとの要求に書き写す: 同じ決まりを、基底の数だけ持ち、片方だけが直りうる
+     */
+    @adr.proposed
+    LANG_ADR165;
   }
 }

@@ -13,6 +13,14 @@ namespace c.units {
   model RowsState { x: int; }
 }
 
+// 型の名前どうし: model の下書き <型>Draft と型。インデックスの model は、下書きを持たないので、当たらない
+namespace c.drafts {
+  model User { name: string; }
+  model UserDraft { x: int; }
+  model Attrs { [name: string]: string; }
+  model AttrsDraft { x: int; }
+}
+
 // 型の名前どうし: 基底の名前 Ops、Impl と型（ops.rs を作る名前空間でだけ）
 namespace c.ops {
   model Ops { x: int; }

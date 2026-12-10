@@ -44,6 +44,26 @@ impl hozo_runtime::json::Object for Item {
     }
 }
 
+impl hozo_runtime::Validate for Item {}
+
+/// Item の下書き。値を入れてから、Item::build で仕上げる。
+pub struct ItemDraft {
+    pub id: String,
+    pub price: i64,
+}
+
+impl Item {
+    /// 下書きから Item を仕上げる。
+    pub fn build(draft: ItemDraft) -> Result<Item, hozo_runtime::ValidationError> {
+        let value = Item {
+            id: draft.id,
+            price: draft.price,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Password は scalar app.Password。
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Password(pub String);
@@ -57,6 +77,8 @@ impl hozo_runtime::Json for Password {
         Ok(Self(hozo_runtime::Json::read(d)?))
     }
 }
+
+impl hozo_runtime::Validate for Password {}
 
 /// InvalidCredentials は exception app.InvalidCredentials。
 #[derive(Debug, Clone, PartialEq)]

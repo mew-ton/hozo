@@ -1,0 +1,30 @@
+# 単体テストの入力のためのプラグイン: 基底 rust の、型ごとの確かめる口を、埋める相乗りと、埋めない相乗り（plugins/rust/spec/rust.hozo の
+# Requirement.RUST_REQ4 の「確かめる口」）。基底 rust の単体テストが読むのは View.config.languageOptions と View.config.transpilers だけで、
+# このプラグインは起動しない（wasm のファイルは、置いていない）。
+name     = "checkers"
+wasm     = "plugin.wasm"
+protocol = "0.34"
+
+[[transpiler]]
+name     = "rust-check"
+language = "rust"
+requires = ["rust"]
+
+[transpiler.language_options]
+fills = ["validate"]
+
+[[transpiler]]
+name     = "rust-audit"
+language = "rust"
+requires = ["rust"]
+
+[transpiler.language_options]
+fills = ["validate"]
+
+[[transpiler]]
+name     = "rust-quiet"
+language = "rust"
+requires = ["rust"]
+
+[transpiler.language_options]
+fills = []

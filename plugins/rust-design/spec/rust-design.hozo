@@ -14,8 +14,8 @@
  * （基底の出力は見ない。plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。
  *
  * 要求のテストの、言語によらない決まり（何を担保するか、誰が何を書くか、ラベル）の持ち主は ide/docs/ide-chain.md「テストの規約」の「要求のテスト」で、
- * ここは、その Rust の形。Go の形は、plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ4。言語によらない決まりのうち、
- * go-design の要求にしかないものは、決定 RUSTDESIGN_ADR5 のとおり、go-design の要求を名指して従う（未決: #540）。
+ * 要求のテストの入れ物の口を出すトランスパイラが言語に依らず守ること（どのケースが要求か、指している設計、二つの warning）の持ち主は、語彙 prd の
+ * 約束 prd.contracts.RequirementTests（plugins/design/spec/prd.hozo。決定 DESIGN_ADR42）。ここは、その Rust の形。
  *
  * 出すのは、口と、それを走らせる関数だけ。入れ物の中身は、人か AI が書く。人が書くのは、口を満たす型と、走らせる関数を呼ぶ、テスト一つ
  * （`app::rust_design::run_requirements(&MyRequirements)`）。
@@ -36,18 +36,14 @@ namespace hozo.rustdesign {
     /**
      * 対象: 何から、口を作るか。
      *
-     * - 要求は、オプション `requirements`（値の形は `Requirement.RUSTDESIGN_REQ5`。既定は、空）に並べた分類のケース。並べ方と、要求かどうかを
-     *   設定で言う理由は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` の「要求の分類」と同じ（オプションを書く所だけが、
-     *   `[emit.options.rust-design]`）。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。
-     * - 印 `prd.retired` の付いたケース（なくした要求。`plugins/design/spec/prd.hozo`）は、要求に数えない（`plugins/go-design/spec/go-design.hozo` の
-     *   `Requirement.GODESIGN_REQ4`、`GODESIGN_REQ14` と同じ）: 口を持たず、
-     *   `Requirement.RUSTDESIGN_REQ9`（要求は、どれかの設計から指される）の warning の対象にもならない。
+     * - どのケースが要求か（オプション `requirements` の意味、並び、印 `prd.retired` の付いたケース）は、約束 `prd.contracts.RequirementTests.Selection`
+     *   （`plugins/design/spec/prd.hozo`）。オプションを書く所は、`[emit.options.rust-design]`。断る設定のエラーコードは、`Requirement.RUSTDESIGN_REQ5`。
      * - フロー（`prd.business.flow` の付いた、単位の対象の op）の、E2E テストの口は、出さない。フローを持つ単位は、
      *   `Requirement.RUSTDESIGN_REQ7`（rust-design が、まだ Rust の形を持たないフローは、出力しない）が断る。
      * - 要求のない単位のファイルは `Requirement.RUSTDESIGN_REQ2`（出力）、warning の条件は `Requirement.RUSTDESIGN_REQ8`（rust-design を並べた単位は、
      *   requirements に分類を並べる）。
      *
-     * 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR4、RUSTDESIGN_ADR5。
+     * 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR4、DESIGN_ADR42。
      */
     RUSTDESIGN_REQ1;
 
@@ -169,20 +165,19 @@ namespace hozo.rustdesign {
     /**
      * 指している設計: 要求のメソッドのコメントに、その要求を指している設計を、一行で書く。
      *
-     * - 要求を指している設計の集め方と、その並びは、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ5`（指している設計）に従う。
+     * - 要求を指している設計の集め方と、その並びは、約束 `prd.contracts.RequirementTests.Traces`（`plugins/design/spec/prd.hozo`）。
      * - コメントの一行は、`/// 指している設計: <宣言の FQN を「、」で>`。指している設計がなければ、`/// 指している設計: なし`
      *   （`Requirement.RUSTDESIGN_REQ9`（要求は、どれかの設計から指される）が、warning で知らせる）。入れ物の口は、指されていなくても、出す。
-     * - `prd.ref` は、辿るための印で、テストの中身は、そこから作らない（`ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」）。
      *
-     * 決めた決定: RUSTDESIGN_ADR5。
+     * 決めた決定: DESIGN_ADR42。
      */
     RUSTDESIGN_REQ4;
 
     /**
      * 設定 `[emit.options.rust-design]` のキーは、`requirements` だけで、その値は、対象のない分類の FQN を、一度ずつ並べた、文字列の配列。
      *
-     * 断る条件は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ10` を、`[emit.options.rust-design]` に当てたもの。オプション `requirements` の意味は、
-     * `Requirement.RUSTDESIGN_REQ1`（対象）。
+     * 知らないキーがある設定と、`requirements` の値が、約束 `prd.contracts.RequirementTests.Selection`（`plugins/design/spec/prd.hozo`）が断る値の
+     * 設定は、断る。オプション `requirements` の意味も、同じ約束のケース。
      */
     RUSTDESIGN_REQ5;
 
@@ -213,20 +208,18 @@ namespace hozo.rustdesign {
     /**
      * rust-design を並べた単位は、requirements に分類を並べる。
      *
-     * オプション `requirements` が空の単位（`Requirement.RUSTDESIGN_REQ1`（対象））の仕様は、断らずに、warning を一つ返す（ファイルは
-     * `Requirement.RUSTDESIGN_REQ2`（出力）のとおり）。並べた分類のケースが、どれも印 `prd.retired` の付いたもののときの
-     * 扱いは、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ13` と同じ（未決: #551）。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも
-     * 返すときは、warning を返さない。
+     * オプション `requirements` が空の単位の warning は、約束 `prd.contracts.RequirementTests.Empty`（`plugins/design/spec/prd.hozo`）。rust-design は、
+     * フローの口を出さないので、条件を足さない。ファイルは `Requirement.RUSTDESIGN_REQ2`（出力）のとおり。断る error は、
+     * `Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`。
      */
     RUSTDESIGN_REQ8;
 
     /**
      * 要求は、どれかの設計から指される。
      *
-     * 条件と、error にしない理由は、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ14` を、`[emit.options.rust-design]` の
-     * `requirements` に当てたもの。warning は、出力 (U, N) ごとに、その要求ごとに一つ。入れ物の口は、`Requirement.RUSTDESIGN_REQ4`（指している設計）
-     * のとおり、指されていなくても出す。rust-design が、断る要求（`Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`）の error を一つでも返すときは、
-     * warning を返さない。
+     * 条件と、error にしない理由は、約束 `prd.contracts.RequirementTests.Unreferenced`（`plugins/design/spec/prd.hozo`）。warning は、出力 (U, N) ごとに、
+     * その要求ごとに一つ。入れ物の口は、`Requirement.RUSTDESIGN_REQ4`（指している設計）のとおり、指されていなくても出す。断る error は、
+     * `Requirement.RUSTDESIGN_REQ5`〜`RUSTDESIGN_REQ7`。
      */
     RUSTDESIGN_REQ9;
   }

@@ -4,7 +4,7 @@ namespace shared {
   scalar Email extends string;
   model Address { @valid.length(min: 1) city: string; }
   scalar Id extends string;
-  // アームが Validate を持つ union（union そのものが、Validate を持つ）
+  // アームが確かめる型の union（union そのものが、確かめる型）
   union Contact { Mail: Email; Other: string; }
 }
 
@@ -16,14 +16,14 @@ namespace app {
     homes: shared.Address[];
     byId: AddressesById?;
     contact: shared.Contact;
-    // Validate を持たない型は、当たらない
+    // 確かめる型でない型は、当たらない
     id: shared.Id;
   }
   // scalar の元の型
   scalar WorkEmail extends shared.Email;
   // union のアームの型
   union Reach { Mail: shared.Email; Local: WorkEmail; }
-  // 自分の名前空間の型と、Validate を持たない別の名前空間の型だけなら、当たらない
+  // 自分の名前空間の型と、確かめる型でない別の名前空間の型だけなら、当たらない
   model Local { work: WorkEmail?; id: shared.Id; }
   // 例外の引数の型は、当たらない（例外は Validate を持たないので、呼ぶコードがない）
   exception Bounced(email: shared.Email, homes: shared.Address[]);

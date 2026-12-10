@@ -6,7 +6,8 @@ import (
 	"github.com/mew-ton/hozo/plugins/go-design/internal/spec/godesigntest"
 )
 
-// TestRequirements は、go-design 自身の要求（plugins/go-design/spec/go-design.hozo の hozo.godesign.Requirement）を、仕様から作った口
+// TestRequirements は、go-design 自身の要求（plugins/go-design/spec/go-design.hozo の hozo.godesign.Requirement）と、語彙 prd の約束
+// （plugins/design/spec/prd.hozo の prd.contracts.RequirementTests）を、仕様から作った口
 // （godesigntest.RunRequirements。作るのは、go-design 自身）で走らせる。要求を足せば、requirements のメソッドを書くまで、ここが
 // コンパイルできない。
 func TestRequirements(t *testing.T) {
@@ -64,3 +65,15 @@ func (requirements) GODESIGN_REQ12(t *testing.T) {
 
 func (requirements) GODESIGN_REQ13(t *testing.T) { warnNothing(t) }
 func (requirements) GODESIGN_REQ14(t *testing.T) { warnUnreferenced(t) }
+
+// ---- 語彙 prd の、言語に依らない約束（plugins/design/spec/prd.hozo の prd.contracts.RequirementTests）
+
+func (requirements) Selection(t *testing.T) {
+	t.Run("order", requirementContents)
+	t.Run("retired", requirementRetired)
+	t.Run("rejects", func(t *testing.T) { rejects(t, "godesign5", codeOption) })
+}
+
+func (requirements) Traces(t *testing.T)       { designContents(t) }
+func (requirements) Empty(t *testing.T)        { warnNothing(t) }
+func (requirements) Unreferenced(t *testing.T) { warnUnreferenced(t) }

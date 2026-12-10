@@ -1,5 +1,5 @@
 {
-  "version": "0.33",
+  "version": "0.34",
   "viewer": "client",
   "config": {
     "index": 2,
@@ -11,7 +11,8 @@
       "react-router"
     ],
     "options": {},
-    "seams": {}
+    "seams": {},
+    "languageOptions": {}
   },
   "files": [
     "client.hozo",
@@ -30,7 +31,8 @@
           "react-router"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       },
       {
         "index": 3,
@@ -49,6 +51,13 @@
         },
         "seams": {
           "cache.cached": "pinia"
+        },
+        "languageOptions": {
+          "pinia": {
+            "fills": [
+              "validate"
+            ]
+          }
         }
       }
     ],
@@ -63,12 +72,13 @@
           "t"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       }
     ]
   },
   "program": {
-    "version": "0.33",
+    "version": "0.34",
     "namespaces": [
       {
         "name": "http",

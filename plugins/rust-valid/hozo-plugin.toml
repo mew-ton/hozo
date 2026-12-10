@@ -2,7 +2,7 @@
 name     = "rust-valid"
 # このディレクトリの main パッケージを、WASM（GOOS=wasip1 GOARCH=wasm）にビルドしたもの。リポジトリには、入れない（docs/testing.md「プラグインの WASM」）
 wasm     = "plugin.wasm"
-protocol = "0.33"
+protocol = "0.34"
 
 # 提供するトランスパイラは一つ。Rust の基底 rust に相乗りする。語彙は提供しない。オプションはない（[emit.options.rust-valid] にキーがあれば RUSTVALID_REQ10）
 [[transpiler]]
@@ -16,3 +16,8 @@ interprets = [
   "valid.min", "valid.max", "valid.length", "valid.pattern",
   "valid.format",
 ]
+
+# 基底 rust の、型ごとの確かめる口を埋める（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「確かめる口」、決定 RUSTVALID_ADR9）:
+# 基底の Validate の impl が、rust-valid の出すメソッド rust_valid_validate を呼ぶ
+[transpiler.language_options]
+fills = ["validate"]

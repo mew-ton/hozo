@@ -37,15 +37,16 @@ func TestViewsGolden(t *testing.T) {
 
 	units := goUnits(p, cfg)
 	units[2].Seams = map[string]string{"cache.cached": "pinia"}
+	units[2].LanguageOptions = map[string]map[string]any{"pinia": {"fills": []any{"validate"}}}
 	all := Views(p, cfg, units)
 	if len(all) != 4 || len(all[0]) != 1 || len(all[1]) != 1 || len(all[2]) != 1 || len(all[3]) != 0 {
 		t.Fatalf("views = %v, want one view each for the units of server, client, client, and none for server.admin", all)
 	}
 	views := map[string]*ir.View{"server": all[0]["server"], "client": all[1]["client"]}
 	v := views["client"]
-	// config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options、seams（plugins/language/docs/ir.md「その名前空間から見た IR」）
+	// config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options、seams、languageOptions（plugins/language/docs/ir.md「その名前空間から見た IR」）
 	want1 := ir.NamespaceConfig{Index: 2, Language: "go", Base: "go", Out: "gen/client", Dir: "gen/client", Transpilers: []string{"react-router"},
-		Options: ir.TranspilerOptions{}, Seams: ir.Seams{}}
+		Options: ir.TranspilerOptions{}, Seams: ir.Seams{}, LanguageOptions: ir.TranspilerOptions{}}
 	if v.Viewer != "client" || !reflect.DeepEqual(v.Config, want1) {
 		t.Errorf("config = %+v", v.Config)
 	}
@@ -63,7 +64,8 @@ func TestViewsGolden(t *testing.T) {
 	// 同じ名前空間の二つ目の単位の View は、config だけが違う
 	second := all[2]["client"]
 	want2 := ir.NamespaceConfig{Index: 3, Language: "go", Base: "go", Out: "gen/browser2", Dir: "gen/browser2", Transpilers: []string{"vue-router", "pinia"},
-		Options: ir.TranspilerOptions{"pinia": {"strict": true}}, Seams: ir.Seams{"cache.cached": "pinia"}}
+		Options: ir.TranspilerOptions{"pinia": {"strict": true}}, Seams: ir.Seams{"cache.cached": "pinia"},
+		LanguageOptions: ir.TranspilerOptions{"pinia": {"fills": []any{"validate"}}}}
 	if !reflect.DeepEqual(second.Config, want2) || !reflect.DeepEqual(v.Namespaces["client"][1], want2) {
 		t.Errorf("second unit: config = %+v, namespaces = %+v", second.Config, v.Namespaces["client"])
 	}

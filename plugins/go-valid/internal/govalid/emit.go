@@ -185,7 +185,7 @@ func (g *generator) check() []target {
 		case ir.Model:
 			if x.SynthesizedFrom != nil {
 				if _, isOp := ir.As[ir.Op](g.p.Lookup(ir.Val(x.SynthesizedFrom))); isOp {
-					continue // View が見る側のために合成した model は、Go の型にならない（plugins/go/spec/go.hozo の Requirement.GO_REQ1）
+					continue // View が見る側のために合成した model は、Go の型にならない（plugins/language/spec/language.hozo の language.contracts.Base.Targets）
 				}
 			}
 			g.checkModel(&x)

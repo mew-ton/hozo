@@ -26,7 +26,7 @@ type requirements struct{}
 
 func (requirements) RUSTVALID_REQ1(t *testing.T) {
 	t.Run("targets", targets)
-	behave(t, "constraints", "test_no_validate", "test_union_arms")
+	behave(t, "constraints", "test_unchecked_types", "test_union_arms")
 }
 
 func (requirements) RUSTVALID_REQ2(t *testing.T) {
@@ -72,11 +72,11 @@ func (requirements) VALID_REQ2(t *testing.T) { behave(t, "constraints", "test_sc
 
 // ---- 語彙 valid の、言語に依らない約束（valid.contracts.Check）
 
-// 確かめる型。targets は、impl を出した型が、確かめる型の scalar、model、union であること。振る舞いは、制約の付いていない型を確かめないこと
-// （test_no_validate）と、確かめる union の、値が当たっているアーム（test_union_arms）。
+// 確かめる型。targets は、制約を確かめるメソッドを出した型が、確かめる型の scalar、model、union であること（ほかの型のメソッドは Ok(())）。
+// 振る舞いは、確かめる型でない型を確かめないこと（test_unchecked_types）と、確かめる union の、値が当たっているアーム（test_union_arms）。
 func (requirements) Targets(t *testing.T) {
 	t.Run("targets", targets)
-	behave(t, "constraints", "test_no_validate", "test_union_arms")
+	behave(t, "constraints", "test_unchecked_types", "test_union_arms")
 }
 
 // 確かめる順と、違反の列: 元の scalar が先（test_scalar_base）、フィールドの順に、型の確かめが制約より先で、すべて集める（test_model）、
@@ -95,8 +95,8 @@ func (requirements) Path(t *testing.T) {
 // behaviorTests は、要求が走らせる、入力ごとの behavior.rs のテスト。TestEveryBehaviorIsRequired が、入力の behavior.rs のテストと、
 // ちょうど同じであることを確かめる。
 var behaviorTests = map[string][]string{
-	"constraints": {"test_array", "test_array_count", "test_error", "test_model", "test_no_validate", "test_optional", "test_optional_array_count", "test_record",
-		"test_scalar_base", "test_scalar_constraints", "test_union_arms"},
+	"constraints": {"test_array", "test_array_count", "test_error", "test_model", "test_optional", "test_optional_array_count", "test_record",
+		"test_scalar_base", "test_scalar_constraints", "test_unchecked_types", "test_union_arms"},
 }
 
 // TestEveryBehaviorIsRequired は、入力の behavior.rs のテストが、どれも、どれかの要求から走ること（behaviorTests）: 要求に結ばないテストを

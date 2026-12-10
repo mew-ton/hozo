@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR41）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR42）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR41 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR42 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -824,5 +824,36 @@ namespace hozo.decisions {
     @adr.amends(Decision000.DESIGN_ADR18)
     @adr.accepted
     DESIGN_ADR41;
+
+    /**
+     * 要求ごとに、テストの入れ物を受け取る口を出すトランスパイラが、言語に依らず守る決まりの持ち主は、語彙 `prd` の約束
+     * `prd.contracts.RequirementTests`（`plugins/design/spec/prd.hozo`）。決まりは、四つのケース: どのケースが要求か（`Selection`。オプション
+     * `requirements` の意味と、断る条件と、印 `prd.retired` の付いたケースを数えないこと）、指している設計の集め方と並び（`Traces`）、
+     * `requirements` が空の単位の warning（`Empty`）、どこからも指されていない要求の warning（`Unreferenced`）。
+     *
+     * - 言語ごとのトランスパイラの要求は、約束のケースを名指し、その言語での形（口の名前と形、指している設計の
+     *   書き方）と、断るときと知らせるときのエラーコード（`GODESIGN_REQ10`、`RUSTDESIGN_REQ5` など）だけを持つ。
+     * - トランスパイラのプロジェクトは、自分の `hozo.toml` の `requirements` に `prd.contracts.RequirementTests` を並べ、ケースごとのテストの口を
+     *   埋める。
+     * - 何を担保するか、誰が何を書くか、テストの名前の持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」。
+     *
+     * @adr.context 要求のテストの、言語に依らない決まりのうち、オプション `requirements` の意味と断る条件、指している設計の集め方と並び、二つの
+     *   warning、印 `prd.retired` の付いたケースの扱いは、Go のトランスパイラ `go-design` の要求（`GODESIGN_REQ4`、`GODESIGN_REQ5`、`GODESIGN_REQ10`、
+     *   `GODESIGN_REQ13`、`GODESIGN_REQ14`）にだけ書かれていた。Rust のトランスパイラ `rust-design` の要求は、それを書き写さず、`go-design` の
+     *   要求を名指して従っていた。そのため、Rust の決まりを読むには Go のトランスパイラの要求を開くことになり、`go-design` の
+     *   要求を Go の事情で直すと、`rust-design` の決まりも変わった。言語に依らない振る舞いを、語彙の約束に置く形は、語彙 `cli`（約束 `cli.contracts.Run`。
+     *   決定 CLI_ADR1）と語彙 `valid`（約束 `valid.contracts.Check`。決定 VALID_ADR8）が、すでに採っている
+     * @adr.consequence 語彙のプラグイン `design` は、名前空間 `prd.contracts` を持つ。名前空間 `prd` は語彙の名前空間なので、使う人は、そこに宣言を
+     *   足せない（RES_REQ8）。言語ごとのトランスパイラのプロジェクトのテストの入れ物に、約束のケースごとのメソッドが加わる。
+     *   フローの決まり（E2E テストの口）は、まだ一つのトランスパイラだけが持つので、約束に含めない
+     * @adr.alternative 決まりを、`ide/docs/ide-chain.md`「要求のテスト」の文に移す: 設計の文書の文になり、ケースごとのテストの口を作れない
+     * @adr.alternative 決まりを `go-design` の要求に残し、ほかの言語のトランスパイラは、それを名指す: ほかの言語の決まりが、Go のトランスパイラの
+     *   要求に寄りかかり、Go の事情の変更が、ほかの言語に及ぶ
+     * @adr.alternative 決まりを、言語ごとのトランスパイラの要求に書き写す: 同じ決まりを、二か所に持ち、片方だけが直りうる
+     * @adr.alternative 約束を、名前空間 `design.contracts` に置く: 語彙の名前空間には、使う人が宣言を足せないので、使う人が要求の分類を置く名前空間
+     *   `design`（サンプル `tests/samples/shop-server/design.hozo`）が、書けなくなる
+     */
+    @adr.proposed
+    DESIGN_ADR42;
   }
 }

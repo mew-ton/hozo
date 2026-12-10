@@ -956,7 +956,7 @@ fn narrowing_an_array_to_an_array_of_scalars_wraps_every_element() {
 }
 
 // アームの中の、絞り込んだ状態の値は、アームの頭で一度読んだ値: アームの中の効果が状態を消しても、後ろの文は、読み直さない
-// （Go の基底の入力 matchswitch の、同じ仕様の sendDraft と、同じ結果。決定 GO_ADR88）
+// （約束 language.contracts.Base.StateRead）
 #[test]
 fn a_narrowed_state_is_read_once_at_the_head_of_the_arm() {
     let (memory, app) = build();
@@ -970,8 +970,7 @@ fn a_narrowed_state_is_read_once_at_the_head_of_the_arm() {
 }
 
 // 述語が、値のない状態を Sendable と言う: アームの頭の let … else が、分類の誤りを返し、絞り込んだ値を使う式の前に書いた
-// 効果（clearDraft）は、動かない（約束 language.contracts.Base.PredicateMismatch。Go の基底の入力 matchswitch の、同じ仕様の
-// sendDraft と、同じ所で止まる）
+// 効果（clearDraft）は、動かない（約束 language.contracts.Base.PredicateMismatch）
 #[test]
 fn let_else_stops_before_the_effects_of_the_arm() {
     let (memory, app) = build();

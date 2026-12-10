@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -366,7 +367,7 @@ func fakePlugin(t *testing.T, dir, name, lang, extra, result string, exit int, t
 	fakeplugin.Install(t, pluginDir)
 	write(t, filepath.Join(pluginDir, "response.json"), result)
 	write(t, filepath.Join(pluginDir, "exit"), string(rune('0'+exit)))
-	manifest := "name = \"" + name + "\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.33\"\n" + extra
+	manifest := "name = \"" + name + "\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.34\"\n" + extra
 	for _, tr := range transpilers {
 		manifest += "\n[[transpiler]]\nname = \"" + tr + "\"\nlanguage = \"" + lang + "\"\n"
 	}
@@ -552,7 +553,7 @@ func TestPluginAnswersPerOutput(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f();\n}\nnamespace b {\n  fn g();\n}\n")
 	fakePlugin(t, dir, "chk", "go", "", `{"files":[{"path":"@DIR@/@T@.txt","content":"@NS@"}],"warnings":[]}`, 0)
-	m := "name = \"chk\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.33\"\n" +
+	m := "name = \"chk\"\nwasm = " + fakeplugin.WasmTOML + "\nprotocol = \"0.34\"\n" +
 		"\n[[transpiler]]\nname = \"chk\"\nlanguage = \"go\"\n\n[[transpiler]]\nname = \"chk2\"\nlanguage = \"go\"\nrequires = [\"chk\"]\n"
 	write(t, filepath.Join(dir, "plugins", "chk", "hozo-plugin.toml"), m)
 
@@ -652,7 +653,7 @@ func (c *cancelAfterFirst) Err() error {
 // （name と language のほかの行: requires、seams など）を、トランスパイラの名前 → 行で。
 func manifest(t *testing.T, dir, name string, transpilers ...[2]string) {
 	t.Helper()
-	m := "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.33\"\n"
+	m := "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.34\"\n"
 	for _, tr := range transpilers {
 		lang := "go"
 		if strings.HasPrefix(tr[0], "ts") {
@@ -800,6 +801,48 @@ func TestSeams(t *testing.T) {
 	}
 }
 
+// TestLanguageOptions は plugins/language/docs/plugin-protocol.md「マニフェスト」の language_options（決定 LANG_ADR164）: 単位の
+// 言語固有のオプションは、単位のトランスパイラのうち、マニフェストに表 language_options を書いたものの表を、トランスパイラの
+// 名前ごとに集めたもの。中身は確かめず、そのまま渡す。書いていないトランスパイラの鍵はない。解決できなかったトランスパイラの表は見ない。
+// View の config と、namespaces[N] の要素ごとに、その単位のものが載る。
+func TestLanguageOptions(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  fn f();\n}\n")
+	manifest(t, dir, "kit", [2]string{"go", ""},
+		[2]string{"go-fill", "requires = [\"go\"]\n\n[transpiler.language_options]\nfills = [\"validate\"]\nlevel = 2\n"},
+		[2]string{"go-plain", "requires = [\"go\"]\n"})
+	load := func(units string) *Project {
+		write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+units)
+		return Load(dir, "", nil)
+	}
+	p := load(unit("a", "gen/a", "go", "go-fill", "go-plain") + unit("a", "gen/b", "go", "go-plain"))
+	if len(p.Diags) != 0 {
+		t.Fatalf("diags:\n%s", text(p))
+	}
+	want := map[string]map[string]any{"go-fill": {"fills": []any{"validate"}, "level": int64(2)}}
+	if got := p.Units[0].LanguageOptions; !reflect.DeepEqual(got, want) {
+		t.Errorf("Units[0].LanguageOptions = %v", got)
+	}
+	if got := p.Units[1].LanguageOptions; got == nil || len(got) != 0 { // 書いたトランスパイラがない単位は、空（null ではない）
+		t.Errorf("Units[1].LanguageOptions = %#v", got)
+	}
+	views := p.Views()
+	wantIR := ir.TranspilerOptions{"go-fill": ir.Options(want["go-fill"])}
+	if got := views[0]["a"].Config.LanguageOptions; !reflect.DeepEqual(got, wantIR) {
+		t.Errorf("View.config.languageOptions = %v", got)
+	}
+	// namespaces[N] の要素ごとに、その単位の言語固有のオプションを持つ
+	if got := views[0]["a"].Namespaces["a"]; len(got) != 2 || !reflect.DeepEqual(got[0].LanguageOptions, wantIR) || got[1].LanguageOptions == nil || len(got[1].LanguageOptions) != 0 {
+		t.Errorf("View.namespaces[a] = %+v", got)
+	}
+	// 解決できなかった（CFG_REQ8 の）トランスパイラの表は見ない
+	manifest(t, dir, "other", [2]string{"go-fill", "requires = [\"go\"]\n"})
+	p = load(unit("a", "gen/a", "go", "go-fill"))
+	if got := strings.Join(codes(p.Diags), ","); got != "CFG_REQ8" || len(p.Units[0].LanguageOptions) != 0 {
+		t.Fatalf("codes = %v, want [CFG_REQ8], LanguageOptions = %v\n%s", got, p.Units[0].LanguageOptions, text(p))
+	}
+}
+
 // TestViewConfig は View の config（plugins/language/docs/ir.md「その名前空間から見た IR」）: index、base、options、seams。
 // オプションの値は hozo.toml のテーブルのままで、書いていないトランスパイラのキーはない。
 func TestViewConfig(t *testing.T) {
@@ -890,7 +933,7 @@ func TestDiscoveryEnvironmentComesFromCaller(t *testing.T) {
 	envDir, home := t.TempDir(), t.TempDir()
 	// env-t と home-t は、基底 t に相乗りする（一つの単位は、基底をちょうど一つ持つ）
 	manifest := func(name, transpiler string) string {
-		return "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.33\"\n\n[[transpiler]]\nname = \"" + transpiler + "\"\nlanguage = \"go\"\nrequires = [\"t\"]\n"
+		return "name = \"" + name + "\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.34\"\n\n[[transpiler]]\nname = \"" + transpiler + "\"\nlanguage = \"go\"\nrequires = [\"t\"]\n"
 	}
 	write(t, filepath.Join(envDir, "from-env", "hozo-plugin.toml"), manifest("from-env", "env-t"))
 	write(t, filepath.Join(envDir, "t", "hozo-plugin.toml"), "name = \n") // plugin_dirs の t が先なので読まない
@@ -939,13 +982,13 @@ func TestManifestDiagnosticsOfInstalledPlugins(t *testing.T) {
 	// 読めないマニフェストと name の違うマニフェストは、使っていなくても報告する
 	write(t, filepath.Join(dir, "hozo.toml"), pluginDirs+unit("a", "gen/a"))
 	write(t, filepath.Join(dir, "plugins", "broken", "hozo-plugin.toml"), "name = \n")
-	write(t, filepath.Join(dir, "plugins", "renamed", "hozo-plugin.toml"), "name = \"other\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.33\"\n")
+	write(t, filepath.Join(dir, "plugins", "renamed", "hozo-plugin.toml"), "name = \"other\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.34\"\n")
 	p = Load(dir, "", nil)
 	if got := strings.Join(codes(p.Diags), ","); got != "MAN_REQ3,MAN_REQ2" {
 		t.Fatalf("codes = %v, want [MAN_REQ3 MAN_REQ2]\n%s", got, text(p))
 	}
 	// なくした書き方 command のマニフェスト（MAN_REQ5）も、使っていなくても報告する。メッセージは、新しい書き方（wasm）を示す
-	write(t, filepath.Join(dir, "plugins", "legacy", "hozo-plugin.toml"), "name = \"legacy\"\ncommand = [\"go\", \"run\", \"example.com/legacy\"]\nwasm = \"plugin.wasm\"\nprotocol = \"0.33\"\n")
+	write(t, filepath.Join(dir, "plugins", "legacy", "hozo-plugin.toml"), "name = \"legacy\"\ncommand = [\"go\", \"run\", \"example.com/legacy\"]\nwasm = \"plugin.wasm\"\nprotocol = \"0.34\"\n")
 	p = Load(dir, "", nil)
 	if got := strings.Join(codes(p.Diags), ","); got != "MAN_REQ3,MAN_REQ5,MAN_REQ2" {
 		t.Fatalf("codes = %v, want [MAN_REQ3 MAN_REQ5 MAN_REQ2]\n%s", got, text(p))
@@ -1074,7 +1117,7 @@ func TestUninterpreted(t *testing.T) {
 func TestUnsupported(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "plugins", "t", "hozo-plugin.toml"),
-		"name = \"t\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.33\"\n\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\nunsupported = [\"a.legacy\"]\n\n[[transpiler]]\nname = \"u\"\nlanguage = \"go\"\n")
+		"name = \"t\"\nwasm = \"plugin.wasm\"\nprotocol = \"0.34\"\n\n[[transpiler]]\nname = \"t\"\nlanguage = \"go\"\nunsupported = [\"a.legacy\"]\n\n[[transpiler]]\nname = \"u\"\nlanguage = \"go\"\n")
 	// legacy は @hint: どのトランスパイラも解釈しないが、CFG_REQ19 は出ない（このテストが見るのは CFG_REQ2 だけ）
 	write(t, filepath.Join(dir, "a.hozo"), "namespace a {\n  @hint decorator fn legacy();\n  @legacy fn f();\n}\n")
 	write(t, filepath.Join(dir, "b.hozo"), "namespace a {\n  @legacy fn g();\n}\n")

@@ -1,5 +1,5 @@
 {
-  "version": "0.33",
+  "version": "0.34",
   "viewer": "browser.page",
   "config": {
     "index": 3,
@@ -11,7 +11,8 @@
       "view-dump"
     ],
     "options": {},
-    "seams": {}
+    "seams": {},
+    "languageOptions": {}
   },
   "files": [
     "api.hozo",
@@ -36,7 +37,8 @@
           "view-dump"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       }
     ],
     "browser.page": [
@@ -50,7 +52,8 @@
           "view-dump"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       }
     ],
     "web": [
@@ -64,12 +67,13 @@
           "view-dump"
         ],
         "options": {},
-        "seams": {}
+        "seams": {},
+        "languageOptions": {}
       }
     ]
   },
   "program": {
-    "version": "0.33",
+    "version": "0.34",
     "namespaces": [
       {
         "name": "",
@@ -16403,11 +16407,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 72,
+                "line": 74,
                 "col": 3
               },
               "end": {
-                "line": 73,
+                "line": 75,
                 "col": 99
               }
             },
@@ -16465,11 +16469,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 81,
+                "line": 83,
                 "col": 3
               },
               "end": {
-                "line": 82,
+                "line": 84,
                 "col": 73
               }
             },
@@ -16535,11 +16539,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 87,
+                "line": 89,
                 "col": 5
               },
               "end": {
-                "line": 88,
+                "line": 90,
                 "col": 39
               }
             },
@@ -16578,11 +16582,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 91,
+                "line": 93,
                 "col": 5
               },
               "end": {
-                "line": 92,
+                "line": 94,
                 "col": 37
               }
             },
@@ -16621,11 +16625,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 95,
+                "line": 97,
                 "col": 5
               },
               "end": {
-                "line": 96,
+                "line": 98,
                 "col": 36
               }
             },
@@ -16681,11 +16685,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 106,
+                "line": 108,
                 "col": 5
               },
               "end": {
-                "line": 107,
+                "line": 109,
                 "col": 51
               }
             },
@@ -16745,11 +16749,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 113,
+                "line": 115,
                 "col": 5
               },
               "end": {
-                "line": 114,
+                "line": 116,
                 "col": 25
               }
             },
@@ -16767,6 +16771,142 @@
             "catches": [],
             "reads": [],
             "effects": []
+          }
+        ]
+      },
+      {
+        "name": "prd.contracts",
+        "description": {
+          "summary": "語彙 prd の、言語に依らない約束",
+          "body": "語彙 prd の、言語に依らない約束",
+          "params": [],
+          "throws": [],
+          "see": []
+        },
+        "decls": [
+          {
+            "kind": "classify",
+            "name": "prd.contracts.RequirementTests",
+            "description": {
+              "summary": "要求のテストの入れ物: 要求ごとに、テストの入れ物を受け取る口を出すトランスパイラが、どの要求に口を出し、何を知らせるかは、この分類の\nケースが言うとおりでなければならない。実装するトランスパイラは、どれも、これに合わせ、自分のプロジェクトの要求として、ケースごとのテストの口を埋める。\nその言語での書き方（口と、走らせる関数の名前と形、指している設計の書き方）と、断るときと知らせるときのエラーコードは、そのトランスパイラの\n仕様が決める（決定 DESIGN_ADR42）。",
+              "body": "要求のテストの入れ物: 要求ごとに、テストの入れ物を受け取る口を出すトランスパイラが、どの要求に口を出し、何を知らせるかは、この分類の\nケースが言うとおりでなければならない。実装するトランスパイラは、どれも、これに合わせ、自分のプロジェクトの要求として、ケースごとのテストの口を埋める。\nその言語での書き方（口と、走らせる関数の名前と形、指している設計の書き方）と、断るときと知らせるときのエラーコードは、そのトランスパイラの\n仕様が決める（決定 DESIGN_ADR42）。\n\n何を担保するか、誰が何を書くか、テストの名前（要求の名前 `\u003c分類の FQN\u003e.\u003cケース\u003e`）の持ち主は、ide/docs/ide-chain.md「テストの規約」の\n「要求のテスト」。下の「トランスパイラ」は、要求のテストの入れ物の口を出すトランスパイラ。「単位」は、それを並べた、設定の単位。",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 130,
+                "col": 5
+              },
+              "end": {
+                "line": 176,
+                "col": 6
+              }
+            },
+            "subject": {
+              "kind": "type",
+              "type": {
+                "kind": "never"
+              }
+            },
+            "cases": [
+              {
+                "name": "Selection",
+                "description": {
+                  "summary": "どのケースが要求か。",
+                  "body": "どのケースが要求か。\n\n- 要求は、単位のトランスパイラのオプション `requirements`（文字列の配列。既定は、空）に並べた分類のケース。並べるのは、対象のない分類\n  （`classify … of never`。main/docs/check.md「分類」の「対象のない分類」）の FQN。分類は、どの名前空間のものでもよい（単位を置かない名前空間のものも）。\n- 語彙の印（ケースか、分類に付けるデコレータ）にしないのは、同じ、対象のない分類のケースでも、担い手（`prd.actor` の付いたケース）は、要求で\n  ないから: `prd.ref` が指した分類を、要求と見なす決め方では、どこからも指されていない要求の分類が、見えなくなる。要求かどうかは、\n  出力の話なので、出力の設定に置く。\n- 口の並びは、`requirements` に書いた分類の順、その中は、ケースの宣言順。\n- 印 `prd.retired` の付いたケース（なくした要求）は、要求に数えない: 口を持たず、`RequirementTests.Unreferenced` の warning の対象にもならない。\n  なくした要求には、確かめることがなく、口を作れば、何も確かめないテストが、要求のテストとして数えられる。なくした要求を指す設計も\n  なくなるので、warning の対象にすれば、どの単位でも warning が出る。\n- 次のどれかに当たる `requirements` は、断る: 文字列の配列でない。項目が、対象のない分類の FQN でない（宣言がない、分類でない、対象を持つ分類）。\n  同じ FQN を、二度書いた。`requirements` のほかに、オプションが持てるキーは、トランスパイラが決める。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 146,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 146,
+                    "col": 17
+                  }
+                }
+              },
+              {
+                "name": "Traces",
+                "description": {
+                  "summary": "指している設計。",
+                  "body": "指している設計。\n\n- 要求を指している設計は、`prd.ref` の引数に、その要求（分類とケース）を持つ宣言（op、model、状態、効果、read、例外）。仕様の全体から\n  集める: 単位の対象かどうかにも、名前空間が単位を持つかどうかにも、依らない。\n- 並びは、名前空間の FQN の辞書順、その中は、宣言順。同じ宣言は、一度だけ。\n- トランスパイラは、要求ごとの口のそばに、指している設計の一覧を書く（指している設計がなければ、ないと書く）。入れ物の口は、指されていなくても、出す。\n- `prd.ref` は、辿るための印で、テストの中身は、そこから作らない（決定 DESIGN_ADR17）。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 157,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 157,
+                    "col": 14
+                  }
+                }
+              },
+              {
+                "name": "Empty",
+                "description": {
+                  "summary": "要求の分類を、並べていない単位。",
+                  "body": "要求の分類を、並べていない単位。\n\n`requirements` が空の単位は、断らずに、warning を一つ返す: トランスパイラを並べた意味がないことを、知らせる。単位が、要求のほかに、口を出す\nもの（フローの口など）を持てば、warning を返さないかは、トランスパイラが決める。並べた分類のケースが、どれも印 `prd.retired` の付いた\nもののときの扱いは、未決: #551。トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 166,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 166,
+                    "col": 13
+                  }
+                }
+              },
+              {
+                "name": "Unreferenced",
+                "description": {
+                  "summary": "どこからも指されていない要求。",
+                  "body": "どこからも指されていない要求。\n\n要求のうち、指している設計（`RequirementTests.Traces`）が一つもないものごとに、断らずに、warning を一つ返す。辿る先のない要求は、穴\n（ide/docs/ide-chain.md「テストの規約」の「要求のテスト」）。error にしないのは、要求を先に書いて、設計を後から足す順を、止めないため。\nトランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 175,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 175,
+                    "col": 20
+                  }
+                }
+              }
+            ],
+            "decidedBy": "none"
           }
         ]
       },

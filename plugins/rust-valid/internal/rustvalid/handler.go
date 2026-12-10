@@ -1,7 +1,8 @@
 // Package rustvalid は、検証のトランスパイラ rust-valid の中身（plugins/rust-valid/spec/rust-valid.hozo）。
 //
 // Handler が sdk.Handler を実装し、View（出力ごとに一つ。見る側は出力する名前空間 N）から、N の出力の相乗りのファイル rust_valid.rs を作る:
-// `Validate` を持つ scalar、model、union ごとに、トレイト hozo_runtime::Validate の impl 一つ。置き場と名前は plugins/rust/rustlang で求める
+// N の scalar、model、union（arms）ごとに、基底の型に足す、確かめるメソッド rust_valid_validate 一つ（基底の、トレイト hozo_runtime::Validate の
+// impl が呼ぶ。確かめる型でなければ Ok(()) を返す）。置き場と名前は plugins/rust/rustlang で求める
 // （基底の出力は見ない。plugins/language/docs/plugin-protocol.md「相乗りが基底の形を知る方法」）。制約を読むのは plugins/valid/validvocab。
 // 仕様を断る決まりは、診断（RUSTVALID_REQ7〜RUSTVALID_REQ10）で返す。
 package rustvalid

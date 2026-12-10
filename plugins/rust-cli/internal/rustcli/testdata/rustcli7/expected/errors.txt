@@ -1,0 +1,2 @@
+RUSTCLI_REQ7		1 番目の [[emit]] の [emit.options.rust-cli] に、知らないキー color がある（rust-cli にオプションはない）
+RUSTCLI_REQ7		1 番目の [[emit]] の [emit.options.rust-cli] に、知らないキー width がある（rust-cli にオプションはない）

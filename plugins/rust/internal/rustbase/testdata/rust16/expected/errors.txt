@@ -1,5 +1,6 @@
 RUST_REQ16	c.caps.UserId	モジュール crate::c::caps の型の名前 UserId が当たる: scalar c.caps.userId と scalar c.caps.UserId（直すのは仕様の名前）
 RUST_REQ16	c.units.RowsState	モジュール crate::c::units の型の名前 RowsState が当たる: 状態 c.units.rows の単位 と model c.units.RowsState（直すのは仕様の名前）
+RUST_REQ16	c.drafts.UserDraft	モジュール crate::c::drafts の型の名前 UserDraft が当たる: model c.drafts.User の下書き と model c.drafts.UserDraft（直すのは仕様の名前）
 RUST_REQ16	c.ops.Ops	モジュール crate::c::ops の型の名前 Ops が当たる: 基底の trait Ops と model c.ops.Ops（直すのは仕様の名前）
 RUST_REQ16	c.ops.Impl	モジュール crate::c::ops の型の名前 Impl が当たる: 基底の構造体 Impl と model c.ops.Impl（直すのは仕様の名前）
 RUST_REQ16	c.leaves.Leaves	モジュール crate::c::leaves の型の名前 Leaves が当たる: 基底の trait Leaves と model c.leaves.Leaves（直すのは仕様の名前）

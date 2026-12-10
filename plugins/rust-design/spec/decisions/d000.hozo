@@ -16,18 +16,15 @@ namespace hozo.decisions {
      * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-design/`（Go のモジュール） |
      * | 生成したコードが使う型 | クレート `hozo-runtime` のモジュール `testing` の `Suite`（`plugins/rust/runtime/`。形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`） |
      *
-     * - 要求の番号は、`go-design` の要求（`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ1`〜`GODESIGN_REQ14`）と揃えない: `go-design` の
-     *   14 の番号のうち五つ（`GODESIGN_REQ3`、`GODESIGN_REQ6`〜`GODESIGN_REQ9`）は、`rust-design` が持たないフローの決まり（E2E テストの口と、
-     *   フローの op の形）に使われている。
      * - 読む語彙は、設計の図の語彙のうち、`prd.ref`、`prd.retired`、`prd.business.flow`（フローを断るためだけ）。
      *
-     * @adr.context 要求ごとの、テストの入れ物の口を出すトランスパイラは、Go の `go-design` だけだった。作り直す hozoc（Rust）の仕様（`main/spec/`）は、
+     * @adr.context 要求ごとの、テストの入れ物の口を Rust で出すトランスパイラは、なかった。作り直す hozoc（Rust）の仕様（`main/spec/`）は、
      *   要求を、語彙 `prd` で書き、その入れ物の口を、Rust のテストから満たす必要がある。Rust の基底 `rust`（`plugins/rust/`）は、語彙を知らないで決まる
      *   ものだけを出す。
      * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-design`
      *   （接頭語 `RUSTDESIGN`）が加わる。Go のモジュール `plugins/rust-design` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。
-     * @adr.alternative `go-design` に、Rust の出力も出させる（言語ごとに、出す形を切り替える）: 一つのトランスパイラは、一つの言語の基底に相乗りする
-     *   （マニフェストの `language`）。Go の口と Rust の口は、置き場も、名前の規則の写し（`plugins/go/golang` と `plugins/rust/rustlang`）も違う
+     * @adr.alternative 一つのトランスパイラが、言語ごとに、出す形を切り替えて、要求の入れ物の口を出す: 一つのトランスパイラは、一つの言語の基底に
+     *   相乗りする（マニフェストの `language`）。口の置き場も、名前の規則の写し（Rust では `plugins/rust/rustlang`）も、言語ごとに違う
      * @adr.alternative 要求の入れ物の口を、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo` の頭の説明）。
      *   要求は、語彙 `prd` と、オプション `requirements` で決まる
      */
@@ -43,8 +40,7 @@ namespace hozo.decisions {
      * - 入れ物の中のケースが一つでも落ちれば、その要求のケースが落ち、ほかの要求のケースは、続けて走る。
      * - テストの名前は、要求の名前（`<分類の FQN>.<ケース>`）。テストの対応表の `lines` は、要求ごとのケースの、クロージャの本体の三行。
      *
-     * @adr.context Go の `go-design` の入れ物は、要求ごとのメソッド `<メソッド>(t *testing.T)` で、人は、中に、サブテスト（`t.Run`）を書く。Rust の
-     *   標準のテストには、サブテストがない。基底 `rust` の単体テストの口は、走らせる関数一つが、ケースを `hozo_runtime::testing::Suite` で一つずつ走らせ、
+     * @adr.context Rust の標準のテストには、サブテストがない。基底 `rust` の単体テストの口は、走らせる関数一つが、ケースを `hozo_runtime::testing::Suite` で一つずつ走らせ、
      *   ケースの中の `panic!` を受け止める（決定 RUST_ADR74）。要求の入れ物の中に、いくつのケースを、どう書くかを、決める必要があった。
      * @adr.consequence 人が書く Rust のテストは、`#[test]` 一つで、すべての要求の入れ物を走らせる。入れ物の中のケースの名前は、落ちたときの
      *   `Suite::finish` の文面にだけ出て、テストの対応表には、載らない（求めるのは、要求ごとの入れ物で、中のケースの数は、決めない）。
@@ -64,15 +60,13 @@ namespace hozo.decisions {
      *
      * @adr.context 基底 `rust` の `mod.rs` は、単位の `transpilers` の相乗りごとに、`pub mod <モジュールの名前>;` を書く。相乗りの、テストのコードは、
      *   自分のファイル（相乗りのモジュール）に置き、テストの対応表は `<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`（決定 RUST_ADR73。
-     *   `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。Go の `go-design` は、`requirements` が空で、フローもない単位には、
-     *   ファイルを出さず、`design.go` を出せば、テストがなくても、テストの対応表を出す。基底 `rust` は、走らせる関数を一つでも出したときだけ、
+     *   `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。基底 `rust` は、走らせる関数を一つでも出したときだけ、
      *   テストの対応表を出す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「テストの対応表」）。
      * @adr.consequence 人のコードは、`<N のパス>::rust_design::run_requirements` と書く。`requirements` が空の単位は、warning（`RUSTDESIGN_REQ8`）で知らせるだけで、
-     *   コンパイルできる。並べた分類のケースが、どれも印 prd.retired の付いた単位では、`go-design` はテストのない対応表を出し、`rust-design` は
-     *   出さないので、出すファイルが違う。
-     * @adr.alternative 要求のない単位には、ファイルを出さない（`requirements` が空で、フローもない単位の `go-design` と同じ）: 基底の `mod.rs` が宣言するモジュールのファイルがなく、
+     *   コンパイルできる。並べた分類のケースが、どれも印 prd.retired の付いた単位でも、テストの対応表は、出さない。
+     * @adr.alternative 要求のない単位には、ファイルを出さない: 基底の `mod.rs` が宣言するモジュールのファイルがなく、
      *   コンパイルできない
-     * @adr.alternative 要求のない出力にも、テストのない対応表を出す（`design.go` を出せば対応表を出す `go-design` と同じ）: 基底 `rust` は、
+     * @adr.alternative 要求のない出力にも、テストのない対応表を出す: 基底 `rust` は、
      *   走らせる関数を一つでも出したときだけ対応表を出し（`Requirement.RUST_REQ12` の「テストの対応表」）、走らせる関数のない出力に対応表を
      *   出すと、同じ言語の基底と相乗りで、対応表を出す条件が分かれる
      * @adr.alternative 口を、基底のテストのモジュール `testkit` の下に置く: `testkit` のファイルと名前は、基底のもので、相乗りが足すと、当たりうる
@@ -84,8 +78,7 @@ namespace hozo.decisions {
      * `rust-design` は、フロー（印 `prd.business.flow` の付いた、単位の対象の op）の、E2E テストの口を出さず、フローを持つ単位を、
      * `RUSTDESIGN_REQ7` で断る。
      *
-     * @adr.context Go の `go-design` は、フローごとに、E2E テストのケースを受け取る口（`<Op>FlowCase`、`FlowCases`、`RunFlows`）を出す。作り直す
-     *   hozoc（Rust）の仕様は、フローを持たず、先に要るのは、要求の入れ物だけ。Rust のフローのケースの形（`Given` と `Then` を、クロージャで持つか、
+     * @adr.context 作り直す hozoc（Rust）の仕様は、フローを持たず、先に要るのは、要求の入れ物だけ。Rust のフローのケースの形（`Given` と `Then` を、クロージャで持つか、
      *   トレイトのメソッドにするか）は、決めていない。形が決まっていないので、決定 LANG_ADR163 の決まり 1（出力は、設計（仕様）のとおりに作る）を
      *   満たす出力を作れず、口を省いて出すと、決まり 1 に反する。断るのは、そのためで、Rust の言語の仕様の制約（決まり 2）ではない。
      * @adr.consequence フローを書いた仕様を、`rust-design` を並べた単位で出力すると、診断で止まる。E2E テストの口を足すときは、新しい要求を足し、
@@ -99,35 +92,14 @@ namespace hozo.decisions {
     RUSTDESIGN_ADR4;
 
     /**
-     * 言語によらない決まりのうち、`go-design` の要求にしか書かれていないもの（要求の分類を言うオプション `requirements` の意味と、断る条件、
-     * 指している設計の集め方と並び、`requirements` が空の単位を warning にすること（フローの条件を除く）、どこからも指されていない要求を warning にすること、印 `prd.retired` の付いたケースを要求に数えないこと）は、
-     * `rust-design` の要求が、`plugins/go-design/spec/go-design.hozo` の要求（`Requirement.GODESIGN_REQ4`、`GODESIGN_REQ5`、`GODESIGN_REQ10`、
-     * `GODESIGN_REQ13`、`GODESIGN_REQ14`）を名指して、従う。エラーコードは、`rust-design` の要求のもの（`RUSTDESIGN_REQ5`、`RUSTDESIGN_REQ8`、`RUSTDESIGN_REQ9`）。
-     *
-     * @adr.context 要求のテストの、言語によらない決まりの持ち主は `ide/docs/ide-chain.md`「テストの規約」の「要求のテスト」だが、そこは、
-     *   オプションの名前、断る条件、指している設計の並びを決めておらず、それらは、`go-design` の要求の説明だけにあった。
-     * @adr.consequence 同じ仕様と、同じ `requirements` から、`go-design` と `rust-design` は、どちらも出力する要求に、同じ名前のテストと、同じ指している
-     *   設計の一覧を出す（`_R` のように `_` で始まる名前の要求は、`go-design` が断り、`rust-design` は出す。決定 RUSTDESIGN_ADR6）。
-     *   `go-design` の要求を変えると、`rust-design` の振る舞いも変わる。
-     * @adr.alternative 決まりを、`rust-design` の要求に書き写す: 同じ決まりを、二か所に持ち、片方だけが直りうる
-     * @adr.alternative 決まりを、語彙 `design` の約束（言語によらない約束の分類。例: `design.contracts.Requirements`）に移してから、両方が名指す: 約束へ移すかは、`go-design` の要求と、
-     *   そのテストの入れ物の口も変える別の決まりで、まだ決めていない。この決定は、移すまでの間も、決まりを一か所に保つ
-     */
-    @adr.proposed
-    RUSTDESIGN_ADR5;
-
-    /**
      * `Requirements` のメソッドの名前は、要求のケースの名前の、関数の形（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`）。関数の形にすると
      * 語を持たない名前（`_`、`__`）の要求は、`RUSTDESIGN_REQ6` で断る。ほかの `_` で始まる名前（`_R`）は、それだけでは断らず、関数の形にする（`r`）。
      *
-     * @adr.context Go の `go-design` は、`_` で始まる要求の名前を、どれも断る（`plugins/go-design/spec/go-design.hozo` の
-     *   `Requirement.GODESIGN_REQ11`）: Go のメソッドの名前は、先頭を大文字にして公開の名前にするが、`_` で始まる名前は、公開の名前にならない。Rust の
-     *   トレイトのメソッドは、名前の形で公開を決めない。基底 `rust` は、語のない名前を断る（`Requirement.RUST_REQ23`）が、対象のない分類のケースは、
+     * @adr.context 要求のケースの名前は、`_` で始まりうる（`_R`、`_`）。Rust のトレイトのメソッドは、名前の形で公開を決めない。基底 `rust` は、語のない名前を断る（`Requirement.RUST_REQ23`）が、対象のない分類のケースは、
      *   見ない。
      * @adr.consequence `_R` と `R` のように、関数の形で同じになる名前は、`RUSTDESIGN_REQ6` の、名前が当たる誤りになる。`_` だけの名前から、
      *   コンパイルできないメソッドを出すことは、ない。
-     * @adr.alternative `go-design` と同じく、`_` で始まる名前を、どれも断る: Rust では、名前にできるものまで断ることになる。Go の公開の名前の決まりは、
-     *   Rust にない
+     * @adr.alternative `_` で始まる名前を、どれも断る: メソッドの名前にできるもの（`_R` は、関数の形で `r`）まで断ることになる
      * @adr.alternative 語のない名前に、語を足して、メソッドの名前にする（`_` → `r_`）: 基底と同じく、名前を付け替えない（決定 RUST_ADR6、RUST_ADR64）。
      *   付け替えた名前は、仕様のどこにもなく、人が書く impl から、要求を辿れない
      */

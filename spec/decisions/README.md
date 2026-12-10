@@ -14,7 +14,7 @@
 | `ide` | まだ作っていない IDE の設計 | `ide/spec/decisions/` |
 | `go` | 基底のトランスパイラ `go` が出すコードの形 | `plugins/go/spec/decisions/` |
 | `rust` | 基底のトランスパイラ `rust` が出すコードの形 | `plugins/rust/spec/decisions/` |
-| `go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`、`rust-valid`、`rust-design` | その相乗りのトランスパイラが出すコードの形と、その診断 | `plugins/<名前>/spec/decisions/` |
+| `go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`、`rust-valid`、`rust-design`、`rust-cli` | その相乗りのトランスパイラが出すコードの形と、その診断 | `plugins/<名前>/spec/decisions/` |
 | `http`、`db`、`valid`、`cli`、`browser` | その語彙の宣言と意味、使い方の検査、言語に依らない約束 | `plugins/<名前>/spec/decisions/` |
 | `design` | 語彙 `prd` と、語彙 `adr` | `plugins/design/spec/decisions/` |
 | `vscode` | VS Code 拡張と、TextMate の文法 | `editors/vscode/spec/decisions/` |
@@ -25,7 +25,8 @@
 
 ## 番号とファイル
 
-- 決定の名前（ケースの名前）は、持ち主の接頭語、`_ADR`、番号（`GO_ADR12`）。番号は、持ち主ごとに、1 から、足した順に振る。却下しても、置き換えても、使い回さない。同じ名前の決定は、リポジトリに、二つない（接頭語が、持ち主ごとに違う）。
+- 決定の名前（ケースの名前）は、持ち主の接頭語、`_ADR`、番号（`GO_ADR12`）。番号は、持ち主ごとに、1 から、足した順に振る。却下しても、置き換えても、使い回さない（消したときの番号は、次の箇条）。同じ名前の決定は、リポジトリに、二つない（接頭語が、持ち主ごとに違う）。
+- 決定は、利用者が、自分の言葉で、決定を名指しして、消すと言ったときに、ケースごと消す（状態の印を問わない）。消した決定は、どこにも記録しない。決定を足すときの番号は、その持ち主に今ある決定の、いちばん大きい番号の次: 途中を消した所は、欠番のままでよい。いちばん大きい番号の決定を消すと、次に足す決定が、その番号を持つ（コミットの記録、PR、issue に残る、その番号は、消した決定を指していたことがある）。消すときは、文書、コード、どの状態の決定の本文からも、その決定を指す所をなくす: 決定の本文は、意味を変えずに、指さなくても読める文に書き直す（認めた決定と、却下した決定も、この書き直しに限って、してよい）。消す決定がなければ成り立たない決定は、書き直さずに、消す候補として、利用者に挙げる（決定 REPO_ADR162）。
 - 持ち主ごとの接頭語:
 
 | 持ち主 | 接頭語 | 持ち主 | 接頭語 |
@@ -40,6 +41,7 @@
 | `go-valid` | `GOVALID` | `go-cli` | `GOCLI` |
 | `rust` | `RUST` | `rust-valid` | `RUSTVALID` |
 | `cli` | `CLI` | `rust-design` | `RUSTDESIGN` |
+| `rust-cli` | `RUSTCLI` | | |
 
 - 同じ接頭語で始まる名前は、接頭語の次の語で見分ける: `_ADR` は、決定（`DB_ADR5`。決定 REPO_ADR129）、`_REQ` は、要求（`DB_REQ13`。エラーコードにもなる: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。本体の規則の要求だけは、接頭語が、持ち主ではなく、分野（`RES_REQ1`、`CFG_REQ19`。決定 MAIN_ADR327）。
 - ファイルは、番号の百の位ごとに一つ（`d000.hozo` に 1〜99、`d100.hozo` に 100〜199）。分類も、ファイルごとに一つ（`Decision000`、`Decision100`）。

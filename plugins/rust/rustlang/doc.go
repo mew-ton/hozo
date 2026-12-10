@@ -17,6 +17,7 @@
 //	func EffectConst(fqn string) string               // 効果の定数（EFFECT_CREATE_USER）
 //	func StateUnitName(stateOrClassify string) string // 状態の単位の trait（UsersState）
 //	func CheckedUnitName(stateOrClassify string) string // 入口の確かめを持つ単位を包む型（CheckedUsersState）
+//	func DraftName(typeName string) string            // model の下書きの構造体（UserDraft）
 //	func ClassifyFunc(fqn string) string              // 分類の判定の関数（classify_warranty_kind）
 //	func CasesName(typeName string) string            // 分類の述語の trait（<C>Cases）
 //	func DepName(namespace string) (trait, param string) // 別の名前空間の口（StoreOps）と、Impl::new の引数の名前の元（store。当たれば、基底が _ を足す）

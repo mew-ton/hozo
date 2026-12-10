@@ -13,7 +13,7 @@ import (
 //
 // **数える名前の一覧**（持ち主は、ここ。決定 RUST_ADR18）: 数えるのは、実装が、いま出す名前だけ。
 //
-//   - N のモジュールの直下の、型の名前: model、scalar、union、exception の型。状態の単位 `<状態>State`（基底の状態と、述語で決まる状態の
+//   - N のモジュールの直下の、型の名前: model、scalar、union、exception の型。model（インデックスの model を除く）の下書き `<型>Draft`。状態の単位 `<状態>State`（基底の状態と、述語で決まる状態の
 //     分類）と、入口の確かめを持つ単位を包む型 `Checked<状態>State`。述語で決まる分類の enum `<C>` と、値の分類と op の分類の、述語の trait `<C>Cases`。ops.rs を作る名前空間（N の op が
 //     一つでもある）でだけ、`Ops` と `Impl`。Leaves に置く op があるときだけ、`Leaves`。継ぎ目を持つ op があるときだけ、`Seams`。単位の対象の配線が呼ぶ、別の名前空間の口 `<M>Ops`。Rust が初めから見せている名前（rustlang.PreludeNames）と、予約語 `Self`
 //   - N のモジュールの直下の、値の名前: 効果の定数、述語で決まる分類の、判定の関数 `classify_<c>`
@@ -119,6 +119,9 @@ func (e *emitter) checkNames() {
 			continue
 		}
 		types.add(e.typeName(name), ir.KindOf(d)+" "+name, name)
+		if m, ok := d.(ir.Model); ok && m.Index == nil {
+			types.add(rustlang.DraftName(e.typeName(name)), "model "+name+" の下書き", name)
+		}
 	}
 
 	// 一つの構造体のフィールドどうし（例外の引数を含む）

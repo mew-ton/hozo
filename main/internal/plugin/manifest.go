@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -53,6 +54,9 @@ type Transpiler struct {
 	// RequiresPlugins は、依存するプラグインの名前（requires に書いた名前のうち、トランスパイラでないもの。main/docs/config.md「基底と相乗り」）。
 	// 入っていなければ CFG_REQ18。入っていれば、その語彙を読む（main/docs/vocab.md「読み込み」）。ResolveRequires が埋める
 	RequiresPlugins []string
+	// LanguageOptions は、表 language_options（言語の基底への申告。plugins/language/docs/plugin-protocol.md「マニフェスト」、決定 LANG_ADR164）。
+	// hozoc は中身を見ず、そのまま View.config.languageOptions に渡す。書いていなければ nil（空の表なら、空の map）
+	LanguageOptions map[string]any
 }
 
 // Interpreted は、このトランスパイラが解釈するデコレータの FQN（Interprets と Seams。main/docs/config.md「解釈するトランスパイラ」）。
@@ -127,6 +131,8 @@ type rawManifest struct {
 		Seams       []string `toml:"seams"`
 		Interprets  []string `toml:"interprets"`
 		Vocabulary  []string `toml:"requires_vocabulary"`
+		// LanguageOptions は、表であることだけを、あとで確かめる（中身は基底が読む）
+		LanguageOptions toml.Primitive `toml:"language_options"`
 	} `toml:"transpiler"`
 	Read *struct {
 		Namespaces []string `toml:"namespaces"`
@@ -172,6 +178,9 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 		keys := make([]string, 0, len(undecoded))
 		for _, k := range undecoded {
 			if k.String() == "wasm" || k.String() == "command" { // Primitive はあとで読む
+				continue
+			}
+			if len(k) >= 2 && k[0] == "transpiler" && k[1] == "language_options" { // 中身は確かめない（基底が読む）
 				continue
 			}
 			keys = append(keys, k.String())
@@ -284,12 +293,24 @@ func LoadManifest(path string) (*Manifest, []diag.Diagnostic) {
 			errorf("MAN_REQ6", "マニフェストの [[transpiler]] %s の requires_vocabulary は、なくなった。依存するプラグインの名前も、requires に書く（requires = [\"go\", \"http\"]）", t.Name)
 			bad = true
 		}
+		var langOpts map[string]any
+		if !reflect.DeepEqual(t.LanguageOptions, toml.Primitive{}) { // 書いていなければ、ゼロ値（PrimitiveDecode は、ゼロ値を読めない）
+			var v any
+			if err := meta.PrimitiveDecode(t.LanguageOptions, &v); err == nil && v != nil {
+				table, ok := v.(map[string]any)
+				if !ok {
+					errorf("MAN_REQ3", "マニフェストの [[transpiler]] %s の language_options は、表でなければならない（[transpiler.language_options]）", t.Name)
+					bad = true
+				}
+				langOpts = table
+			}
+		}
 		if bad {
 			continue
 		}
 		m.Transpilers = append(m.Transpilers, Transpiler{Name: t.Name, Language: *t.Language,
 			Requires: orEmpty(t.Requires), Unsupported: orEmpty(t.Unsupported), Seams: orEmpty(t.Seams), Interprets: orEmpty(t.Interprets),
-			RequiresPlugins: []string{}})
+			RequiresPlugins: []string{}, LanguageOptions: langOpts})
 	}
 	if raw.Read != nil {
 		// [read]: namespaces は、一つ以上、要る（plugins/language/docs/plugin-protocol.md「マニフェスト」）

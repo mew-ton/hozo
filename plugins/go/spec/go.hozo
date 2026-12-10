@@ -30,25 +30,25 @@ namespace hozo.gobase {
     /**
      * 出力の対象。
      *
-     * 出力 (U, N) に出す宣言。選ぶ者はいない。設定だけで決まる。
+     * 出力 (U, N) に、どの宣言を出し、どれを出さないかは、約束 `language.contracts.Base.Targets`（`plugins/language/spec/language.hozo`）。
+     * この節が決めるのは、出すものの、Go での形の置き場。
      *
-     * | 宣言 | 出すもの |
+     * | 出すもの（`language.contracts.Base.Targets` の表） | Go での形 |
      * |---|---|
-     * | N の model / scalar / union（`arms`）/ exception | **すべて**。`in` によらない |
-     * | N の effect | **すべて**: 定数（Requirement.GO_REQ4（型）の「effect」）と、宛先の単位の命令（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」）。`in` によらない |
-     * | N の read | **すべて**: 読む状態の単位の問い合わせ（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」）。`in` によらない |
-     * | N の基底の状態 | すべて（状態の単位）。`in` によらない |
-     * | N の分類 | 述語で決まる分類（`Classify.decidedBy` が `predicate`）はすべて。型で決まる分類は何も出さない（Requirement.GO_REQ8（配線の本体）の「分類」） |
-     * | N の op | **単位の対象の op のすべて**（`View.InUnit`。`main/docs/config.md`「in」）。起点から辿れるものだけに絞らない。`export` の有無は、出すかどうかを変えない |
-     * | N の op のうち、単位の対象でないもの | 単位の対象の配線が呼んでいるものだけを、**本体のない op として**出す（配線でも本体を出さず、人が実装する葉として `Leaves` に置く。Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」） |
-     * | 別の名前空間の op | 単位の対象の配線が呼んでいるものを、実装を受け取る口のメソッドとして出す（Requirement.GO_REQ7（実装を受け取る口）の「別の名前空間の op」） |
-     * | decorator（宣言）、`set` の union、`bind` | 何も出さない |
-     * | デコレータの適用 | 単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータが、単位の対象の op に付いているものだけ、継ぎ目を出す（Requirement.GO_REQ10（継ぎ目））。それ以外の適用には、何も出さない（Requirement.GO_REQ9（デコレータ）） |
+     * | N の model / scalar / union（`arms`）/ exception | 型（Requirement.GO_REQ4（型）） |
+     * | N の effect | 定数（Requirement.GO_REQ4（型）の「effect」）と、宛先の単位の命令（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」） |
+     * | N の read | 読む状態の単位の問い合わせ（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」） |
+     * | N の基底の状態 | 状態の単位（Requirement.GO_REQ7（実装を受け取る口）の「状態の単位」） |
+     * | N の、述語で決まる分類 | Requirement.GO_REQ8（配線の本体）の「分類」 |
+     * | N の op | Requirement.GO_REQ6（op の形）と、Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」 |
+     * | 本体のない op として出すもの | 人が実装する葉として、`Leaves` に置く（Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」） |
+     * | 別の名前空間の op | 実装を受け取る口のメソッド（Requirement.GO_REQ7（実装を受け取る口）の「別の名前空間の op」） |
+     * | 継ぎ目 | Requirement.GO_REQ10（継ぎ目） |
+     * | 本体のあるデコレータの適用 | Requirement.GO_REQ11（本体のあるデコレータ） |
+     * | それ以外のデコレータの適用 | 何も出さない（Requirement.GO_REQ9（デコレータ）） |
      *
-     * - 型と、状態と、`read` と効果を `in` によらず出すのは、ほかの出力がこの出力の型を import でき（`main/docs/config.md`「型の置き場」）、状態の単位の形が、`in` で変わらないようにするため（状態の単位を実装する者は、単位の対象を知らない）。`in` が絞るのは op だけ。
-     * - この仕様のケースの説明が「N の op」と言えば、上の表で出す op（単位の対象の op と、本体のない op として出すもの）。
-     * - `View` が見る側のために合成した model（`<viewer>.<op 名>$<引数名>`。`synthesizedFrom` が op の FQN。`plugins/language/docs/ir.md`「その名前空間から見た IR」）は出さない。別の名前空間の op の引数は、相手の宣言のまま使う（Requirement.GO_REQ8（配線の本体）の「bind で埋まる位置」）。
-     * - コードにしたくない op は、単位を置かない名前空間に書くか、`in` で外す。
+     * - 別の名前空間の op の引数を、相手の宣言のまま使う形は、Requirement.GO_REQ8（配線の本体）の「bind で埋まる位置」。
+     * - 基底 `go` が、まだ Go の形を持たないものとして断るのは、`Requirement.GO_REQ23`（リテラルの型を使うのは、基底が Go の形を持つ位置だけ）。
      */
     GO_REQ1;
 
@@ -1255,7 +1255,7 @@ namespace hozo.gobase {
     /**
      * 単体テストの口。
      *
-     * 人か AI が中身を書く関数に、基底は、結果ごとの単体テストを受け取る口と、それを走らせる関数を出す（決定 REPO_ADR45、LANG_ADR39、LANG_ADR40）。対象は、葉の op（`Leaves` のメソッド）と、述語で決まる値の分類・op の分類の判定（`<C>Cases` の述語）。Hozo が担保することと、その確かめ方（ケースの漏れは、コンパイルエラー。走ったかは、「テストの対応表」と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）の持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「担保すること」。中身が作られるもの（配線の op）と、型で決まる分類には、出さない。
+     * 人か AI が中身を書く関数（葉の op は `Leaves` のメソッド、述語で決まる値の分類・op の分類の判定は `<C>Cases` の述語）と、継ぎ目の実装に、基底は、結果ごとのテストを受け取る口と、それを走らせる関数を出す（決定 REPO_ADR45、LANG_ADR39、LANG_ADR40）。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。Hozo が担保することと、その確かめ方（ケースの漏れは、コンパイルエラー。走ったかは、「テストの対応表」と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）の持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「担保すること」。この節が決めるのは、Go での形。
      *
      * 人が書くのは、口を満たす型と、それを走らせる関数に渡す、一行のテスト:
      *
@@ -1368,15 +1368,13 @@ namespace hozo.gobase {
      * }
      * ```
      *
-     * - **必要なケース**は、葉の結果ごとに、一つ: 正常（`OK`）と、その op が `throws` に書いた例外ごと（`Op.throws` の、書かれた順。同じ例外は、一度だけ）。デコレータが運ぶ例外（`Op.carried`）は、数えない（投げるのは、デコレータの処理で、葉の中身ではない）。例外を一つ足せば、`<Op>Cases` のメソッドが一つ増え、口を満たしていた型は、`RunLeaves` に渡すところでコンパイルできなくなる。
-     * - **結果の名前**: 正常は `OK`。例外は、宣言の名前（`type.InvalidCredentials` → `InvalidCredentials`）。その op の中で、名前が当たるとき（別の名前空間の、同じ名前の例外。例外 `OK`）は、当たったものを、名前空間のセグメントを先頭大文字にして前に付けた名前にする（`rate.Busy` → `RateBusy`）。メソッドの名前と、テストの名前の `<結果>` は、同じ。
-     * - **テストの名前**（ラベル）は、`<op の FQN>/<結果>`（`server.checkPassword/InvalidCredentials`）。`t.Run` を、op と結果の、二段に重ねる。
+     * - **`<Op>Cases` のメソッド**は、結果（必要なケースと、結果の名前の持ち主は、`language.contracts.Base.UnitTests` の「葉の op」）ごとに一つで、名前は、結果の名前のまま（`OK`、`InvalidCredentials`）。
+     * - **テストの名前**（ラベル `<op の FQN>/<結果>`。`language.contracts.Base.UnitTests`）は、`t.Run` を、op と結果の、二段に重ねて作る。
      * - **`<Op>Case` のフィールド**は、op の引数（`Op.params` の順）。名前は、フィールド名と同じ決まり（先頭を大文字に。Requirement.GO_REQ3（名前））。`Then` と当たる引数（`then`）は、`Then_`。型は、引数の Go の型。その後ろに `Then`。
      * - **`Then`** は、戻り値を持つ op なら `func(t *testing.T, got <戻り値の型>, err error)`、持たない op なら `func(t *testing.T, err error)`。走らせる側が、結果の見分けを済ませた後に、呼ぶ。例外のケースでは、`err` から、例外が運ぶ値を確かめられる（`errors.As`）。`got` は、例外のケースでは、葉が返した値のまま（ふつうは、零値）。
-     * - **走らせる側が確かめること**: 正常のケースは、失敗がないこと（`err == nil`）。例外のケースは、返ってきた失敗が、その例外であること（`errors.As`。Requirement.GO_REQ4（型）の「exception」）。戻り値の型が、述語で決まる値の分類か op の分類で絞り込んだ型（`T on C.K`。`Op.returns` が、そのまま `case`）なら、正常のケースで、判定関数 `Classify<C>` を呼び、返ったケースが、型が言うケースのどれかであることも、確かめる。
+     * - **走らせる側の確かめ**（確かめることの持ち主は、`language.contracts.Base.UnitTests` の「葉の op」）: 失敗が返らないことは `err == nil`。返った失敗が、その例外であることは `errors.As`（Requirement.GO_REQ4（型）の「exception」）。絞り込んだ戻り値の判定は、判定関数 `Classify<C>`。
      * - **`RunLeaves` の引数**は、`t`、`leaves`（`<入口>.Leaves`）、戻り値の確かめに使う分類の述語（`<C>Cases`。分類の FQN の辞書順。名前は、分類の名前の先頭を小文字にしたもの。Go の予約語か事前宣言の識別子、本体が決まった名前で使う識別子、このファイルの import の名前、先に並んだ述語の名前と当たれば、当たらなくなるまで末尾に `_`）、`c`（`LeafCases`）。述語を使う葉がなければ、`t`、`leaves`、`c` の三つ。
-     * - 葉は、`leaves` のメソッドを、直に呼ぶ（`Ops` を通さない: 継ぎ目も、ほかの op も、通らない）。`ctx` は `context.Background()`。葉は、状態に触れない（`main/docs/check.md`「葉の op」）ので、状態の用意は、要らない。
-     * - 単位の対象でない配線（Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」の 3 の、もう一方）も、`Leaves` のメソッドなので、同じに、口を持つ。
+     * - 葉は、`leaves` のメソッドを、直に呼ぶ（`Ops` を通さない）。`ctx` は `context.Background()`。
      *
      * この節の細部は、決定 GO_ADR38 が決めた。
      *
@@ -1420,18 +1418,17 @@ namespace hozo.gobase {
      * }
      * ```
      *
-     * - **必要なケース**は、分類のケースごとに、一つ（宣言順）。人が書くのは、そのケースに当たる値の例（型は、分類の対象の型: Requirement.GO_REQ8（配線の本体）の「分類」）。確かめ（判定関数が、そのケースを返すこと）は、基底が作る。判定関数は、すべての述語を呼ぶので、一つの例が、ほかのケースの述語が偽を返すことも、確かめる。
-     * - **ない側のケース**（`Classify.absent`）は、例を求めない: `<C>Examples` に、メソッドがない。走らせる側が、値がない（零値の `nil`）ことを渡して、そのケースになることを確かめる（作れる分は、テストごと作る。REPO_ADR45）。
-     * - テストの名前は、`<分類の FQN>/<ケース>`。
-     * - 述語で決まる**状態の分類**（述語は、状態の単位のメソッド）には、出さない: 状態を用意する道が、要る（未決: #374）。
+     * - **`<C>Examples` のメソッド**は、例を求めるケース（必要なケースと、確かめることの持ち主は、`language.contracts.Base.UnitTests` の「分類の判定」）ごとに一つ（宣言順）で、名前は、ケースの名前のまま。返すのは、分類の対象の型（Requirement.GO_REQ8（配線の本体）の「分類」）。
+     * - **ない側のケース**（`Classify.absent`）は、`<C>Examples` に、メソッドがない。走らせる側が、零値の `nil` を、判定関数に渡す。
+     * - テストの名前（ラベル `<分類の FQN>/<ケース>`）は、`t.Run` を、分類とケースの、二段に重ねて作る。
      *
      * この節の細部は、決定 GO_ADR61 が決めた。
      *
      * ### デコレータのテストの口
      *
-     * 決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。規則の持ち主は `ide/docs/ide-chain.md`「テストの規約」の「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
+     * 決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。対象、結果、確かめること、受けるケースの持ち主は、約束 `language.contracts.Base.DecoratorTests`。何を担保するかは、`ide/docs/ide-chain.md`「テストの規約」の「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
      *
-     * **対象**は、単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの（`Seams` にメソッドを持つもの。Requirement.GO_REQ10（継ぎ目））。本体のあるデコレータ（Requirement.GO_REQ11（本体のあるデコレータ））と、語彙として読むだけのデコレータには、出さない。対象が一つもなければ、ファイルを出さない。
+     * **対象**（`language.contracts.Base.DecoratorTests`）は、`Seams` にメソッドを持つデコレータ（Requirement.GO_REQ10（継ぎ目））。`never` を返す op の継ぎ目にも、テストを作る: 中身の関数は `error` だけを返すので、にせものの中身は `nil` を返せる（決定 GO_ADR96）。対象が一つもなければ、ファイルを出さない。
      *
      * ```go
      * // seams.go
@@ -1496,19 +1493,12 @@ namespace hozo.gobase {
      * ```
      *
      * - **`<D>Cases` と `<D>Case`** は、デコレータの宣言ごとに、一組。`<D>` は、デコレータの FQN のセグメントを、それぞれ先頭大文字にして連結したもの（`rate.limited` → `RateLimited`）。並びは、`Seams` のメソッドの並びで、そのデコレータが、最初に出てくる順。
-     * - **結果**は、正常（`OK`）と、デコレータの宣言の `throws` の例外ごと（書かれた順。同じ例外は、一度だけ）。名前の決まりは、葉の op の結果と同じ（「葉の op」: 例外の宣言の名前。当たれば、名前空間のセグメントを前に付ける）。`throws` に、デコレータの引数の名前で書いた例外（`throws error`）は、結果にしない（未決: #374）。`catches` の節も、結果にしない: 受ける例外ごとのテストは、口のメソッドなしに、`RunSeams` が作る（「受けるケース」）。`throws` を持たず、`catches` だけのデコレータの結果は、`OK` だけ。
+     * - **`<D>Cases` のメソッド**は、結果（結果と、その名前の持ち主は、`language.contracts.Base.DecoratorTests`）ごとに一つで、名前は、結果の名前のまま。受ける例外ごとのテストは、口のメソッドなしに、`RunSeams` が作る（「受けるケース」）。
      * - **`<D>Case` のフィールドは、`Seams` 一つ**: その結果になる状態の、継ぎ目の実装を返す関数。型は、N の `Seams`（単位の継ぎ目の、すべてのメソッドを持つ）。
      * - **`SeamCases`** は、対象のデコレータごとに、メソッド一つ（名前は `<D>`）。**`RunSeams`** の引数は、`t` と `c SeamCases` だけ。
-     * - **走らせる単位は、`Seams` のメソッドごと**（付けた op と、デコレータの組）。テストの名前は、`<op の FQN>@<デコレータの FQN>/<結果>`（インテグレーションテストの、出どころの書き方と、同じ。plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）。対応表（「テストの対応表」）に、この名前で載る。
+     * - **走らせる単位は、`Seams` のメソッドごと**（付けた op と、デコレータの組）。テストの名前（ラベル `<op の FQN>@<デコレータの FQN>/<結果>`。`language.contracts.Base.DecoratorTests`）は、`t.Run` を、継ぎ目と結果の、二段に重ねて作る。対応表（「テストの対応表」）に、この名前で載る。
      * - **継ぎ目に渡すもの**: `context.Background()`、op の引数ごとの零値（Requirement.GO_REQ8（配線の本体）の「値」）、にせものの中身。にせものの中身は、呼ばれた回数（`calls`）を数え、零値と `nil` を返す関数リテラルで、形は、`Seams` のメソッドの `body` の型。
-     * - **確かめること**は、結果と、その `throws` の節の関係で決まる。
-     *
-     * | 結果 | 確かめること |
-     * |---|---|
-     * | `OK` | 失敗が返らない。`calls` が 1 |
-     * | 例外（その節の関係が `prevents effects` だけ） | 返った失敗が、その例外。`calls` が 0 |
-     * | 例外（その節の関係が `keeps effects` だけ） | 返った失敗が、その例外。`calls` が 1 |
-     * | 例外（関係がない。両方ある） | 返った失敗が、その例外。`calls` は、見ない（`_ = calls` を置く: Go は、読まれない変数を、許さない） |
+     * - **確かめること**の持ち主は、`language.contracts.Base.DecoratorTests` の表。中身の呼ばれた回数は、`calls` の値で確かめる。回数を見ない結果は、`_ = calls` を置く（Go は、読まれない変数を、許さない）。
      *
      * - 名前が当たる仕様は、`Requirement.GO_REQ16`（生成する名前は、当たらない）が断る（「テストのパッケージ」）: `SeamCases`、`RunSeams`、`<D>Cases`、`<D>Case` は、`golang.PublicTestNames` に並ぶ。
      *
@@ -1516,7 +1506,7 @@ namespace hozo.gobase {
      *
      * #### 受けるケース
      *
-     * 決定 LANG_ADR54。`catches` の節を持つデコレータの継ぎ目には、`RunSeams` が、受ける例外ごとに、テストを一つ足す。人か AI が書くケースは、増えない。
+     * 決定 LANG_ADR54。`catches` の節を持つデコレータの継ぎ目には、`RunSeams` が、受ける例外ごとに、テストを一つ足す。受ける例外の決め方、ラベル、確かめることの持ち主は、`language.contracts.Base.DecoratorTests` の「受けるケース」。
      *
      * ```go
      * 	t.Run("desk.load@trace.renamed", func(t *testing.T) {
@@ -1546,28 +1536,17 @@ namespace hozo.gobase {
      * 	})
      * ```
      *
-     * - **受ける例外**は、`Seams` のメソッドごと（付けた op と、デコレータの組）に決める: その op への、そのデコレータの適用のすべて（`@repeatable` のデコレータを、二度付けたものを含む。`Op.decorators` の順）の、宣言の `catches` の節の例外（節の順、節の中の順）。デコレータの引数の名前（`catches error`）は、その適用が渡した例外で置き換える（`Application.args`。`A | B` と、残りの引数で渡したものは、渡した例外ごと。渡していなければ、ない）。例外のユニオンは、メンバーごと（IR で、展開済み）。同じ例外は、一度だけで、扱い（`recovers` / `halts` / `ignores`）は、最初に出てきた節のもの。
-     * - **その op の、計算した例外にない例外**（DEC_REQ14 の warning が出る適用。`main/docs/check.md`「デコレータ」）にも、作る。確かめるのは、継ぎ目の実装が、デコレータの宣言のとおりに動くかで、op の中身が、その例外を投げうるかでは、ない。
-     * - **置き場**は、その継ぎ目の `t.Run` の中の、結果ごとのテストの後ろの、`t.Run("catches", …)` の中。受ける例外が一つもなければ、`t.Run("catches", …)` を出さない。**テストの名前**は、`<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`。例外の名前の決まりは、結果の名前と同じ（例外の宣言の名前。受ける例外どうしで当たれば、名前空間のセグメントを前に付ける）。`catches` は、予約語（`main/docs/grammar.md`「字句」）なので、結果の名前（`OK` と、例外の宣言の名前）と、当たらない。対応表（「テストの対応表」）に、この名前で載る。
-     * - **継ぎ目の実装**は、正常のケースのもの（`cases.OK()` の `Seams()`）。
+     * - **置き場**は、その継ぎ目の `t.Run` の中の、結果ごとのテストの後ろの、`t.Run("catches", …)` の中で、受ける例外ごとに `t.Run("<例外の名前>", …)`（テストの名前は、ラベル `<op の FQN>@<デコレータの FQN>/catches/<例外の名前>`）。受ける例外が一つもなければ、`t.Run("catches", …)` を出さない。対応表（「テストの対応表」）に、この名前で載る。
+     * - **継ぎ目の実装**は、`cases.OK()` の `Seams()`。
      * - **`RunSeams` のコメント**には、受けるケースを持つ継ぎ目が、一つでもあれば、二行を足す（「例外を受けるデコレータの継ぎ目には、受ける例外ごとのテスト（<op の FQN>@<デコレータの FQN>/catches/<例外の名前>）を足す: 正常のケースの継ぎ目を、その例外を返す、にせものの中身と一緒に呼び、デコレータの宣言のとおりに終わることを確かめる。」）。一つもなければ、コメントは、変わらない。
      * - **にせものの中身**は、呼ばれた回数（`calls`）を数え、零値と、その例外（`<例外の型>{}`）を返す。値を返さない op では、その例外だけ。
-     * - **確かめること**は、その例外を受けた節の扱いで決まる。どの扱いでも、`calls` が 1。
-     *
-     * | 扱い | 確かめること |
-     * |---|---|
-     * | `ignores` | 失敗が返らない |
-     * | `recovers`（その op への適用の引数を当てた後の、デコレータの `throws` の例外が、一つもない） | 失敗が返らない |
-     * | `recovers`（その `throws` の例外が、一つでもある） | 返った失敗が、受けた例外でない（変数 `caught`）。失敗が返るなら、その `throws` の例外の、どれか（変数 `want0`、`want1`、…。適用の順、節の順。同じ例外は、一度）。受けた例外が、`throws` にもあれば（DEC_REQ6 の warning が出る宣言）、一つ目は、確かめない |
-     * | `halts` | 返った失敗が、受けた例外でない（変数 `caught`）。`halts` の効果が、呼ばれたかは、見ない（継ぎ目の口は、効果を受け取らない。未決: #374） |
+     * - **確かめること**の持ち主は、`language.contracts.Base.DecoratorTests` の「受けるケース」の表。返った失敗が、受けた例外でないことは、変数 `caught` への `errors.As` で、`throws` の例外の、どれかであることは、変数 `want0`、`want1`、…（約束の表の、`throws` の例外の並び）への `errors.As` で確かめる。
      *
      * この節の細部は、決定 GO_ADR51 が決めた。
      *
      * ### 口を持たないもの
      *
-     * - 配線の op（中身は、基底が作る。LANG_ADR40）。`never` を返す op。
-     * - 状態の単位の、人が書くメソッド（デコレータのない `read` と効果、形で決まるメソッド）。対象に入れるかは、決めていない（未決: #374）。継ぎ目の実装は、「デコレータのテストの口」。
-     * - 呼ぶ先の op を、にせものに差し替えて、配線の op 一つだけを試す、単体テストの口（LANG_ADR40 の、目標）。にせものそのものは、ある（Requirement.GO_REQ13（テストのにせもの））。
+     * 口を持たないもの（配線の op、`never` を返す op、状態の単位の、人が書くメソッド、配線の op 一つだけを試す口）の持ち主は、`language.contracts.Base.UnitTests`。にせものそのものは、ある（Requirement.GO_REQ13（テストのにせもの））。
      *
      * ### テストの対応表
      *
@@ -1585,7 +1564,7 @@ namespace hozo.gobase {
      * - **テスト一つ**は、走らせる関数の中の、いちばん内側の `t.Run(<名前>, func(t *testing.T) { … })`。その場の関数の中に、さらに `t.Run` を持つ段（op ごとの段、分類ごとの段）は、テストに数えない。
      * - **`name`** は、外の段から、その `t.Run` までの、名前の文字列を、`/` でつないだもの（`server.checkPassword/OK`）。口の文書が「テストの名前」と呼ぶものと、同じ。
      * - **`lines`** は、その場の関数の本体の、`{` の次の行から、`}` の前の行まで。`{` の行と `}` の行を入れないのは、Go のカバレッジが、外の段の文（`t.Run(` の行。その場の関数の `{` まで）を、別の区切りとして数え、その区切りは、絞って走らせて、中の関数が呼ばれなかったときにも、実行済みになるため。本体の中の区切りは、どれも、`{` の次の行より後ろに届く（本体は、空でなく、`{` の後ろで改行する）。
-     * - 並びは、ファイルの順（基底は `leaves.go`、`classify.go`）、その中は、行の順。テスト一つを、一行に書く。項目の順は `name`、`file`、`lines`。字下げは空白二つで、末尾に改行を一つ。
+     * - 並びは、ファイルの順（基底は `leaves.go`、`classify.go`）、その中は、行の順。ファイルの書き方は、`plugins/language/docs/plugin-protocol.md`「テストの対応表」（`sdk.TestMapFile` が書く）。
      * - 対応表は、出したファイルのテキストから作る: 整形した後の Go のソースを読み、上の形の `t.Run` を探す（`golang.TestMap`。`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。仕様からは、作らない（行は、整形した結果で決まる）。走らせる関数の `t.Run` の、名前が文字列のリテラルでない、中身がその場の関数でない、本体が空、は、生成器の不具合（GO-INTERNAL。相乗りは、`emit` の誤り）。
      * - 走らせる関数を一つも出さなければ（テストのパッケージを作らないとき）、対応表も出さない。
      *

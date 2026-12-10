@@ -43,3 +43,23 @@ impl hozo_runtime::json::Object for Money {
         })
     }
 }
+
+impl hozo_runtime::Validate for Money {}
+
+/// Money の下書き。値を入れてから、Money::build で仕上げる。
+pub struct MoneyDraft {
+    pub amount: i64,
+    pub currency: String,
+}
+
+impl Money {
+    /// 下書きから Money を仕上げる。
+    pub fn build(draft: MoneyDraft) -> Result<Money, hozo_runtime::ValidationError> {
+        let value = Money {
+            amount: draft.amount,
+            currency: draft.currency,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}

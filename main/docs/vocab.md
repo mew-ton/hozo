@@ -45,7 +45,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `db` | `plugins/db/spec/db.hozo` | `db`、`db.contracts` | 持つ（使い方の決まり: `plugins/db/spec/requirements.hozo` の要求 `hozo.db.Requirement`。DB_REQ11〜） |
 | `valid` | `plugins/valid/spec/valid.hozo` | `valid`、`valid.contracts` | 持つ（使い方の決まり: `plugins/valid/spec/requirements.hozo` の要求 `hozo.valid.Requirement`。VALID_REQ3〜） |
 | `cli` | `plugins/cli/spec/cli.hozo` | `cli`、`cli.contracts`（決定 CLI_ADR1） | 持つ（使い方の決まり: `plugins/cli/spec/requirements.hozo` の要求 `hozo.cli.Requirement`。CLI_REQ1〜。決定 CLI_ADR2） |
-| `design` | `plugins/design/spec/prd.hozo`、`plugins/design/spec/adr.hozo` | `prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`（設計の図の語彙）。`adr`（決定の記録の語彙。決定 DESIGN_ADR28） | 持たない |
+| `design` | `plugins/design/spec/prd.hozo`、`plugins/design/spec/adr.hozo` | `prd` と、その下の `prd.actor`、`prd.usecase`、`prd.business`（設計の図の語彙）、`prd.contracts`（要求のテストの入れ物の口を出すトランスパイラが満たす約束。決定 DESIGN_ADR42）。`adr`（決定の記録の語彙。決定 DESIGN_ADR28） | 持たない |
 | `browser` | `plugins/browser/spec/browser.hozo` | `browser` と、その下の `browser.page` | 持たない |
 | `fs` | `plugins/fs/spec/fs.hozo` | `fs` | 持たない |
 | `language` | `plugins/language/spec/language.hozo`、`ir.hozo`、`plugin.hozo`、`error.hozo` | `language.contracts`（言語の基底のトランスパイラが満たす約束。決定 LANG_ADR102）、`language.ir`（IR）、`language.plugin`（プラグインとのやり取り）。プラグインを呼ぶ側と、プラグインが、どちらも知る、口の形（決定 LANG_ADR103）。デコレータは、`error` 一つ（仕様を断るときの例外に付ける。重さは `error.Severity`。決定 LANG_ADR109。書き方は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」） | 持たない |
@@ -61,7 +61,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 ### 解釈されなくてよいデコレータ
 
-語彙のプラグインが配る語彙で、核の印 `@hint`（`main/docs/grammar.md`「decorator の宣言」）を持つのは、語彙のプラグイン design が配る二つの語彙: 設計の図の語彙の七つ（`prd.ref`、`prd.retired`、`prd.actor.human`、`prd.actor.bot`、`prd.actor.ai`、`prd.usecase.of`、`prd.business.flow`。決定 DESIGN_ADR18、DESIGN_ADR29）と、決定の記録の語彙 `adr` の、すべて。読むトランスパイラ（`go-design`）を並べていない設定で書いても、warning（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」）は、出ない。
+語彙のプラグインが配る語彙で、核の印 `@hint`（`main/docs/grammar.md`「decorator の宣言」）を持つのは、語彙のプラグイン design が配る二つの語彙: 設計の図の語彙の七つ（`prd.ref`、`prd.retired`、`prd.actor.human`、`prd.actor.bot`、`prd.actor.ai`、`prd.usecase.of`、`prd.business.flow`。決定 DESIGN_ADR18、DESIGN_ADR29）と、決定の記録の語彙 `adr` の、すべて。読むトランスパイラ（`go-design`、`rust-design`）を並べていない設定で書いても、warning（CFG_REQ19。`main/docs/config.md`「解釈するトランスパイラ」）は、出ない。
 
 - 理由: どれも、振る舞いにも、出力の中身にも効かず、設計を説明するだけ。読まれなくても、落ちるものがない。
 - 語彙のプラグイン language が配るデコレータ `error` も、`@hint` を持つ。理由は、別: 読むのは、プラグインのテスト（`main/hozotest` の `ErrorCodes`）で、トランスパイラではない。
@@ -86,5 +86,6 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `http`（サーバー） | `go-http`（`plugins/go-http/spec/go-http.hozo`） |
 | `db` | `go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`） |
 | `http`（クライアント）/ `browser.localStorage` / `browser.page` | 段階 5 のプラグイン |
-| `prd.usecase` / `prd.business` / `prd` | `go-design`（`plugins/go-design/docs/plugin-go-design.md`）: `prd.business.flow` の op に、E2E テストの口。`prd.usecase.of` は、フローが呼べる op の印。`prd.ref` は、要求を指している設計の一覧（要求ごとの、テストの入れ物の口のコメントと、どこからも指されていない要求の warning）。`go-design` を並べない単位では、印のまま |
+| `prd`（言語に依らない決まり: 要求のテストの入れ物の口の、どのケースが要求か、指している設計、二つの warning） | 語彙のプラグイン `design`（`plugins/design/spec/prd.hozo` の約束 `prd.contracts.RequirementTests`） |
+| `prd.usecase` / `prd.business` / `prd` | `go-design`（`plugins/go-design/docs/plugin-go-design.md`）: `prd.business.flow` の op に、E2E テストの口。`prd.usecase.of` は、フローが呼べる op の印。`prd.ref` は、要求を指している設計の一覧（要求ごとの、テストの入れ物の口のコメントと、どこからも指されていない要求の warning）。Rust は `rust-design`（`plugins/rust-design/spec/rust-design.hozo`）: 要求ごとの、テストの入れ物の口だけを出し、フローを持つ単位は断る。どちらも並べない単位では、印のまま |
 | `prd.actor` | まだ、ない。読むトランスパイラがなく、印のまま（`@hint` を持つので、CFG_REQ19 は出ない。「解釈されなくてよいデコレータ」） |

@@ -38,3 +38,21 @@ impl hozo_runtime::json::Object for Shelf {
         })
     }
 }
+
+impl hozo_runtime::Validate for Shelf {}
+
+/// Shelf の下書き。値を入れてから、Shelf::build で仕上げる。
+pub struct ShelfDraft {
+    pub items: Vec<crate::shop::Item>,
+}
+
+impl Shelf {
+    /// 下書きから Shelf を仕上げる。
+    pub fn build(draft: ShelfDraft) -> Result<Shelf, hozo_runtime::ValidationError> {
+        let value = Shelf {
+            items: draft.items,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}

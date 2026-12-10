@@ -18,6 +18,8 @@ impl hozo_runtime::Json for Id {
     }
 }
 
+impl hozo_runtime::Validate for Id {}
+
 /// Row は model app.Row。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
@@ -55,6 +57,26 @@ impl hozo_runtime::json::Object for Row {
             id: hozo_runtime::json::required(f0, "id")?,
             count: hozo_runtime::json::required(f1, "count")?,
         })
+    }
+}
+
+impl hozo_runtime::Validate for Row {}
+
+/// Row の下書き。値を入れてから、Row::build で仕上げる。
+pub struct RowDraft {
+    pub id: Id,
+    pub count: i64,
+}
+
+impl Row {
+    /// 下書きから Row を仕上げる。
+    pub fn build(draft: RowDraft) -> Result<Row, hozo_runtime::ValidationError> {
+        let value = Row {
+            id: draft.id,
+            count: draft.count,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
     }
 }
 

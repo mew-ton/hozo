@@ -1,6 +1,6 @@
 // Package rusttest は、Rust の基底 rust と、それに相乗りするトランスパイラの、統合テストの道具（決定 RUST_ADR69。docs/testing.md
 // 「プラグインの統合テスト」）: 出力のファイルを、一時のディレクトリの Rust のクレートに組み、`rustfmt --check`、`cargo clippy`、`cargo` の
-// 指図を走らせる。基底 rust の出力は、基底のプラグインを、その場でビルドして起動し、得る（BaseFiles。Go の相乗りのテストと同じ）。
+// 指図を走らせる。基底 rust の出力は、基底のプラグインを、その場でビルドして起動し、得る（BaseFiles）。
 //
 // import してよいのは、テストのファイルだけ（docs/packages.md「依存の向き」）。基底の中身（plugins/rust/internal/rustbase）は、import しない
 // （rustbase のテストも、これで、クレートを組む）。

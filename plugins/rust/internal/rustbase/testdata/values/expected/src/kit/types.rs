@@ -39,6 +39,24 @@ impl hozo_runtime::json::Object for Card {
     }
 }
 
+impl hozo_runtime::Validate for Card {}
+
+/// Card の下書き。値を入れてから、Card::build で仕上げる。
+pub struct CardDraft {
+    pub id: String,
+}
+
+impl Card {
+    /// 下書きから Card を仕上げる。
+    pub fn build(draft: CardDraft) -> Result<Card, hozo_runtime::ValidationError> {
+        let value = Card {
+            id: draft.id,
+        };
+        hozo_runtime::Validate::validate(&value)?;
+        Ok(value)
+    }
+}
+
 /// Page は union kit.Page。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Page {
@@ -58,3 +76,5 @@ impl hozo_runtime::Json for Page {
         hozo_runtime::json::unreadable(d, "kit.Page")
     }
 }
+
+impl hozo_runtime::Validate for Page {}

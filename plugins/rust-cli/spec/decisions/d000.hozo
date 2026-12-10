@@ -1,0 +1,231 @@
+// トランスパイラ rust-cli の決定の記録（RUSTCLI_ADR1〜RUSTCLI_ADR12）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** トランスパイラ rust-cli の決定。RUSTCLI_ADR1〜RUSTCLI_ADR12 */
+  classify Decision000 of never {
+    /**
+     * 語彙 `cli` の CLI の骨組みを出す Rust の相乗り `rust-cli` の持ち物は、`plugins/rust-cli/` に置く。
+     *
+     * | もの | 置き場 |
+     * |---|---|
+     * | 決定の記録（接頭語 `RUSTCLI`、名前は `RUSTCLI_ADR<番号>`） | `plugins/rust-cli/spec/decisions/` |
+     * | 要求（出力の形と、仕様を断る決まり。名前は `RUSTCLI_REQ<番号>`。名前空間 `hozo.rustcli`） | `plugins/rust-cli/spec/rust-cli.hozo` |
+     * | マニフェスト（トランスパイラ `rust-cli`、言語 `rust`。`requires` は `rust` と `cli`。オプションなし） | `plugins/rust-cli/hozo-plugin.toml` |
+     * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-cli/`（Go のモジュール） |
+     * | 生成したコードが使う型と関数 | クレート `hozo-runtime`（`plugins/rust/runtime/`）のモジュール `hozo_runtime::cli`（形の持ち主は、要求 `Requirement.RUSTCLI_REQ6`） |
+     *
+     * - 生成した CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方）は、語彙 `cli` の約束 `cli.contracts.Run` に従い、`rust-cli` の
+     *   要求は、その Rust での書き方だけを言う（決定 CLI_ADR1: 語彙 `cli` を実装するトランスパイラは、約束を満たし、使い方の規則を自分では持たない）。
+     *   約束のケースごとのテストの口は、`rust-cli` のプロジェクトが、`go-design` で作る。
+     * - マニフェストの `requires` に、検証の相乗り `rust-valid` を書かない（決定 LANG_ADR139: 境界のトランスパイラは、検証のトランスパイラを名指しせず、
+     *   `requires` にも書かない）。入力を作って確かめる形は、決定 RUSTCLI_ADR11。
+     *
+     * @adr.context 語彙 `cli` を実装し、Rust のコードを出すトランスパイラは、なかった。作り直す hozoc（Rust）は、自分のコマンドライン（`main/spec/cli.hozo`
+     *   の名前空間 `hozo.cli`）を、語彙 `cli` で書いている。Rust の基底 `rust`（`plugins/rust/`）は、語彙に固有のものを出さない。
+     * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-cli`
+     *   （接頭語 `RUSTCLI`）が加わる。Go のモジュール `plugins/rust-cli` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。`rust-cli` を
+     *   並べる単位は、`rust-valid` を並べなくてよい。
+     * @adr.alternative CLI の骨組みを、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo` の頭の説明）
+     */
+    @adr.proposed
+    RUSTCLI_ADR1;
+
+    /**
+     * 引数の解釈、使い方、表示の手順は、クレート `hozo-runtime` のモジュール `hozo_runtime::cli` が持ち、`rust-cli` が出すファイル `rust_cli.rs` は、
+     * コマンドの並びと、コマンドごとの関数（フィールドに付いたデコレータごとの一行、入力の構造体を作る式、op の呼び出し、例外ごとの一行）と、
+     * 例外ごとの、運ぶ値を書く関数だけを持つ。
+     *
+     * - `rust_cli.rs` の公開の名前は、関数 `main` 一つ。表示の差し替えの口（トレイト `Presenter`）、例外の内容（`Failure`）、既定の表示
+     *   （`JsonPresenter`）は、`hozo_runtime::cli` の名前で、名前空間ごとには出さない。
+     * - `main` は、`ops: &dyn super::Ops`、`p: &dyn hozo_runtime::cli::Presenter`、`args: &[String]`、`env: &dyn Fn(&str) -> Option<String>`、
+     *   `stdout` と `stderr`（`&mut dyn std::io::Write`）を受け取り、終了コードを `i32` で返す。取り消しや期限を運ぶ文脈の引数は、持たない:
+     *   基底 `rust` の op のメソッドが、持たない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ6`）。
+     *
+     * @adr.context 解釈と使い方と表示の補助を、どこに置くかを、決める必要があった。Rust の出力は、どれも、クレート `hozo-runtime` に依存し、
+     *   `hozo-runtime` は、相乗り `rust-valid` の出力が使う名前も持つ（決定 RUST_ADR72）。
+     * @adr.consequence 解釈の手順を直すとき、生成したコードは変わらず、`hozo-runtime` だけが変わる。手順の単体テストは、`hozo-runtime` の中に書ける。
+     *   `rust_cli.rs` の行は、デコレータの引数と、宣言の名前だけから決まる。`hozo-runtime` に、モジュール `cli` が加わる（決定 RUST_ADR77）。
+     * @adr.alternative 補助を、`rust_cli.rs` の中に、名前空間ごとに出す: 同じ補助が、名前空間の数だけ、クレートの中に重なり、
+     *   補助を直すたびに、生成物が変わる
+     * @adr.alternative 表示の口 `Presenter` を、名前空間ごとに、`rust_cli.rs` に出す: 二つの名前空間のコマンドラインを持つプログラムは、同じ表示を、
+     *   二つのトレイトに実装することになる
+     */
+    @adr.proposed
+    RUSTCLI_ADR2;
+
+    /**
+     * 生成したコードは、フィールドの値の Rust の型を書かない。補助 `hozo_runtime::cli::Line::field` が、値の型を、型引数 `T` で受け取り、`T` は、入力の構造体の
+     * フィールドの位置（`read.take(f<n>)`）から、Rust のコンパイラが決める。`T` の読み方は、補助が、実行時に、`T` の JSON の読み方
+     * （トレイト `hozo_runtime::Json` の `read`）に、値を持たない読み手を渡して見る。
+     *
+     * - 読み手は、`T::read` が、どの読み方を求めたかを記録する（`deserialize_option` は、中の型の読み方を、続けて見る。省略可能かは、記録しない）: `deserialize_bool` なら値を取らないフラグ、
+     *   `deserialize_any` で並びを読んだら残りを受け取る位置引数（要素の読み方は、同じ読み手で見る）、並びを読まなければ `int`、
+     *   `deserialize_f64` なら `float`、`deserialize_string` か `deserialize_str` なら `string`。
+     * - 値を読むときも、同じ `T::read` に、コマンドラインの文字列を、求められた読み方で渡す。scalar は、基底の `Json` の `impl` が、元の型の
+     *   読み方を求めるので、元の型で読んでから、scalar の型になる。
+     *
+     * @adr.context 値を取らないフラグか、残りを受け取るか、使い方に出す型の名前は、読む先の値の型で決まる。op のデコレータが出すコードは、
+     *   型に依らない（`plugins/language/docs/requirements.md`「出力を推論しない」）。Rust には、実行時に型の形を見る仕組み（反射）がない。基底 `rust` は、どの model、scalar の型にも、`hozo_runtime::Json` の
+     *   `impl` を出す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ5`）。
+     * @adr.consequence フィールドの行は、値の Rust の型によらず、同じ形（行に書く型の名前は、宣言の型の名前）。値の型が違う、二つの名前空間の `rust_cli.rs` は、名前のほかは同じ。`Json` の `impl` の
+     *   読み方が変われば、コマンドラインの読み方も、同じに変わる。
+     * @adr.alternative フィールドの行に、値の型の種類を書く（`line.flag_bool(…)`、`line.rest(…)`）: 出力が、フィールドの型で変わる
+     * @adr.alternative コマンドラインの値を読むための、別のトレイトを、基底か `hozo-runtime` に置き、scalar の型ごとに `impl` を出す: 基底が、語彙 `cli`
+     *   のための `impl` を出すことになる。基底が出さなければ、`rust-cli` は、別のクレートにある scalar（決定 RUST_ADR71: 型の置き場の単位は、
+     *   別のクレートにありうる）に、`hozo-runtime` のトレイトの `impl` を書けない（Rust の orphan rule: 型もトレイトも、自分のクレートの外）
+     * @adr.alternative 生成したコードに、行ごとに、値を読む閉包（`|in_| &in_.a`）を書いて、型を決める: 入力の構造体を作る式（`read.take`）が、すでに型を
+     *   決めるので、同じことを二度書く
+     */
+    @adr.proposed
+    RUSTCLI_ADR3;
+
+    /**
+     * 例外の運ぶ値は、`rust_cli.rs` の、例外ごとの関数 `exception_<例外>` が、引数ごとに `Fields::field` を呼んで、JSON のオブジェクトの文字列にする。
+     * `hozo_runtime::cli::Failure` の `value` は、その文字列（`Option<String>`）。
+     *
+     * - 関数は、例外の宣言（引数の名前と順）だけから作る。コマンドの関数（`run_<op>`）の、例外ごとの一行 `thrown::<E>(code, exception_<例外>)` は、
+     *   例外が引数を持つかどうかによらず、同じ形。
+     * - 表示が、例外の値の型を読みたいときは、`Failure` の `error` から、`downcast_ref::<E>()` で取り出す。
+     *
+     * @adr.context 基底 `rust` の例外は、引数ごとの公開のフィールドを持つ構造体で、`hozo_runtime::Exception` を実装し、`hozo_runtime::Json` の `impl` を
+     *   持たない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4`）。約束
+     *   `cli.contracts.Run.Outcome` は、運ぶ値を、引数の名前をキーにしたオブジェクトと言う。
+     * @adr.consequence 例外の運ぶ値のキーの並びは、宣言の引数の順。値のない省略可能な引数は、キーを書かない。運ぶ値の JSON は、生成した関数が、
+     *   基底の `Json` で、引数ごとに書く。
+     * @adr.alternative 基底 `rust` が、例外にも `Json` の `impl` を出す: 基底の出力の形（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4`、`RUST_REQ5`）を、語彙 `cli` のために変える
+     * @adr.alternative `Failure` の `value` を、`serde_json::Value` にする: `serde_json` のオブジェクトのキーの順は、feature `preserve_order` が
+     *   有効かで変わり（有効でなければ辞書順）、feature は使う人のビルドで足されうるので、宣言の引数の順が決まらない
+     */
+    @adr.proposed
+    RUSTCLI_ADR5;
+
+    /**
+     * `rust-cli` は、コマンドが一つもない名前空間にも、ファイル `rust_cli.rs` を、ヘッダの一行だけで出し、warning `RUSTCLI_REQ8` を返す。
+     *
+     * - ファイルを出すのは、基底の `mod.rs` が、単位の `transpilers` に並んだ相乗りごとに、モジュールを宣言するから（`plugins/rust/spec/rust.hozo` の
+     *   `Requirement.RUST_REQ2` の「mod.rs」）。出さなければ、クレートがコンパイルできない。
+     *
+     * @adr.context コマンドのない名前空間に `rust-cli` を並べた仕様は、
+     *   出力の言語で満たせないものではなく、`rust-cli` を並べた意味がないことを知らせるだけの warning（決定 LANG_ADR109: 知らせるだけなら warning）。
+     * @adr.consequence コマンドのない名前空間の `rust_cli.rs` は、公開の名前を持たない。
+     * @adr.alternative コマンドが一つもなければ、ファイルを出さない: 基底の `mod.rs` の、モジュールの宣言が、ファイルを見つけられない
+     * @adr.alternative warning を返さない: `rust-cli` を並べた単位で、CLI が一つもできないことに、仕様を書く人が気づけない
+     * @adr.alternative 仕様を断る: 出力は、ヘッダの一行だけのファイルとして作れ、クレートもコンパイルできる
+     */
+    @adr.proposed
+    RUSTCLI_ADR6;
+
+    /**
+     * `rust-cli` は、コマンドが投げうる例外の `@cli.exitCode` の値が、`i32` に入らない仕様を、断る（`plugins/rust-cli/spec/rust-cli.hozo` の
+     * `Requirement.RUSTCLI_REQ9`）。
+     *
+     * @adr.context 語彙 `cli` は、`@cli.exitCode` の引数を `int`（64 ビット）と言い、範囲を言わない。`rust-cli` の出力は、終了コードを、
+     *   `hozo_runtime::cli::thrown` の引数 `code: i32` に書き、`main` は、`i32` を返す（`std::process::exit` が受け取る型）。`i32` に入らない
+     *   値のリテラルは、Rust のコンパイラが断る。
+     *   決定 LANG_ADR163 は、出力の言語の仕様で設計を満たせないときは、トランスパイラの error にすると言う。Unix では、プロセスの終了状態は、
+     *   下位 8 ビットしか親に渡らず、`i32` に入る 256 も 0 で終わる。これは、出力の言語によらないので、この決定では扱わない
+     *   （語彙 `cli` の `@cli.exitCode` の範囲の問い。持ち主は、`plugins/cli/spec/cli.hozo` の `decorator exitCode` の説明）。
+     * @adr.consequence `i32` に入らない値を書いた仕様は、`rust-cli` を並べた単位で、生成のときに断られる（確かめる範囲と、確かめる例外の持ち主は、
+     *   `plugins/rust-cli/spec/rust-cli.hozo` の `Requirement.RUSTCLI_REQ9`）。
+     * @adr.alternative 終了コードを `i64` で受け取り、`main` で `i32` に詰める: `i32` に入らない値を、Rust の側で黙って切り詰め、仕様を書いた人に
+     *   知らせない（決定 LANG_ADR163 の決まり 2 は、満たせないことを error で知らせると言う）
+     * @adr.alternative `main` が、`std::process::ExitCode` を返す（Rust の標準ライブラリの文書は、`std::process::exit` はデストラクタを走らせないので、
+     *   `main` から `Termination` の型を返すことを勧める）: `ExitCode` は、安定版では `u8` からしか作れず、`i32` の終了コードを表せない。
+     *   人が書く入口は、実装と引数の値を、ブロックの中で組み立てて落としてから、終了コードで `std::process::exit` を呼ぶ（入口の形の持ち主は、
+     *   `plugins/rust-cli/spec/rust-cli.hozo` の `Requirement.RUSTCLI_REQ1`）。その所には、走らないデストラクタがない（同じ文書が、許す使い方）
+     * @adr.alternative `i32` の範囲を、語彙 `cli` の要求にする: `i32` の範囲は、Rust の型から来るもので、語彙 `cli` が言う、言語によらない範囲ではない（その
+     *   範囲の持ち主は、`plugins/cli/spec/cli.hozo` の `decorator exitCode` の説明）
+     */
+    @adr.proposed
+    RUSTCLI_ADR8;
+
+    /**
+     * 解釈した入力の制約の確かめは、どのコマンドでも、`hozo_runtime::Validate::validate(&in_)` で書く。どの型も `hozo_runtime::Validate` を持ち、
+     * 何を確かめるかは、基底 `rust` と、単位に並べた、確かめる口を埋める相乗りが決める（決定 RUST_ADR78）。`rust-cli` は、入力の型が何を確かめるかを、
+     * 知らない。
+     *
+     * @adr.context 約束 `cli.contracts.Run.Arguments` は、解釈した入力を、op を呼ぶ前に、制約で確かめると言う。決定 LANG_ADR139 は、境界の
+     *   トランスパイラが、検証を名指しで呼ばず、言語の基底が用意する余地を通して、検証が組み合わさる、とした。基底 `rust` は、出力のどの model、
+     *   scalar、union にも、`Validate` の `impl` を出す（決定 RUST_ADR78）
+     * @adr.consequence 入力の型の置き場の単位が、確かめる口を埋める相乗り（`rust-valid`）を並べていれば、入力は、op を呼ぶ前に確かめられる。
+     *   並べていなければ、`validate` は `Ok(())` を返し、確かめない。`rust-cli` のマニフェストの `requires` は、`rust-valid` を書かない
+     * @adr.alternative マニフェストの `requires` に `rust-valid` を書き、確かめるものを持つ入力にだけ、確かめを出す: 境界が、検証の規則（どの型が
+     *   確かめるものを持つか）を知ることになり、出力が、入力の型で変わる
+     */
+    @adr.superseded(Decision000.RUSTCLI_ADR11)
+    RUSTCLI_ADR10;
+
+    /**
+     * 解釈した入力は、どのコマンドでも、基底 `rust` が出す下書き `<入力の model>Draft` に入れ、`<入力の model>::build` で仕上げて作る（決定 RUST_ADR79）。
+     * `build` が返す `Result` を、`hozo_runtime::cli::Io::validate` に渡し、誤りなら、その終了コードで終わる。`rust-cli` は、確かめを呼ばず、値を作る所に
+     * 何が差し込まれているかを、知らない。
+     *
+     * ```rust
+     * let in_ = match io.validate(super::Input::build(super::InputDraft {
+     *     a: read.take(f0),
+     * })) {
+     *     Ok(v) => v,
+     *     Err(code) => return code,
+     * };
+     * ```
+     *
+     * @adr.context 約束 `cli.contracts.Run.Arguments` は、解釈した入力を、op を呼ぶ前に、制約で確かめると言う。決定 LANG_ADR139 は、境界の
+     *   トランスパイラが、読み取った値を下書きに入れて仕上げるだけで、検証を名指しで呼ばない、とした。`rust-cli` の出力は、入力の構造体を、構造体の
+     *   式で作り、`hozo_runtime::Validate::validate(&in_)` を呼んでいた。基底 `rust` は、model ごとに、下書きと、仕上げる関数 `build` を出す
+     *   （決定 RUST_ADR79）
+     * @adr.consequence `rust-cli` の出力に、確かめの呼び出しはない。入力の型の置き場の単位が、確かめる口を埋める相乗り（`rust-valid`）を並べていれば、
+     *   `build` が確かめ、並べていなければ、確かめずに値を作る。`hozo_runtime::cli::Io::validate` は、`build` の結果（`Result<T, ValidationError>`）を
+     *   受け取り、値か終了コードを返す
+     * @adr.alternative 構造体の式で入力を作り、`hozo_runtime::Validate::validate(&in_)` を呼ぶ: 決定 LANG_ADR139 が採らなかった、境界が、値を作った後に
+     *   確かめの手順を持つ形
+     */
+    @adr.proposed
+    RUSTCLI_ADR11;
+
+    /**
+     * 例外の運ぶ値を書くコードは、`rust_cli.rs` の中だけのトレイト `Carried`（メソッド `carry(&self, v: &mut hozo_runtime::cli::Fields)`）の、
+     * 例外ごとの `impl` にする。コマンドの関数の、例外ごとの一行は `hozo_runtime::cli::thrown::<<例外の型>>(<終了コード>, Carried::carry)`。
+     *
+     * - 例外は、型（基底と同じパス）で区別する。例外の名前から、関数の名前を作らない。
+     * - 一つの例外の `impl` は、ファイルに一つ。その例外を投げうるどのコマンドも、それを使う。
+     * - `impl` の中は、例外の宣言（引数の名前と順）だけから作る。
+     * - コマンドが一つも例外を投げえなければ、トレイト `Carried` も出さない。
+     *
+     * ```rust
+     * trait Carried {
+     *     fn carry(&self, v: &mut hozo_runtime::cli::Fields);
+     * }
+     *
+     * impl Carried for super::CheckFailed {
+     *     fn carry(&self, v: &mut hozo_runtime::cli::Fields) {
+     *         v.field("notes", &self.notes);
+     *     }
+     * }
+     *
+     * impl Carried for crate::fail::Busy {
+     *     fn carry(&self, _: &mut hozo_runtime::cli::Fields) {}
+     * }
+     * ```
+     *
+     * @adr.context 決定 RUSTCLI_ADR5 は、例外の運ぶ値を、`rust_cli.rs` の例外ごとの関数 `exception_<例外の名前の関数の形>` が書く、とした。
+     *   基底 `rust` は、名前空間一つを Rust のモジュール一つに写す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「モジュールとパス」）ので、
+     *   別の名前空間の、同じ名前の例外（`crate::tool::Busy` と `crate::fail::Busy`）は、型としては当たらない。ところが、例外ごとの関数は、一つのファイル
+     *   `rust_cli.rs` に、モジュールに分けずに並ぶので、名前空間の区別が消え、関数の名前が当たる（どちらも `exception_busy`）。当たった関数は、
+     *   後のものの名前に、番号 `_2`、`_3`、…を足して分けていた
+     * @adr.consequence 例外の値を書くコードの名前（`Carried`、`carry`）は、仕様の名前によらない。名前の当たりも、当たりを分ける番号も、ない
+     * @adr.alternative 例外ごとの関数の名前が当たったら、後のものの名前に番号を足す: 番号は、例外が出る順で決まり、例外を足すと、ほかの関数の名前が
+     *   変わりうる。番号で名前を分けるのは、Rust のコードの書き方として、ふつうでない
+     * @adr.alternative 値を書くコードを、コマンドの例外ごとの一行に、クロージャで直に書く（`thrown::<super::Busy>(70, |_, _| {})`）: 同じ例外を投げうる
+     *   コマンドごとに、同じコードがくり返される
+     * @adr.alternative 名前空間を、`rust_cli.rs` の中の入れ子のモジュールで写し、例外ごとの関数を、その中に置く（`exceptions::fail::busy`）: 入れ子の
+     *   名前空間と、別のクレートの名前空間を、モジュールの入れ子に写す決まりが、要る
+     * @adr.alternative トレイトを `hozo_runtime::cli` に置く: 二つの名前空間の `rust_cli.rs` が、同じ例外に `impl` を書くと、`impl` が重なり、
+     *   コンパイルできない
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUSTCLI_ADR5)
+    RUSTCLI_ADR12;
+  }
+}

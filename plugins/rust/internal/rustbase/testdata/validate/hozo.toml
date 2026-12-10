@@ -1,0 +1,21 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「確かめる口」の表の各行。
+[hozo]
+plugin_dirs = ["plugins"]
+
+# 1: 確かめる口を埋める相乗りがない。rust-quiet は language_options を書くが、fills に validate を書かない
+[[emit]]
+namespace   = "app"
+transpilers = ["rust", "rust-quiet"]
+out         = "src/none"
+
+# 2: 埋める相乗りが一つ
+[[emit]]
+namespace   = "app"
+transpilers = ["rust", "rust-check"]
+out         = "src/one"
+
+# 3: 埋める相乗りが二つ。呼ぶ順は、transpilers の順（rust-check、rust-audit）で、モジュールの名前の順（rust_audit が先）ではない
+[[emit]]
+namespace   = "app"
+transpilers = ["rust", "rust-check", "rust-audit"]
+out         = "src/two"

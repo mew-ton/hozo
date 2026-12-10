@@ -1,7 +1,7 @@
 # go-valid のマニフェスト（決定 GOVALID_ADR5、LANG_ADR91、VALID_ADR5。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "go-valid"
 wasm     = "plugin.wasm"
-protocol = "0.33"
+protocol = "0.34"
 
 # 提供するトランスパイラは一つ。Go の基底 go に相乗りする。語彙は提供しない。オプションはない（[emit.options.go-valid] にキーがあれば GOVALID_REQ11）
 [[transpiler]]
