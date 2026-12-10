@@ -1,0 +1,15 @@
+// RES_REQ11（main/docs/resolve.md「名前空間の併合と重複」）: 同じスコープの、同じ組の宣言の名前が、大文字・小文字と _ だけ違う。
+// 位置は、後の方
+namespace a {
+  model HTTPError { code: int; }
+  model HttpError { code: int; }       // ERROR: RES_REQ11
+  // 種類が違っても、同じ組（型の位置の名前）なら、比べる
+  exception Http_Error;                // ERROR: RES_REQ11
+  fn userId(): string;
+  fn user_id(): string;                // ERROR: RES_REQ11
+  // 種類が違っても、同じ組（実行・適用されるものの名前）なら、比べる
+  decorator fn userID();               // ERROR: RES_REQ11
+}
+// グローバルも、一つのスコープ
+scalar OrderId extends string;
+model OrderID { id: string; }          // ERROR: RES_REQ11
