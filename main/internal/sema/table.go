@@ -368,3 +368,93 @@ func frozen(b building) ir.Decl {
 	}
 	panic(fmt.Sprintf("sema: 組み立てた宣言でない値 %T", b))
 }
+
+// memberName は、宣言の中の名前の一つ（フィールド、引数、アーム、ケース）と、その位置。
+type memberName struct {
+	name string
+	span source.Span
+}
+
+// checkMemberNames は、main/spec/diagnostics/rule.hozo の Rule.RES_REQ12 と、その断り方の例外 MemberNamesDifferOnlyByCase を、
+// 一つの宣言の、同じ種類の名前の並びに当てる。what は、名前の種類（メッセージ用）。exact なら、まったく同じ名前も、ここで報告する
+// （ほかの要求が断る種類では false）。
+func (a *analyzer) checkMemberNames(what string, names []memberName, exact bool) {
+	for i, n := range names {
+		for _, prev := range names[:i] {
+			if a.reportMemberName(what, n, prev, exact) {
+				break
+			}
+		}
+	}
+}
+
+// reportMemberName は、名前 n が、先にある名前 prev と当たれば、n の位置に RES_REQ12 を出す。
+func (a *analyzer) reportMemberName(what string, n, prev memberName, exact bool) bool {
+	if foldName(n.name) != foldName(prev.name) || (n.name == prev.name && !exact) {
+		return false
+	}
+	msg := "%s %s は、%s と、大文字・小文字と _ だけが違う"
+	if n.name == prev.name {
+		msg = "%s %s が、二つある（%s）"
+	}
+	d := a.errorf("RES_REQ12", n.span, msg, what, n.name, prev.name)
+	d.Related = append(d.Related, diag.Related{Span: prev.span, Message: "もう一方の名前"})
+	return true
+}
+
+// checkDeclMemberNames は、一つの宣言の、引数どうし、アームどうし、ケースどうしに、Rule.RES_REQ12 を当てる。フィールドは
+// lowerFields と finalizeModel、配線の中の名前は declareVal が当てる。
+func (a *analyzer) checkDeclMemberNames(decl ast.Decl) {
+	opParams := func(ps []*ast.OpParam) {
+		var names []memberName
+		for _, p := range ps {
+			if p != nil {
+				names = append(names, memberName{p.Name.Name, p.Name.Span})
+			}
+		}
+		a.checkMemberNames("引数", names, true)
+	}
+	switch d := decl.(type) {
+	case *ast.OpDecl:
+		opParams(d.Params)
+	case *ast.EffectDecl:
+		opParams(d.Params)
+	case *ast.ReadDecl:
+		opParams(d.Params)
+	case *ast.ExceptionDecl:
+		opParams(d.Params)
+	case *ast.DecoratorDecl:
+		var names []memberName
+		for _, p := range d.Params {
+			if p != nil {
+				names = append(names, memberName{p.Name.Name, p.Name.Span})
+			}
+		}
+		a.checkMemberNames("引数", names, true)
+		// 包んだ関数の引数と、まったく同じ名前は DEC_REQ24
+		if d.Wrapped != nil {
+			w := memberName{d.Wrapped.Name.Name, d.Wrapped.Name.Span}
+			for _, n := range names {
+				if a.reportMemberName("引数", n, w, false) {
+					break
+				}
+			}
+		}
+	case *ast.UnionDecl:
+		var names []memberName
+		for _, m := range d.Members {
+			if m != nil && m.Arm != nil {
+				names = append(names, memberName{m.Arm.Name, m.Arm.Span})
+			}
+		}
+		a.checkMemberNames("アーム", names, false)
+	case *ast.ClassifyDecl:
+		var names []memberName
+		for _, cs := range d.Cases {
+			if cs != nil {
+				names = append(names, memberName{cs.Name.Name, cs.Name.Span})
+			}
+		}
+		a.checkMemberNames("ケース", names, false)
+	}
+}
