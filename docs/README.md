@@ -99,7 +99,7 @@ Hozo の言語と、その実装（このリポジトリ）の設計。言語の
 | ただ一つの正（SSOT。Hozo の価値: 設計を言うものは、仕様だけ） | `requirements.md`「価値と位置づけ」「ただ一つの正」 |
 | ハーネス（中身が仕様から外れないことを確かめる仕組みの全体） | `requirements.md`「ハーネス」 |
 | テストの規約、書かなければならないテスト（設計から決まるテスト。必要なテストケースが、用意されていて、通っていることを、Hozo が担保する。確かめる所は、三つに分かれる: 「担保すること」） | `test-conventions.md` |
-| 要求（システムが、守らなければならないこと。約束と、同じもの: 決定 DESIGN_ADR12。DESIGN_ADR12 より前の文書は、「約束」と書いている。そろえる残りは、未決: #233） | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
+| 要求（システムが、守らなければならないこと。約束と、同じもの: 決定 DESIGN_ADR12。DESIGN_ADR12 より前の文書は、「約束」と書いている） | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
 | 出力を推論しない（プラグインの原則: op のデコレータは包むだけで、出すコードは型に依らない。op 以外は、宣言の全体から作る） | `plugins/language/docs/requirements.md`「出力を推論しない」 |
 | op の中身に立ち入らない（基底の原則: op の中身に何が要るかを判定せず、言語の作法で関数に付くものを、どの関数にも同じ形で与える） | `plugins/language/docs/requirements.md`「op の中身に立ち入らない」 |
 | 表の状態、表の model | `plugins/db/docs/plugin-db.md`「対象」「表」（語彙は `plugins/db/spec/db.hozo`「表と、しまい方」） |
