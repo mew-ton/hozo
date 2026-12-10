@@ -643,7 +643,7 @@ namespace hozo.rustbase {
     /**
      * 実装を受け取る口。
      *
-     * 人やプラグインが実装するものは、どれも **trait** で、実装は `Impl::new` の**位置引数**で、`std::rc::Rc<dyn …>` として渡す。実装の漏れ（メソッドの書き忘れ、渡し忘れ）は、コンパイルエラーになる。人が書く中身の関数のうち、ないものを、基底が生成のたびに作るか（決定 LANG_ADR124）: 未決: #529。骨組みは、決定 RUST_ADR4、RUST_ADR11 が決めた。
+     * 人やプラグインが実装するものは、どれも **trait** で、実装は `Impl::new` の**位置引数**で、`std::rc::Rc<dyn …>` として渡す。口の渡し忘れは、コンパイルエラーになる。人だけが実装する trait（`Leaves`、分類の述語の `<C>Cases`）は、メソッドごとに、作ったままの中身（既定の中身）を持ち、人の `impl` は、書いたメソッドだけで、それを置き換える（「作ったままの中身」）。ほかの trait のメソッドの書き忘れは、コンパイルエラーになる。骨組みは、決定 RUST_ADR4、RUST_ADR11、RUST_ADR83 が決めた。
      *
      * - trait のメソッドは、どれも `&self` を取る。状態を書き換える実装は、内側で、書き換えられる入れ物（`std::cell::RefCell` など）を持つ。
      * - 一つの値を、二つ以上の引数に渡せる（`std::rc::Rc::clone` で写して渡す）: 一つの値が、二つの口を実装していてよい。
@@ -686,17 +686,32 @@ namespace hozo.rustbase {
      *
      * ```rust
      * /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
-     * /// 実装は Impl::new の引数 leaves に渡す。
+     * /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+     * #[allow(unused_variables)]
      * pub trait Leaves {
      *     /// check_password はパスワードが合わなければ InvalidCredentials（人が書く）
      *     ///
      *     /// Throws: server.InvalidCredentials
-     *     fn check_password(&self, user: &User, password: &Password) -> Result<(), hozo_runtime::Error>;
+     *     fn check_password(&self, user: &User, password: &Password) -> Result<(), hozo_runtime::Error> {
+     *         Err(hozo_runtime::Error::unwritten("server.checkPassword"))
+     *     }
      *     …
      * }
      * ```
      *
      * 「op の置き場」の 3 の op を、宣言順に。一つもなければ出さない。
+     *
+     * ### 作ったままの中身
+     *
+     * 人だけが実装する trait（`Leaves` と、分類の述語の `<C>Cases`）は、メソッドごとに、既定の中身を持つ（決定 LANG_ADR166、RUST_ADR83）。
+     *
+     * - 既定の中身は、一行: `Err(hozo_runtime::Error::unwritten("<FQN>"))`。`<FQN>` は、`Leaves` では葉の op の FQN、`<C>Cases` では
+     *   `<分類の FQN>.<ケース>`（`shop.WarrantyKind.Standard`）。
+     * - 既定の中身は、引数を使わないので、trait の前に `#[allow(unused_variables)]` を付ける（文書のコメントの後ろ）。引数の名前は、
+     *   既定の中身のないときと同じ。
+     * - `hozo_runtime::Error::unwritten` が返す失敗は、仕様の例外ではない。表示（`Display`）は `<FQN>: まだ中身がない`、`Debug` は `Unwritten(<FQN>)`。
+     * - 状態の単位（`<状態>State`、述語で決まる状態の分類の `<C>State`）と、継ぎ目（`Seams`）は、相乗りのプラグインも実装するので、
+     *   既定の中身を持たない。
      *
      * ### 状態の単位
      *
@@ -820,11 +835,17 @@ namespace hozo.rustbase {
      * }
      *
      * /// WarrantyKindCases は分類 shop.WarrantyKind のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+     * /// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+     * #[allow(unused_variables)]
      * pub trait WarrantyKindCases {
      *     /// standard はケース Standard の述語。
-     *     fn standard(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+     *     fn standard(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+     *         Err(hozo_runtime::Error::unwritten("shop.WarrantyKind.Standard"))
+     *     }
      *     /// yamada はケース Yamada の述語。
-     *     fn yamada(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+     *     fn yamada(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+     *         Err(hozo_runtime::Error::unwritten("shop.WarrantyKind.Yamada"))
+     *     }
      * }
      *
      * /// classify_warranty_kind は v を shop.WarrantyKind で分類する。すべての述語を呼び、真になった数を数える。

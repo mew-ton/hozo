@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR82）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR83）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR82 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR83 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -2278,5 +2278,46 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUST_ADR71)
     RUST_ADR82;
+
+    /**
+     * 基底 `rust` は、人だけが実装する trait（葉の op の `Leaves` と、分類の述語の `<C>Cases`）のメソッドに、既定の中身を書く。既定の中身は、
+     * `hozo_runtime::Error::unwritten(<FQN>)`（`<FQN>` は、葉の op の FQN か、`<分類の FQN>.<ケース>`）を `Err` で返す。人の `impl` は、
+     * 書いたメソッドだけで、既定の中身を置き換える。
+     *
+     * ```rust
+     * #[allow(unused_variables)]
+     * pub trait Leaves {
+     *     /// normalize は名前を整える
+     *     fn normalize(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+     *         Err(hozo_runtime::Error::unwritten("app.normalize"))
+     *     }
+     * }
+     *
+     * // 人が書く: 書いたメソッドだけが、既定の中身を置き換える
+     * impl Leaves for MyLeaves {}
+     * ```
+     *
+     * - 既定の中身は、引数を使わない。trait に `#[allow(unused_variables)]` を付け、引数の名前は、宣言のまま写す（人の `impl` を書く
+     *   道具が、その名前を使う）。
+     * - `hozo_runtime::Error` の、作ったままの中身の失敗は、`unwritten()` で FQN を返す。表示は `<FQN>: まだ中身がない`。仕様の例外では、ない。
+     * - 状態の単位（`<状態>State`、述語で決まる状態の分類の `<C>State`）と、継ぎ目（`Seams`）は、相乗りのプラグインも実装するので、
+     *   既定の中身を持たない。メソッドを書き忘れた `impl` は、コンパイルできない。
+     * - 口を `Impl::new` に渡し忘れると、コンパイルできない。人が書いたメソッドの形が、trait と違えば、また、仕様からなくなった op の
+     *   メソッドが `impl` に残れば、コンパイルできない。
+     *
+     * @adr.context 決定 LANG_ADR166 は、人が書く中身の関数の、作ったままの中身を、言語の基底が、生成するコードの中に置き、人の実装は、書いた
+     *   関数だけで、それを置き換える、と決めた（置き換える手立ては、基底ごと）。基底 `rust` の `Leaves` と `<C>Cases` は、既定の中身を
+     *   持たない trait で、人が、メソッドを一つでも書き忘れると、`impl` がコンパイルできず、その名前空間のテストが、どれも走らなかった
+     *   （決定 RUST_ADR4）。Rust の trait のメソッドは、既定の中身を持てる。`impl` が書かなかったメソッドには、既定の中身が使われる。
+     * @adr.consequence 人は、葉の op の中身や、分類の述語を、書く前に、テストを走らせられる。書いていない中身は、テストで、
+     *   `hozo_runtime::Error::unwritten` の失敗として落ちる。`hozo-runtime` に、作ったままの中身の失敗の種類が、一つ増える
+     * @adr.alternative 既定の中身で、`unimplemented!()` を呼ぶ: テストのケースの中では、`panic!` は、`hozo_runtime::testing::Suite` が
+     *   受け止めるが、配線から呼ばれれば、ほかの失敗と同じに `Result` で運べず、呼び元の後始末が走らない
+     * @adr.alternative 状態の単位と継ぎ目の trait にも、既定の中身を書く: 相乗りのプラグインが出す `impl` の、メソッドの漏れが、
+     *   コンパイルエラーでなく、実行の時の失敗になる
+     */
+    @adr.amends(Decision000.RUST_ADR4)
+    @adr.proposed
+    RUST_ADR83;
   }
 }
