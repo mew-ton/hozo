@@ -1430,7 +1430,15 @@ mod tests {
         }
         // 印のキー: アームは、後の値で決める（後の値が、どのアームの印でもなければ、読めない値）
         later::<Tagged>(r#"{"kind":"line","id":7,"id":8}"#, r#"{"kind":"line","id":8}"#);
-        assert!(from_str::<Tagged>(r#"{"kind":"line","kind":"other","id":7}"#).is_err());
+        // 前の値で決めたのではないことは、誤りの文で分かる: 後の値がアームの印でなければ、アームが決まらず、後の値がアームの印
+        // なら、アームは決まり、そのアームの型で、前の値を読めない
+        for (text, want) in [
+            (r#"{"kind":"line","kind":"other","id":7}"#, "アームが決まらない"),
+            (r#"{"kind":"other","kind":"line","id":7}"#, "キー kind の値が"),
+        ] {
+            let e = from_str::<Tagged>(text).unwrap_err().to_string();
+            assert!(e.contains(want), "{text}: {e}");
+        }
         // 前の値も、その位置の型で読む: 型に合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。基底 go は、
         // 前の値を読まずに捨てるので、ここは、基底によって違う（決定 RUST_ADR84）
         for text in [r#"{"kind":"line","id":"x","id":7}"#, r#"{"kind":"other","kind":"line","id":7}"#] {
