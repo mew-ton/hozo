@@ -1,0 +1,2 @@
+// プラグインの語彙（main/docs/vocab.md「読み込み」）。グローバルに、デコレータ vocplugMark を宣言する
+decorator vocplugMark for state;

@@ -1,0 +1,7 @@
+// RES_REQ11（main/docs/resolve.md「名前空間の併合と重複」）: 語彙の宣言とも、比べる。位置は、ユーザーのファイルの側
+// （plugins/vocplug/v.hozo が、グローバルに、デコレータ vocplugMark を宣言する）
+namespace a {
+  @vocplugMark
+  state s: list<string>;
+}
+decorator vocplug_mark for state;      // ERROR: RES_REQ11
