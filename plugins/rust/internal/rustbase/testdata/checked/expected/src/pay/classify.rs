@@ -22,11 +22,17 @@ impl Metal {
 }
 
 /// MetalCases は分類 pay.Metal のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait MetalCases {
     /// gold はケース Gold の述語。
-    fn gold(&self, v: &Coin) -> Result<bool, hozo_runtime::Error>;
+    fn gold(&self, v: &Coin) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("pay.Metal.Gold"))
+    }
     /// silver はケース Silver の述語。
-    fn silver(&self, v: &Coin) -> Result<bool, hozo_runtime::Error>;
+    fn silver(&self, v: &Coin) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("pay.Metal.Silver"))
+    }
 }
 
 /// classify_metal は v を pay.Metal で分類する。すべての述語を呼び、真になった数を数える。

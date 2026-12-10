@@ -47,7 +47,8 @@ pub trait Ops {
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
-/// 実装は Impl::new の引数 leaves に渡す。
+/// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait Leaves {
     /// check_password はパスワードが合わなければ InvalidCredentials（人が書く）
     ///
@@ -55,26 +56,38 @@ pub trait Leaves {
     ///   - password: 入力されたパスワード
     ///
     /// Throws: app.InvalidCredentials
-    fn check_password(&self, user: &User, password: &Password) -> Result<(), hozo_runtime::Error>;
+    fn check_password(&self, user: &User, password: &Password) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.checkPassword"))
+    }
 
     /// normalize は名前を整える
-    fn normalize(&self, name: &String) -> Result<String, hozo_runtime::Error>;
+    fn normalize(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.normalize"))
+    }
 
     /// http_get は op app.HTTPGet。
-    fn http_get(&self, type_: &Option<String>) -> Result<Option<String>, hozo_runtime::Error>;
+    fn http_get(&self, type_: &Option<String>) -> Result<Option<String>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.HTTPGet"))
+    }
 
     /// count_users は op app.countUsers。
     ///
     /// Reads: app.users
-    fn count_users(&self) -> Result<i64, hozo_runtime::Error>;
+    fn count_users(&self) -> Result<i64, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.countUsers"))
+    }
 
     /// helper は外の手伝い
-    fn helper(&self, name: &String) -> Result<(), hozo_runtime::Error>;
+    fn helper(&self, name: &String) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.helper"))
+    }
 
     /// outer は op app.outer。
     ///
     /// Reads: app.users
-    fn outer(&self) -> Result<i64, hozo_runtime::Error>;
+    fn outer(&self) -> Result<i64, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.outer"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。

@@ -25,13 +25,21 @@ impl WarrantyKind {
 }
 
 /// WarrantyKindCases は分類 app.WarrantyKind のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait WarrantyKindCases {
     /// standard はケース Standard の述語。
-    fn standard(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+    fn standard(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.WarrantyKind.Standard"))
+    }
     /// yamada はケース Yamada の述語。
-    fn yamada(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+    fn yamada(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.WarrantyKind.Yamada"))
+    }
     /// type_ はケース Type の述語。
-    fn type_(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+    fn type_(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.WarrantyKind.Type"))
+    }
 }
 
 /// classify_warranty_kind は v を app.WarrantyKind で分類する。すべての述語を呼び、真になった数を数える。
@@ -64,11 +72,17 @@ impl Address {
 }
 
 /// AddressCases は分類 app.Address のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait AddressCases {
     /// valid はケース Valid の述語。
-    fn valid(&self, v: &String) -> Result<bool, hozo_runtime::Error>;
+    fn valid(&self, v: &String) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Address.Valid"))
+    }
     /// invalid はケース Invalid の述語。
-    fn invalid(&self, v: &String) -> Result<bool, hozo_runtime::Error>;
+    fn invalid(&self, v: &String) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Address.Invalid"))
+    }
 }
 
 /// classify_address は v を app.Address で分類する。すべての述語を呼び、真になった数を数える。
@@ -104,11 +118,17 @@ impl Life {
 }
 
 /// LifeCases は分類 app.Life のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait LifeCases {
     /// open はケース Open の述語。
-    fn open(&self, v: &Option<Order>) -> Result<bool, hozo_runtime::Error>;
+    fn open(&self, v: &Option<Order>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Life.Open"))
+    }
     /// closed はケース Closed の述語。
-    fn closed(&self, v: &Option<Order>) -> Result<bool, hozo_runtime::Error>;
+    fn closed(&self, v: &Option<Order>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Life.Closed"))
+    }
 }
 
 /// classify_life は v を app.Life で分類する。すべての述語を呼び、真になった数を数える。
@@ -145,15 +165,25 @@ impl Size {
 }
 
 /// SizeCases は分類 app.Size のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait SizeCases {
     /// big はケース Big の述語。
-    fn big(&self, v: &Shape) -> Result<bool, hozo_runtime::Error>;
+    fn big(&self, v: &Shape) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Size.Big"))
+    }
     /// small はケース Small の述語。
-    fn small(&self, v: &Shape) -> Result<bool, hozo_runtime::Error>;
+    fn small(&self, v: &Shape) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Size.Small"))
+    }
     /// flat はケース Flat の述語。
-    fn flat(&self, v: &Shape) -> Result<bool, hozo_runtime::Error>;
+    fn flat(&self, v: &Shape) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Size.Flat"))
+    }
     /// missing はケース Missing の述語。
-    fn missing(&self, v: &Shape) -> Result<bool, hozo_runtime::Error>;
+    fn missing(&self, v: &Shape) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Size.Missing"))
+    }
 }
 
 /// classify_size は v を app.Size で分類する。すべての述語を呼び、真になった数を数える。
@@ -189,13 +219,21 @@ impl Flag {
 }
 
 /// FlagCases は分類 app.Flag のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait FlagCases {
     /// on はケース On の述語。
-    fn on(&self, v: &bool) -> Result<bool, hozo_runtime::Error>;
+    fn on(&self, v: &bool) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Flag.On"))
+    }
     /// lit はケース Lit の述語。
-    fn lit(&self, v: &bool) -> Result<bool, hozo_runtime::Error>;
+    fn lit(&self, v: &bool) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Flag.Lit"))
+    }
     /// off はケース Off の述語。
-    fn off(&self, v: &bool) -> Result<bool, hozo_runtime::Error>;
+    fn off(&self, v: &bool) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Flag.Off"))
+    }
 }
 
 /// classify_flag は v を app.Flag で分類する。すべての述語を呼び、真になった数を数える。
@@ -230,13 +268,21 @@ impl Answer {
 }
 
 /// AnswerCases は分類 app.Answer のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait AnswerCases {
     /// yes はケース Yes の述語。
-    fn yes(&self, v: &Option<bool>) -> Result<bool, hozo_runtime::Error>;
+    fn yes(&self, v: &Option<bool>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Answer.Yes"))
+    }
     /// sure はケース Sure の述語。
-    fn sure(&self, v: &Option<bool>) -> Result<bool, hozo_runtime::Error>;
+    fn sure(&self, v: &Option<bool>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Answer.Sure"))
+    }
     /// no はケース No の述語。
-    fn no(&self, v: &Option<bool>) -> Result<bool, hozo_runtime::Error>;
+    fn no(&self, v: &Option<bool>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Answer.No"))
+    }
 }
 
 /// classify_answer は v を app.Answer で分類する。すべての述語を呼び、真になった数を数える。
@@ -271,11 +317,17 @@ impl Found {
 }
 
 /// FoundCases は分類 app.Found のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait FoundCases {
     /// fresh はケース Fresh の述語。
-    fn fresh(&self, v: &Option<Order>) -> Result<bool, hozo_runtime::Error>;
+    fn fresh(&self, v: &Option<Order>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Found.Fresh"))
+    }
     /// stale はケース Stale の述語。
-    fn stale(&self, v: &Option<Order>) -> Result<bool, hozo_runtime::Error>;
+    fn stale(&self, v: &Option<Order>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Found.Stale"))
+    }
 }
 
 /// classify_found は v を app.Found で分類する。すべての述語を呼び、真になった数を数える。
@@ -365,11 +417,17 @@ impl Stage {
 }
 
 /// StageCases は分類 app.Stage のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait StageCases {
     /// draft はケース Draft の述語。
-    fn draft(&self, v: &Order) -> Result<bool, hozo_runtime::Error>;
+    fn draft(&self, v: &Order) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Stage.Draft"))
+    }
     /// accepted はケース Accepted の述語。
-    fn accepted(&self, v: &Order) -> Result<bool, hozo_runtime::Error>;
+    fn accepted(&self, v: &Order) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Stage.Accepted"))
+    }
 }
 
 /// classify_stage は v を app.Stage で分類する。すべての述語を呼び、真になった数を数える。
