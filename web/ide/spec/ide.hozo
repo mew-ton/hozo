@@ -150,9 +150,12 @@ namespace hozo.ide.review.requirements {
 namespace hozo.ide.authoring.decisions {
   model Decision {}
   model DecisionList {}
+  model Alternative {}
 
+  /** 提案の状態で入る */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn addDecision(list: DecisionList, text: string): Decision;
+  /** 提案の間だけ、直せる */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editDecision(decision: Decision, text: string): Decision;
   @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -160,17 +163,27 @@ namespace hozo.ide.authoring.decisions {
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editConsequence(decision: Decision, consequence: string): Decision;
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn editAlternatives(decision: Decision, alternatives: string[]): Decision;
+  export fn addAlternative(decision: Decision, text: string): Alternative;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editAlternative(alternative: Alternative, text: string): Alternative;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeAlternative(alternative: Alternative);
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn accept(decision: Decision, said: string): Decision;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn reject(decision: Decision, said: string): Decision;
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn supersede(decision: Decision, successors: Decision[]): Decision;
-  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn deprecate(decision: Decision): Decision;
+  /** 決定を覆す: 新しい決定を足し、古い決定を置き換え済みにする */
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn amend(decision: Decision, amended: Decision[]): Decision;
+  export fn supersede(decision: Decision, text: string): Decision;
+  /** 決定の一部を直す新しい決定を足す。古い決定は、直された部分のほかは効いたまま */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn amend(decision: Decision, text: string): Decision;
+  /** 決定をケースごと消し、それを指す所をなくす */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeDecision(decision: Decision);
+  /** 宣言の形を決めた決定として結ぶ */
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn linkToDecision(decision: Decision, element: hozo.ide.authoring.requirements.DesignElement);
   @prd.usecase.of(hozo.ide.Actor.Designer)
