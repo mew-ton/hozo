@@ -824,7 +824,7 @@ namespace hozo.decisions {
      * @adr.alternative `Rule.RES_REQ6` を広げて、同じコードで断る: 「同じ名前が二つある」と「名前が、紛らわしく違う」は、直し方が違い
      *   （一方を消すか、名前を変えるか）、コードが一つだと、メッセージを読むまで、見分けられない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR416;
   }
 }
