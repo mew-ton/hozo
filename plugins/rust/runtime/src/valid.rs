@@ -434,4 +434,14 @@ mod tests {
     fn pattern_panics_on_bad_regex() {
         Pattern::new("(").is_match("");
     }
+
+    // クレート regex が作れない大きさの正規表現（作った後の大きさの上限は、regex の既定の 10 MiB）は、初めて使うときに、
+    // 正規表現を名指しして、パニックする（plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ5 の
+    // 「正規表現を、何で作るか」。決定 RUSTVALID_ADR10）。rust-valid が出すテストは、これで落ちる
+    #[test]
+    #[should_panic(expected = r#"正規表現 "(?:[\\x{80}-\\x{10FFFF}]{1000}){1000}" を作れない: "#)]
+    fn a_pattern_over_the_size_limit_panics_on_first_use() {
+        static TOO_LARGE: Pattern = Pattern::new(r"(?:[\x{80}-\x{10FFFF}]{1000}){1000}");
+        let _ = TOO_LARGE.is_match("");
+    }
 }
