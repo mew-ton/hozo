@@ -1628,10 +1628,10 @@ namespace hozo.decisions {
      * @adr.context 決定 GO_ADR80 は、決定 LANG_ADR143（同じ名前のキーを二度持つオブジェクトは、読めない値）に従い、runtime が
      *   キーと値に分けるときに重なりを確かめ（`jsonSplit`）、`unknown` の値は、`encoding/json` に渡す前に、中のオブジェクトを
      *   入れ子の中まで確かめていた（`jsonUnique`）。決定 LANG_ADR167 は、重なりの読み方を、約束から外し、基底の読み方に任せた。
-     * @adr.consequence 同じキーを二度持つ JSON は、どの位置でも、後の値で読める（前の値が、型に合わなくても）。相乗り `go-http` が、項目の形の request body の
-     *   一番外のオブジェクトを、`encoding/json` で読む所とも、同じ読み方になる。runtime から、`jsonUnique` は、なくなる。
-     * @adr.alternative 重なりを、基底の読み方として、読めない値にし続ける: runtime の外で `encoding/json` が読む所（相乗りが
-     *   じかに読む所、`encoding/json` に、そのまま渡す値の中）は、後の値で読むので、同じ基底の中で、位置によって読み方が分かれる
+     * @adr.consequence 同じキーを二度持つ JSON は、どの位置でも、後の値で読める（前の値が、型に合わなくても）。runtime から、
+     *   `jsonUnique` は、なくなる。
+     * @adr.alternative 重なりを、基底の読み方として、読めない値にし続ける: `encoding/json` に、そのまま渡す値の中は、後の値で
+     *   読むので、同じ基底の中で、位置によって読み方が分かれる
      */
     @adr.proposed
     GO_ADR97;
