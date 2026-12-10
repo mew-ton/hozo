@@ -235,13 +235,13 @@ type Related struct {
 | TESTS-3 | `TESTS_REQ3` |
 | LSP-1 | `LSP_REQ1` |
 | LSP-2 | `LSP_REQ2` |
-| GOEMIT-1 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-2 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-3 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-4 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-5 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-6 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-INTERNAL | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-1 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-2 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-3 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-4 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-5 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-6 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-INTERNAL | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
 | SYNTAX | `SYN_REQ3` |
 | IO | `IO_REQ1` |
 | PLUGIN | `PLG_REQ4` |

@@ -268,14 +268,6 @@ namespace hozo.decisions {
     MAIN_ADR35;
 
     /**
-     * 出力をプラグインに移したことによる規則の ID: 新しいものは CFG-19〜CFG-22、GO-1〜GO-6、GO-INTERNAL、GOVALID-1〜GOVALID-7、GOSQL-1〜GOSQL-6、GOHTTP-1〜GOHTTP-10、CLI-6〜CLI-8。CFG-8、CFG-11、PLG-3、GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL は欠番。MAN-4 から、`language` の名前の一覧をなくした
-     *
-     * 持ち主: `docs/config.md`「診断」、`docs/plugin-protocol.md`「診断」、それぞれのプラグインの文書の「診断」
-     */
-    @adr.accepted
-    MAIN_ADR36;
-
-    /**
      * hozoc 自身は `go` + `go-valid` + `go-cli` で生成し、`proc` の例外の型のために `proc` の単位を置く。`cli.hozo` の `check` / `emit` / `lsp` に `export` を付け、`Select` と `Wrap` をなくす
      *
      * 持ち主: `docs/cli.md`「cli.hozo」「手で書くもの」
