@@ -12,7 +12,9 @@
 //!
 //! キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形（feature
 //! `arbitrary_precision`）なので、JSON の字に書いてあっても、数として読む（決定 RUST_ADR85）: `unknown` の位置では、値が数の字の
-//! 文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。整数の位置では、値が整数の形なら、その整数。
+//! 文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。整数の位置では、値が整数の字なら、その整数。そのほかの
+//! 型の位置では、その型の読み方のまま。union の値の中では、どの位置でも、先に `unknown` として読む。最初のキーでなければ、
+//! ほかのオブジェクトと同じ。位置ごとの読み方の全体は、`plugins/rust/spec/decisions/d000.hozo` の決定 RUST_ADR85。
 
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::ser::{SerializeMap, SerializeSeq, Serializer};
@@ -694,8 +696,17 @@ impl<'de> Deserializer<'de> for &'de Tree {
         deserialize_char deserialize_str deserialize_string deserialize_bytes deserialize_byte_buf deserialize_unit
     }
 
+    // オブジェクトを読む頼み（model、インデックスの model）に、預かった数は、渡さない: `number_any` は、数を、数の表（`visit_map`）
+    // として渡すことがあり、オブジェクトを読む側が、それを、キー一つのオブジェクトとして受けてしまう。
+    fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        match self {
+            Tree::Leaf(serde_json::Value::Number(_)) => Err(de::Error::invalid_type(de::Unexpected::Other("数"), &v)),
+            _ => self.deserialize_any(v),
+        }
+    }
+
     serde::forward_to_deserialize_any! {
-        unit_struct seq tuple tuple_struct map struct identifier ignored_any
+        unit_struct seq tuple tuple_struct struct identifier ignored_any
     }
 }
 
