@@ -1521,7 +1521,7 @@ namespace hozo.rustbase {
      *
      * ### カバレッジを読む
      *
-     * 基底 `rust` は、direction `coverage`（`plugins/language/docs/plugin-protocol.md`「coverage」）を実装する。読むのは、LCOV の形（決定 RUST_ADR75。CI で、道具が出した LCOV を読んで確かめるのは、未決: #528）。
+     * 基底 `rust` は、direction `coverage`（`plugins/language/docs/plugin-protocol.md`「coverage」）を実装する。読むのは、LCOV の形（決定 RUST_ADR75）。テストは、手で書いた LCOV のほかに、`cargo llvm-cov` が実際に出した LCOV も読む（決定 REPO_ADR164）。
      *
      * ```bash
      * cargo llvm-cov --workspace --lcov --output-path lcov.info
