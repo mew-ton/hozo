@@ -708,7 +708,7 @@ namespace hozo.rustbase {
      * - 既定の中身は、一行: `Err(hozo_runtime::Error::unwritten("<FQN>"))`。`<FQN>` は、`Leaves` では葉の op の FQN、`<C>Cases` では
      *   `<分類の FQN>.<ケース>`（`shop.WarrantyKind.Standard`）。
      * - 既定の中身は、引数を使わないので、trait の前に `#[allow(unused_variables)]` を付ける（文書のコメントの後ろ）。引数の名前は、
-     *   既定の中身のないときと同じ。
+     *   `Leaves` では op の引数の名前（Requirement.RUST_REQ6（op の形））、`<C>Cases` では `v`（「分類」）。
      * - `hozo_runtime::Error::unwritten` が返す失敗は、仕様の例外ではない。表示（`Display`）は `<FQN>: まだ中身がない`、`Debug` は `Unwritten(<FQN>)`。
      * - 状態の単位（`<状態>State`、述語で決まる状態の分類の `<C>State`）と、継ぎ目（`Seams`）は、相乗りのプラグインも実装するので、
      *   既定の中身を持たない。
