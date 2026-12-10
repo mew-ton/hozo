@@ -1,4 +1,4 @@
-// rust-valid 自身の要求（決定 RUSTVALID_ADR1）。名前空間 hozo.rustvalid。**持ち主は、このファイル**: rust-valid が出す Rust のコード（型ごとの
+// rust-valid 自身の要求。名前空間 hozo.rustvalid。**持ち主は、このファイル**: rust-valid が出す Rust のコード（型ごとの
 // 確かめるメソッド rust_valid_validate）の形と振る舞い、生成したコードが使う hozo-runtime の名前（hozo_runtime::Validate、ValidationError、Violation と、
 // モジュール hozo_runtime::valid）の形、仕様を断る決まりは、ここのケースの説明が言う。形を、なぜ、そう決めたかの持ち主は、決定
 // （plugins/rust-valid/spec/decisions/）。制約が、どの値を通すかと、どの型の値を、どの順に確かめ、違反をどう返すか（言語に依らない約束）の
