@@ -22,14 +22,6 @@ func (RequirementMethodCollision) HozoException() string {
 
 var _ runtime.Exception = RequirementMethodCollision{}
 
-// FlowNotSupported: 位置は、そのフローの op
-type FlowNotSupported struct{}
-
-func (FlowNotSupported) Error() string         { return "hozo.rustdesign.FlowNotSupported" }
-func (FlowNotSupported) HozoException() string { return "hozo.rustdesign.FlowNotSupported" }
-
-var _ runtime.Exception = FlowNotSupported{}
-
 // NothingToTest: 位置は、名前空間 N
 type NothingToTest struct{}
 
@@ -47,3 +39,43 @@ func (UnreferencedRequirement) HozoException() string {
 }
 
 var _ runtime.Exception = UnreferencedRequirement{}
+
+// FlowWithoutExport: 位置は、その op
+type FlowWithoutExport struct{}
+
+func (FlowWithoutExport) Error() string         { return "hozo.rustdesign.FlowWithoutExport" }
+func (FlowWithoutExport) HozoException() string { return "hozo.rustdesign.FlowWithoutExport" }
+
+var _ runtime.Exception = FlowWithoutExport{}
+
+// FlowWithoutWiring: メッセージに、本体を持たないのか、`never` を返すのか（`never` を返す op は、本体も持たないので、`never` の方）を示す。位置は、その op
+type FlowWithoutWiring struct{}
+
+func (FlowWithoutWiring) Error() string         { return "hozo.rustdesign.FlowWithoutWiring" }
+func (FlowWithoutWiring) HozoException() string { return "hozo.rustdesign.FlowWithoutWiring" }
+
+var _ runtime.Exception = FlowWithoutWiring{}
+
+// FlowCallsNonUsecase: メッセージに、呼んだ先を示す。位置は、フローの op
+type FlowCallsNonUsecase struct{}
+
+func (FlowCallsNonUsecase) Error() string         { return "hozo.rustdesign.FlowCallsNonUsecase" }
+func (FlowCallsNonUsecase) HozoException() string { return "hozo.rustdesign.FlowCallsNonUsecase" }
+
+var _ runtime.Exception = FlowCallsNonUsecase{}
+
+// UsecaseBesideFlow: メッセージに、その名前空間の、最初のフローを示す。位置は、`@prd.usecase.of` の付いた op
+type UsecaseBesideFlow struct{}
+
+func (UsecaseBesideFlow) Error() string         { return "hozo.rustdesign.UsecaseBesideFlow" }
+func (UsecaseBesideFlow) HozoException() string { return "hozo.rustdesign.UsecaseBesideFlow" }
+
+var _ runtime.Exception = UsecaseBesideFlow{}
+
+// FlowCaseCollision: メッセージに、当たった二つのフローと、型の名前を示す。位置は、後に宣言したフローの op
+type FlowCaseCollision struct{}
+
+func (FlowCaseCollision) Error() string         { return "hozo.rustdesign.FlowCaseCollision" }
+func (FlowCaseCollision) HozoException() string { return "hozo.rustdesign.FlowCaseCollision" }
+
+var _ runtime.Exception = FlowCaseCollision{}

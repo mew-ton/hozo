@@ -20,7 +20,7 @@ func (FlowWithoutWiring) HozoException() string { return "hozo.godesign.FlowWith
 
 var _ runtime.Exception = FlowWithoutWiring{}
 
-// FlowCallsNonUsecase: メッセージに、呼んだ先を示す。呼んだ先ごとに、一つ（同じ先を二度呼んでも、一つ）。位置は、フローの op
+// FlowCallsNonUsecase: メッセージに、呼んだ先を示す。位置は、フローの op
 type FlowCallsNonUsecase struct{}
 
 func (FlowCallsNonUsecase) Error() string         { return "hozo.godesign.FlowCallsNonUsecase" }

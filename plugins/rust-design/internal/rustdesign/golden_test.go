@@ -20,17 +20,23 @@ import (
 // このファイルは、plugins/rust-design/spec/rust-design.hozo の要求を確かめる関数（requirements_test.go が、要求ごとに呼ぶ）: 出力のゴールデンと、
 // どの入力にも言える形、基底 rust の出力と合わせてコンパイルできること、生成した口を動かす振る舞い（testdata/reqs/behavior.rs）、診断と warning。
 
-// golden は、入力 reqs（plugins/rust-design/spec/rust-design.hozo の Requirement.RUSTDESIGN_REQ2〜RUSTDESIGN_REQ4 の各行）の出力が、ゴールデン
-// testdata/reqs/expected/ とバイト単位で同じこと、どの入力にも言える形（checkShape）であること、同じ View から同じバイト列を返すこと、基底 rust の
-// 出力と合わせてコンパイルできる（rusttest.Build: rustfmt --check、clippy、cargo check）ことを確かめる。
+// golden は、入力 reqs（plugins/rust-design/spec/rust-design.hozo の Requirement.RUSTDESIGN_REQ2〜RUSTDESIGN_REQ4 の各行）を、goldenOf で確かめる。
 func golden(t *testing.T) {
 	t.Helper()
-	t.Run("golden/reqs", func(t *testing.T) {
+	goldenOf(t, "reqs")
+}
+
+// goldenOf は、入力 name の出力が、ゴールデン testdata/<name>/expected/ とバイト単位で同じこと、どの入力にも言える形（checkShape）であること、
+// 同じ View から同じバイト列を返すこと、基底 rust の出力と合わせてコンパイルできる（rusttest.Build: rustfmt --check、clippy、cargo check）ことを
+// 確かめる。
+func goldenOf(t *testing.T, name string) {
+	t.Helper()
+	t.Run("golden/"+name, func(t *testing.T) {
 		t.Parallel()
-		views := loadViews(t, "reqs")
-		files := emitFixture(t, "reqs")
+		views := loadViews(t, name)
+		files := emitFixture(t, name)
 		checkShape(t, files)
-		compareTree(t, "reqs", files)
+		compareTree(t, name, files)
 		again, _, _ := emitViews(t, views)
 		if len(again) != len(files) {
 			t.Errorf("二度目の出力のファイルの数が違う: %d と %d", len(files), len(again))
@@ -128,7 +134,7 @@ func methods(content string) []string {
 	return out
 }
 
-// labels は、rust_design.rs の、run_requirements のケースの名前（並びのまま）。
+// labels は、rust_design.rs の、run_flows と run_requirements のケースの名前（並びのまま）。
 func labels(content string) []string {
 	var out []string
 	for _, m := range regexp.MustCompile(`(?m)^    s\.case\("([^"]*)", \|\| \{$`).FindAllStringSubmatch(content, -1) {
@@ -243,7 +249,11 @@ func designs(t *testing.T) {
 var diagnosticFixtures = []struct{ name, code string }{
 	{"rustdesign5", codeOption},
 	{"rustdesign6", codeMethod},
-	{"rustdesign7", codeFlow},
+	{"rustdesign11", codeFlowExport},
+	{"rustdesign12", codeFlowShape},
+	{"rustdesign13", codeFlowCalls},
+	{"rustdesign14", codeFlowHome},
+	{"rustdesign15", codeFlowCase},
 }
 
 // warningFixtures は、warning を返す入力（testdata/<名前>/）。期待する warning は testdata/<名前>/expected/warnings.txt（形は errors.txt と同じ）。
@@ -298,7 +308,7 @@ func TestErrorCodes(t *testing.T) {
 	}
 }
 
-// rejects は、断る要求のテスト（requirements_test.go の RUSTDESIGN_REQ5〜RUSTDESIGN_REQ7）が呼ぶ: 入力 name が、エラーコード code だけで
+// rejects は、断る要求のテスト（requirements_test.go の RUSTDESIGN_REQ5、RUSTDESIGN_REQ6、RUSTDESIGN_REQ11〜RUSTDESIGN_REQ15）が呼ぶ: 入力 name が、エラーコード code だけで
 // 断られ、診断（コード、位置、メッセージ）がゴールデンと同じであること。診断を返した出力が、ファイルも warning も返さないことは、emitViews が
 // 確かめる。
 func rejects(t *testing.T, name, code string) {
@@ -433,5 +443,82 @@ func TestHandler(t *testing.T) {
 	}
 	if _, err := h.Coverage(nil); err != sdk.ErrUnsupported {
 		t.Errorf("Coverage: err = %v, want unsupported", err)
+	}
+}
+
+// flowTargets は Requirement.RUSTDESIGN_REQ1（対象）と、約束 prd.contracts.FlowTests.Flows: フローは、単位の対象の op のうち prd.business.flow の
+// 付いたもので、宣言順に、要求より先に並ぶ。フローだけの単位（solo）も、口を出す。
+func flowTargets(t *testing.T) {
+	files := emitFixture(t, "flows")
+	for p, want := range map[string][]string{
+		"src/flows/rust_design.rs": {"flows.checkout", "flows.ping", "flows.rename", "flows.branch", "flows.lookup", "design.Req.R1"},
+		"src/solo/rust_design.rs":  {"solo.once"},
+	} {
+		if got := labels(files[p]); strings.Join(got, " ") != strings.Join(want, " ") {
+			t.Errorf("%s のケース = %v, want %v", p, got, want)
+		}
+	}
+	if len(files) != 4 {
+		t.Errorf("ファイル = %v, want rust_design.rs が二つと、テストの対応表が二つ（基底だけの単位 act には、出さない）", sortedPaths(files))
+	}
+}
+
+// flowCases は Requirement.RUSTDESIGN_REQ10（E2E テストの口）の、どの入力にも言える形: <Op>FlowCase の構造体は、フローごとに一つで、最後の
+// 二つのフィールドが given と then。FlowCases のメソッドは、フローの Ops のメソッドの名前で、<Op>FlowCase を返す。
+func flowCases(t *testing.T) {
+	files := emitFixture(t, "flows")
+	content := files["src/flows/rust_design.rs"]
+	structs := regexp.MustCompile(`(?m)^pub struct (\w+)FlowCase \{\n((?:    .*\n)*)\}$`).FindAllStringSubmatch(content, -1)
+	var got []string
+	for _, m := range structs {
+		got = append(got, m[1])
+		fields := regexp.MustCompile(`(?m)^    pub (\w+):`).FindAllStringSubmatch(m[2], -1)
+		n := len(fields)
+		if n < 2 || fields[n-2][1] != "given" || fields[n-1][1] != "then" {
+			t.Errorf("%sFlowCase の最後のフィールドが、given、then でない", m[1])
+		}
+	}
+	if want := []string{"Checkout", "Ping", "Rename", "Branch", "Lookup"}; strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("<Op>FlowCase = %v, want %v", got, want)
+	}
+	var methods []string
+	for _, m := range regexp.MustCompile(`(?m)^    fn (\w+)\(&self\) -> (\w+)FlowCase;$`).FindAllStringSubmatch(content, -1) {
+		methods = append(methods, m[1]+":"+m[2])
+	}
+	if want := []string{"checkout:Checkout", "ping:Ping", "rename:Rename", "branch:Branch", "lookup:Lookup"}; strings.Join(methods, " ") != strings.Join(want, " ") {
+		t.Errorf("FlowCases のメソッド = %v, want %v", methods, want)
+	}
+	// given、then と当たる引数は、末尾に _
+	if !strings.Contains(content, "    pub given_: String,\n    pub then_: String,\n") {
+		t.Error("flows.rename の引数 given、then が、given_、then_ になっていない")
+	}
+}
+
+// flowTestMap は Requirement.RUSTDESIGN_REQ2（出力）の「テストの対応表」の、フローを持つ出力: 対応表は、出した rust_design.rs のテキストから、
+// rustlang.TestMap で作ったものと同じで、フローと要求のケースを、行の順に、一つずつ持つ。
+func flowTestMap(t *testing.T) {
+	files := emitFixture(t, "flows")
+	for _, dir := range []string{"src/flows", "src/solo"} {
+		source := dir + "/rust_design.rs"
+		tests, err := rustlang.TestMap(source, files[source])
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := sdk.TestMapFile(dir, TranspilerName, tests)
+		if got := files[want.Path]; got != want.Content {
+			t.Errorf("%s = %q, want %q", want.Path, got, want.Content)
+		}
+		if got, n := len(tests), len(labels(files[source])); got != n || got == 0 {
+			t.Errorf("%s の対応表のテストの数 = %d, want ケースの数 %d", want.Path, got, n)
+		}
+	}
+}
+
+// quietWithFlows は Requirement.RUSTDESIGN_REQ8 と、約束 prd.contracts.RequirementTests.Empty: フローを持つ単位は、requirements が空でも
+// （入力 flows の単位 solo）、warning を返さない。
+func quietWithFlows(t *testing.T) {
+	_, diags, warnings := emitViews(t, loadViews(t, "flows"))
+	if len(diags) != 0 || len(warnings) != 0 {
+		t.Errorf("診断 = %+v、warning = %+v, want どちらもなし", diags, warnings)
 	}
 }
