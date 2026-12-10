@@ -135,3 +135,40 @@ fn exceptions_of_another_namespace_are_named_by_their_path() {
     let denied: Error = Denied {}.into();
     assert_eq!(denied.fqn(), Some("other.Denied"));
 }
+
+/// Blank は、何も書いていない葉の実装: どのメソッドも、作ったままの中身（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の
+/// 「作ったままの中身」）を使う。
+struct Blank;
+
+impl Leaves for Blank {}
+
+/// 書いていない葉は、まだ中身がないことを、葉の op の FQN で返す。仕様の例外ではない。
+#[test]
+fn an_unwritten_leaf_fails_with_its_fqn() {
+    let err = Blank.normalize(&"x".to_string()).unwrap_err();
+    assert_eq!(err.unwritten_fqn(), Some("app.normalize"));
+    assert_eq!(err.fqn(), None);
+    assert_eq!(err.to_string(), "app.normalize: まだ中身がない");
+    assert_eq!(format!("{err:?}"), "Unwritten(app.normalize)");
+    assert_eq!(
+        Blank.http_get(&None).unwrap_err().unwritten_fqn(),
+        Some("app.HTTPGet")
+    );
+}
+
+/// 書いたメソッドだけが、作ったままの中身を置き換える。配線は、書いていない葉の失敗を、そのまま返す。
+#[test]
+fn a_wiring_returns_the_failure_of_an_unwritten_leaf() {
+    struct Half;
+    impl Leaves for Half {
+        fn check_password(&self, _: &User, _: &Password) -> Result<(), Error> {
+            Ok(())
+        }
+    }
+    let fake = Rc::new(Fake::default());
+    let app = Impl::new(Rc::new(Half), fake.clone(), fake.clone());
+    let user = User { name: "a".into() };
+    app.check(&user, &Password("b".into())).unwrap();
+    let err = app.tidy(&" A ".to_string()).unwrap_err();
+    assert_eq!(err.unwritten_fqn(), Some("app.normalize"));
+}

@@ -44,31 +44,44 @@ pub trait Ops {
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
-/// 実装は Impl::new の引数 leaves に渡す。
+/// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait Leaves {
     /// check_password は合言葉を確かめる（人が書く）
     ///
     /// Throws: app.InvalidCredentials, app.Busy, t.Busy
-    fn check_password(&self, name: &String, password: &Password) -> Result<(), hozo_runtime::Error>;
+    fn check_password(&self, name: &String, password: &Password) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.checkPassword"))
+    }
 
     /// price は値段を付ける（人が書く）
-    fn price(&self, item: &Item, then: &i64) -> Result<i64, hozo_runtime::Error>;
+    fn price(&self, item: &Item, then: &i64) -> Result<i64, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.price"))
+    }
 
     /// pick は品物を選ぶ（人が書く）
-    fn pick(&self, id: &String) -> Result<Item, hozo_runtime::Error>;
+    fn pick(&self, id: &String) -> Result<Item, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.pick"))
+    }
 
     /// find は品物を引く（人が書く）
-    fn find(&self, id: &String) -> Result<Item, hozo_runtime::Error>;
+    fn find(&self, id: &String) -> Result<Item, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.find"))
+    }
 
     /// fetch は品物を取ってくる（人が書く）
     ///
     /// Throws: t.Late
-    fn fetch(&self, id: &String) -> Result<Option<Item>, hozo_runtime::Error>;
+    fn fetch(&self, id: &String) -> Result<Option<Item>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.fetch"))
+    }
 
     /// ping は呼びかける（人が書く）
     ///
     /// Throws: t.Cut
-    fn ping(&self, host: &String) -> Result<(), hozo_runtime::Error>;
+    fn ping(&self, host: &String) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.ping"))
+    }
 }
 
 /// MailOps は名前空間 mail の op のうち、この名前空間の配線が呼ぶもの。実装は Impl::new の引数 mail に渡す。

@@ -24,13 +24,21 @@ impl Standing {
 }
 
 /// StandingCases は分類 app.Standing のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait StandingCases {
     /// pending はケース Pending の述語。
-    fn pending(&self, v: &Payment) -> Result<bool, hozo_runtime::Error>;
+    fn pending(&self, v: &Payment) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Standing.Pending"))
+    }
     /// held はケース Held の述語。
-    fn held(&self, v: &Payment) -> Result<bool, hozo_runtime::Error>;
+    fn held(&self, v: &Payment) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Standing.Held"))
+    }
     /// settled はケース Settled の述語。
-    fn settled(&self, v: &Payment) -> Result<bool, hozo_runtime::Error>;
+    fn settled(&self, v: &Payment) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Standing.Settled"))
+    }
 }
 
 /// classify_standing は v を app.Standing で分類する。すべての述語を呼び、真になった数を数える。
@@ -63,11 +71,17 @@ impl Inner {
 }
 
 /// InnerCases は分類 app.Inner のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait InnerCases {
     /// deep はケース Deep の述語。
-    fn deep(&self, v: &Payment) -> Result<bool, hozo_runtime::Error>;
+    fn deep(&self, v: &Payment) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Inner.Deep"))
+    }
     /// shallow はケース Shallow の述語。
-    fn shallow(&self, v: &Payment) -> Result<bool, hozo_runtime::Error>;
+    fn shallow(&self, v: &Payment) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Inner.Shallow"))
+    }
 }
 
 /// classify_inner は v を app.Inner で分類する。すべての述語を呼び、真になった数を数える。
@@ -101,11 +115,17 @@ impl Found {
 }
 
 /// FoundCases は分類 app.Found のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait FoundCases {
     /// fresh はケース Fresh の述語。
-    fn fresh(&self, v: &Option<Payment>) -> Result<bool, hozo_runtime::Error>;
+    fn fresh(&self, v: &Option<Payment>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Found.Fresh"))
+    }
     /// stale はケース Stale の述語。
-    fn stale(&self, v: &Option<Payment>) -> Result<bool, hozo_runtime::Error>;
+    fn stale(&self, v: &Option<Payment>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Found.Stale"))
+    }
 }
 
 /// classify_found は v を app.Found で分類する。すべての述語を呼び、真になった数を数える。
@@ -140,11 +160,17 @@ impl Batch {
 }
 
 /// BatchCases は分類 app.Batch のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait BatchCases {
     /// whole はケース Whole の述語。
-    fn whole(&self, v: &Option<Vec<Payment>>) -> Result<bool, hozo_runtime::Error>;
+    fn whole(&self, v: &Option<Vec<Payment>>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Batch.Whole"))
+    }
     /// part はケース Part の述語。
-    fn part(&self, v: &Option<Vec<Payment>>) -> Result<bool, hozo_runtime::Error>;
+    fn part(&self, v: &Option<Vec<Payment>>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Batch.Part"))
+    }
 }
 
 /// classify_batch は v を app.Batch で分類する。すべての述語を呼び、真になった数を数える。
@@ -177,11 +203,17 @@ impl Stage {
 }
 
 /// StageCases は分類 app.Stage のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait StageCases {
     /// draft はケース Draft の述語。
-    fn draft(&self, v: &Order) -> Result<bool, hozo_runtime::Error>;
+    fn draft(&self, v: &Order) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Stage.Draft"))
+    }
     /// accepted はケース Accepted の述語。
-    fn accepted(&self, v: &Order) -> Result<bool, hozo_runtime::Error>;
+    fn accepted(&self, v: &Order) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Stage.Accepted"))
+    }
 }
 
 /// classify_stage は v を app.Stage で分類する。すべての述語を呼び、真になった数を数える。
