@@ -1401,7 +1401,8 @@ mod tests {
 
     // 同じキーを二度持つオブジェクトは、後の値を読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ5 の「何で読むか」。
     // 決定 RUST_ADR84）: 前の値を消した JSON と、同じ値に読む。型に照らして読むオブジェクトの、どれでも。plugins/go/runtime の
-    // json_test.go の TestUnmarshalJSONDuplicateKeys と、同じ場合（入力は、読む型に合わせて違う）
+    // json_test.go の TestUnmarshalJSONDuplicateKeys と、同じ場合（入力は、読む型に合わせて違う。前の値が型に合わない場合は、
+    // 基底によって違い、このテストの終わりで、別に確かめる）
     #[test]
     fn duplicate_keys_read_the_later_value() {
         fn later<T: Json + PartialEq + fmt::Debug>(text: &str, same: &str) {
@@ -1411,10 +1412,9 @@ mod tests {
                 Err(e) => panic!("{e}（入力 {text}）"),
             }
         }
-        // model（使うキー、前の値が型に合わない、省略可能なキー、リテラルの型のキー、逃がした字、知らないキー）
+        // model（使うキー、省略可能なキー、リテラルの型のキー、逃がした字、知らないキー）
         for (text, same) in [
             (r#"{"kind":"line","id":1,"id":7}"#, r#"{"kind":"line","id":7}"#),
-            (r#"{"kind":"line","id":"x","id":7}"#, r#"{"kind":"line","id":7}"#),
             (
                 r#"{"kind":"line","id":7,"note":"a","note":null}"#,
                 r#"{"kind":"line","id":7,"note":null}"#,
@@ -1431,6 +1431,13 @@ mod tests {
             &doc(LINE, "0", "{}", "null"),
         );
         later::<Vec<Point>>(r#"[{"x":1},{"x":2,"x":3}]"#, r#"[{"x":1},{"x":3}]"#);
+        // 前の値も、その位置の型で読む: 型に合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。基底 go は、
+        // 前の値を読まずに捨てるので、ここは、基底によって違う（決定 RUST_ADR84）
+        for text in [r#"{"kind":"line","id":"x","id":7}"#, r#"{"kind":"other","kind":"line","id":7}"#] {
+            assert!(from_str::<Line>(text).is_err(), "{text}");
+            assert!(from_str::<Tagged>(text).is_err(), "{text}");
+        }
+        assert!(from_str::<BTreeMap<String, i64>>(r#"{"k":"x","k":1}"#).is_err());
         later::<Option<Point>>(r#"{"x":2,"x":3}"#, r#"{"x":3}"#);
         later::<BTreeMap<String, String>>(r#"{"k":"v","k":"w"}"#, r#"{"k":"w"}"#);
         later::<BTreeMap<String, String>>(r#"{"k":"v","\u006b":"w"}"#, r#"{"k":"w"}"#);
@@ -1463,8 +1470,7 @@ mod tests {
             later::<Vec<Shape>>(&format!("[{text}]"), &format!("[{same}]"));
             later::<Doc>(&doc(LINE, "0", "{}", text), &doc(LINE, "0", "{}", same));
         }
-        // 印のキー: アームは、後の値で決める
-        later::<Tagged>(r#"{"kind":"other","kind":"line","id":7}"#, r#"{"kind":"line","id":7}"#);
+        // 印のキー: アームは、後の値で決める（後の値が、どのアームの印でもなければ、読めない値）
         later::<Tagged>(r#"{"kind":"line","id":7,"id":8}"#, r#"{"kind":"line","id":8}"#);
         assert!(from_str::<Tagged>(r#"{"kind":"line","kind":"other","id":7}"#).is_err());
         // 預かった値（union のアーム）の中の model も、後の値
@@ -1553,7 +1559,7 @@ mod tests {
         assert_eq!(both::<BTreeMap<i64, bool>>(r#"{"01":true}"#), None);
         assert_eq!(both::<BTreeMap<i64, bool>>(r#"{"a":true}"#), None);
         assert_eq!(both::<Point>(r#"{"x":1,"y":{"x":1,"x":2}}"#), Some(Point { x: 1 }));
-        assert_eq!(both::<Point>(r#"{"x":1,"x":1}"#), None);
+        assert_eq!(both::<Point>(r#"{"x":1,"x":2}"#), Some(Point { x: 2 }));
         assert_eq!(both::<Point>("[]"), None);
         assert_eq!(both::<Shape>(r#""any""#), Some(Shape::Any));
     }
