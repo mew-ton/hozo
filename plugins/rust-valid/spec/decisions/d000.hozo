@@ -1,33 +1,10 @@
-// トランスパイラ rust-valid の決定の記録（RUSTVALID_ADR1〜RUSTVALID_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ rust-valid の決定の記録（RUSTVALID_ADR2〜RUSTVALID_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ rust-valid の決定。RUSTVALID_ADR1〜RUSTVALID_ADR10 */
+  /** トランスパイラ rust-valid の決定。RUSTVALID_ADR2〜RUSTVALID_ADR10 */
   classify Decision000 of never {
-    /**
-     * 語彙 `valid` の制約を確かめる Rust のコードを出す相乗り `rust-valid` の持ち物は、`plugins/rust-valid/` に置く。
-     *
-     * | もの | 置き場 |
-     * |---|---|
-     * | 決定の記録（接頭語 `RUSTVALID`、名前は `RUSTVALID_ADR<番号>`） | `plugins/rust-valid/spec/decisions/` |
-     * | 要求（出力の形と、仕様を断る決まり。名前は `RUSTVALID_REQ<番号>`。名前空間 `hozo.rustvalid`） | `plugins/rust-valid/spec/rust-valid.hozo` |
-     * | マニフェスト（トランスパイラ `rust-valid`、言語 `rust`。`requires` は `rust` と `valid`。オプションなし） | `plugins/rust-valid/hozo-plugin.toml` |
-     * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-valid/`（Go のモジュール） |
-     * | 生成したコードが使う型と関数 | クレート `hozo-runtime`（`plugins/rust/runtime/`。形の持ち主は、要求 `Requirement.RUSTVALID_REQ6`） |
-     *
-     * - 言語に依らない振る舞い（確かめる型、確かめる順、違反の道）は、語彙 `valid` の約束 `valid.contracts.Check` に従う（決定 VALID_ADR8）。
-     *
-     * @adr.context 語彙 `valid` の制約を確かめる Rust のコードを出すトランスパイラは、なかった。作り直す hozoc（Rust）の仕様
-     *   （`main/spec/`）は、語彙 `valid` を使い、Rust の基底 `rust`（`plugins/rust/`）は、語彙に固有のものを出さない。
-     * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-valid`
-     *   （接頭語 `RUSTVALID`）が加わる。Go のモジュール `plugins/rust-valid` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。
-     * @adr.alternative 語彙 `valid` の制約を確かめるコードを、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo`
-     *   の頭の説明）
-     */
-    @adr.proposed
-    RUSTVALID_ADR1;
-
     /**
      * 確かめる関数は、クレート `hozo-runtime` のトレイト `hozo_runtime::Validate` のメソッド `fn validate(&self) -> Result<(), hozo_runtime::ValidationError>`
      * で、`rust-valid` は、`Validate` を持つ型ごとに、その `impl` を、相乗りのファイル `rust_valid.rs` に出す。
@@ -128,20 +105,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUSTVALID_ADR7;
-
-    /**
-     * `rust-valid` が確かめるメソッドを出す型は、語彙 `valid` の約束の、確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）の
-     * scalar、model、union の、すべて。`rust-valid` の中身（`plugins/rust-valid/internal/rustvalid`）は、規則を自分で計算せず、語彙のプラグインの
-     * 公開のパッケージ `plugins/valid/validvocab` の `Checked` と `Through` を import する。
-     *
-     * @adr.context `rust-valid` の中身は、どの型が確かめる型かを、自分で計算していた。確かめる型の規則の持ち主は、語彙 `valid` の約束
-     *   `valid.contracts.Check.Targets` で、その規則を Go のコードで計算したものは、`validvocab.Checked` が持つ（決定 VALID_ADR8）。
-     * @adr.consequence `rust-valid` が確かめる型は、`validvocab.Checked` の一つの計算で決まる。確かめる型の規則を変えるときは、約束のケースと `validvocab.Checked` を直せば、それを import する相乗りのどれにも効く。
-     * @adr.alternative 規則を、`rust-valid` の中身で、自分で計算する: 規則の文は一つでも、計算が二つあれば、食い違いは、それぞれの統合テストの
-     *   入力が、たまたま当たったときにしか見えない
-     */
-    @adr.proposed
-    RUSTVALID_ADR8;
 
     /**
      * `rust-valid` は、基底 `rust` の、型ごとの値を確かめる口を埋める相乗り: マニフェストの `[transpiler.language_options]` に `fills = ["validate"]`

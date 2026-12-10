@@ -1,9 +1,9 @@
-// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR7 */
+  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR8 */
   classify Decision000 of never {
     /**
      * `go-cli` の `Main` は `package main` ではなく、`Presenter` で表示を差し替えられる（「`@proc.stdio` の付いた op は `select` の `stops` に入れる」は、LANG_ADR17 でなくなった。その op は、基底が、人が実装する葉として出す）
@@ -112,5 +112,13 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GOCLI_ADR7;
+
+    /**
+     * リテラルの型を、まだ扱えない所は、`go-cli` が、自分の診断で断る: 今の CLI-3
+     *
+     * 別の案: フラグの形を、先に決めて、断らない
+     */
+    @adr.proposed
+    GOCLI_ADR8;
   }
 }

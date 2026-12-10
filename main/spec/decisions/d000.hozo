@@ -180,14 +180,6 @@ namespace hozo.decisions {
     MAIN_ADR22;
 
     /**
-     * （MAIN_ADR12 と同じ決定。MAIN_ADR12 にまとめた。番号は使い回さない）
-     *
-     * 持ち主: MAIN_ADR12
-     */
-    @adr.accepted
-    MAIN_ADR23;
-
-    /**
      * 予約語はフィールド名の位置に書ける。ほかの位置では予約語のまま
      *
      * 持ち主: `docs/grammar.md`「識別子」「決めたこと」
@@ -244,14 +236,6 @@ namespace hozo.decisions {
     MAIN_ADR30;
 
     /**
-     * MAIN_ADR308〜MAIN_ADR316 のための規則の ID: 新しいものは NS-5、READS-1、READS-2、THROWS-3、WIRE-9、CLS-4〜CLS-6、MATCH-8、TYPE-14〜TYPE-16、GOEMIT-6。NS-4 は欠番。TYPE-10、STATE-3、RES-5 は、同じ規則を今の書き方に合わせて書き直した
-     *
-     * 持ち主: `docs/check.md`「診断」、`docs/types.md`「診断」、`docs/resolve.md`「診断」。GOEMIT-6 は、MAIN_ADR36 で欠番にした
-     */
-    @adr.accepted
-    MAIN_ADR31;
-
-    /**
      * 型（model、scalar、union、exception）は、基底ごとに一度だけ出力し、使う側は import する。使う側に複製しない。出力のある名前空間は、自分の型をすべて出す。使う宣言の名前空間が、同じ基底の出力を持たなければエラー（CFG-22）で、足す単位をメッセージに示す。型の置き場は、自分の単位を先に、次に設定の順で最初の単位（P7、P8）
      *
      * 持ち主: `docs/config.md`「型の置き場」
@@ -284,14 +268,6 @@ namespace hozo.decisions {
     MAIN_ADR35;
 
     /**
-     * 出力をプラグインに移したことによる規則の ID: 新しいものは CFG-19〜CFG-22、GO-1〜GO-6、GO-INTERNAL、GOVALID-1〜GOVALID-7、GOSQL-1〜GOSQL-6、GOHTTP-1〜GOHTTP-10、CLI-6〜CLI-8。CFG-8、CFG-11、PLG-3、GOEMIT-1〜GOEMIT-6、GOEMIT-INTERNAL は欠番。MAN-4 から、`language` の名前の一覧をなくした
-     *
-     * 持ち主: `docs/config.md`「診断」、`docs/plugin-protocol.md`「診断」、それぞれのプラグインの文書の「診断」
-     */
-    @adr.accepted
-    MAIN_ADR36;
-
-    /**
      * hozoc 自身は `go` + `go-valid` + `go-cli` で生成し、`proc` の例外の型のために `proc` の単位を置く。`cli.hozo` の `check` / `emit` / `lsp` に `export` を付け、`Select` と `Wrap` をなくす
      *
      * 持ち主: `docs/cli.md`「cli.hozo」「手で書くもの」
@@ -314,14 +290,6 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR39;
-
-    /**
-     * LANG_ADR20、DB_ADR1〜DB_ADR4、GOSQL_ADR1、GOSQL_ADR2、MAIN_ADR39、LANG_ADR21、GO_ADR19 のための規則の ID: 新しいものは DEC-17、GOSQL-7〜GOSQL-15。DEC-1、DEC-2、EFF-3、READS-1、STATE-2、THROWS-3 は、同じ規則を、対象 `effect` と、デコレータが運ぶものを含む形に書き直した。欠番は増えない（GOSQL-5 は欠番のまま）
-     *
-     * 持ち主: `docs/check.md`「診断」、`docs/plugin-go-sqlite.md`「診断」
-     */
-    @adr.accepted
-    MAIN_ADR40;
 
     /**
      * `throws`、`effects`、`reads` の節の区切りは、`,` 一つ（op の節と、デコレータの宣言の節。`catches` を含む）。`throws A \| B`、`effects a \| b` は、書かない。三つの節は、どれも「起こりうるものの集まり」を言い、書き方は「どれか」と「どれも」を分けない: 「すべてを行う」と言うのは、デコレータの引数だけ（`@db.effects(a, b)`）。例外と、効果と、`read` を、同じ書き方にするため。`docs/grammar.md`「決めたこと」の二行を置き換える: 「`reads` の並びの区切りは `,`」の理由（`effects` と `throws` の `\|` は宣言の集合）と、「デコレータの宣言に `reads` / `effects` の節を書ける。区切りは op の節と同じ」の、`effects` は `\|` という部分。この決定が言うのは節だけ（デコレータの引数や、引数の型に書く `\|` は、節ではない）。設計書の書き方を変える（MAIN_ADR318）

@@ -348,9 +348,7 @@ namespace hozo.decisions {
     MAIN_ADR243;
 
     /**
-     * 相手の入口は、op ごとに、流れの端（本体）。Go のにせものは、名前空間ごと: 呼ぶ op が、どれも入口の名前空間だけを、にせものにする（`shop-server` の `client` → `server`）
-     *
-     * 別の案: 入口の op を一つでも呼べば、名前空間ごと、にせものにする。口を、op ごとに分ける
+     * 相手の入口は、op ごとに、流れの端（本体）
      */
     @adr.proposed
     MAIN_ADR244;

@@ -90,8 +90,6 @@ type Requirements interface {
 	// - `@db.json` の中の値の形（model のフィールド、配列の要素）は、`encoding/json` が、Go の型から決める（形の持ち主を語彙に置くか: 未決: #294）。その中の model のフィールドに、しまい方のデコレータは要らない（付いていても読まない）。
 	// - 表の model でない model のフィールドに付いた、しまい方のデコレータは、読まない（何も出さず、確かめない）。`@db.key`、`@db.unique`、`@db.ref` も同じ（`plugins/db/docs/plugin-db.md`「対象」）。
 	// - **しまい方は、語彙のプラグイン `db` が確かめない**（`plugins/db/docs/plugin-db.md`「しまい方」）: 設計だけの段階の仕様は、しまい方を、まだ言わない。表を、SQLite に出す go-sqlite が、出す単位の表の model に、求める。
-	//
-	// このケースの細部は、決定 GOHTTP_ADR10 が決めた。
 	// 指している設計: なし
 	GOSQL_REQ3(t *testing.T)
 	// GOSQL_REQ4 は、要求 hozo.gosqlite.Requirement.GOSQL_REQ4: 状態ごとの型。
@@ -324,7 +322,7 @@ type Requirements interface {
 	// | `db` を直に使う人のコード | `Conn` を通していない |
 	// | ほかの保存先の実装（人がメモリの上に書いた単位など） | DB ではない |
 	//
-	// - **入れ子**（トランザクションの中の op が、`@db.transaction` の付いた op を呼ぶ。同じ `db`。内側が、別の名前空間の op でも同じ）: 内側は、新しいトランザクションを始めずに、外側のものの中に SAVEPOINT を置く（決定 DB_ADR20。意味の持ち主は plugins/db/spec/db.hozo「read と効果」の `transaction`）。確定するのは、いちばん外側。内側が失敗すれば、内側がしたことだけが取り消される（`ROLLBACK TO`）。その失敗がいちばん外側の op の失敗になれば、すべてが取り消される。内側の失敗を、途中のデコレータが吸収して（`catches … recovers`）、外側が成功したときは、内側がしたことは残らず、外側の残りだけが確定する。
+	// - **入れ子**（トランザクションの中の op が、`@db.transaction` の付いた op を呼ぶ。同じ `db`。内側が、別の名前空間の op でも同じ）: 内側は、新しいトランザクションを始めずに、外側のものの中に SAVEPOINT を置く（決定 GOSQL_ADR20。意味の持ち主は plugins/db/spec/db.hozo「read と効果」の `transaction`）。確定するのは、いちばん外側。内側が失敗すれば、内側がしたことだけが取り消される（`ROLLBACK TO`）。その失敗がいちばん外側の op の失敗になれば、すべてが取り消される。内側の失敗を、途中のデコレータが吸収して（`catches … recovers`）、外側が成功したときは、内側がしたことは残らず、外側の残りだけが確定する。
 	// - 別の `db` の `DbSeams` を入れ子にすれば、`db` ごとに別のトランザクションになる（二つを一緒に確定する仕組みは、ない）。
 	// - トランザクションの分離のしかたは、`BeginTx(ctx, nil)`（ドライバの既定）。
 	// - **継ぎ目が掛かるのは、op の持ち主の名前空間の出力**（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ10` の「内側のフォルダと、別の名前空間」）で、これは変わらない: 別の名前空間 M の op を呼ぶ側（N）は、M の op の継ぎ目を持たない。名前空間をまたぐのは、トランザクションそのもの（`ctx` が運ぶ `*sql.Tx`）だけ。N の `@db.transaction` の op が M の op を呼べば、M の表のメソッドは、N の継ぎ目が始めたトランザクションで文を実行し、M の op が自分の `@db.transaction` を持っていれば、M の継ぎ目は、その中に SAVEPOINT を置く（入れ子）。

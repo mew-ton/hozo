@@ -733,7 +733,7 @@ namespace hozo.decisions {
     LANG_ADR90;
 
     /**
-     * 標準のプラグインの `interprets`: `go-valid` は `valid` の五つ、`go-http` は `http` の十一（`http.retry` を除く）、`go-sqlite` は `db` の二十（`db.transaction` は `seams`）、`go-cli` は `cli` の七つ、`go-design` は `prd.business.flow`、`prd.usecase.of`、`prd.ref`。基底 `go` は、持たない。`go-cli` と `go-http` が、確かめのために読む `valid` の制約は、書かない（解釈するのは、`requires` の `go-valid`）
+     * トランスパイラのマニフェストの `interprets` に書くのは、そのトランスパイラが解釈するデコレータ。確かめのために読むだけの、ほかの語彙のデコレータは、書かない（解釈するのは、`requires` に書いたトランスパイラ）
      *
      * 別の案: 読むものを、すべて書く
      */
@@ -789,15 +789,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     LANG_ADR97;
-
-    /**
-     * 標準の語彙のプラグインも、ほかのプラグインと同じに、探索で見つける。配り方は、別にしない。
-     *
-     * @adr.context docs/open.md は、この配り方を「決めていないこと」に挙げ、今の形の出どころとして、同じ文書の、確かめていない決定の表を
-     *   指していたが、その表に、行はなかった。REPO_ADR78 で、その表をなくしたので、今の形を、決定として足した。配り方を決めることは、未決の点のまま。
-     */
-    @adr.proposed
-    LANG_ADR98;
 
     /**
      * トランスパイラのマニフェストで、依存する相手は、鍵 requires に、名前で書く。相手は、トランスパイラか、プラグイン。**名前が、

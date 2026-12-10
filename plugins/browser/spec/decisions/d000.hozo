@@ -24,23 +24,12 @@ namespace hozo.decisions {
     BROWSER_ADR2;
 
     /**
-     * 標準の語彙 `browser.page` に、インデックスの model `browser.page.Query`（URL のクエリ。名前から、値の並びを引く）を足し、`@browser.page.query` を付ける状態の型にした（コーパスと、サンプル `order-app` の、`state query: single<browser.page.Query>;`）。`cli.hozo` には、`DiagnosticData` を足した
+     * 標準の語彙 `browser.page` に、インデックスの model `browser.page.Query`（URL のクエリ。名前から、値の並びを引く）を足し、`@browser.page.query` を付ける状態の型にした（コーパスと、サンプル `order-app` の、`state query: single<browser.page.Query>;`）
      *
      * 別の案: 使う名前空間ごとに、インデックスの model を宣言する
      */
     @adr.proposed
     BROWSER_ADR3;
-
-    /**
-     * 同梱の語彙の、名前空間のブロックに、説明のコメントを足した（`/** ブラウザの語彙: … *／ namespace browser`、`/** ページの語彙: … *／ namespace page`、`/** 製品の要求（PRD）の語彙: … *／ namespace prd`）。基底 `go` が出す `doc.go` の、パッケージの説明が、それになる（前は「Package page は名前空間 page。」）
-     *
-     * 別の案: コメントを足さない
-     *
-     * 持ち主: `vocab/browser.hozo`、`vocab/prd.hozo`
-     * （元の行の、コメントを閉じる二字（* と /）は、コメントが、そこで終わるので、`*／` と書いた）
-     */
-    @adr.proposed
-    BROWSER_ADR4;
 
     /**
      * ブラウザの画面の設計は、言語の今の仕組み（状態、分類、効果の遷移、配線）で書き、語彙は、写す相手の技術ごとに二つに分ける:
