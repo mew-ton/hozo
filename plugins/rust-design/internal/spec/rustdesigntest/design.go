@@ -69,8 +69,8 @@ type Requirements interface {
 	//     空行。続けて、フローがあれば、フローごとの `<Op>FlowCase`（宣言順）、`FlowCases`、`run_flows`（形は `Requirement.RUSTDESIGN_REQ10`（E2E テストの口））。
 	//     要求があれば、`Requirements`、`run_requirements`（形は `Requirement.RUSTDESIGN_REQ3`（要求の、テストの入れ物の口））。宣言の間は、一行空ける。
 	//   - 足す公開の名前は、`<Op>FlowCase`、`FlowCases`、`run_flows`、`Requirements`、`run_requirements`。相乗りのファイルは、自分のモジュールなので、基底の
-	//     名前とも、ほかの相乗りの名前とも、当たらない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。`<Op>FlowCase` どうしが
-	//     当たる仕様は、フローの op の名前が、大文字・小文字と `_` だけ違う仕様で、言語の検査（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`）が断る。人のコードは、`<N のパス>::rust_design::run_flows` の
+	//     名前とも、ほかの相乗りの名前とも、当たらない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。`<Op>FlowCase` どうしは、
+	//     当たらない（決定 RUSTDESIGN_ADR8）。人のコードは、`<N のパス>::rust_design::run_flows` の
 	//     ように書く。
 	//   - 名前は、どれも、完全なパスで書く（`hozo_runtime::testing::Suite`、N の入口の口 `crate::flows::Ops`、型 `crate::shop::Order`）。`use` は、書かない。
 	//     パスの作り方は、基底と同じ（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「モジュールとパス」）で、`rustlang.Types` で求める。
