@@ -3,7 +3,7 @@
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR83 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR84 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -2326,23 +2326,30 @@ namespace hozo.decisions {
      * - JSON の読み手は、`serde_json`。Rust の標準ライブラリは、JSON の読み手を持たず、`serde_json` は、事実上標準の読み手
      *   （serde の読み書きの形に乗り、Rust の JSON を扱うクレートの多くが、これを使う）。字にならない並びと、入れ子の深さは、
      *   `serde_json` の扱い。
-     * - 同じキーが二度あるオブジェクトは、後の値を読む（`serde_json::Value` と同じ）。model の `read_fields` は、キーが出るたびに、
-     *   前の値を置き換える。インデックスの model（`BTreeMap`）と、`unknown`（`serde_json::Value`）も、後の値を残す。union が
-     *   預かる値（`hozo-runtime` の中の木）は、重なったキーを、書いてあった順に持ち、アームを決める印のキーの値と、決め手のキーは、
-     *   後の値で見る。
+     * - 同じキーが二度あるオブジェクトは、後の値を読む。model の `read_fields` と、インデックスの model（`BTreeMap`）は、キーが
+     *   出るたびに、値を、その位置の型で読み、前の値を置き換える。前の値も、型に合わなければ（リテラルの型のフィールドなら、
+     *   値が違えば）、読めない値（`{"id":"x","id":7}` は、`id` が整数のフィールドなら、読めない）。`unknown`
+     *   （`serde_json::Value`）は、`serde_json::Value` と同じく、前の値を捨てる。union が預かる値（`hozo-runtime` の中の木）は、
+     *   重なったキーを、書いてあった順に持ち、アームを決める印のキーの値と、決め手のキーは、後の値で見る。決まったアームの型で
+     *   読むときは、model と同じ。
      * - この読み方は、`hozo-runtime` のモジュール `json` の説明にも書く。
      *
      * @adr.context 決定 RUST_ADR33 は、決定 LANG_ADR143（同じ名前のキーを二度持つオブジェクトは、読めない値）に従い、
      *   `hozo-runtime` が、model（`read_fields` に渡す `MapAccess` の `Unique`）、インデックスの model、`unknown` で、重なりを
      *   断り、union のアームは、重なったキーの最初の値で決めていた。決定 LANG_ADR167 は、重なりの読み方を、約束から外し、基底の
      *   読み方に任せた。
-     * @adr.consequence 同じキーを二度持つ JSON は、どの位置でも、後の値で読める。決定 RUST_ADR33 のうち、同じキーを断る所と、
-     *   アームを最初の値で決める所は、当たらない。union が預かる値を木に読むこと（数を、読んだ字の並びで持つことを含む）は、
-     *   変わらない。
+     * @adr.consequence 同じキーを二度持つ JSON は、どの位置でも、前の値が、その位置の型で読めれば、後の値で読める。決定
+     *   RUST_ADR33 のうち、同じキーを断る所と、アームを最初の値で決める所と、決定 RUST_ADR65 のうち、フィールドのない model が
+     *   同じキーを断る所は、当たらない。前の値が型に合わない JSON は、基底 `go` では、後の値で読め（決定 GO_ADR97）、基底
+     *   `rust` では、読めない値で、基底によって分かれる（約束 `Base.JSON` が、重なりの読み方を、基底に任せる）。union が預かる
+     *   値を木に読むこと（数を、読んだ字の並びで持つことを含む）は、変わらない。
      * @adr.alternative 重なりを、serde の `derive` が出す読み方と同じに、誤りにする: `serde_json` 自身が、読む型によって、誤りに
      *   するか、後の値を残すかが分かれ、`unknown`（`serde_json::Value`）は、後の値を残す。基底の中で、位置によって読み方が分かれる
+     * @adr.alternative 前の値を、型で読まずに捨てる（`serde_json::Value` と同じ）: model のキーの値を、どれも、一度、木に預けてから、
+     *   後の値だけを、型で読むことになり、どの model を読むときも、木を作る手間が掛かる。入れ子の model では、外の model が預けた
+     *   木を、中の model が、もう一度、預け直す
      */
-    @adr.amends(Decision000.RUST_ADR33)
+    @adr.amends(Decision000.RUST_ADR33, Decision000.RUST_ADR65)
     @adr.proposed
     RUST_ADR84;
   }

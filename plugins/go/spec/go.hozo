@@ -356,7 +356,8 @@ namespace hozo.gobase {
      * - **何で読むか**（約束 `Base.JSON` の「読み手に任せる点」。決定 LANG_ADR167、GO_ADR97）: JSON の読み手は、Go の標準ライブラリの
      *   `encoding/json`。JSON の全体を、初めに `json.Valid` で確かめ、文字列（キーを含む）の字と、`unknown` の値の全体は、
      *   `encoding/json` で読む。構造体、インデックスの model のマップ、union のアームのオブジェクトは、runtime が自分で、キーと値に
-     *   分ける。同じキーが二度あれば、後の値を読む（`encoding/json` と同じ。union のアームを決める、印のキーと決め手のキーも）。
+     *   分ける。同じキーが二度あれば、後の値を読み、前の値は、型で読まずに捨てる（union のアームを決める、印のキーと決め手の
+     *   キーも。`unknown` の値の中は、`encoding/json` が、後の値を残す）。
      *   この読み方は、`runtime` のパッケージの説明（`plugins/go/runtime/doc.go`）にも書く。
      * - **キーがないとき**: フィールド（model のフィールドと、例外の引数）が省略可能かどうかは、基底が書いたタグ
      *   （Requirement.GO_REQ3（名前））で決める。タグが `json:"<名前>"`（`,omitempty` がない）なら、省略可能でないフィールドで、

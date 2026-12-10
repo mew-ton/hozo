@@ -3,7 +3,7 @@
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR96 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR97 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -1620,14 +1620,15 @@ namespace hozo.decisions {
      * - JSON の読み手は、Go の標準ライブラリの `encoding/json`。JSON の全体を、初めに `json.Valid` で確かめる。文字列（キーを
      *   含む）、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体は、`encoding/json` で読む。
      * - 構造体、インデックスの model のマップ、union のアームのオブジェクトは、runtime が自分で、キーと値に分ける。同じキーが二度
-     *   あれば、後の値を読む（`encoding/json` が、構造体とマップに読むときと同じ）。union のアームを決める、印のキーの値と、決め手の
-     *   キーも、後の値で見る。
+     *   あれば、後の値を読み、前の値は、型で読まずに捨てる（`{"id":"x","id":7}` は、`id` が整数のフィールドでも、7 と読む）。
+     *   union のアームを決める、印のキーの値と、決め手のキーも、後の値で見る。`unknown` の値の中のオブジェクトは、`encoding/json`
+     *   が、後の値を残す。
      * - この読み方は、`runtime` のパッケージの説明（`plugins/go/runtime/doc.go`）にも書く。
      *
      * @adr.context 決定 GO_ADR80 は、決定 LANG_ADR143（同じ名前のキーを二度持つオブジェクトは、読めない値）に従い、runtime が
      *   キーと値に分けるときに重なりを確かめ（`jsonSplit`）、`unknown` の値は、`encoding/json` に渡す前に、中のオブジェクトを
      *   入れ子の中まで確かめていた（`jsonUnique`）。決定 LANG_ADR167 は、重なりの読み方を、約束から外し、基底の読み方に任せた。
-     * @adr.consequence 同じキーを二度持つ JSON は、どの位置でも、後の値で読める。相乗り `go-http` が、項目の形の request body の
+     * @adr.consequence 同じキーを二度持つ JSON は、どの位置でも、後の値で読める（前の値が、型に合わなくても）。相乗り `go-http` が、項目の形の request body の
      *   一番外のオブジェクトを、`encoding/json` で読む所とも、同じ読み方になる。runtime から、`jsonUnique` は、なくなる。
      * @adr.alternative 重なりを、基底の読み方として、読めない値にし続ける: runtime の外で `encoding/json` が読む所（相乗りが
      *   じかに読む所、`encoding/json` に、そのまま渡す値の中）は、後の値で読むので、同じ基底の中で、位置によって読み方が分かれる
