@@ -22,11 +22,17 @@ impl Band {
 }
 
 /// BandCases は分類 app.Band のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait BandCases {
     /// cheap はケース Cheap の述語。
-    fn cheap(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+    fn cheap(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Band.Cheap"))
+    }
     /// dear はケース Dear の述語。
-    fn dear(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+    fn dear(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Band.Dear"))
+    }
 }
 
 /// classify_band は v を app.Band で分類する。すべての述語を呼び、真になった数を数える。
@@ -60,11 +66,17 @@ impl Shelf {
 }
 
 /// ShelfCases は分類 app.Shelf のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait ShelfCases {
     /// kept はケース Kept の述語。
-    fn kept(&self, v: &Option<Item>) -> Result<bool, hozo_runtime::Error>;
+    fn kept(&self, v: &Option<Item>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Shelf.Kept"))
+    }
     /// sold はケース Sold の述語。
-    fn sold(&self, v: &Option<Item>) -> Result<bool, hozo_runtime::Error>;
+    fn sold(&self, v: &Option<Item>) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Shelf.Sold"))
+    }
 }
 
 /// classify_shelf は v を app.Shelf で分類する。すべての述語を呼び、真になった数を数える。
@@ -97,11 +109,17 @@ impl Picked {
 }
 
 /// PickedCases は分類 app.Picked のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait PickedCases {
     /// fresh はケース Fresh の述語。
-    fn fresh(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+    fn fresh(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Picked.Fresh"))
+    }
     /// stale はケース Stale の述語。
-    fn stale(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+    fn stale(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.Picked.Stale"))
+    }
 }
 
 /// classify_picked は v を app.Picked で分類する。すべての述語を呼び、真になった数を数える。

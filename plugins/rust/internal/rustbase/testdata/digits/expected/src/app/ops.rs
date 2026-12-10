@@ -13,10 +13,13 @@ pub trait Ops {
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
-/// 実装は Impl::new の引数 leaves に渡す。
+/// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait Leaves {
     /// _12 は op app._12。
-    fn _12(&self, _13: &String) -> Result<String, hozo_runtime::Error>;
+    fn _12(&self, _13: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app._12"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。

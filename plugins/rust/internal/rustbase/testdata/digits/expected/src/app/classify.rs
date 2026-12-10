@@ -22,11 +22,17 @@ impl _6 {
 }
 
 /// _6Cases は分類 app._6 のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait _6Cases {
     /// _7 はケース _7 の述語。
-    fn _7(&self, v: &_1) -> Result<bool, hozo_runtime::Error>;
+    fn _7(&self, v: &_1) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app._6._7"))
+    }
     /// rest はケース Rest の述語。
-    fn rest(&self, v: &_1) -> Result<bool, hozo_runtime::Error>;
+    fn rest(&self, v: &_1) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app._6.Rest"))
+    }
 }
 
 /// classify_6 は v を app._6 で分類する。すべての述語を呼び、真になった数を数える。

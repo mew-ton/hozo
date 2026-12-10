@@ -22,6 +22,7 @@ enum Kind {
     Exception(Box<dyn Exception>),
     Classification(ClassificationError),
     Case(CaseError),
+    Unwritten(&'static str),
     Other(Box<dyn std::error::Error>),
 }
 
@@ -29,6 +30,21 @@ impl Error {
     /// 仕様の例外でない失敗（入出力の失敗など）を包む。
     pub fn other<E: std::error::Error + 'static>(e: E) -> Error {
         Error(Kind::Other(Box::new(e)))
+    }
+
+    /// 作ったままの中身の失敗: 人が、まだ中身を書いていない関数が、呼ばれた。`fqn` は、葉の op の FQN か、`<分類の FQN>.<ケース>`。
+    /// 生成したコードの、人だけが実装する trait の既定の中身が返す（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「作ったままの中身」）。
+    /// 仕様の例外ではない。
+    pub fn unwritten(fqn: &'static str) -> Error {
+        Error(Kind::Unwritten(fqn))
+    }
+
+    /// 作ったままの中身の失敗なら、その関数の FQN（[`Error::unwritten`] に渡したもの）。
+    pub fn unwritten_fqn(&self) -> Option<&'static str> {
+        match &self.0 {
+            Kind::Unwritten(fqn) => Some(fqn),
+            _ => None,
+        }
     }
 
     /// 仕様の例外なら、その FQN。
@@ -96,6 +112,7 @@ impl fmt::Display for Error {
             Kind::Exception(e) => f.write_str(e.fqn()),
             Kind::Classification(e) => e.fmt(f),
             Kind::Case(e) => e.fmt(f),
+            Kind::Unwritten(fqn) => write!(f, "{fqn}: まだ中身がない"),
             Kind::Other(e) => e.fmt(f),
         }
     }
@@ -109,6 +126,7 @@ impl fmt::Debug for Error {
             Kind::Exception(e) => write!(f, "Exception({})", e.fqn()),
             Kind::Classification(e) => e.fmt(f),
             Kind::Case(e) => e.fmt(f),
+            Kind::Unwritten(fqn) => write!(f, "Unwritten({fqn})"),
             Kind::Other(e) => write!(f, "Other({e:?})"),
         }
     }

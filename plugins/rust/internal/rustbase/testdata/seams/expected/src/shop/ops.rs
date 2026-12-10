@@ -40,19 +40,28 @@ pub trait Ops {
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
-/// 実装は Impl::new の引数 leaves に渡す。
+/// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait Leaves {
     /// notify は op shop.notify。
-    fn notify(&self, item: &Item) -> Result<(), hozo_runtime::Error>;
+    fn notify(&self, item: &Item) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("shop.notify"))
+    }
 
     /// audit は監査する
-    fn audit(&self, item: &Item) -> Result<(), hozo_runtime::Error>;
+    fn audit(&self, item: &Item) -> Result<(), hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("shop.audit"))
+    }
 
     /// post は op shop.post。
-    fn post(&self, body: &String, note: &String) -> Result<String, hozo_runtime::Error>;
+    fn post(&self, body: &String, note: &String) -> Result<String, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("shop.post"))
+    }
 
     /// plain は op shop.plain。
-    fn plain(&self, id: &String) -> Result<Option<Item>, hozo_runtime::Error>;
+    fn plain(&self, id: &String) -> Result<Option<Item>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("shop.plain"))
+    }
 }
 
 /// Seams は、継ぎ目: 単位のトランスパイラが継ぎ目を宣言したデコレータの、op への適用ごとに、メソッド一つ。実装は Impl::new の引数 seams に渡す。

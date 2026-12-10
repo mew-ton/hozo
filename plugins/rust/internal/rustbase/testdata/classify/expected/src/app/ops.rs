@@ -16,10 +16,13 @@ pub trait Ops {
 }
 
 /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
-/// 実装は Impl::new の引数 leaves に渡す。
+/// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait Leaves {
     /// find_order は注文を引く
-    fn find_order(&self, id: &String) -> Result<Option<Order>, hozo_runtime::Error>;
+    fn find_order(&self, id: &String) -> Result<Option<Order>, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("app.findOrder"))
+    }
 }
 
 /// Impl は、この名前空間の op の実装: 受け取った実装を持ち、op ごとに、メソッドを一つ持つ。Ops を実装する。

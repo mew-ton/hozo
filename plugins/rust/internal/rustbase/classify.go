@@ -60,8 +60,8 @@ func (e *emitter) genClassify() string {
 		} else {
 			subject := e.rustType(c.SubjectType(), c.Name)
 			var trait strings.Builder
-			trait.WriteString(doc(name+"Cases は分類 "+c.Name+" のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。", ""))
-			trait.WriteString("pub trait " + name + "Cases {\n")
+			trait.WriteString(doc(name+"Cases は分類 "+c.Name+" のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。\n"+unwrittenNote, ""))
+			trait.WriteString(unwrittenAllow + "pub trait " + name + "Cases {\n")
 			for i := range c.Cases {
 				cs := &c.Cases[i]
 				if cs.Name == absentCase(c) {
@@ -69,7 +69,7 @@ func (e *emitter) genClassify() string {
 					continue
 				}
 				method := rustlang.Ident(cs.Name)
-				trait.WriteString("    /// " + method + " はケース " + cs.Name + " の述語。\n    fn " + method + "(&self, v: &" + subject + ") -> " + result("bool") + ";\n")
+				trait.WriteString("    /// " + method + " はケース " + cs.Name + " の述語。\n    fn " + method + "(&self, v: &" + subject + ") -> " + result("bool") + unwrittenBody(c.Name+"."+cs.Name))
 				call := "c." + method + "(v)"
 				if hit := e.caseHits(c, cs); hit != "" {
 					call = "if " + hit + " { " + call + " } else { Ok(false) }"

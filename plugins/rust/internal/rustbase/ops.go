@@ -54,16 +54,17 @@ func (e *emitter) genOps() string {
 	}
 	ops := doc("Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。", "") + block("pub trait Ops", methods)
 
-	// Leaves: 葉と、単位の対象でない配線。宣言順。一つもなければ出さない
+	// Leaves: 葉と、単位の対象でない配線。宣言順。一つもなければ出さない。メソッドごとに、作ったままの中身を持つ（Requirement.RUST_REQ7 の
+	// 「作ったままの中身」）
 	blocks := []string{ops}
 	leaves := e.leaves()
 	if len(leaves) > 0 {
 		methods = nil
 		for _, o := range leaves {
-			methods = append(methods, doc(opComment(o), "    ")+"    "+e.opSignature(o)+";\n")
+			methods = append(methods, doc(opComment(o), "    ")+"    "+e.opSignature(o)+unwrittenBody(o.Name))
 		}
-		blocks = append(blocks, doc("Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。\n実装は Impl::new の引数 leaves に渡す。", "")+
-			block("pub trait Leaves", methods))
+		blocks = append(blocks, doc("Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。\n実装は Impl::new の引数 leaves に渡す。"+unwrittenNote, "")+
+			unwrittenAllow+block("pub trait Leaves", methods))
 	}
 
 	// <M>Ops: 単位の対象の配線が呼ぶ、別の名前空間 M ごとに一つ（名前空間の FQN の辞書順）。メソッドは、M の op のうち、単位の対象の
@@ -275,4 +276,16 @@ func (e *emitter) depOpComment(o *ir.Op) string {
 		return first + rest[i:]
 	}
 	return first
+}
+
+// 作ったままの中身（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の「作ったままの中身」。決定 RUST_ADR83）: 人だけが実装する trait
+// （Leaves と、分類の述語の <C>Cases）のメソッドの既定の中身と、trait の文書のコメントの一文と、trait の前の属性。
+const (
+	unwrittenNote  = "書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。"
+	unwrittenAllow = "#[allow(unused_variables)]\n"
+)
+
+// unwrittenBody は、メソッドの宣言の後ろに続ける、作ったままの中身。fqn は、葉の op の FQN か、<分類の FQN>.<ケース>。
+func unwrittenBody(fqn string) string {
+	return " {\n        Err(hozo_runtime::Error::unwritten(" + rustlang.RustString(fqn) + "))\n    }\n"
 }
