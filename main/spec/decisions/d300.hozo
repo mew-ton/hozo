@@ -225,16 +225,6 @@ namespace hozo.decisions {
     MAIN_ADR323;
 
     /**
-     * ユースケース write（書き出す）の担い手に、Ci を入れない。
-     * 出どころは、docs/open.md「聞かずに決めて、確かめていない決定」の、hozoc の担い手の行。
-     *
-     * @adr.context MAIN_ADR161 の理由に、例として書いた言い方（「CI は、検査する」「人と AI は、書き出す」）を、写した。文書に、根拠は、ない。
-     * @adr.alternative Ci を、write にも入れる（CI が、ビルドの中でコードを書き出す使い方は、ありえる）
-     */
-    @adr.superseded(Decision200.MAIN_ADR264)
-    MAIN_ADR324;
-
-    /**
      * 業務の流れは、新しいファイル flows.hozo に書き、流れに、担い手は、結ばない。
      * hozo.flows と hozo.toolchain は、単位に入れない。
      * 出どころは、docs/open.md「聞かずに決めて、確かめていない決定」の、hozoc の業務の流れの行。
