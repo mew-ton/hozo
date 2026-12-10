@@ -46,14 +46,6 @@ namespace hozo.decisions {
     GOVALID_ADR5;
 
     /**
-     * GOVALID-5（標準でない `valid` の制約。決定 VALID_ADR2 で、残した）の、起こし方と文面: 仕様からは、`valid` に足せないので、単体テストの入力 `govalid5` は、fixture のプラグイン `morevalid` の語彙のファイルが、`valid` に足す形にした（場合は、同じ四つ）。メッセージの括弧は、「（valid の、標準の五つのほかの制約を確かめる形は、まだない）」に変えた（前は「利用者が valid に足した制約を…」）。`plugin/validvocab` の入力 `clean` は、設定なしで読む（単位に依らない）ので、プラグインの語彙を足せない: 仕様からは、制約の宣言と、二つの使い方を外し、単体テストが、読んだ後の IR に、`@valid.checkDigit` を足す（`addCustom`。確かめる場合は、同じ）
-     *
-     * 別の案: GOVALID-5 を欠番にする（ほかのプラグインの語彙が `valid` に足す場合を、決めていない点として、扱わない）。`clean` の入力を、設定つきで読めるように、fixture のテストを広げる
-     */
-    @adr.proposed
-    GOVALID_ADR6;
-
-    /**
      * `@valid.formatBy(op)`（決定 VALID_ADR6）の op の実装は、`Validate` の引数で受け取る。
      *
      * - 型のパッケージに、そのパッケージの型が使う `formatBy` の op を集めたインターフェース `Formats` を出す。メソッドの形は、葉の op
