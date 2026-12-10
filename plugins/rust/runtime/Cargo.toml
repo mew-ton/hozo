@@ -11,8 +11,9 @@ publish = false
 
 [dependencies]
 serde = "1"
-# unknown（serde_json::Value）の数を、読んだ字の並びで持つ。使う人のビルドの feature によらず、いつも有効（決定 RUST_ADR68）
-serde_json = { version = "1", features = ["arbitrary_precision"] }
+# unknown（serde_json::Value）の数を、読んだ字の並びで持つ。使う人のビルドの feature によらず、いつも有効（決定 RUST_ADR68）。
+# unbounded_depth は、入口の from_str と from_slice が、入れ子の深さの上限を外すため（深さは、先に字を見て、128 段に限る。決定 RUST_ADR84）
+serde_json = { version = "1", features = ["arbitrary_precision", "unbounded_depth"] }
 # valid.pattern の正規表現（トランスパイラ rust-valid の出力が使う）。feature は std だけ: Unicode の文字の表を使わない（決定 RUST_ADR72）
 regex = { version = "1", default-features = false, features = ["std"] }
 

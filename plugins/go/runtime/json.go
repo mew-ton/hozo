@@ -105,7 +105,70 @@ func UnmarshalJSON(data []byte, dst any) error {
 		}
 		return errors.New("invalid JSON")
 	}
+	if err := jsonCheckText(data); err != nil {
+		return err
+	}
 	return jsonDecode(data, reflect.ValueOf(dst).Elem(), false)
+}
+
+// jsonMaxDepth は、読める入れ子（配列とオブジェクト）の深さの上限（約束 Base.JSON。決定 LANG_ADR167）。
+const jsonMaxDepth = 128
+
+// jsonCheckText は、正しい JSON の全体の字を見て、128 段を超える入れ子と、片方だけのサロゲート（対にせずに逃がした
+// \ud800〜\udfff）を、error にする（約束 Base.JSON の「読めない JSON の字」）。encoding/json に渡す値の中も、無視するキーの値の中も、
+// ここで見る。encoding/json は、片方だけのサロゲートを U+FFFD に置き換え、入れ子を 10000 段まで読むので。
+func jsonCheckText(data []byte) error {
+	depth := 0
+	for i := 0; i < len(data); i++ {
+		switch data[i] {
+		case '[', '{':
+			if depth++; depth > jsonMaxDepth {
+				return fmt.Errorf("JSON nested deeper than %d levels", jsonMaxDepth)
+			}
+		case ']', '}':
+			depth--
+		case '"':
+			for i++; data[i] != '"'; i++ {
+				if data[i] != '\\' {
+					continue
+				}
+				i++
+				if data[i] != 'u' {
+					continue
+				}
+				r := jsonHex4(data[i+1:])
+				i += 4
+				if r < 0xD800 || r > 0xDFFF {
+					continue
+				}
+				// 上のサロゲートの直後に、逃がした下のサロゲートが続くときだけ、対
+				if r <= 0xDBFF && i+6 < len(data) && data[i+1] == '\\' && data[i+2] == 'u' {
+					if low := jsonHex4(data[i+3:]); low >= 0xDC00 && low <= 0xDFFF {
+						i += 6
+						continue
+					}
+				}
+				return fmt.Errorf("lone surrogate \\u%04x in JSON string", r)
+			}
+		}
+	}
+	return nil
+}
+
+// jsonHex4 は、正しい JSON の \u の後ろの、16 進の 4 字の値。
+func jsonHex4(b []byte) rune {
+	var r rune
+	for _, c := range b[:4] {
+		switch {
+		case c >= '0' && c <= '9':
+			r = r<<4 | rune(c-'0')
+		case c >= 'a' && c <= 'f':
+			r = r<<4 | rune(c-'a'+10)
+		default:
+			r = r<<4 | rune(c-'A'+10)
+		}
+	}
+	return r
 }
 
 // MarshalJSON は、v を JSON にする。union は、アームの値の JSON、そのまま（包む型は、その Value。リテラルの型のアームは、その値）。

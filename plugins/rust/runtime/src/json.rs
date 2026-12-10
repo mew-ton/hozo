@@ -73,7 +73,9 @@ pub(crate) fn to_string_pretty<T: Json>(v: &T) -> Result<String, serde_json::Err
 
 /// JSON の文字列から、値を読む。値の後ろに、空白でないものが続けば、誤り。
 pub fn from_str<T: Json>(s: &str) -> Result<T, serde_json::Error> {
+    check_text(s.as_bytes())?;
     let mut d = serde_json::Deserializer::from_str(s);
+    d.disable_recursion_limit();
     let v = T::read(&mut d)?;
     d.end()?;
     Ok(v)
@@ -81,10 +83,66 @@ pub fn from_str<T: Json>(s: &str) -> Result<T, serde_json::Error> {
 
 /// JSON のバイト列から、値を読む。値の後ろに、空白でないものが続けば、誤り。
 pub fn from_slice<T: Json>(b: &[u8]) -> Result<T, serde_json::Error> {
+    check_text(b)?;
     let mut d = serde_json::Deserializer::from_slice(b);
+    d.disable_recursion_limit();
     let v = T::read(&mut d)?;
     d.end()?;
     Ok(v)
+}
+
+// 読める入れ子（配列とオブジェクト）の深さの上限（約束 `Base.JSON`。決定 LANG_ADR167）。
+const MAX_DEPTH: usize = 128;
+
+// 読む前に、JSON の全体の字を見て、128 段を超える入れ子と、片方だけのサロゲート（対にせずに逃がした `\ud800`〜`\udfff`）を、
+// 誤りにする（約束 `Base.JSON` の「読めない JSON の字」。決定 RUST_ADR84）。`serde_json` が読み飛ばす値（無視するキーの値）の
+// 中も、ここで見る。JSON として正しいかは、見ない: 正しくない字は、後で `serde_json` が、誤りにする（ここで止まった所より
+// 前で、`serde_json` も止まる）。
+fn check_text(b: &[u8]) -> Result<(), serde_json::Error> {
+    use serde::de::Error as _;
+    let hex4 = |at: usize| -> Option<u32> {
+        let digits = std::str::from_utf8(b.get(at..at + 4)?).ok()?;
+        u32::from_str_radix(digits, 16).ok()
+    };
+    let mut depth = 0usize;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'[' | b'{' => {
+                depth += 1;
+                if depth > MAX_DEPTH {
+                    return Err(serde_json::Error::custom(format!("JSON nested deeper than {MAX_DEPTH} levels")));
+                }
+            }
+            b']' | b'}' => depth = depth.saturating_sub(1),
+            b'"' => {
+                i += 1;
+                while i < b.len() && b[i] != b'"' {
+                    if b[i] == b'\\' {
+                        i += 1;
+                        if b.get(i) == Some(&b'u') {
+                            let Some(r) = hex4(i + 1) else { return Ok(()) };
+                            i += 4;
+                            if (0xD800..=0xDFFF).contains(&r) {
+                                // 上のサロゲートの直後に、逃がした下のサロゲートが続くときだけ、対
+                                let paired = r <= 0xDBFF
+                                    && b.get(i + 1..i + 3) == Some(b"\\u")
+                                    && hex4(i + 3).is_some_and(|low| (0xDC00..=0xDFFF).contains(&low));
+                                if !paired {
+                                    return Err(serde_json::Error::custom(format!("lone surrogate \\u{r:04x} in JSON string")));
+                                }
+                                i += 6;
+                            }
+                        }
+                    }
+                    i += 1;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    Ok(())
 }
 
 // ---- 基底が出さない型 ----
