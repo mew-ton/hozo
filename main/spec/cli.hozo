@@ -9,7 +9,7 @@
 namespace hozo.compiler {
   /**
    * 担い手: hozoc を使うもの。どの担い手が、どのユースケースを使うかは、ユースケースの op の @prd.usecase.of が言う
-   * （ide/docs/tools.md「担い手」、docs/requirements.md「書く人と、読む人」、confirmTests の説明、docs/testing.md「CI」）。
+   * （docs/requirements.md「書く人と、読む人」、confirmTests の説明、docs/testing.md「CI」）。
    * 担い手は、していることで分ける。道具（エディタ、CLI、MCP サーバー、IDE）は、入口で、担い手ではない。
    * 設計する人が使う操作と、画面は、main/spec/ide.hozo
    */
@@ -458,7 +458,7 @@ namespace hozo.compiler {
    *
    * 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/docs/plugin-protocol.md「テストの対応表」）。hozoc は、
    * テストを走らせない: 利用者（か CI）が、プロジェクトのやり方で、カバレッジを取りながらテストを走らせ、そのファイルの場所を渡す。
-   * 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（ide/docs/ide-chain.md「テストの規約」の「担保すること」）。
+   * 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（docs/test-conventions.md「担保すること」）。
    *
    * 手順（check の後の、matchTests）:
    *

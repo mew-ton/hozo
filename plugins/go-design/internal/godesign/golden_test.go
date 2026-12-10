@@ -71,7 +71,7 @@ func writeFlows(t *testing.T, tests ...string) string {
 }
 
 // behavior は、生成した口を、一時のモジュールで、基底の出力に当てて走らせる（testdata/flows/behavior_test.go。確かめることは、
-// そのファイルの頭）: run に合うテストを走らせ、names のテスト（ラベルは、フローの FQN と、要求の名前。ide/docs/ide-chain.md「テストの規約」）が、
+// そのファイルの頭）: run に合うテストを走らせ、names のテスト（ラベルは、フローの FQN と、要求の名前。docs/test-conventions.md）が、
 // どれも通ること。
 func behavior(t *testing.T, run string, names ...string) {
 	t.Parallel()

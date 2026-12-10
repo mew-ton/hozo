@@ -140,7 +140,7 @@ type HozoCompilerOps interface {
 	//
 	// 求めるテストは、テストを受け取る口が、ケースを受け取って走らせるテスト（plugins/language/docs/plugin-protocol.md「テストの対応表」）。hozoc は、
 	// テストを走らせない: 利用者（か CI）が、プロジェクトのやり方で、カバレッジを取りながらテストを走らせ、そのファイルの場所を渡す。
-	// 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（ide/docs/ide-chain.md「テストの規約」の「担保すること」）。
+	// 分かるのは「走ったか」までで、「通ったか」は、テストの実行の終了コードが言う（docs/test-conventions.md「担保すること」）。
 	//
 	// 手順（check の後の、matchTests）:
 	//
