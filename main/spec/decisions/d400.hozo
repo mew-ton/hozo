@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR415）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR416）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR415 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR416 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -776,5 +776,48 @@ namespace hozo.decisions {
     @adr.amends(Decision400.MAIN_ADR409)
     @adr.proposed
     MAIN_ADR415;
+
+    /**
+     * 同じスコープ（同じ名前空間か、グローバル）にある、同じ組の二つの宣言の名前が、大文字・小文字と `_` だけ違う仕様は、言語の検査が
+     * 断る（`Rule.RES_REQ11`）。比べ方: 二つの名前から `_` を除き、大文字と小文字を区別せずに比べて、同じなら、当たる。
+     *
+     * 組は、二つ。名前の頭を、大文字で書くか、小文字で書くか（名前の綴りの決まり `Rule.NAME_REQ1`）の分け方と、同じ:
+     *
+     * | 組 | 宣言 |
+     * |---|---|
+     * | 型の位置の名前（UpperCamelCase） | `model`、`scalar`、`union`、`exception`、`classify` |
+     * | 実行・適用されるものの名前（lowerCamelCase） | `state`、`op`、`effect`、`read`、`decorator`、`ambient` |
+     *
+     * ```
+     * namespace shop {
+     *   model HTTPError { code: int; }
+     *   model HttpError { code: int; }   // RES_REQ11: HTTPError と、大文字・小文字と _ だけが違う
+     *
+     *   model Hover { line: int; }
+     *   op hover(): Hover;               // 断らない: 組が違う
+     * }
+     * ```
+     *
+     * - 名前がまったく同じ二つの宣言は、組によらず、`Rule.RES_REQ6` が断る。`Rule.RES_REQ11` は、名前が違う二つにだけ当たる。
+     * - 宣言の中の名前（フィールド、引数、union のアーム、分類のケース）は、比べない。
+     * - 語彙の宣言も、比べる。診断の位置は、ユーザーのファイルの側、両方がユーザーのファイルか、両方が語彙なら、後の方。
+     *
+     * @adr.context 言語の検査が断るのは、同じスコープの、まったく同じ名前の宣言だけだった（`Rule.RES_REQ6`）。大文字・小文字と `_` だけが違う
+     *   二つの名前は、出力の言語の名前に写すと、同じになることがある: Rust の基底は、型の名前を UpperCamelCase に、関数の名前を
+     *   snake_case に写すので、`model HTTPError` と `model HttpError` は、どちらも `HttpError` になり、基底が断っていた
+     *   （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ16`）。Go の識別子は、大文字・小文字を区別するので、同じ仕様が、Go の
+     *   基底では通り、仕様が通るかが、どの基底を使うかで変わった。
+     * @adr.consequence 大文字・小文字と `_` だけが違う、同じ組の二つの宣言を持つ仕様は、どの基底を使っても、言語の検査で断られる。基底は、
+     *   宣言の名前どうしの、この当たりを、自分で断らなくてよい。合成した名前との当たり、出力の言語が持つ名前や予約語との当たり、
+     *   宣言の中の名前どうしの当たりは、なお、基底が断る。
+     * @adr.alternative 組に分けず、同じスコープのどの宣言とも比べる: 型と、同じ語の op や状態を並べる書き方（`model Hover` と
+     *   `op hover`、`model Session` と `state session`）が、書けなくなる。この二つは、どの基底でも、別の名前に写る
+     * @adr.alternative 言語の検査では断らず、基底ごとに断る: 仕様が通るかが、どの基底を使うかで変わる。大文字・小文字を区別しない
+     *   名前へ写す基底が、それぞれ、同じ検査を持つことになる
+     * @adr.alternative `Rule.RES_REQ6` を広げて、同じコードで断る: 「同じ名前が二つある」と「名前が、紛らわしく違う」は、直し方が違い
+     *   （一方を消すか、名前を変えるか）、コードが一つだと、メッセージを読むまで、見分けられない
+     */
+    @adr.proposed
+    MAIN_ADR416;
   }
 }
