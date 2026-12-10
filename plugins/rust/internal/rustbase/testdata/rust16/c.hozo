@@ -1,6 +1,4 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ16 の条件を、名前空間ごとに一つずつ。どれも hozoc の検査は通る。直すのは仕様の名前。
-// 同じ名前空間の、同じ組の二つの宣言の名前が、写した名前で当たる仕様（scalar userId と scalar UserId、op fooBar と op foo_bar）は、
-// 先に、言語の検査が断る（main/spec/diagnostics/rule.hozo の Rule.RES_REQ11）ので、ここには、ない
 
 // 型の名前どうし: <状態>State と型
 namespace c.units {

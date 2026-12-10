@@ -210,9 +210,8 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 	a.checkName(s)
 }
 
-// checkNearDuplicate は RES_REQ11（main/docs/resolve.md「名前空間の併合と重複」）: 同じスコープの、同じ組（型の位置の名前か、
-// 実行・適用されるものの名前か）の宣言で、名前が、大文字・小文字と _ だけ違うものが、先にあれば、報告する。位置はユーザーの
-// ファイルの側、両方ユーザーか、両方語彙なら、後の方。どちらの宣言も、表に残す。
+// checkNearDuplicate は、main/spec/diagnostics/rule.hozo の Rule.RES_REQ11 と、その断り方の例外
+// DeclarationNamesDifferOnlyByCase。どちらの宣言も、表に残す。
 func (a *analyzer) checkNearDuplicate(ns *namespace, s *symbol) {
 	folded := foldName(s.name)
 	for _, prev := range ns.order {

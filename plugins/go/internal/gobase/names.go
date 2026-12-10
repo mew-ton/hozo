@@ -75,7 +75,8 @@ func (e *emitter) checkNames() {
 		}
 	}
 
-	// 一つのインターフェースのメソッドどうし: Ops（`foo` と `Foo`）
+	// 一つのインターフェースのメソッドどうし: Ops。op の名前どうしが当たる仕様は、ここに届かない（plugins/go/spec/go.hozo の
+	// Requirement.GO_REQ16 の、Rule.RES_REQ11 の段落）
 	ops := e.names("インターフェース Ops")
 	for _, o := range s.Ops {
 		ops.add(o.Method, "op "+o.FQN, o.FQN)

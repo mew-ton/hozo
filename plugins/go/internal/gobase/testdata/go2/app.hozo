@@ -72,8 +72,7 @@ namespace c.fields {
 }
 
 // 一つのインターフェースのメソッドどうし: 状態の単位の、形で決まるメソッド（Get と、配線が直に呼ぶ Post）と、ケースの述語と、
-// その単位の read と効果の名前を先頭大文字にしたもの。read と効果の名前どうし（findRow と FindRow）は、先に、言語の検査が断る
-// （main/spec/diagnostics/rule.hozo の Rule.RES_REQ11）ので、ここには、ない
+// その単位の read と効果の名前を先頭大文字にしたもの
 namespace c.units {
   model Row { id: string; }
   state rows: list<Row>;

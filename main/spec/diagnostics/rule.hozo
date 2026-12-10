@@ -53,7 +53,7 @@ namespace hozo.diagnostics {
      * 次のどれかに当たる仕様は、断らずに、warning を返す。
      *
      * - `model` / `scalar` / `exception` / `union` / `classify` とそのケースの名前の先頭が大文字でない。
-     * - `state` / `op` / `effect` / `read` / `decorator` の名前の先頭が小文字でない。
+     * - `state` / `op` / `effect` / `read` / `decorator` の名前の先頭が小文字でない（未決: #580）。
      * - `_` で始まる名前。
      *
      * 語彙は対象外。強さは、ここで warning と決めた。

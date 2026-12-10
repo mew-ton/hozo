@@ -64,7 +64,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 
 	classes := g.requirementClasses(req) // RUSTDESIGN_REQ5
 	g.checkMethods(classes)              // RUSTDESIGN_REQ6
-	flows := g.flows()                   // RUSTDESIGN_REQ11〜RUSTDESIGN_REQ14
+	flows := g.flows()                   // フローの診断も、ここで出す
 	if len(g.errs) > 0 {
 		return &Output{Errors: g.errs}, nil
 	}
@@ -330,7 +330,7 @@ func (f *flow) fields() []string {
 	return names
 }
 
-// flows は、N の単位の対象の op を宣言順に見て、フローを集め（約束 prd.contracts.FlowTests.Flows）、診断（RUSTDESIGN_REQ11〜RUSTDESIGN_REQ14）を
+// flows は、N の単位の対象の op を宣言順に見て、フローを集め（約束 prd.contracts.FlowTests.Flows）、診断（コードは、このファイルの頭の code… の定数）を
 // 集める。
 func (g *generator) flows() []flow {
 	files := map[string]bool{}

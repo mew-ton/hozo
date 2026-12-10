@@ -9,8 +9,8 @@ import (
 	syntoken "github.com/mew-ton/hozo/main/internal/syntax/token"
 )
 
-// typeName は、宣言の名前が、型の位置の名前（model / scalar / exception / union / classify）か。そうでなければ、実行・適用されるものの
-// 名前（NAME_REQ1、RES_REQ11 の、二つの組）。
+// typeName は、宣言の名前が、型の位置の名前か。そうでなければ、実行・適用されるものの名前（二つの組の持ち主は、
+// main/spec/diagnostics/rule.hozo の Rule.RES_REQ11）。
 func (k declKind) typeName() bool {
 	return k == kindModel || k == kindScalar || k == kindException || k == kindUnion || k == kindClassify
 }
