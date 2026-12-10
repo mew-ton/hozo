@@ -869,7 +869,7 @@ namespace hozo.decisions {
      *
      * @adr.context 検査器は、本体のいちばん外の文しか見ず、try のブロックの中の、届かない文を、見落としていた。
      */
-    @adr.proposed
+    @adr.rejected
     MAIN_ADR198;
 
     /**

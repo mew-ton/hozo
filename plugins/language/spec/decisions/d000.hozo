@@ -675,13 +675,13 @@ namespace hozo.decisions {
     /**
      * 配線の op の、`generated` の対の中で、`slot` の外は、作り直す（決定 LANG_ADR29 から、読み取った）。実装は、まだない
      */
-    @adr.proposed
+    @adr.rejected
     LANG_ADR83;
 
     /**
      * `slot` の対が、開きか、閉じの、片方だけのときは、エラーにして、止める（`generated` の対を決めた、決定 LANG_ADR35 に、合わせた）。実装は、まだない
      */
-    @adr.proposed
+    @adr.rejected
     LANG_ADR84;
 
     /**

@@ -130,7 +130,7 @@ namespace hozo.decisions {
      * 同じ null が、デコレータによって、ないものとも、あるものとも読まれる
      * @adr.alternative null を、いつも 400 body: invalid JSON にする: 省略可能な項目に null を送るクライアントが、壊れる
      */
-    @adr.proposed
+    @adr.rejected
     HTTP_ADR15;
 
     /**
