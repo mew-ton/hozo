@@ -4,13 +4,12 @@ package godesigntest
 
 import "testing"
 
-// Requirements は、要求ごとの、テストの入れ物。要求（hozo.godesign.Requirement、prd.contracts.RequirementTests のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
+// Requirements は、要求ごとの、テストの入れ物。要求（hozo.godesign.Requirement、prd.contracts.RequirementTests、prd.contracts.FlowTests のケース）ごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 // メソッドが一つでも足りない値は、RunRequirements に渡すところでコンパイルできない。
 type Requirements interface {
 	// GODESIGN_REQ1 は、要求 hozo.godesign.Requirement.GODESIGN_REQ1: 対象: 何から、口を作るか。
 	//
-	//   - フローは、出力 (U, N) の、単位の対象の op（View.files にあるファイルの op。main/docs/config.md「in」）のうち、prd.business.flow の
-	//     付いたもの。宣言順。
+	//   - どの op がフローかは、約束 prd.contracts.FlowTests.Flows（plugins/design/spec/prd.hozo）。単位の対象の op は、View.files にあるファイルの op。
 	//   - 要求は、オプション requirements に並べた分類のケース（Requirement.GODESIGN_REQ4（要求の、テストの入れ物の口））。分類は、どの名前空間のものでもよい（単位を
 	//     置かない名前空間のものも）。N のものである必要はない。
 	//   - フローがなく、オプション requirements が空の単位は、ファイルを出さない（Requirement.GODESIGN_REQ13（go-design を並べた単位の名前空間は、フローか、
@@ -20,7 +19,7 @@ type Requirements interface {
 	//   - フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）。go-design を並べる単位が、その
 	//     テスト用の単位。
 	//
-	// 決めた決定: GODESIGN_ADR5。
+	// 決めた決定: GODESIGN_ADR5、DESIGN_ADR43。
 	// 指している設計: なし
 	GODESIGN_REQ1(t *testing.T)
 	// GODESIGN_REQ2 は、要求 hozo.godesign.Requirement.GODESIGN_REQ2: 出力: 何を、どこに出すか。
@@ -55,27 +54,23 @@ type Requirements interface {
 	// 出すのは、フローごとの構造体 <Op>FlowCase、フローごとにメソッド一つ（宣言順）を持つインターフェース FlowCases、関数
 	// RunFlows(t *testing.T, ops <N>.Ops, c FlowCases)。
 	//
-	//   - 必要なケースは、フロー一つに、一本（ハッピーパス）。フローを足して、FlowCases のメソッドを書かなければ、RunFlows に渡すところで、
-	//     コンパイルできない。
-	//   - テストの名前（ラベル）は、フローの FQN（flows.signInAndOrder）。
+	//   - ケースの数、テストの名前（ラベル）、Given、フローの呼び出しと正常の確かめ、Then の順と振る舞い、一つの ops をすべてのフローで使うことは、
+	//     約束 prd.contracts.FlowTests.Run（plugins/design/spec/prd.hozo）。ここが言うのは、その Go の形。
+	//   - フローを足して、FlowCases のメソッドを書かなければ、RunFlows に渡すところで、コンパイルできない。
 	//   - <Op>FlowCase のコメントは、一行目が「<Op>FlowCase は、フロー <FQN> の、E2E テストのケース: フローの引数と、今の状態の用意と、
 	//     足りない確かめ。」。フローの op に説明があれば、二行目から、`// フロー: <説明>`（説明が二行以上なら、二行目から先は、行ごとに
 	//     `// ` を付けて続ける）。
 	//   - <Op>FlowCase のフィールドは、この順: フローの引数（Op.params の順。名前は、フィールド名と同じ決まりで、Given、Then と当たれば、
 	//     末尾に _。型は、引数の型）、Given、Then。
-	//   - Given（func(ctx context.Context) error。nil なら、呼ばない）は、今の状態を用意する。走らせる側は、フローを呼ぶ前に、呼ぶ。失敗を
-	//     返せば、そのテストは、そこで失敗する。状態には、テストを書く側が持っている道具（差し替えた状態の単位）で、触れる。
-	//   - 走らせる側は、フローが、正常に終わったことを確かめる。フローが失敗を返せば（仕様の例外でも、そうでなくても）、そのテストは、
-	//     そこで失敗する。例外の道は、ここでは確かめない: 入口ごとの、結果ごとのケース（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4（インテグレーションテストの口））が、
-	//     確かめる。
-	//   - Then（nil なら、呼ばない）は、値を返すフローなら func(t *testing.T, got <結果の型>)、返さないフローなら func(t *testing.T)。フローが、
-	//     正常に終わったと確かめた後に、呼ばれる。後の状態と、返り値が、要件どおりであることを、ここで確かめる。
-	//   - RunFlows の引数は、t、ops（N の入口の Ops。New の戻り値）、c（FlowCases）。ops を、すべてのフローで使う: フローの間で、状態は、
-	//     引き継がれる（前のフローの状態に依らないようにするのは、Given の役目）。ops を、どう組み立てるか（操作の op の名前空間と、機能入口の
+	//   - Given は func(ctx context.Context) error（nil なら、呼ばない）。
+	//   - Given か、フローが失敗を返せば、t.Fatalf で、そのテストを止める。例外の道は、入口ごとの、結果ごとのケース（plugins/go-http/spec/go-http.hozo の
+	//     Requirement.GOHTTP_REQ4（インテグレーションテストの口））が、確かめる。
+	//   - Then（nil なら、呼ばない）は、値を返すフローなら func(t *testing.T, got <結果の型>)、返さないフローなら func(t *testing.T)。
+	//   - RunFlows の引数は、t、ops（N の入口の Ops。New の戻り値）、c（FlowCases）。ops を、どう組み立てるか（操作の op の名前空間と、機能入口の
 	//     名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #351）。
 	//   - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
 	//
-	// 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、IDE_ADR100、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8。
+	// 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、IDE_ADR100、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
 	// 指している設計: なし
 	GODESIGN_REQ3(t *testing.T)
 	// GODESIGN_REQ4 は、要求 hozo.godesign.Requirement.GODESIGN_REQ4: 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を
@@ -121,29 +116,24 @@ type Requirements interface {
 	GODESIGN_REQ5(t *testing.T)
 	// GODESIGN_REQ6 は、要求 hozo.godesign.Requirement.GODESIGN_REQ6: フローの op（`@prd.business.flow` の付いた、単位の対象の op）は、`export` を持つ。
 	//
-	// 持たない仕様は、断る: 走らせる側（`RunFlows`）は、入口の `Ops` のメソッドとして、フローを呼ぶ（`Requirement.GODESIGN_REQ3`
-	// （E2E テストの口））。
+	// 条件と理由は、約束 `prd.contracts.FlowTests.Export`（`plugins/design/spec/prd.hozo`）。Go の入口の口は、`Ops`（`RunFlows` は、`Ops` のメソッドとして、
+	// フローを呼ぶ）。
 	// 指している設計: hozo.godesign.FlowWithoutExport
 	GODESIGN_REQ6(t *testing.T)
 	// GODESIGN_REQ7 は、要求 hozo.godesign.Requirement.GODESIGN_REQ7: フローの op は、本体を持ち（配線）、`never` を返さない。
 	//
-	// 本体を持たない op（葉）か、`never` を返す op に `@prd.business.flow` が付いた仕様は、断る: 葉は、操作の op を呼ぶ順を持たない。
-	// `never` を返す op は、正常に終わる道を持たないので、E2E テストのケースを、書けない。
+	// 条件と理由は、約束 `prd.contracts.FlowTests.Wiring`（`plugins/design/spec/prd.hozo`）。
 	// 指している設計: hozo.godesign.FlowWithoutWiring
 	GODESIGN_REQ7(t *testing.T)
 	// GODESIGN_REQ8 は、要求 hozo.godesign.Requirement.GODESIGN_REQ8: フローの op の配線が呼ぶのは、操作の op（`@prd.usecase.of` の付いた op）だけ。
 	//
-	// 配線の呼び出し（`Call.callee`）の先に、`@prd.usecase.of` のない op（同じ名前空間のものも、別のフローも）、`read`、効果（直に呼ぶ
-	// 組み込みの効果を含む）がある仕様は、断る。`match` のアームの本体の呼び出し（アームのブロックの中の呼び出しも）と、`for`、`disjoint`、`try` の中の呼び出しも、見る。
-	//
-	// - `@prd.usecase.of` の引数（担い手）は、見ない。引数のない `@prd.usecase.of()` も、操作の op の印として数える。
-	// - フローと、操作の op の役の持ち主は `ide/docs/ide-chain.md`「業務フロー図」。
+	// 条件（見る呼び出しと、操作の op の数え方）は、約束 `prd.contracts.FlowTests.Calls`（`plugins/design/spec/prd.hozo`）。見る呼び出しは、
+	// 配線の `Call.callee`。
 	// 指している設計: hozo.godesign.FlowCallsNonUsecase
 	GODESIGN_REQ8(t *testing.T)
 	// GODESIGN_REQ9 は、要求 hozo.godesign.Requirement.GODESIGN_REQ9: フローを持つ名前空間は、操作の op（`@prd.usecase.of` の付いた op）を持たない。
 	//
-	// フローを持つ名前空間 N に、`@prd.usecase.of` の付いた op（単位の対象でないものも。フローでもある op も）がある仕様は、断る:
-	// フローの名前空間は、テスト用の単位だけの対象にする（`ide/docs/ide-chain.md`「業務フロー図」）ので、操作の op は、別の名前空間に置く。
+	// 条件と理由は、約束 `prd.contracts.FlowTests.Home`（`plugins/design/spec/prd.hozo`）。
 	// 指している設計: hozo.godesign.UsecaseBesideFlow
 	GODESIGN_REQ9(t *testing.T)
 	// GODESIGN_REQ10 は、要求 hozo.godesign.Requirement.GODESIGN_REQ10: 設定 `[emit.options.go-design]` のキーは、`requirements` だけで、その値は、対象のない分類の FQN を、一度ずつ並べた、文字列の配列。
@@ -177,9 +167,8 @@ type Requirements interface {
 	GODESIGN_REQ12(t *testing.T)
 	// GODESIGN_REQ13 は、要求 hozo.godesign.Requirement.GODESIGN_REQ13: go-design を並べた単位の名前空間は、フローか、要求を持つ。
 	//
-	// オプション requirements が空の単位の warning は、約束 prd.contracts.RequirementTests.Empty（plugins/design/spec/prd.hozo）。go-design は、
-	// 単位がフローを持てば（N の単位の対象の op に、prd.business.flow の付いたものがある。Requirement.GODESIGN_REQ1（対象））、warning を返さない。
-	// フローも要求もない単位は、ファイルを、出さない。断る error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。基底のオプション module が
+	// 要求が一つもない単位の warning と、単位がフローを持てば返さないことは、約束 prd.contracts.RequirementTests.Empty
+	// （plugins/design/spec/prd.hozo）。出すファイルは、Requirement.GODESIGN_REQ1（対象）のとおり。断る error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。基底のオプション module が
 	// ないときも、この warning は、返す。
 	// 指している設計: hozo.godesign.NothingToTest
 	GODESIGN_REQ13(t *testing.T)
@@ -216,11 +205,13 @@ type Requirements interface {
 	//
 	// 指している設計: なし
 	Traces(t *testing.T)
-	// Empty は、要求 prd.contracts.RequirementTests.Empty: 要求の分類を、並べていない単位。
+	// Empty は、要求 prd.contracts.RequirementTests.Empty: 要求を、一つも持たない単位。
 	//
-	// `requirements` が空の単位は、断らずに、warning を一つ返す: トランスパイラを並べた意味がないことを、知らせる。単位が、要求のほかに、口を出す
-	// もの（フローの口など）を持てば、warning を返さないかは、トランスパイラが決める。並べた分類のケースが、どれも印 `prd.retired` の付いた
-	// もののときの扱いは、未決: #551。トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。
+	// 要求（`RequirementTests.Selection` が数えるケース）が一つもない単位は、断らずに、warning を一つ返す: 要求のテストの入れ物の口が出ないことを、
+	// 知らせる（例: `requirements` が空の単位。並べた分類のケースが、どれも印 `prd.retired` の付いたもの（要求を、みな なくした）の単位）。
+	// 要求を、みな なくすと、要求のテストが一つも要らなくなり、見落としやすい。フローの E2E テストの口も出すトランスパイラは、単位がフロー
+	// （約束 `FlowTests.Flows`）を持てば、warning を返さない: フローの口を出すので、トランスパイラを並べた意味がある。トランスパイラが、
+	// 仕様を断る error を一つでも返すときは、この warning を返さない。
 	// 指している設計: なし
 	Empty(t *testing.T)
 	// Unreferenced は、要求 prd.contracts.RequirementTests.Unreferenced: どこからも指されていない要求。
@@ -230,6 +221,49 @@ type Requirements interface {
 	// トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。
 	// 指している設計: なし
 	Unreferenced(t *testing.T)
+	// Flows は、要求 prd.contracts.FlowTests.Flows: どの op がフローか。
+	//
+	// フローは、N の、単位の対象の op（main/docs/config.md「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の
+	// warning の扱いは、約束 `RequirementTests.Empty`。
+	// 指している設計: なし
+	Flows(t *testing.T)
+	// Run は、要求 prd.contracts.FlowTests.Run: 口と、走らせる関数。
+	//
+	//   - フローごとに、ケースを一つ（ハッピーパス）受け取る口を出す。フローを足して、そのケースを書かなければ、走らせる関数に渡すところで、
+	//     コンパイルできない。
+	//   - ケースが持つのは、フローの引数（引数ごとに一つ）と、今の状態の用意（Given）と、後の状態と返り値の確かめ（Then）。Given と Then は、
+	//     省ける。
+	//   - 走らせる関数は、フローを、`Flows` の並びで、一つずつ、テストのケースとして走らせる。テストの名前（ラベル）は、フローの FQN
+	//     （`flows.selectAndOrder`）。
+	//   - 一つのケースでは、Given を呼び（失敗を返せば、そのケースは、そこで落ちる）、フローを、ケースの引数で呼び、フローが正常に終わった
+	//     ことを確かめ（失敗を返せば、仕様の例外でも、そうでなくても、そのケースは、そこで落ちる）、Then を呼ぶ（値を返すフローなら、返った値を
+	//     渡す）。例外の道は、ここでは確かめない。
+	//   - フローは、走らせる関数が受け取る、N の入口の口一つから呼び、その口を、すべてのフローで使う: フローの間で、状態は、引き継がれる
+	//     （前のフローの状態に依らないようにするのは、Given の役目）。入口の口を、どう組み立てるかは、人が書く。
+	//   - 出すコードは、宣言だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）: フローの op の名前と、引数と戻り値の型と、
+	//     説明。型で、形を変えるのは、フローが値を返すかどうかだけ。
+	//
+	// 指している設計: なし
+	Run(t *testing.T)
+	// Export は、要求 prd.contracts.FlowTests.Export: フローは、`export` を持つ。持たない仕様は、断る: 走らせる関数は、N の入口の口（名前空間の外から呼べる op）から、フローを呼ぶ。
+	// 指している設計: なし
+	Export(t *testing.T)
+	// Wiring は、要求 prd.contracts.FlowTests.Wiring: フローは、本体を持ち（配線）、`never` を返さない。本体を持たない op（葉）か、`never` を返す op に印 `prd.business.flow` が付いた仕様は、
+	// 断る: 葉は、操作の op を呼ぶ順を持たない。`never` を返す op は、正常に終わる道を持たないので、E2E テストのケースを、書けない。
+	// 指している設計: なし
+	Wiring(t *testing.T)
+	// Calls は、要求 prd.contracts.FlowTests.Calls: フローの配線が呼ぶのは、操作の op だけ。
+	//
+	// 配線の呼び出しの先に、操作の op でない op（同じ名前空間のものも、別のフローも）、`read`、効果（直に呼ぶ組み込みの効果を含む）がある
+	// 仕様は、断る。`match` のアームの本体の呼び出し（アームのブロックの中の呼び出しも）と、`for`、`disjoint`、`try` の中の呼び出しも、見る。
+	// 断る誤りは、呼んだ先ごとに一つ（同じ先を二度呼んでも、一つ）。
+	// 指している設計: なし
+	Calls(t *testing.T)
+	// Home は、要求 prd.contracts.FlowTests.Home: フローを持つ名前空間は、操作の op を持たない。フローを持つ名前空間 N に、操作の op（単位の対象でないものも。フローでもある op も）が
+	// ある仕様は、断る: フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）ので、操作の op は、
+	// 別の名前空間に置く。
+	// 指している設計: なし
+	Home(t *testing.T)
 }
 
 // RunRequirements は、要求ごとに、入れ物を一つ走らせる。テストの名前は、要求の名前（<分類の FQN>.<ケース>）。
@@ -287,5 +321,23 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("prd.contracts.RequirementTests.Unreferenced", func(t *testing.T) {
 		c.Unreferenced(t)
+	})
+	t.Run("prd.contracts.FlowTests.Flows", func(t *testing.T) {
+		c.Flows(t)
+	})
+	t.Run("prd.contracts.FlowTests.Run", func(t *testing.T) {
+		c.Run(t)
+	})
+	t.Run("prd.contracts.FlowTests.Export", func(t *testing.T) {
+		c.Export(t)
+	})
+	t.Run("prd.contracts.FlowTests.Wiring", func(t *testing.T) {
+		c.Wiring(t)
+	})
+	t.Run("prd.contracts.FlowTests.Calls", func(t *testing.T) {
+		c.Calls(t)
+	})
+	t.Run("prd.contracts.FlowTests.Home", func(t *testing.T) {
+		c.Home(t)
 	})
 }

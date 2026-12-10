@@ -1,1 +1,2 @@
 RUSTDESIGN_REQ8	app	[emit.options.rust-design] の requirements が空なので、名前空間 app の rust_design.rs は、ヘッダの一行だけ（要求の、テストの入れ物の口がない）
+RUSTDESIGN_REQ8	gone	[emit.options.rust-design] の requirements に並べた分類のケースが、どれも、なくした要求（@prd.retired）なので、名前空間 gone の rust_design.rs は、ヘッダの一行だけ（要求の、テストの入れ物の口がない）

@@ -1,0 +1,10 @@
+{
+  "tests": [
+    {"name": "flows.checkout", "file": "src/flows/rust_design.rs", "lines": {"start": 74, "end": 86}},
+    {"name": "flows.ping", "file": "src/flows/rust_design.rs", "lines": {"start": 89, "end": 100}},
+    {"name": "flows.rename", "file": "src/flows/rust_design.rs", "lines": {"start": 103, "end": 115}},
+    {"name": "flows.branch", "file": "src/flows/rust_design.rs", "lines": {"start": 118, "end": 130}},
+    {"name": "flows.lookup", "file": "src/flows/rust_design.rs", "lines": {"start": 133, "end": 145}},
+    {"name": "design.Req.R1", "file": "src/flows/rust_design.rs", "lines": {"start": 163, "end": 165}}
+  ]
+}

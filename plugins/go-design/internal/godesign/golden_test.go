@@ -338,7 +338,7 @@ func designContents(t *testing.T) {
 }
 
 // warnNothing は、hozo.godesign.Requirement.GODESIGN_REQ1（対象）と GODESIGN_REQ13 の warning: フローがなく、requirements が空の単位は、ファイルを出さず
-// warning（コードは GODESIGN_REQ13）を一つ。並べた分類のケースが、どれもなくした要求の単位は、warning を返さない。
+// warning（コードは GODESIGN_REQ13）を一つ。並べた分類のケースが、どれもなくした要求の単位（要求が一つもない）も、warning を一つ返し、ファイルは出す。
 func warnNothing(t *testing.T) {
 	root := newRoot(t)
 	files, diags, warnings := emitViews(t, root, loadViews(t, "empty"))
@@ -350,13 +350,17 @@ func warnNothing(t *testing.T) {
 			t.Errorf("empty: warning = %+v, want コードが %s、At が %s", warnings[i], codeNothing, at)
 		}
 	}
-	// 並べた分類のケースが、どれも印 prd.retired の付いたもの（入力 flows の単位 gone）: 要求はないが、requirements が空でないので、
-	// warning を返さず、メソッドのない Requirements と RunRequirements を出す（未決: #551）
+	// 並べた分類のケースが、どれも印 prd.retired の付いたもの（入力 flows の単位 gone）: 要求が一つもないので、warning を一つ返し、
+	// メソッドのない Requirements と RunRequirements を出す
 	files, _, warnings = emitViews(t, newRoot(t), loadViews(t, "flows"))
+	var gone []plugin.Warning
 	for _, w := range warnings {
 		if ir.Val(w.Code) == codeNothing {
-			t.Errorf("flows: warning = %+v, want コード %s の warning がない", w, codeNothing)
+			gone = append(gone, w)
 		}
+	}
+	if len(gone) != 1 || ir.Val(gone[0].At) != "gone" || !strings.Contains(gone[0].Message, "@prd.business.flow") || !strings.Contains(gone[0].Message, "@prd.retired") {
+		t.Errorf("flows: コード %s の warning = %+v, want At が gone の一つだけ（メッセージに @prd.business.flow と @prd.retired）", codeNothing, gone)
 	}
 	if !strings.Contains(files["gen/gone/gonetest/design.go"], "type Requirements interface {\n}\n") {
 		t.Error("flows: 単位 gone に、メソッドのない Requirements がない")
@@ -389,10 +393,13 @@ func requirementRetired(t *testing.T) {
 // 要求ごとに、それを並べた単位ごとに、warning（コードは GODESIGN_REQ14）を一つ（位置は、その分類）で、口は、出す。
 func warnUnreferenced(t *testing.T) {
 	files, diags, warnings := emitViews(t, newRoot(t), loadViews(t, "flows"))
-	if len(diags) != 0 || len(warnings) != 2 {
-		t.Fatalf("flows: 診断=%+v warnings=%+v, want warning が二つだけ（design.Req を並べた、flows と reqonly の単位）", diags, warnings)
+	if len(diags) != 0 || len(warnings) != 3 {
+		t.Fatalf("flows: 診断=%+v warnings=%+v, want warning が三つだけ（design.Req を並べた、flows と reqonly の単位。要求が一つもない単位 gone は warnNothing）", diags, warnings)
 	}
 	for _, w := range warnings {
+		if ir.Val(w.Code) == codeNothing {
+			continue
+		}
 		if ir.Val(w.Code) != codeUnreferenced || ir.Val(w.At) != "design.Req" || !strings.Contains(w.Message, "design.Req.r3") {
 			t.Errorf("flows: warning = %+v, want コードが %s、At が design.Req", w, codeUnreferenced)
 		}
@@ -417,8 +424,9 @@ var diagnosticFixtures = []struct{ name, code string }{
 
 // warningFixtures は、warning を返す入力（testdata/<名前>/）と、そのコード。viewer が空でなければ、その名前空間の View だけを出力する。
 var warningFixtures = []struct{ name, viewer, code string }{
-	{"empty", "", codeNothing},      // フローがなく、requirements が空の単位
-	{"flows", "", codeUnreferenced}, // どこからも指されていない要求
+	{"empty", "", codeNothing},             // フローがなく、requirements が空の単位
+	{"flows", "gone", codeNothing},         // フローがなく、並べた分類のケースが、どれも、なくした要求の単位
+	{"flows", "reqonly", codeUnreferenced}, // どこからも指されていない要求
 }
 
 // TestErrorCodes は、go-design が返すエラーコードと重さが、仕様（plugins/go-design/spec/go-design.hozo）の、デコレータ error の付いた例外が
@@ -574,8 +582,8 @@ func testDirSkipped(t *testing.T) {
 // warning は、module がなくても返す。
 func TestNoModule(t *testing.T) {
 	files, diags, warnings := emitViews(t, "", noModule(loadViews(t, "flows")))
-	if len(files) != 0 || len(diags) != 0 || len(warnings) != 2 {
-		t.Errorf("files=%v 診断=%+v warnings=%+v, want ファイルも診断もなく、warning が二つ（GO_REQ22 は基底が返す）", sortedPaths(files), diags, warnings)
+	if len(files) != 0 || len(diags) != 0 || len(warnings) != 3 {
+		t.Errorf("files=%v 診断=%+v warnings=%+v, want ファイルも診断もなく、warning が三つ（GO_REQ22 は基底が返す）", sortedPaths(files), diags, warnings)
 	}
 	_, diags, _ = emitViews(t, "", noModule(loadViews(t, "godesign1")))
 	if len(diags) == 0 || diags[0].Code != codeFlowExport {

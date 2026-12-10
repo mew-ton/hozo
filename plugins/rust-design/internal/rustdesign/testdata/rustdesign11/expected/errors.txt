@@ -1,0 +1,2 @@
+RUSTDESIGN_REQ11	flows.hidden	op flows.hidden に @prd.business.flow が付いているが、export がない（run_flows は、入口の Ops のメソッドとして、フローを呼ぶ）
+RUSTDESIGN_REQ11	flows.also	op flows.also に @prd.business.flow が付いているが、export がない（run_flows は、入口の Ops のメソッドとして、フローを呼ぶ）

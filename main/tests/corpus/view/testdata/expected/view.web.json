@@ -16445,11 +16445,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 74,
+                "line": 75,
                 "col": 3
               },
               "end": {
-                "line": 75,
+                "line": 76,
                 "col": 99
               }
             },
@@ -16507,11 +16507,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 83,
+                "line": 84,
                 "col": 3
               },
               "end": {
-                "line": 84,
+                "line": 85,
                 "col": 73
               }
             },
@@ -16577,11 +16577,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 89,
+                "line": 90,
                 "col": 5
               },
               "end": {
-                "line": 90,
+                "line": 91,
                 "col": 39
               }
             },
@@ -16620,11 +16620,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 93,
+                "line": 94,
                 "col": 5
               },
               "end": {
-                "line": 94,
+                "line": 95,
                 "col": 37
               }
             },
@@ -16663,11 +16663,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 97,
+                "line": 98,
                 "col": 5
               },
               "end": {
-                "line": 98,
+                "line": 99,
                 "col": 36
               }
             },
@@ -16723,11 +16723,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 108,
+                "line": 109,
                 "col": 5
               },
               "end": {
-                "line": 109,
+                "line": 110,
                 "col": 51
               }
             },
@@ -16787,11 +16787,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 115,
+                "line": 116,
                 "col": 5
               },
               "end": {
-                "line": 116,
+                "line": 117,
                 "col": 25
               }
             },
@@ -16836,11 +16836,11 @@
             "span": {
               "file": "hozo:plugin/design/spec/prd.hozo",
               "start": {
-                "line": 130,
+                "line": 131,
                 "col": 5
               },
               "end": {
-                "line": 176,
+                "line": 179,
                 "col": 6
               }
             },
@@ -16865,11 +16865,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 146,
+                    "line": 147,
                     "col": 7
                   },
                   "end": {
-                    "line": 146,
+                    "line": 147,
                     "col": 17
                   }
                 }
@@ -16888,11 +16888,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 157,
+                    "line": 158,
                     "col": 7
                   },
                   "end": {
-                    "line": 157,
+                    "line": 158,
                     "col": 14
                   }
                 }
@@ -16900,8 +16900,8 @@
               {
                 "name": "Empty",
                 "description": {
-                  "summary": "要求の分類を、並べていない単位。",
-                  "body": "要求の分類を、並べていない単位。\n\n`requirements` が空の単位は、断らずに、warning を一つ返す: トランスパイラを並べた意味がないことを、知らせる。単位が、要求のほかに、口を出す\nもの（フローの口など）を持てば、warning を返さないかは、トランスパイラが決める。並べた分類のケースが、どれも印 `prd.retired` の付いた\nもののときの扱いは、未決: #551。トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。",
+                  "summary": "要求を、一つも持たない単位。",
+                  "body": "要求を、一つも持たない単位。\n\n要求（`RequirementTests.Selection` が数えるケース）が一つもない単位は、断らずに、warning を一つ返す: 要求のテストの入れ物の口が出ないことを、\n知らせる（例: `requirements` が空の単位。並べた分類のケースが、どれも印 `prd.retired` の付いたもの（要求を、みな なくした）の単位）。\n要求を、みな なくすと、要求のテストが一つも要らなくなり、見落としやすい。フローの E2E テストの口も出すトランスパイラは、単位がフロー\n（約束 `FlowTests.Flows`）を持てば、warning を返さない: フローの口を出すので、トランスパイラを並べた意味がある。トランスパイラが、\n仕様を断る error を一つでも返すときは、この warning を返さない。",
                   "params": [],
                   "throws": [],
                   "see": []
@@ -16911,11 +16911,11 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 166,
+                    "line": 169,
                     "col": 7
                   },
                   "end": {
-                    "line": 166,
+                    "line": 169,
                     "col": 13
                   }
                 }
@@ -16934,12 +16934,182 @@
                 "span": {
                   "file": "hozo:plugin/design/spec/prd.hozo",
                   "start": {
-                    "line": 175,
+                    "line": 178,
                     "col": 7
                   },
                   "end": {
-                    "line": 175,
+                    "line": 178,
                     "col": 20
+                  }
+                }
+              }
+            ],
+            "decidedBy": "none"
+          },
+          {
+            "kind": "classify",
+            "name": "prd.contracts.FlowTests",
+            "description": {
+              "summary": "フローの E2E テスト: フロー（印 `prd.business.flow` の付いた op）ごとに、E2E テストのケースを受け取る口を出すトランスパイラが、どの op を\nフローとして読み、口を、どう走らせ、どのフローを断るかは、この分類のケースが言うとおりでなければならない。実装するトランスパイラは、\nどれも、これに合わせ、自分のプロジェクトの要求として、ケースごとのテストの口を埋める。その言語での書き方（口と、走らせる関数の名前と形）と、\n断るときのエラーコードは、そのトランスパイラの仕様が決める（決定 DESIGN_ADR43）。",
+              "body": "フローの E2E テスト: フロー（印 `prd.business.flow` の付いた op）ごとに、E2E テストのケースを受け取る口を出すトランスパイラが、どの op を\nフローとして読み、口を、どう走らせ、どのフローを断るかは、この分類のケースが言うとおりでなければならない。実装するトランスパイラは、\nどれも、これに合わせ、自分のプロジェクトの要求として、ケースごとのテストの口を埋める。その言語での書き方（口と、走らせる関数の名前と形）と、\n断るときのエラーコードは、そのトランスパイラの仕様が決める（決定 DESIGN_ADR43）。\n\n何を担保するか、誰が何を書くか、フローと、操作の op の役の持ち主は、ide/docs/ide-chain.md「テストの規約」の「E2E テスト」と「業務フロー図」。\n下の「トランスパイラ」は、フローの E2E テストの口を出すトランスパイラ。「単位」は、それを並べた、設定の単位で、「N」は、その単位が出力する\n名前空間。ケースの名前は、約束 `RequirementTests` のケースの名前と当たらない（二つの約束を、一つの単位の requirements に並べられる）。\n「操作の op」は、印 `prd.usecase.of` の付いた op（引数のない `@prd.usecase.of()` も含む。引数の担い手は、見ない）。",
+              "params": [],
+              "throws": [],
+              "see": []
+            },
+            "decorators": [],
+            "span": {
+              "file": "hozo:plugin/design/spec/prd.hozo",
+              "start": {
+                "line": 192,
+                "col": 5
+              },
+              "end": {
+                "line": 246,
+                "col": 6
+              }
+            },
+            "subject": {
+              "kind": "type",
+              "type": {
+                "kind": "never"
+              }
+            },
+            "cases": [
+              {
+                "name": "Flows",
+                "description": {
+                  "summary": "どの op がフローか。",
+                  "body": "どの op がフローか。\n\nフローは、N の、単位の対象の op（main/docs/config.md「in」）のうち、印 `prd.business.flow` の付いたもの。並びは、宣言順。フローを持つ単位の\nwarning の扱いは、約束 `RequirementTests.Empty`。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 199,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 199,
+                    "col": 13
+                  }
+                }
+              },
+              {
+                "name": "Run",
+                "description": {
+                  "summary": "口と、走らせる関数。",
+                  "body": "口と、走らせる関数。\n\n- フローごとに、ケースを一つ（ハッピーパス）受け取る口を出す。フローを足して、そのケースを書かなければ、走らせる関数に渡すところで、\n  コンパイルできない。\n- ケースが持つのは、フローの引数（引数ごとに一つ）と、今の状態の用意（Given）と、後の状態と返り値の確かめ（Then）。Given と Then は、\n  省ける。\n- 走らせる関数は、フローを、`Flows` の並びで、一つずつ、テストのケースとして走らせる。テストの名前（ラベル）は、フローの FQN\n  （`flows.selectAndOrder`）。\n- 一つのケースでは、Given を呼び（失敗を返せば、そのケースは、そこで落ちる）、フローを、ケースの引数で呼び、フローが正常に終わった\n  ことを確かめ（失敗を返せば、仕様の例外でも、そうでなくても、そのケースは、そこで落ちる）、Then を呼ぶ（値を返すフローなら、返った値を\n  渡す）。例外の道は、ここでは確かめない。\n- フローは、走らせる関数が受け取る、N の入口の口一つから呼び、その口を、すべてのフローで使う: フローの間で、状態は、引き継がれる\n  （前のフローの状態に依らないようにするのは、Given の役目）。入口の口を、どう組み立てるかは、人が書く。\n- 出すコードは、宣言だけから作る（plugins/language/docs/requirements.md「出力を推論しない」）: フローの op の名前と、引数と戻り値の型と、\n  説明。型で、形を変えるのは、フローが値を返すかどうかだけ。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 218,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 218,
+                    "col": 11
+                  }
+                }
+              },
+              {
+                "name": "Export",
+                "description": {
+                  "summary": "フローは、`export` を持つ。持たない仕様は、断る: 走らせる関数は、N の入口の口（名前空間の外から呼べる op）から、フローを呼ぶ。",
+                  "body": "フローは、`export` を持つ。持たない仕様は、断る: 走らせる関数は、N の入口の口（名前空間の外から呼べる op）から、フローを呼ぶ。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 223,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 223,
+                    "col": 14
+                  }
+                }
+              },
+              {
+                "name": "Wiring",
+                "description": {
+                  "summary": "フローは、本体を持ち（配線）、`never` を返さない。本体を持たない op（葉）か、`never` を返す op に印 `prd.business.flow` が付いた仕様は、\n断る: 葉は、操作の op を呼ぶ順を持たない。`never` を返す op は、正常に終わる道を持たないので、E2E テストのケースを、書けない。",
+                  "body": "フローは、本体を持ち（配線）、`never` を返さない。本体を持たない op（葉）か、`never` を返す op に印 `prd.business.flow` が付いた仕様は、\n断る: 葉は、操作の op を呼ぶ順を持たない。`never` を返す op は、正常に終わる道を持たないので、E2E テストのケースを、書けない。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 229,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 229,
+                    "col": 14
+                  }
+                }
+              },
+              {
+                "name": "Calls",
+                "description": {
+                  "summary": "フローの配線が呼ぶのは、操作の op だけ。",
+                  "body": "フローの配線が呼ぶのは、操作の op だけ。\n\n配線の呼び出しの先に、操作の op でない op（同じ名前空間のものも、別のフローも）、`read`、効果（直に呼ぶ組み込みの効果を含む）がある\n仕様は、断る。`match` のアームの本体の呼び出し（アームのブロックの中の呼び出しも）と、`for`、`disjoint`、`try` の中の呼び出しも、見る。\n断る誤りは、呼んだ先ごとに一つ（同じ先を二度呼んでも、一つ）。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 238,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 238,
+                    "col": 13
+                  }
+                }
+              },
+              {
+                "name": "Home",
+                "description": {
+                  "summary": "フローを持つ名前空間は、操作の op を持たない。フローを持つ名前空間 N に、操作の op（単位の対象でないものも。フローでもある op も）が\nある仕様は、断る: フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）ので、操作の op は、\n別の名前空間に置く。",
+                  "body": "フローを持つ名前空間は、操作の op を持たない。フローを持つ名前空間 N に、操作の op（単位の対象でないものも。フローでもある op も）が\nある仕様は、断る: フローの名前空間は、テスト用の単位だけの対象にする（ide/docs/ide-chain.md「業務フロー図」）ので、操作の op は、\n別の名前空間に置く。",
+                  "params": [],
+                  "throws": [],
+                  "see": []
+                },
+                "decorators": [],
+                "as": [],
+                "span": {
+                  "file": "hozo:plugin/design/spec/prd.hozo",
+                  "start": {
+                    "line": 245,
+                    "col": 7
+                  },
+                  "end": {
+                    "line": 245,
+                    "col": 12
                   }
                 }
               }

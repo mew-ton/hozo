@@ -12,16 +12,16 @@
 
 ## フローの op の決まり
 
-フローの op（`@prd.business.flow` の付いた op）が守ることは、四つ。条件と理由の持ち主は、`plugins/go-design/spec/go-design.hozo` の、断る要求のケース。反した仕様は、error（「診断」）。フローと、操作の op の役の持ち主は `ide/docs/ide-chain.md`「業務フロー図」。
+フローの op（`@prd.business.flow` の付いた op）が守ることは、四つ。条件と理由の持ち主は、語彙 `prd` の約束 `prd.contracts.FlowTests`（`plugins/design/spec/prd.hozo`。決定 DESIGN_ADR43）のケースで、エラーコードの持ち主は、それを名指す、`plugins/go-design/spec/go-design.hozo` の、断る要求のケース。反した仕様は、error（「診断」）。フローと、操作の op の役の持ち主は `ide/docs/ide-chain.md`「業務フロー図」。
 
-| 決まり | 要求 |
-|---|---|
-| `export` を持つ | `Requirement.GODESIGN_REQ6` |
-| 本体を持ち（配線）、`never` を返さない | `Requirement.GODESIGN_REQ7` |
-| 配線が呼ぶのは、操作の op（`@prd.usecase.of` の付いた op）だけ | `Requirement.GODESIGN_REQ8` |
-| フローを持つ名前空間は、操作の op を持たない | `Requirement.GODESIGN_REQ9` |
+| 決まり | 約束のケース | 要求 |
+|---|---|---|
+| `export` を持つ | `FlowTests.Export` | `Requirement.GODESIGN_REQ6` |
+| 本体を持ち（配線）、`never` を返さない | `FlowTests.Wiring` | `Requirement.GODESIGN_REQ7` |
+| 配線が呼ぶのは、操作の op（`@prd.usecase.of` の付いた op）だけ | `FlowTests.Calls` | `Requirement.GODESIGN_REQ8` |
+| フローを持つ名前空間は、操作の op を持たない | `FlowTests.Home` | `Requirement.GODESIGN_REQ9` |
 
-この節の細部は、決定 GODESIGN_ADR4、GODESIGN_ADR7 が決めた。
+この節の細部は、決定 GODESIGN_ADR4、GODESIGN_ADR7、DESIGN_ADR43 が決めた。
 
 ## 診断
 
@@ -49,7 +49,7 @@ warning は二つ: GODESIGN_REQ13（go-design を並べた単位の名前空間�
 | GODESIGN-5 | `GODESIGN_REQ10` |
 | GODESIGN-6 | `GODESIGN_REQ11` |
 | GODESIGN-7 | `GODESIGN_REQ12` |
-| （ID なし。フローがなく、requirements が空であることの warning） | `GODESIGN_REQ13` |
+| （ID なし。フローがなく、要求が一つもないことの warning） | `GODESIGN_REQ13` |
 | （ID なし。どこからも指されていない要求の warning） | `GODESIGN_REQ14` |
 
 要求のケースの名前も、前は、中身を言う名前だった。

@@ -1,0 +1,5 @@
+{
+  "tests": [
+    {"name": "solo.once", "file": "src/solo/rust_design.rs", "lines": {"start": 25, "end": 36}}
+  ]
+}

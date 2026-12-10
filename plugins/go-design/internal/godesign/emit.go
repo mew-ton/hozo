@@ -25,7 +25,7 @@ const (
 	codeOption       = "GODESIGN_REQ10" // [emit.options.go-design] に、知らないキーか、型の違う値か、要求の分類でない FQN がある
 	codeTestName     = "GODESIGN_REQ11" // テストのパッケージに足す名前が、当たる、または Go の公開の名前にならない
 	codeTestDir      = "GODESIGN_REQ12" // テストのパッケージのディレクトリが、同じ単位が出力する子の名前空間の出力先と重なる
-	codeNothing      = "GODESIGN_REQ13" // warning: フローがなく、requirements が空の単位
+	codeNothing      = "GODESIGN_REQ13" // warning: フローがなく、要求が一つもない単位
 	codeUnreferenced = "GODESIGN_REQ14" // warning: どこからも指されていない要求
 )
 
@@ -54,8 +54,8 @@ type Output struct {
 }
 
 // Emit は、要求の View の出力 (U, N) の、テストのパッケージの design.go（plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ2（出力））を作る。読むのは、要求だけ
-// （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。フローがなく、requirements が空なら、ファイルを
-// 出さず warning を一つ返す。どこからも指されていない要求ごとに、warning を一つ返す。
+// （ファイルも、環境変数も、読まない）。診断があれば、ファイルも warning も返さない。フローがなく、要求が一つもなければ、warning を
+// 一つ返す（requirements が空なら、ファイルも出さない）。どこからも指されていない要求ごとに、warning を一つ返す。
 // 戻り値の error は、利用者の仕様の誤りでないもの（View が欠けている、生成したコードを整形できない）。
 func Emit(req *sdk.TranspileRequest) (*Output, error) {
 	view := req.View
@@ -95,6 +95,15 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 				view.Viewer, businessFlow, TranspilerName, FileName)}}}, nil
 	}
 	var warnings []plugin.Warning
+	requirements := 0
+	for _, c := range classes {
+		requirements += len(c.cases)
+	}
+	if len(flows) == 0 && requirements == 0 { // 並べた分類のケースが、どれも、なくした要求。ファイルは出す
+		warnings = append(warnings, plugin.Warning{Code: ir.Opt(codeNothing), At: ir.Opt(view.Viewer),
+			Message: fmt.Sprintf("名前空間 %s の単位の対象に @%s の付いた op がなく、[emit.options.%s] の requirements に並べた分類のケースが、どれも、なくした要求（@%s）なので、%s の Requirements にメソッドがない",
+				view.Viewer, businessFlow, TranspilerName, prdRetired, FileName)})
+	}
 	for _, c := range classes {
 		for i := range c.cases {
 			if k := &c.cases[i]; len(k.designs) == 0 {

@@ -7,7 +7,7 @@ import (
 )
 
 // TestRequirements は、go-design 自身の要求（plugins/go-design/spec/go-design.hozo の hozo.godesign.Requirement）と、語彙 prd の約束
-// （plugins/design/spec/prd.hozo の prd.contracts.RequirementTests）を、仕様から作った口
+// （plugins/design/spec/prd.hozo の prd.contracts.RequirementTests と prd.contracts.FlowTests）を、仕様から作った口
 // （godesigntest.RunRequirements。作るのは、go-design 自身）で走らせる。要求を足せば、requirements のメソッドを書くまで、ここが
 // コンパイルできない。
 func TestRequirements(t *testing.T) {
@@ -77,3 +77,20 @@ func (requirements) Selection(t *testing.T) {
 func (requirements) Traces(t *testing.T)       { designContents(t) }
 func (requirements) Empty(t *testing.T)        { warnNothing(t) }
 func (requirements) Unreferenced(t *testing.T) { warnUnreferenced(t) }
+
+// ---- 語彙 prd の、言語に依らない約束（plugins/design/spec/prd.hozo の prd.contracts.FlowTests）
+
+func (requirements) Flows(t *testing.T) {
+	t.Run("unitTargets", unitTargets)
+	t.Run("order", flowContents)
+}
+
+func (requirements) Run(t *testing.T) {
+	t.Run("behavior", flowBehavior)
+	t.Run("mismatch", flowMismatch)
+}
+
+func (requirements) Export(t *testing.T) { rejects(t, "godesign1", codeFlowExport) }
+func (requirements) Wiring(t *testing.T) { rejects(t, "godesign2", codeFlowShape) }
+func (requirements) Calls(t *testing.T)  { rejects(t, "godesign3", codeFlowCalls) }
+func (requirements) Home(t *testing.T)   { rejects(t, "godesign4", codeFlowHome) }

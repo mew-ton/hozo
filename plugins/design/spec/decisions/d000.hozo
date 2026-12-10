@@ -1,9 +1,9 @@
-// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR42）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン design（語彙 prd と adr）の決定の記録（DESIGN_ADR1〜DESIGN_ADR44）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR42 */
+  /** 語彙のプラグイン design（語彙 prd と adr）の決定。DESIGN_ADR1〜DESIGN_ADR44 */
   classify Decision000 of never {
     /**
      * ユースケース図の、ユースケースの、反映の先。ユースケースそのものを、一つの op にし、その op に、ユースケースのデコレータを付ける。この op は、コードを作らないが、E2E テストの生成の、起点になる。画面の操作の op があれば、ユースケースの op が、それを呼ぶ形で、つながる。「今ある op（誰からも呼ばれない op）に、印を付ける」と、「誰からも呼ばれない op を、ユースケースとして導く」は、採らなかった
@@ -855,5 +855,58 @@ namespace hozo.decisions {
      */
     @adr.proposed
     DESIGN_ADR42;
+
+    /**
+     * フロー（印 `prd.business.flow` の付いた op）ごとに、E2E テストのケースを受け取る口を出すトランスパイラが、言語に依らず守る決まりの持ち主は、
+     * 語彙 `prd` の約束 `prd.contracts.FlowTests`（`plugins/design/spec/prd.hozo`）。決まりは、六つのケース: どの op がフローか（`Flows`）、口と、
+     * 走らせる関数の振る舞い（`Run`。フロー一つにケース一つ、ラベルはフローの FQN、Given、フローの呼び出しと正常の確かめ、Then の順、一つの入口の口を
+     * すべてのフローで使う）、フローを断る四つの条件（`Export`、`Wiring`、`Calls`、`Home`）。
+     *
+     * - 言語ごとのトランスパイラの要求は、約束のケースを名指し、その言語での形（口の名前と形）と、断るときのエラーコード（`GODESIGN_REQ6` など）
+     *   だけを持つ。
+     * - トランスパイラのプロジェクトは、自分の `hozo.toml` の `requirements` に `prd.contracts.FlowTests` を並べ、ケースごとのテストの口を埋める。
+     *   約束のケースの名前は、約束 `prd.contracts.RequirementTests` のケースの名前と当たらない: 二つの約束を、一つの単位の `requirements` に
+     *   並べても、要求ごとのメソッドの名前が当たらない。
+     * - 約束 `prd.contracts.RequirementTests.Empty`（`requirements` が空の単位の warning）は、フローの口も出すトランスパイラについて、単位が
+     *   フローを持てば、warning を返さない、と言う。
+     *
+     * @adr.context フローの決まり（どの op がフローか、口の振る舞い、フローを断る四つの条件）は、Go のトランスパイラ `go-design` の要求
+     *   （`GODESIGN_REQ1`、`GODESIGN_REQ3`、`GODESIGN_REQ6`〜`GODESIGN_REQ9`）にだけ書かれていた。フローの口を出すトランスパイラが一つだけだったので、
+     *   要求のテストの決まりを約束 `prd.contracts.RequirementTests` に移したとき（決定 DESIGN_ADR42）も、フローの決まりは、約束に含めなかった。
+     *   Rust のトランスパイラ `rust-design` も、フローの口を出すことになり、同じ決まりを守るトランスパイラが二つになった。約束
+     *   `RequirementTests.Empty` は、フローを持つ単位で warning を返すかを、トランスパイラに任せていた
+     * @adr.consequence 名前空間 `prd.contracts` は、約束を二つ持つ。フローの口を出すトランスパイラのプロジェクトのテストの入れ物に、約束
+     *   `FlowTests` のケースごとのメソッドが加わる。`requirements` が空で、フローを持つ単位の warning は、どのトランスパイラでも返らない
+     * @adr.alternative 決まりを `go-design` の要求に置き、ほかの言語のトランスパイラは、それを名指す: ほかの言語の決まりが、Go のトランスパイラの
+     *   要求に寄りかかり、Go の事情の変更が、ほかの言語に及ぶ
+     * @adr.alternative 決まりを、言語ごとのトランスパイラの要求に書き写す: 同じ決まりを、二か所に持ち、片方だけが直りうる
+     * @adr.alternative フローの決まりを、約束 `prd.contracts.RequirementTests` のケースに足す: 要求の入れ物の口だけを出すトランスパイラも、
+     *   フローのケースのテストの口を埋めることになる
+     */
+    @adr.amends(Decision000.DESIGN_ADR42)
+    @adr.proposed
+    DESIGN_ADR43;
+
+    /**
+     * 要求のテストの入れ物の口を出すトランスパイラは、要求（オプション `requirements` に並べた分類のケースのうち、印 `prd.retired` の付いていない
+     * もの）が一つもない単位に、warning を一つ返す（約束 `prd.contracts.RequirementTests.Empty`）。`requirements` が空の単位も、並べた分類の
+     * ケースが、どれも印 `prd.retired` の付いたものの単位も、当たる。フローの口も出すトランスパイラは、単位がフローを持てば、返さない。仕様を
+     * 断る error を一つでも返すときも、返さない。warning の文面で、どちらの場合（`requirements` が空か、どれも印 `prd.retired` の付いたケースか）
+     * かを言い分けるかは、トランスパイラが決める。
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: GODESIGN_ADR5
+     *
+     * @adr.context 約束 `prd.contracts.RequirementTests.Empty` は、warning の条件を「`requirements` が空」と言っていた（決定 DESIGN_ADR42。
+     *   Go のトランスパイラ `go-design` の決定 GODESIGN_ADR5 も、同じ条件）。`requirements` に分類を並べても、そのケースが、どれも印
+     *   `prd.retired`（なくした要求）の付いたものなら、要求は一つもなく、入れ物の口は出ない。その単位には、warning が返らなかった
+     * @adr.consequence 要求を、みな なくした単位も、warning を返す。出すファイルは、変わらない
+     * @adr.alternative warning の条件を「`requirements` が空」にする: 要求を、みな なくして、要求のテストが一つも要らなくなったことが、知らされない。
+     *   warning の目的（入れ物の口が出ないことを知らせる）に当たる場合を、取りこぼす
+     * @adr.alternative 要求を、みな なくした単位には、別の例外（別のエラーコード）の warning を返す: 知らせることは、入れ物の口が出ないことで、
+     *   `requirements` が空の単位と同じ。コードを分けても、受け取る人のすることは変わらず、コードが増えるだけ
+     */
+    @adr.amends(Decision000.DESIGN_ADR42)
+    @adr.proposed
+    DESIGN_ADR44;
   }
 }
