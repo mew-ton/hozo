@@ -149,24 +149,59 @@ namespace hozo.ide.authoring.decisions {
   model Decision {}
   model DecisionList {}
 
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn addDecision(list: DecisionList, text: string): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editDecision(decision: Decision, text: string): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editContext(decision: Decision, context: string): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editConsequence(decision: Decision, consequence: string): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editAlternatives(decision: Decision, alternatives: string[]): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn accept(decision: Decision, said: string): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn reject(decision: Decision, said: string): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn supersede(decision: Decision, successors: Decision[]): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn deprecate(decision: Decision): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn amend(decision: Decision, amended: Decision[]): Decision;
-  export fn searchDecisions(list: DecisionList, query: string): Decision[];
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn linkToDecision(decision: Decision, element: hozo.ide.authoring.requirements.DesignElement);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn unlinkFromDecision(decision: Decision, element: hozo.ide.authoring.requirements.DesignElement);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn searchDecisions(list: DecisionList, query: string): Decision[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn toDesign(decision: Decision): hozo.ide.authoring.requirements.DesignElement[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn toDecision(diagram: hozo.ide.authoring.DesignDiagram): Decision[];
+
+  /** 言葉が違っても、意味で探す */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn askDecisions(list: DecisionList, question: string): Decision[];
+  /** 議事録やメモから、決定の案を起こす */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn draftDecisions(list: DecisionList, source: string): Decision[];
+  /** 経緯や当時の作業を知らない人が、それだけで読めるかを指摘する */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn reviewDecisionText(decision: Decision): hozo.ide.review.Finding[];
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn findConflictingDecisions(list: DecisionList): Decision[][];
+  /** 新しい決定が、置き換えるか、一部を直しそうな決定の候補 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestSuperseded(decision: Decision): Decision[];
+  /** 決定が効きそうな設計の要素の候補 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestLinks(decision: Decision): hozo.ide.authoring.requirements.DesignElement[];
 }
 
 namespace hozo.ide.review.decisions {
+  @prd.usecase.of(hozo.ide.Actor.Checker)
   export fn findProposed(scope: hozo.ide.review.Scope): hozo.ide.authoring.decisions.Decision[];
+  @prd.usecase.of(hozo.ide.Actor.Checker)
   export fn history(decision: hozo.ide.authoring.decisions.Decision): hozo.ide.authoring.decisions.Decision[];
 }
