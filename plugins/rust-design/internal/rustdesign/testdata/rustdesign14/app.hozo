@@ -1,0 +1,32 @@
+// RUSTDESIGN_REQ14: 位置は、@prd.usecase.of の付いた op。
+namespace design {
+  classify Actor of never { @prd.actor.human User; }
+}
+
+namespace act {
+  @prd.usecase.of(design.Actor.User)
+  export fn touch();
+}
+
+namespace flows {
+  // フローと同じ名前空間の、操作の op
+  @prd.usecase.of(design.Actor.User)
+  export fn local();
+
+  // フローでもあり、操作の op でもある
+  @prd.business.flow
+  @prd.usecase.of(design.Actor.User)
+  export fn both() {
+    act.touch();
+  }
+
+  @prd.business.flow
+  export fn fine() {
+    act.touch();
+  }
+}
+
+namespace plain {
+  @prd.usecase.of(design.Actor.User)
+  export fn only();
+}

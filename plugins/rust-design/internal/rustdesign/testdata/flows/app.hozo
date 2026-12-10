@@ -1,0 +1,92 @@
+// plugins/rust-design の統合テストの入力: plugins/rust-design/spec/rust-design.hozo の Requirement.RUSTDESIGN_REQ10（E2E テストの口）の各行と、
+// RUSTDESIGN_REQ2（出力）の、フローを持つ出力と、約束 prd.contracts.FlowTests の、断らない側（Calls: match、for、disjoint の中から、操作の op を呼ぶ）。
+
+/** 設計の図が持つ名前 */
+namespace design {
+  /** 要求 */
+  classify Req of never {
+    /** 買ったものは、控えに残る */
+    R1;
+  }
+}
+
+/** 操作の op（ユースケース） */
+namespace act {
+  /** 控え */
+  model Receipt { item: string; count: int; }
+
+  /** 買う */
+  @prd.usecase.of()
+  export fn buy(item: string, count: int): Receipt;
+
+  @prd.usecase.of()
+  export fn touch();
+
+  @prd.usecase.of()
+  export fn echo(a: string, b: string): string;
+
+  @prd.usecase.of()
+  export fn find(name: string): string?;
+
+  @prd.usecase.of()
+  export fn note(text: string);
+}
+
+/** フロー */
+namespace flows {
+  /** 買って、控えを受け取る */
+  @prd.business.flow
+  @prd.ref(design.Req.R1)
+  export fn checkout(item: string, count: int): act.Receipt {
+    act.touch();
+    return act.buy(item, count);
+  }
+
+  // 値を返さない、引数のない、説明のないフロー
+  @prd.business.flow
+  export fn ping() {
+    act.touch();
+  }
+
+  /**
+   * 二行以上の説明を持つフロー。
+   * 引数の名前が、given、then と当たる。
+   *
+   * 空行の後の行。
+   */
+  @prd.business.flow
+  export fn rename(given: string, then: string): string {
+    return act.echo(given, then);
+  }
+
+  /** match、for、disjoint の中から、操作の op を呼ぶ */
+  @prd.business.flow
+  export fn branch(name: string, items: string[]): string {
+    val found = act.find(name);
+    for (val item of items) {
+      act.note(item);
+    }
+    disjoint {
+      act.touch();
+      act.note(name);
+    }
+    return match (found by nullable) {
+      Some => act.echo(found, name);
+      None => act.echo(name, name);
+    }
+  }
+
+  // 省略可能な値を返すフロー
+  @prd.business.flow
+  export fn lookup(name: string?): string? {
+    return act.find("x");
+  }
+}
+
+/** フローだけを持ち、要求の分類を並べない単位: warning を返さない */
+namespace solo {
+  @prd.business.flow
+  export fn once() {
+    act.touch();
+  }
+}

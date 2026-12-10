@@ -1,0 +1,24 @@
+// RUSTDESIGN_REQ15: 位置は、後に宣言したフローの op。
+namespace act {
+  @prd.usecase.of()
+  export fn touch();
+}
+
+namespace flows {
+  // 型の形は、どちらも A1b（Ops のメソッドの名前は、a1b と a_1b で、違う）
+  @prd.business.flow
+  export fn a1b() {
+    act.touch();
+  }
+
+  @prd.business.flow
+  export fn a_1b() {
+    act.touch();
+  }
+
+  // 型の形が違えば、当たらない
+  @prd.business.flow
+  export fn other() {
+    act.touch();
+  }
+}

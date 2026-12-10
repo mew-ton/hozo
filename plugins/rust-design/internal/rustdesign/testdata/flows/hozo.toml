@@ -1,0 +1,24 @@
+# plugins/rust-design の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust-design/spec/rust-design.hozo の
+# Requirement.RUSTDESIGN_REQ10（E2E テストの口）の各行と、RUSTDESIGN_REQ2（出力）の、フローを持つ出力。
+# 名前空間 design（要求の分類）には、単位を置かない。
+
+# 1: 操作の op。フローの単位が使う型（act.Receipt）と、口の trait（ActOps）の持ち主
+[[emit]]
+namespace   = "act"
+transpilers = ["rust"]
+out         = "src/act"
+
+# 2: フローと、要求の分類
+[[emit]]
+namespace   = "flows"
+transpilers = ["rust", "rust-design"]
+out         = "src/flows"
+
+[emit.options.rust-design]
+requirements = ["design.Req"]
+
+# 3: フローだけで、requirements が空の単位: RUSTDESIGN_REQ8 の warning を返さない
+[[emit]]
+namespace   = "solo"
+transpilers = ["rust", "rust-design"]
+out         = "src/solo"

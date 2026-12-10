@@ -1,0 +1,10 @@
+# plugins/rust-design の統合テストの入力（docs/testing.md「プラグインの統合テスト」）: RUSTDESIGN_REQ15（フローのケースの型の名前が当たる）。
+[[emit]]
+namespace   = "act"
+transpilers = ["rust"]
+out         = "src/act"
+
+[[emit]]
+namespace   = "flows"
+transpilers = ["rust", "rust-design"]
+out         = "src/flows"
