@@ -353,9 +353,11 @@ namespace hozo.gobase {
      * インデックスの model の中は、自分で辿り、`encoding/json` に渡すのは、文字列、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体だけ。
      * 読めない値は、`error`。
      *
-     * - **JSON の読み手**は、Go の標準ライブラリの `encoding/json`。オブジェクトをキーと値に分けるのは、基底の runtime だが、JSON の
-     *   全体を、初めに `json.Valid` で確かめ、文字列（キーを含む）の字は、`encoding/json` の読み方で読む。約束 `Base.JSON` が読み手に
-     *   任せる点（決定 LANG_ADR167）は、`encoding/json` の扱いになる。
+     * - **何で読むか**（約束 `Base.JSON` の「読み手に任せる点」。決定 LANG_ADR167、GO_ADR97）: JSON の読み手は、Go の標準ライブラリの
+     *   `encoding/json`。JSON の全体を、初めに `json.Valid` で確かめ、文字列（キーを含む）の字と、`unknown` の値の全体は、
+     *   `encoding/json` で読む。構造体、インデックスの model のマップ、union のアームのオブジェクトは、runtime が自分で、キーと値に
+     *   分ける。同じキーが二度あれば、後の値を読む（`encoding/json` と同じ。union のアームを決める、印のキーと決め手のキーも）。
+     *   この読み方は、`runtime` のパッケージの説明（`plugins/go/runtime/doc.go`）にも書く。
      * - **キーがないとき**: フィールド（model のフィールドと、例外の引数）が省略可能かどうかは、基底が書いたタグ
      *   （Requirement.GO_REQ3（名前））で決める。タグが `json:"<名前>"`（`,omitempty` がない）なら、省略可能でないフィールドで、
      *   キーがなければ、読めない値。`json:"<名前>,omitempty"` なら、キーがなければ、値がない（零値のまま）。
@@ -389,9 +391,6 @@ namespace hozo.gobase {
      *   人のコードは、`Int64()`、`Float64()`、`String()` で、数を取り出す。人のコードが `unknown` に入れた Go の数（`int64`、
      *   `float64`）は、そのまま書く（Requirement.GO_REQ4（型）の `unknown` の行）。人のコードが作った `json.Number` が、JSON の数の
      *   字の並びでなければ（`json.Number("abc")`）、`runtime.MarshalJSON` は、error を返す。空の `json.Number("")` は、`0` と書く。
-     * - **同じキーが二度あるオブジェクト**の扱いの持ち主は、約束 `Base.JSON`（決定 LANG_ADR143）。確かめる所（決定 GO_ADR80）:
-     *   自分で辿るオブジェクト（構造体、インデックスの model、union のアーム）は、辿るときに、キーを確かめる。`unknown`（`any`）の
-     *   値は、`encoding/json` に渡す前に、中のオブジェクトを、入れ子の中まで確かめる。
      *
      * | 補うもの | なぜ、そのままでは読み書きできないか | 登録するもの |
      * |---|---|---|
