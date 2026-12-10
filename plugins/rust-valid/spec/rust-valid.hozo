@@ -93,7 +93,7 @@ namespace hozo.rustvalid {
      *       }
      *   }
      *   ```
-     * - **正規表現を作れることのテスト**: `pattern` の変数を一つでも出すファイルは、終わりに、空行を挟んで、テストのモジュールを一つ持つ（決定 RUSTVALID_ADR10）。テストは、変数を、出した順に、一行ずつ、空の文字列に当てる。`Pattern` は、初めて使うときに、正規表現を作るので、クレート `regex` が作れない正規表現（`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の、大きさの上限）があれば、利用者の `cargo test` で、このテストが、正規表現を名指しして落ちる。人は、このテストを、呼ばなくてよい。テストの対応表（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）には、載せない: 人が書く中身を、持たない。
+     * - **正規表現を作れることのテスト**: `pattern` の変数を一つでも出すファイルは、終わりに、空行を挟んで、テストのモジュールを一つ持つ（決定 RUSTVALID_ADR10）。テストは、変数を、出した順に、一行ずつ、空の文字列に当てる。`Pattern` は、初めて使うときに、正規表現を作るので、クレート `regex` が作れない正規表現（`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」の上限を超えるもの）があれば、利用者の `cargo test` で、このテストが、正規表現を名指しして落ちる。人は、このテストを、呼ばなくてよい。テストの対応表（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）には、載せない: 人が書く中身を、持たない。
      *
      *   ```rust
      *   #[cfg(test)]
@@ -247,7 +247,7 @@ namespace hozo.rustvalid {
      *   | どの文字にも当たらない文字クラス | `[^\x{0}-\x{10FFFF}]` |
      *
      * - `Pattern::is_match` が真のときが、`Constraint.VALID_REQ1`（通す値と、違反の名前）の `pattern` の行の「当たる」。
-     * - **正規表現を、何で作るか**（決定 RUSTVALID_ADR10）: クレート `regex`（Rust の標準ライブラリは、正規表現を持たない。`regex` は、Rust のプロジェクトが保守する、事実上標準の正規表現のクレート）。作れる正規表現の大きさの上限は、`regex` の既定（作った後の大きさで 10 MiB）に任せ、rust-valid は、上限を変えず、自分では測らない。RE2 で作れても、それを超える正規表現は、`Pattern` が初めて使われたときに、パニックする。それを、利用者のテストで見つけるのが、`Requirement.RUSTVALID_REQ2`（出力するファイル）の「正規表現を作れることのテスト」。この読み方は、`hozo-runtime` のモジュール `valid` の `Pattern` の説明にも書く。
+     * - **正規表現を、何で作るか**（決定 RUSTVALID_ADR10）: クレート `regex`（Rust の標準ライブラリは、正規表現を持たない。`regex` は、Rust のプロジェクトが保守する、事実上標準の正規表現のクレート）。作れる正規表現の上限は、二つあり、どちらも、`regex` の既定に任せる: 作った後の大きさ（10 MiB）と、括弧の入れ子の深さ（250）。rust-valid は、上限を変えず、自分では測らない。RE2 のほかの実装で作れても、どちらかを超える正規表現は、`Pattern` が初めて使われたときに、パニックする。それを、利用者のテストで見つけるのが、`Requirement.RUSTVALID_REQ2`（出力するファイル）の「正規表現を作れることのテスト」。
      */
     RUSTVALID_REQ5;
 
@@ -270,7 +270,7 @@ namespace hozo.rustvalid {
      * ```
      *
      * - rust-valid の出力は、`append` の `path` に、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の、その値への道（配列の添字とキーを含む）を書く。前置の決まりは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」。
-     * - `Pattern` は、正規表現を、初めて `is_match` を呼んだときに、一度だけ作る。作れなければ、正規表現を名指しして、パニックする（rust-valid が書く正規表現が、作れないのは、クレート `regex` の大きさの上限を超えるときだけ。`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」）。
+     * - `Pattern` は、正規表現を、初めて `is_match` を呼んだときに、一度だけ作る。作れなければ、正規表現を名指しして、パニックする（rust-valid が書く正規表現が、作れないのは、クレート `regex` の上限（作った後の大きさ、括弧の入れ子の深さ）を超えるときだけ。`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」の「正規表現を、何で作るか」）。
      * - `check_format` の四つの形式は、`Constraint.VALID_REQ2`（形式）の表の文を、そのまま実装する（決定 RUSTVALID_ADR7。`uri` と `date-time` の表の文が決め切っていない所: 未決: #518）。
      */
     RUSTVALID_REQ6;
