@@ -246,14 +246,6 @@ namespace hozo.decisions {
     DESIGN_ADR26;
 
     /**
-     * ユースケースの op が、概念の op だったときの決まりのうち、DESIGN_ADR15 が名指ししていないものは、書き換えずに、未決の点にした: 「代わりの流れと、例外の流れは、ユースケースの op には、ない」（決定 IDE_ADR44）を残すか。`order-app` の今の入口と、`@browser.page.interaction` の op が、操作の op に当たるか、それから呼ばれる op に当たるか（決定 IDE_ADR67 の見方）。「含む」を、許すか
-     *
-     * 別の案: DESIGN_ADR15 から導いて、決めてしまう（今の入口は、操作の op。操作の op は、分かれ道を書ける。「含む」は、ない）
-     */
-    @adr.proposed
-    DESIGN_ADR27;
-
-    /**
      * 決定の記録の語彙 adr（タグ adr.context、adr.consequence、adr.alternative、adr.said と、状態の印、決定を指す印）の持ち主は、
      * 語彙のプラグイン design が配るファイル plugins/design/spec/adr.hozo。決定を書くプロジェクトは、設定の [hozo].vocabularies に
      * design と書いて読む。決定の書き方（どのタグに、何を書くか）も、そのファイルの頭のコメントが持つ。

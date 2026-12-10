@@ -32,17 +32,6 @@ namespace hozo.decisions {
     BROWSER_ADR3;
 
     /**
-     * 同梱の語彙の、名前空間のブロックに、説明のコメントを足した（`/** ブラウザの語彙: … *／ namespace browser`、`/** ページの語彙: … *／ namespace page`、`/** 製品の要求（PRD）の語彙: … *／ namespace prd`）。基底 `go` が出す `doc.go` の、パッケージの説明が、それになる（前は「Package page は名前空間 page。」）
-     *
-     * 別の案: コメントを足さない
-     *
-     * 持ち主: `vocab/browser.hozo`、`vocab/prd.hozo`
-     * （元の行の、コメントを閉じる二字（* と /）は、コメントが、そこで終わるので、`*／` と書いた）
-     */
-    @adr.proposed
-    BROWSER_ADR4;
-
-    /**
      * ブラウザの画面の設計は、言語の今の仕組み（状態、分類、効果の遷移、配線）で書き、語彙は、写す相手の技術ごとに二つに分ける:
      * ブラウザ（URL、履歴、保存）の語彙 `browser` と、描画した要素（HTML と、その上のイベント）の語彙 `html`。二つとも、プラグイン
      * `browser` が配る。

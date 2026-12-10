@@ -432,8 +432,6 @@ type Requirements interface {
 	// - 純粋さ（`main/docs/check.md`「純粋」）は、言語が仕様から割り出す事実として IR に残る。基底は、それを読まない: 関数の形にも、コメントにも使わない。
 	// - `throws` を持たない op の実装も、`error` を返せる。仕様の例外でない `error`（中断、入出力の失敗）を、配線がどう扱うかは、約束 `language.contracts.Base.Failure`（Go の形は Requirement.GO_REQ8（配線の本体）の「呼び出し」の「失敗の扱い」）。
 	// - **`never` を返す op** は、値を返さず `error` だけを返す（`Unauthorized(ctx context.Context) error`）。中身は基底が出す（Requirement.GO_REQ7（実装を受け取る口）の「op の置き場」）。
-	//
-	// この節の細部は、決定 GO_ADR43 が決めた。
 	// 指している設計: なし
 	GO_REQ6(t *testing.T)
 	// GO_REQ7 は、要求 hozo.gobase.Requirement.GO_REQ7: 実装を受け取る口。
@@ -1266,7 +1264,7 @@ type Requirements interface {
 	// - **単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している仕様**は、`Requirement.GO_REQ21`（本体のあるデコレータに、継ぎ目を宣言しない）が断る。基底は、本体から外側を作り、継ぎ目の口は、出さない。
 	// - **テストのにせもの**（Requirement.GO_REQ13（テストのにせもの））と、インテグレーションテスト（`ide/docs/ide-chain.md`「インテグレーションテストの作り直し」の「継ぎ目に置くもの」）では、本体のあるデコレータは、本物を通す: 外側は、op の一部で、にせものにする口が、ない。
 	//
-	// この節の細部は、決定 GO_ADR50、MAIN_ADR234、GO_ADR54 が決めた。
+	// この節の細部は、決定 GO_ADR50、MAIN_ADR234 が決めた。
 	// 指している設計: なし
 	GO_REQ11(t *testing.T)
 	// GO_REQ12 は、要求 hozo.gobase.Requirement.GO_REQ12: 単体テストの口。
@@ -1279,7 +1277,7 @@ type Requirements interface {
 	// func TestLeaves(t *testing.T) { servertest.RunLeaves(t, app.Leaves{}, leafCases{}) }
 	// ```
 	//
-	// この節の細部は、決定 GO_ADR41、GO_ADR42、GO_ADR43、GO_ADR49、GO_ADR53 が決めた。
+	// この節の細部は、決定 GO_ADR41、GO_ADR42、GO_ADR49、GO_ADR53 が決めた。
 	//
 	// ### テストのパッケージ
 	//

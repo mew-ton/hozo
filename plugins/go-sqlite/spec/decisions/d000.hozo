@@ -30,14 +30,6 @@ namespace hozo.decisions {
     GOSQL_ADR3;
 
     /**
-     * LANG_ADR22、DB_ADR5、DB_ADR6、GOSQL_ADR3、HTTP_ADR2、GOHTTP_ADR1、GOCLI_ADR2、GOHTTP_ADR2 のための規則の ID: 新しいものは GOSQL-16、GOSQL-17、GOHTTP-12、GOHTTP-13、CLI-10。GOSQL-1、GOSQL-2、GOSQL-3、GOSQL-7、GOHTTP-3、GOHTTP-4、GOHTTP-6、CLI-4、CLI-5 は、同じ規則を、新しいデコレータを含む形に書き直した（GOSQL-1 は「要素が model でない」を、「要素が、`@db.table` の model でない」に広げた）。欠番は増えない
-     *
-     * 持ち主: `docs/plugin-go-sqlite.md`「診断」、`docs/plugin-go-http.md`「診断」、`docs/plugin-go-cli.md`「診断」
-     */
-    @adr.accepted
-    GOSQL_ADR4;
-
-    /**
      * `@db.ref(M)` の指す先が一つに決まらない（`@db.table(M)` の表の状態が、ないか、二つ以上ある。M の `@db.key` が一つでない）なら、トランスパイラの error。黙って制約を省くことは、やめた。GOHTTP_ADR3 が未決に置いた「先の決まらない `@db.ref`」を閉じる
      *
      * 持ち主: `docs/plugin-go-sqlite.md`「表」
@@ -58,14 +50,6 @@ namespace hozo.decisions {
     GOSQL_ADR6;
 
     /**
-     * DB_ADR8、GOSQL_ADR6 のための、`go-sqlite` の規則の ID: 新しいものは GOSQL-21（`read` のデコレータの表が、`read` の `on` の状態でない）、GOSQL-22（`@db.reads` に並べた `read` が `@db.find` も `@db.list` も持たないか、一つの `read` が両方持つ）、GOSQL-23（`read` を二つ以上並べた `@db.reads`。GOSQL_ADR6 が決まるまでの間だけの規則で、決まれば欠番にする）。GOSQL-7〜GOSQL-10、GOSQL-13、GOSQL-14 は、同じ規則を、`@db.find` / `@db.list` を `read` に、`@db.reads` を op に付ける形に合わせて書き直した。欠番は増えない。言語の側（MAIN_ADR41〜MAIN_ADR43）の規則の ID の持ち主は、`docs/check.md`「診断」
-     *
-     * 持ち主: `docs/plugin-go-sqlite.md`「診断」
-     */
-    @adr.accepted
-    GOSQL_ADR7;
-
-    /**
      * `@db.transaction`: op に付ける、包むデコレータ。その op が DB にすることのすべてが、一つのトランザクションで起き、op が失敗すれば、どれも残らない。`go-sqlite` が、マニフェストで継ぎ目として宣言し（`seams = ["db.transaction"]`）、継ぎ目の実装 `DbSeams` を出す: 始めて、中身を呼び、確定し、失敗なら取り消す。トランザクションは、中身に渡す `ctx` が運び（鍵は `db` ごと）、表のメソッドは、`Conn(ctx, db)` を通して、それに入る（継ぎ目から表のメソッドへ届く道が、`ctx` しかない）。入れ子は、新しく始めずに、外側のものに加わる。入るのは、同じ出力の、同じ `db` の上の型がすることと、`Conn` を通した人のメソッドで、別の名前空間の op が読み書きする表は、入らない（未決）。並べていない単位では、印で、何も起きない。DB_ADR3 の「`@db.effects` に並べた二つ以上の効果は、一つのトランザクション」と、`docs/plugin-go-sqlite.md` にあった「複数の op にまたがるトランザクションは、ない」を置き換える
      *
      * 持ち主: `docs/plugin-go-sqlite.md`「マニフェスト」「トランザクション」
@@ -84,14 +68,6 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GOSQL_ADR9;
-
-    /**
-     * DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9 のための、`go-sqlite` の規則の ID: 新しいものは GOSQL-24〜GOSQL-29。欠番にするものは GOSQL-14、GOSQL-18、GOSQL-19、GOSQL-21、GOSQL-23（GOSQL_ADR7 が「決まれば欠番にする」とした GOSQL-23 を含む）。GOSQL-1、GOSQL-7〜GOSQL-13、GOSQL-22 は、同じ規則を、今の書き方に合わせて書き直した。基底 `go` と `go-http`、`go-cli`、`go-valid` には、新しい ID も、欠番もない。MAIN_ADR40、GOSQL_ADR4、GOHTTP_ADR6、GOSQL_ADR7 の一覧に続く
-     *
-     * 持ち主: `docs/plugin-go-sqlite.md`「診断」、`docs/requirements.md`「検査の規則の一覧」
-     */
-    @adr.accepted
-    GOSQL_ADR10;
 
     /**
      * GOSQL_ADR8 の「別の名前空間の op が読み書きする表は、入らない（未決）」を決めた: `@db.transaction` のトランザクションは、同じ `*sql.DB` を使う別の名前空間の出力にも及ぶ。トランザクションを `ctx` で運ぶ鍵を、出力ごとの型ではなく、共有の `runtime.DBTxKey{DB: db}` にする。出力ごとの型のままだと、トランザクションの付いた op が別の名前空間の op を呼んだとき、その先の文がトランザクションの外で実行され、SQLite では書き込みの待ち合わせで止まりうる

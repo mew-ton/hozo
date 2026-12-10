@@ -116,7 +116,7 @@
 - **メッセージの型は、言語の綴り**（`main/docs/grammar.md`「型」。絞り込んだ型は `T on C.K`）。
 - 仕様が、検査の前提を欠くとき（頼みごとに `spec` がない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
-この節の細部は、決定 DB_ADR17、DB_ADR19 が決めた。
+この節の細部は、決定 DB_ADR17 が決めた。
 
 ### 前の ID
 

@@ -1,19 +1,10 @@
-// リポジトリ全体の決定の記録（REPO_ADR100〜REPO_ADR165）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR165）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR100〜REPO_ADR165 */
+  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR165 */
   classify Decision100 of never {
-    /**
-     * プラグインの単体テストが、基底の出力を作るために、基底のプラグインを、ふつうの Go のプログラムとして、じかに走らせる道具（`plugins/*／internal/*／fixtures_test.go` など）は、そのままにした: hozoc の起動を通らない、テストの道具で、プラグインの中身は、同じ Go のコード
-     *
-     * 別の案: これも、WASM で走らせる（テストが、遅くなる）
-     * （元の行の、コメントを閉じる二字（* と /）は、コメントが、そこで終わるので、`*／` と書いた）
-     */
-    @adr.proposed
-    REPO_ADR100;
-
     /**
      * 決定 HTTP_ADR5 で直した仕様の、直し方: サンプル `order-app` の、外の仕組みの、依頼の model の 20 のフィールドは、すべて `@http.body`（どれも `@http.post` の経路）。コーパス `tests/corpus/design` の `requestPasswordReset` の入力の model は、`PasswordResetInput`（フィールドは `@http.body email: Email` 一つ）
      *
@@ -25,52 +16,6 @@ namespace hozo.decisions {
     REPO_ADR101;
 
     /**
-     * コーパス `tests/corpus/view` の直し（決定 HTTP_ADR5 の当てはめ）: `read api.sessionsOf` の `@db.where("revoked", false)`、`@db.where("kind", "web")` が、表の model `api.Session` にない列を名指ししていた（DB-4）ので、`api.Session` に、フィールド `revoked: boolean`、`kind: string` を足した（期待する View は、その二つのフィールドの分だけ変わった）
-     *
-     * 別の案: `@db.where` の列を、今あるフィールドに変える（`tests/view_test.go` が、二つのリテラルの種類を、名指しで確かめているので、テストも変わる）
-     *
-     * 持ち主: `tests/corpus/view/api.hozo`
-     */
-    @adr.proposed
-    REPO_ADR102;
-
-    /**
-     * コーパス（`tests/corpus/design`、`view`、`units`、`model`）は、単位を基底だけのままにし、CFG-26 を、ゴールデン（`check.txt`）に持たせた（64、35、5、1）。`model` の、印のデコレータ `marks.context` と `marks.manual` に `@hint` を付けた（`marks.requirement` は、節を持つので、付けられず、warning が一つ残る）。コーパスを、診断のない入力として使うテストは、にせもののトランスパイラに `interprets` を名乗らせた（`internal/fakeplugin` の `DesignDecorators`）。規則の例（`tests/rules`）は、既定の fixture の `go` に、例のデコレータ（105 個）を `interprets` として並べた
-     *
-     * 別の案: コーパスの単位に、解釈するトランスパイラを並べて、warning をなくす。規則の例の、既定の設定から、単位を外す
-     */
-    @adr.proposed
-    REPO_ADR103;
-
-    /**
-     * `internal/syntax/testdata/hozoc.hozo`（設計書の `examples/hozoc.hozo` を写した、構文解析のテストの入力。自分で `namespace proc` を宣言し、`@proc.stdio("{plugin.command}")` を書く）は、そのまま残した: 標準の語彙を使わない、解析の入力で、出典の写し
-     *
-     * 別の案: 出典から離して、`proc` を外す
-     *
-     * 持ち主: `internal/syntax/testdata_test.go`
-     */
-    @adr.proposed
-    REPO_ADR104;
-
-    /**
-     * 決定 MAIN_ADR151 で、規則の例 `tests/rules/STATE-5/ok_2.hozo` から、本体にないものを節に書く op（`extra`）を外し、`carried` の `reads rows` を、デコレータが運ぶ `reads seen` に変えた（通る例に、診断は置けない）。本体にないものを書いても、エラーにならず、warning だけが出ることは、`tests/rules/EFF-4/ng_1.hozo` と `tests/rules/READS-3/ng_1.hozo` が確かめる
-     *
-     * 別の案: 例を、そのまま残せるように、通る例にも、warning の注釈を許す
-     */
-    @adr.proposed
-    REPO_ADR105;
-
-    /**
-     * 付け直し（決定 MAIN_ADR154、BROWSER_ADR2）の後の、語彙の型の置き場の単位: コーパス `design` と `view` は、`namespace = "browser.page"`、`out = "gen/page"`（Go のパッケージ名は、名前空間の最後の要素 `page` のままで、生成物の置き場も、import も、変わらない）。例外の、通信の上の名前は `browser.page.Aborted`
-     *
-     * 別の案: `namespace = "browser"`、`out = "gen/browser"`（`browser` と `browser.page` を、一つの単位で出す。`browser` の直下は、デコレータだけで、型がない）
-     *
-     * 持ち主: `tests/corpus/design/hozo.toml`、`tests/corpus/view/hozo.toml`
-     */
-    @adr.proposed
-    REPO_ADR106;
-
-    /**
      * サンプル `order-app` の `@prd.promise` の移し先（決定 MAIN_ADR155）: 名前空間 `pact`（`vocab/pact.hozo`、`@pact.promise`）。デコレータの名前 `promise` は、README が、何度も名指しするので、変えていない
      *
      * 別の案: 名前空間を `promise` にして、デコレータの名前を変える（`@promise.made` など）。`order-app` の、業務の名前空間の一つに置く
@@ -79,34 +24,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     REPO_ADR107;
-
-    /**
-     * 設計のコーパスの `checkDigit`（決定 VALID_ADR2）: `server.hozo` の先頭の `namespace valid { … }` のブロックを、そのままの位置で、`namespace server { … }` に替えた（同じ名前空間を、二度書く形。後ろの行番号が、変わらない）。使う側は `@checkDigit`
-     *
-     * 別の案: `server` の、はじめのブロックの中に、移す（テストが名指しする行番号が、ずれる）
-     *
-     * 持ち主: `tests/corpus/design/server.hozo`、`tests/corpus/design/README.md` の表の 10
-     */
-    @adr.proposed
-    REPO_ADR108;
-
-    /**
-     * NS-3（語彙どうしが、同じ名前を、グローバルに宣言）の例: 標準の語彙が、グローバルに宣言を持たなくなった（`@localStorage` を `browser` の下に動かした）ので、二つのプラグインの語彙のファイル（`vocplug`、`vocplug2`）で、起こす。`internal/sema` の `TestDuplicatePosition` も、同じ
-     *
-     * 別の案: 標準の語彙に、グローバルの宣言を、一つ残す
-     *
-     * 持ち主: `tests/rules/NS-3`
-     */
-    @adr.proposed
-    REPO_ADR109;
-
-    /**
-     * 持ち主の移し方（決定 REPO_ADR51 の 5）: `docs/requirements.md`「品質の要件」の四つ（配布、共有、決定性、診断）は、要求の文面を消して、`cli.hozo` の `Requirement` のケースを引き、理由と補足だけを残した。`docs/requirements.md`「ただ一つの正」と「書く人と、読む人」は、移していない（言語の、いちばん元の考えと、決定 REPO_ADR27 の理由なので、そこで読めないと、文書が読みにくくなる）: `cli.hozo` を引く一文を、足しただけ。決定 REPO_ADR45（必要なテストケースが、用意されていて、通っていること）も、文書の側は、変えていない
-     *
-     * 別の案: 「ただ一つの正」の要件の文も、`cli.hozo` を引く形にする。何も移さず、仕様の側のコメントを、文書を引く形にする
-     */
-    @adr.proposed
-    REPO_ADR110;
 
     /**
      * 決定の記録の写し（決定 MAIN_ADR166、MAIN_ADR167、DESIGN_ADR20、MAIN_ADR168 の、最初の一切れ）の形: ファイルは `decisions/`。語彙の名前空間は `adr`（自前。決定 DESIGN_ADR20）、決定の分類は `hozo.decisions.Decision`（名前空間の名前は、こちらが付けた）。ケースの名前は `D<番号>`。確かめていない決定は、中身を言う名前（穴 39）。`@adr.decided` は、`@repeatable` にせず、一度の適用に、決定を並べる。付ける先は、op、model、状態、効果、`read`、例外、scalar、フィールド、`union`、`classify`、`decorator`、分類のケース（どの分類のものも）。タグと、`supersedes`、`proposed` の先は、対象のない分類のケース（`supersedes` は、決定 DESIGN_ADR25 で、なくした。状態の印は、5 つになった）。`@adr.said` は、利用者の言葉の、一部を、書かれたまま、抜いた（言い換えていない）。置き換えた側の MAIN_ADR139 は、MAIN_ADR161 の先として要る分だけの、短い写し。結んだ先: MAIN_ADR161・MAIN_ADR162 → `hozo.cli.build`、分類 `Flag`（書いたときは `Request`）と、内部の op `writeOrPreview`、`hozo.compiler` の五つのユースケース。MAIN_ADR163 → 分類 `Actor` と `serve`。DESIGN_ADR19 → 要求 `SingleBinary`。MAIN_ADR164 → `hozo.flows` の四つの流れと `hozo.toolchain.runTests`。MAIN_ADR160 → `diagnostics.hozo` の、自前の印の宣言。DESIGN_ADR20 → `adr` の、七つの印の宣言
@@ -125,29 +42,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     REPO_ADR112;
-
-    /**
-     * 決定 MAIN_ADR167 で、今の仕様のコメントのうち、タグとして読まれるようになる行（行の頭が `@名前.名前` で、直後が空白のもの）は、30 行（利用者に伝えた 43 は、直後が空白でないものを含む数）。どれも、プラグインのテストの入力（`plugins/go-sqlite/…/testdata`、`plugin/dbvocab/testdata`、サンプルの中のプラグイン `go-ratelimit` の `testdata`）で、名前を、バッククォートで囲んで直した（`/** @db.table が… *／` → ``/** `@db.table` が… *／``）。仕様を写した fixture 12 個は、置き直した（差分は、バッククォートだけ）。サンプルの期待する出力と、hozoc 自身の仕様には、当たる行が、なかった
-     *
-     * 別の案: 「印 @db.table が…」のように、語を前に置く
-     *
-     * 持ち主: 各 `testdata`
-     * （元の行の、コメントを閉じる二字（* と /）は、コメントが、そこで終わるので、`*／` と書いた）
-     */
-    @adr.proposed
-    REPO_ADR113;
-
-    /**
-     * docs/open.md「スコープ外にした設計書の例」の表（2 行）を、decisions/ に移し、その見出しを、なくす。一行を、一つの決定にする: REPO_ADR115、REPO_ADR116。
-     * 状態の印は @adr.accepted（REPO_ADR71 で docs/decisions.md から、決めたこととして移した行で、REPO_ADR71 が移した、ほかの行と同じ）。
-     * 本文は、表の頭の文と、行の「例」の列。行の「理由」の列は @adr.context。
-     *
-     * @adr.context 決めたことが、未決の点の一覧（docs/open.md）に、置かれていた。決定の持ち主は、decisions/（REPO_ADR71、REPO_ADR78 と同じ理由）。
-     * @adr.consequence 文書、コーパス、テストのデータのコメントからの参照は、決定の番号（REPO_ADR115、REPO_ADR116）に、直す。REPO_ADR71 の本文の中の、その見出しの名前は、書き直さない（REPO_ADR68）。
-     * @adr.said その2つも出しちゃおう
-     */
-    @adr.proposed
-    REPO_ADR114;
 
     /**
      * 設計書の §8.1 の `redirectOn` / `redirectToLogin` と、それを使う §11.1 の `fetchMe` / `fetchOrders` は、今の段階では扱わず、コーパスからも外す。

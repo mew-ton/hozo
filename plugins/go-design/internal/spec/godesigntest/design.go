@@ -70,7 +70,7 @@ type Requirements interface {
 	//     名前空間を、どうつなぐか）は、人が書く（HTTP の層を通して走らせる道: 未決: #351）。
 	//   - ケースを取り出すメソッド（c.SignInAndOrder()）は、そのテストの中で、呼ぶ。
 	//
-	// 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、IDE_ADR100、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
+	// 決めた決定: DESIGN_ADR16、GODESIGN_ADR1、GODESIGN_ADR3、GODESIGN_ADR4、GODESIGN_ADR6、GODESIGN_ADR8、DESIGN_ADR43。
 	// 指している設計: なし
 	GODESIGN_REQ3(t *testing.T)
 	// GODESIGN_REQ4 は、要求 hozo.godesign.Requirement.GODESIGN_REQ4: 要求の、テストの入れ物の口: 要求ごとに、テストの入れ物を一つ受け取る口と、それを走らせる関数を出す。Hozo が担保するのは、要求を

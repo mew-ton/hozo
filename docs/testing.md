@@ -64,8 +64,6 @@
 - 文法で閉じている規則（断り方の例外を持たない要求のうち、説明が、文法で閉じると言うもの。一覧は `main/tests/rules_test.go` の `grammarClosed`）は、構文エラーになる例を `ng_*.hozo` に置き、`// ERROR: SYN_REQ3` で確かめる。
 - なくした書き方（`main/docs/grammar.md` の、新しい書き方をメッセージで示して SYN_REQ3 にするもの: `throws A | B`、`exception X: T`、引数の括弧のない `effect fn e: effects s.post`、`exception X()`、`throw X()`、`model A is B`、フィールドの既定値、分類の `default;`、`condition`、`default =>` のアーム、ケースの並びの `|`、配線の `const`、丸括弧のない `match` の頭、デコレータの宣言の `classify … case`、頭に `fn` のない関数の宣言、`op fn`、節の前に `:` のない関数の型（`fn f() throws E`）、`:` の後ろに何もない関数の型、`read fn` と `effect fn` の `on`、状態の遷移の、宛先の後ろの `:`、デコレータの宣言の、付ける先の並びの `|`、`Record<K, V>`、絞り込んだ型の `C.K<T>`、行の遷移の矢印（`as 前 -> 後`）と `any` とケースの並び）は、`main/tests/rules/SYN_REQ3/` に `ng_*.hozo` を一つずつ置く。メッセージの文言は、`main/internal/syntax` の単体テストが確かめる。
 
-この節の細部は、決定 REPO_ADR85、REPO_ADR103、REPO_ADR105 が決めた。
-
 ## コーパス
 
 `main/tests/corpus/<名前>/` に、設計書の例を集めたプロジェクト（`hozo.toml` と `.hozo`）を置く。
@@ -94,8 +92,6 @@
 `main/tests/parse_test.go` は、コーパスと、プラグインの語彙のすべての `.hozo` が構文エラーなしに解析できることを確かめる。語彙の宣言の持ち主は、語彙のプラグインのファイルで（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）、文書に写しは、ない。
 
 hozoc 自身（`main/spec/cli.hozo` と、`main/hozo.toml`）はコーパスには入れない。`hozoc build --no-emit` が error なしで通ることを `main/tests/selfcheck_test.go` で確かめ、`emit` の結果は「生成物の一致」で確かめる。
-
-この節の細部は、決定 REPO_ADR103 が決めた。
 
 ## 言語サーバーと check の一致
 
@@ -192,7 +188,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 - `main/internal/lsp`: テスト（`test<名前>`）は、どれも、言語サーバー自身の要求（`main/spec/lsp.hozo` の `hozo.lsp.server.Requirement`）の下で走る（`requirements_test.go` の `TestRequirements` と `requirementTests`。結んでいないテストがあれば `TestEveryTestIsRequired` が落ちる）。`hozo.toml` のないワークスペースで LSP_REQ1 が出ること。プラグインの診断（`main/spec/lsp.hozo` の `Requirement.PluginDiagnostics`。`plugincheck_test.go`。プラグインは、にせもの（`main/internal/fakeplugin`）で、待たせる・進ませるを、テストが決める）: クライアントが、許していなければ（既定。許しとして読めない `initializationOptions` を含む）、開いても、保存しても、外でファイルが変わっても、起動しないこと。動いている間に、許しがなくなれば、プラグインの診断が消え（走っている check の答えも、出ない）、その後は、起動しないこと。与えられれば、走ること（同 「許し」）。以下は、許されているとき: 開いたときと、保存したときに、裏で走り、終わったら、足されて出ること。解析（`initialized`、`didChange`）では、起動しないこと。走っている間も、ホバーと解析が、待たされないこと。古い答えが、出ないこと。中身が変われば消え、戻れば、起動し直さずに、また出ること。error があれば、起動しないこと。ファイルの監視の知らせで、走ること（同じ中身なら、走らないこと）。異常終了で、LSP_REQ2 が出て、動き続けること。終わるときに、走っている check を、待つこと。ほかのテストのサーバーは、リポジトリの `plugins/` の代役（マニフェストと語彙は同じで、起動するのは、診断を返さない `sh`）を見る。
 
 
-この節の細部は、決定 REPO_ADR86、GOHTTP_ADR21、REPO_ADR100 が決めた。
+この節の細部は、決定 REPO_ADR86 が決めた。
 
 ## プラグインの統合テスト
 

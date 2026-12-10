@@ -352,14 +352,6 @@ namespace hozo.decisions {
     GO_ADR42;
 
     /**
-     * 基底 `go` の、「どの関数も、`ctx` を取り、`error` を返す」の確かめ（`plugins/go/internal/gobase/uniform_test.go`）から、テストのパッケージの関数を、外した。そこの関数は、仕様の宣言を写したものではなく、`testing` が、形を決める。確かめる対象を、狭めた変更
-     *
-     * 別の案: テストのパッケージの関数にも、別の確かめ（`*testing.T` を、最初の引数に取る）を、足す
-     */
-    @adr.proposed
-    GO_ADR43;
-
-    /**
      * 決定 LANG_ADR42 の、Go のカバレッジの読み方: 最初の行が `mode: set` / `count` / `atomic` なら、読める形。同じ区切りが、二度出てくるとき（`-coverpkg` で、パッケージごとの実行をまとめたファイル）は、どれかの回数が 1 以上なら、実行済み。形の違う行は、誤り（終了コード 1）。import パスは、要求の `outputs` の `module` から作る（`go.mod` は、探さない。決定 LANG_ADR64、LANG_ADR74）。`-coverpkg` に、テストのパッケージが入っていなければ、TESTS-1（走っていない、か、測っていない、の文面）
      *
      * 別の案: 形の違う行を、読み飛ばす。`-coverpkg` がないことを、別の診断にする。`go tool covdata` の、バイナリの形（`GOCOVERDIR`）も読む
@@ -438,14 +430,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GO_ADR53;
-
-    /**
-     * 基底 `go` が、外側のメソッドに書くコメントの文面を、変えた: 「proceed() が、内側（…）を呼ぶ」を、「包んだ関数の呼び出しが、内側（…）を呼ぶ」に（IR は、名前を持たないので、書いた名前では、言えない）。サンプル `shop-server` の、手で書いた期待する出力（`gen/server/inner/wiring.go` の一行）を、手で直した。コードは、変わらない
-     *
-     * 別の案: コメントから、その一文を外す
-     */
-    @adr.proposed
-    GO_ADR54;
 
     /**
      * トランスパイラ `go` の、`literal` の分類（対象の型が `boolean`）の `match` は、二つに分ける形 `if <対象>` で、真の側が `if` の枝。ケースのない側は、分類の誤りの枝（`as true` だけの分類の、偽の値）。述語で決まる分類の判定関数では、`as true` のケースの述語を `if v`、`as false` を `if !v` で包む

@@ -1130,7 +1130,7 @@ A の配線の呼び出し c（callee O）の `Call.bound` は、A のすべて�
 
 この文書の規則の、エラーコードと条件と重さの持ち主は、`main/spec/diagnostics/rule.hozo` の分類 `hozo.diagnostics.Rule` の、要求のケースと、断り方の例外（決定 MAIN_ADR291、MAIN_ADR327）。この節の見出しは、規則の背景と、なくした規則の経緯だけを持つ。なくした規則は、前の ID（`NS-4` の形）で書く: 今のエラーコードを、持たない（前の ID と、今のコードの対応は `main/docs/diagnostics.md`「前の ID」）。計算の結果（`Signature`、`Call.bound`）を要する規則は `main/internal/check` が、要しない規則は IR を作るときに `main/internal/sema` が出す（MAIN_ADR308〜MAIN_ADR316 で足した規則は、どれも後者）。位置は、ケースの説明に書いてなければ、規則の対象（宣言、フィールド、呼び出し、アーム）の `Span`。`hozo.toml` がないとき（`main/docs/config.md`「置き場と探し方」）は、呼び出す側（`main/internal/project`）が CFG_REQ* を除く。
 
-この節の細部は、決定 MAIN_ADR218、MAIN_ADR232、REPO_ADR109、MAIN_ADR279 が決めた。
+この節の細部は、決定 MAIN_ADR218、MAIN_ADR232、MAIN_ADR279 が決めた。
 
 ### 名前空間
 

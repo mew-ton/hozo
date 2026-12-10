@@ -1,18 +1,10 @@
-// IDE の設計の決定の記録（IDE_ADR100〜IDE_ADR110）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// IDE の設計の決定の記録（IDE_ADR101〜IDE_ADR110）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** IDE の設計の決定。IDE_ADR100〜IDE_ADR110 */
+  /** IDE の設計の決定。IDE_ADR101〜IDE_ADR110 */
   classify Decision100 of never {
-    /**
-     * テスト用の単位が出す形（決定 GODESIGN_ADR1）の、言語によらない決まりの持ち主は、`docs/ide-chain.md`「テストの規約」の「E2E テスト」。担保の仕方は、表にした（書かれていること、その順で呼んでいること、通っていること、ラベル）。Go の形は、プラグインを作ったときに、プラグインの文書（`docs/plugin-go-design.md`「E2E テストの口」）へ移し、`docs/ide-chain.md` の Go の例は、消した
-     *
-     * 別の案: Go の形も、`docs/ide-chain.md` に置いたままにする
-     */
-    @adr.proposed
-    IDE_ADR100;
-
     /**
      * 葉の op に、結果ごとの単体テストが決まるようになった（決定 LANG_ADR40）ので、節への当て方で、葉の op を、段 2（枠）から、段 3（テストの規約）に移した。段 2 の例は、デコレータを付けていない read と効果にした。図の部品ごとの表（`docs/ide-chain.md`「図ごとの、ハーネスの段」）は、直さずに、断りの一行を足した
      *
@@ -36,20 +28,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     IDE_ADR103;
-
-    /**
-     * 単体テストと、インテグレーションテストを受け取る口の形（決定 LANG_ADR40、LANG_ADR41）の、今の持ち主を、`docs/ide-chain.md`「テストの規約」の、二つの小見出しにした（E2E テストの分と、同じ扱い）。プラグインを作るときに、基底と、プラグインの文書へ移す（移した: 単体テストの分は `docs/plugin-go.md`「単体テストの口」、インテグレーションテストの分は `docs/plugin-go-http.md`「インテグレーションテストの口」。`docs/ide-chain.md` に残るのは、言語によらない決まりと、E2E テストと、要求のテストの形）
-     *
-     * 別の案: 先に、`docs/plugin-go.md` と `docs/plugin-go-http.md` に置く
-     */
-    @adr.proposed
-    IDE_ADR104;
-
-    /**
-     * ハッピーパスのほか（代わりの流れ、例外の流れ）は、入口の op の、結果ごとのインテグレーションテストが受け持つ見込み、と書いた（決定 LANG_ADR41 の、「結果ごとに、一つ」から、読み取った）。フローの側でも、求めるかは、未決のまま
-     */
-    @adr.proposed
-    IDE_ADR105;
 
     /**
      * テストの重さを数えた記録（`docs/test-weight-trial.md`）の、物差し。「道の上に、人か AI が書いた中身があるか」を、仕様から、三つ（ある、用意しだい、ない）に分ける。人か AI が書いた中身は、本物として動く、葉の op と、述語で決まる、値の分類の判定。外の仕組み（`psp`、`carriergw`、`assets`、`mailer` の op と、`clock.now`）は、単位を足して葉になっていても、数えない。出どころの葉そのもの（にせものが投げる）と、にせもので曲げた判定は、数えない。「ある」は、評価される、という意味で、確かめている、という意味ではない。記録の置き場は、新しい文書にした（`docs/ide-harness-trial.md` は、ハーネスのプレビューの記録なので、分けた）

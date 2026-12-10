@@ -180,14 +180,6 @@ namespace hozo.decisions {
     MAIN_ADR22;
 
     /**
-     * （MAIN_ADR12 と同じ決定。MAIN_ADR12 にまとめた。番号は使い回さない）
-     *
-     * 持ち主: MAIN_ADR12
-     */
-    @adr.accepted
-    MAIN_ADR23;
-
-    /**
      * 予約語はフィールド名の位置に書ける。ほかの位置では予約語のまま
      *
      * 持ち主: `docs/grammar.md`「識別子」「決めたこと」
@@ -306,14 +298,6 @@ namespace hozo.decisions {
      */
     @adr.accepted
     MAIN_ADR39;
-
-    /**
-     * LANG_ADR20、DB_ADR1〜DB_ADR4、GOSQL_ADR1、GOSQL_ADR2、MAIN_ADR39、LANG_ADR21、GO_ADR19 のための規則の ID: 新しいものは DEC-17、GOSQL-7〜GOSQL-15。DEC-1、DEC-2、EFF-3、READS-1、STATE-2、THROWS-3 は、同じ規則を、対象 `effect` と、デコレータが運ぶものを含む形に書き直した。欠番は増えない（GOSQL-5 は欠番のまま）
-     *
-     * 持ち主: `docs/check.md`「診断」、`docs/plugin-go-sqlite.md`「診断」
-     */
-    @adr.accepted
-    MAIN_ADR40;
 
     /**
      * `throws`、`effects`、`reads` の節の区切りは、`,` 一つ（op の節と、デコレータの宣言の節。`catches` を含む）。`throws A \| B`、`effects a \| b` は、書かない。三つの節は、どれも「起こりうるものの集まり」を言い、書き方は「どれか」と「どれも」を分けない: 「すべてを行う」と言うのは、デコレータの引数だけ（`@db.effects(a, b)`）。例外と、効果と、`read` を、同じ書き方にするため。`docs/grammar.md`「決めたこと」の二行を置き換える: 「`reads` の並びの区切りは `,`」の理由（`effects` と `throws` の `\|` は宣言の集合）と、「デコレータの宣言に `reads` / `effects` の節を書ける。区切りは op の節と同じ」の、`effects` は `\|` という部分。この決定が言うのは節だけ（デコレータの引数や、引数の型に書く `\|` は、節ではない）。設計書の書き方を変える（MAIN_ADR318）
