@@ -86,9 +86,9 @@ namespace hozo.decisions {
     GOHTTP_ADR9;
 
     /**
-     * プラグインの、インデックスの model の扱い。`go-http`: 入力の model にも（HTTP-2）、全体の形にも（HTTP-9。`@http.bodyObj` を含む）、できない。本文の項目、結果には、できる。`go-sqlite`: 表の要素には、できない（DB-1。前は GOSQL-1）。`@db.json` の列には、できる。`go-valid`: インデックスの model そのものは、`Validate` を持たず、それをフィールドの型に持つ model が、値を回す（出るコードは、`Record` のときと同じ）。`go-cli`: 受けない（CLI-3）
+     * `go-http` の、インデックスの model の扱い: 入力の model にも（HTTP-2）、全体の形にも（HTTP-9。`@http.bodyObj` を含む）、できない。本文の項目、結果には、できる
      *
-     * 別の案: `@http.bodyObj` で、本文の全体を、キーが決まっていない構造として、受ける。インデックスの model が、自分の `Validate` を持つ
+     * 別の案: `@http.bodyObj` で、本文の全体を、キーが決まっていない構造として、受ける
      */
     @adr.proposed
     GOHTTP_ADR10;

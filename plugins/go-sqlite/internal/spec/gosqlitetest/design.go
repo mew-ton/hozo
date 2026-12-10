@@ -90,8 +90,6 @@ type Requirements interface {
 	// - `@db.json` の中の値の形（model のフィールド、配列の要素）は、`encoding/json` が、Go の型から決める（形の持ち主を語彙に置くか: 未決: #294）。その中の model のフィールドに、しまい方のデコレータは要らない（付いていても読まない）。
 	// - 表の model でない model のフィールドに付いた、しまい方のデコレータは、読まない（何も出さず、確かめない）。`@db.key`、`@db.unique`、`@db.ref` も同じ（`plugins/db/docs/plugin-db.md`「対象」）。
 	// - **しまい方は、語彙のプラグイン `db` が確かめない**（`plugins/db/docs/plugin-db.md`「しまい方」）: 設計だけの段階の仕様は、しまい方を、まだ言わない。表を、SQLite に出す go-sqlite が、出す単位の表の model に、求める。
-	//
-	// このケースの細部は、決定 GOHTTP_ADR10 が決めた。
 	// 指している設計: なし
 	GOSQL_REQ3(t *testing.T)
 	// GOSQL_REQ4 は、要求 hozo.gosqlite.Requirement.GOSQL_REQ4: 状態ごとの型。

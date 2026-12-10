@@ -1,9 +1,9 @@
-// トランスパイラ go-valid の決定の記録（GOVALID_ADR1〜GOVALID_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-valid の決定の記録（GOVALID_ADR1〜GOVALID_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-valid の決定。GOVALID_ADR1〜GOVALID_ADR7 */
+  /** トランスパイラ go-valid の決定。GOVALID_ADR1〜GOVALID_ADR8 */
   classify Decision000 of never {
     /**
      * 制約（`@valid.*`）は型に一度だけ書き、それ自体は何も起こさない。確かめる関数を出すのは標準の検証のトランスパイラ `go-valid` で、いつ確かめるかは、境界を持つ相乗り（`go-http` は `validate = true` のとき、`go-cli` はいつも）が決め、失敗をその語彙の形で伝える（P15）
@@ -67,5 +67,13 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GOVALID_ADR7;
+
+    /**
+     * `go-valid` の、インデックスの model の扱い: インデックスの model そのものは、`Validate` を持たず、それをフィールドの型に持つ model が、値を回す（出るコードは、`Record` のときと同じ）
+     *
+     * 別の案: インデックスの model が、自分の `Validate` を持つ
+     */
+    @adr.proposed
+    GOVALID_ADR8;
   }
 }

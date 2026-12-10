@@ -20,7 +20,7 @@ type Requirements interface {
 	// - そのほかの形のアームの中に、`Validate` を持つ型がある仕様は、`Requirement.GOVALID_REQ8` が断る。
 	// - `View` が見る側のために合成した model（基底が出さない: 言語の約束 `language.contracts.Base.Targets`。`plugins/language/spec/language.hozo`）は、確かめる型に数えない（`Check.Targets`）。Go の型にもならない。
 	//
-	// このケースの細部は、決定 GOHTTP_ADR10 が決めた。
+	// このケースの細部は、決定 GOVALID_ADR8 が決めた。
 	// 指している設計: なし
 	GOVALID_REQ1(t *testing.T)
 	// GOVALID_REQ2 は、要求 hozo.govalid.Requirement.GOVALID_REQ2: 出力するファイル。
