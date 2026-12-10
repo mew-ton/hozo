@@ -1829,7 +1829,7 @@ namespace hozo.gobase {
      * - 構造体 `ops` のフィールドと、中身のメソッド `<op>Body`（状態 `loginBody` と、継ぎ目を持つ op `login`）。構造体 `ops` の、非公開のメソッドどうし（中身のメソッドと、本体のあるデコレータの外側のメソッド: Requirement.GO_REQ11（本体のあるデコレータ））。
      * - テストのパッケージ（Requirement.GO_REQ12（単体テストの口）の「テストのパッケージ」）の、公開の名前どうし（一覧は `golang.PublicTestNames`）と、葉の op のケースの構造体 `<Op>Case` のフィールドどうし（引数ごとのフィールドと、`Then`）。
      *
-     * 同じ名前空間の、同じ組の二つの宣言の名前が、大文字化で同じになる仕様（`scalar id` と `scalar Id`、op `foo` と op `Foo`、同じ状態の read `findUser` と効果 `FindUser`）は、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`: 大文字・小文字と `_` だけが違う名前）。
+     * 同じ名前空間の、同じ組（型の位置の名前か、実行・適用されるものの名前か）の二つの宣言の名前が、大文字化で同じになる仕様（`scalar id` と `scalar Id`、op `foo` と op `Foo`、同じ状態の read `findUser` と効果 `FindUser`）は、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`: 大文字・小文字と `_` だけが違う名前）。
      *
      * 名前の作り方の持ち主は Requirement.GO_REQ3（名前）。
      */

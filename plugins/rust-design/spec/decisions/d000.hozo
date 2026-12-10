@@ -154,9 +154,10 @@ namespace hozo.decisions {
      *   断るようになり、その仕様は、`rust-design` に届かない。
      * @adr.consequence `rust-design` は、フローのケースの型の名前を、比べない。エラーコード RUSTDESIGN_REQ15 は、出ない。番号は、
      *   別の意味に使わない。
-     * @adr.alternative 確かめを残す: 届かない仕様のための検査で、それを確かめるテストの入力を、書けない（入力は、先に、言語の
+     * @adr.alternative 言語の検査とは別に、`rust-design` も、`<Op>FlowCase` の名前どうしを比べる: 届かない仕様のための検査で、それを確かめるテストの入力を、書けない（入力は、先に、言語の
      *   検査で断られる）
      */
+    @adr.amends(Decision000.RUSTDESIGN_ADR7)
     @adr.proposed
     RUSTDESIGN_ADR8;
   }
