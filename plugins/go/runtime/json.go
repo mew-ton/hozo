@@ -21,7 +21,7 @@ import (
 // フィールド（Go の構造体は、持たない）、元が日時の核の型の scalar（元の型の JSON の読み書きを、受け継がない）。
 // 何が union で、何がアームかは、基底が出したパッケージが、自分の表を、init で登録する（RegisterJSON*）。
 // 読む側は、encoding/json と違い、省略可能でないフィールドのキーがない JSON と、省略可能でない位置の null を、読めない値にする
-// （UnmarshalJSON）。同じキーを二度持つオブジェクトも、読めない値にする（決定 GO_ADR80）。
+// （UnmarshalJSON）。同じキーを二度持つオブジェクトは、後の値を読む（決定 GO_ADR97）。
 
 // JSONArm は、union のアーム一つ: 値として持つ Go の型と、JSON から読むときの見分け方。Keys は、決め手（そのアームだけが持つ、
 // 省略可能でないフィールドの、JSON のキー）。Tag と Value は、印のキーと、そのアームの印の JSON。Tag がなく、Value だけなら、
@@ -87,16 +87,16 @@ func JSONConstsOf(model reflect.Type) []JSONConst { return jsonConsts[model] }
 //   - union は、アームの値の JSON、そのままで、どのアームかは、リテラルの型のアームなら、値で、model のアームなら、印の値か、
 //     決め手のキーで決める。リテラルの型のフィールドは、キーがないか、値が違えば、読めない値。
 //   - キーは、タグの名前と、大文字と小文字を区別して比べる。知らないキーは、無視する。
-//   - 同じキーを二度持つオブジェクトは、読めない値（決定 GO_ADR80）: 自分で辿るオブジェクト（構造体、インデックスの model、union の
-//     アーム）は、キーと値に分けるときに確かめる（jsonSplit。無視するキーも。無視するキーの値の中は、見ない）。any（unknown）の
-//     値は、encoding/json に渡す前に、中のオブジェクトを、入れ子の中まで確かめる（jsonUnique）。
+//   - 同じキーを二度持つオブジェクトは、後の値を読む（決定 GO_ADR97）: 自分で辿るオブジェクト（構造体、インデックスの model、
+//     union のアーム。アームを決める印のキーと決め手のキーも）は、jsonSplit が、後の値で、前の値を置き換える（前の値は、読まない）。any（unknown）の
+//     値は、encoding/json が、後の値を読む。
 //   - any（unknown）の値の中の数は、json.Number（JSON に書かれた字の並びのまま）で読む。オブジェクトは map[string]any、配列は
 //     []any、文字列は string、真偽は bool（決定 GO_ADR90）。MarshalJSON は、json.Number を、持っている字の並びのまま書く。
 //
 // encoding/json に渡すのは、文字列、数、真偽、自分の読み方を持つ型（日時の型）の値と、any（unknown）の値の全体。基底が出さない形
 // （バイト列、固定長の配列）も、そのまま渡す: 固定長の配列の中の any（[N]any）は、encoding/json の読み方のままで、数は float64。
 func UnmarshalJSON(data []byte, dst any) error {
-	// JSON として正しいことを、初めに一度だけ確かめる: オブジェクトを分ける jsonSplit と jsonUnique は、正しい JSON だけを読める
+	// JSON として正しいことを、初めに一度だけ確かめる: オブジェクトを分ける jsonSplit は、正しい JSON だけを読める
 	if !json.Valid(data) {
 		// 誤りの場所を言う error は、encoding/json に作らせる
 		var probe json.RawMessage
@@ -169,10 +169,7 @@ func jsonDecode(data []byte, dst reflect.Value, optional bool) error {
 	case reflect.Interface:
 		arms, isUnion := jsonUnions[t]
 		if !isUnion {
-			// union でないインターフェース（unknown の any）: どんな JSON の値でも、そのまま。中のオブジェクトのキーは、先に確かめる
-			if err := jsonUnique(data); err != nil {
-				return err
-			}
+			// union でないインターフェース（unknown の any）: どんな JSON の値でも、そのまま
 			// 数は、json.Number で読む（float64 にしない: 2^53 を超える整数が、読んで書くと、変わる。決定 GO_ADR90）
 			dec := json.NewDecoder(bytes.NewReader(data))
 			dec.UseNumber()
@@ -378,7 +375,7 @@ func jsonDatetimeForm(text string) bool {
 // errJSONNotObject は、jsonSplit に渡した JSON が、オブジェクトでないこと。
 var errJSONNotObject = errors.New("not an object")
 
-// jsonSplit は、JSON のオブジェクト data を、キーから、値の JSON（data の一部）への表に分ける。同じキーが二度あれば、error
+// jsonSplit は、JSON のオブジェクト data を、キーから、値の JSON（data の一部）への表に分ける。同じキーが二度あれば、後の値
 // （比べるのは、JSON の文字列を読んだ後のキー）。値の中は、見ない。data は、正しい JSON（UnmarshalJSON が、初めに確かめる）。
 // オブジェクトでなければ、errJSONNotObject。
 func jsonSplit(data []byte) (map[string]json.RawMessage, error) {
@@ -390,9 +387,6 @@ func jsonSplit(data []byte) (map[string]json.RawMessage, error) {
 	for i = jsonSpace(data, i+1); data[i] != '}'; {
 		end := jsonSkip(data, i)
 		key := jsonKey(data[i:end])
-		if _, dup := obj[key]; dup {
-			return nil, fmt.Errorf("duplicate key %q", key)
-		}
 		i = jsonSpace(data, jsonSpace(data, end)+1) // キーの後ろの : を越える
 		end = jsonSkip(data, i)
 		obj[key] = data[i:end:end]
@@ -401,54 +395,6 @@ func jsonSplit(data []byte) (map[string]json.RawMessage, error) {
 		}
 	}
 	return obj, nil
-}
-
-// jsonUnique は、JSON の値 data の中の、どのオブジェクトも（配列やオブジェクトの入れ子の中も）、同じキーを二度持たないことを
-// 確かめる。data は、正しい JSON（入れ子の深さは、encoding/json が、限っている）。
-func jsonUnique(data []byte) error {
-	if bytes.IndexByte(data, '{') < 0 {
-		return nil
-	}
-	_, err := jsonUniqueAt(data, jsonSpace(data, 0))
-	return err
-}
-
-// jsonUniqueAt は、data の i から始まる値について、jsonUnique を確かめ、値の終わりの次の位置を返す。
-func jsonUniqueAt(data []byte, i int) (int, error) {
-	var err error
-	switch data[i] {
-	case '{':
-		var seen map[string]struct{}
-		for i = jsonSpace(data, i+1); data[i] != '}'; {
-			end := jsonSkip(data, i)
-			key := jsonKey(data[i:end])
-			if _, dup := seen[key]; dup {
-				return 0, fmt.Errorf("duplicate key %q", key)
-			}
-			if seen == nil {
-				seen = map[string]struct{}{}
-			}
-			seen[key] = struct{}{}
-			if i, err = jsonUniqueAt(data, jsonSpace(data, jsonSpace(data, end)+1)); err != nil {
-				return 0, err
-			}
-			if i = jsonSpace(data, i); data[i] == ',' {
-				i = jsonSpace(data, i+1)
-			}
-		}
-		return i + 1, nil
-	case '[':
-		for i = jsonSpace(data, i+1); data[i] != ']'; {
-			if i, err = jsonUniqueAt(data, i); err != nil {
-				return 0, err
-			}
-			if i = jsonSpace(data, i); data[i] == ',' {
-				i = jsonSpace(data, i+1)
-			}
-		}
-		return i + 1, nil
-	}
-	return jsonSkip(data, i), nil
 }
 
 // jsonSpace は、data の i から、空白を飛ばした位置。

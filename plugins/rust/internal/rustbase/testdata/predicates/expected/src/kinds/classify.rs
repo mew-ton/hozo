@@ -24,13 +24,21 @@ impl Size {
 }
 
 /// SizeCases は分類 kinds.Size のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+/// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+#[allow(unused_variables)]
 pub trait SizeCases {
     /// big はケース Big の述語。
-    fn big(&self, v: &Parcel) -> Result<bool, hozo_runtime::Error>;
+    fn big(&self, v: &Parcel) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("kinds.Size.Big"))
+    }
     /// small はケース Small の述語。
-    fn small(&self, v: &Parcel) -> Result<bool, hozo_runtime::Error>;
+    fn small(&self, v: &Parcel) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("kinds.Size.Small"))
+    }
     /// tiny はケース Tiny の述語。
-    fn tiny(&self, v: &Parcel) -> Result<bool, hozo_runtime::Error>;
+    fn tiny(&self, v: &Parcel) -> Result<bool, hozo_runtime::Error> {
+        Err(hozo_runtime::Error::unwritten("kinds.Size.Tiny"))
+    }
 }
 
 /// classify_size は v を kinds.Size で分類する。すべての述語を呼び、真になった数を数える。

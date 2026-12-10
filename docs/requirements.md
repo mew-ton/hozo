@@ -45,7 +45,7 @@ Hozo が守るもの:
 - **設計によって作れるハーネスの、段を、示すこと。** 段に、数字を付ける。最大は、テストを、完全に作れる状態。その下に、枠だけ、何もなし、などの段がある。
 - 段を示すことで、**設計の手法ごとに、どれだけ効果があるか**を、出せる。
 - **Hozo が守る品質と、人が持つ責任を、それぞれ、明言する。** 一つの言い方に、まとめない。
-- **テストについて、Hozo が担保するのは、必要なテストケースが、用意されていて、それが、通っていること**（同 REPO_ADR45）。テストの中身は、実装と同じ扱い: 作れるなら、作る。作れない分だけ、人か AI が書く。人が責任を持つのは、人か AI が書いた分だけで、デコレータなどの組み合わせから、機械的に作れたものには、人の責任は、要らない。担保は、確かめる所で、三つに分かれる（同 LANG_ADR42）: ケースが欠けていないことは、コンパイル。求めるケースが走ったことは、カバレッジとの突き合わせ（`hozoc tests`）。走ったケースが通ったことは、テストの実行の結果。段と、作る役と、この三つの持ち主は、`ide/docs/ide-chain.md`「テストの規約」。
+- **テストについて、Hozo が担保するのは、必要なテストケースが、用意されていて、それが、通っていること**（同 REPO_ADR45）。テストの中身は、実装と同じ扱い: 作れるなら、作る。作れない分だけ、人か AI が書く。人が責任を持つのは、人か AI が書いた分だけで、デコレータなどの組み合わせから、機械的に作れたものには、人の責任は、要らない。担保は、確かめる所で、三つに分かれる（同 LANG_ADR42）: ケースが欠けていないことは、コンパイル。求めるケースが走ったことは、カバレッジとの突き合わせ（`hozoc tests`）。走ったケースが通ったことは、テストの実行の結果。段と、作る役と、この三つの持ち主は、`docs/test-conventions.md`。
 
 op の配線は、概念的な流れ（決定 MAIN_ADR65、LANG_ADR28、LANG_ADR29、LANG_ADR31〜LANG_ADR33、LANG_ADR35、LANG_ADR36）:
 
@@ -107,7 +107,7 @@ Hozo が、約束しないもの:
 | 段 | 名前 | Hozo が守ること | 人に残る責任 |
 |---|---|---|---|
 | 4 | 作られる | 中身そのものか、中身を確かめるテストが、仕様から、完全に作られる | 設計だけ |
-| 3 | テストの規約 | 必要なテストケースが決まり、用意されていて、走っていること（通ったかは、テストの実行の結果が言う。`ide/docs/ide-chain.md`「テストの規約」の「担保すること」）。作れる中身は、作る | 設計と、人か AI が書いた、テストの中身（それが、設計を確かめているか） |
+| 3 | テストの規約 | 必要なテストケースが決まり、用意されていて、走っていること（通ったかは、テストの実行の結果が言う。`docs/test-conventions.md`「担保すること」）。作れる中身は、作る | 設計と、人か AI が書いた、テストの中身（それが、設計を確かめているか） |
 | 2 | 枠 | コードの形。欠ければ、コンパイルエラー | 中身の正しさの、すべて |
 | 1 | 印だけ | 何も縛らない。設計の文書としては、残る | すべて |
 | 0 | 書けない | 仕様に、書く場所がない | すべて。設計も、仕様の外 |
@@ -115,7 +115,6 @@ Hozo が、約束しないもの:
 - 中身が作られる場合と、テストが、完全に作られる場合は、同じ段。どちらも、人に残る責任は、設計だけ。
 - **仕様の中のつながりの検査**（例外と効果の伝播、状態の持ち主、など。「ハーネス」）は、段に入れない。中身ではなく、設計そのものの整合を守るもので、どの段にも、同じように掛かる。
 - 段が言うのは、設計から、何が作れるか。今の `hozoc` が、それを作っているかは、別（作っているのは、テストの口と、例外の出どころごとのテスト。行の遷移の保証は、まだない。「ハーネス」）。
-- 図の部品ごとの段は、`ide/docs/ide-chain.md`「図ごとの、ハーネスの段」。画面での見せ方は、`ide/docs/ide-screens.md`「ハーネスのプレビュー」。
 
 この節の細部は、決定 LANG_ADR83、LANG_ADR84 が決めた。
 
@@ -129,7 +128,7 @@ Hozo が、約束しないもの:
 
 `.hozo` の文面を書くのは、主に AI（と、エンジニア）。人は、UI で読み、手直しする（「UI での手直し」）。hozoc を呼ぶ担い手（設計する人、文面を書く AI とエンジニア、CI）の一覧と、どの担い手が、どのコマンドを呼ぶかの持ち主は、`main/spec/cli.hozo` の分類 `Actor` と `@prd.usecase.of`。だから、文面は、長く、厳密でよい: 手で書きやすいことより、検査が、曖昧なく確かめられることを取る（決定 REPO_ADR27）。
 
-AI の下書きを読む流れのほかに、人が、先に置く流れも、要件にする（同 IDE_ADR81）: マネージャー（PdM、PjM）が、UI で、配線のない fn（ユースケース）を置き、開発者が、それをつないで、設計の正にする。細部は、決めていない（未決: #160）。
+AI の下書きを読む流れのほかに、人が、先に置く流れも、要件にする: マネージャー（PdM、PjM）が、UI で、配線のない fn（ユースケース）を置き、開発者が、それをつないで、設計の正にする。細部は、決めていない（未決: #160）。
 
 この節の細部は、決定 MAIN_ADR264 が決めた。
 
@@ -142,7 +141,7 @@ AI の下書きを読む流れのほかに、人が、先に置く流れも、�
 | 場面 | 摩擦 | 今の状態 |
 |---|---|---|
 | AI が下書きした仕様を、検査に掛ける | 下書きは、分かっていることだけを先に宣言したもの（§2「設計は分かっていることだけを先に宣言する」）で、不完全。足りない宣言は、どれも error になる。配線の op の `throws` は、もう、これに当たらない（書かなくてよい: MAIN_ADR128） | 足りない宣言は、道具の側で埋める: 診断が持つ `Data`（`main/docs/diagnostics.md`「構造」）から、足りない宣言を自動で足す操作を、言語サーバーと UI が提供する。言語サーバーの操作（コードアクション）は、段階 4 の後で、まだない（`main/docs/lsp.md`「機能と、本体への前提条件」）。不完全な仕様を、不完全なまま受け付ける方法は、**ない**（未決: #150） |
-| 人が、仕様をレビューする | 完全に書いた文面は、長い（「書く人と、読む人」）。そのまま見せれば、検査のために書いた宣言のすべてを、レビューする人が読むことになる | 見せるものは選ばず、仕様にあるものを、すべて見せる（決定 IDE_ADR2）。見せる形そのものが、まだない（「レビューで見せる形」） |
+| 人が、仕様をレビューする | 完全に書いた文面は、長い（「書く人と、読む人」）。そのまま見せれば、検査のために書いた宣言のすべてを、レビューする人が読むことになる | 見せるものは選ばず、仕様にあるものを、すべて見せる。見せる形そのものが、まだない（「レビューで見せる形」） |
 
 ### レビューで見せる形
 
@@ -161,7 +160,7 @@ AI の下書きを読む流れのほかに、人が、先に置く流れも、�
 
 この表が言うのは、どの記述が、どの図の材料になりうるかだけ。図を実際に出して確かめたものではなく、仕様が、それぞれの図をどこまで表せるかは、言っていない。
 
-今の状態: 仕様を、レビューのために表示するものは、まだ何もない（図も、画面も）。見せるのは、IDE（`ide/docs/tools.md`「道具」）。静的なページや図を出すだけの仕組みは、作らない: レビューは、見る、欠けを知る、直す、の繰り返しで、一度出した写しでは回らない（決定 IDE_ADR3。REPO_ADR28 の「仕様から図を出すことは、プラグインの展開先の一つとして扱う」を置き換える）。見せるものは選ばず、仕様にあるものをすべて見せる（同 IDE_ADR2。`ide/docs/tools.md`「見るものの決まり」）。作る順は `ide/docs/tools.md`「作る順」。
+今の状態: 仕様を、レビューのために表示するものは、まだ何もない（図も、画面も）。見せるのは、IDE のレビューの場（`web/ide/spec/ide.hozo` の名前空間 `hozo.ide.review`）。見せるものは選ばず、仕様にあるものをすべて見せる。
 
 ### UI での手直し
 
@@ -188,7 +187,7 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 
 ### PRD の水準の記述
 
-目指す向き（要件ではない）: PRD の水準の記述（誰に、何を約束するか）も、Hozo の中に書けるようにする。ここで言う約束は、要求と、同じもの（決定 DESIGN_ADR12）。書き方の見込みは、`ide/docs/ide-chain.md`「要求の文書」。ただ一つの正であること（「ただ一つの正」）と、向きが合う（決定 REPO_ADR32）。
+目指す向き（要件ではない）: PRD の水準の記述（誰に、何を約束するか）も、Hozo の中に書けるようにする。ここで言う約束は、要求と、同じもの（決定 DESIGN_ADR12）。要求の書き方は、`plugins/design/spec/prd.hozo`「設計の図の語彙」（要求から設計へ進む流れは、未決: #254）。ただ一つの正であること（「ただ一つの正」）と、向きが合う（決定 REPO_ADR32）。
 
 今、書けるもの:
 
@@ -238,7 +237,7 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 | 指針 | 理由 |
 |---|---|
 | 配線は、ロジックを、言葉で説明するように書く。一つの本体は、「何のために、何と何をして、どうまとめるか」を、数個の動作として読める形にする（画面を作るには、注文の詳細と明細が要る: `disjoint { order = orderDetail(id); lines = orderLines(id); }` と `return toViewModel(order, lines);` の三つの動作。決定 MAIN_ADR338） | 仕様は、設計を言葉にしたもので、読む人が、動作の並びとして、そのまま読めることが、価値になる。深い入れ子は、言葉で説明できない形で、点数の warning（WIRE_REQ18。`main/docs/check.md`「入れ子の深さ」）が知らせる |
-| `match` を、入れ子にしない。複数の条件の組み合わせのために入れ子にするのは、結果を分類できていないこと: 条件を持つ一つのオブジェクトを対象に、結果の数だけのケースを持つ分類を宣言する（`classify Mode of BuildInput { Verify; Preview; Write; }`）。事柄ごとの結果の分類はできていて、それを入れ子でつなぐのは、関数を分けられていないこと: 内側の分かれ道を、その事柄の名前を持つ関数に分ける（決定 MAIN_ADR338） | `match` は、ある事柄の、結果の分類を言う。分かれ方を分類に名前として出せば、どの組み合わせがどのケースかは、分類の判定が持ち、判定には、ケースごとの単体テストが求められる（決定 IDE_ADR78、LANG_ADR40）。文法は入れ子を許す（決定 MAIN_ADR336）が、勧めない |
+| `match` を、入れ子にしない。複数の条件の組み合わせのために入れ子にするのは、結果を分類できていないこと: 条件を持つ一つのオブジェクトを対象に、結果の数だけのケースを持つ分類を宣言する（`classify Mode of BuildInput { Verify; Preview; Write; }`）。事柄ごとの結果の分類はできていて、それを入れ子でつなぐのは、関数を分けられていないこと: 内側の分かれ道を、その事柄の名前を持つ関数に分ける（決定 MAIN_ADR338） | `match` は、ある事柄の、結果の分類を言う。分かれ方を分類に名前として出せば、どの組み合わせがどのケースかは、分類の判定が持ち、判定には、ケースごとの単体テストが求められる（決定 LANG_ADR40）。文法は入れ子を許す（決定 MAIN_ADR336）が、勧めない |
 | `disjoint` のアームは、それぞれ、一つの動作にする。アームの中で、例外を受けたり（`try`）、分かれたり（`match`）するなら、それを含めて、名前を持つ関数に分け、アームは、それを呼ぶ（決定 MAIN_ADR338） | `disjoint` は、互いに触れない動作を並べる文で、アームの中に、受ける道や分かれ道があると、並べた動作が、言葉で読めなくなる |
 | 状態を持つ名前空間が、外に見せる（`export fn`）のは、業務の操作（`placeOrder`: 注文と、通知の記録を、一緒に足す）。`read` と効果を、一つずつ、そのまま渡すだけの `export fn` を、並べない | 外に見せる単位は、`read` や効果の一つずつではなく、それらをまとめた `export fn` で、取引（`@db.transaction`）を付ける所も、そこ。`read` と効果に、`export` を付けられないのは、このため（決定 MAIN_ADR193）。一つを呼ぶだけの `export fn` が並ぶのは、表の操作を、そのまま、外に見せている印で、同じ操作に、名前を二つ（`userByEmail` と `findUser`）、考えることになる |
 | 語るのは、値があるかどうかではなく、その状態が、どういう分類であるか（決定 MAIN_ADR191）。分岐には標準の分類（`by nullable`、`by list`）を使えるが、場合に業務の名前を付けた分類を、その都度宣言する方がよい（`classify Registration of findUser { Registered: findUser as User; Unregistered: findUser as else; }`） | 「値がある」ではなく「登録済み」と読める。判定は同じ（`main/docs/check.md`「ケースの判定」） |
@@ -249,7 +248,7 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 | 語彙のデコレータ（`@db.key` など）は、複数の担い手が共有する型のフィールドに書いてよい。どこに何を書くかは設計する人が決める。別の名前空間でだけ注釈を足したいときは、型を継承して足す（`main/docs/types.md`「継承した model」） | 言語は注釈の置き場を縛らない |
 | 別のプロセスや外部の仕組みを使う op には、その仕組みの語彙のデコレータを付ける（外部のサービスならそのサービスの語彙、SMTP なら `@smtp.sendMail` のように） | デコレータの付いた op は純粋でなくなり（`main/docs/check.md`「純粋」）、その op が外部に触れることが仕様から読める |
 | デコレータは、原則として、op の入力と出力の値を変えない。デコレータが足すのは、op の前後の処理（確かめる、数える、記録する、待つ、やり直す）と、宣言した例外。値を変えたいなら、その変換を op として書き、配線で呼ぶ | op の引数と戻り値の型は、op の宣言に書いたもので、デコレータを読んでも変わらない。値が途中で変わると、配線を読んでも流れる値が分からなくなる。デコレータを読むトランスパイラ（継ぎ目の中身を出すもの。`main/docs/config.md`「継ぎ目」）を書く人への勧めでもある。継ぎ目の中で何をするかは、そのトランスパイラが決め、hozoc も基底も確かめない |
-| 配線の op（本体を持つ関数）には、`throws`、`reads`、`effects` の節を、書かない。葉の op と、効果には、`throws` を書く（決定 MAIN_ADR128、MAIN_ADR129）。配線の op が節を書くのは、例外と効果の関係を言うとき（`throws psp.HoldExpired prevents effects`）だけにし、その節には、関係を言う例外だけを書く。呼ぶ先から伝わってくる例外を、関係なしで書くこと（`throws http.NetworkError`）と、本体にも、呼ぶ先にも、デコレータにもない例外を書くことは、通るが、勧めない。本体にも、呼ぶ先にも、デコレータにもない状態、効果を書けば、warning（READS_REQ2、EFF_REQ2。決定 MAIN_ADR151） | 配線の op の例外、読む状態、効果は、検査器が、本体と、デコレータから計算する（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。伝わってくるものを書いても、何も変わらず、呼ぶ先が変わったときに、消し忘れる。本体にないものを書けば、作られる本体が行わないことを、その関数のものとして、呼び元に伝える（効果と状態は、呼び出しの書き忘れの恐れが高いので、検査器が知らせる）。計算した結果は、ホバー（`main/spec/lsp.hozo` の `Requirement.Hover`）が見せ、例外が増えれば、入口のテストのケースが足りなくなり、コンパイルできない（`ide/docs/ide-chain.md`「テストの規約」） |
+| 配線の op（本体を持つ関数）には、`throws`、`reads`、`effects` の節を、書かない。葉の op と、効果には、`throws` を書く（決定 MAIN_ADR128、MAIN_ADR129）。配線の op が節を書くのは、例外と効果の関係を言うとき（`throws psp.HoldExpired prevents effects`）だけにし、その節には、関係を言う例外だけを書く。呼ぶ先から伝わってくる例外を、関係なしで書くこと（`throws http.NetworkError`）と、本体にも、呼ぶ先にも、デコレータにもない例外を書くことは、通るが、勧めない。本体にも、呼ぶ先にも、デコレータにもない状態、効果を書けば、warning（READS_REQ2、EFF_REQ2。決定 MAIN_ADR151） | 配線の op の例外、読む状態、効果は、検査器が、本体と、デコレータから計算する（`main/docs/check.md`「状態に触れるもの」の「節に書く要素」）。伝わってくるものを書いても、何も変わらず、呼ぶ先が変わったときに、消し忘れる。本体にないものを書けば、作られる本体が行わないことを、その関数のものとして、呼び元に伝える（効果と状態は、呼び出しの書き忘れの恐れが高いので、検査器が知らせる）。計算した結果は、ホバー（`main/spec/lsp.hozo` の `Requirement.Hover`）が見せ、例外が増えれば、入口のテストのケースが足りなくなり、コンパイルできない（`docs/test-conventions.md`） |
 | 失敗しうる呼び出しを、`for`（R6 で入る。`main/docs/check.md`「繰り返し」）の中で繰り返すと、一つの失敗が、残りの回を止める（約束 `language.contracts.Base.Failure`）。止めては困るもの（外の仕組みを、並びの一つずつに呼ぶ op）は、失敗した事項と、その理由を、状態に残す: 繰り返しの中で呼ぶ op が、想定した失敗を、受けて、効果で残す（デコレータの `catches … halts …`）。後で、やり直すか、人に見直させる。握りつぶすのは、呼ぶ人のいない op（時計や、届いた通知で動く op）だけにし、人が呼ぶ op は、例外を、そのまま返す。受けた後も、出る例外は、想定していない失敗なので、止まってよい。前の回の効果を、残すか、すべて破棄するかも、設計で決める | 配線は、例外を受けて、次へ進む書き方を、持たない（決定 MAIN_ADR93）。例外を受ける所は、op のデコレータ（同 REPO_ADR44）。例は、サンプル `order-app` の `payment.prepayExpiring` と `payment.prepay`。確かめた記録は、`docs/wiring-trial.md`「分かったこと」の W5 |
 
 この節の細部は、決定 REPO_ADR88、REPO_ADR91 が決めた。
@@ -274,8 +273,8 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 | `hozoc` | CLI。サブコマンドは `build`（検査して、書き出す。`--no-emit` で、検査だけ。前の `check` / `emit`。決定 MAIN_ADR139）/ `tests` / `import` / `extract` と、言語サーバーとして動く `lsp` | §17.1 |
 | 言語サーバー | `hozoc lsp`。文面のエディタに診断・定義へのジャンプ・ホバーなどを提供する（LSP） | `main/docs/lsp.md`「機能と、本体への前提条件」 |
 | エディタの対応 | シンタックスハイライトの文法と、`hozoc lsp` に接続する薄いクライアント。最初は VS Code | `editors/vscode/docs/editors.md`「シンタックスハイライト」「VS Code 拡張」 |
-| IDE | エンジニアでない人が、プロジェクトを開いて、仕様を読み、直し、AI に頼み、ハーネスの状況を見る道具（決定 IDE_ADR4）。手元のアプリで、殻は Tauri 2、裏方は `hozoc`（同 IDE_ADR5、IDE_ADR6）。**まだない** | `ide/docs/tools.md`「道具」「作る順」 |
-| MCP サーバー | `hozoc mcp`。AI が仕様を扱うための口（検査、宣言を引く、足りない宣言を足す、枠を出す、言語の手引き）。**まだない** | `ide/docs/tools.md`「道具」「操作」 |
+| IDE | エンジニアでない人が、プロジェクトを開いて設計する道具。画面は、ブラウザで動く `web/ide/`（決定 REPO_ADR167）。**まだない** | `web/ide/spec/ide.hozo` |
+| MCP サーバー | AI が仕様を扱うための口。**まだない** | クレート `apps/mcp/`（決定 REPO_ADR166）。設計は、まだない |
 | プラグイン | 展開・取り込みのプログラム。「標準入出力で JSON をやり取りする実行ファイル」（§4.6）から、形を変えた: モノレポの中で、一つずつ、別の main パッケージとして作り、WASM にビルドしたものを、hozoc が、サンドボックスの中で動かす（`plugins/language/docs/plugin-protocol.md`「起動」）。プラグインはトランスパイラ（`hozo.toml` の単位が名前で選ぶ変換）を提供し、トランスパイラは自分のファイルを返す（`plugins/language/docs/plugin-protocol.md`）。トランスパイラは、言語ごとの基底と、それに相乗りするものに分かれる（`main/docs/config.md`「基底と相乗り」）。Go は、基底 `go`（`plugins/go/spec/go.hozo`）と、相乗りの `go-valid`（`plugins/go-valid/spec/go-valid.hozo`）、`go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`）、`go-http`（`plugins/go-http/spec/go-http.hozo`）、`go-cli`（`plugins/go-cli/docs/plugin-go-cli.md`） | §4.3、§4.6 |
 | 標準の語彙 | `valid` などの語彙の `.hozo` | §4.2、§6.5 |
 | プラグイン SDK | プラグインが IR を受け取り、ファイルと warning と error を返すための型と読み書き。Go（`plugins/language/go/` の下の `ir`、`plugin`、`sdk`）。TS の SDK は、外した（決定 REPO_ADR48） | `plugins/language/docs/requirements.md`「プラグインの書き方」 |
@@ -317,7 +316,7 @@ hozoc は自分自身の境界（コマンド、ファイル、プラグイン�
 
 **次のものは、まだない。断りのないものは、作る段階も割り当てていない。** どれも、「価値と位置づけ」が要件（PRD は、目指す向き）として持つもので、段階の外に置く将来の目標ではない。段階の番号と条件は、作るときに書く。
 
-- レビューと手直しの UI（IDE）。仕様をレビューのために見せる形と、文面への書き戻しを含む（「レビューで見せる形」「UI での手直し」）。次に作るのは、これ（決定 REPO_ADR34）。道具の分け方と、作る順の案は `ide/docs/tools.md`。
+- レビューと手直しの UI（IDE）。仕様をレビューのために見せる形と、文面への書き戻しを含む（「レビューで見せる形」「UI での手直し」）。次に作るのは、これ（決定 REPO_ADR34）。場の分け方は `web/ide/spec/ide.hozo`。
 - PRD の取り込みと、PRD の文と仕様の要素を結ぶ仕組み（「PRD の水準の記述」）。
 - 不完全な（AI が下書きした）仕様を受け付ける方法（「検査が求める完全さ」）。
 - テストの生成。行の遷移の保証は、この節の「行の遷移の保証は、まだ作っていない」の段落（決定 MAIN_ADR57）で、段階を割り当てていない。§12 のアサーションは、段階 6（要件は、段階 5 が終わってから書く）。
@@ -326,7 +325,7 @@ hozoc は自分自身の境界（コマンド、ファイル、プラグイン�
 
 ### 作り直しの段階
 
-段階 4 までを作った後で、サンプル（`tests/samples/README.md`）を書きながら決めたこと（`tests/samples/README.md`「P の番号との対応」）を、二つの段階（R1、R2）に分けて入れた。R3 は、その後に決めたこと（デコレータで言う読み書きと、型に依らない出力）を入れる段階。R4 は、さらにその後に決めたこと（例外、効果、`read` を同じ書き方にし、状態に触れるのをその二つだけにする。op のデコレータは包むだけ）を入れる段階。R5 は、その後に決めた原則（`plugins/language/docs/requirements.md`「op の中身に立ち入らない」）を、基底 `go` の関数の形に入れる段階。R6 は、IDE の設計（`ide/docs/ide-chain.md`）から出た、言語と語彙の変更を、一つにまとめて入れる段階。どれも、上の表の段階 5 より前に置く（TS の基底は、ここで決めた基底と相乗りの形の上に作る）。済んだ段階の行は、その段階が終わったときの記録: R3 の行にある、op に付ける `db` のデコレータ、`db.nullable`、`SharedState` と、見出し `plugins/db/spec/db.hozo`「read と効果」、`plugins/go-sqlite/docs/plugin-go-sqlite.md`「op の中身」は、R4 が置き換えた（今の形と見出しは、R4 の行）。R3 の行にある DEC-17 は、前の ID で、その後に、なくした（`main/docs/diagnostics.md`「前の ID」）。
+段階 4 までを作った後で、サンプル（`tests/samples/README.md`）を書きながら決めたこと（`tests/samples/README.md`「P の番号との対応」）を、二つの段階（R1、R2）に分けて入れた。R3 は、その後に決めたこと（デコレータで言う読み書きと、型に依らない出力）を入れる段階。R4 は、さらにその後に決めたこと（例外、効果、`read` を同じ書き方にし、状態に触れるのをその二つだけにする。op のデコレータは包むだけ）を入れる段階。R5 は、その後に決めた原則（`plugins/language/docs/requirements.md`「op の中身に立ち入らない」）を、基底 `go` の関数の形に入れる段階。R6 は、IDE の設計の検討から出た、言語と語彙の変更を、一つにまとめて入れる段階。どれも、上の表の段階 5 より前に置く（TS の基底は、ここで決めた基底と相乗りの形の上に作る）。済んだ段階の行は、その段階が終わったときの記録: R3 の行にある、op に付ける `db` のデコレータ、`db.nullable`、`SharedState` と、見出し `plugins/db/spec/db.hozo`「read と効果」、`plugins/go-sqlite/docs/plugin-go-sqlite.md`「op の中身」は、R4 が置き換えた（今の形と見出しは、R4 の行）。R3 の行にある DEC-17 は、前の ID で、その後に、なくした（`main/docs/diagnostics.md`「前の ID」）。
 
 | 段階 | 入口 | 終わったと言える条件 |
 |---|---|---|
@@ -335,25 +334,25 @@ hozoc は自分自身の境界（コマンド、ファイル、プラグイン�
 | R3 | デコレータで言う読み書きと、型に依らない出力（同「設計書から離れた決定」MAIN_ADR317 ほか） | 済み。文書とサンプルを先に書き、その後に実装を入れた。条件: 言語（デコレータの対象 `effect`、`reads` / `effects` の節、残りの引数、予約語のデコレータ名、DEC-17、`Op.carried`、版 0.5。フィールドの既定値がないこと）を、解析・検査・IR・スキーマ・SDK が持つ。語彙のファイルが、文書の形になる: `vocab/db.hozo`（`plugins/db/spec/db.hozo`「read と効果」の全文）、`vocab/http.hozo`（同「`http` の語彙」）、`plugins/go-cli/cli.hozo`（`plugins/go-cli/cli.hozo`）。三つとも、値がないときの扱いのデコレータ（`db.nullable`、`http.required` / `http.default`、`cli.required` / `cli.default`）を持つ。今の語彙で書いてある仕様を、それに合わせて直す: リポジトリ直下の `main/spec/cli.hozo` と、その写し（`main/docs/cli.md`「cli.hozo」の `@cli.arg(1)`）、コーパスと規則ごとのテストとプラグインの単体テストの入力のうち、`@db state …`、引数のない `@cli.arg`、一つの `@http.body` を「本文そのもの」と読ませているもの、フィールドの既定値（`= 1`）、`@db.nullable` のない省略可能な列、`@http.required` / `@cli.required` を書かずに「なければ誤り」を当てにしているもの。基底 `go` が op の置き場を直に持つ効果と読む状態で決め（`SharedState` の命令）、`New<Model>` を出さず、`go-sqlite`、`go-http`、`go-cli` が、それぞれの文書の通りに出す（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3`「op の中身」、`Requirement.GOSQL_REQ9`（補助）、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ2`、`Requirement.GOHTTP_REQ2` の「入力の読み方」「通信の形」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`、`Requirement.GOCLI_REQ3`）。`go-valid` が GOVALID-2 を返さない。hozoc 自身の骨組み（`main/internal/gen/`）を、生成し直してある。すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）の `protocol` が 0.5 になる。サンプル `shop-server` の `TestSamples` が、飛ばしなしで、すべて通る（`tests/samples/README.md`「移行の間」）。残っていた二点は決めた（決定 GOHTTP_ADR7） |
 | R4 | 例外、効果、`read` を同じ書き方にする（同「決めたこと」MAIN_ADR41、LANG_ADR23 の（a）、LANG_ADR24、MAIN_ADR44、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、REPO_ADR16、GOSQL_ADR11、「設計書から離れた決定」MAIN_ADR318〜MAIN_ADR321） | 済み。文書とサンプルを先に書き、その後に実装を入れた。条件: 言語（節の区切りの `,`、引数を持つ `exception` / `effect` / `read` の宣言、配線からの `read` と効果の呼び出しと、直に呼ぶ組み込みの効果、引数を持つ `throw`、葉の op が `reads` / `effects` を書けないこと、核の印 `@repeatable`、版）を、解析・検査・IR・スキーマ・SDK が持つ（`main/docs/grammar.md`「exception / effect / read」「decorator の宣言」「配線」、`main/docs/check.md`「状態に触れるもの」、`plugins/language/docs/ir.md`「版」）。語彙のファイルが、文書の形になる: `vocab/db.hozo`（`plugins/db/spec/db.hozo`の全文）、`vocab/http.hozo`（同「同梱する語彙」の `BadRequest`）。今の語彙と言語で書いてある、サンプル `shop-server` の外の、すべての仕様（リポジトリ直下の `main/spec/cli.hozo` と、その写し `main/docs/cli.md`「cli.hozo」、コーパス、規則ごとのテスト、プラグインの単体テストの入力と、その `views.json`。サンプルの中の `go-ratelimit` の `views.json` と、それに合わせる `testdata/seams/behavior_test.go` を含む）を、新しい書き方と版に直す。基底 `go` が、`read` と効果を状態の単位のメソッドにし、配線からそれを呼び、`SharedState` を出さず、例外を引数ごとのフィールドで出す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ7` の「op の置き場」、`Requirement.GO_REQ7` の「状態の単位」、`Requirement.GO_REQ8` の「呼び出し」、`Requirement.GO_REQ4` の「exception」）。`go-sqlite` が、`read` と効果の中身を宣言から作り、`@db.transaction` の継ぎ目を宣言して、その実装を出す（`plugins/go-sqlite/hozo-plugin.toml`、`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ5`（read の中身）、`Requirement.GOSQL_REQ6`（効果の中身）、`Requirement.GOSQL_REQ8`「診断」）。`go-http` と `go-cli` が、例外の値を、引数の名前をキーにしたオブジェクトで返す（`plugins/http/spec/http.hozo` の `Wire.HTTP_REQ5`（失敗の応答）、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ4`）。hozoc 自身の骨組み（`main/internal/gen/`）を、生成し直してある。すべてのプラグインのマニフェスト（サンプルの中の `go-ratelimit` を含む）の `protocol` が、`plugins/language/docs/ir.md`「版」の今の版になる。サンプル `shop-server` の `TestSamples` が、飛ばしなしで、すべて通る（`tests/samples/README.md`「移行の間」） |
 | R5 | op の中身に立ち入らない: 基底 `go` の関数の形を一通りにする（同「決めたこと」LANG_ADR25、GO_ADR22、GO_ADR23） | 済み。文書とサンプルを先に書き、その後に実装を入れた。条件: 基底 `go` が、仕様の宣言を写した関数（op、`read` と効果のメソッド、分類の述語と判定関数、継ぎ目のメソッドと `body`）のすべてに、最初の引数 `ctx context.Context` と、最後の戻り値 `error` を出し、純粋さで形を分けない。判定の誤りを `panic` にするコードを出さない（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ6`、`Requirement.GO_REQ8` の「呼び出し」、`Requirement.GO_REQ8` の「分類」）。`plugins/go/golang` が、その形を写す（`plugins/go/docs/packages.md`「`plugins/go/golang`（外へ出す）」）。相乗り（`go-valid`、`go-sqlite`、`go-http`、`go-cli`、サンプルの中の `go-ratelimit`）の出力と入力が、その形に合う。hozoc 自身の骨組み（`main/internal/gen/`）を生成し直し、`main/internal/app` の葉が `ctx` を取る（`main/internal/app`（パッケージ `app` の説明））。`hozoc` の外から見える振る舞い（コマンド、フラグ、環境変数、終了コード、出力）は変わらない。サンプル `shop-server` の `TestSamples` が、飛ばしなしで、すべて通る |
-| R6 | IDE の設計から出た、言語と語彙の変更（同「決めたこと」DESIGN_ADR1、IDE_ADR45、IDE_ADR46、IDE_ADR49、MAIN_ADR58、IDE_ADR60、DESIGN_ADR7、MAIN_ADR59、MAIN_ADR60〜MAIN_ADR62、DESIGN_ADR9、DESIGN_ADR12、REPO_ADR38、MAIN_ADR63〜MAIN_ADR65、LANG_ADR28、DESIGN_ADR13、REPO_ADR39、MAIN_ADR67〜MAIN_ADR72、MAIN_ADR75、MAIN_ADR76 ほか） | **まだ。** 二つに分けて入れる（同 REPO_ADR41）: 言語の部分と、プラグインの部分。言語の部分は、文書、サンプル、実装が、入った（下の「R6 の、言語の部分」。終わったと言える条件は、案のまま。未決: #235）。プラグインの部分は、設計が決まり、四つの段が、入った: ユースケースと、フローと、テスト用の単位が出す形は、決まった（同 DESIGN_ADR14〜DESIGN_ADR16、GODESIGN_ADR1）。効果の入口の確かめの形も、決まった（同 LANG_ADR38、GO_ADR27）。テストの段と、作る役（単体テストは基底、インテグレーションテストと E2E テストは、デコレータを読むプラグイン）と、必要なケースの数え方も、決まった（同 REPO_ADR45、LANG_ADR39〜LANG_ADR41）。要求のテストの形（要求ごとに、入れ物を一つ）も、決まった（同 DESIGN_ADR17）。終わったと言える条件は、下の「R6 の、プラグインの部分」（同 REPO_ADR46）。四つの段は、すべて、入った: 段 1（条件と、標準の語彙）、段 2（基底 `go`: 単体テストの口と、効果の入口の確かめ）、段 3（`go-http`: インテグレーションテストの口）、段 4（テストのプラグイン `go-design` と、サンプル）。条件の一つずつを、どこが満たしているかは、同じ見出しの「条件を満たしている所」。残るのは、利用者が、聞かずに決めた細部（持ち主ごとの `spec/decisions/` の、`@adr.proposed` の決定）と、言語の部分の条件を、確かめること。どちらも、文書とサンプルを先に書き、その後に実装を入れる。入れるものは、下の「R6 に入れるもの」 |
+| R6 | IDE の設計から出た、言語と語彙の変更（同「決めたこと」DESIGN_ADR1、MAIN_ADR58、DESIGN_ADR7、MAIN_ADR59、MAIN_ADR60〜MAIN_ADR62、DESIGN_ADR9、DESIGN_ADR12、REPO_ADR38、MAIN_ADR63〜MAIN_ADR65、LANG_ADR28、DESIGN_ADR13、REPO_ADR39、MAIN_ADR67〜MAIN_ADR72、MAIN_ADR75、MAIN_ADR76 ほか） | **まだ。** 二つに分けて入れる（同 REPO_ADR41）: 言語の部分と、プラグインの部分。言語の部分は、文書、サンプル、実装が、入った（下の「R6 の、言語の部分」。終わったと言える条件は、案のまま。未決: #235）。プラグインの部分は、設計が決まり、四つの段が、入った: ユースケースと、フローと、テスト用の単位が出す形は、決まった（同 DESIGN_ADR14〜DESIGN_ADR16、GODESIGN_ADR1）。効果の入口の確かめの形も、決まった（同 LANG_ADR38、GO_ADR27）。テストの段と、作る役（単体テストは基底、インテグレーションテストと E2E テストは、デコレータを読むプラグイン）と、必要なケースの数え方も、決まった（同 REPO_ADR45、LANG_ADR39〜LANG_ADR41）。要求のテストの形（要求ごとに、入れ物を一つ）も、決まった（同 DESIGN_ADR17）。終わったと言える条件は、下の「R6 の、プラグインの部分」（同 REPO_ADR46）。四つの段は、すべて、入った: 段 1（条件と、標準の語彙）、段 2（基底 `go`: 単体テストの口と、効果の入口の確かめ）、段 3（`go-http`: インテグレーションテストの口）、段 4（テストのプラグイン `go-design` と、サンプル）。条件の一つずつを、どこが満たしているかは、同じ見出しの「条件を満たしている所」。残るのは、利用者が、聞かずに決めた細部（持ち主ごとの `spec/decisions/` の、`@adr.proposed` の決定）と、言語の部分の条件を、確かめること。どちらも、文書とサンプルを先に書き、その後に実装を入れる。入れるものは、下の「R6 に入れるもの」 |
 
 R6 に入れるもの（決定 REPO_ADR38、MAIN_ADR63〜MAIN_ADR65、LANG_ADR28、DESIGN_ADR13、REPO_ADR39、MAIN_ADR67〜MAIN_ADR72、MAIN_ADR75、MAIN_ADR76 ほか）。一つずつ足すと、互いの整合が、点ごとに決まってしまうので、部分（言語、プラグイン）ごとにまとめて、一度に見る。それぞれの、決まっていることと、決めていないことの持ち主は、右の列:
 
 | 入れるもの | 何のため | 持ち主 | 部分 |
 |---|---|---|---|
-| 対象のない分類（`classify … of never`。MAIN_ADR96、MAIN_ADR97） | 要求と、担い手を、名前を持つものとして宣言する | `ide/docs/ide-chain.md`「要求の文書」「ユースケース図」 | 言語 |
+| 対象のない分類（`classify … of never`。MAIN_ADR96、MAIN_ADR97） | 要求と、担い手を、名前を持つものとして宣言する | `main/docs/check.md`「分類」の「対象のない分類」 | 言語 |
 | 分類のケースへのデコレータ。デコレータの引数で、ケースを指すこと。宣言では、`case of …` と書く（`of` の後ろは、`any`、型、分類の名前。MAIN_ADR99、MAIN_ADR108、MAIN_ADR111） | 担い手の種類。設計から、要求への、紐づけ | 同上 | 言語 |
-| ユースケース図の語彙（`prd.actor`、`prd.usecase`）と、業務フロー図の語彙（`prd.business`）と、要求を指す語彙（`prd`）。どれも、標準の語彙で、もう、ある（DESIGN_ADR14、DESIGN_ADR16、REPO_ADR46。`plugins/design/spec/prd.hozo`「設計の図の語彙」）。テスト用の単位と、テストのプラグイン（E2E テストを受け取る口。GODESIGN_ADR1）。フローの名前空間を、テスト用の単位だけの対象にすることは、今の設定の決まりで言えるので、言語は、変えない | 操作の op（ユースケース）を、実装のコードに出す（DESIGN_ADR15）。フローの op から、E2E テストを決める | `ide/docs/ide-chain.md`「ユースケース図」「業務フロー図」「テストの規約」 | プラグイン |
-| 配線の、「並列にできる」アームを並べる書き方（`disjoint`）と、その検査（MAIN_ADR67〜MAIN_ADR72、MAIN_ADR75、MAIN_ADR82）。並びの一つずつの繰り返し（TS 風の `for` 文。既定で、直列。結果は、外の、並びの `val` に、`collect` で集める。`disjoint for` で、「並列にできる」を言う。中に、`return` は、書けない。MAIN_ADR78、MAIN_ADR79、MAIN_ADR85、MAIN_ADR88〜MAIN_ADR90、MAIN_ADR92） | アクティビティ図 | `ide/docs/ide-chain.md`「アクティビティ図」 | 言語 |
-| 配線の束縛（今の `const`）を、値が一度だけ入る入れ物の宣言（`val`）に、替える（MAIN_ADR80、MAIN_ADR81、MAIN_ADR83）。未代入の `val` は、読めない（MAIN_ADR91）。今の仕様とサンプルの `const` の、書き換え | 配線は、値を受けて渡す意図を書くもので、束縛は、定数でも変数でもない。ブロックの外に、値を出す | `ide/docs/ide-chain.md`「アクティビティ図」 | 言語 |
-| 配線の `;` を、文の終わりを明示する印にする: 文が `}` で終われば、省ける（MAIN_ADR84） | ブロックで終わる文（`disjoint`、`for`、文として書く `match`）の、終わりの書き方を、一つの決まりにする | `ide/docs/ide-chain.md`「アクティビティ図」 | 言語 |
-| `match` の頭の全体に、丸括弧を付ける（MAIN_ADR86、MAIN_ADR87）。今の仕様とサンプルの `match` の、書き換え | 配線の、ブロックを持つ文の頭を、同じ見え方にする | `ide/docs/ide-chain.md`「アクティビティ図」 | 言語 |
-| 効果の入口の確かめ（効果の validator）: 絞り込んだ引数を持つ効果は、入口で、引数が、言ったとおりのケースにあるかを、今ある判定の口で確かめる（LANG_ADR38、GO_ADR27） | 想定していない遷移を、動いているときに、仕様の例外でない失敗にする | `ide/docs/ide-chain.md`「ステートマシン図」 | プラグイン |
-| 単体テストを受け取る口（基底が出す）: 人か AI が中身を書く関数（葉の op、分類の判定）に、結果ごとのケース（LANG_ADR39、LANG_ADR40）。インテグレーションテストを受け取る口（入口のデコレータのプラグインが出す。HTTP なら `go-http`）: 入口の op に、結果ごとのケース（LANG_ADR41）。走らせる所と、結果が、そのケースのものであることの確かめは、Hozo が作る（REPO_ADR45） | 必要なテストケースが、用意されていて、通っていることを、担保する | `ide/docs/ide-chain.md`「テストの規約」 | プラグイン |
-| テストのラベル: テストの名前（E2E テストは、フローの名前。GODESIGN_ADR1。要求のテストは、要求の名前。DESIGN_ADR17）。要求のテストを受け取る口（テストのプラグインが出す）: 要求ごとに、入れ物を一つ。中のケースの数は、決めない。要求を指す印（`@prd.ref`）は、辿るためのもので、テストの中身は、そこから作らない（DESIGN_ADR17） | 書かなければならないテストと、テストコードを、結ぶ。要求を足したら、テストが要ることを、担保する | `ide/docs/ide-chain.md`「テストの規約」「要求トレーサビリティマトリクス」 | プラグイン |
+| ユースケース図の語彙（`prd.actor`、`prd.usecase`）と、業務フロー図の語彙（`prd.business`）と、要求を指す語彙（`prd`）。どれも、標準の語彙で、もう、ある（DESIGN_ADR14、DESIGN_ADR16、REPO_ADR46。`plugins/design/spec/prd.hozo`「設計の図の語彙」）。テスト用の単位と、テストのプラグイン（E2E テストを受け取る口。GODESIGN_ADR1）。フローの名前空間を、テスト用の単位だけの対象にすることは、今の設定の決まりで言えるので、言語は、変えない | 操作の op（ユースケース）を、実装のコードに出す（DESIGN_ADR15）。フローの op から、E2E テストを決める | `plugins/design/spec/prd.hozo`「設計の図の語彙」「担い手の種類と、フローの名前空間」、`docs/test-conventions.md` | プラグイン |
+| 配線の、「並列にできる」アームを並べる書き方（`disjoint`）と、その検査（MAIN_ADR67〜MAIN_ADR72、MAIN_ADR75、MAIN_ADR82）。並びの一つずつの繰り返し（TS 風の `for` 文。既定で、直列。結果は、外の、並びの `val` に、`collect` で集める。`disjoint for` で、「並列にできる」を言う。中に、`return` は、書けない。MAIN_ADR78、MAIN_ADR79、MAIN_ADR85、MAIN_ADR88〜MAIN_ADR90、MAIN_ADR92） | アクティビティ図 | `main/docs/grammar.md`「配線」 | 言語 |
+| 配線の束縛（今の `const`）を、値が一度だけ入る入れ物の宣言（`val`）に、替える（MAIN_ADR80、MAIN_ADR81、MAIN_ADR83）。未代入の `val` は、読めない（MAIN_ADR91）。今の仕様とサンプルの `const` の、書き換え | 配線は、値を受けて渡す意図を書くもので、束縛は、定数でも変数でもない。ブロックの外に、値を出す | `main/docs/grammar.md`「配線」 | 言語 |
+| 配線の `;` を、文の終わりを明示する印にする: 文が `}` で終われば、省ける（MAIN_ADR84） | ブロックで終わる文（`disjoint`、`for`、文として書く `match`）の、終わりの書き方を、一つの決まりにする | `main/docs/grammar.md`「配線」 | 言語 |
+| `match` の頭の全体に、丸括弧を付ける（MAIN_ADR86、MAIN_ADR87）。今の仕様とサンプルの `match` の、書き換え | 配線の、ブロックを持つ文の頭を、同じ見え方にする | `main/docs/grammar.md`「配線」 | 言語 |
+| 効果の入口の確かめ（効果の validator）: 絞り込んだ引数を持つ効果は、入口で、引数が、言ったとおりのケースにあるかを、今ある判定の口で確かめる（LANG_ADR38、GO_ADR27） | 想定していない遷移を、動いているときに、仕様の例外でない失敗にする | 言語の約束 `language.contracts.Base.EntryCheck`（`plugins/language/spec/language.hozo`） | プラグイン |
+| 単体テストを受け取る口（基底が出す）: 人か AI が中身を書く関数（葉の op、分類の判定）に、結果ごとのケース（LANG_ADR39、LANG_ADR40）。インテグレーションテストを受け取る口（入口のデコレータのプラグインが出す。HTTP なら `go-http`）: 入口の op に、結果ごとのケース（LANG_ADR41）。走らせる所と、結果が、そのケースのものであることの確かめは、Hozo が作る（REPO_ADR45） | 必要なテストケースが、用意されていて、通っていることを、担保する | `docs/test-conventions.md` | プラグイン |
+| テストのラベル: テストの名前（E2E テストは、フローの名前。GODESIGN_ADR1。要求のテストは、要求の名前。DESIGN_ADR17）。要求のテストを受け取る口（テストのプラグインが出す）: 要求ごとに、入れ物を一つ。中のケースの数は、決めない。要求を指す印（`@prd.ref`）は、辿るためのもので、テストの中身は、そこから作らない（DESIGN_ADR17） | 書かなければならないテストと、テストコードを、結ぶ。要求を足したら、テストが要ることを、担保する | `docs/test-conventions.md`「要求のテスト」、`plugins/design/spec/prd.hozo`「設計の図の語彙」 | プラグイン |
 | 配線の op を、手で書く道（仕組みは、後で、考え直す。LANG_ADR36。R6 に入れるかは、そのとき決める）: hozoc が作った範囲（`generated`）と、人が手直しした範囲（`slot`）を示す、対のコメント。`slot` の中を、作り直さないこと。流れのテストの生成 | 実際のコードの、細かい手直しを、受ける | 「もとの考えと、Hozo が守るもの」 | 決めていない（LANG_ADR36） |
 
-R6 に、入れないと決めたもの: 名前空間の種類（決定 REPO_ADR39）。判定の語彙（同 GO_ADR27: 述語の中身と、行の遷移を持つ効果の中身を、デコレータから作れるようにする語彙。要件として残し、形は、決めていない。`ide/docs/ide-chain.md`「ステートマシン図」）。プラグインが読む、コメントのタグ（同 MAIN_ADR98: 言語と IR に、足すものが、ない）。
+R6 に、入れないと決めたもの: 名前空間の種類（決定 REPO_ADR39）。判定の語彙（同 GO_ADR27: 述語の中身と、行の遷移を持つ効果の中身を、デコレータから作れるようにする語彙。要件として残し、形は、決めていない）。プラグインが読む、コメントのタグ（同 MAIN_ADR98: 言語と IR に、足すものが、ない）。
 
 プラグインの部分の、終わったと言える条件と、整合を見た点は、「R6 の、プラグインの部分」。言語の部分は、「R6 の、言語の部分」。
 
@@ -422,7 +421,7 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 終わったと言える条件:
 
 - **語彙**: `prd.actor`（`human`、`bot`、`ai`）、`prd.usecase.of`、`prd.business.flow`、`prd.ref` が、`plugins/design/spec/prd.hozo` にある。
-- **基底 `go`、単体テスト**: 人か AI が中身を書く関数（葉の op、分類の判定）に、結果ごとの単体テストの口と、それを走らせる関数を出す。ケースが足りなければ、コンパイルできない（`ide/docs/ide-chain.md`「テストの規約」の「単体テスト」）。
+- **基底 `go`、単体テスト**: 人か AI が中身を書く関数（葉の op、分類の判定）に、結果ごとの単体テストの口と、それを走らせる関数を出す。ケースが足りなければ、コンパイルできない（`docs/test-conventions.md`「単体テスト」）。
 - **基底 `go`、入口の確かめ**: 絞り込んだ引数を持つ効果の入口で、引数のケースを確かめる。違えば、仕様の例外でない失敗を返す（同「ステートマシン図」）。
 - **`go-http`**: `@http.*` の入口に、結果ごとのインテグレーションテストの口を出す。走らせる側は、HTTP の層を通して呼び、状態コードと、本文の形を確かめる（同「テストの規約」の「インテグレーションテスト」）。
 - **テストのプラグイン**（仮の名前 `go-e2e`。決めた名前は `go-design`）、**フロー**: `@prd.business.flow` の op に、E2E テストの口を出す。フローが、操作の op のほかを呼んでいれば、診断を出す（同「E2E テスト」）。
@@ -477,7 +476,7 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 | テストの対応表（走らせる関数の、どの行が、どのテストか）を、口を出すトランスパイラ（基底 `go`、基底 `rust`、`go-http`、`go-design`）が、出力と一緒に出す | `plugins/language/docs/plugin-protocol.md`「テストの対応表」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「テストの対応表」、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「テストの対応表」 |
 | カバレッジのファイルを読む direction `coverage`（基底のプラグインが実装する。Go は、`go test -coverprofile` の形。Rust は、LCOV の形） | `plugins/language/docs/plugin-protocol.md`「coverage」、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12` の「カバレッジを読む」、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「カバレッジを読む」 |
 | コマンド `hozoc tests --coverage <パス>`（TESTS_REQ1〜TESTS_REQ3） | `main/spec/cli.hozo` の `confirmTests`、`main/docs/cli.md`「診断」 |
-| 担保の言い方を、三つ（欠けていない、走った、通った）に分けること | `ide/docs/ide-chain.md`「テストの規約」の「担保すること」 |
+| 担保の言い方を、三つ（欠けていない、走った、通った）に分けること | `docs/test-conventions.md`「担保すること」 |
 | サンプル `shop-server` の、対応表の期待する出力と、突き合わせのテスト | `tests/samples/README.md`、`docs/testing.md`「サンプル」 |
 
 聞かずに決めた細部は、`main/spec/decisions/` の、`@adr.proposed` の決定。

@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR166）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR169）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR166 */
+  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR169 */
   classify Decision100 of never {
     /**
      * 決定 HTTP_ADR5 で直した仕様の、直し方: サンプル `order-app` の、外の仕組みの、依頼の model の 20 のフィールドは、すべて `@http.body`（どれも `@http.post` の経路）。コーパス `tests/corpus/design` の `requestPasswordReset` の入力の model は、`PasswordResetInput`（フィールドは `@http.body email: Email` 一つ）
@@ -521,7 +521,7 @@ namespace hozo.decisions {
      * - 粗い書き方（既存のコードに紐付けた入口の `extern`、呼ぶ先だけを言う `calls`。決定 MAIN_ADR367、MAIN_ADR368）から、詳しい書き方
      *   （配線、分類の `by` と例。決定 MAIN_ADR362、MAIN_ADR363）まで、同じ言語で書け、詳しく書くほど、仕様から作れるテストが増え、段が
      *   上がる。
-     * - 役の分け（決定 IDE_ADR81）: マネージャーは、要求と、入口の境界まで。開発者は、そこから先を詰める。どこまで来ているかは、段として
+     * - 役の分け（設計には、マネージャー（PdM、PjM）と開発者が、役を分けて加わる）: マネージャーは、要求と、入口の境界まで。開発者は、そこから先を詰める。どこまで来ているかは、段として
      *   見える。
      *
      * @adr.context `docs/requirements.md`「仕様に書く範囲」は、仕様がどこまでを書くかの線を、人が責任を持って決めるとし、指針は、最低限は
@@ -1410,6 +1410,83 @@ namespace hozo.decisions {
     REPO_ADR165;
 
     /**
+     * 作り直す hozoc の、`apps/` の下のツールのクレート（決定 REPO_ADR143、REPO_ADR150）は、どれも、それぞれ単体で、
+     * `wasm32-unknown-unknown` にビルドできる。
+     *
+     * - 単体で: そのクレートと、それが依存するクレートだけで、ビルドできる（`cargo build -p <クレート> --target wasm32-unknown-unknown`）。
+     *   ほかのツールのクレートを、ビルドのために足さない。
+     * - クレートの中から、ファイル、プロセス、スレッド、ネットワーク、環境変数、時計に、じかに触れない。要るものは、呼ぶ側が渡す
+     *   （ファイルなら、ソースのファイルの並び）。OS に触れるのは、コマンドラインのクレート `cli/` だけ。
+     * - 環境に依る部分は、クレートが自分で持たず、呼ぶ側が渡す: プラグインの実行（`apps/plugin-host/`）が使う WASM の実行環境と、
+     *   言語サーバー（`apps/lsp/`）と MCP サーバー（`apps/mcp/`）の通信の運び方。`cli/` は、ネイティブの実行環境と標準入出力を渡し、
+     *   ブラウザの画面（決定 REPO_ADR167）は、WASI（preview 1）の呼び出しのうちプラグインが使うもの（標準入出力、時計、乱数）を
+     *   ブラウザの JavaScript で用意した実行環境と、Web Worker との間の通信を渡す。
+     * - CI は、クレートごとに、上のビルドを走らせる。
+     * - この決まりは、ツールごとの設計（`apps/<ツール>/spec/`）の要求に、そのツールを設計するときに入れる。
+     *
+     * @adr.context 作り直す hozoc は、Rust で、ツールごとに一つのクレートを持つ（決定 REPO_ADR149、REPO_ADR150）。IR 生成のクレート
+     *   `apps/analyzer/` は、ソースのファイルと語彙の宣言を受け取り、IR と診断を返す（決定 REPO_ADR140）。プラグインは、WASI（preview 1）の
+     *   WASM で、標準入出力と、にせものの時計と、決まった乱数だけを渡されて動く（`plugins/language/docs/plugin-protocol.md`「起動」）。
+     *   ブラウザの中で、仕様を書いて試せる場（mew-ton/hozo#564）と、IDE の画面を作るには、ブラウザで、IR 生成、リンター、設定の読み込みが
+     *   動く必要があった。どのクレートも、まだ作っていなかった。
+     * @adr.consequence ブラウザの画面は、要るクレートだけを WASM にして使える。プラグインは、ブラウザの中でも、今の WASM のまま
+     *   起動できる。ツールのクレートは、ファイルの読み書きと、プロセスの起動を、`cli/` か、呼ぶ側の画面に任せる。
+     * @adr.alternative IR 生成を、プラグインと同じ WASI のコマンドにし、hozoc もブラウザも、それを起動する: プラグインは IR を受け取る
+     *   ものなのに、IR を作る向き（ソースから IR）を、プラグインとのやり取りの約束に足すことになる。コマンドラインと言語サーバーが、
+     *   自分の中心の段を、毎回 WASM の実行環境を通して呼び、遅くなる
+     * @adr.alternative ブラウザで使うクレート（IR 生成、リンター、設定）だけを、WASM にできるようにする: どのクレートを画面が使うかは、
+     *   画面を作るときに決まり、後から I/O を剥がすことになる
+     */
+    @adr.accepted
+    REPO_ADR166;
+
+    /**
+     * 作り直す hozoc の画面は、二つに分け、`web/` の下に、一つずつディレクトリを置く。
+     *
+     * | 画面 | ディレクトリ | 接頭語 | 何か | 裏で動くもの |
+     * |---|---|---|---|---|
+     * | サンドボックス | `web/sandbox/` | `SANDBOX` | ブラウザだけで `.hozo` を書き、診断とトランスパイルの出力を見る場。Hozo のウェブサイト（mew-ton/hozo#153）に載せる | ブラウザの中: WASM にビルドした `apps/` のクレート（決定 REPO_ADR166）と、プラグインの WASM |
+     * | IDE のフロントエンド | `web/ide/` | `WEBIDE` | 手元のプロジェクトを編集する IDE の画面。`apps/ide/` が開く | 手元: `apps/ide/` が、プロジェクトのファイルを読み書きする |
+     *
+     * - それぞれが、`apps/` のツールと同じく、実装と設計（`hozo.toml`、`spec/`、`spec/decisions/`）を、一緒に持つ。
+     * - `web/` は、画面を置く所で、それ自身は、実装も設計も持たない。
+     * - 二つの画面が共有する部品（エディタ、診断の出し方など）の置き場は、部品が要るようになったときに、部品の中身で決める。
+     *
+     * @adr.context 作り直す hozoc の `web/` は、IDE の画面の置き場で、`apps/` の IDE が開くものだった（決定 REPO_ADR142）。決定の持ち主の
+     *   接頭語は `WEB` だった（決定 REPO_ADR143）。`web/` は、まだ作っていなかった。ブラウザだけで仕様を試せる場（mew-ton/hozo#564）を
+     *   作ることになり、画面が二つになった。二つは、配り方（公開のサイトの静的なページと、手元で `apps/ide/` が開くもの）、裏で動くもの
+     *   （ブラウザの中の WASM と、手元のネイティブ）、扱うもの（ページの中の書きかけと、プロジェクトのファイル）が違う。
+     * @adr.consequence 決定 REPO_ADR142 の `web/` の行（IDE の画面）と、決定 REPO_ADR143 の、IDE の画面の行（`web/`、接頭語 `WEB`）は、
+     *   この決定が直す。接頭語 `WEB` は、使わない。`spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、
+     *   `tests/decisions_test.go` の持ち主の一覧に、二つの画面を足すのは、ディレクトリを作るとき。
+     * @adr.alternative `web/` は IDE の画面のままにし、サンドボックスを別の所（リポジトリ直下の `sandbox/` や、ウェブサイトの中）に
+     *   置く: 画面が二か所に分かれ、二つが共有する部品の置き場が、どちらの下とも言えない
+     * @adr.alternative 画面を一つにし、裏で動くもの（ブラウザの中の WASM か、手元の `apps/ide/` か）だけを替える: 配り方も扱うものも
+     *   違う二つの要求と決定が、一つの持ち主に混ざり、サンドボックスが、プロジェクトのファイルを扱う IDE の機能を抱える
+     */
+    @adr.accepted
+    @adr.amends(Decision100.REPO_ADR142, Decision100.REPO_ADR143)
+    REPO_ADR167;
+
+    /**
+     * Hozo が仕様から求めるテストの、言語によらない決まり（テストの規約: 何を担保し、どこで確かめるか。段ごとに、誰が何を作り、誰が
+     * 何を書くか）の持ち主は、文書 `docs/test-conventions.md`。担い手の種類の定義と、フローの名前空間をテスト用の単位だけの対象にする
+     * 決まりの持ち主は、語彙の宣言 `plugins/design/spec/prd.hozo` の頭のコメント「担い手の種類と、フローの名前空間」。
+     *
+     * @adr.context どちらも、IDE の設計の文書 `ide/docs/ide-chain.md` の節（「テストの規約」「ユースケース図」「業務フロー図」）が
+     *   持っていて、プラグインの仕様、`docs/`、サンプルが、そこを引いていた。IDE の設計を `web/ide/` で作り直すことになり（決定
+     *   REPO_ADR167）、`ide/` の文書と決定を、すべて消すことになった。
+     * @adr.consequence `ide/docs/` を引いていた所は、この二つを指す。テストの規約は、どれか一つの持ち主の物でない（言語の約束、語彙
+     *   prd の約束、基底とプラグインの決定にまたがる）ので、リポジトリ全体の `docs/` に置く。
+     * @adr.alternative テストの規約を、`plugins/language/docs/` に置く: 要求のテストと E2E テストの決まりは、語彙 prd とテストの
+     *   プラグインの決定に依り、言語の約束だけの話ではない
+     * @adr.alternative テストの規約を、新しい IDE の設計（`web/ide/`）に置く: テストの規約は、IDE がなくても効く、言語とプラグインの
+     *   決まりで、画面の設計ではない
+     */
+    @adr.proposed
+    REPO_ADR168;
+
+    /**
      * 印 adr.proposed の決定が、利用者に認められる前に、後の決定で効かなくなったら、状態の印を adr.rejected に替える。このときは、
      * 利用者が、その決定を名指しして却下していなくてよい。
      *
@@ -1425,6 +1502,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     @adr.amends(Decision100.REPO_ADR134)
-    REPO_ADR166;
+    REPO_ADR169;
   }
 }

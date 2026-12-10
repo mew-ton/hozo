@@ -211,8 +211,8 @@ R6 の、プラグインの部分の、段 4（`docs/requirements.md`「R6 の�
 | 足したもの | 中身 | 文書 |
 |---|---|---|
 | `design.hozo` | 名前空間 `design`（単位を置かない）: 担い手の分類 `Actor`（`@prd.actor.human Customer`）と、要求の分類 `Requirement`（`PRD_001`、`PRD_002`）。どちらも、対象のない分類 | `plugins/design/spec/prd.hozo`「設計の図の語彙」、`main/docs/check.md`「分類」の「対象のない分類」 |
-| `client.hozo` | 名前空間 `client`: 操作の op（ユースケース）三つ（`signIn`、`order`、`viewOrders`。どれも `@prd.usecase.of(design.Actor.Customer)` と `export`）。どれも、機能入口の op（`server.login`、`server.placeOrder`、`server.getOrders`）を、一つ呼ぶ配線 | `ide/docs/ide-chain.md`「ユースケース図」 |
-| `flows.hozo` | 名前空間 `flows`: フロー `signInAndOrder`（`@prd.business.flow` と `export`）と、その結果の model `Ordered`。三つの操作の op を、順に呼ぶ配線 | `ide/docs/ide-chain.md`「業務フロー図」 |
+| `client.hozo` | 名前空間 `client`: 操作の op（ユースケース）三つ（`signIn`、`order`、`viewOrders`。どれも `@prd.usecase.of(design.Actor.Customer)` と `export`）。どれも、機能入口の op（`server.login`、`server.placeOrder`、`server.getOrders`）を、一つ呼ぶ配線 | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
+| `flows.hozo` | 名前空間 `flows`: フロー `signInAndOrder`（`@prd.business.flow` と `export`）と、その結果の model `Ordered`。三つの操作の op を、順に呼ぶ配線 | `plugins/design/spec/prd.hozo`「担い手の種類と、フローの名前空間」 |
 | `server.hozo` | `@prd.ref` を、三つの op に付けた: `authenticate`（`PRD_001`）、`getOrders`（`PRD_002`）、`placeOrder`（`PRD_001` と `PRD_002`）。op の宣言と配線は、変えていない | `plugins/design/spec/prd.hozo`「設計の図の語彙」 |
 | `hozo.toml` | 単位を三つ足した（6: `http`、7: `client`、8: `flows`）。単位 8 に、`[emit.options.go-design]` の `requirements = ["design.Requirement"]` | `plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4` |
 | `gen/go/http/doc.go`、`types.go` | 標準の語彙 `http` の型（例外三つと、model `Violation`） | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` |
@@ -227,7 +227,7 @@ R6 の、プラグインの部分の、段 4（`docs/requirements.md`「R6 の�
 - **今までの `gen/` のファイル（`gen/go/type`、`gen/go/rate`、`gen/go/store`、`gen/go/storemem`、`gen/go/server`）は、変わらない。** `@prd.ref` は、基底にも、ほかの相乗りにも、印（何も出ない）。
 - **単位 6（`http`）が要るのは、型の置き場のため**（`main/docs/config.md`「型の置き場」）: 機能入口は `@http.post` / `@http.get` の op で、別の名前空間から呼ぶと、通信の失敗（`http.ServerError`、`http.NetworkError`）が、起こりうる例外に加わる（`main/docs/check.md`「計算」の、`external` なデコレータの `throws`）。操作の op と、フローは、それを `throws` に書くので、その例外の型の置き場が要る。単位がなければ CFG_REQ15。
 - **四つの口**（`docs/requirements.md`「R6 の、プラグインの部分」の条件）: 単体テスト（`gen/go/server/servertest/leaves.go`。基底）、インテグレーションテスト（`gen/go/server/servertest/http.go`。`go-http`）、E2E テストと、要求のテスト（`gen/go/flows/flowstest/design.go`。`go-design`）。`client` は、葉も、入口のデコレータも、フローも持たないので、口を持たない: 操作の op の中身は、基底が作る配線で、つながっていることは、フローの E2E テストが、通して確かめる。
-- **フローは、`flows` の単位だけの対象**（テスト用の単位。`ide/docs/ide-chain.md`「業務フロー図」）。サーバーの main（`app/cmd/`）は、`gen/go/client` も `gen/go/flows` も import しない。
+- **フローは、`flows` の単位だけの対象**（テスト用の単位。`plugins/design/spec/prd.hozo`「担い手の種類と、フローの名前空間」）。サーバーの main（`app/cmd/`）は、`gen/go/client` も `gen/go/flows` も import しない。
 - **人のテストは、操作の op と、機能入口を、Go の上で、直につなぐ**（`client.New(server.New(…))`）: `server.Ops` は、`client.ServerOps` を、そのまま満たす。HTTP の層は、通らないので、二つの通信の例外は、`throws` に出るが、起きない。HTTP の層は、インテグレーションテストが通す（通信の層を通す E2E: 未決: #351）。
 - 操作の op は、状態を持たない: ログインのトークンは、`signIn` の戻り値で受け取り、`order` と `viewOrders` の引数で渡す。
 - テストのパッケージ `flowstest` を import するのは、テストを支えるパッケージ `app/flowtest`（`testing` を import する）だけ。
@@ -300,7 +300,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 - **この節より上（「まだないもの」の下の、どの節も）と、「分かったこと」は、書き直していない。** そこは、書いたときの番号と形で言っている（出力のパスだけは、`gen/go/` に移した後の形に、そろえてある。決定 REPO_ADR159。`gen/go/storemem` は、当時の `gen/storemem`）: `gen/go/storemem`、`app/memstore`、`app/onmem`、`app/cmd/shop-mem`、`app/both_test.go`、単位 4 から 8 の番号、「二つの組み立て」「二つの実装」は、今の形ではない。今の形を言うのは、「入力」から「人が書いたもの」まで。
 - **消したテスト（対象が、なくなった）**: `app/onmem/compose_test.go` の九つ。そのうち八つ（`TestHandler`、`TestHTTPCases`、`TestIncompleteHTTPCasesAreRejected`、`TestTwoServers`、`TestStore`、`TestFlows`、`TestRequirements`、`TestIncompleteFlowCasesAreRejected`）は、同じものを、`app/onsqlite` の同じ名前のテストが、走らせている。`TestPlaceOrderIsNotOneTransaction` は、メモリ版だけの事実。`app/both_test.go` の `TestTwoStoresInOneProcess` と `TestStoreOutputsShareBaseFiles` は、二つの出力があることの事実。
 - **移したテスト**: `TestStatesFromTwoImplementations`（一つの `store` の状態の単位を、状態ごとに、別の実装から取れる）は、`app/both_test.go` から `app/onsqlite/store_test.go` に移した。メモリの側は、`memstore` の代わりに、テストの中に書いた `memNotifications`（状態 `notifications` の単位の、三つのメソッド）。
-- **`store` の配線まで通す、DB なしのテストは、今は、ない。** `app/handlertest`、`app/storetest`、`app/flowtest` は、メモリの上の SQLite で走る（`app/onsqlite/compose_test.go` の `openDB`）。メモリ版の役目（DB なしで、`server` をテストする）は、インテグレーションテストの作り直しで、Hozo が作る、流れの端のにせものが受け持つ（`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」。にせものと、その上のテストは、次の節「テストのにせもので足したこと」で、入った）。`server` だけのテスト（`app/server_test.go`、`app/inner_test.go`）は、前から、`store` のどの出力も使わず、`server.StoreOps` を満たす型を、テストが書く。
+- **`store` の配線まで通す、DB なしのテストは、今は、ない。** `app/handlertest`、`app/storetest`、`app/flowtest` は、メモリの上の SQLite で走る（`app/onsqlite/compose_test.go` の `openDB`）。メモリ版の役目（DB なしで、`server` をテストする）は、インテグレーションテストの作り直しで、Hozo が作る、流れの端のにせものが受け持つ（`docs/test-conventions.md`「インテグレーションテストの作り直し」。にせものと、その上のテストは、次の節「テストのにせもので足したこと」で、入った）。`server` だけのテスト（`app/server_test.go`、`app/inner_test.go`）は、前から、`store` のどの出力も使わず、`server.StoreOps` を満たす型を、テストが書く。
 - **同じ名前空間を、複数の単位に書けること**（`main/docs/config.md`「単位の対象」）は、変わらない。このサンプルが、その例を持たなくなっただけ（出力の形は、`tests/corpus/units` などが確かめる）。
 
 ### テストのにせもので足したこと
@@ -360,7 +360,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 | `gen/go/server/servertest/seams.go`、`gen/go/store/storetest/seams.go` | 足した: デコレータのテストの口。`server` は `rate.limited`（結果は `OK` と `LimitExceeded`）、`store` は `db.transaction`（結果は `OK` だけ: 宣言が `throws` を持たない） | 同「デコレータのテストの口」 |
 | `gen/go/server/servertest/hozo-tests.go.json`、`gen/go/store/storetest/hozo-tests.go.json` | テストの対応表に、`server.recordAudit/OK`、`server.login@rate.limited/OK`、`server.login@rate.limited/LimitExceeded`、`store.placeOrder@db.transaction/OK`。`store` の対応表は、新しいファイル | 同「テストの対応表」 |
 | `app/leaves.go`、`app/leafcases_test.go` | 葉 `RecordAudit`（記録の先 `Audit` を、一度呼ぶ）と、そのケース。葉は、十になった | — |
-| `app/seamcases_test.go`、`app/onsqlite/store_test.go` | 足した: デコレータのテストのケース。`@rate.limited` は、数え方 `Limiter` の、まだ呼べる状態と、もう呼べない状態。`@db.transaction` は、`go-sqlite` の `store.NewDbSeams(db)` | `ide/docs/ide-chain.md`「テストの規約」の「デコレータのテスト」 |
+| `app/seamcases_test.go`、`app/onsqlite/store_test.go` | 足した: デコレータのテストのケース。`@rate.limited` は、数え方 `Limiter` の、まだ呼べる状態と、もう呼べない状態。`@db.transaction` は、`go-sqlite` の `store.NewDbSeams(db)` | `docs/test-conventions.md`「デコレータのテスト」 |
 | `app/httpcases_test.go` | `logout` の正常のケースが、葉 `recordAudit` が、一度、呼ばれたことも確かめる（本体のあるデコレータは、インテグレーションテストで、本物を通す） | 同「インテグレーションテストの作り直し」の「継ぎ目に置くもの」 |
 
 - **`@rate.limited` は、本体のないまま**: プラグイン `go-ratelimit` が、継ぎ目として包む例。`@server.audited` は、本体のある例で、プラグインは、要らない。
@@ -396,7 +396,7 @@ HOZO_PLUGIN_PATH="$PWD/../../../plugins" /tmp/hozoc tests --coverage /tmp/cover.
 | `app/server_test.go` | `TestResendNoticesCatch`: 仕様の例外は、受けて、記録して、そのまま投げ直す。仕様にない失敗は、受けない。失敗しなければ、`catch` は動かない |
 | `app/httpcases_test.go` | `NotificationFailedSend` のケースに、`recordAudit` が、一度呼ばれることの確かめ |
 
-- **op の関数の型と、テストの口は、変わらない。** `throw e` は、`try` の中の出どころ（`mailer.send`）を、そのまま出どころにする（`ide/docs/ide-chain.md`「インテグレーションテストの作り直し」の「Hozo が作る、例外のケース」）ので、口のメソッドは `NotificationFailedSend` のまま。計算した例外も、効果も、同じ。
+- **op の関数の型と、テストの口は、変わらない。** `throw e` は、`try` の中の出どころ（`mailer.send`）を、そのまま出どころにする（`docs/test-conventions.md`「インテグレーションテストの作り直し」の「Hozo が作る、例外のケース」）ので、口のメソッドは `NotificationFailedSend` のまま。計算した例外も、効果も、同じ。
 - 分類して受ける形（`catch (e by 分類)`）と、例外の分類の例は、`tests/samples/order-app` の `payment.prepay`、`notice.bestEffort`。
 
 この節の細部は、決定 REPO_ADR95 が決めた。

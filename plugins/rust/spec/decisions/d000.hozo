@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR2〜RUST_ADR82）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR2〜RUST_ADR85）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR2〜RUST_ADR82 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR2〜RUST_ADR85 */
   classify Decision000 of never {
     /**
      * `rust` が、仕様の宣言を写して出す関数は、どれも、`Result<T, hozo_runtime::Error>` を返す。純粋か、`throws` があるか、`export` かで、
@@ -2239,5 +2239,116 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUST_ADR71)
     RUST_ADR82;
+
+    /**
+     * 基底 `rust` は、人だけが実装する trait（葉の op の `Leaves` と、分類の述語の `<C>Cases`）のメソッドに、既定の中身を書く。既定の中身は、
+     * `hozo_runtime::Error::unwritten(<FQN>)`（`<FQN>` は、葉の op の FQN か、`<分類の FQN>.<ケース>`）を `Err` で返す。人の `impl` は、
+     * 書いたメソッドだけで、既定の中身を置き換える。
+     *
+     * ```rust
+     * #[allow(unused_variables)]
+     * pub trait Leaves {
+     *     /// normalize は名前を整える
+     *     fn normalize(&self, name: &String) -> Result<String, hozo_runtime::Error> {
+     *         Err(hozo_runtime::Error::unwritten("app.normalize"))
+     *     }
+     * }
+     *
+     * // 人が書く: 書いたメソッドだけが、既定の中身を置き換える
+     * impl Leaves for MyLeaves {}
+     * ```
+     *
+     * - 既定の中身は、引数を使わない。trait に `#[allow(unused_variables)]` を付け、引数の名前は、宣言のまま写す（人の `impl` を書く
+     *   道具が、その名前を使う。例: rust-analyzer の、足りないメソッドを補う操作）。
+     * - `hozo_runtime::Error` の、作ったままの中身の失敗は、`unwritten_fqn()` で FQN を返す。表示は `<FQN>: まだ中身がない`。仕様の例外では、ない。
+     * - 状態の単位（`<状態>State`、述語で決まる状態の分類の `<C>State`）と、継ぎ目（`Seams`）は、相乗りのプラグインも実装するので、
+     *   既定の中身を持たない。メソッドを書き忘れた `impl` は、コンパイルできない。
+     * - 口を `Impl::new` に渡し忘れると、コンパイルできない。人が書いたメソッドの形が、trait と違えば、また、仕様からなくなった op の
+     *   メソッドが `impl` に残れば、コンパイルできない。
+     *
+     * @adr.context 決定 LANG_ADR166 は、人が書く中身の関数の、作ったままの中身を、言語の基底が、生成するコードの中に置き、人の実装は、書いた
+     *   関数だけで、それを置き換える、と決めた（置き換える手立ては、基底ごと）。基底 `rust` の `Leaves` と `<C>Cases` は、既定の中身を
+     *   持たない trait で、人が、メソッドを一つでも書き忘れると、`impl` がコンパイルできず、その名前空間のテストが、どれも走らなかった
+     *   （決定 RUST_ADR4）。Rust の trait のメソッドは、既定の中身を持てる。`impl` が書かなかったメソッドには、既定の中身が使われる。
+     * @adr.consequence 人は、葉の op の中身や、分類の述語を、書く前に、テストを走らせられる。書いていない中身は、テストで、
+     *   `hozo_runtime::Error::unwritten` の失敗として落ちる。`hozo-runtime` に、作ったままの中身の失敗の種類が、一つ増える
+     * @adr.alternative 既定の中身で、`unimplemented!()` を呼ぶ: テストのケースの中では、`panic!` は、`hozo_runtime::testing::Suite` が
+     *   受け止めるが、配線から呼ばれれば、ほかの失敗と同じに `Result` で運べず、呼び元の後始末が走らない
+     * @adr.alternative 状態の単位と継ぎ目の trait にも、既定の中身を書く: 相乗りのプラグインが出す `impl` の、メソッドの漏れが、
+     *   コンパイルエラーでなく、実行の時の失敗になる
+     */
+    @adr.amends(Decision000.RUST_ADR4)
+    @adr.proposed
+    RUST_ADR83;
+
+    /**
+     * `hozo-runtime` が、JSON を何で読むか（約束 `language.contracts.Base.JSON` の「読み手に任せる点」。決定 LANG_ADR167）:
+     *
+     * - JSON の読み手は、`serde_json`。Rust の標準ライブラリは、JSON の読み手を持たず、`serde_json` は、事実上標準の読み手
+     *   （serde の読み書きの形に乗り、Rust の JSON を扱うクレートの多くが、これを使う）。字にならない並びと、入れ子の深さは、
+     *   `serde_json` の扱い。
+     * - 同じキーが二度あるオブジェクトは、後の値を読む。model の `read_fields` と、インデックスの model（`BTreeMap`）は、キーが
+     *   出るたびに、値を、その位置の型で読み、前の値を置き換える。前の値も、型に合わなければ（リテラルの型のフィールドなら、
+     *   値が違えば）、読めない値（`{"id":"x","id":7}` は、`id` が整数のフィールドなら、読めない）。`unknown`
+     *   （`serde_json::Value`）は、`serde_json::Value` と同じく、前の値を捨てる。union が預かる値（`hozo-runtime` の中の木）は、
+     *   重なったキーを、書いてあった順に持ち、アームを決める印のキーの値と、決め手のキーは、後の値で見る。決まったアームの型で
+     *   読むときは、model と同じ。
+     * - この読み方は、`hozo-runtime` のモジュール `json` の説明にも書く。
+     *
+     * @adr.context 決定 RUST_ADR33 は、決定 LANG_ADR143（同じ名前のキーを二度持つオブジェクトは、読めない値）に従い、
+     *   `hozo-runtime` が、model（`read_fields` に渡す `MapAccess` の `Unique`）、インデックスの model、`unknown` で、重なりを
+     *   断り、union のアームは、重なったキーの最初の値で決めていた。決定 LANG_ADR167 は、重なりの読み方を、約束から外し、基底の
+     *   読み方に任せた。
+     * @adr.consequence 同じキーを二度持つ JSON は、どの位置でも、前の値が、その位置の型で読めれば、後の値で読める。決定
+     *   RUST_ADR33 のうち、同じキーを断る所と、アームを最初の値で決める所と、決定 RUST_ADR65 のうち、フィールドのない model が
+     *   同じキーを断る所は、当たらない。前の値が型に合わない JSON は、読めない値（約束 `Base.JSON` が、重なりの読み方を、基底に
+     *   任せるので、ほかの基底とは、分かれうる）。union が預かる
+     *   値を木に読むこと（数を、読んだ字の並びで持つことを含む）は、変わらない。
+     * @adr.alternative 重なりを、serde の `derive` が出す読み方と同じに、誤りにする: `serde_json` 自身が、読む型によって、誤りに
+     *   するか、後の値を残すかが分かれ、`unknown`（`serde_json::Value`）は、後の値を残す。基底の中で、位置によって読み方が分かれる
+     * @adr.alternative 前の値を、型で読まずに捨てる（`serde_json::Value` と同じ）: model のキーの値を、どれも、一度、木に預けてから、
+     *   後の値だけを、型で読むことになり、どの model を読むときも、木を作る手間が掛かる。入れ子の model では、外の model が預けた
+     *   木を、中の model が、もう一度、預け直す
+     */
+    @adr.amends(Decision000.RUST_ADR33, Decision000.RUST_ADR65)
+    @adr.proposed
+    RUST_ADR84;
+
+    /**
+     * `hozo-runtime` は、JSON の字に書いてある、キー `$serde_json::private::Number` で始まるオブジェクトを、`serde_json` の読み方の
+     * まま、数として読む。`hozo-runtime` は、JSON の字に書いてあったこのオブジェクトを、`serde_json` が数を渡す形と見分ける処理を、
+     * 持たない。
+     *
+     * | 読む位置 | `{"$serde_json::private::Number":"1.5"}` の読み方 |
+     * |---|---|
+     * | `unknown` | 値が数の字の文字列で、キーがそれ一つなら、その数（例は、数 `1.5`。書くと `1.5`）。値が数の字でないか、後ろに別のキーが続けば、読めない値 |
+     * | `int` | 値が、Rust の `i64` の字（符号 `+` か `-` と、数字だけ。頭の `0` も読む）で、64 ビットの範囲にあり、キーがそれ一つなら、その整数（`"7"` も `"+7"` も `"007"` も 7、`"-0"` は 0）。例の `"1.5"` と、指数を持つ `"1e2"` は、読めない値 |
+     * | そのほかの型（`float`、`string`、model、インデックスの model など） | その型の読み方のまま（`float` と `string` は、読めない値。インデックスの model は、キーと値の表） |
+     *
+     * union の値の中（アームを決めるために、`hozo-runtime` が、値を先に預かる所）では、どの位置でも、先に `unknown` の行で
+     * 読む: 数になれば、その位置の型は、JSON に数が書いてあったときと同じに読む（`float` の位置の例は、1.5。model と、
+     * インデックスの model の位置では、読めない値）。
+     *
+     * このキーが、オブジェクトの最初のキーでなければ、どの位置でも、ほかのオブジェクトと同じに読む。この読み方は、
+     * `Requirement.RUST_REQ5` の「何で読むか」と、`hozo-runtime` のモジュール `json` の説明に書く。
+     *
+     * @adr.context `hozo-runtime` は、`unknown` の数を、読んだ字の並びのまま持つために、`serde_json` の feature
+     *   `arbitrary_precision` を、いつも有効にする（決定 RUST_ADR68）。この feature の下で、`serde_json` は、JSON の数のうち、64 ビットに
+     *   入らない整数、`-0`、小数点か指数を持つ数を、読む側のコードに、キー `$serde_json::private::Number` 一つのオブジェクト（値は、数の字の文字列）の形で渡す。`hozo-runtime` は、
+     *   その形を受けて、数に戻す。JSON の字に、同じ形のオブジェクトが、じかに書いてあると、`serde_json` から届く形が、本物の数と
+     *   同じになり、`hozo-runtime` からは、見分けられない。約束 `language.contracts.Base.JSON` の `unknown` の行は、どんな JSON の
+     *   値でも読み、そのまま書く、と言い、基底 `rust` は、このオブジェクトについてだけ、その行と違う読み方をする。
+     * @adr.consequence このキーで始まるオブジェクトを、`unknown` や `int` の位置、union の値の中に持つ JSON は、基底 `rust` では、数として読めるか、
+     *   読めない値になる。約束 `Base.JSON` の `unknown` の行（どんな JSON の値でも読み、そのまま書く）は、基底 `rust` では、
+     *   このオブジェクトにだけ、当たらない。このキーは、`serde_json` の内部の印で、仕様から作ったアプリが、自分で書くことはない。
+     * @adr.alternative `hozo-runtime` が、`serde_json` に渡す前に、JSON の字を自分で走査して、このオブジェクトを見分ける: 読む
+     *   たびに、全体の走査が一回増え、`hozo-runtime` の中に、JSON の字の読み手を、もう一つ持つことになる
+     * @adr.alternative 約束 `Base.JSON` の `unknown` の行に、このキーの例外を書く: 言語に依らない約束に、一つの言語の、一つの
+     *   ライブラリの、内部の印が出る
+     * @adr.alternative feature `arbitrary_precision` を使わない: `unknown` の数が、64 ビットの浮動小数点数に丸められ、読んで
+     *   書くと、字が変わる（決定 RUST_ADR68 が、採らなかった）
+     */
+    @adr.proposed
+    RUST_ADR85;
   }
 }

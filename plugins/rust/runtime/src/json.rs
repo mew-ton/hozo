@@ -3,10 +3,22 @@
 //!
 //! 基底は、model、scalar、union ごとに、[`Json`] の `impl` を出す。このモジュールは、基底が出さない型の `impl` と、
 //! 生成した `impl` が呼ぶ関数と、読み書きの入口（[`to_string`]、[`to_vec`]、[`from_str`]、[`from_slice`]）を持つ。
+//!
+//! JSON を何で読むか（`Requirement.RUST_REQ5` の「何で読むか」。決定 LANG_ADR167、RUST_ADR84）: 読み手は、`serde_json`。
+//! 文字列の中の、字にならない並び（片方だけのサロゲート、UTF-8 として正しくないバイト）と、入れ子の深さの上限は、`serde_json` の
+//! 扱い。同じキーを二度持つオブジェクトは、後の値を読む: model、インデックスの model、`unknown`、union のアームを決める印のキーと
+//! 決め手のキーの、どれも。model とインデックスの model は、キーが出るたびに、値を、その位置の型で読むので、前の値も、型に
+//! 合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。`unknown` は、`serde_json::Value` と同じく、前の値を捨てる。
+//!
+//! キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形（feature
+//! `arbitrary_precision`）なので、JSON の字に書いてあっても、数として読む（決定 RUST_ADR85）: `unknown` の位置では、値が数の字の
+//! 文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。整数の位置では、値が整数の字なら、その整数。そのほかの
+//! 型の位置では、その型の読み方のまま。union の値の中では、どの位置でも、先に `unknown` として読む。最初のキーでなければ、
+//! ほかのオブジェクトと同じ。位置ごとの読み方の全体は、`plugins/rust/spec/decisions/d000.hozo` の決定 RUST_ADR85。
 
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::ser::{SerializeMap, SerializeSeq, Serializer};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::fmt;
 use std::marker::PhantomData;
 
@@ -189,7 +201,7 @@ impl Json for Duration {
 }
 
 /// `unknown` の値。`null` は、値がないことなので、読めない値（省略可能な `unknown` は、`Option` が、先に `None` と読む）。
-/// 中のオブジェクト（入れ子の中も）が、同じキーを二度持てば、読めない値。
+/// 同じキーを二度持つオブジェクト（入れ子の中も）は、後の値を読む。
 impl Json for serde_json::Value {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         serde::Serialize::serialize(self, s)
@@ -291,7 +303,7 @@ impl<T: Json> Json for Vec<T> {
     }
 }
 
-/// インデックスの model の表。キーは、キーの型の文字列。同じキーが二度あれば、読めない値。
+/// インデックスの model の表。キーは、キーの型の文字列。同じキーが二度あれば、後の値を読む。
 impl<K: Json + Ord, T: Json> Json for BTreeMap<K, T> {
     fn write<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = s.serialize_map(Some(self.len()))?;
@@ -316,9 +328,6 @@ impl<K: Json + Ord, T: Json> Json for BTreeMap<K, T> {
                 // キーは、字の並びで受けてから、キーの型で読む（JSON の文字列から読んでも、預かった値から読んでも、同じ読み方）
                 while let Some(key) = a.next_key::<String>()? {
                     let k = K::read(TreeKey(&key)).map_err(de::Error::custom)?;
-                    if out.contains_key(&k) {
-                        return Err(de::Error::custom("同じキーが、二度ある"));
-                    }
                     out.insert(k, a.next_value_seed(Seed::<T>(PhantomData))?);
                 }
                 Ok(out)
@@ -430,8 +439,8 @@ pub trait Object: Sized {
     fn read_fields<'de, A: MapAccess<'de>>(a: A) -> Result<Self, A::Error>;
 }
 
-/// model を読む。JSON が、オブジェクトでなければ、読めない値。同じキーが二度あれば（読み飛ばすキーでも）、読めない値:
-/// `read_fields` に渡す `MapAccess` が、[`next_key`] のたびに、確かめる。
+/// model を読む。JSON が、オブジェクトでなければ、読めない値。同じキーが二度あれば、後の値を読む（`read_fields` が、キーが
+/// 出るたびに、値を、フィールドの型で読み、前の値を置き換える。前の値も、型に合わなければ、読めない値）。
 pub fn read_object<'de, T: Object, D: Deserializer<'de>>(d: D) -> Result<T, D::Error> {
     struct V<T>(PhantomData<T>);
 
@@ -443,45 +452,11 @@ pub fn read_object<'de, T: Object, D: Deserializer<'de>>(d: D) -> Result<T, D::E
         }
 
         fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<T, A::Error> {
-            T::read_fields(Unique {
-                inner: a,
-                seen: HashSet::new(),
-            })
+            T::read_fields(a)
         }
     }
 
     d.deserialize_map(V(PhantomData))
-}
-
-// 読んだキーを覚えて、同じキーが二度あれば、読めない値にする `MapAccess`。比べるのは、JSON の文字列を読んだ後のキー。
-// 値の中は、見ない。
-struct Unique<A> {
-    inner: A,
-    seen: HashSet<String>,
-}
-
-impl<'de, A: MapAccess<'de>> MapAccess<'de> for Unique<A> {
-    type Error = A::Error;
-
-    fn next_key_seed<K: de::DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, A::Error> {
-        let Some(key) = self.inner.next_key::<String>()? else {
-            return Ok(None);
-        };
-        if self.seen.contains(&key) {
-            return Err(de::Error::custom(format!("キー {key} が、二度ある")));
-        }
-        let v = seed.deserialize(de::value::StrDeserializer::new(&key))?;
-        self.seen.insert(key);
-        Ok(Some(v))
-    }
-
-    fn next_value_seed<V: de::DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, A::Error> {
-        self.inner.next_value_seed(seed)
-    }
-
-    fn size_hint(&self) -> Option<usize> {
-        self.inner.size_hint()
-    }
 }
 
 /// 次のキーを読む。もうなければ `None`。
@@ -536,9 +511,8 @@ pub enum Arm {
     Keys(&'static [&'static str]),
 }
 
-// 読んだままの JSON の値。オブジェクトは、キーと値を、書いてあった順に、同じキーが二度あっても、そのまま持つ:
-// 同じキーを確かめるのは、型に照らして読むとき（[`read_object`]、インデックスの model、`unknown`）で、無視するキーの値の
-// 中は、確かめない。`serde_json::Value` は、同じキーの、前の値を捨てるので、預かる値には、使えない。
+// 読んだままの JSON の値。オブジェクトは、キーと値を、書いてあった順に、同じキーが二度あっても、そのまま持つ: 型に照らして
+// 読むとき（[`read_object`]、インデックスの model、`unknown`）に、後の値が、前の値を置き換える。
 enum Tree {
     // オブジェクトでも配列でもない値（文字列、数、真偽、null）
     Leaf(serde_json::Value),
@@ -622,7 +596,7 @@ impl Tree {
         d.deserialize_any(V)
     }
 
-    // `unknown` の値にする。中のオブジェクト（入れ子の中も）が、同じキーを二度持てば、読めない値。
+    // `unknown` の値にする。同じキーを二度持つオブジェクト（入れ子の中も）は、後の値を残す。
     fn unknown<E: de::Error>(self) -> Result<serde_json::Value, E> {
         match self {
             Tree::Leaf(v) => Ok(v),
@@ -633,9 +607,6 @@ impl Tree {
             Tree::Object(entries) => {
                 let mut out = serde_json::Map::new();
                 for (key, v) in entries {
-                    if out.contains_key(&key) {
-                        return Err(de::Error::custom(format!("キー {key} が、二度ある")));
-                    }
                     out.insert(key, v.unknown()?);
                 }
                 Ok(serde_json::Value::Object(out))
@@ -643,9 +614,9 @@ impl Tree {
         }
     }
 
-    // オブジェクトの、キー `key` の、最初の値。
+    // オブジェクトの、キー `key` の値。同じキーが二度あれば、後の値。
     fn get<'a>(entries: &'a [(String, Tree)], key: &str) -> Option<&'a Tree> {
-        entries.iter().find(|(k, _)| k == key).map(|(_, v)| v)
+        entries.iter().rfind(|(k, _)| k == key).map(|(_, v)| v)
     }
 }
 
@@ -725,8 +696,17 @@ impl<'de> Deserializer<'de> for &'de Tree {
         deserialize_char deserialize_str deserialize_string deserialize_bytes deserialize_byte_buf deserialize_unit
     }
 
+    // オブジェクトを読む頼み（model、インデックスの model）に、預かった数は、渡さない: `number_any` は、数を、数の表（`visit_map`）
+    // として渡すことがあり、オブジェクトを読む側が、それを、キー一つのオブジェクトとして受けてしまう。
+    fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        match self {
+            Tree::Leaf(serde_json::Value::Number(_)) => Err(de::Error::invalid_type(de::Unexpected::Other("数"), &v)),
+            _ => self.deserialize_any(v),
+        }
+    }
+
     serde::forward_to_deserialize_any! {
-        unit_struct seq tuple tuple_struct map struct identifier ignored_any
+        unit_struct seq tuple tuple_struct struct identifier ignored_any
     }
 }
 
@@ -917,7 +897,7 @@ impl<'de> Deserializer<'de> for TreeKey<'de> {
 }
 
 /// 一度、預かった JSON の値。アームを決めてから、そのアームの型で読む。同じキーを二度持つオブジェクトも、そのまま預かり、
-/// アームの型で読むときに、読めない値になる。
+/// アームの型で読むときに、後の値を読む。
 pub struct Buffered(Tree);
 
 /// JSON の値を、預かる。
@@ -927,7 +907,7 @@ pub fn buffer<'de, D: Deserializer<'de>>(d: D) -> Result<Buffered, D::Error> {
 
 impl Buffered {
     /// 預かった値のアームを、`arms`（union の宣言の順）の中の番号で返す。決まらなければ、読めない値。`name` は、union の FQN。
-    /// 同じキーが二度あれば、最初の値で決める（その値は、アームの型で読むときに、読めない値になる）。
+    /// 同じキーが二度あれば、後の値で決める。
     pub fn arm<E: de::Error>(&self, name: &'static str, arms: &[Arm]) -> Result<usize, E> {
         let hit = match &self.0 {
             Tree::Object(o) => {
@@ -1399,77 +1379,93 @@ mod tests {
 
     const LINE: &str = r#"{"kind":"line","id":7}"#;
 
-    // 同じキーを二度持つオブジェクトは、読めない値（Base.JSON。決定 LANG_ADR143）: 型に照らして読むオブジェクトの、どれでも。
+    // 同じキーを二度持つオブジェクトは、後の値を読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ5 の「何で読むか」。
+    // 決定 RUST_ADR84）: 前の値を消した JSON と、同じ値に読む。型に照らして読むオブジェクトの、どれでも。plugins/go/runtime の
+    // json_test.go の TestUnmarshalJSONDuplicateKeys と、同じ場合（入力は、読む型に合わせて違う。前の値が型に合わない場合は、
+    // 基底によって違い、このテストの終わりで、別に確かめる）
     #[test]
-    fn duplicate_keys_are_unreadable() {
-        // model（使うキー、省略可能なキー、リテラルの型のキー、値が同じ、前の値が型に合わない、逃がした字、知らないキー）
-        for bad in [
-            r#"{"kind":"line","id":1,"id":7}"#,
-            r#"{"kind":"line","id":7,"id":7}"#,
-            r#"{"kind":"line","id":"x","id":7}"#,
-            r#"{"kind":"line","id":7,"note":"a","note":null}"#,
-            r#"{"kind":"line","kind":"line","id":7}"#,
-            r#"{"kind":"line","id":1,"\u0069d":7}"#,
-            r#"{"kind":"line","id":7,"n\u006fte":"a","\u006eote":"b"}"#,
-            r#"{"kind":"line","id":7,"future":1,"future":2}"#,
-            r#"{"kind":"line","id":7,"a\"b":1,"a\u0022b":2}"#,
+    fn duplicate_keys_read_the_later_value() {
+        fn later<T: Json + PartialEq + fmt::Debug>(text: &str, same: &str) {
+            let want = from_str::<T>(same).unwrap_or_else(|e| panic!("前の値を消した JSON が読めない: {e}（入力 {same}）"));
+            match from_str::<T>(text) {
+                Ok(got) => assert_eq!(got, want, "{text}"),
+                Err(e) => panic!("{e}（入力 {text}）"),
+            }
+        }
+        // model（使うキー、省略可能なキー、リテラルの型のキー、逃がした字、知らないキー）
+        for (text, same) in [
+            (r#"{"kind":"line","id":1,"id":7}"#, r#"{"kind":"line","id":7}"#),
+            (
+                r#"{"kind":"line","id":7,"note":"a","note":null}"#,
+                r#"{"kind":"line","id":7,"note":null}"#,
+            ),
+            (r#"{"kind":"line","kind":"line","id":7}"#, r#"{"kind":"line","id":7}"#),
+            (r#"{"kind":"line","id":1,"\u0069d":7}"#, r#"{"kind":"line","id":7}"#),
+            (r#"{"kind":"line","id":7,"future":1,"future":2}"#, r#"{"kind":"line","id":7}"#),
         ] {
-            assert!(from_str::<Line>(bad).is_err(), "{bad}");
+            later::<Line>(text, same);
         }
         // 入れ子の model、配列の要素、省略可能な値、インデックスの model とその値
-        assert!(from_str::<Doc>(&doc(r#"{"kind":"line","id":7,"id":7}"#, "0", "{}", "null")).is_err());
-        assert!(from_str::<Vec<Point>>(r#"[{"x":1},{"x":2,"x":3}]"#).is_err());
-        assert!(from_str::<Option<Point>>(r#"{"x":2,"x":3}"#).is_err());
-        assert!(from_str::<Box<Point>>(r#"{"x":2,"x":3}"#).is_err());
-        assert!(from_str::<BTreeMap<String, String>>(r#"{"k":"v","k":"w"}"#).is_err());
-        assert!(from_str::<BTreeMap<String, String>>(r#"{"k":"v","k":"v"}"#).is_err());
-        assert!(from_str::<BTreeMap<String, String>>(r#"{"k":"v","\u006b":"w"}"#).is_err());
-        assert!(from_str::<BTreeMap<i64, i64>>(r#"{"1":1,"1":2}"#).is_err());
-        assert!(from_str::<BTreeMap<String, Point>>(r#"{"a":{"x":1,"x":2}}"#).is_err());
-        assert!(from_str::<Doc>(&doc(LINE, "0", r#"{"k":"v","k":"v"}"#, "null")).is_err());
+        later::<Doc>(
+            &doc(r#"{"kind":"line","id":1,"id":7}"#, "0", "{}", "null"),
+            &doc(LINE, "0", "{}", "null"),
+        );
+        later::<Vec<Point>>(r#"[{"x":1},{"x":2,"x":3}]"#, r#"[{"x":1},{"x":3}]"#);
+        later::<Option<Point>>(r#"{"x":2,"x":3}"#, r#"{"x":3}"#);
+        later::<BTreeMap<String, String>>(r#"{"k":"v","k":"w"}"#, r#"{"k":"w"}"#);
+        later::<BTreeMap<String, String>>(r#"{"k":"v","\u006b":"w"}"#, r#"{"k":"w"}"#);
+        later::<BTreeMap<i64, i64>>(r#"{"1":1,"1":2}"#, r#"{"1":2}"#);
+        later::<BTreeMap<String, Point>>(r#"{"a":{"x":1,"x":2}}"#, r#"{"a":{"x":2}}"#);
+        later::<Doc>(
+            &doc(LINE, "0", r#"{"k":"v","k":"w"}"#, "null"),
+            &doc(LINE, "0", r#"{"k":"w"}"#, "null"),
+        );
         // unknown の値の中のオブジェクト（入れ子の中も）
-        for bad in [
-            r#"{"n":1,"n":2}"#,
-            r#"{"n":1,"n":1}"#,
-            r#"[1,{"a":[{"n":1,"n":2}]}]"#,
-            r#"{"a":{"b":{"n":1,"\u006e":2}}}"#,
+        for (text, same) in [
+            (r#"{"n":1,"n":2}"#, r#"{"n":2}"#),
+            (r#"[1,{"a":[{"n":1,"n":2}]}]"#, r#"[1,{"a":[{"n":2}]}]"#),
+            (r#"{"a":{"b":{"n":1,"\u006e":2}}}"#, r#"{"a":{"b":{"n":2}}}"#),
         ] {
-            assert!(from_str::<serde_json::Value>(bad).is_err(), "{bad}");
-            assert!(from_str::<Option<serde_json::Value>>(bad).is_err(), "{bad}");
-            assert!(from_str::<Vec<serde_json::Value>>(&format!("[1,{bad}]")).is_err(), "{bad}");
-            assert!(from_str::<Doc>(&doc(LINE, bad, "{}", "null")).is_err(), "{bad}");
+            later::<serde_json::Value>(text, same);
+            later::<Vec<serde_json::Value>>(&format!("[1,{text}]"), &format!("[1,{same}]"));
+            later::<Doc>(&doc(LINE, text, "{}", "null"), &doc(LINE, same, "{}", "null"));
         }
-        // union のアーム（決め手のキー、決め手でないキー、知らないキー、印のキー）と、アームの中
-        for bad in [
-            r#"{"x":1,"x":2}"#,
-            r#"{"x":1,"x":1}"#,
-            r#"{"x":1,"z":1,"z":2}"#,
-            r#"{"kind":"line","id":7,"note":"a","note":"b"}"#,
-            r#"{"kind":"line","id":7,"\u006bind":"line"}"#,
+        // union のアーム（決め手のキー、決め手でないキー、知らないキー）と、アームの中
+        for (text, same) in [
+            (r#"{"x":1,"x":2}"#, r#"{"x":2}"#),
+            (r#"{"x":1,"z":1,"z":2}"#, r#"{"x":1}"#),
+            (
+                r#"{"kind":"line","id":7,"note":"a","note":"b"}"#,
+                r#"{"kind":"line","id":7,"note":"b"}"#,
+            ),
         ] {
-            assert!(from_str::<Shape>(bad).is_err(), "{bad}");
-            assert!(from_str::<Vec<Shape>>(&format!("[{bad}]")).is_err(), "{bad}");
-            assert!(from_str::<Doc>(&doc(LINE, "0", "{}", bad)).is_err(), "{bad}");
+            later::<Shape>(text, same);
+            later::<Vec<Shape>>(&format!("[{text}]"), &format!("[{same}]"));
+            later::<Doc>(&doc(LINE, "0", "{}", text), &doc(LINE, "0", "{}", same));
         }
-        for bad in [
-            r#"{"kind":"line","kind":"line","id":7}"#,
-            r#"{"kind":"line","kind":"other","id":7}"#,
-            r#"{"kind":"other","kind":"line","id":7}"#,
-            r#"{"kind":"line","id":7,"id":7}"#,
+        // 印のキー: アームは、後の値で決める（後の値が、どのアームの印でもなければ、読めない値）
+        later::<Tagged>(r#"{"kind":"line","id":7,"id":8}"#, r#"{"kind":"line","id":8}"#);
+        // 前の値で決めたのではないことは、誤りの文で分かる: 後の値がアームの印でなければ、アームが決まらず、後の値がアームの印
+        // なら、アームは決まり、そのアームの型で、前の値を読めない
+        for (text, want) in [
+            (r#"{"kind":"line","kind":"other","id":7}"#, "アームが決まらない"),
+            (r#"{"kind":"other","kind":"line","id":7}"#, "キー kind の値が"),
         ] {
-            assert!(from_str::<Tagged>(bad).is_err(), "{bad}");
+            let e = from_str::<Tagged>(text).unwrap_err().to_string();
+            assert!(e.contains(want), "{text}: {e}");
         }
-        for bad in [
-            doc(r#"{"kind":"line","id":7,"id":7}"#, "0", "{}", "null"),
-            doc(LINE, r#"[{"n":1,"n":2}]"#, "{}", "null"),
-            doc(LINE, "0", r#"{"k":"v","k":"w"}"#, "null"),
-            doc(LINE, "0", "{}", r#"{"x":1,"x":2}"#),
-            format!(r#"{{"line":{LINE},"data":0,"tags":{{}},"data":0}}"#),
-            format!(r#"{{"line":{LINE},"data":0,"tags":{{}},"future":0,"future":0}}"#),
-        ] {
-            assert!(from_str::<Either>(&bad).is_err(), "{bad}");
-            assert!(from_str::<Vec<Either>>(&format!("[{bad}]")).is_err(), "{bad}");
+        // 前の値も、その位置の型で読む: 型に合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。基底 go は、
+        // 前の値を読まずに捨てるので、ここは、基底によって違う（決定 RUST_ADR84）
+        for text in [r#"{"kind":"line","id":"x","id":7}"#, r#"{"kind":"other","kind":"line","id":7}"#] {
+            assert!(from_str::<Line>(text).is_err(), "{text}");
+            assert!(from_str::<Tagged>(text).is_err(), "{text}");
         }
+        assert!(from_str::<BTreeMap<String, i64>>(r#"{"k":"x","k":1}"#).is_err());
+        // 預かった値（union のアーム）の中の model も、後の値
+        later::<Either>(
+            &format!(r#"{{"line":{LINE},"data":0,"tags":{{}},"data":1}}"#),
+            &format!(r#"{{"line":{LINE},"tags":{{}},"data":1}}"#),
+        );
     }
 
     // 無視するキーの値の中は、見ない。大文字と小文字の違うキー、別のオブジェクトの同じ名前のキーは、別のキー。
@@ -1551,7 +1547,7 @@ mod tests {
         assert_eq!(both::<BTreeMap<i64, bool>>(r#"{"01":true}"#), None);
         assert_eq!(both::<BTreeMap<i64, bool>>(r#"{"a":true}"#), None);
         assert_eq!(both::<Point>(r#"{"x":1,"y":{"x":1,"x":2}}"#), Some(Point { x: 1 }));
-        assert_eq!(both::<Point>(r#"{"x":1,"x":1}"#), None);
+        assert_eq!(both::<Point>(r#"{"x":1,"x":2}"#), Some(Point { x: 2 }));
         assert_eq!(both::<Point>("[]"), None);
         assert_eq!(both::<Shape>(r#""any""#), Some(Shape::Any));
     }
@@ -1773,6 +1769,74 @@ mod tests {
             let got = serde::Deserializer::deserialize_map(&tree, Floats).ok();
             assert_eq!(got, want, "{text}");
         }
+    }
+
+    // JSON の字に書いてある、キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` の読み方のまま、数として
+    // 読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ5 の「何で読むか」。決定 RUST_ADR85）
+    #[test]
+    fn an_object_starting_with_the_number_key_reads_as_a_number() {
+        let one = r#"{"$serde_json::private::Number":"1.5"}"#;
+        let seven = r#"{"$serde_json::private::Number":"7"}"#;
+        // unknown: 値が数の字の文字列で、キーがそれ一つなら、その数。書くと、数
+        let v = from_str::<serde_json::Value>(one).unwrap();
+        assert_eq!(v, from_str::<serde_json::Value>("1.5").unwrap());
+        assert_eq!(to_string(&v).unwrap(), "1.5");
+        // unknown: 値が数の字でないか、後ろに別のキーが続けば、読めない値
+        for text in [
+            r#"{"$serde_json::private::Number":"abc"}"#,
+            r#"{"$serde_json::private::Number":1}"#,
+            r#"{"$serde_json::private::Number":"1.5","a":"b"}"#,
+        ] {
+            assert!(from_str::<serde_json::Value>(text).is_err(), "{text}");
+        }
+        // int: 値が、Rust の i64 の字（符号と数字だけ。頭の 0 も読む）で、キーがそれ一つなら、その整数
+        assert_eq!(from_str::<i64>(seven).unwrap(), 7);
+        for (value, want) in [("+7", 7), ("007", 7), ("-0", 0), ("-9223372036854775808", i64::MIN)] {
+            let text = format!(r#"{{"$serde_json::private::Number":"{value}"}}"#);
+            assert_eq!(from_str::<i64>(&text).unwrap(), want, "{text}");
+        }
+        for text in [
+            one,
+            r#"{"$serde_json::private::Number":"1e2"}"#,
+            r#"{"$serde_json::private::Number":"9223372036854775808"}"#,
+            r#"{"$serde_json::private::Number":"7","a":1}"#,
+        ] {
+            assert!(from_str::<i64>(text).is_err(), "{text}");
+        }
+        // そのほかの型は、その型の読み方のまま
+        assert!(from_str::<f64>(one).is_err());
+        assert!(from_str::<String>(one).is_err());
+        assert!(from_str::<Point>(one).is_err());
+        assert_eq!(
+            from_str::<BTreeMap<String, String>>(one).unwrap(),
+            BTreeMap::from([(String::from("$serde_json::private::Number"), String::from("1.5"))])
+        );
+        // union の値の中（預かった値）では、先に unknown として読む: 数になれば、その位置の型は、数が書いてあったときと同じに読む
+        let buffered = |text: &str| buffer(&mut serde_json::Deserializer::from_str(text)).unwrap();
+        assert_eq!(buffered(one).read::<f64, serde_json::Error>().unwrap(), 1.5);
+        assert_eq!(buffered(seven).read::<i64, serde_json::Error>().unwrap(), 7);
+        assert!(buffered(one).read::<String, serde_json::Error>().is_err());
+        // 預かった数（書いてあった数でも、数として読んだオブジェクトでも）は、model と、インデックスの model の位置では、読めない値
+        // （約束 language.contracts.Base.JSON: オブジェクトでなければ、読めない値）
+        for text in ["1.5", "-0", "18446744073709551616", one] {
+            assert!(
+                buffered(text).read::<BTreeMap<String, String>, serde_json::Error>().is_err(),
+                "{text}"
+            );
+            assert!(buffered(text).read::<Point, serde_json::Error>().is_err(), "{text}");
+            assert!(
+                buffered(text).read::<Vec<BTreeMap<String, String>>, serde_json::Error>().is_err(),
+                "{text}"
+            );
+        }
+        assert!(buffered("[1.5]")
+            .read::<Vec<BTreeMap<String, String>>, serde_json::Error>()
+            .is_err());
+        // 最初のキーでなければ、ほかのオブジェクトと同じ
+        assert_eq!(
+            from_str::<serde_json::Value>(r#"{"a":"b","$serde_json::private::Number":"1.5"}"#).unwrap(),
+            json!({"a": "b", "$serde_json::private::Number": "1.5"})
+        );
     }
 
     // 数は、どこから読んでも、数（`serde_json` の feature `arbitrary_precision` で、数の表として届いても。決定 RUST_ADR68）:

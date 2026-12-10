@@ -1,9 +1,9 @@
-// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR97）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ go の決定の記録（GO_ADR1〜GO_ADR98）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR97 */
+  /** 基底のトランスパイラ go の決定。GO_ADR1〜GO_ADR98 */
   classify Decision000 of never {
     /**
      * （GO_ADR11 と GO_ADR12 が置き換えた。「宣言一つにつき型一つ、束ねるのは構造体、未設定は `*runtime.MissingError`、`context` を取らない」という、本体に組み込んでいた Go の出力の形）
@@ -982,7 +982,7 @@ namespace hozo.decisions {
      *   `float64` など）に組み立てる: 数や文字列の読み方を、`encoding/json` と同じに保つコードを、もう一つ持つことになる
      */
     @adr.amends(Decision000.GO_ADR79)
-    @adr.proposed
+    @adr.superseded(Decision000.GO_ADR97)
     GO_ADR80;
 
     /**
@@ -1590,11 +1590,34 @@ namespace hozo.decisions {
     GO_ADR96;
 
     /**
+     * `runtime.UnmarshalJSON`（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ5` の「読む側の決まり」）が、JSON を何で読むか
+     * （約束 `language.contracts.Base.JSON` の「読み手に任せる点」。決定 LANG_ADR167）:
+     *
+     * - JSON の読み手は、Go の標準ライブラリの `encoding/json`。JSON の全体を、初めに `json.Valid` で確かめる。文字列（キーを
+     *   含む）、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体は、`encoding/json` で読む。
+     * - 構造体、インデックスの model のマップ、union のアームのオブジェクトは、runtime が自分で、キーと値に分ける。同じキーが二度
+     *   あれば、後の値を読み、前の値は、型で読まずに捨てる（`{"id":"x","id":7}` は、`id` が整数のフィールドでも、7 と読む）。
+     *   union のアームを決める、印のキーの値と、決め手のキーも、後の値で見る。`unknown` の値の中のオブジェクトは、`encoding/json`
+     *   が、後の値を残す。
+     * - この読み方は、`runtime` のパッケージの説明（`plugins/go/runtime/doc.go`）にも書く。
+     *
+     * @adr.context 決定 GO_ADR80 は、決定 LANG_ADR143（同じ名前のキーを二度持つオブジェクトは、読めない値）に従い、runtime が
+     *   キーと値に分けるときに重なりを確かめ（`jsonSplit`）、`unknown` の値は、`encoding/json` に渡す前に、中のオブジェクトを
+     *   入れ子の中まで確かめていた（`jsonUnique`）。決定 LANG_ADR167 は、重なりの読み方を、約束から外し、基底の読み方に任せた。
+     * @adr.consequence 同じキーを二度持つ JSON は、どの位置でも、後の値で読める（前の値が、型に合わなくても）。runtime から、
+     *   `jsonUnique` は、なくなる。
+     * @adr.alternative 重なりを、基底の読み方として、読めない値にし続ける: `encoding/json` に、そのまま渡す値の中は、後の値で
+     *   読むので、同じ基底の中で、位置によって読み方が分かれる
+     */
+    @adr.proposed
+    GO_ADR97;
+
+    /**
      * 相手の入口（流れの端になる、別の名前空間の入口の op。決定 MAIN_ADR244）の、Go のにせものは、名前空間ごと: 呼ぶ op が、どれも入口の名前空間だけを、にせものにする（`shop-server` の `client` → `server`）
      *
      * 別の案: 入口の op を一つでも呼べば、名前空間ごと、にせものにする。口を、op ごとに分ける
      */
     @adr.proposed
-    GO_ADR97;
+    GO_ADR98;
   }
 }

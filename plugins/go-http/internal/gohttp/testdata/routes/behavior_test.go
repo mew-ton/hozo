@@ -231,6 +231,17 @@ func TestNullIsAbsent(t *testing.T) {
 	}
 }
 
+// 本文の、同じキーを二度持つオブジェクトは、後の値を読む: 一番外のオブジェクトも、項目の値の中も（plugins/go-http/spec/go-http.hozo
+// の「本文の項目」。plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「何で読むか」）
+func TestDuplicateKeys(t *testing.T) {
+	leaves, h := newAPI()
+	body := `{"labels":{"k":"v"},"labels":{"k":"w"},"item":{"name":"x","quantity":1,"tags":[],"name":"y"}}`
+	expectJSON(t, call(t, h, "POST", "/items?dryRun=true", body, createHeaders...), 200, `{"name":"y","quantity":1,"tags":[]}`)
+	if c := leaves.create; !reflect.DeepEqual(c.Labels, api.Labels{"k": "w"}) || c.Item.Name != "y" {
+		t.Errorf("入力 = %+v, want labels は {k: w}、item の name は y（後の値）", c)
+	}
+}
+
 func TestHeadersAndBodies(t *testing.T) {
 	leaves, h := newAPI()
 	// @http.required の項目だけを送る
@@ -296,8 +307,6 @@ func TestUnreadableRequests(t *testing.T) {
 		"本文の項目の中の、省略可能でないフィールドのキーがない": {"/items?dryRun=true", `{"labels":{},"item":{"name":"x","quantity":1}}`, createHeaders, "body: invalid JSON"},
 		"本文の項目の中の、省略可能でないフィールドが null": {"/items?dryRun=true", `{"labels":{},"item":{"name":null,"quantity":1,"tags":[]}}`, createHeaders, "body: invalid JSON"},
 		"boolean のクエリが読めない":           {"/items?dryRun=maybe", createBody, createHeaders, "query dryRun: invalid boolean"},
-		// 本文の項目の値の中のオブジェクトが、同じキーを二度持てば、読めない本文（language.contracts.Base.JSON）
-		"本文の項目の中の、同じキーが二度": {"/items?dryRun=true", `{"labels":{},"item":{"name":"x","name":"x","quantity":1,"tags":[]}}`, createHeaders, "body: invalid JSON"},
 		// フィールドの順に読み、読めなかった最初の理由で終わる
 		"ヘッダも本文も読めない": {"/items", `{`, nil, "header X-Tenant: missing"},
 		"本文もクエリも読めない": {"/items", `{`, createHeaders, "body: invalid JSON"},

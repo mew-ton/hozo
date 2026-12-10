@@ -439,6 +439,7 @@ type Requirements interface {
 	// - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` は、`null` と書かれ、読む側で、読めない値になる。
 	// - **数でない `f64`**: 書くときの扱いは、約束 `language.contracts.Base.JSON` の `float` の行。
 	// - **読み書きの入口**は、`hozo_runtime::json::to_string(&<値>)`、`to_vec`、`from_str::<型>(…)`、`from_slice`。どれも、`Result<…, serde_json::Error>` を返す。serde の `Serialize`、`Deserialize` が要る所（人のコードが、自分の serde の型の中に、基底の型を置く）には、包む型 `hozo_runtime::json::Of<T>`（`pub struct Of<T>(pub T);`。`Of(<値>)` で包み、`.0` で取り出す）。
+	// - **何で読むか**（約束 `Base.JSON` の「読み手に任せる点」。決定 LANG_ADR167、RUST_ADR84）: JSON の読み手は、`serde_json`（Rust の標準ライブラリは、JSON の読み手を持たない。`serde_json` は、事実上標準の読み手）。字にならない並びと、入れ子の深さは、`serde_json` の扱い。同じキーが二度あるオブジェクトは、後の値を読む: model、インデックスの model（`BTreeMap`）、`unknown`、union のアームを決める印のキーと決め手のキーの、どれも。model とインデックスの model は、キーが出るたびに、値を、その位置の型で読むので、前の値も、型に合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。`unknown` は、`serde_json::Value` と同じく、前の値を捨てる。キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形なので、数として読む（下の「`unknown` の数」の feature `arbitrary_precision` の読み方。決定 RUST_ADR85）: `unknown` の位置では、値が数の字の文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。`int` の位置では、値が整数の字なら、その整数。これは、「読み手に任せる点」ではなく、約束 `Base.JSON` の `unknown` の行（どんな JSON の値でも読む）が、基底 `rust` で当たらない、ただ一つの形。位置ごとの読み方の全体の持ち主は、決定 RUST_ADR85。この読み方は、`hozo-runtime` のモジュール `json` の説明にも書く。
 	// - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。数と真偽値のリテラルの、JSON の文字は、`plugins/language/go/languagevocab` の `LiteralJSON` が返す文字（`plugins/language/spec/language.hozo` の `Base.JSON` の表の、リテラルの型の行）。比べ方（約束 `Base.JSON` の、リテラルの型の行）は、`hozo-runtime` が持つ。
 	// - **名前**（下の例の `shop.Order`）は、型の FQN。読めない値の誤りの文に、出る。
 	// - **自分の型は、`Self` と書く**（`Ok(Self { … })`、`Self::Core(v)`）。`impl` の関数は、型の引数 `S`、`D`、`A` を持つ: 型の名前で書くと、`A` という名前の model が、型の引数に隠される。同じ理由で、読むときの変数に、型を書かない。
@@ -519,7 +520,7 @@ type Requirements interface {
 	// | 省略可能（`T?`） | `write_optional(&mut m, "<キー>", &self.<フィールド>)?;`（値がなければ、キーを書かない） | `let mut f<n> = None;` | `f<n> = hozo_runtime::json::read_field(&mut a)?`（`null` は `None`） | `<フィールド>: f<n>,` |
 	// | リテラルの型 | `write_literal(&mut m, "<キー>", <リテラルの JSON>)?;` | `let mut f<n> = false;` | `f<n> = hozo_runtime::json::read_literal(&mut a, "<キー>", <リテラルの JSON>)?`（値が違えば、読めない値） | `Ok(…)` の前に `hozo_runtime::json::required_literal(f<n>, "<キー>")?;`（フィールドの順） |
 	//
-	// - 表の関数は、どれも `hozo_runtime::json::` から書く。知らないキーは、`_` のアームで、読み飛ばす。同じキーが二度あるオブジェクトは、読めない値（約束 `Base.JSON`）: `read_object` が `read_fields` に渡す `MapAccess` が、キーを読むたびに、確かめる（読み飛ばすキーも。決定 RUST_ADR33）。生成したコードには、出ない。
+	// - 表の関数は、どれも `hozo_runtime::json::` から書く。知らないキーは、`_` のアームで、読み飛ばす。同じキーが二度あるオブジェクトは、後の値を読む（`read_fields` が、キーが出るたびに、値を、フィールドの型で読み、前の値を置き換える。前の値も、型に合わなければ、読めない値。上の「何で読むか」）。
 	// - 構造体が、Rust のフィールドを一つも持たない model（フィールドが、リテラルの型のものだけ）は、最後を `Ok(Self {})` と書く。
 	// - **フィールドのない model**（`model Empty {}`）は、`write` の `m` に `mut` を付けず、`read_fields` は、変数も `match` も持たない: キーがある間、値を読み飛ばし、`Ok(Self {})` を返す。決定 RUST_ADR65。
 	//
@@ -623,7 +624,7 @@ type Requirements interface {
 	RUST_REQ6(t *testing.T)
 	// RUST_REQ7 は、要求 hozo.rustbase.Requirement.RUST_REQ7: 実装を受け取る口。
 	//
-	// 人やプラグインが実装するものは、どれも **trait** で、実装は `Impl::new` の**位置引数**で、`std::rc::Rc<dyn …>` として渡す。実装の漏れ（メソッドの書き忘れ、渡し忘れ）は、コンパイルエラーになる。人が書く中身の関数のうち、ないものを、基底が生成のたびに作るか（決定 LANG_ADR124）: 未決: #529。骨組みは、決定 RUST_ADR4、RUST_ADR11 が決めた。
+	// 人やプラグインが実装するものは、どれも **trait** で、実装は `Impl::new` の**位置引数**で、`std::rc::Rc<dyn …>` として渡す。口の渡し忘れは、コンパイルエラーになる。人だけが実装する trait（`Leaves`、分類の述語の `<C>Cases`）は、メソッドごとに、作ったままの中身（既定の中身）を持ち、人の `impl` は、書いたメソッドだけで、それを置き換える（「作ったままの中身」）。ほかの trait のメソッドの書き忘れは、コンパイルエラーになる。骨組みは、決定 RUST_ADR4、RUST_ADR11、RUST_ADR83 が決めた。
 	//
 	// - trait のメソッドは、どれも `&self` を取る。状態を書き換える実装は、内側で、書き換えられる入れ物（`std::cell::RefCell` など）を持つ。
 	// - 一つの値を、二つ以上の引数に渡せる（`std::rc::Rc::clone` で写して渡す）: 一つの値が、二つの口を実装していてよい。
@@ -668,19 +669,34 @@ type Requirements interface {
 	//
 	// ```rust
 	// /// Leaves は、人が実装する葉の op: 本体のない op。状態には触れない。export の有無によらない。
-	// /// 実装は Impl::new の引数 leaves に渡す。
+	// /// 実装は Impl::new の引数 leaves に渡す。書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+	// #[allow(unused_variables)]
 	//
 	//	pub trait Leaves {
 	//	    /// check_password はパスワードが合わなければ InvalidCredentials（人が書く）
 	//	    ///
 	//	    /// Throws: server.InvalidCredentials
-	//	    fn check_password(&self, user: &User, password: &Password) -> Result<(), hozo_runtime::Error>;
+	//	    fn check_password(&self, user: &User, password: &Password) -> Result<(), hozo_runtime::Error> {
+	//	        Err(hozo_runtime::Error::unwritten("server.checkPassword"))
+	//	    }
 	//	    …
 	//	}
 	//
 	// ```
 	//
 	// 「op の置き場」の 3 の op を、宣言順に。一つもなければ出さない。
+	//
+	// ### 作ったままの中身
+	//
+	// 人だけが実装する trait（`Leaves` と、分類の述語の `<C>Cases`）は、メソッドごとに、既定の中身を持つ（決定 LANG_ADR166、RUST_ADR83）。
+	//
+	//   - 既定の中身は、一行: `Err(hozo_runtime::Error::unwritten("<FQN>"))`。`<FQN>` は、`Leaves` では葉の op の FQN、`<C>Cases` では
+	//     `<分類の FQN>.<ケース>`（`shop.WarrantyKind.Standard`）。
+	//   - 既定の中身は、引数を使わないので、trait の前に `#[allow(unused_variables)]` を付ける（文書のコメントの後ろ）。引数の名前は、
+	//     `Leaves` では op の引数の名前（Requirement.RUST_REQ6（op の形））、`<C>Cases` では `v`（「分類」）。
+	//   - `hozo_runtime::Error::unwritten` が返す失敗は、仕様の例外ではない。表示（`Display`）は `<FQN>: まだ中身がない`、`Debug` は `Unwritten(<FQN>)`。
+	//   - 状態の単位（`<状態>State`、述語で決まる状態の分類の `<C>State`）と、継ぎ目（`Seams`）は、相乗りのプラグインも実装するので、
+	//     既定の中身を持たない。
 	//
 	// ### 状態の単位
 	//
@@ -809,12 +825,18 @@ type Requirements interface {
 	//	}
 	//
 	// /// WarrantyKindCases は分類 shop.WarrantyKind のケースごとの述語。人が実装し、この分類を match に使う名前空間の Impl::new に渡す。
+	// /// 書いていないメソッドは、作ったままの中身（呼ぶと、まだ中身がないことを返す）。
+	// #[allow(unused_variables)]
 	//
 	//	pub trait WarrantyKindCases {
 	//	    /// standard はケース Standard の述語。
-	//	    fn standard(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+	//	    fn standard(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+	//	        Err(hozo_runtime::Error::unwritten("shop.WarrantyKind.Standard"))
+	//	    }
 	//	    /// yamada はケース Yamada の述語。
-	//	    fn yamada(&self, v: &Item) -> Result<bool, hozo_runtime::Error>;
+	//	    fn yamada(&self, v: &Item) -> Result<bool, hozo_runtime::Error> {
+	//	        Err(hozo_runtime::Error::unwritten("shop.WarrantyKind.Yamada"))
+	//	    }
 	//	}
 	//
 	// /// classify_warranty_kind は v を shop.WarrantyKind で分類する。すべての述語を呼び、真になった数を数える。
@@ -1293,7 +1315,7 @@ type Requirements interface {
 	RUST_REQ11(t *testing.T)
 	// RUST_REQ12 は、要求 hozo.rustbase.Requirement.RUST_REQ12: 単体テストの口。
 	//
-	// 人か AI が中身を書く関数（葉の op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。何を担保し、どこで確かめるかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73、RUST_ADR74 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
+	// 人か AI が中身を書く関数（葉の op、述語で決まる値の分類・op の分類の述語）と、継ぎ目の実装に、基底は、結果ごとのケースを受け取る口と、それを走らせる関数を出す。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。何を担保し、どこで確かめるかの持ち主は、`docs/test-conventions.md`。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR73、RUST_ADR74 が決めた。期待する出力の実物は、単体テストの入力 `testkit`（`plugins/rust/internal/rustbase/testdata/testkit/expected/src/app/testkit/`）。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数を呼ぶ、テスト一つ:
 	//
@@ -1551,7 +1573,7 @@ type Requirements interface {
 	RUST_REQ12(t *testing.T)
 	// RUST_REQ13 は、要求 hozo.rustbase.Requirement.RUST_REQ13: テストのにせもの。
 	//
-	// 基底は、出力ごとに、実装を受け取る口（Requirement.RUST_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Impl` を組み立てる関数 `new_ops` を、テストのモジュールの `fakes.rs` に出す。何を、にせものにするかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR76 が決めた。
+	// 基底は、出力ごとに、実装を受け取る口（Requirement.RUST_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Impl` を組み立てる関数 `new_ops` を、テストのモジュールの `fakes.rs` に出す。何を、にせものにするかの持ち主は、`docs/test-conventions.md`「インテグレーションテストの作り直し」。この節が決めるのは、Rust での形。骨組みは、決定 RUST_ADR76 が決めた。
 	//
 	// ```rust
 	// let f = testkit::Fakes::default();                          // 言われていないにせものは、下の表のとおり
@@ -1871,10 +1893,11 @@ type Requirements interface {
 	//
 	// 読む側は、知らないキーを無視する。
 	//
-	// 同じ名前のキーを二度持つオブジェクトは、読めない値（決定 LANG_ADR143）。読む値の中の、型に照らして読むオブジェクトの、
-	// どれにも掛かる: model、インデックスの model、union の model のアーム、`unknown` の値の中のオブジェクト（入れ子の中も）。
-	// 無視するキーが二度あっても、読めない値。無視するキーの値の中は、見ない。比べるのは、JSON の文字列を読んだ後のキー
-	// （`"a"` と `"\u0061"` は、同じキー）。
+	// 読み手に任せる点（決定 LANG_ADR167）: JSON の文字列の中の、字にならない並び（片方だけのサロゲート `"\ud800"`、UTF-8 として
+	// 正しくないバイト）、入れ子の深さの上限、同じ名前のキーを二度持つオブジェクトの読み方は、この約束の外。基底は、JSON を何で
+	// 読むか（言語標準の JSON の読み手。言語標準になければ、事実上標準の読み手。オブジェクトを、基底のランタイムが自分で辿るなら、
+	// その辿り方も）を決め、読み手に任せる点の扱いを、その読み方に任せる。基底は、何で読むかを、基底の仕様に書き、利用者が閲覧
+	// 可能な媒体に、必ず明言する。この約束のほかの決まりは、読み手が字を読んだ後の値に掛かる。
 	//
 	// 省略可能でないフィールド（`optional(T)` でないフィールド。`array(T)` のフィールドを含む）のキーが、JSON のオブジェクトに
 	// なければ、読めない値（決定 LANG_ADR141）。キーがなくてよいのは、`optional(T)` のフィールドだけ。書く側は、省略可能でない
@@ -2180,7 +2203,7 @@ type Requirements interface {
 	//
 	// 人か AI が中身を書く関数に、基底は、結果ごとの単体テストのケースを受け取る口と、それを走らせる関数を出す。この約束は、どの関数に、
 	// どのケースを求め、走らせて、何を確かめるか（決定 LANG_ADR39、LANG_ADR40、LANG_ADR165）。何を担保し、どこで確かめるか、誰が何を
-	// 書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
+	// 書くかの持ち主は、`docs/test-conventions.md`「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
 	// 関数の、名前、形、置き場。ラベルを、その言語のテストに載せる仕方）は、基底の仕様が決める。継ぎ目の実装のテストは、Base.DecoratorTests。
 	//
 	// **対象**は、二つ。
@@ -2226,7 +2249,7 @@ type Requirements interface {
 	//
 	// 継ぎ目の実装（継ぎ目の中身。`main/docs/config.md`「継ぎ目」）に、基底は、デコレータの結果ごとのテストのケースを受け取る口と、
 	// それを走らせる関数を出す。この約束は、どのデコレータに、どのケースを求め、走らせて、何を確かめるか（決定
-	// LANG_ADR43、LANG_ADR52、LANG_ADR54、LANG_ADR165）。何を担保するか、誰が何を書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の
+	// LANG_ADR43、LANG_ADR52、LANG_ADR54、LANG_ADR165）。何を担保するか、誰が何を書くかの持ち主は、`docs/test-conventions.md`
 	// 「デコレータのテスト」。その言語での書き方（口と、走らせる関数の、名前、形、置き場。継ぎ目に渡す値の作り方）は、基底の仕様が決める。
 	//
 	//   - **対象**は、単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの

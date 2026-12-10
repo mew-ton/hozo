@@ -90,7 +90,7 @@ func (requirements) GOHTTP_REQ17(t *testing.T) { blockedComposition(t) }
 // ---- 語彙 http の、言語に依らない約束（http.contracts.Wire）
 
 func (requirements) HTTP_REQ1(t *testing.T) {
-	behave(t, "routes", "TestNoInput", "TestRouting", "TestHeadersAndBodies", "TestQuery", "TestWholeForms")
+	behave(t, "routes", "TestNoInput", "TestRouting", "TestHeadersAndBodies", "TestDuplicateKeys", "TestQuery", "TestWholeForms")
 }
 
 // HTTP_REQ2（値の JSON）は、値の JSON が、HTTP の本文と結果でも、言語の基底への約束の形（language.contracts.Base.JSON。満たすのは基底 go）で
@@ -128,7 +128,7 @@ func (requirements) HTTP_REQ6(t *testing.T) {
 var behaviorTests = map[string][]string{
 	"limits":   {"TestBodyLimit"},
 	"literals": {"TestItems", "TestResults", "TestRoundTrip", "TestRunHTTP", "TestUnreadable"},
-	"routes": {"TestBadRequestShape", "TestErrors", "TestFiniteFloat", "TestHeadersAndBodies", "TestInternalErrorHook", "TestNoInput", "TestNoStatus",
+	"routes": {"TestBadRequestShape", "TestDuplicateKeys", "TestErrors", "TestFiniteFloat", "TestHeadersAndBodies", "TestInternalErrorHook", "TestNoInput", "TestNoStatus",
 		"TestNullIsAbsent", "TestQuery", "TestResults", "TestRouting", "TestUnreadableRequests", "TestValidate", "TestWholeForms"},
 	"scalars": {"TestScalarJSON"},
 	"unknown": {"TestUnknownJSON"},

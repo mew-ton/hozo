@@ -11,13 +11,13 @@
 | `main` | 言語（構文、解決、型、検査）、設定、診断、語彙の読み込み、hozoc のコマンド、言語サーバー、本体の実装、hozoc 自身の仕様の書き方 | `main/spec/decisions/` |
 | `repo` | リポジトリ全体: CI、テストの方針と置き場、サンプルの扱い、文書と決定の書き方と置き場、モジュールとディレクトリの構成、作業の進め方、価値と要件、仕様の書き方の指針 | `spec/decisions/`（このディレクトリ） |
 | `language` | 本体とプラグインの間の約束: IR、View、マニフェスト、やり取り、SDK、どのプラグインも守る原則、どのテストを作るかの規約 | `plugins/language/spec/decisions/` |
-| `ide` | まだ作っていない IDE の設計 | `ide/spec/decisions/` |
 | `go` | 基底のトランスパイラ `go` が出すコードの形 | `plugins/go/spec/decisions/` |
 | `rust` | 基底のトランスパイラ `rust` が出すコードの形 | `plugins/rust/spec/decisions/` |
 | `go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`、`rust-valid`、`rust-design`、`rust-cli` | その相乗りのトランスパイラが出すコードの形と、その診断 | `plugins/<名前>/spec/decisions/` |
 | `http`、`db`、`valid`、`cli`、`browser` | その語彙の宣言と意味、使い方の検査、言語に依らない約束 | `plugins/<名前>/spec/decisions/` |
 | `design` | 語彙 `prd` と、語彙 `adr` | `plugins/design/spec/decisions/` |
 | `vscode` | VS Code 拡張と、TextMate の文法 | `editors/vscode/spec/decisions/` |
+| `web-ide` | IDE のフロントエンド（画面）の設計 | `web/ide/spec/decisions/` |
 
 - 一つの決定が、二つの持ち主にまたがるときは、決まりの本体がある方に置く。言語の決まりと、それを受けた出力の形を、一つで決めている決定は、言語の側（`main`）。語彙と、その相乗りの出力を、一つで決めている決定は、語彙の側。
 - 語彙のプラグイン `fs` の決定は、まだ、ない。足すときは、`plugins/fs/` に、ほかの語彙のプラグインと同じ形の `hozo.toml` と `spec/decisions/` を作り、`fs` を「持ち主と置き場」の表の語彙の行に、接頭語（`FS`）を「番号とファイル」の表と、`tests/decisions_test.go` の `decisionOwners` に足す。
@@ -34,7 +34,7 @@
 | `main` | `MAIN` | `go-design` | `GODESIGN` |
 | `repo` | `REPO` | `http` | `HTTP` |
 | `language` | `LANG` | `db` | `DB` |
-| `ide` | `IDE` | `valid` | `VALID` |
+| `web-ide` | `WEBIDE` | `valid` | `VALID` |
 | `go` | `GO` | `browser` | `BROWSER` |
 | `go-http` | `GOHTTP` | `design` | `DESIGN` |
 | `go-sqlite` | `GOSQL` | `vscode` | `VSCODE` |
@@ -85,7 +85,6 @@
 | `main` | 326 | 1〜193、297〜323 | 200〜286 |
 | `repo` | 126 | 1〜67、126 | 80〜113 |
 | `language` | 108 | 1〜82 | 83〜97 |
-| `ide` | 108 | 1〜83 | 84〜108 |
 | `go` | 68 | 1〜31、67〜68 | 32〜60 |
 | `design` | 28 | 1〜24 | 27 |
 | `go-http` | 26 | 1〜9 | 10〜22 |

@@ -330,6 +330,13 @@ type Requirements interface {
 	// インデックスの model の中は、自分で辿り、`encoding/json` に渡すのは、文字列、数、真偽、日時の型の値と、`unknown`（`any`）の値の全体だけ。
 	// 読めない値は、`error`。
 	//
+	//   - **何で読むか**（約束 `Base.JSON` の「読み手に任せる点」。決定 LANG_ADR167、GO_ADR97）: JSON の読み手は、Go の標準ライブラリの
+	//     `encoding/json`。JSON の全体を、初めに `json.Valid` で確かめ、文字列（キーを含む）の字と、`unknown` の値の全体は、
+	//     `encoding/json` で読む。構造体、インデックスの model のマップ、union のアームのオブジェクトは、runtime が自分で、キーと値に
+	//     分ける。同じキーが二度あれば、後の値を読み、前の値は、型で読まずに捨てる（union のアームを決める、印のキーと決め手の
+	//     キーも。`unknown` の値の中は、`encoding/json` が、後の値を残す）。
+	//     この読み方は、`runtime` のパッケージの説明（`plugins/go/runtime/doc.go`）にも書く。
+	//
 	//   - **キーがないとき**: フィールド（model のフィールドと、例外の引数）が省略可能かどうかは、基底が書いたタグ
 	//     （Requirement.GO_REQ3（名前））で決める。タグが `json:"<名前>"`（`,omitempty` がない）なら、省略可能でないフィールドで、
 	//     キーがなければ、読めない値。`json:"<名前>,omitempty"` なら、キーがなければ、値がない（零値のまま）。
@@ -365,9 +372,6 @@ type Requirements interface {
 	//	人のコードは、`Int64()`、`Float64()`、`String()` で、数を取り出す。人のコードが `unknown` に入れた Go の数（`int64`、
 	//	`float64`）は、そのまま書く（Requirement.GO_REQ4（型）の `unknown` の行）。人のコードが作った `json.Number` が、JSON の数の
 	//	字の並びでなければ（`json.Number("abc")`）、`runtime.MarshalJSON` は、error を返す。空の `json.Number("")` は、`0` と書く。
-	//   - **同じキーが二度あるオブジェクト**の扱いの持ち主は、約束 `Base.JSON`（決定 LANG_ADR143）。確かめる所（決定 GO_ADR80）:
-	//     自分で辿るオブジェクト（構造体、インデックスの model、union のアーム）は、辿るときに、キーを確かめる。`unknown`（`any`）の
-	//     値は、`encoding/json` に渡す前に、中のオブジェクトを、入れ子の中まで確かめる。
 	//
 	// | 補うもの | なぜ、そのままでは読み書きできないか | 登録するもの |
 	// |---|---|---|
@@ -1262,14 +1266,14 @@ type Requirements interface {
 	// - **コメントの言い方**: 包むものに、本体のあるデコレータが一つでもあれば、外側と中身のコメントは、Requirement.GO_REQ10（継ぎ目）の代わりにRequirement.GO_REQ9（デコレータ） と言う（`Logout は、デコレータ（@server.audited）を通して、中身（o.logoutBody）を呼ぶ。`、`logoutBody は op server.logout の中身（配線の本体）。外側の Logout が、デコレータを通して呼ぶ。`）。
 	// - **継ぎ目と重ねたとき**は、入れ子にする（外と内の順の持ち主は、約束 `language.contracts.Base.DecoratorOrder`。形は Requirement.GO_REQ10（継ぎ目）の「外側」）。op の公開のメソッドは、いちばん外の層を呼ぶ: 継ぎ目なら `o.seams.<継ぎ目>(ctx, …, <内側>)`、本体のあるデコレータなら、その外側のメソッド。
 	// - **単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している仕様**は、`Requirement.GO_REQ21`（本体のあるデコレータに、継ぎ目を宣言しない）が断る。基底は、本体から外側を作り、継ぎ目の口は、出さない。
-	// - **テストのにせもの**（Requirement.GO_REQ13（テストのにせもの））と、インテグレーションテスト（`ide/docs/ide-chain.md`「インテグレーションテストの作り直し」の「継ぎ目に置くもの」）では、本体のあるデコレータは、本物を通す: 外側は、op の一部で、にせものにする口が、ない。
+	// - **テストのにせもの**（Requirement.GO_REQ13（テストのにせもの））と、インテグレーションテスト（`docs/test-conventions.md`「インテグレーションテストの作り直し」の「継ぎ目に置くもの」）では、本体のあるデコレータは、本物を通す: 外側は、op の一部で、にせものにする口が、ない。
 	//
 	// この節の細部は、決定 GO_ADR50、MAIN_ADR234 が決めた。
 	// 指している設計: なし
 	GO_REQ11(t *testing.T)
 	// GO_REQ12 は、要求 hozo.gobase.Requirement.GO_REQ12: 単体テストの口。
 	//
-	// 人か AI が中身を書く関数（葉の op は `Leaves` のメソッド、述語で決まる値の分類・op の分類の判定は `<C>Cases` の述語）と、継ぎ目の実装に、基底は、結果ごとのテストを受け取る口と、それを走らせる関数を出す（決定 REPO_ADR45、LANG_ADR39、LANG_ADR40）。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。Hozo が担保することと、その確かめ方（ケースの漏れは、コンパイルエラー。走ったかは、「テストの対応表」と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）の持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「担保すること」。この節が決めるのは、Go での形。
+	// 人か AI が中身を書く関数（葉の op は `Leaves` のメソッド、述語で決まる値の分類・op の分類の判定は `<C>Cases` の述語）と、継ぎ目の実装に、基底は、結果ごとのテストを受け取る口と、それを走らせる関数を出す（決定 REPO_ADR45、LANG_ADR39、LANG_ADR40）。どの関数とデコレータに、どのケースを求め、走らせて何を確かめるか（対象、必要なケース、結果の名前、ラベル、確かめること）の持ち主は、約束 `language.contracts.Base.UnitTests` と `language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）。Hozo が担保することと、その確かめ方（ケースの漏れは、コンパイルエラー。走ったかは、「テストの対応表」と、カバレッジの突き合わせ。通ったかは、テストの実行の結果）の持ち主は、`docs/test-conventions.md`「担保すること」。この節が決めるのは、Go での形。
 	//
 	// 人が書くのは、口を満たす型と、それを走らせる関数に渡す、一行のテスト:
 	//
@@ -1450,7 +1454,7 @@ type Requirements interface {
 	//
 	// ### デコレータのテストの口
 	//
-	// 決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。対象、結果、確かめること、受けるケースの持ち主は、約束 `language.contracts.Base.DecoratorTests`。何を担保するかは、`ide/docs/ide-chain.md`「テストの規約」の「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
+	// 決定 LANG_ADR43、LANG_ADR52、LANG_ADR54。対象、結果、確かめること、受けるケースの持ち主は、約束 `language.contracts.Base.DecoratorTests`。何を担保するかは、`docs/test-conventions.md`「デコレータのテスト」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/server/servertest/seams.go`。例外を受けるデコレータの分（「受けるケース」）の実物は、単体テストの入力 `wraps` の `gen/desk/desktest/seams.go`（`plugins/go/internal/gobase/testdata/wraps/expected/`）。
 	//
 	// **対象**（`language.contracts.Base.DecoratorTests`）は、`Seams` にメソッドを持つデコレータ（Requirement.GO_REQ10（継ぎ目））。`never` を返す op の継ぎ目にも、テストを作る: 中身の関数は `error` だけを返すので、にせものの中身は `nil` を返せる（決定 GO_ADR96）。対象が一つもなければ、ファイルを出さない。
 	//
@@ -1625,7 +1629,7 @@ type Requirements interface {
 	GO_REQ12(t *testing.T)
 	// GO_REQ13 は、要求 hozo.gobase.Requirement.GO_REQ13: テストのにせもの。
 	//
-	// 基底は、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR45、LANG_ADR46、LANG_ADR50、LANG_ADR51）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/store/storetest/fakes.go` と `gen/go/server/servertest/fakes.go`。
+	// 基底は、出力ごとに、実装を受け取る口（Requirement.GO_REQ7（実装を受け取る口））のにせものと、にせものの上に、その名前空間の `Ops` を組み立てる関数を出す（決定 LANG_ADR45、LANG_ADR46、LANG_ADR50、LANG_ADR51）。使うのは、流れを通すテスト（入口のデコレータのプラグインが出す、インテグレーションテスト: plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ4）と、人が書くテスト。何を、にせものにし、何を、本物で通すかの決まりの持ち主は、`docs/test-conventions.md`「インテグレーションテストの作り直し」。この節が決めるのは、Go での形。期待する出力の実物は、サンプルの `gen/go/store/storetest/fakes.go` と `gen/go/server/servertest/fakes.go`。
 	//
 	// ```go
 	// f := new(servertest.Fakes)                           // 零値のまま、使える
@@ -1636,7 +1640,7 @@ type Requirements interface {
 	// n := len(f.Store.Orders.CreateOrder.Calls)           // どの効果が、何の値で、呼ばれたか
 	// ```
 	//
-	// この節の細部は、決定 GO_ADR47、GO_ADR48、GO_ADR97 が決めた。
+	// この節の細部は、決定 GO_ADR47、GO_ADR48、GO_ADR98 が決めた。
 	//
 	// ### 出すとき
 	//
@@ -1717,7 +1721,7 @@ type Requirements interface {
 	// - **別の単位の `in` は、見えない**（`View` にあるのは、この単位の `in` に合ったファイルだけ）。別の単位の出力の形（葉を持つか、など）は、`in` を省いた単位として、求める（`golang.HomeOf` と、同じ）。`in` で絞った単位の出力を、別の単位から通すと、`NewOps` の引数が合わず、コンパイルできないことがある。
 	// - テストのパッケージは、通す出力の、入口のパッケージと、テストのパッケージを import する（テストのコードに限った、単位をまたぐ import。テストでない出力は、今までどおり、別の名前空間の op を import しない）。
 	//
-	// この節の細部は、決定 GO_ADR47、GO_ADR48、GO_ADR97 が決めた。
+	// この節の細部は、決定 GO_ADR47、GO_ADR48、GO_ADR98 が決めた。
 	//
 	// ### Fakes と NewOps
 	//
@@ -1952,10 +1956,11 @@ type Requirements interface {
 	//
 	// 読む側は、知らないキーを無視する。
 	//
-	// 同じ名前のキーを二度持つオブジェクトは、読めない値（決定 LANG_ADR143）。読む値の中の、型に照らして読むオブジェクトの、
-	// どれにも掛かる: model、インデックスの model、union の model のアーム、`unknown` の値の中のオブジェクト（入れ子の中も）。
-	// 無視するキーが二度あっても、読めない値。無視するキーの値の中は、見ない。比べるのは、JSON の文字列を読んだ後のキー
-	// （`"a"` と `"\u0061"` は、同じキー）。
+	// 読み手に任せる点（決定 LANG_ADR167）: JSON の文字列の中の、字にならない並び（片方だけのサロゲート `"\ud800"`、UTF-8 として
+	// 正しくないバイト）、入れ子の深さの上限、同じ名前のキーを二度持つオブジェクトの読み方は、この約束の外。基底は、JSON を何で
+	// 読むか（言語標準の JSON の読み手。言語標準になければ、事実上標準の読み手。オブジェクトを、基底のランタイムが自分で辿るなら、
+	// その辿り方も）を決め、読み手に任せる点の扱いを、その読み方に任せる。基底は、何で読むかを、基底の仕様に書き、利用者が閲覧
+	// 可能な媒体に、必ず明言する。この約束のほかの決まりは、読み手が字を読んだ後の値に掛かる。
 	//
 	// 省略可能でないフィールド（`optional(T)` でないフィールド。`array(T)` のフィールドを含む）のキーが、JSON のオブジェクトに
 	// なければ、読めない値（決定 LANG_ADR141）。キーがなくてよいのは、`optional(T)` のフィールドだけ。書く側は、省略可能でない
@@ -2261,7 +2266,7 @@ type Requirements interface {
 	//
 	// 人か AI が中身を書く関数に、基底は、結果ごとの単体テストのケースを受け取る口と、それを走らせる関数を出す。この約束は、どの関数に、
 	// どのケースを求め、走らせて、何を確かめるか（決定 LANG_ADR39、LANG_ADR40、LANG_ADR165）。何を担保し、どこで確かめるか、誰が何を
-	// 書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
+	// 書くかの持ち主は、`docs/test-conventions.md`「担保すること」「単体テスト」。その言語での書き方（口と、走らせる
 	// 関数の、名前、形、置き場。ラベルを、その言語のテストに載せる仕方）は、基底の仕様が決める。継ぎ目の実装のテストは、Base.DecoratorTests。
 	//
 	// **対象**は、二つ。
@@ -2307,7 +2312,7 @@ type Requirements interface {
 	//
 	// 継ぎ目の実装（継ぎ目の中身。`main/docs/config.md`「継ぎ目」）に、基底は、デコレータの結果ごとのテストのケースを受け取る口と、
 	// それを走らせる関数を出す。この約束は、どのデコレータに、どのケースを求め、走らせて、何を確かめるか（決定
-	// LANG_ADR43、LANG_ADR52、LANG_ADR54、LANG_ADR165）。何を担保するか、誰が何を書くかの持ち主は、`ide/docs/ide-chain.md`「テストの規約」の
+	// LANG_ADR43、LANG_ADR52、LANG_ADR54、LANG_ADR165）。何を担保するか、誰が何を書くかの持ち主は、`docs/test-conventions.md`
 	// 「デコレータのテスト」。その言語での書き方（口と、走らせる関数の、名前、形、置き場。継ぎ目に渡す値の作り方）は、基底の仕様が決める。
 	//
 	//   - **対象**は、単位の継ぎ目（`main/docs/config.md`「継ぎ目」）にあるデコレータのうち、単位の対象の op に、一つでも付いているもの
