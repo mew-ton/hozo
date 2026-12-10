@@ -1788,6 +1788,27 @@ mod tests {
             from_str::<BTreeMap<String, String>>(one).unwrap(),
             BTreeMap::from([(String::from("$serde_json::private::Number"), String::from("1.5"))])
         );
+        // union の値の中（預かった値）では、先に unknown として読む: 数になれば、その位置の型は、数が書いてあったときと同じに読む
+        let buffered = |text: &str| buffer(&mut serde_json::Deserializer::from_str(text)).unwrap();
+        assert_eq!(buffered(one).read::<f64, serde_json::Error>().unwrap(), 1.5);
+        assert_eq!(buffered(seven).read::<i64, serde_json::Error>().unwrap(), 7);
+        assert!(buffered(one).read::<String, serde_json::Error>().is_err());
+        // 預かった数（書いてあった数でも、数として読んだオブジェクトでも）は、model と、インデックスの model の位置では、読めない値
+        // （約束 language.contracts.Base.JSON: オブジェクトでなければ、読めない値）
+        for text in ["1.5", "-0", "18446744073709551616", one] {
+            assert!(
+                buffered(text).read::<BTreeMap<String, String>, serde_json::Error>().is_err(),
+                "{text}"
+            );
+            assert!(buffered(text).read::<Point, serde_json::Error>().is_err(), "{text}");
+            assert!(
+                buffered(text).read::<Vec<BTreeMap<String, String>>, serde_json::Error>().is_err(),
+                "{text}"
+            );
+        }
+        assert!(buffered("[1.5]")
+            .read::<Vec<BTreeMap<String, String>>, serde_json::Error>()
+            .is_err());
         // 最初のキーでなければ、ほかのオブジェクトと同じ
         assert_eq!(
             from_str::<serde_json::Value>(r#"{"a":"b","$serde_json::private::Number":"1.5"}"#).unwrap(),
