@@ -1399,77 +1399,79 @@ mod tests {
 
     const LINE: &str = r#"{"kind":"line","id":7}"#;
 
-    // 同じキーを二度持つオブジェクトは、読めない値（Base.JSON。決定 LANG_ADR143）: 型に照らして読むオブジェクトの、どれでも。
+    // 同じキーを二度持つオブジェクトは、後の値を読む（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ5 の「何で読むか」。
+    // 決定 RUST_ADR84）: 前の値を消した JSON と、同じ値に読む。型に照らして読むオブジェクトの、どれでも。plugins/go/runtime の
+    // json_test.go の TestUnmarshalJSONDuplicateKeys と、同じ場合（入力は、読む型に合わせて違う）
     #[test]
-    fn duplicate_keys_are_unreadable() {
-        // model（使うキー、省略可能なキー、リテラルの型のキー、値が同じ、前の値が型に合わない、逃がした字、知らないキー）
-        for bad in [
-            r#"{"kind":"line","id":1,"id":7}"#,
-            r#"{"kind":"line","id":7,"id":7}"#,
-            r#"{"kind":"line","id":"x","id":7}"#,
-            r#"{"kind":"line","id":7,"note":"a","note":null}"#,
-            r#"{"kind":"line","kind":"line","id":7}"#,
-            r#"{"kind":"line","id":1,"\u0069d":7}"#,
-            r#"{"kind":"line","id":7,"n\u006fte":"a","\u006eote":"b"}"#,
-            r#"{"kind":"line","id":7,"future":1,"future":2}"#,
-            r#"{"kind":"line","id":7,"a\"b":1,"a\u0022b":2}"#,
+    fn duplicate_keys_read_the_later_value() {
+        fn later<T: Json + PartialEq + fmt::Debug>(text: &str, same: &str) {
+            let want = from_str::<T>(same).unwrap_or_else(|e| panic!("前の値を消した JSON が読めない: {e}（入力 {same}）"));
+            match from_str::<T>(text) {
+                Ok(got) => assert_eq!(got, want, "{text}"),
+                Err(e) => panic!("{e}（入力 {text}）"),
+            }
+        }
+        // model（使うキー、前の値が型に合わない、省略可能なキー、リテラルの型のキー、逃がした字、知らないキー）
+        for (text, same) in [
+            (r#"{"kind":"line","id":1,"id":7}"#, r#"{"kind":"line","id":7}"#),
+            (r#"{"kind":"line","id":"x","id":7}"#, r#"{"kind":"line","id":7}"#),
+            (
+                r#"{"kind":"line","id":7,"note":"a","note":null}"#,
+                r#"{"kind":"line","id":7,"note":null}"#,
+            ),
+            (r#"{"kind":"line","kind":"line","id":7}"#, r#"{"kind":"line","id":7}"#),
+            (r#"{"kind":"line","id":1,"\u0069d":7}"#, r#"{"kind":"line","id":7}"#),
+            (r#"{"kind":"line","id":7,"future":1,"future":2}"#, r#"{"kind":"line","id":7}"#),
         ] {
-            assert!(from_str::<Line>(bad).is_err(), "{bad}");
+            later::<Line>(text, same);
         }
         // 入れ子の model、配列の要素、省略可能な値、インデックスの model とその値
-        assert!(from_str::<Doc>(&doc(r#"{"kind":"line","id":7,"id":7}"#, "0", "{}", "null")).is_err());
-        assert!(from_str::<Vec<Point>>(r#"[{"x":1},{"x":2,"x":3}]"#).is_err());
-        assert!(from_str::<Option<Point>>(r#"{"x":2,"x":3}"#).is_err());
-        assert!(from_str::<Box<Point>>(r#"{"x":2,"x":3}"#).is_err());
-        assert!(from_str::<BTreeMap<String, String>>(r#"{"k":"v","k":"w"}"#).is_err());
-        assert!(from_str::<BTreeMap<String, String>>(r#"{"k":"v","k":"v"}"#).is_err());
-        assert!(from_str::<BTreeMap<String, String>>(r#"{"k":"v","\u006b":"w"}"#).is_err());
-        assert!(from_str::<BTreeMap<i64, i64>>(r#"{"1":1,"1":2}"#).is_err());
-        assert!(from_str::<BTreeMap<String, Point>>(r#"{"a":{"x":1,"x":2}}"#).is_err());
-        assert!(from_str::<Doc>(&doc(LINE, "0", r#"{"k":"v","k":"v"}"#, "null")).is_err());
+        later::<Doc>(
+            &doc(r#"{"kind":"line","id":1,"id":7}"#, "0", "{}", "null"),
+            &doc(LINE, "0", "{}", "null"),
+        );
+        later::<Vec<Point>>(r#"[{"x":1},{"x":2,"x":3}]"#, r#"[{"x":1},{"x":3}]"#);
+        later::<Option<Point>>(r#"{"x":2,"x":3}"#, r#"{"x":3}"#);
+        later::<BTreeMap<String, String>>(r#"{"k":"v","k":"w"}"#, r#"{"k":"w"}"#);
+        later::<BTreeMap<String, String>>(r#"{"k":"v","\u006b":"w"}"#, r#"{"k":"w"}"#);
+        later::<BTreeMap<i64, i64>>(r#"{"1":1,"1":2}"#, r#"{"1":2}"#);
+        later::<BTreeMap<String, Point>>(r#"{"a":{"x":1,"x":2}}"#, r#"{"a":{"x":2}}"#);
+        later::<Doc>(
+            &doc(LINE, "0", r#"{"k":"v","k":"w"}"#, "null"),
+            &doc(LINE, "0", r#"{"k":"w"}"#, "null"),
+        );
         // unknown の値の中のオブジェクト（入れ子の中も）
-        for bad in [
-            r#"{"n":1,"n":2}"#,
-            r#"{"n":1,"n":1}"#,
-            r#"[1,{"a":[{"n":1,"n":2}]}]"#,
-            r#"{"a":{"b":{"n":1,"\u006e":2}}}"#,
+        for (text, same) in [
+            (r#"{"n":1,"n":2}"#, r#"{"n":2}"#),
+            (r#"[1,{"a":[{"n":1,"n":2}]}]"#, r#"[1,{"a":[{"n":2}]}]"#),
+            (r#"{"a":{"b":{"n":1,"\u006e":2}}}"#, r#"{"a":{"b":{"n":2}}}"#),
         ] {
-            assert!(from_str::<serde_json::Value>(bad).is_err(), "{bad}");
-            assert!(from_str::<Option<serde_json::Value>>(bad).is_err(), "{bad}");
-            assert!(from_str::<Vec<serde_json::Value>>(&format!("[1,{bad}]")).is_err(), "{bad}");
-            assert!(from_str::<Doc>(&doc(LINE, bad, "{}", "null")).is_err(), "{bad}");
+            later::<serde_json::Value>(text, same);
+            later::<Vec<serde_json::Value>>(&format!("[1,{text}]"), &format!("[1,{same}]"));
+            later::<Doc>(&doc(LINE, text, "{}", "null"), &doc(LINE, same, "{}", "null"));
         }
-        // union のアーム（決め手のキー、決め手でないキー、知らないキー、印のキー）と、アームの中
-        for bad in [
-            r#"{"x":1,"x":2}"#,
-            r#"{"x":1,"x":1}"#,
-            r#"{"x":1,"z":1,"z":2}"#,
-            r#"{"kind":"line","id":7,"note":"a","note":"b"}"#,
-            r#"{"kind":"line","id":7,"\u006bind":"line"}"#,
+        // union のアーム（決め手のキー、決め手でないキー、知らないキー）と、アームの中
+        for (text, same) in [
+            (r#"{"x":1,"x":2}"#, r#"{"x":2}"#),
+            (r#"{"x":1,"z":1,"z":2}"#, r#"{"x":1}"#),
+            (
+                r#"{"kind":"line","id":7,"note":"a","note":"b"}"#,
+                r#"{"kind":"line","id":7,"note":"b"}"#,
+            ),
         ] {
-            assert!(from_str::<Shape>(bad).is_err(), "{bad}");
-            assert!(from_str::<Vec<Shape>>(&format!("[{bad}]")).is_err(), "{bad}");
-            assert!(from_str::<Doc>(&doc(LINE, "0", "{}", bad)).is_err(), "{bad}");
+            later::<Shape>(text, same);
+            later::<Vec<Shape>>(&format!("[{text}]"), &format!("[{same}]"));
+            later::<Doc>(&doc(LINE, "0", "{}", text), &doc(LINE, "0", "{}", same));
         }
-        for bad in [
-            r#"{"kind":"line","kind":"line","id":7}"#,
-            r#"{"kind":"line","kind":"other","id":7}"#,
-            r#"{"kind":"other","kind":"line","id":7}"#,
-            r#"{"kind":"line","id":7,"id":7}"#,
-        ] {
-            assert!(from_str::<Tagged>(bad).is_err(), "{bad}");
-        }
-        for bad in [
-            doc(r#"{"kind":"line","id":7,"id":7}"#, "0", "{}", "null"),
-            doc(LINE, r#"[{"n":1,"n":2}]"#, "{}", "null"),
-            doc(LINE, "0", r#"{"k":"v","k":"w"}"#, "null"),
-            doc(LINE, "0", "{}", r#"{"x":1,"x":2}"#),
-            format!(r#"{{"line":{LINE},"data":0,"tags":{{}},"data":0}}"#),
-            format!(r#"{{"line":{LINE},"data":0,"tags":{{}},"future":0,"future":0}}"#),
-        ] {
-            assert!(from_str::<Either>(&bad).is_err(), "{bad}");
-            assert!(from_str::<Vec<Either>>(&format!("[{bad}]")).is_err(), "{bad}");
-        }
+        // 印のキー: アームは、後の値で決める
+        later::<Tagged>(r#"{"kind":"other","kind":"line","id":7}"#, r#"{"kind":"line","id":7}"#);
+        later::<Tagged>(r#"{"kind":"line","id":7,"id":8}"#, r#"{"kind":"line","id":8}"#);
+        assert!(from_str::<Tagged>(r#"{"kind":"line","kind":"other","id":7}"#).is_err());
+        // 預かった値（union のアーム）の中の model も、後の値
+        later::<Either>(
+            &format!(r#"{{"line":{LINE},"data":0,"tags":{{}},"data":1}}"#),
+            &format!(r#"{{"line":{LINE},"tags":{{}},"data":1}}"#),
+        );
     }
 
     // 無視するキーの値の中は、見ない。大文字と小文字の違うキー、別のオブジェクトの同じ名前のキーは、別のキー。

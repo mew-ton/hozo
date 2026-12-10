@@ -124,9 +124,9 @@ fn an_index_model_is_an_object_keyed_by_the_string_of_its_key() {
 #[test]
 fn a_model_without_fields_is_an_empty_object_and_ignores_every_key() {
     round_trip(Empty {}, "{}");
-    // 読む側の型にないキーは、無視する。同じキーが二度あれば、読めない値。オブジェクトでなければ、読めない値
+    // 読む側の型にないキーは、無視する（同じキーが二度あっても）。オブジェクトでなければ、読めない値
     assert_eq!(from_str::<Empty>(r#"{"a":1,"b":{"c":[true]}}"#).unwrap(), Empty {});
-    assert!(from_str::<Empty>(r#"{"a":1,"a":2}"#).is_err());
+    assert_eq!(from_str::<Empty>(r#"{"a":1,"a":2}"#).unwrap(), Empty {});
     assert!(from_str::<Empty>("[]").is_err());
     assert!(from_str::<Empty>("null").is_err());
 }

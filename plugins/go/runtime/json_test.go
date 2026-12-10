@@ -337,49 +337,51 @@ func TestUnmarshalJSONKeys(t *testing.T) {
 	}
 }
 
-// 同じキーを二度持つオブジェクトは、読めない値（Base.JSON。決定 LANG_ADR143）: 型に照らして読むオブジェクトの、どれでも
+// 同じキーを二度持つオブジェクトは、後の値を読む（plugins/go/spec/go.hozo の Requirement.GO_REQ5 の「何で読むか」。決定 GO_ADR97）:
+// 前の値を消した JSON と、同じ値に読む。型に照らして読むオブジェクトの、どれでも。plugins/rust/runtime の src/json.rs の
+// duplicate_keys_read_the_later_value と、同じ場合（入力は、読む型に合わせて違う）
 func TestUnmarshalJSONDuplicateKeys(t *testing.T) {
 	order := func(replace, with string) string { return jsonObject(jsonOrderFields, "", replace, with) }
+	withExtra := func(extra string) string { o := order("", ""); return o[:len(o)-1] + "," + extra + "}" }
 	for name, c := range map[string]struct {
-		in   string
-		into any
+		in, same string
+		into     func() any
 	}{
-		"model":       {`{"id":1,"id":7}`, new(jsonLine)},
-		"model（値が同じ）": {`{"id":7,"id":7}`, new(jsonLine)},
-		"model（前の値が、型に合わない）":           {`{"id":"x","id":7}`, new(jsonLine)},
-		"model（省略可能なフィールド）":            {`{"id":1,"note":"a","note":null}`, new(jsonLine)},
-		"model（リテラルの型のフィールド）":          {`{"kind":"order",` + order("", "")[1:], new(jsonOrder)},
-		"逃がした字のキー":                     {`{"id":1,"\u0069d":7}`, new(jsonLine)},
-		"逃がした字のキーどうし":                  {`{"id":1,"n\u006fte":"a","\u006eote":"b"}`, new(jsonLine)},
-		"知らないキーが二度":                    {`{"id":1,"future":1,"future":2}`, new(jsonLine)},
-		"知らないキーが二度（逃がした字）":             {`{"id":1,"a\"b":1,"a\u0022b":2}`, new(jsonLine)},
-		"union も表も持たない model":          {`{"name":"n","name":"m","lines":[]}`, new(jsonPlain)},
-		"入れ子の model":                   {order("line", `{"id":1,"id":1}`), new(jsonOrder)},
-		"省略可能な model の中":               {order("", "")[:len(order("", ""))-1] + `,"extra":{"id":1,"id":2}}`, new(jsonOrder)},
-		"配列の要素の model":                 {order("lines", `[{"id":1},{"id":2,"id":3}]`), new(jsonOrder)},
-		"インデックスの model":                {`{"k":"v","k":"w"}`, new(jsonTags)},
-		"インデックスの model（逃がした字）":         {`{"k":"v","\u006b":"w"}`, new(jsonTags)},
-		"フィールドのインデックスの model":          {order("tags", `{"k":"v","k":"v"}`), new(jsonOrder)},
-		"インデックスの model の値の model":      {`{"a":{"id":1,"id":2}}`, new(map[string]jsonLine)},
-		"union のアーム（決め手のキー）":           {`{"x":3,"y":4,"x":5}`, new(jsonShape)},
-		"union のアーム（決め手でないキー）":         {`{"id":1,"note":"a","note":"b"}`, new(jsonShape)},
-		"union のアーム（知らないキー）":           {`{"x":3,"y":4,"z":1,"z":2}`, new(jsonShape)},
-		"フィールドの union のアーム":            {order("shape", `{"x":3,"y":4,"y":4}`), new(jsonOrder)},
-		"印のキーが二度（後の値が、どのアームの値でもない）":    {`{"kind":"line","kind":"zzz","id":7}`, new(jsonTagged)},
-		"印のキーが二度（前の値が、どのアームの値でもない）":    {`{"kind":"zzz","kind":"line","id":7}`, new(jsonTagged)},
-		"印のキーが二度（別のアームの値）":             {`{"kind":"line","kind":"list","id":7}`, new(jsonTagged)},
-		"印のキーが二度（同じ値）":                 {`{"kind":"line","id":7,"kind":"line"}`, new(jsonTagged)},
-		"印で見分ける union のアームの、印でないキーが二度": {`{"kind":"list","id":7,"id":7}`, new(jsonTagged)},
-		"unknown":         {`{"n":1,"n":2}`, new(any)},
-		"unknown の中の配列の中": {`[1,{"a":[{"n":1,"n":2}]}]`, new(any)},
-		"unknown の中のオブジェクトの中":      {`{"a":{"b":{"n":1,"\u006e":2}}}`, new(any)},
-		"フィールドの unknown":           {order("data", `{"n":1,"n":2}`), new(jsonOrder)},
-		"省略可能なフィールドの unknown の入れ子": {order("", "")[:len(order("", ""))-1] + `,"any":[{"n":{"m":1,"m":1}}]}`, new(jsonOrder)},
-		"配列の要素の unknown":           {`[1,{"n":1,"n":2}]`, new([]any)},
+		"model": {`{"id":1,"id":7}`, `{"id":7}`, func() any { return new(jsonLine) }},
+		"model（前の値が、型に合わない）":        {`{"id":"x","id":7}`, `{"id":7}`, func() any { return new(jsonLine) }},
+		"model（省略可能なフィールド）":         {`{"id":1,"note":"a","note":null}`, `{"id":1,"note":null}`, func() any { return new(jsonLine) }},
+		"model（リテラルの型のフィールド）":       {`{"kind":"order",` + order("", "")[1:], order("", ""), func() any { return new(jsonOrder) }},
+		"逃がした字のキー":                  {`{"id":1,"\u0069d":7}`, `{"id":7}`, func() any { return new(jsonLine) }},
+		"知らないキーが二度":                 {`{"id":1,"future":1,"future":2}`, `{"id":1}`, func() any { return new(jsonLine) }},
+		"union も表も持たない model":       {`{"name":"n","name":"m","lines":[]}`, `{"name":"m","lines":[]}`, func() any { return new(jsonPlain) }},
+		"入れ子の model":                {order("line", `{"id":1,"id":2}`), order("line", `{"id":2}`), func() any { return new(jsonOrder) }},
+		"省略可能な model の中":            {withExtra(`"extra":{"id":1,"id":2}`), withExtra(`"extra":{"id":2}`), func() any { return new(jsonOrder) }},
+		"配列の要素の model":              {order("lines", `[{"id":1},{"id":2,"id":3}]`), order("lines", `[{"id":1},{"id":3}]`), func() any { return new(jsonOrder) }},
+		"インデックスの model":             {`{"k":"v","k":"w"}`, `{"k":"w"}`, func() any { return new(jsonTags) }},
+		"インデックスの model（逃がした字）":      {`{"k":"v","\u006b":"w"}`, `{"k":"w"}`, func() any { return new(jsonTags) }},
+		"インデックスの model の値の model":   {`{"a":{"id":1,"id":2}}`, `{"a":{"id":2}}`, func() any { return new(map[string]jsonLine) }},
+		"union のアーム（決め手のキー）":        {`{"x":3,"y":4,"x":5}`, `{"y":4,"x":5}`, func() any { return new(jsonShape) }},
+		"union のアーム（決め手でないキー）":      {`{"id":1,"note":"a","note":"b"}`, `{"id":1,"note":"b"}`, func() any { return new(jsonShape) }},
+		"印のキーが二度（別のアームの値）":          {`{"kind":"line","kind":"list","id":7}`, `{"kind":"list","id":7}`, func() any { return new(jsonTagged) }},
+		"印のキーが二度（前の値が、どのアームの値でもない）": {`{"kind":"zzz","kind":"line","id":7}`, `{"kind":"line","id":7}`, func() any { return new(jsonTagged) }},
+		"印のキーが二度（同じ値）":              {`{"kind":"line","id":7,"kind":"line"}`, `{"id":7,"kind":"line"}`, func() any { return new(jsonTagged) }},
+		"unknown":                   {`{"n":1,"n":2}`, `{"n":2}`, func() any { return new(any) }},
+		"unknown の中の配列の中":           {`[1,{"a":[{"n":1,"n":2}]}]`, `[1,{"a":[{"n":2}]}]`, func() any { return new(any) }},
+		"フィールドの unknown":            {order("data", `{"n":1,"n":2}`), order("data", `{"n":2}`), func() any { return new(jsonOrder) }},
+		"配列の要素の unknown":            {`[1,{"n":1,"n":2}]`, `[1,{"n":2}]`, func() any { return new([]any) }},
 	} {
-		if err := UnmarshalJSON([]byte(c.in), c.into); err == nil {
-			t.Errorf("%s: 読めてしまった（入力 %s）: %#v", name, c.in, reflect.ValueOf(c.into).Elem().Interface())
+		got, want := c.into(), c.into()
+		if err := UnmarshalJSON([]byte(c.same), want); err != nil {
+			t.Fatalf("%s: 前の値を消した JSON が読めない: %v（入力 %s）", name, err, c.same)
 		}
+		if err := UnmarshalJSON([]byte(c.in), got); err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: 読んだ値 = %#v, %v, want %#v（入力 %s）", name, reflect.ValueOf(got).Elem().Interface(), err, reflect.ValueOf(want).Elem().Interface(), c.in)
+		}
+	}
+	// 後の値が、どのアームの値でもなければ、読めない値
+	var tagged0 jsonTagged
+	if err := UnmarshalJSON([]byte(`{"kind":"line","kind":"zzz","id":7}`), &tagged0); err == nil {
+		t.Errorf("印のキーの後の値が、どのアームの値でもない: 読めてしまった: %#v", tagged0)
 	}
 	// 無視するキーの値の中は、見ない。大文字と小文字の違うキー、入れ子の別のオブジェクトの同じ名前のキーは、別のキー。
 	// 文字列の値の中の、キーに見える文字も、キーではない
