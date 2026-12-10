@@ -95,3 +95,29 @@ namespace hozo.ide.review.requirements {
   export fn findUnreferenced(scope: hozo.ide.review.Scope): hozo.ide.authoring.requirements.Requirement[];
   export fn testStatus(scope: hozo.ide.review.Scope): RequirementTestStatus;
 }
+
+namespace hozo.ide.authoring.decisions {
+  model Decision {}
+  model DecisionList {}
+
+  export fn addDecision(list: DecisionList, text: string): Decision;
+  export fn editDecision(decision: Decision, text: string): Decision;
+  export fn editContext(decision: Decision, context: string): Decision;
+  export fn editConsequence(decision: Decision, consequence: string): Decision;
+  export fn editAlternatives(decision: Decision, alternatives: string[]): Decision;
+  export fn accept(decision: Decision, said: string): Decision;
+  export fn reject(decision: Decision, said: string): Decision;
+  export fn supersede(decision: Decision, successors: Decision[]): Decision;
+  export fn deprecate(decision: Decision): Decision;
+  export fn amend(decision: Decision, amended: Decision[]): Decision;
+  export fn searchDecisions(list: DecisionList, query: string): Decision[];
+  export fn linkToDecision(decision: Decision, element: hozo.ide.authoring.requirements.DesignElement);
+  export fn unlinkFromDecision(decision: Decision, element: hozo.ide.authoring.requirements.DesignElement);
+  export fn toDesign(decision: Decision): hozo.ide.authoring.requirements.DesignElement[];
+  export fn toDecision(diagram: hozo.ide.authoring.DesignDiagram): Decision[];
+}
+
+namespace hozo.ide.review.decisions {
+  export fn findProposed(scope: hozo.ide.review.Scope): hozo.ide.authoring.decisions.Decision[];
+  export fn history(decision: hozo.ide.authoring.decisions.Decision): hozo.ide.authoring.decisions.Decision[];
+}
