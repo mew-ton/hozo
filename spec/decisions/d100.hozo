@@ -1544,7 +1544,7 @@ namespace hozo.decisions {
      * @adr.alternative ブラウザで使うクレート（IR 生成、リンター、設定）だけを、WASM にできるようにする: どのクレートを画面が使うかは、
      *   画面を作るときに決まり、後から I/O を剥がすことになる
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR166;
 
     /**
@@ -1571,7 +1571,7 @@ namespace hozo.decisions {
      * @adr.alternative 画面を一つにし、裏で動くもの（ブラウザの中の WASM か、手元の `apps/ide/` か）だけを替える: 配り方も扱うものも
      *   違う二つの要求と決定が、一つの持ち主に混ざり、サンドボックスが、プロジェクトのファイルを扱う IDE の機能を抱える
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR142, Decision100.REPO_ADR143)
     REPO_ADR167;
   }
