@@ -74,10 +74,10 @@ namespace hozo.ide.authoring.requirements {
   export fn retireRequirement(requirement: Requirement, replacedBy: Requirement[]);
   export fn linkToRequirement(requirement: Requirement, element: DesignElement);
   export fn unlinkFromRequirement(requirement: Requirement, element: DesignElement);
-  export fn describeRequirement(requirement: Requirement, description: string): Requirement;
+  export fn editRequirementDescription(requirement: Requirement, description: string): Requirement;
   export fn addCategory(list: RequirementList, name: string): Category;
   export fn renameCategory(category: Category, name: string): Category;
-  export fn describeCategory(category: Category, description: string): Category;
+  export fn editCategoryDescription(category: Category, description: string): Category;
   export fn moveToCategory(requirement: Requirement, category: Category);
   export fn searchRequirements(list: RequirementList, query: string): Requirement[];
   export fn summarizeDesign(requirement: Requirement): DesignSummary;
