@@ -1,9 +1,9 @@
-// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR165）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// リポジトリ全体の決定の記録（REPO_ADR101〜REPO_ADR166）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR165 */
+  /** リポジトリ全体の決定。REPO_ADR101〜REPO_ADR166 */
   classify Decision100 of never {
     /**
      * 決定 HTTP_ADR5 で直した仕様の、直し方: サンプル `order-app` の、外の仕組みの、依頼の model の 20 のフィールドは、すべて `@http.body`（どれも `@http.post` の経路）。コーパス `tests/corpus/design` の `requestPasswordReset` の入力の model は、`PasswordResetInput`（フィールドは `@http.body email: Email` 一つ）
@@ -1408,5 +1408,23 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision100.REPO_ADR127)
     REPO_ADR165;
+
+    /**
+     * 印 adr.proposed の決定が、利用者に認められる前に、後の決定で効かなくなったら、状態の印を adr.rejected に替える。このときは、
+     * 利用者が、その決定を名指しして却下していなくてよい。
+     *
+     * @adr.context 印 adr.superseded と adr.deprecated に替えられるのは、印 adr.accepted の決定だけ（決定 REPO_ADR68）。印
+     *   adr.rejected に替えるのは、利用者が、決定を名指しして却下したときだけだった（決定 REPO_ADR134）。認められる前に効かなく
+     *   なった決定には、替えられる印がなかった。例: トランスパイラ `go-valid` の決定 GOVALID_ADR5 は、マニフェストの鍵
+     *   `requires_vocabulary` を書くプラグインを決めていたが、その鍵を、言語の決定 LANG_ADR99 がなくした。
+     * @adr.consequence この決定より前に、印 adr.proposed から adr.superseded か adr.deprecated に替えた決定は、替え直さない。
+     * @adr.alternative 印 adr.superseded か adr.deprecated に替える: 利用者が認めて効いていた決定と、認めないまま効かなくなった
+     *   決定を、印で言い分けられない
+     * @adr.alternative ケースごと消す: 採らなかった案の記録が、なくなる
+     * @adr.alternative 印 adr.proposed のまま、本文を、後の決定に合わせて書き直す: 決めた中身が変わり、前に決めていたことが読めなくなる
+     */
+    @adr.proposed
+    @adr.amends(Decision100.REPO_ADR134)
+    REPO_ADR166;
   }
 }

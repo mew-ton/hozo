@@ -42,7 +42,7 @@ namespace hozo.decisions {
      *
      * 別の案: `valid` を読むトランスパイラの、すべてに書く
      */
-    @adr.proposed
+    @adr.rejected
     GOVALID_ADR5;
 
     /**
