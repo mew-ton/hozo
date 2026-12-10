@@ -96,8 +96,8 @@ const MAX_DEPTH: usize = 128;
 
 // 読む前に、JSON の全体の字を見て、128 段を超える入れ子と、片方だけのサロゲート（対にせずに逃がした `\ud800`〜`\udfff`）を、
 // 誤りにする（約束 `Base.JSON` の「読めない JSON の字」。決定 RUST_ADR84）。`serde_json` が読み飛ばす値（無視するキーの値）の
-// 中も、ここで見る。JSON として正しいかは、見ない: 正しくない字は、後で `serde_json` が、誤りにする（ここで止まった所より
-// 前で、`serde_json` も止まる）。
+// 中も、ここで見る。JSON として正しいかは、見ない: 正しくない JSON は、ここか `serde_json` の、どちらかが誤りにする（`\u` の
+// 後ろが 16 進の 4 字でなければ、ここで見るのをやめ、`serde_json` に任せる。誤りの文は、どちらが先に止まるかで違う）。
 fn check_text(b: &[u8]) -> Result<(), serde_json::Error> {
     use serde::de::Error as _;
     let hex4 = |at: usize| -> Option<u32> {

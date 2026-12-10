@@ -117,6 +117,7 @@ const jsonMaxDepth = 128
 // jsonCheckText は、正しい JSON の全体の字を見て、128 段を超える入れ子と、片方だけのサロゲート（対にせずに逃がした
 // \ud800〜\udfff）を、error にする（約束 Base.JSON の「読めない JSON の字」）。encoding/json に渡す値の中も、無視するキーの値の中も、
 // ここで見る。encoding/json は、片方だけのサロゲートを U+FFFD に置き換え、入れ子を 10000 段まで読むので。
+// json.Valid を通った data だけを渡す: 閉じる " と、\\u の後ろの 4 字があることを前提に、範囲を確かめずに読む。
 func jsonCheckText(data []byte) error {
 	depth := 0
 	for i := 0; i < len(data); i++ {
