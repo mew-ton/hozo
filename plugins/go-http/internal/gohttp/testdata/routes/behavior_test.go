@@ -236,8 +236,8 @@ func TestNullIsAbsent(t *testing.T) {
 func TestDuplicateKeys(t *testing.T) {
 	leaves, h := newAPI()
 	body := `{"labels":{"k":"v"},"labels":{"k":"w"},"item":{"name":"x","quantity":1,"tags":[],"name":"y"}}`
-	expectJSON(t, call(t, h, "POST", "/items?dryRun=true", body, createHeaders...), 200, `{"name":"","quantity":0,"tags":null}`)
-	if c := leaves.create; !reflect.DeepEqual(c.Labels, map[string]pkgtype.Name{"k": "w"}) || c.Item.Name != "y" {
+	expectJSON(t, call(t, h, "POST", "/items?dryRun=true", body, createHeaders...), 200, `{"name":"y","quantity":1,"tags":[]}`)
+	if c := leaves.create; !reflect.DeepEqual(c.Labels, api.Labels{"k": "w"}) || c.Item.Name != "y" {
 		t.Errorf("入力 = %+v, want labels は {k: w}、item の name は y（後の値）", c)
 	}
 }
