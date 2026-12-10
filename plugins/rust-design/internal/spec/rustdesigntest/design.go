@@ -31,9 +31,9 @@ type Requirements interface {
 	//
 	// #![allow(dead_code)]
 	//
-	// /// SignInAndOrderFlowCase は、フロー flows.signInAndOrder の、E2E テストのケース: …
+	// /// SelectAndOrderFlowCase は、フロー flows.selectAndOrder の、E2E テストのケース: …
 	//
-	//	pub struct SignInAndOrderFlowCase {
+	//	pub struct SelectAndOrderFlowCase {
 	//	    …
 	//	}
 	//
@@ -77,7 +77,7 @@ type Requirements interface {
 	//   - 失敗の文面は、出さない: 失敗は、人が入れ物の中で起こす `panic!` と、`hozo_runtime::testing::Suite::finish` のもの。
 	//   - **テストの対応表**: フローか要求が一つでもあれば、`<Dir(U, N)>/hozo-tests.rust-design.json` を出す（置き場の持ち主は、`plugins/rust/spec/rust.hozo` の
 	//     `Requirement.RUST_REQ2` の「相乗りのファイル」）。行の取り方は、基底と同じ（同じ文書の `Requirement.RUST_REQ12` の「テストの対応表」。
-	//     `rustlang.TestMap` で、出した `rust_design.rs` のテキストから作る）: `name` は、フローの FQN（`flows.signInAndOrder`）と、要求の名前
+	//     `rustlang.TestMap` で、出した `rust_design.rs` のテキストから作る）: `name` は、フローの FQN（`flows.selectAndOrder`）と、要求の名前
 	//     （`design.Requirement.PRD_001`）、`lines` は、`run_flows` と `run_requirements` の中の、ケースごとのクロージャの本体。並びは、`rust_design.rs` の
 	//     行の順。
 	//   - **整形**: 自分の決まり（字下げは空白四つ。宣言の間は一行空ける）で書き、`rustfmt` は、呼ばない。基底の `mod.rs` が、相乗りのモジュールの
@@ -192,7 +192,7 @@ type Requirements interface {
 	RUSTDESIGN_REQ6(t *testing.T)
 	// RUSTDESIGN_REQ8 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ8: rust-design を並べた単位は、フローか、要求を持つ。
 	//
-	// オプション `requirements` が空の単位の warning と、単位がフローを持てば返さないことは、約束 `prd.contracts.RequirementTests.Empty`
+	// 要求が一つもない単位の warning と、単位がフローを持てば返さないことは、約束 `prd.contracts.RequirementTests.Empty`
 	// （`plugins/design/spec/prd.hozo`）。ファイルは `Requirement.RUSTDESIGN_REQ2`（出力）のとおり。仕様を断る error を一つでも返すときは、返さない。
 	// 指している設計: hozo.rustdesign.NothingToTest
 	RUSTDESIGN_REQ8(t *testing.T)
@@ -209,23 +209,22 @@ type Requirements interface {
 	// 約束 `prd.contracts.FlowTests.Run`（`plugins/design/spec/prd.hozo`）。ここが言うのは、その Rust の形。
 	//
 	// ```rust
-	// /// SignInAndOrderFlowCase は、フロー flows.signInAndOrder の、E2E テストのケース: フローの引数と、今の状態の用意と、足りない確かめ。
-	// /// フロー: サインインしてから、注文するまで
+	// /// SelectAndOrderFlowCase は、フロー flows.selectAndOrder の、E2E テストのケース: フローの引数と、今の状態の用意と、足りない確かめ。
+	// /// フロー: 選んでから、注文するまで
 	//
-	//	pub struct SignInAndOrderFlowCase {
-	//	    pub user: crate::client::UserName,
-	//	    pub item: crate::client::Item,
+	//	pub struct SelectAndOrderFlowCase {
+	//	    pub item: crate::web::Item,
 	//	    /// given は、フローを呼ぶ前に、今の状態を用意する（None なら、呼ばない）。Err を返せば、そのケースは、そこで落ちる。
 	//	    pub given: Option<Box<dyn Fn() -> Result<(), hozo_runtime::Error>>>,
 	//	    /// then は、フローが正常に終わった後に、フローが返した値を受け取り、後の状態と返り値を確かめる（None なら、呼ばない）。
-	//	    pub then: Option<Box<dyn Fn(&crate::client::Order)>>,
+	//	    pub then: Option<Box<dyn Fn(&crate::web::Order)>>,
 	//	}
 	//
 	// /// FlowCases は、フローごとの、E2E テストのケース。フローごとに、メソッド一つ（宣言順）。中身は、人か AI が書く。
 	// /// メソッドが一つでも足りない impl は、コンパイルできない。
 	//
 	//	pub trait FlowCases {
-	//	    fn sign_in_and_order(&self) -> SignInAndOrderFlowCase;
+	//	    fn select_and_order(&self) -> SelectAndOrderFlowCase;
 	//	}
 	//
 	// /// run_flows は、フローごとに、E2E テストのケースを一つずつ走らせる（呼んだテスト一つの中で。hozo_runtime::testing::Suite）。
@@ -234,14 +233,14 @@ type Requirements interface {
 	//
 	//	pub fn run_flows(ops: &dyn crate::flows::Ops, c: &dyn FlowCases) {
 	//	    let mut s = hozo_runtime::testing::Suite::new();
-	//	    s.case("flows.signInAndOrder", || {
-	//	        let k = c.sign_in_and_order();
+	//	    s.case("flows.selectAndOrder", || {
+	//	        let k = c.select_and_order();
 	//	        if let Some(given) = &k.given {
 	//	            if let Err(err) = given() {
 	//	                panic!("given: {}", err);
 	//	            }
 	//	        }
-	//	        let got = match ops.sign_in_and_order(&k.user, &k.item) {
+	//	        let got = match ops.select_and_order(&k.item) {
 	//	            Ok(got) => got,
 	//	            Err(err) => panic!("want no error, got {}", err),
 	//	        };
@@ -269,10 +268,9 @@ type Requirements interface {
 	//   - **`<Op>FlowCase`** は、フローごとに一つ（宣言順）。`<Op>` は、op 名の型の形（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`（名前））。
 	//     フィールドは、この順: フローの引数（`Op.params` の順。名前と型は、`Ops` のメソッドの引数と同じで、型は、値: `&` を付けない）、`given`、`then`。
 	//     `given` か `then` と当たる引数は、当たらなくなるまで、末尾に `_` を足す（`then_`）。人は、構造体のリテラルで書く（`given: None`）。
-	//   - **`given`** の型は `Option<Box<dyn Fn() -> Result<(), hozo_runtime::Error>>>`。状態には、テストを書く側が持っている道具（差し替えた状態の単位）で、
-	//     触れる。
+	//   - **`given`** の型は `Option<Box<dyn Fn() -> Result<(), hozo_runtime::Error>>>`。
 	//   - **`then`** の型は、値を返すフローなら `Option<Box<dyn Fn(&<戻り値>)>>`（`<戻り値>` は、`Ops` のメソッドの `Result` の中身）、返さないフローなら
-	//     `Option<Box<dyn Fn()>>`。型で、形を変えるのは、これだけ。
+	//     `Option<Box<dyn Fn()>>`。
 	//   - **`<Op>FlowCase` のコメント**は、一行目が `/// <Op>FlowCase は、フロー <FQN> の、E2E テストのケース: フローの引数と、今の状態の用意と、足りない確かめ。`。
 	//     フローの op に説明があれば、二行目から、`/// フロー: <説明>`（説明が二行以上なら、二行目から先は、行ごとに `/// ` を付けて続ける。空の行は `///`）。
 	//     `given` と `then` のフィールドのコメントは、上の例の文。返さないフローの `then` のコメントは、
@@ -346,12 +344,13 @@ type Requirements interface {
 	//
 	// 指している設計: なし
 	Traces(t *testing.T)
-	// Empty は、要求 prd.contracts.RequirementTests.Empty: 要求の分類を、並べていない単位。
+	// Empty は、要求 prd.contracts.RequirementTests.Empty: 要求を、一つも持たない単位。
 	//
-	// `requirements` が空の単位は、断らずに、warning を一つ返す: トランスパイラを並べた意味がないことを、知らせる。フローの E2E テストの口も
-	// 出すトランスパイラは、単位がフロー（約束 `FlowTests.Flows`）を持てば、warning を返さない: フローの口を出すので、トランスパイラを並べた
-	// 意味がある。並べた分類のケースが、どれも印 `prd.retired` の付いた
-	// もののときの扱いは、未決: #551。トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。
+	// 要求（`RequirementTests.Selection` が数えるケース）が一つもない単位は、断らずに、warning を一つ返す: 要求のテストの入れ物の口が出ないことを、
+	// 知らせる。`requirements` が空の単位と、並べた分類のケースが、どれも印 `prd.retired` の付いたもの（要求を、みな なくした）の単位が、当たる。
+	// 要求を、みな なくすと、要求のテストが一つも要らなくなり、見落としやすい。フローの E2E テストの口も出すトランスパイラは、単位がフロー
+	// （約束 `FlowTests.Flows`）を持てば、warning を返さない: フローの口を出すので、トランスパイラを並べた意味がある。トランスパイラが、
+	// 仕様を断る error を一つでも返すときは、この warning を返さない。
 	// 指している設計: なし
 	Empty(t *testing.T)
 	// Unreferenced は、要求 prd.contracts.RequirementTests.Unreferenced: どこからも指されていない要求。

@@ -62,7 +62,7 @@ type Requirements interface {
 	//     `// ` を付けて続ける）。
 	//   - <Op>FlowCase のフィールドは、この順: フローの引数（Op.params の順。名前は、フィールド名と同じ決まりで、Given、Then と当たれば、
 	//     末尾に _。型は、引数の型）、Given、Then。
-	//   - Given は func(ctx context.Context) error（nil なら、呼ばない）。状態には、テストを書く側が持っている道具（差し替えた状態の単位）で、触れる。
+	//   - Given は func(ctx context.Context) error（nil なら、呼ばない）。
 	//   - Given か、フローが失敗を返せば、t.Fatalf で、そのテストを止める。例外の道は、入口ごとの、結果ごとのケース（plugins/go-http/spec/go-http.hozo の
 	//     Requirement.GOHTTP_REQ4（インテグレーションテストの口））が、確かめる。
 	//   - Then（nil なら、呼ばない）は、値を返すフローなら func(t *testing.T, got <結果の型>)、返さないフローなら func(t *testing.T)。
@@ -167,8 +167,9 @@ type Requirements interface {
 	GODESIGN_REQ12(t *testing.T)
 	// GODESIGN_REQ13 は、要求 hozo.godesign.Requirement.GODESIGN_REQ13: go-design を並べた単位の名前空間は、フローか、要求を持つ。
 	//
-	// オプション requirements が空の単位の warning と、単位がフローを持てば返さないことは、約束 prd.contracts.RequirementTests.Empty
-	// （plugins/design/spec/prd.hozo）。フローも要求もない単位は、ファイルを、出さない。断る error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。基底のオプション module が
+	// 要求が一つもない単位の warning と、単位がフローを持てば返さないことは、約束 prd.contracts.RequirementTests.Empty
+	// （plugins/design/spec/prd.hozo）。出すファイルは、Requirement.GODESIGN_REQ1（対象）のとおり（フローがなく、オプション requirements が空の単位は、
+	// ファイルを出さない）。断る error は、Requirement.GODESIGN_REQ6〜GODESIGN_REQ12。基底のオプション module が
 	// ないときも、この warning は、返す。
 	// 指している設計: hozo.godesign.NothingToTest
 	GODESIGN_REQ13(t *testing.T)
@@ -205,12 +206,13 @@ type Requirements interface {
 	//
 	// 指している設計: なし
 	Traces(t *testing.T)
-	// Empty は、要求 prd.contracts.RequirementTests.Empty: 要求の分類を、並べていない単位。
+	// Empty は、要求 prd.contracts.RequirementTests.Empty: 要求を、一つも持たない単位。
 	//
-	// `requirements` が空の単位は、断らずに、warning を一つ返す: トランスパイラを並べた意味がないことを、知らせる。フローの E2E テストの口も
-	// 出すトランスパイラは、単位がフロー（約束 `FlowTests.Flows`）を持てば、warning を返さない: フローの口を出すので、トランスパイラを並べた
-	// 意味がある。並べた分類のケースが、どれも印 `prd.retired` の付いた
-	// もののときの扱いは、未決: #551。トランスパイラが、仕様を断る error を一つでも返すときは、この warning を返さない。
+	// 要求（`RequirementTests.Selection` が数えるケース）が一つもない単位は、断らずに、warning を一つ返す: 要求のテストの入れ物の口が出ないことを、
+	// 知らせる。`requirements` が空の単位と、並べた分類のケースが、どれも印 `prd.retired` の付いたもの（要求を、みな なくした）の単位が、当たる。
+	// 要求を、みな なくすと、要求のテストが一つも要らなくなり、見落としやすい。フローの E2E テストの口も出すトランスパイラは、単位がフロー
+	// （約束 `FlowTests.Flows`）を持てば、warning を返さない: フローの口を出すので、トランスパイラを並べた意味がある。トランスパイラが、
+	// 仕様を断る error を一つでも返すときは、この warning を返さない。
 	// 指している設計: なし
 	Empty(t *testing.T)
 	// Unreferenced は、要求 prd.contracts.RequirementTests.Unreferenced: どこからも指されていない要求。
