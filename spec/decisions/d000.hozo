@@ -94,7 +94,7 @@ namespace hozo.decisions {
     REPO_ADR11;
 
     /**
-     * LANG_ADR20、DB_ADR1〜DB_ADR4、GOSQL_ADR1、GOSQL_ADR2、MAIN_ADR39、LANG_ADR21、GO_ADR19、MAIN_ADR40 は、文書とサンプルが実装より先にある（REPO_ADR7、REPO_ADR11 の当てはめ）。サンプル `shop-server` の `store` を、デコレータの形に書き直す: 二つの効果を一つのトランザクションで行う `store.placeOrder`（注文と、その通知の記録）を足し、`store.addOrder` / `store.addNotification` と `server.notify` をなくす。`store.findSession` は `type.Token` を取り、トークンのない要求は、`server` の分類 `Credential` が、`store` を呼ぶ前に断る（GOSQL_ADR1 の当てはめ）。`TestSamples` は、文書の版（`docs/ir.md`「版」）が今の hozoc の版より先にある間、`check` と `transpilers/*` を、版を名指しして飛ばす
+     * LANG_ADR20、DB_ADR1〜DB_ADR4、GOSQL_ADR1、GOSQL_ADR2、MAIN_ADR39、LANG_ADR21、GO_ADR19 は、文書とサンプルが実装より先にある（REPO_ADR7、REPO_ADR11 の当てはめ）。サンプル `shop-server` の `store` を、デコレータの形に書き直す: 二つの効果を一つのトランザクションで行う `store.placeOrder`（注文と、その通知の記録）を足し、`store.addOrder` / `store.addNotification` と `server.notify` をなくす。`store.findSession` は `type.Token` を取り、トークンのない要求は、`server` の分類 `Credential` が、`store` を呼ぶ前に断る（GOSQL_ADR1 の当てはめ）。`TestSamples` は、文書の版（`docs/ir.md`「版」）が今の hozoc の版より先にある間、`check` と `transpilers/*` を、版を名指しして飛ばす
      *
      * 持ち主: `tests/samples/shop-server/README.md`「まだないもの」、`tests/samples/README.md`「飛ばす条件」「移行の間」、`docs/requirements.md`「作り直しの段階」の R3
      */
@@ -102,7 +102,7 @@ namespace hozo.decisions {
     REPO_ADR12;
 
     /**
-     * LANG_ADR22、DB_ADR5、DB_ADR6、GOSQL_ADR3、HTTP_ADR2、GOHTTP_ADR1、GOCLI_ADR2、GOHTTP_ADR2、GOSQL_ADR4、GOHTTP_ADR3 も、文書とサンプルが実装より先にある（REPO_ADR12 と同じ段階 R3 に入れる）。版は 0.5 のまま（言語と IR は変えない: 省ける引数と、予約語のデコレータ名は、すでにある）。語彙のファイル（`vocab/db.hozo`、`vocab/http.hozo`、`plugins/go-cli/cli.hozo`）と、今の語彙で書いてある仕様（リポジトリ直下の `cli.hozo` の `@cli.arg`、コーパスと規則のテストの `@db state …` など）は、実装と一緒に直す。サンプル `shop-server` は、表の model にしまい方を、状態に `@db.table` を書き、`server.LoginInput` の本文を `@http.bodyObj` にし（通信の形は変わらない）、`server.PlaceOrderInput` の `@http.body lines` は項目の形になる（本文が、配列そのものから `{"lines":[…]}` に変わる）。省略可能な戻り値の経路 `GET /orders/latest`（`server.getLatestOrder`）を足す
+     * LANG_ADR22、DB_ADR5、DB_ADR6、GOSQL_ADR3、HTTP_ADR2、GOHTTP_ADR1、GOCLI_ADR2、GOHTTP_ADR2、GOHTTP_ADR3 も、文書とサンプルが実装より先にある（REPO_ADR12 と同じ段階 R3 に入れる）。版は 0.5 のまま（言語と IR は変えない: 省ける引数と、予約語のデコレータ名は、すでにある）。語彙のファイル（`vocab/db.hozo`、`vocab/http.hozo`、`plugins/go-cli/cli.hozo`）と、今の語彙で書いてある仕様（リポジトリ直下の `cli.hozo` の `@cli.arg`、コーパスと規則のテストの `@db state …` など）は、実装と一緒に直す。サンプル `shop-server` は、表の model にしまい方を、状態に `@db.table` を書き、`server.LoginInput` の本文を `@http.bodyObj` にし（通信の形は変わらない）、`server.PlaceOrderInput` の `@http.body lines` は項目の形になる（本文が、配列そのものから `{"lines":[…]}` に変わる）。省略可能な戻り値の経路 `GET /orders/latest`（`server.getLatestOrder`）を足す
      *
      * 持ち主: `docs/requirements.md`「作り直しの段階」の R3、`tests/samples/shop-server/README.md`「まだないもの」「下書きから変えたこと」
      */
@@ -120,7 +120,7 @@ namespace hozo.decisions {
     REPO_ADR14;
 
     /**
-     * MAIN_ADR41〜MAIN_ADR43、LANG_ADR23、DB_ADR8、GOSQL_ADR6、GOSQL_ADR7 も、文書とサンプルが実装より先にある（REPO_ADR7、REPO_ADR11 の当てはめ。段階 R4）。サンプル `shop-server` は、節の区切りを `,` にし（`server.placeOrder` の `throws type.Unauthorized, type.NotificationFailed`）、`store` の四つの読む op を、名前を付けた `read`（`userByEmail`、`userById`、`sessionByToken`、`ordersOfUser`）と `@db.reads` の二段に書き直す。振る舞いも、通信の形も、変わらない。期待する出力で変わるのは、`gen/store/db.go` の、四つの読む op のコメントの行だけ
+     * MAIN_ADR41〜MAIN_ADR43、LANG_ADR23、DB_ADR8、GOSQL_ADR6 も、文書とサンプルが実装より先にある（REPO_ADR7、REPO_ADR11 の当てはめ。段階 R4）。サンプル `shop-server` は、節の区切りを `,` にし（`server.placeOrder` の `throws type.Unauthorized, type.NotificationFailed`）、`store` の四つの読む op を、名前を付けた `read`（`userByEmail`、`userById`、`sessionByToken`、`ordersOfUser`）と `@db.reads` の二段に書き直す。振る舞いも、通信の形も、変わらない。期待する出力で変わるのは、`gen/store/db.go` の、四つの読む op のコメントの行だけ
      *
      * 持ち主: `docs/requirements.md`「作り直しの段階」の R4、`tests/samples/shop-server/README.md`「下書きから変えたこと」、`tests/samples/README.md`「移行の間」
      */
@@ -128,21 +128,13 @@ namespace hozo.decisions {
     REPO_ADR15;
 
     /**
-     * LANG_ADR24、MAIN_ADR44、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8、GOSQL_ADR10 も、文書とサンプルが実装より先にある（REPO_ADR7、REPO_ADR11 の当てはめ。段階 R4）。REPO_ADR15 を置き換える。サンプル `shop-server` の `store` は、五つの `read`（`userByEmail`、`userById`、`sessionByToken`、`ordersOfUser`、`latestOrderOf`）と五つの効果が中身を持ち、九つの op は、それを呼ぶ配線。`placeOrder` は、二つの効果を呼ぶ配線に `@db.transaction` を付けたもの（REPO_ADR12 の、`@db.effects(createOrder, notifyUser)` の葉を置き換える）。`server` の、人が書く葉 `latestOf` は、なくす: いちばん新しい注文は、`@db.find` と `@db.latest("placedAt")` の `read` が引く（「一覧の最後」から「`placedAt` がいちばん新しい」に変わる）。`gen/store` と `gen/storemem` の基底のファイルは、継ぎ目の有無で、`ops.go` と `wiring.go` が違う。メモリの上の単位（`@db.transaction` を読むトランスパイラがいない）では、`placeOrder` は一つのトランザクションではない
+     * LANG_ADR24、MAIN_ADR44、DB_ADR9〜DB_ADR12、GOSQL_ADR8、GO_ADR21、GOSQL_ADR9、GOHTTP_ADR8 も、文書とサンプルが実装より先にある（REPO_ADR7、REPO_ADR11 の当てはめ。段階 R4）。REPO_ADR15 を置き換える。サンプル `shop-server` の `store` は、五つの `read`（`userByEmail`、`userById`、`sessionByToken`、`ordersOfUser`、`latestOrderOf`）と五つの効果が中身を持ち、九つの op は、それを呼ぶ配線。`placeOrder` は、二つの効果を呼ぶ配線に `@db.transaction` を付けたもの（REPO_ADR12 の、`@db.effects(createOrder, notifyUser)` の葉を置き換える）。`server` の、人が書く葉 `latestOf` は、なくす: いちばん新しい注文は、`@db.find` と `@db.latest("placedAt")` の `read` が引く（「一覧の最後」から「`placedAt` がいちばん新しい」に変わる）。`gen/store` と `gen/storemem` の基底のファイルは、継ぎ目の有無で、`ops.go` と `wiring.go` が違う。メモリの上の単位（`@db.transaction` を読むトランスパイラがいない）では、`placeOrder` は一つのトランザクションではない
      *
      * 持ち主: `docs/requirements.md`「作り直しの段階」の R4、`tests/samples/shop-server/README.md`「下書きから変えたこと」、`tests/samples/README.md`「移行の間」
      */
     @adr.accepted
     @adr.amends(Decision000.REPO_ADR12)
     REPO_ADR16;
-
-    /**
-     * LANG_ADR25、GO_ADR22、GO_ADR23 も、文書とサンプルが実装より先にある（REPO_ADR7、REPO_ADR11 の当てはめ。段階 R5）。サンプル `shop-server` は、仕様（`.hozo`）を変えない。期待する出力で変わるのは、基底のファイルの、`server` の七つの葉（`checkPassword`、`newSession`、`toPublicUser`、`requireFresh`、`pageOf`、`newOrder`、`composeNotice`）のメソッドと、それを呼ぶ配線の行、`<Ns>Ops` のコメント。人が書く葉の実装（`app/leaves.go`）は、七つとも `ctx` を取り、`error` を返す。hozoc 自身では、葉 `collectOutputs` が `ctx` を取る。`hozoc` の外から見える振る舞いは、変わらない
-     *
-     * 持ち主: `docs/requirements.md`「作り直しの段階」の R5、`tests/samples/shop-server/README.md`「下書きから変えたこと」、`docs/cli.md`「手で書くもの」
-     */
-    @adr.accepted
-    REPO_ADR17;
 
     /**
      * 文書が「設計書」と呼んできた `mew-ton/drafts` の `hozo/README.md` は、設計書ではない: この言語の出発点になった、粗いアイデアの集まりで、実装を始めた時点で古くなっていて、保守しない。仕様の持ち主は、このリポジトリの `docs/`。「設計書」と「§n」は、考えの出どころを指す呼び名として残す。設計書へ返すことはなく、設計書との違いを追う一覧も持たない: 節「設計書へ返すこと」（この文書、`docs/requirements.md`、`docs/grammar.md`）と、`docs/requirements.md`「設計書の置き場」（設計書を `docs/design.md` に移す推奨）は、なくした。S の表は、設計書を書き換える予定ではなく、設計書の案から離れた決定の記録として残す（見出しは「設計書から離れた決定」。番号は変えない）。この表と S の表の行にある、設計書を変える・変えないという言い方（MAIN_ADR41、MAIN_ADR44、MAIN_ADR305 など）は、書き直さない: 「設計書の案から離れた（離れない）」と読み、設計書そのものを変えることは意味しない
@@ -585,20 +577,6 @@ namespace hozo.decisions {
     REPO_ADR69;
 
     /**
-     * docs/README.md「書き方」から、docs/decisions.md の書き方（「決定と持ち主の一覧で、理由は持たない」）を、消す。
-     * 決めた理由は、決定に置く（旧 D534 からは decisions.hozo）、とだけ言う。
-     *
-     * @adr.context docs/decisions.md の行の多くは、理由を持っていて、文書と食い違っていた。docs/decisions.md は REPO_ADR67 で閉じ（REPO_ADR67）、
-     *   もう書かないので、docs の側から、その書き方を指示するのは、変。旧 D533 までの行は、書き直さない。
-     * @adr.alternative 一文を、実際に合わせて「決定と、決めた時点の理由を持つ」に直す（こちらの勧め）
-     * @adr.alternative そのままにし、#174 で考える
-     * @adr.said なおす
-     * @adr.said というか,docs から消えるものの書き方をdocs で指示するのも変だ
-     */
-    @adr.accepted
-    REPO_ADR70;
-
-    /**
      * docs/decisions.md を、なくす。REPO_ADR67 の「旧 D533 までの行は、この表が持ち主のまま（移すのは #174）」を、直す。
      * 「決めたこと」の 533 行と、「設計書から離れた決定」MAIN_ADR297〜MAIN_ADR301、GO_ADR67、MAIN_ADR302〜MAIN_ADR305、GO_ADR68、MAIN_ADR306、REPO_ADR126、MAIN_ADR307〜MAIN_ADR323 は、decisions/ のケースに移す。番号の百の位ごとに、ファイルを一つ、分類を一つ
      * （d000.hozo の Decision000 〜 d500.hozo の Decision500。S は s.hozo の DecisionS）。語彙 adr の宣言は decisions/adr.hozo。
@@ -628,30 +606,6 @@ namespace hozo.decisions {
     REPO_ADR71;
 
     /**
-     * REPO_ADR71 で移したときの、細部: ケースは、番号の順に並べる（docs/decisions.md の表は、GO_ADR1 の後に GO_ADR7 が来るなど、番号の順ではなかった）。
-     * 番号のない、確かめていない三つ（WriteWithoutCi ほか）は、decisions/unnumbered.hozo の分類 DecisionUnnumbered に置く。
-     * 前に写していた REPO_ADR51、MAIN_ADR160、DESIGN_ADR19、REPO_ADR52、MAIN_ADR161〜MAIN_ADR167、DESIGN_ADR20、MAIN_ADR168、DESIGN_ADR21、MAIN_ADR169、MAIN_ADR170 と、MAIN_ADR139、REPO_ADR67 の、タグに分けた写しは、もとの行の文章に、置き換えた（中身は、行にあったもの）。
-     * 写しに付けていた印（MAIN_ADR161 → MAIN_ADR139、MAIN_ADR168 → MAIN_ADR167、DESIGN_ADR21 → DESIGN_ADR20 の @adr.amends）は、残した。
-     * CLAUDE.md の見出し「決定は、decisions.hozo に足す」は、「決定は、decisions/ に足す」に、付け直した（REPO_ADR67 の本文の中の、もとの見出しの名前は、書き直さない）。
-     *
-     * @adr.context 番号の順なら、百の位のファイルの中で、番号から、場所が決まる。
-     */
-    @adr.proposed
-    REPO_ADR72;
-
-    /**
-     * REPO_ADR71 で付けた状態の印は、「置き換え」という語を含む行（110 ほど）だけを読んで、決めた。
-     * 「閉じる」「直す」「足す」など、ほかの語で、前の決定を変えた行は、読んでいない: 印は @adr.accepted のままで、@adr.amends を付けていない。
-     * 「N を置き換える」と、決定を丸ごと言う行は、N に @adr.superseded を付け、「N の『…』を置き換える」と、一部を言う行は、@adr.amends(N) を付けた。
-     * 置き換える先が、決定ではなく、文書の文やコードの名前の行（MAIN_ADR41、DB_ADR8 の後半、LANG_ADR62、VALID_ADR2 など）には、何も付けていない。
-     *
-     * @adr.context 115 行のほかの行まで読むのは、533 行を、すべて読むことになる。読んでいない範囲を、ここで言っておけば、後で、足せる。
-     * @adr.alternative 533 行を、すべて読む
-     */
-    @adr.superseded(Decision000.REPO_ADR76)
-    REPO_ADR73;
-
-    /**
      * 移した決定の本文の最後の「持ち主: …」は、持ち主がコードで自明なら、省いてよい。
      * REPO_ADR71 の「持ち主の列は、本文の最後に足す」と、REPO_ADR68 の「本文は、書き直さない」の、一部を直す。
      *
@@ -678,26 +632,9 @@ namespace hozo.decisions {
     REPO_ADR75;
 
     /**
-     * REPO_ADR73 で読まなかった行（「置き換え」の語を使わず、「言い直す」「閉じる」「直す」「足す」「やめる」「取りやめる」「なくす」「変える」
-     * 「戻す」などで、前の決定を変えた行）も読み、状態の印と、一部を直す印を、付ける。
-     * 丸ごと置き換えた: LANG_ADR20 ← LANG_ADR22（「一つの原則に言い直す」）。
-     * 一部を直す（新しい側に @adr.amends）: GO_ADR18 → MAIN_ADR36、LANG_ADR22 → LANG_ADR20、GOHTTP_ADR1 → HTTP_ADR1、GOHTTP_ADR2 → GO_ADR18、HTTP_ADR3・GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR7、GOSQL_ADR5・REPO_ADR14 → GOHTTP_ADR3（GOHTTP_ADR3 の未決を閉じる）、
-     * MAIN_ADR97 → MAIN_ADR59、MAIN_ADR98 → MAIN_ADR61、MAIN_ADR101 → MAIN_ADR68、MAIN_ADR102 → MAIN_ADR68・MAIN_ADR90、MAIN_ADR104 → MAIN_ADR102、REPO_ADR44 → MAIN_ADR93、MAIN_ADR122 → MAIN_ADR116、REPO_ADR45 → REPO_ADR35、
-     * LANG_ADR60 → LANG_ADR1、GO_ADR29 → LANG_ADR46、LANG_ADR65 → LANG_ADR60、MAIN_ADR151 → MAIN_ADR129、BROWSER_ADR1 → MAIN_ADR154、MAIN_ADR158 → MAIN_ADR148、MAIN_ADR159 → MAIN_ADR129、MAIN_ADR172 → LANG_ADR67、REPO_ADR55 → REPO_ADR54、REPO_ADR56 → REPO_ADR55、REPO_ADR57 → REPO_ADR54、
-     * REPO_ADR58 → REPO_ADR57、REPO_ADR59 → REPO_ADR54、REPO_ADR61 → REPO_ADR56、REPO_ADR62 → REPO_ADR60、MAIN_ADR176 → LANG_ADR78、MAIN_ADR180 → MAIN_ADR171、MAIN_ADR187 → MAIN_ADR171、REPO_ADR65 → REPO_ADR63、MAIN_ADR191 → MAIN_ADR181・MAIN_ADR187、MAIN_ADR192 → MAIN_ADR191。
-     * 前の決定を「変えない」「そのまま」と言うだけの行、後で見直すと言うだけの行（LANG_ADR36 など）、決定ではないもの
-     * （文書の文、規則の ID、案）を変える行には、付けていない。
-     *
-     * @adr.context REPO_ADR73 のままだと、印だけを見る道具が、一部を直された決定を、直されていないと読む。
-     * @adr.said supersededも頼むー
-     */
-    @adr.proposed
-    REPO_ADR76;
-
-    /**
      * REPO_ADR74 を、置き換えた決定にも当てる: 移した決定の「持ち主: …」が、置き換えた決定の番号だけで、その決定の @adr.superseded(…) が、
      * 同じ決定を指していれば、持ち主の行を省く。当てはめたのは、MAIN_ADR3、GO_ADR1、LANG_ADR11、GO_ADR6、GO_ADR7、GO_ADR9、GO_ADR15。
-     * MAIN_ADR23（持ち主: MAIN_ADR12。MAIN_ADR12 を指す印がない）と、DB_ADR2（持ち主: 同上）は、残した。
+     * MAIN_ADR12 と同じ決定として、番号だけを残していた決定（持ち主: MAIN_ADR12。MAIN_ADR12 を指す印がない）と、DB_ADR2（持ち主: 同上）は、残した。
      *
      * @adr.context 置き換えた決定は、@adr.superseded(…) が、コードで言っている。持ち主の行にも書くと、二か所になる。
      * @adr.said supersededも頼むー
@@ -710,7 +647,7 @@ namespace hozo.decisions {
     /**
      * docs/open.md「聞かずに決めて、確かめていない決定」の行（232 行）を、decisions/ に移し、その見出しを、なくす。
      * 一行を、一つの決定にし、入れるときに、番号を振る（REPO_ADR69）: 旧 D555〜旧 D786。状態の印は、どれも @adr.proposed。
-     * 本文の形は、REPO_ADR71 の当てはめ: 「決めたこと」の列を本文に、「別の案」の列（「—」でなければ）を、本文の後ろに足す。REPO_ADR79 の書き直しのほかは、行の文章のまま。
+     * 本文の形は、REPO_ADR71 の当てはめ: 「決めたこと」の列を本文に、「別の案」の列（「—」でなければ）を、本文の後ろに足す。行の位置に頼る書き方（「同 N」「同上」など）を名指しに書き直したほかは、行の文章のまま。
      * 「持ち主」の列は、本文に移さない。列が名指しした文書の見出しの側が、「この節の細部は、決定 DN が決めた。」と、決定を名指しする
      * （文書の全体を名指ししていたら、「この文書の細部は、…」）。見出しが、もう決定を名指ししていれば、足さない。
      * 列が、文書の見出しでないもの（ほかの決定、.hozo、hozo.toml、Go のファイル、ディレクトリ）を名指ししていたら、その分だけを、本文の後ろの「持ち主: …」に残す。
@@ -733,44 +670,12 @@ namespace hozo.decisions {
     REPO_ADR78;
 
     /**
-     * REPO_ADR78 で移したときの、細部。
-     * 行は、表の順に、番号を振った。
-     * 一つの決定だけで読めるように、行の位置に頼る書き方を、名指しに書き直した: 「同 N」（決定の番号）は「決定 DN」、
-     * 「上の行の続き」は「決定 HTTP_ADR7 の続き」、
-     * 「この表の「`hozo.cli.build` を、真偽の値の分類で書き直したとき」の行」は「決定 MAIN_ADR283」、「この文書「…」」は「`docs/open.md`「…」」、
-     * 「上の「同 26」」「上の「同 27」」は「穴 26」「穴 27」（docs/open.md の、書けなかった所の番号）。
-     * docs/ の中からの書き方だった `ファイル.md` は、`docs/ファイル.md` にした。
-     * 「持ち主」の列の「同上」「同じ」と、頭の「同「…」」は、決定を名指しする見出しを選ぶときに、前の行の持ち主の文書と読んだ。
-     * ただし、前の行の文書に、その見出しがなかった五つ（GO_ADR38、GOHTTP_ADR12〜GOHTTP_ADR15）は、本文から、文書を選んだ。コメントを閉じる二字は、REPO_ADR71 と同じく、`*／` と書いた。
-     * 文書が、その見出しを指していたのに、表に行がなかった三つは、決定として足した（GODESIGN_ADR9、GO_ADR61、LANG_ADR98）。
-     * decisions/unnumbered.hozo の三つは、移した行の写しなので、@adr.superseded(移した決定) にした: GeneratedUnderHozo は MAIN_ADR263、
-     * WriteWithoutCi は MAIN_ADR264、FlowsInOwnFile は MAIN_ADR265。それを指していた @adr.decided(…) は、移した決定を指すように、直した。
-     *
-     * @adr.context REPO_ADR71 は、行の文章を一字も替えなかったが、もとの表は、行の並びの中で読む書き方だった。並びをなくすと、「同 N」「同上」が、指す先を失う。
-     *   unnumbered.hozo の三つを残したまま、同じ行を、番号を振って移すと、同じ決定が、二つのケースになる。
-     * @adr.alternative 行の文章を一字も替えず、adr.hozo の頭のコメントで「同 N は DN」と断る（「同上」「同「…」」は、それでは読めない）
-     * @adr.alternative unnumbered.hozo の三つの行は移さない（行が持つ、ほかの決定が、外に残る。名前を、番号に揃える機会もなくなる）
-     */
-    @adr.proposed
-    REPO_ADR79;
-
-    /**
      * サンプル `shop-server` は、`val` の数の上限（WIRE-6）を、6 にした（`max_bindings = 6`）: `server.getMyPage` が、`disjoint` のアームから値を出すための、空の `val` を含めて、六つ持つ
      *
      * 別の案: 既定（5）のままにして、`getMyPage` を、二つの op に分ける
      */
     @adr.proposed
     REPO_ADR80;
-
-    /**
-     * 記録の文書（`docs/wiring-trial.md`、サンプルの README、コーパスの README）の中の、宣言の例も、新しい綴りに直した。`decisions/` に移した決定（旧 D1〜旧 D533）の本文の例は、古い綴りのまま
-     *
-     * 別の案: 記録は、書いた時点の綴りを残す
-     *
-     * 持ち主: 決定 MAIN_ADR109
-     */
-    @adr.proposed
-    REPO_ADR81;
 
     /**
      * サンプル `shop-server` の、`type.EmailTaken` には、`@http.status` を付けない（投げる `store.addUser` は、HTTP の入口から呼ばれない: 起動とテストが呼ぶ）
@@ -795,12 +700,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     REPO_ADR84;
-
-    /**
-     * 規則のテストの置き場: STATE-9 の例は、消した。呼ぶ側の例は、TYPE-4（`ng_5`、`ok_3`）と MATCH-4（`ng_6`）に、絞り込んだ型の形の例は、TYPE-12（`ng_3`、`ok_3`）に、なくした書き方は、`SYNTAX/ng_removed_forms.hozo` に置いた
-     */
-    @adr.proposed
-    REPO_ADR85;
 
     /**
      * サンプル `shop-server` での、「口を一つ欠いた実装が、コンパイルできない」の確かめ: サンプルのテストは、口が求めるメソッドを、リフレクションで確かめる。コンパイルできないことそのものは、`plugins/go` の単体テスト（入力 `unittest`）が、生成したコードをコンパイルして確かめる
@@ -851,22 +750,6 @@ namespace hozo.decisions {
     REPO_ADR91;
 
     /**
-     * 決定 REPO_ADR47 の、サンプル `shop-server` への当てはめ: `app/both_test.go` は、残る中身（`TestOpsHoldExportedOpsOnly`）に合わせて、`app/ops_test.go` に、名前を変えた。`TestStatesFromTwoImplementations`（状態の単位を、状態ごとに、別の実装から取れる）は、消さずに、`app/onsqlite/store_test.go` に移し、メモリの側は、テストの中に書いた `memNotifications`（状態 `notifications` の単位）にした。`app/handlertest`、`app/storetest`、`app/flowtest` は、パッケージの分け方（試す相手を、組み立てる関数で受け取る）を、そのままにした。README の、前の記録（「まだないもの」の下の節と、「分かったこと」）は、書き直さず、新しい節「メモリ版の `store` をなくしたこと」が、今の形でないものを、名指しする。単位の番号は、詰めた（5〜8 が、4〜7）。`store` の配線まで通す、DB なしのテストは、作り直し（決定 LANG_ADR45、LANG_ADR46）が入るまで、ない
-     *
-     * 別の案: `both_test.go` の名前を、そのままにする。`TestStatesFromTwoImplementations` も消す（`TestHumanCompletesPluginType` が、近いことを確かめている）。三つのテストのパッケージを、`app/onsqlite` に畳む。単位の番号を、欠番にして、詰めない
-     */
-    @adr.proposed
-    REPO_ADR92;
-
-    /**
-     * サンプル `shop-server` の `TestHTTPCases` と `TestIncompleteHTTPCasesAreRejected` を、`app/onsqlite` から、`app`（`app/httpcases_test.go`）に移した。DB が、要らなくなったため。`app/handlertest/httpcases.go` は、なくした
-     *
-     * 別の案: `app/handlertest` に残す
-     */
-    @adr.proposed
-    REPO_ADR93;
-
-    /**
      * サンプル `shop-server` に足した、本体のあるデコレータの例: `server.audited`（`next(); recordAudit();`）と、それが呼ぶ葉 `server.recordAudit`。`logout` に付けた。葉は、十になった。`@rate.limited` は、プラグインが包む例として、本体のないまま。基底 `go` の単体テストに、入力 `wraps`（本体のあるデコレータの各行: 前で確かめる、後で記録する、値の引数、別の名前空間、継ぎ目との入れ子、関係ごとのデコレータのテスト）を足した
      *
      * 別の案: 例外を投げる、前で確かめる例にする（`shop-server` の、作られるインテグレーションテストに、アームの出どころが増える）
@@ -889,14 +772,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     REPO_ADR96;
-
-    /**
-     * サンプル `shop-server` の `go.mod` と `go.sum` を、`go mod tidy` で直した（`golang.org/x/sys` が v0.37.0 から v0.38.0 に）: リポジトリのモジュールが、`wazero` を通して、それを要るようになり、サンプルは、`replace` で、リポジトリのモジュールに依るので、直さないと、サンプルの中のプラグインを、ビルドできない
-     *
-     * 別の案: サンプルの中のプラグインを、サンプルとは別のモジュールにする
-     */
-    @adr.proposed
-    REPO_ADR97;
 
     /**
      * テストの、にせもののプラグインも、WASM で動かす。振る舞いを決めるファイルと、記録を、読み書きできるように、テストだけが呼べる口（`internal/plugin` の `MountForTest`。テストのプロセスでなければ、panic）で、にせものの置き場のディレクトリだけを、にせものに見せる。マニフェストからも、設定からも、コマンドからも、この口には、届かない

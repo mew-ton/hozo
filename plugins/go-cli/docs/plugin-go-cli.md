@@ -32,7 +32,7 @@
 | `cli.go` の置き場と、子の名前空間 `N.cli` | `Requirement.GOCLI_REQ12` |
 | 設定 `[emit.options.go-cli]` | `Requirement.GOCLI_REQ13` |
 
-この節の細部は、決定 HTTP_ADR11 が決めた。
+この節の細部は、決定 GOCLI_ADR8 が決めた。
 
 ## 補う値と制約
 

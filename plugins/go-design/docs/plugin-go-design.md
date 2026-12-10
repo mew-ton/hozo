@@ -34,8 +34,6 @@ warning は二つ: GODESIGN_REQ13（go-design を並べた単位の名前空間�
 - 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。置き場を求められないので、GODESIGN_REQ12 は確かめない（その要求の説明が言う）。ほかの診断は、そのときも返す。warning も、返す。
 - 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
-この節の細部は、決定 GOHTTP_ADR18 が決めた。
-
 ### 前の ID
 
 エラーコードは、前は、診断の ID（`GODESIGN-3` の形）だった。前の ID は、コミットの記録や、認めた決定の本文に出てくる。欠番は、なかった。
