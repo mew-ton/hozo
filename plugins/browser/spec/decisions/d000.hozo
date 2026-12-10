@@ -28,7 +28,7 @@ namespace hozo.decisions {
      *
      * 別の案: 使う名前空間ごとに、インデックスの model を宣言する
      */
-    @adr.proposed
+    @adr.rejected
     BROWSER_ADR3;
 
     /**
