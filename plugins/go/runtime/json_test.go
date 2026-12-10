@@ -627,6 +627,7 @@ func TestUnmarshalJSONUnreadableText(t *testing.T) {
 		"unknown の中のキー":          {`{"\udc00":1}`, new(any)},
 		"無視するキーの値":               {`{"id":1,"future":"\ud800"}`, new(jsonLine)},
 		"無視するキーの値の入れ子の中":         {`{"id":1,"future":[{"a":"\udfff"}]}`, new(jsonLine)},
+		"無視するキーの値の、下のサロゲートが二つ":   {`{"id":1,"future":"\udc00\udc00"}`, new(jsonLine)},
 		"無視するキーの名前":              {`{"id":1,"\ud800":1}`, new(jsonLine)},
 		"unknown が 129 段":        {jsonDeep(129), new(any)},
 		"unknown のオブジェクトが 129 段": {strings.Repeat(`{"a":`, 129) + "1" + strings.Repeat("}", 129), new(any)},

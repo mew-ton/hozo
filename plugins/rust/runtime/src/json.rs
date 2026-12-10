@@ -1907,6 +1907,7 @@ mod tests {
         for bad in [
             r#"{"kind":"line","id":1,"note":"\ud800"}"#.to_string(),
             r#"{"kind":"line","id":1,"future":"\ud800"}"#.to_string(),
+            r#"{"kind":"line","id":1,"future":"\udc00\udc00"}"#.to_string(),
             r#"{"kind":"line","id":1,"future":[{"a":"\udfff"}]}"#.to_string(),
             r#"{"kind":"line","id":1,"\ud800":1}"#.to_string(),
             format!(r#"{{"kind":"line","id":1,"future":{}}}"#, deep(128)),
