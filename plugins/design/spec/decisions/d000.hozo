@@ -890,18 +890,20 @@ namespace hozo.decisions {
     /**
      * 要求のテストの入れ物の口を出すトランスパイラは、要求（オプション `requirements` に並べた分類のケースのうち、印 `prd.retired` の付いていない
      * もの）が一つもない単位に、warning を一つ返す（約束 `prd.contracts.RequirementTests.Empty`）。`requirements` が空の単位も、並べた分類の
-     * ケースが、どれも印 `prd.retired` の付いたものの単位も、当たる。単位がフローを持てば返さないことと、仕様を断る error を返すときは返さない
-     * ことは、変わらない。
+     * ケースが、どれも印 `prd.retired` の付いたものの単位も、当たる。フローの口も出すトランスパイラは、単位がフローを持てば、返さない。仕様を
+     * 断る error を一つでも返すときも、返さない。warning の文面で、どちらの場合（`requirements` が空か、どれも印 `prd.retired` の付いたケースか）
+     * かを言い分けるかは、トランスパイラが決める。
      *
      * この決定が一部を直す、ほかの持ち主の決定: GODESIGN_ADR5
      *
      * @adr.context 約束 `prd.contracts.RequirementTests.Empty` は、warning の条件を「`requirements` が空」と言っていた（決定 DESIGN_ADR42。
      *   Go のトランスパイラ `go-design` の決定 GODESIGN_ADR5 も、同じ条件）。`requirements` に分類を並べても、そのケースが、どれも印
      *   `prd.retired`（なくした要求）の付いたものなら、要求は一つもなく、入れ物の口は出ない。その単位には、warning が返らなかった
-     * @adr.consequence 要求を、みな なくした単位も、warning を返す。言語ごとのトランスパイラは、warning の文面で、どちらの場合かを言い分けて
-     *   よい。出すファイルは、変わらない
+     * @adr.consequence 要求を、みな なくした単位も、warning を返す。出すファイルは、変わらない
      * @adr.alternative warning の条件を「`requirements` が空」にする: 要求を、みな なくして、要求のテストが一つも要らなくなったことが、知らされない。
      *   warning の目的（入れ物の口が出ないことを知らせる）に当たる場合を、取りこぼす
+     * @adr.alternative 要求を、みな なくした単位には、別の例外（別のエラーコード）の warning を返す: 知らせることは、入れ物の口が出ないことで、
+     *   `requirements` が空の単位と同じ。コードを分けても、受け取る人のすることは変わらず、コードが増えるだけ
      */
     @adr.amends(Decision000.DESIGN_ADR42)
     @adr.proposed
