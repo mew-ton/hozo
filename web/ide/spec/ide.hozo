@@ -72,6 +72,7 @@ namespace hozo.ide.authoring.requirements {
   export fn retireRequirement(requirement: Requirement, replacedBy: Requirement[]);
   export fn linkToRequirement(requirement: Requirement, element: DesignElement);
   export fn unlinkFromRequirement(requirement: Requirement, element: DesignElement);
+  export fn toDesign(requirement: Requirement): DesignElement[];
 }
 
 namespace hozo.ide.review.requirements {
