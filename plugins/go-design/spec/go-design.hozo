@@ -86,7 +86,7 @@ namespace hozo.godesign {
      *   `// ` を付けて続ける）。
      * - <Op>FlowCase のフィールドは、この順: フローの引数（Op.params の順。名前は、フィールド名と同じ決まりで、Given、Then と当たれば、
      *   末尾に _。型は、引数の型）、Given、Then。
-     * - Given は func(ctx context.Context) error（nil なら、呼ばない）。状態には、テストを書く側が持っている道具（差し替えた状態の単位）で、触れる。
+     * - Given は func(ctx context.Context) error（nil なら、呼ばない）。
      * - Given か、フローが失敗を返せば、t.Fatalf で、そのテストを止める。例外の道は、入口ごとの、結果ごとのケース（plugins/go-http/spec/go-http.hozo の
      *   Requirement.GOHTTP_REQ4（インテグレーションテストの口））が、確かめる。
      * - Then（nil なら、呼ばない）は、値を返すフローなら func(t *testing.T, got <結果の型>)、返さないフローなら func(t *testing.T)。

@@ -866,7 +866,7 @@ namespace hozo.decisions {
      *   だけを持つ。
      * - トランスパイラのプロジェクトは、自分の `hozo.toml` の `requirements` に `prd.contracts.FlowTests` を並べ、ケースごとのテストの口を埋める。
      *   約束のケースの名前は、約束 `prd.contracts.RequirementTests` のケースの名前と当たらない: 二つの約束を、一つの単位の `requirements` に
-     *   並べても、要求ごとのメソッドの名前が当たらない（当たる名前は、トランスパイラが断る）。
+     *   並べても、要求ごとのメソッドの名前が当たらない。
      * - 約束 `prd.contracts.RequirementTests.Empty`（`requirements` が空の単位の warning）は、フローの口も出すトランスパイラについて、単位が
      *   フローを持てば、warning を返さない、と言う。
      *

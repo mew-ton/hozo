@@ -185,7 +185,7 @@ UI が変えるのは、文面と同じ IR（`plugins/language/docs/ir.md`「こ
 | 実装の漏れは、コンパイルエラーになる | `plugins/go/spec/go.hozo` の `Requirement.GO_REQ7`（Go の基底） |
 | 閉じた分類: 宣言したケースの外の値は、誤り | `main/docs/check.md`「閉じた分類」。動かしたときの扱いは、約束 `language.contracts.Base.ClassificationError` |
 | 行の遷移: 宣言と、呼ぶ側の検査 | `main/docs/check.md`「行の遷移」 |
-| テストの口（求めるケースが欠ければ、コンパイルエラー）と、例外の出どころごとのテスト | 言語の約束 `language.contracts.Base.UnitTests`、`language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4` |
+| テストの口（求めるケースが欠ければ、コンパイルエラー）と、例外の出どころごとのテスト | 言語の約束 `language.contracts.Base.UnitTests`、`language.contracts.Base.DecoratorTests`（`plugins/language/spec/language.hozo`）、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ12`、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`plugins/go-http/spec/go-http.hozo` の `Requirement.GOHTTP_REQ4`、`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ3`、`Requirement.GODESIGN_REQ4`、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ10`、`Requirement.RUSTDESIGN_REQ3` |
 | テストの生成の残り（行の遷移の保証、アサーション）。**まだない** | 「段階」 |
 
 ### PRD の水準の記述
