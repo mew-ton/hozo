@@ -116,3 +116,8 @@ namespace c.given {
   model NewGone { note: string; }
   exception Gone: Body { return { note: "gone" }; }
 }
+
+// テストのパッケージの公開の名前どうし: 葉 leaf の、ケースの口 LeafCases と、まとめ LeafCases
+namespace c.tests {
+  fn leaf(): int;
+}
