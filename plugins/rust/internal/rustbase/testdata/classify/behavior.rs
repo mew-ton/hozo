@@ -394,3 +394,20 @@ fn wiring_calls_the_transition_on_the_classification_unit() {
     let at = DateTime::parse("2026-11-20T18:00:00Z").unwrap();
     assert_eq!(f.expire(&at).unwrap_err().fqn(), Some("app.Busy"));
 }
+
+/// Blank は、何も書いていない述語の実装: どのメソッドも、作ったままの中身（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ7 の
+/// 「作ったままの中身」）を使う。
+struct Blank;
+
+impl WarrantyKindCases for Blank {}
+
+/// 書いていない述語は、まだ中身がないことを、<分類の FQN>.<ケース> で返し、判定の関数は、最初の失敗を返す（残りの述語も、呼ぶ）。
+#[test]
+fn an_unwritten_predicate_fails_with_its_case() {
+    let err = Blank.yamada(&item()).unwrap_err();
+    assert_eq!(err.unwritten(), Some("app.WarrantyKind.Yamada"));
+    assert_eq!(err.to_string(), "app.WarrantyKind.Yamada: まだ中身がない");
+    let err = classify_warranty_kind(&Blank, &item()).unwrap_err();
+    assert_eq!(err.unwritten(), Some("app.WarrantyKind.Standard"));
+    assert!(err.classification().is_none());
+}
