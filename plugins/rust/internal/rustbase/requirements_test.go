@@ -109,9 +109,10 @@ func (requirements) Statements(t *testing.T) {
 		"block_arm_whose_value_is_a_never_call_runs_its_statements_then_fails", "nullable_some_arm_reads_the_bound_value_and_none_arm_throws")
 }
 
-// 配線の動く順: 文は、書いた順。for は、並びの順に、一回ずつ（空なら、一回も）。集めた値は、回の順
+// 配線の動く順: 文は、書いた順。for は、並びの順に、一回ずつ（空なら、一回も）。集めた値は、回の順で、一つの回の中では、文の順
+// （同じ val に集める文が、二つでも）
 func (requirements) Order(t *testing.T) {
-	behaveOnly(t, "statements", "a_for_runs_its_block_per_item_and_collects")
+	behaveOnly(t, "statements", "a_for_runs_its_block_per_item_and_collects", "two_collects_into_one_val_keep_the_order_of_rounds_and_statements")
 }
 
 // disjoint の動かし方: どのアームも、一度ずつ動く。アームの失敗は、disjoint の文の失敗で、後ろのアームは、動かない（直列）
