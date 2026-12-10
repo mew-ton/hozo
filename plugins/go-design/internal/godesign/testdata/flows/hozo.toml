@@ -37,8 +37,8 @@ out         = "gen/reqonly"
 [emit.options.go-design]
 requirements = ["design.Req"]
 
-# 並べた分類のケースが、どれも prd.retired の単位（フローがない）: メソッドのない Requirements と RunRequirements を出し、warning は返さない
-# （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ13。未決: #551）
+# 並べた分類のケースが、どれも prd.retired の単位（フローがない）: メソッドのない Requirements と RunRequirements を出し、warning を一つ返す
+# （plugins/go-design/spec/go-design.hozo の Requirement.GODESIGN_REQ13）
 [[emit]]
 namespace   = "gone"
 transpilers = ["go", "go-design"]
