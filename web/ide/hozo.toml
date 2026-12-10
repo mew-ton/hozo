@@ -1,0 +1,6 @@
+# IDE のフロントエンド（画面。決定 REPO_ADR167）の設計のプロジェクト。単位（[[emit]]）は、まだない: コードには、ならない。
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../plugins"]
+# ユースケースを書く語彙 prd（プラグイン design。plugins/design/spec/prd.hozo）
+vocabularies = ["design"]
