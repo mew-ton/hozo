@@ -1,6 +1,8 @@
-//! 制約の検証: トランスパイラ `rust-valid` が出したコードが使うもの。
+//! 制約の検証: 基底が出す確かめる口と、トランスパイラ `rust-valid` が出したコードが使うもの。
 //!
-//! 形の持ち主は、`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`。制約が、どの値を通すかの持ち主は、
+//! 確かめる口（[`Validate`]、[`ValidationError`]、[`Violation`]、[`append`]、[`finish`]）の形の持ち主は、`plugins/rust/spec/rust.hozo` の
+//! `Requirement.RUST_REQ4` の「確かめる口」。ほかの名前の形の持ち主は、`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`。
+//! 制約が、どの値を通すかの持ち主は、
 //! `plugins/valid/spec/valid.hozo` の分類 `valid.contracts.Constraint`。
 //!
 //! - 違反: [`Violation`]、[`ValidationError`]

@@ -265,7 +265,7 @@ namespace hozo.rustcli {
      * ```
      *
      * - 上は、モジュール `hozo_runtime::cli` の公開の名前の、すべて（`crate::` は `hozo_runtime::`）。誤りの型は、`hozo_runtime::ValidationError`
-     *   （`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`）を、そのまま使う。
+     *   （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」）を、そのまま使う。
      * - `main` は、`args` が空なら、全体の使い方を標準エラーに出して 64。初めの引数が `help`、`--help`、`-h` なら、全体の使い方を標準出力に出して 0。
      *   それ以外は、名前の当たるコマンドの `run` を、残りの引数で呼ぶ。当たらなければ、`unknown command "<名前>"` の誤り。
      * - 使い方の誤り（約束 `cli.contracts.Run.Arguments` の 64）は、`<prog>: <文言>` の一行と、空行と、使い方を、標準エラーに出す。文言は、

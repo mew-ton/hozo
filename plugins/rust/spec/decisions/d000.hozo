@@ -1,9 +1,9 @@
-// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR79）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 基底のトランスパイラ rust の決定の記録（RUST_ADR1〜RUST_ADR80）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR79 */
+  /** 基底のトランスパイラ rust の決定。RUST_ADR1〜RUST_ADR80 */
   classify Decision000 of never {
     /**
      * Rust のコードを出す、言語の基底のトランスパイラ `rust` の持ち物は、`plugins/rust/` に置く。
@@ -2219,5 +2219,29 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUST_ADR78)
     RUST_ADR79;
+
+    /**
+     * 確かめる口の名前の形の持ち主は、基底 `rust` の要求（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」）: トレイト
+     * `hozo_runtime::Validate`、型 `hozo_runtime::ValidationError` と `hozo_runtime::Violation`、違反をまとめる関数 `hozo_runtime::valid::append` と
+     * `hozo_runtime::valid::finish`。モジュール `hozo_runtime::valid` の、ほかの名前（`push`、`chars`、`count`、`check_format`、`Pattern`）は、`rust-valid` の
+     * 出力だけが使い、持ち主は、`rust-valid` の要求（`plugins/rust-valid/spec/rust-valid.hozo` の `Requirement.RUSTVALID_REQ6`）。
+     *
+     * この決定が一部を直す、ほかの持ち主の決定: RUSTVALID_ADR1
+     *
+     * @adr.context 決定 RUST_ADR72 は、`hozo-runtime` が、`rust-valid` の出力が使う名前を持つとし、名前の形の持ち主を `rust-valid` の要求
+     *   RUSTVALID_REQ6 にして、基底 `rust` の出力は、これらの名前を使わない、とした。決定 RUSTVALID_ADR1 も、生成したコードが使う型と関数の形の持ち主を
+     *   RUSTVALID_REQ6 とした。その後、決定 RUST_ADR78 で、基底は、どの型にも `Validate` の `impl` を出し、確かめる口を埋める相乗りが二つ以上なら
+     *   `valid::append` と `valid::finish` を呼ぶ。決定 RUST_ADR79 で、基底の `build` は、`ValidationError` を返す。相乗り `rust-cli` の出力も、
+     *   `ValidationError` と `Violation` を読む。基底の出力が使う名前の形を、単位に並べないこともある相乗りの要求が持っていた
+     * @adr.consequence `rust-valid` を並べない単位の出力が使う名前の形も、基底の要求だけで分かる。RUSTVALID_REQ6 は、`rust-valid` の出力だけが使う名前を
+     *   持ち、ほかの名前は、RUST_REQ4 を指す。`valid::append` が違反の道を前置する決まりは、基底の要求が、語彙 `valid` によらない文字列の決まりとして持つ
+     * @adr.alternative 名前の形の持ち主を、`rust-valid` の要求に置く: 基底と `rust-cli` の出力が使う名前の形を、単位に並べないこともある相乗りの文書が
+     *   持つ
+     * @adr.alternative モジュール `hozo_runtime::valid` の名前を、すべて基底の要求に置く: 基底が使わない、制約の条件のための名前（`chars`、
+     *   `check_format`、`Pattern` など）を、基底の要求が持つ
+     */
+    @adr.proposed
+    @adr.amends(Decision000.RUST_ADR72)
+    RUST_ADR80;
   }
 }

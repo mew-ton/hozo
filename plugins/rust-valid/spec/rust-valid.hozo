@@ -40,8 +40,8 @@ namespace hozo.rustvalid {
      *
      * rust-valid は、基底 `rust` の、型ごとの確かめる口を埋める相乗り（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」。決定
      * RUSTVALID_ADR9）: マニフェスト `plugins/rust-valid/hozo-plugin.toml` の `[transpiler.language_options]` に `fills = ["validate"]` を書き、N の model、
-     * scalar、union（`arms`）のどれにも、固有のメソッド `rust_valid_validate` を出す。トレイト `hozo_runtime::Validate`（`Requirement.RUSTVALID_REQ6`
-     * （違反の形））の `impl` は、基底が出し、このメソッドを呼ぶ。
+     * scalar、union（`arms`）のどれにも、固有のメソッド `rust_valid_validate` を出す。トレイト `hozo_runtime::Validate`（形の持ち主は
+     * `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の「確かめる口」）の `impl` は、基底が出し、このメソッドを呼ぶ。
      *
      * - **確かめる型**（`plugins/valid/spec/valid.hozo` の `Check.Targets`（確かめる型））のメソッドは、その型の制約を確かめる（`Requirement.RUSTVALID_REQ3`
      *   （scalar の validate）、`Requirement.RUSTVALID_REQ4`（model と union の validate））。規則の写しは、`plugins/valid/validvocab` の `Checked`（決定 VALID_ADR8）。
@@ -243,18 +243,14 @@ namespace hozo.rustvalid {
     /**
      * 違反の形。
      *
-     * rust-valid の出力と、それを呼ぶコードが使う `hozo-runtime`（`plugins/rust/runtime/`）の名前。
+     * rust-valid の出力が使う `hozo-runtime`（`plugins/rust/runtime/`）の名前のうち、rust-valid の出力だけが使うもの。確かめる口の名前（`Validate`、
+     * `ValidationError`、`Violation`、`valid::append`、`valid::finish`）の形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ4` の
+     * 「確かめる口」（決定 RUST_ADR80）。rust-valid の出力の `Violation` の `path` は、違反の道（`Check.Path`）で、`ValidationError` の `violations` は、
+     * 違反の列（`Check.Order`）。
      *
      * ```rust
-     * pub struct Violation { pub path: String, pub constraint: String }  // path は違反の道（Check.Path）。Display は "<path>: <constraint>"（path が空なら constraint だけ）
-     * pub struct ValidationError { pub violations: Vec<Violation> }     // Display は "validation failed: <違反>; <違反>"。std::error::Error。violations は違反の列（Check.Order）で、空にはならない
-     * pub trait Validate { fn validate(&self) -> Result<(), ValidationError> { Ok(()) } }  // impl は、基底 rust が、どの型にも出す（plugins/rust/spec/rust.hozo の Requirement.RUST_REQ4 の「確かめる口」）
-     * impl<T: Validate + ?Sized> Validate for Box<T>                   // 中の値の validate
-     *
      * pub mod valid {
      *     pub fn push(violations: &mut Vec<Violation>, path: &str, constraint: &str);
-     *     pub fn append(violations: &mut Vec<Violation>, path: &str, result: Result<(), ValidationError>);
-     *     pub fn finish(violations: Vec<Violation>) -> Result<(), ValidationError>;  // 空なら Ok(())
      *     pub fn chars(v: &str) -> i64;          // 文字（Unicode の符号位置）の数
      *     pub fn count<T>(v: &[T]) -> i64;       // 要素の数
      *     pub fn check_format(name: &str, v: &str) -> bool;  // valid.format の四つの形式（Constraint.VALID_REQ2）。知らない name は false
@@ -262,8 +258,7 @@ namespace hozo.rustvalid {
      * }
      * ```
      *
-     * - `Violation`、`ValidationError` の `derive` は、`Debug`、`Clone`、`PartialEq`、`Eq`。
-     * - `append(violations, path, result)` は、`result` が `Err` なら、その違反の `path` に `path` を、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の前置の規則で前置して、`violations` に足す（配列の添字とキーは、呼ぶ側が、`path` に書く）。
+     * - rust-valid の出力は、`append` の `path` に、配列の添字とキーを書く。`append` の前置の決まりは、`plugins/valid/spec/valid.hozo` の `Check.Path`（違反の道）の前置の規則と同じ。
      * - `Pattern` は、正規表現を、初めて `is_match` を呼んだときに、一度だけ作る。作れなければ、パニックする（rust-valid は、作れる正規表現だけを書く。`Requirement.RUSTVALID_REQ5`（制約の条件の、Rust の式）の「pattern」）。
      * - `check_format` の四つの形式は、`Constraint.VALID_REQ2`（形式）の表の文を、そのまま実装する（決定 RUSTVALID_ADR7。`uri` と `date-time` の表の文が決め切っていない所: 未決: #518）。
      */
