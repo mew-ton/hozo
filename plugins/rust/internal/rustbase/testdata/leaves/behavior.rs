@@ -146,12 +146,12 @@ impl Leaves for Blank {}
 #[test]
 fn an_unwritten_leaf_fails_with_its_fqn() {
     let err = Blank.normalize(&"x".to_string()).unwrap_err();
-    assert_eq!(err.unwritten(), Some("app.normalize"));
+    assert_eq!(err.unwritten_fqn(), Some("app.normalize"));
     assert_eq!(err.fqn(), None);
     assert_eq!(err.to_string(), "app.normalize: まだ中身がない");
     assert_eq!(format!("{err:?}"), "Unwritten(app.normalize)");
     assert_eq!(
-        Blank.http_get(&None).unwrap_err().unwritten(),
+        Blank.http_get(&None).unwrap_err().unwritten_fqn(),
         Some("app.HTTPGet")
     );
 }
@@ -170,5 +170,5 @@ fn a_wiring_returns_the_failure_of_an_unwritten_leaf() {
     let user = User { name: "a".into() };
     app.check(&user, &Password("b".into())).unwrap();
     let err = app.tidy(&" A ".to_string()).unwrap_err();
-    assert_eq!(err.unwritten(), Some("app.normalize"));
+    assert_eq!(err.unwritten_fqn(), Some("app.normalize"));
 }

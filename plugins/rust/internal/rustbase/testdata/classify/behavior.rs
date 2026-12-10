@@ -405,9 +405,9 @@ impl WarrantyKindCases for Blank {}
 #[test]
 fn an_unwritten_predicate_fails_with_its_case() {
     let err = Blank.yamada(&item()).unwrap_err();
-    assert_eq!(err.unwritten(), Some("app.WarrantyKind.Yamada"));
+    assert_eq!(err.unwritten_fqn(), Some("app.WarrantyKind.Yamada"));
     assert_eq!(err.to_string(), "app.WarrantyKind.Yamada: まだ中身がない");
     let err = classify_warranty_kind(&Blank, &item()).unwrap_err();
-    assert_eq!(err.unwritten(), Some("app.WarrantyKind.Standard"));
+    assert_eq!(err.unwritten_fqn(), Some("app.WarrantyKind.Standard"));
     assert!(err.classification().is_none());
 }
