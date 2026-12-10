@@ -11,11 +11,11 @@ vocabularies = ["design", "language"]
 module = "github.com/mew-ton/hozo/plugins/rust-design"
 
 # 要求ごとの、テストの入れ物の口は go-design。要求は、rust-design 自身の要求と、語彙 prd の、言語に依らない約束
-# （plugins/design/spec/prd.hozo の prd.contracts.RequirementTests）
+# （plugins/design/spec/prd.hozo の prd.contracts.RequirementTests と prd.contracts.FlowTests）
 [[emit]]
 namespace   = "hozo.rustdesign"
 transpilers = ["go", "go-design"]
 out         = "internal/spec"
 
 [emit.options.go-design]
-requirements = ["hozo.rustdesign.Requirement", "prd.contracts.RequirementTests"]
+requirements = ["hozo.rustdesign.Requirement", "prd.contracts.RequirementTests", "prd.contracts.FlowTests"]

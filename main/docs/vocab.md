@@ -86,6 +86,6 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 | `http`（サーバー） | `go-http`（`plugins/go-http/spec/go-http.hozo`） |
 | `db` | `go-sqlite`（`plugins/go-sqlite/spec/go-sqlite.hozo`） |
 | `http`（クライアント）/ `browser.localStorage` / `browser.page` | 段階 5 のプラグイン |
-| `prd`（言語に依らない決まり: 要求のテストの入れ物の口の、どのケースが要求か、指している設計、二つの warning） | 語彙のプラグイン `design`（`plugins/design/spec/prd.hozo` の約束 `prd.contracts.RequirementTests`） |
-| `prd.usecase` / `prd.business` / `prd` | `go-design`（`plugins/go-design/docs/plugin-go-design.md`）: `prd.business.flow` の op に、E2E テストの口。`prd.usecase.of` は、フローが呼べる op の印。`prd.ref` は、要求を指している設計の一覧（要求ごとの、テストの入れ物の口のコメントと、どこからも指されていない要求の warning）。Rust は `rust-design`（`plugins/rust-design/spec/rust-design.hozo`）: 要求ごとの、テストの入れ物の口だけを出し、フローを持つ単位は断る。どちらも並べない単位では、印のまま |
+| `prd`（言語に依らない決まり: 要求のテストの入れ物の口の、どのケースが要求か、指している設計、二つの warning。フローの E2E テストの口の、どの op がフローか、口の振る舞い、フローを断る条件） | 語彙のプラグイン `design`（`plugins/design/spec/prd.hozo` の約束 `prd.contracts.RequirementTests`、`prd.contracts.FlowTests`） |
+| `prd.usecase` / `prd.business` / `prd` | `go-design`（`plugins/go-design/docs/plugin-go-design.md`）: `prd.business.flow` の op に、E2E テストの口。`prd.usecase.of` は、フローが呼べる op の印。`prd.ref` は、要求を指している設計の一覧（要求ごとの、テストの入れ物の口のコメントと、どこからも指されていない要求の warning）。Rust は `rust-design`（`plugins/rust-design/spec/rust-design.hozo`）: 同じ二つの口を、Rust で出す。どちらも並べない単位では、印のまま |
 | `prd.actor` | まだ、ない。読むトランスパイラがなく、印のまま（`@hint` を持つので、CFG_REQ19 は出ない。「解釈されなくてよいデコレータ」） |
