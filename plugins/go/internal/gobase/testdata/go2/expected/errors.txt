@@ -13,6 +13,7 @@ GO_REQ16	c.seams.login	構造体 ops の名前 loginBody が当たる: New の 2
 GO_REQ16	c.states.EffectAddRow	定義のパッケージ（gen/c/states）の名前 EffectAddRow が当たる: effect c.states.addRow と model c.states.EffectAddRow（直すのは仕様の名前）
 GO_REQ16	c.states.rows	定義のパッケージ（gen/c/states）の名前 RowsState が当たる: model c.states.RowsState と 状態の単位 c.states.rows（直すのは仕様の名前）
 GO_REQ16	c.synth.PageReady	定義のパッケージ（gen/c/synth）の名前 PageReady が当たる: model c.synth.Page.Ready と model c.synth.PageReady（直すのは仕様の名前）
+GO_REQ16	c.tests.leaf	テストのパッケージ（gen/c/tests/teststest）の名前 LeafCases が当たる: 葉のケースのまとめ LeafCases と op c.tests.leaf のケースの口 LeafCases（直すのは仕様の名前）
 GO_REQ16	c.units.get	状態の単位 RowsState の名前 Get が当たる: 形で決まる問い合わせ Get と read c.units.get（直すのは仕様の名前）
 GO_REQ16	c.units.post	状態の単位 RowsState の名前 Post が当たる: 形で決まる命令 Post（配線が直に呼ぶ c.units.rows.post） と effect c.units.post（直すのは仕様の名前）
 GO_REQ16	c.units.full	状態の単位 LoadState の名前 Full が当たる: ケース Full の述語 と effect c.units.full（直すのは仕様の名前）
