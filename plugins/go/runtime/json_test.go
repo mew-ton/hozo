@@ -607,7 +607,8 @@ func TestJSONSameComparesNumbersExactly(t *testing.T) {
 func jsonDeep(n int) string { return strings.Repeat("[", n) + strings.Repeat("]", n) }
 
 // 約束 Base.JSON の「読めない JSON の字」（決定 LANG_ADR167）: 片方だけのサロゲートと、128 段を超える入れ子は、JSON の全体の
-// どこにあっても、読めない値。plugins/rust/runtime の src/json.rs の unreadable_text_is_unreadable_anywhere と、同じ値
+// どこにあっても、読めない値。plugins/rust/runtime の src/json.rs の unreadable_text_is_unreadable_anywhere と、同じ場合（入力は、
+// 読む型に合わせて違う）
 func TestUnmarshalJSONUnreadableText(t *testing.T) {
 	for name, c := range map[string]struct {
 		in   string
@@ -616,7 +617,7 @@ func TestUnmarshalJSONUnreadableText(t *testing.T) {
 		"上のサロゲートだけ":              {`"\ud800"`, new(string)},
 		"下のサロゲートだけ":              {`"\udfff"`, new(string)},
 		"上のサロゲートの後に、ほかの字":        {`"\ud800a"`, new(string)},
-		"上のサロゲートの後に、逃がしたほかの字":    {`"\ud800A"`, new(string)},
+		"上のサロゲートの後に、逃がしたほかの字":    {`"\ud800\u0041"`, new(string)},
 		"上のサロゲートが二つ":             {`"\ud800\ud800"`, new(string)},
 		"下のサロゲートが先":              {`"\udc00\ud800"`, new(string)},
 		"下のサロゲートが二つ":             {`"\udc00\udc00"`, new(string)},

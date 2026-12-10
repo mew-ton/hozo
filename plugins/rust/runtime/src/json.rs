@@ -1944,7 +1944,7 @@ mod tests {
 
     // 約束 `Base.JSON` の「読めない JSON の字」（決定 LANG_ADR167。読み方は決定 RUST_ADR84）: 片方だけのサロゲートと、
     // 128 段を超える入れ子は、JSON の全体のどこにあっても、読めない値。plugins/go/runtime の json_test.go の
-    // TestUnmarshalJSONUnreadableText と、同じ値
+    // TestUnmarshalJSONUnreadableText と、同じ場合（入力は、読む型に合わせて違う）
     #[test]
     fn unreadable_text_is_unreadable_anywhere() {
         for bad in [
@@ -1961,7 +1961,7 @@ mod tests {
             assert!(from_slice::<String>(bad.as_bytes()).is_err(), "{bad}");
         }
         let objects = |n: usize| format!("{}1{}", r#"{"a":"#.repeat(n), "}".repeat(n));
-        let either = |bad: &str| from_str::<Line>(bad).is_err() && from_slice::<Line>(bad.as_bytes()).is_err();
+        let unreadable = |bad: &str| from_str::<Line>(bad).is_err() && from_slice::<Line>(bad.as_bytes()).is_err();
         for bad in [
             r#"{"kind":"line","id":1,"note":"\ud800"}"#.to_string(),
             r#"{"kind":"line","id":1,"future":"\ud800"}"#.to_string(),
@@ -1970,7 +1970,7 @@ mod tests {
             r#"{"kind":"line","id":1,"\ud800":1}"#.to_string(),
             format!(r#"{{"kind":"line","id":1,"future":{}}}"#, deep(128)),
         ] {
-            assert!(either(&bad), "{bad:.80}");
+            assert!(unreadable(&bad), "{bad:.80}");
         }
         assert!(from_str::<BTreeMap<String, String>>(r#"{"\ud800":"v"}"#).is_err());
         for bad in [
