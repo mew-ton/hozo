@@ -46,7 +46,7 @@ namespace hozo.decisions {
      * @adr.alternative 標準の誤りの trait を実装した型を、`?` で `Error` にできるようにし、仕様の例外の方を、関数で包む: `throw` を
      *   写したコードと、例外を返す人のコードの、すべてに、包む関数が要る
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR2;
 
     /**
@@ -153,7 +153,7 @@ namespace hozo.decisions {
      *   RUST_ADR3）のに、人が書く実装すべてに、スレッドをまたげる入れ物（`Mutex` など）を、書かせることになる
      * @adr.alternative trait のメソッドが `&mut self` を取る: `Rc` で分けて持った実装を、呼べない
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR4;
 
     /**
@@ -236,7 +236,7 @@ namespace hozo.decisions {
      *   宣言の種類ごとの決まりになる
      * @adr.alternative `rustfmt` と同じ整形を、`rust` が、自分で持つ: `rustfmt` の決まりを、作り直すことになる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR5;
 
     /**
@@ -271,7 +271,7 @@ namespace hozo.decisions {
      * @adr.alternative 予約語に当たる名前を、生の識別子（`r#type`）にする: `self`、`super`、`crate`、`Self` は、生の識別子にできず、
      *   二つの決まりが要る
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR6;
 
     /**
@@ -319,7 +319,7 @@ namespace hozo.decisions {
      * @adr.alternative model を持つフィールドと、ヴァリアントの値を、輪の中かどうかによらず、すべて `Box` にする: 輪のない、
      *   ほとんどの型で、人のコードが、要らない `Box` を書くことになる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR7;
 
     /**
@@ -408,7 +408,7 @@ namespace hozo.decisions {
      * @adr.alternative 断る宣言の Rust の形を、いま決める: 使う仕様がなく、期待する出力を、確かめられない
      * @adr.alternative `try` の文ごとの形を、いま決める: 使う仕様がなく、期待する出力を、確かめられない
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR8;
 
     /**
@@ -440,7 +440,7 @@ namespace hozo.decisions {
      * @adr.alternative 宣言のコメントの、言語に依らない文を、言語の約束 `language.contracts.Base` のケースにする: 約束が、言語ごとの名前（`Impl::new`、
      *   モジュール）の読み替えを持つことになる。コメントの文を、機械で読むものは、ない
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR11;
 
     /**
@@ -460,7 +460,7 @@ namespace hozo.decisions {
      * @adr.alternative リテラルの型のフィールドを、値を一つしか持たない型のフィールドにする: フィールドごとに、型が要り、人が書く
      *   構造体のリテラルが、長くなる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR12;
 
     /**
@@ -548,7 +548,7 @@ namespace hozo.decisions {
      * @adr.alternative 重なりを断るとして、`unknown` を、木を通さず、同じキーを断りながら、じかに `serde_json::Value` に読む: 作る
      *   値は、一つで済む。JSON の値を読み取る書き方（数、文字列、配列、オブジェクトの受け方）を、木に読むものと、二つ持つことになる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.RUST_ADR7, Decision000.RUST_ADR65)
     RUST_ADR14;
 
@@ -684,7 +684,7 @@ namespace hozo.decisions {
      * @adr.consequence コメントの言う名前は、いつも、その行の下の、Rust の引数を指す。
      * @adr.alternative 名前を、決まった字で書く: 当たったときに、コメントが、別の引数を指す
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR22;
 
     /**
@@ -1042,7 +1042,7 @@ namespace hozo.decisions {
      * @adr.alternative union を絞り込む `let` には、いつも `else` を付け、その `let` に `#[allow(irrefutable_let_patterns)]` を置く:
      *   どの `let` も、同じ形になる。生成物に、lint を黙らせる属性が増え、届かない `return Err(…)` が残る
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR42;
 
     /**
@@ -1106,7 +1106,7 @@ namespace hozo.decisions {
      * @adr.alternative 絞り込んだ状態を二つ以上使うアームで、先に、状態をすべて読み、続けて、`let … else` を並べる: 読む行と、
      *   確かめる行が、離れる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR45;
 
     /**
@@ -1375,7 +1375,7 @@ namespace hozo.decisions {
      * @adr.alternative 「返らない」呼び出しを `return Err(…)` に開く: 呼ぶ先が返す例外を、呼ぶ側が知っていることになり、呼び出しを、
      *   出力に書かない
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR61;
 
     /**
@@ -1442,7 +1442,7 @@ namespace hozo.decisions {
      * @adr.alternative パッケージ hozo_runtime に、並びの要素を包み直す関数を置いて、呼ぶ: 入れ子の並びと、省略可能な要素で、
      *   渡す関数が、入れ子になり、標準のメソッドで書ける式を、ランタイムの関数で隠す
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR62;
 
     /**
@@ -1544,7 +1544,7 @@ namespace hozo.decisions {
      * @adr.alternative パッケージ hozo_runtime に、キーをすべて読み飛ばす関数を足して、呼ぶ: フィールドのない model のためだけの
      *   関数が、ランタイムに増える
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR65;
 
     /**
@@ -1634,7 +1634,7 @@ namespace hozo.decisions {
      *   ライブラリの、内部の印が出る
      */
     @adr.amends(Decision000.RUST_ADR14)
-    @adr.proposed
+    @adr.accepted
     RUST_ADR68;
 
     /**
@@ -1666,7 +1666,7 @@ namespace hozo.decisions {
      *   import が輪になり、Go のテストは、輪を許さない
      * @adr.alternative 相乗りが、`rust.hozo` の規則を、自分のコードに書き写す: 規則を変えたとき、写しが、ずれる
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR69;
 
     /**
@@ -1705,7 +1705,7 @@ namespace hozo.decisions {
      *   モジュールだけを外せない
      */
     @adr.amends(Decision000.RUST_ADR5)
-    @adr.proposed
+    @adr.accepted
     RUST_ADR70;
 
     /**
@@ -1782,7 +1782,7 @@ namespace hozo.decisions {
      *   確かめと二重に確かめる。人のコードと `Cargo.toml` が作る輪は、どのみち `cargo` が見つける
      */
     @adr.amends(Decision000.RUST_ADR5, Decision000.RUST_ADR12)
-    @adr.proposed
+    @adr.accepted
     RUST_ADR71;
 
     /**
@@ -1863,7 +1863,7 @@ namespace hozo.decisions {
      * @adr.alternative モジュール `hozo_runtime::valid` の名前を、すべて基底の要求に置く: 基底が使わない、制約の条件のための名前（`chars`、
      *   `check_format`、`Pattern` など）を、基底の要求が持つ
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.RUST_ADR7)
     RUST_ADR72;
 
@@ -1937,7 +1937,7 @@ namespace hozo.decisions {
      * @adr.alternative 結果ごとのケース（`<D>Case`）が、継ぎ目の実装と一緒に、呼ぶ値も持つ: 一つのデコレータを、引数の型の違う op に
      *   付けられるので、ケースの型が、op ごとに分かれ、ケースの数が、op の数だけ増える
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR74;
 
     /**
@@ -1992,7 +1992,7 @@ namespace hozo.decisions {
      * @adr.alternative `new_ops` が、`std::rc::Rc<dyn Ops>` を返す: `Impl` の内部の op のメソッドは
      *   `pub(crate)` で、クレートの外からは、もともと呼べない
      */
-    @adr.proposed
+    @adr.accepted
     RUST_ADR76;
 
     /**
@@ -2102,7 +2102,7 @@ namespace hozo.decisions {
      * @adr.alternative 仕上げる関数が、フィールドを、引数として一つずつ受け取る（`User::build(name, email)`）: Rust の関数の引数には名前がなく、
      *   同じ型のフィールドの並びを取り違えても、コンパイルが通る
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.RUST_ADR72)
     RUST_ADR78;
     /**
@@ -2143,7 +2143,93 @@ namespace hozo.decisions {
      *   コンパイルエラーでなく、実行の時の失敗になる
      */
     @adr.amends(Decision000.RUST_ADR4)
-    @adr.proposed
+    @adr.accepted
     RUST_ADR83;
+
+    /**
+     * 基底 `rust` は、別のプロジェクトから読んだ宣言（設定 `[hozo].projects` で読んだ、IR の `project` を持つ宣言）の型を、相手の
+     * プロジェクトの単位の出力のパスで指す。出力は、しない（相手のプロジェクトが出す）。
+     *
+     * - **置き場**: 宣言が `project = i` を持ち、名前空間が M なら、`Program.projects[i].namespaces[M]` のうち、基底が `rust` の、
+     *   最初の単位の出力。
+     * - **パス**: 置き場の単位のオプション `source_dir` は、相手のルートからの相対パスなので、`Program.projects[i].dir` とつないで、
+     *   読む側のルートからのパスにする。その後は、同じプロジェクトの、別の名前空間の型と、同じ決まり（決定 RUST_ADR71）: クレートは、
+     *   `source_dir` の場所ごとに一つで、読む側の出力と同じ場所なら `crate::…`、違う場所なら、置き場の単位のオプション `crate` で始める。
+     *
+     * ```toml
+     * # ../common/hozo.toml（相手）
+     * [options.rust]
+     * crate = "hozo_common"
+     *
+     * [[emit]]
+     * namespace   = "common"
+     * transpilers = ["rust"]
+     * out         = "src/generated/common"
+     * ```
+     *
+     * ```rust
+     * // 読む側（projects = ["../common"]）の出力。相手の source_dir は ../common/src で、読む側の src と違う場所
+     * pub struct Item {
+     *     pub price: hozo_common::generated::common::Money,
+     * }
+     * ```
+     *
+     * - 置き場の単位が `crate` を書いていない設定と、`crate` が、クレートの区切りと食い違う設定は、`Requirement.RUST_REQ20` が断る
+     *   （同じプロジェクトの、別のクレートの型と、同じ断り方）。メッセージに、相手のディレクトリを示す。
+     * - 述語で決まる、相手の分類（判定の関数、enum、述語の trait）も、同じパスで指す。
+     * - 相手の op を、配線から呼ぶ形は、同じプロジェクトの、別の名前空間の op と同じ: 読む側の出力が、trait `<M>Ops`（呼ぶ op だけ）を
+     *   持ち、`Impl::new` が、その実装を受け取る。相手の出力の `Impl` を渡す `impl <M>Ops for …` は、組み立てる人が書く。
+     *
+     * @adr.context 設定 `[hozo].projects` は、別のプロジェクト（別のディレクトリの `hozo.toml`）の `export` の宣言を読ませ、IR は、その
+     *   宣言に `project` を付け、相手の単位の設定を `Program.projects[i].namespaces` で運ぶ（決定 LANG_ADR496）。相手の宣言の
+     *   コードは、相手のプロジェクトが出す。基底 `rust` は、別の名前空間の型の置き場を、`View.namespaces`（読む側の単位）からだけ
+     *   引いていて、相手の宣言を使う出力は、置き場がないという、生成器の不具合の診断（`RUST-INTERNAL`）になっていた。
+     * @adr.consequence 別のプロジェクトで、別のクレートの型と op を、読む側の Rust の出力が使える。相手の単位は、別のクレートなら、
+     *   `crate` を書く。使う側の `Cargo.toml` の依存と、相手のクレートの `pub mod` の宣言は、同じプロジェクトの別のクレートの
+     *   ときと同じに、人が書く。相乗りは、`plugins/rust/rustlang` の `Types.Ref` と `HomeOfDecl` で、同じ置き場を得る。
+     * @adr.alternative 別のプロジェクトの型のための、別のオプション（読む側の設定に、相手のクレートの名前を書く）を足す: クレートの
+     *   名前を、そのクレートを出す単位でなく、使う側が、相手ごとに書くことになり、同じプロジェクトの別のクレートの型と、
+     *   書く場所が二つに分かれる
+     * @adr.alternative 別のプロジェクトは、いつも別のクレートとみなす: 相手のプロジェクトが、読む側と同じクレートの中に出力する
+     *   設定（`source_dir` が同じ場所）で、自分のクレートを、名前で指すパスになり、コンパイルできない
+     * @adr.alternative 相手の型を、読む側の出力に複製する: 同じ型が、二つのクレートで別の型になり、相手の op に渡せない
+     */
+    @adr.proposed
+    RUST_ADR84;
+
+    /**
+     * 基底 `rust` は、出力する名前空間 N に、別のプロジェクトから読んだ宣言（IR の `project` を持つ宣言）がある出力を、
+     * `Requirement.RUST_REQ22`（基底が、まだ Rust の形を持たない宣言は、出力しない）で断る。
+     *
+     * ```hozo
+     * // 相手のプロジェクト
+     * namespace common {
+     *   export model Money { amount: int; }
+     * }
+     *
+     * // 読む側のプロジェクト（projects で、相手を読む）。名前空間 common を出力する単位を持てば、断る
+     * namespace common {
+     *   export model Price { money: Money; }
+     * }
+     * ```
+     *
+     * - 診断は、出力ごとに一つ。位置は、N の、別のプロジェクトから読んだ宣言のうち、宣言順で最初のもの。
+     * - 読む側が、相手と違う名前空間を出力し、相手の名前空間の型と op を使う仕様は、断らない（決定 RUST_ADR84）。
+     *
+     * @adr.context 名前空間は、プロジェクトをまたいで開いている: 読む側は、相手と同じ名前の名前空間に、宣言を足せる（決定
+     *   LANG_ADR494）。基底 `rust` は、名前空間 N の出力で、N の宣言を、修飾なしの名前で書き、N の型と op と状態の単位を、すべて
+     *   出す。N に、相手の宣言があると、基底は、相手の型（`Money`）を、読む側の `types.rs` に、もう一度出し、op の署名は、相手の
+     *   出力の型（`hozo_common::…::Money`）を指していた: 同じ宣言が、二つの別の型になる。N の配線が呼ぶ、相手の op は、読む側の
+     *   `Ops` と `Leaves` に、葉として入っていた。
+     * @adr.consequence 読む側は、相手の名前空間と違う名前空間に、宣言を置く。同じ名前空間を、二つのプロジェクトで分けて、Rust に
+     *   出すことは、できない。
+     * @adr.alternative N の出力から、相手の宣言を除き、相手の型を、相手の出力のパスで指す: 型は書けるが、N の配線が、同じ名前空間の、
+     *   相手の op を呼ぶ形（`self.<op>` でも、別の名前空間の口 `<M>Ops` でもない）を、新しく決めることになる。要る仕様が出てから決める
+     * @adr.alternative N の配線が呼ぶ、相手の op を、葉の op と同じに `Leaves` に入れる: 人が、相手のクレートにある中身を、読む側で、
+     *   もう一度書くことになる（相手の出力の `Impl` には、届かない）
+     * @adr.alternative 黙って、相手の宣言も出力する: 同じ型が、二つのクレートで別の型になる
+     */
+    @adr.proposed
+    RUST_ADR85;
   }
 }

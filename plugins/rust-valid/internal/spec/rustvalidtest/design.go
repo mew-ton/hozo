@@ -55,7 +55,7 @@ type Requirements interface {
 	// - `impl` の一行目は `impl super::<型の名前> {`。型の名前は、基底の名前（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`）で、N の名前は `super::` で引く。前の行に、コメント `/// <型の FQN> の制約を確かめる。`（union は `/// union <型の FQN> の、値が当たっているアームの制約を確かめる。`。確かめる型でなければ `/// <型の FQN> は、確かめるものを持たない。`）。
 	// - メソッドは、`pub(super) fn rust_valid_validate(&self) -> Result<(), hozo_runtime::ValidationError>` 一つ（基底の `impl` が呼ぶので、N のモジュールから見える）。違反の列（`plugins/valid/spec/valid.hozo` の `Check.Order`（確かめる順と、違反の列））が空なら `Ok(())`。確かめる型でない型のメソッドの本体は、`Ok(())` の一行。
 	// - **型の検証を呼ぶ式**は、どの型の値でも、`hozo_runtime::Validate::validate(<参照>)`（トレイトの関数を、パスで呼ぶ）。値の型が `Box<T>` でも、同じ（`hozo-runtime` が、`Box<T>` に `impl` を持つ）。
-	// - **別の名前空間の型**の検証は、その型の `impl` を呼ぶ。その `impl` と、中身のメソッドを出すのは、その名前空間の型の置き場（`main/docs/config.md`「型の置き場」）の出力なので、その単位も、`transpilers` に `rust-valid` を並べていなければならない（並べなければ、基底の `impl` は、何も確かめない）。並べていない仕様は、`Requirement.RUSTVALID_REQ7` が断る（黙って確かめずに済ませない）。
+	// - **別の名前空間の型**の検証は、その型の `impl` を呼ぶ。その `impl` と、中身のメソッドを出すのは、その名前空間の型の置き場（`main/docs/config.md`「型の置き場」）の出力なので、その単位も、`transpilers` に `rust-valid` を並べていなければならない（並べなければ、基底の `impl` は、何も確かめない）。並べていない仕様は、`Requirement.RUSTVALID_REQ7` が断る（黙って確かめずに済ませない）。別のプロジェクトから読んだ型は、未決: #613。
 	// - 確かめる型でない型のメソッドの例:
 	//
 	//	```rust

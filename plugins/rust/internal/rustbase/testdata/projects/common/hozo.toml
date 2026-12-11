@@ -1,0 +1,13 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: 入力 projects/app が、設定 projects で読む、相手のプロジェクト。
+# クレートは hozo-common（オプション crate は、その Rust のパスでの名前）。期待する出力は、持たない（比べるのは、読む側の出力）。
+# このプロジェクトも、別のプロジェクト ../base を読む。
+[hozo]
+projects = ["../base"]
+
+[options.rust]
+crate = "hozo_common"
+
+[[emit]]
+namespace   = "common"
+transpilers = ["rust"]
+out         = "src/generated/common"

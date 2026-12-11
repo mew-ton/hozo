@@ -172,7 +172,7 @@ namespace hozo.decisions {
      * @adr.alternative SAVEPOINT 用のデコレータ（db.savepoint）を足す: 一つの op が、直にも入れ子でも呼ばれうるので、どちらを付けるかが、
      * 呼ばれ方で決まる
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR20;
 
     /**

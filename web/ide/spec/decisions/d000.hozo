@@ -28,7 +28,7 @@ namespace hozo.decisions {
      * @adr.alternative 二つに分けず、手法ごとに場を並べ、場ごとに、仕様を変えるかを決める: ユースケースが、手法ごとの違いのない抽象的な
      *   ものになり、書く手法とレビューする図を、分けて選べない
      */
-    @adr.proposed
+    @adr.accepted
     WEBIDE_ADR1;
   }
 }

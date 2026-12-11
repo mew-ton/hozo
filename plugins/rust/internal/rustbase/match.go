@@ -624,7 +624,7 @@ func (w *wiringBody) classifyCall(c *ir.Classify, subject value, hasSubject bool
 	e := w.e
 	fn := "super::" + rustlang.ClassifyFunc(c.Name)
 	if m := e.declNS[c.Name]; m != e.view.Viewer {
-		fn = e.homePath(m, w.o.Name) + "::" + rustlang.ClassifyFunc(c.Name)
+		fn = e.declHome(c.Name, w.o.Name) + "::" + rustlang.ClassifyFunc(c.Name)
 	}
 	if !hasSubject {
 		for _, u := range e.units {

@@ -1,0 +1,6 @@
+// plugins/rust/spec/rust.hozo の Requirement.RUST_REQ20: 別のプロジェクトから読んだ型 common.Money の置き場の単位が、別のクレートなのに、
+// オプション crate を書いていない。
+
+namespace shop {
+  export model Item { name: string; price: common.Money; }
+}

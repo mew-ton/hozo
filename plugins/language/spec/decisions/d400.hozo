@@ -156,7 +156,7 @@ namespace hozo.decisions {
      * @adr.alternative 診断の Data の形を、要求のケースに付ける印で言う: 値を運ぶのは、断り方（例外）で、例外は、引数を宣言できる
      */
     @adr.amends(Decision300.LANG_ADR384)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR412;
 
     /**
@@ -194,7 +194,7 @@ namespace hozo.decisions {
      * @adr.alternative 本体に、op の呼び出しを許す: 例外を作るだけで、状態に触れたり、別の例外が起きたりしうる
      */
     @adr.amends(Decision400.LANG_ADR407)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR413;
 
     /**
@@ -214,7 +214,7 @@ namespace hozo.decisions {
      * @adr.alternative 引数の既定の値で言う（`exception NotFound(message: string = "見つからない")`）: 既定の値が、リテラルに限られ、仕様の外の値
      *   （LANG_ADR416）を使えない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR414;
 
     /**
@@ -233,7 +233,7 @@ namespace hozo.decisions {
      *   "literal"）と、同じ形で渡す。
      * @adr.alternative 書けるようにしない: 仕様では `404`、生成したコードでは `StatusNotFound` と、同じ値を、別の名前で読む
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR415;
 
     /**
@@ -254,7 +254,7 @@ namespace hozo.decisions {
      * @adr.alternative 名前空間に、値まで書いた定数を置く: Hozo が、実装（値）を持つことになる
      * @adr.alternative 本体のない関数で書く: 「一つに決まった値」を言えず、例外の本体から、呼び出しを許すことになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR416;
 
     /**
@@ -294,7 +294,7 @@ namespace hozo.decisions {
      * @adr.alternative IR に、型を持たせない（レコードリテラルと同じ）: `for` の並びのような、当てはめる先のない所で、プラグインが、要素から型を
      *   計算し直すことになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR418;
 
     /**
@@ -309,7 +309,7 @@ namespace hozo.decisions {
      *   アームに呼び出しを書いた `match` と、呼び出しの文で、決まりが違う
      */
     @adr.amends(Decision300.LANG_ADR305)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR419;
 
     /**
@@ -333,7 +333,7 @@ namespace hozo.decisions {
      *   どちらかになる
      */
     @adr.amends(Decision300.LANG_ADR306)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR420;
 
     /**
@@ -375,7 +375,7 @@ namespace hozo.decisions {
      * @adr.alternative `try` を、`disjoint` のアームの中には書けないとする: 入れ子の決まりに、一つだけ例外が残る。アームの外へ
      *   出ていく例外と、アームの効果は、`try` を含むアームでも、Sig の計算（`main/docs/check.md`「Sig(O, v)」）で決まる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR421;
 
     /**
@@ -2509,7 +2509,7 @@ namespace hozo.decisions {
      * @adr.alternative レコードリテラルと並びのリテラルの要求 TYPE_REQ7 に含める: TYPE_REQ7 は、リテラルを当てはめる先の要求で、
      *   直し方が、位置ごとに違う（引数か `return` の位置に書く、要素の型をそろえる）。`none` の直し方は、`val` に型を書くことだけ
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR477;
 
     /**
@@ -2575,7 +2575,7 @@ namespace hozo.decisions {
      *   TYPE_REQ16（値の入れ物の型が合わない）が言っている。入れる式の食い違いだけを、別の要求にすると、同じ種類の誤りが、値の入れ方で、
      *   二つの要求に分かれる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR478;
 
     /**
@@ -2639,7 +2639,7 @@ namespace hozo.decisions {
      *   なる。`T?` の並びが欲しい人は、`val xs: T?[];` と書けば、足りる
      */
     @adr.amends(Decision300.LANG_ADR335)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR479;
 
     /**
@@ -2697,7 +2697,7 @@ namespace hozo.decisions {
      *   呼び出しの引数のような、`val` のない位置に書けて、型を書く所がない。式の型は、その式だけを読めば分かる
      */
     @adr.amends(Decision400.LANG_ADR477)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR480;
 
     /**
@@ -2747,7 +2747,7 @@ namespace hozo.decisions {
      *   `match` の値が、確かめていない絞り込みを持つことになる
      * @adr.alternative 絞り込んだ型の本体があれば、いつも、絞り込みを捨てる: 型の決まった本体だけの `match` が、絞り込みを運べなくなる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR481;
 
     /**
@@ -2793,7 +2793,7 @@ namespace hozo.decisions {
      * @adr.alternative 式の型に、`a` の絞り込みを残す（`T on C.K`）: `a` に値がなければ、式の値は `b` で、`b` が、ケース `K` に
      *   あるかを、検査は確かめていない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR482;
 
     /**
@@ -2842,7 +2842,7 @@ namespace hozo.decisions {
      * @adr.alternative リテラルの式を入れた `val` を、いつも、核の型にする（道が一つでも）: `val done = true;` を、型 `true` の位置に
      *   渡せなくなる。リテラルの式の型が、そのリテラルの型であること（`main/docs/types.md`「リテラルの型」）と、合わない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR483;
 
     /**
@@ -2889,7 +2889,7 @@ namespace hozo.decisions {
      * @adr.alternative 省略可能を、絞り込みの外に、もう一つ重ねる（`nullable<U? on C.K>`）: 値がないことを、二通りに言う型になり、
      *   IR を読むプラグインが、その二つを、言い分けられない。`U?` の位置にも渡せない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR484;
 
     /**
@@ -2940,7 +2940,7 @@ namespace hozo.decisions {
      * @adr.alternative 断る（TYPE_REQ8）: 書く人は、型を書いた `val` に受ける。並べずに返す形は書けるのに、並べると書けない
      */
     @adr.amends(Decision400.LANG_ADR481)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR485;
 
     /**
@@ -2980,7 +2980,7 @@ namespace hozo.decisions {
      *   そろえ方が違い、その違いに、理由がない
      */
     @adr.amends(Decision400.LANG_ADR418)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR486;
 
     /**
@@ -3032,7 +3032,7 @@ namespace hozo.decisions {
      *   `nullable<U on C.A>` と `nullable<U on C.B>` のアームも、5.1 は、そろえない。並びの中だけ、深く捨てることになる
      */
     @adr.amends(Decision400.LANG_ADR481)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR487;
 
     /**
@@ -3139,7 +3139,7 @@ namespace hozo.decisions {
      *   あったので、分かれている
      */
     @adr.amends(Decision400.LANG_ADR488)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR489;
 
     /**
@@ -3174,7 +3174,7 @@ namespace hozo.decisions {
      *   見せられない
      */
     @adr.amends(Decision400.LANG_ADR463)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR490;
 
     /**
@@ -3264,7 +3264,7 @@ namespace hozo.decisions {
      *   見ない。プロジェクトの中だけの op と型に、`export` が広がる
      */
     @adr.amends(Decision400.LANG_ADR463)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR492;
 
     /**
@@ -3278,7 +3278,7 @@ namespace hozo.decisions {
      * @adr.alternative `export` の宣言の名前の一覧を、`Program` に一つ持つ: 宣言を見ている所から、別の一覧を引くことになる。op の
      *   `Op.exported` と、形が二つになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR493;
 
     /**
@@ -3308,7 +3308,7 @@ namespace hozo.decisions {
      * @adr.alternative 一つの名前空間は、一つのプロジェクトのものとし、読む側が、相手の名前空間に宣言を書けば、エラーにする: 名前空間の
      *   コードの置き場は一つに決まるが、プロジェクトの分け方が、名前空間の分け方を縛る
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR494;
 
     /**
@@ -3348,7 +3348,7 @@ namespace hozo.decisions {
      * @adr.alternative 署名の宣言（効果、状態）を読まず、相手の op の署名から、効果と、読む状態を、落とす: 読む側の op が、
      *   どの状態を書き、読むかが、署名から消える
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR495;
 
     /**
@@ -3375,7 +3375,7 @@ namespace hozo.decisions {
      * @adr.alternative hozoc が、型の置き場を解決して、宣言ごとに、置き場のパスを持たせる: 置き場は、見ている単位の基底で変わるので、
      *   宣言ごとに、基底の数だけ、持つことになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR496;
 
     /**
@@ -3411,7 +3411,7 @@ namespace hozo.decisions {
      *   消える
      */
     @adr.amends(Decision400.LANG_ADR492)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR497;
 
     /**
@@ -3464,7 +3464,7 @@ namespace hozo.decisions {
      * @adr.alternative 数えず、読む側の誤り（CFG_REQ22）にする: 誤りが、宣言したプロジェクトではなく、読む側で出る
      */
     @adr.amends(Decision400.LANG_ADR492)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR498;
   }
 }

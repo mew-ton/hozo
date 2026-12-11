@@ -90,7 +90,7 @@ namespace hozo.decisions {
      *
      * 別の案: `@http.bodyObj` で、本文の全体を、キーが決まっていない構造として、受ける
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR10;
 
     /**
@@ -98,7 +98,7 @@ namespace hozo.decisions {
      *
      * 別の案: `BadRequest` を、数えない。入力を持つ op のすべてに、数える（ヘッダだけの入力では、起こせない）。`validate = true` で、入力が制約を持つときにも、数える（型を見る）。`throws` に書いた例外だけを、数える。`@http.status` を持たない例外を、数えない
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR12;
 
     /**
@@ -106,7 +106,7 @@ namespace hozo.decisions {
      *
      * 別の案: `Request` を置かず、`BadRequest` のケースだけ、生の本文を受けるフィールドを持つ。`Then` に、例外の値を読んだものを渡す。`Then` を、正常のケースでだけ呼ぶ。`Then` が、`f` だけを取る
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR13;
 
     /**
@@ -114,7 +114,7 @@ namespace hozo.decisions {
      *
      * 別の案: 零値の項目を、送らない（型を見ないと、`@http.required` の項目と、区別できない）。本物のサーバー（`httptest.NewServer`）を通す
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR14;
 
     /**
@@ -122,7 +122,7 @@ namespace hozo.decisions {
      *
      * 別の案: 知らないキーを、許さない。結果の model のフィールドが、すべてあることを確かめる。`BadRequest` の `message` の文言まで確かめる
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR15;
 
     /**
@@ -130,7 +130,7 @@ namespace hozo.decisions {
      *
      * 別の案: 一つの組み立てを、すべてのケースで使い回す（今の `RunHTTP` と同じ。速いが、ケースが、互いの呼び出しを見る）
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR16;
 
     /**
@@ -180,7 +180,7 @@ namespace hozo.decisions {
      * @adr.alternative 仕様のファイルを、ルートの hozo.toml の sources に入れるため、plugin_dirs の下を除く決まりを変える: プラグインが
      * 持つ語彙の .hozo まで、プロジェクトの仕様として読まれうる
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR23;
 
     /**
@@ -198,7 +198,7 @@ namespace hozo.decisions {
      * @adr.alternative 500 のエラーを、どこにも渡さない（これまでの形）: 想定していない失敗を、使う側が記録できない
      * @adr.alternative 500 のとき、log/slog の既定に書く: API は変わらないが、生成したコードが、仕様にない出力を持つ
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR24;
 
     /**
@@ -234,7 +234,7 @@ namespace hozo.decisions {
      * @adr.alternative 補助を、plugins/go-http の下の公開のパッケージに置く: 使う側が、プラグインのパスを import する
      * @adr.alternative 補助の置き場と版の合わせ方（#183）を、先に決めてから始める: 設計の形を、具体的に確かめないまま決めることになる
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR26;
 
     /**
@@ -293,7 +293,7 @@ namespace hozo.decisions {
      * @adr.alternative 書く側も、いつも `MarshalJSON` を呼ぶ: 空の配列の書き方が揃う。読み方の決まりを満たすのには、要らず、
      *   今の出力の、応答の本文（値のない配列の `null`）が、変わる
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR29;
 
     /**
@@ -306,7 +306,7 @@ namespace hozo.decisions {
      * @adr.alternative 上限は、使う側が `NewHandler` を `http.MaxBytesHandler` で包んで持ち、生成するコードは、超えたときの応答を 413 に
      *   するだけ: 包み忘れれば、上限がないままで、仕様にも、設定にも、上限が現れない
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR30;
   }
 }

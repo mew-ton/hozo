@@ -26,18 +26,20 @@ var coreTypes = map[ir.CoreName]string{
 func CoreType(name ir.CoreName) string { return coreTypes[name] }
 
 // Types は、一つの出力 (U, N) のファイルから、型を書く道具。N の型は、修飾なし（基底のファイルは `use super::*;` で引く。相乗りの
-// ファイルは、自分で `use super::*;` を書くか、Module(N) で修飾する）。別の名前空間の型は、その型の置き場の出力のパスで、完全なパス。
+// ファイルは、自分で `use super::*;` を書くか、Module(N) で修飾する）。別の名前空間の型と、別のプロジェクトから読んだ宣言の型は、
+// その型の置き場の出力のパスで、完全なパス。
 type Types struct {
 	view   *ir.View
 	own    *Layout
 	declNS map[string]string // 宣言の FQN → 宣言した名前空間
+	decls  map[string]ir.Decl
 	// qualified なら、N の型も、完全なパスで書く（Qualified）。
 	qualified bool
 }
 
 // NewTypes は、view の出力（置き場 own）のファイルから、型を書く道具。
 func NewTypes(view *ir.View, own *Layout) *Types {
-	ty := &Types{view: view, own: own, declNS: map[string]string{}}
+	ty := &Types{view: view, own: own, declNS: map[string]string{}, decls: map[string]ir.Decl{}}
 	p := &view.Program
 	for i := range p.Namespaces {
 		for _, d := range p.Namespaces[i].Decls {
@@ -46,6 +48,7 @@ func NewTypes(view *ir.View, own *Layout) *Types {
 			}
 			if _, dup := ty.declNS[ir.NameOf(d)]; !dup {
 				ty.declNS[ir.NameOf(d)] = p.Namespaces[i].Name
+				ty.decls[ir.NameOf(d)] = d
 			}
 		}
 	}
@@ -78,17 +81,49 @@ func (ty *Types) Module(namespace string) (string, error) {
 	return home.PathFrom(ty.own)
 }
 
-// Ref は、宣言 fqn の型の書き方: N の型は、修飾なしの名前。別の名前空間 M の型は、M の型の置き場の出力のパスで、完全なパス
-// （`crate::type_::User`）。宣言がなければ誤り。
+// Home は、宣言 fqn の型の置き場（HomeOfDecl）: N の宣言なら、この出力。別のプロジェクトから読んだ宣言なら、相手の単位の出力。
+// 宣言がなければ誤り。
+func (ty *Types) Home(fqn string) (*Layout, error) {
+	m, known := ty.declNS[fqn]
+	if !known {
+		return nil, fmt.Errorf("型 %s の宣言がない", fqn)
+	}
+	if m == ty.view.Viewer && !ty.foreign(fqn) {
+		return ty.own, nil
+	}
+	return HomeOfDecl(ty.view, m, ty.decls[fqn])
+}
+
+// foreign は、宣言 fqn が、別のプロジェクトから読んだ宣言か。
+func (ty *Types) foreign(fqn string) bool {
+	d, known := ty.decls[fqn]
+	return known && ir.Base(d).Project != nil
+}
+
+// ModuleOf は、宣言 fqn の、型の置き場の出力のパス（N の宣言なら、この出力の Path）: 述語で決まる分類の、判定の関数を指すときに使う。
+// 置き場がなければ ErrNoHome、パスを書けなければ *Error。
+func (ty *Types) ModuleOf(fqn string) (string, error) {
+	home, err := ty.Home(fqn)
+	if err != nil {
+		return "", err
+	}
+	if home == ty.own {
+		return ty.own.Path(), nil
+	}
+	return home.PathFrom(ty.own)
+}
+
+// Ref は、宣言 fqn の型の書き方: N の型は、修飾なしの名前。別の名前空間 M の型と、別のプロジェクトから読んだ宣言の型は、その型の
+// 置き場の出力のパスで、完全なパス（`crate::type_::User`）。宣言がなければ誤り。
 func (ty *Types) Ref(fqn string) (string, error) {
 	m, known := ty.declNS[fqn]
 	if !known {
 		return TypeName(fqn, ""), fmt.Errorf("型 %s の宣言がない", fqn)
 	}
-	if m == ty.view.Viewer && !ty.qualified {
+	if m == ty.view.Viewer && !ty.qualified && !ty.foreign(fqn) {
 		return TypeName(fqn, m), nil
 	}
-	path, err := ty.Module(m)
+	path, err := ty.ModuleOf(fqn)
 	if err != nil {
 		return "crate::" + TypeName(fqn, m), err
 	}

@@ -58,7 +58,7 @@ namespace hozo.decisions {
      * @adr.alternative 正規表現を、プログラムの初めに、すべて作る: Rust には、`main` の前に走るコードがなく、相乗りのファイルは、
      *   プログラムの初めに走るコードを持てない。基底が、相乗りの初期化を呼ぶ形を、新しく持つことになる。使わない正規表現も、起動のたびに作る
      */
-    @adr.proposed
+    @adr.accepted
     RUSTVALID_ADR4;
 
     /**
@@ -91,7 +91,7 @@ namespace hozo.decisions {
      *   （未決: #518）。
      * @adr.alternative URI と日時を読むクレート（`url`、`chrono`）に任せる: 表の文にない条件が、そのクレートの読み方で決まる
      */
-    @adr.proposed
+    @adr.accepted
     RUSTVALID_ADR7;
 
     /**
@@ -149,7 +149,7 @@ namespace hozo.decisions {
      * @adr.alternative どの形のアームも確かめる（配列のアームの要素を回す）: 確かめる範囲を、語彙 `valid` の約束が決める前に、`rust-valid` だけが
      *   広げ、同じ約束を実装する、ほかの言語のトランスパイラと、通す仕様が違う（断る範囲は、未決: #522）
      */
-    @adr.proposed
+    @adr.accepted
     RUSTVALID_ADR9;
   }
 }

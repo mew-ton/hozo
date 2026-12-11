@@ -607,7 +607,7 @@ namespace hozo.decisions {
      * @adr.alternative 点の重みも、`hozo.toml` で変えられるようにする: 同じ仕様が、プロジェクトごとに、違う重みで測られ、点数を、仕様の
      *   読み手が、比べられない
      */
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR337;
 
     /**

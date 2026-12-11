@@ -34,7 +34,7 @@ namespace hozo.decisions {
      *
      * 別の案: アームごとに、型の `switch` を出す。`Path` に、アームの名前を入れる（`buyer(Named).name`）
      */
-    @adr.proposed
+    @adr.accepted
     GOVALID_ADR4;
 
     /**

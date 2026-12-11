@@ -1,0 +1,6 @@
+// 入力 projects/common が読む、相手のプロジェクトの仕様: 入力 projects/app が、じかには読まない型。
+
+/** 土台の型 */
+namespace base {
+  export scalar Currency extends string;
+}

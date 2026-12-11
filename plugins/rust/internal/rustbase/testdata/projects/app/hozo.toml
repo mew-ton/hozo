@@ -1,0 +1,10 @@
+# plugins/rust の単体テストの入力（docs/testing.md「プラグインの統合テスト」）: plugins/rust/spec/rust.hozo の Requirement.RUST_REQ2 の
+# 「モジュールとパス」の、別のプロジェクトから読んだ宣言。相手のプロジェクト ../common は、別のクレート（hozo-common）に出し、shop は、
+# その型と分類を、相手の単位のオプション crate で始まるパスで指し、相手の op を、口 CommonOps で呼ぶ（決定 RUST_ADR84）。
+[hozo]
+projects = ["../common"]
+
+[[emit]]
+namespace   = "shop"
+transpilers = ["rust"]
+out         = "src/generated/shop"

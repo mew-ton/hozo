@@ -53,7 +53,19 @@ func (e *emitter) typePath(fqn, at string) string {
 	return ref
 }
 
-// homePath は、別の名前空間 m の、型の置き場の出力のパス（`crate::type_`。rustlang.Types の Module）。置き場の source_dir が、この出力の
+// declHome は、宣言 fqn の、型の置き場の出力のパス（`crate::type_`。rustlang.Types の ModuleOf）: 別の名前空間の宣言か、別の
+// プロジェクトから読んだ宣言。パスを書けない設定は RUST_REQ20（rustlang の誤り）。
+func (e *emitter) declHome(fqn, at string) string {
+	path, err := e.types.ModuleOf(fqn)
+	e.pathError(err, at)
+	if err != nil {
+		return "crate"
+	}
+	e.checkHidden(path)
+	return path
+}
+
+// homePath は、名前空間 m の、型の置き場の出力のパス（`crate::type_`。rustlang.Types の Module）。置き場の source_dir が、この出力の
 // ものと違えば RUST_REQ20（rustlang の誤り）。
 func (e *emitter) homePath(m, at string) string {
 	path, err := e.types.Module(m)

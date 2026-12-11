@@ -229,7 +229,7 @@ func (e *emitter) caseCheck(u *unit, x *ir.Effect, p ir.OpParam, ct ir.CaseType,
 	fn, enum := "super::"+rustlang.ClassifyFunc(cl.Name), e.typeName(cl.Name)
 	if m := e.declNS[cl.Name]; m != e.view.Viewer {
 		// 別の名前空間の分類は、判定の関数と enum を、完全なパスで書く
-		fn, enum = e.homePath(m, x.Name)+"::"+rustlang.ClassifyFunc(cl.Name), e.typePath(cl.Name, x.Name)
+		fn, enum = e.declHome(cl.Name, x.Name)+"::"+rustlang.ClassifyFunc(cl.Name), e.typePath(cl.Name, x.Name)
 	}
 	field := ""
 	for _, c := range u.checks {

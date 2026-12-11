@@ -427,7 +427,7 @@ func (e *emitter) genTestkit() []plugin.File {
 
 // classifyCall は、分類 cl の判定の関数の、完全なパス。
 func (e *emitter) classifyCall(cl *ir.Classify) string {
-	return e.homePath(e.declNS[cl.Name], cl.Name) + "::" + rustlang.ClassifyFunc(cl.Name)
+	return e.declHome(cl.Name, cl.Name) + "::" + rustlang.ClassifyFunc(cl.Name)
 }
 
 // thenType は、<Op>Case の then の型。

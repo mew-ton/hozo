@@ -12,7 +12,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `tests/samples/order-app/external/`、`tests/corpus/design/server.hozo`
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR101;
 
     /**
@@ -32,7 +32,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `decisions/`
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR111;
 
     /**
@@ -77,7 +77,7 @@ namespace hozo.decisions {
      *   とは言えなくなる
      * @adr.alternative 組み替えを、別の変更に分ける: 補助の設計を、プラグインのプロジェクトへ移すことと、組み替えが、二度に分かれる
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR117;
 
     /**
@@ -1255,7 +1255,7 @@ namespace hozo.decisions {
      * @adr.alternative サンプルのクレートを、リポジトリの一つの workspace に入れる: サンプルだけが使う依存が、リポジトリの
      *   クレートの `Cargo.lock` に入る
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR160;
 
     /**
@@ -1285,7 +1285,7 @@ namespace hozo.decisions {
      *   リポジトリのプラグインは、どれも、実装を持つものとして、ビルドされ、探される。マニフェストだけのプラグインのための
      *   扱いが、ビルドとテストの両方に要る
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR161;
 
     /**
@@ -1369,7 +1369,7 @@ namespace hozo.decisions {
      * @adr.alternative `cargo-llvm-cov` がなければ、そのテストを飛ばす: 手元で、道具がないまま通り、CI だけで落ちる
      * @adr.alternative ビルド済みの実行ファイルを入れる、外の GitHub Actions を使う: 速いが、リポジトリが、もう一つの外のアクションに頼る
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR160)
     REPO_ADR164;
 
@@ -1509,7 +1509,7 @@ namespace hozo.decisions {
      *   知らせ、指針の直し方を、メッセージで示す。
      * @adr.alternative 指針に書かず、点数の warning だけで伝える: warning は、深すぎる、としか言えず、なぜ、どう直すかが、書く人に届かない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR170;
 
     /**
@@ -1638,7 +1638,7 @@ namespace hozo.decisions {
      *   欠番を認める決まりが、すでにあるので、続きの番号から振れば足りる
      */
     @adr.amends(Decision100.REPO_ADR127, Decision100.REPO_ADR143, Decision100.REPO_ADR162)
-    @adr.proposed
+    @adr.accepted
     REPO_ADR173;
   }
 }

@@ -189,6 +189,9 @@ type Layout struct {
 	Modules []string
 	// Crate は、オプション crate（その出力があるクレートの、Rust のパスに書く名前）。書かれていなければ ""。
 	Crate string
+	// Project は、別のプロジェクトの単位の出力（HomeOfDecl）なら、そのプロジェクトのディレクトリ（Program.projects[i].dir）。
+	// そうでなければ ""。Dir と SourceDir は、どちらの出力でも、読む側のルートからのパス。
+	Project string
 }
 
 // layoutOf は、名前空間 namespace の、設定 cfg の出力の置き場と、誤り（LayoutOf）。
@@ -261,15 +264,64 @@ func HomeOf(view *ir.View, namespace string) (*Layout, error) {
 	return l, nil
 }
 
+// HomeOfDecl は、view の単位 U から見た、名前空間 namespace の宣言 d の型の置き場（Requirement.RUST_REQ2 の「モジュールとパス」。
+// 決定 RUST_ADR84）。d が、別のプロジェクトから読んだ宣言（project を持つ）なら、相手の単位の出力: Program.projects[i].namespaces[namespace]
+// のうち、基底が U と同じ、最初の単位。その SourceDir は、相手の source_dir（相手のルートからの相対パス）を、Program.projects[i].dir と
+// つないだ、読む側のルートからのパス。そうでなければ HomeOf。なければ ErrNoHome。置き場の設定から置き場を作れなければ、*Error。
+func HomeOfDecl(view *ir.View, namespace string, d ir.Decl) (*Layout, error) {
+	project := ir.Base(d).Project
+	if project == nil {
+		return HomeOf(view, namespace)
+	}
+	i := int(*project)
+	if i < 0 || i >= len(view.Program.Projects) {
+		return nil, fmt.Errorf("%w: 名前空間 %s（別のプロジェクト %d は、Program.projects にない）", ErrNoHome, namespace, i)
+	}
+	p := view.Program.Projects[i]
+	var home *ir.NamespaceConfig
+	list := p.Namespaces[namespace]
+	for j := range list {
+		if list[j].Base == view.Config.Base {
+			home = &list[j]
+			break
+		}
+	}
+	if home == nil {
+		return nil, fmt.Errorf("%w: 名前空間 %s（別のプロジェクト %s）", ErrNoHome, namespace, p.Dir)
+	}
+	root := path.Clean(filepath.ToSlash(p.Dir))
+	fail := &Error{codeSourceDir, fmt.Sprintf("名前空間 %s が型を使う名前空間 %s の出力先 %s から、出力のパスを作れない（別のプロジェクト %s の、%d 番目の [[emit]]）",
+		view.Viewer, namespace, home.Dir, p.Dir, int(home.Index))}
+	sourceDir, _, ok := SourceDirOf(*home)
+	if !ok {
+		return nil, fail
+	}
+	l := &Layout{Namespace: namespace, Config: *home, Dir: path.Clean(filepath.ToSlash(home.Dir)), SourceDir: path.Join(root, sourceDir), Project: p.Dir}
+	// 出力先（NamespaceConfig.dir）は、もう、読む側のルートからのパス: どちらも、相手のルートで始まる
+	if l.Modules, ok = ModulesOf(l.SourceDir, l.Dir); !ok {
+		return nil, fail
+	}
+	name, _, ok, _ := CrateOf(*home)
+	if !ok {
+		return nil, fail
+	}
+	l.Crate = name
+	return l, nil
+}
+
 // Path は、出力のパス: `crate` に、モジュールの名前を `::` でつないだもの（`crate::generated::shop`）。自分のクレートの中から書く形。
 func (l *Layout) Path() string { return "crate::" + strings.Join(l.Modules, "::") }
 
 // PathFrom は、出力 from のファイルから書く、この出力のパス（Requirement.RUST_REQ2 の「モジュールとパス」。決定 RUST_ADR71）。
 // 同じクレート（source_dir が同じ）なら Path。別のクレートなら、この出力の Crate で始まるパス（`hozo_common::generated::common`）。
+// この出力が、別のプロジェクトの単位のものでも、同じ（SourceDir は、どちらも、読む側のルートからのパス。決定 RUST_ADR84）。
 // 次のときは、書けない（*Error。RUST_REQ20）: 別のクレートで、この出力に Crate がない。別のクレートなのに、Crate が from と同じ。
 // 同じクレートなのに、Crate が from と違う（どちらも書いたとき）。
 func (l *Layout) PathFrom(from *Layout) (string, error) {
 	where := fmt.Sprintf("名前空間 %s が型を使う名前空間 %s の、型の置き場（%d 番目の [[emit]]）", from.Namespace, l.Namespace, int(l.Config.Index))
+	if l.Project != "" {
+		where = fmt.Sprintf("名前空間 %s が型を使う名前空間 %s の、型の置き場（別のプロジェクト %s の、%d 番目の [[emit]]）", from.Namespace, l.Namespace, l.Project, int(l.Config.Index))
+	}
 	if l.SourceDir == from.SourceDir {
 		if l.Crate != "" && from.Crate != "" && l.Crate != from.Crate {
 			return "", &Error{codeSourceDir, fmt.Sprintf("%sは、この出力（%d 番目の [[emit]]）と同じ %s（%s）の、同じクレートなのに、オプション %s（%s）が、この出力の %s（%s）と違う",

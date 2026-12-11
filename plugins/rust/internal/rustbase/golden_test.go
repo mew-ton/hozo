@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -32,6 +33,11 @@ var goldenFixtures = []struct {
 	// crates は、出力を、二つ以上のクレートのワークスペースに組む入力の、クレート（sourceDir の代わり）。Cargo.lock は、
 	// testdata/<名前>/Cargo.lock（人が書く）。
 	crates []rusttest.Crate
+	// root は、crates を持つ入力のうち、設定 projects で、別のプロジェクトを読むものの、ワークスペースの中での、自分のルート
+	// （出力のパスの前に付ける）。others は、読む相手のプロジェクトの入力（testdata/<名前>/）と、そのルート: 相手の出力も、同じ
+	// ワークスペースに組む（ゴールデンとは、比べない）。
+	root   string
+	others map[string]string
 }{
 	{name: "types", req: "RUST_REQ4", also: []string{"RUST_REQ1", "RUST_REQ2", "RUST_REQ3", "RUST_REQ5", "RUST_REQ14", "Targets"}, sourceDir: "src",
 		covers: "「型」（model、scalar、exception、effect）と「JSON の読み書き」の impl、「名前」（型の形、関数の形、定数の形、予約語）、「コメント」、「モジュールとパス」（別の名前空間の型の完全なパス、既定の source_dir）、op のない名前空間の状態の単位", behavior: true},
@@ -69,6 +75,14 @@ var goldenFixtures = []struct {
 			{Dir: "crates/app", Package: "app", SourceDir: "crates/app/src", Dependencies: []string{`hozo-common = { path = "../common" }`}},
 			{Dir: "crates/common", Package: "hozo-common", SourceDir: "crates/common/src"},
 		}},
+	{name: "projects/app", req: "RUST_REQ2",
+		covers: "「モジュールとパス」の、別のプロジェクトから読んだ宣言（相手の単位の出力のパスで指す: model のフィールド、op の引数と戻り値、相手の分類の判定の関数と enum と述語の trait、効果の入口の確かめ、葉の戻り値を絞り込む分類、じかに読んでいない相手の型。相手の op は、口 <M>Ops。相手の宣言は、出力しない）",
+		root:   "app", others: map[string]string{"projects/common": "common", "projects/base": "base"},
+		crates: []rusttest.Crate{
+			{Dir: "app", Package: "app", SourceDir: "app/src", Dependencies: []string{`hozo-base = { path = "../base" }`, `hozo-common = { path = "../common" }`}},
+			{Dir: "base", Package: "hozo-base", SourceDir: "base/src"},
+			{Dir: "common", Package: "hozo-common", SourceDir: "common/src", Dependencies: []string{`hozo-base = { path = "../base" }`}},
+		}},
 }
 
 // runFixtures は、要求のケース req の入力を走らせる: req を持つ入力は、ゴールデンとの比較と、コンパイルと、あれば振る舞いのテスト。
@@ -99,6 +113,18 @@ func runFixtures(t *testing.T, req string) {
 				lock, err := os.ReadFile(filepath.Join("testdata", fx.name, "Cargo.lock"))
 				if err != nil {
 					t.Fatal(err)
+				}
+				if fx.root != "" {
+					own := files
+					files = map[string]string{}
+					for p, content := range own {
+						files[path.Join(fx.root, p)] = content
+					}
+					for other, root := range fx.others {
+						for p, content := range emitFixture(t, other) {
+							files[path.Join(root, p)] = content
+						}
+					}
 				}
 				if out, err := rusttest.Build(t, rusttest.Project{Crates: fx.crates, Files: files, Extra: extra, Lock: string(lock)}, args...); err != nil {
 					t.Errorf("生成したコードが cargo %s を通らない: %v\n%s", strings.Join(args, " "), err, out)

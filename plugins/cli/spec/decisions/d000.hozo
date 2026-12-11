@@ -44,7 +44,7 @@ namespace hozo.decisions {
      * @adr.alternative 約束のケースに、番号（`CLI_REQ1`〜）を付ける: 使い方の決まりを語彙のプラグインに移すとき、約束と使い方の決まりの
      *   番号が一つの並びに混ざり、番号から、約束のケースか、仕様を断る決まりかが分からない
      */
-    @adr.proposed
+    @adr.accepted
     CLI_ADR1;
 
     /**
@@ -88,7 +88,7 @@ namespace hozo.decisions {
      * @adr.alternative `GOCLI_REQ19`（`@cli.default` の値と、フィールドの `valid` の制約の突き合わせ）も、語彙のプラグイン `cli` に移す: 語彙のプラグイン
      *   `cli` が、別の語彙 `valid` の意味に立ち入り、`valid` の Go のライブラリに依存する。決定 LANG_ADR138 は、その突き合わせを、なくす
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.CLI_ADR1)
     CLI_ADR2;
 
@@ -178,7 +178,7 @@ namespace hozo.decisions {
      * @adr.alternative コマンドがないときは、全体の使い方を標準出力に出して 0 で終わる（`help` と同じに扱う）: 引数を渡し忘れた呼び出しが、
      *   成功として扱われ、スクリプトや CI が誤りに気づかない
      */
-    @adr.proposed
+    @adr.accepted
     CLI_ADR3;
 
     /**
@@ -191,7 +191,7 @@ namespace hozo.decisions {
      * @adr.alternative 要求の名前空間を `hozo.clivocab` のように、hozoc 自身の名前空間と違う名前にする: 語彙のプラグインごとに名前の作り方が
      *   違うと、要求を探す人が迷う
      */
-    @adr.proposed
+    @adr.accepted
     CLI_ADR4;
   }
 }
