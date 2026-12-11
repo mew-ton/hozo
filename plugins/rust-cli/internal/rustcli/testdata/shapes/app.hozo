@@ -1,7 +1,7 @@
 // 型に依らない形の確かめ（docs/testing.md「プラグインの統合テスト」の「型に依らない形の確かめ」、plugins/language/docs/requirements.md「出力を推論しない」）。
 // 二つの名前空間は、宣言の名前と、cli のデコレータが同じで、違うのは型だけ: フィールドの型（核の型と scalar、省略可能と
 // そうでないもの、文字列と真偽値、一つの値と array）、例外が引数を持つか、戻り値が省略可能か、入力が制約を持つか。
-// 出る rust_cli.rs の main とコマンドごとの関数は、フィールドの型の名前（line.field の三つ目の引数）のほかは、同じテキスト。例外ごとの関数だけが、例外の引数で違う（決定 RUSTCLI_ADR12）。
+// 出る rust_cli.rs の main とコマンドごとの関数は、フィールドの型の名前（line.field の三つ目の引数）のほかは、同じテキスト。例外ごとの `impl Carried` だけが、例外の引数で違う（決定 RUSTCLI_ADR12）。
 // 違いは、実行時に出る（behavior.rs）。
 
 namespace shapea {

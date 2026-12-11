@@ -1832,7 +1832,7 @@ namespace hozo.decisions {
      *   名前を、すでに、すべて持っていて（`hozo_runtime::json::write_field` など）、クレートの説明に持ち主を移すと、同じ形を、
      *   二か所が言う。決定 RUST_ADR7 は、日時の四つの型を、`hozo-runtime` が、日時のクレートに依らずに持ち、「暦の計算は、
      *   持たない」と決めていた。RFC 3339 の文字列を、時の一点として比べられる値にするには、年月日と日数の換算が要る。
-     *   `hozo-runtime` は、基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力が使うモジュール `testing`
+     *   `hozo-runtime` は、基底のテストのモジュール `testkit` と相乗り `rust-design` の出力が使う、モジュール `testing`
      *   （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）も持つ。
      *   `rust-valid` と `rust-cli` の出力は、基底 `rust` の出力と同じクレートに入り、同じクレートの依存（`Cargo.toml`）を使う。
      *   `rust-cli` は、引数の解釈と表示の手順を、生成したファイルに出さず、ランタイムに置く（決定 RUSTCLI_ADR2）。基底は、どの型にも
@@ -1843,7 +1843,7 @@ namespace hozo.decisions {
      *   できる。生成したコードを使うプロジェクトは、`hozo-runtime` と `serde` を、依存に書く（`unknown` の型を使えば、
      *   `serde_json` も）。日時を足し引きする人のコードは、自分で選んだ日時のクレートの型に、`unix_seconds()` などから移す。
      *   `Error` の中の持ち方を変えても、人のコードは、壊れない。
-     *   生成した Rust のコードを持つクレートは、ほかのクレートを依存に足さずに、`rust-valid` の出力も、`rust-cli` の出力も使える。
+     *   生成した Rust のコードを持つクレートは、`hozo-runtime` と `serde` のほかのクレートを依存に足さずに、`rust-valid` の出力も、`rust-cli` の出力も使える。
      *   `hozo-runtime` を使う、どのクレートの `Cargo.lock` にも、`regex` と、その依存（`regex-automata`、`regex-syntax`）が入る
      *   （`rust-valid` を使わなくても）。`rust-valid` を並べない単位の出力が使う名前の形も、基底の要求だけで分かる。RUSTVALID_REQ6 は、
      *   `rust-valid` の出力だけが使う名前を持ち、ほかの名前は、RUST_REQ4 を指す。`valid::append` が違反の道を前置する決まりは、基底の
@@ -2094,7 +2094,7 @@ namespace hozo.decisions {
      *   確かめれば、`impl` が二つになりコンパイルできず、基底は、相乗りが、どの型に `impl` を出すかを知ることになる
      * @adr.alternative 口を、フィールドと、そこに付いたデコレータの組ごとに置く: 確かめは、フィールドの型を辿って入れ子の値にも効くので、フィールドに
      *   付いたデコレータだけでは、どの型に口が要るかが決まらない
-     * @adr.alternative 埋める相乗りが単位にないときは、`impl` を出さない: `build` が、型が `Validate` を持つかを知らずには、呼べない
+     * @adr.alternative 埋める相乗りが単位にないときは、`impl` を出さない: 基底が、`build` の中で、型ごとに、`Validate` を持つかで、呼び分けることになる
      * @adr.alternative 境界を持つ相乗りが、作った値に、型によらず `hozo_runtime::Validate::validate(&<値>)` を呼ぶ: 決定 LANG_ADR139 が
      *   採らなかった形で、境界が、確かめの手順を持つ
      * @adr.alternative 下書きの型を作らず、model の構造体の式を下書きとみなし、トレイトの関数で仕上げる（`hozo_runtime::Build::build(User { … })`）:

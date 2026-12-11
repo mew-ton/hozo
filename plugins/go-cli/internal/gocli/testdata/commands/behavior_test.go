@@ -4,7 +4,7 @@
 // 確かめること（plugins/go-cli/spec/go-cli.hozo の要求と、plugins/cli/spec/cli.hozo の約束 cli.contracts.Run）:
 //
 //   - hozo.gocli.Requirement.GOCLI_REQ1: Main は、基底の New の戻り値（入口の Ops）をそのまま受け取り、ctx を op にそのまま渡す。
-//   - cli.contracts.Run.Arguments と hozo.gocli.Requirement.GOCLI_REQ2 の各規則: コマンドがない（決定 CLI_ADR3）・知らない（決定 CLI_ADR3）、
+//   - cli.contracts.Run.Arguments と hozo.gocli.Requirement.GOCLI_REQ2 の各規則: コマンドがない・知らない（決定 CLI_ADR3）、
 //     help / --help / -h と <command> --help / -h（使い方を出したら op を呼ばず、標準エラーは空。決定 CLI_ADR3）、
 //     --name value と --name=value、値を取らない boolean のフラグ（読む先の型で、実行時に決まる）、同じフラグが二度、
 //     -x は位置引数、-- 以降は位置引数、知らないフラグ・値のないフラグ・変換できない値・位置引数が多い（どれも 64）、
