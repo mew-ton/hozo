@@ -843,20 +843,6 @@ namespace hozo.decisions {
     RUST_ADR27;
 
     /**
-     * 配線の本体（`Requirement.RUST_REQ8` の「状態の参照」）で、状態を読んだ値の名前（状態の名前の、関数の形）が、Rust の
-     * 予約語なら、末尾に `_` を付ける（状態 `type` を読んだ値は `type_`: `let type_ = self.type_.get()?;`）。
-     *
-     * @adr.context 要求は、読んだ値の名前を「状態の名前の、関数の形」とだけ決めていた。状態 `type` では、`let type = …;` に
-     *   なり、コンパイルできない。
-     * @adr.consequence 読んだ値の名前は、その状態の、`Impl` のフィールドの名前（`Requirement.RUST_REQ7` の「Impl」: 予約語なら
-     *   末尾に `_`）と、同じ決まりで決まる。
-     * @adr.alternative 生の識別子（`r#type`）で書く: フィールド、引数、メソッドの名前は、どれも、末尾に `_` を付ける決まり
-     *   （`Requirement.RUST_REQ3`）で、ここだけ、書き方が変わる
-     */
-    @adr.proposed
-    RUST_ADR28;
-
-    /**
      * 配線の本体（`Requirement.RUST_REQ8` の「文」）で、集める先の `val`（`let mut xs: <型> = Vec::new();`）には、本体が
      * 読んでいなくても、`let _ = &xs;` を足さない。
      *
