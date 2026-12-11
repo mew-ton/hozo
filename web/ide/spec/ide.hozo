@@ -169,9 +169,12 @@ namespace hozo.ide.authoring.decisions {
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn removeAlternative(alternative: Alternative);
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn accept(decision: Decision, said: string): Decision;
+  export fn accept(decision: Decision): Decision;
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn reject(decision: Decision, said: string): Decision;
+  export fn reject(decision: Decision): Decision;
+  /** 認めた、却下した言葉がある所（Slack の会話など、読む人の開ける所）の URL を貼る */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn attachDiscussion(decision: Decision, url: string): Decision;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn deprecate(decision: Decision): Decision;
   /** 決定を覆す: 新しい決定を足し、古い決定を置き換え済みにする */
