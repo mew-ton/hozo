@@ -137,7 +137,7 @@ namespace hozo.decisions {
 
     /**
      * 要求の分類は、`go-design` のオプション `requirements`（分類の FQN の並び）で言う。並べた分類のケースの一つずつが、要求で、
-     * ケースごとに、`go-design` が作る、要求ごとのテストの入れ物の口（インターフェース `Requirements` のメソッドと、
+     * なくした要求を除いて、ケースごとに、`go-design` が作る、要求ごとのテストの入れ物の口（インターフェース `Requirements` のメソッドと、
      * `RunRequirements` の中の、要求ごとの行）を持つ。なくした要求（印 `prd.retired` の付いた、要求の分類のケース。
      * `plugins/design/spec/prd.hozo`）は、その口を持たず、要求 `GODESIGN_REQ14`（要求は、どれかの設計から指される）の warning の
      * 対象にもならない。

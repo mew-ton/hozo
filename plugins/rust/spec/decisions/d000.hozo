@@ -1027,7 +1027,7 @@ namespace hozo.decisions {
      *   アームを二つ持ち、ほかのアームを持たない union（`union Twin { Left: Title; Right: Title; }`）を、その型に絞り込むアームの
      *   パターン（`Only::One(v0)`、`Twin::Left(v0) | Twin::Right(v0)`）は、当たらない値を持たない。当たらない値のないパターンの
      *   `let … else` に、Rust のコンパイラは、warning を出す。
-     * @adr.consequence 述語で決まる分類のアームの絞り込みは、どれも、同じ形になる。生成物は、warning なしで、コンパイルが通る。
+     * @adr.consequence 述語で決まる分類のアームの絞り込みは、絞り込みの種類（`CaseTyping.by`）によらず、同じ形になる。生成物は、warning なしで、コンパイルが通る。
      *   絞り込んだ対象を使わないアーム（`SoldOut => throw Bad;`）は、式のアームのまま、一行で書ける。そのアームでは、
      *   値が、絞り込んだ型に当たることを、確かめない（`as` が、型で決まる絞り込みなら、判定の関数が、ケースを返す前に、確かめて
      *   いる: `Requirement.RUST_REQ7` の「分類」の、ケースの結果の式）。union に、別の型のアームを足すと、その union を絞り込むアームの
@@ -1380,7 +1380,7 @@ namespace hozo.decisions {
 
     /**
      * 配線の本体の、述語で決まる分類での `match`（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ8` の「match」の「述語で決まる
-     * 分類のアームの絞り込み」）で、アームの中の対象が、省略可能も並びも外さずに、中の型だけを scalar に替えた型のとき、対象は、
+     * 分類のアームの絞り込み」）で、アームの中の対象が、省略可能を外さずに中の型を scalar に替えた型か、並びの要素を scalar に替えた型のとき、対象は、
      * 束ねずに、写した対象の値の後ろに、中の値を scalar で包む式を付けた式に置き換える。
      *
      * - **省略可能を外さない絞り込み**（`string?` を `Email?` に）: `.map(<scalar>)` を付ける。scalar の元の型が、また scalar なら、
@@ -1760,7 +1760,7 @@ namespace hozo.decisions {
      * @adr.consequence 型だけのクレートと、それを使うクレートを、一つのプロジェクト（`hozo.toml`）から出せる。別のクレートの型を
      *   置く単位だけが、`crate` を書く。トランスパイラ `rust` へのオプションのキーは、`source_dir` と `crate`（`Requirement.RUST_REQ19`）。
      *   `crate` の値と、`Cargo.toml` のクレートの名前の食い違いは、生成の時ではなく、`cargo build` の時に、型を指すパスの誤りとして
-     *   分かる。基底と hozoc は、`Cargo.toml` を読まない。型の輪が、クレートをまたぐ仕様は、生成は通り、`cargo build` の時に、
+     *   分かる。型の輪が、クレートをまたぐ仕様は、生成は通り、`cargo build` の時に、
      *   依存の輪として分かる。輪を解くには、型を、同じ `source_dir` の単位に寄せるか、輪の外のクレートへ移す。相乗りも、別の
      *   クレートの型を、同じパスで書く（`plugins/rust/rustlang` の `Layout.PathFrom`。決定 RUST_ADR69）。
      * @adr.alternative クレートの区切りを、`crate` の値で決める（`source_dir` は、出力のパスにだけ使う）: 同じディレクトリの下の
@@ -1832,6 +1832,8 @@ namespace hozo.decisions {
      *   名前を、すでに、すべて持っていて（`hozo_runtime::json::write_field` など）、クレートの説明に持ち主を移すと、同じ形を、
      *   二か所が言う。決定 RUST_ADR7 は、日時の四つの型を、`hozo-runtime` が、日時のクレートに依らずに持ち、「暦の計算は、
      *   持たない」と決めていた。RFC 3339 の文字列を、時の一点として比べられる値にするには、年月日と日数の換算が要る。
+     *   `hozo-runtime` は、基底のテストのモジュール `testkit` と、相乗り `rust-design` の出力が使うモジュール `testing`
+     *   （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`、`plugins/rust-design/spec/rust-design.hozo` の `Requirement.RUSTDESIGN_REQ3`）も持つ。
      *   `rust-valid` と `rust-cli` の出力は、基底 `rust` の出力と同じクレートに入り、同じクレートの依存（`Cargo.toml`）を使う。
      *   `rust-cli` は、引数の解釈と表示の手順を、生成したファイルに出さず、ランタイムに置く（決定 RUSTCLI_ADR2）。基底は、どの型にも
      *   `Validate` の `impl` を出し、確かめる口を埋める相乗りが二つ以上なら `valid::append` と `valid::finish` を呼び、基底の `build` は、
@@ -1841,7 +1843,7 @@ namespace hozo.decisions {
      *   できる。生成したコードを使うプロジェクトは、`hozo-runtime` と `serde` を、依存に書く（`unknown` の型を使えば、
      *   `serde_json` も）。日時を足し引きする人のコードは、自分で選んだ日時のクレートの型に、`unix_seconds()` などから移す。
      *   `Error` の中の持ち方を変えても、人のコードは、壊れない。
-     *   生成した Rust のコードを持つクレートは、`hozo-runtime` 一つに依存すれば、`rust-valid` の出力も、`rust-cli` の出力も使える。
+     *   生成した Rust のコードを持つクレートは、ほかのクレートを依存に足さずに、`rust-valid` の出力も、`rust-cli` の出力も使える。
      *   `hozo-runtime` を使う、どのクレートの `Cargo.lock` にも、`regex` と、その依存（`regex-automata`、`regex-syntax`）が入る
      *   （`rust-valid` を使わなくても）。`rust-valid` を並べない単位の出力が使う名前の形も、基底の要求だけで分かる。RUSTVALID_REQ6 は、
      *   `rust-valid` の出力だけが使う名前を持ち、ほかの名前は、RUST_REQ4 を指す。`valid::append` が違反の道を前置する決まりは、基底の
@@ -2092,7 +2094,7 @@ namespace hozo.decisions {
      *   確かめれば、`impl` が二つになりコンパイルできず、基底は、相乗りが、どの型に `impl` を出すかを知ることになる
      * @adr.alternative 口を、フィールドと、そこに付いたデコレータの組ごとに置く: 確かめは、フィールドの型を辿って入れ子の値にも効くので、フィールドに
      *   付いたデコレータだけでは、どの型に口が要るかが決まらない
-     * @adr.alternative 埋める相乗りが単位にないときは、`impl` を出さない: 境界が、入力の型が `Validate` を持つかを知らずには、呼べない
+     * @adr.alternative 埋める相乗りが単位にないときは、`impl` を出さない: `build` が、型が `Validate` を持つかを知らずには、呼べない
      * @adr.alternative 境界を持つ相乗りが、作った値に、型によらず `hozo_runtime::Validate::validate(&<値>)` を呼ぶ: 決定 LANG_ADR139 が
      *   採らなかった形で、境界が、確かめの手順を持つ
      * @adr.alternative 下書きの型を作らず、model の構造体の式を下書きとみなし、トレイトの関数で仕上げる（`hozo_runtime::Build::build(User { … })`）:
