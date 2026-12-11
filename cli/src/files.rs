@@ -99,7 +99,7 @@ fn not_found(e: &Error) -> bool {
 
 /// glob の要素一つ（`/` で区切ったもの）。
 enum Segment {
-    /// 要素 `**`: 0 個以上のディレクトリ。
+    /// 要素 `**`: 0 個以上のディレクトリ。glob の最後の要素なら、その下の、すべてのファイル。
     Dirs,
     /// ほかの要素: パスの要素一つ。
     One(glob::Pattern),
@@ -132,7 +132,9 @@ impl Glob {
 fn matches(segments: &[Segment], names: &[&str]) -> bool {
     match segments.split_first() {
         None => names.is_empty(),
-        // ディレクトリだけに合う: ファイルの名前（最後の要素）は、残す
+        // 最後の要素の `**`: その下の、すべてのファイル
+        Some((Segment::Dirs, [])) => !names.is_empty(),
+        // 途中の `**` は、ディレクトリだけに合う: ファイルの名前（最後の要素）は、残す
         Some((Segment::Dirs, rest)) => {
             (0..names.len()).any(|skipped| matches(rest, &names[skipped..]))
         }
