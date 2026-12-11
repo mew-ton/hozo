@@ -1147,7 +1147,7 @@ namespace hozo.gobase {
      * | 戻り値 | op の形の戻り値 |
      *
      * - 継ぎ目のメソッドも `body` も、op と同じに、いつも `ctx` を取り、`error` を返す（Requirement.GO_REQ6（op の形））。
-     * - `body` の関数の型には、引数の名前も書く（op の引数の局所の名前）。`body` という名前が op の引数の局所の名前と当たれば、`body` の方の末尾に `_` を足す（`body_`。Requirement.GO_REQ3（名前）の、生成したコードが作る名前の規則）。足すのは、一つまで: 引数 `body` と引数 `body_` を持つ op は、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。
+     * - `body` の関数の型には、引数の名前も書く（op の引数の局所の名前）。`body` という名前が op の引数の局所の名前と当たれば、`body` の方の末尾に `_` を足す（`body_`。Requirement.GO_REQ3（名前）の、生成したコードが作る名前の規則）。それでも当たれば、当たらなくなるまで足す規則だが、二つ以上足す仕様（引数 `body` と引数 `body_` を持つ op）は、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。
      * - 基底は、デコレータの引数（`Application.args`）を継ぎ目に渡さない。中身を出すトランスパイラが `View` から読んで、自分のコードに書く。
      *
      * ### 外側
