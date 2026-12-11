@@ -1,9 +1,9 @@
-// language（言語と、本体とプラグインの間の約束）の決定の記録（LANG_ADR400〜LANG_ADR489）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// language（言語と、本体とプラグインの間の約束）の決定の記録（LANG_ADR400〜LANG_ADR490）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** language（言語と、本体とプラグインの間の約束）の決定。LANG_ADR400〜LANG_ADR489 */
+  /** language（言語と、本体とプラグインの間の約束）の決定。LANG_ADR400〜LANG_ADR490 */
   classify Decision400 of never {
     /**
      * 決して値を返さない op を宣言できる（`op unauthorized(): never throws Unauthorized;`）。例外を一つ投げる葉で、どの型のアームにも、どの型の `return` にも書ける
@@ -3141,5 +3141,34 @@ namespace hozo.decisions {
     @adr.amends(Decision400.LANG_ADR488)
     @adr.proposed
     LANG_ADR489;
+
+    /**
+     * `export` は、デコレータの宣言の、三つの形の、どれにも付けられる: 関数に付けるデコレータ（`decorator fn`）、付ける先を `for` で
+     * 書くデコレータ、別名のデコレータ。意味は、どの形でも同じで、別のプロジェクトに見せる印（決定 LANG_ADR463）。同じプロジェクトの
+     * 中では、`export` の有無に関わらず、どのデコレータも、修飾すれば、どの名前空間からも参照できる。
+     *
+     * 書く位置は、`decorator` の直前。核の印（`@repeatable`、`@hint`、`@entry`）は、その前に書く。
+     *
+     * ```
+     * namespace shop {
+     *   export decorator fn traced();
+     *   @hint export decorator required for model;
+     *   export decorator note(text: string) for model;
+     *   export decorator noted = note("確かめた");
+     * }
+     * ```
+     *
+     * @adr.context 決定 LANG_ADR463 は、`export` を付けられるデコレータの宣言を、`decorator fn` と書いていた。`for` の形
+     *   （`decorator required for model;`）と、別名（`decorator noted = note("確かめた");`）の前に `export` を書くと、構文エラー
+     *   （SYN_REQ3）だった。別のプロジェクトは、相手の、型や状態に付けるデコレータと、別名のデコレータを、使えなかった。
+     * @adr.consequence `export` の model に付いているデコレータを、宣言したプロジェクトが `export` すれば、読む側のプロジェクトが、
+     *   自分の宣言にも付けられる。`export` の別名が指すデコレータに `export` が要るかは、この決定は、決めない（別のプロジェクトの
+     *   定義を読む仕組みを置くときに決める。決定 MAIN_ADR387）。
+     * @adr.alternative `export` を付けられるのは、`decorator fn` だけにする: 型や状態に付けるデコレータを、別のプロジェクトに見せる
+     *   には、語彙のプラグインにして配ることになり、プロジェクトの中で宣言したデコレータを、そのまま見せられない
+     */
+    @adr.amends(Decision400.LANG_ADR463)
+    @adr.proposed
+    LANG_ADR490;
   }
 }
