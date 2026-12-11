@@ -207,7 +207,7 @@ namespace hozo.decisions {
       周りに合わせて字下げしても、
         閉じより深い分は、値に残る。
       """)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR321;
 
     /**
@@ -220,7 +220,7 @@ namespace hozo.decisions {
      * @adr.consequence 呼び出しの引数の中のリテラルは、bind を見る検査器が、外のリテラルは、型を当てはめる所が、確かめる。
      * @adr.alternative BIND-4 を、呼び出しだけに掛けたままにし、当てはめの側の求めを、ゆるめる: 必須のフィールドの欠けた値が、配線に残る
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR322;
 
     /**
@@ -233,7 +233,7 @@ namespace hozo.decisions {
      * @adr.alternative 集める文を、値を入れる文の一種とみなして、別のアームが集める val に、集めることも断る: 決まり（別々のアームから
      * 集めてよい）を、変えることになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR323;
 
     /**
@@ -252,7 +252,7 @@ namespace hozo.decisions {
      * @adr.context DISJ-3 は、効果の行の引数を「型が T と等しい」ものとしながら、行の遷移と同じ決まりだとも言っていて、二つが、
      * 食い違っていた。絞り込んだ行の引数を持つ効果を、二つのアームで、違う行に呼ぶと、誤って DISJ-3 になった。
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR325;
 
     /**
@@ -262,7 +262,7 @@ namespace hozo.decisions {
      *
      * 持ち主: 決定 LANG_ADR194 の（b）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR326;
 
     /**
@@ -272,7 +272,7 @@ namespace hozo.decisions {
      *
      * 持ち主: 決定 LANG_ADR192
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR327;
 
     /**
@@ -282,13 +282,13 @@ namespace hozo.decisions {
      *
      * 持ち主: 決定 REPO_ADR21 の（ii）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR328;
 
     /**
      * `disjoint` で、あるアームが入れる `val` を、同じまとまりの、別のアームは、読めず、入れられない（決定 LANG_ADR211 の、「入れ替えても、結果が変わらない」から、導いた）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR329;
 
     /**
@@ -296,7 +296,7 @@ namespace hozo.decisions {
      *
      * 別の案: 内側の `for` を抜けたとき
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR330;
 
     /**
@@ -304,7 +304,7 @@ namespace hozo.decisions {
      *
      * 別の案: 一つの新しい ID に、まとめる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR331;
 
     /**
@@ -312,7 +312,7 @@ namespace hozo.decisions {
      *
      * 別の案: 別々のアームが、同じ `val` に集めたら、エラー
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR332;
 
     /**
@@ -320,13 +320,13 @@ namespace hozo.decisions {
      *
      * 別の案: op の引数も、等しい型だけを、行と見る
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR333;
 
     /**
      * 例外と効果の組の計算の、細かい順（`for` に囲まれた呼び出しの、六つの場合）と、成功したときの効果（`for` の中の呼び出しの分は、`unknown`）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR334;
 
     /**
@@ -334,19 +334,19 @@ namespace hozo.decisions {
      *
      * 別の案: 集める式の型は、すべて、等しいこと
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR335;
 
     /**
      * ブロックのアームの `}` の後ろに、`;` を書いてもよい（`Arm = Block End`）。`for` の変数には、「読まれていない」の警告（WIRE-8）を、掛けない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR336;
 
     /**
      * デコレータの宣言の、分類のケース（決定 LANG_ADR251）の、細かい所: `classify` を、付ける先や、引数の種類に書いたときのメッセージは、分類そのものが、まだ書けないことと、なくした書き方の、新しい書き方の、両方を示す
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR337;
 
     /**
@@ -354,7 +354,7 @@ namespace hozo.decisions {
      *
      * 別の案: 型で絞る形は、渡せる型なら、当たる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR338;
 
     /**
@@ -362,13 +362,13 @@ namespace hozo.decisions {
      *
      * 別の案: 文法で閉じたままにする（構文エラー）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR339;
 
     /**
      * 関数の末尾の形（決定 LANG_ADR255、LANG_ADR256）の、なくした書き方: 節の前に `:` のない形（`fn f() throws E`）、`read fn` と `effect fn` の `on`、状態の遷移の、宛先の後ろの `:` は、新しい綴りをメッセージで示す、構文エラー。`:` の後ろに、戻り値も節もない形（`fn f():;`）と、`read fn` と `effect fn` に書いた `throws` も、専用のメッセージの、構文エラー
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR340;
 
     /**
@@ -376,7 +376,7 @@ namespace hozo.decisions {
      *
      * 別の案: 節を、op と同じに、いくつでも書ける。`@throws` のタグは、確かめない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR341;
 
     /**
@@ -384,13 +384,13 @@ namespace hozo.decisions {
      *
      * 別の案: 意味の解析の、型の規則（TYPE-n）にする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR342;
 
     /**
      * デコレータの宣言の、付ける先の並びの、なくした区切り（`for model \| op`）は、`,` として読み進める（対象は、どちらも読める。決定 LANG_ADR262）。ホバーの見出しと、DEC-1 のメッセージの「for:」も、`,` で並べる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR343;
 
     /**
@@ -398,7 +398,7 @@ namespace hozo.decisions {
      *
      * 別の案: キーと値の型が同じなら、別のインデックスの model にも、渡せる。インデックスにも、デコレータと説明を、付けられる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR344;
 
     /**
@@ -406,7 +406,7 @@ namespace hozo.decisions {
      *
      * 別の案: 名前が変わったことを言う、専用のメッセージか、構文エラーにする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR345;
 
     /**
@@ -414,7 +414,7 @@ namespace hozo.decisions {
      *
      * 別の案: 二つの分類と、重なりに、新しい ID を足す
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR346;
 
     /**
@@ -422,7 +422,7 @@ namespace hozo.decisions {
      *
      * 別の案: 行の引数の絞り込みを、`as` の分類のものに限る
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR347;
 
     /**
@@ -430,7 +430,7 @@ namespace hozo.decisions {
      *
      * 別の案: STATE-9 を、行の引数のための ID として残す
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR348;
 
     /**
@@ -438,7 +438,7 @@ namespace hozo.decisions {
      *
      * 別の案: （b）二つの絞り込みを持てないので、ケースの側を捨てる代わりに、書いた型の側を捨てる。（d）は、`docs/open.md`「言語」の、二つの分類の絞り込みの点
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR349;
 
     /**
@@ -446,7 +446,7 @@ namespace hozo.decisions {
      *
      * 別の案: 戻り値でも、いつも、絞り込んだ型として読む（`on` の後ろの、ケースの名前だけの誤りに、絞り込んだ型のメッセージを出せる）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR350;
 
     /**
@@ -454,7 +454,7 @@ namespace hozo.decisions {
      *
      * 別の案: 上書きを、確かめずに通す（利用者が、採らなかった）。向きを変えた上書きに、別の ID を振る
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR351;
 
     /**
@@ -462,7 +462,7 @@ namespace hozo.decisions {
      *
      * 別の案: 規則を、まとめる・分ける。`never` を返す op の呼び出しも、投げて終わる道として数える
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR352;
 
     /**
@@ -470,7 +470,7 @@ namespace hozo.decisions {
      *
      * 別の案: アームの出どころを、デコレータの宣言の名前で言う（`<デコレータの FQN>.<ケース>`。付けた op ごとに、分かれない）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR353;
 
     /**
@@ -478,7 +478,7 @@ namespace hozo.decisions {
      *
      * 別の案: 輪に入る宣言ごとに、一つずつ出す。持てない型を持つだけの宣言にも、出す。アームを持たない union も、有限の値を持てない型として、止める
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR354;
 
     /**
@@ -486,7 +486,7 @@ namespace hozo.decisions {
      *
      * 別の案: 例外のユニオンを、書けなくする。当たる例外のないケースを、警告にする。漏れを、アームの `else` で受けさせる（分類の残りのケースを、求めない）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR355;
 
     /**
@@ -494,7 +494,7 @@ namespace hozo.decisions {
      *
      * 別の案: `try` のブロックの、どこにでも 包んだ関数の呼び出し を書けるようにして、受ける道が 包んだ関数の呼び出し を呼んだかを、計算で確かめる。`catch` のブロックでの、やり直し（包んだ関数の呼び出し を、もう一度）を許す
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR356;
 
     /**
@@ -502,13 +502,13 @@ namespace hozo.decisions {
      *
      * 別の案: `throw e` の出どころで、`try` の中の効果の状態を、`try` の中の出どころから引き継ぐ（`docs/open.md`「言語」に、残した）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR357;
 
     /**
      * 相手の入口は、op ごとに、流れの端（本体）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR358;
 
     /**
@@ -516,7 +516,7 @@ namespace hozo.decisions {
      *
      * 別の案: `catch` のブロックの中の出どころを、いつも「入れない」にする（人が書く）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR359;
 
     /**
@@ -524,7 +524,7 @@ namespace hozo.decisions {
      *
      * 別の案: そのときは、受ける道に、数えない。受ける道を、受ける例外ごとに一つにする。受ける道のケースは、いつも、人が書く（受けた後に、何が残るかを、確かめる）。名前を `<op>/OK/<出どころ>` にする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR360;
 
     /**
@@ -532,7 +532,7 @@ namespace hozo.decisions {
      *
      * 別の案: 継ぎ目のないデコレータの例外を、出どころが見つからない例外（`unknown`）のままにする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR361;
 
     /**
@@ -540,7 +540,7 @@ namespace hozo.decisions {
      *
      * 別の案: `fn` の位置の誤りも、DEC-28 にする。値の位置は、新しい ID にする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR362;
 
     /**
@@ -548,7 +548,7 @@ namespace hozo.decisions {
      *
      * 別の案: `proceed()` を、RES-1 にする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR363;
 
     /**
@@ -556,7 +556,7 @@ namespace hozo.decisions {
      *
      * 別の案: IR に、名前を足して、どの診断も、名前で言う（IR の項目が増える）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR364;
 
     /**
@@ -564,7 +564,7 @@ namespace hozo.decisions {
      *
      * 別の案: 型になる宣言（`model`、`scalar`、`union`）だけを、断る。`classify` は、`by` の位置で読む `list` と `nullable` だけを、断る。RES-6（重複）として出す
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR365;
 
     /**
@@ -572,7 +572,7 @@ namespace hozo.decisions {
      *
      * 別の案: 分類の対象の位置では、同じ名前の op や状態を、先に探す。名前空間の名前には、13 語を書けなくする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR366;
 
     /**
@@ -580,7 +580,7 @@ namespace hozo.decisions {
      *
      * 別の案: 一つの ID にする。位置を、節の要素にする（IR に、要素の位置を足す）。宛先が同じなら、同じ効果と見て、出さない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR367;
 
     /**
@@ -588,7 +588,7 @@ namespace hozo.decisions {
      *
      * 別の案: 本体のあるデコレータの節にも、同じ warning を出す
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR368;
 
     /**
@@ -596,7 +596,7 @@ namespace hozo.decisions {
      *
      * 別の案: 宣言ごとに、一つずつ報告する。足した宣言を、表に登録しない（使う所が RES-1 になる）。語彙が、下の名前空間を宣言したら、いちばん上の名前空間から、閉じる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR369;
 
     /**
@@ -604,7 +604,7 @@ namespace hozo.decisions {
      *
      * 別の案: (1) 自分に付けることを、error にする。(3) 核の印と、ふつうのデコレータの順を、問わない。(4) `for classify` の後ろが、`,` と `;` のほかなら、すべて、なくした書き方として読む。(6) 版を上げない。(7) ケースごとに書いたままにする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR370;
 
     /**
@@ -612,7 +612,7 @@ namespace hozo.decisions {
      *
      * 別の案: 名前の直後が `(` の行も、タグとして読む（引数を、コメントの中に書ける）。文章のないタグを、引数のない適用として読む
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR371;
 
     /**
@@ -620,7 +620,7 @@ namespace hozo.decisions {
      *
      * 別の案: 残りの引数（`...texts: string`）にも、文章を一つ、渡せるようにする。省ける引数を二つ目以降に持つものも、認める
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR372;
 
     /**
@@ -644,7 +644,7 @@ namespace hozo.decisions {
      *
      * 別の案: 同じ値と見て、UNION-2 にする。渡せなくする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR375;
 
     /**
@@ -652,7 +652,7 @@ namespace hozo.decisions {
      *
      * 別の案: どれも、新しい番号にする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR376;
 
     /**
@@ -660,7 +660,7 @@ namespace hozo.decisions {
      *
      * 別の案: `boolean?` に `as none` も書けるようにする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR377;
 
     /**
@@ -668,7 +668,7 @@ namespace hozo.decisions {
      *
      * 別の案: union も `literal` にする。残りが一つの値なら、対象を、そのリテラルの型にする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR378;
 
     /**
@@ -676,7 +676,7 @@ namespace hozo.decisions {
      *
      * 別の案: `match` のアームの本体も、`return` の型の union に、まとめる（アームごとに、入るアームを持つ形が、IR に要る）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR379;
 
     /**
@@ -684,7 +684,7 @@ namespace hozo.decisions {
      *
      * 別の案: 入れ子の union を辿る。配列と `optional` の中にも広げる（要素ごとに包む式が要る）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR380;
 
     /**
@@ -692,7 +692,7 @@ namespace hozo.decisions {
      *
      * 別の案: 狭い方のアーム（リテラルの型、`int`）を選ぶ。宣言の順で、最初のアームを選ぶ。必須のフィールドが埋まっているアームだけを数える
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR381;
 
     /**
@@ -706,7 +706,7 @@ namespace hozo.decisions {
      * @adr.consequence 7 は、基底 go の scalar に JSON のメソッドを足すのではなく、go-http が、通信の形（scalar は、元の型の JSON）に
      * 合わせて直す（GOHTTP_ADR25）。Go の型に JSON の形を任せている、ほかの所（go-cli の表示、go-sqlite の @db.json の中）は、未決の点に置いた。
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR382;
 
     /**
@@ -726,7 +726,7 @@ namespace hozo.decisions {
      * @adr.alternative 例外を投げうるアームを、一つのまとまりに二つ書いたら、検査のエラーにする: 読むだけのアームをいくつか並べる、
      *   ふつうの形（読みをいくつか集める）が、書けなくなる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision200.LANG_ADR211)
     LANG_ADR383;
 

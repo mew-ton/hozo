@@ -20,7 +20,7 @@ namespace hozo.decisions {
      *
      * 別の案: `go-e2e` のままにして、ID の前置きだけ、別に決める。フローと、要求で、プラグインを二つに分ける
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR2;
 
     /**
@@ -28,7 +28,7 @@ namespace hozo.decisions {
      *
      * 別の案: 案のまま、`err` を `Then` に渡し、成功の確かめは、人が書く。フローごとに、`ops` を作る関数を受け取る
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR3;
 
     /**
@@ -36,7 +36,7 @@ namespace hozo.decisions {
      *
      * 別の案: warning にする。同じ名前空間の、補助の op は、呼べるようにする。GODESIGN-4 を、置かない（検査しない）
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR4;
 
     /**
@@ -44,7 +44,7 @@ namespace hozo.decisions {
      *
      * 別の案: error にする（要求を先に書いて、設計を後から足す順が、止まる）。指されていない要求には、口を出さない
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR5;
 
     /**
@@ -52,7 +52,7 @@ namespace hozo.decisions {
      *
      * 別の案: 単位の対象の宣言だけを集める。ファイルに書かれた順に並べる。当たる名前には、分類の名前を前に付ける
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR6;
 
     /**
@@ -60,7 +60,7 @@ namespace hozo.decisions {
      *
      * 別の案: それぞれ、診断にする
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR7;
 
     /**
@@ -155,7 +155,7 @@ namespace hozo.decisions {
      *   要求のテストとして数えられ、テストの対応表が、何も確かめない行を、要求の行として指す
      * @adr.alternative なくした要求のケースを、仕様から消す: 番号が、別の意味に使い回されうる（決定 DESIGN_ADR29 が、それを防いでいる）
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR12;
   }
 }

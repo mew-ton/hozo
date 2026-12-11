@@ -36,7 +36,7 @@ namespace hozo.decisions {
      *
      * 別の案: GOVALID-1 を、一つの VALID-1 のまま移す。GOVALID-5 も移す（足した制約を、言語に依らず、断る）
      */
-    @adr.proposed
+    @adr.accepted
     VALID_ADR4;
 
     /**

@@ -118,7 +118,7 @@ namespace hozo.decisions {
      *
      * 別の案: フラグの形を、先に決めて、断らない
      */
-    @adr.proposed
+    @adr.accepted
     GOCLI_ADR8;
   }
 }

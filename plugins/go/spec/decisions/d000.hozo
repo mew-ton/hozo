@@ -264,7 +264,7 @@ namespace hozo.decisions {
      *
      * 別の案: 値を入れる文は、いつも `v<n>` に受けてから入れる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR33;
 
     /**
@@ -272,7 +272,7 @@ namespace hozo.decisions {
      *
      * 別の案: `throws` を、コメントにも出さない。絞り込んだ引数を、コメントに出さない（引数の Go の型は、変わらない）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR35;
 
     /**
@@ -280,7 +280,7 @@ namespace hozo.decisions {
      *
      * 別の案: `nullable` の単位のメソッドの名前も、替える（`docs/open.md`「出力のコードに出る、Hozo の概念の名前」）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR36;
 
     /**
@@ -320,7 +320,7 @@ namespace hozo.decisions {
      *
      * 別の案: もとの名前の当たりがあれば、テストのパッケージの分は、出さない
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR42;
 
     /**
@@ -328,7 +328,7 @@ namespace hozo.decisions {
      *
      * 別の案: 形の違う行を、読み飛ばす。`-coverpkg` がないことを、別の診断にする。`go tool covdata` の、バイナリの形（`GOCOVERDIR`）も読む
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR44;
 
     /**
@@ -336,7 +336,7 @@ namespace hozo.decisions {
      *
      * 別の案: 入口の名前空間のテストのパッケージに、呼ぶ先の分のにせものも、まとめて出す（import は、呼ぶ先の単位のパッケージだけ）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR45;
 
     /**
@@ -352,7 +352,7 @@ namespace hozo.decisions {
      *
      * 別の案: 作れない出力にも、にせものの型だけは出す。基底が、warning を出す
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR47;
 
     /**
@@ -376,7 +376,7 @@ namespace hozo.decisions {
      *
      * 別の案: 外側を、op の公開のメソッドに、じかに書く。診断を、`internal/project` の CFG-24 にする
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR50;
 
     /**
@@ -384,7 +384,7 @@ namespace hozo.decisions {
      *
      * 別の案: 名前を、`<op>@<デコレータ>/<例外の名前>.caught` のように、一段にする。DEC-16 の適用には、作らない。`recovers` は、どんなときも、受けた例外が返らないことだけを見る
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR51;
 
     /**
@@ -424,7 +424,7 @@ namespace hozo.decisions {
      *
      * 別の案: 項目を、対応する核の型の Go の型にして、`go-valid` の `Validate` で確かめる（並べていない単位では、確かめられない）。名前の付いた文字列の型と定数（`type Severity string`。合わない値を、変換で作れる）。読むためのメソッド（`func (CoreType) Kind() string`）を、構造体に生やす。位置ごとに、Go の形を決めて、GO-9 を欠番にする
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR57;
 
     /**
@@ -443,7 +443,7 @@ namespace hozo.decisions {
      *   その表に、行はなかった。REPO_ADR78 で、その表をなくしたので、決定として足した。
      * @adr.alternative 当たらない値も、ケースごとに求める
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR61;
 
     /**
@@ -454,7 +454,7 @@ namespace hozo.decisions {
      * @adr.alternative Error() に引数を入れる（"rate.LimitExceeded(retryAfter: 30s)"）: 記録は楽になるが、引数の秘密（トークンなど）が、
      * ログに出る
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR62;
 
     /**
@@ -592,7 +592,7 @@ namespace hozo.decisions {
      *   パッケージを import できない
      * @adr.alternative 生成したパッケージの変数（`var DefaultMessage func() string`）にし、起動時に、人が入れる: 入れ忘れが、実行時まで分からない
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR69;
 
     /**
@@ -627,7 +627,7 @@ namespace hozo.decisions {
      * @adr.alternative 作る関数も、ほかの関数と同じに、`ctx` を取り `error` を返す（`func NewNotFound(ctx context.Context, message *string) (NotFound, error)`）:
      *   配線の `throw` と、人のコードの、例外を作るたびに、失敗の扱いが要る。本体は、言語の決まりで、失敗しない
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR70;
 
     /**
@@ -643,7 +643,7 @@ namespace hozo.decisions {
      * @adr.alternative 名前を変える決まりを足す（`AmbientLimits` のように、頭に語を付ける）: 人が書く名前が、宣言から読み取りにくくなる
      * @adr.alternative 言語の検査（hozoc）で、大文字化で同じになる名前を、断る: 出力する言語の名前の決まりを、言語に持ち込む
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR71;
 
     /**
@@ -910,7 +910,7 @@ namespace hozo.decisions {
      * @adr.alternative 基底が、model ごとに、JSON を読む関数を出す: 生成するコードが、型ごとに長くなる。
      *   読み方を直すたびに、生成したコードを、作り直すことになる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR79;
 
     /**
@@ -1058,7 +1058,7 @@ namespace hozo.decisions {
      * @adr.alternative 左の値の式を、`nil` かを見る所と、値を入れる所に、そのまま二度書く（`if (*Email)(addr) != nil { v0 = *(*Email)(addr) }`）:
      *   同じ変換が、二度並び、`*(*Email)(addr)` は、読みにくい
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR83;
 
     /**
@@ -1207,7 +1207,7 @@ namespace hozo.decisions {
      * @adr.alternative 読まれない `_` の変数は、Go の `_` に代入する文で出し、読まれるときだけ断る: 同じ名前の変数の扱いが、
      *   後ろの文によって変わる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR86;
 
     /**
@@ -1255,7 +1255,7 @@ namespace hozo.decisions {
      *   （`Email`）の値が、アームの途中で、分類の誤りになりうる。仕様の、アームの中の `draft` の型は `Email` で、失敗を持たない
      * @adr.alternative 絞り込んだ状態を使う文が、一つだけのアームでは、その文の直前に読む: 読む所が、アームの文の数で変わる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR88;
 
     /**
@@ -1330,7 +1330,7 @@ namespace hozo.decisions {
      * @adr.alternative `float64` で読み、正確に持てない数は、読めない値にする: 約束 `Base.JSON` が通す JSON を、Go の基底だけが、
      *   断ることになる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR90;
 
     /**
@@ -1447,7 +1447,7 @@ namespace hozo.decisions {
      * @adr.alternative 述語の食い違いも、`error` で返す（`panic` に行き着くコードを、一つも出さない）: 仕様の例外と同じ道に、
      *   仕様にない失敗が載る。約束 `language.contracts.Base.PredicateMismatch` が求めるのは、その言語の、実行時の例外に当たるもの
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.GO_ADR23)
     GO_ADR92;
 
@@ -1511,7 +1511,7 @@ namespace hozo.decisions {
      * @adr.alternative タグを `,omitzero`（Go 1.24 の `encoding/json`。スライスは `nil` のときだけ省く）にする: 省略可能かどうかを、タグで
      *   読む所（`runtime.UnmarshalJSON` と、相乗り）と、出力のすべてのタグが変わる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR95;
 
     /**
@@ -1530,7 +1530,7 @@ namespace hozo.decisions {
      * @adr.alternative `never` を返す op の継ぎ目には、テストを作らない: 継ぎ目の実装が、宣言のとおりに中身を呼ぶか、例外を返すかを、その継ぎ目では
      *   確かめられない。Go の中身の関数は `error` だけを返すので、`nil` を返すにせものは、型の上では、ほかの op と同じに書ける
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR96;
 
     /**
@@ -1561,7 +1561,7 @@ namespace hozo.decisions {
      *
      * 別の案: 入口の op を一つでも呼べば、名前空間ごと、にせものにする。口を、op ごとに分ける
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR98;
   }
 }

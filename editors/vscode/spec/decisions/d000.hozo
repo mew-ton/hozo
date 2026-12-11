@@ -18,7 +18,7 @@ namespace hozo.decisions {
      *
      * 別の案: フィールド名の位置の 13 語に、今までどおり、`variable.other.property.hozo` を付ける。どの位置でも、核の型として塗る
      */
-    @adr.proposed
+    @adr.accepted
     VSCODE_ADR2;
 
     /**
@@ -26,7 +26,7 @@ namespace hozo.decisions {
      *
      * 別の案: 言語のタグ（`@param` など）と、同じ色にする
      */
-    @adr.proposed
+    @adr.accepted
     VSCODE_ADR3;
 
     /**

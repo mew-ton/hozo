@@ -688,7 +688,7 @@ namespace hozo.decisions {
      *
      * 別の案: 本体が、理由を、決まった種類（列挙）で渡す。プラグインが、差し替えの相手も、自分で求める
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR85;
 
     /**
@@ -696,7 +696,7 @@ namespace hozo.decisions {
      *
      * 別の案: マニフェストを読むときに確かめて、MAN-4
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR86;
 
     /**
@@ -704,7 +704,7 @@ namespace hozo.decisions {
      *
      * 別の案: Go を 1.25 に上げて、v1.12.0
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR87;
 
     /**
@@ -712,7 +712,7 @@ namespace hozo.decisions {
      *
      * 別の案: どの起動も、止められる形で動かす（`hozoc build` も、五倍遅くなる）。言語サーバーも、速い形で動かす（動いているプラグインを、止められない。起動と起動の間でだけ、やめる）。途中で止めた起動を、`Crashed` にする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR88;
 
     /**
@@ -720,7 +720,7 @@ namespace hozo.decisions {
      *
      * 別の案: 並べない（実行環境の、安定した口だけを使う）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR90;
 
     /**
@@ -728,7 +728,7 @@ namespace hozo.decisions {
      *
      * 別の案: 読むものを、すべて書く
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR91;
 
     /**
@@ -762,7 +762,7 @@ namespace hozo.decisions {
      *
      * 別の案: 値の側を包む（`Atom` に `kind: "arm"` を足す: `return` と `val` の式が、呼び出しや `match` のとき、包めない）
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR95;
 
     /**
@@ -770,7 +770,7 @@ namespace hozo.decisions {
      *
      * 別の案: 512 MB、4 GiB。`HOZO_CACHE_LIMIT` のような、変える口を置く。形ごとに、上限を分ける。ファイルの読んだ時刻（atime）を使う（OS と、マウントの設定で、当てにならない）。hozoc が、消すだけのコマンドを持つ
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR96;
 
     /**

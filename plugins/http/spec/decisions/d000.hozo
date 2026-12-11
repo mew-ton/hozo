@@ -60,7 +60,7 @@ namespace hozo.decisions {
      *
      * 別の案: アームの型に、scalar や配列も認める（JSON の値の種類で、見分ける）
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR7;
 
     /**
@@ -68,7 +68,7 @@ namespace hozo.decisions {
      *
      * 別の案: GOHTTP と同じ番号のまま移す（HTTP-9〜11、16 が、はじめから、ない）。GOHTTP-16 も移す（どの言語のサーバーにも、同じ経路を断らせる）。GOHTTP-19 は、`valid` の語彙のプラグインができるまで、`go-http` に残す
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR8;
 
     /**
@@ -84,7 +84,7 @@ namespace hozo.decisions {
      *
      * 別の案: 本文の項目も、読んで確かめる
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR11;
 
     /**
@@ -92,7 +92,7 @@ namespace hozo.decisions {
      *
      * 別の案: キーがなければ、通す（値は、一つしかない）。数を、書き方まで比べる
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR12;
 
     /**
@@ -100,7 +100,7 @@ namespace hozo.decisions {
      *
      * 別の案: 印を、デコレータで名指しする。混ざる union は、断る
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR13;
 
     /**
@@ -113,7 +113,7 @@ namespace hozo.decisions {
      * @adr.alternative 上限を持たない（これまでの形。文書は「本文の大きさは制限しない」と決めていた）: 大きな本文で、メモリを使い切れる
      * @adr.alternative 上限を超えた要求に、新しい例外（http.PayloadTooLarge など）を足す: 語彙の宣言が増え、クライアントの読み方が分かれる
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR14;
 
     /**
@@ -144,7 +144,7 @@ namespace hozo.decisions {
      * @adr.alternative 読んで、通信の形の文書に「NaN と無限大も読む」と書き、断るかは、op の中身か制約に任せる: クエリと request body
      * で、送れる値が食い違ったまま
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR16;
 
     /**

@@ -12,7 +12,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `tests/samples/order-app/external/`、`tests/corpus/design/server.hozo`
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR101;
 
     /**
@@ -32,7 +32,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `decisions/`
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR111;
 
     /**
@@ -77,7 +77,7 @@ namespace hozo.decisions {
      *   とは言えなくなる
      * @adr.alternative 組み替えを、別の変更に分ける: 補助の設計を、プラグインのプロジェクトへ移すことと、組み替えが、二度に分かれる
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR117;
 
     /**
@@ -1255,7 +1255,7 @@ namespace hozo.decisions {
      * @adr.alternative サンプルのクレートを、リポジトリの一つの workspace に入れる: サンプルだけが使う依存が、リポジトリの
      *   クレートの `Cargo.lock` に入る
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR160;
 
     /**
@@ -1285,7 +1285,7 @@ namespace hozo.decisions {
      *   リポジトリのプラグインは、どれも、実装を持つものとして、ビルドされ、探される。マニフェストだけのプラグインのための
      *   扱いが、ビルドとテストの両方に要る
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR161;
 
     /**
@@ -1314,7 +1314,7 @@ namespace hozo.decisions {
      *   別の決定を指す
      * @adr.alternative 認めた決定の本文に、消した決定の名前を残す: 読む人が、ない決定を探すことになる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision000.REPO_ADR68, Decision100.REPO_ADR125, Decision100.REPO_ADR127)
     REPO_ADR162;
 
@@ -1369,7 +1369,7 @@ namespace hozo.decisions {
      * @adr.alternative `cargo-llvm-cov` がなければ、そのテストを飛ばす: 手元で、道具がないまま通り、CI だけで落ちる
      * @adr.alternative ビルド済みの実行ファイルを入れる、外の GitHub Actions を使う: 速いが、リポジトリが、もう一つの外のアクションに頼る
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR160)
     REPO_ADR164;
 
@@ -1485,7 +1485,7 @@ namespace hozo.decisions {
      * @adr.alternative ケースごと消す: 採らなかった案の記録が、なくなる
      * @adr.alternative 印 adr.proposed のまま、本文を、後の決定に合わせて書き直す: 決めた中身が変わり、前に決めていたことが読めなくなる
      */
-    @adr.proposed
+    @adr.accepted
     @adr.amends(Decision100.REPO_ADR134)
     REPO_ADR169;
 
@@ -1509,7 +1509,7 @@ namespace hozo.decisions {
      *   知らせ、指針の直し方を、メッセージで示す。
      * @adr.alternative 指針に書かず、点数の warning だけで伝える: warning は、深すぎる、としか言えず、なぜ、どう直すかが、書く人に届かない
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR170;
 
     /**
@@ -1601,7 +1601,7 @@ namespace hozo.decisions {
      * @adr.alternative 移すときに、認めた決定を、認め直す: 置き場を変えるだけで、決めた中身は変わらない
      */
     @adr.amends(Decision100.REPO_ADR124)
-    @adr.proposed
+    @adr.accepted
     REPO_ADR172;
 
     /**
@@ -1638,7 +1638,7 @@ namespace hozo.decisions {
      *   欠番を認める決まりが、すでにあるので、続きの番号から振れば足りる
      */
     @adr.amends(Decision100.REPO_ADR127, Decision100.REPO_ADR143, Decision100.REPO_ADR162)
-    @adr.proposed
+    @adr.accepted
     REPO_ADR173;
   }
 }

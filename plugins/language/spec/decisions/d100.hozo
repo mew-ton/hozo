@@ -249,7 +249,7 @@ namespace hozo.decisions {
      *   綴りが違う（`GOVALID-1` と `GOVALID_REQ1`）ので、前の ID と、ぶつからない
      */
     @adr.amends(Decision300.LANG_ADR384)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR109;
 
     /**
@@ -294,7 +294,7 @@ namespace hozo.decisions {
      * @adr.alternative プラグインごとに、warning を、要求にするかどうかを選ぶ: 同じ「知らせるだけ」の決まりの持ち主が、
      *   プラグインによって、要求のケースだったり、ほかの要求の説明の中の文だったりする
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR110;
 
     /**
@@ -338,7 +338,7 @@ namespace hozo.decisions {
      * @adr.alternative 語彙のプラグインは、要求ごとのテストの口を持たず、返すエラーコードが、仕様の例外のコードと同じであること
      *   だけを、テストで確かめる: 要求を足して、テストを書き忘れても、コンパイルが通る
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR111;
 
     /**
@@ -360,7 +360,7 @@ namespace hozo.decisions {
      * @adr.alternative アームの本体を、ブロック一つにそろえる（呼び出し一つのアームも、文一つのブロックにする）: 壊す変更が大きく、
      *   呼び出し一つのアームを、式として出す基底の出力（Go の `switch` の中の、一行の代入）を、プラグインが、形から推し量ることになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR112;
 
     /**
@@ -1279,7 +1279,7 @@ namespace hozo.decisions {
      *   は、値のない slice を、`null` と書く）の JSON が、読めなくなる。`Base.JSON` は、書く側に、空の配列を `[]` でも `null` でも
      *   書くことを、認めている
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR141;
 
     /**
@@ -1355,7 +1355,7 @@ namespace hozo.decisions {
      *   プラグインが、`value` の式の中（呼ぶ先の op の戻り値、内側の `match` のアーム）まで見て、決めることになる
      */
     @adr.amends(Decision100.LANG_ADR112)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR144;
 
     /**
@@ -1481,7 +1481,7 @@ namespace hozo.decisions {
      * @adr.alternative 当たるケース、判定の手順、誤りの届き方を、一つのケースに書く: 基底が、誤りの届き方だけを満たさないとき、
      *   テストの口が、一つで、どこを満たしていないかが、口の名前から分からない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR147;
 
     /**
@@ -1502,7 +1502,7 @@ namespace hozo.decisions {
      *   確かめる引数の述語を呼ぶ理由が、ない
      */
     @adr.amends(Decision000.LANG_ADR38)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR148;
 
     /**
@@ -1523,7 +1523,7 @@ namespace hozo.decisions {
      * @adr.alternative op の頭で、読む状態を、すべて、一度読む: 文の間に挟まった効果の結果を、後ろの文が、読めない
      * @adr.alternative 参照ごとに読む（一つの文の中でも）: 一つの式の中の、同じ状態の二つの参照が、違う値になりうる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR149;
 
     /**
@@ -1544,7 +1544,7 @@ namespace hozo.decisions {
      * @adr.alternative 配線が、失敗に、通った op の名前を足して包む: 呼び出し元が、仕様の例外を見分けるのに、包みを外すことになる。
      *   どこまで外すかが、基底ごとに、違ってくる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR150;
 
     /**
@@ -1563,7 +1563,7 @@ namespace hozo.decisions {
      * @adr.alternative デバッグ用の表示も、約束で、FQN だけにする: 言語が、型から、ひとりでに作る表示（Go の `%#v`）を、基底が
      *   止める手段は、言語ごとに違い、テストの失敗の文で、値を見たいことも、ある
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR151;
 
     /**
@@ -1610,7 +1610,7 @@ namespace hozo.decisions {
      *   `disjoint` を、並列にできなくなる
      */
     @adr.amends(Decision000.LANG_ADR37)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR153;
 
     /**
@@ -1740,7 +1740,7 @@ namespace hozo.decisions {
      *   読めるかを決めると、整数でない数（`1.0000000000000001`）も、倍精度に丸めて 1 と読み、書いた側が整数を書いたかが
      *   分からなくなる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR157;
 
     /**
@@ -1901,7 +1901,7 @@ namespace hozo.decisions {
      * @adr.alternative 相乗りが、`emit` の応答で申告する: 基底と相乗りは、互いの出力を見ないので、基底の出力が、ほかのトランスパイラの応答に依ることになる
      */
     @adr.amends(Decision400.LANG_ADR433)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR164;
 
     /**
@@ -1940,7 +1940,7 @@ namespace hozo.decisions {
      *   変更が、ほかの言語に及ぶ
      * @adr.alternative 決まりを、基底ごとの要求に書き写す: 同じ決まりを、基底の数だけ持ち、片方だけが直りうる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR165;
 
     /**
@@ -1971,7 +1971,7 @@ namespace hozo.decisions {
      *   コードを読み解くことになり、プラグインに渡すものが、仕様と設定の外へ広がる
      */
     @adr.amends(Decision100.LANG_ADR124)
-    @adr.proposed
+    @adr.accepted
     LANG_ADR166;
 
     /**

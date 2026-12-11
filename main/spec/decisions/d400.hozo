@@ -940,7 +940,7 @@ namespace hozo.decisions {
      * @adr.alternative 輪になった `projects` を、許す: 相手の署名を計算するのに、読む側の署名が要り、解析の順が、決まらない
      */
     @adr.amends(Decision300.MAIN_ADR387)
-    @adr.proposed
+    @adr.accepted
     MAIN_ADR418;
   }
 }

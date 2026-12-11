@@ -25,7 +25,7 @@ namespace hozo.decisions {
      * @adr.alternative 表示の口 `Presenter` を、名前空間ごとに、`rust_cli.rs` に出す: 二つの名前空間のコマンドラインを持つプログラムは、同じ表示を、
      *   二つのトレイトに実装することになる
      */
-    @adr.proposed
+    @adr.accepted
     RUSTCLI_ADR2;
 
     /**
@@ -51,7 +51,7 @@ namespace hozo.decisions {
      * @adr.alternative 生成したコードに、行ごとに、値を読む閉包（`|in_| &in_.a`）を書いて、型を決める: 入力の構造体を作る式（`read.take`）が、すでに型を
      *   決めるので、同じことを二度書く
      */
-    @adr.proposed
+    @adr.accepted
     RUSTCLI_ADR3;
 
     /**
@@ -67,7 +67,7 @@ namespace hozo.decisions {
      * @adr.alternative warning を返さない: `rust-cli` を並べた単位で、CLI が一つもできないことに、仕様を書く人が気づけない
      * @adr.alternative 仕様を断る: 出力は、ヘッダの一行だけのファイルとして作れ、クレートもコンパイルできる
      */
-    @adr.proposed
+    @adr.accepted
     RUSTCLI_ADR6;
 
     /**
@@ -134,7 +134,7 @@ namespace hozo.decisions {
      * @adr.alternative 構造体の式で入力を作り、`hozo_runtime::Validate::validate(&in_)` を呼ぶ: 決定 LANG_ADR139 が採らなかった、境界が、値を作った後に
      *   確かめの手順を持つ形
      */
-    @adr.proposed
+    @adr.accepted
     RUSTCLI_ADR11;
 
     /**
@@ -188,7 +188,7 @@ namespace hozo.decisions {
      * @adr.alternative トレイトを `hozo_runtime::cli` に置く: 二つの名前空間の `rust_cli.rs` が、同じ例外に `impl` を書くと、`impl` が重なり、
      *   コンパイルできない
      */
-    @adr.proposed
+    @adr.accepted
     RUSTCLI_ADR12;
   }
 }

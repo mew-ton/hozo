@@ -262,7 +262,7 @@ namespace hozo.decisions {
      *   読めない
      */
     @adr.amends(Decision000.DESIGN_ADR20)
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR28;
 
     /**
@@ -277,7 +277,7 @@ namespace hozo.decisions {
      * @adr.alternative なくした要求の印を、語彙 error（語彙のプラグイン language）に置く: 要求は、仕様を断る決まりのほかにも
      *   あり（形と振る舞いの要求）、なくすことは、要求そのものの話
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR29;
 
     /**
@@ -839,7 +839,7 @@ namespace hozo.decisions {
      * @adr.alternative 約束を、名前空間 `design.contracts` に置く: 語彙の名前空間には、使う人が宣言を足せないので、使う人が要求の分類を置く名前空間
      *   `design`（サンプル `tests/samples/shop-server/design.hozo`）が、書けなくなる
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR42;
 
     /**
@@ -870,7 +870,7 @@ namespace hozo.decisions {
      *   フローのケースのテストの口を埋めることになる
      */
     @adr.amends(Decision000.DESIGN_ADR42)
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR43;
 
     /**
@@ -892,7 +892,7 @@ namespace hozo.decisions {
      *   `requirements` が空の単位と同じ。コードを分けても、受け取る人のすることは変わらず、コードが増えるだけ
      */
     @adr.amends(Decision000.DESIGN_ADR42)
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR44;
 
     /**
@@ -908,7 +908,7 @@ namespace hozo.decisions {
      *
      * 別の案: 語彙の意味のうち、検査に要るものを、検査器が持つ
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR46;
   }
 }
