@@ -75,5 +75,18 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GOVALID_ADR8;
+
+    /**
+     * 正規表現（`@valid.pattern`）の解釈には、Go の標準ライブラリ `regexp` を用いる（決定 LANG_ADR490）。
+     *
+     * @adr.context `go-valid` は、`@valid.pattern` を、標準ライブラリの `regexp` で当てていて、要求の表
+     *   （`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ5`）の行に、そう書いていたが、何で解釈するかを決めた決定は、
+     *   なかった。
+     * @adr.consequence 作れる正規表現の上限（繰り返しの数、正規表現の木の高さ）は、`regexp` のもの。上限を超える正規表現は、生成した
+     *   コードが、正規表現を作るときの、`regexp` の誤りになる。
+     * @adr.alternative RE2 の C++ の実装を、cgo で包んで使う: 生成したコードを使うモジュールのビルドに、C++ のコンパイラが要る
+     */
+    @adr.proposed
+    GOVALID_ADR9;
   }
 }
