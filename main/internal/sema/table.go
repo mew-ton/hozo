@@ -369,7 +369,7 @@ func frozen(b building) ir.Decl {
 	panic(fmt.Sprintf("sema: 組み立てた宣言でない値 %T", b))
 }
 
-// memberName は、宣言の中の名前の一つ（フィールド、引数、アーム、ケース）と、その位置。
+// memberName は、Rule.RES_REQ12 が比べる名前の一つと、その位置。
 type memberName struct {
 	name string
 	span source.Span
@@ -393,17 +393,18 @@ func (a *analyzer) reportMemberName(what string, n, prev memberName, exact bool)
 	if foldName(n.name) != foldName(prev.name) || (n.name == prev.name && !exact) {
 		return false
 	}
-	msg := "%s %s は、%s と、大文字・小文字と _ だけが違う"
+	var d *diag.Diagnostic
 	if n.name == prev.name {
-		msg = "%s %s が、二つある（%s）"
+		d = a.errorf("RES_REQ12", n.span, "%s %s が、二つある", what, n.name)
+	} else {
+		d = a.errorf("RES_REQ12", n.span, "%s %s は、%s と、大文字・小文字と _ だけが違う", what, n.name, prev.name)
 	}
-	d := a.errorf("RES_REQ12", n.span, msg, what, n.name, prev.name)
 	d.Related = append(d.Related, diag.Related{Span: prev.span, Message: "もう一方の名前"})
 	return true
 }
 
-// checkDeclMemberNames は、一つの宣言の、引数どうし、アームどうし、ケースどうしに、Rule.RES_REQ12 を当てる。フィールドは
-// lowerFields と finalizeModel、配線の中の名前は declareVal が当てる。
+// checkDeclMemberNames は、一つの宣言の、引数どうし、アームどうし、ケースどうしに、Rule.RES_REQ12 を当てる。フィールドと、配線の中の
+// 名前は、reportMemberName と checkMemberNames の、ほかの呼び出し元が当てる。
 func (a *analyzer) checkDeclMemberNames(decl ast.Decl) {
 	opParams := func(ps []*ast.OpParam) {
 		var names []memberName

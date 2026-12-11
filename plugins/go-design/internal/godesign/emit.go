@@ -409,7 +409,7 @@ const (
 )
 
 // checkTestNames は GODESIGN_REQ11: テストのパッケージに足す公開の名前が、そのパッケージの、基底の公開の名前（golang.PublicTestNames）か、
-// 自分のほかの名前と当たる。<Op>FlowCase のフィールドの名前どうし、Requirements のメソッドの名前どうしが当たるときも。フローの op の
+// 自分のほかの名前と当たる。Requirements のメソッドの名前どうしが当たるときも。フローの op の
 // 名前か、要求のケースの名前が _ で始まるときも（Go の公開の名前にならない）。位置は、当たった自分の名前を生んだフローの op か、
 // 要求の分類。決まった名前が当たったなら、相手の名前を生んだ宣言。
 func (g *generator) checkTestNames(flows []flow, classes []class) {

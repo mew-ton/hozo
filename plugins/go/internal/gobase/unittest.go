@@ -285,7 +285,7 @@ func (e *emitter) genTestClassify() *fileGen {
 	return f
 }
 
-// checkTestNames は GO_REQ16 のうち、テストのパッケージの分: 公開の名前どうしと、<Op>Case のフィールドどうし。公開の名前の一覧は、
+// checkTestNames は GO_REQ16 のうち、テストのパッケージの分: 公開の名前どうし。公開の名前の一覧は、
 // このパッケージにファイルを足す相乗りと共有する golang.PublicTestNames。
 func (e *emitter) checkTestNames() {
 	if !e.hasTests() {

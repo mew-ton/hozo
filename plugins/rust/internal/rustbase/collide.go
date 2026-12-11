@@ -19,20 +19,22 @@ import (
 //   - N のモジュールの直下の、値の名前: 効果の定数、述語で決まる分類の、判定の関数 `classify_<c>`。値の名前どうしが当たる仕様は、ここに届かない
 //     （Requirement.RUST_REQ16 の、Rule.RES_REQ11 の段落）
 //   - 一つの構造体のフィールド（model のフィールドのうち、リテラルの型でないもの、例外の引数）。フィールドどうしが当たる仕様は、ここに
-//     届かない（Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落。下の、ヴァリアントどうし、ケースの述語どうし、引数どうし、配線の
-//     引数と val と for の変数、`<C>Examples` のメソッドどうしも、同じ）
-//   - 一つの enum のヴァリアント（union のアーム、述語で決まる分類のケース）と、予約語 `Self`
+//     届かない（Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
+//   - 一つの enum のヴァリアント（union のアーム、述語で決まる分類のケース）と、予約語 `Self`。ヴァリアントどうしが当たる仕様は、ここに
+//     届かない（Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
 //   - 一つの状態の単位のメソッド: その単位に出す、形で決まる問い合わせ（`is_empty`、`get`）と、形で決まる命令（`post`、`put`、`delete` の
 //     うち、単位の対象の配線が、直に呼んでいるもの）と、read と、効果。状態の分類の単位では、ケースの述語と、効果
-//   - 一つの述語の trait `<C>Cases` のメソッド（ない側のケースを除く、ケースの述語）
+//   - 一つの述語の trait `<C>Cases` のメソッド（ない側のケースを除く、ケースの述語）。ケースの述語どうしが当たる仕様は、ここに届かない
+//     （Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
 //   - `Ops` のメソッド（export の op）。`Leaves` のメソッド。一つの `<M>Ops` のメソッド。`Seams` のメソッド。`Impl` のメソッド（op と `new` と、継ぎ目を持つ op の、
 //     基底が出す中身 `<op>_body`）
-//   - 一つのメソッドの引数（op、read、効果）
-//   - 単位の対象の配線のメソッドの、引数と、見えている val と、for の変数（checkLocals）
+//   - 一つのメソッドの引数（op、read、効果）。引数どうしが当たる仕様は、ここに届かない（Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
+//   - 単位の対象の配線のメソッドの、引数と、見えている val と、for の変数（checkLocals）。これらが当たる仕様は、ここに届かない
+//     （Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
 //   - テストのモジュール testkit の、型の名前どうしと、関数の名前どうし（作るファイルの名前だけ: 葉の `<Op>Cases`、`<Op>Case`、
 //     `LeafCases`、`run_leaves`。分類の `<C>Examples`、`run_<c>`。継ぎ目の `<D>Cases`、`<D>Case`、`<Op>Call`、`SeamCases`、`run_seams`。
 //     にせものの型と `With<…>`、`Fakes`、`new_ops`）。一つの trait のメソッドどうし（`<Op>Cases`、`<C>Examples`、`<D>Cases`、
-//     `SeamCases`）（checkTestNames）
+//     `SeamCases`）（checkTestNames）。`<C>Examples` のメソッドどうしが当たる仕様は、ここに届かない（Requirement.RUST_REQ16 の、Rule.RES_REQ12 の段落）
 //
 // 配線の本体の、途中の値の名前（`v<n>`）と、状態を読んだ値の名前は、数えない: 基底が、当たらない名前を選ぶ（Requirement.RUST_REQ8 の
 // 「名前」「状態の参照」）。
