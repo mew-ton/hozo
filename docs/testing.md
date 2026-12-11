@@ -164,7 +164,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 - `go run ./cmd/hozoc-old build --no-emit`（`main/` で。`CLAUDE.md`「確かめ方」の三つ目）は、WASM を作らない: 上のどれかが置いたものを使う。なければ、`Crashed` で、ファイルがないことを言う。テストを走らせずに、作るなら、`make plugins`（`plugins/` の十）。
 - 機械の言葉に直したもの（`plugins/language/docs/plugin-protocol.md`「起動」）は、テストも、実行する人の、ふだんの置き場を使う（答えは、変わらない。`make generate` も、ホームを空に向けるが、置き場は、もとの場所を渡す）。
 
-この節の細部は、決定 REPO_ADR96、REPO_ADR99 が決めた。
+この節の細部は、決定 REPO_ADR99 が決めた。
 
 ## 単体テスト
 

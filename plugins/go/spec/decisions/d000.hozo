@@ -260,30 +260,12 @@ namespace hozo.decisions {
     GO_ADR31;
 
     /**
-     * Go の、型の `switch` には、いつも最後に `default:` を置く（どの節にも入らない値は、分類の誤り）
-     *
-     * 別の案: `const` と文の `match` にだけ置く
-     *
-     * 持ち主: 決定 GO_ADR24
-     */
-    @adr.proposed
-    GO_ADR32;
-
-    /**
      * 基底 `go` の、新しい文の、細かい形（`disjoint` の形は、決めた: 決定 GO_ADR26）。値を入れる文は `x, err = <呼び出し>` で、`err` が見えていなければ、直前に `var err error`。集める先は、`nil` のスライスに `append`。変数を読まない `for` は `for range`。`val x = 値` は、型を書いた `val` で、値と Go の型が違うときだけ、`var x T = 値`（ほかは、今までどおり `x := 値`）
      *
      * 別の案: 値を入れる文は、いつも `v<n>` に受けてから入れる
      */
     @adr.proposed
     GO_ADR33;
-
-    /**
-     * 生成するコードの、効果のコメント（定数の末尾の一行と、命令のメソッド）は、仕様の宣言の綴りを写す所なので、`on` を `effects` に、状態の遷移の `:` を `as` に、替えた。語彙のプラグイン `db` の DB-3（前は、`go-sqlite` の GOSQL-7）のメッセージも、「`reads` の状態」と言う。コメントとメッセージのほかの出力は、変えていない
-     *
-     * 別の案: 出力のコメントは、変えない
-     */
-    @adr.proposed
-    GO_ADR34;
 
     /**
      * 基底 `go` は、例外を投げる効果の、状態の単位のメソッドのコメントに、`throws <例外>` を出す（`（効果 store.createUser、throws type.EmailTaken、effects store.users.post）`）。メソッドの形は、変えない

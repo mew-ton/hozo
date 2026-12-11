@@ -310,8 +310,6 @@ type Requirements interface {
 	// // order on shop.Stage.Accepted、effects shop.orders.put as shop.Stage.InProduction
 	// const EffectStartProduction runtime.Effect = "shop.startProduction"
 	// ```
-	//
-	// この節の細部は、決定 GO_ADR34 が決めた。
 	// 指している設計: なし
 	GO_REQ4(t *testing.T)
 	// GO_REQ5 は、要求 hozo.gobase.Requirement.GO_REQ5: JSON の表。
@@ -1840,7 +1838,7 @@ type Requirements interface {
 	//
 	// **型の表示**（コメントの中の型）: 核の型は名前、`ref` は FQN、`optional(T)` は `T?`、`array(T)` は `T[]`、`case` はその `of`。
 	//
-	// この節の細部は、決定 GO_ADR34、GO_ADR35、GO_ADR37 が決めた。
+	// この節の細部は、決定 GO_ADR35、GO_ADR37 が決めた。
 	// 指している設計: なし
 	GO_REQ14(t *testing.T)
 	// GO_REQ15 は、要求 hozo.gobase.Requirement.GO_REQ15: 決定性。

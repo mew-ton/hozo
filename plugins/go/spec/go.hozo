@@ -331,8 +331,6 @@ namespace hozo.gobase {
      * // order on shop.Stage.Accepted、effects shop.orders.put as shop.Stage.InProduction
      * const EffectStartProduction runtime.Effect = "shop.startProduction"
      * ```
-     *
-     * この節の細部は、決定 GO_ADR34 が決めた。
      */
     GO_REQ4;
 
@@ -1802,7 +1800,7 @@ namespace hozo.gobase {
      *
      * **型の表示**（コメントの中の型）: 核の型は名前、`ref` は FQN、`optional(T)` は `T?`、`array(T)` は `T[]`、`case` はその `of`。
      *
-     * この節の細部は、決定 GO_ADR34、GO_ADR35、GO_ADR37 が決めた。
+     * この節の細部は、決定 GO_ADR35、GO_ADR37 が決めた。
      */
     GO_REQ14;
 
