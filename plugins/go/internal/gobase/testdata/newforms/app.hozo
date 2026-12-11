@@ -10,8 +10,8 @@ namespace app {
   ambient bounds: Limits;
   model Limits { max: int; }
 
-  union Level { Low: 1; High: 2; }
-  model Body { level: Level; note: string; tags: string[]; }
+  export union Level { Low: 1; High: 2; }
+  export model Body { level: Level; note: string; tags: string[]; }
   export model Dog { name: string; }
   export union Pet { D: Dog; Note: string; }
 

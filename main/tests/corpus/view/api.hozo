@@ -49,7 +49,7 @@ namespace api {
   @http.status(404)
   export exception NotFound;
   /** 応答が返らない */
-  exception Timeout;
+  export exception Timeout;
 
   // plugins/language/docs/ir.md「正規化」: ユニオンのメンバー（set）。throws に書けば例外の FQN に展開。メンバーにユニオンがあれば平らに展開
   union ClientError { Unauthorized; NotFound; }
