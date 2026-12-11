@@ -1,0 +1,4 @@
+// CFG_REQ22（main/docs/config.md「別の場所の定義」）: 相手の解析に error がある（other/b.hozo の Nowhere は、ない）
+namespace a {
+  fn f();
+}

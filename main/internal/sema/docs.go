@@ -34,6 +34,9 @@ func (a *analyzer) lowerDoc(dc *ast.DocComment, ctx docContext) *ir.Doc {
 			a.lowerDocThrows(tag, ctx, doc, seenThrows)
 		case ast.DocSee:
 			if r, err := a.resolveName(tag.Name, &scope{ns: ctx.ns}, acAnyDecl); err != nil {
+				if a.external(tag.Name.Span.File) {
+					continue // 相手の、読まない宣言を指すタグ
+				}
 				a.errorf("DOC_REQ1", tag.Name.Span, "@see の %s を解決できない: %s", tag.Name.String(), err.msg)
 			} else {
 				doc.See = append(doc.See, r.sym.fqn)
@@ -47,6 +50,9 @@ func (a *analyzer) lowerDoc(dc *ast.DocComment, ctx docContext) *ir.Doc {
 func (a *analyzer) lowerDocParam(tag *ast.DocTag, ctx docContext, doc *ir.Doc, seen map[string]bool) {
 	name := tag.Name.String()
 	if !ctx.hasParams || !ctx.params[name] {
+		if a.external(tag.Name.Span.File) {
+			return // 相手から読んだ効果は、引数を持たない
+		}
 		a.errorf("DOC_REQ1", tag.Name.Span, "@param の %s は引数名にない", name)
 		return
 	}
@@ -63,6 +69,9 @@ func (a *analyzer) lowerDocParam(tag *ast.DocTag, ctx docContext, doc *ir.Doc, s
 func (a *analyzer) lowerDocThrows(tag *ast.DocTag, ctx docContext, doc *ir.Doc, seen map[string]bool) {
 	r, err := a.resolveName(tag.Name, &scope{ns: ctx.ns}, acException)
 	if err != nil {
+		if a.external(tag.Name.Span.File) {
+			return // 相手の、読まない宣言を指すタグ
+		}
 		a.errorf("DOC_REQ1", tag.Name.Span, "@throws の %s は例外として解決できない: %s", tag.Name.String(), err.msg)
 		return
 	}

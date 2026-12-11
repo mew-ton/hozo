@@ -1,0 +1,4 @@
+// CFG_REQ23（main/docs/config.md「別の場所の定義」）: 互いに読む（other/hozo.toml の projects が、このプロジェクト）
+namespace a {
+  fn f();
+}

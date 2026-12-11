@@ -133,13 +133,13 @@ namespace shipping {
   }
 
   /** 梱包したか（荷物の行があるか）。行がないことが、「まだ梱包していない」という状態。荷物は、作るだけで、消さない */
-  classify Packing of Parcel? {
+  export classify Packing of Parcel? {
     Packed: Parcel? as Parcel;
     Unpacked: Parcel? as none;
   }
 
   /** 送り状を買ったか（送り状の行があるか）。行がないことが、「まだ買っていない」という状態。送り状は、作るだけで、消さない */
-  classify Labelling of Label? {
+  export classify Labelling of Label? {
     Labelled: Label? as Label;
     Unlabelled: Label? as none;
   }
@@ -160,7 +160,7 @@ namespace shipping {
    * 出荷を、配送業者に渡したか。進め方は、効果の行の遷移だけ:
    * createShipment で InHouse に入り、recordHandOver で WithCarrier に、recordDelivery で Delivered になる。
    */
-  classify Custody of Shipment {
+  export classify Custody of Shipment {
     /** まだ店にある */
     InHouse;
     /** 配送業者に渡した */

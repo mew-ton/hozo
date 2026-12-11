@@ -1,0 +1,12 @@
+# other/ の見せる宣言が、語彙 http の型を使うが、vocabularies に http がない → CFG_REQ22
+# ERROR: CFG_REQ22
+[hozo]
+sources     = ["a.hozo"]
+plugin_dirs = ["plugins"]
+projects    = ["other"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"
+

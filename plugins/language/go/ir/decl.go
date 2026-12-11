@@ -5,31 +5,31 @@ import "fmt"
 // このファイルは、宣言（union Decl のアーム）を、Program から引く口。Program の宣言は、値（Model、Op など）で、ポインタではない
 // （plugins/language/spec/ir.hozo の union Decl）。取り出した宣言は、写し: 書き換えても、Program には、反映しない。
 
-// Base は、宣言 d の、すべての宣言に共通の部分（名前、説明、デコレータ、位置）。
+// Base は、宣言 d の、すべての宣言に共通の部分（名前、説明、デコレータ、位置、読んだ相手のプロジェクト）。
 func Base(d Decl) DeclBase {
 	switch x := d.(type) {
 	case Model:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	case Scalar:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	case Union:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	case State:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	case Exception:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	case Effect:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	case Read:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	case Classify:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	case Decorator:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	case Op:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	case Ambient:
-		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span}
+		return DeclBase{Name: x.Name, Description: x.Description, Decorators: x.Decorators, Span: x.Span, Project: x.Project}
 	}
 	panic(fmt.Sprintf("ir: 宣言でない値 %T（宣言は、値で持つ。ポインタは、入れない）", d))
 }

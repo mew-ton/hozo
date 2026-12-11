@@ -49,6 +49,11 @@ func outputs(p *ir.Program, cfg *config.Config, units []Unit) [][]string {
 // config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options（cfg から）、seams（units から）。
 // units が cfg.Units より短ければ、足りない単位はどの名前空間も出力しない。
 func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.View {
+	return Checker{}.Views(p, cfg, units)
+}
+
+// Views は Views（パッケージ関数）と同じ。別のプロジェクトから読んだ op の、外から見た署名に、ck.Outer を使う。
+func (ck Checker) Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.View {
 	if cfg == nil {
 		cfg = config.Default("")
 	}
@@ -61,24 +66,9 @@ func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.Vie
 	}
 	// 単位 i が出力する名前空間（Program の順）と、その設定
 	outs := outputs(p, cfg, units)
-	namespaces := map[string][]ir.NamespaceConfig{}
-	confs := make([]map[string]ir.NamespaceConfig, len(cfg.Units))
-	for i := range cfg.Units {
-		confs[i] = map[string]ir.NamespaceConfig{}
-		for _, name := range outs[i] {
-			confs[i][name] = namespaceConfig(cfg, i, name, units[i])
-		}
-	}
-	for ni := range p.Namespaces { // namespaces[N] は設定の順
-		name := p.Namespaces[ni].Name
-		for i := range cfg.Units {
-			if conf, ok := confs[i][name]; ok {
-				namespaces[name] = append(namespaces[name], conf)
-			}
-		}
-	}
+	namespaces, confs := namespaceConfigs(p, cfg, units, outs)
 	ix := newIndex(p)
-	c := newComputer(ix, &reporter{})
+	c := newComputer(ix, &reporter{}, ck.Outer)
 	c.computeAll()
 	base := map[string]*ir.View{} // viewer → 単位によらない部分
 	for i := range cfg.Units {
@@ -100,6 +90,37 @@ func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.Vie
 		}
 	}
 	return views
+}
+
+// NamespaceConfigs は、出力のあるすべての名前空間の、単位ごとの設定（plugins/language/docs/ir.md「その名前空間から見た IR」の
+// View.namespaces と同じもの。並びは、設定の順）。p を projects で読むプロジェクトが、Program.projects の namespaces を作るのに使う。
+func NamespaceConfigs(p *ir.Program, cfg *config.Config, units []Unit) ir.NamespaceConfigs {
+	if p == nil || cfg == nil {
+		return ir.NamespaceConfigs{}
+	}
+	namespaces, _ := namespaceConfigs(p, cfg, units, outputs(p, cfg, units))
+	return namespaces
+}
+
+// namespaceConfigs は、名前空間 → それを出力する単位ごとの設定（設定の順）と、単位ごとの、出力する名前空間 → 設定。outs は outputs の結果。
+func namespaceConfigs(p *ir.Program, cfg *config.Config, units []Unit, outs [][]string) (ir.NamespaceConfigs, []map[string]ir.NamespaceConfig) {
+	namespaces := ir.NamespaceConfigs{}
+	confs := make([]map[string]ir.NamespaceConfig, len(cfg.Units))
+	for i := range cfg.Units {
+		confs[i] = map[string]ir.NamespaceConfig{}
+		for _, name := range outs[i] {
+			confs[i][name] = namespaceConfig(cfg, i, name, units[i])
+		}
+	}
+	for ni := range p.Namespaces { // namespaces[N] は設定の順
+		name := p.Namespaces[ni].Name
+		for i := range cfg.Units {
+			if conf, ok := confs[i][name]; ok {
+				namespaces[name] = append(namespaces[name], conf)
+			}
+		}
+	}
+	return namespaces, confs
 }
 
 // namespaceConfig は単位 i（cfg.Units の添字）での名前空間 name の設定（plugins/language/docs/ir.md「その名前空間から見た IR」の NamespaceConfig）。

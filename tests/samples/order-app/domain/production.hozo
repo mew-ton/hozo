@@ -28,7 +28,7 @@ namespace production {
   state jobs: list<Job>;
 
   /** 製作の仕事の進み具合。進め方は、下の二つの効果（startJob、finishJob）の行の遷移だけ: Queued -> InProduction -> Finished */
-  classify Progress of Job {
+  export classify Progress of Job {
     /** まだ手を付けていない */
     Queued;
     /** 作っている */

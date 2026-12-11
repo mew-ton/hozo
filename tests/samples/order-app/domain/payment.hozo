@@ -78,7 +78,7 @@ namespace payment {
    *   recordSettled          : Held, Prepaid -> Settled
    *   recordReleased         : Held -> Released
    */
-  classify Standing of Payment {
+  export classify Standing of Payment {
     /** 支払いの画面を開いた。客は、まだ同意していない */
     Pending;
     /** 客が同意して、枠を確保した。請求は、まだ確定していない */

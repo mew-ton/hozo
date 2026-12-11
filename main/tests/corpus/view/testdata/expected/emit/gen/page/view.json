@@ -1,5 +1,5 @@
 {
-  "version": "0.35",
+  "version": "0.36",
   "viewer": "browser.page",
   "config": {
     "index": 3,
@@ -73,7 +73,7 @@
     ]
   },
   "program": {
-    "version": "0.35",
+    "version": "0.36",
     "namespaces": [
       {
         "name": "",
@@ -916,10 +916,10 @@
               },
               "end": {
                 "line": 52,
-                "col": 21
+                "col": 28
               }
             },
-            "exported": false,
+            "exported": true,
             "params": []
           },
           {
@@ -18287,7 +18287,8 @@
           }
         }
       }
-    ]
+    ],
+    "projects": []
   },
   "entries": [],
   "ops": {

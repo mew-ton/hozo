@@ -1,7 +1,7 @@
 # テストの fixture: 語彙のファイルで、標準の語彙の名前空間 valid に、制約を足すプラグイン。中身は、にせもの（main/tests/rules_test.go の placeFakes）
 name       = "morevalid"
 wasm       = "plugin.wasm"
-protocol   = "0.35"
+protocol   = "0.36"
 vocabulary = ["valid.hozo"]
 
 [[transpiler]]

@@ -1,0 +1,4 @@
+// CFG_REQ22（main/docs/config.md「別の場所の定義」）: 相手の見せる宣言が使う語彙を、読む側が読んでいない
+namespace a {
+  fn f();
+}

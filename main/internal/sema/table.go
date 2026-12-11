@@ -43,6 +43,8 @@ type namespace struct {
 	declared bool
 	// description は namespace ブロックの直前の DocComment。複数あれば最初のもの（plugins/language/docs/ir.md「Program」）。
 	description *ir.Doc
+	// borrowed は、description が、別のプロジェクトから読んだブロックのものか。
+	borrowed bool
 }
 
 // lowerState は lower の進み具合。
@@ -64,6 +66,11 @@ type symbol struct {
 	nameSpan source.Span
 	file     source.FileID
 	vocab    bool
+	// external は、別のプロジェクトから読んだ宣言か（Options.External）。project は、その相手（Program.Projects の添字）。
+	// hidden は、読む側のファイルから、名前で書けないか（Options.Hidden）。
+	external bool
+	project  int
+	hidden   bool
 	// unionVariant はユニオンの種類（構文から決まる）。kindUnion 以外では空。
 	unionVariant ir.UnionVariant
 
@@ -158,8 +165,10 @@ func (a *analyzer) declareNamespace(parent *namespace, d *ast.NamespaceDecl, fil
 	if !ns.declared {
 		ns.declared = true
 	}
-	if ns.description == nil && d.Doc != nil {
+	// 説明は、最初のもの。読む側のブロックの説明は、別のプロジェクトから読んだブロックの説明より、先に取る
+	if d.Doc != nil && (ns.description == nil || ns.borrowed && !a.external(file)) {
 		ns.description = a.lowerDoc(d.Doc, docContext{ns: ns, span: d.Name.Span})
+		ns.borrowed = a.external(file)
 	}
 	return ns
 }
@@ -196,6 +205,9 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 		file:     file,
 		vocab:    a.isVocab(file),
 	}
+	if idx, ok := a.opts.External[file]; ok {
+		s.external, s.project, s.hidden = true, idx, a.opts.Hidden[s.fqn]
+	}
 	if u, ok := d.(*ast.UnionDecl); ok {
 		s.unionVariant = unionVariantOf(u)
 	}
@@ -207,7 +219,40 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 	ns.syms[s.name] = s
 	ns.order = append(ns.order, s)
 	a.syms[s.fqn] = s
-	a.checkName(s)
+	if !s.external {
+		a.checkName(s)
+	}
+}
+
+// rank は、同じ名前の宣言が二つあるときに、表に残す側を決める順: 語彙、別のプロジェクトから読んだ宣言、読む側の宣言の順に、残す。
+func (s *symbol) rank() int {
+	switch {
+	case s.vocab:
+		return 2
+	case s.external:
+		return 1
+	}
+	return 0
+}
+
+// errorAtDecl は、宣言 s についての診断を出す。位置は、s の名前。s が、別のプロジェクトから読んだ宣言なら、設定のファイル
+// （main/docs/resolve.md「名前空間の併合と重複」）で、Related は持たない。
+func (a *analyzer) errorAtDecl(code string, s, other *symbol, format string, args ...any) {
+	if s.external {
+		a.diags = append(a.diags, diag.Diagnostic{Severity: diag.Error, Code: code, File: a.opts.ConfigFile,
+			Message: fmt.Sprintf(format, args...) + "（projects で読んだ " + a.projectDir(s) + " と " + a.projectDir(other) + "）"})
+		return
+	}
+	d := a.errorf(code, s.nameSpan, format, args...)
+	d.Related = append(d.Related, diag.Related{Span: other.nameSpan, Message: "もう一方の宣言"})
+}
+
+// projectDir は、別のプロジェクトから読んだ宣言 s の、相手のディレクトリ（Program.Projects の dir）。そうでない宣言なら、そのファイル。
+func (a *analyzer) projectDir(s *symbol) string {
+	if s.external && s.project < len(a.opts.Projects) {
+		return a.opts.Projects[s.project].Dir
+	}
+	return a.fs.Path(s.file)
 }
 
 // checkNearDuplicate は、main/spec/diagnostics/rule.hozo の Rule.RES_REQ11 と、その断り方の例外
@@ -219,11 +264,10 @@ func (a *analyzer) checkNearDuplicate(ns *namespace, s *symbol) {
 			continue
 		}
 		loser, other := s, prev
-		if prev.vocab != s.vocab && s.vocab {
+		if prev.rank() < s.rank() {
 			loser, other = prev, s
 		}
-		d := a.errorf("RES_REQ11", loser.nameSpan, "%s は、同じスコープの %s と、大文字・小文字と _ だけが違う（%s）", loser.fqn, other.name, loser.kind)
-		d.Related = append(d.Related, diag.Related{Span: other.nameSpan, Message: "もう一方の宣言"})
+		a.errorAtDecl("RES_REQ11", loser, other, "%s は、同じスコープの %s と、大文字・小文字と _ だけが違う（%s）", loser.fqn, other.name, loser.kind)
 		return
 	}
 }
@@ -234,11 +278,12 @@ func foldName(name string) string {
 }
 
 // reportDuplicate は RES_REQ6 / NS_REQ3（main/docs/resolve.md「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
+// 読む側の宣言と、別のプロジェクトから読んだ宣言なら、読む側の宣言。二つの相手から読んだ宣言なら、設定のファイル（errorAtDecl）。
 // 報告した側を落とし、もう一方を表に残す。
 func (a *analyzer) reportDuplicate(prev, s *symbol) {
 	loser := s
-	if prev.vocab != s.vocab && s.vocab {
-		// ユーザーの宣言が先に登録されていて、語彙の宣言が後から来た: ユーザーの側を報告し、語彙を残す
+	if prev.rank() < s.rank() {
+		// 残す側（語彙か、別のプロジェクトから読んだ宣言）が、後から来た: 先に登録されていた側を報告する
 		loser = prev
 		a.replaceSymbol(prev, s)
 	}
@@ -252,8 +297,7 @@ func (a *analyzer) reportDuplicate(prev, s *symbol) {
 		code = "NS_REQ3"
 		msg = "%s は複数の語彙がグローバルに宣言している（%s）: " + a.vocabSource(prev.file) + " と " + a.vocabSource(s.file)
 	}
-	d := a.errorf(code, loser.nameSpan, msg, loser.fqn, loser.kind)
-	d.Related = append(d.Related, diag.Related{Span: other.nameSpan, Message: "もう一方の宣言"})
+	a.errorAtDecl(code, loser, other, msg, loser.fqn, loser.kind)
 }
 
 // replaceSymbol は表の prev を s に差し替える。s はファイルの順で後に来たものなので、出現順の列では prev を除いて末尾に足す。
@@ -367,6 +411,46 @@ func frozen(b building) ir.Decl {
 		return *x
 	}
 	panic(fmt.Sprintf("sema: 組み立てた宣言でない値 %T", b))
+}
+
+// withProject は、Program に入れる宣言 d に、読んだ相手（Program.Projects の添字 idx）を付けたもの。
+func withProject(d ir.Decl, idx int64) ir.Decl {
+	switch x := d.(type) {
+	case ir.Model:
+		x.Project = &idx
+		return x
+	case ir.Scalar:
+		x.Project = &idx
+		return x
+	case ir.Union:
+		x.Project = &idx
+		return x
+	case ir.State:
+		x.Project = &idx
+		return x
+	case ir.Exception:
+		x.Project = &idx
+		return x
+	case ir.Effect:
+		x.Project = &idx
+		return x
+	case ir.Read:
+		x.Project = &idx
+		return x
+	case ir.Classify:
+		x.Project = &idx
+		return x
+	case ir.Decorator:
+		x.Project = &idx
+		return x
+	case ir.Op:
+		x.Project = &idx
+		return x
+	case ir.Ambient:
+		x.Project = &idx
+		return x
+	}
+	return d
 }
 
 // memberName は、Rule.RES_REQ12 が比べる名前の一つと、その位置。

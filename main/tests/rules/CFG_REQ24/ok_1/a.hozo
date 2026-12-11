@@ -1,0 +1,4 @@
+// CFG_REQ24（main/docs/config.md「別の場所の定義」）: imports の glob に合うファイルを、このプロジェクトの定義として読む
+namespace a {
+  fn f(u: User);
+}

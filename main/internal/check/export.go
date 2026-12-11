@@ -14,7 +14,7 @@ type shown struct {
 
 // checkExports は NS_REQ6（main/docs/check.md「op の宣言と本体」の「export」）: export の宣言が見せる宣言に、export がない。
 // 診断は、export のない宣言ごとに一つで、位置は、その宣言。メッセージには、最初に見つけた見せ方を示す。
-func checkExports(ix *index, r *reporter) {
+func checkExports(ix *index, comp *computer, r *reporter) {
 	need := map[string]shown{}
 	add := func(fqn, by, how string) {
 		if _, ok := need[fqn]; !ok && fqn != "" {
@@ -47,6 +47,35 @@ func checkExports(ix *index, r *reporter) {
 			addType(s.Type, by, how)
 		}
 	}
+	// addEffects は、効果の並びが書き込む状態の型と、遷移の分類（行の遷移の分類と、行の引数の型を含む）を数える
+	addEffects := func(effects []ir.EffectRef, by string) {
+		for _, e := range effects {
+			for _, s := range ix.effectWrites(e) {
+				addState(s, by, "効果が書き込む状態 "+s+" の型")
+			}
+			n, ok := e.(ir.NamedEffect)
+			if !ok {
+				continue
+			}
+			eff := ix.effect(n.Effect)
+			if eff == nil {
+				continue
+			}
+			if t, ok := eff.Target.(ir.TransitionTarget); ok {
+				add(t.Of, by, "効果 "+n.Effect+" の遷移の分類")
+			}
+			if eff.Row != nil {
+				if eff.Row.Classify != nil {
+					add(*eff.Row.Classify, by, "効果 "+n.Effect+" の行の遷移の分類")
+				}
+				for _, prm := range eff.Params {
+					if prm.Name == eff.Row.Param {
+						addType(prm.Type, by, "効果 "+n.Effect+" の行の引数の型")
+					}
+				}
+			}
+		}
+	}
 	for _, ns := range ix.p.Namespaces {
 		for _, d := range ns.Decls {
 			switch x := d.(type) {
@@ -61,18 +90,11 @@ func checkExports(ix *index, r *reporter) {
 					for _, e := range o.Signature.Exceptions {
 						add(e, by, "例外")
 					}
-					for _, e := range o.Signature.Effects {
-						for _, s := range ix.effectWrites(e) {
-							addState(s, by, "効果が書き込む状態 "+s+" の型")
-						}
-						if n, ok := e.(ir.NamedEffect); ok {
-							if eff := ix.effect(n.Effect); eff != nil {
-								if t, ok := eff.Target.(ir.TransitionTarget); ok {
-									add(t.Of, by, "効果 "+n.Effect+" の遷移の分類")
-								}
-							}
-						}
+					// op の名前空間の外から見た署名が足す例外（デコレータの outer throws。main/docs/check.md「Sig(O, v)」）
+					for _, e := range comp.signature(o, ix.namespaceOf(o.Name)+"\x00").Exceptions {
+						add(e, by, "外から見た例外")
 					}
+					addEffects(o.Signature.Effects, by)
 					for _, s := range o.Signature.Reads {
 						addState(s, by, "読む状態 "+s+" の型")
 					}
@@ -109,6 +131,9 @@ func checkExports(ix *index, r *reporter) {
 				if x.Exported {
 					for _, p := range x.Params {
 						addType(p.Type, "exception "+x.Name, "引数 "+p.Name+" の型")
+					}
+					if x.Shape != nil {
+						addType(ir.RefType{Target: *x.Shape}, "exception "+x.Name, "形の型")
 					}
 				}
 			case ir.Classify:
@@ -168,6 +193,11 @@ func checkExports(ix *index, r *reporter) {
 						for _, e := range c.Exceptions {
 							add(e, by, "catches の例外")
 						}
+					}
+					// effects と reads の節（本体が呼ぶものは、数えない: 未決 #606）
+					addEffects(x.Effects, by)
+					for _, s := range ix.readStates(x.Reads) {
+						addState(s, by, "読む状態 "+s+" の型")
 					}
 					if x.Alias != nil {
 						add(x.Alias.Target, by, "別名が指すデコレータ")

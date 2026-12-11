@@ -107,6 +107,8 @@ type Ref struct { Span source.Span; Target Target }
 type Target struct { Kind TargetKind; Decl string; Name string; Span source.Span }
 // TargetKind: 宣言、フィールド、ユニオンのアーム、classify のケース、デコレータの Param、val、for の変数、op の引数、名前空間
 func Analyze(fs *source.FileSet, files []*ast.File) *Result   // Op.Signature と Call.Bound は空のまま（main/internal/check が埋める）。設定は見ない
+func AnalyzeWith(fs *source.FileSet, files []*ast.File, opts Options) *Result   // Analyze に、別のプロジェクトから読んだ宣言の扱い（main/docs/config.md「別の場所の定義」）を足したもの
+// Options: どのファイルが、どの相手のものか（External）、読む側のファイルから名前で書けない宣言（Hidden）、Program.projects（Projects）、設定のファイル（ConfigFile）
 ```
 
 解決と型の誤りがあっても `Program` は作る。作れなかった宣言は落とす。解決できなかった参照（型、`throws` / `effects` の要素、デコレータの適用、呼び出しなど）は、IR に残さず、その参照を落とす（診断は RES_REQ* で出ている）。未解決の印を IR に置くことはしていない。
@@ -126,6 +128,8 @@ func (c Checker) CheckUninterpreted(p *ir.Program, ns string, files []string, in
 type Unit struct { Language, Base string; Seams map[string]string; Files []string }   // 設定の外で決まる単位の情報: 言語と基底の名前、単位の継ぎ目（デコレータの FQN → 宣言したトランスパイラ。どれもマニフェストから）と、in に合ったファイル
 func (c Checker) CheckHomes(p *ir.Program, cfg *config.Config, units []Unit) []diag.Diagnostic   // CFG_REQ15
 func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.View   // 単位ごと（cfg.Units と同じ順）の、出力する名前空間 → View
+func NamespaceConfigs(p *ir.Program, cfg *config.Config, units []Unit) ir.NamespaceConfigs   // 出力のあるすべての名前空間の、単位ごとの設定（View.namespaces と同じもの）。Program.projects の namespaces を作るのに使う
+func (c Checker) OuterSignatures(p *ir.Program) map[string]ir.Signature   // export の op の、名前空間の外から見た署名。p を projects で読む側の Checker.Outer になる（main/docs/config.md「別の場所の定義」）
 ```
 
 設定に関わる検査のうち、プログラムが要る CFG_REQ4 は `Check` が（`cfg` を見て）出す。CFG_REQ2 は `CheckUnsupported`、CFG_REQ19 は `CheckUninterpreted`、CFG_REQ15 は `CheckHomes`（`main/docs/config.md`「型の置き場」の表を写す）。
@@ -161,6 +165,7 @@ func Under(a, dir string) bool                              // 相対パス a �
 | CFG_REQ19 | `main/internal/check`（`CheckUninterpreted`。呼ぶのは `main/internal/project`） | プログラムと、すべての単位のトランスパイラの、マニフェストの `interprets` と `seams` |
 | CFG_REQ15 | `main/internal/check`（`CheckHomes`。呼ぶのは `main/internal/project`） | プログラムと、単位ごとの基底と `in` に合ったファイル |
 | CFG_REQ7〜CFG_REQ9、CFG_REQ11〜CFG_REQ13、CFG_REQ16 | `main/internal/project` | マニフェストと、読んだファイル |
+| CFG_REQ22〜CFG_REQ24 | `main/internal/project` | 設定の `projects` の相手の解析の結果と、`imports` で読んだファイル |
 | CFG_REQ1 と、設定なしで `emit` したときの CFG_REQ3 | `main/internal/app` | 書き出すファイルの一覧 |
 
 設定なし（`Project.NoConfig`）のときは、`main/internal/project` が CFG_REQ* をまとめて除く。

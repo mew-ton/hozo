@@ -15,7 +15,7 @@ namespace app {
   export classify Stage of Order { Draft; Accepted; InProduction; Shipped; Cancelled; }
 
   /** 注文が、あるか。あれば、開いているか */
-  classify Life of Order? {
+  export classify Life of Order? {
     Open: Order? as Order;
     Closed: Order? as Order;
     /** ない */

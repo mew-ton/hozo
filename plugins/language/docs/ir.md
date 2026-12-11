@@ -21,9 +21,18 @@ TypeScript 風の記法で書く。`?` は省略可（JSON での扱いは「JSO
 
 ```ts
 interface Program {
-  version: "0.35";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
+  version: "0.36";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
   namespaces: Namespace[];        // グローバルは name "" の Namespace として先頭に置く
   binds: Bind[];
+  projects: Project[];            // 設定の projects で読んだ、別のプロジェクト（main/docs/config.md「別の場所の定義」。決定 LANG_ADR496）。
+                                  // 設定に書いた順。相手が読んでいる相手は、その後ろに、見つけた順。なければ []
+}
+
+interface Project {
+  dir: string;                    // 相手のプロジェクトのルート。読む側のルートからの相対パス（"../apps/analyzer"）
+  direct: boolean;                // 読む側の設定の projects に、書いてあるか。偽なら、相手が読んでいる相手
+  namespaces: Record<string, NamespaceConfig[]>;   // 相手の、名前空間（FQN）ごとの単位の設定（相手の設定の順）。out と dir は、読む側のルートからの
+                                  // 相対パス。相手から読んだ宣言のある名前空間だけ。順序は、キーの辞書順
 }
 
 interface Namespace {
@@ -40,6 +49,11 @@ interface DeclBase {
   description?: Doc;
   decorators: Application[];      // 付いたデコレータ。順序の意味は「デコレータの適用」。付けられる宣言は Decorator.targets の種類（DEC_REQ1）
   span: Span;
+  project?: number;               // 別のプロジェクトから読んだ宣言なら、Program.projects の添字（0 始まり）。読む側の宣言は、持たない。
+                                  // span.file は、読む側のルートからの相対パス（"../apps/analyzer/spec/a.hozo"）。decorators は、いつも []。
+                                  // op なら、body と、reads / effects の節を持たず、signature は、相手の解析が計算したもの。
+                                  // 読む側の検査は、op の名前空間の外から呼ぶ所では、外から見た署名（outer throws を含む）を使う。
+                                  // 効果なら、params は、行の引数（row.param）だけ（決定 LANG_ADR495）
 }
 
 interface Span { file: string; start: Pos; end: Pos; }
@@ -575,7 +589,7 @@ interface Bind {
 
 ```ts
 interface View {
-  version: "0.35"; 
+  version: "0.36"; 
   viewer: string;                 // 見る側の名前空間の FQN
   config: NamespaceConfig;        // この View の単位での viewer の設定
   files: string[];                // この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル
@@ -668,7 +682,7 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 
 ```ts
 interface Spec {                  // 出力に依らない部分。要求に、一度だけ
-  version: "0.35";                 // View.version
+  version: "0.36";                 // View.version
   namespaces: Record<string, NamespaceConfig[]>;   // View.namespaces
   program: Program;               // 全体そのまま。合成した model（ViewedSignature.params）は、含まない
 }
@@ -697,7 +711,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.35"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 LANG_ADR188）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.36"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 LANG_ADR188）は、0.6 の中にある。
 
 **版が覆うもの**（決定 LANG_ADR67）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
@@ -707,6 +721,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
+| 0.36 | `Program.projects` と、宣言の `project`（設定の `projects` で読んだ、別のプロジェクトの宣言。決定 LANG_ADR496） |
 | 0.35 | `Model`、`Scalar`、`Union`、`Exception`、`Classify`、`Decorator` に `exported`（宣言の前の `export`。決定 LANG_ADR493）を足した。足すだけの変更（ほかの構造と、やり取りの形は、0.34 と同じ） |
 | 0.34 | `NamespaceConfig` に `languageOptions`（単位のトランスパイラの、マニフェストの `language_options`。決定 LANG_ADR164）を足した。マニフェストの `[[transpiler]]` に、表 `language_options` を足した（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）。足すだけの変更（ほかの構造と、やり取りの形は、0.33 と同じ） |
 | 0.33 | `MatchArm.body` に、アームのブロック（`kind: "block"`）を足した（決定 LANG_ADR421、LANG_ADR112）。ブロックの文は、ほかのブロックと同じ `Statement[]` で、`disjoint` のアームの中に、`try` の文が現れうる。足すだけの変更（ほかの構造と、やり取りの形は、0.32 と同じ） |

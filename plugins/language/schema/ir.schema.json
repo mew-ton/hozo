@@ -18,6 +18,9 @@
         "name": {
           "type": "string"
         },
+        "project": {
+          "type": "integer"
+        },
         "span": {
           "$ref": "#/$defs/Span"
         },
@@ -818,6 +821,9 @@
         "name": {
           "type": "string"
         },
+        "project": {
+          "type": "integer"
+        },
         "span": {
           "$ref": "#/$defs/Span"
         },
@@ -1022,7 +1028,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.35"
+          "const": "0.36"
         }
       },
       "required": [
@@ -1187,6 +1193,9 @@
             "$ref": "#/$defs/Param"
           },
           "type": "array"
+        },
+        "project": {
+          "type": "integer"
         },
         "reads": {
           "items": {
@@ -1463,6 +1472,9 @@
           },
           "type": "array"
         },
+        "project": {
+          "type": "integer"
+        },
         "row": {
           "$ref": "#/$defs/RowTransition"
         },
@@ -1593,7 +1605,7 @@
           "type": "array"
         },
         "protocol": {
-          "const": "0.35"
+          "const": "0.36"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -1816,6 +1828,9 @@
           },
           "type": "array"
         },
+        "project": {
+          "type": "integer"
+        },
         "shape": {
           "type": "string"
         },
@@ -1980,7 +1995,7 @@
           "type": "string"
         },
         "protocol": {
-          "const": "0.35"
+          "const": "0.36"
         }
       },
       "required": [
@@ -2347,6 +2362,9 @@
         "name": {
           "type": "string"
         },
+        "project": {
+          "type": "integer"
+        },
         "span": {
           "$ref": "#/$defs/Span"
         },
@@ -2663,6 +2681,9 @@
           },
           "type": "array"
         },
+        "project": {
+          "type": "integer"
+        },
         "reads": {
           "items": {
             "$ref": "#/$defs/ReadRef"
@@ -2955,14 +2976,47 @@
           },
           "type": "array"
         },
+        "projects": {
+          "items": {
+            "$ref": "#/$defs/Project"
+          },
+          "type": "array"
+        },
         "version": {
-          "const": "0.35"
+          "const": "0.36"
         }
       },
       "required": [
         "version",
         "namespaces",
-        "binds"
+        "binds",
+        "projects"
+      ],
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string"
+        },
+        "direct": {
+          "type": "boolean"
+        },
+        "namespaces": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/NamespaceConfig"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "dir",
+        "direct",
+        "namespaces"
       ],
       "type": "object"
     },
@@ -2989,6 +3043,9 @@
             "$ref": "#/$defs/OpParam"
           },
           "type": "array"
+        },
+        "project": {
+          "type": "integer"
         },
         "returns": {
           "$ref": "#/$defs/Type"
@@ -3044,7 +3101,7 @@
           "const": "read"
         },
         "protocol": {
-          "const": "0.35"
+          "const": "0.36"
         },
         "spec": {
           "$ref": "#/$defs/Spec"
@@ -3281,6 +3338,9 @@
         "name": {
           "type": "string"
         },
+        "project": {
+          "type": "integer"
+        },
         "span": {
           "$ref": "#/$defs/Span"
         }
@@ -3433,6 +3493,9 @@
         },
         "name": {
           "type": "string"
+        },
+        "project": {
+          "type": "integer"
         },
         "shape": {
           "$ref": "#/$defs/StateShape"
@@ -3850,6 +3913,9 @@
         "name": {
           "type": "string"
         },
+        "project": {
+          "type": "integer"
+        },
         "span": {
           "$ref": "#/$defs/Span"
         },
@@ -4028,7 +4094,7 @@
           "$ref": "#/$defs/Program"
         },
         "version": {
-          "const": "0.35"
+          "const": "0.36"
         },
         "viewer": {
           "type": "string"

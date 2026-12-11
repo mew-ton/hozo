@@ -1,0 +1,12 @@
+# other/ に hozo.toml がない → CFG_REQ22
+# ERROR: CFG_REQ22
+[hozo]
+sources     = ["a.hozo"]
+plugin_dirs = ["plugins"]
+projects    = ["other"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["go"]
+out         = "gen/a"
+
