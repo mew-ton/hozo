@@ -36,8 +36,9 @@ func fileOf(fqn string) string {
 	return strings.SplitN(ns, ".", 2)[0] + ".hozo"
 }
 
+// このファイルの、型を作る関数（exc、scalar、model）は、export の宣言を作る: export の op が見せても、NS_REQ6 にならない。
 func exc(fqn string) *ir.Exception {
-	return &ir.Exception{Name: fqn, Span: sp(fqn)}
+	return &ir.Exception{Name: fqn, Span: sp(fqn), Exported: true}
 }
 
 // eff は基底の状態の組み込みの効果（`effect fn e(): effects s.op`）。書き込むのはその状態。
@@ -65,11 +66,11 @@ func state(fqn string, shape ir.StateShape, elem ir.Type) *ir.State {
 }
 
 func scalar(fqn string, base ir.Type) *ir.Scalar {
-	return &ir.Scalar{Name: fqn, Span: sp(fqn), Base: base}
+	return &ir.Scalar{Name: fqn, Span: sp(fqn), Exported: true, Base: base}
 }
 
 func model(fqn string, fields ...ir.Field) *ir.Model {
-	m := &ir.Model{Name: fqn, Span: sp(fqn)}
+	m := &ir.Model{Name: fqn, Span: sp(fqn), Exported: true}
 	for _, f := range fields {
 		f.Span = sp(fqn + "." + f.Name)
 		m.Fields = append(m.Fields, f)

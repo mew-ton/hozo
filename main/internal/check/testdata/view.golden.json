@@ -1,5 +1,5 @@
 {
-  "version": "0.34",
+  "version": "0.35",
   "viewer": "client",
   "config": {
     "index": 2,
@@ -78,7 +78,7 @@
     ]
   },
   "program": {
-    "version": "0.34",
+    "version": "0.35",
     "namespaces": [
       {
         "name": "http",
@@ -98,6 +98,7 @@
                 "col": 10
               }
             },
+            "exported": true,
             "params": []
           },
           {
@@ -115,6 +116,7 @@
                 "col": 10
               }
             },
+            "exported": true,
             "params": []
           },
           {
@@ -132,6 +134,7 @@
                 "col": 10
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "path",
@@ -185,6 +188,7 @@
                 "col": 10
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "path",
@@ -243,6 +247,7 @@
                 "col": 10
               }
             },
+            "exported": true,
             "base": {
               "kind": "core",
               "name": "string"
@@ -263,6 +268,7 @@
                 "col": 10
               }
             },
+            "exported": true,
             "fields": [
               {
                 "name": "token",
@@ -373,6 +379,7 @@
                 "col": 10
               }
             },
+            "exported": true,
             "fields": [
               {
                 "name": "token",
@@ -510,6 +517,7 @@
                 "col": 10
               }
             },
+            "exported": true,
             "fields": [
               {
                 "name": "token",
@@ -569,6 +577,7 @@
                 "col": 10
               }
             },
+            "exported": true,
             "fields": [
               {
                 "name": "inner",
@@ -812,6 +821,7 @@
                 "col": 10
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -1107,6 +1117,7 @@
                 "col": 10
               }
             },
+            "exported": false,
             "fields": [],
             "synthesizedFrom": "server.logout"
           },
@@ -1125,6 +1136,7 @@
                 "col": 10
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "inner",
@@ -1182,6 +1194,7 @@
                 "col": 10
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "n",

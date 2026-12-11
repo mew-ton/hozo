@@ -316,6 +316,32 @@ func (r *renderer) rel(fqn string) string {
 
 // head は main/spec/lsp.hozo の Requirement.Hover の 1: Hozo の構文で書いた宣言の見出し。
 func (r *renderer) head(d ir.Decl) string {
+	s := r.plainHead(d)
+	switch d := d.(type) {
+	case ir.Model:
+		return exportHead(d.Exported, s)
+	case ir.Scalar:
+		return exportHead(d.Exported, s)
+	case ir.Union:
+		return exportHead(d.Exported, s)
+	case ir.Exception:
+		return exportHead(d.Exported, s)
+	case ir.Classify:
+		return exportHead(d.Exported, s)
+	}
+	return s
+}
+
+// exportHead は、export の宣言の見出しの頭に、export を付ける（op と decorator は、plainHead が付ける）。
+func exportHead(exported bool, s string) string {
+	if exported {
+		return "export " + s
+	}
+	return s
+}
+
+// plainHead は、型の宣言なら export を除いた見出し、ほかの宣言なら見出しの全部。
+func (r *renderer) plainHead(d ir.Decl) string {
 	name := r.rel(ir.Base(d).Name)
 	switch d := d.(type) {
 	case ir.Model:
@@ -389,7 +415,7 @@ func (r *renderer) decoratorHead(name string, d *ir.Decorator) string {
 		for _, a := range d.Alias.Args {
 			args = append(args, a.Param+": "+r.argValue(a.Value))
 		}
-		return "decorator " + name + " = " + r.rel(d.Alias.Target) + "(" + strings.Join(args, ", ") + ")"
+		return exportHead(d.Exported, "decorator ") + name + " = " + r.rel(d.Alias.Target) + "(" + strings.Join(args, ", ") + ")"
 	}
 	var b strings.Builder
 	if d.Repeatable {
@@ -407,13 +433,13 @@ func (r *renderer) decoratorHead(name string, d *ir.Decorator) string {
 		for _, p := range d.Params {
 			ps = append(ps, r.param(p))
 		}
-		b.WriteString("decorator fn " + name + "(" + strings.Join(ps, ", ") + ")")
+		b.WriteString(exportHead(d.Exported, "decorator fn ") + name + "(" + strings.Join(ps, ", ") + ")")
 		if clauses := r.decoratorClauses(d); clauses != "" {
 			b.WriteString(":" + clauses)
 		}
 		return b.String()
 	}
-	b.WriteString("decorator " + name)
+	b.WriteString(exportHead(d.Exported, "decorator ") + name)
 	if len(d.Params) > 0 {
 		var ps []string
 		for _, p := range d.Params {
