@@ -223,3 +223,52 @@ namespace hozo.ide.review.decisions {
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn history(decision: hozo.ide.authoring.decisions.Decision): hozo.ide.authoring.decisions.Decision[];
 }
+
+namespace hozo.ide.authoring.actors {
+  model Actor {}
+  model ActorList {}
+  /** 人間、ボット、AI のどれか。分けるのは、何が、処理を呼び出すことを決めるか */
+  model ActorKind {}
+  /** 担い手の、一つの操作の op */
+  model Usecase {}
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addActor(list: ActorList, name: string, kind: ActorKind): Actor;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameActor(actor: Actor, name: string): Actor;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editActorDescription(actor: Actor, description: string): Actor;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn changeActorKind(actor: Actor, kind: ActorKind): Actor;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeActor(actor: Actor);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn assignToUsecase(actor: Actor, usecase: Usecase);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn unassignFromUsecase(actor: Actor, usecase: Usecase);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn searchActors(list: ActorList, query: string): Actor[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn toUsecases(actor: Actor): Usecase[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn toActors(diagram: hozo.ide.authoring.DesignDiagram): Actor[];
+
+  /** 議事録やメモから、担い手の案を起こす */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn draftActors(list: ActorList, source: string): Actor[];
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn findSimilar(actor: Actor): Actor[];
+  /** その担い手に、足りていなそうなユースケースの案 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestUsecases(actor: Actor): Usecase[];
+  /** ユースケースを行いそうな担い手の候補 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestActors(usecase: Usecase): Actor[];
+}
+
+namespace hozo.ide.review.actors {
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn findWithoutUsecase(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Actor[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  export fn findWithoutActor(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Usecase[];
+}
