@@ -1,9 +1,9 @@
-// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR417）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 本体（言語と hozoc）の決定の記録（MAIN_ADR400〜MAIN_ADR418）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR417 */
+  /** 本体（言語と hozoc）の決定。MAIN_ADR400〜MAIN_ADR418 */
   classify Decision400 of never {
     /**
      * 行のケースを言う所（絞り込んだ型の `on` の後ろと、行の遷移の `as` の後ろ）には、ケースの式を書ける。同じ分類のケースは `|` で
@@ -919,5 +919,27 @@ namespace hozo.decisions {
     @adr.amends(Decision400.MAIN_ADR416)
     @adr.superseded
     MAIN_ADR417;
+
+    /**
+     * 設定の鍵 `projects` と `imports`（決定 MAIN_ADR387）の、書き方と、診断。
+     *
+     * - `projects` の要素は、相手のプロジェクトのディレクトリ。読む側のルートからの相対パスで、ルートの外でもよい。そこに
+     *   `hozo.toml` がなければ、CFG_REQ22。
+     * - 相手の解析に error があれば、CFG_REQ22（相手のディレクトリと、error の数を示す。中身は、相手のプロジェクトで見る）。
+     * - `projects` が輪になれば（自分を読む、互いに読む）、CFG_REQ23。メッセージに、輪を、ディレクトリの並びで示す。
+     * - 相手の見せる宣言が使う語彙を、読む側が読んでいなければ、CFG_REQ22（足す語彙の名前を示す）。
+     * - `imports` の要素は、`.hozo` のファイルのパスか、glob。読む側のルートからの相対パスで、ルートの外でもよい。どのファイルにも
+     *   合わなければ、CFG_REQ24。`imports` で読んだファイルは、`sources` で読んだファイルと同じに扱う。
+     * - 同じファイルが、`sources` と `imports` の両方に合えば、一度だけ読む。
+     *
+     * @adr.context 決定 MAIN_ADR387 は、二つの鍵と、読むものを決めたが、相手が読めないとき、`projects` が輪になるとき、`imports` が
+     *   どのファイルにも合わないときの扱いは、決めていなかった。`sources` は、ルートの外のファイルを読まない（決定 MAIN_ADR340）。
+     * @adr.consequence 読む側の `hozoc build` は、相手に error があれば、止まる。相手の error は、相手のプロジェクトで直す。
+     * @adr.alternative 相手の error を、読む側の診断として、すべて出す: 一つの error が、読むプロジェクトの数だけ、出る
+     * @adr.alternative 輪になった `projects` を、許す: 相手の署名を計算するのに、読む側の署名が要り、解析の順が、決まらない
+     */
+    @adr.amends(Decision300.MAIN_ADR387)
+    @adr.proposed
+    MAIN_ADR418;
   }
 }
