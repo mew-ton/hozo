@@ -51,7 +51,7 @@ namespace hozo.decisions {
      * @adr.alternative 要求ごとに、`#[test]` の関数を出す: 生成したファイルは、人の、口を満たす型を知らない。`#[cfg(test)]` を付ければ、ライブラリの
      *   クレートの外のテスト（`tests/`）から、使えない
      */
-    @adr.proposed
+    @adr.accepted
     RUSTDESIGN_ADR2;
 
     /**
@@ -71,7 +71,7 @@ namespace hozo.decisions {
      *   出すと、同じ言語の基底と相乗りで、対応表を出す条件が分かれる
      * @adr.alternative 口を、基底のテストのモジュール `testkit` の下に置く: `testkit` のファイルと名前は、基底のもので、相乗りが足すと、当たりうる
      */
-    @adr.proposed
+    @adr.accepted
     RUSTDESIGN_ADR3;
 
     /**
@@ -103,7 +103,7 @@ namespace hozo.decisions {
      * @adr.alternative 語のない名前に、語を足して、メソッドの名前にする（`_` → `r_`）: 基底と同じく、名前を付け替えない（決定 RUST_ADR6、RUST_ADR64）。
      *   付け替えた名前は、仕様のどこにもなく、人が書く impl から、要求を辿れない
      */
-    @adr.proposed
+    @adr.accepted
     RUSTDESIGN_ADR6;
 
     /**

@@ -236,7 +236,7 @@ namespace hozo.decisions {
      * @adr.context 一つの決定を、二つの決定が、分けて置き換えることが、ありうる。
      * @adr.alternative 一つだけ取る
      */
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR26;
 
     /**
@@ -892,7 +892,7 @@ namespace hozo.decisions {
      *   `requirements` が空の単位と同じ。コードを分けても、受け取る人のすることは変わらず、コードが増えるだけ
      */
     @adr.amends(Decision000.DESIGN_ADR42)
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR44;
   }
 }

@@ -26,7 +26,7 @@ namespace hozo.decisions {
      *
      * 別の案: 今のまま、error（union のアームの制約は、葉の op の中で、人が確かめる）
      */
-    @adr.proposed
+    @adr.accepted
     GOVALID_ADR3;
 
     /**
@@ -73,7 +73,7 @@ namespace hozo.decisions {
      *
      * 別の案: インデックスの model が、自分の `Validate` を持つ
      */
-    @adr.proposed
+    @adr.accepted
     GOVALID_ADR8;
   }
 }

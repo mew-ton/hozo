@@ -266,7 +266,7 @@ namespace hozo.decisions {
      *
      * 持ち主: 決定 GO_ADR24
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR32;
 
     /**
@@ -314,7 +314,7 @@ namespace hozo.decisions {
      *
      * 別の案: 当てない（効果の入口の確かめに、任せる）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR38;
 
     /**
@@ -322,7 +322,7 @@ namespace hozo.decisions {
      *
      * 別の案: 配線の、効果を呼ぶ行の前に、確かめを書く。単位のメソッドを出す相乗りが、メソッドの中に書く（人が書いた単位には、掛からない）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR39;
 
     /**
@@ -330,7 +330,7 @@ namespace hozo.decisions {
      *
      * 別の案: 並びの要素も、一つずつ確かめる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR40;
 
     /**
@@ -370,7 +370,7 @@ namespace hozo.decisions {
      *
      * 別の案: 人が、にせものを渡す
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR46;
 
     /**
@@ -386,7 +386,7 @@ namespace hozo.decisions {
      *
      * 別の案: `View` に、ほかの単位の `in`（か、出力の形）を足す（IR の版が上がる）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR48;
 
     /**
@@ -418,7 +418,7 @@ namespace hozo.decisions {
      *
      * 別の案: 受ける例外の集まりを、IR に置いて、その型だけを受ける。`default` を、分類の誤り（`ClassificationError`）にする
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR52;
 
     /**
@@ -434,7 +434,7 @@ namespace hozo.decisions {
      *
      * 別の案: `switch <対象> { case true: … case false: … }` にする（`return match` では、後ろに、届かない `return` が要る）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR55;
 
     /**
@@ -442,7 +442,7 @@ namespace hozo.decisions {
      *
      * 別の案: 包む関数を、union ごとに出す。構造体のアームも、包む型にそろえる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR56;
 
     /**
@@ -458,7 +458,7 @@ namespace hozo.decisions {
      *
      * 別の案: 読むためのメソッド（`func (CoreType) Kind() string`）を、構造体に生やす
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR58;
 
     /**
@@ -466,7 +466,7 @@ namespace hozo.decisions {
      *
      * 別の案: 入れ子の `if`（`if x != nil { if *x { … } }`）
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR59;
 
     /**
@@ -1029,7 +1029,7 @@ namespace hozo.decisions {
      *   WIRE_REQ13）ので、表の「文の `match`」の列は、ブロックの文だけを書く。内側のアームのブロックが `value` に持つ
      *   「返らない」呼び出しが、出力から落ちる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR81;
 
     /**
@@ -1064,7 +1064,7 @@ namespace hozo.decisions {
      * @adr.alternative パッケージ runtime に、ポインタの先の型を変える関数を置いて、呼ぶ: Go の変換一つで書けることに、生成する
      *   コードが、関数の呼び出しを挟む
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR82;
 
     /**
@@ -1100,7 +1100,7 @@ namespace hozo.decisions {
      * @adr.alternative 左の値の式を、`nil` かを見る所と、値を入れる所に、そのまま二度書く（`if (*Email)(addr) != nil { v0 = *(*Email)(addr) }`）:
      *   同じ変換が、二度並び、`*(*Email)(addr)` は、読みにくい
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR83;
 
     /**
@@ -1142,7 +1142,7 @@ namespace hozo.decisions {
      *   （`(*Email)(<対象>)`）: 絞り込んだ値の式と、型をそろえる式を、別々に決めている二つの表を、組み合わせごとに読み替える
      *   ことになる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR84;
 
     /**
@@ -1186,7 +1186,7 @@ namespace hozo.decisions {
      *   省略可能な要素で、渡す関数が、入れ子になる。「型をそろえる」の `array` の行（その場のループ）と、書き方が分かれる
      * @adr.alternative `unsafe` で、スライスの型を読み替える: 生成するコードが、Go の型の検査を外すことになる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR85;
 
     /**
@@ -1255,7 +1255,7 @@ namespace hozo.decisions {
      * @adr.alternative 読まれない `_` は、Go の `_` に代入する文で出し、読まれるときだけ断る: 同じ名前の変数の扱いが、後ろの文に
      *   よって変わる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR87;
 
     /**
@@ -1341,7 +1341,7 @@ namespace hozo.decisions {
      *   式に分かれる。絞り込んだ型と、分類の対象の型が、もとの型と違うとき（`Work` に絞り込んだ対象を、`Email` の分類で分ける）
      *   には、どのみち、変換が要る
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR89;
 
     /**
@@ -1479,7 +1479,7 @@ namespace hozo.decisions {
      * @adr.alternative 食い違いが届かないアーム（判定関数が確かめたケース）にも、同じ文を置く: 当たることが決まっている確かめが、
      *   出力に並ぶ
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR92;
 
     /**
@@ -1535,7 +1535,7 @@ namespace hozo.decisions {
      * @adr.alternative その仕様を、基底が断る（まだ形を持たない、と診断を出す）: 言語が通す絞り込みで、Go の式も、`variant` の行に
      *   既にある
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR94;
 
     /**
@@ -1567,7 +1567,7 @@ namespace hozo.decisions {
      * @adr.alternative タグを `,omitzero`（Go 1.24 の `encoding/json`。スライスは `nil` のときだけ省く）にする: 省略可能かどうかを、タグで
      *   読む所（`runtime.UnmarshalJSON` と、相乗り）と、出力のすべてのタグが変わる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR95;
 
     /**
@@ -1609,7 +1609,7 @@ namespace hozo.decisions {
      * @adr.alternative 重なりを、基底の読み方として、読めない値にし続ける: `encoding/json` に、そのまま渡す値の中は、後の値で
      *   読むので、同じ基底の中で、位置によって読み方が分かれる
      */
-    @adr.proposed
+    @adr.accepted
     GO_ADR97;
 
     /**

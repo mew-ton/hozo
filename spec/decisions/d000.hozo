@@ -628,7 +628,7 @@ namespace hozo.decisions {
      * @adr.alternative 持ち主に .hozo を含む行は、行ごと省く
      * @adr.alternative @adr.decided で指されている決定は、持ち主の行ごと省く（文書の持ち主も、消える）
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR75;
 
     /**
@@ -674,7 +674,7 @@ namespace hozo.decisions {
      *
      * 別の案: 既定（5）のままにして、`getMyPage` を、二つの op に分ける
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR80;
 
     /**
@@ -682,7 +682,7 @@ namespace hozo.decisions {
      *
      * 別の案: `@http.status(409)` を付ける
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR82;
 
     /**
@@ -690,7 +690,7 @@ namespace hozo.decisions {
      *
      * 別の案: 値を入れる op と、HTTP の入力まで、サンプルに足す
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR83;
 
     /**
@@ -706,7 +706,7 @@ namespace hozo.decisions {
      *
      * 別の案: サンプルのテストが、欠いた型を、一時のパッケージに書いて、`go build` する
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR86;
 
     /**
@@ -738,7 +738,7 @@ namespace hozo.decisions {
      *
      * 別の案: 口を渡す一行を消した写しを、一時ディレクトリに作って、走らせる。`sample.json` に書かず、テストに、パターンを書く
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR90;
 
     /**
@@ -754,7 +754,7 @@ namespace hozo.decisions {
      *
      * 別の案: 例外を投げる、前で確かめる例にする（`shop-server` の、作られるインテグレーションテストに、アームの出どころが増える）
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR94;
 
     /**
@@ -762,7 +762,7 @@ namespace hozo.decisions {
      *
      * 別の案: `shop-server` に、新しい葉（送れなかった通知を記録する）を足す。`placeOrder` の配送の失敗を、受けて、注文を成功にする（入口の結果が変わる）
      */
-    @adr.proposed
+    @adr.accepted
     REPO_ADR95;
 
     /**

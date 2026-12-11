@@ -109,7 +109,7 @@ namespace hozo.decisions {
      * 包む sql.OpenDB）を、生成したコードが引き受けることになり、使う側の sql.Open の書き方が変わる
      * @adr.alternative 文ごとに、接続を取り出して PRAGMA を掛ける: 文ごとに一往復増え、Conn の形が変わる
      */
-    @adr.proposed
+    @adr.accepted
     GOSQL_ADR14;
 
     /**
@@ -214,7 +214,7 @@ namespace hozo.decisions {
      *   しなかった。語彙 `db` は、`db.transaction` の約束を、呼ばれ方によらないものに決めた: 入れ子の内側が失敗すれば、内側がした
      *   ことだけが消える（決定 DB_ADR20）。
      */
-    @adr.proposed
+    @adr.accepted
     GOSQL_ADR20;
 
     /**

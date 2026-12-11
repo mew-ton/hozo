@@ -1253,7 +1253,7 @@ namespace hozo.decisions {
      * @adr.alternative `array(T)` のフィールドだけは、キーがなければ、空の配列と読む（`null` を、空の配列と読むのと揃える）:
      *   キーを省けるかどうかが、フィールドの型で変わり、「キーがなくてよいのは、省略可能なフィールドだけ」と言えなくなる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR141;
 
     /**
@@ -1354,7 +1354,7 @@ namespace hozo.decisions {
      * @adr.alternative `value` に持ち、`never` は偽にする（`never` は、文で終わるブロックだけを言う）: アームが「返らない」かを、
      *   プラグインが、`value` の式の中（呼ぶ先の op の戻り値、内側の `match` のアーム）まで見て、決めることになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR144;
 
     /**
@@ -1414,7 +1414,7 @@ namespace hozo.decisions {
      * @adr.alternative 約束に書かず、基底ごとの要求にだけ書く: 基底を足す人が、当たらない値のまま進むコードを出してよいかを、
      *   読み取れない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR145;
 
     /**
@@ -1450,7 +1450,7 @@ namespace hozo.decisions {
      *   プロジェクトが、要求として読み、テストの口にする形を、持たない
      * @adr.alternative 振る舞いを、検査の文書と、約束の両方に書く: 片方だけを直した変更に、気づく手段がない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR146;
 
     /**
@@ -1522,7 +1522,7 @@ namespace hozo.decisions {
      * @adr.alternative op の頭で、読む状態を、すべて、一度読む: 文の間に挟まった効果の結果を、後ろの文が、読めない
      * @adr.alternative 参照ごとに読む（一つの文の中でも）: 一つの式の中の、同じ状態の二つの参照が、違う値になりうる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR149;
 
     /**
@@ -1543,7 +1543,7 @@ namespace hozo.decisions {
      * @adr.alternative 配線が、失敗に、通った op の名前を足して包む: 呼び出し元が、仕様の例外を見分けるのに、包みを外すことになる。
      *   どこまで外すかが、基底ごとに、違ってくる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR150;
 
     /**
@@ -1562,7 +1562,7 @@ namespace hozo.decisions {
      * @adr.alternative デバッグ用の表示も、約束で、FQN だけにする: 言語が、型から、ひとりでに作る表示（Go の `%#v`）を、基底が
      *   止める手段は、言語ごとに違い、テストの失敗の文で、値を見たいことも、ある
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR151;
 
     /**
@@ -1581,7 +1581,7 @@ namespace hozo.decisions {
      *   回の順と、集めた値の順を、出したコードを動かすテストで確かめる。
      * @adr.alternative 集めた値の順を、`disjoint` の中では、決めない（終わった順）: 同じ仕様が、動かすたびに、違う並びを返す
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR152;
 
     /**
@@ -1631,7 +1631,7 @@ namespace hozo.decisions {
      *   二つの基底の要求と、`main/docs/grammar.md`、`main/docs/check.md` は、順を、約束の名指しで引く。
      * @adr.alternative op に近いデコレータほど、外: 書いた順に、上から読んだとき、最初に動くものが、最後に書いてある
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR154;
 
     /**
@@ -1655,7 +1655,7 @@ namespace hozo.decisions {
      * @adr.alternative 文ごとに、約束のケースを分ける（`val`、`return`、`throw`、`match` に、一つずつ）: 一つの文の意味は、一行で、
      *   確かめるテストも、同じ入力の、同じ配線を動かす。ケースを分けても、口が、同じテストを、繰り返し走らせるだけになる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR155;
 
     /**
@@ -1700,7 +1700,7 @@ namespace hozo.decisions {
      * @adr.alternative アームの本体の式が使う状態を、すべて読んでから、確かめる: 食い違った値を持ったまま、アームの中の読みが
      *   進む。読みが失敗すると、述語の誤りが、読みの失敗に隠れる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR156;
 
     /**
@@ -1722,7 +1722,7 @@ namespace hozo.decisions {
      * @adr.alternative 指数の書き方も含めて、字の並びを、まったく変えない: Rust の `serde_json` は、数を読むときに、指数の印を `e` に
      *   そろえ、書くときに `+` を足すので、基底 `rust` が、JSON の数の字を、自分で読み直すことになる。指数の書き方は、値を変えない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR157;
 
     /**
@@ -1740,7 +1740,7 @@ namespace hozo.decisions {
      * @adr.alternative 値が整数なら、小数点や指数を持つ数も読む（`1.0` と `1e2` を、1 と 100 に）: 値で読めるかを決めると、整数で
      *   ない数（`1.0000000000000001`）も、倍精度に丸めて 1 と読み、書いた側が整数を書いたかが分からなくなる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR158;
 
     /**
@@ -1758,7 +1758,7 @@ namespace hozo.decisions {
      * @adr.alternative 文字列（`"NaN"`、`"Infinity"`）と書く: `float` の JSON が、数と文字列の二つの形を持つことになり、ほかの言語の
      *   JSON の読み手が、読めない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR159;
 
     /**
@@ -1779,7 +1779,7 @@ namespace hozo.decisions {
      *   片方が小数点を持つだけで、また同じと読む。整数かどうかで、比べ方が分かれる
      * @adr.alternative 字の並びのまま比べる: `2` と `2.0` が、違う値になる。JSON の数を書く側の、書き方の癖で、読めるかが変わる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR160;
 
     /**
@@ -1799,7 +1799,7 @@ namespace hozo.decisions {
      *   読み方（Go の `time.Time`、Rust の `DateTime::parse`）を、その分だけ変えることになる
      * @adr.alternative 秒の `60` を読んで、次の秒の 00 にする: 読んで書くと、文字列が変わり、時の一点も、一秒ずれる
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR161;
 
     /**
@@ -1820,7 +1820,7 @@ namespace hozo.decisions {
      * @adr.alternative 値のない `T[]?` と、空の配列を、同じ値とする: 省略可能な配列が、省略可能でない配列と、同じ値しか持てず、`?` が、
      *   JSON のキーを省けるかだけを言うことになる。基底 `rust` の型（`Option<Vec<T>>`）が、言語の持たない値を持つ
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR162;
 
     /**
@@ -2015,7 +2015,7 @@ namespace hozo.decisions {
      * @adr.alternative 読み手を、言語標準のものだけに限る: Rust のように、標準ライブラリに JSON の読み手を持たない言語では、
      *   使える読み手がない
      */
-    @adr.proposed
+    @adr.accepted
     LANG_ADR167;
   }
 }

@@ -143,7 +143,7 @@ namespace hozo.decisions {
      *
      * 別の案: GOSQL-33 も、語彙の決まりとして移す（デコレータで中身が決まる効果は、ほかの例外を投げない）。GOSQL-15 の「キーでない列がない」は、SQL の都合として、`go-sqlite` に残す
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR17;
 
     /**
@@ -151,7 +151,7 @@ namespace hozo.decisions {
      *
      * 別の案: `@db.transaction` の付いた op の名前空間に、表の状態がないことも、語彙のプラグインが断る
      */
-    @adr.proposed
+    @adr.accepted
     DB_ADR18;
 
     /**

@@ -76,7 +76,7 @@ namespace hozo.decisions {
      *
      * 別の案: 単位の対象の op の中で、比べる
      */
-    @adr.proposed
+    @adr.accepted
     HTTP_ADR9;
 
     /**

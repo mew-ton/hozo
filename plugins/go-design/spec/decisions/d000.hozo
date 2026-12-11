@@ -68,7 +68,7 @@ namespace hozo.decisions {
      *
      * 別の案: メソッドを、そのまま渡す形のまま、要求のテストは、突き合わせの対象から外す
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR8;
 
     /**
@@ -161,7 +161,7 @@ namespace hozo.decisions {
      *   要求のテストとして数えられ、テストの対応表が、何も確かめない行を、要求の行として指す
      * @adr.alternative なくした要求のケースを、仕様から消す: 番号が、別の意味に使い回されうる（決定 DESIGN_ADR29 が、それを防いでいる）
      */
-    @adr.proposed
+    @adr.accepted
     GODESIGN_ADR12;
   }
 }
