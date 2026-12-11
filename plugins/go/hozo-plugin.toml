@@ -4,7 +4,7 @@ name     = "go"
 # make generate が、自分でビルドする（docs/testing.md「プラグインの WASM」）。利用者への配り方は、決めていない（未決: #147）。
 # このリポジトリのほかの Go のプラグインも同じ
 wasm     = "plugin.wasm"
-protocol = "0.34"
+protocol = "0.35"
 
 # 提供するトランスパイラは go の一つ。requires を持たない（基底）。言語 go を定める。語彙は提供せず、どの語彙も読まない。seams も
 # 持たない: デコレータの適用が基底の出力に効く道（plugins/go/spec/go.hozo の Requirement.GO_REQ9）は、どちらも、hozoc が計算して

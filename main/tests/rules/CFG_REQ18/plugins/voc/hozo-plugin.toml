@@ -1,7 +1,7 @@
 # CFG_REQ18 の fixture: プラグイン voc: 語彙 voc を読み解く、語彙のプラグイン（トランスパイラは、持たない）
 name     = "voc"
 wasm     = "plugin.wasm"
-protocol = "0.34"
+protocol = "0.35"
 
 [read]
 namespaces = ["voc"]

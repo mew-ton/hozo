@@ -3,7 +3,7 @@
 # （wasm のファイルは、置いていない）。
 name       = "morevalid"
 wasm       = "plugin.wasm"
-protocol   = "0.34"
+protocol   = "0.35"
 vocabulary = ["valid.hozo"]
 
 [[transpiler]]

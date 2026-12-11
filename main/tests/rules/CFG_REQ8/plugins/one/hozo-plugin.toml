@@ -1,7 +1,7 @@
 # テストの fixture: トランスパイラ dup を提供するプラグイン（one と two の両方が同じ名前を提供する）。中身は、にせもの（main/tests/rules_test.go の placeFakes）
 name     = "one"
 wasm     = "plugin.wasm"
-protocol = "0.34"
+protocol = "0.35"
 
 [[transpiler]]
 name     = "dup"

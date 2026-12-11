@@ -109,13 +109,13 @@ func TestEmit(t *testing.T) {
 // 出力のない要求には、空の outputs を返す。transpilers が空の出力には、空の results。
 func TestRunEmitBatch(t *testing.T) {
 	spec := fmt.Sprintf(`{"version":%q,"namespaces":{"a":[],"b":[]},"program":{"version":%q,"namespaces":[`+
-		`{"name":"a","decls":[{"kind":"model","name":"a.M","span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"decorators":[],"fields":[]}]},`+
+		`{"name":"a","decls":[{"kind":"model","name":"a.M","exported":false,"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"decorators":[],"fields":[]}]},`+
 		`{"name":"b","decls":[]}],"binds":[]}}`, ir.Version, ir.Version)
 	view := func(viewer, synthesized string) string {
 		return fmt.Sprintf(`{"viewer":%q,"config":{"index":1,"language":"go","base":"go","out":"gen","dir":"gen/%s","transpilers":["go","cli"],"options":{},"seams":{},"languageOptions":{}},"files":["a.hozo"],"synthesized":[%s],"entries":[],"ops":{}}`,
 			viewer, viewer, synthesized)
 	}
-	synth := `{"kind":"model","name":"a.f$in","span":{"file":"a.hozo","start":{"line":2,"col":1},"end":{"line":2,"col":2}},"decorators":[],"synthesizedFrom":"a.f","fields":[]}`
+	synth := `{"kind":"model","name":"a.f$in","exported":false,"span":{"file":"a.hozo","start":{"line":2,"col":1},"end":{"line":2,"col":2}},"decorators":[],"synthesizedFrom":"a.f","fields":[]}`
 	req := fmt.Sprintf(`{"protocol":%q,"direction":"emit","spec":%s,"outputs":[`+
 		`{"transpilers":["go","cli"],"view":%s},{"transpilers":[],"view":%s},{"transpilers":["cli"],"view":%s}]}`,
 		ir.Version, spec, view("a", synth), view("b", ""), view("b", ""))
@@ -174,7 +174,7 @@ func TestRunEmitBatch(t *testing.T) {
 // 無視する（決定 LANG_ADR63）。知らない項目を足した要求への応答は、足さない要求への応答と、同じ。
 func TestRunIgnoresUnknownFields(t *testing.T) {
 	decl := func(extra string) string {
-		return `{"kind":"model","name":"a.M","span":{"file":"a.hozo","start":{"line":1,"col":1` + extra + `},"end":{"line":1,"col":2}},"decorators":[],"fields":[` +
+		return `{"kind":"model","name":"a.M","exported":false,"span":{"file":"a.hozo","start":{"line":1,"col":1` + extra + `},"end":{"line":1,"col":2}},"decorators":[],"fields":[` +
 			`{"name":"id","type":{"kind":"core","name":"string"` + extra + `},"optional":false,"decorators":[],"span":{"file":"a.hozo","start":{"line":1,"col":1},"end":{"line":1,"col":2}}` + extra + `}]` + extra + `}`
 	}
 	request := func(extra string) string {

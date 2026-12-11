@@ -2,7 +2,7 @@
 # 読むのは View.config.seams と View.config.transpilers だけで、このプラグインは起動しない（wasm のファイルは、置いていない）。
 name     = "seamers"
 wasm     = "plugin.wasm"
-protocol = "0.34"
+protocol = "0.35"
 
 [[transpiler]]
 name     = "rust-rate"
