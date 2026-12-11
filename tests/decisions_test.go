@@ -46,12 +46,14 @@ var decisionOwners = map[string]decisionOwner{
 
 var (
 	decisionCase  = regexp.MustCompile(`(?m)^\s+(\w+);\s*$`)
+	decisionFile  = regexp.MustCompile(`^d(\d*00)\.hozo$`)
 	decisionClass = regexp.MustCompile(`(?m)^\s*classify (\w+) of never \{`)
 )
 
 // decisionNames は、ある決定の名前（REPO_ADR5 の形）の集まりと、接頭語ごとの、いちばん大きい番号を返す。途中で、番号とファイルの
-// 決まり（spec/decisions/README.md「番号とファイル」）を確かめる: ケースの名前は <接頭語>_ADR<番号> で、番号は、ファイルの中の並びで
-// 大きくなる（消した決定の欠番は、通す）。ファイル d<百の位>.hozo が、分類 Decision<百の位> 一つに、その百の位の決定を持つ。
+// 決まり（spec/decisions/README.md「番号とファイル」）を確かめる: ケースの名前は <接頭語>_ADR<番号> で、番号は、持ち主のファイルの
+// 並びで大きくなる（欠番は、通す）。ファイル d<百の位>.hozo が、分類 Decision<百の位> 一つに、その百の位の決定を持つ。同じ名前の
+// 決定は、二つの持ち主にない（接頭語を分け合う持ち主: 決定 REPO_ADR173）。
 func decisionNames(t *testing.T) (map[string]bool, map[string]int) {
 	t.Helper()
 	names := map[string]bool{}
@@ -67,17 +69,19 @@ func decisionNames(t *testing.T) (map[string]bool, map[string]int) {
 		}
 		sort.Strings(files)
 		last := 0
-		for i, f := range files {
-			want := fmt.Sprintf("d%03d.hozo", i*100)
-			if filepath.Base(f) != want {
-				t.Errorf("持ち主 %s: ファイル %s は、%s のはず（百の位ごとに、一つ）", owner, filepath.Base(f), want)
+		for _, f := range files {
+			m := decisionFile.FindStringSubmatch(filepath.Base(f))
+			if m == nil {
+				t.Errorf("持ち主 %s: ファイル %s は、d<百の位>.hozo の形のはず（d000.hozo、d100.hozo）", owner, filepath.Base(f))
+				continue
 			}
+			hundred, _ := strconv.Atoi(m[1])
 			data, err := os.ReadFile(f)
 			if err != nil {
 				t.Fatal(err)
 			}
 			classes := decisionClass.FindAllSubmatch(data, -1)
-			if wantClass := fmt.Sprintf("Decision%03d", i*100); len(classes) != 1 || string(classes[0][1]) != wantClass {
+			if wantClass := fmt.Sprintf("Decision%03d", hundred); len(classes) != 1 || string(classes[0][1]) != wantClass {
 				t.Errorf("%s: 分類は、%s 一つのはず", f, wantClass)
 			}
 			for _, m := range decisionCase.FindAllSubmatch(data, -1) {
@@ -87,14 +91,17 @@ func decisionNames(t *testing.T) (map[string]bool, map[string]int) {
 					t.Errorf("%s: ケース %s は、%s_ADR<%d より大きい番号> のはず（番号は、足した順に大きくなる）", f, name, o.prefix, last)
 					continue
 				}
-				if num/100 != i {
+				if num/100*100 != hundred {
 					t.Errorf("%s: 決定 %s は、d%03d.hozo に置く", f, name, num/100*100)
+				}
+				if names[name] {
+					t.Errorf("%s: 決定 %s が、別の持ち主にもある（同じ接頭語の持ち主は、番号の並びを分け合う）", f, name)
 				}
 				names[name] = true
 				last = num
 			}
 		}
-		counts[o.prefix] = last
+		counts[o.prefix] = max(counts[o.prefix], last)
 	}
 	return names, counts
 }
