@@ -989,7 +989,7 @@ namespace hozo.rustbase {
      *
      * ### 名前
      *
-     * - `val` と `for` の変数は、仕様の名前の、関数の形（Requirement.RUST_REQ3（名前）。予約語なら末尾に `_`）。一つのメソッドの、引数、見えている `val`、`for` の変数のうち、どれか二つの、写した名前が当たる仕様は、`Requirement.RUST_REQ16`（生成する名前は、当たらない）が断る。
+     * - `val` と `for` の変数は、仕様の名前の、関数の形（Requirement.RUST_REQ3（名前）。予約語なら末尾に `_`）。一つのメソッドの、引数、見えている `val`、`for` の変数のうち、どれか二つの、写した名前が当たる仕様は、基底に届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。
      * - 途中の値の名前は `v0`、`v1`、…（メソッドの中の通し番号。メソッドの本文に、名前が初めて現れる順）。引数と、`val`・`for` の変数と、状態を読んだ値の、もとの名前（「状態の参照」の、`_` を足す前の名前）の、Rust の名前に当たる番号は、飛ばす。
      * - 状態を読んだ値の名前は、「状態の参照」。
      * - **本体が読まない引数**: Rust のコンパイラが warning を出すので、本体の頭に、引数の順に `let _ = &<引数>;` を置く。
@@ -1780,13 +1780,13 @@ namespace hozo.rustbase {
      * - **N のモジュールの直下の、型の名前どうし**（型、口の trait、`Impl`、分類の enum）。合成した名前と宣言の名前、宣言の名前と基底の名前（model `Ops`、`Leaves`、`Seams`、`Impl`、状態 `users` があるときの model `UsersState`、model `User` があるときの model `UserDraft`）を含む。
      * - **Rust が、初めから見せている名前と同じ、N の型の名前**: `Option`、`Some`、`None`、`Result`、`Ok`、`Err`、`Vec`、`String`、`Box`、`Fn`（基底のファイルが、修飾なしで書く名前。Requirement.RUST_REQ2（配置）の「ファイル」）。
      * - **予約語 `Self` になる、型の名前と、enum のヴァリアント**（union のアーム、分類のケース）。
-     * - 一つの構造体のフィールドどうし（例外の引数を含む。`userId` と `user_id`、`type` と `type_`）。一つの enum のヴァリアントどうし。
      * - 一つの trait のメソッドどうし: 状態の単位の、形で決まるメソッド `is_empty` / `get` / `post` / `put` / `delete` と、ケースの述語と、その単位の read と効果（形で決まるメソッドは、その単位に出すものだけを数える）。`Seams` の中の、op `loginRate` の `@limited` と op `login` の `@rate.limited`、`@repeatable` のデコレータを一つの op に二度付けたもの。分類の enum のメソッド `name` は、ヴァリアントと当たらない（Rust では、別の名前）。
      * - `Impl` のメソッドどうし: op の名前と、`new`、中身のメソッド `<op>_body`（op `login_body` と、継ぎ目を持つ op `login`）。
-     * - 一つのメソッドの、引数、見えている `val`、`for` の変数のうち、どれか二つ（`userId` と `user_id`。Requirement.RUST_REQ8（配線の本体）の「名前」）。
-     * - テストのモジュール（Requirement.RUST_REQ12（単体テストの口）の「テストのモジュール」）の名前どうし（op `leaf` の `LeafCases` と、まとめの `LeafCases`、分類 `leaves` の `run_leaves` と、葉の `run_leaves`）。一つの trait のメソッドどうし（`<Op>Cases` の結果、`<C>Examples` のケース、`<D>Cases` の結果、`SeamCases` の、デコレータと、呼ぶ値と、受けさせる例外の値）。
+     * - テストのモジュール（Requirement.RUST_REQ12（単体テストの口）の「テストのモジュール」）の名前どうし（op `leaf` の `LeafCases` と、まとめの `LeafCases`、分類 `leaves` の `run_leaves` と、葉の `run_leaves`）。一つの trait のメソッドどうし（`<Op>Cases` の結果、`<D>Cases` の結果、`SeamCases` の、デコレータと、呼ぶ値と、受けさせる例外の値）。
      *
      * 同じ名前空間の、同じ組（型の位置の名前か、実行・適用されるものの名前か）の二つの宣言の名前が、名前の写し方で同じになる仕様（`scalar userId` と `scalar UserId`、op `fooBar` と op `foo_bar`、効果 `addRow` と効果 `add_row`、同じ状態の read `fooBar` と効果 `foo_bar`）は、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`: 大文字・小文字と `_` だけが違う名前）。
+     *
+     * 一つの宣言の中の、同じ種類の二つの名前が、名前の写し方で同じになる仕様も、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）: 一つの構造体のフィールドどうし（例外の引数を含む。`userId` と `user_id`、`type` と `type_`）、一つの enum のヴァリアントどうし（union のアーム `fooBar` と `FooBar`、分類のケース `fooBar` と `foo_bar`。述語の trait `<C>Cases` と、例の trait `<C>Examples` の、ケースごとのメソッドどうしも）、一つのメソッドの引数どうし、単位の対象の配線の `val`・`for` の変数と、そこで見えている引数、`val`、`for` の変数（`userId` と `user_id`）。
      *
      * `Impl::new` の引数と `Impl` のフィールドは、当たっても断らず、後ろの名前に `_` を足す（Requirement.RUST_REQ7（実装を受け取る口）の「Impl」）。名前の作り方の持ち主は Requirement.RUST_REQ3（名前）。
      */

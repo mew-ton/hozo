@@ -1147,7 +1147,7 @@ namespace hozo.gobase {
      * | 戻り値 | op の形の戻り値 |
      *
      * - 継ぎ目のメソッドも `body` も、op と同じに、いつも `ctx` を取り、`error` を返す（Requirement.GO_REQ6（op の形））。
-     * - `body` の関数の型には、引数の名前も書く（op の引数の局所の名前）。`body` という名前が op の引数の局所の名前と当たれば、当たらなくなるまで、`body` の方の末尾に `_` を足す（Requirement.GO_REQ3（名前）の、生成したコードが作る名前の規則）。
+     * - `body` の関数の型には、引数の名前も書く（op の引数の局所の名前）。`body` という名前が op の引数の局所の名前と当たれば、`body` の方の末尾に `_` を足す（`body_`。Requirement.GO_REQ3（名前）の、生成したコードが作る名前の規則）。足すのは、一つまで: 引数 `body` と引数 `body_` を持つ op は、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。
      * - 基底は、デコレータの引数（`Application.args`）を継ぎ目に渡さない。中身を出すトランスパイラが `View` から読んで、自分のコードに書く。
      *
      * ### 外側
@@ -1822,12 +1822,13 @@ namespace hozo.gobase {
      * 次のどれかで、生成する名前が当たる仕様は、断る。直すのは、仕様の名前。
      *
      * - 定義のパッケージの公開の名前どうし（型、`Effect…`、`Ops`、`Leaves`、`<状態>State`、`<Ns>Ops`、`Seams`、分類の名前、`New`、`Classify<C>`、形と本体を持つ例外の作る関数 `New<例外>`、`ambient` の名前（人が `ambient.go` に書く名前。`ambient limits` と `model Limits` は、どちらも `Limits`: 決定 GO_ADR71）。合成した名前と宣言の名前を含む）。一覧は `golang.PublicNames`。
-     * - 一つの構造体のフィールドどうし（例外の引数を含む。形と本体を持つ例外の構造体は、形の model のもの）。
      * - 一つのインターフェースのメソッドどうし: 状態の単位の、形で決まるメソッド `IsEmpty` / `Get` / `Post` / `Put` / `Delete` と、ケースの述語と、その単位の read と効果の名前を先頭大文字にしたもの（状態 `users` の read `get`。形で決まるメソッドは、その単位に出すものだけを数える: 配線が `users.post(…)` を直に呼んでいなければ、`Post` は単位になく、効果 `post` は当たらない）。`Seams` の中の、op `loginRate` の `@limited` と op `login` の `@rate.limited`、`@repeatable` のデコレータを一つの op に二度付けたもの。
      * - 構造体 `ops` のフィールドと、中身のメソッド `<op>Body`（状態 `loginBody` と、継ぎ目を持つ op `login`）。構造体 `ops` の、非公開のメソッドどうし（中身のメソッドと、本体のあるデコレータの外側のメソッド: Requirement.GO_REQ11（本体のあるデコレータ））。
-     * - テストのパッケージ（Requirement.GO_REQ12（単体テストの口）の「テストのパッケージ」）の、公開の名前どうし（一覧は `golang.PublicTestNames`）と、葉の op のケースの構造体 `<Op>Case` のフィールドどうし（引数ごとのフィールドと、`Then`）。
+     * - テストのパッケージ（Requirement.GO_REQ12（単体テストの口）の「テストのパッケージ」）の、公開の名前どうし（一覧は `golang.PublicTestNames`）。
      *
      * 同じ名前空間の、同じ組（型の位置の名前か、実行・適用されるものの名前か）の二つの宣言の名前が、大文字化で同じになる仕様（`scalar id` と `scalar Id`、op `foo` と op `Foo`、同じ状態の read `findUser` と効果 `FindUser`）は、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`: 大文字・小文字と `_` だけが違う名前）。
+     *
+     * 一つの構造体のフィールドどうし（model のフィールド、例外の引数、葉の op のケースの構造体 `<Op>Case` の、引数ごとのフィールド）が、大文字化で同じになる仕様（フィールド `id` と `Id`、例外の引数 `code` と `Code`）も、ここに届く前に、言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。`<Op>Case` の `Then` と同じになる引数のフィールドは、`Then_` にする（Requirement.GO_REQ12（単体テストの口））ので、当たらない。
      *
      * 名前の作り方の持ち主は Requirement.GO_REQ3（名前）。
      */
