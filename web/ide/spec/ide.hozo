@@ -235,6 +235,8 @@ namespace hozo.ide.authoring.actors {
   model ActorKind {}
   /** 担い手の、一つの操作の op */
   model Usecase {}
+  /** 担い手の所属（社内、客、外のサービスなど） */
+  model Affiliation {}
 
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn addActor(list: ActorList, name: string, kind: ActorKind): Actor;
@@ -246,6 +248,12 @@ namespace hozo.ide.authoring.actors {
   export fn changeActorKind(actor: Actor, kind: ActorKind): Actor;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn removeActor(actor: Actor);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addAffiliation(list: ActorList, name: string): Affiliation;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameAffiliation(affiliation: Affiliation, name: string): Affiliation;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn moveToAffiliation(actor: Actor, affiliation: Affiliation);
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn assignToUsecase(actor: Actor, usecase: Usecase);
   @prd.usecase.of(hozo.ide.Actor.Designer)
