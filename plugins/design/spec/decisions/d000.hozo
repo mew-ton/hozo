@@ -964,7 +964,7 @@ namespace hozo.decisions {
      * @adr.alternative 後から決める対象を、model だけにする: 二つ以上の置き場にまたがる状態の遷移を、対象を決めた後の仕様に、書き直せない
      */
     @adr.amends(Decision000.DESIGN_ADR47)
-    @adr.proposed
+    @adr.accepted
     DESIGN_ADR48;
   }
 }
