@@ -1,0 +1,28 @@
+// 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定の記録（ANALYZER_ADR1）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** 作り直す hozoc の、IR 生成のツール（apps/analyzer）の決定。ANALYZER_ADR1 */
+  classify Decision000 of never {
+    /**
+     * 字句と構文を解析する op `hozo.analyzer.parse` は、仕様のファイルの並び（`hozo.common.SourceFile`）を受け取り、構文の誤りを、
+     * 診断の並び（`hozo.common.Diagnostic`）で返す。例外は、投げない。
+     *
+     * - 構文の決まりの持ち主は、`main/docs/grammar.md`。
+     * - 診断のコードは、今の実装と同じ、分野のコード（`SYN_REQ3` など）。
+     *
+     * @adr.context 作り直す hozoc の、IR 生成のツールの、最初の op の形を、決める必要があった。受け入れのハーネスの、規則ごとの
+     *   テスト（決定 REPO_ADR139）は、診断を、ファイル、行、重さ、エラーコードの組で比べる（決定 REPO_ADR158）。ツールは、
+     *   ファイルに触れない（決定 REPO_ADR166）。
+     * @adr.consequence 規則ごとのテストの例の注釈（今のエラーコード）を、書き換えずに、当てられる。構文の誤りがあっても、op は、
+     *   正常に終わる: 誤りがあったかは、呼ぶ側が、診断を見て決める。
+     * @adr.alternative 構文の誤りを、例外にする: 一つの呼び出しが、見つけた誤りを、すべて返す形にならず、呼ぶ側が、ファイルごとに
+     *   呼んで、例外を受けることになる
+     * @adr.alternative 作り直す hozoc の持ち主の接頭語で、新しいエラーコードを振る（例: `ANALYZER_REQ1`）: 規則ごとのテストの例と、
+     *   文書が名指しするコードを、すべて書き換えることになる
+     */
+    @adr.proposed
+    ANALYZER_ADR1;
+  }
+}

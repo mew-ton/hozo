@@ -1,0 +1,50 @@
+/**
+ * 作り直す hozoc のツール（`cli/` と、`apps/` の下のプロジェクト）が、渡し合う型。
+ *
+ * 型だけを持つ（決定 REPO_ADR174）。値の意味（どの診断を、いつ出すか）は、その値を作るツールの仕様が言う。
+ */
+namespace hozo.common {
+  /** 読んだファイル一つ */
+  export model SourceFile {
+    /** プロジェクトのルートからの相対パス。区切りは `/` */
+    path: string;
+    /** ファイルの中身 */
+    content: string;
+  }
+
+  /** 診断の重さ */
+  export union Severity {
+    Error: "error";
+    Warning: "warning";
+  }
+
+  /** ファイルの中の位置 */
+  export model Position {
+    /** 行。1 から */
+    line: int;
+    /** 列。1 から */
+    col: int;
+  }
+
+  /** 位置の範囲 */
+  export model Range {
+    /** 始まり */
+    start: Position;
+    /** 終わり（その位置を含まない） */
+    end: Position;
+  }
+
+  /** 診断一つ。持つものと、位置の数え方の持ち主は、`main/docs/diagnostics.md`「構造」「位置」 */
+  export model Diagnostic {
+    /** 重さ */
+    severity: Severity;
+    /** エラーコード（`CFG_REQ3`） */
+    code: string;
+    /** メッセージ */
+    message: string;
+    /** 診断が指すファイル（`SourceFile.path` と同じ書き方）。ファイルを指さない診断は、持たない */
+    file: string?;
+    /** ファイルの中の範囲。位置のない診断は、持たない */
+    range: Range?;
+  }
+}

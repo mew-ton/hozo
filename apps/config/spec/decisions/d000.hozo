@@ -1,0 +1,32 @@
+// 作り直す hozoc の、設定のツール（apps/config）の決定の記録（CONFIG_ADR1）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** 作り直す hozoc の、設定のツール（apps/config）の決定。CONFIG_ADR1 */
+  classify Decision000 of never {
+    /**
+     * 設定を読む op `hozo.config.load` は、設定のファイル（`hozo.common.SourceFile`。なければ、ない）を受け取り、設定の値と、
+     * 見つけた誤りの診断を、一つの値（`hozo.config.Loaded`）で返す。例外は、投げない。
+     *
+     * - 断る中身でも、設定の値は、返す: 読めなかった鍵は、既定の値。
+     * - ファイルがないことは、誤りではない: 設定は、既定の値。
+     * - TOML を読むのは、人が書く葉の実装で、Rust のクレート `toml` を使う。
+     *
+     * @adr.context 作り直す hozoc の、設定のツールの、最初の op の形を、決める必要があった。`main/docs/config.md`「形」は、
+     *   誤りのある設定でも、使える部分は使うと決めている（誤りのあった単位だけを、使わない）。基底 `rust` は、配線の本体の
+     *   `try` と `catch` を、まだ出力しない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ22`）ので、呼ぶ側は、例外を
+     *   受けて、続きを行えない。ツールは、ファイルに触れない（決定 REPO_ADR166）。TOML を読むための語彙（決定 REPO_ADR171）は、
+     *   まだ、ない。
+     * @adr.consequence 呼ぶ側（コマンドライン）は、設定に誤りがあっても、返った設定で、仕様の検査を続け、設定の診断と、仕様の診断を、
+     *   一緒に出せる。診断のファイルは、受け取ったファイルのパス。設定のクレートは、クレート `toml` に依る
+     *   （`wasm32-unknown-unknown` にビルドできる）。
+     * @adr.alternative 断る中身を、例外にする（例: `ConfigInvalid(diagnostics)`）: 設定の値が返らず、呼ぶ側は、仕様の検査を
+     *   続けられない
+     * @adr.alternative ファイルの中身を、文字列で受け取る: 診断が指すファイルのパスを、呼ぶ側が、後から埋めることになる
+     * @adr.alternative TOML を読む語彙ができるのを待つ: 設定を読めるまで、コマンドラインから、ツールまでを、つなげない
+     */
+    @adr.proposed
+    CONFIG_ADR1;
+  }
+}

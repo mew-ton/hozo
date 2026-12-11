@@ -1,0 +1,53 @@
+/**
+ * 設定: `hozo.toml` の中身を読み、設定の値にする。
+ *
+ * - ファイルには、触れない: 中身を、引数で受け取る（決定 REPO_ADR166）。
+ * - `hozo.toml` の書き方の持ち主は、`main/docs/config.md`「形」。そのうち、読むのは `[hozo].sources` だけ。ほかの鍵は、読まず、確かめない:
+ *   知らない鍵があっても、ほかの鍵の値の型が違っても、診断を返さない。
+ * - 返す診断は、どれも、重さが error、コードが `CFG_REQ3`、ファイルが、受け取ったファイルのパスで、位置を持たない。
+ */
+namespace hozo.config {
+  /** 要求: 設定のツールが、満たし続けること */
+  classify Requirement of never {
+    /**
+     * 設定のファイルがなければ、設定は、既定の値。診断は、返さない。
+     *
+     * `sources` の既定の値の持ち主は、`main/docs/config.md`「形」の鍵 `sources`。
+     */
+    CONFIG_REQ1;
+
+    /**
+     * `[hozo].sources` は、文字列の配列で、書いた並びが、そのまま、設定の `sources` になる。
+     *
+     * テーブル `hozo` か、その鍵 `sources` がなければ、`sources` は、既定の値（`Requirement.CONFIG_REQ1`）。
+     */
+    CONFIG_REQ2;
+
+    /**
+     * TOML として読めない中身は、断る: 診断を一つ返し、設定は、既定の値（`Requirement.CONFIG_REQ1`）。
+     */
+    CONFIG_REQ3;
+
+    /**
+     * `hozo` がテーブルでないか、`hozo.sources` が文字列の配列でない中身は、断る: 診断を一つ返し、`sources` は、既定の値
+     * （`Requirement.CONFIG_REQ1`）。
+     */
+    CONFIG_REQ4;
+  }
+
+  /** 読んだ設定 */
+  export model Loaded {
+    /** 仕様のファイルを選ぶ glob の並び（プロジェクトのルートからの相対） */
+    sources: string[];
+    /** 設定を読んで見つけた誤り */
+    diagnostics: hozo.common.Diagnostic[];
+  }
+
+  /**
+   * 設定のファイルを読む。
+   *
+   * @param file 設定のファイル。なければ、ない
+   */
+  @prd.ref(Requirement.CONFIG_REQ1, Requirement.CONFIG_REQ2, Requirement.CONFIG_REQ3, Requirement.CONFIG_REQ4)
+  export fn load(file: hozo.common.SourceFile?): Loaded;
+}

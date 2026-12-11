@@ -1,0 +1,80 @@
+// 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定の記録（CLI_ADR5〜CLI_ADR8。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
+// コードには、ならない（hozo.toml の単位の対象ではない）。
+
+namespace hozo.decisions {
+  /** 作り直す hozoc のコマンドライン（cli/。持ち主の名前は hozoc）の決定。CLI_ADR5〜CLI_ADR8。番号は、語彙のプラグイン cli と分け合う: 決定 REPO_ADR173 */
+  classify Decision000 of never {
+    /**
+     * コマンドライン（`cli/`）の要求のコード（`CLI_REQ` と番号）は、語彙のプラグイン `cli`（`plugins/cli/spec/requirements.hozo`）の
+     * 要求のコードと、番号の並びを、一つ、分け合う: どちらに足す要求も、番号は、二つの持ち主の `CLI_REQ` のうち、いちばん大きい
+     * 番号の次。
+     *
+     * @adr.context 要求のコードは、エラーコードでもあり、リポジトリに、同じコードが二つあってはならない。コマンドラインの、決定の
+     *   持ち主の接頭語は `CLI` で、語彙のプラグイン `cli` と同じ（決定 REPO_ADR143）。決定の番号は、二つの持ち主が、一つの並びを
+     *   分け合う（決定 REPO_ADR173）が、要求のコードは、決めていなかった。語彙のプラグイン `cli` は、`CLI_REQ1`〜`CLI_REQ10` を持つ。
+     * @adr.consequence コマンドラインの要求は、`CLI_REQ11` から始まる。コードから、どちらの持ち主の要求かは、読めない。
+     * @adr.alternative コマンドラインの要求に、別の接頭語を使う（例: `HOZOC_REQ1`）: 決定の接頭語（`CLI`）と、要求の接頭語が、
+     *   そろわなくなる
+     */
+    @adr.proposed
+    CLI_ADR5;
+
+    /**
+     * コマンドラインが読むファイルは、名前空間 `hozo.cli` の状態 `files`（作業ディレクトリの下の、普通のファイル。
+     * `list<hozo.common.SourceFile>`）で、読み方は、その `read`（`configFile`、`sourceFiles`）。実装（状態の単位）は、人が、
+     * 標準ライブラリのファイルの操作で書く。
+     *
+     * - 設定の `sources` の glob を、パスに照らすのは、`read` の `sourceFiles` の実装で、Rust のクレート `glob` を使う。
+     *
+     * @adr.context OS に触れるのは、コマンドラインだけ（決定 REPO_ADR166）。葉の op は、状態に触れない
+     *   （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ7` の `Leaves`）。ファイルを読むための語彙 `fs`（`plugins/fs`）を
+     *   実装する、Rust のトランスパイラは、ない。
+     * @adr.consequence 配線（`hozo.cli.build`）は、ファイルの読み方を、`read` の呼び出しで言い、テストは、作業ディレクトリを、
+     *   一時のディレクトリに替えて、確かめる。状態の単位は、形 `list` の問い合わせ（すべてのファイルを返す `get` と、`is_empty`）も
+     *   実装する（配線は、呼ばない）。
+     * @adr.alternative ファイルを読む op を、葉にする: 葉は、状態に触れないと決めていて、仕様から、OS に触れる所が、読めなくなる
+     * @adr.alternative 語彙 `fs` と、その Rust のトランスパイラを、先に作る: コマンドラインから、ツールまでを、つなぐ前に、
+     *   語彙の実装が、一つ要る
+     */
+    @adr.proposed
+    CLI_ADR6;
+
+    /**
+     * コマンドラインのクレートは、ライブラリ（`src/lib.rs`: 生成物と、人が書く実装と、コマンドを一つ走らせる関数 `run`）と、
+     * 実行ファイル（`src/main.rs`: `run` を呼ぶだけ）に分ける。要求ごとのテスト（`tests/requirements.rs`）は、`run` を、
+     * 一時のディレクトリを作業ディレクトリにして、プロセスの中で呼び、名前空間 `hozo.analyzer` の op を、基底が出したにせもの
+     * （`generated::testkit::HozoAnalyzerOpsFake`）に替える。
+     *
+     * - `run` は、作業ディレクトリ、`hozo.analyzer` の op の実装、引数、標準出力と標準エラーの書き先を受け取り、終了コードを返す。
+     *
+     * @adr.context 基底 `rust` は、テストのモジュール `testkit` の名前を、`pub use` で出し直す。実行ファイルだけのクレートでは、
+     *   その名前を、だれも使わず、Rust のコンパイラが、使われていない `use` の warning を出す（`make test` は、warning を誤りにする）。
+     *   クレートの `tests/` のテストは、実行ファイルだけのクレートの中の名前（相乗り `rust-design` が出す口 `Requirements`）を、
+     *   使えない。コマンドラインの要求（終わり方、表示）は、解析の診断で決まるが、実行ファイルを走らせるテストは、解析の診断を、
+     *   選べない。
+     * @adr.consequence 要求ごとのテストは、解析の中身によらず、診断の並びを選んで、終了コードと、標準出力と標準エラーを、
+     *   文字ごとに比べる。実行ファイルの入口（`main.rs` の、引数と作業ディレクトリの渡し方）は、このテストでは、通らない:
+     *   実行ファイルを走らせるテスト（コーパス。決定 REPO_ADR157）が、通す。
+     * @adr.alternative 実行ファイルだけのクレートにして、人が書く `mod generated;` に、warning を許す属性を付ける: 要求ごとのテストを、
+     *   クレートの `tests/` に置けず、決定 REPO_ADR175 の形から外れる
+     * @adr.alternative 要求ごとのテストも、実行ファイルを走らせる: 解析の診断を選べず、表示と終わり方の組み合わせを、仕様の
+     *   ファイルの書き方で作ることになる
+     */
+    @adr.proposed
+    CLI_ADR7;
+
+    /**
+     * コマンド `hozoc build` は、フラグ `--no-emit` を、必須にする（`@cli.required`）。付けない呼び出しは、使い方の誤り。
+     *
+     * @adr.context 今の実装の `hozoc-old build` は、検査の後に、コードを出力し、`--no-emit` を付ければ、検査だけをする
+     *   （`main/docs/cli.md`）。作り直す hozoc は、検査から作り（決定 REPO_ADR152 の段 1）、出力は、まだ、ない。
+     * @adr.consequence `hozoc build --no-emit` は、今の実装と、同じ呼び方。`hozoc build` は、終了コード 64 で、使い方を出す:
+     *   出力したように見えて、何も書かないことは、ない。出力を作るときに、この決定を置き換える。
+     * @adr.alternative `--no-emit` を、付けても付けなくてもよいフラグにして、いつも、検査だけをする: `hozoc build` が、成功で
+     *   終わるのに、コードを出力しない
+     */
+    @adr.proposed
+    CLI_ADR8;
+  }
+}

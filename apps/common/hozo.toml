@@ -1,0 +1,14 @@
+# 作り直す hozoc のツールどうしが使う型（決定 REPO_ADR174）。ディレクトリの形は、決定 REPO_ADR175
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../../plugins"]
+# 決定を書く語彙 adr（プラグイン design）
+vocabularies = ["design"]
+
+[options.rust]
+crate = "hozo_common"
+
+[[emit]]
+namespace   = "hozo.common"
+transpilers = ["rust"]
+out         = "src/generated"

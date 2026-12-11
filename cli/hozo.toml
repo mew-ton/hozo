@@ -1,0 +1,17 @@
+# 作り直す hozoc の、コマンドライン（決定 REPO_ADR143）。ディレクトリの形は、決定 REPO_ADR175
+[hozo]
+sources      = ["spec/**/*.hozo"]
+plugin_dirs  = ["../plugins"]
+# コマンドラインの語彙 cli、要求を書く語彙 prd と、決定を書く語彙 adr（プラグイン design）
+vocabularies = ["cli", "design"]
+# ツールどうしが使う型（決定 REPO_ADR174）と、呼ぶツール
+projects     = ["../apps/common", "../apps/config", "../apps/analyzer"]
+
+# コマンドの入口は rust-cli、要求ごとの、テストの入れ物の口は rust-design
+[[emit]]
+namespace   = "hozo.cli"
+transpilers = ["rust", "rust-cli", "rust-design"]
+out         = "src/generated"
+
+[emit.options.rust-design]
+requirements = ["hozo.cli.Requirement"]
