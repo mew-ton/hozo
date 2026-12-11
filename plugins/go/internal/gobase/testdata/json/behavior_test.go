@@ -327,7 +327,7 @@ func TestUnknown(t *testing.T) {
 	}
 }
 
-// 約束 Base.JSON の int の行（決定 LANG_ADR158）。plugins/rust の入力 types の behavior.rs の integers_read_only_the_integer_form と、
+// 約束 Base.JSON の int の行（決定 LANG_ADR157）。plugins/rust の入力 types の behavior.rs の integers_read_only_the_integer_form と、
 // 同じ値
 func TestIntegers(t *testing.T) {
 	for in, want := range map[string]int64{`-0`: 0, `0`: 0, `9223372036854775807`: 9223372036854775807, `-9223372036854775808`: -9223372036854775808} {

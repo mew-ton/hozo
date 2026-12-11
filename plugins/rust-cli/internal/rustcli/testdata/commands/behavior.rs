@@ -3,8 +3,8 @@
 //! （cli.contracts.Run.Arguments）。確かめること（plugins/rust-cli/spec/rust-cli.hozo の要求と、plugins/cli/spec/cli.hozo の約束 cli.contracts.Run）:
 //!
 //! - Requirement.RUSTCLI_REQ1: main は、基底の Impl::new の戻り値を、そのまま受け取る。
-//! - cli.contracts.Run.Arguments と Requirement.RUSTCLI_REQ2 の各規則: コマンドがない（決定 CLI_ADR6）・知らない（決定 CLI_ADR3）、
-//!   help / --help / -h と <command> --help / -h（使い方を出したら op を呼ばず、標準エラーは空。決定 CLI_ADR5）、--name value と --name=value、
+//! - cli.contracts.Run.Arguments と Requirement.RUSTCLI_REQ2 の各規則: コマンドがない・知らない（決定 CLI_ADR3）、
+//!   help / --help / -h と <command> --help / -h（使い方を出したら op を呼ばず、標準エラーは空。決定 CLI_ADR3）、--name value と --name=value、
 //!   値を取らない boolean のフラグ、同じフラグが二度、-x は位置引数、-- 以降は位置引数、知らないフラグ・値のないフラグ・読めない値・
 //!   位置引数が多い（どれも 64）、@cli.env（フラグと位置引数が優先、空文字列は「ない」）、@cli.arg（位置は引数で決まる。array は残りすべて）、
 //!   名前を省いた @cli.flag / @cli.env、値の読み方（int / float / boolean / scalar）、制約の違反（64）。rust-valid を並べない単位では、確かめない。

@@ -140,7 +140,7 @@ fn non_finite_floats_cannot_be_written() {
     }
 }
 
-// 約束 Base.JSON の int と duration の行（決定 LANG_ADR158）。plugins/go の入力 json の behavior_test.go の TestIntegers と、同じ値
+// 約束 Base.JSON の int と duration の行（決定 LANG_ADR157）。plugins/go の入力 json の behavior_test.go の TestIntegers と、同じ値
 #[test]
 fn integers_read_only_the_integer_form() {
     let with = |value: &str| {

@@ -1,36 +1,10 @@
-// トランスパイラ rust-design の決定の記録（RUSTDESIGN_ADR1〜RUSTDESIGN_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ rust-design の決定の記録（RUSTDESIGN_ADR2〜RUSTDESIGN_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ rust-design の決定。RUSTDESIGN_ADR1〜RUSTDESIGN_ADR8 */
+  /** トランスパイラ rust-design の決定。RUSTDESIGN_ADR2〜RUSTDESIGN_ADR8 */
   classify Decision000 of never {
-    /**
-     * 要求ごとの、テストの入れ物の口を Rust で出す相乗り `rust-design` の持ち物は、`plugins/rust-design/` に置く。
-     *
-     * | もの | 置き場 |
-     * |---|---|
-     * | 決定の記録（接頭語 `RUSTDESIGN`、名前は `RUSTDESIGN_ADR<番号>`） | `plugins/rust-design/spec/decisions/` |
-     * | 要求（出力の形と、仕様を断る決まりと、warning で知らせる決まり。名前は `RUSTDESIGN_REQ<番号>`。名前空間 `hozo.rustdesign`） | `plugins/rust-design/spec/rust-design.hozo` |
-     * | マニフェスト（トランスパイラ `rust-design`、言語 `rust`。`requires` は `rust` と `design`。オプション `requirements`） | `plugins/rust-design/hozo-plugin.toml` |
-     * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-design/`（Go のモジュール） |
-     * | 生成したコードが使う型 | クレート `hozo-runtime` のモジュール `testing` の `Suite`（`plugins/rust/runtime/`。形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`） |
-     *
-     * - 読む語彙は、設計の図の語彙のうち、`prd.ref`、`prd.retired`、`prd.business.flow`（フローを断るためだけ）。
-     *
-     * @adr.context 要求ごとの、テストの入れ物の口を Rust で出すトランスパイラは、なかった。作り直す hozoc（Rust）の仕様（`main/spec/`）は、
-     *   要求を、語彙 `prd` で書き、その入れ物の口を、Rust のテストから満たす必要がある。Rust の基底 `rust`（`plugins/rust/`）は、語彙を知らないで決まる
-     *   ものだけを出す。
-     * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-design`
-     *   （接頭語 `RUSTDESIGN`）が加わる。Go のモジュール `plugins/rust-design` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。
-     * @adr.alternative 一つのトランスパイラが、言語ごとに、出す形を切り替えて、要求の入れ物の口を出す: 一つのトランスパイラは、一つの言語の基底に
-     *   相乗りする（マニフェストの `language`）。口の置き場も、名前の規則の写し（Rust では `plugins/rust/rustlang`）も、言語ごとに違う
-     * @adr.alternative 要求の入れ物の口を、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo` の頭の説明）。
-     *   要求は、語彙 `prd` と、オプション `requirements` で決まる
-     */
-    @adr.proposed
-    RUSTDESIGN_ADR1;
-
     /**
      * 要求の入れ物は、トレイト `Requirements` の、要求ごとのメソッド `fn <メソッド>(&self, t: &mut hozo_runtime::testing::Suite)` で、走らせる関数
      * `run_requirements(c: &dyn Requirements)` は、要求ごとに、`hozo_runtime::testing::Suite` のケースを一つ走らせる。ケースの本体は、新しい `Suite` を
@@ -53,26 +27,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUSTDESIGN_ADR2;
-
-    /**
-     * 口は、相乗りのファイル `<Dir(U, N)>/rust_design.rs` に出し、テストの対応表は、`<Dir(U, N)>/hozo-tests.rust-design.json` に出す。要求が一つもない
-     * 出力でも、`rust_design.rs` を、ヘッダの一行だけで出し、テストの対応表は、出さない。
-     *
-     * @adr.context 基底 `rust` の `mod.rs` は、単位の `transpilers` の相乗りごとに、`pub mod <モジュールの名前>;` を書く。相乗りの、テストのコードは、
-     *   自分のファイル（相乗りのモジュール）に置き、テストの対応表は `<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`（決定 RUST_ADR73。
-     *   `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。基底 `rust` は、走らせる関数を一つでも出したときだけ、
-     *   テストの対応表を出す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「テストの対応表」）。
-     * @adr.consequence 人のコードは、`<N のパス>::rust_design::run_requirements` と書く。`requirements` が空の単位は、warning（`RUSTDESIGN_REQ8`）で知らせるだけで、
-     *   コンパイルできる。並べた分類のケースが、どれも印 prd.retired の付いた単位でも、テストの対応表は、出さない。
-     * @adr.alternative 要求のない単位には、ファイルを出さない: 基底の `mod.rs` が宣言するモジュールのファイルがなく、
-     *   コンパイルできない
-     * @adr.alternative 要求のない出力にも、テストのない対応表を出す: 基底 `rust` は、
-     *   走らせる関数を一つでも出したときだけ対応表を出し（`Requirement.RUST_REQ12` の「テストの対応表」）、走らせる関数のない出力に対応表を
-     *   出すと、同じ言語の基底と相乗りで、対応表を出す条件が分かれる
-     * @adr.alternative 口を、基底のテストのモジュール `testkit` の下に置く: `testkit` のファイルと名前は、基底のもので、相乗りが足すと、当たりうる
-     */
-    @adr.proposed
-    RUSTDESIGN_ADR3;
 
     /**
      * `rust-design` は、フロー（印 `prd.business.flow` の付いた、単位の対象の op）の、E2E テストの口を出さず、フローを持つ単位を、
@@ -107,8 +61,29 @@ namespace hozo.decisions {
     RUSTDESIGN_ADR6;
 
     /**
-     * `rust-design` は、フロー（印 `prd.business.flow` の付いた、単位の対象の op）ごとに、E2E テストのケースを受け取る口を、単位が出力する名前空間 N の
-     * 相乗りのファイル `rust_design.rs` に出す。口は、フローごとの構造体 `<Op>FlowCase`、フローごとにメソッド一つを持つ trait `FlowCases`、走らせる関数
+     * テストを受け取る口を Rust で出す相乗り `rust-design` の持ち物は、`plugins/rust-design/` に置く。`rust-design` は、要求ごとの、テストの入れ物の口と、
+     * フロー（印 `prd.business.flow` の付いた、単位の対象の op）ごとの、E2E テストのケースを受け取る口を、単位が出力する名前空間 N の相乗りのファイル
+     * `<Dir(U, N)>/rust_design.rs` に出す。
+     *
+     * 持ち物と置き場:
+     *
+     * | もの | 置き場 |
+     * |---|---|
+     * | 決定の記録（接頭語 `RUSTDESIGN`、名前は `RUSTDESIGN_ADR<番号>`） | `plugins/rust-design/spec/decisions/` |
+     * | 要求（出力の形と、仕様を断る決まりと、warning で知らせる決まり。名前は `RUSTDESIGN_REQ<番号>`。名前空間 `hozo.rustdesign`） | `plugins/rust-design/spec/rust-design.hozo` |
+     * | マニフェスト（トランスパイラ `rust-design`、言語 `rust`。`requires` は `rust` と `design`。オプション `requirements`） | `plugins/rust-design/hozo-plugin.toml` |
+     * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-design/`（Go のモジュール） |
+     * | 生成したコードが使う型 | クレート `hozo-runtime` のモジュール `testing` の `Suite`（`plugins/rust/runtime/`。形の持ち主は、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12`） |
+     *
+     * - 読む語彙は、設計の図の語彙のうち、`prd.business.flow`（フロー）、`prd.usecase.of`（フローが呼べる操作の op）、`prd.ref`、`prd.retired`。
+     *
+     * 出すファイル:
+     *
+     * - テストの対応表は、`<Dir(U, N)>/hozo-tests.rust-design.json` に出す。
+     * - フローも要求も一つもない出力でも、`rust_design.rs` を、ヘッダの一行だけで出し、テストの対応表は、出さない（`Requirement.RUSTDESIGN_REQ2`）。
+     * - 要求が一つもない出力でも、その出力にフローがあれば、`rust_design.rs` は、ヘッダの一行だけにならず、テストの対応表を出す。
+     *
+     * フローの口: フローごとの構造体 `<Op>FlowCase`、フローごとにメソッド一つを持つ trait `FlowCases`、走らせる関数
      * `run_flows(ops: &dyn <N のパス>::Ops, c: &dyn FlowCases)`（`ops` は、N の入口の口）。形の持ち主は、`plugins/rust-design/spec/rust-design.hozo` の
      * `RUSTDESIGN_REQ10`。
      *
@@ -120,17 +95,35 @@ namespace hozo.decisions {
      * - 二つのフローの `<Op>FlowCase` が同じ名前になる仕様は、`RUSTDESIGN_REQ15` で断る。
      * - フローの決まり（どの op がフローか、口の振る舞い、フローを断る条件）は、語彙 `prd` の約束 `prd.contracts.FlowTests`（決定 DESIGN_ADR43）。
      *   `rust-design` は、そのエラーコードを `RUSTDESIGN_REQ11`〜`RUSTDESIGN_REQ14` に持つ。
-     * - 読む語彙は、`prd.business.flow`（フロー）、`prd.usecase.of`（フローが呼べる操作の op）、`prd.ref`、`prd.retired`。
      *
-     * @adr.context `rust-design` は、要求ごとの、テストの入れ物の口だけを出し、フローを持つ単位を、誤り `RUSTDESIGN_REQ7` で断っていた（決定
-     *   RUSTDESIGN_ADR4）。Rust のフローのケースの形（`given` と `then` を、クロージャで持つか、trait のメソッドにするか）を、決めていなかった。
-     *   読む語彙は、`prd.ref`、`prd.retired` と、フローを断るためだけの `prd.business.flow` だった（決定 RUSTDESIGN_ADR1）。
-     *   作り直す hozoc（Rust）の仕様が、業務フローを書くようになり、その仕様を、`rust-design` を並べた単位で出力すると、診断で止まる。
-     * @adr.consequence `RUSTDESIGN_REQ7` は、欠番（印 prd.retired）。フローを持つ単位は、`requirements` が空でも、warning `RUSTDESIGN_REQ8` を
-     *   返さない（約束 `prd.contracts.RequirementTests.Empty`）。`rust_design.rs` は、`Requirements` と `run_requirements` のほかに、N の入口の口と型を、
-     *   完全なパスで使う。テストの対応表に、フローの FQN の行が加わる。
-     *   要求が一つもない出力でも、その出力にフローがあれば、`rust_design.rs` は、ヘッダの一行だけにならず、テストの対応表を出す: 決定 RUSTDESIGN_ADR3 の
-     *   「ヘッダの一行だけで出し、テストの対応表は、出さない」が当たるのは、フローも要求も一つもない出力（`Requirement.RUSTDESIGN_REQ2`）。
+     * @adr.context テストを受け取る口を Rust で出すトランスパイラは、なかった。作り直す hozoc（Rust）の仕様（`main/spec/`）は、要求を、語彙 `prd` で書き、
+     *   業務フローも書く。その口を、Rust のテストから満たす必要がある。Rust の基底 `rust`（`plugins/rust/`）は、語彙を知らないで決まるものだけを出す。
+     *   Rust のフローのケースの形（`given` と `then` を、クロージャで持つか、trait のメソッドにするか）は、決まっていなかった。
+     *   基底 `rust` の `mod.rs` は、単位の `transpilers` の相乗りごとに、`pub mod <モジュールの名前>;` を書く。相乗りの、テストのコードは、
+     *   自分のファイル（相乗りのモジュール）に置き、テストの対応表は `<Dir(U, N)>/hozo-tests.<トランスパイラの名前>.json`（決定 RUST_ADR73。
+     *   `plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。基底 `rust` は、走らせる関数を一つでも出したときだけ、
+     *   テストの対応表を出す（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ12` の「テストの対応表」）。
+     * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-design`
+     *   （接頭語 `RUSTDESIGN`）が加わる。Go のモジュール `plugins/rust-design` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。
+     *   人のコードは、`<N のパス>::rust_design::run_requirements` と書く。`rust_design.rs` は、`Requirements` と `run_requirements` のほかに、
+     *   N の入口の口と型を、完全なパスで使う。テストの対応表に、フローの FQN の行が加わる。
+     *   フローがなく、`requirements` が空の単位は、warning（`RUSTDESIGN_REQ8`）で知らせるだけで、コンパイルできる。フローを持つ単位は、`requirements` が
+     *   空でも、warning `RUSTDESIGN_REQ8` を返さない（約束 `prd.contracts.RequirementTests.Empty`）。並べた分類のケースが、どれも印 prd.retired の
+     *   付いた単位も、要求が一つもない出力で、フローがなければ、テストの対応表は、出さない。
+     *   フローを持つ単位を断る誤り `RUSTDESIGN_REQ7`（決定 RUSTDESIGN_ADR4）は、欠番（印 prd.retired）。
+     * @adr.alternative 一つのトランスパイラが、言語ごとに、出す形を切り替えて、要求の入れ物の口を出す: 一つのトランスパイラは、一つの言語の基底に
+     *   相乗りする（マニフェストの `language`）。口の置き場も、名前の規則の写し（Rust では `plugins/rust/rustlang`）も、言語ごとに違う
+     * @adr.alternative 要求の入れ物の口を、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo` の頭の説明）。
+     *   要求は、語彙 `prd` と、オプション `requirements` で決まる
+     * @adr.alternative フローも要求もない単位には、ファイルを出さない: 基底の `mod.rs` が宣言するモジュールのファイルがなく、
+     *   コンパイルできない
+     * @adr.alternative フローも要求もない出力にも、テストのない対応表を出す: 基底 `rust` は、
+     *   走らせる関数を一つでも出したときだけ対応表を出し（`Requirement.RUST_REQ12` の「テストの対応表」）、走らせる関数のない出力に対応表を
+     *   出すと、同じ言語の基底と相乗りで、対応表を出す条件が分かれる
+     * @adr.alternative 口を、基底のテストのモジュール `testkit` の下に置く: `testkit` のファイルと名前は、基底のもので、相乗りが足すと、当たりうる
+     * @adr.alternative フローの E2E テストの口を出さず、フローを持つ単位を、誤り `RUSTDESIGN_REQ7` で断る（決定 RUSTDESIGN_ADR4。読む語彙は、
+     *   `prd.ref`、`prd.retired` と、フローを断るためだけの `prd.business.flow`）: 作り直す hozoc（Rust）の仕様が、業務フローを書くようになり、その仕様を、
+     *   `rust-design` を並べた単位で出力すると、診断で止まる
      * @adr.alternative `given` と `then` を、フローごとの trait のメソッドにする（`fn <フロー>_given(&self)`）: 要らない手順も、メソッドを
      *   書くことになる。手順の有無が、型でなく、空のメソッドで言われる。ケースの値（引数）と手順が、別の所に分かれる
      * @adr.alternative フローのケースを、一つのクロージャで受ける（`fn <フロー>(&self, run: &dyn Fn(...))`）: `given`、フローの呼び出し、
@@ -139,7 +132,6 @@ namespace hozo.decisions {
      *   約束 `prd.contracts.FlowTests.Run` に反する
      * @adr.alternative `then` を、値を返さないフローでも `Fn(&())` にする: 人が、使わない引数を、いつも書くことになる
      */
-    @adr.amends(Decision000.RUSTDESIGN_ADR1, Decision000.RUSTDESIGN_ADR3)
     @adr.proposed
     RUSTDESIGN_ADR7;
 

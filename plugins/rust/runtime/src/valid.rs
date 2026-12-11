@@ -268,7 +268,7 @@ impl Pattern {
     /// 正規表現を作れないとき。正規表現は、クレート `regex` で作り、作れる正規表現の上限は、`regex` の既定のまま（作った後の大きさで
     /// 10 MiB、正規表現の木の入れ子の深さで 250: 括弧のほか、繰り返し、連接、選択、角括弧の文字の集まりも、段に数える）。`rust-valid` が書く正規表現は、`regex` の文法に合う。作れないのは、この上限のどちらかを超えるときで、`rust-valid` が出すテスト
     /// `pattern_tests::patterns_compile` が、`cargo test` で、それを見つける（`plugins/rust-valid/spec/rust-valid.hozo` の
-    /// `Requirement.RUSTVALID_REQ5` の「正規表現を、何で作るか」。決定 RUSTVALID_ADR10）。
+    /// `Requirement.RUSTVALID_REQ5` の「正規表現を、何で作るか」。決定 RUSTVALID_ADR4）。
     pub fn is_match(&self, v: &str) -> bool {
         self.regex
             .get_or_init(|| regex::Regex::new(self.source).unwrap_or_else(|e| panic!("正規表現 {:?} を作れない: {e}", self.source)))
@@ -440,7 +440,7 @@ mod tests {
 
     // クレート regex が作れない大きさの正規表現（作った後の大きさの上限は、regex の既定の 10 MiB）は、初めて使うときに、
     // 正規表現を名指しして、パニックする（plugins/rust-valid/spec/rust-valid.hozo の Requirement.RUSTVALID_REQ5 の
-    // 「正規表現を、何で作るか」。決定 RUSTVALID_ADR10）
+    // 「正規表現を、何で作るか」。決定 RUSTVALID_ADR4）
     #[test]
     #[should_panic(expected = r#"正規表現 "(?:[\\x{80}-\\x{10FFFF}]{1000}){1000}" を作れない: Compiled regex exceeds size limit"#)]
     fn a_pattern_over_the_size_limit_panics_on_first_use() {

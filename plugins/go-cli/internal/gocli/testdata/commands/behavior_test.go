@@ -4,8 +4,8 @@
 // 確かめること（plugins/go-cli/spec/go-cli.hozo の要求と、plugins/cli/spec/cli.hozo の約束 cli.contracts.Run）:
 //
 //   - hozo.gocli.Requirement.GOCLI_REQ1: Main は、基底の New の戻り値（入口の Ops）をそのまま受け取り、ctx を op にそのまま渡す。
-//   - cli.contracts.Run.Arguments と hozo.gocli.Requirement.GOCLI_REQ2 の各規則: コマンドがない（決定 CLI_ADR6）・知らない（決定 CLI_ADR3）、
-//     help / --help / -h と <command> --help / -h（使い方を出したら op を呼ばず、標準エラーは空。決定 CLI_ADR5）、
+//   - cli.contracts.Run.Arguments と hozo.gocli.Requirement.GOCLI_REQ2 の各規則: コマンドがない・知らない（決定 CLI_ADR3）、
+//     help / --help / -h と <command> --help / -h（使い方を出したら op を呼ばず、標準エラーは空。決定 CLI_ADR3）、
 //     --name value と --name=value、値を取らない boolean のフラグ（読む先の型で、実行時に決まる）、同じフラグが二度、
 //     -x は位置引数、-- 以降は位置引数、知らないフラグ・値のないフラグ・変換できない値・位置引数が多い（どれも 64）、
 //     @cli.env（フラグと位置引数が優先、空文字列は「ない」）、@cli.arg（位置は引数で決まり、宣言の順ではない。array は残りすべて）、
@@ -178,7 +178,7 @@ func runDemo(l *demoLeaves, env map[string]string, args ...string) run {
 
 // scenario は一度の実行と、期待する終了コードと出力。stdout / stderr は含まれるべき部分文字列。
 // 使い方を出す行（全体の使い方の help、--help、-h と、コマンドの --help / -h）は、code を 0、calls を "-"、stderrEmpty を true にする
-// （決まりは、plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments。決定 CLI_ADR5）。受け付ける位置と、必須の値の不足などほかの誤りとの
+// （決まりは、plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments。決定 CLI_ADR3）。受け付ける位置と、必須の値の不足などほかの誤りとの
 // 順は、決まっていない（未決: #533）。頼る行: 位置に「引数の後ろの -h」、順に「コマンドの使い方」（add --help）、「copy の使い方」（copy -h）、
 // 「move の使い方（位置の順）」（move -h）。
 // 引数の解釈と Validate で 64 になる行は、calls を "-" にする。TestTool の「引数を持たない例外」は、@cli.exitCode(64) の例外で、
@@ -454,7 +454,7 @@ func TestBare(t *testing.T) {
 		args  []string
 		code  int
 		calls int
-		usage bool   // 使い方の行。標準エラーに何も出さない（cli.contracts.Run.Arguments、決定 CLI_ADR5）
+		usage bool   // 使い方の行。標準エラーに何も出さない（cli.contracts.Run.Arguments、決定 CLI_ADR3）
 		want  string // stdout か stderr に含まれるべき部分文字列
 	}{
 		{[]string{"noop"}, 0, 1, false, ""},

@@ -677,7 +677,7 @@ R6 の、言語の部分（`docs/requirements.md`「R6 の、言語の部分」�
 - **ほかに `throws` を書いているのは、定義する所だけ**: 葉の op（12）と、デコレータの宣言（`outside.failsAs`、`webhook.signed`）。
 - 「分かったこと」の F34（書く量をいちばん増やしたのは THROWS-1）は、消す前の記録。THROWS-1 は、前の ID で、その後、なくなった（同 LANG_ADR272。`main/docs/diagnostics.md`「前の ID」）。
 
-この節の細部は、決定 REPO_ADR89、REPO_ADR91 が決めた。
+この節の細部は、決定 REPO_ADR88、REPO_ADR91 が決めた。
 
 ## 確かめ方
 

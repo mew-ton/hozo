@@ -1,4 +1,4 @@
-// rust-design 自身の要求（決定 RUSTDESIGN_ADR1）。名前空間 hozo.rustdesign。**持ち主は、このファイル**: rust-design が出す Rust のコード（フローの
+// rust-design 自身の要求（決定 RUSTDESIGN_ADR7）。名前空間 hozo.rustdesign。**持ち主は、このファイル**: rust-design が出す Rust のコード（フローの
 // E2E テストの口と、要求ごとの、テストの入れ物の口）の形と振る舞い、仕様を断る決まりと、warning で知らせる決まりは、ここのケースの説明が言う。形を、なぜ、そう決めたかの持ち主は、
 // 決定（plugins/rust-design/spec/decisions/）。
 //
@@ -48,7 +48,7 @@ namespace hozo.rustdesign {
      * - フローも要求もない単位のファイルは `Requirement.RUSTDESIGN_REQ2`（出力）、warning の条件は `Requirement.RUSTDESIGN_REQ8`（rust-design を並べた単位は、
      *   フローか、要求を持つ）。
      *
-     * 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR7、DESIGN_ADR42、DESIGN_ADR43。
+     * 決めた決定: RUSTDESIGN_ADR7、DESIGN_ADR42、DESIGN_ADR43。
      */
     RUSTDESIGN_REQ1;
 
@@ -115,7 +115,7 @@ namespace hozo.rustdesign {
      *   要求のケースの名前と説明、`prd.ref` の引数。
      * - 同じ `View` から、同じバイト列を返す。読むのは `View` だけ（ファイルも、環境変数も、読まない）。
      *
-     * 決めた決定: RUSTDESIGN_ADR1、RUSTDESIGN_ADR3、RUSTDESIGN_ADR7。
+     * 決めた決定: RUSTDESIGN_ADR7。
      */
     RUSTDESIGN_REQ2;
 

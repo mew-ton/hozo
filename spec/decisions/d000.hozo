@@ -718,20 +718,15 @@ namespace hozo.decisions {
     REPO_ADR87;
 
     /**
-     * 決定 LANG_ADR271 に合わせて、書き方の指針に「配線の op には、`throws`、`reads`、`effects` の節を、書かない」を足した（LANG_ADR272 の後は、「配線の op が節を書くのは、例外と効果の関係を言うときだけ」を、添えている）。勧めで、検査はしない（節を書いた配線の op に、診断は出ない）
+     * 決定 LANG_ADR271 に合わせて、書き方の指針と、サンプルを、直した。
      *
-     * 別の案: 指針にしない（書いても、書かなくても、同じ扱い）。`export` を付けた op には、書くことを勧める。書いた節に、warning を出す
+     * - 書き方の指針: 「配線の op には、`throws`、`reads`、`effects` の節を、書かない」を足した（LANG_ADR272 の後は、「配線の op が節を書くのは、例外と効果の関係を言うときだけ」を、添えている）。勧めで、検査はしない（節を書いた配線の op に、診断は出ない）
+     * - サンプル: 配線の op の `throws` の節を、消した（`shop-server` 16、`order-app` 99）。残したのは、関係を言う `payment.capture` の一つ（関係を付けない節も、一緒に残していたが、LANG_ADR272 で、その節を消した）。消した op の頭は、一行に書いた（`export fn login(in: LoginInput): LoginOk {`）。hozoc 自身の仕様（`cli.hozo`）は、`throws` を書いているのが葉の op だけなので、変えていない
+     *
+     * 別の案: 書き方の指針では、指針にしない（書いても、書かなくても、同じ扱い）。`export` を付けた op には、書くことを勧める。書いた節に、warning を出す。サンプルでは、`export` を付けた op の節は、残す。節を書いた配線の例として、`shop-server` に一つ残す
      */
     @adr.proposed
     REPO_ADR88;
-
-    /**
-     * 決定 LANG_ADR271 に合わせて、サンプルの、配線の op の `throws` の節を、消した（`shop-server` 16、`order-app` 99）。残したのは、関係を言う `payment.capture` の一つ（関係を付けない節も、一緒に残していたが、LANG_ADR272 で、その節を消した）。消した op の頭は、一行に書いた（`export fn login(in: LoginInput): LoginOk {`）。hozoc 自身の仕様（`cli.hozo`）は、`throws` を書いているのが葉の op だけなので、変えていない
-     *
-     * 別の案: `export` を付けた op の節は、残す。節を書いた配線の例として、`shop-server` に一つ残す
-     */
-    @adr.proposed
-    REPO_ADR89;
 
     /**
      * 決定 LANG_ADR42 の、サンプルのテスト: `shop-server` に、サブテスト `tests` を足した（`all`: すべて走らせたカバレッジで、対応表のテストが、すべて走ったと言うこと。`missing`: `go test -skip ^TestFlows$` のカバレッジで、`go-design: flows.signInAndOrder` だけが、名指しされること）。口を渡す一行を、消したファイルは、作っていない（その Go のテストを、除いて走らせる。カバレッジは、同じになる）。`sample.json` に、キー `tests`（`skip`、`missing`）を足した

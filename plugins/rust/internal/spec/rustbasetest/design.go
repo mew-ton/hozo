@@ -31,17 +31,17 @@ type Requirements interface {
 	RUST_REQ1(t *testing.T)
 	// RUST_REQ2 は、要求 hozo.rustbase.Requirement.RUST_REQ2: 配置。
 	//
-	// 骨組みは、決定 RUST_ADR5、RUST_ADR9 が決めた。
+	// 骨組みは、決定 RUST_ADR5 が決めた。
 	//
 	// ### モジュールとパス
 	//
 	// - 出力 (U, N) のファイルは `<ルート>/<Dir(U, N)>/` の下に置く（`View.config.dir`）。名前空間一つが、Rust のモジュール一つ: そのディレクトリと、`mod.rs`。
 	// - **モジュールの名前**は、ディレクトリの名前、そのまま（Requirement.RUST_REQ3（名前）の写し方に、従わない）。モジュールの名前にできないディレクトリは、`Requirement.RUST_REQ17`（出力先のディレクトリの名前は、Rust のモジュールの名前になる）が断る。
 	// - **出力のパス**は、`crate` に、`<Dir(U, N)>` から、オプション `source_dir`（クレートのルートのファイル `main.rs` か `lib.rs` があるディレクトリ。プロジェクトのルートからの相対パス。既定は `src`）を除いた残りのディレクトリを、`::` でつないだもの（`source_dir` が `src`、`Dir` が `src/generated/shop/admin` なら `crate::generated::shop::admin`）。`source_dir` の下にない出力先は、`Requirement.RUST_REQ20`（出力先は、`source_dir` の下）が断る。プラグインは、`Cargo.toml` も、ほかのファイルも、環境変数も、読まない。
-	// - **クレート**は、`source_dir` ごとに一つ: `source_dir` が同じ出力は、同じクレートの中にあり、違う出力は、別のクレートの中にある（決定 RUST_ADR71）。オプション `crate` は、その出力があるクレートを、Rust のパスに書くときの名前。値は、そのクレートの名前: `Cargo.toml` の `[lib]` の `name`、それがなければ、パッケージの名前の `-` を `_` にしたもの（`hozo-common` なら `hozo_common`）。書かなくてよい: 使うのは、別のクレートから、その出力の型を指すときだけ。値が、クレートの名前にできないものは、`Requirement.RUST_REQ20` が断る。`crate` の値と `Cargo.toml` のクレートの名前の食い違いは、基底は確かめない（決定 RUST_ADR81）: `cargo` のコンパイルの誤りになる。
+	// - **クレート**は、`source_dir` ごとに一つ: `source_dir` が同じ出力は、同じクレートの中にあり、違う出力は、別のクレートの中にある（決定 RUST_ADR71）。オプション `crate` は、その出力があるクレートを、Rust のパスに書くときの名前。値は、そのクレートの名前: `Cargo.toml` の `[lib]` の `name`、それがなければ、パッケージの名前の `-` を `_` にしたもの（`hozo-common` なら `hozo_common`）。書かなくてよい: 使うのは、別のクレートから、その出力の型を指すときだけ。値が、クレートの名前にできないものは、`Requirement.RUST_REQ20` が断る。`crate` の値と `Cargo.toml` のクレートの名前の食い違いは、基底は確かめない（決定 RUST_ADR71）: `cargo` のコンパイルの誤りになる。
 	// - **別の名前空間 M の型**（と、述語で決まる、値の分類・op の分類）は、M の型の置き場（`main/docs/config.md`「型の置き場」: U 自身が M を出力するならその出力、そうでなければ基底が `rust` で M を出力する最初の単位の出力）の出力のパスで、いつも、完全なパスを書く（`crate::generated::shop::admin::Note`）。`use` は、書かない。複製はしない。置き場があることは hozoc が確かめている（CFG_REQ15）。
 	// - **別のクレートの型**: M の型の置き場が、U と違う `source_dir` の出力なら、そのパスは、`crate` の代わりに、置き場の単位のオプション `crate`（`View.namespaces` の、その出力の `options`）で始める（`hozo_common::generated::common::Money`）。頭に `::` を付けない（`hozo_runtime::Error` と同じ。2015 エディションでは、`::` は、自分のクレートのルートを指す）。置き場の単位が `crate` を書いていない設定と、U と置き場の単位の `crate` が、クレートの区切り（`source_dir`）と食い違う設定と、U の `mod.rs` が、その名前のモジュールを宣言する（クレートを隠す）設定は、`Requirement.RUST_REQ20` が断る。
-	// - 別のクレートの型を使うために、人が書くもの: 使う側のクレートの `Cargo.toml` の、型のクレートへの依存と、型のクレートのルートのファイルから、置き場の出力までの `pub mod` の宣言（基底が出す `mod.rs` は、子孫の名前空間を、`pub mod` で宣言する）。基底は、どれも、確かめない。クレートの依存が輪になる設定は、`cargo` が断る（プラグインは、断らない。決定 RUST_ADR82）。
+	// - 別のクレートの型を使うために、人が書くもの: 使う側のクレートの `Cargo.toml` の、型のクレートへの依存と、型のクレートのルートのファイルから、置き場の出力までの `pub mod` の宣言（基底が出す `mod.rs` は、子孫の名前空間を、`pub mod` で宣言する）。基底は、どれも、確かめない。クレートの依存が輪になる設定は、`cargo` が断る（プラグインは、断らない。決定 RUST_ADR71）。
 	// - 同じ名前空間 N を出力する別の単位のモジュールは、使わない。
 	// - 型と関数を、別のモジュールに分けない。名前空間をまたぐ型の輪も、同じクレートの中なら、そのままコンパイルできる（同じクレートの中のモジュールは、互いに使ってよい）。クレートをまたぐ型の輪は、クレートの依存の輪になり、`cargo` が断る。
 	//
@@ -207,7 +207,7 @@ type Requirements interface {
 	RUST_REQ3(t *testing.T)
 	// RUST_REQ4 は、要求 hozo.rustbase.Requirement.RUST_REQ4: 型。
 	//
-	// 骨組みは、決定 RUST_ADR7、RUST_ADR12、RUST_ADR15 が決めた。
+	// 骨組みは、決定 RUST_ADR7、RUST_ADR12、RUST_ADR72 が決めた。
 	//
 	// | IR | Rust |
 	// |---|---|
@@ -355,7 +355,7 @@ type Requirements interface {
 	// ```
 	//
 	// - 相乗りのモジュールの名前は、Requirement.RUST_REQ2（配置）の「相乗りのファイル」。メソッドは、埋める相乗りが、自分のモジュールに出す（基底は、出さない）。
-	// - 確かめる口の名前の形（`hozo-runtime`。決定 RUST_ADR80）:
+	// - 確かめる口の名前の形（`hozo-runtime`。決定 RUST_ADR72）:
 	//
 	//	```rust
 	//	pub struct Violation { pub path: String, pub constraint: String }  // Display は "<path>: <constraint>"（path が空なら constraint だけ）
@@ -383,7 +383,7 @@ type Requirements interface {
 	// ### 下書きと仕上げ
 	//
 	// N の model（インデックスの model を除く）ごとに、確かめる口の `impl` の後ろに、**下書き**の構造体
-	// `<型>Draft` と、下書きから値を**仕上げる**関連関数 `<型>::build` を出す（決定 RUST_ADR79。言語の基底が値を作る所の余地を持つことは、決定 LANG_ADR139）。
+	// `<型>Draft` と、下書きから値を**仕上げる**関連関数 `<型>::build` を出す（決定 RUST_ADR78。言語の基底が値を作る所の余地を持つことは、決定 LANG_ADR139）。
 	// 境界の相乗り（`rust-cli` など）は、読み取った値を下書きに入れ、`build` を呼んで値を作る。確かめる口を名指しで呼ばない。
 	//
 	// ```rust
@@ -424,7 +424,7 @@ type Requirements interface {
 	// 基底が出した型の値は、基底が出したものだけで、JSON に書け、JSON から読める（形の約束は plugins/language/spec/language.hozo の `language.contracts.Base`）。基底は、model、scalar、union ごとに、trait `hozo_runtime::Json` の `impl` を出す。serde の `derive` は、付けない（決定 RUST_ADR14）。
 	//
 	// ```rust
-	// // hozo-runtime が持つ（この節が、形の持ち主。決定 RUST_ADR15）
+	// // hozo-runtime が持つ（この節が、形の持ち主。決定 RUST_ADR72）
 	//
 	//	pub trait Json: Sized {
 	//	    fn write<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error>;
@@ -439,7 +439,7 @@ type Requirements interface {
 	// - **書くときには、値を確かめない**: 省略可能でない `unknown` に入った `serde_json::Value::Null` は、`null` と書かれ、読む側で、読めない値になる。
 	// - **数でない `f64`**: 書くときの扱いは、約束 `language.contracts.Base.JSON` の `float` の行。
 	// - **読み書きの入口**は、`hozo_runtime::json::to_string(&<値>)`、`to_vec`、`from_str::<型>(…)`、`from_slice`。どれも、`Result<…, serde_json::Error>` を返す。serde の `Serialize`、`Deserialize` が要る所（人のコードが、自分の serde の型の中に、基底の型を置く）には、包む型 `hozo_runtime::json::Of<T>`（`pub struct Of<T>(pub T);`。`Of(<値>)` で包み、`.0` で取り出す）。
-	// - **何で読むか**（約束 `Base.JSON` の「読み手に任せる点」。決定 LANG_ADR167、RUST_ADR84）: JSON の読み手は、`serde_json`（Rust の標準ライブラリは、JSON の読み手を持たない。`serde_json` は、事実上標準の読み手）。字にならない並びと、入れ子の深さは、`serde_json` の扱い。同じキーが二度あるオブジェクトは、後の値を読む: model、インデックスの model（`BTreeMap`）、`unknown`、union のアームを決める印のキーと決め手のキーの、どれも。model とインデックスの model は、キーが出るたびに、値を、その位置の型で読むので、前の値も、型に合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。`unknown` は、`serde_json::Value` と同じく、前の値を捨てる。キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形なので、数として読む（下の「`unknown` の数」の feature `arbitrary_precision` の読み方。決定 RUST_ADR85）: `unknown` の位置では、値が数の字の文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。`int` の位置では、値が整数の字なら、その整数。これは、「読み手に任せる点」ではなく、約束 `Base.JSON` の `unknown` の行（どんな JSON の値でも読む）が、基底 `rust` で当たらない、ただ一つの形。位置ごとの読み方の全体の持ち主は、決定 RUST_ADR85。この読み方は、`hozo-runtime` のモジュール `json` の説明にも書く。
+	// - **何で読むか**（約束 `Base.JSON` の「読み手に任せる点」。決定 LANG_ADR167、RUST_ADR14）: JSON の読み手は、`serde_json`（Rust の標準ライブラリは、JSON の読み手を持たない。`serde_json` は、事実上標準の読み手）。字にならない並びと、入れ子の深さは、`serde_json` の扱い。同じキーが二度あるオブジェクトは、後の値を読む: model、インデックスの model（`BTreeMap`）、`unknown`、union のアームを決める印のキーと決め手のキーの、どれも。model とインデックスの model は、キーが出るたびに、値を、その位置の型で読むので、前の値も、型に合わなければ（リテラルの型のフィールドなら、値が違えば）、読めない値。`unknown` は、`serde_json::Value` と同じく、前の値を捨てる。キー `$serde_json::private::Number` で始まるオブジェクトは、`serde_json` が、数を渡すのに使う形なので、数として読む（下の「`unknown` の数」の feature `arbitrary_precision` の読み方。決定 RUST_ADR68）: `unknown` の位置では、値が数の字の文字列で、キーがそれ一つなら、その数、そうでなければ、読めない値。`int` の位置では、値が整数の字なら、その整数。これは、「読み手に任せる点」ではなく、約束 `Base.JSON` の `unknown` の行（どんな JSON の値でも読む）が、基底 `rust` で当たらない、ただ一つの形。位置ごとの読み方の全体の持ち主は、決定 RUST_ADR68。この読み方は、`hozo-runtime` のモジュール `json` の説明にも書く。
 	// - **リテラルの JSON** は、JSON の文字を、Rust の文字列リテラルで書く（`"core"` は `"\"core\""`、`2` は `"2"`、`true` は `"true"`）。文字列のリテラルは、先に、JSON の文字列にし（`"`、`\\`、制御文字を、JSON の逃がし方で）、その文字の並びを、Rust の文字列リテラルの逃がし方（Requirement.RUST_REQ8（配線の本体）の「値」の `literal`）で書く。数と真偽値のリテラルの、JSON の文字は、`plugins/language/go/languagevocab` の `LiteralJSON` が返す文字（`plugins/language/spec/language.hozo` の `Base.JSON` の表の、リテラルの型の行）。比べ方（約束 `Base.JSON` の、リテラルの型の行）は、`hozo-runtime` が持つ。
 	// - **名前**（下の例の `shop.Order`）は、型の FQN。読めない値の誤りの文に、出る。
 	// - **自分の型は、`Self` と書く**（`Ok(Self { … })`、`Self::Core(v)`）。`impl` の関数は、型の引数 `S`、`D`、`A` を持つ: 型の名前で書くと、`A` という名前の model が、型の引数に隠される。同じ理由で、読むときの変数に、型を書かない。
@@ -885,7 +885,7 @@ type Requirements interface {
 	//
 	// - 単位の対象の配線が呼ぶ別の名前空間 M ごとに一つ、trait `<M>Ops`。メソッドは、M の op のうち、**単位の対象の配線が呼ぶものだけ**。並びは M の宣言順。
 	// - メソッドの形は、相手の op の宣言から Requirement.RUST_REQ6（op の形）で決める（引数は相手の `Op.params` のまま）。
-	// - **M の `Impl` は、ひとりでには、`<M>Ops` を満たさない**（Rust の trait は、`impl` を書いた型だけが、満たす）。M の出力の `Impl` を渡すための `impl <M>Ops for <M の Impl>`（M の同じ名前のメソッドを呼ぶだけ）は、基底は出さず、アプリを組み立てる人が書く: その op を誰が実装するかは、仕様が言わず、組み立てる人が選ぶ（決定 RUST_ADR17）。
+	// - **M の `Impl` は、ひとりでには、`<M>Ops` を満たさない**（Rust の trait は、`impl` を書いた型だけが、満たす）。M の出力の `Impl` を渡すための `impl <M>Ops for <M の Impl>`（M の同じ名前のメソッドを呼ぶだけ）は、基底は出さず、アプリを組み立てる人が書く: その op を誰が実装するかは、仕様が言わず、組み立てる人が選ぶ（決定 RUST_ADR4）。
 	// - 相手が出力を持たない名前空間（単位を置かない、人の操作や外部の仕組み）でも同じ形で、人かテストが、この trait を実装した型を書く。
 	// - 基底が、相手の名前空間から使うのは、引数と戻り値の型だけ（`main/docs/config.md`「型の置き場」の表が数えるもの）。
 	//
@@ -964,7 +964,7 @@ type Requirements interface {
 	RUST_REQ7(t *testing.T)
 	// RUST_REQ8 は、要求 hozo.rustbase.Requirement.RUST_REQ8: 配線の本体。
 	//
-	// 単位の対象の配線ごとに、`wiring.rs` の `impl Impl` に、メソッドを一つ出す。コメントは Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。実行の順序の持ち主は、約束 `language.contracts.Base.Order`（`disjoint` は、直列に出す。「文」）。継ぎ目を持つ配線は、このメソッドの名前が中身の名前（`login_body`）になる。本体の規則は変わらない（Requirement.RUST_REQ10（継ぎ目））。骨組みは、決定 RUST_ADR8、RUST_ADR13 が決めた。細部は、決定 RUST_ADR23〜RUST_ADR32 が決めた。「match」の細部は、決定 RUST_ADR34〜RUST_ADR60 が決めた。
+	// 単位の対象の配線ごとに、`wiring.rs` の `impl Impl` に、メソッドを一つ出す。コメントは Requirement.RUST_REQ14（コメント）の「Impl のメソッド」。実行の順序の持ち主は、約束 `language.contracts.Base.Order`（`disjoint` は、直列に出す。「文」）。継ぎ目を持つ配線は、このメソッドの名前が中身の名前（`login_body`）になる。本体の規則は変わらない（Requirement.RUST_REQ10（継ぎ目））。骨組みは、決定 RUST_ADR8 が決めた。細部は、決定 RUST_ADR23〜RUST_ADR32 が決めた。「match」の細部は、決定 RUST_ADR34〜RUST_ADR59 が決めた。
 	//
 	// ```rust
 	//
@@ -1152,7 +1152,7 @@ type Requirements interface {
 	//	- 当たらない場合のないパターン（`optional` を外さず、union の、どのアームも、絞り込んだ型。アームが一つだけの union と、同じ型のアームだけを持つ union）は、`else` を付けず、一行（`let <Union>::<アーム>(v<n>) = &<対象>;`、`let (<Union>::A(v<n>) \| <Union>::B(v<n>)) = &<対象>;`）: `else` があると、Rust のコンパイラが warning を出す。
 	//	- **scalar に絞り込む**（`string` を `Email` に）ときは、束ねずに、`<scalar>(<値>)` で包んだ式に置き換える（`Email(<String>::clone(&addr))`）。パターンで取り出した値を、さらに scalar に絞り込むとき（`string?` を `Email` に）は、束ねた名前を包む（`Email(<String>::clone(&v<n>))`）。絞り込んだ scalar の元の型が、また scalar なら（`scalar Work extends Email`）、元の型から順に、内から包む（`Work(Email(<String>::clone(&addr)))`）。
 	//	- **省略可能な scalar に絞り込む**（省略可能を外さずに、中の型を scalar に替える。`string?` を `Email?` に）ときも、束ねずに、対象の値の後ろに `.map(<scalar>)` を付けた式に置き換える（`<Option<String>>::clone(&addr).map(Email)`）。絞り込んだ scalar の元の型が、また scalar なら、元の型から順に、`.map(…)` を続ける（`<Option<String>>::clone(&addr).map(Email).map(Work)`）。決定 RUST_ADR62。
-	//	- **並びを、scalar の並びに絞り込む**（`string[]` を `Email[]` に）ときも、束ねずに、対象の値の後ろに `.into_iter()`、要素を変える `.map(…)`、`.collect::<絞り込んだ型>()` を付けた式に置き換える（`<Vec<String>>::clone(&addrs).into_iter().map(Email).collect::<Vec<Email>>()`）。`.map(…)` に渡すのは、要素を scalar に替えるなら、その scalar（元が scalar の scalar は、元の型から順に `.map(…)` を続ける）、要素が、省略可能か、並びなら、要素に、この規則の式を付けるクロージャ（`string?[]` は `.map(|v<n>| v<n>.map(Email))`、`string[][]` は `.map(|v<n>| v<n>.into_iter().map(Email).collect::<Vec<Email>>())`）。省略可能な並び（`string[]?` を `Email[]?` に）は、省略可能な scalar と同じ `.map(…)` に、並びを変えるクロージャを渡す（`<Option<Vec<String>>>::clone(&addrs).map(|v<n>| v<n>.into_iter().map(Email).collect::<Vec<Email>>())`）。省略可能を外す絞り込み（`string[]?` を `Email[]` に）は、`let … else` で取り出した値に、同じ式を付ける。決定 RUST_ADR67。
+	//	- **並びを、scalar の並びに絞り込む**（`string[]` を `Email[]` に）ときも、束ねずに、対象の値の後ろに `.into_iter()`、要素を変える `.map(…)`、`.collect::<絞り込んだ型>()` を付けた式に置き換える（`<Vec<String>>::clone(&addrs).into_iter().map(Email).collect::<Vec<Email>>()`）。`.map(…)` に渡すのは、要素を scalar に替えるなら、その scalar（元が scalar の scalar は、元の型から順に `.map(…)` を続ける）、要素が、省略可能か、並びなら、要素に、この規則の式を付けるクロージャ（`string?[]` は `.map(|v<n>| v<n>.map(Email))`、`string[][]` は `.map(|v<n>| v<n>.into_iter().map(Email).collect::<Vec<Email>>())`）。省略可能な並び（`string[]?` を `Email[]?` に）は、省略可能な scalar と同じ `.map(…)` に、並びを変えるクロージャを渡す（`<Option<Vec<String>>>::clone(&addrs).map(|v<n>| v<n>.into_iter().map(Email).collect::<Vec<Email>>())`）。省略可能を外す絞り込み（`string[]?` を `Email[]` に）は、`let … else` で取り出した値に、同じ式を付ける。決定 RUST_ADR62。
 	//	- リテラルの型に絞り込んだ対象は、そのリテラルの式で、`let` を置かない。
 	//	- **アームの本体が、絞り込んだ対象を使わなければ、`let` を置かない**（使わない名前に、Rust のコンパイラが warning を出す）。
 	//	- **述語で決まる状態の分類での `match`**（`match (by C)`）は、`match` の前に、状態を読まない。アームが、絞り込んだ状態を使うなら、そのアームのブロックの頭で、その状態を読み（「状態の参照」の `let`）、続けて、上の `let … else` を置く。アームの中の、その状態の参照は、その値を使う。絞り込んだ状態を、二つ以上使うアームは、`MatchArm.narrowed` の順に、状態ごとに、読む `let` と、その状態の `let … else` を、続けて置く（一つ目の状態の二つの `let`、二つ目の状態の二つの `let`、…）。
@@ -1877,7 +1877,7 @@ type Requirements interface {
 	// | 型 | JSON |
 	// |---|---|
 	// | `string` | 文字列 |
-	// | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない。読む側は、整数の形の数（小数点も指数も持たない）だけを読み、`-0` は 0 と読む。`1.0`、`1e2`、`-0.0` は、値が整数でも、読めない値（決定 LANG_ADR158） |
+	// | `int` | 数（整数）。64 ビットの範囲。2^53 を超える値は、数を倍精度で持つ言語では正確に読めない。読む側は、整数の形の数（小数点も指数も持たない）だけを読み、`-0` は 0 と読む。`1.0`、`1e2`、`-0.0` は、値が整数でも、読めない値（決定 LANG_ADR157） |
 	// | `float` | 数。数でない値（`NaN`、無限）は、JSON に書けない: 書くことが、失敗する。読む側は、倍精度の範囲を超える数（`1e400`）を、読めない値にする（決定 LANG_ADR159） |
 	// | `boolean` | `true` / `false` |
 	// | `datetime` | RFC 3339 の文字列（小数部は 0〜9 桁、時刻帯は `Z` か `±hh:mm`）。読む側は、RFC 3339 が許す形のうち、`T` と `Z` の小文字（`t`、`z`）と、秒の `60`（閏秒）も、読めない値にする（決定 LANG_ADR161） |
@@ -1906,7 +1906,7 @@ type Requirements interface {
 	// フィールドのキーを、いつも書く（空の配列も、キーごと省かない）。
 	//
 	// `null` は、値がないこと。`optional(T)` でない位置（フィールドの値、配列の要素、インデックスの model の値、union のアームの値、
-	// JSON の全体）の `null` は、読めない値。`array(T)` の位置の `null` だけは、表のとおり、空の配列と読む（決定 LANG_ADR142）。
+	// JSON の全体）の `null` は、読めない値。`array(T)` の位置の `null` だけは、表のとおり、空の配列と読む（決定 LANG_ADR141）。
 	//
 	// 値がないことと、空の値: `optional(T)` の値がないことと、T の空の値（空の配列、空のインデックスの model）は、別の値で、書いて読んでも、
 	// 変わらない（書き方は、表の `optional(T)` のフィールドの行。決定 LANG_ADR162）。

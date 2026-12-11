@@ -72,15 +72,6 @@ namespace hozo.decisions {
     GODESIGN_ADR8;
 
     /**
-     * 要求の分類は、`go-design` のオプション `requirements`（分類の FQN の並び）で言う。並べた分類のケースの一つずつが、要求。
-     *
-     * @adr.context 文書は、この決め方を「利用者が確かめていない」として、docs/open.md の、確かめていない決定の表を指していたが、
-     *   その表に、行はなかった。REPO_ADR78 で、その表をなくしたので、決定として足した。
-     */
-    @adr.proposed
-    GODESIGN_ADR9;
-
-    /**
      * プラグイン go-design の持ち主は、プラグインのファイル（形は、go-cli の GOCLI_ADR4 と同じ）。出す口の形と振る舞いと、オプション requirements
      * の意味は、go-design 自身の仕様 plugins/go-design/spec/go-design.hozo の要求 hozo.godesign.Requirement のケース。マニフェストは
      * plugins/go-design/hozo-plugin.toml。plugins/go-design は、一つの Hozo のプロジェクトで、要求ごとのテストの口
@@ -145,12 +136,15 @@ namespace hozo.decisions {
     GODESIGN_ADR11;
 
     /**
-     * なくした要求（印 `prd.retired` の付いた、要求の分類のケース。`plugins/design/spec/prd.hozo`）は、`go-design` が作る、要求ごとのテストの
-     * 入れ物の口（インターフェース `Requirements` のメソッドと、`RunRequirements` の中の、要求ごとの行）を持たず、要求 `GODESIGN_REQ14`
-     * （要求は、どれかの設計から指される）の warning の対象にもならない。オプション `requirements` に並べた分類の、ほかのケースは、
-     * ケースごとに口を持つ。
+     * 要求の分類は、`go-design` のオプション `requirements`（分類の FQN の並び）で言う。並べた分類のケースの一つずつが、要求で、
+     * なくした要求を除いて、ケースごとに、`go-design` が作る、要求ごとのテストの入れ物の口（インターフェース `Requirements` のメソッドと、
+     * `RunRequirements` の中の、要求ごとの行）を持つ。なくした要求（印 `prd.retired` の付いた、要求の分類のケース。
+     * `plugins/design/spec/prd.hozo`）は、その口を持たず、要求 `GODESIGN_REQ14`（要求は、どれかの設計から指される）の warning の
+     * 対象にもならない。
      *
-     * @adr.context 要求をなくすときは、ケースを消さずに、印 `prd.retired` を付ける（決定 DESIGN_ADR29）。`go-design` は、オプション
+     * @adr.context 要求の分類を、オプション `requirements` で言うことは、文書が「利用者が確かめていない」として、docs/open.md の、
+     *   確かめていない決定の表を指していたが、その表に、行はなく、表は、決定 REPO_ADR78 でなくなったので、決定として持つ。
+     *   要求をなくすときは、ケースを消さずに、印 `prd.retired` を付ける（決定 DESIGN_ADR29）。`go-design` は、オプション
      *   `requirements` に並べた分類の、すべてのケースに、口を作っていた。そのままでは、なくした要求の口が、埋める中身のないまま残り、
      *   なくした要求を指す例外も消えるので、`GODESIGN_REQ14` の warning が出ることになる。`go-cli` の使い方の決まりを語彙のプラグイン
      *   `cli` に移し、移した要求を欠番にするとき（決定 CLI_ADR2）に、初めて、`go-design` の口を持つ分類に、なくした要求が入った。

@@ -412,21 +412,6 @@ namespace hozo.decisions {
     REPO_ADR129;
 
     /**
-     * サンプルの `sample.json` の鍵 `handwritten` は、単位の出力先の下に、人が書いて置くファイルの並び。そのファイルは、どのトランスパイラの
-     * `files` にも書かず、出力先の記録（`.hozoc-outputs.json`）にも載らない。書いたファイルは、どれもなければならない。
-     *
-     * @adr.context サンプルの出力先の下のファイルは、出力先の記録を除いて、どれも、どれかのトランスパイラの `files` にあると決めていた
-     *   （`tests/samples/README.md`「sample.json」。決定 REPO_ADR90）。基底 `go` の、仕様の外の値（`ambient`）は、人が、生成した型のパッケージに
-     *   ファイル `ambient.go` を置いて与える（ほかの持ち主の決定 GO_ADR69）。出力のコードは、そのファイルがないとコンパイルできない。
-     * @adr.consequence サンプルは、`ambient` を使う出力を、人の書くファイルと一緒に、置ける。`TestSamples` の `files` のサブテストは、`handwritten` の
-     *   ファイルを、出力でないものとして扱う。
-     * @adr.alternative 人の書くファイルを、出力先の外に置き、テストのときに写す: 出力先の中に置くという、使う人の形と、サンプルの形が違う
-     * @adr.alternative 人の書くファイルを、出力先の下のファイルの決まりから、名前（`ambient.go`）で外す: 基底 `go` の決まりが、サンプルのテストに入る
-     */
-    @adr.proposed
-    REPO_ADR130;
-
-    /**
      * 未決の点は、GitHub の issue（リポジトリ mew-ton/hozo）に置く。一つの点を、一つの issue が持つ。問いの中身（何が決まっていないか、選択肢、勧め）は、
      * issue の本文が持つ。持ち主の文書（`.md` と、`.hozo` のコメント）は、決めたことだけを持ち、未決の点がある所には、`未決: #N` を置いて、issue を指す。
      * issue には、その点を閉じるのに要るものを、ラベル「要るもの: 判断」「要るもの: 設計」「要るもの: 確かめ」「要るもの: 作業」のうち、ちょうど一つで付ける。
@@ -1187,7 +1172,9 @@ namespace hozo.decisions {
     /**
      * サンプル（`tests/samples/<名前>/`。仕様と、手で書いた期待する出力の組）は、期待する出力を、出力の言語ごとのディレクトリ
      * `gen/<言語>/` の下に置く。`<言語>` は、単位の基底のトランスパイラの名前（`go`、`rust`）。一つのサンプルの、同じ仕様から、
-     * 二つ以上の言語の出力を、並べて置ける。
+     * 二つ以上の言語の出力を、並べて置ける。`gen/` の下に、人が書いて置くファイルは、`sample.json` の鍵 `handwritten` に書く。
+     * 基底が `rust` の単位を持つサンプルは、サンプルのルートに `Cargo.toml` を持つ、一つの Rust のクレートにし、`TestSamples` の
+     * サブテスト `rust` が、そのクレートで `cargo test` を通す。`make vet` と `make test` は、リポジトリの Rust のクレートも見る。
      *
      * ```toml
      * # サンプルの hozo.toml の形。二つ目の単位は、Rust の出力を置くときの形
@@ -1202,32 +1189,6 @@ namespace hozo.decisions {
      * out         = "gen/rust/store"
      * ```
      *
-     * - 単位（`[[emit]]`）の `out` は、どれも、`gen/<その単位の基底の名前>/` の下。言語が一つだけのサンプルも、同じ。
-     * - 一つの名前空間を、言語ごとに、別の単位が出す。どの言語の単位を置くかは、サンプルが決める（すべての名前空間を、すべての
-     *   言語で出す必要は、ない）。
-     * - 人が書くコード（葉の op の中身、準備、テスト）と、Go のモジュールの定義（`go.mod`）は、`gen/` の外。
-     *
-     * 置き方の持ち主は、`tests/samples/README.md`「置き方」。
-     *
-     * @adr.context サンプル `shop-server` は、Go の出力を、単位ごとに `gen/<名前空間>/`（`gen/store`、`gen/server`）に置いていた。
-     *   言語ごとの区切りは、なかった。作り直す hozoc（決定 REPO_ADR139）のために、Rust のコードを出す基底 `rust`（決定 REPO_ADR153）の
-     *   期待する出力が要り、その置き場が、要る。
-     * @adr.consequence サンプル `shop-server` の Go の出力は、`gen/go/` の下にある。Go の import パスは、
-     *   `example.com/shop-server/gen/go/<名前空間>`。同じ仕様の、言語ごとの出力を、並べて、見比べられる。Rust の出力を確かめる
-     *   サブテストは、この決定は、決めない（決定 REPO_ADR160 が決めた）。
-     * @adr.alternative 言語ごとに、別のサンプルを置く（例: `tests/samples/shop-rust/`）: 仕様が、二つになり、片方だけを直した
-     *   食い違いが、起きる
-     * @adr.alternative 言語ごとのディレクトリを、サンプルの直下に置き、人が書くコードも、その下に置く（`go/gen/`、`go/app/`）:
-     *   Go のモジュールのルートが、サンプルのルートから動き、サンプルの中のプラグイン（`plugins/`。サンプルのモジュールの中の
-     *   パッケージ）の置き場も、変わる
-     */
-    @adr.proposed
-    REPO_ADR159;
-
-    /**
-     * 基底が `rust` の単位を持つサンプルは、サンプルのルートに `Cargo.toml` を持つ、一つの Rust のクレートにし、`TestSamples` の
-     * サブテスト `rust` が、そのクレートで `cargo test` を通す。`make vet` と `make test` は、リポジトリの Rust のクレートも見る。
-     *
      * ```
      * tests/samples/shop-server/
      *   Cargo.toml, Cargo.lock   人が書く。[lib] の path は gen/rust/lib.rs
@@ -1236,9 +1197,16 @@ namespace hozo.decisions {
      *   app-rust/                人が書く Rust のコード（状態の単位の実装、テスト）。Cargo.toml の [[test]] に書く
      * ```
      *
+     * - 単位（`[[emit]]`）の `out` は、どれも、`gen/<その単位の基底の名前>/` の下。言語が一つだけのサンプルも、同じ。
+     * - 一つの名前空間を、言語ごとに、別の単位が出す。どの言語の単位を置くかは、サンプルが決める（すべての名前空間を、すべての
+     *   言語で出す必要は、ない）。
+     * - 人が書くコード（葉の op の中身、準備、テスト）と、Go のモジュールの定義（`go.mod`）は、`gen/` の外。例外は、
+     *   `sample.json` の `handwritten` に書くファイル。
+     * - `sample.json` の鍵 `handwritten` は、`gen/` の下に、人が書いて置くファイルの並び（単位の `out` の下でなくてもよい）。
+     *   そのファイルは、どのトランスパイラの `files` にも書かず、出力先の記録（`.hozoc-outputs.json`）にも載らない。書いた
+     *   ファイルは、どれもなければならない。
      * - `hozo.toml` の `[options.rust]` の `source_dir`（クレートのルートのファイルがあるディレクトリ）は、`gen/rust`。
-     *   クレートのルートのファイル `gen/rust/lib.rs` は、人が書き、`sample.json` の `handwritten` に書く。`handwritten` に
-     *   書けるのは、`gen/` の下に、人が書いて置くファイル（単位の `out` の下でなくてもよい）。
+     *   クレートのルートのファイル `gen/rust/lib.rs` は、人が書き、`sample.json` の `handwritten` に書く。
      * - サブテスト `rust` は、サンプルのディレクトリで、warning を誤りにして（`RUSTFLAGS=-D warnings`）、
      *   `cargo test --locked` を走らせる。`Cargo.toml` がないサンプルには、作らない。あるサンプルでは、飛ばさない:
      *   `cargo` がなければ、失敗する。
@@ -1249,20 +1217,37 @@ namespace hozo.decisions {
      *   `make vet` は `cargo fmt --check` と `cargo clippy --locked --all-targets -- -D warnings`、`make test` は、warning を誤りにした
      *   `cargo test --locked`。サンプルのクレートは、`make` が、じかには見ず、`tests` のモジュールの `TestSamples` が動かす。
      *
-     * 置き方とサブテストの持ち主は、`tests/samples/README.md`「置き方」「テスト」。CI の持ち主は、`docs/testing.md`「CI」。
+     * 置き方とサブテストの持ち主は、`tests/samples/README.md`「置き方」「テスト」。`handwritten` の持ち主は、同「sample.json」。
+     * CI の持ち主は、`docs/testing.md`「CI」。
      *
-     * @adr.context サンプルの期待する出力が、コンパイルできて動くことは、サブテスト `go` が、サンプルの Go のモジュールで
-     *   `go vet` と `go test` を通して、確かめていた。Rust の出力を置く場所は、`gen/rust/` と決まっていた（決定 REPO_ADR159）が、
-     *   それを動かして確かめるものは、なかった。決定 REPO_ADR159 は、人が書くコードを、すべて `gen/` の外に置くと決めていた。
-     *   決定 REPO_ADR130 は、`sample.json` の `handwritten` を、単位の出力先の下に、人が書いて置くファイル、と決めていた。
-     *   クレートのルートのファイル `gen/rust/lib.rs` は、どの単位の `out` の下でもない。
+     * @adr.context サンプル `shop-server` は、Go の出力を、単位ごとに `gen/<名前空間>/`（`gen/store`、`gen/server`）に置いていた。
+     *   言語ごとの区切りは、なかった。作り直す hozoc（決定 REPO_ADR139）のために、Rust のコードを出す基底 `rust`（決定 REPO_ADR153）の
+     *   期待する出力が要り、その置き場が、要る。
+     *   サンプルの出力先の下のファイルは、出力先の記録を除いて、どれも、どれかのトランスパイラの `files` にあると決めていた
+     *   （`tests/samples/README.md`「sample.json」。決定 REPO_ADR90）。基底 `go` の、仕様の外の値（`ambient`）は、人が、生成した型のパッケージに
+     *   ファイル `ambient.go` を置いて与える（ほかの持ち主の決定 GO_ADR69）。出力のコードは、そのファイルがないとコンパイルできない。
+     *   サンプルの期待する出力が、コンパイルできて動くことは、サブテスト `go` が、サンプルの Go のモジュールで
+     *   `go vet` と `go test` を通して、確かめていた。Rust の出力を動かして確かめるものは、なかった。
      *   基底 `rust` は、出力のパスを、クレートのルートのファイルがあるディレクトリ（`source_dir`）からの相対で決め、出力先は、
-     *   その下になければならない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2`、`RUST_REQ20`）。リポジトリには、
-     *   Rust のクレートが、なかった。
-     * @adr.consequence サンプル `shop-server` は、Go のモジュールでも、Rust のクレートでもある。`gen/` の下に、人が書く
-     *   ファイルが、`gen/go/client/types/ambient.go`（決定 REPO_ADR130）のほかに、`gen/rust/lib.rs` として、もう一つある。
+     *   その下になければならない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2`、`RUST_REQ20`）。クレートのルートの
+     *   ファイル `gen/rust/lib.rs` は、どの単位の `out` の下でもない。リポジトリには、Rust のクレートが、なかった。
+     * @adr.consequence サンプル `shop-server` の Go の出力は、`gen/go/` の下にある。Go の import パスは、
+     *   `example.com/shop-server/gen/go/<名前空間>`。同じ仕様の、言語ごとの出力を、並べて、見比べられる。
+     *   サンプルは、`ambient` を使う出力を、人の書くファイルと一緒に、置ける。`TestSamples` の `files` のサブテストは、`handwritten` の
+     *   ファイルを、出力でないものとして扱う。
+     *   サンプル `shop-server` は、Go のモジュールでも、Rust のクレートでもある。`gen/` の下に、人が書くファイルが、
+     *   `gen/go/client/types/ambient.go` と `gen/rust/lib.rs` の、二つある。
      *   `make vet`、`make test` と CI（ジョブ `go`）に、Rust の道具（`cargo`、`rustfmt`、`clippy`）が要る。サンプルの依存
      *   （`serde`）を、初めて取るときは、ネットワークが要る。
+     * @adr.alternative 言語ごとに、別のサンプルを置く（例: `tests/samples/shop-rust/`）: 仕様が、二つになり、片方だけを直した
+     *   食い違いが、起きる
+     * @adr.alternative 言語ごとのディレクトリを、サンプルの直下に置き、人が書くコードも、その下に置く（`go/gen/`、`go/app/`）:
+     *   Go のモジュールのルートが、サンプルのルートから動き、サンプルの中のプラグイン（`plugins/`。サンプルのモジュールの中の
+     *   パッケージ）の置き場も、変わる
+     * @adr.alternative 人の書くファイルを、出力先の外に置き、テストのときに写す: 出力先の中に置くという、使う人の形と、サンプルの形が違う
+     * @adr.alternative 人の書くファイルを、出力先の下のファイルの決まりから、名前（`ambient.go`）で外す: 基底 `go` の決まりが、サンプルのテストに入る
+     * @adr.alternative `handwritten` に書けるファイルを、単位の `out` の下のものだけにする: クレートのルートのファイル
+     *   `gen/rust/lib.rs` は、どの単位の `out` の下でもないので、書けない
      * @adr.alternative クレートのルートのファイルを `gen/` の外に置き、`#[path]` で、`gen/rust/` の下のモジュールを指す:
      *   `source_dir` が、クレートのルートのファイルのあるディレクトリでなくなり、利用者のプロジェクトの形と、違う形を確かめる
      *   ことになる
@@ -1271,13 +1256,12 @@ namespace hozo.decisions {
      *   クレートの `Cargo.lock` に入る
      */
     @adr.proposed
-    @adr.amends(Decision100.REPO_ADR130, Decision100.REPO_ADR159)
     REPO_ADR160;
 
     /**
      * `TestSamples` は、単位の基底そのものが、まだないサンプルでも、ほかの単位のトランスパイラを、本物の `hozo.toml` で確かめ続ける。
      *
-     * - **基底の代役**: 単位の `out` は `gen/<その単位の基底の名前>/` の下にある（決定 REPO_ADR159）。その名前のトランスパイラを
+     * - **基底の代役**: 単位の `out` は `gen/<その単位の基底の名前>/` の下にある（決定 REPO_ADR160）。その名前のトランスパイラを
      *   提供するプラグインが、どこにもなければ、`requires` を持たないマニフェスト（言語は、その名前）を持つ、ファイルを返さない
      *   プラグイン（代役）を、一時ディレクトリに作る。その単位の、ほかの、まだないトランスパイラの代役は、それに相乗りする。
      * - **`transpilers/all`** は、トランスパイラがそろった単位の出力先だけを比べる。まだないトランスパイラを持つ単位の `out` の
@@ -1290,7 +1274,7 @@ namespace hozo.decisions {
      * @adr.context `TestSamples` は、まだないトランスパイラを、その単位の、動かせる基底に相乗りする代役に置き換えて、`hozoc` を
      *   走らせていた。単位に、動かせる基底がなければ、代役を置けず、そのサンプルの `check` は、設定を使わない言語の検査に落ち、
      *   `transpilers/*` は、すべて飛んでいた。`transpilers/all` と `tests` は、まだないトランスパイラが一つでもあれば、飛んでいた。
-     *   サンプル `shop-server` に、基底 `rust`（実装が、まだない）の単位を足す（決定 REPO_ADR159、REPO_ADR160）と、
+     *   サンプル `shop-server` に、基底 `rust`（実装が、まだない）の単位を足す（決定 REPO_ADR160）と、
      *   実装の済んだ Go の六つのトランスパイラの `transpilers/*` と、`tests` が、`rust` の実装まで、すべて飛ぶことになる。
      * @adr.consequence `shop-server` では、`rust` の実装を待つ間も、`check` が、本物の `hozo.toml` で通り、Go の
      *   `transpilers/<名前>`、Go の単位の出力先の `transpilers/all`、`tests` が走る。飛ぶのは、`transpilers/rust` だけ。
@@ -1638,7 +1622,7 @@ namespace hozo.decisions {
      * 決定 REPO_ADR143 の表の、コマンドラインの接頭語 `CLI` は、変えない: 番号が 1 から始まらないことと、持ち主の名前を足す。
      *
      * @adr.context 決定の名前は、持ち主の接頭語と、持ち主ごとに 1 から振る番号で、接頭語は、持ち主ごとに違った。語彙の
-     *   プラグイン `cli` は、`CLI_ADR1`〜`CLI_ADR6` を持つ。決定 REPO_ADR143 は、作り直す hozoc のコマンドライン（`cli/`）の
+     *   プラグイン `cli` は、`CLI_ADR1`〜`CLI_ADR4` を持つ。決定 REPO_ADR143 は、作り直す hozoc のコマンドライン（`cli/`）の
      *   接頭語も `CLI` と決めていて、`cli/`（まだ、ない）に、1 から決定を足すと、同じ名前の決定（`CLI_ADR1`）が、
      *   二つの持ち主にできる。持ち主の名前は、置き場のディレクトリの名前から付けていて（`go-http`、`web-ide`）、`cli/` の持ち主の名前も、
      *   語彙のプラグイン `cli` と重なる。
@@ -1648,7 +1632,7 @@ namespace hozo.decisions {
      *   あることを、接頭語ごとに確かめる。持ち主のファイルが `d000.hozo` から切れ目なく並ぶことは、確かめない。
      * @adr.alternative コマンドラインの接頭語を、別の名前（例: `HOZOC`）にする: 決定 REPO_ADR143 が決めた接頭語を変えることになり、
      *   ディレクトリの名前 `cli/` と、接頭語が、そろわなくなる
-     * @adr.alternative 語彙のプラグインの接頭語を、別の名前（例: `CLIVOCAB`）にする: `CLI_ADR1`〜`CLI_ADR6` の名前と、それを
+     * @adr.alternative 語彙のプラグインの接頭語を、別の名前（例: `CLIVOCAB`）にする: `CLI_ADR1`〜`CLI_ADR4` の名前と、それを
      *   指す所を、書き換えることになる
      * @adr.alternative コマンドラインの番号を、離れた番号（例: 1000）から振る: 境目の番号という、覚える決まりが一つ増える。
      *   欠番を認める決まりが、すでにあるので、続きの番号から振れば足りる

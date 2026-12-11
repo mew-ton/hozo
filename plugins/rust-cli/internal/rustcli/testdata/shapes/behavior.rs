@@ -2,7 +2,7 @@
 //! 出力を組んだクレートの tests/ に置く）。人が書く。shapea と shapeb の rust_cli.rs の main とコマンドごとの関数は、同じテキスト
 //! （requirements_test.go の sameShape）。ここでは、型の違いが、実行時に出ることを確かめる（docs/testing.md「プラグインの統合テスト」の「型に依らない
 //! 形の確かめ」）: 値を取らないフラグか、残りの位置引数か、省略可能か、文字列の読み方（int / float / scalar）、補う値の型、入力が
-//! 制約を持つか、例外が引数を持つか。usage は、--help の終わり方（終了コード 0、op を呼ばない、標準エラーが空。決定 CLI_ADR5）も
+//! 制約を持つか、例外が引数を持つか。usage は、--help の終わり方（終了コード 0、op を呼ばない、標準エラーが空。決定 CLI_ADR3）も
 //! 確かめる。順に頼る点は、usage の説明。
 
 use std::cell::RefCell;
@@ -198,7 +198,7 @@ fn thrown() {
 }
 
 /// 使い方の、型で変わるところ（値の型の名前、値を取らないフラグ、残りの位置引数）は、補助が、並べた行から実行時に作る。
-/// run --help は、終了コード 0 で、標準エラーに何も出さず、op を呼ばない（cli.contracts.Run.Arguments、決定 CLI_ADR5）。
+/// run --help は、終了コード 0 で、標準エラーに何も出さず、op を呼ばない（cli.contracts.Run.Arguments、決定 CLI_ADR3）。
 /// FIRST と SHAPE_HOME（必須）を渡さずに走らせるので、必須の値の不足より使い方が先の順に頼る（未決: #533）。
 #[test]
 fn usage() {

@@ -91,7 +91,7 @@ func (g *generator) render(targets []target) string {
 		}
 	}
 	if len(r.patterns) > 0 {
-		// 正規表現を作れることのテスト（Requirement.RUSTVALID_REQ2。決定 RUSTVALID_ADR10）: Pattern は、初めて使うときに作るので、
+		// 正規表現を作れることのテスト（Requirement.RUSTVALID_REQ2。決定 RUSTVALID_ADR4）: Pattern は、初めて使うときに作るので、
 		// クレート regex の上限（大きさ、木の入れ子の深さ）を超える正規表現は、利用者の cargo test で、ここで落ちる
 		lines := []string{
 			"#[cfg(test)]",

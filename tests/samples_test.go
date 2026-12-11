@@ -355,7 +355,7 @@ func (s *sampleProject) findTranspilers(t *testing.T) {
 }
 
 // unitBase は、単位の out が名指しする、その単位の基底の名前: out は gen/<その単位の基底の名前>/ の下にある
-// （tests/samples/README.md「置き方」。決定 REPO_ADR159）。その形でなければ ""。
+// （tests/samples/README.md「置き方」。決定 REPO_ADR160）。その形でなければ ""。
 func unitBase(u hozotest.Unit) string {
 	parts := strings.Split(path.Clean(filepath.ToSlash(u.Out)), "/")
 	if len(parts) < 3 || parts[0] != "gen" || !containsString(u.Transpilers, parts[1]) {
@@ -713,7 +713,7 @@ func (s *sampleProject) testCheck(t *testing.T) {
 // testFiles は、hozoc を動かさずに確かめられること: 期待する出力のファイルと、sample.json と、hozo.toml と、
 // 出力先ごとの記録（.hozoc-outputs.json）が合っている。
 //
-//   - 単位の out は、どれも gen/<その単位のトランスパイラの名前の一つ>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR159）。
+//   - 単位の out は、どれも gen/<その単位のトランスパイラの名前の一つ>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR160）。
 //   - 基底が rust の単位（out が gen/rust/ の下）があることと、サンプルのルートに Cargo.toml があることが、同じ。
 //   - 単位に書いたトランスパイラは、どれも sample.json にあり、sample.json のトランスパイラは、どれかの単位が使っている。
 //   - sample.json のファイルは、どれもあり、どれかの単位の out の下にある。
@@ -730,7 +730,7 @@ func (s *sampleProject) testFiles(t *testing.T) {
 	used := map[string]bool{}
 	outs := s.outs()
 	for _, u := range s.cfg.Units {
-		// 単位の out は、gen/<言語>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR159）。<言語> は、単位の基底の名前だが、
+		// 単位の out は、gen/<言語>/ の下（tests/samples/README.md「置き方」。決定 REPO_ADR160）。<言語> は、単位の基底の名前だが、
 		// 基底かどうかは、プラグインがまだないと分からないので、その単位のトランスパイラの名前の一つであることだけを見る。
 		if unitBase(u) == "" {
 			t.Errorf("%s: %d 番目の [[emit]] の out %q が、gen/<その単位の基底の名前>/ の下にない", hozotest.ConfigFile, u.Index, u.Out)

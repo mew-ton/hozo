@@ -458,7 +458,7 @@ R6 のうち、語彙と、基底・プラグインの出力が変わる部分�
 - **テスト用の単位と、アプリの単位の、基底の違い**: 今回は、どちらも Go なので、当たらない。画面が、TS の基底で出るようになるときに、決める（使う型の名前空間は、同じ基底の出力を持つ、という決まりは `main/docs/config.md` の CFG_REQ15）。
 - **入口の確かめと、`plugins/language/docs/requirements.md`「出力を推論しない」**: 確かめは、宣言（引数の型）から決まる。推論ではない。判定は、今ある口を使い、述語で決まる分類では、述語が正しければ、という前提が残る。
 - **サンプルの期待する出力を、手で書く決まり**（`docs/testing.md`「トランスパイラのテスト」）: テストの口も、期待する出力に含める。
-- **要求が、どのケースかを、どう見分けるか**: 段 4 で、設定で言う、と決めた（`go-design` のオプション `requirements`。`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4`。利用者は、確かめていない: 決定 GODESIGN_ADR9）。
+- **要求が、どのケースかを、どう見分けるか**: 段 4 で、設定で言う、と決めた（`go-design` のオプション `requirements`。`plugins/go-design/spec/go-design.hozo` の `Requirement.GODESIGN_REQ4`。利用者は、確かめていない: 決定 GODESIGN_ADR12）。
 
 段を作るときに決める点（未決: #374）:
 

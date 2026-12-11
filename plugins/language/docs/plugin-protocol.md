@@ -213,7 +213,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 | （終わらずに、止まった: WASM の罠） | — | `Crashed` |
 | （起動できない: `wasm` のファイルがない、読めない、WASM として読めない） | — | `Crashed` |
 
-この節の細部は、決定 LANG_ADR88、LANG_ADR89、LANG_ADR90、LANG_ADR96、LANG_ADR97 が決めた。
+この節の細部は、決定 LANG_ADR88、LANG_ADR90、LANG_ADR96 が決めた。
 
 ## 信頼の前提
 

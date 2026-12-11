@@ -69,7 +69,7 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 | GOEMIT-6 | 組み込みの出力が支えない書き方（移行の間だけの規則） | なし（基底は、検査を通ったすべての書き方を出す。支えないのは、`GO_REQ20`、`GO_REQ23`、`GO_REQ24` が断るものだけ） |
 | GOEMIT-INTERNAL | 生成器の不具合 | GO-INTERNAL |
 
-この節の細部は、決定 GO_ADR42、GO_ADR50、GO_ADR60 が決めた。
+この節の細部は、決定 GO_ADR42、GO_ADR50、GO_ADR57 が決めた。
 
 ## これまでの形から変えたこと
 
