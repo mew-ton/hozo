@@ -5,7 +5,7 @@ namespace hozo.ide.authoring {
   /** 設計図: 設計として書く作図（設計の手法の図） */
   export model DesignDiagram {}
   export model Settings {}
-  /** 設計図か設定項目への、一つの編集 */
+  /** 設定項目への、一つの編集 */
   export model Edit {}
   /** 二つの版の差 */
   export model Difference {}
@@ -14,19 +14,13 @@ namespace hozo.ide.authoring {
   /** 図に残すコメント */
   export model Comment {}
 
-  /** 設定項目を編集する */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editSettings(settings: Settings, edit: Edit): Settings;
-  /** 設計図を追加する */
-  export fn addDiagram(): DesignDiagram;
-  /** 設計図を削除する */
-  export fn removeDiagram(diagram: DesignDiagram);
-  /** 設計図を編集する */
-  export fn editDiagram(diagram: DesignDiagram, edit: Edit): DesignDiagram;
-  /** 設計図の修正差分を見比べる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn diffDiagram(diagram: DesignDiagram): Difference;
-  /** 設計図を複数見比べる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn compareDiagrams(diagrams: DesignDiagram[]): Comparison;
-  /** 設計図にコメントを残す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn commentOnDiagram(diagram: DesignDiagram, comment: Comment);
 }
 
@@ -40,24 +34,27 @@ namespace hozo.ide.review {
   export model Finding {}
 
   /** 設計の形を見る */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn see(): ReviewDiagram;
-  /** レビューの図から設計を参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn toDesign(diagram: ReviewDiagram): hozo.ide.authoring.DesignDiagram[];
-  /** 設計からレビューの図を参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn fromDesign(diagram: hozo.ide.authoring.DesignDiagram): ReviewDiagram[];
-  /** レビューの図を複数見比べる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn compareDiagrams(diagrams: ReviewDiagram[]): hozo.ide.authoring.Comparison;
-  /** レビューの図の修正差分を見比べる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn diffDiagram(diagram: ReviewDiagram): hozo.ide.authoring.Difference;
-  /** レビューの図にコメントを残す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn commentOnDiagram(diagram: ReviewDiagram, comment: hozo.ide.authoring.Comment);
-  /** レビューの図の閲覧範囲を、特定のスコープに絞り込む */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn narrow(diagram: ReviewDiagram, scope: Scope): ReviewDiagram;
-  /** 絞り込む条件を保存する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn saveScope(scope: Scope);
   /** 設計の漏れを検査する: 検査器が名指せる漏れ（error、warning）を、レビューの図の上で確かめる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn inspect(diagram: ReviewDiagram): Finding[];
   /** 設計のミスを探す: 人が、レビューの図（例外の行き先など、計算で分かるもの）を読み、考えていなかったことを見つける */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn search(diagram: ReviewDiagram): Finding[];
 }
 
