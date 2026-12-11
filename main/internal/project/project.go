@@ -68,6 +68,10 @@ type Project struct {
 	external map[source.FileID]int
 	// cycles は、このプロジェクトから projects をたどって見つけた輪（CFG_REQ23）: ルートの絶対パスの並びで、最初と最後が同じ。
 	cycles [][]string
+	// outer は、相手から読んだ op の、その op の名前空間の外から見た署名（check.Checker.Outer。carrySignatures が置く）。
+	outer map[string]ir.Signature
+	// shown は、このプロジェクトの export の op の、外から見た署名（outerSignatures が、最初に求められたときに作る）。
+	shown map[string]ir.Signature
 }
 
 // Answer は、トランスパイラ一つの、出力一つへの答え（plugins/language/docs/plugin-protocol.md「emit」の応答の results の要素）。
@@ -235,7 +239,7 @@ func LoadWith(opts Options) *Project {
 	p.Sema = sema.AnalyzeWith(p.Files, files, others)
 	diags = append(diags, p.Sema.Diags...)
 	p.carrySignatures()
-	checker := check.Checker{Locate: check.FileSetLocator(p.Files)}
+	checker := check.Checker{Locate: check.FileSetLocator(p.Files), Outer: p.outer}
 	diags = append(diags, checker.Check(p.Sema.Program, p.Config)...)
 	diags = append(diags, p.checkPlugins(checker)...)
 	if !p.NoConfig {
@@ -273,7 +277,7 @@ func (p *Project) Views() []map[string]*ir.View {
 	if p.Sema == nil {
 		return make([]map[string]*ir.View, len(p.Units))
 	}
-	return check.Views(p.Sema.Program, p.Config, p.checkUnits())
+	return check.Checker{Outer: p.outer}.Views(p.Sema.Program, p.Config, p.checkUnits())
 }
 
 // checkUnits は、解決した単位を main/internal/check に渡す形にする（言語、基底、継ぎ目、in に合ったファイル）。

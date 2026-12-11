@@ -49,6 +49,11 @@ func outputs(p *ir.Program, cfg *config.Config, units []Unit) [][]string {
 // config は、単位の番号、言語、基底、out、Dir(U, N)、transpilers、options（cfg から）、seams（units から）。
 // units が cfg.Units より短ければ、足りない単位はどの名前空間も出力しない。
 func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.View {
+	return Checker{}.Views(p, cfg, units)
+}
+
+// Views は Views（パッケージ関数）と同じ。別のプロジェクトから読んだ op の、外から見た署名に、ck.Outer を使う。
+func (ck Checker) Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.View {
 	if cfg == nil {
 		cfg = config.Default("")
 	}
@@ -63,7 +68,7 @@ func Views(p *ir.Program, cfg *config.Config, units []Unit) []map[string]*ir.Vie
 	outs := outputs(p, cfg, units)
 	namespaces, confs := namespaceConfigs(p, cfg, units, outs)
 	ix := newIndex(p)
-	c := newComputer(ix, &reporter{})
+	c := newComputer(ix, &reporter{}, ck.Outer)
 	c.computeAll()
 	base := map[string]*ir.View{} // viewer → 単位によらない部分
 	for i := range cfg.Units {

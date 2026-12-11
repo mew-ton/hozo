@@ -45,6 +45,28 @@ func FileSetLocator(fs *source.FileSet) Locator {
 type Checker struct {
 	// Locate は IR の Span を診断の Span にする。nil なら診断は Span を持たず、File だけを持つ。
 	Locate Locator
+	// Outer は、別のプロジェクトから読んだ op（Op.Project がある）の、その op の名前空間の外から見た署名（FQN から。
+	// OuterSignatures が、相手の解析で作る）。IR の Op.Signature は、内から見たものなので、IR の外で運ぶ
+	// （main/docs/config.md「別の場所の定義」）。ない op は、外からも Op.Signature。
+	Outer map[string]ir.Signature
+}
+
+// OuterSignatures は、p の export の op の、その op の名前空間の外から見た署名（Sig(O, v)、v ≠ ns(O)。どの v でも同じ。
+// main/docs/check.md「Sig(O, v)」）を、FQN から引ける形で返す。p を projects で読む側の Checker.Outer になる。
+func (c Checker) OuterSignatures(p *ir.Program) map[string]ir.Signature {
+	out := map[string]ir.Signature{}
+	if p == nil {
+		return out
+	}
+	ix := newIndex(p)
+	comp := newComputer(ix, &reporter{}, c.Outer)
+	comp.computeAll()
+	for i, o := range ix.ops {
+		if o.Exported {
+			out[o.Name] = comp.signature(o, ix.opsNS[i]+"\x00")
+		}
+	}
+	return out
 }
 
 // Check は p を main/docs/check.md「診断」の規則で検査する（Checker の零値）。
@@ -85,10 +107,10 @@ func (c Checker) Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 	}
 	ix := newIndex(p)
 	r := &reporter{loc: c.Locate, skip: externalFiles(p)}
-	comp := newComputer(ix, r)
+	comp := newComputer(ix, r, c.Outer)
 	comp.computeAll()
 	checkNamespaces(comp, r)
-	checkExports(ix, r)
+	checkExports(ix, comp, r)
 	checkConfig(ix, cfg, r)
 	checkStates(ix, comp, r)
 	checkThrows(ix, comp, r)

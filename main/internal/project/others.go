@@ -19,7 +19,7 @@ import (
 )
 
 // このファイルは、設定の projects（main/docs/config.md「別の場所の定義」。決定 LANG_ADR494〜LANG_ADR496、MAIN_ADR418）: 別の
-// プロジェクトを、その hozo.toml で解析し、見せる宣言と、署名の宣言だけを、読む側の解析に足す。
+// プロジェクトを、その hozo.toml で解析し、相手の export の宣言と、署名の宣言だけを、読む側の解析に足す。
 
 // other は、projects で読んだ相手のプロジェクト一つ。
 type other struct {
@@ -113,6 +113,17 @@ func (p *Project) readProjects(opts Options) []diag.Diagnostic {
 	return diags
 }
 
+// outerSignatures は、このプロジェクトの export の op の、その op の名前空間の外から見た署名（check.Checker.OuterSignatures）。
+func (p *Project) outerSignatures() map[string]ir.Signature {
+	if p.shown == nil {
+		p.shown = map[string]ir.Signature{}
+		if p.Sema != nil {
+			p.shown = check.Checker{Outer: p.outer}.OuterSignatures(p.Sema.Program)
+		}
+	}
+	return p.shown
+}
+
 // otherAt は、ルートが root の相手の、p.others の添字。なければ -1。
 func (p *Project) otherAt(root string) int {
 	for i, o := range p.others {
@@ -159,8 +170,8 @@ func indexOf(list []string, s string) int {
 
 // carried は、このプロジェクトが、projects で読む側に渡す、自分の宣言（決定 LANG_ADR495）: FQN → 署名の宣言か。
 //
-//   - 見せる宣言（値は false）: export の op、型（model、scalar、union）、例外、分類、デコレータ。
-//   - 署名の宣言（値は true）: export の op の署名（Op.signature の effects と reads）が名指しする、効果と状態。効果が書き込む状態と、
+//   - export の宣言（値は false）: export の op、型（model、scalar、union）、例外、分類、デコレータ。
+//   - 署名の宣言（値は true）: export の op の署名（Op.signature と、外から見た署名の、effects と reads）が名指しする、効果と状態。効果が書き込む状態と、
 //     遷移する状態も。read は、op の署名からは、読まない（署名の reads は、状態）。export のデコレータが運ぶ reads と effects、
 //     その本体が直に呼ぶ効果と read（と、その read が読む状態）、export の、状態の分類の対象の状態も、同じに数える
 //     （読む側で、その宣言を解決するのに要る）。
@@ -232,12 +243,13 @@ func (p *Project) carried() map[string]bool {
 			}
 		}
 	}
+	outer := p.outerSignatures()
 	names := make([]string, 0, len(own))
 	for name := range own {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	// 見せる宣言を先に入れる（署名の宣言は、export を持たない種類だけなので、重ならない）
+	// export の宣言を先に入れる（署名の宣言は、export を持たない種類だけなので、重ならない）
 	for _, name := range names {
 		if exported(own[name]) {
 			out[name] = false
@@ -247,9 +259,12 @@ func (p *Project) carried() map[string]bool {
 		switch x := own[name].(type) {
 		case ir.Op:
 			if x.Exported {
-				effects(x.Signature.Effects)
-				for _, s := range x.Signature.Reads {
-					state(s)
+				// 内から見た署名（Op.signature）と、外から見た署名（読む側は、名前空間の外から呼ぶ所で使う）
+				for _, sig := range []ir.Signature{x.Signature, outer[name]} {
+					effects(sig.Effects)
+					for _, s := range sig.Reads {
+						state(s)
+					}
 				}
 			}
 		case ir.Decorator:
@@ -383,10 +398,12 @@ func (p *Project) addOthers(add func(*ast.File)) sema.Options {
 	return opts
 }
 
-// carrySignatures は、相手から読んだ op の Signature に、相手の解析が計算したものを置く（決定 LANG_ADR495）。検査の計算
-// （main/internal/check）は、それを、そのまま使う。
+// carrySignatures は、相手から読んだ op の Signature に、相手の解析が計算したものを置き（決定 LANG_ADR495）、その op の
+// 名前空間の外から見た署名を、p.outer に置く。検査の計算（main/internal/check）は、それを、そのまま使う: op の名前空間から
+// 呼ぶ所では Signature、外から呼ぶ所では、外から見た署名（main/docs/config.md「別の場所の定義」）。
 func (p *Project) carrySignatures() {
 	prog := p.Sema.Program
+	p.outer = map[string]ir.Signature{}
 	for ni := range prog.Namespaces {
 		decls := prog.Namespaces[ni].Decls
 		for di, d := range decls {
@@ -394,16 +411,20 @@ func (p *Project) carrySignatures() {
 			if !ok || o.Project == nil || int(*o.Project) >= len(p.others) {
 				continue
 			}
-			if src, ok := p.others[*o.Project].proj.Sema.Program.Lookup(o.Name).(ir.Op); ok {
+			from := p.others[*o.Project].proj
+			if src, ok := from.Sema.Program.Lookup(o.Name).(ir.Op); ok {
 				o.Signature = src.Signature
 				decls[di] = o
+			}
+			if sig, ok := from.outerSignatures()[o.Name]; ok {
+				p.outer[o.Name] = sig
 			}
 		}
 	}
 }
 
 // dropExternal は、診断のうち、相手から読んだ宣言のファイルが位置のものを除く: 相手の仕様の検査は、相手のプロジェクトがする。
-// error があれば、その相手を、読む側では解析できない（相手の見せる宣言が使う語彙を、読む側が読んでいない、など）ので、相手ごとに
+// error があれば、その相手を、読む側では解析できない（相手の export の宣言が使う語彙を、読む側が読んでいない、など）ので、相手ごとに
 // 一つの CFG_REQ22 にする。
 func (p *Project) dropExternal(diags []diag.Diagnostic) []diag.Diagnostic {
 	if len(p.external) == 0 {

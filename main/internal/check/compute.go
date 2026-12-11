@@ -12,7 +12,7 @@ import (
 // 本体を無視して葉として計算する（WIRE_REQ7）。
 func Compute(p *ir.Program) {
 	ix := newIndex(p)
-	c := newComputer(ix, &reporter{})
+	c := newComputer(ix, &reporter{}, nil)
 	c.computeAll()
 }
 
@@ -356,11 +356,13 @@ type computer struct {
 	pure  map[string]bool
 	// proceed は、今、計算しているデコレータの本体の 包んだ関数の呼び出しの Sc（包んだ op の、そこまでの Sig）。本体の外では nil。
 	proceed *sigState
+	// outer は Checker.Outer: 別のプロジェクトから読んだ op の、名前空間の外から見た署名。
+	outer map[string]ir.Signature
 }
 
-func newComputer(ix *index, r *reporter) *computer {
+func newComputer(ix *index, r *reporter, outer map[string]ir.Signature) *computer {
 	c := &computer{
-		ix: ix, r: r, memo: map[sigKey]*sigState{}, cyclic: map[string]bool{}, bodies: map[string]*bodyInfo{},
+		ix: ix, r: r, outer: outer, memo: map[sigKey]*sigState{}, cyclic: map[string]bool{}, bodies: map[string]*bodyInfo{},
 		reads: map[string][]string{}, pure: map[string]bool{},
 	}
 	c.binds = newBindTable(ix)
@@ -381,7 +383,7 @@ func (c *computer) computeAll() {
 // signature は Sig(O, viewer) を ir.Signature にする。reads と pure は見る側によらない。
 func (c *computer) signature(o *ir.Op, viewer string) ir.Signature {
 	if o.Project != nil {
-		return o.Signature // 別のプロジェクトから読んだ op: 相手の解析が計算したもの（決定 LANG_ADR495）
+		return c.carried(o, viewer)
 	}
 	sig := c.sig(o, viewer).signature()
 	sig.Reads = append([]string{}, c.readsOf(o)...)
@@ -481,7 +483,7 @@ func (c *computer) sig(o *ir.Op, viewer string) *sigState {
 		return s
 	}
 	if o.Project != nil {
-		s := carriedSig(o.Signature)
+		s := carriedSig(c.carried(o, viewer))
 		c.memo[key] = s
 		return s
 	}
@@ -496,6 +498,17 @@ func (c *computer) sig(o *ir.Op, viewer string) *sigState {
 	}
 	c.decoratorSteps(o, ns, viewer, s, emit)
 	return s
+}
+
+// carried は、別のプロジェクトから読んだ op o の、viewer から見た署名: 相手の解析が計算したもの（決定 LANG_ADR495）。viewer が
+// o の名前空間なら Op.Signature、外なら、外から見た署名（outer throws を含む。Checker.Outer）。
+func (c *computer) carried(o *ir.Op, viewer string) ir.Signature {
+	if viewer != c.ix.namespaceOf(o.Name) {
+		if sig, ok := c.outer[o.Name]; ok {
+			return sig
+		}
+	}
+	return o.Signature
 }
 
 // carriedSig は、別のプロジェクトから読んだ op の Sig: 相手の解析が計算した Signature を、そのまま、計算の形にしたもの
