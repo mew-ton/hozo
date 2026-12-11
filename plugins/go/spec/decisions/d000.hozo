@@ -338,7 +338,7 @@ namespace hozo.decisions {
      *
      * 別の案: 名前が違うときだけ書き、`docs/plugin-go.md`「決定性」の、二つの単位の文に、例外を足す
      */
-    @adr.proposed
+    @adr.rejected
     GO_ADR41;
 
     /**
@@ -394,7 +394,7 @@ namespace hozo.decisions {
      *
      * 別の案: 持つものに合わせて、文面を、三通りに分ける
      */
-    @adr.proposed
+    @adr.rejected
     GO_ADR49;
 
     /**
@@ -426,7 +426,7 @@ namespace hozo.decisions {
      *
      * 別の案: 型のパッケージから書く（「パッケージと import パス」の決まりのまま）
      */
-    @adr.proposed
+    @adr.rejected
     GO_ADR53;
 
     /**

@@ -40,7 +40,7 @@ namespace hozo.decisions {
      *
      * 別の案: `hozo.toml` の `sources` を読んで、そのファイルだけを写す
      */
-    @adr.proposed
+    @adr.rejected
     REPO_ADR112;
 
     /**

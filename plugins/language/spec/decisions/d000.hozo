@@ -754,7 +754,7 @@ namespace hozo.decisions {
      *
      * 持ち主: `ir.hozo`、`plugin.hozo`
      */
-    @adr.proposed
+    @adr.rejected
     LANG_ADR93;
 
     /**

@@ -162,7 +162,7 @@ namespace hozo.decisions {
      *
      * 別の案: model ごとに、`MarshalJSON` / `UnmarshalJSON` を出す（基底の型のパッケージに、相乗りが、メソッドを足すことになる）
      */
-    @adr.proposed
+    @adr.rejected
     GOHTTP_ADR22;
 
     /**
