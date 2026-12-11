@@ -710,7 +710,7 @@ namespace hozo.decisions {
     REPO_ADR86;
 
     /**
-     * サンプル `shop-server` に足したもの: 名前空間 `design`（担い手と、要求。単位を置かない）、`client`（操作の op。三つとも、機能入口を呼ぶだけの配線で、状態を持たない: トークンは、引数で受け取り、戻り値で返す）、`flows`（フロー一つと、その結果の model `Ordered`）。単位を、三つ足した: 標準の語彙 `http` の型（機能入口が `@http.*` なので、呼ぶ側の `throws` に、`http.ServerError` と `http.NetworkError` が要り、その型の置き場が要る）、`client`、`flows`。`@prd.ref` は、`server` の三つの op（`authenticate`、`getOrders`、`placeOrder`）に付けた。人のテストは、`client` と `server` を、Go の上で、直につなぐ（`client.New(server.New(…))`）: HTTP の層は、通らないので、二つの通信の例外は、`throws` に出るが、起きない。「口を一つ欠いた実装が、コンパイルできない」は、段 2・段 3 と同じ分け方（サンプルは、リフレクション。コンパイルそのものは、`plugins/go-design` の単体テスト）
+     * サンプル `shop-server` は、次の名前空間を持つ: `design`（担い手と、要求。単位を置かない）、`client`（操作の op。`signIn`、`order`、`viewOrders` の三つは、機能入口を呼ぶだけの配線で、状態を持たない: トークンは、引数で受け取り、戻り値で返す）、`flows`（フロー一つと、その結果の model `Ordered`）。この三つの名前空間のための単位は、三つ: 標準の語彙 `http` の型（機能入口が `@http.*` なので、呼ぶ側の `throws` に、`http.ServerError` と `http.NetworkError` が要り、その型の置き場が要る）、`client`、`flows`。`@prd.ref` は、`server` の三つの op（`authenticate`、`getOrders`、`placeOrder`）に付ける。人のテストは、`client` と `server` を、Go の上で、直につなぐ（`client.New(server.New(…))`）: HTTP の層は、通らないので、二つの通信の例外は、`throws` に出るが、起きない。「口を一つ欠いた実装が、コンパイルできない」は、R6 のプラグインの部分の、段 2（基底 `go` の、単体テストの口）・段 3（`go-http` の、インテグレーションテストの口）と同じ分け方（サンプルは、口のメソッドの数を、リフレクションで数える。コンパイルそのものは、`plugins/go-design` の単体テスト。段の持ち主は `docs/requirements.md`「R6 の、プラグインの部分」）
      *
      * 別の案: 操作の op を、`server` の名前空間の、別の op として書く（単位が増えない。層が、名前空間で分かれない）。人が、HTTP を通すクライアント（`client.ServerOps` を満たす型）を書いて、ハンドラにつなぐ
      */
