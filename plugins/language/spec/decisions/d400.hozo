@@ -3188,7 +3188,10 @@ namespace hozo.decisions {
      * | union | アームの型。例外の集合なら、要素の例外 |
      * | exception | 引数の型 |
      * | 分類 | 対象の型（対象が op なら、その op。状態なら、その状態の型）、ケースの `as` の型 |
-     * | デコレータ | 引数の型、節（`throws`、`catches`）の例外。別名なら、指すデコレータ |
+     * | デコレータ | 引数の型、節（`throws`、`catches`）の例外、付ける先と引数の `case of` が名指しする分類と型。別名なら、指すデコレータ |
+     *
+     * 型の中の型（`T[]`、`T?`、絞り込んだ型 `T on C.K` の `T` と `C`）は、辿る。その場で書いた model（`union U { A: { x: T; }; }` の `{ x: T; }`）は、
+     * 持ち主の宣言の一部で、そのフィールドの型は、持ち主が見せる宣言に数える。
      *
      * 見せる宣言に、数えないもの:
      *
@@ -3226,7 +3229,7 @@ namespace hozo.decisions {
      *   （決定 LANG_ADR463）。`export` の op が、`export` のない型を、引数、戻り値、例外に使うときの扱いは、決まっていなかった: 読む側の
      *   プロジェクトは、その op を呼べても、引数や結果の型を、名前で書けない。
      * @adr.consequence 別のプロジェクトから見えるものは、宣言の `export` の印だけで決まる。`export` の op を持つ仕様は、その op が見せる
-     *   型、例外、分類に、`export` を書く。`export` の別名が、`export` のないデコレータを指す仕様も、断られる。
+     *   型、例外、分類に、`export` を書く。
      * @adr.alternative `export` の op が使う型は、`export` がなくても、別のプロジェクトから見えるものとする: 見えるものを知るのに、op の
      *   引数、戻り値、例外を、辿ることになる。型の `export` は、op が使わない型を見せるときにだけ、意味を持つ
      * @adr.alternative 断らず、見えないままにする: 誤りが、宣言したプロジェクトではなく、読む側のプロジェクトで出る
@@ -3239,12 +3242,12 @@ namespace hozo.decisions {
 
     /**
      * IR は、宣言の `export` を、宣言ごとの `exported`（真偽）で運ぶ。持つのは、`export` を付けられる宣言: `Op`、`Model`、`Scalar`、`Union`、
-     * `Exception`、`Classify`、`Decorator`。`export` を付けられない宣言（`State`、`Effect`、`Read`）は、持たない。IR の版は、0.35。
+     * `Exception`、`Classify`、`Decorator`。`export` を付けられない宣言（`State`、`Effect`、`Read`、`Ambient`）は、持たない。IR の版は、0.35。
      *
      * @adr.context IR が `export` を運ぶのは、op だけだった（`Op.exported`）。型とデコレータの `export`（決定 LANG_ADR463、LANG_ADR490）は、
      *   構文木にだけあり、IR を読む検査（`Rule.NS_REQ6`。決定 LANG_ADR491）と、プラグインからは、見えなかった。
-     * @adr.consequence IR を読む検査とプラグインは、どの宣言が、別のプロジェクトに見えるかを、`exported` で知る。IR の JSON の、上の
-     *   六つの種類の宣言に、鍵 `exported` が増える。
+     * @adr.consequence IR を読む検査とプラグインは、どの宣言が、別のプロジェクトに見えるかを、`exported` で知る。IR の JSON の、`Op` のほかの
+     *   六つ（`Model`、`Scalar`、`Union`、`Exception`、`Classify`、`Decorator`）に、鍵 `exported` が増える。
      * @adr.alternative `export` の宣言の名前の一覧を、`Program` に一つ持つ: 宣言を見ている所から、別の一覧を引くことになる。op の
      *   `Op.exported` と、形が二つになる
      */
