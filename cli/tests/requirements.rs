@@ -488,6 +488,143 @@ impl Requirements for Cli {
                  4 errors, 2 warnings\n",
             );
         });
+
+        t.case(
+            "glob の最後の要素が ** なら、その下の、すべてのファイルに合う",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"spec/**\"]\n")
+                    .file("spec/a.hozo", "")
+                    .file("spec/x/b.txt", "")
+                    .file("spec/x/y/c.hozo", "")
+                    .file("spec/.d", "")
+                    .file("other/e.hozo", "")
+                    .file("spec.hozo", "");
+                p.build(vec![]).assert_parsed_paths(&[
+                    "spec/.d",
+                    "spec/a.hozo",
+                    "spec/x/b.txt",
+                    "spec/x/y/c.hozo",
+                ]);
+            },
+        );
+
+        t.case(
+            "glob が ** だけなら、作業ディレクトリの下の、すべてのファイルに合う",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"**\"]\n")
+                    .file("a.txt", "")
+                    .file("d/b", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&["a.txt", "d/b", "hozo.toml"]);
+            },
+        );
+
+        t.case(
+            "名前が . で始まるディレクトリも、メタ文字に合う（*/x.hozo は .hidden/x.hozo に合う）",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"*/x.hozo\"]\n")
+                    .file(".hidden/x.hozo", "")
+                    .file("seen/x.hozo", "")
+                    .file("x.hozo", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&[".hidden/x.hozo", "seen/x.hozo"]);
+            },
+        );
+
+        t.case(
+            "名前が . で始まるファイルも、メタ文字に合う（*.hozo は .a.hozo に合う）",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", "[hozo]\nsources = [\"*.hozo\", \"spec/*\"]\n")
+                    .file(".a.hozo", "")
+                    .file("a.hozo", "")
+                    .file(".hozo", "")
+                    .file("spec/.b", "")
+                    .file("spec/b", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&[".a.hozo", ".hozo", "a.hozo", "spec/.b", "spec/b"]);
+            },
+        );
+
+        t.case(
+            "名前が . で始まるファイルも、メタ文字 ? と […] に合う",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"?b.hozo\", \"[.c]d.hozo\"]\n",
+                )
+                .file(".b.hozo", "")
+                .file("xb.hozo", "")
+                .file("b.hozo", "")
+                .file(".d.hozo", "")
+                .file("cd.hozo", "")
+                .file("xd.hozo", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&[".b.hozo", ".d.hozo", "cd.hozo", "xb.hozo"]);
+            },
+        );
+
+        t.case("順序: 鍵がすべて同じで、重さだけが違う診断は、渡した順のまま", || {
+            let e = || error("SYN_REQ3", "同じ", Some("f.hozo"), at(3, 1));
+            let w = || warning("SYN_REQ3", "同じ", Some("f.hozo"), at(3, 1));
+            Project::new().build(vec![e(), w()]).assert_failed(
+                1,
+                "f.hozo:3:1: error[SYN_REQ3]: 同じ\nf.hozo:3:1: warning[SYN_REQ3]: 同じ\n1 error, 1 warning\n",
+            );
+            Project::new().build(vec![w(), e()]).assert_failed(
+                1,
+                "f.hozo:3:1: warning[SYN_REQ3]: 同じ\nf.hozo:3:1: error[SYN_REQ3]: 同じ\n1 error, 1 warning\n",
+            );
+            Project::new().build(vec![w(), e(), w(), e(), e()]).assert_failed(
+                1,
+                "f.hozo:3:1: warning[SYN_REQ3]: 同じ\nf.hozo:3:1: error[SYN_REQ3]: 同じ\n\
+                 f.hozo:3:1: warning[SYN_REQ3]: 同じ\nf.hozo:3:1: error[SYN_REQ3]: 同じ\n\
+                 f.hozo:3:1: error[SYN_REQ3]: 同じ\n3 errors, 2 warnings\n",
+            );
+        });
+
+        // text の行は、範囲の終わりを出さないので、終わりだけが違う二つは、行が同じになり、順が見えない。
+        // 重さも違える: 終わりで並べる実装なら、どちらかの組で、順が入れ替わる。
+        t.case("順序: 鍵がすべて同じで、範囲の終わり（と重さ）が違う診断は、渡した順のまま", || {
+            let error_first = "f.hozo:3:1: error[SYN_REQ3]: 同じ\nf.hozo:3:1: warning[SYN_REQ3]: 同じ\n1 error, 1 warning\n";
+            let warning_first = "f.hozo:3:1: warning[SYN_REQ3]: 同じ\nf.hozo:3:1: error[SYN_REQ3]: 同じ\n1 error, 1 warning\n";
+            let short = span((3, 1), (3, 2));
+            let long = span((3, 1), (4, 9));
+            let e = |r: &Option<Range>| error("SYN_REQ3", "同じ", Some("f.hozo"), r.clone());
+            let w = |r: &Option<Range>| warning("SYN_REQ3", "同じ", Some("f.hozo"), r.clone());
+            Project::new().build(vec![e(&short), w(&long)]).assert_failed(1, error_first);
+            Project::new().build(vec![e(&long), w(&short)]).assert_failed(1, error_first);
+            Project::new().build(vec![w(&short), e(&long)]).assert_failed(1, warning_first);
+            Project::new().build(vec![w(&long), e(&short)]).assert_failed(1, warning_first);
+        });
+
+        t.case(
+            "順序: 鍵がすべて同じなら、設定の診断が、解析の診断より先",
+            || {
+                let p = Project::new();
+                p.file("hozo.toml", BROKEN_TOML);
+                // 設定の診断のメッセージ（文面は、仕様が決めていない）を、一度走らせて、表示から取る
+                let alone = p.build(vec![]);
+                let line = alone.stderr.split('\n').next().unwrap().to_string();
+                assert!(
+                    line.starts_with(CONFIG_LINE) && line.len() > CONFIG_LINE.len(),
+                    "{alone:?}"
+                );
+                let message = &line[CONFIG_LINE.len()..];
+                // 解析が、鍵（ファイル、位置なし、コード、メッセージ）の同じ warning を返す
+                let got = p.build(vec![warning("CFG_REQ3", message, Some("hozo.toml"), None)]);
+                got.assert_failed(
+                    2,
+                    &format!(
+                        "{line}\nhozo.toml: warning[CFG_REQ3]: {message}\n1 error, 1 warning\n"
+                    ),
+                );
+            },
+        );
     }
 
     fn cli_req12(&self, t: &mut Suite) {
