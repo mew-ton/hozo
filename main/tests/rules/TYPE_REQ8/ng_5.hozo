@@ -1,4 +1,4 @@
-// TYPE_REQ8（main/docs/types.md「match の型」の 5.1。決定 MAIN_ADR415）: 省略可能な型の中の絞り込みは、捨てない。要素の絞り込みを
+// TYPE_REQ8（main/docs/types.md「match の型」の 5.1。決定 LANG_ADR487）: 省略可能な型の中の絞り込みは、捨てない。要素の絞り込みを
 // 捨てても、そろわない並びのアームも、断る
 namespace a {
   classify Greeting of string { Custom; Standard; }

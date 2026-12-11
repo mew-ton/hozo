@@ -1,4 +1,4 @@
-// MATCH_REQ3（main/docs/check.md「classify / match」。文法で閉じる）: アームの本体には、ブロックを書ける（決定 MAIN_ADR336）。
+// MATCH_REQ3（main/docs/check.md「classify / match」。文法で閉じる）: アームの本体には、ブロックを書ける（決定 LANG_ADR421）。
 // ブロックの中には、どの文も書ける
 namespace a {
   model M { id: string; }

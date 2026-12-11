@@ -1,8 +1,8 @@
 {
   "tests": [
-    {"name": "hozo.valid.Requirement.VALID_REQ3", "file": "internal/spec/validtest/design.go", "lines": {"start": 43, "end": 43}},
-    {"name": "hozo.valid.Requirement.VALID_REQ4", "file": "internal/spec/validtest/design.go", "lines": {"start": 46, "end": 46}},
-    {"name": "hozo.valid.Requirement.VALID_REQ5", "file": "internal/spec/validtest/design.go", "lines": {"start": 49, "end": 49}},
-    {"name": "hozo.valid.Requirement.VALID_REQ6", "file": "internal/spec/validtest/design.go", "lines": {"start": 52, "end": 52}}
+    {"name": "hozo.valid.Requirement.VALID_REQ3", "file": "internal/spec/validtest/design.go", "lines": {"start": 45, "end": 45}},
+    {"name": "hozo.valid.Requirement.VALID_REQ4", "file": "internal/spec/validtest/design.go", "lines": {"start": 48, "end": 48}},
+    {"name": "hozo.valid.Requirement.VALID_REQ5", "file": "internal/spec/validtest/design.go", "lines": {"start": 51, "end": 51}},
+    {"name": "hozo.valid.Requirement.VALID_REQ6", "file": "internal/spec/validtest/design.go", "lines": {"start": 54, "end": 54}}
   ]
 }

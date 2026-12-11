@@ -4,14 +4,14 @@
 /** 担当者。誰が、どの仕事をしてよいか */
 namespace staff {
   /** 担当者の識別子 */
-  scalar MemberId extends string;
+  export scalar MemberId extends string;
 
   /** パスワード（平文。入力でだけ使う） */
   @valid.length(min: 8, max: 128)
-  scalar Password extends string;
+  export scalar Password extends string;
 
   /** 担当者 */
-  model Member {
+  export model Member {
     @db.key    id: MemberId;
     @db.unique loginName: string;
     name: string;
@@ -26,12 +26,12 @@ namespace staff {
   }
 
   /** 外に見せる担当者（ハッシュを持たない） */
-  model PublicMember extends Member {
+  export model PublicMember extends Member {
     override hash: never;
   }
 
   /** ログインセッション */
-  model Session {
+  export model Session {
     @db.key token: type.Token;
     @db.ref(Member) memberId: MemberId;
     expiresAt: datetime;
@@ -45,7 +45,7 @@ namespace staff {
 
   /** ログイン名かパスワードが一致しない */
   @http.status(401)
-  exception InvalidCredentials;
+  export exception InvalidCredentials;
 
   // ---- 状態に触れるもの ----
 
@@ -121,7 +121,7 @@ namespace staff {
   // ---- ログイン ----
 
   /** ログインの結果 */
-  model LoggedIn {
+  export model LoggedIn {
     member: PublicMember;
     token: type.Token;
   }

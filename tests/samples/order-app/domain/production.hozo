@@ -4,10 +4,10 @@
 /** 製作。注文を受けてから作るものの仕事 */
 namespace production {
   /** 製作の仕事の識別子 */
-  scalar JobId extends string;
+  export scalar JobId extends string;
 
   /** 製作の仕事 */
-  model Job {
+  export model Job {
     @db.key id: JobId;
     orderId: type.OrderId;
     line: type.LineId;
@@ -45,15 +45,15 @@ namespace production {
 
   /** その仕事は、ない */
   @http.status(404)
-  exception NoJob;
+  export exception NoJob;
 
   /** まだ手を付けていない仕事ではない */
   @http.status(409)
-  exception NotQueued;
+  export exception NotQueued;
 
   /** 作っている途中の仕事ではない */
   @http.status(409)
-  exception NotInProduction;
+  export exception NotInProduction;
 
   // ---- 状態に触れるもの ----
 

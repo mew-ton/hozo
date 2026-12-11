@@ -497,7 +497,7 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 		if s.Call == nil {
 			return nil, false
 		}
-		// 値を返す呼び出しも、文として書ける。値は、捨てる（決定 MAIN_ADR179）
+		// 値を返す呼び出しも、文として書ける。値は、捨てる（決定 LANG_ADR305）
 		t, call, ok := a.evalCall(w, s.Call, nil)
 		a.checkWIRE9(w, t, s.Span, last)
 		if !ok {
@@ -508,7 +508,7 @@ func (a *analyzer) lowerStmt(w *wiring, s ast.Stmt, last bool) (ir.Statement, bo
 		if s.Match == nil {
 			return nil, false
 		}
-		// 値を持つ match も、文として書ける。値は、捨てる（決定 MAIN_ADR334）
+		// 値を持つ match も、文として書ける。値は、捨てる（決定 LANG_ADR419）
 		t, m := a.evalMatch(w, s.Match, nil, false)
 		a.checkWIRE9(w, t, s.Span, last)
 		return ir.MatchStmt{Match: m, Span: a.irSpan(s.Span)}, true
@@ -567,7 +567,7 @@ func (a *analyzer) lowerTry(w *wiring, s *ast.TryStmt) ir.Statement {
 	switch {
 	case s.By != nil:
 		m := &ast.Match{Span: s.CatchSpan, Subject: &ast.NameAtom{Span: s.Name.Span, Name: ast.QualifiedName{Span: s.Name.Span, Segments: []ast.Ident{s.Name}}}, Classifier: *s.By, Arms: s.Arms}
-		// アームの値は、match の文と同じに、捨てる（決定 MAIN_ADR334。catch (e by C) は catch (e) { match (e by C) { … } } の短い書き方）
+		// アームの値は、match の文と同じに、捨てる（決定 LANG_ADR419。catch (e by C) は catch (e) { match (e by C) { … } } の短い書き方）
 		t, im := a.evalCaughtMatch(w, m, e, false, nil, false)
 		f.never = t.kind == etNever
 		out.Catch.Body = []ir.Statement{ir.MatchStmt{Match: im, Span: a.irSpan(s.CatchSpan)}}
@@ -642,7 +642,7 @@ func (a *analyzer) evalCaughtMatch(w *wiring, m *ast.Match, e *binding, stmt boo
 	if class != nil {
 		rest = a.checkArmCases(class, m)
 	}
-	// アームの中で、受けた例外の値を読めるように、アームが受けるケースの例外を、スコープに置く（決定 MAIN_ADR332）
+	// アームの中で、受けた例外の値を読めるように、アームが受けるケースの例外を、スコープに置く（決定 LANG_ADR417）
 	each := func(arm *ast.MatchArm) func() {
 		prev, had := w.scope.caughtArms[e.name]
 		if class != nil {
@@ -726,6 +726,19 @@ func (a *analyzer) declareVal(w *wiring, b *binding, what string) bool {
 		a.errorf("WIRE_REQ4", b.span, "%s は既に%sの名前（見えている名前と同じ名前は、%sに使えない）", b.name, kind, what).Related = []diag.Related{related(prev.span, "最初の定義")}
 		return false
 	}
+	// 見えている名前と、大文字・小文字と _ だけが違う（Rule.RES_REQ12）。相手は、いちばん先に書いたもの
+	var near *binding
+	visible := append([]map[string]*binding{w.scope.params}, w.scope.frames...)
+	for _, frame := range visible {
+		for name, prev := range frame {
+			if foldName(name) == foldName(b.name) && (near == nil || prev.span.Start < near.span.Start) {
+				near = prev
+			}
+		}
+	}
+	if near != nil {
+		a.reportMemberName("配線の中の名前", memberName{b.name, b.span}, memberName{near.name, near.span}, false)
+	}
 	b.loops = len(w.loops)
 	w.scope.frames[len(w.scope.frames)-1][b.name] = b
 	if !b.isLoopVar && !b.caught {
@@ -802,7 +815,7 @@ func (a *analyzer) valueOf(w *wiring, b *binding, name string, value ast.Expr) (
 
 // fillUntyped は、型を書かない val に入れる式の型 t を、val の型にする。分かれ道（match のアーム、try と catch）の別の道が、もう、
 // 値を入れていれば（一つの道が入れるのは、一度だけ: WIRE_REQ11）、その式の型と等しいこと（main/docs/types.md「等しい」）。
-// 等しくなければ TYPE_REQ16: val の型を、道ごとの式の型から、導かない（決定 MAIN_ADR406）。
+// 等しくなければ TYPE_REQ16: val の型を、道ごとの式の型から、導かない（決定 LANG_ADR478）。
 func (a *analyzer) fillUntyped(b *binding, name string, t exprType, span source.Span) {
 	first, differs := b.fill(t, span)
 	if first == nil {
@@ -820,7 +833,7 @@ func (a *analyzer) fillUntyped(b *binding, name string, t exprType, span source.
 
 // collectUntyped は、型を書かない val に集める式の、要素としての型（リテラルの式は、対応する核の型。式ごとに決まり、書く順に
 // よらない）を、その val に集める、型の分かった最初の式のものと比べる。等しくなければ TYPE_REQ16: val の型を、集める式の型から、
-// 導かない（決定 MAIN_ADR407）。val の型は、finishCollect が入れる。
+// 導かない（決定 LANG_ADR479）。val の型は、finishCollect が入れる。
 func (a *analyzer) collectUntyped(b *binding, name string, t exprType, span source.Span) {
 	if t.kind == etLiteral {
 		t = valueType(t.typ)
@@ -2173,8 +2186,8 @@ func (a *analyzer) writtenType(c *ir.Classify, cases []string, state string) ir.
 }
 
 // dropNarrowing は、match の型をそろえるときに、絞り込みを捨てた型（main/docs/types.md「match の型」の 5.1 のやり直しと、6 の、
-// 渡せない本体があれば替える先。決定 MAIN_ADR415）:
-// 絞り込んだ型 U on C.K は U（決定 MAIN_ADR409）、並びは、要素に同じことをした並び（決定 MAIN_ADR413）。ほかの型は、そのまま
+// 渡せない本体があれば替える先。決定 LANG_ADR487）:
+// 絞り込んだ型 U on C.K は U（決定 LANG_ADR481）、並びは、要素に同じことをした並び（決定 LANG_ADR485）。ほかの型は、そのまま
 // （省略可能な型の中の絞り込みは、捨てない）。
 func dropNarrowing(t ir.Type) ir.Type {
 	switch x := t.(type) {
@@ -2266,7 +2279,7 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 		}
 		if t == nil {
 			// 絞り込みを捨てた型で、同じことをする（T on C.A と T on C.B のアームは T にそろう）。並びなら、要素の絞り込みも
-			// 捨てる（決定 MAIN_ADR415）
+			// 捨てる（決定 LANG_ADR487）
 			for _, cand := range typed {
 				wide := dropNarrowing(cand.typ.typ)
 				all := true
@@ -2305,9 +2318,9 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 		t = stripOptional(ret.returns)
 	}
 	// 6. リテラルとレコードリテラルの本体は T に渡せること。型の決まった本体から決めた T が、絞り込んだ型で、渡せない本体があれば、
-	// 絞り込みを捨てた型に替えてから、確かめる（リテラルとレコードリテラルは、絞り込んだ型の位置に渡せない。決定 MAIN_ADR409）。
+	// 絞り込みを捨てた型に替えてから、確かめる（リテラルとレコードリテラルは、絞り込んだ型の位置に渡せない。決定 LANG_ADR481）。
 	// T が、要素が絞り込んだ型の並びのときも、同じに、要素の絞り込みを捨てた並びに替える（型の決まらない並びのリテラルの本体
-	// [none] を、渡せるように。並びのリテラルそのものの型は、変えない。決定 MAIN_ADR413）。
+	// [none] を、渡せるように。並びのリテラルそのものの型は、変えない。決定 LANG_ADR485）。
 	// op の returns か、書いた型から決めた T（5.3）は、替えない
 	untyped := append(append([]armResult{}, literals...), records...)
 	if wide := dropNarrowing(t); fromTyped && !ir.TypeEqual(wide, t) {
@@ -2328,7 +2341,7 @@ func (a *analyzer) matchType(arms []armResult, m *ast.Match, ret *returnContext,
 		}
 	}
 	// 7. none の本体があれば optional(T)。T が、絞り込んだ省略可能な型（U? on C.K）なら、絞り込みを捨てた U?:
-	// none のアームを通った値が、ケース K にあるとは言えない（決定 MAIN_ADR412）
+	// none のアームを通った値が、ケース K にあるとは言えない（決定 LANG_ADR484）
 	if hasNone {
 		if _, optional := uncase(t).(ir.OptionalType); optional {
 			return valueType(uncase(t))

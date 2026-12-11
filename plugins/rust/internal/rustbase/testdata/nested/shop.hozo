@@ -3,7 +3,7 @@
 
 /** 店 */
 namespace shop {
-  model Item { name: string; }
+  export model Item { name: string; }
   // 状態を持たない名前空間の Impl: フィールドがなく、new は、引数を取らない
   export fn open() {
   }
@@ -13,7 +13,7 @@ namespace shop {
 // pub mod admin { pub mod audit; } と宣言する
 /** 監査 */
 namespace shop.admin.audit {
-  model Entry { item: shop.Item; note: shop.stock.Note?; }
+  export model Entry { item: shop.Item; note: shop.stock.Note?; }
   state entries: list<Entry>;
   read fn all(): Entry[] reads entries;
   export fn list(): Entry[] {
@@ -23,7 +23,7 @@ namespace shop.admin.audit {
 
 /** 在庫 */
 namespace shop.stock {
-  model Note { text: string; }
+  export model Note { text: string; }
 }
 
 // shop.stock を挟むので、shop の mod.rs ではなく、shop.stock の mod.rs が宣言する

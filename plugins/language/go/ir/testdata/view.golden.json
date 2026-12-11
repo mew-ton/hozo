@@ -1,5 +1,5 @@
 {
-  "version": "0.34",
+  "version": "0.35",
   "viewer": "browser",
   "config": {
     "index": 1,
@@ -133,7 +133,7 @@
     ]
   },
   "program": {
-    "version": "0.34",
+    "version": "0.35",
     "namespaces": [
       {
         "name": "",
@@ -234,6 +234,7 @@
                 "col": 2
               }
             },
+            "exported": false,
             "subject": {
               "kind": "states",
               "states": [
@@ -418,6 +419,7 @@
                 "col": 30
               }
             },
+            "exported": false,
             "base": {
               "kind": "core",
               "name": "string"
@@ -465,6 +467,7 @@
                 "col": 30
               }
             },
+            "exported": false,
             "base": {
               "kind": "core",
               "name": "string"
@@ -494,6 +497,7 @@
                 "col": 2
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "id",
@@ -666,6 +670,7 @@
                 "col": 40
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "id",
@@ -735,6 +740,7 @@
                 "col": 40
               }
             },
+            "exported": false,
             "fields": [],
             "index": {
               "name": "name",
@@ -774,6 +780,7 @@
                 "col": 2
               }
             },
+            "exported": false,
             "variant": "arms",
             "arms": [
               {
@@ -837,6 +844,7 @@
                 "col": 30
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "userName",
@@ -875,6 +883,7 @@
                 "col": 30
               }
             },
+            "exported": false,
             "params": []
           },
           {
@@ -912,6 +921,7 @@
                 "col": 60
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "message",
@@ -1043,6 +1053,7 @@
                 "col": 40
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "reason",
@@ -1371,6 +1382,7 @@
                 "col": 2
               }
             },
+            "exported": false,
             "variant": "set",
             "arms": [],
             "members": [
@@ -1419,6 +1431,7 @@
                 "col": 2
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -1484,6 +1497,7 @@
                 "col": 105
               }
             },
+            "exported": false,
             "subject": {
               "kind": "op",
               "op": "server.findUser",
@@ -1588,6 +1602,7 @@
                 "col": 110
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -1726,6 +1741,7 @@
                 "col": 80
               }
             },
+            "exported": false,
             "subject": {
               "kind": "exception"
             },
@@ -1784,6 +1800,7 @@
                 "col": 51
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -1842,6 +1859,7 @@
                 "col": 2
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "times",
@@ -1954,6 +1972,7 @@
                 "col": 50
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [],
@@ -2007,6 +2026,7 @@
                 "col": 50
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "table",
@@ -2047,6 +2067,7 @@
                 "col": 51
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "column",
@@ -2092,6 +2113,7 @@
                 "col": 140
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "table",

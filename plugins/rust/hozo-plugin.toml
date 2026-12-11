@@ -1,9 +1,9 @@
-# Rust の基底 rust のマニフェスト（決定 RUST_ADR1。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# Rust の基底 rust のマニフェスト（持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "rust"
 # このディレクトリの main パッケージを、WASM（GOOS=wasip1 GOARCH=wasm）にビルドしたもの。リポジトリには、入れない: テストと
 # make build が、自分でビルドする（docs/testing.md「プラグインの WASM」）。Go の基底 go（plugins/go/hozo-plugin.toml）と同じ
 wasm     = "plugin.wasm"
-protocol = "0.34"
+protocol = "0.35"
 
 # 提供するトランスパイラは rust の一つ。requires を持たない（基底）。言語 rust を定める。語彙は提供せず、どの語彙も読まない
 # （interprets を持たない。plugins/rust/spec/rust.hozo の Requirement.RUST_REQ9）。seams も持たない。

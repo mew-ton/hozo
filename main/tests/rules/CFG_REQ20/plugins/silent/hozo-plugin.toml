@@ -1,4 +1,4 @@
 # テストの fixture: 語彙を配らないプラグイン（vocabulary を持たない）。中身は、にせもの（main/tests/rules_test.go の placeFakes）
 name     = "silent"
 wasm     = "plugin.wasm"
-protocol = "0.34"
+protocol = "0.35"

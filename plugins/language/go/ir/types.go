@@ -351,7 +351,7 @@ type EntryTargetKindClassify struct{}
 
 // Program は IR 全体（plugins/language/docs/ir.md「Program」）。namespaces の先頭はグローバル（name が ""）の Namespace。並びは plugins/language/docs/ir.md「原則」の「宣言の順序は出現順」に従う
 type Program struct {
-	// この文書の版（今は "0.34"）
+	// この文書の版（今は "0.35"）
 	Version string `json:"version"`
 	// 名前空間の列。グローバルは name "" として先頭
 	Namespaces []Namespace `json:"namespaces"`
@@ -503,6 +503,8 @@ type Model struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// `export` が付いているか（main/docs/check.md「export」）
+	Exported bool `json:"exported"`
 	// フィールドの列。継承した model なら、受け継いだ分も入れた展開済みの並び（main/docs/types.md「継承した model」の「フィールド」）。インデックスの model なら空
 	Fields []Field `json:"fields"`
 	// インデックスの model のインデックス（`model Attrs { [name: string]: string[]; }`。main/docs/types.md「インデックスの model」）。ふつうの model なら、ない
@@ -556,6 +558,8 @@ type Scalar struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// `export` が付いているか（main/docs/check.md「export」）
+	Exported bool `json:"exported"`
 	// core か、別の scalar への ref
 	Base Type `json:"base"`
 }
@@ -569,8 +573,10 @@ type Union struct {
 	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
-	Span    Span         `json:"span"`
-	Variant UnionVariant `json:"variant"`
+	Span Span `json:"span"`
+	// `export` が付いているか（main/docs/check.md「export」）
+	Exported bool         `json:"exported"`
+	Variant  UnionVariant `json:"variant"`
 	// variant が arms のときのアーム
 	Arms []UnionArm `json:"arms"`
 	// variant が set のときのメンバー。メンバーがユニオンなら展開済み
@@ -621,6 +627,8 @@ type Exception struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// `export` が付いているか（main/docs/check.md「export」）
+	Exported bool `json:"exported"`
 	// 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は空（JSON では []）
 	Params []OpParam `json:"params"`
 	// 形（`exception X(…): T { … }` の T）の model の FQN（main/docs/check.md「例外の形と本体」）。形と本体を省いた例外は、ない: 形は、params を、同じ名前と型のフィールドにしたもの
@@ -742,6 +750,8 @@ type Classify struct {
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
 	Span Span `json:"span"`
+	// `export` が付いているか（main/docs/check.md「export」）
+	Exported bool `json:"exported"`
 	// 対象。値の分類なら型（TypeSubject）、op の分類なら op（OpSubject）、状態の分類なら基底の状態（StatesSubject）
 	Subject ClassifySubject `json:"subject"`
 	// 宣言したケースのすべて（宣言順）。分類は閉じていて、名前のないケースはない（main/docs/check.md「閉じた分類」）
@@ -822,8 +832,10 @@ type Decorator struct {
 	// 付いたデコレータ（書かれた順。plugins/language/docs/ir.md「デコレータの適用」）
 	Decorators []Application `json:"decorators"`
 	// 宣言の位置
-	Span   Span    `json:"span"`
-	Params []Param `json:"params"`
+	Span Span `json:"span"`
+	// `export` が付いているか（main/docs/check.md「export」）
+	Exported bool    `json:"exported"`
+	Params   []Param `json:"params"`
 	// 関数に付けるデコレータ（`decorator fn`。main/docs/grammar.md「decorator の宣言」）か。真なら targets は ["op"]。
 	// 節（throws / catches / reads / effects）と body を持てるのは、fn が真の宣言だけ
 	Fn bool `json:"fn"`

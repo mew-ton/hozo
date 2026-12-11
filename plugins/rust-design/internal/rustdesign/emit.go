@@ -24,7 +24,6 @@ const (
 	codeFlowShape    = "RUSTDESIGN_REQ12" // フローが、本体を持たない（葉）、または never を返す
 	codeFlowCalls    = "RUSTDESIGN_REQ13" // フローの配線が、操作の op（@prd.usecase.of の付いた op）でないものを呼ぶ
 	codeFlowHome     = "RUSTDESIGN_REQ14" // フローを持つ名前空間に、@prd.usecase.of の付いた op がある
-	codeFlowCase     = "RUSTDESIGN_REQ15" // 二つのフローの <Op>FlowCase が、同じ名前になる
 )
 
 // 読む語彙（plugins/rust-design/hozo-plugin.toml の interprets）。
@@ -65,7 +64,7 @@ func Emit(req *sdk.TranspileRequest) (*Output, error) {
 
 	classes := g.requirementClasses(req) // RUSTDESIGN_REQ5
 	g.checkMethods(classes)              // RUSTDESIGN_REQ6
-	flows := g.flows()                   // RUSTDESIGN_REQ11〜RUSTDESIGN_REQ15
+	flows := g.flows()                   // フローの診断も、ここで出す
 	if len(g.errs) > 0 {
 		return &Output{Errors: g.errs}, nil
 	}
@@ -331,7 +330,7 @@ func (f *flow) fields() []string {
 	return names
 }
 
-// flows は、N の単位の対象の op を宣言順に見て、フローを集め（約束 prd.contracts.FlowTests.Flows）、診断（RUSTDESIGN_REQ11〜RUSTDESIGN_REQ15）を
+// flows は、N の単位の対象の op を宣言順に見て、フローを集め（約束 prd.contracts.FlowTests.Flows）、診断（コードは、このファイルの頭の code… の定数）を
 // 集める。
 func (g *generator) flows() []flow {
 	files := map[string]bool{}
@@ -339,7 +338,6 @@ func (g *generator) flows() []flow {
 		files[f] = true
 	}
 	var flows []flow
-	types := map[string]string{} // <Op>FlowCase → それを持つフロー
 	for _, d := range g.ns.Decls {
 		op, ok := ir.As[ir.Op](d)
 		if !ok || !files[op.Span.File] || !has(ir.Base(*op), businessFlow) {
@@ -361,12 +359,6 @@ func (g *generator) flows() []flow {
 		// RUSTDESIGN_REQ13
 		if op.Body != nil {
 			g.checkCalls(op)
-		}
-		// RUSTDESIGN_REQ15
-		if prev, dup := types[f.caseType()]; dup {
-			g.errorf(codeFlowCase, op.Name, "フロー %s のケースの型 %s が、フロー %s のケースの型と当たる（直すのは仕様の名前）", op.Name, f.caseType(), prev)
-		} else {
-			types[f.caseType()] = op.Name
 		}
 	}
 	if len(flows) == 0 {

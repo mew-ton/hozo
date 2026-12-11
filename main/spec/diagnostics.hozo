@@ -1,4 +1,4 @@
-// Hozo 自身の仕様（決定 MAIN_ADR146、REPO_ADR51、MAIN_ADR160、MAIN_ADR291、MAIN_ADR327）。本体の規則を、要求として持つ名前空間 hozo.diagnostics の、印。
+// Hozo 自身の仕様（決定 MAIN_ADR146、REPO_ADR51、MAIN_ADR160、LANG_ADR384、LANG_ADR412）。本体の規則を、要求として持つ名前空間 hozo.diagnostics の、印。
 // **本体の規則の持ち主は、この名前空間の、要求の分類のケースと、断り方の例外**（main/spec/diagnostics/ の下の、分類ごとのファイル）。
 // 書き方は plugins/language/docs/requirements.md「誤りは、要求に反した例外」:
 //   - エラーコードは、要求のケースの名前（RES_REQ1）。条件は、ケースの説明。形を決めた決定は、ケースの @adr.decided が指す。

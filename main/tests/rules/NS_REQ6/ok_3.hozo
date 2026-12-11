@@ -1,0 +1,13 @@
+// NS_REQ6: export の union、分類、デコレータが見せる宣言も、export を持つ
+namespace a {
+  export model Card { number: string; }
+  export model Bank { account: string; }
+  export union Payment { card: Card; bank: Bank; }
+  export classify Method of Payment { ByCard: Payment as Card; ByBank: Payment as Bank; }
+  export exception Denied;
+
+  @hint export decorator labeled(kind: Card) for model;
+  export decorator fn guarded(): throws Denied prevents effects;
+  @hint export decorator note(text: string) for model;
+  export decorator noted = note("確かめた");
+}

@@ -1,16 +1,16 @@
 // 型に依らない形の確かめ（plugins/language/docs/requirements.md「出力を推論しない」）の一つ目: 核の型、省略可能でないフィールド、
 // 引数のない例外、戻り値のある op。uniformb/app.hozo と、型だけが違う。
 namespace app {
-  model Paging { page: int; q: string; }
-  model Meta { tenant: string; }
-  model Item { name: string; }
+  export model Paging { page: int; q: string; }
+  export model Meta { tenant: string; }
+  export model Item { name: string; }
 
   @http.status(404)
-  exception Missing;
+  export exception Missing;
   @http.status(409)
-  exception Clash;
+  export exception Clash;
 
-  model FindInput {
+  export model FindInput {
     @http.header("Authorization") token: string;
     @http.header trace: string;
     @http.query page: int;
@@ -24,7 +24,7 @@ namespace app {
   export fn find(in: FindInput): Item
     throws Missing;
 
-  model PutInput {
+  export model PutInput {
     @http.header @http.default("en") lang: string;
     @http.body item: Item;
     @http.body("memo") note: string;
@@ -35,7 +35,7 @@ namespace app {
   export fn put(in: PutInput): string
     throws Clash;
 
-  model AllInput {
+  export model AllInput {
     @http.headerObj meta: Meta;
     @http.queryObj paging: Paging;
     @http.bodyObj item: Item;

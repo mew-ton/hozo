@@ -1,5 +1,5 @@
 // plugins/go/spec/go.hozo の Requirement.GO_REQ8 の「値」の list、coalesce、ambient、caught の行、受ける側の型が union の match、
-// 値を捨てる呼び出しの文と、Requirement.GO_REQ4 の「exception」の、形と本体を持つ例外（決定 MAIN_ADR178〜MAIN_ADR180、MAIN_ADR328〜MAIN_ADR335、
+// 値を捨てる呼び出しの文と、Requirement.GO_REQ4 の「exception」の、形と本体を持つ例外（決定 LANG_ADR304〜LANG_ADR306、LANG_ADR413〜LANG_ADR420、
 // GO_ADR69、GO_ADR70）。各 op の上のコメントが、その op が確かめる行。op はどれも export（入口と型のパッケージ）。
 
 /** 新しい書き方 */
@@ -12,15 +12,15 @@ namespace app {
 
   union Level { Low: 1; High: 2; }
   model Body { level: Level; note: string; tags: string[]; }
-  model Dog { name: string; }
-  union Pet { D: Dog; Note: string; }
+  export model Dog { name: string; }
+  export union Pet { D: Dog; Note: string; }
 
   /** 形と本体を持つ例外。?? と、列挙のアームの値と、ambient と、並びのリテラル */
-  exception Broken(note: string?): Body {
+  export exception Broken(note: string?): Body {
     return { level: Level.High, note: note ?? fallback, tags: ["broken"] };
   }
   /** 引数のない、形と本体を持つ例外 */
-  exception Gone: Body {
+  export exception Gone: Body {
     return { level: Level.Low, note: fallback, tags: [] };
   }
   classify Failure of any exception {

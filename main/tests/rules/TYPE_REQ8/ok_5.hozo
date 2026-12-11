@@ -1,4 +1,4 @@
-// TYPE_REQ8（main/docs/types.md「match の型」の 5.1。決定 MAIN_ADR415）: 要素の絞り込みだけが違う並びのアームは、要素の絞り込みを
+// TYPE_REQ8（main/docs/types.md「match の型」の 5.1。決定 LANG_ADR487）: 要素の絞り込みだけが違う並びのアームは、要素の絞り込みを
 // 捨てた並びにそろう。当てはめる先のない並びのリテラルの要素も、同じ（「並びのリテラル」の 2）
 namespace a {
   classify Greeting of string { Custom; Standard; }

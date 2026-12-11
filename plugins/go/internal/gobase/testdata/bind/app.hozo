@@ -3,11 +3,11 @@
 
 /** 呼ばれる側。bind の位置を持つ op */
 namespace api {
-  scalar Token extends string;
-  model GetInput { token: Token?; id: string; }
-  model Auth { token: Token?; locale: string?; }
-  model NestedInput { auth: Auth; id: string; }
-  model Guest { token: Token?; id: string; }
+  export scalar Token extends string;
+  export model GetInput { token: Token?; id: string; }
+  export model Auth { token: Token?; locale: string?; }
+  export model NestedInput { auth: Auth; id: string; }
+  export model Guest { token: Token?; id: string; }
   /** 印。付いた op は純粋でなくなる */
   decorator fn remote();
 
@@ -21,7 +21,7 @@ namespace api {
 
 /** 呼ぶ側。状態を bind で埋める */
 namespace web {
-  scalar Locale extends string;
+  export scalar Locale extends string;
   /** 手元のトークン */
   state token: nullable<api.Token>;
   /** 表示の言語 */

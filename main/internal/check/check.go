@@ -88,6 +88,7 @@ func (c Checker) Check(p *ir.Program, cfg *config.Config) []diag.Diagnostic {
 	comp := newComputer(ix, r)
 	comp.computeAll()
 	checkNamespaces(comp, r)
+	checkExports(ix, r)
 	checkConfig(ix, cfg, r)
 	checkStates(ix, comp, r)
 	checkThrows(ix, comp, r)

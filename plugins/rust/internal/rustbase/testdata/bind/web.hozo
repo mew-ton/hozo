@@ -1,7 +1,7 @@
 // plugins/rust/spec/rust.hozo の Requirement.RUST_REQ22: bind の宣言を持つ名前空間は、断る（位置は、埋める状態）。
 
 namespace web {
-  scalar Token extends string;
+  export scalar Token extends string;
   state token: nullable<Token>;
   bind token to web.*;
   read fn current(): Token? reads token;

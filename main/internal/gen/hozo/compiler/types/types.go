@@ -25,7 +25,7 @@ type Position struct {
 	Col  int64 `json:"col"`
 }
 
-// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。項目の名前から、値の並びを引く。形を決めた、ほかの持ち主の決定: BROWSER_ADR3
+// DiagnosticData は指摘の、機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。項目の名前から、値の並びを引く。
 type DiagnosticData map[string][]string
 
 // Diagnostic は検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md）

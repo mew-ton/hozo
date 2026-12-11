@@ -1,17 +1,17 @@
 // GOHTTP_REQ12: 位置は op。
 namespace plain {
   // Validate を持つ model（制約の付いたフィールド）。置き場の単位は go-valid を並べていない
-  model In {
+  export model In {
     @valid.length(min: 1) @http.query name: string;
   }
   // Validate を持たない model
-  model Free {
+  export model Free {
     @http.query name: string?;
   }
 }
 
 namespace checked {
-  model In {
+  export model In {
     @valid.length(min: 1) @http.query name: string;
   }
 }
@@ -34,7 +34,7 @@ namespace app {
   export fn d(in: checked.In): string;
 
   // 自分の名前空間の model（自分の単位は go-valid を並べている。CFG_REQ12）
-  model Own {
+  export model Own {
     @valid.length(min: 1) @http.query name: string;
   }
   @http.get("/e")

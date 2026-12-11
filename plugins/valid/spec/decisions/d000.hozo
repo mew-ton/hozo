@@ -1,9 +1,9 @@
-// 語彙のプラグイン valid の決定の記録（VALID_ADR1〜VALID_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// 語彙のプラグイン valid の決定の記録（VALID_ADR1〜VALID_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** 語彙のプラグイン valid の決定。VALID_ADR1〜VALID_ADR8 */
+  /** 語彙のプラグイン valid の決定。VALID_ADR1〜VALID_ADR10 */
   classify Decision000 of never {
     /**
      * 配列の要素に制約を掛ける道は、一つ: 要素の型を scalar にして、そちらに付ける（`@valid.length(min: 1, max: 20) scalar Tag: string;` と、`@valid.length(max: 10) tags: Tag[];`）。`string[]` のままでは、要素の長さは、確かめられない（デコレータを付けられるのは、宣言だけで、型の式の途中には、付けられない）。要素向けのデコレータ（`@valid.each.length` の形）は、足さない: 語彙が増え、同じ制約を書く道が、二つになる。要素が `string` などのままの配列に `@valid.length` を付けても、warning は、出さない: 要素の数のつもりで、正しく書いた人にも、毎回出て、消す方法がない。意図と違うまま通ることへの手当ては、違反の文言の言い分け（GOVALID_ADR2）と、`valid.length` の説明（配列のフィールドに付けると、要素の数に掛かる。要素に掛けるなら、要素の型に付ける）。利用者の言葉: 「scalar があるなら良し。それが一番直感的」
@@ -14,7 +14,7 @@ namespace hozo.decisions {
     VALID_ADR1;
 
     /**
-     * MAIN_ADR155（語彙の名前空間を、閉じる）は、`valid` も含めて、そのまま。出発点の例にある、「利用者が、`valid` に、自前の制約を足す」（`namespace valid { decorator checkDigit for scalar, field; }`、`@valid.checkDigit`）は、書けなくなる: 自前の制約は、アプリの名前空間に宣言する（`@server.checkDigit`）。設計のコーパスの `checkDigit` は、`server` に移し、`docs/vocab.md`「読み込み」の「利用者は、同じ名前空間に、宣言を足せる」を、置き換える。GOVALID-5（標準でない `valid` の制約）は、残す: プラグインが持ってくる語彙のファイルが、`valid` に制約を足した場合には、起きうる。理由: 今も、`valid` に足した制約は、`go-valid` が解釈できず（GOVALID-5）、検査のコードにならない。失うのは、名前を `valid` の下に置ける、という見た目だけ。アプリの名前空間に置けば、解釈するトランスパイラがいないとき、CFG-26（MAIN_ADR143）が出て、今より正確な知らせになる。採らなかった案: `valid` だけ、開けたままにする。MAIN_ADR155 を見直す。利用者の言葉: 「namespace は今はクローズのままでお願いしたい」。実装は、まだ
+     * LANG_ADR291（語彙の名前空間を、閉じる）は、`valid` も含めて、そのまま。出発点の例にある、「利用者が、`valid` に、自前の制約を足す」（`namespace valid { decorator checkDigit for scalar, field; }`、`@valid.checkDigit`）は、書けなくなる: 自前の制約は、アプリの名前空間に宣言する（`@server.checkDigit`）。設計のコーパスの `checkDigit` は、`server` に移し、`docs/vocab.md`「読み込み」の「利用者は、同じ名前空間に、宣言を足せる」を、置き換える。GOVALID-5（標準でない `valid` の制約）は、残す: プラグインが持ってくる語彙のファイルが、`valid` に制約を足した場合には、起きうる。理由: 今も、`valid` に足した制約は、`go-valid` が解釈できず（GOVALID-5）、検査のコードにならない。失うのは、名前を `valid` の下に置ける、という見た目だけ。アプリの名前空間に置けば、解釈するトランスパイラがいないとき、CFG-26（MAIN_ADR143）が出て、今より正確な知らせになる。採らなかった案: `valid` だけ、開けたままにする。LANG_ADR291 を見直す。利用者の言葉: 「namespace は今はクローズのままでお願いしたい」。実装は、まだ
      *
      * 持ち主: `docs/vocab.md`「読み込み」、`docs/plugin-go-valid.md`「診断」
      */
@@ -28,7 +28,7 @@ namespace hozo.decisions {
      * @adr.context value を float64 に直して比べていたので、2^53 を超える整数が丸まり、int64 の最小値を、誤って断っていた。
      * 整数の小数のリテラルを受けることは、前から、そうしていたが、決めたものとして、書かれていなかった。
      */
-    @adr.proposed
+    @adr.accepted
     VALID_ADR3;
 
     /**
@@ -42,7 +42,7 @@ namespace hozo.decisions {
     /**
      * 語彙 valid と、その制約を Go で確かめる相乗り go-valid の持ち主は、プラグインのファイル（形は、HTTP_ADR18、DB_ADR21 と同じ）。語彙 valid の、
      * 言語に依らない約束（制約の意味）は、語彙のプラグイン valid が配る仕様 plugins/valid/spec/valid.hozo の分類 Constraint
-     * のケース（マニフェストの vocabulary に書く。分類の名前空間は、MAIN_ADR293 が valid.contracts と決める）。ケースは二つ: Passes（制約ごとの、
+     * のケース（マニフェストの vocabulary に書く。分類の名前空間は、LANG_ADR385 が valid.contracts と決める）。ケースは二つ: Passes（制約ごとの、
      * 通す値と、違反の名前）と、Formats（format の四つの形式）。go-valid は、自分の仕様を持つ、一つの Hozo
      * のプロジェクト（plugins/go-valid/hozo.toml）。go-valid が出す Go のコードの形と振る舞い（Validate を持つ型、出力するファイル、scalar と
      * model の Validate、制約の条件の Go の式、違反の形）は、仕様 plugins/go-valid/spec/go-valid.hozo の要求 hozo.govalid.Requirement のケース。
@@ -63,7 +63,7 @@ namespace hozo.decisions {
      * 通さない値を一つずつ）。
      * @adr.alternative 制約の表を、一つのまま、文書に置く: 通す値は、確かめるコードの約束なのに、テストに結ばれない
      * @adr.alternative 制約の表を、一つのまま、約束に置く: 付けられる先の検査（VALID-1）の決まりが、トランスパイラの満たす要求に混ざる
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR119、GOCLI_ADR4、MAIN_ADR291、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR119、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     VALID_ADR5;
@@ -168,7 +168,7 @@ namespace hozo.decisions {
      *   決まりがその続き、という番号の並びが崩れ、取ってある `VALID_REQ7` の前後で、約束と決まりが入れ替わる。使い方の決まりの番号は、
      *   エラーコードなので、付け直せない
      */
-    @adr.proposed
+    @adr.accepted
     VALID_ADR8;
 
     /**
@@ -188,7 +188,30 @@ namespace hozo.decisions {
      * @adr.alternative 値のない `T[]?` を、要素の数 0 として確かめる: 省略可能なフィールドの、ほかの制約（`@valid.min`、`@valid.format`）は、
      *   値がなければ確かめないのに、配列の `length` だけが違う。`T[]?` に `@valid.length(min: 1)` を付けると、値がないことが違反 `count` になり、「ないか、1 個以上」を言えない
      */
-    @adr.proposed
+    @adr.accepted
     VALID_ADR9;
+
+    /**
+     * 語彙 `valid` の約束（`plugins/valid/spec/valid.hozo` の `valid.contracts.Constraint.VALID_REQ1`）は、`@valid.pattern` の正規表現の
+     * 文法（RE2）と、値のどこかに当たれば通ることを決める。作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）は、
+     * 決めない: 上限は、トランスパイラが選んだ、正規表現の実装に任せる（決定 LANG_ADR491）。
+     *
+     * RE2 の文法に合っていても、あるトランスパイラの出力では作れない正規表現が、ありうる: 文字の種類を千回繰り返す `\pL{1000}` は、
+     * Go の標準ライブラリ `regexp` では作れ、Rust のクレート `regex` では、既定の大きさの上限（10 MiB）を超えて、作れない。
+     *
+     * @adr.context 語彙 `valid` は、正規表現の文法を RE2 に決めているが、作れる正規表現の上限は、決めていなかった。RE2 の文法を
+     *   読む実装は、それぞれ、別の上限を持つ: Go の `regexp` は、繰り返しの数（入れ子の繰り返しは、掛けた数で、1000 まで）と、正規表現の木の高さ（1000 まで。
+     *   捕まえない括弧 `(?:…)` は、数えない）に、Rust のクレート
+     *   `regex` は、作った後の大きさと、木の入れ子の深さに。同じ正規表現が、トランスパイラによって、作れたり、作れなかったりした。
+     * @adr.consequence 上限を超える正規表現を持つ仕様は、トランスパイラによって、動いたり、生成したコードを動かしたときの誤りに
+     *   なったりする。語彙の検査（`plugins/valid/spec/requirements.hozo` の `Requirement.VALID_REQ5`）が、上限でも仕様を断るかは、
+     *   未決: #601。
+     * @adr.alternative 上限を、語彙が決めて、検査で断る: 実装ごとに、作った後の大きさの測り方が違い、どの実装でも同じに
+     *   当たる上限を、正規表現の字からは、言い表せない。いちばん厳しい実装より、さらに低い上限を、目分量で置くことになる
+     * @adr.alternative 正規表現を作る実装を、語彙が一つに決める: 出力の言語ごとに、その言語の標準ライブラリか、広く使われている実装（Rust では、クレート `regex`）を
+     *   使えなくなり、RE2 を、言語ごとに持ち込むことになる
+     */
+    @adr.accepted
+    VALID_ADR10;
   }
 }

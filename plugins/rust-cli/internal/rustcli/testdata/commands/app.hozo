@@ -3,41 +3,41 @@
 
 namespace fail {
   /** 外の仕組みが止まった */
-  exception Crashed;
+  export exception Crashed;
   /** 外の仕組みが混んでいる（tool.Busy と同じ名前。例外は型で区別するので、tool.Busy と別の impl Carried になる） */
   @cli.exitCode(5)
-  exception Busy;
+  export exception Busy;
 }
 
 /** ファイルを調べて書き出す道具 */
 namespace tool {
-  scalar Path extends string;
+  export scalar Path extends string;
 
   /** 表示の形式。text か json */
   @valid.pattern("^(text|json)$")
-  scalar Format extends string;
+  export scalar Format extends string;
 
-  model Note { code: string; message: string; }
+  export model Note { code: string; message: string; }
 
   /** 引数を一つ持つ例外（表示の value は、引数が一つでも、引数の名前をキーにしたオブジェクト） */
   @cli.exitCode(1)
-  exception CheckFailed(notes: Note[]);
+  export exception CheckFailed(notes: Note[]);
   /** 引数を三つ持つ例外（キーの並びは、宣言の引数の順。省略可能な引数で値がなければ、キーを省く） */
   @cli.exitCode(2)
-  exception ConfigInvalid(file: Path, notes: Note[], hint: string?);
+  export exception ConfigInvalid(file: Path, notes: Note[], hint: string?);
   @cli.exitCode(64)
-  exception UnknownName;
+  export exception UnknownName;
   /** 終了コードを書いていない例外 */
-  exception Busy;
+  export exception Busy;
   /** 省略可能な引数だけを持つ例外（どの引数にも値がなければ、表示の value は {}。引数のない例外と違い、value を省かない） */
   @cli.exitCode(3)
-  exception Pending(reason: string?);
+  export exception Pending(reason: string?);
 
-  model CheckResult { warnings: Note[]; }
-  model EmitResult { written: Path[]; removed: Path[]; }
+  export model CheckResult { warnings: Note[]; }
+  export model EmitResult { written: Path[]; removed: Path[]; }
 
   /** check の入力 */
-  model CheckInput {
+  export model CheckInput {
     /** 設定ファイルの場所 */
     @cli.flag("config") @cli.env("TOOL_CONFIG") config: Path?;
     /** 表示の形式 */
@@ -47,7 +47,7 @@ namespace tool {
   }
 
   /** emit の入力 */
-  model EmitInput {
+  export model EmitInput {
     /** 設定ファイルの場所 */
     @cli.flag("config") @cli.env("TOOL_CONFIG") config: Path?;
     /** 書き出す名前（一つもなければすべて） */
@@ -57,7 +57,7 @@ namespace tool {
   }
 
   /** serve の入力。制約を持たない（確かめるものを持たない model） */
-  model ServeInput {
+  export model ServeInput {
     /** ログの書き出し先 */
     @cli.flag("log") @cli.env("TOOL_LOG") log: Path?;
   }
@@ -96,24 +96,24 @@ namespace tool {
 
 namespace demo {
   @valid.min(0)
-  scalar Count extends int;
+  export scalar Count extends int;
   /** scalar を元にした scalar（元の型で読んでから、scalar の型にする） */
-  scalar Steps extends Count;
-  scalar Ratio extends float;
-  scalar Flag extends boolean;
-  scalar Name extends string;
+  export scalar Steps extends Count;
+  export scalar Ratio extends float;
+  export scalar Flag extends boolean;
+  export scalar Name extends string;
 
-  model Sum { total: float; }
+  export model Sum { total: float; }
 
   @cli.exitCode(5)
-  exception Overflow;
-  exception Tired;
+  export exception Overflow;
+  export exception Tired;
 
   /**
    * add の入力。値が与えられなかったときの三つの扱い（@cli.required、@cli.default、どちらもない）と、
    * 名前を省いた @cli.flag / @cli.env（フィールドの名前になる）
    */
-  model AddInput {
+  export model AddInput {
     /** 左 */
     @cli.required @cli.arg(1) a: int;
     /** 右 */
@@ -137,7 +137,7 @@ namespace demo {
   export fn add(in: AddInput): Sum throws Overflow, Tired;
 
   /** copy の入力。scalar の値と、環境変数を代わりに持つ位置引数、string の scalar の array */
-  model CopyInput {
+  export model CopyInput {
     /** 元 */
     @cli.arg(1) @cli.env("DEMO_FROM") @cli.required from: Name;
     @cli.flag("steps") @cli.env("DEMO_STEPS") steps: Steps?;
@@ -155,7 +155,7 @@ namespace demo {
    * move の入力。位置は、フィールドの宣言の順からは読まない（@cli.arg の引数で決まる）。残りを受け取る array の
    * @cli.required（位置引数が一つは要る）と、その代わりの環境変数。型の違う補う値（真偽値、文字列、int のリテラルを float に）
    */
-  model MoveInput {
+  export model MoveInput {
     /** 残り */
     @cli.arg(3) @cli.env("DEMO_REST") @cli.required rest: string[];
     /** 先 */
@@ -190,13 +190,13 @@ namespace bare {
 /** rust-valid を並べない単位の名前空間 */
 namespace plain {
   /** 制約を持つ入力。この単位では、確かめる口を埋める相乗りがないので、確かめない */
-  model EchoInput {
+  export model EchoInput {
     /** 回数 */
     @valid.min(1) @cli.flag("times") @cli.default(1) times: int;
   }
 
   /** フィールドを持たない入力 */
-  model EmptyInput {}
+  export model EmptyInput {}
 
   /** 繰り返す */
   @cli.command("echo")

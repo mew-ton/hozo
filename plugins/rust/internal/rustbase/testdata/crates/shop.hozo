@@ -3,7 +3,7 @@
 
 /** 店 */
 namespace shop {
-  model Item { name: string; price: common.Money; }
+  export model Item { name: string; price: common.Money; }
 
   export fn price(item: Item): common.Money {
     return item.price;

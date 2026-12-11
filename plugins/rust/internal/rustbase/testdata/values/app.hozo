@@ -3,24 +3,24 @@
 
 // 別の名前空間の型（app の配線が、完全なパスで書く）
 namespace kit {
-  model Card { id: string; }
+  export model Card { id: string; }
   union Page { Ready: Card; Code: int; }
 }
 
 /** 値の形 */
 namespace app {
-  scalar Email extends string;
-  model Address { city: string; zip: string?; tags: string[]; }
-  model Profile { kind: "profile"; name: string; address: Address?; }
-  model Account { id: string; profile: Profile?; email: Email; }
+  export scalar Email extends string;
+  export model Address { city: string; zip: string?; tags: string[]; }
+  export model Profile { kind: "profile"; name: string; address: Address?; }
+  export model Account { id: string; profile: Profile?; email: Email; }
   model Labels { [name: string]: string; }
   // 型の輪: 省略可能なフィールド next は Option<Box<Node>>
-  model Node { value: int; next: Node?; }
-  model Relay { to: Contact; }
+  export model Node { value: int; next: Node?; }
+  export model Relay { to: Contact; }
   // 型の輪の中のアーム（Via は Box<Relay>）と、リテラルの型のアーム
-  union Contact { Mail: Email; Home: Address; Via: Relay; Unknown: "unknown"; }
+  export union Contact { Mail: Email; Home: Address; Via: Relay; Unknown: "unknown"; }
   // 整数のリテラルの型のフィールド
-  model Measure { n: 3; name: string; }
+  export model Measure { n: 3; name: string; }
 
   // 値を受け取る効果（振る舞いのテストが、受け取った値を、記録する）
   state log: list<string>;

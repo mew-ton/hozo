@@ -6,13 +6,13 @@ namespace staffApi {
   // ---- ログイン ----
 
   /** ログインの本文 */
-  model Credentials {
+  export model Credentials {
     loginName: string;
     password: staff.Password;
   }
 
   /** ログインの入力 */
-  model LoginInput {
+  export model LoginInput {
     @http.bodyObj body: Credentials;
   }
 
@@ -23,7 +23,7 @@ namespace staffApi {
   }
 
   /** トークンだけを運ぶ入力 */
-  model AuthInput {
+  export model AuthInput {
     @http.header("Authorization") token: type.Token?;
   }
 
@@ -43,7 +43,7 @@ namespace staffApi {
   }
 
   /** 仕事一つを指す入力 */
-  model JobInput extends AuthInput {
+  export model JobInput extends AuthInput {
     @http.required @http.body id: production.JobId;
   }
 
@@ -55,7 +55,7 @@ namespace staffApi {
   }
 
   /** 作り終えた入力。出来上がりを量った大きさと重さを持つ */
-  model FinishInput extends AuthInput {
+  export model FinishInput extends AuthInput {
     @http.required @http.body id: production.JobId;
     @http.required @http.body measured: type.Measurement;
   }
@@ -77,7 +77,7 @@ namespace staffApi {
   }
 
   /** 棚から出した行を指す入力 */
-  model PickInput extends AuthInput {
+  export model PickInput extends AuthInput {
     @http.required @http.body orderId: type.OrderId;
     @http.required @http.body line: type.LineId;
   }
@@ -99,7 +99,7 @@ namespace staffApi {
   }
 
   /** 出荷一つを指す入力（クエリ） */
-  model ShipmentQuery extends AuthInput {
+  export model ShipmentQuery extends AuthInput {
     @http.required @http.query id: shipping.ShipmentId;
   }
 
@@ -111,7 +111,7 @@ namespace staffApi {
   }
 
   /** 梱包の入力: 選んだ箱の種類と、量った重さ */
-  model PackInput extends AuthInput {
+  export model PackInput extends AuthInput {
     @http.required @http.body id: shipping.ShipmentId;
     @http.required @http.body box: shipping.BoxCode;
     @http.required @http.body weight: type.Grams;
@@ -125,7 +125,7 @@ namespace staffApi {
   }
 
   /** 送り状を買う入力: 選んだ配送業者とサービス */
-  model LabelInput extends AuthInput {
+  export model LabelInput extends AuthInput {
     @http.required @http.body id: shipping.ShipmentId;
     @http.required @http.body carrier: carrier.CarrierCode;
     @http.required @http.body service: carrier.ServiceCode;
@@ -139,7 +139,7 @@ namespace staffApi {
   }
 
   /** 出荷一つを指す入力（本文） */
-  model ShipmentInput extends AuthInput {
+  export model ShipmentInput extends AuthInput {
     @http.required @http.body id: shipping.ShipmentId;
   }
 
@@ -160,7 +160,7 @@ namespace staffApi {
   }
 
   /** 配送業者を登録する入力 */
-  model RegisterInput extends AuthInput {
+  export model RegisterInput extends AuthInput {
     @http.bodyObj carrier: carrier.Carrier;
   }
 
@@ -172,7 +172,7 @@ namespace staffApi {
   }
 
   /** 配送業者を使う、使わないを切り替える入力 */
-  model SwitchInput extends AuthInput {
+  export model SwitchInput extends AuthInput {
     @http.required @http.body code: carrier.CarrierCode;
     @http.required @http.body enabled: boolean;
   }

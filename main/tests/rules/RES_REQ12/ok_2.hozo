@@ -1,0 +1,30 @@
+// 比べないもの: 一つの宣言の中の、種類の違う名前（アームと、そのアームに書いた model のフィールド）。disjoint の別々のアームの
+// 名前どうし。レコードリテラルのフィールド。override でなくしたフィールド
+namespace a {
+  union Shape {
+    Box: { box: int; };
+    Dot: "dot";
+  }
+  model Pair { left: int; right: int; }
+  model Base { createdAt: string; id: string; }
+  model Derived extends Base {
+    override createdAt: never;
+    created_at: string;
+  }
+  fn leaf(n: int): int;
+  fn note(n: int);
+  fn pair(p: Pair);
+  fn run(n: int) {
+    disjoint {
+      {
+        val total = leaf(n);
+        note(total);
+      }
+      {
+        val Total = leaf(n);
+        note(Total);
+      }
+    }
+    pair({ left: 1, right: 2 });
+  }
+}

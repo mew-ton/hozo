@@ -1,11 +1,9 @@
-// SYN_REQ3（main/docs/grammar.md「op」「配線」「型」「model」）: export は op の前だけ、throw はアームの本体だけ、
+// SYN_REQ3（main/docs/grammar.md「配線」「型」「model」）: throw はアームの本体だけ、
 // never は戻り値の型と override のなくす印だけ、フィールドにも override にも既定値は書けない
 namespace a {
   model M { id: string; n: int; }
   exception E;
   classify C of M { A; B; }
-  export model X { id: string; }       // ERROR: SYN_REQ3
-  export state s: string;              // ERROR: SYN_REQ3
   model N { f: never; }                // ERROR: SYN_REQ3
   model D extends M { override n: int = 2; }   // ERROR: SYN_REQ3
   fn p(x: never);                      // ERROR: SYN_REQ3

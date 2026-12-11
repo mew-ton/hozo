@@ -2,7 +2,7 @@
 // 二つの @db.where）。位置は read。
 
 namespace app {
-  model Row { @db.key @db.text id: string; @db.text note: string; @db.int rank: int; @db.datetime at: datetime; }
+  export model Row { @db.key @db.text id: string; @db.text note: string; @db.int rank: int; @db.datetime at: datetime; }
   @db.table state rows: list<Row>;
 
   // 引数と @db.where

@@ -19,9 +19,9 @@ namespace t {
 
 /** 継ぎ目を持つ op の名前空間 */
 namespace shop {
-  model Item { id: string; }
+  export model Item { id: string; }
   /** 閉店している */
-  exception Closed;
+  export exception Closed;
   /** 品物 */
   state items: list<Item>;
   /** 店の名前 */
@@ -85,7 +85,7 @@ namespace shop {
 
   // 「Seams」body という名前が op の引数の局所の名前と当たる
   @t.limited
-  export fn post(body: string, body_: string): string;
+  export fn post(body: string, extra: string): string;
 
   // 継ぎ目にないデコレータだけの op は、継ぎ目を持たない
   @t.plain

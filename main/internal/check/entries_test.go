@@ -314,7 +314,7 @@ namespace gate {
   @entry decorator fn remote(): outer throws Net;
 }
 namespace ext {
-  exception Down;
+  export exception Down;
   @gate.remote
   export fn charge(): throws Down;
   export fn peek(): string?;

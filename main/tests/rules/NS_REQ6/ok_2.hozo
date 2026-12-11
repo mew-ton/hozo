@@ -1,0 +1,29 @@
+// NS_REQ6: export の op が行う効果が書き込む状態の型と、遷移の分類、op が読む状態の型は、export を持つ。
+// 効果、read、状態そのものには、export は要らない（付けられない）。効果と read の引数と結果の型（Draft、Line）も、数えない
+namespace a {
+  export model Order { id: string; }
+  export classify Checkout of orders { Shopping; Ordered; }
+  model Draft { id: string; }
+  model Line { text: string; }
+  state orders: list<Order>;
+
+  read fn byId(id: string): Order? reads orders;
+  effect fn add(o: Order): effects orders.post;
+  effect fn place(): effects Checkout as Shopping -> Ordered;
+  effect fn addDraft(d: Draft): effects orders.post;
+  read fn lines(): Line[] reads orders;
+
+  export fn order(id: string): Order? {
+    return byId(id);
+  }
+  export fn put(o: Order) {
+    add(o);
+    place();
+  }
+  export fn draft(id: string): int {
+    addDraft({ id: id });
+    val ls = lines();
+    return countLines(ls);
+  }
+  fn countLines(ls: Line[]): int;
+}

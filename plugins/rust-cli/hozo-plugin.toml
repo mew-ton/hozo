@@ -1,8 +1,8 @@
-# rust-cli のマニフェスト（決定 RUSTCLI_ADR1。持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
+# rust-cli のマニフェスト（持ち主は、このファイル。形は plugins/language/docs/plugin-protocol.md「マニフェスト `hozo-plugin.toml`」）
 name     = "rust-cli"
 # このディレクトリの main パッケージを、WASM（GOOS=wasip1 GOARCH=wasm）にビルドしたもの。リポジトリには、入れない（docs/testing.md「プラグインの WASM」）
 wasm     = "plugin.wasm"
-protocol = "0.34"
+protocol = "0.35"
 
 # 提供するトランスパイラは一つ。Rust の基底 rust に相乗りする。語彙は提供しない。オプションはない（[emit.options.rust-cli] にキーがあれば RUSTCLI_REQ7）
 [[transpiler]]

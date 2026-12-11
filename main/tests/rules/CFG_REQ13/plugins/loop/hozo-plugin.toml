@@ -1,7 +1,7 @@
 # CFG_REQ13 のための fixture: 互いを requires に書いた二つのトランスパイラ（依存の輪）
 name     = "loop"
 wasm     = "plugin.wasm"
-protocol = "0.34"
+protocol = "0.35"
 
 [[transpiler]]
 name     = "loop-a"

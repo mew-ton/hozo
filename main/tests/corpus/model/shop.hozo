@@ -1,12 +1,12 @@
 // main/docs/config.md「単位の対象」: hozo.toml の単位の対象の名前空間（出力する側）
 /** 店（コードを生成する側） */
 namespace shop {
-  model Line { item: string; count: int; }
+  export model Line { item: string; count: int; }
   // docs/requirements.md「モデルが先」決まったこと: 印は宣言に付ける（名前空間には付けられない。main/docs/grammar.md「ファイルと宣言」）
   // plugins/language/docs/ir.md「デコレータの適用」: DeclBase.decorators
   /** 注文 */
   @marks.context("販売")
-  model Order { id: string; }
+  export model Order { id: string; }
 
   /** カートの行 */
   state carts: list<Line>;
@@ -20,7 +20,7 @@ namespace shop {
   effect fn createOrder(order: Order): effects orders.post;
 
   /** 在庫がない */
-  exception OutOfStock;
+  export exception OutOfStock;
 
   export fn addToCart(line: Line):
     effects addLine

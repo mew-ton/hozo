@@ -1,4 +1,4 @@
-// TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 MAIN_ADR413）: 書いた型から決めた、そろえる型（5.3）は、要素の絞り込みを
+// TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 LANG_ADR485）: 書いた型から決めた、そろえる型（5.3）は、要素の絞り込みを
 // 捨てた並びに、替えない。レコードリテラルと none は、絞り込んだ型の要素に渡せない
 namespace a {
   model M { id: string; }

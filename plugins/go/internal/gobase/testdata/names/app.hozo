@@ -7,24 +7,24 @@ decorator fn reading(...tables: any state): reads tables;
 decorator fn doing(...targets: any effect): effects targets;
 
 namespace type {
-  scalar Token extends string;
+  export scalar Token extends string;
   /** 印。付いた op は純粋でなくなる */
   decorator fn mark();
   @mark export fn issue(): Token;
 }
 
 namespace a.util {
-  model Box { x: int; }
+  export model Box { x: int; }
   @type.mark export fn make(): Box;
 }
 
 namespace b.util {
-  model Box { y: int; }
+  export model Box { y: int; }
   @type.mark export fn make(): Box;
 }
 
 namespace context {
-  model Info { z: int; }
+  export model Info { z: int; }
   @type.mark export fn info(): Info;
 }
 

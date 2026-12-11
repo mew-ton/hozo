@@ -26,7 +26,7 @@ type Related struct {
 ```
 
 - `Code` は、エラーコード: 破られた要求のケースの名前（`<接頭語>_REQ<番号>`。書き方の持ち主は `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）。要求の持ち主は、診断を出すもので決まる。
-  - 本体（hozoc）が出す診断: 仕様の名前空間 `hozo.diagnostics` の、分類 `Rule`（言語と設定の規則。`main/spec/diagnostics/rule.hozo`）と `Hozoc`（マニフェスト、プラグインの応答、`hozoc tests`、言語サーバー、構文、ファイルの読み込み。`main/spec/diagnostics/hozoc.hozo`）のケース（決定 MAIN_ADR327）。
+  - 本体（hozoc）が出す診断: 仕様の名前空間 `hozo.diagnostics` の、分類 `Rule`（言語と設定の規則。`main/spec/diagnostics/rule.hozo`）と `Hozoc`（マニフェスト、プラグインの応答、`hozoc tests`、言語サーバー、構文、ファイルの読み込み。`main/spec/diagnostics/hozoc.hozo`）のケース（決定 LANG_ADR412）。
   - プラグインが返した診断: そのプラグインの仕様の、要求のケース（`GOVALID_REQ8`）。トランスパイラが `emit` の応答の、語彙のプラグインが `read` の応答の、`errors` で返したコードと、`warnings` の要素に付けたコード（`plugins/language/docs/plugin-protocol.md`「emit」「read」）は、そのまま `Code` になる。
   - 要求のケースの名前でないコードは、「要求のケースの名前でないコード」の一つだけ。
 - `Severity` は、断り方の例外に付けたデコレータ `error` の、二つめの引数（書かなければ error。warning は `error.Severity.Warning`）。例外を持たない要求は、診断を出さない（計算や正規化で守るもの、文法で閉じるもの、ほかの要求が断るもの）。
@@ -41,14 +41,14 @@ type Related struct {
 
 ### 前の ID
 
-本体のエラーコードは、前は、診断の ID（`RES-1` の形）と、番号のない三つのコード（`SYNTAX`、`IO`、`PLUGIN`）だった。前の ID は、コミットの記録や、認めた決定の本文に出てくる。今のコードの番号は、分野ごとに振り直してあり、前の番号と同じとは限らない（`CFG-26` は `CFG_REQ19`。決定 MAIN_ADR327）。「なくなった」は、前の形のうちに欠番にした ID で、今のコードを持たない。
+本体のエラーコードは、前は、診断の ID（`RES-1` の形）と、番号のない三つのコード（`SYNTAX`、`IO`、`PLUGIN`）だった。前の ID は、コミットの記録や、認めた決定の本文に出てくる。今のコードの番号は、分野ごとに振り直してあり、前の番号と同じとは限らない（`CFG-26` は `CFG_REQ19`。決定 LANG_ADR412）。「なくなった」は、前の形のうちに欠番にした ID で、今のコードを持たない。
 
 | 前の ID | 今 |
 |---|---|
 | NS-1 | `NS_REQ1` |
 | NS-2 | `NS_REQ2` |
 | NS-3 | `NS_REQ3` |
-| NS-4 | なくなった。「`classify` は、宣言した名前空間の中でだけ使える」。分類の置き場を自由にしたとき（決定 MAIN_ADR311） |
+| NS-4 | なくなった。「`classify` は、宣言した名前空間の中でだけ使える」。分類の置き場を自由にしたとき（決定 LANG_ADR399） |
 | NS-5 | `NS_REQ4` |
 | NS-6 | `NS_REQ5` |
 | NAME-1 | `NAME_REQ1` |
@@ -64,24 +64,24 @@ type Related struct {
 | STATE-6 | `STATE_REQ6` |
 | STATE-7 | `STATE_REQ7` |
 | STATE-8 | `STATE_REQ8` |
-| STATE-9 | なくなった。「配線が、矢印の前にケースを並べた行の遷移を持つ効果を、そのケースにあると分かっていない行で呼んだ」。前のケースを、行の引数の型で言うようにしたとき（決定 MAIN_ADR126）。型の検査（今の `TYPE_REQ4`、`MATCH_REQ4`）が断る |
+| STATE-9 | なくなった。「配線が、矢印の前にケースを並べた行の遷移を持つ効果を、そのケースにあると分かっていない行で呼んだ」。前のケースを、行の引数の型で言うようにしたとき（決定 LANG_ADR269）。型の検査（今の `TYPE_REQ4`、`MATCH_REQ4`）が断る |
 | EFF-1 | `EFF_REQ1` |
-| EFF-2 | なくなった。「配線の op に書いた `effects` が、計算した効果と食い違う」。節を、その関数が足すものにしたとき（決定 MAIN_ADR129） |
+| EFF-2 | なくなった。「配線の op に書いた `effects` が、計算した効果と食い違う」。節を、その関数が足すものにしたとき（決定 LANG_ADR272） |
 | EFF-3 | なくなった。「葉の op が自分で書いた `effects` が二つ以上」。葉の op が `reads` / `effects` の節を書けなくなったとき（今の `STATE_REQ5`） |
 | EFF-4 | `EFF_REQ2` |
 | READS-1 | `READS_REQ1` |
-| READS-2 | なくなった。「配線の op に書いた `reads` が、計算した読む状態と食い違う」。節を、その関数が足すものにしたとき（決定 MAIN_ADR129） |
+| READS-2 | なくなった。「配線の op に書いた `reads` が、計算した読む状態と食い違う」。節を、その関数が足すものにしたとき（決定 LANG_ADR272） |
 | READS-3 | `READS_REQ2` |
-| THROWS-1 | なくなった。「`throws` の節を書いた配線の op が、本体から出る例外を、その節に書いていない」。節を、その関数が足すものにしたとき（決定 MAIN_ADR129） |
-| THROWS-2 | なくなった。「配線の op は、`throws` の節に、多めに書いた例外を、許す」（診断なし）。節を、その関数が足すものにしたとき（決定 MAIN_ADR129）に、同じ ID のまま意味を広げていたので、欠番にして、広げた意味に THROWS-4（今の `THROWS_REQ2`）を振った（決定 MAIN_ADR159） |
+| THROWS-1 | なくなった。「`throws` の節を書いた配線の op が、本体から出る例外を、その節に書いていない」。節を、その関数が足すものにしたとき（決定 LANG_ADR272） |
+| THROWS-2 | なくなった。「配線の op は、`throws` の節に、多めに書いた例外を、許す」（診断なし）。節を、その関数が足すものにしたとき（決定 LANG_ADR272）に、同じ ID のまま意味を広げていたので、欠番にして、広げた意味に THROWS-4（今の `THROWS_REQ2`）を振った（決定 LANG_ADR293） |
 | THROWS-3 | `THROWS_REQ1` |
 | THROWS-4 | `THROWS_REQ2` |
 | REL-1 | `REL_REQ1` |
 | REL-2 | `REL_REQ2` |
-| REL-3 | なくなった。`prevents` / `keeps` の目的語に、効果の名前を個別に書いたら warning。目的語を `effects` だけにしたとき（決定 MAIN_ADR304） |
+| REL-3 | なくなった。`prevents` / `keeps` の目的語に、効果の名前を個別に書いたら warning。目的語を `effects` だけにしたとき（決定 LANG_ADR394） |
 | REL-4 | `REL_REQ3` |
 | REL-5 | `REL_REQ4` |
-| REL-6 | なくなった。`prevents` / `keeps` の目的語に書いた効果の名前が、その op の効果にない。目的語を `effects` だけにしたとき（決定 MAIN_ADR304） |
+| REL-6 | なくなった。`prevents` / `keeps` の目的語に書いた効果の名前が、その op の効果にない。目的語を `effects` だけにしたとき（決定 LANG_ADR394） |
 | DEC-1 | `DEC_REQ1` |
 | DEC-2 | `DEC_REQ2` |
 | DEC-3 | `DEC_REQ3` |
@@ -95,11 +95,11 @@ type Related struct {
 | DEC-11 | `DEC_REQ11` |
 | DEC-12 | `DEC_REQ12` |
 | DEC-13 | `DEC_REQ13` |
-| DEC-14 | なくなった。「`external` なデコレータが `throws` を持たない」（warning）。`@external` をなくしたとき（決定 MAIN_ADR135） |
-| DEC-15 | なくなった。「`@external` がデコレータの宣言以外に付いている」。`@external` をなくしたとき（決定 MAIN_ADR135） |
+| DEC-14 | なくなった。「`external` なデコレータが `throws` を持たない」（warning）。`@external` をなくしたとき（決定 LANG_ADR277） |
+| DEC-15 | なくなった。「`@external` がデコレータの宣言以外に付いている」。`@external` をなくしたとき（決定 LANG_ADR277） |
 | DEC-16 | `DEC_REQ14` |
-| DEC-17 | なくなった。「`reads` か `effects` の節を持つデコレータが、配線の op に付いている」。運ぶ節を持つデコレータを、配線の op にも付けられるようにしたとき（決定 MAIN_ADR45） |
-| DEC-18 | なくなった。「デコレータの宣言の、分類のケースで、名前と `of never` の両方を書いたのに、その名前の分類が、対象のない分類でない」。両方を書く形をなくしたとき（決定 MAIN_ADR108） |
+| DEC-17 | なくなった。「`reads` か `effects` の節を持つデコレータが、配線の op に付いている」。運ぶ節を持つデコレータを、配線の op にも付けられるようにしたとき（決定 LANG_ADR188） |
+| DEC-18 | なくなった。「デコレータの宣言の、分類のケースで、名前と `of never` の両方を書いたのに、その名前の分類が、対象のない分類でない」。両方を書く形をなくしたとき（決定 LANG_ADR251） |
 | DEC-19 | `DEC_REQ15` |
 | DEC-20 | `DEC_REQ16` |
 | DEC-21 | `DEC_REQ17` |
@@ -177,7 +177,7 @@ type Related struct {
 | TYPE-10 | `TYPE_REQ10` |
 | TYPE-11 | `TYPE_REQ11` |
 | TYPE-12 | `TYPE_REQ12` |
-| TYPE-13 | なくなった。「既定値のリテラルが、フィールドの型に渡せない」。フィールドの既定値を言語からなくしたとき（決定 MAIN_ADR317） |
+| TYPE-13 | なくなった。「既定値のリテラルが、フィールドの型に渡せない」。フィールドの既定値を言語からなくしたとき（決定 LANG_ADR405） |
 | TYPE-14 | `TYPE_REQ13` |
 | TYPE-15 | `TYPE_REQ14` |
 | TYPE-16 | `TYPE_REQ15` |
@@ -235,13 +235,13 @@ type Related struct {
 | TESTS-3 | `TESTS_REQ3` |
 | LSP-1 | `LSP_REQ1` |
 | LSP-2 | `LSP_REQ2` |
-| GOEMIT-1 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-2 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-3 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-4 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-5 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-6 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
-| GOEMIT-INTERNAL | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき（決定 MAIN_ADR36）。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-1 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-2 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-3 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-4 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-5 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-6 | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
+| GOEMIT-INTERNAL | なくなった。本体に組み込んだ Go の出力の規則で、出力を基底のプラグインに移したとき。行き先は `plugins/go/docs/plugin-go.md`「前の ID」 |
 | SYNTAX | `SYN_REQ3` |
 | IO | `IO_REQ1` |
 | PLUGIN | `PLG_REQ4` |

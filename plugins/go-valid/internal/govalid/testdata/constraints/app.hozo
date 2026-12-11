@@ -3,7 +3,7 @@
 /** 共有の型 */
 namespace type {
   @valid.format("email")
-  scalar Email extends string;
+  export scalar Email extends string;
   @valid.pattern("^[a-z]+$")
   scalar Slug extends string;
   /** 住所 */
@@ -214,7 +214,7 @@ namespace app {
 
 /** 内部の op を持つ名前空間 */
 namespace split {
-  model Input { @valid.length(min: 1) name: string; contact: type.Email?; }
+  export model Input { @valid.length(min: 1) name: string; contact: type.Email?; }
   export fn run(in: Input): string { return hidden(in); }
   fn hidden(in: Input): string;
 }

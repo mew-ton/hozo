@@ -2,7 +2,7 @@
 
 namespace other {
   /** 別の名前空間の、同じ名前の例外（ステータスを持たない） */
-  exception Busy;
+  export exception Busy;
 
   export fn value(): int;
 }
@@ -11,15 +11,15 @@ namespace other {
 namespace app {
   /** 決まった結果の名前 OK と当たる例外 */
   @http.status(418)
-  exception OK;
+  export exception OK;
   /** 決まった結果の名前 BadRequest と当たる例外（引数を持つ） */
   @http.status(400)
-  exception BadRequest(reason: string);
+  export exception BadRequest(reason: string);
   /** 別の名前空間の例外と、名前が当たる例外 */
   @http.status(503)
-  exception Busy;
+  export exception Busy;
 
-  model In { @http.body note: string?; }
+  export model In { @http.body note: string?; }
 
   // 結果の名前: その op の中で当たる例外は、名前空間を前に付ける（AppOK、AppBadRequest、AppBusy、OtherBusy）。
   // 引数 given のフィールドは Given_
@@ -32,7 +32,7 @@ namespace app {
   export fn fail(): never throws Busy;
 
   // 引数 request のフィールドは Request_、引数 then のフィールドは Then_
-  model Q { @http.query q: string?; }
+  export model Q { @http.query q: string?; }
   @http.get("/request")
   export fn byRequest(request: Q): string;
   @http.get("/then")
@@ -58,7 +58,7 @@ namespace plain {
 /** 述語で決まる分類と、葉を持つ名前空間。counter が、この分類で分ける */
 namespace parcel {
   /** 荷物の重さ */
-  scalar Weight extends int;
+  export scalar Weight extends int;
 
   /** 重さの分類（述語で決まる） */
   classify Size of Weight {

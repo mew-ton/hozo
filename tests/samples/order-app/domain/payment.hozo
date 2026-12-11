@@ -8,7 +8,7 @@
 /** 支払い。客が何に同意し、いくら請求したか */
 namespace payment {
   /** 注文一つの支払い */
-  model Payment {
+  export model Payment {
     @db.key    orderId: type.OrderId;
     @db.unique session: psp.SessionId;
     /** 商品の代金 */
@@ -52,7 +52,7 @@ namespace payment {
   }
 
   /** 相手から届いた通知。同じ通知を二度扱わないための記録 */
-  model Seen {
+  export model Seen {
     @db.key id: psp.EventId;
     at: datetime;
   }
@@ -119,19 +119,19 @@ namespace payment {
    * そのとき、金が動いたかどうかは、分からない（README.md「分かったこと」の F5）。
    */
   @http.status(503)
-  exception ProviderUnavailable;
+  export exception ProviderUnavailable;
 
   /** その注文の支払いは、ない */
   @http.status(404)
-  exception NoPayment;
+  export exception NoPayment;
 
   /** 客が、もう同意している */
   @http.status(409)
-  exception AlreadySecured;
+  export exception AlreadySecured;
 
   /** 客が、まだ同意していない（か、枠を手放した）ので、請求できない */
   @http.status(409)
-  exception NotSecured;
+  export exception NotSecured;
 
   // ---- 状態に触れるもの ----
 

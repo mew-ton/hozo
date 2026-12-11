@@ -1,0 +1,20 @@
+// NS_REQ6: export の型、分類、デコレータが見せる宣言に、export がない。行の終わりの（）は、見せている宣言と、見せ方
+namespace a {
+  model Base { id: string; }           // ERROR: NS_REQ6 （M の extends）
+  model Part { n: int; }               // ERROR: NS_REQ6
+  scalar Raw extends string;           // ERROR: NS_REQ6
+  model Arm { x: string; }             // ERROR: NS_REQ6
+  model Arg { x: string; }             // ERROR: NS_REQ6
+  exception Thrown;                    // ERROR: NS_REQ6
+  @hint decorator note(text: string) for model;   // ERROR: NS_REQ6
+  fn source(): string;                 // ERROR: NS_REQ6
+
+  export model M extends Base { parts: Part[]; }
+  export scalar Name extends Raw;
+  export union U { arm: Arm; other: string; }
+  export exception E(arg: Arg);
+  export classify C of U { One; Two; }
+  export classify OfOp of source { A; B; }
+  export decorator fn guarded(): throws Thrown prevents effects;
+  export decorator noted = note("確かめた");
+}

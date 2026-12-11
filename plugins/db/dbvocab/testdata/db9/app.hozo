@@ -2,7 +2,7 @@
 // 表の model の @db.key のすべても、@db.unique の列も含まず、@db.latest もない。位置は read。
 
 namespace app {
-  model Row { @db.key @db.text id: string; @db.unique @db.text code: string; @db.text note: string; @db.datetime at: datetime; }
+  export model Row { @db.key @db.text id: string; @db.unique @db.text code: string; @db.text note: string; @db.datetime at: datetime; }
   /** キーが二つ */
   model Pair { @db.key @db.text left: string; @db.key @db.text right: string; @db.text note: string; }
   /** キーも、一意の列もない */

@@ -1,5 +1,5 @@
 {
-  "version": "0.34",
+  "version": "0.35",
   "viewer": "web",
   "config": {
     "index": 2,
@@ -73,7 +73,7 @@
     ]
   },
   "program": {
-    "version": "0.34",
+    "version": "0.35",
     "namespaces": [
       {
         "name": "",
@@ -108,9 +108,10 @@
               },
               "end": {
                 "line": 6,
-                "col": 32
+                "col": 39
               }
             },
+            "exported": true,
             "base": {
               "kind": "core",
               "name": "string"
@@ -135,9 +136,10 @@
               },
               "end": {
                 "line": 8,
-                "col": 31
+                "col": 38
               }
             },
+            "exported": true,
             "base": {
               "kind": "core",
               "name": "string"
@@ -158,6 +160,7 @@
                 "col": 35
               }
             },
+            "exported": false,
             "base": {
               "kind": "ref",
               "target": "api.Token"
@@ -178,6 +181,7 @@
                 "col": 4
               }
             },
+            "exported": true,
             "fields": [
               {
                 "name": "id",
@@ -355,9 +359,10 @@
               },
               "end": {
                 "line": 25,
-                "col": 44
+                "col": 51
               }
             },
+            "exported": true,
             "fields": [],
             "index": {
               "name": "name",
@@ -376,11 +381,11 @@
                 "file": "api.hozo",
                 "start": {
                   "line": 25,
-                  "col": 17
+                  "col": 24
                 },
                 "end": {
                   "line": 25,
-                  "col": 42
+                  "col": 49
                 }
               }
             }
@@ -400,6 +405,7 @@
                 "col": 4
               }
             },
+            "exported": true,
             "fields": [
               {
                 "name": "id",
@@ -540,9 +546,10 @@
               },
               "end": {
                 "line": 32,
-                "col": 82
+                "col": 89
               }
             },
+            "exported": true,
             "fields": [
               {
                 "name": "token",
@@ -555,11 +562,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 32,
-                    "col": 19
+                    "col": 26
                   },
                   "end": {
                     "line": 32,
-                    "col": 32
+                    "col": 39
                   }
                 }
               },
@@ -574,11 +581,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 32,
-                    "col": 33
+                    "col": 40
                   },
                   "end": {
                     "line": 32,
-                    "col": 48
+                    "col": 55
                   }
                 }
               },
@@ -593,11 +600,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 32,
-                    "col": 49
+                    "col": 56
                   },
                   "end": {
                     "line": 32,
-                    "col": 66
+                    "col": 73
                   }
                 }
               },
@@ -612,11 +619,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 32,
-                    "col": 67
+                    "col": 74
                   },
                   "end": {
                     "line": 32,
-                    "col": 80
+                    "col": 87
                   }
                 }
               }
@@ -761,9 +768,10 @@
               },
               "end": {
                 "line": 44,
-                "col": 37
+                "col": 44
               }
             },
+            "exported": true,
             "params": [
               {
                 "name": "reason",
@@ -775,11 +783,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 44,
-                    "col": 21
+                    "col": 28
                   },
                   "end": {
                     "line": 44,
-                    "col": 35
+                    "col": 42
                   }
                 }
               }
@@ -831,9 +839,10 @@
               },
               "end": {
                 "line": 47,
-                "col": 26
+                "col": 33
               }
             },
+            "exported": true,
             "params": []
           },
           {
@@ -882,9 +891,10 @@
               },
               "end": {
                 "line": 50,
-                "col": 22
+                "col": 29
               }
             },
+            "exported": true,
             "params": []
           },
           {
@@ -909,6 +919,7 @@
                 "col": 21
               }
             },
+            "exported": false,
             "params": []
           },
           {
@@ -926,6 +937,7 @@
                 "col": 48
               }
             },
+            "exported": false,
             "variant": "set",
             "arms": [],
             "members": [
@@ -974,6 +986,7 @@
                 "col": 43
               }
             },
+            "exported": false,
             "variant": "set",
             "arms": [],
             "members": [
@@ -1413,6 +1426,7 @@
                 "col": 47
               }
             },
+            "exported": false,
             "params": [],
             "fn": true,
             "targets": [
@@ -1450,6 +1464,7 @@
                 "col": 69
               }
             },
+            "exported": false,
             "params": [],
             "fn": true,
             "targets": [
@@ -1488,9 +1503,10 @@
               },
               "end": {
                 "line": 87,
-                "col": 52
+                "col": 59
               }
             },
+            "exported": true,
             "fields": [
               {
                 "name": "token",
@@ -1506,11 +1522,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 87,
-                    "col": 24
+                    "col": 31
                   },
                   "end": {
                     "line": 87,
-                    "col": 38
+                    "col": 45
                   }
                 }
               },
@@ -1525,11 +1541,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 87,
-                    "col": 39
+                    "col": 46
                   },
                   "end": {
                     "line": 87,
-                    "col": 50
+                    "col": 57
                   }
                 }
               }
@@ -1667,9 +1683,10 @@
               },
               "end": {
                 "line": 102,
-                "col": 56
+                "col": 63
               }
             },
+            "exported": true,
             "fields": [
               {
                 "name": "name",
@@ -1682,11 +1699,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 102,
-                    "col": 23
+                    "col": 30
                   },
                   "end": {
                     "line": 102,
-                    "col": 36
+                    "col": 43
                   }
                 }
               },
@@ -1701,11 +1718,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 102,
-                    "col": 37
+                    "col": 44
                   },
                   "end": {
                     "line": 102,
-                    "col": 54
+                    "col": 61
                   }
                 }
               }
@@ -1723,9 +1740,10 @@
               },
               "end": {
                 "line": 103,
-                "col": 63
+                "col": 70
               }
             },
+            "exported": true,
             "fields": [
               {
                 "name": "creds",
@@ -1738,11 +1756,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 103,
-                    "col": 22
+                    "col": 29
                   },
                   "end": {
                     "line": 103,
-                    "col": 41
+                    "col": 48
                   }
                 }
               },
@@ -1760,11 +1778,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 103,
-                    "col": 42
+                    "col": 49
                   },
                   "end": {
                     "line": 103,
-                    "col": 61
+                    "col": 68
                   }
                 }
               }
@@ -2550,6 +2568,7 @@
                 "col": 108
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "ids",
@@ -2713,6 +2732,7 @@
                 "col": 33
               }
             },
+            "exported": false,
             "base": {
               "kind": "ref",
               "target": "api.UserId"
@@ -2740,6 +2760,7 @@
                 "col": 4
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "id",
@@ -3438,6 +3459,7 @@
                 "col": 4
               }
             },
+            "exported": false,
             "subject": {
               "kind": "op",
               "op": "api.findUser",
@@ -3542,6 +3564,7 @@
                 "col": 4
               }
             },
+            "exported": false,
             "subject": {
               "kind": "states",
               "states": [
@@ -4379,6 +4402,7 @@
                 "col": 69
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "table",
@@ -4445,6 +4469,7 @@
                 "col": 80
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "targets",
@@ -4502,6 +4527,7 @@
                 "col": 47
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "table",
@@ -4542,6 +4568,7 @@
                 "col": 52
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [],
@@ -4688,6 +4715,7 @@
                 "col": 47
               }
             },
+            "exported": false,
             "variant": "set",
             "arms": [],
             "members": [
@@ -6577,6 +6605,7 @@
                 "col": 53
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -7989,6 +8018,7 @@
                 "col": 4
               }
             },
+            "exported": false,
             "subject": {
               "kind": "op",
               "op": "api.findUser",
@@ -8100,6 +8130,7 @@
                 "col": 4
               }
             },
+            "exported": false,
             "variant": "arms",
             "arms": [
               {
@@ -8156,6 +8187,7 @@
                 "col": 4
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -8809,6 +8841,7 @@
                 "col": 4
               }
             },
+            "exported": false,
             "subject": {
               "kind": "op",
               "op": "api.findUser",
@@ -8881,6 +8914,7 @@
                 "col": 70
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -10117,6 +10151,7 @@
                 "col": 4
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -11185,6 +11220,7 @@
                 "col": 24
               }
             },
+            "exported": false,
             "params": [],
             "fn": true,
             "targets": [
@@ -11418,6 +11454,7 @@
                 "col": 23
               }
             },
+            "exported": false,
             "fields": []
           },
           {
@@ -11442,6 +11479,7 @@
                 "col": 4
               }
             },
+            "exported": false,
             "variant": "arms",
             "arms": [
               {
@@ -11505,6 +11543,7 @@
                 "col": 37
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "user",
@@ -11550,6 +11589,7 @@
                 "col": 21
               }
             },
+            "exported": false,
             "params": []
           },
           {
@@ -11567,6 +11607,7 @@
                 "col": 97
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "error",
@@ -11624,6 +11665,7 @@
                 "col": 69
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [],
@@ -11671,6 +11713,7 @@
                 "col": 79
               }
             },
+            "exported": false,
             "params": [],
             "fn": true,
             "targets": [
@@ -11715,6 +11758,7 @@
                 "col": 61
               }
             },
+            "exported": false,
             "params": [],
             "fn": true,
             "targets": [
@@ -11752,6 +11796,7 @@
                 "col": 54
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "key",
@@ -11818,6 +11863,7 @@
                 "col": 4
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -11890,6 +11936,7 @@
                 "col": 64
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -11948,6 +11995,7 @@
                 "col": 77
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "page",
@@ -12075,6 +12123,7 @@
                 "col": 84
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "id",
@@ -13897,6 +13946,7 @@
                 "col": 54
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "name",
@@ -14186,6 +14236,7 @@
                 "col": 37
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "id",
@@ -14198,11 +14249,11 @@
                   "file": "api.hozo",
                   "start": {
                     "line": 87,
-                    "col": 39
+                    "col": 46
                   },
                   "end": {
                     "line": 87,
-                    "col": 50
+                    "col": 57
                   }
                 }
               }
@@ -14243,6 +14294,7 @@
                 "col": 36
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14292,6 +14344,7 @@
                 "col": 23
               }
             },
+            "exported": false,
             "params": []
           },
           {
@@ -14316,6 +14369,7 @@
                 "col": 33
               }
             },
+            "exported": false,
             "base": {
               "kind": "core",
               "name": "string"
@@ -14343,6 +14397,7 @@
                 "col": 46
               }
             },
+            "exported": false,
             "fields": [],
             "index": {
               "name": "name",
@@ -14385,6 +14440,7 @@
                 "col": 30
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14415,6 +14471,7 @@
                 "col": 31
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14445,6 +14502,7 @@
                 "col": 80
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "path",
@@ -14515,6 +14573,7 @@
                 "col": 60
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "component",
@@ -14574,6 +14633,7 @@
                 "col": 90
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "error",
@@ -14630,6 +14690,7 @@
                 "col": 63
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "page",
@@ -14691,6 +14752,7 @@
                 "col": 29
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14728,6 +14790,7 @@
                 "col": 28
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14765,6 +14828,7 @@
                 "col": 27
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14802,6 +14866,7 @@
                 "col": 29
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14839,6 +14904,7 @@
                 "col": 28
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14876,6 +14942,7 @@
                 "col": 32
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14913,6 +14980,7 @@
                 "col": 28
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14950,6 +15018,7 @@
                 "col": 28
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -14987,6 +15056,7 @@
                 "col": 28
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -15017,6 +15087,7 @@
                 "col": 27
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -15047,6 +15118,7 @@
                 "col": 30
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -15084,6 +15156,7 @@
                 "col": 46
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "target",
@@ -15131,6 +15204,7 @@
                 "col": 27
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -15168,6 +15242,7 @@
                 "col": 27
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -15205,6 +15280,7 @@
                 "col": 83
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "column",
@@ -15283,6 +15359,7 @@
                 "col": 45
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "column",
@@ -15335,6 +15412,7 @@
                 "col": 31
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -15372,6 +15450,7 @@
                 "col": 31
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -15409,6 +15488,7 @@
                 "col": 31
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -15446,6 +15526,7 @@
                 "col": 55
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "error",
@@ -15493,6 +15574,7 @@
                 "col": 30
               }
             },
+            "exported": false,
             "params": [],
             "fn": true,
             "targets": [
@@ -15542,6 +15624,7 @@
                 "col": 6
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -15821,6 +15904,7 @@
                 "col": 53
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "text",
@@ -15884,6 +15968,7 @@
                 "col": 57
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "text",
@@ -15947,6 +16032,7 @@
                 "col": 57
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "text",
@@ -16010,6 +16096,7 @@
                 "col": 50
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "text",
@@ -16073,6 +16160,7 @@
                 "col": 71
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "decisions",
@@ -16136,6 +16224,7 @@
                 "col": 100
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "decisions",
@@ -16201,6 +16290,7 @@
                 "col": 40
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -16244,6 +16334,7 @@
                 "col": 40
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -16287,6 +16378,7 @@
                 "col": 40
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -16330,6 +16422,7 @@
                 "col": 42
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -16378,6 +16471,7 @@
                 "col": 75
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "decisions",
@@ -16453,6 +16547,7 @@
                 "col": 99
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "requirements",
@@ -16515,6 +16610,7 @@
                 "col": 73
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "replacedBy",
@@ -16585,6 +16681,7 @@
                 "col": 39
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -16628,6 +16725,7 @@
                 "col": 37
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -16671,6 +16769,7 @@
                 "col": 36
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -16731,6 +16830,7 @@
                 "col": 51
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "actors",
@@ -16795,6 +16895,7 @@
                 "col": 25
               }
             },
+            "exported": false,
             "params": [],
             "fn": true,
             "targets": [
@@ -16844,6 +16945,7 @@
                 "col": 6
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -16968,6 +17070,7 @@
                 "col": 6
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -17155,6 +17258,7 @@
                 "col": 43
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "glob",
@@ -17212,6 +17316,7 @@
                 "col": 25
               }
             },
+            "exported": false,
             "params": []
           },
           {
@@ -17236,6 +17341,7 @@
                 "col": 26
               }
             },
+            "exported": false,
             "params": []
           },
           {
@@ -17260,6 +17366,7 @@
                 "col": 56
               }
             },
+            "exported": false,
             "fields": [
               {
                 "name": "path",
@@ -17323,6 +17430,7 @@
                 "col": 66
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "message",
@@ -17380,6 +17488,7 @@
                 "col": 74
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "path",
@@ -17433,6 +17542,7 @@
                 "col": 75
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "path",
@@ -17486,6 +17596,7 @@
                 "col": 45
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "code",
@@ -17538,6 +17649,7 @@
                 "col": 66
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "code",
@@ -17604,6 +17716,7 @@
                 "col": 45
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "name",
@@ -17656,6 +17769,7 @@
                 "col": 44
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "name",
@@ -17708,6 +17822,7 @@
                 "col": 43
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "name",
@@ -17760,6 +17875,7 @@
                 "col": 33
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -17797,6 +17913,7 @@
                 "col": 32
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -17834,6 +17951,7 @@
                 "col": 31
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -17871,6 +17989,7 @@
                 "col": 32
               }
             },
+            "exported": false,
             "params": [],
             "fn": false,
             "targets": [
@@ -17908,6 +18027,7 @@
                 "col": 81
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "value",
@@ -17969,6 +18089,7 @@
                 "col": 34
               }
             },
+            "exported": false,
             "params": [
               {
                 "name": "times",
@@ -18033,6 +18154,7 @@
                 "col": 6
               }
             },
+            "exported": false,
             "subject": {
               "kind": "type",
               "type": {
@@ -18136,7 +18258,7 @@
                 "name": "HTTP_REQ5",
                 "description": {
                   "summary": "失敗の応答。",
-                  "body": "失敗の応答。\n\n本文は、どれも `Content-Type: application/json` の、例外の形:\n\n```json\n{ \"error\": \"\u003c例外の FQN\u003e\", \"value\": { \"\u003c引数の名前\u003e\": \u003cその値の JSON\u003e, … } }\n```\n\n- `value` は、**例外の形（`main/docs/check.md`「例外の形と本体」）の JSON**（決定 HTTP_ADR19）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{\"error\":\"rate.LimitExceeded\",\"value\":{\"retryAfter\":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。\n- `value` は、形を持たない例外（引数も本体もない例外）にはない。\n\n| 場合 | ステータス | 本文 |\n|---|---|---|\n| op が、`@http.status(n)` を持つ例外を投げた | n | `{\"error\":\"\u003cFQN\u003e\"}`。形を持つ例外なら `value` を足す |\n| op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{\"error\":\"http.BadRequest\",\"value\":{\"message\":\u003cm\u003e,\"violations\":[]}}`。m の中の `{\u003c名前\u003e}` は、例外の形の、そのフィールドの値（文字列のまま）に替える（引数だけの例外なら、その引数の値） |\n| op を呼ぶ前の失敗（Wire.HTTP_REQ6） | 400（request body が上限を超えたときだけ 413） | `{\"error\":\"http.BadRequest\",\"value\":{\"message\":…,\"violations\":[…]}}` |\n| それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{\"error\":\"internal\"}`（中身を出さない。`internal` は例外の FQN ではない） |\n\n- **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR17）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。\n- ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR31、MAIN_ADR394。作業: #303）。\n- 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。\n- 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。",
+                  "body": "失敗の応答。\n\n本文は、どれも `Content-Type: application/json` の、例外の形:\n\n```json\n{ \"error\": \"\u003c例外の FQN\u003e\", \"value\": { \"\u003c引数の名前\u003e\": \u003cその値の JSON\u003e, … } }\n```\n\n- `value` は、**例外の形（`main/docs/check.md`「例外の形と本体」）の JSON**（決定 HTTP_ADR19）。形と本体を省いた例外の形は、引数を、同じ名前と型のフィールドにしたものなので、引数の名前をキーにしたオブジェクト（`exception LimitExceeded(retryAfter: duration);` なら `{\"error\":\"rate.LimitExceeded\",\"value\":{\"retryAfter\":30000000000}}`）。キーの並びは、形のフィールドの順（引数だけの例外なら、宣言の引数の順）。値の形はWire.HTTP_REQ2（値の JSON）で、省略可能なフィールドで値がなければ、キーを省く。フィールドが一つでも、オブジェクトで包む。\n- `value` は、形を持たない例外（引数も本体もない例外）にはない。\n\n| 場合 | ステータス | 本文 |\n|---|---|---|\n| op が、`@http.status(n)` を持つ例外を投げた | n | `{\"error\":\"\u003cFQN\u003e\"}`。形を持つ例外なら `value` を足す |\n| op が、`@http.badRequest(n, m)` を持つ例外を投げた | n | op を呼ぶ前の失敗と同じ形: `{\"error\":\"http.BadRequest\",\"value\":{\"message\":\u003cm\u003e,\"violations\":[]}}`。m の中の `{\u003c名前\u003e}` は、例外の形の、そのフィールドの値（文字列のまま）に替える（引数だけの例外なら、その引数の値） |\n| op を呼ぶ前の失敗（Wire.HTTP_REQ6） | 400（request body が上限を超えたときだけ 413） | `{\"error\":\"http.BadRequest\",\"value\":{\"message\":…,\"violations\":[…]}}` |\n| それ以外（`@http.status` も `@http.badRequest` も持たない例外、保存先のエラー、中断を含むほかのエラー） | 500 | `{\"error\":\"internal\"}`（中身を出さない。`internal` は例外の FQN ではない） |\n\n- **`@http.badRequest(n, m)` は、op を呼ぶ前の失敗と同じ形で返す例外の印**（決定 HTTP_ADR17）。 例外を、通信の上では `http.BadRequest` として返す。`error` は例外の FQN ではないので、例外の名前空間を動かしても、通信の上の名前は変わらない。`violations` は、いつも `[]`。サーバーの補助が、op を呼ぶ前の失敗を、仕様の例外として投げるときに使う（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「補助の設計」）。書いたものの整合（`@http.status` と一緒に書かないこと、n の範囲、m の中の名前）は、語彙のプラグイン http が確かめる（plugins/http/spec/requirements.hozo の Requirement.HTTP_REQ23〜HTTP_REQ25）。\n- ステータスは、例外ごとに一つで、`@http.status` の引数は、列挙 `http.Status`（決定 HTTP_ADR31、LANG_ADR466。作業: #303）。\n- 例外の FQN は、その例外を宣言した名前空間の名前を含む（`type.Unauthorized`）。例外を別の名前空間に移すと、通信の上の名前が変わる。\n- 経路にない request と、メソッドの合わない request への応答の本文は、決めない（ステータスは 404 と 405。本文は、サーバーの実装のもの: `go-http` は plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2）。",
                   "params": [],
                   "throws": [],
                   "see": []

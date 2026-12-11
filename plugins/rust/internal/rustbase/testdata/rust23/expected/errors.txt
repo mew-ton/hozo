@@ -1,21 +1,21 @@
 RUST_REQ23	a._	model a._ の宣言の名前 _ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a.__	scalar a.__ の宣言の名前 __ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a.___	exception a.___ の宣言の名前 ___ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.Fields	model a.Fields のフィールド _ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.Args	exception a.Args の引数 _ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.____	state a.____ の宣言の名前 ____ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a._____	read a._____ の宣言の名前 _____ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.find	read a.find の引数 _ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a.______	effect a.______ の宣言の名前 ______ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.add	effect a.add の引数 _ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a._______	union a._______ の宣言の名前 _______ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.Arms	union a.Arms のアーム _ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.Inline	union a.Inline のアーム _ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a.________	classify a.________ の宣言の名前 ________ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a.________	classify a.________ のケース _ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a._________	op a._________ の宣言の名前 _________ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.run	op a.run の引数 _ は、語を持たない（Rust の名前を作れない）
-RUST_REQ23	a.locals	op a.locals の val _ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.locals	op a.locals の for の変数 __ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	a.locals	op a.locals の val _ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.calls	op a.calls の配線が呼ぶ名前空間 _ のセグメント _ は、語を持たない（Rust の名前を作れない）
 RUST_REQ23	a.calls	op a.calls の配線が呼ぶ名前空間 far._ のセグメント _ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	b.__	scalar b.__ の宣言の名前 __ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	b._____	read b._____ の宣言の名前 _____ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	c.___	exception c.___ の宣言の名前 ___ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	c.______	effect c.______ の宣言の名前 ______ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	d._______	union d._______ の宣言の名前 _______ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	d._________	op d._________ の宣言の名前 _________ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	e.________	classify e.________ の宣言の名前 ________ は、語を持たない（Rust の名前を作れない）
+RUST_REQ23	e.________	classify e.________ のケース _ は、語を持たない（Rust の名前を作れない）

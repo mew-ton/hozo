@@ -1,0 +1,32 @@
+// まったく同じ名前のアーム、ケース、元の model のフィールドと同じ名前のフィールド、包んだ関数の引数と同じ名前の引数、
+// 見えている名前と同じ名前の val と for の変数は、それぞれの要求が断り、RES_REQ12 は、重ねて断らない
+namespace a {
+  union State {
+    Ready: "ready";
+    Ready: "again";   // ERROR: UNION_REQ1
+  }
+  model Order { total: int; }
+  classify Size of Order {
+    Big;
+    Big;              // ERROR: CLS_REQ1
+  }
+  model Base { id: string; }
+  model Derived extends Base {
+    id: string;       // ERROR: TYPE_REQ13
+  }
+  fn leaf(n: int): int;
+  fn run(n: int): int {
+    val n = leaf(n);  // ERROR: WIRE_REQ4
+    return n;
+  }
+  fn each(items: list<int>) {
+    for (val items of items) {   // ERROR: WIRE_REQ4
+      leaf(1);
+    }
+  }
+  decorator fn twice(next: fn, next: int) {   // ERROR: DEC_REQ24
+    next();
+  }
+  // 上の誤りのある仕様でも、RES_REQ12 そのものは、出る
+  model Pair { leftSide: int; left_side: int; }   // ERROR: RES_REQ12
+}

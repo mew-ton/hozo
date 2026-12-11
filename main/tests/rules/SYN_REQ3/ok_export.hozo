@@ -1,0 +1,22 @@
+// SYN_REQ3（main/docs/grammar.md「ファイルと宣言」）: export は、op、型の宣言、デコレータの宣言の前に書ける。
+// DocComment とデコレータ（デコレータの宣言なら、核の印）の後ろ、宣言の頭の語の直前
+namespace a {
+  @hint decorator tagged for model, scalar, union, exception, classify;
+
+  export scalar Email extends string;
+  /** 利用者 */
+  @tagged
+  export model User { id: string; email: Email; }
+  export union Contact { user: User; email: Email; }
+  export exception Gone;
+  export classify Kind of User { Known; Unknown; }
+
+  @repeatable export decorator fn traced();
+  /** 回数の制限 */
+  export decorator fn limited(): throws Gone prevents effects;
+  @hint export decorator required for model;
+  @hint export decorator note(text: string) for model;
+  export decorator noted = note("確かめた");
+
+  export fn find(id: string): User throws Gone;
+}

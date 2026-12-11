@@ -3,16 +3,16 @@
 /** 記述の場: 設計として書く作図と設定。描くこと、書くことが、そのまま仕様を足す、直す */
 namespace hozo.ide.authoring {
   /** 設計図: 設計として書く作図（設計の手法の図） */
-  model DesignDiagram {}
-  model Settings {}
+  export model DesignDiagram {}
+  export model Settings {}
   /** 設計図か設定項目への、一つの編集 */
-  model Edit {}
+  export model Edit {}
   /** 二つの版の差 */
-  model Difference {}
+  export model Difference {}
   /** 並べて見比べたもの */
-  model Comparison {}
+  export model Comparison {}
   /** 図に残すコメント */
-  model Comment {}
+  export model Comment {}
 
   /** 設定項目を編集する */
   export fn editSettings(settings: Settings, edit: Edit): Settings;
@@ -33,11 +33,11 @@ namespace hozo.ide.authoring {
 /** レビューの場: 設計の出力として見る作図と統計。仕様から作り、仕様は変えない */
 namespace hozo.ide.review {
   /** レビューの図: 仕様から作る作図か統計 */
-  model ReviewDiagram {}
+  export model ReviewDiagram {}
   /** 閲覧範囲を絞り込む条件 */
-  model Scope {}
+  export model Scope {}
   /** 見つけた漏れかミス */
-  model Finding {}
+  export model Finding {}
 
   /** 設計の形を見る */
   export fn see(): ReviewDiagram;
@@ -76,7 +76,7 @@ namespace hozo.ide {
 
 namespace hozo.ide.authoring.drafting {
   /** 設計に足す案の一つ: 要求、決定、担い手、設計図のどれか */
-  model Proposal {}
+  export model Proposal {}
 
   /** 議事録やメモから、設計の案を起こす */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
@@ -89,12 +89,12 @@ namespace hozo.ide.authoring.drafting {
 }
 
 namespace hozo.ide.authoring.requirements {
-  model Requirement {}
-  model RequirementList {}
+  export model Requirement {}
+  export model RequirementList {}
   /** op、model、状態、効果、read、例外のどれか */
-  model DesignElement {}
-  model Category {}
-  model DesignSummary {}
+  export model DesignElement {}
+  export model Category {}
+  export model DesignSummary {}
 
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn addRequirement(list: RequirementList, text: string): Requirement;
@@ -144,9 +144,9 @@ namespace hozo.ide.authoring.requirements {
 
 namespace hozo.ide.review.requirements {
   /** 要求ごとの、指している設計と、要求のテストの入れ物 */
-  model Traceability {}
+  export model Traceability {}
   /** 入れ物の中のテストが、走ったか、通ったか */
-  model RequirementTestStatus {}
+  export model RequirementTestStatus {}
 
   @prd.usecase.of(hozo.ide.Actor.Reviewer)
   export fn trace(scope: hozo.ide.review.Scope): Traceability;
@@ -157,9 +157,9 @@ namespace hozo.ide.review.requirements {
 }
 
 namespace hozo.ide.authoring.decisions {
-  model Decision {}
-  model DecisionList {}
-  model Alternative {}
+  export model Decision {}
+  export model DecisionList {}
+  export model Alternative {}
 
   /** 提案の状態で入る */
   @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -231,16 +231,16 @@ namespace hozo.ide.review.decisions {
 }
 
 namespace hozo.ide.authoring.actors {
-  model Actor {}
-  model ActorList {}
+  export model Actor {}
+  export model ActorList {}
   /** 担い手を分ける軸。人間、ボット、AI の種類は、初めからある軸 */
-  model Classification {}
+  export model Classification {}
   /** 分類の付いていない担い手を許すか、など */
-  model ClassificationOptions {}
+  export model ClassificationOptions {}
   /** 軸の中の、一つの分類（種類の軸なら、人間） */
-  model ActorClass {}
+  export model ActorClass {}
   /** 担い手の、一つの操作の op */
-  model Usecase {}
+  export model Usecase {}
 
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn addActor(list: ActorList, name: string, kind: ActorClass): Actor;
@@ -293,15 +293,15 @@ namespace hozo.ide.review.actors {
 
 namespace hozo.ide.authoring.eventstorming {
   /** 起きたこと */
-  model Event {}
+  export model Event {}
   /** イベントストーミングを描く、一枚の場。何を載せるかは、描く人が決める */
-  model Board {}
+  export model Board {}
   /** ボードに載せる範囲（名前空間、業務フローなど） */
-  model BoardScope {}
+  export model BoardScope {}
   /** 後で必ず行う反応 */
-  model Policy {}
+  export model Policy {}
   /** 待つ状態のまま、長さがたったら、起きたことを起こす決まり */
-  model Timeout {}
+  export model Timeout {}
 
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn addBoard(name: string): Board;
@@ -376,14 +376,14 @@ namespace hozo.ide.review.eventstorming {
 
 namespace hozo.ide.authoring.statetable {
   /** 状態遷移図を置く、一枚の場。何を載せるかは、描く人が決める */
-  model Board {}
+  export model Board {}
   /** 一つの状態の分類と、その遷移。ボードでは状態遷移図で見て、編集のあいだは表で開く */
-  model StateMachine {}
+  export model StateMachine {}
   /** 状態遷移図を編集する表: 行は状態、列は遷移を起こす効果 */
-  model Table {}
-  model State {}
+  export model Table {}
+  export model State {}
   /** どの状態から、どの状態へ、どの効果で移るか。初めの状態へ入る遷移には、移る前の状態がない */
-  model Transition {}
+  export model Transition {}
 
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn addBoard(name: string): Board;

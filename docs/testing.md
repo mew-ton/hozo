@@ -64,8 +64,6 @@
 - 文法で閉じている規則（断り方の例外を持たない要求のうち、説明が、文法で閉じると言うもの。一覧は `main/tests/rules_test.go` の `grammarClosed`）は、構文エラーになる例を `ng_*.hozo` に置き、`// ERROR: SYN_REQ3` で確かめる。
 - なくした書き方（`main/docs/grammar.md` の、新しい書き方をメッセージで示して SYN_REQ3 にするもの: `throws A | B`、`exception X: T`、引数の括弧のない `effect fn e: effects s.post`、`exception X()`、`throw X()`、`model A is B`、フィールドの既定値、分類の `default;`、`condition`、`default =>` のアーム、ケースの並びの `|`、配線の `const`、丸括弧のない `match` の頭、デコレータの宣言の `classify … case`、頭に `fn` のない関数の宣言、`op fn`、節の前に `:` のない関数の型（`fn f() throws E`）、`:` の後ろに何もない関数の型、`read fn` と `effect fn` の `on`、状態の遷移の、宛先の後ろの `:`、デコレータの宣言の、付ける先の並びの `|`、`Record<K, V>`、絞り込んだ型の `C.K<T>`、行の遷移の矢印（`as 前 -> 後`）と `any` とケースの並び）は、`main/tests/rules/SYN_REQ3/` に `ng_*.hozo` を一つずつ置く。メッセージの文言は、`main/internal/syntax` の単体テストが確かめる。
 
-この節の細部は、決定 REPO_ADR85、REPO_ADR103、REPO_ADR105 が決めた。
-
 ## コーパス
 
 `main/tests/corpus/<名前>/` に、設計書の例を集めたプロジェクト（`hozo.toml` と `.hozo`）を置く。
@@ -95,8 +93,6 @@
 
 hozoc 自身（`main/spec/cli.hozo` と、`main/hozo.toml`）はコーパスには入れない。`hozoc build --no-emit` が error なしで通ることを `main/tests/selfcheck_test.go` で確かめ、`emit` の結果は「生成物の一致」で確かめる。
 
-この節の細部は、決定 REPO_ADR103 が決めた。
-
 ## 言語サーバーと check の一致
 
 各コーパス（`main/tests/corpus/` の下のすべて。足せば自動で入る）について、`main/internal/project.LoadWith` を一度呼び（プラグインの探索には、コーパスの `emit` と同じく、リポジトリの `plugins/` を渡す）、`hozoc build --no-emit` の診断（プラグインの診断の分を除く: 言語サーバーは、解析では、プラグインを起動せず、後から足す。`main/spec/lsp.hozo` の `Requirement.PluginDiagnostics`。足した後の診断が、プラグインの診断の分を含めて、`hozoc build --no-emit` と同じであることは、同じパッケージの `testPluginDiagnosticsOnOpen` が、にせもののプラグインで確かめる）と `main/internal/lsp` が `publishDiagnostics` で送る診断（LSP の形から戻したもの）が同じ集合であることを確かめる（`main/internal/lsp` の `testCheckAgreement`。位置のエンコーディングは utf-16 と utf-8 の両方）。`LSP_REQ1` だけは言語サーバーにしか出ないので除く。診断のないコーパスでは「どちらも空」を確かめることになるので、設計書のコーパスに warning を一つ足したものでも確かめる。
@@ -114,7 +110,7 @@ CI で `make generate`（モジュールごとの `go generate ./...` と、自�
 - 診断のコード: 本体の Go のコードが出しうる診断のコード（`GO-INTERNAL` は、拾うが、突き合わせない: 持ち主は `plugins/go/docs/plugin-go.md`「診断」で、`plugins/go` の統合テスト `TestInternal` が確かめる。プラグインが `errors` で返すコードと、`warnings` の要素に付けるコードを含む。要求と例外の形に移したプラグイン（トランスパイラの go、rust、go-valid、go-sqlite、go-http、go-cli、go-design と、語彙のプラグインの http、db、valid、cli。コードは `GOVALID_REQ8` の形）の分は、ここでは見ず、そのプラグインの統合テスト `TestErrorCodes` が、自分の仕様の例外と突き合わせる: `plugins/language/docs/requirements.md`「誤りは、要求に反した例外」）がどれも仕様（名前空間 `hozo.diagnostics`。`main/spec/diagnostics/`）のケースにあり、そのケースを指す例外の重さ（デコレータ `error` の二つめの引数。例外を持たないケースは、診断を出さない要求）がコードと合っていること（`main/tests/codes_test.go` の `TestDiagnosticCodesAreDocumented`。コードの側はソースを構文木で読んで集める）。文書が、診断の条件と重さの表を持たないことも確かめる（`TestDocsHaveNoDiagnosticTables`）。
 - 診断のメッセージ: Go のコードの文字列が「設計書」を引いていないこと（`main/docs/diagnostics.md`「構造」。`main/tests/codes_test.go` の `TestMessagesDoNotCiteDraft`。コメントは見ない）。
 - 依存の向き: `docs/packages.md`「依存の向き」の表が Go のパッケージの実際の import と同じで、箇条書きの規則がテストのファイルの import を含めて守られていること（`tests/deps_test.go`）。
-- 決定の記録（`tests/decisions_test.go`。決まりの持ち主は `spec/decisions/README.md`）: 持ち主ごとの置き場のプロジェクトが、どれも `hozoc build --no-emit` を通ること（`TestDecisionProjects`）。ケースの名前が、持ち主の接頭語と、1 から続く番号で、百の位ごとのファイルと分類に入っていること（`TestDecisionNumbers`）。テストが持つ持ち主の一覧（`decisionOwners`）の持ち主と接頭語の組が、どれも、`spec/decisions/README.md`「番号とファイル」の表にあること（`TestDecisionOwnersDocumented`）。文書、コード、仕様の中の、決定の名前の形の語（大文字、`_ADR`、数字。`GO_ADR12`）が、どれも、実在する決定の名前で、接頭語のない番号が残っていないこと（`TestDecisionReferences`）。
+- 決定の記録（`tests/decisions_test.go`。決まりの持ち主は `spec/decisions/README.md`）: 持ち主ごとの置き場のプロジェクトが、どれも `hozoc build --no-emit` を通ること（`TestDecisionProjects`）。ケースの名前が、持ち主の接頭語と、持ち主のファイルの並びで大きくなる番号で、百の位ごとのファイルと分類に入っていることと、同じ名前の決定が、二つの持ち主にないこと（`TestDecisionNumbers`）。テストが持つ持ち主の一覧（`decisionOwners`）の持ち主と接頭語の組が、どれも、`spec/decisions/README.md`「番号とファイル」の表にあること（`TestDecisionOwnersDocumented`）。文書、コード、仕様の中の、決定の名前の形の語（大文字、`_ADR`、数字。`GO_ADR12`）が、どれも、実在する決定の名前で、接頭語のない番号が残っていないこと（`TestDecisionReferences`）。
 - 予約語（下の「予約語の一致」）。
 
 確かめていないもの: 文書の「…」の引用が、実在する見出しを指すこと（未決: #263）。README の Hozo のコードが `hozoc build --no-emit` を通り、英語版と日本語版で同じであること（未決: #144）。
@@ -192,7 +188,7 @@ hozoc が起動するのは、WASM だけ（`plugins/language/docs/plugin-protoc
 - `main/internal/lsp`: テスト（`test<名前>`）は、どれも、言語サーバー自身の要求（`main/spec/lsp.hozo` の `hozo.lsp.server.Requirement`）の下で走る（`requirements_test.go` の `TestRequirements` と `requirementTests`。結んでいないテストがあれば `TestEveryTestIsRequired` が落ちる）。`hozo.toml` のないワークスペースで LSP_REQ1 が出ること。プラグインの診断（`main/spec/lsp.hozo` の `Requirement.PluginDiagnostics`。`plugincheck_test.go`。プラグインは、にせもの（`main/internal/fakeplugin`）で、待たせる・進ませるを、テストが決める）: クライアントが、許していなければ（既定。許しとして読めない `initializationOptions` を含む）、開いても、保存しても、外でファイルが変わっても、起動しないこと。動いている間に、許しがなくなれば、プラグインの診断が消え（走っている check の答えも、出ない）、その後は、起動しないこと。与えられれば、走ること（同 「許し」）。以下は、許されているとき: 開いたときと、保存したときに、裏で走り、終わったら、足されて出ること。解析（`initialized`、`didChange`）では、起動しないこと。走っている間も、ホバーと解析が、待たされないこと。古い答えが、出ないこと。中身が変われば消え、戻れば、起動し直さずに、また出ること。error があれば、起動しないこと。ファイルの監視の知らせで、走ること（同じ中身なら、走らないこと）。異常終了で、LSP_REQ2 が出て、動き続けること。終わるときに、走っている check を、待つこと。ほかのテストのサーバーは、リポジトリの `plugins/` の代役（マニフェストと語彙は同じで、起動するのは、診断を返さない `sh`）を見る。
 
 
-この節の細部は、決定 REPO_ADR86、GOHTTP_ADR21、REPO_ADR100 が決めた。
+この節の細部は、決定 REPO_ADR86 が決めた。
 
 ## プラグインの統合テスト
 

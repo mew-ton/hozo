@@ -1,1 +1,0 @@
-RUSTDESIGN_REQ15	flows.a_1b	フロー flows.a_1b のケースの型 A1bFlowCase が、フロー flows.a1b のケースの型と当たる（直すのは仕様の名前）

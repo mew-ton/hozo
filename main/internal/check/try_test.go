@@ -32,9 +32,9 @@ namespace a {
   model M { id: string; }
   state rows: list<M>;
   state notes: list<M>;
-  exception X;
-  exception Y;
-  exception Z;
+  export exception X;
+  export exception Y;
+  export exception Z;
   classify Failure of any exception {
     Soft: any exception as X;
     Hard: any exception as else;

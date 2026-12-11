@@ -13,7 +13,7 @@ namespace shopApi {
   }
 
   /** 商品を一つ引く入力 */
-  model ProductInput {
+  export model ProductInput {
     @http.required @http.query sku: type.Sku;
   }
 
@@ -31,7 +31,7 @@ namespace shopApi {
   // ---- カートの値段 ----
 
   /** カートの中身だけの入力 */
-  model CartInput {
+  export model CartInput {
     @http.required @http.body lines: ordering.CartLine[];
   }
 
@@ -42,7 +42,7 @@ namespace shopApi {
   }
 
   /** 見積もりの入力 */
-  model QuoteInput {
+  export model QuoteInput {
     @http.required @http.body lines: ordering.CartLine[];
     @http.body destination: type.Address?;
   }
@@ -62,12 +62,12 @@ namespace shopApi {
   state site: single<type.Url>;
 
   /** 注文の入力 */
-  model CheckoutInput {
+  export model CheckoutInput {
     @http.bodyObj checkout: ordering.Checkout;
   }
 
   /** 注文できた。続きは、支払いの画面 */
-  model Placed {
+  export model Placed {
     key: type.OrderKey;
     /** 支払いの画面の URL。客は、ここで、上限の額（商品の代金 + 送料の上限）に同意する */
     payAt: type.Url;
@@ -81,7 +81,7 @@ namespace shopApi {
   }
 
   /** 鍵だけを運ぶ入力（本文） */
-  model KeyInput {
+  export model KeyInput {
     @http.required @http.body key: type.OrderKey;
   }
 
@@ -114,7 +114,7 @@ namespace shopApi {
   // ---- 注文のいま ----
 
   /** ダウンロードの行の、いま */
-  model DigitalView {
+  export model DigitalView {
     line: type.LineId;
     name: string;
     quantity: type.Quantity;
@@ -124,7 +124,7 @@ namespace shopApi {
   }
 
   /** 受注製作の行の、いま */
-  model MadeView {
+  export model MadeView {
     line: type.LineId;
     name: string;
     quantity: type.Quantity;
@@ -137,7 +137,7 @@ namespace shopApi {
   }
 
   /** 在庫の行の、いま */
-  model StockedView {
+  export model StockedView {
     line: type.LineId;
     name: string;
     quantity: type.Quantity;
@@ -147,7 +147,7 @@ namespace shopApi {
   }
 
   /** 箱で送る部分の、いま。送料は、梱包するまで、見積もりと上限しかない */
-  model ShippingView {
+  export model ShippingView {
     destination: type.Address;
     /** 注文のときに同意した、見積もりと上限 */
     terms: shipping.FeeQuote;
@@ -161,7 +161,7 @@ namespace shopApi {
   }
 
   /** 支払いの、いま */
-  model MoneyView {
+  export model MoneyView {
     itemsTotal: type.Yen;
     /** 同意した上限の額。請求は、これを超えない */
     limit: type.Yen;
@@ -172,7 +172,7 @@ namespace shopApi {
   }
 
   /** 客に見せる、注文のいま。店の中の事実（店が配送業者に払う額、店が持った分）は、見せない */
-  model OrderView {
+  export model OrderView {
     key: type.OrderKey;
     placedAt: datetime;
     acceptedAt: datetime?;
@@ -187,7 +187,7 @@ namespace shopApi {
   }
 
   /** 鍵だけを運ぶ入力（クエリ） */
-  model KeyQuery {
+  export model KeyQuery {
     @http.required @http.query key: type.OrderKey;
   }
 
@@ -219,7 +219,7 @@ namespace shopApi {
   // ---- ダウンロード ----
 
   /** ダウンロードの入力 */
-  model DownloadInput {
+  export model DownloadInput {
     @http.required @http.query key: type.OrderKey;
     @http.required @http.query line: type.LineId;
   }

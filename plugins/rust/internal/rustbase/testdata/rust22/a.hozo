@@ -3,9 +3,9 @@
 // どれでもない宣言（Plain、plain）には、出ない。
 
 namespace a {
-  model Plain { id: string; }
+  export model Plain { id: string; }
   model Body { note: string; }
-  exception Refused;
+  export exception Refused;
   exception Broken(note: string): Body {
     return { note: note };
   }

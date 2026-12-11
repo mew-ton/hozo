@@ -36,3 +36,12 @@ impl super::Address {
         hozo_runtime::valid::finish(violations)
     }
 }
+
+#[cfg(test)]
+mod pattern_tests {
+    /// pattern の正規表現は、どれも、作れる（作れない正規表現は、初めて使うときに、パニックする）。
+    #[test]
+    fn patterns_compile() {
+        let _ = super::PATTERN_SLUG.is_match("");
+    }
+}

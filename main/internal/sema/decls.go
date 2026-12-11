@@ -41,6 +41,7 @@ func (a *analyzer) lower(s *symbol) building {
 	}
 	s.state = lowering
 	sc := &scope{ns: s.ns}
+	a.checkDeclMemberNames(s.node)
 	switch d := s.node.(type) {
 	case *ast.ModelDecl:
 		s.decl = a.lowerModel(s, d, sc)
@@ -86,7 +87,7 @@ func (a *analyzer) base(s *symbol, doc *ast.DocComment, span source.Span, dctx d
 // Override は finalizeModels で行う（元の model のフィールドのデコレータが下りてから写すため）。
 func (a *analyzer) lowerModel(s *symbol, d *ast.ModelDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
-	m := &ir.Model{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	m := &ir.Model{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Exported: d.Export}
 	a.models[s.fqn] = m
 	a.fields[s.fqn] = map[string]source.Span{}
 	a.addSite(d.Decorators, siteModel, sc, &m.Decorators)
@@ -134,6 +135,13 @@ func (a *analyzer) lowerFields(fields []*ast.Field, owner string, sc *scope) []i
 		a.fields[owner][f.Name.Name] = f.Name.Span
 		out = append(out, fld)
 	}
+	var names []memberName
+	for _, f := range fields {
+		if f != nil {
+			names = append(names, memberName{f.Name.Name, f.Name.Span})
+		}
+	}
+	a.checkMemberNames("フィールド", names, true)
 	// デコレータの適用はフィールドの列が確定してから（スライスの要素を指すため）
 	for i, f := range fields {
 		if f != nil && i < len(out) {
@@ -159,7 +167,7 @@ func (a *analyzer) checkLiteralRange(l *ast.Literal) {
 // lowerScalar は scalar。TYPE_REQ9（main/docs/types.md「診断」）: extends の先が核の型でも scalar でもない、または継承が循環している。
 func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
-	sl := &ir.Scalar{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	sl := &ir.Scalar{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Exported: d.Export}
 	a.addSite(d.Decorators, siteScalar, sc, &sl.Decorators)
 	switch t := d.Base.(type) {
 	case *ast.CoreType:
@@ -187,7 +195,7 @@ func (a *analyzer) lowerScalar(s *symbol, d *ast.ScalarDecl, sc *scope) building
 // lowerUnion は union。アームの列なら arms、参照の列なら set（メンバーのユニオンは展開）。UNION_REQ1 は混在と重複。
 func (a *analyzer) lowerUnion(s *symbol, d *ast.UnionDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
-	u := &ir.Union{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Variant: s.unionVariant}
+	u := &ir.Union{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Exported: d.Export, Variant: s.unionVariant}
 	a.addSite(d.Decorators, siteUnion, sc, &u.Decorators)
 	a.checkUnionMixed(s, d)
 	if u.Variant == ir.UnionArms {
@@ -390,7 +398,7 @@ func (a *analyzer) lowerDeclParams(params []*ast.OpParam, sc *scope) []ir.OpPara
 // 引数を受け取り、形を返す op の配線と同じに下ろす（lowerWirings。書けない文は WIRE_REQ17）。
 func (a *analyzer) lowerException(s *symbol, d *ast.ExceptionDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{params: paramNames(d.Params), hasParams: true})
-	e := &ir.Exception{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	e := &ir.Exception{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Exported: d.Export}
 	a.addSite(d.Decorators, siteException, sc, &e.Decorators)
 	e.Params = a.lowerDeclParams(d.Params, sc)
 	if d.Shape == nil || d.Body == nil {
@@ -860,7 +868,7 @@ func operationOf(op ast.StateOp) ir.Operation {
 // ケースの判定（decidedBy。main/docs/check.md「ケースの判定」「残りのケース」「ない側のケース」）。
 func (a *analyzer) lowerClassify(s *symbol, d *ast.ClassifyDecl, sc *scope) building {
 	b := a.base(s, d.Doc, d.Span, docContext{})
-	c := &ir.Classify{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span}
+	c := &ir.Classify{Name: b.Name, Description: b.Description, Decorators: b.Decorators, Span: b.Span, Exported: d.Export}
 	a.addSite(d.Decorators, siteClassify, sc, &c.Decorators)
 	excSeen := map[string]string{}
 	if d.Never {

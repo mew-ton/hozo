@@ -2,9 +2,9 @@
 // 位置は分類。
 
 namespace a {
-  model Item { x: int; }
-  model Other { y: int; }
-  union Pair {
+  export model Item { x: int; }
+  export model Other { y: int; }
+  export union Pair {
     First: Item;
     Second: Item;
     Third: Other;

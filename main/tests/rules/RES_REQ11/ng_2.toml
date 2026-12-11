@@ -1,0 +1,8 @@
+# 語彙を提供するプラグイン vocplug（plugins/vocplug）を読む
+[hozo]
+plugin_dirs = ["plugins"]
+
+[[emit]]
+namespace   = "a"
+transpilers = ["vocplug"]
+out         = "gen/a"

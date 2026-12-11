@@ -31,8 +31,6 @@
 - 表の状態の形は `list` だけ: ほかの形の状態に `@db.table` を付けた仕様は、`Requirement.DB_REQ12`（`@db.table` の付いた状態の形は、`list`）が断る。一行だけの表の形: 未決: #339
 - 列が、値を持たなくてよいかは、フィールドの型の `?`（`plugins/db/spec/db.hozo`「表と、しまい方」）。
 
-この節の細部は、決定 GOHTTP_ADR10 が決めた。
-
 ## しまい方
 
 **このプラグインは、しまい方のデコレータ（`@db.text` / `@db.int` / `@db.float` / `@db.bool` / `@db.datetime` / `@db.date` / `@db.time` / `@db.json`。意味の持ち主は `plugins/db/spec/db.hozo`「表と、しまい方」）を、読まない。** 表の model のフィールドが、しまい方を持つか、それが型に合うかは、その表を、保存先に出すトランスパイラが確かめる（`plugins/go-sqlite/spec/go-sqlite.hozo` の `Requirement.GOSQL_REQ3` の GOSQL_REQ13、GOSQL_REQ16、GOSQL_REQ17、GOSQL_REQ18）。
@@ -116,7 +114,7 @@
 - **メッセージの型は、言語の綴り**（`main/docs/grammar.md`「型」。絞り込んだ型は `T on C.K`）。
 - 仕様が、検査の前提を欠くとき（頼みごとに `spec` がない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
-この節の細部は、決定 DB_ADR17、DB_ADR19 が決めた。
+この節の細部は、決定 DB_ADR17 が決めた。
 
 ### 前の ID
 

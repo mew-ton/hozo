@@ -4,13 +4,13 @@
 /** テストの語彙: 継ぎ目のデコレータと、それが投げる、受ける例外 */
 namespace t {
   /** 混んでいる */
-  exception Busy;
+  export exception Busy;
   /** 遅れた */
-  exception Late;
+  export exception Late;
   /** 落ちた */
   exception Down(reason: string);
   /** 切れた */
-  exception Cut;
+  export exception Cut;
   // 「継ぎ目のテストの口」結果ごとの確かめ: prevents effects（中身を呼ばない）と keeps effects（中身を呼んでいる）
   /** 中身の前後に、印を残す */
   decorator fn traced(): throws Busy prevents effects throws Late keeps effects;
@@ -32,10 +32,10 @@ namespace mail {
 
 /** 単体テストの口と、にせもの */
 namespace app {
-  model Item { id: string; price: int; }
-  scalar Password extends string;
-  exception InvalidCredentials;
-  exception Busy;
+  export model Item { id: string; price: int; }
+  export scalar Password extends string;
+  export exception InvalidCredentials;
+  export exception Busy;
 
   /** 品物 */
   state items: list<Item>;
@@ -47,10 +47,10 @@ namespace app {
 
   // 「分類の判定」述語で決まる値の分類
   /** 値段の帯 */
-  classify Band of Item { Cheap; Dear; }
+  export classify Band of Item { Cheap; Dear; }
   // 「分類の判定」ない側のケース Gone は、例を求めない（判定の関数に &None）
   /** 棚の品物 */
-  classify Shelf of Item? {
+  export classify Shelf of Item? {
     Kept: Item? as Item;
     Sold: Item? as Item;
     Gone: Item? as none;

@@ -8,7 +8,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// 状態を分類で表す決定（決定 MAIN_ADR297〜MAIN_ADR301）の、解決と正規化。
+// 状態を分類で表す決定（決定 LANG_ADR387〜LANG_ADR391）の、解決と正規化。
 // 期待値は plugins/language/docs/ir.md「state / exception / effect」「classify」「配線」と main/docs/check.md「状態の形」から。
 
 const stateSource = `
@@ -444,7 +444,7 @@ namespace a {
   }
   // 値がある match を束縛せずに書けない
   fn unbound(): void {
-    match(items by list){ Empty => m(); HasItems => m(); };            // 値は、捨てる（決定 MAIN_ADR334）
+    match(items by list){ Empty => m(); HasItems => m(); };            // 値は、捨てる（決定 LANG_ADR419）
   }
 }`}, false)
 }

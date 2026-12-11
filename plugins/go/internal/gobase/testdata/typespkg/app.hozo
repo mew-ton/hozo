@@ -4,9 +4,9 @@
 /** 発送。型が、carry の型を使う */
 namespace ship {
   /** 荷物 */
-  model Parcel { weight: int; }
+  export model Parcel { weight: int; }
   /** 送り状。運送会社のコードは、carry の scalar */
-  model Label { carrier: carry.Code; id: string; }
+  export model Label { carrier: carry.Code; id: string; }
 
   /** 荷物の大きさの分類（述語で決まる）。別の名前空間 desk が、この分類で分ける */
   classify Size of Parcel {
@@ -27,9 +27,9 @@ namespace ship {
 /** 運送会社。関数が、ship の型を使う */
 namespace carry {
   /** 運送会社のコード */
-  scalar Code extends string;
+  export scalar Code extends string;
   /** 見積もり */
-  model Quote { code: Code; price: int; }
+  export model Quote { code: Code; price: int; }
 
   /** 荷物の重さの分類（述語で決まる。対象は、この名前空間の型） */
   classify Tier of Quote {

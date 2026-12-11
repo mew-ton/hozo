@@ -1,9 +1,9 @@
-// トランスパイラ go-http の決定の記録（GOHTTP_ADR1〜GOHTTP_ADR29）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-http の決定の記録（GOHTTP_ADR1〜GOHTTP_ADR30）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-http の決定。GOHTTP_ADR1〜GOHTTP_ADR29 */
+  /** トランスパイラ go-http の決定。GOHTTP_ADR1〜GOHTTP_ADR30 */
   classify Decision000 of never {
     /**
      * HTTP の成功の応答は、一つの共通の関数が、実行時に、返す値で決める: 返す値がなければ 204 で本文なし、あれば 200 と JSON。「返す値がない」は、戻り値のない op と、省略可能な戻り値で値がないとき（これまでは 200 と `null`）。空の配列は値で、200 と `[]`（`nil` の配列も `[]`）。ハンドラは、ステータスを書かない。`@http.status` を持たない例外が 500 であることは、変えない。HTTP_ADR1 が持ち主にした「通信の形」の、成功の応答を変える
@@ -52,7 +52,7 @@ namespace hozo.decisions {
     GOHTTP_ADR5;
 
     /**
-     * デコレータが言ったことは、生成するコードに、引数（か、行）として現れる。型で変わるものは、足さない（LANG_ADR22、GOHTTP_ADR2 の当てはめ）: `req.body("lines", &in.Lines, httpRequired)`、`req.query("page", &in.Page, httpDefault(1))`、`line.required(&in.<F>)`、`line.orDefault(&in.<F>, <リテラル>)`、`dbText(row.<F>, dbNullable)`。HTTP_ADR3、HTTP_ADR4、GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR7、GOSQL_ADR5 のための規則の ID: 新しいものは GOHTTP-14〜GOHTTP-18、CLI-11〜CLI-13、GOSQL-18〜GOSQL-20。CLI-2 は、同じ規則を「値の出どころ（`@cli.arg` / `@cli.flag` / `@cli.env`）が一つもない」と書き直した（`@cli.required` か `@cli.default` だけのフィールドを含むので、CLI には、GOHTTP-14 に当たる ID がない）。欠番が増える: TYPE-13 と GOVALID-2（MAIN_ADR317）
+     * デコレータが言ったことは、生成するコードに、引数（か、行）として現れる。型で変わるものは、足さない（LANG_ADR22、GOHTTP_ADR2 の当てはめ）: `req.body("lines", &in.Lines, httpRequired)`、`req.query("page", &in.Page, httpDefault(1))`、`line.required(&in.<F>)`、`line.orDefault(&in.<F>, <リテラル>)`、`dbText(row.<F>, dbNullable)`。HTTP_ADR3、HTTP_ADR4、GO_ADR20、GOHTTP_ADR4、GOHTTP_ADR5、DB_ADR7、GOSQL_ADR5 のための規則の ID: 新しいものは GOHTTP-14〜GOHTTP-18、CLI-11〜CLI-13、GOSQL-18〜GOSQL-20。CLI-2 は、同じ規則を「値の出どころ（`@cli.arg` / `@cli.flag` / `@cli.env`）が一つもない」と書き直した（`@cli.required` か `@cli.default` だけのフィールドを含むので、CLI には、GOHTTP-14 に当たる ID がない）。欠番が増える: TYPE-13 と GOVALID-2（LANG_ADR405）
      *
      * 持ち主: `docs/plugin-go-http.md`「入力の読み方」「診断」、`docs/plugin-go-cli.md`「コマンドごとの関数」「診断」、`docs/plugin-go-sqlite.md`「補助」「診断」、`docs/requirements.md`「検査の規則の一覧」
      */
@@ -86,23 +86,15 @@ namespace hozo.decisions {
     GOHTTP_ADR9;
 
     /**
-     * プラグインの、インデックスの model の扱い。`go-http`: 入力の model にも（HTTP-2）、全体の形にも（HTTP-9。`@http.bodyObj` を含む）、できない。本文の項目、結果には、できる。`go-sqlite`: 表の要素には、できない（DB-1。前は GOSQL-1）。`@db.json` の列には、できる。`go-valid`: インデックスの model そのものは、`Validate` を持たず、それをフィールドの型に持つ model が、値を回す（出るコードは、`Record` のときと同じ）。`go-cli`: 受けない（CLI-3）
+     * `go-http` の、インデックスの model の扱い: 入力の model にも（HTTP-2）、全体の形にも（HTTP-9。`@http.bodyObj` を含む）、できない。本文の項目、結果には、できる
      *
-     * 別の案: `@http.bodyObj` で、本文の全体を、キーが決まっていない構造として、受ける。インデックスの model が、自分の `Validate` を持つ
+     * 別の案: `@http.bodyObj` で、本文の全体を、キーが決まっていない構造として、受ける
      */
     @adr.proposed
     GOHTTP_ADR10;
 
     /**
-     * `go-http` が出す補助 `httpWriteResult` のコメントの一行を、新しい言葉に替えた（「値のない record」→「値のない、インデックスの model（nil のマップ）」）。サンプル `shop-server` の期待する出力（`gen/server/http.go`）の、同じ一行を、手で直した
-     *
-     * 別の案: コメントは、変えない
-     */
-    @adr.proposed
-    GOHTTP_ADR11;
-
-    /**
-     * インテグレーションテストの、必要なケースの数え方（決定 LANG_ADR41 の「結果ごとに、一つ」の、当てはめ）: 正常 `OK`。op を呼ぶ前の失敗 `BadRequest`（入力の model が、本文のデコレータか、`@http.required` の付いたフィールドを持つ op だけ。型は見ない: クエリの値が読めないことと、制約の違反は、数える理由にしない）。op が投げうる例外の、出どころごと（はじめは、例外ごとだった。出どころごとに数え、作れるものは Hozo が作る形にしたのは、決定 LANG_ADR49、MAIN_ADR145。もとは `Op.signature.exceptions`。`@rate.limited` の `rate.LimitExceeded` のように、デコレータが運ぶ例外も数える。基底の、葉の op の口は、数えない）。`@http.status` を持たない例外も数え、走らせる側は、500 と `internal` までを確かめる（どの例外かは、応答では、見分けられない）
+     * インテグレーションテストの、必要なケースの数え方（決定 LANG_ADR41 の「結果ごとに、一つ」の、当てはめ）: 正常 `OK`。op を呼ぶ前の失敗 `BadRequest`（入力の model が、本文のデコレータか、`@http.required` の付いたフィールドを持つ op だけ。型は見ない: クエリの値が読めないことと、制約の違反は、数える理由にしない）。op が投げうる例外の、出どころごと（はじめは、例外ごとだった。出どころごとに数え、作れるものは Hozo が作る形にしたのは、決定 LANG_ADR49、LANG_ADR283。もとは `Op.signature.exceptions`。`@rate.limited` の `rate.LimitExceeded` のように、デコレータが運ぶ例外も数える。基底の、葉の op の口は、数えない）。`@http.status` を持たない例外も数え、走らせる側は、500 と `internal` までを確かめる（どの例外かは、応答では、見分けられない）
      *
      * 別の案: `BadRequest` を、数えない。入力を持つ op のすべてに、数える（ヘッダだけの入力では、起こせない）。`validate = true` で、入力が制約を持つときにも、数える（型を見る）。`throws` に書いた例外だけを、数える。`@http.status` を持たない例外を、数えない
      */
@@ -150,12 +142,6 @@ namespace hozo.decisions {
     GOHTTP_ADR17;
 
     /**
-     * にせものが入ったので、相乗りの単体テストの入力を、意味を変えずに直した: `go-http` の `gohttp21`（`n` の op が、別の名前空間を呼ばず、値を返す: 基底が、テストのパッケージを作らない出力）と、`go-design` の `godesign7`（`act` を、もう一つの単位にも出す: `n` の組み立てを作れず、基底が、テストのパッケージを作らない）。別の名前空間を呼ぶ出力は、たいてい、`fakes.go` を持つので、GOHTTP-21 と GODESIGN-7 が出る場面は、狭くなった（重なりは、基底の GO-4 が、先に返す）
-     */
-    @adr.proposed
-    GOHTTP_ADR18;
-
-    /**
      * `go-http` の `Then` は、応答 `res` と、にせもの `f` の、両方を取る（決定 LANG_ADR51 の案は、`f` だけ）。例外が運ぶ値と、`http.BadRequest` の中身は、応答の本文にしか、ない
      *
      * 別の案: `f` だけ
@@ -168,21 +154,15 @@ namespace hozo.decisions {
      *
      * 別の案: 組み立てを作れない出力を、error（新しい GOHTTP-n）にする
      */
-    @adr.proposed
+    @adr.accepted
     GOHTTP_ADR20;
-
-    /**
-     * `go-http` の単体テストの入力 `routes` の、人が書いたテストを、新しい口に合わせた: 例外のケースのメソッド（葉が投げる例外。Hozo が作る）を消し、応答が合わないときに落ちることの確かめ（`httpmismatch_test.go`）は、正常のケースの要求を、読めなくして（400）、Hozo が作る例外のテストごと、落とす形にした。`Given` が失敗を返すことの確かめは、なくした（`Given` は、失敗を返さない）
-     */
-    @adr.proposed
-    GOHTTP_ADR21;
 
     /**
      * `go-http` の、リテラルの型の読み書き: 基底の構造体が持たない、リテラルの型のフィールドのキーと値は、新しい表 `httpConsts` が持ち、今の、union の読み書きの補助（`reflect`）が、書く位置（仕様のフィールドの順）に足し、読むときに確かめる。リテラルの型のアームと、印は、表 `httpUnions` の `value` と `tag`。補助を出す条件は、union か、リテラルの型のフィールドを持つ model が、通信に出ること（二つの表は、片方が空でも、両方出す）
      *
      * 別の案: model ごとに、`MarshalJSON` / `UnmarshalJSON` を出す（基底の型のパッケージに、相乗りが、メソッドを足すことになる）
      */
-    @adr.proposed
+    @adr.rejected
     GOHTTP_ADR22;
 
     /**
@@ -236,7 +216,7 @@ namespace hozo.decisions {
      * hozo.gohttp.Requirement.GOHTTP_REQ9 に書き、そこから作るテストで確かめる。
      *
      * @adr.context 基底 go の名前付きの型は、元の型の JSON の読み書き（MarshalJSON など）を引き継がないので、encoding/json に任せると、
-     * 日時の scalar の値が、文字列にならなかった（#164 の 7）。JSON の形は、型ではなく、http の語彙の通信の形が持つ（MAIN_ADR287）ので、
+     * 日時の scalar の値が、文字列にならなかった（#164 の 7）。JSON の形は、型ではなく、http の語彙の通信の形が持つ（LANG_ADR382）ので、
      * 合わせるのは go-http。
      * @adr.alternative 基底 go が、日時の scalar に、元の型へ委ねる JSON のメソッドを出す: 型の仕組みが、JSON という出力先の形を持つ
      * @adr.alternative scalar を、構造体に埋め込む形（type Stamp struct{ time.Time }）にする: 変換の書き方が変わり、基底と相乗りの出力の
@@ -250,7 +230,7 @@ namespace hozo.decisions {
     /**
      * go-http が生成するファイルに写している補助を、Hozo で設計した Go のパッケージ runtime/gohttp に移す。設計は、go-http の
      * プラグインのプロジェクトの plugins/go-http/spec/runtime.hozo（名前空間 hozo.gohttp.runtime）。補助の振る舞いは、op と分類と例外で書き、
-     * 基底 go が枠と単体テストの口を作り、人が葉を実装し、生成した http.go がそれを呼ぶ。型は、値の形で書く（MAIN_ADR287）。まず、
+     * 基底 go が枠と単体テストの口を作り、人が葉を実装し、生成した http.go がそれを呼ぶ。型は、値の形で書く（LANG_ADR382）。まず、
      * request body の読み方だけを、設計の段（単位の対象にせず、コードにしない）で書き、形を確かめてから、生成と実装に進む。
      *
      * @adr.context プラグイン自身の振る舞いを要求に書き、テストの入れ物に結ぶだけでは、Hozo を、設計の正から枠とハーネスを作る
@@ -323,5 +303,18 @@ namespace hozo.decisions {
      */
     @adr.proposed
     GOHTTP_ADR29;
+
+    /**
+     * `go-http` は、request body の上限の値を、単位のオプション `maxBodyBytes`（正の整数。既定は 1048576）で持ち、`NewHandler` が、
+     * `mux` を `http.MaxBytesHandler(mux, <値>)` で包んで返す。request body を読む経路がなくても、いつも包む。
+     *
+     * @adr.context 語彙 `http` は、request body に上限を持ち、上限の値は、サーバーを出すトランスパイラが決める、と決めた（決定
+     *   HTTP_ADR14）。上限は、どの経路にも要る、サーバーの決まりなので、request body を読まない経路も含めて包む。
+     * @adr.consequence 1 MiB を超える本文を受ける経路は、オプションで上限を上げる。
+     * @adr.alternative 上限は、使う側が `NewHandler` を `http.MaxBytesHandler` で包んで持ち、生成するコードは、超えたときの応答を 413 に
+     *   するだけ: 包み忘れれば、上限がないままで、仕様にも、設定にも、上限が現れない
+     */
+    @adr.proposed
+    GOHTTP_ADR30;
   }
 }

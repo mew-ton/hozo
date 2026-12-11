@@ -1,9 +1,9 @@
-// トランスパイラ rust-design の決定の記録（RUSTDESIGN_ADR1〜RUSTDESIGN_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ rust-design の決定の記録（RUSTDESIGN_ADR1〜RUSTDESIGN_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ rust-design の決定。RUSTDESIGN_ADR1〜RUSTDESIGN_ADR7 */
+  /** トランスパイラ rust-design の決定。RUSTDESIGN_ADR1〜RUSTDESIGN_ADR8 */
   classify Decision000 of never {
     /**
      * 要求ごとの、テストの入れ物の口を Rust で出す相乗り `rust-design` の持ち物は、`plugins/rust-design/` に置く。
@@ -129,6 +129,8 @@ namespace hozo.decisions {
      * @adr.consequence `RUSTDESIGN_REQ7` は、欠番（印 prd.retired）。フローを持つ単位は、`requirements` が空でも、warning `RUSTDESIGN_REQ8` を
      *   返さない（約束 `prd.contracts.RequirementTests.Empty`）。`rust_design.rs` は、`Requirements` と `run_requirements` のほかに、N の入口の口と型を、
      *   完全なパスで使う。テストの対応表に、フローの FQN の行が加わる。
+     *   要求が一つもない出力でも、その出力にフローがあれば、`rust_design.rs` は、ヘッダの一行だけにならず、テストの対応表を出す: 決定 RUSTDESIGN_ADR3 の
+     *   「ヘッダの一行だけで出し、テストの対応表は、出さない」が当たるのは、フローも要求も一つもない出力（`Requirement.RUSTDESIGN_REQ2`）。
      * @adr.alternative `given` と `then` を、フローごとの trait のメソッドにする（`fn <フロー>_given(&self)`）: 要らない手順も、メソッドを
      *   書くことになる。手順の有無が、型でなく、空のメソッドで言われる。ケースの値（引数）と手順が、別の所に分かれる
      * @adr.alternative フローのケースを、一つのクロージャで受ける（`fn <フロー>(&self, run: &dyn Fn(...))`）: `given`、フローの呼び出し、
@@ -137,8 +139,28 @@ namespace hozo.decisions {
      *   約束 `prd.contracts.FlowTests.Run` に反する
      * @adr.alternative `then` を、値を返さないフローでも `Fn(&())` にする: 人が、使わない引数を、いつも書くことになる
      */
-    @adr.amends(Decision000.RUSTDESIGN_ADR1)
+    @adr.amends(Decision000.RUSTDESIGN_ADR1, Decision000.RUSTDESIGN_ADR3)
     @adr.proposed
     RUSTDESIGN_ADR7;
+
+    /**
+     * `rust-design` は、二つのフローのケースの型 `<Op>FlowCase` の名前が当たるかを、確かめない。`Requirement.RUSTDESIGN_REQ15`
+     * （フローのケースの型の名前は、当たらない）は、欠番。
+     *
+     * `<Op>FlowCase` の `<Op>` は、フローの op の名前を、語に切って、語の頭を大文字にしてつないだもの。二つの op で、これが同じに
+     * なるのは、op の名前が、大文字・小文字と `_` だけ違うとき（`a1b` と `a_1b` は、どちらも `A1b`）で、同じ名前空間の、その二つの op は、
+     * 言語の検査が断る（`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ11`）。
+     *
+     * @adr.context `rust-design` は、一つの名前空間の、二つのフローの `<Op>FlowCase` が同じ名前になる仕様を、
+     *   `Requirement.RUSTDESIGN_REQ15` で断っていた。言語の検査が、同じ名前空間の、大文字・小文字と `_` だけが違う二つの op を
+     *   断るようになり、その仕様は、`rust-design` に届かない。
+     * @adr.consequence `rust-design` は、フローのケースの型の名前を、比べない。エラーコード RUSTDESIGN_REQ15 は、出ない。番号は、
+     *   別の意味に使わない。
+     * @adr.alternative 言語の検査とは別に、`rust-design` も、`<Op>FlowCase` の名前どうしを比べる: 届かない仕様のための検査で、それを確かめるテストの入力を、書けない（入力は、先に、言語の
+     *   検査で断られる）
+     */
+    @adr.amends(Decision000.RUSTDESIGN_ADR7)
+    @adr.accepted
+    RUSTDESIGN_ADR8;
   }
 }

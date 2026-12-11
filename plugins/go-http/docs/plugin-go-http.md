@@ -35,7 +35,7 @@ warning は二つ: GOHTTP_REQ16（go-http を並べた単位の名前空間は�
 - 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。上の診断は、GOHTTP_REQ15 と GOHTTP_REQ17 のほかは、そのときも返す（この二つが返さないことは、その要求の説明が言う）。
 - 生成器の不具合（`View` が欠けている、`http` の語彙の検査（HTTP_REQ*）を通っていない仕様を受け取った、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
-この節の細部は、決定 GOHTTP_ADR18、GOHTTP_ADR20、HTTP_ADR8 が決めた。
+この節の細部は、決定 GOHTTP_ADR20、HTTP_ADR8 が決めた。
 
 ### 前の ID
 

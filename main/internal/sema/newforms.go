@@ -84,7 +84,7 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 			}
 		}
 		if elem == nil {
-			// 「match の型」の 5.1: 絞り込みを捨てた型で、同じことをする（要素が並びなら、その要素の絞り込みも。決定 MAIN_ADR415）
+			// 「match の型」の 5.1: 絞り込みを捨てた型で、同じことをする（要素が並びなら、その要素の絞り込みも。決定 LANG_ADR487）
 			for _, cand := range typed {
 				wide := dropNarrowing(cand.typ)
 				all := true
@@ -104,7 +104,7 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 			return nil
 		}
 		// 「match の型」の 6: 絞り込んだ型の T に渡せないリテラルの要素があれば、絞り込みを捨てた型に替えてから、確かめる
-		// （決定 MAIN_ADR409、MAIN_ADR414）
+		// （決定 LANG_ADR481、LANG_ADR486）
 		if _, narrowed := elem.(ir.CaseType); narrowed {
 			for _, l := range literals {
 				if a.assign(l, elem) != assignOK {
@@ -129,7 +129,7 @@ func (a *analyzer) listElemType(lv *listVal) ir.Type {
 		return nil
 	}
 	// 「match の型」の 7: none の要素があれば optional(T)。T が、絞り込んだ省略可能な型（U? on C.K）なら、絞り込みを捨てた U?
-	// （決定 MAIN_ADR412）
+	// （決定 LANG_ADR484）
 	if hasNone {
 		if _, optional := uncase(elem).(ir.OptionalType); optional {
 			return uncase(elem)
@@ -194,7 +194,7 @@ func (a *analyzer) evalCoalesce(w *wiring, c *ast.Coalesce) (exprType, ir.Atom) 
 	}
 	opt, isOpt := ir.Type(nil), false
 	if lt.kind == etValue {
-		// 左が、分類で絞り込んだ型なら、絞り込みを捨ててから見る（T? on C.K は T?。決定 MAIN_ADR410）
+		// 左が、分類で絞り込んだ型なら、絞り込みを捨ててから見る（T? on C.K は T?。決定 LANG_ADR482）
 		opt, isOpt = uncase(lt.typ).(ir.OptionalType)
 	}
 	if !isOpt {
@@ -216,7 +216,7 @@ func (a *analyzer) evalCoalesce(w *wiring, c *ast.Coalesce) (exprType, ir.Atom) 
 	return unknownType(), out
 }
 
-// enumValue は列挙のアームの値 `U.A`（main/docs/types.md「式の型」。決定 MAIN_ADR330）: そのアームのリテラル。アームの型が
+// enumValue は列挙のアームの値 `U.A`（main/docs/types.md「式の型」。決定 LANG_ADR415）: そのアームのリテラル。アームの型が
 // リテラルの型でなければ RES_REQ9。
 func (a *analyzer) enumValue(r resolved, span source.Span) (exprType, ir.Atom) {
 	u, _ := a.lower(r.sym).(*ir.Union)
@@ -235,7 +235,7 @@ func (a *analyzer) enumValue(r resolved, span source.Span) (exprType, ir.Atom) {
 	return unknownType(), nil
 }
 
-// caughtField は受けた例外の値 `e.f`（main/docs/check.md「例外を受ける」。決定 MAIN_ADR332）。読めるのは、受けた例外の match の、
+// caughtField は受けた例外の値 `e.f`（main/docs/check.md「例外を受ける」。決定 LANG_ADR417）。読めるのは、受けた例外の match の、
 // 残りのケースを含まないアームの中だけ（w.scope.caughtArms）。e でありうる例外のどれもが、形に f を、等しい型で持つ。
 func (a *analyzer) caughtField(w *wiring, at *ast.NameAtom, e *binding) (exprType, ir.Atom, string) {
 	span := a.irSpan(at.Span)
@@ -453,7 +453,7 @@ func describeCands(xs []string) string { return strings.Join(xs, "、") }
 
 var _ = fmt.Sprintf
 
-// matchIntoUnion は main/docs/types.md「match の型」の 8（決定 MAIN_ADR335）: 受ける側の型 P（から optional を外した型）が、
+// matchIntoUnion は main/docs/types.md「match の型」の 8（決定 LANG_ADR420）: 受ける側の型 P（から optional を外した型）が、
 // アームを持つ union なら、値のある本体を、一つずつ、P の位置に渡し、入るアームを outArms に書く。match の型は P
 // （none の本体があれば、受ける側の型）。当たらなければ ok が偽。
 func (a *analyzer) matchIntoUnion(arms []armResult, ret *returnContext, outArms []ir.MatchArm) (exprType, bool) {

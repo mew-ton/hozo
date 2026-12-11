@@ -50,7 +50,8 @@ func (e *emitter) checkNames() {
 		pkg.add(n.Name, n.What, n.Decl)
 	}
 
-	// 一つの構造体のフィールドどうし（例外の引数を含む）
+	// 一つの構造体のフィールドどうし（例外の引数を含む）。フィールドどうしが当たる仕様は、ここに届かない（plugins/go/spec/go.hozo の
+	// Requirement.GO_REQ16 の、Rule.RES_REQ12 の段落）
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
 		case ir.Model:
@@ -75,7 +76,8 @@ func (e *emitter) checkNames() {
 		}
 	}
 
-	// 一つのインターフェースのメソッドどうし: Ops（`foo` と `Foo`）
+	// 一つのインターフェースのメソッドどうし: Ops。op の名前どうしが当たる仕様は、ここに届かない（plugins/go/spec/go.hozo の
+	// Requirement.GO_REQ16 の、Rule.RES_REQ11 の段落）
 	ops := e.names("インターフェース Ops")
 	for _, o := range s.Ops {
 		ops.add(o.Method, "op "+o.FQN, o.FQN)

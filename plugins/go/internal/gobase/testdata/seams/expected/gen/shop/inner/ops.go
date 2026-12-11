@@ -53,7 +53,7 @@ type Ops interface {
 	Audit(ctx context.Context, item Item) error
 
 	// Post は op shop.post。
-	Post(ctx context.Context, body string, body_ string) (string, error)
+	Post(ctx context.Context, body string, extra string) (string, error)
 
 	// Plain は op shop.plain。
 	Plain(ctx context.Context, id string) (Item, error)
@@ -87,7 +87,7 @@ type Leaves interface {
 	Audit(ctx context.Context, item Item) error
 
 	// Post は op shop.post。
-	Post(ctx context.Context, body string, body_ string) (string, error)
+	Post(ctx context.Context, body string, extra string) (string, error)
 
 	// Plain は op shop.plain。
 	Plain(ctx context.Context, id string) (Item, error)
@@ -127,7 +127,7 @@ type Seams interface {
 	AuditTTraced(ctx context.Context, item Item, body func(ctx context.Context, item Item) error) error
 
 	// PostTLimited は op shop.post に付いた @t.limited の継ぎ目（go-rate）。body が op の中身で、その前後に置くものを、実装が決める。
-	PostTLimited(ctx context.Context, body string, body_ string, body__ func(ctx context.Context, body string, body_ string) (string, error)) (string, error)
+	PostTLimited(ctx context.Context, body string, extra string, body_ func(ctx context.Context, body string, extra string) (string, error)) (string, error)
 }
 
 // New はこの名前空間の Ops を組み立てる。引数の並びは、leaves、状態の単位（宣言順）、seams。
@@ -201,8 +201,8 @@ func (o *ops) Audit(ctx context.Context, item Item) error {
 }
 
 // Post は、継ぎ目（@t.limited）を通して、中身（o.leaves.Post）を呼ぶ。
-func (o *ops) Post(ctx context.Context, body string, body_ string) (string, error) {
-	return o.seams.PostTLimited(ctx, body, body_, o.leaves.Post)
+func (o *ops) Post(ctx context.Context, body string, extra string) (string, error) {
+	return o.seams.PostTLimited(ctx, body, extra, o.leaves.Post)
 }
 
 func (o *ops) Plain(ctx context.Context, id string) (Item, error) {

@@ -212,7 +212,7 @@ func TestSigStateMatch(t *testing.T) {
 	d.Effects = ir.NamedEffects("server.drain")
 	decls := []ir.Decl{
 		*state("server.items", ir.StateList, ir.String()),
-		ir.Classify{Name: "server.Phase", Span: sp("server.Phase"),
+		ir.Classify{Name: "server.Phase", Span: sp("server.Phase"), Exported: true,
 			Subject: ir.StatesSubject{States: []string{"server.sA", "server.items"}},
 			Cases:   []ir.ClassifyCase{{Name: "Idle"}, {Name: "Busy"}}},
 		*transition("server.move", "server.Phase", ir.Cases("Idle"), ir.Cases("Busy"), "server.sA", "server.items"),

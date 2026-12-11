@@ -1,0 +1,17 @@
+// RES_REQ11（main/docs/resolve.md「名前空間の併合と重複」）: 二つの組の、どの種類の宣言も、比べる。
+// 三つが当たれば、後の二つが、それぞれ一度ずつ
+namespace a {
+  // 型の位置の名前の組
+  model Order { id: string; }
+  scalar ORDER extends string;         // ERROR: RES_REQ11
+  union O_rder { A: "a"; B: "b"; }     // ERROR: RES_REQ11
+  exception OrdeR;                     // ERROR: RES_REQ11
+  classify OrDer of Order { Big; Small; }  // ERROR: RES_REQ11
+  // 実行・適用されるものの名前の組
+  state rows: list<string>;
+  fn rOws(): int;                      // ERROR: RES_REQ11
+  effect fn roWs(row: string): effects rows.post;  // ERROR: RES_REQ11
+  read fn r_ows(): string? reads rows; // ERROR: RES_REQ11
+  decorator fn ro_ws();                // ERROR: RES_REQ11
+  ambient row_s: string;               // ERROR: RES_REQ11
+}

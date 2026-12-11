@@ -4,19 +4,19 @@
 
 /** union に入れる */
 namespace app {
-  scalar Tag extends string;
-  model Dog { name: string; }
-  model Cat { lives: int; }
+  export scalar Tag extends string;
+  export model Dog { name: string; }
+  export model Cat { lives: int; }
   /** ペット。Dog と Cat は、マーカーを生やした構造体。ほかのアームは、包む型 */
-  union Pet {
+  export union Pet {
     D: Dog;
     C: Cat;
     Count: int;
     Label: Tag;
     Names: string[];
   }
-  model Home { pet: Pet; spare: Pet?; }
-  exception Lost(pet: Pet);
+  export model Home { pet: Pet; spare: Pet?; }
+  export exception Lost(pet: Pet);
 
   export fn findDog(): Dog;
   export fn findTag(): Tag;
@@ -51,7 +51,7 @@ namespace app {
     return findTag();
   }
 
-  // return match: アームごとに、union に入れる（決定 MAIN_ADR335）
+  // return match: アームごとに、union に入れる（決定 LANG_ADR420）
   export fn matched(dog: Dog?): Pet {
     return match (dog by nullable) {
       Some => dog;

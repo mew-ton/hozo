@@ -4,15 +4,15 @@
 
 /** 図書館 */
 namespace lib {
-  scalar BookId extends string;
+  export scalar BookId extends string;
 
-  model Book {
+  export model Book {
     @db.key @db.text id: BookId;
     @db.text title: string;
     @db.int pages: int;
   }
 
-  model Note {
+  export model Note {
     @db.text text: string;
     @db.int stars: int;
   }
@@ -69,7 +69,7 @@ namespace lib {
   // ---- 述語で決まる状態の分類の単位（LendingState）: 型は出さない ----
 
   /** 貸し出しの進み具合 */
-  classify Lending of books, notes {
+  export classify Lending of books, notes {
     /** 貸し出していない */
     Free;
     /** 貸し出している */

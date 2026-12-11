@@ -3,16 +3,16 @@
 // 行の引数を絞り込んだ効果（start、cancel、revise、discard）は、入口で、行のケースを確かめる（plugins/go/spec/go.hozo の Requirement.GO_REQ7 の「効果の入口の確かめ」）。
 // ない側のケースは、述語を持たない: 型で決まる分類（Known）は何も出さず、述語で決まる分類（Life）は、判定関数が、値がないことで決める。
 namespace app {
-  model Order { id: string; note: string; }
+  export model Order { id: string; note: string; }
 
   state orders: list<Order>;
 
-  exception NoOrder;
-  exception NotAccepted;
-  exception NotOpen;
+  export exception NoOrder;
+  export exception NotAccepted;
+  export exception NotOpen;
 
   /** 注文の段階 */
-  classify Stage of Order { Draft; Accepted; InProduction; Shipped; Cancelled; }
+  export classify Stage of Order { Draft; Accepted; InProduction; Shipped; Cancelled; }
 
   /** 注文が、あるか。あれば、開いているか */
   classify Life of Order? {

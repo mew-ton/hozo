@@ -6,22 +6,22 @@
 /** 別の名前空間の例外 */
 namespace limits {
   /** 呼び出しの頻度の制限を超えた */
-  exception LimitExceeded(retryAfter: duration, scope: string?);
+  export exception LimitExceeded(retryAfter: duration, scope: string?);
 }
 
 /** 引数を持つ例外を投げる配線 */
 namespace app {
-  scalar Code extends string;
-  model Detail { field: string; hint: string?; }
-  model Sub { at: int; }
-  model Input { code: Code; sub: Sub?; }
+  export scalar Code extends string;
+  export model Detail { field: string; hint: string?; }
+  export model Sub { at: int; }
+  export model Input { code: Code; sub: Sub?; }
 
   /** 入力が不正 */
-  exception Invalid(code: Code, detail: Detail, tags: string[], at: int?);
+  export exception Invalid(code: Code, detail: Detail, tags: string[], at: int?);
   /** 見つからない */
-  exception Missing(id: string);
-  exception TooMany(attempts: int, last: Detail?);
-  exception Plain;
+  export exception Missing(id: string);
+  export exception TooMany(attempts: int, last: Detail?);
+  export exception Plain;
 
   /** 試した回数 */
   state attempts: single<int>;

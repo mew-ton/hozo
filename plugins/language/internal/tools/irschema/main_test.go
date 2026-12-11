@@ -234,9 +234,9 @@ func TestNegative(t *testing.T) {
 		{"effect ref direct bad operation", "EffectRef", `{"kind":"direct","state":"a.rows","operation":"get"}`, false},
 		{"decl read", "Decl", `{"kind":"read","name":"a.byId","decorators":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"params":[],"returns":{"kind":"core","name":"int"},"state":"a.rows"}`, true},
 		{"decl read without returns", "Decl", `{"kind":"read","name":"a.byId","decorators":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"params":[],"state":"a.rows"}`, false},
-		{"decl exception with params", "Decl", `{"kind":"exception","name":"a.E","decorators":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"params":[{"name":"wait","type":{"kind":"core","name":"duration"},"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}]}`, true},
-		{"decl exception with value (old shape)", "Decl", `{"kind":"exception","name":"a.E","decorators":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"params":[],"value":{"kind":"ref","target":"a.M"}}`, false},
-		{"decl exception without params", "Decl", `{"kind":"exception","name":"a.E","decorators":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
+		{"decl exception with params", "Decl", `{"kind":"exception","name":"a.E","exported":false,"decorators":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"params":[{"name":"wait","type":{"kind":"core","name":"duration"},"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}]}`, true},
+		{"decl exception with value (old shape)", "Decl", `{"kind":"exception","name":"a.E","exported":false,"decorators":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}},"params":[],"value":{"kind":"ref","target":"a.M"}}`, false},
+		{"decl exception without params", "Decl", `{"kind":"exception","name":"a.E","exported":false,"decorators":[],"span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
 		{"param type any read", "ParamType", `{"kind":"any","of":"read"}`, false},
 		{"arm body throw without exception", "ArmBody", `{"kind":"throw","span":{"file":"f","start":{"line":1,"col":1},"end":{"line":1,"col":2}}}`, false},
 		{"narrowing", "Narrowing", `{"type":{"kind":"ref","target":"a.M"}}`, true},
@@ -286,11 +286,11 @@ func TestNegative(t *testing.T) {
 		{"emit batch response no results", "EmitResponse", `{"outputs":[{}]}`, false},
 		{"emit batch response bad result", "EmitResponse", `{"outputs":[{"results":[{"files":[]}]}]}`, false},
 		{"emit output no view", "EmitOutput", `{"transpilers":["go"]}`, false},
-		{"emit batch wrong protocol", "EmitRequest", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.34","namespaces":{},"program":{"version":"0.34","namespaces":[],"binds":[]}},"outputs":[]}`, false},
-		{"emit batch", "EmitRequest", `{"protocol":"0.34","direction":"emit","spec":{"version":"0.34","namespaces":{},"program":{"version":"0.34","namespaces":[],"binds":[]}},"outputs":[]}`, true},
-		{"emit batch wrong direction", "EmitRequest", `{"protocol":"0.34","direction":"check","spec":{"version":"0.34","namespaces":{},"program":{"version":"0.34","namespaces":[],"binds":[]}},"outputs":[]}`, false},
-		{"import request", "ImportRequest", `{"protocol":"0.34","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
-		{"import request wrong direction", "ImportRequest", `{"protocol":"0.34","direction":"emit","format":"openapi","files":[]}`, false},
+		{"emit batch wrong protocol", "EmitRequest", `{"protocol":"0.2","direction":"emit","spec":{"version":"0.35","namespaces":{},"program":{"version":"0.35","namespaces":[],"binds":[]}},"outputs":[]}`, false},
+		{"emit batch", "EmitRequest", `{"protocol":"0.35","direction":"emit","spec":{"version":"0.35","namespaces":{},"program":{"version":"0.35","namespaces":[],"binds":[]}},"outputs":[]}`, true},
+		{"emit batch wrong direction", "EmitRequest", `{"protocol":"0.35","direction":"check","spec":{"version":"0.35","namespaces":{},"program":{"version":"0.35","namespaces":[],"binds":[]}},"outputs":[]}`, false},
+		{"import request", "ImportRequest", `{"protocol":"0.35","direction":"import","format":"openapi","files":[{"path":"openapi.yaml","content":""}]}`, true},
+		{"import request wrong direction", "ImportRequest", `{"protocol":"0.35","direction":"emit","format":"openapi","files":[]}`, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -368,7 +368,7 @@ func TestNegativeMutations(t *testing.T) {
 		{"state bad shape", func() any { p := program(); firstDecl(p, "state")["shape"] = "map"; return p }},
 		{"decorator bad target", func() any {
 			p := program()
-			firstDecl(p, "decorator")["targets"] = []any{"op", "namespace"} // namespace には、付けられない（union は、付ける先: 決定 MAIN_ADR165）
+			firstDecl(p, "decorator")["targets"] = []any{"op", "namespace"} // namespace には、付けられない（union は、付ける先: 決定 LANG_ADR294）
 			return p
 		}},
 		{"view without ops", func() any { w := view(); delete(w, "ops"); return w }},

@@ -1,4 +1,4 @@
-// 語彙 browser（決定 REPO_ADR118、MAIN_ADR293、MAIN_ADR294）。**持ち主は、このファイル**: 語彙のプラグイン browser が、マニフェストの vocabulary で配る
+// 語彙 browser（決定 REPO_ADR118、LANG_ADR385、MAIN_ADR294）。**持ち主は、このファイル**: 語彙のプラグイン browser が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。名前空間は browser と、その下の browser.page。
 // 語彙を実装するプラグインは、まだ、ない（main/docs/vocab.md「語彙の意味の実装」）。
 //

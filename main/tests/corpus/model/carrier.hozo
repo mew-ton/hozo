@@ -10,7 +10,7 @@ namespace carrier {
   effect fn accept(order: shop.Order): effects parcels.post;
 
   /** 営業時間外 */
-  exception Closed;
+  export exception Closed;
 
   // 出力しない名前空間にも、状態の持ち主の規則（STATE_REQ2）などの検査は同じに掛かる
   /** 荷物を引き受ける */

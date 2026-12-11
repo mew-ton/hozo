@@ -8,22 +8,22 @@ namespace shipping {
   // ---- 値 ----
 
   /** 出荷の識別子 */
-  scalar ShipmentId extends string;
+  export scalar ShipmentId extends string;
 
   /** 箱の種類の識別子 */
-  scalar BoxCode extends string;
+  export scalar BoxCode extends string;
 
   /** 荷物の大きさの区分（三辺の合計で決まる。"60"、"80"、"100" …。値の集合は、料金表の行が決める） */
-  scalar SizeClass extends string;
+  export scalar SizeClass extends string;
 
   /** 届け先の地帯（都道府県から決まる。値の集合は、料金表の行が決める） */
-  scalar Zone extends string;
+  export scalar Zone extends string;
 
   /** 配送業者の追跡番号 */
-  scalar TrackingNumber extends string;
+  export scalar TrackingNumber extends string;
 
   /** 店が持っている箱の種類 */
-  model Box {
+  export model Box {
     @db.key code: BoxCode;
     name: string;
     /** 内側の大きさ。品目が入るかを決める */
@@ -36,14 +36,14 @@ namespace shipping {
   }
 
   /** 店の送料の表の一行: 荷物の大きさの区分と、届け先の地帯から、客に請求する送料が決まる */
-  model Tariff {
+  export model Tariff {
     @db.key sizeClass: SizeClass;
     @db.key zone: Zone;
     fee: type.Yen;
   }
 
   /** 注文のときに客に見せる送料の約束。請求する送料は、上限を超えない */
-  model FeeQuote {
+  export model FeeQuote {
     /** 見積もり: ふつうに出来上がって、いちばん小さく詰められたときの送料 */
     estimate: type.Yen;
     /** 上限: いちばん大きく出来上がったときの送料。客が同意するのは、この額 */
@@ -51,7 +51,7 @@ namespace shipping {
   }
 
   /** 出荷する品目。注文の、箱で送る行一つに、一つ */
-  model Item {
+  export model Item {
     line: type.LineId;
     sku: type.Sku;
     name: string;
@@ -63,7 +63,7 @@ namespace shipping {
   }
 
   /** 出荷。注文の、箱で送る部分一つに、一つ */
-  model Shipment {
+  export model Shipment {
     @db.key    id: ShipmentId;
     @db.unique orderId: type.OrderId;
     destination: type.Address;
@@ -77,7 +77,7 @@ namespace shipping {
   }
 
   /** 荷物。梱包して、箱と重さが決まったもの。ここで、送料が決まる */
-  model Parcel {
+  export model Parcel {
     @db.key shipmentId: ShipmentId;
     box: BoxCode;
     /** 箱の外側の大きさ */
@@ -90,7 +90,7 @@ namespace shipping {
   }
 
   /** 送り状。配送業者に頼んで、追跡番号が決まったもの */
-  model Label {
+  export model Label {
     @db.key    shipmentId: ShipmentId;
     carrier: carrier.CarrierCode;
     service: carrier.ServiceCode;
@@ -125,7 +125,7 @@ namespace shipping {
   // ---- 分類: 出荷の進み具合は、足された事実で決まる ----
 
   /** 出荷する品目が、すべてそろったか。箱を決められるのは、Complete のときだけ。Awaiting の出荷に品目を置く効果（recordPlacement）だけが、これを変える */
-  classify Gathered of Shipment {
+  export classify Gathered of Shipment {
     /** すべての品目が、そろえ場所にある */
     Complete;
     /** まだ待っている品目がある */
@@ -173,51 +173,51 @@ namespace shipping {
 
   /** その届け先には、送れない（料金表に、地帯がない） */
   @http.status(422)
-  exception Undeliverable;
+  export exception Undeliverable;
 
   /** いちばん大きい箱にも入らない */
   @http.status(422)
-  exception TooLarge;
+  export exception TooLarge;
 
   /** その出荷は、ない */
   @http.status(404)
-  exception NoShipment;
+  export exception NoShipment;
 
   /** その行は、この出荷の品目にない */
   @http.status(404)
-  exception UnknownItem;
+  export exception UnknownItem;
 
   /** まだそろっていない品目があるので、梱包できない */
   @http.status(409)
-  exception NotGathered;
+  export exception NotGathered;
 
   /** もう梱包してある */
   @http.status(409)
-  exception AlreadyPacked;
+  export exception AlreadyPacked;
 
   /** まだ梱包していない */
   @http.status(409)
-  exception NotPacked;
+  export exception NotPacked;
 
   /** その箱の種類は、ない */
   @http.status(422)
-  exception UnknownBox;
+  export exception UnknownBox;
 
   /** 箱に入れられる重さを超えている */
   @http.status(422)
-  exception OverWeight;
+  export exception OverWeight;
 
   /** もう送り状を買ってある */
   @http.status(409)
-  exception AlreadyLabelled;
+  export exception AlreadyLabelled;
 
   /** まだ送り状を買っていない */
   @http.status(409)
-  exception NotLabelled;
+  export exception NotLabelled;
 
   /** もう配送業者に渡してある */
   @http.status(409)
-  exception AlreadyHandedOver;
+  export exception AlreadyHandedOver;
 
   // ---- 状態に触れるもの ----
 
@@ -306,7 +306,7 @@ namespace shipping {
   }
 
   /** 出荷と、そこまでに足された事実。荷物は梱包するまで、送り状は買うまで、ない */
-  model Progress {
+  export model Progress {
     shipment: Shipment;
     parcel: Parcel?;
     label: Label?;
@@ -393,7 +393,7 @@ namespace shipping {
   // ---- 梱包する: 箱と重さを決める。送料が、ここで決まる ----
 
   /** 箱の種類一つを選んだら、送料がいくらになるか */
-  model BoxOption {
+  export model BoxOption {
     box: Box;
     /** この箱で梱包したときの送料（料金表のとおり） */
     fee: type.Yen;
@@ -460,7 +460,7 @@ namespace shipping {
   // ---- 送り状を買う前に: 梱包が済んでいて、まだ送り状がないこと ----
 
   /** 梱包が済んで、送り状を待っている出荷と、その荷物 */
-  model Sealed {
+  export model Sealed {
     shipment: Shipment;
     parcel: Parcel;
   }
@@ -492,7 +492,7 @@ namespace shipping {
   // ---- 渡す、届く ----
 
   /** 配送業者に渡した出荷と、その荷物と送り状 */
-  model Dispatched {
+  export model Dispatched {
     shipment: Shipment;
     parcel: Parcel;
     label: Label;

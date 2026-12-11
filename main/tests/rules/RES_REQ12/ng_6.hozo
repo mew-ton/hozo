@@ -1,0 +1,21 @@
+// RES_REQ12: デコレータの、包んだ関数の引数と、ほかの引数。同じブロックの上の val。catch が受けた例外の名前
+namespace a {
+  exception Lost;
+  fn risky(n: int): int throws Lost;
+  fn note(n: int);
+  decorator fn wrap(next: fn, Next: int) {   // ERROR: RES_REQ12
+    next();
+  }
+  fn run(n: int, Err: int) {
+    val first = n;
+    val First = Err;                 // ERROR: RES_REQ12
+    note(first);
+    note(First);
+    try {
+      val got = risky(n);
+      note(got);
+    } catch (err) {                  // ERROR: RES_REQ12
+      note(n);
+    }
+  }
+}

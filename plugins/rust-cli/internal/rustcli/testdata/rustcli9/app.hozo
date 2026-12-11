@@ -2,13 +2,13 @@
 // i32 の端（2147483647 と -2147483648）は通り、コマンドが投げない例外（Unused）は、値によらず見ない。
 namespace app {
   @cli.exitCode(2147483648)
-  exception Big;
+  export exception Big;
   @cli.exitCode(2147483647)
-  exception Edge;
+  export exception Edge;
   @cli.exitCode(-2147483649)
-  exception Low;
+  export exception Low;
   @cli.exitCode(-2147483648)
-  exception LowEdge;
+  export exception LowEdge;
   @cli.exitCode(9999999999)
   exception Unused;
 

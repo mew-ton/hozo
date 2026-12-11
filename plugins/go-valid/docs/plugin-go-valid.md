@@ -28,7 +28,7 @@
 - 基底のオプション `module` がないとき（同じ単位の基底が GO_REQ22 を返し、何も書き出されない。`plugins/go/docs/plugin-go.md`「診断」）は、ファイルを返さず、GO_REQ22 も重ねて返さない。置き場を求められないので、GOVALID_REQ7 は確かめない。ほかの診断は、そのときも返す。
 - 生成器の不具合（`View` が欠けている、生成したコードを `go/format` で整形できない）は、診断にせず、異常終了する（`Crashed`。`plugins/language/docs/plugin-protocol.md`「起動」）。
 
-この節の細部は、決定 VALID_ADR4、GOVALID_ADR6 が決めた。
+この節の細部は、決定 VALID_ADR4 が決めた。
 
 ### 前の ID
 
@@ -37,7 +37,7 @@
 | 前の ID | 今 |
 |---|---|
 | GOVALID-1 | なくなった。制約の使い方の誤りで、言語に依らないので、語彙のプラグイン `valid` の診断（`plugins/valid/docs/plugin-valid.md`「診断」の VALID_REQ3〜VALID_REQ6）に、四つに分けて移した（下の表） |
-| GOVALID-2 | なくなった。「フィールドの既定値が、その型かフィールドの制約に合わない」という規則で、フィールドの既定値を言語からなくしたので、確かめるものがない（決定 MAIN_ADR317）。値を入れるデコレータ（`@http.default`、`@cli.default`）の値は、それを読む相乗りが、生成するときに制約で確かめる（`plugins/http/docs/plugin-http.md`「補う値と制約」）。 |
+| GOVALID-2 | なくなった。「フィールドの既定値が、その型かフィールドの制約に合わない」という規則で、フィールドの既定値を言語からなくしたので、確かめるものがない（決定 LANG_ADR405）。値を入れるデコレータ（`@http.default`、`@cli.default`）の値は、それを読む相乗りが、生成するときに制約で確かめる（`plugins/http/docs/plugin-http.md`「補う値と制約」）。 |
 | GOVALID-3 | `GOVALID_REQ7` |
 | GOVALID-4 | `GOVALID_REQ8` |
 | GOVALID-5 | `GOVALID_REQ9` |

@@ -69,8 +69,8 @@ type Requirements interface {
 	//     空行。続けて、フローがあれば、フローごとの `<Op>FlowCase`（宣言順）、`FlowCases`、`run_flows`（形は `Requirement.RUSTDESIGN_REQ10`（E2E テストの口））。
 	//     要求があれば、`Requirements`、`run_requirements`（形は `Requirement.RUSTDESIGN_REQ3`（要求の、テストの入れ物の口））。宣言の間は、一行空ける。
 	//   - 足す公開の名前は、`<Op>FlowCase`、`FlowCases`、`run_flows`、`Requirements`、`run_requirements`。相乗りのファイルは、自分のモジュールなので、基底の
-	//     名前とも、ほかの相乗りの名前とも、当たらない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。`<Op>FlowCase` どうしが
-	//     当たる仕様は、`Requirement.RUSTDESIGN_REQ15`（フローのケースの型の名前は、当たらない）が断る。人のコードは、`<N のパス>::rust_design::run_flows` の
+	//     名前とも、ほかの相乗りの名前とも、当たらない（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「相乗りのファイル」）。`<Op>FlowCase` どうしは、
+	//     当たらない（決定 RUSTDESIGN_ADR8）。人のコードは、`<N のパス>::rust_design::run_flows` の
 	//     ように書く。
 	//   - 名前は、どれも、完全なパスで書く（`hozo_runtime::testing::Suite`、N の入口の口 `crate::flows::Ops`、型 `crate::shop::Order`）。`use` は、書かない。
 	//     パスの作り方は、基底と同じ（`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ2` の「モジュールとパス」）で、`rustlang.Types` で求める。
@@ -181,6 +181,8 @@ type Requirements interface {
 	//
 	// 要求のメソッドの名前（`Requirement.RUSTDESIGN_REQ3`（要求の、テストの入れ物の口））が、ほかの要求のメソッドの名前と同じになる仕様は、断る:
 	// 二つの分類が、同じ名前のケースを持つ（`design.Req.R1` と `design.Other.R1`）、関数の形にすると同じになる（`Dup` と `dup`、`_R` と `R`）。分類の名前を前に付けて、黙って避けることは、しない。
+	// 一つの分類の、二つのケースが、関数の形にすると同じになる仕様（`classify Req of never { _R; R; }`）は、ここに届く前に、言語の検査が断る
+	// （`main/spec/diagnostics/rule.hozo` の `Rule.RES_REQ12`: 一つの宣言の中の、大文字・小文字と `_` だけが違う名前）。
 	//
 	// 関数の形にすると語を持たない要求の名前（`_` だけでできた名前: `_`、`__`）は、断る（Rust のメソッドの名前にならない。語の切り方と、語のない
 	// 名前を断る決まりは、`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ3`（名前）、`RUST_REQ23`。基底は、対象のない分類のケースを見ないので、
@@ -311,13 +313,6 @@ type Requirements interface {
 	// 条件と理由は、約束 `prd.contracts.FlowTests.Home`（`plugins/design/spec/prd.hozo`）。
 	// 指している設計: hozo.rustdesign.UsecaseBesideFlow
 	RUSTDESIGN_REQ14(t *testing.T)
-	// RUSTDESIGN_REQ15 は、要求 hozo.rustdesign.Requirement.RUSTDESIGN_REQ15: フローのケースの型の名前は、当たらない。
-	//
-	// 二つのフローの `<Op>FlowCase`（`Requirement.RUSTDESIGN_REQ10`（E2E テストの口））が、同じ名前になる仕様は、断る: op 名の型の形が同じになる
-	// （`a1b` と `a_1b` は、どちらも `A1bFlowCase`）。`Ops` のメソッドの名前（関数の形）が違っても、型の形は、同じになりうるので、基底の検査
-	// （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ16`）では、断られない。黙って名前を変えることは、しない。
-	// 指している設計: hozo.rustdesign.FlowCaseCollision
-	RUSTDESIGN_REQ15(t *testing.T)
 	// Selection は、要求 prd.contracts.RequirementTests.Selection: どのケースが要求か。
 	//
 	//   - 要求は、単位のトランスパイラのオプション `requirements`（文字列の配列。既定は、空）に並べた分類のケース。並べるのは、対象のない分類
@@ -445,9 +440,6 @@ func RunRequirements(t *testing.T, c Requirements) {
 	})
 	t.Run("hozo.rustdesign.Requirement.RUSTDESIGN_REQ14", func(t *testing.T) {
 		c.RUSTDESIGN_REQ14(t)
-	})
-	t.Run("hozo.rustdesign.Requirement.RUSTDESIGN_REQ15", func(t *testing.T) {
-		c.RUSTDESIGN_REQ15(t)
 	})
 	t.Run("prd.contracts.RequirementTests.Selection", func(t *testing.T) {
 		c.Selection(t)

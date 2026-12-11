@@ -148,7 +148,7 @@ func specDiagnostics(t *testing.T) []specDiagnostic {
 var requirementNameRE = regexp.MustCompile(`^[A-Z]+_REQ[1-9][0-9]*$`)
 
 // TestDocsHaveNoDiagnosticTables は、文書（docs/）が、診断の条件と重さの表を持たないこと: 持ち主は、仕様のケース
-// （決定 MAIN_ADR291）で、文書に表を足せば、持ち主が二つになる。
+// （決定 LANG_ADR384）で、文書に表を足せば、持ち主が二つになる。
 func TestDocsHaveNoDiagnosticTables(t *testing.T) {
 	_, noSeverity, withSeverity := docTables(t)
 	for _, at := range append(withSeverity, noSeverity...) {

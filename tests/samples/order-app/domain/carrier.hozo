@@ -5,13 +5,13 @@
 /** 配送業者。誰に運んでもらえるか */
 namespace carrier {
   /** 配送業者の識別子 */
-  scalar CarrierCode extends string;
+  export scalar CarrierCode extends string;
 
   /** 配送業者のサービス（通常便、速達など）の識別子 */
-  scalar ServiceCode extends string;
+  export scalar ServiceCode extends string;
 
   /** 配送業者 */
-  model Carrier {
+  export model Carrier {
     @db.key code: CarrierCode;
     @valid.length(min: 1, max: 100) name: string;
     /** 配送業者との契約の番号 */
@@ -21,7 +21,7 @@ namespace carrier {
   }
 
   /** 荷物一つを運ぶ見積もり */
-  model Quote {
+  export model Quote {
     carrier: CarrierCode;
     service: ServiceCode;
     name: string;
@@ -32,7 +32,7 @@ namespace carrier {
   }
 
   /** 梱包する人が選んだ、配送業者とサービス */
-  model Choice {
+  export model Choice {
     carrier: CarrierCode;
     service: ServiceCode;
   }
@@ -42,19 +42,19 @@ namespace carrier {
 
   /** その配送業者は、登録していない */
   @http.status(404)
-  exception UnknownCarrier;
+  export exception UnknownCarrier;
 
   /** その配送業者は、もう登録してある */
   @http.status(409)
-  exception AlreadyRegistered;
+  export exception AlreadyRegistered;
 
   /** その配送業者は、いま使っていない */
   @http.status(409)
-  exception NotEnabled;
+  export exception NotEnabled;
 
   /** いま使っている配送業者が、一つもない */
   @http.status(409)
-  exception NoCarrier;
+  export exception NoCarrier;
 
   // ---- 状態に触れるもの ----
 

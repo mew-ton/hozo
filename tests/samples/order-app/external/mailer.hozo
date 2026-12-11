@@ -3,14 +3,14 @@
 /** メールの配送 */
 namespace mailer {
   /** メール一通 */
-  model Mail {
+  export model Mail {
     recipient: type.Email;
     subject: string;
     body: string;
   }
 
   /** 送れなかった */
-  exception Undelivered;
+  export exception Undelivered;
 
   /** メールを送る */
   @smtp.sendMail

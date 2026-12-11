@@ -3,7 +3,7 @@
 
 /** 別の名前空間の表 */
 namespace far {
-  model Row { @db.key @db.text id: string; }
+  export model Row { @db.key @db.text id: string; }
   @db.table state rows: list<Row>;
 }
 
@@ -16,7 +16,7 @@ namespace app {
   model Pair { @db.key @db.text left: string; @db.key @db.text right: string; }
   /** キーのない model */
   model Log { @db.text line: string; }
-  model User { @db.key @db.text id: string; }
+  export model User { @db.key @db.text id: string; }
 
   model Link {
     @db.key @db.text id: string;

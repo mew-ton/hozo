@@ -188,11 +188,18 @@ func (a *analyzer) finalizeModel(j *modelJob) {
 	}
 
 	// 3. 足すフィールドを、書かれた順に末尾に足す
+	inherited := len(fields)
 	for _, f := range own {
 		if findField(base, f.Name) != nil {
 			span := a.fields[name][f.Name]
 			a.errorf("TYPE_REQ13", span, "フィールド %s は元の model %s にある。元のフィールドに触れるときは override を書く（override %s ...）", f.Name, base.Name, f.Name)
 			continue
+		}
+		// 受け継いだフィールドと、大文字・小文字と _ だけが違う（Rule.RES_REQ12）。まったく同じ名前は、上の TYPE_REQ13
+		for _, bf := range fields[:inherited] {
+			if a.reportMemberName("フィールド", memberName{f.Name, a.fields[name][f.Name]}, memberName{bf.Name, spans[bf.Name]}, false) {
+				break
+			}
 		}
 		fields = append(fields, f)
 		spans[f.Name] = a.fields[name][f.Name]

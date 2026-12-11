@@ -1,9 +1,9 @@
-// トランスパイラ go-valid の決定の記録（GOVALID_ADR1〜GOVALID_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-valid の決定の記録（GOVALID_ADR1〜GOVALID_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-valid の決定。GOVALID_ADR1〜GOVALID_ADR7 */
+  /** トランスパイラ go-valid の決定。GOVALID_ADR1〜GOVALID_ADR8 */
   classify Decision000 of never {
     /**
      * 制約（`@valid.*`）は型に一度だけ書き、それ自体は何も起こさない。確かめる関数を出すのは標準の検証のトランスパイラ `go-valid` で、いつ確かめるかは、境界を持つ相乗り（`go-http` は `validate = true` のとき、`go-cli` はいつも）が決め、失敗をその語彙の形で伝える（P15）
@@ -26,7 +26,7 @@ namespace hozo.decisions {
      *
      * 別の案: 今のまま、error（union のアームの制約は、葉の op の中で、人が確かめる）
      */
-    @adr.proposed
+    @adr.accepted
     GOVALID_ADR3;
 
     /**
@@ -38,20 +38,12 @@ namespace hozo.decisions {
     GOVALID_ADR4;
 
     /**
-     * `requires_vocabulary = ["valid"]` を書くのは、`go-valid` だけ。`go-http` と `go-cli` は、`@valid.*` を読む（補う値の検査、`Validate` を持つ型）が、`requires` に `go-valid` を持ち、単位に `go-valid` が並ぶので、書かない。`go-sqlite`、`go-design`、基底 `go` は、`valid` を読まない
+     * `requires_vocabulary = ["valid"]` を書くのは、`go-valid` だけ。`@valid.*` を読む、ほかのプラグインのトランスパイラは、`requires` に `go-valid` を持ち、単位に `go-valid` が並ぶなら、書かない
      *
      * 別の案: `valid` を読むトランスパイラの、すべてに書く
      */
-    @adr.proposed
+    @adr.rejected
     GOVALID_ADR5;
-
-    /**
-     * GOVALID-5（標準でない `valid` の制約。決定 VALID_ADR2 で、残した）の、起こし方と文面: 仕様からは、`valid` に足せないので、単体テストの入力 `govalid5` は、fixture のプラグイン `morevalid` の語彙のファイルが、`valid` に足す形にした（場合は、同じ四つ）。メッセージの括弧は、「（valid の、標準の五つのほかの制約を確かめる形は、まだない）」に変えた（前は「利用者が valid に足した制約を…」）。`plugin/validvocab` の入力 `clean` は、設定なしで読む（単位に依らない）ので、プラグインの語彙を足せない: 仕様からは、制約の宣言と、二つの使い方を外し、単体テストが、読んだ後の IR に、`@valid.checkDigit` を足す（`addCustom`。確かめる場合は、同じ）
-     *
-     * 別の案: GOVALID-5 を欠番にする（ほかのプラグインの語彙が `valid` に足す場合を、決めていない点として、扱わない）。`clean` の入力を、設定つきで読めるように、fixture のテストを広げる
-     */
-    @adr.proposed
-    GOVALID_ADR6;
 
     /**
      * `@valid.formatBy(op)`（決定 VALID_ADR6）の op の実装は、`Validate` の引数で受け取る。
@@ -75,5 +67,26 @@ namespace hozo.decisions {
      */
     @adr.accepted
     GOVALID_ADR7;
+
+    /**
+     * `go-valid` の、インデックスの model の扱い: インデックスの model そのものは、`Validate` を持たず、それをフィールドの型に持つ model が、値を回す（出るコードは、インデックスの model の前にあった、キーが決まっていない構造の型 `Record<K, V>` のときと同じ）
+     *
+     * 別の案: インデックスの model が、自分の `Validate` を持つ
+     */
+    @adr.accepted
+    GOVALID_ADR8;
+
+    /**
+     * 正規表現（`@valid.pattern`）の解釈には、Go の標準ライブラリ `regexp` を用いる（決定 LANG_ADR491）。
+     *
+     * @adr.context `go-valid` は、`@valid.pattern` を、標準ライブラリの `regexp` で当てていて、要求の表
+     *   （`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ5`）の行に、そう書いていたが、何で解釈するかを決めた決定は、
+     *   なかった。
+     * @adr.consequence 作れる正規表現の上限は、`regexp` のもの。生成したコードは、正規表現を、パッケージの変数の
+     *   `regexp.MustCompile` で作るので、`regexp` が作れない正規表現は、プログラムの起動時に、パニックする。
+     * @adr.alternative RE2 の C++ の実装を、cgo で包んで使う: 生成したコードを使うモジュールのビルドに、C++ のコンパイラが要る
+     */
+    @adr.accepted
+    GOVALID_ADR9;
   }
 }

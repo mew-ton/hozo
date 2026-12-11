@@ -526,7 +526,7 @@ func TestDiagnosticPositions(t *testing.T) {
 		"godesign4": {"flows.local": 1, "flows.both": 1},
 		"godesign5": {"": 8},
 		// 当たった自分の名前を生んだフローの op か、要求の分類。決まった名前が当たったなら、相手の名前を生んだ宣言（葉の op、分類）
-		"godesign6": {"leafy.flow": 1, "leafy.x": 1, "typed.Flows": 1, "typed.Requirements": 1, "fields.clash": 1, "fields.caps": 1,
+		"godesign6": {"leafy.flow": 1, "leafy.x": 1, "typed.Flows": 1, "typed.Requirements": 1,
 			"hidden._secret": 1, "design.Hidden": 1, "design.Other": 2},
 		// 最初のフローの op。フローがなければ、最初の要求の分類
 		"godesign7": {"n.first": 1, "design.Req": 1},

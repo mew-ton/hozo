@@ -4,12 +4,15 @@ namespace design {
   classify Req of never { R1; Dup; Unref; }
   // Req と、同じ名前のケースを持つ。関数の形にすると同じになるケース（dup と Dup）も
   classify Other of never { R1; dup; }
-  // 関数の形にすると、どちらも r。_ と __ は、関数の形にすると語を持たない
-  classify Hidden of never { _R; R; _; __; }
+  // _ は、関数の形にすると語を持たない
+  classify Hidden of never { _R; _; }
+  // Hidden の _R と、関数の形にすると、どちらも r。__ は、関数の形にすると語を持たない。一つの分類の中に、_R と R、_ と __ は、
+  // 並べられない（main/spec/diagnostics/rule.hozo の Rule.RES_REQ12）ので、分類を分ける
+  classify More of never { R; __; }
 }
 
 namespace app {
-  @prd.ref(design.Req.R1, design.Req.Dup, design.Other.R1, design.Other.dup, design.Hidden._R, design.Hidden.R, design.Hidden._, design.Hidden.__)
+  @prd.ref(design.Req.R1, design.Req.Dup, design.Other.R1, design.Other.dup, design.Hidden._R, design.Hidden._, design.More.R, design.More.__)
   model Order { id: string; }
 }
 

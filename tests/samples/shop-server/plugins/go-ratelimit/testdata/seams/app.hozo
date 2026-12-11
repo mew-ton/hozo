@@ -8,13 +8,13 @@ namespace t {
 }
 
 namespace type {
-  scalar ItemId extends string;
-  model Item { id: ItemId; name: string; }
+  export scalar ItemId extends string;
+  export model Item { id: ItemId; name: string; }
 }
 
 /** 継ぎ目を持つ op の名前空間。内部の op（audit）を持つので、出力は内側のフォルダと入口に分かれる */
 namespace shop {
-  model Receipt { item: type.Item; count: int; }
+  export model Receipt { item: type.Item; count: int; }
   state items: list<type.Item>;
   read fn itemById(id: type.ItemId): type.Item? reads items;
   effect fn addItem(item: type.Item): effects items.post;

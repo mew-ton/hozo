@@ -59,11 +59,6 @@ func (requirements) RUSTDESIGN_REQ11(t *testing.T) { rejects(t, "rustdesign11", 
 func (requirements) RUSTDESIGN_REQ12(t *testing.T) { rejects(t, "rustdesign12", codeFlowShape) }
 func (requirements) RUSTDESIGN_REQ13(t *testing.T) { rejects(t, "rustdesign13", codeFlowCalls) }
 func (requirements) RUSTDESIGN_REQ14(t *testing.T) { rejects(t, "rustdesign14", codeFlowHome) }
-func (requirements) RUSTDESIGN_REQ15(t *testing.T) {
-	rejects(t, "rustdesign15", codeFlowCase)
-	// 型の形が違うフローは、断らない（入力 flows）
-	t.Run("distinct", flowCases)
-}
 
 // ---- 断らずに、warning で知らせる要求。入力は、warning のゴールデン（testdata/<名前>/expected/warnings.txt）
 

@@ -373,7 +373,7 @@ func TestModelIndex(t *testing.T) {
 	if idx := m.Body.Index; idx == nil || idx.Name.Name != "sku" || typeString(idx.Key) != "type.Sku" || typeString(idx.Value) != "nullable<Count>" || m.Doc == nil || len(m.Decorators) != 1 {
 		t.Errorf("Index = %+v", m.Body.Index)
 	}
-	// キーの名前には、予約語も書ける（FieldName。決定 MAIN_ADR182）
+	// キーの名前には、予約語も書ける（FieldName。決定 LANG_ADR308）
 	for _, word := range []string{"decorator", "namespace", "op", "read"} {
 		m := firstDecl[*ast.ModelDecl](t, "model Seams { ["+word+": string]: string; }")
 		if idx := m.Body.Index; idx == nil || idx.Name.Name != word {
@@ -493,7 +493,7 @@ func TestException(t *testing.T) {
 	// なくした書き方と、括弧だけの書き方は、今の書き方をメッセージで示す
 	mustFail(t, "exception ClientError: Violations;", "運ぶ値は引数で書く（exception ClientError(value: T);）か、形の値を作る本体を書く（exception ClientError: T { return …; }")
 	mustFail(t, "exception X: { items: Violation[]; };", "例外の形には、その場で書く model は書けない")
-	// 形と本体（決定 MAIN_ADR328）
+	// 形と本体（決定 LANG_ADR413）
 	e = firstDecl[*ast.ExceptionDecl](t, "exception NotFound(message: string?): HttpError { return { message: message }; }")
 	if len(e.Params) != 1 || typeString(e.Shape) != "HttpError" || e.Body == nil || len(e.Body.Stmts) != 1 {
 		t.Errorf("Exception = %+v", e)
@@ -1173,7 +1173,7 @@ func TestRestArguments(t *testing.T) {
 }
 
 // TestRelationObject は Relation = ( "prevents" | "keeps" ) "effects"（main/docs/grammar.md「decorator の宣言」）:
-// 目的語は `effects` だけで、効果の名前は書けない（main/docs/grammar.md「決めたこと」、決定 MAIN_ADR304）。
+// 目的語は `effects` だけで、効果の名前は書けない（main/docs/grammar.md「決めたこと」、決定 LANG_ADR394）。
 func TestRelationObject(t *testing.T) {
 	tests := []struct{ name, src, want string }{
 		{"named effect on op", "fn f(): effects a throws X keeps a;", "目的語は「effects」だけ"},
@@ -1419,7 +1419,7 @@ func TestReadDecl(t *testing.T) {
 		{"throws", "read fn r(): T throws E reads users;", "read fn r に throws の節は書けない"},
 		{"no state", "read fn r(): T reads;", "読む状態の名前が必要"},
 		{"with body", "read fn r(): T reads users {}", "「;」が必要"},
-		{"export", "export read fn r(): T reads users;", "export を付けられるのは、種類を書かない fn（op）だけ"},
+		{"export", "export read fn r(): T reads users;", "export を書けるのは、op（種類を書かない fn）、型の宣言"},
 		{"qualified name", "read fn a.r(): T reads users;", "修飾しない識別子"},
 		{"no parens", "read fn r: T reads users;", "read fn r の名前の後ろに、引数の括弧が要る"},
 		{"old head", "read r(): T reads users;", "read r(…) という書き方はなくなった。関数の宣言の頭は fn で、種類は、その前に書く（read fn r(…) と書く"},
@@ -1460,11 +1460,10 @@ func TestOpReject(t *testing.T) {
 		{"pipe type in param", "fn a(x: int | float);", "「,」か「)」"},
 		{"for on op", "fn a() for op;", "「;」か配線の「{」が必要"},
 		{"qualified name", "fn a.b();", "修飾しない識別子"},
-		{"export on model", "export model A {}", "export を付けられるのは、種類を書かない fn（op）だけ"},
-		{"export on state", "export state s: int;", "export を付けられるのは、種類を書かない fn（op）だけ"},
-		{"export on namespace", "export namespace a {}", "export を付けられるのは、種類を書かない fn（op）だけ"},
-		{"export before decorator", "export @d fn a();", "export を付けられるのは、種類を書かない fn（op）だけ"},
-		{"export twice", "export export fn a();", "export を付けられるのは、種類を書かない fn（op）だけ"},
+		{"export on state", "export state s: int;", "export を書けるのは、op（種類を書かない fn）、型の宣言"},
+		{"export on namespace", "export namespace a {}", "export を書けるのは、op（種類を書かない fn）、型の宣言"},
+		{"export before decorator", "export @d fn a();", "export を書けるのは、op（種類を書かない fn）、型の宣言"},
+		{"export twice", "export export fn a();", "export を書けるのは、op（種類を書かない fn）、型の宣言"},
 		{"reads with pipe", "fn a(): reads s | t;", "reads の並びの区切りは「,」で、「|」ではない"},
 		{"effects with pipe", "fn a(): effects e | users.post;", "effects の並びの区切りは「,」で、「|」ではない"},
 		{"throws with pipe", "fn a(): throws X | Y;", "throws の並びの区切りは「,」で、「|」ではない"},
@@ -2681,7 +2680,7 @@ func TestClassifyNeverAndCaseKind(t *testing.T) {
 			t.Errorf("Param %d = %+v", i, d.Params[i].Type)
 		}
 	}
-	// いちばん後ろの ? は、引数を省ける印（決定 MAIN_ADR115）: 対象の型は M で、引数は省ける。
+	// いちばん後ろの ? は、引数を省ける印（決定 LANG_ADR258）: 対象の型は M で、引数は省ける。
 	// 内側の ? は、型の一部
 	for _, tt := range []struct {
 		i        int
@@ -2742,7 +2741,7 @@ func TestDecoratorTargets(t *testing.T) {
 	if len(d.For) != 3 || d.For[0].Kind != ast.TargetModel || d.For[1].Kind != ast.TargetState || d.For[2].Kind != ast.TargetOp || d.Fn {
 		t.Errorf("For = %+v, Fn = %v", d.For, d.Fn)
 	}
-	// union、classify（分類そのもの）、decorator の宣言も、付ける先（決定 MAIN_ADR165）
+	// union、classify（分類そのもの）、decorator の宣言も、付ける先（決定 LANG_ADR294）
 	d = firstDecl[*ast.DecoratorDecl](t, "decorator decided for union, classify, decorator, case of never;")
 	if len(d.For) != 4 || d.For[0].Kind != ast.TargetUnion || d.For[1].Kind != ast.TargetClassify || d.For[2].Kind != ast.TargetDecorator || d.For[3].Kind != ast.TargetCase {
 		t.Errorf("For = %+v", d.For)
@@ -2950,4 +2949,39 @@ func TestListAndCoalesce(t *testing.T) {
 	}
 	// 間を空けた "? ?" は、"??" ではない
 	mustFail(t, "fn f(a: string?) { use(a ? ? b); }", "")
+}
+
+// export を書ける宣言（main/docs/grammar.md「ファイルと宣言」）は、どれも、構文木に Export を持つ。
+func TestExport(t *testing.T) {
+	if d := firstDecl[*ast.ModelDecl](t, "@d export model A { id: string; }"); !d.Export || d.ExportSpan.Start != 3 || d.Span.Start != 0 {
+		t.Errorf("model: Export = %v, ExportSpan = %+v, Span = %+v", d.Export, d.ExportSpan, d.Span)
+	}
+	if d := firstDecl[*ast.ScalarDecl](t, "export scalar A extends string;"); !d.Export {
+		t.Error("scalar: Export = false")
+	}
+	if d := firstDecl[*ast.UnionDecl](t, "export union A { a: string; }"); !d.Export {
+		t.Error("union: Export = false")
+	}
+	if d := firstDecl[*ast.ExceptionDecl](t, "export exception A;"); !d.Export {
+		t.Error("exception: Export = false")
+	}
+	if d := firstDecl[*ast.ClassifyDecl](t, "export classify A of M { X; Y; }"); !d.Export {
+		t.Error("classify: Export = false")
+	}
+	if d := firstDecl[*ast.DecoratorDecl](t, "@repeatable export decorator fn a();"); !d.Export || !d.Repeatable || !d.Fn {
+		t.Errorf("decorator fn: Export = %v, Repeatable = %v, Fn = %v", d.Export, d.Repeatable, d.Fn)
+	}
+	if d := firstDecl[*ast.ModelDecl](t, "model A { id: string; }"); d.Export {
+		t.Error("export のない model: Export = true")
+	}
+}
+
+// export は、デコレータの宣言の、for の形と、別名にも付く（main/docs/grammar.md「ファイルと宣言」）。
+func TestExportDecoratorForms(t *testing.T) {
+	if d := firstDecl[*ast.DecoratorDecl](t, "@hint export decorator a(x: string) for model;"); !d.Export || !d.Hint || d.Fn || len(d.For) != 1 {
+		t.Errorf("for: Export = %v, Hint = %v, Fn = %v, For = %+v", d.Export, d.Hint, d.Fn, d.For)
+	}
+	if d := firstDecl[*ast.DecoratorDecl](t, `export decorator a = b("x");`); !d.Export || d.Alias == nil {
+		t.Errorf("別名: Export = %v, Alias = %+v", d.Export, d.Alias)
+	}
 }

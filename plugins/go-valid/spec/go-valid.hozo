@@ -39,7 +39,7 @@ namespace hozo.govalid {
      * - そのほかの形のアームの中に、`Validate` を持つ型がある仕様は、`Requirement.GOVALID_REQ8` が断る。
      * - `View` が見る側のために合成した model（基底が出さない: 言語の約束 `language.contracts.Base.Targets`。`plugins/language/spec/language.hozo`）は、確かめる型に数えない（`Check.Targets`）。Go の型にもならない。
      *
-     * このケースの細部は、決定 GOHTTP_ADR10 が決めた。
+     * このケースの細部は、決定 GOVALID_ADR8 が決めた。
      */
     GOVALID_REQ1;
 
@@ -52,7 +52,7 @@ namespace hozo.govalid {
      * - N の union（`arms`）の、包む型のアーム（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ4` の「union」）で、アームの型が `Validate` を持つ型への `ref` のものには、union の宣言の位置に、アームの順で、`func (v <Union><アーム名>) Validate() error { return v.Value.Validate() }` を出す（コメントは `// Validate は union <FQN> のアーム <名前>（<型>）の制約を確かめる。違反がなければ nil。`）。
      * - 違反の列（`plugins/valid/spec/valid.hozo` の `Check.Order`（確かめる順と、違反の列））は `*runtime.ValidationError`（`Requirement.GOVALID_REQ6`（違反の形））で返す。列が空なら `nil`。
      * - **別の名前空間の型**の `Validate` は、その型のメソッドを呼ぶ。メソッドは型の定義のパッケージにしか書けないので、その名前空間の型の置き場（`main/docs/config.md`「型の置き場」）の単位も、`transpilers` に `go-valid` を並べていなければならない。並べていない仕様は、`Requirement.GOVALID_REQ7` が断る（黙って確かめずに済ませない）。
-     * - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.GOVALID_REQ6`（違反の形））と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.GOVALID_REQ4`（model の Validate））の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り（大きさの上限: 未決: #520）、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
+     * - 非公開の名前は `valid` で始める。補助の関数は、`validAppend`（`Requirement.GOVALID_REQ6`（違反の形））と `validKeys`（インデックスの model のキーを辞書順に並べる。`Requirement.GOVALID_REQ4`（model の Validate））の二つで、使うときだけ、パッケージごとに一つずつ、この順でファイルの末尾に出す（`validAppend` は、元の scalar が `Validate` を持つ scalar も使う）。`pattern` の正規表現は、パッケージの変数 `validPattern<型名>`（フィールドの制約なら `validPattern<Model><フィールド名を先頭大文字に>`）に `regexp.MustCompile(…)` で一度だけ作り（作れる正規表現の上限は、Go の標準ライブラリ `regexp` のもの。go-valid は、自分では測らない）、ファイルの先頭（import の後）に宣言順で並べる。変数の名前が当たれば（model `Item` のフィールド `color` と、scalar `ItemColor`）、後ろの方に `2`、`3`、… を付ける。
      * - メソッドの中の局所の名前（レシーバ `v` / `m`、違反を集める `violations`）が、このファイルが import するパッケージの名前（元の scalar の名前空間のパッケージ）と当たれば、局所の名前の方の末尾に `_` を足す（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ3` の「局所の名前」と同じ扱い）。
      */
     GOVALID_REQ2;

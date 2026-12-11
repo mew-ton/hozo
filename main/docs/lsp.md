@@ -40,7 +40,7 @@
 
 - **補完**: 名前の位置で、`main/docs/resolve.md`「位置ごとに受け付ける種類」に合う名前。別の名前空間のものは修飾した形。
 - **参照の検索**: 宣言から、それを参照しているトークンすべて。
-- **コードアクション**: 診断の `Data` から作る。MATCH_REQ2 → 足りないアームを足す。RES_REQ1 で候補があれば置き換える。NS_REQ4 → 同じプロジェクトの op なら `export` を足す。 配線の op の節（`throws`、`reads`、`effects`）を直すコードアクションは、ない: 節と、計算した分を、照合する診断が、なくなった（決定 MAIN_ADR129。前の ID の THROWS-1、EFF-2、READS-2: `main/docs/diagnostics.md`「前の ID」）。
+- **コードアクション**: 診断の `Data` から作る。MATCH_REQ2 → 足りないアームを足す。RES_REQ1 で候補があれば置き換える。NS_REQ4 → 同じプロジェクトの op なら `export` を足す。 配線の op の節（`throws`、`reads`、`effects`）を直すコードアクションは、ない: 節と、計算した分を、照合する診断が、なくなった（決定 LANG_ADR272。前の ID の THROWS-1、EFF-2、READS-2: `main/docs/diagnostics.md`「前の ID」）。
 - **semantic tokens**: 型の位置の名前と値の位置の名前を区別して色を付ける（TextMate では命名規則に頼るしかない部分）。
 
 この節の細部は、決定 REPO_ADR91 が決めた。

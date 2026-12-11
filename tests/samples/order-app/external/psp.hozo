@@ -10,13 +10,13 @@
 /** 支払いを引き受ける外部の仕組み */
 namespace psp {
   /** 支払いの画面の識別子 */
-  scalar SessionId extends string;
+  export scalar SessionId extends string;
 
   /** 通知の識別子 */
-  scalar EventId extends string;
+  export scalar EventId extends string;
 
   /** 支払いの画面を開く依頼 */
-  model SessionRequest {
+  export model SessionRequest {
     @http.body orderId: type.OrderId;
     /** 客が同意する額。枠の確保なら、請求の上限 */
     @http.body amount: type.Yen;
@@ -25,25 +25,25 @@ namespace psp {
   }
 
   /** 支払いの画面 */
-  model Session {
+  export model Session {
     id: SessionId;
     url: type.Url;
     expiresAt: datetime;
   }
 
   /** 額を伴う依頼（請求の確定、返金） */
-  model AmountRequest {
+  export model AmountRequest {
     @http.body session: SessionId;
     @http.body amount: type.Yen;
   }
 
   /** 額を伴わない依頼（枠を手放す） */
-  model SessionRef {
+  export model SessionRef {
     @http.body session: SessionId;
   }
 
   /** 通知 */
-  model Event {
+  export model Event {
     id: EventId;
     session: SessionId;
     /** 何が起きたか（"secured" など。値の集合は、相手が決める） */
@@ -66,7 +66,7 @@ namespace psp {
   }
 
   /** 客の口座と店の間の、金の動き */
-  model Movement {
+  export model Movement {
     session: SessionId;
     amount: type.Yen;
   }
@@ -87,7 +87,7 @@ namespace psp {
   effect fn dropHold(): effects holds.delete;
 
   /** 枠の期限が過ぎていて、請求を確定できない */
-  exception HoldExpired;
+  export exception HoldExpired;
 
   /** 枠の確保を頼む支払いの画面を開く。金は、まだ動かない */
   @http.post("/sessions/hold")

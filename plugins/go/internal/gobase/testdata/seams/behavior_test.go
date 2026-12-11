@@ -40,9 +40,9 @@ func (x leaves) Lookup(_ context.Context, id string) (shop.Item, error) {
 	return shop.Item{Id: id}, nil
 }
 func (x leaves) Audit(context.Context, shop.Item) error { x.l.note("leaf Audit"); return nil }
-func (x leaves) Post(_ context.Context, body string, body_ string) (string, error) {
+func (x leaves) Post(_ context.Context, body string, extra string) (string, error) {
 	x.l.note("leaf Post")
-	return body + body_, nil
+	return body + extra, nil
 }
 func (x leaves) Plain(_ context.Context, id string) (shop.Item, error) {
 	x.l.note("leaf Plain")
@@ -129,8 +129,8 @@ func (s seams) FindTLimited(ctx context.Context, id string, body func(ctx contex
 func (s seams) AuditTTraced(ctx context.Context, item shop.Item, body func(ctx context.Context, item shop.Item) error) error {
 	return around0(s, "AuditTTraced", func() error { return body(ctx, item) })
 }
-func (s seams) PostTLimited(ctx context.Context, body string, body_ string, body__ func(ctx context.Context, body string, body_ string) (string, error)) (string, error) {
-	return around(s, "PostTLimited", func() (string, error) { return body__(ctx, body, body_) })
+func (s seams) PostTLimited(ctx context.Context, body string, extra string, body_ func(ctx context.Context, body string, extra string) (string, error)) (string, error) {
+	return around(s, "PostTLimited", func() (string, error) { return body_(ctx, body, extra) })
 }
 
 // 継ぎ目を持つ op は、継ぎ目を通して中身を呼ぶ。中身は、配線の本体・never を返す op・葉の実装（Leaves のメソッド）

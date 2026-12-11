@@ -1,9 +1,9 @@
-// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR7）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ go-cli の決定の記録（GOCLI_ADR1〜GOCLI_ADR8）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR7 */
+  /** トランスパイラ go-cli の決定。GOCLI_ADR1〜GOCLI_ADR8 */
   classify Decision000 of never {
     /**
      * `go-cli` の `Main` は `package main` ではなく、`Presenter` で表示を差し替えられる（「`@proc.stdio` の付いた op は `select` の `stops` に入れる」は、LANG_ADR17 でなくなった。その op は、基底が、人が実装する葉として出す）
@@ -22,7 +22,7 @@ namespace hozo.decisions {
     GOCLI_ADR2;
 
     /**
-     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 7: **穴では、ない。今の形が、正しい。** 入口が、その例外に、どう答えるか（終了コード `@cli.exitCode`、HTTP のステータス `@http.status`）は、例外の宣言の隣に、書く。例外が、入口と、別の名前空間（投げるユースケースの側、型の名前空間）にあっても、同じ。入口が、二つあれば、印が、二つ、並ぶ（語彙ごとに、別のデコレータ: DESIGN_ADR22）。MAIN_ADR162 の「語彙 `cli` のデコレータは、入口の名前空間 `hozo.cli` にだけ、現れる」は、コマンドと、フラグについて、と読む（終了コードは、例外の宣言に付く）。理由: ユースケースの関数（入口の関数）より、上の処理は、プラグインが作る。例外を、どう答えに直すかは、その、プラグインが作る所の話で、材料（印）は、定義の隣にある方が、読める（MAIN_ADR188 の考え方）。採らなかった案: 入口の側で、例外を受けて、入口の例外に、言い換える。別の名前空間から、宣言に、印を、後付けできるようにする（MAIN_ADR188 と、ぶつかる）。利用者の言葉: 「結局、ユースケース fn（エントリーポイント fn）より上位処理はプラグインが作るでしょ」
+     * `docs/open.md`「サンプルと、hozoc 自身の仕様」の 7: **穴では、ない。今の形が、正しい。** 入口が、その例外に、どう答えるか（終了コード `@cli.exitCode`、HTTP のステータス `@http.status`）は、例外の宣言の隣に、書く。例外が、入口と、別の名前空間（投げるユースケースの側、型の名前空間）にあっても、同じ。入口が、二つあれば、印が、二つ、並ぶ（語彙ごとに、別のデコレータ: DESIGN_ADR22）。MAIN_ADR162 の「語彙 `cli` のデコレータは、入口の名前空間 `hozo.cli` にだけ、現れる」は、コマンドと、フラグについて、と読む（終了コードは、例外の宣言に付く）。理由: ユースケースの関数（入口の関数）より、上の処理は、プラグインが作る。例外を、どう答えに直すかは、その、プラグインが作る所の話で、材料（印）は、定義の隣にある方が、読める（LANG_ADR314 の考え方）。採らなかった案: 入口の側で、例外を受けて、入口の例外に、言い換える。別の名前空間から、宣言に、印を、後付けできるようにする（LANG_ADR314 と、ぶつかる）。利用者の言葉: 「結局、ユースケース fn（エントリーポイント fn）より上位処理はプラグインが作るでしょ」
      *
      * 持ち主: `docs/plugin-go-cli.md`「語彙」、`docs/cli.md`「cli.hozo」
      */
@@ -41,12 +41,12 @@ namespace hozo.decisions {
      * @adr.consequence 要求のケースを足すか変えれば、テストの口が変わり、テストを書くまで、コンパイルできない。
      * 生成したコードを動かすテスト（入力の behavior_test.go）は、どれも、どれかの要求から走る（TestEveryBehaviorIsRequired）。
      * 写しの一致の確かめ（TestDocsEmbedVocabulary の go-cli の分）と、要求と重なるテスト TestBehavior は、ない。
-     * 受け付けない書き方と診断の持ち主は、MAIN_ADR291 が決める。
+     * 受け付けない書き方と診断の持ち主は、LANG_ADR384 が決める。
      * @adr.alternative 要求のケースを、振る舞いごとに細かく分ける（フラグの形、位置引数、値の変換など）: 文書の見出しとの対応がなくなり、
      *   コードのコメントの名指しを、一つずつ選び直すことになる。テストの分け方とも合わない
      * @adr.alternative 要求のケースの説明を、文書の写しにし、持ち主は文書にする（go-http と go-sqlite の要求が、このとき、そうだった）:
      *   持ち主が仕様にならず、REPO_ADR118 に合わない
-     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR119、GOCLI_ADR4、MAIN_ADR291、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
+     * @adr.said １（「REPO_ADR118、MAIN_ADR289、MAIN_ADR290、REPO_ADR119、GOCLI_ADR4、LANG_ADR384、GODESIGN_ADR10、GO_ADR63、HTTP_ADR18、DB_ADR21、VALID_ADR5、MAIN_ADR296 と、REPO_ADR125 の、13 個を認めますか」という問いの、選択肢「十三個とも認める」）
      */
     @adr.accepted
     GOCLI_ADR4;
@@ -68,11 +68,11 @@ namespace hozo.decisions {
     @adr.accepted
     GOCLI_ADR5;
     /**
-     * `go-cli` の入力の model のフィールドに、核の型 `bytes`（決定 MAIN_ADR369）は、置けない。置いた仕様は、`datetime` と同じく、
+     * `go-cli` の入力の model のフィールドに、核の型 `bytes`（決定 LANG_ADR446）は、置けない。置いた仕様は、`datetime` と同じく、
      * 断る（`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ8` の「そのほかの型」）。バイト列を受けるなら、文字列の
      * scalar で受け、人が変換する。
      *
-     * @adr.context MAIN_ADR369 で、核の型に `bytes` が加わった。コマンドラインの引数、フラグ、環境変数は文字で、バイト列を置くには、
+     * @adr.context LANG_ADR446 で、核の型に `bytes` が加わった。コマンドラインの引数、フラグ、環境変数は文字で、バイト列を置くには、
      *   base64、16 進などの、どれで書くかを決めることになる。`GOCLI_REQ8` は、受け付ける型を `string`、`boolean`、`int`、`float` と
      *   その scalar などに限り、`datetime` も断っていた。
      * @adr.consequence `GOCLI_REQ8` の「そのほかの型」に、`bytes` が入る。出力は変わらない。
@@ -84,7 +84,7 @@ namespace hozo.decisions {
     GOCLI_ADR6;
 
     /**
-     * CLI の語彙のデコレータ `cli.env(name?)` は、`ambient` の宣言（決定 MAIN_ADR331、MAIN_ADR377）にも付けられる。付けた `ambient` の値は、
+     * CLI の語彙のデコレータ `cli.env(name?)` は、`ambient` の宣言（決定 LANG_ADR416、LANG_ADR454）にも付けられる。付けた `ambient` の値は、
      * プロセスの始めに、その環境変数から一度だけ読み、どのコマンドからも同じ値になる。`name` を省けば、フィールドに付けたときと同じく、
      * 宣言の名前。
      *
@@ -104,13 +104,21 @@ namespace hozo.decisions {
      *
      * @adr.context `cli.env` は、コマンドの入力の model のフィールドにだけ付き、フラグか位置引数が与えられなかったときに、環境変数から
      *   読むものだった。鍵や接続先のような、どのコマンドにも共通の設定を、コマンドごとの入力の model に、毎回書くことになっていた。
-     *   決定 MAIN_ADR377 で、`ambient` にデコレータを付けられるようになった。
+     *   決定 LANG_ADR454 で、`ambient` にデコレータを付けられるようになった。
      * @adr.consequence `plugins/go-cli/cli.hozo` の `env` の付ける先に `ambient` が加わる。`go-cli` は、`ambient` の値を、プロセスの始めに
      *   読む。ないときの扱いの要求が加わる（コードは、作業で決める）。
      * @adr.alternative `ambient` にも `cli.required` と `cli.default` を付ける: `ambient` の型は、値が一つに決まった型で、省略可能かを、
-     *   型で言える。既定値は、仕様に値を書くことになり、決定 MAIN_ADR331 が、`ambient` に値を書かないとしたのと合わない
+     *   型で言える。既定値は、仕様に値を書くことになり、決定 LANG_ADR416 が、`ambient` に値を書かないとしたのと合わない
      */
     @adr.accepted
     GOCLI_ADR7;
+
+    /**
+     * リテラルの型を、まだ扱えない所は、`go-cli` が、自分の診断で断る: 今の CLI-3
+     *
+     * 別の案: フラグの形を、先に決めて、断らない
+     */
+    @adr.proposed
+    GOCLI_ADR8;
   }
 }

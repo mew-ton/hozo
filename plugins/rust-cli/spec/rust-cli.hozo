@@ -1,4 +1,4 @@
-// rust-cli 自身の要求（決定 RUSTCLI_ADR1）。名前空間 hozo.rustcli。**持ち主は、このファイル**: rust-cli が出す Rust のコード（相乗りのファイル
+// rust-cli 自身の要求。名前空間 hozo.rustcli。**持ち主は、このファイル**: rust-cli が出す Rust のコード（相乗りのファイル
 // rust_cli.rs）の形と、生成したコードが使う hozo-runtime の名前（モジュール hozo_runtime::cli）の形、
 // 仕様を断る決まりと、warning で知らせる決まりは、ここのケースの説明が言う。形を、なぜ、そう決めたかの持ち主は、決定
 // （plugins/rust-cli/spec/decisions/）。生成した CLI の、言語に依らない振る舞い（引数の解釈、終了コード、表示、使い方）は、語彙 cli の約束で、

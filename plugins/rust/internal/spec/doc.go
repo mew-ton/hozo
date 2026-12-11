@@ -3,7 +3,7 @@
 // Package rustbase は Rust の基底のトランスパイラ rust（main/docs/config.md「基底と相乗り」）が、出したコードについて、満たし続けること。
 //
 // 入力は plugins/language/docs/ir.md の View（出力ごとに一つ。見る側は出力する名前空間）、出力は View.config.dir の下のファイル
-// （パスは、ルートからの相対）。生成したコードが使うクレートは hozo-runtime（plugins/rust/runtime/。決定 RUST_ADR1、RUST_ADR15）。
+// （パスは、ルートからの相対）。生成したコードが使うクレートは hozo-runtime（plugins/rust/runtime/。決定 RUST_ADR15）。
 // 生成したコードが書く、そのクレートの名前（hozo_runtime::…）の形の持ち主は、ここのケースの説明の例。人のコードだけが使う
 // 名前（日時の型を作る関数など）の持ち主は、クレートの説明（決定 RUST_ADR15）。確かめる口の名前（hozo_runtime::Validate など）の形の持ち主は、
 // Requirement.RUST_REQ4 の「確かめる口」で、相乗り rust-valid の出力だけが使う名前（hozo_runtime::valid::check_format など）の形の持ち主は、

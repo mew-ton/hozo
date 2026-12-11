@@ -1,0 +1,10 @@
+// RES_REQ12: 一つの op、効果、read、例外、デコレータの引数どうし
+namespace a {
+  state rows: list<string>;
+  fn find(userId: string, user_id: string): int;                       // ERROR: RES_REQ12
+  fn same(id: string, id: int): int;                                   // ERROR: RES_REQ12
+  effect fn add(row: string, Row: string): effects rows.post;          // ERROR: RES_REQ12
+  read fn get(key: string, k_ey: string): string? reads rows;          // ERROR: RES_REQ12
+  exception Bad(code: int, Code: string);                              // ERROR: RES_REQ12
+  decorator fn mark(level: int, LEVEL: int);                           // ERROR: RES_REQ12
+}

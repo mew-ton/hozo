@@ -203,10 +203,34 @@ func (a *analyzer) declare(ns *namespace, d ast.Decl, file source.FileID) {
 		a.reportDuplicate(prev, s)
 		return
 	}
+	a.checkNearDuplicate(ns, s)
 	ns.syms[s.name] = s
 	ns.order = append(ns.order, s)
 	a.syms[s.fqn] = s
 	a.checkName(s)
+}
+
+// checkNearDuplicate は、main/spec/diagnostics/rule.hozo の Rule.RES_REQ11 と、その断り方の例外
+// DeclarationNamesDifferOnlyByCase。どちらの宣言も、表に残す。
+func (a *analyzer) checkNearDuplicate(ns *namespace, s *symbol) {
+	folded := foldName(s.name)
+	for _, prev := range ns.order {
+		if prev.kind.typeName() != s.kind.typeName() || foldName(prev.name) != folded {
+			continue
+		}
+		loser, other := s, prev
+		if prev.vocab != s.vocab && s.vocab {
+			loser, other = prev, s
+		}
+		d := a.errorf("RES_REQ11", loser.nameSpan, "%s は、同じスコープの %s と、大文字・小文字と _ だけが違う（%s）", loser.fqn, other.name, loser.kind)
+		d.Related = append(d.Related, diag.Related{Span: other.nameSpan, Message: "もう一方の宣言"})
+		return
+	}
+}
+
+// foldName は、名前から _ を除き、小文字にしたもの（RES_REQ11 の比べ方）。
+func foldName(name string) string {
+	return strings.ToLower(strings.ReplaceAll(name, "_", ""))
 }
 
 // reportDuplicate は RES_REQ6 / NS_REQ3（main/docs/resolve.md「診断」）。位置はユーザーのファイルの側、両方ユーザーなら後の方。
@@ -343,4 +367,95 @@ func frozen(b building) ir.Decl {
 		return *x
 	}
 	panic(fmt.Sprintf("sema: 組み立てた宣言でない値 %T", b))
+}
+
+// memberName は、Rule.RES_REQ12 が比べる名前の一つと、その位置。
+type memberName struct {
+	name string
+	span source.Span
+}
+
+// checkMemberNames は、main/spec/diagnostics/rule.hozo の Rule.RES_REQ12 と、その断り方の例外 MemberNamesDifferOnlyByCase を、
+// 一つの宣言の、同じ種類の名前の並びに当てる。what は、名前の種類（メッセージ用）。exact なら、まったく同じ名前も、ここで報告する
+// （ほかの要求が断る種類では false）。
+func (a *analyzer) checkMemberNames(what string, names []memberName, exact bool) {
+	for i, n := range names {
+		for _, prev := range names[:i] {
+			if a.reportMemberName(what, n, prev, exact) {
+				break
+			}
+		}
+	}
+}
+
+// reportMemberName は、名前 n が、先にある名前 prev と当たれば、n の位置に RES_REQ12 を出す。
+func (a *analyzer) reportMemberName(what string, n, prev memberName, exact bool) bool {
+	if foldName(n.name) != foldName(prev.name) || (n.name == prev.name && !exact) {
+		return false
+	}
+	var d *diag.Diagnostic
+	if n.name == prev.name {
+		d = a.errorf("RES_REQ12", n.span, "%s %s が、二つある", what, n.name)
+	} else {
+		d = a.errorf("RES_REQ12", n.span, "%s %s は、%s と、大文字・小文字と _ だけが違う", what, n.name, prev.name)
+	}
+	d.Related = append(d.Related, diag.Related{Span: prev.span, Message: "もう一方の名前"})
+	return true
+}
+
+// checkDeclMemberNames は、一つの宣言の、引数どうし、アームどうし、ケースどうしに、Rule.RES_REQ12 を当てる。フィールドと、配線の中の
+// 名前は、reportMemberName と checkMemberNames の、ほかの呼び出し元が当てる。
+func (a *analyzer) checkDeclMemberNames(decl ast.Decl) {
+	opParams := func(ps []*ast.OpParam) {
+		var names []memberName
+		for _, p := range ps {
+			if p != nil {
+				names = append(names, memberName{p.Name.Name, p.Name.Span})
+			}
+		}
+		a.checkMemberNames("引数", names, true)
+	}
+	switch d := decl.(type) {
+	case *ast.OpDecl:
+		opParams(d.Params)
+	case *ast.EffectDecl:
+		opParams(d.Params)
+	case *ast.ReadDecl:
+		opParams(d.Params)
+	case *ast.ExceptionDecl:
+		opParams(d.Params)
+	case *ast.DecoratorDecl:
+		var names []memberName
+		for _, p := range d.Params {
+			if p != nil {
+				names = append(names, memberName{p.Name.Name, p.Name.Span})
+			}
+		}
+		a.checkMemberNames("引数", names, true)
+		// 包んだ関数の引数と、まったく同じ名前は DEC_REQ24
+		if d.Wrapped != nil {
+			w := memberName{d.Wrapped.Name.Name, d.Wrapped.Name.Span}
+			for _, n := range names {
+				if a.reportMemberName("引数", n, w, false) {
+					break
+				}
+			}
+		}
+	case *ast.UnionDecl:
+		var names []memberName
+		for _, m := range d.Members {
+			if m != nil && m.Arm != nil {
+				names = append(names, memberName{m.Arm.Name, m.Arm.Span})
+			}
+		}
+		a.checkMemberNames("アーム", names, false)
+	case *ast.ClassifyDecl:
+		var names []memberName
+		for _, cs := range d.Cases {
+			if cs != nil {
+				names = append(names, memberName{cs.Name.Name, cs.Name.Span})
+			}
+		}
+		a.checkMemberNames("ケース", names, false)
+	}
 }

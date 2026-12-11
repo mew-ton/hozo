@@ -4,12 +4,12 @@
 
 /** 二つに分ける match */
 namespace app {
-  scalar Token extends string;
-  model User { name: string; nick: string?; }
-  model Line { item: string; }
-  model Input { user: User?; id: string; }
-  exception Missing;
-  exception Denied;
+  export scalar Token extends string;
+  export model User { name: string; nick: string?; }
+  export model Line { item: string; }
+  export model Input { user: User?; id: string; }
+  export exception Missing;
+  export exception Denied;
   /** 印。付いた op は純粋でなくなる */
   decorator fn mark();
 

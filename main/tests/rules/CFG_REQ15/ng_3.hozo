@@ -8,7 +8,7 @@ namespace a {
   }
 }
 namespace b {
-  model M { id: string; }
+  export model M { id: string; }
   export fn g(m: M?);
 }
 namespace c {

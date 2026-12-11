@@ -17,20 +17,20 @@
 // 書けなかった所（下の「穴 21」などは、この一覧の番号。下のコメントが、番号で指す）:
 //   穴 6: 省略可能な真偽の値（initializationOptions?.pluginChecks?）で、道を分ける分類を、リテラルの型で書けない。述語で決まる分類に
 //         した（未決: #331）
-//   穴 9: 空の並びを渡せなかった（並びのリテラルは、言語に入った: 決定 MAIN_ADR178、MAIN_ADR333。書き直しは、未決: #136）
+//   穴 9: 空の並びを渡せなかった（並びのリテラルは、言語に入った: 決定 LANG_ADR304、LANG_ADR418。書き直しは、未決: #136）
 //   穴 18: 運び方（標準入出力の、Content-Length ヘッダ付きの JSON-RPC 2.0）を言う語彙が、ない（未決: #337）
 //   穴 21: 要求 SharedDiagnostics（CLI と、言語サーバーが、同じ診断を出す）を、構造で言えない（Hozo 自身の仕様の、検査の op の切り方。
 //          未決: #136）
 //   穴 22: 裏で走る処理と、その取り消し、時間の決まり（150 ミリ秒まとめる、5 秒で待つのをやめる）を、書けない（置き場は、語彙のデコレータ:
-//          決定 MAIN_ADR186）。決まりは、要求の文章と、人が書く実装が持つ。語彙を作るかは、言語サーバーを作りながら決める
+//          決定 LANG_ADR312）。決まりは、要求の文章と、人が書く実装が持つ。語彙を作るかは、言語サーバーを作りながら決める
 //   ほかに当たり、もう解けたもの: null の結果（値がないことと、null を分けない: 決定 LANG_ADR80）、形の決まっていない値（LSP の data:
-//   型 unknown。決定 MAIN_ADR190）、決まった値の項目（MarkupContent の kind、capabilities）と列挙（重さ、シンボルの種類、位置の数え方。
-//   リテラルの型: 決定 MAIN_ADR169）
+//   型 unknown。決定 LANG_ADR316）、決まった値の項目（MarkupContent の kind、capabilities）と列挙（重さ、シンボルの種類、位置の数え方。
+//   リテラルの型: 決定 LANG_ADR297）
 
 /** 入口から入る操作。言語サーバー、IDE、MCP サーバーは、同じ操作への、別々の口（ide/docs/tools.md「操作」） */
 namespace hozo.operation {
   /** 開いている文書の、最新の内容。保存していなくても、ディスクより優先する（main/spec/lsp.hozo の Requirement.Project の Overlay） */
-  model OpenDocument {
+  export model OpenDocument {
     file: hozo.compiler.Path;
     text: string;
   }
@@ -39,7 +39,7 @@ namespace hozo.operation {
    * 操作の対象のプロジェクト。ルートは、ワークスペースのディレクトリから、親へ向かって hozo.toml を探して決める。
    * 見つからなければ、ワークスペースのディレクトリをルートにして、設定なしで動く（main/spec/lsp.hozo の Requirement.Project）
    */
-  model Workspace {
+  export model Workspace {
     /** ワークスペースのディレクトリ */
     dir: hozo.compiler.Path;
     /** 設定ファイルの場所（--config） */
@@ -53,14 +53,14 @@ namespace hozo.operation {
   }
 
   /** ファイルの中の範囲。end は、含まない */
-  model Place {
+  export model Place {
     file: hozo.compiler.Path;
     start: hozo.compiler.Position;
     end: hozo.compiler.Position;
   }
 
   /** ファイルの中の位置（カーソル） */
-  model Cursor {
+  export model Cursor {
     file: hozo.compiler.Path;
     at: hozo.compiler.Position;
   }
@@ -103,7 +103,7 @@ namespace hozo.operation {
   export fn locate(in: Workspace, at: Cursor): Place?;
 
   /** 説明（main/spec/lsp.hozo の Requirement.Hover の 1〜3）。op のほかでは、throws、effects、reads は空で、pure は偽 */
-  model Description {
+  export model Description {
     /** Hozo の構文で書いた、宣言の見出し（fn login(in: LoginInput): LoginOk など） */
     heading: string;
     /** 宣言の説明 */
@@ -130,14 +130,14 @@ namespace hozo.operation {
   /**
    * シンボルの種類（main/spec/lsp.hozo の Requirement.DocumentSymbols の表の左の列）
    */
-  union SymbolKind {
+  export union SymbolKind {
     Namespace: "namespace"; Model: "model"; Field: "field"; Scalar: "scalar"; Union: "union"; Arm: "arm";
     State: "state"; Op: "op"; Exception: "exception"; Effect: "effect"; Read: "read"; Classify: "classify";
     Case: "case"; Decorator: "decorator"; Bind: "bind";
   }
 
   /** ファイルの中の宣言。名前空間の中に宣言、model の中にフィールド、union の中にアーム、classify の中にケース */
-  model Symbol {
+  export model Symbol {
     name: string;
     kind: SymbolKind;
     /** 宣言の全体 */
@@ -190,27 +190,27 @@ namespace hozo.lsp {
   // ---- LSP の形（main/internal/lsp/protocol が、手で定義している分） ----
 
   /** ファイルの URI。語彙のファイルは hozo: の形（plugins/language/docs/ir.md「Program」の Span.file） */
-  scalar Uri extends string;
+  export scalar Uri extends string;
 
   /** 位置。行と、行の中の位置は、0 から。行の中の位置の数え方は、initialize で決めた PositionEncoding */
-  model Position { line: int; character: int; }
-  model Range { start: Position; end: Position; }
-  model Location { uri: Uri; range: Range; }
+  export model Position { line: int; character: int; }
+  export model Range { start: Position; end: Position; }
+  export model Location { uri: Uri; range: Range; }
 
   /** 位置の数え方。utf-8 がクライアントの一覧にあれば utf-8、なければ utf-16 */
-  union PositionEncoding { Utf8: "utf-8"; Utf16: "utf-16"; }
+  export union PositionEncoding { Utf8: "utf-8"; Utf16: "utf-16"; }
 
-  model TextDocumentIdentifier { uri: Uri; }
-  model VersionedTextDocumentIdentifier { uri: Uri; version: int; }
-  model TextDocumentItem { uri: Uri; languageId: string; version: int; text: string; }
-  model TextDocumentPositionParams { textDocument: TextDocumentIdentifier; position: Position; }
+  export model TextDocumentIdentifier { uri: Uri; }
+  export model VersionedTextDocumentIdentifier { uri: Uri; version: int; }
+  export model TextDocumentItem { uri: Uri; languageId: string; version: int; text: string; }
+  export model TextDocumentPositionParams { textDocument: TextDocumentIdentifier; position: Position; }
 
   /** 許し（main/spec/lsp.hozo の Requirement.Permission）。ない、真偽値でない、は、許していない、と読む */
-  model InitializationOptions { pluginChecks: boolean?; }
-  model WorkspaceFolder { uri: Uri; name: string; }
-  model GeneralClientCapabilities { positionEncodings: PositionEncoding[]?; }
-  model ClientCapabilities { general: GeneralClientCapabilities?; }
-  model InitializeParams {
+  export model InitializationOptions { pluginChecks: boolean?; }
+  export model WorkspaceFolder { uri: Uri; name: string; }
+  export model GeneralClientCapabilities { positionEncodings: PositionEncoding[]?; }
+  export model ClientCapabilities { general: GeneralClientCapabilities?; }
+  export model InitializeParams {
     rootUri: Uri?;
     workspaceFolders: WorkspaceFolder[]?;
     initializationOptions: InitializationOptions?;
@@ -218,37 +218,37 @@ namespace hozo.lsp {
   }
 
   /** 保存の通知に、文書の中身を、含めない */
-  model SaveOptions { includeText: false; }
+  export model SaveOptions { includeText: false; }
   /** change の 1 は、Full（変更は、文書の全体） */
-  model TextDocumentSyncOptions { openClose: true; change: 1; save: SaveOptions; }
-  model ServerCapabilities {
+  export model TextDocumentSyncOptions { openClose: true; change: 1; save: SaveOptions; }
+  export model ServerCapabilities {
     positionEncoding: PositionEncoding;
     textDocumentSync: TextDocumentSyncOptions;
     definitionProvider: true;
     hoverProvider: true;
     documentSymbolProvider: true;
   }
-  model InitializeResult { capabilities: ServerCapabilities; }
+  export model InitializeResult { capabilities: ServerCapabilities; }
 
-  model DidOpenTextDocumentParams { textDocument: TextDocumentItem; }
+  export model DidOpenTextDocumentParams { textDocument: TextDocumentItem; }
   /** 同期は Full: 変更は、文書の全体 */
-  model TextDocumentContentChangeEvent { text: string; }
-  model DidChangeTextDocumentParams { textDocument: VersionedTextDocumentIdentifier; contentChanges: TextDocumentContentChangeEvent[]; }
-  model DidCloseTextDocumentParams { textDocument: TextDocumentIdentifier; }
-  model DidSaveTextDocumentParams { textDocument: TextDocumentIdentifier; }
-  model FileEvent { uri: Uri; type: int; }
-  model DidChangeWatchedFilesParams { changes: FileEvent[]; }
+  export model TextDocumentContentChangeEvent { text: string; }
+  export model DidChangeTextDocumentParams { textDocument: VersionedTextDocumentIdentifier; contentChanges: TextDocumentContentChangeEvent[]; }
+  export model DidCloseTextDocumentParams { textDocument: TextDocumentIdentifier; }
+  export model DidSaveTextDocumentParams { textDocument: TextDocumentIdentifier; }
+  export model FileEvent { uri: Uri; type: int; }
+  export model DidChangeWatchedFilesParams { changes: FileEvent[]; }
 
   /** settings.hozo.pluginChecks が、真偽値のときだけ、許しを、その値に変える。ほかの項目は、読まない */
-  model HozoSettings { pluginChecks: boolean?; }
-  model Settings { hozo: HozoSettings?; }
-  model DidChangeConfigurationParams { settings: Settings?; }
+  export model HozoSettings { pluginChecks: boolean?; }
+  export model Settings { hozo: HozoSettings?; }
+  export model DidChangeConfigurationParams { settings: Settings?; }
 
   /** 重さ（main/spec/lsp.hozo の Requirement.Diagnostics の表: hozoc の Error は 1、Warning は 2） */
-  union DiagnosticSeverity { Error: 1; Warning: 2; }
-  model DiagnosticRelatedInformation { location: Location; message: string; }
+  export union DiagnosticSeverity { Error: 1; Warning: 2; }
+  export model DiagnosticRelatedInformation { location: Location; message: string; }
   /** hozoc の Diagnostic（main/docs/diagnostics.md）を写したもの（main/spec/lsp.hozo の Requirement.Diagnostics の表）。source は、いつも "hozoc" */
-  model Diagnostic {
+  export model Diagnostic {
     range: Range;
     severity: DiagnosticSeverity;
     code: string;
@@ -258,31 +258,31 @@ namespace hozo.lsp {
     /** コードアクションが使う。LSP では、形の決まっていない値。hozoc が入れるのは、hozoc の Data */
     data: hozo.compiler.DiagnosticData?;
   }
-  model PublishDiagnosticsParams { uri: Uri; diagnostics: Diagnostic[]; }
+  export model PublishDiagnosticsParams { uri: Uri; diagnostics: Diagnostic[]; }
 
   /** 中身は、いつも Markdown */
-  model MarkupContent { kind: "markdown"; value: string; }
-  model Hover { contents: MarkupContent; }
+  export model MarkupContent { kind: "markdown"; value: string; }
+  export model Hover { contents: MarkupContent; }
 
   /**
    * シンボルの種類。LSP の SymbolKind の数（main/spec/lsp.hozo の Requirement.DocumentSymbols の表。数は main/internal/lsp/protocol の定数）
    */
-  union SymbolKind {
+  export union SymbolKind {
     Namespace: 3; Class: 5; Property: 7; Field: 8; Enum: 10; Interface: 11; Function: 12; Variable: 13;
     Key: 20; EnumMember: 22; Struct: 23; Event: 24; TypeParameter: 26;
   }
-  model DocumentSymbol {
+  export model DocumentSymbol {
     name: string;
     kind: SymbolKind;
     range: Range;
     selectionRange: Range;
     children: DocumentSymbol[]?;
   }
-  model DocumentSymbolParams { textDocument: TextDocumentIdentifier; }
+  export model DocumentSymbolParams { textDocument: TextDocumentIdentifier; }
 
   /** 要求 hozo/vocabulary（main/spec/lsp.hozo の Requirement.Project） */
-  model VocabularyParams { uri: Uri; }
-  model VocabularyResult { content: string; }
+  export model VocabularyParams { uri: Uri; }
+  export model VocabularyResult { content: string; }
 
   // ---- 状態 ----
 
@@ -290,7 +290,7 @@ namespace hozo.lsp {
   state documents: list<hozo.operation.OpenDocument>;
 
   /** initialize で決めた、ワークスペースと、位置の数え方 */
-  model Session {
+  export model Session {
     dir: hozo.compiler.Path;
     encoding: PositionEncoding;
   }
@@ -300,7 +300,7 @@ namespace hozo.lsp {
   state pluginChecks: single<boolean>;
 
   /** 許しの場合 */
-  classify Permission of pluginChecks {
+  export classify Permission of pluginChecks {
     /** クライアントが、許している */
     Allowed;
     /** 許していない（既定） */
@@ -711,7 +711,7 @@ namespace hozo.lsp.server {
      *
      * Markdown の `MarkupContent`。順に:
      *
-     * 1. Hozo の構文で書いた宣言の見出し（コードブロック、言語 `hozo`）。IR から組み立てる: `fn login(in: LoginInput): LoginOk`、`export fn login(in: LoginInput): LoginOk`（`Op.exported`）、`fn unauthorized(): never`、`model User`、`model PublicUser extends User`（`Model.extends.base`）、インデックスの model なら `model Attrs { [name: string]: string[] }`（`Model.index`）、`scalar Email extends string`、`exception InvalidCredentials`、`exception LimitExceeded(wait: duration)`、`effect fn createSession(session: Session on Stage.Accepted): effects sessions.post`、`effect fn placeOrder(): effects Checkout as Shopping -> Ordered`、例外を投げる効果なら `effect fn createUser(user: User): throws EmailTaken effects users.post`（`Effect.throws`。例外は、見ている名前空間から見た名前）、行の遷移を持つ効果なら `effect fn startProduction(order: Order): effects orders.put as Stage.InProduction`（`Effect.row` から、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「行の遷移の表示」と同じ形で組み立てる。分類の名前は、見ている名前空間から見た修飾）、`read fn userByEmail(email: Email): User? reads users`、`decorator validated throws ClientError prevents effects`、`decorator limit(counter: any state) reads counter`、`decorator effects(...targets: any effect) effects targets`（残りの引数は `...名前: 型`。節は `throws`、`catches`、`reads`、`effects` の順にまとめて書き、並びの区切りは `,`）、`decorator insert for effect`、`decorator find for read`、`decorator human for case of Actor`、`decorator of(who: any case of never)`、`decorator note for case of any`（分類のケースは、`Decorator.caseTargets` と、`ParamType` の `case` の絞りごとに、もとの形 `case of …` で書く。絞りがなければ `case of any`）、`@repeatable decorator where(column: string, value: string | int | float | boolean) for read`（核の印 `@repeatable` / `@entry` / `@hint` は、`decorator` の前に、この順で。`outer throws` の節は、`throws` の節の後ろに）、`state users: list<User>`、`classify WarrantyKind of server.Item`、`classify Registration of findUser`（op の分類）、`classify Checkout of carts, orders`、フィールドなら `token: Token?`、`as` を持つケースなら `Registered: findUser as type.User`、残りのケース（`main/docs/check.md`「残りのケース」）なら `Unregistered: findUser as else`、`as none` のケース（同「ない側のケース」）なら `Absent: Order? as none`。名前は見ている名前空間から見た修飾（同じなら修飾なし）。
+     * 1. Hozo の構文で書いた宣言の見出し（コードブロック、言語 `hozo`）。IR から組み立てる: `fn login(in: LoginInput): LoginOk`、`export fn login(in: LoginInput): LoginOk`（`Op.exported`）、`export model User`、`@repeatable export decorator where(column: string) for read`（`export` を書いた宣言は、op、型（model、scalar、union）、例外、分類、デコレータのどれも、IR の `exported` から、見出しに `export` を書く。場所は、宣言のキーワードの直前: `main/docs/grammar.md`「ファイルと宣言」）、`fn unauthorized(): never`、`model User`、`model PublicUser extends User`（`Model.extends.base`）、インデックスの model なら `model Attrs { [name: string]: string[] }`（`Model.index`）、`scalar Email extends string`、`exception InvalidCredentials`、`exception LimitExceeded(wait: duration)`、`effect fn createSession(session: Session on Stage.Accepted): effects sessions.post`、`effect fn placeOrder(): effects Checkout as Shopping -> Ordered`、例外を投げる効果なら `effect fn createUser(user: User): throws EmailTaken effects users.post`（`Effect.throws`。例外は、見ている名前空間から見た名前）、行の遷移を持つ効果なら `effect fn startProduction(order: Order): effects orders.put as Stage.InProduction`（`Effect.row` から、`plugins/go/spec/go.hozo` の `Requirement.GO_REQ14` の「行の遷移の表示」と同じ形で組み立てる。分類の名前は、見ている名前空間から見た修飾）、`read fn userByEmail(email: Email): User? reads users`、`decorator validated throws ClientError prevents effects`、`decorator limit(counter: any state) reads counter`、`decorator effects(...targets: any effect) effects targets`（残りの引数は `...名前: 型`。節は `throws`、`catches`、`reads`、`effects` の順にまとめて書き、並びの区切りは `,`）、`decorator insert for effect`、`decorator find for read`、`decorator human for case of Actor`、`decorator of(who: any case of never)`、`decorator note for case of any`（分類のケースは、`Decorator.caseTargets` と、`ParamType` の `case` の絞りごとに、もとの形 `case of …` で書く。絞りがなければ `case of any`）、`@repeatable decorator where(column: string, value: string | int | float | boolean) for read`（核の印 `@repeatable` / `@entry` / `@hint` は、`decorator` の前に、この順で。`outer throws` の節は、`throws` の節の後ろに）、`state users: list<User>`、`classify WarrantyKind of server.Item`、`classify Registration of findUser`（op の分類）、`classify Checkout of carts, orders`、フィールドなら `token: Token?`、`as` を持つケースなら `Registered: findUser as type.User`、残りのケース（`main/docs/check.md`「残りのケース」）なら `Unregistered: findUser as else`、`as none` のケース（同「ない側のケース」）なら `Absent: Order? as none`。名前は見ている名前空間から見た修飾（同じなら修飾なし）。
      *    - 型は `T?` と `T[]` で書く。状態の見出しだけは、形の語で書く（`State.shape` と `State.element` から `list<T>` / `nullable<T>` / `single<T>`）。絞り込んだ型（`case`）の形は、`main/docs/types.md`「型の種類」の「絞り込んだ型」。リテラルの型（`literal`）は、仕様の綴りで書く（`severity: "error"`、`times: 3`、`boolean as true`。`main/docs/grammar.md`「型」の `LiteralType`）。
      *    - デコレータの見出しは、宣言の形のまま（`main/docs/grammar.md`「decorator の宣言」）: 関数に付けるデコレータは `decorator fn limited(): throws LimitExceeded prevents effects`（節は、`:` の後ろに、`throws`、`catches`、`reads`、`effects` の順。本体は、出さない）。そのほかは `decorator table for state`。
      *    - デコレータの本体の中の名前（呼び出し、`val`、値の引数）も、op の配線の中と同じに、ホバーと、定義への移動が働く。値の引数の定義は、そのデコレータの宣言の引数。包んだ関数の引数（`main/docs/grammar.md`「デコレータの本体」）の呼び出しも、定義は、宣言のその引数で、ホバーは、見出し（デコレータの宣言。付ける側が書く引数だけ）と、`<名前>: fn` の一行。

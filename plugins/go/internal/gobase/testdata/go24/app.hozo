@@ -46,7 +46,7 @@ namespace _gate {
 namespace a {
   // 宣言の名前と、フィールド。リテラルの型そのもののフィールド _kind は、断らない
   model _1 { _2: int; ok: string; _kind: "one"; }
-  model Row { id: string; }
+  export model Row { id: string; }
   scalar _Email extends string;
   // union の名前。アーム _circle、_text は、断らない（Shape_text）
   union _Shape { _circle: Row; _text: string; }
@@ -67,17 +67,17 @@ namespace a {
   // 型で決まる分類: Go の名前にならない。名前も、ケースも、断らない
   classify _Kind of _Shape { _c: _Shape as Row; _t: _Shape as string; }
 
-  // op の名前と引数。配線の val と for の変数: _ だけを断り、_10、__、_11 は、断らない
+  // op の名前と引数。配線の val と for の変数: _ だけを断り、_10、_11 は、断らない
   export fn _8(_9: Row, ids: string[]): string {
     val _10 = _m._go(_9.id);
-    val __ = _m.other(_10);
-    val _ = m._sub.work(__);
+    val _ = m._sub.work(_10);
     for (val _11 of ids) {
       _4(_11);
     }
     return _10;
   }
-  // 先に _8 が呼んだ名前空間 _m と op _m._go は、もう一度は、断らない。for の変数 _ と、catch の変数 _ は、断る
+  // 先に _8 が呼んだ名前空間 _m と op _m._go は、もう一度は、断らない。for の変数 _ と、catch の変数 _ は、断る。
+  // val __ は、断らない（_ が見えている所には、書けない: main/spec/diagnostics/rule.hozo の Rule.RES_REQ12）
   export fn again(text: string, ids: string[]): string {
     for (val _ of ids) {
       _4("x");
@@ -86,7 +86,8 @@ namespace a {
       _4("y");
     } catch (_) {
     }
-    return _m._go(text);
+    val __ = _m.other(text);
+    return _m._go(__);
   }
   // 継ぎ目を持つデコレータ。FQN の先頭のセグメントは、_w.limited では、名前空間の名前、_limited では、デコレータの名前
   @_w.limited @a.w.limited @_limited

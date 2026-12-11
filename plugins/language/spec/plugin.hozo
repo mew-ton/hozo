@@ -11,7 +11,7 @@
 // 引数と戻り値で、生成物が使っている。ここの model と、重なっている（どちらに寄せるかは、決めていない: 未決: #133）。
 //
 // 書けなかった所（「穴 17」などは、この一覧の番号）:
-//   穴 17: 頼みごとの名前 read を、op の名前に書けない（read は予約語）。readVocabulary にした。read は予約語のままとする（決定 MAIN_ADR158、MAIN_ADR182）
+//   穴 17: 頼みごとの名前 read を、op の名前に書けない（read は予約語）。readVocabulary にした。read は予約語のままとする（決定 LANG_ADR292、LANG_ADR308）
 //   穴 18: やり取りの運び方（WASM の標準入力に JSON の要求、標準出力に JSON の応答、終了コード）を言う語彙が、ない（未決: #337）
 //   穴 19: ファイルの形（TOML のマニフェスト）と、省いたときの値を言う語彙が、ない（未決: #340）
 // どこまで写したか: マニフェストのすべての鍵。四つの頼みごと（read、emit、coverage、import）の、要求と応答。断りの応答。
@@ -74,16 +74,16 @@ namespace language.plugin {
   // ---- 要求と応答に共通の部品 ----
 
   /** 生成したファイル、取り込むファイル、カバレッジのファイル */
-  model File { path: string; content: string; }
+  export model File { path: string; content: string; }
 
   /**
    * warning。code は、プラグインが決めるコード（要求と例外の形のプラグインでは、重さが warning の例外が指す、要求のケースの名前）。
    * 省けば、hozoc が表示するコードは PLG_REQ4。at は、FQN か "file:line:col"。省けば、位置なし
    */
-  model Warning { code: string?; at: string?; message: string; }
+  export model Warning { code: string?; at: string?; message: string; }
 
   /** error。code は、プラグインが決めるエラーコード（要求と例外の形のプラグインでは、例外が指す、要求のケースの名前） */
-  model Diagnostic { code: string; at: string?; message: string; }
+  export model Diagnostic { code: string; at: string?; message: string; }
 
   /**
    * 断りの応答（終了コード 2 のときの、標準出力）。code は "protocol"（版が合わない）か "unsupported"（その頼みごとを、実装していない）
@@ -94,38 +94,38 @@ namespace language.plugin {
 
   // どの要求も、protocol（IR の版）と direction（頼みごとの名前）を持つ。direction は、頼みごとごとに、決まった値
   // （"read"、"emit"、"coverage"、"import"）で、hozoc とプラグインは、これで、頼みごとを見分ける。
-  // 下の要求の model では、direction を、リテラルの型の項目で書いてある（決定 MAIN_ADR169）。
+  // 下の要求の model では、direction を、リテラルの型の項目で書いてある（決定 LANG_ADR297）。
 
   // ---- read（語彙のプラグインへの、ただ一つの頼みごと） ----
 
-  model ReadRequest {
+  export model ReadRequest {
     protocol: string;
     direction: "read";
     spec: language.ir.Spec;
   }
-  model ReadResponse { errors: Diagnostic[]; warnings: Warning[]; }
+  export model ReadResponse { errors: Diagnostic[]; warnings: Warning[]; }
 
   // ---- emit ----
 
-  model EmitRequest {
+  export model EmitRequest {
     protocol: string;
     direction: "emit";
     spec: language.ir.Spec;
     outputs: EmitOutput[];
   }
   /** このプラグインが受け持つ、出力一つ */
-  model EmitOutput { transpilers: string[]; view: language.ir.OutputView; }
+  export model EmitOutput { transpilers: string[]; view: language.ir.OutputView; }
 
   /** 応答の outputs は、要求の outputs と、同じ数、同じ順 */
-  model EmitResponse { outputs: OutputResult[]; }
+  export model EmitResponse { outputs: OutputResult[]; }
   /** results は、その出力の transpilers と、同じ数、同じ順 */
-  model OutputResult { results: TranspilerResult[]; }
+  export model OutputResult { results: TranspilerResult[]; }
   /** トランスパイラ一つの答え。errors は、省ける。一つでもあれば、書き出さない */
-  model TranspilerResult { files: File[]; warnings: Warning[]; errors: Diagnostic[]?; }
+  export model TranspilerResult { files: File[]; warnings: Warning[]; errors: Diagnostic[]?; }
 
   // ---- coverage ----
 
-  model CoverageRequest {
+  export model CoverageRequest {
     protocol: string;
     direction: "coverage";
     /** hozoc tests に渡された、カバレッジのファイル（path は、絶対パス） */
@@ -135,21 +135,21 @@ namespace language.plugin {
     /** files を出した出力の設定 */
     outputs: language.ir.NamespaceConfig[];
   }
-  model CoverageResponse { recognized: boolean; files: CoveredFile[]; }
+  export model CoverageResponse { recognized: boolean; files: CoveredFile[]; }
   /** lines は、実行された所の、行の範囲の並び */
-  model CoveredFile { path: string; lines: LineRange[]; }
+  export model CoveredFile { path: string; lines: LineRange[]; }
   /** 行の範囲。start は始まりの行、end は終わりの行（1 始まりで、両端を含む。start ≦ end） */
-  model LineRange { start: int; end: int; }
+  export model LineRange { start: int; end: int; }
 
   // ---- import（形だけ。詳細は、後の段階） ----
 
-  model ImportRequest {
+  export model ImportRequest {
     protocol: string;
     direction: "import";
     format: string;
     files: File[];
   }
-  model ImportResponse { ir: language.ir.Program; warnings: Warning[]; }
+  export model ImportResponse { ir: language.ir.Program; warnings: Warning[]; }
 
   // ---- テストの対応表（emit の応答の files に入る、hozo-tests.<トランスパイラの名前>.json の中身） ----
 

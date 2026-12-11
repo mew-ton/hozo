@@ -17,9 +17,9 @@ namespace t.trace {
 
 /** 継ぎ目を持つ op の名前空間 */
 namespace shop {
-  model Item { id: string; }
+  export model Item { id: string; }
   /** 閉店している */
-  exception Closed;
+  export exception Closed;
   /** 品物 */
   state items: list<Item>;
   /** 品物を足す */

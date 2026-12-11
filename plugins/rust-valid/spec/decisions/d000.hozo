@@ -1,33 +1,10 @@
-// トランスパイラ rust-valid の決定の記録（RUSTVALID_ADR1〜RUSTVALID_ADR9）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// トランスパイラ rust-valid の決定の記録（RUSTVALID_ADR2〜RUSTVALID_ADR10）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** トランスパイラ rust-valid の決定。RUSTVALID_ADR1〜RUSTVALID_ADR9 */
+  /** トランスパイラ rust-valid の決定。RUSTVALID_ADR2〜RUSTVALID_ADR10 */
   classify Decision000 of never {
-    /**
-     * 語彙 `valid` の制約を確かめる Rust のコードを出す相乗り `rust-valid` の持ち物は、`plugins/rust-valid/` に置く。
-     *
-     * | もの | 置き場 |
-     * |---|---|
-     * | 決定の記録（接頭語 `RUSTVALID`、名前は `RUSTVALID_ADR<番号>`） | `plugins/rust-valid/spec/decisions/` |
-     * | 要求（出力の形と、仕様を断る決まり。名前は `RUSTVALID_REQ<番号>`。名前空間 `hozo.rustvalid`） | `plugins/rust-valid/spec/rust-valid.hozo` |
-     * | マニフェスト（トランスパイラ `rust-valid`、言語 `rust`。`requires` は `rust` と `valid`。オプションなし） | `plugins/rust-valid/hozo-plugin.toml` |
-     * | プラグインの実装（Go で書き、WASM にビルドする） | `plugins/rust-valid/`（Go のモジュール） |
-     * | 生成したコードが使う型と関数 | クレート `hozo-runtime`（`plugins/rust/runtime/`。形の持ち主は、要求 `Requirement.RUSTVALID_REQ6`） |
-     *
-     * - 言語に依らない振る舞い（確かめる型、確かめる順、違反の道）は、語彙 `valid` の約束 `valid.contracts.Check` に従う（決定 VALID_ADR8）。
-     *
-     * @adr.context 語彙 `valid` の制約を確かめる Rust のコードを出すトランスパイラは、なかった。作り直す hozoc（Rust）の仕様
-     *   （`main/spec/`）は、語彙 `valid` を使い、Rust の基底 `rust`（`plugins/rust/`）は、語彙に固有のものを出さない。
-     * @adr.consequence `spec/decisions/README.md`「持ち主と置き場」「番号とファイル」と、`tests/decisions_test.go` の持ち主の一覧に、`rust-valid`
-     *   （接頭語 `RUSTVALID`）が加わる。Go のモジュール `plugins/rust-valid` が、`Makefile` の `PLUGIN_MODULES` と `WASM_PLUGINS` に加わる。
-     * @adr.alternative 語彙 `valid` の制約を確かめるコードを、基底 `rust` が出す: 基底は、語彙を知らないで決まるものだけを出す（`plugins/rust/spec/rust.hozo`
-     *   の頭の説明）
-     */
-    @adr.proposed
-    RUSTVALID_ADR1;
-
     /**
      * 確かめる関数は、クレート `hozo-runtime` のトレイト `hozo_runtime::Validate` のメソッド `fn validate(&self) -> Result<(), hozo_runtime::ValidationError>`
      * で、`rust-valid` は、`Validate` を持つ型ごとに、その `impl` を、相乗りのファイル `rust_valid.rs` に出す。
@@ -107,7 +84,7 @@ namespace hozo.decisions {
      * @adr.alternative `usize` で比べ、負の `min` の比較を、書かない: 書く式が、引数の値で変わる
      * @adr.alternative 生成したコードに、`as i64` を書く: clippy の、精度を失う変換の lint（`cast_possible_wrap`）に当たる式を、生成したコードに書く
      */
-    @adr.proposed
+    @adr.accepted
     RUSTVALID_ADR6;
 
     /**
@@ -128,20 +105,6 @@ namespace hozo.decisions {
      */
     @adr.proposed
     RUSTVALID_ADR7;
-
-    /**
-     * `rust-valid` が確かめるメソッドを出す型は、語彙 `valid` の約束の、確かめる型（`plugins/valid/spec/valid.hozo` の `valid.contracts.Check.Targets`）の
-     * scalar、model、union の、すべて。`rust-valid` の中身（`plugins/rust-valid/internal/rustvalid`）は、規則を自分で計算せず、語彙のプラグインの
-     * 公開のパッケージ `plugins/valid/validvocab` の `Checked` と `Through` を import する。
-     *
-     * @adr.context `rust-valid` の中身は、どの型が確かめる型かを、自分で計算していた。確かめる型の規則の持ち主は、語彙 `valid` の約束
-     *   `valid.contracts.Check.Targets` で、その規則を Go のコードで計算したものは、`validvocab.Checked` が持つ（決定 VALID_ADR8）。
-     * @adr.consequence `rust-valid` が確かめる型は、`validvocab.Checked` の一つの計算で決まる。確かめる型の規則を変えるときは、約束のケースと `validvocab.Checked` を直せば、それを import する相乗りのどれにも効く。
-     * @adr.alternative 規則を、`rust-valid` の中身で、自分で計算する: 規則の文は一つでも、計算が二つあれば、食い違いは、それぞれの統合テストの
-     *   入力が、たまたま当たったときにしか見えない
-     */
-    @adr.proposed
-    RUSTVALID_ADR8;
 
     /**
      * `rust-valid` は、基底 `rust` の、型ごとの値を確かめる口を埋める相乗り: マニフェストの `[transpiler.language_options]` に `fills = ["validate"]`
@@ -172,5 +135,49 @@ namespace hozo.decisions {
     @adr.proposed
     @adr.amends(Decision000.RUSTVALID_ADR2, Decision000.RUSTVALID_ADR3)
     RUSTVALID_ADR9;
+
+    /**
+     * `rust-valid` が出すコードは、`@valid.pattern` の正規表現を、クレート `regex` で作る。作れる正規表現の上限は、二つあり、
+     * どちらも、`regex` の既定に任せる: 作った後の大きさ（10 MiB）と、正規表現の木の入れ子の深さ（250。括弧のほか、繰り返し、連接、選択、角括弧の文字の集まりも、段に数える）。
+     * `rust-valid` は、上限を変えず、
+     * 正規表現の大きさも、深さも、自分では測らない。
+     *
+     * `rust-valid` は、`pattern` の変数（`static PATTERN_<名前>: hozo_runtime::valid::Pattern`）を一つでも出すファイル
+     * `rust_valid.rs` の終わりに、テストのモジュールを一つ出す。テストは、どの変数も、一度ずつ、空の文字列に当てる。
+     * `Pattern` は、初めて使うときに、正規表現を作るので、`regex` が作れない正規表現があれば、利用者の `cargo test` で、
+     * このテストが、その正規表現を名指しして落ちる。
+     *
+     * ```rust
+     * #[cfg(test)]
+     * mod pattern_tests {
+     *     /// pattern の正規表現は、どれも、作れる（作れない正規表現は、初めて使うときに、パニックする）。
+     *     #[test]
+     *     fn patterns_compile() {
+     *         let _ = super::PATTERN_SLUG.is_match("");
+     *     }
+     * }
+     * ```
+     *
+     * - テストは、`#[test]` の関数として、じかに出す。人が満たすトレイトと、それを受け取って走らせる関数の組にしない: 人が書く中身を持たず、仕様の宣言ごとの結果も
+     *   持たないので、テストの対応表（`plugins/language/docs/plugin-protocol.md`「テストの対応表」）にも、載せない。
+     *
+     * @adr.context `@valid.pattern` の正規表現は、RE2 の文法で書く。`rust-valid` は、それを、クレート `regex` の文法に書き直して
+     *   出し、出したコードは、正規表現を、初めて使うときに作る（決定 RUSTVALID_ADR4）。`regex` は、作った正規表現の大きさ（既定で 10 MiB）と、
+     *   木の入れ子の深さ（既定で 250。括弧のほか、繰り返し、連接、選択、角括弧の文字の集まりも、段に数える）に、上限を持ち、
+     *   RE2 の文法を読む、ほかの実装（Go の `regexp` など）の上限とは、違う。RE2 の文法に合う大きな正規表現（Unicode の文字の種類を、多く繰り返す
+     *   `\pL{1000}` など。Go の `regexp` は、作れる）と、入れ子が 250 段より深い正規表現（括弧を 250 重ねた中に、二文字を書いたものなど）は、`regex` では、作るときに、上限を超えて
+     *   失敗する。その失敗は、生成の時にも、コンパイルの時にも現れず、出したコードが、その正規表現を初めて使う所で、パニックする。`rust-valid` は、Go で書いたプラグインで、出力の時に、`regex` で正規表現を作ってみることは、
+     *   できない。
+     * @adr.consequence 上限を超える正規表現を持つ仕様は、生成は通り、利用者の `cargo test` で分かる。利用者が、テストを
+     *   走らせなければ、その正規表現を初めて使う所で、パニックする。RE2 の文法を読む、ほかの実装（Go の `regexp` など）で作れる正規表現が、`rust-valid` の出力では、作れないことがある。
+     * @adr.alternative 正規表現の上限を、語彙 `valid` の決まりにして、検査で断る: 正規表現のライブラリごとに、作った後の大きさの
+     *   測り方が違い、どのトランスパイラの出力でも同じに当たる上限を、仕様の正規表現の字からは、言い表せない
+     * @adr.alternative 出したコードで、`regex` の上限を上げる（`RegexBuilder::size_limit`、`RegexBuilder::nest_limit`）: RE2 の文法を読む、ほかの実装（Go の `regexp` など）の上限と、同じには
+     *   ならず、境目が動くだけで、大きな正規表現のために、メモリを多く使うことを、利用者が知らないまま、許すことになる
+     * @adr.alternative 正規表現を、プログラムの初めに、すべて作る: Rust には、`main` の前に走るコードがなく、相乗りのファイルは、
+     *   プログラムの初めに走るコードを持てない。基底が、相乗りの初期化を呼ぶ形を、新しく持つことになる。使わない正規表現も、起動のたびに作る
+     */
+    @adr.proposed
+    RUSTVALID_ADR10;
   }
 }

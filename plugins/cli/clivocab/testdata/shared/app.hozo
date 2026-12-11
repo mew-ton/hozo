@@ -3,7 +3,7 @@
 // 重なりではない。
 namespace types {
   // 値の出どころを持たないフィールド（CLI_REQ2）。位置は model
-  model In { bare: string; }
+  export model In { bare: string; }
 }
 
 namespace one {
