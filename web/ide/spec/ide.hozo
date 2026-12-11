@@ -67,6 +67,8 @@ namespace hozo.ide {
     @prd.actor.human Designer;
     /** 設計を読み、漏れとミスを探す人 */
     @prd.actor.human Reviewer;
+    /** 設計を読んで、実装する者。人のことも、AI のことも、ある */
+    @prd.actor.human @prd.actor.ai Developer;
     /** 設計を手伝う AI のエージェント */
     @prd.actor.ai Assistant;
   }
@@ -114,11 +116,11 @@ namespace hozo.ide.authoring.requirements {
   export fn editCategoryDescription(category: Category, description: string): Category;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn moveToCategory(requirement: Requirement, category: Category);
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn searchRequirements(list: RequirementList, query: string): Requirement[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn toDesign(requirement: Requirement): DesignElement[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn toRequirement(diagram: hozo.ide.authoring.DesignDiagram): Requirement[];
 
   @prd.usecase.of(hozo.ide.Actor.Assistant)
@@ -148,9 +150,9 @@ namespace hozo.ide.review.requirements {
 
   @prd.usecase.of(hozo.ide.Actor.Reviewer)
   export fn trace(scope: hozo.ide.review.Scope): Traceability;
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn findUnreferenced(scope: hozo.ide.review.Scope): hozo.ide.authoring.requirements.Requirement[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn testStatus(scope: hozo.ide.review.Scope): RequirementTestStatus;
 }
 
@@ -198,11 +200,11 @@ namespace hozo.ide.authoring.decisions {
   export fn linkToDecision(decision: Decision, element: hozo.ide.authoring.requirements.DesignElement);
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn unlinkFromDecision(decision: Decision, element: hozo.ide.authoring.requirements.DesignElement);
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn searchDecisions(list: DecisionList, query: string): Decision[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn toDesign(decision: Decision): hozo.ide.authoring.requirements.DesignElement[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn toDecision(diagram: hozo.ide.authoring.DesignDiagram): Decision[];
 
   /** 言葉が違っても、意味で探す */
@@ -222,9 +224,9 @@ namespace hozo.ide.authoring.decisions {
 }
 
 namespace hozo.ide.review.decisions {
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn findProposed(scope: hozo.ide.review.Scope): hozo.ide.authoring.decisions.Decision[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn history(decision: hozo.ide.authoring.decisions.Decision): hozo.ide.authoring.decisions.Decision[];
 }
 
@@ -267,9 +269,9 @@ namespace hozo.ide.authoring.actors {
   export fn assignToUsecase(actor: Actor, usecase: Usecase);
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn unassignFromUsecase(actor: Actor, usecase: Usecase);
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn toUsecases(actor: Actor): Usecase[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn toActors(diagram: hozo.ide.authoring.DesignDiagram): Actor[];
 
   /** その担い手に、足りていなそうなユースケースの案 */
@@ -283,9 +285,9 @@ namespace hozo.ide.authoring.actors {
 }
 
 namespace hozo.ide.review.actors {
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn findWithoutUsecase(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Actor[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn findWithoutActor(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Usecase[];
 }
 
@@ -317,7 +319,7 @@ namespace hozo.ide.authoring.eventstorming {
   export fn placeEvent(board: Board, event: Event);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn takeOffEvent(board: Board, event: Event);
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn searchBoards(query: string): Board[];
 
   @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -348,9 +350,9 @@ namespace hozo.ide.authoring.eventstorming {
   export fn setTimeout(event: Event, duration: string, waiting: hozo.ide.authoring.requirements.DesignElement): Timeout;
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn removeTimeout(timeout: Timeout);
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn toDesign(event: Event): hozo.ide.authoring.requirements.DesignElement[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn toEvents(diagram: hozo.ide.authoring.DesignDiagram): Event[];
 
   /** 足りていなそうな、起きたことの案 */
@@ -363,11 +365,11 @@ namespace hozo.ide.authoring.eventstorming {
 
 namespace hozo.ide.review.eventstorming {
   /** コマンド、起きたこと、反応を、起きる順に並べた図 */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn timeline(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
   /** 起こす効果も、時間の決まりもない、起きたこと */
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn findNeverRaised(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn findWithoutPolicy(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
 }
