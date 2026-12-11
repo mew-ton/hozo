@@ -22,7 +22,7 @@ pub trait Requirements {
     /// | error の診断がない | `Passed` | 成功 |
     ///
     /// - 同じ表の、例外 `OutputConflict`（3）と `LanguageMismatch`（2）は、持たない: それを決める診断（`CFG_REQ1`、`CFG_REQ9`）を
-    ///   返すツールが、ない。この二つのコードの診断があるときの終わり方は、この要求は、決めない。
+    ///   返すツールが、ない。上の表は、この二つのコードの診断がないときの決まりで、あるときの終わり方は、この要求は、決めない。
     /// 指している設計: hozo.cli.build
     fn cli_req12(&self, t: &mut hozo_runtime::testing::Suite);
     /// cli_req13 は、要求 hozo.cli.Requirement.CLI_REQ13: 診断は、一つを一行で、`main/docs/diagnostics.md`「表示」の「text」の形で出し、最後に、件数の行を出す。
