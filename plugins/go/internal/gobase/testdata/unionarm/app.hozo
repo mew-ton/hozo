@@ -4,19 +4,19 @@
 
 /** union に入れる */
 namespace app {
-  scalar Tag extends string;
-  model Dog { name: string; }
-  model Cat { lives: int; }
+  export scalar Tag extends string;
+  export model Dog { name: string; }
+  export model Cat { lives: int; }
   /** ペット。Dog と Cat は、マーカーを生やした構造体。ほかのアームは、包む型 */
-  union Pet {
+  export union Pet {
     D: Dog;
     C: Cat;
     Count: int;
     Label: Tag;
     Names: string[];
   }
-  model Home { pet: Pet; spare: Pet?; }
-  exception Lost(pet: Pet);
+  export model Home { pet: Pet; spare: Pet?; }
+  export exception Lost(pet: Pet);
 
   export fn findDog(): Dog;
   export fn findTag(): Tag;

@@ -13,17 +13,17 @@ namespace server {
 
   /** メールアドレス */
   @valid.format("email")
-  scalar Email extends string;
+  export scalar Email extends string;
 
   /** ユーザーの識別子 */
-  scalar UserId extends string;
+  export scalar UserId extends string;
 
   /** ログインセッションのトークン */
-  scalar Token extends string;
+  export scalar Token extends string;
 
   /** パスワード（平文。入力でだけ使う） */
   @valid.length(min: 8, max: 128)
-  scalar Password extends string;
+  export scalar Password extends string;
 
   /** 社員番号（英大文字 3 字 + 数字 5 桁。末尾はチェックディジット） */
   @valid.pattern("^[A-Z]{3}[0-9]{5}$")
@@ -32,24 +32,24 @@ namespace server {
 
   // 追加: §5.2 の User.status が参照する型
   /** ユーザーの状態（"active" / "unverified" / "suspended"。値の集合は実装が決める） */
-  scalar UserStatus extends string;
+  export scalar UserStatus extends string;
 
   // 追加: §7.3 / §11 が参照する注文まわりの識別子と状態
   /** 注文の識別子 */
-  scalar OrderId extends string;
+  export scalar OrderId extends string;
 
   /** 注文の状態（"pending" / "paid" / "shipped" / "cancelled"。値の集合は実装が決める） */
-  scalar OrderStatus extends string;
+  export scalar OrderStatus extends string;
 
   /** 商品の識別子 */
-  scalar ItemId extends string;
+  export scalar ItemId extends string;
 
   /** 保証プランの識別子 */
-  scalar PlanId extends string;
+  export scalar PlanId extends string;
 
   // ---- §5.2 model と状態 ----
 
-  model User {
+  export model User {
     @db.key    id: UserId;
     @db.unique email: Email;
     // §6.5 の `model User { @valid.length(min: 1, max: 100) name: string; }` をここに併合（README.md）
@@ -58,13 +58,13 @@ namespace server {
     status: UserStatus;
   }
 
-  model Session {
+  export model Session {
     @db.key token: Token;
     userId: UserId;
     expiresAt: datetime;
   }
 
-  model PublicUser extends User {
+  export model PublicUser extends User {
     override hash: never;
   }
 
@@ -76,7 +76,7 @@ namespace server {
 
   // 追加: §7.3 / §10.2 / §11 が参照する model と状態
   /** 商品 */
-  model Item {
+  export model Item {
     @db.key id: ItemId;
     name: string;
     price: int;
@@ -87,13 +87,13 @@ namespace server {
   }
 
   /** カートの一行 */
-  model CartLine {
+  export model CartLine {
     item: Item;
     quantity: int;
   }
 
   /** カートの一行に付けた保証 */
-  model WarrantyLine {
+  export model WarrantyLine {
     line: CartLine;
     plan: PlanId;
   }
@@ -108,7 +108,7 @@ namespace server {
   }
 
   /** 注文一覧の一行 */
-  model OrderSummary {
+  export model OrderSummary {
     id: OrderId;
     status: OrderStatus;
     placedAt: datetime;
@@ -121,7 +121,7 @@ namespace server {
   }
 
   /** パスワードの再設定の依頼 */
-  model PasswordReset {
+  export model PasswordReset {
     email: Email;
     expiresAt: datetime;
   }
@@ -145,14 +145,14 @@ namespace server {
 
   /** メールアドレスかパスワードが一致しない */
   @http.status(401)
-  exception InvalidCredentials;
+  export exception InvalidCredentials;
 
-  model Violation { field: string; constraint: string; }
-  model Violations { items: Violation[]; }
+  export model Violation { field: string; constraint: string; }
+  export model Violations { items: Violation[]; }
 
   /** 入力の形式が不正（どのフィールドがどの制約に違反したかを運ぶ） */
   @http.status(400)
-  exception ClientError(value: Violations);
+  export exception ClientError(value: Violations);
 
   /** 認証されていない */
   @http.status(401)
@@ -176,19 +176,19 @@ namespace server {
 
   // ---- §7.1 op の宣言 ----
 
-  model LoginInput {
+  export model LoginInput {
     @http.header(name: "Authorization") token: Token?;
     @http.bodyObj body: LoginInputBody;
   }
-  model LoginInputBody { email: Email; password: Password; }
-  model LoginOk { user: PublicUser; token: Token; }
+  export model LoginInputBody { email: Email; password: Password; }
+  export model LoginOk { user: PublicUser; token: Token; }
 
   @http.status(403)
-  exception NotVerified;
+  export exception NotVerified;
   @http.status(403)
-  exception Suspended;
+  export exception Suspended;
   @http.status(409)
-  exception AlreadyLoggedIn;
+  export exception AlreadyLoggedIn;
 
   // 追加: login の、状態に触れない部分（入力の照合）。葉の op は reads / effects を書けない（STATE_REQ5。README.md の表の 20）
   fn authenticate(in: LoginInput): LoginOk
@@ -294,14 +294,14 @@ namespace server {
 
   /** 同じアドレスに短時間で送りすぎた */
   @http.status(429)
-  exception RateLimited;
+  export exception RateLimited;
 
   // 追加: requestPasswordReset の、状態に触れない部分（README.md の表の 20）
   fn newPasswordReset(email: Email): PasswordReset
     throws RateLimited;
 
   /** 再設定の依頼。http の語彙の入口は、入力の model を、一つ、受け取る（plugins/http/docs/plugin-http.md。README.md の表の 11） */
-  model PasswordResetInput {
+  export model PasswordResetInput {
     /** 再設定するアカウントのメールアドレス */
     @http.body email: Email;
   }
@@ -329,7 +329,7 @@ namespace server {
   /** ログインセッションを削除する */
   effect fn deleteSession(token: Token?): effects sessions.delete;
 
-  model LogoutInput {
+  export model LogoutInput {
     @http.header(name: "Authorization") token: Token?;
   }
 
@@ -346,7 +346,7 @@ namespace server {
   // getMe / getOrders には @requiresAuth を付けない（付ければ client.fetchMe の例外が増える。README.md）。
 
   /** 自分の情報を取る入力 */
-  model MeInput {
+  export model MeInput {
     @http.header(name: "Authorization") token: Token?;
   }
 
@@ -355,7 +355,7 @@ namespace server {
   export fn getMe(in: MeInput): PublicUser;
 
   /** 注文一覧の入力 */
-  model GetOrdersInput {
+  export model GetOrdersInput {
     @http.header(name: "Authorization") token: Token?;
     /** 1 から数えるページ番号 */
     @http.default(1) @http.query page: int;
@@ -368,7 +368,7 @@ namespace server {
   export fn getOrders(in: GetOrdersInput): OrderSummary[];
 
   /** 商品を取る入力 */
-  model GetItemInput {
+  export model GetItemInput {
     @http.query id: ItemId;
   }
 
@@ -377,7 +377,7 @@ namespace server {
   export fn getItem(in: GetItemInput): Item;
 
   /** カートに入れる入力 */
-  model AddToCartInput {
+  export model AddToCartInput {
     @http.header(name: "Authorization") token: Token?;
     @http.bodyObj item: Item;
   }
@@ -399,7 +399,7 @@ namespace server {
   }
 
   /** 保証を付ける入力 */
-  model AttachWarrantyInput {
+  export model AttachWarrantyInput {
     @http.header(name: "Authorization") token: Token?;
     @http.body line: CartLine;
     @http.body plan: PlanId;

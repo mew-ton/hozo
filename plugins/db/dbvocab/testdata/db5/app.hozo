@@ -3,9 +3,9 @@
 // 表の model の行一つでない。位置は、その read か効果。
 
 namespace app {
-  scalar Id extends string;
+  export scalar Id extends string;
   scalar Code extends string;
-  model Row {
+  export model Row {
     @db.key @db.text id: Id;
     @db.text note: string;
     @db.int rank: int?;

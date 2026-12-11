@@ -102,7 +102,7 @@ namespace c.far {
 }
 
 namespace c.wires {
-  model Row { id: string; }
+  export model Row { id: string; }
   model CFarOps { id: string; }
   state rows: list<Row>;
   read fn post(): Row? reads rows;

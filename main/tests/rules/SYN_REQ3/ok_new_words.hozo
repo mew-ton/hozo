@@ -2,7 +2,7 @@
 // is と omit は予約語ではないので、名前に使える
 namespace a {
   scalar Email extends string;
-  model User { id: string; email: string; hash: string; override: string; }
+  export model User { id: string; email: string; hash: string; override: string; }
   model PublicUser extends User {
     override hash: never;
     override email: Email;

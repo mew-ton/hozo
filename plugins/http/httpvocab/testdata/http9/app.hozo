@@ -1,11 +1,11 @@
 // HTTP_REQ15: 位置は model。
 namespace app {
-  scalar Name extends string;
-  model Item { name: string; }
-  union Shape { Dot: Item; Label: string; }
-  model ItemsByName { [name: string]: Item; }
+  export scalar Name extends string;
+  export model Item { name: string; }
+  export union Shape { Dot: Item; Label: string; }
+  export model ItemsByName { [name: string]: Item; }
 
-  model In {
+  export model In {
     // 省略可能な model、配列、インデックスの model、核の型、scalar、union には、付けられない
     @http.headerObj meta: Item?;
     @http.queryObj paging: Item[];
@@ -14,7 +14,7 @@ namespace app {
   @http.post("/in")
   export fn take(in: In);
 
-  model More {
+  export model More {
     @http.headerObj text: string;
     @http.queryObj name: Name;
     @http.bodyObj shape: Shape;
@@ -23,7 +23,7 @@ namespace app {
   export fn more(in: More);
 
   // model なら、当たらない
-  model Fine {
+  export model Fine {
     @http.bodyObj item: Item;
   }
   @http.post("/fine")

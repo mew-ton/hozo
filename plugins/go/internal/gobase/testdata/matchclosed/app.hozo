@@ -5,10 +5,10 @@
 
 /** 閉じた分類で、二つに分ける match */
 namespace app {
-  scalar Token extends string;
-  model User { name: string; }
-  model Line { item: string; }
-  exception Denied;
+  export scalar Token extends string;
+  export model User { name: string; }
+  export model Line { item: string; }
+  export exception Denied;
   /** 印。付いた op は純粋でなくなる */
   decorator fn mark();
 

@@ -4,9 +4,9 @@
 
 /** 倉庫 */
 namespace depot {
-  scalar Code extends string;
+  export scalar Code extends string;
 
-  model Crate {
+  export model Crate {
     @db.key @db.text code: Code;
     @db.text label: string;
     @db.int weight: int;
@@ -16,7 +16,7 @@ namespace depot {
   }
 
   /** キーが二つ */
-  model Slot {
+  export model Slot {
     @db.key @db.text aisle: string;
     @db.key @db.int level: int;
     @db.text crate: Code?;
@@ -24,20 +24,20 @@ namespace depot {
   }
 
   /** キーがない */
-  model Event {
+  export model Event {
     @db.text crate: Code;
     @db.text what: string;
     @db.datetime at: datetime;
   }
 
   /** キーと、一意の列 */
-  model Tag {
+  export model Tag {
     @db.key @db.text id: string;
     @db.unique @db.text name: string;
   }
 
   /** その名前（か、その識別子）の札が、もうある */
-  exception TagTaken;
+  export exception TagTaken;
 
   @db.table state crates: list<Crate>;
   @db.table state slots: list<Slot>;

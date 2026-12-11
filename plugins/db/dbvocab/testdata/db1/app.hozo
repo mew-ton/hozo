@@ -2,8 +2,8 @@
 // 位置は状態。
 
 namespace app {
-  scalar Id extends string;
-  model Row { @db.key @db.text id: Id; }
+  export scalar Id extends string;
+  export model Row { @db.key @db.text id: Id; }
   union Shape { Circle: Row; Other: string; }
   model RowsByName { [name: string]: Row; }
 

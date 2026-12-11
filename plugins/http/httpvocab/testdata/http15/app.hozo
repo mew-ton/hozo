@@ -1,13 +1,13 @@
 // HTTP_REQ21: 位置は model。サーバーが、制約を確かめる設定かどうかに、よらない。
 namespace app {
   @valid.min(1)
-  scalar Page extends int;
+  export scalar Page extends int;
   @valid.max(100)
-  scalar SmallPage extends Page;
+  export scalar SmallPage extends Page;
   @valid.format("email")
-  scalar Email extends string;
+  export scalar Email extends string;
 
-  model In {
+  export model In {
     // 型の scalar に付いた制約（元の scalar のものも）
     @http.query @http.default(0) page: Page;
     @http.query @http.default(101) size: SmallPage;

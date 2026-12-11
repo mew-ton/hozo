@@ -2,7 +2,7 @@
 // （分類の遷移）か、操作が合わない（@db.insert は post、@db.update は put、@db.delete は delete）。位置は効果。
 
 namespace app {
-  model Row { @db.key @db.text id: string; @db.text note: string; }
+  export model Row { @db.key @db.text id: string; @db.text note: string; }
   @db.table state rows: list<Row>;
   @db.table state copies: list<Row>;
 

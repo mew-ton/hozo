@@ -46,7 +46,7 @@ namespace _gate {
 namespace a {
   // 宣言の名前と、フィールド。リテラルの型そのもののフィールド _kind は、断らない
   model _1 { _2: int; ok: string; _kind: "one"; }
-  model Row { id: string; }
+  export model Row { id: string; }
   scalar _Email extends string;
   // union の名前。アーム _circle、_text は、断らない（Shape_text）
   union _Shape { _circle: Row; _text: string; }

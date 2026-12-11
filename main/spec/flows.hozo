@@ -19,7 +19,7 @@ namespace hozo.toolchain {
 /** 業務の流れ。ユースケースを、順に行う */
 namespace hozo.flows {
   /** 生成したテストが、走ったことを確かめる流れの結果 */
-  model Harnessed {
+  export model Harnessed {
     /** 書き出した結果 */
     written: hozo.compiler.BuildResult;
     /** 求めるテストが、走ったかの結果 */
@@ -62,7 +62,7 @@ namespace hozo.flows {
   }
 
   /** エンジニアが、文面を書く流れの結果 */
-  model Written {
+  export model Written {
     /** 打っている間に得た、診断 */
     found: hozo.compiler.Diagnostic[];
     /** 名前から移った先の、宣言の位置 */
@@ -100,7 +100,7 @@ namespace hozo.flows {
   }
 
   /** 設計する人の、仕事の流れの、前半（開く、書かせる、読む、直す）の結果 */
-  model Shaped {
+  export model Shaped {
     /** 開いたときに出る、全体 */
     overview: hozo.operation.Overview;
     /** 読んだ、入口の手順 */
@@ -112,7 +112,7 @@ namespace hozo.flows {
   }
 
   /** 設計する人の、仕事の流れの、後半（整える、中身を作らせる、確かめる）の結果 */
-  model Realized {
+  export model Realized {
     /** 検査の欠け */
     gaps: hozo.compiler.Diagnostic[];
     /** 枠を出した結果 */
@@ -122,7 +122,7 @@ namespace hozo.flows {
   }
 
   /** 設計する人の、仕事の流れの結果 */
-  model Designed {
+  export model Designed {
     shaped: Shaped;
     realized: Realized;
   }

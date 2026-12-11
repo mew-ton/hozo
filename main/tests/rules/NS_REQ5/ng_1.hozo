@@ -3,7 +3,7 @@
 effect fn global(): effects shared.post;
 state shared: list<string>;
 namespace a {
-  model M { id: string; }
+  export model M { id: string; }
   state rows: list<M>;
   read fn byId(id: string): M? reads rows;
   effect fn add(m: M): effects rows.post;

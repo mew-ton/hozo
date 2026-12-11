@@ -3,13 +3,13 @@
 
 /** 文と呼び出しの形 */
 namespace app {
-  scalar Id extends string;
-  scalar Count extends int;
-  model Item { id: Id; count: int; }
-  model Counts { [name: string]: int; }
-  union Shape { Thing: Item; Key: Id; }
-  exception Broken;
-  exception Gone;
+  export scalar Id extends string;
+  export scalar Count extends int;
+  export model Item { id: Id; count: int; }
+  export model Counts { [name: string]: int; }
+  export union Shape { Thing: Item; Key: Id; }
+  export exception Broken;
+  export exception Gone;
   /** 印。読むトランスパイラはない。付いた op は純粋でなくなる（メソッドの形は変わらない） */
   decorator fn mark();
 

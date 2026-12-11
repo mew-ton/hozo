@@ -9,7 +9,7 @@ namespace act {
 }
 
 namespace flows {
-  exception Stop;
+  export exception Stop;
 
   // 本体を持たない（葉）
   @prd.business.flow

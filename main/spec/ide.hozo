@@ -27,21 +27,21 @@ namespace hozo.operation {
   // 項目は、書かない（穴 26）。何を持つかは、説明に書く。
 
   /** アプリの全体: どんな概念（名前空間）と、担い手があり、何が、外から起きるか（入口の一覧） */
-  model Overview {}
+  export model Overview {}
   /** 一つの入口から、何が、どの順に起き、何が変わり、どんな例外が出て、例外が出たとき、何が変わっているか */
-  model Trace {}
+  export model Trace {}
   /** 一つのものが取りうる状態（ケース）と、許した移り変わりと、それを起こす入口 */
-  model Lifecycle {}
+  export model Lifecycle {}
   /** 誰に、何を約束していて、どの op が、それを守る役か */
-  model Promise {}
+  export model Promise {}
   /** 要素への操作（名前、説明、ケース、移り変わり、手順の一行を、直す）。形は、決めていない */
-  model ElementEdit {}
+  export model ElementEdit {}
 
   /** 仕様の要素を指す名前（宣言の FQN） */
-  scalar Element extends string;
+  export scalar Element extends string;
 
   /** 文面の書き換え: この範囲を、この文面に */
-  model TextEdit {
+  export model TextEdit {
     place: Place;
     text: string;
   }
@@ -83,13 +83,13 @@ namespace hozo.operation {
   /**
    * 差の種類（ide/docs/tools.md「変更を読む」の表）
    */
-  union ChangeKind {
+  export union ChangeKind {
     Entry: "entry"; Procedure: "procedure"; Exceptions: "exceptions"; Lifecycle: "lifecycle"; Promise: "promise";
     Declaration: "declaration"; Description: "description";
   }
 
   /** 二つの版の仕様の差の一つ。設計の言葉で言う（行の足し引きでは、ない） */
-  model Change {
+  export model Change {
     kind: ChangeKind;
     /** 変わった要素 */
     element: Element;
@@ -138,7 +138,7 @@ namespace hozo.operation {
   /**
    * ハーネスの状況（ide/docs/tools.md「ハーネスの状況」）: 設計する人が、「中身が、仕様どおりか」を、コードを読まずに知るためのもの
    */
-  model HarnessStatus {
+  export model HarnessStatus {
     /** 検査: 仕様の中の、error の数 */
     errors: int;
     /** 検査: 仕様の中の、warning の数 */
@@ -267,7 +267,7 @@ namespace hozo.ide {
   state project: single<hozo.operation.Workspace>;
 
   /** ノート。一つにつき、一つのファイルで、プロジェクトのルートの .hozo/ の下（ide/docs/ide-screens.md「ノートのファイル」）。ファイルの形は、決めていない */
-  model Note {
+  export model Note {
     name: string;
     // 結ばれた図形の配置（どの要素を、どの図形で、どこに置いたか）と、自由な図形の中身。形は、決めていない（穴 25、穴 26）
   }
@@ -283,10 +283,10 @@ namespace hozo.ide {
   // ---- ノート（代表の一つ目。操作と、状態の移り変わりまで） ----
 
   /** ノートの場のクエリ: どのノートか */
-  model NoteQuery { name: string; }
+  export model NoteQuery { name: string; }
 
   /** ノートの場に出すもの */
-  union NotePage {
+  export union NotePage {
     Ready: { note: Note; overview: hozo.operation.Overview; };
     Missing: { name: string; };
   }
@@ -341,7 +341,7 @@ namespace hozo.ide {
   // ---- 変更（代表の二つ目） ----
 
   /** 変更の場に出すもの */
-  union ChangesPage {
+  export union ChangesPage {
     Changed: { changes: hozo.operation.Change[]; };
     Unchanged: {};
   }
@@ -370,7 +370,7 @@ namespace hozo.ide {
   // ---- 欠けと決めごと（代表の三つ目） ----
 
   /** 欠けと決めごとの場に出すもの。目を通すところ、ラベルの付いた付箋、目を通していない範囲は、仕様の外で、形を、決めていない */
-  union GapsPage {
+  export union GapsPage {
     Found: { diagnostics: hozo.compiler.Diagnostic[]; };
     Clean: {};
   }
@@ -395,12 +395,12 @@ namespace hozo.ide {
   // ---- ほかの、呼び出す場（ページの宣言だけ） ----
 
   /** 仕様の図: 仕様の全体を、op と、その依存の図として、漏れなく出す。節ごとの、二つの強度。中身の形は、決めていない */
-  model SpecDiagramPage {}
+  export model SpecDiagramPage {}
   @browser.page.route("/spec")
   export fn openSpecDiagram(): SpecDiagramPage;
 
   /** 入口と手順: 入口を選ぶと、そこから辿れる、末端までの経路と節が、浮き上がる（「入口を追う」）。仕様の図の上 */
-  model EntryQuery { entry: hozo.operation.Element; }
+  export model EntryQuery { entry: hozo.operation.Element; }
   @browser.page.route("/spec/entry", from: query)
   export fn openEntry(query: EntryQuery): hozo.operation.Trace {
     val in = currentProject();
@@ -415,7 +415,7 @@ namespace hozo.ide {
   }
 
   /** 文面: .hozo と hozo.toml のファイルと、文面。直に直せる（「文面を見る」）。この部分は、言語サーバーのクライアント（main/spec/lsp.hozo の入口を使う） */
-  model SourceQuery { element: hozo.operation.Element; }
+  export model SourceQuery { element: hozo.operation.Element; }
   @browser.page.route("/source", from: query)
   export fn openSource(query: SourceQuery): hozo.operation.Place? {
     val in = currentProject();

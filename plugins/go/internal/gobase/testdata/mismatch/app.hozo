@@ -5,11 +5,11 @@
 
 /** 述語が、宣言と食い違うとき */
 namespace app {
-  scalar Email extends string;
-  model Title { title: string; }
-  model Problem { reason: string; }
-  model Scores { [name: string]: int; }
-  union Page {
+  export scalar Email extends string;
+  export model Title { title: string; }
+  export model Problem { reason: string; }
+  export model Scores { [name: string]: int; }
+  export union Page {
     Ready: Title;
     Failed: Problem;
   }

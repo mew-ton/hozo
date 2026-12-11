@@ -1,6 +1,6 @@
 // CLI_REQ6: 位置は op。
 namespace app {
-  model In { @cli.flag("x") x: string?; }
+  export model In { @cli.flag("x") x: string?; }
 
   @cli.command("hidden")
   fn hidden(in: In);

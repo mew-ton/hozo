@@ -3,18 +3,18 @@
 /** テストの語彙 */
 namespace trace {
   /** 混んでいる */
-  exception Busy;
+  export exception Busy;
   /** 遅れた */
-  exception Late;
+  export exception Late;
   /** 変だ */
-  exception Odd;
+  export exception Odd;
   // 継ぎ目を要る（go-trace）。本体のあるデコレータと、重ねる。デコレータのテストの口（plugins/go/spec/go.hozo の Requirement.GO_REQ12 の「デコレータのテストの口」）の、
   // 結果ごとの確かめ: prevents effects（中身を呼ばない）、keeps effects（中身を呼んでいる）、関係なし（例外だけ）
   /** 中身の前後に、印を残す */
   decorator fn traced(): throws Busy prevents effects throws Late keeps effects throws Odd;
 
   /** 落ちた */
-  exception Down;
+  export exception Down;
   /** 切れた */
   exception Cut;
   /** 落ちたか、切れた */
@@ -39,8 +39,8 @@ namespace trace {
 /** 本体のあるデコレータを宣言する名前空間 */
 namespace gate {
   /** 閉まっている */
-  exception Closed;
-  model Ticket { ok: boolean; }
+  export exception Closed;
+  export model Ticket { ok: boolean; }
   /** 通してよいか（述語で決まる分類） */
   classify Gate of Ticket { Open; Shut; }
   /** 今の切符（人が書く） */
@@ -96,7 +96,7 @@ namespace gate {
 
 /** gate のデコレータを、別の名前空間から付ける */
 namespace shop {
-  model Item { id: string; }
+  export model Item { id: string; }
 
   // 配線の op、値を返す、next() が最後: 中身は findBody
   /** 品物を探す */
@@ -140,7 +140,7 @@ namespace shop {
   export fn ring();
 
   /** 断られた */
-  exception Denied;
+  export exception Denied;
 
   // never を返す op に、前で確かめるだけのデコレータ: next() は、「返らない」呼び出しと同じ。中身は refuseBody
   /** いつも、断る */

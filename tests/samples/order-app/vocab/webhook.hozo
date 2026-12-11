@@ -4,7 +4,7 @@
 namespace webhook {
   /** 通知の署名が合わない（op の中身は呼ばれていない） */
   @http.status(401)
-  exception BadSignature;
+  export exception BadSignature;
 
   /**
    * この op は、外部の仕組み sender が呼ぶ。要求の署名を、sender と決めた秘密で確かめ、合わなければ op の中身を呼ばない。

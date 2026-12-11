@@ -1,7 +1,7 @@
 // CLI_REQ1: 位置は op。
 namespace app {
-  model In { @cli.flag("x") x: string?; }
-  scalar Name extends string;
+  export model In { @cli.flag("x") x: string?; }
+  export scalar Name extends string;
 
   // 引数が二つ
   @cli.command("two")

@@ -21,7 +21,7 @@ TypeScript 風の記法で書く。`?` は省略可（JSON での扱いは「JSO
 
 ```ts
 interface Program {
-  version: "0.34";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
+  version: "0.35";                  // この文書の版。Program か View の構造が変わったら上げる（「版」）
   namespaces: Namespace[];        // グローバルは name "" の Namespace として先頭に置く
   binds: Bind[];
 }
@@ -87,6 +87,7 @@ type Type =
 ```ts
 interface Model extends DeclBase {
   kind: "model";
+  exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
   fields: Field[];                // 継承した model なら、受け継いだ分も入れた展開済みの並び（main/docs/types.md「継承した model」の「フィールド」）。
                                   // インデックスの model なら []
   index?: {                       // インデックスの model（`model Attrs { [name: string]: string[]; }`。main/docs/types.md「インデックスの model」）
@@ -113,11 +114,13 @@ interface Field {
 
 interface Scalar extends DeclBase {
   kind: "scalar";
+  exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
   base: Type;                     // core か、別の scalar への ref
 }
 
 interface Union extends DeclBase {
   kind: "union";
+  exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
   variant: "arms" | "set";        // arms: model のバリアント。set: 例外か効果の集合。混在は検査 UNION_REQ1 のエラー
   arms: { name: string; type: Type; description?: Doc; span: Span }[];   // variant が arms のとき
   members: { target: string; description?: Doc; span: Span }[];   // variant が set のとき。target は例外か効果の FQN。メンバーがユニオンなら展開済み
@@ -140,6 +143,7 @@ interface State extends DeclBase {
 
 interface Exception extends DeclBase {
   kind: "exception";
+  exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
   params: OpParam[];              // 作り方の引数（`exception X(a: T, b: U);`）。値を運ばない例外は []。OpParam は「op」
   shape?: string;                 // 形（`exception X(…): T { … }` の T）の model の FQN（main/docs/check.md「例外の形と本体」。決定 LANG_ADR413）。
                                   // 形と本体を省いた例外は、持たない: そのときの形は、params を、同じ名前と型のフィールドにしたもの
@@ -198,6 +202,7 @@ interface Read extends DeclBase {
 ```ts
 interface Classify extends DeclBase {
   kind: "classify";
+  exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
   subject: { kind: "type"; type: Type }             // 値の分類。対象のない分類（`of never`）は、type が never
          | { kind: "op"; op: string; type: Type }   // op の分類。op は FQN、type はその op の returns（対象の型）
          | { kind: "states"; states: string[] }     // 状態の分類。基底の状態の FQN（書かれた順）
@@ -229,6 +234,7 @@ interface CaseTyping {            // ケースの `対象 as T`、`対象 as els
 ```ts
 interface Decorator extends DeclBase {
   kind: "decorator";
+  exported: boolean;              // `export` が付いているか（main/docs/check.md「export」）
   params: Param[];
   fn: boolean;                    // 関数に付けるデコレータ（`decorator fn`）か。真なら targets は ["op"]。
                                   // 節（throws / catches / reads / effects）と body を持てるのは、fn が真の宣言だけ
@@ -525,7 +531,7 @@ interface Bind {
 | `list<T>` / `nullable<T>` / `single<T>`（どの型の位置でも） | `array(T)` / `optional(T)` / T（`main/docs/types.md`「形の書き方」）。`nullable<T?>` と `single<T?>` は `optional(T)` |
 | `state s: T;`（形の語でも、`?` / `[]` でも） | `type` に正規化した型を置き、`shape` と `element` をそこから決める |
 | `model D extends B { override a: never; override b: T; c: U; }` | `fields` に、`B` の `fields` を写して `Override` を当て、足したフィールドを末尾に足したもの（`main/docs/types.md`「継承した model」の「フィールド」）。`extends` に `base`、`removed`、`overridden` を記録。受け継いだフィールドのデコレータ・説明も写す |
-| `export fn f()` | `exported: true` |
+| `export fn f()`、`export model M { … }` など、宣言の前の `export` | その宣言の `exported: true`。`export` を付けられない宣言（`state`、`effect`、`read`、`ambient`）は、`exported` を持たない |
 | `reads a, b`、複数の `reads` | `ReadRef` の列一つ（重複は最初の出現に寄せる）。`read` の宣言の名前は `named`、状態の名前は `direct` |
 | ケースの `X as T` | `as` の `CaseTyping`。`X` が状態なら `state` にその FQN、型か op なら `state` を持たない |
 | ケースの `X as else`（残りのケース） | `as` の `CaseTyping`。`by` は `else`、`type` は、そのケースでの対象の型（`main/docs/types.md`「残りのケースでの対象の型」）。`state` は上の行と同じ。そのケースは、ほかのケースと同じに `cases` に入る |
@@ -569,7 +575,7 @@ interface Bind {
 
 ```ts
 interface View {
-  version: "0.34"; 
+  version: "0.35"; 
   viewer: string;                 // 見る側の名前空間の FQN
   config: NamespaceConfig;        // この View の単位での viewer の設定
   files: string[];                // この View の単位の in に合ったユーザーのファイルと、読み込んだすべての語彙のファイル
@@ -662,7 +668,7 @@ interface ViewedSignature extends Signature {   // Signature は Sig(O, viewer)
 
 ```ts
 interface Spec {                  // 出力に依らない部分。要求に、一度だけ
-  version: "0.34";                 // View.version
+  version: "0.35";                 // View.version
   namespaces: Record<string, NamespaceConfig[]>;   // View.namespaces
   program: Program;               // 全体そのまま。合成した model（ViewedSignature.params）は、含まない
 }
@@ -691,7 +697,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 ## 版
 
-`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.34"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 LANG_ADR188）は、0.6 の中にある。
+`Program.version` と `View.version` は同じ値で、どちらかの構造か、プラグインとのやり取りの形（`plugins/language/docs/plugin-protocol.md`「要求と応答」）が変わったら上げる。IR が決めている名前のうち、プラグインが、その値で出力を分けるもの（核の型の名前、標準の分類のケースの名前）が変わったときも、上げる。今の版は `"0.35"`。構造もやり取りの形も同じで、値の意味だけが変わる決定では、上げない: 配線の op の `Op.carried` が空でないことがあり、その `Signature` が運ばれたものを含むこと（決定 LANG_ADR188）は、0.6 の中にある。
 
 **版が覆うもの**（決定 LANG_ADR67）: IR の構造と、やり取りの形のほかに、マニフェストの鍵（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）と、語彙のプラグインが配る語彙の宣言（`main/docs/vocab.md`「語彙のプラグインが配る語彙」）。鍵や宣言を足せば、小さい版を、なくすか、意味を変えれば、大きい版を上げる。この決まりが効くのは、1.0 から（下の「今は、0.x」）。
 
@@ -701,6 +707,7 @@ interface OutputView {            // 出力（単位と名前空間の組）ご�
 
 | 版 | 変わったこと |
 |---|---|
+| 0.35 | `Model`、`Scalar`、`Union`、`Exception`、`Classify`、`Decorator` に `exported`（宣言の前の `export`。決定 LANG_ADR493）を足した。足すだけの変更（ほかの構造と、やり取りの形は、0.34 と同じ） |
 | 0.34 | `NamespaceConfig` に `languageOptions`（単位のトランスパイラの、マニフェストの `language_options`。決定 LANG_ADR164）を足した。マニフェストの `[[transpiler]]` に、表 `language_options` を足した（`plugins/language/docs/plugin-protocol.md`「マニフェスト」）。足すだけの変更（ほかの構造と、やり取りの形は、0.33 と同じ） |
 | 0.33 | `MatchArm.body` に、アームのブロック（`kind: "block"`）を足した（決定 LANG_ADR421、LANG_ADR112）。ブロックの文は、ほかのブロックと同じ `Statement[]` で、`disjoint` のアームの中に、`try` の文が現れうる。足すだけの変更（ほかの構造と、やり取りの形は、0.32 と同じ） |
 | 0.32 | 宣言に `Ambient`（`kind: "ambient"`）を足した。`Exception` に、省ける `shape` と `body` を足した。`Atom` に、`list`、`coalesce`、`ambient`、`caught` を足した。`MatchArm` に、省ける `arm` を足した（決定 LANG_ADR304、LANG_ADR413〜LANG_ADR418、LANG_ADR420）。列挙のアームの値は、`literal` で渡すので、形は増えない |

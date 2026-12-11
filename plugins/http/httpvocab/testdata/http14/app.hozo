@@ -1,11 +1,11 @@
 // HTTP_REQ20: 位置は model。
 namespace app {
-  scalar Token extends string;
-  scalar Page extends int;
-  model Item { name: string; }
-  model Attrs { [name: string]: string; }
+  export scalar Token extends string;
+  export scalar Page extends int;
+  export model Item { name: string; }
+  export model Attrs { [name: string]: string; }
 
-  model In {
+  export model In {
     // 核の型と、リテラルの型が合わない
     @http.query @http.default("one") page: int;
     @http.query @http.default(1) q: string;

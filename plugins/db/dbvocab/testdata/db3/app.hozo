@@ -2,7 +2,7 @@
 // （@db.table が付いていない）。位置は、その read か効果。
 
 namespace app {
-  model Row { @db.key @db.text id: string; @db.text note: string; }
+  export model Row { @db.key @db.text id: string; @db.text note: string; }
   @db.table state rows: list<Row>;
   /** `@db.table` が付いていない状態 */
   state plain: list<Row>;

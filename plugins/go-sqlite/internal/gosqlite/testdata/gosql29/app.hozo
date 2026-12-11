@@ -2,7 +2,7 @@
 // （基底は、その op を二層で出すが、継ぎ目の実装 DbSeams を出すファイルがない）。位置は op。warning は出さない。
 
 namespace app {
-  model Row { @db.key @db.text id: string; }
+  export model Row { @db.key @db.text id: string; }
   /** `@db.table` のない状態 */
   state rows: list<Row>;
   effect fn createRow(row: Row): effects rows.post;
@@ -24,7 +24,7 @@ namespace app {
 
 // 表の状態があれば、通る
 namespace ok {
-  model Row { @db.key @db.text id: string; }
+  export model Row { @db.key @db.text id: string; }
   @db.table state rows: list<Row>;
   @db.insert
   effect fn createRow(row: Row): effects rows.post;

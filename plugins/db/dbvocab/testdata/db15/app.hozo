@@ -2,10 +2,10 @@
 // 渡せない。しまい方が @db.datetime と @db.json の列には、渡せるリテラルがない。位置は read。
 
 namespace app {
-  scalar Name extends string;
-  scalar Count extends int;
-  model Tag { name: string; }
-  model Row {
+  export scalar Name extends string;
+  export scalar Count extends int;
+  export model Tag { name: string; }
+  export model Row {
     @db.key @db.text id: string;
     @db.text name: Name;
     @db.int count: Count;

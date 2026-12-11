@@ -12,15 +12,15 @@ namespace app {
 
   union Level { Low: 1; High: 2; }
   model Body { level: Level; note: string; tags: string[]; }
-  model Dog { name: string; }
-  union Pet { D: Dog; Note: string; }
+  export model Dog { name: string; }
+  export union Pet { D: Dog; Note: string; }
 
   /** 形と本体を持つ例外。?? と、列挙のアームの値と、ambient と、並びのリテラル */
-  exception Broken(note: string?): Body {
+  export exception Broken(note: string?): Body {
     return { level: Level.High, note: note ?? fallback, tags: ["broken"] };
   }
   /** 引数のない、形と本体を持つ例外 */
-  exception Gone: Body {
+  export exception Gone: Body {
     return { level: Level.Low, note: fallback, tags: [] };
   }
   classify Failure of any exception {

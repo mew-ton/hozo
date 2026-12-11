@@ -4,7 +4,7 @@
 # 書く名前を持たない。
 name     = "cli"
 wasm     = "plugin.wasm"
-protocol = "0.34"
+protocol = "0.35"
 
 # 読むのは、cli を requires に書いたトランスパイラ（Go は go-cli）を並べたプロジェクトと、設定の [hozo].vocabularies に cli と書いたプロジェクト
 # （main/docs/vocab.md「読み込み」）

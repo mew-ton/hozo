@@ -6,6 +6,12 @@ use super::*;
 
 /// Ops は、この名前空間の外から呼べる op: 仕様で export を付けた op。宣言順。Impl が実装する。
 pub trait Ops {
+    /// find_payment は op app.findPayment。
+    fn find_payment(&self, id: &String) -> Result<Option<Payment>, hozo_runtime::Error>;
+
+    /// find_payments は op app.findPayments。
+    fn find_payments(&self) -> Result<Option<Vec<Payment>>, hozo_runtime::Error>;
+
     /// take は op app.take。
     ///
     /// Effects: app.capture
@@ -108,18 +114,24 @@ impl Impl {
         }
     }
 
-    /// find_payment は op app.findPayment。
-    pub(crate) fn find_payment(&self, id: &String) -> Result<Option<Payment>, hozo_runtime::Error> {
+    pub fn find_payment(&self, id: &String) -> Result<Option<Payment>, hozo_runtime::Error> {
         self.leaves.find_payment(id)
     }
 
-    /// find_payments は op app.findPayments。
-    pub(crate) fn find_payments(&self) -> Result<Option<Vec<Payment>>, hozo_runtime::Error> {
+    pub fn find_payments(&self) -> Result<Option<Vec<Payment>>, hozo_runtime::Error> {
         self.leaves.find_payments()
     }
 }
 
 impl Ops for Impl {
+    fn find_payment(&self, id: &String) -> Result<Option<Payment>, hozo_runtime::Error> {
+        Impl::find_payment(self, id)
+    }
+
+    fn find_payments(&self) -> Result<Option<Vec<Payment>>, hozo_runtime::Error> {
+        Impl::find_payments(self)
+    }
+
     fn take(&self, payment: &Payment, fee: &Yen) -> Result<(), hozo_runtime::Error> {
         Impl::take(self, payment, fee)
     }

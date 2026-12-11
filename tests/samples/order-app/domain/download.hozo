@@ -4,7 +4,7 @@
 /** ダウンロード。ダウンロードで渡す商品の、取る権利 */
 namespace download {
   /** 取る権利。注文のダウンロードの行一つに、一つ */
-  model Grant {
+  export model Grant {
     @db.key orderId: type.OrderId;
     @db.key line: type.LineId;
     asset: type.AssetId;
@@ -31,15 +31,15 @@ namespace download {
 
   /** その行を取る権利は、ない */
   @http.status(404)
-  exception NotGranted;
+  export exception NotGranted;
 
   /** 取れる期限が過ぎた */
   @http.status(410)
-  exception GrantExpired;
+  export exception GrantExpired;
 
   /** ファイルの置き場に届かない */
   @http.status(503)
-  exception AssetsUnavailable;
+  export exception AssetsUnavailable;
 
   /** その注文の権利 */
   @db.list

@@ -335,7 +335,7 @@ func testSession(t *testing.T) {
 		t.Errorf("definition(@see login) = %+v", loc)
 	}
 	c.result(protocol.MethodHover, protocol.TextDocumentPositionParams{TextDocument: textDoc(serverURI), Position: positionOf(t, enc, serverText, "Email extends string", 0)}, &hov)
-	if hov == nil || !strings.Contains(hov.Contents.Value, "```hozo\nscalar Email extends string\n```") || !strings.Contains(hov.Contents.Value, "メールアドレス") {
+	if hov == nil || !strings.Contains(hov.Contents.Value, "```hozo\nexport scalar Email extends string\n```") || !strings.Contains(hov.Contents.Value, "メールアドレス") {
 		t.Errorf("hover(scalar Email) = %+v", hov)
 	}
 
@@ -818,7 +818,7 @@ func testReservedWordFields(t *testing.T) {
 func testExtendsReadsAsThrow(t *testing.T) {
 	root := t.TempDir()
 	text := `namespace type {
-  model User {
+  export model User {
     /** 識別子 */
     @db.key id: string;
     /** 表示名 */
@@ -832,7 +832,7 @@ func testExtendsReadsAsThrow(t *testing.T) {
     @db.unique override id;
     @db.unique override name;
   }
-  exception Unauthorized;
+  export exception Unauthorized;
 }
 namespace store {
   state users: list<type.User>;
@@ -927,7 +927,7 @@ namespace store {
 		{"login(id: string)", 0, []string{"```hozo\nexport fn login(id: string): string\n```", "\nreads:\n- `store.users`\n"}, []string{"純粋"}},
 		// 継承した model
 		{"PublicUser extends User", 0, []string{"```hozo\nmodel PublicUser extends User\n```"}, nil},
-		{"PublicUser extends User", len("PublicUser extends "), []string{"```hozo\nmodel User\n```"}, []string{"extends"}},
+		{"PublicUser extends User", len("PublicUser extends "), []string{"```hozo\nexport model User\n```"}, []string{"extends"}},
 		// op の分類と、as を持つケース
 		{"by store.Registration", len("by store."), []string{"```hozo\nclassify store.Registration of store.findUser\n```"}, nil},
 		{"Registered => store.nameOf2", 0, []string{"classify store.Registration of store.findUser\n  Registered: store.findUser as type.User"}, nil},
@@ -949,7 +949,7 @@ namespace store {
 		{"return userById(id); }", len("return "), []string{"```hozo\nread fn userById(id: string): type.User? reads users\n```"}, nil},
 		{"type.User? reads users;", len("type.User? reads "), []string{"```hozo\nstate users: list<type.User>\n```"}, nil},
 		// throw の例外
-		{"throw type.Unauthorized", len("throw type."), []string{"```hozo\nexception type.Unauthorized\n```"}, nil},
+		{"throw type.Unauthorized", len("throw type."), []string{"```hozo\nexport exception type.Unauthorized\n```"}, nil},
 	} {
 		got := hover(tt.needle, tt.shiftBy)
 		for _, want := range tt.wants {
@@ -1217,15 +1217,15 @@ func testCarryingDecorators(t *testing.T) {
   @db.table
   state rows: list<Row>;
   /** 表から引く */
-  decorator fn list(table: any state, column: string?): reads table;
+  export decorator fn list(table: any state, column: string?): reads table;
   /**
    * 並べた効果を行う。
    *
    * @param targets 行う効果
    */
   decorator fn effects(...targets: any effect): effects targets reads rows;
-  decorator into(table: any state) for effect;
-  decorator everything = list(rows);
+  export decorator into(table: any state) for effect;
+  export decorator everything = list(rows);
   @into(rows)
   effect fn add(row: Row): effects rows.post;
   /**
@@ -1303,7 +1303,7 @@ func testCarryingDecorators(t *testing.T) {
 		return protocol.TextDocumentPositionParams{TextDocument: textDoc(uri), Position: shift(positionOf(t, enc, text, needle, 0), shiftBy)}
 	}
 	const (
-		listHead    = "decorator fn list(table: any state, column: string?): reads table"
+		listHead    = "export decorator fn list(table: any state, column: string?): reads table"
 		effectsHead = "decorator fn effects(...targets: any effect): reads rows effects targets"
 	)
 	for _, tt := range []struct {
@@ -1330,7 +1330,7 @@ func testCarryingDecorators(t *testing.T) {
 		{"read の引数", at("byId(id: string): Row?", len("byId(")), "id: string): Row? reads", 0, []string{"read fn byId(id: string): Row? reads rows", "  id: string", "引く行の識別子"}},
 		{"例外の @param", at("@param wait", len("@param ")), "wait: duration, note", 0, []string{"exception Busy(wait: duration, note: string?)", "  wait: duration", "待つ時間"}},
 		{"read に付けた、何度も付けられるデコレータ", at("@db.where(\"id\", \"y\")", len("@db.")), "", -1, []string{"@repeatable decorator db.where(column: string, value: string | int | float | boolean) for read"}},
-		{"効果の宣言に付けたデコレータ", at("@into(rows)", 1), "decorator into(", len("decorator "), []string{"decorator into(table: any state) for effect"}},
+		{"効果の宣言に付けたデコレータ", at("@into(rows)", 1), "decorator into(", len("decorator "), []string{"```hozo\nexport decorator into(table: any state) for effect\n```"}},
 		{"別名の先の予約語", at("= list(rows);", len("= ")), "decorator fn list(", len("decorator fn "), []string{listHead}},
 		{"@see の予約語のデコレータ名", at("@see list", len("@see ")), "decorator fn list(", len("decorator fn "), []string{listHead}},
 		{"@see の修飾した予約語のデコレータ名", at("@see store.effects", len("@see store.")), "decorator fn effects(", len("decorator fn "), []string{effectsHead}},
@@ -1375,7 +1375,7 @@ func testCarryingDecorators(t *testing.T) {
 	}
 	// 名前付きデコレータの適用は、宣言と、固定した引数
 	c.result(protocol.MethodHover, at("@everything", 1), &hov)
-	if hov == nil || !strings.Contains(hov.Contents.Value, "decorator everything = list(table: rows)") || !strings.Contains(hov.Contents.Value, listHead) {
+	if hov == nil || !strings.Contains(hov.Contents.Value, "```hozo\nexport decorator everything = list(table: rows)\n```") || !strings.Contains(hov.Contents.Value, listHead) {
 		t.Errorf("hover(@everything) = %+v", hov)
 	}
 	// op のホバー: 運ばれた状態と効果は、Signature の一覧に出る

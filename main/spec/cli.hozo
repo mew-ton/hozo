@@ -45,22 +45,22 @@ namespace hozo.compiler {
   }
 
   /** ファイルのパス。相対パスの基準は使う場所が決める（main/docs/config.md「置き場と探し方」など） */
-  scalar Path extends string;
+  export scalar Path extends string;
 
   /** 読み込むファイル */
   model SourceFile { path: Path; content: string; }
 
   /** 書き出すファイル */
-  model OutputFile { path: Path; content: string; }
+  export model OutputFile { path: Path; content: string; }
 
   /** 位置（1 始まりの行と列） */
-  model Position { line: int; col: int; }
+  export model Position { line: int; col: int; }
 
   /** 指摘の、機械が読む補足（項目は、断り方の例外の引数: main/docs/diagnostics.md「構造」）。項目の名前から、値の並びを引く。 */
-  model DiagnosticData { [key: string]: string[]; }
+  export model DiagnosticData { [key: string]: string[]; }
 
   /** 検査やプラグインが報告する一件の指摘（main/docs/diagnostics.md） */
-  model Diagnostic {
+  export model Diagnostic {
     /** error か warning */
     severity: string;
     /** エラーコード: 破られた要求のケースの名前（main/docs/diagnostics.md「構造」） */
@@ -75,7 +75,7 @@ namespace hozo.compiler {
   }
 
   /** 指摘に関連する位置 */
-  model RelatedInfo { file: Path; start: Position; end: Position; message: string; }
+  export model RelatedInfo { file: Path; start: Position; end: Position; message: string; }
 
   /** 仕様のファイル */
   @fs.files("**/*.hozo")
@@ -97,7 +97,7 @@ namespace hozo.compiler {
    * @param diagnostics error と warning のすべて
    */
   @cli.exitCode(1)
-  exception CheckFailed(diagnostics: Diagnostic[]);
+  export exception CheckFailed(diagnostics: Diagnostic[]);
 
   /**
    * hozo.toml がない、または設定が誤っている（main/docs/config.md の CFG_REQ*）
@@ -105,7 +105,7 @@ namespace hozo.compiler {
    * @param diagnostics error と warning のすべて
    */
   @cli.exitCode(2)
-  exception ConfigInvalid(diagnostics: Diagnostic[]);
+  export exception ConfigInvalid(diagnostics: Diagnostic[]);
 
   /**
    * 一つの単位のトランスパイラの language がそろっていない
@@ -113,7 +113,7 @@ namespace hozo.compiler {
    * @param diagnostics error と warning のすべて
    */
   @cli.exitCode(2)
-  exception LanguageMismatch(diagnostics: Diagnostic[]);
+  export exception LanguageMismatch(diagnostics: Diagnostic[]);
 
   /**
    * 複数の出どころが同じファイルに書こうとした
@@ -121,7 +121,7 @@ namespace hozo.compiler {
    * @param diagnostics error と warning のすべて
    */
   @cli.exitCode(3)
-  exception OutputConflict(diagnostics: Diagnostic[]);
+  export exception OutputConflict(diagnostics: Diagnostic[]);
 
   /**
    * 求めるテストのうち、走ったと確かめられないものがある（main/docs/cli.md「診断」の TESTS_REQ1）
@@ -129,7 +129,7 @@ namespace hozo.compiler {
    * @param diagnostics error と warning のすべて
    */
   @cli.exitCode(4)
-  exception TestsNotRun(diagnostics: Diagnostic[]);
+  export exception TestsNotRun(diagnostics: Diagnostic[]);
 
   /**
    * カバレッジを、求めるテストと突き合わせられない（main/docs/cli.md「診断」の TESTS_REQ2、TESTS_REQ3）
@@ -137,22 +137,22 @@ namespace hozo.compiler {
    * @param diagnostics error と warning のすべて
    */
   @cli.exitCode(5)
-  exception CoverageUnusable(diagnostics: Diagnostic[]);
+  export exception CoverageUnusable(diagnostics: Diagnostic[]);
 
   /** 書き出す名前空間として指定されたものも、その子孫も、どの単位の対象でもない。build の引数の書き間違いを、何も書かずに成功したことにしない */
   @cli.exitCode(64)
-  exception UnknownNamespace;
+  export exception UnknownNamespace;
 
   /**
    * プラグインが異常終了した（WASM の実行環境で、0 と 2 のほかの終了コードで終わった、途中で止まった、起動できなかった。plugins/language/docs/plugin-protocol.md「起動」）。
    * 外部プロセスを起動する語彙 proc は、なくしたので、この名前空間の例外として宣言する（MalformedOutput も同じ）
    */
   @adr.decided(hozo.decisions.Decision100.MAIN_ADR144)
-  exception Crashed;
+  export exception Crashed;
 
   /** プラグインの出力が、約束した形（JSON）でなかった（plugins/language/docs/plugin-protocol.md「応答の形」） */
   @adr.decided(hozo.decisions.Decision100.MAIN_ADR144)
-  exception MalformedOutput;
+  export exception MalformedOutput;
 
   /** 検査の結果（誤りではない指摘） */
   model CheckResult { warnings: Diagnostic[]; }
@@ -161,7 +161,7 @@ namespace hozo.compiler {
    * 検査と書き出しのユースケース（verify、preview、write）の結果。検査だけ（verify）なら、written も removed も空。
    * 三つのユースケースの結果を同じ型にするのは、build の match のアームの型が、そろっていなければならないため（TYPE_REQ8）
    */
-  model BuildResult {
+  export model BuildResult {
     warnings: Diagnostic[];
     /** 書いたファイル（新規と更新） */
     written: Path[];
@@ -170,7 +170,7 @@ namespace hozo.compiler {
   }
 
   /** 突き合わせの結果 */
-  model TestsResult {
+  export model TestsResult {
     warnings: Diagnostic[];
     /** 走ったと確かめた、求めるテスト（`<トランスパイラの名前>: <テストの名前>`。対応表の順） */
     ran: string[];
@@ -192,7 +192,7 @@ namespace hozo.compiler {
   }
 
   /** 検査と書き出しのユースケース（verify、preview、write）の入力 */
-  model EmitInput {
+  export model EmitInput {
     /** 設定ファイルの場所 */
     config: Path?;
     /** 生成する名前空間（一つもなければすべて）。その名前空間と子孫を出力する単位の分を書き出す */
@@ -204,7 +204,7 @@ namespace hozo.compiler {
   }
 
   /** 求めるテストが走ったかを確かめるユースケース（confirmTests）の入力 */
-  model CoverageInput {
+  export model CoverageInput {
     /** 設定ファイルの場所 */
     config: Path?;
     /** テストを走らせたときに取った、カバレッジのファイル */
@@ -216,7 +216,7 @@ namespace hozo.compiler {
   }
 
   /** 言語サーバーとして動くユースケース（serve）の入力 */
-  model ServeInput {
+  export model ServeInput {
     /** 設定ファイルの場所 */
     config: Path?;
     /** ログの書き出し先 */
@@ -231,7 +231,7 @@ namespace hozo.compiler {
    * 生成したファイルが、今の仕様と設定から生成し直したものと一致しているか。書き出しの三つの変化（追加、書き換え、削除）は、
    * この分類の遷移 syncOutputs 一つにする（一つの効果が変えるのは、一つの状態の一つの変化: main/docs/check.md「効果の宛先」）
    */
-  classify OutputsSync of outputs {
+  export classify OutputsSync of outputs {
     /** 一致している: 生成し直して、差分がない。docs/testing.md「生成物の一致」の検査と同じ中身 */
     UpToDate;
     /** 足りない、古い、または余分なファイルがある。UpToDate の否定 */
@@ -566,12 +566,12 @@ namespace hozo.compiler {
 namespace hozo.cli {
   /** 表示の形式。text か json。json は、診断を機械が読むためのもの（main/docs/diagnostics.md「json」） */
   @valid.pattern("^(text|json)$")
-  scalar OutputFormat extends string;
+  export scalar OutputFormat extends string;
 
   /**
    * build の入力。フラグ（noEmit、dryRun）は、省略可能でない boolean で、付いていなければ偽（plugins/cli/spec/cli.hozo の cli.contracts.Run.Arguments）
    */
-  model BuildInput {
+  export model BuildInput {
     /** 設定ファイルの場所 */
     @cli.flag("config") @cli.env("HOZO_CONFIG") config: hozo.compiler.Path?;
     /** 表示の形式 */
@@ -644,7 +644,7 @@ namespace hozo.cli {
   }
 
   /** tests の入力 */
-  model TestsInput {
+  export model TestsInput {
     /** 設定ファイルの場所 */
     @cli.flag("config") @cli.env("HOZO_CONFIG") config: hozo.compiler.Path?;
     /** 表示の形式 */
@@ -669,7 +669,7 @@ namespace hozo.cli {
   }
 
   /** lsp の入力 */
-  model LspInput {
+  export model LspInput {
     /** 設定ファイルの場所 */
     @cli.flag("config") @cli.env("HOZO_CONFIG") config: hozo.compiler.Path?;
     /** ログの書き出し先 */

@@ -4,31 +4,31 @@
 
 /** 別の名前空間の分類: 判定の関数と enum は、完全なパス。述語は、app の Impl::new の引数 */
 namespace kinds {
-  model Parcel { name: string; price: int; }
+  export model Parcel { name: string; price: int; }
   /** 大きさ */
   classify Size of Parcel { Big; Small; Tiny; }
 }
 
 /** 述語で決まる分類での match */
 namespace app {
-  scalar Email extends string;
+  export scalar Email extends string;
   // scalar を元にする scalar
-  scalar Work extends Email;
+  export scalar Work extends Email;
   // 型の輪: Item の next は Option<Box<Item>>
-  model Item { name: string; next: Item?; }
-  model Title { title: string; }
+  export model Item { name: string; next: Item?; }
+  export model Title { title: string; }
   // 同じ型のアームを二つ持つ union と、アームが一つだけの union
-  union Page { Ready: Title; Code: int; Draft: Title; }
-  union Only { One: Title; }
+  export union Page { Ready: Title; Code: int; Draft: Title; }
+  export union Only { One: Title; }
   // 同じ型のアームだけを持つ union
-  union Twin { Left: Title; Right: Title; }
+  export union Twin { Left: Title; Right: Title; }
   // 型の輪: Chain のアーム More は Box<Option<Link>>
-  model Link { label: string; rest: Chain?; }
-  union Chain { End: Title; More: Link?; }
+  export model Link { label: string; rest: Chain?; }
+  export union Chain { End: Title; More: Link?; }
   // 省略可能を通るパスの頭になる model
-  model Wrap { link: Link?; }
-  exception Bad;
-  exception Gone;
+  export model Wrap { link: Link?; }
+  export exception Bad;
+  export exception Gone;
 
   state log: list<string>;
   state token: nullable<Email>;

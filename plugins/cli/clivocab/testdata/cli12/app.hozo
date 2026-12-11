@@ -1,6 +1,6 @@
 // CLI_REQ9: 位置は model。
 namespace app {
-  model In {
+  export model In {
     // 一つのフィールドに、@cli.required と @cli.default の両方
     @cli.flag("a") @cli.required @cli.default("x") a: string;
     @cli.arg(1) @cli.default(1) @cli.required b: int;

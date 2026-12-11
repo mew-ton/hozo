@@ -1,0 +1,22 @@
+// NS_REQ6: その場で書いた model のフィールドの型、状態を対象にする分類の状態の型、ケースの as の型、例外の集合の要素、
+// デコレータの引数の型と catches の例外、デコレータの case of が名指しする分類に、export がない
+namespace a {
+  model Hidden { x: string; }          // ERROR: NS_REQ6
+  model Row { id: string; }            // ERROR: NS_REQ6
+  model Found { id: string; }          // ERROR: NS_REQ6
+  exception Lost;                      // ERROR: NS_REQ6
+  scalar Level extends int;            // ERROR: NS_REQ6
+  exception Caught;                    // ERROR: NS_REQ6
+  classify Actor of Who { Human; Robot; }   // ERROR: NS_REQ6
+  export model Who { name: string; }
+  state rows: list<Row>;
+
+  export union Choice { Wrapped: { x: Hidden; }; Plain: string; }
+  export classify Load of rows { Light; Heavy; }
+  export fn find(id: string): Found?;
+  export classify Got of find { Some: find as Found; None: find as else; }
+  export union Failures { Lost; }
+  @hint export decorator level(l: Level) for model;
+  export decorator fn safe(): catches Caught recovers;
+  @hint export decorator human for case of Actor;
+}

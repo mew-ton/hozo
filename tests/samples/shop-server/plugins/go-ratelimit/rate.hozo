@@ -5,7 +5,7 @@
 namespace rate {
   /** 呼び出しの頻度の制限を超えた（op の中身は呼ばれていない） */
   @http.status(429)
-  exception LimitExceeded;
+  export exception LimitExceeded;
 
   /** この op を呼べる頻度を制限する。制限を超えた呼び出しは、op の中身を呼ばずに LimitExceeded */
   decorator fn limited(): throws LimitExceeded prevents effects;

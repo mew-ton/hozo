@@ -59,7 +59,7 @@ namespace data {
 /** 操作の op（ユースケース） */
 namespace act {
   /** 控え */
-  model Receipt { item: string; count: int; }
+  export model Receipt { item: string; count: int; }
 
   /** 買う */
   @prd.usecase.of(design.Actor.User)
@@ -157,7 +157,7 @@ namespace gone {
 
 /** パッケージの名前が、本体の局所の名前と当たる名前空間 */
 namespace k {
-  model Out { text: string; }
+  export model Out { text: string; }
 
   @prd.business.flow
   export fn go(text: string): Out {

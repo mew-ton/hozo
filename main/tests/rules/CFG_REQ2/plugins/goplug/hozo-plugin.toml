@@ -2,7 +2,7 @@
 # a.wrap は、解釈する。中身は、にせもの（main/tests/rules_test.go の placeFakes）
 name     = "goplug"
 wasm     = "plugin.wasm"
-protocol = "0.34"
+protocol = "0.35"
 
 [[transpiler]]
 name        = "goplug"

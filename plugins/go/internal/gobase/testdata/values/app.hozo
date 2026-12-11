@@ -3,16 +3,16 @@
 
 /** 値の形 */
 namespace app {
-  scalar Email extends string;
+  export scalar Email extends string;
   // scalar を元にする scalar
-  scalar Work extends Email;
-  model Address { city: string; zip: string?; tags: string[]; }
-  model Profile { name: string; address: Address?; nick: string?; age: int?; active: boolean?; }
-  model Account { id: string; profile: Profile?; email: Email; }
-  model Labels { [name: string]: string; }
-  model Options { limit: int?; label: string?; ratio: float?; wait: duration?; note: string?; }
+  export scalar Work extends Email;
+  export model Address { city: string; zip: string?; tags: string[]; }
+  export model Profile { name: string; address: Address?; nick: string?; age: int?; active: boolean?; }
+  export model Account { id: string; profile: Profile?; email: Email; }
+  export model Labels { [name: string]: string; }
+  export model Options { limit: int?; label: string?; ratio: float?; wait: duration?; note: string?; }
   /** 大きさ（述語で決まる分類。ケースで絞り込んだ型 Address on Size.Big を作るため） */
-  classify Size of Address {
+  export classify Size of Address {
     Big;
     Small;
   }

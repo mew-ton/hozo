@@ -4,12 +4,12 @@
 /** 商品。何を売っていて、どう渡すか */
 namespace catalog {
   /** ダウンロードで渡す。箱は要らない */
-  model DigitalGoods {
+  export model DigitalGoods {
     asset: type.AssetId;
   }
 
   /** 注文を受けてから作る。出来上がりの大きさと重さは、作り終えるまで決まらない。決まっているのは、納期と、いちばん大きく出来た場合 */
-  model MadeGoods {
+  export model MadeGoods {
     /** 注文から出来上がりまでの、長くてもの日数。支払いの与信の期限より短い（README.md「難しい問題」） */
     leadTime: duration;
     /** いちばん大きく出来た場合の、一個の大きさと重さ。送料の上限を出すのに使う */
@@ -17,12 +17,12 @@ namespace catalog {
   }
 
   /** 棚の在庫から出す。一個の大きさと重さは、登録してある */
-  model StockedGoods {
+  export model StockedGoods {
     unit: type.Measurement;
   }
 
   /** 渡し方。商品の種類 */
-  union Fulfilment {
+  export union Fulfilment {
     Digital: DigitalGoods;
     Made: MadeGoods;
     Stocked: StockedGoods;
@@ -39,7 +39,7 @@ namespace catalog {
   }
 
   /** 商品 */
-  model Product {
+  export model Product {
     @db.key sku: type.Sku;
     @valid.length(min: 1, max: 100) name: string;
     description: string;

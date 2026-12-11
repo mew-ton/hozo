@@ -1,0 +1,22 @@
+// NS_REQ6（main/docs/check.md「op の宣言と本体」の「export」）: export の宣言が見せる宣言は、どれも export を持つ。
+// op が配線の中で呼ぶ op と、その op だけが使う型（scan、parse、Token）は、export が要らない
+namespace a {
+  export scalar Path extends string;
+  export model SourceFile { path: Path; content: string; }
+  export model Position { line: int; }
+  export model Parsed extends SourceFile { namespaces: string[]; at: Position?; }
+  export exception Broken(at: Position);
+  model Token { text: string; }
+
+  fn scan(f: SourceFile): Token[];
+  fn parse(ts: Token[]): Parsed throws Broken;
+
+  export fn build(f: SourceFile): Parsed {
+    val ts = scan(f);
+    return parse(ts);
+  }
+
+  // export のない宣言どうしは、何も求めない
+  model Inner { token: Token; }
+  fn inner(t: Token): Inner;
+}

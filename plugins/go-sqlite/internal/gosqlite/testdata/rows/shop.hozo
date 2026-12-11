@@ -4,7 +4,7 @@
 
 /** 店 */
 namespace shop {
-  model Order {
+  export model Order {
     @db.key @db.text id: string;
     @db.text note: string;
     /** 作り始めた時刻。受け付けただけの注文には、ない */

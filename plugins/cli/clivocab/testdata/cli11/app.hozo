@@ -1,8 +1,8 @@
 // CLI_REQ8: 位置は model。
 namespace app {
-  scalar Name extends string;
+  export scalar Name extends string;
 
-  model In {
+  export model In {
     // 省略可能なフィールドの @cli.required
     @cli.flag("a") @cli.required a: string?;
     // 省略可能なフィールドの @cli.default

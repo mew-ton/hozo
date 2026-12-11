@@ -3,12 +3,12 @@
 
 /** 状態に触れる read と効果と、それを呼ぶ配線 */
 namespace app {
-  scalar Token extends string;
-  model Line { item: string; count: int; }
-  model Owner { name: string; }
-  model Settings { title: string; owner: Owner?; }
-  exception Full;
-  exception Locked(who: string);
+  export scalar Token extends string;
+  export model Line { item: string; count: int; }
+  export model Owner { name: string; }
+  export model Settings { title: string; owner: Owner?; }
+  export exception Full;
+  export exception Locked(who: string);
 
   // 「状態の単位」形ごとの、形で決まる問い合わせ: nullable（is_empty と get）、list（is_empty と get）、single（get だけ）
   /** 手元のトークン */

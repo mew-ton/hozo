@@ -1,26 +1,26 @@
 // 型に依らない形の確かめ（plugins/language/docs/requirements.md「出力を推論しない」）の二つ目: scalar、省略可能なフィールド、
 // 引数を持つ例外（一つと、二つ以上。省略可能な引数）、省略可能な戻り値の op。uniforma/app.hozo と、型だけが違う。
 namespace app {
-  scalar Token extends string;
+  export scalar Token extends string;
   @valid.min(1)
-  scalar Page extends int;
-  scalar Ratio extends float;
-  scalar Flag extends boolean;
+  export scalar Page extends int;
+  export scalar Ratio extends float;
+  export scalar Flag extends boolean;
   @valid.length(min: 1)
-  scalar Name extends string;
+  export scalar Name extends string;
 
-  model Paging { page: Page?; q: Name?; }
-  model ItemLists { [name: string]: Item[]; }
-  model ItemsByName { [name: string]: Item; }
-  model Meta { tenant: Token?; }
-  model Item { @valid.length(min: 1) name: Name; tags: string[]; at: datetime?; }
+  export model Paging { page: Page?; q: Name?; }
+  export model ItemLists { [name: string]: Item[]; }
+  export model ItemsByName { [name: string]: Item; }
+  export model Meta { tenant: Token?; }
+  export model Item { @valid.length(min: 1) name: Name; tags: string[]; at: datetime?; }
 
   @http.status(404)
-  exception Missing(value: Item);
+  export exception Missing(value: Item);
   @http.status(409)
-  exception Clash(existing: Item[], count: Page, note: string?);
+  export exception Clash(existing: Item[], count: Page, note: string?);
 
-  model FindInput {
+  export model FindInput {
     @http.header("Authorization") token: Token?;
     @http.header trace: Name;
     @http.query page: Page?;
@@ -34,7 +34,7 @@ namespace app {
   export fn find(in: FindInput): Item?
     throws Missing;
 
-  model PutInput {
+  export model PutInput {
     @http.header @http.default("en") lang: Name;
     @http.body item: Item?;
     @http.body("memo") note: ItemLists;
@@ -45,7 +45,7 @@ namespace app {
   export fn put(in: PutInput): Token?
     throws Clash;
 
-  model AllInput {
+  export model AllInput {
     @http.headerObj meta: Meta;
     @http.queryObj paging: Paging;
     @http.bodyObj item: Item;

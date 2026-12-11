@@ -3,27 +3,27 @@
 
 /** 別の名前空間: app と同じ名前の例外と、app が絞り込みに使う、述語で決まる分類 */
 namespace stock {
-  model Item { name: string; count: int; }
+  export model Item { name: string; count: int; }
   /** 棚が混んでいる */
-  exception Busy;
+  export exception Busy;
   /** 在庫の多さ（述語で決まる値の分類） */
-  classify Level of Item { Plenty; Few; Out; }
+  export classify Level of Item { Plenty; Few; Out; }
 }
 
 /** 単体テストの口と、効果の入口の確かめ */
 namespace app {
-  model Order { id: string; note: string; }
-  exception Busy;
-  exception Rejected(reason: string);
-  exception Gone;
+  export model Order { id: string; note: string; }
+  export exception Busy;
+  export exception Rejected(reason: string);
+  export exception Gone;
 
   state orders: list<Order>;
   state shelf: list<stock.Item>;
 
   /** 述語で決まる値の分類: 判定の口を持つ */
-  classify Stage of Order { Draft; Sent; Done; }
+  export classify Stage of Order { Draft; Sent; Done; }
   /** 述語で決まる値の分類で、ない側のケースを持つ: 例を求めるのは、Open と Closed だけ */
-  classify Life of Order? {
+  export classify Life of Order? {
     Open: Order? as Order;
     Closed: Order? as Order;
     Absent: Order? as none;

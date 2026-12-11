@@ -9,39 +9,39 @@ namespace server {
   // ---- 入力と結果 ----
 
   /** ログインの本文 */
-  model Credentials { email: type.Email; password: type.Password; }
+  export model Credentials { email: type.Email; password: type.Password; }
 
   /** ログインの入力 */
-  model LoginInput {
+  export model LoginInput {
     @http.bodyObj body: Credentials;
   }
 
   /** ログインの結果 */
-  model LoginOk { user: type.PublicUser; token: type.Token; }
+  export model LoginOk { user: type.PublicUser; token: type.Token; }
 
   /** トークンだけを運ぶ入力 */
-  model AuthInput {
+  export model AuthInput {
     @http.header("Authorization") token: type.Token?;
   }
 
   /** 注文一覧の入力 */
-  model GetOrdersInput {
+  export model GetOrdersInput {
     @http.header("Authorization") token: type.Token?;
     /** 1 から数えるページ番号 */
     @http.query @http.default(1) page: int;
   }
 
   /** 注文の入力 */
-  model PlaceOrderInput {
+  export model PlaceOrderInput {
     @http.header("Authorization") token: type.Token?;
     @http.required @http.body lines: type.OrderLine[];
   }
 
   /** 注文の、一行の要約 */
-  model OrderSummary { id: type.OrderId; lines: int; }
+  export model OrderSummary { id: type.OrderId; lines: int; }
 
   /** 自分のページ */
-  model MyPage { user: type.PublicUser; latest: type.Order?; summaries: OrderSummary[]; }
+  export model MyPage { user: type.PublicUser; latest: type.Order?; summaries: OrderSummary[]; }
 
   // ---- ログイン ----
 
