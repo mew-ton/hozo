@@ -251,14 +251,10 @@ namespace hozo.ide.authoring.actors {
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn unassignFromUsecase(actor: Actor, usecase: Usecase);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
-  export fn searchActors(list: ActorList, query: string): Actor[];
-  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn toUsecases(actor: Actor): Usecase[];
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn toActors(diagram: hozo.ide.authoring.DesignDiagram): Actor[];
 
-  @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn findSimilar(actor: Actor): Actor[];
   /** その担い手に、足りていなそうなユースケースの案 */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
   export fn suggestUsecases(actor: Actor): Usecase[];
