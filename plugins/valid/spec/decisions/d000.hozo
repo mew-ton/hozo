@@ -194,7 +194,8 @@ namespace hozo.decisions {
     /**
      * 作れる正規表現の上限（作った後の大きさ、入れ子の深さ、繰り返しの数）を、語彙 `valid` は、決めない。`@valid.pattern` の正規表現を、
      * 何で作るかと、その上限は、出力を作るトランスパイラが、自分の要求に書く。語彙が決めるのは、正規表現の文法（RE2）と、
-     * 値のどこかに当たれば通ること（`plugins/valid/spec/valid.hozo` の `pattern` の説明）。
+     * 値のどこかに当たれば通ること（どちらも、`plugins/valid/spec/valid.hozo` の約束 `valid.contracts.Constraint.VALID_REQ1`: 文法は箇条、
+     * 当たり方は、表の `pattern` の行）。
      *
      * RE2 の文法に合っていても、あるトランスパイラの出力では作れない正規表現が、ありうる: 文字の種類を千回繰り返す `\pL{1000}` は、
      * Go の標準ライブラリ `regexp` では作れ、Rust のクレート `regex` では、既定の大きさの上限（10 MiB）を超えて、作れない。
