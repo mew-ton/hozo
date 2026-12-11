@@ -291,17 +291,11 @@ namespace hozo.ide.review.actors {
   export fn findWithoutActor(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Usecase[];
 }
 
-namespace hozo.ide.authoring.eventstorming {
-  /** 起きたこと */
-  export model Event {}
+namespace hozo.ide.authoring.eventstorming.board {
   /** イベントストーミングを描く、一枚の場。何を載せるかは、描く人が決める */
   export model Board {}
   /** ボードに載せる範囲（名前空間、業務フローなど） */
   export model BoardScope {}
-  /** 後で必ず行う反応 */
-  export model Policy {}
-  /** 待つ状態のまま、長さがたったら、起きたことを起こす決まり */
-  export model Timeout {}
 
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn addBoard(name: string): Board;
@@ -316,14 +310,24 @@ namespace hozo.ide.authoring.eventstorming {
   export fn removeBoard(board: Board);
   /** すでにある起きたことを、ボードに載せる */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn placeEvent(board: Board, event: Event);
+  export fn placeEvent(board: Board, event: hozo.ide.authoring.eventstorming.Event);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn takeOffEvent(board: Board, event: Event);
+  export fn takeOffEvent(board: Board, event: hozo.ide.authoring.eventstorming.Event);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn searchBoards(query: string): Board[];
 
   @prd.usecase.of(hozo.ide.Actor.Designer)
-  export fn addEvent(board: Board, name: string): Event;
+  export fn addEvent(board: Board, name: string): hozo.ide.authoring.eventstorming.Event;
+}
+
+namespace hozo.ide.authoring.eventstorming {
+  /** 起きたこと */
+  export model Event {}
+  /** 後で必ず行う反応 */
+  export model Policy {}
+  /** 待つ状態のまま、長さがたったら、起きたことを起こす決まり */
+  export model Timeout {}
+
   @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn renameEvent(event: Event, name: string): Event;
   @prd.usecase.of(hozo.ide.Actor.Designer)
@@ -357,7 +361,7 @@ namespace hozo.ide.authoring.eventstorming {
 
   /** 足りていなそうな、起きたことの案 */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
-  export fn suggestEvents(board: Board): Event[];
+  export fn suggestEvents(board: hozo.ide.authoring.eventstorming.board.Board): Event[];
   /** 起きたことに、要りそうな反応の案 */
   @prd.usecase.of(hozo.ide.Actor.Assistant)
   export fn suggestPolicies(event: Event): Policy[];
@@ -374,16 +378,9 @@ namespace hozo.ide.review.eventstorming {
   export fn findWithoutPolicy(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
 }
 
-namespace hozo.ide.authoring.statetable {
+namespace hozo.ide.authoring.statetable.board {
   /** 状態遷移図を置く、一枚の場。何を載せるかは、描く人が決める */
   export model Board {}
-  /** 一つの状態の分類と、その遷移。ボードでは状態遷移図で見て、編集のあいだは表で開く */
-  export model StateMachine {}
-  /** 状態遷移図を編集する表: 行は状態、列は遷移を起こす効果 */
-  export model Table {}
-  export model State {}
-  /** どの状態から、どの状態へ、どの効果で移るか。初めの状態へ入る遷移には、移る前の状態がない */
-  export model Transition {}
 
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn addBoard(name: string): Board;
@@ -399,12 +396,23 @@ namespace hozo.ide.authoring.statetable {
 
   /** 状態を持つ model は、決めずに作れる */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn addStateMachine(board: Board, name: string): StateMachine;
+  export fn addStateMachine(board: Board, name: string): hozo.ide.authoring.statetable.StateMachine;
   /** すでにある状態遷移図を、ボードに載せる */
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn placeStateMachine(board: Board, machine: StateMachine);
+  export fn placeStateMachine(board: Board, machine: hozo.ide.authoring.statetable.StateMachine);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn takeOffStateMachine(board: Board, machine: StateMachine);
+  export fn takeOffStateMachine(board: Board, machine: hozo.ide.authoring.statetable.StateMachine);
+}
+
+namespace hozo.ide.authoring.statetable {
+  /** 一つの状態の分類と、その遷移。ボードでは状態遷移図で見て、編集のあいだは表で開く */
+  export model StateMachine {}
+  /** 状態遷移図を編集する表: 行は状態、列は遷移 */
+  export model Table {}
+  export model State {}
+  /** どの状態から、どの状態へ、何という名前で移るか。初めの状態へ入る遷移には、移る前の状態がない */
+  export model Transition {}
+
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn renameStateMachine(machine: StateMachine, name: string): StateMachine;
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
@@ -426,7 +434,7 @@ namespace hozo.ide.authoring.statetable {
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn removeState(standing: State);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
-  export fn addTransition(table: Table, before: State[], after: State, raising: hozo.ide.authoring.requirements.DesignElement): Transition;
+  export fn addTransition(table: Table, before: State[], after: State, name: string): Transition;
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
   export fn removeTransition(transition: Transition);
   @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
