@@ -910,5 +910,61 @@ namespace hozo.decisions {
      */
     @adr.proposed
     DESIGN_ADR46;
+
+    /**
+     * 状態を持つ model をまだ決めていない状態遷移は、状態を、対象のない分類（`classify … of never`）のケースに書き、遷移を、状態遷移の語彙
+     * `statemachine` の印で書く。印は、移った先の状態のケースに付ける。
+     *
+     * | 状態遷移図の部品 | Hozo の書き方 |
+     * |---|---|
+     * | 状態 | 対象のない分類のケース |
+     * | 初めの状態へ入る遷移 | そのケースに、`statemachine.initial(by: <遷移の名前>)` |
+     * | 状態から状態への遷移 | 移った先のケースに、`statemachine.from(<移る前の状態>…, by: <遷移の名前>)`。遷移ごとに、一つ |
+     *
+     * ```
+     * namespace ordering {
+     *   classify Standing of never {
+     *     AwaitingPayment;   // statemachine.initial(by: "createOrder")
+     *     Accepted;          // statemachine.from(Standing.AwaitingPayment, by: "acceptOrder")
+     *     Expired;           // statemachine.from(Standing.AwaitingPayment, by: "expireOrder")
+     *   }
+     * }
+     * ```
+     *
+     * （決定のコメントでは、行の頭に印の記号を置けないので、付けるデコレータは、コメントに書いた。）
+     *
+     * model を決めたら、分類の対象を、その model に替え（`classify Standing of Order`）、遷移を、効果の宣言の `on`（移る前の状態）と `as`
+     * （移った先の状態）に書き直し、語彙 `statemachine` の印を外す。対象のある分類のケースに、語彙 `statemachine` の印は、付けられない。
+     *
+     * @adr.context 遷移は、それを起こす効果の宣言の `on` と `as` でしか、書けなかった。効果の宣言には、対象の model と、その置き場
+     *   （`state`）が要る。状態遷移図を描く段では、状態と遷移の名前は決まっていても、状態を持つ model の形と置き場は、まだ決まっていない
+     *   ことがある。その間、遷移を仕様に書く形がなかった
+     * @adr.consequence 語彙のプラグイン design に、語彙 `statemachine` が加わる。遷移の書き方は、model を決める前（印）と、決めた後（効果の
+     *   宣言）の、二つになる。一つの分類は、どちらか一方だけで書くので、同じ遷移が、二つの書き方で並ぶことはない。model を決めるときに、
+     *   印から効果の宣言への書き直しが要る
+     * @adr.alternative 状態遷移図を描いた時点で、フィールドのない model と、その置き場と、効果の宣言を、仕様に書く: 言語にも語彙にも
+     *   足すものはない。描く人が決めていない model と置き場が、仕様に現れ、決めたものと、仮に置いたものの見分けが付かない
+     * @adr.alternative model を決めるまで、遷移を仕様に書かない: 描いた遷移が、仕様に残らない。漏れの検査（入る遷移のない状態など）も、
+     *   model を決めるまで、できない
+     */
+    @adr.accepted
+    DESIGN_ADR47;
+
+    /**
+     * 語彙 `statemachine` の印で遷移を書いた、対象のない分類（決定 DESIGN_ADR47）に、後から決める対象は、model に限らない。効果の宣言で
+     * 遷移を書ける分類の対象の、どれでもよい: 型（値の分類。`classify Standing of Order`）と、置き場の状態（状態の分類。
+     * `classify Checkout of carts, orders`）。対象を決めたら、分類の対象を、それに替え、遷移を、効果の宣言に書き直し、語彙 `statemachine`
+     * の印を外す: 型なら、行の引数の `on`（移る前の状態）と、宛先の後ろの `as`（移った先の状態）。置き場の状態なら、その分類を宛先にした
+     * 効果。op を対象にした分類（その op が返した値の分類）は、遷移を持たないので、対象にしない。
+     *
+     * @adr.context 決定 DESIGN_ADR47 は、後から決める対象を「状態を持つ model」と言っていた。状態遷移図が描く状態には、一つの model の
+     *   一行の状態（注文の段階）のほかに、二つ以上の置き場にまたがる状態（カートと注文にまたがる、購入の手続き）がある。後者は、
+     *   model 一つを対象にした分類では、書けない
+     * @adr.consequence 状態遷移図は、対象を決めるときに、型か、置き場の状態かを選ぶ。書き直す先の、効果の宣言の形は、選んだ対象で違う
+     * @adr.alternative 後から決める対象を、model だけにする: 二つ以上の置き場にまたがる状態の遷移を、対象を決めた後の仕様に、書き直せない
+     */
+    @adr.amends(Decision000.DESIGN_ADR47)
+    @adr.accepted
+    DESIGN_ADR48;
   }
 }

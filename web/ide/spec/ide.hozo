@@ -1,15 +1,11 @@
 // IDE は、エンジニアでない人が、プロジェクトを開いて設計する道具（VS Code などは「エディタ」と呼び、IDE とは呼ばない）。
-// IDE の場の、概念の水準のユースケース。場は、担い手によらず、記述の場とレビューの場に分ける（決定 WEBIDE_ADR1）。
-// 次の段で、それぞれの場に、合う作図と設計の手法を一つずつ入れて、ユースケースを細かくし、担い手（@prd.usecase.of）を付ける。
-// 引数と戻り値の model は、形をまだ決めていない。
 
 /** 記述の場: 設計として書く作図と設定。描くこと、書くことが、そのまま仕様を足す、直す */
 namespace hozo.ide.authoring {
   /** 設計図: 設計として書く作図（設計の手法の図） */
   export model DesignDiagram {}
-  /** 設定項目 */
   export model Settings {}
-  /** 設計図か設定項目への、一つの編集 */
+  /** 設定項目への、一つの編集 */
   export model Edit {}
   /** 二つの版の差 */
   export model Difference {}
@@ -18,19 +14,13 @@ namespace hozo.ide.authoring {
   /** 図に残すコメント */
   export model Comment {}
 
-  /** 設定項目を編集する */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
   export fn editSettings(settings: Settings, edit: Edit): Settings;
-  /** 設計図を追加する */
-  export fn addDiagram(): DesignDiagram;
-  /** 設計図を削除する */
-  export fn removeDiagram(diagram: DesignDiagram);
-  /** 設計図を編集する */
-  export fn editDiagram(diagram: DesignDiagram, edit: Edit): DesignDiagram;
-  /** 設計図の修正差分を見比べる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn diffDiagram(diagram: DesignDiagram): Difference;
-  /** 設計図を複数見比べる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn compareDiagrams(diagrams: DesignDiagram[]): Comparison;
-  /** 設計図にコメントを残す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn commentOnDiagram(diagram: DesignDiagram, comment: Comment);
 }
 
@@ -44,23 +34,423 @@ namespace hozo.ide.review {
   export model Finding {}
 
   /** 設計の形を見る */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn see(): ReviewDiagram;
-  /** レビューの図から設計を参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn toDesign(diagram: ReviewDiagram): hozo.ide.authoring.DesignDiagram[];
-  /** 設計からレビューの図を参照する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn fromDesign(diagram: hozo.ide.authoring.DesignDiagram): ReviewDiagram[];
-  /** レビューの図を複数見比べる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn compareDiagrams(diagrams: ReviewDiagram[]): hozo.ide.authoring.Comparison;
-  /** レビューの図の修正差分を見比べる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn diffDiagram(diagram: ReviewDiagram): hozo.ide.authoring.Difference;
-  /** レビューの図にコメントを残す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn commentOnDiagram(diagram: ReviewDiagram, comment: hozo.ide.authoring.Comment);
-  /** レビューの図の閲覧範囲を、特定のスコープに絞り込む */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn narrow(diagram: ReviewDiagram, scope: Scope): ReviewDiagram;
-  /** 絞り込む条件を保存する */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn saveScope(scope: Scope);
   /** 設計の漏れを検査する: 検査器が名指せる漏れ（error、warning）を、レビューの図の上で確かめる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
   export fn inspect(diagram: ReviewDiagram): Finding[];
   /** 設計のミスを探す: 人が、レビューの図（例外の行き先など、計算で分かるもの）を読み、考えていなかったことを見つける */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer)
   export fn search(diagram: ReviewDiagram): Finding[];
+}
+
+namespace hozo.ide {
+  classify Actor of never {
+    /** IDE で設計する人 */
+    @prd.actor.human Designer;
+    /** 設計を読み、漏れとミスを探す人 */
+    @prd.actor.human Reviewer;
+    /** 設計を読んで、実装する者。人のことも、AI のことも、ある */
+    @prd.actor.human @prd.actor.ai Developer;
+    /** 設計を手伝う AI のエージェント */
+    @prd.actor.ai Assistant;
+  }
+}
+
+namespace hozo.ide.authoring.drafting {
+  /** 設計に足す案の一つ: 要求、決定、担い手、設計図のどれか */
+  export model Proposal {}
+
+  /** 議事録やメモから、設計の案を起こす */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn draft(source: string): Proposal[];
+  /** 案を採り、設計に入れる */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn acceptProposal(proposal: Proposal);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn rejectProposal(proposal: Proposal);
+}
+
+namespace hozo.ide.authoring.requirements {
+  export model Requirement {}
+  export model RequirementList {}
+  /** op、model、状態、効果、read、例外のどれか */
+  export model DesignElement {}
+  export model Category {}
+  export model DesignSummary {}
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addRequirement(list: RequirementList, text: string): Requirement;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editRequirement(requirement: Requirement, text: string): Requirement;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editRequirementDescription(requirement: Requirement, description: string): Requirement;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn retireRequirement(requirement: Requirement, replacedBy: Requirement[]);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn linkToRequirement(requirement: Requirement, element: DesignElement);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn unlinkFromRequirement(requirement: Requirement, element: DesignElement);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addCategory(list: RequirementList, name: string): Category;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameCategory(category: Category, name: string): Category;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editCategoryDescription(category: Category, description: string): Category;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn moveToCategory(requirement: Requirement, category: Category);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn searchRequirements(list: RequirementList, query: string): Requirement[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toDesign(requirement: Requirement): DesignElement[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toRequirement(diagram: hozo.ide.authoring.DesignDiagram): Requirement[];
+
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn summarizeDesign(requirement: Requirement): DesignSummary;
+  /** 言葉が違っても、意味で探す */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn askRequirements(list: RequirementList, question: string): Requirement[];
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn findSimilar(requirement: Requirement): Requirement[];
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn findConflicts(list: RequirementList): Requirement[][];
+  /** あいまいな言葉、確かめられない言い方を指摘する */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn reviewWording(requirement: Requirement): hozo.ide.review.Finding[];
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestCategory(requirement: Requirement): Category[];
+  /** 要求を満たしそうな設計の要素の候補 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestLinks(requirement: Requirement): DesignElement[];
+}
+
+namespace hozo.ide.review.requirements {
+  /** 要求ごとの、指している設計と、要求のテストの入れ物 */
+  export model Traceability {}
+  /** 入れ物の中のテストが、走ったか、通ったか */
+  export model RequirementTestStatus {}
+
+  @prd.usecase.of(hozo.ide.Actor.Reviewer)
+  export fn trace(scope: hozo.ide.review.Scope): Traceability;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findUnreferenced(scope: hozo.ide.review.Scope): hozo.ide.authoring.requirements.Requirement[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn testStatus(scope: hozo.ide.review.Scope): RequirementTestStatus;
+}
+
+namespace hozo.ide.authoring.decisions {
+  export model Decision {}
+  export model DecisionList {}
+  export model Alternative {}
+
+  /** 提案の状態で入る */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addDecision(list: DecisionList, text: string): Decision;
+  /** 提案の間だけ、直せる */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editDecision(decision: Decision, text: string): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editContext(decision: Decision, context: string): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editConsequence(decision: Decision, consequence: string): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addAlternative(decision: Decision, text: string): Alternative;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editAlternative(alternative: Alternative, text: string): Alternative;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeAlternative(alternative: Alternative);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn accept(decision: Decision): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn reject(decision: Decision): Decision;
+  /** 認めた、却下した言葉がある所（Slack の会話など、読む人の開ける所）の URL を貼る */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn attachDiscussion(decision: Decision, url: string): Decision;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn deprecate(decision: Decision): Decision;
+  /** 決定を覆す: 新しい決定を足し、古い決定を置き換え済みにする */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn supersede(decision: Decision, text: string): Decision;
+  /** 決定の一部を直す新しい決定を足す。古い決定は、直された部分のほかは効いたまま */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn amend(decision: Decision, text: string): Decision;
+  /** 決定をケースごと消し、それを指す所をなくす */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeDecision(decision: Decision);
+  /** 宣言の形を決めた決定として結ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn linkToDecision(decision: Decision, element: hozo.ide.authoring.requirements.DesignElement);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn unlinkFromDecision(decision: Decision, element: hozo.ide.authoring.requirements.DesignElement);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn searchDecisions(list: DecisionList, query: string): Decision[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toDesign(decision: Decision): hozo.ide.authoring.requirements.DesignElement[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toDecision(diagram: hozo.ide.authoring.DesignDiagram): Decision[];
+
+  /** 言葉が違っても、意味で探す */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn askDecisions(list: DecisionList, question: string): Decision[];
+  /** 経緯や当時の作業を知らない人が、それだけで読めるかを指摘する */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn reviewDecisionText(decision: Decision): hozo.ide.review.Finding[];
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn findConflictingDecisions(list: DecisionList): Decision[][];
+  /** 新しい決定が、置き換えるか、一部を直しそうな決定の候補 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestSuperseded(decision: Decision): Decision[];
+  /** 決定が効きそうな設計の要素の候補 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestLinks(decision: Decision): hozo.ide.authoring.requirements.DesignElement[];
+}
+
+namespace hozo.ide.review.decisions {
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findProposed(scope: hozo.ide.review.Scope): hozo.ide.authoring.decisions.Decision[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn history(decision: hozo.ide.authoring.decisions.Decision): hozo.ide.authoring.decisions.Decision[];
+}
+
+namespace hozo.ide.authoring.actors {
+  export model Actor {}
+  export model ActorList {}
+  /** 担い手を分ける軸。人間、ボット、AI の種類は、初めからある軸 */
+  export model Classification {}
+  /** 分類の付いていない担い手を許すか、など */
+  export model ClassificationOptions {}
+  /** 軸の中の、一つの分類（種類の軸なら、人間） */
+  export model ActorClass {}
+  /** 担い手の、一つの操作の op */
+  export model Usecase {}
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addActor(list: ActorList, name: string, kind: ActorClass): Actor;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameActor(actor: Actor, name: string): Actor;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editActorDescription(actor: Actor, description: string): Actor;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeActor(actor: Actor);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addClassification(list: ActorList, name: string): Classification;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameClassification(classification: Classification, name: string): Classification;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn setClassificationOptions(classification: Classification, options: ClassificationOptions): Classification;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addActorClass(classification: Classification, name: string): ActorClass;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameActorClass(actorClass: ActorClass, name: string): ActorClass;
+  /** 同じ軸の分類が付いていれば、替える */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn assignActorClass(actor: Actor, actorClass: ActorClass);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn unassignActorClass(actor: Actor, actorClass: ActorClass);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn assignToUsecase(actor: Actor, usecase: Usecase);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn unassignFromUsecase(actor: Actor, usecase: Usecase);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toUsecases(actor: Actor): Usecase[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toActors(diagram: hozo.ide.authoring.DesignDiagram): Actor[];
+
+  /** その担い手に、足りていなそうなユースケースの案 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestUsecases(actor: Actor): Usecase[];
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestActorClasses(actor: Actor): ActorClass[];
+  /** ユースケースを行いそうな担い手の候補 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestActors(usecase: Usecase): Actor[];
+}
+
+namespace hozo.ide.review.actors {
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findWithoutUsecase(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Actor[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findWithoutActor(scope: hozo.ide.review.Scope): hozo.ide.authoring.actors.Usecase[];
+}
+
+namespace hozo.ide.authoring.board {
+  /** 作図する、一枚の場。図は、ちょうど一つのボードの中にある */
+  export model Board {}
+  /** ボードをまとめる入れ物 */
+  export model Folder {}
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn addBoard(folder: Folder, name: string): Board;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn openBoard(board: Board): Board;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn renameBoard(board: Board, name: string): Board;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn editBoardDescription(board: Board, description: string): Board;
+  /** 中の図は、作図の情報（作図のデコレータ）ごと消える。図が表していた設計も消すかは、選ぶ。残した設計は、どのボードにも属さない */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeBoard(board: Board, withDesign: boolean);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn searchBoards(query: string): Board[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn addFolder(parent: Folder, name: string): Folder;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn renameFolder(folder: Folder, name: string): Folder;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn moveBoard(board: Board, destination: Folder);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeFolder(folder: Folder, withDesign: boolean);
+}
+
+namespace hozo.ide.review.board {
+  /** どのボードにも属さない設計を探す */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findOffBoard(scope: hozo.ide.review.Scope): hozo.ide.authoring.requirements.DesignElement[];
+}
+
+namespace hozo.ide.authoring.eventstorming.board {
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addEvent(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.eventstorming.Event;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn moveEvent(event: hozo.ide.authoring.eventstorming.Event, destination: hozo.ide.authoring.board.Board);
+  /** どのボードにも属さない設計（起きたことにあたる、分類のケース）を、起きたこととして、ボードに描く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn drawFromDesign(board: hozo.ide.authoring.board.Board, element: hozo.ide.authoring.requirements.DesignElement): hozo.ide.authoring.eventstorming.Event;
+}
+
+namespace hozo.ide.authoring.eventstorming {
+  /** 起きたこと */
+  export model Event {}
+  /** 後で必ず行う反応 */
+  export model Policy {}
+  /** 待つ状態のまま、長さがたったら、起きたことを起こす決まり */
+  export model Timeout {}
+
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn renameEvent(event: Event, name: string): Event;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn editEventDescription(event: Event, description: string): Event;
+  /** 作図の情報は消える。図が表していた設計も消すかは、選ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeEvent(event: Event, withDesign: boolean);
+  /** 起きたことが運ぶ値の型を選ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn setPayload(event: Event, payload: hozo.ide.authoring.requirements.DesignElement): Event;
+  /** 成功したら、その起きたことを起こす効果を結ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn linkRaisingEffect(event: Event, raising: hozo.ide.authoring.requirements.DesignElement);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn unlinkRaisingEffect(event: Event, raising: hozo.ide.authoring.requirements.DesignElement);
+  /** 起きたことに、後で必ず行う反応の fn を当てる */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn addPolicy(event: Event, reaction: hozo.ide.authoring.requirements.DesignElement): Policy;
+  /** 反応するのを、その状態のときだけにする */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn setPolicyCondition(policy: Policy, standing: hozo.ide.authoring.requirements.DesignElement): Policy;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removePolicy(policy: Policy);
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn setTimeout(event: Event, duration: string, waiting: hozo.ide.authoring.requirements.DesignElement): Timeout;
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeTimeout(timeout: Timeout);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toDesign(event: Event): hozo.ide.authoring.requirements.DesignElement[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toEvents(diagram: hozo.ide.authoring.DesignDiagram): Event[];
+
+  /** 足りていなそうな、起きたことの案 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestEvents(board: hozo.ide.authoring.board.Board): Event[];
+  /** 起きたことに、要りそうな反応の案 */
+  @prd.usecase.of(hozo.ide.Actor.Assistant)
+  export fn suggestPolicies(event: Event): Policy[];
+}
+
+namespace hozo.ide.review.eventstorming {
+  /** コマンド、起きたこと、反応を、起きる順に並べた図 */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn timeline(scope: hozo.ide.review.Scope): hozo.ide.review.ReviewDiagram;
+  /** 起こす効果も、時間の決まりもない、起きたこと */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findNeverRaised(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findWithoutPolicy(scope: hozo.ide.review.Scope): hozo.ide.authoring.eventstorming.Event[];
+}
+
+namespace hozo.ide.authoring.statetable.board {
+  /** 状態を持つもの（型か、置き場の状態）は、決めずに作れる */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn addStateMachine(board: hozo.ide.authoring.board.Board, name: string): hozo.ide.authoring.statetable.StateMachine;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn moveStateMachine(machine: hozo.ide.authoring.statetable.StateMachine, destination: hozo.ide.authoring.board.Board);
+  /** どのボードにも属さない設計（状態の分類）を、状態遷移図として、ボードに描く */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn drawFromDesign(board: hozo.ide.authoring.board.Board, element: hozo.ide.authoring.requirements.DesignElement): hozo.ide.authoring.statetable.StateMachine;
+}
+
+namespace hozo.ide.authoring.statetable {
+  /** 一つの状態の分類と、その遷移。ボードでは状態遷移図で見て、編集のあいだは表で開く */
+  export model StateMachine {}
+  /** 状態遷移図を編集する表: 行は状態、列は遷移 */
+  export model Table {}
+  export model State {}
+  /** どの状態から、どの状態へ、何という名前で移るか。初めの状態へ入る遷移には、移る前の状態がない */
+  export model Transition {}
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn renameStateMachine(machine: StateMachine, name: string): StateMachine;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn editStateMachineDescription(machine: StateMachine, description: string): StateMachine;
+  /** 状態を持つもの（型か、置き場の状態）を決める、替える。決めると、遷移は、効果の宣言に書き直される */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn setTarget(machine: StateMachine, target: hozo.ide.authoring.requirements.DesignElement): StateMachine;
+  /** 作図の情報は消える。図が表していた設計も消すかは、選ぶ */
+  @prd.usecase.of(hozo.ide.Actor.Designer)
+  export fn removeStateMachine(machine: StateMachine, withDesign: boolean);
+
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn openAsTable(machine: StateMachine): Table;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn addState(table: Table, name: string): State;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn renameState(standing: State, name: string): State;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn editStateDescription(standing: State, description: string): State;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn removeState(standing: State);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn addTransition(table: Table, before: State[], after: State, name: string): Transition;
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Assistant)
+  export fn removeTransition(transition: Transition);
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toDesign(standing: State): hozo.ide.authoring.requirements.DesignElement[];
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn toStateMachines(diagram: hozo.ide.authoring.DesignDiagram): StateMachine[];
+}
+
+namespace hozo.ide.review.statetable {
+  /** 入る遷移のない状態 */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findUnreachable(machine: hozo.ide.authoring.statetable.StateMachine): hozo.ide.authoring.statetable.State[];
+  /** 出る遷移のない状態。終わりの状態か、遷移の書き忘れ */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findWithoutExit(machine: hozo.ide.authoring.statetable.StateMachine): hozo.ide.authoring.statetable.State[];
+  /** 状態を持つものを、まだ決めていない状態遷移図 */
+  @prd.usecase.of(hozo.ide.Actor.Designer, hozo.ide.Actor.Reviewer, hozo.ide.Actor.Developer)
+  export fn findWithoutTarget(scope: hozo.ide.review.Scope): hozo.ide.authoring.statetable.StateMachine[];
 }
