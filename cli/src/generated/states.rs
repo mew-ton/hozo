@@ -10,7 +10,7 @@ pub trait FilesState {
     fn is_empty(&self) -> Result<bool, hozo_runtime::Error>;
     /// get は問い合わせ（形 list で決まる）: hozo.cli.files の値。すべての要素を、足した順に。
     fn get(&self) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
-    /// config_file は問い合わせ（read hozo.cli.configFile）: 作業ディレクトリの `hozo.toml`。なければ、ない
+    /// config_file は問い合わせ（read hozo.cli.configFile）: 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #620
     fn config_file(&self) -> Result<Option<hozo_common::generated::SourceFile>, hozo_runtime::Error>;
     /// source_files は問い合わせ（read hozo.cli.sourceFiles）: glob のどれかに合うファイル。パスの辞書順
     fn source_files(&self, patterns: &Vec<String>) -> Result<Vec<hozo_common::generated::SourceFile>, hozo_runtime::Error>;

@@ -69,10 +69,10 @@ namespace hozo.cli {
     Passed;
   }
 
-  /** 作業ディレクトリの下の、普通のファイル */
+  /** 作業ディレクトリの下の、普通のファイル。名前か中身が UTF-8 でないファイルは、未決: #619 */
   state files: list<hozo.common.SourceFile>;
 
-  /** 作業ディレクトリの `hozo.toml`。なければ、ない */
+  /** 作業ディレクトリの `hozo.toml`。なければ、ない。シンボリックリンクとディレクトリは、未決: #620 */
   read fn configFile(): hozo.common.SourceFile? reads files;
 
   /**
