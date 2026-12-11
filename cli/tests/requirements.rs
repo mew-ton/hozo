@@ -510,6 +510,24 @@ impl Requirements for Cli {
         );
 
         t.case(
+            "glob は、照らす前に、./ と、余分な / と、a/.. を畳む",
+            || {
+                let p = Project::new();
+                p.file(
+                    "hozo.toml",
+                    "[hozo]\nsources = [\"./spec//*.hozo\", \"x/../lib/./b.hozo\", \"./top.hozo\"]\n",
+                )
+                .file("spec/a.hozo", "")
+                .file("lib/b.hozo", "")
+                .file("lib/c.hozo", "")
+                .file("top.hozo", "")
+                .file("x/d.hozo", "");
+                p.build(vec![])
+                    .assert_parsed_paths(&["lib/b.hozo", "spec/a.hozo", "top.hozo"]);
+            },
+        );
+
+        t.case(
             "glob が ** だけなら、作業ディレクトリの下の、すべてのファイルに合う",
             || {
                 let p = Project::new();
@@ -640,20 +658,14 @@ impl Requirements for Cli {
             ),
             (
                 "コードが MAN_REQ で始まる warning だけ",
-                vec![coded(Warning, "MAN_REQ1"), coded(Warning, "CFG_REQ1")],
+                vec![coded(Warning, "MAN_REQ1"), coded(Warning, "MAN_REQ6")],
             ),
         ];
         let misconfigured: &[(&str, Vec<Diagnostic>)] = &[
             ("CFG_REQ3 の error", vec![coded(Error, "CFG_REQ3")]),
             ("MAN_REQ1 の error", vec![coded(Error, "MAN_REQ1")]),
-            (
-                "CFG_REQ10 の error（CFG_REQ1 では、ない）",
-                vec![coded(Error, "CFG_REQ10")],
-            ),
-            (
-                "CFG_REQ19 の error（CFG_REQ1 では、ない）",
-                vec![coded(Error, "CFG_REQ19")],
-            ),
+            ("CFG_REQ10 の error", vec![coded(Error, "CFG_REQ10")]),
+            ("CFG_REQ19 の error", vec![coded(Error, "CFG_REQ19")]),
             ("MAN_REQ6 の error", vec![coded(Error, "MAN_REQ6")]),
             (
                 "ほかの error の後ろの CFG_REQ24 の error",
@@ -664,28 +676,19 @@ impl Requirements for Cli {
                 ],
             ),
             (
-                "CFG_REQ1 の error と、CFG_REQ5 の error",
-                vec![coded(Error, "CFG_REQ1"), coded(Error, "CFG_REQ5")],
-            ),
-            (
                 "MAN_REQ2 の error と、ほかの error",
                 vec![coded(Error, "MAN_REQ2"), coded(Error, "TYPE_REQ1")],
             ),
         ];
         let failed: &[(&str, Vec<Diagnostic>)] = &[
             ("SYN_REQ3 の error", vec![coded(Error, "SYN_REQ3")]),
-            ("CFG_REQ1 の error だけ", vec![coded(Error, "CFG_REQ1")]),
-            (
-                "CFG_REQ1 の error と、ほかの error",
-                vec![coded(Error, "CFG_REQ1"), coded(Error, "RES_REQ1")],
-            ),
             (
                 "CFG_REQ3 の warning と、ほかの error",
                 vec![coded(Warning, "CFG_REQ3"), coded(Error, "SYN_REQ3")],
             ),
             (
-                "MAN_REQ1 の warning と、CFG_REQ1 の error",
-                vec![coded(Warning, "MAN_REQ1"), coded(Error, "CFG_REQ1")],
+                "MAN_REQ1 の warning と、ほかの error",
+                vec![coded(Warning, "MAN_REQ1"), coded(Error, "RES_REQ1")],
             ),
             (
                 "コードが CFG_REQ で始まらない error（GOCFG_REQ3）",
