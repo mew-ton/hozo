@@ -1,9 +1,9 @@
-// language（言語と、本体とプラグインの間の約束）の決定の記録（LANG_ADR400〜LANG_ADR490）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
+// language（言語と、本体とプラグインの間の約束）の決定の記録（LANG_ADR400〜LANG_ADR492）。名前空間 hozo.decisions。書き方は plugins/design/spec/adr.hozo の頭のコメント。
 // 決定の置き場と、番号と、指し方の決まりは、リポジトリのルートの spec/decisions/README.md。
 // コードには、ならない（hozo.toml の単位の対象ではない）。
 
 namespace hozo.decisions {
-  /** language（言語と、本体とプラグインの間の約束）の決定。LANG_ADR400〜LANG_ADR490 */
+  /** language（言語と、本体とプラグインの間の約束）の決定。LANG_ADR400〜LANG_ADR492 */
   classify Decision400 of never {
     /**
      * 決して値を返さない op を宣言できる（`op unauthorized(): never throws Unauthorized;`）。例外を一つ投げる葉で、どの型のアームにも、どの型の `return` にも書ける
@@ -3176,5 +3176,78 @@ namespace hozo.decisions {
     @adr.amends(Decision400.LANG_ADR463)
     @adr.proposed
     LANG_ADR490;
+
+    /**
+     * `export` の宣言が、別のプロジェクトに見せる宣言は、どれも、`export` を持つ。持たなければ、言語の検査が断る（`Rule.NS_REQ6`）。
+     *
+     * | `export` の宣言 | 見せる宣言 |
+     * |---|---|
+     * | op | 引数と戻り値の型。op の例外（本体の呼び出しと、デコレータから決まるものを含む。`Signature.exceptions`）。op が行う効果と、読む `read`（`Signature.effects`、`Signature.reads`）の、引数と結果の型、宛先の状態の型、遷移の分類 |
+     * | model | フィールドの型、インデックスのキーと値の型、元の model（`extends`） |
+     * | scalar | 元の型 |
+     * | union | アームの型 |
+     * | exception | 引数の型 |
+     * | 分類 | 対象の型（対象が op なら、その op）、ケースの `as` の型 |
+     * | デコレータ | 引数の型、節（`throws`、`catches`）の例外。別名なら、指すデコレータ |
+     *
+     * 見せる宣言に、数えないもの:
+     *
+     * - op が、配線の中で呼ぶ op と、その op だけが使う型。
+     * - 効果、`read`、状態そのもの（`export` を付けられない。決定 LANG_ADR463）。数えるのは、その引数、結果、状態の型と、遷移の分類。
+     * - 宣言に付いたデコレータ（適用）。
+     * - 語彙の宣言（標準の語彙と、プラグインが配る語彙）と、はじめから宣言されている型（`string` など）。語彙は、読む側のプロジェクトも、
+     *   自分の設定（`hozo.toml` の `vocabularies`）で読む。
+     *
+     * ```
+     * namespace analyzer {
+     *   export model SourceFile { path: string; content: string; }
+     *   export model Parsed { namespaces: string[]; }
+     *   model Position { line: int; }
+     *   export exception Broken(at: Position);
+     *   model Token { text: string; }
+     *
+     *   fn scan(f: SourceFile): Token[];
+     *   fn parse(ts: Token[]): Parsed throws Broken;
+     *
+     *   export fn build(f: SourceFile): Parsed {
+     *     val ts = scan(f);
+     *     return parse(ts);
+     *   }
+     * }
+     * ```
+     *
+     * この例は、`Position` で断られる: `export` の例外 `Broken` の、引数の型。`build` が見せるのは、`SourceFile`、`Parsed`、`Broken`。`scan`、
+     * `parse`、`Token` は、`build` が配線の中で使うだけなので、`export` は要らない。
+     *
+     * 診断は、`export` のない宣言ごとに一つ。位置は、その宣言の名前で、メッセージに、それを見せている `export` の宣言を一つ示す。
+     *
+     * @adr.context 型とデコレータの `export` は、別のプロジェクトに見せる印で、`export` の op は、別のプロジェクトからも見える
+     *   （決定 LANG_ADR463）。`export` の op が、`export` のない型を、引数、戻り値、例外に使うときの扱いは、決まっていなかった: 読む側の
+     *   プロジェクトは、その op を呼べても、引数や結果の型を、名前で書けない。
+     * @adr.consequence 別のプロジェクトから見えるものは、宣言の `export` の印だけで決まる。`export` の op を持つ仕様は、その op が見せる
+     *   型、例外、分類に、`export` を書く。`export` の別名が、`export` のないデコレータを指す仕様も、断られる。
+     * @adr.alternative `export` の op が使う型は、`export` がなくても、別のプロジェクトから見えるものとする: 見えるものを知るのに、op の
+     *   引数、戻り値、例外を、辿ることになる。型の `export` は、op が使わない型を見せるときにだけ、意味を持つ
+     * @adr.alternative 断らず、見えないままにする: 誤りが、宣言したプロジェクトではなく、読む側のプロジェクトで出る
+     * @adr.alternative op が配線の中で呼ぶ op と、その op が使う型にも、`export` を求める: 別のプロジェクトは、op の中の呼び出しを
+     *   見ない。プロジェクトの中だけの op と型に、`export` が広がる
+     */
+    @adr.amends(Decision400.LANG_ADR463)
+    @adr.proposed
+    LANG_ADR491;
+
+    /**
+     * IR は、宣言の `export` を、宣言ごとの `exported`（真偽）で運ぶ。持つのは、`export` を付けられる宣言: `Op`、`Model`、`Scalar`、`Union`、
+     * `Exception`、`Classify`、`Decorator`。`export` を付けられない宣言（`State`、`Effect`、`Read`）は、持たない。IR の版は、0.35。
+     *
+     * @adr.context IR が `export` を運ぶのは、op だけだった（`Op.exported`）。型とデコレータの `export`（決定 LANG_ADR463、LANG_ADR490）は、
+     *   構文木にだけあり、IR を読む検査（`Rule.NS_REQ6`。決定 LANG_ADR491）と、プラグインからは、見えなかった。
+     * @adr.consequence IR を読む検査とプラグインは、どの宣言が、別のプロジェクトに見えるかを、`exported` で知る。IR の JSON の、上の
+     *   六つの種類の宣言に、鍵 `exported` が増える。
+     * @adr.alternative `export` の宣言の名前の一覧を、`Program` に一つ持つ: 宣言を見ている所から、別の一覧を引くことになる。op の
+     *   `Op.exported` と、形が二つになる
+     */
+    @adr.proposed
+    LANG_ADR492;
   }
 }

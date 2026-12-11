@@ -48,6 +48,14 @@ namespace hozo.diagnostics {
     NS_REQ5;
 
     /**
+     * `export` の宣言が、別のプロジェクトに見せる宣言は、どれも、`export` を持つ。
+     *
+     * 見せる宣言は、`main/docs/check.md`「op の宣言と本体」の「export」の表。`export` の宣言が見せる宣言に、`export` のないものがある仕様は、断る。
+     */
+    @checkedBy(hozo.compiler.verify)
+    NS_REQ6;
+
+    /**
      * 型の位置の名前は UpperCamelCase、実行・適用されるものの名前は lowerCamelCase。
      *
      * 次のどれかに当たる仕様は、断らずに、warning を返す。
@@ -1704,6 +1712,11 @@ namespace hozo.diagnostics {
   @prd.ref(Rule.NS_REQ5)
   @error(Rule.NS_REQ5)
   exception ForeignReadOrEffectCalled;
+
+  /** 位置は、`export` のない宣言の名前。その宣言ごとに、一つ。メッセージに、それを見せている `export` の宣言を一つと、見せ方（引数の型、例外など）を示す */
+  @prd.ref(Rule.NS_REQ6)
+  @error(Rule.NS_REQ6)
+  exception ExportShowsUnexported;
 
   /** 位置は、その名前 */
   @prd.ref(Rule.NAME_REQ1)
