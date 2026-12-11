@@ -3147,7 +3147,8 @@ namespace hozo.decisions {
      * 書くデコレータ、別名のデコレータ。意味は、どの形でも同じで、別のプロジェクトに見せる印（決定 LANG_ADR463）。同じプロジェクトの
      * 中では、`export` の有無に関わらず、どのデコレータも、修飾すれば、どの名前空間からも参照できる。
      *
-     * 書く位置は、`decorator` の直前。核の印（`@repeatable`、`@hint`、`@entry`）は、その前に書く。
+     * 書く位置は、`decorator` の直前。核の印を付けられる形（`main/docs/grammar.md`「decorator の宣言」）では、核の印を、`export` の
+     * 前に書く（`@hint export decorator required for model;`）。
      *
      * ```
      * namespace shop {
@@ -3160,12 +3161,17 @@ namespace hozo.decisions {
      *
      * @adr.context 決定 LANG_ADR463 は、`export` を付けられるデコレータの宣言を、`decorator fn` と書いていた。`for` の形
      *   （`decorator required for model;`）と、別名（`decorator noted = note("確かめた");`）の前に `export` を書くと、構文エラー
-     *   （SYN_REQ3）だった。別のプロジェクトは、相手の、型や状態に付けるデコレータと、別名のデコレータを、使えなかった。
-     * @adr.consequence `export` の model に付いているデコレータを、宣言したプロジェクトが `export` すれば、読む側のプロジェクトが、
-     *   自分の宣言にも付けられる。`export` の別名が指すデコレータに `export` が要るかは、この決定は、決めない（別のプロジェクトの
-     *   定義を読む仕組みを置くときに決める。決定 MAIN_ADR387）。
-     * @adr.alternative `export` を付けられるのは、`decorator fn` だけにする: 型や状態に付けるデコレータを、別のプロジェクトに見せる
-     *   には、語彙のプラグインにして配ることになり、プロジェクトの中で宣言したデコレータを、そのまま見せられない
+     *   （SYN_REQ3）だった。別のプロジェクトに見せる印（`hozo.toml` の `projects` で読む側に見える。決定 MAIN_ADR387）を、付ける先を
+     *   `for` で書くデコレータと、別名のデコレータには、付けられなかった。
+     * @adr.consequence `for` の形と、別名の前の `export` は、構文エラー（SYN_REQ3）でない。`export` を書けない宣言は、`state`、
+     *   `read fn`、`effect fn`、`ambient`、`namespace`、`bind`（`main/docs/grammar.md`「ファイルと宣言」）。決定 LANG_ADR463 の
+     *   「デコレータの宣言（`decorator fn`）」は、デコレータの宣言の三つの形に広がり、LANG_ADR463 の、ほかの部分（型の `export`、
+     *   `read fn`、`effect fn`、`ambient fn` に付けられないこと）は、変わらない。`export` の model に付いているデコレータを、宣言した
+     *   プロジェクトが `export` すれば、読む側のプロジェクトが、自分の宣言にも付けられる。`export` の別名が、`export` のない
+     *   デコレータを指すときの扱い: 未決: #251。
+     * @adr.alternative `export` を付けられるのは、`decorator fn` だけにする: 付ける先を `for` で書くデコレータと、別名のデコレータを、
+     *   別のプロジェクトに見せるには、語彙のプラグインにして配ることになり、プロジェクトの中で宣言したデコレータを、そのまま
+     *   見せられない
      */
     @adr.amends(Decision400.LANG_ADR463)
     @adr.proposed
