@@ -77,7 +77,7 @@ namespace hozo.decisions {
     GOVALID_ADR8;
 
     /**
-     * 正規表現（`@valid.pattern`）の解釈には、Go の標準ライブラリ `regexp` を用いる（決定 LANG_ADR490）。
+     * 正規表現（`@valid.pattern`）の解釈には、Go の標準ライブラリ `regexp` を用いる（決定 LANG_ADR491）。
      *
      * @adr.context `go-valid` は、`@valid.pattern` を、標準ライブラリの `regexp` で当てていて、要求の表
      *   （`plugins/go-valid/spec/go-valid.hozo` の `Requirement.GOVALID_REQ5`）の行に、そう書いていたが、何で解釈するかを決めた決定は、

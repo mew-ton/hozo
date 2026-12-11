@@ -2975,3 +2975,13 @@ func TestExport(t *testing.T) {
 		t.Error("export のない model: Export = true")
 	}
 }
+
+// export は、デコレータの宣言の、for の形と、別名にも付く（main/docs/grammar.md「ファイルと宣言」）。
+func TestExportDecoratorForms(t *testing.T) {
+	if d := firstDecl[*ast.DecoratorDecl](t, "@hint export decorator a(x: string) for model;"); !d.Export || !d.Hint || d.Fn || len(d.For) != 1 {
+		t.Errorf("for: Export = %v, Hint = %v, Fn = %v, For = %+v", d.Export, d.Hint, d.Fn, d.For)
+	}
+	if d := firstDecl[*ast.DecoratorDecl](t, `export decorator a = b("x");`); !d.Export || d.Alias == nil {
+		t.Errorf("別名: Export = %v, Alias = %+v", d.Export, d.Alias)
+	}
+}
