@@ -2172,7 +2172,7 @@ namespace hozo.decisions {
      * @adr.consequence 境界を持つ相乗りの出力は、確かめを呼ばない。値を作る所に差し込むものが増えても、境界の出力は変わらない。境界が知るのは、
      *   `build` が返す誤りの型 `hozo_runtime::ValidationError` だけ。model の構造体のフィールドは公開のままで、人のコードは、構造体の式でも値を
      *   作れる（そのときは、確かめが走らない）。入れ子の値（フィールドの model、scalar、union）は、`build` を通さず、外側の値の `Validate` が辿って
-     *   確かめる。フィールドの既定値を入れる関数は、出さない（決定 MAIN_ADR317: 既定値は、言語にない）
+     *   確かめる。フィールドの既定値を入れる関数は、出さない（決定 LANG_ADR405: 既定値は、言語にない）
      * @adr.alternative 境界が、作った値に `hozo_runtime::Validate::validate` を呼ぶ（決定 RUST_ADR78 の、境界についての箇条）: 決定 LANG_ADR139 が
      *   採らなかった形で、境界が、確かめの手順を持つ
      * @adr.alternative 下書きの型を作らず、model の構造体の式を下書きとみなし、トレイトの関数で仕上げる（`hozo_runtime::Build::build(User { … })`）:

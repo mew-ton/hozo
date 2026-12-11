@@ -9,7 +9,7 @@ import (
 )
 
 // TestMatchTypeDropsNarrowingForLiterals は、絞り込んだ型のアームと、リテラルかレコードリテラルのアームが並ぶ match の型
-// （main/docs/types.md「match の型」の 6。決定 MAIN_ADR409）: 絞り込みを捨てた型。none のアームがあれば、その optional。
+// （main/docs/types.md「match の型」の 6。決定 LANG_ADR481）: 絞り込みを捨てた型。none のアームがあれば、その optional。
 // 型の決まった本体だけの match は、絞り込んだ型のまま。match の値を受けた val の、IR の型で見る。
 func TestMatchTypeDropsNarrowingForLiterals(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
@@ -57,7 +57,7 @@ func TestMatchTypeDropsNarrowingForLiterals(t *testing.T) {
 }
 
 // TestMatchTypeDropsNarrowingOfOptionalWithNone は、none のアームがある match の、そろえる型が、絞り込んだ省略可能な型
-// （U? on C.K）のときの、match の型（main/docs/types.md「match の型」の 7。決定 MAIN_ADR412）: 絞り込みを捨てた U?。
+// （U? on C.K）のときの、match の型（main/docs/types.md「match の型」の 7。決定 LANG_ADR484）: 絞り込みを捨てた U?。
 // none のアームがなければ、絞り込んだ型のまま。省略可能でない型の絞り込みは、none のアームがあっても、捨てない。
 // match の値を受けた val の、IR の型で見る。
 func TestMatchTypeDropsNarrowingOfOptionalWithNone(t *testing.T) {
@@ -100,7 +100,7 @@ func TestMatchTypeDropsNarrowingOfOptionalWithNone(t *testing.T) {
 }
 
 // TestListElemTypeDropsNarrowingOfOptionalWithNone は、none の要素がある、当てはめる先のない並びのリテラルの、要素の型
-// （main/docs/types.md「並びのリテラル」の 2 と「match の型」の 7。決定 MAIN_ADR412）: そろえる型が、絞り込んだ省略可能な型
+// （main/docs/types.md「並びのリテラル」の 2 と「match の型」の 7。決定 LANG_ADR484）: そろえる型が、絞り込んだ省略可能な型
 // （U? on C.K）なら、絞り込みを捨てた U?。none の要素がなければ、絞り込んだ型のまま。省略可能でない型の絞り込みは、捨てない。
 // 並びを受けた val の、IR の型で見る。
 func TestListElemTypeDropsNarrowingOfOptionalWithNone(t *testing.T) {
@@ -139,7 +139,7 @@ func TestListElemTypeDropsNarrowingOfOptionalWithNone(t *testing.T) {
 }
 
 // TestMatchTypeDropsNarrowingOfListElements は、絞り込んだ型の値を並べたアームと、型の決まらない並びのリテラルのアームが並ぶ
-// match の型（main/docs/types.md「match の型」の 6。決定 MAIN_ADR413）: 要素の絞り込みを捨てた並び。どの本体も渡せる match と、
+// match の型（main/docs/types.md「match の型」の 6。決定 LANG_ADR485）: 要素の絞り込みを捨てた並び。どの本体も渡せる match と、
 // match の外の並びのリテラルは、絞り込んだ型の並びのまま。match の値を受けた val の、IR の型で見る。
 func TestMatchTypeDropsNarrowingOfListElements(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
@@ -183,7 +183,7 @@ func TestMatchTypeDropsNarrowingOfListElements(t *testing.T) {
 }
 
 // TestListElemTypeDropsNarrowingForLiterals は、絞り込んだ型の値と、リテラルを並べた、当てはめる先のない並びのリテラルの、要素の型
-// （main/docs/types.md「並びのリテラル」の 2 と「match の型」の 6。決定 MAIN_ADR414）: 絞り込みを捨てた型。none の要素があれば、
+// （main/docs/types.md「並びのリテラル」の 2 と「match の型」の 6。決定 LANG_ADR486）: 絞り込みを捨てた型。none の要素があれば、
 // その optional。リテラルの要素がなければ、絞り込んだ型のまま。並びを受けた val の、IR の型で見る。
 func TestListElemTypeDropsNarrowingForLiterals(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
@@ -224,7 +224,7 @@ func TestListElemTypeDropsNarrowingForLiterals(t *testing.T) {
 }
 
 // TestMatchTypeDropsNarrowingOfListElementsToAlign は、要素の絞り込みだけが違う並びのアームが並ぶ match の型と、当てはめる先の
-// ない並びのリテラルの要素の型（main/docs/types.md「match の型」の 5.1 と「並びのリテラル」の 2。決定 MAIN_ADR415）: 要素の絞り込みを
+// ない並びのリテラルの要素の型（main/docs/types.md「match の型」の 5.1 と「並びのリテラル」の 2。決定 LANG_ADR487）: 要素の絞り込みを
 // 捨てた並び。絞り込みを捨てなくてもそろう並びは、絞り込んだ型の並びのまま。val の、IR の型で見る。
 func TestMatchTypeDropsNarrowingOfListElementsToAlign(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
@@ -267,7 +267,7 @@ func TestMatchTypeDropsNarrowingOfListElementsToAlign(t *testing.T) {
 }
 
 // TestMatchTypeAlignsListsInAnyOrderAndWithNone は、要素の絞り込みを捨ててそろえる match の型（main/docs/types.md「match の型」の
-// 5.1 と 7。決定 MAIN_ADR415）が、アームの順と数によらないこと: 逆順、三つのアーム、none のアームとの組み合わせ（省略可能な並び）。
+// 5.1 と 7。決定 LANG_ADR487）が、アームの順と数によらないこと: 逆順、三つのアーム、none のアームとの組み合わせ（省略可能な並び）。
 // match の値を受けた val の、IR の型で見る。
 func TestMatchTypeAlignsListsInAnyOrderAndWithNone(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
@@ -303,9 +303,9 @@ func TestMatchTypeAlignsListsInAnyOrderAndWithNone(t *testing.T) {
 
 // TestMatchTypeMessagesNameTheTypeAfterDropping は、絞り込みを捨てても渡せない本体の TYPE_REQ8 のメッセージが言う型
 // （main/docs/types.md「match の型」の 6）:
-//   - 型の決まった本体から決めた型（5.1）は、要素の絞り込みを捨てた並びに替わっている（決定 MAIN_ADR413）
+//   - 型の決まった本体から決めた型（5.1）は、要素の絞り込みを捨てた並びに替わっている（決定 LANG_ADR485）
 //   - 書いた型から決めた型（5.3）は、替わらない: 絞り込んだ型の並びのまま
-//   - 型の決まった本体から、絞り込みを捨ててそろえた型（決定 MAIN_ADR415）は、その後、none の並びのために、もう一度は、替わらない
+//   - 型の決まった本体から、絞り込みを捨ててそろえた型（決定 LANG_ADR487）は、その後、none の並びのために、もう一度は、替わらない
 func TestMatchTypeMessagesNameTheTypeAfterDropping(t *testing.T) {
 	res, _ := analyzeProject(t, project{"a.hozo": `namespace a {
   scalar Email extends string;

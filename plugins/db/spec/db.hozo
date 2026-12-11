@@ -1,4 +1,4 @@
-// 語彙 db（決定 REPO_ADR118、MAIN_ADR292、DB_ADR21、MAIN_ADR293、DB_ADR22、DB_ADR23）。**持ち主は、このファイル**: 語彙のプラグイン db が、マニフェストの vocabulary で配る
+// 語彙 db（決定 REPO_ADR118、MAIN_ADR292、DB_ADR21、LANG_ADR385、DB_ADR22、DB_ADR23）。**持ち主は、このファイル**: 語彙のプラグイン db が、マニフェストの vocabulary で配る
 // （読み込みの規則は main/docs/vocab.md「読み込み」）。名前空間は二つ。
 //   - db: 語彙の宣言（デコレータ）と、その意味。語彙を使う仕様が読む。
 //   - db.contracts: 語彙 db を実装するトランスパイラが、振る舞いで満たす約束（保存の上の約束: read と効果が、表に何をするか）。実装するプラグイン（SQLite と Go は

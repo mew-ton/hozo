@@ -1,6 +1,6 @@
 # コーパス `state`
 
-状態を分類で表す決定（決定 MAIN_ADR297〜MAIN_ADR301、GO_ADR67、MAIN_ADR303）の構文を、一つの名前空間で一か所ずつ使うプロジェクト（`docs/testing.md`「コーパス」）。`hozoc build --no-emit` が error なしで通ること、IR（`plugins/language/docs/ir.md`）に載る形、Go の基底 `go` の出力（`plugins/go/spec/go.hozo`）の形を確かめる。
+状態を分類で表す決定（決定 LANG_ADR387〜LANG_ADR391、GO_ADR67、LANG_ADR393）の構文を、一つの名前空間で一か所ずつ使うプロジェクト（`docs/testing.md`「コーパス」）。`hozoc build --no-emit` が error なしで通ること、IR（`plugins/language/docs/ir.md`）に載る形、Go の基底 `go` の出力（`plugins/go/spec/go.hozo`）の形を確かめる。
 
 | ファイル | 中身 |
 |---|---|

@@ -7,7 +7,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// bindFixture は §5.3 の形: client.token（nullable<server.Token>。決定 MAIN_ADR298）を
+// bindFixture は §5.3 の形: client.token（nullable<server.Token>。決定 LANG_ADR388）を
 // server.* に bind する。
 func bindFixture(serverOps []ir.Decl, browserOps []ir.Decl, binds ...ir.Bind) *ir.Program {
 	server := []ir.Decl{

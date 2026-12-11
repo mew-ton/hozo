@@ -270,7 +270,7 @@ func (a *analyzer) resolveHead(qn ast.QualifiedName, sc *scope, acc accept, refs
 	}
 }
 
-// removedCoreTypes は、なくした核の型の名前と、今の語（決定 MAIN_ADR120）。今は、ふつうの名前なので、
+// removedCoreTypes は、なくした核の型の名前と、今の語（決定 LANG_ADR263）。今は、ふつうの名前なので、
 // 同じ名前の宣言があれば、それに解決する。なければ、RES_REQ1 のメッセージに、今の語を足す。
 var removedCoreTypes = map[string]string{"Time": "datetime", "Duration": "duration"}
 

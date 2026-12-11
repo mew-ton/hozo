@@ -1,4 +1,4 @@
-// TYPE_REQ23（main/docs/types.md「val の型」の 2）: 型を書かない val に none を入れる。型を書かない val に none を集める（文ごとに一件。ほかに何を集めていても。決定 MAIN_ADR408）
+// TYPE_REQ23（main/docs/types.md「val の型」の 2）: 型を書かない val に none を入れる。型を書かない val に none を集める（文ごとに一件。ほかに何を集めていても。決定 LANG_ADR480）
 namespace a {
   model M { id: string; }
   classify K of M { A; B; }

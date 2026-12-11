@@ -8,7 +8,7 @@
 
 ## 読み込み
 
-hozoc が読む語彙のファイルは、プラグインのマニフェストの `vocabulary` の `.hozo`（`plugins/language/docs/plugin-protocol.md`「マニフェスト」。決定 MAIN_ADR292、MAIN_ADR293、LANG_ADR99、MAIN_ADR294）。プロジェクトのファイルの一部として読む（順序は `plugins/language/docs/ir.md`「原則」。`Span.file` の形は `plugins/language/docs/ir.md`「Program」）。
+hozoc が読む語彙のファイルは、プラグインのマニフェストの `vocabulary` の `.hozo`（`plugins/language/docs/plugin-protocol.md`「マニフェスト」。決定 MAIN_ADR292、LANG_ADR385、LANG_ADR99、MAIN_ADR294）。プロジェクトのファイルの一部として読む（順序は `plugins/language/docs/ir.md`「原則」。`Span.file` の形は `plugins/language/docs/ir.md`「Program」）。
 
 読むのは、次の三つのプラグインのものだけ。同じプラグインの語彙は、一度だけ読む。
 
@@ -18,26 +18,26 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 
 - **入っているだけのプラグインの語彙は、読まない。** 入れただけで、使っていないプラグインの宣言がプロジェクトの名前に加わらないようにするため（名前の衝突は NS_REQ3 / RES_REQ6）。
 - **読んでいない語彙のデコレータを書けば、RES_REQ1**（`@http.get` を書いたのに、三つのどれにも当たらない）。設定のないプロジェクト（`hozo.toml` がない）は、プラグインを探さないので、語彙を読めない。
-- **語彙の名前空間には、仕様から、宣言を足せない**（「語彙の名前空間」。RES_REQ8）。出発点の例（§3.2、§6.5: `valid` に、自前の制約を足す）は、書けない: 自前の宣言は、自分の名前空間に置く（決定 MAIN_ADR155、VALID_ADR2）。語彙のファイルどうしは、同じ名前空間に宣言できる（プラグインの語彙が、標準の語彙の名前空間に足す。名前が当たれば RES_REQ6 / NS_REQ3）。
+- **語彙の名前空間には、仕様から、宣言を足せない**（「語彙の名前空間」。RES_REQ8）。出発点の例（§3.2、§6.5: `valid` に、自前の制約を足す）は、書けない: 自前の宣言は、自分の名前空間に置く（決定 LANG_ADR291、VALID_ADR2）。語彙のファイルどうしは、同じ名前空間に宣言できる（プラグインの語彙が、標準の語彙の名前空間に足す。名前が当たれば RES_REQ6 / NS_REQ3）。
 - 語彙のファイルは `hozoc lsp` の定義へジャンプの飛び先になる。内容を読み取り専用の仮想文書として返す（`main/spec/lsp.hozo` の `Requirement.Project`）。
 
 ## 語彙の名前空間
 
 **語彙の名前空間**は、語彙のファイル（`Span.file` が `hozo:` で始まる。`plugins/language/docs/ir.md`「Program」）が、`namespace` のブロックで宣言した名前空間と、その下の名前空間。語彙のプラグインが配る語彙（`http`、`browser`、`cli`、`prd` など）は、どれも、同じに数える。
 
-**語彙の名前空間は、閉じている**（決定 MAIN_ADR155）: プロジェクトの仕様のファイルは、語彙の名前空間と、その下に、宣言も、名前空間も、足せない（`namespace http { … }`、`namespace browser.shop { … }` は RES_REQ8。`main/docs/resolve.md`「名前空間の併合と重複」）。使うこと（`@http.post`、`throws http.BadRequest`、単位の `namespace = "http"`）は、できる。
+**語彙の名前空間は、閉じている**（決定 LANG_ADR291）: プロジェクトの仕様のファイルは、語彙の名前空間と、その下に、宣言も、名前空間も、足せない（`namespace http { … }`、`namespace browser.shop { … }` は RES_REQ8。`main/docs/resolve.md`「名前空間の併合と重複」）。使うこと（`@http.post`、`throws http.BadRequest`、単位の `namespace = "http"`）は、できる。
 
 - 理由: 語彙に宣言を足しても、仕様が、重複（RES_REQ6）で壊れない（足すのは、小さい版: `plugins/language/docs/ir.md`「版」）。
 - 語彙が宣言したのが、下の名前空間だけなら、上は、閉じない（プラグインの語彙が `namespace acme.auth` を宣言しても、仕様は `namespace acme` を書ける）。
-- 語彙のファイルどうしが、同じ名前空間を宣言したときは、今は、併合する。二つのプラグインが同じ名前空間を持てば、読み込むときに error にすると決めた（決定 MAIN_ADR174）。実装は、まだ（#134）。
+- 語彙のファイルどうしが、同じ名前空間を宣言したときは、今は、併合する。二つのプラグインが同じ名前空間を持てば、読み込むときに error にすると決めた（決定 LANG_ADR301）。実装は、まだ（#134）。
 
 語彙の名前空間も、単位の `namespace` に書ける（`main/docs/config.md`「単位の対象」）。語彙の型（`http` の例外、`browser.page.Route` など）を使う出力は、その語彙の名前空間に、同じ基底の単位を要る（`main/docs/config.md`「型の置き場」）。語彙のファイルの宣言は、単位の `in` によらず、いつも単位の対象の宣言（`main/docs/config.md`「in」）。デコレータだけの語彙（`valid`、`db`、`cli` など）は、型を持たないので、単位は要らない。
 
-この節の細部は、決定 MAIN_ADR262 が決めた。
+この節の細部は、決定 LANG_ADR369 が決めた。
 
 ## 語彙のプラグインが配る語彙
 
-語彙の宣言と、その意味の解説と、出典から変えたところの持ち主は、語彙のプラグインが、マニフェストの `vocabulary` で配るファイル（決定 MAIN_ADR293、MAIN_ADR294）。読み込みは「読み込み」。
+語彙の宣言と、その意味の解説と、出典から変えたところの持ち主は、語彙のプラグインが、マニフェストの `vocabulary` で配るファイル（決定 LANG_ADR385、MAIN_ADR294）。読み込みは「読み込み」。
 
 | プラグイン | ファイル | 名前空間 | 本体（確かめる決まり） |
 |---|---|---|---|
@@ -53,7 +53,7 @@ hozoc が読む語彙のファイルは、プラグインのマニフェスト�
 - **語彙のプラグインが、語彙を持つ**: 宣言（デコレータ、例外、model）と、実装に依らない範囲の意味を、語彙のプラグインが言う。語彙を実装するプラグイン（`go-http`、`go-sqlite`、`go-valid`、`go-cli`、`go-design`）の仕様は、その上に、その言語と保存先での具体の意味を重ねる。実装するプラグインを使う人は、そのプラグインの仕様を読む。
 - **確かめる決まりを持たない語彙のプラグインは、本体を持たない**: マニフェストは、`vocabulary` だけを書き、`wasm` を省く（`plugins/language/docs/plugin-protocol.md`「マニフェスト `hozo-plugin.toml`」）。起動されない。
 - **ファイルは、いちばん外側の名前空間ごとに、一つ**（`browser.hozo` が `browser` と `browser.page`、`prd.hozo` が `prd` と、その下の三つ）。下の名前空間は、入れ子の `namespace` で書く。大きい語彙は、下の名前空間ごとに、ファイルを分けてよい（`language` は、`language.hozo`、`ir.hozo`、`plugin.hozo` の三つ。`error.hozo` は、別: 名前空間のないデコレータ `error` と、名前空間 `error`。前の三つは、どれも、いちばん外側は `language`）。
-- 出典（設計書 §4.2 と `examples/hozoc.hozo`。`docs/README.md`「設計書という呼び名」）にある語彙は、ファイルの中身に、出典の宣言を、そのまま写す。ドキュメンテーションコメントも写す（ホバーに出るため）。ただし、出典の書き方のうち、言語からなくしたものは直す: 省略可能な引数の `x?: T` は `x: T?` に（`length(min: int?, max: int?)`、`route(path: string, from: any state?, onInvalid: any effect?)`）、節に並べるものの区切りの `|` は `,` に（`decorator fn get(path: string): throws ServerError, NetworkError;`。決定 MAIN_ADR318）。どちらも `main/docs/grammar.md`「決めたこと」。
+- 出典（設計書 §4.2 と `examples/hozoc.hozo`。`docs/README.md`「設計書という呼び名」）にある語彙は、ファイルの中身に、出典の宣言を、そのまま写す。ドキュメンテーションコメントも写す（ホバーに出るため）。ただし、出典の書き方のうち、言語からなくしたものは直す: 省略可能な引数の `x?: T` は `x: T?` に（`length(min: int?, max: int?)`、`route(path: string, from: any state?, onInvalid: any effect?)`）、節に並べるものの区切りの `|` は `,` に（`decorator fn get(path: string): throws ServerError, NetworkError;`。決定 LANG_ADR406）。どちらも `main/docs/grammar.md`「決めたこと」。
 - **約束は、語彙の名前空間の下の `<語彙>.contracts` に置く**: 語彙のプラグインが配るものは、自分の名前空間の下にある。例外は、デコレータ `error` だけ: 名前空間の下に置かず、`@error` と書く（重さの値は、名前空間 `error` の下。決定 LANG_ADR109）。語彙を使うだけの仕様は、`<語彙>.contracts` を使わない。
 - どの語彙を、標準のプラグインとして配るかは、プラグインを作りながら決める。今の並びは、出発点の例から来たもの。プラグインの配り方は、未決: #147。
 - やり取りの運び方（標準入出力の JSON、JSON-RPC など）を言う語彙と、ファイルの形（TOML）と鍵を省いたときの値を言う語彙は、ない（未決: #337、#340）。

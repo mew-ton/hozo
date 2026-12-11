@@ -17,12 +17,12 @@ namespace hozo.decisions {
      *
      * - `|` でつなげるのは、同じ分類のケースだけ。
      * - `&` でつなげるのは、互いに直交する分類（一方の分類のケースを変えることが、もう一方の分類のケースを変えない関係。決定
-     *   MAIN_ADR360）のケースだけ。同じ分類と、直交しない分類は、`&` でつなげない。どの分類どうしが直交するかの決め方は、MAIN_ADR360 が
+     *   LANG_ADR438）のケースだけ。同じ分類と、直交しない分類は、`&` でつなげない。どの分類どうしが直交するかの決め方は、LANG_ADR438 が
      *   言う直交と同じで、ここでは決めない。決め方が決まるまで、検査器は、`&` でつないだ分類どうしを、直交すると認めない。
      * - 式は、`|` を先に、`&` を後に読む（`Custody.InHouse | Custody.HandedOver & Gathered.Awaiting` は、「InHouse か HandedOver」で、
      *   かつ「Awaiting」）。丸括弧は、書かない。
      * - `on` の後ろ: 値が、`&` でつないだ分類のどれについても、そのケースにある型。二つ以上の分類の絞り込みを同時に持つ値（決定
-     *   MAIN_ADR360）の型を、そのまま書ける。どの分類も、`T` の分類であること（今の、絞り込んだ型の決まり。合わなければ TYPE_REQ12）。
+     *   LANG_ADR438）の型を、そのまま書ける。どの分類も、`T` の分類であること（今の、絞り込んだ型の決まり。合わなければ TYPE_REQ12）。
      * - `as` の後ろ: 効果の後、`&` でつないだ分類のどれについても、行が、そのケースの、どれかにある。書かなかった分類については、`as` を
      *   書かない効果と同じ意味（`put` なら、変わらない）。`|` でつなげば、後のケースは、その中のどれか、までを約束する（`as else` は、
      *   どれとも約束しない）。操作ごとに書ける形と、分類と引数の結びつき（`main/docs/check.md`「行の遷移」）は、つないだケースの
@@ -30,12 +30,14 @@ namespace hozo.decisions {
      * - `|` の両側の分類の食い違いと、`&` の両側の、同じ分類か直交しない分類は、STATE_REQ8（`as`）と TYPE_REQ12（`on`）。
      * - `&` と `|` は、どれも、行のケースを言う式の中だけの記号。`effects` の節の要素の区切り（`,`）とは、別。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR472
+     *
      * @adr.context 絞り込んだ型（`T on C.K1 | C.K2`）は、一つの分類のケースだけを言えた。行の遷移の `as` は、一つの分類の、一つの
      *   ケースだけを言え、行のほかの分類については、`as` を書かない効果と同じ意味だった。二つの分類のケースを一度に変える効果と、
      *   後のケースが引数の値で決まる効果は、`as else`（何も約束しない）と書くしかなかった（`main/docs/check.md`「行の遷移」）。サンプル
      *   `order-app` では、出荷を作る効果が、分類 `Custody` のケースだけを書き、「分類 `Gathered` の `Awaiting` で入る」を書けず
      *   （`tests/samples/order-app/README.md`「分かったこと」の F52）、配送業者の使う、止めるを切り替える効果は、`as else` にした（同 F53）。
-     *   一つの値が、直交する二つの分類の絞り込みを、同時に持てることは、決定 MAIN_ADR360 が決めたが、その型を書く形がなかった。
+     *   一つの値が、直交する二つの分類の絞り込みを、同時に持てることは、決定 LANG_ADR438 が決めたが、その型を書く形がなかった。
      * @adr.consequence 効果の前と後を、同じ式の形で、分類ごとに言える。`main/docs/grammar.md`「型」の `OnType` と、「effect」の `RowClause`
      *   が、ケースの式を受ける形になり、字句に `&` が加わる。IR の絞り込んだ型（`case(C, Ks, T)`）と、効果の行の遷移（`Effect.row`）は、
      *   分類ごとのケースの並びになり、IR の版が上がる。
@@ -50,7 +52,7 @@ namespace hozo.decisions {
      * @adr.alternative `|` で、違う分類のケースもつなげる（「Custody が InHouse か、Gathered が Awaiting」）: どの分類のケースが
      *   決まっているかが、値ごとに分からず、絞り込みとして使えない
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR400;
 
     /**
@@ -75,6 +77,8 @@ namespace hozo.decisions {
      * }
      * ```
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR473
+     *
      * @adr.context 例外を受ける文の H の中の `throw` は、その例外の出どころで、B の中の効果は、H から出る例外から見て、どれも `unknown`
      *   と数えていた（`main/docs/check.md`「計算」の「例外を受ける文」の表: 例外が、効果の前で起きたか、後で起きたかは、決まらない）。
      *   受けた例外 A から見て、効果が行われていない（`prevented`）と分かっていても、A を別の例外に言い換えると、その状態が消えた。
@@ -85,7 +89,7 @@ namespace hozo.decisions {
      * @adr.alternative 言い換えた例外は、受けうる例外の状態のうち、いちばん弱いもの（行われたかもしれない側）を引き継ぐ: 状態の食い違いを、
      *   どちらかに寄せることになり、`unknown`（決まらない）と言い分けられない
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR401;
 
     /**
@@ -108,7 +112,9 @@ namespace hozo.decisions {
      * }
      * ```
      *
-     * 言い換えた後の例外から見た、効果の状態は、受けた例外から引き継ぐ（決定 MAIN_ADR401）。
+     * 言い換えた後の例外から見た、効果の状態は、受けた例外から引き継ぐ（決定 LANG_ADR473）。
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR474
      *
      * @adr.context 例外を受ける文がなかったころ、サンプル `order-app` は、外の仕組みの失敗（`http.NetworkError`、`http.ServerError`）を、
      *   言い換え先を引数で受け取るデコレータ（`decorator fn failsAs(error: any exception): catches http.NetworkError, http.ServerError recovers
@@ -122,7 +128,7 @@ namespace hozo.decisions {
      * @adr.alternative デコレータの本体の `throw` に、引数で受け取った例外を書けるようにする: 言い換え先は、言い換える側の名前空間ごとに
      *   決まっていて、引数で受け取る理由がない。共通にしたいときは、言い換え先を決めたデコレータを、名前空間ごとに置けば足りる
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR402;
 
     /**
@@ -153,6 +159,8 @@ namespace hozo.decisions {
      *   渡した状態は、付けた op の名前空間のもの。
      * - 要求 STATE_REQ9 を足す: 効果について、READS_REQ3 と同じ（`halts` の効果を含む）。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR475
+     *
      * @adr.context デコレータが付いた op に運ぶ、読む状態と効果は、付いた op の名前空間のものだけを書けた（READS_REQ1、STATE_REQ2。
      *   `main/docs/check.md`「デコレータが運ぶ reads と effects」）。認証のデコレータは、認証の名前空間のセッションを読むが、付ける op は、
      *   入口の名前空間にあるので、宣言できなかった。サンプル `order-app` は、入口の op ごとに、配線の一行目で、認証の名前空間の op
@@ -166,14 +174,14 @@ namespace hozo.decisions {
      * @adr.alternative 今のまま、付いた op の名前空間の状態と効果だけを運べる: 名前空間の中の宣言（デコレータ）が、自分の名前空間の状態に
      *   触れることを、付ける先で断ることになる
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR403;
 
     /**
      * デコレータを「解釈する」トランスパイラは、プラグインのマニフェストの `interprets` に、そのデコレータを書いたもの。本体のない
      * デコレータの `throws` が生む出どころ（種類 `decorator`）を、テストで起こすにせもの（`plugins/go/spec/go.hozo` の Requirement.GO_REQ13）を
      * 言語の基底が作るのは、そのデコレータが `implicit decorator fn`（糖衣。基底が、付けた op を二層にし、包む処理の口を作る。決定
-     * MAIN_ADR353）のときだけ。
+     * LANG_ADR433）のときだけ。
      *
      * - その op の単位のどのトランスパイラも、そのデコレータを解釈しないとき: 付けた所に CFG_REQ19 が出る。`implicit decorator fn` なら、
      *   包む処理の口を埋める者がなく、Go では、`New` に渡す所でコンパイルできない。
@@ -182,19 +190,21 @@ namespace hozo.decisions {
      * - にせものが要るときは、利用者が、そのデコレータを `implicit decorator fn` として宣言し、それを `interprets` に書くプラグインを、
      *   その単位の `transpilers` に並べる。
      *
-     * 本体は、どの場合の出どころも、入口ごとの求めるケースに数える（決定 MAIN_ADR348 のまま）。
+     * 本体は、どの場合の出どころも、入口ごとの求めるケースに数える（決定 LANG_ADR428 のまま）。
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR476
      *
      * @adr.context 決定 MAIN_ADR347 は、「解釈する」を、マニフェストの `interprets` か `seams` に書いていること、と定義していた。決定
-     *   MAIN_ADR348 は、基底がにせものを作るのを、その単位のトランスパイラが、そのデコレータを `seams`（継ぎ目が要るデコレータの一覧）に
-     *   書いたときだけ、としていた。後の決定 MAIN_ADR353 は、`seams` をなくし、どの op を二層にするかを、デコレータの宣言（`implicit
+     *   LANG_ADR428 は、基底がにせものを作るのを、その単位のトランスパイラが、そのデコレータを `seams`（継ぎ目が要るデコレータの一覧）に
+     *   書いたときだけ、としていた。後の決定 LANG_ADR433 は、`seams` をなくし、どの op を二層にするかを、デコレータの宣言（`implicit
      *   decorator fn`）だけで決めるとした。
-     * @adr.consequence にせものを作るかは、マニフェストではなく、デコレータの宣言で決まる。決定 MAIN_ADR347 と MAIN_ADR348 の、`seams` に
+     * @adr.consequence にせものを作るかは、マニフェストではなく、デコレータの宣言で決まる。決定 MAIN_ADR347 と LANG_ADR428 の、`seams` に
      *   当たる所は、`implicit decorator fn` に読み替わる。
      * @adr.alternative `implicit` でない、本体のないデコレータにも、解釈するトランスパイラがあれば、にせものを作る: 二層にしない op には、
      *   包む処理の口がなく、にせものを差し込む所がない
      */
     @adr.amends(Decision300.MAIN_ADR347, Decision300.MAIN_ADR348)
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR404;
 
     /**
@@ -233,6 +243,8 @@ namespace hozo.decisions {
      * アームの本体が `none` だけの `match` を入れる `val` は、WIRE_REQ2（式が値を持たない）が断り、空の並びや `none` だけの並びの
      * リテラルを入れる、型を書かない `val` は、TYPE_REQ7（並びのリテラルの型が決まらない）が断る。TYPE_REQ23 は、重ねない。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR477
+     *
      * @adr.context 型を書かない `val` の型は、入れた式の型で、`none` を入れた `val` の型は、`none` の型のままだった。その `val` は、
      *   IR の `Statement` に `type` を持たず、宣言に型を書く言語（Rust の `let x: <型>`）のトランスパイラは、書く型を持たなかった。
      *   分かれ道の、別々の道が `x = none;` と `x = find(id);` を入れた `val` の型は、後ろに書いた文の式の型になり、`none` を入れる
@@ -251,7 +263,7 @@ namespace hozo.decisions {
      * @adr.alternative レコードリテラルと並びのリテラルの要求 TYPE_REQ7 に含める: TYPE_REQ7 は、リテラルを当てはめる先の要求で、
      *   直し方が、位置ごとに違う（引数か `return` の位置に書く、要素の型をそろえる）。`none` の直し方は、`val` に型を書くことだけ
      */
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR405;
 
     /**
@@ -298,16 +310,18 @@ namespace hozo.decisions {
      *   （`val label = match (cart by Campaign) { Standing => "standing"; Seasonal => "seasonal"; };` は `string`）。アームの型のそろえ方
      *   （`main/docs/types.md`「match の型」の 5〜7）は、式の型の決まりで、`val` の型の決まりではない。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR478
+     *
      * @adr.context 型を書かない `val` の型は、値を入れる文の式の型で、道ごとの式の型が違うときの `val` の型を、`main/docs/types.md`
      *   「val の型」は、決めていなかった。検査器は、後ろに書いた文の式の型を、`val` の型にしていたので、アームを書く順で、型が変わった:
      *   上のアームが `Coupon?` の式を、下のアームが `Coupon` の式を入れる `val` は、`Coupon` になり、値がないかもしれないのに、省略できない
      *   型の位置に渡せた。絞り込みの違う式と、値の違うリテラルでも、同じに、後ろの文の絞り込みと値を持った。`none` を入れる道だけは、
-     *   TYPE_REQ23 が断っていた（`none` からは、`val` の型を導かない。決定 MAIN_ADR405）。
+     *   TYPE_REQ23 が断っていた（`none` からは、`val` の型を導かない。決定 LANG_ADR477）。
      * @adr.consequence 型を書かない `val` に、道ごとに型の違う式を入れていた仕様は、TYPE_REQ16 になり、型を書く形に直す。型を書かない
      *   `val` の型は、値を入れる、どの文の式を読んでも、同じで、文を書く順では、変わらない。IR の形は、変わらない。
      * @adr.alternative どの道の式も渡せる型を、`val` の型にする（`Coupon` と `Coupon?` なら `Coupon?`）: 「どの型も入る型」を、言語が
      *   求める規則が、一つ増える。読む人は、すべての道を見ないと、`val` の型が分からない。入れ物の型を、使われ方から導かない考え
-     *   （`none` からは、`val` の型を導かない。決定 MAIN_ADR405）とも、合わない
+     *   （`none` からは、`val` の型を導かない。決定 LANG_ADR477）とも、合わない
      * @adr.alternative 後ろに書いた文の式の型を、`val` の型にする: 書く順で、型が変わる。`Coupon?` の入る道があるのに、`Coupon` として、
      *   省略できない型の位置に渡せる
      * @adr.alternative 絞り込みだけが違う型は、絞り込みを捨てた型に、値の違うリテラルは、対応する核の型にする（値を返す `match` の
@@ -317,7 +331,7 @@ namespace hozo.decisions {
      *   TYPE_REQ16（値の入れ物の型が合わない）が言っている。入れる式の食い違いだけを、別の要求にすると、同じ種類の誤りが、値の入れ方で、
      *   二つの要求に分かれる
      */
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR406;
 
     /**
@@ -354,7 +368,7 @@ namespace hozo.decisions {
      *   - 絞り込みの違う型と、絞り込んだ型と絞り込まない型。
      *   - 整数のリテラルと小数のリテラル（`1` は `int`、`1.5` は `float`）。
      *   - リテラルの式 `"a"`（`string`）と、リテラルの型 `"a"` の値（`"a"` を返す op の呼び出し）。どちらを先に集めても、断る。
-     * - 分かれ道の別々の道が入れる式（決定 MAIN_ADR406）とは、リテラルの式の扱いだけが違う: 値を入れる文でリテラルの式を入れた
+     * - 分かれ道の別々の道が入れる式（決定 LANG_ADR478）とは、リテラルの式の扱いだけが違う: 値を入れる文でリテラルの式を入れた
      *   `val` は、そのリテラルの型を持つので、値の違うリテラルは、等しくない。集める先の `val` の要素は、どのリテラルを集めても、
      *   核の型。
      * - **診断**は、その `val` に集める式を、上から読んで、型の分かる最初の式と、型の等しくない式ごとに、一件。位置は、その式で、
@@ -366,12 +380,14 @@ namespace hozo.decisions {
      * - 一つの式の中で、型をそろえる決まり（並びのリテラル `[a, b]` の要素と、値を返す `match` のアーム。`main/docs/types.md`
      *   「並びのリテラル」「match の型」）は、変えない。どちらも、式の型の決まりで、`val` の型の決まりではない。
      *
-     * @adr.context 型を書かない `val` に集めるときの要素の型は、集める式の型のうち、ほかのすべてが渡せる型だった（決定 MAIN_ADR210）。
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR479
+     *
+     * @adr.context 型を書かない `val` に集めるときの要素の型は、集める式の型のうち、ほかのすべてが渡せる型だった（決定 LANG_ADR335）。
      *   `Shelf` の式と `Shelf?` の式を集める `val` は、`Shelf?[]` として通った。分かれ道の別々の道が、型を書かない `val` に入れる式は、
-     *   型が等しくなければ断る（決定 MAIN_ADR406）ので、同じ、型を書かない `val` の型が、値を入れる文と、集める文で、別の決め方に
+     *   型が等しくなければ断る（決定 LANG_ADR478）ので、同じ、型を書かない `val` の型が、値を入れる文と、集める文で、別の決め方に
      *   なっていた。
      * @adr.consequence 型の違う式を、型を書かない `val` に集めていた仕様は、互いに渡せる型でも、TYPE_REQ16 になり、型を書く形に直す。
-     *   決定 MAIN_ADR210 の「ほかのすべてが渡せる型」という決め方は、ない。集める式の型が合わないときの診断の位置は、型の分かる最初の
+     *   決定 LANG_ADR335 の「ほかのすべてが渡せる型」という決め方は、ない。集める式の型が合わないときの診断の位置は、型の分かる最初の
      *   式から、型の等しくない、後ろの式に変わる。型を書かない `val` の型は、値を入れる文でも、集める文でも、入る式の、どれを読んでも、
      *   分かる。IR の形は、変わらない。
      * @adr.alternative 集める式の型のうち、ほかのすべてが渡せる型を、要素の型にする（`Shelf` と `Shelf?` なら `Shelf?`）: 集める文は、
@@ -381,7 +397,7 @@ namespace hozo.decisions {
      *   なる。`T?` の並びが欲しい人は、`val xs: T?[];` と書けば、足りる
      */
     @adr.amends(Decision200.MAIN_ADR210)
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR407;
 
     /**
@@ -411,22 +427,24 @@ namespace hozo.decisions {
      * この例の `val shelves: Shelf?[];` を、型を書かない `val shelves;` にすると、`shelves collect none;` の `none` に TYPE_REQ23。
      *
      * - **診断**は、`none` を集める文ごとに、一件。位置は、その `none`。メッセージは、直し方（`val` に型を書く）を言う。値を入れる文の
-     *   `none`（`x = none;`。決定 MAIN_ADR405）と、同じ数え方。
+     *   `none`（`x = none;`。決定 LANG_ADR477）と、同じ数え方。
      * - 一緒に集める式が、省略可能な型 `T?` でも、省略可能でない型 `T` でも、`none` だけでも、同じに断る。断った `none` は、ほかの
-     *   集める式との、型の比べ（TYPE_REQ16。決定 MAIN_ADR407）には、入れない: `none` と `T` の式を集める `val` の診断は、`none` の
+     *   集める式との、型の比べ（TYPE_REQ16。決定 LANG_ADR479）には、入れない: `none` と `T` の式を集める `val` の診断は、`none` の
      *   TYPE_REQ23 だけ。
      * - 型を書いた `val` に集める `none`（`val xs: T?[];` に `xs collect none;`）は、通る。
      * - 並びのリテラルの要素の `none`（`[none, shelf]` は `Shelf?[]`。`main/docs/types.md`「並びのリテラル」）と、値を返す `match` の
      *   アームの `none`（`none` のアームと `Shelf` のアームで `Shelf?`。同「match の型」の 7）は、変えない。どちらも、一つの式の型の
      *   決まりで、`val` の型の決まりではない。
      *
-     * @adr.context 型を書かない `val` に集める `none` の扱いは、一緒に集める式で、三つに分かれていた（決定 MAIN_ADR405）。
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR480
+     *
+     * @adr.context 型を書かない `val` に集める `none` の扱いは、一緒に集める式で、三つに分かれていた（決定 LANG_ADR477）。
      *   集める式が、どれも `none` なら、TYPE_REQ23。省略可能な型 `T?` の式と一緒なら、通った（`val` の型は `T?[]`）。省略可能でない型
      *   `T` の式と一緒なら、TYPE_REQ16（集める式の型が合わない）で、診断の位置は、`none` でなく、`T` の式になり、メッセージは、直し方を
-     *   言わなかった。値を入れる文の `none` は、ほかの道が何を入れていても、文ごとに断る（決定 MAIN_ADR405）ので、同じ `none` の扱いが、
+     *   言わなかった。値を入れる文の `none` は、ほかの道が何を入れていても、文ごとに断る（決定 LANG_ADR477）ので、同じ `none` の扱いが、
      *   値を入れる文と、集める文で、違った。
      * @adr.consequence 省略可能な型の式と一緒に `none` を集めていた、型を書かない `val` は、TYPE_REQ23 になり、型を書く形に直す。決定
-     *   MAIN_ADR405 のうち、「型を書かない `val` に集める式が、どれも `none`」のときだけ断ることと、「省略可能な型 `T?` の式と一緒に
+     *   LANG_ADR477 のうち、「型を書かない `val` に集める式が、どれも `none`」のときだけ断ることと、「省略可能な型 `T?` の式と一緒に
      *   集める `none`」を断らないことは、この決定に替わる。`none` と `T` の式を集める `val` の診断は、TYPE_REQ16 から TYPE_REQ23 に、
      *   位置は、`T` の式から `none` に変わる。型を書かない `val` に入る `none` は、値を入れる文でも、集める文でも、文ごとに断る。
      * @adr.alternative 省略可能な型 `T?` の式と一緒に集める `none` は、通す: `none` を通すかが、その `val` に集める、ほかの文で変わり、
@@ -439,7 +457,7 @@ namespace hozo.decisions {
      *   呼び出しの引数のような、`val` のない位置に書けて、型を書く所がない。式の型は、その式だけを読めば分かる
      */
     @adr.amends(Decision400.MAIN_ADR405)
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR408;
 
     /**
@@ -475,6 +493,8 @@ namespace hozo.decisions {
      *   `U on C.K` の op の `return match (x by C) { K => { id: "a" }; J => { id: "b" }; };` は、どちらのアームにも TYPE_REQ8
      *   （メッセージの `match` の型は、書いたとおりの `U on C.K`）。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR481
+     *
      * @adr.context リテラルとレコードリテラルは、絞り込んだ型の位置に渡せない（`U` の値は、`U on C.K` の位置に渡せない。
      *   `main/docs/types.md`「絞り込んだ型」）。アームをそろえる型 T は、型の決まった本体だけから決まるので、絞り込んだ型の本体と
      *   リテラルの本体が並ぶ `match` は、T が絞り込んだ型になり、リテラルのアームが TYPE_REQ8 になった。絞り込みを捨てた型で決め直す
@@ -489,7 +509,7 @@ namespace hozo.decisions {
      *   `match` の値が、確かめていない絞り込みを持つことになる
      * @adr.alternative 絞り込んだ型の本体があれば、いつも、絞り込みを捨てる: 型の決まった本体だけの `match` が、絞り込みを運べなくなる
      */
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR409;
 
     /**
@@ -523,7 +543,9 @@ namespace hozo.decisions {
      * - IR の `coalesce` の `value` は、書いたままの `Atom` で、その型は、絞り込んだ型のまま。`type`（式の型）は、絞り込みを捨てた
      *   `T` か `T?`。IR の形は、変わらない。
      *
-     * @adr.context `a ?? b` の `a` は、省略可能な型 `T?` でなければ TYPE_REQ22（決定 MAIN_ADR329）で、絞り込んだ型 `T? on C.K` は、
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR482
+     *
+     * @adr.context `a ?? b` の `a` は、省略可能な型 `T?` でなければ TYPE_REQ22（決定 LANG_ADR414）で、絞り込んだ型 `T? on C.K` は、
      *   省略可能な型と見なかった。対象が `Link?` の、述語で決まる分類の `match` のアームの中では、対象の型は `Link? on Chain.Linked` に
      *   なる（`main/docs/types.md`「アームの中の対象の型」の 3）ので、アームの外で書ける `link ?? spare` が、アームの中では書けなかった。
      *   絞り込みは、検査のための情報で、値は `Link?` のまま（同「絞り込んだ型」）。フィールドを辿るときは、絞り込んだ型を、もとの型に
@@ -535,7 +557,7 @@ namespace hozo.decisions {
      * @adr.alternative 式の型に、`a` の絞り込みを残す（`T on C.K`）: `a` に値がなければ、式の値は `b` で、`b` が、ケース `K` に
      *   あるかを、検査は確かめていない
      */
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR410;
 
     /**
@@ -563,18 +585,20 @@ namespace hozo.decisions {
      * - **リテラルの式を入れた、型を書かない `val` は、そのリテラルの型を持つ**（`main/docs/types.md`「リテラルの型」）。道が一つの
      *   `val done = true;` は、型 `true` の位置に渡せる。道が二つでも、同じ値のリテラル（どちらも `true`）なら、型は等しく、通る。
      * - リテラルの型を持つのは、検査の中でのこと。IR の `val` の `type` には、対応する核の型（`boolean`）で出る。
-     * - 値の違うリテラルの型は、等しくない（同「等しい」）ので、道ごとの式の型が等しいこと（決定 MAIN_ADR406）に、当たらない。
+     * - 値の違うリテラルの型は、等しくない（同「等しい」）ので、道ごとの式の型が等しいこと（決定 LANG_ADR478）に、当たらない。
      *   診断の位置と文面は、ほかの、型の等しくない式と同じ: 後ろの文の式に、二つの型（`true と false`）と、直し方（`val` に型を書く）。
      * - 型を書いた `val`（`val orderable: boolean;`）は、どのリテラルも、書いた型の位置に渡せればよい。
      * - 型を書かずに、核の型の値にしたいときは、値を返す `match` を `val` に入れる
      *   （`val orderable = match (item by Supply) { InStock => true; SoldOut => false; };` は `boolean`。同「match の型」の 5.2）。
      * - **集める文は、別の決まり**: 型を書かない `val` に集めるリテラルの式は、対応する核の型にしてから比べ、要素の型も、核の型
-     *   （`xs collect true; xs collect false;` は `boolean[]`。決定 MAIN_ADR407）。集める先の `val` は、リテラルの型の並びを持たない。
+     *   （`xs collect true; xs collect false;` は `boolean[]`。決定 LANG_ADR479）。集める先の `val` は、リテラルの型の並びを持たない。
      *
-     * @adr.context 型を書かない `val` に、道ごとに入れる式は、型が等しくなければ断る（決定 MAIN_ADR406）。リテラルの式の型は、その
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR483
+     *
+     * @adr.context 型を書かない `val` に、道ごとに入れる式は、型が等しくなければ断る（決定 LANG_ADR478）。リテラルの式の型は、その
      *   リテラルの型なので、道ごとに `true` と `false` を入れる `val` は、TYPE_REQ16 になった。IR に出る、その `val` の型は、どちらの
-     *   リテラルでも、核の型 `boolean` で、集める文は、値の違うリテラルを、核の型として通す（決定 MAIN_ADR407）。値の違うリテラルを、
-     *   値を入れる文は断り、集める文は通す。決定 MAIN_ADR406 は、断ることを、例（`"a"` と `"b"`）で言うだけで、集める文と違う理由を
+     *   リテラルでも、核の型 `boolean` で、集める文は、値の違うリテラルを、核の型として通す（決定 LANG_ADR479）。値の違うリテラルを、
+     *   値を入れる文は断り、集める文は通す。決定 LANG_ADR478 は、断ることを、例（`"a"` と `"b"`）で言うだけで、集める文と違う理由を
      *   言っていなかった。
      * @adr.consequence 検査の振る舞いは、変わらない。値を入れる文と、集める文で、リテラルの扱いが違う理由が、`val` の持つ型（リテラルの
      *   型か、核の型の並びか）として、読める。
@@ -584,7 +608,7 @@ namespace hozo.decisions {
      * @adr.alternative リテラルの式を入れた `val` を、いつも、核の型にする（道が一つでも）: `val done = true;` を、型 `true` の位置に
      *   渡せなくなる。リテラルの式の型が、そのリテラルの型であること（`main/docs/types.md`「リテラルの型」）と、合わない
      */
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR411;
 
     /**
@@ -609,7 +633,7 @@ namespace hozo.decisions {
      * `Linked` のアームの `link` は `Link? on Chain.Linked` で、`kept` の型は `Link?`。
      *
      * - **捨てるのは、T の、いちばん外の絞り込み**で、捨てた型が、省略可能な型のときだけ。`??` の左の式を、いちばん外の絞り込みを
-     *   捨てた型で見ること（決定 MAIN_ADR410）と、同じ向き。
+     *   捨てた型で見ること（決定 LANG_ADR482）と、同じ向き。
      * - **T が、省略可能でない型を絞り込んだ型**（`U on C.K`）なら、何も捨てない。`none` の本体があれば、`match` の型は
      *   `nullable<U on C.K>`: 値があれば、その値は、ケース `K` にある。
      * - **`none` の本体がない `match`** の型は、T のまま（`U? on C.K` のアームだけなら、`U? on C.K`）。
@@ -618,6 +642,8 @@ namespace hozo.decisions {
      *   （`x` が `Link? on Chain.Linked` の `[x, none]` は、`Link?[]`）。
      * - IR の `Match` は、型を持たない。`match` の値を受けた `val` の `type` が `U?` になる。アームの本体の `Atom` の型は、絞り込んだ
      *   型のまま。IR の形は、変わらない。
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR484
      *
      * @adr.context `match` の型は、`none` の本体があれば `optional(T)` で、T が既に省略可能な型なら T、と決めていた
      *   （`main/docs/types.md`「match の型」の 7）。絞り込んだ、省略可能な型 `U? on C.K` は、いちばん外が絞り込みなので、省略可能な型と
@@ -631,7 +657,7 @@ namespace hozo.decisions {
      * @adr.alternative 省略可能を、絞り込みの外に、もう一つ重ねる（`nullable<U? on C.K>`）: 値がないことを、二通りに言う型になり、
      *   IR を読むプラグインが、その二つを、言い分けられない。`U?` の位置にも渡せない
      */
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR412;
 
     /**
@@ -659,7 +685,7 @@ namespace hozo.decisions {
      * `to` の型は `Email?[]`。
      *
      * - **捨てるのは、並びの要素の、いちばん外の絞り込み**。要素が並びなら、その要素にも、同じことをする（`list<list<U on C.K>>` は `U[][]`）。
-     *   T そのものが絞り込んだ型のときに、いちばん外の絞り込みを捨てること（決定 MAIN_ADR409）を、並びの要素に広げた形で、
+     *   T そのものが絞り込んだ型のときに、いちばん外の絞り込みを捨てること（決定 LANG_ADR481）を、並びの要素に広げた形で、
      *   替える条件も、同じ: 5.1 で決めた T で、渡せない本体があるときだけ。op の `returns` か、書いた型から決めた T（5.3）は、替えない。
      * - **並びのリテラルそのものの型は、変わらない。** `[addr, addr]` の型は、`match` の中でも外でも、絞り込んだ型の並びで、型を
      *   書かない `val` に入れれば、その `val` の型になる。替えるのは、`match` の型だけ。絞り込んだ型の並びは、絞り込みを捨てた並びの
@@ -669,8 +695,10 @@ namespace hozo.decisions {
      * - 替えても渡せない本体は、そのアームの位置に TYPE_REQ8（メッセージは、替えた後の型を言う）。
      * - IR の形は、変わらない。`match` の値を受けた `val` の `type` が、替えた後の型になる。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR485
+     *
      * @adr.context リテラルとレコードリテラルの本体は、T に渡せること、を確かめ、T が絞り込んだ型 `U on C.K` で、渡せない本体が
-     *   あれば、T を U に替えていた（決定 MAIN_ADR409）。替えるのは、T の、いちばん外の絞り込みだけで、T が並びで、絞り込みが
+     *   あれば、T を U に替えていた（決定 LANG_ADR481）。替えるのは、T の、いちばん外の絞り込みだけで、T が並びで、絞り込みが
      *   要素にあるときは、替えなかった。分類の `match` のアームの中では、対象の型が絞り込んだ型になる（`main/docs/types.md`
      *   「アームの中の対象の型」）ので、対象を並べたアーム（`[addr, addr]`）と、`[none]` のアームを書くと、TYPE_REQ8 になった。
      *   対象を、並べずに返すアームと `none` のアーム（`Valid => addr; Invalid => none;`）は、書ける。
@@ -682,7 +710,7 @@ namespace hozo.decisions {
      * @adr.alternative 断る（TYPE_REQ8）: 書く人は、型を書いた `val` に受ける。並べずに返す形は書けるのに、並べると書けない
      */
     @adr.amends(Decision400.MAIN_ADR409)
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR413;
 
     /**
@@ -702,15 +730,17 @@ namespace hozo.decisions {
      *
      * `lines` の型は `string[]`。
      *
-     * - `match` のアームの本体をそろえる決まり（`main/docs/types.md`「match の型」の 6。決定 MAIN_ADR409）と、同じ。同じ二つの式は、
+     * - `match` のアームの本体をそろえる決まり（`main/docs/types.md`「match の型」の 6。決定 LANG_ADR481）と、同じ。同じ二つの式は、
      *   `match` のアームに書いても、並びのリテラルに並べても、同じ型にそろう（`match (…) { Custom => text; Standard => "hello"; }` の
      *   型も `string`）。
      * - **捨てるのは、T の、いちばん外の絞り込み**で、渡せないリテラルの要素があるときだけ。どの要素も T に渡せるなら、替えない
      *   （`[text, text]` は、絞り込んだ型の並びのまま）。
      * - 替えても渡せないリテラルの要素があれば、並びの型は、決まらない（TYPE_REQ7）。
      * - `none` の要素は、T を替える理由に、ならない。`none` の要素があれば、要素の型は、T の省略可能な型（T が `U? on C.K` なら `U?`。
-     *   決定 MAIN_ADR412）。
+     *   決定 LANG_ADR484）。
      * - レコードリテラルの要素がある並びは、当てはめる先がなければ、型が決まらない（TYPE_REQ7）ことは、変わらない。
+     *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR486
      *
      * @adr.context 当てはめる先のない並びのリテラルは、要素の型を、「match の型」の 5 と 7 と同じにそろえる、と決めていた
      *   （`main/docs/types.md`「並びのリテラル」の 2）。6（リテラルの本体が、絞り込んだ型の T に渡せなければ、絞り込みを捨てる）に
@@ -722,7 +752,7 @@ namespace hozo.decisions {
      *   そろえ方が違い、その違いに、理由がない
      */
     @adr.amends(Decision300.MAIN_ADR333)
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR414;
 
     /**
@@ -748,7 +778,7 @@ namespace hozo.decisions {
      * 位置に渡せない。要素の絞り込みを捨てた `string[]` には、どちらも渡せるので、`lines` の型は `string[]`。
      *
      * - 並べずに返す `Custom => own; Standard => fixed;` が、`string` にそろうのと、同じ。
-     * - **捨てる深さ**は、T に渡せない本体があるときに T を替える決まり（決定 MAIN_ADR413）と、同じ: 要素が並びなら、その要素にも、
+     * - **捨てる深さ**は、T に渡せない本体があるときに T を替える決まり（決定 LANG_ADR485）と、同じ: 要素が並びなら、その要素にも、
      *   同じことをする（`list<list<U on C.K>>` は `U[][]`）。省略可能な型の中の絞り込み（`list<nullable<U on C.K>>` の要素）は、捨てない。
      * - **絞り込みを捨てなくても、ほかのすべてが渡せる型があれば、捨てない**（`[own]` と `[own]` のアームは、絞り込んだ型の並びのまま。
      *   `[own]` と、絞り込まない `string` を並べたアームは、`string[]`）。
@@ -759,9 +789,11 @@ namespace hozo.decisions {
      *   要素に渡せない）。並べない `own`、`fixed`、`none` のアームが `string?` にそろうのとは、違う。
      * - IR の形は、変わらない。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR487
+     *
      * @adr.context 5.1 が捨てるのは、型の、いちばん外の絞り込みだけだった（`T on C.A` と `T on C.B` のアームは `T` にそろう）。絞り込みが
      *   並びの要素にあるとき（`list<T on C.A>` と `list<T on C.B>`）は、捨てず、TYPE_REQ8 になった。T に渡せない本体があるときに T を
-     *   替える決まりは、並びの要素の絞り込みも捨てる（決定 MAIN_ADR413）ので、`[own]` と `[none]` のアームは書けるのに、`[own]` と
+     *   替える決まりは、並びの要素の絞り込みも捨てる（決定 LANG_ADR485）ので、`[own]` と `[none]` のアームは書けるのに、`[own]` と
      *   `[fixed]` のアームは書けなかった。当てはめる先のない並びのリテラルの要素は、5.1 と同じにそろえる、と決めていた
      *   （`main/docs/types.md`「並びのリテラル」の 2）が、検査器は、絞り込みを捨てて探し直すことを、要素には、していなかった
      *   （`[own, fixed]` が TYPE_REQ7）。
@@ -774,7 +806,7 @@ namespace hozo.decisions {
      *   `nullable<U on C.A>` と `nullable<U on C.B>` のアームも、5.1 は、そろえない。並びの中だけ、深く捨てることになる
      */
     @adr.amends(Decision400.MAIN_ADR409)
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR415;
 
     /**
@@ -807,6 +839,8 @@ namespace hozo.decisions {
      * 合わせない、と言う: 同じ組の宣言の名前については、この決定が、言語の検査で断る。GO_ADR42 が言う、大文字化で同じになる二つの op
      * （`foo` と `Foo`）の、Go の基底の診断は、出ない（その仕様は、基底に届かない）。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR488
+     *
      * @adr.context 言語の検査が断るのは、同じスコープの、まったく同じ名前の宣言だけだった（`Rule.RES_REQ6`）。大文字・小文字と `_` だけが違う
      *   二つの名前は、出力の言語の名前に写すと、同じになることがある: Rust の基底は、型の名前を UpperCamelCase に、関数の名前を
      *   snake_case に写すので、`model HTTPError` と `model HttpError` は、どちらも `HttpError` になり、基底が断っていた
@@ -824,7 +858,7 @@ namespace hozo.decisions {
      * @adr.alternative `Rule.RES_REQ6` を広げて、同じコードで断る: 「同じ名前が二つある」と「名前が、紛らわしく違う」は、直し方が違い
      *   （一方を消すか、名前を変えるか）、コードが一つだと、メッセージを読むまで、見分けられない
      */
-    @adr.accepted
+    @adr.superseded
     MAIN_ADR416;
 
     /**
@@ -863,11 +897,13 @@ namespace hozo.decisions {
      * GO_ADR71 は、大文字化で同じになる名前を、言語の検査で断る案を採らなかった: 一つの宣言の中の名前については、この決定が、
      * 言語の検査で断る。
      *
+     * この決定を置き換えた、ほかの持ち主の決定: LANG_ADR489
+     *
      * @adr.context 言語の検査は、宣言の中の名前を、まったく同じ名前の、一部の場合にだけ断っていた（本文の箇条が並べる、五つの要求）。一つの model に、同じ名前のフィールドが二つあっても、一つの op に、同じ名前の引数が二つあっても、通った。
      *   大文字・小文字と `_` だけが違う二つの名前は、出力の言語の名前に写すと、同じになることがある: Rust の基底は、フィールドと
      *   引数の名前を snake_case に写すので、`userId` と `user_id` は、どちらも `user_id` になり、基底が断っていた
      *   （`plugins/rust/spec/rust.hozo` の `Requirement.RUST_REQ16`）。Go の基底は、フィールドの名前の頭だけを大文字にするので、
-     *   その二つは、別の名前になり、通った。仕様が通るかが、どの基底を使うかで変わった。決定 MAIN_ADR416 は、宣言の名前どうしを
+     *   その二つは、別の名前になり、通った。仕様が通るかが、どの基底を使うかで変わった。決定 LANG_ADR488 は、宣言の名前どうしを
      *   言語の検査で断ると決め、宣言の中の名前は、比べない、としていた。
      * @adr.consequence 宣言の中の、同じ種類の二つの名前が、大文字・小文字と `_` だけ違う仕様は、どの基底を使っても、言語の検査で断られる。
      *   基底は、一つの構造体のフィールドどうし、一つの列挙のヴァリアントどうし、一つの関数の引数どうしが、写した名前で当たる仕様を、
@@ -881,7 +917,7 @@ namespace hozo.decisions {
      *   あったので、分かれている
      */
     @adr.amends(Decision400.MAIN_ADR416)
-    @adr.proposed
+    @adr.superseded
     MAIN_ADR417;
   }
 }

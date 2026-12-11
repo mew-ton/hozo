@@ -132,7 +132,7 @@ func TestDecisionProjects(t *testing.T) {
 
 // 文の中の、決定の名前（spec/decisions/README.md「指し方」）。Go の正規表現は、後ろを見られないので、前の一文字を一緒に取る。
 var (
-	// 決定の名前の形の語: 大文字、_ADR、数字（MAIN_ADR41）。
+	// 決定の名前の形の語: 大文字、_ADR、数字（LANG_ADR184）。
 	namedDecision = regexp.MustCompile(`(^|[^A-Za-z0-9_])([A-Z]+)_ADR([0-9]+)\b`)
 	// 接頭語のない番号: 振り直す前の番号の形（D と、三桁までの数字。設計書から離れた決定は S）。
 	bareDecision = regexp.MustCompile(`(^|[^A-Za-z0-9_./-])([DS][0-9]{1,3})\b`)

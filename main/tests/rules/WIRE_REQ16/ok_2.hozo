@@ -1,5 +1,5 @@
 // WIRE_REQ16（main/docs/check.md「例外を受ける」）: 分類で分けたアームの中で、e でありうる例外のどれもが、形に持つフィールドを読む
-// （形と本体を省いた例外の形は、引数。決定 MAIN_ADR184、MAIN_ADR332）
+// （形と本体を省いた例外の形は、引数。決定 LANG_ADR310、LANG_ADR417）
 namespace a {
   model Body { status: int; note: string; }
   exception Missing(status: int, note: string);

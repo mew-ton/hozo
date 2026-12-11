@@ -233,7 +233,7 @@ namespace hozo.gobase {
      * - union のアームの合成 model には、union のマーカーメソッドを足す（「union」）。
      * - **リテラルの型のフィールド**（`kind: "core"`。型が、リテラルの型そのもの）は、構造体に、項目を持たない。その値は、型で決まっていて、ほかの値を、持ちようがないので、Go の値として、持たせない（持たせると、人が書く葉が、合わない値を、入れられる）。構造体の中に、項目の代わりの、コメントの行を置く: `// kind は、いつも "core"（Go の項目は、ない）`（フィールドの説明があれば、その前の行）。フィールドが、リテラルの型のものだけなら、`type <名前> struct{}` の前の行に、同じコメントを置く。配線が、そのフィールドを読む式と、レコードリテラルに書いた値は、Requirement.GO_REQ8（配線の本体）の「値」。JSON に、その値を読み書きする処理は、パッケージ runtime が持ち、基底は、そのための表を登録する（Requirement.GO_REQ5（JSON の表）。決定 GO_ADR64、GO_ADR65）。
      * - **インデックスの model**（`Model.index`。`main/docs/types.md`「インデックスの model」）は、構造体ではなく、名前付きのマップの型: `type Attrs map[string][]string`（キーと値の Go の型は、この表のとおり）。コメントは、ほかの model と同じ。省略可能でない位置では、`nil` のマップは、空の構造と同じに扱う（省略可能な位置では、`nil` が「なし」: 上の表の `optional(T)` の行）。
-     * - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 MAIN_ADR317）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
+     * - model から出すのは、構造体だけ。値を作る関数（初めの値を入れる関数）は出さない: フィールドの既定値は、言語にない（決定 LANG_ADR405）。使う側は、零値（`var in <Model>`、`<Model>{}`）から始め、決まった値を入れるのは、それを言うデコレータを読む相乗り（plugins/go-http/spec/go-http.hozo の Requirement.GOHTTP_REQ2 の「入力の読み方」、`plugins/go-cli/spec/go-cli.hozo` の `Requirement.GOCLI_REQ2`）。
      *
      * この節の細部は、決定 GO_ADR57 が決めた。
      *
@@ -315,7 +315,7 @@ namespace hozo.gobase {
      * - 作る関数の引数は、`Exception.params` の順で、型は、op の引数と同じ（Requirement.GO_REQ6（op の形））。`ctx` は、取らない（本体は、呼び出しを持たない）。内側の関数 `new<例外>`（名前は、作る関数の名前の頭を小文字にしたもの）は、戻り値の型が形の op の配線の訳を、そのまま使うための形で、`error` は、いつも `nil`。外側は、その値を、例外の型に変換して返す。
      * - 配線の `throw E(<値>, …)` は、形と本体を持つ例外なら、`New<例外>(<値>, …)` を返す（値は、引数の型を当てはめる型にして「値」の規則で書く。渡されていない省略可能な引数は `nil`）。人が書く葉も、`New<例外>` で作る。
      * - 形と本体を持つ例外の型と、作る関数は、例外の型と同じ置き場（型のパッケージ）。入口のパッケージは、型の別名と、作る関数を受ける変数（`var NewNotFound = inner.NewNotFound`）を、再公開する。
-     * - **ambient**（`ambient defaultMessage: string;`。決定 MAIN_ADR331、GO_ADR69）は、基底は、何も出さない。人が、その名前空間の型のパッケージに、ファイル `ambient.go` を置き、Go の名前（Requirement.GO_REQ3（名前）。`DefaultMessage`）の定数か変数を、宣言の型の Go の型で書く。生成したコードは、その名前を直に使う（書き忘れれば、`undefined` のコンパイルエラー）。基底は、`ambient.go` という名前のファイルを、どの置き場にも出さない。
+     * - **ambient**（`ambient defaultMessage: string;`。決定 LANG_ADR416、GO_ADR69）は、基底は、何も出さない。人が、その名前空間の型のパッケージに、ファイル `ambient.go` を置き、Go の名前（Requirement.GO_REQ3（名前）。`DefaultMessage`）の定数か変数を、宣言の型の Go の型で書く。生成したコードは、その名前を直に使う（書き忘れれば、`undefined` のコンパイルエラー）。基底は、`ambient.go` という名前のファイルを、どの置き場にも出さない。
      *
      * ### effect
      *
@@ -993,7 +993,7 @@ namespace hozo.gobase {
      * | `none` | `return nil, nil` | 何も書かない（`x` は零値の `nil` のまま） | 何も書かない |
      * | `throw E` | `return <零値>, <E の型>{}` | 同じ | 同じ |
      * | `throw E(<値>, …)` | `return <零値>, <E の型>{<F>: <値>, …}`。`<F>` は例外の引数のフィールド名（Requirement.GO_REQ4（型）の「exception」）で、並びは `Exception.params` の順。値は、引数の型を当てはめる型にして「値」の規則で書く | 同じ | 同じ |
-     * | ブロック（`MatchArm.body` の `block`。決定 MAIN_ADR336） | ブロックの文（`statements`）を「文」の表のまま書き、その後に、`value` を、この表の「呼び出し」か「値」の行と同じに書く（`value` が `none` のアトムなら「`none`」の行、「返らない」呼び出しなら「「返らない」呼び出し」の行。決定 LANG_ADR144）。`value` が `match` の式なら、その `match` を、`return match` と同じに書く。`value` がなければ（文で終わるブロック）、文だけ | 同じ（`value` は、`x` に入れる。`value` が `match` の式なら、`v<n>` に `val v<n> = match` と同じに受けてから、`x = v<n>`。どのアームも「返らない」`match` なら、`v<n>` に受けず、`return match` と同じに書く。決定 GO_ADR81） | ブロックの文だけ |
+     * | ブロック（`MatchArm.body` の `block`。決定 LANG_ADR421） | ブロックの文（`statements`）を「文」の表のまま書き、その後に、`value` を、この表の「呼び出し」か「値」の行と同じに書く（`value` が `none` のアトムなら「`none`」の行、「返らない」呼び出しなら「「返らない」呼び出し」の行。決定 LANG_ADR144）。`value` が `match` の式なら、その `match` を、`return match` と同じに書く。`value` がなければ（文で終わるブロック）、文だけ | 同じ（`value` は、`x` に入れる。`value` が `match` の式なら、`v<n>` に `val v<n> = match` と同じに受けてから、`x = v<n>`。どのアームも「返らない」`match` なら、`v<n>` に受けず、`return match` と同じに書く。決定 GO_ADR81） | ブロックの文だけ |
      *
      * - `val x = match` は、分ける前に `var x <match の型>`（`main/docs/types.md`「match の型」。型を書いた `val` なら、その型）を置く。アームの値は、その型にそろえる。`val` が、どこからも読まれていなければ、`match` の後ろに `_ = x`。
      * - `x = match` は、`val x = match` と同じで、`var x` の行を置かない（空の宣言の所に、もう、ある）。`xs collect match` は、`v<n>` に、`val v<n> = match` と同じに受けてから、`xs = append(xs, v<n>)`。
@@ -1195,7 +1195,7 @@ namespace hozo.gobase {
     /**
      * 本体のあるデコレータ。
      *
-     * 決定 MAIN_ADR130〜MAIN_ADR132、LANG_ADR52。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）を付けた op は、継ぎ目を持つ op（Requirement.GO_REQ10（継ぎ目））と同じに、**二層**で出す。違いは、外側を、基底が、デコレータの本体から作ること: 人も、プラグインも、実装しない。`Seams` には、載らない。
+     * 決定 LANG_ADR273〜LANG_ADR275、LANG_ADR52。本体のあるデコレータ（`main/docs/grammar.md`「デコレータの本体」）を付けた op は、継ぎ目を持つ op（Requirement.GO_REQ10（継ぎ目））と同じに、**二層**で出す。違いは、外側を、基底が、デコレータの本体から作ること: 人も、プラグインも、実装しない。`Seams` には、載らない。
      *
      * 仕様:
      *
@@ -1249,7 +1249,7 @@ namespace hozo.gobase {
      * - **単位のトランスパイラが、本体のあるデコレータに、継ぎ目を宣言している仕様**は、`Requirement.GO_REQ21`（本体のあるデコレータに、継ぎ目を宣言しない）が断る。基底は、本体から外側を作り、継ぎ目の口は、出さない。
      * - **テストのにせもの**（Requirement.GO_REQ13（テストのにせもの））と、インテグレーションテスト（`docs/test-conventions.md`「インテグレーションテストの作り直し」の「継ぎ目に置くもの」）では、本体のあるデコレータは、本物を通す: 外側は、op の一部で、にせものにする口が、ない。
      *
-     * この節の細部は、決定 GO_ADR50、MAIN_ADR234 が決めた。
+     * この節の細部は、決定 GO_ADR50、LANG_ADR353 が決めた。
      */
     GO_REQ11;
 
@@ -1675,7 +1675,7 @@ namespace hozo.gobase {
      * | M を出力する単位 | 渡すもの | `Fakes` のフィールド |
      * |---|---|---|
      * | この出力と同じ単位が、M も出力する。か、同じ基底の単位が、ちょうど一つ。この出力が呼ぶ M の op に、入口でないものがある | その出力の配線（本物）: その出力のテストのパッケージの `NewOps(&f.<M>, …)`。その出力が `fakes.go` を持たない（`New` が、引数を取らない）なら、その出力の `New()` | その出力の `Fakes`（`fakes.go` を持たなければ、ない） |
-     * | 上の行と同じ単位の数で、この出力が呼ぶ M の op が、どれも、入口（`@entry` の付いたデコレータを持つ op） | にせもの `<M>OpsFake`（下の行と同じ形）。相手の入口は、流れの端で、その先は、通さない（同 LANG_ADR44、MAIN_ADR136。`main/docs/check.md`「入口ごとの、求めるケース」の「流れ」） | `<M>OpsFake` |
+     * | 上の行と同じ単位の数で、この出力が呼ぶ M の op が、どれも、入口（`@entry` の付いたデコレータを持つ op） | にせもの `<M>OpsFake`（下の行と同じ形）。相手の入口は、流れの端で、その先は、通さない（同 LANG_ADR44、LANG_ADR278。`main/docs/check.md`「入口ごとの、求めるケース」の「流れ」） | `<M>OpsFake` |
      * | 同じ基底の単位が、ない（外の仕組み。単位を置かない名前空間） | にせもの `<M>OpsFake`。フィールドは、`<M>Ops` のメソッドごとに一つ。言われていないメソッドは、零値を返す | `<M>OpsFake` |
      * | 同じ基底の単位が、二つ以上ある（同じ単位のものは、ない）。その出力の組み立てを、作れない。名前空間どうしが、輪になって呼び合う | — | 組み立てを作れない（「出すとき」） |
      *

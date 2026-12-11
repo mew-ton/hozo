@@ -1,4 +1,4 @@
-// TYPE_REQ22（main/docs/types.md「??」の 1。決定 MAIN_ADR410）: 左が、分類で絞り込んだ省略可能な型（T? on C.K）なら、絞り込みを捨てた
+// TYPE_REQ22（main/docs/types.md「??」の 1。決定 LANG_ADR482）: 左が、分類で絞り込んだ省略可能な型（T? on C.K）なら、絞り込みを捨てた
 // T? で見る。式の型は T か T?。絞り込みが、省略可能な型の中にある左（nullable<T on C.K>）は、もとのまま
 namespace a {
   model Link { id: string; }

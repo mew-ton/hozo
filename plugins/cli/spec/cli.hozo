@@ -52,7 +52,7 @@ namespace cli {
    * このフィールドに値が与えられなければ、誤り。
    *
    * 値が与えられなかったときの扱いは、この required と default の二つだけが言う。どちらもないフィールドは、零値のまま op に渡る
-   * （cli.contracts.Run.Arguments）。フィールドの型（省略可能かどうか）からは決めず、型の宣言に書く既定値は、言語にない（決定 MAIN_ADR317）。
+   * （cli.contracts.Run.Arguments）。フィールドの型（省略可能かどうか）からは決めず、型の宣言に書く既定値は、言語にない（決定 LANG_ADR405）。
    * http の語彙の http.required / http.default（plugins/http/spec/http.hozo）と同じ決まり。書いたものの整合を確かめるのは、語彙のプラグイン cli
    * （plugins/cli/spec/requirements.hozo の hozo.cli.Requirement.CLI_REQ8〜CLI_REQ10）。
    */

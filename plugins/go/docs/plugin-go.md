@@ -81,13 +81,13 @@ Go の基底のトランスパイラ `go`（`main/docs/config.md`「基底と相
 | 別の言語の型と、どの出力にもない型は、使う側に複製する | 複製しない。置き場がなければ CFG_REQ15 | MAIN_ADR32 |
 | `Validate` を基底が出す | `go-valid` が出す | GOVALID_ADR1 |
 | 生成するコードは `context` を取らない。その後の形では、純粋でない op だけが `ctx context.Context` を取り、純粋で例外のない op は `error` を返さない | 仕様の宣言を写した関数は、どれも、最初の引数に `ctx context.Context` を取り、最後の戻り値に `error` を返す。純粋かどうかは見ない | LANG_ADR25、GO_ADR22（GO_ADR11 の、純粋さで形を分ける部分を置き換えた） |
-| 分類の列挙は、`default` のための定数 `<C>Default` を持ち、判定関数は、真が一つもなければ `<C>Default` を返す。`default` のアームは `case <C>Default:` か、型の `switch` の `default:` | `<C>Default` はない。どのケースも述語を持ち、真がちょうど一つでなければ `*runtime.ClassificationError`。型で決まる分類の `match` は、どのケースにも当たらない値を、分類の誤りの枝で返す。`else` のアームは、受けるケースを並べたアームと同じコード | MAIN_ADR47、MAIN_ADR49、GO_ADR24 |
-| 分類の述語は、値だけを取って `bool` を返す。判定の誤りを返す先がない配線は、`panic` する | 述語も判定関数も、`ctx` を取り、`error` を返す。判定の誤りは、配線が返す。基底は `panic` を出さない | GO_ADR22、GO_ADR23（MAIN_ADR38 の帰結を置き換えた） |
+| 分類の列挙は、`default` のための定数 `<C>Default` を持ち、判定関数は、真が一つもなければ `<C>Default` を返す。`default` のアームは `case <C>Default:` か、型の `switch` の `default:` | `<C>Default` はない。どのケースも述語を持ち、真がちょうど一つでなければ `*runtime.ClassificationError`。型で決まる分類の `match` は、どのケースにも当たらない値を、分類の誤りの枝で返す。`else` のアームは、受けるケースを並べたアームと同じコード | LANG_ADR190、LANG_ADR192、GO_ADR24 |
+| 分類の述語は、値だけを取って `bool` を返す。判定の誤りを返す先がない配線は、`panic` する | 述語も判定関数も、`ctx` を取り、`error` を返す。判定の誤りは、配線が返す。基底は `panic` を出さない | GO_ADR22、GO_ADR23（LANG_ADR182 の帰結を置き換えた） |
 | 実装は、関数のフィールドを持つ構造体（`Leaves`、`Deps`、`Wrappers`、`Classifiers`）と、パッケージの変数 `States` | インターフェースと、`New` の位置引数。未設定の `*runtime.MissingError` はない | GO_ADR12 |
 | `Ops` はすべての op | 入口の `Ops` は `export` の op だけ。内部の op は内側のフォルダから | GO_ADR13 |
 | 別の名前空間への呼び出しの `bind` の位置は、`Deps` を埋める者が埋める | 配線が埋める | GO_ADR16 |
 | `wraps` で引き受けたデコレータに、包む関数を生成する | デコレータの出力は、読むトランスパイラが決める。基底が出すのは、単位のトランスパイラがマニフェストで宣言した継ぎ目（二層と `Seams`）だけ。読む者がなければ何も出さない | LANG_ADR18、LANG_ADR19、GO_ADR17（GO_ADR15 を置き換えた） |
-| `match s by list` / `by nullable` は `IsEmpty` を呼ぶ | 状態は `Get` で読み、値として分ける | GO_ADR11（状態は名前で書いた値。MAIN_ADR314） |
+| `match s by list` / `by nullable` は `IsEmpty` を呼ぶ | 状態は `Get` で読み、値として分ける | GO_ADR11（状態は名前で書いた値。LANG_ADR402） |
 | union を `optional` にすると `*<Union>` | インターフェースのまま（`nil` が「なし」） | GO_ADR10 |
 | 状態に触れる葉の op を、読む状態と効果で、状態の単位か、複数の状態にまたがる口 `SharedState` に置く | 状態に触れるのは `read` と効果で、どちらも状態の単位のメソッド。葉の op は `Leaves` だけ。`SharedState` はない | GO_ADR21（GO_ADR19 を置き換えた） |
 | 値を運ぶ例外は `struct{ Value <型> }` | 引数ごとにフィールド一つ | GO_ADR21 |

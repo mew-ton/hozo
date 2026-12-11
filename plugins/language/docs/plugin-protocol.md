@@ -82,7 +82,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - 省いたときの値: `vocabulary` と `contracts` は `[]`、`[[transpiler]]` はなし、`requires` と `unsupported` と `seams` と `interprets` は `[]`、`language_options` はなし（`View.config.languageOptions` に、そのトランスパイラの鍵がない）、`[read]` はなし（語彙のプラグインではない）、`[import]` は `formats = []`（`import` を持たない）、`[coverage]` は `enabled = false`（`coverage` を呼ばない）。`name` と `wasm` は省けない（MAN_REQ3）。
 - 前にあった `[check]`（検査のための頼みごと direction `check` を、呼ぶか）は、なくした（決定 LANG_ADR61。「検査のための頼みごとを、なくしたこと」）。書けば、知らないキーで MAN_REQ3。
 - `vocabulary` の `.hozo` の読み込みは `main/docs/vocab.md`「読み込み」。
-- **`contracts`** は、約束の名前空間の一覧（決定 MAIN_ADR293）: このプラグインの語彙を読むプロジェクトで、ここに書いた名前空間と、その下は、どの単位の対象にもならない（`main/docs/config.md`「単位の対象」）。語彙のプラグインが、語彙を実装するトランスパイラの満たす約束（`http.contracts` など）を、語彙を使うプロジェクトの出力に出さないために書く。その名前空間が、宣言されているかは、確かめない。
+- **`contracts`** は、約束の名前空間の一覧（決定 LANG_ADR385）: このプラグインの語彙を読むプロジェクトで、ここに書いた名前空間と、その下は、どの単位の対象にもならない（`main/docs/config.md`「単位の対象」）。語彙のプラグインが、語彙を実装するトランスパイラの満たす約束（`http.contracts` など）を、語彙を使うプロジェクトの出力に出さないために書く。その名前空間が、宣言されているかは、確かめない。
 
 この節の細部は、決定 LANG_ADR86 が決めた。
 
@@ -102,7 +102,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 
 ## 語彙のプラグイン
 
-決定 LANG_ADR57、LANG_ADR61、LANG_ADR66、MAIN_ADR293、MAIN_ADR294。**語彙のプラグイン**は、ある語彙を持つプラグイン: 語彙の宣言と解説を配り（マニフェストの `vocabulary`）、その語彙の、言語に依らない決まりがあれば、確かめる（マニフェストの `[read]`）。今あるものの一覧は `main/docs/vocab.md`「語彙のプラグインが配る語彙」。
+決定 LANG_ADR57、LANG_ADR61、LANG_ADR66、LANG_ADR385、MAIN_ADR294。**語彙のプラグイン**は、ある語彙を持つプラグイン: 語彙の宣言と解説を配り（マニフェストの `vocabulary`）、その語彙の、言語に依らない決まりがあれば、確かめる（マニフェストの `[read]`）。今あるものの一覧は `main/docs/vocab.md`「語彙のプラグインが配る語彙」。
 
 - **決まりを確かめる語彙のプラグイン**（`http`: `plugins/http/docs/plugin-http.md`、`valid`: `plugins/valid/docs/plugin-valid.md`、`db`: `plugins/db/docs/plugin-db.md`、`cli`: `plugins/cli/spec/requirements.hozo`）は、マニフェストに `[read]` を持つ。頼みごとは一つで、`read`（「read」）: 仕様を受け取り、診断を返す。この節の、頼みごとについての決まり（表と、その後の箇条書き）は、`[read]` を持つプラグインのもの。
 - **決まりを持たない語彙のプラグイン**（`design`、`browser`、`fs`）は、`[read]` も、本体（`wasm`）も持たない。語彙を配るだけで、起動されない。
@@ -125,7 +125,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 - **語彙のプラグインは、hozoc に組み込まず、ほかのプラグインと同じに、探索で見つける。** 語彙 `http`、`db`、`valid` の宣言は、語彙のプラグインが持つので、入っていなければ、その語彙を使っている所は RES_REQ1（読んでいない語彙。`main/docs/vocab.md`「読み込み」）。それを要るトランスパイラが単位にあれば、CFG_REQ18 も出る。
 - 設定なしのときは、探索しないので（「探索」）、語彙のプラグインにも、頼まない。
 - 一つのマニフェストに、`[read]` と `[[transpiler]]` の両方を書いてよい（頼みごとは、別々に届く）。
-- **語彙のプラグインは、語彙を配る**（マニフェストの `vocabulary`。決定 MAIN_ADR293）: 語彙の宣言と解説（名前空間 `<語彙>`）と、語彙を実装するトランスパイラが満たす約束（名前空間 `<語彙>.contracts`。マニフェストの `contracts` に書いて、単位の対象から外す）。読み込まれるのは、そのプラグインを `requires` に書いたトランスパイラを並べたプロジェクトと、設定の `[hozo].vocabularies` にプラグインの名前を書いたプロジェクト（`main/docs/vocab.md`「読み込み」「語彙のプラグインが配る語彙」）。
+- **語彙のプラグインは、語彙を配る**（マニフェストの `vocabulary`。決定 LANG_ADR385）: 語彙の宣言と解説（名前空間 `<語彙>`）と、語彙を実装するトランスパイラが満たす約束（名前空間 `<語彙>.contracts`。マニフェストの `contracts` に書いて、単位の対象から外す）。読み込まれるのは、そのプラグインを `requires` に書いたトランスパイラを並べたプロジェクトと、設定の `[hozo].vocabularies` にプラグインの名前を書いたプロジェクト（`main/docs/vocab.md`「読み込み」「語彙のプラグインが配る語彙」）。
 
 ## 起動
 
@@ -410,7 +410,7 @@ enabled = false                 # true なら hozoc tests で direction "coverag
 | `files` | 単位の対象の宣言（`in`） |
 | `namespaces` | ほかの名前空間の型の置き場（`main/docs/config.md`「型の置き場」）: どの単位が、どの基底で、どこへ出力するか |
 | `program`、`ops` | 仕様のすべてと、計算した結果（例外、効果、読む状態、純粋さ、`bind` の位置） |
-| `entries` | 入口ごとの、求めるケース（`main/docs/check.md`「入口ごとの、求めるケース」）: 起こりうる結果、例外の出どころ、そこへ、差し替えで入らせる方法、受ける道。プラグインは、同じ計算を、しない（決定 MAIN_ADR137） |
+| `entries` | 入口ごとの、求めるケース（`main/docs/check.md`「入口ごとの、求めるケース」）: 起こりうる結果、例外の出どころ、そこへ、差し替えで入らせる方法、受ける道。プラグインは、同じ計算を、しない（決定 LANG_ADR279） |
 
 - 相乗りが足すファイルと公開の名前は、基底と、同じ基底のほかの相乗りのものと当たらないように、プラグインの文書で決める（`plugins/go/spec/go.hozo` の `Requirement.GO_REQ2` の「相乗りのファイル」が、Go の相乗りの決まりの持ち主）。当たったファイルは CFG_REQ1 になる。
 

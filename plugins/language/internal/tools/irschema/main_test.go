@@ -368,7 +368,7 @@ func TestNegativeMutations(t *testing.T) {
 		{"state bad shape", func() any { p := program(); firstDecl(p, "state")["shape"] = "map"; return p }},
 		{"decorator bad target", func() any {
 			p := program()
-			firstDecl(p, "decorator")["targets"] = []any{"op", "namespace"} // namespace には、付けられない（union は、付ける先: 決定 MAIN_ADR165）
+			firstDecl(p, "decorator")["targets"] = []any{"op", "namespace"} // namespace には、付けられない（union は、付ける先: 決定 LANG_ADR294）
 			return p
 		}},
 		{"view without ops", func() any { w := view(); delete(w, "ops"); return w }},

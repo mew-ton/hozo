@@ -6,7 +6,7 @@ import (
 	"github.com/mew-ton/hozo/plugins/language/go/ir"
 )
 
-// TestCoalesceTypeDropsNarrowing は、左が、分類で絞り込んだ省略可能な型の `a ?? b` の型（main/docs/types.md「??」。決定 MAIN_ADR410）:
+// TestCoalesceTypeDropsNarrowing は、左が、分類で絞り込んだ省略可能な型の `a ?? b` の型（main/docs/types.md「??」。決定 LANG_ADR482）:
 // 絞り込みを捨てた T か T?。絞り込みが、省略可能な型の中にある左は、もとのまま。式を受けた val と、IR の coalesce の type で見る。
 func TestCoalesceTypeDropsNarrowing(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {

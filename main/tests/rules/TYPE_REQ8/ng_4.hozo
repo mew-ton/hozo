@@ -1,4 +1,4 @@
-// TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 MAIN_ADR413）: 要素の絞り込みを捨てた並びに替えても渡せない本体は、断る
+// TYPE_REQ8（main/docs/types.md「match の型」の 6。決定 LANG_ADR485）: 要素の絞り込みを捨てた並びに替えても渡せない本体は、断る
 namespace a {
   scalar Email extends string;
   classify Addr of Email? { Valid; Invalid; }

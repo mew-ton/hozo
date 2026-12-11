@@ -1,4 +1,4 @@
-// TYPE_REQ4（main/docs/types.md「match の型」の 7。決定 MAIN_ADR412）: 絞り込んだ省略可能な型のアームと、none のアームを持つ match の
+// TYPE_REQ4（main/docs/types.md「match の型」の 7。決定 LANG_ADR484）: 絞り込んだ省略可能な型のアームと、none のアームを持つ match の
 // 値は、絞り込みを持たない。絞り込んだ型の位置にも、省略可能でない型の位置にも、渡せない
 namespace a {
   model Link { id: string; }

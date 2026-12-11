@@ -1,4 +1,4 @@
-// TYPE_REQ7（main/docs/types.md「並びのリテラル」の 2 と「match の型」の 6。決定 MAIN_ADR414）: 絞り込んだ型の値と、リテラルを並べた、
+// TYPE_REQ7（main/docs/types.md「並びのリテラル」の 2 と「match の型」の 6。決定 LANG_ADR486）: 絞り込んだ型の値と、リテラルを並べた、
 // 当てはめる先のない並びのリテラルは、絞り込みを捨てた型の並び
 namespace a {
   classify Greeting of string { Custom; Standard; }

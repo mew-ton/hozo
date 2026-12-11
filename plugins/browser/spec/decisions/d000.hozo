@@ -6,7 +6,7 @@ namespace hozo.decisions {
   /** 語彙のプラグイン browser の決定。BROWSER_ADR1〜BROWSER_ADR20 */
   classify Decision000 of never {
     /**
-     * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる MAIN_ADR155 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
+     * MAIN_ADR154 のうち、`page` と `localStorage` を `browser` の下に動かすことを、取りやめる: 二つは、今の名前のまま（`@page.route` など、グローバルの `@localStorage`）。MAIN_ADR154 の残り（`actor`、`usecase`、`business` を `prd` の下に動かす）は、そのまま。理由: 出発点の例を写した、設計のコーパス（`tests/corpus/design`）は、ブラウザの側のアプリの名前空間を `browser` と書いている（サーバーの側は `server`）。`browser` は、アプリが使う、役割の名前で、語彙が取ると、名前空間を閉じる LANG_ADR291 で、その仕様が error になる。出発点の例は、役割の名前（`server`、`browser`）をアプリに、技術の名前（`http`、`db`、`page`、`localStorage`）を語彙に、当てていた: `page` を `browser` の下に置くのは、`http` を `server` の下に置くのと、同じ形になる。`page` と `localStorage` には、決まりも、解釈するトランスパイラも、まだないので、名前は、ブラウザの側のトランスパイラを作るときに、決める。MAIN_ADR154 の表で、`localStorage` を `localstorage.localStorage` と書いたのは、誤り（今は、名前空間のない、グローバルのデコレータ）。採らなかった案: 語彙が `browser` を取り、コーパスの、アプリの名前空間を、付け直す。語彙の側を、別の、技術の名前にする（今、これだ、と言える候補がない）
      *
      * 持ち主: `vocab/`、`docs/vocab.md`「同梱する語彙」
      *
@@ -43,7 +43,7 @@ namespace hozo.decisions {
      * | ページの遷移 | 場所の分類への効果の遷移（`Page as any -> Order`）。履歴に積む | `browser` |
      * | ページを開いたときの処理 | 入口。場所がそのケースに入るたび（アプリの中の遷移、直打ち、再読み込み、戻る・進む）に呼ばれる。パスとクエリの引数は、名前で、入口の引数に結ぶ | `browser` |
      * | 入口が、どのページのものか | 入口に付けるデコレータ。書かなければ、どのページでも | `browser` |
-     * | 描画した要素（フォーム、リンク、ボタン） | `ambient`（決定 MAIN_ADR377、MAIN_ADR378）。型は、DOM のインターフェースに揃えた語彙の型（`html.FormElement`、`html.AnchorElement`） | `html` |
+     * | 描画した要素（フォーム、リンク、ボタン） | `ambient`（決定 LANG_ADR454、LANG_ADR455）。型は、DOM のインターフェースに揃えた語彙の型（`html.FormElement`、`html.AnchorElement`） | `html` |
      * | ユーザーの操作 | 入口。要素と、操作の種類（送信、クリックなど）を、デコレータの引数で言う | `html` |
      * | ガード（どの状態のとき、操作が効くか） | 入口の配線の `match (by …)`。何もしないマスは、何もしないアーム。マスの漏れは、`match` が、すべてのケースを書く決まりで断る | なし |
      * | 手順の中の状態、読み込み中、画面に渡す値 | 内部の状態の分類のケースと、その絞り込み | なし |
@@ -256,7 +256,7 @@ namespace hozo.decisions {
      * デコレータの名前は、クエリの名前（`getByRole` など）から `get` を落とした形。並びは、クエリの優先順。引数は、クエリの第一引数を、
      * 位置で渡す引数にし、選択肢を、同じ名前の、省ける引数にする（名前で渡す: `@html.byRole("heading", name: "注文", level: 2)`）。
      * 上の六つは、a11y（利用者と支援技術に見える性質）で引く。下の三つは、a11y でない引き方で、書けるが、核の印 `@deprecated`（決定
-     * MAIN_ADR382。付いたデコレータを使えば、言語の検査が warning を出す）を持つ。
+     * LANG_ADR459。付いたデコレータを使えば、言語の検査が warning を出す）を持つ。
      *
      * ```
      * namespace html {
@@ -328,8 +328,8 @@ namespace hozo.decisions {
 
     /**
      * 利用者の操作の入口は、語彙 `html` の、DOM のイベントの名前に `on` を付けた、`@entry` のデコレータで言う。第一引数に、操作を受ける
-     * 要素の `ambient val` を名指す。引数の種類は `any ambient of html.Element`（決定 MAIN_ADR378: `ambient` の宣言を名指す引数。`of` の型に
-     * 渡せる `ambient` だけ）。要素の型は、`html.Element` を継承した `ambient scalar`（決定 MAIN_ADR379、MAIN_ADR380）。
+     * 要素の `ambient val` を名指す。引数の種類は `any ambient of html.Element`（決定 LANG_ADR455: `ambient` の宣言を名指す引数。`of` の型に
+     * 渡せる `ambient` だけ）。要素の型は、`html.Element` を継承した `ambient scalar`（決定 LANG_ADR456、LANG_ADR457）。
      *
      * ```
      * namespace html {
@@ -392,7 +392,7 @@ namespace hozo.decisions {
      * ```
      *
      * @adr.context 決定 BROWSER_ADR5 は、操作の入口を、遷移を起こすだけの fn とし、入口を言うデコレータの名前と引数を決めていなかった
-     *   （#396）。決定 BROWSER_ADR8 で、要素は、語彙 `html` の見分け方のデコレータを付けた `ambient val` になった。決定 MAIN_ADR378 の例は、
+     *   （#396）。決定 BROWSER_ADR8 で、要素は、語彙 `html` の見分け方のデコレータを付けた `ambient val` になった。決定 LANG_ADR455 の例は、
      *   操作の種類を列挙の値で渡す一つのデコレータ（`userAction(kind, target)`）で書いていた。
      * @adr.consequence 語彙 `html` に、要素の型（`html.Element` と、それを継承した型）と、四つの入口のデコレータが加わる。ブラウザに出す
      *   トランスパイラは、入口を、画面のフレームワークのイベントの受け口（React の `onClick`、Vue の `@click`）に写せる。
@@ -518,7 +518,7 @@ namespace hozo.decisions {
     BROWSER_ADR11;
 
     /**
-     * ブラウザのメモリに置く状態（ページの名前空間の状態。決定 BROWSER_ADR10）の実行の範囲（決定 MAIN_ADR383: 状態は、それを持つ
+     * ブラウザのメモリに置く状態（ページの名前空間の状態。決定 BROWSER_ADR10）の実行の範囲（決定 LANG_ADR460: 状態は、それを持つ
      * 実行の範囲が始まってから終わるまである）は、そのページをタブで開いている間。ページを離れても、言語は、ページの状態を戻さない。
      * 戻したいときは、ページを開いたときの入口（`browser.onOpen`）で、初めの値を入れる。
      *
@@ -722,7 +722,7 @@ namespace hozo.decisions {
      * - ダイアログの中の入力欄の値は、ほかの入力欄と同じく、`valueOf` で結んだ、ページの状態。中のボタンやフォームは、操作の入口
      *   （決定 BROWSER_ADR9）。
      * - 語彙 `html` は、答えを待つ呼び出し（例: `val ok = confirm("取り消しますか")`）を持たない。ブラウザの `window.confirm` を使う
-     *   ときは、設計の外の関数として、`ambient fn`（決定 MAIN_ADR381）で書く。
+     *   ときは、設計の外の関数として、`ambient fn`（決定 LANG_ADR458）で書く。
      * - この決定で決めないこと: 開いているかの状態の型（`boolean` か、開いている・閉じているの分類か）。入力欄の種類ごとの値の型
      *   （決定 BROWSER_ADR11）と同じく、語彙 `html` を作るときに決める。
      *
@@ -883,7 +883,7 @@ namespace hozo.decisions {
     /**
      * 要素を見分けるデコレータ（決定 BROWSER_ADR8、BROWSER_ADR17、BROWSER_ADR19）の、testing-library の選択肢に当たる引数は、選択肢の
      * model 一つにまとめ、省ける第二引数にする。デコレータの引数は、関数の呼び出しと同じく、位置で渡し、まとまった値は、その場で書く
-     * model の値で渡す（決定 MAIN_ADR384）。testing-library の `getByRole("heading", { name: "…", level: 1 })` と、同じ形になる。
+     * model の値で渡す（決定 LANG_ADR461）。testing-library の `getByRole("heading", { name: "…", level: 1 })` と、同じ形になる。
      *
      * ```
      * namespace html {
@@ -922,16 +922,16 @@ namespace hozo.decisions {
      * }
      * ```
      *
-     * - 選択肢の意味（BROWSER_ADR8）、`within`（BROWSER_ADR17）、`lang`（BROWSER_ADR19）、非推奨の印（決定 MAIN_ADR382）は、変わらない。
+     * - 選択肢の意味（BROWSER_ADR8）、`within`（BROWSER_ADR17）、`lang`（BROWSER_ADR19）、非推奨の印（決定 LANG_ADR459）は、変わらない。
      * - 選択肢の model のフィールドに、要素の `ambient val` を名指す値（`within: cancelDialog`）を書けるか、書く型（`Element?`）は、作業で、
      *   言語の決まりに照らして確かめる。書けなければ、`within` の書き方を変える決定を足す。
      *
      * @adr.context 決定 BROWSER_ADR8 は、testing-library の選択肢を、同じ名前の、名前で渡す引数にしていた。BROWSER_ADR17 は `within`、
-     *   BROWSER_ADR19 は `lang` を、名前で渡す引数として足していた。決定 MAIN_ADR384 で、デコレータの引数は、関数の呼び出しと同じく、
+     *   BROWSER_ADR19 は `lang` を、名前で渡す引数として足していた。決定 LANG_ADR461 で、デコレータの引数は、関数の呼び出しと同じく、
      *   位置で渡すだけになり、名前で渡す引数がなくなった。
      * @adr.consequence BROWSER_ADR8、BROWSER_ADR17、BROWSER_ADR19 の、名前で渡す引数の書き方（`byRole("link", name: "戻る")`）は、
      *   選択肢の model の値の書き方（`byRole("link", { name: "戻る" })`）になる。BROWSER_ADR8 の採らなかった案の「その場で model の値を
-     *   書けない」は、MAIN_ADR384 で、事実でなくなる。
+     *   書けない」は、LANG_ADR461 で、事実でなくなる。
      * @adr.alternative 選択肢を、位置で渡す引数として並べる（例: `byRole(role, name, description, level, hidden, within, lang)`）:
      *   位置で渡す引数は途中を飛ばせず、`level` だけを渡すにも、前の引数をすべて書くことになる
      */

@@ -6,9 +6,9 @@ import (
 )
 
 // TestValTypeMessages は、型を書かない val の TYPE_REQ16 と TYPE_REQ23 の、位置と、文面と、Related（main/docs/types.md「val の型」の 2。
-// 決定 MAIN_ADR406、MAIN_ADR407、MAIN_ADR408）: 分かれ道の別々の道が入れる式の型が等しくないときは、後ろの文の式に、二つの型と直し方。Related に、
+// 決定 LANG_ADR478、LANG_ADR479、LANG_ADR480）: 分かれ道の別々の道が入れる式の型が等しくないときは、後ろの文の式に、二つの型と直し方。Related に、
 // 最初の文の式。集める式の型が等しくないときも、同じ形。型を書かない val に集める none は、その none に TYPE_REQ23 と、直し方
-// （省略可能でない型の式と一緒でも、TYPE_REQ16 を重ねない。決定 MAIN_ADR408）。
+// （省略可能でない型の式と一緒でも、TYPE_REQ16 を重ねない。決定 LANG_ADR480）。
 func TestValTypeMessages(t *testing.T) {
 	res, fs := analyzeProject(t, project{"a.hozo": `namespace a {
   model M { id: string; }

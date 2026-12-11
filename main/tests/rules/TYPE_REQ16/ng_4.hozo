@@ -1,4 +1,4 @@
-// TYPE_REQ16（main/docs/types.md「val の型」の 2。決定 MAIN_ADR407）: 型を書かない val に集める式の型が、等しくない。
+// TYPE_REQ16（main/docs/types.md「val の型」の 2。決定 LANG_ADR479）: 型を書かない val に集める式の型が、等しくない。
 // 位置は、型の分かる最初の式と等しくない、後ろの式ごと（互いに渡せる型でも）
 namespace a {
   model M { id: string; }
