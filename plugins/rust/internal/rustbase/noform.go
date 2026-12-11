@@ -17,8 +17,19 @@ const noFormTail = "。トランスパイラ rust は、まだ、その Rust の
 
 // checkNoForm は RUST_REQ22 のうち、宣言から分かるもの: 本体のあるデコレータを付けた、単位の対象の op。形と本体を持つ例外。ambient。
 // bind。位置は、その宣言（デコレータなら、付けた op。bind なら、埋める状態: bind の宣言は、FQN を持たない）。宣言ごとに一つ。配線の本体の try と、型を unknown に
-// そろえる式は、本体を書くとき（wiring.go）に断る。
+// そろえる式は、本体を書くとき（wiring.go）に断る。N にある、別のプロジェクトから読んだ宣言は、出力に一つで、位置は、宣言順で最初のもの
+// （決定 RUST_ADR85）。
 func (e *emitter) checkNoForm() {
+	for _, d := range e.ns.Decls {
+		if project := ir.Base(d).Project; project != nil {
+			dir := ""
+			if i := int(*project); i >= 0 && i < len(e.p.Projects) {
+				dir = " " + e.p.Projects[i].Dir
+			}
+			e.errorf(codeNoForm, ir.NameOf(d), "%s %s は、別のプロジェクト%s から読んだ宣言（出力する名前空間 %s にある）%s", ir.KindOf(d), ir.NameOf(d), dir, e.view.Viewer, noFormTail)
+			break
+		}
+	}
 	for _, d := range e.ns.Decls {
 		switch x := d.(type) {
 		case ir.Exception:
