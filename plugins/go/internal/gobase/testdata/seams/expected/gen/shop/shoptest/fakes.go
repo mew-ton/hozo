@@ -20,7 +20,7 @@ type LeavesFake struct {
 	Audit   runtime.FakeVoid[struct{ Item shop.Item }]
 	Post    runtime.Fake[struct {
 		Body  string
-		Body_ string
+		Extra string
 	}, string]
 	Plain runtime.Fake[struct{ Id string }, shop.Item]
 }
@@ -57,11 +57,11 @@ func (o leavesFake) Audit(ctx context.Context, item shop.Item) error {
 	return o.f.Audit.Call(struct{ Item shop.Item }{item}, func() error { return o.impl.Audit(ctx, item) })
 }
 
-func (o leavesFake) Post(ctx context.Context, body string, body_ string) (string, error) {
+func (o leavesFake) Post(ctx context.Context, body string, extra string) (string, error) {
 	return o.f.Post.Call(struct {
 		Body  string
-		Body_ string
-	}{body, body_}, func() (string, error) { return o.impl.Post(ctx, body, body_) })
+		Extra string
+	}{body, extra}, func() (string, error) { return o.impl.Post(ctx, body, extra) })
 }
 
 func (o leavesFake) Plain(ctx context.Context, id string) (shop.Item, error) {
@@ -133,7 +133,7 @@ type SeamsFake struct {
 	AuditTTraced    runtime.FakeVoid[struct{ Item shop.Item }]
 	PostTLimited    runtime.Fake[struct {
 		Body  string
-		Body_ string
+		Extra string
 	}, string]
 }
 
@@ -182,11 +182,11 @@ func (o seamsFake) AuditTTraced(ctx context.Context, item shop.Item, body func(c
 	return o.f.AuditTTraced.Call(struct{ Item shop.Item }{item}, func() error { return body(ctx, item) })
 }
 
-func (o seamsFake) PostTLimited(ctx context.Context, body string, body_ string, body__ func(ctx context.Context, body string, body_ string) (string, error)) (string, error) {
+func (o seamsFake) PostTLimited(ctx context.Context, body string, extra string, body_ func(ctx context.Context, body string, extra string) (string, error)) (string, error) {
 	return o.f.PostTLimited.Call(struct {
 		Body  string
-		Body_ string
-	}{body, body_}, func() (string, error) { return body__(ctx, body, body_) })
+		Extra string
+	}{body, extra}, func() (string, error) { return body_(ctx, body, extra) })
 }
 
 // Fakes は、名前空間 shop の、テストの中の組み立て（NewOps）に使う、にせもの。フィールドは、New の引数の順。零値のまま、使える。

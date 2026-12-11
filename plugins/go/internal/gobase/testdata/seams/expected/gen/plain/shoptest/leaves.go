@@ -94,7 +94,7 @@ type PostCases interface {
 // PostCase は、葉 shop.post の、ケース一つ: 渡す引数と、足りない確かめ。
 type PostCase struct {
 	Body  string
-	Body_ string
+	Extra string
 	// Then は、結果が、そのケースのものだと確かめた後に、呼ばれる（nil なら、呼ばない）。got は、葉が返した値、err は、葉が返した失敗（正常のケースでは nil）。
 	Then func(t *testing.T, got string, err error)
 }
@@ -210,7 +210,7 @@ func RunLeaves(t *testing.T, leaves shop.Leaves, c LeafCases) {
 		cases := c.Post()
 		t.Run("OK", func(t *testing.T) {
 			k := cases.OK()
-			got, err := leaves.Post(context.Background(), k.Body, k.Body_)
+			got, err := leaves.Post(context.Background(), k.Body, k.Extra)
 			if err != nil {
 				t.Fatalf("want no error, got %v", err)
 			}

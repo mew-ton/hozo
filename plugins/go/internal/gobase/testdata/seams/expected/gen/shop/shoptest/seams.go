@@ -219,7 +219,7 @@ func RunSeams(t *testing.T, c SeamCases) {
 		t.Run("OK", func(t *testing.T) {
 			k := cases.OK()
 			calls := 0
-			_, err := k.Seams().PostTLimited(context.Background(), "", "", func(ctx context.Context, body string, body_ string) (string, error) {
+			_, err := k.Seams().PostTLimited(context.Background(), "", "", func(ctx context.Context, body string, extra string) (string, error) {
 				calls++
 				return "", nil
 			})
